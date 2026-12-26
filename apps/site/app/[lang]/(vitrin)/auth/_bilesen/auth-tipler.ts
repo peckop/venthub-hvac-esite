@@ -81,6 +81,7 @@ export const AUTH_ANAHTARLARI = [
   'auth.kayit-gonderildi',
   'auth.unuttum-ac',
   'auth.unuttum-gonderildi',
+  'odeme.henuz-acik-degil',
 ] as const
 
 export type AuthAnahtari = (typeof AUTH_ANAHTARLARI)[number]

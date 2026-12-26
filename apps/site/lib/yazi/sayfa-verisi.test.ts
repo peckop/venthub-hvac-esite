@@ -41,6 +41,27 @@ describe('yaziSayfaVerisi', () => {
     expect(s.not?.[0]).toMatchObject({ t: 'p', x: 'Bu yazı genel bilgi verir.' })
   })
 
+  it('Kaynaklar başındaki düz paragraf (sayfa numarası açıklaması) kaynak listesinden ayrılır, Not kutusuna aynen eklenir (prototip Yazi.dc.html:40-41)', () => {
+    const ACIKLAMA = 'Üretici belgelerinde verilen sayfa numaraları PDF dosyasındaki sayfa sırasıdır; basılı sayfa numarasından farklı olabilir.'
+    const s = yaziSayfaVerisi(girdi(md(TAM.replace('## Kaynaklar\n\n', `## Kaynaklar\n\n${ACIKLAMA}\n\n`))))
+    if (s.durum !== 'var') throw new Error('var bekleniyordu')
+    expect(s.kaynaklar?.map((b) => b.t)).toEqual(['ol'])
+    expect(s.kaynakSayisi).toBe(2)
+    expect(s.not?.map((b) => b.x)).toEqual(['Bu yazı genel bilgi verir.', ACIKLAMA])
+    // Not bölümü yoksa kutu yalnız bu paragrafla açılır.
+    const notsuz = yaziSayfaVerisi(girdi(md(TAM.replace('## Kaynaklar\n\n', `## Kaynaklar\n\n${ACIKLAMA}\n\n`).replace(/\n\n## Teknik sorumluluk notu[\s\S]*$/u, ''))))
+    if (notsuz.durum !== 'var') throw new Error('var bekleniyordu')
+    expect(notsuz.not?.map((b) => b.x)).toEqual([ACIKLAMA])
+  })
+
+  it('18 fikstürde açıklama paragrafı kaynak bloklarında kalmaz; kaynak listesi bozulmaz', () => {
+    for (const y of yazilar) {
+      const s = yaziSayfaVerisi(girdi(y.govde, { kod: y.kod }))
+      if (s.durum !== 'var') throw new Error(`${y.kod}: var bekleniyordu`)
+      expect((s.kaynaklar ?? []).every((b) => b.t === 'ol'), y.kod).toBe(true)
+    }
+  })
+
   it('künye: kaynak sayısı kaynaklar listesinden, tamamı okuma_dk\'den (tek kaynak), kısa süre giriş ve Kısaca kelimelerinden', () => {
     const s = yaziSayfaVerisi(girdi(md(TAM), { okuma_dk: 9 }))
     if (s.durum !== 'var') throw new Error('var bekleniyordu')

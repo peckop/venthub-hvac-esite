@@ -42,6 +42,28 @@ describe('ListeSayfasi', () => {
     const baslikBlogu = screen.getByRole('heading', { level: 1 }).closest('main')?.firstElementChild as HTMLElement
     expect(baslikBlogu.style.marginBottom).toBe('var(--bosluk-8)')
   })
+
+  it('baslikEylem verilirse düğmeler başlık satırında, başlıkla AYNI kapsayıcıda ve sağa yaslı çizilir (TSR-282; prototip PanelShell eylemler)', () => {
+    render(
+      <ListeSayfasi baslik="Ürünler" baslikEylem={<button type="button">Yeni ürün</button>}>
+        <p>gövde</p>
+      </ListeSayfasi>,
+    )
+    const eylem = screen.getByRole('button', { name: 'Yeni ürün' })
+    const yuva = eylem.closest('[data-baslik-eylem]') as HTMLElement
+    expect(yuva).toBeTruthy()
+    expect(yuva.style.marginInlineStart).toBe('auto')
+    expect(yuva.style.justifyContent).toBe('flex-end')
+    // Başlık satırı ile aynı üst kapsayıcı (süzgeç satırı ya da gövde değil).
+    const baslikBlogu = screen.getByRole('heading', { level: 1 }).closest('main')?.firstElementChild as HTMLElement
+    expect(baslikBlogu.contains(eylem)).toBe(true)
+    expect(screen.getByText('gövde').closest('[data-baslik-eylem]')).toBeNull()
+  })
+
+  it('baslikEylem verilmezse eylem yuvası çizilmez', () => {
+    render(<ListeSayfasi baslik="İadeler">x</ListeSayfasi>)
+    expect(document.querySelector('[data-baslik-eylem]')).toBeNull()
+  })
 })
 
 describe('ListeSuzgecSatiri', () => {

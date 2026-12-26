@@ -171,6 +171,14 @@ describe('ArticleBody', () => {
     expect(container.querySelector('sup')?.textContent).toBe('[1]')
     expect((await axe(container)).violations).toEqual([])
   })
+  it('tablo hücreleri içerik kutusu modelinde: minWidth 110/140 px padding hariç (prototip bundle.js:29736-29800, 375 px tablo genişliği 468,2)', () => {
+    const { container } = render(oge)
+    const hucreler = [...container.querySelectorAll('td')] as HTMLElement[]
+    expect(hucreler.length).toBeGreaterThan(0)
+    for (const td of hucreler) expect(td.style.boxSizing).toBe('content-box')
+    expect(hucreler[0]?.style.minWidth).toBe('110px')
+    expect(hucreler[1]?.style.minWidth).toBe('140px')
+  })
   it('kontrol listesi sayar ve temizlenir', async () => {
     const { container } = render(<ArticleBody bloklar={[{ t: 'kl', li: ['bir', 'iki'] }]} metin={METIN} />)
     fireEvent.click(screen.getByRole('checkbox', { name: 'bir' }))

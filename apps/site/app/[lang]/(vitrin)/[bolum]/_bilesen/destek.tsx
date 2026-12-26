@@ -111,16 +111,19 @@ export function destekGovdesi(dil: Dil) {
             <Card dolgu="var(--bosluk-20)" data-destek="acil">
               <div className="flex flex-col gap-bosluk-12">
                 <SectionHeading seviye={3} baslik={s['ds.destek-acil']} alt={s['ds.destek-sure']} />
-                {wa === undefined ? (
-                  <Button tur="ana" disabled aria-disabled="true" title={s['odeme.henuz-acik-degil']} data-destek="acil-yok" style={{ alignSelf: 'flex-start' }}>
-                    WhatsApp
-                  </Button>
-                ) : (
-                  <Button tur="ana" href={wa.href} target="_blank" rel="noopener noreferrer" style={{ alignSelf: 'flex-start' }}>
-                    WhatsApp
-                  </Button>
-                )}
-                <DestekGeriAramaDugmesi>{s['ds.beni-arayin']}</DestekGeriAramaDugmesi>
+                {/* Prototip Destek.dc.html:41: iki düğme tek satırda, sığmazsa sarar (flex-wrap, gap 8). */}
+                <div className="flex flex-wrap gap-bosluk-8" data-destek="acil-dugmeler">
+                  {wa === undefined ? (
+                    <Button tur="ana" disabled aria-disabled="true" title={s['odeme.henuz-acik-degil']} data-destek="acil-yok">
+                      WhatsApp
+                    </Button>
+                  ) : (
+                    <Button tur="ana" href={wa.href} target="_blank" rel="noopener noreferrer">
+                      WhatsApp
+                    </Button>
+                  )}
+                  <DestekGeriAramaDugmesi>{s['ds.beni-arayin']}</DestekGeriAramaDugmesi>
+                </div>
               </div>
             </Card>
             {kisa.length === 0 ? null : (

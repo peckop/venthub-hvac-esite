@@ -51,7 +51,9 @@ export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, e
         <AtlaBaglantisi metin={metin} />
         <SiteUstBant bant={bant} />
         {/* Telefonda sabit alt sekme çubuğunun payı alt bilginin altındadır (site-alt-bant.tsx). */}
-        <div className="flex flex-1 flex-col">{children}</div>
+        {/* STS-132 (TASARIM ölçümü, Sepet boş 375: alt bilgi üstü +100): prototipte telefonda alt bilgi içeriği İZLER, artan boşluk alt bilginin ALTINDA kalır;
+            masaüstünde ikisi de alt bilgiyi pencere dibine yaslar. Bu yüzden büyüme yalnız md ve üstünde (`max-md:flex-none`). */}
+        <div className="flex flex-1 flex-col max-md:flex-none">{children}</div>
         <SiteAltBant
           bant={bant}
           icerik={altBilgi}

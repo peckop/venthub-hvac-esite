@@ -86,6 +86,7 @@ export function yaziSayfaVerisi(yazi: YaziSayfaGirdisi): YaziSayfaSonucu {
   let sss: YaziSoru[] | undefined
   let kaynaklar: ArticleBlok[] | undefined
   let not: ArticleBlok[] | undefined
+  const notEk: ArticleBlok[] = []
   const tumBloklar: ArticleBlok[] = []
 
   for (const p of c.parcalar) {
@@ -102,13 +103,19 @@ export function yaziSayfaVerisi(yazi: YaziSayfaGirdisi): YaziSayfaSonucu {
       sss = p.sorular
       for (const s of p.sorular) tumBloklar.push(...s.bloklar)
     } else if (p.tur === 'kaynaklar') {
-      kaynaklar = p.bloklar
+      // Prototip Yazi.dc.html:40-41: kaynak bölümü yalnız numaralı listedir; listeden önceki düz paragraf ("Üretici belgelerinde verilen sayfa numaraları…")
+      // "Not" kutusunda çizilir. Metin aynen kalır (depo md'si değişmez), yalnız çizildiği yer değişir; kutudaki mevcut paragrafların ardına eklenir.
+      const ilkListe = p.bloklar.findIndex((b) => b.t === 'ol')
+      const onParagraflar = (ilkListe < 0 ? [] : p.bloklar.slice(0, ilkListe)).filter((b) => b.t === 'p' && b.x)
+      kaynaklar = ilkListe < 0 ? p.bloklar : p.bloklar.slice(ilkListe)
+      notEk.push(...onParagraflar)
     } else {
       not = p.bloklar
     }
   }
 
-  const kaynakSayisi = (kaynaklar ?? []).filter((b) => b.t === 'ol').reduce((t, b) => t + (b.li?.length ?? 0), 0)
+  if (notEk.length > 0) not = [...(not ?? []), ...notEk]
+  const kaynakSayisi =(kaynaklar ?? []).filter((b) => b.t === 'ol').reduce((t, b) => t + (b.li?.length ?? 0), 0)
   const sonuc: YaziSayfaSonucu = {
     durum: 'var',
     ad: yazi.baslik_tr,

@@ -14,6 +14,7 @@ import type { UrunRpcParametreleri } from '@/lib/panel/urunler/esleme'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { urunleriOku } from '@/lib/panel/urunler/okuma'
 import { serileriListele } from '@/lib/panel/urunler/seri-okuma'
+import { modelSayilariOku } from '@/lib/panel/urunler/sayim'
 import { yazilariOku } from '@/lib/panel/yazilar/okuma'
 import { OLCUM_KIRACI_ID, PANEL_OLCUM_VERISI } from './ornek-veri'
 import { sahtePanelIstemcisi } from './sahte-istemci'
@@ -121,6 +122,7 @@ describe('sahte panel istemcisi: gerçek okuma katmanlarıyla uyum', () => {
       p_teklif_modu: null,
       ...ek,
     })
+    expect(await modelSayilariOku(db, OLCUM_KIRACI_ID)).toEqual({ toplam: 6, gizli: 1 })
     const hepsi = await urunleriOku(db, OLCUM_KIRACI_ID, rpc({}))
     expect(hepsi.durum === 'tamam' ? hepsi.sayfa.toplam : -1).toBe(6)
     const ara = await urunleriOku(db, OLCUM_KIRACI_ID, rpc({ p_ara: 'a1-1' }))

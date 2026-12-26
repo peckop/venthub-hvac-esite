@@ -26,6 +26,7 @@ const KOK = path.resolve(__dirname, '..', '..')
 const VANA = 'VENTHUB_KART_KAPAT_OTOMATIK_KAPAT'
 const BEKLEYEN = path.join(os.homedir(), '.claude', 'kart-kapat-bekleyen.jsonl')
 const KANBAN = 'wrongstack-kanban'
+const VERIFY_BEKLEME_MS = 45000 // ARC-458: domainCall zaman aşımından sonra 40-60 sn bekle, yeniden dene
 
 /** `Kanban: ARC-1 (sürüyor)` satırında bu kart "sürüyor" işaretli mi? */
 function suruyorMu(govde, no) {
@@ -124,7 +125,7 @@ function kapiReddi(yuk, { kok = KOK } = {}) {
  * @param {{ pr: string|number, govde: string, depo: string, istemci: { cagir: Function }, bekleyen?: string, kapi?: Function }} g
  * @returns {Promise<string[]>} pencereye basılacak satırlar
  */
-async function kapat({ pr, govde, depo, istemci, bekleyen, kapi = kapiReddi }) {
+async function kapat({ pr, govde, depo, istemci, bekleyen, kapi = kapiReddi, bekle = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const kk = require('./kart-kapat.cjs')
   const nolar = kk.kanbanNumaralari(govde)
   if (process.env[VANA] === '1' || nolar.length !== 1) return kk.kartKapatSatirlari(pr, govde, depo)
@@ -146,13 +147,26 @@ async function kapat({ pr, govde, depo, istemci, bekleyen, kapi = kapiReddi }) {
     const kart = adaylar[0]
     if (!kart) throw new Error(`${no} Kanban'da bulunamadı`)
     if (kart.columnId === 'done' || kart.status === 'completed') return [`KART KAPAT: ${no} zaten Done.`]
-    const acik = (kart.successCriteria || []).filter((c) => c.status !== 'passed' && !(c.notes === komut))
+    // Yalnız MAKİNEYLE doğrulanamayan (manual) açık ölçüt kartı tutar. command/test/file_*/git_diff/metric ölçütünü verify_completion kendisi
+    // koşar ve karar verir (geçerse kart kapanır, düşerse kapanmaz); eskiden bunlar da "açık ölçüt" diye kapatmayı baştan engelliyordu
+    // (TSR-267: bekleyen file_exists ölçütü yüzünden birleşen kart açık kaldı).
+    const MAKINE = new Set(['command', 'test', 'file_exists', 'file_matches', 'git_diff', 'metric'])
+    const acik = (kart.successCriteria || []).filter((c) => c.status !== 'passed' && !(c.notes === komut) && !MAKINE.has(c.type))
     if (acik.length) {
       return [`KART KAPAT: ${no} KAPATILMADI — PR #${pr} birleşti ama kartta başka açık ölçüt var: ${acik.map((c) => `"${String(c.description).slice(0, 60)}"`).join('; ')}. Hepsi bitince kapat.`]
     }
     const ortak = { boardId: kart.pano, taskId: kart.id }
     await istemci.cagir('kanban_manage', { action: 'add_check', ...ortak, checkType: 'command', checkDescription: `PR ${pr} master'a birleşti`, checkNotes: komut })
-    const dogrulama = await istemci.cagir('kanban_manage', { action: 'verify_completion', ...ortak })
+    // ARC-458: verify_completion git anlık görüntüsü (boş indekste add --all, boşta ~11 sn) yüzünden yükte istemci 30 sn sınırını aşıp
+    // `UNAVAILABLE ... domainCall timed out` verir; hata geçici, işlem tekrar güvenli. Bir kez bekleyip yeniden dene (kapı aynen kalır).
+    let dogrulama
+    try {
+      dogrulama = await istemci.cagir('kanban_manage', { action: 'verify_completion', ...ortak })
+    } catch (e) {
+      if (!/domainCall timed out|UNAVAILABLE/i.test(String((e && e.message) || e))) throw e
+      await bekle(VERIFY_BEKLEME_MS)
+      dogrulama = await istemci.cagir('kanban_manage', { action: 'verify_completion', ...ortak })
+    }
     verifyYazildi = true
     if (dogrulama.verdict !== 'passed') throw new Error(`verify_completion ${dogrulama.verdict || 'sonuçsuz'}`)
     const tasima = { action: 'move_task', ...ortak, targetColumnId: 'done' }

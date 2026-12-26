@@ -37,7 +37,7 @@ interface Sonuc {
   ilk: string
   toplam: number
   sure_ms: number
-  kaynaklar: Record<'dosya' | 'git' | 'kanban' | 'defter' | 'sage' | 'linear', Kaynak>
+  kaynaklar: Record<'dosya' | 'git' | 'kanban' | 'defter' | 'sage' | 'linear' | 'dal', Kaynak>
 }
 interface Commit {
   hash: string
@@ -62,6 +62,7 @@ interface Baglar {
   linearGetir: (terim: string, ms: number) => Promise<{ identifier: string; title: string; durum: string }[]>
   defterler?: () => Promise<{ durum: string; sebep?: string; defterler?: { ad: string; dosya: string; sahip: string; metin: string }[] }>
   ingestorDurumu?: () => { var: boolean; sebep: string | null }
+  uzakDallar?: (ms: number) => Promise<{ dal: string; yol: string; tarih: string; baslik: string }[]>
 }
 interface Kayit {
   ts: string
@@ -323,7 +324,7 @@ describe('INV-ONCEKI-CALISMA-8: sayaç satırı biçimi ve depo dışı yazım',
     const k = mod.taramaKaydi(await ornek(), { sid: 'sid-1', kart: 'ARC-30', anahtar: 'rec300 model adres listesi' })
     expect(Object.keys(k).sort()).toEqual(['anahtar', 'bulunan', 'kart', 'kaynaklar', 'sid', 'sonuc', 'sure_ms', 'ts'])
     expect(k.sonuc).toBe('bulgu-var')
-    expect(Object.keys(k.kaynaklar)).toEqual(['dosya', 'git', 'kanban', 'defter', 'sage', 'linear'])
+    expect(Object.keys(k.kaynaklar)).toEqual(['dosya', 'git', 'kanban', 'defter', 'sage', 'linear', 'dal'])
     expect(k.kaynaklar.dosya).toBe(1)
     expect(k.bulunan).toEqual([CSV])
     expect(Number.isNaN(Date.parse(k.ts))).toBe(false)
@@ -408,6 +409,119 @@ describe('INV-ONCEKI-CALISMA-10: gerçek git bağları (ağsız, süreç dışı
     expect(commitler[0].hash).toMatch(/^[0-9a-f]{7,}$/)
     expect(commitler[0].tarih).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   }, 30000)
+})
+
+describe('INV-ONCEKI-CALISMA-15 (ARC-459): birleşmemiş uzak daldaki plan/ölçüm dosyası da aranır', () => {
+  const PLAN = 'docs/plans/k19-adim-b-rezerv-yasam-dongusu-2026-12-14.md'
+  const EMIR = 'K19 adım B rezerv yaşam döngüsü'
+
+  it('adı eşleşen dal dosyası BULUNDU olur ve etiket "birleşmemiş dal: <dal> · <dosya> · <tarih>" biçimindedir', async () => {
+    const s = await mod.tara(EMIR, {
+      baglar: baglar({ uzakDallar: async () => [{ dal: 'altyapi/alt302-k19-adim-b', yol: PLAN, tarih: '2026-12-14', baslik: '# K19 Adım B' }] }),
+    })
+    expect(s.sonuc).toBe('bulgu-var')
+    expect(s.ilk).toContain(`birleşmemiş dal: altyapi/alt302-k19-adim-b · ${PLAN} · 2026-12-14`)
+  })
+
+  it('ad eşleşmese de ilk başlık satırı eşleşirse bulunur', async () => {
+    const s = await mod.tara(EMIR, {
+      baglar: baglar({ uzakDallar: async () => [{ dal: 'x/y', yol: 'docs/plans/plan-7.md', tarih: '2026-12-15', baslik: '# K19 Adım B rezerv yaşam döngüsü' }] }),
+    })
+    expect(s.kaynaklar.dal.bulgular).toHaveLength(1)
+  })
+
+  it('bağ yoksa kaynak atlanır, bağ çökerse ÖLÇÜLEMEDİ yazar (sessiz YOK denmez)', async () => {
+    expect((await mod.tara(EMIR, { baglar: baglar() })).kaynaklar.dal.durum).toBe('atlandi')
+    const s = await mod.tara(EMIR, {
+      baglar: baglar({
+        uzakDallar: async () => {
+          throw new Error('git yok')
+        },
+      }),
+    })
+    expect(s.kaynaklar.dal.durum).toBe('olculemedi')
+  })
+
+  it('gerçek bağ: origin/master dışındaki dalın master\'da olmayan planını bulur, master\'daki dosyayı saymaz', async () => {
+    const d = gecici()
+    const g = (...a: string[]) => {
+      const r = spawnSync('git', a, { cwd: d, encoding: 'utf8' })
+      if (r.status !== 0) throw new Error(`git ${a.join(' ')}: ${r.stderr}`)
+      return r.stdout.trim()
+    }
+    g('init', '-q')
+    g('config', 'user.email', 't@t.t')
+    g('config', 'user.name', 't')
+    fs.mkdirSync(path.join(d, 'docs', 'plans'), { recursive: true })
+    fs.writeFileSync(path.join(d, 'docs', 'plans', 'master-plani.md'), '# Master\n')
+    g('add', '.')
+    g('commit', '-q', '-m', 'ilk')
+    g('update-ref', 'refs/remotes/origin/master', 'HEAD')
+    g('checkout', '-q', '-b', 'altyapi/dal-a')
+    fs.writeFileSync(path.join(d, 'docs', 'plans', 'rezerv-yasam-dongusu.md'), '# K19 Adım B\n')
+    g('add', '.')
+    g('commit', '-q', '-m', 'dal plani')
+    g('update-ref', 'refs/remotes/origin/altyapi/dal-a', 'HEAD')
+    const b = mod.gercekBaglar({ repo: d })
+    const l = await b.uzakDallar!(20000)
+    expect(l.map((k) => `${k.dal}|${k.yol}|${k.baslik}`)).toEqual(['altyapi/dal-a|docs/plans/rezerv-yasam-dongusu.md|# K19 Adım B'])
+  }, 30000)
+
+  it('gerçek bağ: master\'a sonradan giren aynı yol elenir; boşluklu "missing" kaydı sonraki başlıkları kaydırmaz; aynı yol tek kez', async () => {
+    const d = gecici()
+    const g = (...a: string[]) => {
+      const r = spawnSync('git', a, { cwd: d, encoding: 'utf8' })
+      if (r.status !== 0) throw new Error(`git ${a.join(' ')}: ${r.stderr}`)
+      return r.stdout.trim()
+    }
+    const yaz = (y: string, m: string) => {
+      fs.mkdirSync(path.dirname(path.join(d, y)), { recursive: true })
+      fs.writeFileSync(path.join(d, y), m)
+    }
+    g('init', '-q')
+    g('config', 'user.email', 't@t.t')
+    g('config', 'user.name', 't')
+    yaz('docs/plans/ilk.md', '# Ilk\n')
+    g('add', '.')
+    g('commit', '-q', '-m', 'ilk')
+    const temel = g('rev-parse', 'HEAD')
+    // dal: ortak.md + bos luklu.md (sonra silinecek) + ucuncu-plan.md (çok baytlı başlık)
+    g('checkout', '-q', '-b', 'dal-a')
+    yaz('docs/plans/ucuncu-plan.md', '# Üçüncü şğıİ plan\n')
+    g('add', '.')
+    g('commit', '-q', '-m', 'dal 1')
+    yaz('docs/plans/ortak.md', '# Dalın ortak planı\n')
+    yaz('docs/plans/bos luklu.md', '# Geçici\n')
+    g('add', '.')
+    g('commit', '-q', '-m', 'dal 2')
+    g('rm', '-q', 'docs/plans/bos luklu.md')
+    g('commit', '-q', '-m', 'dal 3')
+    g('update-ref', 'refs/remotes/origin/dal-a', 'HEAD')
+    // master: dala girmeden aynı yolu başka commit'le eklemiş
+    g('checkout', '-q', '-b', 'm', temel)
+    yaz('docs/plans/ortak.md', '# Master ortak\n')
+    g('add', '.')
+    g('commit', '-q', '-m', 'master ortak')
+    g('update-ref', 'refs/remotes/origin/master', 'HEAD')
+    const l = await mod.gercekBaglar({ repo: d }).uzakDallar!(20000)
+    expect(l.map((k) => `${k.yol}|${k.baslik}`).sort()).toEqual(['docs/plans/ucuncu-plan.md|# Üçüncü şğıİ plan'])
+  }, 30000)
+
+  it('kanca modunda (calistir --kanca) dal kaynağı ATLANIR: bağ çağrılmaz', async () => {
+    let cagri = 0
+    const b = baglar({
+      dosyalar: async () => [CSV],
+      uzakDallar: async () => {
+        cagri++
+        return []
+      },
+    })
+    const k = await mod.calistir(['rec300 model adres listesi', '--kanca', '--json', '--sid', 'x'], { baglar: b, ortam: { VITEST: '1' } })
+    expect(cagri).toBe(0)
+    expect(JSON.parse(k.cikti).kaynaklar.dal.durum).toBe('atlandi')
+    await mod.calistir(['rec300 model adres listesi', '--json', '--sid', 'x'], { baglar: b, ortam: { VITEST: '1' } })
+    expect(cagri).toBe(1)
+  })
 })
 
 describe('INV-ONCEKI-CALISMA-11: komut satırı', () => {
