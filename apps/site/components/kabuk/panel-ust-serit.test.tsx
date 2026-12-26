@@ -181,13 +181,25 @@ describe('panel üst şeridi: işlev yüzeyleri (masaüstü)', () => {
     expect(gezinme.push).not.toHaveBeenCalled()
   })
 
+  it('panel kabuğu simge tablosunu hesap menüsüne bağlar: 7 satır, 7 simge; tablo verilmezse simge çizilmez', () => {
+    render(kabuk(modul({ simgeler: panelSimgeleri() })))
+    fireEvent.click(screen.getByRole('button', { name: /ÖK/ }))
+    const pano = screen.getByRole('dialog')
+    expect(pano.querySelectorAll('[data-hesap-satir] img')).toHaveLength(7)
+    cleanup()
+    render(kabuk(modul()))
+    fireEvent.click(screen.getByRole('button', { name: /ÖK/ }))
+    expect(screen.getByRole('dialog').querySelectorAll('[data-hesap-satir] img')).toHaveLength(0)
+  })
+
   it('Klavye kısayolları panelini ve Yardım panelini açar', () => {
     hesapAc()
     fireEvent.click(screen.getByText(T('pn.kisayollar')).closest('a')!)
     expect(screen.getByRole('dialog', { name: T('ks.baslik') })).toBeTruthy()
     cleanup()
     hesapAc()
-    fireEvent.click(screen.getByText(T('pn.yardim')).closest('a')!)
+    // "Yardım" artık grup başlığı olarak da çizilir: satır bağlantı rolüyle seçilir.
+    fireEvent.click(screen.getByRole('link', { name: T('pn.yardim') }))
     expect(screen.getByRole('dialog', { name: T('yd.tum') })).toBeTruthy()
   })
 
@@ -460,7 +472,7 @@ describe('hesap satırları (saf)', () => {
     expect(siteSiz[siteSiz.length - 1]).toMatchObject({ id: 'cikis', grup: 'oturum' })
   })
 
-  it('simge: simgeler verilince satırlar ayar, kilit, sirala, yardim, site, cikis adreslerini taşır; Tablolar satırının simgesi boş; simgeler verilmezse alan yok', () => {
+  it('simge: simgeler verilince satırlar ayar, kilit, sirala, yardim, site, cikis adreslerini taşır; Tablolar satırı gorunumTablo simgesini taşır; simgeler verilmezse alan yok', () => {
     const simgeler = panelSimgeleri()
     const h = hesapKurucu({ dil: 'tr', metin, siteHref: 'https://x.test', git: vi.fn(), cikis: vi.fn(), henuz: vi.fn(), tablo: { ferah: false, degistir: vi.fn() }, simgeler })
     const simge = (id: string) => h.satirlar?.find((s) => s.id === id)?.simge
@@ -473,7 +485,8 @@ describe('hesap satırları (saf)', () => {
     expect(simge('site')).toBe(simgeler['site'])
     expect(simge('cikis')).toBe(simgeler['cikis'])
     for (const id of ['abonelik', 'kisayol', 'yardim', 'site', 'cikis']) expect(simge(id), id).toMatch(/svg/)
-    expect(h.satirlar?.find((s) => s.id === 'tablo')).not.toHaveProperty('simge')
+    expect(simge('tablo')).toBe(simgeler['gorunumTablo'])
+    expect(simge('tablo')).toMatch(/svg/)
     // Bağlanmamış (pasif) satır da simge taşır; simgeler yoksa hiçbir satırda alan yazılmaz.
     expect(hesapKurucu({ dil: 'tr', metin, git: vi.fn(), simgeler }).satirlar?.find((s) => s.id === 'cikis')?.simge).toBe(simgeler['cikis'])
     const yok = hesapKurucu({ dil: 'tr', metin, siteHref: 'https://x.test', git: vi.fn(), cikis: vi.fn(), tablo: { ferah: false, degistir: vi.fn() } })

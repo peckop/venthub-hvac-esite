@@ -197,10 +197,37 @@ export function ModuleShell({ isler, siteHref, moduller = [], secili, uygulama, 
     {bildirim.ek ? <div style={{ marginTop: 'var(--bosluk-16)', paddingTop: 'var(--bosluk-16)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>{bildirim.ek}</div> : null}</div>
   </Panel> : null;
   /* f-102 D1 (Recep f-98 görseli "hesap paneli geride kalmış"): tıklanır önizleme — Bugünkü düz liste · A kullanıcı kartı + gruplar · B sık, simgeli, grup arası çizgi · C hızlı kutular + liste. Seçim panelin dibinde (vh-hesap-gor); karar Recep'te (karar-bekleyen D1). Veri aynı (hesap.satirlar: id · grup · simge). */
-  /* TSR-268 (OPS kararı: prototip ölçüt): hesap menüsü satırları çağıranın verdiği sırayla düz liste. Prototipin hesap paneli görünüş seçicisi (Bugünkü · A · B · C) ve bölüm başlıkları sunum aracıydı; üründe çizilmez. */
-  const hSatirA = (x: HesapSatir) => { const kapali = !!x.yakinda; return <a key={x.id} href={kapali ? undefined : x.href || '#'} target={x.yeniSekme ? '_blank' : undefined} rel={x.yeniSekme ? 'noopener' : undefined} aria-disabled={kapali || undefined} onClick={kapali ? undefined : (e) => { setHp(false); if (x.onClick) x.onClick(e); }} style={pSatir(kapali)}><span style={{ minWidth: 0 }}>{x.ad}</span>{kapali ? <span style={{ fontSize: 'var(--size-caption)', fontWeight: 500 }}>{M('pn.yakinda')}</span> : x.alt ? <span style={{ fontSize: 'var(--size-caption)', fontWeight: 500, color: 'hsl(var(--text-body))' }}>{x.alt}</span> : null}</a>; };
+  /* STS-143 (prototip ölçüt `bundle.js` hSatirA/hKart/hBaslik/hGovde): hesap paneli = kullanıcı kartı + grup başlıkları (HESAP · GÖRÜNÜM · YARDIM · OTURUM) + simgeli satırlar + ayrı Çıkış (üstte ayırıcı, tehlike rengi). Grubu olmayan satır başlıksız, kartın altında çizilir. Prototipin görünüş seçicisi (Bugünkü · A · B · C) sunum aracıydı; üründe çizilmez. */
+  const hSatirA = (x: HesapSatir, cikisTon = false) => {
+    const kapali = !!x.yakinda;
+    return <a key={x.id} data-hesap-satir={x.id} href={kapali ? undefined : x.href || '#'} target={x.yeniSekme ? '_blank' : undefined} rel={x.yeniSekme ? 'noopener' : undefined} aria-disabled={kapali || undefined} onClick={kapali ? undefined : (e) => { setHp(false); if (x.onClick) x.onClick(e); }} style={{ ...pSatir(kapali), justifyContent: 'flex-start', gap: 'var(--bosluk-10)', ...(cikisTon ? { color: 'hsl(var(--status-danger))' } : {}) }}>
+      <span aria-hidden="true" style={{ flex: 'none', width: 'var(--simge-20, 20px)', height: 'var(--simge-20, 20px)', display: 'grid', placeItems: 'center' }}>{x.simge ? <img src={x.simge} alt="" draggable={false} style={{ width: '100%', height: '100%', opacity: kapali ? 0.5 : 1 }} /> : null}</span>
+      <span style={{ flex: '1 1 auto', minWidth: 0 }}>{x.ad}</span>
+      {kapali ? <span style={{ fontSize: 'var(--size-caption)', fontWeight: 500 }}>{M('pn.yakinda')}</span> : x.alt ? <span style={{ fontSize: 'var(--size-caption)', fontWeight: 500, color: 'hsl(var(--text-body))' }}>{x.alt}</span> : null}
+    </a>;
+  };
+  const hGruplar = ['hesap', 'gorunum', 'yardim', 'oturum'];
+  const hS = hesap ? hesap.satirlar || [] : [];
+  const hCik = hS.find((x) => x.id === 'cikis');
+  const hGrupsuz = hS.filter((x) => x.id !== 'cikis' && !(x.grup && hGruplar.includes(x.grup)));
+  /* Kartın alt satırı = hesap.alt; adı tekrar etmez (VE-105: kartta ad üstte). Metin değilse (düğüm) olduğu gibi. */
+  const hAlt = typeof hesap?.alt === 'string' ? hesap.alt.split(' · ').filter((t) => !kullaniciAd || t !== kullaniciAd).join(' · ') : hesap?.alt;
+  const hKart = hesap ? <div data-hesap-kart="" style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-12)', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--primary-navy) / 0.06)', border: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>
+    <span aria-hidden="true" style={{ flex: 'none', width: 'var(--kontrol-40, 40px)', height: 'var(--kontrol-40, 40px)', borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'hsl(var(--primary-navy))', color: 'hsl(var(--text-on-dark))', fontWeight: 700, fontSize: 'var(--size-body)' }}>{kullaniciHarf || '?'}</span>
+    <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', minWidth: 0 }}>
+      <span style={{ fontWeight: 700, color: 'hsl(var(--text-strong))', fontSize: 'var(--size-body)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{kullaniciAd || hesap.baslik}</span>
+      {hAlt ? <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{hAlt}</span> : null}
+    </span>
+  </div> : null;
+  const hBaslik = (g: string) => <div key={'b-' + g} data-hesap-grup={g} style={{ padding: 'var(--bosluk-12) var(--bosluk-12) var(--bosluk-4)', fontSize: 'var(--size-caption)', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'hsl(var(--text-body))' }}>{M('pn.hg-' + g)}</div>;
+  const hGovde = <>
+    {hKart}
+    {hGrupsuz.map((x) => hSatirA(x))}
+    {hGruplar.map((g) => { const L = hS.filter((x) => x.grup === g && x.id !== 'cikis'); return L.length ? <React.Fragment key={g}>{hBaslik(g)}{L.map((x) => hSatirA(x))}</React.Fragment> : null; })}
+    {hCik ? <div data-hesap-cikis="" style={{ marginTop: 'var(--bosluk-12)', paddingTop: 'var(--bosluk-8)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>{hSatirA(hCik, true)}</div> : null}
+  </>;
   const hesapEl = hesap ? <Panel acik={hp} mobil={mobil} taraf="sol" genislik={400} onKapat={() => setHp(false)} metin={metin} baslik={hesap.baslik} alt={hesap.alt}>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)' }}>{(hesap.satirlar || []).map((x) => hSatirA(x))}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)' }}>{hGovde}
     {hesap.ek ? <div style={{ marginTop: 'var(--bosluk-16)', paddingTop: 'var(--bosluk-16)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>{hesap.ek}</div> : null}</div>
   </Panel> : null;
   const isaretEl = isaret ? <a href="#" onClick={(e) => { e.preventDefault(); onIsaret?.(e); }} aria-label={asil ? asil.ad : ''} style={{ flex: 'none', display: 'grid', placeItems: 'center', width: 'var(--hedef-min)', height: 'var(--hedef-min)', borderRadius: 'var(--radius-kucuk)', background: mobil ? 'transparent' : 'hsl(var(--surface-card))' }}><img src={isaret} alt="" style={{ height: 'var(--simge-24)', width: 'auto', display: 'block' }} /></a> : null;

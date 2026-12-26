@@ -345,8 +345,8 @@ export function uygulamaKurucu(args: {
  * görünür ve basınca "Henüz açık değil" der, verilmezse pasif. Tablo yoğunluğu `tablo` verilirse çalışır (tarayıcı tercihi), verilmezse satır yok.
  *
  * Simge: `simgeler` (panel kabuğunun simge tablosu, anahtar → adres) verilirse satırlar `simge` adresini taşır: ayarlar (dişli), kilit (Abonelik), sirala (Klavye
- * kısayolları), yardim, site, cikis. Tablolar satırının simgesi bu kapsamda YOKTUR (`gecici-gorunum-tablo` ayrı işte gelir): alanı boş kalır.
- * `ModuleShell` `simge` alanını satırda çizdiğinde (ve `PanelModul` `simgeler`i buraya ilettiğinde) görünür; o taraf bu işlevin dışındadır.
+ * kısayolları), yardim, site, cikis; Tablolar satırı prototipteki gecici-gorunum-tablo simgesini (`gorunumTablo`) taşır. `ModuleShell` `simge` alanını satırda çizer;
+ * `PanelShell` `simgeler`i buraya iletir.
  */
 export function hesapKurucu(args: {
   dil: Dil
@@ -379,7 +379,7 @@ export function hesapKurucu(args: {
       { ...satir('ayarlar', m(metin, 'pn.ayarlar'), 'hesap', 'ayarlar', () => git(ayarlar)), href: ayarlar },
       henuz ? satir('abonelik', m(metin, 'pn.abonelik'), 'hesap', 'kilit', henuz) : pasif('abonelik', 'pn.abonelik', 'hesap', 'kilit'),
       // GÖRÜNÜM. Etiket geçiş sonrasını söyler (prototip `moduller.js:85`): sık iken "Tablolar: ferah", ferah iken "Tablolar: sık". Simge yok (bu işte gelmez).
-      ...(tablo ? [satir('tablo', m(metin, tablo.ferah ? 'pn.tablo-sik' : 'pn.tablo-ferah'), 'gorunum', null, tablo.degistir)] : []),
+      ...(tablo ? [satir('tablo', m(metin, tablo.ferah ? 'pn.tablo-sik' : 'pn.tablo-ferah'), 'gorunum', 'gorunumTablo', tablo.degistir)] : []),
       // YARDIM
       satir('kisayol', m(metin, 'pn.kisayollar'), 'yardim', 'sirala', () => tusYolla({ key: '?' })),
       satir('yardim', m(metin, 'pn.yardim'), 'yardim', 'yardim', () => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('vh-yardim-tum')) }),
