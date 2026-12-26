@@ -1,4 +1,4 @@
-import { kimlikAdi, rozetHarfleri } from '@/components/hesap/sekmeler'
+import { adiTemizle, basHarf } from '@/lib/kimlik/gorunen-ad'
 import type { CerezOgesi } from '@/lib/yetki/oturum-cerezi'
 
 /**
@@ -16,7 +16,7 @@ import type { CerezOgesi } from '@/lib/yetki/oturum-cerezi'
  */
 
 export interface OturumGorunumu {
-  /** Yuvarlakta görünen baş harf(ler) (Hesabım rozetiyle aynı kural: `rozetHarfleri`). */
+  /** Yuvarlakta görünen baş harf(ler) (panel, alt çubuk ve Hesabım rozetiyle aynı tek kural: `basHarf`). */
   readonly harf: string
   /** Görünen ad (üstüne gelince); profilde ad yoksa `undefined` (e-posta ADI gibi gösterilmez). */
   readonly ad?: string
@@ -24,7 +24,6 @@ export interface OturumGorunumu {
 
 const PARCA_USTSINIRI = 16
 const DEGER_UZUNLUK_USTSINIRI = 64 * 1024
-const AD_UZUNLUK_USTSINIRI = 120
 const BASE64_ONEKI = 'base64-'
 
 /** `document.cookie` metnini ad/değer çiftlerine ayırır; bozuk kaçışlı değer olduğu gibi kalır. */
@@ -74,25 +73,9 @@ function alan(nesne: unknown, ad: string): unknown {
   return typeof nesne === 'object' && nesne !== null ? Object.getOwnPropertyDescriptor(nesne, ad)?.value : undefined
 }
 
-/** Görünen adda tutulmayan karakter: denetim karakterleri, çift yönlü yazım ve sıfır genişlikli işaretler. */
-function atilacakMi(kod: number): boolean {
-  return (
-    kod <= 0x1f || (kod >= 0x7f && kod <= 0x9f) || kod === 0xad || kod === 0x61c || (kod >= 0x200b && kod <= 0x200f) ||
-    (kod >= 0x2028 && kod <= 0x202e) || (kod >= 0x2060 && kod <= 0x2069) || kod === 0xfeff
-  )
-}
-
-/** Atılacak karakterleri boşluğa çevirir, boşlukları sadeleştirir, uzunluğu sınırlar; boşsa `null`. */
-function adiTemizle(ham: unknown): string | null {
-  if (typeof ham !== 'string') return null
-  const temiz = Array.from(ham, (k) => (atilacakMi(k.codePointAt(0) ?? 0) ? ' ' : k)).join('').replace(/\s+/g, ' ').trim()
-  return temiz === '' ? null : Array.from(temiz).slice(0, AD_UZUNLUK_USTSINIRI).join('')
-}
-
 /**
  * Çerez metninden (`document.cookie`) görünüm ipucu: oturum nesnesi okunabiliyor, iki belirteç dizeyse ve kullanıcı kimliği varsa dolu;
- * aksi hâlde `null`. Ad sırası: `user_metadata.full_name`, sonra `name`; ikisi de yoksa harf e-postanın `@` öncesinden gelir (Hesabım ile aynı:
- * `kimlikAdi`). Harf boşsa (ad ve e-posta harf içermiyor) `null`: boş yuvarlak çizilmez.
+ * aksi hâlde `null`. Ad sırası: `user_metadata.full_name`, sonra `name`; ikisi de yoksa harf e-postadan gelir (tek harf, `basHarf`). Harf boşsa (ad ve e-posta harf içermiyor) `null`: boş yuvarlak çizilmez.
  */
 export function oturumGorunumuHesapla(cerezMetni: string, anahtar: string | null | undefined): OturumGorunumu | null {
   if (anahtar === null || anahtar === undefined || anahtar === '' || cerezMetni === '') return null
@@ -115,7 +98,8 @@ export function oturumGorunumuHesapla(cerezMetni: string, anahtar: string | null
   const veri = alan(kullanici, 'user_metadata')
   const ad = adiTemizle(alan(veri, 'full_name')) ?? adiTemizle(alan(veri, 'name'))
   const eposta = adiTemizle(alan(kullanici, 'email'))
-  const harf = rozetHarfleri(kimlikAdi(ad, eposta))
+  // Ad yoksa e-postanın KENDİSİ verilir: tek harf ("ali.veli@x" → "A"); `@` öncesi yerel parça değil.
+  const harf = basHarf(ad ?? eposta)
   if (harf === '') return null
   return ad === null ? { harf } : { harf, ad }
 }

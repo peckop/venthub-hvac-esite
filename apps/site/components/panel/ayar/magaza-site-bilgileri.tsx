@@ -4,7 +4,7 @@ import { SettingRow } from '@/components/ds/form/SettingRow'
 import { LinkRow } from '@/components/ds/listing/LinkRow'
 import type { MagazaAyari } from '@/lib/panel/ayar/magaza-okuma'
 
-import { AyarKabugu } from './ayar-kabugu'
+import { AyarKabugu, type AyarKirintisi } from './ayar-kabugu'
 import { EKRAN_STILI, MagazaAlani, MagazaBolumu } from './magaza-bolum'
 import type { MagazaMetni } from './magaza-metin'
 
@@ -16,6 +16,7 @@ import type { MagazaMetni } from './magaza-metin'
 export interface MagazaSiteBilgileriEkraniProps {
   baslik: string
   alt: string
+  kirinti?: AyarKirintisi
   sayfa: string
   ayar: MagazaAyari
   /** Panel › Ürünler adresi (`sayfaAdresi(dil, 'urunler')`). */
@@ -23,10 +24,10 @@ export interface MagazaSiteBilgileriEkraniProps {
   metin: MagazaMetni
 }
 
-export function MagazaSiteBilgileriEkrani({ baslik, alt, sayfa, ayar, katalogAdresi, metin }: MagazaSiteBilgileriEkraniProps): ReactNode {
+export function MagazaSiteBilgileriEkrani({ baslik, alt, kirinti, sayfa, ayar, katalogAdresi, metin }: MagazaSiteBilgileriEkraniProps): ReactNode {
   const M = (k: string): string => metin[k] ?? ''
   return (
-    <AyarKabugu baslik={baslik} alt={alt} sayfa={sayfa} metin={metin}>
+    <AyarKabugu baslik={baslik} alt={alt} kirinti={kirinti} sayfa={sayfa} metin={metin}>
       <div data-magaza-ekrani="site-bilgileri" style={EKRAN_STILI}>
         <MagazaBolumu kimlik="tanitim" baslik={M('pn.site-tanitim')}>
           <MagazaAlani ilk alan="kisa_tanitim" etiket={M('ma.tanitim')} deger={ayar.kisaTanitim} metin={metin} aciklama={M('ma.tanitim-ac')} />

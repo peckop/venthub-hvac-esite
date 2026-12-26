@@ -13,6 +13,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
+import { adiTemizle } from '@/lib/kimlik/gorunen-ad'
 
 export type HesapHataKodu = 'oturum_yok' | 'yetki_yok' | 'ag_hatasi' | 'veri_hatasi' | 'gecersiz_girdi' | 'bulunamadi'
 
@@ -135,18 +136,30 @@ export async function sorgulaSayimli<T>(
 }
 
 /**
+ * Görünen ad: `user_metadata.full_name`, yoksa `name`. YALNIZ GÖSTERİM içindir (panel avatarı ve menü başlığı): kullanıcının kendi yazabildiği
+ * alandır, bu yüzden yetki ve kiracı kararına GİRMEZ (kural 12: karar `app_metadata`dan, `lib/yetki`). Denetim, yön ve görünmez karakterler atılır;
+ * çıktı düz metindir (React metni olarak basılır). Kullanılabilir ad yoksa `null`.
+ */
+function gorunenAdOku(meta: unknown): string | null {
+  if (typeof meta !== 'object' || meta === null) return null
+  const tamAd: unknown = Reflect.get(meta, 'full_name')
+  const ad: unknown = Reflect.get(meta, 'name')
+  return adiTemizle(tamAd) ?? adiTemizle(ad)
+}
+
+/**
  * Oturumdaki kullanıcı (sunucuda doğrulanan `getUser`). Oturum yoksa `oturum_yok`; oturum sunucusuna ulaşılamazsa
  * (AuthRetryableFetchError ya da istisna) `ag_hatasi`: ağ kopukluğu "tekrar giriş yap" diye gösterilmez.
  */
 export async function oturumKullanicisi(
   supabase: SupabaseClient<Database>,
-): Promise<{ tur: 'tamam'; kullaniciId: string; eposta: string | null } | HesapHatasi> {
+): Promise<{ tur: 'tamam'; kullaniciId: string; eposta: string | null; ad: string | null } | HesapHatasi> {
   try {
     const { data, error } = await supabase.auth.getUser()
     if (error) return hata(error.name === 'AuthRetryableFetchError' ? 'ag_hatasi' : 'oturum_yok')
     const kullanici = data.user
     if (!kullanici) return hata('oturum_yok')
-    return { tur: 'tamam', kullaniciId: kullanici.id, eposta: kullanici.email ?? null }
+    return { tur: 'tamam', kullaniciId: kullanici.id, eposta: kullanici.email ?? null, ad: gorunenAdOku(kullanici.user_metadata) }
   } catch {
     return hata('ag_hatasi')
   }
