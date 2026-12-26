@@ -135,7 +135,9 @@ export function UrunlerListe(p: UrunlerListeProps) {
       // UL-10: küçük resim prototipteki yerinde; RPC `gorsel_url` (tam https) dönerse resim, dönmezse (bugünkü imza ya da modelin görseli yok) boş kutu.
       hucre: (k) => {
         const gorsel = gorselAdresiYaz(k)
-        return gorsel === null ? { ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku, gorselKutu: true } : { ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku, gorsel }
+        // Prototip: fotoğrafsız satırda yuva HİÇ çizilmez; fotoğraf var ama adresi okunamadıysa (örnek veri ya da eski imza) yer tutucu kutu kalır.
+        if (gorsel !== null) return { ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku, gorsel }
+        return k.gorselSayisi === 0 ? { ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku } : { ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku, gorselKutu: true }
       },
     },
     // Sütun genişlikleri prototipteki gibi jetonla verilir (içeriğe göre tablo: `tabloKalip`); Model sütunu esnek DEĞİL, artan genişliği öbür sütunlarla paylaşır.
@@ -292,7 +294,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
         {BASLANGIC_KARTLARI.map(({ kart, baslik, alt, dugme, tur, hedef }) => {
           const adres = hedef === null ? null : (p.baslangicHedefleri?.[hedef] ?? null)
           return (
-            <div key={kart} data-baslangic-kart={kart} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', height: '100%', boxSizing: 'border-box', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-16)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)' }}>
+            <div key={kart} data-baslangic-kart={kart} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', height: '100%', boxSizing: 'border-box', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-16)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--surface-card))' }}>
               <b style={{ fontSize: 'var(--size-body)' }}>{M(baslik)}</b>
               <span style={{ flex: '1 1 auto', fontSize: 'var(--size-body-small)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }}>{M(alt)}</span>
               {adres === null ? (

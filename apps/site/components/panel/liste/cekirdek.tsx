@@ -306,8 +306,10 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           dil={p.dil === 'en' ? 'EN' : 'TR'}
         />
       )}
-      {p.tumu === true ? null : (
-        <Pagination toplam={p.toplam} boyut={sayfaBoyutu} sayfa={p.sayfa} onSayfa={(s) => degistir({ ...durum, sayfa: s })} kisa={dar} metin={metin} />
+      {p.tumu === true || p.toplam <= sayfaBoyutu ? null : (
+        <div style={{ marginBottom: dar || p.altDurum === false ? undefined : 'var(--bosluk-20)' /* prototip: sayfalama ile alt şerit arası 40 (araya giren akış aralığı 20 + bu 20) */ }}>
+          <Pagination toplam={p.toplam} boyut={sayfaBoyutu} sayfa={p.sayfa} onSayfa={(s) => degistir({ ...durum, sayfa: s })} kisa={dar} metin={metin} />
+        </div>
       )}
       {/* Alt yapışkan durum şeridi (prototip, ölçüm 26 Aralık: tam genişlik, 32 yüksek, yan boşluk 24, kart zemini, üst ince çizgi, sayfa kaysa da altta): kayıt sayısı özeti.
           Telefonda şerit yoktur; sayı araç çubuğunda (`sayiMetin`). Yan boşluk eksi değerle sayfa boşluğunu aşar (`ListeSayfasi` yan boşluğu 24). */}
