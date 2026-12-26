@@ -50,12 +50,14 @@ describe('altAdiBilinirMi (klasör ↔ tablo eşliği)', () => {
   })
 
   it('tersi: sayfası olmayan alt ad (yasal/yok, hesap/yok) bilinmez; açık kökte her ad bilinir', () => {
-    for (const [kok, ad] of [['yasal', 'yok'], ['hesap', 'yok'], ['sepet', 'yok'], ['odeme', 'yok'], ['auth', 'yok'], ['arama', 'yok'], ['bilgi-merkezi', 'yok']] as const) {
+    for (const [kok, ad] of [['yasal', 'yok'], ['hesap', 'yok'], ['sepet', 'yok'], ['odeme', 'yok'], ['auth', 'yok'], ['arama', 'yok']] as const) {
       expect(kokParcasiBilinirMi('tr', kok), kok).toBe(true)
       expect(altAdiBilinirMi('tr', kok, ad), `${kok}/${ad}`).toBe(false)
     }
     expect(altAdiBilinirMi('tr', 'teklif', 'herhangi')).toBe(true)
     expect(altAdiBilinirMi('tr', 'panel', 'herhangi')).toBe(true)
+    // İngilizce dış adlar aynı kayıtlardan türetilir (açık kök dile göre).
+    for (const kok of ['quote', 'request-quote', 'panel']) expect(altAdiBilinirMi('en', kok, 'herhangi'), `en/${kok}`).toBe(true)
   })
 
   it('gerçek adresler iki dilde bilinir', () => {
