@@ -260,7 +260,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
               className="to-belge"
             >
               {belge !== null && belgeMetin !== undefined ? (
-                <BelgeOnizle metin={belgeMetin} dil={dil} tur="teklif" veri={belge} />
+                <BelgeOnizle metin={belgeMetin} dil={dil} tur="teklif" veri={belge} pay={16} />
               ) : (
                 <p data-belge-yok="" className="to-not" style={{ margin: 0, padding: 'var(--bosluk-16)' }}>
                   {M('odeme.henuz-acik-degil')}
