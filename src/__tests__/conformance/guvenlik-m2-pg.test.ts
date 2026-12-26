@@ -34,6 +34,7 @@ const YOL = {
   onsoz: path.join(KOK, 'supabase/baselines/00_golge_onsoz.sql'),
   taban: path.join(KOK, 'supabase/baselines/2026-12-27_public_schema.sql'),
   mig: path.join(KOK, 'supabase/migrations/20261226120000_guvenlik_m2_satinalma_kiraci.sql'),
+  m1: path.join(KOK, 'supabase/migrations/20261226110000_guvenlik_m1_yetki_politika.sql'),
   geri: path.join(KOK, 'scripts/db/geri-alma/20261226120000_guvenlik_m2_satinalma_kiraci.geri-al.sql'),
 }
 const lf = (yol: string): string => fs.readFileSync(yol, 'utf8').replace(/\r/g, '')
@@ -216,10 +217,14 @@ describe.skipIf(!URL_)("INV-GUVENLIK-M2-PG-1 · satınalma kiracı denetimi ger�
     await c.query(TOHUM)
 
     // before-proof: migration öncesi çapraz kiracı kabul GEÇER (yabancı ürünün stoku artar) ve qty_received PATCH'i geçer.
+    once.patch = await olarak(U_A, T_A, async () => (await c.query('update public.purchase_order_items set qty_received = qty_received where id = $1', [KALEM.gecerli])).rowCount ?? 0)
+
+    // M1 canlıda M2'den ÖNCE uygulandı (istemci UPDATE'ini o kapattı): M2'nin önündeki durum M1 sonrasıdır.
+    await c.query(lf(YOL.m1))
+    await c.query('reset statement_timeout; reset lock_timeout')
     once.stok0 = await stok(P_B)
     once.sonuc = await kabul(PO.once, 'IRS-ONCE', P_B, 2)
     once.stok1 = await stok(P_B)
-    once.patch = await olarak(U_A, T_A, async () => (await c.query('update public.purchase_order_items set qty_received = qty_received where id = $1', [KALEM.gecerli])).rowCount ?? 0)
 
     await c.query(lf(YOL.mig))
     await c.query('reset statement_timeout; reset lock_timeout')
@@ -235,7 +240,7 @@ describe.skipIf(!URL_)("INV-GUVENLIK-M2-PG-1 · satınalma kiracı denetimi ger�
     expect(AD).toContain('golge')
   })
 
-  it('before-proof: migration ÖNCESİ çapraz kiracı kabul geçer ve yabancı ürünün stoku artar; qty_received PATCH geçer', () => {
+  it('before-proof: taban + M1 sonrası (M2 öncesi) çapraz kiracı kabul geçer ve yabancı ürünün stoku artar; M1 öncesi tabanda qty_received PATCH geçiyordu', () => {
     expect(once.sonuc?.success, 'tabanda kabul basarili olmaliydi (acik)').toBe(true)
     expect(once.stok1 - once.stok0).toBe(2)
     expect(once.patch).toBe(1)
@@ -266,6 +271,7 @@ describe.skipIf(!URL_)("INV-GUVENLIK-M2-PG-1 · satınalma kiracı denetimi ger�
         hata(() => c.query(`update public.purchase_order_items set ${set} where id = $1`, [KALEM.gecerli])),
       )
       expect(e?.kod, `${set} -> ${e?.mesaj}`).toBe('42501')
+      expect(e?.mesaj).toMatch(/permission denied/i)
     }
   })
 
@@ -284,19 +290,24 @@ describe.skipIf(!URL_)("INV-GUVENLIK-M2-PG-1 · satınalma kiracı denetimi ger�
     expect(sonuc.success, sonuc.error).toBe(true)
     expect(await stok(P_A)).toBe(s0 + 5)
     expect(await irsaliye(PO.gecerli)).toBe(1)
+    const h = await c.query<{ tenant_id: string }>('select tenant_id from public.inventory_movements where goods_receipt_id = (select id from public.goods_receipts where po_id = $1)', [PO.gecerli])
+    expect(h.rows.map((r) => r.tenant_id)).toEqual([T_A])
     const k = await c.query<{ qty_received: number }>('select qty_received from public.purchase_order_items where id = $1', [KALEM.gecerli])
     expect(k.rows[0].qty_received).toBe(5)
   })
 
-  it('geri alma: eski durum döner (çapraz kiracı kabul yeniden geçer, UPDATE yeniden açılır); migration yeniden uygulanınca kapılar geri gelir', async () => {
+  it('geri alma: eski işlev döner (çapraz kiracı kabul yeniden geçer), M1 ile kapanan UPDATE açılmaz; migration yeniden uygulanınca kapı geri gelir', async () => {
     await c.query(lf(YOL.geri))
     await c.query('reset statement_timeout; reset lock_timeout')
     const s0 = await stok(P_B)
     const sonuc = await kabul(PO.geri, 'IRS-GERI', P_B, 2)
     expect(sonuc.success, 'geri alma sonrasi eski davranis (acik) donmeli').toBe(true)
     expect(await stok(P_B)).toBe(s0 + 2)
-    const patch = await olarak(U_A, T_A, async () => (await c.query('update public.purchase_order_items set qty_received = qty_received where id = $1', [KALEM.gecerli])).rowCount ?? 0)
-    expect(patch).toBe(1)
+    // M1 UPDATE'i kapattı: M2 geri alması onu YENİDEN AÇMAZ.
+    const patch = await olarak(U_A, T_A, async () =>
+      hata(() => c.query('update public.purchase_order_items set qty_received = 1 where id = $1', [KALEM.gecerli])),
+    )
+    expect(patch?.kod).toBe('42501')
 
     // yeniden uygulama (idempotent): kapılar geri gelir
     await c.query(lf(YOL.mig))

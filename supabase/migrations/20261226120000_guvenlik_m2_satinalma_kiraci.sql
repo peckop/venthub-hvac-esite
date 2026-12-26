@@ -262,6 +262,9 @@ begin
         and has_column_privilege('authenticated', 'public.purchase_order_items', a.attname, 'INSERT')) <> 6 then
     raise exception 'M2: purchase_order_items INSERT kolon kümesi eksik';
   end if;
+  if (select count(*) from pg_policy p where p.polrelid = 'public.purchase_order_items'::regclass and p.polpermissive and p.polcmd in ('a', '*')) <> 1 then
+    raise exception 'M2: purchase_order_items tek permissive INSERT politikası olmalı';
+  end if;
   if not exists (
     select 1 from pg_policy p
     where p.polrelid = 'public.purchase_order_items'::regclass and p.polname = 'purchase_order_items_admin_insert'

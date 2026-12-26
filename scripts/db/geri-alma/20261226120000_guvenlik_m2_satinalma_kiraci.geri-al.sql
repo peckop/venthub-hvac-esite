@@ -1,4 +1,4 @@
--- ALT-469 (M2) geri alma: process_goods_receipt eski gövdesi (25 Aralık 2026 şema tabanı, satır 7682-7853), sipariş kalemi tablo düzeyi INSERT ve eski insert politikası. Veri değişikliği yok.
+-- ALT-469 (M2) geri alma: process_goods_receipt eski gövdesi (27 Aralık 2026 şema tabanı (M1 öncesi hâl), satır 7682-7853), sipariş kalemi tablo düzeyi INSERT ve eski insert politikası. Veri değişikliği yok.
 set lock_timeout = '5s';
 begin;
 
@@ -179,7 +179,7 @@ $$;
 -- sipariş kalemi INSERT: önce tablo düzeyi REVOKE kolon grant'lerini siler, sonra taban hâli
 revoke insert on table public.purchase_order_items from authenticated;
 grant insert on table public.purchase_order_items to authenticated;
-grant update on table public.purchase_order_items to authenticated;
+-- UPDATE geri VERİLMEZ: istemci UPDATE'ini M1 (20261226110000) kapattı; geri alma yalnız M2'nin kendi değişikliğini döndürür.
 
 drop policy if exists purchase_order_items_admin_insert on public.purchase_order_items;
 create policy purchase_order_items_admin_insert on public.purchase_order_items for insert to authenticated

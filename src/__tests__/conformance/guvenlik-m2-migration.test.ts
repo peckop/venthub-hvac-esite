@@ -5,7 +5,6 @@
  * satır sayısı denetimini ve kiracılı stok hareketi insert'ini taşır ve service_role muafiyeti EKLEMEZ, imza/SECURITY DEFINER/search_path değişmez,
  * (c) purchase_order_items tablo INSERT'i geri alınır ve kolon grant'i tam altı sipariş kolonudur (qty_received ve tenant_id yok),
  * (d) insert politikası kiracı + ürün + sipariş koşulunu AND ile taşır, (e) öz-kontrol bloğu ve geri alma dosyası eski gövdeyi ve grant'i döndürür.
- * NE ÖLÇMEZ: gerçek davranışı (gölge DB sınaması yapılmadı: Docker/bellek, OPS kararı 26 Aralık).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -130,7 +129,7 @@ describe('INV-GUVENLIK-M2-1', () => {
     expect(/revoke insert on table public\.purchase_order_items from authenticated;\s*grant insert on table public\.purchase_order_items to authenticated;/i.test(gy)).toBe(true)
     expect(/create policy purchase_order_items_admin_insert/i.test(gy)).toBe(true)
     expect(normal(gy)).toContain('with check ( tenant_id = (select public.jwt_tenant_id()) and (select public.is_admin_user()) );'.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')'))
-    expect(/grant update on table public\.purchase_order_items to authenticated;/i.test(gy)).toBe(true)
+    expect(/grant update/i.test(gy), 'geri alma M1 tarafindan kapatilan UPDATE yetkisini yeniden acmamali').toBe(false)
     expect(/security definer/i.test(gy) && /set "?search_path"? to 'pg_catalog, public'/i.test(gy)).toBe(true)
   })
 
