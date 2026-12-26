@@ -63,6 +63,15 @@ describe('Firma bilgileri formu: çizim', () => {
     }
   })
 
+  it('TSR-288: form ayar sayfası genişliğiyle sınırlı (prototip --ayar-sayfa 880) ve alan satırı sığmayınca sarar (yatay taşma yok)', () => {
+    const { container } = ac(dolu)
+    const kok = container.querySelector('[data-firma-formu]') as HTMLElement
+    // Eski değer --kolon-okunur hiçbir yerde tanımlı değildi: sınır 'none' çözülüyordu, kart 1521 px'e yayılıp Adres hücresi 285 px kalıyordu.
+    expect(kok.style.maxWidth).toBe('var(--ayar-sayfa, none)')
+    // Panelde --alan-yon: row; sarma kapalıyken etiket (96) + ara (24) + çok satırlı kutunun alt sınırı hücreyi aşıp kutuyu sağa itiyordu.
+    expect(kok.style.getPropertyValue('--alan-sar')).toBe('wrap')
+  })
+
   it('künye eksik uyarısı role=status ve eksik adlarını sayar (MA-5, MM-4)', () => {
     ac(FIRMA_VARSAYILAN)
     const uyari = document.querySelector('[data-kunye-eksik]') as HTMLElement

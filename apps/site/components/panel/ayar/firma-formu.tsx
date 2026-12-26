@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
@@ -22,6 +22,12 @@ import type { FirmaMetni } from './firma-metin'
 
 const BOLUM_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', scrollMarginTop: 'var(--bosluk-96, 96px)' } as const
 const KART_ICI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' } as const
+/**
+ * Ayar sayfası içerik sınırı ve alan satırı sarması (TSR-288). Sınır: prototipte kalıp kutusu `maxWidth: var(--ayar-sayfa)` (880 px; `tokens/panel.css`, mobilde jeton yok → sınırsız);
+ * eski `--kolon-okunur` hiçbir yerde tanımlı değildi, kart 1521 px'e yayılıyordu. Sarma: panelde `--alan-yon: row` ve `--alan-sar` tanımsızken etiket (96) + ara (24) + çok satırlı
+ * kutunun alt sınırı hücreyi aşıp kutuyu sağa itiyordu (yatay taşma 87 px); `wrap` ile sığmayan satırda etiket kutunun üstüne iner (prototipteki görünüm).
+ */
+const FORM_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-32)', minWidth: 0, maxWidth: 'var(--ayar-sayfa, none)', '--alan-sar': 'wrap' } as CSSProperties
 const IKI_SUTUN = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 'var(--bosluk-16)' } as const
 
 const EKSIK_ANAHTARI: Readonly<Record<KunyeEksigi, (sahis: boolean) => string>> = {
@@ -92,7 +98,7 @@ export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: Fir
   const eBelge = deger.eBelgeMukellefiyet
   const HAD = M('pu.henuz-acik-degil')
   return (
-    <div data-firma-formu="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-32)', minWidth: 0, maxWidth: 'var(--kolon-okunur, none)' }}>
+    <div data-firma-formu="" style={FORM_STILI}>
       <section id="kimlik" aria-labelledby="kimlik-b" style={BOLUM_STILI}>
         <SectionHeading id="kimlik-b" baslik={M('ma.kimlik')} />
         <Card>
