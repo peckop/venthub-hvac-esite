@@ -466,6 +466,62 @@ describe('INV-ONCEKI-CALISMA-15 (ARC-459): birleşmemiş uzak daldaki plan/ölç
     const l = await b.uzakDallar!(20000)
     expect(l.map((k) => `${k.dal}|${k.yol}|${k.baslik}`)).toEqual(['altyapi/dal-a|docs/plans/rezerv-yasam-dongusu.md|# K19 Adım B'])
   }, 30000)
+
+  it('gerçek bağ: master\'a sonradan giren aynı yol elenir; boşluklu "missing" kaydı sonraki başlıkları kaydırmaz; aynı yol tek kez', async () => {
+    const d = gecici()
+    const g = (...a: string[]) => {
+      const r = spawnSync('git', a, { cwd: d, encoding: 'utf8' })
+      if (r.status !== 0) throw new Error(`git ${a.join(' ')}: ${r.stderr}`)
+      return r.stdout.trim()
+    }
+    const yaz = (y: string, m: string) => {
+      fs.mkdirSync(path.dirname(path.join(d, y)), { recursive: true })
+      fs.writeFileSync(path.join(d, y), m)
+    }
+    g('init', '-q')
+    g('config', 'user.email', 't@t.t')
+    g('config', 'user.name', 't')
+    yaz('docs/plans/ilk.md', '# Ilk\n')
+    g('add', '.')
+    g('commit', '-q', '-m', 'ilk')
+    const temel = g('rev-parse', 'HEAD')
+    // dal: ortak.md + bos luklu.md (sonra silinecek) + ucuncu-plan.md (çok baytlı başlık)
+    g('checkout', '-q', '-b', 'dal-a')
+    yaz('docs/plans/ucuncu-plan.md', '# Üçüncü şğıİ plan\n')
+    g('add', '.')
+    g('commit', '-q', '-m', 'dal 1')
+    yaz('docs/plans/ortak.md', '# Dalın ortak planı\n')
+    yaz('docs/plans/bos luklu.md', '# Geçici\n')
+    g('add', '.')
+    g('commit', '-q', '-m', 'dal 2')
+    g('rm', '-q', 'docs/plans/bos luklu.md')
+    g('commit', '-q', '-m', 'dal 3')
+    g('update-ref', 'refs/remotes/origin/dal-a', 'HEAD')
+    // master: dala girmeden aynı yolu başka commit'le eklemiş
+    g('checkout', '-q', '-b', 'm', temel)
+    yaz('docs/plans/ortak.md', '# Master ortak\n')
+    g('add', '.')
+    g('commit', '-q', '-m', 'master ortak')
+    g('update-ref', 'refs/remotes/origin/master', 'HEAD')
+    const l = await mod.gercekBaglar({ repo: d }).uzakDallar!(20000)
+    expect(l.map((k) => `${k.yol}|${k.baslik}`).sort()).toEqual(['docs/plans/ucuncu-plan.md|# Üçüncü şğıİ plan'])
+  }, 30000)
+
+  it('kanca modunda (calistir --kanca) dal kaynağı ATLANIR: bağ çağrılmaz', async () => {
+    let cagri = 0
+    const b = baglar({
+      dosyalar: async () => [CSV],
+      uzakDallar: async () => {
+        cagri++
+        return []
+      },
+    })
+    const k = await mod.calistir(['rec300 model adres listesi', '--kanca', '--json', '--sid', 'x'], { baglar: b, ortam: { VITEST: '1' } })
+    expect(cagri).toBe(0)
+    expect(JSON.parse(k.cikti).kaynaklar.dal.durum).toBe('atlandi')
+    await mod.calistir(['rec300 model adres listesi', '--json', '--sid', 'x'], { baglar: b, ortam: { VITEST: '1' } })
+    expect(cagri).toBe(1)
+  })
 })
 
 describe('INV-ONCEKI-CALISMA-11: komut satırı', () => {
