@@ -98,7 +98,7 @@ describe('masaüstü tablosu', () => {
     // Durum ve son giriş verisi yok: okunamayan hücre "—" (uydurma durum rozeti ya da tarih yok).
     const hucreler = [...satir('Ali').querySelectorAll('td')].map((x) => x.textContent ?? '')
     expect(hucreler.filter((x) => x.includes('—'))).toHaveLength(2)
-    expect(satir('Ali').textContent).not.toContain(T['ku.d-etkin'])
+    expect(satir('Ali').textContent).not.toContain('Etkin')
     expect(document.querySelectorAll('[data-kullanici]')).toHaveLength(0)
     expect(satir('Ali').textContent).toContain('ali@example.com')
     expect(satir('Ali').textContent).toContain(T['pn.rol-sales'])
