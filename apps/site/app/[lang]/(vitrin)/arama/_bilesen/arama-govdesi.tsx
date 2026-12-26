@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { guvenliAdres } from '@/components/ds/listing/guvenliAdres'
 import { SeriesCard } from '@/components/ds/listing/SeriesCard'
+import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { MedyaImg } from '@/components/ds/photo/MedyaImg'
 import { Chip } from '@/components/ds/surface/Chip'
 import { sozluk } from '@/i18n'
@@ -45,7 +46,6 @@ const MODEL_KAPSAYICISI: CSSProperties = {
 const LISTE: CSSProperties = { listStyle: 'none', margin: 0, padding: 0 }
 const NOT: CSSProperties = { margin: 0, maxWidth: 760, fontSize: 'var(--size-body-small)', lineHeight: 1.5 }
 const KUCUK: CSSProperties = { fontSize: 'var(--size-caption)', fontVariantNumeric: 'tabular-nums' }
-const BASLIK_SATIRI: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-4) var(--bosluk-16)' }
 const BAGLANTI_SINIFI = 'text-primary-navy no-underline hover:underline focus-visible:underline'
 /** AR-16: telefonda 2 sütun (boşluk 10), masaüstünde 1280'den 6 sütun (boşluk 14); `md` altı ve üstü sınıfla, satır içi `display` yok. */
 const SERI_IZGARASI_SINIFI = 'grid grid-cols-2 items-stretch gap-bosluk-10 md:grid-cols-3 md:gap-bosluk-14 xl:grid-cols-6'
@@ -59,25 +59,8 @@ function doldur(sablon: string, degerler: Record<string, string | number>): stri
 
 /** AR-15/18: sağdaki sayı YALNIZ sayıdır ("Ürünler 4", "Modeller 1"); prototip `SectionHeading sag={nf(n)}` çizer, sözcük eklemez. */
 function BolumBasligi({ id, children, sayi }: { id: string; children: ReactNode; sayi: string }) {
-  return (
-    <div style={BASLIK_SATIRI}>
-      <h2
-        id={id}
-        style={{
-          margin: 0,
-          fontFamily: 'var(--font-baslik)',
-          fontSize: 'var(--size-h2)',
-          fontWeight: 'var(--weight-h1)',
-          letterSpacing: '-0.02em',
-          lineHeight: 1.2,
-          color: 'hsl(var(--text-strong))',
-        }}
-      >
-        {children}
-      </h2>
-      <span style={{ ...KUCUK, color: 'hsl(var(--text-body))' }}>{sayi}</span>
-    </div>
-  )
+  // Prototip Arama.dc `SectionHeading baslik sag`: aynı DS öğesi (blok h2, kendi satır yüksekliği ve alt boşluğu); elle h2 satır içi akıyor ve 3,1 px yukarıda kalıyordu (URN-414 ölçümü).
+  return <SectionHeading id={id} baslik={children} sag={sayi} />
 }
 
 /**
