@@ -5,6 +5,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { DataTable, type DataTableHucre, type DataTableSatir, type DataTableSutun } from '@/components/ds/data/DataTable'
 import { SelectField } from '@/components/ds/form/SelectField'
+import { dosyaIndir } from '@/components/panel/liste/indir'
+import { formulKoru } from '@/lib/panel/liste/disa-aktar'
 
 /**
  * Panel › Kullanıcılar bölüm tabloları (STS-135 PR-B; prototip `kullanicilar-mantik.js` 27-30, 76): Roller ve İşlem günlüğü ortak `DataTable` ile çizilir. Bu dosya
@@ -21,6 +23,8 @@ export interface RolSatiri {
   readonly ad: string
   readonly tur: string
   readonly kapsam: string
+  /** Kapsamın alt satırı (değişebilir rol açıklaması); yoksa tek satır. */
+  readonly kapsamAlt?: string
   /** Sayı ya da "Okunamadı" ya da "–" (müşteri rolü sayılmaz). */
   readonly n: string
 }
@@ -44,7 +48,7 @@ export function RollerTablosu({ satirlar, baslik, etiket, eylemAdlari, tabloMetn
   ]
   const tablo: DataTableSatir[] = satirlar.map((s) => ({
     id: s.id,
-    hucreler: { rol: s.ad, tur: { rozetler: [{ ad: s.tur, sinif: s.sistem ? 'soluk' : 'nesnel' }] }, kapsam: s.kapsam, n: s.n },
+    hucreler: { rol: s.ad, tur: { rozetler: [{ ad: s.tur, sinif: s.sistem ? 'soluk' : 'nesnel' }] }, kapsam: s.kapsamAlt === undefined ? s.kapsam : { ana: s.kapsam, alt: s.kapsamAlt }, n: s.n },
   }))
   const eylemler = (id: string) => {
     const s = satirlar.find((x) => x.id === id)
@@ -53,6 +57,74 @@ export function RollerTablosu({ satirlar, baslik, etiket, eylemAdlari, tabloMetn
     return s.sistem ? [{ ad: eylemAdlari.kopya, disabled: true }, ...esik] : [{ ad: eylemAdlari.duzenle, disabled: true }, { ad: eylemAdlari.sil, tehlike: true, disabled: true }, ...esik]
   }
   return <DataTable etiket={etiket} sutunAnahtar="ku-roller" sutunlar={sutunlar} satirlar={tablo} eylemler={eylemler} metin={tabloMetni} dil={dil} />
+}
+
+export interface DavetSatiri {
+  readonly id: string
+  readonly kim: string
+  readonly eposta: string | null
+  readonly rol: string
+  readonly gonderildi: string
+  readonly durum: string
+}
+
+/** Bekleyen davetler (prototip mantik:34): Kullanıcı · Rol · Gönderildi · Durum; satır eylemleri (yeniden gönder, rolü değiştir, kaldır) yazma yolu yok: KAPALI. */
+export function DavetTablosu({ satirlar, basliklar, etiket, eylemAdlari, tabloMetni, dil }: { satirlar: readonly DavetSatiri[]; basliklar: { kim: string; rol: string; gonderildi: string; durum: string }; etiket: string; eylemAdlari: { yeniden: string; rol: string; kaldir: string }; tabloMetni: TabloMetni; dil: 'TR' | 'EN' }) {
+  const sutunlar: DataTableSutun[] = [
+    { id: 'kim', ad: basliklar.kim },
+    { id: 'rol', ad: basliklar.rol, genislik: 'var(--sutun-rozet)' },
+    { id: 'tarih', ad: basliklar.gonderildi, genislik: 'var(--sutun-orta)' },
+    { id: 'durum', ad: basliklar.durum, genislik: 'var(--sutun-rozet)' },
+  ]
+  const tablo: DataTableSatir[] = satirlar.map((s) => ({ id: s.id, hucreler: { kim: s.eposta === null ? s.kim : { ana: s.kim, alt: s.eposta }, rol: s.rol, tarih: s.gonderildi, durum: { rozetler: [{ ad: s.durum, sinif: 'nesnel' }] } } }))
+  const eylemler = () => [
+    { ad: eylemAdlari.yeniden, disabled: true },
+    { ad: eylemAdlari.rol, disabled: true },
+    { ad: eylemAdlari.kaldir, tehlike: true, disabled: true },
+  ]
+  return <DataTable etiket={etiket} sutunAnahtar="ku-davet" sutunlar={sutunlar} satirlar={tablo} eylemler={eylemler} metin={tabloMetni} dil={dil} />
+}
+
+export interface SubeSatiri {
+  readonly id: string
+  readonly ad: string
+  readonly adres: string
+  readonly depo: string
+  readonly kisi: string
+}
+
+/** Şubeler (prototip mantik:71): Şube adı · Adres · Varsayılan depo · Kullanıcı; satır eylemi Kaldır KAPALI. */
+export function SubeTablosu({ satirlar, basliklar, etiket, kaldirAd, bos, tabloMetni, dil }: { satirlar: readonly SubeSatiri[]; basliklar: { ad: string; adres: string; depo: string; kisi: string }; etiket: string; kaldirAd: string; bos: string; tabloMetni: TabloMetni; dil: 'TR' | 'EN' }) {
+  const sutunlar: DataTableSutun[] = [
+    { id: 'ad', ad: basliklar.ad },
+    { id: 'adres', ad: basliklar.adres },
+    { id: 'depo', ad: basliklar.depo },
+    { id: 'kisi', ad: basliklar.kisi, hiza: 'sag', genislik: 'var(--sutun-kisa)' },
+  ]
+  const tablo: DataTableSatir[] = satirlar.map((s) => ({ id: s.id, hucreler: { ad: s.ad, adres: s.adres, depo: s.depo, kisi: s.kisi } }))
+  return <DataTable etiket={etiket} sutunAnahtar="subeler" sutunlar={sutunlar} satirlar={tablo} eylemler={() => [{ ad: kaldirAd, tehlike: true, disabled: true }]} bos={bos} metin={tabloMetni} dil={dil} />
+}
+
+export interface MatrisCsv {
+  readonly sutunlar: readonly string[]
+  readonly satirlar: readonly (readonly string[])[]
+}
+
+/**
+ * Yetki tablosu CSV'si (prototip mantik:83): ekrandaki rol × bölüm tablosu, `;` ayırıcılı, BOM'lu (Excel TR). Veride kişisel veri yoktur (rol ve bölüm adları); dosya
+ * tarayıcıda üretilir. Firma rolünün adı kullanıcı girdisidir: formül başlangıcı nötrlenir.
+ */
+export function MatrisIndirDugmesi({ ad, veri }: { ad: string; veri: MatrisCsv }) {
+  const indir = (): void => {
+    const tirnak = (x: string): string => `"${formulKoru(x).replaceAll('"', '""')}"`
+    const govde = [veri.sutunlar, ...veri.satirlar].map((s) => s.map(tirnak).join(';')).join('\r\n')
+    dosyaIndir(`yetki-tablosu-${new Date().toISOString().slice(0, 10)}.csv`, `\ufeff${govde}`, 'text/csv;charset=utf-8')
+  }
+  return (
+    <Button tur="cerceveli" onClick={indir}>
+      {ad}
+    </Button>
+  )
 }
 
 export interface GunlukSatiri {

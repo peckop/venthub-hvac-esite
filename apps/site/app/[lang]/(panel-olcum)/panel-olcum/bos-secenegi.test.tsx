@@ -66,7 +66,7 @@ const EKRANLAR: readonly Ekran[] = [
   { ad: 'site-siparisleri', ac: (s) => PanelOlcumSiteSiparisleri({ params: params(), searchParams: sorgu(s) }), ornek: 'ORNEK-2026-001', bos: 'sy.bos-siparis', yol: '/tr/panel-olcum/site-siparisleri' },
   { ad: 'kuponlar', ac: (s) => PanelOlcumKuponlar({ params: params(), searchParams: sorgu(s) }), ornek: 'ORNEK10', bos: 'sy.bos-kupon', yol: '/tr/panel-olcum/kuponlar' },
   { ad: 'uyeler', ac: (s) => PanelOlcumUyeler({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Müşteri', bos: 'sy.bos-uye', yol: '/tr/panel-olcum/uyeler' },
-  { ad: 'kullanicilar', ac: (s) => PanelOlcumKullanicilar({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Satış', bos: 'sy.ku-bos', yol: '/tr/panel-olcum/kullanicilar' },
+  { ad: 'kullanicilar', ac: (s) => PanelOlcumKullanicilar({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Satış', bos: 'sy.ku-bos', yol: null /* süzgeç sol rayda (STS-135): sekme çubuğu yok */ },
   { ad: 'yazilar', ac: (s) => PanelOlcumYazilar({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek rehber yazısı', bos: 'yz.hic-yok', yol: null },
   { ad: 'talepler', ac: (s) => PanelOlcumTalepler({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Kişi Bir', bos: 'tl.bos-yeni', yol: null },
 ]
@@ -165,18 +165,18 @@ describe('?s= süzgeç sekmesi (ölçüm yolu)', () => {
 
 describe('kullanicilar (ölçüm yolu, STS-128)', () => {
   const ac = (s: Record<string, string> = {}) => PanelOlcumKullanicilar({ params: params(), searchParams: sorgu(s) })
-  // Bu bloğun testleri KART görünümünü (dar ekran) sınar; masaüstü tablosu kullanicilar/masaustu-tablo.test.tsx'tedir.
+  // Liste masaüstü genişliğinde tablo (ortak liste kalıbı); telefon kartı kalıbın DataTable kartıdır.
   beforeEach(() => {
-    window.innerWidth = 500
+    window.innerWidth = 1366
   })
   afterEach(() => {
     window.innerWidth = 1024
   })
 
-  it('varsayılan sekme İLK sekme (Hepsi · 4); personel görünür, müşteri (user) ve kimlik/telefon görünmez; e-posta görünür', async () => {
+  it('personel görünür, müşteri (user) ve kimlik/telefon görünmez; e-posta görünür; yatay sekme yok', async () => {
     render((await coz(await ac())) as ReactElement)
     expect((await screen.findAllByText('Örnek Satış')).length).toBeGreaterThan(0)
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Hepsi · 4')
+    expect(screen.queryAllByRole('tab')).toHaveLength(0)
     const metin = document.body.textContent ?? ''
     expect(metin).toContain('ornek.satis@venthub.test')
     expect(metin).not.toContain('Örnek Müşteri')
@@ -184,27 +184,17 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     // Telefon RPC yanıtında var ama okuma katmanı atar; kimlik (uuid) görünen metne girmez.
     expect(metin).not.toContain('0000 000 00')
     expect(metin).not.toMatch(/00000000-0000-4000/)
-    expect(metin).toMatch(/Kayıt \d{2}\.\d{2}\.\d{4}/)
   })
 
-  it('oturum sabit firma sahibidir: kendi satırı "siz", seçilemez; öteki satırlarda rol formu var', async () => {
+  it('oturum sabit firma sahibidir: kendi satırı "siz"; yazma yüzeyi (Kullanıcı davet et, rol kaydet) çizilir ama devre dışıdır; hiçbir yazma çağrısı yok', async () => {
     render((await coz(await ac())) as ReactElement)
     await screen.findAllByText('Örnek Satış')
     expect(document.body.textContent).toContain(`Örnek Yönetici (${T['ku.ben']})`)
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.getAllByRole('button', { name: T['sy.rol-kaydet'] }).length).toBeGreaterThan(0)
-  })
-
-  it('yazma yüzeyi çizilir ama devre dışıdır: CSV, rol kaydet ve toplu rol uygula; hiçbir yazma çağrısı yok', async () => {
-    render((await coz(await ac())) as ReactElement)
-    await screen.findAllByText('Örnek Satış')
-    expect((screen.getByRole('button', { name: T['kh.csv'] }) as HTMLButtonElement).disabled).toBe(true)
-    for (const d of screen.getAllByRole('button', { name: T['sy.rol-kaydet'] })) expect((d as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.click(screen.getByRole('checkbox', { name: T['sy.ku-tumunu-sec'] }))
-    const uygula = screen.getByRole('button', { name: T['sy.ku-toplu-uygula'] }) as HTMLButtonElement
-    expect(uygula.disabled).toBe(true)
-    fireEvent.click(uygula)
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect((screen.getByRole('button', { name: new RegExp(T['ku.davet']) }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
+    fireEvent.click(screen.getByText('Örnek Satış'))
+    for (const d of await screen.findAllByRole('button', { name: T['sy.rol-kaydet'] })) expect((d as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('?s=sales yalnız satış rolünü gösterir; tanınmayan ?s=yok Hepsi\'ne düşer', async () => {
@@ -214,7 +204,33 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     cleanup()
     render((await coz(await ac({ s: 'yok' }))) as ReactElement)
     expect((await screen.findAllByText('Örnek İçerik')).length).toBeGreaterThan(0)
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Hepsi · 4')
+  })
+
+  it('rol, yetki tablosu ve işlem günlüğü ÖRNEK VERİYLE dolar ("okunamadı" yok); roller 9, matris sütunları rol sayısı kadar, günlükte 3 satır', async () => {
+    render((await coz(await ac())) as ReactElement)
+    await screen.findAllByText('Örnek Satış')
+    expect(document.body.textContent).not.toContain(T['sy.ku-roller-olculemedi'])
+    expect(document.body.textContent).not.toContain(T['sy.ku-gunluk-olculemedi'])
+    expect(document.body.textContent).not.toContain(T['sy.ku-izin-okunamadi'])
+    expect(document.querySelectorAll('[data-roller] tbody tr')).toHaveLength(9)
+    expect(document.querySelectorAll('[data-matris] tbody tr')).toHaveLength(17)
+    expect([...document.querySelectorAll('[data-matris] thead th')].map((h) => h.textContent)).toContain('Örnek Teknisyen')
+    expect(document.querySelectorAll('[data-islem-gunlugu] tbody tr')).toHaveLength(3)
+    // Firma rolü kapsamı role_permissions örneğinden, kişi sayısı kullanici_rol atamasından.
+    const teknisyen = [...document.querySelectorAll('[data-roller] tbody tr')].find((tr) => tr.textContent?.includes('Örnek Teknisyen')) as HTMLElement
+    expect(teknisyen.textContent).toContain(T['ku.oz-yazar'].replace('{l}', T['ku.m-servis']))
+    expect(teknisyen.querySelectorAll('td')[3]?.textContent).toBe('1')
+  })
+
+  it('?bos=1: sistem rolleri kalır (tohum), firma rolü ve yetki satırı yok; günlük "Kayıt yok"; "okunamadı" ya da yetkisiz DEĞİL', async () => {
+    render((await coz(await ac({ bos: '1' }))) as ReactElement)
+    await screen.findByText(T['sy.ku-bos'])
+    expect(document.querySelectorAll('[data-roller] tbody tr')).toHaveLength(8)
+    expect(document.body.textContent).not.toContain('Örnek Teknisyen')
+    expect(document.querySelector('[data-islem-gunlugu]')?.textContent).toContain(T['ku.g-bos'])
+    expect(document.body.textContent).not.toContain(T['sy.ku-gunluk-olculemedi'])
+    expect(document.body.textContent).not.toContain(T['sy.ku-roller-yetkisiz'])
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('uyeler ölçüm sayfasındaki "Personel ve roller" ölçüm Kullanıcılar adresine bağlanır (gerçek /panel adresine değil)', async () => {

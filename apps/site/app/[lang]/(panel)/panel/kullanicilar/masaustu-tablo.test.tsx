@@ -92,8 +92,13 @@ describe('masaüstü tablosu', () => {
   it('Kim · Rol · Kayıt sütunları; kart listesi çizilmez; satır başına kişi (müşteri yok)', async () => {
     await ac()
     const basliklar = tablo().querySelector('thead')?.textContent ?? ''
-    for (const b of [T['ku.s-kim'], T['ca.rol'], T['kh.c-kayit']]) expect(basliklar).toContain(b)
+    for (const b of [T['ku.s-kim'], T['ca.rol'], T['ku.s-durum'], T['ku.s-son']]) expect(basliklar).toContain(b)
+    expect(basliklar).not.toContain(T['kh.c-kayit'])
     expect(satirlar()).toHaveLength(4)
+    // Durum ve son giriş verisi yok: okunamayan hücre "—" (uydurma durum rozeti ya da tarih yok).
+    const hucreler = [...satir('Ali').querySelectorAll('td')].map((x) => x.textContent ?? '')
+    expect(hucreler.filter((x) => x.includes('—'))).toHaveLength(2)
+    expect(satir('Ali').textContent).not.toContain(T['ku.d-etkin'])
     expect(document.querySelectorAll('[data-kullanici]')).toHaveLength(0)
     expect(satir('Ali').textContent).toContain('ali@example.com')
     expect(satir('Ali').textContent).toContain(T['pn.rol-sales'])
@@ -109,17 +114,42 @@ describe('masaüstü tablosu', () => {
     expect(window.location.href).not.toContain('bora')
   })
 
-  it('EXCEL/CSV: kalıbın tarayıcıda dosya üreten indirme menüsü YOK (izsiz kişisel veri indirmesi olmaz); düğmeler sunucu eylemine bağlı kalır', async () => {
-    csvEylem.mockResolvedValue({ ok: true, dosyaAdi: 'k.csv', icerik: 'a', satir: 4, kesildi: false })
+  it('dışa aktarma: ne CSV/Excel düğmesi ne kalıbın tarayıcı indirme menüsü ne satır seçim kutusu vardır (prototipte yok; izsiz kişisel veri indirmesi olmaz)', async () => {
     await ac()
-    // Kalıp menüsü (rail "İndir" bloğu ve toplu "Dışa aktar") çizilmez.
     expect(document.body.textContent).not.toContain('İndir')
-    fireEvent.click(screen.getByRole('button', { name: T['kh.csv'] }))
-    await waitFor(() => expect(csvEylem).toHaveBeenCalledTimes(1))
-    expect(csvEylem).toHaveBeenCalledWith('tr')
-    // Seçili satırlar için de tarayıcı üretimi yok: toplu çubukta dışa aktarma eylemi çıkmaz.
-    fireEvent.click(within(satir('Ali')).getByRole('checkbox'))
-    expect(screen.queryByRole('button', { name: /Dışa aktar|Export/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
+    expect(screen.queryByRole('button', { name: T['liste.excel'] })).toBeNull()
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    expect(csvEylem).not.toHaveBeenCalled()
+    expect(excelEylem).not.toHaveBeenCalled()
+  })
+
+  it('Tablo/Kart anahtarı, görünüm kaydı ve "N kayıt" şeridi yok', async () => {
+    await ac()
+    expect(screen.queryByRole('radio', { name: /Tablo|Kart/ })).toBeNull()
+    expect(document.body.textContent).not.toMatch(/\b4 kayıt/)
+    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('')
+  })
+
+  it('sol süzgeç rayı (ortak FilterRail): Rol bloğu Hepsi + personel rolleri, sayılarıyla; durum bloğu yok (veri yok); üstte yatay sekme yok', async () => {
+    await ac()
+    expect(screen.queryAllByRole('tab')).toHaveLength(0)
+    const ray = document.querySelector('[data-filter-rail], aside') as HTMLElement
+    expect(ray).toBeTruthy()
+    expect(ray.textContent).toContain(T['ca.rol'])
+    expect(ray.textContent).toContain(T['pn.rol-sales'])
+    expect(ray.textContent).not.toContain(T['ku.s-durum'])
+  })
+
+  it('satır menüsü (⋯): Rolü değiştir açık; Şube ata, Kişisel limit, Pasifleştir, Kaldır kapalı ve "Henüz açık değil" yazar; Daveti yeniden gönder yok (davet verisi yok)', async () => {
+    await ac()
+    fireEvent.click(within(satir('Ali')).getByRole('button', { name: /Eylemler|Actions/ }))
+    const ogeler = (await screen.findAllByRole('menuitem')) as HTMLButtonElement[]
+    const HAD = T['pu.henuz-acik-degil']
+    expect(ogeler.map((o) => o.textContent)).toEqual([T['ku.e-rol'], `${T['sb.e-ata']} (${HAD})`, `${T['ku.e-kesik']} (${HAD})`, `${T['ku.e-pasif']} (${HAD})`, `${T['ku.e-kaldir']} (${HAD})`])
+    expect(ogeler.map((o) => o.disabled)).toEqual([false, true, true, true, true])
+    for (const o of ogeler.slice(1)) fireEvent.click(o)
+    expect(rolEylem).not.toHaveBeenCalled()
   })
 })
 
@@ -134,7 +164,43 @@ describe('hızlı bakış (satıra tıkla)', () => {
     // Satış rolü (`tenant_roles.eylemler`: gor, ekle, degistir): onay ve maliyet yok.
     expect(govde).toContain(`${T['ku.bk-onay']}${T['t.hayir']}`)
     expect(govde).toContain(`${T['ku.bk-maliyet']}${T['t.hayir']}`)
-    expect(govde).toContain(T['ku.oz-yazar'].replace('{l}', ''))
+    // Modül yetkileri bölümü (prototip): satış rolünde sipariş "Görür · Ekler · Değiştirir" (sil yok), stok "Yetki yok".
+    const modul = document.querySelector('[data-modul-yetkileri]') as HTMLElement
+    expect(modul.textContent).toContain(T['ku.bk-yetki'])
+    const deger = (alan: string): string => (([...modul.querySelectorAll('dt')].find((d) => d.textContent === alan) as HTMLElement).nextElementSibling as HTMLElement).textContent ?? ''
+    expect(deger(T['ku.m-siparis'])).toBe([T['ku.iz-g'], T['ku.iz-e'], T['ku.iz-d']].join(' · '))
+    expect(deger(T['ku.m-stok'])).toBe(T['ku.bk-yok'])
+    // Alt satır yalnız rol (durum verisi yok); rol rozeti ve Kayıt satırı yok.
+    expect(govde).not.toContain(`${T['kh.c-kayit']}`)
+  })
+
+  it('çekmece eylemleri: Rolü değiştir (ana, açık) ve Şube ata (kapalı, "Henüz açık değil"); Rolü değiştir rol formuna odaklanır', async () => {
+    await ac()
+    fireEvent.click(satir('Ali'))
+    const rolDugme = (await screen.findByRole('button', { name: T['ku.e-rol'] })) as HTMLButtonElement
+    expect(rolDugme.disabled).toBe(false)
+    const sube = screen.getByRole('button', { name: `${T['sb.e-ata']} (${T['pu.henuz-acik-degil']})` }) as HTMLButtonElement
+    expect(sube.disabled).toBe(true)
+    fireEvent.click(rolDugme)
+    expect(document.activeElement?.closest('[data-rol-formu]')).toBeTruthy()
+  })
+
+  it('tam yetkili rolde (firma sahibi) modül yetkileri "Tam yetki"; rol okunamadıysa bölüm "Henüz açık değil" der', async () => {
+    await ac()
+    fireEvent.click(satir('Ortak Sahip'))
+    const bolum = (): HTMLElement => {
+      const el = document.querySelector<HTMLElement>('[data-modul-yetkileri]')
+      if (el === null) throw new Error('bölüm yok')
+      return el
+    }
+    const modul = await waitFor(bolum)
+    expect(modul.textContent).toContain(T['ku.bk-tam'])
+    cleanup()
+    await ac({ roller: { kod: 'XX000', durum: 500 } })
+    fireEvent.click(satir('Ali'))
+    const yok = await waitFor(bolum)
+    expect(yok.textContent).toContain(T['pu.henuz-acik-degil'])
+    expect(yok.querySelector('dl')).toBeNull()
   })
 
   it('firma sahibi satırı: onay ve maliyet Evet', async () => {
@@ -182,43 +248,14 @@ describe('hızlı bakış (satıra tıkla)', () => {
   })
 })
 
-describe('toplu rol (seçim kutuları, mevcut sunucu eylemi)', () => {
-  const sec = (ad: string) => fireEvent.click(within(satir(ad)).getByRole('checkbox'))
-
-  it('değiştirilemeyen satır (kendi) seçilse bile eyleme GİTMEZ: yalnız değiştirilebilirler gönderilir, kendi satırı nedeniyle başarısız listelenir', async () => {
-    topluEylem.mockResolvedValue({ ok: true, basarili: 1, basarisiz: 0, hatalar: [] })
+describe('toplu rol (prototipte yok: seçim kapalı)', () => {
+  it('satırda seçim kutusu ve "Rolü uygula" çubuğu çizilmez; toplu sunucu eylemi (kod yerinde) hiçbir yoldan çağrılmaz', async () => {
     await ac()
-    sec('Ali')
-    sec('Firma Sahibi')
-    fireEvent.click(await screen.findByRole('button', { name: T['sy.ku-toplu-uygula'] }))
-    fireEvent.click(await screen.findByRole('button', { name: T['sy.onayla'] }))
-    await waitFor(() => expect(topluEylem).toHaveBeenCalledTimes(1))
-    expect(topluEylem.mock.calls[0]?.[0]).toEqual([ALI])
-    await waitFor(() => expect(screen.getByText(T['sy.ku-toplu-ozet'].replace('{n}', '1').replace('{m}', '1'))).toBeTruthy())
-    expect(document.querySelector(`[data-hata-kimlik="${BEN}"]`)?.textContent).toContain(T['sy.uye-hata-kendi-rol'])
-    expect(yenile).toHaveBeenCalled()
-  })
-
-  it('yalnız firma sahibi seçiliyse sunucu eylemi HİÇ çağrılmaz', async () => {
-    await ac()
-    sec('Ortak Sahip')
-    fireEvent.click(await screen.findByRole('button', { name: T['sy.ku-toplu-uygula'] }))
-    fireEvent.click(await screen.findByRole('button', { name: T['sy.onayla'] }))
-    await waitFor(() => expect(screen.getByText(T['sy.ku-toplu-ozet'].replace('{n}', '0').replace('{m}', '1'))).toBeTruthy())
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: T['sy.ku-toplu-uygula'] })).toBeNull()
+    fireEvent.click(satir('Ali'))
+    await screen.findByRole('combobox')
     expect(topluEylem).not.toHaveBeenCalled()
-    expect(document.querySelector(`[data-hata-kimlik="${ORTAK}"]`)?.textContent).toContain(T['sy.ku-hata-sahip'])
-  })
-
-  it('kapı reddi (ok:false) pencerede hata olarak görünür; özet yok; vazgeçmek eylem çağırmaz', async () => {
-    topluEylem.mockResolvedValue({ ok: false, hata: { kod: 'yetkisiz' } })
-    await ac()
-    sec('Ali')
-    fireEvent.click(await screen.findByRole('button', { name: T['sy.ku-toplu-uygula'] }))
-    fireEvent.click(await screen.findByRole('button', { name: T['sy.onayla'] }))
-    await waitFor(() => expect(screen.getByText(T['sy.hata-yetkisiz'])).toBeTruthy())
-    expect(document.body.textContent).not.toContain(T['sy.ku-toplu-hatali'])
-    fireEvent.click(screen.getByRole('button', { name: T['mo.vazgec'] }))
-    expect(topluEylem).toHaveBeenCalledTimes(1)
   })
 })
 

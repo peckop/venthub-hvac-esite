@@ -8,9 +8,10 @@ import { Badge } from '@/components/ds/surface/Badge'
 import { ListeSayfasi, ListeSuzgecSatiri } from '@/components/panel/liste'
 import { EPOSTA_RPC } from '@/lib/panel/kullanicilar/okuma'
 import { sahteIstemci } from '@/lib/panel/kullanicilar/test-istemcisi'
-import { GunlukTablosu, RollerTablosu } from './bolum-tablolari'
+import { DavetTablosu, GunlukTablosu, MatrisIndirDugmesi, RollerTablosu, SubeTablosu } from './bolum-tablolari'
 import { KullanicilarGovdesi } from './govde'
 import { KullaniciListesi } from './toplu-rol'
+import { YazanPaneller } from './yazan-paneller'
 
 /**
  * RSC SINIRI (STS-126): sunucu bileşeninden `KullaniciListesi` ('use client') bileşenine geçen prop SERİLEŞTİRİLEBİLİR olmalıdır (işlev, sınıf örneği, Date, Map, Set
@@ -21,7 +22,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 vi.mock('@/lib/panel/kullanicilar/kimlik', () => ({ cagiranBilgisi: async () => ({ oturumRolu: 'super_admin', kiraciId: 'k', benimId: 'b' }) }))
 
 /** İstemci bileşenleri (kanca kullananlar): `ListeSayfasi` ve `ListeSuzgecSatiri` ortak liste kalıbındandır. */
-const ISTEMCI = new Set<unknown>([ListeSayfasi, ListeSuzgecSatiri, Button, SectionHeading, Badge, DataTable, TextField, RollerTablosu, GunlukTablosu])
+const ISTEMCI = new Set<unknown>([ListeSayfasi, ListeSuzgecSatiri, Button, SectionHeading, Badge, DataTable, TextField, RollerTablosu, GunlukTablosu, DavetTablosu, SubeTablosu, MatrisIndirDugmesi, YazanPaneller])
 const EYLEMLER = new Set<unknown>()
 const eylem = <T extends (...a: never[]) => unknown>(f: T): T => {
   EYLEMLER.add(f)
@@ -69,7 +70,7 @@ const PROFILLER = [{ id: 'a', role: 'sales', full_name: 'Ali', created_at: '2026
 describe('RSC sınırı: KullaniciListesi\'ne giden prop\'lar serileştirilebilir', () => {
   it('eylemler dışında hiçbir işlev, tarih ya da sınıf örneği geçmez; liste gerçekten çizilir', async () => {
     const db = sahteIstemci({ user_profiles: PROFILLER, [EPOSTA_RPC]: [{ id: 'a', email: 'a@example.com' }] })
-    const eylemler = { rolEylemi: eylem(async () => ({ ok: true }) as const), topluEylemi: eylem(async () => ({ ok: true, basarili: 0, basarisiz: 0, hatalar: [] }) as const), csvEylemi: eylem(async () => ({ ok: false, hata: { kod: 'yetkisiz' } }) as const), excelEylemi: eylem(async () => ({ ok: false, hata: { kod: 'yetkisiz' } }) as const) }
+    const eylemler = { rolEylemi: eylem(async () => ({ ok: true }) as const), topluEylemi: eylem(async () => ({ ok: true, basarili: 0, basarisiz: 0, hatalar: [] }) as const) }
     const bulgu: string[] = []
     const bulunan = { n: 0 }
     await gez(KullanicilarGovdesi({ supabase: db, lang: 'tr', suzgec: 'hepsi', eylemler }), bulgu, bulunan)

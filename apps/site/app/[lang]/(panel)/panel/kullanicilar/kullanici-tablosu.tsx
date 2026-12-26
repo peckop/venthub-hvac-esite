@@ -4,9 +4,8 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 
 import { SelectField } from '@/components/ds/form/SelectField'
-import { Badge } from '@/components/ds/surface/Badge'
 import { Panel } from '@/components/ds/surface/Panel'
-import { type ListeSutunu, IstemciListe } from '@/components/panel/liste'
+import { type ListeEylemi, type ListeSutunu, IstemciListe } from '@/components/panel/liste'
 import type { ListeDili } from '@/lib/panel/liste/sayi'
 import type { TopluSonuc } from '@/lib/panel/liste/secim'
 import type { KullaniciSonucu, TopluSonucu } from '@/lib/panel/kullanicilar/yazma'
@@ -16,14 +15,13 @@ import type { KullaniciListesiMetni, KullaniciSatiri } from './toplu-rol'
 
 /**
  * Kullanıcılar MASAÜSTÜ tablosu (STS-135): ortak liste kalıbının (`IstemciListe`) tablo, arama, sıralama, satıra tıkla hızlı bakış ve çoklu seçim özellikleriyle çizilir
- * (prototip `kullanicilar-mantik.js:18`: Kim · Rol · Kayıt). Dar ekranda bu bileşen çizilmez, kart listesi kalır (`toplu-rol.tsx`).
+ * (prototip `kullanicilar-mantik.js:18`: Kullanıcı · Rol · Durum · Son giriş). Her genişlikte tek bileşen çizilir; `toplu-rol.tsx` yalnız boş durumu ve bu tabloyu bağlar.
  *
- * YAZMA YOLU YENİ DEĞİLDİR: tek rol `RolDegistir` (mevcut form ve sunucu eylemi), toplu rol mevcut `topluEylemi` sunucu eylemidir; yetki kapısı, son sahip kuralı ve
- * kendi rolünü değiştirememe SUNUCU eyleminde ve veritabanındadır. Bu bileşen yalnız gösterim: seçili satırlardan değiştirilemeyenler (kendi satırı, firma sahibi) eyleme
- * HİÇ gönderilmez, "başarısız" sayılıp nedeniyle (kendi rol / sahip) listelenir.
+ * YAZMA YOLU YENİ DEĞİLDİR: tek rol `RolDegistir` (mevcut form ve sunucu eylemi, hızlı bakış çekmecesinde); yetki kapısı, son sahip kuralı ve kendi rolünü değiştirememe
+ * SUNUCU eyleminde ve veritabanındadır. Toplu rol kodu yerinde durur ama `kapat.secim` ile erişilemez; CSV ve Excel sunucu eylemleri (`eylemler.ts`) ekrana bağlı değildir.
  *
- * KVKK: arama metni adrese yazılmaz (`aramaAdreste = false`; kişi adı ve e-posta URL'e sızmaz). Dışa aktarma kalıbın tarayıcıda dosya üreten menüsüyle YAPILMAZ
- * (`kapat.disaAktar`): o menü `admin_audit_log` izini atlatırdı; CSV ve Excel `toplu-rol.tsx` düğmelerinden sunucu eylemiyle (önce iz, iz yoksa dosya yok) gelir.
+ * KVKK: arama metni adrese yazılmaz (`aramaAdreste = false`; kişi adı ve e-posta URL'e sızmaz). Dışa aktarma menüsü kapalıdır (`kapat.disaAktar`): kalıbın tarayıcıda
+ * dosya üreten menüsü `admin_audit_log` izini atlatırdı.
  */
 
 export interface KullaniciTablosuProps {
@@ -37,6 +35,9 @@ export interface KullaniciTablosuProps {
   rolEylemi?: (hedefId: string, yeniRol: string) => Promise<KullaniciSonucu>
   topluEylemi?: (hedefIdler: string[], yeniRol: string) => Promise<TopluSonucu>
 }
+
+/** Verisi okunamayan hücre (durum ve son giriş sitede yoktur). */
+const VERISIZ = '—'
 
 const doldur = (sablon: string, degerler: Readonly<Record<string, string | number>>): string => {
   let s = sablon
@@ -81,9 +82,17 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
       siraAnahtar: (s) => kim(s).toLocaleLowerCase(dil),
       hucre: (s) => ({ ana: s.ben ? `${kim(s)} (${metin.ben})` : kim(s), alt: s.eposta ?? undefined }),
     },
-    { id: 'rol', ad: metin.rolSutunu, genislik: 'var(--sutun-rozet)', metin: (s) => s.rolAdi, hucre: (s) => ({ rozetler: [{ ad: s.rolAdi, sinif: s.rol === 'super_admin' ? 'hukum' : 'nesnel' }] }) },
-    { id: 'kayit', ad: metin.kayitSutunu, genislik: 'var(--sutun-orta)', metin: (s) => s.kayit, siraAnahtar: (s) => s.kayitZamani, hucre: (s) => s.kayit },
+    // Prototip (mantik:20): Rol düz metindir (rozet yok); sol süzgeç rayında Rol bloğu bu sütundan gelir (`suzgec`).
+    { id: 'rol', ad: metin.rolSutunu, genislik: 'var(--sutun-rozet)', metin: (s) => s.rolAdi, suzgecDeger: (s) => s.rol, suzgec: { baslik: metin.rolSutunu, etiket: (kod) => satirlar.find((s) => s.rol === kod)?.rolAdi ?? kod }, hucre: (s) => s.rolAdi },
+    // Durum ve son giriş verisi sitede yoktur (user_profiles'ta durum, auth son girişi okunmaz): okunamayan hücre "—".
+    { id: 'durum', ad: metin.durumSutunu, genislik: 'var(--sutun-rozet)', metin: () => VERISIZ, hucre: () => ({ tanimsiz: true }) },
+    { id: 'son', ad: metin.sonSutunu, genislik: 'var(--sutun-orta)', metin: () => VERISIZ, hucre: () => ({ tanimsiz: true }) },
   ]
+  const kapaliEylem = (ad: string, tehlike = false): ListeEylemi => ({ ad: `${ad} (${metin.henuzAcik})`, disabled: true, tehlike })
+  /** Hızlı bakıştaki "Rolü değiştir": rol formuna odaklanır (form çekmecenin gövdesindedir). */
+  const rolFormunaGit = (): void => {
+    document.querySelector<HTMLElement>('[data-rol-formu] select, [data-rol-formu] button')?.focus()
+  }
 
   /** Toplu rol: yalnız DEĞİŞTİRİLEBİLİR satırlar eyleme gider (aynı sunucu eylemi, aynı yetki kapısı); öteki satırlar nedeniyle başarısız sayılır. */
   const uygula = async (b: Bekleyen): Promise<void> => {
@@ -135,16 +144,25 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
         kayitlar={satirlar}
         metin={tabloMetni}
         dil={dil}
-        suzgecSutunlari={[]}
+        suzgecSutunlari={['rol']}
         aramaAdreste={false}
         aramaMetni={(s) => `${kim(s)} ${s.eposta ?? ''} ${s.rolAdi}`}
         varsayilanSira={{ id: 'kim', yon: 'artan' }}
+        durumMetni=""
         kapat={{
-          gruplama: 'Kişi listesinde gruplanacak ikinci bir alan yok; rol süzgeci sayfa başındadır.',
+          gruplama: 'Kişi listesinde gruplanacak ikinci bir alan yok; rol süzgeci sol rayda.',
           ozet: 'Özet tablo için sayısal alan yok.',
-          disaAktar: 'Dışa aktarma sunucu eylemiyle yapılır (önce denetim izi); kalıbın tarayıcı menüsü izi atlatırdı.',
+          disaAktar: 'Prototipte dışa aktarma yok; kalıbın tarayıcı menüsü ayrıca denetim izini atlatırdı.',
+          gorunum: 'Prototipte Tablo/Kart anahtarı ve görünüm kaydı yok: masaüstü tablo, telefon kart.',
+          secim: 'Prototipte satır seçimi ve toplu rol yok; rol değiştirme satırın menüsünde.',
         }}
-        satirEylemleri={(s) => [{ ad: metin.rolDegistirAd, bakisAc: true, disabled: !s.degistirilebilir }]}
+        satirEylemleri={(s) => [
+          { ad: metin.rolDegistirAd, bakisAc: true, disabled: !s.degistirilebilir },
+          kapaliEylem(metin.kapaliEylemler.sube),
+          kapaliEylem(metin.kapaliEylemler.limit),
+          kapaliEylem(metin.kapaliEylemler.pasif),
+          kapaliEylem(metin.kapaliEylemler.kaldir, true),
+        ]}
         topluEylemler={[
           {
             ad: metin.topluUygula,
@@ -159,20 +177,43 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
         ]}
         bakis={(s) => ({
           baslik: s.ben ? `${kim(s)} (${metin.ben})` : kim(s),
-          alt: s.eposta ?? undefined,
-          rozet: <Badge sinif={s.rol === 'super_admin' ? 'hukum' : 'nesnel'}>{s.rolAdi}</Badge>,
+          // Prototip alt satırı "rol · durum": durum verisi yok, yalnız rol yazılır.
+          alt: s.rolAdi,
           ozet: [
-            [metin.bakis.eposta, s.eposta ?? '—'],
             [metin.rolSutunu, s.rolAdi],
+            [metin.bakis.eposta, s.eposta ?? '—'],
             [metin.bakis.onay, s.bakis.onay],
             [metin.bakis.maliyet, s.bakis.maliyet],
-            [metin.bakis.kapsam, s.bakis.kapsam],
-            [metin.kayitSutunu, s.kayit],
           ],
-          govde: s.degistirilebilir ? (
-            <RolDegistir key={`${s.id}:${s.rol}`} uyeId={s.id} mevcutRol={s.rol} secenekler={secenekler} metin={metin.rol} eylem={rolEylemi} />
-          ) : (
-            <p style={{ margin: 0 }}>{metin.secKapali}</p>
+          eylemler: [
+            { ad: metin.rolDegistirAd, ana: true, disabled: !s.degistirilebilir, onClick: rolFormunaGit },
+            { ad: `${metin.kapaliEylemler.sube} (${metin.henuzAcik})`, disabled: true },
+          ],
+          govde: (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+              <section data-modul-yetkileri="" aria-label={metin.bakis.kapsam} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
+                <h3 style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))' }}>{metin.bakis.kapsam}</h3>
+                {s.bakis.moduller === null ? (
+                  <p style={{ margin: 0 }}>{metin.henuzAcik}</p>
+                ) : (
+                  <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 'var(--bosluk-4) var(--bosluk-12)', fontSize: 'var(--size-body-small)' }}>
+                    {s.bakis.moduller.map((m) => (
+                      <div key={m.ad} style={{ display: 'contents' }}>
+                        <dt>{m.ad}</dt>
+                        <dd style={{ margin: 0, color: 'hsl(var(--text-strong))' }}>{m.deger}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </section>
+              <div data-rol-formu="">
+                {s.degistirilebilir ? (
+                  <RolDegistir key={`${s.id}:${s.rol}`} uyeId={s.id} mevcutRol={s.rol} secenekler={secenekler} metin={metin.rol} eylem={rolEylemi} />
+                ) : (
+                  <p style={{ margin: 0 }}>{metin.secKapali}</p>
+                )}
+              </div>
+            </div>
           ),
         })}
       />

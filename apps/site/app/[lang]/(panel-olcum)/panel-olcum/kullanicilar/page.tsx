@@ -8,9 +8,10 @@ import { KullanicilarGovdesi } from '../../../(panel)/panel/kullanicilar/govde'
 /**
  * Panel ölçüm yolu › Kullanıcılar (STS-126, STS-128): üretim sayfasının AYNI gövdesi (`govde.tsx`), sabit örnek veriyle. Kapı ilk iş (üretimde 404);
  * kilitler açıksa sahte SALT OKUNUR istemci (`lib/panel-olcum/istemci`). Üretim kapısını (`panelKapisi`), gerçek istemci fabrikasını, belirteç kimliğini
- * (`cagiranBilgisi`) ve sunucu eylemlerini (`eylemler.ts`) İÇE ALMAZ: kimlik sabit örnek oturumdur (firma sahibi), `eylemler` verilmez; rol değiştirme, toplu rol ve CSV
- * düğmeleri çizilir ama devre dışıdır ve hiçbir yazma çağrısı yapılmaz. `?bos=1` boş okuma verir; `?s=` rol sekmesini seçer (yoksa üretimdeki gibi İLK sekme, Hepsi);
- * sekmeler ölçüm yolunda kalır (`taban`). Örnek veri yalnız kapıdan sonra dinamik içe alınır (üretim paketine girmez).
+ * (`cagiranBilgisi`) ve sunucu eylemlerini (`eylemler.ts`) İÇE ALMAZ: kimlik sabit örnek oturumdur (firma sahibi), `eylemler` verilmez; "Kullanıcı davet et", rol formları
+ * ve kapalı satır eylemleri çizilir ama devre dışıdır ve hiçbir yazma çağrısı yapılmaz. `?bos=1` boş okuma verir (sistem rolleri kalır); `?s=` rol süzgecini seçer
+ * (yoksa Hepsi); rayın "Süzgeci temizle" adresi ölçüm yolunda kalır (`taban`). Rol, yetki ve günlük örnekleri `(panel)/.../kullanicilar/olcum-ornek.ts` saf verisinden
+ * burada birleştirilir; her şey yalnız kapıdan sonra dinamik içe alınır (üretim paketine girmez).
  */
 export const dynamic = 'force-dynamic'
 
@@ -18,10 +19,25 @@ export default async function PanelOlcumKullanicilarSayfasi({ params, searchPara
   if (process.env.NODE_ENV === 'production') notFound()
   const { panelOlcumKapisi } = await import('@/lib/panel-olcum/ortam')
   await panelOlcumKapisi()
-  const { panelOlcumIstemcisi } = await import('@/lib/panel-olcum/istemci')
-  const { OLCUM_FIRMA_SAHIBI_OTURUMU } = await import('@/lib/panel-olcum/ornek-veri')
+  const { GunlukSorgusu, kullanicilarOrnekGunluk, kullanicilarOrnekTablolari } = await import('../../../(panel)/panel/kullanicilar/olcum-ornek')
+  const { OLCUM_FIRMA_SAHIBI_OTURUMU, OLCUM_KIRACI_ID, PANEL_OLCUM_BOS_VERISI, PANEL_OLCUM_VERISI } = await import('@/lib/panel-olcum/ornek-veri')
+  const { sahtePanelIstemcisi } = await import('@/lib/panel-olcum/sahte-istemci')
   const { bos, suzgec } = olcumSorgusu(await searchParams)
-  const supabase = await panelOlcumIstemcisi(bos)
+  // Genel örnek veri + bu ekranın rol, yetki ve günlük örnekleri (`olcum-ornek.ts`); kapı yukarıda geçildi.
+  const temel = bos ? PANEL_OLCUM_BOS_VERISI : PANEL_OLCUM_VERISI
+  const asil = sahtePanelIstemcisi({ ...temel, tablolar: { ...temel.tablolar, ...kullanicilarOrnekTablolari(OLCUM_KIRACI_ID, bos) } })
+  const gunluk = kullanicilarOrnekGunluk(OLCUM_KIRACI_ID, bos)
+  // Sahte istemci `gte` bilmez: yalnız işlem günlüğü tablosu kendi küçük sorgusuna yönlenir, geri kalan her şey sahte istemciye gider.
+  const supabase = new Proxy(asil, {
+    get(hedef, ad, alici) {
+      if (ad !== 'from') return Reflect.get(hedef, ad, alici)
+      return (tablo: string): unknown => {
+        if (tablo === 'admin_audit_log') return new GunlukSorgusu(gunluk)
+        const asilFrom: unknown = Reflect.get(hedef, 'from', hedef)
+        return typeof asilFrom === 'function' ? Reflect.apply(asilFrom, hedef, [tablo]) : undefined
+      }
+    },
+  })
   const { lang } = await params
   if (!dilMi(lang)) notFound()
   return KullanicilarGovdesi({ supabase, lang, suzgec: suzgecCoz(suzgec), taban: PANEL_OLCUM_KOKU, kim: OLCUM_FIRMA_SAHIBI_OTURUMU })

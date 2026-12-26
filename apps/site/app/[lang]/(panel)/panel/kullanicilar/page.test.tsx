@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { EPOSTA_RPC } from '@/lib/panel/kullanicilar/okuma'
 import { type KayitliIstek, sahteIstemci } from '@/lib/panel/kullanicilar/test-istemcisi'
+import { DavetlerBolumu, SubelerBolumu } from './bolumler'
 import KullanicilarSayfasi from './page'
-import { kullaniciMetniDilden } from './metin-dilden'
+import { YazanPaneller } from './yazan-paneller'
+import { kullaniciMetniDilden, tabloMetniDilden } from './metin-dilden'
 
 /** Panel › Kullanıcılar sayfası ve istemci davranışı. Ağ yok: Supabase, kapı, eylemler ve indirme sahte. Oturumlu canlı ölçüm yapılmadı. */
 const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
@@ -88,8 +90,8 @@ beforeEach(() => {
   for (const f of [kapi, istemciFabrikasi, cagiran, yenile, itme, rolEylem, topluEylem, csvEylem, excelEylem, indir]) f.mockReset()
   kapi.mockResolvedValue(undefined)
   cagiran.mockResolvedValue(SAHIP)
-  // Bu dosyanın liste testleri KART görünümünü (dar ekran) sınar; masaüstü tablosu `masaustu-tablo.test.tsx`'tedir.
-  window.innerWidth = 500
+  // Liste tek yoldan çizilir (ortak liste kalıbı); masaüstü genişliğinde tablo, hızlı bakış ayrıntıları `masaustu-tablo.test.tsx`'tedir.
+  window.innerWidth = 1366
 })
 afterEach(() => {
   cleanup()
@@ -97,8 +99,11 @@ afterEach(() => {
 })
 
 const T = kullaniciMetniDilden('tr')
-const kart = (id: string) => document.querySelector(`[data-kullanici="${id}"]`) as HTMLElement
-const kartlar = () => [...document.querySelectorAll('[data-kullanici]')].map((e) => e.getAttribute('data-kullanici'))
+const tablo = () => document.querySelector('table[aria-label="' + T['ku.kullanicilar'] + '"]') as HTMLElement | null
+const satirlar = () => [...(tablo()?.querySelectorAll('tbody tr') ?? [])] as HTMLElement[]
+const satir = (ad: string) => satirlar().find((tr) => tr.textContent?.includes(ad)) as HTMLElement
+/** Satıra tıklayınca hızlı bakış çekmecesi açılır; rol formu çekmecededir. */
+const bak = (ad: string) => fireEvent.click(satir(ad))
 
 describe('kapı ve yetki', () => {
   it('kapı geçmezse sayfa çizilmez, istemci kurulmaz, dil okunmaz', async () => {
@@ -119,7 +124,7 @@ describe('kapı ve yetki', () => {
     await ac()
     expect(screen.getByRole('alert').textContent).toBe(T['sy.ku-yalniz-sahip'])
     expect(istekler).toHaveLength(0)
-    expect(kartlar()).toEqual([])
+    expect(satirlar()).toHaveLength(0)
   })
 
   it('firma sahibi ama kiracı belirteçte yok: yetkisiz der, sorgu atılmaz', async () => {
@@ -140,58 +145,66 @@ describe('kapı ve yetki', () => {
     const el = await KullanicilarSayfasi({ params: Promise.resolve({ lang: 'tr' }) })
     expect(suspenseBul(el)?.props.fallback).toBeTruthy()
     render(el)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(T['ku.kullanicilar'])
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(T['pn.kullanicilar-roller'])
   })
 })
 
 describe('liste', () => {
   it('personel görünür; müşteri (user) satırı görünmez; e-posta ve telefon: yalnız e-posta', async () => {
     await ac()
-    expect(kartlar().sort()).toEqual([ALI, BEN, BORA, ORTAK].sort())
-    expect(within(kart(ALI)).getByText('ali@example.com')).toBeTruthy()
+    expect(satirlar()).toHaveLength(4)
+    expect(satir('Ali').textContent).toContain('ali@example.com')
     expect(document.body.textContent).not.toContain('5550000000')
     expect(document.body.textContent).not.toContain('Müşteri Kişi')
   })
 
-  it('süzgeç sekmeleri: Hepsi + altı personel rolü, müşteri sekmesi yok, sayaçlar doğru', async () => {
+  it('sol süzgeç rayı: Rol bloğu, Hepsi + personel rolleri ve sayaçları; yatay hap süzgeci (sekme) YOK; müşteri rolü yok', async () => {
     await ac()
-    const sekmeler = screen.getAllByRole('tab').map((r) => r.textContent ?? '')
-    expect(sekmeler).toHaveLength(7)
-    expect(sekmeler[0]).toBe('Hepsi · 4')
-    expect(sekmeler.join('|')).toContain('Firma sahibi · 2')
-    expect(sekmeler.join('|')).toContain('Satış · 1')
-    expect(sekmeler.join('|')).not.toMatch(/Müşteri|Site müşterisi/)
+    expect(screen.queryAllByRole('tab')).toHaveLength(0)
+    const ray = document.querySelector('aside.vh-rail') as HTMLElement
+    expect(ray).toBeTruthy()
+    const rol = within(ray).getByRole('region', { name: T['ca.rol'] })
+    expect(rol.textContent).toContain(T['pn.rol-super_admin'])
+    expect(rol.textContent).toContain(T['pn.rol-sales'])
+    expect(rol.textContent).not.toMatch(/Müşteri|Site müşterisi/)
+    // Hepsi + her rol sayısıyla: 4 kişi, iki firma sahibi.
+    expect(rol.textContent).toMatch(/2/)
+    expect(within(ray).queryByRole('region', { name: T['ku.s-durum'] })).toBeNull()
   })
 
   it('?s=sales yalnız satış rolündekileri gösterir; tanınmayan değer Hepsi', async () => {
     await ac({ s: 'sales' })
-    expect(kartlar()).toEqual([ALI])
+    expect(satirlar()).toHaveLength(1)
+    expect(satir('Ali')).toBeTruthy()
     cleanup()
     await ac({ s: 'user' })
-    expect(kartlar()).toHaveLength(4)
+    expect(satirlar()).toHaveLength(4)
   })
 
-  it('kendi satırı "(siz)", rol formu YOK ve seçilemez; firma sahibi satırı da seçilemez ve formsuz', async () => {
+  it('kendi satırı "(siz)"; kendi ve firma sahibi satırının hızlı bakışında rol formu YOK', async () => {
     await ac()
-    expect(kart(BEN).textContent).toContain(`(${T['ku.ben']})`)
-    for (const id of [BEN, ORTAK]) {
-      expect((within(kart(id)).getByRole('checkbox') as HTMLInputElement).disabled).toBe(true)
-      expect(within(kart(id)).queryByRole('combobox')).toBeNull()
-      expect(within(kart(id)).queryByRole('button', { name: T['sy.rol-kaydet'] })).toBeNull()
+    expect(satir('Firma Sahibi').textContent).toContain(`(${T['ku.ben']})`)
+    for (const ad of ['Firma Sahibi', 'Ortak Sahip']) {
+      bak(ad)
+      await waitFor(() => expect(document.body.textContent).toContain(T['sy.ku-sec-kapali']))
+      expect(screen.queryByRole('combobox')).toBeNull()
+      expect(screen.queryByRole('button', { name: T['sy.rol-kaydet'] })).toBeNull()
+      cleanup()
+      await ac()
     }
   })
 
   it('değiştirilebilir satırda rol formu var; seçenekler yalnız atanabilir roller (firma sahibi ve müşteri yok)', async () => {
     await ac()
-    const secici = within(kart(ALI)).getByRole('combobox') as HTMLSelectElement
+    bak('Ali')
+    const secici = (await screen.findByRole('combobox')) as HTMLSelectElement
     expect([...secici.options].map((o) => o.value).filter((d) => d !== '')).toEqual(['admin', 'moderator', 'warehouse', 'sales', 'viewer'])
   })
 
-  it('e-postalar okunamazsa liste gelir, uyarı çıkar ve CSV düğmesi kapalıdır', async () => {
+  it('e-postalar okunamazsa liste gelir ve uyarı çıkar', async () => {
     await ac({ epostalar: { kod: 'P0001' } })
     expect(screen.getByText(T['sy.ku-eposta-yok'])).toBeTruthy()
-    expect((screen.getByRole('button', { name: T['kh.csv'] }) as HTMLButtonElement).disabled).toBe(true)
-    expect(kartlar()).toHaveLength(4)
+    expect(satirlar()).toHaveLength(4)
   })
 
   it('200 sınırı aşılırsa kesildi notu çıkar', async () => {
@@ -202,100 +215,55 @@ describe('liste', () => {
 
   it('İngilizce sözlükle çizilir', async () => {
     await ac({ lang: 'en' })
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(kullaniciMetniDilden('en')['ku.kullanicilar'])
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(kullaniciMetniDilden('en')['pn.kullanicilar-roller'])
   })
 })
 
-describe('tek rol değiştirme', () => {
+describe('tek rol değiştirme (hızlı bakış çekmecesi)', () => {
   it('seçilen rol sunucu eylemine (kimlik, rol) gider; başarıda ileti ve liste tazelenir', async () => {
     rolEylem.mockResolvedValue({ ok: true })
     await ac()
-    const k = kart(ALI)
-    fireEvent.change(within(k).getByRole('combobox'), { target: { value: 'admin' } })
-    fireEvent.click(within(k).getByRole('button', { name: T['sy.rol-kaydet'] }))
+    bak('Ali')
+    fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'admin' } })
+    fireEvent.click(screen.getByRole('button', { name: T['sy.rol-kaydet'] }))
     await waitFor(() => expect(rolEylem).toHaveBeenCalledWith(ALI, 'admin'))
-    await waitFor(() => expect(within(k).getByRole('status').textContent).toBe(T['sy.uye-rol-kaydedildi']))
+    await waitFor(() => expect(screen.getByText(T['sy.uye-rol-kaydedildi'])).toBeTruthy())
     expect(yenile).toHaveBeenCalled()
   })
 
   it('hata kodu metne çevrilir; seçim korunur; ham ileti yok', async () => {
     rolEylem.mockResolvedValue({ ok: false, hata: { kod: 'son-sahip' } })
     await ac()
-    const k = kart(ALI)
-    fireEvent.change(within(k).getByRole('combobox'), { target: { value: 'viewer' } })
-    fireEvent.click(within(k).getByRole('button', { name: T['sy.rol-kaydet'] }))
-    await waitFor(() => expect(within(k).getByRole('alert').textContent).toBe(T['sy.uye-hata-son-sahip']))
-    expect((within(k).getByRole('combobox') as HTMLSelectElement).value).toBe('viewer')
+    bak('Ali')
+    fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'viewer' } })
+    fireEvent.click(screen.getByRole('button', { name: T['sy.rol-kaydet'] }))
+    await waitFor(() => expect(screen.getByText(T['sy.uye-hata-son-sahip'])).toBeTruthy())
+    expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('viewer')
   })
 
   it('eylem fırlatırsa bağlantı hatası gösterilir', async () => {
     rolEylem.mockRejectedValue(new Error('x'))
     await ac()
-    const k = kart(ALI)
-    fireEvent.change(within(k).getByRole('combobox'), { target: { value: 'viewer' } })
-    fireEvent.click(within(k).getByRole('button', { name: T['sy.rol-kaydet'] }))
-    await waitFor(() => expect(within(k).getByRole('alert').textContent).toBe(T['sy.hata-ag']))
+    bak('Ali')
+    fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'viewer' } })
+    fireEvent.click(screen.getByRole('button', { name: T['sy.rol-kaydet'] }))
+    await waitFor(() => expect(screen.getByText(T['sy.hata-ag'])).toBeTruthy())
   })
 })
 
-describe('toplu rol', () => {
-  const sec = (id: string) => fireEvent.click(within(kart(id)).getByRole('checkbox'))
-
-  it('seçim yokken toplu çubuk yok; "hepsini seç" yalnız değiştirilebilirleri seçer', async () => {
+describe('fazlalar kaldırıldı (prototip: CSV/Excel, toplu rol, seçim kutusu, görünüm anahtarı yok)', () => {
+  it('CSV ve Excel düğmesi, satır seçim kutusu, toplu çubuk, Tablo/Kart anahtarı ve kayıt sayısı yok; sunucu eylemleri çağrılmaz', async () => {
     await ac()
+    expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
+    expect(screen.queryByRole('button', { name: T['liste.excel'] })).toBeNull()
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
     expect(document.querySelector('[data-toplu]')).toBeNull()
-    fireEvent.click(screen.getByRole('checkbox', { name: T['sy.ku-tumunu-sec'] }))
-    expect(document.querySelector('[data-toplu]')?.textContent).toContain(T['ds.secim-n'].replace('{n}', '2'))
-    expect((within(kart(BEN)).getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
-  })
-
-  it('seçim 50 sınırını aşınca sınır metni görünür, "Rolü uygula" kapanır; sınıra inince açılır', async () => {
-    const uyeler = Array.from({ length: 51 }, (_, i) => PROFIL(`aaaaaaaa-aaaa-4aaa-8aaa-${String(i).padStart(12, '0')}`, 'viewer', `Kisi${i}`))
-    const profiller = [PROFIL(BEN, 'super_admin', 'Firma Sahibi'), ...uyeler]
-    const epostalar = profiller.map((p) => ({ id: p.id, email: `${String(p.full_name).split(' ')[0]?.toLowerCase()}@example.com`, phone: null, full_name: p.full_name, role: p.role, created_at: p.created_at, updated_at: p.created_at }))
-    await ac({ profiller, epostalar })
-    fireEvent.click(screen.getByRole('checkbox', { name: T['sy.ku-tumunu-sec'] }))
-    const metin = T['sy.ku-toplu-sinir'].replace('{n}', '50')
-    expect(screen.getByText(metin)).toBeTruthy()
-    expect((screen.getByRole('button', { name: T['sy.ku-toplu-uygula'] }) as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.click(within(kart(String(uyeler[0]?.id))).getByRole('checkbox'))
-    expect(screen.queryByText(metin)).toBeNull()
-    expect((screen.getByRole('button', { name: T['sy.ku-toplu-uygula'] }) as HTMLButtonElement).disabled).toBe(false)
-  })
-
-  it('onay penceresinden sonra seçilenler SIRAYLA eylemine gider; özet ve başarısızlar adıyla listelenir; başarılılar seçimden çıkar', async () => {
-    topluEylem.mockResolvedValue({ ok: true, basarili: 1, basarisiz: 1, hatalar: [{ id: BORA, kod: 'yetkisiz' }] })
-    await ac()
-    sec(ALI)
-    sec(BORA)
-    fireEvent.change(screen.getByRole('combobox', { name: T['sy.ku-toplu-rol'] }), { target: { value: 'admin' } })
-    fireEvent.click(screen.getByRole('button', { name: T['sy.ku-toplu-uygula'] }))
+    expect(screen.queryByRole('button', { name: T['sy.ku-toplu-uygula'] })).toBeNull()
+    expect(screen.queryByRole('tab')).toBeNull()
+    expect(document.body.textContent).not.toMatch(/\d+ kayıt/)
+    expect(csvEylem).not.toHaveBeenCalled()
+    expect(excelEylem).not.toHaveBeenCalled()
     expect(topluEylem).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: T['sy.onayla'] }))
-    await waitFor(() => expect(topluEylem).toHaveBeenCalledWith([ALI, BORA], 'admin'))
-    await waitFor(() => expect(screen.getByText(T['sy.ku-toplu-ozet'].replace('{n}', '1').replace('{m}', '1'))).toBeTruthy())
-    const hata = document.querySelector(`[data-hata-kimlik="${BORA}"]`)
-    expect(hata?.textContent).toBe(`Bora: ${T['sy.hata-yetkisiz']}`)
-    expect((within(kart(ALI)).getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
-    expect((within(kart(BORA)).getByRole('checkbox') as HTMLInputElement).checked).toBe(true)
-    expect(yenile).toHaveBeenCalled()
-  })
-
-  it('kapı reddi (ok:false) pencerede hata olarak görünür; özet yok', async () => {
-    topluEylem.mockResolvedValue({ ok: false, hata: { kod: 'yetkisiz' } })
-    await ac()
-    sec(ALI)
-    fireEvent.click(screen.getByRole('button', { name: T['sy.ku-toplu-uygula'] }))
-    fireEvent.click(screen.getByRole('button', { name: T['sy.onayla'] }))
-    await waitFor(() => expect(screen.getAllByText(T['sy.hata-yetkisiz']).length).toBeGreaterThan(0))
-    expect(screen.queryByText(/başarılı/)).toBeNull()
-  })
-
-  it('seçimi temizle çubuğu kapatır', async () => {
-    await ac()
-    sec(ALI)
-    fireEvent.click(screen.getByRole('button', { name: T['t.secimi-temizle'] }))
-    expect(document.querySelector('[data-toplu]')).toBeNull()
   })
 })
 
@@ -349,7 +317,7 @@ describe('özet kartı (STS-135)', () => {
 describe('süzgeç sonucu yok (STS-135)', () => {
   it('kayıt var ama süzgeç hepsini eledi: ayrı "süzgece uyan yok" metni ve Süzgeci temizle; genel boş metin YOK', async () => {
     await ac({ s: 'warehouse' })
-    expect(kartlar()).toEqual([])
+    expect(satirlar()).toHaveLength(0)
     const beklenen = T['bl.bos-suzgec'].replace('{b}', T['ku.kullanicilar'].toLocaleLowerCase('tr'))
     expect(screen.getByText(beklenen)).toBeTruthy()
     expect(screen.queryByText(T['sy.ku-bos'])).toBeNull()
@@ -371,85 +339,11 @@ describe('süzgeç sonucu yok (STS-135)', () => {
   })
 })
 
-describe('Excel (STS-135)', () => {
-  const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  const ICERIK = Buffer.from('PK-ornek-icerik').toString('base64')
-
-  it('başarıda .xlsx baytları (base64 çözülmüş) doğru türle indirilir ve satır sayısı yazılır; CSV eylemi çağrılmaz', async () => {
-    excelEylem.mockResolvedValue({ ok: true, dosyaAdi: 'kullanicilar.xlsx', icerik: ICERIK, satir: 4, kesildi: false })
-    await ac()
-    fireEvent.click(screen.getByRole('button', { name: T['liste.excel'] }))
-    await waitFor(() => expect(indir).toHaveBeenCalledTimes(1))
-    const [ad, bayt, tur] = indir.mock.calls[0] as [string, Uint8Array, string]
-    expect(ad).toBe('kullanicilar.xlsx')
-    expect(tur).toBe(XLSX)
-    expect(new TextDecoder().decode(bayt)).toBe('PK-ornek-icerik')
-    expect(excelEylem).toHaveBeenCalledWith('tr')
-    expect(csvEylem).not.toHaveBeenCalled()
-    await waitFor(() => expect(screen.getByText(T['sy.ku-csv-indi'].replace('{n}', '4'))).toBeTruthy())
-  })
-
-  it('iz yazılamadıysa Excel DOSYASI İNDİRİLMEZ ve uyarı çıkar', async () => {
-    excelEylem.mockResolvedValue({ ok: false, hata: { kod: 'iz-yazilamadi' } })
-    await ac()
-    fireEvent.click(screen.getByRole('button', { name: T['liste.excel'] }))
-    await waitFor(() => expect(screen.getByText(T['sy.ku-csv-hata-iz'])).toBeTruthy())
-    expect(indir).not.toHaveBeenCalled()
-  })
-
-  it('eylem fırlatırsa dosya yok ve genel hata', async () => {
-    excelEylem.mockRejectedValue(new Error('x'))
-    await ac()
-    fireEvent.click(screen.getByRole('button', { name: T['liste.excel'] }))
-    await waitFor(() => expect(screen.getByText(T['sy.ku-csv-hata'])).toBeTruthy())
-    expect(indir).not.toHaveBeenCalled()
-  })
-
-  it('e-postalar okunamazsa Excel düğmesi de kapalıdır', async () => {
-    await ac({ epostalar: { kod: 'P0001' } })
-    expect((screen.getByRole('button', { name: T['liste.excel'] }) as HTMLButtonElement).disabled).toBe(true)
-  })
-})
-
-describe('CSV', () => {
-  it('başarıda dosya indirilir (ad, içerik, tür) ve satır sayısı yazılır', async () => {
-    csvEylem.mockResolvedValue({ ok: true, dosyaAdi: 'kullanicilar.csv', icerik: 'ICERIK', satir: 4, kesildi: false })
-    await ac()
-    fireEvent.click(screen.getByRole('button', { name: T['kh.csv'] }))
-    await waitFor(() => expect(indir).toHaveBeenCalledWith('kullanicilar.csv', 'ICERIK', 'text/csv;charset=utf-8'))
-    expect(csvEylem).toHaveBeenCalledWith('tr')
-    await waitFor(() => expect(screen.getByText(T['sy.ku-csv-indi'].replace('{n}', '4'))).toBeTruthy())
-  })
-
-  it('kesilmiş dosya açık uyarıyla bildirilir', async () => {
-    csvEylem.mockResolvedValue({ ok: true, dosyaAdi: 'kullanicilar.csv', icerik: 'X', satir: 200, kesildi: true })
-    await ac()
-    fireEvent.click(screen.getByRole('button', { name: T['kh.csv'] }))
-    await waitFor(() => expect(screen.getByText(new RegExp(T['sy.ku-csv-kesildi'].replace('{n}', '200')))).toBeTruthy())
-  })
-
-  it('iz yazılamadıysa dosya İNDİRİLMEZ ve uyarı çıkar', async () => {
-    csvEylem.mockResolvedValue({ ok: false, hata: { kod: 'iz-yazilamadi' } })
-    await ac()
-    fireEvent.click(screen.getByRole('button', { name: T['kh.csv'] }))
-    await waitFor(() => expect(screen.getByText(T['sy.ku-csv-hata-iz'])).toBeTruthy())
-    expect(indir).not.toHaveBeenCalled()
-  })
-
-  it('eylem fırlatırsa dosya yok ve genel hata', async () => {
-    csvEylem.mockRejectedValue(new Error('x'))
-    await ac()
-    fireEvent.click(screen.getByRole('button', { name: T['kh.csv'] }))
-    await waitFor(() => expect(screen.getByText(T['sy.ku-csv-hata'])).toBeTruthy())
-    expect(indir).not.toHaveBeenCalled()
-  })
-})
-
 /** STS-135 PR-B: roller, yetki matrisi ve işlem günlüğü (salt okuma bölümleri). */
 describe('roller bölümü', () => {
   const bolum = () => document.querySelector('[data-roller]') as HTMLElement
   // DataTable satırları kimlik taşımaz: satır, ilk hücresindeki görünen rol adıyla bulunur.
-  const AD: Readonly<Record<string, string>> = { super_admin: T['pn.rol-super_admin'], admin: T['pn.rol-admin'], moderator: T['pn.rol-moderator'], warehouse: T['pn.rol-warehouse'], sales: T['pn.rol-sales'], viewer: T['pn.rol-viewer'], user: T['pn.rol-user'], muhasebe: T['ku.oneri-muhasebe'], teknisyen: 'Teknisyen' }
+  const AD: Readonly<Record<string, string>> = { super_admin: T['pn.rol-super_admin'], admin: T['pn.rol-admin'], moderator: `${T['pn.rol-moderator']} *`, warehouse: T['pn.rol-warehouse'], sales: T['pn.rol-sales'], viewer: `${T['pn.rol-viewer']} *`, user: T['pn.rol-user'], muhasebe: T['ku.oneri-muhasebe'], teknisyen: 'Teknisyen' }
   const satir = (kod: string) => [...bolum().querySelectorAll('tbody tr')].find((tr) => tr.querySelector('td')?.textContent === AD[kod]) as HTMLElement
   const HAD = T['pu.henuz-acik-degil']
   const FIRMA_ROL = { id: 'rol-teknisyen', kod: 'teknisyen', ad: 'Teknisyen', sistem: false, moduller: [], eylemler: ['gor'] }
@@ -525,7 +419,24 @@ describe('roller bölümü', () => {
     await ac({ roller: [] })
     expect(bolum().textContent).toContain(T['sy.ku-roller-yetkisiz'])
     expect(bolum().querySelector('table')).toBeNull()
-    expect(kartlar()).toHaveLength(4)
+    expect(satirlar()).toHaveLength(4)
+  })
+
+  it('Rol ekle ve Hazır rol önerisi alt yazının altında, ikisi de kapalı; değişebilir roller (içerik, izleyici) adında " *" ve kapsam alt satırında açıklama', async () => {
+    await ac()
+    const ek = bolum().querySelector('[data-rol-eylemleri]') as HTMLElement
+    const dugmeler = within(ek).getAllByRole('button') as HTMLButtonElement[]
+    expect(dugmeler.map((d) => d.textContent)).toEqual([T['ku.rol-ekle'], T['ku.oneri'].replace('{ad}', T['ku.oneri-teknisyen'])])
+    for (const d of dugmeler) {
+      expect(d.disabled).toBe(true)
+      expect(d.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
+    }
+    const adHucresi = (kod: string) => (satir(kod).querySelector('td') as HTMLElement).textContent
+    expect(adHucresi('moderator')).toBe(`${T['pn.rol-moderator']} *`)
+    expect(adHucresi('viewer')).toBe(`${T['pn.rol-viewer']} *`)
+    expect(adHucresi('sales')).toBe(T['pn.rol-sales'])
+    expect(satir('moderator').textContent).toContain(T['ku.degisebilir-ac'])
+    expect(satir('sales').textContent).not.toContain(T['ku.degisebilir-ac'])
   })
 
   it('rol okuması düşerse ayrı "okunamadı" iletisi; atama okuması düşerse roller gelir, sayı yerine "Okunamadı"', async () => {
@@ -580,7 +491,7 @@ describe('yetki matrisi bölümü', () => {
 
   it('sütunlar bütün panel rolleridir (sistem rolleri veritabanından türer; müşteri rolü yok); 17 satır; üç kapalı satır "Henüz açık değil"', async () => {
     await ac({ roller: GERCEK_ROLLER })
-    expect([...bolum().querySelectorAll('thead th')].map((h) => h.textContent)).toEqual([T['ku.s-modul'], T['pn.rol-super_admin'], T['pn.rol-admin'], T['pn.rol-moderator'], T['pn.rol-warehouse'], T['pn.rol-sales'], T['pn.rol-viewer'], T['ku.oneri-muhasebe']])
+    expect([...bolum().querySelectorAll('thead th')].map((h) => h.textContent)).toEqual([T['ku.s-modul'], T['pn.rol-super_admin'], T['pn.rol-admin'], `${T['pn.rol-moderator']} *`, T['pn.rol-warehouse'], T['pn.rol-sales'], `${T['pn.rol-viewer']} *`, T['ku.oneri-muhasebe']])
     expect([...bolum().querySelectorAll('tbody tr')].map((tr) => tr.querySelector('td')?.textContent)).toEqual(ALANLAR)
     expect(bolum().textContent).toContain(T['ku.matris-alt'])
     for (const kapali of [T['ku.m-icerik'], T['ku.m-kullanici'], T['ku.m-denetim']]) expect([...satirBul(kapali).querySelectorAll('td')].slice(1).map((x) => x.textContent)).toEqual(Array(7).fill(HAD))
@@ -631,14 +542,45 @@ describe('yetki matrisi bölümü', () => {
     expect(hucre(T['ku.m-icerik'], 8)).toBe(HAD)
   })
 
-  it('hücre düzenleme yok: bölümde onay kutusu yok, indirme düğmesi devre dışı; hücreye basmak hiçbir yazma çağırmaz', async () => {
+  it('hücre düzenleme yok: bölümde onay kutusu yok; hücreye basmak hiçbir yazma çağırmaz', async () => {
     await ac({ roller: GERCEK_ROLLER })
     expect(within(bolum()).queryAllByRole('checkbox')).toHaveLength(0)
-    const indir = within(bolum()).getByRole('button', { name: new RegExp(T['ku.matris-indir'].slice(0, 12)) }) as HTMLButtonElement
-    expect(indir.disabled).toBe(true)
     for (const td of bolum().querySelectorAll('tbody td')) fireEvent.click(td)
     expect(rolEylem).not.toHaveBeenCalled()
     expect(topluEylem).not.toHaveBeenCalled()
+  })
+
+  it('CSV düğmesi veri okunduysa ÇALIŞIR: ekrandaki tablo `;` ayırıcılı, BOM\'lu dosya olarak iner (başlık, 17 satır, kısmi hücre "Okur (ekler, değiştirir)")', async () => {
+    await ac({ roller: GERCEK_ROLLER })
+    const dugme = within(bolum()).getByRole('button', { name: T['ku.matris-indir'] }) as HTMLButtonElement
+    expect(dugme.disabled).toBe(false)
+    fireEvent.click(dugme)
+    expect(indir).toHaveBeenCalledTimes(1)
+    const [ad, icerik, tur] = indir.mock.calls[0] as [string, string, string]
+    expect(ad).toMatch(/^yetki-tablosu-\d{4}-\d{2}-\d{2}\.csv$/)
+    expect(tur).toBe('text/csv;charset=utf-8')
+    expect(icerik.startsWith('\ufeff')).toBe(true)
+    const satirlar = icerik.slice(1).split('\r\n')
+    expect(satirlar).toHaveLength(1 + 17)
+    expect(satirlar[0]).toBe(['"' + T['ku.s-modul'] + '"', `"${T['pn.rol-super_admin']}"`, `"${T['pn.rol-admin']}"`, `"${T['pn.rol-moderator']} *"`, `"${T['pn.rol-warehouse']}"`, `"${T['pn.rol-sales']}"`, `"${T['pn.rol-viewer']} *"`, `"${T['ku.oneri-muhasebe']}"`].join(';'))
+    const siparis = satirlar.find((s) => s.startsWith(`"${T['ku.m-siparis']}"`)) ?? ''
+    expect(siparis.split(';')[1]).toBe(`"${T['ku.yazar']}"`)
+    expect(siparis.split(';')[5]).toBe(`"${T['ku.okur']} (${[T['ku.iz-e'], T['ku.iz-d']].map((x) => x.toLocaleLowerCase('tr')).join(', ')})"`)
+  })
+
+  it.each(['=1+1', ' =1+1', '＝1+1'])('CSV: firma rolünün adı formül ile başlıyorsa nötrlenir (başına kesme işareti): %j', async (ad) => {
+    await ac({ roller: [...GERCEK_ROLLER, { id: 'rol-x', kod: 'x', ad, sistem: false, moduller: [], eylemler: ['gor'] }] })
+    fireEvent.click(within(bolum()).getByRole('button', { name: T['ku.matris-indir'] }))
+    const [, icerik] = indir.mock.calls[0] as [string, string, string]
+    expect(icerik).toContain(`"'${ad}"`)
+    expect(icerik).not.toContain(`;"${ad}"`)
+  })
+
+  it('rol listesi okunamadıysa indirme düğmesi KAPALIDIR ("Henüz açık değil")', async () => {
+    await ac({ roller: { kod: 'XX000', durum: 500 } })
+    const dugme = within(bolum()).getByRole('button', { name: new RegExp(T['ku.matris-indir'].slice(0, 12)) }) as HTMLButtonElement
+    expect(dugme.disabled).toBe(true)
+    expect(dugme.getAttribute('title')).toBe(HAD)
   })
 
   it('firma rollerinin yetki satırı okuması düşerse yalnız sistem sütunları çizilir ve "okunamadı" yazılır (boş yetki gibi sunulmaz)', async () => {
@@ -655,34 +597,82 @@ describe('yetki matrisi bölümü', () => {
   })
 })
 
-describe('şubeler bölümü (KR-12, kapalı)', () => {
-  const bolum = () => document.querySelector('[data-subeler]') as HTMLElement
+describe('şubeler ve bekleyen davetler (veri yoksa çizilmez)', () => {
   const HAD = T['pu.henuz-acik-degil']
+  const ortak = { metin: T, tabloMetni: tabloMetniDilden('tr'), dil: 'tr' as const }
 
-  it('boş tablo + kapalı Ekle + kapalı Departmanlar alanı; hepsi "Henüz açık değil", hiçbir yazma yok', async () => {
+  it('sitede şube ve davet verisi yok: iki bölüm de sayfada ÇİZİLMEZ (boş tablo ya da "Şube tanımlı değil" yok)', async () => {
     await ac()
-    expect(bolum().textContent).toContain(T['sb.baslik'])
-    expect(bolum().textContent).toContain(T['sb.bos'])
-    expect(bolum().querySelectorAll('tbody tr')).toHaveLength(0)
-    for (const ad of [T['sb.ekle'], T['sb.dep-kaydet']]) {
-      const d = within(bolum()).getByRole('button', { name: new RegExp(ad) }) as HTMLButtonElement
-      expect(d.disabled).toBe(true)
-      expect(d.getAttribute('title')).toBe(HAD)
-      fireEvent.click(d)
-    }
-    const alan = within(bolum()).getByRole('textbox') as HTMLInputElement
-    expect(alan.disabled).toBe(true)
-    expect(rolEylem).not.toHaveBeenCalled()
-    expect(topluEylem).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-subeler]')).toBeNull()
+    expect(document.querySelector('[data-davetler]')).toBeNull()
+    expect(document.body.textContent).not.toContain(T['sb.baslik'])
+    expect(document.body.textContent).not.toContain(T['ku.davetler'])
   })
 
-  it('yetkisiz oturumda bölüm yok; İngilizce başlık', async () => {
-    await ac({ lang: 'en' })
-    expect(bolum().textContent).toContain(kullaniciMetniDilden('en')['sb.baslik'])
-    cleanup()
-    cagiran.mockResolvedValue({ ...SAHIP, oturumRolu: 'admin' })
+  it('veri verilince Şubeler: tablo, kapalı Kaldır, kapalı Ekle ve Departmanlar; hiçbiri yazmaz', () => {
+    render(<SubelerBolumu {...ortak} subeler={[{ id: 's1', ad: 'Örnek Şube', adres: 'Örnek adres', depo: 'Örnek depo', kisi: '2' }]} />)
+    const bolum = document.querySelector('[data-subeler]') as HTMLElement
+    expect(bolum.textContent).toContain(T['sb.baslik'])
+    expect(bolum.querySelectorAll('tbody tr')).toHaveLength(1)
+    fireEvent.click(within(bolum).getByRole('button', { name: /Eylemler|Actions/ }))
+    const kaldir = screen.getByRole('menuitem') as HTMLButtonElement
+    expect(kaldir.textContent).toBe(`${T['sb.kaldir']} (${HAD})`)
+    expect(kaldir.disabled).toBe(true)
+    for (const ad of [T['sb.ekle'], T['sb.dep-kaydet']]) {
+      const d = within(bolum).getByRole('button', { name: new RegExp(ad) }) as HTMLButtonElement
+      expect(d.disabled).toBe(true)
+      expect(d.getAttribute('title')).toBe(HAD)
+    }
+    for (const alan of within(bolum).getAllByRole('textbox')) expect((alan as HTMLInputElement).disabled).toBe(true)
+  })
+
+  it('veri verilince Bekleyen davetler: dört sütun ve üç kapalı satır eylemi', () => {
+    render(<DavetlerBolumu {...ortak} davetler={[{ id: 'd1', kim: 'Örnek Kişi', eposta: 'ornek@venthub.test', rol: T['pn.rol-sales'], gonderildi: '01.12.2026', durum: T['ku.d-davet'] }]} />)
+    const bolum = document.querySelector('[data-davetler]') as HTMLElement
+    expect([...bolum.querySelectorAll('thead th')].map((h) => h.textContent)).toEqual([T['ku.s-kim'], T['ku.s-rol'], T['ku.s-gonderildi'], T['ku.s-durum'], expect.any(String)])
+    fireEvent.click(within(bolum).getByRole('button', { name: /Eylemler|Actions/ }))
+    const ogeler = screen.getAllByRole('menuitem') as HTMLButtonElement[]
+    expect(ogeler.map((o) => o.textContent)).toEqual([`${T['ku.e-yeniden']} (${HAD})`, `${T['ku.e-rol']} (${HAD})`, `${T['ku.e-kaldir']} (${HAD})`])
+    for (const o of ogeler) expect(o.disabled).toBe(true)
+  })
+
+  it('yazan paneller (rol formu, onay eşiği) iskeleti: açıkça açılırsa alanlar ve Kaydet devre dışı, "Henüz açık değil" yazar; varsayılan kapalı', () => {
+    const metin = {
+      henuzAcik: HAD, rolBaslik: T['ku.rol-ekle'], rolAd: T['ku.rol-ad'], rolAdIpucu: T['ku.rol-ad-ipucu'], rolIzinAc: T['ku.rol-izin-ac'], rolOnay: T['ku.rol-onay'], rolMaliyet: T['ku.rol-maliyet'], rolGeriAl: T['ku.rol-geri-al'],
+      rolOzel: T['ku.rol-ozel'], rolKilit: T['ku.rol-kilit'], kaydet: T['ku.rol-kaydet2'], vazgec: T['t.vazgec'], esikBaslik: T['ku.e-esik'], esikAc: T['ku.esik-ac'], esikIskonto: T['ku.esik-isk'], esikTutar: T['ku.esik-tutar'],
+    }
+    const { rerender } = render(<YazanPaneller metin={metin} />)
+    expect(document.querySelector('[data-rol-form]')).toBeNull()
+    expect(document.querySelector('[data-esik-form]')).toBeNull()
+    rerender(<YazanPaneller metin={metin} acik="rol" />)
+    const rol = document.querySelector('[data-rol-form]') as HTMLElement
+    expect(rol).toBeTruthy()
+    for (const kutu of within(rol).getAllByRole('checkbox')) expect((kutu as HTMLInputElement).disabled).toBe(true)
+    expect((within(rol).getByRole('textbox') as HTMLInputElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: T['ku.rol-kaydet2'] }) as HTMLButtonElement).disabled).toBe(true)
+    rerender(<YazanPaneller metin={metin} acik="esik" />)
+    const esik = document.querySelector('[data-esik-form]') as HTMLElement
+    for (const alan of within(esik).getAllByRole('textbox')) expect((alan as HTMLInputElement).disabled).toBe(true)
+  })
+})
+
+describe('kabuk (şablon)', () => {
+  it('sağ üstte kapalı "Kullanıcı davet et"; durum satırı yalnız ölçülen "{n} etkin" (davet sayısı uydurulmaz); özet şeridinde davet "Henüz açık değil"', async () => {
     await ac()
-    expect(bolum()).toBeNull()
+    const davet = screen.getByRole('button', { name: new RegExp(T['ku.davet']) }) as HTMLButtonElement
+    expect(davet.disabled).toBe(true)
+    expect(davet.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
+    expect(davet.closest('[data-baslik-eylem]')).toBeTruthy()
+    expect((document.querySelector('[data-panel-durum]') as HTMLElement).textContent).toBe('4 etkin')
+    expect(document.body.textContent).not.toContain('davet bekliyor')
+  })
+
+  it('"Kullanıcılar" bölüm başlığı (h2) ve alt yazısı tablonun üstünde', async () => {
+    await ac()
+    const b = document.querySelector('[data-kullanicilar]') as HTMLElement
+    expect(within(b).getByRole('heading', { level: 2 }).textContent).toBe(T['ku.kullanicilar'])
+    expect(b.textContent).toContain(T['ku.kullanicilar-alt'])
+    expect(b.querySelector('table')).toBeTruthy()
   })
 })
 
