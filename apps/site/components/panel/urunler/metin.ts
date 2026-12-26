@@ -7,7 +7,7 @@ import { LISTE_ANAHTARLARI, LISTE_ONEKLERI } from '@/components/panel/liste/meti
  */
 export const URUN_ANAHTARLARI = [
   // başlık, sütunlar, süzgeç
-  'pu.baslik', 'pn.urunler', 'pu.model', 'pu.seri', 'pu.tur', 'pu.durum', 'pu.c-marka', 'pu.c-fiyat-kd', 'pu.c-fiyat-kisa', 'pu.c-stok',
+  'pu.baslik', 'pn.anasayfa', 'pn.geri', 'pn.urunler', 'pu.model', 'pu.seri', 'pu.tur', 'pu.durum', 'pu.c-marka', 'pu.c-fiyat-kd', 'pu.c-fiyat-kisa', 'pu.c-stok',
   'tu.c-birim', 'lc.barkod', 'st.c-kritik', 'lc.kdv', 'lc.teslim-gun', 'pu.marka', 'pu.grup', 'pu.f-fiyat', 'pu.f-stok', 'pu.seviye',
   // rozetler, durum adları
   'pu.fotosuz', 't.yalniz-teklif', 'pu.d-gorunur', 'pu.d-gizli', 'pu.d-arsiv', 'pu.sitede',

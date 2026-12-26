@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { type ReactNode, useState } from 'react'
+import { type CSSProperties, type ReactNode, useState } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
@@ -13,7 +13,7 @@ import { useDarEkran } from './dar-ekran'
  * Panel "liste sayfası" kalıbı (TSR-277; prototip PanelSite.dc.html 14-25): Satış ve Ürün ekranlarının ortak sayfa kabuğu.
  * Parçalar: `ListeSayfasi` (H1 + alt yazı, yan boşluk 24), `ListeSuzgecSatiri` (kısa hap süzgeç + ana düğme + durum iletisi),
  * `liste-parcalari.tsx` (kart yığını, kart başlığı, boş kart). Veriyi çekmez; metinleri çağıranın sözlükten verdiği hazır dizgilerdir
- * (istemci bileşeni `@/i18n` almaz). Kırıntı bu kalıpta YOKTUR.
+ * (istemci bileşeni `@/i18n` almaz). Kırıntı: prototip çizimine göre (TSR-263) masaüstünde başlıkla aynı satırda "Ana sayfa /", telefonda ‹ geri oku; `kirinti` verilince çizilir.
  */
 
 export interface ListeSayfasiProps {
@@ -26,24 +26,63 @@ export interface ListeSayfasiProps {
    * Süzgeç satırındaki eylemi olan ekranlar (PanelSite: iadeler, kuponlar, site siparişleri) bunu KULLANMAZ; onların düğmesi prototipte süzgeçle aynı satırdadır.
    */
   baslikEylem?: ReactNode
+  /** Ana sayfa kırıntısı + telefon geri oku (prototip çizimi); verilmezse çizilmez. */
+  kirinti?: ListeKirintisi
   /** Sayfa gövdesi: süzgeç satırı ve liste (çağıranın Suspense sınırı burada olur, başlık hemen gelir). */
   children: ReactNode
 }
 
-export function ListeSayfasi({ baslik, alt, baslikEylem, children }: ListeSayfasiProps) {
+/** Ana sayfa kırıntısı ve telefon geri oku (prototip PanelShell konum satırı + SectionRail geri). Metinler çağıranın sözlükten verdiği dizgilerdir. */
+export interface ListeKirintisi {
+  /** Kırıntı yazısı ("Ana sayfa"); masaüstünde başlığın solunda "Ana sayfa /" olarak, telefonda geri okunun erişilebilir adının parçası. */
+  ad: string
+  /** Gidilecek adres (panel ana sayfası). */
+  adres: string
+  /** Telefondaki ‹ okunun erişilebilir adı ("Geri: Ana sayfa"). */
+  geriAd: string
+}
+
+const BASLIK_YAZISI: CSSProperties = {
+  fontFamily: 'var(--font-baslik)',
+  fontSize: 'var(--sayfa-baslik-boy, var(--size-h1))',
+  fontWeight: 'var(--sayfa-baslik-agirlik, var(--weight-h1))',
+  letterSpacing: 'var(--sayfa-baslik-aralik, -0.025em)',
+  lineHeight: 'var(--sayfa-baslik-satir, 1.1)',
+}
+
+export function ListeSayfasi({ baslik, alt, baslikEylem, kirinti, children }: ListeSayfasiProps) {
   const dar = useDarEkran()
   return (
-    // Ölçüm (TSR-276 tur A, 26 Aralık): 1366'da başlık prototipten 4 px aşağıdaydı, alt yazı→süzgeç aralığı 8 px dardı;
-    // 375'te prototip yan boşluğu 16 (24 değil). Üst boşluk 12 + başlık bloğu altı 8; telefonda yan boşluk 16.
-    <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', padding: dar ? 'var(--bosluk-16)' : 'var(--bosluk-12) var(--bosluk-24) var(--bosluk-16)' }}>
-      <div style={dar ? undefined : { marginBottom: 'var(--bosluk-8)' }}>
-        <PageTitle baslik={baslik} alt={alt} mobil={dar}>
+    // Ölçüm (TSR-263, 26 Aralık; prototip PanelUrunler): başlık satırı y96 40 yüksek, taban hizalı; solda "Ana sayfa /" (başlıkla aynı yazı) + H1, sağda eylemler (alt boşluk 4).
+    // Telefonda 44x44 ‹ geri oku (x6) ve H1 (x54, 24/700) tek satır. Yan boşluk masaüstünde 24, telefonda 16.
+    <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', padding: dar ? 'var(--bosluk-6) var(--bosluk-16) var(--bosluk-16)' : 'var(--bosluk-12) var(--bosluk-24) var(--bosluk-16)' }}>
+      <div style={{ marginBottom: dar ? 'var(--bosluk-12)' : 'var(--bosluk-8)' }}>
+        <div data-liste-baslik="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: dar ? 'center' : 'flex-end', justifyContent: 'space-between', gap: dar ? 'var(--bosluk-4)' : 'var(--bosluk-8) var(--bosluk-24)' }}>
+          <div style={{ flex: dar ? '1 1 100%' : '1 1 0', minWidth: 0, display: 'flex', alignItems: dar ? 'center' : 'baseline' }}>
+            {kirinti === undefined ? null : dar ? (
+              <a
+                href={kirinti.adres}
+                aria-label={kirinti.geriAd}
+                style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'var(--hedef-dokunma, 44px)', height: 'var(--hedef-dokunma, 44px)', marginInlineStart: 'calc(-1 * var(--bosluk-10))', marginInlineEnd: 'var(--bosluk-4)', fontSize: 'var(--size-h1)', lineHeight: 1, color: 'hsl(var(--text-strong))', textDecoration: 'none' }}
+              >
+                <span aria-hidden="true">‹</span>
+              </a>
+            ) : (
+              <a href={kirinti.adres} style={{ ...BASLIK_YAZISI, flex: 'none', marginInlineEnd: 'var(--bosluk-8)', borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--text-strong))', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+                {kirinti.ad}
+                <span aria-hidden="true"> /</span>
+              </a>
+            )}
+            <div style={{ flex: '1 1 0', minWidth: 0 }}>
+              <PageTitle baslik={baslik} alt={alt} mobil={dar} />
+            </div>
+          </div>
           {baslikEylem === undefined ? null : (
-            <div data-baslik-eylem="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--bosluk-8)', marginInlineStart: 'auto' }}>
+            <div data-baslik-eylem="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--bosluk-8)', paddingBottom: dar ? 0 : 'var(--bosluk-4)', marginInlineStart: 'auto' }}>
               {baslikEylem}
             </div>
           )}
-        </PageTitle>
+        </div>
       </div>
       {children}
     </main>

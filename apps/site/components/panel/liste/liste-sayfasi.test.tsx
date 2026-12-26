@@ -11,6 +11,21 @@ afterEach(() => {
   itici.push.mockReset()
 })
 
+describe('ListeSayfasi kırıntı', () => {
+  it('kirinti verilince "Ana sayfa /" bağlantısı başlıkla aynı satırda çizilir, verilmeyince çizilmez', () => {
+    const { rerender } = render(<ListeSayfasi baslik="Ürünler">{null}</ListeSayfasi>)
+    expect(screen.queryByRole('link', { name: /Ana sayfa/ })).toBeNull()
+    rerender(
+      <ListeSayfasi baslik="Ürünler" kirinti={{ ad: 'Ana sayfa', adres: '/tr/panel', geriAd: 'Geri: Ana sayfa' }}>
+        {null}
+      </ListeSayfasi>,
+    )
+    const bag = screen.getByRole('link', { name: /Ana sayfa/ })
+    expect(bag.getAttribute('href')).toBe('/tr/panel')
+    expect(screen.getByRole('heading', { name: 'Ürünler' })).toBeTruthy()
+  })
+})
+
 const SEKMELER = [
   { id: 'acik', ad: 'Açık · 3' },
   { id: 'kapanan', ad: 'Kapanan · 0' },

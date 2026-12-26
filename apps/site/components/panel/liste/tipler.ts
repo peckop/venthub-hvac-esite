@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import type { DataTableHucre } from '@/components/ds/data'
+import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListeDili } from '@/lib/panel/liste/sayi'
 import type { TopluSonuc } from '@/lib/panel/liste/secim'
 import type { MotorSutunu, Sira } from '@/lib/panel/liste/tipler'
@@ -32,7 +33,22 @@ export interface ListeSutunu<T> extends MotorSutunu<T> {
   varsayilanGizli?: boolean
   /** Kart görünümünde bu sütun yazılmaz (verisiz sütun). Tabloyu etkilemez. */
   kartGizle?: boolean
+  /**
+   * Grup toplamı (TSR-263, Satış isteği): gruplu listede bu sütunun grup satırındaki YAZISI; grubun kayıtlarından çağıran üretir (ondalık kaybı olmasın diye biçim de çağıranındır).
+   * Tanımlıysa ortak sağa yaslı birimli toplam kuralının yerine geçer; tanımsızsa kural sürer.
+   */
+  toplamlayici?: (kayitlar: readonly T[]) => string
 }
+
+/** Liste kipi seçicisine ("Tablo · Kart") eklenen görünüm (Pano, Takvim…). `kapali`: seçenek görünür ama seçilemez (arka ucu yok). */
+export interface ListeEkGorunumu {
+  id: string
+  ad: string
+  kapali?: boolean
+}
+
+/** Ray bloğu düzenleyici: kalıbın ürettiği blok sırasını ekran değiştirir (ekler, çıkarır, yeniden sıralar). */
+export type SuzgecBlokDuzeni = (varsayilan: FilterRailBlok[]) => FilterRailBlok[]
 
 export interface ListeEylemi {
   ad: string
@@ -118,4 +134,21 @@ export interface ListeOrtak<T> {
   aracOnu?: ReactNode
   /** Alttaki yapışkan durum şeridinin yazısı (ör. "N model · N gizli · süzgeçte N"); verilmezse `{n} kayıt` (`ms.p-kayit-n`). */
   durumMetni?: string
+  /**
+   * Alt durum şeridi (`data-liste-durum`, "N kayıt"): varsayılan AÇIK (prototip Ürünler). `false`: bu ekranın prototipinde şerit yoktur, hiç çizilmez
+   * (telefondaki araç çubuğu sayısı da çizilmez). Satış isteği (Kullanıcılar ekranı).
+   */
+  altDurum?: boolean
+  /**
+   * Süzgeç rayını (sol sütun) üreten blok listesini ekran düzenler (TSR-263, Satış isteği): kalıp önce kendi bloklarını üretir
+   * (süzgeçler + gruplama/görünüm/indir), ekran bunları ekler, çıkarır ya da yeniden sıralar (ör. "Kayıtlı görünümler" bloğu).
+   */
+  suzgecBlokDuzeni?: SuzgecBlokDuzeni
+  /**
+   * Liste · Pano · Takvim gibi ek görünümler: "Tablo · Kart" ile AYNI hap seçicide çizilir. Seçilen ek görünümün gövdesini `govdeYerine` verir
+   * (verilmezse tablo/kart gövdesi kalır).
+   */
+  ekGorunumler?: readonly ListeEkGorunumu[]
+  /** Ek görünüm seçiliyken tablonun yerine çizilen gövde (`kip` = ek görünüm kimliği). */
+  govdeYerine?: (kip: string) => ReactNode
 }

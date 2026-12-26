@@ -226,9 +226,9 @@ export function UrunlerListe(p: UrunlerListeProps) {
   const yokBlok = (baslik: string): FilterRailBlok => ({ baslik, ogeler: [{ ad: HAD, disabled: true }] })
   // Sol sütun (prototip): Görünüm (Liste / Özet tablo), Gruplama, İndir. Sunucu kipinde gruplama, özet ve indirme yoktur: Liste seçili, öbürleri devre dışı "Henüz açık değil".
   // Grup, Tür, Marka, Fiyat aralığı ve Stok süzgeçleri araç çubuğundadır (aşağıda).
+  // Ray blokları (TSR-263, prototip PanelUrunler ölçümü 26 Aralık): YALNIZ Görünüm, Grupla, İndir; "Görünüm olarak kaydet" ve "Açılış görünümü" blokları rayda yoktur
+  // (kayıt düğmesi araç çubuğundadır). Grupla seçenekleri prototipteki gibi sıralanır; sunucu kipinde Gruplama yok seçili, öbürleri devre dışı "Henüz açık değil".
   const ekBloklar: FilterRailBlok[] = [
-    yokBlok(M('lt.gorunum-kaydet')),
-    yokBlok(M('lk.acilis')),
     {
       id: '__gorunum',
       baslik: M('t.gorunum'),
@@ -237,8 +237,15 @@ export function UrunlerListe(p: UrunlerListeProps) {
         { ad: M('liste.ozet-tablo'), disabled: true, ipucu: HAD },
       ],
     },
-    yokBlok(M('t.grupla')),
-    yokBlok(M('ds.belge-indir')),
+    {
+      id: '__grupla',
+      baslik: M('t.grupla'),
+      ogeler: [
+        { ad: M('t.gruplama-yok'), secili: true },
+        ...(['pu.seri', 'pu.tur', 'pu.marka'] as const).map((anahtar) => ({ ad: M(anahtar), disabled: true, ipucu: HAD })),
+      ],
+    },
+    { id: '__indir', baslik: M('ds.belge-indir'), ogeler: [{ ad: M('liste.excel'), disabled: true, ipucu: HAD }] },
   ]
 
   // Araç çubuğu süzgeçleri (prototip, yedi): Grup, Tür, Seri, Marka, Durum, Fiyat aralığı, Stok. Grup, Tür, Marka ve Stok ağaç verilince seçenekli, verilmeyince

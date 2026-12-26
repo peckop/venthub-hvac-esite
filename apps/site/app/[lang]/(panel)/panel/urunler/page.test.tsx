@@ -251,7 +251,7 @@ describe('ürünler sayfası', () => {
     }
     // Sol blokta Grup/Tür/Marka/Fiyat/Stok başlığı YOKTUR; Görünüm (Liste, Özet tablo), Grupla ve İndir vardır.
     const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
-    for (const baslik of ['Grup', 'Marka', 'Fiyat aralığı', 'Stok']) expect(within(rail).queryByText(baslik), baslik).toBeNull()
+    for (const baslik of ['Grup', 'Marka', 'Fiyat aralığı', 'Stok']) expect(within(rail).queryByRole('heading', { name: baslik }), baslik).toBeNull()
     for (const baslik of ['Görünüm', 'Grupla', 'İndir']) expect(within(rail).getByText(baslik), baslik).toBeTruthy()
     fireEvent.click(within(ustSatir).getByRole('button', { name: /^Durum/ }))
     for (const ad of ['Hepsi', 'Görünür', 'Gizli', 'Fotoğrafsız', 'Arşiv']) expect(screen.getByRole('menuitem', { name: new RegExp(ad) }), ad).toBeTruthy()
@@ -394,10 +394,10 @@ describe('ürünler sayfası', () => {
   it('sol blok: Görünüm (Liste seçili, Özet tablo devre dışı), Gruplama ve İndir; kayıtlı görünüm, açılış görünümü, grupla, indir öğeleri GERÇEKTEN devre dışı (UL-47, 60, 61, URN-392)', async () => {
     await ac(sayfa([satir(1)]))
     const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
-    for (const baslik of ['Görünüm olarak kaydet', 'Açılış görünümü', 'Görünüm', 'Grupla', 'İndir']) expect(within(rail).getByText(baslik), baslik).toBeTruthy()
+    for (const baslik of ['Görünüm', 'Grupla', 'İndir']) expect(within(rail).getByText(baslik), baslik).toBeTruthy()
     // Grup, Tür, Marka, Fiyat aralığı ve Stok araç çubuğuna taşındı: sol blokta başlıkları yok.
-    for (const baslik of ['Grup', 'Marka', 'Fiyat aralığı', 'Stok']) expect(within(rail).queryByText(baslik), baslik).toBeNull()
-    const dugmeler = within(rail).getAllByRole('button', { name: 'Henüz açık değil' }) as HTMLButtonElement[]
+    for (const baslik of ['Grup', 'Marka', 'Fiyat aralığı', 'Stok', 'Görünüm olarak kaydet', 'Açılış görünümü']) expect(within(rail).queryByRole('heading', { name: baslik }), baslik).toBeNull()
+    const dugmeler = (within(rail).getAllByRole('button') as HTMLButtonElement[]).filter((d) => d.getAttribute('title') === 'Henüz açık değil')
     expect(dugmeler.length).toBeGreaterThanOrEqual(4)
     for (const d of dugmeler) {
       expect(d.disabled).toBe(true)
@@ -413,7 +413,7 @@ describe('ürünler sayfası', () => {
     istemciFabrikasi.mockResolvedValue(istemci)
     render(await coz(await UrunlerSayfasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({}) })))
     expect(within(screen.getByRole('table')).getByText('Fan 1')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /^Seri/ }))
+    fireEvent.click(within(document.querySelector('[data-liste-arac]') as HTMLElement).getByRole('button', { name: /^Seri/ }))
     // "Hepsi" ile çakışmayan AYRI satır: yalnız "Hepsi" işaretli görünür; bilgi satırı seçilemez (tıklanınca adres değişmez).
     const bilgi = screen.getByRole('menuitem', { name: /Henüz açık değil/ })
     expect(bilgi).toBeTruthy()
@@ -428,7 +428,7 @@ describe('ürünler sayfası', () => {
     istemciFabrikasi.mockResolvedValue(istemci)
     render(await coz(await UrunlerSayfasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({}) })))
     expect(within(screen.getByRole('table')).getByText('Fan 1')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /^Seri/ }))
+    fireEvent.click(within(document.querySelector('[data-liste-arac]') as HTMLElement).getByRole('button', { name: /^Seri/ }))
     const bilgi = screen.getByRole('menuitem', { name: /Henüz açık değil/ })
     yonlendir.replace.mockClear()
     fireEvent.click(bilgi)

@@ -365,6 +365,43 @@ describe('üst satır, görünüm anahtarı ve durum şeridi (URN-392)', () => {
     expect(within(ustSatir()).getByRole('tab', { name: 'Kart' }).getAttribute('aria-selected')).toBe('true')
   })
 
+  it('Alt durum şeridi varsayılan açıktır; altDurum:false ile hiç çizilmez', () => {
+    const { container, rerender } = render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" />)
+    expect(container.querySelector('[data-liste-durum]')).not.toBeNull()
+    rerender(<SunucuListe {...ortak} altDurum={false} sayfaVerisi={sayfa} sorgu="" />)
+    expect(container.querySelector('[data-liste-durum]')).toBeNull()
+  })
+
+  it('Ek görünümler Tablo · Kart ile aynı hapta çizilir; kapalı ek görünüm seçilemez, açık olan govdeYerine ile gövdeyi değiştirir', () => {
+    render(
+      <SunucuListe
+        {...ortak}
+        sayfaVerisi={sayfa}
+        sorgu=""
+        ekGorunumler={[{ id: 'pano', ad: 'Pano' }, { id: 'takvim', ad: 'Takvim', kapali: true }]}
+        govdeYerine={(kip) => <p>{`gövde:${kip}`}</p>}
+      />,
+    )
+    fireEvent.click(within(ustSatir()).getByRole('tab', { name: 'Takvim' }))
+    expect(screen.queryByText('gövde:takvim')).toBeNull()
+    fireEvent.click(within(ustSatir()).getByRole('tab', { name: 'Pano' }))
+    expect(screen.getByText('gövde:pano')).toBeTruthy()
+    fireEvent.click(within(ustSatir()).getByRole('tab', { name: 'Tablo' }))
+    expect(screen.queryByText('gövde:pano')).toBeNull()
+  })
+
+  it('suzgecBlokDuzeni ray bloklarını ekler ve sıralar', () => {
+    render(
+      <SunucuListe
+        {...ortak}
+        sayfaVerisi={sayfa}
+        sorgu=""
+        suzgecBlokDuzeni={(v) => [{ id: 'kayitli', baslik: 'Kayıtlı görünümler', ogeler: [{ ad: 'Benim' }] }, ...v]}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: 'Kayıtlı görünümler' })).toBeTruthy()
+  })
+
   it('"Süzgeçleri temizle" bağlantısı ayrı satıra düşmez: üst satırın içindedir ve basınca adresi temizler', () => {
     render(<SunucuListe {...ortak} temizleAd="Süzgeçleri temizle" sayfaVerisi={sayfa} sorgu="lk-q=Kay" />)
     fireEvent.click(within(ustSatir()).getByRole('button', { name: 'Süzgeçleri temizle' }))
