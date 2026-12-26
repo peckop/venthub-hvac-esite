@@ -169,9 +169,20 @@ describe('Ortak listeler sayfası: kabuk ve kartlar', () => {
     expect((document.querySelector('[data-ol-kart="teslim"] [data-kod="EXW"]') as HTMLElement).textContent).toContain('EXW · temel değer')
   })
 
-  it('sabit listelerde kullanım metni çizilmez (ölçülmüş kaynak yok; "Kullanılmıyor" demez)', async () => {
+  it('sabit listelerde her satırda kullanım yerine "Henüz açık değil" (ipucu: sayı okunmuyor); "Kullanılmıyor" ya da 0 yazılmaz; Sil devre dışı', async () => {
     await ac()
-    for (const tur of ['odeme', 'teslim', 'para', 'proje']) expect(document.querySelectorAll(`[data-ol-kart="${tur}"] [data-ol-kullanim]`)).toHaveLength(0)
+    const beklenen = { odeme: 5, teslim: 11, para: 3, proje: 15 } as const
+    for (const [tur, adet] of Object.entries(beklenen)) {
+      const kart = document.querySelector(`[data-ol-kart="${tur}"]`) as HTMLElement
+      const yerler = kart.querySelectorAll<HTMLElement>('[data-ol-satir] [data-ol-kullanim]')
+      expect(yerler).toHaveLength(adet)
+      for (const y of yerler) {
+        expect(y.textContent).toBe('Henüz açık değil')
+        expect(y.getAttribute('title')).toBe('Kullanım sayısı henüz okunmuyor')
+      }
+      expect(kart.textContent).not.toContain('Kullanılmıyor')
+      for (const sil of kart.querySelectorAll('[data-ol-sil] button')) expect((sil as HTMLButtonElement).disabled).toBe(true)
+    }
   })
 
   it('ayar kalıbı kabı: ızgara `data-kalip="ayar"` içinde, en çok --ayar-sayfa (prototipte 1366 ve 1604 px 880 px tek sütun)', async () => {

@@ -8,7 +8,7 @@ import { ODEME_KODLARI, PARA_KODLARI, PROJE_TURLERI } from './varsayilan'
 
 export const ORTAK_ANAHTARLARI = [
   // sayfa kabı: başlık, alt (kırıntıyı kabuk verir), kural, yükleniyor, devre dışı ipucu
-  'ol.baslik', 'ol.alt', 'ol.kural', 'liste.yukleniyor', 'pu.henuz-acik-degil', 'pn.anasayfa', 'pn.geri',
+  'ol.baslik', 'ol.alt', 'ol.kural', 'liste.yukleniyor', 'pu.henuz-acik-degil', 'pn.anasayfa', 'pn.geri', 'pn.diger-islemler', 'ol.kullanim-yok-ipucu',
   // beş kartın başlığı ve açıklaması (sıra: ödeme, teslim, ölçü birimleri, para, proje)
   'ol.odeme', 'ol.odeme-ac', 'ol.teslim', 'ol.teslim-ac', 'ol.birim', 'ol.birim-ac', 'ol.para', 'ol.para-ac', 'ol.proje', 'ol.proje-ac',
   // satır: ad, temel değer, tam sayı, kullanım, pasif, sil, yerel para

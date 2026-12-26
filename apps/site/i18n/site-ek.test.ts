@@ -407,6 +407,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...STS115_YAZMA_EKTE,
       ...SEO_EKTE,
       ...BD_KART_EKTE,
+      'ol.kullanim-yok-ipucu',
     ].sort()
     expect(Object.keys(trEk).sort()).toEqual(BUTUN_EKTE)
     expect(Object.keys(enEk).sort()).toEqual(BUTUN_EKTE)

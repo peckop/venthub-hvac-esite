@@ -9,7 +9,7 @@ import { ODEME_KODLARI, PARA_KODLARI, PROJE_TURLERI, TESLIM_KODLARI, YEREL_PARA 
  * ödeme (5), teslim (11), ölçü birimleri (`birim_sozlugu`), para (3), proje türleri (15). Satır alanları prototipteki gibidir: kod, ad, (yalnız birimde) tam sayı,
  * kullanım, Pasif, Sil. Yazma yolu yoktur; kontrollerin devre dışı olduğu bileşende sabittir, burada yalnız VERİ vardır.
  * Ad ALAN olarak yalnız ölçü biriminde çizilir (prototipte yalnız eklenen ve birim satırları yazılabilir); öteki dört listede temel değerler metindir ("ad · temel değer").
- * Kullanım sayısı yalnız veri kaynağı olan kartta bilinir (birim: `birim_sozlugu_kullanim`); sabit listelerde ölçülmüş kaynak yoktur, `null` (satır "Kullanılmıyor" demez).
+ * Kullanım sayısı yalnız veri kaynağı olan kartta bilinir (birim: `birim_sozlugu_kullanim`); sabit listelerde ölçülmüş kaynak yoktur, `null` (satır "Kullanılmıyor" demez; kartta "Henüz açık değil" yazar).
  */
 
 export const KART_SIRASI = ['odeme', 'teslim', 'birim', 'para', 'proje'] as const

@@ -53,7 +53,12 @@ function Satir({ s, metin }: { s: SatirModeli; metin: OrtakMetni }): ReactNode {
           {M('st.bi-tam')}
         </CheckboxField>
       )}
-      {s.kullanim === null ? null : (
+      {/* Kullanım kaynağı olmayan liste (ödeme, teslim, para, proje türü): "0" ya da "Kullanılmıyor" YAZILMAZ (bilinmeyen sayı 0 değildir); prototipteki satır yerinde "Henüz açık değil" durur, ipucu `ol.kullanim-yok-ipucu`. */}
+      {s.kullanim === null ? (
+        <span data-ol-kullanim="bilinmiyor" title={M('ol.kullanim-yok-ipucu')} style={{ flex: '0 0 auto', ...SOLUK }}>
+          {HAD}
+        </span>
+      ) : (
         <span data-ol-kullanim="" style={{ flex: '0 0 auto', ...SOLUK }}>
           {kullanimda ? metinDoldur(M('ol.kullanimda-n'), { n: kullanim }) : M('ol.kullanilmiyor')}
         </span>

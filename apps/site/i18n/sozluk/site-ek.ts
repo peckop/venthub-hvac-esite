@@ -477,6 +477,7 @@ export const trEk = {
   'ia.yazim-yayin': '{n} yeni ürün taslak olarak eklendi; yayına almak için ürün kartından yayınlayın.',
   'ia.yazim-arsiv': '{n} ürün arşivde olduğu için durumu değiştirilmedi; diğer alanları yazıldı.',
   'pu.h-uzun': 'bir değer çok uzun (sınırlar: kod 100, ad 200, teknik metin 500 karakter)',
+  'ol.kullanim-yok-ipucu': 'Kullanım sayısı henüz okunmuyor',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -881,4 +882,5 @@ export const enEk = {
   'ia.yazim-yayin': '{n} new products were added as drafts; publish them from the product card.',
   'ia.yazim-arsiv': '{n} archived products kept their status; their other fields were written.',
   'pu.h-uzun': 'a value is too long (limits: code 100, name 200, technical text 500 characters)',
+  'ol.kullanim-yok-ipucu': 'Usage count is not read yet',
 } as const satisfies Readonly<Record<string, string>>
