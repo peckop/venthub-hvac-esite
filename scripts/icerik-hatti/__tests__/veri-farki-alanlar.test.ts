@@ -276,6 +276,24 @@ describe('foyHucreleri ve alanKarsilastir', () => {
     expect(s['VRT-2.besleme_gerilim'].durum).toBe('olculemedi')
   })
 
+  it('voltage_v boşken sayfa min/max çiftini gösterir: föy aralığı AYNEN o çift olmalı; Danfoss "3 V" ve alt-sınır tek sayı kısmi', () => {
+    const h = foyHucreleri(foy({
+      'VRT-1': { besleme: ['220–240 V · 50 Hz', ''] }, 'VRT-2': { besleme: ['220–240 V · 50 Hz', ''] }, 'VRT-3': { besleme: ['220-380 · 240-415 V · 50 Hz', ''] },
+      'DAN-1': { gerilim: [3, 'V'] }, 'AVE-1': { gerilim: [200, 'V'] }, 'VRT-4': { besleme: ['230 V · 50 Hz', ''] },
+    }), { dal: {} })
+    const canli = harita({
+      'VRT-1': { min_voltage_v: 220, max_voltage_v: 240 }, 'VRT-2': { min_voltage_v: 220, max_voltage_v: 415 }, 'VRT-3': { min_voltage_v: 220, max_voltage_v: 415 },
+      'DAN-1': { min_voltage_v: 380, max_voltage_v: 480 }, 'AVE-1': { min_voltage_v: 200, max_voltage_v: 240 }, 'VRT-4': { voltage_v: 230, min_voltage_v: 220, max_voltage_v: 240 },
+    })
+    const s = Object.fromEntries(alanKarsilastir(h, harita({}), canli).filter((r) => r.anahtar !== 'besleme_frekans').map((r) => [r.sku, r]))
+    expect(s['VRT-1'].durum).toBe('ayni'); expect(s['VRT-1'].canliAlan).toBe('min+max_voltage_v')
+    expect(s['VRT-2'].durum).toBe('farkli') // 220–240 ↔ 220–415: aralık kayması aynı sayılmaz
+    expect(s['VRT-3'].durum).toBe('farkli') // iki föy aralığı tek "220–415 V"e çökertilmez: yanlış okunan aralık aynı sayılmaz
+    expect(s['DAN-1'].durum).toBe('farkli') // prototip "3 V" (faz sayısı) ↔ 380–480
+    expect(s['AVE-1'].durum).toBe('ayni'); expect(s['AVE-1'].kismi).toBe(true)
+    expect(s['VRT-4'].durum).toBe('ayni'); expect(s['VRT-4'].canliAlan).toBe('voltage_v') // voltage_v doluysa o gösterilir
+  })
+
   it('ölçü harf biçimi: yalnız canlıda dolu harfler karşılaştırılır; farklıysa farklı, eksikse kısmi, hiçbiri yoksa boş', () => {
     const h = foyHucreleri(foy({ 'VRT-1': { olcu: ['A 156 · B 123 · C 25 · ØD 97', 'mm'] }, 'VRT-2': { olcu: ['A 156 · B 123 · C 25 · ØD 97', 'mm'] }, 'VRT-3': { olcu: ['A 156 · B 123', 'mm'] } }), { dal: {} })
     const canli = harita({ 'VRT-1': { size_a_mm: 156, size_b_mm: 123, size_c_mm: 25, size_d_mm: 97 }, 'VRT-2': { size_a_mm: 156, size_b_mm: 130 }, 'VRT-3': {} })

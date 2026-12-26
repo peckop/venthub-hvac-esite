@@ -32,7 +32,8 @@ export const ALAN_ESLEME = {
   guc: { canli: [{ alan: 'max_absorbed_power_w', birim: 'W' }, { alan: 'rated_power_w', birim: 'W' }], tip: 'sayi', coklu: true },
   motorGucu: { canli: [{ alan: 'permissible_motor_power_w', birim: 'W' }], tip: 'sayi' },
   cikisAkim: { canli: [{ alan: 'rated_output_current_a', birim: 'A' }], tip: 'sayi' },
-  gerilim: { canli: [{ alan: 'voltage_v', birim: 'V' }], tip: 'sayi' },
+  /** Gerilim: voltage_v boşsa sayfa min/max çiftini gösterir (gerilimOku); föy tek sayıdır, çiftin bir ucuna eşitse aynı ama kısmi (alt/üst sınır tek başına). */
+  gerilim: { canli: [{ alan: 'voltage_v', birim: 'V' }], tip: 'sayi', ozel: 'gerilim' },
   kutup: { canli: [{ alan: 'motor_poles', birim: '' }], tip: 'sayi' },
   sec: { canli: [{ alan: 'sec_kwh_m2_yil', birim: 'kWh/m²·yıl' }], tip: 'sayi' },
   sesLw: { canli: [{ alan: 'noise_lwa_db', birim: 'dB(A)' }], tip: 'sayi' },
@@ -243,6 +244,17 @@ function havaHiziTaraf(foy, nesne) {
   return { durum: sayiAyni(foy.deger, 'm/s', u, 'm/s') ? 'ayni' : 'farkli', alan: mx != null ? 'airflow_speed_max_ms' : 'airflow_speed_min_ms', deger: u }
 }
 
+function gerilimTaraf(foy, nesne) {
+  const g = gerilimOku(nesne)
+  if (g.olculemedi) return { durum: 'olculemedi', neden: g.olculemedi }
+  if (g.bos) return { durum: 'bos' }
+  if (g.aralik) {
+    const [a, b] = g.aralik
+    return { durum: foy.deger === a || foy.deger === b ? 'ayni' : 'farkli', alan: 'min+max_voltage_v', deger: `${a}-${b}`, kismi: true } // föy tek sayı, sayfa aralık gösterir
+  }
+  return { durum: sayiAyni(foy.deger, 'V', g.nokta, 'V') ? 'ayni' : 'farkli', alan: 'voltage_v', deger: g.nokta }
+}
+
 /** Ölçü harfleri: size_x_mm alanlarıyla; canlıda dolu olan her harf aynı olmalı, hiç harf dolu değilse boş. */
 function olcuTaraf(foy, nesne) {
   let karsilastirilan = 0
@@ -265,6 +277,7 @@ export function tarafDurumu(foy, nesne, kural) {
   if (kural.ozel === 'sicaklik') return sicaklikTaraf(foy, nesne)
   if (kural.ozel === 'havaHizi') return havaHiziTaraf(foy, nesne)
   if (kural.ozel === 'olcu') return olcuTaraf(foy, nesne)
+  if (kural.ozel === 'gerilim') return gerilimTaraf(foy, nesne)
   const dolu = []
   const sorunlar = []
   if (kural.ilkDolu) {
@@ -420,17 +433,37 @@ function besleme(cikti, gorulen, sku, girdi) {
   }
 }
 
-/** Besleme alt kuralları için taraf durumu: ürün sayfası yalnız voltage_v ve frequency_hz(+alt) gösterir. */
+/**
+ * Sayfanın gerilim kuralı (model-sayfasi.ts, gerilim-araligi.ts): voltage_v doluysa o; boşsa min_voltage_v ve max_voltage_v İKİSİ de dolu ise "min–max V";
+ * yalnız biri doluysa o tek sayı. Dönüş: { nokta } | { aralik: [a, b] } | { bos: true } | { olculemedi }.
+ */
+export function gerilimOku(nesne) {
+  const v = sayiOku(nesne, 'voltage_v'); const mn = sayiOku(nesne, 'min_voltage_v'); const mx = sayiOku(nesne, 'max_voltage_v')
+  if (v === undefined || mn === undefined || mx === undefined) return { olculemedi: 'gerilim alanı sayıya çevrilemedi' }
+  if (v) return { nokta: v }
+  if (mn && mx) return mn === mx ? { nokta: mn } : { aralik: [Math.min(mn, mx), Math.max(mn, mx)] }
+  const tek = mn || mx
+  return tek ? { nokta: tek } : { bos: true }
+}
+
+/** Besleme alt kuralları için taraf durumu: ürün sayfası yalnız voltage_v (boşsa min/max çifti) ve frequency_hz(+alt) gösterir. */
 function beslemeTaraf(h, nesne) {
   if (nesne == null) return { durum: 'sku_yok' }
   if (h.foy.olculemedi) return { durum: 'olculemedi', neden: h.foy.olculemedi }
   if (h.anahtar === 'besleme_gerilim') {
-    const v = sayiOku(nesne, 'voltage_v')
-    if (v === undefined) return { durum: 'olculemedi', neden: 'voltage_v sayıya çevrilemedi' }
-    if (v === null) return { durum: 'bos' }
+    const g = gerilimOku(nesne)
+    if (g.olculemedi) return { durum: 'olculemedi', neden: g.olculemedi }
+    if (g.bos) return { durum: 'bos' }
+    const parca = h.foy.gerilimNoktalari.length + h.foy.gerilimAraliklari.length
+    if (g.aralik) {
+      // voltage_v boş, sayfa min/max çiftinden "min–max V" yazar (KTL-354 ek): föy aralığı AYNEN bu çift olmalı; nokta/üst-alt tek başına aynı sayılmaz
+      const [a, b] = g.aralik
+      const ayni = h.foy.gerilimAraliklari.some(([x, y]) => x === a && y === b) || (h.foy.gerilimNoktalari.includes(a) && h.foy.gerilimNoktalari.includes(b))
+      return { durum: ayni ? 'ayni' : 'farkli', alan: 'min+max_voltage_v', deger: `${a}-${b}`, kismi: parca > 1 }
+    }
+    const v = g.nokta
     const nokta = h.foy.gerilimNoktalari.includes(v)
     const aralikta = h.foy.gerilimAraliklari.some(([a, b]) => v >= a && v <= b)
-    const parca = h.foy.gerilimNoktalari.length + h.foy.gerilimAraliklari.length
     return { durum: nokta || aralikta ? 'ayni' : 'farkli', alan: 'voltage_v', deger: v, aralikta: aralikta && !nokta, kismi: parca > 1 } // sayfa yalnız voltage_v gösterir: föydeki öbür gerilim görünmez
   }
   const f1 = sayiOku(nesne, 'frequency_hz'); const f2 = sayiOku(nesne, 'frequency_alt_hz')
