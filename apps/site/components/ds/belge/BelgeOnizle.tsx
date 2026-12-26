@@ -36,6 +36,11 @@ export interface BelgeOnizleProps {
   /** Bağlantı yokken ya da kayıt eşitlenmeden basılan çıktı taslaktır. */
   taslak?: 'bagsiz' | 'esitlenmedi'
   onGeri?: () => void
+  /**
+   * Kâğıdın iki yanında bırakılan kap payı (px, her yan). Verilmezse kâğıt kabın tam genişliğine sığar (varsayılan).
+   * Prototipte teklif onay sayfası sağ sütunundaki belge kutusu kâğıdı kenarlardan ~16 px içeride gösterir.
+   */
+  pay?: number
 }
 
 interface Icerik {
@@ -107,7 +112,7 @@ class HataSiniri extends React.Component<{ mesaj: React.ReactNode; children: Rea
 }
 
 /** Dar pencerede A4 kâğıdı ekrana sığacak kadar küçültür (yazdırmada CSS gerçek boya döndürür). */
-function sigdir(kap: HTMLElement | null) {
+function sigdir(kap: HTMLElement | null, pay = 0) {
   const kagit = kap?.querySelector<HTMLElement>('.vh-bc-kagit, .pt-sayfa')
   if (!kagit) return
   kagit.style.zoom = ''
@@ -118,11 +123,13 @@ function sigdir(kap: HTMLElement | null) {
   // Kap pencereden dar olabilir (teklif onay sayfasında sağ sütuna doğrudan gömülü): daha dar olan geçer. Kap genişliği 0 ise (ölçülemedi) pencereye bakılır.
   const kapGenislik = kap?.clientWidth ?? 0
   const pencere = kapGenislik > 0 ? Math.min(document.documentElement.clientWidth || kapGenislik, kapGenislik) : document.documentElement.clientWidth
-  if (pencere && genislik > pencere + 1) kagit.style.zoom = String(Math.max(0.3, (pencere - 2) / genislik))
+  // Pay verilmişse iki yandan pay kadar boşluk bırakılır; verilmezse eski 2 px güvenlik payı.
+  const bosluk = pay > 0 ? 2 * pay : 0
+  if (pencere && genislik > pencere - bosluk + 1) kagit.style.zoom = String(Math.max(0.3, (pencere - (bosluk || 2)) / genislik))
 }
 
 export function BelgeOnizle(p: BelgeOnizleProps) {
-  const { metin, tur, veri, gom, yazdir, taslak, onGeri } = p
+  const { metin, tur, veri, gom, yazdir, taslak, onGeri, pay } = p
   const M = belgeM(metin)
   const [gelen, setGelen] = React.useState<Icerik | null>(null)
   const kap = React.useRef<HTMLDivElement>(null)
@@ -150,7 +157,7 @@ export function BelgeOnizle(p: BelgeOnizleProps) {
     if (!el) return undefined
     let onceki = 0
     const olc = () => {
-      sigdir(el)
+      sigdir(el, pay)
       if (!gom) return
       const h = Math.ceil(el.getBoundingClientRect().height)
       if (h && h !== onceki) {
@@ -166,7 +173,7 @@ export function BelgeOnizle(p: BelgeOnizleProps) {
       window.removeEventListener('resize', olc)
       gozlemci?.disconnect()
     }
-  }, [gom, icerik?.tur, icerik?.veri])
+  }, [gom, pay, icerik?.tur, icerik?.veri])
 
   React.useEffect(() => {
     if (!yazdir || !hazir || yazdirildi.current) return undefined
