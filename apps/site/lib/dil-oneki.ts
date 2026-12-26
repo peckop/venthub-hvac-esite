@@ -1,6 +1,6 @@
 import { type Dil, VARSAYILAN_DIL, dilMi, mobilVaryantParcasiMi } from './dil'
 import { sayfaBolumu } from './katalog/sayfa/bolum'
-import { kokParcasiBilinirMi, tabloKaydi } from './katalog/sayfa/tablo-kaydi'
+import { altAdiBilinirMi, kokParcasiBilinirMi, tabloKaydi } from './katalog/sayfa/tablo-kaydi'
 import { icYazimKarari } from './rota/ic-yazim'
 import { modelAdresiSkudan } from './rota/sku-adresi'
 import { adresKalktiMi, yonlendirmeHedefi } from './yonlendirme'
@@ -188,6 +188,8 @@ export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
     if (parcalar.length === 3 && !kokParcasiBilinirMi(ilk, parcalar[2] ?? '')) return { tur: 'tabloda-yok', durum: 404 }
     // /<dil>/<rastgele>/<ad>: kök parça bilinmiyorsa aynı karar (canlıda ölçüldü, 26 Aralık: `/tr/a/b` MISS → HIT, adres başına kalıcı 404 kaydı).
     if (parcalar.length === 4 && !kokParcasiBilinirMi(ilk, parcalar[2] ?? '')) return { tur: 'tabloda-yok', durum: 404 }
+    // /<dil>/<bilinen kök>/<ad>: katalog bölümü değilse alt ad tabloda olmalı (yasal/yok, hesap/yok; ALT-467); parametreli kökler açık (`ALT_ADI_ACIK_KOKLER`).
+    if (parcalar.length === 4 && sayfaBolumu(ilk, parcalar[2] ?? '') === null && !altAdiBilinirMi(ilk, parcalar[2] ?? '', parcalar[3] ?? '')) return { tur: 'tabloda-yok', durum: 404 }
     if (parcalar.length === 4 && sayfaBolumu(ilk, parcalar[2] ?? '') !== null && tabloKaydi(ilk, parcalar[2] ?? '', parcalar[3] ?? '') === null) return { tur: 'tabloda-yok', durum: 404 }
     // Dış adres (`/en/account`) geçer; içeride klasöre yazmak `next.config` `rewrites()` işidir.
     return { tur: 'gec' }

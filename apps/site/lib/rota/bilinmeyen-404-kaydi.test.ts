@@ -66,7 +66,7 @@ describe('dilOnekiKarari: bilinmeyen katalog adresi', () => {
   })
 
   it('kapsam dışı: bölüm kökü, rehber/yazı, sabit sayfa ve çok parçalı yol karara girmez', () => {
-    for (const yol of ['/tr/urunler', '/tr/bilgi-merkezi/herhangi', '/tr/yasal/kvkk', '/en/legal/cookies', '/tr/urunler/a/b', '/tr/iletisim']) {
+    for (const yol of ['/tr/urunler', '/tr/bilgi-merkezi', '/tr/yasal/kvkk', '/en/legal/cookies', '/tr/urunler/a/b', '/tr/iletisim']) {
       expect(dilOnekiKarari({ yol }).tur, yol).not.toBe('tabloda-yok')
     }
   })
@@ -102,8 +102,14 @@ describe('dilOnekiKarari: iki parçalı bilinmeyen kök adı', () => {
     for (const yol of ['/tr/rastgele/ad', '/en/zzz/yyy', '/tr/__proto__/x']) {
       expect(dilOnekiKarari({ yol }), yol).toEqual({ tur: 'tabloda-yok', durum: 404 })
     }
-    for (const yol of ['/tr/yasal/kvkk', '/en/legal/cookies', '/tr/bilgi-merkezi/herhangi', '/tr/hesap/siparisler', '/tr/panel/x']) {
+    for (const yol of ['/tr/yasal/kvkk', '/en/legal/cookies', '/tr/bilgi-merkezi/sessiz-fan-nasil-secilir', '/tr/panel/x', '/tr/teklif/T-1']) {
       expect(dilOnekiKarari({ yol }).tur, yol).not.toBe('tabloda-yok')
+    }
+  })
+
+  it('bilinen kök altında bilinmeyen alt ad de 404 (ALT-467): yasal, hesap, sepet, odeme, auth, arama, bilgi-merkezi; iki dil', () => {
+    for (const yol of ['/tr/yasal/yok', '/tr/hesap/yok', '/tr/sepet/yok', '/tr/odeme/yok', '/tr/auth/yok', '/tr/arama/yok', '/tr/bilgi-merkezi/herhangi', '/en/legal/yok', '/en/account/yok']) {
+      expect(dilOnekiKarari({ yol }), yol).toEqual({ tur: 'tabloda-yok', durum: 404 })
     }
   })
 })
