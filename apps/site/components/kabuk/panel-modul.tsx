@@ -113,7 +113,11 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
     const kok = document.documentElement
     const onceki = kok.dataset.gorsel
     kok.dataset.gorsel = '2'
+    // Kısa sayfada kaydırma çubuğu yer ayırsın: içerik genişliği sayfa boyuna göre oynamaz (prototip: hep aynı genişlik).
+    const oncekiGutter = kok.style.scrollbarGutter
+    kok.style.scrollbarGutter = 'stable'
     return () => {
+      kok.style.scrollbarGutter = oncekiGutter
       if (onceki === undefined || onceki === '2') delete kok.dataset.gorsel
       else kok.dataset.gorsel = onceki
     }

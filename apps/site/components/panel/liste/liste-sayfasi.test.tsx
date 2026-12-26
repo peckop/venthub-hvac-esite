@@ -51,9 +51,9 @@ describe('ListeSayfasi', () => {
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
-  it('masaüstünde yan boşluk 24, üst 12, alt 16 (token); başlık bloğunun altı 8', () => {
+  it('masaüstünde yan boşluk 24, üst 0, alt 40 (token); başlık bloğunun altı 8', () => {
     render(<ListeSayfasi baslik="İadeler">x</ListeSayfasi>)
-    expect(screen.getByRole('main').style.padding).toBe('var(--bosluk-12) var(--bosluk-24) var(--bosluk-16)')
+    expect(screen.getByRole('main').style.padding).toBe('0 var(--bosluk-24) var(--bosluk-40)')
     const baslikBlogu = screen.getByRole('heading', { level: 1 }).closest('main')?.firstElementChild as HTMLElement
     expect(baslikBlogu.style.marginBottom).toBe('var(--bosluk-8)')
   })

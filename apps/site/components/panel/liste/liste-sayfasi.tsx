@@ -57,8 +57,8 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kir
   return (
     // Ölçüm (TSR-263, 26 Aralık; prototip PanelUrunler): başlık satırı y96 40 yüksek, taban hizalı; solda "Ana sayfa /" (başlıkla aynı yazı) + H1, sağda eylemler (alt boşluk 4).
     // Telefonda 44x44 ‹ geri oku (x6) ve H1 (x54, 24/700) tek satır. Yan boşluk masaüstünde 24, telefonda 16.
-    <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', padding: dar ? 'var(--bosluk-6) var(--bosluk-16) var(--bosluk-16)' : 'var(--bosluk-12) var(--bosluk-24) var(--bosluk-16)' }}>
-      <div style={{ marginBottom: dar ? 'var(--bosluk-12)' : 'var(--bosluk-8)' }}>
+    <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', padding: dar ? '0 var(--bosluk-16) var(--bosluk-40)' : '0 var(--bosluk-24) var(--bosluk-40)' }}>
+      <div style={{ paddingTop: dar ? 'var(--bosluk-6)' : 'var(--bosluk-12)', marginBottom: dar ? 'var(--bosluk-12)' : 'var(--bosluk-8)' }}>
         <div data-liste-baslik="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: dar ? 'center' : 'flex-end', justifyContent: 'space-between', gap: dar ? 'var(--bosluk-4)' : 'var(--bosluk-8) var(--bosluk-24)' }}>
           <div style={{ flex: dar ? '1 1 100%' : '1 1 0', minWidth: 0, display: 'flex', alignItems: dar ? 'center' : 'baseline' }}>
             {kirinti === undefined ? null : dar ? (
@@ -75,7 +75,7 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kir
                 <span aria-hidden="true"> /</span>
               </a>
             )}
-            <div style={{ flex: '1 1 0', minWidth: 0, paddingTop: dar && kirinti !== undefined ? 'var(--bosluk-4)' : undefined }}>
+            <div style={{ flex: dar ? '0 1 auto' : '1 1 0', minWidth: 0, paddingTop: dar && kirinti !== undefined ? 'var(--bosluk-4)' : undefined }}>
               <PageTitle baslik={baslik} mobil={dar} />
             </div>
           </div>

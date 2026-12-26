@@ -6,6 +6,7 @@ import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { ListeSayfasi } from '@/components/panel/liste'
 import { metinDoldur } from '@/components/panel/liste/metin'
 import type { UrunMetni } from '@/components/panel/urunler/metin'
+import { HenuzDugmesi } from '@/components/panel/urunler/henuz-dugmesi'
 import { SeriListe, type SeriListeDurumu } from '@/components/panel/urunler/seri-liste'
 import { UrunlerListe, type UrunListeDurumu } from '@/components/panel/urunler/urunler-liste'
 import { fiyatlarAdresi, yeniUrunAdresi } from '@/components/panel/urunler/yeni-urun'
@@ -52,11 +53,10 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { 
         // Telefon (prototip 375 ölçümü): başlık satırında yalnız Dışa aktar, İçe aktar (bu sırayla, sağa yaslı); "Yeni ürün" alt gezinmedeki "+ Yeni"dedir.
         siteKipi ? undefined : (
           <>
-            {(['pu.disa', 'pu.ice'] as const).map((anahtar) => (
-              <Button key={anahtar} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-                {metin[anahtar]}
-              </Button>
-            ))}
+            <HenuzDugmesi yazi={HAD}>{metin['pu.disa']}</HenuzDugmesi>
+            <HenuzDugmesi tur="ana" yazi={HAD}>
+              {metin['pu.ice']}
+            </HenuzDugmesi>
           </>
         )
       }
@@ -66,11 +66,8 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { 
         // kabuğuna gider; adres çözülmezse kapalı kalır. Site kipinde hiçbiri çizilmez.
         siteKipi ? undefined : (
           <>
-            {(['pu.ice', 'pu.disa'] as const).map((anahtar) => (
-              <Button key={anahtar} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-                {metin[anahtar]}
-              </Button>
-            ))}
+            <HenuzDugmesi yazi={HAD}>{metin['pu.ice']}</HenuzDugmesi>
+            <HenuzDugmesi yazi={HAD}>{metin['pu.disa']}</HenuzDugmesi>
             {yeniAdres === null ? (
               <Button tur="ana" disabled aria-disabled="true" title={HAD}>
                 {metin['pu.ekle']}

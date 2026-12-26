@@ -19,6 +19,7 @@ import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
 import type { TurAdi } from '@/lib/panel/urunler/tur-okuma'
 
 import type { UrunMetni } from './metin'
+import { useHenuzBildirimi } from './henuz-dugmesi'
 import { SeviyeAnahtari } from './seviye-anahtari'
 import { aracSuzgeci, suzgecBloklari } from './suzgec-bloklari'
 
@@ -86,6 +87,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
   const { metin, dil } = p
   const M = (k: string): string => metin[k] ?? ''
   const HAD = M('pu.henuz-acik-degil')
+  const henuzBildir = useHenuzBildirimi(HAD)
   const siteKipi = siteKipiMi(p.sorgu)
   const agac = p.agac ?? null
   // A2 alanları (RPC #3807 sonrası) satırda varsa kartta/CSV'de verisiz sütun gizlenmez.
@@ -325,7 +327,8 @@ export function UrunlerListe(p: UrunlerListeProps) {
         secilemezDegerler={[URUN_SERI_OKUNAMADI]}
         varsayilanSira={{ id: URUN_SIRA_AD, yon: 'artan' }}
         ilkYon="artan"
-        aramaYerTutucu={M('pu.ara-model')}
+        aramaYerTutucu={M('t.ara-2')}
+        onKapaliSirala={henuzBildir}
         bos={M('pu.bos')}
         bosSuzgec={M('pu.bos')}
         temizleAd={M('pu.temizle')}

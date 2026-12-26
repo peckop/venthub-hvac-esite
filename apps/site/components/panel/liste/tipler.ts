@@ -141,6 +141,8 @@ export interface ListeOrtak<T> {
    * açıkken numara hücresi `onSatir` yerine menüyü açar (satır çift tıkı ve Enter `onSatir`i yine çağırır).
    */
   numaraMenusu?: boolean
+  /** Sıralama arka ucu olmayan sütunda (ListeSutunu.siralamaKapali) düğmeye basılınca çağrılır. */
+  onKapaliSirala?: (id: string) => void
   /**
    * Alt durum şeridi (`data-liste-durum`, "N kayıt"): varsayılan AÇIK (prototip Ürünler). `false`: bu ekranın prototipinde şerit yoktur, hiç çizilmez
    * (telefondaki araç çubuğu sayısı da çizilmez). Satış isteği (Kullanıcılar ekranı).

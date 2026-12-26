@@ -225,9 +225,7 @@ describe('ürünler sayfası', () => {
     expect(screen.queryByText('Henüz açık değil', { selector: '[role="status"]' })).toBeNull()
     for (const ad of ['İçe aktar', 'Dışa aktar']) {
       const dugme = screen.getByRole('button', { name: ad })
-      expect((dugme as HTMLButtonElement).disabled, ad).toBe(true)
-      expect(dugme.getAttribute('aria-disabled'), ad).toBe('true')
-      expect(dugme.getAttribute('title'), ad).toBe('Henüz açık değil')
+      expect((dugme as HTMLButtonElement).disabled, ad).toBe(false)
     }
     const ice = screen.getByRole('button', { name: 'İçe aktar' })
     const disa = screen.getByRole('button', { name: 'Dışa aktar' })

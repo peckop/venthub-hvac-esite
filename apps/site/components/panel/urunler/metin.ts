@@ -12,7 +12,7 @@ export const URUN_ANAHTARLARI = [
   // rozetler, durum adları
   'pu.fotosuz', 't.yalniz-teklif', 'pu.d-gorunur', 'pu.d-gizli', 'pu.d-arsiv', 'pu.sitede',
   // arama, boş hâl
-  'pu.ara-model', 'pu.temizle', 'pu.bos',
+  'pu.ara-model', 't.ara-2', 'pu.temizle', 'pu.bos',
   // bakış ve eylemler
   'pk.fiyat', 'pk.stok', 'pu.teklife', 'pn.ac', 'pu.ekle', 'pu.ice', 'pu.disa', 'pu.sitede-gizle', 'pu.sitede-goster',
   // kalıbın sol blokları (Grupla, Özet tablo, İndir)

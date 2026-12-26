@@ -276,6 +276,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           tumunuSec={tumunuSec}
           siralama={siraEtkin ?? undefined}
           onSirala={sirala}
+          onKapaliSirala={p.onKapaliSirala}
           onBak={onBak}
           onSatir={onSatir}
           ilkHucreMenusu={p.numaraMenusu === true && p.satirEylemleri !== undefined && kapat.menu === undefined}
