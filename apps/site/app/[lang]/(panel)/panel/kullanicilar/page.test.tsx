@@ -616,8 +616,67 @@ describe('işlem günlüğü bölümü', () => {
     await ac({ gunluk: [KAYIT(1, { e_email: 'gizli@example.com', y_full_name: 'Gizli Kisi', y_phone: '+905551112233', y_ip: '198.51.100.9', e_role: 'ali@example.com' })] })
     const metin = bolum().textContent ?? ''
     for (const sir of ['gizli@example.com', 'Gizli Kisi', '905551112233', '198.51.100.9', 'ali@example.com']) expect(metin).not.toContain(sir)
-    // Biçime uymayan eski değer düşer, yeni değer kalır.
-    expect(metin).toContain(`role: — → ${T['pn.rol-sales']}`)
+    // Değer kümesine girmeyen eski değer "gizlendi" olur (ham metin yok), yeni değer kalır.
+    expect(metin).toContain(`role: ${T['sy.ku-g-gizlendi']} → ${T['pn.rol-sales']}`)
+  })
+
+  it('serbest metin değerler (e-posta biçimi, telefon, ad) hiçbir alanda çizilmez, "gizlendi" yazar', async () => {
+    await ac({ gunluk: [KAYIT(1, { e_role: 'Mehmet', y_role: '05550000000', y_g: 'ali@example.com', y_alan: 'Mehmet Bey', y_rol_id: '05550000000' })] })
+    const metin = bolum().textContent ?? ''
+    for (const sir of ['Mehmet', '05550000000', 'ali@example.com']) expect(metin).not.toContain(sir)
+    expect(metin).toContain(`role: ${T['sy.ku-g-gizlendi']} → ${T['sy.ku-g-gizlendi']}`)
+  })
+
+  it('değişim değeri yalnız yetki tablolarında çizilir; başka tabloda değer YOK, işlem türü yazılır (İşlem sütunuyla aynıysa "—")', async () => {
+    await ac({
+      gunluk: [
+        KAYIT(1, { table_name: 'products', action: 'UPDATE', e_role: 'viewer', y_role: 'sales' }),
+        KAYIT(2, { table_name: 'products', action: 'role_insert', y_role: 'sales' }),
+        KAYIT(3, { table_name: 'products', action: 'CUSTOM' }),
+        KAYIT(4, { table_name: 'tenant_roles', action: 'UPDATE', e_role: 'viewer', y_role: 'sales' }),
+      ],
+    })
+    const h = (n: number) => [...(bolum().querySelector(`[data-gunluk="g${n}"]`) as HTMLElement).querySelectorAll('td')].map((x) => x.textContent)
+    // 1: tür İşlem sütunuyla aynı metin ("Değiştirdi"), Değişiklik "—"; rol değerleri hiçbir yerde yok.
+    expect(h(1)[3]).toBe(T['ku.g-t-degisti'])
+    expect(h(1)[4]).toBe(`—${T['ku.bk-yok']}`)
+    expect(h(1).join('|')).not.toContain(T['pn.rol-sales'])
+    // 2: İşlem "Rol eklendi", tür "Oluşturdu" (farklı) → yazılır.
+    expect(h(2)[3]).toBe(T['sy.ku-g-rol-eklendi'])
+    expect(h(2)[4]).toBe(T['ku.g-t-olustu'])
+    // 3: türü belli olmayan eylem → "—".
+    expect(h(3)[4]).toBe(`—${T['ku.bk-yok']}`)
+    // 4: yetki tablosu → değer yazılır.
+    expect(h(4)[4]).toBe(`role: ${T['pn.rol-viewer']} → ${T['pn.rol-sales']}`)
+  })
+
+  it('tablo ya da eylem adı teknik desene uymazsa "—"; UUID olmayan satır kimliği kısaltılmaz, "—"; bilinmeyen eylem "Diğer" (ham yazılmaz)', async () => {
+    await ac({ gunluk: [KAYIT(1, { table_name: 'a b; drop', action: 'Mehmet Bey', row_pk: 'Mehmet' }), KAYIT(2, { action: 'TRUNCATE' })] })
+    const h1 = [...(bolum().querySelector('[data-gunluk="g1"]') as HTMLElement).querySelectorAll('td')].map((x) => x.textContent)
+    expect(h1[2]).toBe('— · —')
+    expect(h1[3]).toBe('—')
+    expect(bolum().textContent).not.toContain('Mehmet')
+    expect(bolum().textContent).not.toContain('TRUNCATE')
+    expect([...(bolum().querySelector('[data-gunluk="g2"]') as HTMLElement).querySelectorAll('td')][3]?.textContent).toBe(T['t.diger-2'])
+  })
+
+  it('DB\'de yazılan rol eylemleri etiketlenir (role_change, role_insert, role_delete, role_insert_service_role)', async () => {
+    await ac({ gunluk: ['role_change', 'role_insert', 'role_delete', 'role_insert_service_role', 'role_change_service_role'].map((a, i) => KAYIT(i + 1, { action: a })) })
+    const etiket = [1, 2, 3, 4, 5].map((n) => [...(bolum().querySelector(`[data-gunluk="g${n}"]`) as HTMLElement).querySelectorAll('td')][3]?.textContent)
+    expect(etiket).toEqual([T['sy.ku-g-rol-degisti'], T['sy.ku-g-rol-eklendi'], T['sy.ku-g-rol-silindi'], T['sy.ku-g-rol-eklendi-servis'], T['sy.ku-g-rol-servis']])
+    // "servis anahtarı" doğru ifade; "sistem" denmez.
+    expect(T['sy.ku-g-rol-servis']).toContain('servis anahtarı')
+    expect(T['sy.ku-g-rol-servis'].toLocaleLowerCase('tr')).not.toContain('sistem')
+  })
+
+  it('günlük BOŞ ve rol listesi yetkisizse günlük de yetkisiz iletisi gösterir ("Kayıt yok" değil); günlük doluysa tablo çizilir', async () => {
+    await ac({ roller: [], gunluk: [] })
+    expect(bolum().textContent).toContain(T['sy.ku-gunluk-yetkisiz'])
+    expect(bolum().textContent).not.toContain(T['ku.g-bos'])
+    cleanup()
+    await ac({ roller: [], gunluk: [KAYIT(1)] })
+    expect(bolum().querySelector('[data-gunluk="g1"]')).not.toBeNull()
+    expect(bolum().textContent).not.toContain(T['sy.ku-gunluk-yetkisiz'])
   })
 
   it('yetki alanları (bölüm adı) ve bilinmeyen alan değeri; rol değişimi olmayan satır "—"', async () => {
@@ -636,15 +695,16 @@ describe('işlem günlüğü bölümü', () => {
     expect(h2[4]).toContain(T['ku.bk-yok'])
   })
 
-  it('actor boş (sistem), listede olmayan kimlik kısa biçimde, bilinmeyen eylem ham kod', async () => {
+  it('actor boş = "Bilinmiyor" (sistem DENMEZ), listede olmayan kimlik kısa biçimde, bilinmeyen eylem "Diğer"', async () => {
     const YABANCI = '99999999-9999-4999-8999-999999999999'
     await ac({ gunluk: [KAYIT(1, { actor: null, action: 'role_change_service_role' }), KAYIT(2, { actor: YABANCI, action: 'TRUNCATE' })] })
     const h1 = [...(bolum().querySelector('[data-gunluk="g1"]') as HTMLElement).querySelectorAll('td')].map((x) => x.textContent)
-    expect(h1[1]).toBe(T['ku.tur-sistem'])
+    expect(h1[1]).toBe(T['sy.ku-g-bilinmiyor'])
+    expect(h1[1]).not.toBe(T['ku.tur-sistem'])
     expect(h1[3]).toBe(T['sy.ku-g-rol-servis'])
     const h2 = [...(bolum().querySelector('[data-gunluk="g2"]') as HTMLElement).querySelectorAll('td')].map((x) => x.textContent)
     expect(h2[1]).toBe('99999999…')
-    expect(h2[3]).toBe('TRUNCATE')
+    expect(h2[3]).toBe(T['t.diger-2'])
   })
 
   it('boş günlük "Kayıt yok"; 50 sınırı aşılırsa kesildi metni', async () => {

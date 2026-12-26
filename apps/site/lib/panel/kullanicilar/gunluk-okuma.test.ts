@@ -77,21 +77,46 @@ describe('gunluguOku', () => {
 
 describe('degisimleriCikar ve gunluguCoz', () => {
   it('eski ve yeni değer; INSERT yalnız yeni, DELETE yalnız eski, eşit değer düşer', () => {
-    expect(degisimleriCikar({ e_role: 'viewer', y_role: 'sales', e_g: 'true', y_g: 'true' })).toEqual([{ alan: 'role', eski: 'viewer', yeni: 'sales' }])
-    expect(degisimleriCikar({ y_alan: 'siparis', y_g: 'true', y_e: 'false' })).toEqual([
+    const U = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+    expect(degisimleriCikar({ e_role: 'viewer', y_role: 'sales', e_g: 'true', y_g: 'true' }, 'user_profiles')).toEqual([{ alan: 'role', eski: 'viewer', yeni: 'sales' }])
+    expect(degisimleriCikar({ y_alan: 'siparis', y_g: 'true', y_e: 'false' }, 'role_permissions')).toEqual([
       { alan: 'alan', eski: null, yeni: 'siparis' },
       { alan: 'g', eski: null, yeni: 'true' },
       { alan: 'e', eski: null, yeni: 'false' },
     ])
-    expect(degisimleriCikar({ e_rol_id: 'abc-123', y_rol_id: null })).toEqual([{ alan: 'rol_id', eski: 'abc-123', yeni: null }])
-    expect(degisimleriCikar({})).toEqual([])
+    expect(degisimleriCikar({ e_rol_id: U, y_rol_id: null }, 'kullanici_rol')).toEqual([{ alan: 'rol_id', eski: U, yeni: null }])
+    expect(degisimleriCikar({}, 'tenant_roles')).toEqual([])
   })
 
-  it('değer biçimi ikinci kat süzgeçtir: e-posta, boşluklu ad, IP, uzun metin ÇİZİLMEZ', () => {
-    for (const kotu of ['ali@example.com', 'Veli Yılmaz', '203.0.113.7', '+905550000000', 'a'.repeat(41), '', '{"role":"x"}']) {
-      expect(degisimleriCikar({ e_role: kotu, y_role: kotu })).toEqual([])
-      expect(degisimleriCikar({ y_role: kotu })).toEqual([])
+  it('ALAN BAŞINA değer kümesi: serbest metin ve başka alanın değeri "gizli" olur, ham değer taşınmaz', () => {
+    for (const kotu of ['ali@example.com', 'Veli Yılmaz', 'Mehmet', '05550000000', '203.0.113.7', '+905550000000', 'a'.repeat(41), '', '{"role":"x"}']) {
+      for (const alan of ['role', 'rol', 'rol_id', 'alan', 'g', 'e', 'd', 's']) {
+        const s = degisimleriCikar({ [`y_${alan}`]: kotu }, 'user_profiles')
+        expect(s, `${alan}:${kotu}`).toEqual([{ alan, eski: null, yeni: { gizli: true } }])
+        expect(JSON.stringify(s)).not.toContain(kotu === '' ? 'zzz' : kotu)
+      }
     }
+    // Kümeler birbirine geçmez: rol kodu biçimli değer g alanında, "true" rol alanında geçerli kodtur ama alan adı değildir.
+    expect(degisimleriCikar({ y_g: 'sales' }, 'user_profiles')).toEqual([{ alan: 'g', eski: null, yeni: { gizli: true } }])
+    expect(degisimleriCikar({ y_alan: 'sales' }, 'user_profiles')).toEqual([{ alan: 'alan', eski: null, yeni: { gizli: true } }])
+    expect(degisimleriCikar({ y_rol_id: 'sales' }, 'user_profiles')).toEqual([{ alan: 'rol_id', eski: null, yeni: { gizli: true } }])
+    expect(degisimleriCikar({ y_role: 'Sales' }, 'user_profiles')).toEqual([{ alan: 'role', eski: null, yeni: { gizli: true } }])
+    // Gizlenen iki değer "aynı" sayılmaz.
+    expect(degisimleriCikar({ e_role: 'a@b.co', y_role: 'c@d.co' }, 'user_profiles')).toEqual([{ alan: 'role', eski: { gizli: true }, yeni: { gizli: true } }])
+    expect(degisimleriCikar({ y_alan: 'icerik', y_role: 'sales' }, 'user_profiles').map((d) => d.alan)).toEqual(['role', 'alan'])
+  })
+
+  it('değişim yalnız yetki tablolarında çıkarılır; başka tabloda ya da geçersiz tablo adında []', () => {
+    const r = { e_role: 'viewer', y_role: 'sales' }
+    for (const t of ['user_profiles', 'role_permissions', 'kullanici_rol', 'tenant_roles']) expect(degisimleriCikar(r, t)).toHaveLength(1)
+    for (const t of ['products', 'venthub_orders', 'USER_PROFILES', null]) expect(degisimleriCikar(r, t)).toEqual([])
+  })
+
+  it('tablo ve eylem adı teknik ad desenine uymazsa null; satır kimliği yalnız UUID ise taşınır', () => {
+    const [k] = gunluguCoz([SATIR(1, { table_name: 'a b;c', action: 'x@y.z', row_pk: 'Mehmet' })]) ?? []
+    expect(k).toMatchObject({ tablo: null, eylem: null, satir: null, satirVar: true, degisimler: [] })
+    const [u] = gunluguCoz([SATIR(2, { table_name: 'user_profiles', action: 'role_insert_service_role', row_pk: null })]) ?? []
+    expect(u).toMatchObject({ tablo: 'user_profiles', eylem: 'role_insert_service_role', satir: null, satirVar: false })
   })
 
   it('gunluguCoz: actor ve row_pk null olabilir; tür bozuk satır bütün sonucu null yapar', () => {

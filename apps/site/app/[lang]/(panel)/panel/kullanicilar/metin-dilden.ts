@@ -145,6 +145,13 @@ const SABIT_ANAHTARLAR = [
   'sy.ku-g-sildi',
   'sy.ku-g-ozel',
   'sy.ku-g-rol-servis',
+  'sy.ku-g-rol-degisti',
+  'sy.ku-g-rol-eklendi',
+  'sy.ku-g-rol-silindi',
+  'sy.ku-g-rol-eklendi-servis',
+  'sy.ku-g-bilinmiyor',
+  'sy.ku-g-gizlendi',
+  't.diger-2',
 ] as const
 
 export const KULLANICI_ANAHTARLARI = [...SABIT_ANAHTARLAR, ...Object.values(ROL_ANAHTARI)] as const

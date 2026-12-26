@@ -98,7 +98,7 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
       />
       <RollerBolumu metin={metin} veri={rolVerisi} kullanicilar={okuma.kullanicilar} kesildi={okuma.kesildi} />
       <YetkiMatrisiBolumu metin={metin} veri={rolVerisi} />
-      <IslemGunlugu metin={metin} okuma={gunluk} adlar={new Map(okuma.kullanicilar.map((u) => [u.id, u.ad]))} benimId={kim.benimId} />
+      <IslemGunlugu metin={metin} okuma={gunluk} adlar={new Map(okuma.kullanicilar.map((u) => [u.id, u.ad]))} benimId={kim.benimId} rolYetkisiz={rolVerisi.durum === 'yetkisiz'} />
     </>
   )
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { eylemAnahtari, gunlukZamani, kisaKimlik } from './gunluk-gorunum'
+import { eylemAnahtari, gunlukZamani, kisaKimlik, turAnahtari } from './gunluk-gorunum'
 
 /** İşlem günlüğü görünüm kuralları (STS-135 PR-B). Beklenen değerler elle yazılmıştır. */
 describe('gunlukZamani', () => {
@@ -23,6 +23,21 @@ describe('eylemAnahtari', () => {
     expect(eylemAnahtari('CUSTOM')).toBe('sy.ku-g-ozel')
     expect(eylemAnahtari('role_change_service_role')).toBe('sy.ku-g-rol-servis')
     expect(eylemAnahtari('update')).toBe('ku.g-t-degisti')
+  })
+  it('DB\'de gerçekten yazılan rol eylemleri etiketlidir', () => {
+    expect(eylemAnahtari('role_change')).toBe('sy.ku-g-rol-degisti')
+    expect(eylemAnahtari('role_insert')).toBe('sy.ku-g-rol-eklendi')
+    expect(eylemAnahtari('role_delete')).toBe('sy.ku-g-rol-silindi')
+    expect(eylemAnahtari('role_insert_service_role')).toBe('sy.ku-g-rol-eklendi-servis')
+  })
+  it('işlem türü: eylemden türetilir; türü belli olmayan null', () => {
+    expect(turAnahtari('INSERT')).toBe('ku.g-t-olustu')
+    expect(turAnahtari('role_insert_service_role')).toBe('ku.g-t-olustu')
+    expect(turAnahtari('role_change')).toBe('ku.g-t-degisti')
+    expect(turAnahtari('DELETE')).toBe('sy.ku-g-sildi')
+    expect(turAnahtari('role_delete')).toBe('sy.ku-g-sildi')
+    expect(turAnahtari('CUSTOM')).toBeNull()
+    expect(turAnahtari('constructor')).toBeNull()
   })
   it('tanınmayan tür null (çağıran ham kodu yazar); prototip anahtarı gibi davranmaz', () => {
     expect(eylemAnahtari('TRUNCATE')).toBeNull()

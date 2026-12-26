@@ -2,9 +2,9 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { Badge } from '@/components/ds/surface/Badge'
-import { eylemAnahtari, gunlukZamani, kisaKimlik } from '@/lib/panel/kullanicilar/gunluk-gorunum'
-import type { GunlukDegisimi, GunlukOkuma } from '@/lib/panel/kullanicilar/gunluk-okuma'
-import { GUNLUK_SINIRI } from '@/lib/panel/kullanicilar/gunluk-okuma'
+import { eylemAnahtari, gunlukZamani, kisaKimlik, turAnahtari } from '@/lib/panel/kullanicilar/gunluk-gorunum'
+import type { GunlukDegeri, GunlukDegisimi, GunlukOkuma } from '@/lib/panel/kullanicilar/gunluk-okuma'
+import { GUNLUK_SINIRI, GUNLUK_TABLOLARI } from '@/lib/panel/kullanicilar/gunluk-okuma'
 import { MATRIS_SATIRLARI, firmaKapsami, firmaRolleri, izinHaritasi, matrisHucresi, rolSayilari, type Bayrak } from '@/lib/panel/kullanicilar/roller-gorunum'
 import type { RolKaydi, RolVerisi } from '@/lib/panel/kullanicilar/roller-okuma'
 import { doldur } from '../site-siparisleri/metin-dilden'
@@ -242,8 +242,9 @@ function MatrisTablosu({ metin, veri }: { metin: KullaniciMetni; veri: Extract<R
 /* ───────────────────────────── İşlem günlüğü ───────────────────────────── */
 
 /** Alan değeri çizimi: rol kodları ve bölüm kodları adlanır, öteki değerler (boolean, kimlik) ham; boş "—". */
-function degerYazisi(metin: KullaniciMetni, alan: GunlukDegisimi['alan'], deger: string | null): string {
+function degerYazisi(metin: KullaniciMetni, alan: GunlukDegisimi['alan'], deger: GunlukDegeri): string {
   if (deger === null) return '—'
+  if (typeof deger !== 'string') return metin['sy.ku-g-gizlendi']
   if (alan === 'role' || alan === 'rol') return sistemRolAdi(metin, deger)
   if (alan === 'alan') return alanAdi(metin, deger)
   return deger
@@ -253,9 +254,19 @@ function degisimYazisi(metin: KullaniciMetni, d: GunlukDegisimi): string {
   return `${d.alan}: ${degerYazisi(metin, d.alan, d.eski)} → ${degerYazisi(metin, d.alan, d.yeni)}`
 }
 
-export function IslemGunlugu({ metin, okuma, adlar, benimId }: { metin: KullaniciMetni; okuma: GunlukOkuma; adlar: ReadonlyMap<string, string | null>; benimId: string | null }) {
+/** Yetki tablosu dışı satırda Değişiklik sütunu değer YAZMAZ: işlemin türü (oluşturdu / değiştirdi / sildi), İşlem sütunuyla aynı metinse "—". */
+function turYazisi(metin: KullaniciMetni, eylem: string | null, islem: string): string | null {
+  if (eylem === null) return null
+  const t = turAnahtari(eylem)
+  if (t === null) return null
+  return metin[t] === islem ? null : metin[t]
+}
+
+/** `rolYetkisiz`: rol listesi okuması yetkisiz döndü; günlük BOŞKEN boşluk "kayıt yok" değil yetkisiz sayılır (sessiz RLS reddi). */
+export function IslemGunlugu({ metin, okuma, adlar, benimId, rolYetkisiz = false }: { metin: KullaniciMetni; okuma: GunlukOkuma; adlar: ReadonlyMap<string, string | null>; benimId: string | null; rolYetkisiz?: boolean }) {
   const kim = (actor: string | null): string => {
-    if (actor === null) return metin['ku.tur-sistem']
+    // actor NULL = BİLİNMİYOR (DB işlevleri "sistem" DEMEZ).
+    if (actor === null) return metin['sy.ku-g-bilinmiyor']
     const ad = adlar.get(actor) ?? kisaKimlik(actor)
     return actor === benimId ? `${ad} (${metin['ku.ben']})` : ad
   }
@@ -267,7 +278,7 @@ export function IslemGunlugu({ metin, okuma, adlar, benimId }: { metin: Kullanic
       ) : okuma.durum === 'olculemedi' ? (
         <Bildirim ileti={metin['sy.ku-gunluk-olculemedi']} />
       ) : okuma.kayitlar.length === 0 ? (
-        <Bildirim ileti={metin['ku.g-bos']} />
+        <Bildirim ileti={rolYetkisiz ? metin['sy.ku-gunluk-yetkisiz'] : metin['ku.g-bos']} />
       ) : (
         <>
           {okuma.kesildi ? <Bildirim ileti={doldur(metin['sy.ku-gunluk-n'], { n: GUNLUK_SINIRI })} /> : null}
@@ -284,17 +295,21 @@ export function IslemGunlugu({ metin, okuma, adlar, benimId }: { metin: Kullanic
               </thead>
               <tbody>
                 {okuma.kayitlar.map((k) => {
-                  const anahtar = eylemAnahtari(k.eylem)
+                  const anahtar = k.eylem === null ? null : eylemAnahtari(k.eylem)
+                  // Bilinmeyen eylem ham yazılmaz: "Diğer"; teknik ada uymayan eylem "—".
+                  const islem = k.eylem === null ? '—' : anahtar === null ? metin['t.diger-2'] : metin[anahtar]
+                  const yetkiTablosu = k.tablo !== null && (GUNLUK_TABLOLARI as readonly string[]).includes(k.tablo)
+                  const tur = yetkiTablosu ? null : turYazisi(metin, k.eylem, islem)
                   return (
                     <tr key={k.id} data-gunluk={k.id}>
                       <td style={HUCRE}>{gunlukZamani(k.at)}</td>
                       <td style={HUCRE}>{kim(k.actor)}</td>
                       <td style={HUCRE}>
-                        {k.tablo}
-                        {k.satir === null ? null : <span style={SOLUK}>{` · ${kisaKimlik(k.satir)}`}</span>}
+                        {k.tablo ?? '—'}
+                        {k.satirVar ? <span style={SOLUK}>{` · ${k.satir === null ? '—' : kisaKimlik(k.satir)}`}</span> : null}
                       </td>
-                      <td style={HUCRE}>{anahtar === null ? k.eylem : metin[anahtar]}</td>
-                      <td style={HUCRE}>{k.degisimler.length === 0 ? <Yok metin={metin} /> : k.degisimler.map((d) => degisimYazisi(metin, d)).join(' · ')}</td>
+                      <td style={HUCRE}>{islem}</td>
+                      <td style={HUCRE}>{k.degisimler.length > 0 ? k.degisimler.map((d) => degisimYazisi(metin, d)).join(' · ') : tur !== null ? tur : <Yok metin={metin} />}</td>
                     </tr>
                   )
                 })}
