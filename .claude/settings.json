@@ -171,6 +171,11 @@
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/claimsiz-commit-uyarisi.cjs\"",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/find-kok-kapisi.cjs\"",
+            "timeout": 10
           }
         ]
       },
