@@ -67,10 +67,12 @@ export function seriModelleri(sku: string, komsular: readonly ModelKomsusu[]): M
     .map((x) => x.k)
 }
 
-export function komsuTablosuKur(veri: Pick<ModelSayfaVerisi, 'sku' | 'komsular' | 'seriAdi'>, e: KomsuTablosuEtiketleri): KomsuTablosuVerisi {
+export function komsuTablosuKur(veri: Pick<ModelSayfaVerisi, 'sku' | 'komsular' | 'seriAdi' | 'seriTamAdi'>, e: KomsuTablosuEtiketleri): KomsuTablosuVerisi {
   const komsular = veri.komsular
+  // Prototip `Urun.dc` seriTablo: ad, serinin TAM adının (SE.ad) sözcükleri ve çap atılarak kalan kısım yazılır ("Ø150 Q"); kısa ad yalnız tam ad yoksa.
+  const seriAdi = veri.seriTamAdi ?? veri.seriAdi ?? ''
   const kolonlar = komsular.map((k) => ({
-    kisa: kisaAd(k, komsular, veri.seriAdi ?? ''),
+    kisa: kisaAd(k, komsular, seriAdi),
     tam: k.ad,
     ...(k.href === undefined || k.sku === veri.sku ? {} : { href: k.href }),
   }))

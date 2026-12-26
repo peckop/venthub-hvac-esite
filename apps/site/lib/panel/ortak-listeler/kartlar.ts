@@ -1,7 +1,7 @@
 import type { Dil } from '@/lib/dil'
-import type { BirimOkuma, BirimSatiri } from '@/lib/panel/olcu-birimleri/tipler'
 
 import { BIRIM_AD_ONEKI, type OrtakMetni } from './metin'
+import type { BirimOkuma, BirimSatiri } from './tipler'
 import { ODEME_KODLARI, PARA_KODLARI, PROJE_TURLERI, TESLIM_KODLARI, YEREL_PARA } from './varsayilan'
 
 /**

@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
-import type { BirimOkuma, BirimSatiri } from '@/lib/panel/olcu-birimleri/tipler'
 import { SEKTORLER } from '@/lib/teklif/form/veri'
 
 import { birimAdi, KART_SIRASI, ortakKartlari } from './kartlar'
 import { AD_ANAHTARLARI, BIRIM_AD_ONEKI, ORTAK_ANAHTARLARI, type OrtakMetni, YEDEK_ANAHTARLARI } from './metin'
+import type { BirimOkuma, BirimSatiri } from './tipler'
 import { PROJE_TURLERI, TESLIM_KODLARI } from './varsayilan'
 import { yedekGorunumu } from './yedek'
 

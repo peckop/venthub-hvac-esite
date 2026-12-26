@@ -56,6 +56,9 @@ describe('Ortak listeler ölçüm yolu', () => {
 
   it('dolu hâl: beş kart sırayla, birim kartında BIRIM0 13 birim; biri pasif, biri 12 kayıtta kullanımda; tam sayı işaretleri prototiptekiyle aynı', async () => {
     await ac()
+    // Gerçek sayfayla AYNI ölçülmüş ortak kap (PlanSayfaKabi): başlık PageTitle jetonuyla, elle kırıntı yok.
+    expect(document.querySelector('main#icerik[data-gf-kabuk] [data-panel-sayfa-ust] h1')?.textContent).toBe('Ortak listeler')
+    expect(document.querySelector('nav')).toBeNull()
     expect(Array.from(document.querySelectorAll('[data-ol-kart]')).map((k) => k.getAttribute('data-ol-kart'))).toEqual(['odeme', 'teslim', 'birim', 'para', 'proje'])
     const satirlar = Array.from(birimKarti().querySelectorAll<HTMLElement>('[data-ol-satir]'))
     expect(satirlar).toHaveLength(13)
@@ -66,7 +69,9 @@ describe('Ortak listeler ölçüm yolu', () => {
     expect(tam.sort()).toEqual(['adet', 'goturu', 'kutu', 'paket', 'set', 'takim'])
     const kullanimda = satirlar.filter((s) => within(s).queryByText('12 kayıtta kullanılıyor') !== null)
     expect(kullanimda.map((s) => s.getAttribute('data-kod'))).toEqual(['adet'])
-    expect(within(kullanimda[0] as HTMLElement).getByRole('button', { name: 'Sil' }).closest('[title]')?.getAttribute('title')).toBe('12 kayıtta kullanılıyor; silinemez, yalnız pasife alınabilir.')
+    expect(within(kullanimda[0] as HTMLElement).queryByRole('button', { name: 'Sil' })).toBeNull()
+    const kullanilmayan = satirlar.find((s) => s.getAttribute('data-kod') === 'paket') as HTMLElement
+    expect((within(kullanilmayan).getByRole('button', { name: 'Sil' }) as HTMLButtonElement).disabled).toBe(true)
     expect(birimKarti().querySelectorAll('[data-ol-kullanim]')).toHaveLength(13)
     expect(within(birimKarti()).getAllByText('Kullanılmıyor')).toHaveLength(12)
     // ad sözlükteki birim adıdır ve ALAN içindedir

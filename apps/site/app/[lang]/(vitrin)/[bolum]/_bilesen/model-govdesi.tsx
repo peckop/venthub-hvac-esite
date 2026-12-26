@@ -250,7 +250,12 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   // Komşu tablosunun ses satırı (URN-341): sabit "Lp 3 m" yok; hepsi aynı bilinen mesafedeyse "Ses · Lp 2 m", mesafe bilinmiyorsa "Ses · Lp", karışıksa (bu modelin
   // kademe Lp'si 2 m, komşular `noise_lpa_3m_db` 3 m) satır adı mesafe iddia etmez ve her hücre kendi mesafesini yazar.
   const komsuTablosu = komsuTablosuKur(
-    { sku: veri.sku, komsular: seriListesi, ...(veri.seriAdi === undefined ? {} : { seriAdi: veri.seriAdi }) },
+    {
+      sku: veri.sku,
+      komsular: seriListesi,
+      ...(veri.seriAdi === undefined ? {} : { seriAdi: veri.seriAdi }),
+      ...(veri.seriTamAdi === undefined ? {} : { seriTamAdi: veri.seriTamAdi }),
+    },
     {
       debi: s['t.debi'],
       basinc: s['t.statik-basinc'],

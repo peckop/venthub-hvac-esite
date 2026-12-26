@@ -365,11 +365,12 @@ export interface PlanSayfasi {
   readonly ilgili: string | null
 }
 
-/** Henüz kurulmamış 58 sayfa kimliği (PM-1 `SAYFA`). Sayfa kurulunca satırı SİLİNİR (PM-3). */
+/** Henüz kurulmamış sayfa kimlikleri (PM-1 `SAYFA` 58 + panel sayfaları + TSR-285 dokuzu). Sayfa kurulunca satırı SİLİNİR (PM-3). */
 export const PLAN_SAYFALARI = {
   "s-rapor": { modul: "satis", ad: "Satış özeti", ilgili: "Satış özeti" },
   "c-ekstre": { modul: "cari", ad: "Cari ekstresi", ilgili: "Cari ekstresi" },
   "c-ayarlar": { modul: "cari", ad: "Cari ayarları", ilgili: "Cari ayarları" },
+  "c-takip": { modul: "cari", ad: "Tahsilat takibi", ilgili: null },
   "st-rapor": { modul: "stok", ad: "Stok raporları", ilgili: "Stok raporları" },
   "st-ayarlar": { modul: "stok", ad: "Stok ayarları", ilgili: "Stok ayarları" },
   "sa-ayarlar": { modul: "satinalma", ad: "Satınalma ayarları", ilgili: "Satınalma ayarları" },
@@ -379,16 +380,22 @@ export const PLAN_SAYFALARI = {
   "k-iliski": { modul: "katalog", ad: "Ürün ilişkileri", ilgili: "Ürün ilişkileri" },
   "k-birim": { modul: "katalog", ad: "Ölçü birimleri", ilgili: "Ölçü birimleri" },
   takip: { modul: "satis", ad: "Takip", ilgili: "Takip" },
+  // TSR-285: prototip moduller.js menüsünde olup bu planda olmayan dokuz kimlik (prototip SAYFA tablosunda satırı yoktur: orada kurulu sayfadır, burada kurulmadığı için iskelettir). Ad: prototip sözlüğü (pn.<kimlik>); ilgili kart: modül planındaki en yakın başlık, yoksa null (modülün bütün kartları).
+  firsatlar: { modul: "satis", ad: "Fırsatlar", ilgili: null },
   talepler: { modul: "satis", ad: "Talepler", ilgili: "Talep" },
   teklifler: { modul: "satis", ad: "Teklifler", ilgili: "Teklif başlığı" },
   siparisler: { modul: "satis", ad: "Siparişler", ilgili: "Sipariş" },
   projeler: { modul: "satis", ad: "Projeler", ilgili: null },
   "teklif-urunleri": { modul: "satis", ad: "Teklif ürünleri", ilgili: null },
+  // TSR-285 düzeltme: prototip moduller.js menü satırı `ay-satis` ("Satış ayarları", 13/ayar grubu); teklif, PDF ve koşul prototipte onun sekmeleridir (`AYAR_SEKMELERI`).
+  "ay-satis": { modul: "satis", ad: "Satış ayarları", ilgili: null },
   "ay-teklif": { modul: "satis", ad: "Teklif ayarları", ilgili: null },
   "ay-pdf": { modul: "satis", ad: "Teklif PDF", ilgili: null },
   "ay-kosul": { modul: "satis", ad: "Koşul kütüphanesi", ilgili: null },
-  "ay-onay": { modul: "satis", ad: "Onay kuralları", ilgili: "Revizyon ve onay" },
   "ay-numara": { modul: "satis", ad: "Numara biçimleri", ilgili: null },
+  "ay-eposta": { modul: "satis", ad: "E-posta şablonları", ilgili: null },
+  "ay-onay-kural": { modul: "satis", ad: "Onay kuralları", ilgili: "Revizyon ve onay" },
+  "ay-ortak": { modul: "satis", ad: "Ortak listeler", ilgili: null },
   kisiler: { modul: "cari", ad: "Kişiler", ilgili: null },
   mutabakat: { modul: "cari", ad: "Mutabakat", ilgili: null },
   urunler: { modul: "katalog", ad: "Ürünler", ilgili: null },
@@ -423,13 +430,29 @@ export const PLAN_SAYFALARI = {
   "st-rezervasyon": { modul: "stok", ad: "Rezervasyonlar", ilgili: "Rezervasyon" },
   "st-sayim": { modul: "stok", ad: "Sayım", ilgili: "Sayım" },
   "st-transfer": { modul: "stok", ad: "Transfer", ilgili: null },
+  "st-ek-maliyet": { modul: "stok", ad: "Ek maliyet dağıtımı", ilgili: null },
   "st-sevkiyat": { modul: "stok", ad: "Sevkiyat", ilgili: null },
   "st-depolar": { modul: "stok", ad: "Depolar", ilgili: null },
   "sa-oneri": { modul: "satinalma", ad: "Malzeme planı", ilgili: "Öneri" },
   "sa-tedarikci-teklif": { modul: "satinalma", ad: "Tedarikçi teklifleri", ilgili: "Tedarikçi teklifi" },
   "sa-siparis": { modul: "satinalma", ad: "Siparişler", ilgili: "Sipariş" },
+  "sa-cerceve": { modul: "satinalma", ad: "Çerçeve sözleşmeler", ilgili: "Tedarikçi teklifi" },
   "sa-mal-kabul": { modul: "satinalma", ad: "Mal kabul", ilgili: "Mal kabul" },
   "sa-tedarikciler": { modul: "satinalma", ad: "Tedarikçiler", ilgili: null },
+  // TSR-285 düzeltme: prototip moduller.js menüsünde olup canlı planda olmayan on bir kimlik (satır numaraları `modul-plan.test.ts` PROTOTIP_MENU yorumunda).
+  "st-irsaliye": { modul: "satis", ad: "İrsaliyeler", ilgili: null },
+  yerler: { modul: "satis", ad: "Yerler", ilgili: null },
+  "bayi-basvuru": { modul: "cari", ad: "Bayi başvuruları", ilgili: null },
+  cariler: { modul: "cari", ad: "Cariler", ilgili: "Cari kart" },
+  "sv-talepler": { modul: "servis", ad: "Destek talepleri", ilgili: null },
+  "mu-alis": { modul: "muhasebe", ad: "Alış faturaları", ilgili: "Fatura" },
+  "mu-gelen": { modul: "muhasebe", ad: "Gelen e-faturalar", ilgili: "Fatura" },
+  "mu-acilis": { modul: "muhasebe", ad: "Açılış faturaları", ilgili: "Fatura" },
+  "mu-butce": { modul: "muhasebe", ad: "Bütçe", ilgili: null },
+  "mu-kdv": { modul: "muhasebe", ad: "KDV ön hazırlığı", ilgili: "Raporlar" },
+  "mu-butce-rapor": { modul: "muhasebe", ad: "Bütçe-Gerçekleşen", ilgili: "Raporlar" },
+  // Ayarlar şeridinin ilk grubu (prototip `ayarGenel`): Firma bilgileri kurulu sayfadır (`ayarlar/firma`, KURULU_SAYFALAR); sözlük adı `pn.firma`.
+  firma: { modul: "magaza", ad: "Firma bilgileri", ilgili: null },
   "sv-bugun": { modul: "servis", ad: "Bugünkü işler", ilgili: "İş emri" },
   "sv-is-emri": { modul: "servis", ad: "İş emirleri", ilgili: "İş emri" },
   "sv-planlama": { modul: "servis", ad: "Servis planı", ilgili: "Planlama" },
@@ -444,6 +467,8 @@ export const PLAN_SAYFALARI = {
   "mu-fatura": { modul: "muhasebe", ad: "Faturalar", ilgili: "Fatura" },
   "mu-tahsilat": { modul: "muhasebe", ad: "Tahsilat", ilgili: "Tahsilat ve ödeme" },
   "mu-odeme": { modul: "muhasebe", ad: "Ödeme", ilgili: "Tahsilat ve ödeme" },
+  "mu-odeme-kosul": { modul: "muhasebe", ad: "Ödeme koşulları", ilgili: "Tahsilat ve ödeme" },
+  "mu-esles-kural": { modul: "muhasebe", ad: "Eşleştirme kuralları", ilgili: "Kasa ve banka" },
   "mu-kasa": { modul: "muhasebe", ad: "Kasa", ilgili: "Kasa ve banka" },
   "mu-banka": { modul: "muhasebe", ad: "Banka", ilgili: "Kasa ve banka" },
   "mu-cek": { modul: "muhasebe", ad: "Çek-senet", ilgili: "Çek ve senet" },
@@ -467,55 +492,39 @@ export interface PanelMenuModulu {
   readonly gruplar: readonly PanelMenuGrubu[]
 }
 
-/** Modül menüsü: prototipteki modül ve grup sırası (VHModul), yalnız 58 planlanan sayfa. Ayar sekmeleri (`ay-*`) Satış › Ayarlar altında. */
+/**
+ * Modül menüsü: prototip `moduller.js` `MODULLER` (satır 8-35) modül içi grup ve madde sırası; modül SIRASI `SIRA` dizisindendir (satır 38,
+ * `mh` hariç: Müşteri hizmetleri firma ayarına bağlı, canlıda ayarı yok). Planlanan ve kurulu sayfaların hepsi. Her modülde dört grup:
+ * İşler · Kayıtlar · Raporlar · Ayarlar (boş grup yok). Ayarlar şeridi modülü bu listeden TÜRER (`menu.ts`; satır 77-82): ayrı kopya veri yoktur.
+ */
 export const PANEL_MENUSU: readonly PanelMenuModulu[] = [
   {
     kimlik: "satis",
     ad: "pn.g-satis",
     gruplar: [
-      { baslik: "pn.g-isler", sayfalar: ["takip","talepler","teklifler","siparisler","mu-fatura","mu-tahsilat"] },
-      { baslik: "pn.g-kayitlar", sayfalar: ["projeler","teklif-urunleri"] },
+      { baslik: "pn.g-isler", sayfalar: ["takip","firsatlar","talepler","teklifler","siparisler","st-irsaliye","mu-fatura","mu-tahsilat"] },
+      { baslik: "pn.g-kayitlar", sayfalar: ["projeler","yerler","teklif-urunleri"] },
       { baslik: "pn.g-s-rapor", sayfalar: ["s-rapor"] },
-      { baslik: "pn.g-ayar-s", sayfalar: ["ay-teklif","ay-pdf","ay-kosul","ay-onay","ay-numara"] },
-    ],
-  },
-  {
-    kimlik: "cari",
-    ad: "pn.g-cari",
-    gruplar: [
-      { baslik: "pn.g-c-is", sayfalar: ["mutabakat"] },
-      { baslik: "pn.g-c-kayit", sayfalar: ["kisiler"] },
-      { baslik: "pn.g-c-rapor", sayfalar: ["c-ekstre"] },
-      { baslik: "pn.g-c-ayar", sayfalar: ["c-ayarlar"] },
-    ],
-  },
-  {
-    kimlik: "stok",
-    ad: "pn.g-stok",
-    gruplar: [
-      { baslik: "pn.g-st-is", sayfalar: ["st-urun-stok","st-hareket","st-rezervasyon","st-sayim","st-transfer","st-sevkiyat"] },
-      { baslik: "pn.g-st-kayit", sayfalar: ["st-depolar"] },
-      { baslik: "pn.g-st-rapor", sayfalar: ["st-rapor"] },
-      { baslik: "pn.g-st-ayar", sayfalar: ["st-ayarlar"] },
+      { baslik: "pn.g-ayar-s", sayfalar: ["ay-satis"] },
     ],
   },
   {
     kimlik: "satinalma",
     ad: "pn.g-satinalma",
     gruplar: [
-      { baslik: "pn.g-sa-is", sayfalar: ["sa-oneri","sa-tedarikci-teklif","sa-siparis","sa-mal-kabul"] },
+      { baslik: "pn.g-sa-is", sayfalar: ["sa-oneri","sa-tedarikci-teklif","sa-siparis","sa-cerceve","sa-mal-kabul"] },
       { baslik: "pn.g-sa-kayit", sayfalar: ["sa-tedarikciler"] },
       { baslik: "pn.g-sa-ayar", sayfalar: ["sa-ayarlar"] },
     ],
   },
   {
-    kimlik: "servis",
-    ad: "pn.g-servis",
+    kimlik: "stok",
+    ad: "pn.g-stok",
     gruplar: [
-      { baslik: "pn.g-sv-is", sayfalar: ["sv-bugun","sv-is-emri","sv-planlama"] },
-      { baslik: "pn.g-sv-kayit", sayfalar: ["sv-cihaz","sv-sozlesme"] },
-      { baslik: "pn.g-sv-rapor", sayfalar: ["sv-hakedis"] },
-      { baslik: "pn.g-sv-ayar", sayfalar: ["sv-ayarlar"] },
+      { baslik: "pn.g-st-is", sayfalar: ["st-urun-stok","st-hareket","st-rezervasyon","st-sayim","st-transfer","st-ek-maliyet","st-sevkiyat"] },
+      { baslik: "pn.g-st-kayit", sayfalar: ["st-depolar"] },
+      { baslik: "pn.g-st-rapor", sayfalar: ["st-rapor"] },
+      { baslik: "pn.g-st-ayar", sayfalar: ["st-ayarlar"] },
     ],
   },
   {
@@ -528,22 +537,23 @@ export const PANEL_MENUSU: readonly PanelMenuModulu[] = [
     ],
   },
   {
-    kimlik: "muhasebe",
-    ad: "pn.g-muhasebe",
+    kimlik: "servis",
+    ad: "pn.g-servis",
     gruplar: [
-      { baslik: "pn.g-mu-is", sayfalar: ["mu-odeme","mu-kasa","mu-banka","mu-cek","mu-masraf"] },
-      { baslik: "pn.g-mu-rapor", sayfalar: ["mu-raporlar","mu-aktarim"] },
-      { baslik: "pn.g-mu-ayar", sayfalar: ["mu-ayarlar"] },
+      { baslik: "pn.g-sv-is", sayfalar: ["sv-bugun","sv-talepler","sv-is-emri","sv-planlama"] },
+      { baslik: "pn.g-sv-kayit", sayfalar: ["sv-cihaz","sv-sozlesme"] },
+      { baslik: "pn.g-sv-rapor", sayfalar: ["sv-hakedis"] },
+      { baslik: "pn.g-sv-ayar", sayfalar: ["sv-ayarlar"] },
     ],
   },
   {
-    kimlik: "magaza",
-    ad: "pn.g-site",
+    kimlik: "cari",
+    ad: "pn.g-cari",
     gruplar: [
-      { baslik: "pn.g-icerik", sayfalar: ["yazilar","gorseller","sayfalar","menuler","anasayfa","rehberler","site-bilgi","site-yonlendirme"] },
-      { baslik: "pn.g-site-icerik", sayfalar: ["gorunum","markalar","site-urunler"] },
-      { baslik: "pn.g-site-satis", sayfalar: ["site-siparisler","site-siparis-durum","site-iadeler","site-kuponlar","site-kullanicilar","site-sepetler"] },
-      { baslik: "pn.g-ayar-m", sayfalar: ["site-satis","site-yasal","site-bayi","site-seo","kullanicilar"] },
+      { baslik: "pn.g-c-is", sayfalar: ["mutabakat","bayi-basvuru","c-takip"] },
+      { baslik: "pn.g-c-kayit", sayfalar: ["cariler","kisiler"] },
+      { baslik: "pn.g-c-rapor", sayfalar: ["c-ekstre"] },
+      { baslik: "pn.g-c-ayar", sayfalar: ["c-ayarlar"] },
     ],
   },
   {
@@ -554,5 +564,68 @@ export const PANEL_MENUSU: readonly PanelMenuModulu[] = [
       { baslik: "pn.g-ayar-k", sayfalar: ["teknik","k-iliski","k-birim"] },
     ],
   },
+  {
+    kimlik: "muhasebe",
+    ad: "pn.g-muhasebe",
+    gruplar: [
+      { baslik: "pn.g-mu-is", sayfalar: ["mu-alis","mu-gelen","mu-odeme","mu-kasa","mu-banka","mu-cek","mu-masraf"] },
+      { baslik: "pn.g-mu-kayit", sayfalar: ["mu-acilis","mu-butce"] },
+      { baslik: "pn.g-mu-rapor", sayfalar: ["mu-raporlar","mu-kdv","mu-butce-rapor","mu-aktarim"] },
+      { baslik: "pn.g-mu-ayar", sayfalar: ["mu-ayarlar","mu-odeme-kosul","mu-esles-kural"] },
+    ],
+  },
+  {
+    kimlik: "magaza",
+    ad: "pn.g-site",
+    gruplar: [
+      { baslik: "pn.g-icerik", sayfalar: ["yazilar","gorseller","sayfalar","menuler","anasayfa","rehberler","site-bilgi","site-yonlendirme"] },
+      { baslik: "pn.g-site-icerik", sayfalar: ["gorunum","markalar","site-urunler"] },
+      { baslik: "pn.g-site-satis", sayfalar: ["site-siparisler","site-siparis-durum","site-iadeler","site-kuponlar","site-kullanicilar","site-sepetler"] },
+      { baslik: "pn.g-ayar-m", sayfalar: ["site-satis","site-yasal","site-bayi","site-seo"] },
+    ],
+  },
 ]
 
+/**
+ * Ayarlar şeridinin ilk grubu (prototip `moduller.js` `ayarGenel`, satır 77): Firma bilgileri, Numara biçimleri, E-posta şablonları, Onay kuralları,
+ * Ortak listeler, Kullanıcılar ve roller. Bu sayfalar hiçbir modülün menüsünde ikinci kez bulunmaz. Grup başlığı `pn.ag-firma`; Kullanıcılar satırının
+ * adı prototipte `pn.kullanicilar-roller`dir (`menu.ts`).
+ */
+export const AYARLAR_GENEL: readonly PlanSayfaKimligi[] = ["firma","ay-numara","ay-eposta","ay-onay-kural","ay-ortak","kullanicilar"]
+
+/**
+ * Prototipte bir menü satırının SEKMESİ olan, kendi menü satırı olmayan ayar sayfaları (`moduller.js` satır 13: `s('ay-satis','ay-teklif')`; Teklif, Yazdır / PDF ve
+ * Koşul kütüphanesi Satış ayarları sayfasının sekmeleri). Menüde satırı yoktur ama planlanan sayfalar dizininde ve `/panel/plan/<kimlik>` adresinde durur.
+ */
+export const AYAR_SEKMELERI: Readonly<Record<string, readonly PlanSayfaKimligi[]>> = {
+  "ay-satis": ["ay-teklif","ay-pdf","ay-kosul"],
+}
+
+/**
+ * Planlanan sayfalar dizininin modül sırası: prototip `moduller.js` `MODULLER` DİZİ sırası (satır 8-35; şerit sırası `SIRA`dan farklıdır) ve prototip
+ * PanelIskelet `dizin` bu diziyi gezer: Satış, Cari, Stok, Satınalma, Servis, Üretim, Ön muhasebe, Mağaza, Ürün (`mh` hariç).
+ */
+export const DIZIN_SIRASI: readonly SayfaModulKimligi[] = ["satis","cari","stok","satinalma","servis","uretim","muhasebe","magaza","katalog"]
+
+/**
+ * Prototipte gerçek sayfası OLMAYAN (iskelete düşen) menü kimlikleri: `moduller.js` menüsünde `s(id)` hedefsiz çağrılanlar (satır 26; `katalog.js` satır 873
+ * `plan: !hedef && !alti`). Öteki bütün maddelerin hedefi `katalog.js` satır 728 `rota` tablosunda gerçek şablondur (171 anahtar; menüdeki bütün hedefler tek tek doğrulandı).
+ * Ölçüt "bizde kurulu mu" DEĞİL, "prototipte sayfası var mı": prototipte sayfası olup bizde henüz kurulmayan madde kendi grubunda (plan etiketli) kalır.
+ */
+export const PROTOTIP_ISKELET: ReadonlySet<PlanSayfaKimligi> = new Set<PlanSayfaKimligi>(["ur-talep","ur-fason","ur-sevk","ur-kabul","ur-maliyet","ur-ayarlar"])
+
+/** Yakında grubunun sözlük anahtarı (`pn.g-yakinda`). */
+export const YAKINDA_GRUBU = "pn.g-yakinda"
+
+/**
+ * Prototip `yakindaTopla` (`moduller.js` 65-67): iskelete düşen maddeler kendi gruplarından alınıp modülün SONUNA "Yakında" grubu olarak toplanır; boşalan grup düşer.
+ * Rol görünürlüğü (satır 67): "Yakında" yalnız yöneticiye (super_admin, admin) çizilir, öteki roller iskelet maddesini hiç görmez; canlıda rol çözümü olmadığı için
+ * (Dalga 2) herkes yönetici gibi tam listeyi görür.
+ */
+export function yakindaToplu(gruplar: readonly PanelMenuGrubu[]): PanelMenuGrubu[] {
+  const yakinda: PlanSayfaKimligi[] = []
+  const kalan = gruplar
+    .map((g) => ({ baslik: g.baslik, sayfalar: g.sayfalar.filter((k) => (PROTOTIP_ISKELET.has(k) ? (yakinda.push(k), false) : true)) }))
+    .filter((g) => g.sayfalar.length > 0)
+  return yakinda.length > 0 ? [...kalan, { baslik: YAKINDA_GRUBU, sayfalar: yakinda }] : kalan
+}

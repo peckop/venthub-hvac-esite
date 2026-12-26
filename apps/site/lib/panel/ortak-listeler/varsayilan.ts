@@ -3,7 +3,7 @@ import { SEKTORLER } from '@/lib/teklif/form/veri'
 /**
  * Panel › Ayarlar › Ortak listeler: SABİT liste değerleri (URN-413 B; şartname OL-17, OL-18, OL-20, OL-21). Dört liste (ödeme, teslim, para, proje) için kiracı
  * tablosu YOKTUR (canlı SELECT 26 Aralık; prototipte hepsi tarayıcı kaydıdır), bu yüzden değerler prototipin koddaki temel listesinden sabit gelir. Hiçbir yazma yolu yok.
- * Ölçü birimleri bu dosyada değildir: kartı `birim_sozlugu` tablosundan okunur (`lib/panel/olcu-birimleri/okuma.ts`).
+ * Ölçü birimleri bu dosyada değildir: kartı `birim_sozlugu` tablosundan okunur (`lib/panel/ortak-listeler/okuma.ts`).
  *
  * Kaynaklar: ödeme kodları prototip `cari.js` ODEME, para PARA (ad `pf.p-<KOD>`); teslim şekli GİB kod listesi `teslimSekli` (Incoterms 2020, e-Fatura DeliveryTerms);
  * proje türleri sitedeki teklif formunun 15 sektörüdür: TEK KAYNAK `lib/teklif/form/veri.ts` `SEKTORLER` (burada ikinci liste yoktur).

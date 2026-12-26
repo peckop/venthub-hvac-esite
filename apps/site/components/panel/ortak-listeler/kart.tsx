@@ -35,7 +35,6 @@ function Satir({ s, metin }: { s: SatirModeli; metin: OrtakMetni }): ReactNode {
   const HAD = M('pu.henuz-acik-degil')
   const kullanim = s.kullanim ?? 0
   const kullanimda = kullanim > 0
-  const silIpucu = kullanimda ? metinDoldur(M('ol.h-ol-kullanimda'), { n: kullanim }) : HAD
   return (
     <li data-ol-satir="" data-kod={s.kod} style={SATIR_STILI}>
       <span style={{ flex: '0 0 var(--sutun-orta)', ...KUCUK_YAZI, fontFamily: 'var(--font-mono)', color: 'hsl(var(--text-strong))' }}>{s.kod}</span>
@@ -69,12 +68,15 @@ function Satir({ s, metin }: { s: SatirModeli; metin: OrtakMetni }): ReactNode {
           <CheckboxField secili={s.pasif} disabled neden={HAD}>
             {M('ol.pasif')}
           </CheckboxField>
-          {/* `baglanti` düğmesi `title`'ı atar (DS: ✕ ipucu çıkmasın); ipucu sarmalayanda durur, neden ayrıca `aria-description` ile okunur. */}
-          <span data-ol-sil="" title={silIpucu}>
-            <Button tur="baglanti" disabled aria-disabled="true" aria-description={silIpucu}>
-              {M('ol.sil')}
-            </Button>
-          </span>
+          {/* Prototip `silVar: !yerel && !K.toplam`: kullanımdaki satırda Sil HİÇ çizilmez (yalnız "{n} kayıtta kullanılıyor" yazısı kalır); kullanımsız satırda Sil çizilir, yazma kapalıyken devre dışıdır.
+              `baglanti` düğmesi `title`'ı atar (DS: ✕ ipucu çıkmasın); ipucu sarmalayanda durur, neden ayrıca `aria-description` ile okunur. */}
+          {kullanimda ? null : (
+            <span data-ol-sil="" title={HAD}>
+              <Button tur="baglanti" disabled aria-disabled="true" aria-description={HAD}>
+                {M('ol.sil')}
+              </Button>
+            </span>
+          )}
         </>
       )}
     </li>

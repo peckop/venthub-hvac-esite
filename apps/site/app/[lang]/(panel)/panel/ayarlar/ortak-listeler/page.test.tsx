@@ -5,13 +5,13 @@ import { Children, cloneElement, isValidElement, type ReactElement, type ReactNo
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sozluk } from '@/i18n'
-import { birimSatiriHam, diziyiKes, GIZLI_AYRINTI, type KayitliIstek, kullanimSatiriHam, sahteIstemci, type YanitSaglayici } from '@/lib/panel/olcu-birimleri/test-destek'
+import { birimSatiriHam, diziyiKes, GIZLI_AYRINTI, type KayitliIstek, kullanimSatiriHam, sahteIstemci, type YanitSaglayici } from '@/lib/panel/ortak-listeler/test-destek'
 
 import OrtakListelerSayfasi from './page'
 
 /**
  * URN-413 B: panel › Ayarlar › Ortak listeler (salt okunur). Ağ yok: kapı ve kimlik sahte; Supabase istemcisi GERÇEK istemcidir, `fetch` sahte PostgREST'e yönlenir
- * (`lib/panel/olcu-birimleri/test-destek.ts`). Okuma gerçek `olcuBirimleriniOku`dur: kayıt yok / tamam / okunamadı / yetkisiz ayrı durumlar çizilir.
+ * (`lib/panel/ortak-listeler/test-destek.ts`). Okuma gerçek `olcuBirimleriniOku`dur: kayıt yok / tamam / okunamadı / yetkisiz ayrı durumlar çizilir.
  */
 const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const istemciFabrikasi = vi.hoisted(() => vi.fn())
@@ -116,11 +116,15 @@ describe('Ortak listeler sayfası: kapı ve dil', () => {
 })
 
 describe('Ortak listeler sayfası: kabuk ve kartlar', () => {
-  it('kabuk: kırıntı, başlık ve alt satır sözlükten; Kaydet ve Vazgeç yok', async () => {
+  it('kabuk: ölçülmüş ortak sayfa kabı (PlanSayfaKabi), başlık ve alt satır sözlükten; elle kırıntı yok (kırıntıyı kabuk verir); Kaydet ve Vazgeç yok', async () => {
     await ac()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ortak listeler')
     expect(screen.getByText('Belgelerde ve kartlarda seçilen beş liste bir arada.')).toBeTruthy()
-    expect(screen.getByRole('navigation').textContent).toContain('Ayarlar')
+    const ana = document.querySelector('main#icerik') as HTMLElement
+    expect(ana.hasAttribute('data-gf-kabuk')).toBe(true)
+    expect(ana.querySelector('[data-panel-sayfa-ust] h1')?.textContent).toBe('Ortak listeler')
+    expect(ana.getAttribute('style')).toContain('var(--bosluk-24)')
+    expect(screen.queryByRole('navigation')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Vazgeç' })).toBeNull()
     expect(document.querySelector('[data-ol-kural]')?.textContent).toBe(sozluk('tr')['ol.kural'])
@@ -265,11 +269,17 @@ describe('Ortak listeler sayfası: ölçü birimi kartı (birim_sozlugu)', () =>
     expect(within(birim.querySelector('[data-kod="metre"]') as HTMLElement).getByText('1 kayıtta kullanılıyor')).toBeTruthy()
   })
 
-  it('kullanımdaki birimde Sil ipucu "kayıtta kullanılıyor; silinemez"; kullanılmayanda "Henüz açık değil"', async () => {
+  it('kullanımdaki birimde Sil ÇİZİLMEZ (prototip silVar: !yerel && !K.toplam), yalnız "{n} kayıtta kullanılıyor" yazısı kalır; kullanılmayanda Sil devre dışı ve "Henüz açık değil"', async () => {
     await ac({ saglayici: veriVar })
-    const sil = (kod: string): string => within(document.querySelector(`[data-ol-kart="birim"] [data-kod="${kod}"]`) as HTMLElement).getByRole('button', { name: 'Sil' }).closest('[title]')?.getAttribute('title') ?? ''
-    expect(sil('adet')).toBe('12 kayıtta kullanılıyor; silinemez, yalnız pasife alınabilir.')
-    expect(sil('kutu')).toBe('Henüz açık değil')
+    const satir = (kod: string): HTMLElement => document.querySelector(`[data-ol-kart="birim"] [data-kod="${kod}"]`) as HTMLElement
+    for (const kod of ['adet', 'metre']) {
+      expect(within(satir(kod)).queryByRole('button', { name: 'Sil' })).toBeNull()
+      expect(satir(kod).querySelector('[data-ol-sil]')).toBeNull()
+    }
+    expect(within(satir('adet')).getByText('12 kayıtta kullanılıyor')).toBeTruthy()
+    const kutuSil = within(satir('kutu')).getByRole('button', { name: 'Sil' }) as HTMLButtonElement
+    expect(kutuSil.disabled).toBe(true)
+    expect(kutuSil.closest('[title]')?.getAttribute('title')).toBe('Henüz açık değil')
   })
 
   it('İngilizce adı yoksa Türkçe ad görünür', async () => {

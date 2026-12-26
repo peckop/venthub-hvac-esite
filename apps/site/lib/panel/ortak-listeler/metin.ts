@@ -7,12 +7,12 @@ import { ODEME_KODLARI, PARA_KODLARI, PROJE_TURLERI } from './varsayilan'
  */
 
 export const ORTAK_ANAHTARLARI = [
-  // kabuk: kırıntı, başlık, alt, yükleniyor, devre dışı ipucu
-  'pn.ayarlar', 'pn.konum', 'ol.baslik', 'ol.alt', 'ol.kural', 'liste.yukleniyor', 'pu.henuz-acik-degil',
+  // sayfa kabı: başlık, alt (kırıntıyı kabuk verir), kural, yükleniyor, devre dışı ipucu
+  'ol.baslik', 'ol.alt', 'ol.kural', 'liste.yukleniyor', 'pu.henuz-acik-degil',
   // beş kartın başlığı ve açıklaması (sıra: ödeme, teslim, ölçü birimleri, para, proje)
   'ol.odeme', 'ol.odeme-ac', 'ol.teslim', 'ol.teslim-ac', 'ol.birim', 'ol.birim-ac', 'ol.para', 'ol.para-ac', 'ol.proje', 'ol.proje-ac',
   // satır: ad, temel değer, tam sayı, kullanım, pasif, sil, yerel para
-  'ol.c-ad', 'ol.sabit', 'st.bi-tam', 'ol.kullanimda-n', 'ol.kullanilmiyor', 'ol.pasif', 'ol.sil', 'ol.yerel', 'ol.h-ol-yerel', 'ol.h-ol-kullanimda',
+  'ol.c-ad', 'ol.sabit', 'st.bi-tam', 'ol.kullanimda-n', 'ol.kullanilmiyor', 'ol.pasif', 'ol.sil', 'ol.yerel', 'ol.h-ol-yerel',
   // boş ve hata durumları (birim kartı)
   'ol.bos', 'liste.okunamadi', 'liste.yetkisiz',
   // ekleme formu

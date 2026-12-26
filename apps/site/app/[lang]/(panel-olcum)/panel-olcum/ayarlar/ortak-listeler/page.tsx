@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { dilMi } from '@/lib/dil'
 import { olcumSorgusu } from '@/lib/panel-olcum/sorgu'
-import { OrtakListelerGovdesi } from '../../../(panel)/panel/ayarlar/ortak-listeler/govde'
+import { OrtakListelerGovdesi } from '../../../../(panel)/panel/ayarlar/ortak-listeler/govde'
 
 /**
  * Panel ölçüm yolu › Ayarlar › Ortak listeler (URN-413 B, şartname OL-23, OL-24): üretim sayfasının AYNI gövdesi (`govde.tsx`), sabit örnek veriyle. Kapı ilk iş (üretimde 404);

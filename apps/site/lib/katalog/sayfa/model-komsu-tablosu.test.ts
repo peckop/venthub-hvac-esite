@@ -60,6 +60,12 @@ describe('komsuTablosuKur', () => {
     expect(t.kolonlar.map((k) => k.kisa)).toEqual(['Ø100', '160', '160 T'])
   })
 
+  it('seri TAM adı verilince kısa ad değil tam ad sözcükleri atılır: kısa ad ile "Ø150 CA Q MD" değil, tam "CA Q MD Sessiz Kanal Fanları" ile "Ø150 Q" (TSR-292)', () => {
+    const ks = [komsu('A', 'CA 150 MD', 150, T('1', null, null, null)), komsu('B', 'CA 150 Q MD', 150, T('2', null, null, null))]
+    const t = komsuTablosuKur({ sku: 'A', seriAdi: 'Sessiz', seriTamAdi: 'CA MD Sessiz Kanal Fanları', komsular: ks }, ETIKET)
+    expect(t.kolonlar.map((k) => k.kisa)).toEqual(['Ø150', 'Ø150 Q'])
+  })
+
   it('seriModelleri (prototip "ayni"): bu modelle AYNI motor tipindekiler, debiye göre artan; debisiz sona, eşitlikte girdi sırası; motoru bilinmeyen model hepsini görür; girdi değişmez', () => {
     const m = (sku: string, motor: string | undefined, debiSayi: number | undefined): ModelKomsusu => ({ ...komsu(sku, sku, undefined, T(null, null, null, null)), ...(motor === undefined ? {} : { motor }), ...(debiSayi === undefined ? {} : { debiSayi }) })
     const hepsi = [m('B', 'AC', 320), m('EC1', 'EC', 100), m('A', 'AC', 260), m('AT', 'AC', 260), m('X', 'AC', undefined)]
