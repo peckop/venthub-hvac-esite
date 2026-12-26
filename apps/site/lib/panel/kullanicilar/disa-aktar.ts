@@ -6,7 +6,7 @@ import type { ListeDili } from '@/lib/panel/liste/sayi'
 import { ROL_YAZAN } from '@/lib/panel/uyeler/rol-yazma'
 import type { Rol } from '@/lib/yetki/roller'
 
-import { type DisaAktarMetni, kullaniciCsv } from './csv'
+import { type DisaAktarMetni, kullaniciCsv, kullaniciExcel } from './csv'
 import { kullanicilariOku } from './okuma'
 
 export type { DisaAktarMetni } from './csv'
@@ -32,6 +32,11 @@ export interface DisaAktarIstegi {
   readonly aktorId: string | null
   readonly metin: DisaAktarMetni
   readonly dil: ListeDili
+  /**
+   * `csv` (varsayılan, davranış değişmez) ya da `xlsx` (STS-135). Excel dosyası ikilidir; sunucu eylemi sınırından güvenle geçsin diye `icerik` BASE64 metindir.
+   * İz kuralı iki biçimde de aynıdır: önce iz, iz yoksa dosya yok. Excel izinde `after.bicim = 'xlsx'` vardır; CSV izi eskisi gibi yalnız `{ satir }`.
+   */
+  readonly bicim?: 'csv' | 'xlsx'
 }
 
 const hata = (kod: DisaAktarHatasi['kod']): DisaAktarSonucu => ({ ok: false, hata: { kod } })
@@ -44,6 +49,7 @@ export async function kullaniciDisaAktar(supabase: SupabaseClient<Database>, ist
   // E-postası okunamayan liste eksik dosya olurdu: iz de dosya da yok.
   if (okuma.durum !== 'tamam' || okuma.epostaOkunamadi) return hata('okunamadi')
   const satir = okuma.kullanicilar.length
+  const excel = istek.bicim === 'xlsx'
   try {
     const iz = await supabase.from('admin_audit_log').insert({
       actor: aktorId,
@@ -51,12 +57,16 @@ export async function kullaniciDisaAktar(supabase: SupabaseClient<Database>, ist
       table_name: 'user_profiles',
       row_pk: null,
       action: 'CUSTOM',
-      after: { satir },
-      comment: `Kullanici listesi CSV disa aktarimi: ${satir} satir`,
+      after: excel ? { satir, bicim: 'xlsx' } : { satir },
+      comment: `Kullanici listesi ${excel ? 'Excel' : 'CSV'} disa aktarimi: ${satir} satir`,
     })
     if (iz.error) return hata('iz-yazilamadi')
   } catch {
     return hata('iz-yazilamadi')
+  }
+  if (excel) {
+    const icerik = Buffer.from(kullaniciExcel(okuma.kullanicilar, istek.metin, istek.dil)).toString('base64')
+    return { ok: true, dosyaAdi: dosyaAdi('kullanicilar', 'xlsx'), icerik, satir, kesildi: okuma.kesildi }
   }
   return { ok: true, dosyaAdi: dosyaAdi('kullanicilar', 'csv'), icerik: kullaniciCsv(okuma.kullanicilar, istek.metin, istek.dil), satir, kesildi: okuma.kesildi }
 }

@@ -1,0 +1,133 @@
+/**
+ * Panel ölçüm yolu › Kullanıcılar örnek verisi (STS-135): ekranın rol listesi, yetki tablosu ve işlem günlüğü bölümleri ölçümde "okunamadı" demesin diye
+ * `tenant_roles`, `kullanici_rol`, `role_permissions` ve `admin_audit_log` örnek satırları. Saf veridir: ölçüm istemcisini ve `lib/panel-olcum` modüllerini İÇE ALMAZ
+ * (üretim yolu o modülleri içe alamaz; iade ekranının `olcum-ornek.ts` kalıbı). Birleştirme `(panel-olcum)/.../kullanicilar/page.tsx` içindedir, kapıdan SONRA.
+ * Ad ve e-posta uydurmadır. KULLANICI SATIRLARI prototipin örnek kayıtlarıdır (`moduller.js` `kullanici` tohumu: firma sahibi adsız, "Örnek satış", "Örnek depo", adsız izleyici;
+ * aynı e-postalar ve roller; prototipin tarih ve davet alanları sitede karşılığı olmadığı için taşınmaz: davet durumu, son giriş). Genel ölçüm verisindeki `user_profiles`
+ * (Üyeler ekranı) bu ekranda bu satırlarla DEĞİŞİR. Roller prototipin yedi rolüdür; yetki tablosunun hücreleri ve günlüğün tek satırı da prototipinkidir.
+ * `?bos=1`: personel yok; sistem rolleri (tohum, gerçekte hiç boş olmaz) kalır; hazır hücre değerleri ve günlük verilmez.
+ */
+
+type OrnekHucre = string | number | boolean | null | readonly OrnekHucre[] | { readonly [anahtar: string]: OrnekHucre }
+export type OrnekSatir = Readonly<Record<string, OrnekHucre>>
+
+const rolKimligi = (n: number): string => `00000000-0000-4000-8000-0000000009${String(n).padStart(2, '0')}`
+const kullaniciKimligi = (n: number): string => `00000000-0000-4000-8000-0000000008${String(n).padStart(2, '0')}`
+const TUM_MODULLER = ['satis', 'cari', 'stok', 'satinalma', 'servis', 'uretim', 'muhasebe', 'magaza', 'katalog']
+
+/** Prototip tohumu (aynı e-posta ve roller). Adı olmayan kullanıcıda `full_name` boştur: ekran e-postayı ana satıra yazar. */
+const PROTOTIP_PERSONELI: readonly { n: number; rol: string; ad: string | null; eposta: string }[] = [
+  { n: 1, rol: 'super_admin', ad: null, eposta: 'sahip@ornek-firma.com.tr' },
+  { n: 2, rol: 'sales', ad: 'Örnek satış', eposta: 'satis@ornek-firma.com.tr' },
+  { n: 3, rol: 'warehouse', ad: 'Örnek depo', eposta: 'depo@ornek-firma.com.tr' },
+  { n: 4, rol: 'viewer', ad: null, eposta: 'muhasebe@ornek-firma.com.tr' },
+]
+
+/** E-posta işlevi (`admin_list_all_users`, RPC) örneği: yalnız bu ekranın personeli; gerçek işlev telefon da döndürür, burada yoktur. */
+export function kullanicilarOrnekEposta(bos: boolean): readonly OrnekSatir[] {
+  return bos ? [] : PROTOTIP_PERSONELI.map((p) => ({ id: kullaniciKimligi(p.n), email: p.eposta, role: p.rol }))
+}
+
+/** Rol, atama ve yetki tabloları; `kiraci` örnek kiracının kimliğidir. */
+export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean): Record<string, readonly OrnekSatir[]> {
+  const sistemRolu = (n: number, kod: string, moduller: readonly string[], eylemler: readonly string[]): OrnekSatir => ({ id: rolKimligi(n), tenant_id: kiraci, kod, ad: kod, sistem: true, moduller, eylemler })
+  /** Prototipin yedi rolü (Firma sahibi, Yönetici, İçerik, Depo, Satış, İzleyici, Site müşterisi); firma rolü, atama ve yetki satırı prototipte yoktur. */
+  const sistemRolleri: readonly OrnekSatir[] = [
+    sistemRolu(1, 'super_admin', TUM_MODULLER, ['gor', 'ekle', 'degistir', 'onayla', 'sil', 'maliyet', 'ayar', 'kullanici', 'firma_ayar']),
+    sistemRolu(2, 'admin', TUM_MODULLER, ['gor', 'ekle', 'degistir', 'onayla', 'sil', 'maliyet', 'ayar', 'firma_ayar']),
+    sistemRolu(3, 'moderator', ['katalog', 'magaza'], ['gor', 'ekle', 'degistir']),
+    sistemRolu(4, 'warehouse', ['stok'], ['gor', 'ekle', 'degistir', 'ayar']),
+    sistemRolu(5, 'sales', ['satis', 'cari', 'servis'], ['gor', 'ekle', 'degistir']),
+    sistemRolu(6, 'viewer', [], ['gor']),
+    sistemRolu(7, 'user', [], []),
+  ]
+  return {
+    user_profiles: bos ? [] : PROTOTIP_PERSONELI.map((p) => ({ id: kullaniciKimligi(p.n), tenant_id: kiraci, role: p.rol, full_name: p.ad, created_at: `2026-11-0${p.n}T09:00:00Z` })),
+    tenant_roles: sistemRolleri,
+    kullanici_rol: [],
+    role_permissions: [],
+  }
+}
+
+const hepsiYazar = (...roller: string[]): Readonly<Record<string, 'yazar' | 'okur'>> => Object.fromEntries(roller.map((r) => [r, 'yazar' as const]))
+
+/**
+ * Yetki tablosunun prototip hücre değerleri (`kullanicilar-mantik.js` MATRIS; ölçüm örneğinin 6 sütunu: firma sahibi, yönetici, içerik, depo, satış, izleyici).
+ * Veride karşılığı olmayan üç satır (içerik, kullanıcılar, denetim) de prototipin değerleriyle gelir. Yalnız ölçüm sayfası gövdeye verir.
+ */
+export const KULLANICILAR_MATRIS_ORNEGI: Readonly<Record<string, Readonly<Record<string, 'yazar' | 'okur'>>>> = {
+  siparis: hepsiYazar('super_admin', 'admin', 'sales'),
+  lojistik: hepsiYazar('super_admin', 'admin', 'warehouse', 'sales'),
+  iade: hepsiYazar('super_admin', 'admin', 'sales'),
+  servis: hepsiYazar('super_admin', 'admin', 'sales'),
+  teklif: hepsiYazar('super_admin', 'admin', 'sales'),
+  kupon: { ...hepsiYazar('super_admin', 'admin', 'sales'), moderator: 'okur' },
+  urun: hepsiYazar('super_admin', 'admin', 'moderator'),
+  kategori: hepsiYazar('super_admin', 'admin', 'moderator'),
+  stok: hepsiYazar('super_admin', 'admin', 'warehouse'),
+  'stok-ayar': { ...hepsiYazar('super_admin', 'admin', 'warehouse'), moderator: 'okur' },
+  fiyat: hepsiYazar('super_admin', 'admin'),
+  satinalma: hepsiYazar('super_admin', 'admin'),
+  fatura: hepsiYazar('super_admin', 'admin'),
+  'site-ayar': hepsiYazar('super_admin', 'admin'),
+  icerik: hepsiYazar('super_admin', 'admin', 'moderator'),
+  kullanici: hepsiYazar('super_admin'),
+  denetim: { super_admin: 'okur', admin: 'okur' },
+}
+
+/** İşlem günlüğü örnek satırları (`admin_audit_log`); uuid ham çıkmasın diye `y_rol` rol kodudur. */
+export function kullanicilarOrnekGunluk(kiraci: string, bos: boolean): readonly OrnekSatir[] {
+  if (bos) return []
+  // Prototipin tek satırı: firma sahibi, "D0001 · depo" kaydını oluşturdu (değişim metni yok).
+  return [{ id: 'g-1', tenant_id: kiraci, at: new Date(Date.now() - 60_000).toISOString(), actor: kullaniciKimligi(1), table_name: 'depo', row_pk: 'D0001', action: 'insert' }]
+}
+
+interface GunlukSonucu {
+  data: OrnekSatir[]
+  error: null
+  status: number
+}
+
+/**
+ * İşlem günlüğü sorgusu: sahte istemcinin tablo sorgusu `gte` bilmez. Bu küçük sorgu yalnız günlüğün zincirini (select, eq, gte, order, limit) karşılar ve
+ * örnek satırları yeniden eskiye döner; ölçüm yolu salt okunurdur.
+ */
+export class GunlukSorgusu implements PromiseLike<GunlukSonucu> {
+  private alt: string | null = null
+  private kiraci: unknown = null
+  private sinir = Number.POSITIVE_INFINITY
+
+  constructor(private readonly satirlar: readonly OrnekSatir[]) {}
+
+  select(): this {
+    return this
+  }
+
+  eq(kolon: string, deger: unknown): this {
+    if (kolon === 'tenant_id') this.kiraci = deger
+    return this
+  }
+
+  gte(kolon: string, deger: string): this {
+    if (kolon === 'at') this.alt = deger
+    return this
+  }
+
+  order(): this {
+    return this
+  }
+
+  limit(n: number): this {
+    this.sinir = n
+    return this
+  }
+
+  then<A = GunlukSonucu, B = never>(tamam?: ((deger: GunlukSonucu) => A | PromiseLike<A>) | null, hata?: ((neden: unknown) => B | PromiseLike<B>) | null): PromiseLike<A | B> {
+    const alt = this.alt
+    const secilen = this.satirlar
+      .filter((s) => (this.kiraci === null || s.tenant_id === this.kiraci) && (alt === null || (typeof s.at === 'string' && s.at >= alt)))
+      .sort((a, b) => String(b.at).localeCompare(String(a.at)))
+      .slice(0, this.sinir)
+    return Promise.resolve({ data: secilen, error: null, status: 200 }).then(tamam, hata)
+  }
+}

@@ -1,8 +1,10 @@
+import { LISTE_ANAHTARLARI, LISTE_ONEKLERI, type ListeMetni } from '@/components/panel/liste/metin'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import type { DisaAktarMetni } from '@/lib/panel/kullanicilar/csv'
 import { ROL_ANAHTARI } from '@/lib/panel/kullanicilar/gorunum'
 
+import { doldur } from '../site-siparisleri/metin-dilden'
 import type { KullaniciListesiMetni } from './toplu-rol'
 
 /**
@@ -19,6 +21,13 @@ const SABIT_ANAHTARLAR = [
   'gk.ad',
   'kh.c-kayit',
   'kh.csv',
+  'liste.excel',
+  'ku.oz-etkin',
+  'ku.oz-rol',
+  'ku.oz-davet',
+  'ku.oz-maliyet',
+  'bl.bos-suzgec',
+  'bl.suzgec-temizle',
   'bb.s-hepsi',
   'ca.rol',
   'pu.henuz-acik-degil',
@@ -60,6 +69,157 @@ const SABIT_ANAHTARLAR = [
   'sy.ku-csv-kesildi',
   'sy.ku-csv-hata-iz',
   'sy.ku-csv-hata',
+  // STS-135 PR-B: roller, yetki matrisi, işlem günlüğü. Üretilmiş sözlükten hazır gelenler `ku.*`, `ek.*`, `pn.*`; yalnız karşılığı olmayanlar `sy.ku-*`.
+  'ku.roller',
+  'ku.s-rol',
+  'ku.s-tur',
+  'ku.s-kapsam',
+  'ku.s-kisi',
+  'ku.tur-firma',
+  'ku.tur-sistem',
+  'ku.rol-ekle',
+  'ku.r-kopya',
+  'ku.r-duzenle',
+  'ku.r-sil',
+  'ku.matris',
+  'ku.matris-indir',
+  'ku.s-modul',
+  'ku.okur',
+  'ku.yazar',
+  'ku.iz-g',
+  'ku.iz-e',
+  'ku.iz-d',
+  'ku.iz-s',
+  'ku.bk-yok',
+  'ku.oz-okur',
+  'ku.oz-yazar',
+  'ku.oz-bos',
+  'ku.oneri-muhasebe',
+  'pn.rol-user',
+  'ku.kapsam-super_admin',
+  'ku.kapsam-admin',
+  'ku.kapsam-moderator',
+  'ku.kapsam-warehouse',
+  'ku.kapsam-sales',
+  'ku.kapsam-viewer',
+  'ku.kapsam-user',
+  'ku.m-siparis',
+  'ku.m-lojistik',
+  'ku.m-iade',
+  'ku.m-servis',
+  'ku.m-teklif',
+  'ku.m-kupon',
+  'ku.m-urun',
+  'ku.m-kategori',
+  'ku.m-stok',
+  'ku.m-stok-ayar',
+  'ku.m-fiyat',
+  'ku.m-satinalma',
+  'ku.m-fatura',
+  'ku.m-site-ayar',
+  'ku.m-icerik',
+  'ku.m-kullanici',
+  'ku.m-denetim',
+  'ku.gunluk-b',
+  'ku.g-kim',
+  'ku.g-kayit',
+  'ku.g-ne',
+  'ak.t-degisiklik',
+  'ku.g-bos',
+  'ku.g-t-olustu',
+  'ku.g-t-degisti',
+  'ek.c-tarih',
+  'ek.csv',
+  'sy.ku-okunamadi',
+  'ku.roller-alt',
+  'ku.matris-alt',
+  'ku.gunluk-alt',
+  'ku.e-esik',
+  'ku.g-deg',
+  'ku.s-kim',
+  'ku.e-rol',
+  'ku.bk-onay',
+  'ku.bk-maliyet',
+  'ku.bk-yetki',
+  'ku.bk-acik',
+  'ku.bk-kapali',
+  'pn.anasayfa',
+  'pn.geri',
+  'pf.g-hepsi',
+  't.evet',
+  't.hayir',
+  'sb.baslik',
+  'sb.alt',
+  'sb.bos',
+  'sb.c-ad',
+  'sb.c-adres',
+  'sb.c-depo',
+  'sb.c-kisi',
+  'sb.dep',
+  'sb.dep-ac',
+  'sb.dep-kaydet',
+  'sb.ekle',
+  'sy.ku-roller-yetkisiz',
+  'sy.ku-roller-olculemedi',
+  'sy.ku-kapsam-muhasebe',
+  'sy.ku-izin-okunamadi',
+  'sy.ku-atama-okunamadi',
+  'sy.ku-gunluk-n',
+  'sy.ku-gunluk-yetkisiz',
+  'sy.ku-gunluk-olculemedi',
+  'sy.ku-g-sildi',
+  'sy.ku-g-ozel',
+  'sy.ku-g-rol-servis',
+  'sy.ku-g-rol-degisti',
+  'sy.ku-g-rol-eklendi',
+  'sy.ku-g-rol-silindi',
+  'sy.ku-g-rol-eklendi-servis',
+  'sy.ku-g-bilinmiyor',
+  'sy.ku-g-gizlendi',
+  't.diger-2',
+  // STS-135 şablon tamamlama: üretilmiş sözlükte hazır olan prototip metinleri.
+  'pn.kullanicilar-roller',
+  'ku.davet',
+  'ku.durum',
+  'ku.s-durum',
+  'ku.s-son',
+  'ku.kullanicilar-alt',
+  'ku.e-yeniden',
+  'ku.e-pasif',
+  'ku.e-etkin',
+  'ku.e-kaldir',
+  'ku.e-kesik',
+  'sb.e-ata',
+  'sb.kaldir',
+  'sb.sube',
+  'sb.departman',
+  'sb.kapsam',
+  'ku.bk-tam',
+  'ku.degisebilir',
+  'ku.degisebilir-ac',
+  'ku.oneri',
+  'ku.oneri-teknisyen',
+  'ku.davetler',
+  'ku.davetler-alt',
+  'ku.s-gonderildi',
+  'ku.d-davet',
+  'ku.d-bitti',
+  'ku.rol-ad',
+  'ku.rol-ad-ipucu',
+  'ku.rol-temel',
+  'ku.rol-izin-ac',
+  'ku.rol-onay',
+  'ku.rol-maliyet',
+  'ku.rol-geri-al',
+  'ku.rol-ozel',
+  'ku.rol-kilit',
+  'ku.rol-kaydet2',
+  'ku.esik-baslik',
+  'ku.esik-isk',
+  'ku.esik-tutar',
+  'ku.esik-bos',
+  'ku.esik-ac',
+  't.vazgec',
 ] as const
 
 export const KULLANICI_ANAHTARLARI = [...SABIT_ANAHTARLAR, ...Object.values(ROL_ANAHTARI)] as const
@@ -77,32 +237,35 @@ export function rolAdi(metin: KullaniciMetni, kod: string): string {
   return Object.hasOwn(ROL_ANAHTARI, kod) ? metin[ROL_ANAHTARI[kod as keyof typeof ROL_ANAHTARI]] : kod
 }
 
+/**
+ * Rol görünen adı, TÜM sistem rolleri için (`rolAdi` yalnız personel rollerini bilir): `user` müşteri rolü ve `muhasebe` de adlanır.
+ * Tanınmayan kod ham gösterilir (firma rolünün adı çağıranda veritabanından gelir, buraya uğramaz).
+ */
+export function sistemRolAdi(metin: KullaniciMetni, kod: string): string {
+  if (kod === 'user') return metin['pn.rol-user']
+  if (kod === 'muhasebe') return metin['ku.oneri-muhasebe']
+  return rolAdi(metin, kod)
+}
+
 /** İstemci liste bileşeninin düz metin demeti (bileşen sözlüğü bilmez). */
-export function listeMetni(metin: KullaniciMetni): KullaniciListesiMetni {
+export function listeMetni(metin: KullaniciMetni, dil: Dil): KullaniciListesiMetni {
   return {
     ben: metin['ku.ben'],
     bosBaslik: metin['sy.ku-bos'],
     bosAciklama: metin['sy.ku-bos-ac'],
+    // Süzgeç sonucu boş (kayıt var, süzgece uyan yok): prototipin ayrı metni; {b} liste adıdır (küçük harf).
+    bosSuzgec: doldur(metin['bl.bos-suzgec'], { b: metin['ku.kullanicilar'].toLocaleLowerCase(dil) }),
+    suzgecTemizle: metin['bl.suzgec-temizle'],
     listeEtiketi: metin['ku.kullanicilar'],
-    secTumu: metin['sy.ku-tumunu-sec'],
-    sec: metin['sy.ku-sec'],
     secKapali: metin['sy.ku-sec-kapali'],
-    topluN: metin['ds.secim-n'],
     topluRol: metin['sy.ku-toplu-rol'],
     topluUygula: metin['sy.ku-toplu-uygula'],
-    topluTemizle: metin['t.secimi-temizle'],
     topluOnay: metin['sy.ku-toplu-onay'],
     topluOzet: metin['sy.ku-toplu-ozet'],
     topluHatali: metin['sy.ku-toplu-hatali'],
     topluSinir: metin['sy.ku-toplu-sinir'],
     onayla: metin['sy.onayla'],
     vazgec: metin['mo.vazgec'],
-    csv: metin['kh.csv'],
-    csvNot: metin['sy.ku-csv-not'],
-    csvIndi: metin['sy.ku-csv-indi'],
-    csvKesildi: metin['sy.ku-csv-kesildi'],
-    csvHataIz: metin['sy.ku-csv-hata-iz'],
-    csvHata: metin['sy.ku-csv-hata'],
     rol: {
       baslik: metin['ca.rol'],
       kaydet: metin['sy.rol-kaydet'],
@@ -110,6 +273,18 @@ export function listeMetni(metin: KullaniciMetni): KullaniciListesiMetni {
       hata: hataMetinleri(metin),
     },
     hata: hataMetinleri(metin),
+    kimSutunu: metin['ku.s-kim'],
+    rolSutunu: metin['ca.rol'],
+    rolDegistirAd: metin['ku.e-rol'],
+    durumSutunu: metin['ku.s-durum'],
+    sonSutunu: metin['ku.s-son'],
+    henuzAcik: metin['pu.henuz-acik-degil'],
+    csvIndi: metin['sy.ku-csv-indi'],
+    csvKesildi: metin['sy.ku-csv-kesildi'],
+    csvHataIz: metin['sy.ku-csv-hata-iz'],
+    csvHata: metin['sy.ku-csv-hata'],
+    kapaliEylemler: { sube: metin['sb.e-ata'], limit: metin['ku.e-kesik'], pasif: metin['ku.e-pasif'], kaldir: metin['ku.e-kaldir'] },
+    bakis: { eposta: metin['ku.eposta'], onay: metin['ku.bk-onay'], maliyet: metin['ku.bk-maliyet'], kapsam: metin['ku.bk-yetki'] },
   }
 }
 
@@ -124,6 +299,44 @@ function hataMetinleri(metin: KullaniciMetni): KullaniciListesiMetni['hata'] {
     dogrulama: metin['sy.hata-dogrulama'],
     kayit: metin['sy.hata-kayit'],
   }
+}
+
+/**
+ * İstemci tabloları (DataTable, ortak liste kalıbı) için sözlük parçası: kalıbın kendi anahtarları ve DS önekleri (`dt.`, `lt.`, `pnl.`). Tam sözlük istemciye gitmez (kural 4).
+ */
+export function tabloMetniDilden(dil: Dil): ListeMetni {
+  const kaynak: Readonly<Record<string, string>> = sozluk(dil)
+  const metin: Record<string, string> = {}
+  for (const anahtar of LISTE_ANAHTARLARI) metin[anahtar] = kaynak[anahtar] ?? ''
+  for (const [anahtar, deger] of Object.entries(kaynak)) {
+    if (LISTE_ONEKLERI.some((onek) => anahtar.startsWith(onek))) metin[anahtar] = deger
+  }
+  // Kayıtlı görünümler bloğunun başlığı (prototip `tk.tt-gorunumler`); kalıp önekleri arasında değil.
+  metin['tk.tt-gorunumler'] = kaynak['tk.tt-gorunumler'] ?? ''
+  return metin
+}
+
+/**
+ * Roller bölümü alt yazısı (prototip `ku.roller-alt`): metindeki sistem rolü sayısı veritabanındaki gerçek sayıyla DEĞİŞTİRİLİR (üretilmiş metin "7" der;
+ * veritabanında müşteri rolü `user` dahil sekiz sistem rolü okunur). Metinde sayı yoksa metin aynen döner.
+ */
+export function rolAltYazisi(metin: KullaniciMetni, sistemRolSayisi: number): string {
+  return metin['ku.roller-alt'].replace(/\d+/, String(sistemRolSayisi))
+}
+
+/** Günlük alt yazısı: prototipin ilk cümlesi; ikinci cümle ("Canlıda veritabanı denetim kaydı.") prototipin sunum notudur, YAZILMAZ. */
+export function gunlukAltYazisi(metin: KullaniciMetni): string {
+  const ilk = metin['ku.gunluk-alt'].split('. ')[0] ?? ''
+  return ilk.endsWith('.') ? ilk : `${ilk}.`
+}
+
+/**
+ * Kabuk durum satırı (prototip `ku.durum`: "{n} etkin · {d} davet bekliyor"): davet verisi sitede YOKTUR, bu yüzden yalnız ölçülen ilk parça yazılır
+ * ("{n} etkin"); davet sayısı uydurulmaz.
+ */
+export function durumSatiri(metin: KullaniciMetni, etkin: number): string {
+  const ilk = metin['ku.durum'].split(' · ')[0] ?? ''
+  return ilk.replace('{n}', String(etkin))
 }
 
 /** CSV başlıkları ve rol adları (sunucu eylemi kurar). */

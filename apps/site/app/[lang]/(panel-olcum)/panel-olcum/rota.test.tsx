@@ -239,12 +239,12 @@ describe('kilitler açıkken', () => {
       ['iadeler', () => PanelOlcumIadeler({ params: params('tr') }), () => PanelOlcumIadeler({ params: params('de') }), 'ORNEK-2026-001'],
       ['kuponlar', () => PanelOlcumKuponlar({ params: params('tr') }), () => PanelOlcumKuponlar({ params: params('de') }), 'ORNEK10'],
       ['uyeler', () => PanelOlcumUyeler({ params: params('tr') }), () => PanelOlcumUyeler({ params: params('de') }), 'Örnek Müşteri'],
-      ['kullanicilar', () => PanelOlcumKullanicilar({ params: params('tr'), searchParams: Promise.resolve({}) }), () => PanelOlcumKullanicilar({ params: params('de'), searchParams: Promise.resolve({}) }), 'Örnek Satış'],
+      ['kullanicilar', () => PanelOlcumKullanicilar({ params: params('tr'), searchParams: Promise.resolve({}) }), () => PanelOlcumKullanicilar({ params: params('de'), searchParams: Promise.resolve({}) }), 'Örnek satış'],
     ])('%s: örnek kayıt görünür, tüm yazma düğmeleri devre dışı; geçersiz dil 404', async (_ad, tr, de, beklenen) => {
       render(await coz(await tr()))
       expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).not.toBe('')
       expect((await screen.findAllByText(new RegExp(beklenen))).length).toBeGreaterThan(0)
-      const yazmaDugmeleri = screen.queryAllByRole('button').filter((d) => /^(Kaydet|Durdur|Etkinleştir|Onayla|Reddet|\+ Yeni kupon|Hazırlanıyor|Teslim edildi|İptal|Yolda|Teslim alındı|Rolü kaydet|Askıya al)/.test(d.textContent?.trim() ?? ''))
+      const yazmaDugmeleri = screen.queryAllByRole('button').filter((d) => /^(Kaydet|Durdur|Etkinleştir|Onayla|Reddet|\+ Yeni kupon|Hazırlanıyor|Teslim edildi|İptal|Yolda|Teslim alındı|Rolü kaydet|Askıya al|Kullanıcı davet et|Rol ekle)/.test(d.textContent?.trim() ?? ''))
       expect(yazmaDugmeleri.length, 'yazma düğmeleri çizilmeli (boş küme anlamsız geçer)').toBeGreaterThan(0)
       for (const d of yazmaDugmeleri) expect(d.hasAttribute('disabled'), d.textContent ?? '').toBe(true)
       cleanup()
