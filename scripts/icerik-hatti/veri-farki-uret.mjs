@@ -22,6 +22,8 @@
  *   --elenmis       `{ "hucreler": ["SKU.alan", ...] }` ya da `{sku, alan}` dizisi; denetim izinde silinmiş ve elenmiş hücreler (zorunlu girdi)
  *   --bolumler      (yalnız --prototip) ktl280'den taşınan eğri + jsonb (üst aile, seri kaydı) farkı, salt okuma REST; raporun `bolumler` alanı
  *   --siki         B, UNOPIM_FARKLI ya da site okuma uyumsuzluğu varsa çıkış 1 (varsayılan: yalnız bütünlük ihlalinde 1); --olcu ile ayrıca ölçü FARKLI/SITE_BOS/kullanılmayan istisna
+ *   --alanlar       KTL-354 öbür teknik alanlar: prototip föy + kart-dili (ağırlık, çap, IP, faz, gerilim, güç, sıcaklık, ATEX, filtre ...) ↔ UnoPIM ↔ canlı; alan başına
+ *                   aynı/farklı/boş/ölçülemedi ve hüküm (OPS-936 mantığı: UnoPIM = prototip ve canlı farklı → paket adayı). Yalnız prototip kaynağı. Eşleme: veri-farki-alanlar.mjs
  *   --olcu          KTL-325 ölçü harfi bölümü: prototip icerik/olcu-cizimi-dizin.json ↔ canlı katalog_aile.olcu_cizimi, `veri/olcu-istisna-*.json` kayıtlı istisnalarıyla
  *                   (--olcu-istisna <dosya>, --canli-aile-json <dosya> ile değiştirilebilir); sınıflar AYNI/ISTISNA/SITE_BOS/FARKLI
  *   BOZMA=1         beklenen değerler bilerek bozulur; sınıf sayımı değişmiyorsa araç kördür: KIRMIZI (çıkış 1)
@@ -44,6 +46,7 @@ import { PAKET_AD, paketIhlalleri } from '../db/product-data/veri-paketi-kuralla
 import { KABUL_EDILEN_FARKLAR } from './veri-farki-istisna.mjs'
 import { bolumOzetSatirlari, egriFarki, jsonbFarki, protoEgriSku } from './veri-farki-bolumler.mjs'
 import { canliOlcuHaritasi, olcuDayanakUyarisi, olcuHucreleri, olcuIstisnaIhlalleri, olcuSiniflaTum, prototipKopyasiAdaylari, prototipKopyasiKontrol } from './veri-farki-olcu.mjs'
+import { alanBozmaUygula, alanKarsilastir, alanOzetle, alanToplamKontrol, foyHucreleri } from './veri-farki-alanlar.mjs'
 import { akimDegerleri, alanKapsami, bozmaUygula, gosterilenDegerler, gosterilenKume, icerikDegerleri, klasorKontrol, paketKur, paketSatirlari, SITE_SES_SIRASI, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from './veri-farki-kurallar.mjs'
 
 const arg = (ad, varsayilan) => { const i = process.argv.indexOf(ad); return i >= 0 ? process.argv[i + 1] : varsayilan }
@@ -287,6 +290,21 @@ async function olcuBolumu() {
 }
 const olcu = process.argv.includes('--olcu') ? await olcuBolumu() : null
 
+// KTL-354: müşterinin ürün sayfasında gördüğü öbür teknik alanlar (föy + kart-dili ↔ UnoPIM ↔ canlı); alan başına aynı / farklı / boş / ölçülemedi. Yazım yok.
+const alanSayim = (o) => JSON.stringify(Object.entries(o).map(([a, x]) => [a, x.ayni, x.farkli, x.bos, x.olculemedi, x.sku_yok]))
+function alanBolumu() {
+  if (!proto) return onkosul('--alanlar yalnız kalıcı prototip kopyasıyla çalışır (--icerik ile verilemez)')
+  const hucreler = foyHucreleri(proto.teknikDegerler, proto.kartDili)
+  const alanSatirlari = alanKarsilastir(hucreler, unopim, canli)
+  const ozet = alanOzetle(alanSatirlari)
+  const ihlal = alanToplamKontrol(ozet, hucreler.length)
+  if (BOZMA && alanSayim(ozet) === alanSayim(alanOzetle(alanKarsilastir(alanBozmaUygula(hucreler), unopim, canli)))) ihlal.push('BOZMA TESTİ KÖR (alanlar): bozulan prototip değerleri alan sayımını değiştirmedi')
+  const hukumSayim = {}
+  for (const s of alanSatirlari) hukumSayim[s.hukum] = (hukumSayim[s.hukum] ?? 0) + 1
+  return { hucre: hucreler.length, ozet, hukumSayim, ihlal, satirlar: alanSatirlari.filter((s) => s.durum !== 'ayni').slice(0, 5000) }
+}
+const alanlar = process.argv.includes('--alanlar') ? alanBolumu() : null
+
 // KTL-342: paket adayları ve "elle bakılacak" (yalnız prototip kaynağında; paket yalnız --paket-uret ile yazılır)
 const adaylar = proto ? paketSatirlari(temiz.satirlar, { canli, elenmis, gosterilen: gosterilenDegerler(proto.teknikDegerler, proto.kartDili) }) : null
 const kapsam = alanKapsami({ unopim, canli, teknikDegerler: proto?.teknikDegerler, kartDili: proto?.kartDili, dosyalar })
@@ -296,6 +314,7 @@ const cikti = {
   tarih: new Date().toISOString(),
   kaynak: { tur: kaynakTuru, klasor: PROTOTIP ?? KLASOR, dosya: dosyalar.length, surum: kopya.surum, surumle_tutmayan: kopya.tutmayan, kaynak_dosyalar: kaynakDosyalar },
   olcu,
+  alanlar,
   unopim: { ...unopimKaynagi, sku: unopim.size },
   canli: { sku: canli.size },
   elenmis: elenmis ? { hucre: elenmis.size } : null,
@@ -310,8 +329,10 @@ const cikti = {
 if (arg('--cikti')) writeFileSync(arg('--cikti'), JSON.stringify(cikti, null, 1))
 console.log(JSON.stringify({ kaynak: kaynakTuru, surum: kopya.surum, dosya: dosyalar.length, atlanan: cikti.atlanan, ozet: cikti.ozet, elenmis: cikti.elenmis, olcu: olcu ? { hucre: olcu.hucre, sayim: olcu.sayim, istisnaKullanilmayan: olcu.istisnaKullanilmayan } : null }))
 if (bolumler) for (const s of bolumOzetSatirlari(bolumler)) console.log(s)
+if (alanlar) console.log(`alanlar (KTL-354): ${alanlar.hucre} hücre, ${Object.keys(alanlar.ozet).length} alan; hüküm: ${JSON.stringify(alanlar.hukumSayim)}`)
 if (!elenmis) console.log('UYARI: --elenmis verilmedi: A1 üretilmedi, canlı boş satırlar A2 olarak listelendi')
 
+if (alanlar?.ihlal.length) { for (const i of alanlar.ihlal) console.error(`KIRMIZI: alan kapısı: ${i}`); process.exit(1) }
 if (toplamIhlali.length) { console.error(`KIRMIZI: toplam kapısı: ${toplamIhlali.join('; ')}`); process.exit(1) }
 if (BOZMA) {
   const kor = JSON.stringify(sonuc.sayim) === JSON.stringify(temiz.sayim)
