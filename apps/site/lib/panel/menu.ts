@@ -44,7 +44,7 @@ export function panelModulleri(dil: Dil, taban: string = PANEL_KOKU): PanelModul
   })
   const ayarlarHref = taban === PANEL_KOKU ? ayarAdresi(dil, 'firma') : tabanAdresi(taban, dil, AYAR_YOLU, 'firma')
   // Ayarlar şeridi (prototip satır 77-79): ilk grup Firma (Firma bilgileri ... Kullanıcılar ve roller), sonra her modülün kendi Ayarlar grubu (modül adıyla ara başlık).
-  // Liste modül menülerinden TÜRER: ayrı kopya veri yoktur. Ayar yedeği satırları (indir, yükle; prototip 81) YOKTUR: indirme istemci eylemi ister, `pn.ayar-yukle` sözlük anahtarı canlı sözlükte yoktur (yeni anahtar I18N işi).
+  // Liste modül menülerinden TÜRER: ayrı kopya veri yoktur. Ayar yedeği satırları (indir, yükle; prototip 81) HENÜZ YOKTUR: "yükle" yalnız `super_admin`'e görünür (hedef `ayarlar/ortak-listeler?bolum=yedek`) ve bu menü rolsüz kurulur (Dalga 2), yani satır herkese çıkardı; rol bilgisi menüye verilince eklenir (`pn.ayar-yukle` sözlükte VAR).
   const ayarMenusu: PanelMenuOge[] = [
     { id: 'ag-firma', ad: ad('pn.ag-firma'), alti: AYARLAR_GENEL.map(sayfa) },
     // Prototipte `ayarGrup`, `yakindaTopla`dan SONRA türer: iskelete düşen Ayarlar maddesi (Üretim ayarları) Yakında'ya gider, şeritte görünmez.

@@ -297,6 +297,13 @@ describe('Ayarlar ve Markalar satırı (TSR-256, URN-375)', () => {
     expect(menu[0]?.alti?.find((o) => o.id === 'firma')).toMatchObject({ href: '/tr/panel/ayarlar/firma' })
     expect(menu[0]?.alti?.find((o) => o.id === 'firma')?.plan).toBeUndefined()
     expect(menu[0]?.alti?.find((o) => o.id === 'ay-numara')).toMatchObject({ href: '/tr/panel/plan/ay-numara', plan: true })
+    // URN-413 B: Ortak listeler kuruludur (gerçek rota, plan etiketi yok); Ürün ayarlarındaki Ölçü birimleri aynı sayfanın ölçü birimleri kartına iner.
+    expect(menu[0]?.alti?.find((o) => o.id === 'ay-ortak')).toMatchObject({ href: '/tr/panel/ayarlar/ortak-listeler' })
+    expect(menu[0]?.alti?.find((o) => o.id === 'ay-ortak')?.plan).toBeUndefined()
+    const kBirim = menu.find((g) => g.id === 'ag-katalog')?.alti?.find((o) => o.id === 'k-birim')
+    expect(kBirim).toMatchObject({ href: '/tr/panel/ayarlar/ortak-listeler?bolum=birim' })
+    expect(kBirim?.plan).toBeUndefined()
+    expect(sayfaAdresi('tr', 'ay-ortak', PANEL_OLCUM_KOKU)).toBe('/tr/panel-olcum/ayarlar/ortak-listeler')
   })
 
   it('ayar sayfası kendi satırını, markalar sayfası Markalar satırını seçili gösterir; Satış ayarlarının sekmeleri menüde satır değildir ama planda durur', () => {

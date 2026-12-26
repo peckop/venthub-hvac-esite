@@ -45,6 +45,11 @@ describe('plan iskelet sayfası', () => {
     await expect(ac('talepler')).rejects.toThrow('NEXT_REDIRECT:/tr/panel/talepler')
   })
 
+  it('PM-3 (URN-413 B): ay-ortak Ortak listeler sayfasına, k-birim aynı sayfanın ölçü birimleri kartına yönlenir; iskelet çizilmez', async () => {
+    await expect(ac('ay-ortak')).rejects.toThrow('NEXT_REDIRECT:/tr/panel/ayarlar/ortak-listeler')
+    await expect(ac('k-birim', 'en')).rejects.toThrow('NEXT_REDIRECT:/en/panel/ayarlar/ortak-listeler?bolum=birim')
+  })
+
   it('bilinen kimlik (s-rapor, TR): başlık, "henüz kurulmadı" alt yazısı, kırıntı, adım ve yalnız ilgili kart', async () => {
     const { container } = await ac('s-rapor')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Satış özeti')
