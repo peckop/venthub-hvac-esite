@@ -62,7 +62,7 @@ export const trEk = {
   'hesap.cikis.kullanilamaz': 'Çıkış şu an kullanılamıyor.',
   'hesap.cikis.hata': 'Çıkış yapılamadı, tekrar deneyin.',
   'hesap.cikis.giris': 'Oturumunuz kapatıldı. Yeniden giriş yapmak için giriş bağlantısını kullanın.',
-  // Hesabım yan menüsünde yalnız panel yetkisi olana görünen satır (STS-142, Recep isteği; prototipte yok).
+  // Hesabım yan menüsünde yalnız panel yetkisi olana görünen satır (STS-142; prototipte "Firma paneli", etiket "Yönetim paneli").
   'hesap.yonetim-paneli': 'Yönetim paneli',
   // Ürün türü sayfası (URN-220): "n ürün" sayacının tekili; prototipte yalnız çoğul anahtar (`ds.n-seri`) var, EN'de "1 products" çıkıyordu.
   'tur.n-urun-1': '1 ürün',

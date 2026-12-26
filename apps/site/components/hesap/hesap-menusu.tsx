@@ -32,7 +32,7 @@ export interface HesapMenusuProps {
   /**
    * "Yönetim paneli" satırının adresi (Bilgilerim'in altı, AYNI sekmede açılır). Yalnız panel yetkisi olan kişi için verilir: sayfa sunucuda
    * panelin kendi kapısından (`lib/hesap/yonetim-paneli.ts`) karar verir; verilmezse ya da null ise satır DOM'da hiç yoktur. Bu ipucudur,
-   * yetki vermez (panel rotası kapısını yine çalıştırır). Prototipte yok, Recep isteğiyle eklendi (STS-142).
+   * yetki vermez (panel rotası kapısını yine çalıştırır). Prototipte aynı yerde "Firma paneli" satırı var; etiket iki tarafta "Yönetim paneli" (STS-142).
    */
   yonetimHref?: string | null
 }

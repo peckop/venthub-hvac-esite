@@ -20,7 +20,7 @@ function oturumNesnesi(kullanici: object | null, ek: object = {}): string {
 }
 const kodla = (metin: string): string => `base64-${Buffer.from(metin).toString('base64url')}`
 const cerezMetni = (metin: string, ad = ANAHTAR): string => `${ad}=${encodeURIComponent(kodla(metin))}`
-const KISI = { id: 'k-1', email: 'recep@ornek.test', user_metadata: { full_name: 'Recep Varlık' } }
+const KISI = { id: 'k-1', email: 'ayse@ornek.test', user_metadata: { full_name: 'Ayşe Yılmaz' } }
 
 function cerezYaz(metin: string): void {
   for (const parca of metin.split('; ')) document.cookie = `${parca}; path=/`
@@ -31,7 +31,7 @@ function cerezleriSil(): void {
 
 describe('oturumGorunumuHesapla (saf çekirdek)', () => {
   it('adı olan oturum: iki harf ve ad', () => {
-    expect(oturumGorunumuHesapla(cerezMetni(oturumNesnesi(KISI)), ANAHTAR)).toEqual({ harf: 'RV', ad: 'Recep Varlık' })
+    expect(oturumGorunumuHesapla(cerezMetni(oturumNesnesi(KISI)), ANAHTAR)).toEqual({ harf: 'AY', ad: 'Ayşe Yılmaz' })
   })
   it('ad yoksa harf e-postanın @ öncesinden gelir ve ad gösterilmez', () => {
     const g = oturumGorunumuHesapla(cerezMetni(oturumNesnesi({ id: 'k', email: 'ayse@ornek.test', user_metadata: {} })), ANAHTAR)
@@ -44,7 +44,7 @@ describe('oturumGorunumuHesapla (saf çekirdek)', () => {
     const tam = kodla(oturumNesnesi(KISI))
     const yarim = Math.ceil(tam.length / 2)
     const parcali = `${ANAHTAR}.0=${encodeURIComponent(tam.slice(0, yarim))}; ${ANAHTAR}.1=${encodeURIComponent(tam.slice(yarim))}`
-    expect(oturumGorunumuHesapla(parcali, ANAHTAR)?.harf).toBe('RV')
+    expect(oturumGorunumuHesapla(parcali, ANAHTAR)?.harf).toBe('AY')
   })
   it('çerez yok, anahtar yok, başka çerezler: null', () => {
     expect(oturumGorunumuHesapla('', ANAHTAR)).toBeNull()
@@ -130,14 +130,14 @@ describe('bant hesap simgesi (tarayıcıda çerezden)', () => {
     render(kabuk(dil))
     const yok = screen.getByRole('button', { name: girisYap })
     expect(yok.querySelector('svg')).not.toBeNull()
-    expect(screen.queryByText('RV')).toBeNull()
+    expect(screen.queryByText('AY')).toBeNull()
     cleanup()
 
     cerezYaz(cerezMetni(oturumNesnesi(KISI)))
     render(kabuk(dil))
     const var_ = screen.getByRole('button', { name: hesabim })
-    expect(var_.textContent).toBe('RV')
-    expect(var_.getAttribute('title')).toBe('Recep Varlık')
+    expect(var_.textContent).toBe('AY')
+    expect(var_.getAttribute('title')).toBe('Ayşe Yılmaz')
     expect(var_.querySelector('svg')).toBeNull()
     expect(screen.queryByRole('button', { name: girisYap })).toBeNull()
   })
@@ -184,18 +184,18 @@ describe('bant hesap simgesi (tarayıcıda çerezden)', () => {
     ekran(false)
     cerezYaz(cerezMetni(oturumNesnesi(KISI)))
     render(kabuk('tr'))
-    expect(screen.getByRole('button', { name: 'Hesabım' }).textContent).toBe('RV')
+    expect(screen.getByRole('button', { name: 'Hesabım' }).textContent).toBe('AY')
     act(() => {
       cerezleriSil()
       window.dispatchEvent(new Event(OTURUM_DEGISTI_OLAYI))
     })
     expect(screen.getByRole('button', { name: 'Giriş yap' })).toBeTruthy()
-    expect(screen.queryByText('RV')).toBeNull()
+    expect(screen.queryByText('AY')).toBeNull()
     act(() => {
       cerezYaz(cerezMetni(oturumNesnesi(KISI)))
       window.dispatchEvent(new Event('pageshow'))
     })
-    expect(screen.getByRole('button', { name: 'Hesabım' }).textContent).toBe('RV')
+    expect(screen.getByRole('button', { name: 'Hesabım' }).textContent).toBe('AY')
   })
 
   it('geri/ileri önbelleğinden dönüşte (pageshow) ve sekmeye dönüşte (focus) çerez yeniden okunur', () => {
@@ -211,7 +211,7 @@ describe('bant hesap simgesi (tarayıcıda çerezden)', () => {
       cerezYaz(cerezMetni(oturumNesnesi(KISI)))
       window.dispatchEvent(new Event('focus'))
     })
-    expect(screen.getByRole('button', { name: 'Hesabım' }).textContent).toBe('RV')
+    expect(screen.getByRole('button', { name: 'Hesabım' }).textContent).toBe('AY')
   })
 
   it('375: alt çubuktaki Hesap sekmesi de baş harfi gösterir; oturum yokken insan simgesi', () => {
@@ -223,7 +223,7 @@ describe('bant hesap simgesi (tarayıcıda çerezden)', () => {
     cleanup()
     cerezYaz(cerezMetni(oturumNesnesi(KISI)))
     render(kabuk('tr'))
-    expect(sekme()?.textContent).toBe('RVHesap')
+    expect(sekme()?.textContent).toBe('AYHesap')
     expect(sekme()?.querySelector('svg')).toBeNull()
   })
 
