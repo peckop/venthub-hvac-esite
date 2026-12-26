@@ -91,7 +91,7 @@ function olc(): Record<Grup, Record<Tur, string[]>> {
 
 /** Bugünkü ölçüm (26 Aralık 2026). Yalnız AŞAĞI çekilir. */
 const TAVAN: Record<'vitrin', Record<Tur, number>> = {
-  vitrin: { renk: 6, yazi: 20, bosluk: 164 },
+  vitrin: { renk: 6, yazi: 20, bosluk: 143 },
 }
 
 /**
