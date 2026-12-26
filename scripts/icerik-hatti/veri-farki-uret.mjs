@@ -46,7 +46,7 @@ import { PAKET_AD, paketIhlalleri } from '../db/product-data/veri-paketi-kuralla
 import { KABUL_EDILEN_FARKLAR } from './veri-farki-istisna.mjs'
 import { bolumOzetSatirlari, egriFarki, jsonbFarki, protoEgriSku } from './veri-farki-bolumler.mjs'
 import { canliOlcuHaritasi, olcuDayanakUyarisi, olcuHucreleri, olcuIstisnaIhlalleri, olcuSiniflaTum, prototipKopyasiAdaylari, prototipKopyasiKontrol } from './veri-farki-olcu.mjs'
-import { alanBozmaUygula, alanKarsilastir, alanOzetle, alanToplamKontrol, foyHucreleri } from './veri-farki-alanlar.mjs'
+import { alanBozmaKorlari, alanBozmaUygula, alanKarsilastir, alanOzetle, alanToplamKontrol, atlananSayilari, beklenenHucreSayisi, foyCakismalari, foyHucreleri } from './veri-farki-alanlar.mjs'
 import { akimDegerleri, alanKapsami, bozmaUygula, gosterilenDegerler, gosterilenKume, icerikDegerleri, klasorKontrol, paketKur, paketSatirlari, SITE_SES_SIRASI, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from './veri-farki-kurallar.mjs'
 
 const arg = (ad, varsayilan) => { const i = process.argv.indexOf(ad); return i >= 0 ? process.argv[i + 1] : varsayilan }
@@ -291,17 +291,26 @@ async function olcuBolumu() {
 const olcu = process.argv.includes('--olcu') ? await olcuBolumu() : null
 
 // KTL-354: müşterinin ürün sayfasında gördüğü öbür teknik alanlar (föy + kart-dili ↔ UnoPIM ↔ canlı); alan başına aynı / farklı / boş / ölçülemedi. Yazım yok.
-const alanSayim = (o) => JSON.stringify(Object.entries(o).map(([a, x]) => [a, x.ayni, x.farkli, x.bos, x.olculemedi, x.sku_yok]))
+const ALAN_SATIR_SINIRI = 5000
 function alanBolumu() {
   if (!proto) return onkosul('--alanlar yalnız kalıcı prototip kopyasıyla çalışır (--icerik ile verilemez)')
   const hucreler = foyHucreleri(proto.teknikDegerler, proto.kartDili)
   const alanSatirlari = alanKarsilastir(hucreler, unopim, canli)
   const ozet = alanOzetle(alanSatirlari)
-  const ihlal = alanToplamKontrol(ozet, hucreler.length)
-  if (BOZMA && alanSayim(ozet) === alanSayim(alanOzetle(alanKarsilastir(alanBozmaUygula(hucreler), unopim, canli)))) ihlal.push('BOZMA TESTİ KÖR (alanlar): bozulan prototip değerleri alan sayımını değiştirmedi')
+  // toplam kapısı ham dosyadan BAĞIMSIZ sayılan hücre sayısıyla da karşılaştırılır (foyHucreleri'nin kendi çıktısıyla değil)
+  const beklenen = beklenenHucreSayisi(proto.teknikDegerler, proto.kartDili)
+  const ihlal = alanToplamKontrol(ozet, hucreler.length, beklenen)
+  // BOZMA: alan başına; temizde "aynı" olan her alan bozulunca aynı kaybetmeli (tek-parça sayım karşılaştırması bir alanın körlüğünü saklardı)
+  if (BOZMA) for (const a of alanBozmaKorlari(ozet, alanOzetle(alanKarsilastir(alanBozmaUygula(hucreler), unopim, canli)))) ihlal.push(`BOZMA TESTİ KÖR (alanlar): ${a} bozulunca "aynı" sayısı azalmadı`)
   const hukumSayim = {}
   for (const s of alanSatirlari) hukumSayim[s.hukum] = (hukumSayim[s.hukum] ?? 0) + 1
-  return { hucre: hucreler.length, ozet, hukumSayim, ihlal, satirlar: alanSatirlari.filter((s) => s.durum !== 'ayni').slice(0, 5000) }
+  // listede yalnız "aynı olmayan" değil, "aynı ama farklı alan / kısmi" satırlar da bulunur (müşteri başka değer görüyor olabilir)
+  const listelenecek = alanSatirlari.filter((s) => s.durum !== 'ayni' || s.farkliAlan || s.kismi)
+  return {
+    hucre: hucreler.length, beklenenHucre: beklenen, ozet, hukumSayim, ihlal,
+    foyKartCakisma: foyCakismalari(proto.teknikDegerler, proto.kartDili), atlanan: atlananSayilari(proto.teknikDegerler, proto.kartDili),
+    satirlar: listelenecek.slice(0, ALAN_SATIR_SINIRI), satirToplam: listelenecek.length, kirpildi: listelenecek.length > ALAN_SATIR_SINIRI,
+  }
 }
 const alanlar = process.argv.includes('--alanlar') ? alanBolumu() : null
 
@@ -329,7 +338,10 @@ const cikti = {
 if (arg('--cikti')) writeFileSync(arg('--cikti'), JSON.stringify(cikti, null, 1))
 console.log(JSON.stringify({ kaynak: kaynakTuru, surum: kopya.surum, dosya: dosyalar.length, atlanan: cikti.atlanan, ozet: cikti.ozet, elenmis: cikti.elenmis, olcu: olcu ? { hucre: olcu.hucre, sayim: olcu.sayim, istisnaKullanilmayan: olcu.istisnaKullanilmayan } : null }))
 if (bolumler) for (const s of bolumOzetSatirlari(bolumler)) console.log(s)
-if (alanlar) console.log(`alanlar (KTL-354): ${alanlar.hucre} hücre, ${Object.keys(alanlar.ozet).length} alan; hüküm: ${JSON.stringify(alanlar.hukumSayim)}`)
+if (alanlar) {
+  console.log(`alanlar (KTL-354): ${alanlar.hucre} hücre (bağımsız sayım ${alanlar.beklenenHucre}), ${Object.keys(alanlar.ozet).length} alan; hüküm: ${JSON.stringify(alanlar.hukumSayim)}`)
+  console.log(`alanlar: föy ile kart-dili çakışması ${alanlar.foyKartCakisma.length} hücre; atlanan: ${JSON.stringify(alanlar.atlanan)}; listede ${alanlar.satirlar.length}/${alanlar.satirToplam}${alanlar.kirpildi ? ' (KIRPILDI, tam liste için sınırı yükselt)' : ''}`)
+}
 if (!elenmis) console.log('UYARI: --elenmis verilmedi: A1 üretilmedi, canlı boş satırlar A2 olarak listelendi')
 
 if (alanlar?.ihlal.length) { for (const i of alanlar.ihlal) console.error(`KIRMIZI: alan kapısı: ${i}`); process.exit(1) }
