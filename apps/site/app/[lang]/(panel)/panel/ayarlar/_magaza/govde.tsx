@@ -10,7 +10,7 @@ import { MagazaSiteBilgileriEkrani } from '@/components/panel/ayar/magaza-site-b
 import type { MagazaMetni } from '@/components/panel/ayar/magaza-metin'
 import { MagazaYasalEkrani } from '@/components/panel/ayar/magaza-yasal'
 import type { Dil } from '@/lib/dil'
-import { sayfaAdresi } from '@/lib/panel/adres'
+import { PANEL_KOKU, sayfaAdresi } from '@/lib/panel/adres'
 import { magazaAyariniOku, satisAcikMiOku } from '@/lib/panel/ayar/magaza-okuma'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { rotaAdresi } from '@/lib/rota'
@@ -33,8 +33,10 @@ const DURUM_ANAHTARLARI = { olculemedi: 'fb.magaza-okunamadi', yetkisiz: 'fb.mag
  * İstemci PARAMETREDİR: kapıyı ve hangi istemcinin verildiğini çağıran belirler. Bu dosya kapı çağırmaz, istemci kurmaz ve ortam bayrağı okumaz.
  * Yükleniyor: veri bölümü Suspense içinde. Okunamadı ve yetkisiz ayrı kartlardır; kayıt yoksa hata değil, alanlar "Tanımlı değil" ile çizilir.
  */
-export function magazaGovdesi(sekme: MagazaSekmesi, dil: Dil, supabase: SupabaseClient<Database>): ReactNode {
+export function magazaGovdesi(sekme: MagazaSekmesi, dil: Dil, supabase: SupabaseClient<Database>, taban: string = PANEL_KOKU): ReactNode {
   const metin = magazaMetniDilden(dil)
+  // Mağaza sekmelerinde kırıntı ve geri oku YOKTUR (prototip MagazaAyar: başlık x24/x16 tek başına); yalnız Firma bilgileri kırıntılıdır. `taban` çağıranların imzası için durur.
+  void taban
   return (
     <Suspense
       fallback={

@@ -13,7 +13,8 @@ import type { MagazaMetni } from './magaza-metin'
  * Durum renkle değil metinle anlatılır; sunucu bileşenidir (durum yok).
  */
 
-export const EKRAN_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-32)', minWidth: 0, maxWidth: 'var(--kolon-okunur, none)' } as const
+/** Ayar sayfası içerik sınırı (TSR-288): prototipte kalıp kutusu `maxWidth: var(--ayar-sayfa)` (880 px, `tokens/panel.css`; mobilde jeton yok → sınırsız). Eski `--kolon-okunur` hiçbir yerde tanımlı değildi. */
+export const EKRAN_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-32)', minWidth: 0, maxWidth: 'var(--ayar-sayfa, none)' } as const
 const BOLUM_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', scrollMarginTop: 'var(--bosluk-96, 96px)' } as const
 
 export interface MagazaBolumuProps {

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { SettingRow } from '@/components/ds/form/SettingRow'
 import type { MagazaAyari } from '@/lib/panel/ayar/magaza-okuma'
 
-import { AyarKabugu } from './ayar-kabugu'
+import { AyarKabugu, type AyarKirintisi } from './ayar-kabugu'
 import { EKRAN_STILI, MagazaAlani, MagazaBolumu } from './magaza-bolum'
 import type { MagazaMetni } from './magaza-metin'
 
@@ -22,6 +22,7 @@ export interface YasalAdresleri {
 export interface MagazaYasalEkraniProps {
   baslik: string
   alt: string
+  kirinti?: AyarKirintisi
   sayfa: string
   ayar: MagazaAyari
   adresler: YasalAdresleri
@@ -31,7 +32,7 @@ export interface MagazaYasalEkraniProps {
 /** Karakter sayısı: kod noktası (veritabanı kısıtı da `char_length` sayar), UTF-16 birimi değil. */
 const karakterSayisi = (d: string): number => Array.from(d).length
 
-export function MagazaYasalEkrani({ baslik, alt, sayfa, ayar, adresler, metin }: MagazaYasalEkraniProps): ReactNode {
+export function MagazaYasalEkrani({ baslik, alt, kirinti, sayfa, ayar, adresler, metin }: MagazaYasalEkraniProps): ReactNode {
   const M = (k: string): string => metin[k] ?? ''
   const sayac = (d: string | null): string | undefined => (d === null ? undefined : M('ma.karakter').replace('{n}', String(karakterSayisi(d))))
   const metinler = [
@@ -40,7 +41,7 @@ export function MagazaYasalEkrani({ baslik, alt, sayfa, ayar, adresler, metin }:
     { alan: 'iade', ad: M('ma.iade'), adres: adresler.iade },
   ].flatMap((m) => (m.adres === null ? [] : [{ ...m, adres: m.adres }]))
   return (
-    <AyarKabugu baslik={baslik} alt={alt} sayfa={sayfa} metin={metin}>
+    <AyarKabugu baslik={baslik} alt={alt} kirinti={kirinti} sayfa={sayfa} metin={metin}>
       <div data-magaza-ekrani="yasal" style={EKRAN_STILI}>
         <MagazaBolumu kimlik="arama" ad={baslik}>
           <MagazaAlani ilk alan="site_basligi" etiket={M('ma.seo-baslik')} deger={ayar.siteBasligi} metin={metin} aciklama={sayac(ayar.siteBasligi)} />

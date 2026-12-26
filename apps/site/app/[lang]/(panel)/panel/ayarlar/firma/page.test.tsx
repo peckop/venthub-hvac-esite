@@ -108,7 +108,9 @@ describe('firma bilgileri sayfası', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Firma bilgileri')
     expect(document.querySelector('[data-durum="olculemedi"], [data-durum="yetkisiz"]')).toBeNull()
     expect(document.querySelector('[data-kunye-eksik]')).not.toBeNull()
-    expect((screen.getByLabelText(/^Firma para birimi/) as HTMLSelectElement).value).toBe('TRY')
+    expect(screen.getByRole('radiogroup', { name: 'Firma para birimi' }).querySelector('[aria-checked="true"]')?.textContent).toContain('TL')
+    // TSR-288: kayıt çubuğu boştayken çizilmez.
+    expect(document.querySelector('[data-panel-kayit]')).toBeNull()
     expect((screen.getByLabelText(/^Mali yıl başı/) as HTMLInputElement).value).toBe('Ocak')
   })
 
