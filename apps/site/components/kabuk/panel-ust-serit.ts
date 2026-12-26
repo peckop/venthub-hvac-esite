@@ -341,8 +341,8 @@ export function uygulamaKurucu(args: {
  * HESAP (`hesap`): Ayarlar, Abonelik · GÖRÜNÜM (`gorunum`): Tablolar (ferah ↔ sık) · YARDIM (`yardim`): Klavye kısayolları, Yardım ·
  * OTURUM (`oturum`): Siteyi gör, Çıkış yap (Siteyi gör Çıkış'tan ÖNCE, Çıkış oturum grubunun son satırıdır; OPS kararı STS-143).
  * Kullanıcılar ve Firma bilgileri satırları menüde yoktur (Ayarlar merkezinde). Yardım bütün yardım konularını
- * açar (`vh-yardim-tum`), kısayol paneli `?` tuşuyla açılır (ikisini de `ModuleShell` dinler). Abonelik'in ekranı yok: `henuz` verilirse etkin
- * görünür ve basınca "Henüz açık değil" der, verilmezse pasif. Tablo yoğunluğu `tablo` verilirse çalışır (tarayıcı tercihi), verilmezse satır yok.
+ * açar (`vh-yardim-tum`), kısayol paneli `?` tuşuyla açılır (ikisini de `ModuleShell` dinler). Abonelik'in ekranı yok: prototipteki gibi HER ZAMAN pasif
+ * ("Yakında", aria-disabled, tıklama ve tost yok; `henuz` verilse bile etkinleşmez). Tablo yoğunluğu `tablo` verilirse çalışır (tarayıcı tercihi), verilmezse satır yok.
  *
  * Simge: `simgeler` (panel kabuğunun simge tablosu, anahtar → adres) verilirse satırlar `simge` adresini taşır: ayarlar (dişli), kilit (Abonelik), sirala (Klavye
  * kısayolları), yardim, site, cikis; Tablolar satırı prototipteki gecici-gorunum-tablo simgesini (`gorunumTablo`) taşır. `ModuleShell` `simge` alanını satırda çizer;
@@ -356,12 +356,13 @@ export function hesapKurucu(args: {
   siteHref?: string
   git: (adres: string) => void
   cikis?: () => void
+  /** Eski çağıranlar için kabul edilir; Abonelik'i etkinleştirmez (prototip: her zaman pasif). */
   henuz?: () => void
   tablo?: { ferah: boolean; degistir: () => void }
   /** Panel kabuğunun simge tablosu (`panelSimgeleri()`; anahtar → adres). Verilmezse satırlarda `simge` yoktur. */
   simgeler?: Readonly<Record<string, string>>
 }): NonNullable<ModuleShellProps['hesap']> {
-  const { dil, metin, kullaniciAd, siteHref, git, cikis, henuz, tablo, simgeler } = args
+  const { dil, metin, kullaniciAd, siteHref, git, cikis, tablo, simgeler } = args
   const henuzYazi = m(metin, 'pu.henuz-acik-degil')
   const ayarlar = ayarAdresi(dil, 'firma')
   /** Satırın simge adresi (tabloda anahtar yoksa alan hiç yazılmaz: boş adres çizilmez). */
@@ -383,7 +384,8 @@ export function hesapKurucu(args: {
     satirlar: [
       // HESAP
       { ...satir('ayarlar', m(metin, 'pn.ayarlar'), 'hesap', 'ayarlar', () => git(ayarlar)), href: ayarlar },
-      henuz ? satir('abonelik', m(metin, 'pn.abonelik'), 'hesap', 'kilit', henuz) : pasif('abonelik', 'pn.abonelik', 'hesap', 'kilit'),
+      // Prototip: Abonelik her zaman pasif ("Yakında", aria-disabled, tıklanmaz, tostsuz); `henuz` verilse bile etkinleşmez.
+      pasif('abonelik', 'pn.abonelik', 'hesap', 'kilit'),
       // GÖRÜNÜM. Etiket geçiş sonrasını söyler (prototip `moduller.js:85`): sık iken "Tablolar: ferah", ferah iken "Tablolar: sık". Simge: gorunumTablo.
       ...(tablo ? [satir('tablo', m(metin, tablo.ferah ? 'pn.tablo-sik' : 'pn.tablo-ferah'), 'gorunum', 'gorunumTablo', tablo.degistir)] : []),
       // YARDIM

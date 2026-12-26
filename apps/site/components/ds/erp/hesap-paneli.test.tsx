@@ -128,6 +128,20 @@ describe('hesap paneli', () => {
     expect(screen.queryByRole('dialog')).toBeTruthy()
   })
 
+  it('Abonelik (prototip): aria-disabled="true", metin rengi text-body, "Yakında", tıklanınca onClick çağrılmaz ve tost çıkmaz', () => {
+    const tikla = vi.fn()
+    const pano = ac([{ id: 'abonelik', ad: 'Abonelik', grup: 'hesap', simge: IC, yakinda: true, onClick: tikla }])
+    const abonelik = pano.querySelector('[data-hesap-satir="abonelik"]') as HTMLElement
+    expect(abonelik.getAttribute('aria-disabled')).toBe('true')
+    expect(abonelik.style.color).toContain('--text-body')
+    expect(abonelik.style.cursor).toBe('default')
+    expect(abonelik.textContent).toContain('Yakında')
+    fireEvent.click(abonelik)
+    expect(tikla).not.toHaveBeenCalled()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeTruthy()
+  })
+
   it('grup yoksa başlık çizilmez: grupsuz satırlar kartın altında düz liste, başlıksız', () => {
     const pano = ac([{ id: 'a', ad: 'Ayarlar', href: '/ayar' }, { id: 'b', ad: 'Abonelik' }, { id: 'c', ad: 'Çıkış yap', yakinda: true }])
     expect(pano.querySelectorAll('[data-hesap-grup]')).toHaveLength(0)

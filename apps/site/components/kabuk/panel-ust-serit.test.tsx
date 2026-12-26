@@ -130,7 +130,7 @@ describe('panel üst şeridi: işlev yüzeyleri (masaüstü)', () => {
     hesapAc()
     expect(hesapSatirlari()).toEqual([
       T('pn.ayarlar'),
-      T('pn.abonelik'),
+      T('pn.abonelik') + T('pn.yakinda'), // pasif satır: "Yakında" etiketi satırın metninde
       T('pn.tablo-ferah'),
       T('pn.kisayollar'),
       T('pn.yardim'),
@@ -172,12 +172,14 @@ describe('panel üst şeridi: işlev yüzeyleri (masaüstü)', () => {
     onay.mockRestore()
   })
 
-  it('Abonelik çizilir, basınca "Henüz açık değil" tostu çıkar, gezinme olmaz', () => {
+  it('Abonelik pasif (prototip): "Yakında", aria-disabled, tıklayınca tost ve gezinme yok', () => {
     hesapAc()
     const abonelik = screen.getByText(T('pn.abonelik')).closest('a')
-    expect(abonelik?.getAttribute('aria-disabled')).not.toBe('true')
+    expect(abonelik?.getAttribute('aria-disabled')).toBe('true')
+    expect(abonelik?.textContent).toContain(T('pn.yakinda'))
     fireEvent.click(abonelik!)
-    expect(screen.getByRole('status').textContent).toContain(HENUZ)
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByText(HENUZ)).toBeNull()
     expect(gezinme.push).not.toHaveBeenCalled()
   })
 
@@ -466,7 +468,7 @@ describe('hesap satırları (saf)', () => {
     expect(sirali(true).satirlar?.find((s) => s.id === 'tablo')?.ad).toBe('Tablolar: sık')
     sirali(false).satirlar?.find((s) => s.id === 'tablo')?.onClick?.({ preventDefault: vi.fn() } as never)
     expect(degistir).toHaveBeenCalledTimes(1)
-    // tablo verilmezse satır çizilmez; henuz verilmezse Abonelik pasif.
+    // tablo verilmezse satır çizilmez; Abonelik her zaman pasif (henuz verilse de).
     const yalin = hesapKurucu({ dil: 'tr', metin, git })
     expect(yalin.satirlar?.some((s) => s.id === 'tablo')).toBe(false)
     expect(yalin.satirlar?.find((s) => s.id === 'abonelik')?.yakinda).toBe(true)
@@ -512,16 +514,15 @@ describe('hesap satırları (saf)', () => {
     for (const s of yok.satirlar ?? []) expect(s, s.id).not.toHaveProperty('simge')
   })
 
-  it('Abonelik henuz verilince etkin: seçilince "Henüz açık değil" çağrılır, gezinme olmaz', () => {
+  it('Abonelik henuz verilse bile pasif: yakinda, tıklama işleyicisi yok, henuz çağrılmaz, gezinme olmaz', () => {
     const git = vi.fn()
     const henuz = vi.fn()
-    const preventDefault = vi.fn()
     const h = hesapKurucu({ dil: 'tr', metin, git, henuz })
     const abonelik = h.satirlar?.find((s) => s.id === 'abonelik')
-    expect(abonelik?.yakinda).toBeFalsy()
-    abonelik?.onClick?.({ preventDefault } as never)
-    expect(henuz).toHaveBeenCalledTimes(1)
-    expect(preventDefault).toHaveBeenCalledTimes(1)
+    expect(abonelik?.yakinda).toBe(true)
+    expect(abonelik).not.toHaveProperty('onClick')
+    expect(abonelik).not.toHaveProperty('href')
+    expect(henuz).not.toHaveBeenCalled()
     expect(git).not.toHaveBeenCalled()
   })
 
