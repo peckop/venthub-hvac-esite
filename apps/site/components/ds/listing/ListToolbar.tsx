@@ -231,7 +231,7 @@ function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler,
         {telMen ? <RowMenu acik eylemler={[{ ad: T('lt.gorunum-kaydet', '+ Görünümü kaydet'), onClick: () => { setTelMen(null); setYeni('') } }]} konum={telMen} onKapat={() => setTelMen(null)} etiket={T('lt.diger', 'Diğer')} /> : null}
         {(G2 || gorunumYanda) && yeni != null && (TEL || !G2) ? adKutusu({ flex: '1 1 100%' }) /* f-33: görünümler süzgeç sütunundayken ad kutusu düğmenin yerinde açılır */ : null}
         {!TEL && aracSonu != null ? aracSonu : null}
-        {G2 && !TEL ? (yeni != null ? adKutusu({ flex: 'none', width: '160px' }) : kaydetDugmesi(DC ? 'auto' : undefined)) : null /* 11-30 OPS (görsel 16): Görünümü kaydet sağda, Sütunlar'ın yanında */}
+        {G2 && !TEL ? (yeni != null ? adKutusu({ flex: 'none', width: '160px' }) : kaydetDugmesi('auto')) : null /* 11-30 OPS (görsel 16): Görünümü kaydet sağda, Sütunlar'ın yanında; prototip: ikisi araç çubuğunun sağ kenarına yaslı (TSR-298, 1604) */}
         {sutunDugme && !(G2 && TEL) ? <button type="button" aria-haspopup="dialog" data-lt-sutun="" onClick={(e) => { const r0 = e.currentTarget.getBoundingClientRect(); window.dispatchEvent(new CustomEvent('vh-sutun-ac', { detail: { x: r0.right - 260, y: r0.bottom + 4 } })) }} style={{ ...btn, marginLeft: DC && !G2 ? 'auto' : undefined, border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))' }}>{'⚙ ' + T('dt.sutunlar', 'Sütunlar')}</button> : null /* 11-30 OPS: düğme araç çubuğunda, tabloya olayla açtırır (DataTable sutunDisarda) */}
       </div>
     </div>

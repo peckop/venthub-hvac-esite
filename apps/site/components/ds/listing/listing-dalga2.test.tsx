@@ -400,6 +400,15 @@ describe('TSR-111 doğrulayıcı bulguları', () => {
     kap.remove()
   })
 
+  it('yeni görünümde Görünümü kaydet ve Sütunlar araç çubuğunun sağ kenarına yaslanır (TSR-298)', () => {
+    const { container } = render(<ListToolbar kip="panel" sayi={0} yeniGorunum sutunDugme />)
+    const kaydet = screen.getByRole('button', { name: '+ Görünümü kaydet' })
+    expect(kaydet.style.marginLeft).toBe('auto')
+    const sutun = container.querySelector('[data-lt-sutun]') as HTMLElement
+    expect(sutun.style.marginLeft).toBe('')
+    expect(kaydet.nextElementSibling).toBe(sutun)
+  })
+
   it('yeniGorunum prop data-gorsel yerine geçer', () => {
     const { container, rerender } = render(<ListToolbar kip="panel" sayi={0} yeniGorunum />)
     expect(container.querySelector('[data-tek-satir]')).toBeTruthy()

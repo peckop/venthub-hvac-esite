@@ -158,6 +158,7 @@ async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri }: U
       metin={metin}
       seviyeAdresleri={seviyeAdresleri}
       turAdlari={turler !== null && turler.durum === 'tamam' ? turler.adlar : undefined}
+      aileKodlari={turler !== null && turler.durum === 'tamam' ? turler.kodlar : undefined}
       durumMetni={durumMetni}
       baslangicHedefleri={{ yeniAdres: yeniUrunAdresi(dil), fiyatlarAdresi: fiyatlarAdresi(dil) }}
       gorunumSimgeleri={{ tablo: panelSimgeleri().gorunumTablo ?? '', kart: panelSimgeleri().gorunumKart ?? '' }}
