@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
-import { TextField } from '@/components/ds/form/TextField'
 import { Card } from '@/components/ds/surface/Card'
 import { fiyatYaz } from '@/lib/panel/urunler/bicim'
 import { alanYazilabilirMi, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
@@ -9,8 +8,10 @@ import type { KartGorselOkuma } from '@/lib/panel/urunler/kart-gorsel'
 import { kdvDahilFiyat } from '@/lib/panel/urunler/kart-yardim'
 
 import { KartFoto } from './kart-foto'
+import { KapaliAlan } from './kapali-alan'
 import type { UrunKartiMetni } from './kart-metin'
-import type { OlcumAlanDegeri, OlcumEk } from './olcum-ek'
+import type { OlcumEk } from './olcum-ek'
+import { OzetKutular } from './ozet-kutular'
 
 /**
  * Ürün kartı sekme gövdeleri (TSR-260 PR1, UK-3, UK-6, UK-7, UK-10, UK-12, HL-5, HL-6; URN-404 yeniden kuruluş). Salt okunur satırlar ve ortak yapı taşları burada.
@@ -26,7 +27,8 @@ interface Ortak {
   dil: Dil
 }
 
-export const kutu = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' } as const
+/** Bölüm içi aralık: şablon ölçümü (1366): bölüm başlığından sonraki not ve not ile liste arası 16'dır. */
+export const kutu = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' } as const
 
 export function Satir({ ad, alan, kaynak, children }: { ad: string; alan: string; kaynak: UrunKaynagi; children: ReactNode }) {
   return (
@@ -42,19 +44,7 @@ export const dl = { margin: 0, display: 'flex', flexDirection: 'column', gap: 'v
 /** Alan ızgarası: etiket yanda, sütun sayısı genişliğe göre (şablon `repeat(auto-fit, minmax(min(100%, 240px), 1fr))`); dar ekranda tek sütun, sayfa yatay taşmaz. */
 export const alanIzgarasi = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, var(--kolon-dar)), 1fr))', gap: 'var(--bosluk-12) var(--bosluk-16)', minWidth: 0 } as const
 
-/**
- * Yazma yolu olmayan alan (D-4, D-7): şablondaki girdi görünümünde, ama KAPALI çizilir ve "Henüz açık değil" der (etiket yanda, yazılamaz, odaklanmaz). Seçici ve sayı alanları da bu görünümdedir:
- * kolon ya da kayıt yolu gelince bu satır gerçek alanla değişir. `deger` doluysa (okunan ama bu ekranda yazılmayan değer, ör. liste fiyatı) kapalı kutuda gösterilir.
- */
-export function KapaliAlan({ ad, metin, deger = '', birim, ek }: { ad: string; metin: UrunKartiMetni; deger?: string; birim?: string; ek?: OlcumAlanDegeri }) {
-  const HAD = metin['pu.henuz-acik-degil'] ?? ''
-  // `ek` yalnız ölçüm rotasında gelir (prototip değeri); üretimde alan "Henüz açık değil" der.
-  return (
-    <div data-henuz-acik="" data-alan-kapali="" data-olcum-ek={ek === undefined ? undefined : ''}>
-      <TextField etiket={ad} deger={ek?.deger ?? deger} yerTutucu={ek?.yerTutucu ?? HAD} disabled birim={birim} />
-    </div>
-  )
-}
+export { KapaliAlan }
 
 /** Ürün ekleme kutusu (ProductQuickAdd karşılığı): arama kutusu görünümünde, kapalı ve "Henüz açık değil" yazar (İlişkili ürün ekle, Bileşen ekle). */
 export function UrunAramaKutusu({ ad, metin }: { ad: string; metin: UrunKartiMetni }) {
@@ -102,47 +92,7 @@ export function OzetStok({ kart, metin, dil, gorsel = { durum: 'bos' }, olcumEk 
   ]
   // Şablon `data-urun-sayi`: küçük kutular tek satırda (flex-wrap yalnız sığmazsa). Veri kaynağı olmayan kutuda değer çizgidir; "Henüz açık değil" ekran okuyucuya ve ipucuna yazılır
   // (görünür metin kutuyu şablondan büyütürdü, ölçü şablonla aynı kalır).
-  return (
-    <div role="group" aria-label={metin['pk.s-genel']} data-urun-sayi="" data-kayit-ozet="" style={{ flex: 'none', display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)', minWidth: 0 }}>
-      {ogeler.map((o) => (
-        <div
-          key={o.ad}
-          data-ozet-kutu=""
-          title={o.deger === null ? HAD : undefined}
-          style={{
-            position: 'relative',
-            flex: '1 1 auto',
-            minWidth: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 'var(--bosluk-2)',
-            padding: 'var(--bosluk-8) var(--bosluk-12)',
-            background: 'hsl(var(--surface-card))',
-            border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
-            borderRadius: 'var(--radius-kucuk)',
-          }}
-        >
-          <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{o.ad}</span>
-          <b style={{ fontSize: 'var(--size-h4, 20px)', fontVariantNumeric: 'tabular-nums' }}>
-            {o.deger === null ? (
-              <>
-                <span aria-hidden="true">{TIRE}</span>
-                <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{HAD}</span>
-              </>
-            ) : (
-              o.deger
-            )}
-          </b>
-          {o.alt === undefined ? null : <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{o.alt}</span>}
-        </div>
-      ))}
-      {fotoYok ? (
-        <p data-not="foto-yok" style={{ flex: '1 1 100%', margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
-          {metin['pk.ob-foto-yok']}
-        </p>
-      ) : null}
-    </div>
-  )
+  return <OzetKutular ogeler={ogeler} adAlani={metin['pk.s-genel'] ?? ''} henuzAcikDegil={HAD} tire={TIRE} fotoYokNotu={fotoYok ? (metin['pk.ob-foto-yok'] ?? '') : null} />
 }
 
 /** Fotoğraf ve stok kartları yan yana (kendi başına çizilen özet; kabuk ikisini `data-urun-ozet` düzeninde ayrı yerleştirir). */

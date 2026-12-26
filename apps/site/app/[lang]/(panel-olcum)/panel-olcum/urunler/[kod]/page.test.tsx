@@ -78,32 +78,34 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(screen.queryByText(/^cap$/)).toBeNull()
   })
 
-  it('prototip ürünü AVE-13034: ad, seri, marka, teknik değerler ve fiyat prototiple aynı; komşu sonraki ORNEK-A1-100', async () => {
+  it('prototip ürünü AVE-13034: ad, seri, marka ve teknik değerler prototiple aynı (satış fiyatı prototipte "–": örnekte fiyat yok); komşu sonraki ORNEK-A1-100', async () => {
     await ac('AVE-13034')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('12 kW Elektrikli Isıtıcı')
     expect(screen.getAllByText(/AVE-13034/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/AVenS/).length).toBeGreaterThan(0)
-    // Genel (merkezi katalog): Seri, Tür, Marka + türün ilk üç liste sütunu sözlük adıyla (Nominal debi, Isıtma gücü, Uyumlu model).
+    // Genel (merkezi katalog): yalnız Seri, Tür, Marka (OPS kararı 26 Aralık); teknik satırlar (Nominal debi, Isıtma gücü, Uyumlu model) Teknik sekmesindedir.
     const ozet = document.querySelector('[data-ozet-liste]') as HTMLElement
-    expect([...ozet.querySelectorAll('dt')].map((e) => e.textContent)).toEqual(['Seri', 'Tür', 'Marka', 'Nominal debi', 'Isıtma gücü', 'Uyumlu model'])
-    expect([...ozet.querySelectorAll('dd')].map((e) => e.textContent)).toEqual(['AVenS Elektrikli Kanal Isıtıcıları', 'Elektrikli Kanal Isıtıcıları', 'AVenS', '4.000 m³/h', '12 kW', 'AVenS 4000'])
+    expect([...ozet.querySelectorAll('dt')].map((e) => e.textContent)).toEqual(['Seri', 'Tür', 'Marka'])
+    expect([...ozet.querySelectorAll('dd')].map((e) => e.textContent)).toEqual(['AVenS Elektrikli Kanal Isıtıcıları', 'Elektrikli Kanal Isıtıcıları', 'AVenS'])
     fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
     const govde = document.querySelector('[data-kayit-govde]') as HTMLElement
     expect(govde.textContent).toContain('380')
     expect(govde.textContent).toContain('12')
     expect(govde.textContent).toContain('4.000')
+    for (const ad of ['Nominal debi', 'Isıtma gücü', 'Uyumlu model']) expect(govde.textContent, ad).toContain(ad)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('AVE-13034 ölçüm ek verisi: stok kutuları 0 adet, fiyat KDV hariç/dahil, sağ kutu sayıları, alan değerleri; ORNEK-A1-125\'te "Henüz açık değil" kalır', async () => {
+  it('AVE-13034 ölçüm ek verisi: stok kutuları 0 adet, satış fiyatı "–" (KDV satırı yok), sağ kutu sayıları, alan değerleri; ORNEK-A1-125\'te "Henüz açık değil" kalır', async () => {
     await ac('AVE-13034')
     const bant = document.querySelector('[data-kayit-ozet]') as HTMLElement
     expect(within(bant).getAllByText('0 adet')).toHaveLength(3)
     expect(within(bant).getByText('Satış fiyatı')).toBeTruthy()
-    expect(within(bant).getByText(/^KDV hariç · dahil ₺/)).toBeTruthy()
+    expect(within(bant).queryByText(/^KDV hariç/)).toBeNull()
+    expect(within(bant).queryByText(/₺/)).toBeNull()
     const sag = document.querySelector('[data-sag-kutu]') as HTMLElement
-    expect(within(sag).getByText('2 eksik')).toBeTruthy()
-    expect(within(sag).getAllByText(/Düzelt/)).toHaveLength(2)
+    expect(within(sag).getByText('3 eksik')).toBeTruthy()
+    expect(within(sag).getAllByText(/Düzelt/)).toHaveLength(3)
     expect(within(sag).queryByText('Henüz açık değil')).toBeNull()
     const mamul = [...document.querySelectorAll('input, select')].map((e) => (e as HTMLInputElement).value)
     expect(mamul).toContain('Mamul')
@@ -129,7 +131,7 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     const ac2 = document.querySelector('[data-panel-kutu-dar]') as HTMLButtonElement
     expect(ac2.getAttribute('aria-label')).toBe('Bilgi kutusunu aç')
     expect(ac2.textContent).toContain('‹')
-    expect(ac2.querySelector('[data-uyari-sayisi]')?.textContent).toBe('2')
+    expect(ac2.querySelector('[data-uyari-sayisi]')?.textContent).toBe('3')
     fireEvent.click(ac2)
     expect(document.querySelector('[data-panel-kutu-dar]')).toBeNull()
     expect(document.querySelector('[data-sag-kutu]')).not.toBeNull()

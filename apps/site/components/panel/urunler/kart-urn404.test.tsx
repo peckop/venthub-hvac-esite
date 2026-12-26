@@ -233,10 +233,10 @@ describe('dar ekran (375): alt yapışkan çubuk, yatay taşma yok', () => {
     cleanup()
     ciz(kart())
     const duzen = document.querySelector('[data-kart-duzen]') as HTMLElement
-    // Düzen şablondaki gibi sarmalanan flex (ana 999 1 760, sağ sütun 1 1 280); telefonda sağ sütun tam genişlik, daraltma düğmesi yok.
-    expect(duzen.style.display).toBe('flex')
-    expect(duzen.style.flexWrap).toBe('wrap')
-    expect((document.querySelector('[data-kart-ana]') as HTMLElement).style.flex).toBe('999 1 760px')
+    // Düzen şablondaki gibi ızgara: ≥ 1100 px'te içerik + 280 px sağ sütun, altında tek sütun (sağ sütun içeriğin altına iner); telefonda daraltma düğmesi yok.
+    expect(duzen.style.display).toBe('grid')
+    expect(duzen.style.gridTemplateColumns).toBe('minmax(0, 1fr)')
+    expect((document.querySelector('[data-kart-sag-sutun]') as HTMLElement).style.gridRow).toBe('4')
     expect(document.querySelector('[data-panel-kutu-daralt]')).toBeNull()
     // Şablonda telefonda da etiket yanda (`--alan-yon: row`, ölçüm 375: etiket x 33, kutu x 153 genişlik 190); "etiket üste" ezmesi YOK.
     expect([...document.querySelectorAll('style')].some((s) => s.textContent?.includes('--alan-yon:column') === true)).toBe(false)
@@ -421,10 +421,14 @@ describe('UK-13 Satış ve fiyat', () => {
     const fiyat = document.querySelector('[data-bolum="fiyat"]') as HTMLElement
     const fiyatKutusu = within(fiyat).getByDisplayValue('₺1.250') as HTMLInputElement
     expect(fiyatKutusu.disabled).toBe(true)
+    // OPS (URN-404): alan şablondaki gibi BOŞ ve altı çizilidir, "Henüz açık değil" alanın içine yazılmaz (yer tutucu yok); yalnız basınca alanın altında görünür.
     for (const bolum of ['satis', 'fiyat', 'kural']) {
-      const kapali = within(document.querySelector(`[data-bolum="${bolum}"]`) as HTMLElement).getAllByPlaceholderText(HAD) as HTMLInputElement[]
+      const kapali = [...(document.querySelector(`[data-bolum="${bolum}"]`) as HTMLElement).querySelectorAll<HTMLInputElement>('[data-alan-kapali] input')]
       expect(kapali.length, bolum).toBeGreaterThan(0)
-      for (const k of kapali) expect(k.disabled, bolum).toBe(true)
+      for (const k of kapali) {
+        expect(k.disabled, bolum).toBe(true)
+        expect(k.getAttribute('placeholder') ?? '', bolum).not.toBe(HAD)
+      }
     }
     for (const ad of ['Teslim', 'En az sipariş', 'Garanti', 'Satış ve fiyat']) expect(screen.getAllByText(ad).length, ad).toBeGreaterThan(0)
   })
@@ -509,15 +513,29 @@ describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
     expect(document.querySelector('[data-alan="tur"]')?.textContent).toContain('Duvar fanı')
     // Alanlar GİRDİ görünümündedir ama yazma yolu olmadığından KAPALI ve "Henüz açık değil" yazar.
     const tip = document.querySelector('[data-bolum="tip"]') as HTMLElement
-    const tipKutulari = within(tip).getAllByPlaceholderText(HAD) as HTMLInputElement[]
+    const kapaliKutular = (kok: HTMLElement): HTMLInputElement[] => [...kok.querySelectorAll<HTMLInputElement>('[data-alan-kapali] input')]
+    const tipKutulari = kapaliKutular(tip)
     expect(tipKutulari).toHaveLength(2)
-    for (const k of tipKutulari) expect(k.disabled).toBe(true)
+    for (const k of tipKutulari) {
+      expect(k.disabled).toBe(true)
+      expect(k.getAttribute('placeholder') ?? '').not.toBe(HAD)
+    }
+    // "Henüz açık değil" alanın içinde değil: ekran okuyucuya görünmez not olarak durur, alana basılınca görünür.
+    const ilkAlan = tip.querySelector('[data-alan-kapali]') as HTMLElement
+    const not = ilkAlan.querySelector('[data-henuz-not]') as HTMLElement
+    expect(not.textContent).toBe(HAD)
+    expect(not.getAttribute('role')).toBeNull()
+    fireEvent.click(ilkAlan.querySelector('[data-henuz-bas]') as HTMLElement)
+    expect(within(ilkAlan).getByRole('status').textContent).toBe(HAD)
     expect(tip.textContent).toContain('Faturalama')
     expect(within(tip).getByLabelText(/^Ürün tipi/)).toBeTruthy()
     const loj = document.querySelector('[data-bolum="lojistik"]') as HTMLElement
-    const lojKutulari = within(loj).getAllByPlaceholderText(HAD) as HTMLInputElement[]
+    const lojKutulari = kapaliKutular(loj)
     expect(lojKutulari).toHaveLength(9)
-    for (const k of lojKutulari) expect(k.disabled).toBe(true)
+    for (const k of lojKutulari) {
+      expect(k.disabled).toBe(true)
+      expect(k.getAttribute('placeholder') ?? '').not.toBe(HAD)
+    }
     for (const ad of ['GTİP', 'Menşei', 'Ağırlık', 'Koli içi', 'Barkod']) expect(within(loj).getByLabelText(new RegExp(`^${ad}`)), ad).toBeTruthy()
   })
 
@@ -591,7 +609,10 @@ describe('sekme gövdeleri (UK-11, UK-14, UK-15, UK-16, UK-23, UK-24)', () => {
     for (const d of dugmeler) expect(d.disabled, d.textContent ?? '').toBe(true)
     const ekle = screen.getByRole('textbox', { name: 'İlişkili ürün ekle' }) as HTMLInputElement
     expect(ekle.disabled).toBe(true)
-    expect(ekle.getAttribute('placeholder')).toBe(HAD)
+    expect(ekle.getAttribute('placeholder') ?? '').not.toBe(HAD)
+    const ekleKutusu = document.querySelector('[data-urun-ekle]') as HTMLElement
+    fireEvent.click(ekleKutusu.querySelector('[data-henuz-bas]') as HTMLElement)
+    expect(within(ekleKutusu).getByRole('status').textContent).toBe(HAD)
   })
 
   it('İlişkiler: kayıt yok ≠ okunamadı ≠ yetkisiz (HL-3, HL-4)', () => {

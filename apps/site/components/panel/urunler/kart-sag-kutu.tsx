@@ -65,15 +65,17 @@ interface SatirProps {
   eksik?: string
   /** Ölçülemeyen eksik satırı (`data-olculemedi`): kaynak yok, "n eksik" sayısına girmez. */
   olculemedi?: boolean
+  /** "Düzelt →" gibi uyarı rengindeki eylem değeri (şablon: Eksik bilgiler satırları başlıkla aynı uyarı rengi). */
+  uyari?: boolean
 }
 
 /** Kart satırı: `ad … değer`; `onClick` verilirse tüm satır düğmedir, değerin sonuna "→" gelir (basma alanı `--hedef-dokunma` görünmez katman). */
-function Satir({ ad, deger, onClick, durum, id, eksik, olculemedi }: SatirProps) {
+function Satir({ ad, deger, onClick, durum, id, eksik, olculemedi, uyari }: SatirProps) {
   const veri = { 'data-bag': id, 'data-durum': durum, 'data-eksik': eksik, 'data-olculemedi': olculemedi === true ? '' : undefined }
   const ic = (
     <>
       <span style={{ minWidth: 0, color: 'hsl(var(--text-body))', textAlign: 'left', overflowWrap: 'anywhere' }}>{ad}</span>
-      <span style={{ flex: 'none', fontWeight: 600, color: onClick === undefined ? 'hsl(var(--text-strong))' : 'hsl(var(--primary-navy))', fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
+      <span style={{ flex: 'none', fontWeight: 600, color: onClick === undefined ? 'hsl(var(--text-strong))' : uyari === true ? uyariRengi : 'hsl(var(--primary-navy))', fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
         {deger}
         {onClick === undefined ? '' : ' \u2192'}
       </span>
@@ -81,7 +83,7 @@ function Satir({ ad, deger, onClick, durum, id, eksik, olculemedi }: SatirProps)
   )
   if (onClick === undefined) {
     return (
-      <li {...veri} style={satirStili}>
+      <li {...veri} style={{ ...satirStili, minHeight: 'calc(var(--kontrol-36) + var(--cizgi-ince))' }}>
         {ic}
       </li>
     )
@@ -152,7 +154,8 @@ function Kutu({ kimlik, baslik, sag, sagOznitelik, uyari = false, children }: Ku
   )
 }
 
-const liste: CSSProperties = { margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column' }
+/** Satır aralığı şablon ölçümüdür (1366: düğme satırı 32 yüksek, adım 36; sayı satırı 37 yüksek, adım 41; başlıktan sonra 10). */
+const liste: CSSProperties = { margin: 0, padding: 'var(--bosluk-4) 0 0', listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }
 
 export function SagKutu({ kart, metin, onSekme, iliski, teknikIlkUc, olcumEk }: Props) {
   const M = (k: string): string => metin[k] ?? ''
@@ -174,14 +177,14 @@ export function SagKutu({ kart, metin, onSekme, iliski, teknikIlkUc, olcumEk }: 
       >
         <ul style={liste}>
           {eksik.map((e) => (
-            <Satir key={e.id} eksik={e.id} ad={M(`pk.e-${e.id}`)} deger={M('kk.duzelt')} onClick={() => onSekme(e.sekme)} />
+            <Satir key={e.id} eksik={e.id} uyari ad={M(`pk.e-${e.id}`)} deger={M('kk.duzelt')} onClick={() => onSekme(e.sekme)} />
           ))}
           {(['tedarik', 'gtip'] as const).map((id) => {
             const ek = ekEksik.find((x) => x.id === id)
             return ek === undefined ? (
               <Satir key={id} eksik={id} olculemedi ad={M(`pk.e-${id}`)} deger={HAD} />
             ) : (
-              <Satir key={id} eksik={id} ad={M(`pk.e-${id}`)} deger={M('kk.duzelt')} onClick={() => onSekme(ek.sekme)} />
+              <Satir key={id} eksik={id} uyari ad={M(`pk.e-${id}`)} deger={M('kk.duzelt')} onClick={() => onSekme(ek.sekme)} />
             )
           })}
         </ul>

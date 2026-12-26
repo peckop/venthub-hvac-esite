@@ -18,7 +18,7 @@ export const ORNEK_KART_SKULARI = {
   merkezi: 'ORNEK-A1-100',
   /**
    * Prototip eşdeğeri (URN-404 yan yana ölçüm): `PanelUrun.dc.html`'in katalog ürünü AVE-13034, prototip katalog kaydı `katalog-2026-10-04.json` `urun["AVE-13034"]` ile AYNI değerlerle
-   * (ad, seri, marka, teknik değerler, net fiyat). Yalnız ürün kartı ölçüm rotasında vardır (`urunKartiOlcumVerisi`); ortak ölçüm verisine (Ürünler, Görseller listeleri) EKLENMEZ.
+   * (ad, seri, marka, teknik değerler; satış fiyatı prototipte "–" olduğundan YOK). Yalnız ürün kartı ölçüm rotasında vardır (`urunKartiOlcumVerisi`); ortak ölçüm verisine (Ürünler, Görseller listeleri) EKLENMEZ.
    */
   prototip: 'AVE-13034',
 } as const
@@ -115,10 +115,10 @@ export function urunKartiTablolari(kiraciId: string): Readonly<Record<string, re
   }
 }
 
-/** Ortak liste (`ornek-veri.ts` `PROTOTIP_MODELLER`) AVE-13034'ü zaten taşır (`pm-1`): kart ayrı bir satır EKLEMEZ, o satırın kimliğini kullanır ve eksik alanları (fiyat) üstüne koyar. */
+/** Ortak liste (`ornek-veri.ts` `PROTOTIP_MODELLER`) AVE-13034'ü zaten taşır (`pm-1`): kart ayrı bir satır EKLEMEZ, o satırın kimliğini kullanır. */
 const AVE_MODEL_ID = 'pm-1'
 
-/** Prototip katalog kaydı AVE-13034 (`katalog-2026-10-04.json`): adı, serisi, markası, teknik değerleri (`t`) ve net fiyatı (`p[0]`, KDV hariç) AYNIDIR; stok ve ilişki verisi prototipte de yoktur. */
+/** Prototip katalog kaydı AVE-13034 (`katalog-2026-10-04.json`): adı, serisi, markası, teknik değerleri (`t`) AYNIDIR (satış fiyatı prototipte "–": örnekte fiyat YOK); stok ve ilişki verisi prototipte de yoktur. */
 const AVE_MODEL: PanelSatir = {
   id: AVE_MODEL_ID,
   aile_id: 'pa-1',
@@ -139,9 +139,6 @@ const AVE_MODEL: PanelSatir = {
   updated_at: GUNCELLEME,
 }
 
-/** Prototipin net (KDV hariç) liste fiyatı (`katalog-2026-10-04.json` `urun["AVE-13034"].p[0]`); ortak satırda fiyat yoktur, yalnız kart okuması bunu üstüne koyar. */
-const AVE_FIYAT = { min: 43925.11, max: 43925.11, para_birimi: 'TRY' } as const
-
 /** Prototip katalog kaydının tek fotoğrafı (`g[0]`); yol medya adresi kısıtına uyar. */
 const AVE_FOTO = 'https://medya.venthub.com.tr/urun/5da7ffe7a72f2ab1.webp'
 
@@ -157,23 +154,14 @@ const AVE_OZELLIKLERI = [
 
 const islevMi = (x: unknown): x is ListeIslevi => typeof x === 'function'
 
-/** Kart SKU çözümlemesi (`p_sirala = sku`, `p_boyut = 200`) için ortak listedeki AVE-13034 satırının üstüne prototip fiyatını koyar (satır eklenmez, iki kez görünmez). */
-function fiyatiTamamla(taban: ListeIslevi): ListeIslevi {
-  return (arguman) => {
-    const yanit = taban(arguman)
-    if (arguman.p_sirala !== 'sku' || arguman.p_boyut !== 200 || !nesneMi(yanit) || !Array.isArray(yanit.satirlar)) return yanit
-    return { ...yanit, satirlar: (yanit.satirlar as unknown[]).map((x) => (nesneMi(x) && x.sku === ORNEK_KART_SKULARI.prototip ? { ...x, fiyat: AVE_FIYAT } : x)) }
-  }
-}
-
 /**
- * Ürün kartı ölçüm rotasının VERİSİ (URN-404): ortak ölçüm verisi + prototip eşdeğeri AVE-13034 (ortak listedeki satır; fiyatı kart üstüne koyar). Eklenenler yalnız kart okumalarının bulduğu yerlerdedir: kart SKU çözümleme listesindeki fiyat, model okuma RPC'si,
+ * Ürün kartı ölçüm rotasının VERİSİ (URN-404): ortak ölçüm verisi + prototip eşdeğeri AVE-13034 (ortak listedeki satır). Satış fiyatı prototipte "–" olduğundan örnek veriye fiyat EKLENMEZ (OPS kararı 26 Aralık);
+ * gerçek yolda fiyat varsa kart gösterir. Eklenenler yalnız kart okumalarının bulduğu yerlerdedir: model okuma RPC'si,
  * görsel galerisi, teknik özellik sözlüğü ve tür satırı. Ortak ölçüm verisi (`PANEL_OLCUM_VERISI`) DEĞİŞMEZ: Ürünler listesi, Görseller ve Teknik alanlar ekranlarının sayıları ve ORNEK-A1-100'ün
  * komşuları aynen kalır (AVE-13034 `katalog_model` tablosuna girmez: komşu okuması onu yalnız kendi kartında "sonraki: ORNEK-A1-100" olarak görür).
  */
 export function urunKartiOlcumVerisi(taban: PanelOlcumVerisi): PanelOlcumVerisi {
   const T = taban.kullanici.kiraciId
-  const liste = taban.rpcler.katalog_panel_model_liste
   const oku = taban.rpcler.katalog_panel_model_oku
   const tablo = (ad: string): readonly PanelSatir[] => taban.tablolar[ad] ?? []
   return {
@@ -197,7 +185,6 @@ export function urunKartiOlcumVerisi(taban: PanelOlcumVerisi): PanelOlcumVerisi 
     },
     rpcler: {
       ...taban.rpcler,
-      ...(islevMi(liste) ? { katalog_panel_model_liste: fiyatiTamamla(liste) } : {}),
       ...(islevMi(oku) ? { katalog_panel_model_oku: (arguman: Record<string, unknown>): unknown => (arguman.p_id === AVE_MODEL_ID ? AVE_MODEL : oku(arguman)) } : {}),
     },
   }
@@ -213,8 +200,8 @@ export function urunKartiBosVerisi(veri: PanelOlcumVerisi): PanelOlcumVerisi {
 
 /**
  * Ölçüm EK verisi (yalnız prototip ürünü AVE-13034): prototipte değeri olan ama depoda GERÇEK veri yolu bulunmayan kutular. Değerler `PanelUrun.dc.html` açıkken ölçülen kareden
- * alınmıştır (1366, AVE-13034, veri yüklendikten sonra): Stok, Yolda, Ayrılmış "0 adet", Son alış "–"; Tekliflerde 0, 0, 0; Bağlantılar Ürün ağacı 0, Tedarik 0; Eksik bilgiler "2 eksik"
- * (Tedarikçi / alış fiyatı yok, GTİP yok); Ürün tipi Mamul, Faturalama "Teslim edilen miktar", Satış birimi "adet"; GTİP, Menşei ve Barkod prototipte DEĞER değil ipucudur
+ * alınmıştır (1366, AVE-13034, veri yüklendikten sonra): Stok, Yolda, Ayrılmış "0 adet", Son alış "–"; Tekliflerde 0, 0, 0; Bağlantılar Ürün ağacı 0, Tedarik 0; Eksik bilgiler
+ * (Tedarikçi / alış fiyatı yok, GTİP yok; Satış fiyatı yok karttan hesaplanır, prototipteki "Teknik değer yok" bu örnekte teknik değer olduğundan çıkmaz); Ürün tipi Mamul, Faturalama "Teslim edilen miktar", Satış birimi "adet"; GTİP, Menşei ve Barkod prototipte DEĞER değil ipucudur
  * (8414.59, Ör. Türkiye, 8690000000000), burada da ipucu olarak çizilir. Başka SKU için ek veri yoktur (`undefined`): o kartlar "Henüz açık değil" der. Metinler çağıranın sözlüğünden gelir.
  */
 export function prototipOlcumEki(sku: string, metin: Readonly<Record<string, string>>): OlcumEk | undefined {

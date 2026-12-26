@@ -42,10 +42,6 @@ export interface FormSekmesiProps {
 export interface GenelFormuProps extends FormSekmesiProps {
   seriler: readonly SeriSecenegi[]
   seriDurumu: 'tamam' | 'olculemedi'
-  /** Özellik sözlüğü: merkezi katalog ürününün özet satırlarının adları (Debi, Isıtma gücü...). `null` = okunamadı. */
-  sozluk?: KartSozlugu | null
-  /** Türün liste sütunlarındaki ilk üç alan anahtarı: merkezi katalog ürününün özet satırlarını seçer. */
-  teknikIlkUc?: readonly string[] | null
   /** Ölçüm ek verisi (yalnız ölçüm rotası): veri yolu olmayan Genel alanlarında prototip değeri. Üretimde verilmez. */
   olcumEk?: OlcumEk
 }
@@ -86,17 +82,7 @@ export function GenelFormu(p: GenelFormuProps) {
     </div>
   )
   const merkezi = kart !== null && kaynak === 'unopim'
-  // Özet satırları: Seri, Tür, Marka + türün liste sütunlarındaki ilk üç alanın değeri (adı özellik sözlüğünden; adı çözülemeyen ya da değeri olmayan alan çizilmez).
-  const ozetDegerleri: { anahtar: string; ad: string; deger: string }[] = []
-  if (merkezi && p.sozluk !== undefined && p.sozluk !== null && p.teknikIlkUc !== undefined && p.teknikIlkUc !== null) {
-    for (const anahtar of p.teknikIlkUc.slice(0, 3)) {
-      const s = kart.teknik.find((t) => t.anahtar === anahtar)
-      const ad = teknikGruplari([anahtar], p.sozluk, dil)
-        .flatMap((g) => g.satirlar)
-        .find((r) => r.anahtar === anahtar && r.cozuldu)?.ad
-      if (s !== undefined && ad !== undefined) ozetDegerleri.push({ anahtar, ad, deger: degerYaz(s.deger, dil, M('pk.s-var')) })
-    }
-  }
+  // OPS kararı (URN-404): Genel sekmesinin özet listesi yalnız Seri, Tür, Marka; teknik değerler (debi, güç, uyumlu model) Teknik sekmesindedir.
   const aciklamaVar = kart !== null && (kart.kisaAciklamaTr !== null || kart.kisaAciklamaEn !== null || maddeler.length > 0)
   return (
     <div style={bolumler}>
@@ -116,7 +102,6 @@ export function GenelFormu(p: GenelFormuProps) {
               { anahtar: 'aile_id', ad: M('pu.ek-seri'), deger: kart.seriAd ?? TIRE },
               { anahtar: 'tur', ad: M('pu.tur'), deger: (dil === 'en' ? (kart.turAdEn ?? kart.turAdTr) : kart.turAdTr) ?? TIRE },
               { anahtar: 'marka', ad: M('pu.marka'), deger: kart.markaAd ?? TIRE },
-              ...ozetDegerleri,
             ].map((s) => (
               <div key={s.anahtar} data-alan={s.anahtar} data-yazilabilir="false" style={{ display: 'contents' }}>
                 <dt style={{ color: 'hsl(var(--text-body))', fontWeight: 400 }}>{s.ad}</dt>
