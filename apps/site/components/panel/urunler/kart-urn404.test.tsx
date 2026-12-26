@@ -497,6 +497,39 @@ describe('UK-10 Teknik sekmesi', () => {
     expect(document.body.textContent).not.toContain('ozel_x')
   })
 
+  it('merkezi katalog: satırlar sözlük sirasına göre, gruba bakılmadan; eşitlikte verideki sıra; güç 1000 ve üstü kW (bir ondalık), altı W; doğru "Var"; boş değer çizilmez', () => {
+    const oz = (anahtar: string, etiketTr: string, grup: string, sira: number, birim: string | null = null) => ({ anahtar, etiketTr, etiketEn: etiketTr, grup, birim, sira, yayinda: true })
+    const s = kartSozluguKur({
+      gruplar: [
+        { kod: 'elektrik', etiketTr: 'Elektrik', etiketEn: 'Electrical', sira: 1, yayinda: true },
+        { kod: 'performans', etiketTr: 'Performans', etiketEn: 'Performance', sira: 2, yayinda: true },
+      ],
+      ozellikler: [oz('isitma_w', 'Isıtma gücü', 'performans', 42), oz('debi', 'Nominal debi', 'performans', 11, 'm³/h'), oz('gerilim', 'Besleme gerilimi', 'elektrik', 11, 'V'), oz('faz', 'Faz', 'elektrik', 10), oz('motor_w', 'Motor gücü', 'performans', 50), oz('guc2_w', 'Yedek güç', 'performans', 51), oz('sessiz', 'Sessiz', 'performans', 60), oz('bos', 'Boş', 'performans', 61)],
+      turler: [],
+    })
+    const teknik = [
+      { anahtar: 'isitma_w', deger: { tur: 'sayi' as const, sayi: 6000, birim: null }, ham: 6000 },
+      { anahtar: 'gerilim', deger: { tur: 'sayi' as const, sayi: 380, birim: 'V' }, ham: 380 },
+      { anahtar: 'debi', deger: { tur: 'sayi' as const, sayi: 4000, birim: 'm³/h' }, ham: 4000 },
+      { anahtar: 'faz', deger: { tur: 'sayi' as const, sayi: 3, birim: null }, ham: 3 },
+      { anahtar: 'motor_w', deger: { tur: 'sayi' as const, sayi: 1500, birim: null }, ham: 1500 },
+      { anahtar: 'guc2_w', deger: { tur: 'sayi' as const, sayi: 750.5, birim: null }, ham: 750.5 },
+      { anahtar: 'sessiz', deger: { tur: 'evet' as const }, ham: true },
+    ]
+    ciz(kart({ kaynak: 'unopim', teknik }), {}, { sozluk: s, kaynak: 'unopim' })
+    sekme('Teknik')
+    const salt = document.querySelector('[data-pk-salt="teknik"]') as HTMLElement
+    const metni = salt.textContent ?? ''
+    const sira = ['Faz3', 'Besleme gerilimi380 V', 'Nominal debi4000 m³/h', 'Isıtma gücü6 kW', 'Motor gücü1,5 kW', 'Yedek güç750,5 W', 'SessizVar']
+    let onceki = -1
+    for (const parca of sira) {
+      const i = metni.indexOf(parca)
+      expect(i, parca).toBeGreaterThan(onceki)
+      onceki = i
+    }
+    expect(metni).not.toContain('Boş')
+  })
+
   it('sözlükteki her anahtarın adı varsa ham anahtar notu yazılmaz', () => {
     ciz(kart({ teknik: [{ anahtar: 'debi', deger: { tur: 'sayi', sayi: 1250, birim: 'm3/h' }, ham: [1250, 'm3/h'] }] }), {}, { sozluk })
     sekme('Teknik')

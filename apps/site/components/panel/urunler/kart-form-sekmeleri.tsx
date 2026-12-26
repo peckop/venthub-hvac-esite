@@ -369,7 +369,7 @@ export function SatisFormu(p: FormSekmesiProps) {
         <SectionHeading baslik={M('pk.kural')} alt={M('pk.kural-alt')} />
         <Card>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)', minWidth: 0 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(max(min(100%, var(--kolon-dar)), calc((100% - 2 * var(--bosluk-16)) / 3)), 1fr))', gap: 'var(--form-aralik) var(--bosluk-16)', alignItems: 'end', minWidth: 0 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(max(min(100%, var(--alan-bicim)), calc((100% - 2 * var(--bosluk-16)) / 3)), 1fr))', gap: 'var(--form-aralik) var(--bosluk-16)', alignItems: 'end', minWidth: 0 }}>
               <KapaliAlan ad={M('pk.k-min')} metin={metin} sayisal birim={M('pk.b-adet')} />
               <KapaliAlan ad={M('pk.k-kat')} metin={metin} sayisal birim={M('pk.b-adet')} />
               <KapaliAlan ad={M('pk.k-isk')} metin={metin} sayisal birim="%" yardim={M('yd.isk-ust')} />
@@ -427,6 +427,18 @@ function Pasif({ ad, metin }: { ad: string; metin: UrunKartiMetni }) {
   )
 }
 
+/**
+ * Merkezi katalog satırının görünen değeri (şablon urun-mantik.js:154): güç (`_w` sonekli anahtar, sözlükte birim yok) 1000 ve üstündeyse bir ondalığa yuvarlanıp kW (6000 → "6 kW", 1500 → "1,5 kW"),
+ * altındaysa W; doğru → "Var"; kalanı değer ve birim. Sitenin sözlüğünde `bicim` alanı yok: güç `_w` sonekinden anlaşılır. Yalnız bu kartın biçimidir (ortak yardımcı değişmedi).
+ */
+function saltDeger(anahtar: string, d: TeknikDeger, sozlukBirimi: string | null, dil: Dil, evet: string): string {
+  if (d.tur === 'sayi' && d.birim === null && (sozlukBirimi ?? '') === '' && /_w$/.test(anahtar)) {
+    const yer = dil === 'en' ? 'en-GB' : 'tr-TR'
+    return d.sayi >= 1000 ? `${new Intl.NumberFormat(yer, { useGrouping: false, maximumFractionDigits: 1 }).format(Math.round(d.sayi / 100) / 10)} kW` : `${degerYaz(d, dil, evet)} W`
+  }
+  return degerYaz(d, dil, evet)
+}
+
 function degerYaz(d: TeknikDeger, dil: Dil, evet: string): string {
   if (d.tur === 'evet') return evet
   if (d.tur === 'metin') return d.metin
@@ -457,12 +469,17 @@ export function TeknikFormu(p: TeknikFormuProps) {
   // Merkezi KATALOG ürünü (şablon `data-pk-salt="teknik"`): başlık + "VentHub kataloğundan gelir; firmada değiştirilmez." alt yazısı + düz, salt-okunur satır listesi (SpecGrid liste kipi).
   // Gruplu form (UK-10) yalnız firmanın KENDİ ürününde kalır.
   if (kart !== null && kart.kaynak === 'unopim') {
-    // Sıra verinin sırasıdır (şablon da böyle); adı sözlükten çözülemeyen anahtar çizilmez (ham anahtar görünmez).
+    // Şablon (urun-mantik.js:154): satırlar özellik sözlüğündeki `sira`ya göre küçükten büyüğe, gruba bakılmadan; eşitlikte verideki sıra (kararlı). Adı sözlükten çözülemeyen anahtar çizilmez.
     const adlar = new Map(gruplar.flatMap((g) => g.satirlar.map((gs) => [gs.anahtar, gs.ad] as const)))
-    const salt = satirlar.flatMap((s) => {
-      const ad = adlar.get(s.anahtar)
-      return ad === undefined ? [] : [{ ad, v: degerYaz(s.deger, dil, M('pk.s-var')) }]
-    })
+    const siralar = new Map((sozluk?.alanlar ?? []).map((al) => [al.anahtar, al] as const))
+    const salt = satirlar
+      .flatMap((s) => {
+        const ad = adlar.get(s.anahtar)
+        const alan = siralar.get(s.anahtar)
+        return ad === undefined || alan === undefined ? [] : [{ ad, sira: alan.sira, v: saltDeger(s.anahtar, s.deger, alan.birim, dil, M('pk.s-var')) }]
+      })
+      .sort((x, y) => x.sira - y.sira)
+      .map(({ ad, v }) => ({ ad, v }))
     return (
       <section style={satisKutusu} aria-label={M('pk.teknik')} data-pk-salt="teknik">
         <SectionHeading baslik={M('pk.teknik')} alt={M('pk.merkezi-salt')} />

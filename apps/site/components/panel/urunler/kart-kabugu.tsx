@@ -674,7 +674,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
           // Şablon: sağ sütun `1 1 280`, yapışkan, solunda ince çizgi ve 16 dolgu; "›" daraltma düğmesi çizginin üstünde ortalıdır (36x36, dar ekranda yok).
           <div
             data-kart-sag-sutun=""
-            style={dar || !yanSutun ? { gridColumn: 1, gridRow: 4, minWidth: 0 } : { gridColumn: 2, gridRow: 3, minWidth: 0, position: 'sticky', top: 'var(--bosluk-16)', paddingLeft: 'var(--bosluk-16)', borderLeft: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', boxSizing: 'border-box' }}
+            style={dar || !yanSutun ? { gridColumn: 1, gridRow: 4, minWidth: 0, paddingLeft: 'var(--bosluk-16)', borderLeft: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', boxSizing: 'border-box' } : { gridColumn: 2, gridRow: 3, minWidth: 0, position: 'sticky', top: 'var(--bosluk-16)', paddingLeft: 'var(--bosluk-16)', borderLeft: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', boxSizing: 'border-box' }}
           >
             {dar ? null : (
               <button

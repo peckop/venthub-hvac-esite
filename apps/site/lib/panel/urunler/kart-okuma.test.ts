@@ -128,13 +128,13 @@ describe('kartCoz: RPC satırı → görünüm modeli (VB-1..VB-14)', () => {
     expect(k?.guncelleme).not.toBe(new Date(DAMGA).toISOString())
   })
 
-  it('teknik: dolu değerler ham anahtarla, anahtara göre sıralı; boş metin ve false listelenmez (K7)', () => {
+  it('teknik: dolu değerler ham anahtarla, verideki sırayla (sıralama sözlük sirasıyla kartta yapılır); boş metin ve false listelenmez (K7)', () => {
     const k = kartCoz(modelSatiri(), satirTipli())
     expect(k?.teknik).toEqual([
       { anahtar: 'debi', deger: { tur: 'sayi', sayi: 1250, birim: 'm3/h' }, ham: [1250, 'm3/h'] },
+      { anahtar: 'ses_db', deger: { tur: 'sayi', sayi: 34, birim: null }, ham: 34 },
       { anahtar: 'ip', deger: { tur: 'metin', metin: 'IP44' }, ham: 'IP44' },
       { anahtar: 'kanatli', deger: { tur: 'evet' }, ham: true },
-      { anahtar: 'ses_db', deger: { tur: 'sayi', sayi: 34, birim: null }, ham: 34 },
     ])
   })
 

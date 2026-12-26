@@ -65,7 +65,7 @@ function teknikDegeri(ham: unknown): TeknikDeger | null {
 function teknikCoz(ham: unknown): TeknikSatiri[] {
   if (!nesneMi(ham)) return []
   const satirlar: TeknikSatiri[] = []
-  for (const anahtar of Object.keys(ham).sort()) {
+  for (const anahtar of Object.keys(ham)) {
     const deger = teknikDegeri(ham[anahtar])
     if (deger !== null) satirlar.push({ anahtar, deger, ham: ham[anahtar] })
   }

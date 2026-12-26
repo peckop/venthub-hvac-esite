@@ -29,7 +29,7 @@ describe('kart okuma RPC\'si (katalog_panel_model_oku) ve liste çözümlemesi',
     expect({ tur: k.turAdTr, turEn: k.turAdEn }).toEqual({ tur: 'Örnek Kanal Fanları', turEn: 'Example Duct Fans' })
     expect(k.kisaAciklamaTr).toBe('Kanal tipi montaja uygun, düşük gürültülü örnek fan.')
     expect(k.maddeler).toEqual({ bicim: 'dizi', maddeler: ['Düşük gürültülü çalışma', 'Kanal tipi montaj'] })
-    expect(k.teknik.map((t) => t.anahtar)).toEqual(['basinc', 'cap', 'debi', 'ip_sinifi'])
+    expect(k.teknik.map((t) => t.anahtar)).toEqual(['debi', 'basinc', 'cap', 'ip_sinifi']) // kayıttaki sıra korunur; görünür sıra özellik sözlüğü sira'sındandır
   })
 
   it('merkezi katalog ürünü kaynak unopim okunur; kısa açıklaması ve maddesi yoktur', async () => {
