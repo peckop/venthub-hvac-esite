@@ -50,10 +50,12 @@ export const KART_ANAHTARLARI = [
   'pu.tur', 'pu.ek-yeni-seri', 'pk.yeni-marka', 'pk.talep', 'pk.oz-ekle',
   'pk.tip-not', 'pn.diger-islemler', 'pk.b-kg', 'pk.b-adet', 'ds.birim-cap', 'pn.kutu', 'pn.kutu-ac', 'pn.kutu-daralt', 'pk.tip-mamul', 'pk.fat-pol-teslim', 'pk.lj-mensei-ipucu', 'yd.fat-pol', 'yd.gtip', 'yd.mensei',
   'pk.tip-alt', 'pk.fat-pol', 'pk.lojistik', 'pk.lojistik-alt', 'pk.lj-birim', 'pk.lj-gtip', 'pk.lj-mensei', 'pk.lj-agirlik', 'pk.lj-en', 'pk.lj-boy', 'pk.lj-yukseklik', 'pk.lj-koli', 'lc.barkod',
-  'pk.gorseller', 'pk.gorsel-alt', 'pk.gorsel-ekle', 'pk.belgeler', 'pk.belge-alt', 'pk.belge-ekle',
+  'pk.gorseller', 'pk.gorsel-alt', 'pk.gorsel-ozet', 'pk.gorsel-ekle', 'pk.belgeler', 'pk.belge-alt', 'pk.belge-ekle',
   'pk.satis', 'pk.stok', 'pk.teslim', 'pk.min', 'pk.birim', 'pk.garanti', 'pk.seri-takip', 'pk.bakim', 'pk.carpan', 'pk.alis-birim', 'pk.alis-carpan', 'pk.kademe',
   'tk.a-para', 'pk.fiyat', 'pk.fiyat-not', 'pk.fiyat-not-merkezi', 'pk.kural', 'pk.kural-alt', 'pk.k-min', 'pk.k-kat', 'pk.k-isk', 'pk.k-kapali',
-  'pk.o-satis', 'pk.o-alis', 'pk.o-marj', 'pk.td-ekle', 'pk.tedarik-alt', 'pk.agac-alt', 'pk.ag-ekle', 'pk.ag-miktar',
+  'yd.isk-ust', 'pk.carpan-ac', 'pk.alis-carpan-ac', 'pk.bakim-ac', 'pk.kademe-ac', 'pk.gun', 'pk.yil', 'pk.ay', 'pk.s-yok', 'pk.s-adet', 'pk.adet', 'pk.b2-adet', 'pk.alis-birim-yok',
+  'pf.fiyat', 'pf.para', 'pf.p-TRY', 'pf.p-USD', 'pf.p-EUR', 'pf.fiyat-kdv', 'pf.kdv-haric', 'pf.kdv-dahil',
+  'pk.o-satis', 'pk.o-alis', 'pk.o-marj', 'pk.td-ekle', 'pk.il-ipucu', 'tk.sa-urun', 'pk.tedarik-bos', 'pk.tedarik-alt', 'pk.agac-alt', 'pk.ag-ekle', 'pk.ag-miktar',
 ] as const
 
 /** Prototipte karşılığı olmayan anahtarlar (sözlüğe girene dek). TR ve EN anahtar kümeleri eşittir (test). */

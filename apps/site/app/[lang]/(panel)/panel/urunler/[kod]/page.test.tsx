@@ -186,7 +186,7 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
     expect(document.querySelectorAll('[data-ozet-liste] [data-alan][data-yazilabilir="false"]').length).toBe(3)
     fireEvent.click(screen.getByRole('tab', { name: 'Satış ve fiyat' }))
     expect(yazilabilir()).toEqual(['durum', 'kdv_orani', 'teklif_modu'])
-    expect(document.querySelector('[data-bolum="satis"]')?.textContent).toContain('firmaya aittir')
+    expect(document.querySelector('[data-bolum="firma"]')?.textContent).toContain('firmaya aittir')
   })
 
   it('Genel (merkezi katalog): Seri, Tür, Marka özet satırları; ürün kodu, model adı ve durum formu yok; açıklama verisi varsa okunur (EV-12)', async () => {
@@ -265,7 +265,8 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
       expect(within(panel).getAllByRole('heading', { name: baslik }).length, ad).toBeGreaterThan(0)
       // kapalı alanlar girdi görünümünde, ipucu placeholder'dadır; metin düğümü olmayabilir
       const kapali = panel.querySelectorAll('[data-henuz-acik], input[placeholder="Henüz açık değil"], textarea[placeholder="Henüz açık değil"]').length
-      expect(kapali + within(panel).queryAllByText('Henüz açık değil').length, ad).toBeGreaterThan(0)
+      // Görseller ve belgeler merkezi katalog ürününde salt okunur özettir (şablon `data-pk-salt="gorsel"`): ekleme kutusu yok, "Henüz açık değil" da yok.
+      expect(kapali + within(panel).queryAllByText('Henüz açık değil').length + panel.querySelectorAll('[data-pk-salt]').length, ad).toBeGreaterThan(0)
     }
   })
 

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ToastBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { urunKartiMetniDilden } from '@/app/[lang]/(panel)/panel/urunler/[kod]/metin-dilden'
 import type { KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
 import { kartSozluguKur } from '@/lib/panel/urunler/kart-sozluk'
@@ -429,11 +430,11 @@ describe('UK-13 Satış ve fiyat', () => {
     sekme('Satış ve fiyat')
     expect((screen.getByLabelText(/KDV oranı/) as HTMLInputElement).value).toBe('20')
     // Okunan liste fiyatı KAPALI girdide gösterilir (yazma Fiyatlar ekranının işi); yazma yolu olmayan alanlar kapalı girdi + "Henüz açık değil".
-    const fiyat = document.querySelector('[data-bolum="fiyat"]') as HTMLElement
+    const fiyat = document.querySelector('[data-bolum="satis"] [data-alan="fiyat"]') as HTMLElement
     const fiyatKutusu = within(fiyat).getByDisplayValue('₺1.250') as HTMLInputElement
     expect(fiyatKutusu.disabled).toBe(true)
     // OPS (URN-404): alan şablondaki gibi BOŞ ve altı çizilidir, "Henüz açık değil" alanın içine yazılmaz (yer tutucu yok); yalnız basınca alanın altında görünür.
-    for (const bolum of ['satis', 'fiyat', 'kural']) {
+    for (const bolum of ['satis', 'kural']) {
       const kapali = [...(document.querySelector(`[data-bolum="${bolum}"]`) as HTMLElement).querySelectorAll<HTMLInputElement>('[data-alan-kapali] input')]
       expect(kapali.length, bolum).toBeGreaterThan(0)
       for (const k of kapali) {
@@ -485,8 +486,14 @@ describe('UK-10 Teknik sekmesi', () => {
     cleanup()
     ciz(kart({ kaynak: 'unopim' }), {}, { sozluk, kaynak: 'unopim' })
     sekme('Teknik')
-    expect(document.querySelector('[data-teknik="debi"] dt')?.textContent).toBe('Hava debisi')
-    expect(document.querySelector('[data-teknik="debi"] dd')?.textContent).toContain('1.250')
+    // Merkezi katalog ürünü: düz salt-okunur liste ("VentHub kataloğundan gelir; firmada değiştirilmez."), grup başlığı, giriş kutusu ve "Özellik ekle" yok.
+    const salt = document.querySelector('[data-pk-salt="teknik"]') as HTMLElement
+    expect(salt.textContent).toContain('VentHub kataloğundan gelir; firmada değiştirilmez.')
+    expect(salt.textContent).toContain('Hava debisi')
+    expect(salt.textContent).toContain('1.250')
+    expect(document.querySelector('[data-teknik-grup]')).toBeNull()
+    expect(document.querySelector('[data-bolum="ek-ozellik"]')).toBeNull()
+    expect(salt.querySelector('input')).toBeNull()
     expect(document.body.textContent).not.toContain('ozel_x')
   })
 
@@ -617,9 +624,9 @@ describe('sekme gövdeleri (UK-11, UK-14, UK-15, UK-16, UK-23, UK-24)', () => {
     // Kaldır düğmeleri (iki satır) pasif; ekleme kutusu (ProductQuickAdd karşılığı) kapalı girdi: yazma yolu yok.
     const dugmeler = screen.getAllByRole('button') as HTMLButtonElement[]
     expect(dugmeler.length).toBeGreaterThanOrEqual(2)
-    for (const d of dugmeler) expect(d.disabled, d.textContent ?? '').toBe(true)
-    const ekle = screen.getByRole('textbox', { name: 'İlişkili ürün ekle' }) as HTMLInputElement
-    expect(ekle.disabled).toBe(true)
+    for (const d of dugmeler) expect(d.matches(':disabled'), d.textContent ?? '').toBe(true)
+    const ekle = screen.getByRole('combobox', { name: 'İlişkili ürün ekle' }) as HTMLInputElement
+    expect(ekle.matches(':disabled')).toBe(true)
     expect(ekle.getAttribute('placeholder') ?? '').not.toBe(HAD)
     const ekleKutusu = document.querySelector('[data-urun-ekle]') as HTMLElement
     fireEvent.click(ekleKutusu.querySelector('[data-henuz-bas]') as HTMLElement)
@@ -675,16 +682,15 @@ describe('sekme gövdeleri (UK-11, UK-14, UK-15, UK-16, UK-23, UK-24)', () => {
     expect(document.querySelector('[data-alt-kutular]')).toBeNull()
   })
 
-  it('Görseller ve belgeler, Tedarik ve Ürün ağacı: yerinde, düğmeler ve ekleme kutuları pasif, her biri "Henüz açık değil"', () => {
+  it('Görseller ve belgeler (kendi ürünü) ve Ürün ağacı: yerinde, düğmeler ve ekleme kutuları pasif, her biri "Henüz açık değil"', () => {
     for (const govde of [
       <GorselSekmesi key="g" metin={metin} dil="tr" />,
-      <TedarikSekmesi key="t" kart={kart()} metin={metin} dil="tr" />,
       <AgacSekmesi key="a" metin={metin} dil="tr" />,
     ]) {
       cleanup()
       render(govde)
       expect(document.body.textContent).toContain(HAD)
-      for (const d of screen.queryAllByRole('button') as HTMLButtonElement[]) expect(d.disabled, d.textContent ?? '').toBe(true)
+      for (const d of screen.queryAllByRole('button') as HTMLButtonElement[]) expect(d.matches(':disabled'), d.textContent ?? '').toBe(true)
       for (const t of screen.queryAllByRole('textbox') as HTMLInputElement[]) expect(t.disabled, t.getAttribute('placeholder') ?? '').toBe(true)
     }
   })
@@ -698,10 +704,32 @@ describe('sekme gövdeleri (UK-11, UK-14, UK-15, UK-16, UK-23, UK-24)', () => {
     expect(document.querySelector('[data-gorsel-izgara]')).toBeNull()
   })
 
-  it('Tedarik özeti: satış fiyatı okunur, alış fiyatı ve marj "Henüz açık değil"', () => {
-    render(<TedarikSekmesi kart={kart()} metin={metin} dil="tr" />)
+  it('Tedarik özeti: satış fiyatı okunur, alış fiyatı ve marj "–" (şablon); "Henüz açık değil" yalnız Tedarikçi ekle\'ye basınca bildirim olur', () => {
+    const goster = vi.fn()
+    render(
+      <ToastBaglam.Provider value={{ goster }}>
+        <TedarikSekmesi kart={kart()} metin={metin} dil="tr" />
+      </ToastBaglam.Provider>,
+    )
     const ozet = document.querySelector('[data-kayit-ozet]') as HTMLElement
     expect(within(ozet).getByText('₺1.250')).toBeTruthy()
-    expect(within(ozet).getAllByText(HAD)).toHaveLength(2)
+    expect(within(ozet).getAllByText('–')).toHaveLength(2)
+    expect(document.body.textContent).not.toContain(HAD)
+    expect(document.body.textContent).toContain('Tedarikçi yok. Eklenince alış fiyatı ve kâr oranı görünür.')
+    fireEvent.click(screen.getByRole('button', { name: 'Tedarikçi ekle' }))
+    expect(goster).toHaveBeenCalledWith({ metin: HAD })
+  })
+
+  it('Görseller (merkezi katalog ürünü): "VentHub kataloğundan gelir" notu, "{g} fotoğraf · {b} belge" özeti ve küçük resimler; ekleme düğmesi yok', () => {
+    const adres = 'https://medya.venthub.com.tr/model/fan-1.jpg'
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" merkezi gorsel={{ durum: 'tamam', gorseller: [{ adres, altTr: 'Fan 1', altEn: null }] }} />)
+    const salt = document.querySelector('[data-pk-salt="gorsel"]') as HTMLElement
+    expect(salt.textContent).toContain('VentHub kataloğundan gelir; firmada değiştirilmez.')
+    expect(salt.querySelector('[data-gorsel-ozet]')?.textContent).toBe('1 fotoğraf · 0 belge')
+    expect(salt.querySelectorAll('[data-gorsel-izgara] img')).toHaveLength(1)
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
+    cleanup()
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" merkezi gorsel={{ durum: 'olculemedi' }} />)
+    expect(document.querySelector('[data-gorsel-ozet]')).toBeNull()
   })
 })

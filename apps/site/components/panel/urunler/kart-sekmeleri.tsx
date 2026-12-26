@@ -45,15 +45,7 @@ export const dl = { margin: 0, display: 'flex', flexDirection: 'column', gap: 'v
 export const alanIzgarasi = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, var(--kolon-dar)), 1fr))', gap: 'var(--bosluk-12) var(--bosluk-16)', minWidth: 0 } as const
 
 export { KapaliAlan }
-
-/** Ürün ekleme kutusu (ProductQuickAdd karşılığı): arama kutusu görünümünde, kapalı ve "Henüz açık değil" yazar (İlişkili ürün ekle, Bileşen ekle). */
-export function UrunAramaKutusu({ ad, metin }: { ad: string; metin: UrunKartiMetni }) {
-  return (
-    <div data-urun-ekle="" style={{ maxWidth: 'var(--ayar-kontrol-genis, 480px)' }}>
-      <KapaliAlan ad={ad} metin={metin} />
-    </div>
-  )
-}
+export { UrunAramaKutusu } from './urun-arama-kutusu'
 
 /**
  * Özet fotoğrafı (UK-3; şablon `data-urun-foto`): görsel okunduysa 4:3 ana görsel + küçük görsel şeridi, yoksa çizilmez. Fotoğraf yoksa eksik notu `OzetStok`ta yazar.

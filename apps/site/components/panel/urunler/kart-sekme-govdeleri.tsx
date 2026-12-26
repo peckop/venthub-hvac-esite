@@ -14,7 +14,8 @@ import type { KartIliskiOkuma, KartIliskisi } from '@/lib/panel/urunler/kart-ili
 import type { UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
 
 import type { UrunKartiMetni } from './kart-metin'
-import { kutu, UrunAramaKutusu } from './kart-sekmeleri'
+import { HenuzDugmesi } from './henuz-dugmesi'
+import { kutu, TIRE, UrunAramaKutusu } from './kart-sekmeleri'
 
 /**
  * Ürün kartı FORMSUZ sekme gövdeleri ve sekme altı kutu (URN-404; UK-11, UK-14..UK-17, UK-23, UK-24; VB-5, VB-10, VB-11, VB-20, EV-3..EV-9, EV-13, EV-14).
@@ -34,6 +35,9 @@ const TUR_ANAHTARI: Readonly<Record<IliskiTuru, string>> = {
   yedek: 'pk.il-yedek',
   uyumsuz: 'pk.il-uyumsuz',
 }
+
+/** Sekme bölümü: başlık ile içerik arası 14 (şablon `gap:var(--bosluk-14)`). */
+const bolumKutusu = { ...kutu, gap: 'var(--bosluk-14)' } as const
 
 const M = (metin: UrunKartiMetni, k: string): string => metin[k] ?? ''
 
@@ -63,20 +67,43 @@ function Bolum({ baslik, alt, children }: { baslik: string; alt?: string; childr
  * UK-11 (VB-10, VB-11, EV-3, EV-4): Görseller ve belgeler. Okunan fotoğraflar küçük resim ızgarası olarak gösterilir (şablon `gorselSalt`); fotoğraf ekleme ve belge yazma yolu yok:
  * düğmeler yerinde pasif. Görsel okunamadıysa ızgara çizilmez (yanlış "fotoğraf yok" denmez).
  */
-export function GorselSekmesi({ metin, gorsel = { durum: 'bos' }, ad = '' }: Ortak & { gorsel?: KartGorselOkuma; ad?: string }) {
+export function GorselSekmesi({ metin, gorsel = { durum: 'bos' }, ad = '', merkezi = false }: Ortak & { gorsel?: KartGorselOkuma; ad?: string; merkezi?: boolean }) {
   const gorseller = gorsel.durum === 'tamam' ? gorsel.gorseller : []
+  const izgara =
+    gorseller.length === 0 ? null : (
+      <ul data-gorsel-izgara="" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-8)' }}>
+        {gorseller.map((g, i) => (
+          <li key={`${i}-${g.adres}`} style={{ aspectRatio: '1', display: 'grid', placeItems: 'center', overflow: 'hidden', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-card))' }}>
+            <img src={g.adres} alt={g.altTr ?? g.altEn ?? ad} width={120} height={120} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+          </li>
+        ))}
+      </ul>
+    )
+  // Merkezi KATALOG ürünü (şablon `data-pk-salt="gorsel"`): başlık + "VentHub kataloğundan gelir; firmada değiştirilmez." + "{g} fotoğraf · {b} belge" özeti + küçük resimler; ekleme düğmesi yok.
+  // Belge için okuma yolu yok: sayı 0 yazılır (okunan belge yok); fotoğraf okunamadıysa özet çizilmez (yanlış sayı denmez).
+  if (merkezi) {
+    return (
+      <div style={kutu} data-sekme-yok="">
+        <section style={bolumKutusu} aria-label={M(metin, 'pk.gorseller')} data-pk-salt="gorsel">
+          <SectionHeading baslik={M(metin, 'pk.gorseller')} alt={M(metin, 'pk.merkezi-salt')} />
+          <Card>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+              {gorsel.durum !== 'tamam' ? null : (
+                <p data-gorsel-ozet="" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
+                  {M(metin, 'pk.gorsel-ozet').replace('{g}', String(gorseller.length)).replace('{b}', '0')}
+                </p>
+              )}
+              {izgara}
+            </div>
+          </Card>
+        </section>
+      </div>
+    )
+  }
   return (
     <div style={kutu} data-sekme-yok="">
       <Bolum baslik={M(metin, 'pk.gorseller')} alt={M(metin, 'pk.gorsel-alt')}>
-        {gorseller.length === 0 ? null : (
-          <ul data-gorsel-izgara="" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-8)' }}>
-            {gorseller.map((g, i) => (
-              <li key={`${i}-${g.adres}`} style={{ aspectRatio: '1', display: 'grid', placeItems: 'center', overflow: 'hidden', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-card))' }}>
-                <img src={g.adres} alt={g.altTr ?? g.altEn ?? ad} width={120} height={120} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
-              </li>
-            ))}
-          </ul>
-        )}
+        {izgara}
         <div>
           <PasifDugme ad={M(metin, 'pk.gorsel-ekle')} metin={metin} />
         </div>
@@ -101,21 +128,22 @@ export function TedarikSekmesi({ kart, metin, dil }: Ortak & { kart: UrunKarti |
   const HAD = M(metin, 'pu.henuz-acik-degil')
   return (
     <div style={kutu} data-sekme-yok="">
-      <section style={kutu} aria-label={M(metin, 'pk.s-tedarik')}>
+      <section style={bolumKutusu} aria-label={M(metin, 'pk.s-tedarik')}>
         <SectionHeading baslik={M(metin, 'pk.s-tedarik')} alt={M(metin, 'pk.tedarik-alt')} />
         <RecordSummary
           etiket={M(metin, 'pk.s-tedarik')}
           ogeler={[
-            { ad: M(metin, 'pk.o-satis'), deger: (kart === null ? null : fiyatYaz(kart.fiyat, dil)) ?? HAD },
-            { ad: M(metin, 'pk.o-alis'), deger: HAD },
-            { ad: M(metin, 'pk.o-marj'), deger: HAD },
+            { ad: M(metin, 'pk.o-satis'), deger: (kart === null ? null : fiyatYaz(kart.fiyat, dil)) ?? TIRE },
+            { ad: M(metin, 'pk.o-alis'), deger: TIRE },
+            { ad: M(metin, 'pk.o-marj'), deger: TIRE },
           ]}
         />
+        {/* Tedarik okuma yolu yok: alış ve kâr "–" (şablondaki gibi); "Henüz açık değil" yalnız Tedarikçi ekle'ye BASINCA bildirim olur. */}
         <p data-henuz-acik="" style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>
-          {HAD}
+          {M(metin, 'pk.tedarik-bos')}
         </p>
         <div>
-          <PasifDugme ad={M(metin, 'pk.td-ekle')} metin={metin} />
+          <HenuzDugmesi yazi={HAD}>{M(metin, 'pk.td-ekle')}</HenuzDugmesi>
         </div>
       </section>
     </div>
@@ -154,7 +182,7 @@ function IliskiGovdesi({ iliski, metin, dil, kaldir, haric }: Ortak & { iliski: 
 /** UK-15 (EV-8): İlişkiler. Okuma `katalog_model_iliski`den (yalnız okuma); ekleme kutusu (ProductQuickAdd karşılığı) ve kaldırma yazma yolu olmadığından kapalı, yerinde. */
 export function IliskiSekmesi({ iliski, metin, dil }: Ortak & { iliski: KartIliskiOkuma }) {
   return (
-    <section style={kutu} aria-label={M(metin, 'pk.s-iliski')}>
+    <section style={bolumKutusu} aria-label={M(metin, 'pk.s-iliski')}>
       <SectionHeading baslik={M(metin, 'pk.s-iliski')} alt={M(metin, 'pk.il-alt')} />
       <UrunAramaKutusu ad={M(metin, 'pk.il-ekle')} metin={metin} />
       <IliskiGovdesi iliski={iliski} metin={metin} dil={dil} kaldir />
@@ -166,7 +194,7 @@ export function IliskiSekmesi({ iliski, metin, dil }: Ortak & { iliski: KartIlis
 export function AgacSekmesi({ metin }: Ortak) {
   return (
     <div data-sekme-yok="">
-      <section style={kutu} aria-label={M(metin, 'pk.s-agac')}>
+      <section style={bolumKutusu} aria-label={M(metin, 'pk.s-agac')}>
         <SectionHeading baslik={M(metin, 'pk.s-agac')} alt={M(metin, 'pk.agac-alt')} />
         <UrunAramaKutusu ad={M(metin, 'pk.ag-ekle')} metin={metin} />
         <p data-henuz-acik="" style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>

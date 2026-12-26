@@ -215,7 +215,7 @@ function UrunKartiGovdesi({
   // Genel, Teknik ve Satış ve fiyat FORM olarak kabuğun içinde çizilir (kayıt durumu kabuktadır); veri ya da yazma yolu olmayan sekmeler burada,
   // prototipteki yerinde (D-4, D-7): Görseller ve belgeler (okunan fotoğraflar gösterilir), Tedarik, İlişkiler (okuma var), Ürün ağacı ve Geçmiş (OPS: yalnız "Henüz açık değil").
   const paneller = {
-    gorsel: <GorselSekmesi metin={metin} dil={dil} gorsel={gorsel} ad={ad ?? ''} />,
+    gorsel: <GorselSekmesi metin={metin} dil={dil} gorsel={gorsel} ad={ad ?? ''} merkezi={unopim} />,
     tedarik: <TedarikSekmesi kart={kart} metin={metin} dil={dil} />,
     iliski: <IliskiSekmesi iliski={iliski} metin={metin} dil={dil} />,
     agac: <AgacSekmesi metin={metin} dil={dil} />,

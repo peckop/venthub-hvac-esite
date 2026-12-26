@@ -5,8 +5,11 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { CheckboxField } from '@/components/ds/form/CheckboxField'
+import { CurrencyPicker } from '@/components/ds/form/CurrencyPicker'
 import { SelectField } from '@/components/ds/form/SelectField'
+import { Segmented } from '@/components/ds/form/Segmented'
 import { TextField } from '@/components/ds/form/TextField'
+import { SpecGrid } from '@/components/ds/data/SpecGrid'
 import { Card } from '@/components/ds/surface/Card'
 import { fiyatYaz } from '@/lib/panel/urunler/bicim'
 import { type FormDegeri, type Hatalar, teknikAlanlari } from '@/lib/panel/urunler/kart-form'
@@ -16,6 +19,7 @@ import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { AlanHatasi } from '@/lib/panel/urunler/yazma-tipleri'
 
 import type { UrunKartiMetni } from './kart-metin'
+import { KapaliKume } from './kapali-alan'
 import { alanIzgarasi, dl, KapaliAlan, kutu, Satir, TIRE } from './kart-sekmeleri'
 import type { OlcumEk } from './olcum-ek'
 
@@ -61,6 +65,9 @@ const DURUMLAR = [
 
 /** Bölümler arası boşluk: şablon `--kayit-bolum-ara`. */
 const bolumler = { display: 'flex', flexDirection: 'column', gap: 'var(--kayit-bolum-ara, var(--bosluk-20))', minWidth: 0 } as const
+
+/** Satış ve fiyat bölümleri: başlık ile kart arası 14 (şablon `gap:var(--bosluk-14)`; Genel bölümlerinde 16). */
+const satisKutusu = { ...kutu, gap: 'var(--bosluk-14)' } as const
 
 /** Lojistik ızgarası (şablon `data-urun-lojistik`): en fazla dört sütun, dar ekranda tek. */
 const lojistikIzgarasi = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, var(--kolon-dar)), 1fr))', gap: 'var(--bosluk-12) var(--bosluk-16)', minWidth: 0 } as const
@@ -307,8 +314,72 @@ export function SatisFormu(p: FormSekmesiProps) {
   )
   return (
     <div style={bolumler}>
-      <section style={kutu} aria-label={M('pk.satis')} data-bolum="satis">
-        <SectionHeading baslik={M('pk.satis')} alt={merkezi ? M('pk.unopim-firma') : undefined} />
+      {/* Şablon sırası (`PanelUrun.dc.html` Satış ve fiyat): Stok seçici + Teslim + En az sipariş + birim/çarpan sütunu + Garanti; Fiyat + Para birimi + Girilen fiyat; Satış kuralları.
+          Yazma yolu olan tek şey bu sayfada KDV oranı, Teklif modu (ve merkezi üründe Durum): şablonda karşılığı olmadığından en sonda, aynen kaydeder. Kalanı kapalı, değer seçili gelmez. */}
+      <section style={satisKutusu} aria-label={M('pk.satis')} data-bolum="satis">
+        <SectionHeading baslik={M('pk.satis')} />
+        <Card>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)', minWidth: 0 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-16) var(--bosluk-20)', alignItems: 'flex-end' }}>
+              <KapaliKume metin={metin}>
+                <Segmented tur="kip" baslik={M('pk.stok')} secenekler={['var', 'yok', 'adet'].map((x) => ({ id: x, ad: M(`pk.s-${x}`) }))} />
+              </KapaliKume>
+              <div style={{ flex: 'none', width: 'var(--alan-sayi)' }}>
+                <KapaliAlan ad={M('pk.teslim')} metin={metin} sayisal birim={M('pk.gun')} />
+              </div>
+              <div style={{ flex: 'none', width: 'var(--alan-sayi)' }}>
+                <KapaliAlan ad={M('pk.min')} metin={metin} sayisal />
+              </div>
+              <div style={{ flex: 'none', width: 'var(--alan-sayi)' }}>
+                <KapaliKume metin={metin}>
+                  <SelectField baslik={M('pk.birim')} etiket={M('pk.birim')} secenekler={[{ deger: 'adet', ad: M('pk.b2-adet') }]} />
+                </KapaliKume>
+                <KapaliAlan ad={M('pk.carpan')} metin={metin} sayisal aciklama={M('pk.carpan-ac')} />
+                <KapaliKume metin={metin}>
+                  <SelectField baslik={M('pk.alis-birim')} etiket={M('pk.alis-birim')} secenekler={[{ deger: '', ad: M('pk.alis-birim-yok') }]} />
+                </KapaliKume>
+                <KapaliAlan ad={M('pk.alis-carpan')} metin={metin} sayisal aciklama={M('pk.alis-carpan-ac')} />
+                <KapaliAlan ad={M('pk.kademe')} metin={metin} aciklama={M('pk.kademe-ac')} />
+                <KapaliAlan ad={M('pk.bakim')} metin={metin} sayisal birim={M('pk.ay')} aciklama={M('pk.bakim-ac')} />
+                <KapaliKume metin={metin}>
+                  <CheckboxField secili={false}>{M('pk.seri-takip')}</CheckboxField>
+                </KapaliKume>
+              </div>
+              <div style={{ flex: 'none', width: 'var(--alan-sayi)' }}>
+                <KapaliAlan ad={M('pk.garanti')} metin={metin} sayisal birim={M('pk.yil')} />
+              </div>
+            </div>
+            <div data-alan="fiyat" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-16) var(--bosluk-20)', alignItems: 'flex-end' }}>
+              <div style={{ flex: 'none', width: 'var(--alan-tutar)' }}>
+                <KapaliAlan ad={M('pf.fiyat')} metin={metin} sayisal deger={(kart === null ? null : fiyatYaz(kart.fiyat, dil)) ?? ''} />
+              </div>
+              <KapaliKume metin={metin}>
+                <CurrencyPicker baslik={M('pf.para')} secili="" metin={metin} />
+              </KapaliKume>
+              <KapaliKume metin={metin}>
+                <Segmented tur="kip" baslik={M('pf.fiyat-kdv')} secenekler={[{ id: 'haric', ad: M('pf.kdv-haric') }, { id: 'dahil', ad: M('pf.kdv-dahil') }]} />
+              </KapaliKume>
+            </div>
+            <p style={{ margin: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M(merkezi ? 'pk.fiyat-not-merkezi' : 'pk.fiyat-not')}</p>
+          </div>
+        </Card>
+      </section>
+      <section style={satisKutusu} aria-label={M('pk.kural')} data-bolum="kural">
+        <SectionHeading baslik={M('pk.kural')} alt={M('pk.kural-alt')} />
+        <Card>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)', minWidth: 0 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(max(min(100%, var(--kolon-dar)), calc((100% - 2 * var(--bosluk-16)) / 3)), 1fr))', gap: 'var(--form-aralik) var(--bosluk-16)', alignItems: 'end', minWidth: 0 }}>
+              <KapaliAlan ad={M('pk.k-min')} metin={metin} sayisal birim={M('pk.b-adet')} />
+              <KapaliAlan ad={M('pk.k-kat')} metin={metin} sayisal birim={M('pk.b-adet')} />
+              <KapaliAlan ad={M('pk.k-isk')} metin={metin} sayisal birim="%" yardim={M('yd.isk-ust')} />
+            </div>
+            <KapaliKume metin={metin}>
+              <CheckboxField secili={false}>{M('pk.k-kapali')}</CheckboxField>
+            </KapaliKume>
+          </div>
+        </Card>
+      </section>
+      <section style={kutu} data-bolum="firma">
         <Card>
           <div style={lojistikIzgarasi}>
             {/* Merkezi katalog ürününde Durum bu sekmededir (şablon: Genel yalnız katalogdan gelen bilgiyi gösterir; durum, teklif modu ve KDV firmaya aittir). */}
@@ -338,32 +409,8 @@ export function SatisFormu(p: FormSekmesiProps) {
               'kdv_orani',
               <TextField etiket={M('pf.kdv-oran')} sayisal deger={deger.kdv} onDeger={(v) => onDeger({ kdv: v })} birim="%" hata={hataMetni(hatalar.kdv_orani, metin)} />,
             )}
-            {[M('pk.stok'), M('pk.teslim'), M('pk.min'), M('pk.birim'), M('pk.garanti'), M('pk.seri-takip'), M('pk.bakim'), M('pk.carpan'), M('pk.alis-birim'), M('pk.alis-carpan'), M('pk.kademe')].map((ad) => (
-              <KapaliAlan key={ad} ad={ad} metin={metin} />
-            ))}
           </div>
-        </Card>
-      </section>
-      <section style={kutu} aria-label={M('pk.fiyat')} data-bolum="fiyat">
-        <SectionHeading baslik={M('pk.fiyat')} />
-        <Card>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', minWidth: 0 }}>
-            <div data-alan="fiyat" style={lojistikIzgarasi}>
-              <KapaliAlan ad={M('pk.o-satis')} metin={metin} deger={(kart === null ? null : fiyatYaz(kart.fiyat, dil)) ?? ''} />
-              <KapaliAlan ad={M('tk.a-para')} metin={metin} />
-            </div>
-            <p style={{ margin: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M(kart !== null && kart.kaynak === 'unopim' ? 'pk.fiyat-not-merkezi' : 'pk.fiyat-not')}</p>
-          </div>
-        </Card>
-      </section>
-      <section style={kutu} aria-label={M('pk.kural')} data-bolum="kural">
-        <SectionHeading baslik={M('pk.kural')} alt={M('pk.kural-alt')} />
-        <Card>
-          <div style={lojistikIzgarasi}>
-            {[M('pk.k-min'), M('pk.k-kat'), M('pk.k-isk'), M('pk.k-kapali')].map((ad) => (
-              <KapaliAlan key={ad} ad={ad} metin={metin} />
-            ))}
-          </div>
+          {merkezi ? <p style={{ margin: 'var(--bosluk-12) 0 0', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M('pk.unopim-firma')}</p> : null}
         </Card>
       </section>
     </div>
@@ -406,6 +453,27 @@ export function TeknikFormu(p: TeknikFormuProps) {
   const gizli = satirlar.length > 0 && (sozluk === null || tumGruplar.some((g) => g.kod === null))
   const alanlar = new Map(teknikAlanlari(kart).map((a) => [a.anahtar, a]))
   const duzenle = kart !== null && alanYazilabilirMi(kaynak, 'teknik')
+  // Merkezi KATALOG ürünü (şablon `data-pk-salt="teknik"`): başlık + "VentHub kataloğundan gelir; firmada değiştirilmez." alt yazısı + düz, salt-okunur satır listesi (SpecGrid liste kipi).
+  // Gruplu form (UK-10) yalnız firmanın KENDİ ürününde kalır.
+  if (kart !== null && kart.kaynak === 'unopim') {
+    // Sıra verinin sırasıdır (şablon da böyle); adı sözlükten çözülemeyen anahtar çizilmez (ham anahtar görünmez).
+    const adlar = new Map(gruplar.flatMap((g) => g.satirlar.map((gs) => [gs.anahtar, gs.ad] as const)))
+    const salt = satirlar.flatMap((s) => {
+      const ad = adlar.get(s.anahtar)
+      return ad === undefined ? [] : [{ ad, v: degerYaz(s.deger, dil, M('pk.s-var')) }]
+    })
+    return (
+      <section style={satisKutusu} aria-label={M('pk.teknik')} data-pk-salt="teknik">
+        <SectionHeading baslik={M('pk.teknik')} alt={M('pk.merkezi-salt')} />
+        {!gizli ? null : (
+          <p role="note" data-not="ham-anahtar" style={{ margin: 0 }}>
+            {M('pk.teknik-ham-not')}
+          </p>
+        )}
+        <Card>{satirlar.length === 0 ? <p style={{ margin: 0 }}>{M('pk.teknik-yok')}</p> : <SpecGrid liste satirlar={salt} />}</Card>
+      </section>
+    )
+  }
   return (
     <section style={kutu} aria-label={M('pk.teknik')}>
       <SectionHeading baslik={M('pk.teknik')} />
