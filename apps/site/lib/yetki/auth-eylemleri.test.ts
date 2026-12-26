@@ -763,6 +763,29 @@ describe('e-posta kilidi (ALT-471, şartname §2c)', () => {
     expect(vi.mocked(gunluk)).toHaveBeenCalledWith('uyari', 'auth-giris-eposta-kilidi-anahtari-yok')
   })
 
+  it('kilit kurulunca sabit olay günlüğe yazılır (tek kez); günlükte e-posta, özet ya da anahtar YOK', async () => {
+    sahteAgKur(yanlisSifre)
+    const t = kur()
+    await dene(t, 4)
+    expect(vi.mocked(gunluk).mock.calls.filter((c) => c[1] === 'auth-giris-eposta-kilitlendi')).toHaveLength(0)
+    await dene(t, 1)
+    await dene(t, 3)
+    const cagrilar = vi.mocked(gunluk).mock.calls.filter((c) => c[1] === 'auth-giris-eposta-kilitlendi')
+    expect(cagrilar).toEqual([['uyari', 'auth-giris-eposta-kilitlendi']])
+    const hepsi = JSON.stringify(vi.mocked(gunluk).mock.calls)
+    expect(hepsi).not.toMatch(/ci-kullanici|example\.test/)
+    for (const anahtar of t.anahtarlar) expect(hepsi).not.toContain(anahtar)
+  })
+
+  it('liste okunamayınca oturum kapatma `error` döndürürse günlüğe yazılır (yalnız hata kodu); çerezler yine silinir ve sonuç `sunucu`', async () => {
+    sahteAgKur((adres) => (adres.includes('/logout') ? gotrueHatasi(500, 'unexpected_failure') : basariYaniti()))
+    const t = kur({ hesapListesiOku: async () => ({ tur: 'hata' }) })
+    expect(await girisYap(form(), t.bag)).toEqual(HATA('sunucu'))
+    const kapanmadi = vi.mocked(gunluk).mock.calls.filter((c) => c[1] === 'auth-giris-liste-oturum-kapanmadi')
+    expect(kapanmadi).toHaveLength(1)
+    expect(JSON.stringify(kapanmadi)).not.toMatch(/ci-kullanici|example\.test|Gizli-Sifre/)
+  })
+
   it('şifre sıfırlama yolu kilit SIRASINDA açıktır: bağlantı istenir ve yanıt `gonderildi`', async () => {
     const ag = sahteAgKur((adres) => (adres.includes('/recover') ? Response.json({}) : yanlisSifre()))
     const t = kur()

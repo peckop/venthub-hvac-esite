@@ -117,6 +117,20 @@ describe('hesapSec', () => {
     expect(await calistir({ hesap: 'kisisel', next: 'https://kotu.example' })).toBe('/tr/auth/hesap-sec?hata=sunucu')
   })
 
+  it('uç sınırı: aynı adresten 30 seçimden sonra liste OKUNMADAN seçim sayfasına hata ile döner; başka adres etkilenmez', async () => {
+    const okumalar = { n: 0 }
+    const asil = depo.okuma
+    Object.defineProperty(depo, 'okuma', { configurable: true, get: () => ((okumalar.n += 1), asil), set: () => undefined })
+    depo.basliklar = new Headers({ origin: KOK, referer: `${KOK}/tr/auth/hesap-sec`, 'x-real-ip': '203.0.113.77' })
+    for (let i = 0; i < 30; i += 1) expect(await calistir({ hesap: 'kisisel' })).toBe('/tr/hesap')
+    expect(okumalar.n).toBe(30)
+    expect(await calistir({ hesap: 'kisisel' })).toBe('/tr/auth/hesap-sec?hata=sunucu')
+    expect(okumalar.n).toBe(30)
+    depo.basliklar = new Headers({ origin: KOK, referer: `${KOK}/tr/auth/hesap-sec`, 'x-real-ip': '203.0.113.78' })
+    expect(await calistir({ hesap: 'kisisel' })).toBe('/tr/hesap')
+    Object.defineProperty(depo, 'okuma', { configurable: true, writable: true, value: asil })
+  })
+
   it('imza anahtarı yokken ipucu yazılmaz ama seçim yine çalışır (ipucu yetki taşımaz)', async () => {
     vi.stubEnv('AUTH_ISARET_ANAHTARI', '')
     expect(await calistir({ hesap: 'panel' })).toBe('/tr/panel')

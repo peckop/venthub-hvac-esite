@@ -224,6 +224,8 @@ export async function girisYap(form: FormDegerleri, bag: EylemBagimliliklari): P
   // `azami`ncı hata kilidi kurar: o istek de `cok-deneme` döner (kilit iletisi tüm hesaplarda aynıdır).
   bag.epostaRezervasyonuBirak(kilitAnahtari)
   const kilitlendi = sonuc === 'giris' && sayilir && !bag.epostaHatasiKaydet(kilitAnahtari).izin
+  // Kilit kurulumu izleme için tek sabit olaydır: e-posta, özet ya da anahtar günlüğe YAZILMAZ (kasıtlı kilitleme saldırısı görünür olsun).
+  if (kilitlendi) gunluk('uyari', 'auth-giris-eposta-kilitlendi')
   if (sonuc === 'basari') bag.epostaKilidiniSifirla(kilitAnahtari)
   // Hesap listesi YALNIZ şifre doğrulandıktan sonra, doğrulanmış kimlikten kurulur (hesap türü şifre doğrulanmadan söylenmez, şartname §2 madde 1);
   // okuma süre tabanının İÇİNDE yapılır, böylece başarı yolu tabandan kısa dönmez.
@@ -239,9 +241,10 @@ export async function girisYap(form: FormDegerleri, bag: EylemBagimliliklari): P
   if (sonuc !== 'basari') return durum(hata(kilitlendi ? 'cok-deneme' : sonuc))
   if (liste.tur !== 'tamam' || liste.hesaplar.length === 0) {
     // Giriş TAMAMLANMAZ (şartname §2 madde 6): liste okunamadı, kimlik doğrulanamadı ya da boş geldi. Oturum kapatılır ve varsayılan Hesabım'a düşülmez;
-    // ortak sunucu hatası döner. Kapatma hatası da yutulmaz: bu istekte yazılan oturum çerezleri ayrıca silinir.
+    // ortak sunucu hatası döner. Kapatma hatası (dönen `error` ya da istisna) günlüğe yazılır, yutulmaz; her durumda bu istekte yazılan oturum çerezleri ayrıca silinir.
     try {
-      await istemci.auth.signOut({ scope: 'local' })
+      const kapat = await istemci.auth.signOut({ scope: 'local' })
+      if (kapat.error) gunluk('uyari', 'auth-giris-liste-oturum-kapanmadi', { kod: hataKodu(kapat.error) })
     } catch {
       gunluk('uyari', 'auth-giris-liste-oturum-kapatma-istisnasi')
     }
