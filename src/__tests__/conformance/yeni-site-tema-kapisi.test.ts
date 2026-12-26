@@ -62,7 +62,9 @@ export function satirTurleri(satir: string, css: boolean): Tur[] {
   if (yazi) turler.push('yazi')
   const bosluk = css
     ? /(?:padding|margin|gap)[a-z-]*:\s*[^;]*\b[1-9][\d.]*(px|rem|em)\b/.test(satir)
-    : /(?:padding|margin|gap|rowGap|columnGap)[A-Za-z]*:\s*['"]?[^,}]*\b[1-9][\d.]*(px|rem|em)\b/.test(satir)
+    : /(?:padding|margin|gap|rowGap|columnGap)[A-Za-z]*:\s*['"]?[^,}]*\b[1-9][\d.]*(px|rem|em)\b/.test(satir) ||
+      // JSX'te birimsiz sayı px'tir: style={{ padding: 8, gap: 12, marginTop: -4 }}
+      /\b(?:padding|margin|gap|rowGap|columnGap)[A-Za-z]*:\s*-?[1-9][\d.]*\s*(?:,|\}|$)/.test(satir)
   if (bosluk) turler.push('bosluk')
   return turler
 }
@@ -89,7 +91,7 @@ function olc(): Record<Grup, Record<Tur, string[]>> {
 
 /** Bugünkü ölçüm (26 Aralık 2026). Yalnız AŞAĞI çekilir. */
 const TAVAN: Record<'vitrin', Record<Tur, number>> = {
-  vitrin: { renk: 6, yazi: 20, bosluk: 159 },
+  vitrin: { renk: 6, yazi: 20, bosluk: 164 },
 }
 
 /**
@@ -100,7 +102,7 @@ const TAVAN: Record<'vitrin', Record<Tur, number>> = {
  */
 const ERP_DOSYA_TAVANI: Record<string, Partial<Record<Tur, number>>> = {
   'teklif-tablosu.css': { yazi: 39, bosluk: 64 },
-  'TeklifTablosu.tsx': { renk: 1 },
+  'TeklifTablosu.tsx': { renk: 1, bosluk: 2 },
   'ModuleShell.tsx': { yazi: 3 },
   'QuoteLineTable.tsx': { bosluk: 1 },
   'RecordPeek.tsx': { bosluk: 2 },
@@ -141,6 +143,10 @@ describe('INV-YENI-SITE-TEMA-1 · merkezi tema kapısı', () => {
   it('YANLIŞ-POZİTİF KOLU: token kullanan ve yorumdaki satır sayılmaz; elle değer sayılır', () => {
     expect(satirTurleri("style={{ padding: '0 var(--bosluk-8)', color: 'hsl(var(--text-on-dark))' }}", false)).toEqual([])
     expect(satirTurleri("style={{ padding: '0 8px', fontSize: '18px', color: '#fff' }}", false)).toEqual(['renk', 'yazi', 'bosluk'])
+    expect(satirTurleri('style={{ padding: 8, gap: 12, marginTop: 4 }}', false)).toEqual(['bosluk'])
+    expect(satirTurleri('style={{ marginTop: -4 }}', false)).toEqual(['bosluk'])
+    expect(satirTurleri('style={{ padding: 0, gap: 0, margin: 0 }}', false)).toEqual([])
+    expect(satirTurleri('style={{ gap: bosluk, padding: `${n}` }}', false)).toEqual([])
     expect(satirTurleri('  font-size: 13px;', true)).toEqual(['yazi'])
     expect(satirTurleri('  padding: 0;', true)).toEqual([])
     expect(yorumsuz('/* padding: 8px */\n// font-size: 12px\nx')).not.toMatch(/px/)
