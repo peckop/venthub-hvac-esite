@@ -1,5 +1,5 @@
 import type { GrupIcerigi } from './grup'
-import { bulucuPaketi, type BulucuHesabi, type GrupBulucuPaketi } from './grup-bulucu'
+import { bulucuPaketi, onGecer, type BulucuHesabi, type GrupBulucuPaketi } from './grup-bulucu'
 import type { GrupBulucuVerisi } from './grup-bulucu-veri'
 
 /**
@@ -84,11 +84,25 @@ export function kokBulucuPaketi(
       if (!kodGrup.has(t.kod)) kodGrup.set(t.kod, g.id)
     }
   }
-  // Prototip `kurIs`: işin grubu = işin ilk modelinin türünün grubu; süzülemeyen işte ana türünün grubu. Burada işin ilk hedef (ya da ana) türünün kodundan çözülür.
+  // Prototip `kurIs` (katalog.js:691-692): işin grubu = işin İLK MODELİNİN türünün grubu (`U[isM[I.id][0]].d`; `isModeller` hedefleri sırayla gezer, ön süzgeçten geçen ilk model kazanır);
+  // süzülemeyen işte ana türünün grubu. İlk hedefin ön süzgeçten geçen modeli yoksa sıradaki hedefe geçilir (ATEX: eksenel ve santrifüj ATEX'li modeli yoksa grup, ATEX'li
+  // modeli olan asit dayanımlı türün grubudur, ilk hedef türün grubu "Ticari" değil; URN-406 madde 4). Hiçbir hedefte model yoksa eski kural: ilk hedefin ya da ana türün grubu.
   const isGrup: Record<string, string> = {}
   for (const i of veri?.isler ?? []) {
-    const kodlar = i.yonlendir === undefined ? i.hedef.map(([kod]) => kod) : i.yonlendir.anaTurler
-    const grup = kodlar.map((k) => kodGrup.get(k)).find((x) => x !== undefined)
+    let grup: string | undefined
+    if (i.yonlendir === undefined) {
+      for (const [kod, on] of i.hedef) {
+        const ilk = paket.modeller.find((m) => m.k === kod && onGecer(on, m))
+        if (ilk !== undefined) {
+          grup = turGrup[ilk.t]?.id
+          break
+        }
+      }
+    }
+    if (grup === undefined) {
+      const kodlar = i.yonlendir === undefined ? i.hedef.map(([kod]) => kod) : i.yonlendir.anaTurler
+      grup = kodlar.map((k) => kodGrup.get(k)).find((x) => x !== undefined)
+    }
     if (grup !== undefined) isGrup[i.id] = grup
   }
   return { paket, turGrup, isGrup, gruplar: dolu.map((g) => ({ id: g.id, ad: g.ad, n: g.modelSayisi })) }

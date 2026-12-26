@@ -932,6 +932,21 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     expect(screen.getByText('Katalogdaki aksesuar listesinde bu model için ürün yok.')).toBeTruthy()
   })
 
+  it('URN-406 madde 5: bölüm içi boşluklar prototipteki `--bolum-ic` jetonudur (masaüstü 16, telefon 10; sabit 16 ya da 8 değil): hakkında, teknik (grup ve Ölçüler bloğu), ses (Lp ve Lw blokları)', () => {
+    ciz()
+    const gap = (el: Element | null | undefined) => (el as HTMLElement | null | undefined)?.style.gap
+    expect(gap(document.getElementById('k-hakkinda'))).toBe('var(--bolum-ic)')
+    const teknik = document.getElementById('k-teknik')
+    expect(gap(teknik)).toBe('var(--bolum-ic)')
+    expect(gap(document.getElementById('k-olculer'))).toBe('var(--bolum-ic)')
+    const ses = document.getElementById('k-ses')
+    expect(gap(ses)).toBe('var(--bolum-ic)')
+    // Lp (ve varsa Lw) blokları: bölümün doğrudan çocukları, H3 başlığı + tablo; boşluk `--bolum-ic` (eski sabit 8 değil).
+    const bloklar = [...(ses?.children ?? [])].filter((d) => d.tagName === 'DIV' && d.querySelector('h3') !== null)
+    expect(bloklar.length).toBeGreaterThan(0)
+    for (const b of bloklar) expect(gap(b), 'ses alt bloğu').toBe('var(--bolum-ic)')
+  })
+
   it('MD-50 düzeni (prototip Urun.dc.html:30): liste üstte ince çizgi, kalemler arası boşluk yok, kalem 12 dolgu ve alt çizgi, bölüm boşluğu --bolum-ic', () => {
     ciz({ ...VERI, aksesuarlar: [{ ad: 'C5 0.5', aciklama: 'Hız anahtarı' }, { ad: 'C 1.5', kod: '12966' }] })
     const bolum = document.getElementById('k-aksesuar')
