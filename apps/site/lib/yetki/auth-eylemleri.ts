@@ -12,6 +12,7 @@ import {
 import { guvenliHedef } from './istek-kapisi'
 import { isaretAnahtari, isaretiTuket, kurtarmaIsaretiDogrula } from './kurtarma-isareti'
 import type { OranSiniriAyari, OranSiniriSonucu } from './oran-siniri'
+import { eskiOturumCerezleri, oturumCerezAnahtari } from './oturum-cerezi'
 
 /**
  * Giriş eylemlerinin KARARI (ALT-371 aşama 2b; plan §4, §5, §7; sözleşme `auth-sozlesmesi.ts` başlık yorumu). Sunucu eylemi kabuğu
@@ -130,6 +131,12 @@ function arizaMi(hata: unknown): boolean {
   return ad === 'AuthRetryableFetchError' || durumKodu === 0 || (typeof durumKodu === 'number' && durumKodu >= 500)
 }
 
+function hataDurumu(hata: unknown): number | null {
+  if (typeof hata !== 'object' || hata === null) return null
+  const durumKodu: unknown = Object.getOwnPropertyDescriptor(hata, 'status')?.value
+  return typeof durumKodu === 'number' ? durumKodu : null
+}
+
 /** Kurtarma oturumu geçersiz/yok: auth-js `session_not_found` yanıtını KODSUZ `AuthSessionMissingError`a çevirir (cikis.ts ile aynı, ölçüldü); 401/403 de aynı sınıftır. */
 function oturumHatasiMi(hata: unknown): boolean {
   if (typeof hata !== 'object' || hata === null) return false
@@ -184,8 +191,10 @@ export async function girisYap(form: FormDegerleri, bag: EylemBagimliliklari): P
   if (sonuc !== 'basari') return durum(hata(sonuc))
   // Oturum sabitlemeye karşı: girişten ÖNCE var olan (önceden yerleştirilmiş olabilir) oturum çerezlerinden yeni oturumun YAZMADIKLARI silinir;
   // yazılanların üzerine yeni değer yazıldı. Silme yalnız BAŞARIDA yapılır: yanlış şifre ya da Auth arızası var olan oturumu düşürmez.
+  // Parçalı oturumda SDK değeri DEĞİŞMEYEN parçayı yazmaz: yazılmayan her çerezi silmek yeni oturumun orta parçasını da götürürdü (`eskiOturumCerezleri`).
   const yazilan = bag.yazilanCerezAdlari?.() ?? new Set<string>()
-  const eskiler = bag.oturumCerezAdlari.filter((ad) => !yazilan.has(ad))
+  const anahtar = oturumCerezAnahtari(bag.supabaseUrl)
+  const eskiler = anahtar === null ? bag.oturumCerezAdlari.filter((ad) => !yazilan.has(ad)) : eskiOturumCerezleri(bag.oturumCerezAdlari, yazilan, anahtar)
   if (eskiler.length > 0) bag.cerezleriSil(eskiler)
   bag.kurtarmaCereziniSil()
   return { tur: 'yonlendir', hedef: guvenliHedef(form.next, bag.dil) }
@@ -238,8 +247,9 @@ export async function sifreYenile(form: FormDegerleri, bag: EylemBagimliliklari)
     // Kurtarma oturumunun sahibi, işaretin bağlı olduğu kullanıcı olmalı (başka oturumla işaret taşınamaz).
     const kullanici = await istemci.auth.getUser()
     if (kullanici.error || kullanici.data?.user?.id !== isaret.kullaniciKimligi) {
-      // Geçici arıza (5xx/zaman aşımı): işaret SİLİNMEZ, kullanıcı aynı bağlantıyla yeniden dener. Kesin ret ya da kimlik uyuşmazlığında silinir.
-      if (arizaMi(kullanici.error)) return durum(hata('sunucu'))
+      // Geçici arıza (5xx/zaman aşımı/429): işaret SİLİNMEZ, kullanıcı aynı bağlantıyla yeniden dener. Kesin ret ya da kimlik uyuşmazlığında silinir.
+      // 429 burada geçicidir (Auth `/user` kotası); işareti silmek kullanıcıyı yeni bağlantı istemeye iterdi. Dış görünüşü `sunucu`dur (hesap ayrımı yok).
+      if (arizaMi(kullanici.error) || hataDurumu(kullanici.error) === 429) return durum(hata('sunucu'))
       bag.kurtarmaCereziniSil()
       return durum(hata('suresi'))
     }

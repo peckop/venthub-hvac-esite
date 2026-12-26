@@ -313,6 +313,7 @@ describe('şifre yenile', () => {
   it('kullanıcı doğrulaması geçici arızada (5xx) işaret SİLİNMEZ: `sunucu`, aynı bağlantıyla yeniden denenir; kesin retle silinir', async () => {
     for (const [yanit, beklenen, silinir] of [
       [gotrueHatasi(503, 'unexpected_failure'), HATA('sunucu'), 0],
+      [gotrueHatasi(429, 'over_request_rate_limit'), HATA('sunucu'), 0],
       [gotrueHatasi(401, 'bad_jwt'), HATA('suresi'), 1],
     ] as const) {
       sahteAgKur((adres) => (adres.endsWith('/user') ? yanit : new Response(null, { status: 204 })))

@@ -22,13 +22,19 @@ describe('belge-dizini-uret (KTL-170)', () => {
     expect(n.sayfaSayisi).toBeNull()
   })
 
-  it('üretilmiş dosya: 42 satır, tekil aile, 40 pdf anahtarı, 2 anahtarsız eski satır, tüm markalar katalogda', () => {
+  it('üretilmiş dosya: 42 satır, tekil aile, 42 pdf anahtarı (seat-jet ve storm KTL-358 ile bağlandı), tüm markalar katalogda', () => {
     expect(veri).toHaveLength(42)
     expect(new Set(veri.map((s: { aile: string }) => s.aile)).size).toBe(42)
-    expect(veri.filter((s: { pdf: string | null }) => s.pdf).length).toBe(40)
-    expect(veri.filter((s: { pdf: string | null }) => !s.pdf).map((s: { aile: string }) => s.aile).sort()).toEqual(['seat-jet', 'storm'])
+    expect(veri.filter((s: { pdf: string | null }) => s.pdf).length).toBe(42)
     expect(veri.every((s: { marka: string; durum: string }) => MARKALAR.includes(s.marka) && DURUMLAR.includes(s.durum))).toBe(true)
     expect(denetle(veri)).toEqual([])
+  })
+
+  it('KTL-358: SEAT JET ve STORM aynı SEAT broşürüne bağlı; CA WE D ve Radon serileri In-Line Fans satırında', () => {
+    const bul = (a: string) => veri.find((s: { aile: string }) => s.aile === a)
+    expect(bul('seat-jet').pdf).toBe(bul('seat').pdf)
+    expect(bul('storm').pdf).toBe(bul('seat').pdf)
+    expect(bul('ca-in-line').seriler).toEqual(expect.arrayContaining(['vortice-ca-we-d', 'vortice-radon-range-circular', 'vortice-radon-range-roof']))
   })
 
   it('denetim: yinelenen aile, geçersiz marka, uyuşmayan anahtar ve dosya adı yakalanır', () => {

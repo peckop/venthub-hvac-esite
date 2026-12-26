@@ -11,6 +11,12 @@ import type { ModelKomsusu, ModelSayfaVerisi } from './model-sayfasi'
 
 const itme = vi.hoisted(() => vi.fn())
 const arama = vi.hoisted(() => ({ b: null as string | null }))
+/** URN-352 (2): "PDF'i olmayan seri" hâli gerçek dizindeki bir seriye bağlanmaz (KTL-358: JET ve Storm artık PDF'li); testin kendi sahte satırı. `null` = gerçek dizin. */
+const sahteDizin = vi.hoisted(() => ({ ham: null as unknown }))
+vi.mock('@/lib/belgeler/veri', async (importOriginal) => {
+  const gercek = await importOriginal<typeof import('@/lib/belgeler/veri')>()
+  return { ...gercek, belgeDizini: () => (sahteDizin.ham === null ? gercek.belgeDizini() : sahteDizin.ham) }
+})
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: itme, back: vi.fn() }),
   useSearchParams: () => new URLSearchParams(arama.b === null ? '' : `b=${encodeURIComponent(arama.b)}`),
@@ -140,7 +146,10 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.unstubAllEnvs()
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  sahteDizin.ham = null
+})
 
 describe('ModelGovdesi', () => {
   it('tek main ve tek h1 (ürün adı); çözülmemiş sözlük anahtarı yok', () => {
@@ -1016,12 +1025,28 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
 
     it('(2) kataloğu olmayan seri (dizinde yok) ve PDF\'i olmayan seri: indirme satırı yok, Kataloglar eksik türlerde kalır', () => {
       vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', KOK)
-      for (const seriSlug of ['seri-yok-x', 'jet-serisi']) {
+      // Hâl 1: seri gerçek dizinde yok. Hâl 2: dizinde satırı var ama PDF anahtarı yok (testin kendi sahte satırı; gerçek seriye bağlanmaz).
+      const pdfsizSatir = { aile: 'pdfsiz-aile', ad: 'Pdfsiz', marka: 'SEAT', sayfaSayisi: null, diller: ['en'], seriler: ['pdfsiz-serisi'], kapak: null, katmanli: false, pdf: null, mb: null, baski: null, durum: 'eski', dosyaAdi: null }
+      for (const [seriSlug, ham] of [['seri-yok-x', null], ['pdfsiz-serisi', [pdfsizSatir]]] as const) {
+        sahteDizin.ham = ham
         ciz({ ...VERI, seriSlug })
         const bolum = document.getElementById('k-belge')
         if (bolum === null) throw new Error('k-belge bölümü yok')
         expect(bolum.querySelector('[data-belge-katalog]'), seriSlug).toBeNull()
         expect(within(bolum).getByText('Henüz yok: Kataloglar, Teknik föyler, CAD çizimleri, Uygunluk beyanları, Kurulum kılavuzları'), seriSlug).toBeTruthy()
+        cleanup()
+      }
+      sahteDizin.ham = null
+    })
+
+    it('(5) KTL-358: JET ve Storm artık SEAT broşürüne bağlı, indirme satırı çıkar', () => {
+      vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', KOK)
+      for (const seriSlug of ['jet-serisi', 'storm-serisi']) {
+        ciz({ ...VERI, seriSlug })
+        const bolum = document.getElementById('k-belge')
+        if (bolum === null) throw new Error('k-belge bölümü yok')
+        expect(bolum.querySelector('[data-belge-katalog]'), seriSlug).not.toBeNull()
+        expect(within(bolum).getByRole('link', { name: /İndir · PDF/ }).getAttribute('href'), seriSlug).toBe(`${KOK}/seat/seat-brochure-2024-11.pdf`)
         cleanup()
       }
     })

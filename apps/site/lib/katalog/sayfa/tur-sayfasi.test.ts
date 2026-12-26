@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import type { KatalogAile, KatalogKategoriSss, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import prototipSira from '../prototip-sira.json'
 import prototipKartSirasi from './tur-sayfasi-prototip-kart-sirasi.json'
-import { aralikYazisi, farkTablosu, modelFotosu, suzgecGruplari, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurUstAilesi } from './tur-sayfasi'
+import { aralikYazisi, farkTablosu, modelFotosu, seriKonumAdi, suzgecGruplari, turKartlari, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurUstAilesi } from './tur-sayfasi'
 import { BELIRTILMEMIS, SUZGEC, tekSeri, turSuz } from './tur-sayfasi-suz'
 
 /**
@@ -80,12 +80,22 @@ describe('turModeli', () => {
 })
 
 describe('turSirala', () => {
-  it('debi artan, değeri olmayan sonda, eşitte SKU', () => {
-    const a = satir({ sku: 'B', teknik: { max_delivery_m3h: 100 } })
-    const b = satir({ sku: 'A', teknik: { max_delivery_m3h: 100 } })
-    const c = satir({ sku: 'C', teknik: { max_delivery_m3h: 50 } })
-    const d = satir({ sku: 'D' })
-    expect(turSirala([d, a, b, c]).map((m) => m.sku)).toEqual(['C', 'A', 'B', 'D'])
+  const dolu = (sku: string, seriSlug: string, n: number): TurModeli => ({ ...satir({ sku }), seriSlug, degerler: [0, 1, 2].map((i) => ({ v: i < n ? '1' : null })) })
+
+  it('prototip sırası (TSR-292): değeri çok olan önce, eşitte serinin girdi sırası, sonra SKU (debi sıralama anahtarı değil)', () => {
+    // Girdi sırası = seri sırası (A serisi önce). Debiye göre sıralansaydı B-1 (debi 10) ilk gelirdi.
+    const a2 = { ...dolu('A-2', 'a', 3), debi: 900 }
+    const a1 = { ...dolu('A-1', 'a', 3), debi: 500 }
+    const b1 = { ...dolu('B-1', 'b', 3), debi: 10 }
+    const eksik = { ...dolu('A-0', 'a', 1), debi: 1 }
+    expect(turSirala([eksik, a2, b1, a1]).map((m) => m.sku)).toEqual(['A-1', 'A-2', 'B-1', 'A-0'])
+  })
+
+  it('girdiyi değiştirmez', () => {
+    const girdi = [dolu('B', 'b', 1), dolu('A', 'a', 2)]
+    const once = JSON.stringify(girdi)
+    turSirala(girdi)
+    expect(JSON.stringify(girdi)).toBe(once)
   })
 })
 
@@ -375,5 +385,56 @@ describe('tür sayfası kart sırası: model sayısı birincil, tur_sira ikincil
     const seriler = turSerileri(aileler, new Map([['u1', 1], ['u2', 1]]), 'tr')
     const g = turSeriGruplari(seriler, new Map([['u-1', 'u-u'], ['u-2', 'u-u']]), new Map([['u-u', ust('U', 'u-serisi')]]), 'tr')
     expect(g[0]?.seriSluglari).toEqual(['u-2', 'u-1'])
+  })
+})
+
+describe('turKartlari: iki genişlik tek işlev (URN-410; prototip UrunTuru.dc.html:125-128 telefon, :138-143 masaüstü)', () => {
+  const T = (id: string, slug: string, ad: string, turSira: number, o: Partial<KatalogAile> = {}) => Object.assign(aile({ id, slug_tr: slug, ad_tr: ad, ...o }), { tur_sira: turSira })
+  const MARKALAR = [{ id: 'm', ad: 'Vortice' } as KatalogMarka]
+
+  it('telefon: sıra tur_sira (veri sırası), model sayısı değil; masaüstü model sayısı çoktan aza', () => {
+    // Banyo türü (Punto Evo / Flexo): 4 model ama tur_sira 160; Punto 111 model tur_sira 90, Ariett 5 model tur_sira 10.
+    const aileler = [T('a', 'ariett', 'Ariett', 10), T('p', 'punto', 'Punto', 90), T('f', 'flexo', 'Punto Evo / Flexo', 160)]
+    const sayilar = new Map([['a', 5], ['p', 111], ['f', 4]])
+    const seriler = turSerileri(aileler, sayilar, 'tr', MARKALAR)
+    const veri = { seriler, seriGruplari: turSeriGruplari(seriler, new Map(), new Map(), 'tr') }
+    expect(turKartlari(veri, true).map((k) => k.anahtar)).toEqual(['ariett', 'punto', 'flexo'])
+    expect(turKartlari(veri, false).map((k) => k.anahtar)).toEqual(['punto', 'ariett', 'flexo'])
+  })
+
+  it('telefon: tur_sira 0 (sırasız) sonda, eşitlikte okuma sırası; girdi dizisi değişmez', () => {
+    const aileler = [T('s', 'sirasiz', 'Sırasız', 0), T('b', 'bes', 'Beş', 5), T('u', 'uc', 'Üç', 3)]
+    const seriler = turSerileri(aileler, new Map([['s', 9], ['b', 9], ['u', 1]]), 'tr', MARKALAR)
+    const once = JSON.stringify(seriler)
+    expect(turKartlari({ seriler, seriGruplari: [] }, true).map((k) => k.anahtar)).toEqual(['uc', 'bes', 'sirasiz'])
+    expect(JSON.stringify(seriler)).toBe(once)
+  })
+
+  it('telefon: her seri ayrı kart (üst aile toplulaşmaz), model sayısı ve adres/fotoğraf serinin kendisi', () => {
+    const aileler = [T('p1', 'p-1', 'P 1', 1, { ust_aile_id: 'u', kapak_gorsel_yol: 'https://x/p1.webp' }), T('p2', 'p-2', 'P 2', 2, { ust_aile_id: 'u' })]
+    const seriler = turSerileri(aileler, new Map([['p1', 3], ['p2', 2]]), 'tr', MARKALAR)
+    const grup = turSeriGruplari(seriler, new Map([['p-1', 'u'], ['p-2', 'u']]), new Map([['u', { ad: 'P', marka: 'Vortice', slug_tr: 'p-serisi', slug_en: null }]]), 'tr')
+    expect(grup).toHaveLength(1)
+    const telefon = turKartlari({ seriler, seriGruplari: grup }, true)
+    expect(telefon.map((k) => [k.anahtar, k.modelSayisi, k.seriSayisi, k.seriSluglari])).toEqual([['p-1', 3, 1, ['p-1']], ['p-2', 2, 1, ['p-2']]])
+    expect(telefon[0]?.foto).toBe('https://x/p1.webp')
+    expect(turKartlari({ seriler, seriGruplari: grup }, false)).toHaveLength(1)
+  })
+
+  it('telefon kart adı: marka + KISA ad, sona tür adı eklenmez; ad markayla başlıyorsa marka tekrarlanmaz; kısa ad yoksa tam ad', () => {
+    const aileler = [
+      T('f', 'flexo', 'Punto Evo / Flexo Banyo Fanları', 160, { kisa_ad_tr: 'Punto Evo / Flexo' }),
+      T('q', 'quadro', 'Vortice VORT Quadro Evo', 20, { kisa_ad_tr: 'Vortice VORT Quadro Evo' }),
+      T('v', 'vario', 'Vario', 30),
+    ]
+    const seriler = turSerileri(aileler, new Map([['f', 4], ['q', 23], ['v', 16]]), 'tr', MARKALAR)
+    const adlar = new Map(turKartlari({ seriler, seriGruplari: [] }, true).map((k) => [k.anahtar, k.ad] as const))
+    expect(adlar.get('flexo')).toBe('Vortice Punto Evo / Flexo')
+    expect(adlar.get('quadro')).toBe('Vortice VORT Quadro Evo')
+    expect(adlar.get('vario')).toBe('Vortice Vario')
+    // Marka okunamadıysa ad aynen kalır (uydurma ön ek yok).
+    expect(seriKonumAdi('Punto Evo / Flexo', undefined)).toBe('Punto Evo / Flexo')
+    expect(seriKonumAdi('Vorticel EHP', 'Vortice')).toBe('Vortice Vorticel EHP')
+    expect(seriKonumAdi('Vortice Punto', 'Vortice')).toBe('Vortice Punto')
   })
 })

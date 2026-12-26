@@ -201,7 +201,8 @@ const AUTH_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../
 const TEKLIF_ONAY_DIZINI =path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/teklif-onay')
 const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/bilgi-merkezi-govdesi.tsx')
 // `hesap.durum.iade_edildi` (ödeme iadesi, prototip `sy.o-refunded`): TR değeri `es.d-iade` ile aynı, EN karşılığı farklıdır (`es.d-iade` "Returned", bu "Refunded"); adıyla istisna.
-const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'], 'hesap.durum.iade_edildi': ['es.d-iade'] }
+// `ia.hd-hata` (içe aktarma hata dosyasının sütun başlığı, prototip hataCsv): "hata" küçük harfli dosya başlığıdır; `eb.d-hata` ("Hata") ekran etiketi, yalnız büyük-küçük harf farkı; adıyla istisna.
+const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'], 'hesap.durum.iade_edildi': ['es.d-iade'], 'ia.hd-hata': ['eb.d-hata'] }
 /**
  * Kart seri satırının tür adı (URN-403): üç TR değer üretilmiş sözlükte yalnız BÜYÜK-KÜÇÜK HARF farkıyla var (`ds.bul-cihaz-*` küçük harfli arama etiketi,
  * `jf.baslik` sayfa başlığı); kartta sözcük başı büyük yazılır ve o anahtarlar başka bağlamdadır. EN'de dört değer de yalnız büyük-küçük harf farkıyla var
@@ -216,7 +217,8 @@ const TUR_TEKIL_EN_YINELEMESI = {
 const TUR_TEKIL_TR_YINELEMESI = { 'tur.tekil.frequency-converters': ['ds.bul-cihaz-frekans'], 'tur.tekil.jet-fans': ['jf.baslik'], 'tur.tekil.speed-controllers': ['ds.bul-cihaz-anahtar'] }
 // `bk.k-aktar-stok` (Ürünler boş katalog kartı, prototip metni): EN değeri "Import from Excel" `pu.ak-baslik` ile aynı, TR değerleri farklıdır
 // ("Excel'den içe aktarın" ≠ "Excel ile içe aktar"); prototip her iki metni de kendi yerinde taşır; adıyla istisna.
-const URUN_AKTAR_EN_YINELEMESI = { 'bk.k-aktar-stok': ['pu.ak-baslik'] }
+// `ia.hd-hata` EN "error" (hata dosyası sütun başlığı) ile `eb.d-hata` "Error" yalnız büyük-küçük harf farkıyla aynı; adıyla istisna.
+const URUN_AKTAR_EN_YINELEMESI = { 'bk.k-aktar-stok': ['pu.ak-baslik'], 'ia.hd-hata': ['eb.d-hata'] }
 // `ds.raf-verimlilik` (Bilgi Merkezi konu etiketi, prototip `bilgi-merkezi-one-cikan.json` raf: tr "Verimlilik", en "Efficiency"): EN değeri `t.verim` ile aynı,
 // TR değerleri farklıdır ("Verimlilik" ≠ "Verim"); tek anahtar iki dilde kullanıldığı için TR'yi `t.verim`e bağlamak olmaz; adıyla istisna.
 const RAF_EN_YINELEMESI = { 'ds.raf-verimlilik': ['t.verim'] }
@@ -251,6 +253,40 @@ const HESAP_EKTE = [
   'hesap.cikis.kullanilamaz',
   'hesap.cikis.hata',
   'hesap.cikis.giris',
+  'hesap.yonetim-paneli',
+] as const
+/** Ürünler içe aktarma (URN-408): dosya kapısı, uyarılar, hata dosyası; `lib/panel/urunler/ice-aktar/metin.ts` tablosuna bağlı (metin.test.ts). */
+const IA_EKTE = [
+  'ia.hata-indir',
+  'ia.hd-hata',
+  'ia.hd-satir',
+  'ia.red-bos',
+  'ia.red-boyut',
+  'ia.red-cok-satir',
+  'ia.red-kod-sutunu',
+  'ia.red-okunamadi',
+  'ia.red-tekrar-baslik',
+  'ia.red-tirnak',
+  'ia.red-uzanti',
+  'ia.uy-taninmayan',
+  'ia.uy-teknik-secim',
+  'ia.uy-teknik-sayi',
+  'ia.uy-yazilmayan',
+  'ia.yazim-arsiv',
+  'ia.yazim-kismi',
+  'ia.yazim-teknik',
+  'ia.yazim-yayin',
+  'ia.yh-ag',
+  'ia.yh-arsiv',
+  'ia.yh-dogrulama',
+  'ia.yh-eski',
+  'ia.yh-kayit',
+  'ia.yh-var',
+  'ia.yh-yazilmadi',
+  'ia.yh-yeni-seri',
+  'ia.yh-yetkisiz',
+  'ia.yh-yok',
+  'pu.h-uzun',
 ] as const
 const HESAP_BILESEN_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/hesap')
 const SITESHELL_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/ds/shell/SiteShell.tsx')
@@ -274,9 +310,9 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     expect(yinelenenler(trEk, tr, 'tr')).toEqual({ ...BM_TR_YINELEMESI, ...TUR_TEKIL_TR_YINELEMESI })
     expect(yinelenenler(enEk, en, 'en')).toEqual({ ...URUN_AKTAR_EN_YINELEMESI, ...RAF_EN_YINELEMESI, ...TUR_TEKIL_EN_YINELEMESI })
     // İstisna listesi büyümez: yeni bir istisna bu satırı bilerek değiştirmeyi gerektirir (kuralın kendisi gevşetilmez).
-    expect(Object.keys(URUN_AKTAR_EN_YINELEMESI)).toEqual(['bk.k-aktar-stok'])
+    expect(Object.keys(URUN_AKTAR_EN_YINELEMESI)).toEqual(['bk.k-aktar-stok', 'ia.hd-hata'])
     expect(Object.keys(RAF_EN_YINELEMESI)).toEqual(['ds.raf-verimlilik'])
-    expect(Object.keys(BM_TR_YINELEMESI)).toHaveLength(3)
+    expect(Object.keys(BM_TR_YINELEMESI)).toHaveLength(4)
     expect(Object.keys(TUR_TEKIL_TR_YINELEMESI)).toHaveLength(3)
     expect(Object.keys(TUR_TEKIL_EN_YINELEMESI)).toHaveLength(4)
   })
@@ -336,6 +372,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...GERI_ARAMA_EKTE,
       ...HAK_EKTE,
       ...HESAP_EKTE,
+      ...IA_EKTE,
       ...KABUK_EKTE,
       ...KARS_EKTE,
       ...KULLANICI_EKTE,

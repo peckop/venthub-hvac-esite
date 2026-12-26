@@ -39,18 +39,43 @@ const SATIRLAR = [
   { alan: 'ses', birim: 'dB(A)' },
 ] as const satisfies ReadonlyArray<{ alan: keyof ModelKomsusu['tablo']; birim: string }>
 
-/** Model adından seri adının sözcükleri (büyük/küçük harf farkı yok) atılır: "LINEO 160 T QUIET" − "Lineo Quiet" = "160 T". */
-function serisiz(ad: string, seriAdi: string): string[] {
-  const seri = new Set(seriAdi.toLocaleLowerCase('en-US').split(/\s+/).filter((w) => w !== ''))
-  return ad.split(/\s+/).filter((w) => w !== '' && !seri.has(w.toLocaleLowerCase('en-US')))
+const kucuk = (w: string): string => w.toLocaleLowerCase('en-US')
+const sozcukler = (s: string): string[] => s.split(/\s+/).filter((w) => w !== '')
+
+/** Model adından atılacak sözcükler (büyük/küçük harf farkı yok) çıkarılır: "LINEO 160 T QUIET" − {lineo, quiet} = "160 T". */
+function serisiz(ad: string, atilan: ReadonlySet<string>): string[] {
+  return sozcukler(ad).filter((w) => !atilan.has(kucuk(w)))
 }
 
-function kisaAd(k: ModelKomsusu, komsular: readonly ModelKomsusu[], seriAdi: string): string {
-  const kalan = serisiz(k.ad, seriAdi)
+/** Çip etiketi: çaplıda "Ø<çap>" (+ aynı çaptaki komşu varsa kalan sözcükler), çapsızda kalan sözcükler; kalan yoksa tam ad (çip asla boş kalmaz). */
+function etiketle(k: ModelKomsusu, komsular: readonly ModelKomsusu[], kalan: readonly string[]): string {
   if (k.cap === undefined) return kalan.join(' ') || k.ad
   const ayni = komsular.filter((x) => x.cap === k.cap).length > 1
   const ek = ayni ? kalan.filter((w) => w !== String(k.cap)).join(' ') : ''
   return `\u00D8${k.cap}${ek === '' ? '' : ` ${ek}`}`
+}
+
+/**
+ * Sütun başlıkları. Atılacak sözcükler = üst aile adı + seri (aile) adı sözcükleri (URN-414: canlıda üst aile "CA MD", aile "VORT Commercial In-Line
+ * Yuvarlak Kanal Fanları", model "CA 150 Q MD" → "Ø150 Q"). Atma iki sütunu AYNI yazıya düşürürse (seri adındaki sözcük iki modeli ayırıyorsa) o gruptaki
+ * modellerde ortak olmayan, yani ayırt eden sözcükler geri kalır; ortak sözcükler atılmış kalır.
+ */
+function kisaAdlar(komsular: readonly ModelKomsusu[], atilanAdlar: readonly string[]): string[] {
+  const atilan = new Set(atilanAdlar.flatMap((a) => sozcukler(a).map(kucuk)))
+  const etiketler = komsular.map((k) => etiketle(k, komsular, serisiz(k.ad, atilan)))
+  const gruplar = new Map<string, number[]>()
+  etiketler.forEach((e, i) => gruplar.set(e, [...(gruplar.get(e) ?? []), i]))
+  for (const idx of gruplar.values()) {
+    if (idx.length < 2) continue
+    const kumeler = idx.map((i) => new Set(sozcukler(komsular[i]?.ad ?? '').map(kucuk)))
+    // Atılmış sözcüklerden yalnız gruptaki HER modelde geçenler atılı kalır; bazı modellerde olmayan (ayıran) sözcük geri gelir.
+    const ortak = new Set([...(kumeler[0] ?? [])].filter((w) => atilan.has(w) && kumeler.every((s) => s.has(w))))
+    for (const i of idx) {
+      const k = komsular[i]
+      if (k !== undefined) etiketler[i] = etiketle(k, komsular, serisiz(k.ad, ortak))
+    }
+  }
+  return etiketler
 }
 
 /**
@@ -67,10 +92,13 @@ export function seriModelleri(sku: string, komsular: readonly ModelKomsusu[]): M
     .map((x) => x.k)
 }
 
-export function komsuTablosuKur(veri: Pick<ModelSayfaVerisi, 'sku' | 'komsular' | 'seriAdi'>, e: KomsuTablosuEtiketleri): KomsuTablosuVerisi {
+export function komsuTablosuKur(veri: Pick<ModelSayfaVerisi, 'sku' | 'komsular' | 'seriAdi' | 'seriTamAdi' | 'seriUstAdi'>, e: KomsuTablosuEtiketleri): KomsuTablosuVerisi {
   const komsular = veri.komsular
-  const kolonlar = komsular.map((k) => ({
-    kisa: kisaAd(k, komsular, veri.seriAdi ?? ''),
+  // Prototip `Urun.dc` seriTablo: ad, YALNIZ seri adının sözcükleri ve çap atılarak kalan kısım yazılır; üst aile sözcükleri atılmaz ("Ø150 CA MD",
+  // "Ø150 CA Q MD"; URN-414, Tasarım ölçümü). Atılan sözcükler serinin TAM adı (kısa ad yalnız tam ad yoksa).
+  const kisalar = kisaAdlar(komsular, [veri.seriTamAdi ?? veri.seriAdi ?? ''])
+  const kolonlar = komsular.map((k, i) => ({
+    kisa: kisalar[i] ?? k.ad,
     tam: k.ad,
     ...(k.href === undefined || k.sku === veri.sku ? {} : { href: k.href }),
   }))

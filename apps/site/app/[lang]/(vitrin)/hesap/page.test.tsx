@@ -92,6 +92,58 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+/** Panel kapısının (`panelKarari`) okuduğu iki kimlik yöntemini sahte istemciye ekler; rol yalnız doğrulanmış belirteç talebinden gelir. */
+function rolVer(db: ReturnType<typeof sahteVeritabani>, rol: string | null, claimsHatasi = false): void {
+  Object.assign(db.ham.auth, {
+    getClaims: async () =>
+      claimsHatasi ? { data: null, error: { message: 'claims' } } : { data: { claims: { sub: 'u-1', app_metadata: rol === null ? {} : { user_role: rol } } }, error: null },
+  })
+}
+
+describe('hesap rotası · yönetim paneli satırı (STS-142)', () => {
+  it.each([['admin'], ['super_admin']])('panel yetkisi (%s): Bilgilerim\'in altında /tr/panel bağlantısı', async (rol) => {
+    const db = sahteVeritabani({ yanit: tabloYaniti([], []) })
+    rolVer(db, rol)
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    await ciz('tr')
+    const baglanti = screen.getByRole('link', { name: T('hesap.yonetim-paneli') })
+    expect(baglanti.getAttribute('href')).toBe('/tr/panel')
+    expect(baglanti.hasAttribute('target')).toBe(false)
+  })
+
+  it.each([['user'], ['viewer'], ['sales'], [null]])('müşteri/yetkisiz rol (%s): satır ve /panel adresi DOM\'da yok', async (rol) => {
+    const db = sahteVeritabani({ yanit: tabloYaniti([], []) })
+    rolVer(db, rol)
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    const { container } = await ciz('tr')
+    expect(screen.queryByText(T('hesap.yonetim-paneli'))).toBeNull()
+    expect(container.innerHTML).not.toContain('/tr/panel')
+  })
+
+  it('kapı hata verirse (belirteç talebi okunamadı) satır yok, sayfa yine çizilir', async () => {
+    const db = sahteVeritabani({ yanit: tabloYaniti([], []) })
+    rolVer(db, 'admin', true)
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    await ciz('tr')
+    expect(screen.queryByText(T('hesap.yonetim-paneli'))).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Merhaba, ayse')
+  })
+
+  it('kimlik yöntemi olmayan istemci (getClaims yok) satırı göstermez; kimlik yoksa kapı hiç sorulmaz', async () => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], []) }).istemci)
+    await ciz('tr')
+    expect(screen.queryByText(T('hesap.yonetim-paneli'))).toBeNull()
+  })
+
+  it('EN: /en/panel ve "Admin panel"', async () => {
+    const db = sahteVeritabani({ yanit: tabloYaniti([], []) })
+    rolVer(db, 'admin')
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    await ciz('en')
+    expect(screen.getByRole('link', { name: 'Admin panel' }).getAttribute('href')).toBe('/en/panel')
+  })
+})
+
 describe('hesap rotası · başarı', () => {
   it('sekme yok: Genel bakış; kimlik oturum e-postasından, adres sayısı sunucuda okunan listeden', async () => {
     const db = sahteVeritabani({ yanit: tabloYaniti([ADRES_SATIRI], [PROFIL_SATIRI]) })

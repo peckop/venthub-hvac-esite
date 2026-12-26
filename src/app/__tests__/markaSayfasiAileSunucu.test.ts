@@ -92,7 +92,7 @@ describe('MarkaSayfasi: aile kartları sunucuda okunur, fiyat süzülür (URN-14
   it('kaynak: okuma önbellekli, anahtar lang + tenantId + marka adı; keşif etiketiyle tazelenir; süzgeç null kategoriyle', () => {
     const k = readFileSync(join(process.cwd(), 'src/app/_components/markaSayfasi.tsx'), 'utf8')
     expect(k).toMatch(/\['brand-families',\s*lang,\s*tenantId,\s*markaAdi\]/)
-    expect(k).toMatch(/getCachedMarkaAileleri[\s\S]{0,400}tags:\s*\[PRODUCTS_DISCOVERY_TAG,\s*discoveryTag\(tenantId\)\]/)
+    expect(k).toMatch(/getCachedMarkaAileleri[\s\S]{0,400}tags:\s*kesifEtiketleri\(tenantId,\s*\['product_families', 'brands', 'products', 'product_images'\]\)/)
     expect(k).toMatch(/listeFiyatiniSuz\(\s*\(await oku\(brand\.name\)\)\.map\(\(f\) => \(\{ \.\.\.f, description: null \}\)\)\s*,\s*null\s*\)/)
   })
 })

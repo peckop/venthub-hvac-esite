@@ -23,6 +23,7 @@ export function dilYaniti(request: NextRequest, gec: (bilinmeyen?: boolean) => N
     acceptLanguage: request.headers.get('accept-language'),
     harita: ESKI_ADRES_HARITASI,
     gone: GONE_ADRESLERI,
+    sorgu: request.nextUrl.search,
   })
   if (karar.tur === 'gec') return gec()
   // Tabloda olmayan katalog adresi (ALT-375): proxy düz metin dönmez; istek işaretlenip geçirilir, `next.config` kuralı tasarımlı 404 sayfasına (önbelleğe girmeyen yakalayıcı) yazar.
@@ -48,7 +49,8 @@ export function dilYaniti(request: NextRequest, gec: (bilinmeyen?: boolean) => N
   // (testte yakalandı). Sorgu dizesi: dil önekinde aynen taşınır (`/contact?dept=satis`), eski adres hedefinde yoktur (A7).
   const hedef = new URL(request.nextUrl.origin)
   hedef.pathname = karar.hedefYol
-  if (karar.tur !== 'eski-adres') hedef.search = request.nextUrl.search
+  // Eski adres: hedef sorgusuzdur (A7); tek istisna `?sku=` kuralı (ALT-265): `sku` düşer, ötekiler (utm) taşınır.
+  hedef.search = karar.tur === 'eski-adres' ? (karar.sorgu ?? '') : request.nextUrl.search
 
   const yanit = NextResponse.redirect(hedef, karar.durum)
   // A11: tarayıcı yönlendirmeyi kalıcı önbelleğe almasın; bayat harita düzeltilince ziyaretçi eski hedefe kilitli kalmaz.

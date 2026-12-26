@@ -11,6 +11,21 @@ afterEach(() => {
   itici.push.mockReset()
 })
 
+describe('ListeSayfasi kırıntı', () => {
+  it('kirinti verilince "Ana sayfa /" bağlantısı başlıkla aynı satırda çizilir, verilmeyince çizilmez', () => {
+    const { rerender } = render(<ListeSayfasi baslik="Ürünler">{null}</ListeSayfasi>)
+    expect(screen.queryByRole('link', { name: /Ana sayfa/ })).toBeNull()
+    rerender(
+      <ListeSayfasi baslik="Ürünler" kirinti={{ ad: 'Ana sayfa', adres: '/tr/panel', geriAd: 'Geri: Ana sayfa' }}>
+        {null}
+      </ListeSayfasi>,
+    )
+    const bag = screen.getByRole('link', { name: /Ana sayfa/ })
+    expect(bag.getAttribute('href')).toBe('/tr/panel')
+    expect(screen.getByRole('heading', { name: 'Ürünler' })).toBeTruthy()
+  })
+})
+
 const SEKMELER = [
   { id: 'acik', ad: 'Açık · 3' },
   { id: 'kapanan', ad: 'Kapanan · 0' },
@@ -36,9 +51,9 @@ describe('ListeSayfasi', () => {
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
-  it('masaüstünde yan boşluk 24, üst 12, alt 16 (token); başlık bloğunun altı 8', () => {
+  it('masaüstünde yan boşluk 24, üst 0, alt 40 (token); başlık bloğunun altı 8', () => {
     render(<ListeSayfasi baslik="İadeler">x</ListeSayfasi>)
-    expect(screen.getByRole('main').style.padding).toBe('var(--bosluk-12) var(--bosluk-24) var(--bosluk-16)')
+    expect(screen.getByRole('main').style.padding).toBe('0 var(--bosluk-24) var(--bosluk-40)')
     const baslikBlogu = screen.getByRole('heading', { level: 1 }).closest('main')?.firstElementChild as HTMLElement
     expect(baslikBlogu.style.marginBottom).toBe('var(--bosluk-8)')
   })

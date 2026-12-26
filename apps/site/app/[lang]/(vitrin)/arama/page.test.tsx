@@ -102,8 +102,8 @@ describe('sonuç sayfası', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Ürünler' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: 'Modeller' })).toBeTruthy()
     // AR-15/18: başlık sayısı yalnız sayıdır ("Modeller 30"), "30 model" sözcüğü yok.
-    expect(screen.getByRole('heading', { level: 2, name: 'Modeller' }).nextElementSibling?.textContent).toBe('30')
-    expect(screen.getByRole('heading', { level: 2, name: 'Ürünler' }).nextElementSibling?.textContent).toMatch(/^\d+$/)
+    expect(screen.getByRole('heading', { level: 2, name: 'Modeller' }).parentElement?.nextElementSibling?.textContent).toBe('30')
+    expect(screen.getByRole('heading', { level: 2, name: 'Ürünler' }).parentElement?.nextElementSibling?.textContent).toMatch(/^\d+$/)
     const h = hrefler()
     expect(h).toContain('/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari')
     // Eşit puanda kısa ad önce: uzun adlı VRT-17160 ikinci sayfadadır (aşağıdaki test).
@@ -362,7 +362,7 @@ describe('süzgeç paneli (AR-10..13)', () => {
   it('bir grupta ≥2 çip varken görünür; çipler sayıyla, seçili değil; basınca adrese gider (?q korunur, sayfa yazılmaz)', async () => {
     suzgecVerisi()
     await ciz('tr', { q: 'lineo' })
-    expect(screen.getByRole('heading', { level: 2, name: 'Filtrele' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Filtrele' })).toBeTruthy()
     const kanal = dugme('Kanal Fanları 31')
     expect(kanal.getAttribute('aria-pressed')).toBe('false')
     expect(dugme('Konut Havalandırma Ürünleri 2').getAttribute('aria-pressed')).toBe('false')
@@ -382,7 +382,7 @@ describe('süzgeç paneli (AR-10..13)', () => {
     expect(secili.textContent).toContain('✓')
     expect(document.body.textContent).toContain('2 sonuç')
     expect(screen.queryByRole('heading', { level: 2, name: 'Kanal Fanları' })).toBeNull()
-    expect(screen.getByRole('heading', { level: 2, name: 'Modeller' }).nextElementSibling?.textContent).toBe('1')
+    expect(screen.getByRole('heading', { level: 2, name: 'Modeller' }).parentElement?.nextElementSibling?.textContent).toBe('1')
     secili.click()
     expect(git.push).toHaveBeenLastCalledWith('/tr/arama?q=lineo', { scroll: false })
     ;(document.querySelector('[data-arama-temizle]') as HTMLElement).click()
@@ -404,13 +404,13 @@ describe('süzgeç paneli (AR-10..13)', () => {
 
   it('tek grup ve tek çipte panel yok (varsayılan fikstür: tek tür, marka bilgisi yok)', async () => {
     await ciz('tr', { q: 'lineo' })
-    expect(screen.queryByRole('heading', { level: 2, name: 'Filtrele' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Filtrele' })).toBeNull()
   })
 
   it('EN: panel yazıları İngilizce', async () => {
     suzgecVerisi()
     await ciz('en', { q: 'lineo' })
-    expect(screen.getByRole('heading', { level: 2, name: 'Filter' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Filter' })).toBeTruthy()
     expect(document.body.textContent).toContain('Product type')
   })
 
@@ -458,18 +458,27 @@ describe('sayaç, ızgara, sayfalama, sayfalar (AR-7, AR-16, AR-26, AR-27)', () 
     await ciz('tr', { q: 'VRT-17160' })
     expect(document.body.textContent).toContain('1 sonuç')
     expect(screen.queryByRole('heading', { level: 2, name: 'Ürünler' })).toBeNull()
-    expect(screen.queryByRole('heading', { level: 2, name: 'Filtrele' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Filtrele' })).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Sayfalar' })).toBeNull()
     const satir = screen.getByRole('link', { name: /VRT-17160/ })
     expect(within(satir).getAllByText(/VRT-17160/).length).toBeGreaterThan(0)
   })
 
-  it('AR-21/AR-22: satırda debi değeri birimiyle, ses yoksa "—"; alt satırda "kod · motor"', async () => {
-    await ciz('tr', { q: 'VRT-17160' })
+  // AR-22 iki hâl (prototip Arama.dc.html:67-71): tür bulunduysa satırda debi + ses, model kodu/adı aranınca (isabet) değer sütunu ve motor yok.
+  it('AR-21/AR-22 tür hâli: satırda debi değeri birimiyle, ses yoksa "—"; alt satırda "kod · motor"', async () => {
+    await ciz('tr', { q: 'Kanal Fanları' })
     const satir = screen.getByRole('link', { name: /VRT-17160/ })
     expect(within(satir).getByText('260').parentElement?.textContent).toContain('260 m³/h')
     expect(within(satir).getAllByText('—').length).toBeGreaterThan(0)
     expect(satir.textContent).toContain('VRT-17160 · EC')
+  })
+
+  it('AR-22 isabet hâli: model kodu aranınca satırda değer ve motor yok', async () => {
+    await ciz('tr', { q: 'VRT-17160' })
+    const satir = screen.getByRole('link', { name: /VRT-17160/ })
+    expect(satir.textContent).not.toContain('m³/h')
+    expect(satir.textContent).not.toContain('—')
+    expect(satir.textContent).not.toContain('· EC')
   })
 })
 
@@ -553,7 +562,7 @@ describe('model satırı eylemleri (AR-24, AR-25)', () => {
 })
 
 describe('sayfa aralıkları ve model kapsayıcısı (kabul turu D2: AR-15, AR-18, AR-19, AR-31)', () => {
-  it('AR-15: bölümler 24 px aralıklı tek sütun; başlık bloğu 760 px ve 8 px aralıklı, sayaç satır yüksekliği normal', async () => {
+  it('AR-15: bölümler 24 px aralıklı tek sütun; başlık bloğu 760 px ve 8 px aralıklı, sayaç satır yüksekliği 1,5 (prototip, 24 px)', async () => {
     await ciz('tr', { q: 'lineo' })
     const sutun = document.querySelector('main#icerik > div > div') as HTMLElement
     expect(sutun.style.gap).toBe('var(--bosluk-24)')
@@ -562,7 +571,7 @@ describe('sayfa aralıkları ve model kapsayıcısı (kabul turu D2: AR-15, AR-1
     expect(baslik.style.gap).toBe('var(--bosluk-8)')
     const sayac = [...baslik.querySelectorAll('p')].find((p) => /sonuç/.test(p.textContent ?? '')) as HTMLElement
     expect(sayac).toBeTruthy()
-    expect(sayac.style.lineHeight).toBe('normal')
+    expect(sayac.style.lineHeight).toBe('1.5')
   })
 
   it('AR-18/19: model satırları bordürlü tek kapsayıcıda bitişik (köşe 16, boşluk yok); bölüm başlık-gövde aralığı 10 px', async () => {

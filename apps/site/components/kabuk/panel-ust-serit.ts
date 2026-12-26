@@ -263,10 +263,23 @@ export function uygulamaBelirle(moduller: readonly PanelModulKaydi[], secili: st
 
 /** Seçili uygulamanın modülleri (+ ortaklar). Sıra korunur. */
 export function uygulamaSuz(moduller: readonly PanelModulKaydi[], uyg: UygulamaKimligi): PanelModulKaydi[] {
-  return moduller.filter((x) => {
-    const u = modulUygulamasi(x)
-    return u === null || u === uyg
-  })
+  return moduller
+    .filter((x) => {
+      const u = modulUygulamasi(x)
+      return u === null || u === uyg
+    })
+    .map((x) => (x.alt && x.menu?.length ? { ...x, menu: x.menu.filter((g) => ayarGrubuUygulamada(g.id, uyg)) } : x))
+}
+
+/**
+ * Ayarlar şeridinin ara başlıkları seçili uygulamaya göre süzülür (prototip `moduller.js` 78: `ayarGrup` `menu`den, yani uygulamaya süzülmüş `gorunen`den türer):
+ * ERP'de Mağaza ayarları yoktur, Mağaza uygulamasında yalnız Mağaza ve ortaklar (Firma, Ürün) kalır. Grup kimliği `ag-<modül>` (`lib/panel/menu.ts`).
+ */
+function ayarGrubuUygulamada(grupKimligi: string, uyg: UygulamaKimligi): boolean {
+  if (!grupKimligi.startsWith('ag-')) return true
+  const modul = grupKimligi.slice(3)
+  if (modul === 'firma' || modul === 'katalog') return true
+  return uyg === 'magaza' ? modul === 'magaza' : modul !== 'magaza'
 }
 
 /** Modülün ilk açık adresi: kendi `href`'i, yoksa menüsünün ilk yaprağı. */
@@ -356,7 +369,7 @@ export function hesapKurucu(args: {
       satir('kisayol', m(metin, 'pn.kisayollar'), 'yardim', () => tusYolla({ key: '?' })),
       satir('yardim', m(metin, 'pn.yardim'), 'yardim', () => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('vh-yardim-tum')) }),
       cikis ? satir('cikis', m(metin, 'pn.cikis'), 'oturum', cikis) : pasif('cikis', 'pn.cikis', 'oturum'),
-      ...(siteHref ? [{ id: 'site', ad: `${m(metin, 'pn.siteyi-gor')} \u2197`, href: siteHref, yeniSekme: true, grup: 'oturum' }] : []),
+      ...(siteHref ? [{ id: 'site', ad: m(metin, 'pn.siteyi-gor'), href: siteHref, grup: 'oturum' }] : []),
     ],
   }
 }

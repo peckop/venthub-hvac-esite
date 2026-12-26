@@ -5,7 +5,7 @@ import type { BelgeSaticisi } from '@/components/ds/belge/tipler'
 import { SecimKaydi } from '@/components/ds/product/SecimKaydi'
 import type { Dil } from '@/lib/dil'
 import { ONAY_UCLARI_ACIK } from '@/lib/teklif/gonderim'
-import { iskontoYaz, miktarYaz, paraYaz, tarihYaz } from '@/lib/teklif/onay/bicim'
+import { iskontoYaz, miktarYaz, ozetParaYaz, paraYaz, tarihYaz } from '@/lib/teklif/onay/bicim'
 import type { TeklifOnayEylemleri } from '@/lib/teklif/onay/eylemler'
 import { KOSUL_ANAHTARLARI, kararDurumu, secimKaydiCoz, type KosulAnahtari, type TeklifOnayGorunumu } from '@/lib/teklif/onay/gorunum'
 import { teklifBelgeVerisi } from './belge-esle'
@@ -41,6 +41,8 @@ export interface TeklifOnaySayfasiProps {
   belgeMetin?: BelgeMetni | undefined
   /** Satıcı künyesi (veri sağlayıcıdan). Tam gelmedikçe belge çizilmez; bugün hiçbir çağıran vermez. */
   kunye?: BelgeSaticisi | undefined
+  /** ÖNİZLEME ÖRNEĞİ (`?ornek=1`, yalnız canlı olmayan yayın): belge künye tam olmasa da prototipteki gibi çizilir. Gerçek yolda hiç verilmez. */
+  belgeOrnek?: boolean | undefined
   adresler: { onBilgi: string | null; mesafeli: string | null }
 }
 
@@ -73,10 +75,12 @@ function numara(ham: string | null): { rakam: string; arti: boolean } | null {
 
 const EPOSTA = /^[^\s@?&#]+@[^\s@?&#]+$/
 
-export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik, ucAcik = ONAY_UCLARI_ACIK, eylemler, belgeMetin, kunye, adresler }: TeklifOnaySayfasiProps) {
+export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik, ucAcik = ONAY_UCLARI_ACIK, eylemler, belgeMetin, kunye, belgeOrnek, adresler }: TeklifOnaySayfasiProps) {
   const M = (anahtar: string, degerler?: Readonly<Record<string, string | number>>) => teklifOnayMetni(metin, anahtar, degerler)
   const dsDil = dil === 'en' ? 'EN' : 'TR'
   const para = (tutar: number) => paraYaz(tutar, g.para)
+  // Özet şeridi ve karar kutusundaki genel toplam simge ÖNDE ("₺14.976,58"); tablo ve toplamlar simge sonda (prototip).
+  const ozetPara = (tutar: number) => ozetParaYaz(tutar, g.para)
   const d = kararDurumu({ durum: g.durum, gecerlilik: g.gecerlilik, toplamlar: g.toplamlar, kalemler: g.kalemler }, bugun)
   const kimlik = `${M('bl.tur-teklif')} · ${g.no}`
 
@@ -116,7 +120,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
   ]
 
   // A4 belge (sürüm 3). Metin verilmemişse ya da sayılar ekrandaki toplamla tutmuyorsa belge ÇİZİLMEZ (`belge-esle.ts`).
-  const belge = belgeMetin === undefined ? null : teklifBelgeVerisi(g, (k) => M(KOSUL_ETIKETLERI[k]), d.bitti, kunye)
+  const belge = belgeMetin === undefined ? null : teklifBelgeVerisi(g, (k) => M(KOSUL_ETIKETLERI[k]), d.bitti, kunye, { ornek: belgeOrnek === true })
 
   const hucre = (etiket: string, deger: string, uyari = false) => (
     <div data-ozet-hucre="" {...(uyari ? { 'data-uyari': '' } : {})}>
@@ -140,7 +144,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
                 <span>{kimlik}</span>
               </div>
               <div className="to-ozet-serit">
-                {hucre(M('tk.genel'), para(g.toplamlar.genel))}
+                {hucre(M('tk.genel'), ozetPara(g.toplamlar.genel))}
                 {gecerlilik !== '' ? hucre(M('tk.a-gecerlilik'), gecerlilik, d.uyari) : null}
                 {g.musteri !== null && g.musteri.trim() !== '' ? hucre(M('tk.ad-musteri'), g.musteri) : null}
                 {hucre(M('tk.a-tarih'), tarihYaz(g.tarih))}
@@ -267,7 +271,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
               dil={dil}
               kimlik={kimlik}
               genelAd={M('tk.genel')}
-              genel={para(g.toplamlar.genel)}
+              genel={ozetPara(g.toplamlar.genel)}
               surum={g.surum}
               gorulenToplam={g.toplamlar.araToplam}
               haricToplam={para(g.toplamlar.araToplam)}

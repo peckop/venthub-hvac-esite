@@ -1,6 +1,6 @@
 import { unstable_cache } from 'next/cache'
 
-import { discoveryTag, PRODUCTS_DISCOVERY_TAG } from '@/lib/cache/tags'
+import { kesifEtiketleri } from '@/lib/cache/tags'
 import { getSeriesSlugs, getTumAileler } from '@/lib/services/family.service'
 import { supabaseStaticClient } from '@/lib/supabase/static'
 import type { FamilyListItem } from '@/types/ui-models'
@@ -19,8 +19,6 @@ import { aileSlugBirlestir } from '@/utils/aileSlugBirlestir'
  * Anahtar `lang` + `tenantId` içerir (kural 12). Filtresiz liste 2 MB girdi sınırının çok altındadır (ölçüm PR'da).
  * `min_price` HAM önbelleklenir; teklif süzgeci (`listeFiyatiniSuz`) çağıranda, önbelleğin DIŞINDA uygulanır.
  */
-const etiketler = (tenantId: string) => [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)]
-
 const derlemede = () => process.env.NEXT_PHASE === 'phase-production-build'
 
 /**
@@ -50,7 +48,7 @@ export function getCachedAileListesi(lang: string, tenantId: string): Promise<Fa
   return unstable_cache(
     () => aileUcusu(`${lang}:${tenantId}`, () => getTumAileler(supabaseStaticClient)),
     ['aile-listesi', lang, tenantId],
-    { tags: etiketler(tenantId), revalidate: 86400 }
+    { tags: kesifEtiketleri(tenantId, ['product_families', 'brands', 'products', 'product_images']), revalidate: 86400 }
   )()
 }
 
@@ -58,7 +56,7 @@ function getCachedSeriSlugListesi(lang: string, tenantId: string): Promise<{ slu
   return unstable_cache(
     () => seriUcusu(`${lang}:${tenantId}`, () => getSeriesSlugs(supabaseStaticClient)),
     ['seri-slug-listesi', lang, tenantId],
-    { tags: etiketler(tenantId), revalidate: 86400 }
+    { tags: kesifEtiketleri(tenantId, ['product_families']), revalidate: 86400 }
   )()
 }
 
