@@ -96,3 +96,24 @@ describe('haritaXmlYukle önbellek etiketleri (SEO-68, ALT-385)', () => {
     expect(okuma.secenekler[0]?.revalidate).toBe(21600)
   })
 })
+
+describe('llmsMetniYukle (ALT-466)', () => {
+  it('haritayla aynı etiketleri taşır; yarım okumada fırlatır; düşünce son iyi metni sunar', async () => {
+    const { llmsMetniYukle, sonIyiLlmsiSifirla } = await import('./onbellek')
+    const { etiket } = await import('@/lib/tazeleme/etiket')
+    const { VITRIN_KIRACI_ID } = await import('@/lib/tazeleme/kiraci')
+    sonIyiLlmsiSifirla()
+    okuma.secenekler.length = 0
+    okuma.kumeler.mockResolvedValue(DOLU)
+    const metin = await llmsMetniYukle()
+    expect(metin.startsWith('# VentHub HVAC')).toBe(true)
+    const tags = okuma.secenekler[0]?.tags ?? []
+    expect(tags).toContain('vh-site-haritasi')
+    expect(tags).toContain(etiket.sitemap(VITRIN_KIRACI_ID, 'en'))
+    okuma.kumeler.mockRejectedValueOnce(new Error('düştü'))
+    expect(await llmsMetniYukle()).toBe(metin)
+    sonIyiLlmsiSifirla()
+    okuma.kumeler.mockResolvedValue({ ...DOLU, yazi: [] })
+    await expect(llmsMetniYukle()).rejects.toThrow('yarım')
+  })
+})
