@@ -13,8 +13,9 @@ import { useMobil } from '@/components/kabuk/mobil-mi'
  *    çökmez.
  *  - Kıyas (AR-25): `ModelRow` `KiyasBaglam`'dan (`SiteShell`) kendisi okur; burada ek bağ yoktur. Tepsi kabuktadır.
  * Satır bağlantısı, `href` varsa modelin gerçek adresidir (sayfa içi gezinme `router.push`; ad ayrıca gerçek `<a>`dır).
- * Modelin kendi görseli bu okumada yoktur: serinin kapağı kullanılır. `seriGorseli` VERİLMEZ (AR-19, AR-20): DS bayrağı görünür "Seri görseli"
- * etiketi çizer, sahneyi 44'e ve satırı +2,9 px büyütür; prototipte görsel 60×50 ve etiket görünmez. Değer sütunları (debi, ses; AR-22)
+ * Modelin kendi görseli bu okumada yoktur: serinin kapağı kullanılır ve `seriGorseli` VERİLİR (URN-410, 26 Aralık ölçümü): güncel prototip
+ * (Arama.dc, çatı fanı sorgusu) seri görselli her satırda "Seri görseli" etiketini çizer, sahne 44 + etiket 16,9 ile satır 76,6 px'tir (etiketsiz 73,7).
+ * (Önceki AR-19/AR-20 kararı etiketsizdi; prototip değişti.) Değer sütunları (debi, ses; AR-22)
  * ve motor tipi (AR-21) modelin `teknik` alanından gelir, değeri olmayan sütun "—" yazar. Fiyat SATIS işidir (AR-23); kip `teklif`
  * olduğundan fiyat sütunu boştur.
  */
@@ -49,7 +50,7 @@ export function ModelSatiri({ model, metin, yerel }: { model: ModelSatiriVerisi;
         degerler: model.degerler.map((d) => ({ v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }), ...(d.ek === undefined ? {} : { ek: d.ek }) })),
         ...(model.motor === undefined ? {} : { motor: model.motor }),
         ...(href === undefined ? {} : { href }),
-        ...(model.foto === undefined ? {} : { gorseller: [model.foto] }),
+        ...(model.foto === undefined ? {} : { gorseller: [model.foto], seriGorseli: true }),
       }}
       kip="teklif"
       seriGoster

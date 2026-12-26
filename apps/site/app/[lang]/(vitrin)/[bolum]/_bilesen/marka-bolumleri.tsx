@@ -34,6 +34,8 @@ const IZGARA: CSSProperties = {
 const KART: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
+  /* URN-410: prototipte kartın box-sizing'i yazılı değil (content-box): height 100% İÇERİK yüksekliğidir, 0,83 px'lik iki kenarlık üstüne biner (kart ızgara satırından 1,66 px uzun, ölçüm 1366 ve 375: Nicotra 357,5 ↔ 355,8). Tailwind ön ayarı border-box verdiğinden canlıda kart kısa kalıyordu. */
+  boxSizing: 'content-box',
   height: '100%',
   background: 'hsl(var(--surface-card))',
   border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',

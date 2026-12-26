@@ -53,3 +53,23 @@ describe('urunAgaci: seri kademesi', () => {
     expect(yoldakiDugum(agac ?? [], '/urun/a')).toBe('s:a')
   })
 })
+
+describe('urunAgaci: ara kademe (URN-410)', () => {
+  const tur = (id: string, model: number): MegaMenuTur => ({ id, ad: id, model })
+  const grup = (kademe: MegaMenuGrup['kademe']): MegaMenuGrup[] => [
+    { id: 'kontrol', ad: 'Aksesuarlar', turler: [tur('f', 5), tur('h', 3), tur('m', 4)], ...(kademe === undefined ? {} : { kademe }) },
+  ]
+
+  it('kademede 2+ tür ara düğüm altına girer, tek tür ara düğümsüz doğrudan grubun altında kalır', () => {
+    const agac = urunAgaci(grup([{ id: 'e', ad: 'Elektrik', model: 8, turIds: ['f', 'h'] }, { id: 'm', ad: 'Mekanik', model: 4, turIds: ['m'] }]), kok, tikla)
+    const cocuklar = agac?.[0]?.cocuklar?.[0]?.cocuklar
+    expect(cocuklar?.map((d) => [d.id, d.ad, d.n])).toEqual([['k:e', 'Elektrik', 8], ['t:m', 'm', 4]])
+    expect(cocuklar?.[0]?.cocuklar?.map((d) => d.id)).toEqual(['t:f', 't:h'])
+  })
+
+  it('kademe yoksa düz kalır; kademede yer almayan tür sonda durur (kaybolmaz)', () => {
+    expect(urunAgaci(grup(undefined), kok, tikla)?.[0]?.cocuklar?.[0]?.cocuklar?.map((d) => d.id)).toEqual(['t:f', 't:h', 't:m'])
+    const eksik = urunAgaci(grup([{ id: 'e', ad: 'Elektrik', model: 8, turIds: ['f', 'h'] }]), kok, tikla)
+    expect(eksik?.[0]?.cocuklar?.[0]?.cocuklar?.map((d) => d.id)).toEqual(['k:e', 't:m'])
+  })
+})

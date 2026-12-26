@@ -391,3 +391,30 @@ describe('menuGruplari', () => {
     expect(JSON.stringify([agac, SAYIMLAR])).toBe(once)
   })
 })
+
+describe('menuGruplari: ara kademe (URN-410; prototip kademe[]: Aksesuarlar › Elektrik / Mekanik)', () => {
+  const tur = (kod: string, ad: string, sira: number) => kategori({ id: 'k-' + kod, ust_id: 'k-kontrol', kademe: 2, kod, ad_tr: ad, ad_en: ad + ' EN', sira })
+  const KONTROL = (turler: KategoriDugumu[]) => kategori({ id: 'k-kontrol', kod: 'kontrol', ad_tr: 'Aksesuarlar', ad_en: 'Accessories', cocuklar: turler })
+  const DORT = [tur('frequency-converters', 'Frekans', 1), tur('speed-controllers', 'Hız', 2), tur('spare-parts-sensors', 'Yedek', 3), tur('mekanik-aksesuar', 'Mekanik', 4)]
+  const SAYI = [sayim('k-frequency-converters', 5), sayim('k-speed-controllers', 3), sayim('k-spare-parts-sensors', 2), sayim('k-mekanik-aksesuar', 4)]
+
+  it('Aksesuarlar dört türü iki kademede toplar; kademe sayısı türlerinin toplamıdır, ad dile göredir', () => {
+    const [grup] = menuGruplari([KONTROL(DORT)], SAYI, 'tr')
+    expect(grup?.kademe).toEqual([
+      { id: 'kademe-frequency-converters', ad: 'Elektrik Aksesuarları', model: 10, turIds: ['frequency-converters', 'speed-controllers', 'spare-parts-sensors'] },
+      { id: 'kademe-mekanik-aksesuar', ad: 'Mekanik Aksesuarlar', model: 4, turIds: ['mekanik-aksesuar'] },
+    ])
+    expect(menuGruplari([KONTROL(DORT)], SAYI, 'en')[0]?.kademe?.map((k) => k.ad)).toEqual(['Electrical Accessories', 'Mechanical Accessories'])
+  })
+
+  it('kayıt grubun görünen türlerinin hepsini kapsamıyorsa kademe VERİLMEZ (tür kaybı olmaz); öteki gruplar kademesizdir', () => {
+    const fazla = [...DORT, tur('yeni-tur', 'Yeni', 5)]
+    expect(menuGruplari([KONTROL(fazla)], [...SAYI, sayim('k-yeni-tur', 1)], 'tr')[0]?.kademe).toBeUndefined()
+    expect(menuGruplari([KONUT], SAYIMLAR, 'tr')[0]?.kademe).toBeUndefined()
+  })
+
+  it('modeli olmayan tür kademeden düşer, türü kalmayan kademe çizilmez', () => {
+    const [grup] = menuGruplari([KONTROL(DORT)], [sayim('k-frequency-converters', 5), sayim('k-speed-controllers', 3), sayim('k-spare-parts-sensors', 2)], 'tr')
+    expect(grup?.kademe?.map((k) => k.ad)).toEqual(['Elektrik Aksesuarları'])
+  })
+})

@@ -16,6 +16,7 @@ import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
  */
 export const SITE_HARITASI_SERI_KOLONLARI = [
   'id',
+  'kod',
   'kategori_id',
   'ad_tr',
   'ad_en',

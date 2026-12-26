@@ -38,6 +38,14 @@ describe('teknik tablo prototip gruplaması', () => {
     expect(teknikGruplariProtokol(degerler, 'duct-fans', 'en').map((g) => g.ad)).toEqual(['Performance', 'Electrical', 'Size and weight', 'Operating conditions'])
   })
 
+  it('Güç satırı önce rated_power_w (anma gücü), yoksa max_absorbed_power_w okur: kapak ve kartlarla aynı kural (URN-410: NIC-61090R 40 W, VRT-15262 250 W)', () => {
+    const guc = (m: Map<string, string>) => teknikGruplariProtokol(m, 'duct-fans', 'tr').find((g) => g.kod === 'elektrik')?.satirlar.filter((s) => s.ad === 'Güç')
+    expect(guc(new Map([['rated_power_w', '40 W'], ['max_absorbed_power_w', '55 W']]))).toEqual([{ ad: 'Güç', v: '40 W' }])
+    expect(guc(new Map([['rated_power_w', '250 W'], ['max_absorbed_power_w', '310 W']]))).toEqual([{ ad: 'Güç', v: '250 W' }])
+    expect(guc(new Map([['max_absorbed_power_w', '27 W']]))).toEqual([{ ad: 'Güç', v: '27 W' }])
+    expect(guc(new Map([['rated_power_w', '40 W']]))).toEqual([{ ad: 'Güç', v: '40 W' }])
+  })
+
   it('değeri olmayan alan ve grup çizilmez; basınç için max_pressure_pa yedeği çalışır', () => {
     const g = teknikGruplariProtokol(new Map([['max_pressure_pa', '147,1 Pa']]), 'duct-fans', 'tr')
     expect(g).toEqual([{ kod: 'performans', ad: 'Performans', satirlar: [{ ad: 'Basınç', v: '147,1 Pa' }] }])

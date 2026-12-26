@@ -1,5 +1,6 @@
 import type { MegaMenuGrup, MegaMenuTur } from '@/components/ds/shell/MegaMenu'
 import type { Dil } from '@/lib/dil'
+import { GRUP_KADEMELERI } from '@/lib/katalog/sayfa/grup-kademe-tohum'
 import { dilAdi, seriGorunenAdi, urunlerAdresi } from '@/lib/katalog/sayfa/icerik'
 import { kasaSerisiMi } from '@/lib/katalog/sayfa/kasa-iliskisi'
 import type { KategoriDugumu } from '@/lib/services/katalog'
@@ -154,6 +155,25 @@ function sayiHaritasi(sayimlar: readonly KatalogKategoriSayimi[]): Map<string, S
   return harita
 }
 
+/**
+ * ARA KADEME (URN-410; prototip `katalog.js` `agac` ve MegaMenu `kademe[]`: Aksesuarlar › Elektrik Aksesuarları / Mekanik Aksesuarlar). Kayıt `GRUP_KADEMELERI`
+ * (canlı kategori ağacı düzdür, ara düğüm yoktur). Kademenin türleri menüdeki (sayısı olan) türlerdir, sıra ağaç sırasıdır; türü kalmayan kademe düşer. Menüdeki
+ * HİÇBİR tür kademesiz kalmamalıdır: kademe başlıkları altında çizilmeyen tür menüden kaybolurdu, bu yüzden kayıt grubun görünen türlerinin hepsini kapsamıyorsa
+ * kademe VERİLMEZ (düz liste; kayıtla ağaç ayrışırsa tür kaybı olmaz). Kademe sayısı türlerinin toplamıdır.
+ */
+function grupKademeleri(grupKodu: string, turler: readonly MegaMenuTur[], dil: Dil): MegaMenuGrup['kademe'] | undefined {
+  const kayit = GRUP_KADEMELERI[grupKodu]
+  if (kayit === undefined) return undefined
+  const kademeler = kayit.flatMap((k) => {
+    const uyeler = turler.filter((t) => k.turKodlari.includes(t.id))
+    if (uyeler.length === 0) return []
+    return [{ id: `kademe-${k.turKodlari[0] ?? ''}`, ad: dil === 'tr' ? k.ad.tr : k.ad.en, model: uyeler.reduce((toplam, t) => toplam + t.model, 0), turIds: uyeler.map((t) => t.id) }]
+  })
+  const kapsanan = new Set(kademeler.flatMap((k) => k.turIds))
+  if (kademeler.length === 0 || turler.some((t) => !kapsanan.has(t.id))) return undefined
+  return kademeler
+}
+
 export function menuGruplari(agac: readonly KategoriDugumu[], sayimlar: readonly KatalogKategoriSayimi[], dil: Dil): MegaMenuGrup[] {
   const sayilar = sayiHaritasi(sayimlar)
   const gruplar: MegaMenuGrup[] = []
@@ -163,6 +183,8 @@ export function menuGruplari(agac: readonly KategoriDugumu[], sayimlar: readonly
     const turler = hazir.cocuklar.filter((cocuk) => cocuk.toplam > 0).map((cocuk) => turKur(cocuk, cocuk.toplam, dil, cocuk.kapak, cocuk.tumSeriler))
     if (hazir.kendi > 0) turler.push(turKur(hazir, hazir.kendi, dil, hazir.kendiKapak, hazir.seriler))
     const grup: MegaMenuGrup = { id: hazir.dugum.kod, ad: hazir.ad, model: hazir.toplam, turler }
+    const kademe = grupKademeleri(hazir.dugum.kod, turler, dil)
+    if (kademe !== undefined) grup.kademe = kademe
     const href = urunlerAdresi(dil, slugDilde(hazir.dugum, dil), ['kategori'])
     if (href !== undefined) grup.href = href
     gruplar.push(grup)
