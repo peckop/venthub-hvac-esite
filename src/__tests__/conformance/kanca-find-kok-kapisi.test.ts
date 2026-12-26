@@ -1,0 +1,110 @@
+/** INV-KANCA-FIND-KOK-1 · ARC-460: kök ya da ev klasörü kökünden `find` reddedilir; dar yol, sığ arama, bozuk girdi geçer. */
+import { spawnSync } from 'node:child_process'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+const YOL = path.resolve(process.cwd(), '.claude', 'hooks', 'find-kok-kapisi.cjs')
+const EV = 'C:\\Users\\deneme'
+const { genisFindler } = createRequire(import.meta.url)(YOL) as {
+  genisFindler: (komut: string, ev?: string) => { yol: string }[]
+}
+
+const kos = (girdi: unknown, env: Record<string, string> = {}) =>
+  spawnSync(process.execPath, [YOL], {
+    input: typeof girdi === 'string' ? girdi : JSON.stringify(girdi),
+    encoding: 'utf8',
+    env: { ...process.env, ...env },
+  })
+const bash = (command: string) => ({ tool_name: 'Bash', tool_input: { command } })
+
+describe('INV-KANCA-FIND-KOK-1', () => {
+  it('geniş yollar yakalanır (kök, sürücü, kullanıcılar, ev klasörü, ~, $HOME, git bash yazımı)', () => {
+    for (const k of [
+      'find / -name react.production.min.js -not -path "*/proc/*"',
+      'find / -iname PanelTeklifler.dc.html',
+      'find C:/ -name x',
+      'find "C:\\" -name x',
+      'find /c -name x',
+      'find C:/Users -name x',
+      'find /c/Users/alize -name x',
+      'find C:/Users/baskasi -name x',
+      'find C:\\Users\\deneme -type f',
+      'find /c/Users/deneme/ -name x',
+      'find ~ -name x',
+      'find "$HOME" -name x',
+      'find ${HOME} -name x',
+      'find /tmp /c -name x', // ikinci yol geniş
+      'cd x && find / -name y',
+      'ls | find / -name y',
+      'bash -c "find / -name y"',
+      'cmd //c "find C:/ -name y"',
+      'nice find / -name y',
+      'find -L / -name y',
+    ]) {
+      const r = kos(bash(k), {})
+      expect(r.status, k).toBe(0)
+      expect(r.stdout, k).toContain('deny')
+    }
+  })
+
+  it('ev klasörü os.homedir() ile de eşleşir (saf işlev)', () => {
+    expect(genisFindler('find C:/Users/deneme -name x', EV)).toEqual([{ yol: 'C:/Users/deneme' }])
+    expect(genisFindler('find /c/users/DENEME -name x', EV)).toHaveLength(1)
+    // Users altında olmayan ev klasörü yalnız os.homedir() ile yakalanır
+    expect(genisFindler('find D:/kisi/ev -name x', 'D:\\kisi\\ev')).toEqual([{ yol: 'D:/kisi/ev' }])
+    expect(genisFindler('find D:/kisi/ev/proje -name x', 'D:\\kisi\\ev')).toEqual([])
+  })
+
+  it('geçer: dar yol, proje içi, sığ arama (-maxdepth 0-2), yolsuz, başka komut, başka araç', () => {
+    for (const k of [
+      'find . -name x',
+      'find src -name "*.ts"',
+      'find /tmp -name x',
+      'find C:/tmp -maxdepth 1',
+      'find ~/.claude -name x',
+      'find /c/Users/alize/venthub-hvac/.claude -name x',
+      'find C:/Users/alize/AppData/Local/Temp -name x',
+      'find / -maxdepth 2 -name x',
+      'find C:/Users -maxdepth 1 -type d',
+      'find ~ -maxdepth 0',
+      'find',
+      'git ls-files | grep x',
+      'echo find / -name x',
+      'grep -rn "find /" docs',
+      'ls /',
+    ]) {
+      const r = kos(bash(k))
+      expect(r.status, k).toBe(0)
+      expect(r.stdout, k).toBe('')
+    }
+    expect(kos({ tool_name: 'Read', tool_input: { command: 'find / -name x' } }).stdout).toBe('')
+  })
+
+  it('-maxdepth 3 ve üstü sığ sayılmaz', () => {
+    for (const d of ['3', '9', 'x']) expect(kos(bash(`find / -maxdepth ${d} -name x`)).stdout, d).toContain('deny')
+  })
+
+  it('bozuk girdi ve vana: açık, çıkış 0, çıktı yok', () => {
+    for (const [girdi, env] of [
+      ['bozuk{', {}],
+      ['null', {}],
+      ['', {}],
+      [{ tool_name: 'Bash' }, {}],
+      [bash('find / -name x'), { VENTHUB_FIND_KOK_KAPISI_KAPAT: '1' }],
+    ] as [unknown, Record<string, string>][]) {
+      const r = kos(girdi, env)
+      expect(r.status).toBe(0)
+      expect(r.stdout, JSON.stringify(girdi)).toBe('')
+    }
+  })
+
+  it('red mesajı sebebi ve güvenli yolu söyler', () => {
+    const o = JSON.parse(kos(bash('find / -name x')).stdout).hookSpecificOutput
+    expect(o.hookEventName).toBe('PreToolUse')
+    expect(o.permissionDecisionReason).toMatch(/ARC-460/)
+    expect(o.permissionDecisionReason).toMatch(/git ls-files/)
+    expect(o.permissionDecisionReason).toMatch(/-maxdepth 2/)
+  })
+})
