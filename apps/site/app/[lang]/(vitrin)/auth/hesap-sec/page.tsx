@@ -40,6 +40,12 @@ async function listeOku(): Promise<HesapOkumaSonucu> {
   }
 }
 
+/** `vh-hesap` ipucunu doğrular (yalnız görünüm için). Şimdiki zaman bileşen dışında okunur (react-hooks/purity). */
+async function ipucuOku(kimlikId: string) {
+  const cerezler = await cookies()
+  return hesapIpucuDogrula(cerezler.get(HESAP_CEREZ_ADI)?.value, isaretAnahtari(process.env.AUTH_ISARET_ANAHTARI), kimlikId, Date.now())
+}
+
 export default async function HesapSecRotasi({
   params,
   searchParams,
@@ -64,8 +70,7 @@ export default async function HesapSecRotasi({
     const [tek, ...digerleri] = okuma.hesaplar
     // Tek hesap: seçecek bir şey yok (seçim sonrası ya da liste değişti): doğrudan hedef.
     if (tek !== undefined && digerleri.length === 0) redirect(hesapHedefi(tek, lang, ham))
-    const cerezler = await cookies()
-    const ipucu = hesapIpucuDogrula(cerezler.get(HESAP_CEREZ_ADI)?.value, isaretAnahtari(process.env.AUTH_ISARET_ANAHTARI), okuma.kimlikId, Date.now())
+    const ipucu = await ipucuOku(okuma.kimlikId)
     const secili = okuma.hesaplar.find((h) => ipucu !== null && h.tur === ipucu.tur && h.cari === ipucu.cari) ?? okuma.hesaplar[0]
     govde = (
       <HesapSecimListesi
