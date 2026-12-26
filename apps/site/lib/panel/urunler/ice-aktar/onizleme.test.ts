@@ -88,7 +88,7 @@ describe('önizleme: yeni, güncel, yeni seri sayıları (IA-8)', () => {
 
   it('sayılar ve eşleşmeler', () => {
     const s = onizlemeHesapla(dosya, BAGLAM)
-    expect(s.ozet).toMatchObject({ toplam: 7, yeni: 5, guncel: 1, yeniSeri: 1, hatali: 1, sinirliGuncel: 0, uyari: 1 })
+    expect(s.ozet).toMatchObject({ toplam: 7, yeni: 5, guncel: 1, yeniSeri: 1, hatali: 1, sinirliGuncel: 0, uyari: 3 })
     expect(s.uygulanacakVar).toBe(true)
     // seri adı büyük-küçük harf duyarsız; kodla da eşleşir
     expect(s.yeni.find((y) => y.kod === 'N-1')).toMatchObject({ seriId: 'seri-1', yeniSeriAnahtari: null })
@@ -191,9 +191,26 @@ describe('önizleme: sessiz atlama yok, görünür uyarı (D2)', () => {
     expect(onizlemeHesapla([satir(2, { model_kodu: 'VAR-1' })], BAGLAM).uyarilar).toEqual([])
   })
 
-  it('okunamayan teslim süresi uyarı olur', () => {
-    const s = onizlemeHesapla([satir(2, { model_kodu: 'VAR-1', teslim_gun: 'yakında' })], BAGLAM)
-    expect(s.uyarilar).toEqual([{ tur: 'teslim-sayi', satirNo: 2, kod: 'VAR-1' }])
+  it('teslim_gun, para_birimi ve kdv de "henüz yazılmıyor" uyarısı verir; teslim değeri doğrulanmaz (okunamaz olsa da ek uyarı yok)', () => {
+    const s = onizlemeHesapla([satir(2, { model_kodu: 'VAR-1', teslim_gun: 'yakında', para_birimi: 'TL', kdv: 'dahil' })], BAGLAM)
+    expect(s.uyarilar).toEqual([
+      { tur: 'yazilmayan-sutun', ad: 'teslim_gun' },
+      { tur: 'yazilmayan-sutun', ad: 'para_birimi' },
+      { tur: 'yazilmayan-sutun', ad: 'kdv' },
+    ])
+    expect(s.ozet).toMatchObject({ guncel: 1, hatali: 0 })
+    expect(s.uygulanacakVar).toBe(true)
+  })
+
+  it('seçim tipli alanda listede olmayan değer atlanır ve uyarı olur; satırın kalanı kalır; eşleşen değer kanonik yazılır', () => {
+    const baglam: OnizlemeBaglami = { ...BAGLAM, teknik: { ...TEKNIK, kutu: { tip: 'secim', secenek: ['EC', 'AC'] }, serbest: { tip: 'secim' } } }
+    const s = onizlemeHesapla([satir(2, { model_kodu: 'VAR-1', kutu: 'dc', serbest: 'her şey', motor: 'M' }), satir(3, { model_kodu: 'UNO-1', kutu: 'ec' })], baglam)
+    expect(s.guncel[0]?.teknik).toEqual({ motor: 'M', serbest: 'her şey' })
+    expect(s.uyarilar).toEqual([{ tur: 'teknik-secim', satirNo: 2, kod: 'VAR-1', alan: 'kutu', deger: 'dc' }])
+    expect(s.ozet).toMatchObject({ guncel: 2, hatali: 0 })
+    const iyi = onizlemeHesapla([satir(2, { model_kodu: 'VAR-1', kutu: 'ec' })], baglam)
+    expect(iyi.guncel[0]?.teknik).toEqual({ kutu: 'EC' })
+    expect(iyi.uyarilar).toEqual([])
   })
 
   it('stok: yok / sayı / diğer = var', () => {

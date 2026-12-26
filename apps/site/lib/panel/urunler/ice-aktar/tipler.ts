@@ -25,7 +25,7 @@ export interface TeknikAlan {
 export type TeknikAlanlar = Readonly<Record<string, TeknikAlan>>
 
 /** Dosyanın TAMAMINI reddeden sebepler (kısmi okuma yoktur). */
-export type DosyaRedSebebi = 'uzanti' | 'bos' | 'boyut' | 'cokSatir' | 'kapanmamisTirnak' | 'tekrarBaslik' | 'kodSutunuYok'
+export type DosyaRedSebebi = 'uzanti' | 'bos' | 'boyut' | 'cokSatir' | 'kapanmamisTirnak' | 'tekrarBaslik' | 'kodSutunuYok' | 'okunamadi'
 
 /** Normalize başlıklı, kırpılmış, boş olmayan bir veri satırı. `satirNo` dosyadaki gerçek satırdır (F2). */
 export interface HamSatir {
@@ -55,11 +55,12 @@ export interface Satis {
 export type Uyari =
   | { readonly tur: 'taninmayan-sutun'; readonly ad: string }
   | { readonly tur: 'teknik-sayi'; readonly satirNo: number; readonly kod: string; readonly alan: string }
-  | { readonly tur: 'teslim-sayi'; readonly satirNo: number; readonly kod: string }
+  /** Seçim tipli alanda değer izin verilen listede yok: değer atlanır, satırın kalanı yazılabilir kalır. */
+  | { readonly tur: 'teknik-secim'; readonly satirNo: number; readonly kod: string; readonly alan: string; readonly deger: string }
   /** OPS kararı: fiyat ve stok sütunları dosyada dolu ama henüz yazılmıyor. Satır geçerliliğini ve "Uygula"yı ETKİLEMEZ. */
   | { readonly tur: 'yazilmayan-sutun'; readonly ad: YazilmayanSutun }
 
-export type YazilmayanSutun = 'fiyat' | 'stok'
+export type YazilmayanSutun = 'fiyat' | 'stok' | 'teslim_gun' | 'para_birimi' | 'kdv'
 
 /**
  * Hata dosyasının ve hata listesinin TEK biçimi: istemci doğrulama hatası da sunucunun reddettiği satır da bu şekle iner.

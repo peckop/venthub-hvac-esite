@@ -1,4 +1,4 @@
-import { kdvOku, kucukYaz, paraOku, sayiOku, sitedeOku } from './sayi'
+import { eslemeAnahtari, kdvOku, kucukYaz, paraOku, sayiOku, sitedeOku } from './sayi'
 import type { Fiyat, HamSatir, KdvKipi, SatirHatasi, Satis, TeknikAlanlar, Uyari } from './tipler'
 
 /**
@@ -51,6 +51,12 @@ export function alanlariOku(satir: HamSatir, teknik: TeknikAlanlar): AlanOkumaSo
       // sayıya çevrilemeyen teknik değer atlanır AMA görünür uyarı olur (D2: sessiz atlama yok)
       if (n === null) uyarilar.push({ tur: 'teknik-sayi', satirNo: satir.satirNo, kod, alan })
       else teknikDegerler[alan] = n
+    } else if (tanim.tip === 'secim' && tanim.secenek !== undefined && tanim.secenek.length > 0) {
+      const anahtar = eslemeAnahtari(ham)
+      const secilen = tanim.secenek.find((s) => eslemeAnahtari(s) === anahtar)
+      // listede olmayan seçim atlanır AMA görünür uyarı olur; satırın kalanı yazılabilir kalır
+      if (secilen === undefined) uyarilar.push({ tur: 'teknik-secim', satirNo: satir.satirNo, kod, alan, deger: ham })
+      else teknikDegerler[alan] = secilen
     } else teknikDegerler[alan] = ham
   }
 
@@ -62,11 +68,9 @@ export function alanlariOku(satir: HamSatir, teknik: TeknikAlanlar): AlanOkumaSo
     else if (n !== null) satis = { stok: 'adet', adet: n }
     else satis = { stok: 'var' }
   }
-  if (d('teslim_gun') !== '') {
-    const t = sayiOku(d('teslim_gun'))
-    if (t === null) uyarilar.push({ tur: 'teslim-sayi', satirNo: satir.satirNo, kod })
-    else satis = { ...satis, teslim: t }
-  }
+  // teslim_gun henüz yazılmayan sütundur (önizleme uyarısı): değeri doğrulanmaz, okunamayan sessizce boş kalır
+  const teslim = d('teslim_gun') === '' ? null : sayiOku(d('teslim_gun'))
+  if (teslim !== null) satis = { ...satis, teslim }
 
   return { ok: true, fiyat, kdv: kdv.tur === 'deger' ? kdv.deger : null, sitede: sitede.tur === 'deger' ? sitede.deger : null, teknik: teknikDegerler, satis, uyarilar }
 }

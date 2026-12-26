@@ -1,7 +1,7 @@
 import { slugUret } from '../slug'
 import { eslemeAnahtari } from './sayi'
 import { alanlariOku } from './satir-dogrula'
-import type { Fiyat, HamSatir, KdvKipi, SatirHatasi, Satis, TeknikAlanlar, Uyari } from './tipler'
+import type { Fiyat, HamSatir, KdvKipi, SatirHatasi, Satis, TeknikAlanlar, Uyari, YazilmayanSutun } from './tipler'
 
 /**
  * Önizleme hesabı (IA-7, IA-8, F8). Saf: hiçbir şey yazmaz, veritabanına gitmez; eşleşme bilgisi `OnizlemeBaglami` ile gelir.
@@ -96,6 +96,9 @@ export interface OnizlemeSonucu {
   /** IA-11: en az bir yazılabilir satır varken "Uygula" anlamlıdır (Dilim A'da düğme yine kapalıdır). */
   readonly uygulanacakVar: boolean
 }
+
+/** Dilim A'da hiçbir yere yazılmayan CSV sütunları; dosyada dolu olması uyarı verir (OPS kararı). */
+export const YAZILMAYAN_SUTUNLAR = ['fiyat', 'stok', 'teslim_gun', 'para_birimi', 'kdv'] as const satisfies readonly YazilmayanSutun[]
 
 /** UnoPIM modelinde yazılabilen alanlar (D-3). */
 export const UNOPIM_YAZILABILIR = ['durum', 'teklif_modu', 'kdv_orani'] as const
@@ -205,8 +208,8 @@ export function onizlemeHesapla(satirlar: readonly HamSatir[], baglam: OnizlemeB
     })
   }
 
-  // fiyat ve stok sütunu dosyada dolu ama henüz yazılmıyor: tek uyarı, sütun başına (satır geçerliliğini etkilemez)
-  for (const ad of ['fiyat', 'stok'] as const) {
+  // bu sütunlar dosyada dolu ama henüz yazılmıyor: tek uyarı, sütun başına (satır geçerliliğini etkilemez)
+  for (const ad of YAZILMAYAN_SUTUNLAR) {
     if (satirlar.some((s) => (s.deger[ad] ?? '') !== '')) uyarilar.push({ tur: 'yazilmayan-sutun', ad })
   }
 

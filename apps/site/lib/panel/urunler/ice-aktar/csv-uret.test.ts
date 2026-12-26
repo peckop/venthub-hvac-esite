@@ -4,6 +4,7 @@ import { csvAyristir } from './csv-ayristir'
 import { hataCsv, hataDosyaAdi, sablonCsv, sablonDosyaAdi } from './csv-uret'
 import { onizlemeHesapla } from './onizleme'
 import { hataKaydiYap } from './rapor'
+import { enMetin, trMetin } from './test-destek'
 import { satirlariAyristir } from './satirlari-ayristir'
 import type { HataKaydi, TeknikAlanlar } from './tipler'
 
@@ -65,8 +66,8 @@ describe('hata dosyası CSV (IA-10, F2, F6) ve tek hata biçimi', () => {
 
   it('normalize başlıklar (adsız sütun atılır) + satir_no + hata; yalnız hatalı satırlar', () => {
     const { c, s } = hazirla()
-    const kayitlar = s.hatalar.map((h) => hataKaydiYap(h, 'tr'))
-    expect(hataCsv(c, kayitlar, 'tr').slice(1).split('\r\n')).toEqual([
+    const kayitlar = s.hatalar.map((h) => hataKaydiYap(h, trMetin))
+    expect(hataCsv(c, kayitlar, trMetin).slice(1).split('\r\n')).toEqual([
       'model_kodu;model_adi;fiyat;renk;satir_no;hata',
       'B;"Fan; çift";abc;mavi;5;fiyat okunamadı',
       'D;"\'=HYPERLINK(""x"")";kötü;siyah;7;fiyat okunamadı',
@@ -76,21 +77,21 @@ describe('hata dosyası CSV (IA-10, F2, F6) ve tek hata biçimi', () => {
   it('sunucunun reddettiği satır AYNI biçimle ve aynı dosyada iner', () => {
     const { c, s } = hazirla()
     const sunucu: HataKaydi = { satirNo: 3, kod: 'A', sebep: 'sunucu: kod başka kiracıda' }
-    const csv = hataCsv(c, [...s.hatalar.map((h) => hataKaydiYap(h, 'tr')), sunucu], 'tr').slice(1).split('\r\n')
+    const csv = hataCsv(c, [...s.hatalar.map((h) => hataKaydiYap(h, trMetin)), sunucu], trMetin).slice(1).split('\r\n')
     expect(csv).toHaveLength(4)
     expect(csv[1]).toBe('A;Fan;1.250;kırmızı;3;sunucu: kod başka kiracıda')
   })
 
   it('EN başlık ve metin', () => {
     const { c, s } = hazirla()
-    const [baslik, ilk] = hataCsv(c, s.hatalar.map((h) => hataKaydiYap(h, 'en')), 'en').slice(1).split('\r\n')
+    const [baslik, ilk] = hataCsv(c, s.hatalar.map((h) => hataKaydiYap(h, enMetin)), enMetin).slice(1).split('\r\n')
     expect(baslik).toBe('model_kodu;model_adi;fiyat;renk;row_no;error')
     expect(ilk?.endsWith(';5;price unreadable')).toBe(true)
   })
 
   it('düzeltilip yeniden yüklenince: ek sütunlar uyarı vermez, koruma öneki geri alınır', () => {
     const { c, s } = hazirla()
-    const yeniden = csvAyristir(hataCsv(c, s.hatalar.map((h) => hataKaydiYap(h, 'tr')), 'tr'))
+    const yeniden = csvAyristir(hataCsv(c, s.hatalar.map((h) => hataKaydiYap(h, trMetin)), trMetin))
     if (!yeniden.ok) throw new Error('ret')
     expect(yeniden.satirNolari).toEqual([2, 3])
     const a = satirlariAyristir(yeniden)

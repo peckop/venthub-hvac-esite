@@ -439,6 +439,22 @@ export const trEk = {
   'bd.k-gorev': 'Gecikmiş görevler',
   'bd.k-izlenen': 'İzlenen kayıtlar',
   'bd.k-bekleyen': 'Bekleyen sipariş',
+  // Ürünler içe aktarma (URN-408): dosya kapısı, uyarılar, hata dosyası
+  'ia.hata-indir': 'Hatalı {n} satırı indir (düzeltip yeniden yükleyin)',
+  'ia.hd-satir': 'satir_no',
+  'ia.hd-hata': 'hata',
+  'ia.red-uzanti': 'Yalnız .xlsx ve .csv dosyaları kabul edilir.',
+  'ia.red-bos': 'Dosyada veri satırı yok.',
+  'ia.red-boyut': 'Dosya {n} MB sınırını aşıyor. Hiçbir satır okunmadı; dosyayı bölüp yeniden yükleyin.',
+  'ia.red-cok-satir': 'Dosyada {n} satır sınırı aşıldı. Hiçbir satır okunmadı; dosyayı bölüp yeniden yükleyin.',
+  'ia.red-tirnak': 'Dosyada kapanmamış tırnak var; dosya okunamadı.',
+  'ia.red-tekrar-baslik': 'Aynı sütun başlığı iki kez geçiyor: {ad}',
+  'ia.red-kod-sutunu': 'Başlık satırında model_kodu sütunu yok.',
+  'ia.red-okunamadi': 'Excel dosyası okunamadı. Dosya bozuk ya da parola korumalı olabilir.',
+  'ia.uy-taninmayan': 'Tanınmayan sütun yok sayıldı: {ad}',
+  'ia.uy-teknik-sayi': '{s}. satır ({k}): {ad} sayı değil, bu değer atlandı',
+  'ia.uy-teknik-secim': '{s}. satır ({k}): {ad} için "{d}" izin verilen değerlerden biri değil, bu değer atlandı',
+  'ia.uy-yazilmayan': 'Bu sütun henüz yazılmıyor: dosyadaki "{ad}" değerleri uygulanmaz.',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -807,4 +823,20 @@ export const enEk = {
   'bd.k-gorev': 'Overdue tasks',
   'bd.k-izlenen': 'Followed records',
   'bd.k-bekleyen': 'Backorder',
+  // Products import (URN-408): file gate, warnings, error file
+  'ia.hata-indir': 'Download {n} rows with errors (fix and upload again)',
+  'ia.hd-satir': 'row_no',
+  'ia.hd-hata': 'error',
+  'ia.red-uzanti': 'Only .xlsx and .csv files are accepted.',
+  'ia.red-bos': 'The file has no data rows.',
+  'ia.red-boyut': 'The file exceeds the {n} MB limit. No rows were read; split the file and upload again.',
+  'ia.red-cok-satir': 'The file exceeds the limit of {n} rows. No rows were read; split the file and upload again.',
+  'ia.red-tirnak': 'The file has an unclosed quote and could not be read.',
+  'ia.red-tekrar-baslik': 'The same column header appears twice: {ad}',
+  'ia.red-kod-sutunu': 'The header row has no model_kodu column.',
+  'ia.red-okunamadi': 'The Excel file could not be read. It may be corrupted or password-protected.',
+  'ia.uy-taninmayan': 'Unrecognized column ignored: {ad}',
+  'ia.uy-teknik-sayi': 'Row {s} ({k}): {ad} is not a number, this value was skipped',
+  'ia.uy-teknik-secim': 'Row {s} ({k}): "{d}" is not an allowed value for {ad}, this value was skipped',
+  'ia.uy-yazilmayan': 'This column is not written yet: the "{ad}" values in the file are not applied.',
 } as const satisfies Readonly<Record<string, string>>

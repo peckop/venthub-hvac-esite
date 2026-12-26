@@ -1,8 +1,8 @@
 import { formulKoru } from '@/lib/panel/liste/disa-aktar'
 import { slugUret } from '../slug'
-import { metinYaz } from './metin'
+import { ICE_AKTAR_ANAHTAR, type Metin } from './metin'
 import { baslikNormalle, TABAN_SUTUNLAR } from './satirlari-ayristir'
-import type { HataKaydi, IceAktarDili, IceAktarGirisi, TeknikAlanlar } from './tipler'
+import type { HataKaydi, IceAktarGirisi, TeknikAlanlar } from './tipler'
 
 /**
  * Şablon CSV (IA-3) ve hata dosyası CSV (IA-10, F6). Ayraç `;`, UTF-8 BOM, CRLF (Excel TR açar). Saf: indirme DOM tarafındadır.
@@ -54,14 +54,14 @@ export const sablonDosyaAdi = (turKodu?: string): string => {
  * Hata dosyası: ham dosyanın NORMALİZE başlıkları (F6, adsız sütun atılır) + `satir_no` + `hata`; yalnız hatalı satırlar, dosyadaki
  * satır sırasıyla. `satir_no` dosyadaki GERÇEK satırdır (F2). Düzeltilip yeniden yüklenince iki ek sütun uyarı vermez.
  */
-export function hataCsv(giris: IceAktarGirisi, hatalar: readonly HataKaydi[], dil: IceAktarDili): string {
+export function hataCsv(giris: IceAktarGirisi, hatalar: readonly HataKaydi[], m: Metin): string {
   const sutunlar: { j: number; ad: string }[] = []
   giris.baslik.forEach((b, j) => {
     const ad = baslikNormalle(b)
     if (ad !== '') sutunlar.push({ j, ad })
   })
   const hataBicimi = new Map(hatalar.map((h) => [h.satirNo, h.sebep] as const))
-  const baslik = satirYaz([...sutunlar.map((s) => s.ad), metinYaz(dil, 'hdSatir'), metinYaz(dil, 'hdHata')])
+  const baslik = satirYaz([...sutunlar.map((s) => s.ad), m(ICE_AKTAR_ANAHTAR.hdSatir), m(ICE_AKTAR_ANAHTAR.hdHata)])
   const govde: string[] = []
   giris.satirlar.forEach((hucreler, i) => {
     const no = giris.satirNolari?.[i] ?? i + 2
