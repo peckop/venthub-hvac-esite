@@ -186,6 +186,8 @@ export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
     const parcalar = yol.split('/')
     // /<dil>/<ad>: ilk parça rota tablosunda ve klasörlerde yoksa (/tr/rastgele) sayfa çizilmeden 404; aynı kayıt riski, aynı karar.
     if (parcalar.length === 3 && !kokParcasiBilinirMi(ilk, parcalar[2] ?? '')) return { tur: 'tabloda-yok', durum: 404 }
+    // /<dil>/<rastgele>/<ad>: kök parça bilinmiyorsa aynı karar (canlıda ölçüldü, 26 Aralık: `/tr/a/b` MISS → HIT, adres başına kalıcı 404 kaydı).
+    if (parcalar.length === 4 && !kokParcasiBilinirMi(ilk, parcalar[2] ?? '')) return { tur: 'tabloda-yok', durum: 404 }
     if (parcalar.length === 4 && sayfaBolumu(ilk, parcalar[2] ?? '') !== null && tabloKaydi(ilk, parcalar[2] ?? '', parcalar[3] ?? '') === null) return { tur: 'tabloda-yok', durum: 404 }
     // Dış adres (`/en/account`) geçer; içeride klasöre yazmak `next.config` `rewrites()` işidir.
     return { tur: 'gec' }

@@ -97,6 +97,17 @@ describe('dilOnekiKarari: tek parçalı bilinmeyen kök adı', () => {
   })
 })
 
+describe('dilOnekiKarari: iki parçalı bilinmeyen kök adı', () => {
+  it('/<dil>/<rastgele>/<ad> proxy 404 (kayıt oluşmaz); bilinen kökün alt yolları geçer', () => {
+    for (const yol of ['/tr/rastgele/ad', '/en/zzz/yyy', '/tr/__proto__/x']) {
+      expect(dilOnekiKarari({ yol }), yol).toEqual({ tur: 'tabloda-yok', durum: 404 })
+    }
+    for (const yol of ['/tr/yasal/kvkk', '/en/legal/cookies', '/tr/bilgi-merkezi/herhangi', '/tr/hesap/siparisler', '/tr/panel/x']) {
+      expect(dilOnekiKarari({ yol }).tur, yol).not.toBe('tabloda-yok')
+    }
+  })
+})
+
 describe('next.config: bilinmeyen dosya adı', () => {
   it('uzantılı tek parçalı yol afterFiles kuralıyla yakalayıcı rotaya yazılır; kural dosya sisteminden sonra gelir', async () => {
     const yazimlar = await yapilandirma.rewrites?.()
