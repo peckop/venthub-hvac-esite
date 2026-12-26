@@ -165,6 +165,13 @@ describe('?s= süzgeç sekmesi (ölçüm yolu)', () => {
 
 describe('kullanicilar (ölçüm yolu, STS-128)', () => {
   const ac = (s: Record<string, string> = {}) => PanelOlcumKullanicilar({ params: params(), searchParams: sorgu(s) })
+  // Bu bloğun testleri KART görünümünü (dar ekran) sınar; masaüstü tablosu kullanicilar/masaustu-tablo.test.tsx'tedir.
+  beforeEach(() => {
+    window.innerWidth = 500
+  })
+  afterEach(() => {
+    window.innerWidth = 1024
+  })
 
   it('varsayılan sekme İLK sekme (Hepsi · 4); personel görünür, müşteri (user) ve kimlik/telefon görünmez; e-posta görünür', async () => {
     render((await coz(await ac())) as ReactElement)
