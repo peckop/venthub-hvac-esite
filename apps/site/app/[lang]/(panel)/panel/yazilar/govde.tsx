@@ -21,7 +21,6 @@ export function YazilarGovdesi({ supabase, lang, taban = PANEL_KOKU }: { supabas
   return (
     // Ortak liste sayfası kalıbı (TSR-277): H1 + alt metin + yan boşluk 24 `ListeSayfasi`. Arama satırı ve iki bölüm veri bileşenindedir (`YaziListesi`).
     <ListeSayfasi
-      depoKapsami={null}
       // Ana sayfa kırıntısı (masaüstü) ve telefon geri oku: ortak kalıp `kirinti` yuvası (ALT-476; Ürünler ve Talepler ile aynı bağlama).
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={metin['pn.yazilar'] ?? ''} alt={metin['ic.alt-liste']}

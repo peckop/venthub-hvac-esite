@@ -32,7 +32,6 @@ export async function TaleplerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOK
     // Ortak liste sayfası kalıbı (TSR-277/278): H1 + alt yazı + yan boşluk 24 `ListeSayfasi`; ana düğme dolu kiremit. Tablo ve süzgeçler `TaleplerListe`'dedir.
     // TSR-282: "Yeni talep" başlık satırının sağında (prototip PanelTalepler.dc.html:14,75: PanelShell eylemler).
     <ListeSayfasi
-      depoKapsami={null}
       // Ana sayfa kırıntısı (masaüstü) ve telefon geri oku: prototip PanelTalepler PanelShell konum satırı, ortak kalıp `kirinti` yuvası (STS-133).
       kirinti={{ ad: metin['pn.anasayfa'], adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri']}: ${metin['pn.anasayfa']}` }}
       baslik={metin['pn.talepler']} alt={metin['tl.alt']} baslikEylem={<TalepEkleDugmesi ad={metin['tl.ekle']} henuzAcik={metin['pu.henuz-acik-degil']} />}>
