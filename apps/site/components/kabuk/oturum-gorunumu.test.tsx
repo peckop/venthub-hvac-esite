@@ -33,9 +33,17 @@ describe('oturumGorunumuHesapla (saf çekirdek)', () => {
   it('adı olan oturum: iki harf ve ad', () => {
     expect(oturumGorunumuHesapla(cerezMetni(oturumNesnesi(KISI)), ANAHTAR)).toEqual({ harf: 'AY', ad: 'Ayşe Yılmaz' })
   })
-  it('ad yoksa harf e-postanın @ öncesinden gelir ve ad gösterilmez', () => {
+  it('ad yoksa harf e-postanın KENDİSİNDEN tek harf olur (@ öncesi parçalanmaz) ve ad gösterilmez', () => {
     const g = oturumGorunumuHesapla(cerezMetni(oturumNesnesi({ id: 'k', email: 'ayse@ornek.test', user_metadata: {} })), ANAHTAR)
     expect(g).toEqual({ harf: 'A' })
+    const noktali = oturumGorunumuHesapla(cerezMetni(oturumNesnesi({ id: 'k', email: 'zeynep.kaya@ornek.test', user_metadata: {} })), ANAHTAR)
+    expect(noktali).toEqual({ harf: 'Z' })
+  })
+  it('tek kural: üç kelimede ilk ve SON kelimenin harfi, tek kelimede ilk iki harf (panel ve Hesabım ile aynı)', () => {
+    const harf = (ad: string) => oturumGorunumuHesapla(cerezMetni(oturumNesnesi({ id: 'k', user_metadata: { full_name: ad } })), ANAHTAR)?.harf
+    expect(harf('Ayşe Nur Yılmaz')).toBe('AY')
+    expect(harf('Ayşe Nur Kaya')).toBe('AK')
+    expect(harf('Mert')).toBe('ME')
   })
   it('name alanı full_name yokken kullanılır; Türkçe büyük harf kuralı', () => {
     expect(oturumGorunumuHesapla(cerezMetni(oturumNesnesi({ id: 'k', user_metadata: { name: 'ilker şahin' } })), ANAHTAR)).toEqual({ harf: 'İŞ', ad: 'ilker şahin' })
@@ -75,7 +83,8 @@ describe('oturumGorunumuHesapla (saf çekirdek)', () => {
     expect(g?.ad).not.toMatch(/[\u0000-\u001f\u202e]/)
     expect(g?.ad?.startsWith('Ali Veli x')).toBe(true)
     expect(Array.from(g?.ad ?? '').length).toBeLessThanOrEqual(120)
-    expect(g?.harf).toBe('AV')
+    // Üç kelime ("Ali", "Veli", "xxx…"): ilk ve SON kelimenin harfi.
+    expect(g?.harf).toBe('AX')
   })
   it('görünmez birleştirici ve Arapça yön işareti atılır; yalnız onlardan oluşan ad yoktur sayılır', () => {
     const yalniz = oturumGorunumuHesapla(cerezMetni(oturumNesnesi({ id: 'k', user_metadata: { full_name: '\u2060\u00ad\u061c' } })), ANAHTAR)

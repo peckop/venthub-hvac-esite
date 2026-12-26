@@ -13,11 +13,12 @@ describe('turAdlariOku (model listesi Tür sütunu)', () => {
   it('sayfadaki serilerin kategorisini iki kiracı süzgeçli GET ile çözer; tekrarlı ve boş seri kimlikleri bir kez sorulur', async () => {
     const istekler: KayitliIstek[] = []
     const istemci = sahteIstemci(
-      kayitlar([{ id: 's1', kategori_id: 'k1' }, { id: 's2', kategori_id: 'k1' }, { id: 's3', kategori_id: null }], [{ id: 'k1', ad_tr: 'Aksiyel Fan', ad_en: 'Axial Fan' }]),
+      kayitlar([{ id: 's1', kategori_id: 'k1', kod: 'seat-serisi' }, { id: 's2', kategori_id: 'k1', kod: 'lineo' }, { id: 's3', kategori_id: null }], [{ id: 'k1', ad_tr: 'Aksiyel Fan', ad_en: 'Axial Fan' }]),
       istekler,
     )
     const sonuc = await turAdlariOku(istemci, KIRACI, ['s1', 's2', 's2', null, 's3'])
-    expect(sonuc).toEqual({ durum: 'tamam', adlar: { s1: { tr: 'Aksiyel Fan', en: 'Axial Fan' }, s2: { tr: 'Aksiyel Fan', en: 'Axial Fan' } } })
+    // `kodlar` (URN-416): seri kimliği → aile kodu; satır adındaki marka ön eki kuralı bu koda bağlıdır.
+    expect(sonuc).toEqual({ durum: 'tamam', adlar: { s1: { tr: 'Aksiyel Fan', en: 'Axial Fan' }, s2: { tr: 'Aksiyel Fan', en: 'Axial Fan' } }, kodlar: { s1: 'seat-serisi', s2: 'lineo' } })
     expect(istekler.map((i) => [i.kaynak, i.yontem])).toEqual([['aile', 'GET'], ['kategori', 'GET']])
     for (const i of istekler) expect(i.adres.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
     expect(istekler[0]?.adres.searchParams.get('id')).toBe('in.(s1,s2,s3)')
@@ -25,15 +26,15 @@ describe('turAdlariOku (model listesi Tür sütunu)', () => {
   })
 
   it('görünmeyen kategori (yönetici politikası yok) hata değil: o seride tür yok', async () => {
-    expect(await turAdlariOku(sahteIstemci(kayitlar([{ id: 's1', kategori_id: 'k9' }], [])), KIRACI, ['s1'])).toEqual({ durum: 'tamam', adlar: {} })
+    expect(await turAdlariOku(sahteIstemci(kayitlar([{ id: 's1', kategori_id: 'k9' }], [])), KIRACI, ['s1'])).toEqual({ durum: 'tamam', adlar: {}, kodlar: {} })
   })
 
   it('seri kimliği yoksa ya da kategorisi yoksa gereksiz sorgu atılmaz', async () => {
     const bos: KayitliIstek[] = []
-    expect(await turAdlariOku(sahteIstemci(kayitlar([], []), bos), KIRACI, [null])).toEqual({ durum: 'tamam', adlar: {} })
+    expect(await turAdlariOku(sahteIstemci(kayitlar([], []), bos), KIRACI, [null])).toEqual({ durum: 'tamam', adlar: {}, kodlar: {} })
     expect(bos).toHaveLength(0)
     const kategorisiz: KayitliIstek[] = []
-    expect(await turAdlariOku(sahteIstemci(kayitlar([{ id: 's1', kategori_id: null }], []), kategorisiz), KIRACI, ['s1'])).toEqual({ durum: 'tamam', adlar: {} })
+    expect(await turAdlariOku(sahteIstemci(kayitlar([{ id: 's1', kategori_id: null }], []), kategorisiz), KIRACI, ['s1'])).toEqual({ durum: 'tamam', adlar: {}, kodlar: {} })
     expect(kategorisiz).toHaveLength(1)
   })
 

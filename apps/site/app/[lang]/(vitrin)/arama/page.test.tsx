@@ -490,6 +490,8 @@ describe('sonuçsuz ekran (AR-28)', () => {
     expect(cta.style.whiteSpace).toBe('normal')
     expect(cta.style.maxWidth).toBe('100%')
     expect(cta.getAttribute('style') ?? '').not.toContain('nowrap')
+    // Prototip: DS Button tur="cerceveli" (petrol kenar ve yazı, Arama.dc.html:23); elle yazılmış nötr düğme değil (Tasarım ölçümü 26 Aralık).
+    expect(cta.getAttribute('style') ?? '').toContain('--primary-navy')
   })
 })
 

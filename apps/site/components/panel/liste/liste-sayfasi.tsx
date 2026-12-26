@@ -1,13 +1,15 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { type CSSProperties, type ReactNode, useState } from 'react'
+import { type CSSProperties, type ReactNode, useMemo, useState } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { Segmented } from '@/components/ds/form/Segmented'
+import { DepoKapsamiBaglam } from '@/components/ds/listing/DepoKapsami'
 
 import { useDarEkran } from './dar-ekran'
+import { ListeDurumYuvasiBaglam } from './durum-yuvasi'
 
 /**
  * Panel "liste sayfası" kalıbı (TSR-277; prototip PanelSite.dc.html 14-25): Satış ve Ürün ekranlarının ortak sayfa kabuğu.
@@ -30,6 +32,17 @@ export interface ListeSayfasiProps {
   baslikEylemTelefon?: ReactNode
   /** Ana sayfa kırıntısı + telefon geri oku (prototip çizimi); verilmezse çizilmez. */
   kirinti?: ListeKirintisi
+  /**
+   * Telefon başlık hâli (prototip PanelShell `desen`; ekran şablonu seçer, kalıp ikisini de çizer):
+   * `'geri'` (varsayılan; `desen="defter"`, PanelUrunler): açık zeminli ‹ geri oku + H1 içerikte.
+   * `'uygulama'` (`desen="detay"`, PanelOrtakListe): lacivert uygulama çubuğu (‹ geri, başlık, ⋮ diğer işlemler); H1 çubukta, eylem düğmeleri ⋮ ile açılır. Masaüstünde fark yoktur.
+   */
+  telefonUst?: 'geri' | 'uygulama'
+  /**
+   * Liste tercihlerinin tarayıcı deposu kapsamı (`depoKapsami({ kullaniciId, kiraciId })`, `ds/listing/DepoKapsami.ts`): sunucunun doğrulanmış oturumundan gelen kullanıcı ve kiracı kimliği.
+   * ZORUNLU: ekran kapsamı bilinçli verir (kapsam bağlanmamış ekran `null` geçer, böylece unutulan kapsam derleme hatası olur). `null` (kimlik eksik ya da henüz bağlanmamış) iken kayıt kimliği listesi hiç saklanmaz ve yalnız kimliksiz görünüş tercihleri eski anahtarlarında kalır; arama metni hiçbir koşulda saklanmaz.
+   */
+  depoKapsami: string | null
   /** Sayfa gövdesi: süzgeç satırı ve liste (çağıranın Suspense sınırı burada olur, başlık hemen gelir). */
   children: ReactNode
 }
@@ -42,6 +55,8 @@ export interface ListeKirintisi {
   adres: string
   /** Telefondaki ‹ okunun erişilebilir adı ("Geri: Ana sayfa"). */
   geriAd: string
+  /** `telefonUst="uygulama"` çubuğundaki ⋮ düğmesinin erişilebilir adı ("Diğer işlemler"); verilmezse ⋮ çizilmez. */
+  digerAd?: string
 }
 
 const BASLIK_YAZISI: CSSProperties = {
@@ -52,16 +67,43 @@ const BASLIK_YAZISI: CSSProperties = {
   lineHeight: 'var(--sayfa-baslik-satir, 1.1)',
 }
 
-export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kirinti, children }: ListeSayfasiProps) {
+export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kirinti, telefonUst = 'geri', depoKapsami, children }: ListeSayfasiProps) {
   const dar = useDarEkran()
+  const uygulamaCubugu = dar && telefonUst === 'uygulama'
+  const [eylemAcik, setEylemAcik] = useState(false)
+  // Telefonda kayıt sayısı alt yazının hemen altında (liste çekirdeği `durumYeri = 'baslik'` ile yazar); `useState` kurucusu kararlı kimlik verir.
+  const [durumYazisi, setDurumYazisi] = useState('')
+  const yuva = useMemo(() => ({ yaz: setDurumYazisi }), [])
+  // Ölçüm (TSR-263, 26 Aralık; prototip PanelUrunler): başlık satırı y96 40 yüksek, taban hizalı; solda "Ana sayfa /" (başlıkla aynı yazı) + H1, sağda eylemler (alt boşluk 4).
+  // Telefonda 44x44 ‹ geri oku (x6) ve H1 (x54, 24/700) tek satır. Yan boşluk masaüstünde 24, telefonda 16.
   return (
-    // Ölçüm (TSR-263, 26 Aralık; prototip PanelUrunler): başlık satırı y96 40 yüksek, taban hizalı; solda "Ana sayfa /" (başlıkla aynı yazı) + H1, sağda eylemler (alt boşluk 4).
-    // Telefonda 44x44 ‹ geri oku (x6) ve H1 (x54, 24/700) tek satır. Yan boşluk masaüstünde 24, telefonda 16.
+    <DepoKapsamiBaglam.Provider value={depoKapsami ?? null}>
+    <ListeDurumYuvasiBaglam.Provider value={yuva}>
     <main id="icerik" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1 /* kısa içerikte alt durum şeridi pencere dibine oturur */, gap: 'var(--bosluk-16)', padding: dar ? '0 var(--bosluk-16) var(--bosluk-40)' : '0 var(--bosluk-24) var(--bosluk-40)' }}>
+      {uygulamaCubugu ? (
+        // Lacivert uygulama çubuğu (prototip PanelShell `vh-tel-ust`, belge.css): ‹ başlık ⋮; H1 burada (içerikte yinelenmez).
+        <div data-tel-kayit-ust="" data-liste-uygulama-cubugu="">
+          <div className="vh-tel-ust" style={{ marginTop: 0 }}>
+            {kirinti === undefined ? null : (
+              <a href={kirinti.adres} className="vh-tel-geri" aria-label={kirinti.geriAd} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>
+                <span aria-hidden="true">‹</span>
+              </a>
+            )}
+            <h1 className="vh-tel-no" style={{ margin: 0 }}>{baslik}</h1>
+            {kirinti?.digerAd === undefined || (baslikEylemTelefon ?? baslikEylem) === undefined ? null : (
+              <button type="button" className="vh-tel-geri vh-tel-uc" aria-label={kirinti.digerAd} aria-expanded={eylemAcik} onClick={() => setEylemAcik((a) => !a)}>
+                <span aria-hidden="true">⋮</span>
+              </button>
+            )}
+          </div>
+        </div>
+      ) : null}
       <div style={{ paddingTop: dar ? 'var(--bosluk-6)' : 'var(--bosluk-12)', marginBottom: dar ? 'var(--bosluk-12)' : 'var(--bosluk-8)' }}>
+        {/* Alt yazı ve telefon kayıt sayısı SOL SÜTUNUN içindedir (prototip PanelTalepler ölçümü 26 Aralık): eylem düğmeleri satırın tabanına (alt yazının altına, alt boşluk 4) hizalanır;
+            masaüstünde alt yazı kırıntı + H1 satırının 6 px altında x24, telefonda ‹ okunun yanında H1'in altında (x54). */}
         <div data-liste-baslik="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: dar ? 'center' : 'flex-end', justifyContent: 'space-between', gap: dar ? 'var(--bosluk-4)' : 'var(--bosluk-8) var(--bosluk-24)' }}>
-          <div style={{ flex: dar ? '1 1 100%' : '1 1 0', minWidth: 0, display: 'flex', alignItems: dar ? 'center' : 'baseline' }}>
-            {kirinti === undefined ? null : dar ? (
+          <div style={{ flex: dar ? '1 1 100%' : '1 1 0', minWidth: 0, display: 'flex', flexDirection: dar ? 'row' : 'column', alignItems: dar ? 'center' : 'stretch' }}>
+            {dar && !uygulamaCubugu && kirinti !== undefined ? (
               <a
                 href={kirinti.adres}
                 aria-label={kirinti.geriAd}
@@ -69,29 +111,44 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kir
               >
                 <span aria-hidden="true">‹</span>
               </a>
-            ) : (
-              <a href={kirinti.adres} style={{ ...BASLIK_YAZISI, letterSpacing: 'normal', flex: 'none', marginInlineEnd: 'var(--bosluk-6)', borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--text-strong))', textDecoration: 'none', whiteSpace: 'nowrap' }}>
-                {kirinti.ad}
-                <span aria-hidden="true"> /</span>
-              </a>
-            )}
-            <div style={{ flex: dar ? '0 1 auto' : '1 1 0', minWidth: 0, paddingTop: dar && kirinti !== undefined ? 'var(--bosluk-4)' : undefined }}>
-              <PageTitle baslik={baslik} mobil={dar} />
+            ) : null}
+            <div style={{ flex: dar ? '1 1 0' : undefined, minWidth: 0, paddingTop: dar && kirinti !== undefined ? 'var(--bosluk-4)' : undefined }}>
+              <div style={{ display: 'flex', alignItems: 'baseline' }}>
+                {dar || kirinti === undefined ? null : (
+                  <a href={kirinti.adres} style={{ ...BASLIK_YAZISI, letterSpacing: 'normal', flex: 'none', marginInlineEnd: 'var(--bosluk-6)', borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--text-strong))', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+                    {kirinti.ad}
+                    <span aria-hidden="true"> /</span>
+                  </a>
+                )}
+                {uygulamaCubugu ? null : (
+                  <div style={{ flex: '1 1 0', minWidth: 0 }}>
+                    <PageTitle baslik={baslik} mobil={dar} />
+                  </div>
+                )}
+              </div>
+              {/* Alt başlık (prototip ölçümü 26 Aralık): 13/400 (--size-body-small), satır 1.55, --text-body (#333), en çok 68ch (13 px yazıyla ≈436). */}
+              {alt === undefined || alt === '' ? null : (
+                <p style={{ margin: 0, marginTop: dar ? 'var(--bosluk-2)' : 'var(--bosluk-6)', maxWidth: '68ch', fontSize: 'var(--size-body-small)', lineHeight: 1.55, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</p>
+              )}
+              {/* Telefonda kayıt sayısı (prototip PanelShell `durum`, ölçüm 26 Aralık: alt yazının 4 px altında, tam genişlik, 14/400, --text-body); masaüstünde alt yapışkan şeritte. */}
+              {dar && durumYazisi !== '' ? (
+                <p data-liste-durum-baslik="" style={{ margin: 0, marginTop: 'var(--bosluk-4)', fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>
+                  {durumYazisi}
+                </p>
+              ) : null}
             </div>
           </div>
-          {(dar ? (baslikEylemTelefon ?? baslikEylem) : baslikEylem) === undefined ? null : (
+          {(dar ? (baslikEylemTelefon ?? baslikEylem) : baslikEylem) === undefined || (uygulamaCubugu && !eylemAcik) ? null : (
             <div data-baslik-eylem="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--bosluk-8)', paddingBottom: dar ? 0 : 'var(--bosluk-4)', marginInlineStart: 'auto' }}>
               {dar ? (baslikEylemTelefon ?? baslikEylem) : baslikEylem}
             </div>
           )}
         </div>
-        {/* Alt başlık (prototip PanelUrunIliski ölçümü 26 Aralık): başlık satırının ALTINDA, soldan 24, 13/400 (--size-body-small), satır 1.55, --text-body (#333), en çok 68ch (13 px yazıyla ≈436). */}
-        {alt === undefined || alt === '' ? null : (
-          <p style={{ margin: 0, marginTop: 'var(--bosluk-6)', maxWidth: '68ch', fontSize: 'var(--size-body-small)', lineHeight: 1.55, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</p>
-        )}
       </div>
       {children}
     </main>
+    </ListeDurumYuvasiBaglam.Provider>
+    </DepoKapsamiBaglam.Provider>
   )
 }
 

@@ -15,6 +15,8 @@ import type { KullaniciListesiMetni } from './toplu-rol'
  */
 const SABIT_ANAHTARLAR = [
   'ku.kullanicilar',
+  'pn.anasayfa',
+  'pn.geri',
   'ku.alt',
   'ku.eposta',
   'ku.ben',

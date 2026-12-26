@@ -14,7 +14,8 @@ export interface TurAdi {
   en: string | null
 }
 
-export type TurOkuma = { durum: 'tamam'; adlar: Readonly<Record<string, TurAdi>> } | { durum: 'olculemedi' }
+/** `kodlar`: seri kimliği → seri kodu (`katalog_aile.kod`); satır adındaki marka ön eki kuralı aile koduna bağlıdır (URN-245, `modelListeAdlari`). */
+export type TurOkuma = { durum: 'tamam'; adlar: Readonly<Record<string, TurAdi>>; kodlar: Readonly<Record<string, string>> } | { durum: 'olculemedi' }
 
 const OLCULEMEDI: TurOkuma = { durum: 'olculemedi' }
 const nesneMi = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -26,18 +27,20 @@ const benzersiz = (dizi: readonly string[]): string[] => [...new Set(dizi)]
 export async function turAdlariOku(supabase: SupabaseClient<Database>, kiraciId: string | null, seriKimlikleri: ReadonlyArray<string | null>): Promise<TurOkuma> {
   if (kiraciId === null) return OLCULEMEDI
   const seriler = benzersiz(seriKimlikleri.filter(dolu))
-  if (seriler.length === 0) return { durum: 'tamam', adlar: {} }
+  if (seriler.length === 0) return { durum: 'tamam', adlar: {}, kodlar: {} }
   try {
-    const aile = await supabase.from('katalog_aile').select('id, kategori_id').eq('tenant_id', kiraciId).in('id', seriler)
+    const aile = await supabase.from('katalog_aile').select('id, kategori_id, kod').eq('tenant_id', kiraciId).in('id', seriler)
     if (aile.error !== null || !Array.isArray(aile.data)) return OLCULEMEDI
     const kategoriOf = new Map<string, string>()
+    const kodlar: Record<string, string> = {}
     const aileSatirlari: unknown[] = aile.data
     for (const k of aileSatirlari) {
       if (!nesneMi(k) || !dolu(k.id)) return OLCULEMEDI
       if (dolu(k.kategori_id)) kategoriOf.set(k.id, k.kategori_id)
+      if (dolu(k.kod)) kodlar[k.id] = k.kod
     }
     const kategoriler = benzersiz([...kategoriOf.values()])
-    if (kategoriler.length === 0) return { durum: 'tamam', adlar: {} }
+    if (kategoriler.length === 0) return { durum: 'tamam', adlar: {}, kodlar }
     const kategori = await supabase.from('katalog_kategori').select('id, ad_tr, ad_en').eq('tenant_id', kiraciId).in('id', kategoriler)
     if (kategori.error !== null || !Array.isArray(kategori.data)) return OLCULEMEDI
     const adOf = new Map<string, TurAdi>()
@@ -51,7 +54,7 @@ export async function turAdlariOku(supabase: SupabaseClient<Database>, kiraciId:
       const ad = adOf.get(kategoriId)
       if (ad !== undefined) adlar[seriId] = ad
     }
-    return { durum: 'tamam', adlar }
+    return { durum: 'tamam', adlar, kodlar }
   } catch {
     return OLCULEMEDI
   }

@@ -337,39 +337,63 @@ export function uygulamaKurucu(args: {
 }
 
 /**
- * Hesap menüsü: prototip `moduller.js` 81-86 ve `bundle.js:46930` sırasıyla düz liste: Ayarlar, Abonelik, Tablolar (ferah ↔ sık), Klavye kısayolları,
- * Yardım, Çıkış yap, Siteyi gör ↗. Kullanıcılar ve Firma bilgileri satırları menüde yoktur (Ayarlar merkezinde). Yardım bütün yardım konularını
- * açar (`vh-yardim-tum`), kısayol paneli `?` tuşuyla açılır (ikisini de `ModuleShell` dinler). Abonelik'in ekranı yok: `henuz` verilirse etkin
- * görünür ve basınca "Henüz açık değil" der, verilmezse pasif. Tablo yoğunluğu `tablo` verilirse çalışır (tarayıcı tercihi), verilmezse satır yok.
+ * Hesap menüsü: prototip `moduller.js` 81-86 ve `bundle.js:46930` sırasıyla düz liste, her satırda `grup` anahtarı:
+ * HESAP (`hesap`): Ayarlar, Abonelik · GÖRÜNÜM (`gorunum`): Tablolar (ferah ↔ sık) · YARDIM (`yardim`): Klavye kısayolları, Yardım ·
+ * OTURUM (`oturum`): Siteyi gör, Çıkış yap (Siteyi gör Çıkış'tan ÖNCE, Çıkış oturum grubunun son satırıdır; OPS kararı STS-143).
+ * Kullanıcılar ve Firma bilgileri satırları menüde yoktur (Ayarlar merkezinde). Yardım bütün yardım konularını
+ * açar (`vh-yardim-tum`), kısayol paneli `?` tuşuyla açılır (ikisini de `ModuleShell` dinler). Abonelik'in ekranı yok: prototipteki gibi HER ZAMAN pasif
+ * ("Yakında", aria-disabled, tıklama ve tost yok; `henuz` verilse bile etkinleşmez). Tablo yoğunluğu `tablo` verilirse çalışır (tarayıcı tercihi), verilmezse satır yok.
+ *
+ * Simge: `simgeler` (panel kabuğunun simge tablosu, anahtar → adres) verilirse satırlar `simge` adresini taşır: ayarlar (dişli), kilit (Abonelik), sirala (Klavye
+ * kısayolları), yardim, site, cikis; Tablolar satırı prototipteki gecici-gorunum-tablo simgesini (`gorunumTablo`) taşır. `ModuleShell` `simge` alanını satırda çizer;
+ * `PanelShell` `simgeler`i buraya iletir.
  */
 export function hesapKurucu(args: {
   dil: Dil
   metin: Metin
+  /** Kartta (`ModuleShell` `kullaniciAd`) ve panel alt satırında ("<ad> · Panel") görünür. */
   kullaniciAd?: string
   siteHref?: string
   git: (adres: string) => void
   cikis?: () => void
+  /** Eski çağıranlar için kabul edilir; Abonelik'i etkinleştirmez (prototip: her zaman pasif). */
   henuz?: () => void
   tablo?: { ferah: boolean; degistir: () => void }
+  /** Panel kabuğunun simge tablosu (`panelSimgeleri()`; anahtar → adres). Verilmezse satırlarda `simge` yoktur. */
+  simgeler?: Readonly<Record<string, string>>
 }): NonNullable<ModuleShellProps['hesap']> {
-  const { dil, metin, kullaniciAd, siteHref, git, cikis, henuz, tablo } = args
+  const { dil, metin, kullaniciAd, siteHref, git, cikis, tablo, simgeler } = args
   const henuzYazi = m(metin, 'pu.henuz-acik-degil')
   const ayarlar = ayarAdresi(dil, 'firma')
-  const pasif = (id: string, anahtar: string, grup: string) => ({ id, ad: m(metin, anahtar), alt: henuzYazi, yakinda: true, grup })
+  /** Satırın simge adresi (tabloda anahtar yoksa alan hiç yazılmaz: boş adres çizilmez). */
+  const ik = (anahtar: string | null): { simge?: string } => {
+    const adres = anahtar === null ? undefined : simgeler?.[anahtar]
+    return adres ? { simge: adres } : {}
+  }
+  const pasif = (id: string, anahtar: string, grup: string, simge: string) => ({ id, ad: m(metin, anahtar), alt: henuzYazi, yakinda: true, grup, ...ik(simge) })
   type Olay = { preventDefault: () => void }
-  const satir = (id: string, ad: string, grup: string, calis: () => void) => ({ id, ad, grup, onClick: (e: Olay) => { e.preventDefault(); calis() } })
+  const satir = (id: string, ad: string, grup: string, simge: string | null, calis: () => void) => ({ id, ad, grup, ...ik(simge), onClick: (e: Olay) => { e.preventDefault(); calis() } })
   return {
-    baslik: m(metin, 'pn.hesap-menu'),
-    alt: kullaniciAd,
+    // Başlık = markanın sabit adı (kabukta firma/mağaza adı verisi yok; `ds.genel-kapak-ust` sitenin marka kaynağıdır).
+    // Alt satır prototip `hesapP.alt` (bundle.js: `[kuAd, yonetim ? rozet : M('pn.panel')].filter(Boolean).join(' · ')`): "<kullanıcı> · Panel";
+    // kullanıcı yoksa yalnız "Panel". Kart alt satırı adı süzer (`ModuleShell` hAlt) ve "Panel" kalır. Yönetim rozeti bu kabukta yok.
+    // Ekran okuyucu adı diyalogun işlevidir: "Hesap menüsü".
+    baslik: m(metin, 'ds.genel-kapak-ust'),
+    adAria: m(metin, 'pn.hesap-menu'),
+    alt: [kullaniciAd, m(metin, 'pn.panel')].filter(Boolean).join(' · '),
     satirlar: [
-      { ...satir('ayarlar', m(metin, 'pn.ayarlar'), 'hesap', () => git(ayarlar)), href: ayarlar },
-      henuz ? satir('abonelik', m(metin, 'pn.abonelik'), 'hesap', henuz) : pasif('abonelik', 'pn.abonelik', 'hesap'),
-      // Etiket geçiş sonrasını söyler (prototip `moduller.js:85`): sık iken "Tablolar: ferah", ferah iken "Tablolar: sık".
-      ...(tablo ? [satir('tablo', m(metin, tablo.ferah ? 'pn.tablo-sik' : 'pn.tablo-ferah'), 'gorunum', tablo.degistir)] : []),
-      satir('kisayol', m(metin, 'pn.kisayollar'), 'yardim', () => tusYolla({ key: '?' })),
-      satir('yardim', m(metin, 'pn.yardim'), 'yardim', () => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('vh-yardim-tum')) }),
-      cikis ? satir('cikis', m(metin, 'pn.cikis'), 'oturum', cikis) : pasif('cikis', 'pn.cikis', 'oturum'),
-      ...(siteHref ? [{ id: 'site', ad: m(metin, 'pn.siteyi-gor'), href: siteHref, grup: 'oturum' }] : []),
+      // HESAP
+      { ...satir('ayarlar', m(metin, 'pn.ayarlar'), 'hesap', 'ayarlar', () => git(ayarlar)), href: ayarlar },
+      // Prototip: Abonelik her zaman pasif ("Yakında", aria-disabled, tıklanmaz, tostsuz); `henuz` verilse bile etkinleşmez.
+      pasif('abonelik', 'pn.abonelik', 'hesap', 'kilit'),
+      // GÖRÜNÜM. Etiket geçiş sonrasını söyler (prototip `moduller.js:85`): sık iken "Tablolar: ferah", ferah iken "Tablolar: sık". Simge: gorunumTablo.
+      ...(tablo ? [satir('tablo', m(metin, tablo.ferah ? 'pn.tablo-sik' : 'pn.tablo-ferah'), 'gorunum', 'gorunumTablo', tablo.degistir)] : []),
+      // YARDIM
+      satir('kisayol', m(metin, 'pn.kisayollar'), 'yardim', 'sirala', () => tusYolla({ key: '?' })),
+      satir('yardim', m(metin, 'pn.yardim'), 'yardim', 'yardim', () => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('vh-yardim-tum')) }),
+      // OTURUM: Siteyi gör, Çıkış'tan ÖNCE; Çıkış son satır.
+      ...(siteHref ? [{ id: 'site', ad: m(metin, 'pn.siteyi-gor'), href: siteHref, grup: 'oturum', ...ik('site') }] : []),
+      cikis ? satir('cikis', m(metin, 'pn.cikis'), 'oturum', 'cikis', cikis) : pasif('cikis', 'pn.cikis', 'oturum', 'cikis'),
     ],
   }
 }

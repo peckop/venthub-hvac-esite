@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { Button } from '@/components/ds/button/Button'
 import { guvenliAdres } from '@/components/ds/listing/guvenliAdres'
 import { SeriesCard } from '@/components/ds/listing/SeriesCard'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
@@ -260,9 +261,9 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
             <p style={NOT}>{s['ds.arama-yok-teklif']}</p>
           ) : (
             <p style={{ ...NOT, maxWidth: '100%' }}>
-              <a href={teklifAdresi} data-arama-teklif="" className="no-underline" style={{ ...DUGME, whiteSpace: 'normal', textAlign: 'center', overflowWrap: 'anywhere' }}>
+              <Button tur="cerceveli" href={teklifAdresi} data-arama-teklif="" style={{ whiteSpace: 'normal', textAlign: 'center', overflowWrap: 'anywhere', maxWidth: '100%', padding: 'var(--bosluk-6) var(--bosluk-20)' }}>
                 {s['ds.arama-yok-teklif']}
-              </a>
+              </Button>
             </p>
           )}
         </section>

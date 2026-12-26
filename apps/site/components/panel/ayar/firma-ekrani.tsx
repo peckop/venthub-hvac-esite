@@ -8,7 +8,7 @@ import type { Dil } from '@/lib/dil'
 import type { FirmaAyari } from '@/lib/panel/ayar/firma-okuma'
 import { type FirmaAlanHatasi, firmaGirdisiniDogrula, type FirmaKaydetEylemi, type FirmaYazilan, type FirmaYazmaHatasi, yazilanDegeri } from '@/lib/panel/ayar/firma-yazma'
 
-import { AyarKabugu, type AyarKayitBaglantisi } from './ayar-kabugu'
+import { AyarKabugu, type AyarKayitBaglantisi, type AyarKirintisi } from './ayar-kabugu'
 import { FirmaFormu } from './firma-formu'
 import type { FirmaMetni } from './firma-metin'
 
@@ -23,6 +23,8 @@ import type { FirmaMetni } from './firma-metin'
 export interface FirmaEkraniProps {
   baslik: string
   alt: string
+  /** Ana sayfa kırıntısı ve telefon geri oku; verilmezse çizilmez. */
+  kirinti?: AyarKirintisi
   sayfa: string
   ayar: FirmaAyari
   /** Okunan `firma` satırının `updated_at` HAM metni; satır yoksa null. */
@@ -40,7 +42,7 @@ const HATA_ANAHTARI: Readonly<Record<Exclude<FirmaYazmaHatasi['kod'], 'eski'>, s
   ag: 'fb.kayit-ag',
 }
 
-export function FirmaEkrani({ baslik, alt, sayfa, ayar, damga, dil, metin, kaydet }: FirmaEkraniProps): ReactNode {
+export function FirmaEkrani({ baslik, alt, kirinti, sayfa, ayar, damga, dil, metin, kaydet }: FirmaEkraniProps): ReactNode {
   const router = useRouter()
   const M = (k: string): string => metin[k] ?? ''
   const [taban, setTaban] = useState<FirmaYazilan>(() => yazilanDegeri(ayar))
@@ -120,7 +122,7 @@ export function FirmaEkrani({ baslik, alt, sayfa, ayar, damga, dil, metin, kayde
   const kayit: AyarKayitBaglantisi = { kirli, kaydediliyor, durum, hata: hataBandi, onKaydet: () => void kaydetTikla(), onVazgec: vazgec }
 
   return (
-    <AyarKabugu baslik={baslik} alt={alt} sayfa={sayfa} metin={metin} kayit={kaydet ? kayit : undefined}>
+    <AyarKabugu baslik={baslik} alt={alt} kirinti={kirinti} sayfa={sayfa} metin={metin} kayit={kaydet ? kayit : undefined}>
       {/* Kayıt kapalıyken (kaydet yok) bütün alanlar devre dışı: yerel <select> ve <input> fieldset'ten devre dışı kalır. */}
       <fieldset disabled={!kaydet} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <FirmaFormu deger={deger} onDeger={degistir} hatalar={hatalar} logoVar={ayar.logoYolu !== null} dil={dil} metin={metin} />

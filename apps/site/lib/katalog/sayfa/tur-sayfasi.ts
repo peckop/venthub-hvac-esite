@@ -7,6 +7,7 @@ import { MEKAN_SERI_SIRASI, SIRA_YOK, siraNo } from '@/lib/katalog/prototip-sira
 import { seriSatiri } from '@/lib/katalog/tur-sozcukleri'
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kasaSerisiMi } from './kasa-iliskisi'
+import { turModelleriniSirala } from './model-sirasi'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
 import { SES_ANAHTARLARI } from './ses-alani'
 import { bulucuDegerleri, type BulucuDegerleri } from './tur-bulucu'
@@ -256,20 +257,13 @@ export function turModeli(
 }
 
 /**
- * Varsayılan sıra (prototip `katalog.js` `modeller()`, Recep 10-27): sütun değeri çok olan model önce, eksik değerliler sona; eşitlikte veri sırası =
- * önce serinin girdideki sırası (`d.aile`: `tur_sira`), sonra SKU. Kullanıcı bir sütunu sıralayınca bu sıra yerini ona bırakır (DS liste).
+ * Varsayılan sıra (prototip `katalog.js` `modeller()`, Recep 10-27; URN-417): sütun değeri çok olan model önce, eksik değerliler sona; eşitlikte serinin prototip
+ * (mekân) sırası (`seriKodlari`: seri adres parçası -> seri kodu; listede olmayan seri sonda, ilk görüldüğü sırada), sonra girdinin kendi sırası. Girdinin seri içi
+ * sırası seri sayfasıyla aynıdır (yükleyici `seriModelSirala` ile verir); SKU eşitlik bozucusu YOK. Arama ve marka sayfası aynı kuralı `model-sirasi.ts`ten alır.
+ * Kullanıcı bir sütunu sıralayınca bu sıra yerini ona bırakır (DS liste).
  */
-export function turSirala(modeller: readonly TurModeli[]): TurModeli[] {
-  const seriSirasi = new Map<string, number>()
-  for (const m of modeller) if (!seriSirasi.has(m.seriSlug)) seriSirasi.set(m.seriSlug, seriSirasi.size)
-  const dolu = (m: TurModeli): number => m.degerler.filter((d) => d.v !== null).length
-  return [...modeller].sort((a, b) => {
-    const fark = dolu(b) - dolu(a)
-    if (fark !== 0) return fark
-    const seriFarki = (seriSirasi.get(a.seriSlug) ?? 0) - (seriSirasi.get(b.seriSlug) ?? 0)
-    if (seriFarki !== 0) return seriFarki
-    return a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0
-  })
+export function turSirala(modeller: readonly TurModeli[], seriKodlari: ReadonlyMap<string, string> = new Map()): TurModeli[] {
+  return turModelleriniSirala(modeller, (m) => ({ seri: m.seriSlug, kod: seriKodlari.get(m.seriSlug), dolu: m.degerler.filter((d) => d.v !== null).length }))
 }
 
 /** DS `FiltreGrubu` ile aynı biçim (`n` DS'de listeden yeniden sayılır; burada sabit sayı yazılmaz). */

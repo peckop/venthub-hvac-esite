@@ -82,13 +82,20 @@ describe('turModeli', () => {
 describe('turSirala', () => {
   const dolu = (sku: string, seriSlug: string, n: number): TurModeli => ({ ...satir({ sku }), seriSlug, degerler: [0, 1, 2].map((i) => ({ v: i < n ? '1' : null })) })
 
-  it('prototip sırası (TSR-292): değeri çok olan önce, eşitte serinin girdi sırası, sonra SKU (debi sıralama anahtarı değil)', () => {
-    // Girdi sırası = seri sırası (A serisi önce). Debiye göre sıralansaydı B-1 (debi 10) ilk gelirdi.
+  it('prototip sırası (TSR-292, URN-417): değeri çok olan önce, eşitte serinin prototip (mekân) sırası, seri içinde girdi sırası (SKU değil, debi sıralama anahtarı değil)', () => {
+    // Seri kodları verilmediğinde seriler ilk görüldükleri sırada kalır; seri içi sıra girdinindir (A-2, A-1: SKU artan DEĞİL).
     const a2 = { ...dolu('A-2', 'a', 3), debi: 900 }
     const a1 = { ...dolu('A-1', 'a', 3), debi: 500 }
     const b1 = { ...dolu('B-1', 'b', 3), debi: 10 }
     const eksik = { ...dolu('A-0', 'a', 1), debi: 1 }
-    expect(turSirala([eksik, a2, b1, a1]).map((m) => m.sku)).toEqual(['A-1', 'A-2', 'B-1', 'A-0'])
+    expect(turSirala([eksik, a2, b1, a1]).map((m) => m.sku)).toEqual(['A-2', 'A-1', 'B-1', 'A-0'])
+  })
+
+  it('URN-417: seri kodu verilince seri sırası prototipin mekân sırasıdır (okuma sırasının tersi olsa da); SKU eşitlik bozmaz', () => {
+    const press = [dolu('P-2', 'press', 2), dolu('P-1', 'press', 2)]
+    const punto = [dolu('U-2', 'punto', 2), dolu('U-1', 'punto', 2)]
+    const kodlar = new Map([['press', 'vortice-vort-press'], ['punto', 'vortice-punto-evo']])
+    expect(turSirala([...press, ...punto], kodlar).map((m) => m.sku)).toEqual(['U-2', 'U-1', 'P-2', 'P-1'])
   })
 
   it('girdiyi değiştirmez', () => {

@@ -128,10 +128,11 @@ describe('talepler sayfası', () => {
     expect(durum[0]!.textContent).toContain(parca)
   })
 
-  it('hiç kayıt yok: başlangıç metni (tl.bos-yeni), tablo yok, hata satırı yok', async () => {
+  it('hiç kayıt yok: başlangıç metni (tl.bos-yeni), araç satırı ve "0 kayıt" şeridi çizilir (prototip boş hâli), hata satırı yok', async () => {
     await ac({ data: [], error: null })
     expect(screen.getByText(/Yeni talep yok/)).toBeTruthy()
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getByRole('searchbox')).toBeTruthy()
+    expect(document.querySelector('[data-liste-durum]')?.textContent).toContain('0')
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
