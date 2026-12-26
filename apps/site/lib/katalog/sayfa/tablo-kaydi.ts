@@ -52,3 +52,51 @@ const BILINEN_KOKLER: ReadonlyMap<Dil, ReadonlySet<string>> = new Map(
 export function kokParcasiBilinirMi(dil: Dil, ad: string): boolean {
   return BILINEN_KOKLER.get(dil)?.has(ad) === true
 }
+
+/**
+ * Alt adı (`/<dil>/<kök>/<ad>`) rota tablosundan SAYILAMAYAN kökler: parametreli ya da kabuk sayfa taşıyanlar (`teklif/[no]`,
+ * ERP `panel` ve yerel `panel-olcum`) ile `bilgi-merkezi` (yazılar veritabanındaki `slug_tr` ile çözülür ve derlemeyi beklemeden yayımlanır: tabloda olmayan
+ * yeni yazı 404 olmamalı, `lib/yazi/adres.ts`; kalan kayıt riski ALT-467 kartında). Bunların altındaki adrese proxy karar vermez. Başka her kökte (yasal, auth, sepet,
+ * odeme, hesap, arama...) alt ad YALNIZ tablodaki kayıtlardan gelir; `alt-ad-kok-eslik.test.ts` klasörlerle tabloyu birebir ölçer.
+ */
+export const ALT_ADI_ACIK_KOKLER: ReadonlySet<string> = new Set(['teklif', 'panel', 'panel-olcum', 'bilgi-merkezi'])
+
+const ALT_ADLAR: ReadonlyMap<Dil, ReadonlyMap<string, ReadonlySet<string>>> = new Map(
+  DILLER.map((dil) => {
+    const kokler = new Map<string, Set<string>>()
+    for (const k of ROTA_TABLOSU) {
+      const adres = k.adres[dil]
+      if (adres === '') continue
+      const parca = adres.split('/')
+      if (parca.length !== 4) continue
+      const [, , kok = '', ad = ''] = parca
+      let kume = kokler.get(kok)
+      if (kume === undefined) kokler.set(kok, (kume = new Set()))
+      kume.add(ad)
+    }
+    return [dil, kokler] as const
+  }),
+)
+
+/**
+ * Açık kökler DİLE göre: `ALT_ADI_ACIK_KOKLER` Türkçe klasör adlarıdır; İngilizce dış adı (`quote`, `request-quote`) aynı kaydın o dildeki adresinden
+ * türetilir (tek kaynak tablo). Tabloda kaydı olmayan açık kök (`panel`, `panel-olcum`) her dilde aynı adla açıktır.
+ */
+const ACIK_KOKLER_DILE_GORE: ReadonlyMap<Dil, ReadonlySet<string>> = new Map(
+  DILLER.map((dil) => {
+    const acik = new Set<string>(ALT_ADI_ACIK_KOKLER)
+    for (const k of ROTA_TABLOSU) {
+      const tr = k.adres.tr.split('/')[2]
+      const bu = k.adres[dil].split('/')[2]
+      // Yazı yalnız TR'dir (`lib/yazi/statik.ts`): EN `knowledge-hub` altında yazı sayfası yok, alt ad tablodan gelir (kapalı kalır).
+      if (tr !== undefined && bu !== undefined && bu !== '' && ALT_ADI_ACIK_KOKLER.has(tr) && !(tr === 'bilgi-merkezi' && dil !== 'tr')) acik.add(bu)
+    }
+    return [dil, acik] as const
+  }),
+)
+
+/** Bilinen kökün altındaki `ad`, tabloda var mı (alt adı açık kökler her zaman `true`)? Proxy bilinmeyen alt adı sayfa çizilmeden 404'e çevirir (kayıt oluşmaz, ALT-467). */
+export function altAdiBilinirMi(dil: Dil, kok: string, ad: string): boolean {
+  if (ACIK_KOKLER_DILE_GORE.get(dil)?.has(kok) === true) return true
+  return ALT_ADLAR.get(dil)?.get(kok)?.has(ad) === true
+}

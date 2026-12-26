@@ -565,7 +565,8 @@ describe('INV-ADRES-HARITA-1 · gerçek harita', () => {
       expect(adresCoz(yol), yol).toBeNull() // prototipte callback adresi yok
       expect(ESKI_ADRES_HARITASI.has(yol), yol).toBe(false)
       expect(GONE_ADRESLERI.has(yol), yol).toBe(false)
-      expect(dilOnekiKarari({ yol, harita: ESKI_ADRES_HARITASI, gone: GONE_ADRESLERI }), yol).toEqual({ tur: 'gec' })
+      // Yönlendirme ya da 410 yok; dilli adres tabloda olmadığı için proxy 404'e çevirir (ALT-467, kayıt oluşmaz), sayfa da zaten 404 verirdi.
+      expect(['gec', 'tabloda-yok'], yol).toContain(dilOnekiKarari({ yol, harita: ESKI_ADRES_HARITASI, gone: GONE_ADRESLERI }).tur)
     }
     const bekleyenAuth = HEDEFSIZ.filter(([eski]) => /^\/(?:tr|en)\/auth(?:\/|$)/.test(eski))
     expect(bekleyenAuth.map(([eski]) => eski).sort()).toEqual([...callback].sort())
