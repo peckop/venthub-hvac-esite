@@ -128,6 +128,18 @@ describe('HesapSayfasi · kabuk', () => {
     expect(within(aside).getByText('ayse@example.com')).toBeTruthy()
   })
 
+  it('HT-2 (tek baş harf kuralı, STS-143): üç kelimede ilk ve SON kelimenin harfi, tek kelimede ilk iki harf', () => {
+    const rozet = (ad: string): string => {
+      const { unmount } = render(<HesapSayfasi {...props({ kullanici: { ad, eposta: 'ayse@example.com' } })} />)
+      const aside = document.querySelector('[data-hesap-kimlik]') as HTMLElement
+      const harf = aside.querySelector('[aria-hidden="true"]')?.textContent ?? ''
+      unmount()
+      return harf
+    }
+    expect(rozet('Ayşe Nur Kaya')).toBe('AK')
+    expect(rozet('Ayşe')).toBe('AY')
+  })
+
   it('HT-2: ad yoksa kimlik kartında e-posta yazılır ve harf rozeti e-postanın ilk harfidir (ad satırı çizilmez)', () => {
     render(<HesapSayfasi {...props()} />)
     const aside = document.querySelector('[data-hesap-kimlik]') as HTMLElement
