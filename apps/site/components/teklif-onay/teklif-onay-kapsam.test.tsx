@@ -9,18 +9,21 @@ import { ORNEK_BUGUN, ORNEK_TEKLIF } from './ornek-teklif'
 import { TeklifOnaySayfasi } from './teklif-onay-sayfasi'
 
 /**
- * STS-142 (TASARIM kararı, OPS düzeltmesi): teklif onay sayfası prototipteki GRİ paleti (`styles/tokens/kalip.css` `[data-kalip]`, 19 değişken) alır;
- * palet YALNIZ bu sayfanın kök öğesinden başlar. kalip.css ortak dosyadır ve değiştirilmez; kapsam üç yerden sınanır:
- * (1) dosyanın hiçbir seçicisi `:root`, `html`, `body`, `*` ya da çıplak etiket değildir; her seçici `.vh-kalip`, `[data-kalip]` ya da kalıp bileşeni sınıflarının altındadır;
- * (2) dosyayı yalnız bu sayfa içe alır; (3) sayfa `data-kalip` yalnız KÖK öğede taşır, `vh-kalip` sınıfını (sıfırlama kuralları) hiç almaz.
+ * STS-142 (TASARIM kararı): teklif onay sayfası prototipteki GRİ paleti (`styles/tokens/kalip.css` `[data-kalip]`, 19 değişken) alır, YALNIZ kendi kökünde.
+ * `kalip.css` ortak dosyadır, değişmez ve HİÇBİR sayfa ya da bileşen tarafından içe alınmaz (içindeki `.vh-kalip` ve bileşen sınıfı kuralları sızardı).
+ * Bu yüzden 19 değişken `teklif-onay.css` içinde `[data-teklif-onay]` altına KOPYALANIR. Bu dosya iki şeyi sınar: kopya kaynakla aynıdır (eşitlik),
+ * ve palet sayfa dışına çıkmaz (sızıntı).
  */
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const KALIP = readFileSync(path.join(KOK, 'styles/tokens/kalip.css'), 'utf8').replace(/\r\n/g, '\n')
-/** Kalıp bileşenlerinin kendi sınıfları (kalip.css bunları `.vh-kalip` olmadan da yazar). */
-const KALIP_BILESENLERI = ['.pt-acilir-urun-kart', '.pt-ayar-kalip', '.pt-cekmece-ortu', '.pt-ctrlk-pencere', '.pt-sag-tik-menu', '.pt-telefon-kap']
+const KALIP = readFileSync(path.join(KOK, 'styles/tokens/kalip.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+const SAYFA_CSS = readFileSync(path.join(KOK, 'components/teklif-onay/teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+
+function degiskenler(blok: string): Record<string, string> {
+  return Object.fromEntries(Array.from(blok.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)).map((m) => [m[1] ?? '', (m[2] ?? '').trim()]))
+}
 
 function seciciler(css: string): string[] {
-  const duz = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media[^{]*\{/g, '')
+  const duz = css.replace(/@(media|supports)[^{]*\{/g, '')
   const cikti: string[] = []
   for (const m of duz.matchAll(/(?:^|\})\s*([^{}]+)\{/g)) {
     for (const s of (m[1] ?? '').split(',')) if (s.trim() !== '') cikti.push(s.trim())
@@ -41,33 +44,35 @@ function kaynaklar(dizin: string): string[] {
 
 afterEach(cleanup)
 
-describe('STS-142: gri palet kapsamı (kalip.css sayfa dışına sızmaz)', () => {
-  it('kalip.css: hiçbir seçici global değildir (:root, html, body, *, çıplak etiket yok)', () => {
-    const tumu = seciciler(KALIP)
-    expect(tumu.length).toBeGreaterThan(100)
-    const kapsamsiz = tumu.filter((s) => !(s.startsWith('.vh-kalip') || s.startsWith('[data-kalip]') || KALIP_BILESENLERI.some((b) => s.startsWith(b))))
+describe('STS-142: gri palet kopyası (eşitlik)', () => {
+  const kaynakBlok = /\n\[data-kalip\]\s*\{([^}]*)\}/.exec(KALIP)?.[1] ?? ''
+  const kopyaBlok = SAYFA_CSS.split('\n\n').map((b) => b.trim()).find((b) => b.startsWith('[data-teklif-onay] {') && b.includes('--text-strong')) ?? ''
+
+  it('kaynak blok 19 değişkenli; kopya blok kaynakla AYNI ad ve değerleri taşır', () => {
+    const kaynak = degiskenler(kaynakBlok)
+    const kopya = degiskenler(kopyaBlok)
+    expect(Object.keys(kaynak)).toHaveLength(19)
+    expect(kopya).toEqual(kaynak)
+  })
+
+  it('kopya yalnız `[data-teklif-onay]` kökünde yazılıdır (`[data-kalip]`, `:root` ya da `.vh-kalip` yok)', () => {
+    expect(kopyaBlok.startsWith('[data-teklif-onay] {')).toBe(true)
+    expect(SAYFA_CSS).not.toMatch(/\[data-kalip\]|\.vh-kalip|:root|(^|\n)\s*(html|body)\b/)
+  })
+})
+
+describe('STS-142: gri palet sızıntısı', () => {
+  it('kalip.css\'i HİÇBİR sayfa ya da bileşen içe almaz (ne `import` ne `@import`)', () => {
+    const alanlar = kaynaklar(KOK).filter((d) => /(?:import\s+['"][^'"]*kalip\.css['"]|@import[^;]*kalip\.css)/.test(readFileSync(d, 'utf8')))
+    expect(alanlar.map((d) => path.relative(KOK, d).replace(/\\/g, '/'))).toEqual([])
+  })
+
+  it('teklif-onay.css yalnız `[data-teklif-onay]` altında yazar (kapsamsız seçici yok)', () => {
+    const kapsamsiz = seciciler(SAYFA_CSS).filter((s) => !s.startsWith('[data-teklif-onay]'))
     expect(kapsamsiz).toEqual([])
   })
 
-  it('kalip.css: palet bloğu `[data-kalip]` altındadır ve 19 değişkeni tanımlar (gövde rengi 0 0% 20%, yazı 0 0% 5%)', () => {
-    const blok = /\n\[data-kalip\]\s*\{([^}]*)\}/.exec(KALIP)?.[1] ?? ''
-    expect(blok.match(/--[a-z0-9-]+:/g)?.length).toBe(19)
-    expect(blok).toMatch(/--text-body:\s*0 0% 20%/)
-    expect(blok).toMatch(/--text-strong:\s*0 0% 5%/)
-  })
-
-  it('kalip.css\'i YALNIZ teklif onay sayfası içe alır (başka sayfa ya da bileşen almaz)', () => {
-    const alanlar = kaynaklar(KOK).filter((d) => /(?:import\s+['"][^'"]*kalip\.css['"]|@import[^;]*kalip\.css)/.test(readFileSync(d, 'utf8')))
-    expect(alanlar.map((d) => path.relative(KOK, d).replace(/\\/g, '/'))).toEqual(['components/teklif-onay/teklif-onay-sayfasi.tsx'])
-  })
-
-  it('vitrin rotalarında (app/[lang]/(vitrin)) kalıp kökü ya da kalıp bileşen sınıfı yoktur: gri palet orada çıkmaz', () => {
-    const vitrin = path.join(KOK, 'app/[lang]/(vitrin)')
-    const kullanan = kaynaklar(vitrin).filter((d) => /vh-kalip|data-kalip|pt-acilir-urun-kart|pt-ayar-kalip|pt-cekmece-ortu|pt-ctrlk-pencere|pt-sag-tik-menu|pt-telefon-kap/.test(readFileSync(d, 'utf8')))
-    expect(kullanan).toEqual([])
-  })
-
-  it('sayfa: `data-kalip` YALNIZ kök öğede; `vh-kalip` sınıfı hiçbir öğede yok (sıfırlama ve düğme kuralları sayfaya girmez)', () => {
+  it('sayfa kalıp kökü ya da kalıp sınıfı çizmez: `data-kalip` ve `vh-kalip` yok (panel ve DS kalıp kuralları bu sayfaya girmez)', () => {
     const { container } = render(
       <TeklifOnaySayfasi
         gorunum={ORNEK_TEKLIF}
@@ -79,15 +84,13 @@ describe('STS-142: gri palet kapsamı (kalip.css sayfa dışına sızmaz)', () =
         adresler={{ onBilgi: null, mesafeli: null }}
       />,
     )
-    const kapsamlar = Array.from(container.querySelectorAll('[data-kalip]'))
-    expect(kapsamlar).toHaveLength(1)
-    expect(kapsamlar[0]?.hasAttribute('data-teklif-onay')).toBe(true)
-    expect(container.querySelector('.vh-kalip')).toBeNull()
+    expect(container.querySelector('[data-kalip], .vh-kalip')).toBeNull()
+    expect(container.querySelectorAll('[data-teklif-onay]')).toHaveLength(1)
   })
 
-  it('teklif-onay.css yalnız `[data-teklif-onay]` altında yazar (sayfaya özgü kurallar da sızmaz)', () => {
-    const css = readFileSync(path.join(KOK, 'components/teklif-onay/teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n')
-    const kapsamsiz = seciciler(css).filter((s) => !s.startsWith('[data-teklif-onay]'))
-    expect(kapsamsiz).toEqual([])
+  it('vitrin rotalarında (app/[lang]/(vitrin)) ve bu sayfanın kaynağında kalıp kökü ya da kalıp bileşen sınıfı yoktur', () => {
+    const desen = /vh-kalip|data-kalip|pt-acilir-urun-kart|pt-ayar-kalip|pt-cekmece-ortu|pt-ctrlk-pencere|pt-sag-tik-menu|pt-telefon-kap/
+    const dosyalar = [...kaynaklar(path.join(KOK, 'app/[lang]/(vitrin)')), ...kaynaklar(path.join(KOK, 'components/teklif-onay'))]
+    expect(dosyalar.filter((d) => desen.test(readFileSync(d, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*(\/\/|\*).*$/gm, '')))).toEqual([])
   })
 })

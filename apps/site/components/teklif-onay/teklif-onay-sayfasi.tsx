@@ -12,7 +12,6 @@ import { teklifBelgeVerisi } from './belge-esle'
 import { KararKutusu } from './karar-kutusu'
 import { teklifOnayMetni, type TeklifOnayMetni } from './metin'
 import '@/styles/belge-cikti.css'
-import '@/styles/tokens/kalip.css'
 import './teklif-onay.css'
 
 /**
@@ -131,7 +130,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
   )
 
   return (
-    <main id="icerik" data-teklif-onay="" data-tur="teklif-onay" data-kalip="">
+    <main id="icerik" data-teklif-onay="" data-tur="teklif-onay">
       <header data-parca="MusteriPortalBaslik" className="to-ust">
         <strong>{g.firma ?? ''}</strong>
         <span>{kimlik}</span>
@@ -284,6 +283,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
               kabulOzeti={kabulOzeti}
               kapali={kapali}
               yeniSurumAdres={siteIciAdres(g.yeniSurum?.adres)}
+              /* BİLİNÇLİ FARK (STS-142): prototip örnekte iki tüketici onay kutusunu (ön bilgilendirme, mesafeli satış) gösterir; sitede satış kipi kapalıyken ÇİZİLMEZ (kip 'kapali-hazir'; yasal metinler MEVZUAT onayına bağlı, TO-13). */
               tuketiciOnayi={g.tuketiciMi && satisKipiAcik}
               yasalAdresler={adresler}
               imzaliDosyaAdi={g.imzaliDosyaAdi}

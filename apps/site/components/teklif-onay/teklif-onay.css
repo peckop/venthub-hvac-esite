@@ -9,6 +9,80 @@
   color: hsl(var(--text-body)); /* STS-142: prototip `.vh-kalip` gövde rengi text-body (gri palette 20%); başlık ve değerler kendi text-strong'unu yazar */
 }
 
+/* STS-142 (TASARIM kararı): prototip `[data-kalip]` GRİ paleti, YALNIZ bu sayfanın kökünde. `styles/tokens/kalip.css` ortak dosyadır ve hiçbir yerde global içe
+ * alınmaz (45 KB'lık `.vh-kalip` ve bileşen kuralları sızardı); 19 değişken buraya kopyalandı. Kopya ile kaynağın eşitliğini `teklif-onay-kapsam.test.tsx` sınar
+ * (ad ve değer): kalip.css değişirse bu blok da değişmek zorundadır. */
+[data-teklif-onay] {
+  --primary-navy: 195 52% 23%;
+  --action-terracotta: 18 85% 56%;
+  --action-terracotta-deep: 18 85% 43%;
+  --surface-page: 48 16% 94%;
+  --surface-card: 0 0% 100%;
+  --surface-subtle: 60 14% 97%;
+  --surface-inset: 48 11% 91%;
+  --p2-tint: 70 8% 85%;
+  --border-hairline: 48 3% 70%;
+  --border-control: 48 3% 64%;
+  --border-row: 48 5% 85%;
+  --text-strong: 0 0% 5%;
+  --text-body: 0 0% 20%;
+  --text-muted: 0 0% 36%;
+  --text-on-dark: 0 0% 100%;
+  --accent-air-green: 141 64% 32%;
+  --accent-air-green-deep: 141 68% 21%;
+  --durum-sari: 37 65% 47%;
+  --durum-kirmizi: 358 63% 38%;
+}
+
+/* STS-142: bu sayfaya özgü düğmeler (prototip pt-tek-turuncu-btn / pt-ikincil-dugme; ortak DS Button değişmez): 44 px, 14 px, 700, tam genişlik. */
+[data-teklif-onay] .to-dugme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--hedef-min);
+  padding: 0 var(--bosluk-8);
+  font-family: inherit;
+  font-size: var(--size-caption);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+[data-teklif-onay] .to-dugme-ana {
+  border: var(--cizgi-ince) solid hsl(var(--action-terracotta-deep));
+  border-radius: var(--bosluk-4);
+  background-color: hsl(var(--action-terracotta-deep));
+  color: hsl(var(--text-on-dark));
+}
+[data-teklif-onay] .to-dugme-ikincil {
+  border: var(--cizgi-ince) solid hsl(var(--border-control));
+  border-radius: var(--bosluk-6); /* köşe 6 px: token yok, geçici (bicim.css'te 6 px'lik köşe tokenı eklenince değişir) */
+  background-color: hsl(var(--surface-card));
+  color: hsl(var(--text-strong));
+}
+[data-teklif-onay] .to-dugme:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+[data-teklif-onay] .to-dugme:focus-visible,
+[data-teklif-onay] .to-iletisim-baglanti:focus-visible {
+  outline: var(--cizgi-kalin) solid hsl(var(--primary-navy));
+  outline-offset: 2px;
+}
+/* Prototip iletişim bağlantısı: tam genişlik satır, en az 44, lacivert, 600; yazı sayfa gövdesinden (13 px, ölçüm). */
+[data-teklif-onay] .to-iletisim-baglanti {
+  display: flex;
+  align-items: center;
+  min-height: var(--hedef-min);
+  color: hsl(var(--primary-navy));
+  font-weight: 600;
+  text-decoration: none;
+}
+[data-teklif-onay] .to-iletisim-baglanti:hover {
+  color: hsl(var(--text-strong));
+}
+
 /* TO-1: müşteri portal başlığı (site menüsü değil): sol firma adı, sağ teklif kimliği. */
 [data-teklif-onay] .to-ust {
   display: flex;
@@ -73,7 +147,7 @@
   min-width: 0;
   background: hsl(var(--surface-card));
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: var(--bosluk-6); /* prototip pt-kutu 6 px; 6 px'lik köşe tokenı yok (bicim.css: 8, 12, 16, 24): bosluk-6 ile karşılandı, Tasarım'a eksik token */
+  border-radius: var(--bosluk-6); /* prototip pt-kutu 6 px; köşe 6 px token yok, geçici: --bosluk-6 (bicim.css: 8, 12, 16, 24) */
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -83,7 +157,7 @@
 }
 /* STS-92: A4 belge önizlemesi. Yükseklik prototiptedir (80vh); yalnız dikey kayar, kâğıt kabın genişliğine sığdırılır (BelgeOnizle, zoom). */
 [data-teklif-onay] .to-belge {
-  height: 80vh;
+  height: 80vh; /* prototip iframe'i 80vh YAZAR ama çalışırken belge içeriğinin yüksekliğine kurar (postMessage `vh-belge-boy`, en az 600; iki genişlikte de 1100 ölçüldü): sabit bir tasarım değeri değil, belge sayfasının iç yüksekliği; sitede belge gömülü ve genişliğe sığdırılır, bu yüzden 80vh (STS-92) kalır, 1100 px yazılmaz */
   border-radius: var(--radius-kart); /* prototip iframe köşesi 16 */
   overflow-x: hidden;
   overflow-y: auto;
@@ -287,6 +361,44 @@
   flex-direction: column;
   gap: var(--bosluk-12);
   min-width: 0;
+}
+/* STS-142 (prototip ölçümü, 1366): kart satırı ile kabul düğmesi arasında boşluk YOK; düğme ile not ve not ile Yazdır / PDF arasında 13 (prototip: p kenar boşluğu 13). İstek ve imzalı
+ * blokları (data-bolum) kendi iç aralıklarıyla istiflenir, aralarında boşluk yok (prototip: 68 + 132 + 48 + 69,6 + 44 = 361,6). */
+[data-teklif-onay] .to-blok[data-bolum] {
+  gap: 0;
+}
+[data-teklif-onay] .to-kabul-grup {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--bosluk-12) + var(--bosluk-2) / 2);
+}
+/* Açık kabul formu (prototip: alanlar aralıksız istiflenir; notlar 13 kenar boşluklu; tüketici onayları aralıksız, cayma notu 13 üstte). Site farkı: KDV hariç toplam notu
+ * (STS-105: müşterinin gördüğü toplam kabulde sunucuya gider) prototipte yoktur ve forma ek satır olarak girer. */
+[data-teklif-onay] .to-kabul-formu,
+[data-teklif-onay] .to-tuketici {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+[data-teklif-onay] .to-kart-satir + .to-kabul-formu,
+[data-teklif-onay] .to-kabul-formu + .to-dugme-ikincil {
+  margin-top: calc(var(--bosluk-12) * -1); /* blok aralığı (12) formun iki ucunda prototipte yok */
+}
+[data-teklif-onay] .to-kabul-formu .to-satir {
+  row-gap: 0; /* prototip: Kod gönder ve Vazgeç aralıksız alt alta */
+}
+[data-teklif-onay] .to-kabul-formu > .to-not,
+[data-teklif-onay] .to-tuketici > .to-not {
+  margin: calc(var(--bosluk-12) + var(--bosluk-2) / 2) 0;
+}
+[data-teklif-onay] .to-tuketici > .to-not {
+  margin-bottom: 0;
+}
+[data-teklif-onay] .to-kart-satir + .to-kabul-grup {
+  margin-top: calc(var(--bosluk-12) * -1);
+}
+[data-teklif-onay] .to-kabul-grup + .to-dugme-ikincil {
+  margin-top: calc(var(--bosluk-2) / 2);
 }
 [data-teklif-onay] .to-kart-satir {
   display: flex;

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ds/button'
+import { KalipDugme } from './kalip-dugme'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { CheckboxField, FieldLabel, FileField, TextField } from '@/components/ds/form'
 import { VerdictBox } from '@/components/ds/surface'
@@ -61,8 +62,6 @@ export interface KararKutusuProps {
 type Bildirim = { yer: 'kabul' | 'istek' | 'dosya'; tur: 'kapali' | 'ag' | 'genel' } | null
 type RetHatasi = 'istek' | 'ret' | null
 type KodHatasi = 'yanlis' | 'sure' | null
-
-const BLOK_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' } as const
 
 /**
  * Yazdır / PDF: bağlantı belirteci (`k`) yazdırma başlığında ve PDF'te adres olarak çıkmasın diye yazdırmadan ÖNCE adresten düşer,
@@ -282,10 +281,10 @@ export function KararKutusu(p: KararKutusuProps) {
         </div>
 
         {islemVar && !kabulAcik ? (
-          <div style={BLOK_STILI}>
-            <Button tur="ana" tam onClick={() => setKabulAcik(true)}>
+          <div className="to-kabul-grup">
+            <KalipDugme tur="ana" onClick={() => setKabulAcik(true)}>
               {M('mo.kabul')}
-            </Button>
+            </KalipDugme>
             <p className="to-not">{M('mo.kabul-not')}</p>
           </div>
         ) : null}
@@ -303,7 +302,7 @@ export function KararKutusu(p: KararKutusuProps) {
         ) : null}
 
         {islemVar && kabulAcik ? (
-          <div style={BLOK_STILI} data-kabul-formu="">
+          <div className="to-kabul-formu" data-kabul-formu="">
             <p className="to-not" data-kdv-haric-toplam="">
               {M('teklifOnay.kdv-haric-toplam', { tutar: p.haricToplam })}
             </p>
@@ -320,7 +319,7 @@ export function KararKutusu(p: KararKutusuProps) {
             />
             <TextField etiket={M('mo.unvan')} ek={M('pu.istege')} otomatik="organization-title" deger={unvan} onDeger={setUnvan} />
             {p.tuketiciOnayi ? (
-              <div data-tuketici-onay="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
+              <div data-tuketici-onay="" className="to-tuketici">
                 <CheckboxField
                   secili={onBilgi}
                   zorunlu
@@ -361,9 +360,9 @@ export function KararKutusu(p: KararKutusuProps) {
               <>
                 <p className="to-not">{M('mo.kod-not')}</p>
                 <div className="to-satir">
-                  <Button tur="ana" onClick={kodGonder} disabled={bekliyor}>
+                  <KalipDugme tur="ana" onClick={kodGonder} disabled={bekliyor}>
                     {M('mo.kod-gonder')}
-                  </Button>
+                  </KalipDugme>
                   <Button tur="sade" onClick={kabulKapat}>
                     {M('mo.vazgec')}
                   </Button>
@@ -390,9 +389,9 @@ export function KararKutusu(p: KararKutusuProps) {
                   </Button>
                 </div>
                 <div className="to-satir">
-                  <Button tur="ana" onClick={kabulEt} disabled={bekliyor}>
+                  <KalipDugme tur="ana" onClick={kabulEt} disabled={bekliyor}>
                     {M('mo.onayla')}
-                  </Button>
+                  </KalipDugme>
                   <Button tur="sade" onClick={kabulKapat}>
                     {M('mo.vazgec')}
                   </Button>
@@ -415,14 +414,14 @@ export function KararKutusu(p: KararKutusuProps) {
           </VerdictBox>
         ) : null}
         {kapali !== null && p.yeniSurumAdres !== null ? (
-          <Button tur="ana" tam href={p.yeniSurumAdres}>
+          <KalipDugme tur="ana" href={p.yeniSurumAdres}>
             {M('mo.yeni-surum-ac')}
-          </Button>
+          </KalipDugme>
         ) : null}
 
-        <Button tur="cerceveli" tam onClick={yazdir}>
+        <KalipDugme tur="ikincil" onClick={yazdir}>
           {M('mo.pdf')}
-        </Button>
+        </KalipDugme>
       </div>
 
       {islemVar ? (
@@ -500,9 +499,9 @@ export function KararKutusu(p: KararKutusuProps) {
         {p.iletisim.map((o) => (
           <div key={o.anahtar} data-iletisim-satiri={o.anahtar}>
             {o.ad !== null && o.href !== null ? (
-              <Button tur="baglanti" href={o.href} {...(o.disarida ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+              <a className="to-iletisim-baglanti" href={o.href} {...(o.disarida ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                 {o.ad}
-              </Button>
+              </a>
             ) : (
               <span>—</span>
             )}

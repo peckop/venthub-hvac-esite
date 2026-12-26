@@ -375,6 +375,54 @@ describe('TO-9 / TO-10: karar kutusu yerleşimi ve kartı', () => {
     expect(/\.to-sorumlu \.to-not \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/color: hsl\(var\(--text-muted\)\)/)
   })
 
+  /* STS-142 (TASARIM kararı): ana ve ikincil düğmeler bu sayfaya özgü (ortak DS Button değil); iletişim bağlantıları düz bağlantı. */
+  it('STS-142: kabul, Yazdır / PDF düğmeleri sayfa düğmesidir (to-dugme), iletişim bağlantıları to-iletisim-baglanti', () => {
+    ciz({ iletisim: { tel: '+90 212 000 00 00', eposta: 'satis@venthub.com.tr', whatsapp: '+90 212 000 00 00' } })
+    const kabul = within(kutu()).getByRole('button', { name: 'Teklifi kabul et' })
+    expect(kabul.className).toContain('to-dugme-ana')
+    const pdf = within(kutu()).getByRole('button', { name: 'Yazdır / PDF' })
+    expect(pdf.className).toContain('to-dugme-ikincil')
+    const baglantilar = Array.from(kutu().querySelectorAll('a.to-iletisim-baglanti'))
+    expect(baglantilar.map((a) => a.getAttribute('href'))).toEqual(['tel:+902120000000', 'mailto:satis@venthub.com.tr', expect.stringContaining('https://wa.me/')])
+  })
+
+  it('STS-142: stil: düğme 44 px, 14 px, 700, tam genişlik; ana köşe 4, ikincil köşe 6 (token yok, geçici); bağlantı 44 px lacivert 600', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    const dugme = /\.to-dugme \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(dugme).toMatch(/min-height: var\(--hedef-min\);/)
+    expect(dugme).toMatch(/font-size: var\(--size-caption\);/)
+    expect(dugme).toMatch(/font-weight: 700;/)
+    expect(dugme).toMatch(/width: 100%;/)
+    expect(/\.to-dugme-ana \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/border-radius: var\(--bosluk-4\);/)
+    expect(/\.to-dugme-ikincil \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/border-radius: var\(--bosluk-6\);/)
+    const baglanti = /\.to-iletisim-baglanti \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(baglanti).toMatch(/min-height: var\(--hedef-min\);/)
+    expect(baglanti).toMatch(/font-weight: 600;/)
+    expect(baglanti).not.toMatch(/font-size/)
+  })
+
+  it('STS-142: stil: karar bloğu aralıkları prototip ölçüsü (kart satırı ile kabul arası 0, düğme-not-PDF 13; istek ve imzalı blokları aralıksız)', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(/\.to-blok\[data-bolum\] \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/gap: 0;/)
+    expect(/\.to-kabul-grup \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/gap: calc\(var\(--bosluk-12\) \+ var\(--bosluk-2\) \/ 2\);/)
+    expect(/\.to-kart-satir \+ \.to-kabul-grup \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/margin-top: calc\(var\(--bosluk-12\) \* -1\);/)
+    expect(/\.to-kabul-grup \+ \.to-dugme-ikincil \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/margin-top: calc\(var\(--bosluk-2\) \/ 2\);/)
+  })
+
+  it('STS-142: stil: açık kabul formu alanları aralıksız, notlar 13 kenar boşluklu; tüketici onayları aralıksız', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(/\.to-kabul-formu,\s*\[data-teklif-onay\] \.to-tuketici \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/gap: 0;/)
+    expect(/\.to-kabul-formu > \.to-not,\s*\[data-teklif-onay\] \.to-tuketici > \.to-not \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/margin: calc\(var\(--bosluk-12\) \+ var\(--bosluk-2\) \/ 2\) 0;/)
+  })
+
+  it('STS-142: kabul düğmesi ile notu .to-kabul-grup içinde; kart satırından hemen sonra gelir', () => {
+    ciz()
+    const grup = kutu().querySelector('.to-kabul-grup') as HTMLElement
+    expect(grup.querySelector('button.to-dugme-ana')).not.toBeNull()
+    expect(grup.previousElementSibling?.className).toContain('to-kart-satir')
+    expect(grup.nextElementSibling?.className).toContain('to-dugme-ikincil')
+  })
+
   it('TO-9: 375 px sıra: karar kutusu kalemlerden SONRA gelir (DOM sırası tek sütunun sırasıdır)', () => {
     ciz()
     const tablo = document.querySelector('table') as HTMLElement
