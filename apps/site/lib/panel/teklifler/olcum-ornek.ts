@@ -1,53 +1,111 @@
 import { type TeklifOkuma, teklifleriCoz } from './okuma'
 
 /**
- * Teklifler ekranının ÖLÇÜM yolu örnek verisi (STS-141). Gerçek okuma katmanının AYNI çözücüsünden (`teklifleriCoz`) geçen ham satırlardır: ölçümde görünen tutar, durum
- * ve hızlı görünüm sayıları üretimdeki kodla hesaplanır. Veri sabittir ve sahtedir (kişi adı, numara, tutar uydurmadır); `OLCUM_SIMDI` sabit "bugün"dür, böylece
- * geçerlilik ve cevapsızlık günleri her ölçümde aynı çıkar. Yalnız `(panel-olcum)` sayfası kapıdan sonra içe alır; üretim yolu bu dosyayı bilmez.
+ * Teklifler ekranının ÖLÇÜM yolu örnek verisi (STS-141): prototipteki 18 teklif kaydı (`satis/templates/panel-teklifler-yeni/kalip/tablo.json`, TK20260034-52;
+ * yalnız KAYITLAR, görünüş değil). Gerçek okuma katmanının AYNI çözücüsünden (`teklifleriCoz`) geçen ham satırlardır: ölçümde görünen tutar, durum ve hızlı görünüm
+ * sayıları üretimdeki kodla hesaplanır. Veri sabittir ve sahtedir (firma adları örnektir); `OLCUM_SIMDI` sabit "bugün"dür, böylece geçerlilik günleri her ölçümde
+ * aynı çıkar. Yalnız `(panel-olcum)` sayfası kapıdan sonra içe alır; üretim yolu bu dosyayı bilmez.
+ *
+ * KAYITTAN GELEN alanlar: numara, revizyon, firma, durum, net tutar, kalem sayısı (musteri alt satırı), kalan geçerlilik günü (tutar alt satırı).
+ * UYDURMA (deterministik) alanlar: kimlik, kaynak (dizi sırasına göre pdp/cart/project), oluşturma tarihi (`OLCUM_SIMDI`den sıra+1 gün önce), gönderim tarihi,
+ * geçerlilik tarihi (`OLCUM_SIMDI` + kalan gün; süresi doldu ve kayıp için sabit geçmiş tarih), kalem adları ("Örnek kalem N", #47'nin ilk dört kalemi hariç),
+ * kalem tutar dağılımı (net tam liralarla eşit bölünür, kalan sonuncuda), KDV oranı (hepsi %20), para birimi (TRY), kiracı. Canlı şemada karşılığı olmayan
+ * "Onay bekliyor" durumu `draft` (Taslak) olarak yazılır. Prototipteki maliyet, kâr, sorumlu, proje, şehir, sıradaki adım ve görüşme alanları canlıda okunmadığı için
+ * bu dosyaya girmez.
  */
 export const OLCUM_SIMDI = new Date('2026-12-26T09:00:00Z')
 
 const KIRACI = '00000000-0000-4000-8000-0000000000c1'
+const KAYNAKLAR = ['pdp', 'cart', 'project'] as const
 
-type Kalem = { product_name: string; qty: number; line_total: number | null; tax_rate: number | null }
+type Durum = 'draft' | 'quoted' | 'accepted' | 'converted' | 'rejected' | 'expired'
 
-const kalem = (ad: string, adet: number, tutar: number | null, kdv: number | null = 20): Kalem => ({ product_name: ad, qty: adet, line_total: tutar, tax_rate: kdv })
+/** Prototip kaydı: numara, Rev. N, firma, canlı durum (+ prototipteki ad), net tutar (₺, kuruşsuz), kalem sayısı, kalan geçerlilik günü (null: kapandı ya da süresi doldu). */
+interface PrototipKaydi {
+  readonly no: string
+  readonly rev: number
+  readonly firma: string
+  readonly durum: Durum
+  readonly net: number
+  readonly kalem: number
+  readonly kalanGun: number | null
+}
 
-function satir(n: number, ek: Readonly<Record<string, unknown>>, kalemler: readonly Kalem[]): Record<string, unknown> {
+/** Prototipteki sıra (tablo.json satır sırası). */
+const PROTOTIP: readonly PrototipKaydi[] = [
+  { no: 'TK20260047', rev: 2, firma: 'Örnek Firma E', durum: 'expired', net: 156400, kalem: 22, kalanGun: null },
+  { no: 'TK20260046', rev: 0, firma: 'Örnek Firma F', durum: 'draft', net: 98500, kalem: 11, kalanGun: 4 },
+  { no: 'TK20260045', rev: 0, firma: 'Örnek Firma G', durum: 'draft', net: 112000, kalem: 15, kalanGun: 9 },
+  { no: 'TK20260044', rev: 1, firma: 'Örnek Firma H', durum: 'draft', net: 72000, kalem: 8, kalanGun: 10 },
+  { no: 'TK20260052', rev: 2, firma: 'Örnek Firma A', durum: 'draft', net: 128450, kalem: 14, kalanGun: 12 },
+  { no: 'TK20260051', rev: 0, firma: 'Örnek Firma B', durum: 'draft', net: 84200, kalem: 9, kalanGun: 15 },
+  { no: 'TK20260049', rev: 1, firma: 'Örnek Firma C', durum: 'draft', net: 142800, kalem: 18, kalanGun: 3 },
+  { no: 'TK20260048', rev: 0, firma: 'Örnek Firma D', durum: 'draft', net: 94250, kalem: 7, kalanGun: 11 },
+  { no: 'TK20260043', rev: 2, firma: 'Örnek Firma J', durum: 'quoted', net: 88750, kalem: 13, kalanGun: 2 },
+  { no: 'TK20260042', rev: 0, firma: 'Örnek Firma K', durum: 'quoted', net: 76250, kalem: 10, kalanGun: 5 },
+  { no: 'TK20260041', rev: 0, firma: 'Örnek Firma L', durum: 'quoted', net: 64500, kalem: 6, kalanGun: 8 },
+  { no: 'TK20260040', rev: 1, firma: 'Örnek Firma M', durum: 'quoted', net: 95500, kalem: 12, kalanGun: 11 },
+  { no: 'TK20260039', rev: 2, firma: 'Örnek Firma N', durum: 'accepted', net: 135400, kalem: 16, kalanGun: 14 },
+  { no: 'TK20260038', rev: 0, firma: 'Örnek Firma P', durum: 'accepted', net: 89550, kalem: 9, kalanGun: 10 },
+  { no: 'TK20260037', rev: 0, firma: 'Örnek Firma R', durum: 'rejected', net: 80000, kalem: 11, kalanGun: null },
+  { no: 'TK20260036', rev: 0, firma: 'Örnek Firma S', durum: 'converted', net: 148200, kalem: 19, kalanGun: 18 },
+  { no: 'TK20260035', rev: 1, firma: 'Örnek Firma T', durum: 'converted', net: 92400, kalem: 12, kalanGun: 16 },
+  { no: 'TK20260034', rev: 0, firma: 'Örnek Firma U', durum: 'converted', net: 88300, kalem: 10, kalanGun: 13 },
+]
+
+/** Prototipin #47 önizlemesindeki ilk dört kalem (ad, tutar); kalan 18 kalemin tutarı 0'dır (net toplam 156.400 tutar). */
+const KALEM_47: readonly (readonly [string, number])[] = [
+  ['Hücreli Egzoz Fanı', 64200],
+  ['Elektrostatik Yağ Tutucu', 48900],
+  ['Aktif Karbon Modülü', 24500],
+  ['Hücre Susturucu', 18800],
+]
+
+type Kalem = { product_name: string; qty: number; line_total: number; tax_rate: number }
+
+const GUN_MS = 86_400_000
+const gunIso = (ofsetGun: number): string => new Date(OLCUM_SIMDI.getTime() + ofsetGun * GUN_MS).toISOString()
+const tarih = (ofsetGun: number): string => gunIso(ofsetGun).slice(0, 10)
+
+function kalemler(k: PrototipKaydi): Kalem[] {
+  if (k.no === 'TK20260047') {
+    return Array.from({ length: k.kalem }, (_, i): Kalem => {
+      const ilk = KALEM_47[i]
+      return { product_name: ilk === undefined ? `Örnek kalem ${i + 1}` : ilk[0], qty: 1, line_total: ilk === undefined ? 0 : ilk[1], tax_rate: 20 }
+    })
+  }
+  // Tam lira bölünür: yüzde 20 KDV her satırda kuruş yuvarlaması bırakmaz, genel toplam net × 1,2 ile birebir çıkar.
+  const pay = Math.floor(k.net / k.kalem)
+  return Array.from({ length: k.kalem }, (_, i): Kalem => ({
+    product_name: `Örnek kalem ${i + 1}`,
+    qty: 1,
+    line_total: i === k.kalem - 1 ? k.net - pay * (k.kalem - 1) : pay,
+    tax_rate: 20,
+  }))
+}
+
+function satir(k: PrototipKaydi, sira: number): Record<string, unknown> {
+  const gonderildi = k.durum !== 'draft'
   return {
-    id: `00000000-0000-4000-8000-00000000a1${String(n).padStart(2, '0')}`,
-    quote_no: null,
-    revision_no: 1,
-    status: 'draft',
-    source: 'pdp',
-    contact_name: `Örnek Müşteri ${n}`,
+    id: `00000000-0000-4000-8000-00000000a1${String(sira + 1).padStart(2, '0')}`,
+    quote_no: k.no,
+    revision_no: k.rev + 1,
+    status: k.durum,
+    source: KAYNAKLAR[sira % KAYNAKLAR.length],
+    contact_name: k.firma,
     currency: 'TRY',
-    total_amount: null,
-    valid_until: null,
-    sent_at: null,
-    created_at: `2026-12-${String(Math.max(1, 26 - n)).padStart(2, '0')}T10:00:00Z`,
-    converted_order_id: null,
+    total_amount: k.net,
+    valid_until: k.kalanGun === null ? (k.durum === 'expired' ? '2026-12-23' : '2026-12-15') : tarih(k.kalanGun),
+    sent_at: gonderildi ? (k.durum === 'quoted' ? gunIso(-1) : gunIso(-(10 + sira))) : null,
+    created_at: gunIso(-(sira + 1)),
+    converted_order_id: k.durum === 'converted' ? `00000000-0000-4000-8000-00000000b1${String(sira + 1).padStart(2, '0')}` : null,
     sales_project_id: null,
     tenant_id: KIRACI,
-    venthub_quote_items: kalemler,
-    ...ek,
+    venthub_quote_items: kalemler(k),
   }
 }
 
-export const OLCUM_TEKLIFLERI: readonly Record<string, unknown>[] = [
-  satir(1, { status: 'requested', source: 'cart' }, []),
-  satir(2, {}, [kalem('Örnek Kanal Fanı 160', 2, 4000)]),
-  satir(3, { status: 'quoted', quote_no: 'TK-20261224-0003', total_amount: 12500, valid_until: '2026-12-30', sent_at: '2026-12-24T09:00:00Z', source: 'project' }, [kalem('Örnek Çatı Fanı 250', 1, 12500)]),
-  satir(4, { status: 'quoted', quote_no: 'TK-20261210-0004', revision_no: 2, total_amount: 8000, valid_until: '2027-01-15', sent_at: '2026-12-10T09:00:00Z' }, [kalem('Örnek Kanal Fanı 125', 4, 8000)]),
-  satir(5, { status: 'quoted', quote_no: 'TK-20261201-0005', total_amount: 3000, valid_until: '2026-12-20', sent_at: '2026-12-01T09:00:00Z' }, [kalem('Örnek Hava Perdesi', 1, 3000)]),
-  satir(6, { status: 'accepted', quote_no: 'TK-20261205-0006', total_amount: 20000, valid_until: '2027-01-05', sent_at: '2026-12-05T09:00:00Z' }, [kalem('Örnek Fan A', 2, 15000), kalem('Örnek Hizmet', 1, 5000, 10)]),
-  satir(7, { status: 'converted', quote_no: 'TK-20261120-0007', total_amount: 9000, valid_until: '2026-12-20', sent_at: '2026-11-20T09:00:00Z', converted_order_id: '00000000-0000-4000-8000-00000000b001' }, [kalem('Örnek Fan B', 3, 9000)]),
-  satir(8, { status: 'rejected', quote_no: 'TK-20261115-0008', total_amount: 5000, valid_until: '2026-12-15', sent_at: '2026-11-15T09:00:00Z' }, [kalem('Örnek Fan C', 1, 5000)]),
-  satir(9, { status: 'expired', quote_no: 'TK-20261101-0009', total_amount: 7000, valid_until: '2026-11-30', sent_at: '2026-11-01T09:00:00Z' }, [kalem('Örnek Fan D', 1, 7000)]),
-  satir(10, { status: 'cancelled', quote_no: 'TK-20261102-0010', total_amount: 1000, valid_until: '2026-12-02', sent_at: '2026-11-02T09:00:00Z' }, [kalem('Örnek Aksesuar', 5, 1000)]),
-  // Fiyatı eksik kalem: tutar "—" (hesaplanamaz).
-  satir(11, { status: 'quoted', quote_no: 'TK-20261220-0011', total_amount: null, valid_until: '2027-01-20', sent_at: '2026-12-20T09:00:00Z' }, [kalem('Örnek Fan E', 1, null)]),
-]
+export const OLCUM_TEKLIFLERI: readonly Record<string, unknown>[] = PROTOTIP.map(satir)
 
 /** `bos` (`?bos=1`): "Henüz teklif yok" hâli; değilse örnek veri. */
 export function olcumOkumasi(bos: boolean): TeklifOkuma {

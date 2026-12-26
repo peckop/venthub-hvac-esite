@@ -9,7 +9,7 @@ import { teklifSorgusu } from '@/lib/panel/teklifler/sorgu'
 
 import { TekliflerGovdesi } from './govde'
 
-/** Teklifler GÖVDESİ (STS-141): ölçüm yolunun örnek verisiyle çizilir; yazan hiçbir işlem çalışmaz. Ağ yok. */
+/** Teklifler GÖVDESİ (STS-141): ölçüm yolunun örnek verisiyle (prototipteki 18 kayıt) çizilir; yazan hiçbir işlem çalışmaz. Ağ yok. */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
 afterEach(() => cleanup())
 
@@ -25,34 +25,43 @@ const T = sozluk('tr')
 const ac = async (okuma: TeklifOkuma, adres: Record<string, string> | undefined = undefined, lang: 'tr' | 'en' = 'tr') =>
   render(await coz(TekliflerGovdesi({ okuma: Promise.resolve(okuma), lang, sorgu: teklifSorgusu(adres), simdi: OLCUM_SIMDI })))
 
+const tamOkuma = (): Extract<TeklifOkuma, { durum: 'tamam' }> => {
+  const o = olcumOkumasi(false)
+  if (o.durum !== 'tamam') throw new Error('örnek okuma beklenen biçimde değil')
+  return o
+}
+
 describe('TekliflerGovdesi', () => {
-  it('örnek veri: başlık, özet satırı (n · açık · süzgece uyan), "Yeni teklif" ve CSV düğmeleri KAPALI (eylem yok)', async () => {
+  it('örnek veri (18 kayıt): başlık, özet satırı (n · açık · süzgece uyan), "Yeni teklif" ve CSV düğmeleri KAPALI (eylem yok)', async () => {
     await ac(olcumOkumasi(false))
     expect(await screen.findByRole('heading', { name: 'Teklifler' })).toBeTruthy()
-    expect(screen.getByText('11 teklif · 6 açık · süzgece uyan 11')).toBeTruthy()
+    // Elle: 18 kayıt; açık = 7 taslak (3 onay bekliyor dahil) + 4 gönderildi + 2 kabul = 13.
+    expect(screen.getByText('18 teklif · 13 açık · süzgece uyan 18')).toBeTruthy()
     for (const ad of [T['tk.yeni'], T['kh.csv']]) {
       const d = screen.getByRole('button', { name: ad }) as HTMLButtonElement
       expect(d.disabled, ad).toBe(true)
     }
   })
 
-  it('sayaç kartları: onay bekleyen kapalı ("Henüz açık değil", sayı yok); cevapsız 2, dolacak 1, siparişe çevrilecek 1', async () => {
+  it('sayaç kartları: onay bekleyen kapalı ("Henüz açık değil", sayı yok); cevapsız 0, süresi dolacak 4 (TK42, 43, 46, 49), siparişe çevrilecek 2 (TK38, 39)', async () => {
     await ac(olcumOkumasi(false))
     const grup = await screen.findByRole('group', { name: 'İşi bekleyen teklifler' })
     const onay = within(grup).getByRole('button', { name: /Onay bekliyor/ }) as HTMLButtonElement
     expect(onay.disabled).toBe(true)
     expect(onay.textContent).toContain(T['pu.henuz-acik-degil'])
     const sayi = (id: string): string => grup.querySelector(`[data-sayac="${id}"] b`)?.textContent ?? ''
-    expect([sayi('cevapsiz'), sayi('dolacak'), sayi('siparise')]).toEqual(['2', '1', '1'])
+    expect([sayi('cevapsiz'), sayi('dolacak'), sayi('siparise')]).toEqual(['0', '4', '2'])
+    // Süresi dolacak tutarı elle: (98.500 + 142.800 + 88.750 + 76.250) × 1,2 = 487.560 (KDV dahil).
+    expect((grup.querySelector('[data-sayac="dolacak"]')?.textContent ?? '').replace(/\u00a0/g, ' ')).toContain('₺487.560,00')
   })
 
-  it('hızlı görünüm: Cevapsız çipine basınca özet süzgece uyan 2 olur, tekrar basınca kalkar; "Süzgeci temizle" boş yazar', async () => {
+  it('hızlı görünüm: Süresi dolacak çipine basınca özet süzgece uyan 4 olur, tekrar basınca kalkar; "Süzgeci temizle" boş yazar', async () => {
     await ac(olcumOkumasi(false))
-    const cip = await screen.findByRole('button', { name: /^Cevapsız · 2$/ })
+    const cip = await screen.findByRole('button', { name: new RegExp(`^${T['tk.hz-dolacak']} · 4$`, 'u') })
     fireEvent.click(cip)
-    expect(screen.getByText('11 teklif · 6 açık · süzgece uyan 2')).toBeTruthy()
+    expect(screen.getByText('18 teklif · 13 açık · süzgece uyan 4')).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: T['bl.suzgec-temizle'] ?? '' })[0] as HTMLElement)
-    expect(screen.getByText('11 teklif · 6 açık · süzgece uyan 11')).toBeTruthy()
+    expect(screen.getByText('18 teklif · 13 açık · süzgece uyan 18')).toBeTruthy()
     expect(window.location.search).not.toContain('*')
   })
 
@@ -62,59 +71,72 @@ describe('TekliflerGovdesi', () => {
     expect((cip as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('tablo: KDV dahil tutar (elle hesaplanmış 23.500,00), fiyatsız kalemde tutar yok, revizyon R2, canlı durum adı Reddedildi', async () => {
+  it('tablo: KDV dahil tutar (TK20260034: 88.300 × 1,2 = 105.960,00), revizyon (Rev. 2 → R3), canlı durum adı Reddedildi, prototip numaraları', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
-    const metin = document.body.textContent ?? ''
-    expect(metin.replace(/\u00a0/g, ' ')).toContain('23.500,00')
-    expect(metin).toContain('R2')
+    const metin = (document.body.textContent ?? '').replace(/\u00a0/g, ' ')
+    expect(metin).toContain('105.960,00')
+    expect(metin).toContain('R3')
     expect(metin).toContain('Reddedildi')
-    expect(metin).toContain('TK-20261224-0003')
+    expect(metin).toContain('TK20260034')
+    expect(metin).toContain('Örnek Firma U')
+    expect(metin).toContain('10 kalem')
   })
 
-  it('durum payı çubuğu çizilir (liste ve pano), Takvim ve Görünüm kaydet "Henüz açık değil" kapalı', async () => {
-    // Örnek veride tutarı bilinmeyen teklifler var: payda eksik tutar olduğundan çubuk çizilmez (uydurma pay yok). Çubuk için tutarı bilinen liste verilir.
-    const ham = olcumOkumasi(false)
-    if (ham.durum !== 'tamam') throw new Error('örnek okuma beklenen biçimde değil')
-    const tam: TeklifOkuma = { ...ham, teklifler: ham.teklifler.filter((t) => t.genel !== null) }
+  it('durum payı çubuğu çizilir (açık durumların KDV dahil tutar payı, elle hesaplanmış), Takvim ve Görünüm kaydet "Henüz açık değil" kapalı', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
-    expect(document.querySelector('[data-pano-pay]')).toBeNull()
-    cleanup()
-    await ac(tam)
-    await screen.findByRole('heading', { name: 'Teklifler' })
-    expect(document.querySelector('[data-pano-pay]')).not.toBeNull()
-    expect(document.querySelectorAll('[data-pano-pay] span').length).toBeGreaterThan(1)
+    // Elle: taslak 878.640 · gönderildi 390.000 · kabul 269.940 · siparişe döndü 394.680; toplam 1.933.260 → %45,4 · %20,2 · %14 · %20,4.
+    const genislik = (durum: string): string | undefined => (document.querySelector(`[data-pano-pay] span[data-durum="${durum}"]`) as HTMLElement | null)?.style.width
+    expect([genislik('taslak'), genislik('gonderildi'), genislik('kabul'), genislik('siparise_dondu')]).toEqual(['45.4%', '20.2%', '14%', '20.4%'])
     const kaydet = screen.getByRole('button', { name: new RegExp(T['lt.gorunum-kaydet'] ?? '', 'u') }) as HTMLButtonElement
     expect(kaydet.disabled).toBe(true)
-    const takvim = screen.getByText(/Takvim · /u)
-    fireEvent.click(takvim)
+    fireEvent.click(screen.getByText(/Takvim · /u))
     expect(document.querySelectorAll('tr.vh-tablo-grup').length).toBeGreaterThan(0)
     expect(screen.queryByRole('heading', { name: 'Teklifler' })).not.toBeNull()
   })
 
-  it('liste varsayılan olarak duruma göre gruplanır ve gecikmiş teklifte durum hücresinde "Gecikti" yazar', async () => {
+  it('tutarı bilinmeyen teklif varsa çubuk çizilmez (uydurma pay yok)', async () => {
+    const o = tamOkuma()
+    const ilkTaslak = o.teklifler.findIndex((t) => t.durum === 'taslak')
+    await ac({ ...o, teklifler: o.teklifler.map((t, i) => (i === ilkTaslak ? { ...t, genel: null } : t)) })
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    expect(document.querySelector('[data-pano-pay]')).toBeNull()
+  })
+
+  it('liste varsayılan olarak duruma göre gruplanır ve yalnız gecikmiş teklifte (TK20260047, süresi doldu) durum hücresinde "Gecikti" yazar', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     expect(document.querySelectorAll('tr.vh-tablo-grup').length).toBeGreaterThan(1)
-    // Örnek veride gecikmiş: #4 (cevapsız), #5 (geçerliliği dolmuş), #9 (süresi dolan) = 3 satır; ötekilerde "Gecikti" yazmaz.
     const gecikti = T['tk.pano-gecikti'] ?? 'Gecikti'
-    expect((document.body.textContent ?? '').split(gecikti).length - 1).toBe(3)
+    expect((document.body.textContent ?? '').split(gecikti).length - 1).toBe(1)
   })
 
-  it('grup toplamı: tutarı bilinen grupta yazılır (Kabul edildi ₺23.500), tutarı eksik teklif içeren grupta (Gönderildi) hiç toplam yazılmaz', async () => {
+  it('grup toplamı: tutarı bilinen gruplarda yazılır (Kabul ₺269.940, Gönderildi ₺390.000), tutarı eksik teklif içeren grupta hiç toplam yazılmaz', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
-    const satirlar = [...document.querySelectorAll('tr.vh-tablo-grup')]
-    const grupMetni = (ad: string): string => (satirlar.find((s) => (s.textContent ?? '').includes(ad))?.textContent ?? '').replace(/\u00a0/g, ' ')
-    expect(grupMetni(T['bl.d-kabul'] ?? 'Kabul')).toContain('₺23.500')
+    const grupMetni = (ad: string): string => ([...document.querySelectorAll('tr.vh-tablo-grup')].find((s) => (s.textContent ?? '').includes(ad))?.textContent ?? '').replace(/\u00a0/g, ' ')
+    expect(grupMetni(T['bl.d-kabul'] ?? 'Kabul')).toContain('₺269.940')
+    expect(grupMetni(T['bl.d-gonderildi'] ?? 'Gönderildi')).toContain('₺390.000')
+    cleanup()
+    const o = tamOkuma()
+    let bir = false
+    await ac({
+      ...o,
+      teklifler: o.teklifler.map((t) => {
+        if (t.durum !== 'gonderildi' || bir) return t
+        bir = true
+        return { ...t, genel: null }
+      }),
+    })
+    await screen.findByRole('heading', { name: 'Teklifler' })
     expect(grupMetni(T['bl.d-gonderildi'] ?? 'Gönderildi')).not.toContain('₺')
     expect(grupMetni(T['bl.d-gonderildi'] ?? 'Gönderildi')).toContain(T['bl.d-gonderildi'] ?? 'Gönderildi')
   })
 
-  it('pano: kazanma oranı %50 (2 kazanılan / 2 kaybedilen) ve sütun adları', async () => {
+  it('pano: kazanma oranı %71,4 (5 kazanılan / 2 kaybedilen) ve sütun adları', async () => {
     await ac(olcumOkumasi(false), { g: 'pano' })
-    expect(await screen.findByText('%50')).toBeTruthy()
+    expect(await screen.findByText('%71,4')).toBeTruthy()
     expect(document.body.textContent).toContain('Onay bekliyor')
   })
 
@@ -131,9 +153,7 @@ describe('TekliflerGovdesi', () => {
   })
 
   it('kesildi: sınır uyarısı çizilir', async () => {
-    const o = olcumOkumasi(false)
-    if (o.durum !== 'tamam') throw new Error('örnek veri')
-    await ac({ ...o, kesildi: true })
+    await ac({ ...tamOkuma(), kesildi: true })
     expect((await screen.findAllByRole('status')).some((s) => s.textContent?.includes('En yeni 200'))).toBe(true)
   })
 
