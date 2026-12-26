@@ -84,7 +84,7 @@ Tüm işlevler `SECURITY DEFINER`, boş `search_path`. Hepsinde `revoke all … 
 
 | İşlev | Kim | Ne yapar |
 |---|---|---|
-| `erp_yetki_stok_k(p_eylem text) returns boolean` | authenticated | `user_profiles` rolü + `tenant_modules.modul='stok'` aboneliği + §6 matrisi. `erp_yetki_k('stok',…)` (lojistik de stok sayılır, ERP1A:133) ve `erp_yetki_alan_k` (satış modülü şartı, hep false) **kullanılmaz** |
+| `erp_yetki_stok_k(p_eylem text) returns boolean` | authenticated | `tenant_modules.modul='stok'` aboneliği + çağıranın rolünün (`kullanici_rol`, yoksa `user_profiles.role`; `erp_yetki_ic` ile aynı çözümleme) **`tenant_roles.eylemler` kümesi** (Ek A3 eşlemesi; işlev kendi rol listesini TAŞIMAZ, yetki tek kaynaktan okunur; OPS onayı 26 Aralık). `erp_yetki_k('stok',…)` (lojistik de stok sayılır, ERP1A:133) ve `erp_yetki_alan_k` (satış modülü şartı, hep false) **kullanılmaz** |
 | `erp_donem_kilitli(p_tarih date, p_tur text) returns boolean` | iç | §8 sözleşmesi |
 | `stok_kullanilabilir_ic(p_model, p_depo, p_haric_kaynak?)` | iç | Kullanılabilir = `max(0, bakiye)` − (aktif rezerv miktarı − kullanilan); `p_haric_kaynak` siparişin kendi rezervini dışlar. **Tek tanım**; dilim 4 vitrin RPC'si ve sepet bunu çağırır |
 | `stok_hareket_yaz_ic(p_tenant, p_yapan, p_satirlar jsonb, p_istek uuid)` | **hiçbir rol** | **Tek yazıcı**. Sıra: (1) tüm kimliklerin (model, depo, sayim, yapan) `p_tenant` ile aynı olduğunu doğrula; (2) `stok_depo_bakiye` ve `katalog_model_stok` satırlarını `model_id` sıralı kilitle (§9); (3) dönem, eksi stok (depo düzeyinde, ayarla; transferde `stok_kullanilabilir_ic` ile), geçersiz tarih, `stok_takip`, seri; (4) hareketleri yaz; (5) tetik özeti yazar; (6) `stok_bekleyen_yenile_ic`. Aynı `p_istek` tekrarı mevcut sonucu döner, farklı içerik hata |
@@ -120,10 +120,10 @@ Tüm işlevler `SECURITY DEFINER`, boş `search_path`. Hepsinde `revoke all … 
 | ters | evet | **hayır** | hayır |
 | rezerv (elle ayır/düşür, `oncelik`) | evet | evet | hayır |
 | sayim | evet | evet | hayır |
-| ayar (depo, kritik, takip bayrakları) | evet | hayır | hayır |
+| ayar (depo, kritik, takip bayrakları) | evet | **evet** (rol tablosu esas, OPS onayı 26 Aralık) | hayır |
 | maliyet (okuma) | evet | hayır | hayır |
 
-**Canlı eşleme ve sapma: Ek A3** (rol kaynağı `tenant_roles`; warehouse `ayar` = evet önerisi, OPS onayı bekliyor). `lojistik` alan yetkisi stok yazmaya yetmez. Tablolarda RLS açık, `anon` ve `authenticated`'a tablo grant'i yok (okuma `stok.gor` + kiracı politikası, yazma yalnız DEFINER). Matris testi her işlev × rol × eylem çifti için PG kolu.
+**Bu tablo `tenant_roles`'tan türer, ayrı bir doğruluk kaynağı değildir; canlı eşleme ve sapma Ek A3.** `lojistik` alan yetkisi stok yazmaya yetmez. Tablolarda RLS açık, `anon` ve `authenticated`'a tablo grant'i yok (okuma `stok.gor` + kiracı politikası, yazma yalnız DEFINER). Matris testi her işlev × rol × eylem çifti için PG kolu.
 
 ## 7. D1-D6 kapanışı ve seri kuralları
 
@@ -206,7 +206,7 @@ Dosya adı `YYYYMMDDHHMMSS_erp2a_stok.sql` (14 hane, en son uygulanmış dosyada
 ## 15. Açık kararlar
 
 - OPS-738..741: Recep 14 Aralık'ta cevapladı (özeti §0); açık karar yok.
-- Yetki matrisi: §6; canlı rol adları ölçüldü ve eşlendi (Ek A2-A3); tek sapma warehouse `ayar` (OPS onayı).
+- Yetki matrisi: §6; canlı rol adları ve `tenant_roles` ölçüldü ve eşlendi (Ek A2-A3); tek sapma warehouse `ayar`, OPS onayladı (rol tablosu esas); Recep'e migration onayında tek cümle (Ek A3).
 - **Yaşlanan rezerv görünümü** (ALT-302 m.4; elle ve sipariş rezervi süresiz stok kilitler): dilim 1'de işlev yok, dilim 2'ye girdi (yaş, bakiye durumu; eşik `firma_ayar.siparis`).
 - **Denetim:** `oncelik_yaz` kaydı `admin_audit_log`'a yazılır (kural 11), önceki ve yeni `oncelik` ile.
 - **Şartname:** ST-58/63 prototipteki hâliyle kalır (elle ayırma süreyle düşer); ST-66 yalnız ön ödemeli sipariş için v3 farkını taşır (`kapora_bekliyor`'da düşme yok, tahsilde doğar). KTL-286'daki süre satırı çıkarıldı, kapora satırı kaldı. Dilim 4 girdisi: tüm 442 ürün başta takipsiz, "stokta mı" bunu göstermeli.
@@ -237,7 +237,7 @@ Kilit sırası §9 genel kuralıdır (`(model, depo)` bakiye satırı, sonra rez
 | `user_profiles.role` | `super_admin` 2, `admin` 1, `user` 1 (toplam 4 profil; `warehouse`, `sales`, `moderator`, `viewer` kullanıcısı **0**) |
 | `tenant_modules.modul` (tek kiracı) | `cari`, `katalog`, `magaza`, `muhasebe`, `satinalma`, `satis`, `servis`, `stok`, `uretim` (1'er) |
 
-**Ölçülmedi:** `kullanici_rol` (atanmış roller, `muhasebe`) ve `tenant_roles` firma rolleri; `erp_yetki_ic` önce bunlara bakar. Tek sorgu sınırı nedeniyle çekilmedi; SQL yazımından önce bir salt okuma sorgusu daha gerekir.
+**İkinci salt okuma sorgusu (26 Aralık, OPS izniyle; yalnız rol adı ve sayı):** `tenant_roles` 8 satır, hepsi sistem rolü, **firma rolü 0**: `super_admin`, `admin`, `moderator`, `warehouse`, `sales`, `viewer`, `user`, `muhasebe` (kiracı başına bir). `kullanici_rol` **0 satır** (atanmış rol yok; `erp_yetki_ic` `user_profiles.role`'e düşer). Canlı eylem kümeleri ERP1A tohumuyla **birebir aynı**: `admin` stok dahil 9 modülde `gor, ekle, degistir, onayla, sil, maliyet, ayar, firma_ayar`; `super_admin` ek olarak `kullanici`; `warehouse` yalnız `stok` modülünde `gor, ekle, degistir, ayar`; `sales` `satis, cari, servis` modüllerinde `gor, ekle, degistir`; `moderator` `katalog, magaza`; `muhasebe` yalnız `muhasebe`; `viewer` modülsüz `gor`; `user` boş.
 
 ### A3. Rol eşlemesi ve §6 matrisinden TEK sapma
 
@@ -253,7 +253,9 @@ Rol kaynağı `tenant_roles` (ERP1A:670-690, prototip `moduller.js` ROLLER/YETKI
 | `maliyet` | `maliyet` | evet | **hayır** | hayır |
 | `ayar` | `ayar` | evet | **evet** | hayır |
 
-Sapma: §6'daki onaylı matris `ayar` için warehouse'a "hayır" diyordu; canlı rol tablosu ve prototip `moduller.js` warehouse'a stok `ayar` veriyor (ERP1A:43 notu da "stok ayarı için"). Öneri: **rol tablosu esas, warehouse `ayar` = evet** (tek yetki kaynağı; ayrı matris tabloya paralel ikinci doğruluk kaynağı olur). Bu bir yetki GENİŞLEMESİ olduğundan OPS onayı gerekir; depo ve kritik eşik ayarı warehouse'a açılır, `stok_takip` kapatma ve toplu açma da aynı eylemle. Bugünkü etki sıfırdır (warehouse kullanıcısı 0).
+**Sapma ve karar (OPS onayı, 26 Aralık):** §6'daki ilk matris `ayar` için warehouse'a "hayır" diyordu; canlı rol tablosu ve prototip `moduller.js` ona stok `ayar` veriyor (ERP1A:43 notu da "stok ayarı için"). **Rol tablosu esas, ikinci yetki kaynağı açılmaz:** `erp_yetki_stok_k` yetkiyi `tenant_roles.eylemler`'den okur, kendi liste taşımaz; warehouse `ayar` = evet (depo, kritik eşik, takip bayrakları, toplu açma, `stok_takip` kapatma). Diğer satırlar tabloyla karşılaştırıldı: `ters` (`onayla`) ve `maliyet` için warehouse'ta eylem yok, yani "hayır" tabloyla **uyuşuyor**; `gor`, `ekle`, `rezerv`, `sayim` (`degistir`) uyuşuyor. Tek sapma `ayar`; bugünkü etkisi sıfır (warehouse'a atanmış kullanıcı 0, `kullanici_rol` boş).
+
+**Recep'e migration onayında gidecek tek cümle (hazır metin):** "Stok ekranlarında depo sorumlusu rolü hareket girebilir, sayım yapabilir, ayırma yapabilir ve stok ayarlarını (depo, kritik eşik, takip bayrağı) değiştirebilir; ters kayıt ve maliyet görme yalnız yönetici ve sahip rollerinde kalır; bu yetkiler rol tablosundan okunur, başka bir yerde ayrıca tutulmaz."
 
 ### A4. Gölge test kolları (`golge-kur.mjs`, `-v ON_ERROR_STOP=1`; her satır: kol, beklenen)
 
