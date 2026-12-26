@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import type { PanelMenuOge, PanelModulKaydi } from '@/components/kabuk'
+import { uygulamaSuz } from '@/components/kabuk/panel-ust-serit'
 import { KURULU_SAYFALAR, OLCUM_SAYFALARI, PANEL_KOKU, PANEL_OLCUM_KOKU, panelAdresi, planSayfasiMi, sayfaAdresi, tabanAdresi, urunKartiAdresi } from './adres'
 import { panelModulleri } from './menu'
 import { AYAR_SEKMELERI, AYARLAR_GENEL, PLAN_SAYFALARI, type PlanSayfaKimligi } from './modul-plan'
@@ -72,6 +73,16 @@ describe('panelModulleri: modül menüsü planın bütün sayfalarını gösteri
     const beklenen = Object.keys(PLAN_SAYFALARI).filter((k) => !MODUL_DISI.has(k))
     expect(sayfalar).toHaveLength(beklenen.length)
     expect(sayfalar.map((o) => o.id).sort()).toEqual([...beklenen].sort())
+  })
+
+  it('Ayarlar şeridi uygulamaya göre süzülür (moduller.js 78): ERP\'de Mağaza ayar grubu yok, Mağaza uygulamasında yalnız Firma, Ürün ve Mağaza; Mağaza modül menüsü satırları yerinde ve seçilir', () => {
+    const moduller = panelModulleri('tr')
+    const gruplar = (uyg: 'erp' | 'magaza') => uygulamaSuz(moduller, uyg).find((m) => m.id === 'ayarlar')?.menu?.map((g) => g.id)
+    expect(gruplar('erp')).toEqual(['ag-firma', 'ag-satis', 'ag-satinalma', 'ag-stok', 'ag-servis', 'ag-cari', 'ag-katalog', 'ag-muhasebe'])
+    expect(gruplar('magaza')).toEqual(['ag-firma', 'ag-katalog', 'ag-magaza'])
+    const magaza = uygulamaSuz(moduller, 'magaza').find((m) => m.id === 'magaza')
+    expect(magaza?.menu?.find((g) => g.id === 'pn.g-ayar-m')?.alti?.map((o) => o.id)).toEqual(['site-satis', 'site-yasal', 'site-bayi', 'site-seo'])
+    expect(seciliKimlik('/tr/panel/ayarlar/yasal', moduller)).toBe('site-yasal')
   })
 
   it('Yakında grubu (prototip yakindaTopla 65-67): yalnız prototipte iskelete düşen maddeler modülün sonuna toplanır; Üretim düz altı madde, öteki modüllerin grupları değişmez', () => {
