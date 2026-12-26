@@ -20,7 +20,6 @@ import type { EtiketAlani } from './etiket'
 export const TUKETEN_OKUMA_BEKLEYEN = {
   fiyat: { dalga: 1, tuketen: 'vitrin_fiyat okuma servisi (PDP, JSON-LD Offer)' },
   stok: { dalga: 1, tuketen: 'katalog okuma servisleri (stokta bilgisi)' },
-  sitemap: { dalga: 4, tuketen: 'sayfalı site haritası (Ürün, Dalga 4)' },
 } as const satisfies Partial<Record<EtiketAlani, { dalga: number; tuketen: string }>>
 
 export type BeklemeAlani = keyof typeof TUKETEN_OKUMA_BEKLEYEN

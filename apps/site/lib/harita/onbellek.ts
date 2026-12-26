@@ -1,7 +1,9 @@
 import { unstable_cache } from 'next/cache'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
+import { DILLER } from '@/lib/dil'
 import { siteKoku } from '@/lib/rota/site-koku'
+import { etiket } from '@/lib/tazeleme/etiket'
 import { supabaseOkumaIstemcisi } from '@/lib/supabase/okuma'
 import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
 import { haritaGirdileri } from './girdiler'
@@ -50,7 +52,9 @@ export async function haritaXmlYukle(): Promise<string> {
   const kok = siteKoku()
   try {
     const xml = await unstable_cache(() => haritaXmlUret(supabaseOkumaIstemcisi(), kok), ['vh-site-haritasi', VITRIN_KIRACI_ID, encodeURIComponent(kok)], {
-      tags: [HARITA_ETIKETI],
+      // Tazeleme ucu (webhook) sayfa ekleme/silme, yayın durumu ve adres değişiminde kiracı+dil `sitemap` etiketini çeker (`lib/tazeleme/esleme.ts`); harita bu etiketleri taşımazsa
+      // `revalidateTag` sessiz no-op olur ve yeni/geri alınan ürün en çok 6 saat haritada görünmezdi (SEO-68). Elle düşürme etiketi (`vh-site-haritasi`) kalır.
+      tags: [HARITA_ETIKETI, ...DILLER.map((dil) => etiket.sitemap(VITRIN_KIRACI_ID, dil))],
       revalidate: HARITA_YENILEME_SN,
     })()
     sonIyi = { kok, xml }
