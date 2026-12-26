@@ -58,7 +58,7 @@ const sabitAbone = (): (() => void) => () => undefined
  * gruplar O sırada gelir (görünen adlarıyla; listede olmayanlar kendi sırasıyla sonda, boş değer en sonda). Sütunda `toplamlayici` varsa grup toplamı onun
  * yazısıdır (ondalık kaybı çağıranın biçimindedir), yoksa motorun ortak birimli toplamı kalır.
  */
-function gruplariDuzenle<T>(gruplar: Grup<T>[], sutunlar: readonly ListeSutunu<T>[], grupSutunu: string): Grup<T>[] {
+export function gruplariDuzenle<T>(gruplar: Grup<T>[], sutunlar: readonly ListeSutunu<T>[], grupSutunu: string): Grup<T>[] {
   const sutun = sutunlar.find((s) => s.id === grupSutunu)
   const kodlar = sutun?.suzgec?.degerler
   const adlar = kodlar === undefined ? undefined : kodlar.map((k) => sutun?.suzgec?.etiket?.(k) ?? k)
@@ -66,7 +66,7 @@ function gruplariDuzenle<T>(gruplar: Grup<T>[], sutunlar: readonly ListeSutunu<T
     const i = adlar?.indexOf(d) ?? -1
     return i < 0 ? Number.MAX_SAFE_INTEGER : i
   }
-  const sirali = adlar === undefined ? gruplar : [...gruplar].sort((a, b) => (a.deger === '' || b.deger === '' ? 0 : yer(a.deger) - yer(b.deger)))
+  const sirali = adlar === undefined ? gruplar : [...gruplar].sort((a, b) => (a.deger === '' ? (b.deger === '' ? 0 : 1) : b.deger === '' ? -1 : yer(a.deger) - yer(b.deger)))
   const toplayicilar = sutunlar.filter((s) => s.toplamlayici !== undefined)
   if (toplayicilar.length === 0) return sirali
   return sirali.map((g) => {

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sozluk } from '@/i18n'
 
-import { IstemciListe } from './istemci-liste'
+import { gruplariDuzenle, IstemciListe } from './istemci-liste'
 import { LISTE_ANAHTARLARI } from './metin'
 import { SunucuListe } from './sunucu-liste'
 import type { ListeSutunu } from './tipler'
@@ -490,5 +490,24 @@ describe('araç süzgeci Hepsi yeri ve süzgece göre boş metin (TSR-281)', () 
     unmount()
     render(<IstemciListe {...ortak} kayitlar={uret(4)} sorgu="lk-s-tur=Yok" />)
     expect(screen.getByText('Süzgece uyan kayıt yok.')).toBeTruthy()
+  })
+})
+
+describe('gruplariDuzenle: boş değer her zaman sonda', () => {
+  const g = (deger: string) => ({ deger, kayitlar: [] as Satir[], toplamlar: {} })
+  const sirali = (girdi: string[]): string[] => {
+    const tur = sutunlar.find((s) => s.id === 'tur')
+    const grupSutunlari: ListeSutunu<Satir>[] = tur === undefined ? [] : [{ ...tur, suzgec: { baslik: 'Türler', degerler: ['Klima', 'Fan'] } }]
+    return gruplariDuzenle(girdi.map(g), grupSutunlari, 'tur').map((x: { deger: string }) => x.deger)
+  }
+
+  it('boş değer, giriş sırası ne olursa olsun en sona atılır (karşılaştırıcı tutarlı)', () => {
+    expect(sirali(['', 'Fan', 'Klima'])).toEqual(['Klima', 'Fan', ''])
+    expect(sirali(['Fan', '', 'Klima'])).toEqual(['Klima', 'Fan', ''])
+    expect(sirali(['Klima', 'Fan', ''])).toEqual(['Klima', 'Fan', ''])
+  })
+
+  it('listede olmayan değer bildirilenlerden sonra, boş en sonda', () => {
+    expect(sirali(['', 'Isıtıcı', 'Fan'])).toEqual(['Fan', 'Isıtıcı', ''])
   })
 })
