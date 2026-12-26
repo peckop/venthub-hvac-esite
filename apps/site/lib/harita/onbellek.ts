@@ -8,6 +8,7 @@ import { supabaseOkumaIstemcisi } from '@/lib/supabase/okuma'
 import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
 import { haritaGirdileri } from './girdiler'
 import { yayinKumeleriniOku, type YayinKumeleri } from './kumeler'
+import { llmsMetni } from './llms'
 import { haritaXml } from './xml'
 
 /**
@@ -42,6 +43,36 @@ export async function haritaXmlUret(supabase: SupabaseClient<Database>, kok: str
   const kumeler = await yayinKumeleriniOku(supabase)
   if (!kumelerTamMi(kumeler)) throw new Error('site haritası: katalog okuması boş ya da yarım (kategori, seri, model ve rehber yazısı kümeleri dolu olmalı); harita saklanmadı')
   return haritaXml(haritaGirdileri(kumeler, kok))
+}
+
+/** `/llms.txt` metni (kart ALT-466): harita ile AYNI kümelerden ve aynı yarım-okuma kuralıyla; yarım okumada fırlatır. */
+export async function llmsMetniUret(supabase: SupabaseClient<Database>, kok: string): Promise<string> {
+  const kumeler = await yayinKumeleriniOku(supabase)
+  if (!kumelerTamMi(kumeler)) throw new Error('llms.txt: katalog okuması boş ya da yarım; metin saklanmadı')
+  return llmsMetni(kumeler, kok, haritaGirdileri(kumeler, kok))
+}
+
+let sonIyiLlms: { kok: string; metin: string } | null = null
+
+/** Testler için: bellekteki son iyi `llms.txt`yi boşaltır. */
+export function sonIyiLlmsiSifirla(): void {
+  sonIyiLlms = null
+}
+
+/** Önbellekten ya da taze üretimden `llms.txt`; haritayla aynı etiketler (webhook tazelemesi) ve 6 saat; üretim düşerse bu süreçteki son iyi metin. */
+export async function llmsMetniYukle(): Promise<string> {
+  const kok = siteKoku()
+  try {
+    const metin = await unstable_cache(() => llmsMetniUret(supabaseOkumaIstemcisi(), kok), ['vh-llms-txt', VITRIN_KIRACI_ID, encodeURIComponent(kok)], {
+      tags: [HARITA_ETIKETI, ...DILLER.map((dil) => etiket.sitemap(VITRIN_KIRACI_ID, dil))],
+      revalidate: HARITA_YENILEME_SN,
+    })()
+    sonIyiLlms = { kok, metin }
+    return metin
+  } catch (hata) {
+    if (sonIyiLlms !== null && sonIyiLlms.kok === kok) return sonIyiLlms.metin
+    throw hata
+  }
 }
 
 /**

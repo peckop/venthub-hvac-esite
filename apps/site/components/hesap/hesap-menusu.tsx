@@ -132,7 +132,7 @@ export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekm
         </ul>
       </nav>
       {/* Prototip (A0 satır 12): Çıkış yap menü kartının İÇİNDE değil, kartın altında ayrıdır; menüden 29 px aşağıda (kapsayıcı aralığı 10 px + bu boşluk 19 px). */}
-      <div data-hesap-cikis="" style={{ paddingTop: 'calc(var(--bosluk-20) - 1px)' }}>
+      <div data-hesap-cikis="" style={{ paddingTop: 'calc(var(--bosluk-20) - var(--cizgi-ince))' }}>
         <Cikis etiket={m('hs.cikis')} kullanilamaz={m('hesap.cikis.kullanilamaz')} href={cikisHref} />
       </div>
     </div>

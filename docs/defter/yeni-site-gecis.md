@@ -173,6 +173,7 @@ durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11
 | ALT-373 | Yeni kullanıcı tetikleyicisinde kiracı ataması gözden geçirilecek | To Do | ALTYAPI |
 | ALT-374 | global-error.tsx gerçek hatayla doğrulansın | Backlog | ALTYAPI |
 | ALT-427 | Geçiş günü: yeni site imaj derlemesine VENTHUB_YAYIN=canli verilsin; duman testi… | Backlog | ALTYAPI |
+| ALT-465 | Yayın geçişinde eski kapsayıcı kaldırılırken tek istek ~4 sn donuyor (502 seyrek): müşteriye açılıştan önce Traefik yeniden deneme etiketi belgeden doğrulanıp ayrıca onaya gelir | Backlog | ALTYAPI |
 | EDG-8 | order-housekeeping ve admin-iyzico-reconcile | Backlog | EDGE |
 | KTL-159 | Sonradan açılan 142 ürün + 3 görselsiz | Backlog | KATALOG |
 | OPS-180 | Yeni vitrin geçişi | To Do | OPS |
