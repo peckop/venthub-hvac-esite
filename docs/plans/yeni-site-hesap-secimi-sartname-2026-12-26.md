@@ -1,0 +1,61 @@
+# Yeni site: giriş dilim 1 (hesap seçimi) şartnamesi
+
+Kanban: ALT-471 (ilgili ALT-395) · Tarih: 26 Aralık 2026 · Cetvel: `docs/standards/yeni-site-sayfa-yapim-standard.md`, `docs/plans/yeni-site-giris-oturum-plani-2026-12-22.md` (K2, K3). Bu belge **şartnamedir**: kod yok. Ölçüm (1366 ve 375) TASARIM'ındır.
+
+Kaynak: prototip `vitrin/templates/_kart/giris.js` (53 satır) ve `vitrin/templates/giris/Giris.dc.html` (91 satır), Vitrin bölmesi kopyası.
+
+## 1. Prototipten satırlar
+
+| Prototip | Davranış | Yeni sitede |
+|---|---|---|
+| giris.js:2 | Tek form; e-postadan hesaplar; çalışan → kod; müşteri/kurumsal/bayi → Hesabım; birden çok hesap → seçim | Giriş sonrası sunucu hesap listesini kurar (§3) |
+| giris.js:3 | Kilit: 5 hatalı deneme, 15 dk; hesap türü **şifre doğrulanmadan gösterilmez** | Mevcut `GIRIS_SINIRI` korunur; tür yalnız doğrulanmış oturumdan okunur (§2 madde 1) |
+| giris.js:17-27 | Hesap türleri: çalışan (panelli rol), kurumsal/bayi (cari bağı), bireysel | Sunucu listesi: `panelKarari` = 'gec' ise çalışan; cari bağı ve bireysel için kaynak tablo **ölçülmedi** (§6) |
+| giris.js:38 | Kapalı/davetli hesap ve yanlış şifre aynı ortak hata | `giris` hatası tek ileti olarak kalır |
+| giris.js:39-40 | Çalışan varsa kod adımı; birden çok hesapta `hesap`; tek hesapta `son` | Kod adımı = ALT-472 (dilim 2); bu dilimde yalnız `hesap` ve `son` |
+| giris.js:51 | `bitir`: seçilen hesap oturuma yazılır, hedef rota döner | §4 |
+| Giris.dc.html:31-32 | Hesap seçimi: liste, seçili satır, "Seç / Devam" düğmesi, simge türü (kişi, firma, çalışan) | `hesap-sec` sayfası, aynı yapı |
+| Giris.dc.html:15, 71 | Dört adımlı sütun (giriş, kod, hesap, son) | Adım sütunu aynı; kod adımı dilim 2'ye dek gizli kalır |
+
+## 2. Sert kurallar (denetçi bunları okur)
+
+1. **Hesap türü şifre doğrulanmadan söylenmez.** Hesap listesi yalnız `signInWithPassword` başarısından sonra, doğrulanmış kimlikten (`dogrulanmisKimlik`) üretilir. Yanlış şifre, bilinmeyen e-posta ve kapalı hesap aynı hata ve aynı süre tabanıyla döner (mevcut `sureTabani`).
+2. **Yetki sunucudan.** Seçilen hesap istemci verisiyle belirlenmez: her istekte seçim, sunucuda yeniden doğrulanan hesap listesiyle eşleştirilir; listede olmayan seçim 404 ya da varsayılan hesap olur.
+3. **`next` korunur.** `guvenliHedef` süzgeci değişmez; `IZINLI_HEDEF_KIMLIKLERI` genişletilecekse (panel hedefi) bilinçli karar ve test ister.
+4. **Panel yetkisi tek işlevden okunur:** `panelKarari` (`apps/site/lib/yetki/kapi.ts`). Yeni bir "panel yetkisi var mı" okuması yazılmaz; Satış (üst bant baş harfi, Hesabım "Yönetim paneli" satırı) aynı işlevi çağırır.
+5. Rol `app_metadata` üzerinden; `raw_user_meta_data` yasak (kural 12).
+6. Hata yolları: hesap listesi okunamazsa (ağ, boş, yetkisiz) giriş **tamamlanmaz** ve varsayılan Hesabım'a düşmez; ortak sunucu hatası gösterilir.
+
+## 3. Akış
+
+1. `girisYap` başarılı → sunucu hesap listesini kurar.
+2. Liste tek: doğrudan hedef (çalışan ise panel kararı `panelKarari`; aksi Hesabım), `next` süzgeçle.
+3. Liste çok: `hesap-sec` sayfası (sunucu bileşeni, oturum şart; oturumsuz erişim girişe döner). Seçim sunucu eyleminde doğrulanır.
+4. Çıkış (`cikis.ts`) seçimi de siler.
+
+## 4. Seçimin saklanması (çerez adı Satış'a bildirilir)
+
+Seçim `vh-hesap` adlı, `HttpOnly`, `Secure`, `SameSite=Lax`, yola bağlı bir çerezde **yalnız yardımcı ipucu** olarak tutulur (tür ve cari kimliği, imzalı). Yetki kararı çerezden verilmez; çerez yok ya da geçersizse sunucu listenin ilk satırını varsayılan alır. Oturum çerezine alan eklenmez.
+
+## 5. Dosya ayrımı
+
+- ALTYAPI: `apps/site/lib/yetki/**` (hesap listesi, çerez, eylem), `apps/site/app/auth/**`, `.../auth/login` eylem bağlaması.
+- URUN/TASARIM: `hesap-sec` sayfasının görünüşü (ds bileşenleri), `giris-formlari.tsx` görsel değişiklikleri; ALT-395 (giriş sayfası prototiple aynı, hesap türü rozeti) buraya girer.
+- SATIŞ: üst bant göstergesi, Hesabım "Yönetim paneli" satırı, "Siteyi gör" aynı sekme; `panelKarari` çağırır, yetki mantığına dokunmaz.
+- Tek uygulayıcı; `security-reviewer` farkı okur; auth/RLS'e dokunan fark olduğu için bağımsız doğrulayıcı.
+
+## 6. Ölçülmemiş (uygulamadan önce kapatılır)
+
+1. Kurumsal/bayi hesap bağı (cari yetkilisi) ve bireysel hesabın kaynak tablosu ve kiracı kapsamı (kural 12): canlı şema ölçülmedi.
+2. Birden çok hesabı olan gerçek bir kişi var mı: ölçülmedi. Yoksa liste tek kalır ve seçim sayfası yalnız testle ve gölge veriyle çalışır.
+3. Prototipteki "varsayılan firma" sıralaması (giris.js:27) ürün kararı mı: OPS'a sorulur.
+4. Kod adımı bu dilimde yoktur (ALT-472 planı, aşama 1).
+
+## 7. Test ölçütleri
+
+- Yanlış şifre, bilinmeyen e-posta, kapalı hesap: aynı ileti, aynı süre aralığı, hesap türü sızmaz.
+- Tek hesap: doğrudan hedef; çok hesap: seçim sayfası; oturumsuz seçim sayfası girişe döner.
+- Listede olmayan hesap seçimi reddedilir; çerez elle değiştirilince yetki genişlemez.
+- `next` dış adres, `//`, ters eğik çizgi, dil değişimi: varsayılana düşer (mevcut test sürer).
+- Listeyi kuran okuma hatası: giriş tamamlanmaz, ortak hata.
+- `panelKarari` tek işlev: ikinci bir panel yetkisi okuması bulunmadığını sabitleyen test.
