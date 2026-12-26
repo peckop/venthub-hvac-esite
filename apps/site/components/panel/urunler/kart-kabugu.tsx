@@ -117,7 +117,7 @@ const EYLEM_ANAHTARI = { foyden: 'pk.foyden', 'sitede-gor': 'pk.sitede-gor', 'st
 type GenelHata = 'dogrulama' | 'eski' | 'yok' | 'yetkisiz' | 'kayit-yapilamadi' | 'ag'
 
 /** Yalnız ekran okuyucuya yazılan metin (görünmez, yer kaplamaz). */
-const GIZLI: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }
+const GIZLI: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: 0, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }
 
 /** Masaüstü eylem düğmesi (şablon ölçümü, 1366: 32 yüksek, 13/500, ince kenar, şeffaf zemin, köşe 6, yan dolgu 10). */
 const EYLEM_STIL: CSSProperties = {

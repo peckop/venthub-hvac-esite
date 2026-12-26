@@ -13,7 +13,7 @@ import type { OlcumAlanDegeri } from './olcum-ek'
  * kayıt yolu gelince bu satır gerçek alanla değişir. `deger` doluysa (okunan ama bu ekranda yazılmayan değer, ör. liste fiyatı) kapalı kutuda gösterilir; `ek` (yalnız ölçüm rotası) prototip değeri ya da ipucudur.
  */
 
-const GIZLI: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }
+const GIZLI: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: 0, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }
 
 export function KapaliAlan({ ad, metin, deger = '', birim, ek }: { ad: string; metin: UrunKartiMetni; deger?: string; birim?: string; ek?: OlcumAlanDegeri }) {
   const HAD = metin['pu.henuz-acik-degil'] ?? ''
