@@ -65,7 +65,7 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kir
               <a
                 href={kirinti.adres}
                 aria-label={kirinti.geriAd}
-                style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'var(--hedef-dokunma, 44px)', height: 'var(--hedef-dokunma, 44px)', marginInlineStart: 'calc(-1 * var(--bosluk-10))', marginInlineEnd: 'var(--bosluk-4)', fontSize: 'var(--size-h1)', lineHeight: 1, color: 'hsl(var(--text-strong))', textDecoration: 'none' }}
+                style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'var(--hedef-dokunma, 44px)', height: 'var(--hedef-dokunma, 44px)', marginInlineStart: 'calc(-1 * var(--bosluk-10))', marginInlineEnd: 'var(--bosluk-4)', fontSize: 'var(--bosluk-28, 28px)', lineHeight: 1, color: 'hsl(var(--text-strong))', textDecoration: 'none' }}
               >
                 <span aria-hidden="true">‹</span>
               </a>

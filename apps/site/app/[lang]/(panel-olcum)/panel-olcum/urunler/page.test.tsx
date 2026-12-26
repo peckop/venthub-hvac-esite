@@ -43,20 +43,20 @@ const ac = async (s: Record<string, string> = {}): Promise<void> => {
 describe('Ölçüm yolu › Ürünler ?bos=1', () => {
   it('sorgusuz adres: dolu örnek liste, başlangıç kartları yok', async () => {
     await ac()
-    expect((await screen.findAllByText(/Örnek Kanal Fanı 100/)).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(/12 kW Elektrikli Isıtıcı/)).length).toBeGreaterThan(0)
     expect(document.querySelector('[data-baslangic]')).toBeNull()
   })
 
   it('?bos=1: örnek satır yok, boş katalog başlangıç kartları çizilir, hata satırı yok', async () => {
     await ac({ bos: '1' })
     expect(document.querySelector('[data-baslangic]')).not.toBeNull()
-    expect(screen.queryByText(/Örnek Kanal Fanı 100/)).toBeNull()
+    expect(screen.queryByText(/12 kW Elektrikli Isıtıcı/)).toBeNull()
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('?bos=0 örnek veridir', async () => {
     await ac({ bos: '0' })
-    expect((await screen.findAllByText(/Örnek Kanal Fanı 100/)).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(/12 kW Elektrikli Isıtıcı/)).length).toBeGreaterThan(0)
   })
 })

@@ -184,8 +184,8 @@ describe('ürünler sayfası', () => {
     expect(within(tablo).getAllByText('Gizli').length).toBe(1)
     expect(within(tablo).getAllByText('Henüz açık değil').length).toBeGreaterThanOrEqual(2)
     expect(within(tablo).getByText('₺1.250')).toBeTruthy()
-    // Fiyatı olmayan satırda tutar uydurulmaz: "tanımlı değil" hücresi (—).
-    expect(within(tablo).getAllByText('—').length).toBeGreaterThanOrEqual(1)
+    // Fiyatı olmayan satırda tutar uydurulmaz ve "—" da yazılmaz (K7, prototip): hücre boştur.
+    expect(within(tablo).queryAllByText('—')).toHaveLength(0)
     // İki okuma: model listesi + süzgeç ağacı (ALT-442 A3); ağaç hatası ya da bozuk şekli listeyi bozmaz.
     expect(rpc).toHaveBeenCalledTimes(2)
     expect(rpc).toHaveBeenCalledWith('katalog_panel_kategori_agaci', { p_tenant: KIRACI })

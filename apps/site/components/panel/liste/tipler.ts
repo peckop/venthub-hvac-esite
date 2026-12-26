@@ -27,6 +27,8 @@ export interface ListeSutunu<T> extends MotorSutunu<T> {
   suzgec?: ListeSuzgecAyari
   /** Başlığa basınca sıralanır (varsayılan: eylem olmayan her sütun). */
   siralanir?: boolean
+  /** Sıralama düğmesi prototip konumunda çizilir ama devre dışıdır (sıralama arka ucu yok, ör. Ürünler "Seri": RPC `p_sirala` yalnız `ad` bilir). `siralanir` yerine kullanılır. */
+  siralamaKapali?: boolean
   genislik?: string
   esnek?: boolean
   oncelik?: number

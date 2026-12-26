@@ -135,7 +135,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
       },
     },
     // Sütun genişlikleri prototipteki gibi jetonla verilir (içeriğe göre tablo: `tabloKalip`); Model sütunu esnek DEĞİL, artan genişliği öbür sütunlarla paylaşır.
-    { id: 'seri', ad: M('pu.seri'), siralanir: false, genislik: 'var(--sutun-orta)', metin: (k) => k.aileAdTr ?? '', hucre: (k) => k.aileAdTr },
+    { id: 'seri', ad: M('pu.seri'), siralanir: false, siralamaKapali: true, genislik: 'var(--sutun-orta)', metin: (k) => k.aileAdTr ?? '', hucre: (k) => k.aileAdTr },
     // UL-12: tür adı gerçek ad; alan hiç okunamıyorsa "Henüz açık değil", alan var ama boşsa "—".
     { id: 'tur', ad: M('pu.tur'), siralanir: false, genislik: 'var(--sutun-orta)', kartGizle: !turVar, metin: (k) => turuYaz(k) ?? '', hucre: (k) => alanHucresi(turuYaz(k)) },
     ...(durumSutunuVar
@@ -159,7 +159,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
       genislik: 'var(--sutun-tutar-en)',
       oncelik: 7,
       metin: (k) => fiyatYaz(k.fiyat, dil) ?? '',
-      hucre: (k) => yoksa(fiyatYaz(k.fiyat, dil)),
+      hucre: (k) => fiyatYaz(k.fiyat, dil) ?? '',
     },
     {
       id: 'stok',
@@ -170,7 +170,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
       varsayilanGizli: true,
       oncelik: 9,
       metin: (k) => stokYaz(k.stokAdedi, dil) ?? '',
-      hucre: (k) => yoksa(stokYaz(k.stokAdedi, dil)),
+      hucre: (k) => stokYaz(k.stokAdedi, dil) ?? '',
     },
     { id: 'birim', ad: M('tu.c-birim'), siralanir: false, varsayilanGizli: true, kartGizle: true, oncelik: 9, metin: () => '', hucre: () => verisiz },
     { id: 'barkod', ad: M('lc.barkod'), siralanir: false, varsayilanGizli: true, kartGizle: !yeniAlan, oncelik: 9, metin: (k) => barkodYaz(k) ?? '', hucre: (k) => alanHucresi(barkodYaz(k)) },
