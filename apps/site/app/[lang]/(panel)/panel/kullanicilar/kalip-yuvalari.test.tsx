@@ -7,8 +7,8 @@ import KullanicilarSayfasi from './page'
 import { kullaniciMetniDilden } from './metin-dilden'
 
 /**
- * Kullanıcılar ekranının ortak liste kalıbı yuvaları (STS-135, kalıp #3972): kırıntı, rayın Kayıtlı görünümler bloğu (İndir bloğu çizilmez), alt durum şeridinin kapalı olması,
- * gövde boşluğu ve adsız kullanıcı satırı. Ağ yok: Supabase, kapı ve eylemler sahte.
+ * Kullanıcılar ekranının ortak liste kalıbı yuvaları (STS-135, kalıp #3972): kırıntı, rayın Durum, Görünüm, Grupla, İndir ve Kayıtlı görünümler blokları, alt durum şeridi
+ * ("{n} etkin"), arama satırının olmayışı, gövde boşluğu ve adsız kullanıcı satırı. Ağ yok: Supabase, kapı ve eylemler sahte.
  */
 const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const istemciFabrikasi = vi.hoisted(() => vi.fn())
@@ -81,7 +81,6 @@ const T = kullaniciMetniDilden('tr')
 const tablo = () => document.querySelector('table[aria-label="' + T['ku.kullanicilar'] + '"]') as HTMLElement
 const satirlar = () => [...tablo().querySelectorAll('tbody tr')] as HTMLElement[]
 const ray = () => document.querySelector('[data-filter-rail], aside') as HTMLElement
-const dolu = (n: number) => ({ ok: true as const, dosyaAdi: 'kullanicilar.csv', icerik: 'a;b', satir: n, kesildi: false })
 
 describe('kırıntı, gövde boşluğu ve alt şerit', () => {
   it('masaüstünde başlıkla aynı satırda "Ana sayfa /" bağlantısı panel ana sayfasına gider', async () => {
@@ -134,10 +133,28 @@ describe('kırıntı, gövde boşluğu ve alt şerit', () => {
     expect(oge.querySelector('b')?.textContent).toBe('3')
   })
 
-  it('alt durum şeridi çizilmez (prototipte bu listede yok); durum satırı başlığın altındadır', async () => {
+  it('durum satırı sayfanın ALTINDAKİ sabit durum şeridindedir ve yalnız ölçülen "{n} etkin" der (davet sayısı uydurulmaz); gövdede ayrı durum satırı yok', async () => {
+    await ac()
+    const serit = document.querySelector('[data-liste-durum]') as HTMLElement
+    expect(serit.textContent).toBe('3 etkin')
+    expect(serit.style.position).toBe('sticky')
+    expect(serit.style.bottom).toBe('0px')
+    expect(document.querySelector('[data-panel-durum]')).toBeNull()
+    expect(document.body.textContent).not.toContain('davet bekliyor')
+  })
+
+  it('telefonda şerit yok; aynı yazı başlığın alt yazısının altında durur', async () => {
+    window.innerWidth = 375
     await ac()
     expect(document.querySelector('[data-liste-durum]')).toBeNull()
-    expect(document.querySelector('[data-panel-durum]')).toBeTruthy()
+    expect((document.querySelector('[data-liste-durum-baslik]') as HTMLElement).textContent).toBe('3 etkin')
+  })
+
+  it('arama satırı yok (prototipte yok); yalnız Sütunlar düğmesi kalır', async () => {
+    await ac()
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(document.querySelector('[data-vh-ara]')).toBeNull()
+    expect(document.querySelector('[data-lt-sutun]')).toBeTruthy()
   })
 })
 
@@ -151,41 +168,82 @@ describe('adsız kullanıcı satırı', () => {
   })
 })
 
-describe('rayda İndir bloğu yok (prototipte kullanıcı tablosu için İndir, CSV ve Excel yoktur)', () => {
-  it('İndir başlığı, CSV ve Excel düğmesi ve indirme iletisi çizilmez; sunucu eylemleri verilse de çağrılmaz', async () => {
-    csvEylem.mockResolvedValue(dolu(3))
-    excelEylem.mockResolvedValue(dolu(3))
+describe('rayda İndir bloğu: "Listeyi Excel\'e indir" SUNUCU eylemiyle (izli); CSV rayda yok (prototip)', () => {
+  const excelDugmesi = () => within(ray()).getByRole('button', { name: T['liste.excel'] })
+
+  it('İndir başlığı ve yalnız Excel öğesi çizilir; tıklanana dek eylem çağrılmaz; CSV öğesi yok', async () => {
     await ac()
-    expect(within(ray()).queryByText('İndir')).toBeNull()
+    expect(within(ray()).getByRole('region', { name: 'İndir' })).toBeTruthy()
+    expect(excelDugmesi()).toBeTruthy()
     expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
-    expect(screen.queryByRole('button', { name: T['liste.excel'] })).toBeNull()
     expect(document.querySelector('[data-indir-ileti]')).toBeNull()
-    expect(csvEylem).not.toHaveBeenCalled()
     expect(excelEylem).not.toHaveBeenCalled()
+    expect(csvEylem).not.toHaveBeenCalled()
     expect(indir).not.toHaveBeenCalled()
+  })
+
+  it('tıklayınca SUNUCU eylemi dille çağrılır, dönen dosya iner (tarayıcıda dosya üretilmez) ve satır sayısı iletisi çıkar', async () => {
+    excelEylem.mockResolvedValue({ ok: true as const, dosyaAdi: 'kullanicilar.xlsx', icerik: btoa('abc'), satir: 3, kesildi: false })
+    await ac()
+    fireEvent.click(excelDugmesi())
+    await waitFor(() => expect(indir).toHaveBeenCalledTimes(1))
+    expect(excelEylem).toHaveBeenCalledWith('tr')
+    const [ad, icerik, tur] = indir.mock.calls[0] as [string, Uint8Array, string]
+    expect(ad).toBe('kullanicilar.xlsx')
+    expect([...icerik]).toEqual([97, 98, 99])
+    expect(tur).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    expect((document.querySelector('[data-indir-ileti]') as HTMLElement).textContent).toBe(T['sy.ku-csv-indi'].replace('{n}', '3'))
+  })
+
+  it('KVKK: iz yazılamazsa DOSYA VERİLMEZ (uyarı çıkar); yetkisiz ve beklenmedik hata da dosyasızdır', async () => {
+    await ac()
+    for (const [sonuc, beklenen] of [
+      [{ ok: false as const, hata: { kod: 'iz-yazilamadi' } }, T['sy.ku-csv-hata-iz']],
+      [{ ok: false as const, hata: { kod: 'yetkisiz' } }, T['sy.hata-yetkisiz']],
+      [{ ok: false as const, hata: { kod: 'okunamadi' } }, T['sy.ku-csv-hata']],
+    ] as const) {
+      excelEylem.mockResolvedValueOnce(sonuc)
+      fireEvent.click(excelDugmesi())
+      await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(beklenen))
+    }
+    excelEylem.mockRejectedValueOnce(new Error('ağ'))
+    fireEvent.click(excelDugmesi())
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(T['sy.ku-csv-hata']))
+    expect(indir).not.toHaveBeenCalled()
+  })
+
+  it('çift tıklama tek çağrıdır (eylem sürerken öğe devre dışı)', async () => {
+    let bitir: (v: unknown) => void = () => undefined
+    excelEylem.mockReturnValue(new Promise((c) => { bitir = c }))
+    await ac()
+    fireEvent.click(excelDugmesi())
+    fireEvent.click(excelDugmesi())
+    expect(excelEylem).toHaveBeenCalledTimes(1)
+    bitir({ ok: false, hata: { kod: 'okunamadi' } })
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy())
   })
 })
 
 describe('rayın Grupla ve Görünüm (Liste · Özet tablo) blokları (prototip liste-kalip: grupBlok, ozetBloklar)', () => {
-  it('Grupla bloğu Rol alanını sunar (Durum ve Son giriş verisiz olduğundan aday değil); Rol seçilince satırlar gruplanır, adres lk-g taşır', async () => {
+  it('Grupla bloğu yalnız Durum alanını sunar (prototip: Gruplama yok, Durum); Durum seçilince satırlar gruplanır, adres lk-g taşır', async () => {
     await ac()
     const blok = within(ray()).getByRole('region', { name: 'Grupla' })
-    expect(within(blok).getAllByRole('button').map((b) => b.textContent)).toEqual(['Gruplama yok', T['ca.rol']])
-    fireEvent.click(within(blok).getByRole('button', { name: T['ca.rol'] }))
-    await waitFor(() => expect(window.location.search).toContain('lk-g=rol'))
-    // Gruplu listede her rol bir grup satırıdır: sahip, satış ve izleyici adları grup başlığı olarak da görünür.
-    expect(screen.getAllByText(T['pn.rol-sales']).length).toBeGreaterThan(1)
+    expect(within(blok).getAllByRole('button').map((b) => b.textContent)).toEqual(['Gruplama yok', T['ku.s-durum']])
+    fireEvent.click(within(blok).getByRole('button', { name: T['ku.s-durum'] }))
+    await waitFor(() => expect(window.location.search).toContain('lk-g=durum'))
+    // Gruplu listede grup başlığı "Etkin": üç kişi tek grupta.
+    expect(screen.getAllByText(T['ku.d-etkin']).length).toBeGreaterThan(1)
   })
 
-  it('Görünüm bloğu: Özet tablo seçilince rol × kayıt sayısı tablosu çizilir (sahip 1, satış 1, izleyici 1) ve adres lk-z=1 taşır', async () => {
+  it('Görünüm bloğu: Özet tablo seçilince durum × kayıt sayısı tablosu çizilir (Etkin 3) ve adres lk-z=1 taşır', async () => {
     await ac()
     const blok = within(ray()).getByRole('region', { name: 'Görünüm' })
     fireEvent.click(within(blok).getByRole('button', { name: 'Özet tablo' }))
     await waitFor(() => expect(window.location.search).toContain('lk-z=1'))
-    const ozet = (await screen.findAllByRole('table')).find((t) => t.textContent?.includes(T['pn.rol-sales']) && !t.textContent?.includes('@')) as HTMLElement
+    const ozet = (await screen.findAllByRole('table')).find((t) => t.textContent?.includes(T['ku.d-etkin']) && !t.textContent?.includes('@')) as HTMLElement
     expect(ozet).toBeTruthy()
     const satirlar = [...ozet.querySelectorAll('tbody tr')].map((tr) => tr.textContent ?? '')
-    expect(satirlar.filter((s) => /1$/.test(s))).toHaveLength(3)
+    expect(satirlar.filter((s) => /3$/.test(s))).toHaveLength(1)
   })
 })
 
@@ -194,31 +252,32 @@ describe('rayın Kayıtlı görünümler bloğu (DS depo: ListToolbar.gorunumKay
 
   it('kayıtlı görünüm yoksa blok çizilmez', async () => {
     await ac()
-    // Ray dolu (Rol süzgeci var) ama Görünümler başlığı ve ★ öğesi yok.
-    expect(within(ray()).getByRole('region', { name: T['ca.rol'] })).toBeTruthy()
+    // Ray dolu (Durum süzgeci var) ama Görünümler başlığı ve ★ öğesi yok.
+    expect(within(ray()).getByRole('region', { name: T['ku.s-durum'] })).toBeTruthy()
     expect(within(ray()).queryByRole('region', { name: 'Görünümler' })).toBeNull()
     expect(screen.queryByText('★', { exact: false })).toBeNull()
   })
 
-  it('kayıtlı görünüm "★ ad" olarak ilk blokta çıkar; basınca adres süzgeci okunur ve liste süzülür; × ile silinir', async () => {
-    sakla([{ id: '1', ad: 'Satış ekibi', q: '?lk-s-rol=sales' }])
+  it('kayıtlı görünüm "★ ad" olarak ilk blokta çıkar; basınca adres süzgeci okunur (durum süzgeci seçilir); × ile silinir', async () => {
+    sakla([{ id: '1', ad: 'Etkinler', q: '?lk-s-durum=etkin&lk-g=durum' }])
     await ac()
-    const dugme = await screen.findByRole('button', { name: '★ Satış ekibi' })
+    const dugme = await screen.findByRole('button', { name: '★ Etkinler' })
     // Blok başlığı sözlükten ("Görünümler"), rayın İLK bloğu.
     expect(within(ray()).getAllByRole('heading')[0]?.textContent).toBe('Görünümler')
     expect(satirlar()).toHaveLength(3)
     fireEvent.click(dugme)
-    await waitFor(() => expect(satirlar()).toHaveLength(1))
-    expect(satirlar()[0]?.textContent).toContain('Ali')
-    fireEvent.click(screen.getByRole('button', { name: 'Görünümü sil: Satış ekibi' }))
-    await waitFor(() => expect(screen.queryByRole('button', { name: '★ Satış ekibi' })).toBeNull())
+    await waitFor(() => expect(window.location.search).toContain('lk-g=durum'))
+    expect(window.location.search).toContain('lk-s-durum=etkin')
+    fireEvent.click(screen.getByRole('button', { name: 'Görünümü sil: Etkinler' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: '★ Etkinler' })).toBeNull())
     expect(window.localStorage.getItem('vh-gorunum:/')).toBe('[]')
   })
 
-  it('KVKK: kaydedilen görünüm sorgusu arama metnini taşımaz (arama adrese yazılmaz)', async () => {
+  it('KVKK: arama kutusu yok; adresteki durum süzgeci kişisel veri taşımaz', async () => {
     await ac()
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ali@example' } })
-    await waitFor(() => expect(satirlar()).toHaveLength(1))
-    expect(window.location.search).not.toContain('ali')
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    fireEvent.click(within(ray()).getByRole('button', { name: new RegExp(T['ku.d-etkin']) }))
+    await waitFor(() => expect(window.location.search).toContain('lk-s-durum=etkin'))
+    expect(window.location.search).not.toMatch(/ali|firma|example/)
   })
 })

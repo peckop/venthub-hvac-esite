@@ -5,10 +5,10 @@ import { axe } from 'vitest-axe'
 import { EPOSTA_RPC } from '@/lib/panel/kullanicilar/okuma'
 import { sahteIstemci } from '@/lib/panel/kullanicilar/test-istemcisi'
 import KullanicilarSayfasi from './page'
-import { kullaniciMetniDilden } from './metin-dilden'
+import { kullaniciMetniDilden, tabloMetniDilden } from './metin-dilden'
 
 /**
- * Panel › Kullanıcılar MASAÜSTÜ tablosu (STS-135): ortak liste kalıbının tablosu, satıra tıkla hızlı bakış, seçim ve toplu rol. Genişlik 1366: tablo çizilir (dar ekranın
+ * Panel › Kullanıcılar MASAÜSTÜ tablosu (STS-135): ortak liste kalıbının tablosu, satıra tıkla hızlı bakış, seçim sütunu ve toplu menü. Genişlik 1366: tablo çizilir (dar ekranın
  * kart davranışı `page.test.tsx`'tedir). Ağ yok: Supabase, kapı ve eylemler sahte.
  */
 const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
@@ -84,21 +84,23 @@ afterEach(() => {
 })
 
 const T = kullaniciMetniDilden('tr')
+const TABLO = tabloMetniDilden('tr')
 const tablo = () => document.querySelector('table[aria-label="' + T['ku.kullanicilar'] + '"]') as HTMLElement
 const satirlar = () => [...tablo().querySelectorAll('tbody tr')] as HTMLElement[]
 const satir = (ad: string) => satirlar().find((tr) => tr.textContent?.includes(ad)) as HTMLElement
 
 describe('masaüstü tablosu', () => {
-  it('Kim · Rol · Kayıt sütunları; kart listesi çizilmez; satır başına kişi (müşteri yok)', async () => {
+  it('Seçim · Kullanıcı · Rol · Durum · Son giriş sütunları; kart listesi çizilmez; satır başına kişi (müşteri yok)', async () => {
     await ac()
     const basliklar = tablo().querySelector('thead')?.textContent ?? ''
     for (const b of [T['ku.s-kim'], T['ca.rol'], T['ku.s-durum'], T['ku.s-son']]) expect(basliklar).toContain(b)
     expect(basliklar).not.toContain(T['kh.c-kayit'])
     expect(satirlar()).toHaveLength(4)
-    // Durum ve son giriş verisi yok: okunamayan hücre "—" (uydurma durum rozeti ya da tarih yok).
+    // Durum: hesap kapatma işlevi olmadığından okunan her personel "Etkin" rozetidir; son giriş okunmaz: "–" (uydurma tarih yok).
+    expect(satirlar().every((tr) => tr.textContent?.includes(T['ku.d-etkin']))).toBe(true)
     const hucreler = [...satir('Ali').querySelectorAll('td')].map((x) => x.textContent ?? '')
-    expect(hucreler.filter((x) => x.includes('—'))).toHaveLength(2)
-    expect(satir('Ali').textContent).not.toContain('Etkin')
+    expect(hucreler.filter((x) => x === T['ku.d-etkin'])).toHaveLength(1)
+    expect(hucreler.filter((x) => x.includes('–') || x.includes('—'))).toHaveLength(1)
     expect(document.querySelectorAll('[data-kullanici]')).toHaveLength(0)
     expect(satir('Ali').textContent).toContain('ali@example.com')
     expect(satir('Ali').textContent).toContain(T['pn.rol-sales'])
@@ -106,41 +108,42 @@ describe('masaüstü tablosu', () => {
     expect(satir('Firma Sahibi').textContent).toContain(` · ${T['ku.ben']}`)
   })
 
-  it('arama kişi adı ve e-postaya bakar ve adrese YAZILMAZ (KVKK: URL\'e kişisel veri sızmaz)', async () => {
+  it('arama satırı yok (prototipte yok): arama kutusu çizilmez, adres kişisel veri taşımaz', async () => {
     await ac()
-    const once = window.location.search
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'bora@example' } })
-    await waitFor(() => expect(satirlar()).toHaveLength(1))
-    expect(window.location.search).toBe(once)
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(window.location.search).toBe('')
     expect(window.location.href).not.toContain('bora')
   })
 
-  it('dışa aktarma: rayda "İndir" bloğu çizilmez (prototipte yok), kalıbın tarayıcı menüsü ve satır seçim kutusu da yok; sunucu eylemi çağrılmaz', async () => {
+  it('rayda "İndir" bloğu çizilir (Listeyi Excel\'e indir); CSV öğesi ve kalıbın tarayıcı menüsü yok; sunucu eylemi tıklanana dek çağrılmaz', async () => {
     await ac()
     const ray = document.querySelector('[data-filter-rail], aside') as HTMLElement
-    expect(within(ray).queryByRole('heading', { name: 'İndir' })).toBeNull()
+    expect(within(ray).getByRole('region', { name: 'İndir' })).toBeTruthy()
+    expect(within(ray).getByRole('button', { name: T['liste.excel'] })).toBeTruthy()
     expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
-    expect(screen.queryByRole('button', { name: T['liste.excel'] })).toBeNull()
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
     expect(csvEylem).not.toHaveBeenCalled()
     expect(excelEylem).not.toHaveBeenCalled()
   })
 
-  it('Tablo/Kart anahtarı ve alt "N kayıt" şeridi yok (prototipte bu listede ikisi de yok)', async () => {
+  it('Tablo/Kart anahtarı yok (prototipte bu listede yok); alt şerit "4 etkin" der, "N kayıt" demez', async () => {
     await ac()
     expect(screen.queryByRole('radio', { name: /Tablo|Kart/ })).toBeNull()
     expect(document.body.textContent).not.toMatch(/\b4 kayıt/)
-    expect(document.querySelector('[data-liste-durum]')).toBeNull()
+    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('4 etkin')
   })
 
-  it('sol süzgeç rayı (ortak FilterRail): Rol bloğu Hepsi + personel rolleri, sayılarıyla; durum bloğu yok (veri yok); üstte yatay sekme yok', async () => {
+  it('sol süzgeç rayı (ortak FilterRail): Durum bloğu Hepsi + Etkin, sayılarıyla; Rol bloğu YOK; Görünüm ve Grupla var; üstte yatay sekme yok', async () => {
     await ac()
     expect(screen.queryAllByRole('tab')).toHaveLength(0)
     const ray = document.querySelector('[data-filter-rail], aside') as HTMLElement
     expect(ray).toBeTruthy()
-    expect(ray.textContent).toContain(T['ca.rol'])
-    expect(ray.textContent).toContain(T['pn.rol-sales'])
-    expect(ray.textContent).not.toContain(T['ku.s-durum'])
+    const durum = within(ray).getByRole('region', { name: T['ku.s-durum'] })
+    const dugmeler = [...durum.querySelectorAll('button')].map((b) => b.textContent ?? '')
+    expect(dugmeler).toHaveLength(2)
+    expect(dugmeler[1]).toBe(`${T['ku.d-etkin']}4`)
+    expect(within(ray).queryByRole('region', { name: T['ca.rol'] })).toBeNull()
+    expect(within(ray).getByRole('region', { name: 'Görünüm' })).toBeTruthy()
+    expect(within(ray).getByRole('region', { name: 'Grupla' })).toBeTruthy()
   })
 
   it('satır menüsü (⋯): Rolü değiştir açık; Şube ata, Kişisel limit, Pasifleştir, Kaldır kapalı ve "Henüz açık değil" yazar; Daveti yeniden gönder yok (davet verisi yok)', async () => {
@@ -256,11 +259,36 @@ describe('hızlı bakış (satıra tıkla)', () => {
   })
 })
 
-describe('toplu rol (prototipte yok: seçim kapalı)', () => {
-  it('satırda seçim kutusu ve "Rolü uygula" çubuğu çizilmez; toplu sunucu eylemi (kod yerinde) hiçbir yoldan çağrılmaz', async () => {
+describe('seçim sütunu ve toplu menü (prototip: Dışa aktar, Excel; toplu rol bu dilimde açık değil)', () => {
+  it('her satırda seçim kutusu çizilir; seçince toplu çubuk prototipin iki öğesini "Henüz açık değil" diye KAPALI sunar; "Rolü uygula" yok; hiçbir eylem çağrılmaz', async () => {
     await ac()
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    // 4 satır kutusu + başlıktaki "hepsini seç".
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(5)
+    fireEvent.click(within(satir('Ali')).getByRole('checkbox'))
+    const cubuk = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('[data-dt-toplu]')
+      if (el === null) throw new Error('toplu çubuk yok')
+      return el
+    })
+    const HAD = T['pu.henuz-acik-degil']
+    const adlar = [`${TABLO['dt.disa-aktar']} (${HAD})`, `${TABLO['liste.excel-secili']} (${HAD})`]
+    // İki öğe de çubukta ya da taşma menüsünde bulunur ve kapalıdır.
+    const dugmeler = [...cubuk.querySelectorAll('button')]
+    for (const ad of adlar) {
+      const d = dugmeler.find((b) => b.textContent?.includes(ad))
+      expect(d, ad).toBeTruthy()
+      expect((d as HTMLButtonElement).disabled).toBe(true)
+    }
     expect(screen.queryByRole('button', { name: T['sy.ku-toplu-uygula'] })).toBeNull()
+    expect(topluEylem).not.toHaveBeenCalled()
+    expect(csvEylem).not.toHaveBeenCalled()
+    expect(excelEylem).not.toHaveBeenCalled()
+  })
+
+  it('satıra tıklamak hızlı bakışı açar, seçim kutusuna tıklamak açmaz (toplu rol kodu yerinde ama bağlı değil)', async () => {
+    await ac()
+    fireEvent.click(within(satir('Ali')).getByRole('checkbox'))
+    expect(screen.queryByRole('combobox')).toBeNull()
     fireEvent.click(satir('Ali'))
     await screen.findByRole('combobox')
     expect(topluEylem).not.toHaveBeenCalled()

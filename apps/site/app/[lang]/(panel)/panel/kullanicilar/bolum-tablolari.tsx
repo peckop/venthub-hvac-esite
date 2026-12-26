@@ -69,6 +69,8 @@ export interface DavetSatiri {
   readonly rol: string
   readonly gonderildi: string
   readonly durum: string
+  /** Süresi dolmuş davet (prototip mantik:36: rozet soluk); bekleyen davet nesnel rozettir. */
+  readonly bitti?: boolean
 }
 
 /** Bekleyen davetler (prototip mantik:34): Kullanıcı · Rol · Gönderildi · Durum; satır eylemleri (yeniden gönder, rolü değiştir, kaldır) yazma yolu yok: KAPALI. */
@@ -80,7 +82,7 @@ export function DavetTablosu({ satirlar, basliklar, etiket, eylemAdlari, tabloMe
     { id: 'tarih', ad: basliklar.gonderildi, genislik: 'var(--sutun-orta)' },
     { id: 'durum', ad: basliklar.durum, genislik: 'var(--sutun-rozet)' },
   ]
-  const tablo: DataTableSatir[] = satirlar.map((s) => ({ id: s.id, hucreler: { kim: s.eposta === null ? s.kim : { ana: s.kim, alt: s.eposta }, rol: s.rol, tarih: s.gonderildi, durum: { rozetler: [{ ad: s.durum, sinif: 'nesnel' }] } } }))
+  const tablo: DataTableSatir[] = satirlar.map((s) => ({ id: s.id, hucreler: { kim: s.eposta === null ? s.kim : { ana: s.kim, alt: s.eposta }, rol: s.rol, tarih: s.gonderildi, durum: { rozetler: [{ ad: s.durum, sinif: s.bitti === true ? 'soluk' : 'nesnel' }] } } }))
   const eylemler = () => [
     { ad: eylemAdlari.yeniden, disabled: true },
     { ad: eylemAdlari.rol, disabled: true },

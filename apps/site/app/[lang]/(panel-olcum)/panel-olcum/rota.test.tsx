@@ -244,7 +244,9 @@ describe('kilitler açıkken', () => {
       render(await coz(await tr()))
       expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).not.toBe('')
       expect((await screen.findAllByText(new RegExp(beklenen))).length).toBeGreaterThan(0)
-      const yazmaDugmeleri = screen.queryAllByRole('button').filter((d) => /^(Kaydet|Durdur|Etkinleştir|Onayla|Reddet|\+ Yeni kupon|Hazırlanıyor|Teslim edildi|İptal|Yolda|Teslim alındı|Rolü kaydet|Askıya al|Kullanıcı davet et|Rol ekle)/.test(d.textContent?.trim() ?? ''))
+      // "Kullanıcı davet et" listede YOKTUR: turuncu ana düğmedir (Talepler'deki "Talep ekle" gibi), etkin görünür ve basılınca yalnız "Henüz açık değil" der;
+      // hiçbir yazma çağrısı yapmadığı `bos-secenegi.test.tsx` kullanicilar bölümünde ölçülür.
+      const yazmaDugmeleri = screen.queryAllByRole('button').filter((d) => /^(Kaydet|Durdur|Etkinleştir|Onayla|Reddet|\+ Yeni kupon|Hazırlanıyor|Teslim edildi|İptal|Yolda|Teslim alındı|Rolü kaydet|Askıya al|Rol ekle)/.test(d.textContent?.trim() ?? ''))
       expect(yazmaDugmeleri.length, 'yazma düğmeleri çizilmeli (boş küme anlamsız geçer)').toBeGreaterThan(0)
       for (const d of yazmaDugmeleri) expect(d.hasAttribute('disabled'), d.textContent ?? '').toBe(true)
       cleanup()

@@ -3,9 +3,11 @@
  * `tenant_roles`, `kullanici_rol`, `role_permissions` ve `admin_audit_log` örnek satırları. Saf veridir: ölçüm istemcisini ve `lib/panel-olcum` modüllerini İÇE ALMAZ
  * (üretim yolu o modülleri içe alamaz; iade ekranının `olcum-ornek.ts` kalıbı). Birleştirme `(panel-olcum)/.../kullanicilar/page.tsx` içindedir, kapıdan SONRA.
  * Ad ve e-posta uydurmadır. KULLANICI SATIRLARI prototipin örnek kayıtlarıdır (`moduller.js` `kullanici` tohumu: firma sahibi adsız, "Örnek satış", "Örnek depo", adsız izleyici;
- * aynı e-postalar ve roller; prototipin tarih ve davet alanları sitede karşılığı olmadığı için taşınmaz: davet durumu, son giriş). Genel ölçüm verisindeki `user_profiles`
+ * aynı e-postalar ve roller; dördüncü kayıt (muhasebe) prototipte tablonun dördüncü satırıdır. Prototipin son giriş alanı sitede okunmaz: taşınmaz). Genel ölçüm verisindeki `user_profiles`
  * (Üyeler ekranı) bu ekranda bu satırlarla DEĞİŞİR. Roller prototipin yedi rolüdür; yetki tablosunun hücreleri ve günlüğün tek satırı da prototipinkidir.
- * `?bos=1`: personel yok; sistem rolleri (tohum, gerçekte hiç boş olmaz) kalır; hazır hücre değerleri ve günlük verilmez.
+ * Davet: prototipin tek bekleyen daveti (`KULLANICILAR_DAVET_ORNEGI`); ÜRETİM verisi değildir (sitede davet tablosu yok), yalnız ölçüm sayfası gövdeye verir ve
+ * Davetler bölümü yalnız o zaman çizilir.
+ * `?bos=1`: personel yok; sistem rolleri (tohum, gerçekte hiç boş olmaz) kalır; hazır hücre değerleri, davet ve günlük verilmez.
  */
 
 type OrnekHucre = string | number | boolean | null | readonly OrnekHucre[] | { readonly [anahtar: string]: OrnekHucre }
@@ -22,6 +24,14 @@ const PROTOTIP_PERSONELI: readonly { n: number; rol: string; ad: string | null; 
   { n: 3, rol: 'warehouse', ad: 'Örnek depo', eposta: 'depo@ornek-firma.com.tr' },
   { n: 4, rol: 'viewer', ad: null, eposta: 'muhasebe@ornek-firma.com.tr' },
 ]
+
+/**
+ * Prototipin tek bekleyen daveti (`moduller.js` kullanıcı tohumu u4): e-posta, izleyici rolü, 05.11.2026'da gönderilmiş, yedi gün geçtiğinden "Süresi doldu".
+ * Yapı `govde.tsx` `DavetOrnegi` ile aynıdır (tür içe alınmaz: bu dosya saf veridir).
+ */
+export function kullanicilarOrnekDavet(bos: boolean): readonly { id: string; ad: string | null; eposta: string; rol: string; gonderildi: string; bitti: boolean }[] {
+  return bos ? [] : [{ id: 'd-1', ad: null, eposta: 'muhasebe@ornek-firma.com.tr', rol: 'viewer', gonderildi: '2026-11-05T10:00:00Z', bitti: true }]
+}
 
 /** E-posta işlevi (`admin_list_all_users`, RPC) örneği: yalnız bu ekranın personeli; gerçek işlev telefon da döndürür, burada yoktur. */
 export function kullanicilarOrnekEposta(bos: boolean): readonly OrnekSatir[] {

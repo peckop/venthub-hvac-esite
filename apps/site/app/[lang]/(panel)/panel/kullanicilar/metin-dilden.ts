@@ -201,6 +201,8 @@ const SABIT_ANAHTARLAR = [
   'ku.degisebilir-ac',
   'ku.oneri',
   'ku.oneri-teknisyen',
+  'sy.ku-oneri-muhasebeci',
+  'ku.d-etkin',
   'ku.davetler',
   'ku.davetler-alt',
   'ku.s-gonderildi',
@@ -279,6 +281,7 @@ export function listeMetni(metin: KullaniciMetni, dil: Dil): KullaniciListesiMet
     rolSutunu: metin['ca.rol'],
     rolDegistirAd: metin['ku.e-rol'],
     durumSutunu: metin['ku.s-durum'],
+    etkin: metin['ku.d-etkin'],
     sonSutunu: metin['ku.s-son'],
     henuzAcik: metin['pu.henuz-acik-degil'],
     csvIndi: metin['sy.ku-csv-indi'],
@@ -333,12 +336,12 @@ export function gunlukAltYazisi(metin: KullaniciMetni): string {
 }
 
 /**
- * Kabuk durum satırı (prototip `ku.durum`: "{n} etkin · {d} davet bekliyor"): davet verisi sitede YOKTUR, bu yüzden yalnız ölçülen ilk parça yazılır
- * ("{n} etkin"); davet sayısı uydurulmaz.
+ * Alt durum şeridi yazısı (prototip `ku.durum`: "{n} etkin · {d} davet bekliyor"): davet verisi sitede YOKTUR, bu yüzden yalnız ölçülen ilk parça yazılır
+ * ("{n} etkin"); davet sayısı uydurulmaz. Okuma sınırına takıldıysa sayı "200+" olur (kesik sayı tam sayı gibi sunulmaz).
  */
-export function durumSatiri(metin: KullaniciMetni, etkin: number): string {
+export function durumSatiri(metin: KullaniciMetni, etkin: number, kesildi = false): string {
   const ilk = metin['ku.durum'].split(' · ')[0] ?? ''
-  return ilk.replace('{n}', String(etkin))
+  return ilk.replace('{n}', `${etkin}${kesildi ? '+' : ''}`)
 }
 
 /** CSV başlıkları ve rol adları (sunucu eylemi kurar). */

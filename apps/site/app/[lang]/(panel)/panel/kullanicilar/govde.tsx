@@ -2,6 +2,7 @@ import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Suspense } from 'react'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
+import { TalepEkleDugmesi } from '@/components/satis-talep/talep-ekle-dugmesi'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { Card } from '@/components/ds/surface/Card'
 import { ListeSayfasi } from '@/components/panel/liste'
@@ -18,7 +19,8 @@ import { panelTarih } from '@/lib/panel/tarih'
 import { TOPLU_SINIR } from '@/lib/panel/kullanicilar/yazma'
 import { ROL_YAZAN } from '@/lib/panel/uyeler/rol-yazma'
 import { doldur } from '../site-siparisleri/metin-dilden'
-import { BolumAltYazisi, DavetlerBolumu, IslemGunlugu, KapaliDugme, RollerBolumu, SubelerBolumu, YetkiMatrisiBolumu, modulYetkileri } from './bolumler'
+import type { DavetSatiri } from './bolum-tablolari'
+import { BolumAltYazisi, DavetlerBolumu, IslemGunlugu, RollerBolumu, SubelerBolumu, YetkiMatrisiBolumu, modulYetkileri } from './bolumler'
 import { type KullaniciMetni, durumSatiri, kullaniciMetniDilden, listeMetni, rolAdi, tabloMetniDilden } from './metin-dilden'
 import { KullaniciListesi, type KullaniciListesiProps } from './toplu-rol'
 import { YazanPaneller } from './yazan-paneller'
@@ -28,29 +30,43 @@ const YOL = 'kullanicilar'
 export type KullaniciEylemleri = Pick<KullaniciListesiProps, 'rolEylemi' | 'topluEylemi' | 'csvEylemi' | 'excelEylemi'>
 
 /**
+ * Ölçüm yolunun davet örneği (prototip örnek kaydı). ÜRETİM yolu bunu VERMEZ: sitede davet verisi yoktur, Davetler bölümü yalnız bu örnek gelirse çizilir.
+ * `gonderildi` ISO tarihtir; kişi adı yoksa e-posta ana satırdır.
+ */
+export interface DavetOrnegi {
+  readonly id: string
+  readonly ad: string | null
+  readonly eposta: string
+  readonly rol: string
+  readonly gonderildi: string
+  readonly bitti: boolean
+}
+
+/**
  * Panel › Kullanıcılar (personel ve roller; STS-126) sayfa GÖVDESİ. İstemci ve eylemler PARAMETREDİR: üretimde oturumlu sunucu istemcisi ve sunucu eylemleri
  * (`eylemler.ts`). Bu dosya kapı çağırmaz ve istemci kurmaz; kapı `page.tsx`'te ilk satırdır.
  */
-export function KullanicilarGovdesi({ supabase, lang, suzgec, eylemler, taban = PANEL_KOKU, kim, matrisOrnegi }: { supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; eylemler?: KullaniciEylemleri; taban?: string; kim?: CagiranBilgisi; matrisOrnegi?: MatrisOrnegi }) {
+export function KullanicilarGovdesi({ supabase, lang, suzgec, eylemler, taban = PANEL_KOKU, kim, matrisOrnegi, davetOrnegi }: { supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; eylemler?: KullaniciEylemleri; taban?: string; kim?: CagiranBilgisi; matrisOrnegi?: MatrisOrnegi; davetOrnegi?: readonly DavetOrnegi[] }) {
   const metin = kullaniciMetniDilden(lang)
   return (
-    // Başlık prototipin kabuk başlığı "Kullanıcılar ve roller"; sağ üstte "Kullanıcı davet et" (davet yazma yolu yok: KAPALI). Kırıntı ve telefon geri oku: ortak liste kalıbı `kirinti` yuvası (ALT-476).
+    // Başlık prototipin kabuk başlığı "Kullanıcılar ve roller"; sağ üstte turuncu ana düğme "Kullanıcı davet et" (Talepler'deki "Talep ekle" gibi: davet yazma yolu yok, basılınca
+    // "Henüz açık değil" der, hiçbir şey yazmaz). Kırıntı ve telefon geri oku: ortak liste kalıbı `kirinti` yuvası (ALT-476).
     <ListeSayfasi
       depoKapsami={null}
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={metin['pn.kullanicilar-roller']}
       alt={metin['ku.alt']}
-      baslikEylem={<KapaliDugme metin={metin}>{metin['ku.davet']}</KapaliDugme>}
+      baslikEylem={<TalepEkleDugmesi ad={metin['ku.davet']} henuzAcik={metin['pu.henuz-acik-degil']} />}
     >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
-        <KullanicilarVerisi supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} eylemler={eylemler} taban={taban} kim={kim} matrisOrnegi={matrisOrnegi} />
+        <KullanicilarVerisi supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} eylemler={eylemler} taban={taban} kim={kim} matrisOrnegi={matrisOrnegi} davetOrnegi={davetOrnegi} />
       </Suspense>
     </ListeSayfasi>
   )
 }
 
-async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, taban, kim: verilenKim, matrisOrnegi }: { supabase: SupabaseClient<Database>; metin: KullaniciMetni; lang: Dil; suzgec: Suzgec; eylemler?: KullaniciEylemleri; taban: string; matrisOrnegi?: MatrisOrnegi; kim?: CagiranBilgisi }) {
+async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, taban, kim: verilenKim, matrisOrnegi, davetOrnegi }: { supabase: SupabaseClient<Database>; metin: KullaniciMetni; lang: Dil; suzgec: Suzgec; eylemler?: KullaniciEylemleri; taban: string; matrisOrnegi?: MatrisOrnegi; kim?: CagiranBilgisi; davetOrnegi?: readonly DavetOrnegi[] }) {
   // Kimlik üretimde belirteçten çözülür; ölçüm yolu sabit örnek kimliği (firma sahibi oturumu) PARAMETRE olarak verir, üretim sayfası vermez.
   const kim = verilenKim ?? (await cagiranBilgisi(supabase))
   // Ekran yalnız firma sahibinindir (belirteçten); başka rolde HİÇBİR veri sorgusu atılmaz.
@@ -84,8 +100,8 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
     degistirilebilir: kim.benimId !== null && degisimEngeli({ id: u.id, rol: u.rol }, kim.benimId) === null,
     bakis: bakis(u),
   }))
-  // Özet kartı (STS-135; prototip "Etkin kullanıcı · Rol · Bekleyen davet · Maliyet gören"). Yalnız ölçülen sayı gerçek sayıdır: sitede durum kolonu yoktur,
-  // okunan her personel etkin sayılır (200 sınırı aşıldıysa "200+"). Rol: okunan rol kaydı sayısı (okunamazsa "Okunamadı", sayı uydurulmaz). Davet için veri yok:
+  // Özet kartı (STS-135; prototip "Etkin kullanıcı · Rol · Bekleyen davet · Maliyet gören"). Yalnız ölçülen sayı gerçek sayıdır: hesap kapatma işlevi olmadığından
+  // okunan her personel etkin sayılır (Durum sütunu da "Etkin" der) (200 sınırı aşıldıysa "200+"). Rol: okunan rol kaydı sayısı (okunamazsa "Okunamadı", sayı uydurulmaz). Davet için veri yok:
   // "Henüz açık değil". Maliyet gören YALNIZ yetki verisi (role_permissions) okunmuşsa ve satır varsa hesaplanır (OPS kararı), yoksa "Henüz açık değil".
   const acikDegil = acikDegilYazisi
   const maliyet = rolVerisi.durum === 'tamam' ? maliyetGorenSayisi(rolVerisi, okuma.kullanicilar) : null
@@ -97,11 +113,6 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
   ]
   return (
     <>
-      {/* Kabuk durum satırı (prototip `durum`): davet verisi yok, yalnız ölçülen "{n} etkin" yazılır. */}
-      <p data-panel-durum="" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
-        {durumSatiri(metin, okuma.kullanicilar.length)}
-        {okuma.kesildi ? '+' : ''}
-      </p>
       {/* Prototip gövdesi (`data-vh-kullanicilar`): bölümler arası boşluk 32; özet kartı, sonra bölümler. */}
       <div data-vh-kullanicilar="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-32)' }}>
       {/* Özet kartı (prototip `ekOz`): Card içinde sarmalı satır, öğe başına küçük ad + kalın değer (min 120 genişlik). */}
@@ -133,10 +144,17 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
           topluEylemi={eylemler?.topluEylemi}
           csvEylemi={eylemler?.csvEylemi}
           excelEylemi={eylemler?.excelEylemi}
+          // Prototip durum satırı (`durum`) sayfanın ALTINDAKİ sabit durum şeridindedir; davet verisi yok, yalnız ölçülen "{n} etkin" yazılır.
+          durumMetni={durumSatiri(metin, okuma.kullanicilar.length, okuma.kesildi)}
         />
       </section>
-      {/* Bekleyen davetler ve Şubeler: sitede davet ve şube verisi yoktur, bölümler veri gelene dek çizilmez (prototip: veri yoksa çizilmez). */}
-      <DavetlerBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} davetler={[]} />
+      {/* Bekleyen davetler (prototip: davet yoksa çizilmez): sitede davet verisi yoktur; üretim yolu bölümü ÇİZMEZ, yalnız ölçüm örneği (`davetOrnegi`) çizer. */}
+      <DavetlerBolumu
+        metin={metin}
+        tabloMetni={tabloMetni}
+        dil={lang}
+        davetler={(davetOrnegi ?? []).map((d): DavetSatiri => ({ id: d.id, kim: d.ad ?? d.eposta, eposta: d.ad === null ? null : d.eposta, rol: rolAdi(metin, d.rol), gonderildi: panelTarih(d.gonderildi), durum: d.bitti ? metin['ku.d-bitti'] : metin['ku.d-davet'], bitti: d.bitti }))}
+      />
       <RollerBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} veri={rolVerisi} kullanicilar={okuma.kullanicilar} kesildi={okuma.kesildi} />
       <YetkiMatrisiBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} veri={rolVerisi} ornek={matrisOrnegi} />
       <YazanPaneller

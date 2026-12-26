@@ -192,10 +192,12 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     // Prototip biçimi: ana satır `ad · siz`; adı olmayan kullanıcıda e-posta ana satırdır.
     expect(document.body.textContent).toContain(`sahip@ornek-firma.com.tr · ${T['ku.ben']}`)
     expect(screen.queryByRole('alert')).toBeNull()
-    expect((screen.getByRole('button', { name: new RegExp(T['ku.davet']) }) as HTMLButtonElement).disabled).toBe(true)
-    // Prototipte kullanıcı tablosu için İndir yoktur: rayda İndir bloğu, CSV ve Excel çizilmez.
+    // "Kullanıcı davet et" turuncu ana düğmedir (Talepler'deki gibi): etkin görünür, basılınca "Henüz açık değil" der, hiçbir şey yazmaz.
+    fireEvent.click(screen.getByRole('button', { name: T['ku.davet'] }))
+    expect(screen.getByRole('status').textContent).toBe(T['pu.henuz-acik-degil'])
+    // Rayda İndir bloğu çizilir ama eylem verilmediğinden (ölçüm yolu) "Listeyi Excel'e indir" devre dışıdır; CSV öğesi yok.
+    expect((screen.getByRole('button', { name: T['liste.excel'] }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
-    expect(screen.queryByRole('button', { name: T['liste.excel'] })).toBeNull()
     fireEvent.click(screen.getByText('Örnek satış'))
     for (const d of await screen.findAllByRole('button', { name: T['sy.rol-kaydet'] })) expect((d as HTMLButtonElement).disabled).toBe(true)
   })
@@ -210,11 +212,34 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     const adsiz = satirlar.find((s) => s.includes('muhasebe@ornek-firma.com.tr')) ?? ''
     expect(adsiz.match(/muhasebe@ornek-firma\.com\.tr/g)).toHaveLength(1)
     expect(adsiz).toContain(T['pn.rol-viewer'])
-    expect(document.querySelector('[data-panel-durum]')?.textContent).toBe('4 etkin')
+    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('4 etkin')
+    expect(document.querySelector('[data-panel-durum]')).toBeNull()
     cleanup()
     render((await coz(await ac({ bos: '1' }))) as ReactElement)
     await screen.findByText(T['sy.ku-bos'])
-    expect(document.querySelector('[data-panel-durum]')?.textContent).toBe('0 etkin')
+    // Personel yokken liste çizilmez, alt durum şeridi de yoktur (boş kart).
+    expect(document.querySelector('[data-liste-durum]')).toBeNull()
+    expect(document.querySelector('[data-davetler]')).toBeNull()
+  })
+
+  it('prototipin tek bekleyen daveti yalnız ölçüm örneğinde çizilir: e-posta, İzleyici, 05.11.2026, "Süresi doldu"; üç satır eylemi kapalı; ?bos=1\'de çizilmez', async () => {
+    render((await coz(await ac())) as ReactElement)
+    await screen.findAllByText('Örnek satış')
+    const bolum = document.querySelector('[data-davetler]') as HTMLElement
+    expect(bolum).toBeTruthy()
+    expect(bolum.querySelector('h2')?.textContent).toBe(T['ku.davetler'])
+    const satirlar = [...bolum.querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent ?? ''))
+    expect(satirlar).toHaveLength(1)
+    expect(satirlar[0]?.slice(0, 4)).toEqual(['muhasebe@ornek-firma.com.tr', T['pn.rol-viewer'], '05.11.2026', T['ku.d-bitti']])
+    // Süresi dolmuş davetin rozeti soluktur (prototip mantik:36); bekleyen davet nesnel olurdu.
+    const rozet = [...bolum.querySelectorAll('tbody span')].find((x) => x.textContent === T['ku.d-bitti']) as HTMLElement
+    expect(rozet.outerHTML).toContain('--border-hairline')
+    // Şubeler bölümü boşken de çizilir (prototip).
+    expect(document.querySelector('[data-subeler]')?.textContent).toContain(T['sb.bos'])
+    cleanup()
+    render((await coz(await ac({ bos: '1' }))) as ReactElement)
+    await screen.findByText(T['sy.ku-bos'])
+    expect(document.querySelector('[data-davetler]')).toBeNull()
   })
 
   it('?s=sales yalnız satış rolünü gösterir; tanınmayan ?s=yok Hepsi\'ne düşer', async () => {

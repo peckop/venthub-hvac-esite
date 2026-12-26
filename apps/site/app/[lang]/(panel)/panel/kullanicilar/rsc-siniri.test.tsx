@@ -7,6 +7,7 @@ import { TextField } from '@/components/ds/form/TextField'
 import { Badge } from '@/components/ds/surface/Badge'
 import { Card } from '@/components/ds/surface/Card'
 import { ListeSayfasi, ListeSuzgecSatiri } from '@/components/panel/liste'
+import { TalepEkleDugmesi } from '@/components/satis-talep/talep-ekle-dugmesi'
 import { EPOSTA_RPC } from '@/lib/panel/kullanicilar/okuma'
 import { sahteIstemci } from '@/lib/panel/kullanicilar/test-istemcisi'
 import { DavetTablosu, GunlukTablosu, MatrisBasligi, RollerTablosu, SubeTablosu } from './bolum-tablolari'
@@ -23,7 +24,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 vi.mock('@/lib/panel/kullanicilar/kimlik', () => ({ cagiranBilgisi: async () => ({ oturumRolu: 'super_admin', kiraciId: 'k', benimId: 'b' }) }))
 
 /** İstemci bileşenleri (kanca kullananlar): `ListeSayfasi` ve `ListeSuzgecSatiri` ortak liste kalıbındandır. */
-const ISTEMCI = new Set<unknown>([ListeSayfasi, ListeSuzgecSatiri, Button, SectionHeading, Badge, Card, DataTable, TextField, RollerTablosu, GunlukTablosu, DavetTablosu, SubeTablosu, MatrisBasligi, YazanPaneller])
+const ISTEMCI = new Set<unknown>([ListeSayfasi, ListeSuzgecSatiri, Button, SectionHeading, Badge, Card, DataTable, TextField, RollerTablosu, GunlukTablosu, DavetTablosu, SubeTablosu, MatrisBasligi, YazanPaneller, TalepEkleDugmesi])
 const EYLEMLER = new Set<unknown>()
 const eylem = <T extends (...a: never[]) => unknown>(f: T): T => {
   EYLEMLER.add(f)

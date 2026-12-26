@@ -9,7 +9,7 @@ import { KullanicilarGovdesi } from '../../../(panel)/panel/kullanicilar/govde'
  * Panel ölçüm yolu › Kullanıcılar (STS-126, STS-128): üretim sayfasının AYNI gövdesi (`govde.tsx`), sabit örnek veriyle. Kapı ilk iş (üretimde 404);
  * kilitler açıksa sahte SALT OKUNUR istemci (`lib/panel-olcum/istemci`). Üretim kapısını (`panelKapisi`), gerçek istemci fabrikasını, belirteç kimliğini
  * (`cagiranBilgisi`) ve sunucu eylemlerini (`eylemler.ts`) İÇE ALMAZ: kimlik sabit örnek oturumdur (firma sahibi), `eylemler` verilmez; "Kullanıcı davet et", rol formları
- * ve kapalı satır eylemleri çizilir ama devre dışıdır ve hiçbir yazma çağrısı yapılmaz. `?bos=1` boş okuma verir (sistem rolleri kalır); `?s=` rol süzgecini seçer
+ * ve kapalı satır eylemleri çizilir ama devre dışıdır ve hiçbir yazma çağrısı yapılmaz; Davetler bölümü yalnız burada (prototipin tek davet örneği) çizilir. `?bos=1` boş okuma verir (sistem rolleri kalır); `?s=` rol süzgecini seçer
  * (yoksa Hepsi); rayın "Süzgeci temizle" adresi ölçüm yolunda kalır (`taban`). Rol, yetki ve günlük örnekleri `(panel)/.../kullanicilar/olcum-ornek.ts` saf verisinden
  * burada birleştirilir; her şey yalnız kapıdan sonra dinamik içe alınır (üretim paketine girmez).
  */
@@ -19,7 +19,7 @@ export default async function PanelOlcumKullanicilarSayfasi({ params, searchPara
   if (process.env.NODE_ENV === 'production') notFound()
   const { panelOlcumKapisi } = await import('@/lib/panel-olcum/ortam')
   await panelOlcumKapisi()
-  const { GunlukSorgusu, KULLANICILAR_MATRIS_ORNEGI, kullanicilarOrnekEposta, kullanicilarOrnekGunluk, kullanicilarOrnekTablolari } = await import('../../../(panel)/panel/kullanicilar/olcum-ornek')
+  const { GunlukSorgusu, KULLANICILAR_MATRIS_ORNEGI, kullanicilarOrnekDavet, kullanicilarOrnekEposta, kullanicilarOrnekGunluk, kullanicilarOrnekTablolari } = await import('../../../(panel)/panel/kullanicilar/olcum-ornek')
   const { OLCUM_FIRMA_SAHIBI_OTURUMU, OLCUM_KIRACI_ID, PANEL_OLCUM_BOS_VERISI, PANEL_OLCUM_VERISI } = await import('@/lib/panel-olcum/ornek-veri')
   const { sahtePanelIstemcisi } = await import('@/lib/panel-olcum/sahte-istemci')
   const { bos, suzgec } = olcumSorgusu(await searchParams)
@@ -41,5 +41,5 @@ export default async function PanelOlcumKullanicilarSayfasi({ params, searchPara
   })
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return KullanicilarGovdesi({ supabase, lang, suzgec: suzgecCoz(suzgec), taban: PANEL_OLCUM_KOKU, kim: OLCUM_FIRMA_SAHIBI_OTURUMU, matrisOrnegi: bos ? undefined : KULLANICILAR_MATRIS_ORNEGI })
+  return KullanicilarGovdesi({ supabase, lang, suzgec: suzgecCoz(suzgec), taban: PANEL_OLCUM_KOKU, kim: OLCUM_FIRMA_SAHIBI_OTURUMU, matrisOrnegi: bos ? undefined : KULLANICILAR_MATRIS_ORNEGI, davetOrnegi: kullanicilarOrnekDavet(bos) })
 }

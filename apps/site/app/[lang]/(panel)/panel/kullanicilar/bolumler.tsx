@@ -108,11 +108,14 @@ export function RollerBolumu({ metin, tabloMetni, dil, veri, kullanicilar, kesil
     <section data-roller="" aria-labelledby="ku-roller-baslik" style={BOLUM}>
       <SectionHeading baslik={metin['ku.roller']} id="ku-roller-baslik" />
       <BolumAltYazisi>{alt}</BolumAltYazisi>
-      {/* Prototip (T:19): Rol ekle ve hazır rol önerisi alt yazının altında, tabloyla başlık arasında. Rol yazma yolu yok: ikisi de kapalı. */}
+      {/* Prototip (T:19, `rOneri`): Rol ekle ve iki hazır rol önerisi (Teknisyen, Muhasebeci) alt yazının altında, tabloyla başlık arasında. Rol yazma yolu yok: hepsi kapalı. */}
       <div data-rol-eylemleri="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
         <KapaliDugme metin={metin}>{metin['ku.rol-ekle']}</KapaliDugme>
         <KapaliDugme metin={metin} tur="sade">
           {doldur(metin['ku.oneri'], { ad: metin['ku.oneri-teknisyen'] })}
+        </KapaliDugme>
+        <KapaliDugme metin={metin} tur="sade">
+          {doldur(metin['ku.oneri'], { ad: metin['sy.ku-oneri-muhasebeci'] })}
         </KapaliDugme>
       </div>
       {veri.durum !== 'tamam' ? <Bildirim ileti={rolBildirimi(metin, veri)} /> : <RollerDuzeni metin={metin} tabloMetni={tabloMetni} dil={dil} veri={veri} kullanicilar={kullanicilar} kesildi={kesildi} />}
@@ -345,11 +348,11 @@ export function IslemGunlugu({ metin, tabloMetni, dil, okuma, adlar, benimId, ro
 /* ───────────────────────────── Şubeler (KR-12) ───────────────────────────── */
 
 /**
- * Şubeler ve departmanlar (prototip `sb.*`, T:25 `sbVar`): bölüm YALNIZ şube verisi varsa çizilir. Sitede şube tablosu yoktur (çağıran `[]` verir): bölüm çizilmez.
- * Veri geldiğinde tablo, Kaldır, Ekle satırı ve Departmanlar alanı çizilir ama yazma yolu olmadığından hepsi KAPALIDIR ("Henüz açık değil").
+ * Şubeler ve departmanlar (prototip `sb.*`, T:25): bölüm şube verisi OLSA DA OLMASA DA çizilir (prototipte şube listesi boşken de tablo, alanlar, Ekle ve Departmanlar
+ * görünür). Sitede şube tablosu yoktur (çağıran `[]` verir): tablo "Şube tanımlı değil (tek şube)." der. Yazma yolu olmadığından Kaldır, alanlar, Ekle ve Kaydet
+ * KAPALIDIR. Varsayılan depo alanı kapalı metin alanıdır (DS `SelectField`te devre dışı kipi yok; seçilecek depo listesi de okunmaz).
  */
 export function SubelerBolumu({ metin, tabloMetni, dil, subeler }: BolumOrtak & { subeler: readonly SubeSatiri[] }) {
-  if (subeler.length === 0) return null
   const HAD = metin['pu.henuz-acik-degil']
   return (
     <section data-subeler="" aria-labelledby="ku-subeler-baslik" style={BOLUM}>
@@ -363,13 +366,23 @@ export function SubelerBolumu({ metin, tabloMetni, dil, subeler }: BolumOrtak & 
         tabloMetni={tabloMetni}
         dil={tabloDili(dil)}
       />
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--bosluk-12)' }}>
-        <TextField etiket={metin['sb.c-ad']} deger="" disabled aciklama={HAD} />
-        <TextField etiket={metin['sb.c-adres']} deger="" disabled aciklama={HAD} />
+      {/* Prototip (T:25): ad, adres, varsayılan depo ve Ekle tek satırda; Departmanlar ve Kaydet ikinci satırda. Alan genişlikleri `--alan-sayi`, `--alan-metin`, `--alan-genis`. */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--bosluk-8) var(--bosluk-12)' }}>
+        <span style={{ flex: '1 1 var(--alan-sayi)', minWidth: 0 }}>
+          <TextField etiket={metin['sb.c-ad']} deger="" disabled />
+        </span>
+        <span style={{ flex: '1 1 var(--alan-metin)', minWidth: 0 }}>
+          <TextField etiket={metin['sb.c-adres']} deger="" disabled />
+        </span>
+        <span style={{ flex: '1 1 var(--alan-sayi)', minWidth: 0 }}>
+          <TextField etiket={metin['sb.c-depo']} deger="" disabled />
+        </span>
         <KapaliDugme metin={metin}>{metin['sb.ekle']}</KapaliDugme>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--bosluk-12)' }}>
-        <TextField etiket={metin['sb.dep']} deger="" disabled aciklama={`${metin['sb.dep-ac']} ${HAD}`} />
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--bosluk-8) var(--bosluk-12)' }}>
+        <span style={{ flex: '1 1 var(--alan-genis, 480px)', minWidth: 0 }}>
+          <TextField etiket={metin['sb.dep']} deger="" disabled aciklama={metin['sb.dep-ac']} />
+        </span>
         <KapaliDugme metin={metin}>{metin['sb.dep-kaydet']}</KapaliDugme>
       </div>
     </section>

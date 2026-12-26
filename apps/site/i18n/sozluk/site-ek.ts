@@ -446,6 +446,8 @@ export const trEk = {
   'sy.ku-roller-yetkisiz': 'Rol kayıtları okunamadı: bu oturumun rol listesini görme yetkisi yok.',
   'sy.ku-roller-olculemedi': 'Rol kayıtları şu an okunamadı. Biraz sonra tekrar deneyin.',
   'sy.ku-kapsam-muhasebe': 'Muhasebe modülünü görür, ekler, değiştirir; onay, silme ve maliyet yetkisi yok.',
+  // Hazır rol önerisi (prototip servis şablonu sözlük eki: ku.oneri-muhasebe = "Muhasebeci (müşavir)"); üretilmiş sözlükteki "Muhasebe" rol adıdır, öneri adı değil.
+  'sy.ku-oneri-muhasebeci': 'Muhasebeci (müşavir)',
   'sy.ku-izin-okunamadi': 'Yetki satırları okunamadı; firma rollerinin kapsamı ve yetki tablosu eksik olabilir.',
   'sy.ku-atama-okunamadi': 'Rol atamaları okunamadı; kişi sayıları gösterilemiyor.',
   'ku.g-deg': 'Eski → yeni',
@@ -869,6 +871,7 @@ export const enEk = {
   'sy.ku-roller-yetkisiz': 'Roles could not be read: this session has no permission to see the role list.',
   'sy.ku-roller-olculemedi': 'Roles could not be read right now. Try again shortly.',
   'sy.ku-kapsam-muhasebe': 'Sees, adds and changes in the accounting module; no approve, delete or cost permission.',
+  'sy.ku-oneri-muhasebeci': 'Accountant (advisor)',
   'sy.ku-izin-okunamadi': 'Permission rows could not be read; the scope of company roles and the permission table may be incomplete.',
   'sy.ku-atama-okunamadi': 'Role assignments could not be read; head counts cannot be shown.',
   'ku.g-deg': 'Old → new',

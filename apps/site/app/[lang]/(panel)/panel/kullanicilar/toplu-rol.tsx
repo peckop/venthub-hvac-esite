@@ -14,7 +14,7 @@ import type { HataMetinleri, RolDegistirMetni } from './rol-degistir'
  * Kullanıcı listesi (istemci kabuğu; STS-126, STS-135). Veriyi çekmez ve kimliği çözmez: satırlar düz veridir (id, ad, e-posta, rol kodu, hazır rol adı, hazır tarih,
  * `degistirilebilir`); eylemler sunucu eylemidir ve YETKİYİ ORADA denetler (bu bileşen yalnız gösterimdir). Liste tek yoldan çizilir (`kullanici-tablosu.tsx`):
  * ortak liste kalıbı masaüstünde tablo, telefonda kart verir (prototip: kartta onay kutusu ve satır içi rol formu yok; rol değiştirme satırın ⋯ menüsündedir).
- * CSV ve Excel, prototipteki gibi sol süzgeç rayının "İndir" bloğundadır (`kullanici-tablosu.tsx`); dosyayı sunucu eylemleri (`eylemler.ts`, önce iz kaydı) üretir.
+ * Excel, prototipteki gibi sol süzgeç rayının "İndir" bloğundadır (`kullanici-tablosu.tsx`); dosyayı sunucu eylemi (`eylemler.ts`, önce iz kaydı) üretir.
  * Bu dosya `i18n` içe almaz: metin prop olarak gelir.
  */
 export interface KullaniciSatiri {
@@ -60,6 +60,8 @@ export interface KullaniciListesiMetni {
   readonly kimSutunu: string
   readonly rolSutunu: string
   readonly durumSutunu: string
+  /** Durum sütunundaki "Etkin" rozeti: hesap kapatma işlevi olmadığından okunan her personel etkindir. */
+  readonly etkin: string
   readonly sonSutunu: string
   readonly rolDegistirAd: string
   /** "Henüz açık değil" (sözlük `pu.henuz-acik-degil`): arka ucu olmayan eylemler adlarının yanında bunu taşır. */
@@ -91,12 +93,14 @@ export interface KullaniciListesiProps {
   /** Eylemler sunucu eylemidir; VERİLMEZSE (ölçüm yolu) rol formu çizilir ama devre dışıdır ve hiçbir yazma çağrısı yapılmaz. */
   rolEylemi?: (hedefId: string, yeniRol: string) => Promise<KullaniciSonucu>
   topluEylemi?: (hedefIdler: string[], yeniRol: string) => Promise<TopluSonucu>
-  /** Denetim izli dışa aktarma (sunucu eylemleri); VERİLMEZSE (ölçüm yolu) İndir öğeleri devre dışıdır. */
+  /** Denetim izli dışa aktarma (sunucu eylemleri); VERİLMEZSE (ölçüm yolu) İndir öğesi devre dışıdır. Rayda yalnız Excel vardır (prototip); CSV eylemi sayfaya bağlı kalır. */
   csvEylemi?: (dil: string) => Promise<DisaAktarSonucu>
   excelEylemi?: (dil: string) => Promise<DisaAktarSonucu>
+  /** Alt durum şeridinin (ve telefonda alt yazı altındaki satırın) yazısı: "{n} etkin". */
+  durumMetni: string
 }
 
-export function KullaniciListesi({ satirlar, secenekler, metin, tabloMetni, dil, suzgecBos = false, suzgecTemizleAdresi, topluSinir, rolEylemi, topluEylemi, csvEylemi, excelEylemi }: KullaniciListesiProps) {
+export function KullaniciListesi({ satirlar, secenekler, metin, tabloMetni, dil, suzgecBos = false, suzgecTemizleAdresi, topluSinir, rolEylemi, topluEylemi, csvEylemi, excelEylemi, durumMetni }: KullaniciListesiProps) {
   const router = useRouter()
   if (satirlar.length === 0) {
     return suzgecBos ? (
@@ -112,5 +116,5 @@ export function KullaniciListesi({ satirlar, secenekler, metin, tabloMetni, dil,
       <ListeBosKart baslik={metin.bosBaslik} aciklama={metin.bosAciklama} />
     )
   }
-  return <KullaniciTablosu satirlar={satirlar} secenekler={secenekler} metin={metin} tabloMetni={tabloMetni} dil={dil === 'en' ? 'en' : 'tr'} topluSinir={topluSinir} rolEylemi={rolEylemi} topluEylemi={topluEylemi} csvEylemi={csvEylemi} excelEylemi={excelEylemi} />
+  return <KullaniciTablosu satirlar={satirlar} secenekler={secenekler} metin={metin} tabloMetni={tabloMetni} dil={dil === 'en' ? 'en' : 'tr'} topluSinir={topluSinir} rolEylemi={rolEylemi} topluEylemi={topluEylemi} csvEylemi={csvEylemi} excelEylemi={excelEylemi} durumMetni={durumMetni} />
 }
