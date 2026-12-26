@@ -27,7 +27,12 @@ const SUZGEC_ADI: Readonly<Record<Suzgec, 'sy.s-acik' | 'sy.s-bitti' | 'bb.s-hep
 export function IadelerGovdesi({ supabase, lang, suzgec, eylem, taban = PANEL_KOKU }: { supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; eylem?: IadeEylemi; taban?: string }) {
   const metin = iadeMetniDilden(lang)
   return (
-    <ListeSayfasi depoKapsami={null} baslik={metin['pn.site-iadeler']} alt={metin['sy.alt-iade']}>
+    <ListeSayfasi
+      depoKapsami={null}
+      // Ana sayfa kırıntısı (masaüstü) ve telefon geri oku: ortak kalıp `kirinti` yuvası (ALT-476; Ürünler ve Talepler ile aynı bağlama).
+      kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
+      baslik={metin['pn.site-iadeler']} alt={metin['sy.alt-iade']}
+    >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
         <IadelerVerisi supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} eylem={eylem} taban={taban} />

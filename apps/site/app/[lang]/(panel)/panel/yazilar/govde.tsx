@@ -5,6 +5,7 @@ import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { ListeSayfasi } from '@/components/panel/liste'
 import { YaziListesi } from '@/components/panel/yazilar/yazi-listesi'
 import type { Dil } from '@/lib/dil'
+import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { tarihiYaz, type YaziSatiri, yazilariOku } from '@/lib/panel/yazilar/okuma'
 import type { YaziGorunumu } from '@/lib/panel/yazilar/suzgec'
@@ -15,11 +16,16 @@ import { konuAdiBul, type YaziMetni, yaziMetniDilden } from './metin-dilden'
  * İstemci PARAMETREDİR: kapıyı ve hangi istemcinin verildiğini sayfa belirler (üretimde oturumlu sunucu istemcisi, ölçüm yolunda yalnız üç kilitten sonra sahte örnek veri).
  * Bu dosya kapı çağırmaz, istemci kurmaz ve ortam bayrağı okumaz.
  */
-export function YazilarGovdesi({ supabase, lang }: { supabase: SupabaseClient<Database>; lang: Dil }) {
+export function YazilarGovdesi({ supabase, lang, taban = PANEL_KOKU }: { supabase: SupabaseClient<Database>; lang: Dil; taban?: string }) {
   const metin = yaziMetniDilden(lang)
   return (
     // Ortak liste sayfası kalıbı (TSR-277): H1 + alt metin + yan boşluk 24 `ListeSayfasi`. Arama satırı ve iki bölüm veri bileşenindedir (`YaziListesi`).
-    <ListeSayfasi depoKapsami={null} baslik={metin['pn.yazilar'] ?? ''} alt={metin['ic.alt-liste']}>
+    <ListeSayfasi
+      depoKapsami={null}
+      // Ana sayfa kırıntısı (masaüstü) ve telefon geri oku: ortak kalıp `kirinti` yuvası (ALT-476; Ürünler ve Talepler ile aynı bağlama).
+      kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
+      baslik={metin['pn.yazilar'] ?? ''} alt={metin['ic.alt-liste']}
+    >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık ve alt metin hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={6} etiket={metin['pu.yukleniyor']} />}>
         <YazilarVerisi supabase={supabase} dil={lang} metin={metin} />

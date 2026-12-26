@@ -136,6 +136,30 @@ describe('belge önizleme', () => {
     }
   })
 
+  it('TSR-263: pay verilince kâğıdın iki yanında pay kadar boşluk kalır (282,33 kap, 16 pay → ~0,315), pay yokken eski zoom', () => {
+    const gen = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(794)
+    const pencere = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1366)
+    const kap = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('vh-bc-onizle') ? 282.33 : 0
+    })
+    try {
+      const payli = render(<BelgeOnizle metin={METIN} tur="fatura" veri={FATURA} pay={16} />)
+      const kagitPayli = payli.container.querySelector<HTMLElement>('.vh-bc-kagit, .pt-sayfa')
+      const zoom = Number(kagitPayli?.style.zoom)
+      expect(zoom).toBeCloseTo((282.33 - 32) / 794, 5)
+      expect(zoom).toBeGreaterThan(0.314)
+      expect(zoom).toBeLessThan(0.316)
+      payli.unmount()
+      const payliYok = render(<BelgeOnizle metin={METIN} tur="fatura" veri={FATURA} />)
+      const kagitEski = payliYok.container.querySelector<HTMLElement>('.vh-bc-kagit, .pt-sayfa')
+      expect(Number(kagitEski?.style.zoom)).toBeCloseTo((282.33 - 2) / 794, 5)
+    } finally {
+      gen.mockRestore()
+      pencere.mockRestore()
+      kap.mockRestore()
+    }
+  })
+
   it('gömmede hazır bildirir, yalnız üst sayfanın aynı kökenli mesajını alır', () => {
     const gonder = vi.spyOn(window.parent, 'postMessage').mockImplementation(() => {})
     const { container } = render(<BelgeOnizle metin={METIN} gom />)
