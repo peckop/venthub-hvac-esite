@@ -91,7 +91,7 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     const govde = document.querySelector('[data-kayit-govde]') as HTMLElement
     expect(govde.textContent).toContain('380')
     expect(govde.textContent).toContain('12')
-    expect(govde.textContent).toContain('4.000')
+    expect(govde.textContent).toContain('4000 m³/h')
     for (const ad of ['Nominal debi', 'Isıtma gücü', 'Uyumlu model']) expect(govde.textContent, ad).toContain(ad)
     expect(screen.queryByRole('alert')).toBeNull()
   })

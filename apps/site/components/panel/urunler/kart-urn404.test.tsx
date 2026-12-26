@@ -490,7 +490,7 @@ describe('UK-10 Teknik sekmesi', () => {
     const salt = document.querySelector('[data-pk-salt="teknik"]') as HTMLElement
     expect(salt.textContent).toContain('VentHub kataloğundan gelir; firmada değiştirilmez.')
     expect(salt.textContent).toContain('Hava debisi')
-    expect(salt.textContent).toContain('1.250')
+    expect(salt.textContent).toContain('1250 m3/h') // şablon: binlik ayraç yok
     expect(document.querySelector('[data-teknik-grup]')).toBeNull()
     expect(document.querySelector('[data-bolum="ek-ozellik"]')).toBeNull()
     expect(salt.querySelector('input')).toBeNull()

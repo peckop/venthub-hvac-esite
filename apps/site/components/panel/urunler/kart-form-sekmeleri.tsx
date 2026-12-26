@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
@@ -67,7 +67,8 @@ const DURUMLAR = [
 const bolumler = { display: 'flex', flexDirection: 'column', gap: 'var(--kayit-bolum-ara, var(--bosluk-20))', minWidth: 0 } as const
 
 /** Satış ve fiyat bölümleri: başlık ile kart arası 14 (şablon `gap:var(--bosluk-14)`; Genel bölümlerinde 16). */
-const satisKutusu = { ...kutu, gap: 'var(--bosluk-14)' } as const
+// Şablonda açıklaması olmayan alan (Teslim, En az sipariş, Garanti, Fiyat) 120 px sütunda da etiket + kutu tek satırdır (yüksek 44, kutu taşar); açıklamalı alan alta sarar.
+const satisKutusu = { ...kutu, gap: 'var(--bosluk-14)', '--alan-sar': 'nowrap', '--alan-sar-ac': 'wrap' } as CSSProperties
 
 /** Lojistik ızgarası (şablon `data-urun-lojistik`): en fazla dört sütun, dar ekranda tek. */
 const lojistikIzgarasi = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, var(--kolon-dar)), 1fr))', gap: 'var(--bosluk-12) var(--bosluk-16)', minWidth: 0 } as const
@@ -429,7 +430,7 @@ function Pasif({ ad, metin }: { ad: string; metin: UrunKartiMetni }) {
 function degerYaz(d: TeknikDeger, dil: Dil, evet: string): string {
   if (d.tur === 'evet') return evet
   if (d.tur === 'metin') return d.metin
-  const sayi = new Intl.NumberFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { maximumFractionDigits: 6 }).format(d.sayi)
+  const sayi = new Intl.NumberFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { maximumFractionDigits: 6, useGrouping: false }) /* şablon: binlik ayraç yok (4000 m³/h); yalnız bu kartın biçimi, ortak yardımcı değişmedi */.format(d.sayi)
   return d.birim === null ? sayi : `${sayi} ${d.birim}`
 }
 
