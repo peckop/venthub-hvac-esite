@@ -77,6 +77,13 @@ describe('oturumGorunumuHesapla (saf çekirdek)', () => {
     expect(Array.from(g?.ad ?? '').length).toBeLessThanOrEqual(120)
     expect(g?.harf).toBe('AV')
   })
+  it('görünmez birleştirici ve Arapça yön işareti atılır; yalnız onlardan oluşan ad yoktur sayılır', () => {
+    const yalniz = oturumGorunumuHesapla(cerezMetni(oturumNesnesi({ id: 'k', user_metadata: { full_name: '\u2060\u00ad\u061c' } })), ANAHTAR)
+    expect(yalniz?.ad).toBeUndefined()
+    const karisik = oturumGorunumuHesapla(cerezMetni(oturumNesnesi({ id: 'k', user_metadata: { full_name: '\u061cAli\u2060 Veli' } })), ANAHTAR)
+    expect(karisik?.ad).toBe('Ali Veli')
+    expect(karisik?.harf).toBe('AV')
+  })
 })
 
 beforeEach(() => {

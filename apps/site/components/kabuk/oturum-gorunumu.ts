@@ -76,7 +76,10 @@ function alan(nesne: unknown, ad: string): unknown {
 
 /** Görünen adda tutulmayan karakter: denetim karakterleri, çift yönlü yazım ve sıfır genişlikli işaretler. */
 function atilacakMi(kod: number): boolean {
-  return kod <= 0x1f || (kod >= 0x7f && kod <= 0x9f) || (kod >= 0x200b && kod <= 0x200f) || (kod >= 0x2028 && kod <= 0x202e) || (kod >= 0x2066 && kod <= 0x2069)
+  return (
+    kod <= 0x1f || (kod >= 0x7f && kod <= 0x9f) || kod === 0xad || kod === 0x61c || (kod >= 0x200b && kod <= 0x200f) ||
+    (kod >= 0x2028 && kod <= 0x202e) || (kod >= 0x2060 && kod <= 0x2069) || kod === 0xfeff
+  )
 }
 
 /** Atılacak karakterleri boşluğa çevirir, boşlukları sadeleştirir, uzunluğu sınırlar; boşsa `null`. */
