@@ -150,7 +150,7 @@ export function KarsilastirGovdesi({
     { ad: metin.baslik },
   ]
   const govde = (
-      <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)', ...(mobil || katman ? {} : { paddingBottom: 'var(--bosluk-44)' }) }}>
+      <div className="flex flex-col" style={{ gap: 'var(--bosluk-22)', ...(mobil || katman ? {} : { paddingBottom: 'var(--bosluk-44)' }) }}>
         {/* 375'te +9 px üst boşluk (kabul turu A): telefonda şerit bölümsüz ve geri bağlantısız çizilmez (null), ama bu sarmalayıcı yine sütun
             boşluğunu (20 px) tüketiyordu; prototipte sayfa kapağı doğrudan içerik üstünde başlar. Telefonda sarmalayıcı hiç çizilmez. */}
         {mobil || katman ? null : (
