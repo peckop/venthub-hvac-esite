@@ -157,10 +157,11 @@
 }
 /* STS-92: A4 belge önizlemesi. Yükseklik prototiptedir (80vh); yalnız dikey kayar, kâğıt kabın genişliğine sığdırılır (BelgeOnizle, zoom). */
 [data-teklif-onay] .to-belge {
-  height: 80vh; /* prototip iframe'i 80vh YAZAR ama çalışırken belge içeriğinin yüksekliğine kurar (postMessage `vh-belge-boy`, en az 600; iki genişlikte de 1100 ölçüldü): sabit bir tasarım değeri değil, belge sayfasının iç yüksekliği; sitede belge gömülü ve genişliğe sığdırılır, bu yüzden 80vh (STS-92) kalır, 1100 px yazılmaz */
+  /* STS-142 (TASARIM kararı): belge İÇERİK BOYUNDADIR. Prototip iframe'i `vh-belge-boy` postMessage ile içerik yüksekliğine kurar (en az 600). Sitede belge iframe değil, doğrudan gömülüdür (BelgeOnizle, tur+veri): kendi içeriğiyle zaten aynı elemandadır, mesaj gerekmez; kutu `height: auto` ile içeriği izler (genişlik değişince zoom yeniden ölçer). Alt sınır 600 = 7,5 x 80 (token yok, geçici); üst sınır yok, çünkü içerik yüksekliği zaten belgenin kendisidir. */
+  height: auto;
+  min-height: calc(var(--bosluk-80) * 7.5);
   border-radius: var(--radius-kart); /* prototip iframe köşesi 16 */
   overflow-x: hidden;
-  overflow-y: auto;
   background: hsl(var(--surface-inset));
 }
 /* STS-105 K5: yazdırmada belge kutusu 80vh kayan kutu değildir; belgenin TAMAMI basılır (toplam ve koşullar kesilmez). */
