@@ -6,10 +6,10 @@
 const ZAMAN_DILIMI = 'Europe/Istanbul'
 const bicimleyici = new Intl.DateTimeFormat('en-GB', { timeZone: ZAMAN_DILIMI, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
-/** Prototip biçimi `GG.AA.YYYY SS:DD` (işletme saat dilimi; sunucu ve istemci aynı metni üretir). Geçersiz girdi boş metin verir. */
+/** Prototip biçimi `GG.AA.YYYY SS:DD` (işletme saat dilimi; sunucu ve istemci aynı metni üretir). Geçersiz girdi "—" verir. */
 export function gunlukZamani(iso: string): string {
   const t = new Date(iso)
-  if (Number.isNaN(t.getTime())) return ''
+  if (Number.isNaN(t.getTime())) return '—'
   const p = Object.fromEntries(bicimleyici.formatToParts(t).map((x) => [x.type, x.value]))
   return `${p.day}.${p.month}.${p.year} ${p.hour}:${p.minute}`
 }

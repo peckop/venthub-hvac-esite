@@ -107,17 +107,26 @@ export function degisimleriCikar(r: Record<string, unknown>, tablo: string | nul
   return sonuc
 }
 
-/** Bozuk satır bütün sonucu `null` yapar. Tablo ve eylem adı teknik ad desenine uymazsa `null` ("—"); satır kimliği yalnız UUID ise taşınır. */
+/**
+ * Yanıt dizi değilse `null` (ölçülemedi). TEK bozuk satır bütün günlüğü düşürmez: zamanı ya da metni okunamayan alan "—" olur (`at` boş dize → ekranda "—", tablo/eylem `null`, actor `null` = Bilinmiyor),
+ * nesne olmayan satır tamamen boş "—" satırıdır, kimliği olmayan satıra sıra numarasından kimlik verilir. Tablo ve eylem adı teknik ad desenine uymazsa
+ * `null` ("—"); satır kimliği yalnız UUID ise taşınır.
+ */
 export function gunluguCoz(ham: unknown): readonly GunlukKaydi[] | null {
   if (!Array.isArray(ham)) return null
   const sonuc: GunlukKaydi[] = []
+  let sira = 0
   for (const r of ham as unknown[]) {
-    if (!nesneMi(r)) return null
-    if (!bosDegil(r.id) || !bosDegil(r.at) || !bosDegil(r.table_name) || !bosDegil(r.action) || !metinYaDaNull(r.actor) || !metinYaDaNull(r.row_pk)) return null
-    const tablo = TEKNIK_AD.test(r.table_name) ? r.table_name : null
-    const eylem = TEKNIK_AD.test(r.action) ? r.action : null
-    const pk = r.row_pk === '' ? null : r.row_pk
-    sonuc.push({ id: r.id, at: r.at, actor: r.actor === '' ? null : r.actor, tablo, satir: pk !== null && UUID.test(pk) ? pk : null, satirVar: pk !== null, eylem, degisimler: degisimleriCikar(r, tablo) })
+    sira += 1
+    if (!nesneMi(r)) {
+      sonuc.push({ id: `bozuk-${sira}`, at: '', actor: null, tablo: null, satir: null, satirVar: false, eylem: null, degisimler: [] })
+      continue
+    }
+    const tablo = bosDegil(r.table_name) && TEKNIK_AD.test(r.table_name) ? r.table_name : null
+    const eylem = bosDegil(r.action) && TEKNIK_AD.test(r.action) ? r.action : null
+    const pk = metinYaDaNull(r.row_pk) && r.row_pk !== '' ? r.row_pk : null
+    const actor = metinYaDaNull(r.actor) && r.actor !== '' ? r.actor : null
+    sonuc.push({ id: bosDegil(r.id) ? r.id : `bozuk-${sira}`, at: bosDegil(r.at) ? r.at : '', actor, tablo, satir: pk !== null && UUID.test(pk) ? pk : null, satirVar: pk !== null, eylem, degisimler: degisimleriCikar(r, tablo) })
   }
   return sonuc
 }

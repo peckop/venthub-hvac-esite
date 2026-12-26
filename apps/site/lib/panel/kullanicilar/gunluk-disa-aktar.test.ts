@@ -118,8 +118,15 @@ describe('gunlukDisaAktar: iz önce, dosya sonra', () => {
     expect('icerik' in s).toBe(false)
   })
 
-  it('günlük okunamazsa (sunucu hatası, bozuk satır, dizi olmayan yanıt) iz YAZILMAZ ve dosya yok', async () => {
-    const bozuklar: YanitUretici[] = [{ kod: 'XX000', durum: 500 }, [{ id: 'g1' }], true]
+  it('tek bozuk satır dışa aktarımı düşürmez: satır "—" alanlarla dosyaya girer, iz yazılır', async () => {
+    const { istemci, istekler } = kur({ gunluk: [{ id: 'g1' }] })
+    const s = await gunlukDisaAktar(istemci, temel)
+    expect(s.ok).toBe(true)
+    expect(izler(istekler)).toHaveLength(1)
+  })
+
+  it('günlük okunamazsa (sunucu hatası, dizi olmayan yanıt) iz YAZILMAZ ve dosya yok', async () => {
+    const bozuklar: YanitUretici[] = [{ kod: 'XX000', durum: 500 }, true]
     for (const gunluk of bozuklar) {
       const { istemci, istekler } = kur({ gunluk })
       const s = await gunlukDisaAktar(istemci, temel)
