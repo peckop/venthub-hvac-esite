@@ -55,7 +55,8 @@ export const ALAN_MODUL: Readonly<Record<string, readonly string[]>> = {
 const BAYRAK_EYLEMI: Readonly<Record<Bayrak, string>> = { g: 'gor', e: 'ekle', d: 'degistir', s: 'sil' }
 
 /**
- * SİSTEM rolünün bir alandaki yetkisi, veritabanındaki kararla AYNI kuraldan türer (`erp_yetki_ic`, baseline:3475-3553, sistem kolu satır 3532):
+ * SİSTEM rolünün bir alandaki yetkisi, veritabanındaki rol kuralından türer; yalnız GÖRÜNTÜDÜR (kiracının modül aboneliği `tenant_modules` ve
+ * `erp_yetki_alan_k`'nın yalnız `satis` modülüne baktığı alanlar burada hesaba katılmaz, bazı hücreler fazla yetki gösterebilir) (`erp_yetki_ic`, baseline:3475-3553, sistem kolu satır 3532):
  * `modül ∈ tenant_roles.moduller VE eylem ∈ tenant_roles.eylemler`. Bir alan birden çok modüle eşliyse (`erp_alan_modul_mu`) modüllerden biri yeter
  * (firma kolundaki `exists` ile aynı anlam). Hiçbir bayrak açık değilse `undefined`.
  */

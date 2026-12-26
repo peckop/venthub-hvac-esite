@@ -106,6 +106,8 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
       router.refresh()
     } catch {
       setHata(metin.hata.ag)
+      // Sıralı yazımın ortasında bağlantı kopmuş olabilir: sunucudaki gerçek roller yeniden okunur.
+      router.refresh()
     } finally {
       surer.current = false
       setBekliyor(false)
@@ -168,7 +170,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
             [metin.kayitSutunu, s.kayit],
           ],
           govde: s.degistirilebilir ? (
-            <RolDegistir key={s.rol} uyeId={s.id} mevcutRol={s.rol} secenekler={secenekler} metin={metin.rol} eylem={rolEylemi} />
+            <RolDegistir key={`${s.id}:${s.rol}`} uyeId={s.id} mevcutRol={s.rol} secenekler={secenekler} metin={metin.rol} eylem={rolEylemi} />
           ) : (
             <p style={{ margin: 0 }}>{metin.secKapali}</p>
           ),
