@@ -101,6 +101,9 @@ describe('site bilgileri sayfası: içerik', () => {
     expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Değişiklikleri geri al' })).toBeNull()
     expect(document.querySelector('[data-panel-kayit]')).toBeNull()
+    // Prototipte Mağaza sekmelerinde kırıntı ve geri oku yok (yalnız Firma bilgileri kırıntılı).
+    expect(screen.queryByRole('link', { name: /^Geri/ })).toBeNull()
+    expect(screen.queryByText('Ana sayfa /')).toBeNull()
     expect((document.querySelector('[data-magaza-ekrani]') as HTMLElement).style.maxWidth).toBe('var(--ayar-sayfa, none)')
   })
 })

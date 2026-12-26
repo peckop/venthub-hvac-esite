@@ -152,6 +152,20 @@ describe('Firma bilgileri formu: çizim', () => {
     }
   })
 
+  it('banka bağlantısı telefonda 44 dokunma hedefi (dolgusuz, kenarsız); masaüstünde varsayılan boy kalır', () => {
+    const genislik = (px: number): void => void Object.defineProperty(window, 'innerWidth', { configurable: true, value: px })
+    genislik(375)
+    ac(dolu)
+    const dar = within(document.querySelector('section#banka-belge') as HTMLElement).getByRole('button', { name: 'Banka hesabı ekle' })
+    expect(dar.style.minHeight).toBe('var(--hedef-min)')
+    cleanup()
+    genislik(1366)
+    ac(dolu)
+    const genis = within(document.querySelector('section#banka-belge') as HTMLElement).getByRole('button', { name: 'Banka hesabı ekle' })
+    expect(genis.style.minHeight).not.toBe('var(--hedef-min)')
+    genislik(1024)
+  })
+
   it('para ve dönem: seçili para birimi ve mali yıl başı (MA-8)', () => {
     ac({ ...dolu, paraBirimi: 'EUR', maliYilBasi: 4 })
     expect(within(screen.getByRole('radiogroup', { name: 'Firma para birimi' })).getByRole('radio', { checked: true }).textContent).toContain('EUR')
@@ -390,9 +404,10 @@ describe('Ayar kabuğu (okuma kipi)', () => {
       const baglanti = within(satir).getByRole('link')
       expect(baglanti.getAttribute('href')).toBe('/tr/panel')
       expect(baglanti.textContent).toBe('Ana sayfa /')
+      expect(baglanti.getAttribute('aria-label')).toBe('Geri: Ana sayfa')
       const h1 = within(satir).getByRole('heading', { level: 1 })
       expect(baglanti.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(within(satir).queryByLabelText(/^Geri/)).toBeNull()
+      expect(within(satir).queryByText('‹')).toBeNull()
       expect(satir.contains(screen.getByText('Alt yazı'))).toBe(false)
       expect(satir.parentElement?.contains(screen.getByText('Alt yazı'))).toBe(true)
     })
@@ -409,6 +424,10 @@ describe('Ayar kabuğu (okuma kipi)', () => {
       expect(geri.textContent).toBe('‹')
       expect(screen.queryByText('Ana sayfa /')).toBeNull()
       expect(geri.compareDocumentPosition(screen.getByRole('heading', { level: 1 })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // Prototip: alt yazı okla yan yana TEK blokta, başlığın altında (başlık satırının içinde).
+      const satir = document.querySelector('[data-ayar-baslik]') as HTMLElement
+      expect(satir.contains(screen.getByText('Alt yazı'))).toBe(true)
+      expect(screen.getByRole('heading', { level: 1 }).parentElement?.contains(screen.getByText('Alt yazı'))).toBe(true)
     })
 
     it('kırıntı verilmezse bağlantı çizilmez (başlık tek başına)', () => {

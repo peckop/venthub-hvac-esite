@@ -96,16 +96,17 @@ export function AyarKabugu({ baslik, alt, kirinti, sayfa, metin, kayit, children
               <span aria-hidden="true">‹</span>
             </a>
           ) : (
-            <a href={kirinti.adres} style={{ ...KIRINTI_YAZISI, flex: 'none', marginInlineEnd: 'var(--bosluk-6)', borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--text-strong))', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+            <a href={kirinti.adres} aria-label={kirinti.geriAd} style={{ ...KIRINTI_YAZISI, flex: 'none', marginInlineEnd: 'var(--bosluk-6)', borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--text-strong))', textDecoration: 'none', whiteSpace: 'nowrap' }}>
               {kirinti.ad}
               <span aria-hidden="true"> /</span>
             </a>
           )}
-          <div style={{ flex: dar ? '0 1 auto' : '1 1 0', minWidth: 0 }}>
-            <PageTitle baslik={baslik} mobil={dar} />
+          {/* Telefonda alt yazı okla AYNI blokta, başlığın altındadır (prototip: ok x6, blok x54, `items-center`); masaüstünde başlık satırının altında soldan başlar. */}
+          <div style={{ flex: '1 1 0', minWidth: 0 }}>
+            <PageTitle baslik={baslik} mobil={dar} alt={dar && alt !== '' ? alt : undefined} />
           </div>
         </div>
-        {alt === '' ? null : (
+        {dar || alt === '' ? null : (
           <p style={{ margin: 0, marginTop: 'var(--bosluk-6)', maxWidth: '68ch', fontSize: 'var(--size-body)', lineHeight: 1.55, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</p>
         )}
       </div>

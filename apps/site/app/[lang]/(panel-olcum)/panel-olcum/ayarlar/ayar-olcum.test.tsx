@@ -65,16 +65,22 @@ describe('ölçüm yolu ayar ekranları (TSR-288)', () => {
     expect(document.activeElement).toBe(telefon)
   })
 
-  it.each([
-    ['ayarlar/firma', () => PanelOlcumFirma({ params })],
-    ['ayarlar/odeme-kargo', () => PanelOlcumOdemeKargo({ params })],
-    ['ayarlar/yasal', () => PanelOlcumYasal({ params })],
-    ['ayarlar/site-bilgileri', () => PanelOlcumSiteBilgileri({ params })],
-  ])('%s: başlıkla aynı satırda "Ana sayfa /" ölçüm yolunun ana sayfasına gider', async (_ad, sayfa) => {
-    render(await coz(await sayfa()))
+  it('ayarlar/firma: başlıkla aynı satırda "Ana sayfa /" ölçüm yolunun ana sayfasına gider', async () => {
+    render(await coz(await PanelOlcumFirma({ params })))
     const satir = (await screen.findByRole('heading', { level: 1 })).closest('[data-ayar-baslik]') as HTMLElement
     const baglanti = within(satir).getByRole('link')
     expect(baglanti.textContent).toBe('Ana sayfa /')
+    expect(baglanti.getAttribute('aria-label')).toBe('Geri: Ana sayfa')
     expect(baglanti.getAttribute('href')).toBe('/tr/panel-olcum')
+  })
+
+  it.each([
+    ['ayarlar/odeme-kargo', () => PanelOlcumOdemeKargo({ params })],
+    ['ayarlar/yasal', () => PanelOlcumYasal({ params })],
+    ['ayarlar/site-bilgileri', () => PanelOlcumSiteBilgileri({ params })],
+  ])('%s: Mağaza sekmesinde kırıntı ve geri oku yok (prototip: başlık tek başına)', async (_ad, sayfa) => {
+    render(await coz(await sayfa()))
+    const satir = (await screen.findByRole('heading', { level: 1 })).closest('[data-ayar-baslik]') as HTMLElement
+    expect(within(satir).queryByRole('link')).toBeNull()
   })
 })

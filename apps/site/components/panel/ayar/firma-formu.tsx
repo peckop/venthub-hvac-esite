@@ -11,6 +11,7 @@ import type { Dil } from '@/lib/dil'
 import { E_BELGE_TURLERI, FIRMA_TURLERI, type KunyeEksigi, kunyeEksikleri, PARA_BIRIMLERI } from '@/lib/panel/ayar/firma-okuma'
 import type { FirmaAlanHatasi, FirmaYazilan } from '@/lib/panel/ayar/firma-yazma'
 
+import { useDarEkran } from '../liste/dar-ekran'
 import type { FirmaMetni } from './firma-metin'
 
 /**
@@ -74,7 +75,8 @@ export interface FirmaFormuProps {
 
 export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: FirmaFormuProps): ReactNode {
   const M = (k: string): string => metin[k] ?? ''
-  const sahis = deger.firmaTuru === 'sahis'
+  const dar = useDarEkran()
+  const sahis =deger.firmaTuru === 'sahis'
   const eksik = kunyeEksikleri({ ...deger, logoYolu: null, belgeBankaHesaplari: [] })
   const eksikYazisi = M('ma.fy-kunye-eksik').replace('{a}', eksik.map((e) => M(EKSIK_ANAHTARI[e](sahis))).join(' · '))
   const hataYazisi = (ad: string): string | undefined => {
@@ -196,7 +198,8 @@ export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: Fir
               {M('ma.fy-bankaYok')}
             </p>
             <div style={{ alignSelf: 'flex-start' }}>
-              <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+              {/* Prototip: metin bağlantısı (kenarsız, dolgusuz), `--hedef-min` yükseklik. Telefonda 44 dokunma hedefi; masaüstünde bölüm yüksekliği değişmez. */}
+              <Button tur="cerceveli" disabled aria-disabled="true" title={HAD} style={dar ? { minHeight: 'var(--hedef-min)', padding: 0, border: 0 } : undefined}>
                 {M('ma.fy-bankaGit')}
               </Button>
             </div>
