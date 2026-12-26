@@ -32,8 +32,8 @@ Kaynak: prototip `vitrin/templates/_kart/giris.js` (53 satır) ve `vitrin/templa
 
 ## 2. Davranış kararı
 
-1. **Tetikleyici faktör varlığıdır, rol değil.** Şifre doğru ve `getAuthenticatorAssuranceLevel()` = (`aal1`, nextLevel `aal2`) ise kod adımı. Faktörü olmayan yönetici bugünkü gibi girer (aşama 1 isteğe bağlı). Canlıda panel rollü 3 hesabın doğrulanmış faktörü 0'dır (ölçüldü, ALT-472 notu): **faktör kurulmadan kod adımı canlıda hiç görünmez.**
-2. **Dürüst sınır: aşama 1'de kod adımı güvenlik kazancı getirmez.** Planın tablosu gereği aşama 1'de `panelKarari` değişmez; şifre sonrası oturum `aal1` olarak kurulur ve kapı onu geçirir. Kod adımını atlayıp doğrudan `/panel` adresine giden bir kullanıcı içeri girer. Kazanç aşama 3'te (`aal2` kapısı) gelir. Aşama 1'in değeri akışı, ekranı ve sayaçları üretimde denemektir; bu şartname bunu bilerek böyle yazıyor, "daha güvenli" diye sunulmaz.
+1. **Tetikleyici faktör varlığıdır, rol değil.** Şifre doğru ve `getAuthenticatorAssuranceLevel()` = (`aal1`, nextLevel `aal2`) ise kod adımı. Faktörü olmayan yönetici bugünkü gibi girer (aşama 1 isteğe bağlı). Faktör kurulmadan kod adımı kimseye görünmez; canlı sayımlar ALT-472 kartındadır.
+2. **Aşama 1'de `panelKarari` değişmez.** Asıl kapanış aşama 3'tür (`aal2` kapısı); ayrıntı ALT-472 kartında.
 3. **Kod sonrası sıra:** doğru kod → hesap listesi (`hesapListesiKur`) → tek ise hedef, çok ise `hesap-sec`. `vh-hesap` çerezi kod doğrulanmadan yazılmaz. `next` korunur ve `guvenliHedef`'ten geçer.
 4. **Sayfa:** `/{dil}/auth/kod` (sunucu bileşeni, oturum şart; oturumsuz ya da `aal2` zaten sağlanmışsa girişe/hedefe döner). Yeni rota rota tablosuna (`lib/rota/site-eki.ts`), `e2e/sayfalar.ts`'e (VERI_ISTEYEN_SABLONLAR) ve proxy alt ad tablosuna birlikte girer: ALT-471'de hesap-sec için yaşanan eşlik testi kırmızısı tekrarlanmaz.
 5. **Çıkış** kod adımında da oturumu ve `vh-hesap`'ı siler ("← geri").
@@ -45,15 +45,15 @@ Kaynak: prototip `vitrin/templates/_kart/giris.js` (53 satır) ve `vitrin/templa
 2. Karar sunucuda: istemci "kod doğru" diyemez. `verify` sunucu eyleminden çağrılır; oturum çerezi güncellemesi yalnız başarıda yapılır.
 3. Hatalı kod: oturum `aal1` kalır, sayaç artar, "kalan deneme" gösterilir (`gr.h-kod`); eşikte kilit (`gr.h-kilit`) ve kutular pasif.
 4. Kod eksik/biçimsiz (6 rakam değil): sunucuya gitmeden `gr.h-kod-eksik`; sunucu da aynı kontrolü yapar.
-5. **Sayaç anahtarı:** şifre kilidiyle **aynı e-posta sayacı** (prototip giris.js:14, 45-48 tek `KD` kaydı kullanır) ve ayrıca kullanıcı kimliği anahtarlı kod sayacı (plan aşama 3 koşulu 6: yalnız IP'ye bağlı olmaz). Bellek içi/süreç başına sınır ALT-471'dekiyle aynı bilinen eksiktir. **Karar OPS'un:** tek ortak sayaç mı (prototip), ayrı kod sayacı mı.
+5. **Sayaç anahtarı:** şifre kilidiyle **aynı e-posta sayacı** (prototip giris.js:14, 45-48 tek `KD` kaydı kullanır) ve ayrıca kullanıcı kimliği anahtarlı kod sayacı (plan aşama 3 koşulu 6: yalnız IP'ye bağlı olmaz). Bellek içi/süreç başına sınır ALT-471'dekiyle aynı bilinen eksiktir. **Karar (OPS, 26 Aralık): ikisi birden** (ortak e-posta sayacı ve kullanıcı kimlikli kod sayacı).
 6. Kod doğrulama eylemine `oranSiniri` ayrıca uygulanır (kalıp: hesap-sec 30/15 dk); Supabase challenge/verify sınırı belgeden alınır ve ölçülür.
 7. Yetki `app_metadata`/doğrulanmış kimlikten; `raw_user_meta_data` yasak (kural 12). `aal` okuması tek yerden olur (`panelKarari`'nın yanındaki işlev); ikinci okuma yazılmaz.
 8. Hata yolları: `listFactors`/`challenge` ağ hatası, faktör bulunamadı, faktör doğrulanmamış (yarım kurulum), challenge süresi dolmuş, Supabase 429: hepsi ortak sunucu hatası; giriş **açık bırakılmaz** (aşama 1'de kapı yine açık olduğu için bu, kullanıcıyı kod adımında tutar, panele düşürmez).
 
 ## 4. Bugün olmayan ya da karar gerektiren parçalar
 
-1. **Faktör kurulum ekranı prototipte bulunamadı** (QR, giriş anahtarı, ilk kod): `Giris.dc.html` ve `giris.js` yalnız doğrulama adımını çizer. Kurulum olmadan kod adımı canlıda hiç tetiklenmez. Önce prototipte karşılığı aranır (Hesap/Ayarlar şablonları, ölçülmedi); yoksa TASARIM'dan ayrı şartname gerekir. Bu şartnamenin kapsamı dışındadır.
-2. **"Kod sıfırlama" (giris.js:42, Giris.dc.html:30, 83):** prototipte yeni kod üretir ve "firma yöneticinize iletildi" der. Canlıda karşılığı yoktur: son kullanıcı API'sinde kurtarma kodu yok; yönetici silmesi (`auth.admin.mfa.deleteFactor`) kodda ve belgede **ölçülmedi** (plan aşama 3 koşulu 1). Öneri: düğme dilim 1'de **çizilmez**; yerine yalnız "telefonuma erişemiyorum" metni olmadan bırakılır. Karar TASARIM/OPS'un; uydurma bildirim ("yöneticinize iletildi") yazılmaz.
+1. **Faktör kurulum ekranı prototipte bulunamadı** (QR, giriş anahtarı, ilk kod): `Giris.dc.html` ve `giris.js` yalnız doğrulama adımını çizer. Kurulum olmadan kod adımı tetiklenmez. Önce prototipte karşılığı aranır (Hesap/Ayarlar şablonları, ölçülmedi); yoksa TASARIM'dan ayrı şartname gerekir. Bu şartnamenin kapsamı dışındadır.
+2. **"Kod sıfırlama" (giris.js:42, Giris.dc.html:30, 83):** prototipte yeni kod üretir ve "firma yöneticinize iletildi" der. Canlıda karşılığı yoktur: son kullanıcı API'sinde kurtarma kodu yok; yönetici silmesi (`auth.admin.mfa.deleteFactor`) kodda ve belgede **ölçülmedi** (plan aşama 3 koşulu 1). **Karar (OPS, 26 Aralık): düğme çizilmez.** Uydurma bildirim ("yöneticinize iletildi") yazılmaz.
 3. **Canlı Supabase TOTP ayarı ölçülmedi** (dashboard salt okuma); belge varsayılan açık der. Ölçülmeden kod yazılabilir, canlıda açılmadan önce ölçülür.
 4. **`getClaims` içinde `aal` var mı** ölçülmedi; yoksa `getAuthenticatorAssuranceLevel` (ağ çağrısı) kullanılır. Uygulamadan önce kapatılacak soru.
 5. **Google girişi** kod adımını atlar (aşama 3 öncesi karar; giriş hesap seçimini de atladığı gibi).
@@ -70,6 +70,7 @@ Kaynak: prototip `vitrin/templates/_kart/giris.js` (53 satır) ve `vitrin/templa
 
 - ALTYAPI: `apps/site/lib/yetki/**` (kod eylemi, `aal` okuması, sayaç), `apps/site/app/auth/**`, `auth/kod` sayfası ve eylemi, rota tablosu satırı, proxy eşliği.
 - TASARIM/URUN: altı kutulu bileşenin görünüşü ve ölçümü; adım sütunu metinleri. Tek uygulayıcı; bağımsız doğrulayıcı ve `security-reviewer` okur; `mutasyon-testi` (aşama 3 için plan §5'teki `aal2` karşılaştırması).
+- Durum (OPS, 26 Aralık): kod yazımı başlamaz; kurulum ekranı, kod adımı ve aşama 3 tek iş olarak zorunluluk kararıyla birlikte ele alınır. ALT-472 Beklemede.
 - Bağımlılık: #3975 (hesap seçimi) birleşmeden kod adımı yazılmaz (aynı eylem ve rota dosyaları).
 
 ## 7. Test ölçütleri
@@ -82,4 +83,4 @@ Kaynak: prototip `vitrin/templates/_kart/giris.js` (53 satır) ve `vitrin/templa
 - Oturumsuz `auth/kod`: girişe döner; `next` dış adres denemesi varsayılana düşer.
 - Yapıştırma, Backspace, ok tuşları, otomatik ilerleme (bileşen testi).
 - Rota tablosu, `e2e/sayfalar.ts` ve proxy alt ad eşlik testleri yeşil.
-- Aşama 1'de `panelKarari` değişmediğini sabitleyen test: "şifre doğru, kod yok" hâlâ panele girer (bilerek; aşama 3'te tersine döner).
+- Aşama 1'de `panelKarari` değişmediğini sabitleyen test (aşama 3'te tersine döner; ayrıntı ALT-472 kartında).
