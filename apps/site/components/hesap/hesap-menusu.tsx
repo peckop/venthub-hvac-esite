@@ -29,6 +29,12 @@ export interface HesapMenusuProps {
   cikisHref: string | null
   /** Çizilecek sekmeler ve sırası (`menuSirasi`); verilmezse temel yedi sekme. */
   sekmeler?: readonly HesapSekmesi[]
+  /**
+   * "Yönetim paneli" satırının adresi (Bilgilerim'in altı, AYNI sekmede açılır). Yalnız panel yetkisi olan kişi için verilir: sayfa sunucuda
+   * panelin kendi kapısından (`lib/hesap/yonetim-paneli.ts`) karar verir; verilmezse ya da null ise satır DOM'da hiç yoktur. Bu ipucudur,
+   * yetki vermez (panel rotası kapısını yine çalıştırır). Prototipte aynı yerde "Firma paneli" satırı var; etiket iki tarafta "Yönetim paneli" (STS-142).
+   */
+  yonetimHref?: string | null
 }
 
 const KART: React.CSSProperties = {
@@ -70,7 +76,7 @@ const ROZET_STILI: React.CSSProperties = {
   fontVariantNumeric: 'tabular-nums',
 }
 
-export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekmeler = HESAP_SEKMELERI }: HesapMenusuProps) {
+export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekmeler = HESAP_SEKMELERI, yonetimHref = null }: HesapMenusuProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
   /** `number`: rozet; `null`: okunamadı (rozet "–"); `'istemci'`: tarayıcıdaki teklif listesi; `'yok'`: bu sekmede rozet tasarımda yok. */
   const sayi = (kod: HesapSekmesi): number | null | 'istemci' | 'yok' => {
@@ -129,6 +135,13 @@ export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekm
               </li>
             )
           })}
+          {yonetimHref === null ? null : (
+            <li data-hesap-yonetim="">
+              <a href={yonetimHref} style={SEKME_STILI(false)}>
+                <span>{m('hesap.yonetim-paneli')}</span>
+              </a>
+            </li>
+          )}
         </ul>
       </nav>
       {/* Prototip (A0 satır 12): Çıkış yap menü kartının İÇİNDE değil, kartın altında ayrıdır; menüden 29 px aşağıda (kapsayıcı aralığı 10 px + bu boşluk 19 px). */}

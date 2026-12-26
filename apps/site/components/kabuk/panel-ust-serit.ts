@@ -369,7 +369,7 @@ export function hesapKurucu(args: {
       satir('kisayol', m(metin, 'pn.kisayollar'), 'yardim', () => tusYolla({ key: '?' })),
       satir('yardim', m(metin, 'pn.yardim'), 'yardim', () => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('vh-yardim-tum')) }),
       cikis ? satir('cikis', m(metin, 'pn.cikis'), 'oturum', cikis) : pasif('cikis', 'pn.cikis', 'oturum'),
-      ...(siteHref ? [{ id: 'site', ad: `${m(metin, 'pn.siteyi-gor')} \u2197`, href: siteHref, yeniSekme: true, grup: 'oturum' }] : []),
+      ...(siteHref ? [{ id: 'site', ad: m(metin, 'pn.siteyi-gor'), href: siteHref, grup: 'oturum' }] : []),
     ],
   }
 }

@@ -268,6 +268,7 @@ export const HESAP_EK_ANAHTARLAR = [
   'hesap.cikis.kullanilamaz',
   'hesap.cikis.hata',
   'hesap.cikis.giris',
+  'hesap.yonetim-paneli',
 ] as const
 
 export const HESAP_ANAHTARLARI = [...HESAP_HAZIR_ANAHTARLAR, ...HESAP_EK_ANAHTARLAR] as const

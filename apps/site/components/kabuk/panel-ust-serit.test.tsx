@@ -6,6 +6,7 @@ import { panelCikisi } from './panel-cikis'
 import { panelSimgeleri } from './panel-simge'
 import { aramaKurucu, aramaSayfalari, bildirimKurucu, girisAdresi, hesapKurucu, islerKurucu, normalle, tekKutuKurucu, uygulamaBelirle, uygulamaKurucu, uygulamaSuz, yardimKurucu, yeniGruplari } from './panel-ust-serit'
 import { rotaAdresi } from '@/lib/rota'
+import { useCikisUyarisi } from '@/components/panel/cikis-uyarisi'
 
 const gezinme = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('next/navigation', async (gercek) => ({
@@ -134,7 +135,7 @@ describe('panel üst şeridi: işlev yüzeyleri (masaüstü)', () => {
       T('pn.kisayollar'),
       T('pn.yardim'),
       T('pn.cikis'),
-      `${T('pn.siteyi-gor')} \u2197`,
+      T('pn.siteyi-gor'),
     ])
     expect(T('pn.tablo-ferah')).toBe('Tablolar: ferah')
     // Kullanıcılar ve Firma bilgileri hesap menüsünde yok (Ayarlar merkezinde).
@@ -142,7 +143,7 @@ describe('panel üst şeridi: işlev yüzeyleri (masaüstü)', () => {
     expect(hesapSatirlari().join('|')).not.toContain(T('pn.firma'))
   })
 
-  it('Ayarlar ayar sayfasına gider; Siteyi gör yeni sekmede siteHref adresini açar', () => {
+  it('Ayarlar ayar sayfasına gider; Siteyi gör aynı sekmede siteHref adresini açar, yeni sekme işareti yoktur', () => {
     hesapAc()
     const ayarlar = screen.getByRole('link', { name: T('pn.ayarlar') })
     expect(ayarlar.getAttribute('href')).toBe('/tr/panel/ayarlar/firma')
@@ -151,7 +152,24 @@ describe('panel üst şeridi: işlev yüzeyleri (masaüstü)', () => {
     fireEvent.click(screen.getByRole('button', { name: /ÖK/ }))
     const site = screen.getByRole('link', { name: new RegExp(T('pn.siteyi-gor')) })
     expect(site.getAttribute('href')).toBe('https://ornek.test')
-    expect(site.getAttribute('target')).toBe('_blank')
+    expect(site.hasAttribute('target')).toBe(false)
+    expect(site.hasAttribute('rel')).toBe(false)
+    expect(site.textContent).toBe(T('pn.siteyi-gor'))
+    expect(site.textContent).not.toContain('\u2197')
+  })
+
+  it('kaydedilmemiş değişiklik uyarısı aynı sekmeye giden Siteyi gör bağlantısını yakalar; vazgeçilirse sayfada kalınır', () => {
+    const onay = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    function Ekran() {
+      useCikisUyarisi(true, 'Kaydedilmemiş değişiklik var')
+      return null
+    }
+    render(<>{kabuk(modul({ siteHref: '/tr' }))}<Ekran /></>)
+    fireEvent.click(screen.getByRole('button', { name: /ÖK/ }))
+    const site = screen.getByRole('link', { name: T('pn.siteyi-gor') })
+    expect(fireEvent.click(site)).toBe(false)
+    expect(onay).toHaveBeenCalledTimes(1)
+    onay.mockRestore()
   })
 
   it('Abonelik çizilir, basınca "Henüz açık değil" tostu çıkar, gezinme olmaz', () => {
@@ -403,7 +421,7 @@ describe('hesap satırları (saf)', () => {
       ['kisayol', 'Klavye kısayolları'],
       ['yardim', 'Yardım'],
       ['cikis', T('pn.cikis')],
-      ['site', `${T('pn.siteyi-gor')} \u2197`],
+      ['site', T('pn.siteyi-gor')],
     ])
     expect(sirali(true).satirlar?.find((s) => s.id === 'tablo')?.ad).toBe('Tablolar: sık')
     sirali(false).satirlar?.find((s) => s.id === 'tablo')?.onClick?.({ preventDefault: vi.fn() } as never)
