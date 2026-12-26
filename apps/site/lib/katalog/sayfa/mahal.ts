@@ -126,19 +126,24 @@ export function bolumSeriKumeleri(d: MahalDunyasi): Map<string, BolumSerileri> {
     // KTL-162: (a) etiket boşsa kural_tur'daki serilerin hepsi; (b) etiket doluysa kural_tur ∩ o alanın etiketi (kaynak ayrımı yok); (c) kalem ekler ve çıkarır.
     // İkisi de boşsa kural yoktur: kalemle eklenenler dışında seri gelmez (köprü kuralı YOK, tahmin yok).
     const kural = d.aileler.filter((aile) => turler.has(kategoriKodu(aile)) && (etiketli === null || (etiketler.get(aile.id)?.has(etiketli) ?? false)))
-    // Kararlı sıralama: kural_tur sırası, tür içinde `sira`; `sira` eşitse prototipin mekân sırası (KTL-165), o da yoksa (sira, kod) okuma sırası.
-    const sirali = [...kural].sort(
-      (p, q) =>
-        (turSirasi.get(kategoriKodu(p)) ?? 0) - (turSirasi.get(kategoriKodu(q)) ?? 0) ||
-        p.sira - q.sira ||
-        siraNo(MEKAN_SERI_SIRASI, p.kod) - siraNo(MEKAN_SERI_SIRASI, q.kod),
-    )
+    // URN-410 (prototip `KT.alan`, katalog.js:563-575): `hepsi = [...kural, ...icerik]` dizisi çoktan aza KARARLI sıralanır; eşit model sayısında bu dizinin sırası kalır.
+    // Prototipte hiçbir yerde `sira` yoktur: kural kümesi `kural.tur` sırasıyla, tür içinde `dal.<tür>.aile` (= MEKAN_SERI_SIRASI) sırasıyla kurulur; `icerik` kuralın
+    // DIŞINDA kalanları (tür içi, aynı dizilişle) sonda ekler. DB `katalog_aile.sira` eşitliği BOZMAZ (banyo: Quadro 11 ↔ Ghost 11, DB sırası ters çıkıyordu); yalnız
+    // MEKAN sırasında olmayan seriler arasında en sonda kalır. Kalemi (`icerik`) olan seri, DB'de kural etiketi türetmeyle genişlemiş olsa da, prototipteki gibi
+    // kuralın değil `icerik` kümesinin parçasıdır: kural kümesi yalnız kalemi OLMAYANlardır (Flexo 6 → Four 6 → Vario I 6).
+    const kalemler = ekleKalemleri.get(b.id) ?? []
+    const kalemdeki = new Set(kalemler.map((k) => k.aile_id))
+    const mekanYeri = (aile: KatalogAile): number => siraNo(MEKAN_SERI_SIRASI, aile.kod)
+    const sirali = kural
+      .filter((a) => !kalemdeki.has(a.id))
+      .sort((p, q) => (turSirasi.get(kategoriKodu(p)) ?? 0) - (turSirasi.get(kategoriKodu(q)) ?? 0) || mekanYeri(p) - mekanYeri(q) || p.sira - q.sira)
     const gorulen = new Set(sirali.map((a) => a.id))
-    // Kalemle eklenenler kuralın ardından, kalem sırasıyla (prototip `[...kural, ...icerik]`).
-    const kalemSirasi = (k: KatalogBolumKalemi): number => siraNo(MEKAN_SERI_SIRASI, aileKimlikle.get(k.aile_id)?.kod ?? '')
-    for (const kalem of [...(ekleKalemleri.get(b.id) ?? [])].sort((p, q) => p.sira - q.sira || kalemSirasi(p) - kalemSirasi(q))) {
+    // `icerik` kümesi (kalem sırasıyla, eşitse MEKAN sırası, sonra `sira`): kuralın ardından (prototip `[...kural, ...icerik]`).
+    const icerikSirasi = (k: KatalogBolumKalemi): number => siraNo(MEKAN_SERI_SIRASI, aileKimlikle.get(k.aile_id)?.kod ?? '')
+    for (const kalem of [...kalemler].sort((p, q) => p.sira - q.sira || icerikSirasi(p) - icerikSirasi(q) || (aileKimlikle.get(p.aile_id)?.sira ?? 0) - (aileKimlikle.get(q.aile_id)?.sira ?? 0))) {
       const aile = aileKimlikle.get(kalem.aile_id)
       if (aile === undefined || gorulen.has(aile.id)) continue
+      // Kalemle gelen seri de kural kümesine uymuyorsa (ör. farklı tür) prototipte olduğu gibi yine eklenir; kural kümesine uyanlar zaten yukarıda ayrıldı.
       gorulen.add(aile.id)
       sirali.push(aile)
     }
