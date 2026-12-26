@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   BOS_SUZGEC,
-  TALEP_DURUMLARI,
-  VARSAYILAN_DURUM,
-  durumTohumla,
   SAYFA_BOYUTU,
   VARSAYILAN_SIRA,
   aramaMetni,
@@ -106,28 +103,5 @@ describe('sıralama ve sayfalama', () => {
     expect(sayfala(yuz, 9).sayfa).toBe(3)
     expect(sayfala(yuz, 0).sayfa).toBe(1)
     expect(sayfala([], 5)).toEqual({ sayfa: 1, satirlar: [] })
-  })
-})
-
-describe('durumTohumla (açılış durum süzgeci)', () => {
-  it('sorguda durum yoksa verilen kod yazılır; öteki lk- parametreleri korunur', () => {
-    expect(durumTohumla('', 'alindi')).toBe('lk-s-durum=alindi')
-    const sonuc = new URLSearchParams(durumTohumla('lk-s-tur=teklif&lk-o=tarih%3Aartan', 'alindi'))
-    expect(sonuc.get('lk-s-durum')).toBe('alindi')
-    expect(sonuc.get('lk-s-tur')).toBe('teklif')
-    expect(sonuc.get('lk-o')).toBe('tarih:artan')
-  })
-
-  it('adreste durum varsa sorgu AYNEN döner (adres her şeyden önce gelir)', () => {
-    expect(durumTohumla('lk-s-durum=reddedildi', 'alindi')).toBe('lk-s-durum=reddedildi')
-  })
-
-  it('boş değerli durum parametresi "yok" sayılır', () => {
-    expect(durumTohumla('lk-s-durum=', 'kapandi')).toBe('lk-s-durum=kapandi')
-  })
-
-  it('varsayılan durum "Yeni" (alindi) ve geçerli durum kümesindedir', () => {
-    expect(VARSAYILAN_DURUM).toBe('alindi')
-    expect(TALEP_DURUMLARI).toContain(VARSAYILAN_DURUM)
   })
 })
