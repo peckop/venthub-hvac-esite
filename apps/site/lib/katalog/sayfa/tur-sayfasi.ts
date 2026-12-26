@@ -255,12 +255,19 @@ export function turModeli(
   return satir
 }
 
-/** Varsayılan sıra: debi artan (DS liste varsayılanı), değeri olmayan sonda; eşitlikte SKU (kararlı sıra). */
+/**
+ * Varsayılan sıra (prototip `katalog.js` `modeller()`, Recep 10-27): sütun değeri çok olan model önce, eksik değerliler sona; eşitlikte veri sırası =
+ * önce serinin girdideki sırası (`d.aile`: `tur_sira`), sonra SKU. Kullanıcı bir sütunu sıralayınca bu sıra yerini ona bırakır (DS liste).
+ */
 export function turSirala(modeller: readonly TurModeli[]): TurModeli[] {
+  const seriSirasi = new Map<string, number>()
+  for (const m of modeller) if (!seriSirasi.has(m.seriSlug)) seriSirasi.set(m.seriSlug, seriSirasi.size)
+  const dolu = (m: TurModeli): number => m.degerler.filter((d) => d.v !== null).length
   return [...modeller].sort((a, b) => {
-    if (a.debi === null && b.debi !== null) return 1
-    if (a.debi !== null && b.debi === null) return -1
-    if (a.debi !== null && b.debi !== null && a.debi !== b.debi) return a.debi - b.debi
+    const fark = dolu(b) - dolu(a)
+    if (fark !== 0) return fark
+    const seriFarki = (seriSirasi.get(a.seriSlug) ?? 0) - (seriSirasi.get(b.seriSlug) ?? 0)
+    if (seriFarki !== 0) return seriFarki
     return a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0
   })
 }
