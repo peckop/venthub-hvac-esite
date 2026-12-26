@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -54,7 +54,9 @@ describe('Ölçüm yolu › Ürün ilişkileri', () => {
   it('?bos=1: canlıdaki boş hâl (liste yok, süzgeç yok, beş kart 0); hata ya da yetkisiz değil', async () => {
     await ac({ bos: '1' })
     expect(screen.getByText('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')).toBeTruthy()
-    expect(screen.queryByRole('complementary', { name: 'Süzgeç' })).toBeNull()
+    // Boş hâlde de ray çizilir (prototip: yalnız İndir bloğu) ama süzgeç bloğu (İlişki, Ürün) yoktur.
+    const ray = screen.getByRole('complementary', { name: 'Süzgeç' })
+    expect(within(ray).queryByRole('heading', { name: 'İlişki' })).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
     const sayilar = Array.from(document.querySelectorAll('[data-iliski-sayi]')).map((e) => e.textContent)
     expect(sayilar).toEqual(Array<string>(5).fill('0 ilişki'))

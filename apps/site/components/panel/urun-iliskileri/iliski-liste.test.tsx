@@ -166,23 +166,28 @@ describe('IliskiListe', () => {
     expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/KLP-2')
   })
 
-  it('ÜI-5: boş hâlde süzgeç rayı çizilmez; dolu hâlde çizilir (ray adı "Süzgeç")', () => {
+  it('ÜI-5: süzgeç rayı masaüstünde boş hâlde de çizilir (prototip: yalnız İndir bloğu, süzgeç bloğu yok); dolu hâlde süzgeç blokları da gelir (ray adı "Süzgeç")', () => {
     ac({ durum: 'bos', satirlar: [], sayimlarYok: true })
-    expect(screen.queryByRole('complementary', { name: 'Süzgeç' })).toBeNull()
+    const bosRay = screen.getByRole('complementary', { name: 'Süzgeç' })
+    expect(within(bosRay).queryByRole('heading', { name: 'İlişki' })).toBeNull()
+    expect(within(bosRay).getByRole('heading', { name: 'İndir' })).toBeTruthy()
+    expect(within(bosRay).queryByRole('heading', { name: 'Görünüm' })).toBeNull()
+    // Dışa aktarma yuvası yok: İndir öğesi devre dışı kalır (uydurma dosya verilmez).
+    expect((within(bosRay).getByText(/Excel/) as HTMLElement).closest('button')?.hasAttribute('disabled') ?? true).toBe(true)
     cleanup()
     ac()
-    expect(screen.getByRole('complementary', { name: 'Süzgeç' })).toBeTruthy()
+    const doluRay = screen.getByRole('complementary', { name: 'Süzgeç' })
+    expect(within(doluRay).getByRole('heading', { name: 'İlişki' })).toBeTruthy()
   })
 
-  it('ÜI-5 (yan yana ölçüm): süzgeç yokken tablo bütün genişliği alır (data-rail-yok + prototip kuralı); araç çubuğunda Tablo/Kart anahtarı yoktur', () => {
+  it('ÜI-5 (yan yana ölçüm): ızgara kuralı kalktı (boş hâlde ray tablonun yanında); araç çubuğunda Tablo/Kart anahtarı yoktur', () => {
     ac({ durum: 'bos', satirlar: [], sayimlarYok: true })
-    expect(document.querySelector('[data-liste-kalip="urun-iliski"]')?.getAttribute('data-rail-yok')).toBe('evet')
-    expect(document.querySelector('style')?.textContent).toContain('data-rail-yok="evet"] .vh-liste-yan>.vh-liste-yan-ic{grid-column:1/-1}')
+    expect(document.querySelector('[data-rail-yok]')).toBeNull()
+    expect(document.querySelector('style')?.textContent ?? '').not.toContain('data-rail-yok')
     expect(screen.queryByRole('radio', { name: 'Kart' })).toBeNull()
     expect(screen.queryByText('Kart')).toBeNull()
     cleanup()
     ac()
-    expect(document.querySelector('[data-liste-kalip="urun-iliski"]')?.getAttribute('data-rail-yok')).toBe('hayir')
     expect(screen.queryByText('Kart')).toBeNull()
   })
 

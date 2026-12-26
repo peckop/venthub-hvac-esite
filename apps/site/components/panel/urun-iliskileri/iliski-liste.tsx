@@ -33,8 +33,6 @@ export interface IliskiListeProps {
   durumMetni?: string
 }
 
-/** Prototip kuralı (PanelUrunIliski.dc.html :13): süzgeç sütunu yokken tablo bütün genişliği alır (sütun çizilmese de ızgara iki sütundur, tablo 172 px kalırdı). */
-const RAIL_YOK_KURALI = '[data-liste-kalip="urun-iliski"][data-rail-yok="evet"] .vh-liste-yan>.vh-liste-yan-ic{grid-column:1/-1}'
 const KOK_STILI = { display: "flex", flexDirection: "column", flex: "1 0 auto" } as const
 
 export function IliskiListe(p: IliskiListeProps) {
@@ -77,11 +75,8 @@ export function IliskiListe(p: IliskiListeProps) {
   const turSecenekleri =
     p.sayimlar === null || p.sayimlar.toplam === 0 ? [] : ILISKI_TURLERI.map((t) => ({ deger: t, ad: turAdi(t), n: p.sayimlar?.tur[t] ?? 0 }))
 
-  const suzgecVar = turSecenekleri.length > 0 || p.urunSecenekleri.length > 0
-
   return (
-    <div data-liste-kalip="urun-iliski" data-rail-yok={suzgecVar ? 'hayir' : 'evet'} style={KOK_STILI}>
-      <style>{RAIL_YOK_KURALI}</style>
+    <div data-liste-kalip="urun-iliski" style={KOK_STILI}>
       <SunucuListe<IliskiListeSatiri>
       ad="urun-iliskileri"
       etiket={M('pn.k-iliski')}
@@ -106,7 +101,12 @@ export function IliskiListe(p: IliskiListeProps) {
       yuklenme={p.durum === 'yetkisiz' ? 'yetkisiz' : p.durum === 'olculemedi' ? 'hata' : 'hazir'}
       onYenidenDene={() => router.refresh()}
       durumMetni={p.durumMetni}
-      kapat={{ gorunum: 'Prototipte (PanelUrunIliski.dc.html) Tablo/Kart anahtarı yok' }}
+      // Süzgeç rayı masaüstünde HER ZAMAN çizilir (prototip PanelUrunIliski ölçümü 26 Aralık: boş hâlde de yalnız "İndir" bloğu; tablo x205). Görünüm bloğu prototipte yoktur, bu yüzden
+      // `ray` değil `ekBloklar`. Dışa aktarma yuvası yok (iz yazan sunucu eylemi yok): Excel öğesi devre dışı "Henüz açık değil" kalır.
+      ekBloklar={[{ id: '__indir', baslik: M('ds.belge-indir'), ogeler: [{ ad: M('liste.excel'), disabled: true, ipucu: M('pu.henuz-acik-degil') }] }]}
+      // Telefonda kayıt sayısı alt yazının altında solda (prototip PanelShell `durum`).
+      durumYeri="baslik"
+      kapat={{ disaAktar: 'Sunucu kipinde dosya yalnız iz yazan dışa aktarma yuvasından verilir (ALT-476); bu ekranda yuva yok', gorunum: 'Prototipte (PanelUrunIliski.dc.html) Tablo/Kart anahtarı yok' }}
     />
     </div>
   )
