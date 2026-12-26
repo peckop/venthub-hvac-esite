@@ -358,13 +358,14 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           </section>
         )}
         {veri.egri.length === 0 ? null : (
-          <section id={bolumKimligi.egri} data-bolum="" style={BOLUM_STILI}>
+          // URN-410: prototip k-egri başlık ile gövde arası `--bolum-ic` (16 px); düz blokta boşluk yoktu (-16).
+          <section id={bolumKimligi.egri} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }}>
             <SectionHeading baslik={s['t.fan-egrisi']} />
             <ModelEgri dil={dil} {...(veri.cap === undefined ? {} : { cap: veri.cap })} kademeler={veri.egri} metin={egriMetni(dil)} />
           </section>
         )}
         {veri.ses === null ? null : (
-          <section id={bolumKimligi.ses} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip k-ses `gap:var(--bolum-ic)`; Lp ve Lw blokları da aynı jeton */ }}>
+          <section id={bolumKimligi.ses} data-bolum="" style={{ ...BOLUM_STILI, ...(veri.ses.emisHizlari.length === 1 ? {} : { paddingBottom: 'var(--bolum-ic)' } /* URN-410: prototipte not satırı boş da olsa akışta kalır (+16); tek hızlı modelde not zaten çizilir */), display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip k-ses `gap:var(--bolum-ic)`; Lp ve Lw blokları da aynı jeton */ }}>
             <SectionHeading baslik={s['t.ses']} />
             {veri.ses.emisHizlari.length === 0 ? null : (
               <ModelSes

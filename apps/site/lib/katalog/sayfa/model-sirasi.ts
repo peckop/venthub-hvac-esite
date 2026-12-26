@@ -1,4 +1,4 @@
-import { MEKAN_SERI_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
+import { GENEL_SERI_SIRASI, MEKAN_SERI_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
 
 /**
  * URN-417: tür sayfası, arama ve marka sayfasının TEK sıra kuralı (prototip `KT.modeller`, katalog.js:372 ve seri listeleri). Eşitlik hiçbir yerde SKU ya da okuma
@@ -30,13 +30,21 @@ export function turModelleriniSirala<T>(modeller: readonly T[], oku: (m: T) => T
 }
 
 /**
- * Seri listesi sırası (marka sayfası, arama): model sayısı çoktan aza; eşitlikte serinin mekân sırası, sonra girdi sırası. Eşit sayılı seriler artık okuma sırasıyla
- * değil prototipin sırasıyla dizilir (Vortice konut, 10 model: Punto Evo, Vario, Press).
+ * Seri listesi sırası: model sayısı çoktan aza; eşitlikte serinin prototip sırası, sonra girdi sırası. Sıra tablosu çağıranın seçimidir: marka sayfası prototipte
+ * `Object.keys(kt.aile)` yani GENEL sırayı kullanır (Marka.dc.html:54-61); tür sayfası ve arama MEKAN sırasını (varsayılan).
  */
-export function serileriSirala<T>(seriler: readonly T[], oku: (s: T) => { kod: string | undefined; modelSayisi: number }): T[] {
+export function serileriSirala<T>(
+  seriler: readonly T[],
+  oku: (s: T) => { kod: string | undefined; modelSayisi: number },
+  sira: ReadonlyMap<string, number> = MEKAN_SERI_SIRASI,
+): T[] {
   return seriler
     .map((s, i) => ({ s, i, ...oku(s) }))
-    .map((x) => ({ ...x, yer: siraNo(MEKAN_SERI_SIRASI, x.kod ?? '') }))
+    .map((x) => ({ ...x, yer: siraNo(sira, x.kod ?? '') }))
     .sort((a, b) => b.modelSayisi - a.modelSayisi || a.yer - b.yer || a.i - b.i)
     .map((x) => x.s)
 }
+
+/** Marka sayfasının seri sırası: `serileriSirala` + GENEL sıra (prototip marka sayfası). */
+export const markaSerileriniSirala = <T>(seriler: readonly T[], oku: (s: T) => { kod: string | undefined; modelSayisi: number }): T[] =>
+  serileriSirala(seriler, oku, GENEL_SERI_SIRASI)

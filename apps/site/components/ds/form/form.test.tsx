@@ -128,6 +128,22 @@ describe('FileField', () => {
     expect(screen.getByText('Dosya ekle')).toBeTruthy()
     expect((await axe(container)).violations).toEqual([])
   })
+
+  it('TSR-263: düğme ölçüsü prototip DS FileField ile aynı jetonlarda (yükseklik, dolgu, yazı, artı simgesi 16 px); sabit px yok', () => {
+    const { container } = render(<FileField dugme="Dosya seç" />)
+    const etiket = container.querySelector('label')
+    const bicem = etiket?.getAttribute('style') ?? ''
+    expect(bicem).toContain('min-height: var(--hedef-min)')
+    expect(bicem).toContain('padding: 0 var(--bosluk-18)')
+    expect(bicem).toContain('font-size: var(--size-body-small)')
+    expect(bicem).toContain('gap: var(--bosluk-8)')
+    expect(bicem).toContain('border: var(--cizgi-ince) solid')
+    expect(bicem).not.toMatch(/\d+px/)
+    const simge = etiket?.querySelector('svg')
+    expect(simge?.getAttribute('width')).toBe('16')
+    expect(simge?.getAttribute('height')).toBe('16')
+    expect(etiket?.querySelector('input[type="file"]')).toBeTruthy()
+  })
 })
 
 describe('FormAdimlar ve FormFrame', () => {
