@@ -213,6 +213,11 @@ export interface BantAyari {
   sayac?: number
   /** Alt bilgide ve mobil menüde "Çerez tercihleri" tetikleyicisi (sayfada `CerezBandi` varsa). */
   cerezTercihi?: boolean
+  /**
+   * Oturum çerezinin adı (`sb-<proje>-auth-token`, adres ortamdan türetilir). TARAYICIDA hesap simgesinin baş harfini okumak içindir:
+   * vitrin sayfaları statik kalır, sunucu kimlik sormaz. Yoksa (ortam kurulu değil) hesap simgesi hep insan simgesidir. Yetki vermez.
+   */
+  oturumAnahtari?: string
 }
 
 /** Kimliğin adresi; verilmediyse `undefined` (adres uydurulmaz). */

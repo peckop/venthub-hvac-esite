@@ -60,10 +60,77 @@ describe('komsuTablosuKur', () => {
     expect(t.kolonlar.map((k) => k.kisa)).toEqual(['Ø100', '160', '160 T'])
   })
 
-  it('seri TAM adı verilince kısa ad değil tam ad sözcükleri atılır: kısa ad ile "Ø150 CA Q MD" değil, tam "CA Q MD Sessiz Kanal Fanları" ile "Ø150 Q" (TSR-292)', () => {
-    const ks = [komsu('A', 'CA 150 MD', 150, T('1', null, null, null)), komsu('B', 'CA 150 Q MD', 150, T('2', null, null, null))]
-    const t = komsuTablosuKur({ sku: 'A', seriAdi: 'Sessiz', seriTamAdi: 'CA MD Sessiz Kanal Fanları', komsular: ks }, ETIKET)
-    expect(t.kolonlar.map((k) => k.kisa)).toEqual(['Ø150', 'Ø150 Q'])
+  it('seri TAM adı verilince kısa ad değil tam ad sözcükleri atılır (TSR-292): "Lineo Quiet" kısa adıyla "Ø125 Quiet T" kalmaz', () => {
+    const ks = [komsu('A', 'LINEO 125 QUIET', 125, T('1', null, null, null)), komsu('B', 'LINEO 125 T QUIET', 125, T('2', null, null, null))]
+    const t = komsuTablosuKur({ sku: 'A', seriAdi: 'Lineo', seriTamAdi: 'Lineo Quiet Sessiz Kanal Fanları', komsular: ks }, ETIKET)
+    expect(t.kolonlar.map((k) => k.kisa)).toEqual(['Ø125', 'Ø125 T'])
+  })
+
+  // URN-414: canlı adlar (SELECT, 26 Aralık). "CA"/"MD" model adında geçer, aile adında geçmez; yalnız ÜST AİLE adındadır.
+  const CA_AILE = 'Vortice VORT Commercial In-Line Yuvarlak Kanal Fanları'
+  const caModelleri = () => [
+    komsu('A', 'CA 100 MD', 100, T('1', null, null, null)),
+    komsu('B', 'CA 150 MD', 150, T('2', null, null, null)),
+    komsu('C', 'CA 150 Q MD', 150, T('3', null, null, null)),
+    komsu('D', 'CA 200 MD', 200, T('4', null, null, null)),
+  ]
+
+  it('üst aile sözcükleri ATILMAZ (prototip yalnız seri adı sözcüklerini atar): "CA 150 MD" → "Ø150 CA MD", "CA 150 Q MD" → "Ø150 CA Q MD", üst aile adı verilse de (URN-414)', () => {
+    const uste = komsuTablosuKur({ sku: 'B', seriAdi: 'Vortice VORT', seriTamAdi: CA_AILE, seriUstAdi: 'CA MD', komsular: caModelleri() }, ETIKET)
+    const usteSiz = komsuTablosuKur({ sku: 'B', seriTamAdi: CA_AILE, komsular: caModelleri() }, ETIKET)
+    expect(uste.kolonlar.map((k) => k.kisa)).toEqual(['Ø100', 'Ø150 CA MD', 'Ø150 CA Q MD', 'Ø200'])
+    expect(usteSiz.kolonlar.map((k) => k.kisa)).toEqual(uste.kolonlar.map((k) => k.kisa))
+  })
+
+  it('Lineo (üst aile "Lineo", aile "Lineo Quiet Sessiz Kanal Fanları"): büyük harfli ve T\'li modeller "Ø125", "Ø125 T"; prototip (aile adı sözcükleri) ile aynı çıkar', () => {
+    const ks = [
+      komsu('A', 'Lineo 125 Quiet', 125, T('1', null, null, null)),
+      komsu('B', 'LINEO 125 T QUIET', 125, T('2', null, null, null)),
+      komsu('C', 'LINEO 160 QUIET', 160, T('3', null, null, null)),
+    ]
+    const ad = 'Vortice Lineo Quiet Sessiz Kanal Fanları'
+    const uste = komsuTablosuKur({ sku: 'A', seriTamAdi: ad, seriUstAdi: 'Lineo', komsular: ks }, ETIKET)
+    const usteSiz = komsuTablosuKur({ sku: 'A', seriTamAdi: ad, komsular: ks }, ETIKET)
+    expect(uste.kolonlar.map((k) => k.kisa)).toEqual(['Ø125', 'Ø125 T', 'Ø160'])
+    expect(usteSiz.kolonlar.map((k) => k.kisa)).toEqual(uste.kolonlar.map((k) => k.kisa))
+  })
+
+  it('Vort Quadro (üst aile "Vort Quadro", çapsız modeller): kısa ad kalan sözcükler; kalan yoksa tam ad (çip boş kalmaz)', () => {
+    const ks = [
+      komsu('A', 'VORT QUADRO MEDIO', undefined, T('1', null, null, null)),
+      komsu('B', 'VORT QUADRO SUPER THCS', undefined, T('2', null, null, null)),
+      komsu('C', 'VORT QUADRO', undefined, T('3', null, null, null)),
+    ]
+    const t = komsuTablosuKur({ sku: 'A', seriTamAdi: 'Vortice Vort Quadro', seriUstAdi: 'Vort Quadro', komsular: ks }, ETIKET)
+    expect(t.kolonlar.map((k) => k.kisa)).toEqual(['MEDIO', 'SUPER THCS', 'VORT QUADRO'])
+    expect(t.kolonlar.every((k) => k.kisa !== '')).toBe(true)
+  })
+
+  it('atılan sözcük çipi boşaltmaz: çap modelde hep "Ø<çap>" kalır; ad yalnız seri sözcüklerinden oluşsa da', () => {
+    const ks = [komsu('A', 'CA MD', 100, T('1', null, null, null)), komsu('B', 'CA 150 MD', 150, T('2', null, null, null))]
+    const t = komsuTablosuKur({ sku: 'A', seriTamAdi: CA_AILE, seriUstAdi: 'CA MD', komsular: ks }, ETIKET)
+    expect(t.kolonlar.map((k) => k.kisa)).toEqual(['Ø100', 'Ø150'])
+  })
+
+  it('çakışma: atma iki sütunu aynı yazıya düşürürse ayıran sözcük geri kalır; ortak sözcükler atılmış kalır, ayırt edilemeyen aynı adlar tam yazılmaz-bozulmaz', () => {
+    // Aile adında "Q" var: atılınca "X 100" ve "X 100 Q" ikisi de "Ø100" olurdu.
+    const ks = [komsu('A', 'X 100', 100, T('1', null, null, null)), komsu('B', 'X 100 Q', 100, T('2', null, null, null)), komsu('C', 'X 150', 150, T('3', null, null, null))]
+    const t = komsuTablosuKur({ sku: 'A', seriTamAdi: 'Vortice X Q', seriUstAdi: 'X', komsular: ks }, ETIKET)
+    expect(t.kolonlar.map((k) => k.kisa)).toEqual(['Ø100', 'Ø100 Q', 'Ø150'])
+    expect(new Set(t.kolonlar.map((k) => k.kisa)).size).toBe(3)
+  })
+
+  it('çakışma, çapsız: "A B" ve "A B C" seri adındaki "C" atılınca ikisi "B" olur; ayıran sözcük "C" geri gelir', () => {
+    const ks = [komsu('A', 'S1 B', undefined, T('1', null, null, null)), komsu('B', 'S1 B C', undefined, T('2', null, null, null))]
+    const t = komsuTablosuKur({ sku: 'A', seriTamAdi: 'S1 C', komsular: ks }, ETIKET)
+    expect(t.kolonlar.map((k) => k.kisa)).toEqual(['B', 'B C'])
+  })
+
+  it('girdi değişmez (üst aile adıyla da)', () => {
+    const ks = caModelleri()
+    const once = JSON.stringify(ks)
+    komsuTablosuKur({ sku: 'B', seriTamAdi: CA_AILE, seriUstAdi: 'CA MD', komsular: ks }, ETIKET)
+    expect(JSON.stringify(ks)).toBe(once)
   })
 
   it('seriModelleri (prototip "ayni"): bu modelle AYNI motor tipindekiler, debiye göre artan; debisiz sona, eşitlikte girdi sırası; motoru bilinmeyen model hepsini görür; girdi değişmez', () => {

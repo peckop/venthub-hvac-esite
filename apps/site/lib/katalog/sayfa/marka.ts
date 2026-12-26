@@ -3,7 +3,11 @@ import { dogrulanmisKunye, type KunyeAlani, markaTanitimi, type MarkaTanitimi } 
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
 import type { KatalogMarka, KatalogMarkaSerisi, KategoriDugumu } from '@/lib/services/katalog'
 import { dilAdi, type KokGrubu, seriKartlari, type SeriKarti } from './icerik'
+import { serileriSirala } from './model-sirasi'
 import type { SayfaTuru } from './tur'
+
+/** URN-417: marka sayfasında seri sırası: model sayısı azalan, eşitte prototipin mekân sırası (`model-sirasi.ts`), sonra okuma sırası. */
+const markaSeriSirasi = (a: KatalogMarkaSerisi): { kod: string; modelSayisi: number } => ({ kod: a.kod, modelSayisi: a.model_sayisi })
 
 /**
  * Marka listesi ve marka sayfasının içeriği (URN-202). SAF: DB satırlarını alır, görünen ad, künye ve bağlantı üretir; sayfa
@@ -283,7 +287,7 @@ function serileriGrupla(
     const ad = dilAdi(kok.ad_tr, kok.ad_en, dil)
     const liste = grupAilesi.get(kok.id)
     if (ad === null || liste === undefined) continue
-    const sirali = liste.map((a, sira) => ({ a, sira })).sort((x, y) => y.a.model_sayisi - x.a.model_sayisi || x.sira - y.sira).map((x) => x.a)
+    const sirali = serileriSirala(liste, markaSeriSirasi)
     const kartlar = seriKartlari(sirali, dil, sayilar)
     const slug = (dil === 'tr' ? kok.slug_tr : kok.slug_en) ?? kok.kod
     const grup: MarkaGrubu = { id: `mrk-g-${slug}`, ad, seriler: kartlar }
@@ -331,7 +335,7 @@ export function markaSayfasi(marka: KatalogMarka, seriler: readonly KatalogMarka
     // MRK-12/13: kapak dalları model sayısına göre azalan (eşitte okuma sırası), grup içi sıralamayla aynı kural.
     dallar: kapakDallari(
       gruplar,
-      seriKartlari(aileler.map((a, sira) => ({ a, sira })).sort((x, y) => y.a.model_sayisi - x.a.model_sayisi || x.sira - y.sira).map((x) => x.a), dil, sayilar),
+      seriKartlari(serileriSirala(aileler, markaSeriSirasi), dil, sayilar),
     ),
     urunVar: kartlar.length > 0,
   }

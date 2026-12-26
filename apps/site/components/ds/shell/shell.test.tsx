@@ -444,6 +444,20 @@ describe('PanelShell', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('hesap menüsünde Siteyi gör aynı sekmede açılır: target/rel yok, ↗ yok (STS-142)', () => {
+    render(
+      <PanelShell metin={{ ...METIN, 'pn.siteyi-gor': 'Siteyi gör', 'pn.hesap-menu': 'Hesap menüsü' }} menu={[{ id: 'masa', ad: 'Masa', ana: true }]} secili="masa" baslik="Masa" kullanici={{ ad: 'Ali', soyad: 'Veli' }} siteHref="/tr">
+        <p>Gövde</p>
+      </PanelShell>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /AV/ }))
+    const site = screen.getAllByRole('link', { name: /Siteyi gör/ }).find((a) => a.closest('[role="dialog"]'))
+    expect(site).toBeTruthy()
+    expect(site?.getAttribute('href')).toBe('/tr')
+    expect(site?.hasAttribute('target')).toBe(false)
+    expect(site?.textContent).toBe('Siteyi gör')
+  })
+
   it('menüde olmayan sayfa erişim yok durumuna düşer, içerik çizilmez', () => {
     render(
       <PanelShell metin={{ ...METIN, 'pn.erisim-yok': 'Erişim yok' }} menu={[{ id: 'masa', ad: 'Masa', ana: true }]} secili="gizli" baslik="Gizli">

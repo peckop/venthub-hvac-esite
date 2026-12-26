@@ -255,6 +255,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
       komsular: seriListesi,
       ...(veri.seriAdi === undefined ? {} : { seriAdi: veri.seriAdi }),
       ...(veri.seriTamAdi === undefined ? {} : { seriTamAdi: veri.seriTamAdi }),
+      ...(veri.seriUstAdi === undefined ? {} : { seriUstAdi: veri.seriUstAdi }),
     },
     {
       debi: s['t.debi'],

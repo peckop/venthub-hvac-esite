@@ -62,6 +62,8 @@ export const trEk = {
   'hesap.cikis.kullanilamaz': 'Çıkış şu an kullanılamıyor.',
   'hesap.cikis.hata': 'Çıkış yapılamadı, tekrar deneyin.',
   'hesap.cikis.giris': 'Oturumunuz kapatıldı. Yeniden giriş yapmak için giriş bağlantısını kullanın.',
+  // Hesabım yan menüsünde yalnız panel yetkisi olana görünen satır (STS-142; prototipte "Firma paneli", etiket "Yönetim paneli").
+  'hesap.yonetim-paneli': 'Yönetim paneli',
   // Ürün türü sayfası (URN-220): "n ürün" sayacının tekili; prototipte yalnız çoğul anahtar (`ds.n-seri`) var, EN'de "1 products" çıkıyordu.
   'tur.n-urun-1': '1 ürün',
   // Ürün kartı seri satırı "<seri adı> · <kısa tekil tür>" (URN-403, Recep kararı 25 Ara). Anahtar kategorinin kanonik kodudur; yalnız adı doğrulanan türler.
@@ -166,7 +168,7 @@ export const trEk = {
   'bk.k-fiyatlar-m': 'Fiyat listesini yükleyin; ürünler fiyatlarıyla açılır.',
   'bk.k-fiyatlar-d': 'Fiyatlara git',
   // Panel ortak liste kalıbı (TSR-258; components/panel/liste/metin.ts): sahibi Tasarım, anahtarlar şerit gereği burada.
-  'liste.excel': 'Excel indir',
+  'liste.excel': 'Listeyi Excel\'e indir (.xlsx)',
   'liste.excel-secili': 'Excel (seçili)',
   'liste.ozet-tablo': 'Özet tablo',
   'liste.ozet-sutun': 'Sütun',
@@ -455,6 +457,22 @@ export const trEk = {
   'ia.uy-teknik-sayi': '{s}. satır ({k}): {ad} sayı değil, bu değer atlandı',
   'ia.uy-teknik-secim': '{s}. satır ({k}): {ad} için "{d}" izin verilen değerlerden biri değil, bu değer atlandı',
   'ia.uy-yazilmayan': 'Bu sütun henüz yazılmıyor: dosyadaki "{ad}" değerleri uygulanmaz.',
+  // Dilim B (URN-409): yazma sonucu
+  'ia.yh-var': 'Bu model kodu başka bir üründe kullanılıyor; satır eklenmedi.',
+  'ia.yh-dogrulama': 'Sunucu satırı kabul etmedi (ad ya da değerler geçersiz).',
+  'ia.yh-eski': 'Ürün siz okuduktan sonra değişti; satır yazılmadı. Dosyayı yeniden yükleyin.',
+  'ia.yh-yok': 'Güncellenecek ürün bulunamadı.',
+  'ia.yh-yetkisiz': 'Bu ürünü yazma yetkiniz yok.',
+  'ia.yh-kayit': 'Satır kaydedilemedi.',
+  'ia.yh-ag': 'Sonuç doğrulanamadı; satır yazılmış olabilir. Dosyayı yeniden yükleyip tekrar deneyin.',
+  'ia.yh-yeni-seri': 'Yeni seri henüz oluşturulamıyor; seriyi önce katalogda açın.',
+  'ia.yh-yazilmadi': 'Aktarım durduğu için bu satır yazılmadı.',
+  'ia.yh-arsiv': 'Ürün arşivde; durumu değiştirilmedi.',
+  'ia.yazim-kismi': '{y} yeni eklendi, {g} güncellendi; {h} satır yazılamadı.',
+  'ia.yazim-teknik': '{n} teknik değer yazılmadı: yeni eklenen üründe teknik değer yazılmaz, var olan üründe de kartta olmayan alan yazılamaz.',
+  'ia.yazim-yayin': '{n} yeni ürün taslak olarak eklendi; yayına almak için ürün kartından yayınlayın.',
+  'ia.yazim-arsiv': '{n} ürün arşivde olduğu için durumu değiştirilmedi; diğer alanları yazıldı.',
+  'pu.h-uzun': 'bir değer çok uzun (sınırlar: kod 100, ad 200, teknik metin 500 karakter)',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -489,6 +507,7 @@ export const enEk = {
   'hesap.cikis.kullanilamaz': 'Sign-out is not available right now.',
   'hesap.cikis.hata': 'Could not sign out; try again.',
   'hesap.cikis.giris': 'You have been signed out. Use the sign-in link to sign in again.',
+  'hesap.yonetim-paneli': 'Admin panel',
   'tur.n-urun-1': '1 product',
   'tur.tekil.bathroom-toilet-fans': 'Bathroom Fan',
   'tur.tekil.axial-industrial-fans': 'Axial Fan',
@@ -571,7 +590,7 @@ export const enEk = {
   'bk.k-fiyatlar': 'From a price list',
   'bk.k-fiyatlar-m': 'Load a price list; products open with their prices.',
   'bk.k-fiyatlar-d': 'Go to prices',
-  'liste.excel': 'Download Excel',
+  'liste.excel': 'Download the list as Excel (.xlsx)',
   'liste.excel-secili': 'Excel (selected)',
   'liste.ozet-tablo': 'Summary table',
   'liste.ozet-sutun': 'Column',
@@ -839,4 +858,20 @@ export const enEk = {
   'ia.uy-teknik-sayi': 'Row {s} ({k}): {ad} is not a number, this value was skipped',
   'ia.uy-teknik-secim': 'Row {s} ({k}): "{d}" is not an allowed value for {ad}, this value was skipped',
   'ia.uy-yazilmayan': 'This column is not written yet: the "{ad}" values in the file are not applied.',
+  // Slice B (URN-409): write result
+  'ia.yh-var': 'This model code is already used by another product; the row was not added.',
+  'ia.yh-dogrulama': 'The server did not accept the row (invalid name or values).',
+  'ia.yh-eski': 'The product changed after you read it; the row was not written. Upload the file again.',
+  'ia.yh-yok': 'The product to update was not found.',
+  'ia.yh-yetkisiz': 'You are not allowed to write this product.',
+  'ia.yh-kayit': 'The row could not be saved.',
+  'ia.yh-ag': 'The result could not be confirmed; the row may have been written. Upload the file again and retry.',
+  'ia.yh-yeni-seri': 'New series cannot be created yet; create the series in the catalog first.',
+  'ia.yh-yazilmadi': 'The import stopped, so this row was not written.',
+  'ia.yh-arsiv': 'The product is archived; its status was not changed.',
+  'ia.yazim-kismi': '{y} added, {g} updated; {h} rows could not be written.',
+  'ia.yazim-teknik': '{n} technical values were not written: technical values are not written for newly added products, and fields missing from an existing product card cannot be written.',
+  'ia.yazim-yayin': '{n} new products were added as drafts; publish them from the product card.',
+  'ia.yazim-arsiv': '{n} archived products kept their status; their other fields were written.',
+  'pu.h-uzun': 'a value is too long (limits: code 100, name 200, technical text 500 characters)',
 } as const satisfies Readonly<Record<string, string>>

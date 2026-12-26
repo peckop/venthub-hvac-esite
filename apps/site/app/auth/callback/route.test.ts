@@ -7,6 +7,7 @@ const kavanozlar = vi.hoisted(() => ({ liste: [] as { name: string; value: strin
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => kavanozlar.liste }) }))
 vi.mock('@/lib/tazeleme/gunluk', () => ({ gunluk: vi.fn() }))
 
+import { gunluk } from '@/lib/tazeleme/gunluk'
 import { yenilemeSinirla } from '@/lib/yetki/oturum-yenile'
 
 import { GET, CALLBACK_GENEL_SINIRI, CALLBACK_SINIRI } from './route'
@@ -25,6 +26,7 @@ const istek = (sorgu: string, ip = '203.0.113.9') => new Request(`https://0.0.0.
 
 beforeEach(() => {
   kavanozlar.liste = []
+  vi.mocked(gunluk).mockClear()
   vi.stubEnv('AUTH_ISARET_ANAHTARI', TEST_ISARET_ANAHTARI)
 })
 afterEach(() => {
@@ -129,6 +131,8 @@ describe('GET /auth/callback', () => {
     expect(engellenen).toBeLessThanOrEqual(CALLBACK_GENEL_SINIRI.azami)
     // Yenileme kovası etkilenmedi.
     expect(yenilemeSinirla(new Headers({ 'x-real-ip': '203.0.113.61' })).izin).toBe(true)
+    // Tavan dolunca günlükte uyarı olur (ek bağlam yok: adres, kod ve IP yazılmaz).
+    expect(vi.mocked(gunluk).mock.calls).toContainEqual(['uyari', 'auth-callback-genel-tavan-doldu'])
   })
 
   it('ortam eksikse (Supabase adresi yok) hata döner, ayrıntı sızmaz', async () => {

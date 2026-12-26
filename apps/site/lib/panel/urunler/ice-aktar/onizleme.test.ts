@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { csvAyristir } from './csv-ayristir'
+import { SINIRLAR } from '../yazma-tipleri'
 import { onizlemeHesapla, type OnizlemeBaglami } from './onizleme'
 import { satirlariAyristir } from './satirlari-ayristir'
 import type { HamSatir, TeknikAlanlar } from './tipler'
@@ -10,10 +11,13 @@ const TEKNIK: TeknikAlanlar = {
   motor: { tip: 'metin' },
 }
 
+const DAMGA_VAR = '2026-12-24T22:15:03.123456+00:00'
+
 const BAGLAM: OnizlemeBaglami = {
+  // Anahtar = SKU (dosyadaki model_kodu sütunu SKU ile eşleşir); ürünün kendi model_kodu alanı bağlamda YOKTUR.
   mevcut: new Map([
-    ['VAR-1', { kaynak: 'panel' }],
-    ['UNO-1', { kaynak: 'unopim' }],
+    ['VAR-1', { kaynak: 'panel', guncelleme: DAMGA_VAR }],
+    ['UNO-1', { kaynak: 'unopim', guncelleme: null }],
   ]),
   seriler: [{ id: 'seri-1', ad: 'Kanal Fanı', kod: 'kanal-fani' }],
   turler: [{ id: 'tur-1', adTr: 'Kanal Tipi Fanlar', adEn: 'Duct Fans', kod: 'kanal-fan' }],
@@ -72,6 +76,56 @@ describe('önizleme: satır başına İLK hata (F1), sıra', () => {
     if (!a.ok) throw new Error('ret')
     const s = onizlemeHesapla(a.satirlar, BAGLAM)
     expect(s.hatalar).toEqual([{ satirNo: 5, kod: 'UNO-1', hata: 'fiyat' }])
+  })
+})
+
+describe('önizleme: eşleşme anahtarı SKU, damga satırla taşınır (URN-409 düzeltme)', () => {
+  it('model_kodu alanı BOŞ olan ürün de eşleşir: bağlamda yalnız SKU anahtarı vardır, dosyadaki model_kodu sütunu SKU ile eşleşir', () => {
+    const baglam: OnizlemeBaglami = { ...BAGLAM, mevcut: new Map([['SKU-9', { kaynak: 'panel', guncelleme: DAMGA_VAR }]]) }
+    const s = onizlemeHesapla([satir(2, { model_kodu: 'SKU-9', model_adi: 'Ad' })], baglam)
+    expect(s.guncel.map((g) => g.kod)).toEqual(['SKU-9'])
+    expect(s.yeni).toEqual([])
+    // SKU'su bağlamda olmayan kod (başka bir ürünün model_kodu olsa bile) eşleşmez: yeni satır adayıdır
+    expect(onizlemeHesapla([satir(3, { model_kodu: 'MODEL-KODU-9', model_adi: 'Ad' })], baglam).hatalar).toEqual([{ satirNo: 3, kod: 'MODEL-KODU-9', hata: 'seri-yok' }])
+  })
+
+  it('güncel satır önizlemenin okuduğu updated_at ham metnini beklenen olarak taşır; damgasız ürün null taşır', () => {
+    const s = onizlemeHesapla([satir(2, { model_kodu: 'VAR-1' }), satir(3, { model_kodu: 'UNO-1' })], BAGLAM)
+    expect(s.guncel.map((g) => g.beklenen)).toEqual([DAMGA_VAR, null])
+  })
+})
+
+describe('önizleme: uzunluk sınırı satır hatasıdır (URN-409 düzeltme)', () => {
+  const hata = (deger: Record<string, string>) => onizlemeHesapla([satir(2, deger)], BAGLAM).hatalar[0]?.hata
+  const uzun = (n: number): string => 'x'.repeat(n + 1)
+  const TEKNIK_UZUN: OnizlemeBaglami = { ...BAGLAM, teknik: { ...TEKNIK, serbest: { tip: 'metin' } } }
+
+  it('kod, ad ve teknik metin sınırın bir fazlasında "uzun"; sınırın kendisinde geçerli', () => {
+    expect(hata({ model_kodu: uzun(SINIRLAR.sku) })).toBe('uzun')
+    expect(hata({ model_kodu: 'VAR-1', model_adi: uzun(SINIRLAR.ad) })).toBe('uzun')
+    expect(hata({ model_kodu: 'YENI', model_adi: uzun(SINIRLAR.ad), seri: 'Kanal Fanı' })).toBe('uzun')
+    expect(onizlemeHesapla([satir(2, { model_kodu: 'VAR-1', model_adi: 'a'.repeat(SINIRLAR.ad), motor: 'm'.repeat(SINIRLAR.teknikMetin) })], TEKNIK_UZUN).hatalar).toEqual([])
+    expect(onizlemeHesapla([satir(2, { model_kodu: 'VAR-1', motor: uzun(SINIRLAR.teknikMetin) })], TEKNIK_UZUN).hatalar[0]?.hata).toBe('uzun')
+    const sinirdaKod = onizlemeHesapla([satir(2, { model_kodu: 'K'.repeat(SINIRLAR.sku), model_adi: 'A', seri: 'Kanal Fanı' })], BAGLAM)
+    expect(sinirdaKod.hatalar).toEqual([])
+    expect(sinirdaKod.yeni).toHaveLength(1)
+  })
+
+  it('sıra: fiyat hatası "uzun"dan önce, "uzun" ad-yok/seri-yok/tur\'dan önce gelir', () => {
+    expect(hata({ model_kodu: 'YENI', model_adi: uzun(SINIRLAR.ad), fiyat: 'abc' })).toBe('fiyat')
+    expect(hata({ model_kodu: 'YENI', model_adi: uzun(SINIRLAR.ad) })).toBe('uzun')
+  })
+
+  it('UnoPIM satırında ad ve teknik YAZILMAZ: uzun olsalar da satır geçerli kalır (yalnız kod sınırlanır)', () => {
+    const s = onizlemeHesapla([satir(2, { model_kodu: 'UNO-1', model_adi: uzun(SINIRLAR.ad), motor: uzun(SINIRLAR.teknikMetin), sitede: 'hayır' })], TEKNIK_UZUN)
+    expect(s.hatalar).toEqual([])
+    expect(s.guncel).toHaveLength(1)
+  })
+
+  it('uzun satır parçayı değil yalnız kendini düşürür: diğer satırlar önizlemede geçerli', () => {
+    const s = onizlemeHesapla([satir(2, { model_kodu: 'VAR-1' }), satir(3, { model_kodu: 'VAR-1x', model_adi: uzun(SINIRLAR.ad) })], BAGLAM)
+    expect(s.guncel).toHaveLength(1)
+    expect(s.hatalar).toEqual([{ satirNo: 3, kod: 'VAR-1x', hata: 'uzun' }])
   })
 })
 
@@ -137,6 +191,7 @@ describe('önizleme: UnoPIM satırında yalnız durum, teklif modu, KDV (D-3, F8
       teknik: {},
       satis: {},
       yoksayilan: ['model_adi', 'fiyat', 'para_birimi', 'stok', 'teslim_gun', 'debi', 'motor'],
+      beklenen: null,
     })
     expect(s.ozet.sinirliGuncel).toBe(1)
   })
