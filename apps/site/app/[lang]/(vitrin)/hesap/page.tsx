@@ -12,6 +12,7 @@ import { izinleriOku } from '@/lib/hesap/izin'
 import { profilAdiniOku } from '@/lib/hesap/profil'
 import { siparisleriListele } from '@/lib/hesap/siparis'
 import { talepleriListele } from '@/lib/hesap/talepler'
+import { yonetimPaneliGorunurMu } from '@/lib/hesap/yonetim-paneli'
 import { kartMetniDilden } from '@/lib/katalog/sayfa/metin'
 import { oturumKullanicisi } from '@/lib/hesap/ortak'
 import { rotaAdresi } from '@/lib/rota'
@@ -82,7 +83,11 @@ export default async function HesapRotasi({
     redirect(`${girisAdresi}?next=${encodeURIComponent(hesapAdresi)}`)
   }
   const sekmeKodu = sekmeCoz(sekme)
-  const [adresler, profiller, profil, iadeler, siparisler, talepler, izinler] = await Promise.all([
+  // "Yönetim paneli" satırı (STS-142): karar panelin kendi kapısındadır (`panelKarari`, ikinci rol listesi yok); yalnız oturum VARKEN sorulur,
+  // reddet, hata ya da kimlik yok = satır yok. İstemciye yalnız adres iner (yetkisize hiç inmez).
+  const yonetimAdresi = `/${lang}/panel`
+  const [yonetimYetkisi, adresler, profiller, profil, iadeler, siparisler, talepler, izinler] = await Promise.all([
+    oturum.tur === 'tamam' ? yonetimPaneliGorunurMu(supabase) : Promise.resolve(false),
     adresleriListele(supabase),
     faturaProfilleriniListele(supabase),
     profilAdiniOku(supabase),
@@ -105,6 +110,7 @@ export default async function HesapRotasi({
       siparisler={siparisler}
       talepler={talepler}
       izinler={izinler}
+      yonetimHref={yonetimYetkisi ? yonetimAdresi : null}
       cikisDurumu={cikisDurumuCoz(cikis)}
       kartMetni={kartMetniDilden(lang)}
       girisHref={rotaAdresi('sabit', 'giris', lang)}

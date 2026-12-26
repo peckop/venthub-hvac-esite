@@ -253,6 +253,7 @@ const HESAP_EKTE = [
   'hesap.cikis.kullanilamaz',
   'hesap.cikis.hata',
   'hesap.cikis.giris',
+  'hesap.yonetim-paneli',
 ] as const
 /** Ürünler içe aktarma (URN-408): dosya kapısı, uyarılar, hata dosyası; `lib/panel/urunler/ice-aktar/metin.ts` tablosuna bağlı (metin.test.ts). */
 const IA_EKTE = [
