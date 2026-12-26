@@ -9,7 +9,7 @@
  * Arama metni bu dosyadan HİÇBİR koşulda depoya yazılmaz.
  */
 
-import { kapsamliAnahtar } from '@/components/ds/listing/DepoKapsami'
+import { kapsamliAnahtar } from '@/components/ds/listing/depo-kapsami-saf'
 
 export interface DepoBenzeri {
   getItem(anahtar: string): string | null
