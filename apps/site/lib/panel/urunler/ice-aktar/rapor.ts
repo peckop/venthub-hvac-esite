@@ -68,6 +68,8 @@ export function yazimRaporlariniTopla(raporlar: readonly YazimRaporu[]): YazimRa
     degismeyen: raporlar.reduce((t, r) => t + r.degismeyen, 0),
     hatalar: raporlar.flatMap((r) => r.hatalar),
     atlananTeknik: raporlar.reduce((t, r) => t + r.atlananTeknik, 0),
+    yayinaAlinmayan: raporlar.reduce((t, r) => t + r.yayinaAlinmayan, 0),
+    arsivDurumuKorunan: raporlar.reduce((t, r) => t + r.arsivDurumuKorunan, 0),
     yazilanSatirlar: raporlar.flatMap((r) => r.yazilanSatirlar),
   }
 }
@@ -77,3 +79,9 @@ export const yazimBittiMetni = (r: YazimRaporu, m: Metin): string =>
   r.hatalar.length === 0 ? m(ICE_AKTAR_ANAHTAR.bitti, { y: r.eklenen, g: r.guncellenen }) : m(ICE_AKTAR_ANAHTAR.yazimKismi, { y: r.eklenen, g: r.guncellenen, h: r.hatalar.length })
 
 export const yazimTeknikUyarisi = (r: YazimRaporu, m: Metin): string | null => (r.atlananTeknik === 0 ? null : m(ICE_AKTAR_ANAHTAR.yazimTeknik, { n: r.atlananTeknik }))
+
+/** "Sitede: evet" isteyen yeni satırlar taslak eklendi; yayın ürün kartından. Yalnız böyle satır varsa görünür. */
+export const yazimYayinUyarisi = (r: YazimRaporu, m: Metin): string | null => (r.yayinaAlinmayan === 0 ? null : m(ICE_AKTAR_ANAHTAR.yazimYayin, { n: r.yayinaAlinmayan }))
+
+/** Arşivdeki ürünün durumu değişmedi ama diğer alanları yazıldı (durum dışında değişiklik yoksa satır `arsiv` hatasıdır, bu uyarıya girmez). */
+export const yazimArsivUyarisi = (r: YazimRaporu, m: Metin): string | null => (r.arsivDurumuKorunan === 0 ? null : m(ICE_AKTAR_ANAHTAR.yazimArsiv, { n: r.arsivDurumuKorunan }))

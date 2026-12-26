@@ -28,6 +28,8 @@ export const ICE_AKTAR_ANAHTAR = {
   bitti: 'pu.ak-bitti',
   yazimKismi: 'ia.yazim-kismi',
   yazimTeknik: 'ia.yazim-teknik',
+  yazimYayin: 'ia.yazim-yayin',
+  yazimArsiv: 'ia.yazim-arsiv',
 } as const
 
 export const SATIR_HATA_ANAHTARI: Readonly<Record<SatirHatasi, string>> = {
@@ -37,6 +39,7 @@ export const SATIR_HATA_ANAHTARI: Readonly<Record<SatirHatasi, string>> = {
   kdv: 'pu.h-kdv',
   sitede: 'pu.h-sitede',
   fiyat: 'pu.h-fiyat',
+  uzun: 'pu.h-uzun',
   'ad-yok': 'pu.h-ad-yok',
   'seri-yok': 'pu.h-seri-yok',
   tur: 'pu.h-tur',
@@ -53,6 +56,7 @@ export const YAZIM_HATA_ANAHTARI: Readonly<Record<YazimHatasi, string>> = {
   ag: 'ia.yh-ag',
   'yeni-seri': 'ia.yh-yeni-seri',
   yazilmadi: 'ia.yh-yazilmadi',
+  arsiv: 'ia.yh-arsiv',
 }
 
 export const DOSYA_RED_ANAHTARI: Readonly<Record<DosyaRedSebebi, string>> = {

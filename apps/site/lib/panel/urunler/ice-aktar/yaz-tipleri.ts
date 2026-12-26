@@ -10,6 +10,9 @@
 /** Tek istekteki en çok satır (sunucu eylemi): uzun aktarım istemcide parçalanır, her parça kendi raporunu döner. */
 export const YAZIM_PARCA_UST = 100
 
+/** Sunucu eylemi bir istekte bu süreden (ms) fazla satır yazmaz: bütçe dolunca kalan satırlar denenmez ve `yazilmadi` raporlanır (platform zaman aşımından ÖNCE kendi durur). */
+export const BUTCE_MS = 45_000
+
 /** Yazılacak tek satır. Önizleme sonucundan türetilir (`yazimSatirlari`); sunucu her alanı yeniden doğrular ve kaynağı kendisi okur. */
 export type YazimSatiri =
   | {
@@ -19,6 +22,10 @@ export type YazimSatiri =
       readonly ad: string
       /** Var olan serinin kimliği; yeni seri istenmişse `null`. */
       readonly seriId: string | null
+      /** Dosyadaki teknik değerler. Ekleme RPC'si teknik taşımaz: yazılmaz, SAYILIR ve rapora görünür uyarı olur (`atlananTeknik`). */
+      readonly teknik: Readonly<Record<string, number | string>>
+      /** `true` = dosya "yayında" istiyor; yeni satır her zaman taslak eklenir, istek SAYILIR (`yayinaAlinmayan`). */
+      readonly sitede: boolean | null
     }
   | {
       readonly tur: 'guncel'
@@ -28,10 +35,12 @@ export type YazimSatiri =
       /** `null` = sütun boş, durum değişmez; `true` yayında, `false` taslak. */
       readonly sitede: boolean | null
       readonly teknik: Readonly<Record<string, number | string>>
+      /** Önizlemenin okuduğu `updated_at` HAM metni; kartın güncel damgası farklıysa satır YAZILMAZ (`eski`). `null` = bilinmiyor, kartın o anki damgası kullanılır. */
+      readonly beklenen: string | null
     }
 
 /** Satırın yazılamama sebebi (görünür metne `YAZIM_HATA_ANAHTARI` ile çevrilir). Ham RPC metni ASLA yoktur. */
-export type YazimHatasi = 'var' | 'dogrulama' | 'eski' | 'yok' | 'yetkisiz' | 'kayit' | 'ag' | 'yeni-seri' | 'yazilmadi'
+export type YazimHatasi = 'var' | 'dogrulama' | 'eski' | 'yok' | 'yetkisiz' | 'kayit' | 'ag' | 'yeni-seri' | 'yazilmadi' | 'arsiv'
 
 export interface YazimHataKaydi {
   readonly satirNo: number
@@ -45,10 +54,23 @@ export interface YazimRaporu {
   readonly guncellenen: number
   readonly degismeyen: number
   readonly hatalar: readonly YazimHataKaydi[]
-  /** Teknik değeri kartta olmayan anahtar yüzünden yazılmayan değer sayısı (görünür uyarı; satırın kalanı yazılır). */
+  /** Yazılmayan teknik değer sayısı: kartta olmayan anahtar ya da biçim uyuşmazlığı (var olan ürün) ve yeni satırın tüm teknik değerleri (görünür uyarı; satırın kalanı yazılır). */
   readonly atlananTeknik: number
+  /** "Sitede: evet" isteyen YENİ satır sayısı: satır taslak eklendi, yayına alınmadı (yayın ürün kartından). Görünür uyarı. */
+  readonly yayinaAlinmayan: number
+  /** Arşivdeki ürünün durumu değiştirilmedi ama diğer alanları yazıldı (durum dışında değişiklik yoksa satır `arsiv` hatasıdır, bu sayaca girmez). Görünür uyarı. */
+  readonly arsivDurumuKorunan: number
   /** Başarıyla yazılan satır numaraları (ekle ve güncelle), dosya sırasıyla. */
   readonly yazilanSatirlar: readonly number[]
+}
+
+/**
+ * Doğrulanmış parça: geçerli satırlar yazılır, geçersiz satır YALNIZ kendi hata kaydını alır (tek uzun hücre 100 satırlık parçayı düşürmez).
+ * Parça YAPISI bozuksa (dizi değil, boş, tavan aşımı, çift satır no ya da kod, satır no okunamıyor) doğrulama `null` döner ve parça tümden reddedilir.
+ */
+export interface DogrulananParca {
+  readonly satirlar: readonly YazimSatiri[]
+  readonly gecersiz: readonly YazimHataKaydi[]
 }
 
 export type YazimSonucu = { readonly ok: true; readonly rapor: YazimRaporu } | { readonly ok: false; readonly hata: 'girdi' | 'yetkisiz' }

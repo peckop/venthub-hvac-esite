@@ -2,7 +2,7 @@ import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
 
-import { ARDISIK_AG_UST, satirlariYaz, yazimSatirlari } from './yaz'
+import { ARDISIK_AG_UST, parcayiYaz, satirlariYaz, yalnizGecersizRapor, yazimSatirlari } from './yaz'
 import { YAZIM_PARCA_UST, type YazimSatiri } from './yaz-tipleri'
 
 /**
@@ -69,8 +69,8 @@ function istemci(o: { urunler?: Record<string, Urun>; yaz?: (ad: string, arg: Re
   return { supabase: { rpc } as never, cagrilar, yazmalar }
 }
 
-const yeni = (satirNo: number, kod: string, ek: Partial<Extract<YazimSatiri, { tur: 'yeni' }>> = {}): YazimSatiri => ({ tur: 'yeni', satirNo, kod, ad: `Model ${kod}`, seriId: SERI, ...ek })
-const guncel = (satirNo: number, kod: string, ek: Partial<Extract<YazimSatiri, { tur: 'guncel' }>> = {}): YazimSatiri => ({ tur: 'guncel', satirNo, kod, ad: null, sitede: null, teknik: {}, ...ek })
+const yeni = (satirNo: number, kod: string, ek: Partial<Extract<YazimSatiri, { tur: 'yeni' }>> = {}): YazimSatiri => ({ tur: 'yeni', satirNo, kod, ad: `Model ${kod}`, seriId: SERI, teknik: {}, sitede: null, ...ek })
+const guncel = (satirNo: number, kod: string, ek: Partial<Extract<YazimSatiri, { tur: 'guncel' }>> = {}): YazimSatiri => ({ tur: 'guncel', satirNo, kod, ad: null, sitede: null, teknik: {}, beklenen: null, ...ek })
 const hataYaniti = (code: string, message = 'ham sql ayrintisi tenant=' + KIRACI): Yanit => ({ error: { code, message } })
 const eklendi = (sku: string): Yanit => ({ data: { id: kimlik(1), sku, updated_at: YENI_DAMGA, islem: 'ekle' } })
 
@@ -153,6 +153,140 @@ describe('güncel satır: katalog_urun_guncelle', () => {
   })
 })
 
+describe('yeni satırın teknik değeri ve "sitede evet" isteği SESSİZ düşmez (URN-409 düzeltme)', () => {
+  it('ekleme RPC teknik taşımaz: teknik sayısı atlananTeknik, "sitede evet" yayinaAlinmayan olur; gövdede teknik ve durum yayinda YOK', async () => {
+    const k = istemci({})
+    const r = await satirlariYaz(k.supabase, KIRACI, [yeni(2, 'A', { teknik: { debi: 1500, ip: 'IP44' }, sitede: true }), yeni(3, 'B', { teknik: { debi: 10 }, sitede: false }), yeni(4, 'C')])
+    expect(r).toMatchObject({ eklenen: 3, hatalar: [], atlananTeknik: 3, yayinaAlinmayan: 1, arsivDurumuKorunan: 0 })
+    for (const c of k.yazmalar()) {
+      const satir = (c.arg as { p_satir: Record<string, unknown> }).p_satir
+      expect(satir.durum).toBe('taslak')
+      expect(Object.hasOwn(satir, 'teknik')).toBe(false)
+    }
+  })
+
+  it('ekleme başarısız olursa sayaçlara girmez (yazılmayan satırın uyarısı olmaz)', async () => {
+    const k = istemci({ yaz: () => hataYaniti('23505', 'katalog_urun_ekle: sku zaten var: A') })
+    const r = await satirlariYaz(k.supabase, KIRACI, [yeni(2, 'A', { teknik: { debi: 1 }, sitede: true })])
+    expect(r).toMatchObject({ eklenen: 0, atlananTeknik: 0, yayinaAlinmayan: 0 })
+  })
+})
+
+describe('arşivdeki ürün "sitede" ile arşivden çıkmaz (URN-409 düzeltme)', () => {
+  it('yalnız durum istendi: durum YAZILMAZ, satır "arsiv" hatası olur, yazma RPC yok', async () => {
+    const k = istemci({ urunler: { 'FAN-1': { id: kimlik(1), kaynak: 'panel', durum: 'arsiv' } } })
+    for (const sitede of [true, false]) {
+      const r = await satirlariYaz(k.supabase, KIRACI, [guncel(2, 'FAN-1', { sitede })])
+      expect(r.hatalar).toEqual([{ satirNo: 2, kod: 'FAN-1', hata: 'arsiv' }])
+      expect(r).toMatchObject({ guncellenen: 0, degismeyen: 0, arsivDurumuKorunan: 0, yazilanSatirlar: [] })
+    }
+    expect(k.yazmalar()).toHaveLength(0)
+  })
+
+  it('UnoPIM ürünü arşivdeyse de (yalnız durum yazılabilir) "arsiv" hatası olur', async () => {
+    const k = istemci({ urunler: { 'FAN-1': { id: kimlik(1), kaynak: 'unopim', durum: 'arsiv' } } })
+    const r = await satirlariYaz(k.supabase, KIRACI, [guncel(2, 'FAN-1', { sitede: true })])
+    expect(r.hatalar).toEqual([{ satirNo: 2, kod: 'FAN-1', hata: 'arsiv' }])
+    expect(k.yazmalar()).toHaveLength(0)
+  })
+
+  it('durum dışında değişiklik de varsa: o alanlar yazılır, durum gitmez; satır hata DEĞİL, arsivDurumuKorunan olarak ayrıca sayılır', async () => {
+    const k = istemci({ urunler: { 'FAN-1': { id: kimlik(1), kaynak: 'panel', durum: 'arsiv', ad: 'Eski', teknik: { debi: [1250, 'm3/h'] } } } })
+    const r = await satirlariYaz(k.supabase, KIRACI, [guncel(2, 'FAN-1', { ad: 'Yeni', sitede: true, teknik: { debi: 1300 } })])
+    expect(r).toMatchObject({ guncellenen: 1, hatalar: [], arsivDurumuKorunan: 1, yazilanSatirlar: [2] })
+    const alanlar = (k.yazmalar()[0]?.arg as { p_alanlar: Record<string, unknown> }).p_alanlar
+    expect(alanlar).toEqual({ ad_tr: 'Yeni', teknik: { debi: [1300, 'm3/h'] } })
+    expect(Object.hasOwn(alanlar, 'durum')).toBe(false)
+  })
+
+  it('arşivdeki ürün sitede sütunu BOŞKEN etkilenmez (uyarı yok, hata yok)', async () => {
+    const k = istemci({ urunler: { 'FAN-1': { id: kimlik(1), kaynak: 'panel', durum: 'arsiv', ad: 'Eski' } } })
+    const r = await satirlariYaz(k.supabase, KIRACI, [guncel(2, 'FAN-1', { ad: 'Yeni' })])
+    expect(r).toMatchObject({ guncellenen: 1, hatalar: [], arsivDurumuKorunan: 0 })
+  })
+})
+
+describe('önizleme damgası: başkasının değişikliği ezilmez (URN-409 düzeltme)', () => {
+  const ESKI_DAMGA = '2026-12-20T08:00:00.000001+00:00'
+
+  it('kartın güncel damgası beklenenden farklı: "eski" hatası, YAZMA RPC YOK; sonraki satır etkilenmez', async () => {
+    const k = istemci({ urunler: { A: { id: kimlik(1), kaynak: 'panel', ad: 'a' }, B: { id: kimlik(2), kaynak: 'panel', ad: 'b' } } })
+    const r = await satirlariYaz(k.supabase, KIRACI, [guncel(2, 'A', { ad: 'a2', beklenen: ESKI_DAMGA }), guncel(3, 'B', { ad: 'b2', beklenen: DAMGA })])
+    expect(r.hatalar).toEqual([{ satirNo: 2, kod: 'A', hata: 'eski' }])
+    expect(r).toMatchObject({ guncellenen: 1, yazilanSatirlar: [3] })
+    expect(k.yazmalar()).toHaveLength(1)
+    expect(k.yazmalar()[0]?.arg).toMatchObject({ p_id: kimlik(2) })
+  })
+
+  it('aynı damga: yazılır ve RPC beklenen olarak ÖNİZLEMENİN damgasını alır', async () => {
+    const k = istemci({ urunler: { A: { id: kimlik(1), kaynak: 'panel', ad: 'a' } } })
+    const r = await satirlariYaz(k.supabase, KIRACI, [guncel(2, 'A', { ad: 'a2', beklenen: DAMGA })])
+    expect(r).toMatchObject({ guncellenen: 1, hatalar: [] })
+    expect(k.yazmalar()[0]?.arg).toMatchObject({ p_beklenen_guncelleme: DAMGA })
+  })
+
+  it('beklenen null (damgasız eski çağrı): kartın o anki damgası kullanılır, davranış değişmez', async () => {
+    const k = istemci({ urunler: { A: { id: kimlik(1), kaynak: 'panel', ad: 'a' } } })
+    const r = await satirlariYaz(k.supabase, KIRACI, [guncel(2, 'A', { ad: 'a2', beklenen: null })])
+    expect(r).toMatchObject({ guncellenen: 1, hatalar: [] })
+    expect(k.yazmalar()[0]?.arg).toMatchObject({ p_beklenen_guncelleme: DAMGA })
+  })
+
+  it('değişen alan olmasa da eski damga "eski" sayılır (önizleme bayat veriye dayanıyordu)', async () => {
+    const k = istemci({ urunler: { A: { id: kimlik(1), kaynak: 'panel', ad: 'a' } } })
+    const r = await satirlariYaz(k.supabase, KIRACI, [guncel(2, 'A', { beklenen: ESKI_DAMGA })])
+    expect(r.hatalar).toEqual([{ satirNo: 2, kod: 'A', hata: 'eski' }])
+    expect(k.yazmalar()).toHaveLength(0)
+  })
+})
+
+describe('dizi değerli teknik alan: form koşuluyla AYNI (`[sayı, birim]`)', () => {
+  const dene = async (ham: unknown) => {
+    const k = istemci({ urunler: { A: { id: kimlik(1), kaynak: 'panel', ad: 'a', teknik: { debi: ham } } } })
+    const r = await satirlariYaz(k.supabase, KIRACI, [guncel(2, 'A', { teknik: { debi: 1300 } })])
+    return { r, yazmalar: k.yazmalar() }
+  }
+
+  it('geçerli [sayı, birim] güncellenir, birim korunur', async () => {
+    const { r, yazmalar } = await dene([1250, 'm3/h'])
+    expect(r).toMatchObject({ guncellenen: 1, atlananTeknik: 0 })
+    expect((yazmalar[0]?.arg as { p_alanlar: unknown }).p_alanlar).toEqual({ teknik: { debi: [1300, 'm3/h'] } })
+  })
+
+  for (const [ad, ham] of [
+    ['üç elemanlı dizi', [1250, 'm3/h', 'ek']],
+    ['birimsiz tek elemanlı dizi', [1250]],
+    ['boş birim', [1250, '  ']],
+    ['sayı olmayan ilk eleman', ['x', 'm3/h']],
+    ['sonsuz sayı', [Number.POSITIVE_INFINITY, 'm3/h']],
+  ] as const) {
+    it(`${ad}: yeniden yazılmaz, atlanır ve SAYILIR`, async () => {
+      const { r, yazmalar } = await dene(ham)
+      expect(r).toMatchObject({ atlananTeknik: 1, guncellenen: 0, degismeyen: 1 })
+      expect(yazmalar).toHaveLength(0)
+    })
+  }
+})
+
+describe('parcayiYaz: geçersiz satırlar yalnız kendi hata kaydını alır', () => {
+  it('geçerli satırlar yazılır; geçersiz satır RPC\'ye gitmez, hata listesinde satır numarasıyla birleşir', async () => {
+    const k = istemci({})
+    const r = await parcayiYaz(k.supabase, KIRACI, { satirlar: [yeni(2, 'A'), yeni(5, 'C')], gecersiz: [{ satirNo: 3, kod: 'UZUN', hata: 'dogrulama' }] })
+    expect(r).toMatchObject({ eklenen: 2, yazilanSatirlar: [2, 5] })
+    expect(r.hatalar).toEqual([{ satirNo: 3, kod: 'UZUN', hata: 'dogrulama' }])
+    expect(k.yazmalar()).toHaveLength(2)
+  })
+
+  it('geçersiz yoksa rapor aynen döner; hiç geçerli yoksa yalnız hata kayıtlı rapor üretilir', async () => {
+    const k = istemci({})
+    const r = await parcayiYaz(k.supabase, KIRACI, { satirlar: [yeni(2, 'A')], gecersiz: [] })
+    expect(r.hatalar).toEqual([])
+    const bos = yalnizGecersizRapor([{ satirNo: 9, kod: 'Z', hata: 'dogrulama' }, { satirNo: 4, kod: 'Y', hata: 'dogrulama' }])
+    expect(bos.hatalar.map((h) => h.satirNo)).toEqual([4, 9])
+    expect(bos).toMatchObject({ eklenen: 0, guncellenen: 0, degismeyen: 0, atlananTeknik: 0, yayinaAlinmayan: 0, arsivDurumuKorunan: 0, yazilanSatirlar: [] })
+  })
+})
+
 describe('dur kuralları ve güvenlik', () => {
   it('kiracı yoksa HİÇBİR RPC çağrılmaz; her satır yetkisiz', async () => {
     const k = istemci({})
@@ -218,12 +352,12 @@ describe('dur kuralları ve güvenlik', () => {
 describe('yazimSatirlari', () => {
   it('önizleme sonucunu satır numarasıyla sıralar; yeni seri satırı seriId null taşır; fiyat, stok ve teslim sözleşmede YOK', () => {
     const satirlar = yazimSatirlari({
-      yeni: [{ satirNo: 5, kod: 'Y', ad: 'Yeni', seriId: null, yeniSeriAnahtari: 'k-x', fiyat: { tutar: 1, para: 'TRY', kdv: 'haric' }, sitede: true, teknik: {}, satis: { adet: 3 } }],
-      guncel: [{ satirNo: 3, kod: 'G', sinirli: false, ad: 'Ad', fiyat: null, kdv: null, sitede: false, teknik: { debi: 5 }, satis: { teslim: 2 }, yoksayilan: [] }],
+      yeni: [{ satirNo: 5, kod: 'Y', ad: 'Yeni', seriId: null, yeniSeriAnahtari: 'k-x', fiyat: { tutar: 1, para: 'TRY', kdv: 'haric' }, sitede: true, teknik: { debi: 7 }, satis: { adet: 3 } }],
+      guncel: [{ satirNo: 3, kod: 'G', sinirli: false, ad: 'Ad', fiyat: null, kdv: null, sitede: false, teknik: { debi: 5 }, satis: { teslim: 2 }, yoksayilan: [], beklenen: DAMGA }],
     })
     expect(satirlar).toEqual([
-      { tur: 'guncel', satirNo: 3, kod: 'G', ad: 'Ad', sitede: false, teknik: { debi: 5 } },
-      { tur: 'yeni', satirNo: 5, kod: 'Y', ad: 'Yeni', seriId: null },
+      { tur: 'guncel', satirNo: 3, kod: 'G', ad: 'Ad', sitede: false, teknik: { debi: 5 }, beklenen: DAMGA },
+      { tur: 'yeni', satirNo: 5, kod: 'Y', ad: 'Yeni', seriId: null, teknik: { debi: 7 }, sitede: true },
     ])
     expect(JSON.stringify(satirlar)).not.toMatch(/fiyat|satis|stok|teslim/)
   })

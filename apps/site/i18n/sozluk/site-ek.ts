@@ -462,11 +462,15 @@ export const trEk = {
   'ia.yh-yok': 'Güncellenecek ürün bulunamadı.',
   'ia.yh-yetkisiz': 'Bu ürünü yazma yetkiniz yok.',
   'ia.yh-kayit': 'Satır kaydedilemedi.',
-  'ia.yh-ag': 'Bağlantı hatası; satır yazılmadı. Yeniden deneyin.',
+  'ia.yh-ag': 'Sonuç doğrulanamadı; satır yazılmış olabilir. Dosyayı yeniden yükleyip tekrar deneyin.',
   'ia.yh-yeni-seri': 'Yeni seri henüz oluşturulamıyor; seriyi önce katalogda açın.',
   'ia.yh-yazilmadi': 'Aktarım durduğu için bu satır yazılmadı.',
+  'ia.yh-arsiv': 'Ürün arşivde; durumu değiştirilmedi.',
   'ia.yazim-kismi': '{y} yeni eklendi, {g} güncellendi; {h} satır yazılamadı.',
-  'ia.yazim-teknik': '{n} teknik değer, ürün kartında olmayan alan için olduğundan yazılmadı.',
+  'ia.yazim-teknik': '{n} teknik değer yazılmadı: yeni eklenen üründe teknik değer yazılmaz, var olan üründe de kartta olmayan alan yazılamaz.',
+  'ia.yazim-yayin': '{n} yeni ürün taslak olarak eklendi; yayına almak için ürün kartından yayınlayın.',
+  'ia.yazim-arsiv': '{n} ürün arşivde olduğu için durumu değiştirilmedi; diğer alanları yazıldı.',
+  'pu.h-uzun': 'bir değer çok uzun (sınırlar: kod 100, ad 200, teknik metin 500 karakter)',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -858,9 +862,13 @@ export const enEk = {
   'ia.yh-yok': 'The product to update was not found.',
   'ia.yh-yetkisiz': 'You are not allowed to write this product.',
   'ia.yh-kayit': 'The row could not be saved.',
-  'ia.yh-ag': 'Connection error; the row was not written. Try again.',
+  'ia.yh-ag': 'The result could not be confirmed; the row may have been written. Upload the file again and retry.',
   'ia.yh-yeni-seri': 'New series cannot be created yet; create the series in the catalog first.',
   'ia.yh-yazilmadi': 'The import stopped, so this row was not written.',
+  'ia.yh-arsiv': 'The product is archived; its status was not changed.',
   'ia.yazim-kismi': '{y} added, {g} updated; {h} rows could not be written.',
-  'ia.yazim-teknik': '{n} technical values were not written because the product card has no such field.',
+  'ia.yazim-teknik': '{n} technical values were not written: technical values are not written for newly added products, and fields missing from an existing product card cannot be written.',
+  'ia.yazim-yayin': '{n} new products were added as drafts; publish them from the product card.',
+  'ia.yazim-arsiv': '{n} archived products kept their status; their other fields were written.',
+  'pu.h-uzun': 'a value is too long (limits: code 100, name 200, technical text 500 characters)',
 } as const satisfies Readonly<Record<string, string>>

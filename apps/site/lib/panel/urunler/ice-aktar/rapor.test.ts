@@ -1,8 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { dosyaRedMetni, hataIndirMetni, hataListesi, ozetMetni, uyariMetni, yazimBittiMetni, yazimHataKaydiYap, yazimRaporlariniTopla, yazimTeknikUyarisi } from './rapor'
+import { SINIRLAR } from '../yazma-tipleri'
+import { dosyaRedMetni, hataIndirMetni, hataKaydiYap, hataListesi, ozetMetni, uyariMetni, yazimArsivUyarisi, yazimBittiMetni, yazimHataKaydiYap, yazimRaporlariniTopla, yazimTeknikUyarisi, yazimYayinUyarisi } from './rapor'
+import { SATIR_HATA_SIRASI } from './satir-dogrula'
 import { enMetin, trMetin } from './test-destek'
-import type { DosyaRedSebebi, HataKaydi, Uyari } from './tipler'
+import type { DosyaRedSebebi, HataKaydi, SatirHatasi, Uyari } from './tipler'
 import type { YazimHataKaydi, YazimHatasi, YazimRaporu } from './yaz-tipleri'
 
 const kayit = (satirNo: number, kod = `K${satirNo}`): HataKaydi => ({ satirNo, kod, sebep: 'fiyat okunamadı' })
@@ -51,7 +53,7 @@ describe('ret ve uyarı metinleri', () => {
 })
 
 describe('yazma sonucu metinleri (URN-409)', () => {
-  const rapor = (ek: Partial<YazimRaporu> = {}): YazimRaporu => ({ eklenen: 3, guncellenen: 2, degismeyen: 0, hatalar: [], atlananTeknik: 0, yazilanSatirlar: [], ...ek })
+  const rapor = (ek: Partial<YazimRaporu> = {}): YazimRaporu => ({ eklenen: 3, guncellenen: 2, degismeyen: 0, hatalar: [], atlananTeknik: 0, yayinaAlinmayan: 0, arsivDurumuKorunan: 0, yazilanSatirlar: [], ...ek })
 
   it('hata yoksa bitti mesajı atlanan sayısını İÇERMEZ (F7); hata varsa kısmi mesaj', () => {
     expect(yazimBittiMetni(rapor(), trMetin)).toBe('3 yeni eklendi, 2 güncellendi.')
@@ -61,7 +63,7 @@ describe('yazma sonucu metinleri (URN-409)', () => {
   })
 
   it('sunucu red satırı ortak hata biçimine iner: her sebep iki dilde dolu görünür metin', () => {
-    const sebepler: YazimHatasi[] = ['var', 'dogrulama', 'eski', 'yok', 'yetkisiz', 'kayit', 'ag', 'yeni-seri', 'yazilmadi']
+    const sebepler: YazimHatasi[] = ['var', 'dogrulama', 'eski', 'yok', 'yetkisiz', 'kayit', 'ag', 'yeni-seri', 'yazilmadi', 'arsiv']
     for (const hata of sebepler) {
       const tr = yazimHataKaydiYap({ satirNo: 7, kod: 'K', hata }, trMetin)
       const en = yazimHataKaydiYap({ satirNo: 7, kod: 'K', hata }, enMetin)
@@ -75,8 +77,35 @@ describe('yazma sonucu metinleri (URN-409)', () => {
   it('teknik uyarısı yalnız atlanan varsa; parça raporları toplanır', () => {
     expect(yazimTeknikUyarisi(rapor(), trMetin)).toBeNull()
     expect(yazimTeknikUyarisi(rapor({ atlananTeknik: 4 }), trMetin)).toContain('4 teknik değer')
-    const t = yazimRaporlariniTopla([rapor({ yazilanSatirlar: [2, 3], atlananTeknik: 1 }), rapor({ eklenen: 1, guncellenen: 1, degismeyen: 2, hatalar: [{ satirNo: 9, kod: 'Z', hata: 'ag' }], yazilanSatirlar: [9] })])
-    expect(t).toMatchObject({ eklenen: 4, guncellenen: 3, degismeyen: 2, atlananTeknik: 1, yazilanSatirlar: [2, 3, 9] })
+    const t = yazimRaporlariniTopla([rapor({ yazilanSatirlar: [2, 3], atlananTeknik: 1, yayinaAlinmayan: 2, arsivDurumuKorunan: 1 }), rapor({ eklenen: 1, guncellenen: 1, degismeyen: 2, atlananTeknik: 2, yayinaAlinmayan: 1, hatalar: [{ satirNo: 9, kod: 'Z', hata: 'ag' }], yazilanSatirlar: [9] })])
+    expect(t).toMatchObject({ eklenen: 4, guncellenen: 3, degismeyen: 2, atlananTeknik: 3, yayinaAlinmayan: 3, arsivDurumuKorunan: 1, yazilanSatirlar: [2, 3, 9] })
     expect(t.hatalar).toHaveLength(1)
+  })
+
+  it('yayına alınmayan yeni satır ve arşivde kalan durum için AYRI görünür uyarı; sayı yoksa uyarı yok', () => {
+    expect(yazimYayinUyarisi(rapor(), trMetin)).toBeNull()
+    expect(yazimArsivUyarisi(rapor(), trMetin)).toBeNull()
+    expect(yazimYayinUyarisi(rapor({ yayinaAlinmayan: 3 }), trMetin)).toBe('3 yeni ürün taslak olarak eklendi; yayına almak için ürün kartından yayınlayın.')
+    expect(yazimYayinUyarisi(rapor({ yayinaAlinmayan: 3 }), enMetin)).toBe('3 new products were added as drafts; publish them from the product card.')
+    expect(yazimArsivUyarisi(rapor({ arsivDurumuKorunan: 2 }), trMetin)).toContain('2 ürün arşivde')
+    expect(yazimArsivUyarisi(rapor({ arsivDurumuKorunan: 2 }), enMetin)).toContain('2 archived products')
+  })
+
+  it('ağ hatası metni "satır yazılmadı" DEMEZ (sonuç doğrulanamadı); "yazılmadı" ayrı sebep olarak kalır', () => {
+    const ag = yazimHataKaydiYap({ satirNo: 2, kod: 'K', hata: 'ag' }, trMetin).sebep
+    expect(ag).toContain('satır yazılmış olabilir')
+    expect(ag).not.toContain('satır yazılmadı')
+    expect(yazimHataKaydiYap({ satirNo: 2, kod: 'K', hata: 'ag' }, enMetin).sebep).toContain('may have been written')
+    expect(yazimHataKaydiYap({ satirNo: 2, kod: 'K', hata: 'yazilmadi' }, trMetin).sebep).toContain('yazılmadı')
+    expect(yazimHataKaydiYap({ satirNo: 2, kod: 'K', hata: 'arsiv' }, trMetin).sebep).toBe('Ürün arşivde; durumu değiştirilmedi.')
+  })
+
+  it('"uzun" satır hatasının metni iki dilde vardır ve sınır sayıları SINIRLAR ile aynıdır (sınır değişirse metin de değişmeli)', () => {
+    expect(SATIR_HATA_SIRASI).toContain<SatirHatasi>('uzun')
+    for (const m of [trMetin, enMetin]) {
+      const sebep = hataKaydiYap({ satirNo: 2, kod: 'K', hata: 'uzun' }, m).sebep
+      expect(sebep.startsWith('pu.')).toBe(false)
+      for (const n of [SINIRLAR.sku, SINIRLAR.ad, SINIRLAR.teknikMetin]) expect(sebep).toContain(String(n))
+    }
   })
 })
