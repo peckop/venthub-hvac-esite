@@ -5,8 +5,8 @@
  * Anahtarların çoğu prototip sözlüğündedir ("Tanımlı değil" = `dt.tanimsiz`, küçük harfli; çizimde baş harfi büyütülür); `ma.kip-istek`, `ma.satis-*` ve `fb.magaza-*` `i18n/sozluk/site-ek.ts`'tedir.
  */
 export const MAGAZA_ANAHTARLARI = [
-  // kabuk: konum, durum, düğmeler (Kaydet ve Vazgeç devre dışı, "Henüz açık değil")
-  'pn.ayarlar', 'pn.konum', 'ma.kayitli', 'ma.kaydet', 'tm.vazgec', 'pu.henuz-acik-degil',
+  // "Henüz açık değil" (Site görünümü satırı); TSR-288: kırıntı, durum ve Kaydet/Vazgeç kalktı (okuma ekranlarında kayıt çubuğu yok)
+  'pu.henuz-acik-degil',
   // sayfa başlıkları ve alt satırlar (MA-1)
   'pn.site-satis', 'ma.alt-odeme', 'pn.site-yasal', 'ma.alt-yasal', 'pn.site-bilgi', 'ma.alt-site',
   // yükleniyor, okunamadı, yetkisiz

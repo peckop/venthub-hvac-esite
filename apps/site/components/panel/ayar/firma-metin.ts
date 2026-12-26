@@ -9,8 +9,8 @@
  *    test kırmızı olur ve bu tablodan ilgili satır SİLİNİR (iki yerde aynı anahtar yaşamaz).
  */
 export const FIRMA_ANAHTARLARI = [
-  // kabuk (MA-1): konum, başlık, alt satır, durum, düğmeler
-  'pn.ayarlar', 'pn.konum', 'pn.firma', 'ma.alt-firma', 'ma.kayitli', 'ma.kaydet', 'tm.vazgec', 'pu.henuz-acik-degil',
+  // kabuk (MA-1): başlık, alt satır, kayıt çubuğu (TSR-288: kırıntı ve üst düğmeler kalktı), logo için "Henüz açık değil"
+  'pn.firma', 'ma.alt-firma', 'ma.kayitli', 'ma.kaydet', 'tm.vazgec', 'pn.kayit', 'ks.ipucu-kaydet', 'pu.henuz-acik-degil',
   // yükleniyor ve hata hâlleri
   'ds.konum-yuk', 'pu.yukleniyor', 'tx.tekrar', 'fb.okunamadi', 'fb.yetkisiz',
   // Düzenleme ve kayıt durumları (PR2; `fb.*` site-ek.ts'te, `pn.degisti-cik` ve `pk.kaydediliyor` mevcut sözlükte)

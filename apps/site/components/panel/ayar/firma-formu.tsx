@@ -2,7 +2,8 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
-import { FieldLabel } from '@/components/ds/form/FieldLabel'
+import { FileField } from '@/components/ds/form/FileField'
+import { Segmented } from '@/components/ds/form/Segmented'
 import { SelectField } from '@/components/ds/form/SelectField'
 import { TextField } from '@/components/ds/form/TextField'
 import { Card } from '@/components/ds/surface/Card'
@@ -23,11 +24,11 @@ import type { FirmaMetni } from './firma-metin'
 const BOLUM_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', scrollMarginTop: 'var(--bosluk-96, 96px)' } as const
 const KART_ICI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' } as const
 /**
- * Ayar sayfası içerik sınırı ve alan satırı sarması (TSR-288). Sınır: prototipte kalıp kutusu `maxWidth: var(--ayar-sayfa)` (880 px; `tokens/panel.css`, mobilde jeton yok → sınırsız);
- * eski `--kolon-okunur` hiçbir yerde tanımlı değildi, kart 1521 px'e yayılıyordu. Sarma: panelde `--alan-yon: row` ve `--alan-sar` tanımsızken etiket (96) + ara (24) + çok satırlı
- * kutunun alt sınırı hücreyi aşıp kutuyu sağa itiyordu (yatay taşma 87 px); `wrap` ile sığmayan satırda etiket kutunun üstüne iner (prototipteki görünüm).
+ * Ayar kalıbı (TSR-288; prototip `PanelShell kalip="ayar"` + MagazaAyar `--alan-satir-cizgi:0`). İçerik sınırı `maxWidth: var(--ayar-sayfa)` (880 px; `tokens/panel.css`, mobilde jeton yok → sınırsız).
+ * Alan satırı düzeni `data-kalip="ayar"` seçicisinden gelir (`tokens/panel.css` 29-38): etiket 240 solda, denetim en çok 420 sağda, sığmayınca sarar (etiket üste iner; yatay taşma yok);
+ * satır dolgusu 10 px. Satırlar arası çizgi bu sayfada yok (`--alan-satir-cizgi: 0`, prototipte de içerik kutusunda sıfırlanır).
  */
-const FORM_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-32)', minWidth: 0, maxWidth: 'var(--ayar-sayfa, none)', '--alan-sar': 'wrap' } as CSSProperties
+const FORM_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-32)', minWidth: 0, maxWidth: 'var(--ayar-sayfa, none)', '--alan-satir-cizgi': '0' } as CSSProperties
 const IKI_SUTUN = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 'var(--bosluk-16)' } as const
 
 const EKSIK_ANAHTARI: Readonly<Record<KunyeEksigi, (sahis: boolean) => string>> = {
@@ -98,21 +99,19 @@ export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: Fir
   const eBelge = deger.eBelgeMukellefiyet
   const HAD = M('pu.henuz-acik-degil')
   return (
-    <div data-firma-formu="" style={FORM_STILI}>
+    <div data-firma-formu="" data-kalip="ayar" style={FORM_STILI}>
       <section id="kimlik" aria-labelledby="kimlik-b" style={BOLUM_STILI}>
         <SectionHeading id="kimlik-b" baslik={M('ma.kimlik')} />
         <Card>
           <div style={KART_ICI}>
             {alan(M('ma.firma-ad'), 'firmaAdi')}
-            <div data-logo="" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--bosluk-8)' }}>
-              <FieldLabel>{M('ma.logo')}</FieldLabel>
-              {/* Yükleme yolu yok (sonraki iş): düğme gizlenmez, yerinde devre dışıdır. */}
-              <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-                {M('tm.logo-dugme')}
-              </Button>
-              {logoVar ? <span data-logo-var="">{M('ma.logo-var')}</span> : null}
-              <span style={{ fontSize: 'var(--size-caption)' }}>{M('ma.logo-ac')}</span>
-            </div>
+            {/* Yükleme yolu yok (sonraki iş): öğe prototipteki gibi çizilir (FileField) ama fieldset ile devre dışıdır (dosya seçilemez); "Henüz açık değil" yazar. */}
+            <fieldset data-logo="" disabled style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+              <FileField baslik={M('ma.logo')} dugme={M('tm.logo-dugme')} aciklama={M('ma.logo-ac')} cok={false} dosyalar={logoVar ? [M('ma.logo-var')] : []} />
+              <span data-logo-acik-degil="" style={{ display: 'block', marginTop: 'var(--bosluk-8)', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
+                {HAD}
+              </span>
+            </fieldset>
           </div>
         </Card>
       </section>
@@ -141,9 +140,10 @@ export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: Fir
         )}
         <Card>
           <div style={KART_ICI}>
-            <SelectField
-              etiket={M('ma.fy-kisi')}
-              secenekler={FIRMA_TURLERI.map((t) => ({ deger: t, ad: M(FIRMA_TURU_ANAHTARI[t]) }))}
+            <Segmented
+              tur="secim"
+              baslik={M('ma.fy-kisi')}
+              secenekler={FIRMA_TURLERI.map((t) => ({ id: t, ad: M(FIRMA_TURU_ANAHTARI[t]) }))}
               secili={deger.firmaTuru}
               onSec={(v) => onDeger({ firmaTuru: FIRMA_TURLERI.find((t) => t === v) ?? deger.firmaTuru })}
             />
@@ -160,9 +160,11 @@ export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: Fir
         <SectionHeading id="ebelge-b" baslik={M('ma.fy-ebelgeB')} alt={M('ma.fy-ebelgeAlt')} />
         <Card>
           <div style={KART_ICI}>
-            <SelectField
-              etiket={M('ma.fy-eb')}
-              secenekler={[{ deger: '', ad: M('ca.secilmedi') }, ...E_BELGE_TURLERI.map((t) => ({ deger: t, ad: M(E_BELGE_ANAHTARI[t]) }))]}
+            {/* Prototip: üç seçenek (e-Fatura, e-Arşiv, Yok); değer boşken hiçbiri seçili çizilmez ("Seçilmedi" seçeneği yok). */}
+            <Segmented
+              tur="secim"
+              baslik={M('ma.fy-eb')}
+              secenekler={E_BELGE_TURLERI.map((t) => ({ id: t, ad: M(E_BELGE_ANAHTARI[t]) }))}
               secili={eBelge ?? ''}
               onSec={(v) => onDeger({ eBelgeMukellefiyet: E_BELGE_TURLERI.find((t) => t === v) ?? null })}
             />
@@ -198,14 +200,15 @@ export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: Fir
         <SectionHeading id="para-donem-b" baslik={M('ma.fy-paraB')} alt={M('ma.fy-paraAlt')} />
         <Card>
           <div style={KART_ICI}>
-            <SelectField
-              etiket={M('ma.fy-para')}
-              secenekler={PARA_BIRIMLERI.map((p) => ({ deger: p, ad: M(`ma.fy-para-${p}`) }))}
+            <Segmented
+              tur="secim"
+              baslik={M('ma.fy-para')}
+              secenekler={PARA_BIRIMLERI.map((p) => ({ id: p, ad: M(`ma.fy-para-${p}`) }))}
               secili={deger.paraBirimi}
               onSec={(v) => onDeger({ paraBirimi: PARA_BIRIMLERI.find((p) => p === v) ?? deger.paraBirimi })}
             />
             <SelectField
-              etiket={M('ma.fy-maliyil')}
+              baslik={M('ma.fy-maliyil')}
               secenekler={Array.from({ length: 12 }, (_, i) => ({ deger: i + 1, ad: ayAdi(i + 1, dil) }))}
               secili={deger.maliYilBasi}
               onSec={(v) => onDeger({ maliYilBasi: Number(v) })}

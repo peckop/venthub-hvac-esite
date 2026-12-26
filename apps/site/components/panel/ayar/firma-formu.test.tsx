@@ -68,8 +68,23 @@ describe('Firma bilgileri formu: çizim', () => {
     const kok = container.querySelector('[data-firma-formu]') as HTMLElement
     // Eski değer --kolon-okunur hiçbir yerde tanımlı değildi: sınır 'none' çözülüyordu, kart 1521 px'e yayılıp Adres hücresi 285 px kalıyordu.
     expect(kok.style.maxWidth).toBe('var(--ayar-sayfa, none)')
-    // Panelde --alan-yon: row; sarma kapalıyken etiket (96) + ara (24) + çok satırlı kutunun alt sınırı hücreyi aşıp kutuyu sağa itiyordu.
-    expect(kok.style.getPropertyValue('--alan-sar')).toBe('wrap')
+    // Alan satırı düzeni (etiket 240 + denetim ≤ 420, sığmayınca sarar) prototipteki gibi `data-kalip="ayar"` seçicisinden gelir; yerel `--alan-sar` yok.
+    expect(kok.getAttribute('data-kalip')).toBe('ayar')
+    expect(kok.style.getPropertyValue('--alan-sar')).toBe('')
+    // Prototip içerik kutusu satır üst çizgisini sıfırlar (MagazaAyar `--alan-satir-cizgi:0`).
+    expect(kok.style.getPropertyValue('--alan-satir-cizgi')).toBe('0')
+  })
+
+  it('TSR-288: e-Belge ve para birimi görünür etiketli seçim kutularıdır; "Seçilmedi" seçeneği yok, boşken hiçbiri seçili değil', () => {
+    ac(FIRMA_VARSAYILAN)
+    const eb = screen.getByRole('radiogroup', { name: 'Mükellefiyet' })
+    expect(within(eb).getAllByRole('radio').map((r) => r.textContent)).toHaveLength(3)
+    expect(within(eb).queryByText('Seçilmedi')).toBeNull()
+    expect(within(eb).getAllByRole('radio').some((r) => r.getAttribute('aria-checked') === 'true')).toBe(false)
+    // Görünür etiket (aria-label değil): yalnız etiketli alan prototipteki "Mükellefiyet:" satırını çizer.
+    expect(screen.getAllByText('Mükellefiyet').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Firma para birimi').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Mali yıl başı').length).toBeGreaterThan(0)
   })
 
   it('künye eksik uyarısı role=status ve eksik adlarını sayar (MA-5, MM-4)', () => {
@@ -121,7 +136,8 @@ describe('Firma bilgileri formu: çizim', () => {
     cleanup()
     ac({ ...FIRMA_VARSAYILAN, eBelgeMukellefiyet: 'kagit' })
     expect(etiketsiz('Özel entegratör')).toBeNull()
-    expect((etiketle('Mükellefiyet') as HTMLSelectElement).value).toBe('kagit')
+    const kagit = within(screen.getByRole('radiogroup', { name: 'Mükellefiyet' })).getAllByRole('radio')[2] as HTMLElement
+    expect(kagit.getAttribute('aria-checked')).toBe('true')
   })
 
   it('banka: boş hâl yazısı ve "Banka hesabı ekle" bağlantısı HER ZAMAN çizilir, hedef yokken devre dışı (MA-7)', () => {
@@ -138,19 +154,23 @@ describe('Firma bilgileri formu: çizim', () => {
 
   it('para ve dönem: seçili para birimi ve mali yıl başı (MA-8)', () => {
     ac({ ...dolu, paraBirimi: 'EUR', maliYilBasi: 4 })
-    expect((etiketle('Firma para birimi') as HTMLSelectElement).value).toBe('EUR')
+    expect(within(screen.getByRole('radiogroup', { name: 'Firma para birimi' })).getByRole('radio', { checked: true }).textContent).toContain('EUR')
     // 12 seçenekli liste DS'te aranır kutudur (yazılan ay adı seçer); değeri seçili adın kendisidir.
     expect((etiketle('Mali yıl başı') as HTMLInputElement).value).toBe('Nisan')
     cleanup()
     ac(FIRMA_VARSAYILAN)
-    expect((etiketle('Firma para birimi') as HTMLSelectElement).value).toBe('TRY')
+    expect(within(screen.getByRole('radiogroup', { name: 'Firma para birimi' })).getByRole('radio', { checked: true }).textContent).toContain('TL')
     expect((etiketle('Mali yıl başı') as HTMLInputElement).value).toBe('Ocak')
   })
 
-  it('logo: yükleme düğmesi devre dışı; yol varsa "Yüklü logo", yoksa yazılmaz (MA-3)', () => {
+  it('logo: prototipteki yükle öğesi çizilir ama devre dışıdır ve "Henüz açık değil" yazar; yol varsa "Yüklü logo", yoksa yazılmaz (MA-3)', () => {
     ac(dolu)
-    expect((screen.getByRole('button', { name: 'Logo yükle' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(document.querySelector('[data-logo-var]')).toBeNull()
+    const logo = document.querySelector('[data-logo]') as HTMLFieldSetElement
+    expect(logo.disabled).toBe(true)
+    expect((logo.querySelector('input[type="file"]') as HTMLInputElement).matches(':disabled')).toBe(true)
+    expect(within(logo).getByText('Logo yükle')).toBeTruthy()
+    expect(within(logo).getByText('Henüz açık değil')).toBeTruthy()
+    expect(within(logo).queryByText('Yüklü logo')).toBeNull()
     cleanup()
     ac({ ...dolu, logoYolu: 'logo/a.svg' })
     expect(screen.getByText('Yüklü logo')).toBeTruthy()
@@ -164,22 +184,36 @@ describe('Firma bilgileri formu: çizim', () => {
 })
 
 describe('Firma bilgileri: düzenleme ve kayıt (MA-1, MM-2, MM-3)', () => {
-  it('başlangıçta "Kayıtlı"; Kaydet ve Vazgeç kapalı', () => {
+  it('TSR-288: boştayken başlıkta Kaydet, Vazgeç ve durum yok, kayıt çubuğu çizilmez; kırıntı yok (prototipte de yok)', () => {
     ac(dolu)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Firma bilgileri')
-    expect(screen.getAllByRole('status').some((e) => e.textContent === 'Kayıtlı')).toBe(true)
-    expect(kaydetDugmesi().disabled).toBe(true)
-    expect(vazgecDugmesi().disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Değişiklikleri geri al' })).toBeNull()
+    expect(document.querySelector('[data-panel-kayit]')).toBeNull()
+    expect(screen.queryByRole('navigation')).toBeNull()
   })
 
-  it('değişince durum "Kaydedilmemiş değişiklikler var" ve düğmeler açılır; Vazgeç değeri geri alır', () => {
+  it('değişince altta yapışık kayıt çubuğu çıkar: "Kaydedilmemiş değişiklik" durumu, Vazgeç ve Kaydet; Vazgeç değeri geri alır ve çubuk kalkar', () => {
     ac(dolu)
     yaz('Firma adı', 'Yeni ad')
-    expect(screen.getByText('Kaydedilmemiş değişiklik')).toBeTruthy()
+    const cubuk = document.querySelector('[data-panel-kayit]') as HTMLElement
+    expect(cubuk.getAttribute('role')).toBe('region')
+    expect(within(cubuk).getByRole('status').textContent).toBe('Kaydedilmemiş değişiklik')
+    expect(cubuk.style.position).toBe('sticky')
+    expect(cubuk.style.bottom).toContain('--bosluk-16')
     expect(kaydetDugmesi().disabled).toBe(false)
+    // K5: çubukta tek dolu düğme Kaydet; Vazgeç sade.
     fireEvent.click(vazgecDugmesi())
     expect((etiketle('Firma adı') as HTMLInputElement).value).toBe('Örnek')
-    expect(kaydetDugmesi().disabled).toBe(true)
+    expect(document.querySelector('[data-panel-kayit]')).toBeNull()
+  })
+
+  it('değer sonra eski haline dönerse çubuk kalkar (kirli değil)', () => {
+    ac(dolu)
+    yaz('Firma adı', 'Yeni ad')
+    expect(document.querySelector('[data-panel-kayit]')).not.toBeNull()
+    yaz('Firma adı', 'Örnek')
+    expect(document.querySelector('[data-panel-kayit]')).toBeNull()
   })
 
   it('Kaydet beklenen damga ve tüm değerlerle sunucu eylemini çağırır; başarıda "Kayıtlı" döner ve sayfa tazelenir', async () => {
@@ -190,7 +224,7 @@ describe('Firma bilgileri: düzenleme ve kayıt (MA-1, MM-2, MM-3)', () => {
     const [beklenen, girdi] = kaydet.mock.calls[0] ?? []
     expect(beklenen).toBe('2026-12-24T10:00:00+00:00')
     expect(girdi).toMatchObject({ firmaAdi: '  Yeni ad ', vkn: '1234567890', paraBirimi: 'TRY', maliYilBasi: 1 })
-    await waitFor(() => expect(kaydetDugmesi().disabled).toBe(true))
+    await waitFor(() => expect(document.querySelector('[data-panel-kayit]')).toBeNull())
     expect(yenile).toHaveBeenCalled()
     // İkinci kayıt yeni damgayı bekler.
     yaz('Firma adı', 'Başka')
@@ -225,7 +259,45 @@ describe('Firma bilgileri: düzenleme ve kayıt (MA-1, MM-2, MM-3)', () => {
     fireEvent.click(kaydetDugmesi())
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('siz çalışırken değişti'))
     expect((etiketle('Firma adı') as HTMLInputElement).value).toBe('Yeni ad')
-    expect(within(screen.getByRole('alert')).getByRole('button')).toBeTruthy()
+    expect(within(document.querySelector('[data-panel-kayit]') as HTMLElement).getByRole('button', { name: TR['pn.sag-yenile'] ?? '' })).toBeTruthy()
+  })
+
+  it('TSR-288: kayıt başarısızken değer ve çubuk kalır (hata alanın yanında, değer kaybolmaz); sonra düzelince kaydedilir', async () => {
+    kaydet.mockResolvedValueOnce({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+    ac(dolu)
+    yaz('Firma adı', 'Yeni ad')
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy())
+    expect((etiketle('Firma adı') as HTMLInputElement).value).toBe('Yeni ad')
+    expect(document.querySelector('[data-panel-kayit]')).not.toBeNull()
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(kaydet).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(document.querySelector('[data-panel-kayit]')).toBeNull())
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('TSR-288: iki alan arka arkaya değişince tek kayıt ikisini birlikte gönderir', async () => {
+    ac(dolu)
+    yaz('Firma adı', 'A')
+    yaz('Vergi dairesi', 'B')
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(kaydet).toHaveBeenCalledTimes(1))
+    expect(kaydet.mock.calls[0]?.[1]).toMatchObject({ firmaAdi: 'A', vergiDairesi: 'B' })
+  })
+
+  it('TSR-288: kayıt sürerken çubuk görünür, durum "Kaydediliyor", Kaydet ve Vazgeç kapalı (çift gönderim yok)', async () => {
+    let bitir: (s: FirmaYazmaSonucu) => void = () => {}
+    kaydet.mockReturnValueOnce(new Promise<FirmaYazmaSonucu>((coz) => { bitir = coz }))
+    ac(dolu)
+    yaz('Firma adı', 'Yeni ad')
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(within(document.querySelector('[data-panel-kayit]') as HTMLElement).getByRole('status').textContent).toBe(TR['pk.kaydediliyor']))
+    expect(kaydetDugmesi().disabled).toBe(true)
+    expect(vazgecDugmesi().disabled).toBe(true)
+    fireEvent.click(kaydetDugmesi())
+    expect(kaydet).toHaveBeenCalledTimes(1)
+    await act(async () => bitir(tamam))
+    await waitFor(() => expect(document.querySelector('[data-panel-kayit]')).toBeNull())
   })
 
   it('ağ hatası: girdi korunur, aynı damgayla yeniden denenir', async () => {
@@ -264,29 +336,47 @@ describe('Firma bilgileri: düzenleme ve kayıt (MA-1, MM-2, MM-3)', () => {
 })
 
 describe('Firma ekranı kayıt kapalıyken (kaydet verilmez)', () => {
-  it('alanlar devre dışı, Kaydet ve Vazgeç "Henüz açık değil", hiçbir şey gönderilmez', () => {
+  it('alanlar devre dışı, kayıt çubuğu yok (Kaydet ve Vazgeç çizilmez), hiçbir şey gönderilmez', () => {
     const dil = 'tr'
     render(<FirmaEkrani baslik={metinDe(dil)['pn.firma'] ?? ''} alt={metinDe(dil)['ma.alt-firma'] ?? ''} sayfa="ayar-firma" ayar={dolu} damga="2026-12-24T10:00:00+00:00" dil={dil} metin={metinDe(dil)} />)
     expect((etiketle('Firma adı') as HTMLInputElement).closest('fieldset')?.disabled).toBe(true)
-    expect(kaydetDugmesi().disabled).toBe(true)
-    expect(kaydetDugmesi().getAttribute('title')).toBe('Henüz açık değil')
-    expect(vazgecDugmesi().disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Değişiklikleri geri al' })).toBeNull()
+    expect(document.querySelector('[data-panel-kayit]')).toBeNull()
     expect(kaydet).not.toHaveBeenCalled()
   })
 })
 
 describe('Ayar kabuğu (okuma kipi)', () => {
-  it('kayıt bağlantısı yoksa Kaydet ve Vazgeç devre dışı ve "Henüz açık değil"', () => {
+  it('kayıt bağlantısı yoksa kayıt çubuğu, Kaydet, Vazgeç ve durum çizilmez; başlık PageTitle h1 (jeton: --sayfa-baslik-boy) ve alt satırdır', () => {
     render(
       <AyarKabugu baslik={TR['pn.firma'] ?? ''} alt={TR['ma.alt-firma'] ?? ''} sayfa="ayar-firma" metin={TR}>
         <p>gövde</p>
       </AyarKabugu>,
     )
-    expect(screen.getByRole('status').textContent).toBe('Kayıtlı')
-    for (const ad of ['Kaydet', 'Değişiklikleri geri al']) {
-      const d = screen.getByRole('button', { name: ad }) as HTMLButtonElement
-      expect(d.disabled).toBe(true)
-      expect(d.getAttribute('title')).toBe('Henüz açık değil')
-    }
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('navigation')).toBeNull()
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1.style.fontSize).toContain('--sayfa-baslik-boy')
+    expect(h1.style.fontWeight).toContain('--sayfa-baslik-agirlik')
+    expect(screen.getByText(TR['ma.alt-firma'] ?? '')).toBeTruthy()
+    expect(document.querySelector('main[data-gf-kabuk] [data-panel-sayfa-ust]')).not.toBeNull()
+  })
+
+  it('kayıt bağlantısı olsa da boştayken (kirli değil, hata yok) çubuk çizilmez; hata varsa kirli olmasa da çizilir', () => {
+    const baglanti = { kirli: false, kaydediliyor: false, durum: 'ma.kayitli', hata: null, onKaydet: vi.fn(), onVazgec: vi.fn() }
+    const { rerender } = render(
+      <AyarKabugu baslik="B" alt="A" sayfa="ayar-firma" metin={TR} kayit={baglanti}>
+        <p>gövde</p>
+      </AyarKabugu>,
+    )
+    expect(document.querySelector('[data-panel-kayit]')).toBeNull()
+    rerender(
+      <AyarKabugu baslik="B" alt="A" sayfa="ayar-firma" metin={TR} kayit={{ ...baglanti, hata: { anahtar: 'fb.kayit-hata' } }}>
+        <p>gövde</p>
+      </AyarKabugu>,
+    )
+    expect(screen.getByRole('alert').textContent).toBe(TR['fb.kayit-hata'])
   })
 })
