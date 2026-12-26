@@ -5,7 +5,7 @@
   /* STS-132: prototip sayfası Roboto Condensed ile çizilir (teklif-onay-yeni.css `body`, kalip.css `.vh-kalip`); Onest daha geniş, 375'te sütunlar sığmaz. */
   font-family: var(--font-dar);
   font-size: var(--size-overline);
-  line-height: 1.5;
+  line-height: 1.3; /* STS-142: prototip `.vh-kalip` 1,3 (sayfanın tamamı; önceden yalnız sol sütun 1,3, üst çubuk ve sağ sütun 1,5 idi) */
   color: hsl(var(--text-strong));
 }
 
@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--bosluk-12);
+  gap: var(--bosluk-10);
   min-height: var(--hedef-min);
   padding: 0 var(--bosluk-12);
   box-sizing: border-box;
@@ -236,16 +236,21 @@
   border-bottom: 0;
 }
 
-/* Toplamlar: prototip pt-satir-ikili min-height 26. */
+/* Toplamlar: prototip pt-satir-ikili (ölçüldü, 26 Aralık 1366 ve 375): satır en az 26, hücreler eşit aralıklı (space-between, aralık 8), sarma YOK;
+ * 375'te hücreler daralır ve içlerinde iki satıra iner (etiket üstte, tutar altta): toplam yükseklik 36,37 (2 × 18,18), yan dolgu 0.
+ * Tutar bölünmez (nowrap): prototipte "₺" tek başına ikinci satıra düşüyordu, yükseklik aynı kalır. */
 [data-teklif-onay] [data-toplamlar] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bosluk-8);
   min-height: var(--bosluk-26);
   box-sizing: border-box;
-  align-items: center;
-  padding: 0 var(--bosluk-12);
   font-size: var(--size-caption);
 }
 [data-teklif-onay] [data-toplamlar] strong {
   font-weight: 700;
+  white-space: nowrap;
 }
 
 /* TO-7: koşullar. */

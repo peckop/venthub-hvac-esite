@@ -240,12 +240,31 @@ describe('TO-6: toplamlar', () => {
     ])
   })
 
-  it('375 px: toplamlar sarar, üst üste binmez (flex-wrap ve satır aralığı)', () => {
+  it('hücre = etiket, boşluk, tutar: prototipteki gibi satır içi (375 ölçümü: hücre kendi içinde iki satıra iner)', () => {
     ciz()
-    const stil = (document.querySelector('[data-toplamlar]') as HTMLElement).style
-    expect(stil.flexWrap).toBe('wrap')
-    expect(stil.display).toBe('flex')
-    expect(stil.rowGap).not.toBe('')
+    const hucreler = Array.from((document.querySelector('[data-toplamlar]') as HTMLElement).children)
+    for (const h of hucreler) {
+      expect(Array.from(h.childNodes).map((n) => n.nodeName)).toEqual(['SPAN', '#text', 'STRONG'])
+      expect(h.childNodes[1]?.textContent).toBe(' ')
+    }
+  })
+
+  /* STS-142 (TASARIM 26 Aralık 375): toplamlar satırı 36,37 (iki satır, satır aralığı yok); 1366'da hücreler eşit aralıklı. CSS sözleşmesi: yorumsuz, blok sınırlı. */
+  it('stil: sarma ve satır aralığı YOK, hücreler eşit aralıklı, tutar bölünmez, yan dolgu yok (prototip pt-satir-ikili)', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    const blok = /\[data-toplamlar\] \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(blok).toMatch(/display: flex;/)
+    expect(blok).toMatch(/justify-content: space-between;/)
+    expect(blok).toMatch(/\bgap: var\(--bosluk-8\);/)
+    expect(blok).toMatch(/min-height: var\(--bosluk-26\);/)
+    expect(blok).not.toMatch(/flex-wrap|row-gap|column-gap|padding/)
+    expect(/\[data-toplamlar\] strong \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/white-space: nowrap;/)
+  })
+
+  it('stil: sayfa satır yüksekliği 1,3 (prototip .vh-kalip; üst çubuk ve sağ sütun dahil) ve üst çubuk aralığı 10', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(/\n\[data-teklif-onay\] \{([^}]*font-family[^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/line-height: 1\.3;/)
+    expect(/\.to-ust \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/gap: var\(--bosluk-10\);/)
   })
 
   it('USD ve EUR simgeleri: özet şeridinde önde, toplamlar tablosunda sonda (₺ yalnız TRY)', () => {

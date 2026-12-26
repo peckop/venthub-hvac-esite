@@ -215,18 +215,16 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
                   })}
                 </tbody>
               </table>
-              <div data-toplamlar="" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', columnGap: 'var(--bosluk-24)', rowGap: 'var(--bosluk-4)' }}>
-                <div style={{ display: 'flex', gap: 'var(--bosluk-8)' }}>
-                  <span>{M('ql.ara-toplam')}</span>
-                  <strong>{para(g.toplamlar.araToplam)}</strong>
+              {/* STS-142: prototip `pt-satir-ikili`: tek satır, hücreler eşit aralıklı (1366) ve daralınca hücre içinde kendi satırlarına iner (375: iki satır = 36,37). */}
+              <div data-toplamlar="">
+                <div>
+                  <span>{M('ql.ara-toplam')}</span> <strong>{para(g.toplamlar.araToplam)}</strong>
                 </div>
-                <div style={{ display: 'flex', gap: 'var(--bosluk-8)' }}>
-                  <span>{M('ql.kdv')}</span>
-                  <strong>{para(g.toplamlar.kdv)}</strong>
+                <div>
+                  <span>{M('ql.kdv')}</span> <strong>{para(g.toplamlar.kdv)}</strong>
                 </div>
-                <div style={{ display: 'flex', gap: 'var(--bosluk-8)' }}>
-                  <span>{M('tk.genel')}</span>
-                  <strong>{para(g.toplamlar.genel)}</strong>
+                <div>
+                  <span>{M('tk.genel')}</span> <strong>{para(g.toplamlar.genel)}</strong>
                 </div>
               </div>
             </section>
