@@ -19,7 +19,7 @@ import './teklif-onay.css'
  * alır, kalem tablosunu, toplamları, koşulları ve sorumluyu çizer; yalnız etkileşimli sağ sütun (`KararKutusu`) istemcidir.
  * Bu dosya `@/i18n`'i içe almaz: metin `metin` prop'undan gelir (sayfa `teklifOnayMetniDilden` ile hazırlar).
  *
- * Yerleşim (TO-9): sol sütun özet, kalemler, toplamlar, koşullar; sağ sütun ÜSTTEN başlar, içinde A4 belge önizlemesi (STS-92; prototipte iframe 80vh,
+ * Yerleşim (TO-9): sol sütun özet, kalemler, toplamlar, koşullar; sağ sütun ÜSTTEN başlar, içinde A4 belge önizlemesi (STS-92; prototipte iframe,
  * burada `BelgeOnizle` doğrudan gömülü), altında karar kutusu ve sorumlu kutusu TEK yapışkan sarmalayıcıda (üstten 24; prototipteki sağ aside, Tasarım kararı 22 Aralık).
  * 375'te tek sütundur: DOM sırası sol sonra sağdır, yani karar kutusu kalemlerden SONRA gelir. Portal başlığı site menüsü değildir
  * (TO-1); sayfa içi bir çubuktur ve `main` içinde durur (ikinci bir sayfa başlığı ana işaretçisi doğurmaz). Bu dosya alt bilgi ÇİZMEZ: sayfa kendi rota grubundadır (`app/[lang]/(teklif-onay)`), site kabuğu (menü, şerit) çizilmez; çerez bandı ve YALNIZ TELEFON yerleşimli alt bilgi (prototip 375'te çizer, 1366'da çizmez; STS-132) grubun düzenindedir (STS-92, TO-26).
@@ -252,7 +252,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
             {/* STS-142 (TASARIM kararı): belge önizleme ve karar kutusu prototipteki gibi TEK beyaz kartın içinde (pt-kutu > pt-onay-kutu-ic); sorumlu kutusu kartın ALTINDA ayrı kutu. */}
             <div className="to-kutu to-sag-kart" data-sag-kart="">
               <div className="to-sag-ic">
-            {/* STS-92: A4 belge önizlemesi karar kutusunun ÜSTÜNDE, aynı sağ sütunda (prototip: iframe 80vh; burada doğrudan gömülü, iframe yok). */}
+            {/* STS-92: A4 belge önizlemesi karar kutusunun ÜSTÜNDE, aynı sağ sütunda (prototip: iframe; burada doğrudan gömülü, kutu zoom'lu kâğıdın boyunda). */}
             <section
               data-belge-onizleme=""
               aria-label={M('mo.belge')}

@@ -155,11 +155,10 @@
 [data-teklif-onay] .to-sag-ic {
   padding: var(--bosluk-16) calc(var(--to-dolgu-9) * 2);
 }
-/* STS-92: A4 belge önizlemesi. Yükseklik prototiptedir (80vh); yalnız dikey kayar, kâğıt kabın genişliğine sığdırılır (BelgeOnizle, zoom). */
+/* STS-92: A4 belge önizlemesi. Kutu kâğıt boyundadır (iç kaydırma yok); kâğıt kabın genişliğine sığdırılır (BelgeOnizle, zoom). */
 [data-teklif-onay] .to-belge {
-  /* STS-142 (TASARIM kararı): belge İÇERİK BOYUNDADIR. Prototip iframe'i `vh-belge-boy` postMessage ile içerik yüksekliğine kurar (en az 600). Sitede belge iframe değil, doğrudan gömülüdür (BelgeOnizle, tur+veri): kendi içeriğiyle zaten aynı elemandadır, mesaj gerekmez; kutu `height: auto` ile içeriği izler (genişlik değişince zoom yeniden ölçer). Alt sınır 600 = 7,5 x 80 (token yok, geçici); üst sınır yok, çünkü içerik yüksekliği zaten belgenin kendisidir. */
+  /* STS-142 (TASARIM kararı): kutu, sütuna sığdırılmış (zoom'lu) kâğıdın KENDİ boyundadır: alt boşluk, iç kaydırma, 80vh ve alt sınır yok. Belge iframe değil doğrudan gömülüdür (BelgeOnizle); CSS zoom yerleşimi etkilediği için `height: auto` kâğıt yüksekliği x zoom verir. Prototipte kâğıdın altında ~900 px boş alan var: prototip hatası (boy küçültmeden ÖNCE hesaplanıyor), düzeltilecek; siteye taşınmaz. */
   height: auto;
-  min-height: calc(var(--bosluk-80) * 7.5);
   border-radius: var(--radius-kart); /* prototip iframe köşesi 16 */
   overflow-x: hidden;
   background: hsl(var(--surface-inset));

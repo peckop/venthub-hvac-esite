@@ -799,11 +799,12 @@ describe('STS-105: toplam kalemlerle tutmuyorsa kabul kapanır; yazdırmada belg
     expect(kutu().textContent).toContain('Bu teklif işlem almıyor')
   })
 
-  it('STS-142 belge yüksekliği: kutu İÇERİK BOYUNDADIR (height auto), alt sınır 600 px, sabit 80vh ve üst sınır yok', () => {
+  it('STS-142 belge yüksekliği: kutu sığdırılmış kâğıdın boyundadır (height auto), alt sınır, iç kaydırma, 80vh ve üst sınır yok', () => {
     const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     const blok = /\[data-teklif-onay\] \.to-belge \{([^}]*)\}/.exec(css)?.[1] ?? ''
     expect(blok).toMatch(/height:\s*auto;/)
-    expect(blok).toMatch(/min-height:\s*calc\(var\(--bosluk-80\) \* 7\.5\);/)
+    expect(blok).not.toMatch(/min-height/)
+    expect(blok).not.toMatch(/overflow-y/)
     expect(blok).not.toMatch(/80vh/)
     expect(blok).not.toMatch(/(?<![-\w])height:\s*(?!auto)\S/)
     expect(blok).not.toMatch(/max-height/)
