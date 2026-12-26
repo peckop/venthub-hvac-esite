@@ -675,9 +675,9 @@ insert into sonuc (sira, etiket, beklenen, gozlenen) values
         pg_temp.dene('u_super', $q$select convalidated::text from pg_constraint where conname = 'firma_ayar_deger_bicim_ck' and conrelid = 'public.firma_ayar'::regclass$q$, 'postgres'));
 
 -- (f) tenants.abonelik_plani: nullable text, DEFAULT ve CHECK yok, hiçbir satırda değer yok, migration kolon grant'i yazmaz.
--- BİLGİ (1195): tenants'ta tablo düzeyi GRANT ALL ve tenants_select USING (true) olduğundan kolon, kolon grant'i olmadan da anon ve
--- authenticated için okunabilir. Beklenen 'true,true' bir ÖLÇÜMDÜR (sızıntı yolu: plan değeri yazılmadan önce kısıt kararı gerekir); 'IHLAL'
--- çıkarsa tenants grant'leri baseline'dan farklıdır (iyi ya da kötü olabilir), değerlendirilir.
+-- (1195): ALT-464 M1 migration'ı (20261226110000) tenants tablo SELECT'ini anon ve authenticated'dan alır, yalnız
+-- (id, name, subdomain, custom_domain, is_active, features, styles) kolon grant'i bırakır; abonelik_plani bu yüzden okunamaz ('false,false').
+-- M1 gölgeye inmeden bu betik 'true,true' görür ve IHLAL verir: gölgeyi M1'den sonra kur.
 insert into sonuc (sira, etiket, beklenen, gozlenen) values
   (1191, 'K11 tenants.abonelik_plani: tür ve null kabulü', 'text,YES',
         pg_temp.dene('u_super', $q$select data_type || ',' || is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'tenants' and column_name = 'abonelik_plani'$q$, 'postgres')),
@@ -687,7 +687,7 @@ insert into sonuc (sira, etiket, beklenen, gozlenen) values
         pg_temp.dene('u_super', $q$select count(abonelik_plani)::text from public.tenants$q$, 'postgres')),
   (1194, 'K11 tenants.abonelik_plani: CHECK kısıtı yok', '0',
         pg_temp.dene('u_super', $q$select count(*)::text from pg_constraint where conrelid = 'public.tenants'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%abonelik_plani%'$q$, 'postgres')),
-  (1195, 'K11 BİLGİ tenants.abonelik_plani: tablo grant''i nedeniyle anon ve authenticated SELECT yapabilir (ölçüm; kısıt kararı plan değeri yazılmadan önce)', 'true,true',
+  (1195, 'K11 tenants.abonelik_plani: anon ve authenticated SELECT yapamaz (ALT-464 M1: tablo SELECT geri alındı, yalnız kolon grant''i)', 'false,false',
         (select has_column_privilege('anon', 'public.tenants', 'abonelik_plani', 'select')::text || ',' || has_column_privilege('authenticated', 'public.tenants', 'abonelik_plani', 'select')::text));
 
 -- ───────── sonuç ─────────
