@@ -470,6 +470,14 @@ export const trEk = {
   'ia.yazim-teknik': '{n} teknik değer yazılmadı: yeni eklenen üründe teknik değer yazılmaz, var olan üründe de kartta olmayan alan yazılamaz.',
   'ia.yazim-yayin': '{n} yeni ürün taslak olarak eklendi; yayına almak için ürün kartından yayınlayın.',
   'ia.yazim-arsiv': '{n} ürün arşivde olduğu için durumu değiştirilmedi; diğer alanları yazıldı.',
+  // İçe aktar kutusu ekranı (URN-408 ekran dilimi): okuma ve yazma durumu, parça hataları
+  'ia.uyari-daha': '… ve {n} uyarı daha',
+  'ia.okunuyor': 'Dosya okunuyor…',
+  'ia.yaziliyor': 'Satırlar yazılıyor…',
+  'ia.dosya-okunamadi': 'Dosya okunamadı. Dosyayı yeniden seçin.',
+  'ia.ag-hata': 'Sonuç doğrulanamadı; satırlar yazılmış olabilir. Dosyayı yeniden yükleyip tekrar deneyin.',
+  'ia.girdi-hata': 'Sunucu aktarımı kabul etmedi; satırlar yazılmadı. Dosyayı kontrol edip yeniden yükleyin.',
+  'ia.yetkisiz-hata': 'Ürün yazma yetkiniz yok ya da oturumunuz sona erdi; satırlar yazılmadı.',
   'pu.h-uzun': 'bir değer çok uzun (sınırlar: kod 100, ad 200, teknik metin 500 karakter)',
 } as const satisfies Readonly<Record<string, string>>
 
@@ -870,5 +878,13 @@ export const enEk = {
   'ia.yazim-teknik': '{n} technical values were not written: technical values are not written for newly added products, and fields missing from an existing product card cannot be written.',
   'ia.yazim-yayin': '{n} new products were added as drafts; publish them from the product card.',
   'ia.yazim-arsiv': '{n} archived products kept their status; their other fields were written.',
+  // Import box screen (URN-408 screen slice): read and write state, chunk errors
+  'ia.uyari-daha': '… and {n} more warnings',
+  'ia.okunuyor': 'Reading the file…',
+  'ia.yaziliyor': 'Writing rows…',
+  'ia.dosya-okunamadi': 'The file could not be read. Choose the file again.',
+  'ia.ag-hata': 'The result could not be confirmed; rows may have been written. Upload the file again and retry.',
+  'ia.girdi-hata': 'The server did not accept the import; no rows were written. Check the file and upload it again.',
+  'ia.yetkisiz-hata': 'You are not allowed to write products or your session ended; no rows were written.',
   'pu.h-uzun': 'a value is too long (limits: code 100, name 200, technical text 500 characters)',
 } as const satisfies Readonly<Record<string, string>>

@@ -256,9 +256,13 @@ const HESAP_EKTE = [
 ] as const
 /** Ürünler içe aktarma (URN-408): dosya kapısı, uyarılar, hata dosyası; `lib/panel/urunler/ice-aktar/metin.ts` tablosuna bağlı (metin.test.ts). */
 const IA_EKTE = [
+  'ia.ag-hata',
+  'ia.dosya-okunamadi',
+  'ia.girdi-hata',
   'ia.hata-indir',
   'ia.hd-hata',
   'ia.hd-satir',
+  'ia.okunuyor',
   'ia.red-bos',
   'ia.red-boyut',
   'ia.red-cok-satir',
@@ -271,10 +275,13 @@ const IA_EKTE = [
   'ia.uy-teknik-secim',
   'ia.uy-teknik-sayi',
   'ia.uy-yazilmayan',
+  'ia.uyari-daha',
+  'ia.yaziliyor',
   'ia.yazim-arsiv',
   'ia.yazim-kismi',
   'ia.yazim-teknik',
   'ia.yazim-yayin',
+  'ia.yetkisiz-hata',
   'ia.yh-ag',
   'ia.yh-arsiv',
   'ia.yh-dogrulama',

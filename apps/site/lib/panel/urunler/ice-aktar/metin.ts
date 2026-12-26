@@ -30,6 +30,20 @@ export const ICE_AKTAR_ANAHTAR = {
   yazimTeknik: 'ia.yazim-teknik',
   yazimYayin: 'ia.yazim-yayin',
   yazimArsiv: 'ia.yazim-arsiv',
+  // Ekran dilimi (URN-408): okuma ve yazma durumu, parça hataları, kapat düğmesi
+  uyariDaha: 'ia.uyari-daha',
+  okunuyor: 'ia.okunuyor',
+  yaziliyor: 'ia.yaziliyor',
+  dosyaOkunamadi: 'ia.dosya-okunamadi',
+  agHata: 'ia.ag-hata',
+  girdiHata: 'ia.girdi-hata',
+  yetkisizHata: 'ia.yetkisiz-hata',
+  kapat: 't.kapat',
+  /** DS `Panel` iç metinleri (kapanış sorusu kapalı olsa da kapat düğmesi ve sorgu etiketleri bunları okur). */
+  panelKirli: 'pnl.kirli',
+  panelKirliKal: 'pnl.kirli-kal',
+  panelKirliKapat: 'pnl.kirli-kapat',
+  vazgecPanel: 't.vazgec',
 } as const
 
 export const SATIR_HATA_ANAHTARI: Readonly<Record<SatirHatasi, string>> = {
