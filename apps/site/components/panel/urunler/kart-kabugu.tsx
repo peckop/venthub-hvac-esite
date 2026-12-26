@@ -2,23 +2,36 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { type ReactNode, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { Segmented } from '@/components/ds/form/Segmented'
 import { useCikisUyarisi } from '@/components/panel/cikis-uyarisi'
+import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import type { Dil } from '@/lib/dil'
 import { panelAdresi, urunKartiAdresi } from '@/lib/panel/adres'
 import { degistiMi, eklemeHesabi, type FormDegeri, guncellemeHesabi, type Hatalar, tabanDegeri } from '@/lib/panel/urunler/kart-form'
+import type { KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
+import type { KartKomsulari, KomsuUrun } from '@/lib/panel/urunler/kart-komsu'
+import { eksikBilgiler } from '@/lib/panel/urunler/kart-yardim'
+import type { KartSozlugu } from '@/lib/panel/urunler/kart-sozluk'
 import { KART_SEKMELERI, type KartSekmesi, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { EkleEylemi, KaydetEylemi, YazmaHatasi, YazmaSonucu } from '@/lib/panel/urunler/yazma-tipleri'
 
-import { GenelFormu, TeknikFormu } from './kart-form-sekmeleri'
+import { GenelFormu, SatisFormu, TeknikFormu } from './kart-form-sekmeleri'
 import type { UrunKartiMetni } from './kart-metin'
+import { SagKutu } from './kart-sag-kutu'
+import type { OlcumEk } from './olcum-ek'
+import { kayitBildir } from './yan-kip'
 
 /**
- * Ürün kartı kabuğu (TSR-260 PR1 + PR2; UK-1, UK-2, UK-4, UK-5, HL-5..HL-12): kırıntı, başlık, üst eylemler, kayıt çubuğu, sekme şeridi ve FORM DURUMU.
+ * Ürün kartı kabuğu (TSR-260 PR1 + PR2; UK-1, UK-2, UK-4, UK-5, HL-5..HL-12; URN-404 şablondan yeniden kuruluş, `PanelUrun.dc.html`): kırıntı, başlık, komşu gezinme, üst eylemler,
+ * sayfa düzeni (içerik sütunu + sağ bilgi sütunu), sekme şeridi ve FORM DURUMU.
+ * Düzen şablondaki gibidir: sol sütunda fotoğraf + (stok kartları, SEKME ŞERİDİ, sekme gövdesi) yan yana; sekme şeridi tüm sayfa genişliğinde DEĞİL, içerik sütunundadır. Sağ sütunda
+ * (`--panel-sag-sutun`) Eksik bilgiler, Tekliflerde, Bağlantılar kutuları durur; dar ekranda (< 768) tek sütundur ve kutular içeriğin altına iner.
+ * Üst eylemler şablondaki sırayla: Kaydet, Föyden doldur, Sitede gör, Stok hareketi ekle; "Değişiklikleri geri al" yalnız değişiklik/hata varken. Sitede gör ve Stok hareketi yalnız değişiklik
+ * yokken görünür (şablon `!degisti`). Dar ekranda eylemler alt yapışkan çubuktadır (⋯ menüsü + Kaydet), alt gezinmenin üstünde.
  * İki katman: dıştaki `KartKabugu` sekmeyi ve "Değişikliklerimi göster" kaydını tutar (yenilemede iç katman yeniden kurulur, bunlar kaybolmaz);
  * içteki `KartKabuguGovdesi` form durumunu tutar ve `key={kart.guncelleme}` ile kurulur: sunucudan yeni sürüm gelince (Yenile) form güncel kayda döner.
  * Sunucu eylemleri prop olarak gelir (testte sahtesi verilir). Kaydet yalnız DEĞİŞEN alanları gönderir; sonuçta gelen yeni `updated_at` bir sonraki
@@ -39,9 +52,15 @@ export interface KartFormBaglantisi {
   seriDurumu: 'tamam' | 'olculemedi'
   kaydet: KaydetEylemi
   ekle: EkleEylemi
+  /** Özellik sözlüğü (UK-10); okunamadıysa ya da yeni üründe `null`/yok: Teknik sekmesinde hiçbir değer adsız çizilmez, not yazılır. */
+  sozluk?: KartSozlugu | null
+  /** UK-19: `?ad=` ile gelen model adı; yalnız yeni üründe forma dolu gelir. */
+  ilkAd?: string | null
+  /** UK-19: `?yan=1`; kayıttan sonra açan pencereye ileti gider. */
+  yan?: boolean
 }
 
-type FormsuzSekme = Exclude<KartSekmesi, 'genel' | 'teknik'>
+type FormsuzSekme = Exclude<KartSekmesi, 'genel' | 'teknik' | 'satis'>
 
 export interface KartKabuguProps {
   baslik: string
@@ -52,11 +71,25 @@ export interface KartKabuguProps {
   eylemler: readonly ('foyden' | 'sitede-gor' | 'stok-hareket')[]
   metin: UrunKartiMetni
   ilkSekme: KartSekmesi
-  /** Özet bandı (UK-3), sekme şeridinin üstünde; yeni üründe yok. */
-  ozet?: ReactNode
+  /** Fotoğraf önizlemesi (UK-3; şablon `data-urun-foto`): içerik sütununda sekmelerin SOLUNDA; yoksa ya da yeni üründe verilmez. */
+  foto?: ReactNode
+  /** Stok ve fiyat kartları (UK-3; şablon `data-urun-sayi`): içerik sütununun en üstü; yeni üründe yok. */
+  stok?: ReactNode
   bant?: ReactNode
+  /** UK-18: SKU sırasındaki önceki ve sonraki ürün (kayıtlı üründe). */
+  komsu?: KartKomsulari
+  /** UK-5: "Sitede gör" adresi (yalnız kayıtlı, yayında ve vitrin adresi olan üründe); düğme ayrıca değişiklik yokken görünür ve yeni sekmede açar. */
+  sitedeGor?: string | null
+  /** UK-22: ilişki okuması; bilgi kutusunun Bağlantılar bölümü kayıt yok ≠ okunamadı ≠ yetkisiz ayırır. Verilmezse okunamadı sayılır (yanlış "0" yazılmaz). */
+  iliskiOkuma?: KartIliskiOkuma
+  /** UK-22: ürünün türünün liste sütunlarındaki ilk üç alan anahtarı (tür çözülemediyse `null`: "hiç teknik değer yok" ölçütüne düşülür). */
+  teknikIlkUc?: readonly string[] | null
+  /** Ölçüm ek verisi: YALNIZ ölçüm rotası verir (prototip değerleri); üretim sayfası vermez ve veri yolu olmayan kutular "Henüz açık değil" der. */
+  olcumEk?: OlcumEk
+  /** UK-23: sayfanın altındaki bölüm(ler) (yalnız kayıtlı üründe ve yalnız verisi varken); sekmelerin içinde değildir. */
+  altKutular?: ReactNode
   form: KartFormBaglantisi
-  /** Formsuz sekmeler ("Henüz açık değil" gövdeleri). Genel ve Teknik form olarak kabuğun içinde çizilir. */
+  /** Formsuz sekmeler ("Henüz açık değil" gövdeleri). Genel, Teknik ve Satış form olarak kabuğun içinde çizilir. */
   paneller: Readonly<Record<FormsuzSekme, ReactNode>>
 }
 
@@ -76,9 +109,65 @@ const SEKME_ANAHTARI: Readonly<Record<KartSekmesi, string>> = {
   gecmis: 'se.gecmis',
 }
 
+/** Satış ve fiyat sekmesinin form alanları (UK-13): hata bu sekmenin sekme başlığında işaretlenir. */
+const SATIS_ALANLARI: readonly string[] = ['teklif_modu', 'kdv_orani']
+
 const EYLEM_ANAHTARI = { foyden: 'pk.foyden', 'sitede-gor': 'pk.sitede-gor', 'stok-hareket': 'pk.stok-hareket' } as const
 
 type GenelHata = 'dogrulama' | 'eski' | 'yok' | 'yetkisiz' | 'kayit-yapilamadi' | 'ag'
+
+/** Yalnız ekran okuyucuya yazılan metin (görünmez, yer kaplamaz). */
+const GIZLI: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: 0, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }
+
+/** Masaüstü eylem düğmesi (şablon ölçümü, 1366: 32 yüksek, 13/500, ince kenar, şeffaf zemin, köşe 6, yan dolgu 10). */
+const EYLEM_STIL: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 'var(--bosluk-6)',
+  boxSizing: 'border-box',
+  height: 'var(--kontrol-32)',
+  padding: '0 var(--bosluk-10)',
+  border: 'var(--cizgi-ince) solid hsl(var(--border-input))',
+  borderRadius: 'var(--radius-dugme)',
+  background: 'transparent',
+  color: 'hsl(var(--text-strong))',
+  fontFamily: 'inherit',
+  fontSize: 'var(--size-body-small)',
+  fontWeight: 500,
+  lineHeight: 1.2,
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
+  cursor: 'pointer',
+}
+
+function EylemSimgesi({ tur }: { tur: 'tik' | 'kare' }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
+      {tur === 'tik' ? (
+        <path d="M3 8.5l3.2 3.2L13 4.8" />
+      ) : (
+        <>
+          <rect x="2" y="2" width="4.5" height="4.5" />
+          <rect x="9.5" y="2" width="4.5" height="4.5" />
+          <rect x="2" y="9.5" width="4.5" height="4.5" />
+          <path d="M9.5 9.5h1.8v1.8H9.5zM12.2 12.2H14V14h-1.8z" />
+        </>
+      )}
+    </svg>
+  )
+}
+
+/** Sağ bilgi sütununun yanda durduğu genişlik (şablon: ≥ 1100 px); altında tek sütun. Sunucuda `false`. */
+const yanAbone = (f: () => void): (() => void) => {
+  window.addEventListener('resize', f)
+  return () => window.removeEventListener('resize', f)
+}
+const yanOku = (): boolean => window.innerWidth >= 1100
+const yanSunucu = (): boolean => false
+function useYanSutun(): boolean {
+  return useSyncExternalStore(yanAbone, yanOku, yanSunucu)
+}
 
 export function KartKabugu(p: KartKabuguProps) {
   const router = useRouter()
@@ -131,13 +220,15 @@ const hataAnahtari = (h: GenelHata): string => {
 
 function KartKabuguGovdesi(p: GovdeProps) {
   const router = useRouter()
+  const dar = useDarEkran()
+  const yanSutun = useYanSutun()
   const { form, metin } = p
   const { kart, dil } = form
   const yeni = kart === null
   const M = (k: string): string => metin[k] ?? ''
   const HAD = M('pu.henuz-acik-degil')
 
-  const [taban, setTaban] = useState<FormDegeri>(() => tabanDegeri(kart, dil))
+  const [taban, setTaban] = useState<FormDegeri>(() => tabanDegeri(kart, dil, form.ilkAd ?? null))
   const [deger, setDeger] = useState<FormDegeri>(taban)
   const [beklenen, setBeklenen] = useState(kart?.guncelleme ?? '')
   const [kaydediliyor, setKaydediliyor] = useState(false)
@@ -147,6 +238,34 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const [yerel, setYerel] = useState<Hatalar>({})
   const [sunucu, setSunucu] = useState<Hatalar>({})
   const [genel, setGenel] = useState<GenelHata | null>(null)
+  // Dar ekran alt çubuğunun ⋯ menüsü.
+  const [menuAcik, setMenuAcik] = useState(false)
+  // Sağ bilgi sütunu daraltma (şablon: kalıcılık kullanıcıya göre saklanır; burada yalnız bu açılış, veri istemez).
+  const [sagDar, setSagDar] = useState(false)
+  const sagUyari = kart === null ? 0 : eksikBilgiler(kart, p.teknikIlkUc ?? null).length + (p.olcumEk?.eksik.length ?? 0)
+  // Sekme şeridi taşan sekmeleri "⋯" menüsüne alır; ölçüm yalnız ilk çizimde yapılırdı. Şerit genişliği değişince ya da yazı tipi yüklenince şerit yeniden ölçülsün diye anahtar değişir.
+  const sekmeKap = useRef<HTMLDivElement>(null)
+  const [sekmeOlcusu, setSekmeOlcusu] = useState('0:0')
+  useEffect(() => {
+    const kap = sekmeKap.current
+    if (kap === null || typeof ResizeObserver === 'undefined') return undefined
+    let genislik = 0
+    let yuklenme = 0
+    const yaz = () => setSekmeOlcusu(`${genislik}:${yuklenme}`)
+    const gozcu = new ResizeObserver((girdiler) => {
+      const g = Math.round(girdiler[0]?.contentRect.width ?? 0)
+      if (g === genislik) return
+      genislik = g
+      yaz()
+    })
+    gozcu.observe(kap)
+    // Yazı tipi dosyaları gelince sekme yazıları genişler: bir kez daha ölç.
+    void document.fonts?.ready.then(() => {
+      yuklenme = 1
+      yaz()
+    })
+    return () => gozcu.disconnect()
+  }, [])
 
   const hatalar: Hatalar = { ...yerel, ...sunucu }
   const hataVar = Object.keys(hatalar).length > 0
@@ -177,6 +296,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
     setSunucu({})
     setGenel(null)
     isaretle(false)
+    setMenuAcik(false)
   }
 
   const hataIsle = (h: YazmaHatasi): void => {
@@ -218,7 +338,9 @@ function KartKabuguGovdesi(p: GovdeProps) {
     isaretle(sonuc.islem !== 'degismez')
     if (kart === null) {
       setYonleniyor(true)
-      router.replace(urunKartiAdresi(dil, sonuc.sku))
+      // UK-19: yan kipte (iş penceresi) açan sayfaya "ürün kaydedildi" iletisi gider; adres yeni koda geçer ve yan kipi korur.
+      if (form.yan === true) kayitBildir(sonuc.sku)
+      router.replace(`${urunKartiAdresi(dil, sonuc.sku)}${form.yan === true ? '?yan=1' : ''}`)
     } else router.refresh() // kart prop'u taze gelsin (ör. silinen teknik anahtar)
   }
 
@@ -242,104 +364,408 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const baslik = yeni ? p.baslik : ad
   const konum = yeni ? p.konum : p.konum.map((o, i, tum) => (i === tum.length - 1 ? { ...o, ad } : o))
 
-  const hataTeknik = Object.keys(hatalar).some((k) => k.startsWith('teknik'))
-  const hataGenel = Object.keys(hatalar).some((k) => !k.startsWith('teknik'))
-  const sekmeler = KART_SEKMELERI.map((id) => ({ id, ad: M(SEKME_ANAHTARI[id]), uyari: (id === 'genel' && hataGenel) || (id === 'teknik' && hataTeknik) }))
+  // Hata hangi sekmede: teknik.* Teknik'te, teklif modu ve KDV Satış ve fiyat'ta (UK-13), kalanı Genel'de.
+  const hataAnahtarlari = Object.keys(hatalar)
+  const hataTeknik = hataAnahtarlari.some((k) => k.startsWith('teknik'))
+  const hataSatis = hataAnahtarlari.some((k) => SATIS_ALANLARI.includes(k))
+  const hataGenel = hataAnahtarlari.some((k) => !k.startsWith('teknik') && !SATIS_ALANLARI.includes(k))
+  const sekmeler = KART_SEKMELERI.map((id) => ({ id, ad: M(SEKME_ANAHTARI[id]), uyari: (id === 'genel' && hataGenel) || (id === 'teknik' && hataTeknik) || (id === 'satis' && hataSatis) }))
 
   const formProps = { kart, kaynak: form.kaynak, dil, metin, deger, onDeger: degistir, hatalar, kilit }
   const panel =
     p.sekme === 'genel' ? (
-      <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} />
+      <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} olcumEk={p.olcumEk} />
     ) : p.sekme === 'teknik' ? (
-      <TeknikFormu {...formProps} />
+      <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} />
+    ) : p.sekme === 'satis' ? (
+      <SatisFormu {...formProps} />
     ) : (
       p.paneller[p.sekme]
     )
 
-  return (
-    <main id="icerik" data-sayfa="urun-karti" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)' }}>
-      <nav aria-label={M('pn.konum')}>
-        <ol style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)', margin: 0, padding: 0, listStyle: 'none', fontSize: 'var(--size-body-small)' }}>
-          {konum.map((o, i) => (
-            <li key={`${i}-${o.ad}`} aria-current={o.href === undefined ? 'page' : undefined}>
-              {i > 0 ? <span aria-hidden="true">{'› '}</span> : null}
-              {o.href === undefined ? o.ad : <Link href={o.href}>{o.ad}</Link>}
+  const vazgecGorunur = kirli || hataVar || genel !== null
+  const vazgecDugmesi = vazgecGorunur ? (
+    <Button tur="cerceveli" onClick={vazgec} disabled={kaydediliyor}>
+      {M('tm.vazgec')}
+    </Button>
+  ) : null
+  // Şablon `!degisti`: Sitede gör ve Stok hareketi ekle yalnız değişiklik yokken görünür; yeni üründe hiç yok (kayıt kodu yok).
+  const eylemGorunur = (e: (typeof p.eylemler)[number]): boolean => (e === 'foyden' ? true : !yeni && !kirli)
+  const eylemDugmesi = (e: (typeof p.eylemler)[number]): ReactNode =>
+    e === 'sitede-gor' && typeof p.sitedeGor === 'string' ? (
+      <Button key={e} tur="cerceveli" href={p.sitedeGor} target="_blank" rel="noopener noreferrer">
+        {M(EYLEM_ANAHTARI[e])}
+      </Button>
+    ) : (
+      // Arka ucu olmayan düğme gizlenmez, yerinde devre dışıdır (D-4, D-7).
+      <Button key={e} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+        {M(EYLEM_ANAHTARI[e])}
+      </Button>
+    )
+  const eylemler = p.eylemler.filter(eylemGorunur)
+  // Şablonda "Kayıtlı" yazısı yok (URN-404 ölçüm): değişmemiş kayıtlı durumda satır yalnız ekran okuyucuya yazılır; öteki durumlar (kaydediliyor, değişti, hata, kaydedildi) görünür.
+  const durumSatiri = (
+    <span role="status" data-durum-satiri={durumYazisi} style={durumYazisi === 'ma.kayitli' ? GIZLI : undefined}>
+      {M(durumYazisi)}
+    </span>
+  )
+
+  // Masaüstü eylem satırı (şablon `PanelUrun.dc.html` ölçümü: 32 yüksek, 13/500, ince kenar, şeffaf zemin; Kaydet pasifken ✓ simgeli, değişiklik varken dolu).
+  const kaydetKilitli = kilit || (yeni ? !seriVar : !kirli)
+  const kaydetGenis = (
+    <button type="button" onClick={() => void kaydet()} disabled={kaydetKilitli} style={kaydetKilitli ? { ...EYLEM_STIL, color: 'hsl(var(--text-muted))', cursor: 'not-allowed' } : { ...EYLEM_STIL, background: 'hsl(var(--eylem-ana, var(--action-terracotta-deep)))', border: 'var(--cizgi-ince) solid hsl(var(--eylem-ana, var(--action-terracotta-deep)))', color: 'hsl(var(--text-on-dark))' }}>
+      {kaydetKilitli ? <EylemSimgesi tur="tik" /> : null}
+      {M('ma.kaydet')}
+    </button>
+  )
+  // Dar ekran alt çubuğundaki Kaydet (şablon 375: 68x36, 14/600, pasifken beyaz zemin ve gri yazı).
+  const kaydetDar = (
+    <button
+      type="button"
+      onClick={() => void kaydet()}
+      disabled={kaydetKilitli}
+      style={
+        kaydetKilitli
+          ? { ...EYLEM_STIL, height: 'var(--kontrol-36)', padding: '0 var(--dugme-yan)', fontWeight: 600, background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', color: 'hsl(var(--text-muted))', cursor: 'not-allowed' }
+          : { ...EYLEM_STIL, height: 'var(--kontrol-36)', padding: '0 var(--dugme-yan)', fontWeight: 600, background: 'hsl(var(--eylem-ana, var(--action-terracotta-deep)))', border: 'var(--cizgi-ince) solid hsl(var(--eylem-ana, var(--action-terracotta-deep)))', color: 'hsl(var(--text-on-dark))' }
+      }
+    >
+      {M('ma.kaydet')}
+    </button>
+  )
+  const eylemGenis = (e: (typeof p.eylemler)[number]): ReactNode => {
+    const simge = e === 'stok-hareket' ? <EylemSimgesi tur="kare" /> : null
+    return e === 'sitede-gor' && typeof p.sitedeGor === 'string' ? (
+      <a key={e} href={p.sitedeGor} target="_blank" rel="noopener noreferrer" style={EYLEM_STIL}>
+        {M(EYLEM_ANAHTARI[e])}
+      </a>
+    ) : (
+      // Arka ucu olmayan düğme gizlenmez, yerinde devre dışıdır (D-4, D-7).
+      <button key={e} type="button" disabled aria-disabled="true" title={HAD} style={{ ...EYLEM_STIL, color: 'hsl(var(--text-muted))', cursor: 'not-allowed' }}>
+        {simge}
+        {M(EYLEM_ANAHTARI[e])}
+      </button>
+    )
+  }
+  const vazgecGenis = vazgecGorunur ? (
+    <button type="button" onClick={vazgec} disabled={kaydediliyor} style={EYLEM_STIL}>
+      {M('tm.vazgec')}
+    </button>
+  ) : null
+
+  const komsuGorunur = p.komsu !== undefined && !yeni && (p.komsu.okunamadi?.length ?? 0) < 2
+  // Başlık satırı: seri adı (kayıtlı üründe konumun ortası) 20/700 bağlantı olarak başlığın soluna "Seri /" biçiminde gelir; "Ürünler" ve ürün adı ekran okuyucuya kalır (başlık zaten ürün adıdır).
+  // Dar ekranda (şablon 375) başlık ve konum kabuğun üst çubuğundadır (‹ geri, başlık, ⋮); gövdede yalnız komşu düğmeleri, rozet ve tek satırlık alt metin kalır, başlık ekran okuyucuya yazılır.
+  const seriKonum = dar ? null : !yeni && konum.length >= 3 ? (konum[konum.length - 2] ?? null) : yeni && konum.length >= 2 ? (konum[0] ?? null) : null
+  const rozet = p.olcumEk?.alanlar.tip?.deger ?? ''
+  const rozetEl =
+    rozet === '' ? null : (
+      <span data-rozet="" style={{ display: 'inline-flex', alignItems: 'center', padding: 'var(--bosluk-2) var(--bosluk-10)', border: 'var(--cizgi-ince) solid transparent', borderRadius: '9999px', background: 'hsl(var(--primary-navy))', color: 'hsl(var(--text-on-dark))', fontSize: 'var(--size-caption)', fontWeight: 600, lineHeight: 1.2 }}>
+        {rozet}
+      </span>
+    )
+  const konumEl = (
+    <nav aria-label={M('pn.konum')} style={dar ? GIZLI : { gridColumn: 1, gridRow: 1 }}>
+      <ol style={{ display: 'flex', flexWrap: 'wrap', margin: 0, padding: 0, listStyle: 'none', fontSize: 'var(--size-h2)', fontWeight: 700, lineHeight: 1.2 }}>
+        {konum.map((o, i) => {
+          const gorunur = seriKonum !== null && o === seriKonum
+          return (
+            <li key={`${i}-${o.ad}`} aria-current={o.href === undefined ? 'page' : undefined} style={gorunur ? undefined : GIZLI}>
+              {o.href === undefined ? o.ad : <Link href={o.href} style={{ color: 'hsl(var(--text-strong))', textDecoration: 'none' }}>{o.ad}</Link>}
+              {gorunur ? <span aria-hidden="true">{' /'}</span> : null}
             </li>
-          ))}
-        </ol>
-      </nav>
-      <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)' }}>
-        <div style={{ minWidth: 0 }}>
-          <h1 style={{ margin: 0, overflowWrap: 'anywhere' }}>{baslik}</h1>
-          <p style={{ margin: 0 }}>{p.alt}</p>
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-          {/* Arka ucu olmayan düğme gizlenmez, yerinde devre dışıdır (D-4, D-7). */}
-          {p.eylemler.map((e) => (
-            <Button key={e} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-              {M(EYLEM_ANAHTARI[e])}
-            </Button>
-          ))}
-          <span role="status" data-durum-satiri={durumYazisi}>
-            {M(durumYazisi)}
+          )
+        })}
+      </ol>
+    </nav>
+  )
+  // UK-18: önceki ve sonraki kayıt, sağ üstte iki simge düğme (şablon `komsu`, 36x36, aralık 4; dar ekranda 44x36 ve solda). Komşu yoksa pasif; okunamayan yön hiç çizilmez.
+  // Sayaç ("1 / 1306", iki düğmenin arasında): komşu okumasının iki sorgusunun sayımından gelir (tek tür SKU sırası); sayı okunmadıysa `komsu.sayac` yoktur ve çizilmez ("0" yazılmaz). Dar ekranda sayaç yoktur (şablon 375'te yalnız iki düğmeyi çizer).
+  const komsuEl =
+    komsuGorunur && p.komsu !== undefined ? (
+      <nav aria-label={`${M('pn.onceki')} / ${M('pn.sonraki')}`} data-komsu="" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: dar ? 'var(--bosluk-4)' : 'var(--bosluk-4)', marginTop: dar ? 0 : 'var(--bosluk-4)' }}>
+        {p.komsu.okunamadi?.includes('onceki') === true ? null : komsuBaglantisi(p.komsu.onceki, 'onceki', dil, M, dar)}
+        {p.komsu.sayac === undefined || dar ? null : (
+          <span data-komsu-sayac="" style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+            {`${p.komsu.sayac.sira} / ${p.komsu.sayac.toplam}`}
           </span>
-          {/* K5: sayfada tek dolu düğme, sayfanın işini bitiren eylem = Kaydet. */}
-          <Button tur="ana" onClick={() => void kaydet()} disabled={kilit || (yeni ? !seriVar : !kirli)}>
-            {M('ma.kaydet')}
-          </Button>
-          <Button tur="cerceveli" onClick={vazgec} disabled={kaydediliyor || (!kirli && !hataVar && genel === null)}>
-            {M('tm.vazgec')}
-          </Button>
-        </div>
-      </header>
-      {genel === null ? null : (
-        <div role="alert" data-hata={genel}>
-          <p style={{ margin: 0, fontWeight: 600 }}>{M(hataAnahtari(genel))}</p>
-          {genel === 'eski' ? (
-            <Button tur="cerceveli" onClick={yenile}>
-              {M('pn.sag-yenile')}
-            </Button>
-          ) : null}
-          {genel === 'yok' ? <Link href={panelAdresi(dil, 'urunler')}>{M('pk.urunlere')}</Link> : null}
-          {genel === 'ag' ? (
-            <Button tur="cerceveli" onClick={() => void kaydet()}>
-              {M('tx.tekrar')}
-            </Button>
-          ) : null}
-        </div>
-      )}
-      {p.kayip === null || p.kayip.length === 0 ? null : (
-        <details data-kayip="">
-          <summary>{M('pk.degisikliklerim')}</summary>
-          <p style={{ margin: 0 }}>{M('pk.degisikliklerim-not')}</p>
-          <ul>
-            {p.kayip.map((k, i) => (
-              <li key={`${i}-${k.ad}`}>
-                <strong>{k.ad}</strong>
-                {': '}
-                <span style={{ whiteSpace: 'pre-wrap' }}>{k.deger}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      {p.bant}
-      {p.ozet}
-      <Segmented
-        tur="sekme"
-        etiket={M('ks.sekme')}
-        digerAd={M('pk.b-diger')}
-        secenekler={sekmeler}
-        secili={p.sekme}
-        onSec={(id) => {
-          const bulunan = KART_SEKMELERI.find((k) => k === id)
-          if (bulunan !== undefined) p.onSekme(bulunan)
+        )}
+        {p.komsu.okunamadi?.includes('sonraki') === true ? null : komsuBaglantisi(p.komsu.sonraki, 'sonraki', dil, M, dar)}
+      </nav>
+    ) : null
+
+  return (
+    <main id="icerik" data-sayfa="urun-karti" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)', paddingBottom: dar ? 'var(--alt-pay)' : undefined, minWidth: 0 }}>
+      {/* Düzen (şablon `PanelUrun.dc.html` ölçümü): 1. satır başlık + komşu kutusu (sol sütun genişliğinde), 2. satır tam genişlikte eylem satırı ve ince çizgi, 3. satır sol içerik sütunu + sağ bilgi
+          sütunu (≥ 1100 px yan yana, 280 px; dar ekranda tek sütun, sağ sütun içeriğin altına iner). */}
+      <div
+        data-kart-duzen=""
+        style={{
+          display: 'grid',
+          gridTemplateColumns: yanSutun ? `minmax(0, 1fr) ${!dar && sagDar ? 'var(--hedef-min)' : 'var(--sutun-yan, 280px)'}` : 'minmax(0, 1fr)',
+          gap: 'var(--bosluk-12) var(--bosluk-24)',
+          alignItems: 'start',
+          minWidth: 0,
         }}
-      />
-      <div role="tabpanel" aria-label={M(SEKME_ANAHTARI[p.sekme])} data-sekme={p.sekme}>
-        {panel}
+      >
+        <header data-kart-baslik="" style={{ gridColumn: 1, gridRow: 1, display: 'flex', alignItems: dar ? 'center' : 'flex-start', justifyContent: dar ? 'flex-start' : 'space-between', gap: dar ? 'var(--bosluk-8)' : 'var(--bosluk-12)', minWidth: 0 }}>
+          {dar ? (
+            <>
+              {komsuEl}
+              {rozetEl}
+              <span data-alt="" style={{ flex: '1 1 0', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
+                {p.alt}
+              </span>
+              {konumEl}
+              {/* Başlık ekran okuyucuya: genel `h1` kuralları `overflow`u ezdiğinden gizleme kapsayıcı div'dedir. */}
+              <div style={GIZLI}>
+                <h1 style={{ margin: 0 }}>{baslik}</h1>
+              </div>
+            </>
+          ) : (
+            <>
+              <div style={{ minWidth: 0, flex: '1 1 auto', display: 'grid', gridTemplateColumns: seriKonum === null ? 'minmax(0, 1fr)' : 'auto minmax(0, 1fr)', columnGap: 'var(--bosluk-6)', alignItems: 'center' }}>
+                {konumEl}
+                <div style={{ gridColumn: seriKonum === null ? 1 : 2, gridRow: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)', minWidth: 0 }}>
+                  <h1 style={{ margin: 0, overflowWrap: 'anywhere', fontSize: 'var(--size-h2)', fontWeight: 700, lineHeight: 1.2, color: 'hsl(var(--text-strong))' }}>{baslik}</h1>
+                  {rozetEl}
+                </div>
+                <p style={{ gridColumn: seriKonum === null ? 1 : 2, gridRow: 2, margin: 'var(--bosluk-4) 0 0', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{p.alt}</p>
+              </div>
+              {komsuEl}
+            </>
+          )}
+        </header>
+        {dar ? (
+          // Dar ekran: eylemler alt yapışkan çubukta (aşağıda); durum satırı burada kalır.
+          <div data-kart-eylemler="dar" style={{ gridColumn: 1, gridRow: 2 }}>
+            {durumSatiri}
+          </div>
+        ) : (
+          <div data-kart-eylemler="" style={{ gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-6) 0 var(--bosluk-2)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
+            {/* K5: sayfada tek dolu düğme, sayfanın işini bitiren eylem = Kaydet. Sıra şablondaki gibi: Kaydet | Föyden doldur, Sitede gör, Stok hareketi ekle, (değişince) Değişiklikleri geri al. */}
+            {kaydetGenis}
+            {eylemler.length === 0 ? null : <span aria-hidden="true" style={{ width: 'var(--cizgi-ince)', height: 'var(--bosluk-20)', margin: '0 var(--bosluk-4)', background: 'hsl(var(--border-hairline))' }} />}
+            {eylemler.map((e) => eylemGenis(e))}
+            {vazgecGenis}
+            {durumSatiri}
+          </div>
+        )}
+        <div data-kart-ana="" style={{ gridColumn: 1, gridRow: 3, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', minWidth: 0 }}>
+          {genel === null ? null : (
+            <div role="alert" data-hata={genel}>
+              <p style={{ margin: 0, fontWeight: 600 }}>{M(hataAnahtari(genel))}</p>
+              {genel === 'eski' ? (
+                <Button tur="cerceveli" onClick={yenile}>
+                  {M('pn.sag-yenile')}
+                </Button>
+              ) : null}
+              {genel === 'yok' ? <Link href={panelAdresi(dil, 'urunler')}>{M('pk.urunlere')}</Link> : null}
+              {genel === 'ag' ? (
+                <Button tur="cerceveli" onClick={() => void kaydet()}>
+                  {M('tx.tekrar')}
+                </Button>
+              ) : null}
+            </div>
+          )}
+          {p.kayip === null || p.kayip.length === 0 ? null : (
+            <details data-kayip="">
+              <summary>{M('pk.degisikliklerim')}</summary>
+              <p style={{ margin: 0 }}>{M('pk.degisikliklerim-not')}</p>
+              <ul>
+                {p.kayip.map((k, i) => (
+                  <li key={`${i}-${k.ad}`}>
+                    <strong>{k.ad}</strong>
+                    {': '}
+                    <span style={{ whiteSpace: 'pre-wrap' }}>{k.deger}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {p.bant}
+          <div data-urun-ozet="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-16)', minWidth: 0 }}>
+            {p.foto}
+            {/* Şablon `data-urun-sag`: kayıt kartının tek beyaz kartı (stok kutuları + sekme şeridi + gövde); zemin, kenar ve dolgu `--kayit-kart-*` jetonlarından. */}
+            <div
+              data-urun-sag=""
+              style={{
+                flex: '3 1 var(--kolon-genis)',
+                minWidth: 0,
+                boxSizing: 'border-box',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--kayit-bolum-ara, var(--bosluk-20))',
+                background: 'var(--kayit-kart-zemin, transparent)',
+                border: 'var(--kayit-kart-kenar, 0)',
+                borderRadius: 'var(--radius-kart)',
+                padding: 'var(--kayit-kart-dolgu, 0)',
+              }}
+            >
+              {p.stok}
+              {/* Sekme şeridi içerik sütunundadır (şablon `data-urun-sekme`, sağ kutunun solunda), tüm sayfa genişliğinde değil. Sığmayan sekmeler "Diğer" menüsüne düşer. */}
+              <div ref={sekmeKap} data-kaydir="" data-urun-sekme="" style={{ flex: 'none', display: 'flex', minWidth: 0, maxWidth: '100%', overflowX: 'auto', scrollbarWidth: 'none' }}>
+                <Segmented
+                  key={sekmeOlcusu}
+                  tur="sekme"
+                  etiket={M('ks.sekme')}
+                  digerAd={M('pk.b-diger')}
+                  secenekler={sekmeler}
+                  secili={p.sekme}
+                  onSec={(id) => {
+                    const bulunan = KART_SEKMELERI.find((k) => k === id)
+                    if (bulunan !== undefined) p.onSekme(bulunan)
+                  }}
+                />
+              </div>
+              <div data-kayit-govde="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--kayit-bolum-ara, var(--bosluk-32))', minWidth: 0 }}>
+                <div role="tabpanel" aria-label={M(SEKME_ANAHTARI[p.sekme])} data-sekme={p.sekme} style={{ minWidth: 0 }}>
+                  {panel}
+                </div>
+              </div>
+            </div>
+          </div>
+          {yeni ? null : p.altKutular}
+        </div>
+        {yeni ? null : !dar && sagDar ? (
+          // Daraltılmış hâl (şablon `data-panel-kutu-dar`): dar şerit, dikey "Bilgi" etiketi ve uyarı sayısı; basınca sütun yeniden açılır.
+          <button
+            type="button"
+            data-panel-kutu-dar=""
+            onClick={() => setSagDar(false)}
+            aria-label={M('pn.kutu-ac')}
+            title={M('pn.kutu-ac')}
+            aria-expanded={false}
+            style={{
+              gridColumn: yanSutun ? 2 : 1,
+              gridRow: yanSutun ? 3 : 4,
+              alignSelf: 'stretch',
+              position: 'sticky',
+              top: 'var(--bosluk-16)',
+              width: 'var(--hedef-min)',
+              minHeight: 'var(--sutun-orta)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 'var(--bosluk-8)',
+              padding: 'var(--bosluk-8) 0',
+              border: 0,
+              borderLeft: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
+              background: 'transparent',
+              color: 'hsl(var(--primary-navy))',
+              fontFamily: 'inherit',
+              cursor: 'pointer',
+            }}
+          >
+            <span aria-hidden="true" style={{ fontSize: 'var(--size-body)' }}>
+              {'‹'}
+            </span>
+            <span style={{ writingMode: 'vertical-rl', fontSize: 'var(--size-caption)', fontWeight: 600 }}>{M('pn.kutu')}</span>
+            {sagUyari === 0 ? null : (
+              <span
+                data-uyari-sayisi=""
+                style={{ minWidth: 'var(--bosluk-20)', height: 'var(--bosluk-20)', borderRadius: 'var(--bosluk-10)', background: 'hsl(var(--uyari-renk, var(--action-terracotta-deep)))', color: 'hsl(var(--text-on-dark))', fontSize: 'var(--size-overline)', fontWeight: 700, lineHeight: 'var(--bosluk-20)', textAlign: 'center' }}
+              >
+                {sagUyari}
+              </span>
+            )}
+          </button>
+        ) : (
+          // Şablon: sağ sütun `1 1 280`, yapışkan, solunda ince çizgi ve 16 dolgu; "›" daraltma düğmesi çizginin üstünde ortalıdır (36x36, dar ekranda yok).
+          <div
+            data-kart-sag-sutun=""
+            style={dar || !yanSutun ? { gridColumn: 1, gridRow: 4, minWidth: 0, paddingLeft: 'var(--bosluk-16)', borderLeft: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', boxSizing: 'border-box' } : { gridColumn: 2, gridRow: 3, minWidth: 0, position: 'sticky', top: 'var(--bosluk-16)', paddingLeft: 'var(--bosluk-16)', borderLeft: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', boxSizing: 'border-box' }}
+          >
+            {dar ? null : (
+              <button
+                type="button"
+                data-panel-kutu-daralt=""
+                onClick={() => setSagDar(true)}
+                aria-label={M('pn.kutu-daralt')}
+                title={M('pn.kutu-daralt')}
+                aria-expanded
+                style={{ position: 'absolute', top: 0, left: 'calc(var(--hedef-min) / -2)', zIndex: 1, width: 'var(--hedef-min)', height: 'var(--kontrol-36)', padding: 0, border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))', fontSize: 'var(--size-body)', cursor: 'pointer' }}
+              >
+                <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 'var(--bosluk-20)', height: 'var(--bosluk-20)', borderRadius: '50%', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', background: 'hsl(var(--surface-page))', lineHeight: 1 }}>
+                  {'›'}
+                </span>
+              </button>
+            )}
+            <SagKutu kart={kart} metin={metin} onSekme={p.onSekme} iliski={p.iliskiOkuma ?? { durum: 'olculemedi' }} teknikIlkUc={p.teknikIlkUc ?? null} olcumEk={p.olcumEk} />
+          </div>
+        )}
       </div>
+      {dar ? (
+        // Dar ekran yapışkan eylem çubuğu (şablon: position:fixed, ⋯ 44x44 + Kaydet, alt gezinmenin üstünde). ⋯ menüsü: Föyden doldur, Sitede gör, Stok hareketi ekle, Değişiklikleri geri al.
+        <div
+          data-kart-alt-cubuk=""
+          style={{
+            // Şablon: sayfa altına tam genişlikte beyaz şerit (üst çizgili); düğmeler sağa yaslı, alt gezinme (z 49) şeridin üstünde yüzer.
+            position: 'fixed',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 48,
+            boxSizing: 'border-box',
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'flex-end',
+            gap: 'var(--bosluk-8)',
+            padding: 'var(--bosluk-8) var(--bosluk-16) calc(var(--alt-cubuk) + var(--bosluk-32) + env(safe-area-inset-bottom, 0px))',
+            background: 'hsl(var(--surface-card))',
+            borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
+          }}
+        >
+          <div data-kart-alt-eylemler="" style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
+          <div style={{ position: 'relative' }}>
+            <button type="button" aria-haspopup="menu" aria-expanded={menuAcik} aria-label={M('pn.diger-islemler')} onClick={() => setMenuAcik((a) => !a)} style={{ ...EYLEM_STIL, width: 'var(--hedef-min)', height: 'var(--hedef-min)', padding: 0, background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-input))', color: 'hsl(var(--text-body))' }}>
+              {'⋯'}
+            </button>
+            {menuAcik ? (
+              <ul
+                role="menu"
+                aria-label={M('pn.diger-islemler')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setMenuAcik(false)
+                }}
+                style={{ position: 'absolute', right: 0, bottom: '100%', margin: 0, marginBottom: 'var(--bosluk-8)', padding: 'var(--bosluk-8)', listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', minWidth: 'var(--kolon-orta)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)' }}
+              >
+                {eylemler.map((e) => (
+                  <li key={e} role="none">
+                    {eylemDugmesi(e)}
+                  </li>
+                ))}
+                {vazgecDugmesi === null ? null : <li role="none">{vazgecDugmesi}</li>}
+              </ul>
+            ) : null}
+          </div>
+          {kaydetDar}
+          </div>
+        </div>
+      ) : null}
     </main>
+  )
+}
+
+/**
+ * UK-18: komşu ürün düğmesi (şablon `komsu`: ‹ › simge düğme, 36x36). Komşu yoksa pasif. Bağlantı uygulama içidir: değişiklik varken çıkış uyarısı (HL-11) sorar.
+ * Erişilebilir ad komşunun adını taşır; görünür metin yalnız oktur.
+ */
+function komsuBaglantisi(komsu: KomsuUrun | null, yon: 'onceki' | 'sonraki', dil: Dil, M: (k: string) => string, dar: boolean): ReactNode {
+  const ok = yon === 'onceki' ? '‹' : '›'
+  const boyut = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', width: dar ? 'var(--hedef-min)' : 'var(--kontrol-36)', height: 'var(--kontrol-36)', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-control))', textDecoration: 'none', fontSize: 'var(--size-body)' } as const
+  if (komsu === null) {
+    return (
+      <span data-komsu-yok={yon} role="img" aria-label={M(yon === 'onceki' ? 'pn.onceki' : 'pn.sonraki')} aria-disabled="true" title={M(yon === 'onceki' ? 'ds.onceki-seri-yok' : 'ds.sonraki-seri-yok')} style={{ ...boyut, border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', color: 'hsl(var(--text-muted))' }}>
+        {ok}
+      </span>
+    )
+  }
+  const etiket = M(yon === 'onceki' ? 'ds.onceki-seri' : 'ds.sonraki-seri').replace('{ad}', komsu.ad)
+  return (
+    <Link href={urunKartiAdresi(dil, komsu.sku)} aria-label={etiket} title={etiket} data-komsu-bag={yon} style={{ ...boyut, color: 'hsl(var(--text-strong))' }}>
+      {ok}
+    </Link>
   )
 }
 

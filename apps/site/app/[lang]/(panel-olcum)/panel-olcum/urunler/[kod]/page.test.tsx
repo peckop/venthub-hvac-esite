@@ -1,0 +1,207 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { olcumEkleUrun, olcumKaydetUrun } from '@/lib/panel-olcum/urun-karti-eylem'
+import PanelOlcumUrunKarti from './page'
+
+/**
+ * Panel ölçüm yolu › Ürün kartı (URN-404): üretim gövdesi (`(panel)/panel/urunler/[kod]/govde.tsx`) sahte istemciyle, ağ yok. Dolu kart (fotoğraf önizlemesi, ilişkiler, komşu gezinme,
+ * sağ kutu, alt kutular), merkezi katalog ürünü, `?bos=1` (görselsiz ve ilişkisiz), boş yeni ürün formu ve 404 hâlleri. Kapı ve yazma eylemi kilitleri `rota.test.tsx` ile birlikte sınanır.
+ */
+const durum = vi.hoisted(() => ({ host: 'localhost:3000' as string | null }))
+vi.mock('next/headers', () => ({
+  headers: async () => ({ get: (ad: string) => (ad === 'host' ? durum.host : null) }),
+}))
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+  useRouter: () => ({ replace: () => undefined, refresh: () => undefined, push: () => undefined }),
+  usePathname: () => '/tr/panel-olcum/urunler/ORNEK-A1-125',
+}))
+
+async function coz(dugum: ReactNode): Promise<ReactNode> {
+  if (!isValidElement(dugum)) return dugum
+  const el = dugum as ReactElement<{ children?: ReactNode }>
+  if (typeof el.type === 'function' && el.type.constructor.name === 'AsyncFunction') return coz(await (el.type as (p: unknown) => Promise<ReactNode>)(el.props))
+  const cocuklar = await Promise.all(Children.toArray(el.props.children).map(coz))
+  return cloneElement(el, undefined, ...cocuklar)
+}
+
+async function ac(kod: string, sorgu: Record<string, string> = {}, lang = 'tr') {
+  render(await coz(await PanelOlcumUrunKarti({ params: Promise.resolve({ lang, kod }), searchParams: Promise.resolve(sorgu) })))
+}
+
+beforeEach(() => {
+  durum.host = 'localhost:3000'
+  vi.stubEnv('NODE_ENV', 'development')
+  vi.stubEnv('VENTHUB_OLCUM_PANEL', '1')
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllEnvs()
+})
+
+describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
+  it('başlık, kırıntı (ölçüm yolunda), fotoğraf önizlemesi, komşu gezinme, sağ kutu ve alt kutular çizilir; okuma hatası ve yetkisiz kartı yok', async () => {
+    await ac('ORNEK-A1-125')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Örnek Kanal Fanı 125')
+    expect(screen.getAllByText(/ORNEK-A1-125/).length).toBeGreaterThan(0)
+    const kirinti = screen.getByRole('navigation', { name: 'Konum' })
+    expect(within(kirinti).getByRole('link', { name: 'Ürünler' }).getAttribute('href')).toBe('/tr/panel-olcum/urunler')
+    expect(within(kirinti).getByText('Örnek Seri A1')).toBeTruthy()
+    const foto = document.querySelector('[data-urun-foto]')
+    expect(foto, 'fotoğraf önizlemesi (UK-3)').not.toBeNull()
+    expect(document.querySelector('[data-foto-ana]')?.getAttribute('src')).toBe('https://medya.venthub.com.tr/katalog/ornek-g-3.jpg')
+    expect(document.querySelector('[data-komsu-bag="onceki"]')?.getAttribute('href')).toContain('ORNEK-A1-100')
+    expect(document.querySelector('[data-komsu-bag="sonraki"]')?.getAttribute('href')).toContain('ORNEK-A2-160')
+    expect(document.querySelector('[data-sag-kutu]')).not.toBeNull()
+    expect(document.querySelector('[data-alt-kutular]')).not.toBeNull()
+    expect(document.querySelector('[data-bant="unopim"]'), 'elle eklenen ürün: merkezi bant yok').toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('İlişkiler sekmesi iki örnek ilişkiyi (aksesuar, alternatif) listeler', async () => {
+    await ac('ORNEK-A1-125')
+    fireEvent.click(screen.getByRole('tab', { name: 'İlişkiler' }))
+    const panel = screen.getByRole('tabpanel', { name: 'İlişkiler' })
+    expect(within(panel).getByText(/ORNEK-A2-160/)).toBeTruthy()
+    expect(within(panel).getByText(/ORNEK-A1-100/)).toBeTruthy()
+  })
+
+  it('Teknik sekmesi sözlükten çözülen debiyi çizer; adı olmayan ham anahtar (ip_sinifi, cap) ekrana çıkmaz', async () => {
+    await ac('ORNEK-A1-125')
+    fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
+    expect(document.querySelector('[data-teknik="debi"]')).not.toBeNull()
+    expect(document.querySelector('[data-teknik="ip_sinifi"]')).toBeNull()
+    expect(screen.queryByText(/ip_sinifi/)).toBeNull()
+    expect(screen.queryByText(/^cap$/)).toBeNull()
+  })
+
+  it('prototip ürünü AVE-13034: ad, seri, marka ve teknik değerler prototiple aynı (satış fiyatı prototipte "–": örnekte fiyat yok); komşu sonraki ORNEK-A1-100', async () => {
+    await ac('AVE-13034')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('12 kW Elektrikli Isıtıcı')
+    expect(screen.getAllByText(/AVE-13034/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/AVenS/).length).toBeGreaterThan(0)
+    // Genel (merkezi katalog): yalnız Seri, Tür, Marka (OPS kararı 26 Aralık); teknik satırlar (Nominal debi, Isıtma gücü, Uyumlu model) Teknik sekmesindedir.
+    const ozet = document.querySelector('[data-ozet-liste]') as HTMLElement
+    expect([...ozet.querySelectorAll('dt')].map((e) => e.textContent)).toEqual(['Seri', 'Tür', 'Marka'])
+    expect([...ozet.querySelectorAll('dd')].map((e) => e.textContent)).toEqual(['AVenS Elektrikli Kanal Isıtıcıları', 'Elektrikli Kanal Isıtıcıları', 'AVenS'])
+    fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
+    const govde = document.querySelector('[data-kayit-govde]') as HTMLElement
+    expect(govde.textContent).toContain('380')
+    expect(govde.textContent).toContain('12')
+    expect(govde.textContent).toContain('4000 m³/h')
+    for (const ad of ['Nominal debi', 'Isıtma gücü', 'Uyumlu model']) expect(govde.textContent, ad).toContain(ad)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('AVE-13034 ölçüm ek verisi: stok kutuları 0 adet, satış fiyatı "–" (KDV satırı yok), sağ kutu sayıları, alan değerleri; ORNEK-A1-125\'te "Henüz açık değil" kalır', async () => {
+    await ac('AVE-13034')
+    const bant = document.querySelector('[data-kayit-ozet]') as HTMLElement
+    expect(within(bant).getAllByText('0 adet')).toHaveLength(3)
+    expect(within(bant).getByText('Satış fiyatı')).toBeTruthy()
+    expect(within(bant).queryByText(/^KDV hariç/)).toBeNull()
+    expect(within(bant).queryByText(/₺/)).toBeNull()
+    const sag = document.querySelector('[data-sag-kutu]') as HTMLElement
+    expect(within(sag).getByText('3 eksik')).toBeTruthy()
+    expect(within(sag).getAllByText(/Düzelt/)).toHaveLength(3)
+    expect(within(sag).queryByText('Henüz açık değil')).toBeNull()
+    const mamul = [...document.querySelectorAll('input, select')].map((e) => (e as HTMLInputElement).value)
+    expect(mamul).toContain('Mamul')
+    expect(mamul).toContain('Teslim edilen miktar')
+    expect(mamul).toContain('adet')
+    expect([...document.querySelectorAll('input')].map((e) => e.placeholder)).toEqual(expect.arrayContaining(['8414.59', '8690000000000']))
+    cleanup()
+    await ac('ORNEK-A1-125')
+    expect(document.querySelector('[data-olcum-ek]')).toBeNull()
+    expect(within(document.querySelector('[data-kayit-ozet]') as HTMLElement).queryByText('0 adet')).toBeNull()
+  })
+
+  it('sağ sütun daraltma düğmesi: › ile daraltır (‹ Bilgi şeridi, içerik genişler), aria-expanded ve etiket sözlükten, yeniden açar', async () => {
+    await ac('AVE-13034')
+    const daralt = document.querySelector('[data-panel-kutu-daralt]') as HTMLButtonElement
+    expect(daralt.getAttribute('aria-label')).toBe('Bilgi kutusunu daralt')
+    expect(daralt.getAttribute('aria-expanded')).toBe('true')
+    expect(daralt.textContent).toBe('›')
+    expect(document.querySelector('[data-kart-sag-sutun]')).not.toBeNull()
+    fireEvent.click(daralt)
+    expect(document.querySelector('[data-kart-sag-sutun]')).toBeNull()
+    expect(document.querySelector('[data-sag-kutu]')).toBeNull()
+    const ac2 = document.querySelector('[data-panel-kutu-dar]') as HTMLButtonElement
+    expect(ac2.getAttribute('aria-label')).toBe('Bilgi kutusunu aç')
+    expect(ac2.textContent).toContain('‹')
+    expect(ac2.querySelector('[data-uyari-sayisi]')?.textContent).toBe('3')
+    fireEvent.click(ac2)
+    expect(document.querySelector('[data-panel-kutu-dar]')).toBeNull()
+    expect(document.querySelector('[data-sag-kutu]')).not.toBeNull()
+  })
+
+  it('AVE-13034 ortak örnek veriyi bozmaz: ORNEK-A1-100 önceki komşusu yok kalır', async () => {
+    await ac('ORNEK-A1-100')
+    expect(document.querySelector('[data-komsu-yok="onceki"]')).not.toBeNull()
+  })
+
+  it('EN: başlık İngilizce ad, kırıntı İngilizce adres; adres kodu kodlu gelse de çözülür', async () => {
+    await ac('ORNEK-A1-125', {}, 'en')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Example Duct Fan 125')
+    expect(within(screen.getByRole('navigation', { name: /Location|Konum/ })).getAllByRole('link')[0]?.getAttribute('href')).toBe('/en/panel-olcum/urunler')
+    cleanup()
+    await ac(encodeURIComponent('ORNEK-A1-125'))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Örnek Kanal Fanı 125')
+  })
+})
+
+describe('merkezi katalog ürünü (ORNEK-A1-100)', () => {
+  it('salt okunur bant çizilir; önceki komşu yoktur (ürün yok, okunamadı değil), sonraki vardır', async () => {
+    await ac('ORNEK-A1-100')
+    expect(document.querySelector('[data-not="merkezi"]')).not.toBeNull()
+    expect(document.querySelector('[data-komsu-yok="onceki"]')).not.toBeNull()
+    expect(document.querySelector('[data-komsu-bag="sonraki"]')?.getAttribute('href')).toContain('ORNEK-A1-125')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('boş hâller', () => {
+  it('?bos=1: kayıt var ama fotoğraf önizlemesi yok; komşu ve sağ kutu yerinde, hata kartı yok', async () => {
+    await ac('ORNEK-A1-125', { bos: '1' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Örnek Kanal Fanı 125')
+    expect(document.querySelector('[data-urun-foto]')).toBeNull()
+    expect(document.querySelector('[data-komsu]')).not.toBeNull()
+    expect(document.querySelector('[data-sag-kutu]')).not.toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'İlişkiler' }))
+    expect(within(screen.getByRole('tabpanel', { name: 'İlişkiler' })).queryByText(/ORNEK-A2-160/)).toBeNull()
+  })
+
+  it('yeni: boş ürün formu (kayıt özeti, komşu, bant ve fotoğraf yok); örnek seri listesi okunduğundan Kaydet kullanılabilir; ?bos=1 aynı formu çizer', async () => {
+    await ac('yeni')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Yeni ürün')
+    expect(document.querySelector('[data-kayit-ozet]')).toBeNull()
+    expect(document.querySelector('[data-urun-foto]')).toBeNull()
+    expect(document.querySelector('[data-bant="unopim"]')).toBeNull()
+    expect(screen.queryByText(/Seri listesi okunamadı ya da boş/)).toBeNull()
+    expect(screen.getByRole('button', { name: /^Kaydet$/ })).toBeTruthy()
+    cleanup()
+    await ac('yeni', { bos: '1' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Yeni ürün')
+  })
+
+  it('olmayan SKU 404 (kayıt yok ayırt edilir); geçersiz dil 404', async () => {
+    await expect(ac('ORNEK-YOK-1')).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(ac('ORNEK-A1-125', {}, 'de')).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+})
+
+describe('yazma eylemleri: ölçüm yolunda hiçbir şey yazılmaz', () => {
+  it('kaydet ve ekle sabit "kayıt yapılamadı" döner (kilitler açıkken); üretimde ya da yerel olmayan hostta 404', async () => {
+    expect(await olcumKaydetUrun()).toEqual({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+    expect(await olcumEkleUrun()).toEqual({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+    vi.stubEnv('NODE_ENV', 'production')
+    await expect(olcumKaydetUrun()).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(olcumEkleUrun()).rejects.toThrow('NEXT_NOT_FOUND')
+    vi.stubEnv('NODE_ENV', 'development')
+    durum.host = 'yeni.venthub.com.tr'
+    await expect(olcumKaydetUrun()).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+})

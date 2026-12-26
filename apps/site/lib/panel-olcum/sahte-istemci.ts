@@ -92,6 +92,13 @@ function orSuzgeci(parca: string): Suzgec {
   throw new DesteklenmeyenSuzgec()
 }
 
+/** İki değeri sıralar (-1, 0, 1); yalnız metin-metin ya da sayı-sayı karşılaştırılır, öteki durumlarda `null` (süzgeç satırı eler). */
+function siraKarsilastir(x: PanelHucre | undefined, y: unknown): -1 | 0 | 1 | null {
+  if (typeof x === 'string' && typeof y === 'string') return x < y ? -1 : x > y ? 1 : 0
+  if (typeof x === 'number' && typeof y === 'number') return x < y ? -1 : x > y ? 1 : 0
+  return null
+}
+
 class SahteSorgu implements PromiseLike<SahteSonuc> {
   private kolonlar: string[] | null = null
   private readonly suzgecler: Suzgec[] = []
@@ -118,6 +125,17 @@ class SahteSorgu implements PromiseLike<SahteSonuc> {
 
   neq(kolon: string, deger: unknown): this {
     this.suzgecler.push((s) => (s[kolon] ?? null) !== deger)
+    return this
+  }
+
+  /** Ürün kartı komşu gezinmesi (`lt`, `gt`): aynı türden (metin ya da sayı) değerler karşılaştırılır; tür uyuşmazsa ya da değer boşsa satır elenir. */
+  lt(kolon: string, deger: unknown): this {
+    this.suzgecler.push((s) => siraKarsilastir(s[kolon], deger) === -1)
+    return this
+  }
+
+  gt(kolon: string, deger: unknown): this {
+    this.suzgecler.push((s) => siraKarsilastir(s[kolon], deger) === 1)
     return this
   }
 

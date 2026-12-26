@@ -39,12 +39,30 @@ export const KART_ANAHTARLARI = [
   // sözlüğe girdi (STS-99 ek): kayıt hataları, eski sürüm, değişikliklerim, açıklamalar
   'pk.h-gecersiz', 'pk.h-genel', 'pk.kayit-yapilamadi', 'pk.kayit-ag', 'pk.eski-surum', 'pk.degisikliklerim', 'pk.degisikliklerim-not', 'pk.yok-artik',
   'pk.seri-yok', 'pk.kod-ac', 'pk.madde-ac', 'pk.kaydediliyor', 'pk.teknik-salt',
+  // URN-404 (UK-1, UK-3, UK-15, UK-18, UK-22, UK-23): gezinme, bilgi kutusu, eksik bilgiler, ilişkiler, alt kutular. Hepsi üretilmiş sözlükte hazır.
+  'pn.onceki', 'pn.sonraki', 'ds.onceki-seri', 'ds.sonraki-seri', 'ds.onceki-seri-yok', 'ds.sonraki-seri-yok',
+  'tk.kutu', 'ca.k-eksik', 'tk.kk-eksik', 'kk.duzelt', 'pk.e-gorsel', 'pk.e-teknik', 'pk.e-fiyat', 'pk.e-tedarik', 'pk.e-gtip',
+  'pk.k-teklif', 'tk.km-acik', 'tk.hz-kazanilan', 'pk.k-teklif-top', 'pk.k-bag', 'pk.tip',
+  'pk.ob-foto-yok', 'pk.ob-foto-n', 'pk.ob-kdv-haric', 'pk.ob-kdv-dahil',
+  'pk.il-aksesuar', 'pk.il-zorunlu', 'pk.il-alternatif', 'pk.il-yedek', 'pk.il-uyumsuz', 'pk.il-alt', 'pk.il-bos', 'pk.il-ekle', 'pk.il-tur', 'pn.ac', 'kk.kaldir', 'pp.ac', 'tk.yeni-urun',
+  'ur.ek-ub', 'ur.ek-satis', 'ur.ek-depo', 'ur.ek-ilgili', 'ur.ek-sh', 'ur.ek-alis',
+  // sekme gövdeleri: Tür, Ürün tipi, Lojistik, Görseller ve belgeler, Satış ve fiyat, Tedarik, Ürün ağacı (veri yolu olmayanlar "Henüz açık değil")
+  'pu.tur', 'pu.ek-yeni-seri', 'pk.yeni-marka', 'pk.talep', 'pk.oz-ekle',
+  'pk.tip-not', 'pn.diger-islemler', 'pk.b-kg', 'pk.b-adet', 'ds.birim-cap', 'pn.kutu', 'pn.kutu-ac', 'pn.kutu-daralt', 'pk.tip-mamul', 'pk.fat-pol-teslim', 'pk.lj-mensei-ipucu', 'yd.fat-pol', 'yd.gtip', 'yd.mensei',
+  'pk.tip-alt', 'pk.fat-pol', 'pk.lojistik', 'pk.lojistik-alt', 'pk.lj-birim', 'pk.lj-gtip', 'pk.lj-mensei', 'pk.lj-agirlik', 'pk.lj-en', 'pk.lj-boy', 'pk.lj-yukseklik', 'pk.lj-koli', 'lc.barkod',
+  'pk.gorseller', 'pk.gorsel-alt', 'pk.gorsel-ozet', 'pk.gorsel-ekle', 'pk.belgeler', 'pk.belge-alt', 'pk.belge-ekle',
+  'pk.satis', 'pk.stok', 'pk.teslim', 'pk.min', 'pk.birim', 'pk.garanti', 'pk.seri-takip', 'pk.bakim', 'pk.carpan', 'pk.alis-birim', 'pk.alis-carpan', 'pk.kademe',
+  'tk.a-para', 'pk.fiyat', 'pk.fiyat-not', 'pk.fiyat-not-merkezi', 'pk.kural', 'pk.kural-alt', 'pk.k-min', 'pk.k-kat', 'pk.k-isk', 'pk.k-kapali',
+  'yd.isk-ust', 'pk.carpan-ac', 'pk.alis-carpan-ac', 'pk.bakim-ac', 'pk.kademe-ac', 'pk.gun', 'pk.yil', 'pk.ay', 'pk.s-yok', 'pk.s-adet', 'pk.adet', 'pk.b2-adet', 'pk.alis-birim-yok',
+  'pf.fiyat', 'pf.para', 'pf.p-TRY', 'pf.p-USD', 'pf.p-EUR', 'pf.fiyat-kdv', 'pf.kdv-haric', 'pf.kdv-dahil',
+  'pk.o-satis', 'pk.o-alis', 'pk.o-marj', 'pk.td-ekle', 'pk.il-ipucu', 'tk.sa-urun', 'pk.tedarik-bos', 'pk.tedarik-alt', 'pk.agac-alt', 'pk.ag-ekle', 'pk.ag-miktar',
 ] as const
 
 /** Prototipte karşılığı olmayan anahtarlar (sözlüğe girene dek). TR ve EN anahtar kümeleri eşittir (test). */
 export const KART_YENI_METIN: { readonly tr: Readonly<Record<string, string>>; readonly en: Readonly<Record<string, string>> } = {
-  tr: {},
-  en: {},
+  // URN-404: İlişkiler sekmesi okuma hatası (kayıt yok ile okunamadı ayrıdır, HL-3). `site-ek.ts` başka şeridin dosyasıdır: sözlüğe girene dek burada durur.
+  tr: { 'pk.il-okunamadi': 'İlişkili ürünler okunamadı. Kayıt yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.' },
+  en: { 'pk.il-okunamadi': 'Related products could not be read. This does not mean there are none; the read failed, try again shortly.' },
 }
 
 export type KartYeniAnahtar = string
