@@ -1,7 +1,7 @@
 import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 
-import { familyTag } from '@/lib/cache/tags'
+import { familyTag, kesifEtiketleri } from '@/lib/cache/tags'
 import { type FamilyDetail, getFamilyDetail, getSeriesLanding } from '@/lib/services/family.service'
 import { getProductBySlug } from '@/lib/services/product.service'
 import { supabaseStaticClient as supabase } from '@/lib/supabase/static'
@@ -19,16 +19,19 @@ import { mapDatabaseCategoryToDomain } from '../type-converters'
  * model sayfaları ve iki adres şeması artık tek okumayı paylaşır.
  *
  * - ANAHTAR `lang` + `tenantId` + aile slug'ı taşır (kural 12): iki kiracının aynı slug'ı karışmaz.
- * - ETİKET `familyTag(slug)`'dır: webhook (`products`, `product_families`, `product_prices`, `product_images`,
- *   `inventory_movements` zinciri ve ALT-460'tan beri `brands` + `price_lists`) onu zaten düşürür. Etiket KASITEN
- *   kiracı/dil taşımaz: webhook slug'a göre düşürür, dar bir etiket hiçbir zaman düşmez ve bayat veri sunardı; fazla
- *   düşürmek yalnız fazladan okumadır. Kiracı ve dil yalıtımı ANAHTARDADIR.
+ * - ETİKET `familyTag(slug)` + `categories` kaynak etiketidir: webhook (`products`, `product_families`, `product_prices`, `product_images`,
+ *   `inventory_movements` zinciri ve ALT-460'tan beri `brands` + `price_lists`) aile etiketini zaten düşürür. Aile
+ *   detayına gömülen KATEGORİ satırları (kırıntı adı) aile etiketiyle ulaşılmayan tek alandır; onun için `categories`
+ *   kaynak etiketi (`kesifEtiketleri`, global + kiracı) eklendi: kategori yazımı seyrek, değişince ayrıntı düşer.
+ *   Aile etiketi KASITEN kiracı/dil taşımaz: webhook slug'a göre düşürür, dar bir etiket hiçbir zaman düşmez ve bayat
+ *   veri sunardı; fazla düşürmek yalnız fazladan okumadır. Kiracı ve dil yalıtımı ANAHTARDADIR.
  * - HATA yazılmaz: `getFamilyDetail` hatada FIRLATIR ve `unstable_cache` fırlatan okumayı saklamaz (rota katmanı
  *   hatayı `unavailable` olarak görmeye devam eder).
  * - "AİLE YOK" (`null`) da YAZILMAZ: olmayan slug'lar sınırsız önbellek girdisi üretmesin, yeni yayınlanan aile
  *   önbellekteki "yok"a takılmasın. Sinyal özel bir hatayla önbelleğin DIŞINA çıkar ve burada `null`a çevrilir.
- * - `revalidate: 3600`: kategori satırı (kırıntı) gibi webhook'un aile etiketiyle ulaşmadığı alanlar için üst sınır;
- *   sayfa ISR'si (24 saat) yenilenirken veri en çok 1 saat eski olur, yani görünme süresi bugünkünü aşmaz.
+ * - `revalidate: 86400` = sayfa ömrü. Next sayfa ömrünü EN KISA iç önbellek süresine indirir (ALT-187: 300 sn yüzünden
+ *   ana sayfa 5 dakikada bir yeniden üretiliyordu); daha kısa süre aile/model sayfalarını günde 1 yerine saatlik
+ *   üretirdi. Bekçi: INV-ONBELLEK-OMUR-1 (`src/lib/cache/__tests__/onbellekOmru.test.ts`).
  * - Dönüş JSON'dur (RPC jsonb + PostgREST satırları; `Date`/`Map` yok), `unstable_cache` serileştirmesine uyar.
  */
 class AileYokSinyali extends Error {
@@ -51,7 +54,7 @@ export async function getAileDetayiOnbellekli(
         return detay
       },
       ['family-detail', lang, tenantId, slug],
-      { tags: [familyTag(slug)], revalidate: 3600 }
+      { tags: [familyTag(slug), ...kesifEtiketleri(tenantId, ['categories'])], revalidate: 86400 }
     )()
   } catch (hata) {
     if (aileYokMu(hata)) return null

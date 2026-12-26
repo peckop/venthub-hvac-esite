@@ -8,7 +8,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { familyTag } from '@/lib/cache/tags'
+import { familyTag, kesifEtiketleri } from '@/lib/cache/tags'
 import type { FamilyDetail } from '@/lib/services/family.service'
 import { DEFAULT_TENANT_ID } from '@/utils/tenantConstants'
 
@@ -111,13 +111,13 @@ describe('getAileDetayiOnbellekli (ALT-460 E2)', () => {
     expect([...depo.keys()].map((k) => JSON.parse(k) as string[])).toContainEqual(['family-detail', 'tr', DEFAULT_TENANT_ID, 'z'])
   })
 
-  it('ETİKET webhook\'un düşürdüğü familyTag(slug); ömür 1 saat (kategori kırıntısı gibi etiketsiz alanların üst sınırı)', async () => {
+  it('ETİKET familyTag(slug) + categories kaynak etiketi (global + kiracı); ömür 86400 (sayfa ömrü, daha kısası sayfayı sık ürettirir)', async () => {
     const { getAileDetayiOnbellekli } = await yukle()
     rpc.sonuc = detay('hava-perdesi')
     await getAileDetayiOnbellekli('hava-perdesi', 'tr')
     const girdi = [...depo.values()][0] as Girdi
-    expect(girdi.etiketler).toEqual([familyTag('hava-perdesi')])
-    expect(girdi.revalidate).toBe(3600)
+    expect(girdi.etiketler).toEqual([familyTag('hava-perdesi'), ...kesifEtiketleri(DEFAULT_TENANT_ID, ['categories'])])
+    expect(girdi.revalidate).toBe(86400)
   })
 
   it('HATA önbelleğe YAZILMAZ ve çağırana FIRLATILIR; sonraki çağrı yeniden okur', async () => {

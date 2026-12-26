@@ -29,6 +29,8 @@ interface Tuketici {
   dosya: string
   anahtar: string
   tablolar: readonly KesifKaynakTablo[] | 'GENIS'
+  /** Kaynak etiketlerine ek olarak taşınan aile etiketi (`familyTag(slug)`; webhook slug'a göre düşürür). */
+  aileEtiketi?: boolean
   dayanak: string
 }
 
@@ -98,6 +100,14 @@ const TUKETICILER: readonly Tuketici[] = [
     dayanak: '`getTumAileler` = enriched RPC sayfaları (kapak görseli dahil): kartlarla aynı kaynak kümesi.',
   },
   {
+    dosya: 'src/lib/data/preload.ts',
+    anahtar: 'family-detail',
+    tablolar: ['categories'],
+    aileEtiketi: true,
+    dayanak:
+      '`get_family_detail` + gömülü kategori satırları + ad çevirileri: aile, ürün, görsel, marka ve fiyat dayanakları `familyTag(slug)` ile (webhook zinciri, brands ve price_lists dahil), kategori satırı (kırıntı) `categories` kaynak etiketiyle düşer.',
+  },
+  {
     dosya: 'src/lib/data/aileListesi.ts',
     anahtar: 'seri-slug-listesi',
     tablolar: ['product_families'],
@@ -122,6 +132,7 @@ interface Bulunan {
   dosya: string
   anahtar: string
   tablolar: readonly string[] | 'GENIS' | 'COZULEMEDI'
+  aileEtiketi: boolean
 }
 
 const IZ = /kesifEtiketleri\(|PRODUCTS_DISCOVERY_TAG|discoveryTag\(|kesifKaynakTag\(/
@@ -145,12 +156,15 @@ function tuketicileriBul(): { bulunanlar: Bulunan[]; eslesmeyenDosyalar: string[
     for (const m of kod.matchAll(SARMAL)) {
       eslesen += 1
       const ifade = m[2].trim()
-      const dar = ifade.match(/^kesifEtiketleri\(tenantId,\s*\[([^\]]*)\]\)$/)
+      const aileli = /^\[familyTag\(slug\),\s*\.\.\.kesifEtiketleri\(tenantId,\s*\[[^\]]*\]\)\]$/.test(ifade)
+      const dar = aileli
+        ? ifade.match(/kesifEtiketleri\(tenantId,\s*\[([^\]]*)\]\)/)
+        : ifade.match(/^kesifEtiketleri\(tenantId,\s*\[([^\]]*)\]\)$/)
       let tablolar: Bulunan['tablolar']
       if (dar) tablolar = [...dar[1].matchAll(/'(\w+)'/g)].map((x) => x[1])
       else if (/PRODUCTS_DISCOVERY_TAG/.test(ifade)) tablolar = 'GENIS'
       else tablolar = 'COZULEMEDI'
-      bulunanlar.push({ dosya: goreli, anahtar: m[1], tablolar })
+      bulunanlar.push({ dosya: goreli, anahtar: m[1], tablolar, aileEtiketi: aileli })
     }
     // Dosyadaki her `tags:` ifadesi yakalanmalı: yakalanamayan (yardımcıya gizlenmiş) tüketici sessiz geçmesin.
     const tagSayisi = (kod.match(/\btags:/g) ?? []).length
@@ -186,11 +200,12 @@ describe('INV-KESIF-ETIKET-1 · keşif önbelleği tüketici ve kaynak tablo eş
       const b = bulunanlar.find((x) => x.dosya === t.dosya && x.anahtar === t.anahtar)
       expect(b, `${t.dosya}::${t.anahtar} bulunamadı`).toBeDefined()
       expect(duzles(b!.tablolar), `${t.dosya}::${t.anahtar}`).toBe(duzles(t.tablolar))
+      expect(b!.aileEtiketi, `${t.dosya}::${t.anahtar} aile etiketi`).toBe(t.aileEtiketi ?? false)
     }
   })
 
   it('satır sayısı beklenenle aynı ve her satırın dayanağı yazılı', () => {
-    expect(TUKETICILER).toHaveLength(11)
+    expect(TUKETICILER).toHaveLength(12)
     for (const t of TUKETICILER) expect(t.dayanak.length, `${t.anahtar} dayanağı boş`).toBeGreaterThan(20)
   })
 

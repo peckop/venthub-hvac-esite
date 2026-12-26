@@ -111,9 +111,14 @@ olmalıdır.** Biri eksikse veri değişir, sayfa değişmez — ve bunu hiçbir
 > (`src/lib/cache/__tests__/kesifEtiketEslemesi.test.ts`: tüketici ↔ tablo kayıt defteri, eşlenmemiş tüketici kırmızı) ve
 > `INV-KESIF-ETIKET-2` (`route.kesif-kaynak.test.ts`: tablo → düşen etiket davranışı).
 > **Aile detayı (ALT-460 E2):** `get_family_detail` okuması `unstable_cache` ile saklanır (`getAileDetayiOnbellekli`, `src/lib/data/preload.ts`):
-> anahtar `['family-detail', lang, tenantId, slug]`, etiket `familyTag(slug)`, `revalidate: 3600`; hata ve "aile yok" yazılmaz.
-> Webhook `brands` ve `price_lists` dallarında artık aile etiketini de düşürür (yol tazelemesi tek başına önbelleği düşürmezdi).
-> Bekçi: `INV-AILE-DETAY-ONBELLEK-1` (`src/lib/data/__tests__/aileDetayiOnbellek.test.ts`).
+> anahtar `['family-detail', lang, tenantId, slug]`, etiketler `familyTag(slug)` + `categories` kaynak etiketi (gömülü kategori satırı/kırıntı için),
+> `revalidate: 86400`; hata ve "aile yok" yazılmaz. Webhook `brands` ve `price_lists` dallarında artık aile etiketini de düşürür (yol
+> tazelemesi tek başına önbelleği düşürmezdi). Bekçi: `INV-AILE-DETAY-ONBELLEK-1` (`src/lib/data/__tests__/aileDetayiOnbellek.test.ts`).
+> **Sayfa ömrü en kısa iç önbellek süresine iner (ALT-187'de 300 sn ile bir kez, ALT-460'ta 3600 ile ikinci kez yaşandı):** sayfa ağacında
+> okunan hiçbir `unstable_cache` ya da rota `revalidate` değeri 86400'ün altına inemez; daha kısa süre aile ve model sayfalarını günde 1
+> yerine saatlik ürettirir, okuma azalırken artar. Kapı: `INV-ONBELLEK-OMUR-1` (`src/lib/cache/__tests__/onbellekOmru.test.ts`):
+> `src` taranır, 86400 altı her değer gerekçeli izin listesinde durmak zorundadır (bugün tek satır: `sitemap.ts` 21600, XML rotası,
+> sayfa ağacı dışı), yeni ekleme KIRMIZI.
 >
 > **HAKKIMIZDA SAYACI (URN-75, 2026-10-09).** `/[lang]/about` artık `tam statik` DEĞİL: marka / aktif ürün / aile sayısı
 > `getSiteSayaclari` ile canlı veriden gelir (`src/app/_components/siteSayaclari.ts`, `unstable_cache`, anahtar
