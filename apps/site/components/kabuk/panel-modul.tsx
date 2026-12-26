@@ -113,8 +113,12 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
     const kok = document.documentElement
     const onceki = kok.dataset.gorsel
     kok.dataset.gorsel = '2'
+    // Kısa sayfada kaydırma çubuğu yer ayırsın: içerik genişliği sayfa boyuna göre oynamaz (prototip: hep aynı genişlik).
+    const oncekiGutter = kok.style.scrollbarGutter
+    kok.style.scrollbarGutter = 'stable'
     return () => {
-      if (onceki === undefined) delete kok.dataset.gorsel
+      kok.style.scrollbarGutter = oncekiGutter
+      if (onceki === undefined || onceki === '2') delete kok.dataset.gorsel
       else kok.dataset.gorsel = onceki
     }
   }, [])
@@ -181,7 +185,11 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
 
   return (
     <OlcuBaglam.Provider value={mobil}>
-      <div data-panel-shell="" data-olcu={mobil ? 'mobil' : 'panel'} data-gorsel="2" className={hazir ? 'flex flex-1 flex-col' : 'flex flex-1 flex-col max-md:invisible'}>
+      {/* Görsel 2 işareti prototipteki gibi YALNIZ `<html>` üstündedir (kabuk div'inde değil): jeton bildirimi `[data-gorsel="2"]` kabukta olursa `var(--size-body)` gibi başvurular
+          kabuğun kendi (13 px) değerine çözülüp bölüm başlığı 13'e düşüyordu; html'de çözülünce prototipteki 16 / 14 olur. İşaret, ilk boyamadan ÖNCE yazılsın diye gövdede satır içi betikle konur
+          (efekt hidrasyondan sonra çalışır; kayma olmasın). */}
+      <script dangerouslySetInnerHTML={{ __html: "document.documentElement.dataset.gorsel='2'" }} />
+      <div data-panel-shell="" data-olcu={mobil ? 'mobil' : 'panel'} className={hazir ? 'flex flex-1 flex-col' : 'flex flex-1 flex-col max-md:invisible'}>
         <ModuleShell
           yeniGorunum
           mobil={mobil}

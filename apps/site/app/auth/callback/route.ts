@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 
 import { CEREZ_SECENEKLERI } from '@/lib/supabase/cerez-secenekleri'
 import { supabaseAuthIstemcisi } from '@/lib/supabase/auth-istemcisi'
+import { gunluk } from '@/lib/tazeleme/gunluk'
 import { callbackIsle, kodDegisimiDenenebilir } from '@/lib/yetki/callback'
 import { KURTARMA_CEREZ_ADI } from '@/lib/yetki/kurtarma-isareti'
 import { oranSiniri } from '@/lib/yetki/oran-siniri'
@@ -21,6 +22,8 @@ import { oturumCerezAnahtari } from '@/lib/yetki/oturum-cerezi'
 export const CALLBACK_SINIRI = { uc: 'auth-callback', pencereMs: 600_000, azami: 20 } as const
 export const CALLBACK_GENEL_SINIRI = { uc: 'auth-callback-genel', pencereMs: 600_000, azami: 60 } as const
 const GENEL_ANAHTAR_BASLIKLARI = new Headers({ 'x-real-ip': '192.0.2.2' })
+
+let sonTavanUyarisiMs = Number.NEGATIVE_INFINITY
 
 export const dynamic = 'force-dynamic'
 
@@ -41,11 +44,20 @@ export async function GET(istek: Request): Promise<Response> {
   let istemci: ReturnType<typeof supabaseAuthIstemcisi> | null = null
   // Kota YALNIZ gerçek bir kod değişimi denenecekse tüketilir (kod + PKCE doğrulayıcı çerezi var); boş/bozuk istek kotayı yakamaz.
   // Site geneli tavan YALNIZ kod değişimlerinindir (yenileme kovasından ayrı): callback trafiği oturum yenilemeyi kilitleyemez.
-  if (
-    kodDegisimiDenenebilir(adres.searchParams, cerezler.getAll().map((c) => c.name), oturumCerezAnahtari(process.env.NEXT_PUBLIC_SUPABASE_URL)) &&
-    oranSiniri(CALLBACK_SINIRI, istek.headers).izin &&
-    oranSiniri(CALLBACK_GENEL_SINIRI, GENEL_ANAHTAR_BASLIKLARI).izin
-  ) {
+  let denenebilir = kodDegisimiDenenebilir(adres.searchParams, cerezler.getAll().map((c) => c.name), oturumCerezAnahtari(process.env.NEXT_PUBLIC_SUPABASE_URL))
+  if (denenebilir && !oranSiniri(CALLBACK_SINIRI, istek.headers).izin) denenebilir = false
+  if (denenebilir && !oranSiniri(CALLBACK_GENEL_SINIRI, GENEL_ANAHTAR_BASLIKLARI).izin) {
+    // Site geneli tavan doldu: sahte çerezle doldurulmuş olabilir ya da gerçek bir yük (kabul edilen kalan risk, kart ALT-371 ek sertleştirme).
+    // Günlük görünür olsun diye uyarı yazılır; adres, kod ve IP yazılmaz.
+    // Pencere başına tek satır: reddedilen her istek günlüğü şişirmesin.
+    const simdi = Date.now()
+    if (simdi - sonTavanUyarisiMs >= CALLBACK_GENEL_SINIRI.pencereMs) {
+      sonTavanUyarisiMs = simdi
+      gunluk('uyari', 'auth-callback-genel-tavan-doldu')
+    }
+    denenebilir = false
+  }
+  if (denenebilir) {
     try {
       istemci = supabaseAuthIstemcisi({
         getAll: () => cerezler.getAll().map((c) => ({ name: c.name, value: c.value })),

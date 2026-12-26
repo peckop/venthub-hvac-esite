@@ -19,17 +19,21 @@ export interface SeviyeAnahtariProps {
 
 export function SeviyeAnahtari({ seviye, adresler, metin }: SeviyeAnahtariProps) {
   const yonlendirici = useRouter()
+  // `span` sarmalayıcı bilinçli: panel.css telefonda `div:has(>[role="tablist"][aria-label])` kapsayıcısını tam genişliğe çeker (ayar satırı kuralı);
+  // Seri · Model hapı prototipte içeriği kadardır (375'te 59x36), bu yüzden hapın doğrudan üstü `div` olmaz (ölçüm 26 Aralık, TSR-263).
   return (
-    <Segmented
-      secenekler={[
-        { id: 'seri', ad: metin['pu.seri'] ?? '' },
-        { id: 'model', ad: metin['pu.model'] ?? '' },
-      ]}
-      secili={seviye}
-      etiket={metin['pu.seviye'] ?? ''}
-      onSec={(id) => {
-        if (id === 'seri' || id === 'model') yonlendirici.push(adresler[id])
-      }}
-    />
+    <span style={{ display: 'inline-flex' }}>
+      <Segmented
+        secenekler={[
+          { id: 'seri', ad: metin['pu.seri'] ?? '' },
+          { id: 'model', ad: metin['pu.model'] ?? '' },
+        ]}
+        secili={seviye}
+        etiket={metin['pu.seviye'] ?? ''}
+        onSec={(id) => {
+          if (id === 'seri' || id === 'model') yonlendirici.push(adresler[id])
+        }}
+      />
+    </span>
   )
 }

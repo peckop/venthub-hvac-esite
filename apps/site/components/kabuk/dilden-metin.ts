@@ -5,6 +5,7 @@ import { sozluk, type SozlukAnahtari } from '@/i18n'
 import { dilMi, type Dil, dilParams } from '@/lib/dil'
 import { menuGruplariYukle } from '@/lib/katalog/menu'
 import { rotaAdresi } from '@/lib/rota'
+import { oturumCerezAnahtari } from '@/lib/yetki/oturum-cerezi'
 import { BANT_ANAHTARLARI, type BantAyari, type BantKimligi } from './bant-menu'
 import aramaSayfaTetikleri from '@/lib/katalog/sayfa/arama-sayfa-tetikleri.json'
 import { BANT_SIMGELERI } from './bant-simge'
@@ -142,8 +143,9 @@ function duyuruBagi(dil: Dil, metin: Record<string, string>): { bag?: { ad: stri
 /** Vitrin düzeninin bant ayarı: metin, adresler ve çerez tercihi tetikleyicisi. */
 export function bantAyariDilden(dil: Dil): BantAyari {
   const metin = bantMetniDilden(dil)
+  const oturumAnahtari = oturumCerezAnahtari(process.env.NEXT_PUBLIC_SUPABASE_URL)
   // Duyuru sözü prototiple aynı (teklif kipi); "Nasıl çalışır" Destek sayfasına gider (URN-241).
-  return { dil: dil === 'en' ? 'EN' : 'TR', metin, duyuru: { metin: metin['ds.duyuru-teklif']!, ...duyuruBagi(dil, metin) }, adresler: bantAdresleriDilden(dil), cerezTercihi: true, iletisim: iletisimKanallari(), simgeler: BANT_SIMGELERI, logoIsaret, logoAcik, logoKoyu }
+  return { dil: dil === 'en' ? 'EN' : 'TR', metin, duyuru: { metin: metin['ds.duyuru-teklif']!, ...duyuruBagi(dil, metin) }, adresler: bantAdresleriDilden(dil), cerezTercihi: true, ...(oturumAnahtari === null ? {} : { oturumAnahtari }), iletisim: iletisimKanallari(), simgeler: BANT_SIMGELERI, logoIsaret, logoAcik, logoKoyu }
 }
 
 async function dilParametreden(params: Promise<{ lang: string }>): Promise<Dil> {

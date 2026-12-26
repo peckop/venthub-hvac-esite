@@ -94,9 +94,9 @@ export function seriModelleri(sku: string, komsular: readonly ModelKomsusu[]): M
 
 export function komsuTablosuKur(veri: Pick<ModelSayfaVerisi, 'sku' | 'komsular' | 'seriAdi' | 'seriTamAdi' | 'seriUstAdi'>, e: KomsuTablosuEtiketleri): KomsuTablosuVerisi {
   const komsular = veri.komsular
-  // Prototip `Urun.dc` seriTablo: ad, seri adının sözcükleri ve çap atılarak kalan kısım yazılır ("Ø150 Q"); atılan sözcükler üst aile adı + serinin TAM adı
-  // (kısa ad yalnız tam ad yoksa). Canlıda "CA"/"MD" model adında geçer ama aile adında değil, üst aile adındadır (URN-414).
-  const kisalar = kisaAdlar(komsular, [veri.seriUstAdi ?? '', veri.seriTamAdi ?? veri.seriAdi ?? ''])
+  // Prototip `Urun.dc` seriTablo: ad, YALNIZ seri adının sözcükleri ve çap atılarak kalan kısım yazılır; üst aile sözcükleri atılmaz ("Ø150 CA MD",
+  // "Ø150 CA Q MD"; URN-414, Tasarım ölçümü). Atılan sözcükler serinin TAM adı (kısa ad yalnız tam ad yoksa).
+  const kisalar = kisaAdlar(komsular, [veri.seriTamAdi ?? veri.seriAdi ?? ''])
   const kolonlar = komsular.map((k, i) => ({
     kisa: kisalar[i] ?? k.ad,
     tam: k.ad,

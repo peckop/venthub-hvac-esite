@@ -56,7 +56,7 @@ describe('hata dosyası CSV (IA-10, F2, F6) ve tek hata biçimi', () => {
     if (!c.ok) throw new Error('ret')
     const a = satirlariAyristir(c)
     if (!a.ok) throw new Error('ret')
-    const s = onizlemeHesapla(a.satirlar, { mevcut: new Map(['A', 'B', 'C', 'D'].map((k) => [k, { kaynak: null }] as const)), seriler: [], turler: [], teknik: {} })
+    const s = onizlemeHesapla(a.satirlar, { mevcut: new Map(['A', 'B', 'C', 'D'].map((k) => [k, { kaynak: null, guncelleme: null }] as const)), seriler: [], turler: [], teknik: {} })
     return { c, s }
   }
 

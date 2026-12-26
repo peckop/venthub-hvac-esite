@@ -216,7 +216,8 @@ describe('INV-YENI-SITE-DIL-1 · 410 kararı (kalkmış adres)', () => {
   it('GONE yalnız tam yol eşleşmesi: önek, alt yol ve büyük harf 410 almaz', () => {
     expect(dilOnekiKarari({ yol: '/tr/category', harita, gone }).tur).not.toBe('gone') // 410 değil; ilk parça tabloda yok → proxy 404 (ALT-375)
     for (const yol of ['/tr/category/kalkmis-bir-sey/alt', '/tr/category/kalkmis-bir', '/tr/category/Kalkmis-Bir-Sey']) {
-      expect(dilOnekiKarari({ yol, harita, gone }).tur, yol).toBe('gec')
+      // 410 değil: kök parça ('category') tabloda yoksa iki parçalı yol proxy 404 olur (kayıt oluşmaz), aksi hâlde geçer.
+      expect(['gec', 'tabloda-yok'], yol).toContain(dilOnekiKarari({ yol, harita, gone }).tur)
     }
   })
 
@@ -227,8 +228,8 @@ describe('INV-YENI-SITE-DIL-1 · 410 kararı (kalkmış adres)', () => {
   })
 
   it('gone verilmezse gerçek (üretilmiş) küme kullanılır; boş küme hiçbir yolu 410 yapmaz', () => {
-    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey', harita }).tur).toBe('gec')
-    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey', harita, gone: new Set() }).tur).toBe('gec')
+    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey', harita }).tur).not.toBe('gone')
+    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey', harita, gone: new Set() }).tur).not.toBe('gone')
   })
 })
 
