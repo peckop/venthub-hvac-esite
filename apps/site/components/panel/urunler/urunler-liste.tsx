@@ -66,6 +66,8 @@ export interface UrunlerListeProps {
    * `fiyatlarAdresi`: kurulu Fiyatlar sayfası. `null` ya da verilmedi: o kartın düğmesi devre dışı "Henüz açık değil" kalır. "İçe aktar" kartı arka uç gelene dek hep devre dışıdır.
    */
   baslangicHedefleri?: { yeniAdres: string | null; fiyatlarAdresi: string | null }
+  /** Tablo · Kart anahtarının simge adresleri (sunucu sayfa `panelSimgeleri()`'nden verir; istemci SVG içe almaz). */
+  gorunumSimgeleri?: { tablo: string; kart: string }
 }
 
 const DURUM_ADI: Readonly<Record<UrunSatiri['durum'], string>> = { yayinda: 'pu.d-gorunur', taslak: 'pu.d-gizli', arsiv: 'pu.d-arsiv' }
@@ -330,6 +332,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
         bosSuzgec={M('pu.bos')}
         temizleAd={M('pu.temizle')}
         tabloYerine={p.durum === 'bos' && !siteKipi ? baslangic : undefined}
+        gorunumSimgeleri={p.gorunumSimgeleri}
         suzgecYeri="arac"
         suzgecSecenekleri={suzgecSecenekleri}
         suzgecBasliklari={{ [URUN_SUZGEC_DURUM]: M('pu.durum'), [URUN_SUZGEC_SERI]: M('pu.seri') }}

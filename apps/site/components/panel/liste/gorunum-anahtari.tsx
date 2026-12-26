@@ -20,7 +20,10 @@ export function GorunumAnahtari({
   metin,
   ekGorunumler = [],
   onEkGorunum,
+  simgeler,
 }: {
+  /** Tablo · Kart simge adresleri; verilirse prototip gibi 18 px simge + yan boşluk 12, verilmezse yan boşluk 24 (aynı genişlik). */
+  simgeler?: { tablo: string; kart: string }
   /** 'tablo', 'kart' ya da seçili ek görünümün kimliği. */
   deger: string
   onDegisim: (v: 'tablo' | 'kart') => void
@@ -33,10 +36,10 @@ export function GorunumAnahtari({
     <Segmented
       tur="kip"
       etiket={M('t.gorunum')}
-      style={GENIS_HAP}
+      style={simgeler === undefined ? GENIS_HAP : undefined}
       secenekler={[
-        { id: 'tablo', ad: M('ds.tablo') },
-        { id: 'kart', ad: M('t.kart') },
+        { id: 'tablo', ad: M('ds.tablo'), simge: simgeler?.tablo },
+        { id: 'kart', ad: M('t.kart'), simge: simgeler?.kart },
         ...ekGorunumler.map((g) => ({ id: g.id, ad: g.ad })),
       ]}
       secili={deger}

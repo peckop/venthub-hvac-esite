@@ -372,6 +372,15 @@ describe('üst satır, görünüm anahtarı ve durum şeridi (URN-392)', () => {
     expect(within(ustSatir()).getByRole('tab', { name: 'Kart' })).toBeTruthy()
   })
 
+  it('gorunumSimgeleri verilince Tablo · Kart seçenekleri 18 px simgeyle çizilir (prototip), verilmezse simgesizdir', () => {
+    const { rerender } = render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" gorunumSimgeleri={{ tablo: '/t.svg', kart: '/k.svg' }} />)
+    const tablo = within(ustSatir()).getByRole('tab', { name: 'Tablo' })
+    expect(tablo.querySelector('img')?.getAttribute('src')).toBe('/t.svg')
+    expect(within(ustSatir()).getByRole('tab', { name: 'Kart' }).querySelector('img')?.getAttribute('src')).toBe('/k.svg')
+    rerender(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" />)
+    expect(within(ustSatir()).getByRole('tab', { name: 'Tablo' }).querySelector('img')).toBeNull()
+  })
+
   it('Alt durum şeridi varsayılan açıktır; altDurum:false ile hiç çizilmez', () => {
     const { container, rerender } = render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" />)
     expect(container.querySelector('[data-liste-durum]')).not.toBeNull()

@@ -118,6 +118,8 @@ export interface ListeOrtak<T> {
   temizleAd?: string
   /** Doluysa tablo ve sol süzgeç sütunu yerine çizilir; araç çubuğu ve sayfalama kalır (ör. boş katalog başlangıç kartları). */
   tabloYerine?: ReactNode
+  /** Tablo · Kart anahtarının 18 px simge adresleri (sunucu `panelSimgeleri()`: `gorunumTablo`, `gorunumKart`). Verilmezse anahtar yalnız yazıdır (geniş yan boşluk). */
+  gorunumSimgeleri?: { tablo: string; kart: string }
   /** Süzgeç düğmelerinin yeri: 'sol' (varsayılan) sol süzgeç sütunu, 'arac' araç çubuğunda düğme (prototip Ürünler, TSR-259 AS-8). Yalnız sunucu kipi. */
   suzgecYeri?: 'sol' | 'arac'
   bakis?: (kayit: T) => ListeBakisi

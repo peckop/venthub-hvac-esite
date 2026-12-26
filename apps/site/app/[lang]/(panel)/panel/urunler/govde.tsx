@@ -18,6 +18,7 @@ import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { agaciOku, serileriOku, urunleriOku } from '@/lib/panel/urunler/okuma'
 import { modelSayilariOku } from '@/lib/panel/urunler/sayim'
 import { serileriListele } from '@/lib/panel/urunler/seri-okuma'
+import { panelSimgeleri } from '@/components/kabuk/panel-simge'
 import { seriSorgusu, seviyeGecisi, seviyeOku, siteKipiMi, type UrunSeviyesi } from '@/lib/panel/urunler/seri-esleme'
 import { turAdlariOku } from '@/lib/panel/urunler/tur-okuma'
 
@@ -159,6 +160,7 @@ async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri }: U
       turAdlari={turler !== null && turler.durum === 'tamam' ? turler.adlar : undefined}
       durumMetni={durumMetni}
       baslangicHedefleri={{ yeniAdres: yeniUrunAdresi(dil), fiyatlarAdresi: fiyatlarAdresi(dil) }}
+      gorunumSimgeleri={{ tablo: panelSimgeleri().gorunumTablo ?? '', kart: panelSimgeleri().gorunumKart ?? '' }}
     />
   )
 }

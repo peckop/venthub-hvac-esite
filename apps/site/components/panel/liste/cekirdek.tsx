@@ -208,6 +208,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
         metin={metin}
         ekGorunumler={p.ekGorunumler}
         onEkGorunum={setEkGorunum}
+        simgeler={p.gorunumSimgeleri}
       />
     ) : null
   const rayBloklari = ((varsayilan: FilterRailBlok[]): FilterRailBlok[] => p.suzgecBlokDuzeni?.(varsayilan) ?? varsayilan)([...p.suzgecBloklari, ...(p.ekBloklar ?? [])])
