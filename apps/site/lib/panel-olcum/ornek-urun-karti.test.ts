@@ -87,9 +87,9 @@ describe('kartın yardımcı okumaları örnek veriyle "tamam" döner', () => {
 
   it('komşular: SKU sırasında önceki ve sonraki okunur (lt/gt süzgeci); uçtaki ürünün o yönü "yok" (okunamadı DEĞİL)', async () => {
     const orta = await komsulariOku(istemci(), OLCUM_KIRACI_ID, DOLU, 'tr')
-    expect(orta).toEqual({ onceki: { sku: 'ORNEK-A1-100', ad: 'Örnek Kanal Fanı 100' }, sonraki: { sku: 'ORNEK-A2-160', ad: 'Örnek Kanal Fanı 160' }, okunamadi: [] })
+    expect(orta).toEqual({ onceki: { sku: 'ORNEK-A1-100', ad: 'Örnek Kanal Fanı 100' }, sonraki: { sku: 'ORNEK-A2-160', ad: 'Örnek Kanal Fanı 160' }, okunamadi: [], sayac: { sira: 2, toplam: 6 } })
     const bas = await komsulariOku(istemci(), OLCUM_KIRACI_ID, MERKEZI, 'en')
-    expect(bas).toEqual({ onceki: null, sonraki: { sku: 'ORNEK-A1-125', ad: 'Example Duct Fan 125' }, okunamadi: [] })
+    expect(bas).toEqual({ onceki: null, sonraki: { sku: 'ORNEK-A1-125', ad: 'Example Duct Fan 125' }, okunamadi: [], sayac: { sira: 1, toplam: 6 } })
   })
 
   it('teknik sözlük okunur ve türün liste sütunları (UK-22 ölçütü) debi ve basınçtır', async () => {
@@ -155,6 +155,8 @@ describe('prototip ürünü AVE-13034 (urunKartiOlcumVerisi)', () => {
     expect(bas.onceki).toBeNull()
     const ave = await komsulariOku(kartIstemcisi(), OLCUM_KIRACI_ID, AVE, 'tr')
     expect(ave.sonraki?.sku).toBe(MERKEZI)
+    // AVE-13034 `katalog_model` tablosunda yoktur (örnek veri): sayaç tablodaki satırlardan hesaplanır, prototipin "1 / 1306"sı değildir.
+    expect(ave.sayac).toEqual({ sira: 1, toplam: 7 })
   })
 })
 

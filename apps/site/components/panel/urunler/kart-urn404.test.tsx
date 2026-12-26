@@ -57,6 +57,17 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 describe('UK-18 komşu gezinme', () => {
+  it('sayaç "sıra / toplam" iki düğmenin arasında çizilir; sayaç verisi yoksa hiç çizilmez', () => {
+    ciz(kart(), { komsu: { onceki: { sku: 'FAN-0', ad: 'Fan sıfır' }, sonraki: { sku: 'FAN-2', ad: 'Fan iki' }, sayac: { sira: 5, toplam: 1306 } } })
+    const kutu = document.querySelector('[data-komsu]') as HTMLElement
+    expect(kutu.querySelector('[data-komsu-sayac]')?.textContent).toBe('5 / 1306')
+    const siralama = [...kutu.children].map((e) => e.getAttribute('data-komsu-bag') ?? e.getAttribute('data-komsu-sayac') ?? '?')
+    expect(siralama).toEqual(['onceki', '', 'sonraki'])
+    cleanup()
+    ciz(kart(), { komsu: { onceki: null, sonraki: { sku: 'FAN-2', ad: 'Fan iki' } } })
+    expect(document.querySelector('[data-komsu-sayac]')).toBeNull()
+  })
+
   it('önceki ve sonraki ürün bağlantısı kart adresine gider; ad etiketi sözlükten', () => {
     ciz(kart(), { komsu: { onceki: { sku: 'FAN-0', ad: 'Fan sıfır' }, sonraki: { sku: 'FAN 2/x', ad: 'Fan iki' } } })
     const onceki = screen.getByRole('link', { name: 'Önceki ürün: Fan sıfır' })
@@ -536,7 +547,7 @@ describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
       expect(k.disabled).toBe(true)
       expect(k.getAttribute('placeholder') ?? '').not.toBe(HAD)
     }
-    for (const ad of ['GTİP', 'Menşei', 'Ağırlık', 'Koli içi', 'Barkod']) expect(within(loj).getByLabelText(new RegExp(`^${ad}`)), ad).toBeTruthy()
+    for (const ad of ['GTİP', 'Menşei', 'Ağırlık', 'Koli içi', 'Barkod']) expect(within(loj).getAllByLabelText(new RegExp(`^${ad}`)).length, ad).toBeGreaterThan(0)
   })
 
   it('tür yoksa "–"; yeni üründe "+ Yeni seri" ve "+ Yeni marka" pasif, yerinde (marka talebi yalnız yeni marka akışının içindedir, ayrı düğme yok)', () => {

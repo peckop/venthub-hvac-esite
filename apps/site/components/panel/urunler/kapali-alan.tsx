@@ -15,12 +15,12 @@ import type { OlcumAlanDegeri } from './olcum-ek'
 
 const GIZLI: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: 0, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }
 
-export function KapaliAlan({ ad, metin, deger = '', birim, ek }: { ad: string; metin: UrunKartiMetni; deger?: string; birim?: string; ek?: OlcumAlanDegeri }) {
+export function KapaliAlan({ ad, metin, deger = '', birim, ek, yardim }: { ad: string; metin: UrunKartiMetni; deger?: string; birim?: string; ek?: OlcumAlanDegeri; yardim?: string }) {
   const HAD = metin['pu.henuz-acik-degil'] ?? ''
   const [basildi, setBasildi] = useState(false)
   return (
     <div data-henuz-acik="" data-alan-kapali="" data-olcum-ek={ek === undefined ? undefined : ''} style={{ position: 'relative', minWidth: 0 }}>
-      <TextField etiket={ad} deger={ek?.deger ?? deger} yerTutucu={ek?.yerTutucu} disabled birim={birim} />
+      <TextField etiket={ad} yardim={yardim} deger={ek?.deger ?? deger} yerTutucu={ek?.yerTutucu} disabled birim={birim} />
       {/* Kapalı girdi fare olayı almaz: üstüne görünmez bir örtü konur; basınca not açılır. */}
       <span aria-hidden="true" data-henuz-bas="" onClick={() => setBasildi(true)} style={{ position: 'absolute', inset: 0, cursor: 'not-allowed' }} />
       <span data-henuz-not="" role={basildi ? 'status' : undefined} style={basildi ? { display: 'block', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' } : GIZLI}>

@@ -21,11 +21,20 @@ export interface KartKomsulari {
   sonraki: KomsuUrun | null
   /** Okuması başarısız (ağ, yetki, bozuk satır) yönler: "ürün yok" DENMEZ, o yön hiç çizilmez. Verilmezse hiçbiri okunamamış sayılmaz. */
   okunamadi?: readonly KomsuYonu[]
+  /** Sayaç ("1 / 1306"): SKU sırasındaki konum ve toplam. İki yönün sayısı da okunmadıysa verilmez ("0" yazılmaz). */
+  sayac?: KomsuSayaci
+}
+
+export interface KomsuSayaci {
+  sira: number
+  toplam: number
 }
 
 const nesneMi = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 
 type YonSonucu = { durum: 'var'; komsu: KomsuUrun } | { durum: 'yok' } | { durum: 'olculemedi' }
+
+const sayiMi = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0
 
 /** Bir yönün ham yanıtı: boş dizi = ürün yok; ilk satır çözülemezse okunamadı (sessizce "yok" sayılmaz). */
 function komsuCoz(ham: unknown, dil: 'tr' | 'en'): YonSonucu {
@@ -38,22 +47,25 @@ function komsuCoz(ham: unknown, dil: 'tr' | 'en'): YonSonucu {
   return { durum: 'var', komsu: { sku: k.sku, ad: (dil === 'en' ? (en ?? tr) : tr) ?? k.sku } }
 }
 
-const yonuKur = (yanit: { error: unknown; data: unknown }, dil: 'tr' | 'en'): YonSonucu => (yanit.error ? { durum: 'olculemedi' } : komsuCoz(yanit.data, dil))
+const yonuKur = (yanit: { error: unknown; data: unknown; count?: number | null }, dil: 'tr' | 'en'): YonSonucu => (yanit.error ? { durum: 'olculemedi' } : komsuCoz(yanit.data, dil))
 
 export async function komsulariOku(supabase: SupabaseClient<Database>, kiraciId: string | null, sku: string, dil: 'tr' | 'en'): Promise<KartKomsulari> {
   const okunamadi: KartKomsulari = { onceki: null, sonraki: null, okunamadi: ['onceki', 'sonraki'] }
   if (kiraciId === null) return okunamadi
   try {
     const [onceki, sonraki] = await Promise.all([
-      supabase.from('katalog_model').select('sku, ad_tr, ad_en').eq('tenant_id', kiraciId).lt('sku', sku).order('sku', { ascending: false }).limit(1),
-      supabase.from('katalog_model').select('sku, ad_tr, ad_en').eq('tenant_id', kiraciId).gt('sku', sku).order('sku', { ascending: true }).limit(1),
+      supabase.from('katalog_model').select('sku, ad_tr, ad_en', { count: 'exact' }).eq('tenant_id', kiraciId).lt('sku', sku).order('sku', { ascending: false }).limit(1),
+      supabase.from('katalog_model').select('sku, ad_tr, ad_en', { count: 'exact' }).eq('tenant_id', kiraciId).gt('sku', sku).order('sku', { ascending: true }).limit(1),
     ])
     const o = yonuKur(onceki, dil)
     const s = yonuKur(sonraki, dil)
+    // Sayaç: tek tür SKU sırası (liste sırası kartta bilinmez). Sıra = kendinden küçük SKU sayısı + 1, toplam = küçükler + 1 + büyükler; iki sayı da okunmadıysa sayaç yok.
+    const sayac: KomsuSayaci | null = sayiMi(onceki.count) && sayiMi(sonraki.count) && o.durum !== 'olculemedi' && s.durum !== 'olculemedi' ? { sira: onceki.count + 1, toplam: onceki.count + 1 + sonraki.count } : null
     return {
       onceki: o.durum === 'var' ? o.komsu : null,
       sonraki: s.durum === 'var' ? s.komsu : null,
       okunamadi: [...(o.durum === 'olculemedi' ? (['onceki'] as const) : []), ...(s.durum === 'olculemedi' ? (['sonraki'] as const) : [])],
+      ...(sayac === null ? {} : { sayac }),
     }
   } catch {
     return okunamadi

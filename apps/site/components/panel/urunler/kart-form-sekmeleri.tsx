@@ -216,7 +216,7 @@ export function GenelFormu(p: GenelFormuProps) {
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-16)' }}>
               <div style={{ flex: '0 1 calc(var(--bosluk-96) * 3 + var(--bosluk-32))', minWidth: 0 }}>
-                <KapaliAlan ad={M('pk.fat-pol')} metin={metin} ek={p.olcumEk?.alanlar['fat-pol']} />
+                <KapaliAlan ad={M('pk.fat-pol')} metin={metin} ek={p.olcumEk?.alanlar['fat-pol']} yardim={M('yd.fat-pol')} />
               </div>
               <p style={{ margin: 0, flex: '1 1 var(--kolon-mini)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M('pk.tip-not')}</p>
             </div>
@@ -229,8 +229,8 @@ export function GenelFormu(p: GenelFormuProps) {
           <div style={lojistikIzgarasi}>
             {[
               { ad: M('pk.lj-birim'), ek: p.olcumEk?.alanlar['lj-birim'] },
-              { ad: M('pk.lj-gtip'), ek: p.olcumEk?.alanlar['lj-gtip'] },
-              { ad: M('pk.lj-mensei'), ek: p.olcumEk?.alanlar['lj-mensei'] },
+              { ad: M('pk.lj-gtip'), ek: p.olcumEk?.alanlar['lj-gtip'], yardim: M('yd.gtip') },
+              { ad: M('pk.lj-mensei'), ek: p.olcumEk?.alanlar['lj-mensei'], yardim: M('yd.mensei') },
               { ad: M('pk.lj-agirlik'), birim: M('pk.b-kg'), ek: p.olcumEk?.alanlar['lj-agirlik'] },
               { ad: M('pk.lj-en'), birim: M('ds.birim-cap'), ek: p.olcumEk?.alanlar['lj-en'] },
               { ad: M('pk.lj-boy'), birim: M('ds.birim-cap'), ek: p.olcumEk?.alanlar['lj-boy'] },
@@ -238,7 +238,7 @@ export function GenelFormu(p: GenelFormuProps) {
               { ad: M('pk.lj-koli'), birim: M('pk.b-adet'), ek: p.olcumEk?.alanlar['lj-koli'] },
               { ad: M('lc.barkod'), ek: p.olcumEk?.alanlar.barkod },
             ].map((a) => (
-              <KapaliAlan key={a.ad} ad={a.ad} metin={metin} birim={a.birim} ek={a.ek} />
+              <KapaliAlan key={a.ad} ad={a.ad} metin={metin} birim={a.birim} ek={a.ek} yardim={a.yardim} />
             ))}
           </div>
         </Card>

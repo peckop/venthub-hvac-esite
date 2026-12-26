@@ -480,11 +480,16 @@ function KartKabuguGovdesi(p: GovdeProps) {
     </nav>
   )
   // UK-18: önceki ve sonraki kayıt, sağ üstte iki simge düğme (şablon `komsu`, 36x36, aralık 4; dar ekranda 44x36 ve solda). Komşu yoksa pasif; okunamayan yön hiç çizilmez.
-  // Sayaç ("1 / 1306"): kartta listenin sırası ve toplamı bilinmez (komşu okuması yalnız SKU'dan önceki/sonraki satırı okur), bu yüzden çizilmez (`urun-kart-sayac-yok`).
+  // Sayaç ("1 / 1306", iki düğmenin arasında): komşu okumasının iki sorgusunun sayımından gelir (tek tür SKU sırası); sayı okunmadıysa `komsu.sayac` yoktur ve çizilmez ("0" yazılmaz). Dar ekranda sayaç yoktur (şablon 375'te yalnız iki düğmeyi çizer).
   const komsuEl =
     komsuGorunur && p.komsu !== undefined ? (
       <nav aria-label={`${M('pn.onceki')} / ${M('pn.sonraki')}`} data-komsu="" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: dar ? 'var(--bosluk-4)' : 'var(--bosluk-4)', marginTop: dar ? 0 : 'var(--bosluk-4)' }}>
         {p.komsu.okunamadi?.includes('onceki') === true ? null : komsuBaglantisi(p.komsu.onceki, 'onceki', dil, M, dar)}
+        {p.komsu.sayac === undefined || dar ? null : (
+          <span data-komsu-sayac="" style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+            {`${p.komsu.sayac.sira} / ${p.komsu.sayac.toplam}`}
+          </span>
+        )}
         {p.komsu.okunamadi?.includes('sonraki') === true ? null : komsuBaglantisi(p.komsu.sonraki, 'sonraki', dil, M, dar)}
       </nav>
     ) : null
@@ -713,7 +718,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
         >
           <div data-kart-alt-eylemler="" style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
           <div style={{ position: 'relative' }}>
-            <button type="button" aria-haspopup="menu" aria-expanded={menuAcik} aria-label={M('pn.diger-islemler')} onClick={() => setMenuAcik((a) => !a)} style={{ ...EYLEM_STIL, width: 'var(--hedef-min)', height: 'var(--hedef-min)', padding: 0, background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', color: 'hsl(var(--text-body))' }}>
+            <button type="button" aria-haspopup="menu" aria-expanded={menuAcik} aria-label={M('pn.diger-islemler')} onClick={() => setMenuAcik((a) => !a)} style={{ ...EYLEM_STIL, width: 'var(--hedef-min)', height: 'var(--hedef-min)', padding: 0, background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-input))', color: 'hsl(var(--text-body))' }}>
               {'⋯'}
             </button>
             {menuAcik ? (
