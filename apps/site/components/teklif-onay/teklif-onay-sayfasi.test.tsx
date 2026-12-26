@@ -107,9 +107,9 @@ describe('TO-1 / TO-2: portal başlığı ve özet kutusu', () => {
 })
 
 describe('TO-3: özet şeridi', () => {
-  it('Genel toplam, Geçerlilik, Tarih hücreleri; cari yoksa Müşteri hücresi çıkmaz; para "14.976,58 ₺"', () => {
+  it('Genel toplam, Geçerlilik, Tarih hücreleri; cari yoksa Müşteri hücresi çıkmaz; özet parası simge önde "₺14.976,58"', () => {
     ciz()
-    expect(hucre('Genel toplam')?.querySelector('strong')?.textContent).toBe('14.976,58 ₺')
+    expect(hucre('Genel toplam')?.querySelector('strong')?.textContent).toBe('₺14.976,58')
     expect(hucre('Geçerlilik')?.querySelector('strong')?.textContent).toBe('14 gün daha geçerli')
     expect(hucre('Tarih')?.querySelector('strong')?.textContent).toBe('22.12.2026')
     expect(hucre('Müşteri')).toBeUndefined()
@@ -132,9 +132,9 @@ describe('TO-3: özet şeridi', () => {
     expect(hucre('Geçerlilik')?.querySelector('strong')?.textContent).toBe('Geçerlilik süresi doldu')
   })
 
-  it('EN: etiketler İngilizce, para tr-TR ortak biçimde (14.976,58 ₺)', () => {
+  it('EN: etiketler İngilizce, para tr-TR ortak biçimde (özet "₺14.976,58")', () => {
     ciz({ musteri: 'Acme' }, { dil: 'en' })
-    expect(hucre('Grand total')?.querySelector('strong')?.textContent).toBe('14.976,58 ₺')
+    expect(hucre('Grand total')?.querySelector('strong')?.textContent).toBe('₺14.976,58')
     expect(hucre('Validity')?.querySelector('strong')?.textContent).toBe('Valid for 14 more days')
     expect(hucre('Date')).toBeTruthy()
     expect(hucre('Customer')).toBeTruthy()
@@ -248,12 +248,12 @@ describe('TO-6: toplamlar', () => {
     expect(stil.rowGap).not.toBe('')
   })
 
-  it('USD ve EUR simgeleri de sonda (₺ yalnız TRY)', () => {
+  it('USD ve EUR simgeleri: özet şeridinde önde, toplamlar tablosunda sonda (₺ yalnız TRY)', () => {
     ciz({ para: 'USD' })
-    expect(hucre('Genel toplam')?.querySelector('strong')?.textContent).toBe('14.976,58 $')
+    expect(hucre('Genel toplam')?.querySelector('strong')?.textContent).toBe('$14.976,58')
     cleanup()
     ciz({ para: 'EUR' })
-    expect(hucre('Genel toplam')?.querySelector('strong')?.textContent).toBe('14.976,58 €')
+    expect(hucre('Genel toplam')?.querySelector('strong')?.textContent).toBe('€14.976,58')
   })
 })
 
@@ -336,7 +336,7 @@ describe('TO-9 / TO-10: karar kutusu yerleşimi ve kartı', () => {
     ciz()
     expect(within(kutu()).getByText('Teklif · TK20260002')).toBeTruthy()
     expect(within(kutu()).getByText('Genel toplam')).toBeTruthy()
-    expect(within(kutu()).getByText('14.976,58 ₺')).toBeTruthy()
+    expect(within(kutu()).getByText('₺14.976,58')).toBeTruthy()
     expect(within(kutu()).getByText('14 gün daha geçerli')).toBeTruthy()
     expect(kutu().querySelector('[data-uyari-bandi]')).toBeNull()
   })
