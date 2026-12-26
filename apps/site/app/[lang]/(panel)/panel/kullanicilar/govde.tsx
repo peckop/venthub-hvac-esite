@@ -34,20 +34,13 @@ export type KullaniciEylemleri = Pick<KullaniciListesiProps, 'rolEylemi' | 'topl
 export function KullanicilarGovdesi({ supabase, lang, suzgec, eylemler, taban = PANEL_KOKU, kim, matrisOrnegi }: { supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; eylemler?: KullaniciEylemleri; taban?: string; kim?: CagiranBilgisi; matrisOrnegi?: MatrisOrnegi }) {
   const metin = kullaniciMetniDilden(lang)
   return (
-<<<<<<< HEAD
-    // Başlık prototipin kabuk başlığı "Kullanıcılar ve roller"; sağ üstte "Kullanıcı davet et" (davet yazma yolu yok: KAPALI). Kırıntı: prototip kabuk çizimi (ortak liste kalıbı).
+    // Başlık prototipin kabuk başlığı "Kullanıcılar ve roller"; sağ üstte "Kullanıcı davet et" (davet yazma yolu yok: KAPALI). Kırıntı ve telefon geri oku: ortak liste kalıbı `kirinti` yuvası (ALT-476).
     <ListeSayfasi
-      kirinti={{ ad: metin['pn.anasayfa'], adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri']}: ${metin['pn.anasayfa']}` }}
+      depoKapsami={null}
+      kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={metin['pn.kullanicilar-roller']}
       alt={metin['ku.alt']}
       baslikEylem={<KapaliDugme metin={metin}>{metin['ku.davet']}</KapaliDugme>}
-=======
-    <ListeSayfasi
-      depoKapsami={null}
-      // Ana sayfa kırıntısı (masaüstü) ve telefon geri oku: ortak kalıp `kirinti` yuvası (ALT-476; Ürünler ve Talepler ile aynı bağlama).
-      kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
-      baslik={metin['ku.kullanicilar']} alt={metin['ku.alt']}
->>>>>>> origin/master
     >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
