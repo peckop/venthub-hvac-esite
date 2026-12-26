@@ -331,7 +331,22 @@ describe('ModuleShell', () => {
     expect(bag?.hasAttribute('target')).toBe(false)
     expect(bag?.hasAttribute('rel')).toBe(false)
     expect(bag?.textContent ?? '').not.toContain('\u2197')
+    expect(bag?.textContent ?? '').not.toContain('\u2302')
+    expect(bag?.querySelector('[data-erp-mod-ad]')).not.toBeNull()
     expect(`${bag?.getAttribute('title') ?? ''} ${bag?.getAttribute('aria-label') ?? ''}`.toLowerCase()).not.toContain('yeni sekme')
+  })
+
+  it('daralmış şeritte "Siteyi gör" yalnız ⌂ taşır, adı aria-label\'dadır (prototip, STS-142)', () => {
+    localStorage.setItem('vh-serit-dar', '1')
+    try {
+      const { container } = render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} siteHref="/tr"><main><h1>Teklifler</h1></main></ModuleShell>)
+      const bag = container.querySelector('a[data-erp-site-gor]')
+      expect(bag?.textContent).toBe('\u2302')
+      expect(bag?.getAttribute('aria-label')).toBeTruthy()
+      expect(bag?.hasAttribute('target')).toBe(false)
+    } finally {
+      localStorage.removeItem('vh-serit-dar')
+    }
   })
 
   it('mobil üst çubuk "Vitrin" aynı sekmede açılır: target ve rel yok, ↗ yok (STS-142)', () => {
