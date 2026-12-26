@@ -115,7 +115,8 @@ describe('Ürün ilişkileri sayfası: durumlar', () => {
     expect(screen.getByText('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')).toBeTruthy()
     expect(istekler.length).toBeGreaterThan(0)
     expect(istekler.every((i) => i.kaynak === 'iliski' && i.yontem === 'GET')).toBe(true)
-    expect(document.querySelector('[data-iliski-durum]')?.textContent).toBe('0 ilişki · 0 ürün')
+    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('0 ilişki · 0 ürün')
+    expect(document.querySelector('[data-iliski-durum]')).toBeNull()
   })
 
   it('kayıt yokken tür kartları gerçek 0 gösterir ("Henüz açık değil" değil)', async () => {
@@ -127,7 +128,7 @@ describe('Ürün ilişkileri sayfası: durumlar', () => {
 
   it('kayıt varken: durum satırı, tür kartı sayıları ve tablo satırları (kaynak adı ve kodu) gerçek veriden gelir; her sorgu kiracı süzgeçli', async () => {
     await ac({}, 'tr', KIRACI, veriVar)
-    expect(document.querySelector('[data-iliski-durum]')?.textContent).toBe('3 ilişki · 2 ürün')
+    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('3 ilişki · 2 ürün')
     const sayi = (tur: string): string | null | undefined => document.querySelector(`[data-iliski-tur="${tur}"] [data-iliski-sayi]`)?.textContent
     expect([sayi('aksesuar'), sayi('zorunlu'), sayi('alternatif'), sayi('yedek'), sayi('uyumsuz')]).toEqual(['1 ilişki', '1 ilişki', '1 ilişki', '0 ilişki', '0 ilişki'])
     expect(screen.getAllByText('Fan bir').length).toBeGreaterThan(0)
@@ -153,7 +154,9 @@ describe('Ürün ilişkileri sayfası: durumlar', () => {
   it('UI-2/UI-6: "İlişki türleri" bölümünde beş tür kartı, sırayla; her birinde ad, sayı ve etki metni', async () => {
     await ac()
     const bolum = within(document.querySelector('[data-iliski-turler]') as HTMLElement)
-    expect(bolum.getByRole('heading', { level: 2 }).textContent).toBe('İlişki türleri')
+    // Prototip: `pi.turler` yalnız aria-label; görünen başlık yok (OPS düzeltmesi).
+    expect(document.querySelector('[data-iliski-turler]')?.getAttribute('aria-label')).toBe('İlişki türleri')
+    expect(bolum.queryByRole('heading')).toBeNull()
     const kartlar = Array.from(document.querySelectorAll('[data-iliski-tur]'))
     expect(kartlar.map((k) => k.getAttribute('data-iliski-tur'))).toEqual(['aksesuar', 'zorunlu', 'alternatif', 'yedek', 'uyumsuz'])
     const beklenen: Record<string, [string, string]> = {

@@ -42,7 +42,7 @@ describe('Ölçüm yolu › Ürün ilişkileri', () => {
     await ac()
     const sayilar = Array.from(document.querySelectorAll('[data-iliski-tur] [data-iliski-sayi]')).map((e) => e.textContent)
     expect(sayilar).toEqual(Array<string>(5).fill('1 ilişki'))
-    expect(document.querySelector('[data-iliski-durum]')?.textContent).toBe('5 ilişki · 4 ürün')
+    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('5 ilişki · 4 ürün')
     const govde = screen.getAllByRole('row').slice(1)
     expect(govde).toHaveLength(5)
     const metin = govde.map((r) => r.textContent ?? '').join('\n')

@@ -58,11 +58,12 @@ async function IliskiVerisi({ supabase, sorgu, dil, metin }: VeriProps) {
   // Tablo okunabildiyse (tamam ya da kayıt yok) kart sayıları gerçektir: kayıt yokken beş tür de 0. Okunamayan ve yetkisiz durumda sayı bilinmez (null).
   const kartSayimlari = okuma.durum === 'tamam' || okuma.durum === 'bos' ? iliskiSayimlari(satirlar) : null
   const sayimlar = okuma.durum === 'tamam' ? kartSayimlari : null
+  // Durum metni listenin alt şeridinde (prototipte PanelShell `durum`; Ürünler listesiyle aynı yer). Sayı bilinmiyorsa verilmez, şerit "{n} kayıt" yazar.
+  const durumMetni = kartSayimlari === null ? undefined : metinDoldur(metin['pi.durum'] ?? '', { n: kartSayimlari.toplam, u: kartSayimlari.urun })
   const turAdi = (t: IliskiTuru): string => metin[TUR_AD_ANAHTARI[t]] ?? ''
   const sayfa = iliskiSayfasi(satirlar, adresiOku(sorgu), dil, turAdi)
   return (
     <>
-      {kartSayimlari === null ? null : <p data-iliski-durum="">{metinDoldur(metin['pi.durum'] ?? '', { n: kartSayimlari.toplam, u: kartSayimlari.urun })}</p>}
       <IliskiYerlesimi
         kartlar={<TurKartlari sayimlar={kartSayimlari} metin={metin} />}
         liste={
@@ -77,6 +78,7 @@ async function IliskiVerisi({ supabase, sorgu, dil, metin }: VeriProps) {
             urunSecenekleri={urunSecenekleri(satirlar, dil)}
             dil={dil}
             metin={metin}
+            durumMetni={durumMetni}
           />
         }
       />

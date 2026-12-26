@@ -29,6 +29,8 @@ export interface IliskiListeProps {
   urunSecenekleri: ReadonlyArray<{ deger: string; ad: string; n: number }>
   dil: 'tr' | 'en'
   metin: IliskiMetni
+  /** Alt durum şeridi metni ("{n} ilişki · {u} ürün", prototipte PanelShell `durum` alanı); verilmezse kalıp "{n} kayıt" yazar. */
+  durumMetni?: string
 }
 
 export function IliskiListe(p: IliskiListeProps) {
@@ -95,6 +97,7 @@ export function IliskiListe(p: IliskiListeProps) {
       onSatir={kaynakKartiniAc}
       yuklenme={p.durum === 'yetkisiz' ? 'yetkisiz' : p.durum === 'olculemedi' ? 'hata' : 'hazir'}
       onYenidenDene={() => router.refresh()}
+      durumMetni={p.durumMetni}
     />
   )
 }
