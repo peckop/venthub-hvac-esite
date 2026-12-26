@@ -33,8 +33,12 @@ describe('teklifBelgeVerisi: görünüm modeli → belge', () => {
     expect(belgeToplami(v.kalemler).genel).toBe(1497658)
   })
 
-  it('fiyatı bilinmeyen kalem prototipteki gibi 0 fiyat ve 0 tutarla yazılır; genel toplam ekrandakiyle aynı (14.976,58)', () => {
-    const v = esle(ORNEK, etiket)!
+  it('GERÇEK yol: fiyatı bilinmeyen kalem varsa belge çizilmez (imzalı belgede 0,00 bedelsiz satış gibi okunur) → null', () => {
+    expect(esle(ORNEK, etiket)).toBeNull()
+  })
+
+  it('ÖRNEK yolu: fiyatı bilinmeyen kalem prototipteki gibi 0 fiyat ve 0 tutarla yazılır; genel toplam ekrandakiyle aynı (14.976,58)', () => {
+    const v = teklifBelgeVerisi(ORNEK, etiket, false, KUNYE, { ornek: true })!
     expect(v.kalemler[2]).toMatchObject({ fiyat: 0, miktar: 1 })
     expect(belgeToplami(v.kalemler).genel).toBe(1497658)
   })
