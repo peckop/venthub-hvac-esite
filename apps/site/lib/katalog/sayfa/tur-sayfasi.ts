@@ -1,7 +1,7 @@
 import type { Json } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
-import { modelListeAdlari } from './marka-on-eki'
+import { markaylaBaslar, modelListeAdlari } from './marka-on-eki'
 import { markasizAd, modelSatirAdi } from './grup-istemci'
 import { MEKAN_SERI_SIRASI, SIRA_YOK, siraNo } from '@/lib/katalog/prototip-sira'
 import { seriSatiri } from '@/lib/katalog/tur-sozcukleri'
@@ -124,6 +124,10 @@ export interface TurSerisi extends SeriKarti {
   turSira?: number
   /** Serinin kendi sırası (`katalog_aile.sira`): üst aile kartı içindeki üye sırası. */
   sira?: number
+  /** Okuma sırası (`kategoriSerileri`: `tur_sira` > 0 önce, 0 sonda; prototip `d.aile` sırası). Telefon kartları bu sırayla dizilir (`turKartlari`). */
+  giris?: number
+  /** Telefon kartının adı (prototip `konumAd`): marka + KISA ad (kısa ad yoksa tam ad); ad markayla başlıyorsa marka ikinci kez yazılmaz. */
+  konumAd?: string
 }
 
 export interface TurFarkSatiri {
@@ -448,8 +452,9 @@ function turSiraKarsilastir(a: number | undefined, b: number | undefined): numbe
  * `SG.sort((a,b)=>b.n-a.n)`; üst aile kartı için toplam `turSeriGruplari`da yeniden sıralanır); eşitlikte `tur_sira` (KTL-225: > 0 önce, 0 sonda),
  * sonra prototip sırası (`prototip-sira.json` mekanSeriSirasi), listede olmayan seri sonda ada göre, son olarak giriş sırası.
  */
-export function turSerileri(aileler: readonly KatalogAile[], sayilar: ReadonlyMap<string, number>, dil: Dil): TurSerisi[] {
+export function turSerileri(aileler: readonly KatalogAile[], sayilar: ReadonlyMap<string, number>, dil: Dil, markalar: readonly KatalogMarka[] = []): TurSerisi[] {
   const sirali: { s: TurSerisi; kod: string }[] = []
+  let giris = 0
   for (const aile of aileler) {
     // Kasa serisi kart olarak çizilmez (prototip `kart:false`, katalog.js:127); modelleri `modeller` listesinde ve sayılarda kalır.
     if (kasaSerisiMi(aile.kod)) continue
@@ -457,7 +462,8 @@ export function turSerileri(aileler: readonly KatalogAile[], sayilar: ReadonlyMa
     const kart = seriKartlari([aile], dil, sayilar)[0]
     if (kart !== undefined && n > 0) {
       const turSira = 'tur_sira' in aile && typeof aile.tur_sira === 'number' ? aile.tur_sira : 0
-      sirali.push({ s: { ...kart, modelSayisi: n, turSira, sira: aile.sira }, kod: aile.kod })
+      const konumAd = seriKonumAdi(kart.kisaAd ?? kart.ad, markaAdi(markalar, aile.marka_id))
+      sirali.push({ s: { ...kart, modelSayisi: n, turSira, sira: aile.sira, giris: giris++, konumAd }, kod: aile.kod })
     }
   }
   return sirali
@@ -477,4 +483,30 @@ export function turSerileri(aileler: readonly KatalogAile[], sayilar: ReadonlyMa
 export function markaAdi(markalar: readonly KatalogMarka[], markaId: string): string | undefined {
   const ad = markalar.find((m) => m.id === markaId)?.ad.trim()
   return ad === undefined || ad === '' ? undefined : ad
+}
+
+/**
+ * Seri kartının konum adı (prototip `katalog.js:125` `konumAd = markaOn(marka, kısa) + kısa`): marka ön eki yalnız ad markayla BAŞLAMIYORSA eklenir ("SEAT SEAT" olmaz),
+ * tür adı eklenmez (kısa ad zaten "Punto Evo / Flexo"; tam ad "… Banyo Fanları" kartta yazılmaz). Marka bilinmiyorsa ad aynen.
+ */
+export function seriKonumAdi(ad: string, marka: string | undefined): string {
+  return marka === undefined || markaylaBaslar(ad, marka) ? ad : `${marka} ${ad}`
+}
+
+/**
+ * Tür sayfasının seri kartları, TEK işlev (iki genişlik de buradan; prototip `UrunTuru.dc.html`):
+ * - masaüstü (satır 138-143): üst aile toplulaştırması ve model sayısı toplamı çoktan aza (`turSeriGruplari` çıktısı aynen);
+ * - telefon (satır 125-128): toplulaştırma yok, her seri AYRI kart, sıra veri sırası (`d.aile` = `tur_sira` küçük önce, sırasızlar sonda, eşitte okuma sırası `giris`; model sayısına göre DEĞİL), ad `konumAd`.
+ */
+export function turKartlari(veri: { seriler: readonly TurSerisi[]; seriGruplari: readonly TurSeriGrubu[] }, mobil: boolean): TurSeriGrubu[] {
+  if (!mobil) return [...veri.seriGruplari]
+  return veri.seriler
+    .map((s, i) => ({ s, i }))
+    .sort((a, b) => turSiraKarsilastir(a.s.turSira, b.s.turSira) || (a.s.giris ?? a.i) - (b.s.giris ?? b.i) || a.i - b.i)
+    .map(({ s }) => {
+      const kart: TurSeriGrubu = { anahtar: s.slug, ad: s.konumAd ?? s.ad, kisaAd: s.kisaAd ?? s.ad, modelSayisi: s.modelSayisi, seriSayisi: 1, seriSluglari: [s.slug] }
+      if (s.href !== undefined) kart.href = s.href
+      if (s.foto !== undefined) kart.foto = s.foto
+      return kart
+    })
 }

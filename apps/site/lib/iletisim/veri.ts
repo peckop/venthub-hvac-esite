@@ -56,8 +56,8 @@ export interface DogrudanKanal {
   id: 'whatsapp' | 'eposta'
   ad: SozlukAnahtari | { metin: string }
   /**
-   * Kartın alt satırı: e-postada adresin kendisi. WhatsApp'ta YOK: prototipin "çoğu zaman birkaç dakikada yanıtlanır" cümlesi yanıt
-   * süresi beyanıdır ve kaynağı yoktur; kaynak belgelenirse sözlük metni (`ds.ulas-whatsapp`) geri konur.
+   * Kartın alt satırı: e-postada adresin, WhatsApp'ta numaranın kendisi (OPS 26 Aralık). Prototipin "çoğu zaman birkaç dakikada
+   * yanıtlanır" cümlesi yanıt süresi beyanıdır ve kaynağı yoktur; kaynak belgelenirse sözlük metni (`ds.ulas-whatsapp`) geri konur.
    */
   not: SozlukAnahtari | { metin: string } | null
   href: string
@@ -73,7 +73,7 @@ const rakam = (x: string): string => x.replace(/\D/g, '')
 export function dogrudanKanallar(k: KiraciIletisimi): DogrudanKanal[] {
   const kanallar: DogrudanKanal[] = []
   const wa = rakam(k.whatsapp ?? '')
-  if (wa !== '') kanallar.push({ id: 'whatsapp', ad: { metin: 'WhatsApp' }, not: null, href: `https://wa.me/${wa}` })
+  if (wa !== '') kanallar.push({ id: 'whatsapp', ad: { metin: 'WhatsApp' }, not: { metin: `+${wa}` }, href: `https://wa.me/${wa}` })
   const eposta = (k.eposta ?? '').trim()
   if (eposta !== '') kanallar.push({ id: 'eposta', ad: 'ds.ulas-eposta', not: { metin: eposta }, href: `mailto:${eposta}` })
   return kanallar
