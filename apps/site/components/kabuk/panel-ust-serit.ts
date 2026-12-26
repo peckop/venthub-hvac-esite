@@ -351,7 +351,7 @@ export function uygulamaKurucu(args: {
 export function hesapKurucu(args: {
   dil: Dil
   metin: Metin
-  /** Kullanıcı adı kartta (`ModuleShell` `kullaniciAd`) görünür; panel başlığına/alt satırına girmez. Uyumluluk için kabul edilir. */
+  /** Kartta (`ModuleShell` `kullaniciAd`) ve panel alt satırında ("<ad> · Panel") görünür. */
   kullaniciAd?: string
   siteHref?: string
   git: (adres: string) => void
@@ -361,7 +361,7 @@ export function hesapKurucu(args: {
   /** Panel kabuğunun simge tablosu (`panelSimgeleri()`; anahtar → adres). Verilmezse satırlarda `simge` yoktur. */
   simgeler?: Readonly<Record<string, string>>
 }): NonNullable<ModuleShellProps['hesap']> {
-  const { dil, metin, siteHref, git, cikis, henuz, tablo, simgeler } = args
+  const { dil, metin, kullaniciAd, siteHref, git, cikis, henuz, tablo, simgeler } = args
   const henuzYazi = m(metin, 'pu.henuz-acik-degil')
   const ayarlar = ayarAdresi(dil, 'firma')
   /** Satırın simge adresi (tabloda anahtar yoksa alan hiç yazılmaz: boş adres çizilmez). */
@@ -373,11 +373,13 @@ export function hesapKurucu(args: {
   type Olay = { preventDefault: () => void }
   const satir = (id: string, ad: string, grup: string, simge: string | null, calis: () => void) => ({ id, ad, grup, ...ik(simge), onClick: (e: Olay) => { e.preventDefault(); calis() } })
   return {
-    // Başlık = markanın sabit adı (kabukta firma/mağaza adı verisi yok; `ds.genel-kapak-ust` sitenin marka kaynağıdır), alt satır "Panel";
-    // kullanıcı adı kartta (`data-hesap-kart`) görünür. Ekran okuyucu adı diyalogun işlevidir: "Hesap menüsü".
+    // Başlık = markanın sabit adı (kabukta firma/mağaza adı verisi yok; `ds.genel-kapak-ust` sitenin marka kaynağıdır).
+    // Alt satır prototip `hesapP.alt` (bundle.js: `[kuAd, yonetim ? rozet : M('pn.panel')].filter(Boolean).join(' · ')`): "<kullanıcı> · Panel";
+    // kullanıcı yoksa yalnız "Panel". Kart alt satırı adı süzer (`ModuleShell` hAlt) ve "Panel" kalır. Yönetim rozeti bu kabukta yok.
+    // Ekran okuyucu adı diyalogun işlevidir: "Hesap menüsü".
     baslik: m(metin, 'ds.genel-kapak-ust'),
     adAria: m(metin, 'pn.hesap-menu'),
-    alt: m(metin, 'pn.panel'),
+    alt: [kullaniciAd, m(metin, 'pn.panel')].filter(Boolean).join(' · '),
     satirlar: [
       // HESAP
       { ...satir('ayarlar', m(metin, 'pn.ayarlar'), 'hesap', 'ayarlar', () => git(ayarlar)), href: ayarlar },

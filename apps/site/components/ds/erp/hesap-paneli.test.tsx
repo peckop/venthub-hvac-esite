@@ -166,6 +166,19 @@ describe('hesap paneli', () => {
     expect((pano.querySelector('[data-hesap-kart]') as HTMLElement).textContent).toContain('Ayşe Yılmaz')
   })
 
+  it('alt satır "<ad> · Panel": başlık altında tam görünür, kart alt satırı adı süzüp yalnız "Panel" der (prototip hAlt)', () => {
+    render(
+      <ModuleShell yeniGorunum moduller={MODULLER} secili="teklifler" metin={METIN} kullaniciHarf="AY" kullaniciAd="Ayşe Yılmaz" hesap={{ baslik: 'VentHub', adAria: 'Hesap menüsü', alt: 'Ayşe Yılmaz · Panel', satirlar: SATIRLAR }}>
+        {null}
+      </ModuleShell>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /AY|ÖK/ }))
+    const pano = screen.getByRole('dialog', { name: 'Hesap menüsü' })
+    const kart = pano.querySelector('[data-hesap-kart]') as HTMLElement
+    expect(kart.textContent).toBe('AYAyşe YılmazPanel')
+    expect(within(pano).getByText('Ayşe Yılmaz · Panel')).toBeTruthy()
+  })
+
   it('adAria verilmezse dialog adı başlıktır (öteki çağıranlar değişmez)', () => {
     const pano = ac()
     expect(pano.getAttribute('aria-label')).toBe('Hesap')
