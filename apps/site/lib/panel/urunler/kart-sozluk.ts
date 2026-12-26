@@ -36,6 +36,25 @@ export function kartSozluguKur(veri: TeknikVeri): KartSozlugu {
   return { alanlar, gruplar }
 }
 
+const ilkUcKirp = (s: string): string => s.trim().toLocaleLowerCase('tr')
+
+/**
+ * UK-22 teknik ölçütü için ürünün türünün liste sütunlarındaki (`katalog_kategori.kart_kolonlari`) ilk üç alan anahtarı. Kartta tür kimliği yok, yalnız
+ * liste satırından gelen tür ADI var; bu yüzden tür adı (TR, yoksa EN) tür satırının adıyla EŞLEŞTİRİLİR (büyük/küçük harf ve boşluk farkı yok sayılır).
+ * Eşleşme yoksa, ad birden çok türle eşleşiyorsa (belirsiz) ya da türün liste sütunu yoksa `null` döner: çağıran "hiç teknik değer yok" ölçütüne düşer.
+ */
+export function turIlkUcAlan(veri: TeknikVeri, turAdTr: string | null, turAdEn: string | null): readonly string[] | null {
+  const ara = (tr: string | null, en: string | null): TeknikVeri['turler'] => {
+    const k = tr !== null ? ilkUcKirp(tr) : null
+    const e = en !== null ? ilkUcKirp(en) : null
+    return veri.turler.filter((t) => (k !== null && ilkUcKirp(t.adTr) === k) || (k === null && e !== null && t.adEn !== null && ilkUcKirp(t.adEn) === e))
+  }
+  const eslesen = ara(turAdTr, turAdEn)
+  if (eslesen.length !== 1) return null
+  const kolonlar = eslesen[0]?.kartKolonlari.slice(0, 3) ?? []
+  return kolonlar.length === 0 ? null : kolonlar
+}
+
 export interface TeknikGrupSatiri {
   anahtar: string
   /** Sözlük adı (dile göre) ya da çözülemediyse ham anahtar. */

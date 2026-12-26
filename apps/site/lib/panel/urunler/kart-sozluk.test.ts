@@ -2,7 +2,30 @@ import { describe, expect, it } from 'vitest'
 
 import type { TeknikVeri } from '@/lib/panel/teknik-alanlar/tipler'
 
-import { kartSozluguKur, teknikGruplari } from './kart-sozluk'
+import { kartSozluguKur, teknikGruplari, turIlkUcAlan } from './kart-sozluk'
+
+describe('turIlkUcAlan (UK-22)', () => {
+  const tur = (kod: string, adTr: string, adEn: string | null, kartKolonlari: string[]) => ({ kod, adTr, adEn, kartKolonlari })
+  const v = (turler: ReturnType<typeof tur>[]): TeknikVeri => ({ gruplar: [], ozellikler: [], turler })
+
+  it('tür adı (TR) eşleşirse liste sütunlarının ilk üçü, listedeki sırayla; harf büyüklüğü ve boşluk farkı yok sayılır', () => {
+    const veri1 = v([tur('duvar-fani', 'Duvar Fanı', 'Wall fan', ['debi', 'guc', 'ses', 'agirlik']), tur('diger', 'Diğer', null, ['x'])])
+    expect(turIlkUcAlan(veri1, '  duvar fanı ', null)).toEqual(['debi', 'guc', 'ses'])
+    expect(turIlkUcAlan(v([tur('a', 'A', null, ['x', 'y'])]), 'A', null)).toEqual(['x', 'y'])
+  })
+
+  it('TR ad yoksa EN ad ile eşleşir', () => {
+    expect(turIlkUcAlan(v([tur('t', 'Tür', 'Wall fan', ['debi'])]), null, 'wall fan')).toEqual(['debi'])
+  })
+
+  it('eşleşme yok, belirsiz (iki tür aynı ad), ad yok ya da liste sütunu boş: null (çağıran "hiç değer yok" ölçütüne düşer)', () => {
+    expect(turIlkUcAlan(v([tur('t', 'Tür', null, ['x'])]), 'Başka', null)).toBeNull()
+    expect(turIlkUcAlan(v([tur('a', 'Aynı', null, ['x']), tur('b', 'aynı', null, ['y'])]), 'Aynı', null)).toBeNull()
+    expect(turIlkUcAlan(v([tur('t', 'Tür', null, ['x'])]), null, null)).toBeNull()
+    expect(turIlkUcAlan(v([tur('t', 'Tür', null, [])]), 'Tür', null)).toBeNull()
+    expect(turIlkUcAlan(v([]), 'Tür', null)).toBeNull()
+  })
+})
 
 /** URN-404 (UK-10): özellik sözlüğünden Teknik sekmesi grupları. */
 const veri: TeknikVeri = {

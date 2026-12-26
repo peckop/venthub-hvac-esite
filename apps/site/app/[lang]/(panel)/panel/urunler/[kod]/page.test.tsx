@@ -335,7 +335,8 @@ describe('URN-404: kırıntı, ?ad=, Sitede gör, okuma yardımcıları', () => 
     expect(document.querySelector('[data-sag-kutu]')).not.toBeNull()
     expect(screen.getByRole('tab', { name: 'İlişkiler' }).getAttribute('aria-selected')).toBe('true')
     expect(within(screen.getByRole('tabpanel', { name: 'İlişkiler' })).getByText(/İlişkili ürünler okunamadı/)).toBeTruthy()
-    expect(document.querySelector('[data-komsu]')).not.toBeNull()
+    // OPS 26 Aralık: komşu okuması düştüyse (bu testte iki yön de okunamadı) gezinme satırı hiç çizilmez; "yok" diye yanlış bilgi verilmez.
+    expect(document.querySelector('[data-komsu]')).toBeNull()
     expect(document.querySelector('[data-alt-kutular]')).not.toBeNull()
   })
 })

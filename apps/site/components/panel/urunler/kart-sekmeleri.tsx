@@ -5,8 +5,10 @@ import { RecordSummary } from '@/components/ds/erp/RecordSummary'
 import { Card } from '@/components/ds/surface/Card'
 import { fiyatYaz } from '@/lib/panel/urunler/bicim'
 import { alanYazilabilirMi, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
+import type { KartGorselOkuma } from '@/lib/panel/urunler/kart-gorsel'
 import { kdvDahilFiyat } from '@/lib/panel/urunler/kart-yardim'
 
+import { KartFoto } from './kart-foto'
 import type { UrunKartiMetni } from './kart-metin'
 
 /**
@@ -40,29 +42,36 @@ export const dl = { margin: 0, display: 'flex', flexDirection: 'column', gap: 'v
 /**
  * Kayıtlı ürünün özet bandı (UK-3, yeni görünüm): veri kaynağı olmayan kutu prototipteki yerinde "Henüz açık değil" yazar. Stok kutuları (Stok, Yolda,
  * Ayrılmış) hareketten hesaplanır (D-12, K19); `stok_adedi` kartta gösterilmez. Satış fiyatının altında "KDV hariç · dahil <tutar>" (liste fiyatı KDV hariçtir).
- * Fotoğraf yoksa eksik notu yazar (UK-3); fotoğraf önizlemesi çizilmez (karta görsel adresi gelmiyor, VB-10).
+ * Fotoğraf önizlemesi prototipteki yerinde soldadır (4:3 ana görsel + küçük görsel şeridi); görsel okunduysa çizilir. Fotoğraf yoksa eksik notu yazar (UK-3);
+ * görsel okunamadıysa (`olculemedi`, `yetkisiz`) ve karttaki sayaç görsel olduğunu söylüyorsa "fotoğraf yok" DENMEZ (yanlış beyan olurdu).
  */
-export function OzetBandi({ kart, metin, dil }: Ortak & { kart: UrunKarti }) {
+export function OzetBandi({ kart, metin, dil, gorsel = { durum: 'bos' } }: Ortak & { kart: UrunKarti; gorsel?: KartGorselOkuma }) {
   const HAD = metin['pu.henuz-acik-degil'] ?? ''
   const satis = fiyatYaz(kart.fiyat, dil)
   const dahil = fiyatYaz(kdvDahilFiyat(kart.fiyat, kart.kdvOrani), dil)
+  const gorseller = gorsel.durum === 'tamam' ? gorsel.gorseller : []
+  const ad = (dil === 'en' ? (kart.adEn ?? kart.adTr) : kart.adTr) ?? kart.sku
+  const fotoYok = kart.gorselSayisi === 0 && gorseller.length === 0
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
-      <RecordSummary
-        etiket={metin['pk.s-genel']}
-        ogeler={[
-          { ad: metin['pk.ob-stok'] ?? '', deger: HAD },
-          { ad: metin['pk.ob-yolda'] ?? '', deger: HAD },
-          { ad: metin['pk.ob-ayrilmis'] ?? '', deger: HAD },
-          { ad: metin['pk.ob-son-alis'] ?? '', deger: HAD },
-          { ad: metin['pk.ob-satis'] ?? '', deger: satis ?? HAD, alt: satis !== null && dahil !== null ? `${metin['pk.ob-kdv-haric'] ?? ''} · ${metin['pk.ob-kdv-dahil'] ?? ''} ${dahil}` : undefined },
-        ]}
-      />
-      {kart.gorselSayisi > 0 ? null : (
-        <p data-not="foto-yok" style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>
-          {metin['pk.ob-foto-yok']}
-        </p>
-      )}
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-16)', minWidth: 0 }}>
+      {gorseller.length > 0 ? <KartFoto gorseller={gorseller} ad={ad} dil={dil} metin={metin} /> : null}
+      <div style={{ flex: '3 1 var(--kolon-genis)', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+        <RecordSummary
+          etiket={metin['pk.s-genel']}
+          ogeler={[
+            { ad: metin['pk.ob-stok'] ?? '', deger: HAD },
+            { ad: metin['pk.ob-yolda'] ?? '', deger: HAD },
+            { ad: metin['pk.ob-ayrilmis'] ?? '', deger: HAD },
+            { ad: metin['pk.ob-son-alis'] ?? '', deger: HAD },
+            { ad: metin['pk.ob-satis'] ?? '', deger: satis ?? HAD, alt: satis !== null && dahil !== null ? `${metin['pk.ob-kdv-haric'] ?? ''} · ${metin['pk.ob-kdv-dahil'] ?? ''} ${dahil}` : undefined },
+          ]}
+        />
+        {fotoYok ? (
+          <p data-not="foto-yok" style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>
+            {metin['pk.ob-foto-yok']}
+          </p>
+        ) : null}
+      </div>
     </div>
   )
 }

@@ -15,7 +15,7 @@ describe('komsulariOku', () => {
       return { veri: lt?.startsWith('lt.') === true ? [satir('FAN-0', 'Fan sıfır', 'Fan zero')] : [satir('FAN-2', 'Fan iki')] }
     }, istekler)
     const sonuc = await komsulariOku(istemci, KIRACI, 'FAN-1', 'tr')
-    expect(sonuc).toEqual({ onceki: { sku: 'FAN-0', ad: 'Fan sıfır' }, sonraki: { sku: 'FAN-2', ad: 'Fan iki' } })
+    expect(sonuc).toEqual({ onceki: { sku: 'FAN-0', ad: 'Fan sıfır' }, sonraki: { sku: 'FAN-2', ad: 'Fan iki' }, okunamadi: [] })
     expect(istekler).toHaveLength(2)
     for (const i of istekler) {
       expect(i.yontem).toBe('GET')
@@ -32,20 +32,26 @@ describe('komsulariOku', () => {
 
   it('EN dilinde EN ad, yoksa TR ad, o da yoksa kod; ilk ve son üründe ilgili yön yok', async () => {
     const istemci = sahteIstemci((i) => (i.adres.searchParams.get('sku')?.startsWith('lt.') === true ? { veri: [] } : { veri: [satir('B-2', null, null)] }))
-    expect(await komsulariOku(istemci, KIRACI, 'A-1', 'en')).toEqual({ onceki: null, sonraki: { sku: 'B-2', ad: 'B-2' } })
+    expect(await komsulariOku(istemci, KIRACI, 'A-1', 'en')).toEqual({ onceki: null, sonraki: { sku: 'B-2', ad: 'B-2' }, okunamadi: [] })
     const en = sahteIstemci(() => ({ veri: [satir('X', 'Türkçe ad', 'English name')] }))
     expect((await komsulariOku(en, KIRACI, 'M', 'en')).onceki?.ad).toBe('English name')
     expect((await komsulariOku(en, KIRACI, 'M', 'tr')).onceki?.ad).toBe('Türkçe ad')
   })
 
-  it('kiracı yoksa sorgu atılmaz; hata bir yönü düşürür, çizimi bozmaz (komşu yok gibi)', async () => {
+  it('kiracı yoksa sorgu atılmaz ve iki yön okunamadı sayılır; hata bir yönü düşürür ama "ürün yok" DENMEZ (okunamadi ≠ yok)', async () => {
     const istekler: KayitliIstek[] = []
     const bos = await komsulariOku(sahteIstemci(() => ({ veri: [] }), istekler), null, 'A', 'tr')
-    expect(bos).toEqual({ onceki: null, sonraki: null })
+    expect(bos).toEqual({ onceki: null, sonraki: null, okunamadi: ['onceki', 'sonraki'] })
     expect(istekler).toHaveLength(0)
     const yarim = await komsulariOku(sahteIstemci((i) => (i.adres.searchParams.get('sku')?.startsWith('lt.') === true ? { kod: '42501' } : { veri: [satir('Z-9', 'Z')] })), KIRACI, 'A', 'tr')
-    expect(yarim).toEqual({ onceki: null, sonraki: { sku: 'Z-9', ad: 'Z' } })
+    expect(yarim).toEqual({ onceki: null, sonraki: { sku: 'Z-9', ad: 'Z' }, okunamadi: ['onceki'] })
     const ag = await komsulariOku(sahteIstemci(() => ({ ag: true })), KIRACI, 'A', 'tr')
-    expect(ag).toEqual({ onceki: null, sonraki: null })
+    expect(ag).toEqual({ onceki: null, sonraki: null, okunamadi: ['onceki', 'sonraki'] })
+    // Gerçekten ürün yok (boş yanıt) okunamadı DEĞİLDİR: okunamadi boş.
+    const yok = await komsulariOku(sahteIstemci(() => ({ veri: [] })), KIRACI, 'A', 'tr')
+    expect(yok).toEqual({ onceki: null, sonraki: null, okunamadi: [] })
+    // Bozuk satır (sku yok) okunamadı sayılır, yok sayılmaz.
+    const bozuk = await komsulariOku(sahteIstemci(() => ({ veri: [{ ad_tr: 'x' }] })), KIRACI, 'A', 'tr')
+    expect(bozuk.okunamadi).toEqual(['onceki', 'sonraki'])
   })
 })

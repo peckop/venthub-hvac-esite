@@ -65,6 +65,21 @@ describe('UK-18 komşu gezinme', () => {
     expect(sonraki.getAttribute('href')).toBe('/tr/panel/urunler/FAN%202%2Fx')
   })
 
+  it('komşu OKUNAMADIYSA "ürün yok" yazılmaz: o yön hiç çizilmez; iki yön de okunamadıysa gezinme satırı çizilmez; okunan yön bağlantı olarak durur', () => {
+    ciz(kart(), { komsu: { onceki: null, sonraki: { sku: 'FAN-2', ad: 'Fan iki' }, okunamadi: ['onceki'] } })
+    expect(document.querySelector('[data-komsu-yok]')).toBeNull()
+    expect(screen.queryByText(/Önceki ürün/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Sonraki ürün: Fan iki' })).toBeTruthy()
+    cleanup()
+    ciz(kart(), { komsu: { onceki: null, sonraki: null, okunamadi: ['onceki', 'sonraki'] } })
+    expect(document.querySelector('[data-komsu]')).toBeNull()
+    expect(document.querySelector('[data-komsu-yok]')).toBeNull()
+    cleanup()
+    // Okuma başarılı ve gerçekten ürün yok: pasif metin çizilir (okunamadi boş).
+    ciz(kart(), { komsu: { onceki: null, sonraki: null, okunamadi: [] } })
+    expect(document.querySelector('[data-komsu-yok="onceki"]')).not.toBeNull()
+  })
+
   it('komşu yoksa pasif metin (bağlantı yok); yeni üründe komşu çizilmez', () => {
     ciz(kart(), { komsu: { onceki: null, sonraki: null } })
     expect(document.querySelector('[data-komsu-yok="onceki"]')?.getAttribute('title')).toBe('Önceki ürün yok')
@@ -121,6 +136,38 @@ describe('UK-3 özet bandı', () => {
     expect(within(bant).getByText('KDV hariç · dahil ₺1.500')).toBeTruthy()
   })
 
+  it('fotoğraf önizlemesi: 4:3 ana görsel + küçük görsel şeridi; küçüğe basınca ana görsel değişir; tek görselde şerit yok', async () => {
+    const { OzetBandi } = await import('./kart-sekmeleri')
+    const g = (n: number) => ({ adres: `https://medya.venthub.com.tr/model/fan-${n}.jpg`, altTr: `Fan ${n}`, altEn: `Fan EN ${n}` })
+    render(<OzetBandi kart={kart()} metin={metin} dil="tr" gorsel={{ durum: 'tamam', gorseller: [g(1), g(2), g(3)] }} />)
+    const ana = (): HTMLImageElement => document.querySelector('[data-foto-ana]') as HTMLImageElement
+    expect(ana().getAttribute('src')).toBe(g(1).adres)
+    expect(ana().getAttribute('alt')).toBe('Fan 1')
+    expect(ana().getAttribute('width')).toBe('640')
+    expect(ana().getAttribute('height')).toBe('480')
+    expect(document.querySelectorAll('[data-foto-kucukler] img')).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: '3. fotoğraf' }))
+    expect(ana().getAttribute('src')).toBe(g(3).adres)
+    expect(document.querySelector('[data-foto-kucukler] img[data-secili="evet"]')?.getAttribute('src')).toBe(g(3).adres)
+    expect(screen.queryByText(/Bu üründe fotoğraf yok/)).toBeNull()
+    cleanup()
+    render(<OzetBandi kart={kart()} metin={metin} dil="en" gorsel={{ durum: 'tamam', gorseller: [g(1)] }} />)
+    expect(document.querySelector('[data-foto-ana]')?.getAttribute('alt')).toBe('Fan EN 1')
+    expect(document.querySelector('[data-foto-kucukler]')).toBeNull()
+  })
+
+  it('görsel okunamadıysa fotoğraf çizilmez ve karttaki sayaç görsel var diyorsa "fotoğraf yok" DENMEZ; sayaç 0 ve okuma boşsa not yazılır', async () => {
+    const { OzetBandi } = await import('./kart-sekmeleri')
+    for (const durum of ['olculemedi', 'yetkisiz'] as const) {
+      render(<OzetBandi kart={kart({ gorselSayisi: 2 })} metin={metin} dil="tr" gorsel={{ durum }} />)
+      expect(document.querySelector('[data-urun-foto]')).toBeNull()
+      expect(screen.queryByText(/Bu üründe fotoğraf yok/)).toBeNull()
+      cleanup()
+    }
+    render(<OzetBandi kart={kart({ gorselSayisi: 0 })} metin={metin} dil="tr" gorsel={{ durum: 'bos' }} />)
+    expect(screen.getByText(/Bu üründe fotoğraf yok/)).toBeTruthy()
+  })
+
   it('fiyat aralığı ya da fiyat yoksa "dahil" satırı yazılmaz; fotoğraf yoksa eksik notu', async () => {
     const { OzetBandi } = await import('./kart-sekmeleri')
     render(<OzetBandi kart={kart({ fiyat: { min: 10, max: 20, paraBirimi: 'TRY' }, gorselSayisi: 0 })} metin={metin} dil="tr" />)
@@ -154,7 +201,7 @@ describe('UK-22 bilgi kutusu', () => {
   })
 
   it('Bağlantılar: ilişki sayısı okunduysa yazılır, ağaç ve tedarik "Henüz açık değil"; her biri ilgili sekmeye bağlı', () => {
-    ciz(kart(), { iliskiSayisi: 4 })
+    ciz(kart(), { iliskiOkuma: { durum: 'tamam', satirlar: [1, 2, 3, 4].map((n) => ({ kod: `K-${n}`, adTr: null, adEn: null, tur: 'aksesuar' as const, sira: n })) } })
     const bag = kutu().querySelector('[data-kutu="bag"]') as HTMLElement
     expect(bag.textContent).toContain('4')
     fireEvent.click(within(bag).getByRole('button', { name: 'İlişkiler' }))
@@ -163,12 +210,45 @@ describe('UK-22 bilgi kutusu', () => {
     expect(screen.getByRole('tab', { name: 'Ürün ağacı' }).getAttribute('aria-selected')).toBe('true')
   })
 
-  it('ilişki sayısı okunamadıysa ("null") sıfır uydurulmaz: "Henüz açık değil"; yeni üründe kutu yok', () => {
-    ciz(kart(), { iliskiSayisi: null })
-    expect((kutu().querySelector('[data-kutu="bag"]') as HTMLElement).textContent).not.toMatch(/\b0\b/)
+  it('ilişki: kayıt yok (0) ≠ okunamadı ≠ yetkisiz; okunamadı ve yetkisiz "Henüz açık değil" YAZMAZ (özellik açık), her biri kendi metniyle; yeni üründe kutu yok', () => {
+    const iliskiSatiri = (): HTMLElement => kutu().querySelector('[data-bag="iliski"]') as HTMLElement
+    ciz(kart(), { iliskiOkuma: { durum: 'bos' } })
+    expect(iliskiSatiri().getAttribute('data-durum')).toBe('bos')
+    expect(iliskiSatiri().textContent).toContain('0')
+    cleanup()
+    ciz(kart(), { iliskiOkuma: { durum: 'olculemedi' } })
+    expect(iliskiSatiri().getAttribute('data-durum')).toBe('olculemedi')
+    expect(iliskiSatiri().textContent).toContain('okunamadı')
+    expect(iliskiSatiri().textContent).not.toContain(HAD)
+    expect(iliskiSatiri().textContent).not.toMatch(/\d/)
+    cleanup()
+    ciz(kart(), { iliskiOkuma: { durum: 'yetkisiz' } })
+    expect(iliskiSatiri().getAttribute('data-durum')).toBe('yetkisiz')
+    expect(iliskiSatiri().textContent).toContain(metin['pk.yetkisiz'] ?? 'yok')
+    expect(iliskiSatiri().textContent).not.toContain(HAD)
+    expect(iliskiSatiri().textContent).not.toContain('okunamadı')
+    cleanup()
+    // Hiç verilmezse (okuma yapılmadı) sıfır uydurulmaz: okunamadı sayılır.
+    ciz(kart())
+    expect(iliskiSatiri().getAttribute('data-durum')).toBe('olculemedi')
     cleanup()
     ciz(null)
     expect(document.querySelector('[data-sag-kutu]')).toBeNull()
+  })
+
+  it('teknik ölçütü: türün ilk üç alanı boşsa eksik (başka alanı dolu olsa da); ilk üçten biri doluysa eksik değil; tür çözülemediyse "hiç değer yok"a düşer', () => {
+    const eksikler = (): string[] => [...kutu().querySelectorAll('li[data-eksik]:not([data-olculemedi])')].map((l) => l.getAttribute('data-eksik') ?? '')
+    ciz(kart(), { teknikIlkUc: ['agirlik', 'guc', 'voltaj'] })
+    expect(eksikler()).toEqual(['teknik'])
+    cleanup()
+    ciz(kart(), { teknikIlkUc: ['agirlik', 'debi', 'voltaj'] })
+    expect(eksikler()).toEqual([])
+    cleanup()
+    ciz(kart(), { teknikIlkUc: null })
+    expect(eksikler()).toEqual([])
+    cleanup()
+    ciz(kart({ teknik: [] }), { teknikIlkUc: null })
+    expect(eksikler()).toEqual(['teknik'])
   })
 })
 

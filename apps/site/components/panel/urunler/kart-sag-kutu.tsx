@@ -3,6 +3,7 @@
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { Card } from '@/components/ds/surface/Card'
+import type { KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
 import { eksikBilgiler } from '@/lib/panel/urunler/kart-yardim'
 import type { KartSekmesi, UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
 
@@ -21,19 +22,28 @@ interface Props {
   kart: UrunKarti
   metin: UrunKartiMetni
   onSekme: (s: KartSekmesi) => void
-  /** İlişki okuması başarılıysa ürünün ilişki sayısı; okunamadıysa ya da yetkisizse `null` ("Henüz açık değil"). */
-  iliskiSayisi: number | null
+  /** İlişki okuması: sayı yalnız başarılı okumada yazılır; kayıt yok (0) ≠ okunamadı ≠ yetkisiz (özellik AÇIKTIR, "Henüz açık değil" yazılmaz). */
+  iliski: KartIliskiOkuma
+  /** Türün liste sütunlarındaki ilk üç alan anahtarı (UK-22 teknik ölçütü); tür çözülemediyse `null`. */
+  teknikIlkUc: readonly string[] | null
 }
 
 const satirStili = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-8)', fontSize: 'var(--size-body-small)' } as const
 
-export function SagKutu({ kart, metin, onSekme, iliskiSayisi }: Props) {
+/** İlişki sayısı hücresi: durum başına kendi metni. */
+function iliskiDegeri(iliski: KartIliskiOkuma, M: (k: string) => string): { metin: string; durum: KartIliskiOkuma['durum'] } {
+  if (iliski.durum === 'tamam') return { metin: String(iliski.satirlar.length), durum: 'tamam' }
+  if (iliski.durum === 'bos') return { metin: '0', durum: 'bos' }
+  return { metin: M(iliski.durum === 'yetkisiz' ? 'pk.yetkisiz' : 'pk.il-okunamadi'), durum: iliski.durum }
+}
+
+export function SagKutu({ kart, metin, onSekme, iliski, teknikIlkUc }: Props) {
   const M = (k: string): string => metin[k] ?? ''
   const HAD = M('pu.henuz-acik-degil')
-  const eksik = eksikBilgiler(kart)
-  const sayi = iliskiSayisi === null ? HAD : String(iliskiSayisi)
-  const bagSatiri = (ad: string, deger: string, sekme: KartSekmesi) => (
-    <li key={sekme} style={satirStili}>
+  const eksik = eksikBilgiler(kart, teknikIlkUc)
+  const sayi = iliskiDegeri(iliski, M)
+  const bagSatiri = (ad: string, deger: string, sekme: KartSekmesi, durum?: string) => (
+    <li key={sekme} style={satirStili} data-bag={sekme} data-durum={durum}>
       <Button tur="baglanti" onClick={() => onSekme(sekme)}>
         {ad}
       </Button>
@@ -89,7 +99,7 @@ export function SagKutu({ kart, metin, onSekme, iliskiSayisi }: Props) {
         <div data-kutu="bag" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
           <SectionHeading baslik={M('pk.k-bag')} seviye={3} />
           <ul style={liste}>
-            {bagSatiri(M('pk.s-iliski'), sayi, 'iliski')}
+            {bagSatiri(M('pk.s-iliski'), sayi.metin, 'iliski', sayi.durum)}
             {bagSatiri(M('pk.s-agac'), HAD, 'agac')}
             {bagSatiri(M('pk.s-tedarik'), HAD, 'tedarik')}
           </ul>

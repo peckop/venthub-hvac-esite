@@ -15,9 +15,10 @@ import { dilMi } from '@/lib/dil'
 import { panelAdresi } from '@/lib/panel/adres'
 import { teknikAlanlariOku } from '@/lib/panel/teknik-alanlar/okuma'
 import { kartIliskileriniOku, type KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
+import { kartGorselleriniOku, type KartGorselOkuma } from '@/lib/panel/urunler/kart-gorsel'
 import { type KartKomsulari, komsulariOku } from '@/lib/panel/urunler/kart-komsu'
 import { urunKartiniOku } from '@/lib/panel/urunler/kart-okuma'
-import { type KartSozlugu, kartSozluguKur } from '@/lib/panel/urunler/kart-sozluk'
+import { type KartSozlugu, kartSozluguKur, turIlkUcAlan } from '@/lib/panel/urunler/kart-sozluk'
 import { kartSekmesiMi, type KartSekmesi, type UrunKarti, YENI_URUN_KODU } from '@/lib/panel/urunler/kart-tipleri'
 import { seriListesiAdresi } from '@/lib/panel/urunler/kart-yardim'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
@@ -119,13 +120,16 @@ async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan }: Ver
   const okuma = await urunKartiniOku(supabase, kiraci, kod)
   if (okuma.durum === 'yok') notFound()
   if (okuma.durum !== 'tamam') return <KartDurumu durum={okuma.durum} metin={metin} />
-  const [iliski, teknik, komsu] = await Promise.all([
+  const [iliski, teknik, komsu, gorsel] = await Promise.all([
     kartIliskileriniOku(supabase, kiraci, okuma.kart.id),
     teknikAlanlariOku(supabase, kiraci),
     komsulariOku(supabase, kiraci, okuma.kart.sku, dil),
+    kartGorselleriniOku(supabase, kiraci, okuma.kart.id),
   ])
   const sozluk = teknik.durum === 'tamam' ? kartSozluguKur(teknik.veri) : null
-  return <UrunKartiGovdesi kart={okuma.kart} dil={dil} metin={metin} ilkSekme={ilkSekme} seriler={[]} seriDurumu="tamam" yan={yan} iliski={iliski} sozluk={sozluk} komsu={komsu} />
+  // UK-22: teknik "eksik" ölçütü türün liste sütunlarındaki ilk üç alandır; tür listesi okunamadıysa ya da tür ad eşleşmesi bulunamadıysa `null` (kart "hiç değer yok" ölçütüne düşer).
+  const teknikIlkUc = teknik.durum === 'tamam' ? turIlkUcAlan(teknik.veri, okuma.kart.turAdTr, okuma.kart.turAdEn) : null
+  return <UrunKartiGovdesi kart={okuma.kart} dil={dil} metin={metin} ilkSekme={ilkSekme} seriler={[]} seriDurumu="tamam" yan={yan} iliski={iliski} sozluk={sozluk} komsu={komsu} gorsel={gorsel} teknikIlkUc={teknikIlkUc} />
 }
 
 const SEKME_ADI: Readonly<Record<KartSekmesi, string>> = {
@@ -152,6 +156,8 @@ function UrunKartiGovdesi({
   iliski = { durum: 'bos' },
   sozluk = null,
   komsu,
+  gorsel = { durum: 'bos' },
+  teknikIlkUc = null,
 }: {
   kart: UrunKarti | null
   dil: Dil
@@ -164,6 +170,8 @@ function UrunKartiGovdesi({
   iliski?: KartIliskiOkuma
   sozluk?: KartSozlugu | null
   komsu?: KartKomsulari
+  gorsel?: KartGorselOkuma
+  teknikIlkUc?: readonly string[] | null
 }) {
   const kaynak = kart?.kaynak ?? 'panel'
   const unopim = kart !== null && kart.kaynak === 'unopim'
@@ -197,11 +205,12 @@ function UrunKartiGovdesi({
       eylemler={kart === null ? ['foyden'] : [...(unopim ? [] : (['foyden'] as const)), 'sitede-gor', 'stok-hareket']}
       metin={metin}
       ilkSekme={ilkSekme}
-      ozet={kart === null ? undefined : <OzetBandi kart={kart} metin={metin} dil={dil} />}
+      ozet={kart === null ? undefined : <OzetBandi kart={kart} metin={metin} dil={dil} gorsel={gorsel} />}
       bant={unopim ? <UnopimBandi metin={metin} /> : undefined}
       komsu={komsu}
       sitedeGor={sitedeGor}
-      iliskiSayisi={iliski.durum === 'tamam' ? iliski.satirlar.length : iliski.durum === 'bos' ? 0 : null}
+      iliskiOkuma={iliski}
+      teknikIlkUc={teknikIlkUc}
       altKutular={kart === null ? undefined : <AltKutular iliski={iliski} metin={metin} dil={dil} />}
       form={{ kart, kaynak, dil, seriler, seriDurumu, kaydet: kaydetUrun, ekle: ekleUrun, sozluk, ilkAd, yan }}
       paneller={paneller}

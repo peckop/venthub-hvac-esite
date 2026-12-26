@@ -43,7 +43,7 @@ export const KART_ANAHTARLARI = [
   'pn.onceki', 'pn.sonraki', 'ds.onceki-seri', 'ds.sonraki-seri', 'ds.onceki-seri-yok', 'ds.sonraki-seri-yok',
   'tk.kutu', 'ca.k-eksik', 'tk.kk-eksik', 'kk.duzelt', 'pk.e-gorsel', 'pk.e-teknik', 'pk.e-fiyat', 'pk.e-tedarik', 'pk.e-gtip',
   'pk.k-teklif', 'tk.km-acik', 'tk.hz-kazanilan', 'pk.k-teklif-top', 'pk.k-bag', 'pk.tip',
-  'pk.ob-foto-yok', 'pk.ob-kdv-haric', 'pk.ob-kdv-dahil',
+  'pk.ob-foto-yok', 'pk.ob-foto-n', 'pk.ob-kdv-haric', 'pk.ob-kdv-dahil',
   'pk.il-aksesuar', 'pk.il-zorunlu', 'pk.il-alternatif', 'pk.il-yedek', 'pk.il-uyumsuz', 'pk.il-alt', 'pk.il-bos', 'pk.il-ekle', 'pk.il-tur', 'pn.ac', 'kk.kaldir', 'pp.ac', 'tk.yeni-urun',
   'ur.ek-ub', 'ur.ek-satis', 'ur.ek-depo', 'ur.ek-ilgili', 'ur.ek-sh', 'ur.ek-alis',
   // sekme gövdeleri: Tür, Ürün tipi, Lojistik, Görseller ve belgeler, Satış ve fiyat, Tedarik, Ürün ağacı (veri yolu olmayanlar "Henüz açık değil")

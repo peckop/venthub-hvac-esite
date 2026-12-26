@@ -32,13 +32,16 @@ export interface EksikSatiri {
 /**
  * UK-22 eksik bilgiler, OKUNABİLEN üç ölçüt: görsel yok (modelin kendi görseli, D-12 d), teknik değer yok, satış fiyatı yok. Tedarik ve GTİP ölçütleri
  * için kaynak yoktur (tablo/kolon yok, EV-7, EV-8): bu ikisi burada hesaplanmaz, kutuda "Henüz açık değil" satırı olarak çizilir ve "n eksik" sayısına girmez.
- * Teknik ölçütü sadeleştirilmiştir: prototip "türün liste sütunlarındaki ilk üç alan boş" der, ürünün türünün alan listesi karta gelmediği için burada
- * "hiç teknik değer yok" ölçülür (daha dar: ilk üçü boş ama başka alanı dolu ürün eksik sayılmaz).
+ * Teknik ölçütü prototipteki gibidir (UK-22 ek): türün liste sütunlarındaki (`kart_kolonlari`) İLK ÜÇ alanın hiçbiri dolu değilse eksiktir (dördüncü alanı dolu
+ * ama ilk üçü boş ürün de eksik sayılır). `ilkUc` türün ilk üç alan anahtarıdır (`turIlkUcAlan`); tür çözülemediyse (`null` ya da boş liste) ölçüt
+ * "hiç teknik değer yok"a düşer: bu ölçüt ilkinin ALT KÜMESİDİR (değer yoksa ilk üçü de boştur), yani yanlış "eksik" üretmez, yalnız bazı eksikleri kaçırır.
  */
-export function eksikBilgiler(kart: Pick<UrunKarti, 'gorselSayisi' | 'teknik' | 'fiyat'>): readonly EksikSatiri[] {
+export function eksikBilgiler(kart: Pick<UrunKarti, 'gorselSayisi' | 'teknik' | 'fiyat'>, ilkUc: readonly string[] | null = null): readonly EksikSatiri[] {
   const liste: EksikSatiri[] = []
   if (kart.gorselSayisi <= 0) liste.push({ id: 'gorsel', sekme: 'gorsel' })
-  if (kart.teknik.length === 0) liste.push({ id: 'teknik', sekme: 'teknik' })
+  const dolu = new Set(kart.teknik.map((t) => t.anahtar))
+  const teknikEksik = ilkUc === null || ilkUc.length === 0 ? kart.teknik.length === 0 : !ilkUc.some((a) => dolu.has(a))
+  if (teknikEksik) liste.push({ id: 'teknik', sekme: 'teknik' })
   if (kart.fiyat === null || kart.fiyat.min === null) liste.push({ id: 'fiyat', sekme: 'satis' })
   return liste
 }

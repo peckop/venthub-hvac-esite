@@ -10,6 +10,7 @@ import { useCikisUyarisi } from '@/components/panel/cikis-uyarisi'
 import type { Dil } from '@/lib/dil'
 import { panelAdresi, urunKartiAdresi } from '@/lib/panel/adres'
 import { degistiMi, eklemeHesabi, type FormDegeri, guncellemeHesabi, type Hatalar, tabanDegeri } from '@/lib/panel/urunler/kart-form'
+import type { KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
 import type { KartKomsulari, KomsuUrun } from '@/lib/panel/urunler/kart-komsu'
 import type { KartSozlugu } from '@/lib/panel/urunler/kart-sozluk'
 import { KART_SEKMELERI, type KartSekmesi, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
@@ -69,8 +70,10 @@ export interface KartKabuguProps {
   komsu?: KartKomsulari
   /** UK-5: "Sitede gör" adresi (yalnız kayıtlı, yayında ve vitrin adresi olan üründe); düğme ayrıca değişiklik yokken açıktır ve yeni sekmede açar. */
   sitedeGor?: string | null
-  /** UK-22: ürünün ilişki sayısı (okunamadıysa `null`); bilgi kutusunun Bağlantılar bölümü. */
-  iliskiSayisi?: number | null
+  /** UK-22: ilişki okuması; bilgi kutusunun Bağlantılar bölümü kayıt yok ≠ okunamadı ≠ yetkisiz ayırır. Verilmezse okunamadı sayılır (yanlış "0" yazılmaz). */
+  iliskiOkuma?: KartIliskiOkuma
+  /** UK-22: ürünün türünün liste sütunlarındaki ilk üç alan anahtarı (tür çözülemediyse `null`: "hiç teknik değer yok" ölçütüne düşülür). */
+  teknikIlkUc?: readonly string[] | null
   /** UK-23: sekme gövdesinin altındaki altı kutu (yalnız kayıtlı üründe). */
   altKutular?: ReactNode
   form: KartFormBaglantisi
@@ -300,10 +303,10 @@ function KartKabuguGovdesi(p: GovdeProps) {
         <div style={{ minWidth: 0 }}>
           <h1 style={{ margin: 0, overflowWrap: 'anywhere' }}>{baslik}</h1>
           <p style={{ margin: 0 }}>{p.alt}</p>
-          {p.komsu === undefined || yeni ? null : (
+          {p.komsu === undefined || yeni || (p.komsu.okunamadi?.length ?? 0) >= 2 ? null : (
             <nav aria-label={`${M('pn.onceki')} / ${M('pn.sonraki')}`} data-komsu="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-16)', fontSize: 'var(--size-body-small)' }}>
-              {komsuBaglantisi(p.komsu.onceki, 'onceki', dil, M)}
-              {komsuBaglantisi(p.komsu.sonraki, 'sonraki', dil, M)}
+              {p.komsu.okunamadi?.includes('onceki') === true ? null : komsuBaglantisi(p.komsu.onceki, 'onceki', dil, M)}
+              {p.komsu.okunamadi?.includes('sonraki') === true ? null : komsuBaglantisi(p.komsu.sonraki, 'sonraki', dil, M)}
             </nav>
           )}
         </div>
@@ -365,7 +368,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
       )}
       {p.bant}
       {p.ozet}
-      {kart === null ? null : <SagKutu kart={kart} metin={metin} onSekme={p.onSekme} iliskiSayisi={p.iliskiSayisi ?? null} />}
+      {kart === null ? null : <SagKutu kart={kart} metin={metin} onSekme={p.onSekme} iliski={p.iliskiOkuma ?? { durum: 'olculemedi' }} teknikIlkUc={p.teknikIlkUc ?? null} />}
       <Segmented
         tur="sekme"
         etiket={M('ks.sekme')}

@@ -29,6 +29,20 @@ describe('eksikBilgiler (UK-22)', () => {
     expect(eksikBilgiler({ ...tam, fiyat: { min: null, max: null, paraBirimi: null } })).toEqual([{ id: 'fiyat', sekme: 'satis' }])
   })
 
+  it('teknik ölçütü (UK-22 ek): türün ilk üç alanından hiçbiri dolu değilse eksik, dördüncü alanı dolu olsa da; biri doluysa eksik değil', () => {
+    const dolu = (...a: string[]) => a.map((anahtar) => ({ anahtar, deger: { tur: 'evet' as const }, ham: true }))
+    expect(eksikBilgiler({ ...tam, teknik: dolu('dorduncu') }, ['bir', 'iki', 'uc'])).toEqual([{ id: 'teknik', sekme: 'teknik' }])
+    expect(eksikBilgiler({ ...tam, teknik: dolu('iki', 'dorduncu') }, ['bir', 'iki', 'uc'])).toEqual([])
+    expect(eksikBilgiler({ ...tam, teknik: [] }, ['bir', 'iki', 'uc'])).toEqual([{ id: 'teknik', sekme: 'teknik' }])
+  })
+
+  it('tür çözülemediyse (null ya da boş liste) ölçüt "hiç teknik değer yok"a düşer: dolu ürün eksik sayılmaz, boş ürün sayılır', () => {
+    for (const ilkUc of [null, []] as const) {
+      expect(eksikBilgiler(tam, ilkUc)).toEqual([])
+      expect(eksikBilgiler({ ...tam, teknik: [] }, ilkUc)).toEqual([{ id: 'teknik', sekme: 'teknik' }])
+    }
+  })
+
   it('üçü birden eksikse şartname sırası: görsel, teknik, fiyat', () => {
     expect(eksikBilgiler({ gorselSayisi: 0, teknik: [], fiyat: null }).map((e) => e.id)).toEqual(['gorsel', 'teknik', 'fiyat'])
   })
