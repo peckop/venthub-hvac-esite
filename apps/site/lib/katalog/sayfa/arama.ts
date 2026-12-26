@@ -616,7 +616,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     // Prototip Arama.dc.html:58-60: "Seriler: doğrudan tür bulunduysa o türün serileri (çoktan aza), değilse aramanın seri sonucu." Doğrudan git
     // varken ad eşleşmesiyle gelen başka türün serisi ("kanal" → Sulu Batarya, Elektrikli Kanal Isıtıcı) listeye karışmaz; "16 seri · 132 model" ile liste aynı kümedir.
     const seriler = kategoriSerileri
-    const kategoriModelleri = veri.modeller.filter((m) => kimlikler.has(m.aileId))
+    const kategoriModelleri = turSirasi(veri.modeller.filter((m) => kimlikler.has(m.aileId)), new Map(veri.seriler.map((s) => [s.aile.id, s.aile.kod])))
     const goruldu = new Set(kategoriModelleri.map((m) => m.sku))
     const dogrudan: AramaDogrudan = {
       ad: dogruKategori.kategori.ad,
@@ -701,8 +701,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   // ("aspiratör": Comfort, Sal, AVenS aspiratörler, HF/S); sitede aynı kural `MEKAN_SERI_SIRASI` (tur-sayfasi.ts:460, mahal.ts:134). Aynı sıra numarasında veri sırası korunur (kararlı).
   const aileKodu = new Map(veri.seriler.map((s) => [s.aile.id, s.aile.kod]))
   for (const tur of turler) {
-    const turunku = veri.modeller.filter((m) => tur.kimlikler.has(m.kategoriId) && !goruldu.has(m.sku))
-    turunku.sort((a, b) => siraNo(MEKAN_SERI_SIRASI, aileKodu.get(a.aileId) ?? '') - siraNo(MEKAN_SERI_SIRASI, aileKodu.get(b.aileId) ?? ''))
+    const turunku = turSirasi(veri.modeller.filter((m) => tur.kimlikler.has(m.kategoriId) && !goruldu.has(m.sku)), aileKodu)
     for (const m of turunku) {
       if (goruldu.has(m.sku)) continue // aynı SKU iki ailede ya da iki türde gelirse bir kez (eski döngüyle aynı)
       goruldu.add(m.sku)
@@ -711,6 +710,22 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     }
   }
   return { dogrudan: null, seriler: eslesenSeriler, modeller: [...turModelleri, ...eslesenModeller.filter((m) => !goruldu.has(m.sku))], sayfalar }
+}
+
+/**
+ * Tür bloğunun model sırası (prototip `KT.modeller`, katalog.js:372): önce `dal.<tür>.aile` (mekân) seri sırası, ardından KARARLI "değerleri tam olanlar önce,
+ * eksikler sona" (Recep 10-27; `dolu` = debi/ses değerinden dolu olanların sayısı, kendi içinde sıra korunur). "çatı fanı": Torrette TR-E, Radon, RF-EU, TR-E-V, en
+ * sonda sesi olmayan Slimroof ES (önce seri sırasıyla Slimroof ES başta kalıyordu).
+ */
+function turSirasi<T extends { aileId: string; degerler: { v: string | null }[] }>(modeller: readonly T[], aileKodu: ReadonlyMap<string, string>): T[] {
+  const dolu = (m: T): number => m.degerler.filter((d) => d.v !== null).length
+  return modeller
+    .map((m, i) => ({ m, i, yer: siraNo(MEKAN_SERI_SIRASI, aileKodu.get(m.aileId) ?? '') }))
+    .sort((a, b) => a.yer - b.yer || a.i - b.i)
+    .map((x) => x.m)
+    .map((m, i) => ({ m, i }))
+    .sort((a, b) => dolu(b.m) - dolu(a.m) || a.i - b.i)
+    .map((x) => x.m)
 }
 
 /** Yazım düzeltmesi için en çok 2 mesafeli Levenshtein; aşılırsa 9. */
