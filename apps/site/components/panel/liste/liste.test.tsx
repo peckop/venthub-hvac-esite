@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sozluk } from '@/i18n'
 
-import { IstemciListe } from './istemci-liste'
+import { gruplariDuzenle, IstemciListe } from './istemci-liste'
 import { LISTE_ANAHTARLARI } from './metin'
 import { SunucuListe } from './sunucu-liste'
 import type { ListeSutunu } from './tipler'
@@ -365,6 +365,72 @@ describe('üst satır, görünüm anahtarı ve durum şeridi (URN-392)', () => {
     expect(within(ustSatir()).getByRole('tab', { name: 'Kart' }).getAttribute('aria-selected')).toBe('true')
   })
 
+  it('tabloYerine (boş hâl başlangıç kartları) verilince de Tablo · Kart anahtarı araç satırında kalır (prototip boş hâli)', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tabloYerine={<p>Başlangıç</p>} />)
+    expect(screen.getByText('Başlangıç')).toBeTruthy()
+    expect(within(ustSatir()).getByRole('tab', { name: 'Tablo' })).toBeTruthy()
+    expect(within(ustSatir()).getByRole('tab', { name: 'Kart' })).toBeTruthy()
+  })
+
+  it('gorunumSimgeleri verilince Tablo · Kart seçenekleri 18 px simgeyle çizilir (prototip), verilmezse simgesizdir', () => {
+    const { rerender } = render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" gorunumSimgeleri={{ tablo: '/t.svg', kart: '/k.svg' }} />)
+    const tablo = within(ustSatir()).getByRole('tab', { name: 'Tablo' })
+    expect(tablo.querySelector('img')?.getAttribute('src')).toBe('/t.svg')
+    expect(within(ustSatir()).getByRole('tab', { name: 'Kart' }).querySelector('img')?.getAttribute('src')).toBe('/k.svg')
+    rerender(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" />)
+    expect(within(ustSatir()).getByRole('tab', { name: 'Tablo' }).querySelector('img')).toBeNull()
+  })
+
+  it('Alt durum şeridi varsayılan açıktır; altDurum:false ile hiç çizilmez', () => {
+    const { container, rerender } = render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" />)
+    expect(container.querySelector('[data-liste-durum]')).not.toBeNull()
+    rerender(<SunucuListe {...ortak} altDurum={false} sayfaVerisi={sayfa} sorgu="" />)
+    expect(container.querySelector('[data-liste-durum]')).toBeNull()
+  })
+
+  it('numaraMenusu: numara hücresine basınca satırın eylem menüsü açılır; kapalıyken hücre menü açmaz', () => {
+    const eylemler = (k: Satir) => [{ ad: `Aç ${k.id}`, onClick: () => undefined }]
+    const onSatir = vi.fn()
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" satirEylemleri={eylemler} onSatir={onSatir} numaraMenusu />)
+    fireEvent.click(within(screen.getByRole('table')).getAllByRole('button', { name: /Kayıt/ })[0] as HTMLElement)
+    expect(screen.getByRole('menuitem', { name: /Aç id0/ })).toBeTruthy()
+    expect(onSatir).not.toHaveBeenCalled()
+    cleanup()
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" satirEylemleri={eylemler} onSatir={onSatir} />)
+    fireEvent.click(within(screen.getByRole('table')).getAllByRole('button', { name: /Kayıt/ })[0] as HTMLElement)
+    expect(screen.queryByRole('menuitem', { name: /Aç id0/ })).toBeNull()
+  })
+
+  it('Ek görünümler Tablo · Kart ile aynı hapta çizilir; kapalı ek görünüm seçilemez, açık olan govdeYerine ile gövdeyi değiştirir', () => {
+    render(
+      <SunucuListe
+        {...ortak}
+        sayfaVerisi={sayfa}
+        sorgu=""
+        ekGorunumler={[{ id: 'pano', ad: 'Pano' }, { id: 'takvim', ad: 'Takvim', kapali: true }]}
+        govdeYerine={(kip) => <p>{`gövde:${kip}`}</p>}
+      />,
+    )
+    fireEvent.click(within(ustSatir()).getByRole('tab', { name: 'Takvim' }))
+    expect(screen.queryByText('gövde:takvim')).toBeNull()
+    fireEvent.click(within(ustSatir()).getByRole('tab', { name: 'Pano' }))
+    expect(screen.getByText('gövde:pano')).toBeTruthy()
+    fireEvent.click(within(ustSatir()).getByRole('tab', { name: 'Tablo' }))
+    expect(screen.queryByText('gövde:pano')).toBeNull()
+  })
+
+  it('suzgecBlokDuzeni ray bloklarını ekler ve sıralar', () => {
+    render(
+      <SunucuListe
+        {...ortak}
+        sayfaVerisi={sayfa}
+        sorgu=""
+        suzgecBlokDuzeni={(v) => [{ id: 'kayitli', baslik: 'Kayıtlı görünümler', ogeler: [{ ad: 'Benim' }] }, ...v]}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: 'Kayıtlı görünümler' })).toBeTruthy()
+  })
+
   it('"Süzgeçleri temizle" bağlantısı ayrı satıra düşmez: üst satırın içindedir ve basınca adresi temizler', () => {
     render(<SunucuListe {...ortak} temizleAd="Süzgeçleri temizle" sayfaVerisi={sayfa} sorgu="lk-q=Kay" />)
     fireEvent.click(within(ustSatir()).getByRole('button', { name: 'Süzgeçleri temizle' }))
@@ -424,5 +490,24 @@ describe('araç süzgeci Hepsi yeri ve süzgece göre boş metin (TSR-281)', () 
     unmount()
     render(<IstemciListe {...ortak} kayitlar={uret(4)} sorgu="lk-s-tur=Yok" />)
     expect(screen.getByText('Süzgece uyan kayıt yok.')).toBeTruthy()
+  })
+})
+
+describe('gruplariDuzenle: boş değer her zaman sonda', () => {
+  const g = (deger: string) => ({ deger, kayitlar: [] as Satir[], toplamlar: {} })
+  const sirali = (girdi: string[]): string[] => {
+    const tur = sutunlar.find((s) => s.id === 'tur')
+    const grupSutunlari: ListeSutunu<Satir>[] = tur === undefined ? [] : [{ ...tur, suzgec: { baslik: 'Türler', degerler: ['Klima', 'Fan'] } }]
+    return gruplariDuzenle(girdi.map(g), grupSutunlari, 'tur').map((x: { deger: string }) => x.deger)
+  }
+
+  it('boş değer, giriş sırası ne olursa olsun en sona atılır (karşılaştırıcı tutarlı)', () => {
+    expect(sirali(['', 'Fan', 'Klima'])).toEqual(['Klima', 'Fan', ''])
+    expect(sirali(['Fan', '', 'Klima'])).toEqual(['Klima', 'Fan', ''])
+    expect(sirali(['Klima', 'Fan', ''])).toEqual(['Klima', 'Fan', ''])
+  })
+
+  it('listede olmayan değer bildirilenlerden sonra, boş en sonda', () => {
+    expect(sirali(['', 'Isıtıcı', 'Fan'])).toEqual(['Fan', 'Isıtıcı', ''])
   })
 })

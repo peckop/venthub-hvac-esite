@@ -93,14 +93,14 @@ describe('PanelShell: modül menüsü yalnız verilen listeyi çizer', () => {
     expect(container.innerHTML).toContain('Servis')
   })
 
-  it('masaüstü: sol şerit ve sol menü yok (üst menü), yeni görünüm jetonları kök ve html üstünde', () => {
+  it('masaüstü: sol şerit ve sol menü yok (üst menü), görsel 2 işareti yalnız html üstünde (prototip)', () => {
     const { container, unmount } = render(kabuk(modul('tr')))
     expect(container.querySelector('[data-erp-ust-menu]')).toBeTruthy()
     expect(container.querySelector('[data-erp-serit]')).toBeNull()
     expect(container.querySelector('aside')).toBeNull()
     const kok = container.querySelector('[data-panel-shell]')
     expect(kok?.getAttribute('data-olcu')).toBe('panel')
-    expect(kok?.getAttribute('data-gorsel')).toBe('2')
+    expect(kok?.getAttribute('data-gorsel')).toBeNull()
     expect(document.documentElement.dataset.gorsel).toBe('2')
     unmount()
     expect(document.documentElement.dataset.gorsel).toBeUndefined()
