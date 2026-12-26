@@ -108,13 +108,14 @@ describe('Ürün ilişkileri sayfası: durumlar', () => {
     expect(screen.queryByText('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')).toBeNull()
   })
 
-  it('kiracı varken ve kayıt yokken: başlık, alt metin, boş hâl; yalnız ilişki tablosu sorgulanır, durum satırı çizilmez', async () => {
+  it('kiracı varken ve kayıt yokken: başlık, alt metin, boş hâl; yalnız ilişki tablosu sorgulanır, durum satırı prototipteki gibi "0 ilişki · 0 ürün" çizilir', async () => {
     await ac()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ürün ilişkileri')
     expect(screen.getByText(/Ürünler arasındaki aksesuar, zorunlu aksesuar, alternatif, yedek parça ve uyumsuzluk ilişkileri/)).toBeTruthy()
     expect(screen.getByText('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')).toBeTruthy()
     expect(istekler.length).toBeGreaterThan(0)
     expect(istekler.every((i) => i.kaynak === 'iliski' && i.yontem === 'GET')).toBe(true)
+    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('0 ilişki · 0 ürün')
     expect(document.querySelector('[data-iliski-durum]')).toBeNull()
   })
 
@@ -127,7 +128,7 @@ describe('Ürün ilişkileri sayfası: durumlar', () => {
 
   it('kayıt varken: durum satırı, tür kartı sayıları ve tablo satırları (kaynak adı ve kodu) gerçek veriden gelir; her sorgu kiracı süzgeçli', async () => {
     await ac({}, 'tr', KIRACI, veriVar)
-    expect(document.querySelector('[data-iliski-durum]')?.textContent).toBe('3 ilişki · 2 ürün')
+    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('3 ilişki · 2 ürün')
     const sayi = (tur: string): string | null | undefined => document.querySelector(`[data-iliski-tur="${tur}"] [data-iliski-sayi]`)?.textContent
     expect([sayi('aksesuar'), sayi('zorunlu'), sayi('alternatif'), sayi('yedek'), sayi('uyumsuz')]).toEqual(['1 ilişki', '1 ilişki', '1 ilişki', '0 ilişki', '0 ilişki'])
     expect(screen.getAllByText('Fan bir').length).toBeGreaterThan(0)
@@ -153,7 +154,9 @@ describe('Ürün ilişkileri sayfası: durumlar', () => {
   it('UI-2/UI-6: "İlişki türleri" bölümünde beş tür kartı, sırayla; her birinde ad, sayı ve etki metni', async () => {
     await ac()
     const bolum = within(document.querySelector('[data-iliski-turler]') as HTMLElement)
-    expect(bolum.getByRole('heading', { level: 2 }).textContent).toBe('İlişki türleri')
+    // Prototip: `pi.turler` yalnız aria-label; görünen başlık yok (OPS düzeltmesi).
+    expect(document.querySelector('[data-iliski-turler]')?.getAttribute('aria-label')).toBe('İlişki türleri')
+    expect(bolum.queryByRole('heading')).toBeNull()
     const kartlar = Array.from(document.querySelectorAll('[data-iliski-tur]'))
     expect(kartlar.map((k) => k.getAttribute('data-iliski-tur'))).toEqual(['aksesuar', 'zorunlu', 'alternatif', 'yedek', 'uyumsuz'])
     const beklenen: Record<string, [string, string]> = {
@@ -175,8 +178,10 @@ describe('Ürün ilişkileri sayfası: durumlar', () => {
   it('masaüstü sırası: tür kartları tablonun üstünde (telefon sırası istemci ucunda)', async () => {
     await ac()
     const yerlesim = document.querySelector('[data-iliski-yerlesim]') as HTMLElement
-    expect(yerlesim.getAttribute('data-iliski-yerlesim')).toBe('masaustu')
-    expect(yerlesim.firstElementChild?.hasAttribute('data-iliski-turler')).toBe(true)
+    const bolumler = Array.from(yerlesim.children).filter((c) => c.tagName !== 'STYLE')
+    expect(bolumler[0]?.hasAttribute('data-iliski-turler')).toBe(true)
+    // ÜI-12: telefon sırası CSS order ile (JS yok); kural yerleşimin doğrudan çocuğu olan tür bölümüne işler.
+    expect(yerlesim.querySelector('style')?.textContent).toContain('[data-iliski-yerlesim]>[data-iliski-turler]{order:9}')
   })
 
   it('EN: başlık, tür adları ve etki metni İngilizce', async () => {
