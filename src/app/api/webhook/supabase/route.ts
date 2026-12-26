@@ -8,6 +8,9 @@ import {
   familyTag,
   HOME_DATA_TAG,
   homeDataTag,
+  KESIF_KAYNAK_TABLOLARI,
+  type KesifKaynakTablo,
+  kesifKaynakTag,
   PRODUCTS_DISCOVERY_TAG,
   variantStockTag,
 } from '@/lib/cache/tags'
@@ -39,6 +42,29 @@ function hasDiscoverySensitiveChange(
   oldRecord: Record<string, unknown>
 ): boolean {
   return PRODUCT_DISCOVERY_SENSITIVE_FIELDS.some((field) => record[field] !== oldRecord[field])
+}
+
+/**
+ * ALT-460 E1 — KEŞİF KAYNAK-TABLO ETİKETLERİ. Geniş `PRODUCTS_DISCOVERY_TAG` bütün keşif önbelleklerini birlikte
+ * yeniden okuturdu; tüketiciler artık yalnız dayandıkları tabloların etiketini taşır (`kesifEtiketleri`, tags.ts) ve bu
+ * dal olayın geldiği tablonun etiketini düşürür. Geniş etiket ve kiracı etiketi AYRICA düşmeye devam eder (güvenlik
+ * ağı: geniş etikette kalmış tüketici bayatlamaz). Tablo → etiket eşlemesi bekçi testinde tabloyla birlikte doğrulanır.
+ */
+const KESIF_OLAY_KAYNAGI: Readonly<Record<string, KesifKaynakTablo>> = {
+  products: 'products',
+  categories: 'categories',
+  product_families: 'product_families',
+  brands: 'brands',
+  product_images: 'product_images',
+}
+
+/** Verilen kaynak tabloların GLOBAL etiketini düşürür ve yanıt listesine ekler. */
+function kesifKaynaklariniTazele(tablolar: readonly KesifKaynakTablo[], birikim: string[]): void {
+  for (const tablo of tablolar) {
+    const etiket = kesifKaynakTag(tablo)
+    revalidateTag(etiket)
+    birikim.push(etiket)
+  }
 }
 
 interface SupabaseWebhookPayload {
@@ -438,6 +464,13 @@ export async function POST(request: NextRequest) {
       revalidateTag(homeDataTag(tenantId))
       revalidateTag(discoveryTag(tenantId))
       revalidatedTags.push(homeDataTag(tenantId), discoveryTag(tenantId))
+      // ALT-460 E1: kiracı etiketi BU tablonun kaynak etiketiyle düşer. Eşlemesi olmayan tablo (`price_lists` gibi:
+      // bugüne dek geniş kiracı etiketini düşürüyordu) TÜM kaynak etiketlerini düşürür; yani davranış daralmaz.
+      const kaynakTablo = KESIF_OLAY_KAYNAGI[table]
+      for (const tablo of kaynakTablo ? [kaynakTablo] : KESIF_KAYNAK_TABLOLARI) {
+        revalidateTag(kesifKaynakTag(tablo, tenantId))
+        revalidatedTags.push(kesifKaynakTag(tablo, tenantId))
+      }
     }
 
     // 1. Table: products
@@ -489,6 +522,7 @@ export async function POST(request: NextRequest) {
         revalidateTag(PRODUCTS_DISCOVERY_TAG)
         revalidateTag(HOME_DATA_TAG)
         revalidatedTags.push(PRODUCTS_DISCOVERY_TAG, HOME_DATA_TAG)
+        kesifKaynaklariniTazele(['products'], revalidatedTags)
       }
 
       /**
@@ -653,6 +687,7 @@ export async function POST(request: NextRequest) {
       revalidateTag(HOME_DATA_TAG)
       revalidateTag(PRODUCTS_DISCOVERY_TAG)
       revalidatedTags.push(HOME_DATA_TAG, PRODUCTS_DISCOVERY_TAG)
+      kesifKaynaklariniTazele(['categories'], revalidatedTags)
     }
 
     // 3. Table: inventory_movements (Real-time stock movement tracking)
@@ -701,6 +736,7 @@ export async function POST(request: NextRequest) {
       revalidateTag(HOME_DATA_TAG)
       revalidateTag(PRODUCTS_DISCOVERY_TAG)
       revalidatedTags.push(HOME_DATA_TAG, PRODUCTS_DISCOVERY_TAG)
+      kesifKaynaklariniTazele(['product_families'], revalidatedTags)
 
       if (familySlug) {
         /**
@@ -815,6 +851,7 @@ export async function POST(request: NextRequest) {
       revalidateTag(PRODUCTS_DISCOVERY_TAG)
       revalidateTag(HOME_DATA_TAG)
       revalidatedTags.push(PRODUCTS_DISCOVERY_TAG, HOME_DATA_TAG)
+      kesifKaynaklariniTazele(['product_images'], revalidatedTags)
     }
 
     /** 7. Table: brands (W4) — markanın tüm ailelerinin PDP yolları + keşif. */
@@ -830,12 +867,16 @@ export async function POST(request: NextRequest) {
         for (const f of families ?? []) {
           if (!f.slug) continue
           revalidatedPaths.push(...aileYolunuTazele(f.slug))
+          // ALT-460 E2: aile detayı (marka adı dahil) `familyTag` ile önbelleklenir; yol tazelemesi tek başına onu düşürmez.
+          revalidateTag(familyTag(f.slug))
+          revalidatedTags.push(familyTag(f.slug))
         }
       }
 
       revalidateTag(PRODUCTS_DISCOVERY_TAG)
       revalidateTag(HOME_DATA_TAG)
       revalidatedTags.push(PRODUCTS_DISCOVERY_TAG, HOME_DATA_TAG)
+      kesifKaynaklariniTazele(['brands'], revalidatedTags)
     }
 
     /**
@@ -857,6 +898,10 @@ export async function POST(request: NextRequest) {
       for (const f of families ?? []) {
         if (!f.slug) continue
         revalidatedPaths.push(...aileYolunuTazele(f.slug))
+        // ALT-460 E2: aile detayı (görünen fiyat dahil) `familyTag` ile önbelleklenir; yol tazelemesi tek başına
+        // onu düşürmez, fiyat listesi değişince PDP verisi bayat kalırdı. Keşif etiketlerine yine DOKUNMAZ.
+        revalidateTag(familyTag(f.slug))
+        revalidatedTags.push(familyTag(f.slug))
       }
     }
 

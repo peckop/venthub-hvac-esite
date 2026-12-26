@@ -8,6 +8,10 @@ type Yanit = { data: unknown; error: { message: string } | null }
 
 const db = vi.hoisted(() => ({ tablo: new Map<string, Yanit>(), rpc: new Map<string, Yanit>() }))
 
+// ALT-460 E2: aile detayı `unstable_cache` ile sarılı; Next çalışma zamanı yok → geçişli taklit (önbellek davranışı
+// `aileDetayiOnbellek.test.ts`'te ölçülür, burada yalnız hata/null yolunun rota sınıfına çevrilmesi).
+vi.mock('next/cache', () => ({ unstable_cache: (fn: () => Promise<unknown>) => fn }))
+
 vi.mock('@/lib/supabase/static', () => {
   const sorgu = (yanit: Yanit) => {
     const q: Record<string, unknown> = {
