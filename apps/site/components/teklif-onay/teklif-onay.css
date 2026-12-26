@@ -5,7 +5,81 @@
   /* STS-132: prototip sayfası Roboto Condensed ile çizilir (teklif-onay-yeni.css `body`, kalip.css `.vh-kalip`); Onest daha geniş, 375'te sütunlar sığmaz. */
   font-family: var(--font-dar);
   font-size: var(--size-overline);
-  line-height: 1.5;
+  line-height: 1.3; /* STS-142: prototip `.vh-kalip` 1,3 (sayfanın tamamı; önceden yalnız sol sütun 1,3, üst çubuk ve sağ sütun 1,5 idi) */
+  color: hsl(var(--text-body)); /* STS-142: prototip `.vh-kalip` gövde rengi text-body (gri palette 20%); başlık ve değerler kendi text-strong'unu yazar */
+}
+
+/* STS-142 (TASARIM kararı): prototip `[data-kalip]` GRİ paleti, YALNIZ bu sayfanın kökünde. `styles/tokens/kalip.css` ortak dosyadır ve hiçbir yerde global içe
+ * alınmaz (45 KB'lık `.vh-kalip` ve bileşen kuralları sızardı); 19 değişken buraya kopyalandı. Kopya ile kaynağın eşitliğini `teklif-onay-kapsam.test.tsx` sınar
+ * (ad ve değer): kalip.css değişirse bu blok da değişmek zorundadır. */
+[data-teklif-onay] {
+  --primary-navy: 195 52% 23%;
+  --action-terracotta: 18 85% 56%;
+  --action-terracotta-deep: 18 85% 43%;
+  --surface-page: 48 16% 94%;
+  --surface-card: 0 0% 100%;
+  --surface-subtle: 60 14% 97%;
+  --surface-inset: 48 11% 91%;
+  --p2-tint: 70 8% 85%;
+  --border-hairline: 48 3% 70%;
+  --border-control: 48 3% 64%;
+  --border-row: 48 5% 85%;
+  --text-strong: 0 0% 5%;
+  --text-body: 0 0% 20%;
+  --text-muted: 0 0% 36%;
+  --text-on-dark: 0 0% 100%;
+  --accent-air-green: 141 64% 32%;
+  --accent-air-green-deep: 141 68% 21%;
+  --durum-sari: 37 65% 47%;
+  --durum-kirmizi: 358 63% 38%;
+}
+
+/* STS-142: bu sayfaya özgü düğmeler (prototip pt-tek-turuncu-btn / pt-ikincil-dugme; ortak DS Button değişmez): 44 px, 14 px, 700, tam genişlik. */
+[data-teklif-onay] .to-dugme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--hedef-min);
+  padding: 0 var(--bosluk-8);
+  font-family: inherit;
+  font-size: var(--size-caption);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+[data-teklif-onay] .to-dugme-ana {
+  border: var(--cizgi-ince) solid hsl(var(--action-terracotta-deep));
+  border-radius: var(--bosluk-4);
+  background-color: hsl(var(--action-terracotta-deep));
+  color: hsl(var(--text-on-dark));
+}
+[data-teklif-onay] .to-dugme-ikincil {
+  border: var(--cizgi-ince) solid hsl(var(--border-control));
+  border-radius: var(--bosluk-6); /* köşe 6 px: token yok, geçici (bicim.css'te 6 px'lik köşe tokenı eklenince değişir) */
+  background-color: hsl(var(--surface-card));
+  color: hsl(var(--text-strong));
+}
+[data-teklif-onay] .to-dugme:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+[data-teklif-onay] .to-dugme:focus-visible,
+[data-teklif-onay] .to-iletisim-baglanti:focus-visible {
+  outline: var(--cizgi-kalin) solid hsl(var(--primary-navy));
+  outline-offset: 2px;
+}
+/* Prototip iletişim bağlantısı: tam genişlik satır, en az 44, lacivert, 600; yazı sayfa gövdesinden (13 px, ölçüm). */
+[data-teklif-onay] .to-iletisim-baglanti {
+  display: flex;
+  align-items: center;
+  min-height: var(--hedef-min);
+  color: hsl(var(--primary-navy));
+  font-weight: 600;
+  text-decoration: none;
+}
+[data-teklif-onay] .to-iletisim-baglanti:hover {
   color: hsl(var(--text-strong));
 }
 
@@ -14,7 +88,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--bosluk-12);
+  gap: var(--bosluk-10);
   min-height: var(--hedef-min);
   padding: 0 var(--bosluk-12);
   box-sizing: border-box;
@@ -73,15 +147,20 @@
   min-width: 0;
   background: hsl(var(--surface-card));
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: var(--radius-kart);
+  border-radius: var(--bosluk-6); /* prototip pt-kutu 6 px; köşe 6 px token yok, geçici: --bosluk-6 (bicim.css: 8, 12, 16, 24) */
   box-sizing: border-box;
   overflow: hidden;
 }
-/* STS-92: A4 belge önizlemesi. Yükseklik prototiptedir (80vh); yalnız dikey kayar, kâğıt kabın genişliğine sığdırılır (BelgeOnizle, zoom). */
+/* STS-142: sağ sütunun tek kartı (prototip pt-kutu > pt-onay-kutu-ic > pt-onay-kutu-ic: her biri üst/alt 8, yan 9 → toplam 16 ve 18). Belge ve karar kutusu bu kartın içinde, aralarında boşluk yok. */
+[data-teklif-onay] .to-sag-ic {
+  padding: var(--bosluk-16) calc(var(--to-dolgu-9) * 2);
+}
+/* STS-92: A4 belge önizlemesi. Kutu kâğıt boyundadır (iç kaydırma yok); kâğıt kabın genişliğine sığdırılır (BelgeOnizle, zoom). */
 [data-teklif-onay] .to-belge {
-  height: 80vh;
+  /* STS-142 (TASARIM kararı): kutu, sütuna sığdırılmış (zoom'lu) kâğıdın KENDİ boyundadır: alt boşluk, iç kaydırma, 80vh ve alt sınır yok. Belge iframe değil doğrudan gömülüdür (BelgeOnizle); CSS zoom yerleşimi etkilediği için `height: auto` kâğıt yüksekliği x zoom verir. Prototipte kâğıdın altında ~900 px boş alan var: prototip hatası (boy küçültmeden ÖNCE hesaplanıyor), düzeltilecek; siteye taşınmaz. */
+  height: auto;
+  border-radius: var(--radius-kart); /* prototip iframe köşesi 16 */
   overflow-x: hidden;
-  overflow-y: auto;
   background: hsl(var(--surface-inset));
 }
 /* STS-105 K5: yazdırmada belge kutusu 80vh kayan kutu değildir; belgenin TAMAMI basılır (toplam ve koşullar kesilmez). */
@@ -157,8 +236,8 @@
 }
 
 /* TO-5: kalem tablosu. STS-132: prototip pt-kalem-tablo: başlık satırı sabit 26, kalem satırı sabit 43 (dolgu yanlarda 7), ürün adı ve açıklaması
- * tek satır, uzunsa üç nokta (tam ad `title` ve ekran okuyucu metninde; bkz. teklif-onay-sayfasi.tsx). 1366'da düzen sabit: ürün sütunu kalanı alır,
- * sayı sütunları prototipin pt-col-* genişliğindedir. 375'te sayı sütunları içeriği kadar, ad sütunu kalanı alır ve üç nokta ile kısalır
+ * tek satır, uzunsa üç nokta (tam ad `title` ve ekran okuyucu metninde; bkz. teklif-onay-sayfasi.tsx). 1366'da düzen sabit ve sütunlar eşittir (STS-142:
+ * prototip ölçümü 202,4 px). 375'te prototip tabloyu yatay kaydırır (satır 377,8 px): PROTOTİP KUSURU, düzeltilecek; burada (TO-5, STS-132 kararı kalır) sayı sütunları içeriği kadar, ad sütunu kalanı alır ve üç nokta ile kısalır
  * (yatay kaydırma yok: TO-5). */
 [data-teklif-onay] .to-tablo {
   width: 100%;
@@ -204,21 +283,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* STS-142 (TASARIM kararı): 1366'da sütunlar eşit (prototip ölçümü 202,4 px); sabit düzen, sütun genişliği verilmez. */
 @media (min-width: 768px) {
   [data-teklif-onay] .to-tablo {
     table-layout: fixed;
-  }
-  [data-teklif-onay] .to-tablo col[data-kol='adet'] {
-    width: var(--bosluk-64);
-  }
-  [data-teklif-onay] .to-tablo col[data-kol='fiyat'] {
-    width: var(--bosluk-96);
-  }
-  [data-teklif-onay] .to-tablo col[data-kol='isk'] {
-    width: calc(var(--bosluk-56) + var(--bosluk-6));
-  }
-  [data-teklif-onay] .to-tablo col[data-kol='tutar'] {
-    width: calc(var(--bosluk-96) + var(--bosluk-8));
   }
 }
 @media (max-width: 767px) {
@@ -236,32 +304,46 @@
   border-bottom: 0;
 }
 
-/* Toplamlar: prototip pt-satir-ikili min-height 26. */
+/* Toplamlar: prototip pt-satir-ikili (ölçüldü, 26 Aralık 1366 ve 375): satır en az 26, hücreler eşit aralıklı (space-between, aralık 8), sarma YOK;
+ * 375'te hücreler daralır ve içlerinde iki satıra iner (etiket üstte, tutar altta): toplam yükseklik 36,37 (2 × 18,18), yan dolgu 0.
+ * Tutar bölünmez (nowrap): prototipte "₺" tek başına ikinci satıra düşüyor, bu PROTOTİP HATASI (düzeltilecek); yükseklik aynı kalır. */
 [data-teklif-onay] [data-toplamlar] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bosluk-8);
   min-height: var(--bosluk-26);
   box-sizing: border-box;
-  align-items: center;
-  padding: 0 var(--bosluk-12);
   font-size: var(--size-caption);
 }
 [data-teklif-onay] [data-toplamlar] strong {
   font-weight: 700;
+  white-space: nowrap;
 }
 
 /* TO-7: koşullar. */
+/* STS-142 (prototip ölçümü, şablon verisiyle): kutu içi dolgu 7/9 ve iç aralık 5 (pt-kosul-ic); satır pt-satir-ikili: en az 26, etiket ve metin eşit aralıklı
+ * (space-between, aralık 8), 14 px, etiket ağırlığı 400, satır çizgisi ince, sonuncuda yok. Uzun metin satır sonunda kırılır (taşma yok). */
+[data-teklif-onay] .to-kutu-ic {
+  display: flex;
+  flex-direction: column;
+  gap: var(--to-dolgu-5);
+  padding: var(--to-dolgu-7) var(--to-dolgu-9);
+}
 [data-teklif-onay] .to-kosul {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--bosluk-4) var(--bosluk-16);
-  padding: var(--bosluk-4) 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bosluk-8);
+  min-height: var(--bosluk-26);
+  box-sizing: border-box;
+  font-size: var(--size-caption);
+  border-bottom: var(--cizgi-ince) solid hsl(var(--border-row));
 }
-[data-teklif-onay] .to-kosul > span:first-child {
-  flex: 0 0 var(--kolon-mini);
-  font-weight: 700;
-  color: hsl(var(--text-body));
+[data-teklif-onay] .to-kosul:last-child {
+  border-bottom: 0;
 }
 [data-teklif-onay] .to-kosul > span:last-child {
-  flex: 1 1 var(--kolon-dar);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -273,21 +355,55 @@
   gap: var(--bosluk-16);
   min-width: 0;
 }
+/* STS-142: prototip pt-kutu-blok kartın içinde çerçevesiz ve dolgusuz akar (kart tek: .to-sag-kart). */
 [data-teklif-onay] .to-blok {
   display: flex;
   flex-direction: column;
   gap: var(--bosluk-12);
   min-width: 0;
-  padding: var(--bosluk-12);
-  background: hsl(var(--surface-card));
-  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: var(--radius-kart);
-  box-sizing: border-box;
+}
+/* STS-142 (prototip ölçümü, 1366): kart satırı ile kabul düğmesi arasında boşluk YOK; düğme ile not ve not ile Yazdır / PDF arasında 13 (prototip: p kenar boşluğu 13). İstek ve imzalı
+ * blokları (data-bolum) kendi iç aralıklarıyla istiflenir, aralarında boşluk yok (prototip: 68 + 132 + 48 + 69,6 + 44 = 361,6). */
+[data-teklif-onay] .to-blok[data-bolum] {
+  gap: 0;
+}
+[data-teklif-onay] .to-kabul-grup {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--bosluk-12) + var(--bosluk-2) / 2);
+}
+/* Açık kabul formu (prototip: alanlar aralıksız istiflenir; notlar 13 kenar boşluklu; tüketici onayları aralıksız, cayma notu 13 üstte). Site farkı: KDV hariç toplam notu
+ * (STS-105: müşterinin gördüğü toplam kabulde sunucuya gider) prototipte yoktur ve forma ek satır olarak girer. */
+[data-teklif-onay] .to-kabul-formu,
+[data-teklif-onay] .to-tuketici {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+[data-teklif-onay] .to-kart-satir + .to-kabul-formu,
+[data-teklif-onay] .to-kabul-formu + .to-dugme-ikincil {
+  margin-top: calc(var(--bosluk-12) * -1); /* blok aralığı (12) formun iki ucunda prototipte yok */
+}
+[data-teklif-onay] .to-kabul-formu .to-satir {
+  row-gap: 0; /* prototip: Kod gönder ve Vazgeç aralıksız alt alta */
+}
+[data-teklif-onay] .to-kabul-formu > .to-not,
+[data-teklif-onay] .to-tuketici > .to-not {
+  margin: calc(var(--bosluk-12) + var(--bosluk-2) / 2) 0;
+}
+[data-teklif-onay] .to-tuketici > .to-not {
+  margin-bottom: 0;
+}
+[data-teklif-onay] .to-kart-satir + .to-kabul-grup {
+  margin-top: calc(var(--bosluk-12) * -1);
+}
+[data-teklif-onay] .to-kabul-grup + .to-dugme-ikincil {
+  margin-top: calc(var(--bosluk-2) / 2);
 }
 [data-teklif-onay] .to-kart-satir {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--bosluk-4) var(--bosluk-8);
+  gap: 0 var(--bosluk-8); /* STS-142: prototip satırı satır içi akar, satır arası boşluk yok (iki satır 33,8) */
   align-items: baseline;
 }
 [data-teklif-onay] .to-kart-satir b {
@@ -308,6 +424,12 @@
   font-weight: 600;
   color: hsl(var(--status-danger));
 }
+/* STS-142 (prototip pt-sorumlu-ust, pt-sorumlu-unvan): ad bloktur; unvan satırı 14 px ve soluk (text-muted). */
 [data-teklif-onay] .to-sorumlu strong {
+  display: block;
   font-weight: 700;
+}
+[data-teklif-onay] .to-sorumlu .to-not {
+  font-size: var(--size-caption);
+  color: hsl(var(--text-muted));
 }

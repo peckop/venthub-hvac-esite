@@ -19,7 +19,7 @@ import './teklif-onay.css'
  * alır, kalem tablosunu, toplamları, koşulları ve sorumluyu çizer; yalnız etkileşimli sağ sütun (`KararKutusu`) istemcidir.
  * Bu dosya `@/i18n`'i içe almaz: metin `metin` prop'undan gelir (sayfa `teklifOnayMetniDilden` ile hazırlar).
  *
- * Yerleşim (TO-9): sol sütun özet, kalemler, toplamlar, koşullar; sağ sütun ÜSTTEN başlar, içinde A4 belge önizlemesi (STS-92; prototipte iframe 80vh,
+ * Yerleşim (TO-9): sol sütun özet, kalemler, toplamlar, koşullar; sağ sütun ÜSTTEN başlar, içinde A4 belge önizlemesi (STS-92; prototipte iframe,
  * burada `BelgeOnizle` doğrudan gömülü), altında karar kutusu ve sorumlu kutusu TEK yapışkan sarmalayıcıda (üstten 24; prototipteki sağ aside, Tasarım kararı 22 Aralık).
  * 375'te tek sütundur: DOM sırası sol sonra sağdır, yani karar kutusu kalemlerden SONRA gelir. Portal başlığı site menüsü değildir
  * (TO-1); sayfa içi bir çubuktur ve `main` içinde durur (ikinci bir sayfa başlığı ana işaretçisi doğurmaz). Bu dosya alt bilgi ÇİZMEZ: sayfa kendi rota grubundadır (`app/[lang]/(teklif-onay)`), site kabuğu (menü, şerit) çizilmez; çerez bandı ve YALNIZ TELEFON yerleşimli alt bilgi (prototip 375'te çizer, 1366'da çizmez; STS-132) grubun düzenindedir (STS-92, TO-26).
@@ -215,18 +215,16 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
                   })}
                 </tbody>
               </table>
-              <div data-toplamlar="" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', columnGap: 'var(--bosluk-24)', rowGap: 'var(--bosluk-4)' }}>
-                <div style={{ display: 'flex', gap: 'var(--bosluk-8)' }}>
-                  <span>{M('ql.ara-toplam')}</span>
-                  <strong>{para(g.toplamlar.araToplam)}</strong>
+              {/* STS-142: prototip `pt-satir-ikili`: tek satır, hücreler eşit aralıklı (1366) ve daralınca hücre içinde kendi satırlarına iner (375: iki satır = 36,37). */}
+              <div data-toplamlar="">
+                <div>
+                  <span>{M('ql.ara-toplam')}</span> <strong>{para(g.toplamlar.araToplam)}</strong>
                 </div>
-                <div style={{ display: 'flex', gap: 'var(--bosluk-8)' }}>
-                  <span>{M('ql.kdv')}</span>
-                  <strong>{para(g.toplamlar.kdv)}</strong>
+                <div>
+                  <span>{M('ql.kdv')}</span> <strong>{para(g.toplamlar.kdv)}</strong>
                 </div>
-                <div style={{ display: 'flex', gap: 'var(--bosluk-8)' }}>
-                  <span>{M('tk.genel')}</span>
-                  <strong>{para(g.toplamlar.genel)}</strong>
+                <div>
+                  <span>{M('tk.genel')}</span> <strong>{para(g.toplamlar.genel)}</strong>
                 </div>
               </div>
             </section>
@@ -250,13 +248,16 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
 
           <div className="to-sag" data-sag-sutun="">
             {/* TO-9: karar kutusu ve altındaki sorumlu kutusu TEK yapışkan sarmalayıcıda (üstten 24); sağ sütun üstten başlar. */}
-            <div data-sag-yapiskan="" style={{ position: 'sticky', top: 'var(--bosluk-24)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
-            {/* STS-92: A4 belge önizlemesi karar kutusunun ÜSTÜNDE, aynı sağ sütunda (prototip: iframe 80vh; burada doğrudan gömülü, iframe yok). */}
+            <div data-sag-yapiskan="" style={{ position: 'sticky', top: 'var(--bosluk-24)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+            {/* STS-142 (TASARIM kararı): belge önizleme ve karar kutusu prototipteki gibi TEK beyaz kartın içinde (pt-kutu > pt-onay-kutu-ic); sorumlu kutusu kartın ALTINDA ayrı kutu. */}
+            <div className="to-kutu to-sag-kart" data-sag-kart="">
+              <div className="to-sag-ic">
+            {/* STS-92: A4 belge önizlemesi karar kutusunun ÜSTÜNDE, aynı sağ sütunda (prototip: iframe; burada doğrudan gömülü, kutu zoom'lu kâğıdın boyunda). */}
             <section
               data-belge-onizleme=""
               aria-label={M('mo.belge')}
               tabIndex={0}
-              className="to-kutu to-belge"
+              className="to-belge"
             >
               {belge !== null && belgeMetin !== undefined ? (
                 <BelgeOnizle metin={belgeMetin} dil={dil} tur="teklif" veri={belge} />
@@ -282,6 +283,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
               kabulOzeti={kabulOzeti}
               kapali={kapali}
               yeniSurumAdres={siteIciAdres(g.yeniSurum?.adres)}
+              /* BİLİNÇLİ FARK (STS-142): prototip örnekte iki tüketici onay kutusunu (ön bilgilendirme, mesafeli satış) gösterir; sitede satış kipi kapalıyken ÇİZİLMEZ (kip 'kapali-hazir'; yasal metinler MEVZUAT onayına bağlı, TO-13). */
               tuketiciOnayi={g.tuketiciMi && satisKipiAcik}
               yasalAdresler={adresler}
               imzaliDosyaAdi={g.imzaliDosyaAdi}
@@ -289,6 +291,8 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
               ucAcik={ucAcik}
               {...(eylemler !== undefined ? { eylemler } : {})}
             />
+              </div>
+            </div>
             {g.sorumlu !== null && g.sorumlu.trim() !== '' ? (
               <section className="to-kutu to-sorumlu" data-bolum="sorumlu">
                 <div className="to-kutu-ic">

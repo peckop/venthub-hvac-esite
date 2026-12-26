@@ -240,12 +240,32 @@ describe('TO-6: toplamlar', () => {
     ])
   })
 
-  it('375 px: toplamlar sarar, üst üste binmez (flex-wrap ve satır aralığı)', () => {
+  it('hücre = etiket, boşluk, tutar: prototipteki gibi satır içi (375 ölçümü: hücre kendi içinde iki satıra iner)', () => {
     ciz()
-    const stil = (document.querySelector('[data-toplamlar]') as HTMLElement).style
-    expect(stil.flexWrap).toBe('wrap')
-    expect(stil.display).toBe('flex')
-    expect(stil.rowGap).not.toBe('')
+    const hucreler = Array.from((document.querySelector('[data-toplamlar]') as HTMLElement).children)
+    for (const h of hucreler) {
+      expect(Array.from(h.childNodes).map((n) => n.nodeName)).toEqual(['SPAN', '#text', 'STRONG'])
+      expect(h.childNodes[1]?.textContent).toBe(' ')
+    }
+  })
+
+  /* STS-142 (TASARIM 26 Aralık 375): toplamlar satırı 36,37 (iki satır, satır aralığı yok); 1366'da hücreler eşit aralıklı. CSS sözleşmesi: yorumsuz, blok sınırlı. */
+  it('stil: sarma ve satır aralığı YOK, hücreler eşit aralıklı, tutar bölünmez, yan dolgu yok (prototip pt-satir-ikili)', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    const blok = /\[data-toplamlar\] \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(blok).toMatch(/display: flex;/)
+    expect(blok).toMatch(/justify-content: space-between;/)
+    expect(blok).toMatch(/\bgap: var\(--bosluk-8\);/)
+    expect(blok).toMatch(/min-height: var\(--bosluk-26\);/)
+    expect(blok).not.toMatch(/flex-wrap|row-gap|column-gap|padding/)
+    expect(/\[data-toplamlar\] strong \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/white-space: nowrap;/)
+  })
+
+  it('stil: sayfa satır yüksekliği 1,3 (prototip .vh-kalip; üst çubuk ve sağ sütun dahil) ve üst çubuk aralığı 10', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(/\n\[data-teklif-onay\] \{([^}]*font-family[^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/line-height: 1\.3;/)
+    expect(/\n\[data-teklif-onay\] \{([^}]*font-family[^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/color: hsl\(var\(--text-body\)\);/)
+    expect(/\.to-ust \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/gap: var\(--bosluk-10\);/)
   })
 
   it('USD ve EUR simgeleri: özet şeridinde önde, toplamlar tablosunda sonda (₺ yalnız TRY)', () => {
@@ -321,6 +341,86 @@ describe('TO-9 / TO-10: karar kutusu yerleşimi ve kartı', () => {
     expect(yapiskan.contains(kutu())).toBe(true)
     expect((document.querySelector('[data-sol-sutun]') as HTMLElement).contains(sorumlu)).toBe(false)
     expect(kutu().compareDocumentPosition(sorumlu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  /* STS-142 (TASARIM kararı, prototip ölçümü): sağ sütunda belge önizleme ve karar kutusu TEK beyaz kartın içinde (pt-kutu); sorumlu kartın dışında, altında. */
+  it('STS-142: belge önizleme ve karar kutusu aynı tek kartta; sorumlu kartın DIŞINDA ve altında', () => {
+    ciz({ kalemler: ORNEK.kalemler.slice(0, 2), sorumlu: 'Ayşe Yılmaz' }, { belge: true })
+    const kart = document.querySelector('[data-sag-kart]') as HTMLElement
+    expect(document.querySelectorAll('[data-sag-kart]')).toHaveLength(1)
+    expect(kart.contains(kutu())).toBe(true)
+    expect(kart.contains(document.querySelector('[data-belge-onizleme]'))).toBe(true)
+    const sorumlu = document.querySelector('section[data-bolum="sorumlu"]') as HTMLElement
+    expect(kart.contains(sorumlu)).toBe(false)
+    expect(kart.compareDocumentPosition(sorumlu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(kart.className).toContain('to-kutu')
+    expect((document.querySelector('[data-belge-onizleme]') as HTMLElement).className).not.toContain('to-kutu')
+  })
+
+  it('STS-142: stil: kart iç dolgusu 16/18, karar kutusu blokları çerçevesiz ve dolgusuz; 1366 tablo sütunları eşit (sütun genişliği verilmez)', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(/\.to-sag-ic \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/padding: var\(--bosluk-16\) calc\(var\(--to-dolgu-9\) \* 2\);/)
+    expect(/\.to-blok \{([^}]*)\}/.exec(css)?.[1] ?? '').not.toMatch(/padding|border|background/)
+    expect(css).not.toMatch(/\.to-tablo col\[/)
+    expect(/@media \(min-width: 768px\) \{\s*\[data-teklif-onay\] \.to-tablo \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/table-layout: fixed;/)
+  })
+
+  it('STS-142: stil: koşul satırı prototip pt-satir-ikili (en az 26, space-between, aralık 8, çizgi) ve sorumlu unvanı soluk 14 px', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    const kosul = /\.to-kosul \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(kosul).toMatch(/justify-content: space-between;/)
+    expect(kosul).toMatch(/min-height: var\(--bosluk-26\);/)
+    expect(kosul).toMatch(/\bgap: var\(--bosluk-8\);/)
+    expect(kosul).not.toMatch(/flex-wrap/)
+    expect(/\.to-sorumlu \.to-not \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/color: hsl\(var\(--text-muted\)\)/)
+  })
+
+  /* STS-142 (TASARIM kararı): ana ve ikincil düğmeler bu sayfaya özgü (ortak DS Button değil); iletişim bağlantıları düz bağlantı. */
+  it('STS-142: kabul, Yazdır / PDF düğmeleri sayfa düğmesidir (to-dugme), iletişim bağlantıları to-iletisim-baglanti', () => {
+    ciz({ iletisim: { tel: '+90 212 000 00 00', eposta: 'satis@venthub.com.tr', whatsapp: '+90 212 000 00 00' } })
+    const kabul = within(kutu()).getByRole('button', { name: 'Teklifi kabul et' })
+    expect(kabul.className).toContain('to-dugme-ana')
+    const pdf = within(kutu()).getByRole('button', { name: 'Yazdır / PDF' })
+    expect(pdf.className).toContain('to-dugme-ikincil')
+    const baglantilar = Array.from(kutu().querySelectorAll('a.to-iletisim-baglanti'))
+    expect(baglantilar.map((a) => a.getAttribute('href'))).toEqual(['tel:+902120000000', 'mailto:satis@venthub.com.tr', expect.stringContaining('https://wa.me/')])
+  })
+
+  it('STS-142: stil: düğme 44 px, 14 px, 700, tam genişlik; ana köşe 4, ikincil köşe 6 (token yok, geçici); bağlantı 44 px lacivert 600', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    const dugme = /\.to-dugme \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(dugme).toMatch(/min-height: var\(--hedef-min\);/)
+    expect(dugme).toMatch(/font-size: var\(--size-caption\);/)
+    expect(dugme).toMatch(/font-weight: 700;/)
+    expect(dugme).toMatch(/width: 100%;/)
+    expect(/\.to-dugme-ana \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/border-radius: var\(--bosluk-4\);/)
+    expect(/\.to-dugme-ikincil \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/border-radius: var\(--bosluk-6\);/)
+    const baglanti = /\.to-iletisim-baglanti \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(baglanti).toMatch(/min-height: var\(--hedef-min\);/)
+    expect(baglanti).toMatch(/font-weight: 600;/)
+    expect(baglanti).not.toMatch(/font-size/)
+  })
+
+  it('STS-142: stil: karar bloğu aralıkları prototip ölçüsü (kart satırı ile kabul arası 0, düğme-not-PDF 13; istek ve imzalı blokları aralıksız)', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(/\.to-blok\[data-bolum\] \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/gap: 0;/)
+    expect(/\.to-kabul-grup \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/gap: calc\(var\(--bosluk-12\) \+ var\(--bosluk-2\) \/ 2\);/)
+    expect(/\.to-kart-satir \+ \.to-kabul-grup \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/margin-top: calc\(var\(--bosluk-12\) \* -1\);/)
+    expect(/\.to-kabul-grup \+ \.to-dugme-ikincil \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/margin-top: calc\(var\(--bosluk-2\) \/ 2\);/)
+  })
+
+  it('STS-142: stil: açık kabul formu alanları aralıksız, notlar 13 kenar boşluklu; tüketici onayları aralıksız', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(/\.to-kabul-formu,\s*\[data-teklif-onay\] \.to-tuketici \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/gap: 0;/)
+    expect(/\.to-kabul-formu > \.to-not,\s*\[data-teklif-onay\] \.to-tuketici > \.to-not \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/margin: calc\(var\(--bosluk-12\) \+ var\(--bosluk-2\) \/ 2\) 0;/)
+  })
+
+  it('STS-142: kabul düğmesi ile notu .to-kabul-grup içinde; kart satırından hemen sonra gelir', () => {
+    ciz()
+    const grup = kutu().querySelector('.to-kabul-grup') as HTMLElement
+    expect(grup.querySelector('button.to-dugme-ana')).not.toBeNull()
+    expect(grup.previousElementSibling?.className).toContain('to-kart-satir')
+    expect(grup.nextElementSibling?.className).toContain('to-dugme-ikincil')
   })
 
   it('TO-9: 375 px sıra: karar kutusu kalemlerden SONRA gelir (DOM sırası tek sütunun sırasıdır)', () => {
@@ -699,6 +799,17 @@ describe('STS-105: toplam kalemlerle tutmuyorsa kabul kapanır; yazdırmada belg
     expect(kutu().textContent).toContain('Bu teklif işlem almıyor')
   })
 
+  it('STS-142 belge yüksekliği: kutu sığdırılmış kâğıdın boyundadır (height auto), alt sınır, iç kaydırma, 80vh ve üst sınır yok', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const blok = /\[data-teklif-onay\] \.to-belge \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(blok).toMatch(/height:\s*auto;/)
+    expect(blok).not.toMatch(/min-height/)
+    expect(blok).not.toMatch(/overflow-y/)
+    expect(blok).not.toMatch(/80vh/)
+    expect(blok).not.toMatch(/(?<![-\w])height:\s*(?!auto)\S/)
+    expect(blok).not.toMatch(/max-height/)
+  })
+
   it('K5: stil dosyasında yazdırma kuralı belge kutusunun yüksekliğini ve kaydırmasını kaldırır', () => {
     const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8')
     expect(css).toMatch(/@media print\s*\{\s*\[data-teklif-onay\] \.to-belge\s*\{[^}]*height:\s*auto;[^}]*overflow:\s*visible;/)
@@ -874,13 +985,18 @@ describe('TO-21 / TO-22: değişiklik isteği ve ret (uçlar kapalı)', () => {
 })
 
 describe('TO-23: imzalı teklif yükleme', () => {
-  it('başlık, "Dosya seç" ve not; gönderim açık değilken düğme kapalı uyarısı verir (dosya penceresi açılmaz), ağ yok', () => {
+  it('başlık, "Dosya seç" ve not (prototip her durumda aynı alanı çizer); gönderim açık değilken seçilen dosya alınmaz, kapalı uyarısı görünür, ağ yok', () => {
     ciz()
     expect(within(kutu()).getByText('İmzalı teklifi yükle')).toBeTruthy()
     expect(within(kutu()).getByText('Kaşeli ve imzalı PDF ya da fotoğraf.')).toBeTruthy()
-    expect(kutu().querySelector('input[type="file"]')).toBeNull()
-    fireEvent.click(within(kutu()).getByRole('button', { name: 'Dosya seç' }))
+    expect(within(kutu()).getByText('Dosya seç')).toBeTruthy()
+    const girdi = kutu().querySelector('input[type="file"]') as HTMLInputElement
+    expect(girdi).not.toBeNull()
+    expect(girdi.multiple).toBe(false)
+    const dosya = new File(['x'], 'teklif-imzali.pdf', { type: 'application/pdf' })
+    fireEvent.change(girdi, { target: { files: [dosya] } })
     expect(within(kutu()).getByRole('alert').textContent).toContain(KAPALI_UYARI)
+    expect(within(kutu()).queryByText('Yüklendi: teklif-imzali.pdf')).toBeNull()
     expect(fetchSahte).not.toHaveBeenCalled()
   })
 
