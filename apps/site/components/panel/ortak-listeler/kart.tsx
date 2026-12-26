@@ -25,6 +25,7 @@ const SATIR_STILI = {
 } as const
 const KUCUK_YAZI = { fontSize: 'var(--size-body-small)' } as const
 const SOLUK = { ...KUCUK_YAZI, color: 'hsl(var(--text-muted))' } as const
+const GIZLI_YAZI = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' } as const
 
 /** Ekleme formundaki kod alanının yer tutucu anahtarı: birimde `st.bi-yeni-yer`, öbürlerinde `ol.yer-<tür>`. */
 const kodYerTutucu = (tur: KartTuru): string => (tur === 'birim' ? 'st.bi-yeni-yer' : `ol.yer-${tur}`)
@@ -55,8 +56,10 @@ function Satir({ s, metin }: { s: SatirModeli; metin: OrtakMetni }): ReactNode {
       )}
       {/* Kullanım kaynağı olmayan liste (ödeme, teslim, para, proje türü): "0" ya da "Kullanılmıyor" YAZILMAZ (bilinmeyen sayı 0 değildir); prototipteki satır yerinde "Henüz açık değil" durur, ipucu `ol.kullanim-yok-ipucu`. */}
       {s.kullanim === null ? (
-        <span data-ol-kullanim="bilinmiyor" title={M('ol.kullanim-yok-ipucu')} style={{ flex: '0 0 auto', ...SOLUK }}>
-          {HAD}
+        // Telefonda uzun "Henüz açık değil" yazısı denetimleri kaydırıyordu: görünen yazı "–", hücre genişliği "Kullanılmıyor" yazısınınkiyle aynı (sabit en), ekran okuyucu metni ipucuyla aynı.
+        <span data-ol-kullanim="bilinmiyor" title={M('ol.kullanim-yok-ipucu')} style={{ flex: '0 0 auto', position: 'relative', minWidth: '11ch', ...SOLUK }}>
+          <span aria-hidden="true">–</span>
+          <span style={GIZLI_YAZI}>{M('ol.kullanim-yok-ipucu')}</span>
         </span>
       ) : (
         <span data-ol-kullanim="" style={{ flex: '0 0 auto', ...SOLUK }}>

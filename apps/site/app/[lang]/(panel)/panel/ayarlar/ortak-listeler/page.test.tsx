@@ -177,7 +177,9 @@ describe('Ortak listeler sayfası: kabuk ve kartlar', () => {
       const yerler = kart.querySelectorAll<HTMLElement>('[data-ol-satir] [data-ol-kullanim]')
       expect(yerler).toHaveLength(adet)
       for (const y of yerler) {
-        expect(y.textContent).toBe('Henüz açık değil')
+        expect(y.querySelector('[aria-hidden="true"]')?.textContent).toBe('–')
+        expect(y.textContent).toBe('–Kullanım sayısı henüz okunmuyor')
+        expect(y.textContent).not.toContain('Henüz açık değil')
         expect(y.getAttribute('title')).toBe('Kullanım sayısı henüz okunmuyor')
       }
       expect(kart.textContent).not.toContain('Kullanılmıyor')
