@@ -30,6 +30,7 @@ import { cerezBandiniAc } from './cerez-olayi'
 import { useGeriOku } from './geri-oku'
 import { KabukListeBaglam, ListePaneliBaglam } from './liste-saglayici'
 import { useMobil } from './mobil-mi'
+import { useOturumGorunumu } from './oturum-gorunumu-kancasi'
 import { useSatinAlKaydi } from './satin-al-kaydi'
 import { urunAgaci, yoldakiDugum } from './urun-agaci'
 
@@ -88,6 +89,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const liste = useContext(KabukListeBaglam)
   const sayac = liste ? liste.urunler.reduce((toplam, u) => toplam + u.adet, 0) : (bant.sayac ?? 0)
 
+  // Hesap simgesi: oturum çerezi tarayıcıda okunur (sunucu çıktısı insan simgesi, vitrin statik kalır); yalnız görünüm ipucudur, yetki vermez.
+  const oturum = useOturumGorunumu(bant.oturumAnahtari)
   const [menuKurulu, setMenuKurulu] = useState(false)
   const [menuAcik, setMenuAcik] = useState(false)
   const [agacAcik, setAgacAcik] = useState(false)
@@ -210,6 +213,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
     kip: bant.kip ?? ('teklif' as const),
     sayac,
     onMenu: menuAc,
+    girisYapildi: oturum !== null,
+    kullanici: oturum,
   }
 
   return (
@@ -321,6 +326,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           kip={bant.kip ?? 'teklif'}
           sayac={sayac}
           gizli={gizli}
+          {...(oturum === null ? {} : { hesapHarf: oturum.harf })}
           // Ana sayfa ve ürün ağacı işaretlenir; başka sayfada hiçbir sekme (`yardim` çubukta çizilmez).
           secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunSekmesiMi(sayfaYolu, [urunlerAdresi, bantAdresi(bant, 'markalar'), aramaAdresi, bantAdresi(bant, 'karsilastir'), bantAdresi(bant, 'uygulama-alanlari')]) ? 'urunler' : destekSayfasiMi(sayfaYolu, [bantAdresi(bant, 'iletisim')]) ? 'iletisim' : 'yardim'}
           // Hidrasyondan önce de sekmeler gerçek adrese gider; sonrasında `onSec` devralır.

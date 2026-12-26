@@ -62,6 +62,8 @@ export const trEk = {
   'hesap.cikis.kullanilamaz': 'Çıkış şu an kullanılamıyor.',
   'hesap.cikis.hata': 'Çıkış yapılamadı, tekrar deneyin.',
   'hesap.cikis.giris': 'Oturumunuz kapatıldı. Yeniden giriş yapmak için giriş bağlantısını kullanın.',
+  // Hesabım yan menüsünde yalnız panel yetkisi olana görünen satır (STS-142, Recep isteği; prototipte yok).
+  'hesap.yonetim-paneli': 'Yönetim paneli',
   // Ürün türü sayfası (URN-220): "n ürün" sayacının tekili; prototipte yalnız çoğul anahtar (`ds.n-seri`) var, EN'de "1 products" çıkıyordu.
   'tur.n-urun-1': '1 ürün',
   // Ürün kartı seri satırı "<seri adı> · <kısa tekil tür>" (URN-403, Recep kararı 25 Ara). Anahtar kategorinin kanonik kodudur; yalnız adı doğrulanan türler.
@@ -505,6 +507,7 @@ export const enEk = {
   'hesap.cikis.kullanilamaz': 'Sign-out is not available right now.',
   'hesap.cikis.hata': 'Could not sign out; try again.',
   'hesap.cikis.giris': 'You have been signed out. Use the sign-in link to sign in again.',
+  'hesap.yonetim-paneli': 'Admin panel',
   'tur.n-urun-1': '1 product',
   'tur.tekil.bathroom-toilet-fans': 'Bathroom Fan',
   'tur.tekil.axial-industrial-fans': 'Axial Fan',
