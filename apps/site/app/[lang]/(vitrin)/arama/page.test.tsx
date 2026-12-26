@@ -553,7 +553,7 @@ describe('model satırı eylemleri (AR-24, AR-25)', () => {
 })
 
 describe('sayfa aralıkları ve model kapsayıcısı (kabul turu D2: AR-15, AR-18, AR-19, AR-31)', () => {
-  it('AR-15: bölümler 24 px aralıklı tek sütun; başlık bloğu 760 px ve 8 px aralıklı, sayaç satır yüksekliği normal', async () => {
+  it('AR-15: bölümler 24 px aralıklı tek sütun; başlık bloğu 760 px ve 8 px aralıklı, sayaç satır yüksekliği 1,5 (prototip, 24 px)', async () => {
     await ciz('tr', { q: 'lineo' })
     const sutun = document.querySelector('main#icerik > div > div') as HTMLElement
     expect(sutun.style.gap).toBe('var(--bosluk-24)')
@@ -562,7 +562,7 @@ describe('sayfa aralıkları ve model kapsayıcısı (kabul turu D2: AR-15, AR-1
     expect(baslik.style.gap).toBe('var(--bosluk-8)')
     const sayac = [...baslik.querySelectorAll('p')].find((p) => /sonuç/.test(p.textContent ?? '')) as HTMLElement
     expect(sayac).toBeTruthy()
-    expect(sayac.style.lineHeight).toBe('normal')
+    expect(sayac.style.lineHeight).toBe('1.5')
   })
 
   it('AR-18/19: model satırları bordürlü tek kapsayıcıda bitişik (köşe 16, boşluk yok); bölüm başlık-gövde aralığı 10 px', async () => {

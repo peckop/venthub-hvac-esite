@@ -31,8 +31,8 @@ const BOLUM_DAR: CSSProperties = { ...BOLUM, gap: 'var(--bosluk-10)' }
 const ARAMA_SUTUNU: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)', minWidth: 0 }
 /** AR-15: başlık bloğu (kırıntı + h1 + sayaç + notlar) 760 px'le sınırlı, öğeler 8 px aralıkla (prototip `Arama.dc.html:17`). */
 const BASLIK_BLOGU: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', maxWidth: 760 }
-/** AR-15: sonuç sayacı prototipte satır yüksekliği normal (21 px), `PageTitle` altı 24,8 px değil. */
-const SAYAC: CSSProperties = { fontSize: 'var(--size-body)', lineHeight: 'normal', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }
+/** AR-15: sonuç sayacı prototipte `line-height:1.5` (16 px'te 24 px; URN-414 yayın ölçümü, önceki "normal" 20,9 px verdi). */
+const SAYAC: CSSProperties = { fontSize: 'var(--size-body)', lineHeight: 1.5, color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }
 /** AR-18/19: model satırları bordürlü tek kapsayıcıda bitişik durur (köşe 16, satırlar arası boşluk yok; prototip `Arama.dc.html:21`). */
 const MODEL_KAPSAYICISI: CSSProperties = {
   ...{ listStyle: 'none', margin: 0, padding: 0 },
