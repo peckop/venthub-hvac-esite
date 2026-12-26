@@ -252,8 +252,17 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                     </Bolum>
                   ) : null}
                   {farkSatirlari.length === 0 ? null : (
-                    <Bolum id="k-fark" baslik={doldur(s['ds.aile-fark'], { ad: veri.ad })} alt={doldur(s['ds.n-seri-yan-yana'], { n: String(veri.seriler.length) })}>
-                      <AileTablosu davranis={olcuVar || aksesuarVar ? 'sec' : 'ac'} kolonlar={kolonlar} satirlar={farkSatirlari} {...(olcuVar || aksesuarVar ? { seciliEtiket: s['ds.secili'] } : {})} dil={dil} />
+                    <Bolum id="k-fark" baslik={doldur(s['ds.aile-fark'], { ad: veri.ad })} baslikGovdede>
+                      {/* URN-410: prototip `fark` tablosu açılır satırın içinde (64 px "… ürünleri arasındaki fark · n ürün yan yana", açık gelir); başlığı tablo çizer, bölüm ikinci kez çizmez. */}
+                      <AileTablosu
+                        davranis={olcuVar || aksesuarVar ? 'sec' : 'ac'}
+                        kolonlar={kolonlar}
+                        satirlar={farkSatirlari}
+                        baslik={doldur(s['ds.aile-fark'], { ad: veri.ad })}
+                        altBaslik={doldur(s['ds.n-seri-yan-yana'], { n: String(veri.seriler.length) })}
+                        {...(olcuVar || aksesuarVar ? { seciliEtiket: s['ds.secili'] } : {})}
+                        dil={dil}
+                      />
                     </Bolum>
                   )}
                   {sesKartlari.length === 0 ? null : (
@@ -269,8 +278,8 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                   {olcuVar ? <AileSecimBolumu id="k-olculer" baslik={m.olculer} dugumler={olcuDugumleri} alt={detay.map((d) => d.olcu?.kaynak)} /> : null}
                   {aksesuarVar ? <AileSecimBolumu id="k-aksesuar" baslik={m.aksesuarlar} dugumler={aksesuarDugumleri} alt={detay.map((d) => d.kayit?.aksesuar?.kaynak)} /> : null}
                   {kiyasSatirlari.length === 0 ? null : (
-                    <Bolum id="k-serikiyas" baslik={s['ds.seri-kiyas']}>
-                      <AileTablosu davranis="ac" kolonlar={kolonlar} satirlar={kiyasSatirlari} not={s['ds.seri-kiyas-not']} dil={dil} />
+                    <Bolum id="k-serikiyas" baslik={s['ds.seri-kiyas']} alt={s['ds.seri-kiyas-not']}>
+                      <AileTablosu davranis="ac" kolonlar={kolonlar} satirlar={kiyasSatirlari} not={s['ds.seri-kiyas-not']} kartIci dil={dil} />
                     </Bolum>
                   )}
                   {sssVar && icerik !== null ? (

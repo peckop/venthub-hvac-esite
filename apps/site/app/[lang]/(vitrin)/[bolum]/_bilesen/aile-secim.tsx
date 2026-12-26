@@ -80,13 +80,19 @@ export interface AileTablosuProps {
   not?: string
   /** Seçili sütunun altındaki etiket ("seçili"); yalnız `sec` davranışında. */
   seciliEtiket?: string
+  /** Kart içi biçim (prototip `serikiyas`: kartIci): telefonda satır adı değerlerin ÜSTÜNDE, sütunlar yığılı (URN-410, 375'te ölçüldü). */
+  kartIci?: boolean
+  /** Verilirse tablo açılır satırın içinde durur (prototip `fark`: baslik + altBaslik, açık gelir); CompareTable 64 px satır + açık gövde çizer. */
+  baslik?: string
+  altBaslik?: string
   dil: 'tr' | 'en'
 }
 
-export function AileTablosu({ davranis, kolonlar, satirlar, not, seciliEtiket, dil }: AileTablosuProps) {
+export function AileTablosu({ davranis, kolonlar, satirlar, not, seciliEtiket, kartIci = false, baslik, altBaslik, dil }: AileTablosuProps) {
   const router = useRouter()
   const mobil = React.useContext(OlcuBaglam)
   const baglam = React.useContext(SecimBaglam)
+  const [acik, setAcik] = React.useState(true)
   const tablo: CompareTableSatir[] = satirlar.map((s) => ({ ad: s.ad, ...(s.birim === undefined ? {} : { birim: s.birim }), degerler: s.degerler }))
   const seciliSutun = davranis === 'sec' && baglam !== null
   return (
@@ -108,6 +114,8 @@ export function AileTablosu({ davranis, kolonlar, satirlar, not, seciliEtiket, d
       {...(seciliSutun ? { secili: baglam.secili, ...(seciliEtiket === undefined ? {} : { seciliEtiket }) } : {})}
       {...(not === undefined ? {} : { not })}
       mobil={mobil}
+      {...(kartIci ? { kartIci: true } : {})}
+      {...(baslik === undefined ? {} : { baslik, acik, onAcik: setAcik, ...(altBaslik === undefined ? {} : { altBaslik }) })}
       dil={dil === 'tr' ? 'TR' : 'EN'}
     />
   )

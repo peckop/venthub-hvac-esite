@@ -85,3 +85,20 @@ html[data-vh-son] [data-as-son-yer] {
     margin-bottom: calc(var(--bosluk-96) + var(--bosluk-56) + var(--bosluk-2));
   }
 }
+
+/* URN-410: prototip telefonda sayfanın yatay taşmasını keser (katalog.js 'vh-yatay-kirp': dokunmatik ya da genişlik <= 520). Seri ve aile sayfalarında DS ses
+ * kıyası (SoundCompare) 44 px'lik üçüncü sütuna 86 px yazı koyar ve sayfa 5 px yana kayıyordu (375'te ölçüldü); prototipte aynı taşma kesilir.
+ * Kaydırma kilidi (gövdeye overflow: hidden yazılınca) bozulmasın diye prototipteki iki istisna aynen taşındı. */
+@media (pointer: coarse), (max-width: 520px) {
+  html,
+  body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+  html:has(> body[style*='overflow: hidden']) {
+    overflow: hidden !important;
+  }
+  body[style*='overflow: hidden'] {
+    overflow: visible !important;
+  }
+}
