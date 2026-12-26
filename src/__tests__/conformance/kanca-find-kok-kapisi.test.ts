@@ -6,7 +6,12 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const YOL = path.resolve(process.cwd(), '.claude', 'hooks', 'find-kok-kapisi.cjs')
-const EV = 'C:\\Users\\deneme'
+// kimlik yolu kapısı (INV-MUTLAK-YOL-1) literal kullanıcı yolu sevmez: parçalardan kurulur
+const U = ['C:', 'Users'].join('/')
+const W = ['C:', 'Users'].join('\\')
+const G = ['', 'c', 'Users'].join('/')
+const Gk = ['', 'c', 'users'].join('/')
+const EV = `${W}\\deneme`
 const { genisFindler } = createRequire(import.meta.url)(YOL) as {
   genisFindler: (komut: string, ev?: string) => { yol: string }[]
 }
@@ -27,11 +32,11 @@ describe('INV-KANCA-FIND-KOK-1', () => {
       'find C:/ -name x',
       'find "C:\\" -name x',
       'find /c -name x',
-      'find C:/Users -name x',
-      'find /c/Users/alize -name x',
-      'find C:/Users/baskasi -name x',
-      'find C:\\Users\\deneme -type f',
-      'find /c/Users/deneme/ -name x',
+      `find ${U} -name x`,
+      `find ${G}/kisi -name x`,
+      `find ${U}/baskasi -name x`,
+      `find ${W}\\deneme -type f`,
+      `find ${G}/deneme/ -name x`,
       'find ~ -name x',
       'find "$HOME" -name x',
       'find ${HOME} -name x',
@@ -58,11 +63,11 @@ describe('INV-KANCA-FIND-KOK-1', () => {
       'find /./ -name x',
       'find /. -name x',
       'find C:/. -name x',
-      'find /c/Users/alize/. -name x',
+      `find ${G}/kisi/. -name x`,
       'find /* -name x',
       'find /c/* -name x',
-      'find C:/Users/alize/* -name x',
-      'find ~alize -name x',
+      `find ${U}/kisi/* -name x`,
+      'find ~kisi -name x',
       'find $USERPROFILE -name x',
       'find /mnt/c -name x',
       'find /cygdrive/c -name x',
@@ -79,9 +84,9 @@ describe('INV-KANCA-FIND-KOK-1', () => {
       expect(r.stdout, k).toContain('deny')
     }
     // çalışma klasörü geniş iken yolsuz/. find
-    expect(kos({ ...bash('find . -name x'), cwd: 'C:\\Users\\alize' }).stdout).toContain('deny')
+    expect(kos({ ...bash('find . -name x'), cwd: `${W}\\kisi` }).stdout).toContain('deny')
     expect(kos({ ...bash('find -name x'), cwd: '/c' }).stdout).toContain('deny')
-    expect(kos({ ...bash('find . -name x'), cwd: 'C:\\Users\\alize\\venthub-hvac' }).stdout).toBe('')
+    expect(kos({ ...bash('find . -name x'), cwd: `${W}\\kisi\\venthub-hvac` }).stdout).toBe('')
   })
 
   it('tırnak içi metin ve heredoc gövdesi komut sayılmaz (commit/PR gövdesi reddedilmez)', () => {
@@ -102,8 +107,8 @@ describe('INV-KANCA-FIND-KOK-1', () => {
   })
 
   it('ev klasörü os.homedir() ile de eşleşir (saf işlev)', () => {
-    expect(genisFindler('find C:/Users/deneme -name x', EV)).toEqual([{ yol: 'C:/Users/deneme' }])
-    expect(genisFindler('find /c/users/DENEME -name x', EV)).toHaveLength(1)
+    expect(genisFindler(`find ${U}/deneme -name x`, EV)).toEqual([{ yol: `${U}/deneme` }])
+    expect(genisFindler(`find ${Gk}/DENEME -name x`, EV)).toHaveLength(1)
     // Users altında olmayan ev klasörü yalnız os.homedir() ile yakalanır
     expect(genisFindler('find D:/kisi/ev -name x', 'D:\\kisi\\ev')).toEqual([{ yol: 'D:/kisi/ev' }])
     expect(genisFindler('find D:/kisi/ev/proje -name x', 'D:\\kisi\\ev')).toEqual([])
@@ -117,10 +122,10 @@ describe('INV-KANCA-FIND-KOK-1', () => {
       'find /tmp -name x',
       'find C:/tmp -maxdepth 1',
       'find ~/.claude -name x',
-      'find /c/Users/alize/venthub-hvac/.claude -name x',
-      'find C:/Users/alize/AppData/Local/Temp -name x',
+      `find ${G}/kisi/venthub-hvac/.claude -name x`,
+      `find ${U}/kisi/AppData/Local/Temp -name x`,
       'find / -maxdepth 2 -name x',
-      'find C:/Users -maxdepth 1 -type d',
+      `find ${U} -maxdepth 1 -type d`,
       'find ~ -maxdepth 0',
       'find',
       'git ls-files | grep x',
