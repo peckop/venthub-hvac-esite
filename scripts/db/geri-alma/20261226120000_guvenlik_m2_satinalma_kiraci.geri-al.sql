@@ -179,6 +179,7 @@ $$;
 -- sipariş kalemi INSERT: önce tablo düzeyi REVOKE kolon grant'lerini siler, sonra taban hâli
 revoke insert on table public.purchase_order_items from authenticated;
 grant insert on table public.purchase_order_items to authenticated;
+grant update on table public.purchase_order_items to authenticated;
 
 drop policy if exists purchase_order_items_admin_insert on public.purchase_order_items;
 create policy purchase_order_items_admin_insert on public.purchase_order_items for insert to authenticated

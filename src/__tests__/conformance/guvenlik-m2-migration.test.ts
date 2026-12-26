@@ -76,6 +76,17 @@ describe('INV-GUVENLIK-M2-1', () => {
     )
   })
 
+  it('purchase_order_items: istemci UPDATE geri çekilir; toplam sorgusu kiracılı; tablodaki tüm grant/revoke sırası beklenen', () => {
+    expect(/revoke update on table public\.purchase_order_items from authenticated;/i.test(s)).toBe(true)
+    expect(normal(govde)).toContain('where po_id = p_po_id and tenant_id = v_po.tenant_id;')
+    const ifadeler = [...s.matchAll(/\b(grant|revoke)\b[^;]*?on table public\.purchase_order_items[^;]*;/gi)].map((m) => normal(m[0]))
+    expect(ifadeler).toEqual([
+      'revoke insert on table public.purchase_order_items from authenticated;',
+      'grant insert (po_id, product_id, qty_ordered, unit_cost, currency, tax_rate) on table public.purchase_order_items to authenticated;',
+      'revoke update on table public.purchase_order_items from authenticated;',
+    ])
+  })
+
   it('purchase_order_items: tablo INSERT geri, kolon grant\'i tam altı sipariş kolonu', () => {
     expect(/revoke insert on table public\.purchase_order_items from authenticated;/i.test(s)).toBe(true)
     const kolonlar = /grant insert \(([^)]+)\) on table public\.purchase_order_items to authenticated;/i.exec(s)?.[1]
@@ -118,6 +129,9 @@ describe('INV-GUVENLIK-M2-1', () => {
     const gy = yorumsuz(g)
     expect(/revoke insert on table public\.purchase_order_items from authenticated;\s*grant insert on table public\.purchase_order_items to authenticated;/i.test(gy)).toBe(true)
     expect(/create policy purchase_order_items_admin_insert/i.test(gy)).toBe(true)
+    expect(normal(gy)).toContain('with check ( tenant_id = (select public.jwt_tenant_id()) and (select public.is_admin_user()) );'.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')'))
+    expect(/grant update on table public\.purchase_order_items to authenticated;/i.test(gy)).toBe(true)
+    expect(/security definer/i.test(gy) && /set "?search_path"? to 'pg_catalog, public'/i.test(gy)).toBe(true)
   })
 
   describe('sabotaj kolları', () => {

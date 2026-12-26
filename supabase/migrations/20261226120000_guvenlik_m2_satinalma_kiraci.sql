@@ -187,7 +187,7 @@ begin
   select sum(qty_ordered), sum(qty_received)
     into v_total_ordered, v_total_received
   from public.purchase_order_items
-  where po_id = p_po_id;
+  where po_id = p_po_id and tenant_id = v_po.tenant_id;
 
   v_new_status := case when v_total_received >= v_total_ordered then 'received' else 'partially_received' end;
 
@@ -209,6 +209,9 @@ $$;
 revoke insert on table public.purchase_order_items from authenticated;
 grant insert (po_id, product_id, qty_ordered, unit_cost, currency, tax_rate) on table public.purchase_order_items to authenticated;
 
+-- 2b) UPDATE de istemciden çekilir: qty_received, po_id, product_id, tenant_id kolonları istemciden yazılamaz (kabul yalnız process_goods_receipt, DEFINER)
+revoke update on table public.purchase_order_items from authenticated;
+
 -- 3) insert politikası: ürün ve sipariş kiracı koşulu (select sarmalı: INV-RLS-SARMA-1)
 drop policy if exists purchase_order_items_admin_insert on public.purchase_order_items;
 create policy purchase_order_items_admin_insert on public.purchase_order_items for insert to authenticated
@@ -224,7 +227,10 @@ do $kontrol$
 declare
   v_def text := pg_get_functiondef('public.process_goods_receipt(uuid, text, jsonb, text)'::regprocedure);
 begin
-  if position('product not in PO tenant' in v_def) = 0 or position('tenant_id = v_po.tenant_id' in v_def) = 0
+  if position('product not in PO tenant' in v_def) = 0
+     or v_def !~ 'where id = v_line\.product_id\s+and tenant_id = v_po\.tenant_id'
+     or position('v_rows <> 1' in v_def) = 0
+     or position('where po_id = p_po_id and tenant_id = v_po.tenant_id' in v_def) = 0
      or position('(v_po.tenant_id, v_line.product_id' in v_def) = 0 then
     raise exception 'M2: process_goods_receipt kiracı kapısı yok';
   end if;
@@ -234,6 +240,11 @@ begin
   if not has_function_privilege('authenticated', 'public.process_goods_receipt(uuid, text, jsonb, text)', 'EXECUTE')
      or has_function_privilege('anon', 'public.process_goods_receipt(uuid, text, jsonb, text)', 'EXECUTE') then
     raise exception 'M2: process_goods_receipt EXECUTE yetkisi beklenenden farklı';
+  end if;
+  if has_table_privilege('authenticated', 'public.purchase_order_items', 'UPDATE')
+     or exists (select 1 from pg_attribute a where a.attrelid = 'public.purchase_order_items'::regclass and a.attnum > 0 and not a.attisdropped
+                and has_column_privilege('authenticated', 'public.purchase_order_items', a.attname, 'UPDATE')) then
+    raise exception 'M2: purchase_order_items istemci UPDATE yetkisi açık';
   end if;
   if has_table_privilege('authenticated', 'public.purchase_order_items', 'INSERT') then
     raise exception 'M2: purchase_order_items tablo INSERT hâlâ açık';
@@ -256,6 +267,7 @@ begin
     where p.polrelid = 'public.purchase_order_items'::regclass and p.polname = 'purchase_order_items_admin_insert'
       and p.polcmd = 'a' and p.polroles = array['authenticated'::regrole]::oid[]
       and pg_get_expr(p.polwithcheck, p.polrelid) ~ 'jwt_tenant_id'
+      and pg_get_expr(p.polwithcheck, p.polrelid) ~ 'is_admin_user'
       and pg_get_expr(p.polwithcheck, p.polrelid) ~ 'products'
       and pg_get_expr(p.polwithcheck, p.polrelid) ~ 'purchase_orders'
   ) then
