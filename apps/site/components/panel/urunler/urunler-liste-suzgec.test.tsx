@@ -35,7 +35,7 @@ const satir = (ek: Partial<UrunSatiri> = {}): UrunSatiri => ({
   kdvOrani: 20, gorselSayisi: 1, stokAdedi: 4, fiyat: null, ...ek,
 })
 
-function ciz(ek: { agac?: KategoriAgaci | null; sorgu?: string; satirlar?: UrunSatiri[]; turAdlari?: Readonly<Record<string, { tr: string; en: string | null }>>; durumMetni?: string; dil?: 'tr' | 'en' } = {}) {
+function ciz(ek: { agac?: KategoriAgaci | null; sorgu?: string; satirlar?: UrunSatiri[]; turAdlari?: Readonly<Record<string, { tr: string; en: string | null }>>; aileKodlari?: Readonly<Record<string, string>>; durumMetni?: string; dil?: 'tr' | 'en' } = {}) {
   return render(
     <UrunlerListe
       durum="tamam"
@@ -50,6 +50,7 @@ function ciz(ek: { agac?: KategoriAgaci | null; sorgu?: string; satirlar?: UrunS
       metin={metin(ek.dil ?? 'tr')}
       agac={ek.agac}
       turAdlari={ek.turAdlari}
+      aileKodlari={ek.aileKodlari}
       durumMetni={ek.durumMetni}
       seviyeAdresleri={{ seri: '/tr/panel/urunler?seviye=seri', model: '/tr/panel/urunler' }}
     />,
@@ -163,6 +164,26 @@ describe('Ürünler listesi: Tür adı (seriden), sütun genişlikleri, model ad
     ciz({ satirlar })
     expect(within(screen.getByRole('table')).queryByText('Aksiyel Fan')).toBeNull()
     expect(within(screen.getByRole('table')).getAllByText('Henüz açık değil').length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('URN-416: RPC tür vermediğinde (alt türü olmayan kategori) serinin kategorisi Tür olarak yazılır; RPC türü varsa o kazanır', () => {
+    const satirlar = [satir({ id: 'a', aileId: SERI, turAdTr: null, turAdEn: null, grupAdTr: 'Korozyona ve Aside Dayanıklı Fanlar' })]
+    ciz({ satirlar, turAdlari: { [SERI]: { tr: 'Korozyona ve Aside Dayanıklı Fanlar', en: null } } })
+    expect(within(screen.getByRole('table')).getByText('Korozyona ve Aside Dayanıklı Fanlar')).toBeTruthy()
+    cleanup()
+    ciz({ satirlar: [satir({ id: 'b', aileId: SERI, turAdTr: 'RPC Türü' })], turAdlari: { [SERI]: { tr: 'Yedek Tür', en: null } } })
+    expect(within(screen.getByRole('table')).getByText('RPC Türü')).toBeTruthy()
+    expect(within(screen.getByRole('table')).queryByText('Yedek Tür')).toBeNull()
+  })
+
+  it('URN-416: model adı vitrindeki marka ön ekiyle (aile koduna göre; "SEAT 15 · 1400 d/dk"), aile kodu bilinmiyorsa ham ad', () => {
+    const satirlar = [satir({ id: 'a', adTr: '15 · 1400 d/dk · 0,18 kW · 380V', aileId: SERI, markaAd: 'SEAT' })]
+    ciz({ satirlar, aileKodlari: { [SERI]: 'seat-serisi' } })
+    expect(within(screen.getByRole('table')).getAllByText(/^SEAT 15 · 1400 d\/dk/).length).toBeGreaterThan(0)
+    cleanup()
+    ciz({ satirlar })
+    expect(within(screen.getByRole('table')).getAllByText(/^15 · 1400 d\/dk/).length).toBeGreaterThan(0)
+    expect(within(screen.getByRole('table')).queryByText(/^SEAT 15/)).toBeNull()
   })
 
   it('sütun genişlikleri prototip jetonlarıyla (Seri, Tür orta; Durum rozet; Fiyat tutar); Model sütunu artan genişliği paylaşır (esnek değil)', () => {

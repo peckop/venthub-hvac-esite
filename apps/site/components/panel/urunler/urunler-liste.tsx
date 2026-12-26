@@ -8,6 +8,7 @@ import type { DataTableHucre } from '@/components/ds/data/DataTable'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { type ListeBakisi, type ListeEylemi, type ListeSutunu,SunucuListe } from '@/components/panel/liste'
+import { modelListeAdlari } from '@/lib/katalog/sayfa/marka-on-eki'
 import { urunKartiAdresi } from '@/lib/panel/adres'
 import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
 import { type KategoriAgaci, suzgecDegistir, type SuzgecAlani } from '@/lib/panel/urunler/agac'
@@ -59,6 +60,11 @@ export interface UrunlerListeProps {
    * verilip seri sözlükte yoksa türü yoktur ("—"). RPC satırında tür alanı varsa o kazanır.
    */
   turAdlari?: Readonly<Record<string, TurAdi>>
+  /**
+   * Sayfadaki serilerin kodları (`turAdlariOku`): seri kimliği → `katalog_aile.kod`. Satır adı vitrindeki `modelListeAdlari` ile (marka ön eki aile koduna bağlıdır:
+   * "SEAT 15 · 1400 d/dk"); verilmezse ad ham gelir. Sıralama sunucuda ham ada göredir (RPC `m.ad_tr`), markalı ada göre sıra URN-409 migration'ıyla gelir.
+   */
+  aileKodlari?: Readonly<Record<string, string>>
   /** Alt yapışkan şeridin yazısı ("N model · N gizli · süzgeçte N"); sayılar okunamadıysa verilmez, şerit `{n} kayıt` yazar. */
   durumMetni?: string
   /**
@@ -74,7 +80,14 @@ const DURUM_ADI: Readonly<Record<UrunSatiri['durum'], string>> = { yayinda: 'pu.
 
 type Rozet = { ad: string; sinif?: 'nesnel' | 'hukum' | 'soluk' | 'tehlike' }
 
-const adiYaz = (k: UrunSatiri, dil: 'tr' | 'en'): string => (dil === 'en' ? (k.adEn ?? k.adTr) : k.adTr)
+/** Satır adı: vitrindeki `modelListeAdlari` (marka ön eki aile koduna bağlı, URN-245); aile kodu bilinmiyorsa ham ad. */
+const adiYaz = (k: UrunSatiri, dil: 'tr' | 'en', kodlar?: Readonly<Record<string, string>>): string => {
+  const ham = dil === 'en' ? (k.adEn ?? k.adTr) : k.adTr
+  const kod = k.aileId === null ? undefined : kodlar?.[k.aileId]
+  if (kod === undefined) return ham
+  const adlar = modelListeAdlari({ ad_tr: k.adTr, ad_en: k.adEn }, k.markaAd ?? undefined, kod)
+  return (dil === 'en' ? (adlar.en ?? adlar.tr) : adlar.tr) ?? ham
+}
 
 /** Boş katalog başlangıç kartları (UL-88, UR-15): başlık, açıklama ve düğme anahtarları (çakışan prototip anahtarları mevcut adlara bağlıdır). */
 const BASLANGIC_KARTLARI = [
@@ -119,8 +132,10 @@ export function UrunlerListe(p: UrunlerListeProps) {
   /** Tür adı: RPC satırında alan varsa o kazanır; yoksa sayfadaki serinin türü (`turAdlari`); o da okunamadıysa `undefined` ("Henüz açık değil"). */
   const turuYaz = (k: UrunSatiri): string | null | undefined => {
     const rpc = turAdiYaz(k, dil)
-    if (rpc !== undefined) return rpc
-    if (p.turAdlari === undefined) return undefined
+    // Alt türü olmayan kategori (Duman Egzoz, Korozyona Dayanıklı, Jet, Ex-Proof, Nem Alma: 317 model) RPC'de `tur_*` null döner, adı `grup_*`ta gelir; prototipte aynı kategori türdür.
+    // RPC boşsa serinin kategorisi (`turAdlari`, kademeden bağımsız) yedektir.
+    if (rpc !== undefined && rpc !== null) return rpc
+    if (p.turAdlari === undefined) return rpc
     const ad = k.aileId !== null && Object.hasOwn(p.turAdlari, k.aileId) ? p.turAdlari[k.aileId] : undefined
     return ad === undefined ? null : dil === 'en' ? (ad.en ?? ad.tr) : ad.tr
   }
@@ -131,13 +146,13 @@ export function UrunlerListe(p: UrunlerListeProps) {
       id: URUN_SIRA_AD,
       ad: M('pu.model'),
       siralanir: true,
-      metin: (k) => adiYaz(k, dil),
+      metin: (k) => adiYaz(k, dil, p.aileKodlari),
       // UL-10: küçük resim prototipteki yerinde; RPC `gorsel_url` (tam https) dönerse resim, dönmezse (bugünkü imza ya da modelin görseli yok) boş kutu.
       hucre: (k) => {
         const gorsel = gorselAdresiYaz(k)
         // Prototip: fotoğrafsız satırda yuva HİÇ çizilmez; fotoğraf var ama adresi okunamadıysa (örnek veri ya da eski imza) yer tutucu kutu kalır.
-        if (gorsel !== null) return { ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku, gorsel }
-        return k.gorselSayisi === 0 ? { ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku } : { ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku, gorselKutu: true }
+        if (gorsel !== null) return { ana: adiYaz(k, dil, p.aileKodlari), alt: k.modelKodu ?? k.sku, gorsel }
+        return k.gorselSayisi === 0 ? { ana: adiYaz(k, dil, p.aileKodlari), alt: k.modelKodu ?? k.sku } : { ana: adiYaz(k, dil, p.aileKodlari), alt: k.modelKodu ?? k.sku, gorselKutu: true }
       },
     },
     // Sütun genişlikleri prototipteki gibi jetonla verilir (içeriğe göre tablo: `tabloKalip`); Model sütunu esnek DEĞİL, artan genişliği öbür sütunlarla paylaşır.
@@ -203,7 +218,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
     const fiyat = fiyatYaz(k.fiyat, dil)
     const stok = stokYaz(k.stokAdedi, dil)
     return {
-      baslik: adiYaz(k, dil),
+      baslik: adiYaz(k, dil, p.aileKodlari),
       alt: [k.modelKodu ?? k.sku, k.aileAdTr].filter((x): x is string => x !== null && x !== '').join(' · '),
       // Boş özet satırı yerinde "Henüz açık değil" yazılır (H D-9): RecordPeek'in "–" gizlemesi uygulanmaz.
       ozet: [
