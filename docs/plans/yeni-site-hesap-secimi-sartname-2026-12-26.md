@@ -40,8 +40,8 @@ Panelde "Siteyi gör", sitede "Yönetim paneli" (STS-142) seçimden bağımsız 
 
 1. Kilit iletisi e-postanın kayıtlı olup olmadığını belli etmez: kayıtsız e-posta da aynı sayılır ve aynı ileti çıkar.
 2. Sayaç anahtarında e-posta düz metin durmaz; anahtar e-postanın özetidir (anahtarlı özet, HMAC; sır ortam değişkeninde).
-3. Başkasının kasıtlı kilitlemesine karşı, kilit sürerken **şifre sıfırlama yolu açık kalır** ve doğru şifre ya da kurtarma oturumu kilidi saymaz; başarılı giriş sayacı sıfırlar.
-4. Sayaç bellek içi ve süreç başınadır; bu sınır bilinen bir eksiktir ve plan MFA aşama 3 koşulu 6 ile birlikte ele alınır. `security-reviewer` bu maddeyi ayrıca okur.
+3. Başkasının kasıtlı kilitlemesine karşı, kilit sürerken **şifre sıfırlama yolu açık kalır**; başarılı şifre yenileme kilidi açar ve başarılı giriş sayacı sıfırlar. Netleştirme (bağımsız denetçi): kilit sürerken **doğru şifre de reddedilir** (aksi kilit işlevsiz kalırdı); "doğru şifre kilidi saymaz" ifadesi bunu değil, kilidi kuran sayaca doğru girişin hata olarak yazılmadığını anlatır. GoTrue'dan gelen 429 hata sayılmaz.
+4. Sayaç bellek içi ve süreç başınadır (çok kopyalı çalışmada sınır kopya sayısı kadar katlanır; 10.000 anahtar tavanı dolarsa tahliye edilen az hatalı girdiler sayaçtan düşer). Bu bilinen sınırdır; kalıcı paylaşımlı depo ayrı iştir. Kilit yalnız sitenin giriş eylemini korur: GoTrue'nun kendi giriş ucu doğrudan çağrılabilir; asıl kapanış ALT-472 aşama 3'tür (panelde `aal2`) ve Supabase tarafı hız sınırı ya da CAPTCHA. Kilitlenme olayı günlüğe e-posta ya da özet YAZILMADAN düşer. `security-reviewer` bu maddeyi okudu (ENGEL YOK).
 
 ## 3. Akış
 
