@@ -51,7 +51,8 @@ describe('adresler', () => {
     }
     expect(sayfaAdresi('tr', 'talepler')).toBe('/tr/panel/talepler')
     expect(sayfaAdresi('en', 'urunler')).toBe('/en/panel/urunler')
-    expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/plan/teklifler')
+    expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/teklifler')
+    expect(sayfaAdresi('en', 'siparisler')).toBe('/en/panel/plan/siparisler')
     expect(sayfaAdresi('tr', 'anasayfa')).toBe('/tr/panel/katalog-icerigi/ana-sayfa')
     expect(sayfaAdresi('en', 'rehberler')).toBe('/en/panel/katalog-icerigi/bilgi-merkezi')
   })
@@ -171,7 +172,8 @@ describe('ölçüm tabanı (TSR-257 ek): menü /panel-olcum altına gider, gerç
     expect(panelAdresi('tr')).toBe('/tr/panel')
     expect(panelAdresi('en', 'plan', 'mu-kasa')).toBe('/en/panel/plan/mu-kasa')
     expect(sayfaAdresi('tr', 'talepler')).toBe('/tr/panel/talepler')
-    expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/plan/teklifler')
+    expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/teklifler')
+    expect(sayfaAdresi('en', 'siparisler')).toBe('/en/panel/plan/siparisler')
   })
 
   it.each(['tr', 'en'] as const)('%s: Masa ve planın bütün yaprakları /panel-olcum altında; hiçbiri /panel/ gerçek adresine gitmez', (dil) => {

@@ -1,0 +1,114 @@
+import { LISTE_ANAHTARLARI, LISTE_ONEKLERI } from '@/components/panel/liste/metin'
+import { sozluk } from '@/i18n'
+import type { Dil } from '@/lib/dil'
+
+import { UI_DURUMLARI, durumAnahtari, type UiDurum } from './durum'
+import type { TeklifCsvMetni } from './csv'
+
+/**
+ * Panel › Satış › Teklifler sözlüğü (STS-141). Sayfa sunucu bileşenidir; istemciye YALNIZ bu anahtarlar gider (tam sözlük değil, kural 4).
+ * Üretilmiş sözlükte hazır olan her metin o anahtara bağlıdır (`SOZLUK_ANAHTARLARI`: prototip `tk.*`, `bl.*`, `pj.*`...). Yalnız karşılığı OLMAYAN metinler
+ * burada, kendi alanımızda, `tkl.*` adıyla durur (ortak `site-ek.ts`'e dokunulmaz; iki dilde birlikte, parite testi `metin.test.ts`'tedir).
+ */
+export const SOZLUK_ANAHTARLARI = [
+  'pn.teklifler', 'tk.yeni', 'kh.csv', 't.liste', 'pu.henuz-acik-degil', 'pu.yukleniyor', 'sy.goruntuleme-yok',
+  'tk.ozet', 'tk.gor-etiket', 'tk.gor-pano', 'tk.liste-bos-suzgec', 'bl.suzgec-temizle',
+  'tk.hz-baslik', 'tk.hz-tumu', 'tk.hz-acik', 'tk.hz-suresi', 'tk.hz-onay', 'tk.hz-siparise', 'tk.hz-dolacak', 'tk.hz-cevapsiz', 'tk.hz-kazanilan', 'tk.hz-kaybedilen', 'tk.hz-musterisiz', 'lt.gorunum-kaydet',
+  'tk.tt-tarih', 'tk.tt-tumu', 'tk.tt-c-tarih', 'tk.tt-doldu', 'tk.tt-kar', 'tk.tt-kalemler','tk.tt-onizleme',
+  'tk.pano-gun', 'tk.pano-gecti', 'tk.pano-gecikti', 'tk.pano-gecikti-cevapsiz', 'tk.pano-gecikti-gecerlilik', 'tk.pano-gecikti-surec', 'tk.pano-o-kar',
+  'tk.pano-kapali', 'tk.pano-n', 'tk.pano-kalem', 'tk.pano-musterisiz', 'tk.pano-cevapsiz-ipucu', 'tk.pano-pay', 'tk.pano-s-kar',
+  'so.s-kazanma', 'so.kisi-alt',
+  'pj.t-no', 'pj.t-cari', 'pj.t-durum', 'pj.t-tutar', 'pj.t-vergisiz', 'lc.kdv', 'pj.t-tarih', 'pj.t-sorumlu', 'pj.t-revizyon', 'pj.proje', 'pj.t-teslim',
+  'ta.gecerlilik_t', 'lc.musteri-ref', 'tk.genel', 'tk.satirlar', 'pn.ac',
+  'bl.e-gonder', 'bl.e-kabul', 'bl.e-siparise', 'bl.e-revize', 'bl.e-kayip', 'bl.e-iptal', 'tk.sil',
+  ...UI_DURUMLARI.filter((d) => d !== 'is_emrine_dondu').map(durumAnahtari),
+] as const
+
+const YEREL = {
+  tr: {
+    'tkl.alt': 'Her teklif tek satır, son revizyonuyla. Satıra basınca hızlı bakış açılır.',
+    'tkl.bos': 'Henüz teklif yok.',
+    'tkl.okunamadi': 'Teklifler okunamadı. Liste boş değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
+    'tkl.kesildi': 'En yeni {n} teklif gösteriliyor; daha eskileri bu listede yok.',
+    'tkl.kaynak': 'Kaynak',
+    'tkl.kaynak-site': 'Site',
+    'tkl.cip-kaldir': 'Süzgeci kaldır',
+    'tkl.sayac-toplam': 'Toplam {t}',
+    'tkl.sayac-yok': 'Yok',
+    'tkl.sayac-grup': 'İşi bekleyen teklifler',
+    'tkl.csv-not': 'KVKK: Bu dosya müşteri adı (kişisel veri) içerir. Yalnız yetkili satış işleri için kullanın ve paylaşmayın. E-posta ve telefon dosyaya konmaz.',
+    'tkl.csv-indi': 'CSV indirildi: {n} teklif.',
+    'tkl.csv-kesildi': 'Dosyaya en yeni {n} teklif girdi.',
+    'tkl.csv-hata-iz': 'Denetim izi yazılamadı; dosya verilmedi. Biraz sonra yeniden deneyin.',
+    'tkl.csv-hata': 'Dosya hazırlanamadı. Biraz sonra yeniden deneyin.',
+    'tkl.csv-yetkisiz': 'Bu dosyayı indirme yetkiniz yok.',
+    'tkl.csv-ag': 'Bağlantı kesildi; dosya indirilmedi.',
+    'tkl.acik-degil-not': 'Yazan işlemler bu ekranda henüz açık değil; liste yalnız okunur.',
+    'tkl.musteri': 'Müşteri',
+    'tkl.para': 'Para birimi',
+    'tkl.d-is_emrine_dondu': 'İş emrine döndü',
+    'tkl.gor-takvim': 'Takvim',
+  },
+  en: {
+    'tkl.alt': 'Each quote is one row, at its latest revision. Press a row for a quick look.',
+    'tkl.bos': 'No quotes yet.',
+    'tkl.okunamadi': 'Quotes could not be read. The list is not empty, the read failed; try again shortly.',
+    'tkl.kesildi': 'Showing the newest {n} quotes; older ones are not in this list.',
+    'tkl.kaynak': 'Source',
+    'tkl.kaynak-site': 'Site',
+    'tkl.cip-kaldir': 'Remove filter',
+    'tkl.sayac-toplam': 'Total {t}',
+    'tkl.sayac-yok': 'None',
+    'tkl.sayac-grup': 'Quotes waiting on you',
+    'tkl.csv-not': 'KVKK: This file contains customer names (personal data). Use it only for authorised sales work and do not share it. E-mail and phone are not included.',
+    'tkl.csv-indi': 'CSV downloaded: {n} quotes.',
+    'tkl.csv-kesildi': 'The file contains the newest {n} quotes.',
+    'tkl.csv-hata-iz': 'The audit record could not be written; no file was provided. Try again shortly.',
+    'tkl.csv-hata': 'The file could not be prepared. Try again shortly.',
+    'tkl.csv-yetkisiz': 'You do not have permission to download this file.',
+    'tkl.csv-ag': 'Connection lost; the file was not downloaded.',
+    'tkl.acik-degil-not': 'Actions that write are not open on this screen yet; the list is read-only.',
+    'tkl.musteri': 'Customer',
+    'tkl.para': 'Currency',
+    'tkl.d-is_emrine_dondu': 'Converted to work order',
+    'tkl.gor-takvim': 'Calendar',
+  },
+} as const satisfies Record<Dil, Record<string, string>>
+
+export const YEREL_ANAHTARLAR = Object.keys(YEREL.tr)
+export const YEREL_METINLER = YEREL
+
+export type TeklifMetni = Readonly<Record<string, string>>
+
+/** SUNUCU: istemciye giden sözlük parçası yalnız bu ekranın anahtarlarıdır, tam sözlük değil. Eksik sabit anahtar sessizce boş kalmaz (hata). */
+export function teklifMetniDilden(dil: Dil): TeklifMetni {
+  const kaynak: Readonly<Record<string, string>> = sozluk(dil)
+  const metin: Record<string, string> = {}
+  for (const a of SOZLUK_ANAHTARLARI) {
+    const deger = kaynak[a]
+    if (deger === undefined || deger === '') throw new Error(`teklif metni: sözlük anahtarı eksik: ${a}`)
+    metin[a] = deger
+  }
+  // Panel liste kalıbının kendi anahtarları (TSR-258) ve DS önekleri (DataTable, ListToolbar, Panel).
+  for (const a of LISTE_ANAHTARLARI) metin[a] = kaynak[a] ?? metin[a] ?? ''
+  for (const [a, d] of Object.entries(kaynak)) if (LISTE_ONEKLERI.some((o) => a.startsWith(o))) metin[a] = d
+  Object.assign(metin, YEREL[dil])
+  return metin
+}
+
+export function csvMetniDilden(dil: Dil): TeklifCsvMetni {
+  const m = teklifMetniDilden(dil)
+  return {
+    no: m['pj.t-no'] ?? '',
+    revizyon: m['pj.t-revizyon'] ?? '',
+    musteri: m['tkl.musteri'] ?? '',
+    durum: m['pj.t-durum'] ?? '',
+    genel: m['pj.t-tutar'] ?? '',
+    vergisiz: m['pj.t-vergisiz'] ?? '',
+    para: m['tkl.para'] ?? '',
+    gecerlilik: m['ta.gecerlilik_t'] ?? '',
+    tarih: m['pj.t-tarih'] ?? '',
+    kvkkNotu: m['tkl.csv-not'] ?? '',
+    durumAdi: (d: UiDurum) => m[durumAnahtari(d)] ?? d,
+  }
+}

@@ -1,0 +1,233 @@
+import { describe, expect, it } from 'vitest'
+
+import type { UiDurum } from './durum'
+import {
+  acikSayisi,
+  bugunGunu,
+  CEVAP_GUN,
+  durumPayi,
+  durumSayilari,
+  gecikmeNedeni,
+  gunFarki,
+  gunuOku,
+  HEP_SIFIR,
+  HIZLI_KAPALI,
+  hizliCoz,
+  hizliSayilari,
+  hizliUyar,
+  kazanmaOrani,
+  panoSutunlari,
+  paraToplami,
+  revizyonEtiketi,
+  siteKaynagiMi,
+  suzgeceUyanlar,
+  tutarYazisi,
+} from './gorunum'
+import type { TeklifKaydi } from './okuma'
+
+const BUGUN = '2026-12-26'
+
+const T = (durum: UiDurum, ek: Partial<TeklifKaydi> = {}): TeklifKaydi => ({
+  id: `id-${Math.random()}`,
+  no: 'TK-1',
+  revizyon: 1,
+  durum,
+  kaynak: 'pdp',
+  musteri: 'Örnek',
+  para: 'TRY',
+  vergisiz: 100,
+  genel: 120,
+  gecerlilik: null,
+  gonderim: null,
+  olusturma: '2026-12-20T10:00:00Z',
+  siparisBagli: false,
+  projeBagli: false,
+  kalemler: [],
+  ...ek,
+})
+
+describe('gün hesapları', () => {
+  it('işletme günü İstanbul saatine göredir (UTC gece yarısına yakın)', () => {
+    expect(bugunGunu(new Date('2026-12-25T21:30:00Z'))).toBe('2026-12-26')
+    expect(bugunGunu(new Date('2026-12-26T20:59:00Z'))).toBe('2026-12-26')
+  })
+  it('gunFarki: gelecek pozitif, geçmiş negatif, geçersiz null', () => {
+    expect(gunFarki('2026-12-30', BUGUN)).toBe(4)
+    expect(gunFarki('2026-12-20', BUGUN)).toBe(-6)
+    expect(gunFarki('2026-12-26', BUGUN)).toBe(0)
+    expect(gunFarki(null, BUGUN)).toBeNull()
+    expect(gunFarki('yarın', BUGUN)).toBeNull()
+  })
+  it('gunuOku: zaman damgası işletme gününe çevrilir, bozuk null', () => {
+    expect(gunuOku('2026-12-25T22:00:00Z')).toBe('2026-12-26')
+    expect(gunuOku('x')).toBeNull()
+    expect(gunuOku(null)).toBeNull()
+  })
+})
+
+describe('hızlı görünümler (prototip kümeleri, canlı durumlarla)', () => {
+  it('açık = taslak + gönderildi + kabul (özet satırı sayısı ile aynı)', () => {
+    const liste = [T('taslak'), T('gonderildi'), T('kabul'), T('siparise_dondu'), T('kayip'), T('suresi_doldu'), T('iptal'), T('talep')]
+    expect(liste.filter((t) => hizliUyar('acik', t, BUGUN))).toHaveLength(3)
+    expect(acikSayisi(liste)).toBe(3)
+  })
+
+  it('süresi doldu: süresi_doldu durumu ya da geçerliliği geçmiş taslak/gönderildi; kabul geçerlilik geçse de değil', () => {
+    expect(hizliUyar('suresi', T('suresi_doldu'), BUGUN)).toBe(true)
+    expect(hizliUyar('suresi', T('gonderildi', { gecerlilik: '2026-12-25' }), BUGUN)).toBe(true)
+    expect(hizliUyar('suresi', T('taslak', { gecerlilik: '2026-12-01' }), BUGUN)).toBe(true)
+    expect(hizliUyar('suresi', T('gonderildi', { gecerlilik: '2026-12-26' }), BUGUN)).toBe(false)
+    expect(hizliUyar('suresi', T('kabul', { gecerlilik: '2026-12-01' }), BUGUN)).toBe(false)
+    expect(hizliUyar('suresi', T('gonderildi', { gecerlilik: null }), BUGUN)).toBe(false)
+  })
+
+  it('süresi dolacak: bugün dahil yedi gün; sekizinci gün ve geçmiş değil; yalnız taslak/gönderildi', () => {
+    expect(hizliUyar('dolacak', T('gonderildi', { gecerlilik: '2026-12-26' }), BUGUN)).toBe(true)
+    expect(hizliUyar('dolacak', T('gonderildi', { gecerlilik: '2027-01-02' }), BUGUN)).toBe(true)
+    expect(hizliUyar('dolacak', T('gonderildi', { gecerlilik: '2027-01-03' }), BUGUN)).toBe(false)
+    expect(hizliUyar('dolacak', T('gonderildi', { gecerlilik: '2026-12-25' }), BUGUN)).toBe(false)
+    expect(hizliUyar('dolacak', T('kabul', { gecerlilik: '2026-12-28' }), BUGUN)).toBe(false)
+  })
+
+  it('cevapsız: gönderildi ve gönderimi yedi günden eski; tam yedi gün değil; gönderim yoksa oluşturma günü; başka durum değil', () => {
+    expect(CEVAP_GUN).toBe(7)
+    expect(hizliUyar('cevapsiz', T('gonderildi', { gonderim: '2026-12-18T09:00:00Z' }), BUGUN)).toBe(true)
+    expect(hizliUyar('cevapsiz', T('gonderildi', { gonderim: '2026-12-19T09:00:00Z' }), BUGUN)).toBe(false)
+    expect(hizliUyar('cevapsiz', T('gonderildi', { gonderim: null, olusturma: '2026-12-01T09:00:00Z' }), BUGUN)).toBe(true)
+    expect(hizliUyar('cevapsiz', T('kabul', { gonderim: '2026-12-01T09:00:00Z' }), BUGUN)).toBe(false)
+  })
+
+  it('siparişe çevrilecek: kabul ve siparişe bağsız', () => {
+    expect(hizliUyar('siparise', T('kabul'), BUGUN)).toBe(true)
+    expect(hizliUyar('siparise', T('kabul', { siparisBagli: true }), BUGUN)).toBe(false)
+    expect(hizliUyar('siparise', T('siparise_dondu'), BUGUN)).toBe(false)
+  })
+
+  it('kazanılan = kabul + siparişe döndü; kaybedilen = reddedildi + süresi doldu (iptal değil)', () => {
+    const k = (d: UiDurum): boolean => hizliUyar('kazanilan', T(d), BUGUN)
+    const y = (d: UiDurum): boolean => hizliUyar('kaybedilen', T(d), BUGUN)
+    expect([k('kabul'), k('siparise_dondu'), k('gonderildi'), k('kayip')]).toEqual([true, true, false, false])
+    expect([y('kayip'), y('suresi_doldu'), y('iptal'), y('kabul')]).toEqual([true, true, false, false])
+  })
+
+  it('onay bekleyen: canlıda yok, sayı 0 ve görünüm kapalı işaretli; tümü her kaydı alır', () => {
+    const liste = [T('taslak'), T('gonderildi')]
+    expect(hizliSayilari(liste, BUGUN).onay).toBe(0)
+    expect(HIZLI_KAPALI).toEqual(['onay'])
+    expect(hizliSayilari(liste, BUGUN)['']).toBe(2)
+    expect(liste.every((t) => hizliUyar('', t, BUGUN))).toBe(true)
+  })
+
+  it('hizliCoz: tanınmayan, çift ve yok değer tümü; adres değeri aynen', () => {
+    expect(hizliCoz('dolacak')).toBe('dolacak')
+    expect(hizliCoz(['cevapsiz', 'acik'])).toBe('cevapsiz')
+    expect(hizliCoz('*')).toBe('')
+    expect(hizliCoz('benim')).toBe('')
+    expect(hizliCoz(undefined)).toBe('')
+  })
+})
+
+describe('kaynak süzgeci (OPS kararı 4)', () => {
+  it('site = pdp, cart, project; tanınmayan kaynak girmez', () => {
+    expect(['pdp', 'cart', 'project'].every(siteKaynagiMi)).toBe(true)
+    expect(['site', 'admin', '', 'PDP'].some(siteKaynagiMi)).toBe(false)
+    const liste = [T('taslak', { kaynak: 'pdp' }), T('taslak', { kaynak: 'cart' }), T('taslak', { kaynak: 'project' }), T('taslak', { kaynak: 'bilinmeyen' })]
+    expect(suzgeceUyanlar(liste, '', true, BUGUN)).toHaveLength(3)
+    expect(suzgeceUyanlar(liste, '', false, BUGUN)).toHaveLength(4)
+  })
+})
+
+describe('kazanma oranı (belge.js:282-291; elle hesaplanmış sabitler)', () => {
+  it('2 kazanılan / (2 kazanılan + 1 kayıp + 1 süresi dolan) = %50,0', () => {
+    expect(kazanmaOrani([T('kabul'), T('siparise_dondu'), T('kayip'), T('suresi_doldu'), T('taslak'), T('iptal')])).toBe(50)
+  })
+  it('tek ondalık: 1 / 3 = %33,3; 2 / 3 = %66,7', () => {
+    expect(kazanmaOrani([T('kabul'), T('kayip'), T('kayip')])).toBe(33.3)
+    expect(kazanmaOrani([T('kabul'), T('kabul'), T('kayip')])).toBe(66.7)
+  })
+  it('payda 0 ise null ("—"); açık ve iptal teklifler girmez', () => {
+    expect(kazanmaOrani([T('taslak'), T('gonderildi'), T('iptal')])).toBeNull()
+    expect(kazanmaOrani([])).toBeNull()
+  })
+})
+
+describe('para toplamı', () => {
+  it('tek para biriminde ve tüm tutarlar biliniyorsa toplanır', () => {
+    expect(paraToplami([T('kabul', { genel: 120 }), T('kabul', { genel: 80.5 })])).toEqual({ para: 'TRY', toplam: 200.5 })
+  })
+  it('karışık para birimi, tutarı olmayan teklif ya da boş liste toplanmaz (null)', () => {
+    expect(paraToplami([T('kabul', { para: 'TRY' }), T('kabul', { para: 'EUR' })])).toBeNull()
+    expect(paraToplami([T('kabul', { genel: 120 }), T('kabul', { genel: null })])).toBeNull()
+    expect(paraToplami([])).toBeNull()
+    expect(paraToplami([T('kabul', { para: null })])).toBeNull()
+  })
+})
+
+describe('müşterisiz hızlı görünümü (prototip: numarasız, müşterisiz, bağsız)', () => {
+  it('yalnız numarası, müşterisi, siparişi ve projesi olmayan taslak uyar', () => {
+    const bos = T('taslak', { no: null, musteri: '' })
+    expect(hizliUyar('musterisiz', bos, BUGUN)).toBe(true)
+    expect(hizliUyar('musterisiz', T('taslak', { no: null, musteri: 'Ali' }), BUGUN)).toBe(false)
+    expect(hizliUyar('musterisiz', T('taslak', { no: 'TK-1', musteri: '' }), BUGUN)).toBe(false)
+    expect(hizliUyar('musterisiz', T('taslak', { no: null, musteri: '', projeBagli: true }), BUGUN)).toBe(false)
+    expect(hizliSayilari([bos, T('kabul')], BUGUN).musterisiz).toBe(1)
+  })
+})
+
+describe('durum payı çubuğu (prototip anaT; elle hesaplanmış)', () => {
+  const D = ['taslak', 'gonderildi', 'kabul'] as const
+  it('açık durumların tutar payı: 100 / 300 / 600 → %10, %30, %60', () => {
+    const pay = durumPayi([T('taslak', { genel: 100 }), T('gonderildi', { genel: 100 }), T('gonderildi', { genel: 200 }), T('kabul', { genel: 600 })], D)
+    expect(pay.map((p) => [p.durum, p.oran])).toEqual([['taslak', 10], ['gonderildi', 30], ['kabul', 60]])
+  })
+  it('kapalı durumlar paya girmez; tutarı olmayan teklif ya da karışık para çubuğu çizdirmez (boş)', () => {
+    expect(durumPayi([T('kayip', { genel: 900 }), T('kabul', { genel: 100 })], D).map((p) => p.oran)).toEqual([100])
+    expect(durumPayi([T('kabul', { genel: null }), T('taslak', { genel: 50 })], D)).toEqual([])
+    expect(durumPayi([T('kabul', { para: 'EUR' }), T('taslak', { para: 'TRY' })], D)).toEqual([])
+    expect(durumPayi([], D)).toEqual([])
+  })
+})
+
+describe('pano sütunları', () => {
+  it('kayıt yokken: taslak, onay bekliyor (0), gönderildi, kabul, siparişe döndü; kapalı: kayıp, iptal, süresi doldu', () => {
+    expect(panoSutunlari([])).toEqual({ acik: ['taslak', 'onay_bekliyor', 'gonderildi', 'kabul', 'siparise_dondu'], kapali: ['kayip', 'iptal', 'suresi_doldu'] })
+  })
+  it('talep, kısmen siparişte ve iş emrine döndü yalnız kayıt varsa çizilir', () => {
+    expect(panoSutunlari([T('talep')]).acik[0]).toBe('talep')
+    expect(panoSutunlari([T('kismi_siparis')]).acik).toContain('kismi_siparis')
+    expect(panoSutunlari([T('is_emrine_dondu')]).acik).toContain('is_emrine_dondu')
+  })
+})
+
+describe('gecikme', () => {
+  it('geçerliliği dolan gönderildi: gecerlilik; kabul: süreç; taslak/siparişe dönen/kayıp/iptal gecikmez', () => {
+    expect(gecikmeNedeni(T('gonderildi', { gecerlilik: '2026-12-20' }), BUGUN)).toBe('gecerlilik')
+    expect(gecikmeNedeni(T('kabul', { gecerlilik: '2026-12-20' }), BUGUN)).toBe('surec')
+    for (const d of ['taslak', 'siparise_dondu', 'kayip', 'iptal'] as const) expect(gecikmeNedeni(T(d, { gecerlilik: '2026-12-20' }), BUGUN)).toBeNull()
+  })
+  it('cevapsız gönderildi: cevapsiz', () => {
+    expect(gecikmeNedeni(T('gonderildi', { gonderim: '2026-12-01T09:00:00Z', gecerlilik: '2027-02-01' }), BUGUN)).toBe('cevapsiz')
+  })
+})
+
+describe('durum sayıları ve biçimler', () => {
+  it('durum süzgecinde canlıda olmayan üç durum 0 sayılıdır, eski sürüm yoktur', () => {
+    const sayilar = durumSayilari([T('taslak'), T('taslak'), T('kabul')])
+    expect(sayilar.get('taslak')).toBe(2)
+    expect(sayilar.get('kabul')).toBe(1)
+    for (const d of HEP_SIFIR) expect(sayilar.get(d)).toBe(0)
+    expect(sayilar.has('eski_surum')).toBe(false)
+    expect(sayilar.size).toBe(11)
+  })
+  it('revizyon R{revision_no}', () => {
+    expect(revizyonEtiketi(1)).toBe('R1')
+    expect(revizyonEtiketi(12)).toBe('R12')
+  })
+  it('tutar yazısı: para birimli, tanınmayan kod ve yok durumu', () => {
+    expect(tutarYazisi(1234.5, 'TRY', 'tr-TR').replace(/\s/g, ' ')).toMatch(/1\.234,50/)
+    expect(tutarYazisi(null, 'TRY', 'tr-TR')).toBe('—')
+    expect(tutarYazisi(Number.NaN, null, 'tr-TR')).toBe('—')
+    expect(tutarYazisi(10, 'ZZZZ', 'en-GB')).toBe('10.00 ZZZZ')
+    expect(tutarYazisi(10, null, 'en-GB')).toBe('10.00')
+  })
+})

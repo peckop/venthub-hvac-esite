@@ -1,0 +1,47 @@
+import { Suspense } from 'react'
+
+import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
+import { ListeSayfasi } from '@/components/panel/liste'
+import { BaslikEylemleri } from '@/components/panel/teklifler/baslik-eylemleri'
+import { TeklifListesi } from '@/components/panel/teklifler/teklif-listesi'
+import type { Dil } from '@/lib/dil'
+import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
+import type { DisaAktarSonucu } from '@/lib/panel/teklifler/disa-aktar'
+import { teklifMetniDilden } from '@/lib/panel/teklifler/metin'
+import { TEKLIF_SAYFA_SINIRI, type TeklifOkuma } from '@/lib/panel/teklifler/okuma'
+import type { TeklifSorgusu } from '@/lib/panel/teklifler/sorgu'
+
+/**
+ * Panel › Satış › Teklifler GÖVDESİ (STS-141; SALT OKUNUR). Okuma sonucu PARAMETREDİR: üretim sayfası oturumlu istemciyle okur (`teklifleriOku`), ölçüm yolu sabit örnek
+ * veriyle ve boş okumayla çağırır. Bu dosya kapı çağırmaz ve istemci kurmaz; kapı `page.tsx`'te ilk satırdır. "Kayıt yok" (`tamam`, boş liste), "yetkisiz" ve "okunamadı"
+ * AYRI durumlardır: okuma hatası boş liste gibi gösterilmez. CSV eylemi verilmezse (ölçüm yolu) düğme kapalı çizilir.
+ */
+export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, simdi }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; csvEylemi?: (dil: string) => Promise<DisaAktarSonucu>; simdi: Date }) {
+  const metin = teklifMetniDilden(lang)
+  return (
+    <ListeSayfasi baslik={metin['pn.teklifler'] ?? ''} alt={metin['tkl.alt']} baslikEylem={<BaslikEylemleri metin={metin} dil={lang} csvEylemi={csvEylemi} />}>
+      {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
+      <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
+        <TeklifVerisi okuma={okuma} lang={lang} sorgu={sorgu} metin={metin} bugun={bugunGunu(simdi)} />
+      </Suspense>
+    </ListeSayfasi>
+  )
+}
+
+async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; metin: Readonly<Record<string, string>>; bugun: string }) {
+  const sonuc = await okuma
+  if (sonuc.durum === 'olculemedi') return <p role="alert">{metin['tkl.okunamadi']}</p>
+  if (sonuc.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
+  return (
+    <TeklifListesi
+      teklifler={sonuc.teklifler}
+      bugun={bugun}
+      dil={lang}
+      metin={metin}
+      kesildi={sonuc.kesildi}
+      sinir={TEKLIF_SAYFA_SINIRI}
+      ilk={{ hizli: sorgu.hizli, tarih: sorgu.tarih, site: sorgu.site, gor: sorgu.gor }}
+      sorgu={sorgu.sorgu}
+    />
+  )
+}

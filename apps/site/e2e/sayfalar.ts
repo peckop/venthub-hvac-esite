@@ -41,6 +41,7 @@ export const PANEL_OLCUM_SABLONLARI: readonly string[] = [
   '[lang]/panel-olcum/sayfalar',
   '[lang]/panel-olcum/site-siparisleri',
   '[lang]/panel-olcum/talepler',
+  '[lang]/panel-olcum/teklifler',
   '[lang]/panel-olcum/teknik-alanlar',
   '[lang]/panel-olcum/urunler',
   '[lang]/panel-olcum/uyeler',
