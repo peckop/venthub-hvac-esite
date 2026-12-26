@@ -115,14 +115,12 @@ describe('masaüstü tablosu', () => {
     expect(window.location.href).not.toContain('bora')
   })
 
-  it('dışa aktarma: rayda "İndir" bloğu (CSV, Excel) AYNI yerde, kalıbın tarayıcı menüsü ve satır seçim kutusu yok; tıklanana dek sunucu eylemi çağrılmaz', async () => {
+  it('dışa aktarma: rayda "İndir" bloğu çizilmez (prototipte yok), kalıbın tarayıcı menüsü ve satır seçim kutusu da yok; sunucu eylemi çağrılmaz', async () => {
     await ac()
     const ray = document.querySelector('[data-filter-rail], aside') as HTMLElement
-    expect(within(ray).getByRole('heading', { name: 'İndir' })).toBeTruthy()
-    expect((within(ray).getByRole('button', { name: T['kh.csv'] }) as HTMLButtonElement).disabled).toBe(false)
-    expect((within(ray).getByRole('button', { name: T['liste.excel'] }) as HTMLButtonElement).disabled).toBe(false)
-    // Kalıbın kendi İndir bloğu kapalı (tarayıcıda dosya üretir, iz atlatır): blok tek, sunucu eylemine bağlı olandır.
-    expect(screen.getAllByRole('button', { name: T['kh.csv'] })).toHaveLength(1)
+    expect(within(ray).queryByRole('heading', { name: 'İndir' })).toBeNull()
+    expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
+    expect(screen.queryByRole('button', { name: T['liste.excel'] })).toBeNull()
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
     expect(csvEylem).not.toHaveBeenCalled()
     expect(excelEylem).not.toHaveBeenCalled()

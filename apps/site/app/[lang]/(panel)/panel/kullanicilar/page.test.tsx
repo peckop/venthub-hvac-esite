@@ -251,11 +251,12 @@ describe('tek rol değiştirme (hızlı bakış çekmecesi)', () => {
   })
 })
 
-describe('kapalı yuvalar (satır seçimi, toplu rol, Tablo/Kart anahtarı, alt kayıt şeridi) ve rayda İndir', () => {
-  it('CSV ve Excel yalnız rayın İndir bloğundadır (sunucu eylemi); satır seçim kutusu, toplu çubuk, Tablo/Kart anahtarı ve kayıt sayısı yok; eylemler tıklanana dek çağrılmaz', async () => {
+describe('kapalı yuvalar (satır seçimi, toplu rol, Tablo/Kart anahtarı, alt kayıt şeridi) ve İndir bloğunun olmayışı', () => {
+  it('CSV ve Excel kullanıcı tablosunda hiçbir yerde yok (rayda İndir bloğu çizilmez); satır seçim kutusu, toplu çubuk, Tablo/Kart anahtarı ve kayıt sayısı yok; eylemler tıklanana dek çağrılmaz', async () => {
     await ac()
-    expect(screen.getAllByRole('button', { name: T['kh.csv'] })).toHaveLength(1)
-    expect(screen.getAllByRole('button', { name: T['liste.excel'] })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
+    expect(screen.queryByRole('button', { name: T['liste.excel'] })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'İndir' })).toBeNull()
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
     expect(document.querySelector('[data-toplu]')).toBeNull()
     expect(screen.queryByRole('button', { name: T['sy.ku-toplu-uygula'] })).toBeNull()

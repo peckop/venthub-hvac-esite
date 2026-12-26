@@ -193,9 +193,9 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     expect(document.body.textContent).toContain(`sahip@ornek-firma.com.tr · ${T['ku.ben']}`)
     expect(screen.queryByRole('alert')).toBeNull()
     expect((screen.getByRole('button', { name: new RegExp(T['ku.davet']) }) as HTMLButtonElement).disabled).toBe(true)
-    // İndir bloğu (rayda) çizilir ama eylem verilmediği için devre dışıdır: dosya üretilmez.
-    expect((screen.getByRole('button', { name: T['kh.csv'] }) as HTMLButtonElement).disabled).toBe(true)
-    expect((screen.getByRole('button', { name: T['liste.excel'] }) as HTMLButtonElement).disabled).toBe(true)
+    // Prototipte kullanıcı tablosu için İndir yoktur: rayda İndir bloğu, CSV ve Excel çizilmez.
+    expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
+    expect(screen.queryByRole('button', { name: T['liste.excel'] })).toBeNull()
     fireEvent.click(screen.getByText('Örnek satış'))
     for (const d of await screen.findAllByRole('button', { name: T['sy.rol-kaydet'] })) expect((d as HTMLButtonElement).disabled).toBe(true)
   })

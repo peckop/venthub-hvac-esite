@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EPOSTA_RPC } from '@/lib/panel/kullanicilar/okuma'
@@ -7,7 +7,7 @@ import KullanicilarSayfasi from './page'
 import { kullaniciMetniDilden } from './metin-dilden'
 
 /**
- * Kullanıcılar ekranının ortak liste kalıbı yuvaları (STS-135, kalıp #3972): kırıntı, rayın İndir ve Kayıtlı görünümler blokları, alt durum şeridinin kapalı olması,
+ * Kullanıcılar ekranının ortak liste kalıbı yuvaları (STS-135, kalıp #3972): kırıntı, rayın Kayıtlı görünümler bloğu (İndir bloğu çizilmez), alt durum şeridinin kapalı olması,
  * gövde boşluğu ve adsız kullanıcı satırı. Ağ yok: Supabase, kapı ve eylemler sahte.
  */
 const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
@@ -81,7 +81,6 @@ const T = kullaniciMetniDilden('tr')
 const tablo = () => document.querySelector('table[aria-label="' + T['ku.kullanicilar'] + '"]') as HTMLElement
 const satirlar = () => [...tablo().querySelectorAll('tbody tr')] as HTMLElement[]
 const ray = () => document.querySelector('[data-filter-rail], aside') as HTMLElement
-const EXCEL_TURU = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const dolu = (n: number) => ({ ok: true as const, dosyaAdi: 'kullanicilar.csv', icerik: 'a;b', satir: n, kesildi: false })
 
 describe('kırıntı, gövde boşluğu ve alt şerit', () => {
@@ -152,68 +151,18 @@ describe('adsız kullanıcı satırı', () => {
   })
 })
 
-describe('rayın İndir bloğu (sunucu eylemi, iz önce)', () => {
-  it('CSV: sunucu eylemi dille çağrılır, dosya iner, "N satır" iletisi çıkar', async () => {
+describe('rayda İndir bloğu yok (prototipte kullanıcı tablosu için İndir, CSV ve Excel yoktur)', () => {
+  it('İndir başlığı, CSV ve Excel düğmesi ve indirme iletisi çizilmez; sunucu eylemleri verilse de çağrılmaz', async () => {
     csvEylem.mockResolvedValue(dolu(3))
+    excelEylem.mockResolvedValue(dolu(3))
     await ac()
-    fireEvent.click(within(ray()).getByRole('button', { name: T['kh.csv'] }))
-    await waitFor(() => expect(indir).toHaveBeenCalledTimes(1))
-    expect(csvEylem).toHaveBeenCalledWith('tr')
-    expect(indir).toHaveBeenCalledWith('kullanicilar.csv', 'a;b', 'text/csv;charset=utf-8')
-    expect((await screen.findByText(T['sy.ku-csv-indi'].replace('{n}', '3'))).getAttribute('role')).toBe('status')
-  })
-
-  it('Excel: base64 içerik ikili dosyaya çözülür ve xlsx türüyle iner', async () => {
-    excelEylem.mockResolvedValue({ ok: true, dosyaAdi: 'kullanicilar.xlsx', icerik: btoa('PK\u0003\u0004'), satir: 3, kesildi: true })
-    await ac()
-    fireEvent.click(within(ray()).getByRole('button', { name: T['liste.excel'] }))
-    await waitFor(() => expect(indir).toHaveBeenCalledTimes(1))
-    const [ad, icerik, tur] = indir.mock.calls[0] as [string, Uint8Array, string]
-    expect(ad).toBe('kullanicilar.xlsx')
-    expect([...icerik]).toEqual([0x50, 0x4b, 3, 4])
-    expect(tur).toBe(EXCEL_TURU)
-    // Kesildiyse "en yeni N" notu da yazılır.
-    await waitFor(() => expect(document.querySelector('[data-indir-ileti]')?.textContent).toContain(T['sy.ku-csv-kesildi'].replace('{n}', '3')))
-  })
-
-  it('iz yazılamadıysa dosya VERİLMEZ ve uyarı çıkar (iz önce, dosya sonra)', async () => {
-    csvEylem.mockResolvedValue({ ok: false, hata: { kod: 'iz-yazilamadi' } })
-    await ac()
-    fireEvent.click(within(ray()).getByRole('button', { name: T['kh.csv'] }))
-    expect((await screen.findByRole('alert')).textContent).toBe(T['sy.ku-csv-hata-iz'])
+    expect(within(ray()).queryByText('İndir')).toBeNull()
+    expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
+    expect(screen.queryByRole('button', { name: T['liste.excel'] })).toBeNull()
+    expect(document.querySelector('[data-indir-ileti]')).toBeNull()
+    expect(csvEylem).not.toHaveBeenCalled()
+    expect(excelEylem).not.toHaveBeenCalled()
     expect(indir).not.toHaveBeenCalled()
-  })
-
-  it('yetkisiz sonuç yetki iletisini, fırlatan eylem genel hata iletisini gösterir; dosya yok', async () => {
-    csvEylem.mockResolvedValue({ ok: false, hata: { kod: 'yetkisiz' } })
-    await ac()
-    fireEvent.click(within(ray()).getByRole('button', { name: T['kh.csv'] }))
-    expect((await screen.findByRole('alert')).textContent).toBe(T['sy.hata-yetkisiz'])
-    csvEylem.mockRejectedValue(new Error('ag'))
-    fireEvent.click(within(ray()).getByRole('button', { name: T['kh.csv'] }))
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(T['sy.ku-csv-hata']))
-    expect(indir).not.toHaveBeenCalled()
-  })
-
-  it('bir indirme sürerken ikinci tıklama ikinci çağrı üretmez (çift tıklama koruması)', async () => {
-    let bitir: (s: ReturnType<typeof dolu>) => void = () => undefined
-    csvEylem.mockReturnValue(new Promise((coz) => (bitir = coz)))
-    await ac()
-    const dugme = within(ray()).getByRole('button', { name: T['kh.csv'] })
-    // Aynı turda iki tıklama: durum henüz yeniden çizilmedi (düğme hâlâ etkin), yalnız eşzamanlı ref ikinciyi keser.
-    act(() => {
-      dugme.click()
-      dugme.click()
-    })
-    expect(csvEylem).toHaveBeenCalledTimes(1)
-    bitir(dolu(1))
-    await waitFor(() => expect(indir).toHaveBeenCalledTimes(1))
-  })
-
-  it('kalıbın kendi tarayıcı indirme bloğu kapalıdır: tek İndir başlığı ve tek CSV düğmesi', async () => {
-    await ac()
-    expect(within(ray()).getAllByText('İndir')).toHaveLength(1)
-    expect(screen.getAllByRole('button', { name: T['kh.csv'] })).toHaveLength(1)
   })
 })
 
