@@ -13,10 +13,10 @@ afterEach(() => {
 
 describe('ListeSayfasi kırıntı', () => {
   it('kirinti verilince "Ana sayfa /" bağlantısı başlıkla aynı satırda çizilir, verilmeyince çizilmez', () => {
-    const { rerender } = render(<ListeSayfasi baslik="Ürünler">{null}</ListeSayfasi>)
+    const { rerender } = render(<ListeSayfasi depoKapsami={null} baslik="Ürünler">{null}</ListeSayfasi>)
     expect(screen.queryByRole('link', { name: /Ana sayfa/ })).toBeNull()
     rerender(
-      <ListeSayfasi baslik="Ürünler" kirinti={{ ad: 'Ana sayfa', adres: '/tr/panel', geriAd: 'Geri: Ana sayfa' }}>
+      <ListeSayfasi depoKapsami={null} baslik="Ürünler" kirinti={{ ad: 'Ana sayfa', adres: '/tr/panel', geriAd: 'Geri: Ana sayfa' }}>
         {null}
       </ListeSayfasi>,
     )
@@ -41,7 +41,7 @@ const satir = (eylem?: { ad: string; onClick?: () => void }) => (
 describe('ListeSayfasi', () => {
   it('H1 ve alt yazıyı çizer, kırıntı çizmez, gövdeyi içerir', () => {
     render(
-      <ListeSayfasi baslik="İadeler" alt="Alt yazı">
+      <ListeSayfasi depoKapsami={null} baslik="İadeler" alt="Alt yazı">
         <p>gövde</p>
       </ListeSayfasi>,
     )
@@ -52,7 +52,7 @@ describe('ListeSayfasi', () => {
   })
 
   it('masaüstünde yan boşluk 24, üst 0, alt 40 (token); başlık bloğunun altı 8', () => {
-    render(<ListeSayfasi baslik="İadeler">x</ListeSayfasi>)
+    render(<ListeSayfasi depoKapsami={null} baslik="İadeler">x</ListeSayfasi>)
     expect(screen.getByRole('main').style.padding).toBe('0 var(--bosluk-24) var(--bosluk-40)')
     const baslikBlogu = screen.getByRole('heading', { level: 1 }).closest('main')?.firstElementChild as HTMLElement
     expect(baslikBlogu.style.marginBottom).toBe('var(--bosluk-8)')
@@ -60,7 +60,7 @@ describe('ListeSayfasi', () => {
 
   it('baslikEylem verilirse düğmeler başlık satırında, başlıkla AYNI kapsayıcıda ve sağa yaslı çizilir (TSR-282; prototip PanelShell eylemler)', () => {
     render(
-      <ListeSayfasi baslik="Ürünler" baslikEylem={<button type="button">Yeni ürün</button>}>
+      <ListeSayfasi depoKapsami={null} baslik="Ürünler" baslikEylem={<button type="button">Yeni ürün</button>}>
         <p>gövde</p>
       </ListeSayfasi>,
     )
@@ -76,7 +76,7 @@ describe('ListeSayfasi', () => {
   })
 
   it('baslikEylem verilmezse eylem yuvası çizilmez', () => {
-    render(<ListeSayfasi baslik="İadeler">x</ListeSayfasi>)
+    render(<ListeSayfasi depoKapsami={null} baslik="İadeler">x</ListeSayfasi>)
     expect(document.querySelector('[data-baslik-eylem]')).toBeNull()
   })
 })
