@@ -75,14 +75,11 @@ describe('komsuTablosuKur', () => {
     komsu('D', 'CA 200 MD', 200, T('4', null, null, null)),
   ]
 
-  it('üst aile adı atılacak sözcüklere katılır: aile "VORT Commercial ...", üst aile "CA MD", "CA 150 MD" → "Ø150", "CA 150 Q MD" → "Ø150 Q" (URN-414)', () => {
-    const t = komsuTablosuKur({ sku: 'B', seriAdi: 'Vortice VORT', seriTamAdi: CA_AILE, seriUstAdi: 'CA MD', komsular: caModelleri() }, ETIKET)
-    expect(t.kolonlar.map((k) => k.kisa)).toEqual(['Ø100', 'Ø150', 'Ø150 Q', 'Ø200'])
-  })
-
-  it('üst aile adı verilmezse eski davranış (aile adı "CA"/"MD" içermez): "Ø150 CA MD" kalır; bu yüzden üst aile adı veriye taşınır', () => {
-    const t = komsuTablosuKur({ sku: 'B', seriTamAdi: CA_AILE, komsular: caModelleri() }, ETIKET)
-    expect(t.kolonlar.map((k) => k.kisa)).toEqual(['Ø100', 'Ø150 CA MD', 'Ø150 CA Q MD', 'Ø200'])
+  it('üst aile sözcükleri ATILMAZ (prototip yalnız seri adı sözcüklerini atar): "CA 150 MD" → "Ø150 CA MD", "CA 150 Q MD" → "Ø150 CA Q MD", üst aile adı verilse de (URN-414)', () => {
+    const uste = komsuTablosuKur({ sku: 'B', seriAdi: 'Vortice VORT', seriTamAdi: CA_AILE, seriUstAdi: 'CA MD', komsular: caModelleri() }, ETIKET)
+    const usteSiz = komsuTablosuKur({ sku: 'B', seriTamAdi: CA_AILE, komsular: caModelleri() }, ETIKET)
+    expect(uste.kolonlar.map((k) => k.kisa)).toEqual(['Ø100', 'Ø150 CA MD', 'Ø150 CA Q MD', 'Ø200'])
+    expect(usteSiz.kolonlar.map((k) => k.kisa)).toEqual(uste.kolonlar.map((k) => k.kisa))
   })
 
   it('Lineo (üst aile "Lineo", aile "Lineo Quiet Sessiz Kanal Fanları"): büyük harfli ve T\'li modeller "Ø125", "Ø125 T"; prototip (aile adı sözcükleri) ile aynı çıkar', () => {

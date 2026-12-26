@@ -172,6 +172,37 @@ describe('HesapSayfasi · kabuk', () => {
     expect(dugme.getAttribute('type')).toBe('submit')
   })
 
+  it('Yönetim paneli (STS-142): adres verilince Bilgilerim\'in hemen altında, aynı sekmede açılan düz bağlantıdır (target yok)', () => {
+    render(<HesapSayfasi {...props({ yonetimHref: '/tr/panel' })} />)
+    const menu = screen.getByRole('navigation', { name: T('hs.menu') })
+    const yonetim = within(menu).getByRole('link', { name: T('hesap.yonetim-paneli') })
+    expect(T('hesap.yonetim-paneli')).toBe('Yönetim paneli')
+    expect(yonetim.getAttribute('href')).toBe('/tr/panel')
+    expect(yonetim.hasAttribute('target')).toBe(false)
+    expect(yonetim.hasAttribute('rel')).toBe(false)
+    const baglantilar = within(menu).getAllByRole('link')
+    const bilgilerim = within(menu).getByRole('link', { name: new RegExp(T('hs.bilgilerim')) })
+    expect(baglantilar[baglantilar.indexOf(bilgilerim) + 1]).toBe(yonetim)
+    expect(baglantilar[baglantilar.length - 1]).toBe(yonetim)
+    expect(yonetim.hasAttribute('aria-current')).toBe(false)
+  })
+
+  it('Yönetim paneli (STS-142): adres yoksa ya da null ise satır DOM\'da hiç yoktur (müşteri)', () => {
+    for (const ek of [{}, { yonetimHref: null }] as const) {
+      const { unmount, container } = render(<HesapSayfasi {...props(ek)} />)
+      expect(screen.queryByText(T('hesap.yonetim-paneli'))).toBeNull()
+      expect(container.querySelector('[data-hesap-yonetim]')).toBeNull()
+      expect(container.innerHTML).not.toContain('/panel')
+      unmount()
+    }
+  })
+
+  it('Yönetim paneli (STS-142): EN etiketi "Admin panel"', () => {
+    const en = hesapMetniDilden('en')
+    render(<HesapSayfasi {...props({ metin: en, dil: 'en', yonetimHref: '/en/panel' })} />)
+    expect(screen.getByRole('link', { name: 'Admin panel' }).getAttribute('href')).toBe('/en/panel')
+  })
+
   it('HT-4: ?cikis=hata uyarı, ?cikis=giris bilgi iletisi gösterir; yoksa ileti yok', () => {
     const { unmount } = render(<HesapSayfasi {...props({ cikisDurumu: 'hata' })} />)
     expect(screen.getByText(T('hesap.cikis.hata'))).toBeTruthy()

@@ -22,8 +22,8 @@ import type { YazmaHatasi, YazmaIslemi, YazmaSonucu } from './yazma-tipleri'
  *    `hiz_profili`/`isi_egrisi` PR2'de düzenlenmez ve hiçbir şemada yoktur.
  */
 
-const ISO_DAMGA = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)$/
-const DAMGA_EN_UZUN = 40
+export const ISO_DAMGA = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)$/
+export const DAMGA_EN_UZUN = 40
 
 const nesneMi = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 /** Doğrulanmış (zod çıktısı) değer JSON'dur; RPC argüman tipi `Json`. Tip iddiası tek yerde. */

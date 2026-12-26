@@ -1,11 +1,14 @@
 import { slugUret } from '../slug'
+import { SINIRLAR } from '../yazma-tipleri'
 import { eslemeAnahtari } from './sayi'
 import { alanlariOku } from './satir-dogrula'
 import type { Fiyat, HamSatir, KdvKipi, SatirHatasi, Satis, TeknikAlanlar, Uyari, YazilmayanSutun } from './tipler'
 
 /**
  * Önizleme hesabı (IA-7, IA-8, F8). Saf: hiçbir şey yazmaz, veritabanına gitmez; eşleşme bilgisi `OnizlemeBaglami` ile gelir.
- *  - Kod kiracıda VARSA güncel satır; yoksa yeni satır (ad, seri, tür gerekir).
+ *  - Dosyadaki `model_kodu` sütunu ürünün SKU'suyla eşleşir (canlıda her modelin `model_kodu` alanı boştur; eşleşme anahtarı SKU'dur). Kod kiracıda
+ *    (SKU olarak) VARSA güncel satır; yoksa yeni satır (ad, seri, tür gerekir).
+ *  - Yazılacak hücre yazma sınırını aşarsa (`SINIRLAR`: kod 100, ad 200, teknik metin 500) satır `uzun` hatasıdır; sunucu zaten reddeder, önizleme önceden söyler.
  *  - Kaynağı `unopim` olan modelde yalnız durum, teklif modu ve KDV oranı değişir (D-3, F8): fiyat, stok, teslim, ad ve teknik değer
  *    yazılmaz; dosyada dolu gelen bu sütunlar `yoksayilan` listesinde görünür. Teklif modunun CSV sütunu yoktur (Dilim B belirler).
  *  - Seri eşleşmesi ad ya da kodla, büyük-küçük harf duyarsız; eşleşmezse yeni seri (anahtar `k-` + slug, tür satırdan).
@@ -14,6 +17,8 @@ import type { Fiyat, HamSatir, KdvKipi, SatirHatasi, Satis, TeknikAlanlar, Uyari
 export interface MevcutModel {
   /** `unopim` ise sınırlı güncelleme; başka her değer (ya da `null`) kiracı ürünüdür. */
   readonly kaynak: string | null
+  /** Önizleme anında okunan `updated_at` HAM metni (dönüştürülmez); okunamadıysa `null`. Yazma, kartın güncel damgası bundan farklıysa satırı `eski` sayar. */
+  readonly guncelleme: string | null
 }
 export interface SeriKaydi {
   readonly id: string
@@ -27,7 +32,7 @@ export interface TurKaydi {
   readonly kod?: string
 }
 export interface OnizlemeBaglami {
-  /** model_kodu → kiracıdaki kayıt (anahtar kırpılmış, harf duyarlı). */
+  /** SKU → kiracıdaki kayıt (anahtar kırpılmış, harf duyarlı). Dosyadaki `model_kodu` sütunu SKU ile eşleşir; ürünün `model_kodu` alanı boş olsa da eşleşir. */
   readonly mevcut: ReadonlyMap<string, MevcutModel>
   readonly seriler: readonly SeriKaydi[]
   readonly turler: readonly TurKaydi[]
@@ -68,6 +73,8 @@ export interface GuncelSatir {
   readonly satis: Satis
   /** Sınırlı güncellemede dosyada dolu olduğu hâlde YAZILMAYACAK sütunlar. */
   readonly yoksayilan: readonly string[]
+  /** Önizlemenin okuduğu `updated_at` ham metni (`MevcutModel.guncelleme`); yazma bunu `p_beklenen_guncelleme` olarak kullanır. */
+  readonly beklenen: string | null
 }
 
 export interface SatirHatasiKaydi {
@@ -149,8 +156,14 @@ export function onizlemeHesapla(satirlar: readonly HamSatir[], baglam: OnizlemeB
     }
 
     const mevcut = baglam.mevcut.get(kod)
+    const sinirli = mevcut?.kaynak === 'unopim'
+    // Sınırlı (UnoPIM) satırda ad ve teknik zaten yazılmaz: yalnız YAZILACAK hücreler sınırlanır (kod her durumda).
+    const tekniktenUzun = Object.values(alan.teknik).some((v) => typeof v === 'string' && v.length > SINIRLAR.teknikMetin)
+    if (kod.length > SINIRLAR.sku || (!sinirli && (d('model_adi').length > SINIRLAR.ad || tekniktenUzun))) {
+      hata('uzun')
+      continue
+    }
     if (mevcut !== undefined) {
-      const sinirli = mevcut.kaynak === 'unopim'
       uyarilar.push(...(sinirli ? [] : alan.uyarilar))
       guncel.push({
         satirNo: satir.satirNo,
@@ -163,6 +176,7 @@ export function onizlemeHesapla(satirlar: readonly HamSatir[], baglam: OnizlemeB
         teknik: sinirli ? {} : alan.teknik,
         satis: sinirli ? {} : alan.satis,
         yoksayilan: sinirli ? yoksayilanlariBul(satir, baglam.teknik) : [],
+        beklenen: mevcut.guncelleme,
       })
       continue
     }

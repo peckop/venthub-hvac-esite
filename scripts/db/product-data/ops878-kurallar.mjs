@@ -3,7 +3,7 @@
  * ESKİ DEĞER KİLİDİ: her satırda "eski" vardır; canlıdaki değer eski de yeni de değilse hücre "beklenmeyen"dir ve MODELİN TÜMÜ yazılmaz (modelin hücreleri birlikte anlamlıdır:
  * voltage_v kaldırılmadan min/max aralığı sitede görünmez). yeni null = alan KALDIRILIR. Geri alma kararı ortak modülde (yedek-denetim-kurallari.mjs).
  */
-import { bosMu, sayiOku } from './ktl236-kurallar.mjs'
+import { bosMu, sayiOku } from './ortak-deger-kurallari.mjs'
 import { bos, geriAlmaKarari } from './yedek-denetim-kurallari.mjs'
 
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'

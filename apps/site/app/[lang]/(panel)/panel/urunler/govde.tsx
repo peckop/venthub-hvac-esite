@@ -6,9 +6,10 @@ import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { ListeSayfasi } from '@/components/panel/liste'
 import { metinDoldur } from '@/components/panel/liste/metin'
 import type { UrunMetni } from '@/components/panel/urunler/metin'
+import { HenuzDugmesi } from '@/components/panel/urunler/henuz-dugmesi'
 import { SeriListe, type SeriListeDurumu } from '@/components/panel/urunler/seri-liste'
 import { UrunlerListe, type UrunListeDurumu } from '@/components/panel/urunler/urunler-liste'
-import { yeniUrunAdresi } from '@/components/panel/urunler/yeni-urun'
+import { fiyatlarAdresi, yeniUrunAdresi } from '@/components/panel/urunler/yeni-urun'
 import type { Dil } from '@/lib/dil'
 import { KURULU_SAYFALAR, PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { adresiOku } from '@/lib/panel/liste/adres'
@@ -17,6 +18,7 @@ import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { agaciOku, serileriOku, urunleriOku } from '@/lib/panel/urunler/okuma'
 import { modelSayilariOku } from '@/lib/panel/urunler/sayim'
 import { serileriListele } from '@/lib/panel/urunler/seri-okuma'
+import { panelSimgeleri } from '@/components/kabuk/panel-simge'
 import { seriSorgusu, seviyeGecisi, seviyeOku, siteKipiMi, type UrunSeviyesi } from '@/lib/panel/urunler/seri-esleme'
 import { turAdlariOku } from '@/lib/panel/urunler/tur-okuma'
 
@@ -46,18 +48,27 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { 
   return (
     // Ortak liste sayfası kalıbı (TSR-277): H1 + yan boşluk 24 `ListeSayfasi`, hap süzgeç + ana düğme `ListeSuzgecSatiri`. Prototipte bu ekranda alt metin yoktur.
     <ListeSayfasi
+      kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={siteKipi ? metin['pn.site-urunler'] ?? '' : seviye === 'seri' ? metin['pn.seriler'] ?? '' : metin['pu.baslik'] ?? ''}
+      baslikEylemTelefon={
+        // Telefon (prototip 375 ölçümü): başlık satırında yalnız Dışa aktar, İçe aktar (bu sırayla, sağa yaslı); "Yeni ürün" alt gezinmedeki "+ Yeni"dedir.
+        siteKipi ? undefined : (
+          <>
+            <HenuzDugmesi yazi={HAD}>{metin['pu.disa']}</HenuzDugmesi>
+            <HenuzDugmesi tur="ana" yazi={HAD}>
+              {metin['pu.ice']}
+            </HenuzDugmesi>
+          </>
+        )
+      }
       baslikEylem={
         // Eylem seti (prototip, UL-74..76; TSR-282: başlık satırının sağında, PanelUrunler.dc.html:15, urunler-mantik.js:91): İçe aktar, Dışa aktar, Yeni ürün (ana düğme, en sağda).
         // Kaydet/Geri al ve "Kayıtlı" yoktur (taslak değişiklik üreten eylem yok). İçe/Dışa aktarma arka ucu yok: yerinde, devre dışı. "Yeni ürün" ürün kartının yeni ürün
         // kabuğuna gider; adres çözülmezse kapalı kalır. Site kipinde hiçbiri çizilmez.
         siteKipi ? undefined : (
           <>
-            {(['pu.ice', 'pu.disa'] as const).map((anahtar) => (
-              <Button key={anahtar} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-                {metin[anahtar]}
-              </Button>
-            ))}
+            <HenuzDugmesi yazi={HAD}>{metin['pu.ice']}</HenuzDugmesi>
+            <HenuzDugmesi yazi={HAD}>{metin['pu.disa']}</HenuzDugmesi>
             {yeniAdres === null ? (
               <Button tur="ana" disabled aria-disabled="true" title={HAD}>
                 {metin['pu.ekle']}
@@ -131,7 +142,7 @@ async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri }: U
   const sablon = metin['pu.ozet-model'] ?? ''
   const sayi = new Intl.NumberFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { maximumFractionDigits: 0 })
   const durumMetni =
-    sayilar === null || okuma.durum !== 'tamam' || sablon === '' ? undefined : metinDoldur(sablon, { n: sayi.format(sayilar.toplam), g: sayi.format(sayilar.gizli), b: sayi.format(toplam) })
+    sayilar === null || (okuma.durum !== 'tamam' && okuma.durum !== 'bos') || sablon === '' ? undefined : metinDoldur(sablon, { n: sayi.format(sayilar.toplam), g: sayi.format(sayilar.gizli), b: sayi.format(toplam) })
   return (
     <UrunlerListe
       durum={durum}
@@ -147,7 +158,10 @@ async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri }: U
       metin={metin}
       seviyeAdresleri={seviyeAdresleri}
       turAdlari={turler !== null && turler.durum === 'tamam' ? turler.adlar : undefined}
+      aileKodlari={turler !== null && turler.durum === 'tamam' ? turler.kodlar : undefined}
       durumMetni={durumMetni}
+      baslangicHedefleri={{ yeniAdres: yeniUrunAdresi(dil), fiyatlarAdresi: fiyatlarAdresi(dil) }}
+      gorunumSimgeleri={{ tablo: panelSimgeleri().gorunumTablo ?? '', kart: panelSimgeleri().gorunumKart ?? '' }}
     />
   )
 }

@@ -1,6 +1,6 @@
 import { aramaNorm } from '@/components/ds/listing/arama'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
-import { MEKAN_SERI_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
+import { serileriSirala, turModelleriniSirala } from './model-sirasi'
 import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
@@ -235,6 +235,9 @@ interface Model {
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
   metinler: readonly string[]
+  /** İsabet satırının (adı ya da kodu aranan model) markalı adı ve seri sütunu: "Vortice Lineo 100" / "Vortice Lineo" (prototip katalog.js:130). */
+  isabetAd: string
+  isabetSeriAd: string
 }
 
 /** Üst aile doğrudanı için en az sorgu uzunluğu (tek/iki harf aile açmaz). */
@@ -360,6 +363,8 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
         adlar: modelListeAdlari(satir, markalar.find((k) => k.id === aile.marka_id)?.ad.trim(), aile.kod),
         adresler: { tr: modelBaglantilari([satir], 'tr')[0]?.href ?? null, en: modelBaglantilari([satir], 'en')[0]?.href ?? null },
         metinler: [baglanti.ad, satir.sku, satir.model_kodu ?? ''],
+        isabetAd: markaAdi === undefined || markaAdi === '' ? baglanti.ad : `${markaAdi} ${modelSatirAdi(baglanti.ad, markaAdi)}`,
+        isabetSeriAd: markaAdi === undefined || markaAdi === '' ? kisaSeriAd : `${markaAdi} ${markasizAd(kisaSeriAd, markaAdi)}`,
       }
       const motor = teknikMetni(satir.teknik, 'motor_type')
       if (motor !== null) model.motor = motor
@@ -527,7 +532,7 @@ function esAileSerileri(veri: Veri, sorgu: string, dil: Dil, b: Bulgu): Bulgu {
     }
   }
   if (onde.length === 0) return b
-  return { ...b, seriler: [...onde.sort((x, y) => y.modelSayisi - x.modelSayisi), ...b.seriler.filter((s) => !onde.includes(s))] }
+  return { ...b, seriler: [...serileriSirala(onde, (s) => ({ kod: s.aile.kod, modelSayisi: s.modelSayisi })), ...b.seriler.filter((s) => !onde.includes(s))] }
 }
 
 /** Tek bir sade sorgunun bulguları (eş anlam aile hedefleri dahil). */
@@ -602,16 +607,16 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
       return puan === null ? [] : [{ oge, puan }]
     }),
     dil,
-  )
+  ).map(isabetSatiri)
   const sayfalar = sayfaBul(sorgu, dil)
 
   if (dogruKategori !== null) {
-    const kategoriSerileri = [...dogruKategori.seriler].sort((a, b) => b.modelSayisi - a.modelSayisi)
+    const kategoriSerileri = serileriSirala(dogruKategori.seriler, (s) => ({ kod: s.aile.kod, modelSayisi: s.modelSayisi }))
     const kimlikler = new Set(kategoriSerileri.map((s) => s.aile.id))
     // Prototip Arama.dc.html:58-60: "Seriler: doğrudan tür bulunduysa o türün serileri (çoktan aza), değilse aramanın seri sonucu." Doğrudan git
     // varken ad eşleşmesiyle gelen başka türün serisi ("kanal" → Sulu Batarya, Elektrikli Kanal Isıtıcı) listeye karışmaz; "16 seri · 132 model" ile liste aynı kümedir.
     const seriler = kategoriSerileri
-    const kategoriModelleri = veri.modeller.filter((m) => kimlikler.has(m.aileId))
+    const kategoriModelleri = turSirasi(veri.modeller.filter((m) => kimlikler.has(m.aileId)), new Map(veri.seriler.map((s) => [s.aile.id, s.aile.kod])))
     const goruldu = new Set(kategoriModelleri.map((m) => m.sku))
     const dogrudan: AramaDogrudan = {
       ad: dogruKategori.kategori.ad,
@@ -657,7 +662,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
       dil,
     )
     const seriler = [...ailenin, ...oteki]
-    const ustModelleri = veri.modeller.filter((m) => ust.aileKimlikleri.has(m.aileId))
+    const ustModelleri = veri.modeller.filter((m) => ust.aileKimlikleri.has(m.aileId)).map(isabetSatiri)
     const goruldu = new Set(ustModelleri.map((m) => m.sku))
     const dogrudan: AramaDogrudan = { ad: ust.ad, seriSayisi: ailenin.length, modelSayisi: ustModelleri.length }
     if (ust.href !== undefined) dogrudan.href = ust.href
@@ -696,8 +701,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   // ("aspiratör": Comfort, Sal, AVenS aspiratörler, HF/S); sitede aynı kural `MEKAN_SERI_SIRASI` (tur-sayfasi.ts:460, mahal.ts:134). Aynı sıra numarasında veri sırası korunur (kararlı).
   const aileKodu = new Map(veri.seriler.map((s) => [s.aile.id, s.aile.kod]))
   for (const tur of turler) {
-    const turunku = veri.modeller.filter((m) => tur.kimlikler.has(m.kategoriId) && !goruldu.has(m.sku))
-    turunku.sort((a, b) => siraNo(MEKAN_SERI_SIRASI, aileKodu.get(a.aileId) ?? '') - siraNo(MEKAN_SERI_SIRASI, aileKodu.get(b.aileId) ?? ''))
+    const turunku = turSirasi(veri.modeller.filter((m) => tur.kimlikler.has(m.kategoriId) && !goruldu.has(m.sku)), aileKodu)
     for (const m of turunku) {
       if (goruldu.has(m.sku)) continue // aynı SKU iki ailede ya da iki türde gelirse bir kez (eski döngüyle aynı)
       goruldu.add(m.sku)
@@ -706,6 +710,15 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     }
   }
   return { dogrudan: null, seriler: eslesenSeriler, modeller: [...turModelleri, ...eslesenModeller.filter((m) => !goruldu.has(m.sku))], sayfalar }
+}
+
+/**
+ * Tür bloğunun model sırası (prototip `KT.modeller`, katalog.js:372): önce `dal.<tür>.aile` (mekân) seri sırası, ardından KARARLI "değerleri tam olanlar önce,
+ * eksikler sona" (Recep 10-27; `dolu` = debi/ses değerinden dolu olanların sayısı, kendi içinde sıra korunur). "çatı fanı": Torrette TR-E, Radon, RF-EU, TR-E-V, en
+ * sonda sesi olmayan Slimroof ES (önce seri sırasıyla Slimroof ES başta kalıyordu).
+ */
+function turSirasi<T extends { aileId: string; degerler: { v: string | null }[] }>(modeller: readonly T[], aileKodu: ReadonlyMap<string, string>): T[] {
+  return turModelleriniSirala(modeller, (m) => ({ seri: m.aileId, kod: aileKodu.get(m.aileId), dolu: m.degerler.filter((d) => d.v !== null).length }))
 }
 
 /** Yazım düzeltmesi için en çok 2 mesafeli Levenshtein; aşılırsa 9. */
@@ -834,6 +847,16 @@ function suzgecUygula(bulgu: Bulgu, g: SuzgecGirdisi): SuzgecSonucu {
 /** Tür bloğu satırı (ve doğrudan-git modeli): model adı ve seri sütunu markasız (prototip `katalog.js:423` `ad: r[0]`, `seri: s.ad`; URN-339, URN-374). */
 function turSatiri<T extends { ad: string; seriAd: string }>(m: T, marka: string | undefined): T {
   return { ...m, ad: modelSatirAdi(m.ad, marka), seriAd: markasizAd(m.seriAd, marka) }
+}
+
+/**
+ * İsabet satırı (ad ya da kodu sorguyla eşleşen model; tür bloğu değil): prototipte `R.model` satırı `degerler: []`, ad markalı (`u.a`), alt satır "kod · seri", seri markalı
+ * (Arama.dc.html:71, katalog.js:130). Debi/ses sütunu yalnız tür bloğunda vardır (Arama.dc.html:70, `KT.modeller(t, ['debi', 'ses'])`); motor tipi de yazılmaz.
+ */
+function isabetSatiri(m: Model): Model {
+  const satir: Model = { ...m, ad: m.isabetAd, seriAd: m.isabetSeriAd, degerler: [] }
+  delete satir.motor
+  return satir
 }
 
 const BOS_SUZGEC: AramaSuzgeci = { turler: [], markalar: [] }
