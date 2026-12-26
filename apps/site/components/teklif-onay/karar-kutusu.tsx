@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ds/button'
 import { KalipDugme } from './kalip-dugme'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
-import { CheckboxField, FieldLabel, FileField, TextField } from '@/components/ds/form'
+import { CheckboxField, FileField, TextField } from '@/components/ds/form'
 import { VerdictBox } from '@/components/ds/surface'
 import type { Dil } from '@/lib/dil'
 import { bugunIso, paraYaz, tarihYaz, type TeklifParaBirimi } from '@/lib/teklif/onay/bicim'
@@ -478,17 +478,15 @@ export function KararKutusu(p: KararKutusuProps) {
 
       {islemVar || kabulOldu ? (
         <div className="to-blok" data-bolum="imzali">
-          {acik ? (
-            <FileField baslik={M('mo.imzali')} dugme={M('mo.dosya-sec')} aciklama={imzaliNot} cok={false} dosyalar={imzaliAd === null ? [] : [imzaliAd]} onSec={dosyaSec} />
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--bosluk-8)' }}>
-              <FieldLabel>{M('mo.imzali')}</FieldLabel>
-              <Button tur="cerceveli" onClick={() => setBildirim({ yer: 'dosya', tur: 'kapali' })}>
-                {M('mo.dosya-sec')}
-              </Button>
-              <span className="to-not">{imzaliNot}</span>
-            </div>
-          )}
+          {/* Prototip her durumda aynı alanı çizer; satış kipi kapalıyken seçilen dosya alınmaz, "kapalı" bildirimi görünür. */}
+          <FileField
+            baslik={M('mo.imzali')}
+            dugme={M('mo.dosya-sec')}
+            aciklama={imzaliNot}
+            cok={false}
+            dosyalar={acik && imzaliAd !== null ? [imzaliAd] : []}
+            onSec={acik ? dosyaSec : () => setBildirim({ yer: 'dosya', tur: 'kapali' })}
+          />
           {bildirimKutusu('dosya')}
         </div>
       ) : null}

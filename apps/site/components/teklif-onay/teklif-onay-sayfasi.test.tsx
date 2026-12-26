@@ -985,13 +985,18 @@ describe('TO-21 / TO-22: değişiklik isteği ve ret (uçlar kapalı)', () => {
 })
 
 describe('TO-23: imzalı teklif yükleme', () => {
-  it('başlık, "Dosya seç" ve not; gönderim açık değilken düğme kapalı uyarısı verir (dosya penceresi açılmaz), ağ yok', () => {
+  it('başlık, "Dosya seç" ve not (prototip her durumda aynı alanı çizer); gönderim açık değilken seçilen dosya alınmaz, kapalı uyarısı görünür, ağ yok', () => {
     ciz()
     expect(within(kutu()).getByText('İmzalı teklifi yükle')).toBeTruthy()
     expect(within(kutu()).getByText('Kaşeli ve imzalı PDF ya da fotoğraf.')).toBeTruthy()
-    expect(kutu().querySelector('input[type="file"]')).toBeNull()
-    fireEvent.click(within(kutu()).getByRole('button', { name: 'Dosya seç' }))
+    expect(within(kutu()).getByText('Dosya seç')).toBeTruthy()
+    const girdi = kutu().querySelector('input[type="file"]') as HTMLInputElement
+    expect(girdi).not.toBeNull()
+    expect(girdi.multiple).toBe(false)
+    const dosya = new File(['x'], 'teklif-imzali.pdf', { type: 'application/pdf' })
+    fireEvent.change(girdi, { target: { files: [dosya] } })
     expect(within(kutu()).getByRole('alert').textContent).toContain(KAPALI_UYARI)
+    expect(within(kutu()).queryByText('Yüklendi: teklif-imzali.pdf')).toBeNull()
     expect(fetchSahte).not.toHaveBeenCalled()
   })
 
