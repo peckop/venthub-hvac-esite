@@ -12,6 +12,7 @@ import { teklifBelgeVerisi } from './belge-esle'
 import { KararKutusu } from './karar-kutusu'
 import { teklifOnayMetni, type TeklifOnayMetni } from './metin'
 import '@/styles/belge-cikti.css'
+import '@/styles/tokens/kalip.css'
 import './teklif-onay.css'
 
 /**
@@ -130,7 +131,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
   )
 
   return (
-    <main id="icerik" data-teklif-onay="" data-tur="teklif-onay">
+    <main id="icerik" data-teklif-onay="" data-tur="teklif-onay" data-kalip="">
       <header data-parca="MusteriPortalBaslik" className="to-ust">
         <strong>{g.firma ?? ''}</strong>
         <span>{kimlik}</span>
@@ -248,13 +249,16 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
 
           <div className="to-sag" data-sag-sutun="">
             {/* TO-9: karar kutusu ve altındaki sorumlu kutusu TEK yapışkan sarmalayıcıda (üstten 24); sağ sütun üstten başlar. */}
-            <div data-sag-yapiskan="" style={{ position: 'sticky', top: 'var(--bosluk-24)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+            <div data-sag-yapiskan="" style={{ position: 'sticky', top: 'var(--bosluk-24)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+            {/* STS-142 (TASARIM kararı): belge önizleme ve karar kutusu prototipteki gibi TEK beyaz kartın içinde (pt-kutu > pt-onay-kutu-ic); sorumlu kutusu kartın ALTINDA ayrı kutu. */}
+            <div className="to-kutu to-sag-kart" data-sag-kart="">
+              <div className="to-sag-ic">
             {/* STS-92: A4 belge önizlemesi karar kutusunun ÜSTÜNDE, aynı sağ sütunda (prototip: iframe 80vh; burada doğrudan gömülü, iframe yok). */}
             <section
               data-belge-onizleme=""
               aria-label={M('mo.belge')}
               tabIndex={0}
-              className="to-kutu to-belge"
+              className="to-belge"
             >
               {belge !== null && belgeMetin !== undefined ? (
                 <BelgeOnizle metin={belgeMetin} dil={dil} tur="teklif" veri={belge} />
@@ -287,6 +291,8 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
               ucAcik={ucAcik}
               {...(eylemler !== undefined ? { eylemler } : {})}
             />
+              </div>
+            </div>
             {g.sorumlu !== null && g.sorumlu.trim() !== '' ? (
               <section className="to-kutu to-sorumlu" data-bolum="sorumlu">
                 <div className="to-kutu-ic">

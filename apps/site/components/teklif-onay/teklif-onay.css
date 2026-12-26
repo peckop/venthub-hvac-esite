@@ -6,7 +6,7 @@
   font-family: var(--font-dar);
   font-size: var(--size-overline);
   line-height: 1.3; /* STS-142: prototip `.vh-kalip` 1,3 (sayfanın tamamı; önceden yalnız sol sütun 1,3, üst çubuk ve sağ sütun 1,5 idi) */
-  color: hsl(var(--text-strong));
+  color: hsl(var(--text-body)); /* STS-142: prototip `.vh-kalip` gövde rengi text-body (gri palette 20%); başlık ve değerler kendi text-strong'unu yazar */
 }
 
 /* TO-1: müşteri portal başlığı (site menüsü değil): sol firma adı, sağ teklif kimliği. */
@@ -73,13 +73,18 @@
   min-width: 0;
   background: hsl(var(--surface-card));
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: var(--radius-kart);
+  border-radius: var(--bosluk-6); /* prototip pt-kutu 6 px; 6 px'lik köşe tokenı yok (bicim.css: 8, 12, 16, 24): bosluk-6 ile karşılandı, Tasarım'a eksik token */
   box-sizing: border-box;
   overflow: hidden;
+}
+/* STS-142: sağ sütunun tek kartı (prototip pt-kutu > pt-onay-kutu-ic > pt-onay-kutu-ic: her biri üst/alt 8, yan 9 → toplam 16 ve 18). Belge ve karar kutusu bu kartın içinde, aralarında boşluk yok. */
+[data-teklif-onay] .to-sag-ic {
+  padding: var(--bosluk-16) calc(var(--to-dolgu-9) * 2);
 }
 /* STS-92: A4 belge önizlemesi. Yükseklik prototiptedir (80vh); yalnız dikey kayar, kâğıt kabın genişliğine sığdırılır (BelgeOnizle, zoom). */
 [data-teklif-onay] .to-belge {
   height: 80vh;
+  border-radius: var(--radius-kart); /* prototip iframe köşesi 16 */
   overflow-x: hidden;
   overflow-y: auto;
   background: hsl(var(--surface-inset));
@@ -157,8 +162,8 @@
 }
 
 /* TO-5: kalem tablosu. STS-132: prototip pt-kalem-tablo: başlık satırı sabit 26, kalem satırı sabit 43 (dolgu yanlarda 7), ürün adı ve açıklaması
- * tek satır, uzunsa üç nokta (tam ad `title` ve ekran okuyucu metninde; bkz. teklif-onay-sayfasi.tsx). 1366'da düzen sabit: ürün sütunu kalanı alır,
- * sayı sütunları prototipin pt-col-* genişliğindedir. 375'te sayı sütunları içeriği kadar, ad sütunu kalanı alır ve üç nokta ile kısalır
+ * tek satır, uzunsa üç nokta (tam ad `title` ve ekran okuyucu metninde; bkz. teklif-onay-sayfasi.tsx). 1366'da düzen sabit ve sütunlar eşittir (STS-142:
+ * prototip ölçümü 202,4 px). 375'te prototip tabloyu yatay kaydırır (satır 377,8 px): PROTOTİP KUSURU, düzeltilecek; burada (TO-5, STS-132 kararı kalır) sayı sütunları içeriği kadar, ad sütunu kalanı alır ve üç nokta ile kısalır
  * (yatay kaydırma yok: TO-5). */
 [data-teklif-onay] .to-tablo {
   width: 100%;
@@ -204,21 +209,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* STS-142 (TASARIM kararı): 1366'da sütunlar eşit (prototip ölçümü 202,4 px); sabit düzen, sütun genişliği verilmez. */
 @media (min-width: 768px) {
   [data-teklif-onay] .to-tablo {
     table-layout: fixed;
-  }
-  [data-teklif-onay] .to-tablo col[data-kol='adet'] {
-    width: var(--bosluk-64);
-  }
-  [data-teklif-onay] .to-tablo col[data-kol='fiyat'] {
-    width: var(--bosluk-96);
-  }
-  [data-teklif-onay] .to-tablo col[data-kol='isk'] {
-    width: calc(var(--bosluk-56) + var(--bosluk-6));
-  }
-  [data-teklif-onay] .to-tablo col[data-kol='tutar'] {
-    width: calc(var(--bosluk-96) + var(--bosluk-8));
   }
 }
 @media (max-width: 767px) {
@@ -238,7 +232,7 @@
 
 /* Toplamlar: prototip pt-satir-ikili (ölçüldü, 26 Aralık 1366 ve 375): satır en az 26, hücreler eşit aralıklı (space-between, aralık 8), sarma YOK;
  * 375'te hücreler daralır ve içlerinde iki satıra iner (etiket üstte, tutar altta): toplam yükseklik 36,37 (2 × 18,18), yan dolgu 0.
- * Tutar bölünmez (nowrap): prototipte "₺" tek başına ikinci satıra düşüyordu, yükseklik aynı kalır. */
+ * Tutar bölünmez (nowrap): prototipte "₺" tek başına ikinci satıra düşüyor, bu PROTOTİP HATASI (düzeltilecek); yükseklik aynı kalır. */
 [data-teklif-onay] [data-toplamlar] {
   display: flex;
   align-items: center;
@@ -254,19 +248,28 @@
 }
 
 /* TO-7: koşullar. */
+/* STS-142 (prototip ölçümü, şablon verisiyle): kutu içi dolgu 7/9 ve iç aralık 5 (pt-kosul-ic); satır pt-satir-ikili: en az 26, etiket ve metin eşit aralıklı
+ * (space-between, aralık 8), 14 px, etiket ağırlığı 400, satır çizgisi ince, sonuncuda yok. Uzun metin satır sonunda kırılır (taşma yok). */
+[data-teklif-onay] .to-kutu-ic {
+  display: flex;
+  flex-direction: column;
+  gap: var(--to-dolgu-5);
+  padding: var(--to-dolgu-7) var(--to-dolgu-9);
+}
 [data-teklif-onay] .to-kosul {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--bosluk-4) var(--bosluk-16);
-  padding: var(--bosluk-4) 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bosluk-8);
+  min-height: var(--bosluk-26);
+  box-sizing: border-box;
+  font-size: var(--size-caption);
+  border-bottom: var(--cizgi-ince) solid hsl(var(--border-row));
 }
-[data-teklif-onay] .to-kosul > span:first-child {
-  flex: 0 0 var(--kolon-mini);
-  font-weight: 700;
-  color: hsl(var(--text-body));
+[data-teklif-onay] .to-kosul:last-child {
+  border-bottom: 0;
 }
 [data-teklif-onay] .to-kosul > span:last-child {
-  flex: 1 1 var(--kolon-dar);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -278,21 +281,17 @@
   gap: var(--bosluk-16);
   min-width: 0;
 }
+/* STS-142: prototip pt-kutu-blok kartın içinde çerçevesiz ve dolgusuz akar (kart tek: .to-sag-kart). */
 [data-teklif-onay] .to-blok {
   display: flex;
   flex-direction: column;
   gap: var(--bosluk-12);
   min-width: 0;
-  padding: var(--bosluk-12);
-  background: hsl(var(--surface-card));
-  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: var(--radius-kart);
-  box-sizing: border-box;
 }
 [data-teklif-onay] .to-kart-satir {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--bosluk-4) var(--bosluk-8);
+  gap: 0 var(--bosluk-8); /* STS-142: prototip satırı satır içi akar, satır arası boşluk yok (iki satır 33,8) */
   align-items: baseline;
 }
 [data-teklif-onay] .to-kart-satir b {
@@ -313,6 +312,12 @@
   font-weight: 600;
   color: hsl(var(--status-danger));
 }
+/* STS-142 (prototip pt-sorumlu-ust, pt-sorumlu-unvan): ad bloktur; unvan satırı 14 px ve soluk (text-muted). */
 [data-teklif-onay] .to-sorumlu strong {
+  display: block;
   font-weight: 700;
+}
+[data-teklif-onay] .to-sorumlu .to-not {
+  font-size: var(--size-caption);
+  color: hsl(var(--text-muted));
 }

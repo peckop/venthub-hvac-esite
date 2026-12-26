@@ -264,6 +264,7 @@ describe('TO-6: toplamlar', () => {
   it('stil: sayfa satır yüksekliği 1,3 (prototip .vh-kalip; üst çubuk ve sağ sütun dahil) ve üst çubuk aralığı 10', () => {
     const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
     expect(/\n\[data-teklif-onay\] \{([^}]*font-family[^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/line-height: 1\.3;/)
+    expect(/\n\[data-teklif-onay\] \{([^}]*font-family[^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/color: hsl\(var\(--text-body\)\);/)
     expect(/\.to-ust \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/gap: var\(--bosluk-10\);/)
   })
 
@@ -340,6 +341,38 @@ describe('TO-9 / TO-10: karar kutusu yerleşimi ve kartı', () => {
     expect(yapiskan.contains(kutu())).toBe(true)
     expect((document.querySelector('[data-sol-sutun]') as HTMLElement).contains(sorumlu)).toBe(false)
     expect(kutu().compareDocumentPosition(sorumlu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  /* STS-142 (TASARIM kararı, prototip ölçümü): sağ sütunda belge önizleme ve karar kutusu TEK beyaz kartın içinde (pt-kutu); sorumlu kartın dışında, altında. */
+  it('STS-142: belge önizleme ve karar kutusu aynı tek kartta; sorumlu kartın DIŞINDA ve altında', () => {
+    ciz({ kalemler: ORNEK.kalemler.slice(0, 2), sorumlu: 'Ayşe Yılmaz' }, { belge: true })
+    const kart = document.querySelector('[data-sag-kart]') as HTMLElement
+    expect(document.querySelectorAll('[data-sag-kart]')).toHaveLength(1)
+    expect(kart.contains(kutu())).toBe(true)
+    expect(kart.contains(document.querySelector('[data-belge-onizleme]'))).toBe(true)
+    const sorumlu = document.querySelector('section[data-bolum="sorumlu"]') as HTMLElement
+    expect(kart.contains(sorumlu)).toBe(false)
+    expect(kart.compareDocumentPosition(sorumlu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(kart.className).toContain('to-kutu')
+    expect((document.querySelector('[data-belge-onizleme]') as HTMLElement).className).not.toContain('to-kutu')
+  })
+
+  it('STS-142: stil: kart iç dolgusu 16/18, karar kutusu blokları çerçevesiz ve dolgusuz; 1366 tablo sütunları eşit (sütun genişliği verilmez)', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(/\.to-sag-ic \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/padding: var\(--bosluk-16\) calc\(var\(--to-dolgu-9\) \* 2\);/)
+    expect(/\.to-blok \{([^}]*)\}/.exec(css)?.[1] ?? '').not.toMatch(/padding|border|background/)
+    expect(css).not.toMatch(/\.to-tablo col\[/)
+    expect(/@media \(min-width: 768px\) \{\s*\[data-teklif-onay\] \.to-tablo \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/table-layout: fixed;/)
+  })
+
+  it('STS-142: stil: koşul satırı prototip pt-satir-ikili (en az 26, space-between, aralık 8, çizgi) ve sorumlu unvanı soluk 14 px', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    const kosul = /\.to-kosul \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(kosul).toMatch(/justify-content: space-between;/)
+    expect(kosul).toMatch(/min-height: var\(--bosluk-26\);/)
+    expect(kosul).toMatch(/\bgap: var\(--bosluk-8\);/)
+    expect(kosul).not.toMatch(/flex-wrap/)
+    expect(/\.to-sorumlu \.to-not \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/color: hsl\(var\(--text-muted\)\)/)
   })
 
   it('TO-9: 375 px sıra: karar kutusu kalemlerden SONRA gelir (DOM sırası tek sütunun sırasıdır)', () => {
