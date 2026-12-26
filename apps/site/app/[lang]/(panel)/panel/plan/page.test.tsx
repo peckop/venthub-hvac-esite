@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { KURULU_SAYFALAR } from '@/lib/panel/adres'
-import { PANEL_MENUSU } from '@/lib/panel/modul-plan'
+import { AYAR_SEKMELERI, AYARLAR_GENEL, PANEL_MENUSU } from '@/lib/panel/modul-plan'
 import PlanDiziniSayfasi from './page'
 
 /** TSR-285: planlanan sayfaların dizini (prototip PanelIskelet, sayfa kimliği verilmeyen hâl). Kapı sahte; veri yok. */
@@ -52,7 +52,8 @@ describe('planlanan sayfaların dizini', () => {
   it('yalnız iskelete düşen madde listelenir: kurulu sayfa (talepler, urunler) dizinde yoktur; bütün bağlantılar /panel/plan/<kimlik>', async () => {
     const { container } = await ac()
     const hrefler = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
-    const beklenen = PANEL_MENUSU.flatMap((m) => m.gruplar.flatMap((g) => g.sayfalar))
+    // Menü sayfaları + menüde satırı olmayan planlanan ayar sayfaları (Satış ayarları sekmeleri, Ayarlar şeridinin ilk grubu).
+    const beklenen = [...PANEL_MENUSU.flatMap((m) => m.gruplar.flatMap((g) => g.sayfalar)), ...AYARLAR_GENEL, ...Object.values(AYAR_SEKMELERI).flat()]
       .filter((kimlik) => !Object.hasOwn(KURULU_SAYFALAR, kimlik))
       .map((kimlik) => `/tr/panel/plan/${kimlik}`)
     expect(hrefler.length).toBeGreaterThan(0)
@@ -71,6 +72,16 @@ describe('planlanan sayfaların dizini', () => {
     const magaza = screen.getByRole('region', { name: 'Mağaza' })
     expect(within(magaza).queryByRole('link', { name: 'Yazılar' })).toBeNull()
     expect(within(magaza).getByRole('link', { name: 'Görünüm' }).getAttribute('href')).toBe('/tr/panel/plan/gorunum')
+  })
+
+  it('kart sırası prototip MODULLER dizi sırasıdır; kart başlığı kalın, bağlantı satırında sabit satır yüksekliği yok; Ayarlar kartı en sonda', async () => {
+    const { container } = await ac()
+    const bolumler = [...container.querySelectorAll('section[aria-label]')].map((s) => s.getAttribute('aria-label'))
+    const sira = ['Satış', 'Cari', 'Stok', 'Satınalma', 'Servis', 'Üretim', 'Ön muhasebe', 'Mağaza', 'Ürün', 'Ayarlar']
+    expect(bolumler).toEqual(sira.filter((a) => bolumler.includes(a)))
+    expect(bolumler.at(-1)).toBe('Ayarlar')
+    expect(container.querySelector('section[aria-label="Satış"] > b')).not.toBeNull()
+    expect(container.querySelector('section[aria-label="Satış"] h2')).toBeNull()
   })
 
   it('EN: dil öneki en, başlık İngilizce', async () => {

@@ -6,13 +6,18 @@ import { describe, expect, it } from 'vitest'
 import type { PanelMenuOge, PanelModulKaydi } from '@/components/kabuk'
 import { KURULU_SAYFALAR, OLCUM_SAYFALARI, PANEL_KOKU, PANEL_OLCUM_KOKU, panelAdresi, planSayfasiMi, sayfaAdresi, tabanAdresi, urunKartiAdresi } from './adres'
 import { panelModulleri } from './menu'
-import { PLAN_SAYFALARI, type PlanSayfaKimligi } from './modul-plan'
+import { AYAR_SEKMELERI, AYARLAR_GENEL, PLAN_SAYFALARI, type PlanSayfaKimligi } from './modul-plan'
 import { seciliKimlik } from './secili'
 
 function yapraklar(moduller: readonly PanelModulKaydi[]): PanelMenuOge[] {
   const gez = (ogeler: readonly PanelMenuOge[]): PanelMenuOge[] => ogeler.flatMap((o) => (o.alti ? gez(o.alti) : [o]))
   return moduller.flatMap((m) => gez(m.menu ?? []))
 }
+
+/** Ayarlar şeridi modülü modül menülerinden türer (aynı sayfa iki yerde): sayfa sayımı modül menüleriyle yapılır. */
+const modulYapraklari = (moduller: readonly PanelModulKaydi[]): PanelMenuOge[] => yapraklar(moduller.filter((m) => m.id !== 'ayarlar'))
+/** Modül menülerinde YER ALMAYAN plan kimlikleri: Ayarlar ilk grubu ve Satış ayarları sekmeleri. */
+const MODUL_DISI = new Set<string>([...AYARLAR_GENEL, ...Object.values(AYAR_SEKMELERI).flat()])
 
 describe('adresler', () => {
   it('dil öneki Dil değerinden gelir, iki dilde panel kökü aynı', () => {
@@ -58,17 +63,23 @@ describe('adresler', () => {
 })
 
 describe('panelModulleri: modül menüsü planın bütün sayfalarını gösterir', () => {
-  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü + Ayarlar satırı, yaprak sayısı plandaki sayfa sayısı', (dil) => {
+  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü (prototip SIRA sırası) + Ayarlar şeridi; modül menülerinin yaprakları planın geri kalanıdır', (dil) => {
     const moduller = panelModulleri(dil)
     expect(moduller[0]).toMatchObject({ id: 'masa', ana: true, href: `/${dil}/panel` })
-    expect(moduller.slice(1).map((m) => m.id)).toEqual(['satis', 'cari', 'stok', 'satinalma', 'servis', 'uretim', 'muhasebe', 'magaza', 'katalog', 'ayarlar'])
-    const sayfalar = yapraklar(moduller)
-    expect(sayfalar).toHaveLength(Object.keys(PLAN_SAYFALARI).length)
-    expect(sayfalar.map((o) => o.id).sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
+    // Prototip moduller.js SIRA (satır 38, mh hariç): Satış, Satınalma, Stok, Üretim, Servis, Cari, Ürün, Ön muhasebe, Mağaza; Ayarlar şeridin dibinde.
+    expect(moduller.slice(1).map((m) => m.id)).toEqual(['satis', 'satinalma', 'stok', 'uretim', 'servis', 'cari', 'katalog', 'muhasebe', 'magaza', 'ayarlar'])
+    const sayfalar = modulYapraklari(moduller)
+    const beklenen = Object.keys(PLAN_SAYFALARI).filter((k) => !MODUL_DISI.has(k))
+    expect(sayfalar).toHaveLength(beklenen.length)
+    expect(sayfalar.map((o) => o.id).sort()).toEqual([...beklenen].sort())
+  })
+
+  it('küme ayracı (prototip KUME): iş modülleri | Cari ve Ürün | Ön muhasebe | Mağaza; ilk modülde ve küme içinde yok', () => {
+    expect(panelModulleri('tr').filter((m) => m.ayrac === true).map((m) => m.id)).toEqual(['cari', 'muhasebe', 'magaza'])
   })
 
   it('kurulu sayfalar gerçek rotaya gider ve plan etiketi taşımaz; kalan satırların hepsi plan etiketli ve iskelet adreslidir', () => {
-    const sayfalar = yapraklar(panelModulleri('tr'))
+    const sayfalar = modulYapraklari(panelModulleri('tr'))
     const talepler = sayfalar.find((o) => o.id === 'talepler')
     expect(talepler?.href).toBe('/tr/panel/talepler')
     expect(talepler?.plan).toBeUndefined()
@@ -76,10 +87,10 @@ describe('panelModulleri: modül menüsü planın bütün sayfalarını gösteri
     expect(urunler?.href).toBe('/tr/panel/urunler')
     expect(urunler?.plan).toBeUndefined()
     const kurulu = sayfalar.filter((o) => Object.hasOwn(KURULU_SAYFALAR, o.id))
-    expect(kurulu).toHaveLength(Object.keys(KURULU_SAYFALAR).length)
+    expect(kurulu).toHaveLength(Object.keys(KURULU_SAYFALAR).filter((k) => !MODUL_DISI.has(k)).length)
     for (const oge of kurulu) expect(oge.plan, oge.id).toBeUndefined()
     const plan = sayfalar.filter((o) => !Object.hasOwn(KURULU_SAYFALAR, o.id))
-    expect(plan).toHaveLength(sayfalar.length - Object.keys(KURULU_SAYFALAR).length)
+    expect(plan).toHaveLength(sayfalar.length - kurulu.length)
     for (const oge of plan) {
       expect(oge.plan, oge.id).toBe(true)
       expect(oge.href, oge.id).toBe(`/tr/panel/plan/${oge.id}`)
@@ -153,7 +164,7 @@ describe('seciliKimlik', () => {
     expect(seciliKimlik('/tr/panel/ayarlar/odeme-kargo', moduller)).toBe('site-satis')
     expect(seciliKimlik('/tr/panel/ayarlar/yasal', moduller)).toBe('site-yasal')
     expect(seciliKimlik('/tr/panel/ayarlar/site-bilgileri', moduller)).toBe('site-bilgi')
-    expect(seciliKimlik('/tr/panel/ayarlar/firma', moduller)).toBe('ayarlar')
+    expect(seciliKimlik('/tr/panel/ayarlar/firma', moduller)).toBe('firma')
   })
 
   it('gerçek menü: Ürünler, Seriler ve Sitede ürünler aynı yolu paylaşır, her biri yalnız kendi adresinde seçilir', () => {
@@ -178,8 +189,8 @@ describe('ölçüm tabanı (TSR-257 ek): menü /panel-olcum altına gider, gerç
     const moduller = panelModulleri(dil, PANEL_OLCUM_KOKU)
     expect(moduller[0]).toMatchObject({ id: 'masa', href: `/${dil}/panel-olcum` })
     const sayfalar = yapraklar(moduller)
-    // Elle sayı yok: plan her panel PR'ında büyür.
-    expect(sayfalar).toHaveLength(Object.keys(PLAN_SAYFALARI).length)
+    // Elle sayı yok: plan her panel PR'ında büyür. Sayfa iki yerde olabilir (modül menüsü ve Ayarlar şeridi): benzersiz kimlikler planın sekme dışı hepsidir.
+    expect(new Set(sayfalar.map((o) => o.id))).toEqual(new Set(Object.keys(PLAN_SAYFALARI).filter((k) => !Object.values(AYAR_SEKMELERI).flat().includes(k as PlanSayfaKimligi))))
     for (const oge of sayfalar) {
       const kurulu = OLCUM_SAYFALARI.has(oge.id as PlanSayfaKimligi) ? KURULU_SAYFALAR[oge.id as PlanSayfaKimligi] : undefined
       expect(oge.href, oge.id).toBe(kurulu === undefined ? `/${dil}/panel-olcum/plan/${oge.id}` : `/${dil}/panel-olcum/${kurulu}`)
@@ -226,17 +237,49 @@ describe('ölçüm tabanı (TSR-257 ek): menü /panel-olcum altına gider, gerç
 describe('Ayarlar ve Markalar satırı (TSR-256, URN-375)', () => {
   const moduller = panelModulleri('tr')
 
-  it('Ayarlar kabuk menüsünde tek satırdır: şeridin dibinde, ilk ayar sayfası olan Firma bilgilerine gider; Satış › Ayarlar altına satır eklenmez', () => {
+  it('Ayarlar şeridin dibindedir: simgesi ilk ayar sayfası olan Firma bilgilerine gider (href), menüsü prototipteki gibi doludur; Satış › Ayarlar altına Firma satırı eklenmez', () => {
     const ayarlar = moduller.find((m) => m.id === 'ayarlar')
     expect(ayarlar).toMatchObject({ alt: true, href: '/tr/panel/ayarlar/firma' })
-    expect(ayarlar?.menu).toBeUndefined()
+    expect(ayarlar?.menu?.length).toBeGreaterThan(1)
     const satis = moduller.find((m) => m.id === 'satis')
     expect(satis?.menu?.flatMap((g) => (g.alti ?? []).map((o) => o.href))).not.toContain('/tr/panel/ayarlar/firma')
   })
 
-  it('ayar sayfası Ayarlar satırını, markalar sayfası Markalar satırını seçili gösterir', () => {
-    expect(seciliKimlik('/tr/panel/ayarlar/firma', moduller)).toBe('ayarlar')
-    expect(seciliKimlik('/en/panel/ayarlar/firma/', panelModulleri('en'))).toBe('ayarlar')
+  it('Ayarlar menüsü (prototip moduller.js 77-79): ilk grup Firma (altı satır, Kullanıcılar ve roller adıyla), sonra her modülün Ayarlar grubu modül adıyla, aynı sırada', () => {
+    const menu = moduller.find((m) => m.id === 'ayarlar')?.menu ?? []
+    expect(menu[0]?.id).toBe('ag-firma')
+    expect(menu[0]?.ad).toBe('Firma')
+    expect(menu[0]?.alti?.map((o) => [o.id, o.ad])).toEqual([
+      ['firma', 'Firma bilgileri'],
+      ['ay-numara', 'Numara biçimleri'],
+      ['ay-eposta', 'E-posta şablonları'],
+      ['ay-onay-kural', 'Onay kuralları'],
+      ['ay-ortak', 'Ortak listeler'],
+      ['kullanicilar', 'Kullanıcılar ve roller'],
+    ])
+    expect(menu.slice(1).map((g) => [g.id, g.ad, (g.alti ?? []).map((o) => o.id)])).toEqual([
+      ['ag-satis', 'Satış', ['ay-satis']],
+      ['ag-satinalma', 'Satınalma', ['sa-ayarlar']],
+      ['ag-stok', 'Stok', ['st-ayarlar']],
+      ['ag-uretim', 'Üretim', ['ur-ayarlar']],
+      ['ag-servis', 'Servis', ['sv-ayarlar']],
+      ['ag-cari', 'Cari', ['c-ayarlar']],
+      ['ag-katalog', 'Ürün', ['teknik', 'k-iliski', 'k-birim']],
+      ['ag-muhasebe', 'Ön muhasebe', ['mu-ayarlar', 'mu-odeme-kosul', 'mu-esles-kural']],
+      ['ag-magaza', 'Mağaza', ['site-satis', 'site-yasal', 'site-bayi', 'site-seo']],
+    ])
+    // Kurulu satır gerçek rotaya gider, kurulmamış satır plan etiketli iskelete.
+    expect(menu[0]?.alti?.find((o) => o.id === 'firma')).toMatchObject({ href: '/tr/panel/ayarlar/firma' })
+    expect(menu[0]?.alti?.find((o) => o.id === 'firma')?.plan).toBeUndefined()
+    expect(menu[0]?.alti?.find((o) => o.id === 'ay-numara')).toMatchObject({ href: '/tr/panel/plan/ay-numara', plan: true })
+  })
+
+  it('ayar sayfası kendi satırını, markalar sayfası Markalar satırını seçili gösterir; Satış ayarlarının sekmeleri menüde satır değildir ama planda durur', () => {
+    expect(seciliKimlik('/tr/panel/ayarlar/firma', moduller)).toBe('firma')
+    expect(seciliKimlik('/en/panel/ayarlar/firma/', panelModulleri('en'))).toBe('firma')
     expect(seciliKimlik('/tr/panel/markalar', moduller)).toBe('markalar')
+    expect(seciliKimlik('/tr/panel/plan/ay-numara', moduller)).toBe('ay-numara')
+    expect(seciliKimlik('/tr/panel/plan/sv-ayarlar', moduller)).toBe('sv-ayarlar')
+    for (const sekme of AYAR_SEKMELERI['ay-satis'] ?? []) expect(yapraklar(moduller).some((o) => o.id === sekme), sekme).toBe(false)
   })
 })

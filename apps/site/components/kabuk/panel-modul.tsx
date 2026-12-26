@@ -144,7 +144,9 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
   const moduller: ModuleShellModule[] = gorunen.map((m) => {
     const simge = m.simge ?? modul.simgeler?.[m.id]
     const kayit = simge ? { ...m, simge } : m
-    return !m.menu?.length && m.href ? { ...kayit, onClick: git(m.href) } : kayit
+    if (!m.menu?.length && m.href) return { ...kayit, onClick: git(m.href) }
+    // Menülü ve `href`li modül (Ayarlar, TSR-285 düzeltme; prototip `ac`): başka modüldeyken simgesi `href`i açar, bulunulan modülde menüyü açar/kapar.
+    return m.menu?.length && m.href ? { ...kayit, ac: git(m.href) } : kayit
   })
   const girisHref = girisAdresi(gorunen)
   // İşler sekmesi (telefon alt çubuğu): düzen vermediyse menüdeki İş takibi satırından (prototip `bundle.js:47564`); Mağaza uygulamasında satır yok, yerinde Ara.
