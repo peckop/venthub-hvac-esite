@@ -41,6 +41,8 @@ export interface TeklifOnaySayfasiProps {
   belgeMetin?: BelgeMetni | undefined
   /** Satıcı künyesi (veri sağlayıcıdan). Tam gelmedikçe belge çizilmez; bugün hiçbir çağıran vermez. */
   kunye?: BelgeSaticisi | undefined
+  /** ÖNİZLEME ÖRNEĞİ (`?ornek=1`, yalnız canlı olmayan yayın): belge künye tam olmasa da prototipteki gibi çizilir. Gerçek yolda hiç verilmez. */
+  belgeOrnek?: boolean | undefined
   adresler: { onBilgi: string | null; mesafeli: string | null }
 }
 
@@ -73,7 +75,7 @@ function numara(ham: string | null): { rakam: string; arti: boolean } | null {
 
 const EPOSTA = /^[^\s@?&#]+@[^\s@?&#]+$/
 
-export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik, ucAcik = ONAY_UCLARI_ACIK, eylemler, belgeMetin, kunye, adresler }: TeklifOnaySayfasiProps) {
+export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik, ucAcik = ONAY_UCLARI_ACIK, eylemler, belgeMetin, kunye, belgeOrnek, adresler }: TeklifOnaySayfasiProps) {
   const M = (anahtar: string, degerler?: Readonly<Record<string, string | number>>) => teklifOnayMetni(metin, anahtar, degerler)
   const dsDil = dil === 'en' ? 'EN' : 'TR'
   const para = (tutar: number) => paraYaz(tutar, g.para)
@@ -118,7 +120,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
   ]
 
   // A4 belge (sürüm 3). Metin verilmemişse ya da sayılar ekrandaki toplamla tutmuyorsa belge ÇİZİLMEZ (`belge-esle.ts`).
-  const belge = belgeMetin === undefined ? null : teklifBelgeVerisi(g, (k) => M(KOSUL_ETIKETLERI[k]), d.bitti, kunye)
+  const belge = belgeMetin === undefined ? null : teklifBelgeVerisi(g, (k) => M(KOSUL_ETIKETLERI[k]), d.bitti, kunye, { ornek: belgeOrnek === true })
 
   const hucre = (etiket: string, deger: string, uyari = false) => (
     <div data-ozet-hucre="" {...(uyari ? { 'data-uyari': '' } : {})}>

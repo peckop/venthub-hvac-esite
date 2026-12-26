@@ -992,7 +992,7 @@ describe('STS-92 (FARK 1): A4 belge önizlemesi sağ sütunda, karar kutusunun �
     expect(document.body.textContent ?? '').not.toMatch(/Künye eksik|gönderilmez/)
   })
 
-  it('HATA YOLU: fiyatı bilinmeyen kalem varsa belge çizilmez (0 fiyatla yazılmaz), "Henüz açık değil" yazar', () => {
+  it('HATA YOLU: fiyatı bilinmeyen kalem varsa gerçek yolda belge çizilmez (0 fiyatla yazılmaz), "Henüz açık değil" yazar', () => {
     ciz({}, { belge: true })
     expect(onizleme().querySelector('.vh-bc-onizle')).toBeNull()
     expect(within(onizleme()).getByText('Henüz açık değil')).toBeTruthy()
