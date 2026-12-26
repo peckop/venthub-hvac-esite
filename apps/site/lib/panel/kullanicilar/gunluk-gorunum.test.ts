@@ -10,8 +10,9 @@ describe('gunlukZamani', () => {
   it('gece yarısı sınırı: UTC 21:30 ertesi günün 00:30\'udur, saat 24 yazılmaz', () => {
     expect(gunlukZamani('2026-12-05T21:30:00Z')).toBe('06.12.2026 00:30')
   })
-  it('geçersiz girdi boş metin', () => {
-    expect(gunlukZamani('yok')).toBe('')
+  it('geçersiz girdi "—"', () => {
+    expect(gunlukZamani('yok')).toBe('—')
+    expect(gunlukZamani('')).toBe('—')
   })
 })
 

@@ -3,11 +3,12 @@
 import { dilMi, VARSAYILAN_DIL } from '@/lib/dil'
 import { cagiranBilgisi } from '@/lib/panel/kullanicilar/kimlik'
 import { type DisaAktarSonucu, kullaniciDisaAktar } from '@/lib/panel/kullanicilar/disa-aktar'
+import { type GunlukDisaAktarSonucu, gunlukDisaAktar } from '@/lib/panel/kullanicilar/gunluk-disa-aktar'
 import { type KullaniciSonucu, type TopluSonucu, kullaniciRolKaydet, kullaniciTopluRolKaydet } from '@/lib/panel/kullanicilar/yazma'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 
-import { csvMetniDilden } from './metin-dilden'
+import { csvMetniDilden, gunlukCsvMetniDilden } from './metin-dilden'
 
 /**
  * Panel › Kullanıcılar sunucu eylemleri (STS-126). İNCE KABUK: kararlar `lib/panel/kullanicilar/` altındadır (DI'lı, çerezsiz testli). Dışa açık her işlev bir uç
@@ -46,6 +47,18 @@ export async function kullaniciCsvIndir(dil: string): Promise<DisaAktarSonucu> {
 export async function kullaniciExcelIndir(dil: string): Promise<DisaAktarSonucu> {
   await panelKapisi()
   return disaAktar(dil, 'xlsx')
+}
+
+/**
+ * İşlem günlüğü CSV'si (STS-138): CSV ile AYNI kapı ve iz kuralı (önce iz, iz yazılamazsa dosya yok). Günlüğü bu işlev OKUMAZ ve istemciden satır almaz: sunucu,
+ * kiracı süzgeçli son 30 günü kendisi okur; kiracı, rol ve kendi kimliğimiz YALNIZ belirteçtendir (imzada yalnız dil vardır). Dosyada ad ve e-posta yoktur.
+ */
+export async function gunlukCsvIndir(dil: string): Promise<GunlukDisaAktarSonucu> {
+  await panelKapisi()
+  const gercekDil = dilMi(dil) ? dil : VARSAYILAN_DIL
+  const supabase = await supabaseSunucuIstemcisi()
+  const kim = await cagiranBilgisi(supabase)
+  return gunlukDisaAktar(supabase, { oturumRolu: kim.oturumRolu, kiraciId: kim.kiraciId, aktorId: kim.benimId, metin: gunlukCsvMetniDilden(gercekDil), dil: gercekDil })
 }
 
 /** Kapı YOK: yalnız yukarıdaki iki dışa açık işlev çağırır ve ikisi de ilk ifadede kapıyı geçer. */

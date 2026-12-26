@@ -81,7 +81,16 @@ describe('gunluguOku', () => {
     expect(await gunluguOku(sahteIstemci({ admin_audit_log: { kod: '42501' } }), KIRACI)).toEqual({ durum: 'yetkisiz' })
     expect(await gunluguOku(sahteIstemci({ admin_audit_log: { kod: 'XX000', durum: 500 } }), KIRACI)).toEqual({ durum: 'olculemedi' })
     expect(await gunluguOku(sahteIstemci({}, [], true), KIRACI)).toEqual({ durum: 'olculemedi' })
-    expect(await gunluguOku(sahteIstemci({ admin_audit_log: [{ id: 'x' }] }), KIRACI)).toEqual({ durum: 'olculemedi' })
+  })
+
+  it('TEK bozuk satır günlüğü düşürmez: bir bozuk + iki sağlam satır → üç satır, bozuk olan "—" alanlarla görünür, ekran açık kalır', async () => {
+    const yanit = await gunluguOku(sahteIstemci({ admin_audit_log: [SATIR(1), { id: 'x' }, SATIR(3)] }), KIRACI)
+    expect(yanit.durum).toBe('tamam')
+    if (yanit.durum !== 'tamam') return
+    expect(yanit.kayitlar).toHaveLength(3)
+    expect(yanit.kayitlar[1]).toMatchObject({ id: 'x', at: '', actor: null, tablo: null, eylem: null, satir: null })
+    expect(yanit.kayitlar[0]?.tablo).toBe('user_profiles')
+    expect(yanit.kayitlar[2]?.tablo).toBe('user_profiles')
   })
 })
 
@@ -129,10 +138,13 @@ describe('degisimleriCikar ve gunluguCoz', () => {
     expect(u).toMatchObject({ tablo: 'user_profiles', eylem: 'role_insert_service_role', satir: null, satirVar: false })
   })
 
-  it('gunluguCoz: actor ve row_pk null olabilir; tür bozuk satır bütün sonucu null yapar', () => {
+  it('gunluguCoz: actor ve row_pk null olabilir; bozuk alan satırı düşürmez, "—" (null / boş zaman) olur; yalnız dizi olmayan yanıt null', () => {
     expect(gunluguCoz([SATIR(1, { actor: null, row_pk: null })])).toEqual([expect.objectContaining({ actor: null, satir: null, tablo: 'user_profiles', eylem: 'UPDATE' })])
-    expect(gunluguCoz([SATIR(1, { actor: 5 })])).toBeNull()
-    expect(gunluguCoz([SATIR(1, { action: '' })])).toBeNull()
+    expect(gunluguCoz([SATIR(1, { actor: 5 })])).toEqual([expect.objectContaining({ actor: null })])
+    expect(gunluguCoz([SATIR(1, { action: '' })])).toEqual([expect.objectContaining({ eylem: null, tablo: 'user_profiles' })])
+    expect(gunluguCoz([SATIR(1, { table_name: '' })])).toEqual([expect.objectContaining({ tablo: null, degisimler: [] })])
+    expect(gunluguCoz([SATIR(1, { at: 5 })])).toEqual([expect.objectContaining({ at: '' })])
+    expect(gunluguCoz([5, null, SATIR(2)])).toEqual([expect.objectContaining({ id: 'bozuk-1', at: '', tablo: null }), expect.objectContaining({ id: 'bozuk-2' }), expect.objectContaining({ tablo: 'user_profiles' })])
     expect(gunluguCoz('x')).toBeNull()
   })
 })

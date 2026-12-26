@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Children, Suspense, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { EPOSTA_RPC } from '@/lib/panel/kullanicilar/okuma'
 import { type KayitliIstek, sahteIstemci } from '@/lib/panel/kullanicilar/test-istemcisi'
+import { GunlukTablosu } from './bolum-tablolari'
 import KullanicilarSayfasi from './page'
 import { kullaniciMetniDilden } from './metin-dilden'
 
@@ -17,11 +18,12 @@ const rolEylem = vi.hoisted(() => vi.fn())
 const topluEylem = vi.hoisted(() => vi.fn())
 const csvEylem = vi.hoisted(() => vi.fn())
 const excelEylem = vi.hoisted(() => vi.fn())
+const gunlukCsvEylem = vi.hoisted(() => vi.fn())
 const indir = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
 vi.mock('@/lib/panel/kullanicilar/kimlik', () => ({ cagiranBilgisi: cagiran }))
-vi.mock('./eylemler', () => ({ kaydetKullaniciRol: rolEylem, topluKullaniciRol: topluEylem, kullaniciCsvIndir: csvEylem, kullaniciExcelIndir: excelEylem }))
+vi.mock('./eylemler', () => ({ kaydetKullaniciRol: rolEylem, topluKullaniciRol: topluEylem, kullaniciCsvIndir: csvEylem, kullaniciExcelIndir: excelEylem, gunlukCsvIndir: gunlukCsvEylem }))
 vi.mock('@/components/panel/liste/indir', () => ({ dosyaIndir: indir }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -85,7 +87,7 @@ async function ac(opts: { lang?: string; s?: string; profiller?: unknown[]; epos
 }
 
 beforeEach(() => {
-  for (const f of [kapi, istemciFabrikasi, cagiran, yenile, itme, rolEylem, topluEylem, csvEylem, excelEylem, indir]) f.mockReset()
+  for (const f of [kapi, istemciFabrikasi, cagiran, yenile, itme, rolEylem, topluEylem, csvEylem, excelEylem, gunlukCsvEylem, indir]) f.mockReset()
   kapi.mockResolvedValue(undefined)
   cagiran.mockResolvedValue(SAHIP)
   // Bu dosyanın liste testleri KART görünümünü (dar ekran) sınar; masaüstü tablosu `masaustu-tablo.test.tsx`'tedir.
@@ -831,13 +833,101 @@ describe('işlem günlüğü bölümü', () => {
     expect(bolum().textContent).not.toContain(T['ku.g-bos'])
   })
 
-  it('dışa aktarma düğmesi çizilir ama devre dışıdır ("Henüz açık değil"); CSV indirme yolu çağrılmaz', async () => {
-    await ac({ gunluk: [KAYIT(1)] })
-    const d = within(bolum()).getByRole('button', { name: T['ek.csv'] }) as HTMLButtonElement
-    expect(d.disabled).toBe(true)
-    expect(d.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
-    fireEvent.click(d)
-    expect(indir).not.toHaveBeenCalled()
+  describe('CSV dışa aktarma (STS-138)', () => {
+    const dugme = () => within(bolum()).getByRole('button', { name: T['ek.csv'] }) as HTMLButtonElement
+    const IL = { ok: true, dosyaAdi: 'islem-gunlugu.csv', icerik: 'ICERIK', satir: 3, kesildi: false } as const
+
+    it('düğme AÇIKTIR; tıklayınca sunucu eylemi yalnız dille çağrılır, dosya doğru ad ve türle iner, satır sayısı yazılır', async () => {
+      gunlukCsvEylem.mockResolvedValue(IL)
+      await ac({ gunluk: [KAYIT(1)] })
+      expect(dugme().disabled).toBe(false)
+      fireEvent.click(dugme())
+      await waitFor(() => expect(indir).toHaveBeenCalledWith('islem-gunlugu.csv', 'ICERIK', 'text/csv;charset=utf-8'))
+      expect(gunlukCsvEylem).toHaveBeenCalledTimes(1)
+      expect(gunlukCsvEylem).toHaveBeenCalledWith('tr')
+      // Kullanıcı listesi CSV eylemleri bu düğmeden çağrılmaz.
+      expect(csvEylem).not.toHaveBeenCalled()
+      expect(excelEylem).not.toHaveBeenCalled()
+      await waitFor(() => expect(bolum().textContent).toContain(T['sy.ku-csv-indi'].replace('{n}', '3')))
+    })
+
+    it('İngilizce sayfada eylem "en" ile çağrılır', async () => {
+      gunlukCsvEylem.mockResolvedValue(IL)
+      await ac({ lang: 'en', gunluk: [KAYIT(1)] })
+      fireEvent.click(within(bolum()).getByRole('button', { name: kullaniciMetniDilden('en')['ek.csv'] }))
+      await waitFor(() => expect(gunlukCsvEylem).toHaveBeenCalledWith('en'))
+    })
+
+    it('kesilmiş günlük açık uyarıyla bildirilir', async () => {
+      gunlukCsvEylem.mockResolvedValue({ ...IL, satir: 200, kesildi: true })
+      await ac({ gunluk: [KAYIT(1)] })
+      fireEvent.click(dugme())
+      await waitFor(() => expect(bolum().textContent).toContain(T['sy.ku-gunluk-n'].replace('{n}', '200')))
+    })
+
+    it.each([
+      ['iz-yazilamadi', 'sy.ku-csv-hata-iz'],
+      ['yetkisiz', 'sy.hata-yetkisiz'],
+      ['bos', 'ku.g-bos'],
+      ['okunamadi', 'sy.ku-csv-hata'],
+    ] as const)('hata %s: dosya İNDİRİLMEZ ve uyarı çıkar', async (kod, anahtar) => {
+      gunlukCsvEylem.mockResolvedValue({ ok: false, hata: { kod } })
+      await ac({ gunluk: [KAYIT(1)] })
+      fireEvent.click(dugme())
+      await waitFor(() => expect(within(bolum()).getByRole('alert').textContent).toBe(T[anahtar]))
+      expect(indir).not.toHaveBeenCalled()
+    })
+
+    it('eylem fırlatırsa dosya yok ve genel hata', async () => {
+      gunlukCsvEylem.mockRejectedValue(new Error('x'))
+      await ac({ gunluk: [KAYIT(1)] })
+      fireEvent.click(dugme())
+      await waitFor(() => expect(within(bolum()).getByRole('alert').textContent).toBe(T['sy.ku-csv-hata']))
+      expect(indir).not.toHaveBeenCalled()
+    })
+
+    it('çift tıklama TEK uçuştur (iki iz yazılmaz) ve uçuşta düğme kapalıdır', async () => {
+      let bitir: (s: typeof IL) => void = () => undefined
+      gunlukCsvEylem.mockImplementation(() => new Promise((coz) => { bitir = coz }))
+      await ac({ gunluk: [KAYIT(1)] })
+      fireEvent.click(dugme())
+      fireEvent.click(dugme())
+      expect(gunlukCsvEylem).toHaveBeenCalledTimes(1)
+      await waitFor(() => expect(dugme().disabled).toBe(true))
+      bitir(IL)
+      await waitFor(() => expect(dugme().disabled).toBe(false))
+      expect(indir).toHaveBeenCalledTimes(1)
+    })
+
+    it('aynı çizim turunda gelen iki tıklama da TEK uçuştur (iki iz satırı yazılmaz)', async () => {
+      gunlukCsvEylem.mockImplementation(() => new Promise(() => undefined))
+      await ac({ gunluk: [KAYIT(1)] })
+      const d = dugme()
+      act(() => {
+        d.click()
+        d.click()
+      })
+      expect(gunlukCsvEylem).toHaveBeenCalledTimes(1)
+    })
+
+    it('günlük okunamadı ya da yetkisizse düğme yoktur (dışa aktarılacak tablo çizilmez)', async () => {
+      await ac({ gunluk: { kod: 'XX000', durum: 500 } })
+      expect(within(bolum()).queryByRole('button', { name: T['ek.csv'] })).toBeNull()
+    })
+
+    it('eylem verilmeyen yolda (ölçüm yolu) düğme KAPALI ve "Henüz açık değil" der', () => {
+      const metin = { indi: '', kesildi: '', hataIz: '', hata: '', yetkisiz: '', bos: '' }
+      const { unmount } = render(<GunlukTablosu satirlar={[]} baslik={{ tarih: 'T', kim: 'K', kayit: 'Y', ne: 'N', deg: 'D' }} etiket="E" kimSecimi={{ baslik: 'K', hepsi: 'H' }} csv={{ ad: 'CSV', ipucu: 'Henüz açık değil' }} tabloMetni={{}} dil="TR" />)
+      const d = screen.getByRole('button', { name: 'CSV' }) as HTMLButtonElement
+      expect(d.disabled).toBe(true)
+      expect(d.getAttribute('title')).toBe('Henüz açık değil')
+      fireEvent.click(d)
+      expect(indir).not.toHaveBeenCalled()
+      unmount()
+      // Metin verilip eylem verilmezse de kapalı kalır.
+      render(<GunlukTablosu satirlar={[]} baslik={{ tarih: 'T', kim: 'K', kayit: 'Y', ne: 'N', deg: 'D' }} etiket="E" kimSecimi={{ baslik: 'K', hepsi: 'H' }} csv={{ ad: 'CSV', ipucu: 'x', metin }} tabloMetni={{}} dil="TR" />)
+      expect((screen.getByRole('button', { name: 'CSV' }) as HTMLButtonElement).disabled).toBe(true)
+    })
   })
 
   it('erişilebilirlik: roller, matris ve günlük bölümlerinde axe 0 (firma rolü ve günlük satırı dolu)', async () => {
@@ -859,7 +949,7 @@ describe('işlem günlüğü bölümü', () => {
     expect(hucreler(1)[2]).toBe(`${ALI.slice(0, 8)}…${T['ku.kullanicilar']}`)
   })
 
-  it('günlük: "Kim" seçimi satırları süzer (Hepsi dahil); CSV düğmesi KAPALI ("Henüz açık değil") ve indirme yolu çağrılmaz', async () => {
+  it('günlük: "Kim" seçimi satırları süzer (Hepsi dahil); süzgeç dosyaya DEĞİL ekrana uygulanır (sunucu eylemi dil dışında girdi almaz)', async () => {
     await ac({ gunluk: [KAYIT(1), KAYIT(2, { actor: ALI })] })
     expect(bolum().querySelectorAll('tbody tr')).toHaveLength(2)
     const secici = within(bolum()).getByRole('combobox', { name: new RegExp(T['ku.g-kim']) }) as HTMLSelectElement
@@ -869,11 +959,11 @@ describe('işlem günlüğü bölümü', () => {
     expect(hucreler(1)[1]).toBe('Ali')
     fireEvent.change(secici, { target: { value: '' } })
     expect(bolum().querySelectorAll('tbody tr')).toHaveLength(2)
-    const csv = within(bolum()).getByRole('button', { name: T['ek.csv'] }) as HTMLButtonElement
-    expect(csv.disabled).toBe(true)
-    expect(csv.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
-    fireEvent.click(csv)
-    expect(indir).not.toHaveBeenCalled()
+    gunlukCsvEylem.mockResolvedValue({ ok: true, dosyaAdi: 'islem-gunlugu.csv', icerik: 'X', satir: 2, kesildi: false })
+    fireEvent.change(secici, { target: { value: 'Ali' } })
+    fireEvent.click(within(bolum()).getByRole('button', { name: T['ek.csv'] }))
+    await waitFor(() => expect(gunlukCsvEylem).toHaveBeenCalledTimes(1))
+    expect(gunlukCsvEylem.mock.calls[0]).toEqual(['tr'])
   })
 
   it('günlük sorgusu son 30 günü SORGUDA süzer (at >= …) ve kiracı süzgecini korur', async () => {

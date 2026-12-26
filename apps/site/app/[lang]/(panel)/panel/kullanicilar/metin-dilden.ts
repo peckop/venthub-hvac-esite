@@ -3,6 +3,8 @@ import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import type { DisaAktarMetni } from '@/lib/panel/kullanicilar/csv'
 import { ROL_ANAHTARI } from '@/lib/panel/kullanicilar/gorunum'
+import type { GunlukCsvMetni } from '@/lib/panel/kullanicilar/gunluk-csv'
+import { eylemAnahtari, turAnahtari } from '@/lib/panel/kullanicilar/gunluk-gorunum'
 
 import { doldur } from '../site-siparisleri/metin-dilden'
 import type { KullaniciListesiMetni } from './toplu-rol'
@@ -283,6 +285,83 @@ export function rolAltYazisi(metin: KullaniciMetni, sistemRolSayisi: number): st
 export function gunlukAltYazisi(metin: KullaniciMetni): string {
   const ilk = metin['ku.gunluk-alt'].split('. ')[0] ?? ''
   return ilk.endsWith('.') ? ilk : `${ilk}.`
+}
+
+export const ALAN_ANAHTARI = {
+  siparis: 'ku.m-siparis',
+  lojistik: 'ku.m-lojistik',
+  iade: 'ku.m-iade',
+  servis: 'ku.m-servis',
+  teklif: 'ku.m-teklif',
+  kupon: 'ku.m-kupon',
+  urun: 'ku.m-urun',
+  kategori: 'ku.m-kategori',
+  stok: 'ku.m-stok',
+  'stok-ayar': 'ku.m-stok-ayar',
+  fiyat: 'ku.m-fiyat',
+  satinalma: 'ku.m-satinalma',
+  fatura: 'ku.m-fatura',
+  'site-ayar': 'ku.m-site-ayar',
+  icerik: 'ku.m-icerik',
+  kullanici: 'ku.m-kullanici',
+  denetim: 'ku.m-denetim',
+} as const satisfies Readonly<Record<string, keyof KullaniciMetni>>
+
+/** Bölüm adı; tanınmayan kod ham gösterilir. */
+export function alanAdi(metin: KullaniciMetni, alan: string): string {
+  return Object.hasOwn(ALAN_ANAHTARI, alan) ? metin[ALAN_ANAHTARI[alan as keyof typeof ALAN_ANAHTARI]] : alan
+}
+
+/** İşlem sütunu metni: eylem yoksa "—", tanınmayan eylem "Diğer" (ham kod yazılmaz). */
+export function islemAdi(metin: KullaniciMetni, eylem: string | null): string {
+  if (eylem === null) return '—'
+  const anahtar = eylemAnahtari(eylem)
+  return anahtar === null ? metin['t.diger-2'] : metin[anahtar]
+}
+
+/** Yetki tablosu dışı satırda Eski → yeni sütunu değer YAZMAZ: işlemin türü (oluşturdu / değiştirdi / sildi), İşlem sütunuyla aynı metinse boş. */
+export function turYazisi(metin: KullaniciMetni, eylem: string | null, islem: string): string | null {
+  if (eylem === null) return null
+  const t = turAnahtari(eylem)
+  if (t === null) return null
+  return metin[t] === islem ? null : metin[t]
+}
+
+/** Tanınan yetki tablolarının okunur adı (prototip "Kayıt" alt satırı); tanınmayan teknik ad ham kalır. */
+export function tabloAdi(metin: KullaniciMetni, tablo: string | null): string {
+  switch (tablo) {
+    case 'user_profiles':
+      return metin['ku.kullanicilar']
+    case 'role_permissions':
+      return metin['ku.matris']
+    case 'kullanici_rol':
+    case 'tenant_roles':
+      return metin['ku.roller']
+    // Dışa aktarma izi (STS-138) bu tabloya yazılır; günlükte okunur adı "İşlem günlüğü" olur.
+    case 'admin_audit_log':
+      return metin['ku.gunluk-b']
+    default:
+      return tablo ?? '—'
+  }
+}
+
+/** İşlem günlüğü CSV'sinin başlıkları ve ad çözücüleri (sunucu eylemi kurar). Kişi adı çözücüsü YOKTUR: dosyada ad ve e-posta bulunmaz. */
+export function gunlukCsvMetniDilden(dil: Dil): GunlukCsvMetni {
+  const metin = kullaniciMetniDilden(dil)
+  return {
+    tarih: metin['ek.c-tarih'],
+    kim: metin['ku.g-kim'],
+    kayit: metin['ku.g-kayit'],
+    islem: metin['ku.g-ne'],
+    degisim: metin['ku.g-deg'],
+    bilinmiyor: metin['sy.ku-g-bilinmiyor'],
+    gizlendi: metin['sy.ku-g-gizlendi'],
+    islemAdi: (eylem) => islemAdi(metin, eylem),
+    tabloAdi: (tablo) => tabloAdi(metin, tablo),
+    turAdi: (eylem, islem) => turYazisi(metin, eylem, islem),
+    rolAdi: (kod) => sistemRolAdi(metin, kod),
+    alanAdi: (alan) => alanAdi(metin, alan),
+  }
 }
 
 /** CSV başlıkları ve rol adları (sunucu eylemi kurar). */
