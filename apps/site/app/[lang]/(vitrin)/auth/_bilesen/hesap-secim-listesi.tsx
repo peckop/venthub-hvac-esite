@@ -36,6 +36,7 @@ function simge(tur: HesapSatiri['tur']) {
 
 export interface HesapSecimListesiProps {
   readonly m: AuthMetni
+  readonly dil: 'tr' | 'en'
   readonly hesaplar: readonly HesapSatiri[]
   /** Seçili gelen satırın anahtarı (ipucu ya da ilk satır). */
   readonly seciliAnahtar: string
@@ -48,7 +49,12 @@ export interface HesapSecimListesiProps {
   readonly hata: boolean
 }
 
-export function HesapSecimListesi({ m, hesaplar, seciliAnahtar, eposta, next, eylem, hata }: HesapSecimListesiProps) {
+/** "E-postayı değiştir" çıkış adresi (dilsiz kök route; `dil` dönüş sayfasının dilini, `donus=giris` hedefi belirler). */
+export function cikisAdresi(dil: 'tr' | 'en'): string {
+  return `/auth/signout?dil=${dil}&donus=giris`
+}
+
+export function HesapSecimListesi({ m, dil, hesaplar, seciliAnahtar, eposta, next, eylem, hata }: HesapSecimListesiProps) {
   const tur = (h: HesapSatiri): string => (h.tur === 'panel' ? m['gr.t-calisan'] : m['gr.t-bireysel'])
   const ad = (h: HesapSatiri): string => (h.tur === 'panel' ? MARKA_ADI : (eposta ?? m['gr.t-bireysel']))
   return (
@@ -79,6 +85,15 @@ export function HesapSecimListesi({ m, hesaplar, seciliAnahtar, eposta, next, ey
               )
             })}
           </ul>
+        </form>
+      )}
+      {hesaplar.length === 0 ? null : (
+        // Oturum bu adımda AÇIKTIR: bağlantı mevcut çıkış route'una (`app/auth/signout`, yalnız aynı kaynaktan POST) düz formla gider; oturum ve `vh-hesap` silinir,
+        // dönüş giriş sayfasıdır (`donus=giris`). GET ile çıkış yoktur. Ayrı form: hesap formundaki `hesap` alanı çıkışa karışmaz.
+        <form method="post" action={cikisAdresi(dil)} className="auth-geri-form">
+          <button type="submit" className="auth-baglanti auth-geri-dugme">
+            {m['gr.geri']}
+          </button>
         </form>
       )}
     </div>

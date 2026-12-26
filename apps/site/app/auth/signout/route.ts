@@ -95,7 +95,9 @@ export async function POST(istek: Request): Promise<Response> {
   if (!sonuc.sunucuIptali) gunluk('uyari', 'cikis-sunucu-iptali-yok', { kapsam: sonuc.kapsam })
 
   // 303: tarayıcı çıkış POST'unu yeniden göndermez. Yönlendirme dilin ana sayfasına; adres sabit, kullanıcıdan alınmaz.
-  const yanit = goreliYonlendirme(`/${sonuc.dil}`)
+  // `?donus=giris` (hesap seçimi "E-postayı değiştir", ALT-471) dönüşü giriş sayfasına çevirir; yalnız bu SABİT değer tanınır, adres kullanıcıdan alınmaz.
+  const donus = adres.searchParams.get('donus') === 'giris' ? (rotaAdresi('sabit', 'giris', sonuc.dil) ?? `/${sonuc.dil}/auth/login`) : `/${sonuc.dil}`
+  const yanit = goreliYonlendirme(donus)
   for (const ad of sonuc.silinecek) {
     yanit.cookies.set(ad, '', { ...CEREZ_SECENEKLERI, path: '/', sameSite: 'lax', maxAge: 0 })
   }

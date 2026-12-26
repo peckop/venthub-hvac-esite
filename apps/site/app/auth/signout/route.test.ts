@@ -57,6 +57,25 @@ describe('POST /auth/signout', () => {
     expect(kuresel.headers.getSetCookie().some((c) => c.startsWith('vh-hesap='))).toBe(false)
   })
 
+  it('`donus=giris` (hesap seçimi "E-postayı değiştir"): aynı kaynaktan POST oturumu ve `vh-hesap` çerezini siler, giriş sayfasına döner (iki dil); başka değer yok sayılır', async () => {
+    const tr = await POST(istek(`${KOK}/auth/signout?dil=tr&donus=giris`))
+    expect(tr.status).toBe(303)
+    expect(tr.headers.get('location')).toBe('/tr/auth/login')
+    expect(tr.headers.getSetCookie().map((c) => c.split('=')[0])).toEqual(['sb-abc-auth-token.0', 'sb-abc-auth-token.1', 'vh-hesap'])
+    expect(signOut).toHaveBeenCalledWith('jwt-1', 'local')
+    expect((await POST(istek(`${KOK}/auth/signout?dil=en&donus=giris`))).headers.get('location')).toBe('/en/auth/login')
+    for (const donus of ['https://kotu.example', '/tr/hesap', 'GIRIS', '']) {
+      expect((await POST(istek(`${KOK}/auth/signout?donus=${encodeURIComponent(donus)}`))).headers.get('location')).toBe('/tr')
+    }
+  })
+
+  it('`donus=giris` aynı-kaynak kapısını DEĞİŞTİRMEZ: yabancı Origin 403, çerez yazılmaz, iptal çağrılmaz', async () => {
+    const yanit = await POST(istek(`${KOK}/auth/signout?dil=tr&donus=giris`, { origin: 'https://kotu.example' }))
+    expect(yanit.status).toBe(403)
+    expect(yanit.headers.getSetCookie()).toEqual([])
+    expect(signOut).not.toHaveBeenCalled()
+  })
+
   it('üretimde istek adresi iç dinleme adresidir: Location GÖRELİ kalır (ölü adrese gitmez)', async () => {
     const yanit = await POST(istek('https://0.0.0.0:3000/auth/signout', { origin: KOK, 'sec-fetch-site': 'same-origin' }))
     expect(yanit.status).toBe(303)

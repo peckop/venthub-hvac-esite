@@ -13,6 +13,7 @@ export const AUTH_ANAHTARLARI = [
   'gr.hesap-baslik',
   'gr.hesap-ipucu',
   'gr.sec',
+  'gr.geri',
   'gr.devam',
   'gr.t-calisan',
   'gr.t-bireysel',

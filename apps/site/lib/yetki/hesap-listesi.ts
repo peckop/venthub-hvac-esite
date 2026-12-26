@@ -62,7 +62,6 @@ export async function hesapListesiKur(girdi: HesapListesiGirdisi): Promise<Hesap
   if (typeof girdi.kimlikId !== 'string' || girdi.kimlikId === '') return { tur: 'hata' }
   const hesaplar: HesapSatiri[] = []
   if (girdi.panel === 'gec') {
-    hesaplar.push(satir('panel'))
     let varMi: unknown
     try {
       varMi = await girdi.kisiselKayitVarMi(girdi.kimlikId)
@@ -70,7 +69,9 @@ export async function hesapListesiKur(girdi: HesapListesiGirdisi): Promise<Hesap
       return { tur: 'hata' }
     }
     if (typeof varMi !== 'boolean') return { tur: 'hata' }
+    // Sıra prototipteki gibi (giris.js:25 `unshift`): kişisel hesap İLK ve (ipucu yoksa) seçili gelir, "Yönetim paneli" ondan sonra; kayıt yoksa panel tek satırdır.
     if (varMi) hesaplar.push(satir('kisisel'))
+    hesaplar.push(satir('panel'))
   } else {
     // Panel yetkisi yoksa (ya da karar beklenmeyen bir değerse: kapalı karar) kişisel hesap tek satırdır; kayıt okuması gerekmez.
     hesaplar.push(satir('kisisel'))

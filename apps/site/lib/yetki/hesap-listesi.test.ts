@@ -32,14 +32,14 @@ describe('hesapListesiKur', () => {
     expect(s).toEqual({ tur: 'tamam', hesaplar: [{ tur: 'panel', cari: null, anahtar: 'panel' }] })
   })
 
-  it('panel yetkisi VAR, kişisel kayıt VAR: panel ve kişisel (çok hesap), panel önce', async () => {
+  it('panel yetkisi VAR, kişisel kayıt VAR: kişisel ve panel (çok hesap), kişisel ÖNCE (prototip giris.js:25 unshift)', async () => {
     const oku = vi.fn(async () => true)
     const s = await hesapListesiKur({ kimlikId: KIMLIK, panel: 'gec', kisiselKayitVarMi: oku })
     expect(s).toEqual({
       tur: 'tamam',
       hesaplar: [
-        { tur: 'panel', cari: null, anahtar: 'panel' },
         { tur: 'kisisel', cari: null, anahtar: 'kisisel' },
+        { tur: 'panel', cari: null, anahtar: 'panel' },
       ],
     })
     expect(oku).toHaveBeenCalledWith(KIMLIK)

@@ -660,3 +660,22 @@
   outline: 2px solid hsl(var(--primary-navy));
   outline-offset: 2px;
 }
+
+/* Hesap seçimi kartı altı: "← E-postayı değiştir" (ALT-471; prototip Giris.dc.html hesap adımı alt satırı). Düz POST formu, düğme bağlantı görünümünde. */
+.vh-auth .auth-geri-form {
+  margin: 0;
+}
+
+.vh-auth .auth-geri-dugme {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.vh-auth .auth-geri-dugme:focus-visible {
+  outline: 2px solid hsl(var(--primary-navy));
+  outline-offset: 2px;
+}

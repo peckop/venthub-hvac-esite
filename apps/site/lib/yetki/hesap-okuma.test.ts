@@ -41,13 +41,13 @@ describe('girisHesapListesi', () => {
 
   it('panel yetkisi VAR, sipariş kaydı VAR: panel ve kişisel (çok hesap)', async () => {
     const s = await girisHesapListesi(istemciKur('super_admin', { yanit: kayitliSiparis }).istemci)
-    expect(s.tur === 'tamam' && s.hesaplar.map((h) => h.tur)).toEqual(['panel', 'kisisel'])
+    expect(s.tur === 'tamam' && s.hesaplar.map((h) => h.tur)).toEqual(['kisisel', 'panel'])
   })
 
   it('iade ya da adres kaydı da kişisel hesabı açar', async () => {
     for (const tablo of ['venthub_returns', 'user_addresses']) {
       const s = await girisHesapListesi(istemciKur('admin', { yanit: (k) => (k.tablo === tablo ? basari([{ id: 'x' }]) : basari([])) }).istemci)
-      expect(s.tur === 'tamam' && s.hesaplar.map((h) => h.tur)).toEqual(['panel', 'kisisel'])
+      expect(s.tur === 'tamam' && s.hesaplar.map((h) => h.tur)).toEqual(['kisisel', 'panel'])
     }
   })
 

@@ -75,6 +75,7 @@ export default async function HesapSecRotasi({
     govde = (
       <HesapSecimListesi
         m={m}
+        dil={lang}
         hesaplar={okuma.hesaplar}
         seciliAnahtar={secili?.anahtar ?? ''}
         eposta={okuma.eposta}
@@ -84,7 +85,7 @@ export default async function HesapSecRotasi({
       />
     )
   } else {
-    govde = <HesapSecimListesi m={m} hesaplar={[]} seciliAnahtar="" eposta={null} next={null} eylem={hesapSec} hata />
+    govde = <HesapSecimListesi m={m} dil={lang} hesaplar={[]} seciliAnahtar="" eposta={null} next={null} eylem={hesapSec} hata />
   }
 
   return (

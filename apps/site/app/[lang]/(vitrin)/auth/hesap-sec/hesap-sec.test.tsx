@@ -43,7 +43,7 @@ const sayfa = async (lang = 'tr', sorgu: { next?: string; hata?: string } = {}) 
 const okuma = (o: HesapOkumaSonucu) => {
   durum.okuma = o
 }
-const iki: HesapOkumaSonucu = { tur: 'tamam', kimlikId: KIMLIK, eposta: 'kisi@example.test', hesaplar: [PANEL, KISISEL] }
+const iki: HesapOkumaSonucu = { tur: 'tamam', kimlikId: KIMLIK, eposta: 'kisi@example.test', hesaplar: [KISISEL, PANEL] }
 
 beforeEach(() => {
   durum.cerezler.clear()
@@ -65,22 +65,46 @@ describe('hesap seçimi sayfası', () => {
     await expect(sayfa('en')).rejects.toMatchObject({ hedef: '/en/auth/login' })
   })
 
-  it('çok hesap (TR): başlık, adım ipucu, iki satır; ilk satır seçili ("Devam"), öbürü "Seç"; kişisel satırın adı e-posta', async () => {
+  it('çok hesap (TR): başlık, adım ipucu, iki satır; KİŞİSEL satır ilk ve seçili ("Devam"), Yönetim paneli ikinci ("Seç"); kişisel satırın adı e-posta', async () => {
     okuma(iki)
     await sayfa('tr')
     expect(screen.getByRole('heading', { name: 'Hangi hesapla devam edeceksin?' })).toBeTruthy()
     expect(screen.getByText('Adım 3')).toBeTruthy()
     const satirlar = screen.getAllByRole('listitem').filter((l) => l.classList.contains('auth-hesap-secenek'))
     expect(satirlar).toHaveLength(2)
-    const [panel, kisisel] = satirlar as [HTMLElement, HTMLElement]
-    expect(panel.getAttribute('data-aktif')).toBe('1')
+    const [kisisel, panel] = satirlar as [HTMLElement, HTMLElement]
+    expect(kisisel.getAttribute('data-aktif')).toBe('1')
     expect(within(panel).getByText('VentHub')).toBeTruthy()
     expect(within(panel).getByText('Çalışan paneli')).toBeTruthy()
-    expect(within(panel).getByRole('button', { name: 'Devam' }).getAttribute('value')).toBe('panel')
-    expect(kisisel.getAttribute('data-aktif')).toBe('0')
+    expect(within(panel).getByRole('button', { name: 'Seç' }).getAttribute('value')).toBe('panel')
+    expect(panel.getAttribute('data-aktif')).toBe('0')
     expect(within(kisisel).getByText('kisi@example.test')).toBeTruthy()
     expect(within(kisisel).getByText('Kişisel hesap')).toBeTruthy()
-    expect(within(kisisel).getByRole('button', { name: 'Seç' }).getAttribute('value')).toBe('kisisel')
+    expect(within(kisisel).getByRole('button', { name: 'Devam' }).getAttribute('value')).toBe('kisisel')
+  })
+
+  it('"E-postayı değiştir": hesap kartının ALTINDA ayrı POST formu, mevcut çıkış route\'una gider (GET bağlantısı değil), dil taşır, dönüş giriş sayfası', async () => {
+    okuma(iki)
+    const { container } = await sayfa('tr')
+    const formlar = Array.from(container.querySelectorAll('form'))
+    expect(formlar).toHaveLength(2)
+    const [hesapFormu, geriFormu] = formlar as [HTMLFormElement, HTMLFormElement]
+    expect(hesapFormu.classList.contains('auth-hesap-form')).toBe(true)
+    expect(geriFormu.getAttribute('method')).toBe('post')
+    expect(geriFormu.getAttribute('action')).toBe('/auth/signout?dil=tr&donus=giris')
+    expect(hesapFormu.compareDocumentPosition(geriFormu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(geriFormu.querySelector('input')).toBeNull()
+    const dugme = within(geriFormu).getByRole('button', { name: '← E-postayı değiştir' })
+    expect(dugme.getAttribute('type')).toBe('submit')
+    expect(hesapFormu.contains(dugme)).toBe(false)
+    expect(container.querySelector('a[href*="signout"]')).toBeNull()
+  })
+
+  it('"E-postayı değiştir" EN sayfada İngilizce metin ve `dil=en` taşır', async () => {
+    okuma(iki)
+    const { container } = await sayfa('en')
+    expect(container.querySelector('form.auth-geri-form')?.getAttribute('action')).toBe('/auth/signout?dil=en&donus=giris')
+    expect(screen.getByRole('button', { name: '← Change email' })).toBeTruthy()
   })
 
   it('çok hesap (EN): İngilizce metinler', async () => {
@@ -91,24 +115,24 @@ describe('hesap seçimi sayfası', () => {
     expect(screen.getByRole('button', { name: 'Select' })).toBeTruthy()
   })
 
-  it('geçerli ipucu çerezi seçili satırı belirler (kişisel); başka kullanıcıya ait ya da bozuk ipucu yok sayılır (ilk satır)', async () => {
+  it('geçerli ipucu çerezi seçili satırı belirler (panel); başka kullanıcıya ait ya da bozuk ipucu yok sayılır (ilk satır)', async () => {
     okuma(iki)
-    const gecerli = hesapIpucuUret({ kimlikId: KIMLIK, tur: 'kisisel', cari: null, anahtar: isaretAnahtari(HAM), simdiMs: Date.now() })
+    const gecerli = hesapIpucuUret({ kimlikId: KIMLIK, tur: 'panel', cari: null, anahtar: isaretAnahtari(HAM), simdiMs: Date.now() })
     expect(gecerli).not.toBeNull()
     durum.cerezler.set(HESAP_CEREZ_ADI, gecerli ?? '')
+    await sayfa('tr')
+    expect(screen.getByRole('button', { name: 'Devam' }).getAttribute('value')).toBe('panel')
+    cleanup()
+
+    const baskasi = hesapIpucuUret({ kimlikId: 'baska-kimlik', tur: 'panel', cari: null, anahtar: isaretAnahtari(HAM), simdiMs: Date.now() })
+    durum.cerezler.set(HESAP_CEREZ_ADI, baskasi ?? '')
     await sayfa('tr')
     expect(screen.getByRole('button', { name: 'Devam' }).getAttribute('value')).toBe('kisisel')
     cleanup()
 
-    const baskasi = hesapIpucuUret({ kimlikId: 'baska-kimlik', tur: 'kisisel', cari: null, anahtar: isaretAnahtari(HAM), simdiMs: Date.now() })
-    durum.cerezler.set(HESAP_CEREZ_ADI, baskasi ?? '')
-    await sayfa('tr')
-    expect(screen.getByRole('button', { name: 'Devam' }).getAttribute('value')).toBe('panel')
-    cleanup()
-
     durum.cerezler.set(HESAP_CEREZ_ADI, 'elle.yazilmis.panel')
     await sayfa('tr')
-    expect(screen.getByRole('button', { name: 'Devam' }).getAttribute('value')).toBe('panel')
+    expect(screen.getByRole('button', { name: 'Devam' }).getAttribute('value')).toBe('kisisel')
   })
 
   it('elle düzenlenmiş çerez yetki genişletmez: kişisel kullanıcıda çerez `panel` dese bile listede panel satırı yoktur', async () => {
@@ -139,7 +163,7 @@ describe('hesap seçimi sayfası', () => {
     okuma(iki)
     await sayfa('tr', { hata: 'gecersiz' })
     expect(screen.getByRole('alert')).toBeTruthy()
-    expect(screen.getAllByRole('button')).toHaveLength(2)
+    expect(screen.getAllByRole('button')).toHaveLength(3) // 2 hesap + "E-postayı değiştir"
   })
 
   it('`next` yalnız güvenliyse gizli alanda taşınır; dış adres taşınmaz', async () => {
@@ -164,9 +188,9 @@ describe('hesap seçimi sayfası', () => {
   it('her düğme formun içinde `hesap` adıyla gönderir (JS gerekmez); form sunucu eylemine bağlı', async () => {
     okuma(iki)
     const { container } = await sayfa('tr')
-    const form = container.querySelector('form')
+    const form = container.querySelector('form.auth-hesap-form')
     expect(form).not.toBeNull()
-    for (const d of Array.from(container.querySelectorAll('button'))) {
+    for (const d of Array.from(container.querySelectorAll('form.auth-hesap-form button'))) {
       expect(d.getAttribute('type')).toBe('submit')
       expect(d.getAttribute('name')).toBe('hesap')
       expect(form?.contains(d)).toBe(true)
