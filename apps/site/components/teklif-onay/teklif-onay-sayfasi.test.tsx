@@ -386,7 +386,7 @@ describe('TO-9 / TO-10: karar kutusu yerleşimi ve kartı', () => {
     expect(baglantilar.map((a) => a.getAttribute('href'))).toEqual(['tel:+902120000000', 'mailto:satis@venthub.com.tr', expect.stringContaining('https://wa.me/')])
   })
 
-  it('STS-142: stil: düğme 44 px, 14 px, 700, tam genişlik; ana köşe 4, ikincil köşe 6 (token yok, geçici); bağlantı 44 px lacivert 600', () => {
+  it('STS-142: stil: düğme 44 px, 14 px, 700, tam genişlik; ana ve ikincil (Yazdır / PDF) köşe 4 (prototip, Tasarım ölçümü); bağlantı 44 px lacivert 600', () => {
     const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
     const dugme = /\.to-dugme \{([^}]*)\}/.exec(css)?.[1] ?? ''
     expect(dugme).toMatch(/min-height: var\(--hedef-min\);/)
@@ -394,7 +394,7 @@ describe('TO-9 / TO-10: karar kutusu yerleşimi ve kartı', () => {
     expect(dugme).toMatch(/font-weight: 700;/)
     expect(dugme).toMatch(/width: 100%;/)
     expect(/\.to-dugme-ana \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/border-radius: var\(--bosluk-4\);/)
-    expect(/\.to-dugme-ikincil \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/border-radius: var\(--bosluk-6\);/)
+    expect(/\.to-dugme-ikincil \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/border-radius: var\(--bosluk-4\);/)
     const baglanti = /\.to-iletisim-baglanti \{([^}]*)\}/.exec(css)?.[1] ?? ''
     expect(baglanti).toMatch(/min-height: var\(--hedef-min\);/)
     expect(baglanti).toMatch(/font-weight: 600;/)

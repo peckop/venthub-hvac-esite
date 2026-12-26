@@ -57,7 +57,7 @@
 }
 [data-teklif-onay] .to-dugme-ikincil {
   border: var(--cizgi-ince) solid hsl(var(--border-control));
-  border-radius: var(--bosluk-6); /* köşe 6 px: token yok, geçici (bicim.css'te 6 px'lik köşe tokenı eklenince değişir) */
+  border-radius: var(--bosluk-4); /* Yazdır / PDF: prototipte karar kutusu düğmeleriyle aynı köşe 4 px (Tasarım ölçümü 501ebee48) */
   background-color: hsl(var(--surface-card));
   color: hsl(var(--text-strong));
 }

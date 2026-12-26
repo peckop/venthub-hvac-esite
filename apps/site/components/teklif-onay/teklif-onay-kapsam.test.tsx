@@ -88,6 +88,25 @@ describe('STS-142: gri palet sızıntısı', () => {
     expect(container.querySelectorAll('[data-teklif-onay]')).toHaveLength(1)
   })
 
+  it('örnek teklif prototipin ?ornek=1 verisini taşır: sorumlu kutusu yalnız e-posta, firma iletişimi telefon + e-posta + WhatsApp, koşul yok', () => {
+    render(
+      <TeklifOnaySayfasi
+        gorunum={ORNEK_TEKLIF}
+        metin={teklifOnayMetniDilden('tr')}
+        belgeMetin={belgeMetniDilden('tr')}
+        dil="tr"
+        bugun={ORNEK_BUGUN}
+        satisKipiAcik={false}
+        adresler={{ onBilgi: null, mesafeli: null }}
+      />,
+    )
+    const bolum = document.querySelector('[data-bolum="iletisim"]') as HTMLElement
+    expect(Array.from(bolum.querySelectorAll('a')).map((a) => a.getAttribute('href')?.split('?')[0])).toEqual(['tel:+902120000000', 'mailto:satis@venthub.com.tr', 'https://wa.me/902120000000'])
+    expect(document.body.textContent).toContain('sahip@ornek-firma.com.tr')
+    expect(document.body.textContent).toContain('Satış sorumlusu')
+    expect(Object.keys(ORNEK_TEKLIF.kosullar)).toHaveLength(0)
+  })
+
   it('vitrin rotalarında (app/[lang]/(vitrin)) ve bu sayfanın kaynağında kalıp kökü ya da kalıp bileşen sınıfı yoktur', () => {
     const desen = /vh-kalip|data-kalip|pt-acilir-urun-kart|pt-ayar-kalip|pt-cekmece-ortu|pt-ctrlk-pencere|pt-sag-tik-menu|pt-telefon-kap/
     const dosyalar = [...kaynaklar(path.join(KOK, 'app/[lang]/(vitrin)')), ...kaynaklar(path.join(KOK, 'components/teklif-onay'))]
