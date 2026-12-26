@@ -34,6 +34,8 @@ export function UrunIliskileriGovdesi({ supabase, lang, arama, taban = PANEL_KOK
   return (
     // Ortak liste sayfası kalıbı (prototip PanelShell desen="defter", PanelUrunIliski.dc.html:14): "Ana sayfa /" kırıntısı + H1 + alt metin, yan boşluk 24 (`ListeSayfasi`).
     <ListeSayfasi
+      depoKapsami={null}
+      telefonUst="geri"
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={metin['pn.k-iliski'] ?? ''}
       alt={metin['pi.alt']}
