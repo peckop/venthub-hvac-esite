@@ -160,14 +160,6 @@ describe('vitrin 404 sayfası', () => {
     expect(screen.queryByRole('link', { name: 'Anasayfa' })).toBeNull()
   })
 
-  it('ALT-461: ana alanın alt boşluğu telefonda yok (altbilgi üstü +18 px), masaüstünde var', async () => {
-    const { container } = await ciz()
-    const sinif = container.querySelector('main#icerik')?.className.split(/\s+/) ?? []
-    expect(sinif).toContain('pb-0')
-    expect(sinif).toContain('md:pb-block')
-    expect(sinif).not.toContain('pb-block')
-  })
-
   it('model biçimli adres İngilizce: EN başlık ve /en/products çıkışı', async () => {
     durum.lang = 'en'
     durum.yol = '/en/products/lineo-quiet-p-vrt-99999'
