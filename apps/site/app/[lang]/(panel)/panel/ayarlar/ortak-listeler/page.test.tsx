@@ -124,6 +124,9 @@ describe('Ortak listeler sayfası: kabuk ve kartlar', () => {
     expect(ana.getAttribute('style')).toContain('var(--bosluk-24)')
     const kirinti = screen.getByRole('link', { name: /Ana sayfa/ })
     expect(kirinti.getAttribute('href')).toBe('/tr/panel')
+    // Prototip `desen="detay"`: masaüstünde başlık ve kırıntı --size-h2 (20), satır 1,2 (`baslikBoyu="kucuk"`).
+    expect(screen.getByRole('heading', { level: 1 }).style.fontSize).toBe('var(--size-h2)')
+    expect(kirinti.style.fontSize).toBe('var(--size-h2)')
     expect(screen.queryByRole('navigation')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Vazgeç' })).toBeNull()
@@ -341,6 +344,10 @@ describe('Ortak listeler sayfası: ayar yedeği (yalnız admin ve super_admin)',
     expect(dosya.matches(':disabled')).toBe(true)
     expect(yedek.textContent).toContain('Yedek dosyası')
     expect(yedek.textContent).toContain('Dosya seç')
+    // Prototip FileField çağrısı: tek dosya (cok:false), seçili dosya yok, açıklama `ayar-yedegi-….json`.
+    expect(dosya.multiple).toBe(false)
+    expect(yedek.querySelector('ul')).toBeNull()
+    expect(yedek.textContent).toContain(sozluk('tr')['ol.yd-dosya-ac'])
     expect(within(yedek).queryByText('Seçilenleri yaz')).toBeNull()
   })
 

@@ -80,7 +80,7 @@ export function YedekKarti({ metin, yetkiMetni }: { metin: OrtakMetni; yetkiMetn
                   {M('ol.yd-indir')}
                 </Button>
                 <fieldset disabled title={HAD} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-                  <FileField baslik={M('ol.yd-dosya')} dugme={M('ol.yd-sec')} aciklama={M('ol.yd-dosya-ac')} cok={false} />
+                  <FileField baslik={M('ol.yd-dosya')} dugme={M('ol.yd-sec')} aciklama={M('ol.yd-dosya-ac')} cok={false} dosyalar={[]} />
                 </fieldset>
               </div>
             </>

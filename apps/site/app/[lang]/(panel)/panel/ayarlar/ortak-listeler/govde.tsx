@@ -31,6 +31,7 @@ export function OrtakListelerGovdesi({ supabase, lang, arama, kim, taban = PANEL
     <ListeSayfasi
       depoKapsami={null}
       telefonUst="uygulama"
+      baslikBoyu="kucuk"
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}`, digerAd: metin['pn.diger-islemler'] }}
       // Telefon çubuğundaki ⋮ (prototip PanelShell: eylem çubuğunun taşma menüsünü açar). Bu sayfada açacak işlem yok: açılan yerde "Henüz açık değil" yazar.
       baslikEylemTelefon={<span data-ol-diger-bos="" style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-muted))' }}>{metin['pu.henuz-acik-degil']}</span>}
