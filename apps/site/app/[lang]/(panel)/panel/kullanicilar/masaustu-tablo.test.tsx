@@ -183,7 +183,7 @@ describe('hızlı bakış (satıra tıkla)', () => {
     expect(govde).not.toContain(`${T['kh.c-kayit']}`)
   })
 
-  it('çekmece eylemleri: Rolü değiştir (ana, açık), Şube ata ve Kişisel limit (kapalı, "Henüz açık değil"); Rolü değiştir rol formuna odaklanır', async () => {
+  it('çekmece eylemleri: Rolü değiştir (ana, açık), Şube ata ve Kişisel limit (kapalı, "Henüz açık değil"); Rolü değiştir rol çekmecesini açar (prototip rolAc_)', async () => {
     await ac()
     fireEvent.click(satir('Ali'))
     const rolDugme = (await screen.findByRole('button', { name: T['ku.e-rol'] })) as HTMLButtonElement
@@ -192,8 +192,10 @@ describe('hızlı bakış (satıra tıkla)', () => {
     expect(sube.disabled).toBe(true)
     // Prototip: ilk üç tehlikesiz satır eylemi (Rolü değiştir, Şubeye ata, Kişisel limit).
     expect((screen.getByRole('button', { name: `${T['ku.e-kesik']} (${T['pu.henuz-acik-degil']})` }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('combobox')).toBeNull()
     fireEvent.click(rolDugme)
-    expect(document.activeElement?.closest('[data-rol-formu]')).toBeTruthy()
+    expect(await screen.findByRole('combobox')).toBeTruthy()
+    expect(document.querySelector('[data-rol-formu]')).toBeTruthy()
   })
 
   it('tam yetkili rolde (firma sahibi) modül yetkileri "Tam yetki"; rol okunamadıysa bölüm "Henüz açık değil" der', async () => {
@@ -230,13 +232,14 @@ describe('hızlı bakış (satıra tıkla)', () => {
     expect(document.body.textContent).toContain(`${T['ku.bk-maliyet']}${T['pu.henuz-acik-degil']}`)
   })
 
-  it('"Rolü değiştir" MEVCUT RolDegistir formu ve sunucu eylemidir: (kimlik, rol) gider, başarıda liste tazelenir', async () => {
+  it('hızlı bakışın ana "Rolü değiştir" eylemi de MEVCUT sunucu eylemidir: (kimlik, rol) gider, başarıda liste tazelenir', async () => {
     rolEylem.mockResolvedValue({ ok: true })
     await ac()
     fireEvent.click(satir('Ali'))
+    fireEvent.click((await screen.findAllByRole('button', { name: T['ku.e-rol'] }))[0] as HTMLElement)
     const secici = (await screen.findByRole('combobox')) as HTMLSelectElement
     fireEvent.change(secici, { target: { value: 'admin' } })
-    fireEvent.click(screen.getByRole('button', { name: T['sy.rol-kaydet'] }))
+    fireEvent.click(within(screen.getAllByRole('dialog').at(-1) as HTMLElement).getByRole('button', { name: T['ku.rol-kaydet2'] }))
     await waitFor(() => expect(rolEylem).toHaveBeenCalledWith(ALI, 'admin'))
     await waitFor(() => expect(yenile).toHaveBeenCalled())
   })
@@ -290,7 +293,8 @@ describe('seçim sütunu ve toplu menü (prototip: Dışa aktar, Excel; toplu ro
     fireEvent.click(within(satir('Ali')).getByRole('checkbox'))
     expect(screen.queryByRole('combobox')).toBeNull()
     fireEvent.click(satir('Ali'))
-    await screen.findByRole('combobox')
+    await screen.findByRole('dialog')
+    expect(screen.queryByRole('combobox')).toBeNull()
     expect(topluEylem).not.toHaveBeenCalled()
   })
 })
@@ -299,7 +303,14 @@ describe('erişilebilirlik', () => {
   it('tablo, seçim ve hızlı bakış: axe 0', async () => {
     await ac()
     fireEvent.click(satir('Ali'))
-    await screen.findByRole('combobox')
+    await screen.findByRole('dialog')
     expect((await axe(document.body)).violations).toEqual([])
+  })
+
+  it('rol çekmecesi (ad bağlantısı): axe 0', async () => {
+    await ac()
+    fireEvent.click(within(satir('Ali')).getByRole('button', { name: /Ali/ }))
+    await screen.findByRole('combobox')
+    expect((await axe(document.body)).violations.map((v) => v.nodes.map((n) => n.html))).toEqual([])
   })
 })

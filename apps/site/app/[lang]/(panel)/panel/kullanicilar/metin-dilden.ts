@@ -270,11 +270,20 @@ export function listeMetni(metin: KullaniciMetni, dil: Dil): KullaniciListesiMet
     topluSinir: metin['sy.ku-toplu-sinir'],
     onayla: metin['sy.onayla'],
     vazgec: metin['mo.vazgec'],
-    rol: {
-      baslik: metin['ca.rol'],
-      kaydet: metin['sy.rol-kaydet'],
-      kaydedildi: metin['sy.uye-rol-kaydedildi'],
+    // Prototip `rolAc` (mantik:81): seçili rolün kapsam açıklaması; kapsamı genişleyebilen roller (moderator, viewer) " {ku.degisebilir-ac}" ile biter.
+    rolPaneli: {
+      baslik: metin['ku.e-rol'],
+      rol: metin['ca.rol'],
+      kaydet: metin['ku.rol-kaydet2'],
+      vazgec: metin['t.vazgec'],
       hata: hataMetinleri(metin),
+      aciklama: {
+        admin: metin['ku.kapsam-admin'],
+        moderator: `${metin['ku.kapsam-moderator']} ${metin['ku.degisebilir-ac']}`,
+        warehouse: metin['ku.kapsam-warehouse'],
+        sales: metin['ku.kapsam-sales'],
+        viewer: `${metin['ku.kapsam-viewer']} ${metin['ku.degisebilir-ac']}`,
+      },
     },
     hata: hataMetinleri(metin),
     kimSutunu: metin['ku.s-kim'],

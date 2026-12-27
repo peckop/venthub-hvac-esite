@@ -14,7 +14,8 @@ import type { ListeDili } from '@/lib/panel/liste/sayi'
 import type { TopluSonuc } from '@/lib/panel/liste/secim'
 import type { KullaniciSonucu, TopluSonucu } from '@/lib/panel/kullanicilar/yazma'
 
-import { RolDegistir, kullaniciHataMetni } from './rol-degistir'
+import { kullaniciHataMetni } from './rol-degistir'
+import { RolPaneli } from './rol-paneli'
 import type { KullaniciListesiMetni, KullaniciSatiri } from './toplu-rol'
 
 /**
@@ -87,6 +88,8 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
   const [bekliyor, setBekliyor] = useState(false)
   const [hata, setHata] = useState<string | null>(null)
   const [ozet, setOzet] = useState<Ozet | null>(null)
+  // "Rolü değiştir" çekmecesinin hedefi (kullanıcı kimliği); null: kapalı. Prototipte ad bağlantısı, satır menüsü ve hızlı bakışın ana eylemi bunu açar.
+  const [rolHedefi, setRolHedefi] = useState<string | null>(null)
   // Çift tıklama koruması: state güncellenmeden gelen ikinci çağrıyı eşzamanlı ref keser.
   const surer = useRef(false)
   const [indirBekliyor, setIndirBekliyor] = useState(false)
@@ -109,16 +112,18 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
       esnek: true,
       metin: (s) => `${kim(s)} ${s.eposta ?? ''}`.trim(),
       siraAnahtar: (s) => kim(s).toLocaleLowerCase(dil),
-      // Prototip (mantik:21): ana `ad · siz`; alt satır e-posta YALNIZ ad varken (adı olmayanda e-posta zaten ana satırdır). Prototipte ad teal ve tıklanır (ilk hücre düğmesi):
-      // kalıbın `baglanti` hücresi basınca hızlı bakışı açar (`ac`); altı çizgisi aşağıdaki stil kuralıyla alınır.
-      hucre: (s, ac) => ({ baglanti: { ad: s.ben ? `${kim(s)} · ${metin.ben}` : kim(s), alt: s.ad !== null && s.eposta !== null ? s.eposta : undefined, onClick: ac, altDugmede: true, vurgu: 'duz' } }),
+      // Prototip (mantik:21): ana `ad · siz`; alt satır e-posta YALNIZ ad varken (adı olmayanda e-posta zaten ana satırdır). Prototipte ad teal ve tıklanır: ilk hücre düğmesi
+      // `onSatir` = `rolAc_` (kullanicilar-mantik.js:17-18; DS bundle `hucre(h, ana, id)` 26233), yani "Rolü değiştir" çekmecesini AÇAR (hızlı bakışı değil; hızlı bakış satırın başka
+      // yerine tek tıktır). Rolü değiştirilemeyen satırda (kendisi, firma sahibi) çekmece anlamsızdır: ad hızlı bakışı açar (orada "değiştirilemez" açıklaması var).
+      hucre: (s, ac) => ({ baglanti: { ad: s.ben ? `${kim(s)} · ${metin.ben}` : kim(s), alt: s.ad !== null && s.eposta !== null ? s.eposta : undefined, onClick: s.degistirilebilir ? () => setRolHedefi(s.id) : ac, altDugmede: true, vurgu: 'duz' } }),
     },
     // Prototip (mantik:20): Rol düz metindir (rozet yok). Sol rayda Rol bloğu YOKTUR: prototip süzgeci Durum'dur.
     { id: 'rol', ad: metin.rolSutunu, genislik: 'var(--sutun-rozet)', metin: (s) => s.rolAdi, hucre: (s) => s.rolAdi },
     // Durum (prototip mantik:20): rozet "Etkin" (nesnel). Hesap kapatma işlevi olmadığından okunan her personel etkindir (özet kartı da öyle sayar); Durum sol rayın süzgecidir.
-    { id: 'durum', ad: metin.durumSutunu, genislik: 'var(--sutun-rozet)', metin: () => metin.etkin, suzgecDeger: () => ETKIN, suzgec: { baslik: metin.durumSutunu, etiket: () => metin.etkin }, hucre: () => ({ rozetler: [{ ad: metin.etkin, sinif: 'nesnel', gorunum: 'cerceve' }] }) },
-    // Son giriş auth tarafında tutulur ve bu ekranda okunmaz: okunamayan hücre "–".
-    { id: 'son', ad: metin.sonSutunu, genislik: 'var(--sutun-orta)', metin: () => VERISIZ, hucre: () => ({ tanimsiz: true }) },
+    { id: 'durum', ad: metin.durumSutunu, genislik: 'var(--sutun-rozet)', metin: () => metin.etkin, suzgecDeger: () => ETKIN, suzgec: { baslik: metin.durumSutunu, etiket: () => metin.etkin }, hucre: () => ({ rozetler: [{ ad: metin.etkin, sinif: 'nesnel' }] }) },
+    // Son giriş auth tarafında tutulur ve bu ekranda okunmaz: okunamayan hücre "—". Prototip kartı Rol · Durum · Son giriş üçlüsünü HEP yazar (veri yoksa "–"); DataTable kartı
+    // `tanimsiz` ve düz "—" hücreyi gizler, bu yüzden değer yazı hücresi olarak verilir (kartta "Son giriş: —" görünür).
+    { id: 'son', ad: metin.sonSutunu, genislik: 'var(--sutun-orta)', metin: () => VERISIZ, hucre: () => ({ ana: VERISIZ }) },
   ]
   /** Denetim izli indirme: sunucu eylemi ÖNCE iz yazar, iz yazılamazsa dosya vermez; istemci yalnız iner. */
   const excelIste = async (suzgec: string | null): Promise<void> => {
@@ -185,10 +190,6 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
   }
 
   const kapaliEylem = (ad: string, tehlike = false): ListeEylemi => ({ ad: `${ad} (${metin.henuzAcik})`, disabled: true, tehlike })
-  /** Hızlı bakıştaki "Rolü değiştir": rol formuna odaklanır (form çekmecenin gövdesindedir). */
-  const rolFormunaGit = (): void => {
-    document.querySelector<HTMLElement>('[data-rol-formu] select, [data-rol-formu] button')?.focus()
-  }
 
   /** Toplu rol: yalnız DEĞİŞTİRİLEBİLİR satırlar eyleme gider (aynı sunucu eylemi, aynı yetki kapısı); öteki satırlar nedeniyle başarısız sayılır. */
   const uygula = async (b: Bekleyen): Promise<void> => {
@@ -226,6 +227,8 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
     setHata(null)
   }
 
+  // Çekmece yalnız değiştirilebilir satır için çizilir (gösterim; yetkiyi sunucu eylemi denetler). Satır listeden düşmüşse (süzgeç/yenileme) çekmece de kapanır.
+  const rolSatiri = rolHedefi === null ? undefined : satirlar.find((x) => x.id === rolHedefi && x.degistirilebilir)
   const secimSayisi = bekleyen?.kayitlar.length ?? 0
   const sinirAsildi = secimSayisi > topluSinir
 
@@ -259,7 +262,8 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
           arama: 'Prototipte bu listede arama satırı yok (PanelKullanicilar.dc.html: yalnız Sütunlar düğmesi).',
         }}
         satirEylemleri={(s) => [
-          { ad: metin.rolDegistirAd, bakisAc: true, disabled: !s.degistirilebilir },
+          // Prototip (mantik:21): satır menüsünün ilk eylemi `rolAc_`, yani çekmeceyi açar (hızlı bakışı değil).
+          { ad: metin.rolDegistirAd, onClick: () => setRolHedefi(s.id), disabled: !s.degistirilebilir },
           kapaliEylem(metin.kapaliEylemler.sube),
           kapaliEylem(metin.kapaliEylemler.limit),
           kapaliEylem(metin.kapaliEylemler.pasif),
@@ -282,7 +286,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
             [metin.bakis.maliyet, s.bakis.maliyet],
           ],
           eylemler: [
-            { ad: metin.rolDegistirAd, ana: true, disabled: !s.degistirilebilir, onClick: rolFormunaGit },
+            { ad: metin.rolDegistirAd, ana: true, disabled: !s.degistirilebilir, onClick: () => setRolHedefi(s.id) },
             { ad: `${metin.kapaliEylemler.sube} (${metin.henuzAcik})`, disabled: true },
             // Prototip (HTML script): hızlı bakışta ilk üç tehlikesiz, onaysız satır eylemi (Rolü değiştir, Şubeye ata, Kişisel limit).
             { ad: `${metin.kapaliEylemler.limit} (${metin.henuzAcik})`, disabled: true },
@@ -303,17 +307,16 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
                   ))
                 )}
               </section>
-              <div data-rol-formu="">
-                {s.degistirilebilir ? (
-                  <RolDegistir key={`${s.id}:${s.rol}`} uyeId={s.id} mevcutRol={s.rol} secenekler={secenekler} metin={metin.rol} eylem={rolEylemi} />
-                ) : (
-                  <p style={{ margin: 0 }}>{metin.secKapali}</p>
-                )}
-              </div>
+              {/* Prototip hızlı bakışı rol formu taşımaz (ana eylem "Rolü değiştir" çekmeceyi açar); rolü değiştirilemeyen satırda neden yazılır. */}
+              {s.degistirilebilir ? null : <p style={{ margin: 0 }}>{metin.secKapali}</p>}
             </div>
           ),
         })}
       />
+
+      {rolSatiri === undefined ? null : (
+        <RolPaneli key={`${rolSatiri.id}:${rolSatiri.rol}`} uyeId={rolSatiri.id} mevcutRol={rolSatiri.rol} secenekler={secenekler} metin={metin.rolPaneli} panelMetni={tabloMetni} eylem={rolEylemi} onKapat={() => setRolHedefi(null)} />
+      )}
 
       {indirIleti === null ? null : (
         <p data-indir-ileti="" role={indirIleti.tur === 'uyari' ? 'alert' : 'status'} style={{ margin: 0 }}>

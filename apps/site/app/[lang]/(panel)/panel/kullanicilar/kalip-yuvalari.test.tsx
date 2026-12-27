@@ -341,14 +341,67 @@ describe('yan yana bakış 12-27: davet sayısı, ad düğmesi, sıralama oku, R
     await waitFor(() => expect(tablo().querySelectorAll('th[aria-sort="ascending"], th[aria-sort="descending"]')).toHaveLength(1))
   })
 
-  it('ad hücresi tıklanır düğmedir (prototipte teal): basınca hızlı bakış açılır, altı çizgisiz stil kuralı gövdeye bağlıdır', async () => {
+  it('ad hücresi tıklanır düğmedir (prototipte teal): basınca "Rolü değiştir" çekmecesi açılır (prototip onSatir = rolAc_, hızlı bakış DEĞİL), altı çizgisiz stil kuralı gövdeye bağlıdır', async () => {
     await ac()
     const dugme = within(satirlar()[0] as HTMLElement).getByRole('button', { name: /Ali/ })
     expect(dugme.closest('[data-dt-baglanti]')).toBeTruthy()
     expect(dugme.style.textDecoration).toBe('none')
     expect([...document.querySelectorAll('style')].map((s) => s.textContent).join('')).not.toContain('data-dt-baglanti')
     fireEvent.click(dugme)
-    expect(await screen.findByRole('dialog')).toBeTruthy()
+    const cekmece = await screen.findByRole('dialog', { name: T['ku.e-rol'] })
+    // Prototip çekmecesi: "Rol *" seçici, açıklama, Vazgeç / Kaydet; hızlı bakış alanları (E-posta, Modül yetkileri) YOK.
+    expect(within(cekmece).getByRole('combobox')).toBeTruthy()
+    expect(within(cekmece).getByRole('button', { name: T['ku.rol-kaydet2'] })).toBeTruthy()
+    expect(within(cekmece).getByRole('button', { name: T['t.vazgec'] })).toBeTruthy()
+    expect(cekmece.textContent).not.toContain(T['ku.bk-yetki'])
+  })
+
+  it('satıra tek tık (ad dışında) hızlı bakışı açar; satır menüsündeki "Rolü değiştir" de çekmeceyi açar (hızlı bakışı değil)', async () => {
+    await ac()
+    fireEvent.click(satirlar()[0] as HTMLElement)
+    const bakis = await screen.findByRole('dialog')
+    expect(within(bakis).queryByRole('combobox')).toBeNull()
+    expect(bakis.textContent).toContain(T['ku.bk-yetki'])
+    cleanup()
+    await ac()
+    fireEvent.click(within(satirlar()[0] as HTMLElement).getByRole('button', { name: /Eylemler|Actions/ }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: T['ku.e-rol'] }))
+    const cekmece = await screen.findByRole('dialog', { name: T['ku.e-rol'] })
+    expect(within(cekmece).getByRole('combobox')).toBeTruthy()
+  })
+
+  it('Durum rozeti prototipteki gibi DOLU hap (çerçeve yok): yeni görünümde zemin dolu, yazı koyu; `gorunum: cerceve` kullanılmaz', async () => {
+    document.documentElement.dataset.gorsel = '2'
+    const kabuk = document.createElement('div')
+    kabuk.setAttribute('data-panel-shell', '')
+    document.body.appendChild(kabuk)
+    try {
+      await ac()
+      const rozet = (await waitFor(() => {
+        const r = within(satirlar()[0] as HTMLElement).getByText(T['ku.d-etkin'])
+        if (r.getAttribute('data-rozet') === null) throw new Error('rozet yok')
+        return r
+      })) as HTMLElement
+      await waitFor(() => expect(rozet.style.background).not.toBe('transparent'))
+      expect(rozet.style.background).toContain('--p2-tint')
+    } finally {
+      delete document.documentElement.dataset.gorsel
+      document.querySelector('[data-panel-shell]')?.remove()
+    }
+  })
+
+  it('telefonda kullanıcı kartı Rol · Durum · Son giriş üçlüsünü HEP yazar: veri yoksa "Son giriş: —" satırı gizlenmez', async () => {
+    window.innerWidth = 375
+    await ac()
+    const kartlar = [...document.querySelectorAll('[data-kullanicilar] [data-dt-tablo][role="list"] [role="listitem"]')] as HTMLElement[]
+    expect(kartlar.length).toBe(3)
+    for (const k of kartlar) {
+      const sayilar = k.querySelector('[data-dt-kart-sayi]') as HTMLElement
+      expect(sayilar.textContent, k.textContent ?? '').toContain(`${T['ku.s-son']}:`)
+      expect(sayilar.textContent).toContain('—')
+      expect(sayilar.textContent).toContain(`${T['ku.s-durum']}:`)
+      expect(sayilar.textContent).toContain(`${T['ca.rol']}:`)
+    }
   })
 
   it('Rol ekle ve iki Hazır rol düğmesi prototipteki gibi ETKİN görünür (DS cerceveli / sade); basılınca "Henüz açık değil" der ve hiçbir yere yazmaz', async () => {

@@ -198,8 +198,10 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     // Rayda İndir bloğu çizilir ama eylem verilmediğinden (ölçüm yolu) "Listeyi Excel'e indir" devre dışıdır; CSV öğesi yok.
     expect((screen.getByRole('button', { name: T['liste.excel'] }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
+    // Ad bağlantısı "Rolü değiştir" çekmecesini açar (prototip); eylem verilmediğinden (ölçüm yolu) Kaydet çizilir ama devre dışıdır.
     fireEvent.click(screen.getByText('Örnek satış'))
-    for (const d of await screen.findAllByRole('button', { name: T['sy.rol-kaydet'] })) expect((d as HTMLButtonElement).disabled).toBe(true)
+    const cekmece = within(await screen.findByRole('dialog', { name: T['ku.e-rol'] }))
+    expect((cekmece.getByRole('button', { name: T['ku.rol-kaydet2'] }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('örnek personel prototipin dört kaydıdır (aynı e-posta ve roller); adsız satırda e-posta ana satırdır; ?bos=1\'de personel yok', async () => {
@@ -212,7 +214,8 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     const adsiz = satirlar.find((s) => s.includes('muhasebe@ornek-firma.com.tr')) ?? ''
     expect(adsiz.match(/muhasebe@ornek-firma\.com\.tr/g)).toHaveLength(1)
     expect(adsiz).toContain(T['pn.rol-viewer'])
-    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('4 etkin')
+    // Prototip (PanelKullanicilar.dc.html, `ku.durum`): davet yokken de "{n} etkin · 0 davet bekliyor" yazar (375 ölçümü "3 etkin · 0 davet bekliyor"); kod prototipi izler.
+    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('4 etkin · 0 davet bekliyor')
     expect(document.querySelector('[data-panel-durum]')).toBeNull()
     cleanup()
     render((await coz(await ac({ bos: '1' }))) as ReactElement)

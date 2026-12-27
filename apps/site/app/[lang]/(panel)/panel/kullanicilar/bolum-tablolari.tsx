@@ -74,21 +74,40 @@ export interface DavetSatiri {
 }
 
 /** Bekleyen davetler (prototip mantik:34): Kullanıcı · Rol · Gönderildi · Durum; satır eylemleri (yeniden gönder, rolü değiştir, kaldır) yazma yolu yok: KAPALI. */
-export function DavetTablosu({ satirlar, basliklar, etiket, eylemAdlari, tabloMetni, dil }: { satirlar: readonly DavetSatiri[]; basliklar: { kim: string; rol: string; gonderildi: string; durum: string }; etiket: string; eylemAdlari: { yeniden: string; rol: string; kaldir: string }; tabloMetni: TabloMetni; dil: 'TR' | 'EN' }) {
+export function DavetTablosu({ satirlar, basliklar, etiket, henuzAcik, eylemAdlari, tabloMetni, dil }: { satirlar: readonly DavetSatiri[]; basliklar: { kim: string; rol: string; gonderildi: string; durum: string }; etiket: string; /** "Henüz açık değil": ad düğmesine basınca yazılır (davet satırını açan yazma yolu yok). */ henuzAcik: string; eylemAdlari: { yeniden: string; rol: string; kaldir: string }; tabloMetni: TabloMetni; dil: 'TR' | 'EN' }) {
   const dar = useDarEkran()
+  const [ileti, setIleti] = useState('')
   const sutunlar: DataTableSutun[] = [
     { id: 'kim', ad: basliklar.kim },
     { id: 'rol', ad: basliklar.rol, genislik: 'var(--sutun-rozet)' },
     { id: 'tarih', ad: basliklar.gonderildi, genislik: 'var(--sutun-orta)' },
     { id: 'durum', ad: basliklar.durum, genislik: 'var(--sutun-rozet)' },
   ]
-  const tablo: DataTableSatir[] = satirlar.map((s) => ({ id: s.id, hucreler: { kim: s.eposta === null ? s.kim : { ana: s.kim, alt: s.eposta }, rol: s.rol, tarih: s.gonderildi, durum: { rozetler: [{ ad: s.durum, sinif: s.bitti === true ? 'soluk' : 'nesnel' }] } } }))
+  // Prototip (dTablo `onSatir: rolAc_`): ilk hücre ad düğmesidir (en az 44 px hedef). Davet satırı için yazma yolu yok: basınca "Henüz açık değil" der, hiçbir şey yazmaz.
+  const tablo: DataTableSatir[] = satirlar.map((s) => ({
+    id: s.id,
+    hucreler: {
+      kim: { baglanti: { ad: s.kim, alt: s.eposta === null ? undefined : s.eposta, onClick: () => setIleti(henuzAcik), altDugmede: true, vurgu: 'duz' } },
+      rol: s.rol,
+      tarih: s.gonderildi,
+      durum: { rozetler: [{ ad: s.durum, sinif: s.bitti === true ? 'soluk' : 'nesnel' }] },
+    },
+  }))
   const eylemler = () => [
     { ad: eylemAdlari.yeniden, disabled: true },
     { ad: eylemAdlari.rol, disabled: true },
     { ad: eylemAdlari.kaldir, tehlike: true, disabled: true },
   ]
-  return <DataTable etiket={etiket} sutunAnahtar="ku-davet" sutunlar={sutunlar} satirlar={tablo} eylemler={eylemler} mobil={dar} metin={tabloMetni} dil={dil} />
+  return (
+    <>
+      <DataTable etiket={etiket} sutunAnahtar="ku-davet" sutunlar={sutunlar} satirlar={tablo} eylemler={eylemler} mobil={dar} metin={tabloMetni} dil={dil} />
+      {ileti === '' ? null : (
+        <p role="status" aria-live="polite" style={{ margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--text-strong))' }}>
+          {ileti}
+        </p>
+      )}
+    </>
+  )
 }
 
 export interface SubeSatiri {

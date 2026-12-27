@@ -403,6 +403,7 @@ export function DavetlerBolumu({ metin, tabloMetni, dil, davetler }: BolumOrtak 
         satirlar={davetler}
         basliklar={{ kim: metin['ku.s-kim'], rol: metin['ku.s-rol'], gonderildi: metin['ku.s-gonderildi'], durum: metin['ku.s-durum'] }}
         etiket={baslik}
+        henuzAcik={HAD}
         eylemAdlari={{ yeniden: `${metin['ku.e-yeniden']} (${HAD})`, rol: `${metin['ku.e-rol']} (${HAD})`, kaldir: `${metin['ku.e-kaldir']} (${HAD})` }}
         tabloMetni={tabloMetni}
         dil={tabloDili(dil)}

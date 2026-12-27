@@ -8,7 +8,8 @@ import type { DisaAktarSonucu } from '@/lib/panel/kullanicilar/disa-aktar'
 import type { KullaniciSonucu, TopluSonucu } from '@/lib/panel/kullanicilar/yazma'
 
 import { KullaniciTablosu } from './kullanici-tablosu'
-import type { HataMetinleri, RolDegistirMetni } from './rol-degistir'
+import type { HataMetinleri } from './rol-degistir'
+import type { RolPaneliMetni } from './rol-paneli'
 
 /**
  * Kullanıcı listesi (istemci kabuğu; STS-126, STS-135). Veriyi çekmez ve kimliği çözmez: satırlar düz veridir (id, ad, e-posta, rol kodu, hazır rol adı, hazır tarih,
@@ -54,7 +55,8 @@ export interface KullaniciListesiMetni {
   readonly topluSinir: string
   readonly onayla: string
   readonly vazgec: string
-  readonly rol: RolDegistirMetni
+  /** "Rolü değiştir" çekmecesi (prototip: ad bağlantısı, satır menüsü ve hızlı bakışın ana eylemi açar). */
+  readonly rolPaneli: RolPaneliMetni
   readonly hata: HataMetinleri
   /** Tablo: sütun başlıkları, satır eylemi ve hızlı bakış etiketleri. */
   readonly kimSutunu: string

@@ -102,8 +102,11 @@ const T = kullaniciMetniDilden('tr')
 const tablo = () => document.querySelector('table[aria-label="' + T['ku.kullanicilar'] + '"]') as HTMLElement | null
 const satirlar = () => [...(tablo()?.querySelectorAll('tbody tr') ?? [])] as HTMLElement[]
 const satir = (ad: string) => satirlar().find((tr) => tr.textContent?.includes(ad)) as HTMLElement
-/** Satıra tıklayınca hızlı bakış çekmecesi açılır; rol formu çekmecededir. */
+/** Satıra tıklayınca hızlı bakış çekmecesi açılır (rol formu taşımaz; prototip). */
 const bak = (ad: string) => fireEvent.click(satir(ad))
+/** Ad bağlantısı "Rolü değiştir" çekmecesini açar (prototip `onSatir` = `rolAc_`); seçici ve Kaydet o çekmecededir. */
+const rolAc = (ad: string) => fireEvent.click(within(satir(ad)).getByRole('button', { name: new RegExp(ad) }))
+const rolKaydet = async () => within(await screen.findByRole('dialog')).getByRole('button', { name: T['ku.rol-kaydet2'] })
 
 describe('kapı ve yetki', () => {
   it('kapı geçmezse sayfa çizilmez, istemci kurulmaz, dil okunmaz', async () => {
@@ -193,11 +196,29 @@ describe('liste', () => {
     }
   })
 
-  it('değiştirilebilir satırda rol formu var; seçenekler yalnız atanabilir roller (firma sahibi ve müşteri yok)', async () => {
+  it('ad bağlantısı rol çekmecesini açar (satıra tek tık hızlı bakışta rol formu YOK); seçenekler yalnız atanabilir roller (firma sahibi ve müşteri yok), seçili rolün kapsam açıklaması yazılır', async () => {
     await ac()
     bak('Ali')
+    await screen.findByRole('dialog')
+    expect(screen.queryByRole('combobox')).toBeNull()
+    cleanup()
+    await ac()
+    rolAc('Ali')
     const secici = (await screen.findByRole('combobox')) as HTMLSelectElement
     expect([...secici.options].map((o) => o.value).filter((d) => d !== '')).toEqual(['admin', 'moderator', 'warehouse', 'sales', 'viewer'])
+    expect(secici.value).toBe('sales')
+    const kutu = within(await screen.findByRole('dialog'))
+    expect(kutu.getByText(T['ku.kapsam-sales'])).toBeTruthy()
+    fireEvent.change(secici, { target: { value: 'viewer' } })
+    // Genişleyebilen rol (prototip DEGISKEN): açıklama " {ku.degisebilir-ac}" ile biter.
+    expect(kutu.getByText(`${T['ku.kapsam-viewer']} ${T['ku.degisebilir-ac']}`)).toBeTruthy()
+  })
+
+  it('rolü değiştirilemeyen satırda (kendisi, firma sahibi) ad bağlantısı rol çekmecesini AÇMAZ; hızlı bakış açılır ve nedeni yazar', async () => {
+    await ac()
+    fireEvent.click(within(satir('Firma Sahibi')).getByRole('button', { name: /Firma Sahibi/ }))
+    await waitFor(() => expect(document.body.textContent).toContain(T['sy.ku-sec-kapali']))
+    expect(screen.queryByRole('combobox')).toBeNull()
   })
 
   it('e-postalar okunamazsa liste gelir ve uyarı çıkar', async () => {
@@ -218,35 +239,75 @@ describe('liste', () => {
   })
 })
 
-describe('tek rol değiştirme (hızlı bakış çekmecesi)', () => {
-  it('seçilen rol sunucu eylemine (kimlik, rol) gider; başarıda ileti ve liste tazelenir', async () => {
+describe('tek rol değiştirme ("Rolü değiştir" çekmecesi)', () => {
+  it('seçilen rol sunucu eylemine (kimlik, rol) gider; başarıda liste tazelenir ve çekmece kapanır', async () => {
     rolEylem.mockResolvedValue({ ok: true })
     await ac()
-    bak('Ali')
+    rolAc('Ali')
     fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'admin' } })
-    fireEvent.click(screen.getByRole('button', { name: T['sy.rol-kaydet'] }))
+    fireEvent.click(await rolKaydet())
     await waitFor(() => expect(rolEylem).toHaveBeenCalledWith(ALI, 'admin'))
-    await waitFor(() => expect(screen.getByText(T['sy.uye-rol-kaydedildi'])).toBeTruthy())
-    expect(yenile).toHaveBeenCalled()
+    await waitFor(() => expect(yenile).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
   })
 
-  it('hata kodu metne çevrilir; seçim korunur; ham ileti yok', async () => {
+  it('rol değişmediyse Kaydet hiçbir yazma çağrısı yapmaz ve çekmeceyi kapatır; Vazgeç de yazmaz', async () => {
+    await ac()
+    rolAc('Ali')
+    await screen.findByRole('combobox')
+    fireEvent.click(await rolKaydet())
+    await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
+    rolAc('Ali')
+    fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'admin' } })
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: T['t.vazgec'] }))
+    await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
+    expect(rolEylem).not.toHaveBeenCalled()
+  })
+
+  it('çift tıklama TEK çağrıdır (bekleme sırasında ikinci çağrı kesilir)', async () => {
+    let coz: (s: { ok: true }) => void = () => undefined
+    rolEylem.mockReturnValue(new Promise((r) => { coz = r }))
+    await ac()
+    rolAc('Ali')
+    fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'admin' } })
+    const kaydet = await rolKaydet()
+    fireEvent.click(kaydet)
+    fireEvent.click(kaydet)
+    expect(rolEylem).toHaveBeenCalledTimes(1)
+    coz({ ok: true })
+    await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
+  })
+
+  it('hata kodu metne çevrilir; çekmece açık kalır; seçim korunur; ham ileti yok', async () => {
     rolEylem.mockResolvedValue({ ok: false, hata: { kod: 'son-sahip' } })
     await ac()
-    bak('Ali')
+    rolAc('Ali')
     fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'viewer' } })
-    fireEvent.click(screen.getByRole('button', { name: T['sy.rol-kaydet'] }))
+    fireEvent.click(await rolKaydet())
     await waitFor(() => expect(screen.getByText(T['sy.uye-hata-son-sahip'])).toBeTruthy())
     expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('viewer')
+    expect(yenile).not.toHaveBeenCalled()
   })
 
   it('eylem fırlatırsa bağlantı hatası gösterilir', async () => {
     rolEylem.mockRejectedValue(new Error('x'))
     await ac()
-    bak('Ali')
+    rolAc('Ali')
     fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'viewer' } })
-    fireEvent.click(screen.getByRole('button', { name: T['sy.rol-kaydet'] }))
+    fireEvent.click(await rolKaydet())
     await waitFor(() => expect(screen.getByText(T['sy.hata-ag'])).toBeTruthy())
+    // Ağ hatasında RPC yazılmış olabilir: liste tazelenir (sahte "geri alındı" kapanışını önler).
+    expect(yenile).toHaveBeenCalled()
+  })
+
+  it('ağ hatası sonucu da listeyi tazeler; yeniden Kaydet farklı rolde çağrı yapar', async () => {
+    rolEylem.mockResolvedValue({ ok: false, hata: { kod: 'ag' } })
+    await ac()
+    rolAc('Ali')
+    fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'viewer' } })
+    fireEvent.click(await rolKaydet())
+    await waitFor(() => expect(screen.getByText(T['sy.hata-ag'])).toBeTruthy())
+    expect(yenile).toHaveBeenCalled()
   })
 })
 
@@ -656,6 +717,19 @@ describe('şubeler (boşken de çizilir) ve bekleyen davetler (veri yoksa çizil
     const ogeler = screen.getAllByRole('menuitem') as HTMLButtonElement[]
     expect(ogeler.map((o) => o.textContent)).toEqual([`${T['ku.e-yeniden']} (${HAD})`, `${T['ku.e-rol']} (${HAD})`, `${T['ku.e-kaldir']} (${HAD})`])
     for (const o of ogeler) expect(o.disabled).toBe(true)
+  })
+
+  it('davet kartı (375): ad prototipteki gibi DÜĞMEDİR (en az 44 px hedef, e-posta düğmenin içinde); basınca "Henüz açık değil" der, hiçbir yere yazmaz', () => {
+    window.innerWidth = 375
+    render(<DavetlerBolumu {...ortak} davetler={[{ id: 'd1', kim: 'Örnek Kişi', eposta: 'ornek@venthub.test', rol: T['pn.rol-sales'], gonderildi: '01.12.2026', durum: T['ku.d-davet'] }]} />)
+    const bolum = document.querySelector('[data-davetler]') as HTMLElement
+    const ad = within(bolum).getByRole('button', { name: /Örnek Kişi/ }) as HTMLButtonElement
+    expect(ad.textContent).toContain('ornek@venthub.test')
+    expect(ad.style.minHeight).toContain('44px')
+    expect(within(bolum).queryByRole('status')).toBeNull()
+    fireEvent.click(ad)
+    expect(within(bolum).getByRole('status').textContent).toBe(HAD)
+    expect(rolEylem).not.toHaveBeenCalled()
   })
 
   it('süresi dolmuş davetin rozeti soluktur, bekleyen davetinki nesneldir (prototip mantik:36)', () => {
