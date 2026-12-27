@@ -2,10 +2,11 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { type CSSProperties, type ReactNode, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { Segmented } from '@/components/ds/form/Segmented'
+import { ToastBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { useCikisUyarisi } from '@/components/panel/cikis-uyarisi'
 import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import type { Dil } from '@/lib/dil'
@@ -144,6 +145,13 @@ const EYLEM_STIL: CSSProperties = {
 /** Pasif komut (liste O-60: yazı rengi değişmez, tüm düğme 0,45 opaklık). */
 const PASIF_STIL: CSSProperties = { opacity: 0.45, cursor: 'not-allowed' }
 
+/** Komut şeridi toplam yüksekliği (liste O-55: 28 grup sekmeleri + 40 komut satırı + 0,8 çizgi payı; jeton karşılığı yok). */
+const SERIT_YUKSEKLIK = '68.8px'
+
+/** Komut şeridi grup sekmeleri (liste O-57/O-58; X7-1): "Paylaş" açılışta seçilidir, "Düzenle" arkadadır. */
+type KomutGrubu = 'duzenle' | 'paylas'
+const GRUP_ANAHTARI: Readonly<Record<KomutGrubu, string>> = { duzenle: 'pn.rc3-duzenle', paylas: 'pn.rc3-gonder' }
+
 function EylemSimgesi({ tur }: { tur: 'tik' | 'kare' | 'belge' }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
@@ -235,6 +243,11 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const yeni = kart === null
   const M = (k: string): string => metin[k] ?? ''
   const HAD = M('pu.henuz-acik-degil')
+  // Arka ucu olmayan komut basılınca panelin ortak "Henüz açık değil" bildirimi çıkar (HenuzDugmesi emsali); bağlam yoksa (kabuk dışı) sessiz kalır.
+  const tost = useContext(ToastBaglam)
+  const henuz = (): void => tost?.goster({ metin: HAD })
+  // Komut şeridi grup sekmesi: yalnız görünüm durumu, kayıt ve değişiklik durumuyla karışmaz. Açılışta "Paylaş".
+  const [grup, setGrup] = useState<KomutGrubu>('paylas')
 
   const [taban, setTaban] = useState<FormDegeri>(() => tabanDegeri(kart, dil, form.ilkAd ?? null))
   const [deger, setDeger] = useState<FormDegeri>(taban)
@@ -405,8 +418,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
         {M(EYLEM_ANAHTARI[e])}
       </Button>
     ) : (
-      // Arka ucu olmayan düğme gizlenmez, yerinde devre dışıdır (D-4, D-7).
-      <Button key={e} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+      // Arka ucu olmayan düğme gizlenmez ve prototipteki gibi etkin görünür; basınca "Henüz açık değil" bildirimi çıkar (D-4, D-7).
+      <Button key={e} tur="cerceveli" onClick={henuz}>
         {M(EYLEM_ANAHTARI[e])}
       </Button>
     )
@@ -449,8 +462,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
         {M(EYLEM_ANAHTARI[e])}
       </a>
     ) : (
-      // Arka ucu olmayan düğme gizlenmez, yerinde devre dışıdır (D-4, D-7).
-      <button key={e} type="button" disabled aria-disabled="true" title={HAD} style={{ ...EYLEM_STIL, ...PASIF_STIL }}>
+      // Arka ucu olmayan düğme gizlenmez ve etkin görünür (liste O-66/X7-2: opaklık yok); basınca "Henüz açık değil" bildirimi çıkar (D-4, D-7).
+      <button key={e} type="button" onClick={henuz} style={EYLEM_STIL}>
         {simge}
         {M(EYLEM_ANAHTARI[e])}
       </button>
@@ -461,6 +474,34 @@ function KartKabuguGovdesi(p: GovdeProps) {
       {M('tm.vazgec')}
     </button>
   ) : null
+  // Komut şeridi (liste 0.1, 0.5, O-55..O-66): kayıtlı KENDİ ürününde iki grup sekmesi ("Düzenle" arkada, "Paylaş" açılışta seçili); katalog ürününde ve yeni üründe grup tek, komutlar doğrudan durur.
+  // Kaydet ve Föyden doldur "Paylaş"ta, Sitede gör ve Stok hareketi ekle "Düzenle"dedir; Vazgeç ve durum satırı her grupta şeridin sonundadır.
+  const gruplu = !yeni && form.kaynak !== 'unopim'
+  const grupKomutlari = (g: KomutGrubu): ReactNode =>
+    g === 'paylas' ? (
+      <>
+        {kaydetGenis}
+        {eylemler.some((e) => e === 'foyden') ? <span aria-hidden="true" style={{ width: 'var(--cizgi-ince)', height: 'var(--bosluk-20)', margin: '0 var(--bosluk-4)', background: 'hsl(var(--border-hairline))' }} /> : null}
+        {eylemler.filter((e) => e === 'foyden').map((e) => eylemGenis(e))}
+      </>
+    ) : (
+      <>{eylemler.filter((e) => e !== 'foyden').map((e) => eylemGenis(e))}</>
+    )
+  const komutSatiri = (
+    <>
+      {gruplu ? (
+        grupKomutlari(grup)
+      ) : (
+        <>
+          {kaydetGenis}
+          {eylemler.length === 0 ? null : <span aria-hidden="true" style={{ width: 'var(--cizgi-ince)', height: 'var(--bosluk-20)', margin: '0 var(--bosluk-4)', background: 'hsl(var(--border-hairline))' }} />}
+          {eylemler.map((e) => eylemGenis(e))}
+        </>
+      )}
+      {vazgecGenis}
+      {durumSatiri}
+    </>
+  )
 
   const komsuGorunur = p.komsu !== undefined && !yeni && (p.komsu.okunamadi?.length ?? 0) < 2
   // Başlık satırı: seri adı (kayıtlı üründe konumun ortası) 20/700 bağlantı olarak başlığın soluna "Seri /" biçiminde gelir; "Ürünler" ve ürün adı ekran okuyucuya kalır (başlık zaten ürün adıdır).
@@ -552,13 +593,27 @@ function KartKabuguGovdesi(p: GovdeProps) {
             {durumSatiri}
           </div>
         ) : (
-          <div data-kart-eylemler="" style={{ gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-4) 0 0' }}>
-            {/* K5: sayfada tek dolu düğme, sayfanın işini bitiren eylem = Kaydet. Sıra şablondaki gibi: Kaydet | Föyden doldur, Sitede gör, Stok hareketi ekle, (değişince) Değişiklikleri geri al. */}
-            {kaydetGenis}
-            {eylemler.length === 0 ? null : <span aria-hidden="true" style={{ width: 'var(--cizgi-ince)', height: 'var(--bosluk-20)', margin: '0 var(--bosluk-4)', background: 'hsl(var(--border-hairline))' }} />}
-            {eylemler.map((e) => eylemGenis(e))}
-            {vazgecGenis}
-            {durumSatiri}
+          <div data-kart-eylemler="" data-kart-grup={gruplu ? grup : undefined} style={gruplu ? { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexDirection: 'column', height: SERIT_YUKSEKLIK, minWidth: 0 } : { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-4) 0 0' }}>
+            {/* K5: sayfada tek dolu düğme, sayfanın işini bitiren eylem = Kaydet. Kayıtlı kendi ürününde iki grup sekmesi (K-8 kusur sayılmaz, siteye taşınır): Paylaş (Kaydet, Föyden doldur) açılışta, Düzenle (Sitede gör, Stok hareketi ekle) arkada. */}
+            {gruplu ? (
+              <>
+                <div role="tablist" aria-label={M('pn.eylemler')} style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-16)', height: 'var(--kontrol-28, 28px)', flex: 'none' }}>
+                  {(['duzenle', 'paylas'] as const).map((g) => {
+                    const on = g === grup
+                    return (
+                      <button key={g} type="button" role="tab" aria-selected={on} data-kart-grup-sekme={g} onClick={() => setGrup(g)} style={{ padding: 0, border: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 'var(--size-body-small)', fontWeight: on ? 700 : 500, lineHeight: 1.2, color: on ? 'hsl(var(--primary-navy))' : 'hsl(var(--text-body))', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                        {M(GRUP_ANAHTARI[g])}
+                      </button>
+                    )
+                  })}
+                </div>
+                <div role="tabpanel" aria-label={M(GRUP_ANAHTARI[grup])} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-4) 0 0', flex: 'none' }}>
+                  {komutSatiri}
+                </div>
+              </>
+            ) : (
+              komutSatiri
+            )}
           </div>
         )}
         <div data-kart-ana="" style={{ gridColumn: 1, gridRow: 3, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', minWidth: 0 }}>

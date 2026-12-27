@@ -18,6 +18,8 @@ export const KART_ANAHTARLARI = [
   'ma.kayitli', 'ma.yeni-kayitsiz', 'ma.kaydet', 'tm.vazgec', 'pu.henuz-acik-degil',
   // üst eylemler (UK-5): arka ucu olmayan düğmeler yerinde, devre dışı
   'pk.foyden', 'pk.sitede-gor', 'pk.stok-hareket',
+  // komut şeridi grup sekmeleri (liste O-57/O-58): Düzenle, Paylaş ve şerit adı
+  'pn.rc3-duzenle', 'pn.rc3-gonder', 'pn.eylemler',
   // özet bandı (UK-3)
   'pk.ob-stok', 'pk.ob-yolda', 'pk.ob-ayrilmis', 'pk.ob-son-alis', 'pk.ob-satis',
   // Genel sekmesi (UK-7, UK-12, VB-1..VB-14)

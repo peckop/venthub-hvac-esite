@@ -33,6 +33,7 @@ const kart = (ek: Partial<UrunKarti> = {}): UrunKarti => ({
   ...ek,
 })
 
+const tostGoster = vi.fn()
 const tamam = (): YazmaSonucu => ({ ok: true, islem: 'ekle', sku: 'FAN-9', guncelleme: DAMGA })
 
 function ciz(k: UrunKarti | null, ek: Partial<KartKabuguProps> = {}, formEk: Partial<KartKabuguProps['form']> = {}) {
@@ -44,16 +45,23 @@ function ciz(k: UrunKarti | null, ek: Partial<KartKabuguProps> = {}, formEk: Par
     paneller: { gorsel: null, tedarik: null, iliski: null, agac: null, gecmis: null },
     ...ek,
   }
-  render(<KartKabugu {...props} />)
+  render(
+    <ToastBaglam.Provider value={{ goster: tostGoster }}>
+      <KartKabugu {...props} />
+    </ToastBaglam.Provider>,
+  )
   return { kaydet, ekle }
 }
 
 const sekme = (ad: RegExp | string): void => void fireEvent.click(screen.getByRole('tab', { name: ad }))
+/** Komut şeridi grup sekmesi (liste O-57/O-58): "Düzenle" arkadadır, "Paylaş" açılışta seçilidir. */
+const grupSec = (ad: 'Düzenle' | 'Paylaş'): void => void fireEvent.click(within(screen.getByRole('tablist', { name: 'Belge eylemleri' })).getByRole('tab', { name: ad }))
 
 beforeEach(() => {
   yanKip.kayitBildir.mockClear()
   yonlendir.replace.mockReset()
   yonlendir.refresh.mockReset()
+  tostGoster.mockReset()
 })
 afterEach(() => cleanup())
 
@@ -115,7 +123,10 @@ describe('UK-18 komşu gezinme', () => {
 })
 
 describe('UK-5 Sitede gör', () => {
-  const bag = (): HTMLElement => screen.getByText('Sitede gör').closest('a, button') as HTMLElement
+  const bag = (): HTMLElement => {
+    grupSec('Düzenle')
+    return screen.getByText('Sitede gör').closest('a, button') as HTMLElement
+  }
 
   it('adres verilmiş, kayıtlı ve değişiklik yokken: yeni sekmede açılan bağlantı', () => {
     ciz(kart(), { sitedeGor: '/tr/urunler/fan-1-p-fan-1' })
@@ -134,7 +145,11 @@ describe('UK-5 Sitede gör', () => {
     expect(bag().tagName).toBe('A')
     cleanup()
     ciz(kart(), { sitedeGor: null })
-    expect((bag() as HTMLButtonElement).disabled).toBe(true)
+    // Arka ucu olmayan komut etkin görünür; basınca "Henüz açık değil" bildirimi çıkar.
+    expect(bag().tagName).toBe('BUTTON')
+    expect((bag() as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(bag())
+    expect(tostGoster).toHaveBeenCalledWith({ metin: HAD })
     cleanup()
     ciz(null, { eylemler: ['foyden', 'sitede-gor'], sitedeGor: '/tr/urunler/x' })
     expect(screen.queryByText('Sitede gör')).toBeNull()
@@ -176,13 +191,56 @@ describe('düzen (şablon PanelUrun.dc.html): içerik sütunu, sağ sütun, üst
     expect(within(govde).queryAllByRole('heading', { level: 3 })).toHaveLength(0)
   })
 
-  it('üst eylemler şablondaki sırada: Kaydet, Föyden doldur, Sitede gör, Stok hareketi ekle; Vazgeç yalnız değişince, değişince Sitede gör ve Stok hareketi gizlenir', () => {
+  it('komut şeridi iki grup sekmesi taşır (O-57/O-58): Düzenle arkada, Paylaş açılışta seçili; Paylaş = Kaydet, Föyden doldur; Düzenle = Sitede gör, Stok hareketi ekle', () => {
     ciz(kart(), { sitedeGor: '/tr/urunler/x' })
-    expect(sirada('Kaydet', 'Föyden doldur (PDF)', 'Sitede gör', 'Stok hareketi ekle')).toBe(true)
+    const sekmeler = within(screen.getByRole('tablist', { name: 'Belge eylemleri' })).getAllByRole('tab')
+    expect(sekmeler.map((s) => s.textContent)).toEqual(['Düzenle', 'Paylaş'])
+    expect(sekmeler.map((s) => s.getAttribute('aria-selected'))).toEqual(['false', 'true'])
+    expect(sekmeler.map((s) => s.style.fontWeight)).toEqual(['500', '700'])
+    expect(sirada('Kaydet', 'Föyden doldur (PDF)')).toBe(true)
+    expect(screen.queryByText('Sitede gör')).toBeNull()
+    expect(screen.queryByText('Stok hareketi ekle')).toBeNull()
+    expect(screen.getByRole('tabpanel', { name: 'Paylaş' })).toBeTruthy()
+    grupSec('Düzenle')
+    expect(sekmeler.map((s) => s.getAttribute('aria-selected'))).toEqual(['true', 'false'])
+    expect(sirada('Sitede gör', 'Stok hareketi ekle')).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
+    expect(screen.queryByText('Föyden doldur (PDF)')).toBeNull()
+    grupSec('Paylaş')
+    expect(sirada('Kaydet', 'Föyden doldur (PDF)')).toBe(true)
+  })
+
+  it('şerit yüksekliği 68,8 px (O-55: 28 sekme satırı + 40 komut satırı); sekme seçimi yerel durumdur: değişiklik ve Vazgeç grubu bozmaz; Vazgeç yalnız değişince, değişince Sitede gör ve Stok hareketi gizlenir', () => {
+    ciz(kart(), { sitedeGor: '/tr/urunler/x' })
+    const serit = document.querySelector('[data-kart-eylemler]') as HTMLElement
+    expect(serit.style.height).toBe('68.8px')
     expect(screen.queryByRole('button', { name: 'Değişiklikleri geri al' })).toBeNull()
     fireEvent.change(screen.getAllByLabelText(/Model adı/)[0] as HTMLElement, { target: { value: 'Fan 2' } })
+    expect(serit.getAttribute('data-kart-grup')).toBe('paylas')
     expect(sirada('Kaydet', 'Föyden doldur (PDF)', 'Değişiklikleri geri al')).toBe(true)
+    grupSec('Düzenle')
     expect(screen.queryByText('Sitede gör')).toBeNull()
+    expect(sirada('Değişiklikleri geri al')).toBe(true)
+    expect(serit.getAttribute('data-kart-grup')).toBe('duzenle')
+  })
+
+  it('katalog (UNOPIM) ürününde ve yeni üründe grup tek: sekme satırı yok, komutlar doğrudan durur; yükseklik sabitlenmez', () => {
+    ciz(kart({ kaynak: 'unopim' }), { sitedeGor: '/tr/urunler/x', eylemler: ['sitede-gor', 'stok-hareket'] })
+    expect(screen.queryByRole('tablist', { name: 'Belge eylemleri' })).toBeNull()
+    expect(sirada('Kaydet', 'Sitede gör', 'Stok hareketi ekle')).toBe(true)
+    expect((document.querySelector('[data-kart-eylemler]') as HTMLElement).style.height).toBe('')
+    cleanup()
+    ciz(null)
+    expect(screen.queryByRole('tablist', { name: 'Belge eylemleri' })).toBeNull()
+  })
+
+  it('Föyden doldur ve Stok hareketi ekle (arka ucu yok): basınca "Henüz açık değil" bildirimi', () => {
+    ciz(kart(), { sitedeGor: '/tr/urunler/x' })
+    fireEvent.click(screen.getByRole('button', { name: /Föyden doldur/ }))
+    expect(tostGoster).toHaveBeenCalledWith({ metin: HAD })
+    grupSec('Düzenle')
+    fireEvent.click(screen.getByRole('button', { name: /Stok hareketi ekle/ }))
+    expect(tostGoster).toHaveBeenCalledTimes(2)
   })
 
   it('yeni üründe eylemler: Kaydet, Föyden doldur (PDF); Vazgeç yalnız değişince', () => {
@@ -233,7 +291,9 @@ describe('dar ekran (375): alt yapışkan çubuk, yatay taşma yok', () => {
     fireEvent.click(diger)
     const menu = within(cubuk).getByRole('menu')
     expect(within(menu).getByText('Sitede gör').closest('a')?.getAttribute('href')).toBe('/tr/urunler/x')
-    expect((within(menu).getByText('Stok hareketi ekle').closest('button') as HTMLButtonElement).disabled).toBe(true)
+    // Arka ucu olmayan komut etkin görünür, basınca "Henüz açık değil" bildirimi çıkar.
+    fireEvent.click(within(menu).getByText('Stok hareketi ekle').closest('button') as HTMLButtonElement)
+    expect(tostGoster).toHaveBeenCalledWith({ metin: HAD })
     fireEvent.keyDown(menu, { key: 'Escape' })
     expect(within(cubuk).queryByRole('menu')).toBeNull()
   })
@@ -800,6 +860,9 @@ describe('URN-404 1/5 ortak kabuk (TASARIM listesi 0.2, 9.1): ölçülen değerl
     expect(kaydet.style.opacity).toBe('0.45')
     expect(kaydet.style.color).toBe('hsl(var(--text-strong))')
     expect(within(satir).getByText('Föyden doldur (PDF)').closest('button')?.querySelector('svg')).not.toBeNull()
+    // Föyden doldur etkin görünür (O-66: opaklık yok).
+    expect((within(satir).getByText('Föyden doldur (PDF)').closest('button') as HTMLButtonElement).style.opacity).toBe('')
+    grupSec('Düzenle')
     expect(within(satir).getByText('Sitede gör').closest('a')?.querySelector('svg')).toBeNull()
   })
 
