@@ -1,5 +1,6 @@
 {
  "paket": "ktl377-olcu-harf-yerleri",
+ "onay_no": "970",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
  "aciklama": "KTL-377: ölçü harfine basınca çizim üstünde gösterilen yer. (1) vortice-vort-quadro-evo: sekiz harfin sekizi de \"veri yok\"tu; çizimden ölçüldü (A, B, C, D, ØE, ØF, G, H; ilk sıra ana yer, 2. ve 3. sıradaki aynı harfler etiketEk). (2) vortice-ca-we-d: E harfi \"çizimde yok\" işaretliydi, çizimin alt planında ⌀E etiketi var, yeri eklendi. Diğer kolon alanları ve çizimler canlıdaki gibi kalır; canlı kolon beklenen_eski ile birebir aynı değilse hiçbir şey yazılmaz. 23 çizimde taranan öteki \"çizimde yok\" harfler (NIMUS 25 harf, Quadro M/N/O, SEAT S, K+F, I (LG90), JET I ve G’, Vario I B ve delik çapı, CA MD E RF B, E ATEX C, PLATT I, ısı geri kazanım K, Lineo N, CMS ØZ1) çizimde gerçekten yazılı olmadığı için değişmedi.",
  "kaynak_dosyalar": [
