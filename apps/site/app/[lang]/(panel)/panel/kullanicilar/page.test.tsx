@@ -430,7 +430,7 @@ describe('roller bölümü', () => {
     await ac()
     const ek = bolum().querySelector('[data-rol-eylemleri]') as HTMLElement
     const dugmeler = within(ek).getAllByRole('button') as HTMLButtonElement[]
-    expect(dugmeler.map((d) => d.textContent)).toEqual([T['ku.rol-ekle'], T['ku.oneri'].replace('{ad}', T['ku.oneri-teknisyen']), T['ku.oneri'].replace('{ad}', T['sy.ku-oneri-muhasebeci'])])
+    expect(dugmeler.map((d) => d.textContent)).toEqual([T['ku.rol-ekle'], T['ku.oneri'].replace('{ad}', T['ku.oneri-teknisyen']), T['ku.oneri'].replace('{ad}', T['ku.oneri-muhasebe'])])
     expect(dugmeler[2]?.textContent).toBe('Hazır rol: Muhasebeci (müşavir)')
     for (const d of dugmeler) {
       expect(d.disabled).toBe(true)

@@ -156,6 +156,20 @@ describe('suzgecGruplari (prototip turSuzgec)', () => {
   it('seri grubu tam adı ve sayıyı taşır', () => {
     expect(grup('seri')?.secenekler).toEqual([{ deger: 'punto', ad: 'Vortice Punto', n: 2 }, { deger: 'vario', ad: 'Vortice Vario', n: 2 }])
   })
+  it('seri çipleri süzgeç değerine (adres parçası) göre alfabetik, model sayısına ya da giriş sırasına göre değil (prototip KT.secenek; URN-410)', () => {
+    // Giriş sırası ve model sayısı ters: "vario" 3 modelli ve önde; prototip sırası "punto", "vario".
+    const sirasiz = [{ slug: 'vario', ad: 'Vortice Vario' }, { slug: 'punto', ad: 'Vortice Punto' }, { slug: 'ariett', ad: 'Vortice Ariett' }]
+    const mm = [
+      satir({ sku: '1', seri: { slug: 'vario', ad: 'Vario' } }),
+      satir({ sku: '2', seri: { slug: 'vario', ad: 'Vario' } }),
+      satir({ sku: '3', seri: { slug: 'vario', ad: 'Vario' } }),
+      satir({ sku: '4', seri: { slug: 'punto', ad: 'Punto' } }),
+      satir({ sku: '5', seri: { slug: 'ariett', ad: 'Ariett' } }),
+    ]
+    const g = suzgecGruplari(mm, sirasiz, ET).find((x) => x.id === 'seri')
+    expect(g?.secenekler.map((o) => o.deger)).toEqual(['ariett', 'punto', 'vario'])
+    expect(g?.secenekler.map((o) => o.n)).toEqual([1, 1, 3])
+  })
   it('motor: değeri olmayan model "Belirtilmedi" seçeneğine düşer ve sayılar toplamı tutar', () => {
     const motor = grup('motor')
     expect(motor?.secenekler).toEqual([{ deger: 'AC', ad: 'AC', n: 2 }, { deger: 'EC', ad: 'EC', n: 1 }, { deger: BELIRTILMEMIS, ad: 'Belirtilmedi', n: 1 }])

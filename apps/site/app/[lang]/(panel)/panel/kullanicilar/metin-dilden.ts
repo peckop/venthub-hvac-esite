@@ -201,7 +201,6 @@ const SABIT_ANAHTARLAR = [
   'ku.degisebilir-ac',
   'ku.oneri',
   'ku.oneri-teknisyen',
-  'sy.ku-oneri-muhasebeci',
   'ku.d-etkin',
   'ku.davetler',
   'ku.davetler-n',

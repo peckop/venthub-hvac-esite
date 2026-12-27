@@ -115,7 +115,7 @@ export function RollerBolumu({ metin, tabloMetni, dil, veri, kullanicilar, kesil
           {doldur(metin['ku.oneri'], { ad: metin['ku.oneri-teknisyen'] })}
         </KapaliDugme>
         <KapaliDugme metin={metin} tur="sade">
-          {doldur(metin['ku.oneri'], { ad: metin['sy.ku-oneri-muhasebeci'] })}
+          {doldur(metin['ku.oneri'], { ad: metin['ku.oneri-muhasebe'] })}
         </KapaliDugme>
       </div>
       {veri.durum !== 'tamam' ? <Bildirim ileti={rolBildirimi(metin, veri)} /> : <RollerDuzeni metin={metin} tabloMetni={tabloMetni} dil={dil} veri={veri} kullanicilar={kullanicilar} kesildi={kesildi} />}
