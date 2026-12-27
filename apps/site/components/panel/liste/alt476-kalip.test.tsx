@@ -391,6 +391,87 @@ describe('başlık satırı: kırıntı, alt yazı yeri, telefon başlık iki h�
   })
 })
 
+describe('başlık boyu: sayfa türüne göre 22 ya da 20 (TSR-304)', () => {
+  const kirinti = { ad: 'Ana sayfa', adres: '/tr/panel', geriAd: 'Geri: Ana sayfa' }
+  const kur = (p: { telefonUst?: 'geri' | 'uygulama'; baslikBoyu?: 'sayfa' | 'kucuk' } = {}) =>
+    render(
+      <ListeSayfasi depoKapsami={null} kirinti={kirinti} baslik="Ortak listeler" alt="Alt yazı" {...p}>
+        <p>gövde</p>
+      </ListeSayfasi>,
+    )
+  const baslikSatiri = (): { h1: HTMLElement; kirinti: HTMLElement; ana: HTMLElement; blok: HTMLElement } => ({
+    h1: screen.getByRole('heading', { level: 1 }),
+    kirinti: screen.getByRole('link', { name: /Ana sayfa/ }),
+    ana: screen.getByRole('main'),
+    blok: screen.getByRole('main').firstElementChild as HTMLElement,
+  })
+
+  it('varsayılan (Ürünler, Talepler: desen defter/kuyruk): başlık ve kırıntı --sayfa-baslik-boy (22), satır --sayfa-baslik-satir, gövdeye aralık 8 + 16 (DEĞİŞMEDİ)', () => {
+    kur()
+    const { h1, kirinti: k, ana, blok } = baslikSatiri()
+    expect(h1.style.fontSize).toBe('var(--sayfa-baslik-boy, var(--size-h1))')
+    expect(h1.style.lineHeight).toBe('var(--sayfa-baslik-satir, 1.1)')
+    expect(k.style.fontSize).toBe('var(--sayfa-baslik-boy, var(--size-h1))')
+    expect(k.style.lineHeight).toBe('var(--sayfa-baslik-satir, 1.1)')
+    expect(ana.style.gap).toBe('var(--bosluk-16)')
+    expect(blok.style.marginBottom).toBe('var(--bosluk-8)')
+  })
+
+  it('telefonUst="geri" açıkça verilse de 22 kalır', () => {
+    kur({ telefonUst: 'geri' })
+    expect(baslikSatiri().h1.style.fontSize).toBe('var(--sayfa-baslik-boy, var(--size-h1))')
+  })
+
+  it('baslikBoyu="kucuk" (Ortak listeler: desen detay): başlık ve kırıntı --size-h2 (20), satır 1,2; başlık bloğu → gövde 12 (8+16 değil)', () => {
+    kur({ baslikBoyu: 'kucuk' })
+    const { h1, kirinti: k, ana, blok } = baslikSatiri()
+    expect(h1.style.fontSize).toBe('var(--size-h2)')
+    expect(h1.style.lineHeight).toBe('1.2')
+    expect(k.style.fontSize).toBe('var(--size-h2)')
+    expect(k.style.lineHeight).toBe('1.2')
+    expect(h1.style.fontWeight).toBe('var(--sayfa-baslik-agirlik, var(--weight-h1))')
+    expect(ana.style.gap).toBe('var(--bosluk-12)')
+    expect(blok.style.marginBottom).toBe('0px')
+  })
+
+  it('telefonUst="uygulama" (aynı desen detay) başlığı kendiliğinden küçültür; baslikBoyu="sayfa" bunu geri alır', () => {
+    kur({ telefonUst: 'uygulama' })
+    expect(baslikSatiri().h1.style.fontSize).toBe('var(--size-h2)')
+    cleanup()
+    kur({ telefonUst: 'uygulama', baslikBoyu: 'sayfa' })
+    expect(baslikSatiri().h1.style.fontSize).toBe('var(--sayfa-baslik-boy, var(--size-h1))')
+  })
+
+  it('telefonda baslikBoyu etkisizdir (kabuk `data-gf-kabuk` yalnız masaüstüdür): başlık mobil boyda, aralık 12', () => {
+    genislik(375)
+    kur({ baslikBoyu: 'kucuk' })
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1.style.fontSize).toBe('var(--size-h1-mobil)')
+    expect(screen.getByRole('main').style.gap).toBe('var(--bosluk-16)')
+  })
+})
+
+describe('telefonda kayıt sayısı: ‹ okunun ve başlık bloğunun altında, sayfa soluna yaslı (TSR-304)', () => {
+  it('sayı sol sütunun alt satırıdır (tam genişlik, satır 1,5); alt yazı bloğunun içinde değil', () => {
+    genislik(375)
+    const { container } = render(
+      <ListeSayfasi depoKapsami={null} kirinti={{ ad: 'Ana sayfa', adres: '/tr/panel', geriAd: 'Geri: Ana sayfa' }} baslik="Liste" alt="Alt yazı">
+        <IstemciListe {...ortak} kayitlar={uret(4)} durumYeri="baslik" durumMetni="4 etkin · 1 davet" />
+      </ListeSayfasi>,
+    )
+    const sayi = container.querySelector('[data-liste-durum-baslik]') as HTMLElement
+    expect(sayi.textContent).toBe('4 etkin · 1 davet')
+    const sol = sayi.parentElement as HTMLElement
+    expect(sol.style.flexWrap).toBe('wrap')
+    expect(sayi.style.flex).toBe('1 1 100%')
+    expect(sayi.style.lineHeight).toBe('1.5')
+    const alt = screen.getByText('Alt yazı')
+    expect(alt.parentElement?.contains(sayi)).toBe(false)
+    expect(sol.contains(screen.getByRole('link', { name: 'Geri: Ana sayfa' }))).toBe(true)
+    expect(alt.compareDocumentPosition(sayi) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
 describe('Talepler kalıp eksikleri: çekmece alt eylem çubuğu, hücrede bağlantı, oransal sütun (ALT-476, STS-133)', () => {
   const baglantili: ListeSutunu<Satir>[] = [
     { id: 'ad', ad: 'Ad', oran: 40, metin: (k) => k.ad, hucre: (k, ac) => ({ baglanti: { ad: k.ad, alt: `${k.id} · ${k.tur}`, onClick: ac } }) },

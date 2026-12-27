@@ -24,4 +24,15 @@ describe('PageTitle', () => {
     expect(container.querySelector('p')).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Hesap' })).toBeTruthy()
   })
+
+  it('satir verilince başlık satır yüksekliği o çarpandır (TSR-304 panel kayıt kabuğu 1,2); verilmezse --sayfa-baslik-satir (bugünkü hâl)', () => {
+    const { rerender } = render(<PageTitle baslik="Ortak listeler" kucuk satir={1.2} />)
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1.style.lineHeight).toBe('1.2')
+    expect(h1.style.fontSize).toBe('var(--size-h2)')
+    rerender(<PageTitle baslik="Ortak listeler" kucuk />)
+    expect(screen.getByRole('heading', { level: 1 }).style.lineHeight).toBe('var(--sayfa-baslik-satir, 1.1)')
+    rerender(<PageTitle baslik="Ortak listeler" />)
+    expect(screen.getByRole('heading', { level: 1 }).style.lineHeight).toBe('var(--sayfa-baslik-satir, 1.1)')
+  })
 })
