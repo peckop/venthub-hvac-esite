@@ -451,6 +451,34 @@ describe('başlık boyu: sayfa türüne göre 22 ya da 20 (TSR-304)', () => {
   })
 })
 
+describe('Talepler kalıbı: dar araç aralığı ve yazı durumu (TSR-304)', () => {
+  const ust = (c: HTMLElement) => c.querySelector('[data-liste-ust-satir]') as HTMLElement
+  const serit = (c: HTMLElement) => c.querySelector('[data-liste-durum]') as HTMLElement
+
+  it('varsayılan (Ürünler): araç satırı → tablo 20 (kenar boşluğu yok), durum şeridi yapışkan, zeminli, üst çizgili', () => {
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    expect(ust(container).style.marginBottom).toBe('')
+    expect(serit(container).style.position).toBe('sticky')
+    expect(serit(container).style.background).toBe('hsl(var(--surface-card))')
+    expect(serit(container).style.borderTop).toContain('--border-hairline')
+  })
+
+  it('aracAraligi="dar": araç satırı alt kenar boşluğu −4 (20 → 16)', () => {
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} aracAraligi="dar" />)
+    expect(ust(container).style.marginBottom).toBe('calc(-1 * var(--bosluk-4))')
+  })
+
+  it('durumGorunumu="yazi": aynı yazı ve aynı yan boşluk, ama akışta, zemin ve çizgi yok', () => {
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} durumGorunumu="yazi" />)
+    const s = serit(container)
+    expect(s.textContent).toBe('4 kayıt')
+    expect(s.style.position).toBe('static')
+    expect(s.style.background).toBe('transparent')
+    expect(s.style.borderTop).toBe('0px')
+    expect(s.style.padding).toBe('0 var(--bosluk-24)')
+  })
+})
+
 describe('telefonda kayıt sayısı: ‹ okunun ve başlık bloğunun altında, sayfa soluna yaslı (TSR-304)', () => {
   it('sayı sol sütunun alt satırıdır (tam genişlik, satır 1,5); alt yazı bloğunun içinde değil', () => {
     genislik(375)
