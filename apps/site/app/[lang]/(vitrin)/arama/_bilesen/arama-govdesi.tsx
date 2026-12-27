@@ -44,6 +44,7 @@ const MODEL_KAPSAYICISI: CSSProperties = {
   border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
   overflow: 'hidden',
 }
+const YUZEN_ARALIK: CSSProperties = { height: 'calc(var(--bosluk-20) - var(--space-block))' }
 const LISTE: CSSProperties = { listStyle: 'none', margin: 0, padding: 0 }
 const NOT: CSSProperties = { margin: 0, maxWidth: 760, fontSize: 'var(--size-body-small)', lineHeight: 1.5 }
 const KUCUK: CSSProperties = { fontSize: 'var(--size-caption)', fontVariantNumeric: 'tabular-nums' }
@@ -62,26 +63,6 @@ function doldur(sablon: string, degerler: Record<string, string | number>): stri
 function BolumBasligi({ id, children, sayi }: { id: string; children: ReactNode; sayi: string }) {
   // Prototip Arama.dc `SectionHeading baslik sag`: aynı DS öğesi (blok h2, kendi satır yüksekliği ve alt boşluğu); elle h2 satır içi akıyor ve 3,1 px yukarıda kalıyordu (URN-414 ölçümü).
   return <SectionHeading id={id} baslik={children} sag={sayi} />
-}
-
-/**
- * Bağlantı düğmesi (Sayfalar grubu AR-27 ve sonuçsuz ekranın teklif CTA'sı AR-28): boy `--dugme-boy` (masaüstü 48, mobil 44).
- * Öneri çipleri (AR-28) bu sabiti kullanmaz: DS `Chip` (36 görünen boy, 14 yazı) çizilir.
- */
-const DUGME: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  minWidth: 'var(--hedef-min)',
-  minHeight: 'var(--dugme-boy)',
-  maxWidth: '100%',
-  padding: 'var(--bosluk-6) var(--bosluk-14)',
-  borderRadius: 'var(--radius-dugme)',
-  border: 'var(--cizgi-ince) solid hsl(var(--border-control))',
-  background: 'hsl(var(--surface-card))',
-  color: 'hsl(var(--text-strong))',
-  fontWeight: 600,
-  textDecoration: 'none',
 }
 
 export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil: Dil; gruplar: readonly KategoriKarti[] }) {
@@ -223,15 +204,14 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
 
       {sonuc.sayfalar.length === 0 ? null : (
         <section aria-labelledby="arama-sayfalar" style={BOLUM_DAR}>
-          <h2 id="arama-sayfalar" style={{ margin: 0, fontSize: 'var(--size-h3)' }}>
-            {s['ds.arama-sayfalar']}
-          </h2>
+          {/* URN-410: prototip Arama.dc satır 22: DS SectionHeading (24/800) ve DS Button tur="cerceveli" (48 px, 1,5 px kenar, 22 yan dolgu); elle h2 (18/400) ve 1 px kenarlı bağlantı 18 px kısa ve 19 px dar kalıyordu. */}
+          <SectionHeading id="arama-sayfalar" baslik={s['ds.arama-sayfalar']} />
           <ul style={{ ...LISTE, display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
             {sonuc.sayfalar.map((sayfa) => (
               <li key={sayfa.anahtar}>
-                <a href={sayfa.href} className="no-underline" style={DUGME}>
+                <Button tur="cerceveli" href={sayfa.href}>
                   {s[sayfa.anahtar]} <span aria-hidden="true">→</span>
-                </a>
+                </Button>
               </li>
             ))}
           </ul>
@@ -269,6 +249,8 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
         </section>
       )}
       </div>
+      {/* URN-410: prototip Arama.dc'de telefondaki yüzen filtre düğmesi (`data-ar-fn`) sayfa sütununun kardeşidir ve kendisi 0 yükseklikte kalsa da 20 px'lik sütun aralığını ekler (sonuç sütunu ile alt bilgi 32 → 52, ölçüm 375). Düğme burada sabit konumlu ve `contents` kapta olduğundan aynı aralık görünmez, 0 yükseklikli bir kardeşle taşınır; masaüstünde yok (40 ↔ 40). Yükseklik `--bosluk-20` ile sayfa kabının sütun aralığı farkıdır (kabın aralığı telefonda 18). */}
+      {yok ? null : <div aria-hidden="true" className="md:hidden" data-arama-yuzen-aralik="" style={YUZEN_ARALIK} />}
     </SayfaKabi>
   )
 }

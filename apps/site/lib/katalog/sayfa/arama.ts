@@ -1,6 +1,6 @@
 import { aramaNorm } from '@/components/ds/listing/arama'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
-import { MEKAN_SERI_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
+import { serileriSirala, turModelleriniSirala } from './model-sirasi'
 import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
@@ -532,7 +532,7 @@ function esAileSerileri(veri: Veri, sorgu: string, dil: Dil, b: Bulgu): Bulgu {
     }
   }
   if (onde.length === 0) return b
-  return { ...b, seriler: [...onde.sort((x, y) => y.modelSayisi - x.modelSayisi), ...b.seriler.filter((s) => !onde.includes(s))] }
+  return { ...b, seriler: [...serileriSirala(onde, (s) => ({ kod: s.aile.kod, modelSayisi: s.modelSayisi })), ...b.seriler.filter((s) => !onde.includes(s))] }
 }
 
 /** Tek bir sade sorgunun bulguları (eş anlam aile hedefleri dahil). */
@@ -611,7 +611,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   const sayfalar = sayfaBul(sorgu, dil)
 
   if (dogruKategori !== null) {
-    const kategoriSerileri = [...dogruKategori.seriler].sort((a, b) => b.modelSayisi - a.modelSayisi)
+    const kategoriSerileri = serileriSirala(dogruKategori.seriler, (s) => ({ kod: s.aile.kod, modelSayisi: s.modelSayisi }))
     const kimlikler = new Set(kategoriSerileri.map((s) => s.aile.id))
     // Prototip Arama.dc.html:58-60: "Seriler: doğrudan tür bulunduysa o türün serileri (çoktan aza), değilse aramanın seri sonucu." Doğrudan git
     // varken ad eşleşmesiyle gelen başka türün serisi ("kanal" → Sulu Batarya, Elektrikli Kanal Isıtıcı) listeye karışmaz; "16 seri · 132 model" ile liste aynı kümedir.
@@ -718,14 +718,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
  * sonda sesi olmayan Slimroof ES (önce seri sırasıyla Slimroof ES başta kalıyordu).
  */
 function turSirasi<T extends { aileId: string; degerler: { v: string | null }[] }>(modeller: readonly T[], aileKodu: ReadonlyMap<string, string>): T[] {
-  const dolu = (m: T): number => m.degerler.filter((d) => d.v !== null).length
-  return modeller
-    .map((m, i) => ({ m, i, yer: siraNo(MEKAN_SERI_SIRASI, aileKodu.get(m.aileId) ?? '') }))
-    .sort((a, b) => a.yer - b.yer || a.i - b.i)
-    .map((x) => x.m)
-    .map((m, i) => ({ m, i }))
-    .sort((a, b) => dolu(b.m) - dolu(a.m) || a.i - b.i)
-    .map((x) => x.m)
+  return turModelleriniSirala(modeller, (m) => ({ seri: m.aileId, kod: aileKodu.get(m.aileId), dolu: m.degerler.filter((d) => d.v !== null).length }))
 }
 
 /** Yazım düzeltmesi için en çok 2 mesafeli Levenshtein; aşılırsa 9. */

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { HESAP_SEKMELERI, kimlikAdi, menuSirasi, rozetHarfleri, sadeEtiket, sekmeCoz, sekmeHref } from './sekmeler'
+
+import { basHarf } from '@/lib/kimlik/gorunen-ad'
+
+import { HESAP_SEKMELERI, kimlikAdi, menuSirasi, sadeEtiket, sekmeCoz, sekmeHref } from './sekmeler'
 
 describe('sadeEtiket', () => {
   it.each([
@@ -84,14 +87,14 @@ describe('kimlikAdi (HT-5: ad yoksa e-postanın @ öncesi)', () => {
   })
 })
 
-describe('rozetHarfleri (HT-2: ad baş harfleri, en çok iki)', () => {
+describe('rozet harfleri (HT-2: tek kural; vitrin bandı, panel ve alt çubukla aynı `basHarf`)', () => {
   it.each([
     ['Ayşe Kaya', 'AK'],
-    ['ayşe', 'A'],
-    ['Ali Veli Can', 'AV'],
-    ['  iris  ', 'İ'],
+    ['ayşe', 'AY'],
+    ['Ali Veli Can', 'AC'],
+    ['  iris  ', 'İR'],
     ['', ''],
   ])('%s -> %s', (ad, beklenen) => {
-    expect(rozetHarfleri(ad)).toBe(beklenen)
+    expect(basHarf(ad)).toBe(beklenen)
   })
 })

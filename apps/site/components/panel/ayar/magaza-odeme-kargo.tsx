@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { Dil } from '@/lib/dil'
 import type { KargoModeli, MagazaAyari, SatisAcikOkuma } from '@/lib/panel/ayar/magaza-okuma'
 
-import { AyarKabugu } from './ayar-kabugu'
+import { AyarKabugu, type AyarKirintisi } from './ayar-kabugu'
 import { acikKapali, EKRAN_STILI, MagazaAlani, MagazaBolumu } from './magaza-bolum'
 import type { MagazaMetni } from './magaza-metin'
 
@@ -17,6 +17,7 @@ import type { MagazaMetni } from './magaza-metin'
 export interface MagazaOdemeKargoEkraniProps {
   baslik: string
   alt: string
+  kirinti?: AyarKirintisi
   sayfa: string
   ayar: MagazaAyari
   /** Satışın açık olup olmadığı: yalnız RPC sonucu (MM-9). */
@@ -37,7 +38,7 @@ export function kargoAlanlari(model: KargoModeli | null): { ucret: boolean; esik
   return { ucret: model !== 'agirlik', esik: model === 'esik', kg: model === 'agirlik' }
 }
 
-export function MagazaOdemeKargoEkrani({ baslik, alt, sayfa, ayar, satis, dil, metin }: MagazaOdemeKargoEkraniProps): ReactNode {
+export function MagazaOdemeKargoEkrani({ baslik, alt, kirinti, sayfa, ayar, satis, dil, metin }: MagazaOdemeKargoEkraniProps): ReactNode {
   const M = (k: string): string => metin[k] ?? ''
   const para = new Intl.NumberFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { style: 'currency', currency: 'TRY' })
   const tutar = (d: number | null): string | null => (d === null ? null : para.format(d))
@@ -53,7 +54,7 @@ export function MagazaOdemeKargoEkrani({ baslik, alt, sayfa, ayar, satis, dil, m
       </span>
     )
   return (
-    <AyarKabugu baslik={baslik} alt={alt} sayfa={sayfa} metin={metin}>
+    <AyarKabugu baslik={baslik} alt={alt} kirinti={kirinti} sayfa={sayfa} metin={metin}>
       <div data-magaza-ekrani="odeme-kargo" style={EKRAN_STILI}>
         <MagazaBolumu kimlik="satis" baslik={M('ma.satis')}>
           <MagazaAlani ilk alan="satis_kipi" etiket={M('ma.kip-istek')} deger={ayar.satisIstegi === null ? null : M(KIP_ANAHTARI[ayar.satisIstegi])} metin={metin} />

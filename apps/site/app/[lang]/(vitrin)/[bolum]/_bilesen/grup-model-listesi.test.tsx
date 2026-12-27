@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GrupModeli } from '@/lib/katalog/sayfa/grup'
+import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { modelListesiMetni } from '@/lib/katalog/sayfa/grup-metin'
 import { GrupModelListesi } from './grup-model-listesi'
 
@@ -47,6 +48,37 @@ function ciz() {
 afterEach(() => {
   cleanup()
   sorgu = ''
+})
+
+/**
+ * URN-410: "Tüm modeller" tür seçenekleri prototip `KT.secenek` sırasıyla: tür KODUNA göre `localeCompare(…, 'tr')` (axial-industrial-fans, cabinet-fans,
+ * centrifugal-fans, duct-fans, …), model sayısına ya da ilk görülme sırasına göre değil. Ticari fanlarda site "Kanal Tipi, Aksiyel, Radyal…" çiziyordu.
+ */
+describe('GrupModelListesi · tür seçenek sırası (URN-410)', () => {
+  const tur = (sku: string, turId: string): GrupModeli => ({ ...model(sku), tur: turId })
+  // Giriş sırası ve model sayısı tür kodu sırasından farklı: kanal 3, aksiyel 2, radyal 1, hücreli 1.
+  const modeller = [tur('1', 't-kanal'), tur('2', 't-kanal'), tur('3', 't-kanal'), tur('4', 't-aksiyel'), tur('5', 't-aksiyel'), tur('6', 't-radyal'), tur('7', 't-hucreli')]
+  const turAdlari = { 't-kanal': 'Kanal Tipi Fanlar', 't-aksiyel': 'Aksiyel Fanlar', 't-radyal': 'Radyal Fanlar', 't-hucreli': 'Hücreli Aspiratörler' }
+  const turKodlari = { 't-kanal': 'duct-fans', 't-aksiyel': 'axial-industrial-fans', 't-radyal': 'centrifugal-fans', 't-hucreli': 'cabinet-fans' }
+
+  function turEtiketleri(kodlariVer: boolean): string[] {
+    render(
+      <OlcuBaglam.Provider value>
+        <GrupModelListesi dil="tr" baslik="Tüm modeller" modeller={modeller} sutunlar={['Debi', 'Basınç', 'Ses']} turAdlari={turAdlari} {...(kodlariVer ? { turKodlari } : {})} turBasligi="Ürün türü" markaBasligi="Marka" metin={modelListesiMetni('tr')} />
+      </OlcuBaglam.Provider>,
+    )
+    const adlar = Object.values(turAdlari)
+    return [...document.querySelectorAll('button')].map((b) => (b.textContent ?? '').trim()).flatMap((t) => adlar.filter((a) => t.startsWith(a)))
+  }
+
+  it('tür kodları verilince çipler kod sırasıyla: Aksiyel, Hücreli, Radyal, Kanal Tipi', () => {
+    expect(turEtiketleri(true)).toEqual(['Aksiyel Fanlar', 'Hücreli Aspiratörler', 'Radyal Fanlar', 'Kanal Tipi Fanlar'])
+  })
+
+  it('tür kodu verilmezse süzgeç değerinin (tür kimliği) kendisine göre dizilir; yine ilk görülme ya da sayıya göre değil', () => {
+    // Kimlikler: t-aksiyel < t-hucreli < t-kanal < t-radyal.
+    expect(turEtiketleri(false)).toEqual(['Aksiyel Fanlar', 'Hücreli Aspiratörler', 'Kanal Tipi Fanlar', 'Radyal Fanlar'])
+  })
 })
 
 describe('GrupModelListesi · ihtD/ihtP (HS-143)', () => {

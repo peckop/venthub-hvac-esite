@@ -7,6 +7,7 @@ import { onGecer, type BulucuModeli } from './grup-bulucu'
 import { TASLAK_BULUCU_VERISI } from './grup-bulucu-veri'
 import { seriKartlari } from './icerik'
 import { kategoriSutunlari, sutunSec } from './kart-ozellikleri'
+import { seriModelSirala } from './seri-sayfasi'
 import { farkTablosu, markaAdi, modelFotosu, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurSayfasi, type TurUstAilesi } from './tur-sayfasi'
 
 /**
@@ -44,6 +45,8 @@ export interface TurYukleyicileri {
   fotografliModeller(): Promise<readonly string[]>
   seriGorselYollari(): Promise<readonly TurSeriGorseli[]>
   modelGorselleri(modelId: string): Promise<readonly KatalogModelGorsel[]>
+  /** URN-417: serinin model sırası (`katalog_model.sira`, seri sayfasıyla AYNI okuma); yoksa seri içi sıra debi artandır (seri sayfasının sırasız hâli). */
+  aileModelSiralari?(aileId: string): Promise<ReadonlyArray<readonly [string, number]>>
   /** Üst aile satırı (kimlikle; URN-281 TR-52/53 seri kartı toplulaştırması). Satır yoksa `null`: seriler tek tek kalır. */
   ustAile(ustAileId: string): Promise<KatalogUstAile | null>
   /** URN-317: seri → uygulama alanı anahtarları (`grup.ts` ile aynı okuma); yoksa `alan:` hedefli işler süzmez. */
@@ -68,7 +71,13 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
   ])
   const turTekil = turTekilAdlari(agac, dil)
   const sutunlar = kategoriSutunlari(agac).get(kategori.id) ?? sutunSec(kategori.kod, '', kategori.kart_kolonlari)
-  const modelListeleri = await Promise.all(aileler.map(async (aile) => ({ aile, modeller: await y.aileModelleri(aile.id) })))
+  const modelListeleri = await Promise.all(
+    aileler.map(async (aile) => ({
+      aile,
+      modeller: await y.aileModelleri(aile.id),
+      sira: new Map(y.aileModelSiralari === undefined ? [] : await y.aileModelSiralari(aile.id)),
+    })),
+  )
   const fotoluKume = new Set(fotolu)
   const kendiFotolu = modelListeleri.flatMap((l) => l.modeller).filter((m) => fotoluKume.has(m.id))
   const galeriler = new Map<string, readonly KatalogModelGorsel[]>(await Promise.all(kendiFotolu.map(async (m): Promise<[string, readonly KatalogModelGorsel[]]> => [m.id, await y.modelGorselleri(m.id)])))
@@ -78,16 +87,18 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
   const alanBaglari = y.aileAlanKodlari === undefined ? new Map<string, ReadonlySet<string>>() : await y.aileAlanKodlari()
   const bayrak = new Map<string, Pick<BulucuModeli, 'a' | 'r' | 'z' | 'u'>>()
   const satirlar: TurModeli[] = []
-  for (const { aile, modeller } of modelListeleri) {
+  const seriKodlari = new Map<string, string>()
+  for (const { aile, modeller, sira } of modelListeleri) {
     const kart = seriKartlari([aile], dil)[0]
     if (kart === undefined) continue
     const seri = { slug: kart.slug, kod: aile.kod, ad: kart.kisaAd ?? kart.ad, ...(kart.href === undefined ? {} : { href: kart.href }) }
     const marka = markaAdi(markalar, aile.marka_id)
+    const seriSatirlari: TurModeli[] = []
     for (const m of modeller) {
       const foto = modelFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kart.foto ?? null)
       const satir = turModeli(m, seri, sutunlar, dil, marka, foto, turTekil.get(aile.kategori_id) ?? turTekil.get(kategori.id))
       if (satir === null) continue
-      satirlar.push(satir)
+      seriSatirlari.push(satir)
       // İş süzmesi bayrakları (`grup.ts` ile aynı kural): ATEX işareti ya da seri adında atex/radon, kararlı seri kodu, uygulama alanı anahtarları.
       const seriMetni = `${kart.slug} ${kart.ad}`.toLocaleLowerCase('en-US')
       const b: Pick<BulucuModeli, 'a' | 'r' | 'z' | 'u'> = {}
@@ -98,8 +109,12 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
       if (alanlar !== undefined && alanlar.size > 0) b.u = [...alanlar]
       bayrak.set(m.sku, b)
     }
+    // Seri içi sıra seri sayfasıyla AYNI (URN-417): `sira` olan önce sıra artan, sırasızlar debi artan; SKU yalnız son eşitlik bozucu (seri sayfası gibi). Sıra kimlikle gelir, SKU'ya çevrilir.
+    const skuSirasi = new Map(modeller.flatMap((m) => { const n = sira.get(m.id); return n === undefined ? [] : [[m.sku, n] as const] }))
+    satirlar.push(...seriModelSirala(seriSatirlari, skuSirasi))
+    if (seriSatirlari.length > 0 && aile.kod !== '') seriKodlari.set(kart.slug, aile.kod)
   }
-  const modeller = turSirala(satirlar)
+  const modeller = turSirala(satirlar, seriKodlari)
   const sayilar = new Map<string, number>()
   for (const aile of aileler) {
     const kart = seriKartlari([aile], dil)[0]

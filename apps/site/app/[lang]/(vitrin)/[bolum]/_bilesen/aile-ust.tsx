@@ -81,7 +81,10 @@ export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, saya
       metin={metin}
       dil={dilKodu}
     >
-      {tanim === null ? null : (
+      {/* URN-410 ek: prototip boş açıklamada da boş `<p>`yi akışta tutar (yükseklik 0, kapak sütun boşluğu 14 ayrı sayılır; CA ES 375 kapak -14). Boş paragraf yerine yüksekliksiz, erişilebilirlik ağacında görünmeyen bir yer tutucu aynı boşluğu verir. */}
+      {tanim === null ? (
+        <span aria-hidden="true" data-tanim-yok="" style={{ display: 'block', height: 0 }} />
+      ) : (
         <p style={{ margin: 0, fontSize: 'var(--size-editorial)', lineHeight: 'var(--lh-editorial)', color: 'hsl(var(--text-strong))', maxWidth: '52ch', textWrap: 'pretty' }}>
           <TermText metin={tanim} dil={dilKodu} as="span" {...(terimler === undefined ? {} : { terimler })} />
         </p>

@@ -61,10 +61,10 @@ describe('turSayfasi', () => {
     expect(y.kategoriSerileri).not.toHaveBeenCalled()
   })
 
-  it('başlık, seri kartı ve liste AYNI sayıdır; modeli olmayan seri kartı yoktur; sıra prototipteki gibi: değeri çok olan önce, eşitte seri sırası ve SKU (TSR-292)', async () => {
+  it('başlık, seri kartı ve liste AYNI sayıdır; modeli olmayan seri kartı yoktur; sıra prototipteki gibi: değeri çok olan önce, eşitte seri sırası, seri içinde seri sayfasının sırası (TSR-292, URN-417)', async () => {
     const v = await turSayfasi('banyo-fanlari', '/tr/urunler/banyo-fanlari', 'Banyo Fanları', 'tr', yukleyiciler())
     expect(v?.modelSayisi).toBe(3)
-    expect(v?.modeller.map((m) => m.sku)).toEqual(['X1', 'X2', 'Y1'])
+    expect(v?.modeller.map((m) => m.sku)).toEqual(['X2', 'X1', 'Y1']) // seri içi sıra seri sayfasıyla aynı (URN-417): sırasızlar debi artan (x2: 100, x1: 200)
     expect(v?.seriler.map((s) => [s.ad, s.modelSayisi])).toEqual([['Birinci', 2], ['İkinci', 1]])
     expect(v?.seriler.reduce((t, s) => t + s.modelSayisi, 0)).toBe(v?.modelSayisi)
     expect(v?.fark?.satirlar.find((s) => s.tur === 'model')?.degerler).toEqual(['2', '1'])
@@ -81,7 +81,13 @@ describe('turSayfasi', () => {
     const v = await turSayfasi('bathroom-fans', '/en/products/bathroom-fans', 'Bathroom Fans', 'en', yukleyiciler())
     expect(v?.modelSayisi).toBe(2)
     expect(v?.seriler.map((s) => s.ad)).toEqual(['First'])
-    expect(v?.modeller.map((m) => m.ad)).toEqual(['M x1', 'M x2'])
+    expect(v?.modeller.map((m) => m.ad)).toEqual(['M x2', 'M x1'])
+  })
+
+  it('URN-417: seri içi sıra `katalog_model.sira` (seri sayfasıyla aynı okuma) debiden önce gelir; SKU eşitlik bozucu değildir', async () => {
+    const y = yukleyiciler({ aileModelSiralari: vi.fn(async (id: string) => (id === 'a1' ? [['x1', 1]] as const : [])) })
+    const v = await turSayfasi('banyo-fanlari', '/tr/urunler/banyo-fanlari', 'Banyo Fanları', 'tr', y)
+    expect(v?.modeller.map((m) => m.sku)).toEqual(['X1', 'X2', 'Y1'])
   })
 
   it('fotoğraf: yalnız model fotoğrafı olan modelin galerisi okunur; SKU adlı seri fotoğrafı modelin sayılır; yoksa seri kapağı "Seri görseli"', async () => {

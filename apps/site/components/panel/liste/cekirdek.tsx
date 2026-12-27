@@ -1,11 +1,12 @@
 'use client'
 
-import { type ReactNode,useState, useSyncExternalStore } from 'react'
+import { type ReactNode, useContext, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { DataTable, type DataTableSatir, type DataTableSutun } from '@/components/ds/data/DataTable'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { RecordPeek } from '@/components/ds/erp/RecordPeek'
+import { DepoKapsamiBaglam, kapsamliAnahtar } from '@/components/ds/listing/DepoKapsami'
 import { FilterRail, type FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { ListToolbar, type ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { Pagination } from '@/components/ds/listing/Pagination'
@@ -14,6 +15,7 @@ import { type GorunumKipi,gorunumOku, gorunumYaz, tarayiciDeposu } from '@/lib/p
 import { type ListeDurumu, SAYFA_BOYUTU, type Sira } from '@/lib/panel/liste/tipler'
 
 import { useDarEkran } from './dar-ekran'
+import { ListeDurumYuvasiBaglam } from './durum-yuvasi'
 import { GorunumAnahtari } from './gorunum-anahtari'
 import { listeyiIndir } from './indir'
 import { metinDoldur } from './metin'
@@ -63,7 +65,18 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   const { metin, durum, onDurum, kapat = {}, sutunlar, kimlik, satirlar } = p
   const M = (k: string): string => metin[k] ?? ''
   const dar = useDarEkran()
-  const sakliGorunum = useSyncExternalStore(gorunumAbone, () => gorunumOku(tarayiciDeposu('local'), p.ad), () => 'tablo' as GorunumKipi)
+  // Depo kapsamı (kullanıcı+kiracı, TSR-299): `ListeSayfasi` verir; yoksa `null` (eski anahtarlar, sıra kaydı yok).
+  const kapsam = useContext(DepoKapsamiBaglam)
+  const durumYuvasi = useContext(ListeDurumYuvasiBaglam)
+  const durumYazisi = p.durumMetni ?? metinDoldur(M('ms.p-kayit-n'), { n: p.toplam })
+  // Telefonda kayıt sayısı: `durumYeri = 'baslik'` ve kabuk varsa alt yazının altında (ALT-476), yoksa araç çubuğunda.
+  const durumBasligi = dar && p.altDurum !== false && p.durumYeri === 'baslik' && durumYuvasi !== null
+  useEffect(() => {
+    if (!durumBasligi || durumYuvasi === null) return undefined
+    durumYuvasi.yaz(durumYazisi)
+    return () => durumYuvasi.yaz('')
+  }, [durumBasligi, durumYuvasi, durumYazisi])
+  const sakliGorunum = useSyncExternalStore(gorunumAbone, () => gorunumOku(tarayiciDeposu('local'), p.ad, kapsam), () => 'tablo' as GorunumKipi)
   const [gorunumSecim, setGorunumSecim] = useState<GorunumKipi | undefined>(undefined)
   /** Seçili ek görünüm (Pano, Takvim…); null: tablo/kart gövdesi. */
   const [ekGorunum, setEkGorunum] = useState<string | null>(null)
@@ -162,7 +175,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
 
   const tabloSatirlari: DataTableSatir[] = satirlar.map((k) => {
     const hucreler: DataTableSatir['hucreler'] = {}
-    for (const s of gorunurSutunlar) hucreler[s.id] = s.hucre(k)
+    for (const s of gorunurSutunlar) hucreler[s.id] = s.hucre(k, () => { if (bakisAcik) setBakilan(kimlik(k)) })
     const d = p.satirDurumu?.(k)
     const id = kimlik(k)
     return { id, hucreler, soluk: d?.soluk, vurgu: d?.vurgu, grup: gruplarMap.get(id) }
@@ -176,6 +189,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     siralamaKapali: s.siralamaKapali,
     genislik: s.genislik,
     esnek: s.esnek,
+    oran: s.oran,
     oncelik: s.oncelik,
     varsayilanGizli: s.varsayilanGizli,
     kartGizle: s.kartGizle,
@@ -194,7 +208,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
 
   const gorunumSec = (kip: GorunumKipi): void => {
     setGorunumSecim(kip)
-    gorunumYaz(tarayiciDeposu('local'), p.ad, kip)
+    gorunumYaz(tarayiciDeposu('local'), p.ad, kip, kapsam)
   }
 
   const gorunumAnahtari =
@@ -211,7 +225,9 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
         simgeler={p.gorunumSimgeleri}
       />
     ) : null
-  const rayBloklari = ((varsayilan: FilterRailBlok[]): FilterRailBlok[] => p.suzgecBlokDuzeni?.(varsayilan) ?? varsayilan)([...p.suzgecBloklari, ...(p.ekBloklar ?? [])])
+  // Telefonda (prototip: `GA = mobil ? []`, `indirX = mobil ? null`, görünümler masaüstünde) ray YALNIZ süzgeç bloklarıdır ve listenin üstüne iner (DataTable `solPanel`, CSS tek sütun);
+  // Görünüm, Grupla, İndir ve ekranın ek blokları telefonda çizilmez. Çizecek blok yoksa DataTable sütunu hiç kurmaz (boş ray ızgarada yer tutmaz).
+  const rayBloklari = dar ? p.suzgecBloklari : ((varsayilan: FilterRailBlok[]): FilterRailBlok[] => p.suzgecBlokDuzeni?.(varsayilan) ?? varsayilan)([...p.suzgecBloklari, ...(p.ekBloklar ?? [])])
   const sayfaBoyutu = SAYFA_BOYUTU
   const tumunuSec =
     secimAcik && p.tumKayitlar !== undefined && p.toplam > satirlar.length
@@ -225,7 +241,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       {bildirim === null ? null : <p role="alert">{bildirim}</p>}
       {/* Üst satır (prototip): [aracOnu: Seri · Model] [arama + süzgeçler + Sütunlar] [Süzgeçleri temizle] [Tablo · Kart], hepsi TEK satır; sığmazsa alta sarar.
           Kayıt sayısı araç çubuğunda değil alttaki yapışkan durum şeridindedir (`sayiMetin` verilmez). */}
-      <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)' }}>
+      <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)', marginBottom: p.aracAraligi === 'dar' ? 'calc(-1 * var(--bosluk-4))' : undefined /* TSR-304: araç satırı → tablo 16 (Talepler), varsayılan 20 */ }}>
         {p.aracOnu === undefined ? null : <div style={{ flex: 'none' }}>{p.aracOnu}</div>}
         <div style={{ flex: '1 1 0', minWidth: 'min(100%, var(--kolon-genis))' }}>
           <ListToolbar
@@ -236,13 +252,17 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             suzgecler={p.aracSuzgecleri}
             sutunDugme={p.ozetGovdesi === undefined}
             aracSonu={gorunumAnahtari}
-            sayiMetin={dar && p.altDurum !== false ? (p.durumMetni ?? metinDoldur(M('ms.p-kayit-n'), { n: p.toplam })) : undefined}
-            aramaKutu={{
-              deger: durum.arama,
-              onDeger: (v) => degistir({ ...durum, arama: v, sayfa: 1 }),
-              yerTutucu: p.aramaYerTutucu ?? M('t.ara-2'),
-              etiket: p.aramaYerTutucu ?? M('t.ara-2'),
-            }}
+            sayiMetin={dar && p.altDurum !== false && !durumBasligi ? durumYazisi : undefined}
+            aramaKutu={
+              kapat.arama !== undefined
+                ? undefined
+                : {
+                    deger: durum.arama,
+                    onDeger: (v) => degistir({ ...durum, arama: v, sayfa: 1 }),
+                    yerTutucu: p.aramaYerTutucu ?? M('t.ara-2'),
+                    etiket: p.aramaYerTutucu ?? M('t.ara-2'),
+                  }
+            }
             metin={metin}
           />
         </div>
@@ -264,7 +284,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       ) : (
         <DataTable
           etiket={p.etiket}
-          sutunAnahtar={p.sutunAnahtar ?? `vh-liste-sutun-${p.ad}`}
+          sutunAnahtar={kapsamliAnahtar(p.sutunAnahtar ?? `vh-liste-sutun-${p.ad}`, kapsam)}
           sutunDisarda
           kip={gorunum === 'kart' ? 'kart' : 'tablo'}
           mobil={dar}
@@ -316,8 +336,10 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       {dar || p.altDurum === false ? null : (
         <div
           data-liste-durum=""
+          data-gorunum={p.durumGorunumu === 'yazi' ? 'yazi' : undefined}
           style={{
-            position: 'sticky',
+            // `yazi` (TSR-304, prototip Talepler): aynı satır ve aynı x, ama zemin, çizgi ve yapışma yok; yalnız yazı.
+            position: p.durumGorunumu === 'yazi' ? 'static' : 'sticky',
             bottom: 0,
             zIndex: 20,
             display: 'flex',
@@ -325,19 +347,20 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             minHeight: 'var(--kontrol-32, 32px)',
             margin: 'auto calc(-1 * var(--bosluk-24)) calc(-1 * var(--kabuk-alt-bosluk, var(--bosluk-40)))' /* kısa içerikte şerit pencere dibine oturur (prototip: main dışında); ana alanın alt boşluğunu örter */,
             padding: '0 var(--bosluk-24)',
-            background: 'hsl(var(--surface-card))',
-            borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
+            background: p.durumGorunumu === 'yazi' ? 'transparent' : 'hsl(var(--surface-card))',
+            borderTop: p.durumGorunumu === 'yazi' ? 0 : 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
             fontSize: 'var(--size-body-small)',
             color: 'hsl(var(--text-body))',
             fontVariantNumeric: 'tabular-nums',
           }}
         >
-          {p.durumMetni ?? metinDoldur(M('ms.p-kayit-n'), { n: p.toplam })}
+          {durumYazisi}
         </div>
       )}
       {bakisAcik ? (
         <RecordPeek
           acik={bakisVerisi !== null}
+          mobil={dar}
           onKapat={() => setBakilan(null)}
           baslik={bakisVerisi?.baslik}
           alt={bakisVerisi?.alt}
@@ -345,6 +368,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           rozet={bakisVerisi?.rozet}
           eylemler={bakisVerisi?.eylemler}
           onAc={bakisVerisi?.onAc}
+          altEylemler={bakisVerisi?.altEylemler}
           metin={metin}
           ozet={bakisVerisi?.ozet ?? []}
         >

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { dilMi } from '@/lib/dil'
+import { PANEL_OLCUM_KOKU } from '@/lib/panel/adres'
 import { olcumSorgusu } from '@/lib/panel-olcum/sorgu'
 import { YazilarGovdesi } from '../../../(panel)/panel/yazilar/govde'
 
@@ -18,5 +19,5 @@ export default async function PanelOlcumYazilarSayfasi({ params, searchParams }:
   const supabase = await panelOlcumIstemcisi(olcumSorgusu(await searchParams).bos)
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return YazilarGovdesi({ supabase, lang })
+  return YazilarGovdesi({ supabase, lang, taban: PANEL_OLCUM_KOKU })
 }

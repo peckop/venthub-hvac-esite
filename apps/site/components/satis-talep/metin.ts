@@ -7,7 +7,7 @@
 /** Sayfa ve liste bileşeninin kullandığı tek tek anahtarlar. */
 export const TALEP_ANAHTARLARI = [
   // sayfa
-  'pn.talepler', 'tl.alt', 'tl.ekle', 'tl.bos', 'tl.bos-yeni',
+  'pn.talepler', 'pn.anasayfa', 'pn.geri', 'tl.alt', 'tl.ekle', 'tl.bos', 'tl.bos-yeni',
   'pu.henuz-acik-degil', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi', 'talep.suzgec-bos', 'bl.suzgec-temizle',
   'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.eksik', 'talep.imha.olculemedi',
   // tablo ve süzgeç

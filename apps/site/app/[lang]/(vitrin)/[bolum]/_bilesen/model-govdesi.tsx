@@ -1,4 +1,5 @@
-import type { ReactElement } from 'react'
+import type { CSSProperties, ReactElement } from 'react'
+import './model-govdesi.css'
 import { Button } from '@/components/ds/button/Button'
 import { FAQ } from '@/components/ds/content/FAQ'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
@@ -74,10 +75,14 @@ const KADEME_SATIRLARI: ReadonlyArray<{ alan: keyof Omit<KademeSatiri, 'ad'>; ad
 ]
 
 /**
- * `oda` satırı kataloğun tek Lp değeridir (Katalog KTL-217); "oda" yazılmaz. Ölçüm mesafesi satır adında değil kademe satırından gelir (URN-341: sabit "3 m"
+ * `oda` satırı kataloğun tek Lp değeridir (Katalog KTL-217); adı prototipteki gibi `t.oda` ("Ortam", URN-410 ek; `ses.oda-satiri` kullanımdan çıktı). Ölçüm mesafesi satır adında değil kademe satırından gelir (URN-341: sabit "3 m"
  * yazılmaz): hepsi aynı bilinen mesafedeyse tablo başlığının yanında, karışıksa her hücrede, bilinmiyorsa hiçbir yerde yazılır.
  */
-const SES_SATIR_ADLARI = { emis: 't.emis', ufleme: 't.ufleme', govde: 't.govde', oda: 'ses.oda-satiri' } as const satisfies Record<SesKodu, 't.emis' | 't.ufleme' | 't.govde' | 'ses.oda-satiri'>
+const SES_SATIR_ADLARI = { emis: 't.emis', ufleme: 't.ufleme', govde: 't.govde', oda: 't.oda' } as const satisfies Record<SesKodu, 't.emis' | 't.ufleme' | 't.govde' | 't.oda'>
+
+/** Belgeler satırı ve eylemi (prototip `k-belge`): ad ve eylem yan yana, satır en az 56 px; eylem sarılmaz, tıklama alanı 44 px. */
+const BELGE_SATIRI: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-14)', boxSizing: 'content-box' /* prototipte kutu modeli içerik kutusu: 56 + alt çizgi */, minHeight: 56, padding: '0 var(--bosluk-20)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))' }
+const BELGE_EYLEMI: CSSProperties = { display: 'inline-flex', alignItems: 'center', minHeight: 'var(--hedef-min)', fontWeight: 600, color: 'hsl(var(--primary-navy))', whiteSpace: 'nowrap', textDecoration: 'none' }
 
 const doldur = (sablon: string, degerler: Record<string, string>): string => Object.entries(degerler).reduce((m, [a, d]) => m.split(`{${a}}`).join(d), sablon)
 
@@ -265,7 +270,8 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
       sesMesafeli: (m) => doldur(s['ses.etiket-lp-mesafe'], { ad: s['t.ses'], m: mesafeYaz(m, dil) }),
       hucreMesafeli: mesafeli,
       buModel: s['ds.bu-model'],
-      not: s['ds.en-yuksek-kademe'],
+      // Prototip `kayNot` (Urun.dc.html:102): ", katalog tablosundan." kuyruğu atılır (telefonda not tek satır).
+      not: s['ds.en-yuksek-kademe'].replace(/,\s*(katalog tablosundan|from the catalogue table)\.?$/i, ''),
     },
   )
 
@@ -322,7 +328,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         </section>
         )}
         {teknikVar ? (
-          <section id={bolumKimligi.teknik} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', paddingBottom: veri.teknik.length > 0 ? 'var(--bosluk-16)' : undefined /* TSR-235: prototipte son gruptan sonra 16 px boş paragraf */ }}>
+          <section id={bolumKimligi.teknik} data-bolum="" data-ek-alt={veri.teknik.length > 0 ? '' : undefined} style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', paddingBottom: veri.teknik.length > 0 ? 'var(--bosluk-16)' : undefined /* TSR-235: prototipte son gruptan sonra 16 px boş paragraf; telefonda `data-ek-alt` kuralı bu payı `--bolum-ic` (10) ile hesaplar */ }}>
             <SectionHeading baslik={s['t.teknik-ozellikler']} />
             {/* Prototip Urun.dc.html (MD-30/31/32): önce "Hızlara göre" tablosu, sonra Ölçüler; hız tablosu yoksa Ölçüler başlığın hemen altındadır. Sekme çubuğundaki Ölçüler çipi bu alt gruba kaydırır. */}
             {kademeSatirlari.length === 0 ? null : (
@@ -339,7 +345,8 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             )}
             {bosGizle && !olcuVar ? null : (
               <div id={bolumKimligi.olculer} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip `k-olcu` bloğu `gap:var(--bolum-ic)` */, scrollMarginTop: 'var(--capa-pay)' }}>
-                <SectionHeading seviye={3} baslik={s['ds.olculer']} alt={olcuNotu} />
+                {/* URN-410: prototip `k-olcu` başlığı notu `ek` ile verir (başlığın yanında tek satır, 13 px); `alt` ikinci satıra düşürüyordu (telefon +22,8; masaüstü +24,2). */}
+                <SectionHeading seviye={3} baslik={s['ds.olculer']} ek={olcuNotu} />
                 {olcuGovdesi}
               </div>
             )}
@@ -358,13 +365,14 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           </section>
         )}
         {veri.egri.length === 0 ? null : (
-          <section id={bolumKimligi.egri} data-bolum="" style={BOLUM_STILI}>
+          // URN-410: prototip k-egri başlık ile gövde arası `--bolum-ic` (16 px); düz blokta boşluk yoktu (-16).
+          <section id={bolumKimligi.egri} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }}>
             <SectionHeading baslik={s['t.fan-egrisi']} />
             <ModelEgri dil={dil} {...(veri.cap === undefined ? {} : { cap: veri.cap })} kademeler={veri.egri} metin={egriMetni(dil)} />
           </section>
         )}
         {veri.ses === null ? null : (
-          <section id={bolumKimligi.ses} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip k-ses `gap:var(--bolum-ic)`; Lp ve Lw blokları da aynı jeton */ }}>
+          <section id={bolumKimligi.ses} data-bolum="" data-ek-alt={veri.ses.emisHizlari.length === 1 ? undefined : ''} style={{ ...BOLUM_STILI, ...(veri.ses.emisHizlari.length === 1 ? {} : { paddingBottom: 'var(--bolum-ic)' } /* URN-410: prototipte not satırı boş da olsa akışta kalır (+16); tek hızlı modelde not zaten çizilir */), display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip k-ses `gap:var(--bolum-ic)`; Lp ve Lw blokları da aynı jeton */ }}>
             <SectionHeading baslik={s['t.ses']} />
             {veri.ses.emisHizlari.length === 0 ? null : (
               <ModelSes
@@ -431,17 +439,18 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         </section>
         <section id={bolumKimligi.belge} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }}>
           <SectionHeading baslik={s['t.belgeler']} />
-          <Card dolgu="var(--bosluk-16) var(--bosluk-20)">
+          {/* URN-410 ek: prototip `k-belge` (Urun.dc.html:30) satırı: ad solda, eylem sağda (nowrap, 600, lacivert) yan yana; en az 56, yan dolgu 20, alt çizgi. Boş durum satırı da aynı kalıp (telefonda alt alta düşmez). */}
+          <Card data-ic-kart="" dolgu="0" style={{ gap: 0, overflow: 'hidden' }}>
             {katalog === null ? null : (
-              <div data-belge-katalog="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-8) var(--bosluk-16)', paddingBottom: 'var(--bosluk-12)', marginBottom: 'var(--bosluk-12)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
-                <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{katalogAdi}</span>
-                <Button tur="baglanti" href={katalog.pdf} target="_blank" rel="noopener noreferrer">{katalogEylemi}</Button>
+              <div data-belge-katalog="" style={BELGE_SATIRI}>
+                <span>{katalogAdi}</span>
+                <a href={katalog.pdf} target="_blank" rel="noopener noreferrer" style={BELGE_EYLEMI}>{katalogEylemi}</a>
               </div>
             )}
-            <div data-belge-satiri="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-8) var(--bosluk-16)' }}>
-              <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{doldur(s['ds.belge-eksik'], { tur: belgeTurleri })}</span>
+            <div data-belge-satiri="" style={BELGE_SATIRI}>
+              <span>{doldur(s['ds.belge-eksik'], { tur: belgeTurleri })}</span>
               {belgeIstegi === null ? null : (
-                <Button tur="baglanti" href={belgeIstegi}>{s['md.belge-iste-ok']}</Button>
+                <a href={belgeIstegi} style={BELGE_EYLEMI}>{s['md.belge-iste-ok']}</a>
               )}
             </div>
           </Card>
@@ -454,13 +463,15 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             </section>
           )
         ) : (
-          <section id={bolumKimligi.sss} data-bolum="" style={BOLUM_STILI}>
-            <FAQ baslik={s['ds.sss-b']} sorular={veri.sss.map((q) => ({ soru: q.soru, cevap: q.cevap }))} tekAcik dil={yerelDil} />
+          // URN-410 ek: prototip `k-sss` başlık ile liste arasında `--bolum-ic` (telefon 10); FAQ kendi başlığıyla 14 koyuyordu (375: -4).
+          <section id={bolumKimligi.sss} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }}>
+            <SectionHeading baslik={s['ds.sss-b']} />
+            <FAQ sorular={veri.sss.map((q) => ({ soru: q.soru, cevap: q.cevap }))} tekAcik dil={yerelDil} />
           </section>
         )}
         </BolumSutunu>
-      </div>
-      {/* MD-53: "Sırada ne var?" (prototip `sonraki('model')`): Kıyasla + seri kartı. MD-54 (öteki seriler satırı) veri ister: `ModelSayfaVerisi`nde türün öteki serileri yok. */}
+      {/* MD-53: "Sırada ne var?" (prototip `sonraki('model')`): Kıyasla + seri kartı. MD-54 (öteki seriler satırı) veri ister: `ModelSayfaVerisi`nde türün öteki serileri yok.
+          URN-410: prototipte `data-vh-urun` gap'i `--sayfa-ara` (masaüstü 56, telefon 24) bölümlerle bandı da ayırır; sayfa kabının `gap-block`u (30) araya giriyordu (-26). Bant bu sütunun son çocuğudur. */}
       <ModelSirada
         baslik={s['ss.sirada']}
         durum={doldur(s['ss.durum'], { ad: veri.ad })}
@@ -479,6 +490,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         satirBaslik={siradaOteki.baslik}
         satirlar={siradaOteki.satirlar}
       />
+      </div>
     </SayfaKabi>
   )
 }

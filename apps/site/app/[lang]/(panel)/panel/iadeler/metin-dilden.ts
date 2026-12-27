@@ -14,7 +14,7 @@ export const DURUM_ANAHTARI = {
   approved: 'mt.d-onaylandi',
   in_transit: 'sk.a-yolda',
   received: 'sy.d-received',
-  refunded: 'hesap.durum.para_iade',
+  refunded: 'sy.d-refunded',
   rejected: 'bb.d-reddedildi',
   cancelled: 'bl.d-iptal',
 } as const
@@ -31,6 +31,8 @@ export const EYLEM_ANAHTARI = {
 
 const SABIT_ANAHTARLAR = [
   'pn.site-iadeler',
+  'pn.anasayfa',
+  'pn.geri',
   'pu.henuz-acik-degil',
   'pu.yukleniyor',
   'liste.okunamadi',
