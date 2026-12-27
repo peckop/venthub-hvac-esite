@@ -54,7 +54,8 @@ export interface ListeEkGorunumu {
 }
 
 /** Ray bloğu düzenleyici: kalıbın ürettiği blok sırasını ekran değiştirir (ekler, çıkarır, yeniden sıralar). */
-export type SuzgecBlokDuzeni = (varsayilan: FilterRailBlok[]) => FilterRailBlok[]
+/** `baglam.sonucBos`: süzgeç/arama sonrası gösterilecek kayıt yok (ör. prototip Talepler: o durumda ray yalnız süzgeç blokları + İndir taşır). */
+export type SuzgecBlokDuzeni = (varsayilan: FilterRailBlok[], baglam: { sonucBos: boolean }) => FilterRailBlok[]
 
 export interface ListeEylemi {
   ad: string
