@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { dilMi } from '@/lib/dil'
 import { olcumSorgusu } from '@/lib/panel-olcum/sorgu'
+import { PANEL_OLCUM_KOKU } from '@/lib/panel/adres'
 import { teklifSorgusu } from '@/lib/panel/teklifler/sorgu'
 import { TekliflerGovdesi } from '../../../(panel)/panel/teklifler/govde'
 
@@ -20,5 +21,5 @@ export default async function PanelOlcumTekliflerSayfasi({ params, searchParams 
   const adresSorgusu = await searchParams
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(olcumSorgusu(adresSorgusu).bos)), lang, sorgu: teklifSorgusu(adresSorgusu), simdi: OLCUM_SIMDI })
+  return TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(olcumSorgusu(adresSorgusu).bos)), lang, sorgu: teklifSorgusu(adresSorgusu), simdi: OLCUM_SIMDI, taban: PANEL_OLCUM_KOKU })
 }

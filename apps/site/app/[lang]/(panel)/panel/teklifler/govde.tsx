@@ -5,6 +5,7 @@ import { ListeSayfasi } from '@/components/panel/liste'
 import { BaslikEylemleri } from '@/components/panel/teklifler/baslik-eylemleri'
 import { TeklifListesi } from '@/components/panel/teklifler/teklif-listesi'
 import type { Dil } from '@/lib/dil'
+import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
 import type { DisaAktarSonucu } from '@/lib/panel/teklifler/disa-aktar'
 import { teklifMetniDilden } from '@/lib/panel/teklifler/metin'
@@ -16,10 +17,17 @@ import type { TeklifSorgusu } from '@/lib/panel/teklifler/sorgu'
  * veriyle ve boş okumayla çağırır. Bu dosya kapı çağırmaz ve istemci kurmaz; kapı `page.tsx`'te ilk satırdır. "Kayıt yok" (`tamam`, boş liste), "yetkisiz" ve "okunamadı"
  * AYRI durumlardır: okuma hatası boş liste gibi gösterilmez. CSV eylemi verilmezse (ölçüm yolu) düğme kapalı çizilir.
  */
-export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, simdi }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; csvEylemi?: (dil: string) => Promise<DisaAktarSonucu>; simdi: Date }) {
+export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, simdi, taban = PANEL_KOKU }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; csvEylemi?: (dil: string) => Promise<DisaAktarSonucu>; simdi: Date; taban?: string }) {
   const metin = teklifMetniDilden(lang)
   return (
-    <ListeSayfasi baslik={metin['pn.teklifler'] ?? ''} alt={metin['tkl.alt']} baslikEylem={<BaslikEylemleri metin={metin} dil={lang} csvEylemi={csvEylemi} />}>
+    <ListeSayfasi
+      depoKapsami={null}
+      // Ana sayfa kırıntısı (masaüstü) ve telefon geri oku: ortak kalıp `kirinti` yuvası (Ürünler, Talepler, Kullanıcılar ile aynı bağlama).
+      kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
+      baslik={metin['pn.teklifler'] ?? ''}
+      alt={metin['tkl.alt']}
+      baslikEylem={<BaslikEylemleri metin={metin} dil={lang} csvEylemi={csvEylemi} />}
+    >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
         <TeklifVerisi okuma={okuma} lang={lang} sorgu={sorgu} metin={metin} bugun={bugunGunu(simdi)} />
@@ -40,7 +48,7 @@ async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun }: { okuma: Promi
       metin={metin}
       kesildi={sonuc.kesildi}
       sinir={TEKLIF_SAYFA_SINIRI}
-      ilk={{ hizli: sorgu.hizli, tarih: sorgu.tarih, site: sorgu.site, gor: sorgu.gor }}
+      ilk={{ hizli: sorgu.hizli, tarih: sorgu.tarih, site: sorgu.site }}
       sorgu={sorgu.sorgu}
     />
   )

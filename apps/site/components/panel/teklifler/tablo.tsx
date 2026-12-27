@@ -6,7 +6,7 @@ import type { ListeBakisi, ListeEylemi, ListeSutunu } from '@/components/panel/l
 import { durumAnahtari, durumSinifi, GECERLILIK_ISLEYEN, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
 import { ISLEM_ANAHTARI, satirIslemleri } from '@/lib/panel/teklifler/eylem'
 import { doldur } from '@/lib/panel/teklifler/doldur'
-import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
+import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, paraToplami, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import { panelTarih } from '@/lib/panel/tarih'
 
@@ -72,7 +72,7 @@ export function teklifSutunlari({ M, dil, bugun }: TabloBaglami): ListeSutunu<Te
       oncelik: 0.8,
       metin: (t) => M(durumAnahtari(t.durum)),
       suzgecDeger: (t) => t.durum,
-      suzgec: { baslik: M('pj.t-durum'), etiket: (kod) => M(kod === 'is_emrine_dondu' ? durumAnahtari('is_emrine_dondu') : `bl.d-${kod}`), degerler: LISTE_DURUMLARI },
+      suzgec: { baslik: M('tk.tt-durumlar'), etiket: (kod) => M(kod === 'is_emrine_dondu' ? durumAnahtari('is_emrine_dondu') : `bl.d-${kod}`), degerler: LISTE_DURUMLARI },
       // Prototip 120/146: gecikmiş teklifte rozetin altında kırmızı "Gecikti".
       hucre: (t) => ({ rozetler: [{ ad: M(durumAnahtari(t.durum)), sinif: durumSinifi(t.durum) }], ...(gecikmeNedeni(t, bugun) === null ? {} : { alt: M('tk.pano-gecikti'), altTon: 'tehlike' as const }) }),
     },
@@ -83,6 +83,11 @@ export function teklifSutunlari({ M, dil, bugun }: TabloBaglami): ListeSutunu<Te
       // Tutarı bilinmeyen teklifte düz metin sayı değildir: grup toplamı eksik tutarı sessizce atlayıp yanıltmasın, o grupta toplam yazılmaz.
       metin: (t) => (t.genel === null ? M('pu.henuz-acik-degil') : tutar(t.genel, t.para)),
       siraAnahtar: (t) => t.genel,
+      // Grup toplamı (prototip PANO sütun toplamı): kuruşlu, para birimli; para birimleri karışıksa ya da bir tutar eksikse yazılmaz ('' = kalıbın kuralı, eksik tutarda toplam yok).
+      toplamlayici: (kayitlar) => {
+        const t = paraToplami(kayitlar)
+        return t === null ? '' : tutar(t.toplam, t.para)
+      },
       hucre: (t) => (t.genel === null ? TANIMSIZ : { iki: true, ana: tutar(t.genel, t.para), ...gecerlilikAltyazisi(t, { M, bugun }) }),
     },
     { id: 'kar', ad: M('tk.tt-kar'), hiza: 'sag', oncelik: 9, kartGizle: true, siralanir: false, metin: () => '', hucre: () => TANIMSIZ },

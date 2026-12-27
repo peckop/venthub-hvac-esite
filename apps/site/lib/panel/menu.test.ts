@@ -97,7 +97,7 @@ describe('panelModulleri: modül menüsü planın bütün sayfalarını gösteri
       expect(grupSon(kimlik).some((g) => g.id === 'pn.g-yakinda'), kimlik).toBe(false)
     }
     // Prototipte sayfası olup bizde kurulmayan madde kendi grubunda, plan etiketiyle kalır.
-    expect(grupSon('satis')[0]?.alti?.find((o) => o.id === 'teklifler')).toMatchObject({ plan: true })
+    expect(grupSon('satis')[0]?.alti?.find((o) => o.id === 'siparisler')).toMatchObject({ plan: true })
     expect(grupSon('muhasebe').map((g) => g.id)).toEqual(['pn.g-mu-is', 'pn.g-mu-kayit', 'pn.g-mu-rapor', 'pn.g-mu-ayar'])
   })
 
