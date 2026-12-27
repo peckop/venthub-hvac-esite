@@ -210,7 +210,8 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
   const adaylar = grupIzinli || ozetIzinli ? grupAdaylari(kayitlar.slice(0, ADAY_KAYIT_SINIRI), sutunlar, acikSuzgec) : []
   const adAl = (id: string): string => sutunlar.find((x) => x.id === id)?.ad ?? id
   const ekBloklar: FilterRailBlok[] = []
-  if (adaylar.length > 0) {
+  // TSR-304d (prototip Talepler): süzgeç sonucu boşken ray yalnız süzgeç blokları + İndir taşır; Görünüm ve Gruplama blokları çizilmez.
+  if (adaylar.length > 0 && sonuc.suzulen.length > 0) {
     if (ozetIzinli) {
       ekBloklar.push({
         id: '__gorunum',

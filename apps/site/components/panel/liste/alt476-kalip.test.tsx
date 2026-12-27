@@ -201,6 +201,20 @@ describe('telefonda durum satırı ve ray (ALT-476, madde 2)', () => {
     render(<IstemciListe {...ortak} kayitlar={uret(6)} />)
     expect(baslikler()).toEqual(expect.arrayContaining(['Türler', 'İndir']))
   })
+
+  it('süzgeç sonucu boşken (prototip Talepler) ray Görünüm ve Gruplama bloklarını çizmez, süzgeç bloğu kalır', async () => {
+    genislik(1366)
+    const dolu = render(<IstemciListe {...ortak} kayitlar={uret(6)} />)
+    const doluBasliklar = baslikler()
+    expect(doluBasliklar.length).toBeGreaterThan(2)
+    dolu.unmount()
+    render(<IstemciListe {...ortak} kayitlar={uret(6)} />)
+    window.history.replaceState(null, '', '/tr/panel/deneme?lk-s-tur=Yok')
+    fireEvent(window, new PopStateEvent('popstate'))
+    await waitFor(() => expect(baslikler().length).toBeLessThan(doluBasliklar.length))
+    expect(baslikler()).toContain('Türler')
+    window.history.replaceState(null, '', '/tr/panel/deneme')
+  })
 })
 
 describe('boş ray (ALT-476, madde 4)', () => {
