@@ -53,6 +53,7 @@ export function KullanicilarGovdesi({ supabase, lang, suzgec, eylemler, taban = 
     // "Henüz açık değil" der, hiçbir şey yazmaz). Kırıntı ve telefon geri oku: ortak liste kalıbı `kirinti` yuvası (ALT-476).
     <ListeSayfasi
       depoKapsami={null}
+      durumSonda
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={metin['pn.kullanicilar-roller']}
       alt={metin['ku.alt']}

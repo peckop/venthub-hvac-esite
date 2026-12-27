@@ -111,7 +111,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
       siraAnahtar: (s) => kim(s).toLocaleLowerCase(dil),
       // Prototip (mantik:21): ana `ad · siz`; alt satır e-posta YALNIZ ad varken (adı olmayanda e-posta zaten ana satırdır). Prototipte ad teal ve tıklanır (ilk hücre düğmesi):
       // kalıbın `baglanti` hücresi basınca hızlı bakışı açar (`ac`); altı çizgisi aşağıdaki stil kuralıyla alınır.
-      hucre: (s, ac) => ({ baglanti: { ad: s.ben ? `${kim(s)} · ${metin.ben}` : kim(s), alt: s.ad !== null && s.eposta !== null ? s.eposta : undefined, onClick: ac } }),
+      hucre: (s, ac) => ({ baglanti: { ad: s.ben ? `${kim(s)} · ${metin.ben}` : kim(s), alt: s.ad !== null && s.eposta !== null ? s.eposta : undefined, onClick: ac, altDugmede: true, vurgu: 'duz' } }),
     },
     // Prototip (mantik:20): Rol düz metindir (rozet yok). Sol rayda Rol bloğu YOKTUR: prototip süzgeci Durum'dur.
     { id: 'rol', ad: metin.rolSutunu, genislik: 'var(--sutun-rozet)', metin: (s) => s.rolAdi, hucre: (s) => s.rolAdi },
@@ -231,8 +231,6 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
 
   return (
     <>
-      {/* Prototipte ad düğmesi teal ve ALTI ÇİZGİSİZDİR (ilk hücre düğmesi); kalıbın `baglanti` hücresi altı çizili çizer. Kuralın kapsamı bu ekranın gövdesidir (`data-vh-kullanicilar`). */}
-      <style>{'[data-vh-kullanicilar] [data-dt-baglanti] > button{text-decoration:none !important}'}</style>
       <IstemciListe<KullaniciSatiri>
         ad="kullanicilar"
         etiket={metin.listeEtiketi}
@@ -251,6 +249,8 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
         // TSR-304b (prototip Kullanıcılar): araç satırı süzgeç rayının yanında, Görünüm kaydet yok. Telefonda sayı yazısı VAR: PanelKullanicilar.dc.html 375'te alt yazının
         // altında "3 etkin · 0 davet bekliyor" der (yan yana bakış 12-27, DOM: span x16 y243); bu yüzden `telefonSayi="yok"` verilmez, `durumYeri="baslik"` yeter.
         panelYerlesimi="rail-yanda"
+        sutunSagda
+        durumKabukta
         gorunumKaydet={false}
         suzgecBlokDuzeni={rayDuzeni}
         kapat={{
