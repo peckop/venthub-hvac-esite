@@ -88,6 +88,11 @@ describe('IliskiListe', () => {
     expect(urun.getByRole('button', { name: /Ad FAN-1/ }).textContent).toMatch(/2/)
   })
 
+  it('ÜI-11: araç satırı → tablo aralığı 16 (prototip içerik aralığı --bosluk-16; varsayılan 20 tabloyu 4 px aşağı iterdi)', () => {
+    ac()
+    expect((document.querySelector('[data-liste-ust-satir]') as HTMLElement).style.marginBottom).toBe('calc(-1 * var(--bosluk-4))')
+  })
+
   it('UI-3: veri yoksa süzgeç bloğu çizilmez (ne İlişki ne Ürün)', () => {
     ac({ durum: 'bos', satirlar: [], sayimlarYok: true })
     expect(screen.queryByRole('region', { name: 'İlişki' })).toBeNull()

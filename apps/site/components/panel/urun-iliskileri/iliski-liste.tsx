@@ -104,6 +104,7 @@ export function IliskiListe(p: IliskiListeProps) {
       // Süzgeç rayı masaüstünde HER ZAMAN çizilir (prototip PanelUrunIliski ölçümü 26 Aralık: boş hâlde de yalnız "İndir" bloğu; tablo x205). Görünüm bloğu prototipte yoktur, bu yüzden
       // `ray` değil `ekBloklar`. Dışa aktarma yuvası yok (iz yazan sunucu eylemi yok): Excel öğesi devre dışı "Henüz açık değil" kalır.
       ekBloklar={[{ id: '__indir', baslik: M('ds.belge-indir'), ogeler: [{ ad: M('liste.excel'), disabled: true, ipucu: M('pu.henuz-acik-degil') }] }]}
+      aracAraligi="dar"
       // Telefonda kayıt sayısı alt yazının altında solda (prototip PanelShell `durum`).
       durumYeri="baslik"
       kapat={{ disaAktar: 'Sunucu kipinde dosya yalnız iz yazan dışa aktarma yuvasından verilir (ALT-476); bu ekranda yuva yok', gorunum: 'Prototipte (PanelUrunIliski.dc.html) Tablo/Kart anahtarı yok' }}
