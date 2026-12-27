@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { ListeSayfasi } from '@/components/panel/liste'
 import { BaslikEylemleri } from '@/components/panel/teklifler/baslik-eylemleri'
+import { BaslikOzetiSaglayici, TeklifBaslikOzeti } from '@/components/panel/teklifler/baslik-ozeti'
 import { type EkranSuzgeci, EkranSuzgeciSaglayici } from '@/components/panel/teklifler/ekran-suzgeci'
 import { TeklifListesi } from '@/components/panel/teklifler/teklif-listesi'
 import type { Dil } from '@/lib/dil'
@@ -23,12 +24,15 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, simdi, taban =
   return (
     // Süzgeç yuvası: liste süzgeçleri bellekte yazar, sayfa başlığındaki CSV düğmesi tıklanırken okur (dosya = ekranda süzülen küme).
     <EkranSuzgeciSaglayici ilk={{ hizli: sorgu.hizli, tarih: sorgu.tarih, site: sorgu.site, sorgu: sorgu.sorgu }}>
+    {/* Başlık özeti yuvası: özet liste verisinden çıkar, başlık Suspense'in dışındadır; liste yazar, başlıktaki parça okur (kalıp `ozetBaslik` yuvası). */}
+    <BaslikOzetiSaglayici>
     <ListeSayfasi
       depoKapsami={null}
       // Ana sayfa kırıntısı (masaüstü) ve telefon geri oku: ortak kalıp `kirinti` yuvası (Ürünler, Talepler, Kullanıcılar ile aynı bağlama).
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={metin['pn.teklifler'] ?? ''}
       alt={metin['tkl.alt']}
+      ozetBaslik={<TeklifBaslikOzeti />}
       baslikEylem={<BaslikEylemleri metin={metin} dil={lang} csvEylemi={csvEylemi} />}
     >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
@@ -36,6 +40,7 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, simdi, taban =
         <TeklifVerisi okuma={okuma} lang={lang} sorgu={sorgu} metin={metin} bugun={bugunGunu(simdi)} />
       </Suspense>
     </ListeSayfasi>
+    </BaslikOzetiSaglayici>
     </EkranSuzgeciSaglayici>
   )
 }

@@ -4,34 +4,30 @@ import { useState } from 'react'
 
 import { DataTable, type DataTableSatir } from '@/components/ds/data/DataTable'
 import { RecordPeek } from '@/components/ds/erp/RecordPeek'
-import { ACIK_DURUMLAR, durumAnahtari, durumSinifi, GECERLILIK_ISLEYEN, type UiDurum } from '@/lib/panel/teklifler/durum'
+import { durumAnahtari, durumSinifi, GECERLILIK_ISLEYEN, type UiDurum } from '@/lib/panel/teklifler/durum'
 import { doldur } from '@/lib/panel/teklifler/doldur'
-import { acikSayisi, CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, type HizliKimlik, hizliSayilari, kazanmaOrani, panoSutunlari, paraToplami, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
+import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, panoSutunlari, paraToplami, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 
 import { teklifBakisi, type TabloBaglami } from './tablo'
 
 /**
- * Teklif PANOSU (STS-141; prototip teklifler-mantik.js 99-116): durum sütunları, kartlar, üst özet (açık, kazanma oranı, süresi dolacak, cevapsız; özet öğeleri hızlı
- * görünümü açar) ve tutar dağılımı. SALT OKUNUR: kart sürüklenmez (`onTasi` yok, durum geçişi bu dilimde kapalı). Ortalama kâr ve "en eski n gün" bu dilimde yoktur
- * (maliyet ve durum geçmişi canlıda okunmuyor), özette hiç çizilmez. Karta basınca hızlı bakış açılır.
+ * Teklif PANOSU (STS-141; prototip teklifler-mantik.js 99-116): durum sütunları ve kartlar. Üst özet (açık, kazanma oranı, süresi dolacak, cevapsız) pano içinde DEĞİL,
+ * sayfa başlığındadır (`pano.ozetDisarda`, prototip `payDisarda`/`baslik-ek`; çizen `TeklifBaslikOzeti`, kalıp `ozetBaslik` yuvası). SALT OKUNUR: kart sürüklenmez
+ * (`onTasi` yok, durum geçişi bu dilimde kapalı). "En eski n gün" bu dilimde yoktur (durum geçmişi canlıda okunmuyor), sütun başlığında hiç çizilmez. Karta basınca hızlı bakış açılır.
  */
 export interface TeklifPanosuProps extends TabloBaglami {
   readonly teklifler: readonly TeklifKaydi[]
-  readonly hizli: HizliKimlik
-  readonly onHizli: (kimlik: HizliKimlik) => void
   readonly bos: string
   /** DS bileşenlerinin (DataTable, RecordPeek) sözcükleri: sayfanın sunucu bileşeninin verdiği metin. */
   readonly metin: Readonly<Record<string, string>>
 }
 
-export function TeklifPanosu({ teklifler, hizli, onHizli, bos, metin, ...baglam }: TeklifPanosuProps) {
+export function TeklifPanosu({ teklifler, bos, metin, ...baglam }: TeklifPanosuProps) {
   const { M, dil, bugun } = baglam
   const yerel = dil === 'en' ? 'en-GB' : 'tr-TR'
   const [bakilan, setBakilan] = useState<string | null>(null)
   const { acik, kapali } = panoSutunlari(teklifler)
-  const sayilar = hizliSayilari(teklifler, bugun)
-  const yuz = (v: number): string => `%${v.toLocaleString(yerel, { maximumFractionDigits: 1 })}`
   const toplamYazisi = (liste: readonly TeklifKaydi[]): string => {
     const t = paraToplami(liste)
     return t === null ? '' : tutarYazisi(t.toplam, t.para, yerel)
@@ -61,9 +57,6 @@ export function TeklifPanosu({ teklifler, hizli, onHizli, bos, metin, ...baglam 
     }
   })
 
-  const kazanma = kazanmaOrani(teklifler)
-  const acikListe = teklifler.filter((t) => ACIK_DURUMLAR.includes(t.durum))
-  const acikToplam = toplamYazisi(acikListe)
   const bakilanKayit = bakilan === null ? undefined : teklifler.find((t) => t.id === bakilan)
   const bakis = bakilanKayit === undefined ? null : teklifBakisi(bakilanKayit, baglam)
 
@@ -86,13 +79,8 @@ export function TeklifPanosu({ teklifler, hizli, onHizli, bos, metin, ...baglam 
           kapali: [...kapali],
           kapaliAd: M('tk.pano-kapali'),
           kapaliToplam: toplamYazisi(teklifler.filter((t) => kapali.includes(t.durum))),
-          ozet: [
-            { ad: M('tk.hz-acik'), deger: `${acikSayisi(teklifler)}${acikToplam === '' ? '' : ` · ${acikToplam}`}`, onClick: () => onHizli(hizli === 'acik' ? '' : 'acik'), secili: hizli === 'acik' },
-            { ad: M('so.s-kazanma'), deger: kazanma === null ? '—' : yuz(kazanma), ipucu: M('so.kisi-alt') },
-            { ad: M('tk.hz-dolacak'), deger: String(sayilar.dolacak), uyari: sayilar.dolacak > 0, onClick: () => onHizli(hizli === 'dolacak' ? '' : 'dolacak'), secili: hizli === 'dolacak' },
-            { ad: M('tk.hz-cevapsiz'), deger: String(sayilar.cevapsiz), uyari: sayilar.cevapsiz > 0, onClick: () => onHizli(hizli === 'cevapsiz' ? '' : 'cevapsiz'), secili: hizli === 'cevapsiz', ipucu: doldur(M('tk.pano-cevapsiz-ipucu'), { n: CEVAP_GUN }) },
-          ],
-          // Durum payı çubuğu sayfa başlığının altında, listeyle ve panoyla ortak çizilir (prototip `payDisarda`).
+          // Özet (açık · kazanma · süresi dolacak · cevapsız) sayfa başlığındadır, durum payı çubuğu başlığın altında listeyle ortak çizilir (prototip `ozetDisarda`, `payDisarda`).
+          ozetDisarda: true,
           payDisarda: true,
         }}
         onSatir={(id) => setBakilan(id)}

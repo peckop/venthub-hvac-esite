@@ -16,6 +16,7 @@ export const SOZLUK_ANAHTARLARI = [
   'pn.anasayfa', 'pn.geri', 'tk.tt-gorunumler', 'tk.tt-durumlar', 'pj.tum-durumlar', 'tk.tt-t7', 'tk.tt-t30', 'tk.tt-ttum', 'lt.gorunum-sil', 'pj.durum',
   'tk.hz-baslik', 'tk.hz-tumu', 'tk.hz-acik', 'tk.hz-suresi', 'tk.hz-onay', 'tk.hz-siparise', 'tk.hz-dolacak', 'tk.hz-cevapsiz', 'tk.hz-kazanilan', 'tk.hz-kaybedilen', 'tk.hz-musterisiz', 'lt.gorunum-kaydet',
   'tk.tt-tarih', 'tk.tt-tumu', 'tk.tt-c-tarih', 'tk.tt-doldu', 'tk.tt-kar', 'tk.tt-kalemler','tk.tt-onizleme',
+  'tk.tt-grup', 'tk.tt-onz-bos', 'tk.tt-net', 'tk.tt-gorusmeler',
   'tk.pano-gun', 'tk.pano-gecti', 'tk.pano-gecikti', 'tk.pano-gecikti-cevapsiz', 'tk.pano-gecikti-gecerlilik', 'tk.pano-gecikti-surec', 'tk.pano-o-kar',
   'tk.pano-kapali', 'tk.pano-n', 'tk.pano-kalem', 'tk.pano-musterisiz', 'tk.pano-cevapsiz-ipucu', 'tk.pano-pay', 'tk.pano-s-kar',
   'so.s-kazanma', 'so.kisi-alt',

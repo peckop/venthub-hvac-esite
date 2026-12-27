@@ -1,0 +1,53 @@
+import { RecordPeek } from '@/components/ds/erp/RecordPeek'
+import { Badge } from '@/components/ds/surface/Badge'
+import { durumAnahtari, durumSinifi } from '@/lib/panel/teklifler/durum'
+import { revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
+import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
+import { panelTarih } from '@/lib/panel/tarih'
+
+import { gecikmeYazisi, type TabloBaglami } from './tablo'
+
+/**
+ * Teklifler sağ ÖNİZLEME paneli (STS-141; prototip teklifler-mantik.js 159-164 `ttSag`): tablonun sağında YERLEŞİK (`RecordPeek yerinde`), liste kabının iç genişliği yeterli ve tercih açıkken.
+ * Satır seçilmemişse "Önizlemek için bir satıra basın." yazar. SALT OKUNUR: Aç ve yazan işlemler çizilmez ya da kapalıdır; maliyet, kâr ve görüşme verisi bu dilimde
+ * okunmadığından uydurulmaz, "Henüz açık değil" yazar (hızlı bakış çekmecesiyle aynı kural, `teklifBakisi`). Kayıt listeden düşmüşse (süzgeç, yeniden okuma) boş hâl çizilir.
+ */
+export interface OnizlemePaneliProps {
+  readonly kayit: TeklifKaydi | undefined
+  readonly baglam: TabloBaglami
+  /** DS bileşeninin (RecordPeek) sözcükleri: sayfanın sunucu bileşeninin verdiği metin. */
+  readonly metin: Readonly<Record<string, string>>
+}
+
+export function OnizlemePaneli({ kayit, baglam, metin }: OnizlemePaneliProps) {
+  const { M, dil } = baglam
+  if (kayit === undefined) return <RecordPeek yerinde acik metin={metin} bos={M('tk.tt-onz-bos')} />
+  const yerel = dil === 'en' ? 'en-GB' : 'tr-TR'
+  const acikDegil = M('pu.henuz-acik-degil')
+  const durumAd = M(durumAnahtari(kayit.durum))
+  return (
+    <RecordPeek
+      yerinde
+      acik
+      metin={metin}
+      baslik={kayit.no ?? M('bl.d-taslak')}
+      rozet={<Badge sinif={durumSinifi(kayit.durum)}>{durumAd}</Badge>}
+      alt={[kayit.musteri, revizyonEtiketi(kayit.revizyon)].filter((p) => p !== '').join(' · ')}
+      uyari={gecikmeYazisi(kayit, baglam)}
+      ozet={[
+        [M('tk.tt-net'), tutarYazisi(kayit.vergisiz, kayit.para, yerel)],
+        [M('tk.genel'), tutarYazisi(kayit.genel, kayit.para, yerel)],
+        [M('ta.gecerlilik_t'), kayit.gecerlilik === null ? '—' : panelTarih(kayit.gecerlilik)],
+        [M('pj.proje'), kayit.projeBagli ? acikDegil : '—'],
+      ]}
+      bolumler={[
+        {
+          baslik: M('tk.tt-kalemler'),
+          satirlar: kayit.kalemler.slice(0, 4).map((k) => ({ ad: k.ad, deger: k.tutar === null ? '—' : tutarYazisi(k.tutar, kayit.para, yerel) })),
+        },
+        { baslik: M('tk.tt-gorusmeler'), satirlar: [{ ad: acikDegil }] },
+      ]}
+      eylemler={[{ ad: M('pn.ac'), ana: true, disabled: true }]}
+    />
+  )
+}
