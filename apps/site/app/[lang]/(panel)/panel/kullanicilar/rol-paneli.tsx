@@ -33,6 +33,8 @@ export interface RolPaneliMetni {
 export interface RolPaneliProps {
   uyeId: string
   mevcutRol: string
+  /** Prototipteki kişi satırı: "Ad · e-posta" (adı yoksa yalnız e-posta); çekmecenin kime ait olduğunu söyler. */
+  kisi: string
   secenekler: readonly { deger: string; ad: string }[]
   metin: RolPaneliMetni
   /** Çekmece kabuğunun sözcükleri (kalıp sözlüğü: `t.kapat` ✕ düğmesinin adı). */
@@ -41,7 +43,7 @@ export interface RolPaneliProps {
   onKapat: () => void
 }
 
-export function RolPaneli({ uyeId, mevcutRol, secenekler, metin, panelMetni, eylem, onKapat }: RolPaneliProps) {
+export function RolPaneli({ uyeId, mevcutRol, kisi, secenekler, metin, panelMetni, eylem, onKapat }: RolPaneliProps) {
   const router = useRouter()
   const [secilen, setSecilen] = useState(mevcutRol)
   const [bekliyor, setBekliyor] = useState(false)
@@ -95,6 +97,9 @@ export function RolPaneli({ uyeId, mevcutRol, secenekler, metin, panelMetni, eyl
       }}
     >
       <div data-rol-formu="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik, var(--bosluk-12))' }}>
+        <p data-rol-kisi="" style={{ margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--text-strong))', overflowWrap: 'anywhere' }}>
+          {kisi}
+        </p>
         <SelectField
           baslik={metin.rol}
           zorunlu

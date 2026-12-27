@@ -316,7 +316,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
       />
 
       {rolSatiri === undefined ? null : (
-        <RolPaneli key={`${rolSatiri.id}:${rolSatiri.rol}`} uyeId={rolSatiri.id} mevcutRol={rolSatiri.rol} secenekler={secenekler} metin={metin.rolPaneli} panelMetni={tabloMetni} eylem={rolEylemi} onKapat={() => setRolHedefi(null)} />
+        <RolPaneli key={`${rolSatiri.id}:${rolSatiri.rol}`} uyeId={rolSatiri.id} mevcutRol={rolSatiri.rol} kisi={rolSatiri.ad !== null && rolSatiri.eposta !== null ? `${rolSatiri.ad} · ${rolSatiri.eposta}` : kim(rolSatiri)} secenekler={secenekler} metin={metin.rolPaneli} panelMetni={tabloMetni} eylem={rolEylemi} onKapat={() => setRolHedefi(null)} />
       )}
 
       {indirIleti === null ? null : (

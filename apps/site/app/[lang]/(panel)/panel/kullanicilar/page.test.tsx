@@ -251,6 +251,14 @@ describe('tek rol değiştirme ("Rolü değiştir" çekmecesi)', () => {
     await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
   })
 
+  it('çekmecenin ilk satırı prototipteki kişi satırıdır ("Ad · e-posta"); Kaydet açılışta etkindir', async () => {
+    await ac()
+    rolAc('Ali')
+    const kutu = await screen.findByRole('dialog')
+    expect(kutu.querySelector('[data-rol-kisi]')?.textContent).toBe('Ali · ali@example.com')
+    expect((await rolKaydet()).hasAttribute('disabled')).toBe(false)
+  })
+
   it('rol değişmediyse Kaydet hiçbir yazma çağrısı yapmaz ve çekmeceyi kapatır; Vazgeç de yazmaz', async () => {
     await ac()
     rolAc('Ali')
