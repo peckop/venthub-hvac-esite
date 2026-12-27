@@ -245,10 +245,10 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
         // Prototipte durum şeridi vardır ("{n} etkin"); telefonda kabuk bunu alt yazının altına taşır.
         durumMetni={durumMetni}
         durumYeri="baslik"
-        // TSR-304b (prototip Kullanıcılar): araç satırı süzgeç rayının yanında, Görünüm kaydet yok, telefonda sayı yazısı yok.
+        // TSR-304b (prototip Kullanıcılar): araç satırı süzgeç rayının yanında, Görünüm kaydet yok. Telefonda sayı yazısı VAR: PanelKullanicilar.dc.html 375'te alt yazının
+        // altında "3 etkin · 0 davet bekliyor" der (yan yana bakış 12-27, DOM: span x16 y243); bu yüzden `telefonSayi="yok"` verilmez, `durumYeri="baslik"` yeter.
         panelYerlesimi="rail-yanda"
         gorunumKaydet={false}
-        telefonSayi="yok"
         suzgecBlokDuzeni={rayDuzeni}
         kapat={{
           disaAktar: 'Kalıbın tarayıcı menüsü dosyayı istemcide üretir ve admin_audit_log izini atlatırdı; İndir bloğu (rayda) sunucu eylemiyle iz yazarak indirir.',
