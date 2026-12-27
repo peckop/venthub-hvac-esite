@@ -666,16 +666,49 @@ describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
     for (const ad of ['GTİP', 'Menşei', 'Ağırlık', 'Koli içi', 'Barkod']) expect(within(loj).getAllByLabelText(new RegExp(`^${ad}`)).length, ad).toBeGreaterThan(0)
   })
 
-  it('yeni üründe "+ Yeni seri" ve "+ Yeni marka" pasif, yerinde (marka talebi yalnız yeni marka akışının içindedir, ayrı düğme yok); şablon alanlarının altında ek satırdır', () => {
+  it('yeni üründe "+ Yeni seri" ve "+ Yeni marka" ilgili bloğu açar (X1, X2); blok Seri alanının altındadır, alanları KAPALIDIR ve basınca "Henüz açık değil" der; marka talebi ayrı düğme değil, yeni marka akışının içindedir', () => {
     ciz(null)
     const yeniSeri = document.querySelector('[data-yeni-seri-marka]') as HTMLElement
     const dugmeler = within(yeniSeri).getAllByRole('button') as HTMLButtonElement[]
     expect(dugmeler.map((d) => d.textContent)).toEqual(['+ Yeni seri', '+ Yeni marka'])
     expect(screen.queryByText('Kataloğa eklenmesini iste')).toBeNull()
-    for (const d of dugmeler) {
-      expect(d.disabled).toBe(true)
-      expect(d.getAttribute('title')).toBe(HAD)
-    }
+    expect(document.querySelector('[data-yeni-seri-blok]')).toBeNull()
+    // Seri blokta: Yeni seri adı*, Tür*, Marka, Seri tanıtımı, Seri kapak fotoğrafı; Seri alanının hemen altında.
+    fireEvent.click(dugmeler[0] as HTMLElement)
+    const blok = document.querySelector('[data-yeni-seri-blok]') as HTMLElement
+    expect(blok).not.toBeNull()
+    expect(blok.previousElementSibling?.getAttribute('data-alan')).toBe('aile_id')
+    expect(dugmeler[0]?.getAttribute('aria-pressed')).toBe('true')
+    expect(within(blok).queryByLabelText(/Yeni marka adı/)).toBeNull()
+    for (const k of blok.querySelectorAll<HTMLInputElement>('input, textarea')) expect(k.matches(':disabled'), k.getAttribute('aria-label') ?? k.type).toBe(true)
+    fireEvent.click(blok.querySelector('[data-henuz-bas]') as HTMLElement)
+    expect(within(blok).getAllByRole('status').some((e) => e.textContent === HAD)).toBe(true)
+    // "+ Yeni marka": marka adı, katalog notu ve devre dışı talep düğmesi blokta görünür.
+    fireEvent.click(dugmeler[1] as HTMLElement)
+    expect(within(blok).getByLabelText(/Yeni marka adı/)).toBeTruthy()
+    expect(blok.textContent).toContain('VentHub bu markayı merkezi kataloğa eklerse')
+    expect(screen.getByRole('button', { name: 'Kataloğa eklenmesini iste' }).hasAttribute('disabled')).toBe(true)
+    // Blok açıkken değişiklik sayılmaz (yalnız görünüm durumu).
+    expect(screen.getAllByRole('status').map((e) => e.textContent)).toContain('Yeni kayıt · kaydedilmedi')
+    // Seri düğmesi bloğu kapatır ve yeni marka durumu da kapanır.
+    fireEvent.click(dugmeler[0] as HTMLElement)
+    expect(document.querySelector('[data-yeni-seri-blok]')).toBeNull()
+    fireEvent.click(dugmeler[0] as HTMLElement)
+    expect(within(document.querySelector('[data-yeni-seri-blok]') as HTMLElement).queryByLabelText(/Yeni marka adı/)).toBeNull()
+  })
+
+  it('"+ Yeni marka" blok kapalıyken basılırsa bloğu marka alanlarıyla birlikte açar', () => {
+    ciz(null)
+    const yeniSeri = document.querySelector('[data-yeni-seri-marka]') as HTMLElement
+    fireEvent.click(within(yeniSeri).getByRole('button', { name: '+ Yeni marka' }))
+    const blok = document.querySelector('[data-yeni-seri-blok]') as HTMLElement
+    expect(within(blok).getByLabelText(/Yeni marka adı/)).toBeTruthy()
+  })
+
+  it('kayıtlı ürün kartında "+ Yeni seri" düğmeleri ve blok çizilmez', () => {
+    ciz(kart())
+    expect(document.querySelector('[data-yeni-seri-marka]')).toBeNull()
+    expect(document.querySelector('[data-yeni-seri-blok]')).toBeNull()
   })
 })
 

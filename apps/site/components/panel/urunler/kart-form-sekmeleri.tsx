@@ -1,6 +1,6 @@
 'use client'
 
-import type { CSSProperties, ReactNode } from 'react'
+import { type CSSProperties, type ReactNode, useState } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
@@ -21,6 +21,7 @@ import type { AlanHatasi } from '@/lib/panel/urunler/yazma-tipleri'
 import type { UrunKartiMetni } from './kart-metin'
 import { KapaliKume } from './kapali-alan'
 import { alanIzgarasi, dl, KapaliAlan, kutu, Satir, TIRE } from './kart-sekmeleri'
+import { YeniSeriBlogu } from './kart-sekme-govdeleri'
 import type { OlcumEk } from './olcum-ek'
 
 /**
@@ -113,6 +114,10 @@ export function GenelFormu(p: GenelFormuProps) {
     </div>
   )
   const merkezi = kart !== null && kaynak === 'unopim'
+  // "+ Yeni seri" ve "+ Yeni marka" (şablon `yeniSeri`, `yeniMarka`, X1, X2): yalnız GÖRÜNÜM durumudur, form değeri değildir (seri ve marka yazma yolu yok: blok içindeki alanlar kapalıdır),
+  // bu yüzden "Kaydedilmemiş değişiklik" saymaz ve kaydedilen değere girmez.
+  const [yeniSeriAcik, setYeniSeriAcik] = useState(false)
+  const [yeniMarka, setYeniMarka] = useState(false)
   // OPS kararı (URN-404): Genel sekmesinin özet listesi yalnız Seri, Tür, Marka; teknik değerler (debi, güç, uyumlu model) Teknik sekmesindedir.
   const aciklamaVar = kart !== null && (kart.kisaAciklamaTr !== null || kart.kisaAciklamaEn !== null || maddeler.length > 0)
   return (
@@ -164,6 +169,8 @@ export function GenelFormu(p: GenelFormuProps) {
                   />,
                 )
               : saltAlan('aile_id', M('pu.ek-seri'), kart.seriAd ?? '')}
+            {/* Şablonda blok Seri alanının hemen altında açılır (X1-6). */}
+            {yeni && yeniSeriAcik ? <YeniSeriBlogu metin={metin} yeniMarka={yeniMarka} /> : null}
             <div style={temelIzgarasi}>
               {yaz('ad_tr') ? (
                 sar('ad_tr', <TextField etiket={M('pu.ek-ad')} zorunlu deger={deger.adTr} onDeger={(v) => onDeger({ adTr: v })} hata={hataMetni(hatalar.ad_tr, metin)} />)
@@ -203,11 +210,30 @@ export function GenelFormu(p: GenelFormuProps) {
                 />,
               )}
             </div>
-            {/* UK-7 (VB-5, UM-3, EV-1, EV-13): yeni seri ve yeni marka için yazma yolu yok; şablonda seçeneklerdir, burada yerinde pasif düğme (ek satırın altında: şablon alanlarını kaydırmaz). */}
+            {/* UK-7 (VB-5, UM-3, EV-1, EV-13): şablonda Seri ve Marka listesinin "+ Yeni ..." seçenekleridir ve ilgili bloğu açar (X1, X2); burada düğme (ek satırın altında: şablon alanlarını
+                kaydırmaz). Seri ve marka yazma yolu olmadığından blok içindeki alanlar KAPALIDIR ve basınca "Henüz açık değil" der. */}
             {yeni ? (
               <div data-yeni-seri-marka="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-                <Pasif ad={M('pu.ek-yeni-seri')} metin={metin} />
-                <Pasif ad={M('pk.yeni-marka')} metin={metin} />
+                <Button
+                  tur="cerceveli"
+                  aria-pressed={yeniSeriAcik}
+                  onClick={() => {
+                    if (yeniSeriAcik) setYeniMarka(false)
+                    setYeniSeriAcik(!yeniSeriAcik)
+                  }}
+                >
+                  {M('pu.ek-yeni-seri')}
+                </Button>
+                <Button
+                  tur="cerceveli"
+                  aria-pressed={yeniMarka}
+                  onClick={() => {
+                    setYeniMarka(!yeniMarka)
+                    if (!yeniMarka) setYeniSeriAcik(true)
+                  }}
+                >
+                  {M('pk.yeni-marka')}
+                </Button>
               </div>
             ) : null}
           </div>
