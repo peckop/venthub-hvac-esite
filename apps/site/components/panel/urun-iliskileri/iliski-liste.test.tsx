@@ -88,6 +88,17 @@ describe('IliskiListe', () => {
     expect(urun.getByRole('button', { name: /Ad FAN-1/ }).textContent).toMatch(/2/)
   })
 
+  it('ÜI-9 (ölçüm 27 Aralık): İlişki bloğu YALNIZ var olan türleri sayısıyla gösterir (yoktaki tür yok); "Hepsi" toplamı yazar; Ürün bloğunda da sayaç', () => {
+    ac()
+    const ilis = within(screen.getByRole('region', { name: 'İlişki' }))
+    expect(ilis.getByRole('button', { name: /Hepsi/ }).textContent).toMatch(/3/)
+    expect(ilis.queryByRole('button', { name: /Alternatif/ })).toBeNull()
+    expect(ilis.queryByRole('button', { name: /Yedek/ })).toBeNull()
+    expect(ilis.getAllByRole('button')).toHaveLength(4)
+    const urun = within(screen.getByRole('region', { name: 'Ürün' }))
+    expect(urun.getByRole('button', { name: /Hepsi/ }).textContent).toMatch(/3/)
+  })
+
   it('ÜI-11: araç satırı → tablo aralığı 16 (prototip içerik aralığı --bosluk-16; varsayılan 20 tabloyu 4 px aşağı iterdi)', () => {
     ac()
     expect((document.querySelector('[data-liste-ust-satir]') as HTMLElement).style.marginBottom).toBe('calc(-1 * var(--bosluk-4))')

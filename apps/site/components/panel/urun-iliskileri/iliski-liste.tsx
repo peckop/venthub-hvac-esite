@@ -71,9 +71,12 @@ export function IliskiListe(p: IliskiListeProps) {
     { ad: M('pi.hedef-ac'), onClick: () => hedefKartiniAc(s) },
   ]
 
-  // Süzgeç bloğu verisi olmayınca çizilmez (UI-3): sayımlar yoksa ya da hiç ilişki yoksa tür seçeneği verilmez.
+  // Süzgeç bloğu verisi olmayınca çizilmez (UI-3): sayımlar yoksa ya da hiç ilişki yoksa tür seçeneği verilmez. Blok YALNIZ var olan türleri sayısıyla gösterir (prototip VHListe: değerler
+  // satırlardan türer; yoktaki tür satırı olmaz, ÜI-9); tür kartları ise beş türü de 0 dahil gösterir.
   const turSecenekleri =
-    p.sayimlar === null || p.sayimlar.toplam === 0 ? [] : ILISKI_TURLERI.map((t) => ({ deger: t, ad: turAdi(t), n: p.sayimlar?.tur[t] ?? 0 }))
+    p.sayimlar === null || p.sayimlar.toplam === 0
+      ? []
+      : ILISKI_TURLERI.map((t) => ({ deger: t, ad: turAdi(t), n: p.sayimlar?.tur[t] ?? 0 })).filter((o) => o.n > 0)
 
   return (
     <div data-liste-kalip="urun-iliski" style={KOK_STILI}>
@@ -104,6 +107,7 @@ export function IliskiListe(p: IliskiListeProps) {
       // Süzgeç rayı masaüstünde HER ZAMAN çizilir (prototip PanelUrunIliski ölçümü 26 Aralık: boş hâlde de yalnız "İndir" bloğu; tablo x205). Görünüm bloğu prototipte yoktur, bu yüzden
       // `ray` değil `ekBloklar`. Dışa aktarma yuvası yok (iz yazan sunucu eylemi yok): Excel öğesi devre dışı "Henüz açık değil" kalır.
       ekBloklar={[{ id: '__indir', baslik: M('ds.belge-indir'), ogeler: [{ ad: M('liste.excel'), disabled: true, ipucu: M('pu.henuz-acik-degil') }] }]}
+      suzgecHepsiSayili
       aracAraligi="dar"
       // Telefonda kayıt sayısı alt yazının altında solda (prototip PanelShell `durum`).
       durumYeri="baslik"
