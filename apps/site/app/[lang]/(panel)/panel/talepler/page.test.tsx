@@ -368,7 +368,8 @@ describe('talepler sayfası', () => {
     const olustur = vi.fn()
     Object.defineProperty(URL, 'createObjectURL', { value: olustur, configurable: true })
     window.history.replaceState(null, '', '/tr/panel/talepler')
-    await ac(IKI_DURUM())
+    // Üç kayıt, iki durum: "Durum" sütunu grup adayı olur (≥2 farklı ve tekrar eden değer), böylece aday öğeler gerçekten çizilir.
+    await ac({ data: [satir(), satir({ id: '99999999-0000-0000-0000-00000000dddd', ad: 'İkinci Kişi' }), satir({ id: '99999999-0000-0000-0000-00000000eeee', ad: 'Üçüncü Kişi', durum: 'reddedildi', red_nedeni: 'diger', urunler: [] })], error: null })
     const ray = raySutunu()
     expect(within(ray).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Görünümler', 'Kaynak', 'Tür', 'Görünüm', 'Grupla', 'İndir'])
     const blok = (ad: string) => within(ray).getByRole('heading', { name: ad }).parentElement as HTMLElement
@@ -381,7 +382,12 @@ describe('talepler sayfası', () => {
     const grupla = oge(blok('Grupla'))
     expect(grupla[0]!.textContent).toBe('Gruplama yok')
     expect(grupla[0]!.getAttribute('aria-pressed')).toBe('true')
-    for (const g of grupla.slice(1)) expect(g.disabled).toBe(true)
+    // Tıklanabilir görünen her öğenin işlevi vardır: aday yoksa bu döngü boş geçmesin, adaylar devre dışı ve ipuçlu olmalı.
+    expect(grupla.length).toBeGreaterThan(1)
+    for (const g of grupla.slice(1)) {
+      expect(g.disabled).toBe(true)
+      expect(g.getAttribute('title')).toBe('Henüz açık değil')
+    }
     const indir = oge(blok('İndir'))
     expect(indir.map((b) => b.textContent)).toEqual(["Listeyi Excel'e indir (.xlsx)"])
     expect(indir[0]!.disabled).toBe(true)

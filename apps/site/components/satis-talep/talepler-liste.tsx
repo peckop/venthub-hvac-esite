@@ -197,7 +197,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
     return [
       ...varsayilan,
       { id: '__gorunum', baslik: M('t.gorunum'), ogeler: [{ ad: M('t.liste'), secili: true }, kapali(M('liste.ozet-tablo'))] },
-      { id: '__grupla', baslik: M('t.grupla'), ogeler: [{ ad: M('t.gruplama-yok'), secili: true }, ...adaylar.map((id) => ({ ad: sutunlar.find((s) => s.id === id)?.ad ?? id }))] },
+      { id: '__grupla', baslik: M('t.grupla'), ogeler: [{ ad: M('t.gruplama-yok'), secili: true }, ...adaylar.map((id) => kapali(sutunlar.find((s) => s.id === id)?.ad ?? id))] },
       ...indir,
     ]
   }
