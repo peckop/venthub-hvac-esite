@@ -1,6 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import type { KatalogAile, KatalogMarkaSerisi } from '@/lib/services/katalog/tipler'
-import { turOzeti } from './tur-ozeti'
+import type { KokGrubu, KokTuru } from './icerik'
+import { grubunOtekiTurleri, turOzeti } from './tur-ozeti'
+
+const kokTur = (slug: string, href: string | undefined, modelSayisi: number, ek: Partial<KokTuru> = {}): KokTuru => ({ slug, ad: slug.toUpperCase(), ...(href === undefined ? {} : { href }), modelSayisi, seriler: [], ...ek })
+
+describe('grubunOtekiTurleri (URN-410, prototip katalog.js sonraki(model) tl: türde öteki seri yoksa grubun öteki türleri)', () => {
+  const grup = (ad: string, turler: KokTuru[]): KokGrubu => ({ slug: ad, ad, modelSayisi: 1, turler })
+  const gruplar = [
+    grup('Kanal Isıtıcıları', [kokTur('a', '/tr/a', 4), kokTur('b', '/tr/b', 2, { foto: 'f.webp' }), kokTur('c', '/tr/c', 0), kokTur('d', undefined, 5), kokTur('e', '/tr/e', 1), kokTur('f', '/tr/f', 1), kokTur('g', '/tr/g', 1)]),
+    grup('Öteki', [kokTur('z', '/tr/z', 9)]),
+  ]
+
+  it('kendi türü, modeli olmayan ve adresi olmayan tür düşer; en çok 4; grup adı döner', () => {
+    const r = grubunOtekiTurleri(gruplar, '/tr/a')
+    expect(r?.grup).toBe('Kanal Isıtıcıları')
+    expect(r?.turler.map((t) => t.slug)).toEqual(['b', 'e', 'f', 'g'])
+  })
+
+  it('tür hiçbir grupta yoksa ya da başka tür kalmadıysa null (boş başlık çizilmez)', () => {
+    expect(grubunOtekiTurleri(gruplar, '/tr/yok')).toBeNull()
+    expect(grubunOtekiTurleri(gruplar, '/tr/z')).toBeNull()
+  })
+})
 
 function seri(id: string, ad: string, sira: number, turSira: number, modelSayisi = 3): KatalogMarkaSerisi {
   return Object.assign(

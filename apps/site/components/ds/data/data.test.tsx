@@ -545,8 +545,40 @@ describe('DataTable', () => {
     cleanup()
     const b = render(<DataTable etiket="T" sutunlar={SUTUNLAR} satirlar={satir({ altDugmede: true, vurgu: 'duz' })} metin={METIN_DT} />)
     expect(dugme(b.container).querySelector('[data-dt-baglanti-alt]')?.textContent).toBe('TL-1 · Acme')
+    // Prototip Talepler "Talep eden" ölçümü (1604): düğme 400, ad aralığı 600, alt satır 400, alt çizgi yok.
     expect(dugme(b.container).style.fontWeight).toBe('400')
+    expect((dugme(b.container).firstElementChild as HTMLElement).style.fontWeight).toBe('600')
     expect(dugme(b.container).style.textDecoration).toBe('none')
+  })
+
+  it('telefon kartında (mobil) ilk hücre bağlantı düğmesi GERÇEK 44 yüksekliktir (prototip Talepler 375: düğme 44, kart +8,9); masaüstü tablo satırında negatif kenar boşluğu kalır', () => {
+    const satir: DataTableSatir[] = [{ id: 'a', hucreler: { no: { baglanti: { ad: 'Ali', alt: 'TL-1', onClick: () => {}, altDugmede: true, vurgu: 'duz' } }, durum: 'x', tutar: '1' } }]
+    const m = render(<DataTable etiket="T" mobil sutunlar={SUTUNLAR} satirlar={satir} metin={METIN_DT} />)
+    const kart = m.container.querySelector('[data-dt-baglanti] button') as HTMLElement
+    expect(kart.style.minHeight).toBe('var(--hedef-dokunma, 44px)')
+    expect(kart.style.marginBlock).toBe('')
+    cleanup()
+    const t = render(<DataTable etiket="T" sutunlar={SUTUNLAR} satirlar={satir} metin={METIN_DT} />)
+    const tablo = t.container.querySelector('[data-dt-baglanti] button') as HTMLElement
+    expect(tablo.style.minHeight).toBe('')
+    expect(tablo.style.marginBlock).not.toBe('')
+  })
+
+  it('rozet gorunum="cerceve": panel yeni görünümünde (G2) de ince kenarlı şeffaf çip; varsayılan dolu hap', () => {
+    document.documentElement.dataset.gorsel = '2'
+    const kabuk = document.createElement('div')
+    kabuk.setAttribute('data-panel-shell', '')
+    document.body.appendChild(kabuk)
+    const satir = (gorunum?: 'otomatik' | 'cerceve'): DataTableSatir[] => [{ id: 'a', hucreler: { no: 'x', durum: { rozetler: [{ ad: 'Yeni', sinif: 'hukum', gorunum }] }, tutar: '1' } }]
+    const chip = (c: HTMLElement) => c.querySelector('[data-rozet]') as HTMLElement
+    const a = render(<DataTable etiket="T" sutunlar={SUTUNLAR} satirlar={satir('cerceve')} metin={METIN_DT} />)
+    expect(chip(a.container).style.background).toBe('transparent')
+    expect(chip(a.container).style.borderRadius).toBe('var(--radius-kucuk)')
+    cleanup()
+    const b = render(<DataTable etiket="T" sutunlar={SUTUNLAR} satirlar={satir()} metin={METIN_DT} />)
+    expect(chip(b.container).style.background).not.toBe('transparent')
+    kabuk.remove()
+    delete document.documentElement.dataset.gorsel
   })
 
   it('eksik sözlük anahtarı ⟦anahtar⟧ çizer; sözlük hiç yokken boş yazı', () => {

@@ -99,7 +99,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
   const { modeller, sutunlar, suzgecler } = aileModelleri(detay, { hiz: hizAdi, seri: s['t.seri'], cap: `${alanAdi('cap', dil) ?? s['t.cap']} (mm)` /* prototip: "Kanal çapı / ağız (mm)" (URN-370) */, koruma: s['js.Koruma sınıfı'], motor: s['t.motor-3'] }, seriAdlari)
   // URN-357: bölüm yalnız en az bir serinin özet METNİ varken çizilir (eleme sonrası yalnız `sinir` kalan aile, örn. MPC, başlık altında boş kart dizisi vermez).
   const ozetVar = icerik !== null && Object.values(icerik.ozet).some((o) => o.metin !== null && o.metin !== undefined)
-  const farkSatirlari = aileFarkSatirlari(detay, { cap: s['kol.cap'], debi: s['ds.en-cok-debi'], ses: s['t.ses'], motor: s['t.motor-3'] })
+  const farkSatirlari = aileFarkSatirlari(detay, { cap: s['kol.cap'], debi: s['ds.en-cok-debi'], ses: s['t.ses'], motor: s['t.motor-3'] }, dil)
   const kiyasSatirlari = aileKiyasSatirlari(detay, { modeller: s['t.modeller'], sutun: (kod) => s[`kol.${kod}`] }, dil)
   // Kart başlığındaki ölçüm mesafesi kademe satırından gelir (URN-341); mesafe bilinmiyorsa yalnız çap yazılır. "3 m, serbest alan" yalnız katalog kaynağı doğrulanmış serilerden oluşan 3 m kartta yazılır.
   const sesKartlari = aileSesKartlari(detay, seriAdlari, dil, (cap, mesafe, siralar) => sesKartAltyazisi(s, dil, cap, mesafe, siralar.map((i) => veri.seriler[i]?.kod ?? '')))
@@ -230,7 +230,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                   <SeriModelListesi dil={dil} baslik={doldur(m.aileModelleri, { ad: veri.ad })} modeller={modeller} sutunlar={sutunlar.map((k) => s[`kol.${k}`])} suzgecler={suzgecler} metin={seriListeMetni(dil)} bulucuMetin={turBulucuMetni(dil)} donAdresi={urunler} />
                   {ozetVar ? (
                     <Bolum id="k-ozet" baslik={doldur(s['ds.aile-serileri'], { ad: veri.ad })}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)' }}>
+                      <div data-aile-seri-makaleleri="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-28)' /* prototip Aile.dc.html:24 gap:var(--bosluk-28); 24 idi, 1366'da kartlar arası −4 (URN-410) */ }}>
                         {veri.seriler.map((x, i) => {
                           const d = detay[i]
                           const o = icerik?.ozet[x.kod]
@@ -270,7 +270,8 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                   )}
                   {sesKartlari.length === 0 ? null : (
                     <Bolum id="k-ses" etiket={m.ses} baslik={m.sesBaslik}>
-                      <SoundCompare kartlar={sesKartlari} />
+                      {/* Prototip Aile.dc.html:29 `data-al-sesfark` margin-bottom:var(--bosluk-24): ses tablosu aile kipinde yok, boşluk bölümün altında kalır (URN-410, +24). */}
+                      <SoundCompare kartlar={sesKartlari} style={{ marginBottom: 'var(--bosluk-24)' }} />
                     </Bolum>
                   )}
                   {egri === null ? null : (
