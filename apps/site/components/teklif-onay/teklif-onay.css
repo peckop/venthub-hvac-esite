@@ -371,15 +371,13 @@
   gap: var(--bosluk-12);
   min-width: 0;
 }
-/* STS-142 (prototip ölçümü, 1366): kart satırı ile kabul düğmesi arasında boşluk YOK; düğme ile not ve not ile Yazdır / PDF arasında 13 (prototip: p kenar boşluğu 13). İstek ve imzalı
- * blokları (data-bolum) kendi iç aralıklarıyla istiflenir, aralarında boşluk yok (prototip: 68 + 132 + 48 + 69,6 + 44 = 361,6). */
-[data-teklif-onay] .to-blok[data-bolum] {
-  gap: 0;
-}
+/* STS-144 (prototip `.pt-kutu-blok > div`, 27 Aralık ölçümü): her blokta çocuklar dikey dizilir ve aralarında 12 vardır (kart satırı, kabul grubu, Yazdır / PDF; istek ve imzalı
+ * blokları dahil); önceki ölçümdeki "aralık yok" istisnası kalktı. Kabul grubunun notu 13 üst ve 13 alt kenar boşluğu taşır (prototip p: 44 + 13 + 33,8 + 13 = 103,8). */
 [data-teklif-onay] .to-kabul-grup {
   display: flex;
   flex-direction: column;
   gap: calc(var(--bosluk-12) + var(--bosluk-2) / 2);
+  padding-bottom: calc(var(--bosluk-12) + var(--bosluk-2) / 2);
 }
 /* Açık kabul formu (prototip: alanlar aralıksız istiflenir; notlar 13 kenar boşluklu; tüketici onayları aralıksız, cayma notu 13 üstte). Site farkı: KDV hariç toplam notu
  * (STS-105: müşterinin gördüğü toplam kabulde sunucuya gider) prototipte yoktur ve forma ek satır olarak girer. */
@@ -388,10 +386,6 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-}
-[data-teklif-onay] .to-kart-satir + .to-kabul-formu,
-[data-teklif-onay] .to-kabul-formu + .to-dugme-ikincil {
-  margin-top: calc(var(--bosluk-12) * -1); /* blok aralığı (12) formun iki ucunda prototipte yok */
 }
 [data-teklif-onay] .to-kabul-formu .to-satir {
   row-gap: 0; /* prototip: Kod gönder ve Vazgeç aralıksız alt alta */
@@ -402,12 +396,6 @@
 }
 [data-teklif-onay] .to-tuketici > .to-not {
   margin-bottom: 0;
-}
-[data-teklif-onay] .to-kart-satir + .to-kabul-grup {
-  margin-top: calc(var(--bosluk-12) * -1);
-}
-[data-teklif-onay] .to-kabul-grup + .to-dugme-ikincil {
-  margin-top: calc(var(--bosluk-2) / 2);
 }
 [data-teklif-onay] .to-kart-satir {
   display: flex;

@@ -35,6 +35,7 @@ function detay(ad: string, adres: string, modeller: SeriModeli[], ses: number, e
     ustAile: { ad: 'Lineo' }, modelSayisi: modeller.length, modeller, sutunlar: ['debi'], suzgecler: [{ id: 'cap', baslik: 'Kanal çapı (mm)', secenekler: [{ deger: 100, ad: '100', n: 1 }, { deger: 200, ad: '200', n: 1 }] }],
     ozet: { ses: String(ses).replace('.', ','), cap: 'Ø100–200', debi: '2.590', basinc: '559' },
     ozetSayi: { ses, capAlt: 100, capUst: 200, debi: 2590, basinc: 559 },
+    aralik: { cap: { alt: 100, ust: 200 }, debi: { alt: 200, ust: 2590 }, ses: { alt: ses, ust: ses + 24 } },
     ses: [{ sku: modeller[0]?.sku ?? '', ad: modeller[0]?.ad ?? '', hizlar: [{ ad: '1', db: ses, mesafe: null }, { ad: '3', db: ses + 8, mesafe: null }] }],
     sesTablosuVar: true, egri: null, ailedekiler: [], tur: { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', seriSayisi: 6, otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/ca-es' }] },
     olcu: null, olcuAdlari: {}, kayit: null, kasalar: [], ...ek,
@@ -121,6 +122,22 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     expect(metin()).not.toContain('İkinci cümle aile sayfasında çizilmez')
     expect(metin()).toContain('Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)')
     expect(screen.getAllByText('Lineo ürünleri').length).toBeGreaterThan(0)
+  })
+
+  it('URN-410: seri makaleleri arası boşluk prototipteki 28 (bosluk-28), 24 değil; fark tablosu aralık yazar (Ø önekli tek değer değil)', () => {
+    ciz(aile(ICERIK))
+    const kap = document.querySelector('[data-aile-seri-makaleleri]') as HTMLElement
+    expect(kap.style.gap).toBe('var(--bosluk-28)')
+    const fark = document.getElementById('k-fark')?.textContent ?? ''
+    expect(fark).toContain('100–200')
+    expect(fark).not.toContain('Ø100')
+  })
+
+  it('URN-410: Ses bölümünün altında prototipteki 24 px boşluk durur (data-al-sesfark margin-bottom, Aile.dc.html:29)', () => {
+    ciz(aile(ICERIK))
+    const kart = document.querySelector('#k-ses [data-al-sesfark]') as HTMLElement | null
+    expect(kart).not.toBeNull()
+    expect(kart?.style.marginBottom).toBe('var(--bosluk-24)')
   })
 
   it('ses çubukları kartı: başlıktaki ölçüm mesafesi kademe satırından gelir (URN-341): 2 m, 3 m, boş (yalnız "Ø100", sabit "3 m, serbest alan" yok), karışık (kart yok)', () => {
