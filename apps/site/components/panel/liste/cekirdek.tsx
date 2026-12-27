@@ -3,13 +3,14 @@
 import { type ReactNode, useContext, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
-import { DataTable, type DataTableSatir, type DataTableSutun } from '@/components/ds/data/DataTable'
+import { DataTable, type DataTableSatir, type DataTableSutun, YanKap } from '@/components/ds/data/DataTable'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { RecordPeek } from '@/components/ds/erp/RecordPeek'
 import { DepoKapsamiBaglam, kapsamliAnahtar } from '@/components/ds/listing/DepoKapsami'
 import { FilterRail, type FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { ListToolbar, type ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { Pagination } from '@/components/ds/listing/Pagination'
+import { DurumCubuguBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { seciliKayitlar, secimiKoru, topluSonrasiSecim, type TopluSonuc } from '@/lib/panel/liste/secim'
 import { type GorunumKipi,gorunumOku, gorunumYaz, tarayiciDeposu } from '@/lib/panel/liste/tercih'
 import { type ListeDurumu, SAYFA_BOYUTU, type Sira } from '@/lib/panel/liste/tipler'
@@ -76,6 +77,15 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     durumYuvasi.yaz(durumYazisi)
     return () => durumYuvasi.yaz('')
   }, [durumBasligi, durumYuvasi, durumYazisi])
+  // TSR-304d `durumKabukta`: kabuk (PanelShell) durum çubuğunu verirse şerit onda çizilir (main dışında, ekran alt kenarında); verilmezse liste kendi şeridini çizer.
+  const kabukDurum = useContext(DurumCubuguBaglam)
+  const durumKabuktaYazilir = p.durumKabukta === true && kabukDurum !== null && !dar && p.altDurum !== false
+  useEffect(() => {
+    if (!durumKabuktaYazilir || kabukDurum === null) return undefined
+    kabukDurum.yaz(durumYazisi)
+    return () => kabukDurum.yaz('')
+  }, [durumKabuktaYazilir, kabukDurum, durumYazisi])
+  const ozelSeritYok = dar || p.altDurum === false || durumKabuktaYazilir
   const sakliGorunum = useSyncExternalStore(gorunumAbone, () => gorunumOku(tarayiciDeposu('local'), p.ad, kapsam), () => 'tablo' as GorunumKipi)
   const [gorunumSecim, setGorunumSecim] = useState<GorunumKipi | undefined>(undefined)
   /** Seçili ek görünüm (Pano, Takvim…); null: tablo/kart gövdesi. */
@@ -235,6 +245,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       : undefined
   // TSR-304b: `panelYerlesimi="rail-yanda"` (prototip Kullanıcılar): araç satırı DataTable'ın tablo sütununa, tablonun hemen üstüne ve süzgeç rayıyla aynı ızgara satırına girer (araç → tablo aralığı 0).
   // Telefonda ve tablo dışı gövdelerde (tabloYerine, govdeYerine, ozetGovdesi) 'ust-arac' kalır.
+  const ekSol = dar ? undefined : p.ekGorunumSolPanel // TSR-304c yuva 7: ek görünümün (Pano, Takvim) solundaki süzgeç sütunu
   const yanda = p.panelYerlesimi === 'rail-yanda' && !dar && p.tabloYerine === undefined && !(ekGorunum !== null && p.govdeYerine !== undefined) && p.ozetGovdesi === undefined
   const aracSatiri = (
       <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)', marginBottom: yanda ? undefined : p.aracAraligi === 'dar' ? 'calc(-1 * var(--bosluk-4))' : undefined /* TSR-304: araç satırı → tablo 16 (Talepler), varsayılan 20 */ }}>
@@ -248,6 +259,8 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             suzgecler={p.aracSuzgecleri}
             sutunDugme={p.ozetGovdesi === undefined}
             aracSonu={gorunumAnahtari}
+            sag={dar ? undefined : p.aracSag}
+            sutunSagda={p.sutunSagda === true}
             gorunumKaydet={p.gorunumKaydet !== false}
             sayiMetin={dar && p.altDurum !== false && p.telefonSayi !== 'yok' && !durumBasligi ? durumYazisi : undefined}
             aramaKutu={
@@ -282,7 +295,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       {p.tabloYerine !== undefined ? (
         p.tabloYerine
       ) : ekGorunum !== null && p.govdeYerine !== undefined ? (
-        p.govdeYerine(ekGorunum)
+        ekSol === undefined ? p.govdeYerine(ekGorunum) : <YanKap sol={ekSol}>{p.govdeYerine(ekGorunum)}</YanKap>
       ) : p.ozetGovdesi !== undefined ? (
         <div style={{ display: 'flex', gap: 'var(--bosluk-12)', alignItems: 'flex-start' }}>
           <FilterRail bloklar={rayBloklari} etiket={M('lk.suzgec')} />
@@ -321,7 +334,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           bos={p.bosSecimli?.({ suzgec: durum.suzgec, arama: durum.arama }) ?? (Object.keys(durum.suzgec).length > 0 || durum.arama !== '' ? (p.bosSuzgec ?? p.bos) : p.bos)}
           aramaVurgu={durum.arama === '' || p.aramaVurgusu === false ? undefined : durum.arama}
           bosEylem={
-            Object.keys(durum.suzgec).length > 0 || durum.arama !== ''
+            p.bosTemizle !== false && (Object.keys(durum.suzgec).length > 0 || durum.arama !== '')
               ? { ad: M('bl.suzgec-temizle'), onClick: suzgecleriTemizle, tur: 'cerceveli' }
               : p.bosEylem
           }
@@ -329,19 +342,21 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           toplam={p.tabloKalip?.toplam !== undefined && satirlar.length > 0 ? p.tabloKalip.toplam : undefined}
           solPanel={<FilterRail bloklar={rayBloklari} etiket={M('lk.suzgec')} />}
           ust={yanda ? aracSatiri : undefined}
+          sagPanel={dar ? undefined : p.sagPanel}
+          doldur={!dar && p.sagPanel !== undefined /* DataTable sağ paneli yalnız doldur kabında çizer (vh-tablo-alan) */}
           sayfaBoyutu={sayfaBoyutu}
           metin={metin}
           dil={p.dil === 'en' ? 'EN' : 'TR'}
         />
       )}
       {p.tumu === true || p.toplam <= sayfaBoyutu ? null : (
-        <div style={{ marginBottom: dar || p.altDurum === false ? undefined : 'var(--bosluk-20)' /* prototip: sayfalama ile alt şerit arası 40 (araya giren akış aralığı 20 + bu 20) */ }}>
+        <div style={{ marginBottom: ozelSeritYok ? undefined : 'var(--bosluk-20)' /* prototip: sayfalama ile alt şerit arası 40 (araya giren akış aralığı 20 + bu 20) */ }}>
           <Pagination toplam={p.toplam} boyut={sayfaBoyutu} sayfa={p.sayfa} onSayfa={(s) => degistir({ ...durum, sayfa: s })} kisa={dar} metin={metin} />
         </div>
       )}
       {/* Alt yapışkan durum şeridi (prototip, ölçüm 26 Aralık: tam genişlik, 32 yüksek, yan boşluk 24, kart zemini, üst ince çizgi, sayfa kaysa da altta): kayıt sayısı özeti.
           Telefonda şerit yoktur; sayı araç çubuğunda (`sayiMetin`). Yan boşluk eksi değerle sayfa boşluğunu aşar (`ListeSayfasi` yan boşluğu 24). */}
-      {dar || p.altDurum === false ? null : (
+      {ozelSeritYok ? null : (
         <div
           data-liste-durum=""
           data-gorunum={p.durumGorunumu === 'yazi' ? 'yazi' : undefined}

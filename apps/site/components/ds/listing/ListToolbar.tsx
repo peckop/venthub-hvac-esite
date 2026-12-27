@@ -54,6 +54,10 @@ export interface ListToolbarProps {
   gorunumYanda?: boolean
   /** TSR-304b: panel kipinde "Görünümü kaydet" düğmesi (ve telefondaki tek öğeli Diğer menüsü) çizilsin mi; varsayılan true. Kullanıcılar prototipinde yok. */
   gorunumKaydet?: boolean
+  /** TSR-304c yuva 2 (prototip Teklifler `aracSag`: Grupla · Önizleme): araç satırının en sağında, Sütunlar düğmesinden sonra çizilen öğe. Telefonda çizilmez. Verilmezse hiçbir şey çizilmez. */
+  sag?: React.ReactNode
+  /** TSR-304d: "Sütunlar" düğmesi yeni görünümde (G2) de satırın SAĞ kenarına yaslanır (prototip Kullanıcılar: yalnız Sütunlar var ve sağda). Varsayılan false (bugünkü yerleşim). */
+  sutunSagda?: boolean
   /** panel (liste kalıbı, TSR-263): süzgeç düğmelerinden sonra, "Görünümü kaydet" düğmesinden ÖNCE araç çubuğuna konan öğe (prototip: Tablo · Kart anahtarı bu satırdadır). Telefonda çizilmez. */
   aracSonu?: React.ReactNode
   /** Görünen model sayısı. */
@@ -183,7 +187,7 @@ function AramaKutu({ arama, T, kutuStil }: { arama: AramaKutuOz; T: Cevir; kutuS
   )
 }
 
-function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler, gorunumYanda = false, gorunumKaydet = true, aracSonu, sayiMetin, sutunDugme = false, metin, yeniGorunum, style }: ListToolbarProps) {
+function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler, gorunumYanda = false, gorunumKaydet = true, sag, sutunSagda = false, aracSonu, sayiMetin, sutunDugme = false, metin, yeniGorunum, style }: ListToolbarProps) {
   const OLM = React.useContext(OlcuBaglam) /* 11-30 OPS (B5): kabuk mobil (önizlemedeki mobil düğmesi) pencere genişliğinden önce gelir */
   const dar = React.useSyncExternalStore(boyutAbone, darOku, kapali), genis = React.useSyncExternalStore(boyutAbone, genisOku, kapali)
   const TEL = OLM || dar /* 11-30 OPS: telefonda tablo kart; Sütunlar işe yaramaz, Görünümü kaydet ⋯ içinde */
@@ -250,7 +254,8 @@ function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler,
         {(G2 || gorunumYanda) && yeni != null && (TEL || !G2) ? adKutusu({ flex: '1 1 100%' }) /* f-33: görünümler süzgeç sütunundayken ad kutusu düğmenin yerinde açılır */ : null}
         {!TEL && aracSonu != null ? aracSonu : null}
         {G2 && !TEL ? (yeni != null ? adKutusu({ flex: 'none', width: '160px' }) : gorunumKaydet ? kaydetDugmesi('auto') : null) : null /* 11-30 OPS (görsel 16): Görünümü kaydet sağda, Sütunlar'ın yanında; prototip: ikisi araç çubuğunun sağ kenarına yaslı (TSR-298, 1604) */}
-        {sutunDugme && !(G2 && TEL) ? <button type="button" aria-haspopup="dialog" data-lt-sutun="" onClick={(e) => { const r0 = e.currentTarget.getBoundingClientRect(); window.dispatchEvent(new CustomEvent('vh-sutun-ac', { detail: { x: r0.right - 260, y: r0.bottom + 4 } })) }} style={{ ...btn, marginLeft: DC && !G2 ? 'auto' : undefined, border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))' }}>{'⚙ ' + T('dt.sutunlar', 'Sütunlar')}</button> : null /* 11-30 OPS: düğme araç çubuğunda, tabloya olayla açtırır (DataTable sutunDisarda) */}
+        {sutunDugme && !(G2 && TEL) ? <button type="button" aria-haspopup="dialog" data-lt-sutun="" onClick={(e) => { const r0 = e.currentTarget.getBoundingClientRect(); window.dispatchEvent(new CustomEvent('vh-sutun-ac', { detail: { x: r0.right - 260, y: r0.bottom + 4 } })) }} style={{ ...btn, marginLeft: (DC && !G2) || sutunSagda ? 'auto' : undefined, border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))' }}>{'⚙ ' + T('dt.sutunlar', 'Sütunlar')}</button> : null /* 11-30 OPS: düğme araç çubuğunda, tabloya olayla açtırır (DataTable sutunDisarda) */}
+        {!TEL && sag != null ? sag : null}
       </div>
     </div>
   )

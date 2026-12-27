@@ -30,6 +30,10 @@ export interface ListeSayfasiProps {
   baslikEylem?: ReactNode
   /** Telefonda `baslikEylem` yerine çizilen eylemler (prototip: Ürünler'de telefonda "Yeni ürün" başlıkta değil alt gezinmedeki "+ Yeni"dedir). Verilmezse `baslikEylem`. */
   baslikEylemTelefon?: ReactNode
+  /** TSR-304c yuva 1 (prototip PanelShell `baslikEk`, Teklifler başlık sağ özeti): başlık satırında, eylem düğmelerinden önce çizilen özet (ör. durum payı çubuğu). Telefonda çizilmez; verilmezse hiçbir şey çizilmez. */
+  ozetBaslik?: ReactNode
+  /** TSR-304d: telefonda kayıt sayısı satırı başlık eylem düğmesinin ALTINA iner (prototip Kullanıcılar 375: "Kullanıcı davet et" düğmesinden sonra); varsayılan false (sayı alt yazının altında). */
+  durumSonda?: boolean
   /** Ana sayfa kırıntısı + telefon geri oku (prototip çizimi); verilmezse çizilmez. */
   kirinti?: ListeKirintisi
   /**
@@ -76,7 +80,7 @@ const BASLIK_YAZISI: CSSProperties = {
 /** `baslikBoyu="kucuk"`: prototip kabuğunun kırıntı ve H1 kuralı (`--size-h2`, satır 1,2; `tokens/panel.css` 107). */
 const KUCUK_BASLIK_SATIRI = 1.2
 
-export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kirinti, telefonUst = 'geri', baslikBoyu, depoKapsami, children }: ListeSayfasiProps) {
+export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, ozetBaslik, durumSonda = false, kirinti, telefonUst = 'geri', baslikBoyu, depoKapsami, children }: ListeSayfasiProps) {
   const dar = useDarEkran()
   const uygulamaCubugu = dar && telefonUst === 'uygulama'
   const kucukBaslik = !dar && (baslikBoyu ?? (telefonUst === 'uygulama' ? 'kucuk' : 'sayfa')) === 'kucuk'
@@ -84,6 +88,11 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kir
   // Telefonda kayıt sayısı alt yazının hemen altında (liste çekirdeği `durumYeri = 'baslik'` ile yazar); `useState` kurucusu kararlı kimlik verir.
   const [durumYazisi, setDurumYazisi] = useState('')
   const yuva = useMemo(() => ({ yaz: setDurumYazisi }), [])
+  const sayiEl = (
+    <p data-liste-durum-baslik="" style={{ flex: '1 1 100%', minWidth: 0, margin: 0, marginTop: durumSonda ? 0 : 'var(--bosluk-4)' /* sonda: dış satırın 4 aralığı yeter */, fontSize: 'var(--size-body)', lineHeight: 1.5, color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>
+      {durumYazisi}
+    </p>
+  )
   // Ölçüm (TSR-263, 26 Aralık; prototip PanelUrunler): başlık satırı y96 40 yüksek, taban hizalı; solda "Ana sayfa /" (başlıkla aynı yazı) + H1, sağda eylemler (alt boşluk 4).
   // Telefonda 44x44 ‹ geri oku (x6) ve H1 (x54, 24/700) tek satır. Yan boşluk masaüstünde 24, telefonda 16.
   return (
@@ -143,17 +152,15 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kir
             </div>
             {/* Telefonda kayıt sayısı (prototip PanelShell `durum`, ölçüm 26 Aralık TSR-304): ‹ okunun ve başlık bloğunun ALTINDA, sayfa soluna yaslı (x16), tam genişlik, alt yazının 4 px altında,
                 14/400, satır 1,5 (yükseklik 21), --text-body; masaüstünde alt yapışkan şeritte. Sol sütun dar ekranda sarar: ok + başlık bloğu üst satır, sayı kendi satırı. */}
-            {dar && durumYazisi !== '' ? (
-              <p data-liste-durum-baslik="" style={{ flex: '1 1 100%', minWidth: 0, margin: 0, marginTop: 'var(--bosluk-4)', fontSize: 'var(--size-body)', lineHeight: 1.5, color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>
-                {durumYazisi}
-              </p>
-            ) : null}
+            {dar && durumYazisi !== '' && !durumSonda ? sayiEl : null}
           </div>
+          {dar || ozetBaslik === undefined ? null : <div data-baslik-ozet="" style={{ flex: 'none', minWidth: 0, marginInlineStart: 'auto' }}>{ozetBaslik}</div>}
           {(dar ? (baslikEylemTelefon ?? baslikEylem) : baslikEylem) === undefined || (uygulamaCubugu && !eylemAcik) ? null : (
             <div data-baslik-eylem="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--bosluk-8)', paddingBottom: dar ? 0 : 'var(--bosluk-4)', marginInlineStart: 'auto' }}>
               {dar ? (baslikEylemTelefon ?? baslikEylem) : baslikEylem}
             </div>
           )}
+          {dar && durumYazisi !== '' && durumSonda ? sayiEl : null /* TSR-304d: sayı eylem düğmesinin ALTINDA (prototip Kullanıcılar 375) */}
         </div>
       </div>
       {children}

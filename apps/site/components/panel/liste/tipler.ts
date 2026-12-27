@@ -202,6 +202,15 @@ export interface ListeOrtak<T> {
   gorunumKaydet?: boolean
   /** Telefonda "N kayıt" yazısı (varsayılan `goster`: araç çubuğunda ya da `durumYeri="baslik"` ile başlıkta). `yok`: hiçbir yere yazılmaz (prototip 375'te yok); masaüstü alt durum çubuğu etkilenmez. */
   telefonSayi?: 'goster' | 'yok'
+  /** TSR-304d: "Sütunlar" düğmesi araç satırının SAĞ kenarında (`ListToolbar.sutunSagda`; prototip Kullanıcılar). Varsayılan false. */
+  sutunSagda?: boolean
+  /**
+   * TSR-304d: alt durum şeridini liste çizmez, metin kabuğun durum çubuğuna (`DurumCubuguBaglam`, PanelShell `data-panel-durum-cubugu`: main dışında, ekran alt kenarında) yazılır
+   * (prototip Talepler ve Kullanıcılar). Kabuk yoksa (bağlam null) şerit eskisi gibi listede çizilir. `durumGorunumu="yazi"` ile birlikte kullanılmaz. Varsayılan false.
+   */
+  durumKabukta?: boolean
+  /** TSR-304d: süzgeç ya da arama açıkken boş durumda "Süzgeçleri temizle" eylemi eklenir (varsayılan true); false: `bosEylem` olduğu gibi kalır. */
+  bosTemizle?: boolean
   /**
    * Süzgeç rayını (sol sütun) üreten blok listesini ekran düzenler (TSR-263, Satış isteği): kalıp önce kendi bloklarını üretir
    * (süzgeçler + gruplama/görünüm/indir), ekran bunları ekler, çıkarır ya da yeniden sıralar (ör. "Kayıtlı görünümler" bloğu).
@@ -212,6 +221,20 @@ export interface ListeOrtak<T> {
    * (verilmezse tablo/kart gövdesi kalır).
    */
   ekGorunumler?: readonly ListeEkGorunumu[]
+  /**
+   * Araç satırının en sağı (TSR-304c yuva 2; prototip Teklifler `aracSag`: Grupla · Önizleme düğmeleri), Sütunlar düğmesinden sonra. Verilmezse hiçbir şey çizilmez. Telefonda çizilmez.
+   */
+  aracSag?: ReactNode
+  /**
+   * Tablonun SAĞINDA sabit panel (TSR-304c yuva 3; prototip Teklifler: iç genişlik >= 1008 ve tercih açıkken çizilen önizleme paneli). `DataTable.sagPanel`e geçer;
+   * yalnız tablo/kart gövdesinde (ek görünümde ve telefonda çizilmez). Koşulu (genişlik, tercih) çağıran verir: verilmezse çizilmez.
+   */
+  sagPanel?: ReactNode
+  /**
+   * Ek görünümün (Pano, Takvim) gövdesinin SOLUNDA süzgeç sütunu (TSR-304c yuva 7; prototip Teklifler: Pano da aynı sol paneli kullanır). `govdeYerine` gövdesi tablo
+   * gövdesiyle aynı ızgarada (`.vh-liste-yan`) sağ sütuna girer. Telefonda çizilmez. Verilmezse gövde tam genişlik (bugünkü).
+   */
+  ekGorunumSolPanel?: ReactNode
   /** Ek görünüm seçiliyken tablonun yerine çizilen gövde (`kip` = ek görünüm kimliği). */
   govdeYerine?: (kip: string) => ReactNode
 }

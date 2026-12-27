@@ -401,12 +401,32 @@ describe('TO-9 / TO-10: karar kutusu yerleşimi ve kartı', () => {
     expect(baglanti).not.toMatch(/font-size/)
   })
 
-  it('STS-142: stil: karar bloğu aralıkları prototip ölçüsü (kart satırı ile kabul arası 0, düğme-not-PDF 13; istek ve imzalı blokları aralıksız)', () => {
+  it('STS-144: stil: karar bloğu prototip pt-kutu-blok > div (dikey, aralık 12 her blokta); kabul notu 13 alt boşluklu; blok aralığını geri alan eksi kenar boşluğu ve data-bolum istisnası yok', () => {
     const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
-    expect(/\.to-blok\[data-bolum\] \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/gap: 0;/)
-    expect(/\.to-kabul-grup \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/gap: calc\(var\(--bosluk-12\) \+ var\(--bosluk-2\) \/ 2\);/)
-    expect(/\.to-kart-satir \+ \.to-kabul-grup \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/margin-top: calc\(var\(--bosluk-12\) \* -1\);/)
-    expect(/\.to-kabul-grup \+ \.to-dugme-ikincil \{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/margin-top: calc\(var\(--bosluk-2\) \/ 2\);/)
+    const blok = /\.to-blok \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(blok).toMatch(/flex-direction: column;/)
+    expect(blok).toMatch(/gap: var\(--bosluk-12\);/)
+    expect(css).not.toMatch(/\.to-blok\[data-bolum\]/)
+    expect(css).not.toMatch(/margin-top: calc\(var\(--bosluk-12\) \* -1\)/)
+    expect(css).not.toMatch(/\.to-kabul-grup \+ \.to-dugme-ikincil/)
+    const grup = /\.to-kabul-grup \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(grup).toMatch(/gap: calc\(var\(--bosluk-12\) \+ var\(--bosluk-2\) \/ 2\);/)
+    expect(grup).toMatch(/padding-bottom: calc\(var\(--bosluk-12\) \+ var\(--bosluk-2\) \/ 2\);/)
+  })
+
+  it('STS-144: stil: ikincil düğme prototip pt-ikincil-dugme gibi satır içi flex, yatay ve dikey ortalı', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    const dugme = /\.to-dugme \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(dugme).toMatch(/display: inline-flex;/)
+    expect(dugme).toMatch(/align-items: center;/)
+    expect(dugme).toMatch(/justify-content: center;/)
+  })
+
+  it('STS-144: belge kutusunun altında boşluk yok: kutu yüksekliği kâğıda bırakılır (height auto) ve alt iç boşluk verilmez', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    const belge = /\.to-belge \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(belge).toMatch(/height: auto;/)
+    expect(belge).not.toMatch(/padding|margin|min-height/)
   })
 
   it('STS-142: stil: açık kabul formu alanları aralıksız, notlar 13 kenar boşluklu; tüketici onayları aralıksız', () => {
