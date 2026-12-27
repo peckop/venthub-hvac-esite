@@ -20,7 +20,8 @@ import type { AlanHatasi } from '@/lib/panel/urunler/yazma-tipleri'
 
 import type { UrunKartiMetni } from './kart-metin'
 import { KapaliKume } from './kapali-alan'
-import { alanIzgarasi, dl, KapaliAlan, kutu, Satir, TIRE } from './kart-sekmeleri'
+import { HenuzDugmesi } from './henuz-dugmesi'
+import { dl, KapaliAlan, kutu, Satir, TIRE } from './kart-sekmeleri'
 import { YeniSeriBlogu } from './kart-sekme-govdeleri'
 import type { OlcumEk } from './olcum-ek'
 
@@ -445,15 +446,6 @@ export function SatisFormu(p: FormSekmesiProps) {
   )
 }
 
-/** Arka ucu olmayan düğme: yerinde, pasif (D-4, D-7). */
-function Pasif({ ad, metin }: { ad: string; metin: UrunKartiMetni }) {
-  return (
-    <Button tur="cerceveli" disabled aria-disabled="true" title={metin['pu.henuz-acik-degil'] ?? ''}>
-      {ad}
-    </Button>
-  )
-}
-
 /**
  * Merkezi katalog satırının görünen değeri (şablon urun-mantik.js:154): güç (`_w` sonekli anahtar, sözlükte birim yok) 1000 ve üstündeyse bir ondalığa yuvarlanıp kW (6000 → "6 kW", 1500 → "1,5 kW"),
  * altındaysa W; doğru → "Var"; kalanı değer ve birim. Sitenin sözlüğünde `bicim` alanı yok: güç `_w` sonekinden anlaşılır. Yalnız bu kartın biçimidir (ortak yardımcı değişmedi).
@@ -515,13 +507,15 @@ export function TeknikFormu(p: TeknikFormuProps) {
             {M('pk.teknik-ham-not')}
           </p>
         )}
-        <Card>{satirlar.length === 0 ? <p style={{ margin: 0 }}>{M('pk.teknik-yok')}</p> : <SpecGrid liste satirlar={salt} />}</Card>
+        <Card>{satirlar.length === 0 ? <p style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M('pk.teknik-yok')}</p> : <SpecGrid liste satirlar={salt} />}</Card>
       </section>
     )
   }
+  // Şablon (PanelUrun.dc.html:30-31, T-1..T-67): bölüm başlığı + alt yazı (`pk.teknik-alt`), tek kart; kart içinde grup başlığı (overline) ve altında SARILAN alan satırı (aralık 16 × 20),
+  // her alan sabit genişlikli kapta (sayı `--alan-tutar`, metin `--alan-metin`), etiket yanda; en altta "+ Özellik ekle". Tür seçilmemişse (yeni ürün) tek satır `pk.tur-yok`.
   return (
-    <section style={kutu} aria-label={M('pk.teknik')}>
-      <SectionHeading baslik={M('pk.teknik')} />
+    <section style={satisKutusu} aria-label={M('pk.teknik')} data-bolum="teknik">
+      <SectionHeading baslik={M('pk.teknik')} alt={M('pk.teknik-alt')} />
       {!gizli ? null : (
         <p role="note" data-not="ham-anahtar" style={{ margin: 0 }}>
           {M('pk.teknik-ham-not')}
@@ -533,14 +527,14 @@ export function TeknikFormu(p: TeknikFormuProps) {
         </p>
       )}
       <Card>
-        {satirlar.length === 0 ? (
-          <p style={{ margin: 0 }}>{M('pk.teknik-yok')}</p>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)', minWidth: 0 }}>
-            {gruplar.map((g) => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)', minWidth: 0 }}>
+          {satirlar.length === 0 ? (
+            <p style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M(kart === null ? 'pk.tur-yok' : 'pk.teknik-yok')}</p>
+          ) : (
+            gruplar.map((g) => (
               <div key={g.kod ?? 'diger'} data-teknik-grup={g.kod ?? 'diger'} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)', minWidth: 0 }}>
                 <span style={{ fontSize: 'var(--size-overline)', letterSpacing: 'var(--track-overline)', fontWeight: 'var(--weight-overline)', textTransform: 'uppercase', color: 'hsl(var(--text-body))' }}>{g.ad}</span>
-                <div style={duzenle ? alanIzgarasi : { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', minWidth: 0 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-16) var(--bosluk-20)', minWidth: 0 }}>
                   {g.satirlar.map((gs) => {
                     const s = satirHaritasi.get(gs.anahtar)
                     if (s === undefined) return null
@@ -549,7 +543,7 @@ export function TeknikFormu(p: TeknikFormuProps) {
                     const yazilabilir = duzenle && tur !== 'salt'
                     const hata = hataMetni(hatalar[`teknik.${s.anahtar}`], metin)
                     return (
-                      <div key={s.anahtar} data-teknik={s.anahtar} data-yazilabilir={yazilabilir ? 'true' : 'false'} style={{ minWidth: 0 }}>
+                      <div key={s.anahtar} data-teknik={s.anahtar} data-yazilabilir={yazilabilir ? 'true' : 'false'} style={{ flex: 'none', maxWidth: '100%', width: tur === 'sayi' || tur === 'sayi-birim' ? 'var(--alan-tutar)' : 'var(--alan-metin)', minWidth: 0 }}>
                         {!yazilabilir ? (
                           <dl style={{ ...dl, gap: 0 }}>
                             <Satir ad={gs.ad} alan={`teknik.${s.anahtar}`} kaynak={kaynak}>
@@ -581,19 +575,19 @@ export function TeknikFormu(p: TeknikFormuProps) {
                   })}
                 </div>
               </div>
-            ))}
+            ))
+          )}
+          {/* UK-10: "Ek özellikler" (Özellik + Değer satırları, her satırda Kaldır) için kayıt yolu yok (RPC bilinmeyen teknik anahtarı 23514 ile reddeder): satır çizilmez; "+ Özellik ekle" şablondaki
+              yerinde (aynı kartın sonunda) ve basınca "Henüz açık değil" der. */}
+          <div data-bolum="ek-ozellik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+            <div style={{ display: 'flex' }}>
+              <HenuzDugmesi tur="sade" yazi={M('pu.henuz-acik-degil')}>
+                {M('pk.oz-ekle')}
+              </HenuzDugmesi>
+            </div>
           </div>
-        )}
+        </div>
       </Card>
-      {/* UK-10: "Ek özellikler" (ad + değer satırı) için kayıt yolu yok (RPC bilinmeyen teknik anahtarı 23514 ile reddeder): yerinde, pasif. */}
-      <section style={kutu} aria-label={M('pk.oz-ekle')} data-bolum="ek-ozellik">
-        <Card>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-            <Pasif ad={M('pk.oz-ekle')} metin={metin} />
-            <span style={{ fontSize: 'var(--size-body-small)' }}>{M('pu.henuz-acik-degil')}</span>
-          </div>
-        </Card>
-      </section>
     </section>
   )
 }

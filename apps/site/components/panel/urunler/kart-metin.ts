@@ -60,6 +60,8 @@ export const KART_ANAHTARLARI = [
   'pk.o-satis', 'pk.o-alis', 'pk.o-marj', 'pk.td-ekle', 'pk.il-ipucu', 'tk.sa-urun', 'pk.tedarik-bos', 'pk.tedarik-alt', 'pk.agac-alt', 'pk.ag-ekle', 'pk.ag-miktar',
   // "+ Yeni seri" bloğu (X1) ve "+ Yeni marka" alanı (X2): hepsi üretilmiş sözlükte hazır
   'pu.ek-seri-ad', 'pu.ek-tur-sec', 'pu.marka', 'pu.istege', 'pk.marka-sec', 'pk.marka-ad', 'pk.talep-not', 'pk.seri-ac', 'pk.seri-ac-not', 'pk.kapak', 'pu.ek-foto-dugme',
+  // Teknik (T-2, TY-3) ve Görseller ve belgeler (B-6, B-11, B-12..B-14, B-26, B-28) şablon metinleri: hepsi üretilmiş sözlükte hazır
+  'pk.teknik-alt', 'pk.tur-yok', 'pk.ana-foto', 'pk.gorsel-dugme', 'pu.ek-foto-ac', 'kt.yukari', 'kt.asagi', 'kt.kaldir', 'pk.belge-dugme', 'pk.belge-not',
 ] as const
 
 /** Prototipte karşılığı olmayan anahtarlar (sözlüğe girene dek). TR ve EN anahtar kümeleri eşittir (test). */

@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
+import { OrderRow } from '@/components/ds/data/OrderRow'
 import { RecordSummary } from '@/components/ds/erp/RecordSummary'
 import { FileField } from '@/components/ds/form/FileField'
 import { SelectField } from '@/components/ds/form/SelectField'
@@ -54,22 +54,14 @@ function PasifDugme({ ad, metin }: { ad: string; metin: UrunKartiMetni }) {
   )
 }
 
-/** Bölüm: h2 başlık (16/700, kayıt gövdesi jetonları) + isteğe bağlı alt yazı + kart. */
-function Bolum({ baslik, alt, children }: { baslik: string; alt?: string; children: ReactNode }) {
-  return (
-    <section style={kutu} aria-label={baslik}>
-      <SectionHeading baslik={baslik} />
-      {alt === undefined ? null : <p style={{ margin: 0, fontSize: 'var(--size-caption)' }}>{alt}</p>}
-      <Card>
-        <div style={kutu}>{children}</div>
-      </Card>
-    </section>
-  )
-}
+/** Bölümler arası boşluk: şablon `--kayit-bolum-ara` (Görseller ile Belgeler arası 20, B-15 ile B-22). */
+const bolumlerKutusu = { display: 'flex', flexDirection: 'column', gap: 'var(--kayit-bolum-ara, var(--bosluk-20))', minWidth: 0 } as const
 
 /**
- * UK-11 (VB-10, VB-11, EV-3, EV-4): Görseller ve belgeler. Okunan fotoğraflar küçük resim ızgarası olarak gösterilir (şablon `gorselSalt`); fotoğraf ekleme ve belge yazma yolu yok:
- * düğmeler yerinde pasif. Görsel okunamadıysa ızgara çizilmez (yanlış "fotoğraf yok" denmez).
+ * UK-11 (VB-10, VB-11, EV-3, EV-4): Görseller ve belgeler. Kendi ürününde şablon sırası (PanelUrun.dc.html:32-33, 36-37; B-1..B-38): Görseller bölümü (başlık + alt yazı, kart: Fotoğraf ekle dosya alanı +
+ * sıralı satırlar: sıra no, 64×48 küçük resim, ilk satırda "Ana fotoğraf", ↑ ↓ Kaldır), Belgeler bölümü (başlık + alt yazı, kart: Belge ekle dosya alanı + belge satırları). Fotoğraf ekleme, sıralama, kaldırma ve
+ * belge yazma yolu yok: dosya alanları KAPALI, düğmeler basınca "Henüz açık değil" der (↑ ilk satırda, ↓ son satırda şablondaki gibi devre dışı). Belge için okuma yolu yok: satır çizilmez.
+ * Görsel okunamadıysa liste çizilmez (yanlış "fotoğraf yok" denmez).
  */
 export function GorselSekmesi({ metin, gorsel = { durum: 'bos' }, ad = '', merkezi = false }: Ortak & { gorsel?: KartGorselOkuma; ad?: string; merkezi?: boolean }) {
   const gorseller = gorsel.durum === 'tamam' ? gorsel.gorseller : []
@@ -104,25 +96,50 @@ export function GorselSekmesi({ metin, gorsel = { durum: 'bos' }, ad = '', merke
       </div>
     )
   }
+  const HAD = M(metin, 'pu.henuz-acik-degil')
   return (
-    <div style={kutu} data-sekme-yok="">
-      <Bolum baslik={M(metin, 'pk.gorseller')} alt={M(metin, 'pk.gorsel-alt')}>
-        {izgara}
-        <div>
-          <PasifDugme ad={M(metin, 'pk.gorsel-ekle')} metin={metin} />
-        </div>
-        <p data-henuz-acik="" style={{ margin: 0 }}>
-          {M(metin, 'pu.henuz-acik-degil')}
-        </p>
-      </Bolum>
-      <Bolum baslik={M(metin, 'pk.belgeler')} alt={M(metin, 'pk.belge-alt')}>
-        <div>
-          <PasifDugme ad={M(metin, 'pk.belge-ekle')} metin={metin} />
-        </div>
-        <p data-henuz-acik="" style={{ margin: 0 }}>
-          {M(metin, 'pu.henuz-acik-degil')}
-        </p>
-      </Bolum>
+    <div style={bolumlerKutusu} data-sekme-yok="">
+      <section style={bolumKutusu} aria-label={M(metin, 'pk.gorseller')} data-bolum="gorsel">
+        <SectionHeading baslik={M(metin, 'pk.gorseller')} alt={M(metin, 'pk.gorsel-alt')} />
+        <Card>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+            <KapaliKume metin={metin}>
+              <FileField baslik={M(metin, 'pk.gorsel-ekle')} dugme={M(metin, 'pk.gorsel-dugme')} aciklama={M(metin, 'pu.ek-foto-ac')} />
+            </KapaliKume>
+            {gorseller.length === 0 ? null : (
+              <ol data-gorsel-liste="" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column' }}>
+                {gorseller.map((g, i) => (
+                  <OrderRow key={`${i}-${g.adres}`} no={i + 1}>
+                    <span style={{ flex: 'none', display: 'grid', placeItems: 'center', width: 'var(--bosluk-64)', height: 'var(--bosluk-48)', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-subtle))', overflow: 'hidden' }}>
+                      <img src={g.adres} alt={g.altTr ?? g.altEn ?? ad} width={64} height={48} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                    </span>
+                    <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{i === 0 ? M(metin, 'pk.ana-foto') : ''}</span>
+                    <HenuzDugmesi tur="sade" yazi={HAD} disabled={i === 0} etiket={M(metin, 'kt.yukari')}>
+                      ↑
+                    </HenuzDugmesi>
+                    <HenuzDugmesi tur="sade" yazi={HAD} disabled={i === gorseller.length - 1} etiket={M(metin, 'kt.asagi')}>
+                      ↓
+                    </HenuzDugmesi>
+                    <HenuzDugmesi tur="sil" yazi={HAD} etiket={M(metin, 'kt.kaldir')}>
+                      {M(metin, 'kt.kaldir')}
+                    </HenuzDugmesi>
+                  </OrderRow>
+                ))}
+              </ol>
+            )}
+          </div>
+        </Card>
+      </section>
+      <section style={bolumKutusu} aria-label={M(metin, 'pk.belgeler')} data-bolum="belge">
+        <SectionHeading baslik={M(metin, 'pk.belgeler')} alt={M(metin, 'pk.belge-alt')} />
+        <Card>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+            <KapaliKume metin={metin}>
+              <FileField baslik={M(metin, 'pk.belge-ekle')} dugme={M(metin, 'pk.belge-dugme')} aciklama={M(metin, 'pk.belge-not')} />
+            </KapaliKume>
+          </div>
+        </Card>
+      </section>
     </div>
   )
 }

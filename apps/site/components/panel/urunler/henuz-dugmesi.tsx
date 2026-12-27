@@ -6,13 +6,26 @@ import { Button } from '@/components/ds/button/Button'
 import { ToastBaglam } from '@/components/ds/shell/KiyasBaglam'
 
 /**
- * Arka ucu henüz olmayan eylem (İçe aktar, Dışa aktar): prototipteki gibi ETKİN görünür; basınca panelin ortak
- * "Henüz açık değil" bildirimi çıkar (kabuk `KabukTost`). Bildirim bağlamı yoksa (kabuk dışı) sessiz kalır.
+ * Arka ucu henüz olmayan eylem (İçe aktar, Dışa aktar, + Özellik ekle, Sıra okları, Kaldır): prototipteki gibi ETKİN görünür; basınca panelin ortak
+ * "Henüz açık değil" bildirimi çıkar (kabuk `KabukTost`). Bildirim bağlamı yoksa (kabuk dışı) sessiz kalır. `disabled`: şablonun kendi durumu (ilk satırın ↑, son satırın ↓).
  */
-export function HenuzDugmesi({ tur = 'cerceveli', yazi, children }: { tur?: 'cerceveli' | 'ana'; yazi: string; children: ReactNode }) {
+export function HenuzDugmesi({
+  tur = 'cerceveli',
+  yazi,
+  children,
+  disabled = false,
+  etiket,
+}: {
+  tur?: 'cerceveli' | 'ana' | 'sade' | 'sil'
+  yazi: string
+  children: ReactNode
+  disabled?: boolean
+  /** Görünür metni olmayan ya da simge düğmesinde ekran okuyucu adı (şablon `aria-label`). */
+  etiket?: string
+}) {
   const tost = useContext(ToastBaglam)
   return (
-    <Button tur={tur} onClick={() => tost?.goster({ metin: yazi })}>
+    <Button tur={tur} disabled={disabled} aria-label={etiket} onClick={() => tost?.goster({ metin: yazi })}>
       {children}
     </Button>
   )

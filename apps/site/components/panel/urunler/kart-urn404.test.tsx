@@ -612,7 +612,7 @@ describe('UK-10 Teknik sekmesi', () => {
     expect((kaydet.mock.calls[0] as unknown[])[2]).toEqual({ teknik: { debi: [1500.5, 'm3/h'] } })
   })
 
-  it('sözlük okunamadıysa hiçbir değer adsız çizilmez: not yazılır, grup ve satır yok; Ek özellikler pasif ve "Henüz açık değil"', () => {
+  it('sözlük okunamadıysa hiçbir değer adsız çizilmez: not yazılır, grup ve satır yok; "+ Özellik ekle" yerinde, basınca "Henüz açık değil" bildirimi', () => {
     ciz(kart(), {}, { sozluk: null })
     sekme('Teknik')
     expect(document.querySelector('[data-not="ham-anahtar"]')).not.toBeNull()
@@ -620,8 +620,35 @@ describe('UK-10 Teknik sekmesi', () => {
     expect(document.querySelector('[data-teknik]')).toBeNull()
     expect(document.body.textContent).not.toMatch(/\bdebi\b|ozel_x/)
     const ek = document.querySelector('[data-bolum="ek-ozellik"]') as HTMLElement
-    expect((within(ek).getByRole('button', { name: '+ Özellik ekle' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(ek.textContent).toContain(HAD)
+    expect(ek.textContent).not.toContain(HAD)
+    fireEvent.click(within(ek).getByRole('button', { name: '+ Özellik ekle' }))
+    expect(tostGoster).toHaveBeenCalledWith({ metin: HAD })
+  })
+
+  it('şablon sırası (T-1..T-5, T-66): başlık + alt yazı, TEK kart; kartta grup başlığı, sarılan alan satırı (16 × 20), sayı alanı --alan-tutar kabında, "+ Özellik ekle" aynı kartın sonunda', () => {
+    ciz(kart(), {}, { sozluk })
+    sekme('Teknik')
+    const bolum = document.querySelector('[data-bolum="teknik"]') as HTMLElement
+    expect(bolum.querySelector('h2')?.textContent).toBe('Teknik değerler')
+    expect(bolum.textContent).toContain('Alanlar ürün türüne göre gelir.')
+    expect(bolum.style.gap).toBe('var(--bosluk-14)')
+    const grup = bolum.querySelector('[data-teknik-grup="performans"]') as HTMLElement
+    const satir = grup.lastElementChild as HTMLElement
+    expect([satir.style.flexWrap, satir.style.gap]).toEqual(['wrap', 'var(--bosluk-16) var(--bosluk-20)'])
+    const kap = grup.querySelector('[data-teknik="debi"]') as HTMLElement
+    expect([kap.style.flex, kap.style.width]).toEqual(['0 0 auto', 'var(--alan-tutar)'])
+    const ek = bolum.querySelector('[data-bolum="ek-ozellik"]') as HTMLElement
+    expect(ek.parentElement).toBe(grup.parentElement) // aynı kart gövdesi: ayrı bir bölüm kartı değil
+    expect(Boolean(grup.compareDocumentPosition(ek) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+  })
+
+  it('yeni üründe (tür seçilmedi) tek satır "Önce seri ya da tür seçin; alanlar türe göre açılır." (TY-3) ve "+ Özellik ekle" (TY-4)', () => {
+    ciz(null)
+    sekme('Teknik')
+    const bolum = document.querySelector('[data-bolum="teknik"]') as HTMLElement
+    expect(bolum.textContent).toContain('Önce seri ya da tür seçin; alanlar türe göre açılır.')
+    expect(bolum.textContent).not.toContain('katalogda teknik değer girilmemiş')
+    expect(within(bolum).getByRole('button', { name: '+ Özellik ekle' })).toBeTruthy()
   })
 })
 
@@ -683,7 +710,7 @@ describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
     for (const k of blok.querySelectorAll<HTMLInputElement>('input, textarea')) expect(k.matches(':disabled'), k.getAttribute('aria-label') ?? k.type).toBe(true)
     fireEvent.click(blok.querySelector('[data-henuz-bas]') as HTMLElement)
     expect(within(blok).getAllByRole('status').some((e) => e.textContent === HAD)).toBe(true)
-    // "+ Yeni marka": marka adı, katalog notu ve devre dışı talep düğmesi blokta görünür.
+    // "+ Yeni marka": marka adı, katalog notu ve devre dışı talep düğmesi blokta görünür (blok kapalıyken marka düğmesi bloğu da açar).
     fireEvent.click(dugmeler[1] as HTMLElement)
     expect(within(blok).getByLabelText(/Yeni marka adı/)).toBeTruthy()
     expect(blok.textContent).toContain('VentHub bu markayı merkezi kataloğa eklerse')
@@ -837,10 +864,42 @@ describe('sekme gövdeleri (UK-11, UK-14, UK-15, UK-16, UK-23, UK-24)', () => {
   it('Görseller sekmesi okunan fotoğrafları gösterir (şablon `gorselSalt`); okunamadıysa ızgara çizilmez', () => {
     const g = (n: number) => ({ adres: `https://medya.venthub.com.tr/model/fan-${n}.jpg`, altTr: `Fan ${n}`, altEn: null })
     render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" gorsel={{ durum: 'tamam', gorseller: [g(1), g(2)] }} />)
-    expect(document.querySelectorAll('[data-gorsel-izgara] img')).toHaveLength(2)
+    expect(document.querySelectorAll('[data-gorsel-liste] img')).toHaveLength(2)
     cleanup()
     render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" gorsel={{ durum: 'olculemedi' }} />)
-    expect(document.querySelector('[data-gorsel-izgara]')).toBeNull()
+    expect(document.querySelector('[data-gorsel-liste]')).toBeNull()
+  })
+
+  it('Görseller (kendi ürünü, B-1..B-23): Fotoğraf ekle alanı kapalı; sıralı satırlar (sıra no, ilk satırda "Ana fotoğraf", ↑ ilk satırda ve ↓ son satırda devre dışı); Belgeler bölümü Görsellerden 20 sonra; düğmeler basınca "Henüz açık değil" der', () => {
+    const goster = vi.fn()
+    const g = (n: number) => ({ adres: `https://medya.venthub.com.tr/model/fan-${n}.jpg`, altTr: `Fan ${n}`, altEn: null })
+    render(
+      <ToastBaglam.Provider value={{ goster }}>
+        <GorselSekmesi metin={metin} dil="tr" ad="Fan" gorsel={{ durum: 'tamam', gorseller: [g(1), g(2)] }} />
+      </ToastBaglam.Provider>,
+    )
+    const kok = document.querySelector('[data-sekme-yok]') as HTMLElement
+    expect(kok.style.gap).toBe('var(--kayit-bolum-ara, var(--bosluk-20))')
+    const basliklar = [...kok.querySelectorAll('h2')].map((h) => h.textContent)
+    expect(basliklar).toEqual(['Görseller', 'Belgeler'])
+    expect(kok.textContent).toContain('İlk fotoğraf kartlarda ve listede görünür. Sırayı oklarla değiştirin.')
+    expect(kok.textContent).toContain('JPG ya da PNG; beyaz ya da şeffaf zemin.')
+    expect(kok.textContent).toContain('Teknik föy, CE belgesi, sertifika ya da kılavuz.')
+    expect(screen.getByText('Fotoğraf seç')).toBeTruthy()
+    expect(screen.getByText('PDF seç')).toBeTruthy()
+    for (const girdi of kok.querySelectorAll<HTMLInputElement>('input[type="file"]')) expect(girdi.matches(':disabled')).toBe(true)
+    const satirlar = [...document.querySelectorAll('[data-gorsel-liste] > li')] as HTMLElement[]
+    expect(satirlar.map((s) => s.firstElementChild?.textContent)).toEqual(['1', '2'])
+    expect(satirlar[0]?.textContent).toContain('Ana fotoğraf')
+    expect(satirlar[1]?.textContent).not.toContain('Ana fotoğraf')
+    const yukari = (s: HTMLElement) => within(s).getByRole('button', { name: 'Yukarı' }) as HTMLButtonElement
+    const asagi = (s: HTMLElement) => within(s).getByRole('button', { name: 'Aşağı' }) as HTMLButtonElement
+    expect([yukari(satirlar[0] as HTMLElement).disabled, asagi(satirlar[0] as HTMLElement).disabled]).toEqual([true, false])
+    expect([yukari(satirlar[1] as HTMLElement).disabled, asagi(satirlar[1] as HTMLElement).disabled]).toEqual([false, true])
+    fireEvent.click(asagi(satirlar[0] as HTMLElement))
+    fireEvent.click(within(satirlar[1] as HTMLElement).getByRole('button', { name: 'Kaldır' }))
+    expect(goster).toHaveBeenCalledTimes(2)
+    expect(goster).toHaveBeenCalledWith({ metin: HAD })
   })
 
   it('Tedarik özeti: satış fiyatı okunur, alış fiyatı ve marj "–" (şablon); "Henüz açık değil" yalnız Tedarikçi ekle\'ye basınca bildirim olur', () => {
