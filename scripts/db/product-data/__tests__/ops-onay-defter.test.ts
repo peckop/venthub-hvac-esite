@@ -512,6 +512,26 @@ describe('ARC-463 · sesli asistanın ("Claude (voice):") kendi cümlesi geri al
     kur([onay()], [insan('803 evet'), insan(`<voice-call-talk>\n${ic}\n</voice-call-talk>`, T2)])
     expect(sor().izin).toBe(false)
   })
+  it.each([
+    ['numaralı geri alma', '803 yazma'],
+    ['numaralı itiraz', '803 hayır'],
+    ['asistan satırından hemen sonra gelen etiketsiz soru', '803 evet mi?'],
+  ])('SIKILASTIRMA: asistan etiketli satırından sonra BOŞ SATIRSIZ etiketsiz insan satırı (%s) gizlenmez → onay düşer', (_ad, devam) => {
+    kur([onay(), sesliSatir(`Claude (voice): ${ASISTAN}\n${devam}`)], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it('SIKILASTIRMA: yalnız asistan etiketli satır atılır; numara anan asistan cümlesi yine onayı düşürmez', () => {
+    kur([onay(), sesliSatir(`User (voice): selam\nClaude (voice): ${ASISTAN}`)], [insan('803 evet')])
+    expect(sor().izin).toBe(true)
+  })
+  it('SIKILASTIRMA: yalın "hayır" (numarasız) onaydan sonra transkriptte onayı düşürür', () => {
+    kur([onay()], [insan('803 evet'), insan('hayır', T2)])
+    expect(sor().izin).toBe(false)
+  })
+  it('SAHTE ROL: defter satırı rol OPS yazsa da transkriptte insan onayı yoksa onay üretmez', () => {
+    kur([satirDefter({ rol: 'OPS', soz: '803 evet' })], [insan('başka bir konu')])
+    expect(sor().izin).toBe(false)
+  })
   it('SINIR: OPS dışı pencere satırında asistan sözünden sonra klavye metni (etiketsiz) gizlenmez: numaralı ve numarasız', () => {
     kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'User (voice): selam\nClaude (voice): anladım\n803 hakkında bir sorum var' })], [insan('803 evet')])
     expect(sor().izin).toBe(false)
