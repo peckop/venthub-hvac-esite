@@ -33,72 +33,25 @@ export interface SozlukDuzeltmesi {
   readonly kart: string
 }
 
-const MUHASEBE_EFATURA_IPTAL =
-  'Muhasebe kuralı: kural-notlari/banka-ekstre-ve-efatura-iptal-2026-12-11.md §4 ve Muhasebe doğrulaması 11.12.2026 (GİB e-Fatura İptal, İhtar/İtiraz Bildirim Kılavuzu V1.2 s.5 ve s.7, yayım 03.01.2025, erişim 11.12.2026; e-Arşiv İptal Kılavuzu V1.1 s.9)'
-
 const MUHASEBE_EFATURA_IPTAL_EK =
   'Muhasebe kuralı: kural-notlari/banka-ekstre-ve-efatura-iptal-2026-12-11.md §5 ve Muhasebe doğrulaması 11.12.2026 (e-Arşiv Kılavuzu V1.1 s.5 ve s.9; e-Fatura Kılavuzu V1.2 s.5-6, yayım 03.01.2025, erişim 11.12.2026; defter B-18, B-23, B-29)'
 
 export const DUZELTMELER = {
-  // Portaldan iptal yalnız Temel ve Hal senaryolarında ve e-Arşiv'de vardır; 8 gün alıcıya iletim tarihinden işler
-  // (kılavuz "iletilme tarihinden itibaren" der; "iletim günü sayılmaz" kılavuzda yazılı değil, yazılmaz).
-  // Prototipteki "Düzeltme iade faturasıyla yapılır" cümlesi resmî metinde yok, kaldırıldı.
-  'tk.h-iptal-sure': {
-    kaynak: {
-      tr: 'Fatura alıcıya iletileli 8 günden çok oldu; iptal edilemez. Düzeltme iade faturasıyla yapılır.',
-      en: 'More than 8 days since the invoice was delivered to the buyer; it cannot be cancelled. Correct it with a return invoice.',
-    },
-    deger: {
-      tr: 'Fatura alıcıya iletileli 8 günden çok oldu; iptal süresi geçti. Süre, alıcıya iletim tarihinden başlar (Temel ve Hal senaryosu, e-Arşiv).',
-      en: 'More than 8 days have passed since the invoice was delivered to the buyer; the cancellation period is over. The period runs from the date of delivery to the buyer (Basic and Hal scenarios, e-Archive).',
-    },
-    yasak: { tr: ['iade fatura', 'sonraki gün'], en: ['return invoice', 'credit note', 'day after delivery'] },
-    dayanak: MUHASEBE_EFATURA_IPTAL,
-    kart: 'ALT-275',
-  },
-  // Ticari senaryoda portal iptali yoktur; iptal, alıcının 8 gün içindeki ret yanıtıyla olur (V1.2 s.5).
-  // "İptal edilemez" yazılmaz.
-  // e-Arşiv'de süre dolunca sistemden iptal yok (doğru); "düzeltme iade faturasıyla" kaynakta yok. Süre sonrası
-  // düzeltme yolu mali müşavire sorulacak; yanıt gelene dek panel yol göstermez (§5 "Açık").
-  'eb.sure-bitti-earsiv': {
-    kaynak: {
-      tr: 'Süre doldu: iptal edilemez; düzeltme iade faturasıyla.',
-      en: 'Period ended: cannot be cancelled; correct with a credit note.',
-    },
-    deger: {
-      tr: 'Süre doldu: bu e-Arşiv fatura sistemden iptal edilemez; düzeltme yolunu mali müşavirinizle belirleyin.',
-      en: 'Period ended: this e-Archive invoice can no longer be cancelled in the system; determine the correction route with your accountant.',
-    },
-    yasak: { tr: ['iade fatura'], en: ['return invoice', 'credit note'] },
-    dayanak: MUHASEBE_EFATURA_IPTAL_EK,
-    kart: 'ALT-275',
-  },
+  // ALT-479 (27 Aralık): prototip güncel bölmesi `tk.h-iptal-sure`, `eb.sure-bitti-earsiv` ve `ga.n-gib8` için Muhasebe düzeltmesini
+  // kaynağında taşıyor (metin bayt bayt aynı); bu üç satır kaynak düzeldiği için katmandan silindi (kural: katman zamanla boşalır).
   // İade faturasını alıcı düzenler, yalnız mal iadesinde; IADE tipi TICARIFATURA profilinde reddedilir.
+  // ALT-479: prototip bu anahtarı yeniden yazdı (internet satışı / gider pusulası ayrımı); Muhasebe metni yeni kaynağa göre değerlendirene dek
+  // mevcut düzeltilmiş metin korunur (görünen yazı değişmedi). Karar OPS → Muhasebe.
   'ga.n-iade': {
     kaynak: {
-      tr: 'Kesilmiş e-Belge değişmez; iade faturasıyla düzeltilir',
-      en: 'Issued e-Document cannot change; corrected with a return invoice',
+      tr: 'Malı geri gönderen müşteri KDV mükellefiyse iade faturasını o düzenler, siz alış olarak kaydedersiniz; nihai tüketiciyse siz gider pusulası düzenlersiniz (internet satışında e-Arşiv faturasının iade bölümü doldurulmuşsa o belge yeter).',
+      en: 'If the customer returning the goods is VAT-registered, they issue the return invoice and you record it as a purchase; if they are a final consumer, you issue an expense voucher (for an internet sale, a filled-in return section on the e-Archive invoice is enough).',
     },
     deger: {
       tr: 'Kesilmiş e-Belge değiştirilemez; mal iadesi varsa iade faturasını alıcı düzenler, başka bir düzeltme için mali müşavirinize danışın.',
       en: 'An issued e-Document cannot be changed; if goods are returned, the buyer issues the return invoice; for any other correction, consult your accountant.',
     },
     yasak: { tr: ['iade faturasıyla düzeltilir'], en: ['corrected with a return invoice'] },
-    dayanak: MUHASEBE_EFATURA_IPTAL_EK,
-    kart: 'ALT-275',
-  },
-  // İptal talebi Temel ve Hal senaryosunda GİB portalından; e-Arşiv'de entegratörlü satıcı portaldan değil İptal Raporu
-  // ile (entegratörden) iptal eder (e-Arşiv İptal Kılavuzu V1.1 s.9). Ticari senaryo ayrı anahtardadır.
-  'ga.n-gib8': {
-    kaynak: {
-      tr: "İletimden 8 gün geçmedi: alıcıyla GİB'de iptal de mümkün",
-      en: 'Within 8 days of delivery: cancellation at GİB with the buyer is also possible',
-    },
-    deger: {
-      tr: "İletimden 8 gün geçmedi: iptal talebi açılabilir (Temel ve Hal senaryosunda GİB portalından; e-Arşiv'de portaldan ya da entegratörden).",
-      en: 'Within 8 days of delivery: a cancellation request can be filed (Basic and Hal scenarios: through the GİB portal; e-Archive: through the portal or the integrator).',
-    },
-    yasak: { tr: ["GİB'de iptal de mümkün", 'ticari'], en: ['cancellation at GİB with the buyer', 'commercial'] },
     dayanak: MUHASEBE_EFATURA_IPTAL_EK,
     kart: 'ALT-275',
   },
@@ -144,6 +97,15 @@ export const DUZELTMELER = {
     yasak: { tr: ['kaydedince'], en: ['once saved'] },
     dayanak: 'Yazma yolu açık değilken söz verilmez; OPS isteği 25.12.2026',
     kart: 'TSR-263',
+  },
+  // ALT-479: prototip artık `sy.oldu-kupon`u "{k} kaydedildi." diye taşıyor (kupon kodu yer tutucusu); kupon ekranı (`kuponlar/metin-dilden.ts`) bu
+  // anahtarı düz metin olarak veriyor ve {k}'yi doldurmuyor, ekranda "{k} kaydedildi." çıkardı. Çağıran yer tutucuyu doldurana (Satış) dek önceki metin korunur.
+  'sy.oldu-kupon': {
+    kaynak: { tr: '{k} kaydedildi.', en: '{k} saved.' },
+    deger: { tr: 'Kupon kaydedildi.', en: 'Coupon saved.' },
+    yasak: { tr: ['{k}'], en: ['{k}'] },
+    dayanak: 'Çağıran yer tutucuyu doldurmuyor (app/[lang]/(panel)/panel/kuponlar/metin-dilden.ts:106); görünen metin değişmesin diye korundu',
+    kart: 'ALT-479',
   },
 } as const satisfies Readonly<Record<string, SozlukDuzeltmesi>>
 
