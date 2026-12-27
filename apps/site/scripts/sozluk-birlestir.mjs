@@ -65,6 +65,8 @@ export const SERVIS_ANAHTARLARI = Object.freeze([
   'ik.dizin-alt',
   'ik.dizin-not',
   'ma.yetki-firma-not',
+  // ALT-477: ürün kartı Barkod alanı "?" yardımı (prototipte yd.barkod; servis, stok, satis, cari kopyalarında aynı metin)
+  'yd.barkod',
 ])
 
 /** Ham kaynak nesnesinden yalnız verilen ADLI anahtarları alır; adlı anahtar kaynakta yoksa hata verir (yeni nesne döner). */

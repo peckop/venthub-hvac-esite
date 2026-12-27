@@ -44,7 +44,8 @@ const KUTU: CSSProperties = {
 const GRUP: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }
 const CIPLER: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }
 const BASLIK_SATIRI: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)' }
-const ETIKET: CSSProperties = { fontSize: 'var(--size-caption)', fontWeight: 600, lineHeight: 1.3, color: 'hsl(var(--text-body))' }
+/* URN-410: prototipte (Arama.dc satır 11) satır yüksekliği yazılı değil ("normal": 17 px başlık 21,7, 14 px etiket 17,5); 1,3 kapı 1,7 px uzatıyordu. */
+const ETIKET: CSSProperties = { fontSize: 'var(--size-caption)', fontWeight: 600, color: 'hsl(var(--text-body))' }
 const SAYI: CSSProperties = { fontWeight: 400, fontVariantNumeric: 'tabular-nums' }
 // AR-11: masaüstü Temizle düğmesi 98×48 (çip 77×36 idi): boy `--dugme-boy`, yan dolgu 24 (yazı 49 + 48 ≈ 97).
 const TEMIZLE: CSSProperties = { height: 'var(--dugme-boy)', padding: '0 var(--bosluk-24)' }
@@ -88,7 +89,7 @@ export function FiltrePaneli({
       <div role="group" aria-label={metin['ds.filtrele']} className="hidden md:flex" style={KUTU} data-arama-filtre="">
         <div style={BASLIK_SATIRI}>
           {/* Prototip `Arama.dc` (satır 18, 84): grup etiketi span; başlık ağacına h2 eklenmez. */}
-          <span style={{ fontSize: 'var(--size-editorial)', fontWeight: 600, lineHeight: 1.3 }}>{metin['ds.filtrele']}</span>
+          <span style={{ fontSize: 'var(--size-editorial)', fontWeight: 600 }}>{metin['ds.filtrele']}</span>
           {temizleAdresi === null ? null : (
             <Chip onClick={git(temizleAdresi)} style={TEMIZLE} data-arama-temizle="">
               {metin['t.temizle']}

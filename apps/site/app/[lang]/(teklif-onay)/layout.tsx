@@ -26,9 +26,12 @@ export default async function TeklifOnayDuzeni({ children, params }: { children:
   const politikaHref = bant.adresler?.cerez
   return (
     <MobilSaglayici mobil={mobil}>
-      {children}
-      <div data-teklif-onay-alt="" className="md:hidden">
-        <SiteAltBant bant={bant} sekmeCubugu={false} />
+      {/* STS-144: prototip zemini (`--surface-page`) ekranın tamamını boyar; ana kök yalnız içeriğin yüksekliği kadardır. */}
+      <div data-teklif-onay-zemin="">
+        {children}
+        <div data-teklif-onay-alt="" className="md:hidden">
+          <SiteAltBant bant={bant} sekmeCubugu={false} />
+        </div>
       </div>
       <CerezBandi metin={cerezMetniDilden(lang)} {...(politikaHref !== undefined ? { politikaHref } : {})} />
     </MobilSaglayici>

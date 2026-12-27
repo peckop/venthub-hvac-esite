@@ -1,0 +1,14 @@
+/*
+ * Model sayfası telefon bölüm kuralı (URN-410; prototip `tokens/olcu.css:146-149` `[data-olcu="mobil"] [data-bolum-kart]`).
+ * Her bölüm üstte ve altta `--space-card` iç boşluk alır, bölüm içindeki paragraflar gövde boyunda (16 / satır 1,55) dizilir; masaüstü (17 / 27,2) değişmez.
+ * Teknik ve ses bölümlerinin sonunda prototipte boş bir paragraf akışta durur (gap = `--bolum-ic`); bu bölümler `data-ek-alt` taşır, alt dolgu o payı ekler.
+ * Satır içi alt dolgu (masaüstü payı) telefonda aynı değere iner, bu yüzden `!important`.
+ * Beyaz bant: kart zemini, kenardan kenara taşma (`--space-page-mobile`), üst/alt `--cizgi-ince` çizgi, iç kartların düzleşmesi (`data-ic-kart`) ve içindeki tablonun kenar taşması.
+ * Yalnız model sayfasının sütunundaki üst düzey bölümler (iç `data-bolum` blokları, ör. Ölçüler alt bloğu, dolgu almaz).
+ * Satır içi <style> yerine dosyada: jsdom'da belgede kural olunca her öğe sorgusu stili yeniden eşler (model-govdesi testi 54 sn ↔ 365 sn).
+ */
+[data-olcu="mobil"] main[data-tur="urun"] [data-bolum-sutun]>section[data-bolum]{background:hsl(var(--surface-card))!important;border:0!important;border-top:var(--cizgi-ince) solid hsl(var(--border-hairline))!important;border-bottom:var(--cizgi-ince) solid hsl(var(--border-hairline))!important;border-radius:0!important;width:calc(100% + 2 * var(--space-page-mobile))!important;max-width:none!important;margin-inline:calc(-1 * var(--space-page-mobile))!important;padding:var(--space-card) var(--space-page-mobile)!important;box-sizing:border-box!important}
+[data-olcu="mobil"] main[data-tur="urun"] [data-bolum-sutun]>section[data-bolum][data-ek-alt]{padding-bottom:calc(var(--space-card) + var(--bolum-ic))!important}
+[data-olcu="mobil"] main[data-tur="urun"] [data-bolum-sutun]>section[data-bolum] [data-ic-kart],[data-olcu="mobil"] main[data-tur="urun"] [data-bolum-sutun]>section[data-bolum] [data-kart]:has(>[data-sinir]){border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+[data-olcu="mobil"] main[data-tur="urun"] [data-bolum-sutun]>section[data-bolum] [data-ic-kart] [data-vh-tablo-kay]{margin-inline:calc(-1 * var(--space-page-mobile))}
+[data-olcu="mobil"] main[data-tur="urun"] [data-bolum-sutun]>section[data-bolum] p{font-size:var(--size-body)!important;line-height:1.55!important;max-width:none!important}
