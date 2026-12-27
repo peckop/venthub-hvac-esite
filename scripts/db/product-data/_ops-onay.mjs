@@ -210,7 +210,9 @@ function sistemBloklariniAt(metin) {
  * Sınır: klavyeyle harness etiketinin kendisi yazılırsa blok gerçek sayılır; bu yalnız yazanın kendi geri almasını gizler (ajan insan girdisi üretemez).
  */
 const ASISTAN_AYRACI = 'Claude (voice):'
-const KONUSMACI_AYRACI = /^(?:User|Claude) \(voice\):/
+const KONUSMACI_AYRACI = /^\s*(?:User|Claude) \(voice\):/
+const AYRAC_IZI = /\(voice\)/i
+const SATIR_SONU = /\r\n|\r|\n/
 export function asistanSesliniAt(ham, defterMi = false) {
   let m = String(ham)
   const AC = '<voice-call-talk>'
@@ -223,23 +225,27 @@ export function asistanSesliniAt(ham, defterMi = false) {
       if (a < 0) break
       const k = m.indexOf(KAPA, a + AC.length)
       if (k < 0) break // kapanmamış blok: olduğu gibi kalır (sıkı yön)
-      const ic = m.slice(a + AC.length, k)
-      const satirlar = ic.trim().split('\n')
-      // tek konuşmacılı asistan bloğu: ilk satır asistan ayracı, başka satır konuşmacı ayracıyla başlamaz, iç içe blok yok
-      const tekAsistan = satirlar[0].startsWith(ASISTAN_AYRACI) && !ic.includes(AC) && satirlar.slice(1).every((x) => !KONUSMACI_AYRACI.test(x))
-      out += m.slice(i, tekAsistan ? a : k + KAPA.length)
+      const ic = m.slice(a + AC.length, k).trim()
+      // tek konuşmacılı asistan bloğu: ilk ayraç asistan, gövdede (satır ortası, girintili, başka etiket dahil) başka "(voice)" izi ve iç içe blok yok
+      const tekAsistan = ic.startsWith(ASISTAN_AYRACI) && !ic.includes(AC) && !AYRAC_IZI.test(ic.slice(ASISTAN_AYRACI.length))
+      out += tekAsistan ? m.slice(i, a) + '\n' : m.slice(i, k + KAPA.length) // silinen bloğun iki yanı bitişmesin
       i = k + KAPA.length
     }
     m = out + m.slice(i)
   }
-  if (defterMi && KONUSMACI_AYRACI.test(m.trimStart())) {
+  if (defterMi && KONUSMACI_AYRACI.test(m)) {
     const tut = []
     let asistan = false
-    for (const x of m.trimStart().split('\n')) {
-      if (KONUSMACI_AYRACI.test(x)) asistan = x.startsWith(ASISTAN_AYRACI)
+    let belirsiz = false
+    for (const x of m.trimStart().split(SATIR_SONU)) {
+      if (KONUSMACI_AYRACI.test(x)) {
+        asistan = x.trimStart().startsWith(ASISTAN_AYRACI)
+        if (asistan && AYRAC_IZI.test(x.slice(x.indexOf(ASISTAN_AYRACI) + ASISTAN_AYRACI.length))) belirsiz = true
+      } else if (asistan && x.trim() === '') asistan = false // boş satır asistan bölümünü bitirir: sonrası etiketsiz insan yazısı olabilir
+      else if (asistan && AYRAC_IZI.test(x)) belirsiz = true
       if (!asistan) tut.push(x)
     }
-    m = tut.join('\n')
+    if (!belirsiz) m = tut.join('\n')
   }
   return m
 }
@@ -454,11 +460,11 @@ function defterAdaylari(isNo, simdi, defterDosya) {
     const anar = k.no === isNo || (Array.isArray(k.nolar) && k.nolar.includes(isNo))
     // geri alma cevap alanına DEĞİL ham söze de bakar (sözü yazan kanca cevabı sınıflayamamış olabilir): numarayı anan temiz-olmayan her satır
     if (anar && typeof k.cevap === 'string' && k.cevap && !OLUMLU.has(k.cevap)) olumsuz.push(t)
-    else if (katla(k.soz).includes(isNo) && geriAlmaMi(k.soz, isNo, true)) olumsuz.push(t)
+    else if (katla(k.soz).includes(isNo) && geriAlmaMi(k.soz, isNo, String(k.rol || '').toUpperCase() === 'OPS')) olumsuz.push(t) // etiketsiz defter bölmesi yalnız OPS satırında (başka pencerede klavye metni asistan sözünün ardına gelebilir)
     // numarasız durdurma sözü de düşürür (ARC-435). ARC-438: OPS penceresinin sözü transkriptte KÖKENLE (human) okunur; defterde köken yok ve gözcü/periyodik
     // istemler de "Recep sözü" gibi yazılıyor (ölçüm: son 30 günde numarasız durdurmaya takılan otomatik satırın büyük kısmı rol OPS), bu yüzden defter yolu
     // yalnız OPS OLARAK TANINMAYAN satırların sözünü sayar (rol boş/bilinmiyorsa FAIL-CLOSED: sayılır, güvenlik taraması bulgusu).
-    else if (String(k.rol || '').toUpperCase() !== 'OPS' && numarasizGeriAlma(k.soz, true)) olumsuz.push(t)
+    else if (String(k.rol || '').toUpperCase() !== 'OPS' && numarasizGeriAlma(k.soz)) olumsuz.push(t)
     // ARC-437: aday seçimi defterin no/nolar/cevap alanlarına DEĞİL sözün kendi ayrıştırmasına bağlı (kanca "813, 815 ve 816 evet" gibi biçimlerde yalnız birini
     // ya da hiçbirini alana yazar); asıl kanıt yine transkripttir.
     if (String(k.rol || '').toUpperCase() !== 'OPS' || SESLI_IZ.test(k.soz) || !yaziliOnayMetni(k.soz, isNo)) continue
