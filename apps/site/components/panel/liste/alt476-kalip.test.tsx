@@ -374,6 +374,24 @@ describe('Kullanıcılar ve Talepler kalıp seçenekleri (TSR-304d)', () => {
     expect((ust(b.container).querySelector('[data-lt-sutun]') as HTMLElement).style.marginLeft).toBe('')
   })
 
+  it('sutunSagda üç yerleşimde de (ust-arac, rail-yanda, eski görünüm): Sütunlar sağ uca yaslanır, araç satırı tam genişlik kalır (arama kabı max 300)', () => {
+    const sutun = (c: HTMLElement): HTMLElement => ust(c).querySelector('[data-lt-sutun]') as HTMLElement
+    for (const gorsel of ['2', undefined]) {
+      for (const yer of ['ust-arac', 'rail-yanda'] as const) {
+        if (gorsel === undefined) delete document.documentElement.dataset.gorsel
+        else document.documentElement.dataset.gorsel = gorsel
+        const r = render(<IstemciListe {...ortak} kayitlar={uret(4)} sutunSagda panelYerlesimi={yer} gorunumKaydet={false} />)
+        expect(sutun(r.container).style.marginLeft).toBe('auto')
+        // Araç satırı ile Sütunlar arasında genişlemeyi engelleyen sabit genişlik yok: araç kabı esner, arama kabı tavanı kolon-kart.
+        const arac = ust(r.container).querySelector('[data-liste-arac]') as HTMLElement
+        expect((arac.firstElementChild as HTMLElement).contains(sutun(r.container))).toBe(true)
+        expect(arac.querySelector('input')?.closest('label')?.style.maxWidth ?? 'var(--kolon-kart)').toBe('var(--kolon-kart)')
+        r.unmount()
+      }
+    }
+    delete document.documentElement.dataset.gorsel
+  })
+
   it('durumKabukta: kabuk durum çubuğu varsa metin oraya yazılır ve liste şeridi çizmez; kabuk yoksa ya da seçenek yoksa şerit listede kalır', () => {
     const yaz = vi.fn()
     const kabuk = (ic: React.ReactNode) => render(<DurumCubuguBaglam.Provider value={{ yaz }}>{ic}</DurumCubuguBaglam.Provider>)
