@@ -1014,7 +1014,7 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
       expect(dugme?.style.minHeight, id + ' düğme satır içi min-height').toBe('var(--kontrol-56)')
     }
     expect(kural).toContain('main[data-tur="urun"] [data-ic-kart] thead th{height:var(--kontrol-56);box-sizing:border-box}')
-    expect(kural).toContain('main[data-tur="urun"] [data-ic-kart] thead th>button{min-height:0!important}')
+    expect(kural).toContain('main[data-tur="urun"] [data-ic-kart] thead th>button{min-height:calc(var(--kontrol-56) - var(--cizgi-kalin))!important}')
   })
 
   it('URN-410 madde 4: Ölçüler notu başlıkla aynı satırda (prototip `ek`, tek satır; `alt` ikinci satıra düşüyordu)', () => {

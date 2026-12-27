@@ -14,4 +14,4 @@
 [data-olcu="mobil"] main[data-tur="urun"] [data-bolum-sutun]>section[data-bolum] p{font-size:var(--size-body)!important;line-height:1.55!important;max-width:none!important}
 /* Tablo üst başlığı (Ses ve Teknik özellikler; masaüstü ve telefon): prototipte sütun düğmesi 56 px kutu (alt çizgi İÇİNDE), tasarım sisteminde çizgi hücrede düğmenin DIŞINDA; başlık 56 + 2 = 58 oluyordu (ölçüm 1366: Ses +1,7, Teknik +1,6). Hücre 56 sabit (border-box), düğme içerikten yükselir; ikisi de prototiple aynı 56 verir (ds/CompareTable'a dokunulmaz, düğmenin satır içi min-height'ı için !important). */
 main[data-tur="urun"] [data-ic-kart] thead th{height:var(--kontrol-56);box-sizing:border-box}
-main[data-tur="urun"] [data-ic-kart] thead th>button{min-height:0!important}
+main[data-tur="urun"] [data-ic-kart] thead th>button{min-height:calc(var(--kontrol-56) - var(--cizgi-kalin))!important}
