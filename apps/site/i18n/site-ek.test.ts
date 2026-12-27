@@ -135,9 +135,9 @@ const TEKLIF_ONAY_EKTE = ['teklifOnay.satis-sorumlusu', 'teklifOnay.kalem-1', 't
 /** Sepet ve ödeme metinleri (URN-353, SE-10; `sp.fiyat*` üçü TSR-266'da üretilmiş sözlüğe geçti): kullanım yeri `components/sepet` (`components/sepet/metin.test.ts` öksüzlüğü ölçer). */
 const SEPET_EKTE = ['odeme.henuz-acik-degil', 'odeme.gonderim-hata-baslik', 'odeme.gonderim-hata', 'odeme.gonderim-belirsiz-baslik', 'odeme.gonderim-belirsiz'] as const
 /** Ürün kartı sayfa metni (TASARIM, #3740): kullanım yeri `components/panel/urunler` (kart-metin.ts; geçici tablo bu anahtarlar gelince silindi). */
-const PK_EKTE = ['pk.kod-degistir', 'pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz', 'pk.yeni-henuz',
+const PK_EKTE = ['pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz', 'pk.yeni-henuz',
   'pk.h-gecersiz', 'pk.h-genel', 'pk.kayit-ag', 'pk.eski-surum', 'pk.degisikliklerim', 'pk.degisikliklerim-not', 'pk.yok-artik',
-  'pk.seri-yok', 'pk.kod-ac', 'pk.madde-ac', 'pk.kaydediliyor', 'pk.teknik-salt'] as const
+  'pk.seri-yok', 'pk.kaydediliyor', 'pk.teknik-salt'] as const
 /** DS `SecimKaydi`'nin (TSR-119) siteye özgü üç anahtarı; kullanım yeri DS bileşeninin `SECIM_KAYDI_ANAHTARLARI` listesidir. */
 /** Panel › Ayarlar › Firma bilgileri (TSR-256): components/panel/ayar (firma-metin.ts) kullanır. */
 const FB_EKTE = ['fb.okunamadi', 'fb.yetkisiz', 'fb.gecersiz', 'fb.eski', 'fb.kayit-ag', 'fb.kayit-hata', 'fb.kayit-yetkisiz'] as const

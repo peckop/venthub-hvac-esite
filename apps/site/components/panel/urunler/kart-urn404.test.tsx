@@ -626,9 +626,18 @@ describe('UK-10 Teknik sekmesi', () => {
 })
 
 describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
-  it('kayıtlı ürün: Tür satırı seri türünden (EN dilinde EN ad); Tip ve Lojistik bölümleri alanlarıyla "Henüz açık değil"', () => {
+  it('kayıtlı ürün: Temel bilgilerde yalnız şablondaki üç alan (Seri, Model adı, Model kodu) + ek satır; Tür ve Marka satırı yok; Tip ve Lojistik bölümleri alanlarıyla "Henüz açık değil"', () => {
     ciz(kart())
-    expect(document.querySelector('[data-alan="tur"]')?.textContent).toContain('Duvar fanı')
+    // Şablon G-3..G-8: Seri ve Model kodu girdi görünümünde ama KAPALI (güncellemede değişmez); Tür ve Marka şablonda kayıtlı ürünün Temel bilgilerinde yoktur.
+    expect(document.querySelector('[data-alan="tur"]')).toBeNull()
+    expect(document.querySelector('[data-alan="marka"]')).toBeNull()
+    expect(document.querySelector('[data-alan="sku"]')).toBeNull()
+    const seri = document.querySelector('[data-alan="aile_id"] input') as HTMLInputElement
+    const kod = document.querySelector('[data-alan="model_kodu"] input') as HTMLInputElement
+    expect([seri.value, seri.disabled]).toEqual(['Lineo', true])
+    expect([kod.value, kod.disabled]).toEqual(['MK-1', true])
+    expect(document.querySelector('[data-alan="model_kodu"]')?.textContent).toContain('Benzersiz olmalı. Excel aktarımında satırı bu kod eşler.')
+    expect(screen.queryByRole('button', { name: /Kodu değiştir/ })).toBeNull()
     // Alanlar GİRDİ görünümündedir ama yazma yolu olmadığından KAPALI ve "Henüz açık değil" yazar.
     const tip = document.querySelector('[data-bolum="tip"]') as HTMLElement
     const kapaliKutular = (kok: HTMLElement): HTMLInputElement[] => [...kok.querySelectorAll<HTMLInputElement>('[data-alan-kapali] input')]
@@ -657,10 +666,7 @@ describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
     for (const ad of ['GTİP', 'Menşei', 'Ağırlık', 'Koli içi', 'Barkod']) expect(within(loj).getAllByLabelText(new RegExp(`^${ad}`)).length, ad).toBeGreaterThan(0)
   })
 
-  it('tür yoksa "–"; yeni üründe "+ Yeni seri" ve "+ Yeni marka" pasif, yerinde (marka talebi yalnız yeni marka akışının içindedir, ayrı düğme yok)', () => {
-    ciz(kart({ turAdTr: null, turAdEn: null }))
-    expect(document.querySelector('[data-alan="tur"]')?.textContent).toContain('–')
-    cleanup()
+  it('yeni üründe "+ Yeni seri" ve "+ Yeni marka" pasif, yerinde (marka talebi yalnız yeni marka akışının içindedir, ayrı düğme yok); şablon alanlarının altında ek satırdır', () => {
     ciz(null)
     const yeniSeri = document.querySelector('[data-yeni-seri-marka]') as HTMLElement
     const dugmeler = within(yeniSeri).getAllByRole('button') as HTMLButtonElement[]
@@ -890,5 +896,100 @@ describe('URN-404 1/5 ortak kabuk (TASARIM listesi 0.2, 9.1): ölçülen değerl
     const kutular = document.querySelectorAll<HTMLElement>('[data-ozet-kutu]')
     expect(kutular[0]?.style.borderRadius).toBe('var(--radius-kart)')
     expect(kutular[1]?.style.borderRadius).toBe('var(--radius-dugme)')
+  })
+})
+
+describe('URN-404 2/5 Genel sekmesi gövdesi (TASARIM listesi bölüm 1: G-1..G-53, GM, GY; 9.2)', () => {
+  const stil = (el: Element | null): string => el?.getAttribute('style') ?? ''
+  const bolum = (ad: string): HTMLElement => document.querySelector(`section[aria-label="${ad}"]`) as HTMLElement
+  const sira = (a: Element, b: Element): boolean => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  const alan = (ad: string): HTMLElement => document.querySelector(`[data-alan="${ad}"]`) as HTMLElement
+
+  it('Temel bilgiler: Seri tam satır, Model adı + Model kodu iki sütunlu ızgarada (aralık 16); EN ad ve Durum şablon alanlarının ALTINDA ek satır', () => {
+    ciz(kart())
+    const kartEl = bolum('Temel bilgiler')
+    const izgara = alan('ad_tr').parentElement as HTMLElement
+    expect(stil(izgara)).toContain('repeat(auto-fit, minmax(min(100%, var(--kolon-dar)), 1fr))')
+    expect(izgara.style.gap).toBe('var(--bosluk-16)')
+    expect(alan('model_kodu').parentElement).toBe(izgara)
+    const ek = kartEl.querySelector('[data-ek-satir]') as HTMLElement
+    expect(alan('ad_en').parentElement).toBe(ek)
+    expect(alan('durum').parentElement).toBe(ek)
+    expect(sira(alan('aile_id'), izgara)).toBe(true)
+    expect(sira(izgara, ek)).toBe(true)
+    expect((alan('aile_id').parentElement as HTMLElement).style.gap).toBe('var(--bosluk-16)')
+    expect(alan('ad_tr').querySelector('label')?.textContent).toContain('Model adı')
+    expect(alan('ad_tr').querySelector('label')?.textContent).not.toContain('· TR')
+    expect(alan('ad_en').querySelector('label')?.textContent).toContain('Model adı · İngilizce')
+  })
+
+  it('yeni ürün: Model adı + Model kodu aynı ızgarada; kod açıklaması şablon metni (G-8); "+ Yeni seri/marka" ek satırın altında; "Satırda görünecek kod" yok', () => {
+    ciz(null)
+    const izgara = alan('ad_tr').parentElement as HTMLElement
+    expect(alan('sku').parentElement).toBe(izgara)
+    expect(alan('sku').textContent).toContain('Benzersiz olmalı. Excel aktarımında satırı bu kod eşler.')
+    expect(sira(alan('aile_id'), izgara)).toBe(true)
+    const ek = document.querySelector('[data-ek-satir]') as HTMLElement
+    expect(sira(izgara, ek)).toBe(true)
+    expect(sira(ek, document.querySelector('[data-yeni-seri-marka]') as HTMLElement)).toBe(true)
+    expect(document.body.textContent).not.toContain('Satırda görünecek kod')
+  })
+
+  it('Ürün tipi: Ürün tipi, Faturalama ve not TEK sarılan satırda, hizası alta; kutular --ayar-kontrol, not esner ve alt boşluğu 12 (G-12..G-17)', () => {
+    ciz(kart())
+    const satir = bolum('Ürün tipi').querySelector('[data-alan-kapali]')?.parentElement?.parentElement as HTMLElement
+    expect(satir.style.flexWrap).toBe('wrap')
+    expect(satir.style.alignItems).toBe('flex-end')
+    expect(satir.style.gap).toBe('var(--bosluk-8) var(--bosluk-20)')
+    expect(satir.querySelectorAll('[data-alan-kapali]')).toHaveLength(2)
+    const kutular = [...satir.children].slice(0, 2)
+    for (const k of kutular) expect(stil(k)).toContain('--ayar-kontrol')
+    const not = satir.querySelector('p') as HTMLElement
+    expect(not.textContent).toBe('Sevk edilir; irsaliyeye girer.')
+    expect(not.style.paddingBottom).toBe('var(--bosluk-12)')
+    expect(sira(kutular[1] as Element, not)).toBe(true)
+  })
+
+  it('Lojistik: şablon ızgarası (auto-fill, max(min(100%,180), (100% - 3*16)/4)), aralık --form-aralik × 16, hizası alta; dokuz alan şablon sırasıyla (9.2)', () => {
+    ciz(kart())
+    const izgara = bolum('Lojistik').querySelector('[data-alan-kapali]')?.parentElement as HTMLElement
+    expect(stil(izgara)).toContain('repeat(auto-fill, minmax(max(min(100%, calc(var(--kolon-kutu) + var(--bosluk-20))), calc((100% - 3 * var(--bosluk-16)) / 4)), 1fr))')
+    expect(izgara.style.gap).toBe('var(--form-aralik) var(--bosluk-16)')
+    expect(izgara.style.alignItems).toBe('end')
+    const etiketler = [...izgara.querySelectorAll('[data-alan-kapali] label')].map((l) => l.textContent ?? '')
+    const beklenen = ['Satış birimi', 'GTİP', 'Menşei', 'Ağırlık', 'En', 'Boy', 'Yükseklik', 'Koli içi', 'Barkod']
+    expect(etiketler).toHaveLength(9)
+    beklenen.forEach((ad, i) => expect(etiketler[i], ad).toContain(ad))
+  })
+
+  it('Açıklama: Kısa tanıtım, Öne çıkanlar ("Her satır bir madde."), EN kısa tanıtım ek satır en sonda; kart içi aralık 16 (G-48..G-53)', () => {
+    ciz(kart())
+    const kisa = alan('kisa_aciklama_tr')
+    const madde = alan('ekstra')
+    const en = alan('kisa_aciklama_en')
+    expect(kisa.querySelector('label')?.textContent).toContain('Kısa tanıtım')
+    expect(kisa.querySelector('label')?.textContent).not.toContain('· TR')
+    expect(madde.textContent).toContain('Her satır bir madde.')
+    expect(sira(kisa, madde)).toBe(true)
+    expect(sira(madde, en)).toBe(true)
+    expect(en.querySelector('label')?.textContent).toContain('Kısa tanıtım · İngilizce')
+    expect((kisa.parentElement as HTMLElement).style.gap).toBe('var(--bosluk-16)')
+    expect(bolum('Açıklama').textContent).not.toContain('Her satıra bir madde yazın')
+  })
+
+  it('merkezi katalog ürünü (GM): not + Seri, Tür, Marka özeti; Ürün tipi ve Lojistik aynı bölümler', () => {
+    ciz(kart({ kaynak: 'unopim', markaAd: 'AVenS' }), {}, { kaynak: 'unopim' })
+    expect(bolum('Temel bilgiler').textContent).toContain('VentHub kataloğundan gelir')
+    expect([...document.querySelectorAll('[data-ozet-liste] [data-alan]')].map((e) => e.getAttribute('data-alan'))).toEqual(['aile_id', 'tur', 'marka'])
+    expect(document.querySelector('[data-alan="ad_tr"]')).toBeNull()
+    expect(bolum('Ürün tipi')).toBeTruthy()
+    expect(bolum('Lojistik')).toBeTruthy()
+  })
+
+  it('yeni üründe komut şeridi: Kaydet ve Föyden doldur (PDF) çizilir (karar 5)', () => {
+    ciz(null)
+    const satir = document.querySelector('[data-kart-eylemler]') as HTMLElement
+    expect(within(satir).getByText('Föyden doldur (PDF)')).toBeTruthy()
+    expect(within(satir).getByRole('button', { name: 'Kaydet' })).toBeTruthy()
   })
 })

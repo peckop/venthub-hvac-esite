@@ -73,6 +73,24 @@ const satisKutusu = { ...kutu, gap: 'var(--bosluk-14)', '--alan-sar': 'nowrap', 
 /** Lojistik ızgarası (şablon `data-urun-lojistik`): en fazla dört sütun, dar ekranda tek. */
 const lojistikIzgarasi = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, var(--kolon-dar)), 1fr))', gap: 'var(--bosluk-12) var(--bosluk-16)', minWidth: 0 } as const
 
+/**
+ * Genel sekmesi Lojistik ızgarası (şablon PanelUrun.dc.html:27, TASARIM listesi 9.2): `repeat(auto-fill, minmax(max(min(100%, 180px), (100% - 3 * 16px) / 4), 1fr))`, aralık
+ * `--form-aralik` ve 16, `align-items: end`. 1604'te üç sütun (adım 245), 1351'de iki; 375'te tek. (Satış sekmesindeki `lojistikIzgarasi` ayrı kalır.)
+ */
+const genelLojistik = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(max(min(100%, calc(var(--kolon-kutu) + var(--bosluk-20))), calc((100% - 3 * var(--bosluk-16)) / 4)), 1fr))',
+  gap: 'var(--form-aralik) var(--bosluk-16)',
+  alignItems: 'end',
+  minWidth: 0,
+} as const
+
+/** Genel sekmesi Temel bilgiler ızgarası (şablon PanelUrun.dc.html:24): `repeat(auto-fit, minmax(min(100%, 240px), 1fr))`, aralık 16 (liste 9.2: Model adı ve Model kodu yan yana). */
+const temelIzgarasi = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, var(--kolon-dar)), 1fr))', gap: 'var(--bosluk-16)', minWidth: 0 } as const
+
+/** Genel sekmesi kart içi dikey akış (şablon: kart içi `gap: var(--bosluk-16)`). */
+const kartAkisi = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', minWidth: 0 } as const
+
 /** Genel sekmesi (UK-7, UK-12, VB-1..VB-14). `kart` null = yeni ürün. Sıra şablondaki gibi: Temel · Ürün tipi · Lojistik · Açıklama. */
 export function GenelFormu(p: GenelFormuProps) {
   const { kart, kaynak, metin, dil, deger, onDeger, hatalar } = p
@@ -87,6 +105,11 @@ export function GenelFormu(p: GenelFormuProps) {
   const sar = (alan: string, cocuk: ReactNode) => (
     <div data-alan={alan} data-yazilabilir="true" style={{ minWidth: 0 }}>
       {cocuk}
+    </div>
+  )
+  const saltAlan = (alan: string, etiket: string, saltDeger: string, aciklama?: string) => (
+    <div data-alan={alan} data-yazilabilir={alanYazilabilirMi(kaynak, alan) ? 'true' : 'false'} style={{ minWidth: 0 }}>
+      <TextField etiket={etiket} zorunlu disabled deger={saltDeger} aciklama={aciklama} />
     </div>
   )
   const merkezi = kart !== null && kaynak === 'unopim'
@@ -122,10 +145,12 @@ export function GenelFormu(p: GenelFormuProps) {
       <section style={kutu} aria-label={M('pk.temel')}>
         <SectionHeading baslik={M('pk.temel')} />
         <Card>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', minWidth: 0 }}>
-            {yeni ? (
-              <>
-                {sar(
+          <div style={kartAkisi}>
+            {/* Şablon sırası (PanelUrun.dc.html:19-25): Seri (tam satır) · Model adı + Model kodu (iki sütun, G-3..G-8 / GY-3..GY-8). Veri yolu olan EN ad ve Durum şablonda yoktur:
+                şablon ızgarasının ALTINDA ek satır olur, şablondaki hiçbir alanın yerini kaydırmaz. Kayıtlı üründe Seri ve Model kodu girdi görünümündedir ama KAPALIDIR (seri ve kod
+                güncellemede değişmez, VB-2): "Henüz açık değil" yazmaz, çünkü alan açılacak bir özellik değil. */}
+            {yeni
+              ? sar(
                   'aile_id',
                   <SelectField
                     baslik={M('pu.ek-seri')}
@@ -137,46 +162,23 @@ export function GenelFormu(p: GenelFormuProps) {
                     yerTutucu={M('pu.ek-seri-sec')}
                     hata={hataMetni(hatalar.aile_id, metin)}
                   />,
-                )}
-                {/* UK-7 (VB-5, UM-3, EV-1, EV-13): yeni seri ve yeni marka için yazma yolu yok; yerinde, pasif. Marka talebi yalnız yeni marka akışının içindedir (şablon `talep`): ayrı düğme çizilmez. */}
-                <div data-yeni-seri-marka="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-                  <Pasif ad={M('pu.ek-yeni-seri')} metin={metin} />
-                  <Pasif ad={M('pk.yeni-marka')} metin={metin} />
-                </div>
-              </>
-            ) : (
-              <dl style={dl}>
-                <Satir ad={M('st.c-urun-kod')} alan="sku" kaynak={kaynak}>
-                  <span>{kart.sku}</span>{' '}
-                  {/* EV-12 (a): sku değişmez; kod değiştirme yerinde, devre dışı. */}
-                  <Button tur="sade" disabled aria-disabled="true" title={M('pu.henuz-acik-degil')}>
-                    {`${M('pk.kod-degistir')} · ${M('pu.henuz-acik-degil')}`}
-                  </Button>
-                </Satir>
-                <Satir ad={M('pu.ek-kod')} alan="model_kodu" kaynak={kaynak}>
-                  {kart.modelKodu ?? TIRE}
-                </Satir>
-                <Satir ad={M('pu.ek-seri')} alan="aile_id" kaynak={kaynak}>
-                  {kart.seriAd ?? TIRE}
-                </Satir>
-                <Satir ad={M('pu.tur')} alan="tur" kaynak={kaynak}>
-                  {(dil === 'en' ? (kart.turAdEn ?? kart.turAdTr) : kart.turAdTr) ?? TIRE}
-                </Satir>
-                <Satir ad={M('pu.marka')} alan="marka" kaynak={kaynak}>
-                  {kart.markaAd ?? TIRE}
-                </Satir>
-              </dl>
-            )}
-            <div style={alanIzgarasi}>
+                )
+              : saltAlan('aile_id', M('pu.ek-seri'), kart.seriAd ?? '')}
+            <div style={temelIzgarasi}>
               {yaz('ad_tr') ? (
-                sar('ad_tr', <TextField etiket={dilEtiketi('pu.ek-ad', 'TR')} zorunlu deger={deger.adTr} onDeger={(v) => onDeger({ adTr: v })} hata={hataMetni(hatalar.ad_tr, metin)} />)
+                sar('ad_tr', <TextField etiket={M('pu.ek-ad')} zorunlu deger={deger.adTr} onDeger={(v) => onDeger({ adTr: v })} hata={hataMetni(hatalar.ad_tr, metin)} />)
               ) : (
                 <dl style={dl}>
-                  <Satir ad={dilEtiketi('pu.ek-ad', 'TR')} alan="ad_tr" kaynak={kaynak}>
+                  <Satir ad={M('pu.ek-ad')} alan="ad_tr" kaynak={kaynak}>
                     {kart?.adTr ?? TIRE}
                   </Satir>
                 </dl>
               )}
+              {yeni
+                ? sar('sku', <TextField etiket={M('pu.ek-kod')} zorunlu deger={deger.kod} onDeger={(v) => onDeger({ kod: v })} aciklama={M('pu.ek-kod-ac')} hata={hataMetni(hatalar.sku, metin)} />)
+                : saltAlan('model_kodu', M('pu.ek-kod'), kart.modelKodu ?? kart.sku, M('pu.ek-kod-ac'))}
+            </div>
+            <div data-ek-satir="" style={temelIzgarasi}>
               {yaz('ad_en') ? (
                 sar('ad_en', <TextField etiket={dilEtiketi('pu.ek-ad', 'EN')} deger={deger.adEn} onDeger={(v) => onDeger({ adEn: v })} hata={hataMetni(hatalar.ad_en, metin)} />)
               ) : (
@@ -186,12 +188,6 @@ export function GenelFormu(p: GenelFormuProps) {
                   </Satir>
                 </dl>
               )}
-              {yeni
-                ? sar(
-                    'sku',
-                    <TextField etiket={M('pu.ek-kod')} zorunlu deger={deger.kod} onDeger={(v) => onDeger({ kod: v })} aciklama={M('pk.kod-ac')} hata={hataMetni(hatalar.sku, metin)} />,
-                  )
-                : null}
               {sar(
                 'durum',
                 <SelectField
@@ -207,6 +203,13 @@ export function GenelFormu(p: GenelFormuProps) {
                 />,
               )}
             </div>
+            {/* UK-7 (VB-5, UM-3, EV-1, EV-13): yeni seri ve yeni marka için yazma yolu yok; şablonda seçeneklerdir, burada yerinde pasif düğme (ek satırın altında: şablon alanlarını kaydırmaz). */}
+            {yeni ? (
+              <div data-yeni-seri-marka="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
+                <Pasif ad={M('pu.ek-yeni-seri')} metin={metin} />
+                <Pasif ad={M('pk.yeni-marka')} metin={metin} />
+              </div>
+            ) : null}
           </div>
         </Card>
       </section>
@@ -215,26 +218,23 @@ export function GenelFormu(p: GenelFormuProps) {
       <section style={kutu} aria-label={M('pk.tip')} data-bolum="tip">
         <SectionHeading baslik={M('pk.tip')} alt={M('pk.tip-alt')} />
         <Card>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', minWidth: 0 }}>
-            {/* Şablon: iki alan alt alta (etiket yanda, seçim kutusu 200 px), faturalama notu ikinci satırın yanında. */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12) var(--bosluk-16)' }}>
-              <div style={{ flex: '0 1 calc(var(--bosluk-96) * 3 + var(--bosluk-32))', minWidth: 0 }}>
-                <KapaliAlan ad={M('pk.tip')} metin={metin} ek={p.olcumEk?.alanlar.tip} />
-              </div>
+          {/* Şablon (PanelUrun.dc.html:26, G-12..G-17): TEK satırda sarılan akış, hizası alta (`align-items: flex-end`): Ürün tipi, Faturalama (her biri 320 px = 120 etiket + 200 kutu), not
+              (`flex: 1 1 220px`, alt boşluk 12). 1604'te not iki kutunun altına sarılır (x=539), 1366'da Faturalama ikinci satıra düşer ve not yanında durur. */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8) var(--bosluk-20)', alignItems: 'flex-end' }}>
+            <div style={{ flex: '0 1 var(--ayar-kontrol)', minWidth: 0, maxWidth: '100%' }}>
+              <KapaliAlan ad={M('pk.tip')} metin={metin} ek={p.olcumEk?.alanlar.tip} />
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-16)' }}>
-              <div style={{ flex: '0 1 calc(var(--bosluk-96) * 3 + var(--bosluk-32))', minWidth: 0 }}>
-                <KapaliAlan ad={M('pk.fat-pol')} metin={metin} ek={p.olcumEk?.alanlar['fat-pol']} yardim={M('yd.fat-pol')} />
-              </div>
-              <p style={{ margin: 0, flex: '1 1 var(--kolon-mini)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M('pk.tip-not')}</p>
+            <div style={{ flex: '0 1 var(--ayar-kontrol)', minWidth: 0, maxWidth: '100%' }}>
+              <KapaliAlan ad={M('pk.fat-pol')} metin={metin} ek={p.olcumEk?.alanlar['fat-pol']} yardim={M('yd.fat-pol')} />
             </div>
+            <p style={{ margin: 0, flex: '1 1 calc(var(--kolon-kutu) + var(--bosluk-48) + var(--bosluk-12))', paddingBottom: 'var(--bosluk-12)', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M('pk.tip-not')}</p>
           </div>
         </Card>
       </section>
       <section style={kutu} aria-label={M('pk.lojistik')} data-bolum="lojistik" data-urun-lojistik="">
         <SectionHeading baslik={M('pk.lojistik')} alt={M('pk.lojistik-alt')} />
         <Card>
-          <div style={lojistikIzgarasi}>
+          <div style={genelLojistik}>
             {[
               { ad: M('pk.lj-birim'), ek: p.olcumEk?.alanlar['lj-birim'] },
               { ad: M('pk.lj-gtip'), ek: p.olcumEk?.alanlar['lj-gtip'], yardim: M('yd.gtip') },
@@ -255,27 +255,19 @@ export function GenelFormu(p: GenelFormuProps) {
       <section style={kutu} aria-label={M('pk.aciklama')}>
         <SectionHeading baslik={M('pk.aciklama')} />
         <Card>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', minWidth: 0 }}>
+          {/* Şablon (PanelUrun.dc.html:34-35, G-48..G-53): Kısa tanıtım, Öne çıkanlar (kart içi aralık 16; ikisi de `satir` almaz). Veri yolu olan EN kısa tanıtım şablonda yoktur: en sonda ek satır. */}
+          <div style={kartAkisi}>
             {yaz('kisa_aciklama_tr') ? (
-              sar('kisa_aciklama_tr', <TextField etiket={dilEtiketi('pk.kisa', 'TR')} cokSatir deger={deger.kisaTr} onDeger={(v) => onDeger({ kisaTr: v })} hata={hataMetni(hatalar.kisa_aciklama_tr, metin)} />)
+              sar('kisa_aciklama_tr', <TextField etiket={M('pk.kisa')} cokSatir deger={deger.kisaTr} onDeger={(v) => onDeger({ kisaTr: v })} hata={hataMetni(hatalar.kisa_aciklama_tr, metin)} />)
             ) : (
               <dl style={dl}>
-                <Satir ad={dilEtiketi('pk.kisa', 'TR')} alan="kisa_aciklama_tr" kaynak={kaynak}>
+                <Satir ad={M('pk.kisa')} alan="kisa_aciklama_tr" kaynak={kaynak}>
                   {kart?.kisaAciklamaTr ?? TIRE}
                 </Satir>
               </dl>
             )}
-            {yaz('kisa_aciklama_en') ? (
-              sar('kisa_aciklama_en', <TextField etiket={dilEtiketi('pk.kisa', 'EN')} cokSatir deger={deger.kisaEn} onDeger={(v) => onDeger({ kisaEn: v })} hata={hataMetni(hatalar.kisa_aciklama_en, metin)} />)
-            ) : (
-              <dl style={dl}>
-                <Satir ad={dilEtiketi('pk.kisa', 'EN')} alan="kisa_aciklama_en" kaynak={kaynak}>
-                  {kart?.kisaAciklamaEn ?? TIRE}
-                </Satir>
-              </dl>
-            )}
             {maddeYazilabilir ? (
-              sar('ekstra', <TextField etiket={M('pk.madde')} cokSatir satir={4} deger={deger.maddeler} onDeger={(v) => onDeger({ maddeler: v })} aciklama={M('pk.madde-ac')} hata={hataMetni(hatalar.ekstra, metin)} />)
+              sar('ekstra', <TextField etiket={M('pk.madde')} cokSatir deger={deger.maddeler} onDeger={(v) => onDeger({ maddeler: v })} aciklama={M('pk.madde-not')} hata={hataMetni(hatalar.ekstra, metin)} />)
             ) : (
               <dl style={dl}>
                 <Satir ad={M('pk.madde')} alan="ekstra" kaynak={kaynak}>
@@ -288,6 +280,15 @@ export function GenelFormu(p: GenelFormuProps) {
                       ))}
                     </ul>
                   )}
+                </Satir>
+              </dl>
+            )}
+            {yaz('kisa_aciklama_en') ? (
+              sar('kisa_aciklama_en', <TextField etiket={dilEtiketi('pk.kisa', 'EN')} cokSatir deger={deger.kisaEn} onDeger={(v) => onDeger({ kisaEn: v })} hata={hataMetni(hatalar.kisa_aciklama_en, metin)} />)
+            ) : (
+              <dl style={dl}>
+                <Satir ad={dilEtiketi('pk.kisa', 'EN')} alan="kisa_aciklama_en" kaynak={kaynak}>
+                  {kart?.kisaAciklamaEn ?? TIRE}
                 </Satir>
               </dl>
             )}

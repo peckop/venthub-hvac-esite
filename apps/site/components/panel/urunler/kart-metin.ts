@@ -37,10 +37,10 @@ export const KART_ANAHTARLARI = [
   // kaydedilmemiş değişiklikte menü çıkış sorusu (HL-11)
   'pn.degisti-cik',
   // sözlüğe girdi (#3741): kod değiştirme, firma notu, ham anahtar notu, okuma hatası, yetki
-  'pk.kod-degistir', 'pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz',
+  'pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz',
   // sözlüğe girdi (STS-99 ek): kayıt hataları, eski sürüm, değişikliklerim, açıklamalar
   'pk.h-gecersiz', 'pk.h-genel', 'sz.h-kayit', 'pk.kayit-ag', 'pk.eski-surum', 'pk.degisikliklerim', 'pk.degisikliklerim-not', 'pk.yok-artik',
-  'pk.seri-yok', 'pk.kod-ac', 'pk.madde-ac', 'pk.kaydediliyor', 'pk.teknik-salt',
+  'pk.seri-yok', 'pu.ek-kod-ac', 'pk.madde-not', 'pk.kaydediliyor', 'pk.teknik-salt',
   // URN-404 (UK-1, UK-3, UK-15, UK-18, UK-22, UK-23): gezinme, bilgi kutusu, eksik bilgiler, ilişkiler, alt kutular. Hepsi üretilmiş sözlükte hazır.
   'pn.onceki', 'pn.sonraki', 'ds.onceki-seri', 'ds.sonraki-seri', 'ds.onceki-seri-yok', 'ds.sonraki-seri-yok',
   'tk.kutu', 'ca.k-eksik', 'tk.kk-eksik', 'kk.duzelt', 'pk.e-gorsel', 'pk.e-teknik', 'pk.e-fiyat', 'pk.e-tedarik', 'pk.e-gtip',

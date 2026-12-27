@@ -205,17 +205,16 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
     expect((screen.getByLabelText(/KDV oranı/) as HTMLInputElement).value).toBe('20')
   })
 
-  it('Genel (elle eklenen ürün): ürün kodu, model kodu, ad ve durum görünür; kod değiştirme devre dışı "Henüz açık değil" (EV-12)', async () => {
+  it('Genel (elle eklenen ürün): Seri ve Model kodu girdi görünümünde KAPALI, Model adı ve durum açık; Tür, Marka ve kod değiştirme düğmesi şablonda yok (URN-404 2/5)', async () => {
     await ac(tamam({ marka_ad: null, kaynak: 'panel' }, { kaynak: 'panel', ad_en: null, kisa_aciklama_en: null }))
-    const satir = (alan: string): string => (document.querySelector(`[data-alan="${alan}"]`)?.textContent ?? '').replace(/\s+/g, ' ')
-    expect(satir('sku')).toContain('FAN-1')
-    expect(satir('model_kodu')).toContain('MK-1')
-    expect(satir('aile_id')).toContain('Lineo')
-    expect(satir('marka')).toContain('–')
-    expect(satir('durum')).toContain('Görünür')
-    const kod = screen.getByRole('button', { name: /Kodu değiştir/ }) as HTMLButtonElement
-    expect(kod.disabled).toBe(true)
-    expect(kod.textContent).toContain('Henüz açık değil')
+    const girdi = (alan: string): HTMLInputElement => document.querySelector(`[data-alan="${alan}"] input`) as HTMLInputElement
+    expect([girdi('model_kodu').value, girdi('model_kodu').disabled]).toEqual(['MK-1', true])
+    expect([girdi('aile_id').value, girdi('aile_id').disabled]).toEqual(['Lineo', true])
+    expect(girdi('ad_tr').disabled).toBe(false)
+    expect(document.querySelector('[data-alan="sku"]')).toBeNull()
+    expect(document.querySelector('[data-alan="marka"]')).toBeNull()
+    expect((document.querySelector('[data-alan="durum"]')?.textContent ?? '')).toContain('Görünür')
+    expect(screen.queryByRole('button', { name: /Kodu değiştir/ })).toBeNull()
   })
 
   it('kayıt çubuğu: Kayıtlı yazar; değişiklik yokken Kaydet ve Vazgeç pasif; üst eylemler yerinde devre dışı, Föyden doldur UnoPIM\'de yok (UK-4, UK-5, UK-6)', async () => {
