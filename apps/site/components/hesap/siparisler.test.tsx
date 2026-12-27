@@ -62,10 +62,10 @@ describe('siparisDurumAnahtari · yalnız prototipin durum adları (ham DB değe
     ['delivered', 'paid', 'sk.a-teslim'],
     ['cancelled', 'paid', 'bl.d-iptal'],
     ['cancelled', 'refunded', 'bl.d-iptal'],
-    ['refunded', 'refunded', 'hesap.durum.para_iade'],
-    ['pending', 'failed', 'hesap.durum.odeme_alinamadi'],
-    ['confirmed', 'refunded', 'hesap.durum.iade_edildi'],
-    ['confirmed', 'partial_refunded', 'hesap.durum.kismen_iade'],
+    ['refunded', 'refunded', 'sy.d-refunded'],
+    ['pending', 'failed', 'sy.o-failed'],
+    ['confirmed', 'refunded', 'sy.o-refunded'],
+    ['confirmed', 'partial_refunded', 'sy.o-partial_refunded'],
   ])('%s + %s → %s', (durum, odeme, beklenen) => {
     expect(siparisDurumAnahtari(durum, odeme)).toBe(beklenen)
   })

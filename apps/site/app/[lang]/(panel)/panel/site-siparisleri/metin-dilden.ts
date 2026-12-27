@@ -24,7 +24,7 @@ export const ODEME_ANAHTARI = {
   paid: 'bl.d-odendi',
   failed: 'sy.o-failed',
   partial_refunded: 'sy.o-partial_refunded',
-  refunded: 'hesap.durum.iade_edildi',
+  refunded: 'sy.o-refunded',
 } as const
 
 /** Sonraki durum düğmesi adı anahtarı (hedef durum koduna göre). */
