@@ -125,7 +125,7 @@ const hataAnahtari = (h: GenelHata): string => {
     case 'ag':
       return 'pk.kayit-ag'
     case 'kayit-yapilamadi':
-      return 'pk.kayit-yapilamadi'
+      return 'sz.h-kayit'
   }
 }
 

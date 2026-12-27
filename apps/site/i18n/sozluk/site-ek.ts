@@ -49,11 +49,6 @@ export const trEk = {
   'hesap.fatura.hata.ulke': 'Ülke kodu iki büyük harften oluşmalı, örneğin TR.',
   'hesap.fatura.hata.tur_ad': 'Seçtiğiniz fatura türüne uygun ad bilgisini girin.',
   'hesap.fatura.hata.vkn': 'Vergi no yalnız rakamdan oluşmalı: 10 hane (şahıs firmasında 11 hane).',
-  // Sipariş durumu etiketleri (prototip satış sözlüğü: sy.d-refunded, sy.o-failed, sy.o-refunded, sy.o-partial_refunded): üretilmiş sözlükte karşılığı yok.
-  'hesap.durum.para_iade': 'Para iade edildi',
-  'hesap.durum.odeme_alinamadi': 'Ödeme alınamadı',
-  'hesap.durum.iade_edildi': 'İade edildi',
-  'hesap.durum.kismen_iade': 'Kısmen iade edildi',
   // Gönderdiğim talepler boş durumu (ALT-392): prototipin "Henüz talebiniz yok" metni (`hs.tal-bos`) bu liste için YANLIŞ olur: liste yalnız hesap açıkken gönderilen taleplere bakar
   // (`satis_talep.kullanici_id`); kullanıcı kimliğini yazan uç yayında değilken ve geçmiş kayıtlar için boş döner. Bu metin "talebiniz yok" demez, kapsamı söyler.
   // Hesabım durum iletileri (STS-58, TSR-199 HT-3/6/19, HT-4): "kayıt yok" ile "şu an okunamadı" ayrı iletilerdir; sayı okunamazsa "0" yazılmaz.
@@ -219,7 +214,6 @@ export const trEk = {
   'pk.yeni-henuz': 'Yeni ürün ekleme henüz açık değil; form yalnız yerini gösterir.',
   'pk.h-gecersiz': 'Değer geçerli değil.',
   'pk.h-genel': 'Girilen değerler kabul edilmedi. Alanları kontrol edin.',
-  'pk.kayit-yapilamadi': 'Kayıt yapılamadı.',
   'pk.kayit-ag': 'Kayıt yapılamadı, bağlantıyı kontrol edin. Girdileriniz korundu.',
   'pk.eski-surum': 'Bu ürün siz çalışırken değişti. Yenileyin; girdileriniz Değişikliklerimi göster altında saklanır.',
   'pk.degisikliklerim': 'Değişikliklerimi göster',
@@ -404,10 +398,6 @@ export const enEk = {
   'hesap.fatura.hata.ulke': 'The country code must be two capital letters, for example TR.',
   'hesap.fatura.hata.tur_ad': 'Enter the name details that match the invoice type you selected.',
   'hesap.fatura.hata.vkn': 'The tax number must be digits only: 10 digits (11 digits for a sole proprietorship).',
-  'hesap.durum.para_iade': 'Refunded',
-  'hesap.durum.odeme_alinamadi': 'Payment failed',
-  'hesap.durum.iade_edildi': 'Refunded',
-  'hesap.durum.kismen_iade': 'Partly refunded',
   'hesap.sayi.okunamadi': 'Could not be read right now; try again.',
   'hesap.liste.okunamadi': 'Your records could not be read right now; try again.',
   'hesap.cikis.kullanilamaz': 'Sign-out is not available right now.',
@@ -540,7 +530,6 @@ export const enEk = {
   'pk.yeni-henuz': 'Adding a new product is not available yet; the form only shows where it will be.',
   'pk.h-gecersiz': 'This value is not valid.',
   'pk.h-genel': 'The values were not accepted. Check the fields.',
-  'pk.kayit-yapilamadi': 'The record could not be saved.',
   'pk.kayit-ag': 'Could not save, check your connection. Your input is kept.',
   'pk.eski-surum': 'This product changed while you were working. Refresh; your input is kept under Show my changes.',
   'pk.degisikliklerim': 'Show my changes',
