@@ -144,6 +144,12 @@ describe('FileField', () => {
     expect(simge?.getAttribute('height')).toBe('16')
     expect(etiket?.querySelector('input[type="file"]')).toBeTruthy()
   })
+
+  it('TSR-304: artı simgesinin display değeri satır içi verilir; kapalı alan içinde panel.css `input:disabled ~ svg` kuralı simgeyi gizleyemez (Dosya seç 90,3 ↔ 114,3)', () => {
+    const { container } = render(<fieldset disabled><FileField dugme="Dosya seç" /></fieldset>)
+    const simge = container.querySelector('label svg') as SVGElement | null
+    expect(simge?.getAttribute('style') ?? '').toMatch(/display:\s*block/)
+  })
 })
 
 describe('FormAdimlar ve FormFrame', () => {
