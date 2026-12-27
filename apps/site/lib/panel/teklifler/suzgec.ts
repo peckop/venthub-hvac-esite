@@ -76,7 +76,8 @@ export function suzgecUygula(teklifler: readonly TeklifKaydi[], s: TeklifSuzgeci
   )
 }
 
-export interface SuzgecIzi {
+// `type` (interface değil): Supabase `Json` alanına yazılabilmesi için örtük dizin imzası gerekir (interface'te yok, tsc TS2322).
+export type SuzgecIzi = {
   readonly hizli?: HizliKimlik
   readonly tarih?: '7' | '30'
   readonly kaynak?: 'site'
