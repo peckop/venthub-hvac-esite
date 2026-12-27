@@ -237,7 +237,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     ) : null
   // Telefonda (prototip: `GA = mobil ? []`, `indirX = mobil ? null`, görünümler masaüstünde) ray YALNIZ süzgeç bloklarıdır ve listenin üstüne iner (DataTable `solPanel`, CSS tek sütun);
   // Görünüm, Grupla, İndir ve ekranın ek blokları telefonda çizilmez. Çizecek blok yoksa DataTable sütunu hiç kurmaz (boş ray ızgarada yer tutmaz).
-  const rayBloklari = dar ? p.suzgecBloklari : ((varsayilan: FilterRailBlok[]): FilterRailBlok[] => p.suzgecBlokDuzeni?.(varsayilan) ?? varsayilan)([...p.suzgecBloklari, ...(p.ekBloklar ?? [])])
+  const rayBloklari = dar ? p.suzgecBloklari : ((varsayilan: FilterRailBlok[]): FilterRailBlok[] => p.suzgecBlokDuzeni?.(varsayilan, { sonucBos: p.toplam === 0 }) ?? varsayilan)([...p.suzgecBloklari, ...(p.ekBloklar ?? [])])
   const sayfaBoyutu = SAYFA_BOYUTU
   const tumunuSec =
     secimAcik && p.tumKayitlar !== undefined && p.toplam > satirlar.length
@@ -369,7 +369,8 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             display: 'flex',
             alignItems: 'center',
             minHeight: 'var(--kontrol-32, 32px)',
-            margin: 'auto calc(-1 * var(--bosluk-24)) calc(-1 * var(--kabuk-alt-bosluk, var(--bosluk-40)))' /* kısa içerikte şerit pencere dibine oturur (prototip: main dışında); ana alanın alt boşluğunu örter */,
+            // `yazi` (Talepler, TSR-304d ölçümü): akış aralığı (20) + şerit (32) − 40 = +12 px sayfa boyu farkı doğuyordu; prototipte şerit akışa yükseklik katmaz: alt kenar 12 px daha eksi.
+            margin: `auto calc(-1 * var(--bosluk-24)) calc(-1 * var(--kabuk-alt-bosluk, var(--bosluk-40))${p.durumGorunumu === 'yazi' ? ' - var(--bosluk-12)' : ''})` /* kısa içerikte şerit pencere dibine oturur (prototip: main dışında); ana alanın alt boşluğunu örter */,
             padding: '0 var(--bosluk-24)',
             background: p.durumGorunumu === 'yazi' ? 'hsl(var(--surface-page))' : 'hsl(var(--surface-card))',
             borderTop: p.durumGorunumu === 'yazi' ? 0 : 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
