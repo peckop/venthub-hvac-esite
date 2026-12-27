@@ -455,6 +455,19 @@ describe('ModelGovdesi', () => {
     expect(screen.queryByText(/öteki seriler/)).toBeNull()
   })
 
+  it('URN-410 (AVE-13034): türde öteki seri yoksa "Sırada ne var?" grubun öteki türlerini "<Grup> grubundaki öteki türler" başlığıyla verir (prototip katalog.js:781); öteki tür de yoksa başlık çizilmez', () => {
+    const tur = { ad: 'Kanal Isıtıcıları', href: '/tr/urunler/kanal-isiticilari', seriSayisi: 1, otekiler: [] }
+    const turler = [{ slug: 'su', ad: 'Sulu Isıtıcılar', href: '/tr/urunler/sulu', modelSayisi: 12, seriler: [] }, { slug: 'el', ad: 'Elektrikli', href: '/tr/urunler/elektrikli', modelSayisi: 1, seriler: [] }]
+    render(<Baglamlar mobil={false}><ModelGovdesi dil="tr" veri={{ ...VERI, tur }} grupOtekiTurleri={{ grup: 'Isıtma', turler }} /></Baglamlar>)
+    expect(screen.getByText('Isıtma grubundaki öteki türler')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Sulu Isıtıcılar/ }))
+    expect(itme).toHaveBeenLastCalledWith('/tr/urunler/sulu')
+    expect(screen.queryByText(/öteki seriler/)).toBeNull()
+    cleanup()
+    ciz({ ...VERI, tur })
+    expect(screen.queryByText(/grubundaki öteki türler/)).toBeNull()
+  })
+
   it('telefon (MD-16): çap çipi alttan paneli açar; seçim o modelin adresine gider', () => {
     ciz(VERI, 'tr', true)
     const capCipi = screen.getAllByRole('button', { name: /Ø100/ }).find((b) => b.closest('table') === null)
