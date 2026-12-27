@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }), use
 
 const kayit = (ek: Partial<TalepKaydi>): TalepKaydi => ({
   id: 'a', no: 'AAAA', tur: 'teklif', kaynak: 'site', durum: 'alindi', ad: 'Birinci Kişi', eposta: null, telefon: null, firma: null, rol: null, kanallar: [], il: null,
-  projeDurumu: null, zaman: null, projeAdi: null, not: null, ihtiyac: null, teknik: null, redNedeni: null, olusturma: '2026-12-20T10:00:00Z', urunler: [], ...ek,
+  projeDurumu: null, zaman: null, projeAdi: null, not: null, ihtiyac: null, teknik: null, redNedeni: null, izin: false, olusturma: '2026-12-20T10:00:00Z', urunler: [], ...ek,
 })
 const kayitlar = [kayit({}), kayit({ id: 'b', no: 'BBBB', ad: 'İkinci Kişi', durum: 'reddedildi' })]
 
