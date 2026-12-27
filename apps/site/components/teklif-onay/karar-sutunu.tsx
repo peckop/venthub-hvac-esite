@@ -348,7 +348,7 @@ export function KararSutunu(p: KararSutunuProps) {
 
           {guncelToplam !== null ? (
             <VerdictBox hal="sinirda" etiket={null} dil={dsDil} data-surum-uyarisi="">
-              {M('teklifOnay.surum-degisti', { tutar: paraYaz(guncelToplam, p.paraBirimi) })}
+              {M('teklifOnay.surum-degisti', { tutar: paraYaz(guncelToplam, p.paraBirimi, dil) })}
             </VerdictBox>
           ) : null}
 

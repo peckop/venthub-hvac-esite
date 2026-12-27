@@ -264,7 +264,7 @@ describe('TO3-14 / TO3-15: doğrulama kodu (uçlar AÇIKKEN, sahte eylemlerle); 
     await kodAsamasi(eylemSahte({ kabulEt: async () => ({ tur: 'surum_uyusmadi' as const, guncelToplam: 13000 }) }))
     kodYaz('123456')
     await onayla()
-    expect(kutu().querySelector('[data-surum-uyarisi]')?.textContent).toContain('Güncel KDV hariç toplam: 13.000,00 ₺.')
+    expect(kutu().querySelector('[data-surum-uyarisi]')?.textContent).toContain('Güncel KDV hariç toplam: ₺13.000,00.')
     expect(within(kutu()).queryByText('Teklifi kabul ettiniz')).toBeNull()
     expect(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' })).toBeTruthy()
   })
@@ -449,7 +449,7 @@ describe('TO3-19 / TO3-20: değişiklik isteği ve ret TEK kartta (uçlar kapal�
     await act(async () => {
       fireEvent.click(gonder())
     })
-    expect(kutu().querySelector('[data-surum-uyarisi]')?.textContent).toContain('13.000,00 ₺')
+    expect(kutu().querySelector('[data-surum-uyarisi]')?.textContent).toContain('₺13.000,00')
     expect(within(istekKarti()).queryByText('İsteğiniz firmaya iletildi.')).toBeNull()
   })
 
@@ -480,7 +480,7 @@ describe('TO3-19 / TO3-20: değişiklik isteği ve ret TEK kartta (uçlar kapal�
     await act(async () => {
       fireEvent.click(within(istekKarti()).getByRole('button', { name: 'Teklifi reddet' }))
     })
-    expect(kutu().querySelector('[data-surum-uyarisi]')?.textContent).toContain('13.000,00 ₺')
+    expect(kutu().querySelector('[data-surum-uyarisi]')?.textContent).toContain('₺13.000,00')
     expect(within(istekKarti()).getByRole('button', { name: 'Teklifi reddet' })).toBeTruthy()
   })
 

@@ -277,13 +277,13 @@ describe('TO3-9: belge (A4 teklif belgesi) solda, doğrudan gömülü', () => {
 })
 
 describe('TO3-11 / TO3-12: özet kartı TEK Card; ayrı Card\'lar yalnız plan, ekler, mesajlar, istek + ret, imzalı', () => {
-  it('ilk Card özet, kabul düğmesi ve notu, Yazdır / PDF\'i birlikte taşır; başlık "Teklif · {no}", "Genel toplam", tutar "14.976,58 ₺" (simge sonda)', () => {
+  it('ilk Card özet, kabul düğmesi ve notu, Yazdır / PDF\'i birlikte taşır; başlık "Teklif · {no}", "Genel toplam", tutar "₺14.976,58" (simge başta)', () => {
     ciz()
     const ilk = kartlar()[0] as HTMLElement
     const metin = ilk.textContent ?? ''
     expect(metin).toContain('Teklif · TK20260002')
     expect(metin).toContain('Genel toplam')
-    expect(ilk.querySelector('b')?.textContent).toBe('14.976,58 ₺')
+    expect(ilk.querySelector('b')?.textContent).toBe('₺14.976,58')
     expect(within(ilk).getByRole('button', { name: 'Teklifi kabul et' })).toBeTruthy()
     expect(within(ilk).getByText('Kabulünüz adınız ve tarihle kaydedilir, firmaya hemen iletilir.')).toBeTruthy()
     expect(within(ilk).getByRole('button', { name: 'Yazdır / PDF' })).toBeTruthy()
@@ -342,16 +342,16 @@ describe('TO3-11 / TO3-12: özet kartı TEK Card; ayrı Card\'lar yalnız plan, 
     }
   })
 
-  it('EN: para tr-TR ortak biçimde ("14.976,58 ₺"), etiketler İngilizce', () => {
+  it('EN: para prototipte olduğu gibi en-GB ("₺14,976.58"), etiketler İngilizce', () => {
     ciz({}, { dil: 'en' })
-    expect(kartlar()[0]?.querySelector('b')?.textContent).toBe('14.976,58 ₺')
+    expect(kartlar()[0]?.querySelector('b')?.textContent).toBe('₺14,976.58')
     expect(kartlar()[0]?.textContent).toContain('Quote · TK20260002')
     expect(kartlar()[0]?.textContent).toContain('Grand total')
   })
 
-  it('USD ve EUR simgeleri sonda; sayı olmayan genel toplam "0,00" diye yazılmaz', () => {
+  it('USD ve EUR simgeleri başta; sayı olmayan genel toplam "0,00" diye yazılmaz', () => {
     ciz({ para: 'USD' })
-    expect(kartlar()[0]?.querySelector('b')?.textContent).toBe('14.976,58 $')
+    expect(kartlar()[0]?.querySelector('b')?.textContent).toBe('$14.976,58')
     cleanup()
     ciz({ toplamlar: { ...ORNEK.toplamlar, genel: Number.NaN } })
     expect(document.body.textContent).not.toContain('NaN')
@@ -467,7 +467,7 @@ describe('TO3-17 / TO3-18 / TO3-19 + durum matrisi: kabul kutusu yalnız kabul v
 })
 
 describe('TO3-21 / TO3-22: ödeme planı ve ekler kartları yalnız veri varsa çizilir', () => {
-  it('ödeme planı: başlık, satırlar (ad, gg.aa.yyyy tarih, tutar simge sonda); ayrı Card, özet kartının dışında', () => {
+  it('ödeme planı: başlık, satırlar (ad, gg.aa.yyyy tarih, tutar simge başta); ayrı Card, özet kartının dışında', () => {
     ciz({
       odemePlani: [
         { ad: 'Peşinat', tarih: '2026-12-30', tutar: 7488.29 },
@@ -480,7 +480,7 @@ describe('TO3-21 / TO3-22: ödeme planı ve ekler kartları yalnız veri varsa �
     expect(satirlar).toHaveLength(2)
     expect(satirlar[0]?.textContent).toContain('Peşinat')
     expect(satirlar[0]?.textContent).toContain('30.12.2026')
-    expect(satirlar[0]?.textContent).toContain('7.488,29 ₺')
+    expect(satirlar[0]?.textContent).toContain('₺7.488,29')
     expect(satirlar[1]?.textContent).not.toContain('NaN')
     expect(kartlar()[0]?.contains(plan)).toBe(false)
     expect(kartlar()[1]?.contains(plan)).toBe(true)
@@ -597,7 +597,7 @@ describe('TO3-31: örnek veri (prototip ?ornek=1, TK20260002)', () => {
       />,
     )
     expect(document.body.textContent).toContain('TK20260002')
-    expect(kartlar()[0]?.querySelector('b')?.textContent).toBe('14.976,58 ₺')
+    expect(kartlar()[0]?.querySelector('b')?.textContent).toBe('₺14.976,58')
     expect(document.body.textContent).toContain('14 gün daha geçerli')
     const bolum = kutu().querySelector('[data-bolum="iletisim"]') as HTMLElement
     expect(Array.from(bolum.querySelectorAll('a')).map((a) => a.getAttribute('href')?.split('?')[0])).toEqual(['tel:+902120000000', 'mailto:satis@venthub.com.tr', 'https://wa.me/902120000000'])

@@ -40,14 +40,15 @@ export function kalanGun(gecerlilik: string | null, bugun: string): number | nul
 const PARA_SIMGESI: Readonly<Record<TeklifParaBirimi, string>> = { TRY: '₺', USD: '$', EUR: '€' }
 
 /**
- * Para yazımı: iki ondalık, binlik ayraçlı, simge SONDA ("14.976,58 ₺"); her yerde ve İKİ DİLDE aynı tr-TR ortak biçimleyici
- * (Tasarım kararı 22 Aralık: EN sayfada da "14.976,58 ₺"; dile göre değişmez).
+ * Para yazımı prototipin tek kaynağıyla aynıdır (`_kart/katalog.js` `para`, sitede `ds/data/bicim.ts` `formatPrice`): simge BAŞTA ve boşluksuz
+ * ("₺14.976,58"; USD "$", EUR "€"), iki ondalık, binlik ayraçlı; TR'de tr-TR, EN'de en-GB ("₺14,976.58"). (OPS kararı 27 Aralık: prototipte
+ * karşılığı olan biçimde "site biçimi" diye fark bırakılmaz.)
  */
-export function paraYaz(tutar: number, para: TeklifParaBirimi): string {
+export function paraYaz(tutar: number, para: TeklifParaBirimi, dil: 'tr' | 'en' = 'tr'): string {
   // Sayı olmayan tutar "0,00" diye yazılmaz (sahte sıfır müşteriyi yanıltır); çizgi yazılır, "NaN" ekrana çıkmaz.
   if (typeof tutar !== 'number' || !Number.isFinite(tutar)) return '–'
-  const sayi = tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  return `${sayi} ${PARA_SIMGESI[para]}`
+  const sayi = tutar.toLocaleString(dil === 'en' ? 'en-GB' : 'tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return `${PARA_SIMGESI[para]}${sayi}`
 }
 
 /** `2026-12-22` → `22.12.2026`; boş ya da çözülemeyen değer için boş dize. */

@@ -86,7 +86,7 @@ const SATIR_CIZGISI = 'var(--cizgi-ince) solid hsl(var(--border-row))'
 
 export function TeklifOnaySayfasi({ gorunum: g, metin, dil, mobil = false, bugun, satisKipiAcik, ucAcik = ONAY_UCLARI_ACIK, eylemler, belgeMetin, kunye, belgeOrnek, adresler }: TeklifOnaySayfasiProps) {
   const M = (anahtar: string, degerler?: Readonly<Record<string, string | number>>) => teklifOnayMetni(metin, anahtar, degerler)
-  const para = (tutar: number) => paraYaz(tutar, g.para)
+  const para = (tutar: number) => paraYaz(tutar, g.para, dil)
   const d = kararDurumu({ durum: g.durum, gecerlilik: g.gecerlilik, toplamlar: g.toplamlar, kalemler: g.kalemler }, bugun)
   const kimlik = `${M('bl.tur-teklif')} · ${g.no}`
 

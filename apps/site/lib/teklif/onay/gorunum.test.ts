@@ -105,13 +105,14 @@ describe('tarih ve süre (TO-3, TO-10, TO-18)', () => {
 })
 
 describe('para ve sayı yazımı (TO-5, TO-6)', () => {
-  it('paraYaz: tr-TR, iki ondalık, simge sonda', () => {
-    expect(paraYaz(14976.58, 'TRY')).toBe('14.976,58 ₺')
-    expect(paraYaz(6240.24, 'TRY')).toBe('6.240,24 ₺')
-    expect(paraYaz(0, 'TRY')).toBe('0,00 ₺')
-    expect(paraYaz(1234567.5, 'USD')).toBe('1.234.567,50 $')
-    expect(paraYaz(10, 'EUR')).toBe('10,00 €')
-    expect(paraYaz(14976.58, 'TRY')).toBe('14.976,58 ₺') // EN sayfada da tr-TR (dile göre değişmez)
+  it('paraYaz: prototip biçimi (katalog.js para): simge başta ve boşluksuz, iki ondalık; TR tr-TR, EN en-GB', () => {
+    expect(paraYaz(14976.58, 'TRY')).toBe('₺14.976,58')
+    expect(paraYaz(6240.24, 'TRY')).toBe('₺6.240,24')
+    expect(paraYaz(0, 'TRY')).toBe('₺0,00')
+    expect(paraYaz(1234567.5, 'USD')).toBe('$1.234.567,50')
+    expect(paraYaz(10, 'EUR')).toBe('€10,00')
+    expect(paraYaz(14976.58, 'TRY', 'en')).toBe('₺14,976.58')
+    expect(paraYaz(1234567.5, 'USD', 'en')).toBe('$1,234,567.50')
   })
 
   it('paraYaz: sonsuz ya da sayı olmayan tutar "0,00" YAZILMAZ (sahte sıfır olur), "NaN" da çıkmaz: "–"', () => {

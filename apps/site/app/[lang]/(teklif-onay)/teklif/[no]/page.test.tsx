@@ -188,7 +188,7 @@ describe('STS-84: önizleme örneği (?ornek=1), yalnız canlı olmayan yayında
     vi.mocked(satisKipiYukle).mockClear()
     render(await TeklifOnayRotasi(ozellikler('tr', 'TK20260002', ornekSorgu)))
     expect(screen.getAllByText(/TK20260002/).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('14.976,58 ₺').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('₺14.976,58').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/14 gün/).length).toBeGreaterThan(0)
     expect(teklifOku).not.toHaveBeenCalled()
     expect(satisKipiYukle).not.toHaveBeenCalled()
