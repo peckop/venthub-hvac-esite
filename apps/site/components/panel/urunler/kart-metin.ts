@@ -37,7 +37,7 @@ export const KART_ANAHTARLARI = [
   // sözlüğe girdi (#3741): kod değiştirme, firma notu, ham anahtar notu, okuma hatası, yetki
   'pk.kod-degistir', 'pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz',
   // sözlüğe girdi (STS-99 ek): kayıt hataları, eski sürüm, değişikliklerim, açıklamalar
-  'pk.h-gecersiz', 'pk.h-genel', 'pk.kayit-yapilamadi', 'pk.kayit-ag', 'pk.eski-surum', 'pk.degisikliklerim', 'pk.degisikliklerim-not', 'pk.yok-artik',
+  'pk.h-gecersiz', 'pk.h-genel', 'sz.h-kayit', 'pk.kayit-ag', 'pk.eski-surum', 'pk.degisikliklerim', 'pk.degisikliklerim-not', 'pk.yok-artik',
   'pk.seri-yok', 'pk.kod-ac', 'pk.madde-ac', 'pk.kaydediliyor', 'pk.teknik-salt',
   // URN-404 (UK-1, UK-3, UK-15, UK-18, UK-22, UK-23): gezinme, bilgi kutusu, eksik bilgiler, ilişkiler, alt kutular. Hepsi üretilmiş sözlükte hazır.
   'pn.onceki', 'pn.sonraki', 'ds.onceki-seri', 'ds.sonraki-seri', 'ds.onceki-seri-yok', 'ds.sonraki-seri-yok',
@@ -48,7 +48,7 @@ export const KART_ANAHTARLARI = [
   'ur.ek-ub', 'ur.ek-satis', 'ur.ek-depo', 'ur.ek-ilgili', 'ur.ek-sh', 'ur.ek-alis',
   // sekme gövdeleri: Tür, Ürün tipi, Lojistik, Görseller ve belgeler, Satış ve fiyat, Tedarik, Ürün ağacı (veri yolu olmayanlar "Henüz açık değil")
   'pu.tur', 'pu.ek-yeni-seri', 'pk.yeni-marka', 'pk.talep', 'pk.oz-ekle',
-  'pk.tip-not', 'pn.diger-islemler', 'pk.b-kg', 'pk.b-adet', 'ds.birim-cap', 'pn.kutu', 'pn.kutu-ac', 'pn.kutu-daralt', 'pk.tip-mamul', 'pk.fat-pol-teslim', 'pk.lj-mensei-ipucu', 'yd.fat-pol', 'yd.gtip', 'yd.mensei',
+  'pk.tip-not', 'pn.diger-islemler', 'pk.b-kg', 'pk.b-adet', 'ds.birim-cap', 'pn.kutu', 'pn.kutu-ac', 'pn.kutu-daralt', 'pk.tip-mamul', 'pk.fat-pol-teslim', 'pk.lj-mensei-ipucu', 'yd.fat-pol', 'yd.gtip', 'yd.mensei', 'yd.barkod',
   'pk.tip-alt', 'pk.fat-pol', 'pk.lojistik', 'pk.lojistik-alt', 'pk.lj-birim', 'pk.lj-gtip', 'pk.lj-mensei', 'pk.lj-agirlik', 'pk.lj-en', 'pk.lj-boy', 'pk.lj-yukseklik', 'pk.lj-koli', 'lc.barkod',
   'pk.gorseller', 'pk.gorsel-alt', 'pk.gorsel-ozet', 'pk.gorsel-ekle', 'pk.belgeler', 'pk.belge-alt', 'pk.belge-ekle',
   'pk.satis', 'pk.stok', 'pk.teslim', 'pk.min', 'pk.birim', 'pk.garanti', 'pk.seri-takip', 'pk.bakim', 'pk.carpan', 'pk.alis-birim', 'pk.alis-carpan', 'pk.kademe',

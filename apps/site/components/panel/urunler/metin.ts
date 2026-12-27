@@ -14,7 +14,7 @@ export const URUN_ANAHTARLARI = [
   // arama, boş hâl
   'pu.ara-model', 't.ara-2', 'pu.temizle', 'pu.bos',
   // bakış ve eylemler
-  'pk.fiyat', 'pk.stok', 'pu.teklife', 'pn.ac', 'pu.ekle', 'pu.ice', 'pu.disa', 'pu.sitede-gizle', 'pu.sitede-goster',
+  'pk.fiyat', 'pk.stok', 'pu.teklife', 'pn.yakinda', 'pn.ac', 'pu.ekle', 'pu.ice', 'pu.disa', 'pu.sitede-gizle', 'pu.sitede-goster',
   // kalıbın sol blokları (Grupla, Özet tablo, İndir)
   't.grupla', 'liste.ozet-tablo', 'ds.belge-indir',
   // arka ucu olmayan her öğe için tek anahtar

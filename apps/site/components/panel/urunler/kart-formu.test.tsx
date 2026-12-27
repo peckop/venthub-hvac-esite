@@ -242,7 +242,7 @@ describe('hâller (HL-7..HL-10)', () => {
     expect(kaydetDugmesi().disabled).toBe(true)
   })
 
-  it('42501: sözlük metni, Kaydet pasif; 22023 kod hatası: yalnız "Kayıt yapılamadı", ayrıntı yok', async () => {
+  it('42501: sözlük metni, Kaydet pasif; 22023 kod hatası: yalnız "Kayıt yazılamadı", ayrıntı yok', async () => {
     const yetki = vi.fn(async (): Promise<YazmaSonucu> => ({ ok: false, hata: { kod: 'yetkisiz' } }))
     ciz(kart(), { kaydet: yetki })
     yaz(kutu(/Model adı/), 'Fan 2')
@@ -254,7 +254,7 @@ describe('hâller (HL-7..HL-10)', () => {
     ciz(kart(), { kaydet: kod })
     yaz(kutu(/Model adı/), 'Fan 2')
     fireEvent.click(kaydetDugmesi())
-    await screen.findByText('Kayıt yapılamadı.')
+    await screen.findByText('Kayıt yazılamadı.')
   })
 
   it('HL-7 satır içi: yerel doğrulama sunucuya gitmez; sunucu alan hatası o alanın altında', async () => {

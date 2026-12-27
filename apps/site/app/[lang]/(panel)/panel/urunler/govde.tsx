@@ -88,7 +88,7 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { 
         {seviye === 'seri' ? (
           <SerilerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} seviyeAdresleri={seviyeAdresleri} />
         ) : (
-          <UrunlerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} seviyeAdresleri={seviyeAdresleri} />
+          <UrunlerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} seviyeAdresleri={seviyeAdresleri} taban={taban} />
         )}
       </Suspense>
     </ListeSayfasi>
@@ -101,6 +101,8 @@ interface UrunlerVerisiProps {
   dil: Dil
   metin: UrunMetni
   seviyeAdresleri: Readonly<Record<'seri' | 'model', string>>
+  /** Ürün kartı bağlantılarının tabanı (`PANEL_KOKU` ya da `PANEL_OLCUM_KOKU`). */
+  taban?: string
 }
 
 /** Seri seviyesinin veri bileşeni (Suspense içinde): `katalog_aile` sayfa başına okunur; hatalar durum olarak döner, fırlatmaz. */
@@ -124,7 +126,7 @@ async function SerilerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri }: U
 }
 
 /** Veriyi okuyan sunucu bileşeni (Suspense içinde). Okuma hataları durum olarak döner, fırlatmaz. */
-async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri }: UrunlerVerisiProps) {
+async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri, taban = PANEL_KOKU }: UrunlerVerisiProps) {
   const rpc = urunSorgusu(adresiOku(sorgu))
   // Kiracı önce: seri okuması da kiracı süzgeciyle gider (URN-382); kiracı yoksa hiçbir okuma sorgu atmaz.
   const kiraci = await kiraciKimligiOku(supabase)
@@ -161,6 +163,7 @@ async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri }: U
       turAdlari={turler !== null && turler.durum === 'tamam' ? turler.adlar : undefined}
       aileKodlari={turler !== null && turler.durum === 'tamam' ? turler.kodlar : undefined}
       durumMetni={durumMetni}
+      kartTaban={taban}
       baslangicHedefleri={{ yeniAdres: yeniUrunAdresi(dil), fiyatlarAdresi: fiyatlarAdresi(dil) }}
       gorunumSimgeleri={{ tablo: panelSimgeleri().gorunumTablo ?? '', kart: panelSimgeleri().gorunumKart ?? '' }}
     />

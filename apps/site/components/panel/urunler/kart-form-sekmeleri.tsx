@@ -244,7 +244,7 @@ export function GenelFormu(p: GenelFormuProps) {
               { ad: M('pk.lj-boy'), birim: M('ds.birim-cap'), ek: p.olcumEk?.alanlar['lj-boy'] },
               { ad: M('pk.lj-yukseklik'), birim: M('ds.birim-cap'), ek: p.olcumEk?.alanlar['lj-yukseklik'] },
               { ad: M('pk.lj-koli'), birim: M('pk.b-adet'), ek: p.olcumEk?.alanlar['lj-koli'] },
-              { ad: M('lc.barkod'), ek: p.olcumEk?.alanlar.barkod },
+              { ad: M('lc.barkod'), ek: p.olcumEk?.alanlar.barkod, yardim: M('yd.barkod') },
             ].map((a) => (
               <KapaliAlan key={a.ad} ad={a.ad} metin={metin} birim={a.birim} ek={a.ek} yardim={a.yardim} />
             ))}

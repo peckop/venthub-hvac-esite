@@ -343,10 +343,11 @@ describe('ürünler sayfası', () => {
     // Sahte yeşili önlemek için düğmeler ADIYLA aranır: "Teklife" devre dışı; "Aç" etkin ve ürün kartına gider (TSR-260).
     const teklife = within(bakis).getByRole('button', { name: /^Teklife/ }) as HTMLButtonElement
     expect(teklife.disabled).toBe(true)
-    expect(teklife.textContent).toContain('Henüz açık değil')
+    // Prototip: "Teklife ekle · Yakında" (devre dışı) ve "Aç ↗" (URN-404 ek).
+    expect(teklife.textContent).toBe('Teklife ekle · Yakında')
     const acDugme = within(bakis).getByRole('button', { name: /^Aç/ }) as HTMLButtonElement
     expect(acDugme.disabled).toBe(false)
-    expect(acDugme.textContent).not.toContain('Henüz açık değil')
+    expect(acDugme.textContent).toBe('Aç ↗')
     fireEvent.click(acDugme)
     expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/SKU-1')
   })
@@ -355,6 +356,16 @@ describe('ürünler sayfası', () => {
     render(await coz(UrunlerGovdesi({ supabase: sahtePanelIstemcisi(PANEL_OLCUM_VERISI), lang: 'tr', sorgu: 'kip=site', taban: 'panel-olcum' })))
     fireEvent.click(screen.getByRole('tab', { name: 'Seri' }))
     expect(yonlendir.push).toHaveBeenLastCalledWith('/tr/panel-olcum/urunler?kip=site&seviye=seri')
+  })
+
+  it('ölçüm yolunda satır adı ve hızlı bakış "Aç ↗" gerçek panele değil ölçüm kartına gider (URN-404 ek)', async () => {
+    render(await coz(UrunlerGovdesi({ supabase: sahtePanelIstemcisi(PANEL_OLCUM_VERISI), lang: 'tr', sorgu: '', taban: 'panel-olcum' })))
+    const ilk = within(screen.getByRole('table')).getAllByRole('button').find((d) => /\S/.test(d.textContent ?? '') && d.closest('td') !== null)
+    expect(ilk).toBeTruthy()
+    fireEvent.click(ilk as HTMLElement)
+    const adres = String(yonlendir.push.mock.calls.at(-1)?.[0])
+    expect(adres).toMatch(/^\/tr\/panel-olcum\/urunler\/[^/]+$/)
+    expect(adres).not.toContain('/panel/urunler')
   })
 
   it('Model hücresindeki ad ürün kartına giden düğmedir; tek tık hızlı bakış açmaz (UR-10, UL-72)', async () => {

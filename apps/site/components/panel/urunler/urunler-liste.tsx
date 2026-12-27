@@ -9,7 +9,7 @@ import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { type ListeBakisi, type ListeEylemi, type ListeSutunu,SunucuListe } from '@/components/panel/liste'
 import { modelListeAdlari } from '@/lib/katalog/sayfa/marka-on-eki'
-import { urunKartiAdresi } from '@/lib/panel/adres'
+import { KURULU_SAYFALAR, PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
 import { type KategoriAgaci, suzgecDegistir, type SuzgecAlani } from '@/lib/panel/urunler/agac'
 import { fiyatYaz, kdvYaz, stokYaz } from '@/lib/panel/urunler/bicim'
@@ -72,6 +72,11 @@ export interface UrunlerListeProps {
    * `fiyatlarAdresi`: kurulu Fiyatlar sayfası. `null` ya da verilmedi: o kartın düğmesi devre dışı "Henüz açık değil" kalır. "İçe aktar" kartı arka uç gelene dek hep devre dışıdır.
    */
   baslangicHedefleri?: { yeniAdres: string | null; fiyatlarAdresi: string | null }
+  /**
+   * Ürün kartı bağlantılarının adres tabanı (`PANEL_KOKU` ya da ölçüm yolunda `PANEL_OLCUM_KOKU`); verilmezse üretim paneli. Ölçüm yolunda satır ve "Aç ↗" gerçek panele gitmez
+   * (oturum ve veritabanı yok: "Bir sorun oluştu"), ölçüm kartına gider.
+   */
+  kartTaban?: string
   /** Tablo · Kart anahtarının simge adresleri (sunucu sayfa `panelSimgeleri()`'nden verir; istemci SVG içe almaz). */
   gorunumSimgeleri?: { tablo: string; kart: string }
 }
@@ -98,6 +103,8 @@ const BASLANGIC_KARTLARI = [
 
 export function UrunlerListe(p: UrunlerListeProps) {
   const router = useRouter()
+  const kartTaban = p.kartTaban ?? PANEL_KOKU
+  const kartAdresi = (sku: string): string => tabanAdresi(kartTaban, p.dil, KURULU_SAYFALAR.urunler ?? 'urunler', encodeURIComponent(sku))
   const yol = usePathname()
   const { metin, dil } = p
   const M = (k: string): string => metin[k] ?? ''
@@ -229,16 +236,14 @@ export function UrunlerListe(p: UrunlerListeProps) {
         [M('pu.sitede'), M(DURUM_ADI[k.durum])],
       ],
       // UL-73: "Aç" ürün kartına gider (TSR-260); "Teklife" prototipteki yerinde devre dışı (teklif ekleme yok).
-      eylemler: [
-        { ad: `${M('pu.teklife')} · ${HAD}`, disabled: true },
-        { ad: M('pn.ac'), onClick: () => router.push(urunKartiAdresi(dil, k.sku)) },
-      ],
+      eylemler: [{ ad: `${M('pu.teklife')} · ${M('pn.yakinda')}`, disabled: true }],
+      onAc: () => router.push(kartAdresi(k.sku)),
     }
   }
 
   const satirEylemleri = (k: UrunSatiri): ListeEylemi[] => [
-    { ad: M('pn.ac'), onClick: () => router.push(urunKartiAdresi(dil, k.sku)) },
-    { ad: `${M('pu.teklife')} · ${HAD}`, disabled: true },
+    { ad: M('pn.ac'), onClick: () => router.push(kartAdresi(k.sku)) },
+    { ad: `${M('pu.teklife')} · ${M('pn.yakinda')}`, disabled: true },
     // Site kipinde etiket "Gizle/Göster" (prototip :114), Katalog kipinde "Sitede gizle/göster"; ikisi de arka uç yokken devre dışı.
     { ad: `${M(siteKipi ? (k.durum === 'yayinda' ? 'pu.gizle' : 'pu.goster') : k.durum === 'yayinda' ? 'pu.sitede-gizle' : 'pu.sitede-goster')} · ${HAD}`, disabled: true },
   ]
@@ -362,7 +367,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
         bakis={bakis}
         satirEylemleri={satirEylemleri}
         // UR-10, UL-72: çift tık ve Enter ürün kartını açar; tek tık hızlı bakıştır.
-        onSatir={(k) => router.push(urunKartiAdresi(dil, k.sku))}
+        onSatir={(k) => router.push(kartAdresi(k.sku))}
         yuklenme={p.durum === 'yetkisiz' ? 'yetkisiz' : p.durum === 'olculemedi' ? 'hata' : 'hazir'}
         onYenidenDene={() => router.refresh()}
       />
