@@ -253,6 +253,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
         // altında "3 etkin · 0 davet bekliyor" der (yan yana bakış 12-27, DOM: span x16 y243); bu yüzden `telefonSayi="yok"` verilmez, `durumYeri="baslik"` yeter.
         panelYerlesimi="rail-yanda"
         sutunSagda
+        sutunTelefonda
         durumKabukta
         gorunumKaydet={false}
         suzgecBlokDuzeni={rayDuzeni}

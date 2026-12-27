@@ -151,6 +151,12 @@ describe('kırıntı, gövde boşluğu ve alt şerit', () => {
     expect(document.querySelector('[data-liste-durum-baslik]')?.textContent).toBe('3 etkin · 0 davet bekliyor')
   })
 
+  it('telefonda da Sütunlar düğmesi çizilir (sutunTelefonda)', async () => {
+    window.innerWidth = 375
+    await ac()
+    expect(document.querySelector('[data-lt-sutun]')).toBeTruthy()
+  })
+
   it('arama satırı yok (prototipte yok); yalnız Sütunlar düğmesi kalır', async () => {
     await ac()
     expect(screen.queryByRole('searchbox')).toBeNull()
