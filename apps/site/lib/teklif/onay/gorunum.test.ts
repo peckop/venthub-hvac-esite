@@ -7,11 +7,8 @@ import { GECERLI_SECIM, GIRILMEDI_SECIM } from '@/components/teklif-onay/teklif-
 import { ONAY_UCLARI_ACIK, TALEP_GONDERIMI_ACIK } from '../gonderim'
 import {
   bugunIso,
-  iskontoYaz,
   kalanGun,
   kararDurumu,
-  miktarYaz,
-  ozetParaYaz,
   paraYaz,
   secimKaydiCoz,
   tarihYaz,
@@ -65,6 +62,15 @@ describe('tarih ve süre (TO-3, TO-10, TO-18)', () => {
     expect(kararDurumu({ durum: 'gonderildi', gecerlilik: null }, '2026-12-22')).toMatchObject({ islem: true, gun: null, uyari: false, bitti: false })
   })
 
+  it('TO3-18: kısmi sipariş, iş emrine döndü ve iptal KAPALI kutudur; kabul kutusu yalnız kabul ve siparişe döndü', () => {
+    for (const durum of ['kismi_siparis', 'is_emrine_dondu', 'iptal'] as const) {
+      expect(kararDurumu({ durum, gecerlilik: '2027-01-05' }, '2026-12-22'), durum).toMatchObject({ islem: false, kabul: false, kapali: true, eskiSurum: false })
+    }
+    for (const durum of ['kabul', 'siparise_dondu'] as const) {
+      expect(kararDurumu({ durum, gecerlilik: '2027-01-05' }, '2026-12-22'), durum).toMatchObject({ islem: false, kabul: true, kapali: false })
+    }
+  })
+
   it('kararDurumu (STS-105 K2): kalemler ve toplamlar birbirini TUTMUYORSA işlem AÇILMAZ; toleransı (kalem sayısı kadar kuruş) aşmayan fark geçer', () => {
     const g = { durum: 'gonderildi' as const, gecerlilik: '2027-01-05' }
     const kalemler = ORNEK.kalemler
@@ -108,31 +114,11 @@ describe('para ve sayı yazımı (TO-5, TO-6)', () => {
     expect(paraYaz(14976.58, 'TRY')).toBe('14.976,58 ₺') // EN sayfada da tr-TR (dile göre değişmez)
   })
 
-  it('ozetParaYaz: simge ÖNDE (özet şeridi ve karar kutusu), sayı kısmı paraYaz ile aynı; sayı olmayan "–"', () => {
-    expect(ozetParaYaz(14976.58, 'TRY')).toBe('₺14.976,58')
-    expect(ozetParaYaz(1234567.5, 'USD')).toBe('$1.234.567,50')
-    expect(ozetParaYaz(10, 'EUR')).toBe('€10,00')
-    expect(ozetParaYaz(Number.NaN, 'TRY')).toBe('–')
-    expect(ozetParaYaz(Number.POSITIVE_INFINITY, 'TRY')).toBe('–')
-  })
-
   it('paraYaz: sonsuz ya da sayı olmayan tutar "0,00" YAZILMAZ (sahte sıfır olur), "NaN" da çıkmaz: "–"', () => {
     expect(paraYaz(Number.NaN, 'TRY')).toBe('–')
     expect(paraYaz(Number.POSITIVE_INFINITY, 'TRY')).toBe('–')
   })
 
-  it('iskontoYaz: yalnız sıfırdan büyükler "%x + %y"; boşsa boş dize', () => {
-    expect(iskontoYaz([10, 5])).toBe('%10 + %5')
-    expect(iskontoYaz([0, 7.5])).toBe('%7,5')
-    expect(iskontoYaz([])).toBe('')
-    expect(iskontoYaz([0])).toBe('')
-  })
-
-  it('miktarYaz: TR virgül, EN nokta', () => {
-    expect(miktarYaz(2, 'tr')).toBe('2')
-    expect(miktarYaz(2.5, 'tr')).toBe('2,5')
-    expect(miktarYaz(2.5, 'en')).toBe('2.5')
-  })
 })
 
 describe('TO-27: secimKaydiCoz', () => {

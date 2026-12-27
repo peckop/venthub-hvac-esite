@@ -114,8 +114,27 @@ describe('sağlayıcı bağlandığında (sahte sonuçla): sayfa görünümü ç
     render(sayfa)
     const kutu = document.querySelector('[data-onay-kutu]') as HTMLElement
     expect(within(kutu).getByRole('button', { name: 'Teklifi kabul et' })).toBeTruthy()
-    expect(document.querySelector('header[data-parca="MusteriPortalBaslik"]')).not.toBeNull()
+    expect(document.querySelector('header[data-parca="MusteriPortalBaslik"]')).toBeNull()
     expect(document.querySelector('[data-tuketici-onay]')).toBeNull()
+  })
+
+  it('S-7 (TO3-30): belge dili rota dilini ezer: /tr rotasında belgeDil "en" ise sayfa İngilizce çizilir ve kök lang en olur; belgeDil yoksa rota dili kalır', async () => {
+    durum.sonuc = { tur: 'bulundu', gorunum: { ...ORNEK, belgeDil: 'en' } } satisfies TeklifOkumaSonucu
+    render(await TeklifOnayRotasi(ozellikler('tr')))
+    expect(document.querySelector('[data-teklif-onay]')?.getAttribute('lang')).toBe('en')
+    expect(screen.getByRole('button', { name: 'Accept quotation' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Your quotation' })).toBeTruthy()
+    cleanup()
+    durum.sonuc = { tur: 'bulundu', gorunum: { ...ORNEK, belgeDil: null } } satisfies TeklifOkumaSonucu
+    render(await TeklifOnayRotasi(ozellikler('tr')))
+    expect(document.querySelector('[data-teklif-onay]')?.getAttribute('lang')).toBe('tr')
+    expect(screen.getByRole('heading', { level: 1, name: 'Teklifiniz' })).toBeTruthy()
+  })
+
+  it('kırıntıdaki Anasayfa bağlantısı sayfa diline göredir', async () => {
+    durum.sonuc = { tur: 'bulundu', gorunum: ORNEK } satisfies TeklifOkumaSonucu
+    render(await TeklifOnayRotasi(ozellikler('en')))
+    expect(screen.getAllByRole('link', { name: 'Home' })[0]?.getAttribute('href')).toBe('/en')
   })
 
   it('satış kipi AÇIKKEN tüketici alıcıya iki onay ve yasal bağlantılar (rota tablosundan) çizilir', async () => {
@@ -180,8 +199,8 @@ describe('STS-84: önizleme örneği (?ornek=1), yalnız canlı olmayan yayında
     vi.stubEnv('VENTHUB_YAYIN', '')
     const { container } = render(await TeklifOnayRotasi(ozellikler('tr', 'TK20260002', ornekSorgu)))
     expect(container.querySelector('[data-belge-yok]')).toBeNull()
-    expect(container.querySelector('.to-belge')?.textContent).toContain('VentHub Havalandırma Sistemleri A.Ş.')
-    expect(container.querySelector('.to-belge')?.textContent).toContain('Genel toplam')
+    expect(container.querySelector('[data-belge-onizleme]')?.textContent).toContain('VentHub Havalandırma Sistemleri A.Ş.')
+    expect(container.querySelector('[data-belge-onizleme]')?.textContent).toContain('Genel toplam')
   })
 
   it('adresteki {no} örnekte YANSIMAZ: farklı numara aynı örnek çıktıyı verir (numara varlığı sızmaz)', async () => {

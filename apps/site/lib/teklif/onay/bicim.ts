@@ -1,8 +1,8 @@
 /**
- * Teklif onay ekranının SAF biçim yardımcıları (STS-52, TSR-200): tarih, süre, para, adet, iskonto. İstemci bileşeni de içe alır,
+ * Teklif onay ekranının SAF biçim yardımcıları (STS-52, TSR-200): tarih, süre, para. İstemci bileşeni de içe alır,
  * bu yüzden zod, sözlük ve sunucu modülü İÇERMEZ (kural 4). Model ve zod'lu yardımcılar `gorunum.ts`'tedir (burayı yeniden dışa açar).
+ * Kalem tablosu belgenin içindedir (TO3-9); adet ve iskonto yazımı belge bileşenindedir.
  */
-import type { Dil } from '@/lib/dil'
 
 export type TeklifParaBirimi = 'TRY' | 'USD' | 'EUR'
 
@@ -50,33 +50,9 @@ export function paraYaz(tutar: number, para: TeklifParaBirimi): string {
   return `${sayi} ${PARA_SIMGESI[para]}`
 }
 
-/**
- * ÖZET para yazımı (özet şeridi ve karar kutusundaki genel toplam): simge ÖNDE ("₺14.976,58"). Prototipte iki yerde de katalog biçimleyicisi
- * (simge önde) kullanılır; kalem tablosu ve toplamlar ise `paraYaz` ile simge sonda kalır (prototip: şerit "₺14.976,58", tablo "6.240,24 ₺").
- * Sayı kısmı `paraYaz` ile aynıdır (tr-TR, iki ondalık, iki dilde aynı); sayı olmayan tutar çizgi olur.
- */
-export function ozetParaYaz(tutar: number, para: TeklifParaBirimi): string {
-  if (typeof tutar !== 'number' || !Number.isFinite(tutar)) return '–'
-  const sayi = tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  return `${PARA_SIMGESI[para]}${sayi}`
-}
-
 /** `2026-12-22` → `22.12.2026`; boş ya da çözülemeyen değer için boş dize. */
 export function tarihYaz(iso: string | null): string {
   if (iso === null) return ''
   const m = ISO_GUN.exec(iso)
   return m === null ? '' : `${m[3]}.${m[2]}.${m[1]}`
-}
-
-/** `[10, 5, 0]` → `%10 + %5` (yalnız sıfırdan büyükler); iskonto yoksa boş dize (TO-5). */
-export function iskontoYaz(iskontolar: readonly number[]): string {
-  return iskontolar
-    .filter((x) => Number.isFinite(x) && x > 0)
-    .map((x) => `%${String(x).replace('.', ',')}`)
-    .join(' + ')
-}
-
-/** Adet yazımı: TR'de ondalık virgül (`2,5`), EN'de nokta. */
-export function miktarYaz(miktar: number, dil: Dil): string {
-  return dil === 'tr' ? String(miktar).replace('.', ',') : String(miktar)
 }
