@@ -149,7 +149,7 @@ export const trEk = {
   'talep.suzgec-bos': 'Süzgece uyan kayıt yok.',
   'talep.t-geri-arama': 'Geri arama',
   // Müşteri talepleri boş durumu (STS-133; prototip sozluk-ek.tr.json, metin AYNEN). `bk.alt` Ürünler ile ortaktır. Kartların düğme adları üretilmiş sözlükte
-  // zaten var: "Talep ekle" = tl.ekle, "Yeni teklif" = tk.yeni (prototipin `bk.k-talep-yeni-d` ve `bk.k-teklif-yeni-d` anahtarları yinelenmez, bağlanır).
+  // zaten var: "Talep ekle" = tl.ekle (prototipin `bk.k-talep-yeni-d` anahtarı yinelenmez, bağlanır). "Teklif aç" prototipin `bk.k-teklif-yeni-d` anahtarıdır (sözlük-ek.tr.json).
   'bk.talep-baslik': 'Henüz müşteri talebi yok',
   'bk.k-talep-yeni': 'Elle talep girin',
   'bk.k-talep-yeni-m': 'Telefonla, e-postayla ya da fuarda gelen talebi kaydedin.',
@@ -158,6 +158,7 @@ export const trEk = {
   'bk.k-site-satis-d': 'Mağaza ayarları',
   'bk.k-teklif-yeni': 'Yeni teklif yazın',
   'bk.k-teklif-yeni-m': 'Müşteriyi seçin, ürünleri ekleyin, gönderin.',
+  'bk.k-teklif-yeni-d': 'Teklif aç',
   // Panel Ürünler listesi (TSR-259; Tasarım isteği, anahtarlar şerit gereği burada).
   'pu.henuz-acik-degil': 'Henüz açık değil',
   'pu.d-arsiv': 'Arşiv',
@@ -595,6 +596,7 @@ export const enEk = {
   'bk.k-site-satis-d': 'Store settings',
   'bk.k-teklif-yeni': 'Write a new quote',
   'bk.k-teklif-yeni-m': 'Choose the customer, add products, send.',
+  'bk.k-teklif-yeni-d': 'New quote',
   'pu.henuz-acik-degil': 'Not available yet',
   'pu.d-arsiv': 'Archived',
   'pu.seri-yok': 'No series yet.',

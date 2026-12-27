@@ -126,7 +126,7 @@ const TALEP_EKTE = [
   'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.eksik', 'talep.imha.olculemedi', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi',
   'talep.suzgec-bos', 'talep.t-geri-arama',
   // Boş durum başlangıç kartları (STS-133): `bk.alt` Ürünler ile ortak (URUN_LISTE_EKTE), düğme adları `tl.ekle` ve `tk.yeni` (üretilmiş).
-  'bk.talep-baslik', 'bk.k-talep-yeni', 'bk.k-talep-yeni-m', 'bk.k-site-satis', 'bk.k-site-satis-m', 'bk.k-site-satis-d', 'bk.k-teklif-yeni', 'bk.k-teklif-yeni-m',
+  'bk.talep-baslik', 'bk.k-talep-yeni', 'bk.k-talep-yeni-m', 'bk.k-site-satis', 'bk.k-site-satis-m', 'bk.k-site-satis-d', 'bk.k-teklif-yeni', 'bk.k-teklif-yeni-m', 'bk.k-teklif-yeni-d',
 ] as const
 const TALEP_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/satis-talep/metin.ts')
 /** Hakkımızda yeni yazı (TSR-194, Recep kararı 22 Aralık): prototip sözlüğünde karşılığı yok; kullanım yeri `hakkimizda.tsx`. */
@@ -224,6 +224,9 @@ const URUN_AKTAR_EN_YINELEMESI = { 'bk.k-aktar-stok': ['pu.ak-baslik'], 'ia.hd-h
 // `ds.raf-verimlilik` (Bilgi Merkezi konu etiketi, prototip `bilgi-merkezi-one-cikan.json` raf: tr "Verimlilik", en "Efficiency"): EN değeri `t.verim` ile aynı,
 // TR değerleri farklıdır ("Verimlilik" ≠ "Verim"); tek anahtar iki dilde kullanıldığı için TR'yi `t.verim`e bağlamak olmaz; adıyla istisna.
 const RAF_EN_YINELEMESI = { 'ds.raf-verimlilik': ['t.verim'] }
+// `bk.k-teklif-yeni-d` (Talepler boş durum kartı, prototip sözlük-ek: tr "Teklif aç", en "New quote"): EN değeri `tk.yeni` ile aynı, TR değerleri farklıdır
+// ("Teklif aç" ≠ "Yeni teklif"); tek anahtar iki dilde kullanıldığı için TR'yi `tk.yeni`ye bağlamak olmaz; adıyla istisna.
+const TEKLIF_AC_EN_YINELEMESI = { 'bk.k-teklif-yeni-d': ['bl.yeni-teklif', 'cp.y-teklif', 'tk.yeni', 'tt.yeni'] }
 const SES_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
 const GERI_ARAMA_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/geri-arama.tsx')
 const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
@@ -309,10 +312,11 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
 
   it('prototipte karşılığı olan metin YİNELENMEZ: ek değerler üretilmiş sözlükte aynı dilde başka anahtarın değeri değil', () => {
     expect(yinelenenler(trEk, tr, 'tr')).toEqual({ ...BM_TR_YINELEMESI, ...TUR_TEKIL_TR_YINELEMESI })
-    expect(yinelenenler(enEk, en, 'en')).toEqual({ ...URUN_AKTAR_EN_YINELEMESI, ...RAF_EN_YINELEMESI, ...TUR_TEKIL_EN_YINELEMESI })
+    expect(yinelenenler(enEk, en, 'en')).toEqual({ ...URUN_AKTAR_EN_YINELEMESI, ...RAF_EN_YINELEMESI, ...TEKLIF_AC_EN_YINELEMESI, ...TUR_TEKIL_EN_YINELEMESI })
     // İstisna listesi büyümez: yeni bir istisna bu satırı bilerek değiştirmeyi gerektirir (kuralın kendisi gevşetilmez).
     expect(Object.keys(URUN_AKTAR_EN_YINELEMESI)).toEqual(['bk.k-aktar-stok', 'ia.hd-hata'])
     expect(Object.keys(RAF_EN_YINELEMESI)).toEqual(['ds.raf-verimlilik'])
+    expect(Object.keys(TEKLIF_AC_EN_YINELEMESI)).toEqual(['bk.k-teklif-yeni-d'])
     expect(Object.keys(BM_TR_YINELEMESI)).toHaveLength(4)
     expect(Object.keys(TUR_TEKIL_TR_YINELEMESI)).toHaveLength(3)
     expect(Object.keys(TUR_TEKIL_EN_YINELEMESI)).toHaveLength(4)

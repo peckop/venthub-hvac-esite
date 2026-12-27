@@ -10,14 +10,14 @@ export const TALEP_ANAHTARLARI = [
   'pn.talepler', 'pn.anasayfa', 'pn.geri', 'tl.alt', 'tl.ekle', 'tl.bos', 'tl.bos-yeni',
   'pu.henuz-acik-degil', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi', 'talep.suzgec-bos', 'bl.suzgec-temizle',
   'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.eksik', 'talep.imha.olculemedi',
-  // boş durum başlangıç kartları (STS-133; prototip PanelTalepler.dc.html:17): düğme adları `tl.ekle` ve `tk.yeni`
-  'bk.talep-baslik', 'bk.alt', 'bk.k-talep-yeni', 'bk.k-talep-yeni-m', 'bk.k-site-satis', 'bk.k-site-satis-m', 'bk.k-site-satis-d', 'bk.k-teklif-yeni', 'bk.k-teklif-yeni-m', 'tk.yeni',
+  // boş durum başlangıç kartları (STS-133; prototip PanelTalepler.dc.html:17): düğme adları `tl.ekle`, `bk.k-site-satis-d`, `bk.k-teklif-yeni-d`
+  'bk.talep-baslik', 'bk.alt', 'bk.k-talep-yeni', 'bk.k-talep-yeni-m', 'bk.k-site-satis', 'bk.k-site-satis-m', 'bk.k-site-satis-d', 'bk.k-teklif-yeni', 'bk.k-teklif-yeni-m', 'bk.k-teklif-yeni-d',
   // tablo ve süzgeç
   'tl.c-kim', 'tl.c-kaynak', 'tl.c-urun', 'tl.c-durum', 'tl.c-tarih', 'tl.durum', 'tl.o-tur', 'isv.s-hepsi', 'lk.suzgec', 'ms.p-kayit-n', 't.ara-2',
   // araç çubuğu açılırları (STS-125; prototip PanelTalepler.dc.html:92-95) ve satır menüsü: Bölüm ▾ Tür ▾ ve "Talebi aç"
   'tl.o-bolum', 'pn.g-satis', 'tkp.hepsi', 'pf.g-hepsi', 'tl.e-ac',
   // durum, kaynak, tür, ret nedeni
-  'tl.d-alindi', 'tl.d-teklif_hazirlaniyor', 'tl.d-teklif_gonderildi', 'tl.d-reddedildi', 'bl.d-kapandi',
+  'tl.d-alindi', 'tl.d-teklif_hazirlaniyor', 'tl.d-teklif_gonderildi', 'tl.d-reddedildi', 'bl.d-kapandi', 'tl.d-cevaplandi', 'tl.d-servise_dondu', 'tk.tt-gorunumler',
   'tl.k-site', 'tl.k-eposta', 'tl.k-telefon', 'tl.k-whatsapp', 'tl.k-fuar',
   'tl.t-teklif', 'talep.t-geri-arama',
   'tl.r-stok-yok', 'tl.r-kapsam-disi', 'tl.r-fiyat', 'tl.r-mukerrer', 'tl.r-cevap-yok', 'tl.r-diger',

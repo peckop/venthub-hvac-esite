@@ -131,7 +131,7 @@ describe('talepler sayfası', () => {
   const BASLANGIC_KARTLARI = [
     ['talep-yeni', 'Elle talep girin', 'Telefonla, e-postayla ya da fuarda gelen talebi kaydedin.', 'Talep ekle'],
     ['site-satis', 'Site teklif formunu açın', 'Sitedeki teklif formu açıksa gelen istekler buraya kendiliğinden düşer.', 'Mağaza ayarları'],
-    ['teklif-yeni', 'Yeni teklif yazın', 'Müşteriyi seçin, ürünleri ekleyin, gönderin.', 'Yeni teklif'],
+    ['teklif-yeni', 'Yeni teklif yazın', 'Müşteriyi seçin, ürünleri ekleyin, gönderin.', 'Teklif aç'],
   ] as const
   const baslangicKarti = (kart: string) => {
     const bolum = document.querySelector(`[data-baslangic-kart="${kart}"]`)
@@ -177,7 +177,8 @@ describe('talepler sayfası', () => {
       expect((dugme as HTMLButtonElement).disabled).toBe(true)
       expect(dugme.getAttribute('aria-disabled')).toBe('true')
       expect(dugme.getAttribute('title')).toBe('Henüz açık değil')
-      expect(k.textContent).toContain('Henüz açık değil')
+      // Prototipte kapalı düğmenin yanında ayrı yazı yoktur; neden düğmenin ipucundadır.
+      expect(k.textContent).not.toContain('Henüz açık değil')
       fireEvent.click(dugme)
       expect(within(k).queryByRole('status')).toBeNull()
     }
@@ -201,6 +202,12 @@ describe('talepler sayfası', () => {
     }
   })
 
+  it('başlangıç kartı alt yazısı prototip satır yüksekliğinde (line-height normal; 1,55 değil) ve kapalı düğmenin yanında ayrı yazı yok', async () => {
+    await ac({ data: [], error: null })
+    const alt = within(baslangicKarti('talep-yeni')).getByText('Telefonla, e-postayla ya da fuarda gelen talebi kaydedin.') as HTMLElement
+    expect(alt.style.lineHeight).toBe('')
+  })
+
   it('başlangıç kartları İngilizce de çizilir', async () => {
     await ac({ data: [], error: null }, taze(), 'en')
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('No customer requests yet')
@@ -209,6 +216,7 @@ describe('talepler sayfası', () => {
     expect(within(baslangicKarti('site-satis')).getByText('Open the website quote form')).toBeTruthy()
     expect(within(baslangicKarti('teklif-yeni')).getByText('Write a new quote')).toBeTruthy()
     expect(within(baslangicKarti('site-satis')).getByRole('button', { name: 'Store settings' })).toBeTruthy()
+    expect(within(baslangicKarti('teklif-yeni')).getByRole('button', { name: 'New quote' })).toBeTruthy()
   })
 
   it('başlangıç kartları YALNIZ kayıt hiç yokken: dolu listede, süzgeç sonucu boşken, okunamadıda ve yetkisizde çizilmez', async () => {
@@ -334,7 +342,7 @@ describe('talepler sayfası', () => {
   const IKI_DURUM = () => ({ data: [satir(), satir({ id: '99999999-0000-0000-0000-00000000dddd', ad: 'İkinci Kişi', durum: 'reddedildi', red_nedeni: 'diger', urunler: [] })], error: null })
   // Durum süzgeci SOL SÜTUNDA (OPS #3933): ilk blok Durum ("Hepsi n" ilk, sonra durumlar). Başlık ve sol sütunun adı "Durum" olan sıralama düğmesiyle karışmasın diye blok başlığından bulunur.
   const raySutunu = () => screen.getByRole('complementary', { name: /Süzgeç/ })
-  const durumBlogu = () => within(raySutunu()).getByRole('heading', { name: 'Durum' }).parentElement as HTMLElement
+  const durumBlogu = () => within(raySutunu()).getByRole('heading', { name: 'Görünümler' }).parentElement as HTMLElement
   const durumSec = (ad: RegExp | string) => fireEvent.click(within(durumBlogu()).getByRole('button', { name: ad }))
 
   it('açılışta varsayılan görünüm "Hepsi" (OPS #3933, STS-128 "Yeni" varsayılanı geri alındı): iki satır da görünür; durum sol sütunda sayılarıyla, araç satırında Durum açılırı yok', async () => {
@@ -348,6 +356,39 @@ describe('talepler sayfası', () => {
     expect(within(raySutunu()).getByRole('button', { name: /Teklif talebi/ })).toBeTruthy()
     expect(screen.queryByRole('menuitem')).toBeNull()
     expect(screen.queryByRole('button', { name: /^Durum ▾/ })).toBeNull()
+  })
+
+  it('durum bloğu prototipin altı durumunu sırayla çizer; verisi olmayan durum "0" sayılıdır (Cevaplandı, Servise döndü); Kapandı tabloda var, sonda', async () => {
+    await ac(IKI_DURUM())
+    const ogeler = within(durumBlogu()).getAllByRole('button').map((o) => o.textContent?.trim())
+    expect(ogeler).toEqual(['Hepsi2', 'Yeni1', 'Teklif hazırlanıyor0', 'Teklif gönderildi0', 'Cevaplandı0', 'Servise döndü0', 'Reddedildi1', 'Kapandı0'])
+  })
+
+  it('yan süzgeçte Görünüm (Liste seçili, Özet tablo kapalı), Grupla (Gruplama yok seçili, adaylar kapalı) ve İndir (Excel kapalı) blokları prototip sırasıyla; hiçbiri dosya üretmez ya da veri yazmaz', async () => {
+    const olustur = vi.fn()
+    Object.defineProperty(URL, 'createObjectURL', { value: olustur, configurable: true })
+    window.history.replaceState(null, '', '/tr/panel/talepler')
+    await ac(IKI_DURUM())
+    const ray = raySutunu()
+    expect(within(ray).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Görünümler', 'Kaynak', 'Tür', 'Görünüm', 'Grupla', 'İndir'])
+    const blok = (ad: string) => within(ray).getByRole('heading', { name: ad }).parentElement as HTMLElement
+    const oge = (b: HTMLElement) => within(b).getAllByRole('button') as HTMLButtonElement[]
+    const gorunum = oge(blok('Görünüm'))
+    expect(gorunum.map((b) => b.textContent)).toEqual(['Liste', 'Özet tablo'])
+    expect(gorunum[0]!.getAttribute('aria-pressed')).toBe('true')
+    expect(gorunum[1]!.disabled).toBe(true)
+    expect(gorunum[1]!.getAttribute('title')).toBe('Henüz açık değil')
+    const grupla = oge(blok('Grupla'))
+    expect(grupla[0]!.textContent).toBe('Gruplama yok')
+    expect(grupla[0]!.getAttribute('aria-pressed')).toBe('true')
+    for (const g of grupla.slice(1)) expect(g.disabled).toBe(true)
+    const indir = oge(blok('İndir'))
+    expect(indir.map((b) => b.textContent)).toEqual(["Listeyi Excel'e indir (.xlsx)"])
+    expect(indir[0]!.disabled).toBe(true)
+    expect(indir[0]!.getAttribute('title')).toBe('Henüz açık değil')
+    for (const b of [...gorunum, ...grupla, ...indir]) fireEvent.click(b)
+    expect(olustur).not.toHaveBeenCalled()
+    expect(window.location.search).toBe('')
   })
 
   it('durum seçimi satırları süzer ve yalnız durum kodunu localStorage\'a yazar (kişisel veri değil)', async () => {
@@ -436,7 +477,9 @@ describe('talepler sayfası', () => {
     const kutular = screen.getAllByRole('checkbox')
     expect(kutular.length).toBeGreaterThanOrEqual(3)
     fireEvent.click(kutular[1]!)
-    expect(screen.queryByRole('button', { name: /CSV|Excel|Dışa aktar/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /CSV|Dışa aktar/i })).toBeNull()
+    // Rayda yalnız devre dışı Excel öğesi vardır; seçili satırlarla yapılabilecek bir işlem sunulmaz.
+    expect((screen.getByRole('button', { name: /Excel/i }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('KVKK: arama adrese yazılmaz; CSV/Excel indirme metni yok', async () => {
@@ -451,7 +494,8 @@ describe('talepler sayfası', () => {
     expect(window.location.search).not.toContain('ikinci')
     expect(screen.queryByText(/CSV indir/i)).toBeNull()
     expect(screen.queryByText(/Excel indir/i)).toBeNull()
-    expect(screen.queryByRole('button', { name: /CSV|Excel/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /CSV/i })).toBeNull()
+    expect((screen.getByRole('button', { name: /Excel/i }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('kişisel veri console\'a yazılmaz (dolu, çekmece, hata)', async () => {

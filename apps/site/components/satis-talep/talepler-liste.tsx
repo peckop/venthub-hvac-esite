@@ -1,7 +1,9 @@
 'use client'
 
 import { type CSSProperties, type ReactNode } from 'react'
+import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { IstemciListe, type ListeBakisi, type ListeSutunu } from '@/components/panel/liste'
+import { grupAdaylari } from '@/lib/panel/liste/grup-ozet'
 import { panelTarih } from '@/lib/panel/tarih'
 import { TalepBaslangicKartlari } from './talep-baslangic'
 import {
@@ -12,7 +14,6 @@ import {
   RED_ANAHTARLARI,
   ROL_ANAHTARLARI,
   SES_ANAHTARLARI,
-  TALEP_DURUMLARI,
   TALEP_KAYNAKLARI,
   TALEP_TURLERI,
   TUR_ANAHTARLARI,
@@ -34,6 +35,14 @@ import type { TalepMetni } from './metin'
  * adresteki arama parametresini (`lk-q`) kayda yazmaz. Kalıp ayrıca süzülmüş KİMLİK listesini (kişisel veri değil) kullanıcı+kiracı kapsamı varken
  * oturum deposuna yazar (LK-13 sıra kaydı).
  */
+
+/**
+ * Yan süzgeçteki durum bloğu (prototip PanelTalepler.dc.html `DUR`, gor28): "Hepsi n" ve prototipin altı durumu SIRAYLA, verisi olmayan durum "0" sayılı çizilir.
+ * `cevaplandi` ve `servise_dondu` bu tabloda (`satis_talep`) hiç oluşmaz (sayı hep 0, süzgeç boş döner); `kapandi` prototipte yoktur ama tabloda vardır, bu yüzden
+ * en sonda tutulur ki o satırlar süzülebilsin.
+ */
+const BLOK_DURUMLARI = ['alindi', 'teklif_hazirlaniyor', 'teklif_gonderildi', 'cevaplandi', 'servise_dondu', 'reddedildi', 'kapandi'] as const
+const DURUM_ETIKETLERI: Readonly<Record<string, string>> = { ...DURUM_ANAHTARLARI, cevaplandi: 'tl.d-cevaplandi', servise_dondu: 'tl.d-servise_dondu' }
 
 /** Bölüm süzgecinin tek değeri: bu tablo (`satis_talep`) Satış bölümünün kuyruğudur. */
 const BOLUM_SATIS = 'satis'
@@ -140,7 +149,8 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       siralanir: true,
       metin: (k) => etiket(DURUM_ANAHTARLARI, k.durum),
       suzgecDeger: (k) => k.durum,
-      suzgec: { baslik: M('tl.durum'), etiket: (kod) => etiket(DURUM_ANAHTARLARI, kod), degerler: TALEP_DURUMLARI },
+      // Blok başlığı prototipte "Görünümler" (tk.tt-gorunumler): durum süzgeci kayıtlı görünüm gibi sol sütunun başında durur.
+      suzgec: { baslik: M('tk.tt-gorunumler'), etiket: (kod) => etiket(DURUM_ETIKETLERI, kod), degerler: BLOK_DURUMLARI },
       hucre: (k) => ({ rozetler: [{ ad: etiket(DURUM_ANAHTARLARI, k.durum), sinif: durumSinifi(k.durum) }] }),
     },
     {
@@ -173,6 +183,24 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       hucre: (k) => etiket(TUR_ANAHTARLARI, k.tur),
     },
   ]
+
+  /**
+   * Yan süzgeçte, kalıbın durum/kaynak/tür bloklarından sonra prototipin Görünüm (Liste · Özet tablo), Grupla ve İndir blokları (Kullanıcılar ekranındaki `rayDuzeni` yolu).
+   * Arka ucu olmayan her öğe devre dışı düğmedir ve ipucu "Henüz açık değil" der: Özet tablo ve gruplama KVKK gerekçesiyle kapalıdır (`kapat`), Excel indirmesi için iz yazan
+   * bir sunucu eylemi YOKTUR ve kalıbın tarayıcıda dosya üreten dışa aktarması kapalıdır; iz yazılmadan dosya üretilmez. Grupla adayları kalıbın kuralıyla seçilir.
+   */
+  const rayDuzeni = (varsayilan: FilterRailBlok[]): FilterRailBlok[] => {
+    const henuz = M('pu.henuz-acik-degil')
+    const kapali = (ad: string) => ({ ad, disabled: true, ipucu: henuz })
+    const adaylar = grupAdaylari(kayitlar, sutunlar, [])
+    const indir: FilterRailBlok[] = kayitlar.length === 0 ? [] : [{ id: '__indir', baslik: M('ds.belge-indir'), ogeler: [kapali(M('liste.excel'))] }]
+    return [
+      ...varsayilan,
+      { id: '__gorunum', baslik: M('t.gorunum'), ogeler: [{ ad: M('t.liste'), secili: true }, kapali(M('liste.ozet-tablo'))] },
+      { id: '__grupla', baslik: M('t.grupla'), ogeler: [{ ad: M('t.gruplama-yok'), secili: true }, ...adaylar.map((id) => ({ ad: sutunlar.find((s) => s.id === id)?.ad ?? id }))] },
+      ...indir,
+    ]
+  }
 
   return (
     <IstemciListe<TalepKaydi>
@@ -210,6 +238,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       satirDurumu={(k) => ({ soluk: k.durum === 'reddedildi' })}
       kapat={{ disaAktar: KAPAT_GEREKCESI, gruplama: KAPAT_GEREKCESI, ozet: KAPAT_GEREKCESI, gorunum: KAPAT_GEREKCESI }}
       ust={kesildi ? <p role="status">{M('talep.kesildi').split('{n}').join(String(sinir))}</p> : undefined}
+      suzgecBlokDuzeni={rayDuzeni}
       tabloYerine={kayitlar.length === 0 ? <TalepBaslangicKartlari metin={metin} /> : undefined}
       bakis={(k): ListeBakisi => ({
         baslik: M('tl.baslik-talep').split('{no}').join(k.no),
