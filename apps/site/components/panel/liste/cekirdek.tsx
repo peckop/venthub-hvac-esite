@@ -346,8 +346,8 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           data-liste-durum=""
           data-gorunum={p.durumGorunumu === 'yazi' ? 'yazi' : undefined}
           style={{
-            // `yazi` (TSR-304, prototip Talepler): aynı satır ve aynı x, ama zemin, çizgi ve yapışma yok; yalnız yazı.
-            position: p.durumGorunumu === 'yazi' ? 'static' : 'sticky',
+            // `yazi` (TSR-304, prototip Talepler): aynı satır ve aynı x, ama çizgi yok ve zemin sayfa zemini (yalnız yazı görünür). Yapışma `serit` ile aynıdır: prototip PanelShell durum çubuğu (`data-panel-durum-cubugu`) her desende sticky, bottom 0, zIndex 20, min 32 (ölçüm: görünüm altına yapışık, sayfa uzasa da); sayfa zemini kayan satırları örter.
+            position: 'sticky',
             bottom: 0,
             zIndex: 20,
             display: 'flex',
@@ -355,7 +355,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             minHeight: 'var(--kontrol-32, 32px)',
             margin: 'auto calc(-1 * var(--bosluk-24)) calc(-1 * var(--kabuk-alt-bosluk, var(--bosluk-40)))' /* kısa içerikte şerit pencere dibine oturur (prototip: main dışında); ana alanın alt boşluğunu örter */,
             padding: '0 var(--bosluk-24)',
-            background: p.durumGorunumu === 'yazi' ? 'transparent' : 'hsl(var(--surface-card))',
+            background: p.durumGorunumu === 'yazi' ? 'hsl(var(--surface-page))' : 'hsl(var(--surface-card))',
             borderTop: p.durumGorunumu === 'yazi' ? 0 : 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
             fontSize: 'var(--size-body-small)',
             color: 'hsl(var(--text-body))',
