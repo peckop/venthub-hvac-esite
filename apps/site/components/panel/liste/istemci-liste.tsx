@@ -34,6 +34,8 @@ export interface IstemciListeProps<T> extends ListeOrtak<T> {
   aramaMetni?: (kayit: T) => string
   /** Arama metni adrese yazılır mı (varsayılan evet). Kişisel veri içeren listelerde false: arama yalnız bellekte kalır (URL'e sızmaz). */
   aramaAdreste?: boolean
+  /** TSR-304d: süzgeç sütunu ve araç açılırı sayıları, ekranda seçili başka süzgeçleri YOK SAYARAK sayılır (varsayılan false: seçili süzgeçle diğer değerlerin sayısı düşer). Arama yine uygulanır. */
+  sayilarSabit?: boolean
   /**
    * Liste durumunun (arama metni ve süzgeç sütunu değerleri) DIŞARIYA bildirimi: ekran, başlıktaki dışa aktarma düğmesine "ekranda süzülen küme"yi vermek için bellekte tutar
    * (Teklifler CSV). Çağrı yalnız bildirimdir, durum değiştirmez; arama metni kişisel veri olabilir: alan onu ADRESE, günlüğe ya da kalıcı depoya YAZMAMALIDIR.
@@ -168,7 +170,8 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
   }, [p.ad, idImza, kapsam])
 
   const aracSayilari = (p.aracSuzgecAyarlari ?? []).map((a) => a.sutun).filter((id) => !acikSuzgec.includes(id))
-  const sayilar = suzgecSayilari(kayitlar, sutunlar, durum, [...acikSuzgec, ...aracSayilari], dil, p.eslesir, tohumlar, p.aramaMetni)
+  // TSR-304d `sayilarSabit`: blok ve açılır sayıları ekrandaki başka süzgeçlerden etkilenmez (prototip Talepler/Kullanıcılar: sayı süzgeçle 0'a düşmez); arama yine uygulanır.
+  const sayilar = suzgecSayilari(kayitlar, sutunlar, p.sayilarSabit === true ? { ...durum, suzgec: {} } : durum, [...acikSuzgec, ...aracSayilari], dil, p.eslesir, tohumlar, p.aramaMetni)
   const suzgecDegistir = (id: string, deger: string | null): void => {
     const yeni: Record<string, string> = { ...durum.suzgec }
     if (deger === null) delete yeni[id]

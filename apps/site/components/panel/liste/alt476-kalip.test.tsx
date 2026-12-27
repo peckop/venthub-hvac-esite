@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DepoKapsamiBaglam } from '@/components/ds/listing/DepoKapsami'
+import { DurumCubuguBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { sozluk } from '@/i18n'
 
 import { IstemciListe } from './istemci-liste'
@@ -357,6 +358,125 @@ describe('Teklifler yuvaları (TSR-304c): ozetBaslik, aracSag, sagPanel, ekGorun
     const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} tabloKalip={{ toplam: { ad: '₺10' } }} durumMetni="4 teklif · 2 açık · süzgece uyan 3" />)
     expect(container.querySelector('[data-dt-toplam]')?.textContent).toContain('₺10')
     expect((container.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('4 teklif · 2 açık · süzgece uyan 3')
+  })
+})
+
+describe('Kullanıcılar ve Talepler kalıp seçenekleri (TSR-304d)', () => {
+  const ust = (c: HTMLElement): HTMLElement => c.querySelector('[data-liste-ust-satir]') as HTMLElement
+
+  it('sutunSagda: Sütunlar düğmesi yeni görünümde de sağa yaslanır; verilmeyince yaslanmaz (varsayılan değişmez)', () => {
+    document.documentElement.dataset.gorsel = '2'
+    const a = render(<IstemciListe {...ortak} kayitlar={uret(4)} sutunSagda gorunumKaydet={false} />)
+    expect((ust(a.container).querySelector('[data-lt-sutun]') as HTMLElement).style.marginLeft).toBe('auto')
+    cleanup()
+    const b = render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    delete document.documentElement.dataset.gorsel
+    expect((ust(b.container).querySelector('[data-lt-sutun]') as HTMLElement).style.marginLeft).toBe('')
+  })
+
+  it('sutunSagda üç yerleşimde de (ust-arac, rail-yanda, eski görünüm): Sütunlar sağ uca yaslanır, araç satırı tam genişlik kalır (arama kabı max 300)', () => {
+    const sutun = (c: HTMLElement): HTMLElement => ust(c).querySelector('[data-lt-sutun]') as HTMLElement
+    for (const gorsel of ['2', undefined]) {
+      for (const yer of ['ust-arac', 'rail-yanda'] as const) {
+        if (gorsel === undefined) delete document.documentElement.dataset.gorsel
+        else document.documentElement.dataset.gorsel = gorsel
+        const r = render(<IstemciListe {...ortak} kayitlar={uret(4)} sutunSagda panelYerlesimi={yer} gorunumKaydet={false} />)
+        expect(sutun(r.container).style.marginLeft).toBe('auto')
+        // Araç satırı ile Sütunlar arasında genişlemeyi engelleyen sabit genişlik yok: araç kabı esner, arama kabı tavanı kolon-kart.
+        const arac = ust(r.container).querySelector('[data-liste-arac]') as HTMLElement
+        expect((arac.firstElementChild as HTMLElement).contains(sutun(r.container))).toBe(true)
+        expect(arac.querySelector('input')?.closest('label')?.style.maxWidth ?? 'var(--kolon-kart)').toBe('var(--kolon-kart)')
+        r.unmount()
+      }
+    }
+    delete document.documentElement.dataset.gorsel
+  })
+
+  it('sutunSagda + Görünümü kaydet açık (yeni görünüm): sağa yaslanan yalnız Görünümü kaydet; Sütunlar ona bitişik kalır, düğme ortada kalmaz (Talepler 1366: prototip 1101,5)', () => {
+    document.documentElement.dataset.gorsel = '2'
+    const r = render(<IstemciListe {...ortak} kayitlar={uret(4)} sutunSagda />)
+    const arac = ust(r.container)
+    const sutun = arac.querySelector('[data-lt-sutun]') as HTMLElement
+    const kaydet = Array.from(arac.querySelectorAll('button')).find((b) => b.getAttribute('data-ds-ozel') === 'ozel') as HTMLElement
+    expect(kaydet.style.marginLeft).toBe('auto')
+    expect(sutun.style.marginLeft).not.toBe('auto')
+    r.unmount()
+    delete document.documentElement.dataset.gorsel
+  })
+
+  it('durumKabukta: kabuk durum çubuğu varsa metin oraya yazılır ve liste şeridi çizmez; kabuk yoksa ya da seçenek yoksa şerit listede kalır', () => {
+    const yaz = vi.fn()
+    const kabuk = (ic: React.ReactNode) => render(<DurumCubuguBaglam.Provider value={{ yaz }}>{ic}</DurumCubuguBaglam.Provider>)
+    const a = kabuk(<IstemciListe {...ortak} kayitlar={uret(4)} durumKabukta />)
+    expect(yaz).toHaveBeenCalledWith('4 kayıt')
+    expect(a.container.querySelector('[data-liste-durum]')).toBeNull()
+    a.unmount()
+    expect(yaz).toHaveBeenLastCalledWith('')
+    yaz.mockClear()
+    const b = kabuk(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    expect(yaz).not.toHaveBeenCalledWith('4 kayıt')
+    expect(b.container.querySelector('[data-liste-durum]')).not.toBeNull()
+    b.unmount()
+    const c = render(<IstemciListe {...ortak} kayitlar={uret(4)} durumKabukta />)
+    expect(c.container.querySelector('[data-liste-durum]')?.textContent).toBe('4 kayıt')
+  })
+
+  it('durumSonda: telefonda sayı satırı eylem düğmesinin ALTINA iner; varsayılan alt yazının altında (eylemden önce)', () => {
+    genislik(375)
+    const sayfa2 = (sonda?: boolean) => (
+      <ListeSayfasi depoKapsami={null} baslik="Kullanıcılar" alt="Alt" durumSonda={sonda} baslikEylem={<button type="button">Davet et</button>}>
+        <IstemciListe {...ortak} kayitlar={uret(4)} durumYeri="baslik" />
+      </ListeSayfasi>
+    )
+    const sira = (c: HTMLElement): number => {
+      const sayi = c.querySelector('[data-liste-durum-baslik]') as HTMLElement
+      return sayi.compareDocumentPosition(c.querySelector('[data-baslik-eylem]') as HTMLElement)
+    }
+    const a = render(sayfa2(true))
+    expect(sira(a.container) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    cleanup()
+    const b = render(sayfa2())
+    expect(sira(b.container) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('bosTemizle={false}: süzgeçli boş durumda "Süzgeçleri temizle" eylemi eklenmez; varsayılan eklenir', async () => {
+    const adrese = async (sorgu: string): Promise<void> => {
+      window.history.replaceState(null, '', `/tr/panel/deneme?${sorgu}`)
+      fireEvent(window, new PopStateEvent('popstate'))
+      await waitFor(() => expect(screen.getByText('Kayıt yok')).toBeTruthy())
+    }
+    const temizle = (): HTMLElement[] => screen.queryAllByRole('button', { name: metin['bl.suzgec-temizle'] })
+    const a = render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    await adrese('lk-q=yokboylebirsey')
+    expect(temizle().length).toBeGreaterThan(0)
+    a.unmount()
+    window.history.replaceState(null, '', '/tr/panel/deneme')
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} bosTemizle={false} />)
+    await adrese('lk-q=yokboylebirsey')
+    expect(temizle()).toHaveLength(0)
+  })
+
+  it('sayilarSabit: başka süzgeç seçiliyken blok sayıları düşmez; varsayılan düşer', async () => {
+    const iki: ListeSutunu<Satir>[] = [
+      ...sutunlar,
+      { id: 'bolge', ad: 'Bölge', metin: (k) => (Number(k.id.slice(2)) < 2 ? 'A' : 'B'), hucre: (k) => k.id, suzgec: { baslik: 'Bölgeler' } },
+    ]
+    const fan = (): string => within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Fan/ }).textContent ?? ''
+    const bolgeA = async (): Promise<void> => {
+      window.history.replaceState(null, '', '/tr/panel/deneme?lk-s-bolge=A')
+      fireEvent(window, new PopStateEvent('popstate'))
+      await waitFor(() => expect(window.location.search).toContain('lk-s-bolge'))
+    }
+    const a = render(<IstemciListe {...ortak} sutunlar={iki} kayitlar={uret(4)} />)
+    expect(fan()).toContain('2')
+    await bolgeA()
+    await waitFor(() => expect(fan()).not.toContain('2'))
+    a.unmount()
+    window.history.replaceState(null, '', '/tr/panel/deneme')
+    render(<IstemciListe {...ortak} sutunlar={iki} kayitlar={uret(4)} sayilarSabit />)
+    await bolgeA()
+    await waitFor(() => expect(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getAllByRole('button').length).toBeGreaterThan(0))
+    expect(fan()).toContain('2')
   })
 })
 
