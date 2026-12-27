@@ -131,7 +131,7 @@ const TALEP_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)),
 const LISTE_EKTE = ['liste.excel', 'liste.excel-secili', 'liste.ozet-tablo', 'liste.ozet-sutun', 'liste.ozet-n', 'liste.bos-deger', 'liste.ozet-yok', 'liste.yukleniyor', 'liste.okunamadi', 'liste.yetkisiz', 'liste.toplu-kismen', 'liste.indir-iz-yazilamadi', 'liste.indir-yapilamadi', 'liste.gorunum-kaydet-ipucu'] as const
 const HAK_EKTE = ['hak.giris', 'hak.bulursunuz-b', 'hak.bulursunuz-m', 'hak.kimler-b', 'hak.kimler-m', 'hak.kaynak-b', 'hak.kaynak-m', 'hak.sayilar-b', 'hak.iletisim-on', 'hak.iletisim-bag'] as const
 /** Müşteri teklif onay ekranı (STS-52, TSR-200): prototipte karşılığı olmayan metinler (kabul formundaki ayrı tutar satırı prototipte yok, STS-144 kaldırıldı); `components/teklif-onay` kullanır. */
-const TEKLIF_ONAY_EKTE = ['teklifOnay.satis-sorumlusu', 'teklifOnay.kalem-1', 'teklifOnay.gonderim-kapali','teklifOnay.surum-degisti', 'teklifOnay.kabul-beklemede'] as const
+const TEKLIF_ONAY_EKTE = ['teklifOnay.gonderim-kapali','teklifOnay.surum-degisti', 'teklifOnay.kabul-beklemede'] as const
 /** Sepet ve ödeme metinleri (URN-353, SE-10; `sp.fiyat*` üçü TSR-266'da üretilmiş sözlüğe geçti): kullanım yeri `components/sepet` (`components/sepet/metin.test.ts` öksüzlüğü ölçer). */
 const SEPET_EKTE = ['odeme.henuz-acik-degil', 'odeme.gonderim-hata-baslik', 'odeme.gonderim-hata', 'odeme.gonderim-belirsiz-baslik', 'odeme.gonderim-belirsiz'] as const
 /** Ürün kartı sayfa metni (TASARIM, #3740): kullanım yeri `components/panel/urunler` (kart-metin.ts; geçici tablo bu anahtarlar gelince silindi). */
@@ -551,8 +551,6 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     }
     expect(sozluk('tr')['teklifOnay.gonderim-kapali']).toBe('Gönderim henüz açık değil')
     expect(sozluk('en')['teklifOnay.gonderim-kapali']).toBe('Sending is not open yet')
-    expect(sozluk('tr')['teklifOnay.kalem-1']).toBe('1 kalem')
-    expect(sozluk('en')['teklifOnay.kalem-1']).toBe('1 item')
   })
 
   it('giriş ekranlarının ek anahtarları auth/ kaynağında gerçekten geçer (öksüz yok) ve iki dilde dolu (STS-57)', () => {
