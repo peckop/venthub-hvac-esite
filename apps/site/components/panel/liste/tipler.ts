@@ -194,6 +194,15 @@ export interface ListeOrtak<T> {
    */
   aracAraligi?: 'varsayilan' | 'dar'
   /**
+   * Araç satırının yeri (TSR-304b): `ust-arac` (varsayılan, bugünkü; Ürünler, Talepler: satır ızgaranın ÜSTÜNDE, altında rail + tablo) ya da `rail-yanda` (prototip Kullanıcılar:
+   * araç satırı rail ile AYNI y'de, tablo sütununda, tablonun hemen üstünde; araç → tablo aralığı 0, `aracAraligi` anlamsız). Telefonda ve tablo dışı gövdede `ust-arac`.
+   */
+  panelYerlesimi?: 'ust-arac' | 'rail-yanda'
+  /** "Görünümü kaydet" düğmesi (varsayılan true; telefonda tek öğeli Diğer menüsü de buna bağlı). Kullanıcılar prototipinde yok: `false`. */
+  gorunumKaydet?: boolean
+  /** Telefonda "N kayıt" yazısı (varsayılan `goster`: araç çubuğunda ya da `durumYeri="baslik"` ile başlıkta). `yok`: hiçbir yere yazılmaz (prototip 375'te yok); masaüstü alt durum çubuğu etkilenmez. */
+  telefonSayi?: 'goster' | 'yok'
+  /**
    * Süzgeç rayını (sol sütun) üreten blok listesini ekran düzenler (TSR-263, Satış isteği): kalıp önce kendi bloklarını üretir
    * (süzgeçler + gruplama/görünüm/indir), ekran bunları ekler, çıkarır ya da yeniden sıralar (ör. "Kayıtlı görünümler" bloğu).
    */

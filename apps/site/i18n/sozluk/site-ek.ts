@@ -381,6 +381,7 @@ export const trEk = {
   'ia.girdi-hata': 'Sunucu aktarımı kabul etmedi; satırlar yazılmadı. Dosyayı kontrol edip yeniden yükleyin.',
   'ia.yetkisiz-hata': 'Ürün yazma yetkiniz yok ya da oturumunuz sona erdi; satırlar yazılmadı.',
   'pu.h-uzun': 'bir değer çok uzun (sınırlar: kod 100, ad 200, teknik metin 500 karakter)',
+  'ol.kullanim-yok-ipucu': 'Kullanım sayısı henüz okunmuyor',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -691,4 +692,5 @@ export const enEk = {
   'ia.girdi-hata': 'The server did not accept the import; no rows were written. Check the file and upload it again.',
   'ia.yetkisiz-hata': 'You are not allowed to write products or your session ended; no rows were written.',
   'pu.h-uzun': 'a value is too long (limits: code 100, name 200, technical text 500 characters)',
+  'ol.kullanim-yok-ipucu': 'Usage count is not read yet',
 } as const satisfies Readonly<Record<string, string>>

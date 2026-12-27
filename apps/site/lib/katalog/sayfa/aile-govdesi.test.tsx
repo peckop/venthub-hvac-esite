@@ -205,6 +205,23 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     expect(document.getElementById('k-olculer')).not.toBeNull()
   })
 
+  it('URN-410 (prototip Aile.dc.html:175): "Serileri kıyasla" sütun başlığı seriyi SEÇER (sayfa açmaz, adres değişmez) ve seçili sütunda "seçili" etiketi durur', () => {
+    ciz(aile(ICERIK))
+    const kiyas = document.getElementById('k-serikiyas') as HTMLElement
+    const baslikOf = (ad: string) => Array.from(kiyas.querySelectorAll('button')).find((b) => b.textContent?.trim().endsWith(ad))
+    const seciliOf = () => Array.from(kiyas.querySelectorAll('button')).filter((b) => b.textContent?.includes('seçili')).map((b) => b.textContent?.replace('seçili', '').trim())
+    // Açılışta tek seçili sütun var: ölçü verisi olan en sessiz seri.
+    expect(seciliOf()).toEqual(['Lineo Quiet'])
+    expect(document.getElementById('k-olculer')).not.toBeNull()
+    const lineo = baslikOf('Lineo')
+    if (lineo === undefined) throw new Error('Lineo başlığı yok')
+    fireEvent.click(lineo)
+    expect(itme.push).not.toHaveBeenCalled()
+    expect(seciliOf()).toEqual(['Lineo'])
+    // Seçim fark tablosuyla ortaktır: ölçü verisi olmayan seri seçilince Ölçüler bölümü çıkar gider.
+    expect(document.getElementById('k-olculer')).toBeNull()
+  })
+
   it('iki dil, iki ölçü: ham anahtar (⟦) çıkmaz', () => {
     for (const dil of ['tr', 'en'] as const) {
       for (const mobil of [false, true]) {
