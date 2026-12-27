@@ -221,10 +221,10 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
   it('kayıt çubuğu: Kayıtlı yazar; değişiklik yokken Kaydet ve Vazgeç pasif; üst eylemler yerinde devre dışı, Föyden doldur UnoPIM\'de yok (UK-4, UK-5, UK-6)', async () => {
     await ac(tamam())
     expect(screen.getByText('Kayıtlı')).toBeTruthy()
+    // Katalog (UnoPIM) ürününde grup tek: komutlar doğrudan durur (kart-urn404.test.tsx: kayıtlı kendi ürününde Düzenle/Paylaş sekmeleri).
+    // Arka ucu olmayan komut etkin görünür; basınca "Henüz açık değil" bildirimi çıkar (kart-urn404.test.tsx emsali).
     for (const ad of [/Sitede gör/, /Stok hareketi ekle/]) {
-      const d = screen.getByRole('button', { name: ad }) as HTMLButtonElement
-      expect(d.disabled, String(ad)).toBe(true)
-      expect(d.getAttribute('title'), String(ad)).toBe('Henüz açık değil')
+      expect((screen.getByRole('button', { name: ad }) as HTMLButtonElement).disabled, String(ad)).toBe(false)
     }
     expect((screen.getByRole('button', { name: /^Kaydet$/ }) as HTMLButtonElement).disabled).toBe(true)
     // Vazgeç yalnız değişiklik varken çizilir (URN-404, şablon sırası)
@@ -294,7 +294,8 @@ describe('ürün kartı: elle eklenen ürün (kaynak=panel)', () => {
   it('UnoPIM bandı yok; Föyden doldur yerinde devre dışı; bütün paket alanları yazılabilir işaretli, sku değil', async () => {
     await ac(tamam({ kaynak: 'panel' }, { kaynak: 'panel' }))
     expect(document.querySelector('[data-bant="unopim"]')).toBeNull()
-    expect((screen.getByRole('button', { name: /Föyden doldur/ }) as HTMLButtonElement).disabled).toBe(true)
+    // Föyden doldur etkin görünür (arka ucu yok: basınca "Henüz açık değil" bildirimi).
+    expect((screen.getByRole('button', { name: /Föyden doldur/ }) as HTMLButtonElement).disabled).toBe(false)
     const yazilabilir = [...document.querySelectorAll('[data-alan][data-yazilabilir="true"]')].map((e) => e.getAttribute('data-alan'))
     expect(yazilabilir).toEqual(expect.arrayContaining(['ad_tr', 'ad_en', 'model_kodu', 'ekstra', 'durum']))
     expect(yazilabilir).not.toContain('sku')
@@ -341,9 +342,9 @@ describe('URN-404: kırıntı, ?ad=, Sitede gör, okuma yardımcıları', () => 
     expect(rota.rotaAdresi).toHaveBeenCalledWith('urun', 'FAN-1', 'tr')
   })
 
-  it('UK-5: taslak üründe vitrin adresi sorulmaz ve düğme pasif kalır; adres yoksa da pasif', async () => {
+  it('UK-5: taslak üründe vitrin adresi sorulmaz; adres yoksa Sitede gör bağlantı değil düğmedir (etkin, basınca bildirim)', async () => {
     await ac(tamam({ durum: 'taslak' }, { durum: 'taslak' }))
-    expect((screen.getByRole('button', { name: /Sitede gör/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: /Sitede gör/ }) as HTMLButtonElement).disabled).toBe(false)
     expect(rota.rotaAdresi).not.toHaveBeenCalled()
   })
 
