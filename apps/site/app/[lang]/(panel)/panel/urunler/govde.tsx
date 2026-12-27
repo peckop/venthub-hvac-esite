@@ -7,6 +7,7 @@ import { ListeSayfasi } from '@/components/panel/liste'
 import { metinDoldur } from '@/components/panel/liste/metin'
 import type { UrunMetni } from '@/components/panel/urunler/metin'
 import { HenuzDugmesi } from '@/components/panel/urunler/henuz-dugmesi'
+import { IceAktarDugmesi, IceAktarSaglayici, type IceAktarSaglayiciEylemleri } from '@/components/panel/urunler/ice-aktar-saglayici'
 import { SeriListe, type SeriListeDurumu } from '@/components/panel/urunler/seri-liste'
 import { UrunlerListe, type UrunListeDurumu } from '@/components/panel/urunler/urunler-liste'
 import { fiyatlarAdresi, yeniUrunAdresi } from '@/components/panel/urunler/yeni-urun'
@@ -22,14 +23,14 @@ import { panelSimgeleri } from '@/components/kabuk/panel-simge'
 import { seriSorgusu, seviyeGecisi, seviyeOku, siteKipiMi, type UrunSeviyesi } from '@/lib/panel/urunler/seri-esleme'
 import { turAdlariOku } from '@/lib/panel/urunler/tur-okuma'
 
-import { urunMetniDilden } from './metin-dilden'
+import { iceAktarMetniDilden, urunMetniDilden } from './metin-dilden'
 
 /**
  * Panel › Ürünler sayfa GÖVDESİ (TSR-259, URN-380, URN-384): üretim sayfası (`page.tsx`) ve ölçüm yolu (`(panel-olcum)`) AYNI gövdeyi çizer.
  * İstemci ve temiz `sorgu` (sayfanın `urunSorgusuUret`ten geçirdiği adres sorgusu) PARAMETREDİR; seri adresinin yönlendirmesi çağıran sayfadadır.
  * Bu dosya kapı çağırmaz, istemci kurmaz ve ortam bayrağı okumaz.
  */
-export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { supabase: SupabaseClient<Database>; lang: Dil; sorgu: string; taban?: string }) {
+export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU, iceAktar }: { supabase: SupabaseClient<Database>; lang: Dil; sorgu: string; taban?: string; iceAktar?: IceAktarSaglayiciEylemleri }) {
   const seviye = seviyeOku(sorgu)
   const metin = urunMetniDilden(lang)
   const HAD = metin['pu.henuz-acik-degil'] ?? ''
@@ -45,7 +46,7 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { 
   // "Yeni ürün" (UL-74): kurulu ürün kartının yeni ürün kabuğu. Adres kurulu panel adresidir; ölçüm yolunda da aynıdır (kart ölçüm yolunda çizilmez, kapı ister).
   const yeniAdres = yeniUrunAdresi(lang)
 
-  return (
+  const sayfa = (
     // Ortak liste sayfası kalıbı (TSR-277): H1 + yan boşluk 24 `ListeSayfasi`, hap süzgeç + ana düğme `ListeSuzgecSatiri`. Prototipte bu ekranda alt metin yoktur.
     <ListeSayfasi
       depoKapsami={null}
@@ -56,9 +57,9 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { 
         siteKipi ? undefined : (
           <>
             <HenuzDugmesi yazi={HAD}>{metin['pu.disa']}</HenuzDugmesi>
-            <HenuzDugmesi tur="ana" yazi={HAD}>
+            <IceAktarDugmesi tur="ana" yazi={HAD}>
               {metin['pu.ice']}
-            </HenuzDugmesi>
+            </IceAktarDugmesi>
           </>
         )
       }
@@ -68,7 +69,7 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { 
         // kabuğuna gider; adres çözülmezse kapalı kalır. Site kipinde hiçbiri çizilmez.
         siteKipi ? undefined : (
           <>
-            <HenuzDugmesi yazi={HAD}>{metin['pu.ice']}</HenuzDugmesi>
+            <IceAktarDugmesi yazi={HAD}>{metin['pu.ice']}</IceAktarDugmesi>
             <HenuzDugmesi yazi={HAD}>{metin['pu.disa']}</HenuzDugmesi>
             {yeniAdres === null ? (
               <Button tur="ana" disabled aria-disabled="true" title={HAD}>
@@ -92,6 +93,13 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { 
         )}
       </Suspense>
     </ListeSayfasi>
+  )
+  // Eylemler verilmediyse (ölçüm yolu) ve site kipinde İçe aktar yoktur ya da eskisi gibi "Henüz açık değil" kalır.
+  if (iceAktar === undefined || siteKipi) return sayfa
+  return (
+    <IceAktarSaglayici eylemler={iceAktar} dil={lang} metin={iceAktarMetniDilden(lang)} yazi={HAD}>
+      {sayfa}
+    </IceAktarSaglayici>
   )
 }
 

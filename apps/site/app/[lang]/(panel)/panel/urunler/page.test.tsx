@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { Children, Suspense, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import path from 'node:path'
@@ -74,6 +74,7 @@ function sahteIstemci(yanit: RpcYaniti, opsiyon: SahteOpsiyon = {}) {
         },
         in: () => zincir,
         order: () => zincir,
+        limit: () => zincir,
         range: async () => ({ data: opsiyon.seriler ?? [{ id: SERI_ID, ad_tr: 'Lineo', durum: 'yayinda' }], error: null }),
         then: (tamam: (y: unknown) => unknown, hata: (e: unknown) => unknown) => {
           const gizli = suzgecler.some(([k, v]) => k === 'durum' && v === 'taslak')
@@ -82,6 +83,8 @@ function sahteIstemci(yanit: RpcYaniti, opsiyon: SahteOpsiyon = {}) {
               ? opsiyon.sayim === undefined
                 ? { count: null, error: null }
                 : { count: gizli ? opsiyon.sayim.gizli : opsiyon.sayim.toplam, error: null }
+              : tablo === 'katalog_ozellik'
+                ? { data: [{ anahtar: 'debi', bicim: 'say', birim: 'm³/h' }], error: null }
               : opsiyon.tur === undefined
                 ? { data: null, error: { code: 'XX000' } }
                 : tablo === 'katalog_aile'
@@ -297,6 +300,39 @@ describe('ürünler sayfası', () => {
     expect(ice.disabled).toBe(false)
     expect(bolum.getAllByRole('link')).toHaveLength(2)
     expect(bolum.getAllByRole('button')).toHaveLength(1)
+  })
+
+  it('İçe aktar (URN-408): liste → kutu → önizleme; başlıktaki düğme de Başlangıç kartı da AYNI kutuyu açar; SKU ile eşleşen satır "güncellenecek"', async () => {
+    await ac(sayfa([satir(1)]))
+    await act(async () => {
+      await new Promise((coz) => setTimeout(coz, 0))
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'İçe aktar' }))
+    await screen.findByRole('dialog')
+    const alan = document.querySelector<HTMLInputElement>('input[type="file"]')
+    if (alan === null) throw new Error('dosya alanı yok')
+    await act(async () => {
+      fireEvent.change(alan, { target: { files: [new File(['model_kodu;model_adi\r\nSKU-1;Fan 1\r\nSKU-NEW;Yeni\r\n'], 'u.csv', { type: 'text/csv' })] } })
+    })
+    // satir(1).sku = 'SKU-1' (model_kodu 'VRT-1' değil): eşleşme anahtarı SKU'dur.
+    expect(await screen.findByText(/1 güncellenecek/)).toBeTruthy()
+    cleanup()
+    await ac(sayfa([], 0))
+    await act(async () => {
+      await new Promise((coz) => setTimeout(coz, 0))
+    })
+    fireEvent.click(within(document.querySelector('[data-baslangic]') as HTMLElement).getByRole('button', { name: 'İçe aktar' }))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
+  it('İçe aktar bağlamı okunamazsa (RPC hatası) düğme kapalı kalır, kutu açılmaz (URN-408 hata yolu)', async () => {
+    await ac({ error: { code: 'XX000' } })
+    await act(async () => {
+      await new Promise((coz) => setTimeout(coz, 0))
+    })
+    for (const dugme of screen.queryAllByRole('button', { name: 'İçe aktar' })) fireEvent.click(dugme)
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('süzgeç sonucu boş: "Süzgece uyan satır yok." ve "Süzgeci temizle"; başlangıç kartları DEĞİL (UL-90)', async () => {
