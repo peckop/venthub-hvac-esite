@@ -112,6 +112,19 @@ describe('SeriUst: prototipteki PageCover kapağı (TSR-183, SR-19, 21, 23, 28, 
     expect(container.textContent).not.toContain('—')
   })
 
+  it('URN-410 ek: metin yoksa prototipteki boş paragrafın kapak boşluğu (14) korunur: yüksekliksiz, gizli yer tutucu; paragraf değil', () => {
+    const { container } = render(<SeriUst {...TEMEL} tanim={null} />)
+    const yer = container.querySelector('[data-tanim-yok]') as HTMLElement | null
+    expect(yer?.tagName).toBe('SPAN')
+    expect(yer?.getAttribute('aria-hidden')).toBe('true')
+    expect(yer?.style.height).toBe('0px')
+    expect(yer?.textContent).toBe('')
+    expect(container.querySelector('p')).toBeNull()
+    cleanup()
+    const dolu = render(<SeriUst {...TEMEL} />)
+    expect(dolu.container.querySelector('[data-tanim-yok]')).toBeNull()
+  })
+
   it('URN-339 madde 9: boş ya da yalnız boşluk değer hücresi çizilmez, dolu hücreler kalır (auto-fit ızgara)', () => {
     const { container } = render(
       <SeriUst

@@ -150,11 +150,11 @@ export function KarsilastirGovdesi({
     { ad: metin.baslik },
   ]
   const govde = (
-      <div className="flex flex-col" style={{ gap: 'var(--bosluk-22)', ...(mobil || katman ? {} : { paddingBottom: 'var(--bosluk-44)' }) }}>
+      <div className="flex flex-col" style={{ gap: 'var(--bosluk-22)', ...(katman ? {} : { paddingBottom: mobil ? 'var(--bosluk-26)' : 'var(--bosluk-44)' }) }}>
         {/* 375'te +9 px üst boşluk (kabul turu A): telefonda şerit bölümsüz ve geri bağlantısız çizilmez (null), ama bu sarmalayıcı yine sütun
             boşluğunu (20 px) tüketiyordu; prototipte sayfa kapağı doğrudan içerik üstünde başlar. Telefonda sarmalayıcı hiç çizilmez. */}
         {mobil || katman ? null : (
-          <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
+          <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--bosluk-22))' }}>
             <SectionRail mobil={mobil} metin={metin.serit} konum={konum} bolumler={[]} />
           </div>
         )}
@@ -223,7 +223,8 @@ export function KarsilastirGovdesi({
     </div>
   ) : (
     <main id="icerik" data-tur="karsilastir" className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
-      {govde}
+      {/* URN-410: 1604'te kök 1440 ortalı (prototip içerik kutusu `--icerik-max`; sayfa kabının iç kabı `SAYFA_ICI_SINIFI` ile aynı genişlik kuralı, boşluksuz). */}
+      <div className="mx-auto w-full max-w-icerik">{govde}</div>
     </main>
   )
 }
