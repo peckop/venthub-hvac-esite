@@ -70,7 +70,7 @@ export function Sayfalama({
     /* URN-410: telefonda DS Pagination `kisa` biçimi: düğmeler arası boşluk 8 ve "Sayfa n / N" kutusu en az 120 px (prototip Pagination.tsx kisa); masaüstünde boşluk 6. */
     <nav aria-label={metin.sayfalar} data-arama-sayfalama="" className="gap-bosluk-8 md:gap-bosluk-6" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
       <OkBagi etiket={metin.onceki} yazi="‹" href={sayfa > 1 ? adres(sayfa - 1) : undefined} />
-      <span className="md:hidden" style={{ minWidth: '120px', textAlign: 'center', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+      <span className="md:hidden" style={{ minWidth: '120px', textAlign: 'center', fontSize: 'var(--size-body-small)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
         {telefon}
       </span>
       {sayfaNumaralari(sayfa, sayfaSayisi).map((k, i) =>
