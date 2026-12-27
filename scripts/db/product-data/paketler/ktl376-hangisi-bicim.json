@@ -1,5 +1,6 @@
 {
  "paket": "ktl376-hangisi-bicim",
+ "onay_no": "964",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
  "aciklama": "KTL-376: seri sayfası \"Hangisi bana göre?\" (seri_kaydi.hangisi) metinleri. Canlı ile prototip 82 seride TR ve EN karşılaştırıldı; yalnız biçimi farklı (sayı çokluğu aynı) 17 serideki 45 metin prototipin cümlesine çevrilir. Sayı farkı çıkmadı. Öğe sayısı farklı olan vortice-heatmaster-f400 pakete GİRMEZ. Diğer alanlar (kaynakSayfa vb.) canlıdaki gibi kalır.",
  "kaynak_dosyalar": [
