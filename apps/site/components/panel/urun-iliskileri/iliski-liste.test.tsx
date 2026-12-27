@@ -99,6 +99,20 @@ describe('IliskiListe', () => {
     expect(urun.getByRole('button', { name: /Hepsi/ }).textContent).toMatch(/3/)
   })
 
+  it('ÜI-10: rayda Görünüm (Liste seçili, Özet tablo kapalı) ve Grupla (Yok seçili; Ürün ve İlişki kapalı) blokları; kapalı öğe basınca hiçbir şeyi değiştirmez', () => {
+    ac()
+    const ray = within(screen.getByRole('complementary', { name: 'Süzgeç' }))
+    const gorunum = within(ray.getByRole('region', { name: 'Görünüm' }))
+    expect(gorunum.getByRole('button', { name: 'Liste' }).getAttribute('aria-pressed')).toBe('true')
+    expect(gorunum.getByRole('button', { name: /Özet tablo/ }).hasAttribute('disabled')).toBe(true)
+    const grupla = within(ray.getByRole('region', { name: 'Grupla' }))
+    expect(grupla.getByRole('button', { name: 'Gruplama yok' }).getAttribute('aria-pressed')).toBe('true')
+    expect(grupla.getByRole('button', { name: 'Ürün' }).hasAttribute('disabled')).toBe(true)
+    expect(grupla.getByRole('button', { name: 'İlişki' }).hasAttribute('disabled')).toBe(true)
+    fireEvent.click(grupla.getByRole('button', { name: 'Ürün' }))
+    expect(yonlendir.replace).not.toHaveBeenCalled()
+  })
+
   it('ÜI-11: araç satırı → tablo aralığı 16 (prototip içerik aralığı --bosluk-16; varsayılan 20 tabloyu 4 px aşağı iterdi)', () => {
     ac()
     expect((document.querySelector('[data-liste-ust-satir]') as HTMLElement).style.marginBottom).toBe('calc(-1 * var(--bosluk-4))')
@@ -194,12 +208,12 @@ describe('IliskiListe', () => {
     expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/KLP-2')
   })
 
-  it('ÜI-5: süzgeç rayı masaüstünde boş hâlde de çizilir (prototip: yalnız İndir bloğu, süzgeç bloğu yok); dolu hâlde süzgeç blokları da gelir (ray adı "Süzgeç")', () => {
+  it('ÜI-5: süzgeç rayı masaüstünde boş hâlde de çizilir (prototip: süzgeç bloğu yok; Görünüm, Grupla ve İndir blokları var); dolu hâlde süzgeç blokları da gelir (ray adı "Süzgeç")', () => {
     ac({ durum: 'bos', satirlar: [], sayimlarYok: true })
     const bosRay = screen.getByRole('complementary', { name: 'Süzgeç' })
     expect(within(bosRay).queryByRole('heading', { name: 'İlişki' })).toBeNull()
     expect(within(bosRay).getByRole('heading', { name: 'İndir' })).toBeTruthy()
-    expect(within(bosRay).queryByRole('heading', { name: 'Görünüm' })).toBeNull()
+    expect(within(bosRay).getByRole('heading', { name: 'Görünüm' })).toBeTruthy()
     // Dışa aktarma yuvası yok: İndir öğesi devre dışı kalır (uydurma dosya verilmez).
     expect((within(bosRay).getByText(/Excel/) as HTMLElement).closest('button')?.hasAttribute('disabled') ?? true).toBe(true)
     cleanup()

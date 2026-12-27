@@ -104,9 +104,10 @@ export function IliskiListe(p: IliskiListeProps) {
       yuklenme={p.durum === 'yetkisiz' ? 'yetkisiz' : p.durum === 'olculemedi' ? 'hata' : 'hazir'}
       onYenidenDene={() => router.refresh()}
       durumMetni={p.durumMetni}
-      // Süzgeç rayı masaüstünde HER ZAMAN çizilir (prototip PanelUrunIliski ölçümü 26 Aralık: boş hâlde de yalnız "İndir" bloğu; tablo x205). Görünüm bloğu prototipte yoktur, bu yüzden
-      // `ray` değil `ekBloklar`. Dışa aktarma yuvası yok (iz yazan sunucu eylemi yok): Excel öğesi devre dışı "Henüz açık değil" kalır.
-      ekBloklar={[{ id: '__indir', baslik: M('ds.belge-indir'), ogeler: [{ ad: M('liste.excel'), disabled: true, ipucu: M('pu.henuz-acik-degil') }] }]}
+      // Süzgeç rayı masaüstünde HER ZAMAN çizilir (prototip PanelUrunIliski; tablo x205): süzgeç blokları, sonra Görünüm (Liste · Özet tablo), Grupla (Ürün · İlişki) ve İndir (URN-413 ÜI-10, ölçüm 27 Aralık).
+      // Sunucu kipinde bütün kayıtlar bellekte olmadığından Özet tablo ve gruplama devre dışı "Henüz açık değil" gelir; dışa aktarma yuvası yok (iz yazan sunucu eylemi yok): Excel de devre dışı kalır.
+      // Araç → tablo aralığı 16 (prototip içerik aralığı --bosluk-16; ÜI-11) ve alt durum satırı kabuğun durum çubuğunda, sağda (ÜI-13, `durumKabukta`: kabuk yoksa şerit listede kalır).
+      ray={{ henuzAcik: M('pu.henuz-acik-degil'), grupAdaylari: [{ id: SUZGEC_URUN, ad: M('pi.c-urun') }, { id: SUZGEC_ILISKI, ad: M('pk.il-tur') }] }}
       suzgecHepsiSayili
       aracAraligi="dar"
       // Telefonda kayıt sayısı alt yazının altında solda (prototip PanelShell `durum`).
