@@ -1,0 +1,562 @@
+{
+ "paket": "ktl374-olcu-kaynagi",
+ "onay_no": "960",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-374: Ölçüler başlığındaki kaynak satırı (katalog_aile.olcu_cizimi.kaynak). Ölçüt tek metin: canlıdaki \"belge · s.sayfa\" ile prototipin başlıkta gösterdiği metin harfi harfine aynı. Belge adı prototipin yazımıdır (iç kodlar \"lineo-193047\", \"casals-nimus-nimax\", \"eatex-2025\", \"aees-194607\" ve yalnız \"Katalog\" yazanlar dahil; Lineo ailesinin dört serisi aynı PDF için \"Vortice LINEO (193047)\"); sayfa, serinin kendi ölçü tablolarının tam listesidir, uzun açıklama başlıktan çıkar (ısı geri kazanım 41, 47, 53, 58; Vort Press 72, 75, 80; SEAT 10-20, STORM 24-32, JET 36-40; Lineo Quiet 19, 20). Yalnız olcu_cizimi.kaynak yazılır; not/ek alanı ve olcu_cizimi'nin geri kalanı aynen kalır.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:\\tmp\\ktl372\\_yayin\\vitrin\\assets\\icerik\\olcu-cizimi-dizin.json",
+   "sha256": "c9a16f405d18e441ad6f60b0145c73a1182e5a31ba3f913305d0f48eec0b0cc4"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.olcu_cizimi.kaynak": {
+   "tur": "nesne"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.olcu_cizimi.kaynak": 33
+ },
+ "beklenen_hedef": 33,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "avens-nimax",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "casals-nimus-nimax",
+    "sayfa": "23, 24, 25"
+   },
+   "yeni": {
+    "belge": "Casals AF 2024 (CV092024)",
+    "sayfa": "23, 24, 25"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri avens-nimax: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Casals AF 2024 (CV092024) · s.23, 24, 25\"",
+   "alinti": "Casals AF 2024 (CV092024) · s.23, 24, 25"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "avens-nimus",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "casals-nimus-nimax",
+    "sayfa": "15, 16, 17, 18"
+   },
+   "yeni": {
+    "belge": "Casals AF 2024 (CV092024)",
+    "sayfa": "15, 16, 17, 18"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri avens-nimus: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Casals AF 2024 (CV092024) · s.15, 16, 17, 18\"",
+   "alinti": "Casals AF 2024 (CV092024) · s.15, 16, 17, 18"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "jet-serisi",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "SEAT Ventilation broşürü (Kasım 2024)",
+    "sayfa": "10, 12, 14, 16, 18, 24, 26, 28, 30, 32, 36, 38 (boy başına tek ölçü satırı; SEAT 25+ devire göre iki satır).",
+    "belge_en": "SEAT Ventilation brochure (Nov 2024)",
+    "sayfa_en": "10, 12, 14, 16, 18, 24, 26, 28, 30, 32, 36, 38 (one dimension row per size; SEAT 25+ has two rows by speed)."
+   },
+   "yeni": {
+    "belge": "SEAT Ventilation broşürü (Kasım 2024)",
+    "sayfa": "36, 38, 40",
+    "belge_en": "SEAT Ventilation brochure (Nov 2024)",
+    "sayfa_en": "36, 38, 40"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri jet-serisi: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"SEAT Ventilation broşürü (Kasım 2024) · s.36, 38, 40\"",
+   "alinti": "SEAT Ventilation broşürü (Kasım 2024) · s.36, 38, 40"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "seat-serisi",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "SEAT Ventilation broşürü (Kasım 2024)",
+    "sayfa": "10, 12, 14, 16, 18, 24, 26, 28, 30, 32, 36, 38 (boy başına tek ölçü satırı; SEAT 25+ devire göre iki satır).",
+    "belge_en": "SEAT Ventilation brochure (Nov 2024)",
+    "sayfa_en": "10, 12, 14, 16, 18, 24, 26, 28, 30, 32, 36, 38 (one dimension row per size; SEAT 25+ has two rows by speed)."
+   },
+   "yeni": {
+    "belge": "SEAT Ventilation broşürü (Kasım 2024)",
+    "sayfa": "10, 12, 14, 16, 18, 20",
+    "belge_en": "SEAT Ventilation brochure (Nov 2024)",
+    "sayfa_en": "10, 12, 14, 16, 18, 20"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri seat-serisi: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"SEAT Ventilation broşürü (Kasım 2024) · s.10, 12, 14, 16, 18, 20\"",
+   "alinti": "SEAT Ventilation broşürü (Kasım 2024) · s.10, 12, 14, 16, 18, 20"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "storm-serisi",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "SEAT Ventilation broşürü (Kasım 2024)",
+    "sayfa": "10, 12, 14, 16, 18, 24, 26, 28, 30, 32, 36, 38 (boy başına tek ölçü satırı; SEAT 25+ devire göre iki satır).",
+    "belge_en": "SEAT Ventilation brochure (Nov 2024)",
+    "sayfa_en": "10, 12, 14, 16, 18, 24, 26, 28, 30, 32, 36, 38 (one dimension row per size; SEAT 25+ has two rows by speed)."
+   },
+   "yeni": {
+    "belge": "SEAT Ventilation broşürü (Kasım 2024)",
+    "sayfa": "24, 26, 28, 30, 32",
+    "belge_en": "SEAT Ventilation brochure (Nov 2024)",
+    "sayfa_en": "24, 26, 28, 30, 32"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri storm-serisi: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"SEAT Ventilation broşürü (Kasım 2024) · s.24, 26, 28, 30, 32\"",
+   "alinti": "SEAT Ventilation broşürü (Kasım 2024) · s.24, 26, 28, 30, 32"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-we-d",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "not": "VRT-16089 ØE: katalog s.76 tablosu 157 yazar (CA 160 satırının tekrarı); üretici ürün sayfası (vortice.com kod 16089, Boyutlar sekmesi) Size E ø 197 verir ve tüm satırlarda H + E/2 sabittir (büyük gövde 179,5, küçük gövde 141,5), 197 alındı",
+    "belge": "Katalog",
+    "sayfa": "76",
+    "belge_en": "Catalogue"
+   },
+   "yeni": {
+    "not": "VRT-16089 ØE: katalog s.76 tablosu 157 yazar (CA 160 satırının tekrarı); üretici ürün sayfası (vortice.com kod 16089, Boyutlar sekmesi) Size E ø 197 verir ve tüm satırlarda H + E/2 sabittir (büyük gövde 179,5, küçük gövde 141,5), 197 alındı",
+    "belge": "Vortice In-Line Fans (191875)",
+    "sayfa": "76",
+    "belge_en": "Vortice In-Line Fans (191875)"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-ca-we-d: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice In-Line Fans (191875) · s.76\"",
+   "alinti": "Vortice In-Line Fans (191875) · s.76"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-e-atex",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "eatex-2025",
+    "sayfa": "8"
+   },
+   "yeni": {
+    "belge": "Vortice E-ATEX (2025)",
+    "sayfa": "8"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-e-atex: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice E-ATEX (2025) · s.8\"",
+   "alinti": "Vortice E-ATEX (2025) · s.8"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-h-ad-elektrikli",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice Air Door (189461)",
+    "sayfa": "6"
+   },
+   "yeni": {
+    "belge": "Vortice AIR DOOR (189461)",
+    "sayfa": "6"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-h-ad-elektrikli: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice AIR DOOR (189461) · s.6\"",
+   "alinti": "Vortice AIR DOOR (189461) · s.6"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-hava-perdesi",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice Air Door (189461)",
+    "sayfa": "6"
+   },
+   "yeni": {
+    "belge": "Vortice AIR DOOR (189461)",
+    "sayfa": "6"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-hava-perdesi: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice AIR DOOR (189461) · s.6\"",
+   "alinti": "Vortice AIR DOOR (189461) · s.6"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-hri-dh",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice MEV - Heat Recovery kataloğu (188510)",
+    "sayfa": "92",
+    "belge_en": "MEV catalogue (188510)"
+   },
+   "yeni": {
+    "belge": "Vortice MEV - Heat Recovery (188510)",
+    "sayfa": "92",
+    "belge_en": "Vortice MEV - Heat Recovery (188510)"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-hri-dh: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice MEV - Heat Recovery (188510) · s.92\"",
+   "alinti": "Vortice MEV - Heat Recovery (188510) · s.92"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-isi-geri-kazanim",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice MEV - Heat Recovery (188510)",
+    "sayfa": "47, 58"
+   },
+   "yeni": {
+    "belge": "Vortice MEV - Heat Recovery (188510)",
+    "sayfa": "41, 47, 53, 58"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-isi-geri-kazanim: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice MEV - Heat Recovery (188510) · s.41, 47, 53, 58\"",
+   "alinti": "Vortice MEV - Heat Recovery (188510) · s.41, 47, 53, 58"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "lineo-193047",
+    "sayfa": "29"
+   },
+   "yeni": {
+    "belge": "Vortice LINEO (193047)",
+    "sayfa": "29"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-lineo: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice LINEO (193047) · s.29\"",
+   "alinti": "Vortice LINEO (193047) · s.29"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo-es",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice LINEO kataloğu (193047, Mayıs 2026)",
+    "sayfa": "35",
+    "belge_en": "Vortice LINEO catalogue (193047, May 2026)"
+   },
+   "yeni": {
+    "belge": "Vortice LINEO (193047)",
+    "sayfa": "35",
+    "belge_en": "Vortice LINEO (193047)"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-lineo-es: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice LINEO (193047) · s.35\"",
+   "alinti": "Vortice LINEO (193047) · s.35"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo-quiet",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice LINEO kataloğu (Mayıs 2026)",
+    "sayfa": "19, 20 (T sürümleri temel modelle aynı)",
+    "belge_en": "Vortice LINEO catalogue (May 2026)",
+    "sayfa_en": "19, 20 (T versions are the same as the base model)"
+   },
+   "yeni": {
+    "belge": "Vortice LINEO (193047)",
+    "sayfa": "19, 20",
+    "belge_en": "Vortice LINEO (193047)",
+    "sayfa_en": "19, 20"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-lineo-quiet: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice LINEO (193047) · s.19, 20\"",
+   "alinti": "Vortice LINEO (193047) · s.19, 20"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo-quiet-es",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "lineo-193047",
+    "sayfa": "13"
+   },
+   "yeni": {
+    "belge": "Vortice LINEO (193047)",
+    "sayfa": "13"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-lineo-quiet-es: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice LINEO (193047) · s.13\"",
+   "alinti": "Vortice LINEO (193047) · s.13"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-mpc-ed-f400",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice Industrial Ventilation (163043)",
+    "sayfa": "81 (uzun gövde), s.82 (kısa gövde SC)",
+    "sayfa_en": "81 (long casing), p.82 (short casing SC)"
+   },
+   "yeni": {
+    "belge": "Vortice Industrial Ventilation (163043)",
+    "sayfa": "81, 82",
+    "sayfa_en": "81, 82"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-mpc-ed-f400: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice Industrial Ventilation (163043) · s.81, 82\"",
+   "alinti": "Vortice Industrial Ventilation (163043) · s.81, 82"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-evo-flexo",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Katalog",
+    "sayfa": "6",
+    "belge_en": "Catalogue"
+   },
+   "yeni": {
+    "belge": "Vortice PUNTO EVO FLEXO föyü",
+    "sayfa": "6",
+    "belge_en": "Vortice PUNTO EVO FLEXO data sheet"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-punto-evo-flexo: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice PUNTO EVO FLEXO föyü · s.6\"",
+   "alinti": "Vortice PUNTO EVO FLEXO föyü · s.6"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-qbk-he-comfort",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Katalog",
+    "sayfa": "21 (aynı boydaki sürümler aynı ölçü satırından)",
+    "belge_en": "Catalogue",
+    "sayfa_en": "21 (versions of the same size use the same dimension row)"
+   },
+   "yeni": {
+    "belge": "Vortice VORT QBK HE (177688)",
+    "sayfa": "21",
+    "belge_en": "Vortice VORT QBK HE (177688)",
+    "sayfa_en": "21"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-qbk-he-comfort: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice VORT QBK HE (177688) · s.21\"",
+   "alinti": "Vortice VORT QBK HE (177688) · s.21"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-radon-range-circular",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice CA RADON (178112)",
+    "sayfa": "14, 15"
+   },
+   "yeni": {
+    "belge": "Vortice CA-RM ES (178112)",
+    "sayfa": "14, 15"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-radon-range-circular: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice CA-RM ES (178112) · s.14, 15\"",
+   "alinti": "Vortice CA-RM ES (178112) · s.14, 15"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vario-i",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice Residential Ventilation 2024 (186926)",
+    "sayfa": "51 (cam/duvar montaj ölçüsü)",
+    "sayfa_en": "51 (glass/wall mounting dimension)"
+   },
+   "yeni": {
+    "belge": "Vortice Residential Ventilation 2024 (186926)",
+    "sayfa": "51",
+    "sayfa_en": "51"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vario-i: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice Residential Ventilation 2024 (186926) · s.51\"",
+   "alinti": "Vortice Residential Ventilation 2024 (186926) · s.51"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-nordik-hvls",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice Nordik HVLS (194582)",
+    "sayfa": "12, 13"
+   },
+   "yeni": {
+    "belge": "Vortice NORDIK HVLS (194582)",
+    "sayfa": "12, 13"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vort-nordik-hvls: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice NORDIK HVLS (194582) · s.12, 13\"",
+   "alinti": "Vortice NORDIK HVLS (194582) · s.12, 13"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-press",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice Residential Ventilation 2024 (186926)",
+    "sayfa": "72, 75"
+   },
+   "yeni": {
+    "belge": "Vortice Residential Ventilation 2024 (186926)",
+    "sayfa": "72, 75, 80"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vort-press: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice Residential Ventilation 2024 (186926) · s.72, 75, 80\"",
+   "alinti": "Vortice Residential Ventilation 2024 (186926) · s.72, 75, 80"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-qbk-sal-kc-evo",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice QBK SAL-KC EVO (190829)",
+    "sayfa": "8"
+   },
+   "yeni": {
+    "belge": "Vortice VORT QBK SAL-KC EVO (190829)",
+    "sayfa": "8"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vort-qbk-sal-kc-evo: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice VORT QBK SAL-KC EVO (190829) · s.8\"",
+   "alinti": "Vortice VORT QBK SAL-KC EVO (190829) · s.8"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-quadro",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Katalog",
+    "sayfa": "85 (aynı boydaki sürümler aynı ölçü satırından)",
+    "belge_en": "Catalogue",
+    "sayfa_en": "85 (versions of the same size use the same dimension row)"
+   },
+   "yeni": {
+    "belge": "Vortice Residential Ventilation 2024 (186926)",
+    "sayfa": "85",
+    "belge_en": "Vortice Residential Ventilation 2024 (186926)",
+    "sayfa_en": "85"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vort-quadro: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice Residential Ventilation 2024 (186926) · s.85\"",
+   "alinti": "Vortice Residential Ventilation 2024 (186926) · s.85"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-quadro-evo",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice QUADRO Evo kataloğu (179649)",
+    "sayfa": "16",
+    "belge_en": "Vortice QUADRO Evo catalogue (179649)"
+   },
+   "yeni": {
+    "belge": "Vortice QUADRO EVO (179649)",
+    "sayfa": "16",
+    "belge_en": "Vortice QUADRO EVO (179649)"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vort-quadro-evo: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice QUADRO EVO (179649) · s.16\"",
+   "alinti": "Vortice QUADRO EVO (179649) · s.16"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-quadro-i",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Katalog",
+    "sayfa": "91 (aynı boydaki sürümler aynı ölçü satırından)",
+    "belge_en": "Catalogue",
+    "sayfa_en": "91 (versions of the same size use the same dimension row)"
+   },
+   "yeni": {
+    "belge": "Vortice Residential Ventilation 2024 (186926)",
+    "sayfa": "91",
+    "belge_en": "Vortice Residential Ventilation 2024 (186926)",
+    "sayfa_en": "91"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vort-quadro-i: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice Residential Ventilation 2024 (186926) · s.91\"",
+   "alinti": "Vortice Residential Ventilation 2024 (186926) · s.91"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-a-e-es",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "aees-194607",
+    "sayfa": "5"
+   },
+   "yeni": {
+    "belge": "Vortice VORTICEL A-E ES (194607)",
+    "sayfa": "5"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vorticel-a-e-es: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice VORTICEL A-E ES (194607) · s.5\"",
+   "alinti": "Vortice VORTICEL A-E ES (194607) · s.5"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-ehp",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice Ventilazione Industriale novità (164034)",
+    "sayfa": "10"
+   },
+   "yeni": {
+    "belge": "Vortice Industrial Ventilation novità (164034)",
+    "sayfa": "10"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vorticel-ehp: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice Industrial Ventilation novità (164034) · s.10\"",
+   "alinti": "Vortice Industrial Ventilation novità (164034) · s.10"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-ehp-es",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice Ventilazione Industriale novità (164034)",
+    "sayfa": "19"
+   },
+   "yeni": {
+    "belge": "Vortice Industrial Ventilation novità (164034)",
+    "sayfa": "19"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vorticel-ehp-es: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice Industrial Ventilation novità (164034) · s.19\"",
+   "alinti": "Vortice Industrial Ventilation novità (164034) · s.19"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-elp",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice Ventilazione Industriale novità (164034)",
+    "sayfa": "5"
+   },
+   "yeni": {
+    "belge": "Vortice Industrial Ventilation novità (164034)",
+    "sayfa": "5"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vorticel-elp: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice Industrial Ventilation novità (164034) · s.5\"",
+   "alinti": "Vortice Industrial Ventilation novità (164034) · s.5"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-mhp",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice Ventilazione Industriale novità (164034)",
+    "sayfa": "24"
+   },
+   "yeni": {
+    "belge": "Vortice Industrial Ventilation novità (164034)",
+    "sayfa": "24"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vorticel-mhp: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice Industrial Ventilation novità (164034) · s.24\"",
+   "alinti": "Vortice Industrial Ventilation novità (164034) · s.24"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticent-crc-a",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice Ventilazione Industriale novità (164034)",
+    "sayfa": "32"
+   },
+   "yeni": {
+    "belge": "Vortice Industrial Ventilation novità (164034)",
+    "sayfa": "32"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vorticent-crc-a: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice Industrial Ventilation novità (164034) · s.32\"",
+   "alinti": "Vortice Industrial Ventilation novità (164034) · s.32"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticent-crc-r",
+   "hucre": "olcu_cizimi.kaynak",
+   "beklenen_eski": {
+    "belge": "Vortice Ventilazione Industriale novità (164034)",
+    "sayfa": "40"
+   },
+   "yeni": {
+    "belge": "Vortice Industrial Ventilation novità (164034)",
+    "sayfa": "40"
+   },
+   "kaynak": "prototip olcu-cizimi-dizin.json seri vortice-vorticent-crc-r: başlık kaynağı (ilk modelsiz çizimin kaynak'ı) güncel hâli \"Vortice Industrial Ventilation novità (164034) · s.40\"",
+   "alinti": "Vortice Industrial Ventilation novità (164034) · s.40"
+  }
+ ]
+}

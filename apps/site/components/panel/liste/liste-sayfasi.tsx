@@ -30,6 +30,8 @@ export interface ListeSayfasiProps {
   baslikEylem?: ReactNode
   /** Telefonda `baslikEylem` yerine çizilen eylemler (prototip: Ürünler'de telefonda "Yeni ürün" başlıkta değil alt gezinmedeki "+ Yeni"dedir). Verilmezse `baslikEylem`. */
   baslikEylemTelefon?: ReactNode
+  /** TSR-304c yuva 1 (prototip PanelShell `baslikEk`, Teklifler başlık sağ özeti): başlık satırında, eylem düğmelerinden önce çizilen özet (ör. durum payı çubuğu). Telefonda çizilmez; verilmezse hiçbir şey çizilmez. */
+  ozetBaslik?: ReactNode
   /** Ana sayfa kırıntısı + telefon geri oku (prototip çizimi); verilmezse çizilmez. */
   kirinti?: ListeKirintisi
   /**
@@ -76,7 +78,7 @@ const BASLIK_YAZISI: CSSProperties = {
 /** `baslikBoyu="kucuk"`: prototip kabuğunun kırıntı ve H1 kuralı (`--size-h2`, satır 1,2; `tokens/panel.css` 107). */
 const KUCUK_BASLIK_SATIRI = 1.2
 
-export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kirinti, telefonUst = 'geri', baslikBoyu, depoKapsami, children }: ListeSayfasiProps) {
+export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, ozetBaslik, kirinti, telefonUst = 'geri', baslikBoyu, depoKapsami, children }: ListeSayfasiProps) {
   const dar = useDarEkran()
   const uygulamaCubugu = dar && telefonUst === 'uygulama'
   const kucukBaslik = !dar && (baslikBoyu ?? (telefonUst === 'uygulama' ? 'kucuk' : 'sayfa')) === 'kucuk'
@@ -149,6 +151,7 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kir
               </p>
             ) : null}
           </div>
+          {dar || ozetBaslik === undefined ? null : <div data-baslik-ozet="" style={{ flex: 'none', minWidth: 0, marginInlineStart: 'auto' }}>{ozetBaslik}</div>}
           {(dar ? (baslikEylemTelefon ?? baslikEylem) : baslikEylem) === undefined || (uygulamaCubugu && !eylemAcik) ? null : (
             <div data-baslik-eylem="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--bosluk-8)', paddingBottom: dar ? 0 : 'var(--bosluk-4)', marginInlineStart: 'auto' }}>
               {dar ? (baslikEylemTelefon ?? baslikEylem) : baslikEylem}
