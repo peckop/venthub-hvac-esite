@@ -721,7 +721,7 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
       expect(screen.getAllByText('31,5 (3 m)').length).toBeGreaterThan(0)
       const b = bolum()
       expect(hucre(b, 'Ses basıncı Lp').parentElement?.textContent).toContain('2 m · dB(A)')
-      expect(within(b).getAllByText('Katalog değeri').length).toBeGreaterThanOrEqual(1)
+      expect(within(b).getAllByText('Ortam').length).toBeGreaterThanOrEqual(1)
       expect(b.textContent).not.toMatch(/\b3 m\b/)
       expect(b.textContent).not.toMatch(/\(\d+ m\)/) // tek mesafede hücreler mesafesiz, başlık söyler
     })
@@ -767,10 +767,10 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
       expect(bolum().textContent).not.toMatch(/\d m\b/)
     })
 
-    it('EN: mesafe şablonları İngilizce sözlükten ("Sound · Lp 2 m", "Catalogue value"), ham anahtar yok', () => {
+    it('EN: mesafe şablonları İngilizce sözlükten ("Sound · Lp 2 m", "Room" = `t.oda`), ham anahtar yok', () => {
       ciz({ ...VERI, kapakDegerleri: kapak(2), komsular: komsular(2, 2), ses: { ...ses(), lp: lpTablosu([2, 2, 2], { tur: 'tek', m: 2 }), emisHizlari: [], emisMesafe: null } }, 'en')
       expect(screen.getAllByText('Sound · Lp 2 m').length).toBe(2)
-      expect(within(bolum()).getAllByText('Catalogue value').length).toBeGreaterThanOrEqual(1)
+      expect(within(bolum()).getAllByText('Room').length).toBeGreaterThanOrEqual(1)
       expect(hucre(bolum(), 'Sound pressure Lp').parentElement?.textContent).toContain('2 m · dB(A)')
       expect(document.body.innerHTML).not.toContain('⟦')
     })
@@ -786,15 +786,15 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(screen.queryAllByText('Ses')).toEqual([])
   })
 
-  it('tek katalog Lp değeri satırı "Katalog değeri" adıyla çizilir (sabit "3 m" yok, "Ortam" ya da "oda" yazılmaz); kademede kaydı olmayan hücre "—"', () => {
+  it('tek katalog Lp değeri satırı prototipteki gibi "Ortam" adıyla çizilir (URN-410 ek: sözlük `t.oda`; sabit "3 m" yok, "Katalog değeri" yazılmaz); kademede kaydı olmayan hücre "—"', () => {
     const ses = VERI.ses
     if (ses === null) throw new Error('fixture')
     ciz({ ...VERI, ses: { ...ses, lp: { ...ses.lp, satirlar: [...ses.lp.satirlar, { kod: 'oda', degerler: ['18,5', null, '30,2'], mesafeler: [null, null, null] }] } } })
     const bolum = document.getElementById('k-ses')
     if (bolum === null) throw new Error('k-ses bölümü yok')
-    expect(within(bolum).getAllByText('Katalog değeri').length).toBeGreaterThanOrEqual(1)
+    expect(within(bolum).getAllByText('Ortam').length).toBeGreaterThanOrEqual(1)
     expect(within(bolum).queryByText('3 m')).toBeNull()
-    expect(within(bolum).queryByText('Ortam')).toBeNull()
+    expect(within(bolum).queryByText('Katalog değeri')).toBeNull()
     expect(within(bolum).getAllByText('18,5').length).toBeGreaterThan(0)
     expect(within(bolum).getAllByText('—').length).toBeGreaterThanOrEqual(1)
   })
@@ -914,7 +914,7 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     const bolum = document.getElementById('k-modeller')
     if (bolum === null) throw new Error('k-modeller bölümü yok')
     expect(within(bolum).getByText('bu model')).toBeTruthy()
-    expect(within(bolum).getByText('Değerler en yüksek kademede, katalog tablosundan.')).toBeTruthy()
+    expect(within(bolum).getByText('Değerler en yüksek kademede')).toBeTruthy() // prototip kayNot: ", katalog tablosundan." kuyruğu atılır (URN-410 ek)
     for (const ad of ['Debi', 'Statik basınç', 'Güç']) expect(within(bolum).getAllByText(ad).length, ad).toBeGreaterThan(0)
     for (const hucre of ['147,1', '190', '35,3']) expect(within(bolum).getAllByText(hucre).length, hucre).toBeGreaterThan(0)
     fireEvent.click(within(bolum).getByRole('button', { name: 'Ø125' }))

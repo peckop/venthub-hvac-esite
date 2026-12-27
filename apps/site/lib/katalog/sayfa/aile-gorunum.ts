@@ -1,7 +1,7 @@
 import type { Dil } from '@/lib/dil'
-import type { AileSayfasi } from './aile-sayfasi'
 import type { SeriModeli, SeriSayfasi, SeriSuzgecGrubu } from './seri-sayfasi'
 import { hizAdlandir, SERI_SUZGEC, seriSuzgecGrubu } from './seri-sayfasi'
+import type { SutunKodu } from './kart-ozellikleri'
 import { mesafeyeGoreAyir } from './ses-mesafe'
 
 /**
@@ -172,24 +172,47 @@ export function aileSesKartlari(detay: readonly SeriSayfasi[], adlar: readonly s
     })
 }
 
-/** Kıyas tablosu için ("Serileri kıyasla", AL-44): model sayısı ve aralıklar (serinin modellerinden). */
-export function aileKiyasSatirlari(a: AileSayfasi, etiket: { modeller: string; cap: string; debi: string; basinc: string; ses: string }, dil: Dil): AileFarkSatiri[] {
-  const aralikMetni = (alt: number | null, ust: number | null): string | null => (alt === null || ust === null ? null : aralik(alt, ust, dil))
-  const satirlar: AileFarkSatiri[] = [
-    { ad: etiket.modeller, degerler: a.detay.map((d) => bin(d.modelSayisi, dil)) },
-    { ad: etiket.cap, birim: 'mm', degerler: a.detay.map((d) => d.ozet.cap) },
-    {
-      ad: etiket.debi,
-      birim: 'm³/h',
-      degerler: a.detay.map((d) => {
-        const debiler = d.modeller.flatMap((m) => (m.debi === null ? [] : [m.debi]))
-        return debiler.length === 0 ? null : aralikMetni(Math.min(...debiler), Math.max(...debiler))
-      }),
-    },
-    { ad: etiket.basinc, birim: 'Pa', degerler: a.detay.map((d) => d.ozet.basinc) },
-    { ad: etiket.ses, birim: 'dB(A)', degerler: a.detay.map((d) => d.ozet.ses) },
-  ]
-  return satirlar.filter((s) => s.degerler.some((v) => v !== null && v !== ''))
+/**
+ * Kıyas tablosundaki liste değerini sayıya çevirir (prototip `Aile.dc.html:174` `sayiOf`). Değer `bicimle` ile dilin biçimindedir: TR "2.590,5",
+ * EN "2,590.5". Sayı yoksa `null`.
+ */
+function sayiOku(v: string | null | undefined, dil: Dil): number | null {
+  if (v === null || v === undefined || v === '') return null
+  const t = v.replace(/\s/g, '').match(/[\d.,]+/)
+  if (t === null) return null
+  const x = dil === 'tr' ? t[0].replace(/\./g, '').replace(',', '.') : t[0].replace(/,/g, '')
+  const n = Number.parseFloat(x)
+  return Number.isFinite(n) ? n : null
+}
+
+/**
+ * Kıyas tablosu için ("Serileri kıyasla", AL-44; prototip `Aile.dc.html:175` `serikiyas`, URN-410): "Modeller" satırı + ailenin liste sütunlarının İLK ÜÇÜ
+ * (prototip `KT.kol(tür).slice(0, 3)`); her seri için o sütunun modellerdeki en küçük–en büyük değeri, birimiyle ("37,9–62,2 dB(A)"; tek değer aralık
+ * yazılmaz). Çap satırı ve birim sütunu yok (birim değerin içinde). Hiçbir seride değeri olmayan sütun satırı çıkmaz.
+ */
+export function aileKiyasSatirlari(detay: readonly SeriSayfasi[], etiket: { modeller: string; sutun: (kod: SutunKodu) => string }, dil: Dil): AileFarkSatiri[] {
+  const ilk = detay.find((d) => d.sutunlar.length > 0)
+  const kume = ilk === undefined ? [] : ilk.sutunlar.filter((k) => detay.every((d) => d.sutunlar.length === 0 || d.sutunlar.includes(k))).slice(0, 3)
+  const sayi = new Intl.NumberFormat(yerelKodu(dil), { maximumFractionDigits: 1 })
+  const satirlar: AileFarkSatiri[] = [{ ad: etiket.modeller, degerler: detay.map((d) => bin(d.modelSayisi, dil)) }]
+  for (const k of kume) {
+    const degerler = detay.map((d) => {
+      const yer = d.sutunlar.indexOf(k)
+      if (yer < 0) return null
+      const hucreler = d.modeller.flatMap((m) => {
+        const h = m.degerler[yer]
+        const n = sayiOku(h?.v, dil)
+        return n === null ? [] : [{ n, birim: h?.birim }]
+      })
+      if (hucreler.length === 0) return null
+      const alt = Math.min(...hucreler.map((h) => h.n))
+      const ust = Math.max(...hucreler.map((h) => h.n))
+      const birim = hucreler.find((h) => h.birim !== undefined && h.birim !== '')?.birim
+      return `${alt === ust ? sayi.format(alt) : `${sayi.format(alt)}–${sayi.format(ust)}`}${birim === undefined ? '' : ` ${birim}`}`
+    })
+    if (degerler.some((v) => v !== null)) satirlar.push({ ad: etiket.sutun(k), degerler })
+  }
+  return satirlar
 }
 
 /**
