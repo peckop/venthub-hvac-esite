@@ -426,7 +426,7 @@ export function insanMetniSonParca(o) {
   const metinler = a.prompt.filter((x) => x && x.type === 'text' && typeof x.text === 'string').map((x) => x.text)
   if (metinler.length !== 2) return null
   const [p0, p1] = metinler
-  if (!yalnizSistemBloklari(p0) || SESLI_BASLIK.test(p0) || ZARF_IZI.test(p1)) return null
+  if (!yalnizSistemBloklari(p0) || SESLI_BASLIK.test(p0.replace(/\s+/g, ' ')) || ZARF_IZI.test(p1)) return null
   return p1
 }
 
