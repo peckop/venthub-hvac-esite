@@ -480,8 +480,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
           const gorunur = seriKonum !== null && o === seriKonum
           return (
             <li key={`${i}-${o.ad}`} aria-current={o.href === undefined ? 'page' : undefined} style={gorunur ? undefined : GIZLI}>
-              {o.href === undefined ? o.ad : <Link href={o.href} style={{ color: 'hsl(var(--text-strong))', textDecoration: 'none' }}>{o.ad}</Link>}
-              {gorunur ? <span aria-hidden="true">{' /'}</span> : null}
+              {/* Liste O-46/O-47: seri adı (20/700, köşe 4) ile ürün adı arasında yalnız 6 px boşluk vardır; ayırıcı "/" çizilmez. */}
+              {o.href === undefined ? o.ad : <Link href={o.href} style={{ color: 'hsl(var(--text-strong))', textDecoration: 'none', borderRadius: 'var(--radius-kucuk)' }}>{o.ad}</Link>}
             </li>
           )
         })}
@@ -505,7 +505,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
 
   return (
     // Sayfa kenar boşluğu (URN-404 liste 9.1 "Okuma": masaüstünde x=24, telefonda x=16; başlık satırı açık sayfalar şeridinin 12 altında, y=96). Öteki panel sayfalarıyla (ayar, liste) aynı 24/16 yan dolgu.
-    <main id="icerik" data-sayfa="urun-karti" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: dar ? 'var(--bosluk-16)' : 'var(--bosluk-12) var(--bosluk-24) var(--bosluk-40)', paddingBottom: dar ? 'var(--alt-pay)' : undefined, minWidth: 0 }}>
+    <main id="icerik" data-sayfa="urun-karti" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', paddingTop: dar ? 'var(--bosluk-16)' : 'var(--bosluk-12)', paddingLeft: dar ? 'var(--bosluk-16)' : 'var(--bosluk-24)', paddingRight: dar ? 'var(--bosluk-16)' : 'var(--bosluk-24)', paddingBottom: dar ? 'var(--alt-pay)' : 'var(--bosluk-40)', minWidth: 0 }}>
       {/* Düzen (şablon `PanelUrun.dc.html` ölçümü): 1. satır başlık + komşu kutusu (sol sütun genişliğinde), 2. satır tam genişlikte eylem satırı ve ince çizgi, 3. satır sol içerik sütunu + sağ bilgi
           sütunu (≥ 1100 px yan yana, 280 px; dar ekranda tek sütun, sağ sütun içeriğin altına iner). */}
       <div
@@ -681,10 +681,10 @@ function KartKabuguGovdesi(p: GovdeProps) {
             )}
           </button>
         ) : (
-          // Şablon: sağ sütun `1 1 280`, yapışkan, solunda ince çizgi ve 16 dolgu; "›" daraltma düğmesi çizginin üstünde ortalıdır (36x36, dar ekranda yok).
+          // Şablon: sağ sütun `1 1 280`, yapışkan, çizgisiz, 16 sol dolgu (liste O-69: kenar yok); "›" daraltma düğmesi sütunun sol kenarında ortalıdır (36x36, dar ekranda yok).
           <div
             data-kart-sag-sutun=""
-            style={dar || !yanSutun ? { gridColumn: 1, gridRow: 4, minWidth: 0, paddingLeft: 'var(--bosluk-16)', borderLeft: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', boxSizing: 'border-box' } : { gridColumn: 2, gridRow: 3, minWidth: 0, position: 'sticky', top: 'var(--bosluk-16)', paddingLeft: 'var(--bosluk-16)', borderLeft: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', boxSizing: 'border-box' }}
+            style={dar || !yanSutun ? { gridColumn: 1, gridRow: 4, minWidth: 0, paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box' } : { gridColumn: 2, gridRow: 3, minWidth: 0, position: 'sticky', top: 'var(--bosluk-16)', paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box' }}
           >
             {dar ? null : (
               <button
@@ -696,7 +696,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
                 aria-expanded
                 style={{ position: 'absolute', top: 0, left: 'calc(var(--hedef-min) / -2)', zIndex: 1, width: 'var(--hedef-min)', height: 'var(--kontrol-36)', padding: 0, border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))', fontSize: 'var(--size-body)', cursor: 'pointer' }}
               >
-                <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 'var(--bosluk-20)', height: 'var(--bosluk-20)', borderRadius: '50%', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', background: 'hsl(var(--surface-page))', lineHeight: 1 }}>
+                <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 'var(--bosluk-22)', height: 'var(--bosluk-22)', borderRadius: '50%', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', background: 'hsl(var(--surface-page))', lineHeight: 1 }}>
                   {'›'}
                 </span>
               </button>
