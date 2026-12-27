@@ -8,7 +8,7 @@ import { FileField } from '@/components/ds/form/FileField'
 import { Card } from '@/components/ds/surface/Card'
 import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import type { OrtakMetni } from '@/lib/panel/ortak-listeler/metin'
-import { ACIK_CERCEVELI } from './kart'
+import { ACIK_ANA, ACIK_CERCEVELI } from './kart'
 
 /**
  * Ayar yedeği kartı (URN-413 B; şartname OL-22, prototip `PanelOrtakListe` ve `ortak-liste-mantik.js` yedek bölümü). Tam genişlik kart: başlık `ol.yd-baslik`, açıklama
@@ -67,7 +67,7 @@ export function YedekKarti({ metin, yetkiMetni }: { metin: OrtakMetni; yetkiMetn
                 </Button>
               </EylemKarti>
               <EylemKarti yazi={M('ol.yd-ac')}>
-                <Button tur="ana" disabled aria-disabled="true" title={HAD}>
+                <Button tur="ana" disabled aria-disabled="true" title={HAD} style={ACIK_ANA}>
                   {M('ol.yd-sec')}
                 </Button>
               </EylemKarti>

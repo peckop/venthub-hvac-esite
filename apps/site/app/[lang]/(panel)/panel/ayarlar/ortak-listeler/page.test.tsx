@@ -404,6 +404,9 @@ describe('Ortak listeler sayfası: ayar yedeği (yalnız admin ve super_admin)',
     const dugmeler = within(yedek).getAllByRole('button')
     expect(dugmeler.map((d) => d.textContent)).toEqual(['Yedeği indir (JSON)', 'Dosya seç'])
     for (const d of dugmeler) expect((d as HTMLButtonElement).disabled).toBe(true)
+    const sec = dugmeler[1] as HTMLButtonElement
+    expect(sec.style.background).toContain('--eylem-ana')
+    expect(sec.style.color).toBe('hsl(var(--text-on-dark))')
   })
 })
 
