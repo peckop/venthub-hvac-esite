@@ -194,11 +194,13 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
    * Arka ucu olmayan her öğe devre dışı düğmedir ve ipucu "Henüz açık değil" der: Özet tablo ve gruplama KVKK gerekçesiyle kapalıdır (`kapat`), Excel indirmesi için iz yazan
    * bir sunucu eylemi YOKTUR ve kalıbın tarayıcıda dosya üreten dışa aktarması kapalıdır; iz yazılmadan dosya üretilmez. Grupla adayları kalıbın kuralıyla seçilir.
    */
-  const rayDuzeni = (varsayilan: FilterRailBlok[]): FilterRailBlok[] => {
+  const rayDuzeni = (varsayilan: FilterRailBlok[], { sonucBos }: { sonucBos: boolean }): FilterRailBlok[] => {
     const henuz = M('pu.henuz-acik-degil')
     const kapali = (ad: string) => ({ ad, disabled: true, ipucu: henuz })
     const adaylar = grupAdaylari(kayitlar, sutunlar, ['kaynak'])
     const indir: FilterRailBlok[] = kayitlar.length === 0 ? [] : [{ id: '__indir', baslik: M('ds.belge-indir'), ogeler: [kapali(M('liste.excel'))] }]
+    // Süzgeç/arama sonucu boşken (prototip) ray yalnız süzgeç blokları + İndir taşır: Görünüm ve Grupla çizilmez.
+    if (sonucBos) return [...varsayilan, ...indir]
     return [
       ...varsayilan,
       { id: '__gorunum', baslik: M('t.gorunum'), ogeler: [{ ad: M('t.liste'), secili: true }, kapali(M('liste.ozet-tablo'))] },
@@ -233,7 +235,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
         // Durum sol sütundadır (OPS #3933; prototip gor28: Hepsi n, sonra durumlar); araç satırında yalnız Bölüm ve Tür açılırı kalır.
         { sutun: 'bolum', baslik: M('tl.o-bolum'), hepsi: (n) => doldur(M('tkp.hepsi'), n), oge: (ad, n) => `${ad} ${n}` },
         // Prototip :93 "toplam sayı yalnız ilk satırda": Tür'ün "Hepsi" seçeneğinde sayı yok.
-        { sutun: 'tur', baslik: M('tl.o-tur'), hepsi: () => M('pf.g-hepsi'), oge: (ad, n) => `${ad} ${n}` },
+        { sutun: 'tur', baslik: M('tl.o-tur'), hepsi: () => M('pf.g-hepsi'), oge: (ad, n) => `${ad} ${n}`, tohum: [...new Set(kayitlar.map((k) => k.tur))] },
       ]}
       satirEylemleri={() => [{ ad: M('tl.e-ac'), bakisAc: true }]}
       suzgecTercihi={DURUM_TERCIHI}

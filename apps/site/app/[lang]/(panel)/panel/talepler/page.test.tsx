@@ -641,9 +641,13 @@ describe('talepler sayfası', () => {
     expect(within(ray).queryByText('Kaynak')).toBeNull()
     expect(within(ray).queryByText('Tür')).toBeNull()
     expect(within(ray).getByText('İndir')).toBeTruthy()
+    // Sonuç boşken Görünüm ve Grupla blokları da çizilmez (prototip: ray yalnız süzgeç blokları + İndir).
+    expect(within(ray).queryByText('Görünüm')).toBeNull()
+    expect(within(ray).queryByText('Grupla')).toBeNull()
     cleanup()
     await ac({ data: [satir()], error: null })
     expect(within(screen.getByRole('complementary')).getByText('Kaynak')).toBeTruthy()
+    expect(within(screen.getByRole('complementary')).getByText('Görünüm')).toBeTruthy()
   })
 
   it('"Yeni" durumu süzülürken boş hâl "Yeni talep yok. Siteden gelen talepler burada çıkar…" der', async () => {
