@@ -1,0 +1,45 @@
+{
+ "paket": "ktl375-kisa-ad-vort-circular",
+ "onay_no": "963",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-375 (OPS-963): katalog_aile kısa adı boş tek satır, vortice-vort-commercial-in-line-circular (id 5d1cedee-2261-472f-8a3f-1db01ab77337). Canlı SELECT 27 Aralık: kisa_ad_tr ve kisa_ad_en null (tüm serilerde kısa adı boş tek aile). Değer prototip kart-dili-veri kisa / kisaEn. Yalnız boş hücreye yazılır; seri_kaydi.kisaAd (\"CA MD\") ayrı alan, bu pakette değişmez. Eski katalog-kisa-ad-manifest.json dosyasına dokunulmaz (özeti onaylı pakete 805 bağlı); onun _celisen satırı bu paketle kapanmış sayılır.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/veri/kart-dili-veri-2026-10-23.json",
+   "sha256": "4cecc4fff4dea0933506d0cbd0f52f9d5020a30adec03134632222234d08b64c"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.kisa_ad_tr": {
+   "tur": "metin"
+  },
+  "katalog_aile.kisa_ad_en": {
+   "tur": "metin"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.kisa_ad_tr": 1,
+  "katalog_aile.kisa_ad_en": 1
+ },
+ "beklenen_hedef": 1,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-commercial-in-line-circular",
+   "hucre": "kisa_ad_tr",
+   "beklenen_eski": null,
+   "yeni": "VORT In-Line Yuvarlak",
+   "kaynak": "Prototip assets/veri/kart-dili-veri-2026-10-23.json seri f=vortice-vort-commercial-in-line-circular, kisa / kisaEn",
+   "alinti": "VORT In-Line Yuvarlak"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-commercial-in-line-circular",
+   "hucre": "kisa_ad_en",
+   "beklenen_eski": null,
+   "yeni": "VORT In-Line Circular",
+   "kaynak": "Prototip assets/veri/kart-dili-veri-2026-10-23.json seri f=vortice-vort-commercial-in-line-circular, kisa / kisaEn",
+   "alinti": "VORT In-Line Circular"
+  }
+ ]
+}
