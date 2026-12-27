@@ -209,10 +209,11 @@ export function IceAktarKutusu({ acik, onKapat, dil, metin, mevcut, seriler, tur
         [ICE_AKTAR_ANAHTAR.panelKirliKal]: m(ICE_AKTAR_ANAHTAR.panelKirliKal),
         [ICE_AKTAR_ANAHTAR.panelKirliKapat]: m(ICE_AKTAR_ANAHTAR.panelKirliKapat),
       }}
+      /* İkincil onClick, Panel'e verilen onKapat ile AYNI işlev olmamalı: aynıysa DS Panel ikinciyi "Vazgeç" sayar, ayrı Vazgeç çizmez (prototip akPanel: üç düğme). */
       eylemler={
         bitti
           ? { ana: { ad: m(ICE_AKTAR_ANAHTAR.kapat), onClick: onKapat } }
-          : { ana: { ad: m(ICE_AKTAR_ANAHTAR.uygula), disabled: !uygulanabilir || yaziyor, onClick: () => void uygula() }, ikincil: { ad: m(ICE_AKTAR_ANAHTAR.vazgec), disabled: yaziyor, onClick: kapat } }
+          : { ana: { ad: m(ICE_AKTAR_ANAHTAR.uygula), disabled: !uygulanabilir || yaziyor, onClick: () => void uygula() }, ikincil: { ad: m(ICE_AKTAR_ANAHTAR.vazgec), disabled: yaziyor, onClick: () => kapat() } }
       }
     >
       <div data-ice-aktar="" lang={dil} style={GOVDE}>

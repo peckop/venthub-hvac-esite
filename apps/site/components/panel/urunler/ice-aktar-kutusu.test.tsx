@@ -212,6 +212,34 @@ describe('kapatma (IA-11, IA-16)', () => {
     expect(props.onUygula).not.toHaveBeenCalled()
   })
 
+  /* Prototip akPanel: ikincil onClick AYRI bir işlev; kutunun onKapat'ı ile aynı referans olursa DS Panel ikinciyi "Vazgeç" sayıp ayrı Vazgeç çizmez. */
+  const altCubuk = (): string[] => Array.from(document.querySelectorAll<HTMLElement>('[data-panel-eylem] button')).map((b) => b.textContent ?? '')
+
+  it('masaüstü alt çubuk: solda Vazgeç, sağda "Değişiklikleri geri al" ve Uygula (prototip sırası)', async () => {
+    const { props } = ac()
+    await dosyaSec(csvDosyasi(CSV))
+    await screen.findByText(/1 yeni/)
+    expect(altCubuk()).toEqual(['Vazgeç', 'Değişiklikleri geri al', 'Uygula'])
+    fireEvent.click(dugme('Vazgeç'))
+    expect(props.onKapat).toHaveBeenCalledTimes(1)
+    expect(props.onUygula).not.toHaveBeenCalled()
+  })
+
+  it('telefon alt çubuk: dikey sırayla Uygula, "Değişiklikleri geri al", Vazgeç; hepsi tam genişlik', async () => {
+    ac({ mobil: true })
+    await dosyaSec(csvDosyasi(CSV))
+    await screen.findByText(/1 yeni/)
+    expect(altCubuk()).toEqual(['Uygula', 'Değişiklikleri geri al', 'Vazgeç'])
+    const kap = document.querySelector<HTMLElement>('[data-panel-eylem]')
+    expect(kap?.style.flexDirection).toBe('column')
+  })
+
+  it('İngilizce: Cancel / Undo changes / Apply', async () => {
+    ac({ dil: 'en', metin: SOZLUK_EN })
+    await dosyaSec(csvDosyasi(CSV))
+    await waitFor(() => expect(altCubuk()).toEqual(['Cancel', 'Undo changes', 'Apply']))
+  })
+
   it('kapanıp yeniden açılınca boş başlar', async () => {
     const props = varsayilanlar()
     const { rerender } = render(<IceAktarKutusu {...props} />)
