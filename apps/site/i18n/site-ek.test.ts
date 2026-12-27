@@ -106,7 +106,7 @@ const KARS_ETIKET_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)),
 /** Model sayfası Ses bölümünün uzaklık söylemeyen katalog notu (URN-260; `lib/katalog/sayfa/model-metin.ts` ve `model-govdesi.tsx` kullanır). */
 const SES_EKTE = ['ses.deger-notu-katalog'] as const
 /** Ses ölçüm mesafesi anahtarları (URN-341): ÜRÜN kodu birleşince `model-metin.ts` okur; o zamana dek yalnız anahtar kümesi sınanır. */
-const SES_MESAFE_EKTE = ['ses.etiket-lp', 'ses.etiket-lp-mesafe', 'ses.hucre-mesafe', 'ses.baslik-mesafe', 'ses.oda-satiri', 'ses.deger-notu-mesafe', 'ses.fark-alt-mesafe'] as const
+const SES_MESAFE_EKTE = ['ses.etiket-lp', 'ses.etiket-lp-mesafe', 'ses.hucre-mesafe', 'ses.baslik-mesafe', 'ses.deger-notu-mesafe', 'ses.fark-alt-mesafe'] as const
 /** Model sayfası kabul farkları (URN-281): Ø çipi (MD-14), garanti süresi boş değeri (MD-22), belge isteği bağlantısı (MD-51); `model-govdesi.tsx` kullanır. */
 const MD_EKTE = ['md.cap-cip', 'md.belge-iste-ok'] as const
 const MD_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/model-govdesi.tsx')

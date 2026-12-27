@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aileFarkSatirlari, aileModelleri, aileSesKartlari, aileVarsayilanEgri, seriKartiKisaMetni, seriMakaleSayilari, sesOrani } from './aile-gorunum'
+import { aileFarkSatirlari, aileKiyasSatirlari, aileModelleri, aileSesKartlari, aileVarsayilanEgri, seriKartiKisaMetni, seriMakaleSayilari, sesOrani } from './aile-gorunum'
 import type { EgriKademesi } from './model-sayfasi'
 import { SERI_SUZGEC, type SeriModeli, type SeriSayfasi } from './seri-sayfasi'
 import { seriSuzgecEtiketleri } from './seri-sayfasi-metin'
@@ -102,6 +102,36 @@ describe('aileFarkSatirlari', () => {
     expect(s[3]?.degerler).toEqual(['AC · EC', null])
     const yalnizCap = aileFarkSatirlari([seri([model('A', 100, 1)], { ozet: { ses: null, cap: 'Ø100', debi: null, basinc: null } }), seri([])], { cap: 'Çap', debi: 'D', ses: 'S', motor: 'M' })
     expect(yalnizCap.map((x) => x.ad)).toEqual(['Çap'])
+  })
+})
+
+describe('aileKiyasSatirlari (URN-410, prototip Aile.dc.html:175 serikiyas)', () => {
+  const kol = (k: string): string => ({ debi: 'Debi', basinc: 'Basınç', ses: 'Ses', cap: 'Çap' })[k] ?? k
+  const d = (v: string, b?: string) => ({ v, ...(b === undefined ? {} : { birim: b }) })
+  const a = seri([model('A1', 100, 1, { degerler: [d('200', 'm³/h'), d('50', 'Pa'), d('37,9', 'dB(A)')] }), model('A2', 100, 1, { degerler: [d('2.590', 'm³/h'), d('559', 'Pa'), d('62,2', 'dB(A)')] })], { sutunlar: ['debi', 'basinc', 'ses'] })
+
+  it('satırlar: Modeller + türün ilk üç sütunu; Çap satırı ve birim sütunu yok, değer aralık + birim (37,9–62,2 dB(A))', () => {
+    const s = aileKiyasSatirlari([a, a], { modeller: 'Modeller', sutun: kol }, 'tr')
+    expect(s.map((x) => x.ad)).toEqual(['Modeller', 'Debi', 'Basınç', 'Ses'])
+    expect(s[1]?.degerler[0]).toBe('200–2.590 m³/h')
+    expect(s[2]?.degerler[0]).toBe('50–559 Pa')
+    expect(s[3]?.degerler[0]).toBe('37,9–62,2 dB(A)')
+    expect(s.every((x) => x.birim === undefined)).toBe(true)
+  })
+
+  it('tek değer aralık yazılmaz; hiçbir seride değeri olmayan sütun satırı çıkmaz', () => {
+    const t = seri([model('B1', 100, 1, { degerler: [d('300', 'm³/h'), { v: null }, d('40,0', 'dB(A)')] })], { sutunlar: ['debi', 'basinc', 'ses'] })
+    const s = aileKiyasSatirlari([t, t], { modeller: 'Modeller', sutun: kol }, 'tr')
+    expect(s.map((x) => x.ad)).toEqual(['Modeller', 'Debi', 'Ses'])
+    expect(s[1]?.degerler[0]).toBe('300 m³/h')
+    expect(s[2]?.degerler[0]).toBe('40 dB(A)')
+  })
+
+  it('İngilizce biçim: ondalık nokta, binlik virgül', () => {
+    const e = seri([model('C1', 100, 1, { degerler: [d('200', 'm³/h'), d('50', 'Pa'), d('37.9', 'dB(A)')] }), model('C2', 100, 1, { degerler: [d('2,590', 'm³/h'), d('559', 'Pa'), d('62.2', 'dB(A)')] })], { sutunlar: ['debi', 'basinc', 'ses'] })
+    const s = aileKiyasSatirlari([e, e], { modeller: 'Models', sutun: kol }, 'en')
+    expect(s[1]?.degerler[0]).toBe('200–2,590 m³/h')
+    expect(s[3]?.degerler[0]).toBe('37.9–62.2 dB(A)')
   })
 })
 
