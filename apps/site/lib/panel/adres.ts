@@ -30,7 +30,8 @@ export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>
   rehberler: 'katalog-icerigi/bilgi-merkezi',
   teknik: 'teknik-alanlar',
   'k-iliski': 'urun-iliskileri',
-  'k-birim': 'olcu-birimleri',
+  // Ölçü birimleri ayrı sayfa değildir: Ortak listeler sayfasının ölçü birimleri kartına iner (`?bolum=birim`; eski `olcu-birimleri` adresi buraya yönlenir). Sorgu yol parçasıyla birlikte taşınır (`seriler` gibi).
+  'k-birim': 'ayarlar/ortak-listeler?bolum=birim',
   'site-siparisler': 'site-siparisleri',
   'site-kullanicilar': 'uyeler',
   'site-kuponlar': 'kuponlar',
@@ -41,6 +42,7 @@ export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>
   'site-satis': 'ayarlar/odeme-kargo',
   'site-yasal': 'ayarlar/yasal',
   'site-bilgi': 'ayarlar/site-bilgileri',
+  'ay-ortak': 'ayarlar/ortak-listeler',
   'site-seo': 'arama-motoru',
   'site-yonlendirme': 'arama-motoru?bolum=yonlendirme',
 }
@@ -115,6 +117,7 @@ export const OLCUM_SAYFALARI: ReadonlySet<PlanSayfaKimligi> = new Set<PlanSayfaK
   'site-satis',
   'site-yasal',
   'site-bilgi',
+  'ay-ortak',
   'talepler',
   'teklifler',
 ])

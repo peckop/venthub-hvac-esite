@@ -10,7 +10,7 @@ import { SeriSerit, type SeriSeritProps } from './seri-ust'
 /**
  * Seri ailesi sayfasının seri seçimi ve iki seri tablosu (URN-312, AL-34, AL-42, AL-43, AL-44). Seçili seri "Ölçüler" ve "Aksesuarlar" bölümlerinin
  * hangi seriyi gösterdiğini belirler (prototipte varsayılan en sessiz seri); fark tablosunun sütun başlığı seriyi seçer (adres değişmez, seçili sütun
- * işaretlenir), "Serileri kıyasla" tablosunun sütun başlığı seriyi açar. Sunucu her serinin bölümünü hazır düğüm olarak verir, burada yalnız seçilen
+ * işaretlenir); "Serileri kıyasla" tablosunun sütun başlığı da aynı seçimi yapar (URN-410, prototip Aile.dc.html:175 `onAc: sec(id)`; seri sayfasına geçiş seri kartındaki "incele" bağlantısındadır). Sunucu her serinin bölümünü hazır düğüm olarak verir, burada yalnız seçilen
  * çizilir. Seçili serinin verisi yoksa bölümün başlığı da şerit sekmesi de çıkmaz (boş başlık yok; prototip `Aile.dc.html:176` seçili seriye göre gizler).
  */
 
