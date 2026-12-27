@@ -52,6 +52,11 @@ export interface AracSuzgeci {
   hepsiYeri?: 'bas' | 'son'
   /** Seçenek adı: `ad` sütunun süzgeç etiketi, `n` o değerin kayıt sayısı. */
   oge: (ad: string, n: number) => string
+  /**
+   * Yalnız bu araç açılırında, sayısı 0 olsa da görünecek değerler (prototip Talepler: süzgeç sonucu boşken de "Tür" açılırı çizilir, her değer 0 sayılı).
+   * Sol rayı ve sayı sırasını ETKİLEMEZ: kayıtlarda gerçekten bulunan değerler kendi sırasında kalır, eksik olanlar sona 0 ile eklenir.
+   */
+  tohum?: readonly string[]
 }
 
 const sabitAbone = (): (() => void) => () => undefined
@@ -174,7 +179,8 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
   // Araç çubuğu açılırları: aynı süzgeç durumu (`durum.suzgec`), ilk seçenek "Hepsi" (boş değer = süzgeç yok).
   const aracSuzgecleri: ListToolbarSuzgec[] = (p.aracSuzgecAyarlari ?? []).flatMap((a) => {
     const s = sutunlar.find((x) => x.id === a.sutun)
-    const liste = sayilar[a.sutun] ?? []
+    const sayimli = sayilar[a.sutun] ?? []
+    const liste = a.tohum === undefined ? sayimli : [...sayimli, ...a.tohum.filter((d) => !sayimli.some((x) => x.deger === d)).map((deger) => ({ deger, n: 0 }))]
     if (s === undefined || liste.length === 0) return []
     const etiket = s.suzgec?.etiket ?? ((d: string) => d)
     const hepsi = { deger: '', ad: a.hepsi(liste.reduce((t, x) => t + x.n, 0)) }
