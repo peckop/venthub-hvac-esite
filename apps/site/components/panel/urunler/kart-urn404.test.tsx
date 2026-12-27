@@ -224,6 +224,13 @@ describe('düzen (şablon PanelUrun.dc.html): içerik sütunu, sağ sütun, üst
     expect(serit.getAttribute('data-kart-grup')).toBe('duzenle')
   })
 
+  it('açıklama satırı 436 px ile sınırlıdır; durum yazısı şeridin sağ ucundadır (müdür ölçümü, yeni ürün)', () => {
+    ciz(null)
+    expect((document.querySelector('[data-kart-alt]') as HTMLElement).style.maxWidth).toBe('calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))')
+    expect((document.querySelector('[data-kart-durum]') as HTMLElement).style.marginLeft).toBe('auto')
+    expect(within(document.querySelector('[data-kart-durum]') as HTMLElement).getByRole('status').textContent).toBe('Yeni kayıt · kaydedilmedi')
+  })
+
   it('katalog (UNOPIM) ürününde ve yeni üründe grup tek: sekme satırı yok, komutlar doğrudan durur; yükseklik sabitlenmez', () => {
     ciz(kart({ kaynak: 'unopim' }), { sitedeGor: '/tr/urunler/x', eylemler: ['sitede-gor', 'stok-hareket'] })
     expect(screen.queryByRole('tablist', { name: 'Belge eylemleri' })).toBeNull()

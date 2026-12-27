@@ -499,7 +499,10 @@ function KartKabuguGovdesi(p: GovdeProps) {
         </>
       )}
       {vazgecGenis}
-      {durumSatiri}
+      {/* Durum yazısı şeridin sağ ucundadır (müdür ölçümü: "Yeni kayıt …" x=1439). */}
+      <span data-kart-durum="" style={{ marginLeft: 'auto' }}>
+        {durumSatiri}
+      </span>
     </>
   )
 
@@ -581,7 +584,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
                   <h1 style={{ margin: 0, overflowWrap: 'anywhere', fontSize: 'var(--size-h2)', fontWeight: 700, lineHeight: 1.2, color: 'hsl(var(--text-strong))' }}>{baslik}</h1>
                   {rozetEl}
                 </div>
-                <p style={{ gridColumn: seriKonum === null ? 1 : 2, gridRow: 2, margin: 'var(--bosluk-4) 0 0', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{p.alt}</p>
+                {/* Müdür ölçümü (yeni ürün, 1604): açıklama prototipte 436 px genişlikte iki satırdır; 436 = 480 − 40 − 4 (jeton karşılığı yok). */}
+                <p data-kart-alt="" style={{ gridColumn: seriKonum === null ? 1 : 2, gridRow: 2, margin: 'var(--bosluk-4) 0 0', maxWidth: 'calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{p.alt}</p>
               </div>
               {komsuEl}
             </>
