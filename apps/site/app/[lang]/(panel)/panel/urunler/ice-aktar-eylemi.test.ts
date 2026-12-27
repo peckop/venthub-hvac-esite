@@ -9,7 +9,7 @@ const fabrika = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: fabrika }))
 
-import { iceAktarYaz } from './ice-aktar-eylemi'
+import { iceAktarBaglamiOku, iceAktarYaz } from './ice-aktar-eylemi'
 
 const OTURUM_KIRACISI = '11111111-1111-4111-8111-111111111111'
 const SERI = '22222222-2222-4222-8222-222222222222'
@@ -136,5 +136,24 @@ describe('süre bütçesi (BUTCE_MS)', () => {
 
   it('bütçe 45 saniyedir (platform zaman aşımından önce durmak için)', () => {
     expect(BUTCE_MS).toBe(45_000)
+  })
+})
+
+describe('iceAktarBaglamiOku (URN-408)', () => {
+  it('panelKapisi İLK iş: kapı 404 fırlatırsa Supabase istemcisi bile kurulmaz', async () => {
+    kapi.mockRejectedValue(new Error('NEXT_NOT_FOUND'))
+    await expect(iceAktarBaglamiOku()).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(fabrika).not.toHaveBeenCalled()
+  })
+
+  it('belirteçte kiracı yok: yetkisiz ve hiçbir okuma yok; kiracı imzada ve dönüşte yoktur', async () => {
+    const rpc = kur(null)
+    expect(await iceAktarBaglamiOku()).toEqual({ durum: 'yetkisiz' })
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('istemci kurulamazsa fırlatmaz: olculemedi', async () => {
+    fabrika.mockRejectedValue(new Error('ag yok'))
+    expect(await iceAktarBaglamiOku()).toEqual({ durum: 'olculemedi' })
   })
 })
