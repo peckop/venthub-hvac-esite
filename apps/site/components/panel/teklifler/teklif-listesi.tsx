@@ -273,7 +273,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         satirEylemleri={(t) => satirEylemleri(t, M)}
         numaraMenusu
         satirDurumu={(t) => ({ soluk: t.durum === 'kayip' || t.durum === 'suresi_doldu' || t.durum === 'iptal', vurgu: gecikmeYazisi(t, baglam) === null ? undefined : 'gecikti' })}
-        topluEylemler={[{ ad: M('tk.sil'), disabled: true, tehlike: true }]}
+        topluEylemler={[{ ad: M('tk.sil'), onClick: () => undefined, disabled: true, tehlike: true }]}
         kapat={{ disaAktar: KAPAT_GEREKCESI, ozet: KAPAT_OZET }}
         bakis={(t) => teklifBakisi(t, baglam)}
         suzgecBlokDuzeni={rayDuzeni}

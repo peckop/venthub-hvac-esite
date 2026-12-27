@@ -108,7 +108,7 @@ describe('TekliflerGovdesi', () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     const grup = screen.getByRole('tablist', { name: T['t.gorunum'] ?? '' })
-    expect(within(grup).getAllByRole('tab').map((b) => (b.textContent ?? '').replace(/\s+/g, ' ').trim())).toEqual([T['ds.tablo'], T['t.kart'], T['tk.gor-pano'], `${T['tkl.gor-takvim'] ?? 'Takvim'} · ${T['pu.henuz-acik-degil']}`])
+    expect(within(grup).getAllByRole('tab').map((b) => (b.textContent ?? '').replace(/\s+/g, ' ').trim())).toEqual([T['ds.tablo'], T['t.kart'], T['tk.gor-pano'], `Takvim · ${T['pu.henuz-acik-degil']}`])
     expect(screen.getAllByRole('tablist', { name: T['tk.gor-etiket'] ?? '' })).toHaveLength(1)
     fireEvent.click(within(grup).getByRole('tab', { name: T['tk.gor-pano'] ?? '' }))
     expect(await screen.findByText('%71,4')).toBeTruthy()
