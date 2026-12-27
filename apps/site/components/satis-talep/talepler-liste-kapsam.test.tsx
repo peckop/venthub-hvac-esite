@@ -44,10 +44,12 @@ describe('TaleplerListe kalıp seçenekleri (TSR-304b)', () => {
     expect(genislikler.some((g) => g.endsWith('%'))).toBe(false)
   })
 
-  it('alt durum satırı yazıdır (durumGorunumu="yazi"), şerit değil', () => {
+  it('alt durum satırı kabuğun durum çubuğuna yazılır (durumKabukta); kabuk yoksa (bu testte) şerit eskisi gibi listede çizilir ve yazı kipinde DEĞİLDİR', () => {
     pencereGenisligi(1366)
     const { container } = ciz(null)
-    expect((container.querySelector('[data-liste-durum]') as HTMLElement).dataset.gorunum).toBe('yazi')
+    const serit = container.querySelector('[data-liste-durum]') as HTMLElement
+    expect(serit).toBeTruthy()
+    expect(serit.dataset.gorunum).toBeUndefined()
   })
 
   it('araç satırı → tablo aralığı dardır (aracAraligi="dar": negatif 4 px, 20 → 16)', () => {

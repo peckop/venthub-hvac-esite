@@ -120,10 +120,10 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       genislik: 'var(--tablo-ilk)',
       metin: (k) => k.ad,
       // Talep eden ad bağlantıdır (prototip: teal, 400, altı çizgisiz): basınca satırın hızlı bakışını (çekmece) açar; alt satırda "TL no · firma". Kalıbın `baglanti` hücresi;
-      // altı çizgi ve 600 ağırlık `ADI_BAGLANTI_STILI` ile alınır (hücre içi kalıp seçeneği Tasarım'dan gelince bu kural kalkar).
+      // `altDugmede`: alt satır AYNI düğmenin içindedir (prototip: iki satır tek düğme); `vurgu: 'duz'`: 400 ağırlık, altı çizgisiz (kalıp seçenekleri, TSR-304d).
       hucre: (k, ac) => {
         const alt = firmaVeyaProje(k)
-        return { baglanti: { ad: k.ad, alt: alt === null ? k.no : `${k.no} · ${alt}`, onClick: ac } }
+        return { baglanti: { ad: k.ad, alt: alt === null ? k.no : `${k.no} · ${alt}`, onClick: ac, altDugmede: true, vurgu: 'duz' } }
       },
     },
     {
@@ -197,7 +197,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
   const rayDuzeni = (varsayilan: FilterRailBlok[]): FilterRailBlok[] => {
     const henuz = M('pu.henuz-acik-degil')
     const kapali = (ad: string) => ({ ad, disabled: true, ipucu: henuz })
-    const adaylar = grupAdaylari(kayitlar, sutunlar, [])
+    const adaylar = grupAdaylari(kayitlar, sutunlar, ['kaynak'])
     const indir: FilterRailBlok[] = kayitlar.length === 0 ? [] : [{ id: '__indir', baslik: M('ds.belge-indir'), ogeler: [kapali(M('liste.excel'))] }]
     return [
       ...varsayilan,
@@ -208,12 +208,13 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
   }
 
   return (
-    <>
-      <style>{ADI_BAGLANTI_STILI}</style>
     <IstemciListe<TalepKaydi>
       ad="talepler"
       aracAraligi="dar"
-      durumGorunumu="yazi"
+      durumKabukta
+      sutunSagda
+      sayilarSabit
+      bosTemizle={false}
       telefonSayi="yok"
       etiket={M('pn.talepler')}
       sutunAnahtar="vh-talepler"
@@ -253,15 +254,8 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
         altEylemler: cevrilebilir(k) ? altEylemleri(M, () => setBasilan(k.id)) : undefined,
       })}
     />
-    </>
   )
 }
-
-/**
- * Talep eden adı prototipte ilk hücre düğmesidir: teal, 400, altı çizgisiz. Kalıbın `baglanti` hücresi 600 ve altı çizili çizer (satır içi stil, bu yüzden `!important`).
- * Kapsam yalnız bağlantı hücresinin düğmesidir (bu sayfada başka bağlantı hücresi yok).
- */
-const ADI_BAGLANTI_STILI = '[data-dt-baglanti] > button{text-decoration:none !important;font-weight:400 !important}'
 
 /** Verisi olmayan alanın yazısı (prototip PanelTalepler.dc.html `ozet`: `|| '–'`): satır çizilir, değer "—" olur. */
 const VERISIZ = '—'

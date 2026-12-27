@@ -55,7 +55,8 @@ export function TalepBaslangicKartlari({ metin }: { metin: TalepMetni }) {
               style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-16)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)' }}
             >
               <b>{metin[baslik]}</b>
-              <span style={{ ...GOVDE_YAZISI, flex: '1 1 auto' }}>{metin[alt]}</span>
+              {/* Prototip kart alt yazısı 13 px × 1,55 = 20,15 px satır (ölçüldü 12-27, 1366); satır yüksekliği verilmeyince 15,9 px kalıyordu. */}
+              <span style={{ ...GOVDE_YAZISI, lineHeight: 1.55, flex: '1 1 auto' }}>{metin[alt]}</span>
               {/* Düğme ve "Henüz açık değil" notu TEK satırda (kart yüksekliği prototipe yaklaşır; not ayrı satır olunca kart ~20 px uzuyordu). */}
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-12)' }}>
                 {acik ? (

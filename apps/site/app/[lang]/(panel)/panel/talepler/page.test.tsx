@@ -202,10 +202,10 @@ describe('talepler sayfası', () => {
     }
   })
 
-  it('başlangıç kartı alt yazısı prototip satır yüksekliğinde (line-height normal; 1,55 değil) ve kapalı düğmenin yanında ayrı yazı yok', async () => {
+  it('başlangıç kartı alt yazısı prototip satır yüksekliğinde (13 px × 1,55 = 20,15 px; tarayıcıda ölçüldü 12-27, normal 15,9 idi) ve kapalı düğmenin yanında ayrı yazı yok', async () => {
     await ac({ data: [], error: null })
     const alt = within(baslangicKarti('talep-yeni')).getByText('Telefonla, e-postayla ya da fuarda gelen talebi kaydedin.') as HTMLElement
-    expect(alt.style.lineHeight).toBe('')
+    expect(alt.style.lineHeight).toBe('1.55')
   })
 
   it('başlangıç kartları İngilizce de çizilir', async () => {
@@ -329,12 +329,12 @@ describe('talepler sayfası', () => {
     expect(bos.length).toBeGreaterThanOrEqual(4)
   })
 
-  it('Talep eden adı prototipteki gibi tıklanır düğmedir; 400 ağırlık ve altı çizgisiz kuralı sayfaya bağlıdır', async () => {
+  it('Talep eden adı prototipteki gibi tıklanır düğmedir; görünüş kalıp seçeneğinden gelir (sayfaya bağlı !important stil kuralı yok)', async () => {
     await ac({ data: [satir()], error: null })
-    const ad = within(screen.getByRole('table')).getByRole('button', { name: GIZLI_AD })
+    const ad = within(screen.getByRole('table')).getByRole('button', { name: new RegExp(GIZLI_AD) })
     expect(ad.closest('[data-dt-baglanti]')).toBeTruthy()
     const kural = [...document.querySelectorAll('style')].map((s) => s.textContent).join('')
-    expect(kural).toContain('[data-dt-baglanti] > button{text-decoration:none !important;font-weight:400 !important}')
+    expect(kural).not.toContain('data-dt-baglanti')
     fireEvent.click(ad)
     expect(await screen.findByRole('dialog')).toBeTruthy()
   })
@@ -364,10 +364,14 @@ describe('talepler sayfası', () => {
     await ac({ data: [satir()], error: null })
     const tablo = screen.getByRole('table')
     const baglanti = tablo.querySelector('[data-dt-baglanti] button') as HTMLButtonElement
-    expect(baglanti.textContent).toBe(GIZLI_AD)
-    expect(baglanti.style.textDecoration).toBe('underline')
+    // İki satır TEK düğmenin içindedir (altDugmede); 400 ağırlık, altı çizgisiz, teal (vurgu "duz").
+    expect(baglanti.textContent).toBe(`${GIZLI_AD}AABBCCDD · Örnek Mekanik`)
+    expect(baglanti.style.textDecoration).toBe('none')
+    expect(baglanti.style.fontWeight).toBe('400')
     expect(baglanti.style.color).toContain('var(--primary-navy)')
-    expect(tablo.querySelector('[data-dt-baglanti-alt]')?.textContent).toBe('AABBCCDD · Örnek Mekanik')
+    const alt = tablo.querySelector('[data-dt-baglanti-alt]') as HTMLElement
+    expect(baglanti.contains(alt)).toBe(true)
+    expect(alt.textContent).toBe('AABBCCDD · Örnek Mekanik')
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.click(baglanti)
     expect(await screen.findByRole('dialog')).toBeTruthy()
@@ -442,6 +446,8 @@ describe('talepler sayfası', () => {
     expect(grupla[0]!.getAttribute('aria-pressed')).toBe('true')
     // Tıklanabilir görünen her öğenin işlevi vardır: aday yoksa bu döngü boş geçmesin, adaylar devre dışı ve ipuçlu olmalı.
     expect(grupla.length).toBeGreaterThan(1)
+    // Prototip (liste-kalip.js grupAdaylar): süzgeç sütunu Kaynak, tek değerli olsa da HER ZAMAN aday; Durum çok değerli olduğu için aday (tarayıcıda ölçüldü 12-27).
+    expect(grupla.slice(1).map((g) => g.textContent)).toEqual(['Kaynak', 'Durum'])
     for (const g of grupla.slice(1)) {
       expect(g.disabled).toBe(true)
       expect(g.getAttribute('title')).toBe('Henüz açık değil')
@@ -625,9 +631,8 @@ describe('talepler sayfası', () => {
     expect(screen.getByText(/Yeni talep yok\. Siteden gelen talepler burada çıkar/)).toBeTruthy()
     expect(screen.queryByText('Talep yok.')).toBeNull()
     expect(screen.queryByText('Süzgece uyan kayıt yok.')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Süzgeci temizle' }))
-    expect(screen.getByText(GIZLI_AD)).toBeTruthy()
-    expect(localStorage.getItem('vh-talep-durum')).toBeNull()
+    // Prototip boş hâlde "Süzgeci temizle" düğmesi çizmez (bosTemizle=false).
+    expect(screen.queryByRole('button', { name: 'Süzgeci temizle' })).toBeNull()
   })
 
   it('durum süzgeciyle birlikte başka süzgeç (Tür) boş sonuç verirse de prototipin tek boş metni yazar (ayrı "Süzgece uyan kayıt yok." yok)', async () => {
