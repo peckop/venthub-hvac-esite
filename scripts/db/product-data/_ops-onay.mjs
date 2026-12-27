@@ -16,6 +16,9 @@
  *     · `peer` (başka oturum), `task-notification` (gözcü, alt ajan, kanca bildirimi) → onay SAYILMAZ
  *     · metinde sesli görüşme işareti (`voice call`, `(voice)`, `voice-call-talk`) → onay SAYILMAZ (sesli söz kaydı
  *       yanlış duyulmuş olabilir; defterde `Claude (voice): ...` satırları da no/cevap taşır, bu yüzden deftere GÜVENİLMEZ)
+ *     · ARC-463: sesli asistanın `Claude (voice):` konuşması YALNIZ geri almada sayılmaz (`asistanSesliniAt`; gerçek döküm yapısında:
+ *       tek konuşmacılı `<voice-call-talk>` bloğu ya da defterde ayraçla başlayan döküm). `User (voice):`, karışık/bozuk döküm ve klavye
+ *       metnindeki ayraç eskisi gibi sayılır; çağrı dökümü yine hiçbir koşulda onay değildir.
  *   Şartlar: oturum rolü OPS, onay yalnız o iş numarasını taşır (başka numara + cevap varsa sayılmaz), olumlu cevap (evet, onay,
  *   kabul, olur), olumsuzluk sözcüğü yok, son 24 saat. Kayıt yoksa, okunamıyorsa ya da biçim tanınmıyorsa yazım DURUR.
  *   `--rollback` aynı kurala bağlıdır. Yol sabittir: söz defteri, proje dizini ve anahtar ortam değişkeniyle DEĞİŞTİRİLEMEZ
@@ -199,6 +202,48 @@ function sistemBloklariniAt(metin) {
   return out + metin.slice(i)
 }
 
+/**
+ * ARC-463: GERİ ALMA taramasında sesli asistanın ("Claude (voice):") kendi cümlesi sayılmaz; Recep'in sözü ("User (voice):") ve konuşmacısı
+ * belirsiz her döküm bugünkü gibi sayılır. Yalnız İKİ gerçek döküm yapısında bölünür: (1) transkriptte tek konuşmacılı `<voice-call-talk>` bloğu,
+ * (2) defterde metnin en başından "User|Claude (voice): " ayraçlarıyla dizilmiş döküm. Bunların dışında (klavye metninde geçen ayraç, ayraçsız
+ * ya da bozuk döküm) metin DEĞİŞMEZ. Bu yalnız geri almayı daraltır: sesli metin onay SAYILMAZ (`yaziliOnayMetni` SESLI_IZ'de durur).
+ * Sınır: klavyeyle harness etiketinin kendisi yazılırsa blok gerçek sayılır; bu yalnız yazanın kendi geri almasını gizler (ajan insan girdisi üretemez).
+ */
+const ASISTAN_AYRACI = 'Claude (voice):'
+const KONUSMACI_AYRACI = /^(?:User|Claude) \(voice\):/
+export function asistanSesliniAt(ham, defterMi = false) {
+  let m = String(ham)
+  const AC = '<voice-call-talk>'
+  const KAPA = '</voice-call-talk>'
+  if (m.includes(AC)) {
+    let out = ''
+    let i = 0
+    for (;;) {
+      const a = m.indexOf(AC, i)
+      if (a < 0) break
+      const k = m.indexOf(KAPA, a + AC.length)
+      if (k < 0) break // kapanmamış blok: olduğu gibi kalır (sıkı yön)
+      const ic = m.slice(a + AC.length, k)
+      const satirlar = ic.trim().split('\n')
+      // tek konuşmacılı asistan bloğu: ilk satır asistan ayracı, başka satır konuşmacı ayracıyla başlamaz, iç içe blok yok
+      const tekAsistan = satirlar[0].startsWith(ASISTAN_AYRACI) && !ic.includes(AC) && satirlar.slice(1).every((x) => !KONUSMACI_AYRACI.test(x))
+      out += m.slice(i, tekAsistan ? a : k + KAPA.length)
+      i = k + KAPA.length
+    }
+    m = out + m.slice(i)
+  }
+  if (defterMi && KONUSMACI_AYRACI.test(m.trimStart())) {
+    const tut = []
+    let asistan = false
+    for (const x of m.trimStart().split('\n')) {
+      if (KONUSMACI_AYRACI.test(x)) asistan = x.startsWith(ASISTAN_AYRACI)
+      if (!asistan) tut.push(x)
+    }
+    m = tut.join('\n')
+  }
+  return m
+}
+
 /** Saf: bu YAZILI metin yalnız `isNo` için olumlu bir karar mı? Sesli işareti, soru dışı olumsuzluk ve başka numara reddedilir. */
 export function yaziliOnayMetni(hamMetin, isNo) {
   const ham = String(hamMetin || '')
@@ -291,8 +336,8 @@ const DURDUR_IFADE = new RegExp(
     '(?:daha )?sonra(?: yapalim| bakalim| konusalim)?', '(?:simdi|simdilik|henuz|hazir) degil', 'onay yok', 'once bakalim', 'bir (?:dakika|saniye)',
     'yeter(?: artik)?', 'bu kadar', 'ertele(?:yelim|in)?', 'kapat(?:in)?', '(?:onayi(?:mi)? )?(?:geri )?cekiyorum', 'revert', 'undo', 'not now', 'emin degilim', 'degil',
   ].join('|') + ')$', 'u')
-function numarasizGeriAlma(ham) {
-  const tum = katla(sistemBloklariniAt(String(ham)).replace(/\r?\n/g, '.').replace(/[ \t]+/g, ' ').trim())
+function numarasizGeriAlma(ham, defterMi = false) {
+  const tum = katla(sistemBloklariniAt(asistanSesliniAt(ham, defterMi)).replace(/\r?\n/g, '.').replace(/[ \t]+/g, ' ').trim())
     .replace(/\bgeri (?:al|alin|alalim|cek|cekin)\b/g, 'geri_al').replace(/\bdo not\b/g, 'dont').replace(/(?<=\w)['\u2019](?=t\b)/g, '').replace(/[^\p{L}\p{N}_\s?]+/gu, '.') // harf/rakam/_/boşluk/? dışındaki her işaret (… — / emoji tırnak parantez) yan cümle ayracı
   if (!tum) return false
   const parcalar = []
@@ -325,8 +370,8 @@ function numarasizGeriAlma(ham) {
  * mesajı (sesli dahil, uzunluk sınırı yok), kendisi temiz bir olumlu onay değilse onayı DÜŞÜRÜR. Sıkı yön: tartışma da onayı düşürür.
  * Sınır: rakam yazıyla söylenirse ("sekiz yüz üç") görülmez; defter satırı (no alanı) yine yakalar.
  */
-function geriAlmaMi(ham, isNo) {
-  const m = katla(sistemBloklariniAt(String(ham)).replace(/\s+/g, ' ').trim())
+function geriAlmaMi(ham, isNo, defterMi = false) {
+  const m = katla(sistemBloklariniAt(asistanSesliniAt(ham, defterMi)).replace(/\s+/g, ' ').trim())
   if (!m.includes(isNo)) return false
   return !yaziliOnayMetni(ham, isNo)
 }
@@ -409,11 +454,11 @@ function defterAdaylari(isNo, simdi, defterDosya) {
     const anar = k.no === isNo || (Array.isArray(k.nolar) && k.nolar.includes(isNo))
     // geri alma cevap alanına DEĞİL ham söze de bakar (sözü yazan kanca cevabı sınıflayamamış olabilir): numarayı anan temiz-olmayan her satır
     if (anar && typeof k.cevap === 'string' && k.cevap && !OLUMLU.has(k.cevap)) olumsuz.push(t)
-    else if (katla(k.soz).includes(isNo) && geriAlmaMi(k.soz, isNo)) olumsuz.push(t)
+    else if (katla(k.soz).includes(isNo) && geriAlmaMi(k.soz, isNo, true)) olumsuz.push(t)
     // numarasız durdurma sözü de düşürür (ARC-435). ARC-438: OPS penceresinin sözü transkriptte KÖKENLE (human) okunur; defterde köken yok ve gözcü/periyodik
     // istemler de "Recep sözü" gibi yazılıyor (ölçüm: son 30 günde numarasız durdurmaya takılan otomatik satırın büyük kısmı rol OPS), bu yüzden defter yolu
     // yalnız OPS OLARAK TANINMAYAN satırların sözünü sayar (rol boş/bilinmiyorsa FAIL-CLOSED: sayılır, güvenlik taraması bulgusu).
-    else if (String(k.rol || '').toUpperCase() !== 'OPS' && numarasizGeriAlma(k.soz)) olumsuz.push(t)
+    else if (String(k.rol || '').toUpperCase() !== 'OPS' && numarasizGeriAlma(k.soz, true)) olumsuz.push(t)
     // ARC-437: aday seçimi defterin no/nolar/cevap alanlarına DEĞİL sözün kendi ayrıştırmasına bağlı (kanca "813, 815 ve 816 evet" gibi biçimlerde yalnız birini
     // ya da hiçbirini alana yazar); asıl kanıt yine transkripttir.
     if (String(k.rol || '').toUpperCase() !== 'OPS' || SESLI_IZ.test(k.soz) || !yaziliOnayMetni(k.soz, isNo)) continue
