@@ -1,0 +1,589 @@
+{
+ "paket": "ktl382-yanlis-cizim-plug-enkelfan",
+ "onay_no": "973",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-382: Casals plug fanlar (KENTALFAN, 14 model) ve Enkelfan EC plug (ENKELFAN EEC, 9 model) ailelerinde sitede gösterilen iki çizim başka ürün ailesinin (CIKSTORM ve CLIBOS plug fanları) çizimiydi; doğru çizimle (KENTALFAN katalog PDF s.21, ENKELFAN PDF s.17) değiştirilir ve harf yerleri ölçüldü. Ölçü değerleri ve harf listesi değişmez. Canlı kolon beklenen_eski ile birebir aynı değilse hiçbir şey yazılmaz.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/ktl382/avens-plug-fanlar-s21.png",
+   "sha256": "1fa1d843d9355d59702fb7877abd8e2c6f43d8cfed929741235744a7e6a212ba"
+  },
+  {
+   "yol": "C:/tmp/ktl382/avens-enkelfan-ec-plug-s17.png",
+   "sha256": "5b6f2c513bb9e0c3e1915e4999644bcf4faef9840ccd065bab21d2f6d4533dd9"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.olcu_cizimi": {
+   "tur": "nesne"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.olcu_cizimi": 2
+ },
+ "beklenen_hedef": 2,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "avens-plug-fanlar",
+   "hucre": "olcu_cizimi",
+   "beklenen_eski": {
+    "harf": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E"
+    ],
+    "olcu": {
+     "AVE-248312106": {
+      "A": 450,
+      "B": 410,
+      "C": "448.2",
+      "D": "227.4",
+      "E": "M8"
+     },
+     "AVE-248314103": {
+      "A": 450,
+      "B": 410,
+      "C": "422.4",
+      "D": "227.4",
+      "E": "M8"
+     },
+     "AVE-248314106": {
+      "A": 450,
+      "B": 410,
+      "C": "422.4",
+      "D": "227.4",
+      "E": "M8"
+     },
+     "AVE-248354103": {
+      "A": 500,
+      "B": 460,
+      "C": "445.8",
+      "D": "250.8",
+      "E": "M8"
+     },
+     "AVE-248354106": {
+      "A": 500,
+      "B": 460,
+      "C": "445.8",
+      "D": "250.8",
+      "E": "M8"
+     },
+     "AVE-248404103": {
+      "A": 560,
+      "B": 520,
+      "C": "506.65",
+      "D": "282.55",
+      "E": "M8"
+     },
+     "AVE-248404106": {
+      "A": 560,
+      "B": 520,
+      "C": "506.65",
+      "D": "282.55",
+      "E": "M8"
+     },
+     "AVE-248454106": {
+      "A": 631,
+      "B": 590,
+      "C": "533.05",
+      "D": "310.05",
+      "E": "M8"
+     },
+     "AVE-248504106": {
+      "A": 711,
+      "B": 670,
+      "C": "566.95",
+      "D": "346.25",
+      "E": "M10"
+     },
+     "AVE-248506106": {
+      "A": "-",
+      "B": "-",
+      "C": "-",
+      "D": "-",
+      "E": "-"
+     },
+     "AVE-248564106": {
+      "A": 801,
+      "B": 760,
+      "C": "667.55",
+      "D": "386.85",
+      "E": "M10"
+     },
+     "AVE-248566106": {
+      "A": "-",
+      "B": "-",
+      "C": "-",
+      "D": "-",
+      "E": "-"
+     },
+     "AVE-248634106": {
+      "A": 901,
+      "B": 860,
+      "C": "794.35",
+      "D": "421.55",
+      "E": "M10"
+     },
+     "AVE-248636106": {
+      "A": 901,
+      "B": 860,
+      "C": "700.65",
+      "D": "421.55",
+      "E": "M1"
+     }
+    },
+    "birim": "mm",
+    "cizim": [
+     {
+      "konum": {
+       "A": [
+        0.805,
+        0.076
+       ],
+       "B": "çizimde yok",
+       "C": [
+        0.143,
+        0.118
+       ],
+       "D": [
+        0.605,
+        0.524
+       ],
+       "E": [
+        0.469,
+        0.114
+       ],
+       "etiketEk": {
+        "A": [
+         [
+          0.977,
+          0.634
+         ]
+        ],
+        "C": [
+         [
+          0.298,
+          0.537
+         ]
+        ]
+       }
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/avens-plug-fanlar-s5.png",
+      "modeller": [],
+      "kaynakSayfa": 5
+     },
+     {
+      "konum": {
+       "A": [
+        0.724,
+        0.064
+       ],
+       "B": [
+        0.215,
+        0.047
+       ],
+       "C": [
+        0.485,
+        0.539
+       ],
+       "D": [
+        0.044,
+        0.573
+       ],
+       "E": [
+        0.216,
+        0.047
+       ],
+       "etiketEk": {
+        "A": [
+         [
+          0.97,
+          0.577
+         ]
+        ]
+       }
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/avens-plug-fanlar-s9.png",
+      "modeller": [],
+      "kaynakSayfa": 9
+     }
+    ],
+    "kaynak": {
+     "belge": "Casals plug fan kataloğu",
+     "sayfa": "21",
+     "belge_en": "Casals plug fan catalogue"
+    }
+   },
+   "yeni": {
+    "harf": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E"
+    ],
+    "olcu": {
+     "AVE-248312106": {
+      "A": 450,
+      "B": 410,
+      "C": "448.2",
+      "D": "227.4",
+      "E": "M8"
+     },
+     "AVE-248314103": {
+      "A": 450,
+      "B": 410,
+      "C": "422.4",
+      "D": "227.4",
+      "E": "M8"
+     },
+     "AVE-248314106": {
+      "A": 450,
+      "B": 410,
+      "C": "422.4",
+      "D": "227.4",
+      "E": "M8"
+     },
+     "AVE-248354103": {
+      "A": 500,
+      "B": 460,
+      "C": "445.8",
+      "D": "250.8",
+      "E": "M8"
+     },
+     "AVE-248354106": {
+      "A": 500,
+      "B": 460,
+      "C": "445.8",
+      "D": "250.8",
+      "E": "M8"
+     },
+     "AVE-248404103": {
+      "A": 560,
+      "B": 520,
+      "C": "506.65",
+      "D": "282.55",
+      "E": "M8"
+     },
+     "AVE-248404106": {
+      "A": 560,
+      "B": 520,
+      "C": "506.65",
+      "D": "282.55",
+      "E": "M8"
+     },
+     "AVE-248454106": {
+      "A": 631,
+      "B": 590,
+      "C": "533.05",
+      "D": "310.05",
+      "E": "M8"
+     },
+     "AVE-248504106": {
+      "A": 711,
+      "B": 670,
+      "C": "566.95",
+      "D": "346.25",
+      "E": "M10"
+     },
+     "AVE-248506106": {
+      "A": "-",
+      "B": "-",
+      "C": "-",
+      "D": "-",
+      "E": "-"
+     },
+     "AVE-248564106": {
+      "A": 801,
+      "B": 760,
+      "C": "667.55",
+      "D": "386.85",
+      "E": "M10"
+     },
+     "AVE-248566106": {
+      "A": "-",
+      "B": "-",
+      "C": "-",
+      "D": "-",
+      "E": "-"
+     },
+     "AVE-248634106": {
+      "A": 901,
+      "B": 860,
+      "C": "794.35",
+      "D": "421.55",
+      "E": "M10"
+     },
+     "AVE-248636106": {
+      "A": 901,
+      "B": 860,
+      "C": "700.65",
+      "D": "421.55",
+      "E": "M1"
+     }
+    },
+    "birim": "mm",
+    "cizim": [
+     {
+      "konum": {
+       "A": [
+        0.41,
+        0.051
+       ],
+       "B": [
+        0.41,
+        0.089
+       ],
+       "C": [
+        0.845,
+        0.871
+       ],
+       "D": [
+        0.769,
+        0.871
+       ],
+       "E": [
+        0.778,
+        0.118
+       ]
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/avens-plug-fanlar-s21.png",
+      "modeller": [],
+      "kaynakSayfa": 21
+     }
+    ],
+    "kaynak": {
+     "belge": "Casals plug fan kataloğu",
+     "sayfa": "21",
+     "belge_en": "Casals plug fan catalogue"
+    }
+   },
+   "kaynak": "Casals plug fan kataloğu (CV092024) PDF s.21 (basılı 19) KENTALFAN boyut çizimi sayfadan vektör kırpıldı, harf yerleri görselden ölçüldü ve halkayla kontrol edildi; canlıdaki iki çizim (s5 CIKSTORM, s9 CLIBOS) başka ürün ailesinin çizimi",
+   "alinti": "KENTALFAN: □A, □B, E (üst), C, D (yan)"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "avens-enkelfan-ec-plug",
+   "hucre": "olcu_cizimi",
+   "beklenen_eski": {
+    "harf": [
+     "A",
+     "B",
+     "C"
+    ],
+    "olcu": {
+     "AVE-ENKEC155": {
+      "A": 220,
+      "B": 184,
+      "C": "106.5"
+     },
+     "AVE-ENKEC190": {
+      "A": 280,
+      "B": 244,
+      "C": "106.5"
+     },
+     "AVE-ENKEC250": {
+      "A": 355,
+      "B": 319,
+      "C": 200
+     },
+     "AVE-ENKEC310": {
+      "A": 450,
+      "B": 414,
+      "C": "223.7"
+     },
+     "AVE-ENKEC355": {
+      "A": 500,
+      "B": "454.8",
+      "C": "321.5"
+     },
+     "AVE-ENKEC450": {
+      "A": 630,
+      "B": 583,
+      "C": 381
+     },
+     "AVE-ENKEC500": {
+      "A": 710,
+      "B": 650,
+      "C": "520.5"
+     },
+     "AVE-ENKEC560": {
+      "A": 800,
+      "B": 730,
+      "C": 540
+     },
+     "AVE-ENKEC630": {
+      "A": 900,
+      "B": 810,
+      "C": 580
+     }
+    },
+    "birim": "mm",
+    "cizim": [
+     {
+      "konum": {
+       "A": [
+        0.805,
+        0.076
+       ],
+       "B": "çizimde yok",
+       "C": [
+        0.143,
+        0.118
+       ],
+       "etiketEk": {
+        "A": [
+         [
+          0.977,
+          0.634
+         ]
+        ],
+        "C": [
+         [
+          0.298,
+          0.537
+         ]
+        ]
+       }
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/avens-enkelfan-ec-plug-s5.png",
+      "modeller": [],
+      "kaynakSayfa": 5
+     },
+     {
+      "konum": {
+       "A": [
+        0.724,
+        0.064
+       ],
+       "B": [
+        0.215,
+        0.047
+       ],
+       "C": [
+        0.485,
+        0.539
+       ],
+       "etiketEk": {
+        "A": [
+         [
+          0.97,
+          0.577
+         ]
+        ]
+       }
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/avens-enkelfan-ec-plug-s9.png",
+      "modeller": [],
+      "kaynakSayfa": 9
+     }
+    ],
+    "kaynak": {
+     "belge": "Casals plug fan kataloğu",
+     "sayfa": "17",
+     "belge_en": "Casals plug fan catalogue"
+    }
+   },
+   "yeni": {
+    "harf": [
+     "A",
+     "B",
+     "C"
+    ],
+    "olcu": {
+     "AVE-ENKEC155": {
+      "A": 220,
+      "B": 184,
+      "C": "106.5"
+     },
+     "AVE-ENKEC190": {
+      "A": 280,
+      "B": 244,
+      "C": "106.5"
+     },
+     "AVE-ENKEC250": {
+      "A": 355,
+      "B": 319,
+      "C": 200
+     },
+     "AVE-ENKEC310": {
+      "A": 450,
+      "B": 414,
+      "C": "223.7"
+     },
+     "AVE-ENKEC355": {
+      "A": 500,
+      "B": "454.8",
+      "C": "321.5"
+     },
+     "AVE-ENKEC450": {
+      "A": 630,
+      "B": 583,
+      "C": 381
+     },
+     "AVE-ENKEC500": {
+      "A": 710,
+      "B": 650,
+      "C": "520.5"
+     },
+     "AVE-ENKEC560": {
+      "A": 800,
+      "B": 730,
+      "C": 540
+     },
+     "AVE-ENKEC630": {
+      "A": 900,
+      "B": 810,
+      "C": 580
+     }
+    },
+    "birim": "mm",
+    "cizim": [
+     {
+      "konum": {
+       "A": [
+        0.362,
+        0.083
+       ],
+       "B": [
+        0.362,
+        0.155
+       ],
+       "C": [
+        0.829,
+        0.036
+       ],
+       "etiketEk": {
+        "A": [
+         [
+          0.076,
+          0.597
+         ]
+        ],
+        "B": [
+         [
+          0.122,
+          0.587
+         ]
+        ]
+       }
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/avens-enkelfan-ec-plug-s17.png",
+      "modeller": [],
+      "kaynakSayfa": 17
+     }
+    ],
+    "kaynak": {
+     "belge": "Casals plug fan kataloğu",
+     "sayfa": "17",
+     "belge_en": "Casals plug fan catalogue"
+    }
+   },
+   "kaynak": "Casals plug fan kataloğu (CV092024) PDF s.17 (basılı 15) ENKELFAN EEC boyut çizimi sayfadan vektör kırpıldı, harf yerleri görselden ölçüldü ve halkayla kontrol edildi; canlıdaki iki çizim (s5, s9) başka ürün ailesinin çizimi",
+   "alinti": "ENKELFAN EEC: A, B (ön görünüş ve sol ölçü), C (yan)"
+  }
+ ]
+}
