@@ -234,16 +234,16 @@ export function asistanSesliniAt(ham, defterMi = false) {
     m = out + m.slice(i)
   }
   if (defterMi && KONUSMACI_AYRACI.test(m)) {
+    // Yalnız asistan ETİKETLİ satırın kendisi atılır (tek satır); etiketsiz devam satırı insan metni sayılır, şüphede onay düşer (ARC-463 sıkılaştırma:
+    // asistan satırından sonra boş satırsız gelen "803 hayır" gizlenip geri alma kaçıyordu). Asistan cümlesi birden çok satıra yayılırsa devamı insan sayılır.
     const tut = []
-    let asistan = false
     let belirsiz = false
     for (const x of m.trimStart().split(SATIR_SONU)) {
-      if (KONUSMACI_AYRACI.test(x)) {
-        asistan = x.trimStart().startsWith(ASISTAN_AYRACI)
-        if (asistan && AYRAC_IZI.test(x.slice(x.indexOf(ASISTAN_AYRACI) + ASISTAN_AYRACI.length))) belirsiz = true
-      } else if (asistan && x.trim() === '') asistan = false // boş satır asistan bölümünü bitirir: sonrası etiketsiz insan yazısı olabilir
-      else if (asistan && AYRAC_IZI.test(x)) belirsiz = true
-      if (!asistan) tut.push(x)
+      if (KONUSMACI_AYRACI.test(x) && x.trimStart().startsWith(ASISTAN_AYRACI)) {
+        if (AYRAC_IZI.test(x.slice(x.indexOf(ASISTAN_AYRACI) + ASISTAN_AYRACI.length))) belirsiz = true
+        else continue
+      }
+      tut.push(x)
     }
     if (!belirsiz) m = tut.join('\n')
   }
