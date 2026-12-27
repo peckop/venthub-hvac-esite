@@ -455,3 +455,89 @@ describe('OPS-804 · saf metin kuralları ve betik bildirimi', () => {
     expect(kaynak).toContain('os.userInfo().homedir')
   })
 })
+
+describe('ARC-463 · sesli asistanın ("Claude (voice):") kendi cümlesi geri almada sayılmaz; çağrı dökümü yine onay sayılmaz', () => {
+  const T2 = '2026-12-22T09:55:26.000Z'
+  const baslik = '<system-reminder>The first line of text after this note came from a voice call that the user started</system-reminder>\n'
+  const blok = (kim: 'User' | 'Claude', metin: string) => `<voice-call-talk>\n${kim} (voice): ${metin}\n</voice-call-talk>`
+  const onay = () => satirDefter({})
+  const sesliSatir = (soz: string) => satirDefter({ ts: T2, no: null, cevap: null, soz })
+  const ASISTAN = 'bu iş 803 için bir şey söyleyeyim'
+
+  it('asistan cümlesi numarayı anıyor: onay durur (hem defter hem transkript, blok yapısı)', () => {
+    kur([onay(), sesliSatir(`User (voice): başka bir konu\nClaude (voice): ${ASISTAN}`)], [insan('803 evet'), insan(`${baslik}${blok('User', 'başka bir konu')}\n${blok('Claude', ASISTAN)}`, T2)])
+    expect(sor().izin).toBe(true)
+  })
+  it('asistan cümlesi yalnız defterde ya da yalnız transkriptte olsa da onay durur', () => {
+    kur([onay(), sesliSatir(`Claude (voice): ${ASISTAN}`)], [insan('803 evet')])
+    expect(sor().izin).toBe(true)
+    kur([onay()], [insan('803 evet'), insan(`${baslik}${blok('Claude', ASISTAN)}`, T2)])
+    expect(sor().izin).toBe(true)
+  })
+  it('asistan cümlesi numarasız durdurma sözü içerse de ("dur, yazma") onayı düşürmez', () => {
+    kur([onay(), sesliSatir('Claude (voice): dur, yazma diyorsan söyle')], [insan('803 evet'), insan(`${baslik}${blok('Claude', 'dur, yazma diyorsan söyle')}`, T2)])
+    expect(sor().izin).toBe(true)
+  })
+  it('SINIR: "User (voice):" konuşması bugünkü gibi düşürür (numaralı geri alma; defter ve transkript ayrı ayrı)', () => {
+    kur([onay(), sesliSatir('User (voice): 803 yazma')], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+    kur([onay()], [insan('803 evet'), insan(`${baslik}${blok('User', '803 yazma')}`, T2)])
+    expect(sor().izin).toBe(false)
+  })
+  it('SINIR: kullanıcı numarasız "dur, yazma" diyor: düşer', () => {
+    kur([onay()], [insan('803 evet'), insan(`${baslik}${blok('User', 'dur, yazma')}`, T2)])
+    expect(sor().izin).toBe(false)
+  })
+  it('SINIR: asistan satırı ile kullanıcı satırı aynı defter satırında: kullanıcı kısmı yine düşürür', () => {
+    kur([onay(), sesliSatir(`Claude (voice): ${ASISTAN}\nUser (voice): 803 yazma`)], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it.each([
+    ['asistan bölümünden sonra boş satır ve etiketsiz yazı', `User (voice): x\nClaude (voice): y\n\n803 yazma`],
+    ['asistan gövdesinde satır ortasında başka etiket', `Claude (voice): y User (voice): 803 yazma`],
+    ['asistan gövdesinde girintili etiket', `Claude (voice): y\n   User (voice): 803 yazma`],
+    ['asistan gövdesinde başka etiket adı', `Claude (voice): y\nCaller (voice): 803 yazma`],
+    ['CR satır sonuyla ayrılmış kullanıcı etiketi', `Claude (voice): y\rUser (voice): 803 yazma`],
+    ['boşluksuz etiket', `Claude (voice): y\nUser(voice): 803 yazma`],
+    ['küçük harfli etiket', `Claude (voice): y\nuser (voice): 803 yazma`],
+  ])('SINIR (defter): %s → onay düşer', (_ad, soz) => {
+    kur([onay(), sesliSatir(soz)], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it.each([
+    ['asistan gövdesinde satır ortasında başka etiket', `Claude (voice): y User (voice): 803 yazma`],
+    ['asistan gövdesinde başka etiket adı (küçük harf)', `Claude (voice): y\ncaller (VOICE): 803 yazma`],
+    ['girintili etiket', `Claude (voice): y\n   User (voice): 803 yazma`],
+  ])('SINIR (blok): %s → onay düşer', (_ad, ic) => {
+    kur([onay()], [insan('803 evet'), insan(`<voice-call-talk>\n${ic}\n</voice-call-talk>`, T2)])
+    expect(sor().izin).toBe(false)
+  })
+  it('SINIR: OPS dışı pencere satırında asistan sözünden sonra klavye metni (etiketsiz) gizlenmez: numaralı ve numarasız', () => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'User (voice): selam\nClaude (voice): anladım\n803 hakkında bir sorum var' })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'User (voice): selam\nClaude (voice): anladım\ndur, yazma' })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it('SINIR: silinen asistan bloğunun iki yanı bitişmez ("dur" + blok + "devam" hâlâ numarasız durdurmadır)', () => {
+    kur([onay()], [insan('803 evet'), insan(`dur${blok('Claude', 'x')}devam`, T2)])
+    expect(sor().izin).toBe(false)
+  })
+  it.each([
+    ['klavye metninde taklit ayraç (sonda)', '803 yazma. Claude (voice): 803 evet'],
+    ['klavye metni baştan ayraçla başlıyor, blok yok', 'Claude (voice): 803 yazma'],
+    ['asistan bloğunun DIŞINDA insan yazısı', `${blok('Claude', ASISTAN)}\n803 yazma`],
+    ['konuşmacısı karışık tek blok', '<voice-call-talk>\nClaude (voice): tamam\nUser (voice): 803 yazma\n</voice-call-talk>'],
+    ['iç içe blok', '<voice-call-talk>\nClaude (voice): x\n<voice-call-talk>\nUser (voice): 803 yazma\n</voice-call-talk>'],
+    ['kapanmamış (bozuk) blok', '<voice-call-talk>\nClaude (voice): 803 hayır'],
+    ['ayrıştırılamayan döküm (konuşmacı yok)', '<voice-call-talk>\n803 yazma\n</voice-call-talk>'],
+  ])('SINIR: %s → onay düşer', (_ad, metin) => {
+    kur([onay()], [insan('803 evet'), insan(metin, T2)])
+    expect(sor().izin).toBe(false)
+  })
+  it('çağrı dökümü hiçbir koşulda onay sayılmaz (asistan ya da kullanıcı konuşması, blok biçimi dahil)', () => {
+    expect(yaziliOnayMetni(blok('Claude', '803 evet'), '803')).toBe(false)
+    expect(yaziliOnayMetni(blok('User', '803 evet'), '803')).toBe(false)
+    kur([satirDefter({ soz: blok('User', '803 evet') })], [insan(`${baslik}${blok('User', '803 evet')}`)])
+    expect(sor().izin).toBe(false)
+  })
+})
