@@ -635,6 +635,17 @@ describe('talepler sayfası', () => {
     expect(screen.queryByRole('button', { name: 'Süzgeci temizle' })).toBeNull()
   })
 
+  it('durum süzgeci kayıt bırakmayınca rayda Kaynak ve Tür blokları ÇİZİLMEZ (sayılar durumu izler, yalnız Durum sabit), İndir kalır; kayıt varken Kaynak görünür', async () => {
+    await ac({ data: [satir()], error: null }, taze(), 'tr', true, { 'lk-s-durum': 'reddedildi' })
+    const ray = screen.getByRole('complementary')
+    expect(within(ray).queryByText('Kaynak')).toBeNull()
+    expect(within(ray).queryByText('Tür')).toBeNull()
+    expect(within(ray).getByText('İndir')).toBeTruthy()
+    cleanup()
+    await ac({ data: [satir()], error: null })
+    expect(within(screen.getByRole('complementary')).getByText('Kaynak')).toBeTruthy()
+  })
+
   it('"Yeni" durumu süzülürken boş hâl "Yeni talep yok. Siteden gelen talepler burada çıkar…" der', async () => {
     await ac({ data: [satir({ durum: 'reddedildi' })], error: null }, taze(), 'tr', true, { 'lk-s-durum': 'alindi' })
     expect(screen.getByText(/Yeni talep yok\. Siteden gelen talepler burada çıkar/)).toBeTruthy()

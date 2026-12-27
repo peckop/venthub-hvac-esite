@@ -213,7 +213,9 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       aracAraligi="dar"
       durumKabukta
       sutunSagda
-      sayilarSabit
+      // Prototip (PanelTalepler.dc.html `L` + liste-kalip.js `uy`): yalnız Durum sayıları sabittir; Kaynak ve Tür sayıları Durum süzgecini izler,
+      // durum seçimi kayıt bırakmazsa o bloklarda yalnız "Hepsi" kalır ve blok çizilmez (İndir kalır).
+      sayilarSabit={['durum']}
       bosTemizle={false}
       telefonSayi="yok"
       etiket={M('pn.talepler')}
