@@ -241,7 +241,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       {bildirim === null ? null : <p role="alert">{bildirim}</p>}
       {/* Üst satır (prototip): [aracOnu: Seri · Model] [arama + süzgeçler + Sütunlar] [Süzgeçleri temizle] [Tablo · Kart], hepsi TEK satır; sığmazsa alta sarar.
           Kayıt sayısı araç çubuğunda değil alttaki yapışkan durum şeridindedir (`sayiMetin` verilmez). */}
-      <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)' }}>
+      <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)', marginBottom: p.aracAraligi === 'dar' ? 'calc(-1 * var(--bosluk-4))' : undefined /* TSR-304: araç satırı → tablo 16 (Talepler), varsayılan 20 */ }}>
         {p.aracOnu === undefined ? null : <div style={{ flex: 'none' }}>{p.aracOnu}</div>}
         <div style={{ flex: '1 1 0', minWidth: 'min(100%, var(--kolon-genis))' }}>
           <ListToolbar
@@ -336,8 +336,10 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       {dar || p.altDurum === false ? null : (
         <div
           data-liste-durum=""
+          data-gorunum={p.durumGorunumu === 'yazi' ? 'yazi' : undefined}
           style={{
-            position: 'sticky',
+            // `yazi` (TSR-304, prototip Talepler): aynı satır ve aynı x, ama zemin, çizgi ve yapışma yok; yalnız yazı.
+            position: p.durumGorunumu === 'yazi' ? 'static' : 'sticky',
             bottom: 0,
             zIndex: 20,
             display: 'flex',
@@ -345,8 +347,8 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             minHeight: 'var(--kontrol-32, 32px)',
             margin: 'auto calc(-1 * var(--bosluk-24)) calc(-1 * var(--kabuk-alt-bosluk, var(--bosluk-40)))' /* kısa içerikte şerit pencere dibine oturur (prototip: main dışında); ana alanın alt boşluğunu örter */,
             padding: '0 var(--bosluk-24)',
-            background: 'hsl(var(--surface-card))',
-            borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
+            background: p.durumGorunumu === 'yazi' ? 'transparent' : 'hsl(var(--surface-card))',
+            borderTop: p.durumGorunumu === 'yazi' ? 0 : 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
             fontSize: 'var(--size-body-small)',
             color: 'hsl(var(--text-body))',
             fontVariantNumeric: 'tabular-nums',

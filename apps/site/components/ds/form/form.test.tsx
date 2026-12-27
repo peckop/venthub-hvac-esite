@@ -144,6 +144,12 @@ describe('FileField', () => {
     expect(simge?.getAttribute('height')).toBe('16')
     expect(etiket?.querySelector('input[type="file"]')).toBeTruthy()
   })
+
+  it('TSR-304: artı simgesinin display değeri satır içi verilir; kapalı alan içinde panel.css `input:disabled ~ svg` kuralı simgeyi gizleyemez (Dosya seç 90,3 ↔ 114,3)', () => {
+    const { container } = render(<fieldset disabled><FileField dugme="Dosya seç" /></fieldset>)
+    const simge = container.querySelector('label svg') as SVGElement | null
+    expect(simge?.getAttribute('style') ?? '').toMatch(/display:\s*block/)
+  })
 })
 
 describe('FormAdimlar ve FormFrame', () => {
@@ -297,6 +303,31 @@ describe('SelectField', () => {
     render(<SelectField etiket="Yetkili" secenekler={SECENEKLER} bekle="—" />)
     expect(screen.getByText('—')).toBeTruthy()
     expect(screen.queryByRole('combobox')).toBeNull()
+  })
+
+  it('disabled (TSR-304): yerel devre dışı, ok yok, soluk yazı ve alt zemin (opaklık yok), erişilebilir; axe 0', async () => {
+    const onSec = vi.fn()
+    const { container } = render(<SelectField baslik="Ülke" secenekler={SECENEKLER} secili="tr" onSec={onSec} disabled />)
+    const kutu = screen.getByRole('combobox', { name: 'Ülke' }) as HTMLSelectElement
+    expect(kutu.disabled).toBe(true)
+    expect(kutu.style.color).toBe('hsl(var(--text-muted))')
+    expect(kutu.style.background).toBe('hsl(var(--surface-subtle))')
+    expect(kutu.style.opacity).toBe('')
+    expect(container.querySelector('svg')).toBeNull()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('disabled değilken ok çizilir ve kutu etkindir (bugünkü hâl değişmez)', () => {
+    const { container } = render(<SelectField baslik="Ülke" secenekler={SECENEKLER} secili="tr" />)
+    expect((screen.getByRole('combobox', { name: 'Ülke' }) as HTMLSelectElement).disabled).toBe(false)
+    expect(container.querySelector('svg')).not.toBeNull()
+  })
+
+  it('disabled aranır kip: giriş devre dışı, liste ve ok çizilmez; "+ Yeni" de devre dışı', () => {
+    const { container } = render(<SelectField etiket="Cari" aranir secenekler={SECENEKLER} yeni={{ ad: '+ Yeni', onClick: vi.fn() }} disabled />)
+    expect((screen.getByRole('combobox', { name: 'Cari' }) as HTMLInputElement).disabled).toBe(true)
+    expect(container.querySelector('datalist')).toBeNull()
+    expect((container.querySelector('[data-alan-yeni]') as HTMLButtonElement).disabled).toBe(true)
   })
 })
 

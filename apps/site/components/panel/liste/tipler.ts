@@ -184,6 +184,16 @@ export interface ListeOrtak<T> {
    */
   altDurum?: boolean
   /**
+   * Alt durum şeridinin görünümü (TSR-304): `serit` (varsayılan, Ürünler: tam genişlik, kart zemini, üst çizgi, yapışkan) ya da `yazi` (prototip Talepler: yalnız yazı, aynı satırda x=24, zemin ve çizgi yok, akışta).
+   * Prototip `desen="kuyruk"` durum satırı yazısıdır; Talepler çağıranı (Satış) `durumGorunumu="yazi"` verir.
+   */
+  durumGorunumu?: 'serit' | 'yazi'
+  /**
+   * Araç satırı → tablo dikey aralığı (TSR-304): `varsayilan` (20, Ürünler) ya da `dar` (16; prototip Talepler şablonu içerik aralığı `--bosluk-16`). Tablo → sayfalama aralığı değişmez (20).
+   * Talepler çağıranı (Satış) `aracAraligi="dar"` verir.
+   */
+  aracAraligi?: 'varsayilan' | 'dar'
+  /**
    * Süzgeç rayını (sol sütun) üreten blok listesini ekran düzenler (TSR-263, Satış isteği): kalıp önce kendi bloklarını üretir
    * (süzgeçler + gruplama/görünüm/indir), ekran bunları ekler, çıkarır ya da yeniden sıralar (ör. "Kayıtlı görünümler" bloğu).
    */
