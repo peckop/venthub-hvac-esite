@@ -167,7 +167,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
           ]
     // Ekrandaki Durum süzgeci: kalıbın Durum bloğunda "Hepsi" dışındaki öğe seçiliyse süzgeç `etkin` kodudur (sütunun tek süzgeç değeri); İndir bu KODU sunucuya taşır.
     const durumBlogu = varsayilan.find((b) => b.id === 'durum')
-    const suzgec = durumBlogu?.ogeler.some((o, i) => i > 0 && o.secili === true) === true ? ETKIN : null
+    const suzgec = durumBlogu?.ogeler?.some((o, i) => i > 0 && o.secili === true) === true ? ETKIN : null
     const indir: FilterRailBlok[] =
       satirlar.length === 0
         ? []
@@ -179,7 +179,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
             },
           ]
     // Grupla: prototipte aday öğeler görünür ama işlevi bu dilimde yok; "Gruplama yok" (seçili durum) kalır, adaylar devre dışı "Henüz açık değil" der (tıklanabilir görünen her öğenin işlevi vardır).
-    const duzenli = varsayilan.map((b) => (b.id === '__grupla' ? { ...b, ogeler: b.ogeler.map((o, i) => (i === 0 ? o : { ad: o.ad, secili: o.secili, disabled: true, ipucu: metin.henuzAcik })) } : b))
+    const duzenli = varsayilan.map((b) => (b.id === '__grupla' ? { ...b, ogeler: (b.ogeler ?? []).map((o, i) => (i === 0 ? o : { ad: o.ad, secili: o.secili, disabled: true, ipucu: metin.henuzAcik })) } : b))
     return [...baslangic, ...duzenli, ...indir]
   }
 
