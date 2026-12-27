@@ -141,11 +141,19 @@ const EYLEM_STIL: CSSProperties = {
   cursor: 'pointer',
 }
 
-function EylemSimgesi({ tur }: { tur: 'tik' | 'kare' }) {
+/** Pasif komut (liste O-60: yazı rengi değişmez, tüm düğme 0,45 opaklık). */
+const PASIF_STIL: CSSProperties = { opacity: 0.45, cursor: 'not-allowed' }
+
+function EylemSimgesi({ tur }: { tur: 'tik' | 'kare' | 'belge' }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
       {tur === 'tik' ? (
         <path d="M3 8.5l3.2 3.2L13 4.8" />
+      ) : tur === 'belge' ? (
+        <>
+          <path d="M4 1.8h5.2L12.5 5v9.2H4z" />
+          <path d="M9 1.8V5.2h3.5M6 8.5h4.5M6 11h4.5" />
+        </>
       ) : (
         <>
           <rect x="2" y="2" width="4.5" height="4.5" />
@@ -413,7 +421,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
   // Masaüstü eylem satırı (şablon `PanelUrun.dc.html` ölçümü: 32 yüksek, 13/500, ince kenar, şeffaf zemin; Kaydet pasifken ✓ simgeli, değişiklik varken dolu).
   const kaydetKilitli = kilit || (yeni ? !seriVar : !kirli)
   const kaydetGenis = (
-    <button type="button" onClick={() => void kaydet()} disabled={kaydetKilitli} style={kaydetKilitli ? { ...EYLEM_STIL, color: 'hsl(var(--text-muted))', cursor: 'not-allowed' } : { ...EYLEM_STIL, background: 'hsl(var(--eylem-ana, var(--action-terracotta-deep)))', border: 'var(--cizgi-ince) solid hsl(var(--eylem-ana, var(--action-terracotta-deep)))', color: 'hsl(var(--text-on-dark))' }}>
+    <button type="button" onClick={() => void kaydet()} disabled={kaydetKilitli} style={kaydetKilitli ? { ...EYLEM_STIL, ...PASIF_STIL } : { ...EYLEM_STIL, background: 'hsl(var(--eylem-ana, var(--action-terracotta-deep)))', border: 'var(--cizgi-ince) solid hsl(var(--eylem-ana, var(--action-terracotta-deep)))', color: 'hsl(var(--text-on-dark))' }}>
       {kaydetKilitli ? <EylemSimgesi tur="tik" /> : null}
       {M('ma.kaydet')}
     </button>
@@ -434,14 +442,15 @@ function KartKabuguGovdesi(p: GovdeProps) {
     </button>
   )
   const eylemGenis = (e: (typeof p.eylemler)[number]): ReactNode => {
-    const simge = e === 'stok-hareket' ? <EylemSimgesi tur="kare" /> : null
+    // Liste O-67: Föyden doldur simgeli, Sitede gör yalnız yazı (X7-2), Stok hareketi ekle simgeli.
+    const simge = e === 'stok-hareket' ? <EylemSimgesi tur="kare" /> : e === 'foyden' ? <EylemSimgesi tur="belge" /> : null
     return e === 'sitede-gor' && typeof p.sitedeGor === 'string' ? (
       <a key={e} href={p.sitedeGor} target="_blank" rel="noopener noreferrer" style={EYLEM_STIL}>
         {M(EYLEM_ANAHTARI[e])}
       </a>
     ) : (
       // Arka ucu olmayan düğme gizlenmez, yerinde devre dışıdır (D-4, D-7).
-      <button key={e} type="button" disabled aria-disabled="true" title={HAD} style={{ ...EYLEM_STIL, color: 'hsl(var(--text-muted))', cursor: 'not-allowed' }}>
+      <button key={e} type="button" disabled aria-disabled="true" title={HAD} style={{ ...EYLEM_STIL, ...PASIF_STIL }}>
         {simge}
         {M(EYLEM_ANAHTARI[e])}
       </button>
@@ -543,7 +552,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
             {durumSatiri}
           </div>
         ) : (
-          <div data-kart-eylemler="" style={{ gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-6) 0 var(--bosluk-2)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
+          <div data-kart-eylemler="" style={{ gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-4) 0 0' }}>
             {/* K5: sayfada tek dolu düğme, sayfanın işini bitiren eylem = Kaydet. Sıra şablondaki gibi: Kaydet | Föyden doldur, Sitede gör, Stok hareketi ekle, (değişince) Değişiklikleri geri al. */}
             {kaydetGenis}
             {eylemler.length === 0 ? null : <span aria-hidden="true" style={{ width: 'var(--cizgi-ince)', height: 'var(--bosluk-20)', margin: '0 var(--bosluk-4)', background: 'hsl(var(--border-hairline))' }} />}
