@@ -43,9 +43,9 @@
     },
     "vitrin.tr.ek": {
       "dosya": "vitrin/assets/ornek/sozluk-ek.tr.json",
-      "sha256": "5722fc657914c493ddbff0e504ea9258241548c6aad09a8b9ca85dc871bdf6d5",
-      "ustAnahtar": 8778,
-      "yaprak": 8777,
+      "sha256": "62d5eb9b015b3bd3b345d0d3abf5f791cd6e40344755d848fbea858521e72d78",
+      "ustAnahtar": 8788,
+      "yaprak": 8787,
       "meta": [
         "_not.kat"
       ]
@@ -62,27 +62,27 @@
     },
     "vitrin.en.ek": {
       "dosya": "vitrin/assets/ornek/sozluk-ek.en.json",
-      "sha256": "2fe44f312b2c77e4d9edef56e88a69468cdf340d903ae3f162a5d4d615362716",
-      "ustAnahtar": 8778,
-      "yaprak": 8777,
+      "sha256": "dbd5c9f7022fb778ab5c1f3f5ca41d38a83f1cb22aa7baed9c57f7b2db2cecf8",
+      "ustAnahtar": 8788,
+      "yaprak": 8787,
       "meta": [
         "_not.kat"
       ]
     },
     "stok.tr.ek": {
       "dosya": "stok/assets/ornek/sozluk-ek.tr.json",
-      "sha256": "37f355f5e94a73b104924d09212ffdf83b730c5f7963cd613d1d5a3ea756453e",
-      "ustAnahtar": 10107,
-      "yaprak": 10106,
+      "sha256": "1293eb80848c221850906dd25540ebb4a5cddb84c40ea541fb14984de521e752",
+      "ustAnahtar": 10116,
+      "yaprak": 10115,
       "meta": [
         "_not.kat"
       ]
     },
     "stok.en": {
       "dosya": "stok/assets/ornek/sozluk.en.json",
-      "sha256": "f98aea69c0d58197955ebfebee359d3f32b5513a28aea00116e49433df8db1d1",
-      "ustAnahtar": 12102,
-      "yaprak": 12098,
+      "sha256": "b1922ad07f63d65c0cd8379bfe3422c42f5a3b09b350338aa3da07084414f344",
+      "ustAnahtar": 12111,
+      "yaprak": 12107,
       "meta": [
         "_damga",
         "_eksik",
@@ -92,18 +92,18 @@
     },
     "servis.tr.ek": {
       "dosya": "servis/assets/ornek/sozluk-ek.tr.json",
-      "sha256": "37f355f5e94a73b104924d09212ffdf83b730c5f7963cd613d1d5a3ea756453e",
-      "ustAnahtar": 10107,
-      "yaprak": 10106,
+      "sha256": "1293eb80848c221850906dd25540ebb4a5cddb84c40ea541fb14984de521e752",
+      "ustAnahtar": 10116,
+      "yaprak": 10115,
       "meta": [
         "_not.kat"
       ]
     },
     "servis.en": {
       "dosya": "servis/assets/ornek/sozluk.en.json",
-      "sha256": "f98aea69c0d58197955ebfebee359d3f32b5513a28aea00116e49433df8db1d1",
-      "ustAnahtar": 12102,
-      "yaprak": 12098,
+      "sha256": "b1922ad07f63d65c0cd8379bfe3422c42f5a3b09b350338aa3da07084414f344",
+      "ustAnahtar": 12111,
+      "yaprak": 12107,
       "meta": [
         "_damga",
         "_eksik",
@@ -115,13 +115,13 @@
   "sayim": {
     "panelTr": 9956,
     "panelEn": 9956,
-    "vitrinTr": 10769,
-    "vitrinEn": 10769,
-    "vitrineOzgu": 1146,
+    "vitrinTr": 10779,
+    "vitrinEn": 10779,
+    "vitrineOzgu": 1156,
     "stokEk": 152,
-    "servisEk": 10,
+    "servisEk": 11,
     "cikarilan": 12,
-    "cikti": 11252,
+    "cikti": 11263,
     "cakismaTr": 34,
     "cakismaEn": 43,
     "trEsitEn": 138
@@ -902,6 +902,7 @@
     "hs.ornek",
     "hs.varsayim",
     "hs.yaklasik-not",
+    "hs.yonetim-paneli",
     "ic.ac-giris",
     "ic.ac-liste",
     "ic.ac-p",
@@ -1153,6 +1154,7 @@
     "pn.st-ek-maliyet",
     "pn.yazilar",
     "ps.ekle-sec",
+    "sa.ay-hata-sayi",
     "se.alt-cerceve",
     "se.alt-ek-maliyet",
     "se.asim-satir",
@@ -1221,8 +1223,10 @@
     "se.h-asim-yetki",
     "se.h-cari",
     "se.h-deger-yok",
+    "se.h-donem-kilit",
     "se.h-durum",
     "se.h-elle-toplam",
+    "se.h-fatura-var",
     "se.h-gecis",
     "se.h-kalem",
     "se.h-kayit",
@@ -1231,6 +1235,7 @@
     "se.h-miktar",
     "se.h-neden",
     "se.h-satir",
+    "se.h-satir-tekrar",
     "se.h-satir-yok",
     "se.h-suresi-doldu",
     "se.h-tarih",
@@ -1308,11 +1313,14 @@
     "st.alis-not",
     "st.alis-not0",
     "st.c-seri",
+    "st.h-belge",
+    "st.h-donem",
     "st.h-seri-eksik",
     "st.h-seri-stokta",
     "st.h-seri-tekrar",
     "st.h-seri-urun",
     "st.h-seri-yok",
+    "st.h-tarih",
     "st.mal-eksik",
     "st.mal-not",
     "st.s-alis-deger",
@@ -1505,8 +1513,10 @@
     "tk.h-avans-oran",
     "tk.h-avans-siparis",
     "tk.h-dosya-kilitli",
+    "tk.h-ek-maliyet",
     "tk.h-iptal-sure-ticari",
     "tk.h-kontrol-eksik",
+    "tk.h-kur-yok",
     "tk.h-yetki",
     "tk.kk-butce-engel",
     "tk.kk-butce-onay",
@@ -1912,6 +1922,7 @@
     "ik.dizin-alt",
     "ik.dizin-not",
     "ma.yetki-firma-not",
+    "yd.barkod",
     "pn.ayar-yukle",
     "bk.yd-indir"
   ],
@@ -1925,7 +1936,8 @@
     "pn.ay-onay-kural",
     "pn.ay-ortak",
     "pn.ayar-yukle",
-    "pn.firsatlar"
+    "pn.firsatlar",
+    "yd.barkod"
   ],
   "cikarilan": [
     "ck.tut",
@@ -1964,12 +1976,12 @@
   },
   "cikti": {
     "tr.ts": {
-      "sha256": "ae4319cd35e67661047af65d28ae4d3f66fd16c59c81bf9583a988e82cde992e",
-      "yaprak": 11252
+      "sha256": "f37ad0497d7cfb2203f4a52ebb12532dcfd005ffe16f6c3930b83c1290a9f122",
+      "yaprak": 11263
     },
     "en.ts": {
-      "sha256": "f90780926f2bb46b4042b2e87aef77eeab678dd2052ab99785d7615e78d8eb13",
-      "yaprak": 11252
+      "sha256": "69b0f858e9d94d66afd2b912ba7a16d1deed46e79d6cb8886e75d7fba9f2b1a3",
+      "yaprak": 11263
     }
   }
 }

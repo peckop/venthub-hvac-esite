@@ -65,6 +65,8 @@ export const SERVIS_ANAHTARLARI = Object.freeze([
   'ik.dizin-alt',
   'ik.dizin-not',
   'ma.yetki-firma-not',
+  // ALT-477: ürün kartı Barkod alanı "?" yardımı (prototipte yd.barkod; servis, stok, satis, cari kopyalarında aynı metin)
+  'yd.barkod',
   // URN-413 B (Ortak listeler, OPS 26 Aralık): Ayar yedeği menü satırı (yalnız super_admin) ve telefondaki "Yedeği indir" kartının açıklaması.
   'pn.ayar-yukle',
   'bk.yd-indir',
