@@ -48,7 +48,8 @@ export function OzetKutular({ ogeler, adAlani, henuzAcikDegil, tire, fotoYokNotu
               padding: yatay ? 'var(--bosluk-16)' : 'var(--bosluk-8) var(--bosluk-12)',
               background: 'hsl(var(--surface-card))',
               border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
-              borderRadius: dar ? 'var(--radius-dugme)' : 'var(--radius-kucuk)',
+              // Liste OB-8 (375): Stok tek bilgi kartıdır, köşe 8; öteki kutular 6 (OB-9). Masaüstünde hepsi 4 (OB-9).
+              borderRadius: yatay ? 'var(--radius-kart)' : dar ? 'var(--radius-dugme)' : 'var(--radius-kucuk)',
             }}
           >
             <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', ...(yatay ? { fontWeight: 600, lineHeight: 1.43, color: 'hsl(var(--text-strong))' } : {}) }}>{o.ad}</span>
