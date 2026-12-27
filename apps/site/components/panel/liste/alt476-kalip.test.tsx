@@ -263,6 +263,17 @@ describe('Kullanıcılar kalıbı seçenekleri (TSR-304b): panelYerlesimi, gorun
     expect(yok.container.querySelector('[data-lt-diger]')).toBeNull()
   })
 
+  it('sutunTelefonda: yeni görünümde telefonda da "Sütunlar" düğmesi çizilir; verilmeyince çizilmez (varsayılan değişmez)', () => {
+    genislik(375)
+    document.documentElement.dataset.gorsel = '2'
+    const yok = render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    expect(yok.container.querySelector('[data-lt-sutun]')).toBeNull()
+    cleanup()
+    const var1 = render(<IstemciListe {...ortak} kayitlar={uret(3)} sutunTelefonda />)
+    delete document.documentElement.dataset.gorsel
+    expect(var1.container.querySelector('[data-lt-sutun]')).not.toBeNull()
+  })
+
   it('telefonSayi="yok": telefonda "N kayıt" ne araç çubuğuna ne başlığa yazılır; varsayılan "goster" yazar; masaüstü alt çubuğu etkilenmez', () => {
     genislik(375)
     render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
@@ -474,6 +485,30 @@ describe('Kullanıcılar ve Talepler kalıp seçenekleri (TSR-304d)', () => {
     a.unmount()
     window.history.replaceState(null, '', '/tr/panel/deneme')
     render(<IstemciListe {...ortak} sutunlar={iki} kayitlar={uret(4)} sayilarSabit />)
+    await bolgeA()
+    await waitFor(() => expect(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getAllByRole('button').length).toBeGreaterThan(0))
+    expect(fan()).toContain('2')
+  })
+
+  it('sayilarSabit sütun listesi: yalnız listedeki sütunun sayıları sabit kalır, ötekiler seçili süzgeci izler', async () => {
+    const iki: ListeSutunu<Satir>[] = [
+      ...sutunlar,
+      { id: 'bolge', ad: 'Bölge', metin: (k) => (Number(k.id.slice(2)) < 2 ? 'A' : 'B'), hucre: (k) => k.id, suzgec: { baslik: 'Bölgeler' } },
+    ]
+    const fan = (): string => within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Fan/ }).textContent ?? ''
+    const bolgeA = async (): Promise<void> => {
+      window.history.replaceState(null, '', '/tr/panel/deneme?lk-s-bolge=A')
+      fireEvent(window, new PopStateEvent('popstate'))
+      await waitFor(() => expect(window.location.search).toContain('lk-s-bolge'))
+    }
+    // Liste yalnız Bölge'yi sabitler: Tür bloğu (Fan) Bölge süzgecini izleyip düşer.
+    const a = render(<IstemciListe {...ortak} sutunlar={iki} kayitlar={uret(4)} sayilarSabit={['bolge']} />)
+    await bolgeA()
+    await waitFor(() => expect(fan()).not.toContain('2'))
+    a.unmount()
+    window.history.replaceState(null, '', '/tr/panel/deneme')
+    // Liste Tür'ü sabitler: Fan sayısı Bölge süzgecinde de 2 kalır.
+    render(<IstemciListe {...ortak} sutunlar={iki} kayitlar={uret(4)} sayilarSabit={['tur']} />)
     await bolgeA()
     await waitFor(() => expect(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getAllByRole('button').length).toBeGreaterThan(0))
     expect(fan()).toContain('2')
