@@ -114,7 +114,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       ad: M('tl.c-kim'),
       esnek: true,
       siralanir: true,
-      oran: 28,
+      genislik: 'var(--tablo-ilk)',
       metin: (k) => k.ad,
       // Talep eden ad bağlantıdır (prototip: teal 600): basınca satırın hızlı bakışını (çekmece) açar; alt satırda "TL no · firma". Kalıbın `baglanti` hücresi.
       hucre: (k, ac) => {
@@ -125,7 +125,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
     {
       id: 'kaynak',
       ad: M('tl.c-kaynak'),
-      oran: 16,
+      genislik: 'var(--sutun-orta)',
       siralanir: true,
       metin: (k) => etiket(KAYNAK_ANAHTARLARI, k.kaynak),
       suzgecDeger: (k) => k.kaynak,
@@ -136,7 +136,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       id: 'urun',
       ad: M('tl.c-urun'),
       hiza: 'sag',
-      oran: 11,
+      genislik: 'var(--sutun-kisa)',
       siralanir: true,
       metin: (k) => String(k.urunler.length),
       siraAnahtar: (k) => k.urunler.length,
@@ -145,7 +145,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
     {
       id: 'durum',
       ad: M('tl.c-durum'),
-      oran: 18,
+      genislik: 'var(--sutun-rozet)',
       siralanir: true,
       metin: (k) => etiket(DURUM_ANAHTARLARI, k.durum),
       suzgecDeger: (k) => k.durum,
@@ -156,7 +156,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
     {
       id: 'tarih',
       ad: M('tl.c-tarih'),
-      oran: 16,
+      genislik: 'var(--sutun-orta)',
       siralanir: true,
       metin: (k) => panelTarih(k.olusturma),
       siraAnahtar: (k) => tarihMs(k.olusturma),
@@ -205,6 +205,9 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
   return (
     <IstemciListe<TalepKaydi>
       ad="talepler"
+      aracAraligi="dar"
+      durumGorunumu="yazi"
+      telefonSayi="yok"
       etiket={M('pn.talepler')}
       sutunAnahtar="vh-talepler"
       sutunlar={sutunlar}

@@ -322,12 +322,12 @@ describe('talepler sayfası', () => {
     expect(screen.getByText(/Talep AABBCCDD/)).toBeTruthy()
   })
 
-  it('sütun payları prototipteki gibi yüzdedir: Talep eden 28, Kaynak 16, Ürün 11, Durum 18, Tarih 16 (sabit tablo düzeni)', async () => {
+  it('sütun genişlikleri jetondur (TSR-304b): Talep eden --tablo-ilk, Kaynak --sutun-orta, Ürün --sutun-kisa, Durum --sutun-rozet, Tarih --sutun-orta (sabit tablo düzeni)', async () => {
     await ac({ data: [satir()], error: null })
     const tablo = screen.getByRole('table') as HTMLElement
     expect(tablo.style.tableLayout).toBe('fixed')
     const pay = (ad: string) => (within(tablo).getByRole('columnheader', { name: new RegExp(`^${ad}`) }) as HTMLElement).style.width
-    expect(['Talep eden', 'Kaynak', 'Ürün', 'Durum', 'Tarih'].map(pay)).toEqual(['28%', '16%', '11%', '18%', '16%'])
+    expect(['Talep eden', 'Kaynak', 'Ürün', 'Durum', 'Tarih'].map(pay)).toEqual(['var(--tablo-ilk)', 'var(--sutun-orta)', 'var(--sutun-kisa)', 'var(--sutun-rozet)', 'var(--sutun-orta)'])
   })
 
   it('reddedilmiş talepte işlem düğmesi çizilmez; ürünsüz talepte tl.urun-yok', async () => {
