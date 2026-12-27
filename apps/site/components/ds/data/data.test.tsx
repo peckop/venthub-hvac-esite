@@ -520,6 +520,8 @@ describe('DataTable', () => {
     expect(tablo.style.tableLayout).toBe('fixed')
     const basliklar = Array.from(container.querySelectorAll('thead th')) as HTMLElement[]
     expect(basliklar.map((th) => th.style.width)).toEqual(['var(--hedef-min)', 'var(--tablo-ilk)', 'var(--sutun-rozet)', 'var(--sutun-kisa)'])
+    // Prototip seçim th'si içerik-kutusu: genişlik 36 + dolgu = 44,4 taban; sabit düzende artan pay buna göre dağılır (Talepler 70,8 / 85,6).
+    expect(basliklar[0]?.style.boxSizing).toBe('content-box')
   })
 
   it('genişliksiz sütun varsa esnek sütun %100 kalır (kısmi genişlikli çağıranlar değişmez)', () => {
