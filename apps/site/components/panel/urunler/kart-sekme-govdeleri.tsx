@@ -4,6 +4,9 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { RecordSummary } from '@/components/ds/erp/RecordSummary'
+import { FileField } from '@/components/ds/form/FileField'
+import { SelectField } from '@/components/ds/form/SelectField'
+import { TextField } from '@/components/ds/form/TextField'
 import { Card } from '@/components/ds/surface/Card'
 import type { Dil } from '@/lib/dil'
 import { urunKartiAdresi } from '@/lib/panel/adres'
@@ -15,6 +18,7 @@ import type { UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
 
 import type { UrunKartiMetni } from './kart-metin'
 import { HenuzDugmesi } from './henuz-dugmesi'
+import { KapaliKume } from './kapali-alan'
 import { kutu, TIRE, UrunAramaKutusu } from './kart-sekmeleri'
 
 /**
@@ -170,13 +174,39 @@ function IliskiSatirlari({ satirlar, metin, dil, kaldir }: Ortak & { satirlar: r
   )
 }
 
-/** Okuma durumuna göre ortak gövde: kayıt yok ≠ okunamadı ≠ yetkisiz (HL-3, HL-4). */
-function IliskiGovdesi({ iliski, metin, dil, kaldir, haric }: Ortak & { iliski: KartIliskiOkuma; kaldir: boolean; haric?: IliskiTuru }) {
+/**
+ * "Birlikte kullanılan ürünler" satırı (şablon `ekIlgili`, G-56..G-61): tek bağlantı, dört hücre `minmax(0,2fr) auto auto auto`: ad (lacivert; adı yoksa kod), tür, stok (sağa), fiyat (sağa, 600).
+ * İlişki okuması yalnız ad ve kodu getirir; ilgili ürünün stok ve liste fiyatı için okuma yolu yok: iki hücre şablonun kendi yedeğiyle "–" yazar (değer uydurulmaz).
+ */
+function IlgiliSatirlari({ satirlar, metin, dil }: Ortak & { satirlar: readonly KartIliskisi[] }) {
+  const hucre = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } as const
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      {satirlar.map((r) => (
+        <Link
+          key={`${r.kod}:${r.tur}`}
+          href={urunKartiAdresi(dil, r.kod)}
+          data-ilgili-satir={r.kod}
+          data-tur={r.tur}
+          style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) auto auto auto', gap: 'var(--bosluk-8)', alignItems: 'center', minHeight: 'var(--hedef-min)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))', textDecoration: 'none', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}
+        >
+          <span style={{ ...hucre, color: 'hsl(var(--primary-navy))' }}>{iliskiAdi(r, dil)}</span>
+          <span style={{ color: 'hsl(var(--text-body))' }}>{M(metin, TUR_ANAHTARI[r.tur])}</span>
+          <span style={{ ...hucre, textAlign: 'right' }}>{TIRE}</span>
+          <span style={{ ...hucre, textAlign: 'right', fontWeight: 600 }}>{TIRE}</span>
+        </Link>
+      ))}
+    </div>
+  )
+}
+
+/** Okuma durumuna göre ortak gövde: kayıt yok ≠ okunamadı ≠ yetkisiz (HL-3, HL-4). `ilgili`: Birlikte kullanılan ürünler satırları (Uyumsuz hariç), aksi hâlde İlişkiler sekmesi satırları. */
+function IliskiGovdesi({ iliski, metin, dil, kaldir, ilgili = false }: Ortak & { iliski: KartIliskiOkuma; kaldir: boolean; ilgili?: boolean }) {
   if (iliski.durum === 'yetkisiz') return <p role="alert" style={{ margin: 0 }}>{M(metin, 'pk.yetkisiz')}</p>
   if (iliski.durum === 'olculemedi') return <p role="alert" style={{ margin: 0 }}>{M(metin, 'pk.il-okunamadi')}</p>
-  const satirlar = iliski.durum === 'tamam' ? iliski.satirlar.filter((r) => r.tur !== haric) : []
+  const satirlar = iliski.durum === 'tamam' ? iliski.satirlar.filter((r) => !ilgili || r.tur !== 'uyumsuz') : []
   if (satirlar.length === 0) return <p style={{ margin: 0 }}>{M(metin, 'pk.il-bos')}</p>
-  return <IliskiSatirlari satirlar={satirlar} metin={metin} dil={dil} kaldir={kaldir} />
+  return ilgili ? <IlgiliSatirlari satirlar={satirlar} metin={metin} dil={dil} /> : <IliskiSatirlari satirlar={satirlar} metin={metin} dil={dil} kaldir={kaldir} />
 }
 
 /** UK-15 (EV-8): İlişkiler. Okuma `katalog_model_iliski`den (yalnız okuma); ekleme kutusu (ProductQuickAdd karşılığı) ve kaldırma yazma yolu olmadığından kapalı, yerinde. */
@@ -216,12 +246,47 @@ export function AltKutular({ iliski, metin, dil }: Ortak & { iliski: KartIliskiO
   if (!gosterilecek) return null
   return (
     <div data-alt-kutular="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-      <section data-alt-kutu="ilgili" style={kutu} aria-label={M(metin, 'ur.ek-ilgili')}>
+      {/* Şablon `data-ek` kabı: bölüm içi boşluk 12, üst ve alt 16. Başlık kartın içindeki kutu başlığıdır: şablondaki kartın DIŞINDA x=24 ve 20/600 durumu prototip kusurudur (liste K-6), taşınmaz. */}
+      <section data-alt-kutu="ilgili" style={{ ...kutu, gap: 'var(--bosluk-12)', paddingBlock: 'var(--bosluk-16)' }} aria-label={M(metin, 'ur.ek-ilgili')}>
         <SectionHeading baslik={M(metin, 'ur.ek-ilgili')} />
         <Card>
-          <IliskiGovdesi iliski={iliski} metin={metin} dil={dil} kaldir={false} haric="uyumsuz" />
+          <IliskiGovdesi iliski={iliski} metin={metin} dil={dil} kaldir={false} ilgili />
         </Card>
       </section>
+    </div>
+  )
+}
+
+/**
+ * Genel sekmesi "+ Yeni seri" bloğu (X1, şablon `yeniSeri`, PanelUrun.dc.html:23) ve `yeniMarka` ile "+ Yeni marka" alanları (X2): Yeni seri adı*, Tür*, Marka, [Yeni marka adı*, katalog notu, talep düğmesi],
+ * Seri tanıtımı, Seri kapak fotoğrafı. Zemin `surface-subtle`, köşe kart, iç boşluk 16, alan aralığı 16. Seri ve marka yazma yolu yok (UK-7, VB-5): bütün alanlar KAPALI çizilir, basınca "Henüz açık değil";
+ * talep düğmesi şablonda da devre dışıdır. Marka seçeneklerinin okuması yok: listede yalnız "+ Yeni marka" durur.
+ */
+export function YeniSeriBlogu({ metin, yeniMarka = false }: { metin: UrunKartiMetni; yeniMarka?: boolean }) {
+  const HAD = M(metin, 'pu.henuz-acik-degil')
+  const istege = M(metin, 'pu.istege')
+  return (
+    <div data-yeni-seri-blok="" style={{ padding: 'var(--bosluk-16)', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--surface-subtle))' }}>
+      <KapaliKume metin={metin}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+          <TextField etiket={M(metin, 'pu.ek-seri-ad')} zorunlu />
+          <SelectField baslik={M(metin, 'pu.tur')} etiket={M(metin, 'pu.tur')} zorunlu secenekler={[]} yerTutucu={M(metin, 'pu.ek-tur-sec')} />
+          <SelectField baslik={M(metin, 'pu.marka')} etiket={M(metin, 'pu.marka')} ek={istege} secenekler={[{ deger: '+', ad: M(metin, 'pk.yeni-marka') }]} secili={yeniMarka ? '+' : null} yerTutucu={M(metin, 'pk.marka-sec')} />
+          {yeniMarka ? (
+            <>
+              <TextField etiket={M(metin, 'pk.marka-ad')} zorunlu />
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-12)' }}>
+                <span style={{ flex: '1 1 var(--kolon-kutu)', minWidth: 0, fontSize: 'var(--size-caption)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{M(metin, 'pk.talep-not')}</span>
+                <Button tur="sade" disabled aria-disabled="true" title={HAD}>
+                  {M(metin, 'pk.talep')}
+                </Button>
+              </div>
+            </>
+          ) : null}
+          <TextField etiket={M(metin, 'pk.seri-ac')} ek={istege} cokSatir aciklama={M(metin, 'pk.seri-ac-not')} />
+          <FileField baslik={M(metin, 'pk.kapak')} ek={istege} dugme={M(metin, 'pu.ek-foto-dugme')} />
+        </div>
+      </KapaliKume>
     </div>
   )
 }
