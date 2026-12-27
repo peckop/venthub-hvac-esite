@@ -39,6 +39,8 @@ export interface MarkaGorseli {
 /** Marka kartının kategori çipi (ürün grubu); hedef rota tablosu çözmüyorsa yok. */
 export interface MarkaKategorisi {
   ad: string
+  /** Grubun kök kategori kodu; çipin simgesi bundan seçilir (prototip `grupIkon`). Yoksa fan simgesi. */
+  kod?: string
   href?: string
 }
 
@@ -121,6 +123,7 @@ function markaKategorileri(ad: string, gruplar: readonly KokGrubu[], eslesme?: R
     const eslesti = eslesme === undefined ? grup.turler.some((tur) => tur.seriler.some((seri) => seri.marka === ad)) : eslesme.get(grup.slug)?.has(ad) === true
     if (!eslesti) continue
     const kategori: MarkaKategorisi = { ad: grup.ad }
+    if (grup.kod !== undefined) kategori.kod = grup.kod
     // Hedef: grup sayfasında bu markaya süzülmüş "Tüm modeller" (MK-10; grup sayfası `?marka=<ad>` okur, listeye iner).
     if (grup.href !== undefined) kategori.href = `${grup.href}?marka=${encodeURIComponent(ad)}#k-modeller`
     kategoriler.push(kategori)

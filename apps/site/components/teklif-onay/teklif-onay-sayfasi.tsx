@@ -275,7 +275,6 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
               genel={ozetPara(g.toplamlar.genel)}
               surum={g.surum}
               gorulenToplam={g.toplamlar.araToplam}
-              haricToplam={para(g.toplamlar.araToplam)}
               paraBirimi={g.para}
               gecerlilik={gecerlilik}
               uyari={d.uyari}

@@ -379,7 +379,8 @@ function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: 
         )}
         <div
           // Kapalıyken satırlar DOM'da kalır (SEO; DS ModelList katlı kalıbıyla aynı), etkileşime kapalıdır.
-          style={{ display: acik ? 'flex' : 'none', flexDirection: 'column', gap: 'var(--bosluk-16)' }}
+          // URN-410: telefonda görünüm düğmesi ile liste arası 12 (prototip UrunTuru.dc satır 32 telefon dalı: gap bosluk-12); masaüstünde başlık-gövde 16 (satır 25).
+          style={{ display: acik ? 'flex' : 'none', flexDirection: 'column', gap: mobil ? 'var(--bosluk-12)' : 'var(--bosluk-16)' }}
           inert={!acik}
         >
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: mobil ? 'flex-end' : 'space-between', gap: 'var(--bosluk-12)' }}>
