@@ -25,6 +25,10 @@ const SATIR_STILI = {
 } as const
 const KUCUK_YAZI = { fontSize: 'var(--size-body-small)' } as const
 const SOLUK = { ...KUCUK_YAZI, color: 'hsl(var(--text-muted))' } as const
+/** Kapalı denetimler prototipin AÇIK rengini taşır (yazma kapalıyken de ekran prototiple aynı görünür; kapalılık ve "Henüz açık değil" ipucu aynı kalır; DS'in genel kapalı rengi değişmez): onay kutusu yazısı `--text-strong`, Sil bağlantısı ve Ekle düğmesi `--primary-navy` (panel kalıbı: 13,13,13 ve 28,74,89). */
+const ACIK_YAZI = { color: 'hsl(var(--text-strong))' } as const
+const ACIK_BAGLANTI = { color: 'hsl(var(--primary-navy))' } as const
+const ACIK_CERCEVELI = { color: 'hsl(var(--primary-navy))', border: '1.5px solid hsl(var(--primary-navy))', background: 'hsl(var(--surface-card))' } as const
 const GIZLI_YAZI = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' } as const
 
 /** Ekleme formundaki kod alanının yer tutucu anahtarı: birimde `st.bi-yeni-yer`, öbürlerinde `ol.yer-<tür>`. */
@@ -50,7 +54,7 @@ function Satir({ s, metin }: { s: SatirModeli; metin: OrtakMetni }): ReactNode {
         )}
       </span>
       {s.tamSayi === null ? null : (
-        <CheckboxField secili={s.tamSayi} disabled neden={HAD}>
+        <CheckboxField secili={s.tamSayi} disabled neden={HAD} style={ACIK_YAZI}>
           {M('st.bi-tam')}
         </CheckboxField>
       )}
@@ -73,14 +77,14 @@ function Satir({ s, metin }: { s: SatirModeli; metin: OrtakMetni }): ReactNode {
         </span>
       ) : (
         <>
-          <CheckboxField secili={s.pasif} disabled neden={HAD}>
+          <CheckboxField secili={s.pasif} disabled neden={HAD} style={ACIK_YAZI}>
             {M('ol.pasif')}
           </CheckboxField>
           {/* Prototip `silVar: !yerel && !K.toplam`: kullanımdaki satırda Sil HİÇ çizilmez (yalnız "{n} kayıtta kullanılıyor" yazısı kalır); kullanımsız satırda Sil çizilir, yazma kapalıyken devre dışıdır.
               `baglanti` düğmesi `title`'ı atar (DS: ✕ ipucu çıkmasın); ipucu sarmalayanda durur, neden ayrıca `aria-description` ile okunur. */}
           {kullanimda ? null : (
             <span data-ol-sil="" title={HAD}>
-              <Button tur="baglanti" disabled aria-disabled="true" aria-description={HAD}>
+              <Button tur="baglanti" disabled aria-disabled="true" aria-description={HAD} style={ACIK_BAGLANTI}>
                 {M('ol.sil')}
               </Button>
             </span>
@@ -104,7 +108,7 @@ function YeniForm({ tur, metin }: { tur: KartTuru; metin: OrtakMetni }): ReactNo
       <span title={HAD} style={{ flex: '1 1 var(--alan-sayi)', minWidth: 0 }}>
         <TextField etiket={M('ol.yeni-ad')} deger="" yerTutucu={M(`ol.yer-ad-${tur}`)} disabled />
       </span>
-      <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+      <Button tur="cerceveli" disabled aria-disabled="true" title={HAD} style={ACIK_CERCEVELI}>
         {M('st.bi-ekle')}
       </Button>
     </div>

@@ -190,6 +190,28 @@ describe('Ortak listeler sayfası: kabuk ve kartlar', () => {
     }
   })
 
+  it('kapalı denetimler prototipin açık rengini taşır (Pasif ve Tam sayı yazısı koyu, Sil ve Ekle teal) ama kapalı kalır; DS kapalı gri rengi satırda kalmaz', async () => {
+    await ac()
+    const siller = [...document.querySelectorAll<HTMLButtonElement>('[data-ol-sil] button')]
+    expect(siller.length).toBeGreaterThan(0)
+    for (const s of siller) {
+      expect(s.disabled).toBe(true)
+      expect(s.style.color).toBe('hsl(var(--primary-navy))')
+    }
+    const pasifler = [...document.querySelectorAll<HTMLLabelElement>('[data-ol-satir] label')].filter((l) => l.textContent === 'Pasif')
+    expect(pasifler.length).toBeGreaterThan(0)
+    for (const l of pasifler) {
+      expect(l.style.color).toBe('hsl(var(--text-strong))')
+      expect((l.querySelector('input') as HTMLInputElement).disabled).toBe(true)
+    }
+    const ekleler = [...document.querySelectorAll<HTMLButtonElement>('[data-ol-kart] button')].filter((b) => b.textContent?.includes('Ekle'))
+    expect(ekleler.length).toBeGreaterThan(0)
+    for (const b of ekleler) {
+      expect(b.disabled).toBe(true)
+      expect(b.style.color).toBe('hsl(var(--primary-navy))')
+    }
+  })
+
   it('ayar kalıbı kabı: ızgara `data-kalip="ayar"` içinde, en çok --ayar-sayfa (prototipte 1366 ve 1604 px 880 px tek sütun)', async () => {
     await ac({ saglayici: veriVar })
     const kap = document.querySelector('[data-kalip="ayar"]') as HTMLElement
