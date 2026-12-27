@@ -212,6 +212,20 @@ export interface ListeOrtak<T> {
    * (verilmezse tablo/kart gövdesi kalır).
    */
   ekGorunumler?: readonly ListeEkGorunumu[]
+  /**
+   * Araç satırının en sağı (TSR-304c yuva 2; prototip Teklifler `aracSag`: Grupla · Önizleme düğmeleri), Sütunlar düğmesinden sonra. Verilmezse hiçbir şey çizilmez. Telefonda çizilmez.
+   */
+  aracSag?: ReactNode
+  /**
+   * Tablonun SAĞINDA sabit panel (TSR-304c yuva 3; prototip Teklifler: iç genişlik >= 1008 ve tercih açıkken çizilen önizleme paneli). `DataTable.sagPanel`e geçer;
+   * yalnız tablo/kart gövdesinde (ek görünümde ve telefonda çizilmez). Koşulu (genişlik, tercih) çağıran verir: verilmezse çizilmez.
+   */
+  sagPanel?: ReactNode
+  /**
+   * Ek görünümün (Pano, Takvim) gövdesinin SOLUNDA süzgeç sütunu (TSR-304c yuva 7; prototip Teklifler: Pano da aynı sol paneli kullanır). `govdeYerine` gövdesi tablo
+   * gövdesiyle aynı ızgarada (`.vh-liste-yan`) sağ sütuna girer. Telefonda çizilmez. Verilmezse gövde tam genişlik (bugünkü).
+   */
+  ekGorunumSolPanel?: ReactNode
   /** Ek görünüm seçiliyken tablonun yerine çizilen gövde (`kip` = ek görünüm kimliği). */
   govdeYerine?: (kip: string) => ReactNode
 }
