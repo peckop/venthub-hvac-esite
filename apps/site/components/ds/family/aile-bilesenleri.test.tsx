@@ -57,10 +57,16 @@ describe('SeriesArticle', () => {
 describe('SoundCompare', () => {
   const KART = (b: string) => ({ baslik: b, satirlar: [{ ad: 'Lineo', deger: '37,9 dB(A)', oran: 0.47 }, { ad: 'Lineo Quiet', deger: '25,0 dB(A)', oran: 0.31, enSessiz: true }] })
 
-  it('OPS-965: değer sütunu yazı kadar geniştir (max-content); sabit 44 px sütun "39,4 dB(A)" yazısını kartın sağından taşırıyordu', () => {
-    const { container } = render(<SoundCompare kartlar={[KART('Ø100')]} />)
-    const satir = (container.querySelector('svg[role="img"]') as SVGElement).parentElement as HTMLElement
-    expect(satir.style.gridTemplateColumns).toBe('var(--kolon-mini) minmax(0, 1fr) max-content')
+  it('OPS-965: kartın bütün satırları TEK ızgarada (satır display: contents), değer sütunu max-content; farklı uzunlukta iki değer aynı sütunu paylaşır', () => {
+    const kart = { baslik: 'Ø100', satirlar: [{ ad: 'A', deger: '9,8 dB(A)', oran: 0.2 }, { ad: 'B', deger: '39,4 dB(A)', oran: 0.5 }] }
+    const { container } = render(<SoundCompare kartlar={[kart]} />)
+    const izgaralar = container.querySelectorAll('[data-al-sesfark-izgara]')
+    expect(izgaralar.length).toBe(1)
+    expect((izgaralar[0] as HTMLElement).style.gridTemplateColumns).toBe('var(--kolon-mini) minmax(0, 1fr) max-content')
+    const satirlar = Array.from(izgaralar[0]!.querySelectorAll('[data-al-sesfark-satir]')) as HTMLElement[]
+    expect(satirlar).toHaveLength(2)
+    for (const s of satirlar) expect(s.style.display).toBe('contents')
+    expect(satirlar.map((s) => s.querySelector('b')?.textContent)).toEqual(['9,8 dB(A)', '39,4 dB(A)'])
   })
 
   it('en çok iki kart; çubuk adı ve değeri erişilebilir etiketle gelir', () => {

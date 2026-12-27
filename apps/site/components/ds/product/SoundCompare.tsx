@@ -37,19 +37,23 @@ export function SoundCompare({ kartlar = [], style }: SoundCompareProps) {
       {liste.map((k) => (
         <div key={k.baslik} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', background: 'hsl(var(--surface-card))', border: '1px solid hsl(var(--border-row))', borderRadius: 'var(--bosluk-16)', padding: 'var(--bosluk-18) var(--bosluk-20)' }}>
           <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{k.baslik}</span>
-          {k.satirlar.map((s) => {
-            const w = Math.max(0, Math.min(1, Number.isFinite(s.oran) ? s.oran : 0)) * 100
-            return (
-              <div key={s.ad} style={{ display: 'grid', gridTemplateColumns: 'var(--kolon-mini) minmax(0, 1fr) max-content' /* OPS-965: değer sütunu yazı kadar (eskiden 44 px sabitti, "39,4 dB(A)" 21 px taşıyıp kartın sağından çıkıyordu); çubuk kalan yeri alır */, gap: 'var(--bosluk-10)', alignItems: 'center' }}>
-                <span style={{ fontSize: 'var(--size-caption)', fontWeight: 600 }}>{s.ad}</span>
-                <svg viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label={`${s.ad}: ${s.deger}`} style={{ width: '100%', height: 14, display: 'block' }}>
-                  <rect x="0" y="0" width="100" height="14" rx="7" fill="hsl(var(--surface-subtle))" />
-                  <rect x="0" y="0" width={w} height="14" rx="7" fill={s.enSessiz ? 'hsl(var(--primary-navy))' : 'hsl(var(--text-body))'} />
-                </svg>
-                <b style={{ fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }}>{s.deger}</b>
-              </div>
-            )
-          })}
+          {/* OPS-965: kartın bütün satırları TEK ızgarada (satır = display: contents); değer sütunu max-content, en uzun yazıya göre bir kez hesaplanır:
+              çubuk alanı her satırda eşit (oranlar karşılaştırılabilir) ve değerler aynı sol kenardan başlar. Eskiden sütun 44 px sabitti, "39,4 dB(A)" 21 px taşıyordu. */}
+          <div data-al-sesfark-izgara="" style={{ display: 'grid', gridTemplateColumns: 'var(--kolon-mini) minmax(0, 1fr) max-content', columnGap: 'var(--bosluk-10)', rowGap: 'var(--bosluk-12)', alignItems: 'center' }}>
+            {k.satirlar.map((s) => {
+              const w = Math.max(0, Math.min(1, Number.isFinite(s.oran) ? s.oran : 0)) * 100
+              return (
+                <div key={s.ad} data-al-sesfark-satir="" style={{ display: 'contents' }}>
+                  <span style={{ fontSize: 'var(--size-caption)', fontWeight: 600 }}>{s.ad}</span>
+                  <svg viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label={`${s.ad}: ${s.deger}`} style={{ width: '100%', height: 14, display: 'block' }}>
+                    <rect x="0" y="0" width="100" height="14" rx="7" fill="hsl(var(--surface-subtle))" />
+                    <rect x="0" y="0" width={w} height="14" rx="7" fill={s.enSessiz ? 'hsl(var(--primary-navy))' : 'hsl(var(--text-body))'} />
+                  </svg>
+                  <b style={{ fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }}>{s.deger}</b>
+                </div>
+              )
+            })}
+          </div>
         </div>
       ))}
     </div>
