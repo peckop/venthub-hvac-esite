@@ -263,6 +263,17 @@ describe('Kullanıcılar kalıbı seçenekleri (TSR-304b): panelYerlesimi, gorun
     expect(yok.container.querySelector('[data-lt-diger]')).toBeNull()
   })
 
+  it('sutunTelefonda: yeni görünümde telefonda da "Sütunlar" düğmesi çizilir; verilmeyince çizilmez (varsayılan değişmez)', () => {
+    genislik(375)
+    document.documentElement.dataset.gorsel = '2'
+    const yok = render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    expect(yok.container.querySelector('[data-lt-sutun]')).toBeNull()
+    cleanup()
+    const var1 = render(<IstemciListe {...ortak} kayitlar={uret(3)} sutunTelefonda />)
+    delete document.documentElement.dataset.gorsel
+    expect(var1.container.querySelector('[data-lt-sutun]')).not.toBeNull()
+  })
+
   it('telefonSayi="yok": telefonda "N kayıt" ne araç çubuğuna ne başlığa yazılır; varsayılan "goster" yazar; masaüstü alt çubuğu etkilenmez', () => {
     genislik(375)
     render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
