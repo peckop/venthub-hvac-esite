@@ -245,6 +245,10 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
         // Prototipte durum şeridi vardır ("{n} etkin"); telefonda kabuk bunu alt yazının altına taşır.
         durumMetni={durumMetni}
         durumYeri="baslik"
+        // TSR-304b (prototip Kullanıcılar): araç satırı süzgeç rayının yanında, Görünüm kaydet yok, telefonda sayı yazısı yok.
+        panelYerlesimi="rail-yanda"
+        gorunumKaydet={false}
+        telefonSayi="yok"
         suzgecBlokDuzeni={rayDuzeni}
         kapat={{
           disaAktar: 'Kalıbın tarayıcı menüsü dosyayı istemcide üretir ve admin_audit_log izini atlatırdı; İndir bloğu (rayda) sunucu eylemiyle iz yazarak indirir.',
