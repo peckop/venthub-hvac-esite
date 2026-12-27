@@ -243,6 +243,10 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'hf.h-firma',
   'hf.h-tckn',
   'hf.oldu',
+  'sy.d-refunded',
+  'sy.o-failed',
+  'sy.o-refunded',
+  'sy.o-partial_refunded',
   'hs.yonetim-paneli',
 ] as const
 
@@ -257,10 +261,6 @@ export const HESAP_EK_ANAHTARLAR = [
   'hesap.form.duzelt',
   'hesap.form.uzun',
   'hesap.adres.silindi',
-  'hesap.durum.para_iade',
-  'hesap.durum.odeme_alinamadi',
-  'hesap.durum.iade_edildi',
-  'hesap.durum.kismen_iade',
   'hesap.fatura.hata.ulke',
   'hesap.fatura.hata.tur_ad',
   'hesap.fatura.hata.vkn',

@@ -215,7 +215,7 @@ describe('eğri geometrisi', () => {
 })
 
 describe('karşılaştır gövdesi: telefonda üst boşluk (kabul turu A, +9 px)', () => {
-  const ilkCocuk = (c: HTMLElement) => c.querySelector('main > div')?.firstElementChild ?? null
+  const ilkCocuk = (c: HTMLElement) => c.querySelector('main > div > div')?.firstElementChild ?? null
 
   it('telefonda çizilmeyen şeridin sarmalayıcısı yok: ilk çocuk bölümün kendisi; masaüstünde sarmalayıcı kalır', () => {
     const tel = render(<KarsilastirGovdesi {...taban} mobil />)
@@ -228,12 +228,35 @@ describe('karşılaştır gövdesi: telefonda üst boşluk (kabul turu A, +9 px)
   it('KS-17: "Sırada ne var?" 1200 sütununa girmez, sayfa içeriği kadar tam genişliktedir (prototip x=40, 1286 px)', () => {
     const sonraki = { baslik: 'Sırada ne var?', durum: 'Durum', basaDon: 'Başa dön', satirBaslik: 'Satırlar', satirlar: [], eylemler: [{ ad: 'Teklif iste', href: '/tr/teklif-iste' }] }
     const { container } = render(<KarsilastirGovdesi {...taban} sonraki={sonraki} />)
-    const sarmal = container.querySelector('main > div')?.lastElementChild as HTMLElement | null
+    const sarmal = container.querySelector('main > div > div')?.lastElementChild as HTMLElement | null
     expect(sarmal?.textContent).toContain('Sırada ne var?')
     expect(sarmal?.style.maxWidth).toBe('')
     expect(sarmal?.style.width).toBe('100%')
     const bolum = container.querySelector('main section')
     expect((bolum as HTMLElement | null)?.style.maxWidth).toBe('1200px')
+  })
+})
+
+describe('karşılaştır gövdesi: ölçü kuralları (URN-410 ek, prototip Karsilastir.dc.html:19)', () => {
+  it('1604: kök kutu `--icerik-max` ile ortalanır (1509 yerine 1440, x=74)', () => {
+    const { container } = render(<KarsilastirGovdesi {...taban} />)
+    const kutu = container.querySelector('main > div')
+    expect(kutu?.className).toContain('mx-auto')
+    expect(kutu?.className).toContain('max-w-icerik')
+  })
+
+  it('masaüstünde şerit sarmalayıcısı sonrası bölüm 20 px (kapak-ust) aşağıdadır: kök boşluk 22, sarmalayıcı alt payı -2', () => {
+    const { container } = render(<KarsilastirGovdesi {...taban} />)
+    const sarmal = container.querySelector('main > div > div')?.firstElementChild as HTMLElement | null
+    expect(sarmal?.style.marginBottom).toBe('calc(var(--kapak-ust) - var(--bosluk-22))')
+  })
+
+  it('telefonda kökün alt dolgusu 26 px (altbilgi ↔ prototip 624 ↔ 650), masaüstünde 44', () => {
+    const tel = render(<KarsilastirGovdesi {...taban} mobil />)
+    expect((tel.container.querySelector('main > div > div') as HTMLElement | null)?.style.paddingBottom).toBe('var(--bosluk-26)')
+    cleanup()
+    const masa = render(<KarsilastirGovdesi {...taban} />)
+    expect((masa.container.querySelector('main > div > div') as HTMLElement | null)?.style.paddingBottom).toBe('var(--bosluk-44)')
   })
 })
 

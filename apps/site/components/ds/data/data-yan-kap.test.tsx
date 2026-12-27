@@ -32,13 +32,31 @@ describe('DataTable süzgeç sütunu (ALT-476)', () => {
     expect(container.querySelector('.vh-liste-yan')).toBeNull()
   })
 
-  it('dolu süzgeç sütunu ızgarada solda ve ızgaranın doğrudan çocuğudur (prototip gibi tabloya kırpılır), tablo sağ sütunda', () => {
+  it('dolu süzgeç sütunu ızgarada solda, display:contents sarmalayıcıda durur (`.vh-liste-yan>.vh-rail` kırpma seçicisi eşleşmez, ray içeriği kadar uzar; prototip sc-host), tablo sağ sütunda', () => {
     const { container } = render(<DataTable etiket="Liste" sutunlar={SUTUNLAR} satirlar={SATIRLAR} solPanel={<FilterRail bloklar={DOLU} etiket="Süzgeç" />} />)
     const yan = container.querySelector('.vh-liste-yan')
     expect(yan).not.toBeNull()
-    expect(yan?.querySelector(':scope > aside.vh-rail')).not.toBeNull()
+    const sarmal = yan?.querySelector(':scope > [data-yan-ray]') as HTMLElement
+    expect(sarmal.style.display).toBe('contents')
+    expect(sarmal.querySelector(':scope > aside.vh-rail')).not.toBeNull()
+    expect(yan?.querySelector(':scope > aside.vh-rail')).toBeNull()
     expect(yan?.querySelector('[data-ray-kap]')).toBeNull()
     expect(yan?.querySelector(':scope > .vh-liste-yan-ic table')).not.toBeNull()
+  })
+
+  it('ust yuvası tablo sütununda tablodan hemen önce çizilir (rayla aynı ızgara satırı); ray yoksa tablonun üstünde sarmalayıcısız', () => {
+    const yuva = <div data-yuva="">araç</div>
+    const var1 = render(<DataTable etiket="Liste" sutunlar={SUTUNLAR} satirlar={SATIRLAR} ust={yuva} solPanel={<FilterRail bloklar={DOLU} etiket="Süzgeç" />} />)
+    const ic = var1.container.querySelector('.vh-liste-yan > .vh-liste-yan-ic') as HTMLElement
+    expect(ic.firstElementChild?.hasAttribute('data-yuva')).toBe(true)
+    expect(ic.querySelector('table')).not.toBeNull()
+    cleanup()
+    const yok = render(<DataTable etiket="Liste" sutunlar={SUTUNLAR} satirlar={SATIRLAR} ust={yuva} />)
+    expect(yok.container.querySelector('.vh-liste-yan')).toBeNull()
+    expect(yok.container.querySelector('[data-yuva]')).not.toBeNull()
+    cleanup()
+    const verilmedi = render(<DataTable etiket="Liste" sutunlar={SUTUNLAR} satirlar={SATIRLAR} solPanel={<FilterRail bloklar={DOLU} etiket="Süzgeç" />} />)
+    expect(verilmedi.container.querySelector('[data-yuva]')).toBeNull()
   })
 
   it('telefonda (mobil kart listesi) süzgeç sütunu listenin yanında/üstünde çizilir; boşsa çizilmez', () => {
