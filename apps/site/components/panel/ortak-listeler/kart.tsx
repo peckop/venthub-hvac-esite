@@ -28,7 +28,7 @@ const SOLUK = { ...KUCUK_YAZI, color: 'hsl(var(--text-muted))' } as const
 /** Kapalı denetimler prototipin AÇIK rengini taşır (yazma kapalıyken de ekran prototiple aynı görünür; kapalılık ve "Henüz açık değil" ipucu aynı kalır; DS'in genel kapalı rengi değişmez): onay kutusu yazısı `--text-strong`, Sil bağlantısı ve Ekle düğmesi `--primary-navy` (panel kalıbı: 13,13,13 ve 28,74,89). */
 const ACIK_YAZI = { color: 'hsl(var(--text-strong))' } as const
 const ACIK_BAGLANTI = { color: 'hsl(var(--primary-navy))' } as const
-const ACIK_CERCEVELI = { color: 'hsl(var(--primary-navy))', border: '1.5px solid hsl(var(--primary-navy))', background: 'hsl(var(--surface-card))' } as const
+export const ACIK_CERCEVELI = { color: 'hsl(var(--primary-navy))', border: '1.5px solid hsl(var(--primary-navy))', background: 'hsl(var(--surface-card))' } as const
 const GIZLI_YAZI = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' } as const
 
 /** Ekleme formundaki kod alanının yer tutucu anahtarı: birimde `st.bi-yeni-yer`, öbürlerinde `ol.yer-<tür>`. */

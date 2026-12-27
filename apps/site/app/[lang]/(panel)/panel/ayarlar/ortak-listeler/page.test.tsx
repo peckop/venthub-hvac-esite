@@ -204,6 +204,12 @@ describe('Ortak listeler sayfası: kabuk ve kartlar', () => {
       expect(l.style.color).toBe('hsl(var(--text-strong))')
       expect((l.querySelector('input') as HTMLInputElement).disabled).toBe(true)
     }
+    const indir = [...document.querySelectorAll<HTMLButtonElement>('[data-ol-yedek] button')].filter((b) => /indir/i.test(b.textContent ?? ''))
+    expect(indir.length).toBeGreaterThan(0)
+    for (const b of indir) {
+      expect(b.disabled).toBe(true)
+      expect(b.style.color).toBe('hsl(var(--primary-navy))')
+    }
     const ekleler = [...document.querySelectorAll<HTMLButtonElement>('[data-ol-kart] button')].filter((b) => b.textContent?.includes('Ekle'))
     expect(ekleler.length).toBeGreaterThan(0)
     for (const b of ekleler) {

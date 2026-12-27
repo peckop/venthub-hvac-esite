@@ -8,6 +8,7 @@ import { FileField } from '@/components/ds/form/FileField'
 import { Card } from '@/components/ds/surface/Card'
 import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import type { OrtakMetni } from '@/lib/panel/ortak-listeler/metin'
+import { ACIK_CERCEVELI } from './kart'
 
 /**
  * Ayar yedeği kartı (URN-413 B; şartname OL-22, prototip `PanelOrtakListe` ve `ortak-liste-mantik.js` yedek bölümü). Tam genişlik kart: başlık `ol.yd-baslik`, açıklama
@@ -61,7 +62,7 @@ export function YedekKarti({ metin, yetkiMetni }: { metin: OrtakMetni; yetkiMetn
                 {M('ol.yd-baslik')}
               </h3>
               <EylemKarti yazi={M('bk.yd-indir')}>
-                <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+                <Button tur="cerceveli" disabled aria-disabled="true" title={HAD} style={ACIK_CERCEVELI}>
                   {M('ol.yd-indir')}
                 </Button>
               </EylemKarti>
@@ -76,7 +77,7 @@ export function YedekKarti({ metin, yetkiMetni }: { metin: OrtakMetni; yetkiMetn
               <SectionHeading id="ol-yedek-baslik" seviye={3} baslik={M('ol.yd-baslik')} />
               <p style={GOVDE_YAZISI}>{M('ol.yd-ac')}</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--bosluk-12)' }}>
-                <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+                <Button tur="cerceveli" disabled aria-disabled="true" title={HAD} style={ACIK_CERCEVELI}>
                   {M('ol.yd-indir')}
                 </Button>
                 <fieldset disabled title={HAD} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
