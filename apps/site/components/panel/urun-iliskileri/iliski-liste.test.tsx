@@ -93,6 +93,18 @@ describe('IliskiListe', () => {
     expect((document.querySelector('[data-liste-ust-satir]') as HTMLElement).style.marginBottom).toBe('calc(-1 * var(--bosluk-4))')
   })
 
+  it('ÜI-12: açılışta sıralı sütunun (Ürün, artan) oku başlıkta görünür; adresteki sıra okunu değiştirir', () => {
+    ac()
+    const baslik = (): HTMLElement => screen.getAllByRole('columnheader').find((h) => (h.textContent ?? '').startsWith('Ürün')) as HTMLElement
+    expect(baslik().textContent).toContain('↑')
+    expect(screen.getAllByRole('columnheader').filter((h) => /[↑↓]/.test(h.textContent ?? ''))).toHaveLength(1)
+    cleanup()
+    ac({ sorgu: 'lk-o=iliski%3Aazalan' })
+    const tur = screen.getAllByRole('columnheader').find((h) => (h.textContent ?? '').startsWith('İlişki') && !(h.textContent ?? '').startsWith('İlişkili')) as HTMLElement
+    expect(tur.textContent).toContain('↓')
+    expect(screen.getAllByRole('columnheader').filter((h) => /[↑↓]/.test(h.textContent ?? ''))).toHaveLength(1)
+  })
+
   it('UI-3: veri yoksa süzgeç bloğu çizilmez (ne İlişki ne Ürün)', () => {
     ac({ durum: 'bos', satirlar: [], sayimlarYok: true })
     expect(screen.queryByRole('region', { name: 'İlişki' })).toBeNull()
