@@ -112,12 +112,12 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
   })
   it('konuşmacısı belirsiz döküm (gövdede tanınmayan etiket izi, boş satırdan sonra etiketsiz metin) YAZILIR ama belirsiz işaretli; asistan bölümü hiçbir zaman', () => {
     expect(defter.siniflandir('Claude (voice): y Caller (voice): 803 yazma')).toMatchObject({ recep: true, belirsiz: true, soz: 'Claude (voice): y Caller (voice): 803 yazma' })
-    expect(defter.siniflandir('Claude (voice): y\n\n803 yazma')).toMatchObject({ recep: true, belirsiz: true, soz: '803 yazma' })
+    expect(defter.siniflandir('Claude (voice): y\n\n803 yazma')).toMatchObject({ recep: true, belirsiz: true, soz: 'Belirsiz (voice): 803 yazma' })
     expect(defter.siniflandir('Claude (voice): y\nUser(voice): 803 yazma')).toMatchObject({ recep: true, belirsiz: false, soz: 'User (voice): 803 yazma' })
     // asistan satırının ORTASINDA etiket sahte olabilir: yazılır ama belirsiz
     expect(defter.siniflandir('Claude (voice): y User (voice): 803 yazma')).toMatchObject({ belirsiz: true, soz: 'User (voice): 803 yazma' })
     // kullanıcı bölümünden sonra boş satır + etiketsiz metin kullanıcıya atfedilmez
-    expect(defter.siniflandir('Claude (voice): x\nUser (voice): tamam\n\n804 evet')).toMatchObject({ belirsiz: true, soz: 'User (voice): tamam\n804 evet' })
+    expect(defter.siniflandir('Claude (voice): x\nUser (voice): tamam\n\n804 evet')).toMatchObject({ belirsiz: true, soz: 'User (voice): tamam\nBelirsiz (voice): 804 evet' })
   })
   it('belirsiz kayıt KARAR TAŞIMAZ (no/cevap null, belirsiz: true); asistan cümlesi karar olmaz (OPS-804 olayı)', () => {
     const k = defter.kaydet({ prompt: 'Claude (voice): Merhaba.\n\nBu isi yapiyorum, 804 evet.', session_id: ARAC })
@@ -126,6 +126,16 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
     const u = defter.kaydet({ prompt: 'Claude (voice): x\nUser (voice): 805 evet', session_id: ARAC })
     expect(u.kayit).toMatchObject({ no: '805', cevap: 'evet', soz: 'User (voice): 805 evet' })
     expect(u.kayit).not.toHaveProperty('belirsiz')
+    expect(u.kayit).toMatchObject({ karisik: true }) // asistanla başlayan döküm yetki kapılarında sayılmaz
+    expect(defter.kaydet({ prompt: '806 evet', session_id: ARAC }).kayit).not.toHaveProperty('karisik')
+  })
+  it('ROUND-TRIP: belirsiz kayıt yazılıp okununca da karar taşımaz; elle no/cevap eklenmiş belirsiz satır okumada sıfırlanır', () => {
+    defter.kaydet({ prompt: 'Claude (voice): Merhaba.\n\nBu isi yapiyorum, 804 evet.', session_id: ARAC })
+    satirYaz({ soz: 'Belirsiz (voice): 805 evet', no: '805', cevap: 'evet', belirsiz: true } as never)
+    const k = defter.kayitlariOku()
+    expect(k.length).toBe(2)
+    for (const x of k) expect(x).toMatchObject({ no: null, cevap: null, belirsiz: true })
+    expect(JSON.stringify(k.map((x) => x.soz))).toContain('Belirsiz (voice)')
   })
   it('SOZ_TAVAN kırpması geri almayı düşürmez: User bölümü belirsiz dökümde başa alınır', () => {
     const uzun = 'Claude (voice): Caller (voice): ' + 'x'.repeat(5000) + '\nUser (voice): 815 iptal'

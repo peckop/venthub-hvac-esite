@@ -124,7 +124,7 @@ function siniflandir(prompt) {
   // yazılır (geri alma kaybolmasın); asistan satırları çıkarılır, etiketler kalır (sesli işareti ledger'da görünür kalsın).
   if (/^claude\s*\(voice\)\s*:/i.test(m)) {
     const u = kullaniciSesliKismi(m)
-    return u === null ? { recep: false, soz: '', sebep: 'ajan-sesli' } : { recep: true, soz: u.soz, belirsiz: u.belirsiz, sebep: 'recep' }
+    return u === null ? { recep: false, soz: '', sebep: 'ajan-sesli' } : { recep: true, soz: u.soz, belirsiz: u.belirsiz, karisik: true, sebep: 'recep' }
   }
   return { recep: true, soz: m, sebep: 'recep' }
 }
@@ -171,10 +171,10 @@ function kullaniciSesliKismi(m) {
       if (SESLI_IZI.test(ilk)) { belirsiz = true; sonra.push('Claude (voice):' + ilk.replace(/\s+$/, '')) }
     } else if (p.govde.trim()) {
       belirsiz = true
-      sonra.push(p.govde.trim())
+      sonra.push('Belirsiz (voice): ' + p.govde.trim()) // sesli izi kalsın: yetki kapıları (SESLI_IZ) onay adayı saymasın
       return
     }
-    if (kalan) { belirsiz = true; sonra.push(kalan) }
+    if (kalan) { belirsiz = true; sonra.push('Belirsiz (voice): ' + kalan) }
   })
   if (!kullanici && !belirsiz) return null
   return { soz: [...once, ...sonra].join('\n').trim(), belirsiz }
@@ -284,6 +284,7 @@ function kaydet(girdi, secenek = {}) {
       soz,
       ...(kirpildi ? { kirpildi: true } : {}),
       ...(s.belirsiz ? { belirsiz: true } : {}),
+      ...(s.karisik ? { karisik: true } : {}), // asistanla başlayan döküm: yetki kapıları (sozVarMi) sayılmaz
     }
     // KORUMA 3: aynı sid + aynı söz TEKRAR_MS içinde ikinci kez yazılmaz (aynı mesajı altı kez kaydeden test artığı).
     const simdi = secenek.simdi || Date.now()
@@ -325,13 +326,18 @@ function gecerliKayit(k) {
  */
 function temizKayit(o) {
   if (!gecerliKayit(o)) return null
+  if (o.belirsiz === true) {
+    const { nolar: _n, ...geri } = o
+    return { ...geri, no: null, cevap: null } // belirsiz işaretli satır hiçbir koşulda karar taşımaz
+  }
   if (!/claude\s*\(\s*voice\s*\)\s*:/i.test(o.soz)) return o
   const s = siniflandir(o.soz)
   if (!s.recep) return null
   const soz = maskele(s.soz)
-  const k = s.belirsiz ? [] : kararlar(soz)
+  const belirsiz = o.belirsiz === true || s.belirsiz === true // bayrak YAPIŞKAN: yazılmış belirsiz işareti okumada düşmez
+  const k = belirsiz ? [] : kararlar(soz)
   const { no: _no, cevap: _cevap, nolar: _nolar, belirsiz: _b, ...geri } = o
-  return { ...geri, soz, no: k.length ? k[0].no : null, cevap: k.length ? k[0].cevap : null, ...(k.length > 1 ? { nolar: k.map((x) => x.no) } : {}), ...(s.belirsiz ? { belirsiz: true } : {}) }
+  return { ...geri, karisik: true, soz, no: k.length ? k[0].no : null, cevap: k.length ? k[0].cevap : null, ...(k.length > 1 ? { nolar: k.map((x) => x.no) } : {}), ...(belirsiz ? { belirsiz: true } : {}) }
 }
 
 /** Defterin son OKUMA_BAYT baytından kayıtları okur; bozuk ve geçersiz (sahte) satır atlanır. */
@@ -574,6 +580,7 @@ function gorunur(g) {
       const kim = k.pencere || k.rol || 'bilinmiyor'
       if (rol === 'OPS') {
         const kar = k.no ? ` · karar ${k.no} ${k.cevap || ''}`.trimEnd() : ''
+        if (k.belirsiz) return `KONUŞMACISI BELİRSİZ SESLİ KAYIT (onay sayılmaz, Recep sözü diye okuma): ${kim} ${saat(k.ts)} · "${tekSatir(k.soz)}"`
         return `RECEP SÖZÜ (defter, yeni): ${kim} ${saat(k.ts)}${kar} · "${tekSatir(k.soz)}"`
       }
       return `OPS'TA VERİLEN KARAR (defter): ${saat(k.ts)} · ${k.no} ${k.cevap || ''} · "${tekSatir(k.soz)}"`.replace(/\s+·/g, ' ·')

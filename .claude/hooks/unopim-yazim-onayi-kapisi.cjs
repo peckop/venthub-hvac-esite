@@ -91,7 +91,7 @@ function sozVarMi(mesaj, kayitlar, simdi) {
   for (const k of kayitlar) {
     const ts = Date.parse(k.ts)
     if (!Number.isFinite(ts) || simdi - ts > PENCERE || ts > simdi + 60000) continue
-    if (k.belirsiz) continue // ARC-420: konuşmacısı belirsiz sesli döküm onay sayılmaz
+    if (k.belirsiz || k.karisik) continue // ARC-420: konuşmacısı belirsiz ya da asistanla başlayan (sahte etiket riski) sesli döküm onay sayılmaz; geri alma defterde görünür kalır
     const soz = katla(k.soz)
     // Çıplak anma yetmez: söz olumlu olmalı, olumsuzlama taşımamalı ("UnoPIM'e dokunma" onay değildir).
     const olumlu = SOZ_OLUMLU.test(soz) && !SOZ_OLUMSUZ.test(soz.replace(SOZ_ISIM, ' '))
