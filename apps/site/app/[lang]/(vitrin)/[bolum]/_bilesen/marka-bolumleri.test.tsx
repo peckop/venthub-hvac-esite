@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { MarkaSayfasi } from '@/lib/katalog/sayfa/marka'
-import { MarkaSayfasiGovdesi } from './marka-bolumleri'
+import type { MarkaKarti, MarkaSayfasi } from '@/lib/katalog/sayfa/marka'
+import { MarkaListesi, MarkaSayfasiGovdesi } from './marka-bolumleri'
 import { MarkaTanitimi } from './marka-tanitim'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }))
@@ -59,6 +59,36 @@ const P = {
   paragraf: [{ m: 'Kuruluş öyküsü', k: ['https://www.ornek.com/a'] }],
   kilometre: [],
 }
+
+/** URN-410: marka kartındaki kategori çipinin simgesi grubun kendi simgesidir (prototip Markalar.dc `KT.grupIkon`); önceden her çipte aynı "ağaç" simgesi çiziliyordu. */
+describe('MarkaListesi çip simgeleri (URN-410)', () => {
+  const kart = (kategoriler: MarkaKarti['kategoriler']): MarkaKarti => ({ slug: 'vortice', ad: 'Vortice', urunVar: true, gorseller: [], kategoriler })
+
+  it('her çip kendi grubunun simgesini 20 px img olarak taşır; kodsuz grup fan simgesi', () => {
+    const { container } = render(
+      <MarkaListesi
+        dil="tr"
+        kartlar={[
+          kart([
+            { ad: 'Konut', kod: 'konut' },
+            { ad: 'Isı Geri Kazanım', kod: 'igk' },
+            { ad: 'Nem Alma', kod: 'dehumidifiers' },
+            { ad: 'Hava Perdeleri', kod: 'perde' },
+            { ad: 'Kodsuz' },
+          ]),
+        ]}
+      />,
+    )
+    const simgeler = [...container.querySelectorAll('img[width="20"]')].map((i) => i.getAttribute('src') ?? '')
+    expect(simgeler).toHaveLength(5)
+    expect(simgeler[0]).toMatch(/venthub-kat-fan-24-lacivert[^/]*\.svg$/)
+    expect(simgeler[1]).toMatch(/venthub-kat-isi-geri-kazanim-24-lacivert[^/]*\.svg$/)
+    expect(simgeler[2]).toMatch(/venthub-kat-hava-sartlandirma-24-lacivert[^/]*\.svg$/)
+    expect(simgeler[3]).toMatch(/venthub-kat-hava-perdesi-24-lacivert[^/]*\.svg$/)
+    expect(simgeler[4]).toMatch(/venthub-kat-fan-24-lacivert[^/]*\.svg$/)
+    expect(container.querySelector('li svg')).toBeNull()
+  })
+})
 
 describe('MarkaTanitimi Kaynaklar (MRK-31)', () => {
   it('"Kaynaklar · N" prototipteki gibi KAPALI gelir ve düğmeyle açılıp kapanır', () => {
