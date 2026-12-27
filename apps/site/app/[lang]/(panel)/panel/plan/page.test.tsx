@@ -59,10 +59,12 @@ describe('planlanan sayfaların dizini', () => {
     expect(hrefler.length).toBeGreaterThan(0)
     expect([...hrefler].sort()).toEqual([...beklenen].sort())
     expect(hrefler).not.toContain('/tr/panel/plan/talepler')
-    // TSR-285: dokuz yeni menü maddesi dizinde (menü sırasıyla modülünün altında).
-    for (const kimlik of ['firsatlar', 'c-takip', 'mu-odeme-kosul', 'mu-esles-kural', 'st-ek-maliyet', 'sa-cerceve', 'ay-eposta', 'ay-onay-kural', 'ay-ortak']) {
+    // TSR-285: yeni menü maddeleri dizinde (menü sırasıyla modülünün altında). `ay-ortak` URN-413 B ile KURULDU: gerçek sayfası var, dizinde ve iskelette yoktur.
+    for (const kimlik of ['firsatlar', 'c-takip', 'mu-odeme-kosul', 'mu-esles-kural', 'st-ek-maliyet', 'sa-cerceve', 'ay-eposta', 'ay-onay-kural']) {
       expect(hrefler, kimlik).toContain(`/tr/panel/plan/${kimlik}`)
     }
+    expect(hrefler).not.toContain('/tr/panel/plan/ay-ortak')
+    expect(hrefler).not.toContain('/tr/panel/plan/k-birim')
   })
 
   it('bütün maddesi kurulu olan ya da boş modül çizilmez; Mağaza yalnız kurulmamış maddeleriyle görünür', async () => {

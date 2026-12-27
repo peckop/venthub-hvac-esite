@@ -283,7 +283,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                   {aksesuarVar ? <AileSecimBolumu id="k-aksesuar" baslik={m.aksesuarlar} dugumler={aksesuarDugumleri} alt={detay.map((d) => d.kayit?.aksesuar?.kaynak)} /> : null}
                   {kiyasSatirlari.length === 0 ? null : (
                     <Bolum id="k-serikiyas" baslik={s['ds.seri-kiyas']} alt={s['ds.seri-kiyas-not']}>
-                      <AileTablosu davranis="ac" kolonlar={kiyasKolonlari} satirlar={kiyasSatirlari} not={s['ds.seri-kiyas-not']} kartIci dil={dil} />
+                      <AileTablosu davranis="sec" seciliEtiket={s['ds.secili']} kolonlar={kiyasKolonlari} satirlar={kiyasSatirlari} not={s['ds.seri-kiyas-not']} kartIci dil={dil} />
                     </Bolum>
                   )}
                   {sssVar && icerik !== null ? (
