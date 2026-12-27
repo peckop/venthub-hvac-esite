@@ -98,15 +98,6 @@ export const DUZELTMELER = {
     dayanak: 'Yazma yolu açık değilken söz verilmez; OPS isteği 25.12.2026',
     kart: 'TSR-263',
   },
-  // ALT-479: prototip artık `sy.oldu-kupon`u "{k} kaydedildi." diye taşıyor (kupon kodu yer tutucusu); kupon ekranı (`kuponlar/metin-dilden.ts`) bu
-  // anahtarı düz metin olarak veriyor ve {k}'yi doldurmuyor, ekranda "{k} kaydedildi." çıkardı. Çağıran yer tutucuyu doldurana (Satış) dek önceki metin korunur.
-  'sy.oldu-kupon': {
-    kaynak: { tr: '{k} kaydedildi.', en: '{k} saved.' },
-    deger: { tr: 'Kupon kaydedildi.', en: 'Coupon saved.' },
-    yasak: { tr: ['{k}'], en: ['{k}'] },
-    dayanak: 'Çağıran yer tutucuyu doldurmuyor (app/[lang]/(panel)/panel/kuponlar/metin-dilden.ts:106); görünen metin değişmesin diye korundu',
-    kart: 'ALT-479',
-  },
 } as const satisfies Readonly<Record<string, SozlukDuzeltmesi>>
 
 export type DuzeltmeAnahtari = keyof typeof DUZELTMELER

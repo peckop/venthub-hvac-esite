@@ -135,6 +135,8 @@ export function KuponYeni({ eylem, metin, mobil = false }: { eylem?: KuponYeniEy
   const [hata, setHata] = useState<YazmaHatasi | null>(null)
   const [bekliyor, setBekliyor] = useState(false)
   const [basari, setBasari] = useState(false)
+  // Başarı satırındaki `{k}` yer tutucusu: kaydedilen kupon kodu (kırpılmış).
+  const [kaydedilenKod, setKaydedilenKod] = useState('')
   // Çift tıklamanın ikinci çağrısı state güncellenmeden gelir; eşzamanlı koruma ref ile.
   const surer = useRef(false)
 
@@ -171,6 +173,7 @@ export function KuponYeni({ eylem, metin, mobil = false }: { eylem?: KuponYeniEy
       const sonuc = await eylem(form, nedenSonuc.neden ?? neden)
       if (sonuc.ok) {
         setAcik(false)
+        setKaydedilenKod(form.kod.trim())
         setBasari(true)
         router.refresh()
       } else if (sonuc.hata.kod === 'kod-var') {
@@ -200,7 +203,7 @@ export function KuponYeni({ eylem, metin, mobil = false }: { eylem?: KuponYeniEy
       </Button>
       {basari ? (
         <p role="status" style={{ margin: 0 }}>
-          {metin.kuponKaydedildi}
+          {metin.kuponKaydedildi.replace('{k}', kaydedilenKod)}
         </p>
       ) : null}
       <Panel
