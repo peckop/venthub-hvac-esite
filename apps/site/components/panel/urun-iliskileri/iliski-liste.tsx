@@ -110,6 +110,7 @@ export function IliskiListe(p: IliskiListeProps) {
       ray={{ henuzAcik: M('pu.henuz-acik-degil'), grupAdaylari: [{ id: SUZGEC_URUN, ad: M('pi.c-urun') }, { id: SUZGEC_ILISKI, ad: M('pk.il-tur') }] }}
       suzgecHepsiSayili
       aracAraligi="dar"
+      durumKabukta
       // Telefonda kayıt sayısı alt yazının altında solda (prototip PanelShell `durum`).
       durumYeri="baslik"
       kapat={{ disaAktar: 'Sunucu kipinde dosya yalnız iz yazan dışa aktarma yuvasından verilir (ALT-476); bu ekranda yuva yok', gorunum: 'Prototipte (PanelUrunIliski.dc.html) Tablo/Kart anahtarı yok' }}

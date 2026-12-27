@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { DurumCubuguBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { LISTE_ANAHTARLARI, LISTE_ONEKLERI } from '@/components/panel/liste/metin'
 import { sozluk } from '@/i18n'
 import { ILISKI_ANAHTARLARI } from '@/lib/panel/urun-iliskileri/metin'
@@ -34,11 +35,13 @@ const ham = (kaynak: string, hedef: string, tur: IliskiTuru): IliskiSatiri => ({
 })
 const VERI = [ham('FAN-1', 'KLP-2', 'zorunlu'), ham('FAN-1', 'KMD-3', 'aksesuar'), ham('FAN-9', 'FAN-1', 'uyumsuz')]
 
-function ac(ek: { durum?: IliskiListeDurumu; satirlar?: readonly IliskiSatiri[]; sorgu?: string; dil?: 'tr' | 'en'; sayimlarYok?: boolean } = {}) {
+const yazDurum = vi.fn()
+
+function ac(ek: { durum?: IliskiListeDurumu; satirlar?: readonly IliskiSatiri[]; sorgu?: string; dil?: 'tr' | 'en'; sayimlarYok?: boolean; durumMetni?: string; kabukYaz?: (m: string) => void } = {}) {
   const dil = ek.dil ?? 'tr'
   const veri = ek.satirlar ?? VERI
   const satirlar: IliskiListeSatiri[] = adresliSatirlar(veri, dil)
-  render(
+  const liste = (
     <IliskiListe
       durum={ek.durum ?? 'tamam'}
       satirlar={satirlar}
@@ -50,14 +53,17 @@ function ac(ek: { durum?: IliskiListeDurumu; satirlar?: readonly IliskiSatiri[];
       urunSecenekleri={urunSecenekleri(veri, dil)}
       dil={dil}
       metin={metin(dil)}
-    />,
+      durumMetni={ek.durumMetni}
+    />
   )
+  render(ek.kabukYaz === undefined ? liste : <DurumCubuguBaglam.Provider value={{ yaz: ek.kabukYaz }}>{liste}</DurumCubuguBaglam.Provider>)
 }
 
 afterEach(() => {
   cleanup()
   yonlendir.push.mockReset()
   yonlendir.replace.mockReset()
+  yazDurum.mockReset()
 })
 
 describe('IliskiListe', () => {
@@ -128,6 +134,15 @@ describe('IliskiListe', () => {
     const tur = screen.getAllByRole('columnheader').find((h) => (h.textContent ?? '').startsWith('İlişki') && !(h.textContent ?? '').startsWith('İlişkili')) as HTMLElement
     expect(tur.textContent).toContain('↓')
     expect(screen.getAllByRole('columnheader').filter((h) => /[↑↓]/.test(h.textContent ?? ''))).toHaveLength(1)
+  })
+
+  it('ÜI-13: alt durum satırı kabuğun durum çubuğuna yazılır (liste kendi şeridini çizmez); kabuk yoksa şerit listede kalır', () => {
+    ac({ durumMetni: '3 ilişki · 2 ürün', kabukYaz: yazDurum })
+    expect(yazDurum).toHaveBeenCalledWith('3 ilişki · 2 ürün')
+    expect(document.querySelector('[data-liste-durum]')).toBeNull()
+    cleanup()
+    ac({ durumMetni: '3 ilişki · 2 ürün' })
+    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('3 ilişki · 2 ürün')
   })
 
   it('UI-3: veri yoksa süzgeç bloğu çizilmez (ne İlişki ne Ürün)', () => {
