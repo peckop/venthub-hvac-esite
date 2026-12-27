@@ -24,6 +24,7 @@ export const TALEP_ANAHTARLARI = [
   // çekmece
   'tl.baslik-talep', 'tl.o-kaynak', 'tl.o-tarih', 'tl.o-kisi', 'tl.o-iletisim', 'tl.o-proje', 'tl.o-prj-durum', 'tl.o-kanal', 'tl.o-zaman',
   'tl.o-uygulama', 'tl.o-ihtiyac', 'tl.o-not', 'tl.o-red', 'tl.urunler', 'tl.urun-yok', 'tl.cevir', 'tl.reddet',
+  'tl.o-izin', 'tl.izin-var', 'tl.izin-yok', 'tl.cari',
   'tf.zaman-hemen', 'tf.zaman-1ay', 'tf.zaman-3ay', 'tf.zaman-belirsiz',
   'ds.teklif-evet-proje-var', 'ds.teklif-mevcut-binada-degisiklik', 'ds.teklif-henuz-proje-yok',
   'ds.teklif-cok-sessiz-olmali', 'ds.teklif-normal', 'ds.teklif-onemli-degil', 'ds.teklif-bilmiyorum',

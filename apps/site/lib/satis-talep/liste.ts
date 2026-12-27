@@ -52,6 +52,8 @@ export interface TalepKaydi {
   redNedeni: string | null
   olusturma: string
   urunler: readonly TalepUrunu[]
+  /** Kampanya (pazarlama) izni verilmiş mi; çekmecede "Var" / "Yok". */
+  izin: boolean
 }
 
 const nesneMi = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -101,6 +103,7 @@ export function talepKaydi(s: TalepSatiri): TalepKaydi {
     redNedeni: s.red_nedeni,
     olusturma: s.created_at,
     urunler: urunKalemleri(s.urunler),
+    izin: s.pazarlama_izni === true,
   }
 }
 
