@@ -5,11 +5,11 @@
  "aciklama": "KTL-377: ölçü harfine basınca çizim üstünde gösterilen yer. (1) vortice-vort-quadro-evo: sekiz harfin sekizi de \"veri yok\"tu; çizimden ölçüldü (A, B, C, D, ØE, ØF, G, H; ilk sıra ana yer, 2. ve 3. sıradaki aynı harfler etiketEk). (2) vortice-ca-we-d: E harfi \"çizimde yok\" işaretliydi, çizimin alt planında ⌀E etiketi var, yeri eklendi. Diğer kolon alanları ve çizimler canlıdaki gibi kalır; canlı kolon beklenen_eski ile birebir aynı değilse hiçbir şey yazılmaz. 23 çizimde taranan öteki \"çizimde yok\" harfler (NIMUS 25 harf, Quadro M/N/O, SEAT S, K+F, I (LG90), JET I ve G’, Vario I B ve delik çapı, CA MD E RF B, E ATEX C, PLATT I, ısı geri kazanım K, Lineo N, CMS ØZ1) çizimde gerçekten yazılı olmadığı için değişmedi.",
  "kaynak_dosyalar": [
   {
-   "yol": "C:/Users/alize/AppData/Local/Temp/claude/s/226402635623/scratchpad/k377img/quadro-evo-s16.png",
+   "yol": "https://medya.venthub.com.tr/olcu/quadro-evo-s16.png",
    "sha256": "a8553c58ff849993ac70edea5ed6420fd37564c7656c505d3dea9feeac9c8a7e"
   },
   {
-   "yol": "C:/Users/alize/AppData/Local/Temp/claude/s/226402635623/scratchpad/k377img/vortice-ca-we-d-s76.png",
+   "yol": "https://medya.venthub.com.tr/olcu/vortice-ca-we-d-s76.png",
    "sha256": "c9491037c114a607c9f6d3c0d038715d71b789f4f042991cee9bcf6cfa81c68c"
   }
  ],
