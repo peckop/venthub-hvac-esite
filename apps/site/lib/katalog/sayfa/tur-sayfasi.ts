@@ -315,7 +315,12 @@ export function suzgecGruplari(
   const seriGrubu: TurSuzgecGrubu = {
     id: SUZGEC.seri,
     baslik: etiket.seri,
-    secenekler: seriler.map((s) => ({ deger: s.slug, ad: s.ad, n: seriSayilari.get(s.slug) ?? 0 })).filter((o) => o.n > 0),
+    // Sıra prototip `KT.secenek(modeller, 'seri')`: süzgeç değerine (seri adres parçası) göre `localeCompare(…, 'tr')`, görünen ada ya da model sayısına göre değil
+    // (Banyo fanları: Ariett, K, Notus, Punto…; URN-410 ölçümü: site model sayısı sırasıyla çiziyordu).
+    secenekler: seriler
+      .map((s) => ({ deger: s.slug, ad: s.ad, n: seriSayilari.get(s.slug) ?? 0 }))
+      .filter((o) => o.n > 0)
+      .sort((a, b) => a.deger.localeCompare(b.deger, 'tr')),
   }
   const capHarita = say(SUZGEC.cap)
   const capGrubu: TurSuzgecGrubu = {

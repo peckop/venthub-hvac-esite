@@ -509,6 +509,32 @@ describe('DataTable', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('sabit düzende bütün sütunlar genişlikliyse esnek %100 almaz; artan yer seçim sütunu dahil oransal dağılır (prototip: esneksiz)', () => {
+    const tam: DataTableSutun[] = [
+      { id: 'no', ad: 'No', esnek: true, genislik: 'var(--tablo-ilk)' },
+      { id: 'durum', ad: 'Durum', genislik: 'var(--sutun-rozet)' },
+      { id: 'tutar', ad: 'Tutar', hiza: 'sag', genislik: 'var(--sutun-kisa)' },
+    ]
+    const { container } = render(<DataTable etiket="Teklifler" sutunlar={tam} satirlar={SATIRLAR_DT} secili={[]} onSecili={() => {}} metin={METIN_DT} />)
+    const tablo = screen.getByRole('table', { name: 'Teklifler' }) as HTMLTableElement
+    expect(tablo.style.tableLayout).toBe('fixed')
+    const basliklar = Array.from(container.querySelectorAll('thead th')) as HTMLElement[]
+    expect(basliklar.map((th) => th.style.width)).toEqual(['var(--hedef-min)', 'var(--tablo-ilk)', 'var(--sutun-rozet)', 'var(--sutun-kisa)'])
+    // Prototip seçim th'si içerik-kutusu: genişlik 36 + dolgu = 44,4 taban; sabit düzende artan pay buna göre dağılır (Talepler 70,8 / 85,6).
+    expect(basliklar[0]?.style.boxSizing).toBe('content-box')
+  })
+
+  it('genişliksiz sütun varsa esnek sütun %100 kalır (kısmi genişlikli çağıranlar değişmez)', () => {
+    const kismi: DataTableSutun[] = [
+      { id: 'no', ad: 'No', esnek: true, genislik: 'var(--tablo-ilk)' },
+      { id: 'durum', ad: 'Durum', genislik: 'var(--sutun-rozet)' },
+      { id: 'tutar', ad: 'Tutar', hiza: 'sag' },
+    ]
+    const { container } = render(<DataTable etiket="Teklifler" sutunlar={kismi} satirlar={SATIRLAR_DT} secili={[]} onSecili={() => {}} metin={METIN_DT} />)
+    const basliklar = Array.from(container.querySelectorAll('thead th')) as HTMLElement[]
+    expect(basliklar[1]?.style.width).toBe('100%')
+  })
+
   it('eksik sözlük anahtarı ⟦anahtar⟧ çizer; sözlük hiç yokken boş yazı', () => {
     const { rerender } = render(<DataTable etiket="Teklifler" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} secili={[]} onSecili={() => {}} metin={{ 'dt.sutunlar': 'Sütunlar' }} />)
     expect(screen.getByRole('checkbox', { name: '⟦dt.hepsini-sec⟧' })).toBeTruthy()

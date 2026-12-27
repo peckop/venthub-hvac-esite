@@ -185,8 +185,9 @@ sonra **yalnız bağlantı + kod yolu dışında** geçerlidir. Değişmezler (p
   kilit sırası her yolda önce teklif, sonra belirteç; gönderim sayısı ve aralığı sınırlı;
   doğrulama fonksiyonu yanlış kodda hata fırlatmaz (RAISE sayacı geri sarardı), sonuç döner. Kullanılan kod satırı silinir. Sayısal sınırlar
   (kod ömrü 10 dk, yanlış eşiği 5, gönderim en çok 5, aralık 60 sn) `teklif_kabul_sinir` içindedir ve **öneridir**; resmi dayanağı yoktur.
-- **Tutar KDV HARİÇtir:** `total_amount` KDV hariç toplamdır (`stamp_quote_published`). Ekran ve kanıt "KDV hariç toplam" der; 409 bu tutarla
-  karşılaştırılır. KDV'li tutarın kabulünün hukuki geçerliliğini MEVZUAT doğrulayacak; doğrulanmazsa KDV yayımda dondurulur (A seçeneği).
+- **Tutar KDV HARİÇtir:** `total_amount` KDV hariç toplamdır (`stamp_quote_published`). Kanıt KDV hariç toplamı yazar; ekranda tutar yalnız toplamlar
+  bölümünde ("Ara toplam") görünür, kabul formunda ayrıca yazılmaz (prototip; STS-144). Kabul açılmadan önce MEVZUAT tutarın formda ayrıca
+  yazılmasını isterse ÖNCE prototipe eklenir, sonra siteye. 409 bu tutarla karşılaştırılır (iletide "güncel KDV hariç toplam" yazar). KDV'li tutarın kabulünün hukuki geçerliliğini MEVZUAT doğrulayacak; doğrulanmazsa KDV yayımda dondurulur (A seçeneği).
 - **`buyer_kind` (tuketici/ticari)** NULLABLE eklenir; şart yayıma DEĞİL hesapsız kabule konur (NULL ise kabul reddedilir). Yayım şartı ayrı migration.
 - **Yüksek tutar ek teyit eşiği: DEĞER KARAR BEKLİYOR.** Kod `firma_ayar('teklif')` içindeki `kabul_ek_teyit_esigi` ve
   `kabul_ek_teyit_para_birimi` anahtarlarını okur; tanımsızsa ya da para birimi uyuşmuyorsa FAIL-CLOSED: kabul `beklemede` kalır (teklif
