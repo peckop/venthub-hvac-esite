@@ -125,7 +125,6 @@ export const trEk = {
   'ses.etiket-lp-mesafe': '{ad} · Lp {m} m',
   'ses.hucre-mesafe': '{v} ({m} m)',
   'ses.baslik-mesafe': '{m} m · dB(A)',
-  'ses.oda-satiri': 'Katalog değeri',
   'ses.deger-notu-mesafe': 'Değerler üretici kataloğundan alınmıştır; ses basıncı {m} m uzaklıkta verilmiştir.',
   'ses.fark-alt-mesafe': '{cap} · {m} m',
   // Model sayfası kabul farkları (URN-281, MD-14/22/51): kapak çap çipi, garanti kaynağı doğrulanana kadar boş değer, belge isteği bağlantısı.
@@ -464,7 +463,6 @@ export const enEk = {
   'ses.etiket-lp-mesafe': '{ad} · Lp {m} m',
   'ses.hucre-mesafe': '{v} ({m} m)',
   'ses.baslik-mesafe': '{m} m · dB(A)',
-  'ses.oda-satiri': 'Catalogue value',
   'ses.deger-notu-mesafe': "Values are taken from the manufacturer's catalogue; the sound pressure is given at {m} m.",
   'ses.fark-alt-mesafe': '{cap} · {m} m',
   'md.cap-cip': 'Ø {n} mm',
