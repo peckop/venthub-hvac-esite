@@ -12,7 +12,8 @@
 /* STS-142 (TASARIM kararı): prototip `[data-kalip]` GRİ paleti, YALNIZ bu sayfanın kökünde. `styles/tokens/kalip.css` ortak dosyadır ve hiçbir yerde global içe
  * alınmaz (45 KB'lık `.vh-kalip` ve bileşen kuralları sızardı); 19 değişken buraya kopyalandı. Kopya ile kaynağın eşitliğini `teklif-onay-kapsam.test.tsx` sınar
  * (ad ve değer): kalip.css değişirse bu blok da değişmek zorundadır. */
-[data-teklif-onay] {
+[data-teklif-onay],
+[data-teklif-onay-zemin] {
   --primary-navy: 195 52% 23%;
   --action-terracotta: 18 85% 56%;
   --action-terracotta-deep: 18 85% 43%;
@@ -32,6 +33,16 @@
   --accent-air-green-deep: 141 68% 21%;
   --durum-sari: 37 65% 47%;
   --durum-kirmizi: 358 63% 38%;
+}
+
+/* STS-144: sayfa zemini. Prototip `html, body` ve `.vh-kalip` zeminini `--surface-page` (açık gri) ile boyar; sitede zemin verilmediği için beyaz görünüyordu.
+ * Dış sarmalayıcı (rota grubu düzeni) ekranın tamamını, ana kök de kendi alanını boyar; ikisi aynı jetonu kullanır (yeni jeton yok). */
+[data-teklif-onay-zemin] {
+  min-height: 100vh;
+  background-color: hsl(var(--surface-page));
+}
+[data-teklif-onay] {
+  background-color: hsl(var(--surface-page));
 }
 
 /* STS-142: bu sayfaya özgü düğmeler (prototip pt-tek-turuncu-btn / pt-ikincil-dugme; ortak DS Button değişmez): 44 px, 14 px, 700, tam genişlik. */
@@ -107,11 +118,9 @@
   --to-dolgu-5: calc(var(--bosluk-4) + var(--cizgi-ince));
 }
 
-/* Prototip dolgusu: üst 8, yanlar 12, alt 14 (pt-onay-cerceve). */
+/* Prototip dolgusu: üst 8, yanlar 12, alt 14 (pt-onay-cerceve). STS-144: prototip çerçevesi tüm genişliği kullanır (1604'te içerik ~1580); `--icerik-max` sınırı ve ortalama kaldırıldı. */
 [data-teklif-onay] .to-cerceve {
   width: 100%;
-  max-width: var(--icerik-max);
-  margin: 0 auto;
   padding: var(--bosluk-8) var(--bosluk-12) var(--bosluk-14);
   box-sizing: border-box;
 }
