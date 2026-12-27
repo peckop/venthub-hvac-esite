@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogAileTam, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
 import type { AileIcerik } from './aile-icerik'
-import { seriModelFotosu, seriModelSirala, seriOzeti, seriSayfasi, seriSesGruplari, seriSesModelleri, seriSuzgecleri, kategoriYolu, SERI_BELIRTILMEMIS, type SeriYukleyicileri } from './seri-sayfasi'
+import { seriModelFotosu, seriModelSirala, seriOlcuAraligi, seriOzeti, seriSayfasi, seriSesGruplari, seriSesModelleri, seriSuzgecleri, kategoriYolu, SERI_BELIRTILMEMIS, type SeriYukleyicileri } from './seri-sayfasi'
 
 /**
  * Seri sayfası içeriği (TSR-150 SR): sahte olan yalnız DB satırları; adres çözümü (rota tablosu), ad biçimi ve sayım GERÇEKTİR. Beklenen
@@ -697,5 +697,14 @@ describe('seri ses tablosu: emiş değeri (URN-377 KTL-314)', () => {
 
   it('ses_lp_dba boş kademe, emişi olsa da satıra girmez (sorgu da bu satırı getirmez; mevcut kural)', () => {
     expect(kur([kademe(1, null, { emis: 38.1 })])).toEqual([])
+  })
+})
+
+describe('seriOlcuAraligi (URN-410)', () => {
+  const m = (debi: number | null, ses: number | null, cap: number | null) => ({ olcu: { debi, ses, cap } })
+  it('her ölçünün tüm modeller üzerindeki alt-üst değeri; hiçbir modelde değeri olmayan ölçü null', () => {
+    expect(seriOlcuAraligi([m(200, 37.9, 100), m(2740, 62.2, 315), m(800, null, 150)])).toEqual({ cap: { alt: 100, ust: 315 }, debi: { alt: 200, ust: 2740 }, ses: { alt: 37.9, ust: 62.2 } })
+    expect(seriOlcuAraligi([m(null, null, null)])).toEqual({ cap: null, debi: null, ses: null })
+    expect(seriOlcuAraligi([])).toEqual({ cap: null, debi: null, ses: null })
   })
 })

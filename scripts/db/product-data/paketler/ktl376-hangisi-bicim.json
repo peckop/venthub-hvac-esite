@@ -1,0 +1,1094 @@
+{
+ "paket": "ktl376-hangisi-bicim",
+ "onay_no": "964",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-376: seri sayfası \"Hangisi bana göre?\" (seri_kaydi.hangisi) metinleri. Canlı ile prototip 82 seride TR ve EN karşılaştırıldı; yalnız biçimi farklı (sayı çokluğu aynı) 17 serideki 45 metin prototipin cümlesine çevrilir. Sayı farkı çıkmadı. Öğe sayısı farklı olan vortice-heatmaster-f400 pakete GİRMEZ. Diğer alanlar (kaynakSayfa vb.) canlıdaki gibi kalır.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-avens-isi-geri-kazanim.json",
+   "sha256": "e14adc50f50586b79df297f65ed51abd91c0b29dbb7637e1439b8fff2f28a715"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-seat-serisi.json",
+   "sha256": "2faeba340c738a8d8c00f6e367c222cf6fefdf38db6221861bca99a51180d04c"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-ariett.json",
+   "sha256": "585af435049a1ac34b90100fafde7e1e4d2ebce476e1a503f430af0b20e833df"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-ca-es.json",
+   "sha256": "2f22787cdb5b6a5f277cd1d2163653826dc2bba5903f2bd98a31a232ddde0093"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-ca-v0.json",
+   "sha256": "4c04e3a6f5f8e98536cc00abfdfab963707c9d3c016c69e55edf4975184c984a"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-hava-perdesi.json",
+   "sha256": "5dc983ae1cb6fd4588d117c3cc225a9e0bff1759d6dcfbfafe63d786ff56d010"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-isi-geri-kazanim.json",
+   "sha256": "6ff3cdc166f20fd3e2d4a4546d27b1047ab72efc872ee3839daccdc6c77d8b53"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-jet-r-f400.json",
+   "sha256": "1dd4b89bb39cdc7dc93a8033cb402cdef17913213f552d12e60a28bca6c00b0f"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-lineo-es.json",
+   "sha256": "125239e6e361a770218a176ec724da3092f3ef3ec9cdab1a418d468ecb212d5d"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-lineo-quiet-es.json",
+   "sha256": "5acbb9cb72cbd10dd17eef68d75b3b31f7008aa15921a82a67214b12a0af29d5"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-mpc-ed.json",
+   "sha256": "10d59224c220f3afc9d213121e916da1eecef766fccc85925195aa32e6b439e5"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-punto.json",
+   "sha256": "011a2538845ad4a3600b71416568100312a5dbb78e39978474616c20de819d9c"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-qbk-he-comfort.json",
+   "sha256": "33346bc16c4af8f150ed21de6b815f2dd937e6c749c8d31d36a37d1b9a5ee481"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-torrette-tr-ed.json",
+   "sha256": "67f8be4373c3e7234995be07403dc5024d8722ac367795b2b1f168af0a2f1b9a"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-vort-nordik-hvls.json",
+   "sha256": "09fb4d96bea22cbf634646d2d6bd468e8b2e249824b82c7a5063ff0fc7ccee93"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vort-press.json",
+   "sha256": "fd8d9d265c44cf5f2af638b74935fe58e678467a763a805c2769851978a06fe8"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vorticel-e.json",
+   "sha256": "6fe20452d3823a293730042c5777dbe21663f45726b5296313f661c7fb97bd71"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.seri_kaydi.hangisi": {
+   "tur": "nesne"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.seri_kaydi.hangisi": 17
+ },
+ "beklenen_hedef": 17,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "avens-isi-geri-kazanim",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "AVENS 750",
+      "tr": "AVENS 750"
+     },
+     "ne": {
+      "en": "750 m³/h fresh and exhaust air; external static pressure 150 Pa; 2 × 135 W, 2,600 rpm; 54 kg. The sheet gives heat exchanger efficiency of 39%.",
+      "tr": "750 m³/h taze ve egzoz havası; cihaz dışı statik basınç 150 Pa; 2 × 135 W, 2 600 d/dk; 54 kg. Föyde eşanjör verimi %39."
+     }
+    },
+    {
+     "ad": {
+      "en": "AVENS 1000",
+      "tr": "AVENS 1000"
+     },
+     "ne": {
+      "en": "1,000 m³/h; external static pressure 180 Pa; 2 × 250 W, 2,650 rpm. The sheet gives heat exchanger efficiency of 55%.",
+      "tr": "1 000 m³/h; cihaz dışı statik basınç 180 Pa; 2 × 250 W, 2 650 d/dk. Föyde eşanjör verimi %55."
+     }
+    },
+    {
+     "ad": {
+      "en": "AVENS 2000",
+      "tr": "AVENS 2000"
+     },
+     "ne": {
+      "en": "2,000 m³/h; 2 × 400 W, 1,400 rpm; 94 kg; casing 1,240 × 1,075 × 500 mm, spigots 300 × 300 mm. The sheet gives heat exchanger efficiency of 42%.",
+      "tr": "2 000 m³/h; 2 × 400 W, 1 400 d/dk; 94 kg; gövde 1 240 × 1 075 × 500 mm, ağızlar 300 × 300 mm. Föyde eşanjör verimi %42."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "AVENS 750",
+      "tr": "AVENS 750"
+     },
+     "ne": {
+      "en": "750 m³/h fresh and exhaust air; external static pressure 150 Pa; 2 × 135 W, 2,600 rpm; 54 kg. The sheet gives heat exchanger efficiency of 39%.",
+      "tr": "750 m³/h taze ve egzoz havası; cihaz dışı statik basınç 150 Pa; 2 × 135 W, 2 600 d/dk; 54 kg. Eşanjör verimi föye göre %39'dur."
+     }
+    },
+    {
+     "ad": {
+      "en": "AVENS 1000",
+      "tr": "AVENS 1000"
+     },
+     "ne": {
+      "en": "1,000 m³/h; external static pressure 180 Pa; 2 × 250 W, 2,650 rpm. The sheet gives heat exchanger efficiency of 55%.",
+      "tr": "1 000 m³/h; cihaz dışı statik basınç 180 Pa; 2 × 250 W, 2 650 d/dk. Eşanjör verimi föye göre %55'tir."
+     }
+    },
+    {
+     "ad": {
+      "en": "AVENS 2000",
+      "tr": "AVENS 2000"
+     },
+     "ne": {
+      "en": "2,000 m³/h; 2 × 400 W, 1,400 rpm; 94 kg; casing 1,240 × 1,075 × 500 mm, spigots 300 × 300 mm. The sheet gives heat exchanger efficiency of 42%.",
+      "tr": "2 000 m³/h; 2 × 400 W, 1 400 d/dk; 94 kg; gövde 1 240 × 1 075 × 500 mm, ağızlar 300 × 300 mm. Eşanjör verimi föye göre %42'dir."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-avens-isi-geri-kazanim.json, avens-isi-geri-kazanim.hangisi (yalnız biçim farkı olan 3 metin; sayılar aynı)",
+   "alinti": "750 m³/h taze ve egzoz havası; cihaz dışı statik basınç 150 Pa; 2 × 135 W, 2 600 d/dk; 54 kg. Eşanjör verimi föye göre %39'dur."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "seat-serisi",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "Asynchronous AC",
+      "tr": "Asenkron AC"
+     },
+     "ne": {
+      "en": "Single or three phase, IP55; IE3 class motor from 0.75 kW up, the motor sits outside the airflow.",
+      "tr": "Tek ya da üç faz, IP55; 0,75 kW ve üstünde IE3 sınıfı motor, motor hava akışının dışındadır."
+     }
+    },
+    {
+     "ad": {
+      "en": "ATEX",
+      "tr": "ATEX"
+     },
+     "ne": {
+      "en": "IE3 asynchronous ATEX Zone 2, Category 3 GAS T4 motor; antistatic (CIP) polypropylene option. For Zone 2 only.",
+      "tr": "IE3 asenkron ATEX Zone 2, Kategori 3 GAZ T4 motor; antistatik (CIP) polipropilen seçeneği. Yalnız Zone 2 içindir."
+     }
+    },
+    {
+     "ad": {
+      "en": "EC",
+      "tr": "EC"
+     },
+     "ne": {
+      "en": "Electronically communicated synchronous EC motor; IP65 on single phase, IP55 on three phase.",
+      "tr": "Elektronik haberleşmeli senkron EC motor; tek fazda IP65, üç fazda IP55."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "Asynchronous AC",
+      "tr": "Asenkron AC"
+     },
+     "ne": {
+      "en": "The motor is single or three phase with IP55 protection. From 0.75 kW up the motor is IE3 class and sits outside the airflow.",
+      "tr": "Motor tek ya da üç fazlıdır, koruma sınıfı IP55'tir. 0,75 kW ve üstünde motor IE3 sınıfıdır ve hava akışının dışında durur."
+     }
+    },
+    {
+     "ad": {
+      "en": "ATEX",
+      "tr": "ATEX"
+     },
+     "ne": {
+      "en": "The motor is an IE3 asynchronous ATEX Zone 2, Category 3 GAS T4 motor; an antistatic (CIP) polypropylene option is available. This version is for Zone 2 only.",
+      "tr": "Motor IE3 sınıfı, asenkron, ATEX Zone 2, Kategori 3 GAZ T4 motordur; antistatik (CIP) polipropilen seçeneği vardır. Bu sürüm yalnız Zone 2 içindir."
+     }
+    },
+    {
+     "ad": {
+      "en": "EC",
+      "tr": "EC"
+     },
+     "ne": {
+      "en": "The motor is an electronically commutated synchronous EC motor; protection is IP65 on single phase and IP55 on three phase.",
+      "tr": "Motor elektronik komütasyonlu senkron EC motordur; koruma sınıfı tek fazda IP65, üç fazda IP55'tir."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-seat-serisi.json, seat-serisi.hangisi (yalnız biçim farkı olan 6 metin; sayılar aynı)",
+   "alinti": "Motor tek ya da üç fazlıdır, koruma sınıfı IP55'tir. 0,75 kW ve üstünde motor IE3 sınıfıdır ve hava akışının dışında durur."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ariett",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "ARIETT · wall or ceiling",
+      "tr": "ARIETT · duvar ya da tavan"
+     },
+     "ne": {
+      "en": "ARIETT LL (11313) and LL T (11966): 18 W, 70 m³/h, 118 Pa, 40 dB(A); weight 1.5 kg. T: switch-off delay set at installation, 3–20 min.",
+      "tr": "ARIETT LL (11313) ve LL T (11966): 18 W, 70 m³/h, 118 Pa, 40 dB(A); ağırlık 1,5 kg. T: kapanma süresi montajda 3–20 dk."
+     }
+    },
+    {
+     "ad": {
+      "en": "ARIETT HABITAT · continuous operation",
+      "tr": "ARIETT HABITAT · sürekli çalışma"
+     },
+     "ne": {
+      "en": "HABITAT LL 15/30 (12000): 5–8 W, 20–43 m³/h; HABITAT LL 20/75 (12001): 6–25 W, 27–85 m³/h; two-speed motor, defined by the catalogue as optimised for continuous 24/7 ventilation.",
+      "tr": "HABITAT LL 15/30 (12000): 5–8 W, 20–43 m³/h; HABITAT LL 20/75 (12001): 6–25 W, 27–85 m³/h; iki hızlı motor, katalog 7/24 sürekli havalandırma için en uygun olarak tanımlar."
+     }
+    },
+    {
+     "ad": {
+      "en": "ARIETT I · flush mounting",
+      "tr": "ARIETT I · gömme"
+     },
+     "ne": {
+      "en": "ARIETT LL I (12010) and LL I T (12011): 19 W; 80 m³/h with rear outlet, 70 m³/h with side outlet; 108 Pa, 40 dB(A); weight 1.9 kg.",
+      "tr": "ARIETT LL I (12010) ve LL I T (12011): 19 W; arka çıkışta 80 m³/h, yan çıkışta 70 m³/h; 108 Pa, 40 dB(A); ağırlık 1,9 kg."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "ARIETT · wall or ceiling",
+      "tr": "ARIETT · duvar ya da tavan"
+     },
+     "ne": {
+      "en": "ARIETT LL (11313) and LL T (11966) draw 18 W and deliver 70 m³/h and 118 Pa at 40 dB(A). They weigh 1.5 kg. On the T version the switch-off delay is set at installation, 3–20 min.",
+      "tr": "ARIETT LL (11313) ve LL T (11966) 18 W çeker; 70 m³/h ve 118 Pa verir, ses 40 dB(A)'dır. Ağırlık 1,5 kg'dır. T sürümünde kapanma gecikmesi montajda 3–20 dk arasında ayarlanır."
+     }
+    },
+    {
+     "ad": {
+      "en": "ARIETT HABITAT · continuous operation",
+      "tr": "ARIETT HABITAT · sürekli çalışma"
+     },
+     "ne": {
+      "en": "HABITAT LL 15/30 (12000) draws 5–8 W and delivers 20–43 m³/h; HABITAT LL 20/75 (12001) draws 6–25 W and delivers 27–85 m³/h. The two-speed motor is optimised for continuous 24/7 ventilation.",
+      "tr": "HABITAT LL 15/30 (12000) 5–8 W çeker ve 20–43 m³/h verir; HABITAT LL 20/75 (12001) 6–25 W çeker ve 27–85 m³/h verir. İki hızlı motoru 7/24 sürekli havalandırma için optimize edilmiştir."
+     }
+    },
+    {
+     "ad": {
+      "en": "ARIETT I · flush mounting",
+      "tr": "ARIETT I · gömme"
+     },
+     "ne": {
+      "en": "ARIETT LL I (12010) and LL I T (12011) draw 19 W and deliver 80 m³/h with the rear outlet and 70 m³/h with the side outlet. Pressure is 108 Pa, sound 40 dB(A) and weight 1.9 kg.",
+      "tr": "ARIETT LL I (12010) ve LL I T (12011) 19 W çeker; arka çıkışta 80 m³/h, yan çıkışta 70 m³/h verir. Basınç 108 Pa, ses 40 dB(A), ağırlık 1,9 kg'dır."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-ariett.json, vortice-ariett.hangisi (yalnız biçim farkı olan 6 metin; sayılar aynı)",
+   "alinti": "ARIETT LL (11313) ve LL T (11966) 18 W çeker; 70 m³/h ve 118 Pa verir, ses 40 dB(A)'dır. Ağırlık 1,5 kg'dır. T sürümünde kapanma gecikmesi montajda 3–20 dk arasında ayarlanır."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-es",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "Small diameter · Ø100–Ø150 Q",
+      "tr": "Küçük çap · Ø100–Ø150 Q"
+     },
+     "ne": {
+      "en": "CA 100 ES (16200), CA 125 ES (16201), CA 150 Q ES (16202): 80 W at maximum speed, 385–560 m³/h, 441–510 Pa; weight 2.6–2.7 kg.",
+      "tr": "CA 100 ES (16200), CA 125 ES (16201), CA 150 Q ES (16202): en yüksek hızda 80 W, 385–560 m³/h, 441–510 Pa; ağırlık 2,6–2,7 kg."
+     }
+    },
+    {
+     "ad": {
+      "en": "Medium diameter · Ø150–Ø200",
+      "tr": "Orta çap · Ø150–Ø200"
+     },
+     "ne": {
+      "en": "CA 150 ES (16203), CA 160 ES (16204), CA 200 ES (16205): 120 W at maximum speed, 800–1140 m³/h, 490 Pa; weight 4.5–4.6 kg.",
+      "tr": "CA 150 ES (16203), CA 160 ES (16204), CA 200 ES (16205): en yüksek hızda 120 W, 800–1140 m³/h, 490 Pa; ağırlık 4,5–4,6 kg."
+     }
+    },
+    {
+     "ad": {
+      "en": "Large diameter · Ø250–Ø315",
+      "tr": "Büyük çap · Ø250–Ø315"
+     },
+     "ne": {
+      "en": "CA 250 ES (16206), CA 315 ES (16207): 140 and 160 W at maximum speed, 1300–1600 m³/h, 588–608 Pa; sound pressure 39.7–40.1 dB(A).",
+      "tr": "CA 250 ES (16206), CA 315 ES (16207): en yüksek hızda 140 ve 160 W, 1300–1600 m³/h, 588–608 Pa; ses basıncı 39,7–40,1 dB(A)."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "Small diameter · Ø100–Ø150 Q",
+      "tr": "Küçük çap · Ø100–Ø150 Q"
+     },
+     "ne": {
+      "en": "CA 100 ES (16200), CA 125 ES (16201) and CA 150 Q ES (16202) draw 80 W at maximum speed and deliver 385–560 m³/h and 441–510 Pa. They weigh 2.6–2.7 kg.",
+      "tr": "CA 100 ES (16200), CA 125 ES (16201) ve CA 150 Q ES (16202) en yüksek hızda 80 W çeker; 385–560 m³/h ve 441–510 Pa verir. Ağırlıkları 2,6–2,7 kg'dır."
+     }
+    },
+    {
+     "ad": {
+      "en": "Medium diameter · Ø150–Ø200",
+      "tr": "Orta çap · Ø150–Ø200"
+     },
+     "ne": {
+      "en": "CA 150 ES (16203), CA 160 ES (16204) and CA 200 ES (16205) draw 120 W at maximum speed and deliver 800–1140 m³/h and 490 Pa. They weigh 4.5–4.6 kg.",
+      "tr": "CA 150 ES (16203), CA 160 ES (16204) ve CA 200 ES (16205) en yüksek hızda 120 W çeker; 800–1140 m³/h ve 490 Pa verir. Ağırlıkları 4,5–4,6 kg'dır."
+     }
+    },
+    {
+     "ad": {
+      "en": "Large diameter · Ø250–Ø315",
+      "tr": "Büyük çap · Ø250–Ø315"
+     },
+     "ne": {
+      "en": "CA 250 ES (16206) and CA 315 ES (16207) draw 140 and 160 W at maximum speed and deliver 1300–1600 m³/h and 588–608 Pa. Sound pressure is 39.7–40.1 dB(A).",
+      "tr": "CA 250 ES (16206) ve CA 315 ES (16207) en yüksek hızda 140 ve 160 W çeker; 1300–1600 m³/h ve 588–608 Pa verir. Ses basıncı 39,7–40,1 dB(A)'dır."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-ca-es.json, vortice-ca-es.hangisi (yalnız biçim farkı olan 6 metin; sayılar aynı)",
+   "alinti": "CA 100 ES (16200), CA 125 ES (16201) ve CA 150 Q ES (16202) en yüksek hızda 80 W çeker; 385–560 m³/h ve 441–510 Pa verir. Ağırlıkları 2,6–2,7 kg'dır."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-v0",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "EU compliant · ErP 2018",
+      "tr": "AB uyumlu · ErP 2018"
+     },
+     "ne": {
+      "en": "CA 100 V0 D (16008), 125 (16018), 150 (16028), 200 Q (16035), 200 E (16038), 250 E (16039), 315 E (16041), 315 SE (16090): 3-speed; SE single-speed.",
+      "tr": "CA 100 V0 D (16008), 125 (16018), 150 (16028), 200 Q (16035), 200 E (16038), 250 E (16039), 315 E (16041), 315 SE (16090): 3 hızlı; SE tek hızlı."
+     }
+    },
+    {
+     "ad": {
+      "en": "Extra-EU market only",
+      "tr": "Yalnız AB dışı pazar"
+     },
+     "ne": {
+      "en": "CA 100 V0 D* (16034), 125 (16044), 150 (16054): 2-speed; CA 200 V0 Q* (16064): single-speed. The catalogue marks them as not compliant with ErP 2018.",
+      "tr": "CA 100 V0 D* (16034), 125 (16044), 150 (16054): 2 hızlı; CA 200 V0 Q* (16064): tek hızlı. Katalog bunları ErP 2018 ile uyumsuz olarak işaretler."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "EU compliant · ErP 2018",
+      "tr": "AB uyumlu · ErP 2018"
+     },
+     "ne": {
+      "en": "CA 100 V0 D (16008), 125 (16018), 150 (16028), 200 Q (16035), 200 E (16038), 250 E (16039), 315 E (16041), 315 SE (16090): 3-speed; SE single-speed.",
+      "tr": "CA 100 V0 D (16008), 125 (16018), 150 (16028), 200 Q (16035), 200 E (16038), 250 E (16039), 315 E (16041), 315 SE (16090): 3 hızlı; SE tek hızlı."
+     }
+    },
+    {
+     "ad": {
+      "en": "Extra-EU market only",
+      "tr": "Yalnız AB dışı pazar"
+     },
+     "ne": {
+      "en": "CA 100 V0 D* (16034), 125 (16044), 150 (16054): 2-speed; CA 200 V0 Q* (16064): single-speed. These models do not comply with ErP 2018.",
+      "tr": "CA 100 V0 D* (16034), 125 (16044), 150 (16054): 2 hızlı; CA 200 V0 Q* (16064): tek hızlı. Bu modeller ErP 2018 ile uyumlu değildir."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-ca-v0.json, vortice-ca-v0.hangisi (yalnız biçim farkı olan 2 metin; sayılar aynı)",
+   "alinti": "CA 100 V0 D* (16034), 125 (16044), 150 (16054): 2 hızlı; CA 200 V0 Q* (16064): tek hızlı. Bu modeller ErP 2018 ile uyumlu değildir."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-hava-perdesi",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "By door width",
+      "tr": "Kapı genişliğine göre"
+     },
+     "ne": {
+      "en": "AD900, AD1200, AD1500, AD2000 (65195–65198): single phase 230 V, two speeds, motor 110–350 W. The length should cover the door width; wider openings use units side by side.",
+      "tr": "AD900, AD1200, AD1500, AD2000 (65195–65198): tek faz 230 V, iki hız, motor 110–350 W. Boy kapı genişliğini karşılamalıdır; daha geniş açıklıkta yan yana kurulur."
+     }
+    },
+    {
+     "ad": {
+      "en": "If heating is needed",
+      "tr": "Isıtma gerekiyorsa"
+     },
+     "ne": {
+      "en": "If the air entering through the door is to be heated, see the electrically heated H AD product.",
+      "tr": "Kapıdan giren havanın ısıtılması isteniyorsa elektrikli ısıtıcılı H AD ürününe bakın."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "By door width",
+      "tr": "Kapı genişliğine göre"
+     },
+     "ne": {
+      "en": "AD900, AD1200, AD1500 and AD2000 (65195–65198) run on single-phase 230 V and have two speeds; motor power is 110–350 W. The length should cover the door width; wider openings use units side by side.",
+      "tr": "AD900, AD1200, AD1500 ve AD2000 (65195–65198) tek fazlı 230 V beslenir, iki hızlıdır; motor gücü 110–350 W'tır. Boy kapı genişliğini karşılamalıdır; daha geniş açıklıkta üniteler yan yana kurulur."
+     }
+    },
+    {
+     "ad": {
+      "en": "If heating is needed",
+      "tr": "Isıtma gerekiyorsa"
+     },
+     "ne": {
+      "en": "The version that heats the air entering through the door is the electrically heated H AD.",
+      "tr": "Kapıdan giren havayı ısıtan sürüm, elektrikli ısıtıcılı H AD'dir."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-vortice-hava-perdesi.json, vortice-hava-perdesi.hangisi (yalnız biçim farkı olan 4 metin; sayılar aynı)",
+   "alinti": "AD900, AD1200, AD1500 ve AD2000 (65195–65198) tek fazlı 230 V beslenir, iki hızlıdır; motor gücü 110–350 W'tır. Boy kapı genişliğini karşılamalıdır; daha geniş açıklıkta üniteler yan yana kurulur."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-isi-geri-kazanim",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "NETI 300 · wall or floor",
+      "tr": "NETI 300 · duvar ya da zemin"
+     },
+     "ne": {
+      "en": "10930. Up to 300 m³/h and 735 Pa, Ø125 duct; according to Vortice up to 180 m². 3 speeds, ModBus home automation link. According to Vortice, Passive House certified.",
+      "tr": "10930. En çok 300 m³/h ve 735 Pa, Ø125 kanal; Vortice’e göre 180 m²’ye kadar. 3 hız, ModBus ile ev otomasyonu bağlantısı. Vortice’e göre Passive House sertifikalı."
+     }
+    },
+    {
+     "ad": {
+      "en": "AVEL 350 · wall or floor",
+      "tr": "AVEL 350 · duvar ya da zemin"
+     },
+     "ne": {
+      "en": "12106 and the enthalpy-exchanger 10911 (H). Up to 350 m³/h and 880 Pa, Ø150 duct; according to Vortice up to 240 m². The H version also recovers humidity.",
+      "tr": "12106 ve entalpi eşanjörlü 10911 (H). En çok 350 m³/h ve 880 Pa, Ø150 kanal; Vortice’e göre 240 m²’ye kadar. H sürümü nemi de geri kazanır."
+     }
+    },
+    {
+     "ad": {
+      "en": "AVEL 450 D · wall, constant flow",
+      "tr": "AVEL 450 D · duvar, sabit debi"
+     },
+     "ne": {
+      "en": "12101. Up to 400 m³/h and 680 Pa, Ø160 duct; according to Vortice up to 260 m². Constant-flow controlled EC fans, 4 speeds (Min, Avg, Max, Boost), weekly programme.",
+      "tr": "12101. En çok 400 m³/h ve 680 Pa, Ø160 kanal; Vortice’e göre 260 m²’ye kadar. Sabit debi kontrollü EC fanlar, 4 hız (Min, Avg, Max, Boost), haftalık program."
+     }
+    },
+    {
+     "ad": {
+      "en": "INVISIBLE MINI TOP · false ceiling",
+      "tr": "INVISIBLE MINI TOP · asma tavan"
+     },
+     "ne": {
+      "en": "12219. 50–120 m³/h, up to 375 Pa, Ø100–125 duct; according to Vortice for small flats, offices and hotel rooms up to 80 m². Suspended in a false ceiling, components reached from below.",
+      "tr": "12219. 50–120 m³/h, en çok 375 Pa, Ø100–125 kanal; Vortice’e göre küçük daire, ofis ve otel odası için 80 m²’ye kadar. Asma tavana asılır, bileşenlere alttan erişilir."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "NETI 300 · wall or floor",
+      "tr": "NETI 300 · duvar ya da zemin"
+     },
+     "ne": {
+      "en": "10930. Up to 300 m³/h and 735 Pa, Ø125 duct; according to Vortice up to 180 m². 3 speeds, ModBus home automation link. Passive House certified, according to Vortice.",
+      "tr": "10930. En çok 300 m³/h ve 735 Pa, Ø125 kanal; Vortice’e göre 180 m²’ye kadar. 3 hız, ModBus ile ev otomasyonu bağlantısı. Vortice’e göre Passive House sertifikalı."
+     }
+    },
+    {
+     "ad": {
+      "en": "AVEL 350 · wall or floor",
+      "tr": "AVEL 350 · duvar ya da zemin"
+     },
+     "ne": {
+      "en": "12106 and the enthalpy-exchanger 10911 (H). Up to 350 m³/h and 880 Pa, Ø150 duct; according to Vortice up to 240 m². The H version also recovers humidity.",
+      "tr": "12106 ve entalpi eşanjörlü 10911 (H). En çok 350 m³/h ve 880 Pa, Ø150 kanal; Vortice’e göre 240 m²’ye kadar. H sürümü nemi de geri kazanır."
+     }
+    },
+    {
+     "ad": {
+      "en": "AVEL 450 D · wall, constant flow",
+      "tr": "AVEL 450 D · duvar, sabit debi"
+     },
+     "ne": {
+      "en": "12101. Up to 400 m³/h and 680 Pa, Ø160 duct; according to Vortice up to 260 m². Constant-flow controlled EC fans, 4 speeds (Min, Avg, Max, Boost), weekly programme.",
+      "tr": "12101. En çok 400 m³/h ve 680 Pa, Ø160 kanal; Vortice’e göre 260 m²’ye kadar. Sabit debi kontrollü EC fanlar, 4 hız (Min, Avg, Max, Boost), haftalık program."
+     }
+    },
+    {
+     "ad": {
+      "en": "INVISIBLE MINI TOP · false ceiling",
+      "tr": "INVISIBLE MINI TOP · asma tavan"
+     },
+     "ne": {
+      "en": "12219. 50–120 m³/h, up to 375 Pa, Ø100–125 duct; according to Vortice for small flats, offices and hotel rooms up to 80 m². Suspended in a false ceiling, components reached from below.",
+      "tr": "12219. 50–120 m³/h, en çok 375 Pa, Ø100–125 kanal; Vortice’e göre küçük daire, ofis ve otel odası için 80 m²’ye kadar. Asma tavana asılır, bileşenlere alttan erişilir."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-vortice-isi-geri-kazanim.json, vortice-isi-geri-kazanim.hangisi (yalnız biçim farkı olan 1 metin; sayılar aynı)",
+   "alinti": "10930. Up to 300 m³/h and 735 Pa, Ø125 duct; according to Vortice up to 180 m². 3 speeds, ModBus home automation link. Passive House certified, according to Vortice."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-jet-r-f400",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "By size",
+      "tr": "Boyuta göre"
+     },
+     "ne": {
+      "en": "VORT JET-R 560/2 F400 (45717), 630/2 F400 (45718), 630/2 S F400 (45719); the catalogue defines three models.",
+      "tr": "VORT JET-R 560/2 F400 (45717), 630/2 F400 (45718), 630/2 S F400 (45719); katalog üç modeli tanımlar."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "By size",
+      "tr": "Boyuta göre"
+     },
+     "ne": {
+      "en": "There are three models: VORT JET-R 560/2 F400 (45717), 630/2 F400 (45718) and 630/2 S F400 (45719).",
+      "tr": "Üç model vardır: VORT JET-R 560/2 F400 (45717), 630/2 F400 (45718) ve 630/2 S F400 (45719)."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-jet-r-f400.json, vortice-jet-r-f400.hangisi (yalnız biçim farkı olan 2 metin; sayılar aynı)",
+   "alinti": "Üç model vardır: VORT JET-R 560/2 F400 (45717), 630/2 F400 (45718) ve 630/2 S F400 (45719)."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo-es",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "EC motor, 4 / 6 / 8 / 10 V values",
+      "tr": "EC motor, 4 / 6 / 8 / 10 V değerleri"
+     },
+     "ne": {
+      "en": "LINEO 100 ES (17159), 100 Q ES (17158), 125 ES (17178), 150 ES (17179), 160 ES (17183), 200 ES (17167), 250 ES (17168), 315 ES (17169): brushless EC motor; the table gives separate values for the 4, 6, 8 and 10 V steps.",
+      "tr": "LINEO 100 ES (17159), 100 Q ES (17158), 125 ES (17178), 150 ES (17179), 160 ES (17183), 200 ES (17167), 250 ES (17168), 315 ES (17169): fırçasız EC motor; tablo 4, 6, 8 ve 10 V kademeleri için ayrı değer verir."
+     }
+    },
+    {
+     "ad": {
+      "en": "Short body: 100 Q ES",
+      "tr": "Kısa gövde: 100 Q ES"
+     },
+     "ne": {
+      "en": "17158 body length 231 mm, 1.8 kg; 260 m³/h at 10 V. At the same diameter 17159 is 303 mm long, 2.3 kg, and gives 305 m³/h.",
+      "tr": "17158 gövde boyu 231 mm, 1,8 kg; 10 V’ta 260 m³/h. Aynı çapta 17159 boy 303 mm, 2,3 kg ve 305 m³/h verir."
+     }
+    },
+    {
+     "ad": {
+      "en": "For a quiet line",
+      "tr": "Sessiz hat için"
+     },
+     "ne": {
+      "en": "For a line where noise matters, see the LINEO QUIET ES product with sound-absorbing lining: Ø100–Ø315, intake sound pressure at 10 V 37.5–56.5 dB(A).",
+      "tr": "Sesin önemli olduğu hatta ses emici kaplamalı LINEO QUIET ES ürününe bakın: Ø100–Ø315, 10 V’ta emiş ses basıncı 37,5–56,5 dB(A)."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "EC motor, 4 / 6 / 8 / 10 V values",
+      "tr": "EC motor, 4 / 6 / 8 / 10 V değerleri"
+     },
+     "ne": {
+      "en": "LINEO 100 ES (17159), 100 Q ES (17158), 125 ES (17178), 150 ES (17179), 160 ES (17183), 200 ES (17167), 250 ES (17168), 315 ES (17169): brushless EC motor, with separate values for the 4, 6, 8 and 10 V steps.",
+      "tr": "LINEO 100 ES (17159), 100 Q ES (17158), 125 ES (17178), 150 ES (17179), 160 ES (17183), 200 ES (17167), 250 ES (17168), 315 ES (17169): fırçasız EC motor; tablo 4, 6, 8 ve 10 V kademeleri için ayrı değer verir."
+     }
+    },
+    {
+     "ad": {
+      "en": "Short body: 100 Q ES",
+      "tr": "Kısa gövde: 100 Q ES"
+     },
+     "ne": {
+      "en": "17158 body length 231 mm, 1.8 kg; 260 m³/h at 10 V. At the same diameter 17159 is 303 mm long, 2.3 kg, and gives 305 m³/h.",
+      "tr": "17158 gövde boyu 231 mm, 1,8 kg; 10 V’ta 260 m³/h. Aynı çapta 17159 boy 303 mm, 2,3 kg ve 305 m³/h verir."
+     }
+    },
+    {
+     "ad": {
+      "en": "For a quiet line",
+      "tr": "Sessiz hat için"
+     },
+     "ne": {
+      "en": "For a line where noise matters, see the LINEO QUIET ES product with sound-absorbing lining: Ø100–Ø315, intake sound pressure at 10 V 37.5–56.5 dB(A).",
+      "tr": "Sesin önemli olduğu hatta ses emici kaplamalı LINEO QUIET ES ürününe bakın: Ø100–Ø315, 10 V’ta emiş ses basıncı 37,5–56,5 dB(A)."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-lineo-es.json, vortice-lineo-es.hangisi (yalnız biçim farkı olan 1 metin; sayılar aynı)",
+   "alinti": "LINEO 100 ES (17159), 100 Q ES (17158), 125 ES (17178), 150 ES (17179), 160 ES (17183), 200 ES (17167), 250 ES (17168), 315 ES (17169): brushless EC motor, with separate values for the 4, 6, 8 and 10 V steps."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo-quiet-es",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "EC motor, 4 / 6 / 8 / 10 V values",
+      "tr": "EC motor, 4 / 6 / 8 / 10 V değerleri"
+     },
+     "ne": {
+      "en": "100 QUIET ES (17170), 125 QUIET ES (17171), 150 QUIET ES (17172), 160 QUIET ES (17173), 200 QUIET ES (17174), 250 QUIET ES (17175), 315 QUIET ES (17176): sound-absorbing shell, brushless EC motor; the table gives 4, 6, 8 and 10 V steps, speed set with a 0–10 V signal or at installation. 50/60 Hz supply.",
+      "tr": "100 QUIET ES (17170), 125 QUIET ES (17171), 150 QUIET ES (17172), 160 QUIET ES (17173), 200 QUIET ES (17174), 250 QUIET ES (17175), 315 QUIET ES (17176): ses emici kabuklu, fırçasız EC motor; tablo 4, 6, 8 ve 10 V kademeleri için verilir, hız 0–10 V sinyaliyle ya da kurulumda ayarlanır. 50/60 Hz besleme."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "EC motor, 4 / 6 / 8 / 10 V values",
+      "tr": "EC motor, 4 / 6 / 8 / 10 V değerleri"
+     },
+     "ne": {
+      "en": "100 QUIET ES (17170), 125 QUIET ES (17171), 150 QUIET ES (17172), 160 QUIET ES (17173), 200 QUIET ES (17174), 250 QUIET ES (17175), 315 QUIET ES (17176): sound-absorbing shell and brushless EC motor, with values for the 4, 6, 8 and 10 V steps; speed is set with a 0–10 V signal or at installation. 50/60 Hz supply.",
+      "tr": "100 QUIET ES (17170), 125 QUIET ES (17171), 150 QUIET ES (17172), 160 QUIET ES (17173), 200 QUIET ES (17174), 250 QUIET ES (17175), 315 QUIET ES (17176): ses emici kabuklu, fırçasız EC motor; tablo 4, 6, 8 ve 10 V kademeleri için verilir, hız 0–10 V sinyaliyle ya da kurulumda ayarlanır. 50/60 Hz besleme."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-lineo-quiet-es.json, vortice-lineo-quiet-es.hangisi (yalnız biçim farkı olan 1 metin; sayılar aynı)",
+   "alinti": "100 QUIET ES (17170), 125 QUIET ES (17171), 150 QUIET ES (17172), 160 QUIET ES (17173), 200 QUIET ES (17174), 250 QUIET ES (17175), 315 QUIET ES (17176): sound-absorbing shell and brushless EC motor, with values for the 4, 6, 8 and 10 V steps; speed is set with a 0–10 V signal or at installation. 50/60 Hz supply."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-mpc-ed",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "Dual use · F300/120",
+      "tr": "Çift kullanım · F300/120"
+     },
+     "ne": {
+      "en": "The catalogue defines these fans as dual use: ventilation in normal conditions and hot-fume extraction in emergencies; class F300/120 to EN 12101-3 (EFECTIS certified).",
+      "tr": "Katalog bu fanları normal koşullarda havalandırma, acil durumda sıcak duman tahliyesi için çift kullanımlı olarak tanımlar; EN 12101-3 uyarınca F300/120 sınıfı (EFECTIS belgeli)."
+     }
+    },
+    {
+     "ad": {
+      "en": "Motor variant",
+      "tr": "Motor varyantı"
+     },
+     "ne": {
+      "en": "Single-speed 2- and 4-pole; Dahlander two-speed 2/4 and 4/8 poles.",
+      "tr": "Tek hızlı 2 ve 4 kutuplu; Dahlander çift hızlı 2/4 ve 4/8 kutuplu."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "Dual use · F300/120",
+      "tr": "Çift kullanım · F300/120"
+     },
+     "ne": {
+      "en": "These fans are dual-use: they ventilate in normal conditions and extract hot fumes in emergencies. Class F300/120 to EN 12101-3 (EFECTIS certified).",
+      "tr": "Çift kullanımlıdır: normal koşullarda havalandırır, acil durumda sıcak dumanı tahliye eder. EN 12101-3 uyarınca F300/120 sınıfındadır (EFECTIS belgeli)."
+     }
+    },
+    {
+     "ad": {
+      "en": "Motor variant",
+      "tr": "Motor varyantı"
+     },
+     "ne": {
+      "en": "Single-speed 2- and 4-pole; Dahlander two-speed 2/4 and 4/8 poles.",
+      "tr": "Tek hızlı 2 ve 4 kutuplu; Dahlander çift hızlı 2/4 ve 4/8 kutuplu."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-mpc-ed.json, vortice-mpc-ed.hangisi (yalnız biçim farkı olan 2 metin; sayılar aynı)",
+   "alinti": "Çift kullanımlıdır: normal koşullarda havalandırır, acil durumda sıcak dumanı tahliye eder. EN 12101-3 uyarınca F300/120 sınıfındadır (EFECTIS belgeli)."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "By size",
+      "tr": "Boyuta göre"
+     },
+     "ne": {
+      "en": "M 100/4” (11201 … 11684, 17 codes), M 120/5” (11301 … 11784, 15 codes), M 150/6” (11401 … 11884, 15 codes).",
+      "tr": "M 100/4” (11201 … 11684, 17 kod), M 120/5” (11301 … 11784, 15 kod), M 150/6” (11401 … 11884, 15 kod)."
+     }
+    },
+    {
+     "ad": {
+      "en": "By operating mode",
+      "tr": "Çalışma biçimine göre"
+     },
+     "ne": {
+      "en": "Basic · T (timer) · A (automatic shutters) · AT · AT HCS (humidity sensor: 11616, 11692, 11698) · PIR (presence sensor) · A PIR · P / AP · 12V (11203, 11223).",
+      "tr": "Temel · T (zamanlayıcı) · A (otomatik kapakçık) · AT · AT HCS (nem sensörü: 11616, 11692, 11698) · PIR (hareket sensörü) · A PIR · P / AP · 12V (11203, 11223)."
+     }
+    },
+    {
+     "ad": {
+      "en": "Long life (LL)",
+      "tr": "Uzun ömürlü (LL)"
+     },
+     "ne": {
+      "en": "LL versions: 11202, 11212, 11222, 11232, 11616, 11682, 11684 (Ø100); 11302, 11312, 11322, 11332, 11692, 11782, 11784 (Ø120); 11402, 11412, 11422, 11432, 11698, 11882, 11884 (Ø150). The catalogue marks the product LONG LIFE 30,000 h.",
+      "tr": "LL işaretli sürümler: 11202, 11212, 11222, 11232, 11616, 11682, 11684 (Ø100); 11302, 11312, 11322, 11332, 11692, 11782, 11784 (Ø120); 11402, 11412, 11422, 11432, 11698, 11882, 11884 (Ø150). Katalog ürünü LONG LIFE 30.000 h işaretiyle gösterir."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "By size",
+      "tr": "Boyuta göre"
+     },
+     "ne": {
+      "en": "M 100/4” (11201 … 11684, 17 codes), M 120/5” (11301 … 11784, 15 codes), M 150/6” (11401 … 11884, 15 codes).",
+      "tr": "M 100/4” (11201 … 11684, 17 kod), M 120/5” (11301 … 11784, 15 kod), M 150/6” (11401 … 11884, 15 kod)."
+     }
+    },
+    {
+     "ad": {
+      "en": "By operating mode",
+      "tr": "Çalışma biçimine göre"
+     },
+     "ne": {
+      "en": "Basic · T (timer) · A (automatic shutters) · AT · AT HCS (humidity sensor: 11616, 11692, 11698) · PIR (presence sensor) · A PIR · P / AP · 12V (11203, 11223).",
+      "tr": "Temel · T (zamanlayıcı) · A (otomatik kapakçık) · AT · AT HCS (nem sensörü: 11616, 11692, 11698) · PIR (hareket sensörü) · A PIR · P / AP · 12V (11203, 11223)."
+     }
+    },
+    {
+     "ad": {
+      "en": "Long life (LL)",
+      "tr": "Uzun ömürlü (LL)"
+     },
+     "ne": {
+      "en": "LL versions: 11202, 11212, 11222, 11232, 11616, 11682, 11684 (Ø100); 11302, 11312, 11322, 11332, 11692, 11782, 11784 (Ø120); 11402, 11412, 11422, 11432, 11698, 11882, 11884 (Ø150). It carries the LONG LIFE 30,000 h mark.",
+      "tr": "LL işaretli sürümler: 11202, 11212, 11222, 11232, 11616, 11682, 11684 (Ø100); 11302, 11312, 11322, 11332, 11692, 11782, 11784 (Ø120); 11402, 11412, 11422, 11432, 11698, 11882, 11884 (Ø150). LONG LIFE 30.000 h işaretlidir."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-punto.json, vortice-punto.hangisi (yalnız biçim farkı olan 2 metin; sayılar aynı)",
+   "alinti": "LL işaretli sürümler: 11202, 11212, 11222, 11232, 11616, 11682, 11684 (Ø100); 11302, 11312, 11322, 11332, 11692, 11782, 11784 (Ø120); 11402, 11412, 11422, 11432, 11698, 11882, 11884 (Ø150). LONG LIFE 30.000 h işaretlidir."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-qbk-he-comfort",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "By supply and motor",
+      "tr": "Besleme ve motora göre"
+     },
+     "ne": {
+      "en": "Single-phase 230 V: 250 M EC, 315 M EC (EC motor) and 315 … 500 4M (AC); three-phase 230/400 V: 315 … 630 4T and 710 6T.",
+      "tr": "Tek fazlı 230 V: 250 M EC, 315 M EC (EC motor) ve 315 … 500 4M (AC); üç fazlı 230/400 V: 315 … 630 4T ve 710 6T."
+     }
+    },
+    {
+     "ad": {
+      "en": "COMFORT · thick-panel silent",
+      "tr": "COMFORT · kalın panelli sessiz"
+     },
+     "ne": {
+      "en": "45 mm sandwich panels, 50 kg/m³ mineral wool; the catalogue defines these thick panels for places where radiated sound must be contained.",
+      "tr": "45 mm’lik sandviç paneller, 50 kg/m³ mineral yün; katalog bu kalın panelleri ses yayılımının sınırlanması gereken yerler için tanımlar."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "By supply and motor",
+      "tr": "Besleme ve motora göre"
+     },
+     "ne": {
+      "en": "Single-phase 230 V: 250 M EC, 315 M EC (EC motor) and 315 … 500 4M (AC); three-phase 230/400 V: 315 … 630 4T and 710 6T.",
+      "tr": "Tek fazlı 230 V: 250 M EC, 315 M EC (EC motor) ve 315 … 500 4M (AC); üç fazlı 230/400 V: 315 … 630 4T ve 710 6T."
+     }
+    },
+    {
+     "ad": {
+      "en": "COMFORT · thick-panel silent",
+      "tr": "COMFORT · kalın panelli sessiz"
+     },
+     "ne": {
+      "en": "45 mm sandwich panels with 50 kg/m³ mineral wool. These thick panels are used where radiated sound must be contained.",
+      "tr": "45 mm'lik sandviç paneller ve 50 kg/m³ mineral yün vardır. Bu kalın paneller ses yayılımının sınırlanması gereken yerlerde kullanılır."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-qbk-he-comfort.json, vortice-qbk-he-comfort.hangisi (yalnız biçim farkı olan 2 metin; sayılar aynı)",
+   "alinti": "45 mm'lik sandviç paneller ve 50 kg/m³ mineral yün vardır. Bu kalın paneller ses yayılımının sınırlanması gereken yerlerde kullanılır."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-torrette-tr-ed",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "By supply and pole count",
+      "tr": "Besleme ve kutup sayısına göre"
+     },
+     "ne": {
+      "en": "Single-phase 220–240 V: TRM 10 ED … TRM 70 ED (6 codes); three-phase: TRT 10 ED … TRT 210 ED (14 codes); the catalogue gives range values for two voltages on the three-phase rows.",
+      "tr": "Tek fazlı 220–240 V: TRM 10 ED … TRM 70 ED (6 kod); üç fazlı: TRT 10 ED … TRT 210 ED (14 kod); katalog üç fazlı satırlarda iki gerilim için aralık değerleri verir."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "By supply and pole count",
+      "tr": "Besleme ve kutup sayısına göre"
+     },
+     "ne": {
+      "en": "Single-phase 220–240 V: TRM 10 ED … TRM 70 ED (6 codes); three-phase: TRT 10 ED … TRT 210 ED (14 codes). Three-phase rows give range values for two voltages.",
+      "tr": "Tek fazlı 220–240 V: TRM 10 ED … TRM 70 ED (6 kod); üç fazlı: TRT 10 ED … TRT 210 ED (14 kod). Üç fazlı satırlarda değerler iki gerilim için aralık olarak verilir."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-torrette-tr-ed.json, vortice-torrette-tr-ed.hangisi (yalnız biçim farkı olan 2 metin; sayılar aynı)",
+   "alinti": "Tek fazlı 220–240 V: TRM 10 ED … TRM 70 ED (6 kod); üç fazlı: TRT 10 ED … TRT 210 ED (14 kod). Üç fazlı satırlarda değerler iki gerilim için aralık olarak verilir."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-nordik-hvls",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "Single phase (M) · 3 and 4 m",
+      "tr": "Tek faz (M) · 3 ve 4 m"
+     },
+     "ne": {
+      "en": "61181 (Ø3 m, 410 W) and 61182 (Ø4 m, 290 W): 100–240 V · 50/60 Hz.",
+      "tr": "61181 (Ø3 m, 410 W) ve 61182 (Ø4 m, 290 W): 100–240 V · 50/60 Hz."
+     }
+    },
+    {
+     "ad": {
+      "en": "Three phase (T) · 3–7 m",
+      "tr": "Üç faz (T) · 3–7 m"
+     },
+     "ne": {
+      "en": "61186, 61187, 61188, 61189, 61190: 200–480 V · 50/60 Hz, 300–850 W.",
+      "tr": "61186, 61187, 61188, 61189, 61190: 200–480 V · 50/60 Hz, 300–850 W."
+     }
+    },
+    {
+     "ad": {
+      "en": "By diameter",
+      "tr": "Çapa göre"
+     },
+     "ne": {
+      "en": "According to Vortice the useful area is about 3 times the fan diameter; several fans are planned for a wide area.",
+      "tr": "Vortice’e göre etkin alan fan çapının yaklaşık 3 katıdır; geniş alanda birden fazla fan planlanır."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "Single phase (M) · 3 and 4 m",
+      "tr": "Tek faz (M) · 3 ve 4 m"
+     },
+     "ne": {
+      "en": "61181 (Ø3 m, 410 W) and 61182 (Ø4 m, 290 W): 100–240 V · 50/60 Hz.",
+      "tr": "61181 (Ø3 m, 410 W) ve 61182 (Ø4 m, 290 W): 100–240 V · 50/60 Hz."
+     }
+    },
+    {
+     "ad": {
+      "en": "Three phase (T) · 3–7 m",
+      "tr": "Üç faz (T) · 3–7 m"
+     },
+     "ne": {
+      "en": "61186, 61187, 61188, 61189, 61190: 200–480 V · 50/60 Hz, 300–850 W.",
+      "tr": "61186, 61187, 61188, 61189, 61190: 200–480 V · 50/60 Hz, 300–850 W."
+     }
+    },
+    {
+     "ad": {
+      "en": "By diameter",
+      "tr": "Çapa göre"
+     },
+     "ne": {
+      "en": "The useful area is about 3 times the fan diameter, according to Vortice.",
+      "tr": "Vortice’e göre etkin alan fan çapının yaklaşık 3 katıdır; geniş alanda birden fazla fan planlanır."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-vortice-vort-nordik-hvls.json, vortice-vort-nordik-hvls.hangisi (yalnız biçim farkı olan 1 metin; sayılar aynı)",
+   "alinti": "The useful area is about 3 times the fan diameter, according to Vortice."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-press",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "VORT PRESS · wall or ceiling",
+      "tr": "VORT PRESS · duvar ya da tavan"
+     },
+     "ne": {
+      "en": "110 LL (11967, T 11968): 12–24 W, 55–110 m³/h, 98–157 Pa; 220 LL (11977, T 11978): 14–64 W, 125–260 m³/h, 108–343 Pa.",
+      "tr": "110 LL (11967, T 11968): 12–24 W, 55–110 m³/h, 98–157 Pa; 220 LL (11977, T 11978): 14–64 W, 125–260 m³/h, 108–343 Pa."
+     }
+    },
+    {
+     "ad": {
+      "en": "VORT PRESS HABITAT · continuous operation",
+      "tr": "VORT PRESS HABITAT · sürekli çalışma"
+     },
+     "ne": {
+      "en": "HABITAT LL 30/90 (12002): 8–22 W, 51–101 m³/h; LL 45/135 (12004): 4–29 W, 52–149 m³/h; two-speed; for continuous 24/7 ventilation of medium and large premises.",
+      "tr": "HABITAT LL 30/90 (12002): 8–22 W, 51–101 m³/h; LL 45/135 (12004): 4–29 W, 52–149 m³/h; iki hızlı; orta ve büyük ölçekli mekânlarda 7/24 sürekli havalandırma için."
+     }
+    },
+    {
+     "ad": {
+      "en": "VORT PRESS I · flush mounting",
+      "tr": "VORT PRESS I · gömme"
+     },
+     "ne": {
+      "en": "110 LL I (11995, T 11996): 12–24 W, 60–120 m³/h with rear outlet; 140 LL I (11971, T 11972): 16–27 W, 55–118 m³/h with rear outlet, 78–216 Pa.",
+      "tr": "110 LL I (11995, T 11996): 12–24 W, 60–120 m³/h arka çıkışta; 140 LL I (11971, T 11972): 16–27 W, 55–118 m³/h arka çıkışta, 78–216 Pa."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "VORT PRESS · wall or ceiling",
+      "tr": "VORT PRESS · duvar ya da tavan"
+     },
+     "ne": {
+      "en": "110 LL (11967, T 11968): 12–24 W, 55–110 m³/h, 98–157 Pa; 220 LL (11977, T 11978): 14–64 W, 125–260 m³/h, 108–343 Pa.",
+      "tr": "110 LL (11967, T 11968): 12–24 W, 55–110 m³/h, 98–157 Pa; 220 LL (11977, T 11978): 14–64 W, 125–260 m³/h, 108–343 Pa."
+     }
+    },
+    {
+     "ad": {
+      "en": "VORT PRESS HABITAT · continuous operation",
+      "tr": "VORT PRESS HABITAT · sürekli çalışma"
+     },
+     "ne": {
+      "en": "Two-speed; it ventilates medium and large premises continuously, 24/7. HABITAT LL 30/90 (12002): 8–22 W, 51–101 m³/h; LL 45/135 (12004): 4–29 W, 52–149 m³/h.",
+      "tr": "İki hızlıdır ve orta ve büyük ölçekli mekânları 7/24 sürekli havalandırır. HABITAT LL 30/90 (12002): 8–22 W, 51–101 m³/h; LL 45/135 (12004): 4–29 W, 52–149 m³/h."
+     }
+    },
+    {
+     "ad": {
+      "en": "VORT PRESS I · flush mounting",
+      "tr": "VORT PRESS I · gömme"
+     },
+     "ne": {
+      "en": "110 LL I (11995, T 11996): 12–24 W, 60–120 m³/h with rear outlet; 140 LL I (11971, T 11972): 16–27 W, 55–118 m³/h with rear outlet, 78–216 Pa.",
+      "tr": "110 LL I (11995, T 11996): 12–24 W, 60–120 m³/h arka çıkışta; 140 LL I (11971, T 11972): 16–27 W, 55–118 m³/h arka çıkışta, 78–216 Pa."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-vort-press.json, vortice-vort-press.hangisi (yalnız biçim farkı olan 2 metin; sayılar aynı)",
+   "alinti": "İki hızlıdır ve orta ve büyük ölçekli mekânları 7/24 sürekli havalandırır. HABITAT LL 30/90 (12002): 8–22 W, 51–101 m³/h; LL 45/135 (12004): 4–29 W, 52–149 m³/h."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-e",
+   "hucre": "seri_kaydi.hangisi",
+   "beklenen_eski": [
+    {
+     "ad": {
+      "en": "EU and extra-EU market",
+      "tr": "AB ve AB dışı pazar"
+     },
+     "ne": {
+      "en": "E 252 M, 254 M, 304 M, 354 M, 254 T, 304 T, 354 T (7 codes): Ø250–350 mm, 2- and 4-pole.",
+      "tr": "E 252 M, 254 M, 304 M, 354 M, 254 T, 304 T, 354 T (7 kod): Ø250–350 mm, 2 ve 4 kutuplu."
+     }
+    },
+    {
+     "ad": {
+      "en": "Extra-EU market only",
+      "tr": "Yalnız AB dışı pazar"
+     },
+     "ne": {
+      "en": "E 302 … 606 (11 codes): Ø300–600 mm; the catalogue offers these models for extra-EU markets only.",
+      "tr": "E 302 … 606 (11 kod): Ø300–600 mm; katalog bu modelleri yalnız AB dışı pazar için sunar."
+     }
+    }
+   ],
+   "yeni": [
+    {
+     "ad": {
+      "en": "EU and extra-EU market",
+      "tr": "AB ve AB dışı pazar"
+     },
+     "ne": {
+      "en": "E 252 M, 254 M, 304 M, 354 M, 254 T, 304 T, 354 T (7 codes): Ø250–350 mm, 2- and 4-pole.",
+      "tr": "E 252 M, 254 M, 304 M, 354 M, 254 T, 304 T, 354 T (7 kod): Ø250–350 mm, 2 ve 4 kutuplu."
+     }
+    },
+    {
+     "ad": {
+      "en": "Extra-EU market only",
+      "tr": "Yalnız AB dışı pazar"
+     },
+     "ne": {
+      "en": "E 302 … 606 (11 codes): Ø300–600 mm; these models are for extra-EU markets only.",
+      "tr": "E 302 … 606 (11 kod): Ø300–600 mm; bu modeller yalnız AB dışı pazar içindir."
+     }
+    }
+   ],
+   "kaynak": "Prototip seri-kaydi-vorticel-e.json, vortice-vorticel-e.hangisi (yalnız biçim farkı olan 2 metin; sayılar aynı)",
+   "alinti": "E 302 … 606 (11 kod): Ø300–600 mm; bu modeller yalnız AB dışı pazar içindir."
+  }
+ ]
+}

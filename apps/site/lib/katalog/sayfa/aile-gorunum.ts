@@ -1,5 +1,5 @@
 import type { Dil } from '@/lib/dil'
-import type { SeriModeli, SeriSayfasi, SeriSuzgecGrubu } from './seri-sayfasi'
+import type { OlcuAraligi, SeriModeli, SeriSayfasi, SeriSuzgecGrubu } from './seri-sayfasi'
 import { hizAdlandir, SERI_SUZGEC, seriSuzgecGrubu } from './seri-sayfasi'
 import type { SutunKodu } from './kart-ozellikleri'
 import { mesafeyeGoreAyir } from './ses-mesafe'
@@ -99,17 +99,19 @@ export interface AileFarkSatiri {
 
 /**
  * Seriler arasındaki fark (AL-33/34): çap, en çok debi, ses, motor; sütun = seri. Bir satırda hiçbir seride değer yoksa satır çıkmaz (CompareTable K7).
- * Değerler seri sayfasının kapak sayaçlarıyla AYNI okuyucudan gelir (`SeriSayfasi.ozet`), aile ile seri aynı sayıyı gösterir.
+ * Prototip her satırı serinin TÜM modellerinin alt-üst aralığı olarak yazar (`Aile.dc.html:113` `rg`: 0 ondalık, "Ø" öneki yok, tek değer aralık olmaz):
+ * Çap 100–315, En çok debi 200–2.740, Ses 38–62. Aralıklar kapak sayaçlarıyla AYNI model ölçülerinden gelir (`SeriSayfasi.aralik`, `seriOlcuAraligi`).
  */
-export function aileFarkSatirlari(detay: readonly SeriSayfasi[], etiket: { cap: string; debi: string; ses: string; motor: string }): AileFarkSatiri[] {
+export function aileFarkSatirlari(detay: readonly SeriSayfasi[], etiket: { cap: string; debi: string; ses: string; motor: string }, dil: Dil): AileFarkSatiri[] {
+  const yaz = (a: OlcuAraligi | null | undefined): string | null => (a === null || a === undefined ? null : aralik(a.alt, a.ust, dil))
   const motor = (d: SeriSayfasi): string | null => {
     const kume = [...new Set(d.modeller.flatMap((m) => (m.motor === undefined ? [] : [m.motor])))]
     return kume.length === 0 ? null : kume.join(' · ')
   }
   const satirlar: AileFarkSatiri[] = [
-    { ad: etiket.cap, birim: 'mm', degerler: detay.map((d) => d.ozet.cap) },
-    { ad: etiket.debi, birim: 'm³/h', degerler: detay.map((d) => d.ozet.debi) },
-    { ad: etiket.ses, birim: 'dB(A)', degerler: detay.map((d) => d.ozet.ses) },
+    { ad: etiket.cap, birim: 'mm', degerler: detay.map((d) => yaz(d.aralik?.cap)) },
+    { ad: etiket.debi, birim: 'm³/h', degerler: detay.map((d) => yaz(d.aralik?.debi)) },
+    { ad: etiket.ses, birim: 'dB(A)', degerler: detay.map((d) => yaz(d.aralik?.ses)) },
     { ad: etiket.motor, degerler: detay.map(motor) },
   ]
   return satirlar.filter((s) => s.degerler.some((v) => v !== null && v !== ''))

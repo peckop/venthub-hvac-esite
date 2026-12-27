@@ -284,6 +284,82 @@ describe('Kullanıcılar kalıbı seçenekleri (TSR-304b): panelYerlesimi, gorun
   })
 })
 
+describe('Teklifler yuvaları (TSR-304c): ozetBaslik, aracSag, sagPanel, ekGorunumSolPanel, toplam, durumMetni', () => {
+  const ust = (c: HTMLElement): HTMLElement => c.querySelector('[data-liste-ust-satir]') as HTMLElement
+
+  it('yuva 1 ozetBaslik: masaüstünde başlık satırında eylemden önce; telefonda ve verilmeyince çizilmez', () => {
+    const sayfa2 = (ozet?: React.ReactNode) => (
+      <ListeSayfasi depoKapsami={null} baslik="Teklifler" ozetBaslik={ozet} baslikEylem={<button type="button">Yeni</button>}>
+        {null}
+      </ListeSayfasi>
+    )
+    const { container, rerender } = render(sayfa2(<span>Pay özeti</span>))
+    const satir = container.querySelector('[data-liste-baslik]') as HTMLElement
+    const ozet = satir.querySelector('[data-baslik-ozet]') as HTMLElement
+    expect(ozet.textContent).toBe('Pay özeti')
+    expect(ozet.compareDocumentPosition(satir.querySelector('[data-baslik-eylem]') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    rerender(sayfa2(undefined))
+    expect(container.querySelector('[data-baslik-ozet]')).toBeNull()
+    cleanup()
+    genislik(375)
+    const tel = render(sayfa2(<span>Pay özeti</span>))
+    expect(tel.container.querySelector('[data-baslik-ozet]')).toBeNull()
+  })
+
+  it('yuva 2 aracSag: araç satırının sağında, Sütunlar düğmesinden sonra; verilmeyince yok; telefonda yok', () => {
+    document.documentElement.dataset.gorsel = '2'
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} aracSag={<button type="button">Grupla</button>} />)
+    delete document.documentElement.dataset.gorsel
+    const grupla = within(ust(container)).getByRole('button', { name: 'Grupla' })
+    const sutun = ust(container).querySelector('[data-lt-sutun]') as HTMLElement
+    expect(sutun.compareDocumentPosition(grupla) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    cleanup()
+    const yok = render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    expect(within(ust(yok.container)).queryByRole('button', { name: 'Grupla' })).toBeNull()
+    cleanup()
+    genislik(375)
+    const tel = render(<IstemciListe {...ortak} kayitlar={uret(4)} aracSag={<button type="button">Grupla</button>} />)
+    expect(within(ust(tel.container)).queryByRole('button', { name: 'Grupla' })).toBeNull()
+  })
+
+  it('yuva 3 sagPanel: tablonun sağında (doldur kabı), verilmeyince çizilmez; telefonda çizilmez', () => {
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} sagPanel={<aside aria-label="Önizleme">önizleme</aside>} />)
+    const alan = container.querySelector('.vh-tablo-alan') as HTMLElement
+    expect(alan.hasAttribute('data-sag')).toBe(true)
+    expect(within(alan).getByLabelText('Önizleme')).toBeTruthy()
+    const tablo = alan.querySelector('table') as HTMLElement
+    expect(tablo.compareDocumentPosition(within(alan).getByLabelText('Önizleme')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    cleanup()
+    const yok = render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    expect(yok.container.querySelector('.vh-tablo-alan')).toBeNull()
+    cleanup()
+    genislik(375)
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} sagPanel={<aside aria-label="Önizleme">önizleme</aside>} />)
+    expect(screen.queryByLabelText('Önizleme')).toBeNull()
+  })
+
+  it('yuva 7 ekGorunumSolPanel: ek görünüm gövdesi sol panelle aynı ızgarada sağ sütunda; verilmeyince tam genişlik; telefonda yok', () => {
+    const ek = { ekGorunumler: [{ id: 'pano', ad: 'Pano' }], govdeYerine: (kip: string) => <p>{`gövde:${kip}`}</p> }
+    const sec = (): void => { fireEvent.click(within(ust(document.body)).getByRole('tab', { name: 'Pano' })) }
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} {...ek} ekGorunumSolPanel={<aside aria-label="Sol süzgeç">sol</aside>} />)
+    sec()
+    const yan = container.querySelector('.vh-liste-yan') as HTMLElement
+    expect(within(yan.querySelector(':scope > [data-yan-ray]') as HTMLElement).getByLabelText('Sol süzgeç')).toBeTruthy()
+    expect(within(yan.querySelector(':scope > .vh-liste-yan-ic') as HTMLElement).getByText('gövde:pano')).toBeTruthy()
+    cleanup()
+    const yok = render(<IstemciListe {...ortak} kayitlar={uret(4)} {...ek} />)
+    sec()
+    expect(screen.getByText('gövde:pano')).toBeTruthy()
+    expect(yok.container.querySelector('[data-yan-ray]')).toBeNull()
+  })
+
+  it('yuva 4 toplam ve yuva 5 durumMetni (yeni prop yok, Satış verir): tablo altı toplam satırı ve alt çubuk metni çizilir', () => {
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} tabloKalip={{ toplam: { ad: '₺10' } }} durumMetni="4 teklif · 2 açık · süzgece uyan 3" />)
+    expect(container.querySelector('[data-dt-toplam]')?.textContent).toContain('₺10')
+    expect((container.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('4 teklif · 2 açık · süzgece uyan 3')
+  })
+})
+
 describe('depo kapsamı ve arama gizliliği (ALT-476, madde 7 / TSR-299)', () => {
   const kapsamli = (ic: React.ReactNode) => render(<DepoKapsamiBaglam.Provider value="kiraci1.kullanici1">{ic}</DepoKapsamiBaglam.Provider>)
   const kartSekmesi = (): HTMLElement => within(document.querySelector('[data-liste-ust-satir]') as HTMLElement).getByRole('tab', { name: 'Kart' })

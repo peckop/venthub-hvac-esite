@@ -21,6 +21,8 @@ import { egriMetni, kapakMetni, listeMetni, sesDegerNotu, sesMetni } from '@/lib
 import { mesafeYaz } from '@/lib/katalog/sayfa/ses-mesafe'
 import type { SayfaTuru } from '@/lib/katalog/sayfa/tur'
 import { rotaAdresi } from '@/lib/rota'
+import { grubunOtekiTurleri } from '@/lib/katalog/sayfa/tur-ozeti'
+import { gruplariOku } from './grup-okuma'
 import { ModelEgri } from './model-egri'
 import { SeriOlcu } from './seri-olcu'
 import { ModelKapagi } from './model-kapak'
@@ -108,7 +110,7 @@ export function ModelBulunamadi({ dil }: { dil: Dil }) {
  * MD-54: "Sırada ne var?" bandındaki "<Tür>: öteki seriler" satırı; seri sayfasıyla AYNI veri (`veri.tur`): en çok 4 seri, adresi olmayan düşer.
  * Prototip model sayfasında "türün tüm serileri" eylemi ÇİZMEZ (katalog.js:776-781: yalnız öteki seriler), bu yüzden o kart yoktur. Tür yoksa boş.
  */
-function turSiradaSatiri(dil: Dil, veri: ModelSayfaVerisi): { baslik: string; satirlar: Array<{ ad: string; alt: string; foto?: string; href: string }> } {
+function turSiradaSatiri(dil: Dil, veri: ModelSayfaVerisi, grupOtekiTurleri: GrupOtekiTurleri | null): { baslik: string; satirlar: Array<{ ad: string; alt: string; foto?: string; href: string }> } {
   const tur = veri.tur
   if (tur === null || tur === undefined) return { baslik: '', satirlar: [] }
   const m = seriSayfaMetni(dil)
@@ -122,10 +124,19 @@ function turSiradaSatiri(dil: Dil, veri: ModelSayfaVerisi): { baslik: string; sa
       ...(o.href === undefined ? {} : { href: o.href }),
     }))
     .filter((o): o is typeof o & { href: string } => o.href !== undefined)
+  // Prototip `katalog.js` `sonraki('model')`: türde öteki seri yoksa grubun öteki türleri ("<Grup> grubundaki öteki türler"; boş başlık kalmaz).
+  if (satirlar.length === 0 && grupOtekiTurleri !== null) {
+    const turSatirlari = grupOtekiTurleri.turler
+      .map((t) => ({ ad: t.ad, alt: seriMetniDoldur(m.siradaNModel, { n: t.modelSayisi.toLocaleString(yerel) }), ...(t.foto === undefined ? {} : { foto: t.foto }), ...(t.href === undefined ? {} : { href: t.href }) }))
+      .filter((o): o is typeof o & { href: string } => o.href !== undefined)
+    if (turSatirlari.length > 0) return { baslik: seriMetniDoldur(sozluk(dil)['ss.oteki-turler'], { grup: grupOtekiTurleri.grup }), satirlar: turSatirlari }
+  }
   return { baslik: seriMetniDoldur(m.siradaOteki, { tur: tur.ad }), satirlar }
 }
 
-export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }) {
+type GrupOtekiTurleri = NonNullable<ReturnType<typeof grubunOtekiTurleri>>
+
+export function ModelGovdesi({ dil, veri, grupOtekiTurleri = null }: { dil: Dil; veri: ModelSayfaVerisi; grupOtekiTurleri?: GrupOtekiTurleri | null }) {
   const s = sozluk(dil)
   const yerelDil = dil === 'tr' ? 'TR' : 'EN'
   const urunler = rotaAdresi('kok', 'urunler', dil)
@@ -224,7 +235,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           .join(' · ')
   const katalogEylemi =
     katalog === null ? '' : `${s['ds.belge-indir']} · PDF${katalog.boy === null ? '' : ` · ${String(katalog.boy).replace('.', dil === 'en' ? '.' : ',')} MB`}`
-  const siradaOteki = turSiradaSatiri(dil, veri)
+  const siradaOteki = turSiradaSatiri(dil, veri, grupOtekiTurleri)
   const teknikVar = bolumler.some((b) => b.id === bolumKimligi.teknik)
   // MD-31/32: serinin çizimi bu modele daraltılmışsa çizim + harf çipleri + ölçü tablosu (seri sayfasıyla aynı bileşen); yoksa bugünkü satırlar.
   // MD-31 (prototip `Urun.dc.html`): çizim varsa başlık altı notu "Ölçüler mm; harfler yandaki çizimde", yalnız değer satırları varsa "Ölçüler mm cinsinden".
@@ -503,7 +514,11 @@ export async function modelGovdesiVarsa({ dil, slug, tur }: { dil: Dil; slug: st
   if (tur !== 'urun') return null
   const veri = await modelVerisiOku(dil, slug)
   if (veri === null) return <ModelBulunamadi dil={dil} />
-  return <ModelGovdesi dil={dil} veri={veri} />
+  // Türde öteki seri yoksa "Sırada ne var?" grubun öteki türlerini gösterir (prototip); grup okuması yalnız bu durumda yapılır.
+  const turAdresi = veri.tur?.href
+  const serilerBos = veri.tur !== null && veri.tur !== undefined && !veri.tur.otekiler.some((o) => o.href !== undefined)
+  const grupOtekiTurleri = serilerBos && turAdresi !== undefined ? grubunOtekiTurleri(await gruplariOku(dil), turAdresi) : null
+  return <ModelGovdesi dil={dil} veri={veri} grupOtekiTurleri={grupOtekiTurleri} />
 }
 
 /**
