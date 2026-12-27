@@ -189,6 +189,8 @@ export interface KokTuru {
 /** Ürünler kökünde bir ürün grubu ve türleri (prototip `Urunler.dc.html`: yan ağaç, grup kartı, telefon grup satırı hep bu veriden). */
 export interface KokGrubu {
   slug: string
+  /** Kök kategorinin `kod`u (menü grup kimliği ile aynı); simge eşlemesi bununla yapılır. Yoksa fan simgesi. */
+  kod?: string
   ad: string
   href?: string
   foto?: string
@@ -242,7 +244,7 @@ export function kokGruplari(
         if (seri !== null) dogrudanSeriler.push(seri)
       }
     }
-    const grup: KokGrubu = { slug: slugKolonu(dugum, dil) ?? dugum.kod, ad, modelSayisi: dalToplami(dugum, dil, sayilar), turler }
+    const grup: KokGrubu = { slug: slugKolonu(dugum, dil) ?? dugum.kod, kod: dugum.kod, ad, modelSayisi: dalToplami(dugum, dil, sayilar), turler }
     const href = urunlerAdresi(dil, slugKolonu(dugum, dil), ['kategori'])
     if (href !== undefined) grup.href = href
     // Kendi fotoğrafı yoksa ilk türün (o da yoksa ilk serinin) fotoğrafı: Ürünler kökü kartı ve menü aynı kaynağı kullanır (KB-40).

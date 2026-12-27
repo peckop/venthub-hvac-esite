@@ -47,7 +47,7 @@ export interface CagriKaydi {
 
 export interface SahteSecenek {
   /** Oturum kullanıcısı; `null` = oturum yok. Varsayılan: `{ id: 'u-1', email: 'ayse@example.com' }`. */
-  kullanici?: { id: string; email?: string } | null
+  kullanici?: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null
   /** getUser bu hatayla döner (kullanıcı verilmez). */
   oturumHatasi?: { name: string; message: string }
   /** getUser fırlatır (ağ istisnası). */

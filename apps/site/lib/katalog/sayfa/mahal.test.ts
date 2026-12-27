@@ -9,7 +9,7 @@ import type {
   KatalogModelOzet,
   KatalogUygulamaBolumu,
 } from '@/lib/services/katalog/tipler'
-import { mahalAileKimlikleri, mahalSecimleri, type MahalDunyasi } from './mahal'
+import { bolumSeriKumeleri, mahalAileKimlikleri, mahalSecimleri, type MahalDunyasi } from './mahal'
 
 /**
  * URN-212 D3: mahal seçimi, prototip `KT.alan` (katalog.js:563-577) + `seritSec` (AnaSayfa.dc.html:175-181) kurallarının SAF portu.
@@ -154,10 +154,60 @@ describe('sıra: eşitlikte prototipin mekân seri sırası (KTL-165, prototip `
     expect(ilk(d)?.slice(0, 2)).toEqual([AT, QBK])
   })
 
-  it('panelde sira farklıysa sira kazanır: dosya yalnız eşitlikte', () => {
-    const S = [seri(QBK, 'a', 4, ['u']), seri(AT, 'a', 4, ['u'])]
-    const d = dunya(S, [bolum('b1', 'u', 'x', 0, { kural_tur: ['a'] })], [mahal('m')], [parca('m', 'b1', 0)])
-    expect(ilk(d)?.slice(0, 2)).toEqual([QBK, AT])
+  it('DB sira eşitliği BOZMAZ (prototipte sira yoktur): mekân sırası kazanır; yalnız mekân sırasında olmayan seriler arasında sira sıralar', () => {
+    const S = [seri(QBK, 'a', 4, ['u']), seri(AT, 'a', 4, ['u']), seri('yeni-b', 'a', 4, ['u']), seri('yeni-a', 'a', 4, ['u'])]
+    const d = dunya(S.map((s, i) => ({ ...s, ad: { sira: 10 - i } })), [bolum('b1', 'u', 'x', 0, { kural_tur: ['a'] })], [mahal('m')], [parca('m', 'b1', 0)])
+    expect(ilk(d)?.slice(0, 2)).toEqual([AT, QBK])
+    const kume = bolumSeriKumeleri(d.d).get('b1')
+    expect(kume?.aileler.map((a) => a.kod)).toEqual([AT, QBK, 'yeni-a', 'yeni-b'])
+  })
+})
+
+describe('sıra: prototip `KT.alan` ile aynı dizi (URN-410; banyo ve yaşam/çalışma alanı, DB sira değerleri GERÇEK)', () => {
+  /** [kod, DB sira, prototip model sayısı]; DB okuma sırası (sira, kod). */
+  const BANYO: [string, number, number][] = [
+    ['vortice-k-range', 0, 2], ['vortice-notus', 0, 2], ['vortice-vort-press', 0, 10], ['vortice-vort-quadro-evo', 0, 23], ['vortice-vortice-bravo-s', 0, 4],
+    ['vortice-punto', 10, 47], ['vortice-vario', 10, 10], ['vortice-vort-quadro', 10, 11], ['vortice-punto-filo', 20, 21], ['vortice-vario-i', 20, 6],
+    ['vortice-vort-quadro-i', 20, 9], ['vortice-punto-four', 30, 6], ['vortice-punto-ghost', 40, 11], ['vortice-punto-evo-flexo', 50, 6], ['vortice-punto-evo', 60, 10],
+    ['vortice-punto-evo-es', 70, 2], ['vortice-punto-evo-gold', 80, 8], ['vortice-ariett', 90, 5],
+  ]
+  /** Prototip `KT.alan(konut-havalandirmasi, banyo-tuvalet).seriler` (prototip tarayıcı ölçümü, 26 Aralık). */
+  const BANYO_PROTOTIP = [
+    'vortice-punto=47', 'vortice-vort-quadro-evo=23', 'vortice-punto-filo=21', 'vortice-punto-ghost=11', 'vortice-vort-quadro=11', 'vortice-punto-evo=10',
+    'vortice-vario=10', 'vortice-vort-press=10', 'vortice-vort-quadro-i=9', 'vortice-punto-evo-gold=8', 'vortice-punto-evo-flexo=6', 'vortice-punto-four=6',
+    'vortice-vario-i=6', 'vortice-ariett=5', 'vortice-vortice-bravo-s=4', 'vortice-k-range=2', 'vortice-punto-evo-es=2', 'vortice-notus=2',
+  ]
+  /** Sayfanın seri kartı sırası (uygulama-alanlari.ts: kümenin sırası, model sayısına göre çoktan aza KARARLI). */
+  const kartSirasi = (d: ReturnType<typeof dunya>, bolumId: string, n: ReadonlyMap<string, number>) =>
+    (bolumSeriKumeleri(d.d).get(bolumId)?.aileler ?? []).map((a) => [a.kod, n.get(a.kod) ?? 0] as const).sort((p, q) => q[1] - p[1]).map(([kod, sayi]) => `${kod}=${sayi}`)
+
+  it('banyo: DB etiketi kuralı genişletse de eşit sayılı serilerin sırası prototipteki gibi (Ghost, Quadro · Evo, Vario, Press · Flexo, Four, Vario I · K, Evo ES, Notus)', () => {
+    const kalemde = BANYO.map(([kod]) => kod).filter((kod) => !['vortice-punto-evo-flexo', 'vortice-vortice-bravo-s'].includes(kod))
+    const d = dunya(
+      BANYO.map(([kod, sira, n]) => seri(kod, 'bathroom-toilet-fans', n, ['konut'], { ad: { sira } })),
+      [bolum('b-banyo', 'konut', 'banyo-tuvalet', 0, { kural_etiket: 'konut', kural_tur: ['bathroom-toilet-fans'] })],
+      [mahal('banyo-tuvalet')],
+      [parca('banyo-tuvalet', 'b-banyo', 0)],
+      kalemde.map((kod) => kalem('b-banyo', kod)),
+    )
+    expect(kartSirasi(d, 'b-banyo', new Map(BANYO.map(([kod, , n]) => [kod, n])))).toEqual(BANYO_PROTOTIP)
+  })
+
+  it('yaşam ve çalışma alanı kanal bölümü: etiketli kanal serileri prototip sırasında (RF, W, ES, V0, Lineo ES eşit sayıda dal sırası)', () => {
+    const KANAL: [string, number][] = [
+      ['vortice-lineo', 18], ['vortice-qbk-he-comfort', 15], ['vortice-qbk-he-sal', 15], ['vortice-lineo-quiet', 12], ['vortice-ca-md-e-rf', 9], ['vortice-ca-md-e-w', 9],
+      ['vortice-ca-es', 8], ['vortice-ca-v0', 8], ['vortice-lineo-es', 8], ['vortice-ca-in-line-quiet', 7], ['vortice-ca-in-line', 7], ['vortice-lineo-quiet-es', 7],
+    ]
+    // Prototip dizisi (CA V0 prototipte 12 model; sitede taslak modeller hariç 8: Katalog verisi): ca-es, ca-v0, lineo-es dal sırası ca-es < ca-v0 < lineo-es.
+    const beklenen = ['vortice-lineo=18', 'vortice-qbk-he-comfort=15', 'vortice-qbk-he-sal=15', 'vortice-lineo-quiet=12', 'vortice-ca-md-e-rf=9', 'vortice-ca-md-e-w=9', 'vortice-ca-es=8', 'vortice-ca-v0=8', 'vortice-lineo-es=8', 'vortice-ca-in-line-quiet=7', 'vortice-ca-in-line=7', 'vortice-lineo-quiet-es=7']
+    const ters = [...KANAL].reverse()
+    const d = dunya(
+      ters.map(([kod, n], i) => seri(kod, 'duct-fans', n, ['ofis'], { ad: { sira: i * 10 } })),
+      [bolum('b-kanal', 'ofis', 'kanal', 0, { kural_etiket: 'ofis', kural_tur: ['duct-fans'] })],
+      [mahal('yasam-calisma-alani')],
+      [parca('yasam-calisma-alani', 'b-kanal', 0)],
+    )
+    expect(kartSirasi(d, 'b-kanal', new Map(KANAL))).toEqual(beklenen)
   })
 })
 

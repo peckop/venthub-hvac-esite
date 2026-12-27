@@ -118,7 +118,6 @@ export const TEKLIF_ONAY_EK_ANAHTARLAR = [
   'teklifOnay.satis-sorumlusu',
   'teklifOnay.kalem-1',
   'teklifOnay.gonderim-kapali',
-  'teklifOnay.kdv-haric-toplam',
   'teklifOnay.surum-degisti',
   'teklifOnay.kabul-beklemede',
 ] as const

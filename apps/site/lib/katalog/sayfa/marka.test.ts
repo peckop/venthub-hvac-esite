@@ -142,6 +142,17 @@ describe('markaKartlari: yayındaki tüm markalar (ürünsüz marka görselsiz v
     expect(kartlar[1]?.kategoriler).toEqual([])
   })
 
+  it('kategori çipi grubun kök kategori kodunu taşır (simge seçimi, URN-410); kodu olmayan grupta alan yazılmaz', () => {
+    const tur = { slug: 't', ad: 'Tür', modelSayisi: 1, seriler: [{ slug: 's', ad: 'S', modelSayisi: 1, marka: 'Vortice' }] }
+    const gruplar = [
+      { slug: 'konut-havalandirma-urunleri', kod: 'konut', ad: 'Konut', modelSayisi: 1, turler: [tur] },
+      { slug: 'isi-geri-kazanim', kod: 'igk', ad: 'Isı Geri Kazanım', modelSayisi: 1, turler: [tur] },
+      { slug: 'kodsuz', ad: 'Kodsuz', modelSayisi: 1, turler: [tur] },
+    ]
+    const [kart] = markaKartlari([VORTICE], [seri({ marka_id: 'm-vortice' })], 'tr', gruplar)
+    expect(kart?.kategoriler).toEqual([{ ad: 'Konut', kod: 'konut' }, { ad: 'Isı Geri Kazanım', kod: 'igk' }, { ad: 'Kodsuz' }])
+  })
+
   it('bağlantı rota tablosundan, iki dilde; logo yalnız https', () => {
     const seriler = [seri({ marka_id: 'm-vortice' }), seri({ id: 'a-2', marka_id: 'm-seat' })]
     const tr = markaKartlari([VORTICE, SEAT], seriler, 'tr')
@@ -441,6 +452,15 @@ describe('markaSayfasi: ürün grubuna göre seriler ve kapak dalları (MRK-12, 
     const sayfa = markaSayfasi(VORTICE, esit, 'tr', agac4)
     expect(sayfa.gruplar[0]?.seriler.map((s) => s.ad)).toEqual(['Punto Evo', 'Vario', 'Press'])
     expect(sayfa.dallar.map((d) => d.ad)).toEqual(['Punto Evo', 'Vario', 'Press'])
+  })
+
+  it('URN-417: marka sayfası GENEL sırayı kullanır: AVenS BVU-LS hız anahtarlarından, Vortice Punto Evo Flexo Punto Four\'dan önce (MEKAN sırasında tersi)', () => {
+    const e = (id: string, kod: string, ad: string) => seri({ id, kod, kategori_id: 'g-konut', ad_tr: ad, ad_en: ad, slug_tr: id, slug_en: id, model_sayisi: 4 })
+    const avens = markaSayfasi(VORTICE, [e('s-hiz', 'avens-hiz-anahtarlari', 'Hız Anahtarları'), e('s-bvu', 'avens-bvu-ls', 'BVU-LS')], 'tr', agac4)
+    expect(avens.gruplar[0]?.seriler.map((s) => s.ad)).toEqual(['BVU-LS', 'Hız Anahtarları'])
+    const vortice = markaSayfasi(VORTICE, [e('s-four', 'vortice-punto-four', 'Punto Four'), e('s-flexo', 'vortice-punto-evo-flexo', 'Punto Evo Flexo')], 'tr', agac4)
+    expect(vortice.gruplar[0]?.seriler.map((s) => s.ad)).toEqual(['Punto Evo Flexo', 'Punto Four'])
+    expect(vortice.dallar.map((d) => d.ad)).toEqual(['Punto Evo Flexo', 'Punto Four'])
   })
 
   it('kart model sayısı serinin yayındaki model sayısıdır (koda sabit değil); başka markanın serisi girmez', () => {

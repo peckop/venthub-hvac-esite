@@ -15,6 +15,11 @@ import teklifListesi from './varlik/venthub-ui-teklif-listesi-22.svg'
 import urunGrubu from './varlik/venthub-ui-urun-grubu-22.svg'
 import urunTuru from './varlik/venthub-ui-urun-turu-22.svg'
 import urunler from './varlik/venthub-ui-urunler-22.svg'
+import kilit from './varlik/venthub-ui-kilit-22.svg'
+import sirala from './varlik/venthub-ui-sirala-22.svg'
+import yardim from './varlik/venthub-ui-yardim-22.svg'
+import cikis from './varlik/venthub-ui-cikis-22.svg'
+import siteSimgesi from './varlik/venthub-ui-site-22.svg'
 
 /*
  * Panel kabuğunun 22 px simgeleri (TSR-268). SUNUCU tarafıdır: rota düzeni `panelSimgeleri()`i `PanelModul.simgeler` olarak verir;
@@ -43,6 +48,12 @@ export function panelSimgeleri(): PanelSimgeleri {
     ayarlar: adres(ayar),
     isler: adres(onay),
     bildirim: adres(bildirim),
+    // Hesap menüsü satırları (STS-143; anahtarlar prototipin `SG` tablosundan, `hesapKurucu` kullanır): Abonelik kilit, Klavye kısayolları sirala, Yardım, Siteyi gör, Çıkış.
+    kilit: adres(kilit),
+    sirala: adres(sirala),
+    yardim: adres(yardim),
+    cikis: adres(cikis),
+    site: adres(siteSimgesi),
     // 375 üst çubuğunun solundaki 44x44 marka işareti (prototip `isaret: K0 + '/' + R.logoIsaret`, `brand/logo/venthub-isaret-lacivert.svg`).
     isaret: adres(isaret),
     // Liste görünüm anahtarının (Tablo · Kart) 18 px simgeleri (prototip `gecici-gorunum-tablo-22.svg` / `-kart-22.svg`, değiştirilmeden).

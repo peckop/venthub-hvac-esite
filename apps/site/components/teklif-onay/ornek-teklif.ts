@@ -42,9 +42,11 @@ export const ORNEK_TEKLIF: TeklifOnayGorunumu = {
   ],
   toplamlar: { araToplam: 12480.48, kdv: 2496.1, genel: 14976.58 },
   kosullar: {},
-  sorumlu: null,
+  // Prototip ?ornek=1 sayfasındaki değerler (Tasarım ölçümü, 26 Aralık): sorumlu kutusu yalnız "sahip@ornek-firma.com.tr" + "Satış sorumlusu" (ad/telefon yok);
+  // "Sorunuz mu var?" altında telefon, e-posta ve WhatsApp; koşullar kutusu bu örnekte yok (kosullar boş).
+  sorumlu: 'sahip@ornek-firma.com.tr',
   yeniSurum: null,
   kabul: null,
-  iletisim: null,
+  iletisim: { tel: '+90 212 000 00 00', eposta: 'satis@venthub.com.tr', whatsapp: '+90 212 000 00 00' },
   imzaliDosyaAdi: null,
 }

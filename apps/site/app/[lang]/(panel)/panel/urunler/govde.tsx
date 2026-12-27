@@ -48,6 +48,7 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { 
   return (
     // Ortak liste sayfası kalıbı (TSR-277): H1 + yan boşluk 24 `ListeSayfasi`, hap süzgeç + ana düğme `ListeSuzgecSatiri`. Prototipte bu ekranda alt metin yoktur.
     <ListeSayfasi
+      depoKapsami={null}
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={siteKipi ? metin['pn.site-urunler'] ?? '' : seviye === 'seri' ? metin['pn.seriler'] ?? '' : metin['pu.baslik'] ?? ''}
       baslikEylemTelefon={

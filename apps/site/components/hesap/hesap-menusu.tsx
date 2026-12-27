@@ -1,6 +1,8 @@
+import { basHarf } from '@/lib/kimlik/gorunen-ad'
+
 import { Cikis } from './cikis'
 import { type HesapAnahtari, type HesapMetni,hesapMetni } from './metin'
-import { HESAP_SEKMELERI, type HesapSekmesi,rozetHarfleri, sadeEtiket, SEKME_ANAHTARLARI, sekmeHref } from './sekmeler'
+import { HESAP_SEKMELERI, type HesapSekmesi, sadeEtiket, SEKME_ANAHTARLARI, sekmeHref } from './sekmeler'
 import { TeklifSayisi } from './teklif-kalemleri'
 
 /**
@@ -87,7 +89,8 @@ export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekm
     if (kod === 'adresler') return sayilar.adresler
     return 'yok'
   }
-  const rozet = ad !== '' ? rozetHarfleri(ad) : rozetHarfleri(eposta ?? '')
+  // Rozet vitrin bandı, panel ve alt çubukla AYNI kuraldan gelir (STS-143): ad yoksa e-postanın kendisi verilir (tek harf).
+  const rozet = basHarf(ad !== '' ? ad : eposta)
   return (
     <div data-hesap-menu="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)', minWidth: 0 }}>
       <div data-hesap-kimlik="" style={{ ...KART, flexDirection: 'row', alignItems: 'center' }}>
@@ -138,7 +141,7 @@ export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekm
           {yonetimHref === null ? null : (
             <li data-hesap-yonetim="">
               <a href={yonetimHref} style={SEKME_STILI(false)}>
-                <span>{m('hesap.yonetim-paneli')}</span>
+                <span>{m('hs.yonetim-paneli')}</span>
               </a>
             </li>
           )}

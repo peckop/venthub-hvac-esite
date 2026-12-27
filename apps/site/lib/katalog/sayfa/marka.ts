@@ -3,7 +3,7 @@ import { dogrulanmisKunye, type KunyeAlani, markaTanitimi, type MarkaTanitimi } 
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
 import type { KatalogMarka, KatalogMarkaSerisi, KategoriDugumu } from '@/lib/services/katalog'
 import { dilAdi, type KokGrubu, seriKartlari, type SeriKarti } from './icerik'
-import { serileriSirala } from './model-sirasi'
+import { markaSerileriniSirala } from './model-sirasi'
 import type { SayfaTuru } from './tur'
 
 /** URN-417: marka sayfasında seri sırası: model sayısı azalan, eşitte prototipin mekân sırası (`model-sirasi.ts`), sonra okuma sırası. */
@@ -39,6 +39,8 @@ export interface MarkaGorseli {
 /** Marka kartının kategori çipi (ürün grubu); hedef rota tablosu çözmüyorsa yok. */
 export interface MarkaKategorisi {
   ad: string
+  /** Grubun kök kategori kodu; çipin simgesi bundan seçilir (prototip `grupIkon`). Yoksa fan simgesi. */
+  kod?: string
   href?: string
 }
 
@@ -121,6 +123,7 @@ function markaKategorileri(ad: string, gruplar: readonly KokGrubu[], eslesme?: R
     const eslesti = eslesme === undefined ? grup.turler.some((tur) => tur.seriler.some((seri) => seri.marka === ad)) : eslesme.get(grup.slug)?.has(ad) === true
     if (!eslesti) continue
     const kategori: MarkaKategorisi = { ad: grup.ad }
+    if (grup.kod !== undefined) kategori.kod = grup.kod
     // Hedef: grup sayfasında bu markaya süzülmüş "Tüm modeller" (MK-10; grup sayfası `?marka=<ad>` okur, listeye iner).
     if (grup.href !== undefined) kategori.href = `${grup.href}?marka=${encodeURIComponent(ad)}#k-modeller`
     kategoriler.push(kategori)
@@ -287,7 +290,7 @@ function serileriGrupla(
     const ad = dilAdi(kok.ad_tr, kok.ad_en, dil)
     const liste = grupAilesi.get(kok.id)
     if (ad === null || liste === undefined) continue
-    const sirali = serileriSirala(liste, markaSeriSirasi)
+    const sirali = markaSerileriniSirala(liste, markaSeriSirasi)
     const kartlar = seriKartlari(sirali, dil, sayilar)
     const slug = (dil === 'tr' ? kok.slug_tr : kok.slug_en) ?? kok.kod
     const grup: MarkaGrubu = { id: `mrk-g-${slug}`, ad, seriler: kartlar }
@@ -332,10 +335,10 @@ export function markaSayfasi(marka: KatalogMarka, seriler: readonly KatalogMarka
     seriler: kartlar,
     gruplar,
     grupsuz,
-    // MRK-12/13: kapak dalları model sayısına göre azalan (eşitte okuma sırası), grup içi sıralamayla aynı kural.
+    // MRK-12/13: kapak dalları model sayısına göre azalan (eşitte okuma sırası), grup içi sıralamayla aynı kural (GENEL seri sırası: prototip Marka.dc.html:54-61).
     dallar: kapakDallari(
       gruplar,
-      seriKartlari(serileriSirala(aileler, markaSeriSirasi), dil, sayilar),
+      seriKartlari(markaSerileriniSirala(aileler, markaSeriSirasi), dil, sayilar),
     ),
     urunVar: kartlar.length > 0,
   }
