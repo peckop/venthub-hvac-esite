@@ -40,7 +40,7 @@ export function SoundCompare({ kartlar = [], style }: SoundCompareProps) {
           {k.satirlar.map((s) => {
             const w = Math.max(0, Math.min(1, Number.isFinite(s.oran) ? s.oran : 0)) * 100
             return (
-              <div key={s.ad} style={{ display: 'grid', gridTemplateColumns: 'var(--kolon-mini) minmax(0, 1fr) var(--hedef-min)', gap: 'var(--bosluk-10)', alignItems: 'center' }}>
+              <div key={s.ad} style={{ display: 'grid', gridTemplateColumns: 'var(--kolon-mini) minmax(0, 1fr) max-content' /* OPS-965: değer sütunu yazı kadar (eskiden 44 px sabitti, "39,4 dB(A)" 21 px taşıyıp kartın sağından çıkıyordu); çubuk kalan yeri alır */, gap: 'var(--bosluk-10)', alignItems: 'center' }}>
                 <span style={{ fontSize: 'var(--size-caption)', fontWeight: 600 }}>{s.ad}</span>
                 <svg viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label={`${s.ad}: ${s.deger}`} style={{ width: '100%', height: 14, display: 'block' }}>
                   <rect x="0" y="0" width="100" height="14" rx="7" fill="hsl(var(--surface-subtle))" />

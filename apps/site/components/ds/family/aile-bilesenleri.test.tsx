@@ -57,6 +57,12 @@ describe('SeriesArticle', () => {
 describe('SoundCompare', () => {
   const KART = (b: string) => ({ baslik: b, satirlar: [{ ad: 'Lineo', deger: '37,9 dB(A)', oran: 0.47 }, { ad: 'Lineo Quiet', deger: '25,0 dB(A)', oran: 0.31, enSessiz: true }] })
 
+  it('OPS-965: değer sütunu yazı kadar geniştir (max-content); sabit 44 px sütun "39,4 dB(A)" yazısını kartın sağından taşırıyordu', () => {
+    const { container } = render(<SoundCompare kartlar={[KART('Ø100')]} />)
+    const satir = (container.querySelector('svg[role="img"]') as SVGElement).parentElement as HTMLElement
+    expect(satir.style.gridTemplateColumns).toBe('var(--kolon-mini) minmax(0, 1fr) max-content')
+  })
+
   it('en çok iki kart; çubuk adı ve değeri erişilebilir etiketle gelir', () => {
     const { container } = render(<SoundCompare kartlar={[KART('Ø100 · 3 m, serbest alan'), KART('Ø125 · 3 m, serbest alan'), KART('Ø150 · 3 m, serbest alan')]} />)
     expect(screen.getByText('Ø100 · 3 m, serbest alan')).toBeTruthy()
