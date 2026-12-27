@@ -201,6 +201,20 @@ describe('telefonda durum satırı ve ray (ALT-476, madde 2)', () => {
     render(<IstemciListe {...ortak} kayitlar={uret(6)} />)
     expect(baslikler()).toEqual(expect.arrayContaining(['Türler', 'İndir']))
   })
+
+  it('süzgeç sonucu boşken (prototip Talepler) ray Görünüm ve Gruplama bloklarını çizmez, süzgeç bloğu kalır', async () => {
+    genislik(1366)
+    const dolu = render(<IstemciListe {...ortak} kayitlar={uret(6)} />)
+    const doluBasliklar = baslikler()
+    expect(doluBasliklar.length).toBeGreaterThan(2)
+    dolu.unmount()
+    render(<IstemciListe {...ortak} kayitlar={uret(6)} />)
+    window.history.replaceState(null, '', '/tr/panel/deneme?lk-s-tur=Yok')
+    fireEvent(window, new PopStateEvent('popstate'))
+    await waitFor(() => expect(baslikler().length).toBeLessThan(doluBasliklar.length))
+    expect(baslikler()).toContain('Türler')
+    window.history.replaceState(null, '', '/tr/panel/deneme')
+  })
 })
 
 describe('boş ray (ALT-476, madde 4)', () => {
@@ -261,6 +275,17 @@ describe('Kullanıcılar kalıbı seçenekleri (TSR-304b): panelYerlesimi, gorun
     const yok = render(<IstemciListe {...ortak} kayitlar={uret(3)} gorunumKaydet={false} />)
     delete document.documentElement.dataset.gorsel
     expect(yok.container.querySelector('[data-lt-diger]')).toBeNull()
+  })
+
+  it('sutunTelefonda: yeni görünümde telefonda da "Sütunlar" düğmesi çizilir; verilmeyince çizilmez (varsayılan değişmez)', () => {
+    genislik(375)
+    document.documentElement.dataset.gorsel = '2'
+    const yok = render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    expect(yok.container.querySelector('[data-lt-sutun]')).toBeNull()
+    cleanup()
+    const var1 = render(<IstemciListe {...ortak} kayitlar={uret(3)} sutunTelefonda />)
+    delete document.documentElement.dataset.gorsel
+    expect(var1.container.querySelector('[data-lt-sutun]')).not.toBeNull()
   })
 
   it('telefonSayi="yok": telefonda "N kayıt" ne araç çubuğuna ne başlığa yazılır; varsayılan "goster" yazar; masaüstü alt çubuğu etkilenmez', () => {

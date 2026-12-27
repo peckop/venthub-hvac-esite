@@ -261,6 +261,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             aracSonu={gorunumAnahtari}
             sag={dar ? undefined : p.aracSag}
             sutunSagda={p.sutunSagda === true}
+            sutunTelefonda={p.sutunTelefonda === true}
             gorunumKaydet={p.gorunumKaydet !== false}
             sayiMetin={dar && p.altDurum !== false && p.telefonSayi !== 'yok' && !durumBasligi ? durumYazisi : undefined}
             aramaKutu={
