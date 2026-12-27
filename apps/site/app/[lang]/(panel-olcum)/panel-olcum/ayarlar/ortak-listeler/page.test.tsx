@@ -86,7 +86,7 @@ describe('Ortak listeler ölçüm yolu', () => {
     const yedek = document.querySelector('[data-ol-yedek]') as HTMLElement
     expect(yedek).not.toBeNull()
     expect(yedek.querySelector('[data-ol-yd-yetki]')).toBeNull()
-    for (const k of Array.from(document.querySelectorAll<HTMLInputElement | HTMLButtonElement>('main#icerik input, main#icerik button'))) expect(k.matches(':disabled')).toBe(true)
+    for (const k of Array.from(document.querySelectorAll<HTMLInputElement | HTMLButtonElement>('main#icerik input, main#icerik button'))) expect(k.matches(':disabled') || k.getAttribute('aria-disabled') === 'true', k.outerHTML.slice(0, 120)).toBe(true)
   })
 
   it('İngilizce: aynı gövde, İngilizce metin', async () => {

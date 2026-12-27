@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode, Suspense } from 'react'
@@ -256,12 +256,24 @@ describe('Ortak listeler sayfası: kabuk ve kartlar', () => {
     const sayfa = document.querySelector('main#icerik') as HTMLElement
     const kontroller = Array.from(sayfa.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button, textarea, select'))
     expect(kontroller.length).toBeGreaterThan(60)
-    for (const k of kontroller) expect(k.matches(':disabled'), k.outerHTML.slice(0, 120)).toBe(true)
+    for (const k of kontroller) expect(k.matches(':disabled') || k.getAttribute('aria-disabled') === 'true', k.outerHTML.slice(0, 120)).toBe(true)
     for (const d of Array.from(sayfa.querySelectorAll('button'))) {
       const ipucu = d.closest('[title]')?.getAttribute('title') ?? ''
       expect(ipucu === HAD || /kayıtta kullanılıyor; silinemez/.test(ipucu), d.textContent ?? '').toBe(true)
     }
     for (const alan of Array.from(sayfa.querySelectorAll('[data-ol-yeni] input'))) expect(alan.closest('[title]')?.getAttribute('title')).toBe(HAD)
+    expect(istekler.every((i) => i.yontem === 'GET')).toBe(true)
+  })
+
+  it('kilitli onay kutuları (aria-disabled) tıklanınca durumunu değiştirmez ve istek atmaz', async () => {
+    await ac({ saglayici: veriVar })
+    const kilitliler = Array.from(document.querySelectorAll<HTMLInputElement>('main#icerik input[type="checkbox"][aria-disabled="true"]'))
+    expect(kilitliler.length).toBeGreaterThan(0)
+    for (const k of kilitliler) {
+      const once = k.checked
+      fireEvent.click(k)
+      expect(k.checked, k.outerHTML.slice(0, 120)).toBe(once)
+    }
     expect(istekler.every((i) => i.yontem === 'GET')).toBe(true)
   })
 
