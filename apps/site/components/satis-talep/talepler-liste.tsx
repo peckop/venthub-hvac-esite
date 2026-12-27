@@ -119,8 +119,8 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       siralanir: true,
       genislik: 'var(--tablo-ilk)',
       metin: (k) => k.ad,
-      // Talep eden ad bağlantıdır (prototip: teal, 400, altı çizgisiz): basınca satırın hızlı bakışını (çekmece) açar; alt satırda "TL no · firma". Kalıbın `baglanti` hücresi;
-      // `altDugmede`: alt satır AYNI düğmenin içindedir (prototip: iki satır tek düğme); `vurgu: 'duz'`: 400 ağırlık, altı çizgisiz (kalıp seçenekleri, TSR-304d).
+      // Talep eden ad bağlantıdır (prototip: teal, ad 600, altı çizgisiz): basınca satırın hızlı bakışını (çekmece) açar; alt satırda "TL no · firma". Kalıbın `baglanti` hücresi;
+      // `altDugmede`: alt satır AYNI düğmenin içindedir (prototip: iki satır tek düğme); `vurgu: 'duz'`: ad 600 + alt satır 400, altı çizgisiz (kalıp seçenekleri, TSR-304d).
       hucre: (k, ac) => {
         const alt = firmaVeyaProje(k)
         return { baglanti: { ad: k.ad, alt: alt === null ? k.no : `${k.no} · ${alt}`, onClick: ac, altDugmede: true, vurgu: 'duz' } }
@@ -156,7 +156,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       suzgecDeger: (k) => k.durum,
       // Blok başlığı prototipte "Görünümler" (tk.tt-gorunumler): durum süzgeci kayıtlı görünüm gibi sol sütunun başında durur.
       suzgec: { baslik: M('tk.tt-gorunumler'), etiket: (kod) => etiket(DURUM_ETIKETLERI, kod), degerler: blokDurumlari },
-      hucre: (k) => ({ rozetler: [{ ad: etiket(DURUM_ANAHTARLARI, k.durum), sinif: durumSinifi(k.durum) }] }),
+      hucre: (k) => ({ rozetler: [{ ad: etiket(DURUM_ANAHTARLARI, k.durum), sinif: durumSinifi(k.durum), gorunum: 'cerceve' }] }),
     },
     {
       id: 'tarih',

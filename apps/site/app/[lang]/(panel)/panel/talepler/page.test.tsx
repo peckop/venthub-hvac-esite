@@ -364,7 +364,7 @@ describe('talepler sayfası', () => {
     await ac({ data: [satir()], error: null })
     const tablo = screen.getByRole('table')
     const baglanti = tablo.querySelector('[data-dt-baglanti] button') as HTMLButtonElement
-    // İki satır TEK düğmenin içindedir (altDugmede); 400 ağırlık, altı çizgisiz, teal (vurgu "duz").
+    // İki satır TEK düğmenin içindedir (altDugmede); düğme 400, kalıp ad kısmını 600 çizer, altı çizgisiz, teal (vurgu "duz", TSR-304d).
     expect(baglanti.textContent).toBe(`${GIZLI_AD}AABBCCDD · Örnek Mekanik`)
     expect(baglanti.style.textDecoration).toBe('none')
     expect(baglanti.style.fontWeight).toBe('400')
