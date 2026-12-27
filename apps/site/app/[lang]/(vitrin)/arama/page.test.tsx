@@ -455,6 +455,8 @@ describe('sayaç, ızgara, sayfalama, sayfalar (AR-7, AR-16, AR-26, AR-27)', () 
     expect(nav.className).toContain('md:gap-bosluk-6')
     const kutu = [...nav.querySelectorAll('span')].find((s) => (s.textContent ?? '').includes('Sayfa 1 / 2'))
     expect(kutu?.style.minWidth).toBe('120px')
+    // Prototip Pagination kisa metni `--size-body-small` (15 px); 16 px devralınan boyut 20,9 satır veriyordu.
+    expect(kutu?.style.fontSize).toBe('var(--size-body-small)')
   })
 
   it('telefonda sonuç sütunu ile alt bilgi arası prototipteki yüzen filtre düğmesi payını taşır: 0 yükseklikli, md üstünde gizli kardeş; sonuçsuz sayfada yok (URN-410)', async () => {
