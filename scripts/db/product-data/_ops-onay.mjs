@@ -253,7 +253,7 @@ export function asistanSesliniAt(ham, defterMi = false) {
 /** Saf: bu YAZILI metin yalnız `isNo` için olumlu bir karar mı? Sesli işareti, soru dışı olumsuzluk ve başka numara reddedilir. */
 export function yaziliOnayMetni(hamMetin, isNo) {
   const ham = String(hamMetin || '')
-  if (ham.length > 20_000 || SESLI_IZ.test(ham)) return false
+  if (ham.length > 20_000 || SESLI_IZ.test(ham) || SESLI_IZ.test(ham.replace(/\s+/g, ' '))) return false
   const m = sistemBloklariniAt(ham).replace(/\s+/g, ' ').trim()
   const kucuk = katla(m) // olumsuzluk ve karar AYNI katlanmış metinde aranır (DEĞİL, İPTAL, DEGIL büyük harfle de yakalanır)
   if (!m || m.length > 600 || m.includes('?') || OLUMSUZ.test(kucuk)) return false // soru ("803 evet mi?") onay değildir
@@ -401,13 +401,14 @@ export function insanGirdisi(o) {
  * ARC-464 (yalnız ONAY kolu): tur ortasında yazılan klavye mesajı transkriptte iki METİN parçalı kuyruk girdisidir: parça0 harness bağlamı
  * (`<system-reminder>` blokları: departman raporları), parça1 Recep'in kendi metni. Rapor "sesli" izlerini anarsa (rapor metni, ajan yazar) bütün
  * girdi SESLI_IZ'den reddediliyordu ve Recep'in gerçek onayı düşüyordu (iki kez yaşandı). Şekil KESİN uyarsa insan metni = SON parça:
- * tam 2 metin parçası (görsel vb. sayılmaz), parça0 YALNIZ kapalı `<system-reminder>` bloklarından ibaret, parça0'ın hiçbir yerinde harness sesli başlığı yok,
+ * tam 2 metin parçası (görsel vb. sayılmaz), parça0 YALNIZ kapalı `<system-reminder>` bloklarından ibaret, parça0'ın hiçbir yerinde harness sesli başlığı yok (görülürse FALSE döner: eski yola düşmeden ret),
  * parça1'de etiket/zarf/sıfır genişlikli karakter izi yok. Uymazsa null: eski davranış (sesli iz görülürse ret). Geri alma kolu bunu KULLANMAZ
  * (geniş girdi okunur: sıkı yön).
  */
 const SISTEM_ACILIS = /^\s*<system-reminder(?:\s[^>]*)?>/
 // Harness sesli başlığı ya da sesli döküm bloğu parça0'ın HERHANGİ bir yerinde görülürse ret (güvenlik taraması: blok başına bağlamak yetmez; rapor gövdesinde anılan başlık da reddedilir, güvenli yön).
 const SESLI_BASLIK = /Spoken on a voice call|came from a voice call|said aloud on a voice call|passed in[\s\S]{0,200}voice call|<voice-call-talk/i
+const GORUNMEZ = /[\u200b-\u200f\u2060\ufeff\u00ad\u180e]/ // başlığı bölüp SESLI_BASLIK'ten kaçırabilen görünmez karakterler (parça0'da gerçek veride 0)
 const ZARF_IZI = /<\/?[a-z]|Another Claude session|\[(?:Cross-session|SYSTEM NOTIFICATION|Subagent)|[\u200b-\u200f\u2060\ufeff]/i
 /** Parça0 YALNIZ kapalı `<system-reminder ...>...</system-reminder>` bloklarından ibaret mi (blok dışı metin ya da kapanmamış blok: hayır). */
 function yalnizSistemBloklari(p) {
@@ -426,7 +427,8 @@ export function insanMetniSonParca(o) {
   const metinler = a.prompt.filter((x) => x && x.type === 'text' && typeof x.text === 'string').map((x) => x.text)
   if (metinler.length !== 2) return null
   const [p0, p1] = metinler
-  if (!yalnizSistemBloklari(p0) || SESLI_BASLIK.test(p0.replace(/\s+/g, ' ')) || ZARF_IZI.test(p1)) return null
+  if (GORUNMEZ.test(p0) || SESLI_BASLIK.test(p0.replace(/\s+/g, ' '))) return false // görünmez karakter ya da sesli başlık: eski yola DÜŞME, bu girdiden onay çıkmaz
+  if (!yalnizSistemBloklari(p0) || ZARF_IZI.test(p1)) return null
   return p1
 }
 
@@ -535,9 +537,9 @@ function transkriptTara(dosya, isNo, a) {
     if (ham === null) return false
     if (t > a.ts + 1000 && (geriAlmaMi(ham, isNo) || numarasizGeriAlma(ham))) iptal = true
     if (Math.abs(t - a.ts) <= ZAMAN_PAYI_MS) {
-      const son = insanMetniSonParca(o) // ARC-464: yalnız onay kolu; null ise eski yol
+      const son = insanMetniSonParca(o) // ARC-464: yalnız onay kolu; null ise eski yol, false ise bu girdi onay SAYILMAZ (sesli başlık)
       const norm = (x) => x.replace(/\s+/g, ' ').trim()
-      if (son !== null ? yaziliOnayMetni(son, isNo) && norm(son) === norm(a.soz) : yaziliOnayMetni(ham, isNo) && sistemBloklariniAt(ham).replace(/\s+/g, ' ').includes(a.soz)) bulundu = true
+      if (son === false) { /* sesli başlık: onay yok */ } else if (son !== null ? yaziliOnayMetni(son, isNo) && norm(son) === norm(a.soz) : yaziliOnayMetni(ham, isNo) && sistemBloklariniAt(ham).replace(/\s+/g, ' ').includes(a.soz)) bulundu = true
     }
     return false
   })
