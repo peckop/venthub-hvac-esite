@@ -8,6 +8,7 @@ import { ISLEM_ANAHTARI, satirIslemleri } from '@/lib/panel/teklifler/eylem'
 import { doldur } from '@/lib/panel/teklifler/doldur'
 import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, paraToplami, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
+import { aramaMetni as teklifAramaMetni } from '@/lib/panel/teklifler/suzgec'
 import { panelTarih } from '@/lib/panel/tarih'
 
 /**
@@ -42,9 +43,8 @@ export const kdvTutari = (t: TeklifKaydi): number | null => (t.genel === null ||
 
 /** Aranabilir metin: numara, müşteri, durum adı, kalem adları, tutar (ayraçsız tam sayı da), tarih (prototip ALAN, 38). */
 export function aramaMetni(t: TeklifKaydi, M: (a: string) => string): string {
-  return [t.no, t.musteri, M(durumAnahtari(t.durum)), ...t.kalemler.map((k) => k.ad), t.genel === null ? null : String(Math.round(t.genel)), panelTarih(t.olusturma)]
-    .filter((p): p is string => p !== null && p !== '')
-    .join(' ')
+  // Tek tanım `lib/panel/teklifler/suzgec.ts`'tedir: CSV dışa aktarımı sunucuda aynı metinle arar (ekran = dosya).
+  return teklifAramaMetni(t, (d) => M(durumAnahtari(d)))
 }
 
 export function teklifSutunlari({ M, dil, bugun }: TabloBaglami): ListeSutunu<TeklifKaydi>[] {

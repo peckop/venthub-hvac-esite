@@ -70,6 +70,11 @@ const KOSULLAR: Readonly<Record<Exclude<HizliKimlik, ''>, Kosul>> = {
   musterisiz: (t) => t.no === null && t.musteri === '' && !t.siparisBagli && !t.projeBagli,
 }
 
+/** Tarih aralığı süzgeci (`''` sınır yok, `'7'`/`'30'` son N gün): oluşturma günü; ekran ve CSV aynı işlevi kullanır. */
+export function tarihUyar(t: TeklifKaydi, tarih: '' | '7' | '30', bugun: string): boolean {
+  return tarih === '' || (gunFarki(gunuOku(t.olusturma), bugun) ?? Number.NEGATIVE_INFINITY) >= -Number(tarih)
+}
+
 /** Hızlı görünümün süzgeci; `''` tümü. */
 export function hizliUyar(kimlik: HizliKimlik, t: TeklifKaydi, bugun: string): boolean {
   return kimlik === '' || KOSULLAR[kimlik](t, bugun)

@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { ListeSayfasi } from '@/components/panel/liste'
 import { BaslikEylemleri } from '@/components/panel/teklifler/baslik-eylemleri'
+import { type EkranSuzgeci, EkranSuzgeciSaglayici } from '@/components/panel/teklifler/ekran-suzgeci'
 import { TeklifListesi } from '@/components/panel/teklifler/teklif-listesi'
 import type { Dil } from '@/lib/dil'
 import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
@@ -17,9 +18,11 @@ import type { TeklifSorgusu } from '@/lib/panel/teklifler/sorgu'
  * veriyle ve boş okumayla çağırır. Bu dosya kapı çağırmaz ve istemci kurmaz; kapı `page.tsx`'te ilk satırdır. "Kayıt yok" (`tamam`, boş liste), "yetkisiz" ve "okunamadı"
  * AYRI durumlardır: okuma hatası boş liste gibi gösterilmez. CSV eylemi verilmezse (ölçüm yolu) düğme kapalı çizilir.
  */
-export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, simdi, taban = PANEL_KOKU }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; csvEylemi?: (dil: string) => Promise<DisaAktarSonucu>; simdi: Date; taban?: string }) {
+export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, simdi, taban = PANEL_KOKU }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; csvEylemi?: (dil: string, suzgec?: EkranSuzgeci) => Promise<DisaAktarSonucu>; simdi: Date; taban?: string }) {
   const metin = teklifMetniDilden(lang)
   return (
+    // Süzgeç yuvası: liste süzgeçleri bellekte yazar, sayfa başlığındaki CSV düğmesi tıklanırken okur (dosya = ekranda süzülen küme).
+    <EkranSuzgeciSaglayici ilk={{ hizli: sorgu.hizli, tarih: sorgu.tarih, site: sorgu.site, sorgu: sorgu.sorgu }}>
     <ListeSayfasi
       depoKapsami={null}
       // Ana sayfa kırıntısı (masaüstü) ve telefon geri oku: ortak kalıp `kirinti` yuvası (Ürünler, Talepler, Kullanıcılar ile aynı bağlama).
@@ -33,6 +36,7 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, simdi, taban =
         <TeklifVerisi okuma={okuma} lang={lang} sorgu={sorgu} metin={metin} bugun={bugunGunu(simdi)} />
       </Suspense>
     </ListeSayfasi>
+    </EkranSuzgeciSaglayici>
   )
 }
 

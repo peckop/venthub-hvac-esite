@@ -1,25 +1,41 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { dosyaIndir } from '@/components/panel/liste/indir'
 import { doldur } from '@/lib/panel/teklifler/doldur'
-import type { DisaAktarSonucu } from '@/lib/panel/teklifler/disa-aktar'
+import type { DisaAktarHatasi, DisaAktarSonucu } from '@/lib/panel/teklifler/disa-aktar'
+
+import { type EkranSuzgeci, useEkranSuzgeciYuvasi } from './ekran-suzgeci'
 
 /**
  * Teklifler sayfa başlığının sağındaki eylemler (STS-141). "Yeni teklif" bu dilimde KAPALIDIR (yazan işlem, "Henüz açık değil"). "CSV indir" sunucu eylemidir:
- * önce denetim izi yazılır, iz yazılamazsa dosya verilmez (`disa-aktar.ts`); eylem verilmezse (ölçüm yolu) düğme kapalı çizilir ve hiçbir çağrı yapılmaz.
+ * önce denetim izi yazılır, iz yazılamazsa dosya verilmez (`disa-aktar.ts`); dosya ekranda SÜZÜLEN kümeyi taşır (süzgeç `EkranSuzgeciSaglayici` yuvasından tıklama anında okunur,
+ * sunucu doğrular); liste sayfa sınırında kesildiyse indirme sonrası uyarı yazılır; eylem verilmezse (ölçüm yolu) düğme kapalı çizilir ve hiçbir çağrı yapılmaz.
  * Metinler çağıranın sözlükten verdiği hazır dizgilerdir (istemci bileşeni `@/i18n` almaz).
  */
 export interface BaslikEylemleriProps {
   metin: Readonly<Record<string, string>>
   dil: 'tr' | 'en'
-  csvEylemi?: (dil: string) => Promise<DisaAktarSonucu>
+  /** İkinci parametre ekranda süzülen kümenin süzgecidir (HAM değer; sunucu doğrular). Arama metni (`q`) yalnız bu çağrının gövdesinde gider, adrese yazılmaz. */
+  csvEylemi?: (dil: string, suzgec?: EkranSuzgeci) => Promise<DisaAktarSonucu>
+}
+
+const bosAbone = (): (() => void) => () => undefined
+
+function hataMetni(kod: DisaAktarHatasi['kod'], M: (a: string) => string): string {
+  if (kod === 'iz-yazilamadi') return M('tkl.csv-hata-iz')
+  if (kod === 'yetkisiz') return M('tkl.csv-yetkisiz')
+  if (kod === 'gecersiz-suzgec') return M('tkl.csv-hata-suzgec')
+  return M('tkl.csv-hata')
 }
 
 export function BaslikEylemleri({ metin, dil, csvEylemi }: BaslikEylemleriProps) {
   const M = (a: string): string => metin[a] ?? ''
+  const yuva = useEkranSuzgeciYuvasi()
+  // Ekranda uygulanan ama dosyaya geçemeyen süzgeç (durum dışı sütun süzgeci) varken düğme KAPALI kalır; yuva yoksa bu kural işlemez.
+  const tasinamayan = useSyncExternalStore(yuva?.abone ?? bosAbone, () => yuva?.oku().tasinamayan === true, () => yuva?.oku().tasinamayan === true)
   const [bekliyor, setBekliyor] = useState(false)
   const [ileti, setIleti] = useState('')
   // Çift tıklama koruması: state güncellenmeden gelen ikinci çağrıyı eşzamanlı ref keser.
@@ -31,13 +47,18 @@ export function BaslikEylemleri({ metin, dil, csvEylemi }: BaslikEylemleriProps)
     setBekliyor(true)
     setIleti('')
     try {
-      const sonuc = await csvEylemi(dil)
+      // Süzgeç TIKLAMA ANINDA okunur (liste yuvaya yazar); yuva yoksa süzgeçsiz çağrılır.
+      const an = yuva?.oku()
+      if (an?.tasinamayan === true) return
+      const suzgec = an?.suzgec
+      const sonuc = suzgec === undefined ? await csvEylemi(dil) : await csvEylemi(dil, suzgec)
       if (sonuc.ok) {
         dosyaIndir(sonuc.dosyaAdi, sonuc.icerik, 'text/csv;charset=utf-8')
         const indi = doldur(M('tkl.csv-indi'), { n: sonuc.satir })
+        // Liste sayfa sınırında kesildiyse dosya EKSİK olabilir: kullanıcıya söylenir (sessiz kesik dosya yok).
         setIleti(sonuc.kesildi ? `${indi} ${doldur(M('tkl.csv-kesildi'), { n: sonuc.satir })}` : indi)
       } else {
-        setIleti(sonuc.hata.kod === 'iz-yazilamadi' ? M('tkl.csv-hata-iz') : sonuc.hata.kod === 'yetkisiz' ? M('tkl.csv-yetkisiz') : M('tkl.csv-hata'))
+        setIleti(hataMetni(sonuc.hata.kod, M))
       }
     } catch {
       setIleti(M('tkl.csv-ag'))
@@ -54,7 +75,7 @@ export function BaslikEylemleri({ metin, dil, csvEylemi }: BaslikEylemleriProps)
           {ileti}
         </p>
       )}
-      <Button tur="cerceveli" disabled={csvEylemi === undefined || bekliyor} title={csvEylemi === undefined ? M('pu.henuz-acik-degil') : undefined} onClick={() => void indir()}>
+      <Button tur="cerceveli" disabled={csvEylemi === undefined || bekliyor || tasinamayan} title={csvEylemi === undefined ? M('pu.henuz-acik-degil') : tasinamayan ? M('tkl.csv-suzgec-tasinamaz') : undefined} onClick={() => void indir()}>
         {M('kh.csv')}
       </Button>
       <Button tur="ana" disabled aria-disabled="true" title={M('pu.henuz-acik-degil')}>

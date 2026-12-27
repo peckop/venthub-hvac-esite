@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { PanoOzet } from '@/components/ds/data/PanoOzet'
@@ -9,10 +9,13 @@ import { ListToolbar } from '@/components/ds/listing/ListToolbar'
 import { Chip } from '@/components/ds/surface/Chip'
 import { IstemciListe } from '@/components/panel/liste'
 import { durumAnahtari, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
-import { acikSayisi, durumPayi, gunFarki, gunuOku, HIZLI_KAPALI, hizliCoz, type HizliKimlik, hizliSayilari, hizliUyar, panoSutunlari, paraToplami, siteKaynagiMi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
+import type { ListeDurumu } from '@/lib/panel/liste/tipler'
+import { acikSayisi, durumPayi, HIZLI_KAPALI, hizliCoz, type HizliKimlik, hizliSayilari, hizliUyar, panoSutunlari, paraToplami, siteKaynagiMi, tarihUyar as tarihUyarKaydi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import { doldur } from '@/lib/panel/teklifler/doldur'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
+import type { TarihAraligi } from '@/lib/panel/teklifler/suzgec'
 
+import { useEkranSuzgeciYuvasi } from './ekran-suzgeci'
 import { aramaMetni, gecikmeYazisi, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
 import { TeklifPanosu } from './teklif-panosu'
 
@@ -26,7 +29,7 @@ import { TeklifPanosu } from './teklif-panosu'
  * KVKK: arama metni adrese yazılmaz (müşteri adı URL'e sızmaz) ve kayıtlı görünüme girmez; kalıbın tarayıcıda dosya üreten dışa aktarma menüsü KAPALIDIR (denetim izini atlatırdı):
  * CSV yalnız sayfa başlığındaki düğmeden, sunucu eylemiyle gelir (önce iz, iz yoksa dosya yok).
  */
-export type TarihAraligi = '' | '7' | '30'
+export type { TarihAraligi }
 
 export interface TeklifListesiProps {
   teklifler: readonly TeklifKaydi[]
@@ -100,7 +103,14 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   const hamKayitli = useSyncExternalStore(kayitliAbone, () => ListToolbar.gorunumKayit.ham(null), () => '[]')
   const kayitli = ListToolbar.gorunumKayit.coz(hamKayitli)
 
-  const tarihUyar = (t: TeklifKaydi): boolean => tarih === '' || (gunFarki(gunuOku(t.olusturma), bugun) ?? Number.NEGATIVE_INFINITY) >= -Number(tarih)
+  // CSV düğmesi (sayfa başlığında) tıklanırken bu durumu okur: dosya ekranda süzülen kümeyi taşır. Arama metni yalnız bellekte kalır (adrese yazılmaz).
+  const yuva = useEkranSuzgeciYuvasi()
+  useEffect(() => {
+    yuva?.yazGorunum({ hizli, tarih, site })
+  }, [yuva, hizli, tarih, site])
+  const listeIzle = useCallback((d: Pick<ListeDurumu, 'arama' | 'suzgec'>): void => yuva?.yazListe({ suzgec: d.suzgec, q: d.arama }), [yuva])
+
+  const tarihUyar = (t: TeklifKaydi): boolean => tarihUyarKaydi(t, tarih, bugun)
   // Hızlı görünüm sayıları seçili süzgeçlere (tarih, kaynak) uyar; sayı = o görünüme basınca çıkacak satır (prototip `taban`).
   const taban = teklifler.filter((t) => (!site || siteKaynagiMi(t.kaynak)) && tarihUyar(t))
   const sayilar = hizliSayilari(taban, bugun)
@@ -266,6 +276,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         // Araç satırındaki "Durum ▾" açılırı (prototip `suzgecler: [durumSec]`): sol rayın Durumlar bloğuyla AYNI süzgeç durumu; ilk seçenek "Bütün durumlar", sayısız.
         aracSuzgecAyarlari={[{ sutun: 'durum', baslik: M('pj.durum'), hepsi: () => M('pj.tum-durumlar'), oge: (ad) => ad }]}
         aramaAdreste={false}
+        durumIzle={listeIzle}
         bos={M('tkl.bos')}
         bosSuzgec={M('tk.liste-bos-suzgec')}
         bosSecimli={() => (teklifler.length > 0 ? M('tk.liste-bos-suzgec') : undefined)}

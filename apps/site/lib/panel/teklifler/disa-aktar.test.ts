@@ -143,3 +143,124 @@ describe('teklifDisaAktar (iz önce, dosya sonra)', () => {
     expect(await teklifDisaAktar(sahteIstemci({}, istekler, true), ISTEK)).toEqual({ ok: false, hata: { kod: 'okunamadi' } })
   })
 })
+
+describe('teklifDisaAktar: ekrandaki süzgeçle dışa aktarma', () => {
+  const SIMDI = new Date('2026-12-27T09:00:00Z')
+  const ISTEK = { oturumRolu: 'super_admin', kiraciId: KIRACI, aktorId: AKTOR, metin: METIN, dil: 'tr', simdi: SIMDI } as const
+  // A: gönderildi, site, 7 gün önce · B: taslak, site değil, 87 gün önce · C: kabul, site, 2 gün önce
+  const VERI = {
+    venthub_quotes: [
+      SATIR(1, { contact_name: 'Gizli Alfa Müşteri', status: 'quoted', source: 'pdp', created_at: '2026-12-20T10:00:00Z' }),
+      SATIR(2, { contact_name: 'Beta Ltd', status: 'draft', source: 'manual', created_at: '2026-10-01T10:00:00Z', quote_no: null }),
+      SATIR(3, { contact_name: 'Gama AŞ', status: 'accepted', source: 'cart', created_at: '2026-12-25T10:00:00Z' }),
+    ],
+  }
+  /** CSV'deki veri satırı sayısı: başlık, KVKK notu ve sondaki boş parça çıkarılır. */
+  const csvSatirSayisi = (icerik: string): number => icerik.split('\r\n').length - 3
+  const calistir = async (suzgec: unknown, ek: Record<string, unknown[]> = VERI) => {
+    const istekler: KayitliIstek[] = []
+    const sonuc = await teklifDisaAktar(sahteIstemci(ek, istekler), { ...ISTEK, suzgec })
+    return { sonuc, istekler, iz: istekler.find((i) => i.yol === 'admin_audit_log' && i.yontem === 'POST') }
+  }
+
+  it.each([
+    ['kaynak: yalnız site kaynakları', { site: true }, ['Gizli Alfa Müşteri', 'Gama AŞ'], { kaynak: 'site' }],
+    ['tarih: son 30 gün', { tarih: '30' }, ['Gizli Alfa Müşteri', 'Gama AŞ'], { tarih: '30' }],
+    ['durum: yalnız taslak', { durum: 'taslak' }, ['Beta Ltd'], { durum: 'taslak' }],
+    ['hızlı görünüm: kazanılan', { hizli: 'kazanilan' }, ['Gama AŞ'], { hizli: 'kazanilan' }],
+    ['arama: müşteri adı parçası', { q: 'alfa' }, ['Gizli Alfa Müşteri'], { arama: true }],
+    ['birleşik: tarih + durum', { tarih: '30', durum: 'gonderildi' }, ['Gizli Alfa Müşteri'], { tarih: '30', durum: 'gonderildi' }],
+  ] as const)('%s: dosya yalnız süzülen satırları taşır; iz sayısı = dosya sayısı', async (_ad, suzgec, beklenen, izSuzgec) => {
+    const { sonuc, iz } = await calistir(suzgec)
+    expect(sonuc.ok).toBe(true)
+    if (!sonuc.ok) return
+    for (const m of ['Gizli Alfa Müşteri', 'Beta Ltd', 'Gama AŞ']) {
+      if ((beklenen as readonly string[]).includes(m)) expect(sonuc.icerik).toContain(m)
+      else expect(sonuc.icerik).not.toContain(m)
+    }
+    expect(sonuc.satir).toBe(beklenen.length)
+    expect(csvSatirSayisi(sonuc.icerik)).toBe(beklenen.length)
+    expect(iz?.govde).toMatchObject({ after: { satir: beklenen.length, suzgec: izSuzgec } })
+  })
+
+  it('süzgeç yok (undefined, null, boş nesne, boş değerler): tüm liste; iz satırında suzgec anahtarı yoktur', async () => {
+    for (const bos of [undefined, null, {}, { hizli: '', tarih: '', site: false, durum: '', q: '' }, { q: '   ' }]) {
+      const { sonuc, iz } = await calistir(bos)
+      expect(sonuc).toMatchObject({ ok: true, satir: 3 })
+      expect(JSON.stringify(iz?.govde)).not.toContain('suzgec')
+    }
+  })
+
+  it('arama metni (müşteri adı) iz satırında, adreste ve hiçbir istekte GEÇMEZ; yalnız "arama: true" işareti vardır', async () => {
+    const { sonuc, istekler, iz } = await calistir({ q: 'Gizli Alfa Müşteri' })
+    expect(sonuc).toMatchObject({ ok: true, satir: 1 })
+    expect(iz?.govde).toMatchObject({ after: { suzgec: { arama: true } } })
+    const hepsi = JSON.stringify(istekler.map((i) => [i.yontem, i.yol, i.sorgu.href, i.govde])).toLowerCase()
+    for (const parca of ['gizli', 'alfa', 'müşteri']) expect(hepsi).not.toContain(parca)
+    const govde = JSON.stringify(iz?.govde)
+    expect(govde).not.toContain('Gizli')
+    expect(JSON.stringify(Object.keys((iz?.govde as { after: { suzgec: object } }).after.suzgec))).toBe('["arama"]')
+  })
+
+  it('iz satırındaki sayı SÜZGEÇTEN SONRAKİ sayıdır (tüm liste sayısı değil)', async () => {
+    const { sonuc, iz } = await calistir({ durum: 'taslak' })
+    expect(sonuc).toMatchObject({ ok: true, satir: 1 })
+    expect(iz?.govde).toMatchObject({ after: { satir: 1 } })
+    expect(iz?.govde).not.toMatchObject({ after: { satir: 3 } })
+  })
+
+  it.each([
+    ['bilinmeyen hızlı görünüm', { hizli: 'hepsi-gizli' }],
+    ['tarih listede yok', { tarih: '14' }],
+    ['tarih sayı', { tarih: 7 }],
+    ['durum listede yok (eski sürüm listede çizilmez)', { durum: 'eski_surum' }],
+    ['durum canlı kodu (UI kodu değil)', { durum: 'quoted' }],
+    ['site metin', { site: 'true' }],
+    ['arama sayı', { q: 5 }],
+    ['arama nesne', { q: { $ne: '' } }],
+    ['arama sınırı aşıyor', { q: 'a'.repeat(201) }],
+    ['bilinmeyen anahtar', { hizli: '', tenant_id: 'baska-kiraci' }],
+    ['süzgeç metin', 'site'],
+    ['süzgeç sayı', 5],
+    ['süzgeç dizi', [{ site: true }]],
+    ['düz olmayan nesne: Map', new Map()],
+    ['düz olmayan nesne: Set', new Set()],
+    ['düz olmayan nesne: Date', new Date()],
+    ['düz olmayan nesne: sınıf örneği', new (class Suzgec {})()],
+  ])('geçersiz süzgeç (%s): REDDEDİLİR, ne sorgu ne iz, süzgeçsiz tüm liste verilmez', async (_ad, suzgec) => {
+    const { sonuc, istekler } = await calistir(suzgec)
+    expect(sonuc).toEqual({ ok: false, hata: { kod: 'gecersiz-suzgec' } })
+    expect(istekler).toHaveLength(0)
+  })
+
+  it('yetki süzgeçten önce sorulur: yetkisiz rol + geçersiz süzgeç = yetkisiz, hiçbir sorgu yok', async () => {
+    const istekler: KayitliIstek[] = []
+    expect(await teklifDisaAktar(sahteIstemci(VERI, istekler), { ...ISTEK, oturumRolu: 'sales', suzgec: 'kotu' })).toEqual({ ok: false, hata: { kod: 'yetkisiz' } })
+    expect(istekler).toHaveLength(0)
+  })
+
+  it('kiracı süzgeci aynen kalır: okuma sorgusu tenant_id eşitliği taşır', async () => {
+    const { istekler } = await calistir({ site: true })
+    const oku = istekler.find((i) => i.yol === 'venthub_quotes')
+    expect(oku?.sorgu.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
+  })
+
+  it('iz yazılamazsa süzgeçli dosya da VERİLMEZ', async () => {
+    const istek = sahteIstemci({ ...VERI, admin_audit_log: { kod: '42501' } })
+    expect(await teklifDisaAktar(istek, { ...ISTEK, suzgec: { site: true } })).toEqual({ ok: false, hata: { kod: 'iz-yazilamadi' } })
+  })
+
+  it('sıra bozulmaz: liste okunur, sonra iz, ancak sonra dosya (süzgeçli çağrıda da)', async () => {
+    const { istekler } = await calistir({ site: true })
+    expect(istekler.map((i) => `${i.yontem} ${i.yol}`)).toEqual(['GET venthub_quotes', 'POST admin_audit_log'])
+  })
+
+  it('liste sınırda kesilmişse: süzgeçli dosyada da kesildi: true döner ve iz kesildi işaretini taşır', async () => {
+    const satirlar = Array.from({ length: 201 }, (_, i) => SATIR((i % 90) + 1, { id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`, source: i % 2 === 0 ? 'pdp' : 'manual' }))
+    const { sonuc, iz } = await calistir({ site: true }, { venthub_quotes: satirlar })
+    expect(sonuc.ok && sonuc.kesildi).toBe(true)
+    if (!sonuc.ok) return
+    expect(sonuc.satir).toBe(100)
+    expect(iz?.govde).toMatchObject({ after: { satir: 100, kesildi: true, suzgec: { kaynak: 'site' } } })
+  })
+})
