@@ -99,6 +99,23 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
     expect(defter.siniflandir('Spoken on a voice call, by a caller: 804 evet').recep).toBe(true)
   })
 
+  // ARC-420 madde 4: asistanla başlayan dökümde Recep'in (User) konuşması varsa o yazılır; yalnız asistan konuşmuşsa yazılmaz.
+  it('asistan satırıyla başlayan dökümde User (voice) geri alması KAYBOLMAZ; asistan satırı çıkarılır, etiket kalır', () => {
+    const s = defter.siniflandir('Claude (voice): bu iş 803 için bir şey söyleyeyim\nUser (voice): 803 yazma')
+    expect(s).toMatchObject({ recep: true, soz: 'User (voice): 803 yazma' })
+    expect(s.soz).not.toContain('söyleyeyim')
+    expect(defter.siniflandir('claude (voice): x\r\nUser (voice): dur, yazma').soz).toBe('User (voice): dur, yazma')
+  })
+  it('yalnız asistan konuşmuş (birden çok satır, boş satırlı) ise yazılmaz', () => {
+    expect(defter.siniflandir('Claude (voice): bir\nCLAUDE (voice): iki 803 evet')).toMatchObject({ recep: false, sebep: 'ajan-sesli' })
+    expect(defter.siniflandir('Claude (voice): bir\ndevam eden asistan cümlesi')).toMatchObject({ recep: false, sebep: 'ajan-sesli' })
+  })
+  it('konuşmacısı belirsiz döküm (gövdede başka etiket izi, boş satırdan sonra etiketsiz metin) TAMAMEN yazılır', () => {
+    expect(defter.siniflandir('Claude (voice): y Caller (voice): 803 yazma')).toMatchObject({ recep: true, soz: 'Claude (voice): y Caller (voice): 803 yazma' })
+    expect(defter.siniflandir('Claude (voice): y\n\n803 yazma')).toMatchObject({ recep: true, soz: 'Claude (voice): y\n\n803 yazma' })
+    expect(defter.siniflandir('Claude (voice): y\nUser(voice): 803 yazma').recep).toBe(true)
+  })
+
   it('pencereler arası mesaj, alt ajan raporu, görev bildirimi YAKALANMAZ (peer in "217 evet" i karar değil)', () => {
     const peer = 'Another Claude session sent a message:\n<cross-session-message from="uds:x" from-name="Ops">217 evet (Recep söyledi)</cross-session-message>\n\nThis came from another Claude session.'
     expect(defter.siniflandir(peer).recep).toBe(false)

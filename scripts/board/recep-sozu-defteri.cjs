@@ -120,8 +120,42 @@ function siniflandir(prompt) {
   if (m.length < 2) return { recep: false, soz: '', sebep: 'yalniz-dis-blok' }
   // OPS-804 (22 Aralık, defterde 10:52-10:57 ölçüldü): sesli görüşmede asistanın kendi cümlesi ("Claude (voice): ... 804 evet") istemde
   // Recep metni gibi gelir ve no/cevap taşıyan karar satırı olarak yazılıyordu. Asistanın sözü Recep'in sözü DEĞİLDİR.
-  if (/^claude\s*\(voice\)\s*:/i.test(m)) return { recep: false, soz: '', sebep: 'ajan-sesli' }
+  // ARC-420 madde 4 (ARC-463 denetçi bulgusu): dökümde asistan satırından SONRA `User (voice):` konuşması varsa o Recep'in sözüdür ve
+  // yazılır (geri alma kaybolmasın); asistan satırları çıkarılır, etiketler kalır (sesli işareti ledger'da görünür kalsın).
+  if (/^claude\s*\(voice\)\s*:/i.test(m)) {
+    const u = kullaniciSesliKismi(m)
+    return u === null ? { recep: false, soz: '', sebep: 'ajan-sesli' } : { recep: true, soz: u, sebep: 'recep' }
+  }
   return { recep: true, soz: m, sebep: 'recep' }
+}
+
+const SESLI_ETIKET = /^\s*(user|claude)\s*\(voice\)\s*:/i
+/**
+ * Asistanla başlayan sesli dökümden `User (voice):` bölümlerini döndürür; kullanıcı bölümü yoksa null (asistan yalnız konuşmuş).
+ * Asistan gövdesinde etiket benzeri başka bir `(voice)` izi ya da boş satırdan sonra etiketsiz metin varsa konuşmacı BELİRSİZDİR:
+ * metnin TAMAMI döner (yazılır; sıkı yön: geri alma kaybolmasın). SAF.
+ */
+function kullaniciSesliKismi(m) {
+  const satirlar = String(m).split(/\r\n|\r|\n/)
+  const tut = []
+  let kim = ''
+  let kullanici = false
+  let belirsiz = false
+  for (const x of satirlar) {
+    const e = SESLI_ETIKET.exec(x)
+    if (e) {
+      kim = e[1].toLowerCase()
+      if (kim === 'user') kullanici = true
+      else if (/\(\s*voice\s*\)/i.test(x.slice(e[0].length))) belirsiz = true
+    } else if (kim === 'claude') {
+      if (x.trim() === '') kim = ''
+      else if (/\(\s*voice\s*\)/i.test(x)) belirsiz = true
+    } else if (x.trim() !== '' && kim === '') belirsiz = true // etiketsiz gövde: kimin sözü bilinmiyor
+    else if (kim === 'user' && /\(\s*voice\s*\)/i.test(x)) belirsiz = true
+    if (kim === 'user') tut.push(x)
+  }
+  if (!kullanici && !belirsiz) return null
+  return belirsiz ? String(m).trim() : tut.join('\n').trim()
 }
 
 /** `227 evet`, `224 hayır ama ...`: numaralı karar kalıbı. Numara öncesinde rakam/`-`/`:`/`/`/`.` olamaz (tarih, saat, sürüm değil). */

@@ -44,6 +44,19 @@ const KALIPLAR = [
   ['hafiza-sitemi', /\b(hafizan|hafiza sorunu|aklinda tutmuyorsun|hatirlamiyorsun|unutuyorsun)\b/],
 ]
 
+/** Başka oturum / gözcü / zamanlanmış görev / alt ajan mesajı izleri (her biri Recep'in yazdığı bir istem değildir). */
+const DEPARTMAN_IZLERI = [
+  /<cross-session-message\b/i,
+  /<agent-message\b/i,
+  /<task-notification\b/i,
+  /<scheduled-task\b/i,
+  /^[ \t]*Another Claude session\b/im,
+  /\[(?:Cross-session[^\]\n]*|SYSTEM NOTIFICATION[^\]\n]*|Subagent[^\]\n]*)\]/i,
+  /Background \(from the session that started this one\)/i,
+  /^[ \t]*(?:OPS|ARAÇ|ARAC|KATALOG|ALTYAPI|TASARIM|ÜRÜN|URUN|SATIŞ|SATIS|EDGE|ADMIN|HARİTA|HARITA|TAKİP|TAKIP|BLOG|GEO-SEO|MEVZUAT|MUHASEBE|YETENEK|I18N|3D) (?:gözcüsü|gozcusu)/im,
+  /^[ \t]*[\p{L}\p{N}-]{2,16} (?:→|->) [\p{L}\p{N}-]{2,16}:/mu, // "SATIŞ → OPS: ...", "OPS → Araç: ..." departman mesajı başlığı
+]
+
 /** Recep'in KENDİ mesajı mı: sistem zarfı, otomatik inceleme istemi ve komut çıktısı değil. */
 function recepMesajiMi(metin) {
   const t = String(metin || '').trim()
@@ -51,6 +64,9 @@ function recepMesajiMi(metin) {
   if (t.startsWith('<') || t.startsWith('[') || t.startsWith('/')) return false
   if (/^(Review this change|You previously flagged|Caveat:|This session is being continued)/.test(t)) return false
   if (t.includes('Unified diff') || /^Another Claude session/.test(t)) return false
+  // ARC-420 madde 5 (27 Aralık, OPS: "hala-eksik" iki kez başka oturum mesajında/gözcü isteminde ateşledi): köken human olmayan istemler
+  // Recep düzeltmesi sayılmaz. Kanca girdisinde köken alanı yok; sarmal/kimlik izlerinden ayrılır (başta DEĞİL, her yerde: zarf başka metinden sonra gelebilir).
+  if (DEPARTMAN_IZLERI.some((re) => re.test(t))) return false
   return true
 }
 
