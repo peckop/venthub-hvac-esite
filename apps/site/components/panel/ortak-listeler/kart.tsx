@@ -25,10 +25,9 @@ const SATIR_STILI = {
 } as const
 const KUCUK_YAZI = { fontSize: 'var(--size-body-small)' } as const
 const SOLUK = { ...KUCUK_YAZI, color: 'hsl(var(--text-muted))' } as const
-/** Kapalı denetimler prototipin AÇIK rengini taşır (yazma kapalıyken de ekran prototiple aynı görünür; kapalılık ve "Henüz açık değil" ipucu aynı kalır; DS'in genel kapalı rengi değişmez): onay kutusu yazısı `--text-strong`, Sil bağlantısı ve Ekle düğmesi `--primary-navy` (panel kalıbı: 13,13,13 ve 28,74,89). */
-const ACIK_YAZI = { color: 'hsl(var(--text-strong))' } as const
+/** Kapalı denetimler prototipin AÇIK rengini taşır (yazma kapalıyken de ekran prototiple aynı görünür; kapalılık ve "Henüz açık değil" ipucu aynı kalır; DS'in genel kapalı rengi değişmez): onay kutuları `kilitli` (DS: koyu kutu ve güçlü yazı, `aria-disabled`), Sil bağlantısı ve Ekle düğmesi `--primary-navy` (panel kalıbı: 13,13,13 ve 28,74,89). */
 const ACIK_BAGLANTI = { color: 'hsl(var(--primary-navy))' } as const
-export const ACIK_CERCEVELI = { color: 'hsl(var(--primary-navy))', border: '1.5px solid hsl(var(--primary-navy))', background: 'hsl(var(--surface-card))' } as const
+export const ACIK_CERCEVELI = { color: 'hsl(var(--primary-navy))', border: 'var(--cizgi-ince) solid hsl(var(--primary-navy))', background: 'hsl(var(--surface-card))' } as const
 const GIZLI_YAZI = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' } as const
 
 /** Ekleme formundaki kod alanının yer tutucu anahtarı: birimde `st.bi-yeni-yer`, öbürlerinde `ol.yer-<tür>`. */
@@ -54,7 +53,7 @@ function Satir({ s, metin }: { s: SatirModeli; metin: OrtakMetni }): ReactNode {
         )}
       </span>
       {s.tamSayi === null ? null : (
-        <CheckboxField secili={s.tamSayi} disabled neden={HAD} style={ACIK_YAZI}>
+        <CheckboxField secili={s.tamSayi} kilitli neden={HAD}>
           {M('st.bi-tam')}
         </CheckboxField>
       )}
@@ -77,7 +76,7 @@ function Satir({ s, metin }: { s: SatirModeli; metin: OrtakMetni }): ReactNode {
         </span>
       ) : (
         <>
-          <CheckboxField secili={s.pasif} disabled neden={HAD} style={ACIK_YAZI}>
+          <CheckboxField secili={s.pasif} kilitli neden={HAD}>
             {M('ol.pasif')}
           </CheckboxField>
           {/* Prototip `silVar: !yerel && !K.toplam`: kullanımdaki satırda Sil HİÇ çizilmez (yalnız "{n} kayıtta kullanılıyor" yazısı kalır); kullanımsız satırda Sil çizilir, yazma kapalıyken devre dışıdır.
