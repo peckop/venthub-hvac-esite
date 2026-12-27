@@ -70,7 +70,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   const durumYuvasi = useContext(ListeDurumYuvasiBaglam)
   const durumYazisi = p.durumMetni ?? metinDoldur(M('ms.p-kayit-n'), { n: p.toplam })
   // Telefonda kayıt sayısı: `durumYeri = 'baslik'` ve kabuk varsa alt yazının altında (ALT-476), yoksa araç çubuğunda.
-  const durumBasligi = dar && p.altDurum !== false && p.durumYeri === 'baslik' && durumYuvasi !== null
+  const durumBasligi = dar && p.altDurum !== false && p.telefonSayi !== 'yok' && p.durumYeri === 'baslik' && durumYuvasi !== null
   useEffect(() => {
     if (!durumBasligi || durumYuvasi === null) return undefined
     durumYuvasi.yaz(durumYazisi)
@@ -233,15 +233,11 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     secimAcik && p.tumKayitlar !== undefined && p.toplam > satirlar.length
       ? { n: p.toplam, onClick: () => seciliSecimi((p.tumKayitlar ?? []).map(kimlik)) }
       : undefined
-
-  return (
-    // Dikey aralık 20 (prototip ölçümü, TSR-263): araç çubuğu → tablo ve tablo → sayfalama.
-    <div style={{ display: 'flex', flexDirection: 'column', flex: '1 0 auto', gap: 'var(--bosluk-20)' }}>
-      {p.ust}
-      {bildirim === null ? null : <p role="alert">{bildirim}</p>}
-      {/* Üst satır (prototip): [aracOnu: Seri · Model] [arama + süzgeçler + Sütunlar] [Süzgeçleri temizle] [Tablo · Kart], hepsi TEK satır; sığmazsa alta sarar.
-          Kayıt sayısı araç çubuğunda değil alttaki yapışkan durum şeridindedir (`sayiMetin` verilmez). */}
-      <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)', marginBottom: p.aracAraligi === 'dar' ? 'calc(-1 * var(--bosluk-4))' : undefined /* TSR-304: araç satırı → tablo 16 (Talepler), varsayılan 20 */ }}>
+  // TSR-304b: `panelYerlesimi="rail-yanda"` (prototip Kullanıcılar): araç satırı DataTable'ın tablo sütununa, tablonun hemen üstüne ve süzgeç rayıyla aynı ızgara satırına girer (araç → tablo aralığı 0).
+  // Telefonda ve tablo dışı gövdelerde (tabloYerine, govdeYerine, ozetGovdesi) 'ust-arac' kalır.
+  const yanda = p.panelYerlesimi === 'rail-yanda' && !dar && p.tabloYerine === undefined && !(ekGorunum !== null && p.govdeYerine !== undefined) && p.ozetGovdesi === undefined
+  const aracSatiri = (
+      <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)', marginBottom: yanda ? undefined : p.aracAraligi === 'dar' ? 'calc(-1 * var(--bosluk-4))' : undefined /* TSR-304: araç satırı → tablo 16 (Talepler), varsayılan 20 */ }}>
         {p.aracOnu === undefined ? null : <div style={{ flex: 'none' }}>{p.aracOnu}</div>}
         <div style={{ flex: '1 1 0', minWidth: 'min(100%, var(--kolon-genis))' }}>
           <ListToolbar
@@ -252,7 +248,8 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             suzgecler={p.aracSuzgecleri}
             sutunDugme={p.ozetGovdesi === undefined}
             aracSonu={gorunumAnahtari}
-            sayiMetin={dar && p.altDurum !== false && !durumBasligi ? durumYazisi : undefined}
+            gorunumKaydet={p.gorunumKaydet !== false}
+            sayiMetin={dar && p.altDurum !== false && p.telefonSayi !== 'yok' && !durumBasligi ? durumYazisi : undefined}
             aramaKutu={
               kapat.arama !== undefined
                 ? undefined
@@ -272,6 +269,16 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           </Button>
         ) : null}
       </div>
+  )
+
+  return (
+    // Dikey aralık 20 (prototip ölçümü, TSR-263): araç çubuğu → tablo ve tablo → sayfalama.
+    <div style={{ display: 'flex', flexDirection: 'column', flex: '1 0 auto', gap: 'var(--bosluk-20)' }}>
+      {p.ust}
+      {bildirim === null ? null : <p role="alert">{bildirim}</p>}
+      {/* Üst satır (prototip): [aracOnu: Seri · Model] [arama + süzgeçler + Sütunlar] [Süzgeçleri temizle] [Tablo · Kart], hepsi TEK satır; sığmazsa alta sarar.
+          Kayıt sayısı araç çubuğunda değil alttaki yapışkan durum şeridindedir (`sayiMetin` verilmez). */}
+      {yanda ? null : aracSatiri}
       {p.tabloYerine !== undefined ? (
         p.tabloYerine
       ) : ekGorunum !== null && p.govdeYerine !== undefined ? (
@@ -321,6 +328,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           icerikGore={p.tabloKalip !== undefined}
           toplam={p.tabloKalip?.toplam !== undefined && satirlar.length > 0 ? p.tabloKalip.toplam : undefined}
           solPanel={<FilterRail bloklar={rayBloklari} etiket={M('lk.suzgec')} />}
+          ust={yanda ? aracSatiri : undefined}
           sayfaBoyutu={sayfaBoyutu}
           metin={metin}
           dil={p.dil === 'en' ? 'EN' : 'TR'}

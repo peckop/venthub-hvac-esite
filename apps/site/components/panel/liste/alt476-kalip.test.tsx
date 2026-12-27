@@ -210,6 +210,80 @@ describe('boş ray (ALT-476, madde 4)', () => {
   })
 })
 
+describe('Kullanıcılar kalıbı seçenekleri (TSR-304b): panelYerlesimi, gorunumKaydet, telefonSayi', () => {
+  const ust = (c: HTMLElement): HTMLElement => c.querySelector('[data-liste-ust-satir]') as HTMLElement
+  const kaydetDugmesi = (): HTMLElement | undefined => screen.queryAllByRole('button').find((b) => b.getAttribute('title') === metin['liste.gorunum-kaydet-ipucu'])
+
+  it('varsayılan (ust-arac): araç satırı ızgaranın ÜSTÜNDE, ızgaranın dışında; ray ızgaranın doğrudan çocuğu değil display:contents sarmalayıcıda', () => {
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    const yan = container.querySelector('.vh-liste-yan') as HTMLElement
+    expect(yan.contains(ust(container))).toBe(false)
+    const sarmal = yan.querySelector(':scope > [data-yan-ray]') as HTMLElement
+    expect(sarmal.style.display).toBe('contents')
+    expect(sarmal.querySelector(':scope > aside.vh-rail')).not.toBeNull()
+    expect(yan.querySelector(':scope > aside.vh-rail')).toBeNull()
+  })
+
+  it('panelYerlesimi="rail-yanda": araç satırı tablo sütununda (.vh-liste-yan-ic), tablodan hemen önce, rail ile aynı ızgarada; araç → tablo aralığı 0', () => {
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} panelYerlesimi="rail-yanda" />)
+    const yan = container.querySelector('.vh-liste-yan') as HTMLElement
+    const ic = yan.querySelector(':scope > .vh-liste-yan-ic') as HTMLElement
+    expect(ic.firstElementChild).toBe(ust(container))
+    expect(ust(container).nextElementSibling?.querySelector('table')).not.toBeNull()
+    expect(ust(container).style.marginBottom).toBe('')
+    expect(container.querySelectorAll('[data-liste-ust-satir]')).toHaveLength(1)
+  })
+
+  it('panelYerlesimi="rail-yanda" telefonda etkisizdir (araç satırı üstte kalır)', () => {
+    genislik(375)
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} panelYerlesimi="rail-yanda" />)
+    const yan = container.querySelector('.vh-liste-yan')
+    expect(yan === null || !yan.contains(ust(container))).toBe(true)
+  })
+
+  it('gorunumKaydet={false}: "Görünümü kaydet" düğmesi çizilmez; verilmeyince çizilir', () => {
+    document.documentElement.dataset.gorsel = '2'
+    render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    expect(kaydetDugmesi()).toBeTruthy()
+    cleanup()
+    render(<IstemciListe {...ortak} kayitlar={uret(3)} gorunumKaydet={false} />)
+    delete document.documentElement.dataset.gorsel
+    expect(kaydetDugmesi()).toBeUndefined()
+  })
+
+  it('gorunumKaydet={false} telefonda tek öğeli Diğer menüsünü de çizmez', () => {
+    genislik(375)
+    document.documentElement.dataset.gorsel = '2'
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    expect(container.querySelector('[data-lt-diger]')).not.toBeNull()
+    cleanup()
+    const yok = render(<IstemciListe {...ortak} kayitlar={uret(3)} gorunumKaydet={false} />)
+    delete document.documentElement.dataset.gorsel
+    expect(yok.container.querySelector('[data-lt-diger]')).toBeNull()
+  })
+
+  it('telefonSayi="yok": telefonda "N kayıt" ne araç çubuğuna ne başlığa yazılır; varsayılan "goster" yazar; masaüstü alt çubuğu etkilenmez', () => {
+    genislik(375)
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    expect(screen.queryByText('4 kayıt')).not.toBeNull()
+    cleanup()
+    const baslikta = render(
+      <ListeSayfasi depoKapsami={null} baslik="Liste">
+        <IstemciListe {...ortak} kayitlar={uret(4)} durumYeri="baslik" telefonSayi="yok" />
+      </ListeSayfasi>,
+    )
+    expect(screen.queryByText('4 kayıt')).toBeNull()
+    expect(baslikta.container.querySelector('[data-liste-durum-baslik]')).toBeNull()
+    cleanup()
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} telefonSayi="yok" />)
+    expect(screen.queryByText('4 kayıt')).toBeNull()
+    cleanup()
+    genislik(1366)
+    const masa = render(<IstemciListe {...ortak} kayitlar={uret(4)} telefonSayi="yok" />)
+    expect((masa.container.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('4 kayıt')
+  })
+})
+
 describe('depo kapsamı ve arama gizliliği (ALT-476, madde 7 / TSR-299)', () => {
   const kapsamli = (ic: React.ReactNode) => render(<DepoKapsamiBaglam.Provider value="kiraci1.kullanici1">{ic}</DepoKapsamiBaglam.Provider>)
   const kartSekmesi = (): HTMLElement => within(document.querySelector('[data-liste-ust-satir]') as HTMLElement).getByRole('tab', { name: 'Kart' })
