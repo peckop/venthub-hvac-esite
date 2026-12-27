@@ -136,7 +136,7 @@ const TEKLIF_ONAY_EKTE = ['teklifOnay.satis-sorumlusu', 'teklifOnay.kalem-1', 't
 const SEPET_EKTE = ['odeme.henuz-acik-degil', 'odeme.gonderim-hata-baslik', 'odeme.gonderim-hata', 'odeme.gonderim-belirsiz-baslik', 'odeme.gonderim-belirsiz'] as const
 /** Ürün kartı sayfa metni (TASARIM, #3740): kullanım yeri `components/panel/urunler` (kart-metin.ts; geçici tablo bu anahtarlar gelince silindi). */
 const PK_EKTE = ['pk.kod-degistir', 'pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz', 'pk.yeni-henuz',
-  'pk.h-gecersiz', 'pk.h-genel', 'pk.kayit-yapilamadi', 'pk.kayit-ag', 'pk.eski-surum', 'pk.degisikliklerim', 'pk.degisikliklerim-not', 'pk.yok-artik',
+  'pk.h-gecersiz', 'pk.h-genel', 'pk.kayit-ag', 'pk.eski-surum', 'pk.degisikliklerim', 'pk.degisikliklerim-not', 'pk.yok-artik',
   'pk.seri-yok', 'pk.kod-ac', 'pk.madde-ac', 'pk.kaydediliyor', 'pk.teknik-salt'] as const
 /** DS `SecimKaydi`'nin (TSR-119) siteye özgü üç anahtarı; kullanım yeri DS bileşeninin `SECIM_KAYDI_ANAHTARLARI` listesidir. */
 /** Panel › Ayarlar › Firma bilgileri (TSR-256): components/panel/ayar (firma-metin.ts) kullanır. */
@@ -198,7 +198,7 @@ const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/
 const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'] }
 /**
  * ALT-479 (27 Aralık): panel esası güncel bölmeye alındı; prototip bu metinleri artık kendi anahtarlarıyla taşıyor (`sy.*`, `lk.*`, `pl.p-bos`, `sz.*`), site-ek'teki
- * `liste.*`, `sy.hata-yetkisiz` ve `pk.kayit-yapilamadi` aynı metni ayrıca taşıyor. Çağıranlar (components/hesap, lib/panel/liste, yazma ortağı) prototip
+ * `liste.*`, ve `sy.hata-yetkisiz` aynı metni ayrıca taşıyor. Çağıranlar (components/hesap, lib/panel/liste, yazma ortağı) prototip
  * anahtarına bağlanınca site-ek satırı silinir ve istisna kalkar (takip kartı ALT-480); o güne dek ADIYLA istisna, liste büyümez.
  */
 const ALT479_TR_YINELEMESI = {
@@ -210,7 +210,6 @@ const ALT479_TR_YINELEMESI = {
 }
 const ALT479_EN_YINELEMESI = {
   'liste.ozet-n': ['lk.ozet-sayi'],
-  'pk.kayit-yapilamadi': ['sz.h-kayit'],
   'sy.hata-yetkisiz': ['sy.h-yetki', 'sz.h-yetki'],
 }
 /**
@@ -310,7 +309,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     // İstisna listesi büyümez: yeni bir istisna bu satırı bilerek değiştirmeyi gerektirir (kuralın kendisi gevşetilmez).
     expect(Object.keys(RAF_EN_YINELEMESI)).toEqual(['ds.raf-verimlilik'])
     expect(Object.keys(ALT479_TR_YINELEMESI)).toHaveLength(5)
-    expect(Object.keys(ALT479_EN_YINELEMESI)).toHaveLength(3)
+    expect(Object.keys(ALT479_EN_YINELEMESI)).toHaveLength(2)
     expect(Object.keys(BM_TR_YINELEMESI)).toHaveLength(2)
     expect(Object.keys(TUR_TEKIL_TR_YINELEMESI)).toHaveLength(3)
     expect(Object.keys(TUR_TEKIL_EN_YINELEMESI)).toHaveLength(4)
