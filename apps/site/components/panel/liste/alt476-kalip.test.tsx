@@ -366,7 +366,7 @@ describe('Kullanıcılar ve Talepler kalıp seçenekleri (TSR-304d)', () => {
 
   it('sutunSagda: Sütunlar düğmesi yeni görünümde de sağa yaslanır; verilmeyince yaslanmaz (varsayılan değişmez)', () => {
     document.documentElement.dataset.gorsel = '2'
-    const a = render(<IstemciListe {...ortak} kayitlar={uret(4)} sutunSagda />)
+    const a = render(<IstemciListe {...ortak} kayitlar={uret(4)} sutunSagda gorunumKaydet={false} />)
     expect((ust(a.container).querySelector('[data-lt-sutun]') as HTMLElement).style.marginLeft).toBe('auto')
     cleanup()
     const b = render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
@@ -389,6 +389,18 @@ describe('Kullanıcılar ve Talepler kalıp seçenekleri (TSR-304d)', () => {
         r.unmount()
       }
     }
+    delete document.documentElement.dataset.gorsel
+  })
+
+  it('sutunSagda + Görünümü kaydet açık (yeni görünüm): sağa yaslanan yalnız Görünümü kaydet; Sütunlar ona bitişik kalır, düğme ortada kalmaz (Talepler 1366: prototip 1101,5)', () => {
+    document.documentElement.dataset.gorsel = '2'
+    const r = render(<IstemciListe {...ortak} kayitlar={uret(4)} sutunSagda />)
+    const arac = ust(r.container)
+    const sutun = arac.querySelector('[data-lt-sutun]') as HTMLElement
+    const kaydet = Array.from(arac.querySelectorAll('button')).find((b) => b.getAttribute('data-ds-ozel') === 'ozel') as HTMLElement
+    expect(kaydet.style.marginLeft).toBe('auto')
+    expect(sutun.style.marginLeft).not.toBe('auto')
+    r.unmount()
     delete document.documentElement.dataset.gorsel
   })
 
