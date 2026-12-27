@@ -45,7 +45,7 @@ export interface KullaniciTablosuProps {
   topluEylemi?: (hedefIdler: string[], yeniRol: string) => Promise<TopluSonucu>
   /** Denetim izli dışa aktarma sunucu eylemleri (sayfaya bağlı). Rayda prototipteki gibi yalnız Excel öğesi vardır; CSV eylemi bu tabloda kullanılmaz. VERİLMEZSE (ölçüm yolu) İndir öğesi devre dışıdır. */
   csvEylemi?: (dil: string) => Promise<DisaAktarSonucu>
-  excelEylemi?: (dil: string) => Promise<DisaAktarSonucu>
+  excelEylemi?: (dil: string, suzgec?: string) => Promise<DisaAktarSonucu>
   /** Alt durum şeridi yazısı ("{n} etkin"); telefonda alt yazının altına kabuk taşır. */
   durumMetni: string
 }
@@ -120,13 +120,14 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
     { id: 'son', ad: metin.sonSutunu, genislik: 'var(--sutun-orta)', metin: () => VERISIZ, hucre: () => ({ tanimsiz: true }) },
   ]
   /** Denetim izli indirme: sunucu eylemi ÖNCE iz yazar, iz yazılamazsa dosya vermez; istemci yalnız iner. */
-  const excelIste = async (): Promise<void> => {
+  const excelIste = async (suzgec: string | null): Promise<void> => {
     if (indirSurer.current || excelEylemi === undefined) return
     indirSurer.current = true
     setIndirBekliyor(true)
     setIndirIleti(null)
     try {
-      const sonuc = await excelEylemi(dil)
+      // Prototip: İndir ekrandaki SÜZÜLMÜŞ listeyi verir. Süzgeç yoksa ikinci argüman hiç gitmez (sunucu tüm listeyi verir); varsa yalnız KOD gider, sunucu doğrular.
+      const sonuc = suzgec === null ? await excelEylemi(dil) : await excelEylemi(dil, suzgec)
       if (!sonuc.ok) {
         setIndirIleti({ tur: 'uyari', metin: sonuc.hata.kod === 'iz-yazilamadi' ? metin.csvHataIz : sonuc.hata.kod === 'yetkisiz' ? metin.hata.yetkisiz : metin.csvHata })
         return
@@ -164,6 +165,9 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
               })),
             },
           ]
+    // Ekrandaki Durum süzgeci: kalıbın Durum bloğunda "Hepsi" dışındaki öğe seçiliyse süzgeç `etkin` kodudur (sütunun tek süzgeç değeri); İndir bu KODU sunucuya taşır.
+    const durumBlogu = varsayilan.find((b) => b.id === 'durum')
+    const suzgec = durumBlogu?.ogeler.some((o, i) => i > 0 && o.secili === true) === true ? ETKIN : null
     const indir: FilterRailBlok[] =
       satirlar.length === 0
         ? []
@@ -171,10 +175,12 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
             {
               id: '__indir',
               baslik: tabloMetni['ds.belge-indir'] ?? '',
-              ogeler: [{ ad: tabloMetni['liste.excel'] ?? '', disabled: indirBekliyor || excelEylemi === undefined, ipucu: excelEylemi === undefined ? metin.henuzAcik : undefined, onClick: () => void excelIste() }],
+              ogeler: [{ ad: tabloMetni['liste.excel'] ?? '', disabled: indirBekliyor || excelEylemi === undefined, ipucu: excelEylemi === undefined ? metin.henuzAcik : undefined, onClick: () => void excelIste(suzgec) }],
             },
           ]
-    return [...baslangic, ...varsayilan, ...indir]
+    // Grupla: prototipte aday öğeler görünür ama işlevi bu dilimde yok; "Gruplama yok" (seçili durum) kalır, adaylar devre dışı "Henüz açık değil" der (tıklanabilir görünen her öğenin işlevi vardır).
+    const duzenli = varsayilan.map((b) => (b.id === '__grupla' ? { ...b, ogeler: b.ogeler.map((o, i) => (i === 0 ? o : { ad: o.ad, secili: o.secili, disabled: true, ipucu: metin.henuzAcik })) } : b))
+    return [...baslangic, ...duzenli, ...indir]
   }
 
   const kapaliEylem = (ad: string, tehlike = false): ListeEylemi => ({ ad: `${ad} (${metin.henuzAcik})`, disabled: true, tehlike })

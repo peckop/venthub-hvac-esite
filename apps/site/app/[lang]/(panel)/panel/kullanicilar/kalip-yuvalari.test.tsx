@@ -195,6 +195,24 @@ describe('rayda İndir bloğu: "Listeyi Excel\'e indir" SUNUCU eylemiyle (izli);
     expect((document.querySelector('[data-indir-ileti]') as HTMLElement).textContent).toBe(T['sy.ku-csv-indi'].replace('{n}', '3'))
   })
 
+  it('ekrandaki Durum süzgeci indirmeye KOD olarak taşınır (prototip: İndir süzülmüş listeyi verir); süzgeç kalkınca kod gitmez', async () => {
+    excelEylem.mockResolvedValue({ ok: true as const, dosyaAdi: 'kullanicilar.xlsx', icerik: btoa('abc'), satir: 3, kesildi: false })
+    await ac()
+    const durumBlogu = within(ray()).getByRole('region', { name: T['ku.s-durum'] })
+    fireEvent.click(within(durumBlogu).getByRole('button', { name: new RegExp(`^${T['ku.d-etkin']}`) }))
+    await waitFor(() => expect(within(ray()).getByRole('button', { name: T['liste.excel'] })).toBeTruthy())
+    fireEvent.click(excelDugmesi())
+    await waitFor(() => expect(excelEylem).toHaveBeenCalledTimes(1))
+    expect(excelEylem).toHaveBeenLastCalledWith('tr', 'etkin')
+    await waitFor(() => expect(indir).toHaveBeenCalledTimes(1))
+    // Süzgeç "Hepsi"ne dönünce ikinci argüman HİÇ gitmez.
+    fireEvent.click(within(durumBlogu).getByRole('button', { name: /^Hepsi/ }))
+    await waitFor(() => expect(within(durumBlogu).getByRole('button', { name: /^Hepsi/ }).getAttribute('aria-pressed')).toBe('true'))
+    fireEvent.click(excelDugmesi())
+    await waitFor(() => expect(excelEylem).toHaveBeenCalledTimes(2))
+    expect(excelEylem).toHaveBeenLastCalledWith('tr')
+  })
+
   it('KVKK: iz yazılamazsa DOSYA VERİLMEZ (uyarı çıkar); yetkisiz ve beklenmedik hata da dosyasızdır', async () => {
     await ac()
     for (const [sonuc, beklenen] of [
@@ -225,14 +243,27 @@ describe('rayda İndir bloğu: "Listeyi Excel\'e indir" SUNUCU eylemiyle (izli);
 })
 
 describe('rayın Grupla ve Görünüm (Liste · Özet tablo) blokları (prototip liste-kalip: grupBlok, ozetBloklar)', () => {
-  it('Grupla bloğu yalnız Durum alanını sunar (prototip: Gruplama yok, Durum); Durum seçilince satırlar gruplanır, adres lk-g taşır', async () => {
+  it('Grupla bloğu prototipteki gibi Gruplama yok + Durum gösterir; aday (Durum) işlevsizdir: devre dışı, "Henüz açık değil" ipucu, tıklanınca adres ve liste değişmez', async () => {
     await ac()
     const blok = within(ray()).getByRole('region', { name: 'Grupla' })
-    expect(within(blok).getAllByRole('button').map((b) => b.textContent)).toEqual(['Gruplama yok', T['ku.s-durum']])
-    fireEvent.click(within(blok).getByRole('button', { name: T['ku.s-durum'] }))
-    await waitFor(() => expect(window.location.search).toContain('lk-g=durum'))
-    // Gruplu listede grup başlığı "Etkin": üç kişi tek grupta.
-    expect(screen.getAllByText(T['ku.d-etkin']).length).toBeGreaterThan(1)
+    const dugmeler = within(blok).getAllByRole('button') as HTMLButtonElement[]
+    expect(dugmeler.map((b) => b.textContent)).toEqual(['Gruplama yok', T['ku.s-durum']])
+    // Aday öğeler GERÇEKTEN çizilir (boş küme sahte yeşil verirdi); "Gruplama yok" dışındakilerin hepsi kapalıdır.
+    const adaylar = dugmeler.filter((b) => b.textContent !== 'Gruplama yok')
+    expect(adaylar.length).toBeGreaterThan(0)
+    const once = window.location.search
+    for (const aday of adaylar) {
+      expect(aday.disabled).toBe(true)
+      expect(aday.getAttribute('aria-disabled')).toBe('true')
+      expect(aday.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
+      fireEvent.click(aday)
+    }
+    expect(window.location.search).toBe(once)
+    expect(window.location.search).not.toContain('lk-g')
+    // "Gruplama yok" etkin kalır (seçili durumdur).
+    const yok = dugmeler.find((b) => b.textContent === 'Gruplama yok') as HTMLButtonElement
+    expect(yok.disabled).toBe(false)
+    expect(yok.getAttribute('aria-pressed')).toBe('true')
   })
 
   it('Görünüm bloğu: Özet tablo seçilince durum × kayıt sayısı tablosu çizilir (Etkin 3) ve adres lk-z=1 taşır', async () => {

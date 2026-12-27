@@ -646,6 +646,8 @@ describe('şubeler (boşken de çizilir) ve bekleyen davetler (veri yoksa çizil
   it('veri verilince Bekleyen davetler: dört sütun ve üç kapalı satır eylemi', () => {
     render(<DavetlerBolumu {...ortak} davetler={[{ id: 'd1', kim: 'Örnek Kişi', eposta: 'ornek@venthub.test', rol: T['pn.rol-sales'], gonderildi: '01.12.2026', durum: T['ku.d-davet'] }]} />)
     const bolum = document.querySelector('[data-davetler]') as HTMLElement
+    // Prototip başlığı "Davetler (n)": sözlüğün ku.davetler-n şablonu, n = davet sayısı (1); eski "Bekleyen davetler" tek başına başlık DEĞİL.
+    expect(within(bolum).getByRole('heading', { level: 2 }).textContent).toBe(T['ku.davetler-n'].replace('{n}', '1'))
     expect([...bolum.querySelectorAll('thead th')].map((h) => h.textContent)).toEqual([T['ku.s-kim'], T['ku.s-rol'], T['ku.s-gonderildi'], T['ku.s-durum'], expect.any(String)])
     fireEvent.click(within(bolum).getByRole('button', { name: /Eylemler|Actions/ }))
     const ogeler = screen.getAllByRole('menuitem') as HTMLButtonElement[]

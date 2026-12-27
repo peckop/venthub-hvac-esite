@@ -92,6 +92,18 @@ describe('kimlik belirteçten gelir, istemci parametresinden değil', () => {
     expect(istek).toMatchObject({ bicim: 'xlsx', oturumRolu: 'super_admin', kiraciId: 'k-1', aktorId: 'ben-1', dil: 'en' })
   })
 
+  it('Excel süzgeç kodu istemciden HAM gelir ve olduğu gibi lib doğrulamasına geçer; verilmezse undefined; kimlik alanları imzada yok (STS-135)', async () => {
+    await kullaniciExcelIndir('tr', 'etkin')
+    expect(disaAktar.mock.calls[0]?.[1]).toMatchObject({ bicim: 'xlsx', suzgec: 'etkin', oturumRolu: 'super_admin', kiraciId: 'k-1', aktorId: 'ben-1' })
+    await kullaniciExcelIndir('tr', 'uydurma')
+    expect((disaAktar.mock.calls[1]?.[1] as { suzgec?: string }).suzgec).toBe('uydurma')
+    await kullaniciExcelIndir('tr')
+    expect((disaAktar.mock.calls[2]?.[1] as { suzgec?: string }).suzgec).toBeUndefined()
+    // CSV eyleminin süzgeci yoktur: ikinci bir yüzey açılmadı.
+    await kullaniciCsvIndir('tr')
+    expect((disaAktar.mock.calls[3]?.[1] as { suzgec?: string }).suzgec).toBeUndefined()
+  })
+
   it('CSV İngilizce başlıklar', async () => {
     await kullaniciCsvIndir('en')
     const m = (disaAktar.mock.calls[0]?.[1] as { metin: { eposta: string; rolAdi: (k: string) => string } }).metin

@@ -395,14 +395,16 @@ export function SubelerBolumu({ metin, tabloMetni, dil, subeler }: BolumOrtak & 
 export function DavetlerBolumu({ metin, tabloMetni, dil, davetler }: BolumOrtak & { davetler: readonly DavetSatiri[] }) {
   if (davetler.length === 0) return null
   const HAD = metin['pu.henuz-acik-degil']
+  // Prototip (mantik:83): başlık "Davetler (n)" = `ku.davetler-n` {n} ile; n gösterilen davet sayısıdır.
+  const baslik = metin['ku.davetler-n'].split('{n}').join(String(davetler.length))
   return (
     <section data-davetler="" aria-labelledby="ku-davetler-baslik" style={BOLUM}>
-      <SectionHeading baslik={metin['ku.davetler']} id="ku-davetler-baslik" />
+      <SectionHeading baslik={baslik} id="ku-davetler-baslik" />
       <BolumAltYazisi>{metin['ku.davetler-alt']}</BolumAltYazisi>
       <DavetTablosu
         satirlar={davetler}
         basliklar={{ kim: metin['ku.s-kim'], rol: metin['ku.s-rol'], gonderildi: metin['ku.s-gonderildi'], durum: metin['ku.s-durum'] }}
-        etiket={metin['ku.davetler']}
+        etiket={baslik}
         eylemAdlari={{ yeniden: `${metin['ku.e-yeniden']} (${HAD})`, rol: `${metin['ku.e-rol']} (${HAD})`, kaldir: `${metin['ku.e-kaldir']} (${HAD})` }}
         tabloMetni={tabloMetni}
         dil={tabloDili(dil)}

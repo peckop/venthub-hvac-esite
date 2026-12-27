@@ -43,15 +43,18 @@ export async function kullaniciCsvIndir(dil: string): Promise<DisaAktarSonucu> {
  * Kullanıcı Excel dosyası (STS-135): CSV ile AYNI kapı, aynı kolonlar, aynı iz-önce-dosya kuralı; yalnız biçim `.xlsx`. İçerik base64 metindir (ikili dosya
  * sunucu eylemi sınırından metin olarak geçer; istemci çözüp indirir).
  */
-export async function kullaniciExcelIndir(dil: string): Promise<DisaAktarSonucu> {
+export async function kullaniciExcelIndir(dil: string, suzgec?: string): Promise<DisaAktarSonucu> {
   await panelKapisi()
-  return disaAktar(dil, 'xlsx')
+  return disaAktar(dil, 'xlsx', suzgec)
 }
 
-/** Kapı YOK: yalnız yukarıdaki iki dışa açık işlev çağırır ve ikisi de ilk ifadede kapıyı geçer. */
-async function disaAktar(dil: string, bicim: 'csv' | 'xlsx'): Promise<DisaAktarSonucu> {
+/**
+ * Kapı YOK: yalnız yukarıdaki iki dışa açık işlev çağırır ve ikisi de ilk ifadede kapıyı geçer. `suzgec` istemciden gelen HAM değerdir; izinli kodlara karşı
+ * `kullaniciDisaAktar` içinde doğrulanır (bilinmeyen kod reddedilir, tüm liste verilmez).
+ */
+async function disaAktar(dil: string, bicim: 'csv' | 'xlsx', suzgec?: string): Promise<DisaAktarSonucu> {
   const gercekDil = dilMi(dil) ? dil : VARSAYILAN_DIL
   const supabase = await supabaseSunucuIstemcisi()
   const kim = await cagiranBilgisi(supabase)
-  return kullaniciDisaAktar(supabase, { oturumRolu: kim.oturumRolu, kiraciId: kim.kiraciId, aktorId: kim.benimId, metin: csvMetniDilden(gercekDil), dil: gercekDil, bicim })
+  return kullaniciDisaAktar(supabase, { oturumRolu: kim.oturumRolu, kiraciId: kim.kiraciId, aktorId: kim.benimId, metin: csvMetniDilden(gercekDil), dil: gercekDil, bicim, suzgec })
 }

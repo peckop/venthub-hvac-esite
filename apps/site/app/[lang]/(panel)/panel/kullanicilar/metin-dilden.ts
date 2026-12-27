@@ -204,6 +204,7 @@ const SABIT_ANAHTARLAR = [
   'sy.ku-oneri-muhasebeci',
   'ku.d-etkin',
   'ku.davetler',
+  'ku.davetler-n',
   'ku.davetler-alt',
   'ku.s-gonderildi',
   'ku.d-davet',

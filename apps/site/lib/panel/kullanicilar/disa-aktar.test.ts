@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { kullaniciCsv, kullaniciExcel } from './csv'
-import { type DisaAktarMetni, kullaniciDisaAktar } from './disa-aktar'
+import { type DisaAktarMetni, SUZGEC_KOSULLARI, kullaniciDisaAktar } from './disa-aktar'
 import { EPOSTA_RPC, KULLANICI_SAYFA_SINIRI } from './okuma'
 import { type KayitliIstek, type YanitUretici, sahteIstemci } from './test-istemcisi'
 
@@ -177,6 +177,66 @@ describe('kullaniciExcel ve Excel dışa aktarma (STS-135)', () => {
 
   it('İZ YAZILAMAZSA Excel DOSYASI da VERİLMEZ', async () => {
     const s = await kullaniciDisaAktar(kurX({ kod: '42501' }), { ...temel, bicim: 'xlsx' })
+    expect(s).toEqual({ ok: false, hata: { kod: 'iz-yazilamadi' } })
+    expect('icerik' in s).toBe(false)
+  })
+})
+
+describe('ekrandaki süzgeçle dışa aktarma (STS-135): süzgeç KODU sunucuda doğrulanır', () => {
+  const iki = (iz: YanitUretici = [], istekler: KayitliIstek[] = []) =>
+    sahteIstemci({ user_profiles: [PROFIL('a'), PROFIL('b')], [EPOSTA_RPC]: [EPOSTA('a', 'a@example.com'), EPOSTA('b', 'b@example.com')], admin_audit_log: iz }, istekler)
+  const izler = (i: KayitliIstek[]) => i.filter((x) => x.yol === 'admin_audit_log')
+
+  it('izinli kod (etkin): dosya ve iz verilir, iz yalnız süzgeç KODUNU taşır (kişisel veri yok)', async () => {
+    const istekler: KayitliIstek[] = []
+    const s = await kullaniciDisaAktar(iki([], istekler), { ...temel, bicim: 'xlsx', suzgec: 'etkin' })
+    expect(s).toMatchObject({ ok: true, satir: 2 })
+    const iz = izler(istekler)
+    expect(iz).toHaveLength(1)
+    expect(iz[0]?.govde).toMatchObject({ after: { satir: 2, bicim: 'xlsx', suzgec: 'etkin' } })
+    expect(JSON.stringify(iz[0]?.govde)).not.toContain('@example.com')
+  })
+
+  it('süzgeç yok (undefined ya da null): tüm liste, iz gövdesinde süzgeç anahtarı yok', async () => {
+    for (const suzgec of [undefined, null]) {
+      const istekler: KayitliIstek[] = []
+      expect(await kullaniciDisaAktar(iki([], istekler), { ...temel, suzgec })).toMatchObject({ ok: true, satir: 2 })
+      expect(JSON.stringify(izler(istekler)[0]?.govde)).not.toContain('suzgec')
+    }
+  })
+
+  it.each([[''], ['hepsi'], ['ETKIN'], ['etkin '], ['constructor'], ['__proto__'], ['toString'], ['suresi-doldu'], ['etkin\u0000'], ['1']])('bilinmeyen kod %j REDDEDİLİR: süzgeçsiz tüm liste verilmez, hiçbir sorgu ve iz atılmaz', async (kod) => {
+    const istekler: KayitliIstek[] = []
+    const s = await kullaniciDisaAktar(iki([], istekler), { ...temel, bicim: 'xlsx', suzgec: kod })
+    expect(s).toEqual({ ok: false, hata: { kod: 'gecersiz-suzgec' } })
+    expect('icerik' in s).toBe(false)
+    expect(istekler).toHaveLength(0)
+  })
+
+  it('süzgeç dosyayı DARALTIR ve iz satırı DOSYADAKİ (süzülmüş) sayıdır; koşul tablosu tek yoldur', async () => {
+    const eski = SUZGEC_KOSULLARI.etkin
+    SUZGEC_KOSULLARI.etkin = (k) => k.id === 'a'
+    try {
+      const istekler: KayitliIstek[] = []
+      const s = await kullaniciDisaAktar(iki([], istekler), { ...temel, suzgec: 'etkin' })
+      expect(s).toMatchObject({ ok: true, satir: 1 })
+      if (!s.ok) throw new Error('beklenmedik')
+      expect(s.icerik).toContain('a@example.com')
+      expect(s.icerik).not.toContain('b@example.com')
+      expect(izler(istekler)[0]?.govde).toMatchObject({ after: { satir: 1, suzgec: 'etkin' } })
+    } finally {
+      SUZGEC_KOSULLARI.etkin = eski
+    }
+  })
+
+  it('yetkisiz çağıran geçersiz kodla da yetkisizdir (yetki kararı süzgeçten önce, istek yok)', async () => {
+    const istekler: KayitliIstek[] = []
+    expect(await kullaniciDisaAktar(iki([], istekler), { ...temel, oturumRolu: 'sales', suzgec: 'kotu' })).toEqual({ ok: false, hata: { kod: 'yetkisiz' } })
+    expect(istekler).toHaveLength(0)
+  })
+
+  it('iz yazılamazsa süzgeçli dosya da VERİLMEZ', async () => {
+    const s = await kullaniciDisaAktar(iki({ kod: '42501' }), { ...temel, bicim: 'xlsx', suzgec: 'etkin' })
     expect(s).toEqual({ ok: false, hata: { kod: 'iz-yazilamadi' } })
     expect('icerik' in s).toBe(false)
   })

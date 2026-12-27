@@ -227,7 +227,7 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     await screen.findAllByText('Örnek satış')
     const bolum = document.querySelector('[data-davetler]') as HTMLElement
     expect(bolum).toBeTruthy()
-    expect(bolum.querySelector('h2')?.textContent).toBe(T['ku.davetler'])
+    expect(bolum.querySelector('h2')?.textContent).toBe(T['ku.davetler-n'].replace('{n}', '1'))
     const satirlar = [...bolum.querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent ?? ''))
     expect(satirlar).toHaveLength(1)
     expect(satirlar[0]?.slice(0, 4)).toEqual(['muhasebe@ornek-firma.com.tr', T['pn.rol-viewer'], '05.11.2026', T['ku.d-bitti']])
