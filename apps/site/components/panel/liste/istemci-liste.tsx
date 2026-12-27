@@ -37,7 +37,7 @@ export interface IstemciListeProps<T> extends ListeOrtak<T> {
   /**
    * Liste durumunun (arama metni ve süzgeç sütunu değerleri) DIŞARIYA bildirimi: ekran, başlıktaki dışa aktarma düğmesine "ekranda süzülen küme"yi vermek için bellekte tutar
    * (Teklifler CSV). Çağrı yalnız bildirimdir, durum değiştirmez; arama metni kişisel veri olabilir: alan onu ADRESE, günlüğe ya da kalıcı depoya YAZMAMALIDIR.
-   * Kimlik kararlı olmalıdır (`useCallback`).
+   * Kimlik kararlı olmalıdır (`useCallback`). `SunucuListe`'de karşılığı YOKTUR (yalnız `IstemciListe`'de çalışır).
    */
   durumIzle?: (durum: Pick<ListeDurumu, 'arama' | 'suzgec'>) => void
   /**
