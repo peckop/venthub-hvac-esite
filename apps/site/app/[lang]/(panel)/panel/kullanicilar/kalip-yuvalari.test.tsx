@@ -40,7 +40,7 @@ const EPOSTALAR = [
   { id: ALI, email: 'ali@example.com', role: 'sales' },
   { id: ADSIZ, email: 'adsiz@example.com', role: 'viewer' },
 ]
-const SAHIP = { oturumRolu: 'super_admin', kiraciId: KIRACI, benimId: BEN }
+const SAHIP = { oturumRolu: 'super_admin', kiraciId: KIRACI, benimId: BEN } as const
 const ROLLER = [
   { id: 'r1', kod: 'super_admin', ad: 'super_admin', sistem: true, moduller: ['satis'], eylemler: ['gor', 'ekle', 'degistir', 'onayla', 'sil', 'maliyet'] },
   { id: 'r2', kod: 'sales', ad: 'sales', sistem: true, moduller: ['satis'], eylemler: ['gor'] },
