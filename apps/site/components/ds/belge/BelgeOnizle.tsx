@@ -126,7 +126,9 @@ function sigdir(kap: HTMLElement | null, pay = 0) {
     const stil = getComputedStyle(masa)
     const dolgu = (Number.parseFloat(stil.paddingLeft) || 0) + (Number.parseFloat(stil.paddingRight) || 0)
     const toplam = kagit.scrollWidth + dolgu
-    const kullanilir = masa.parentElement.clientWidth
+    // Masa başka öğelerle aynı flex satırında olabilir (teklif onay: sol kartlar): ölçü üst kabın değil, zoom temizken masanın KENDİ payıdır; ölçülemezse (0) üst kap.
+    const kendi = masa.getBoundingClientRect().width
+    const kullanilir = kendi > 0 ? Math.min(kendi, masa.parentElement.clientWidth || kendi) : masa.parentElement.clientWidth
     if (kullanilir > 0 && toplam > kullanilir + 1) masa.style.zoom = String(Math.max(0.3, (kullanilir - 2) / toplam))
     return
   }
@@ -180,6 +182,12 @@ export function BelgeOnizle(p: BelgeOnizleProps) {
     window.addEventListener('resize', olc)
     const gozlemci = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(olc)
     gozlemci?.observe(el)
+    // Masa (flex satırında payı değişir, ör. teklif onay sol kartlarla aynı satırda) ve üst kabı da izlenir: pencere genişleyince ölçek geri döner.
+    const masa = el.closest<HTMLElement>('.vh-bc-masa')
+    if (masa) {
+      gozlemci?.observe(masa)
+      if (masa.parentElement) gozlemci?.observe(masa.parentElement)
+    }
     return () => {
       window.removeEventListener('resize', olc)
       gozlemci?.disconnect()
