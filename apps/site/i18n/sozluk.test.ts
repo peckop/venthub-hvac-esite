@@ -4,11 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import {
   KAYNAK_DOSYALARI,
-  SERVIS_ANAHTARLARI,
-  STOK_ONEKLERI,
-  anahtarSec,
   bosDegerler,
-  onekFiltrele,
   birlestir,
   cikar,
   cikarmaSorunlari,
@@ -119,11 +115,13 @@ describe('INV-YENI-SITE-SOZLUK-1: üretilmiş birleşik sözlük', () => {
     expect(trMetin.includes('\r')).toBe(false)
   })
 
-  it('K12: çakışan satırda çıktı, sınıfının değerini taşır: vitrin listesindeki 13 anahtar VİTRİN, gerisi PANEL (TR 34, EN 43)', () => {
+  it('K12: çakışan satırda çıktı, sınıfının değerini taşır: vitrin listesindeki 14 anahtar VİTRİN, gerisi PANEL (TR 53, EN 60; panel esası güncel bölme, ALT-479)', () => {
     expect(ozet.cakisma.karar).toBe('sinif')
-    expect(ozet.cakisma.tr).toHaveLength(34)
-    expect(ozet.cakisma.en).toHaveLength(43)
-    expect(k12.vitrin).toHaveLength(13)
+    expect(ozet.cakisma.tr).toHaveLength(53)
+    expect(ozet.cakisma.en).toHaveLength(60)
+    expect(k12.vitrin).toHaveLength(14)
+    // Ziyaretçinin gördüğü şifre yenileme düğmesi (auth) vitrin metninde kalır; panelin "Kaydet"i ona geçmez.
+    expect(tr['sy.kaydet']).toBe('Şifreyi kaydet')
     for (const [dil, sozlugu] of [['tr', tr], ['en', en]] as const) {
       for (const satir of ozet.cakisma[dil]) {
         const vitrinMi = k12.vitrin.includes(satir.anahtar)
@@ -145,8 +143,16 @@ describe('INV-YENI-SITE-SOZLUK-1: üretilmiş birleşik sözlük', () => {
     expect(ozet.sayim.vitrineOzgu).toBe(ozet.vitrineOzgu.length)
     expect(ozet.sayim.panelTr).toBe(ozet.sayim.panelEn)
     // Çıkarılan anahtarlar (INV-YENI-SITE-SOZLUK-5) kaynakta vardır, çıktıda yoktur: toplamdan düşer.
-    // stok ek kümesi (TSR-265): yalnız STOK_ONEKLERI önekli, panel ya da vitrinde olmayan anahtarlar; toplama girer.
-    expect(ozet.sayim.panelTr + ozet.sayim.vitrineOzgu + ozet.sayim.stokEk + ozet.sayim.servisEk - ozet.sayim.cikarilan).toBe(ozet.sayim.cikti)
+    expect(ozet.sayim.panelTr + ozet.sayim.vitrineOzgu - ozet.sayim.cikarilan).toBe(ozet.sayim.cikti)
+  })
+
+  it('panel esası güncel bölmeden okunur (ALT-479): eski panel/ klasörü yok, ad/önek ek listeleri kalkmış', () => {
+    for (const ad of ['panel.tr.s5', 'panel.tr.ek', 'panel.en']) {
+      expect(KAYNAK_DOSYALARI[ad], ad).toMatch(/^servis\/assets\/ornek\//)
+    }
+    expect(Object.values(KAYNAK_DOSYALARI).some((d) => d.startsWith('panel/'))).toBe(false)
+    expect(Object.keys(KAYNAK_DOSYALARI)).toEqual(['panel.tr.s5', 'panel.tr.ek', 'panel.en', 'vitrin.tr.s5', 'vitrin.tr.ek', 'vitrin.en.s5', 'vitrin.en.ek'])
+    for (const eski of ['stokOnekleri', 'stokEk', 'servisAnahtarlari', 'servisEk']) expect(ozet, eski).not.toHaveProperty(eski)
   })
 })
 
@@ -254,38 +260,6 @@ describe('INV-YENI-SITE-SOZLUK-1: birleştirme çekirdeği (gerçek veriden kü�
     expect(sonuc.cakisma.en.map((satir) => satir.anahtar)).toEqual(['js.Tekliflerim'])
     expect(sonuc.vitrineOzgu).toEqual({ tr: ['sp.baslik', 'sp.bos'], en: ['sp.baslik', 'sp.bos'] })
     expect(sonuc.sayim).toEqual({ panelTr: 6, panelEn: 6, vitrinTr: 4, vitrinEn: 4 })
-  })
-
-  it('stok ek kümesi (TSR-265): yalnız önekli anahtar girer, mevcut anahtara dokunmaz, farklı metinde durur', () => {
-    const stokTr = onekFiltrele({ _damga: 'x', 'pi.alt': 'Alt', 'pi.n': '{n} ilişki', 'ol.birim': 'Birim', 'tk.baska': 'girmez', 'js.Tekliflerim': 'girmez' }, STOK_ONEKLERI)
-    expect(Object.keys(stokTr)).toEqual(['pi.alt', 'pi.n', 'ol.birim'])
-    const stokEn = { 'pi.alt': 'Sub', 'pi.n': '{n} relations', 'ol.birim': 'Unit' }
-    const ek = birlestir({ ...girdi, stokTr: [stokTr], stokEn: [stokEn] }, [])
-    expect(ek.stokEk).toEqual({ tr: ['ol.birim', 'pi.alt', 'pi.n'], en: ['ol.birim', 'pi.alt', 'pi.n'] })
-    expect(ek.tr.get('pi.alt')).toBe('Alt')
-    expect(ek.en.get('ol.birim')).toBe('Unit')
-    expect(ek.tr.has('tk.baska')).toBe(false)
-    // mevcut anahtar: aynı metin yok sayılır (eklenen sayılmaz), farklı metin hata verir ve farkı listeler
-    expect(birlestir({ ...girdi, stokTr: [{ 'tx.incele': 'İncele →' }], stokEn: [{ 'tx.incele': sonuc.en.get('tx.incele') ?? '' }] }, []).stokEk).toEqual({ tr: [], en: [] })
-    expect(() => birlestir({ ...girdi, stokTr: [{ 'tx.incele': 'Başka' }], stokEn: [{ 'tx.incele': sonuc.en.get('tx.incele') ?? '' }] }, [])).toThrow(/tr tx\.incele/)
-    // yalnız bir dilde gelen ek anahtar TR/EN eşitliğini bozar
-    expect(() => birlestir({ ...girdi, stokTr: [{ 'pi.x': 'x' }], stokEn: [] }, [])).toThrow(/eşit değil/)
-  })
-
-  it('servis ek kümesi (ALT-463): yalnız adlı dokuz anahtar girer, eksik adlı anahtar hata verir, farklı metinde durur', () => {
-    expect(SERVIS_ANAHTARLARI).toHaveLength(9)
-    const kaynak = { _damga: 'x', 'pn.firsatlar': 'Fırsatlar', 'ik.dizin-baslik': 'Planlanan sayfalar', 'tk.baska': 'girmez' }
-    expect(anahtarSec(kaynak, ['pn.firsatlar', 'ik.dizin-baslik'], 'servis TR')).toEqual({ 'pn.firsatlar': 'Fırsatlar', 'ik.dizin-baslik': 'Planlanan sayfalar' })
-    // adlı anahtar kaynakta yoksa sessizce atlanmaz
-    expect(() => anahtarSec(kaynak, ['pn.firsatlar', 'pn.yok'], 'servis TR')).toThrow(/pn\.yok/)
-    const tr = { 'pn.firsatlar': 'Fırsatlar' }
-    const en = { 'pn.firsatlar': 'Opportunities' }
-    const ek = birlestir({ ...girdi, servisTr: [tr], servisEn: [en] }, [])
-    expect(ek.servisEk).toEqual({ tr: ['pn.firsatlar'], en: ['pn.firsatlar'] })
-    expect(ek.tr.get('pn.firsatlar')).toBe('Fırsatlar')
-    // mevcut anahtarla aynı metin yok sayılır, farklı metin hata verir
-    expect(birlestir({ ...girdi, servisTr: [{ 'tx.incele': 'İncele →' }], servisEn: [{ 'tx.incele': sonuc.en.get('tx.incele') ?? '' }] }, []).servisEk).toEqual({ tr: [], en: [] })
-    expect(() => birlestir({ ...girdi, servisTr: [{ 'tx.incele': 'Başka' }], servisEn: [{ 'tx.incele': sonuc.en.get('tx.incele') ?? '' }] }, [])).toThrow(/tr tx\.incele/)
   })
 
   it('değerlere dokunmaz: İ, büyük-küçük harf ve NBSP olduğu gibi geçer', () => {

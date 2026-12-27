@@ -355,7 +355,7 @@ describe('kupon geçmişi (admin_kupon_gecmisi)', () => {
     expect(g2).toContain('Kupon durumu: Etkin')
     expect(g2).not.toContain('→')
     expect(g3).toContain('Kullanım sınırı: 5 → 10')
-    expect(g3).toMatch(/Geçerlilik bitiş tarihi: — → /)
+    expect(g3).toMatch(/Bitiş tarihi: — → /)
     expect(g3).not.toContain('Kupon durumu')
     expect(g4).toContain('Kupon değişikliği')
     expect(g4).not.toContain('TRUNCATE')
