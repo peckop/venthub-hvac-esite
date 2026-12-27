@@ -50,6 +50,34 @@ describe('CheckboxField', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('TSR-304: kilitli kutu aria-disabled taşır, native disabled değildir (prototipin açık görünümü), değişiklik bildirmez, nedeni title ve açıklamada', async () => {
+    const onDegis = vi.fn()
+    const { container } = render(<CheckboxField secili kilitli neden="Henüz açık değil" onDegis={onDegis}>Pasif</CheckboxField>)
+    const kutu = screen.getByRole('checkbox') as HTMLInputElement
+    expect(kutu.disabled).toBe(false)
+    expect(kutu.getAttribute('aria-disabled')).toBe('true')
+    expect(kutu.getAttribute('aria-description')).toBe('Henüz açık değil')
+    expect(container.querySelector('label')?.getAttribute('title')).toBe('Henüz açık değil')
+    fireEvent.click(kutu)
+    expect(onDegis).not.toHaveBeenCalled()
+    expect(kutu.checked).toBe(true)
+    expect((container.querySelector('label') as HTMLElement).style.color).toContain('--text-strong')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('TSR-304: kilitli kutu klavyeyle odaklanır, boşluk tuşu değeri değiştirmez, ekran okuyucu nedeni okur', () => {
+    const onDegis = vi.fn()
+    render(<CheckboxField secili={false} kilitli neden="Henüz açık değil" onDegis={onDegis}>Tam sayı</CheckboxField>)
+    const kutu = screen.getByRole('checkbox', { name: 'Tam sayı' }) as HTMLInputElement
+    expect(kutu.getAttribute('aria-description')).toBe('Henüz açık değil')
+    kutu.focus()
+    expect(document.activeElement).toBe(kutu)
+    fireEvent.keyDown(kutu, { key: ' ', code: 'Space' })
+    fireEvent.click(kutu)
+    expect(onDegis).not.toHaveBeenCalled()
+    expect(kutu.checked).toBe(false)
+  })
+
   it('anahtar kipinde role switch; kapalıyken değişiklik bildirmez', async () => {
     const onDegis = vi.fn()
     const { container } = render(<CheckboxField tur="anahtar" secili disabled neden="Sizde bu izin yok" onDegis={onDegis}>Bildirim</CheckboxField>)
