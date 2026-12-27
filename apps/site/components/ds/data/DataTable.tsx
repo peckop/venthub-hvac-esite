@@ -371,7 +371,7 @@ function solBosMu(sol: React.ReactNode): boolean {
   const bloklar = (sol.props as FilterRailProps).bloklar || [];
   return !bloklar.some((b) => b && ((b.ogeler && b.ogeler.length) || (b.haplar && b.haplar.length)));
 }
-function YanKap({ sol, ust, children }: { sol?: React.ReactNode; ust?: React.ReactNode; children: React.ReactNode }) {
+export function YanKap({ sol, ust, children }: { sol?: React.ReactNode; ust?: React.ReactNode; children: React.ReactNode }) {
   if (!sol) return ust ? <>{ust}{children}</> : children;
   /* Prototip birebir (ALT-476, OPS kararı): ray ızgaranın DOĞRUDAN çocuğudur; `.vh-liste-yan>.vh-rail{height:0;min-height:100%}` (tablo.css) rayı tablonun yüksekliğine kırpar,
    * fazla blok rayın içinde kayar. Boş ray (çizilecek blok yok) bu işlevin başında `solBosMu` ile elenir: ızgara kurulmaz, tablo tam genişlik kalır. */
