@@ -224,7 +224,7 @@ describe('talepler sayfası', () => {
     expect(document.querySelector('[data-baslangic]')).toBeNull()
     cleanup()
     await ac({ data: [satir()], error: null }, taze(), 'tr', true, { 'lk-s-durum': 'reddedildi' })
-    expect(screen.getByText(/Yeni talep yok/)).toBeTruthy()
+    expect(screen.getByText('Talep yok.')).toBeTruthy()
     expect(document.querySelector('[data-baslangic]')).toBeNull()
     cleanup()
     await ac({ data: null, error: { code: '42P01' } })
@@ -626,19 +626,25 @@ describe('talepler sayfası', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 
-  it('boş metin prototipin metnidir (PanelTalepler.dc.html:91, `st.durum` açılışta "alindi" kalır): hangi durum süzgecinde olursa olsun "Yeni talep yok. Siteden gelen talepler burada çıkar…"; temizleme düğmesi kalıptan gelir', async () => {
+  it('boş metin durumdan seçilir (OPS kararı; prototip her hâlde "Yeni" der, bu kusur): başka durum süzülürken "Talep yok.", temizleme düğmesi çizilmez', async () => {
     await ac({ data: [satir()], error: null }, taze(), 'tr', true, { 'lk-s-durum': 'reddedildi' })
-    expect(screen.getByText(/Yeni talep yok\. Siteden gelen talepler burada çıkar/)).toBeTruthy()
-    expect(screen.queryByText('Talep yok.')).toBeNull()
+    expect(screen.getByText('Talep yok.')).toBeTruthy()
+    expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
     expect(screen.queryByText('Süzgece uyan kayıt yok.')).toBeNull()
     // Prototip boş hâlde "Süzgeci temizle" düğmesi çizmez (bosTemizle=false).
     expect(screen.queryByRole('button', { name: 'Süzgeci temizle' })).toBeNull()
   })
 
-  it('durum süzgeciyle birlikte başka süzgeç (Tür) boş sonuç verirse de prototipin tek boş metni yazar (ayrı "Süzgece uyan kayıt yok." yok)', async () => {
-    await ac({ data: [satir()], error: null }, taze(), 'tr', true, { 'lk-s-durum': 'alindi', 'lk-s-tur': 'destek' })
+  it('"Yeni" durumu süzülürken boş hâl "Yeni talep yok. Siteden gelen talepler burada çıkar…" der', async () => {
+    await ac({ data: [satir({ durum: 'reddedildi' })], error: null }, taze(), 'tr', true, { 'lk-s-durum': 'alindi' })
     expect(screen.getByText(/Yeni talep yok\. Siteden gelen talepler burada çıkar/)).toBeTruthy()
-    expect(screen.queryByText('Süzgece uyan kayıt yok.')).toBeNull()
+    expect(screen.queryByText('Talep yok.')).toBeNull()
+  })
+
+  it('durum süzgeciyle birlikte başka süzgeç (Tür) boş sonuç verirse "Süzgece uyan kayıt yok." yazar', async () => {
+    await ac({ data: [satir()], error: null }, taze(), 'tr', true, { 'lk-s-durum': 'alindi', 'lk-s-tur': 'destek' })
+    expect(screen.getByText('Süzgece uyan kayıt yok.')).toBeTruthy()
+    expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
     expect(screen.queryByText('Talep yok.')).toBeNull()
   })
 

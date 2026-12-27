@@ -238,10 +238,14 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       aramaMetni={aramaMetni}
       aramaAdreste={false}
       aramaVurgusu={false}
-      // Boş metin (prototip PanelTalepler.dc.html:91 `bos: st.durum === 'alindi' ? 'tl.bos-yeni' : 'tl.bos'`): `st.durum` açılışta 'alindi'dir ve araç satırı süzgeçleri onu değiştirmez
-      // (süzgeç `d28` durumundadır), bu yüzden prototip HER boş hâlde (süzgeçli de) "Yeni talep yok. Siteden gelen talepler burada çıkar…" der. Düğme (Süzgeci temizle) kalıptan gelir.
+      // Boş metin (prototip PanelTalepler.dc.html:91 `bos: st.durum === 'alindi' ? 'tl.bos-yeni' : 'tl.bos'`; prototipte `st.durum` hiç değişmediği için hep "Yeni" der, bu prototip kusuru: kod iki metin öngörür, OPS kararı 27 Aralık).
+      // Süzgeç yokken ya da durum "Yeni" iken tl.bos-yeni, başka durum süzülürken tl.bos; arama ya da başka süzgeç (Kaynak, Tür, Bölüm) varsa "Süzgece uyan kayıt yok." (bosSuzgec).
       bos={M('tl.bos-yeni')}
-      bosSuzgec={M('tl.bos-yeni')}
+      bosSuzgec={M('talep.suzgec-bos')}
+      bosSecimli={({ suzgec, arama }) => {
+        if (arama !== '' || Object.keys(suzgec).some((k) => k !== 'durum')) return undefined
+        return suzgec.durum === undefined || suzgec.durum === 'alindi' ? M('tl.bos-yeni') : M('tl.bos')
+      }}
       satirDurumu={(k) => ({ soluk: k.durum === 'reddedildi' })}
       kapat={{ disaAktar: KAPAT_GEREKCESI, gruplama: KAPAT_GEREKCESI, ozet: KAPAT_GEREKCESI, gorunum: KAPAT_GEREKCESI }}
       ust={kesildi ? <p role="status">{M('talep.kesildi').split('{n}').join(String(sinir))}</p> : undefined}
