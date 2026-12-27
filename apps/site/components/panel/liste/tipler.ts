@@ -202,6 +202,15 @@ export interface ListeOrtak<T> {
   gorunumKaydet?: boolean
   /** Telefonda "N kayıt" yazısı (varsayılan `goster`: araç çubuğunda ya da `durumYeri="baslik"` ile başlıkta). `yok`: hiçbir yere yazılmaz (prototip 375'te yok); masaüstü alt durum çubuğu etkilenmez. */
   telefonSayi?: 'goster' | 'yok'
+  /** TSR-304d: "Sütunlar" düğmesi araç satırının SAĞ kenarında (`ListToolbar.sutunSagda`; prototip Kullanıcılar). Varsayılan false. */
+  sutunSagda?: boolean
+  /**
+   * TSR-304d: alt durum şeridini liste çizmez, metin kabuğun durum çubuğuna (`DurumCubuguBaglam`, PanelShell `data-panel-durum-cubugu`: main dışında, ekran alt kenarında) yazılır
+   * (prototip Talepler ve Kullanıcılar). Kabuk yoksa (bağlam null) şerit eskisi gibi listede çizilir. `durumGorunumu="yazi"` ile birlikte kullanılmaz. Varsayılan false.
+   */
+  durumKabukta?: boolean
+  /** TSR-304d: süzgeç ya da arama açıkken boş durumda "Süzgeçleri temizle" eylemi eklenir (varsayılan true); false: `bosEylem` olduğu gibi kalır. */
+  bosTemizle?: boolean
   /**
    * Süzgeç rayını (sol sütun) üreten blok listesini ekran düzenler (TSR-263, Satış isteği): kalıp önce kendi bloklarını üretir
    * (süzgeçler + gruplama/görünüm/indir), ekran bunları ekler, çıkarır ya da yeniden sıralar (ör. "Kayıtlı görünümler" bloğu).

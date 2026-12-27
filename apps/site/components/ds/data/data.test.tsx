@@ -535,6 +535,20 @@ describe('DataTable', () => {
     expect(basliklar[1]?.style.width).toBe('100%')
   })
 
+  it('bağlantı hücresi (TSR-304d): altDugmede alt satırı düğmenin İÇİNE alır, vurgu="duz" 400 ve alt çizgisiz; varsayılan değişmez', () => {
+    const satir = (b: { altDugmede?: boolean; vurgu?: 'altCizgi' | 'duz' }): DataTableSatir[] => [{ id: 'a', hucreler: { no: { baglanti: { ad: 'Ali', alt: 'TL-1 · Acme', onClick: () => {}, ...b } }, durum: 'x', tutar: '1' } }]
+    const dugme = (c: HTMLElement) => c.querySelector('[data-dt-baglanti] button') as HTMLElement
+    const a = render(<DataTable etiket="T" sutunlar={SUTUNLAR} satirlar={satir({})} metin={METIN_DT} />)
+    expect(dugme(a.container).querySelector('[data-dt-baglanti-alt]')).toBeNull()
+    expect(dugme(a.container).style.textDecoration).toBe('underline')
+    expect(a.container.querySelector('[data-dt-baglanti-alt]')).not.toBeNull()
+    cleanup()
+    const b = render(<DataTable etiket="T" sutunlar={SUTUNLAR} satirlar={satir({ altDugmede: true, vurgu: 'duz' })} metin={METIN_DT} />)
+    expect(dugme(b.container).querySelector('[data-dt-baglanti-alt]')?.textContent).toBe('TL-1 · Acme')
+    expect(dugme(b.container).style.fontWeight).toBe('400')
+    expect(dugme(b.container).style.textDecoration).toBe('none')
+  })
+
   it('eksik sözlük anahtarı ⟦anahtar⟧ çizer; sözlük hiç yokken boş yazı', () => {
     const { rerender } = render(<DataTable etiket="Teklifler" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} secili={[]} onSecili={() => {}} metin={{ 'dt.sutunlar': 'Sütunlar' }} />)
     expect(screen.getByRole('checkbox', { name: '⟦dt.hepsini-sec⟧' })).toBeTruthy()
