@@ -69,6 +69,10 @@ describe('INV-KANCA-UNOPIM-ONAY-1 · karar', () => {
     expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(5), soz: 'KTL-153 tamam', no: '' }], SIMDI)).toBeNull()
   })
 
+  it('ARC-420: konuşmacısı belirsiz sesli döküm kaydı (belirsiz: true) onay sayılmaz', () => {
+    expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(5), soz: 'unopim yazımı tamam, evet', no: '', belirsiz: true }], SIMDI)).not.toBeNull()
+    expect(k.degerlendir(girdi(`${MESAJ} Karar 744.`), [{ ts: dkOnce(5), soz: '744 evet', no: '744', cevap: 'evet', belirsiz: true }], SIMDI)).not.toBeNull()
+  })
   it('eski söz, olumsuz karar ve başka karar numarası geçirmez', () => {
     expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(45), soz: 'unopim yazımı tamam, evet', no: '' }], SIMDI)).not.toBeNull()
     expect(k.degerlendir(girdi(`${MESAJ} Karar 744.`), [{ ts: dkOnce(5), soz: '744 hayır', no: '744', cevap: 'hayir' }], SIMDI)).not.toBeNull()

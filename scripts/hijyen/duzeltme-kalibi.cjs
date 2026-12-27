@@ -53,8 +53,9 @@ const DEPARTMAN_IZLERI = [
   /^[ \t]*Another Claude session\b/im,
   /\[(?:Cross-session[^\]\n]*|SYSTEM NOTIFICATION[^\]\n]*|Subagent[^\]\n]*)\]/i,
   /Background \(from the session that started this one\)/i,
-  /^[ \t]*(?:OPS|ARAÇ|ARAC|KATALOG|ALTYAPI|TASARIM|ÜRÜN|URUN|SATIŞ|SATIS|EDGE|ADMIN|HARİTA|HARITA|TAKİP|TAKIP|BLOG|GEO-SEO|MEVZUAT|MUHASEBE|YETENEK|I18N|3D) (?:gözcüsü|gozcusu)/im,
-  /^[ \t]*[\p{L}\p{N}-]{2,16} (?:→|->) [\p{L}\p{N}-]{2,16}:/mu, // "SATIŞ → OPS: ...", "OPS → Araç: ..." departman mesajı başlığı
+  // yalnız MESAJ BAŞINDA (Recep gözcüyü adıyla anıp şikâyet edebilir: "Katalog gözcüsü hala çalışmıyor"); t önceden kırpılmıştır
+  /^(?:OPS|ARAÇ|ARAC|KATALOG|ALTYAPI|TASARIM|ÜRÜN|URUN|SATIŞ|SATIS|EDGE|ADMIN|HARİTA|HARITA|TAKİP|TAKIP|BLOG|GEO-SEO|MEVZUAT|MUHASEBE|YETENEK|I18N|3D) (?:gözcüsü|gozcusu) \(/i,
+  /^[\p{L}\p{N}-]{2,16} (?:→|->) [\p{L}\p{N}-]{2,16}:/u, // "SATIŞ → OPS: ...", "OPS → Araç: ..." departman mesajı başlığı (yalnız başta)
 ]
 
 /** Recep'in KENDİ mesajı mı: sistem zarfı, otomatik inceleme istemi ve komut çıktısı değil. */

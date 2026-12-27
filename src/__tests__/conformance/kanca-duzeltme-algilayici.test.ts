@@ -43,6 +43,8 @@ describe('INV-KANCA-DUZELTME-1 · kalıp', () => {
     'senin hafızan sürekli gittiği için hatırlamıyorsun',
     'hala çok sinirliyim ne oldu', // ASCII indirgemesi: "hala"/"sinirliyim"
     'HALA BANA VERCELDE KAZANÇTAN BAHSETMEDIN', // büyük harf + noktasız ı
+    'Katalog gözcüsü hala çalışmıyor, düzelt', // Recep gözcüyü adıyla anıp şikâyet ediyor: mesaj başında "(" yok, gözcü istemi değil
+    'ARAÇ gözcüsü neden hala aynı hatayı yapıyor',
     'ARC-420 hala bitmedi, neden bu kadar uzadı', // kart numarası + "→" yok: Recep sözü
     'bu kutuda ok → işareti var ama hala cevap yok', // satır başı kalıbı değil
   ]
