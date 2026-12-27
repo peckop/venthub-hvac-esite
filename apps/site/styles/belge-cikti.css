@@ -8,7 +8,7 @@
 .vh-bc { page: vh-bc; --vh-bc-kenar: 18mm; --vh-bc-kunye-pay: 36mm; font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: hsl(var(--text-strong)); }
 .vh-bc *, .vh-bc *::before, .vh-bc *::after { box-sizing: border-box; }
 .vh-bc .vh-bc-kagit { width: 210mm; margin: 0 auto; padding: var(--vh-bc-kenar); background: hsl(var(--surface-card)); border-radius: 7px; box-shadow: var(--shadow-ince); }
-.vh-bc-onizle .vh-bc-kagit { box-shadow: 0 2px 10px hsl(var(--text-strong) / 0.12); /* TSR-306: önizlemede kâğıt gölgesi prototipin doc-page'iyle aynı (0 2px 10px, %12); yazdırmada alttaki @media print kuralı gölgeyi kaldırır */ }
+.vh-bc-onizle .vh-bc-kagit { box-shadow: 0 2px 10px hsl(var(--vh-bc-golge, 60 3% 8%) / 0.12); /* TSR-306: önizlemede kâğıt gölgesi prototipin doc-page'iyle aynı (rgba(20,20,19,.12) 0 2px 10px; nötr, tema rengini taşımaz); yazdırmada alttaki @media print kuralı gölgeyi kaldırır */ }
 /* TSR-306: kâğıdın çevresi (masa). Prototipin doc-page'i kâğıdı nötr gri bir zemin üzerinde 48/24 dolguyla ortalar; zemin yalnız belge kapsamında adlandırılmış jetondur (genel sayfa rengi değişmez). Kullanım: BelgeOnizle'yi saran kapta `vh-bc-masa` sınıfı. */
 .vh-bc-masa { --vh-bc-masa: 60 5% 96%; /* rgb(245,245,244), prototip doc-page */ padding: 48px 24px; background: hsl(var(--vh-bc-masa)); border-radius: var(--radius-kart); }
 .vh-bc .vh-bc-cerceve { width: 100%; border-collapse: collapse; }
@@ -180,7 +180,7 @@
 @media print {
   .vh-bc-onizle .vh-bc-geri, .vh-bc-onizle .vh-bc-taslak-not { display: none; }
   .vh-bc-onizle .vh-bc-kagit, .vh-bc-onizle .pt-sayfa { zoom: 1 !important; }
-  .vh-bc-masa { padding: 0; background: none; border-radius: 0; }
+  .vh-bc-masa { padding: 0; background: none; border-radius: 0; zoom: 1 !important; }
 }
 
 @media print {

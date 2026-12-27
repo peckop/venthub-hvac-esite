@@ -116,6 +116,29 @@ describe('belge önizleme', () => {
     expect(css).toMatch(/@media print[\s\S]*?\.vh-bc-onizle \.vh-bc-kagit[^{]*\{\s*zoom:\s*1\s*!important/)
   })
 
+  it('TSR-306: masa (`vh-bc-masa`) varsa ölçek kâğıda değil masaya, dolgu dahil uygulanır (prototipin doc-page davranışı: kâğıt 322 px, dolgu da küçülür)', () => {
+    const gen = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(794)
+    const kap = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('vh-bc-sarmal') ? 344 : 0
+    })
+    try {
+      const { container } = render(
+        <div className="vh-bc-sarmal">
+          <section className="vh-bc-masa" style={{ paddingLeft: '24px', paddingRight: '24px' }}>
+            <BelgeOnizle metin={METIN} tur="fatura" veri={FATURA} />
+          </section>
+        </div>,
+      )
+      const masa = container.querySelector<HTMLElement>('.vh-bc-masa')
+      const kagit = container.querySelector<HTMLElement>('.vh-bc-kagit, .pt-sayfa')
+      expect(Number(masa?.style.zoom)).toBeCloseTo((344 - 2) / (794 + 48), 5)
+      expect(kagit?.style.zoom).toBe('')
+    } finally {
+      gen.mockRestore()
+      kap.mockRestore()
+    }
+  })
+
   it('STS-92: sığdırma pencereye DEĞİL önizleme kabının genişliğine bakar (dar bir sütuna doğrudan gömülü önizleme)', () => {
     const gen = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(794)
     const pencere = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1280)
