@@ -116,7 +116,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
     // Prototip (mantik:20): Rol düz metindir (rozet yok). Sol rayda Rol bloğu YOKTUR: prototip süzgeci Durum'dur.
     { id: 'rol', ad: metin.rolSutunu, genislik: 'var(--sutun-rozet)', metin: (s) => s.rolAdi, hucre: (s) => s.rolAdi },
     // Durum (prototip mantik:20): rozet "Etkin" (nesnel). Hesap kapatma işlevi olmadığından okunan her personel etkindir (özet kartı da öyle sayar); Durum sol rayın süzgecidir.
-    { id: 'durum', ad: metin.durumSutunu, genislik: 'var(--sutun-rozet)', metin: () => metin.etkin, suzgecDeger: () => ETKIN, suzgec: { baslik: metin.durumSutunu, etiket: () => metin.etkin }, hucre: () => ({ rozetler: [{ ad: metin.etkin, sinif: 'nesnel' }] }) },
+    { id: 'durum', ad: metin.durumSutunu, genislik: 'var(--sutun-rozet)', metin: () => metin.etkin, suzgecDeger: () => ETKIN, suzgec: { baslik: metin.durumSutunu, etiket: () => metin.etkin }, hucre: () => ({ rozetler: [{ ad: metin.etkin, sinif: 'nesnel', gorunum: 'cerceve' }] }) },
     // Son giriş auth tarafında tutulur ve bu ekranda okunmaz: okunamayan hücre "–".
     { id: 'son', ad: metin.sonSutunu, genislik: 'var(--sutun-orta)', metin: () => VERISIZ, hucre: () => ({ tanimsiz: true }) },
   ]
