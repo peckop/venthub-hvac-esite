@@ -1,23 +1,21 @@
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 
 import { dilMi } from '@/lib/dil'
-import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
+import { KURULU_SAYFALAR, panelAdresi } from '@/lib/panel/adres'
 import { panelKapisi } from '@/lib/yetki'
-
-import { OlcuBirimleriGovdesi } from './govde'
 
 export const dynamic = 'force-dynamic'
 
 /**
- * Panel › Katalog › Ayarlar › Ölçü birimleri (URN-389; prototip Ortak listeler › Ölçü birimleri, sayfa k-birim): SALT OKUNUR liste.
- * Kapı ilk satırda (bunu page.test.tsx ölçer). Veri yalnız oturumlu sunucu istemcisiyle okunur (RLS; yönetici anahtarı yok), hiçbir yazma çağrılmaz.
- * Gövde `govde.tsx`'tedir (ölçüm yolu aynı gövdeyi çizer); kapı ve gerçek istemci YALNIZ burada kalır. Okuma: `lib/panel/olcu-birimleri/okuma.ts` (`olcuBirimleriniOku`).
+ * Eski adres `/<dil>/panel/olcu-birimleri` (URN-389) KALICI yönlenir: ölçü birimleri artık ayrı sayfa değil, Ortak listeler sayfasının ölçü birimleri kartıdır
+ * (URN-413 B; hedef `KURULU_SAYFALAR['k-birim']` = `ayarlar/ortak-listeler?bolum=birim`, menü satırı da aynı adrese gider). Dil öneki korunur.
+ * Kapı ilk satırda (kaynak-kapisi.test.ts): oturumsuz çağıran yönlenmeden önce kapıya takılır.
  */
-export default async function OlcuBirimleriSayfasi({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function OlcuBirimleriEskiAdresi({ params }: { params: Promise<{ lang: string }> }) {
   await panelKapisi()
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  const arama = await searchParams
-  const supabase = await supabaseSunucuIstemcisi()
-  return OlcuBirimleriGovdesi({ supabase, lang, arama })
+  const hedef = KURULU_SAYFALAR['k-birim']
+  if (hedef === undefined) notFound()
+  permanentRedirect(panelAdresi(lang, hedef))
 }

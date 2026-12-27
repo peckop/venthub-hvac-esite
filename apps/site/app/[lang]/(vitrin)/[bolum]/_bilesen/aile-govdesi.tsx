@@ -100,7 +100,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
   // URN-357: bölüm yalnız en az bir serinin özet METNİ varken çizilir (eleme sonrası yalnız `sinir` kalan aile, örn. MPC, başlık altında boş kart dizisi vermez).
   const ozetVar = icerik !== null && Object.values(icerik.ozet).some((o) => o.metin !== null && o.metin !== undefined)
   const farkSatirlari = aileFarkSatirlari(detay, { cap: s['kol.cap'], debi: s['ds.en-cok-debi'], ses: s['t.ses'], motor: s['t.motor-3'] })
-  const kiyasSatirlari = aileKiyasSatirlari(veri, { modeller: s['t.modeller'], cap: s['kol.cap'], debi: s['kol.debi'], basinc: s['kol.basinc'], ses: s['t.ses'] }, dil)
+  const kiyasSatirlari = aileKiyasSatirlari(detay, { modeller: s['t.modeller'], sutun: (kod) => s[`kol.${kod}`] }, dil)
   // Kart başlığındaki ölçüm mesafesi kademe satırından gelir (URN-341); mesafe bilinmiyorsa yalnız çap yazılır. "3 m, serbest alan" yalnız katalog kaynağı doğrulanmış serilerden oluşan 3 m kartta yazılır.
   const sesKartlari = aileSesKartlari(detay, seriAdlari, dil, (cap, mesafe, siralar) => sesKartAltyazisi(s, dil, cap, mesafe, siralar.map((i) => veri.seriler[i]?.kod ?? '')))
   const egri = icerik === null ? null : aileVarsayilanEgri(detay, hizAdi)
@@ -154,6 +154,9 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
 
   // ---- seri kolonları (iki tablo) ----
   const kolonlar = veri.seriler.map((x, i) => ({ ...(markaAdi === undefined ? {} : { marka: markaAdi }), kisa: seriAdlari[i] ?? x.ad, tam: x.ad, href: x.adres }))
+
+  // Kıyas tablosunun başlığı tek satır: marka üst satırı yok (prototip `serikiyas` kolonları yalnız `kisa` taşır; fark tablosu marka satırını korur).
+  const kiyasKolonlari = kolonlar.map((k) => ({ kisa: k.kisa, tam: k.tam, href: k.href }))
 
   // ---- sırada ne var: türün öteki serileri (ailenin kendi serileri hariç) ----
   const aileAdresleri = new Set(veri.seriler.map((x) => x.adres))
@@ -241,7 +244,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                               ad={seriAdlari[i] ?? x.ad}
                               {...(metin === null ? {} : { ozet: <TermText metin={metin} terimler={terimler} dil={dil === 'tr' ? 'TR' : 'EN'} as="span" /> })}
                               sayilar={d === undefined ? [] : seriMakaleSayilari(d, dil, { debi: s['kol.debi'], basinc: s['ds.basinc'], ses: s['t.ses'] })}
-                              {...(x.foto === undefined ? {} : { foto: <MedyaImg src={x.foto} alt={x.fotoAlt} style={{ maxWidth: '100%', maxHeight: 220, objectFit: 'contain', mixBlendMode: 'multiply' }} /> })}
+                              {...(x.foto === undefined ? {} : { foto: <MedyaImg src={x.foto} alt={x.fotoAlt} style={{ maxWidth: '100%', maxHeight: 240, objectFit: 'contain', mixBlendMode: 'multiply' }} /> })}
                               ters={i % 2 === 1}
                               incele={{ etiket: doldur(s['ds.seri-incele'], { ad: seriAdlari[i] ?? x.ad }), href: x.adres }}
                             />
@@ -275,11 +278,12 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                       <SeriEgri dil={dil} {...(egri.cap === undefined ? {} : { cap: egri.cap })} kademeler={egri.kademeler} metin={seriEgriMetni(dil)} gorunenSku={egri.sku} />
                     </Bolum>
                   )}
-                  {olcuVar ? <AileSecimBolumu id="k-olculer" baslik={m.olculer} dugumler={olcuDugumleri} alt={detay.map((d) => d.olcu?.kaynak)} /> : null}
+                  {/* URN-410: prototipte (Aile.dc.html:33) Ölçüler başlığı altında katalog kaynak satırı yok ("… kataloğu … s.19", 375'te +41,7); satır kaldırıldı. */}
+                  {olcuVar ? <AileSecimBolumu id="k-olculer" baslik={m.olculer} dugumler={olcuDugumleri} /> : null}
                   {aksesuarVar ? <AileSecimBolumu id="k-aksesuar" baslik={m.aksesuarlar} dugumler={aksesuarDugumleri} alt={detay.map((d) => d.kayit?.aksesuar?.kaynak)} /> : null}
                   {kiyasSatirlari.length === 0 ? null : (
                     <Bolum id="k-serikiyas" baslik={s['ds.seri-kiyas']} alt={s['ds.seri-kiyas-not']}>
-                      <AileTablosu davranis="ac" kolonlar={kolonlar} satirlar={kiyasSatirlari} not={s['ds.seri-kiyas-not']} kartIci dil={dil} />
+                      <AileTablosu davranis="sec" seciliEtiket={s['ds.secili']} kolonlar={kiyasKolonlari} satirlar={kiyasSatirlari} not={s['ds.seri-kiyas-not']} kartIci dil={dil} />
                     </Bolum>
                   )}
                   {sssVar && icerik !== null ? (

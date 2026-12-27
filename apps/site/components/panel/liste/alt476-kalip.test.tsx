@@ -210,6 +210,80 @@ describe('boş ray (ALT-476, madde 4)', () => {
   })
 })
 
+describe('Kullanıcılar kalıbı seçenekleri (TSR-304b): panelYerlesimi, gorunumKaydet, telefonSayi', () => {
+  const ust = (c: HTMLElement): HTMLElement => c.querySelector('[data-liste-ust-satir]') as HTMLElement
+  const kaydetDugmesi = (): HTMLElement | undefined => screen.queryAllByRole('button').find((b) => b.getAttribute('title') === metin['liste.gorunum-kaydet-ipucu'])
+
+  it('varsayılan (ust-arac): araç satırı ızgaranın ÜSTÜNDE, ızgaranın dışında; ray ızgaranın doğrudan çocuğu değil display:contents sarmalayıcıda', () => {
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    const yan = container.querySelector('.vh-liste-yan') as HTMLElement
+    expect(yan.contains(ust(container))).toBe(false)
+    const sarmal = yan.querySelector(':scope > [data-yan-ray]') as HTMLElement
+    expect(sarmal.style.display).toBe('contents')
+    expect(sarmal.querySelector(':scope > aside.vh-rail')).not.toBeNull()
+    expect(yan.querySelector(':scope > aside.vh-rail')).toBeNull()
+  })
+
+  it('panelYerlesimi="rail-yanda": araç satırı tablo sütununda (.vh-liste-yan-ic), tablodan hemen önce, rail ile aynı ızgarada; araç → tablo aralığı 0', () => {
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} panelYerlesimi="rail-yanda" />)
+    const yan = container.querySelector('.vh-liste-yan') as HTMLElement
+    const ic = yan.querySelector(':scope > .vh-liste-yan-ic') as HTMLElement
+    expect(ic.firstElementChild).toBe(ust(container))
+    expect(ust(container).nextElementSibling?.querySelector('table')).not.toBeNull()
+    expect(ust(container).style.marginBottom).toBe('')
+    expect(container.querySelectorAll('[data-liste-ust-satir]')).toHaveLength(1)
+  })
+
+  it('panelYerlesimi="rail-yanda" telefonda etkisizdir (araç satırı üstte kalır)', () => {
+    genislik(375)
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} panelYerlesimi="rail-yanda" />)
+    const yan = container.querySelector('.vh-liste-yan')
+    expect(yan === null || !yan.contains(ust(container))).toBe(true)
+  })
+
+  it('gorunumKaydet={false}: "Görünümü kaydet" düğmesi çizilmez; verilmeyince çizilir', () => {
+    document.documentElement.dataset.gorsel = '2'
+    render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    expect(kaydetDugmesi()).toBeTruthy()
+    cleanup()
+    render(<IstemciListe {...ortak} kayitlar={uret(3)} gorunumKaydet={false} />)
+    delete document.documentElement.dataset.gorsel
+    expect(kaydetDugmesi()).toBeUndefined()
+  })
+
+  it('gorunumKaydet={false} telefonda tek öğeli Diğer menüsünü de çizmez', () => {
+    genislik(375)
+    document.documentElement.dataset.gorsel = '2'
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    expect(container.querySelector('[data-lt-diger]')).not.toBeNull()
+    cleanup()
+    const yok = render(<IstemciListe {...ortak} kayitlar={uret(3)} gorunumKaydet={false} />)
+    delete document.documentElement.dataset.gorsel
+    expect(yok.container.querySelector('[data-lt-diger]')).toBeNull()
+  })
+
+  it('telefonSayi="yok": telefonda "N kayıt" ne araç çubuğuna ne başlığa yazılır; varsayılan "goster" yazar; masaüstü alt çubuğu etkilenmez', () => {
+    genislik(375)
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    expect(screen.queryByText('4 kayıt')).not.toBeNull()
+    cleanup()
+    const baslikta = render(
+      <ListeSayfasi depoKapsami={null} baslik="Liste">
+        <IstemciListe {...ortak} kayitlar={uret(4)} durumYeri="baslik" telefonSayi="yok" />
+      </ListeSayfasi>,
+    )
+    expect(screen.queryByText('4 kayıt')).toBeNull()
+    expect(baslikta.container.querySelector('[data-liste-durum-baslik]')).toBeNull()
+    cleanup()
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} telefonSayi="yok" />)
+    expect(screen.queryByText('4 kayıt')).toBeNull()
+    cleanup()
+    genislik(1366)
+    const masa = render(<IstemciListe {...ortak} kayitlar={uret(4)} telefonSayi="yok" />)
+    expect((masa.container.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('4 kayıt')
+  })
+})
+
 describe('depo kapsamı ve arama gizliliği (ALT-476, madde 7 / TSR-299)', () => {
   const kapsamli = (ic: React.ReactNode) => render(<DepoKapsamiBaglam.Provider value="kiraci1.kullanici1">{ic}</DepoKapsamiBaglam.Provider>)
   const kartSekmesi = (): HTMLElement => within(document.querySelector('[data-liste-ust-satir]') as HTMLElement).getByRole('tab', { name: 'Kart' })
@@ -380,6 +454,19 @@ describe('başlık satırı: kırıntı, alt yazı yeri, telefon başlık iki h�
     expect(screen.getByRole('button', { name: 'Talep ekle' })).toBeTruthy()
   })
 
+  it('telefon "uygulama" hâli: alt yazı üstü ve altı prototipin tek 24 aralığına iner (4+4 fazlalık yok); "geri" hâli aynı kalır', () => {
+    genislik(375)
+    const { container, unmount } = sayfa2('uygulama')
+    const blok = () => container.querySelector('[data-liste-baslik]') as HTMLElement
+    expect((blok().parentElement as HTMLElement).style.marginBottom).toBe('var(--bosluk-8)')
+    expect((screen.getByText('Alt yazı').parentElement as HTMLElement).style.paddingTop).toBe('')
+    unmount()
+    const geri = sayfa2('geri')
+    const blokGeri = geri.container.querySelector('[data-liste-baslik]') as HTMLElement
+    expect((blokGeri.parentElement as HTMLElement).style.marginBottom).toBe('var(--bosluk-12)')
+    expect((screen.getByText('Alt yazı').parentElement as HTMLElement).style.paddingTop).toBe('var(--bosluk-4)')
+  })
+
   it('"uygulama" hâlinde eylem yoksa ⋮ çizilmez', () => {
     genislik(375)
     render(
@@ -388,6 +475,119 @@ describe('başlık satırı: kırıntı, alt yazı yeri, telefon başlık iki h�
       </ListeSayfasi>,
     )
     expect(screen.queryByRole('button', { name: 'Diğer işlemler' })).toBeNull()
+  })
+})
+
+describe('başlık boyu: sayfa türüne göre 22 ya da 20 (TSR-304)', () => {
+  const kirinti = { ad: 'Ana sayfa', adres: '/tr/panel', geriAd: 'Geri: Ana sayfa' }
+  const kur = (p: { telefonUst?: 'geri' | 'uygulama'; baslikBoyu?: 'sayfa' | 'kucuk' } = {}) =>
+    render(
+      <ListeSayfasi depoKapsami={null} kirinti={kirinti} baslik="Ortak listeler" alt="Alt yazı" {...p}>
+        <p>gövde</p>
+      </ListeSayfasi>,
+    )
+  const baslikSatiri = (): { h1: HTMLElement; kirinti: HTMLElement; ana: HTMLElement; blok: HTMLElement } => ({
+    h1: screen.getByRole('heading', { level: 1 }),
+    kirinti: screen.getByRole('link', { name: /Ana sayfa/ }),
+    ana: screen.getByRole('main'),
+    blok: screen.getByRole('main').firstElementChild as HTMLElement,
+  })
+
+  it('varsayılan (Ürünler, Talepler: desen defter/kuyruk): başlık ve kırıntı --sayfa-baslik-boy (22), satır --sayfa-baslik-satir, gövdeye aralık 8 + 16 (DEĞİŞMEDİ)', () => {
+    kur()
+    const { h1, kirinti: k, ana, blok } = baslikSatiri()
+    expect(h1.style.fontSize).toBe('var(--sayfa-baslik-boy, var(--size-h1))')
+    expect(h1.style.lineHeight).toBe('var(--sayfa-baslik-satir, 1.1)')
+    expect(k.style.fontSize).toBe('var(--sayfa-baslik-boy, var(--size-h1))')
+    expect(k.style.lineHeight).toBe('var(--sayfa-baslik-satir, 1.1)')
+    expect(ana.style.gap).toBe('var(--bosluk-16)')
+    expect(blok.style.marginBottom).toBe('var(--bosluk-8)')
+  })
+
+  it('telefonUst="geri" açıkça verilse de 22 kalır', () => {
+    kur({ telefonUst: 'geri' })
+    expect(baslikSatiri().h1.style.fontSize).toBe('var(--sayfa-baslik-boy, var(--size-h1))')
+  })
+
+  it('baslikBoyu="kucuk" (Ortak listeler: desen detay): başlık ve kırıntı --size-h2 (20), satır 1,2; başlık bloğu → gövde 12 (8+16 değil)', () => {
+    kur({ baslikBoyu: 'kucuk' })
+    const { h1, kirinti: k, ana, blok } = baslikSatiri()
+    expect(h1.style.fontSize).toBe('var(--size-h2)')
+    expect(h1.style.lineHeight).toBe('1.2')
+    expect(k.style.fontSize).toBe('var(--size-h2)')
+    expect(k.style.lineHeight).toBe('1.2')
+    expect(h1.style.fontWeight).toBe('var(--sayfa-baslik-agirlik, var(--weight-h1))')
+    expect(ana.style.gap).toBe('var(--bosluk-12)')
+    expect(blok.style.marginBottom).toBe('0px')
+  })
+
+  it('telefonUst="uygulama" (aynı desen detay) başlığı kendiliğinden küçültür; baslikBoyu="sayfa" bunu geri alır', () => {
+    kur({ telefonUst: 'uygulama' })
+    expect(baslikSatiri().h1.style.fontSize).toBe('var(--size-h2)')
+    cleanup()
+    kur({ telefonUst: 'uygulama', baslikBoyu: 'sayfa' })
+    expect(baslikSatiri().h1.style.fontSize).toBe('var(--sayfa-baslik-boy, var(--size-h1))')
+  })
+
+  it('telefonda baslikBoyu etkisizdir (kabuk `data-gf-kabuk` yalnız masaüstüdür): başlık mobil boyda, aralık 12', () => {
+    genislik(375)
+    kur({ baslikBoyu: 'kucuk' })
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1.style.fontSize).toBe('var(--size-h1-mobil)')
+    expect(screen.getByRole('main').style.gap).toBe('var(--bosluk-16)')
+  })
+})
+
+describe('Talepler kalıbı: dar araç aralığı ve yazı durumu (TSR-304)', () => {
+  const ust = (c: HTMLElement) => c.querySelector('[data-liste-ust-satir]') as HTMLElement
+  const serit = (c: HTMLElement) => c.querySelector('[data-liste-durum]') as HTMLElement
+
+  it('varsayılan (Ürünler): araç satırı → tablo 20 (kenar boşluğu yok), durum şeridi yapışkan, zeminli, üst çizgili', () => {
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    expect(ust(container).style.marginBottom).toBe('')
+    expect(serit(container).style.position).toBe('sticky')
+    expect(serit(container).style.background).toBe('hsl(var(--surface-card))')
+    expect(serit(container).style.borderTop).toContain('--border-hairline')
+  })
+
+  it('aracAraligi="dar": araç satırı alt kenar boşluğu −4 (20 → 16)', () => {
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} aracAraligi="dar" />)
+    expect(ust(container).style.marginBottom).toBe('calc(-1 * var(--bosluk-4))')
+  })
+
+  it('durumGorunumu="yazi": aynı yazı, yan boşluk ve YAPIŞKAN konum (serit ile aynı); çizgi yok, zemin sayfa zemini', () => {
+    const { container } = render(<IstemciListe {...ortak} kayitlar={uret(4)} durumGorunumu="yazi" />)
+    const s = serit(container)
+    const varsayilan = serit(render(<IstemciListe {...ortak} kayitlar={uret(4)} />).container)
+    expect(s.textContent).toBe('4 kayıt')
+    expect(s.style.position).toBe('sticky')
+    expect(s.style.position).toBe(varsayilan.style.position)
+    expect(s.style.bottom).toBe(varsayilan.style.bottom)
+    expect(s.style.minHeight).toBe(varsayilan.style.minHeight)
+    expect(s.style.background).toBe('hsl(var(--surface-page))')
+    expect(s.style.borderTop).toBe('0px')
+    expect(s.style.padding).toBe('0 var(--bosluk-24)')
+  })
+})
+
+describe('telefonda kayıt sayısı: ‹ okunun ve başlık bloğunun altında, sayfa soluna yaslı (TSR-304)', () => {
+  it('sayı sol sütunun alt satırıdır (tam genişlik, satır 1,5); alt yazı bloğunun içinde değil', () => {
+    genislik(375)
+    const { container } = render(
+      <ListeSayfasi depoKapsami={null} kirinti={{ ad: 'Ana sayfa', adres: '/tr/panel', geriAd: 'Geri: Ana sayfa' }} baslik="Liste" alt="Alt yazı">
+        <IstemciListe {...ortak} kayitlar={uret(4)} durumYeri="baslik" durumMetni="4 etkin · 1 davet" />
+      </ListeSayfasi>,
+    )
+    const sayi = container.querySelector('[data-liste-durum-baslik]') as HTMLElement
+    expect(sayi.textContent).toBe('4 etkin · 1 davet')
+    const sol = sayi.parentElement as HTMLElement
+    expect(sol.style.flexWrap).toBe('wrap')
+    expect(sayi.style.flex).toBe('1 1 100%')
+    expect(sayi.style.lineHeight).toBe('1.5')
+    const alt = screen.getByText('Alt yazı')
+    expect(alt.parentElement?.contains(sayi)).toBe(false)
+    expect(sol.contains(screen.getByRole('link', { name: 'Geri: Ana sayfa' }))).toBe(true)
+    expect(alt.compareDocumentPosition(sayi) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
 

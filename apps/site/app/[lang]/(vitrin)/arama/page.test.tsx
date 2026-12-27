@@ -448,6 +448,31 @@ describe('sayaç, ızgara, sayfalama, sayfalar (AR-7, AR-16, AR-26, AR-27)', () 
     expect(screen.queryByRole('navigation', { name: 'Sayfalar' })).toBeNull()
   })
 
+  it('telefon sayfalaması prototip DS Pagination kisa ölçüsünde: düğme aralığı 8 (masaüstü 6), "Sayfa n / N" kutusu en az 120 px (URN-410)', async () => {
+    await ciz('tr', { q: 'lineo' })
+    const nav = screen.getByRole('navigation', { name: 'Sayfalar' })
+    expect(nav.className).toContain('gap-bosluk-8')
+    expect(nav.className).toContain('md:gap-bosluk-6')
+    const kutu = [...nav.querySelectorAll('span')].find((s) => (s.textContent ?? '').includes('Sayfa 1 / 2'))
+    expect(kutu?.style.minWidth).toBe('120px')
+    // Prototip Pagination kisa metni `--size-body-small` (15 px); 16 px devralınan boyut 20,9 satır veriyordu.
+    expect(kutu?.style.fontSize).toBe('var(--size-body-small)')
+  })
+
+  it('telefonda sonuç sütunu ile alt bilgi arası prototipteki yüzen filtre düğmesi payını taşır: 0 yükseklikli, md üstünde gizli kardeş; sonuçsuz sayfada yok (URN-410)', async () => {
+    await ciz('tr', { q: 'lineo' })
+    const aralik = document.querySelector('[data-arama-yuzen-aralik]') as HTMLElement
+    expect(aralik).not.toBeNull()
+    expect(aralik.className).toContain('md:hidden')
+    expect(aralik.getAttribute('aria-hidden')).toBe('true')
+    // Sayfa kabının sütun aralığı (telefonda 18) ile prototipin 20 px'i arasındaki fark; kabın aralığı değişirse pay onunla birlikte ayarlanır.
+    expect(aralik.style.height).toBe('calc(var(--bosluk-20) - var(--space-block))')
+    expect(aralik.parentElement?.getAttribute('class') ?? '').toContain('gap-block')
+    cleanup()
+    await ciz('tr', { q: 'zzzzzzzz' })
+    expect(document.querySelector('[data-arama-yuzen-aralik]')).toBeNull()
+  })
+
   it('Sayfalar grubu: "kanal" → Hesapla →', async () => {
     await ciz('tr', { q: 'kanal' })
     expect(screen.getByRole('heading', { level: 2, name: 'Sayfalar' })).toBeTruthy()

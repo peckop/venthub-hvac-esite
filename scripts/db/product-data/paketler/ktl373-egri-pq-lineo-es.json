@@ -1,0 +1,600 @@
+{
+ "paket": "ktl373-egri-pq-lineo-es",
+ "onay_no": "959",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-373 · OPS-959: Lineo ES VRT-17168 ve VRT-17169 kademe 1, 2, 3 (6 satır) basınç eğrisi (egri_pq), kaynak prototip eğri dosyası (birim m³/h ve Pa). Yalnız boş egri_pq yazılır (beklenen_eski null); 4. kademe (canlıda dolu), tablo değerleri, egri_pw ve UnoPIM pakette yok. Bilinen fark düzeltilmez: 17168 6 V tablo 995, eğri 934 m³/h.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:\\tmp\\ops653\\site\\vitrin\\assets\\veri\\icerik\\vortice-lineo-es.json",
+   "sha256": "f221aee822bbb9c4a472e7a489cb29fe82e08b0b51435a5a8213f4bf37282933"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_model_kademe.egri_pq": {
+   "tur": "dizi",
+   "min_nokta": 3
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_model_kademe.egri_pq": 6
+ },
+ "beklenen_hedef": 6,
+ "satirlar": [
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17168#1",
+   "hucre": "egri_pq",
+   "beklenen_eski": null,
+   "yeni": [
+    [
+     0,
+     108.1
+    ],
+    [
+     50,
+     100.9
+    ],
+    [
+     101,
+     91.7
+    ],
+    [
+     151,
+     85.5
+    ],
+    [
+     201,
+     80.9
+    ],
+    [
+     251,
+     77.3
+    ],
+    [
+     302,
+     73.7
+    ],
+    [
+     352,
+     71.2
+    ],
+    [
+     402,
+     69.5
+    ],
+    [
+     452,
+     64
+    ],
+    [
+     503,
+     55.1
+    ],
+    [
+     553,
+     46.8
+    ],
+    [
+     603,
+     35.8
+    ],
+    [
+     653,
+     24.8
+    ],
+    [
+     704,
+     12.3
+    ],
+    [
+     754,
+     0
+    ]
+   ],
+   "kaynak": "prototip veri/icerik/vortice-lineo-es.json egri[\"17168\"][0].pq (sku VRT-17168); eğri adı \"4 V\"",
+   "alinti": "16 nokta, tepe [0,108.1], ilk [0,108.1], son [754,0]",
+   "sapma_aciklamalari": [
+    {
+     "x": 101,
+     "neden": "Komşu çizgi sapması %1,5. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 4 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=101 m³/h'te 91,2 Pa ölçüldü; prototip 91,7 Pa (fark %0,50, tepe basıncın %0,43'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 402,
+     "neden": "Komşu çizgi sapması %2,8. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 4 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=402 m³/h'te 68,9 Pa ölçüldü; prototip 69,5 Pa (fark %0,82, tepe basıncın %0,52'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 452,
+     "neden": "Komşu çizgi sapması %2,6. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 4 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=452 m³/h'te 63,5 Pa ölçüldü; prototip 64,0 Pa (fark %0,73, tepe basıncın %0,43'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 553,
+     "neden": "Komşu çizgi sapması %3,0. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 4 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=553 m³/h'te 46,4 Pa ölçüldü; prototip 46,8 Pa (fark %0,86, tepe basıncın %0,37'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 653,
+     "neden": "Komşu çizgi sapması %2,6. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 4 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=653 m³/h'te 24,6 Pa ölçüldü; prototip 24,8 Pa (fark %0,91, tepe basıncın %0,21'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    }
+   ]
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17168#2",
+   "hucre": "egri_pq",
+   "beklenen_eski": null,
+   "yeni": [
+    [
+     0,
+     164.9
+    ],
+    [
+     62,
+     154.5
+    ],
+    [
+     124,
+     141.9
+    ],
+    [
+     187,
+     132
+    ],
+    [
+     249,
+     124
+    ],
+    [
+     311,
+     119.2
+    ],
+    [
+     373,
+     113.7
+    ],
+    [
+     436,
+     110.8
+    ],
+    [
+     498,
+     106.5
+    ],
+    [
+     560,
+     97.2
+    ],
+    [
+     622,
+     84.5
+    ],
+    [
+     685,
+     71.1
+    ],
+    [
+     747,
+     55.2
+    ],
+    [
+     809,
+     38
+    ],
+    [
+     871,
+     19.4
+    ],
+    [
+     934,
+     0
+    ]
+   ],
+   "kaynak": "prototip veri/icerik/vortice-lineo-es.json egri[\"17168\"][1].pq (sku VRT-17168); eğri adı \"6 V\"",
+   "alinti": "16 nokta, tepe [0,164.9], ilk [0,164.9], son [934,0]",
+   "sapma_aciklamalari": [
+    {
+     "x": 498,
+     "neden": "Komşu çizgi sapması %2,4. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 6 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=498 m³/h'te 106,0 Pa ölçüldü; prototip 106,5 Pa (fark %0,50, tepe basıncın %0,32'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 560,
+     "neden": "Komşu çizgi sapması %1,8. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 6 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=560 m³/h'te 97,0 Pa ölçüldü; prototip 97,2 Pa (fark %0,16, tepe basıncın %0,10'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 685,
+     "neden": "Komşu çizgi sapması %2,0. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 6 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=685 m³/h'te 70,7 Pa ölçüldü; prototip 71,1 Pa (fark %0,56, tepe basıncın %0,24'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 809,
+     "neden": "Komşu çizgi sapması %1,9. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 6 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=809 m³/h'te 37,8 Pa ölçüldü; prototip 38,0 Pa (fark %0,49, tepe basıncın %0,11'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    }
+   ]
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17168#3",
+   "hucre": "egri_pq",
+   "beklenen_eski": null,
+   "yeni": [
+    [
+     0,
+     283.2
+    ],
+    [
+     82,
+     268
+    ],
+    [
+     164,
+     246.3
+    ],
+    [
+     247,
+     226.4
+    ],
+    [
+     329,
+     214.6
+    ],
+    [
+     411,
+     202.8
+    ],
+    [
+     493,
+     195.6
+    ],
+    [
+     576,
+     193.2
+    ],
+    [
+     658,
+     185.9
+    ],
+    [
+     740,
+     171.7
+    ],
+    [
+     822,
+     152.6
+    ],
+    [
+     905,
+     127.9
+    ],
+    [
+     987,
+     99.1
+    ],
+    [
+     1069,
+     68.1
+    ],
+    [
+     1151,
+     34.6
+    ],
+    [
+     1234,
+     0
+    ]
+   ],
+   "kaynak": "prototip veri/icerik/vortice-lineo-es.json egri[\"17168\"][2].pq (sku VRT-17168); eğri adı \"8 V\"",
+   "alinti": "16 nokta, tepe [0,283.2], ilk [0,283.2], son [1234,0]",
+   "sapma_aciklamalari": [
+    {
+     "x": 247,
+     "neden": "Komşu çizgi sapması %1,7. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 8 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=247 m³/h'te 226,0 Pa ölçüldü; prototip 226,4 Pa (fark %0,16, tepe basıncın %0,13'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 658,
+     "neden": "Komşu çizgi sapması %1,9. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 8 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=658 m³/h'te 185,5 Pa ölçüldü; prototip 185,9 Pa (fark %0,22, tepe basıncın %0,14'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 822,
+     "neden": "Komşu çizgi sapması %1,8. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 8 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=822 m³/h'te 152,3 Pa ölçüldü; prototip 152,6 Pa (fark %0,19, tepe basıncın %0,10'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 905,
+     "neden": "Komşu çizgi sapması %1,8. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 8 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=905 m³/h'te 127,5 Pa ölçüldü; prototip 127,9 Pa (fark %0,31, tepe basıncın %0,14'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 1069,
+     "neden": "Komşu çizgi sapması %1,9. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 250 ES 8 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=1069 m³/h'te 68,2 Pa ölçüldü; prototip 68,1 Pa (fark %-0,09, tepe basıncın %-0,02'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    }
+   ]
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17169#1",
+   "hucre": "egri_pq",
+   "beklenen_eski": null,
+   "yeni": [
+    [
+     0,
+     142.7
+    ],
+    [
+     94,
+     131.8
+    ],
+    [
+     189,
+     120.5
+    ],
+    [
+     283,
+     115.9
+    ],
+    [
+     377,
+     108.2
+    ],
+    [
+     471,
+     102.4
+    ],
+    [
+     566,
+     98.6
+    ],
+    [
+     660,
+     98.6
+    ],
+    [
+     754,
+     96.4
+    ],
+    [
+     849,
+     87.7
+    ],
+    [
+     943,
+     75.5
+    ],
+    [
+     1037,
+     61.9
+    ],
+    [
+     1132,
+     46.8
+    ],
+    [
+     1226,
+     32.5
+    ],
+    [
+     1320,
+     16.7
+    ],
+    [
+     1414,
+     0
+    ]
+   ],
+   "kaynak": "prototip veri/icerik/vortice-lineo-es.json egri[\"17169\"][0].pq (sku VRT-17169); eğri adı \"4 V\"",
+   "alinti": "16 nokta, tepe [0,142.7], ilk [0,142.7], son [1414,0]",
+   "sapma_aciklamalari": [
+    {
+     "x": 189,
+     "neden": "Komşu çizgi sapması %2,7. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 4 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=189 m³/h'te 119,9 Pa ölçüldü; prototip 120,5 Pa (fark %0,49, tepe basıncın %0,41'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 566,
+     "neden": "Komşu çizgi sapması %1,9. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 4 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=566 m³/h'te 97,7 Pa ölçüldü; prototip 98,6 Pa (fark %0,93, tepe basıncın %0,63'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 754,
+     "neden": "Komşu çizgi sapması %3,5. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 4 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=754 m³/h'te 95,8 Pa ölçüldü; prototip 96,4 Pa (fark %0,63, tepe basıncın %0,42'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 849,
+     "neden": "Komşu çizgi sapması %2,1. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 4 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=849 m³/h'te 87,1 Pa ölçüldü; prototip 87,7 Pa (fark %0,72, tepe basıncın %0,44'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 1226,
+     "neden": "Komşu çizgi sapması %2,4. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 4 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=1226 m³/h'te 31,9 Pa ölçüldü; prototip 32,5 Pa (fark %1,87, tepe basıncın %0,42'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 1320,
+     "neden": "Komşu çizgi sapması %2,8. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 4 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=1320 m³/h'te 16,3 Pa ölçüldü; prototip 16,7 Pa (fark %2,69, tepe basıncın %0,31'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    }
+   ]
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17169#2",
+   "hucre": "egri_pq",
+   "beklenen_eski": null,
+   "yeni": [
+    [
+     0,
+     214.5
+    ],
+    [
+     116,
+     197.6
+    ],
+    [
+     232,
+     182.3
+    ],
+    [
+     348,
+     172.8
+    ],
+    [
+     464,
+     163.9
+    ],
+    [
+     580,
+     154.8
+    ],
+    [
+     696,
+     149.2
+    ],
+    [
+     811,
+     149.2
+    ],
+    [
+     927,
+     143.7
+    ],
+    [
+     1043,
+     130.2
+    ],
+    [
+     1159,
+     112.5
+    ],
+    [
+     1275,
+     92
+    ],
+    [
+     1391,
+     69.8
+    ],
+    [
+     1507,
+     47.5
+    ],
+    [
+     1623,
+     25.8
+    ],
+    [
+     1739,
+     0
+    ]
+   ],
+   "kaynak": "prototip veri/icerik/vortice-lineo-es.json egri[\"17169\"][1].pq (sku VRT-17169); eğri adı \"6 V\"",
+   "alinti": "16 nokta, tepe [0,214.5], ilk [0,214.5], son [1739,0]",
+   "sapma_aciklamalari": [
+    {
+     "x": 232,
+     "neden": "Komşu çizgi sapması %1,6. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 6 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=232 m³/h'te 182,3 Pa ölçüldü; prototip 182,3 Pa (fark %-0,02, tepe basıncın %-0,02'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 696,
+     "neden": "Komşu çizgi sapması %1,8. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 6 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=696 m³/h'te 148,3 Pa ölçüldü; prototip 149,2 Pa (fark %0,61, tepe basıncın %0,42'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 811,
+     "neden": "Komşu çizgi sapması %1,9. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 6 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=811 m³/h'te 148,3 Pa ölçüldü; prototip 149,2 Pa (fark %0,61, tepe basıncın %0,42'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 927,
+     "neden": "Komşu çizgi sapması %2,9. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 6 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=927 m³/h'te 143,1 Pa ölçüldü; prototip 143,7 Pa (fark %0,45, tepe basıncın %0,30'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 1043,
+     "neden": "Komşu çizgi sapması %1,6. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 6 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=1043 m³/h'te 129,6 Pa ölçüldü; prototip 130,2 Pa (fark %0,44, tepe basıncın %0,27'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 1623,
+     "neden": "Komşu çizgi sapması %8,6. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 6 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=1623 m³/h'te 25,3 Pa ölçüldü; prototip 25,8 Pa (fark %2,13, tepe basıncın %0,25'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    }
+   ]
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17169#3",
+   "hucre": "egri_pq",
+   "beklenen_eski": null,
+   "yeni": [
+    [
+     0,
+     377.7
+    ],
+    [
+     155,
+     349.6
+    ],
+    [
+     309,
+     324.5
+    ],
+    [
+     464,
+     303.1
+    ],
+    [
+     618,
+     287.6
+    ],
+    [
+     773,
+     273.6
+    ],
+    [
+     928,
+     266.3
+    ],
+    [
+     1082,
+     269.9
+    ],
+    [
+     1237,
+     259.6
+    ],
+    [
+     1391,
+     234.3
+    ],
+    [
+     1546,
+     203.8
+    ],
+    [
+     1701,
+     166.9
+    ],
+    [
+     1855,
+     128.7
+    ],
+    [
+     2010,
+     87.4
+    ],
+    [
+     2164,
+     44
+    ],
+    [
+     2319,
+     0
+    ]
+   ],
+   "kaynak": "prototip veri/icerik/vortice-lineo-es.json egri[\"17169\"][2].pq (sku VRT-17169); eğri adı \"8 V\"",
+   "alinti": "16 nokta, tepe [0,377.7], ilk [0,377.7], son [2319,0]",
+   "sapma_aciklamalari": [
+    {
+     "x": 928,
+     "neden": "Komşu çizgi sapması %2,0. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 8 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=928 m³/h'te 265,5 Pa ölçüldü; prototip 266,3 Pa (fark %0,30, tepe basıncın %0,21'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 1082,
+     "neden": "Komşu çizgi sapması %2,6. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 8 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=1082 m³/h'te 268,8 Pa ölçüldü; prototip 269,9 Pa (fark %0,41, tepe basıncın %0,30'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 1237,
+     "neden": "Komşu çizgi sapması %3,0. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 8 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=1237 m³/h'te 259,0 Pa ölçüldü; prototip 259,6 Pa (fark %0,22, tepe basıncın %0,15'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    },
+    {
+     "x": 1546,
+     "neden": "Komşu çizgi sapması %1,6. Grafikte (Doc_Pubblicita_Lineo_Range_193047.pdf s.36, LINEO 315 ES 8 V, eksenleri etiketlerinden kalibre edilmiş vektör basınç çizgisi) q=1546 m³/h'te 203,7 Pa ölçüldü; prototip 203,8 Pa (fark %0,05, tepe basıncın %0,03'si): nokta grafik çizgisi üzerinde, sapma eğrinin kıvrımından, okuma hatası değil"
+    }
+   ]
+  }
+ ]
+}

@@ -141,7 +141,7 @@ export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekm
           {yonetimHref === null ? null : (
             <li data-hesap-yonetim="">
               <a href={yonetimHref} style={SEKME_STILI(false)}>
-                <span>{m('hesap.yonetim-paneli')}</span>
+                <span>{m('hs.yonetim-paneli')}</span>
               </a>
             </li>
           )}

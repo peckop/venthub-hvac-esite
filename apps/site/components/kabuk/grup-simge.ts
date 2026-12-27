@@ -30,7 +30,12 @@ const GRUP_SIMGESI: Readonly<Record<string, string>> = {
   kontrol: adres(kontrolSuruculer),
 }
 
+/** Tek grup kimliğinin (kök kategori `kod`u) simge adresi; eşlenmeyen ya da boş kimlik prototip gibi fan simgesidir. */
+export function grupSimgesi(kod: string | undefined): string {
+  return (kod === undefined ? undefined : GRUP_SIMGESI[kod]) ?? adres(fan)
+}
+
 /** Gruplara hazır simge adresini yazar; `MegaMenu` adresi olduğu gibi çizer (`ikonKok` gerekmez). */
 export function grupSimgeleriEkle(gruplar: MegaMenuGrup[]): MegaMenuGrup[] {
-  return gruplar.map((g) => ({ ...g, ikon: GRUP_SIMGESI[g.id] ?? adres(fan) }))
+  return gruplar.map((g) => ({ ...g, ikon: grupSimgesi(g.id) }))
 }

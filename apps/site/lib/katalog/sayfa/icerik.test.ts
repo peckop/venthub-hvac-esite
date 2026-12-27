@@ -193,6 +193,7 @@ describe('kart görseli (foto)', () => {
     const seriler = [aile({ id: 'a2', kod: 'a2', kategori_id: 't2', kapak_gorsel_yol: SERI, model_sayisi: 2 } as Partial<KatalogAile>)] as never
     const [g1, g2, g3, g4] = kokGruplari(agac, 'tr', new Map(), seriler, [])
     expect(g1?.foto).toBe(ILK)
+    expect(g1?.kod).toBe('g1') // URN-410: marka kartı çip simgesi kök kategori kodundan seçilir
     expect(g2?.foto).toBe(SERI)
     expect(g3?.foto).toBe(URL)
     expect(g4).not.toHaveProperty('foto')

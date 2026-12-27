@@ -164,9 +164,9 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     expect(metin().indexOf('Kanal Tipi Fanlar: öteki seriler')).toBeGreaterThan(sirada)
   })
 
-  it('AL-42: Ölçüler ve Aksesuarlar başlığının altında seçili serinin kaynak satırı durur; "Sırada ne var?" liste kartı boş listede çizilmez, doluyken sayıyla durur (URN-372/A4b, SR-90)', () => {
+  it('AL-42 (URN-410 ek): Aksesuarlar başlığının altında seçili serinin kaynak satırı durur, Ölçüler başlığında yoktur (prototip Aile.dc.html:33); "Sırada ne var?" liste kartı boş listede çizilmez, doluyken sayıyla durur (URN-372/A4b, SR-90)', () => {
     ciz(aile(ICERIK))
-    expect(within(document.getElementById('k-olculer') as HTMLElement).getByText(/Katalog/)).toBeTruthy()
+    expect(within(document.getElementById('k-olculer') as HTMLElement).queryByText(/Katalog/)).toBeNull() // eski sınav: tek eşleşme bu kaynak satırıydı
     expect(within(document.getElementById('k-aksesuar') as HTMLElement).getByText('Katalog s.9')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^Teklif listesine git/ })).toBeNull()
     cleanup()
@@ -203,6 +203,23 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     if (quiet === undefined) throw new Error('Lineo Quiet başlığı yok')
     fireEvent.click(quiet)
     expect(document.getElementById('k-olculer')).not.toBeNull()
+  })
+
+  it('URN-410 (prototip Aile.dc.html:175): "Serileri kıyasla" sütun başlığı seriyi SEÇER (sayfa açmaz, adres değişmez) ve seçili sütunda "seçili" etiketi durur', () => {
+    ciz(aile(ICERIK))
+    const kiyas = document.getElementById('k-serikiyas') as HTMLElement
+    const baslikOf = (ad: string) => Array.from(kiyas.querySelectorAll('button')).find((b) => b.textContent?.trim().endsWith(ad))
+    const seciliOf = () => Array.from(kiyas.querySelectorAll('button')).filter((b) => b.textContent?.includes('seçili')).map((b) => b.textContent?.replace('seçili', '').trim())
+    // Açılışta tek seçili sütun var: ölçü verisi olan en sessiz seri.
+    expect(seciliOf()).toEqual(['Lineo Quiet'])
+    expect(document.getElementById('k-olculer')).not.toBeNull()
+    const lineo = baslikOf('Lineo')
+    if (lineo === undefined) throw new Error('Lineo başlığı yok')
+    fireEvent.click(lineo)
+    expect(itme.push).not.toHaveBeenCalled()
+    expect(seciliOf()).toEqual(['Lineo'])
+    // Seçim fark tablosuyla ortaktır: ölçü verisi olmayan seri seçilince Ölçüler bölümü çıkar gider.
+    expect(document.getElementById('k-olculer')).toBeNull()
   })
 
   it('iki dil, iki ölçü: ham anahtar (⟦) çıkmaz', () => {

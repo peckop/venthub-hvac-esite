@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -719,7 +721,7 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
       expect(screen.getAllByText('31,5 (3 m)').length).toBeGreaterThan(0)
       const b = bolum()
       expect(hucre(b, 'Ses basıncı Lp').parentElement?.textContent).toContain('2 m · dB(A)')
-      expect(within(b).getAllByText('Katalog değeri').length).toBeGreaterThanOrEqual(1)
+      expect(within(b).getAllByText('Ortam').length).toBeGreaterThanOrEqual(1)
       expect(b.textContent).not.toMatch(/\b3 m\b/)
       expect(b.textContent).not.toMatch(/\(\d+ m\)/) // tek mesafede hücreler mesafesiz, başlık söyler
     })
@@ -765,10 +767,10 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
       expect(bolum().textContent).not.toMatch(/\d m\b/)
     })
 
-    it('EN: mesafe şablonları İngilizce sözlükten ("Sound · Lp 2 m", "Catalogue value"), ham anahtar yok', () => {
+    it('EN: mesafe şablonları İngilizce sözlükten ("Sound · Lp 2 m", "Room" = `t.oda`), ham anahtar yok', () => {
       ciz({ ...VERI, kapakDegerleri: kapak(2), komsular: komsular(2, 2), ses: { ...ses(), lp: lpTablosu([2, 2, 2], { tur: 'tek', m: 2 }), emisHizlari: [], emisMesafe: null } }, 'en')
       expect(screen.getAllByText('Sound · Lp 2 m').length).toBe(2)
-      expect(within(bolum()).getAllByText('Catalogue value').length).toBeGreaterThanOrEqual(1)
+      expect(within(bolum()).getAllByText('Room').length).toBeGreaterThanOrEqual(1)
       expect(hucre(bolum(), 'Sound pressure Lp').parentElement?.textContent).toContain('2 m · dB(A)')
       expect(document.body.innerHTML).not.toContain('⟦')
     })
@@ -784,15 +786,15 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(screen.queryAllByText('Ses')).toEqual([])
   })
 
-  it('tek katalog Lp değeri satırı "Katalog değeri" adıyla çizilir (sabit "3 m" yok, "Ortam" ya da "oda" yazılmaz); kademede kaydı olmayan hücre "—"', () => {
+  it('tek katalog Lp değeri satırı prototipteki gibi "Ortam" adıyla çizilir (URN-410 ek: sözlük `t.oda`; sabit "3 m" yok, "Katalog değeri" yazılmaz); kademede kaydı olmayan hücre "—"', () => {
     const ses = VERI.ses
     if (ses === null) throw new Error('fixture')
     ciz({ ...VERI, ses: { ...ses, lp: { ...ses.lp, satirlar: [...ses.lp.satirlar, { kod: 'oda', degerler: ['18,5', null, '30,2'], mesafeler: [null, null, null] }] } } })
     const bolum = document.getElementById('k-ses')
     if (bolum === null) throw new Error('k-ses bölümü yok')
-    expect(within(bolum).getAllByText('Katalog değeri').length).toBeGreaterThanOrEqual(1)
+    expect(within(bolum).getAllByText('Ortam').length).toBeGreaterThanOrEqual(1)
     expect(within(bolum).queryByText('3 m')).toBeNull()
-    expect(within(bolum).queryByText('Ortam')).toBeNull()
+    expect(within(bolum).queryByText('Katalog değeri')).toBeNull()
     expect(within(bolum).getAllByText('18,5').length).toBeGreaterThan(0)
     expect(within(bolum).getAllByText('—').length).toBeGreaterThanOrEqual(1)
   })
@@ -912,7 +914,7 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     const bolum = document.getElementById('k-modeller')
     if (bolum === null) throw new Error('k-modeller bölümü yok')
     expect(within(bolum).getByText('bu model')).toBeTruthy()
-    expect(within(bolum).getByText('Değerler en yüksek kademede, katalog tablosundan.')).toBeTruthy()
+    expect(within(bolum).getByText('Değerler en yüksek kademede')).toBeTruthy() // prototip kayNot: ", katalog tablosundan." kuyruğu atılır (URN-410 ek)
     for (const ad of ['Debi', 'Statik basınç', 'Güç']) expect(within(bolum).getAllByText(ad).length, ad).toBeGreaterThan(0)
     for (const hucre of ['147,1', '190', '35,3']) expect(within(bolum).getAllByText(hucre).length, hucre).toBeGreaterThan(0)
     fireEvent.click(within(bolum).getByRole('button', { name: 'Ø125' }))
@@ -954,6 +956,61 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     const bloklar = [...(ses?.children ?? [])].filter((d) => d.tagName === 'DIV' && d.querySelector('h3') !== null)
     expect(bloklar.length).toBeGreaterThan(0)
     for (const b of bloklar) expect(gap(b), 'ses alt bloğu').toBe('var(--bolum-ic)')
+  })
+
+  it('URN-410 madde 1+3: telefon bölüm kuralı (prototip olcu.css:146,149): her üst düzey bölüm üstte ve altta --space-card, bölüm paragrafı gövde boyunda; teknik ve ses sonundaki boş paragraf payı `data-ek-alt` ile hesaplanır (masaüstü stilleri değişmez)', () => {
+    ciz()
+    const kural = readFileSync(resolve(process.cwd(), 'app/[lang]/(vitrin)/[bolum]/_bilesen/model-govdesi.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\r?\n\s*/g, '')
+    // Kural satır içi <style> değil dosyada (jsdom'da belgedeki kural her öğe sorgusunu yavaşlatıyordu): belgede <style> yok.
+    expect([...document.querySelectorAll('style')].some((s) => (s.textContent ?? '').includes('data-ek-alt'))).toBe(false)
+    // Yalnız telefonda ve yalnız model sayfasının sütunundaki üst düzey bölümlerde (iç `data-bolum` blokları ve masaüstü etkilenmez).
+    // Beyaz bant (prototip olcu.css:146-148): kart zemini, çizgiler, kenardan kenara, iç kart düzleşmesi; hepsi token.
+    for (const parca of ['background:hsl(var(--surface-card))!important', 'border-top:var(--cizgi-ince) solid hsl(var(--border-hairline))!important', 'border-bottom:var(--cizgi-ince) solid hsl(var(--border-hairline))!important', 'width:calc(100% + 2 * var(--space-page-mobile))!important', 'margin-inline:calc(-1 * var(--space-page-mobile))!important', 'padding:var(--space-card) var(--space-page-mobile)!important', '[data-ic-kart],', '[data-kart]:has(>[data-sinir]){border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}','[data-ic-kart] [data-vh-tablo-kay]{margin-inline:calc(-1 * var(--space-page-mobile))}']) expect(kural, parca).toContain(parca)
+    expect(kural).toContain('[data-olcu="mobil"] main[data-tur="urun"] [data-bolum-sutun]>section[data-bolum]{')
+    expect(kural).not.toMatch(/#[0-9a-f]{3,6}|\d+px/i)
+    expect(kural).toContain('[data-bolum-sutun]>section[data-bolum][data-ek-alt]{padding-bottom:calc(var(--space-card) + var(--bolum-ic))!important}')
+    expect(kural).toContain('section[data-bolum] p{font-size:var(--size-body)!important;line-height:1.55!important;max-width:none!important}')
+    expect(kural).not.toMatch(/@media/)
+    // Boş paragraf payı yalnız prototipte o paragrafı taşıyan bölümlerde: teknik (veri var) ve ses (üç hızlı); tek hızlı sesin notu zaten çizilir.
+    expect(document.getElementById('k-teknik')?.hasAttribute('data-ek-alt')).toBe(true)
+    expect(document.getElementById('k-ses')?.hasAttribute('data-ek-alt')).toBe(true)
+    for (const id of ['k-hakkinda', 'k-aksesuar', 'k-belge', 'k-sss']) expect(document.getElementById(id)?.hasAttribute('data-ek-alt'), id).toBe(false)
+    // Masaüstü satır içi stilleri aynen: dolgu yok, ses ve teknik alt payı --bolum-ic / 16.
+    expect((document.getElementById('k-hakkinda') as HTMLElement).style.paddingBlock).toBe('')
+    expect((document.getElementById('k-ses') as HTMLElement).style.paddingBottom).toBe('var(--bolum-ic)')
+    expect((document.getElementById('k-teknik') as HTMLElement).style.paddingBottom).toBe('var(--bosluk-16)')
+    cleanup()
+    const ses = VERI.ses
+    if (ses === null) throw new Error('örnek veride ses yok')
+    ciz({ ...VERI, ses: { ...ses, emisHizlari: [{ ad: 'En düşük', db: 22.8 }] } })
+    expect(document.getElementById('k-ses')?.hasAttribute('data-ek-alt')).toBe(false)
+    cleanup()
+    ciz({ ...VERI, teknik: [] })
+    expect(document.getElementById('k-teknik')?.hasAttribute('data-ek-alt')).toBe(false)
+  })
+
+  it('URN-410 madde 4: Ölçüler notu başlıkla aynı satırda (prototip `ek`, tek satır; `alt` ikinci satıra düşüyordu)', () => {
+    ciz()
+    const baslik = within(document.getElementById('k-teknik') as HTMLElement).getByRole('heading', { level: 3, name: 'Ölçüler' })
+    const not = within(baslik.parentElement as HTMLElement).getByText('Ölçüler mm cinsinden')
+    expect(not.tagName).toBe('SPAN')
+    expect(not.style.whiteSpace).toBe('nowrap')
+    // Not başlığın kardeşidir (aynı satır kabında); başlık kabının dışında ayrı bir alt satır değildir.
+    expect(not.parentElement).toBe(baslik.parentElement)
+  })
+
+  it('URN-410 madde 2: "Sırada ne var?" bandı bölüm sütunuyla aynı kabın çocuğudur; aralarındaki boşluk --sayfa-ara (masaüstü 56, telefon 24), sayfa kabının gap-block\'u (30) değil', () => {
+    ciz()
+    const sss = document.getElementById('k-sss') as HTMLElement
+    const sutun = sss.closest('[data-bolum-sutun]') as HTMLElement
+    const bant = screen.getByRole('heading', { level: 2, name: 'Sırada ne var?' }).closest('section, div[data-sirada], div') as HTMLElement
+    const kap = sutun.parentElement as HTMLElement
+    expect(kap.style.gap).toBe('var(--sayfa-ara)')
+    expect(kap.contains(bant)).toBe(true)
+    // Bant, sütunun kardeşi olan bir alt ağaçta: sayfa kabına (main > div) doğrudan çocuk değil.
+    const sayfaIci = document.querySelector('main#icerik > div') as HTMLElement
+    expect(kap.parentElement).toBe(sayfaIci)
+    expect([...sayfaIci.children].some((c) => c.contains(bant) && c !== kap)).toBe(false)
   })
 
   it('MD-50 düzeni (prototip Urun.dc.html:30): liste üstte ince çizgi, kalemler arası boşluk yok, kalem 12 dolgu ve alt çizgi, bölüm boşluğu --bolum-ic', () => {

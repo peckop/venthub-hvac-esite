@@ -44,6 +44,7 @@ const MODEL_KAPSAYICISI: CSSProperties = {
   border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
   overflow: 'hidden',
 }
+const YUZEN_ARALIK: CSSProperties = { height: 'calc(var(--bosluk-20) - var(--space-block))' }
 const LISTE: CSSProperties = { listStyle: 'none', margin: 0, padding: 0 }
 const NOT: CSSProperties = { margin: 0, maxWidth: 760, fontSize: 'var(--size-body-small)', lineHeight: 1.5 }
 const KUCUK: CSSProperties = { fontSize: 'var(--size-caption)', fontVariantNumeric: 'tabular-nums' }
@@ -248,6 +249,8 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
         </section>
       )}
       </div>
+      {/* URN-410: prototip Arama.dc'de telefondaki yüzen filtre düğmesi (`data-ar-fn`) sayfa sütununun kardeşidir ve kendisi 0 yükseklikte kalsa da 20 px'lik sütun aralığını ekler (sonuç sütunu ile alt bilgi 32 → 52, ölçüm 375). Düğme burada sabit konumlu ve `contents` kapta olduğundan aynı aralık görünmez, 0 yükseklikli bir kardeşle taşınır; masaüstünde yok (40 ↔ 40). Yükseklik `--bosluk-20` ile sayfa kabının sütun aralığı farkıdır (kabın aralığı telefonda 18). */}
+      {yok ? null : <div aria-hidden="true" className="md:hidden" data-arama-yuzen-aralik="" style={YUZEN_ARALIK} />}
     </SayfaKabi>
   )
 }
