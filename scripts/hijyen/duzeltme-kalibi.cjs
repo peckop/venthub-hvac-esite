@@ -31,6 +31,8 @@ const asciiKucuk = (s) =>
     .replace(/î/g, 'i')
     .replace(/û/g, 'u')
 
+const istemSinifi = require('../board/istem-sinifi.cjs')
+
 /** Kalıp adı → düzenli ifade (ASCII-küçük metin üstünde). Sıra: güçlü tekrar sinyali → bağlamlı → ton. */
 const KALIPLAR = [
   ['tekrar-sayisi', /\b(defalarca|kac\s*(kez|defa|kere|kerede)|kacinci|her seferinde|\d+\s*(defa|kez|kere)\b)/],
@@ -45,11 +47,14 @@ const KALIPLAR = [
 ]
 
 /** Başka oturum / gözcü / zamanlanmış görev / alt ajan mesajı izleri (her biri Recep'in yazdığı bir istem değildir). */
+// Zarf etiketleri ortak sınıflayıcıdan (istem-sinifi.cjs); burada yerel etiket listesi tutulmaz (INV-ISTEM-SINIFI-1).
+const DEPARTMAN_ZARF_TURLERI = ['pencere-mesaji', 'alt-ajan', 'gorev-bildirimi', 'zamanlanmis-gorev']
+const DEPARTMAN_ZARFI = new RegExp(
+  `<(?:${istemSinifi.ZARFLAR.filter((z) => DEPARTMAN_ZARF_TURLERI.includes(z[1])).map((z) => z[0]).join('|')})\\b`,
+  'i',
+)
 const DEPARTMAN_IZLERI = [
-  /<cross-session-message\b/i,
-  /<agent-message\b/i,
-  /<task-notification\b/i,
-  /<scheduled-task\b/i,
+  DEPARTMAN_ZARFI,
   /^[ \t]*Another Claude session\b/im,
   /\[(?:Cross-session[^\]\n]*|SYSTEM NOTIFICATION[^\]\n]*|Subagent[^\]\n]*)\]/i,
   /Background \(from the session that started this one\)/i,
