@@ -20,17 +20,19 @@ export interface PageTitleProps {
   gorsel?: boolean;
   /** Kırıntı boyu (panel yeni görünüm, kayıt adı sayfa kartında yazılıyken). */
   kucuk?: boolean;
+  /** Başlık satır yüksekliği (birimsiz çarpan). Verilmezse `--sayfa-baslik-satir`. Panel kayıt kabuğu (prototip `main[data-gf-kabuk] [data-panel-sayfa-ust] h1`, tokens/panel.css 107) kırıntı ve başlığı 1,2 satırla çizer. */
+  satir?: number;
   /** Sağda eylem (düğme). */
   children?: React.ReactNode;
   style?: React.CSSProperties;
 }
-export function PageTitle({ baslik, alt, mobil = false, kart = false, kucuk = false, seviye = 1, gorsel = false, children, style }: PageTitleProps) {
+export function PageTitle({ baslik, alt, mobil = false, kart = false, kucuk = false, seviye = 1, gorsel = false, satir, children, style }: PageTitleProps) {
   const Baslik = gorsel ? 'div' : seviye === 2 ? 'h2' : 'h1';
   const boy = kucuk ? 'var(--size-h2)' : kart ? (mobil ? 'var(--size-h2-mobil)' : 'var(--size-h2)') : (mobil ? 'var(--size-h1-mobil)' : 'var(--size-h1)');
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 'var(--bosluk-12) var(--bosluk-24)', minWidth: 0, fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))', ...style }}>
       <div style={{ flex: '1 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' }}>
-        <Baslik {...(gorsel ? { 'aria-hidden': true } : {})} style={{ margin: 0, fontFamily: 'var(--font-baslik)', fontSize: kart || kucuk || mobil ? boy : 'var(--sayfa-baslik-boy, ' + boy + ')', fontWeight: 'var(--sayfa-baslik-agirlik, var(--weight-h1))', letterSpacing: 'var(--sayfa-baslik-aralik, -0.025em)', lineHeight: 'var(--sayfa-baslik-satir, 1.1)', textWrap: 'balance' }}>{baslik}</Baslik>
+        <Baslik {...(gorsel ? { 'aria-hidden': true } : {})} style={{ margin: 0, fontFamily: 'var(--font-baslik)', fontSize: kart || kucuk || mobil ? boy : 'var(--sayfa-baslik-boy, ' + boy + ')', fontWeight: 'var(--sayfa-baslik-agirlik, var(--weight-h1))', letterSpacing: 'var(--sayfa-baslik-aralik, -0.025em)', lineHeight: satir ?? 'var(--sayfa-baslik-satir, 1.1)', textWrap: 'balance' }}>{baslik}</Baslik>
         {alt ? <p style={{ margin: 0, maxWidth: '68ch', fontSize: 'var(--size-body)', lineHeight: 1.55, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</p> : null}
       </div>
       {children ? <div style={{ flex: 'none', display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>{children}</div> : null}
