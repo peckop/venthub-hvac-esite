@@ -168,6 +168,7 @@ function RollerDuzeni({ metin, tabloMetni, dil, veri, kullanicilar, kesildi }: B
         baslik={{ rol: metin['ku.s-rol'], tur: metin['ku.s-tur'], kapsam: metin['ku.s-kapsam'], kisi: metin['ku.s-kisi'] }}
         etiket={metin['ku.roller']}
         eylemAdlari={{ kopya: metin['ku.r-kopya'], duzenle: metin['ku.r-duzenle'], sil: metin['ku.r-sil'], esik: metin['ku.e-esik'] }}
+        henuzAcik={metin['pu.henuz-acik-degil']}
         tabloMetni={tabloMetni}
         dil={tabloDili(dil)}
       />

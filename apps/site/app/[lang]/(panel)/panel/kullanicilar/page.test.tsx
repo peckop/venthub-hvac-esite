@@ -441,6 +441,14 @@ describe('roller bölümü', () => {
     expect(satir('sales').textContent).toContain(T['ku.tur-sistem'])
   })
 
+  it('rol adı düğmedir (prototip); basınca "Henüz açık değil" der, hiçbir şey yazmaz', async () => {
+    await ac({ roller: [...SISTEM_ROLLERI, FIRMA_ROL] })
+    const dugme = within(satir('sales')).getAllByRole('button')[0]
+    expect(dugme?.textContent).toContain(T['pn.rol-sales'])
+    fireEvent.click(dugme as HTMLElement)
+    expect(within(bolum()).getByRole('status').textContent).toBe(HAD)
+  })
+
   it('rol oluşturma, düzenleme ve silme düğmeleri ÇİZİLİR ama devre dışıdır ve "Henüz açık değil" der (sahte başarı yok)', async () => {
     await ac({ roller: [...SISTEM_ROLLERI, FIRMA_ROL] })
     const ekle = within(bolum()).getByRole('button', { name: new RegExp(T['ku.rol-ekle']) }) as HTMLButtonElement

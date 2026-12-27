@@ -36,13 +36,16 @@ export interface RollerTablosuProps {
   baslik: { rol: string; tur: string; kapsam: string; kisi: string }
   etiket: string
   eylemAdlari: { kopya: string; duzenle: string; sil: string; esik: string }
+  /** "Henüz açık değil": rol adı düğmesine basınca yazılır (rolü açan yazma yolu yok). */
+  henuzAcik: string
   tabloMetni: TabloMetni
   dil: 'TR' | 'EN'
 }
 
 /** Prototip eylem kuralı (mantik:30): firma rolü düzenle · sil · eşik; sistem rolü (müşteri hariç) kopya · eşik (firma sahibi eşiksiz). Hepsi KAPALI. */
-export function RollerTablosu({ satirlar, baslik, etiket, eylemAdlari, tabloMetni, dil }: RollerTablosuProps) {
+export function RollerTablosu({ satirlar, baslik, etiket, eylemAdlari, henuzAcik, tabloMetni, dil }: RollerTablosuProps) {
   const dar = useDarEkran()
+  const [ileti, setIleti] = useState('')
   const sutunlar: DataTableSutun[] = [
     { id: 'rol', ad: baslik.rol, genislik: 'var(--sutun-rozet)' },
     { id: 'tur', ad: baslik.tur, genislik: 'var(--sutun-kisa)' },
@@ -51,7 +54,8 @@ export function RollerTablosu({ satirlar, baslik, etiket, eylemAdlari, tabloMetn
   ]
   const tablo: DataTableSatir[] = satirlar.map((s) => ({
     id: s.id,
-    hucreler: { rol: s.ad, tur: { rozetler: [{ ad: s.tur, sinif: s.sistem ? 'soluk' : 'nesnel' }] }, kapsam: s.kapsamAlt === undefined ? s.kapsam : { ana: s.kapsam, alt: s.kapsamAlt }, n: s.n },
+    // Prototip: rol adı düğmedir (en az 44 px hedef); rolü açan yazma yolu yok, basınca "Henüz açık değil" der.
+    hucreler: { rol: { baglanti: { ad: s.ad, onClick: () => setIleti(henuzAcik), vurgu: 'duz' } }, tur: { rozetler: [{ ad: s.tur, sinif: s.sistem ? 'soluk' : 'nesnel' }] }, kapsam: s.kapsamAlt === undefined ? s.kapsam : { ana: s.kapsam, alt: s.kapsamAlt }, n: s.n },
   }))
   const eylemler = (id: string) => {
     const s = satirlar.find((x) => x.id === id)
@@ -59,7 +63,16 @@ export function RollerTablosu({ satirlar, baslik, etiket, eylemAdlari, tabloMetn
     const esik = s.sistem && s.kod === 'super_admin' ? [] : [{ ad: eylemAdlari.esik, disabled: true }]
     return s.sistem ? [{ ad: eylemAdlari.kopya, disabled: true }, ...esik] : [{ ad: eylemAdlari.duzenle, disabled: true }, { ad: eylemAdlari.sil, tehlike: true, disabled: true }, ...esik]
   }
-  return <DataTable etiket={etiket} sutunAnahtar="ku-roller" sutunlar={sutunlar} satirlar={tablo} eylemler={eylemler} mobil={dar} metin={tabloMetni} dil={dil} />
+  return (
+    <>
+      <DataTable etiket={etiket} sutunAnahtar="ku-roller" sutunlar={sutunlar} satirlar={tablo} eylemler={eylemler} mobil={dar} metin={tabloMetni} dil={dil} />
+      {ileti === '' ? null : (
+        <p role="status" aria-live="polite" style={{ margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--text-strong))' }}>
+          {ileti}
+        </p>
+      )}
+    </>
+  )
 }
 
 export interface DavetSatiri {
