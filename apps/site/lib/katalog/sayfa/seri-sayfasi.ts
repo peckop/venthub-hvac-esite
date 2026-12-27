@@ -228,6 +228,8 @@ export interface SeriSayfasi {
   ustIcerikVar?: true
   /** `ozet`in sayısal hâli (üst aile kapağı alt serilerin sayılarını birleştirir); okuyucu her zaman yazar, fixture'larda yok olabilir. */
   ozetSayi?: SeriOzetiSayi
+  /** Çap, debi ve ses için tüm modellerin alt-üst aralığı (aile "arasındaki fark" tablosu); okuyucu her zaman yazar, fixture'larda yok olabilir. */
+  aralik?: SeriOlcuAraligi
   /** 3 hızlı ses tablosu satırları; tablo yalnız en az bir modelde ≥2 hız değeri varsa çizilir (`sesTablosuVar`), yoksa bölüm yer tutucudur. */
   ses: SeriSesModeli[]
   sesTablosuVar: boolean
@@ -327,6 +329,27 @@ export function seriOzetiSayi(modeller: ReadonlyArray<{ olcu: { debi: number | n
     debi: en(sayilar('debi'), Math.max),
     basinc: en(sayilar('basinc'), Math.max),
   }
+}
+
+/** Bir ölçünün serinin TÜM modelleri üzerindeki en düşük ve en yüksek değeri (aile "arasındaki fark" tablosu; prototip `Aile.dc.html:113` `rg`). */
+export interface OlcuAraligi {
+  alt: number
+  ust: number
+}
+
+/** Aile "arasındaki fark" satırlarının sayısal aralıkları; hiçbir modelde değeri olmayan ölçü `null`. Kapak sayaçlarıyla AYNI model ölçülerinden gelir. */
+export interface SeriOlcuAraligi {
+  cap: OlcuAraligi | null
+  debi: OlcuAraligi | null
+  ses: OlcuAraligi | null
+}
+
+export function seriOlcuAraligi(modeller: ReadonlyArray<{ olcu: { debi: number | null; ses: number | null; cap: number | null } }>): SeriOlcuAraligi {
+  const aralik = (k: 'debi' | 'ses' | 'cap'): OlcuAraligi | null => {
+    const d = modeller.flatMap((m) => (m.olcu[k] === null ? [] : [m.olcu[k]]))
+    return d.length === 0 ? null : { alt: Math.min(...d), ust: Math.max(...d) }
+  }
+  return { cap: aralik('cap'), debi: aralik('debi'), ses: aralik('ses') }
 }
 
 /** Sayısal özetten hazır yazılmış değerler (SR-24…27 biçimi). */
@@ -650,6 +673,7 @@ export async function seriSayfasi(
     suzgecler: seriSuzgecleri(sirali, etiket),
     ozet: seriOzeti(cifter.map((c) => ({ olcu: c.olcu })), dil),
     ozetSayi: seriOzetiSayi(cifter.map((c) => ({ olcu: c.olcu }))),
+    aralik: seriOlcuAraligi(cifter.map((c) => ({ olcu: c.olcu }))),
     ses,
     sesTablosuVar: seriSesGruplari(ses).length > 0,
     egri:

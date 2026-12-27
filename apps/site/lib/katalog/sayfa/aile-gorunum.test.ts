@@ -95,13 +95,22 @@ describe('seri makalesi sayıları ve kapak kartı (AL-26, AL-29)', () => {
 
 describe('aileFarkSatirlari', () => {
   it('hiçbir seride değeri olmayan satır çıkmaz; motor tipleri birleşir', () => {
-    const a = seri([model('A', 100, 1, { motor: 'AC' }), model('B', 100, 1, { motor: 'EC' })], { ozet: { ses: '30,0', cap: 'Ø100', debi: '800', basinc: null } })
-    const b = seri([model('C', 100, 1)], { ozet: { ses: '25,0', cap: 'Ø100', debi: '900', basinc: null } })
-    const s = aileFarkSatirlari([a, b], { cap: 'Çap', debi: 'En çok debi', ses: 'Ses', motor: 'Motor' })
+    const a = seri([model('A', 100, 1, { motor: 'AC' }), model('B', 100, 1, { motor: 'EC' })], { aralik: { cap: { alt: 100, ust: 100 }, debi: { alt: 800, ust: 800 }, ses: { alt: 30, ust: 30 } } })
+    const b = seri([model('C', 100, 1)], { aralik: { cap: { alt: 100, ust: 100 }, debi: { alt: 900, ust: 900 }, ses: { alt: 25, ust: 25 } } })
+    const s = aileFarkSatirlari([a, b], { cap: 'Çap', debi: 'En çok debi', ses: 'Ses', motor: 'Motor' }, 'tr')
     expect(s.map((x) => x.ad)).toEqual(['Çap', 'En çok debi', 'Ses', 'Motor'])
     expect(s[3]?.degerler).toEqual(['AC · EC', null])
-    const yalnizCap = aileFarkSatirlari([seri([model('A', 100, 1)], { ozet: { ses: null, cap: 'Ø100', debi: null, basinc: null } }), seri([])], { cap: 'Çap', debi: 'D', ses: 'S', motor: 'M' })
+    const yalnizCap = aileFarkSatirlari([seri([model('A', 100, 1)], { aralik: { cap: { alt: 100, ust: 100 }, debi: null, ses: null } }), seri([])], { cap: 'Çap', debi: 'D', ses: 'S', motor: 'M' }, 'tr')
     expect(yalnizCap.map((x) => x.ad)).toEqual(['Çap'])
+  })
+
+  it('URN-410: her satır serinin TÜM modellerinin aralığı, 0 ondalık, "Ø" öneki yok, tek değer aralık olmaz (prototip rg, Lineo ölçümü)', () => {
+    const lineo = seri([model('A', 100, 200)], { aralik: { cap: { alt: 100, ust: 315 }, debi: { alt: 200, ust: 2740 }, ses: { alt: 37.9, ust: 62.2 } } })
+    const tek = seri([model('B', 100, 1)], { aralik: { cap: { alt: 125, ust: 125 }, debi: { alt: 800, ust: 800 }, ses: { alt: 40.4, ust: 40.4 } } })
+    const s = aileFarkSatirlari([lineo, tek], { cap: 'Çap', debi: 'En çok debi', ses: 'Ses', motor: 'Motor' }, 'tr')
+    expect(s[0]?.degerler).toEqual(['100–315', '125'])
+    expect(s[1]?.degerler).toEqual(['200–2.740', '800'])
+    expect(s[2]?.degerler).toEqual(['38–62', '40'])
   })
 })
 

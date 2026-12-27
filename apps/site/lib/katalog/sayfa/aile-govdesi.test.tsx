@@ -35,6 +35,7 @@ function detay(ad: string, adres: string, modeller: SeriModeli[], ses: number, e
     ustAile: { ad: 'Lineo' }, modelSayisi: modeller.length, modeller, sutunlar: ['debi'], suzgecler: [{ id: 'cap', baslik: 'Kanal çapı (mm)', secenekler: [{ deger: 100, ad: '100', n: 1 }, { deger: 200, ad: '200', n: 1 }] }],
     ozet: { ses: String(ses).replace('.', ','), cap: 'Ø100–200', debi: '2.590', basinc: '559' },
     ozetSayi: { ses, capAlt: 100, capUst: 200, debi: 2590, basinc: 559 },
+    aralik: { cap: { alt: 100, ust: 200 }, debi: { alt: 200, ust: 2590 }, ses: { alt: ses, ust: ses + 24 } },
     ses: [{ sku: modeller[0]?.sku ?? '', ad: modeller[0]?.ad ?? '', hizlar: [{ ad: '1', db: ses, mesafe: null }, { ad: '3', db: ses + 8, mesafe: null }] }],
     sesTablosuVar: true, egri: null, ailedekiler: [], tur: { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', seriSayisi: 6, otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/ca-es' }] },
     olcu: null, olcuAdlari: {}, kayit: null, kasalar: [], ...ek,
