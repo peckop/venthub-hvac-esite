@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 
 import { type ListeBakisi, type ListeEylemi, type ListeSutunu, SunucuListe } from '@/components/panel/liste'
 import { type IliskiMetni, TUR_AD_ANAHTARI } from '@/lib/panel/urun-iliskileri/metin'
-import { gorunenAd, type IliskiListeSatiri, type IliskiSayimlari, SIRA_ILISKI, SIRA_ILISKILI, SIRA_URUN, SUZGEC_ILISKI, SUZGEC_URUN, VARSAYILAN_SIRA } from '@/lib/panel/urun-iliskileri/sorgu'
+import { gorunenAd, type IliskiListeSatiri, type IliskiSayimlari, SIRA_ILISKI, SIRA_ILISKILI, SIRA_URUN, SUZGEC_ILISKI, SUZGEC_URUN } from '@/lib/panel/urun-iliskileri/sorgu'
 import { ILISKI_TURLERI, type IliskiTuru } from '@/lib/panel/urun-iliskileri/tipler'
 
 /**
@@ -90,7 +90,7 @@ export function IliskiListe(p: IliskiListeProps) {
       dil={dil}
       sayfaVerisi={{ satirlar: p.satirlar, toplam: p.toplam, sayfa: p.sayfa, boyut: p.boyut }}
       sorgu={p.sorgu}
-      varsayilanSira={VARSAYILAN_SIRA}
+      // Açılışta sıralı sütun oku YOK (prototip liste-kalip.js: siraIlk verilmez; 27 Aralık yan yana ölçüm). Sunucu yine Ürün artan sıralar; ok yalnız adresteki/seçilen sırada çizilir.
       ilkYon="artan"
       aramaYerTutucu={M('pi.ara-ipucu')}
       bos={M('pi.bos')}

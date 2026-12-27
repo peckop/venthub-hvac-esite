@@ -124,11 +124,9 @@ describe('IliskiListe', () => {
     expect((document.querySelector('[data-liste-ust-satir]') as HTMLElement).style.marginBottom).toBe('calc(-1 * var(--bosluk-4))')
   })
 
-  it('ÜI-12: açılışta sıralı sütunun (Ürün, artan) oku başlıkta görünür; adresteki sıra okunu değiştirir', () => {
+  it('ÜI-12: açılışta hiçbir başlıkta sıralama oku yok (prototip siraIlk vermez); adresteki sıra okunu çizer', () => {
     ac()
-    const baslik = (): HTMLElement => screen.getAllByRole('columnheader').find((h) => (h.textContent ?? '').startsWith('Ürün')) as HTMLElement
-    expect(baslik().textContent).toContain('↑')
-    expect(screen.getAllByRole('columnheader').filter((h) => /[↑↓]/.test(h.textContent ?? ''))).toHaveLength(1)
+    expect(screen.getAllByRole('columnheader').filter((h) => /[↑↓]/.test(h.textContent ?? ''))).toHaveLength(0)
     cleanup()
     ac({ sorgu: 'lk-o=iliski%3Aazalan' })
     const tur = screen.getAllByRole('columnheader').find((h) => (h.textContent ?? '').startsWith('İlişki') && !(h.textContent ?? '').startsWith('İlişkili')) as HTMLElement
@@ -251,8 +249,8 @@ describe('IliskiListe', () => {
   it('ÜI-6/ÜI-7: üç sütun da sıralanır; satırda ürün ve ilişkili ürün hücresi ana ad + alt kod, tür etiketi sözlükten', () => {
     ac()
     const baslik = (ad: string): HTMLElement => screen.getAllByRole('columnheader').find((h) => (h.textContent ?? '').replace(/[↑↓]/g, '').trim() === ad) as HTMLElement
-    // Varsayılan sıra: Ürün artan. Öteki başlıklara basınca adres sıralaması `lk-o=<sütun>:artan` olur (sunucuda uygulanır).
-    expect(baslik('Ürün').getAttribute('aria-sort')).toBe('ascending')
+    // Açılışta sıralı sütun yok (ok çizilmez). Başlıklara basınca adres sıralaması `lk-o=<sütun>:artan` olur (sunucuda uygulanır).
+    expect(baslik('Ürün').getAttribute('aria-sort')).not.toBe('ascending')
     for (const [ad, kimlik] of [['İlişkili ürün', 'iliskili'], ['İlişki', 'iliski']] as const) {
       yonlendir.replace.mockReset()
       fireEvent.click(within(baslik(ad)).getByRole('button'))
