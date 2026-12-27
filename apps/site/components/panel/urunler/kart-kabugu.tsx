@@ -495,7 +495,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
     ) : null
 
   return (
-    <main id="icerik" data-sayfa="urun-karti" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)', paddingBottom: dar ? 'var(--alt-pay)' : undefined, minWidth: 0 }}>
+    // Sayfa kenar boşluğu (URN-404 liste 9.1 "Okuma": masaüstünde x=24, telefonda x=16; başlık satırı açık sayfalar şeridinin 12 altında, y=96). Öteki panel sayfalarıyla (ayar, liste) aynı 24/16 yan dolgu.
+    <main id="icerik" data-sayfa="urun-karti" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: dar ? 'var(--bosluk-16)' : 'var(--bosluk-12) var(--bosluk-24) var(--bosluk-40)', paddingBottom: dar ? 'var(--alt-pay)' : undefined, minWidth: 0 }}>
       {/* Düzen (şablon `PanelUrun.dc.html` ölçümü): 1. satır başlık + komşu kutusu (sol sütun genişliğinde), 2. satır tam genişlikte eylem satırı ve ince çizgi, 3. satır sol içerik sütunu + sağ bilgi
           sütunu (≥ 1100 px yan yana, 280 px; dar ekranda tek sütun, sağ sütun içeriğin altına iner). */}
       <div
