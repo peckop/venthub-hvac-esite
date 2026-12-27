@@ -455,6 +455,19 @@ describe('ModelGovdesi', () => {
     expect(screen.queryByText(/öteki seriler/)).toBeNull()
   })
 
+  it('URN-410 (AVE-13034): türde öteki seri yoksa "Sırada ne var?" grubun öteki türlerini "<Grup> grubundaki öteki türler" başlığıyla verir (prototip katalog.js:781); öteki tür de yoksa başlık çizilmez', () => {
+    const tur = { ad: 'Kanal Isıtıcıları', href: '/tr/urunler/kanal-isiticilari', seriSayisi: 1, otekiler: [] }
+    const turler = [{ slug: 'su', ad: 'Sulu Isıtıcılar', href: '/tr/urunler/sulu', modelSayisi: 12, seriler: [] }, { slug: 'el', ad: 'Elektrikli', href: '/tr/urunler/elektrikli', modelSayisi: 1, seriler: [] }]
+    render(<Baglamlar mobil={false}><ModelGovdesi dil="tr" veri={{ ...VERI, tur }} grupOtekiTurleri={{ grup: 'Isıtma', turler }} /></Baglamlar>)
+    expect(screen.getByText('Isıtma grubundaki öteki türler')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Sulu Isıtıcılar/ }))
+    expect(itme).toHaveBeenLastCalledWith('/tr/urunler/sulu')
+    expect(screen.queryByText(/öteki seriler/)).toBeNull()
+    cleanup()
+    ciz({ ...VERI, tur })
+    expect(screen.queryByText(/grubundaki öteki türler/)).toBeNull()
+  })
+
   it('telefon (MD-16): çap çipi alttan paneli açar; seçim o modelin adresine gider', () => {
     ciz(VERI, 'tr', true)
     const capCipi = screen.getAllByRole('button', { name: /Ø100/ }).find((b) => b.closest('table') === null)
@@ -987,6 +1000,21 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     cleanup()
     ciz({ ...VERI, teknik: [] })
     expect(document.getElementById('k-teknik')?.hasAttribute('data-ek-alt')).toBe(false)
+  })
+
+  it('URN-410 A: Ses ve Teknik tablo başlığı prototipteki 56 kutu (hücre 56 border-box, düğme satır içi min-height 56\'yı geçersiz kılar); aksi 56 + çizgi 2 = 58 olur', () => {
+    ciz()
+    const kural = readFileSync(resolve(process.cwd(), 'app/[lang]/(vitrin)/[bolum]/_bilesen/model-govdesi.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\r?\n\s*/g, '')
+    // Kuralın hedefi gerçek DOM'da var: ses ve teknik tabloları iç kart içinde, başlık hücresinde sütun düğmesi.
+    for (const id of ['k-ses', 'k-teknik']) {
+      const bolum = document.getElementById(id) as HTMLElement
+      const dugme = bolum.querySelector('[data-ic-kart] thead th > button') as HTMLButtonElement | null
+      expect(dugme, id + ' başlık düğmesi').not.toBeNull()
+      // Düğmenin satır içi min-height'ı 56: yalnız !important'lı dosya kuralı onu geçer.
+      expect(dugme?.style.minHeight, id + ' düğme satır içi min-height').toBe('var(--kontrol-56)')
+    }
+    expect(kural).toContain('main[data-tur="urun"] [data-ic-kart] thead th{height:var(--kontrol-56);box-sizing:border-box}')
+    expect(kural).toContain('main[data-tur="urun"] [data-ic-kart] thead th>button{min-height:calc(var(--kontrol-56) - var(--cizgi-kalin))!important}')
   })
 
   it('URN-410 madde 4: Ölçüler notu başlıkla aynı satırda (prototip `ek`, tek satır; `alt` ikinci satıra düşüyordu)', () => {

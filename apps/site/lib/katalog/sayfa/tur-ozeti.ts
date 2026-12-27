@@ -1,7 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import { turSirasiylaDiz } from '@/lib/services/katalog/aile'
 import type { KatalogAile, KatalogMarkaSerisi } from '@/lib/services/katalog/tipler'
-import { seriKartlari, type SeriKarti } from './icerik'
+import { seriKartlari, type KokGrubu, type KokTuru, type SeriKarti } from './icerik'
 
 /**
  * Bir serinin bağlı olduğu TÜRÜN özeti ("öteki seriler" satırı): seri sayfası (SR-88/92) ve model sayfası (MD-54) AYNI okuyucuyu kullanır.
@@ -50,4 +50,15 @@ export function turOzeti(girdi: {
   if (seriSayisi === 0) return null
   const sayilar = new Map(seriler.map((s) => [s.id, s.model_sayisi] as const))
   return { ad: tur.ad, ...(tur.href === undefined ? {} : { href: tur.href }), seriSayisi, otekiler: otekiSeriler(turdekiler, benId, sayilar, dil) }
+}
+
+/**
+ * Türde öteki seri yokken "Sırada ne var?" satırı grubun öteki türlerini gösterir (prototip `katalog.js` `sonraki('model')`: `tl`): kendi türü, modeli olmayan ve adresi
+ * olmayan tür düşer, en çok 4. Tür hiçbir grupta değilse ya da gösterilecek tür kalmadıysa `null` (boş başlık çizilmez).
+ */
+export function grubunOtekiTurleri(gruplar: readonly KokGrubu[], turAdresi: string): { grup: string; turler: KokTuru[] } | null {
+  const grup = gruplar.find((g) => g.turler.some((t) => t.href === turAdresi))
+  if (grup === undefined) return null
+  const turler = grup.turler.filter((t) => t.href !== turAdresi && t.href !== undefined && t.modelSayisi > 0).slice(0, 4)
+  return turler.length === 0 ? null : { grup: grup.ad, turler }
 }
