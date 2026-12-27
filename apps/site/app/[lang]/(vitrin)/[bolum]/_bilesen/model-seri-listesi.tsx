@@ -88,8 +88,9 @@ export function ModelSeriListesi({ dil, baslik, altBaslik, cekmeceAlt, tumu, ser
     ...(m.gorsel === undefined ? {} : { gorseller: [m.gorsel] }),
   }))
   const yerelDil = dil === 'tr' ? 'TR' : 'EN'
+  // URN-410 ek: prototip `k-seri` başlık ile gövde arası `--bolum-ic` (masaüstü 16, telefon 10); sabit 16 telefonda +6 veriyordu.
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', minWidth: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', minWidth: 0 }}>
       <SectionHeading
         baslik={baslik}
         {...(altBaslik === undefined ? {} : { alt: altBaslik })}
