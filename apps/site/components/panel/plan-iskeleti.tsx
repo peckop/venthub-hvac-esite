@@ -65,7 +65,7 @@ export function PlanIskeleti({ lang, kimlik }: { lang: Dil; kimlik: PlanSayfaKim
                 <Card key={kart.baslik}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
                     <b style={{ fontSize: 'var(--size-body-small)' }}>{kart.baslik}</b>
-                    <ul style={{ margin: 0, paddingLeft: 'var(--bosluk-18)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
+                    <ul style={{ margin: 0, paddingLeft: 'var(--bosluk-18)', listStyleType: 'disc', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
                       {kart.maddeler.map((madde) => (
                         <li key={madde} style={{ ...metinStili, lineHeight: 1.45 }}>
                           {madde}

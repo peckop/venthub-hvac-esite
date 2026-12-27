@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 
 import type { DataTableHucre } from '@/components/ds/data'
+import type { PanelEylem } from '@/components/ds/surface/Panel'
+import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListeDili } from '@/lib/panel/liste/sayi'
 import type { TopluSonuc } from '@/lib/panel/liste/secim'
 import type { MotorSutunu, Sira } from '@/lib/panel/liste/tipler'
@@ -19,20 +21,40 @@ export interface ListeSuzgecAyari {
 
 /** Kalıbın sütun tanımı: motorun bildiği (düz metin, sıralama, süzgeç kodu) + DataTable'ın çizdiği hücre. */
 export interface ListeSutunu<T> extends MotorSutunu<T> {
-  hucre: (kayit: T) => DataTableHucre
+  /** `ac`: bu satırın hızlı bakışını (çekmece) açar; adı bağlantı yapan hücre (`{ baglanti: { ad, alt, onClick: ac } }`) bunu kullanır. Hızlı bakış kapalıysa `ac` hiçbir şey yapmaz. */
+  hucre: (kayit: T, ac: () => void) => DataTableHucre
   /** Yalnız süzgeç bloğu için var olan sütun: tabloda, sütun panelinde ve hızlı bakışta çizilmez. */
   yalnizSuzgec?: boolean
   /** Süzgeç sütunu: tanımlıysa süzgeç bloğu çizilir. */
   suzgec?: ListeSuzgecAyari
   /** Başlığa basınca sıralanır (varsayılan: eylem olmayan her sütun). */
   siralanir?: boolean
+  /** Sıralama düğmesi prototip konumunda çizilir ama devre dışıdır (sıralama arka ucu yok, ör. Ürünler "Seri": RPC `p_sirala` yalnız `ad` bilir). `siralanir` yerine kullanılır. */
+  siralamaKapali?: boolean
   genislik?: string
   esnek?: boolean
+  /** Sütun payı, yüzde (prototip oransal sütunlar); en az birinde verilirse tablo sabit düzende oranlara göre dağılır. */
+  oran?: number
   oncelik?: number
   varsayilanGizli?: boolean
   /** Kart görünümünde bu sütun yazılmaz (verisiz sütun). Tabloyu etkilemez. */
   kartGizle?: boolean
+  /**
+   * Grup toplamı (TSR-263, Satış isteği): gruplu listede bu sütunun grup satırındaki YAZISI; grubun kayıtlarından çağıran üretir (ondalık kaybı olmasın diye biçim de çağıranındır).
+   * Tanımlıysa ortak sağa yaslı birimli toplam kuralının yerine geçer; tanımsızsa kural sürer.
+   */
+  toplamlayici?: (kayitlar: readonly T[]) => string
 }
+
+/** Liste kipi seçicisine ("Tablo · Kart") eklenen görünüm (Pano, Takvim…). `kapali`: seçenek görünür ama seçilemez (arka ucu yok). */
+export interface ListeEkGorunumu {
+  id: string
+  ad: string
+  kapali?: boolean
+}
+
+/** Ray bloğu düzenleyici: kalıbın ürettiği blok sırasını ekran değiştirir (ekler, çıkarır, yeniden sıralar). */
+export type SuzgecBlokDuzeni = (varsayilan: FilterRailBlok[]) => FilterRailBlok[]
 
 export interface ListeEylemi {
   ad: string
@@ -62,13 +84,37 @@ export interface ListeBakisi {
   eylemler?: Array<{ ad: string; onClick?: () => void; ana?: boolean; disabled?: boolean }>
   govde?: ReactNode
   onAc?: () => void
+  /** Çekmecenin ALTINDA sabit eylem çubuğu (Vazgeç ikincil, ana düğme): gövdenin sonuna konan eylemlerden ayrı yuva (STS-133). */
+  altEylemler?: { ana?: PanelEylem; ikincil?: PanelEylem }
 }
 
 /** LK-1: varsayılan açık temel özellikler; kapatan ekran GEREKÇESİNİ yazar (boş gerekçe geçersiz). */
-export type KapatilanOzellik = 'secim' | 'disaAktar' | 'gruplama' | 'ozet' | 'gorunum' | 'bakis' | 'menu'
+export type KapatilanOzellik = 'secim' | 'disaAktar' | 'gruplama' | 'ozet' | 'gorunum' | 'bakis' | 'menu' | 'arama'
 export type ListeKapat = Partial<Record<KapatilanOzellik, string>>
 
 export type ListeYuklenme = 'hazir' | 'yukleniyor' | 'hata' | 'yetkisiz'
+
+/**
+ * Sunucu kipinde dışa aktarma yuvasının sonucu (ALT-476, KVKK). Kişisel veri içeren her dışa aktarım iz bırakır ve İZ YAZILAMAZSA DOSYA VERİLMEZ: kalıp dosyayı YALNIZ
+ * `ok: true` VE `iz: 'yazildi'` ile gelen sonuçtan üretir; başka her şekil (`ok: false`, eksik ya da başka `iz` değeri, fırlatılan hata, dizi olmayan `kayitlar`) dosyasız
+ * bir hata iletisidir. İzi yazan, yetkiyi denetleyen ve KAYITLARI okuyan taraf yuvayı veren ekranın sunucu eylemidir; kalıp yalnız karar kapısıdır.
+ */
+export type SunucuDisaAktarSonucu<T> =
+  | { readonly ok: true; readonly iz: 'yazildi'; readonly kayitlar: readonly T[] }
+  | { readonly ok: false; readonly hata: 'yetkisiz' | 'okunamadi' | 'iz-yazilamadi' }
+
+/** Sunucu kipinin süzgeç rayındaki Görünüm, Grupla ve İndir blokları (prototip PanelUrunler/PanelUrunIliski rayı); `SunucuListe` `ray` ile ister. */
+export interface SunucuRayi<T> {
+  /** "Henüz açık değil" (`pu.henuz-acik-degil`): arka ucu olmayan öğenin ipucu. */
+  readonly henuzAcik: string
+  /** Gruplama adayları (kimlik + ad): sunucu kipinde bütün kayıtlar bellekte olmadığından öğeler devre dışı gelir; verilmezse Grupla bloğu çizilmez. */
+  readonly grupAdaylari?: ReadonlyArray<{ readonly id: string; readonly ad: string }>
+  /**
+   * Dışa aktarma yuvası: adresteki süzgeç ve aramaya uyan BÜTÜN kayıtları (yalnız sayfayı değil) iz yazarak döner. Verilmezse İndir öğesi devre dışı "Henüz açık değil" kalır
+   * (arka uç yok; uydurma dosya verilmez). `sorgu` o anki `lk-` sorgusudur.
+   */
+  readonly disaAktar?: (istek: { readonly sorgu: string }) => Promise<SunucuDisaAktarSonucu<T>>
+}
 
 /** İki kipin ortak ekran sözleşmesi. */
 export interface ListeOrtak<T> {
@@ -100,6 +146,8 @@ export interface ListeOrtak<T> {
   temizleAd?: string
   /** Doluysa tablo ve sol süzgeç sütunu yerine çizilir; araç çubuğu ve sayfalama kalır (ör. boş katalog başlangıç kartları). */
   tabloYerine?: ReactNode
+  /** Tablo · Kart anahtarının 18 px simge adresleri (sunucu `panelSimgeleri()`: `gorunumTablo`, `gorunumKart`). Verilmezse anahtar yalnız yazıdır (geniş yan boşluk). */
+  gorunumSimgeleri?: { tablo: string; kart: string }
   /** Süzgeç düğmelerinin yeri: 'sol' (varsayılan) sol süzgeç sütunu, 'arac' araç çubuğunda düğme (prototip Ürünler, TSR-259 AS-8). Yalnız sunucu kipi. */
   suzgecYeri?: 'sol' | 'arac'
   bakis?: (kayit: T) => ListeBakisi
@@ -116,6 +164,35 @@ export interface ListeOrtak<T> {
   ust?: ReactNode
   /** Araç çubuğunun SOLUNDA, aynı satırda çizilir (ör. Seri · Model seçici); arama ve süzgeçlerle tek satır olur (prototip Ürünler). */
   aracOnu?: ReactNode
+  /**
+   * Telefonda (< 768) kayıt sayısı durum satırının YERİ (varsayılan `arac`: araç çubuğunda, bugünkü). `baslik`: sayfa başlığının alt yazısının hemen altında (prototip
+   * PanelShell `durum`; Ürün ilişkileri, Kullanıcılar, Teklifler), araç çubuğundaki arama tam genişlik kalır. Yalnız `ListeSayfasi` içinde çalışır; sayfa kabuğu yoksa `arac`a düşer.
+   */
+  durumYeri?: 'arac' | 'baslik'
   /** Alttaki yapışkan durum şeridinin yazısı (ör. "N model · N gizli · süzgeçte N"); verilmezse `{n} kayıt` (`ms.p-kayit-n`). */
   durumMetni?: string
+  /**
+   * Numara (ilk) hücresine basınca satırın "⋯" menüsünü açar (Satış isteği; prototipte karşılığı yok, API yuvası). `satirEylemleri` verilmiş ve menü kapatılmamışsa etkindir;
+   * açıkken numara hücresi `onSatir` yerine menüyü açar (satır çift tıkı ve Enter `onSatir`i yine çağırır).
+   */
+  numaraMenusu?: boolean
+  /** Sıralama arka ucu olmayan sütunda (ListeSutunu.siralamaKapali) düğmeye basılınca çağrılır. */
+  onKapaliSirala?: (id: string) => void
+  /**
+   * Alt durum şeridi (`data-liste-durum`, "N kayıt"): varsayılan AÇIK (prototip Ürünler). `false`: bu ekranın prototipinde şerit yoktur, hiç çizilmez
+   * (telefondaki araç çubuğu sayısı da çizilmez). Satış isteği (Kullanıcılar ekranı).
+   */
+  altDurum?: boolean
+  /**
+   * Süzgeç rayını (sol sütun) üreten blok listesini ekran düzenler (TSR-263, Satış isteği): kalıp önce kendi bloklarını üretir
+   * (süzgeçler + gruplama/görünüm/indir), ekran bunları ekler, çıkarır ya da yeniden sıralar (ör. "Kayıtlı görünümler" bloğu).
+   */
+  suzgecBlokDuzeni?: SuzgecBlokDuzeni
+  /**
+   * Liste · Pano · Takvim gibi ek görünümler: "Tablo · Kart" ile AYNI hap seçicide çizilir. Seçilen ek görünümün gövdesini `govdeYerine` verir
+   * (verilmezse tablo/kart gövdesi kalır).
+   */
+  ekGorunumler?: readonly ListeEkGorunumu[]
+  /** Ek görünüm seçiliyken tablonun yerine çizilen gövde (`kip` = ek görünüm kimliği). */
+  govdeYerine?: (kip: string) => ReactNode
 }

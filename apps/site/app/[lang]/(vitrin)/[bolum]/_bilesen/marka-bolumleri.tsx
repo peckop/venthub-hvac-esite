@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
-import { LevelIcon } from '@/components/ds/hierarchy/LevelIcon'
 import { SeriesCard } from '@/components/ds/listing/SeriesCard'
 import { Chip } from '@/components/ds/surface/Chip'
+import { grupSimgesi } from '@/components/kabuk/grup-simge'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import type { SeriKarti } from '@/lib/katalog/sayfa/icerik'
@@ -34,6 +34,8 @@ const IZGARA: CSSProperties = {
 const KART: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
+  /* URN-410: prototipte kartın box-sizing'i yazılı değil (content-box): height 100% İÇERİK yüksekliğidir, 0,83 px'lik iki kenarlık üstüne biner (kart ızgara satırından 1,66 px uzun, ölçüm 1366 ve 375: Nicotra 357,5 ↔ 355,8). Tailwind ön ayarı border-box verdiğinden canlıda kart kısa kalıyordu. */
+  boxSizing: 'content-box',
   height: '100%',
   background: 'hsl(var(--surface-card))',
   border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
@@ -55,7 +57,7 @@ const MARKA_ADI: CSSProperties = { fontWeight: 600, fontSize: 'var(--size-body)'
 const GORSEL_SERIDI: CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-  gap: '1px',
+  gap: 'var(--cizgi-ince)',
   background: 'hsl(var(--border-hairline))',
   borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
 }
@@ -75,6 +77,7 @@ const GOVDE: CSSProperties = {
   padding: 'var(--bosluk-18) var(--bosluk-22) var(--bosluk-20)',
 }
 const CIPLER: CSSProperties = { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }
+const CIP_SIMGESI: CSSProperties = { width: 'var(--simge-20, 20px)', height: 'var(--simge-20, 20px)' }
 const URUNSUZ_METNI: CSSProperties = { margin: 0, fontSize: 'var(--size-body-small)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }
 const INCELE: CSSProperties = {
   marginTop: 'auto',
@@ -127,7 +130,8 @@ function MarkaKartiGovdesi({ kart, inceleEtiketi, urunsuzMetni, teklifEtiketi, t
             {kart.kategoriler.map((k) => (
               <li key={k.ad}>
                 <Chip {...(k.href === undefined ? {} : { href: k.href })}>
-                  <LevelIcon seviye="urun-grubu" boyut={20} />
+                  {/* Prototip Markalar.dc: çipin simgesi grubun marka seti simgesidir (20 px img), grup başına ayrı. */}
+                  <img src={grupSimgesi(k.kod)} alt="" aria-hidden="true" width={20} height={20} style={CIP_SIMGESI} />
                   {k.ad}
                 </Chip>
               </li>

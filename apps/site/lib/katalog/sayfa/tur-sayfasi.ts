@@ -7,6 +7,7 @@ import { MEKAN_SERI_SIRASI, SIRA_YOK, siraNo } from '@/lib/katalog/prototip-sira
 import { seriSatiri } from '@/lib/katalog/tur-sozcukleri'
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kasaSerisiMi } from './kasa-iliskisi'
+import { turModelleriniSirala } from './model-sirasi'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
 import { SES_ANAHTARLARI } from './ses-alani'
 import { bulucuDegerleri, type BulucuDegerleri } from './tur-bulucu'
@@ -255,14 +256,14 @@ export function turModeli(
   return satir
 }
 
-/** Varsayılan sıra: debi artan (DS liste varsayılanı), değeri olmayan sonda; eşitlikte SKU (kararlı sıra). */
-export function turSirala(modeller: readonly TurModeli[]): TurModeli[] {
-  return [...modeller].sort((a, b) => {
-    if (a.debi === null && b.debi !== null) return 1
-    if (a.debi !== null && b.debi === null) return -1
-    if (a.debi !== null && b.debi !== null && a.debi !== b.debi) return a.debi - b.debi
-    return a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0
-  })
+/**
+ * Varsayılan sıra (prototip `katalog.js` `modeller()`, Recep 10-27; URN-417): sütun değeri çok olan model önce, eksik değerliler sona; eşitlikte serinin prototip
+ * (mekân) sırası (`seriKodlari`: seri adres parçası -> seri kodu; listede olmayan seri sonda, ilk görüldüğü sırada), sonra girdinin kendi sırası. Girdinin seri içi
+ * sırası seri sayfasıyla aynıdır (yükleyici `seriModelSirala` ile verir); SKU eşitlik bozucusu YOK. Arama ve marka sayfası aynı kuralı `model-sirasi.ts`ten alır.
+ * Kullanıcı bir sütunu sıralayınca bu sıra yerini ona bırakır (DS liste).
+ */
+export function turSirala(modeller: readonly TurModeli[], seriKodlari: ReadonlyMap<string, string> = new Map()): TurModeli[] {
+  return turModelleriniSirala(modeller, (m) => ({ seri: m.seriSlug, kod: seriKodlari.get(m.seriSlug), dolu: m.degerler.filter((d) => d.v !== null).length }))
 }
 
 /** DS `FiltreGrubu` ile aynı biçim (`n` DS'de listeden yeniden sayılır; burada sabit sayı yazılmaz). */
@@ -314,7 +315,12 @@ export function suzgecGruplari(
   const seriGrubu: TurSuzgecGrubu = {
     id: SUZGEC.seri,
     baslik: etiket.seri,
-    secenekler: seriler.map((s) => ({ deger: s.slug, ad: s.ad, n: seriSayilari.get(s.slug) ?? 0 })).filter((o) => o.n > 0),
+    // Sıra prototip `KT.secenek(modeller, 'seri')`: süzgeç değerine (seri adres parçası) göre `localeCompare(…, 'tr')`, görünen ada ya da model sayısına göre değil
+    // (Banyo fanları: Ariett, K, Notus, Punto…; URN-410 ölçümü: site model sayısı sırasıyla çiziyordu).
+    secenekler: seriler
+      .map((s) => ({ deger: s.slug, ad: s.ad, n: seriSayilari.get(s.slug) ?? 0 }))
+      .filter((o) => o.n > 0)
+      .sort((a, b) => a.deger.localeCompare(b.deger, 'tr')),
   }
   const capHarita = say(SUZGEC.cap)
   const capGrubu: TurSuzgecGrubu = {

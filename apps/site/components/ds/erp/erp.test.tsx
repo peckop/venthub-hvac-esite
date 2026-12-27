@@ -324,6 +324,40 @@ describe('ModuleShell', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('masaüstü yan şerit "Siteyi gör" aynı sekmede açılır: target ve rel yok, ↗ yok, ad ve açıklamada "yeni sekme" geçmez (STS-142)', () => {
+    const { container } = render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} siteHref="/tr"><main><h1>Teklifler</h1></main></ModuleShell>)
+    const bag = container.querySelector('a[data-erp-site-gor]')
+    expect(bag?.getAttribute('href')).toBe('/tr')
+    expect(bag?.hasAttribute('target')).toBe(false)
+    expect(bag?.hasAttribute('rel')).toBe(false)
+    expect(bag?.textContent ?? '').not.toContain('\u2197')
+    expect(bag?.textContent ?? '').not.toContain('\u2302')
+    expect(bag?.querySelector('[data-erp-mod-ad]')).not.toBeNull()
+    expect(`${bag?.getAttribute('title') ?? ''} ${bag?.getAttribute('aria-label') ?? ''}`.toLowerCase()).not.toContain('yeni sekme')
+  })
+
+  it('daralmış şeritte "Siteyi gör" yalnız ⌂ taşır, adı aria-label\'dadır (prototip, STS-142)', () => {
+    localStorage.setItem('vh-serit-dar', '1')
+    try {
+      const { container } = render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} siteHref="/tr"><main><h1>Teklifler</h1></main></ModuleShell>)
+      const bag = container.querySelector('a[data-erp-site-gor]')
+      expect(bag?.textContent).toBe('\u2302')
+      expect(bag?.getAttribute('aria-label')).toBeTruthy()
+      expect(bag?.hasAttribute('target')).toBe(false)
+    } finally {
+      localStorage.removeItem('vh-serit-dar')
+    }
+  })
+
+  it('mobil üst çubuk "Vitrin" aynı sekmede açılır: target ve rel yok, ↗ yok (STS-142)', () => {
+    const { container } = render(<ModuleShell mobil tekKutu={{ bos: [] }} moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} siteHref="/tr"><main><h1>Teklifler</h1></main></ModuleShell>)
+    const bag = container.querySelector('a[data-erp-vitrin]')
+    expect(bag?.getAttribute('href')).toBe('/tr')
+    expect(bag?.hasAttribute('target')).toBe(false)
+    expect(bag?.hasAttribute('rel')).toBe(false)
+    expect(bag?.textContent ?? '').not.toContain('\u2197')
+  })
+
   it('belge sekmeleri liste olarak çizilir (kapat düğmesiyle tablist olmaz), açık olan aria-current; kaydedilmemiş nokta adlı simge; axe 0', async () => {
     const { container } = render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={{ ...SHELL_METIN, 'pn.sekme-degisti': 'Kaydedilmemiş değişiklik' }} tekKutu={{ bos: [] }} belgeler={[{ id: 'b1', ad: 'TK-0141' }, { id: 'b2', ad: 'TK-0142', nokta: true }]} belgeSecili="b1" onBelgeKapat={() => {}}><main><h1>Teklifler</h1></main></ModuleShell>)
     expect(screen.queryByRole('tablist')).toBeNull()

@@ -1,6 +1,7 @@
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { GRUP_KADEMELERI } from '@/lib/katalog/sayfa/grup-kademe-tohum'
+import { MEKAN_SERI_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
 import { dilAdi, seriGorunenAdi, urunlerAdresi } from '@/lib/katalog/sayfa/icerik'
 import { rotaAdresi, type RotaTuru } from '@/lib/rota'
 import adresTohumu from '@/lib/rota/tohum/adres.json'
@@ -88,10 +89,15 @@ function turleriYaz(dugum: Dugum, derinlik: number, cikti: HaritaTuru[]): void {
   for (const alt of dugum.alt) turleriYaz(alt, derinlik + 1, cikti)
 }
 
-/** Kategoriye göre seri bağlantıları, verilen (kategori sayfasındaki) sırayla. */
+/**
+ * Kategoriye göre seri bağlantıları. Sıra prototipin ağaç sırasıdır (`katalog.js` `agac` -> `tur(t).seri` = `dal.<tür>.aile`, model sayısına göre SIRALANMAZ):
+ * `MEKAN_SERI_SIRASI` (URN-410; DB `sira` bu sırayı bozuyordu: Punto Evo ES / Gold / Evo ↔ Notus / Vort Press / Quadro). Listede olmayan seri sonda, kendi
+ * aralarında verilen (sira, kod) sırasıyla (kararlı sıralama).
+ */
 function seriHaritasi(seriler: readonly SiteHaritasiSerisi[], dil: Dil): Map<string, HaritaBaglantisi[]> {
   const harita = new Map<string, HaritaBaglantisi[]>()
-  for (const s of seriler) {
+  const sirali = [...seriler].sort((p, q) => siraNo(MEKAN_SERI_SIRASI, p.kod) - siraNo(MEKAN_SERI_SIRASI, q.kod))
+  for (const s of sirali) {
     if (s.katalog_model.length === 0) continue
     const ad = seriGorunenAdi(s, s.kisa_ad_kayit, dil)
     if (ad === null) continue

@@ -3,7 +3,7 @@
  * SAF kurallar (ops873-kurallar kopyası; fark: sıcaklık eksi değer alabilir). Her satır "eski null": alan canlıda BOŞ değilse HİÇBİR ŞEY yazılmaz (beklenmeyen: durdurur).
  * Geri alma kararı ortak modülde (`yedek-denetim-kurallari.mjs`): yazılan değer hâlâ yerindeyse alan çıkarılır; sonradan değişmişse DURUR.
  */
-import { bosMu, sayiOku } from './ktl236-kurallar.mjs'
+import { bosMu, sayiOku } from './ortak-deger-kurallari.mjs'
 import { geriAlmaKarari } from './yedek-denetim-kurallari.mjs'
 
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'

@@ -22,8 +22,9 @@ const dugum = (id: string, ad: string, slug: string, cocuklar: HaritaDugumu[] = 
 })
 
 let sira = 0
-const seri = (kategori: string, ad: string, model = 1, slug = '', kisa: string | null = null): SiteHaritasiSerisi => ({
+const seri = (kategori: string, ad: string, model = 1, slug = '', kisa: string | null = null, kod = ''): SiteHaritasiSerisi => ({
   id: `s${++sira}`,
+  kod,
   kategori_id: kategori,
   ad_tr: ad,
   ad_en: `${ad} EN`,
@@ -175,5 +176,23 @@ describe('site haritası: kaynaklar, şirket, yasal', () => {
     const b = siteHaritasiBolumleri('en')
     expect(b.map((x) => x.ad)).toEqual(['Resources', 'Company', 'Legal'])
     expect(b.flatMap((x) => x.baglantilar).every((l) => l.href?.startsWith('/en/'))).toBe(true)
+  })
+})
+
+describe('site haritası: seri sırası prototipin ağaç sırasıdır (URN-410, katalog.js agac -> tur(t).seri = dal.<tür>.aile)', () => {
+  // DB okuma sırası (sira, kod) prototipten FARKLI: Notus ve Vort Press başta, Punto Evo ES sonda; prototipte Punto Evo ES, Punto Evo, Vario, Vort Press, Notus.
+  const DB_SIRASI = ['vortice-notus', 'vortice-vort-press', 'vortice-vort-quadro', 'vortice-punto-ghost', 'vortice-vario', 'vortice-punto-evo', 'vortice-punto-evo-es', 'yeni-seri']
+  const PROTOTIP = ['Punto Evo ES', 'Punto Evo', 'Punto Ghost', 'Vario', 'Vort Press', 'Vort Quadro', 'Notus', 'Yeni Seri']
+  const ADLAR: Record<string, string> = {
+    'vortice-notus': 'Notus', 'vortice-vort-press': 'Vort Press', 'vortice-vort-quadro': 'Vort Quadro', 'vortice-punto-ghost': 'Punto Ghost', 'vortice-vario': 'Vario',
+    'vortice-punto-evo': 'Punto Evo', 'vortice-punto-evo-es': 'Punto Evo ES', 'yeni-seri': 'Yeni Seri',
+  }
+
+  it('eşit olmayan DB sırası seri bağlantılarının sırasını bozmaz; listede olmayan seri sonda', () => {
+    const girdi = DB_SIRASI.map((kod) => seri('banyo', ADLAR[kod] ?? kod, 1, '', null, kod))
+    const kopya = JSON.stringify(girdi)
+    const gruplar = siteHaritasiGruplari(AGAC, girdi, 'tr')
+    expect(gruplar[0]?.turler[0]?.seriler.map((s) => s.ad)).toEqual(PROTOTIP)
+    expect(JSON.stringify(girdi)).toBe(kopya)
   })
 })

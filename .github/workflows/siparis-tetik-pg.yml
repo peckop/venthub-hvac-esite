@@ -84,6 +84,9 @@ on:
       - 'scripts/db/geri-alma/20261225170000_rol_yazma_sertlestirme.geri-al.sql'
       - 'scripts/db/alt445-golge-sinama.sql'
       - 'src/__tests__/conformance/iade-numarasi-pg.test.ts'
+      - 'src/__tests__/conformance/guvenlik-m2-pg.test.ts'
+      - 'scripts/db/geri-alma/20261226120000_guvenlik_m2_satinalma_kiraci.geri-al.sql'
+      - 'supabase/baselines/2026-12-27_public_schema.sql'
       - 'scripts/db/geri-alma/20261225190000_iade_numarasi.geri-al.sql'
       - 'scripts/db/alt458-golge-sinama.sql'
       - 'supabase/baselines/2026-12-25_public_schema.sql'
@@ -122,6 +125,9 @@ on:
       - 'scripts/db/geri-alma/20261225170000_rol_yazma_sertlestirme.geri-al.sql'
       - 'scripts/db/alt445-golge-sinama.sql'
       - 'src/__tests__/conformance/iade-numarasi-pg.test.ts'
+      - 'src/__tests__/conformance/guvenlik-m2-pg.test.ts'
+      - 'scripts/db/geri-alma/20261226120000_guvenlik_m2_satinalma_kiraci.geri-al.sql'
+      - 'supabase/baselines/2026-12-27_public_schema.sql'
       - 'scripts/db/geri-alma/20261225190000_iade_numarasi.geri-al.sql'
       - 'scripts/db/alt458-golge-sinama.sql'
       - 'supabase/baselines/2026-12-25_public_schema.sql'
@@ -240,3 +246,8 @@ jobs:
       - name: Iade numarasi davranisi testi (zorunlu kip)
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run src/__tests__/conformance/iade-numarasi-pg.test.ts
+
+      # ALT-469 (M2): satinalma kiraci denetimi (gecerli kalem ekleme, yasak kolon 42501, UPDATE kapali, capraz kiracı kabul reddi + before-proof + geri alma; 2026-12-27 tabani).
+      - name: Satinalma kiraci denetimi (M2) davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/guvenlik-m2-pg.test.ts

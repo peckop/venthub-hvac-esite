@@ -340,7 +340,27 @@ describe('doğrudan git', () => {
     const tur = await aramaYap({ q: 'duct fans', sayfa: 1, dil: 'en' }, y)
     expect(tur.modeller.map((m) => m.ad).sort()).toEqual(['CA 100', 'VARIO 150/6” AR'])
     const isabet = await aramaYap({ q: 'VRT-12615', sayfa: 1, dil: 'en' }, y)
-    expect(isabet.modeller.map((m) => m.ad)).toEqual(['Vortice VORTICE VARIO 150/6” AR'])
+    expect(isabet.modeller.map((m) => m.ad)).toEqual(['Vortice VARIO 150/6” AR']) // markalı, ama marka bir kez (veride çift yazılı önek atılır)
+  })
+
+  it('URN-414: tür modelleri prototip sırasında: mekân seri sırası, sonra KARARLI "değerleri tam olanlar önce" (KT.modeller, katalog.js:372; "çatı fanı": ses değeri olmayan Slimroof ES en sonda)', async () => {
+    const agac = [kategori({ id: 'k-cati', kod: 'roof-fans', ad_tr: 'Çatı Fanları', ad_en: 'Roof Fans' })]
+    const aileler = [
+      aile({ id: 'a-sl', kategori_id: 'k-cati', kod: 'vortice-slimroof-es', ad_tr: 'Slimroof ES', ad_en: 'Slimroof ES' }),
+      aile({ id: 'a-tre', kategori_id: 'k-cati', kod: 'vortice-torrette-tr-e', ad_tr: 'Torrette TR-E', ad_en: 'Torrette TR-E' }),
+      aile({ id: 'a-rad', kategori_id: 'k-cati', kod: 'vortice-radon-range-roof', ad_tr: 'Radon Serisi', ad_en: 'Radon Range' }),
+    ]
+    const tam = { max_delivery_m3h: 1000, noise_level_db_a: 50 }
+    const eksik = { max_delivery_m3h: 460 }
+    const modeller: Record<string, KatalogModelOzet[]> = {
+      'a-sl': [model({ id: 's1', aile_id: 'a-sl', sku: 'SL-1', teknik: eksik }), model({ id: 's2', aile_id: 'a-sl', sku: 'SL-2', teknik: eksik })],
+      'a-tre': [model({ id: 't1', aile_id: 'a-tre', sku: 'TR-1', teknik: tam }), model({ id: 't2', aile_id: 'a-tre', sku: 'TR-2', teknik: eksik }), model({ id: 't3', aile_id: 'a-tre', sku: 'TR-3', teknik: tam })],
+      'a-rad': [model({ id: 'r1', aile_id: 'a-rad', sku: 'RD-1', teknik: tam })],
+    }
+    const y = yukleyiciler({ kategoriAgaci: vi.fn(async () => agac), yayindakiSeriler: vi.fn(async () => aileler), aileModelleri: vi.fn(async (id: string) => modeller[id] ?? []) })
+    const sonuc = await aramaYap({ q: 'Çatı Fanları', sayfa: 1, dil: 'tr' }, y)
+    // Dolu (debi+ses): TR-1, TR-3 (Torrette TR-E), RD-1 (Radon); sonra yarım doluluklar mekân sırasıyla: Slimroof SL-1, SL-2, Torrette TR-2.
+    expect(sonuc.modeller.map((m) => m.sku)).toEqual(['TR-1', 'TR-3', 'RD-1', 'SL-1', 'SL-2', 'TR-2'])
   })
 
   it('URN-374 + URN-403: tür bloğu ve isabet satırının seri sütunu aynı yazıcıdan gelir (kısa ad + kısa tekil tür); marka ayrı alanda olduğundan seri adında yok, ad başındaki marka atılır', async () => {
@@ -356,7 +376,8 @@ describe('doğrudan git', () => {
     // Kısa ad yok, uzun ad "Vortice …" ile başlıyor: marka ayrı alanda, satırdan atılır; kategori `duct-fans` → "In-Duct Fan".
     expect(tur.modeller.map((m) => m.seriAd)).toEqual(['Vort QBK HE Comfort · In-Duct Fan'])
     const isabet = await aramaYap({ q: 'VRT-45780', sayfa: 1, dil: 'en' }, y)
-    expect(isabet.modeller.map((m) => m.seriAd)).toEqual(['Vort QBK HE Comfort · In-Duct Fan'])
+    // İsabet satırı prototipte "kod · seri" ve seri markalı (konumAd, katalog.js:130; OPS 26 Aralık): tür bloğundaki "kısa ad · tür" yazımından ayrılır.
+    expect(isabet.modeller.map((m) => m.seriAd)).toEqual(['Vortice Vort QBK HE Comfort'])
   })
 
   it('URN-339 (prototip katalog.js:173): kök (grup) kategorisi Doğrudan git kartı olmaz; yalnız tür (dal). "hava perdesi", "air curtain", "fan" prototiple aynı: kart yok', async () => {
@@ -674,20 +695,43 @@ describe('model satırı değer sütunları ve motor (AR-21, AR-22)', () => {
   const TEKNIK = { max_delivery_m3h: 260, noise_level_db_a: 24.5, motor_type: 'EC', max_static_pressure_pa: 147 }
   const teknikli = (teknik: KatalogModelOzet['teknik']) => yukleyiciler({ aileModelleri: vi.fn(async (aileId: string) => (aileId === 'a-lineo' ? [{ ...LINEO_ILK, teknik }] : (MODELLER[aileId] ?? []))) })
 
-  it('debi ve ses `teknik` alanından, dilin yerelinde ve birimiyle; motor tipi ayrı alan', async () => {
-    const tr = await aramaYap({ q: 'VRT-17160', sayfa: 1, dil: 'tr' }, teknikli(TEKNIK))
-    expect(tr.modeller[0]?.degerler).toEqual([{ v: '260', birim: 'm³/h' }, { v: '24,5', birim: 'dB(A)' }])
-    expect(tr.modeller[0]?.motor).toBe('EC')
-    const en = await aramaYap({ q: 'VRT-17160', sayfa: 1, dil: 'en' }, teknikli(TEKNIK))
-    expect(en.modeller[0]?.degerler).toEqual([{ v: '260', birim: 'm³/h', ek: '(153 CFM)' }, { v: '24.5', birim: 'dB(A)' }]) // EN: ABD birimi parantezle (prototip ekBirim)
+  // Prototip iki hâl (OPS, Arama.dc.html:67-71): ürün TÜRÜ bulunduysa satırda debi + ses VAR (KT.modeller(t, ['debi','ses'])); model/seri ADI ya da kodu aranınca
+  // (R.model isabeti) `degerler: []`. Tür sorgusu "Kanal Fanları", isabet sorgusu SKU.
+  const turdeSatir = async (dil: 'tr' | 'en', teknik: KatalogModelOzet['teknik']) => {
+    const sonuc = await aramaYap({ q: dil === 'tr' ? 'Kanal Fanları' : 'Duct Fans', sayfa: 1, dil }, teknikli(teknik))
+    return sonuc.modeller.find((m) => m.sku === 'VRT-17160')
+  }
+
+  it('tür bloğu: debi ve ses `teknik` alanından, dilin yerelinde ve birimiyle; motor tipi ayrı alan', async () => {
+    const tr = await turdeSatir('tr', TEKNIK)
+    expect(tr?.degerler).toEqual([{ v: '260', birim: 'm³/h' }, { v: '24,5', birim: 'dB(A)' }])
+    expect(tr?.motor).toBe('EC')
+    const en = await turdeSatir('en', TEKNIK)
+    expect(en?.degerler).toEqual([{ v: '260', birim: 'm³/h', ek: '(153 CFM)' }, { v: '24.5', birim: 'dB(A)' }]) // EN: ABD birimi parantezle (prototip ekBirim)
   })
 
-  it('değeri olmayan sütunun v\'si null (satır "—" yazar, "0" yazılmaz); motor yoksa alan yok', async () => {
-    const sonuc = await aramaYap({ q: 'VRT-17160', sayfa: 1, dil: 'tr' }, teknikli({ max_delivery_m3h: 260 }))
-    expect(sonuc.modeller[0]?.degerler).toEqual([{ v: '260', birim: 'm³/h' }, { v: null }])
+  it('tür bloğu: değeri olmayan sütunun v\'si null (satır "—" yazar, "0" yazılmaz); motor yoksa alan yok', async () => {
+    const sonuc = await turdeSatir('tr', { max_delivery_m3h: 260 })
+    expect(sonuc?.degerler).toEqual([{ v: '260', birim: 'm³/h' }, { v: null }])
+    expect(sonuc).not.toHaveProperty('motor')
+    const bos = await turdeSatir('tr', {})
+    expect(bos?.degerler).toEqual([{ v: null }, { v: null }])
+  })
+
+  it('isabet satırı (model kodu ya da adı aranınca): değer ve motor yok, ad ve seri markalı (prototip R.model: degerler [], "Vortice Lineo 100" / "Vortice Lineo")', async () => {
+    const sonuc = await aramaYap({ q: 'VRT-17160', sayfa: 1, dil: 'tr' }, teknikli(TEKNIK))
+    expect(sonuc.modeller[0]?.degerler).toEqual([])
     expect(sonuc.modeller[0]).not.toHaveProperty('motor')
-    const bos = await aramaYap({ q: 'VRT-17160', sayfa: 1, dil: 'tr' }, teknikli({}))
-    expect(bos.modeller[0]?.degerler).toEqual([{ v: null }, { v: null }])
+    const agac = [kategori({ id: 'k-kanal', kod: 'duct-fans', ad_tr: 'Kanal Fanları', ad_en: 'Duct Fans' })]
+    const a = aile({ id: 'a-lineo', kategori_id: 'k-kanal', marka_id: 'mk', kod: 'lineo', ad_tr: 'Lineo', ad_en: 'Lineo' })
+    const markali = yukleyiciler({
+      kategoriAgaci: vi.fn(async () => agac),
+      yayindakiSeriler: vi.fn(async () => [a]),
+      aileModelleri: vi.fn(async () => [model({ id: 'm1', aile_id: 'a-lineo', sku: 'VRT-17144', ad_tr: 'Lineo 100', ad_en: 'Lineo 100' })]),
+      markalar: vi.fn(async () => [{ id: 'mk', ad: 'Vortice', slug: 'vortice' }] as KatalogMarka[]),
+    })
+    const isabet = await aramaYap({ q: 'VRT-17144', sayfa: 1, dil: 'tr' }, markali)
+    expect(isabet.modeller.map((m) => [m.ad, m.seriAd, m.degerler.length])).toEqual([['Vortice Lineo 100', 'Vortice Lineo', 0]])
   })
 
   it('aramaSutunlari: debi+ses varsa ikisi; yoksa kategorinin ilk ikisi; kategori bilinmiyorsa debi+ses', () => {

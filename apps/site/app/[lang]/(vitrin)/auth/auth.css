@@ -51,17 +51,17 @@
   min-height: var(--auth-cerceve-yuk);
   background-color: hsl(var(--primary-navy));
   color: hsl(var(--text-on-dark));
-  padding: 24px 22px;
+  padding: var(--bosluk-24) var(--bosluk-22);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--bosluk-16);
 }
 
 .vh-auth .auth-marka-ust {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--bosluk-6);
 }
 
 .vh-auth .auth-marka-logo {
@@ -85,7 +85,7 @@
 .vh-auth .auth-adimlar {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--bosluk-10);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -135,12 +135,12 @@
   font-size: 13px;
   color: hsl(var(--text-on-dark) / 0.8);
   border-top: 1px solid hsl(var(--text-on-dark) / 0.16);
-  padding-top: 10px;
+  padding-top: var(--bosluk-10);
 }
 
 .vh-auth .auth-alan {
   min-height: var(--auth-cerceve-yuk);
-  padding: 20px;
+  padding: var(--bosluk-20);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -171,7 +171,7 @@
 }
 
 .vh-auth .auth-form {
-  padding: 12px 16px 14px;
+  padding: var(--bosluk-12) var(--bosluk-16) var(--bosluk-14);
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -188,7 +188,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: var(--bosluk-6);
 }
 
 .vh-auth .auth-baslik {
@@ -284,7 +284,7 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--bosluk-8);
   padding-top: 7px;
   border-top: 1px solid hsl(var(--border-row));
   font-size: 13px;
@@ -315,8 +315,8 @@
 }
 
 .vh-auth .auth-kural-liste {
-  margin: 2px 0 0;
-  padding-left: 18px;
+  margin: var(--bosluk-2) 0 0;
+  padding-left: var(--bosluk-18);
 }
 
 .vh-auth .auth-kural-liste li[data-kural='eksik'] {
@@ -327,7 +327,7 @@
 .vh-auth .auth-ayrac {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--bosluk-8);
   font-size: 13px;
   color: hsl(var(--text-body));
 }
@@ -354,8 +354,8 @@
 .vh-auth .auth-secici {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, var(--auth-secici-gen)));
-  gap: 4px;
-  padding: 4px;
+  gap: var(--bosluk-4);
+  padding: var(--bosluk-4);
   width: 100%;
   align-self: flex-start;
   border-radius: var(--radius-dugme, 8px);
@@ -451,7 +451,7 @@
 
 /* GS-39: kayıt kartı iç boşluğu --bosluk-16. Kart iç dolgusu 20: prototipte kabul ölçümü alanlar ve düğme 398 geniş (440 - 2 çerçeve - 2×20; önce 28 dolgu, 382). */
 .vh-auth [data-tek='1'] .auth-form {
-  padding: 20px;
+  padding: var(--bosluk-20);
   gap: var(--bosluk-16);
 }
 
@@ -501,7 +501,7 @@
 
   .vh-auth .auth-marka {
     min-height: 0;
-    padding: 16px;
+    padding: var(--bosluk-16);
   }
 
   .vh-auth .auth-adimlar,
@@ -512,7 +512,7 @@
   .vh-auth .auth-alan {
     min-height: 0;
     align-items: flex-start;
-    padding: 16px;
+    padding: var(--bosluk-16);
   }
 
   /* STS-66 (kabul 23 Aralık, kayıt 375): prototipte kayıt kartı kabuğa tam (x16) ve alanlar 344, düğme 344×44; sitede alan 270 (alan dolgusu 16 + kart
@@ -539,4 +539,139 @@
     font-size: 18px;
     line-height: 20px;
   }
+}
+
+/* Hesap seçimi (ALT-471; prototip giris-kalip.css .pt-hesap-*, Giris.dc.html:31-32). Satır en az 44 yüksek, yazı en az 13; seçili satır lacivert
+   çerçeve ve açık petrol zemin, seçili satırın düğmesi dolu lacivert. Düğme bir gönderim düğmesidir (JS gerekmez); odak görünürdür. */
+.vh-auth .auth-hesap-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-6);
+}
+
+.vh-auth .auth-hesap-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vh-auth .auth-hesap-secenek {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bosluk-6);
+  min-width: 0;
+  min-height: var(--hedef-min, 44px);
+  padding: var(--bosluk-4) var(--bosluk-6);
+  border: 1px solid hsl(var(--border-row));
+  border-radius: 5px;
+  background-color: hsl(var(--surface-subtle));
+}
+
+.vh-auth .auth-hesap-secenek[data-aktif='1'] {
+  border-color: hsl(var(--primary-navy));
+  background-color: hsl(var(--p2-tint) / 0.55);
+}
+
+.vh-auth .auth-hesap-sol {
+  display: flex;
+  align-items: center;
+  gap: var(--bosluk-6);
+  min-width: 0;
+}
+
+.vh-auth .auth-hesap-ikon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background-color: hsl(var(--primary-navy));
+  color: hsl(var(--text-on-dark));
+}
+
+.vh-auth .auth-hesap-ikon[data-tur='kurumsal'],
+.vh-auth .auth-hesap-ikon[data-tur='bayi'] {
+  background-color: hsl(var(--accent-air-green));
+}
+
+.vh-auth .auth-hesap-ikon[data-tur='panel'] {
+  background-color: color-mix(in oklab, hsl(var(--accent-air-green)) 66%, hsl(var(--text-strong)));
+}
+
+.vh-auth .auth-hesap-metin {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vh-auth .auth-hesap-ad {
+  overflow: hidden;
+  font-size: var(--size-caption);
+  font-weight: 700;
+  color: hsl(var(--text-strong));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vh-auth .auth-hesap-alt {
+  overflow: hidden;
+  font-size: var(--size-caption);
+  color: hsl(var(--text-muted));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vh-auth .auth-kucuk-dugme {
+  position: relative;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 var(--bosluk-8);
+  border: 1px solid hsl(var(--border-control));
+  border-radius: 4px;
+  background-color: hsl(var(--surface-card));
+  color: hsl(var(--text-strong));
+  font-family: inherit;
+  font-size: var(--size-caption);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Basma alanı 44: düğme 28 çizilir, görünmez genişleme dokunma hedefini büyütür (prototip pt-kucuk-dugme::after). */
+.vh-auth .auth-kucuk-dugme::after {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+}
+
+.vh-auth .auth-kucuk-dugme[data-aktif='1'] {
+  border-color: hsl(var(--primary-navy));
+  background-color: hsl(var(--primary-navy));
+  color: hsl(var(--text-on-dark));
+}
+
+.vh-auth .auth-kucuk-dugme:focus-visible {
+  outline: 2px solid hsl(var(--primary-navy));
+  outline-offset: 2px;
+}
+
+/* Hesap seçimi kartı altı: "← E-postayı değiştir" (ALT-471; prototip Giris.dc.html hesap adımı alt satırı). Düz POST formu, düğme bağlantı görünümünde. */
+.vh-auth .auth-geri-dugme {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.vh-auth .auth-geri-dugme:focus-visible {
+  outline: 2px solid hsl(var(--primary-navy));
+  outline-offset: 2px;
 }

@@ -40,12 +40,15 @@ export type Hatalar = Record<string, AlanHatasi>
 
 const sayiMi = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
 
+/** `[sayı, birim]` biçimi: iki eleman, ilki sonlu sayı, ikincisi boş olmayan metin. Form ve içe aktarma yazımı AYNI koşulu kullanır. */
+export const sayiBirimMi = (ham: unknown): ham is readonly [number, string] => Array.isArray(ham) && ham.length === 2 && sayiMi(ham[0]) && typeof ham[1] === 'string' && ham[1].trim() !== ''
+
 export function teknikAlanlari(kart: UrunKarti | null): TeknikAlani[] {
   if (kart === null) return []
   return kart.teknik.map((s): TeknikAlani => {
     const ham = s.ham
     if (sayiMi(ham)) return { anahtar: s.anahtar, tur: 'sayi', birim: null }
-    if (Array.isArray(ham) && ham.length === 2 && sayiMi(ham[0]) && typeof ham[1] === 'string' && ham[1].trim() !== '') return { anahtar: s.anahtar, tur: 'sayi-birim', birim: ham[1].trim() }
+    if (sayiBirimMi(ham)) return { anahtar: s.anahtar, tur: 'sayi-birim', birim: ham[1].trim() }
     if (typeof ham === 'string' && ham.trim() !== '') return { anahtar: s.anahtar, tur: 'metin', birim: null }
     if (ham === true) return { anahtar: s.anahtar, tur: 'evet', birim: null }
     return { anahtar: s.anahtar, tur: 'salt', birim: null }

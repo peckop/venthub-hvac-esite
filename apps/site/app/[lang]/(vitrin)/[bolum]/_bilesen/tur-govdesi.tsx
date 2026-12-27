@@ -206,7 +206,8 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
       />
       {/* TR-21…29 (TSR-179): ürün türünde ağaç kayıtsız ziyaretçide AÇIK başlar (prototip `MobileTree yan` ilkDar vermez); grup sayfasıyla aynı kural (GR-20). */}
       {/* A6 (Tasarım 24 Aralık): SSS ile "Sırada ne var?" arası prototipte sayfa aralığı (--sayfa-ara); seri sayfasındaki gibi ağaç ve sıradaki adım tek sütunda. */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
+      {/* URN-410 (TSR-204): prototipte ağaç ile içerik sütunu satırı 4 px üst dolgulu; ağaç da başlıkla aynı y'de (1366: 228,8). Dolgu yalnız masaüstünde. */}
+      <div className="md:pt-bosluk-4" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
       <KategoriAgacli dil={dil} veri={agac} ilkDar={false} bolumAraligi="dar">
         <TurKapak ad={veri.ad} altSatir={altSatir} seriAlt={seriAlt} ozet={ozet} kapakFoto={veri.kapakFoto} dil={dsDil(dil)} metin={kapakMetin} />
         {veri.seriler.length === 0 ? null : (
@@ -244,6 +245,8 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
         )}
       </KategoriAgacli>
       {grup !== null && (oteki.length > 0 || grup.href !== undefined) ? (
+        /* URN-410: 1366'da SSS ↔ "Sırada ne var?" prototipte 64 (56 sayfa aralığı + 8); telefonda 56 (ölçüm 26 Aralık: 2556 ↔ 2570). */
+        <div className="md:mt-bosluk-8">
         <TurSirada
           baslik={m.siradaBaslik}
           durum={doldur(m.siradaDurum, { ad: veri.ad })}
@@ -253,6 +256,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           satirlar={oteki.flatMap((t) => (t.href === undefined ? [] : [{ ad: t.ad, alt: nModel(t.modelSayisi), href: t.href }]))}
           eylemler={grup.href === undefined || yaprak ? [] : [{ ad: doldur(m.siradaGrup, { grup: grup.ad }).replace(/\s*[→↑]\s*$/, ''), alt: m.siradaGrupAlt, href: grup.href }]}
         />
+        </div>
       ) : null}
       </div>
     </SayfaKabi>

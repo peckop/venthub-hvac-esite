@@ -31,6 +31,10 @@ describe('bagliCikisKirliMi (çıkış uyarısı kapsamı)', () => {
     expect(bagliCikisKirliMi(tikla('/tr/panel/talepler', {}, { target: '_blank' }), konum)).toBe(false)
     expect(bagliCikisKirliMi(tikla('/dosya.pdf', {}, { download: '' }), konum)).toBe(false)
   })
+  it('hedefi olmayan aynı kaynak bağlantısı (Siteyi gör /tr) uyarı gerektirir; target=_blank hâlâ muaf', () => {
+    expect(bagliCikisKirliMi(tikla('/tr'), konum)).toBe(true)
+    expect(bagliCikisKirliMi(tikla('/tr', {}, { target: '_blank' }), konum)).toBe(false)
+  })
   it('sayfa içi # bağlantısı ve başka kaynak uyarı vermez', () => {
     expect(bagliCikisKirliMi(tikla('#teknik'), konum)).toBe(false)
     expect(bagliCikisKirliMi(tikla('/tr/panel/urunler/ABC?a=1#x'), konum)).toBe(false)

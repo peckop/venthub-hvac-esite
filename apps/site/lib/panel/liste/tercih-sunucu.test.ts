@@ -65,13 +65,30 @@ describe('tercihler (D-1, LK-2, LK-13)', () => {
 
   it('sıra kaydı: kimlik listesi gidiş dönüş; bozuk JSON ve dizi olmayan değer null', () => {
     const d = depo()
-    siraKaydiYaz(d, 'urun', ['a', 'b'])
-    expect(siraKaydiOku(d, 'urun')).toEqual(['a', 'b'])
-    expect(siraKaydiOku(depo({ [siraKaydiAnahtari('x')]: '{bozuk' }), 'x')).toBeNull()
-    expect(siraKaydiOku(depo({ [siraKaydiAnahtari('x')]: '{"a":1}' }), 'x')).toBeNull()
-    expect(siraKaydiOku(depo({ [siraKaydiAnahtari('x')]: '[1,2]' }), 'x')).toBeNull()
-    expect(siraKaydiOku(bozuk, 'x')).toBeNull()
-    expect(() => siraKaydiYaz(bozuk, 'x', ['a'])).not.toThrow()
+    siraKaydiYaz(d, 'urun', ['a', 'b'], 'k.u')
+    expect(siraKaydiOku(d, 'urun', 'k.u')).toEqual(['a', 'b'])
+    expect(siraKaydiOku(depo({ [siraKaydiAnahtari('x', 'k.u')]: '{bozuk' }), 'x', 'k.u')).toBeNull()
+    expect(siraKaydiOku(depo({ [siraKaydiAnahtari('x', 'k.u')]: '{"a":1}' }), 'x', 'k.u')).toBeNull()
+    expect(siraKaydiOku(depo({ [siraKaydiAnahtari('x', 'k.u')]: '[1,2]' }), 'x', 'k.u')).toBeNull()
+    expect(siraKaydiOku(bozuk, 'x', 'k.u')).toBeNull()
+    expect(() => siraKaydiYaz(bozuk, 'x', ['a'], 'k.u')).not.toThrow()
+  })
+
+  it('kapsam (TSR-299): kapsamsız sıra kaydı yazılmaz ve okunmaz; başka kapsamın kaydı görünmez; görünüş anahtarı kapsamlanır', () => {
+    const d = depo()
+    siraKaydiYaz(d, 'urun', ['a'], null)
+    expect(d.veri).toEqual({})
+    siraKaydiYaz(d, 'urun', ['a'], 'k1.u1')
+    expect(siraKaydiOku(d, 'urun', null)).toBeNull()
+    // Eski (kapsamsız) anahtarda kalmış kayıt da kapsam yokken okunmaz.
+    expect(siraKaydiOku(depo({ [siraKaydiAnahtari('urun')]: '["a"]' }), 'urun', null)).toBeNull()
+    expect(siraKaydiOku(d, 'urun', 'k1.u2')).toBeNull()
+    expect(siraKaydiOku(d, 'urun', 'k1.u1')).toEqual(['a'])
+    expect(gorunumAnahtari('talepler', 'k1.u1')).toBe('vh-liste-gor-talepler@k1.u1')
+    expect(siraKaydiAnahtari('cari', 'k1.u1')).toBe('vh-liste-sira-cari@k1.u1')
+    gorunumYaz(d, 'talepler', 'kart', 'k1.u1')
+    expect(gorunumOku(d, 'talepler', 'k1.u2')).toBe('tablo')
+    expect(gorunumOku(d, 'talepler', 'k1.u1')).toBe('kart')
   })
 })
 

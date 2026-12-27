@@ -16,14 +16,22 @@ export const PROFIL_OKUNAN_KOLONLAR = ['full_name'] as const
 
 const SECIM = secim(PROFIL_OKUNAN_KOLONLAR)
 
-/** Oturumdaki kullanıcının profil adı; satır ya da ad yoksa `ad` null (hata değil). */
-export async function profilAdiniOku(supabase: SupabaseClient<Database>): Promise<HesapSonucu<{ ad: string | null }>> {
-  const oturum = await oturumKullanicisi(supabase)
-  if (oturum.tur === 'hata') return oturum
+/**
+ * Kimliği ÇAĞIRANIN çözdüğü oturumdan gelen kullanıcının profil adı (STS-146): oturumu zaten çözmüş çağıran (panel düzeni) ikinci bir `getUser`
+ * turu yemesin. `kullaniciId` oturumdan gelmelidir (kullanıcı girdisi değil); RLS yine asıl kapıdır. Satır ya da ad yoksa `ad` null (hata değil).
+ */
+export async function profilAdiniKimlikleOku(supabase: SupabaseClient<Database>, kullaniciId: string): Promise<HesapSonucu<{ ad: string | null }>> {
   const yanit = await sorgula<{ full_name: string | null }>(
-    supabase.from('user_profiles').select(SECIM).eq('id', oturum.kullaniciId).maybeSingle(),
+    supabase.from('user_profiles').select(SECIM).eq('id', kullaniciId).maybeSingle(),
   )
   if (yanit.tur === 'hata') return yanit
   const ad = yanit.data?.full_name?.trim() ?? ''
   return { tur: 'tamam', ad: ad === '' ? null : ad }
+}
+
+/** Oturumdaki kullanıcının profil adı; satır ya da ad yoksa `ad` null (hata değil). */
+export async function profilAdiniOku(supabase: SupabaseClient<Database>): Promise<HesapSonucu<{ ad: string | null }>> {
+  const oturum = await oturumKullanicisi(supabase)
+  if (oturum.tur === 'hata') return oturum
+  return profilAdiniKimlikleOku(supabase, oturum.kullaniciId)
 }

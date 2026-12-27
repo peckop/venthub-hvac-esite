@@ -166,7 +166,7 @@ export const trEk = {
   'bk.k-fiyatlar-m': 'Fiyat listesini yükleyin; ürünler fiyatlarıyla açılır.',
   'bk.k-fiyatlar-d': 'Fiyatlara git',
   // Panel ortak liste kalıbı (TSR-258; components/panel/liste/metin.ts): sahibi Tasarım, anahtarlar şerit gereği burada.
-  'liste.excel': 'Excel indir',
+  'liste.excel': 'Listeyi Excel\'e indir (.xlsx)',
   'liste.excel-secili': 'Excel (seçili)',
   'liste.ozet-tablo': 'Özet tablo',
   'liste.ozet-sutun': 'Sütun',
@@ -177,6 +177,10 @@ export const trEk = {
   'liste.okunamadi': 'Liste okunamadı.',
   'liste.yetkisiz': 'Bu listeyi görme yetkiniz yok.',
   'liste.toplu-kismen': 'Başarılı {ok}, hatalı {hata}.',
+  'liste.indir-iz-yazilamadi': 'Dışa aktarma kaydı yazılamadığı için dosya verilmedi.',
+  // "Görünümü kaydet" düğmesi ipucu: arama metni kalıcı kayda girmediği için (TSR-299) "arama" sözü çıkarıldı; prototipin eski ipucu (`lt.gorunum-kaydet-alt`) arama söylüyordu.
+  'liste.gorunum-kaydet-ipucu': 'O anki süzgeci ve sütun düzenini adla kaydeder (arama metni kaydedilmez)',
+  'liste.indir-yapilamadi': 'Dosya hazırlanamadı.',
   // Hakkımızda yeni yazı (TSR-194, Recep kararı 22 Aralık): prototipten BİLİNÇLİ fark; metinler prototip sözlüğünde yok.
   'hak.giris': 'VentHub, havalandırma ve iklimlendirme ürünlerini tek yerde toplayan yeni bir sitedir. Aradığınız ürünü bulmanız, teknik değerlerini görmeniz ve teklif istemeniz için hazırlandı.',
   'hak.bulursunuz-b': 'Ne bulursunuz?',
@@ -193,7 +197,6 @@ export const trEk = {
   'teklifOnay.kalem-1': '1 kalem',
   'teklifOnay.gonderim-kapali': 'Gönderim henüz açık değil',
   // Kabul kanıtı (STS-61): kayıtlı tutar KDV HARİÇ toplamdır; sürüm uyuşmazlığı ve satıcı teyidi bekleyen kabul.
-  'teklifOnay.kdv-haric-toplam': 'Kabul edeceğiniz tutar: {tutar} (KDV hariç toplam).',
   'teklifOnay.surum-degisti': 'Teklif siz incelerken güncellendi. Güncel KDV hariç toplam: {tutar}. Lütfen sayfayı yenileyip yeniden inceleyin.',
   'teklifOnay.kabul-beklemede': 'Onayınız alındı. Tutar için satıcı teyidi gerekiyor; teklif teyide kadar kabul edilmiş sayılmaz ve size e-postayla bildirilir.',
   // DS `SecimKaydi` (TSR-119) üç yeni siteye özgü anahtarı: seçim yöntemi "yalnız debi", hüküm "fazla büyük" (r > 1,3) ve "kesişim yok". Prototipte karşılığı yok.
@@ -455,6 +458,22 @@ export const trEk = {
   'ia.uy-teknik-sayi': '{s}. satır ({k}): {ad} sayı değil, bu değer atlandı',
   'ia.uy-teknik-secim': '{s}. satır ({k}): {ad} için "{d}" izin verilen değerlerden biri değil, bu değer atlandı',
   'ia.uy-yazilmayan': 'Bu sütun henüz yazılmıyor: dosyadaki "{ad}" değerleri uygulanmaz.',
+  // Dilim B (URN-409): yazma sonucu
+  'ia.yh-var': 'Bu model kodu başka bir üründe kullanılıyor; satır eklenmedi.',
+  'ia.yh-dogrulama': 'Sunucu satırı kabul etmedi (ad ya da değerler geçersiz).',
+  'ia.yh-eski': 'Ürün siz okuduktan sonra değişti; satır yazılmadı. Dosyayı yeniden yükleyin.',
+  'ia.yh-yok': 'Güncellenecek ürün bulunamadı.',
+  'ia.yh-yetkisiz': 'Bu ürünü yazma yetkiniz yok.',
+  'ia.yh-kayit': 'Satır kaydedilemedi.',
+  'ia.yh-ag': 'Sonuç doğrulanamadı; satır yazılmış olabilir. Dosyayı yeniden yükleyip tekrar deneyin.',
+  'ia.yh-yeni-seri': 'Yeni seri henüz oluşturulamıyor; seriyi önce katalogda açın.',
+  'ia.yh-yazilmadi': 'Aktarım durduğu için bu satır yazılmadı.',
+  'ia.yh-arsiv': 'Ürün arşivde; durumu değiştirilmedi.',
+  'ia.yazim-kismi': '{y} yeni eklendi, {g} güncellendi; {h} satır yazılamadı.',
+  'ia.yazim-teknik': '{n} teknik değer yazılmadı: yeni eklenen üründe teknik değer yazılmaz, var olan üründe de kartta olmayan alan yazılamaz.',
+  'ia.yazim-yayin': '{n} yeni ürün taslak olarak eklendi; yayına almak için ürün kartından yayınlayın.',
+  'ia.yazim-arsiv': '{n} ürün arşivde olduğu için durumu değiştirilmedi; diğer alanları yazıldı.',
+  'pu.h-uzun': 'bir değer çok uzun (sınırlar: kod 100, ad 200, teknik metin 500 karakter)',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -571,7 +590,7 @@ export const enEk = {
   'bk.k-fiyatlar': 'From a price list',
   'bk.k-fiyatlar-m': 'Load a price list; products open with their prices.',
   'bk.k-fiyatlar-d': 'Go to prices',
-  'liste.excel': 'Download Excel',
+  'liste.excel': 'Download the list as Excel (.xlsx)',
   'liste.excel-secili': 'Excel (selected)',
   'liste.ozet-tablo': 'Summary table',
   'liste.ozet-sutun': 'Column',
@@ -582,6 +601,9 @@ export const enEk = {
   'liste.okunamadi': 'The list could not be read.',
   'liste.yetkisiz': 'You do not have access to this list.',
   'liste.toplu-kismen': 'Succeeded {ok}, failed {hata}.',
+  'liste.indir-iz-yazilamadi': 'The file was not provided because the export could not be logged.',
+  'liste.gorunum-kaydet-ipucu': 'Saves the current filters and column layout under a name (the search text is not saved)',
+  'liste.indir-yapilamadi': 'The file could not be prepared.',
   'hak.giris': 'VentHub is a new site that brings ventilation and air-conditioning products together in one place. It is built so that you can find the product you are looking for, see its technical values and request a quote.',
   'hak.bulursunuz-b': 'What will you find?',
   'hak.bulursunuz-m': 'Fans, heat recovery units, air curtains and their accessories are arranged by brand, type and place of use. Product pages show technical values, dimensions and, where available, manufacturer documents.',
@@ -595,7 +617,6 @@ export const enEk = {
   'teklifOnay.satis-sorumlusu': 'Sales representative',
   'teklifOnay.kalem-1': '1 item',
   'teklifOnay.gonderim-kapali': 'Sending is not open yet',
-  'teklifOnay.kdv-haric-toplam': 'Amount you are accepting: {tutar} (total excluding VAT).',
   'teklifOnay.surum-degisti': 'The quotation was updated while you were reviewing it. Current total excluding VAT: {tutar}. Please refresh the page and review it again.',
   'teklifOnay.kabul-beklemede': 'Your approval has been received. The amount needs seller confirmation; the quotation is not treated as accepted until then, and we will notify you by email.',
   'secim.yontem-debi': 'Airflow only',
@@ -839,4 +860,20 @@ export const enEk = {
   'ia.uy-teknik-sayi': 'Row {s} ({k}): {ad} is not a number, this value was skipped',
   'ia.uy-teknik-secim': 'Row {s} ({k}): "{d}" is not an allowed value for {ad}, this value was skipped',
   'ia.uy-yazilmayan': 'This column is not written yet: the "{ad}" values in the file are not applied.',
+  // Slice B (URN-409): write result
+  'ia.yh-var': 'This model code is already used by another product; the row was not added.',
+  'ia.yh-dogrulama': 'The server did not accept the row (invalid name or values).',
+  'ia.yh-eski': 'The product changed after you read it; the row was not written. Upload the file again.',
+  'ia.yh-yok': 'The product to update was not found.',
+  'ia.yh-yetkisiz': 'You are not allowed to write this product.',
+  'ia.yh-kayit': 'The row could not be saved.',
+  'ia.yh-ag': 'The result could not be confirmed; the row may have been written. Upload the file again and retry.',
+  'ia.yh-yeni-seri': 'New series cannot be created yet; create the series in the catalog first.',
+  'ia.yh-yazilmadi': 'The import stopped, so this row was not written.',
+  'ia.yh-arsiv': 'The product is archived; its status was not changed.',
+  'ia.yazim-kismi': '{y} added, {g} updated; {h} rows could not be written.',
+  'ia.yazim-teknik': '{n} technical values were not written: technical values are not written for newly added products, and fields missing from an existing product card cannot be written.',
+  'ia.yazim-yayin': '{n} new products were added as drafts; publish them from the product card.',
+  'ia.yazim-arsiv': '{n} archived products kept their status; their other fields were written.',
+  'pu.h-uzun': 'a value is too long (limits: code 100, name 200, technical text 500 characters)',
 } as const satisfies Readonly<Record<string, string>>

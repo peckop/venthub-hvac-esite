@@ -83,6 +83,8 @@ export interface HesapSayfasiProps {
   izinEylemleri?: IzinEylemleri
   /** İade talebi eylemi (sunucu eylemi); yoksa "İade başlat" gönderemez ve "henüz açık değil" der (ALT-409). */
   iadeEylemleri?: IadeEylemleri
+  /** "Yönetim paneli" satırının adresi; yalnız panel yetkisi olana sunucuda verilir (menüye iner), yoksa satır hiç çizilmez. */
+  yonetimHref?: string | null
 }
 
 /** İade ve servis ekranının sunucu eylemleri. Servis talebi yoktur (kaynak açılana dek servis formu gönderilmez). */
@@ -131,6 +133,7 @@ export function HesapSayfasi({
   faturaEylemleri,
   izinEylemleri,
   iadeEylemleri,
+  yonetimHref = null,
 }: HesapSayfasiProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
 
@@ -203,6 +206,7 @@ export function HesapSayfasi({
           eposta={kullanici.eposta}
           sayilar={{ talepler: talepSayisi, iadeServis: iadeOzet === null ? null : iadeOzet.toplam, siparisler: siparisSayisi, adresler: adresSayisi }}
           cikisHref={cikisHref}
+          yonetimHref={yonetimHref}
         />
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-block)' }}>
           {cikisKutusu(true)}

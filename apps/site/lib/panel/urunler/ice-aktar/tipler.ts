@@ -34,7 +34,7 @@ export interface HamSatir {
 }
 
 /** Tek satırın ilk hatası (F1). Sıra `SATIR_HATA_SIRASI`. */
-export type SatirHatasi = 'kod-yok' | 'kod-tekrar' | 'para' | 'kdv' | 'sitede' | 'fiyat' | 'ad-yok' | 'seri-yok' | 'tur'
+export type SatirHatasi = 'kod-yok' | 'kod-tekrar' | 'para' | 'kdv' | 'sitede' | 'fiyat' | 'uzun' | 'ad-yok' | 'seri-yok' | 'tur'
 
 export type ParaBirimi = 'TRY' | 'USD' | 'EUR'
 export type KdvKipi = 'dahil' | 'haric'

@@ -7,12 +7,12 @@ import { LISTE_ANAHTARLARI, LISTE_ONEKLERI } from '@/components/panel/liste/meti
  */
 export const URUN_ANAHTARLARI = [
   // başlık, sütunlar, süzgeç
-  'pu.baslik', 'pn.urunler', 'pu.model', 'pu.seri', 'pu.tur', 'pu.durum', 'pu.c-marka', 'pu.c-fiyat-kd', 'pu.c-fiyat-kisa', 'pu.c-stok',
+  'pu.baslik', 'pn.anasayfa', 'pn.geri', 'pn.urunler', 'pu.model', 'pu.seri', 'pu.tur', 'pu.durum', 'pu.c-marka', 'pu.c-fiyat-kd', 'pu.c-fiyat-kisa', 'pu.c-stok',
   'tu.c-birim', 'lc.barkod', 'st.c-kritik', 'lc.kdv', 'lc.teslim-gun', 'pu.marka', 'pu.grup', 'pu.f-fiyat', 'pu.f-stok', 'pu.seviye',
   // rozetler, durum adları
   'pu.fotosuz', 't.yalniz-teklif', 'pu.d-gorunur', 'pu.d-gizli', 'pu.d-arsiv', 'pu.sitede',
   // arama, boş hâl
-  'pu.ara-model', 'pu.temizle', 'pu.bos',
+  'pu.ara-model', 't.ara-2', 'pu.temizle', 'pu.bos',
   // bakış ve eylemler
   'pk.fiyat', 'pk.stok', 'pu.teklife', 'pn.ac', 'pu.ekle', 'pu.ice', 'pu.disa', 'pu.sitede-gizle', 'pu.sitede-goster',
   // kalıbın sol blokları (Grupla, Özet tablo, İndir)

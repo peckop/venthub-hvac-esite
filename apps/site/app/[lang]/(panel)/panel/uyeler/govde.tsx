@@ -34,7 +34,12 @@ export function UyelerGovdesi({ supabase, lang, suzgec, rolEylemi, taban = PANEL
     // Ortak liste sayfası kalıbı (TSR-277/278): H1 + alt yazı + yan boşluk 24 `ListeSayfasi`, kısa hap süzgeç `ListeSuzgecSatiri`, kart yığını `ListeKartlari`.
     // "Personel ve roller" başlık satırından çıktı: eski başlık bloğu (başlık + alt yazı + düğme tek flex satırı) kalıbın PageTitle'ından farklıydı (sitede 120,7 px, prototipte 91 px);
     // prototipte (PanelSite.dc.html:15) düğme süzgeçle aynı satırda sağdadır, başlık bloğunda yalnız başlık ve alt yazı kalır.
-    <ListeSayfasi baslik={metin['pn.site-kullanicilar']} alt={metin['sy.alt-uye']}>
+    <ListeSayfasi
+      depoKapsami={null}
+      // Ana sayfa kırıntısı (masaüstü) ve telefon geri oku: ortak kalıp `kirinti` yuvası (ALT-476; Ürünler ve Talepler ile aynı bağlama).
+      kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
+      baslik={metin['pn.site-kullanicilar']} alt={metin['sy.alt-uye']}
+    >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
         <UyelerVerisi taban={taban} supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} rolEylemi={rolEylemi} personelAdresi={personelAdresi} />

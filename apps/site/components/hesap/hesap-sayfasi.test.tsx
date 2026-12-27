@@ -128,6 +128,18 @@ describe('HesapSayfasi · kabuk', () => {
     expect(within(aside).getByText('ayse@example.com')).toBeTruthy()
   })
 
+  it('HT-2 (tek baş harf kuralı, STS-143): üç kelimede ilk ve SON kelimenin harfi, tek kelimede ilk iki harf', () => {
+    const rozet = (ad: string): string => {
+      const { unmount } = render(<HesapSayfasi {...props({ kullanici: { ad, eposta: 'ayse@example.com' } })} />)
+      const aside = document.querySelector('[data-hesap-kimlik]') as HTMLElement
+      const harf = aside.querySelector('[aria-hidden="true"]')?.textContent ?? ''
+      unmount()
+      return harf
+    }
+    expect(rozet('Ayşe Nur Kaya')).toBe('AK')
+    expect(rozet('Ayşe')).toBe('AY')
+  })
+
   it('HT-2: ad yoksa kimlik kartında e-posta yazılır ve harf rozeti e-postanın ilk harfidir (ad satırı çizilmez)', () => {
     render(<HesapSayfasi {...props()} />)
     const aside = document.querySelector('[data-hesap-kimlik]') as HTMLElement
@@ -170,6 +182,37 @@ describe('HesapSayfasi · kabuk', () => {
     expect(form.getAttribute('method')?.toLowerCase()).toBe('post')
     expect(form.getAttribute('action')).toBe('/auth/signout')
     expect(dugme.getAttribute('type')).toBe('submit')
+  })
+
+  it('Yönetim paneli (STS-142): adres verilince Bilgilerim\'in hemen altında, aynı sekmede açılan düz bağlantıdır (target yok)', () => {
+    render(<HesapSayfasi {...props({ yonetimHref: '/tr/panel' })} />)
+    const menu = screen.getByRole('navigation', { name: T('hs.menu') })
+    const yonetim = within(menu).getByRole('link', { name: T('hs.yonetim-paneli') })
+    expect(T('hs.yonetim-paneli')).toBe('Yönetim paneli')
+    expect(yonetim.getAttribute('href')).toBe('/tr/panel')
+    expect(yonetim.hasAttribute('target')).toBe(false)
+    expect(yonetim.hasAttribute('rel')).toBe(false)
+    const baglantilar = within(menu).getAllByRole('link')
+    const bilgilerim = within(menu).getByRole('link', { name: new RegExp(T('hs.bilgilerim')) })
+    expect(baglantilar[baglantilar.indexOf(bilgilerim) + 1]).toBe(yonetim)
+    expect(baglantilar[baglantilar.length - 1]).toBe(yonetim)
+    expect(yonetim.hasAttribute('aria-current')).toBe(false)
+  })
+
+  it('Yönetim paneli (STS-142): adres yoksa ya da null ise satır DOM\'da hiç yoktur (müşteri)', () => {
+    for (const ek of [{}, { yonetimHref: null }] as const) {
+      const { unmount, container } = render(<HesapSayfasi {...props(ek)} />)
+      expect(screen.queryByText(T('hs.yonetim-paneli'))).toBeNull()
+      expect(container.querySelector('[data-hesap-yonetim]')).toBeNull()
+      expect(container.innerHTML).not.toContain('/panel')
+      unmount()
+    }
+  })
+
+  it('Yönetim paneli (STS-142): EN etiketi "Admin panel"', () => {
+    const en = hesapMetniDilden('en')
+    render(<HesapSayfasi {...props({ metin: en, dil: 'en', yonetimHref: '/en/panel' })} />)
+    expect(screen.getByRole('link', { name: 'Admin panel' }).getAttribute('href')).toBe('/en/panel')
   })
 
   it('HT-4: ?cikis=hata uyarı, ?cikis=giris bilgi iletisi gösterir; yoksa ileti yok', () => {

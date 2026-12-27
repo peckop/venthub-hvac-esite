@@ -59,6 +59,32 @@ export function oturumCerezAdlari(cerezler: readonly CerezOgesi[], anahtar: stri
   return cerezler.filter((c) => c.name === anahtar || (c.name.startsWith(`${anahtar}.`) && /^\d+$/.test(c.name.slice(anahtar.length + 1)))).map((c) => c.name)
 }
 
+/**
+ * Girişten ÖNCE var olan oturum çerezlerinden silinecekler (oturum sabitleme savunması). SDK yalnız DEĞİŞEN parçayı yazar; yazılmayan her
+ * çerezi silmek, yeni oturum 3+ parçalıyken değeri değişmeyen ORTA parçayı da silip oturumu bozardı. Yeni oturumun biçimi yazılanlardan
+ * okunur: tek çerez yazıldıysa eski `.N` parçalarının hepsi, parçalar yazıldıysa eski tek çerez ve yazılan en büyük numaranın ÖTESİNDEKİ
+ * parçalar silinir; numarası içeride kalıp yazılmayan parça yeni oturumun değişmeyen parçasıdır ve KALIR. Hiç oturum çerezi
+ * yazılmadıysa (beklenmez) eskilerin hepsi silinir.
+ * Bilinen sınır (güvenlik incelemesi): yeni oturumun gerçek parça sayısı bilinmez, yazılan en büyük numara esas alınır; DEĞİŞMEYEN parça en sonda
+ * ise (`.2` aynı, yalnız `.0`/`.1` yazıldı) o parça silinir ve oturum yarım kalır. Güvenli yöne kırılır (kullanıcı yeniden girer), olasılığı düşüktür.
+ */
+export function eskiOturumCerezleri(mevcutAdlar: readonly string[], yazilanAdlar: ReadonlySet<string>, anahtar: string): string[] {
+  const numara = (ad: string): number | null => (ad.startsWith(`${anahtar}.`) && /^\d+$/.test(ad.slice(anahtar.length + 1)) ? Number(ad.slice(anahtar.length + 1)) : null)
+  const yazilanNumaralar = [...yazilanAdlar].flatMap((ad) => {
+    const n = numara(ad)
+    return n === null ? [] : [n]
+  })
+  const tekYazildi = yazilanAdlar.has(anahtar)
+  if (!tekYazildi && yazilanNumaralar.length === 0) return mevcutAdlar.filter((ad) => !yazilanAdlar.has(ad))
+  const enBuyuk = Math.max(...yazilanNumaralar, -1)
+  return mevcutAdlar.filter((ad) => {
+    if (yazilanAdlar.has(ad)) return false
+    if (ad === anahtar) return true
+    const n = numara(ad)
+    return n !== null && (tekYazildi || n > enBuyuk)
+  })
+}
+
 /** `.0`, `.1`... parçalarını sırayla birleştirir; tek parça (parçasız) çerez de okunur. Eksik parça ⇒ `null` (yarım oturum okunmaz). */
 function cerezDegeriniTopla(cerezler: readonly CerezOgesi[], anahtar: string): string | null {
   const bul = (ad: string) => cerezler.find((c) => c.name === ad)?.value

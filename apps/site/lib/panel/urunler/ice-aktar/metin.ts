@@ -1,4 +1,5 @@
 import type { DosyaRedSebebi, SatirHatasi, Uyari } from './tipler'
+import type { YazimHatasi } from './yaz-tipleri'
 
 /**
  * Kutunun görünen metni sözlükten gelir (kural 7: `apps/site/i18n/sozluk/{tr,en,site-ek}.ts`). Bu dosya metin TAŞIMAZ; yalnız
@@ -24,6 +25,11 @@ export const ICE_AKTAR_ANAHTAR = {
   hataIndir: 'ia.hata-indir',
   hdSatir: 'ia.hd-satir',
   hdHata: 'ia.hd-hata',
+  bitti: 'pu.ak-bitti',
+  yazimKismi: 'ia.yazim-kismi',
+  yazimTeknik: 'ia.yazim-teknik',
+  yazimYayin: 'ia.yazim-yayin',
+  yazimArsiv: 'ia.yazim-arsiv',
 } as const
 
 export const SATIR_HATA_ANAHTARI: Readonly<Record<SatirHatasi, string>> = {
@@ -33,9 +39,24 @@ export const SATIR_HATA_ANAHTARI: Readonly<Record<SatirHatasi, string>> = {
   kdv: 'pu.h-kdv',
   sitede: 'pu.h-sitede',
   fiyat: 'pu.h-fiyat',
+  uzun: 'pu.h-uzun',
   'ad-yok': 'pu.h-ad-yok',
   'seri-yok': 'pu.h-seri-yok',
   tur: 'pu.h-tur',
+}
+
+/** Dilim B (URN-409): sunucunun reddettiği ya da hiç denenmeyen satırın görünür sebebi (hata dosyasıyla aynı biçime iner). */
+export const YAZIM_HATA_ANAHTARI: Readonly<Record<YazimHatasi, string>> = {
+  var: 'ia.yh-var',
+  dogrulama: 'ia.yh-dogrulama',
+  eski: 'ia.yh-eski',
+  yok: 'ia.yh-yok',
+  yetkisiz: 'ia.yh-yetkisiz',
+  kayit: 'ia.yh-kayit',
+  ag: 'ia.yh-ag',
+  'yeni-seri': 'ia.yh-yeni-seri',
+  yazilmadi: 'ia.yh-yazilmadi',
+  arsiv: 'ia.yh-arsiv',
 }
 
 export const DOSYA_RED_ANAHTARI: Readonly<Record<DosyaRedSebebi, string>> = {
@@ -60,6 +81,7 @@ export const UYARI_ANAHTARI: Readonly<Record<Uyari['tur'], string>> = {
 export const TUM_ANAHTARLAR: readonly string[] = [
   ...Object.values(ICE_AKTAR_ANAHTAR),
   ...Object.values(SATIR_HATA_ANAHTARI),
+  ...Object.values(YAZIM_HATA_ANAHTARI),
   ...Object.values(DOSYA_RED_ANAHTARI),
   ...Object.values(UYARI_ANAHTARI),
 ]

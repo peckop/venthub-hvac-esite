@@ -36,6 +36,8 @@ export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>
   'site-kuponlar': 'kuponlar',
   'site-iadeler': 'iadeler',
   kullanicilar: 'kullanicilar',
+  // Ayarlar şeridinin ilk satırı Firma bilgileri (TSR-256; TSR-285 düzeltme: şerit menüsü kimlikli satır taşır, `ayarAdresi(dil, 'firma')` ile aynı adres).
+  firma: 'ayarlar/firma',
   'site-satis': 'ayarlar/odeme-kargo',
   'site-yasal': 'ayarlar/yasal',
   'site-bilgi': 'ayarlar/site-bilgileri',
@@ -109,6 +111,7 @@ export const OLCUM_SAYFALARI: ReadonlySet<PlanSayfaKimligi> = new Set<PlanSayfaK
   'site-kuponlar',
   'site-iadeler',
   'kullanicilar',
+  'firma',
   'site-satis',
   'site-yasal',
   'site-bilgi',

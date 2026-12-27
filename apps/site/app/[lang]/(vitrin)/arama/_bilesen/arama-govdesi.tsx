@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { Button } from '@/components/ds/button/Button'
 import { guvenliAdres } from '@/components/ds/listing/guvenliAdres'
 import { SeriesCard } from '@/components/ds/listing/SeriesCard'
+import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { MedyaImg } from '@/components/ds/photo/MedyaImg'
 import { Chip } from '@/components/ds/surface/Chip'
 import { sozluk } from '@/i18n'
@@ -30,8 +32,8 @@ const BOLUM_DAR: CSSProperties = { ...BOLUM, gap: 'var(--bosluk-10)' }
 const ARAMA_SUTUNU: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)', minWidth: 0 }
 /** AR-15: başlık bloğu (kırıntı + h1 + sayaç + notlar) 760 px'le sınırlı, öğeler 8 px aralıkla (prototip `Arama.dc.html:17`). */
 const BASLIK_BLOGU: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', maxWidth: 760 }
-/** AR-15: sonuç sayacı prototipte satır yüksekliği normal (21 px), `PageTitle` altı 24,8 px değil. */
-const SAYAC: CSSProperties = { fontSize: 'var(--size-body)', lineHeight: 'normal', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }
+/** AR-15: sonuç sayacı prototipte `line-height:1.5` (16 px'te 24 px; URN-414 yayın ölçümü, önceki "normal" 20,9 px verdi). */
+const SAYAC: CSSProperties = { fontSize: 'var(--size-body)', lineHeight: 1.5, color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }
 /** AR-18/19: model satırları bordürlü tek kapsayıcıda bitişik durur (köşe 16, satırlar arası boşluk yok; prototip `Arama.dc.html:21`). */
 const MODEL_KAPSAYICISI: CSSProperties = {
   ...{ listStyle: 'none', margin: 0, padding: 0 },
@@ -42,10 +44,10 @@ const MODEL_KAPSAYICISI: CSSProperties = {
   border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
   overflow: 'hidden',
 }
+const YUZEN_ARALIK: CSSProperties = { height: 'calc(var(--bosluk-20) - var(--space-block))' }
 const LISTE: CSSProperties = { listStyle: 'none', margin: 0, padding: 0 }
 const NOT: CSSProperties = { margin: 0, maxWidth: 760, fontSize: 'var(--size-body-small)', lineHeight: 1.5 }
 const KUCUK: CSSProperties = { fontSize: 'var(--size-caption)', fontVariantNumeric: 'tabular-nums' }
-const BASLIK_SATIRI: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-4) var(--bosluk-16)' }
 const BAGLANTI_SINIFI = 'text-primary-navy no-underline hover:underline focus-visible:underline'
 /** AR-16: telefonda 2 sütun (boşluk 10), masaüstünde 1280'den 6 sütun (boşluk 14); `md` altı ve üstü sınıfla, satır içi `display` yok. */
 const SERI_IZGARASI_SINIFI = 'grid grid-cols-2 items-stretch gap-bosluk-10 md:grid-cols-3 md:gap-bosluk-14 xl:grid-cols-6'
@@ -59,34 +61,8 @@ function doldur(sablon: string, degerler: Record<string, string | number>): stri
 
 /** AR-15/18: sağdaki sayı YALNIZ sayıdır ("Ürünler 4", "Modeller 1"); prototip `SectionHeading sag={nf(n)}` çizer, sözcük eklemez. */
 function BolumBasligi({ id, children, sayi }: { id: string; children: ReactNode; sayi: string }) {
-  return (
-    <div style={BASLIK_SATIRI}>
-      <h2 id={id} style={{ margin: 0, fontSize: 'var(--size-h2)', fontWeight: 'var(--weight-h1)' }}>
-        {children}
-      </h2>
-      <span style={{ ...KUCUK, color: 'hsl(var(--text-body))' }}>{sayi}</span>
-    </div>
-  )
-}
-
-/**
- * Bağlantı düğmesi (Sayfalar grubu AR-27 ve sonuçsuz ekranın teklif CTA'sı AR-28): boy `--dugme-boy` (masaüstü 48, mobil 44).
- * Öneri çipleri (AR-28) bu sabiti kullanmaz: DS `Chip` (36 görünen boy, 14 yazı) çizilir.
- */
-const DUGME: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  minWidth: 'var(--hedef-min)',
-  minHeight: 'var(--dugme-boy)',
-  maxWidth: '100%',
-  padding: 'var(--bosluk-6) var(--bosluk-14)',
-  borderRadius: 'var(--radius-dugme)',
-  border: 'var(--cizgi-ince) solid hsl(var(--border-control))',
-  background: 'hsl(var(--surface-card))',
-  color: 'hsl(var(--text-strong))',
-  fontWeight: 600,
-  textDecoration: 'none',
+  // Prototip Arama.dc `SectionHeading baslik sag`: aynı DS öğesi (blok h2, kendi satır yüksekliği ve alt boşluğu); elle h2 satır içi akıyor ve 3,1 px yukarıda kalıyordu (URN-414 ölçümü).
+  return <SectionHeading id={id} baslik={children} sag={sayi} />
 }
 
 export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil: Dil; gruplar: readonly KategoriKarti[] }) {
@@ -228,15 +204,14 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
 
       {sonuc.sayfalar.length === 0 ? null : (
         <section aria-labelledby="arama-sayfalar" style={BOLUM_DAR}>
-          <h2 id="arama-sayfalar" style={{ margin: 0, fontSize: 'var(--size-h3)' }}>
-            {s['ds.arama-sayfalar']}
-          </h2>
+          {/* URN-410: prototip Arama.dc satır 22: DS SectionHeading (24/800) ve DS Button tur="cerceveli" (48 px, 1,5 px kenar, 22 yan dolgu); elle h2 (18/400) ve 1 px kenarlı bağlantı 18 px kısa ve 19 px dar kalıyordu. */}
+          <SectionHeading id="arama-sayfalar" baslik={s['ds.arama-sayfalar']} />
           <ul style={{ ...LISTE, display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
             {sonuc.sayfalar.map((sayfa) => (
               <li key={sayfa.anahtar}>
-                <a href={sayfa.href} className="no-underline" style={DUGME}>
+                <Button tur="cerceveli" href={sayfa.href}>
                   {s[sayfa.anahtar]} <span aria-hidden="true">→</span>
-                </a>
+                </Button>
               </li>
             ))}
           </ul>
@@ -266,14 +241,16 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
             <p style={NOT}>{s['ds.arama-yok-teklif']}</p>
           ) : (
             <p style={{ ...NOT, maxWidth: '100%' }}>
-              <a href={teklifAdresi} data-arama-teklif="" className="no-underline" style={{ ...DUGME, whiteSpace: 'normal', textAlign: 'center', overflowWrap: 'anywhere' }}>
+              <Button tur="cerceveli" href={teklifAdresi} data-arama-teklif="" style={{ whiteSpace: 'normal', textAlign: 'center', overflowWrap: 'anywhere', maxWidth: '100%', padding: 'var(--bosluk-6) var(--bosluk-20)' }}>
                 {s['ds.arama-yok-teklif']}
-              </a>
+              </Button>
             </p>
           )}
         </section>
       )}
       </div>
+      {/* URN-410: prototip Arama.dc'de telefondaki yüzen filtre düğmesi (`data-ar-fn`) sayfa sütununun kardeşidir ve kendisi 0 yükseklikte kalsa da 20 px'lik sütun aralığını ekler (sonuç sütunu ile alt bilgi 32 → 52, ölçüm 375). Düğme burada sabit konumlu ve `contents` kapta olduğundan aynı aralık görünmez, 0 yükseklikli bir kardeşle taşınır; masaüstünde yok (40 ↔ 40). Yükseklik `--bosluk-20` ile sayfa kabının sütun aralığı farkıdır (kabın aralığı telefonda 18). */}
+      {yok ? null : <div aria-hidden="true" className="md:hidden" data-arama-yuzen-aralik="" style={YUZEN_ARALIK} />}
     </SayfaKabi>
   )
 }

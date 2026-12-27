@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
-import { FieldLabel } from '@/components/ds/form/FieldLabel'
+import { FileField } from '@/components/ds/form/FileField'
+import { Segmented } from '@/components/ds/form/Segmented'
 import { SelectField } from '@/components/ds/form/SelectField'
 import { TextField } from '@/components/ds/form/TextField'
 import { Card } from '@/components/ds/surface/Card'
@@ -10,6 +11,7 @@ import type { Dil } from '@/lib/dil'
 import { E_BELGE_TURLERI, FIRMA_TURLERI, type KunyeEksigi, kunyeEksikleri, PARA_BIRIMLERI } from '@/lib/panel/ayar/firma-okuma'
 import type { FirmaAlanHatasi, FirmaYazilan } from '@/lib/panel/ayar/firma-yazma'
 
+import { useDarEkran } from '../liste/dar-ekran'
 import type { FirmaMetni } from './firma-metin'
 
 /**
@@ -22,7 +24,16 @@ import type { FirmaMetni } from './firma-metin'
 
 const BOLUM_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', scrollMarginTop: 'var(--bosluk-96, 96px)' } as const
 const KART_ICI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' } as const
+/**
+ * Ayar kalıbı (TSR-288; prototip `PanelShell kalip="ayar"` + MagazaAyar `--alan-satir-cizgi:0`). İçerik sınırı `maxWidth: var(--ayar-sayfa)` (880 px; `tokens/panel.css`, mobilde jeton yok → sınırsız).
+ * Alan satırı düzeni `data-kalip="ayar"` seçicisinden gelir (`tokens/panel.css` 29-38): etiket 240 solda, denetim en çok 420 sağda, sığmayınca sarar (etiket üste iner; yatay taşma yok);
+ * satır dolgusu 10 px. Satırlar arası çizgi bu sayfada yok (`--alan-satir-cizgi: 0`, prototipte de içerik kutusunda sıfırlanır).
+ */
+const FORM_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-32)', minWidth: 0, maxWidth: 'var(--ayar-sayfa, none)', '--alan-satir-cizgi': '0' } as CSSProperties
 const IKI_SUTUN = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 'var(--bosluk-16)' } as const
+
+/** Devre dışı Logo denetimi: ikon görünür (geometri prototiple aynı), imleç "yapılamaz", girdi olay almaz. Seçici `[data-logo]` kapsamıdır, başka alana dokunmaz. */
+const LOGO_CSS = '[data-logo] input:disabled ~ svg{display:inline}[data-logo] label,[data-logo] input{cursor:not-allowed}[data-logo] input{pointer-events:none}'
 
 const EKSIK_ANAHTARI: Readonly<Record<KunyeEksigi, (sahis: boolean) => string>> = {
   unvan: () => 'ma.fy-unvan',
@@ -64,7 +75,8 @@ export interface FirmaFormuProps {
 
 export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: FirmaFormuProps): ReactNode {
   const M = (k: string): string => metin[k] ?? ''
-  const sahis = deger.firmaTuru === 'sahis'
+  const dar = useDarEkran()
+  const sahis =deger.firmaTuru === 'sahis'
   const eksik = kunyeEksikleri({ ...deger, logoYolu: null, belgeBankaHesaplari: [] })
   const eksikYazisi = M('ma.fy-kunye-eksik').replace('{a}', eksik.map((e) => M(EKSIK_ANAHTARI[e](sahis))).join(' · '))
   const hataYazisi = (ad: string): string | undefined => {
@@ -92,21 +104,24 @@ export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: Fir
   const eBelge = deger.eBelgeMukellefiyet
   const HAD = M('pu.henuz-acik-degil')
   return (
-    <div data-firma-formu="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-32)', minWidth: 0, maxWidth: 'var(--kolon-okunur, none)' }}>
+    <div data-firma-formu="" data-kalip="ayar" style={FORM_STILI}>
       <section id="kimlik" aria-labelledby="kimlik-b" style={BOLUM_STILI}>
         <SectionHeading id="kimlik-b" baslik={M('ma.kimlik')} />
         <Card>
           <div style={KART_ICI}>
             {alan(M('ma.firma-ad'), 'firmaAdi')}
-            <div data-logo="" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--bosluk-8)' }}>
-              <FieldLabel>{M('ma.logo')}</FieldLabel>
-              {/* Yükleme yolu yok (sonraki iş): düğme gizlenmez, yerinde devre dışıdır. */}
-              <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-                {M('tm.logo-dugme')}
-              </Button>
-              {logoVar ? <span data-logo-var="">{M('ma.logo-var')}</span> : null}
-              <span style={{ fontSize: 'var(--size-caption)' }}>{M('ma.logo-ac')}</span>
-            </div>
+            {/*
+              Yükleme yolu yok (sonraki iş): öğe prototipteki gibi çizilir (FileField) ama fieldset ile GERÇEKTEN devre dışıdır (`:disabled`: dosya seçilemez, tıklama etkisiz) ve "Henüz açık değil" yazar.
+              Geometri prototipin etkin denetimiyle aynıdır (118x36, ikon görünür): `tokens/panel.css` 215 devre dışı girdinin ikonunu gizler (`input:disabled ~ svg`), burada geri açılır.
+              "Henüz açık değil" akış DIŞIDIR (absolute, fieldset sağ üstü, etiketle aynı satır): Kimlik bölümünün yüksekliği prototiple aynı kalır (satır eklemez); `aria-describedby` ile denetime bağlanır.
+            */}
+            <fieldset data-logo="" disabled aria-describedby="logo-acik-degil" title={HAD} style={{ position: 'relative', border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+              <style>{LOGO_CSS}</style>
+              <FileField baslik={M('ma.logo')} dugme={M('tm.logo-dugme')} aciklama={M('ma.logo-ac')} cok={false} dosyalar={logoVar ? [M('ma.logo-var')] : []} />
+              <span id="logo-acik-degil" data-logo-acik-degil="" style={{ position: 'absolute', top: 0, insetInlineEnd: 0, fontSize: 'var(--size-caption)', lineHeight: 1.45, color: 'hsl(var(--text-body))' }}>
+                {HAD}
+              </span>
+            </fieldset>
           </div>
         </Card>
       </section>
@@ -135,9 +150,10 @@ export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: Fir
         )}
         <Card>
           <div style={KART_ICI}>
-            <SelectField
-              etiket={M('ma.fy-kisi')}
-              secenekler={FIRMA_TURLERI.map((t) => ({ deger: t, ad: M(FIRMA_TURU_ANAHTARI[t]) }))}
+            <Segmented
+              tur="secim"
+              baslik={M('ma.fy-kisi')}
+              secenekler={FIRMA_TURLERI.map((t) => ({ id: t, ad: M(FIRMA_TURU_ANAHTARI[t]) }))}
               secili={deger.firmaTuru}
               onSec={(v) => onDeger({ firmaTuru: FIRMA_TURLERI.find((t) => t === v) ?? deger.firmaTuru })}
             />
@@ -154,9 +170,11 @@ export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: Fir
         <SectionHeading id="ebelge-b" baslik={M('ma.fy-ebelgeB')} alt={M('ma.fy-ebelgeAlt')} />
         <Card>
           <div style={KART_ICI}>
-            <SelectField
-              etiket={M('ma.fy-eb')}
-              secenekler={[{ deger: '', ad: M('ca.secilmedi') }, ...E_BELGE_TURLERI.map((t) => ({ deger: t, ad: M(E_BELGE_ANAHTARI[t]) }))]}
+            {/* Prototip: üç seçenek (e-Fatura, e-Arşiv, Yok); değer boşken hiçbiri seçili çizilmez ("Seçilmedi" seçeneği yok). */}
+            <Segmented
+              tur="secim"
+              baslik={M('ma.fy-eb')}
+              secenekler={E_BELGE_TURLERI.map((t) => ({ id: t, ad: M(E_BELGE_ANAHTARI[t]) }))}
               secili={eBelge ?? ''}
               onSec={(v) => onDeger({ eBelgeMukellefiyet: E_BELGE_TURLERI.find((t) => t === v) ?? null })}
             />
@@ -180,7 +198,8 @@ export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: Fir
               {M('ma.fy-bankaYok')}
             </p>
             <div style={{ alignSelf: 'flex-start' }}>
-              <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+              {/* Prototip: metin bağlantısı (kenarsız, dolgusuz), `--hedef-min` yükseklik. Dolgusuz, kenarsız, şeffaf her genişlikte; telefonda 44 dokunma hedefi, masaüstünde 36 (bölüm yüksekliği değişmez). */}
+              <Button tur="cerceveli" disabled aria-disabled="true" title={HAD} style={{ ...(dar ? { minHeight: 'var(--hedef-min)' } : {}), padding: 0, border: 0, background: 'transparent' }}>
                 {M('ma.fy-bankaGit')}
               </Button>
             </div>
@@ -192,14 +211,15 @@ export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: Fir
         <SectionHeading id="para-donem-b" baslik={M('ma.fy-paraB')} alt={M('ma.fy-paraAlt')} />
         <Card>
           <div style={KART_ICI}>
-            <SelectField
-              etiket={M('ma.fy-para')}
-              secenekler={PARA_BIRIMLERI.map((p) => ({ deger: p, ad: M(`ma.fy-para-${p}`) }))}
+            <Segmented
+              tur="secim"
+              baslik={M('ma.fy-para')}
+              secenekler={PARA_BIRIMLERI.map((p) => ({ id: p, ad: M(`ma.fy-para-${p}`) }))}
               secili={deger.paraBirimi}
               onSec={(v) => onDeger({ paraBirimi: PARA_BIRIMLERI.find((p) => p === v) ?? deger.paraBirimi })}
             />
             <SelectField
-              etiket={M('ma.fy-maliyil')}
+              baslik={M('ma.fy-maliyil')}
               secenekler={Array.from({ length: 12 }, (_, i) => ({ deger: i + 1, ad: ayAdi(i + 1, dil) }))}
               secili={deger.maliYilBasi}
               onSec={(v) => onDeger({ maliYilBasi: Number(v) })}

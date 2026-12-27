@@ -80,12 +80,29 @@ describe('turModeli', () => {
 })
 
 describe('turSirala', () => {
-  it('debi artan, değeri olmayan sonda, eşitte SKU', () => {
-    const a = satir({ sku: 'B', teknik: { max_delivery_m3h: 100 } })
-    const b = satir({ sku: 'A', teknik: { max_delivery_m3h: 100 } })
-    const c = satir({ sku: 'C', teknik: { max_delivery_m3h: 50 } })
-    const d = satir({ sku: 'D' })
-    expect(turSirala([d, a, b, c]).map((m) => m.sku)).toEqual(['C', 'A', 'B', 'D'])
+  const dolu = (sku: string, seriSlug: string, n: number): TurModeli => ({ ...satir({ sku }), seriSlug, degerler: [0, 1, 2].map((i) => ({ v: i < n ? '1' : null })) })
+
+  it('prototip sırası (TSR-292, URN-417): değeri çok olan önce, eşitte serinin prototip (mekân) sırası, seri içinde girdi sırası (SKU değil, debi sıralama anahtarı değil)', () => {
+    // Seri kodları verilmediğinde seriler ilk görüldükleri sırada kalır; seri içi sıra girdinindir (A-2, A-1: SKU artan DEĞİL).
+    const a2 = { ...dolu('A-2', 'a', 3), debi: 900 }
+    const a1 = { ...dolu('A-1', 'a', 3), debi: 500 }
+    const b1 = { ...dolu('B-1', 'b', 3), debi: 10 }
+    const eksik = { ...dolu('A-0', 'a', 1), debi: 1 }
+    expect(turSirala([eksik, a2, b1, a1]).map((m) => m.sku)).toEqual(['A-2', 'A-1', 'B-1', 'A-0'])
+  })
+
+  it('URN-417: seri kodu verilince seri sırası prototipin mekân sırasıdır (okuma sırasının tersi olsa da); SKU eşitlik bozmaz', () => {
+    const press = [dolu('P-2', 'press', 2), dolu('P-1', 'press', 2)]
+    const punto = [dolu('U-2', 'punto', 2), dolu('U-1', 'punto', 2)]
+    const kodlar = new Map([['press', 'vortice-vort-press'], ['punto', 'vortice-punto-evo']])
+    expect(turSirala([...press, ...punto], kodlar).map((m) => m.sku)).toEqual(['U-2', 'U-1', 'P-2', 'P-1'])
+  })
+
+  it('girdiyi değiştirmez', () => {
+    const girdi = [dolu('B', 'b', 1), dolu('A', 'a', 2)]
+    const once = JSON.stringify(girdi)
+    turSirala(girdi)
+    expect(JSON.stringify(girdi)).toBe(once)
   })
 })
 
@@ -138,6 +155,20 @@ describe('suzgecGruplari (prototip turSuzgec)', () => {
   })
   it('seri grubu tam adı ve sayıyı taşır', () => {
     expect(grup('seri')?.secenekler).toEqual([{ deger: 'punto', ad: 'Vortice Punto', n: 2 }, { deger: 'vario', ad: 'Vortice Vario', n: 2 }])
+  })
+  it('seri çipleri süzgeç değerine (adres parçası) göre alfabetik, model sayısına ya da giriş sırasına göre değil (prototip KT.secenek; URN-410)', () => {
+    // Giriş sırası ve model sayısı ters: "vario" 3 modelli ve önde; prototip sırası "punto", "vario".
+    const sirasiz = [{ slug: 'vario', ad: 'Vortice Vario' }, { slug: 'punto', ad: 'Vortice Punto' }, { slug: 'ariett', ad: 'Vortice Ariett' }]
+    const mm = [
+      satir({ sku: '1', seri: { slug: 'vario', ad: 'Vario' } }),
+      satir({ sku: '2', seri: { slug: 'vario', ad: 'Vario' } }),
+      satir({ sku: '3', seri: { slug: 'vario', ad: 'Vario' } }),
+      satir({ sku: '4', seri: { slug: 'punto', ad: 'Punto' } }),
+      satir({ sku: '5', seri: { slug: 'ariett', ad: 'Ariett' } }),
+    ]
+    const g = suzgecGruplari(mm, sirasiz, ET).find((x) => x.id === 'seri')
+    expect(g?.secenekler.map((o) => o.deger)).toEqual(['ariett', 'punto', 'vario'])
+    expect(g?.secenekler.map((o) => o.n)).toEqual([1, 1, 3])
   })
   it('motor: değeri olmayan model "Belirtilmedi" seçeneğine düşer ve sayılar toplamı tutar', () => {
     const motor = grup('motor')

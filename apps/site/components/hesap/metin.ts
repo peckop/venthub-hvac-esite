@@ -243,6 +243,7 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'hf.h-firma',
   'hf.h-tckn',
   'hf.oldu',
+  'hs.yonetim-paneli',
 ] as const
 
 /** Yalnız yeni sitenin metinleri (`i18n/sozluk/site-ek.ts`, `hesap.*`). */
