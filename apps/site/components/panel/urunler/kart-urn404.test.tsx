@@ -766,3 +766,59 @@ describe('sekme gövdeleri (UK-11, UK-14, UK-15, UK-16, UK-23, UK-24)', () => {
     expect(document.querySelector('[data-gorsel-ozet]')).toBeNull()
   })
 })
+
+describe('URN-404 1/5 ortak kabuk (TASARIM listesi 0.2, 9.1): ölçülen değerler', () => {
+  const genislik = (w: number): void => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: w })
+  }
+  afterEach(() => genislik(1024))
+
+  it('sayfa kenar boşluğu masaüstünde 12 üst, 24 yan, 40 alt; telefonda 16 (liste 9.1: x=24 / x=16)', () => {
+    ciz(kart())
+    const main = document.querySelector('main[data-sayfa="urun-karti"]') as HTMLElement
+    expect([main.style.paddingTop, main.style.paddingRight, main.style.paddingBottom, main.style.paddingLeft]).toEqual(['var(--bosluk-12)', 'var(--bosluk-24)', 'var(--bosluk-40)', 'var(--bosluk-24)'])
+    cleanup()
+    genislik(375)
+    ciz(kart())
+    const dar = document.querySelector('main[data-sayfa="urun-karti"]') as HTMLElement
+    expect([dar.style.paddingTop, dar.style.paddingRight, dar.style.paddingLeft, dar.style.paddingBottom]).toEqual(['var(--bosluk-16)', 'var(--bosluk-16)', 'var(--bosluk-16)', 'var(--alt-pay)'])
+  })
+
+  it('başlık satırı: seri adı ile ürün adı arasında "/" ayırıcısı yoktur (O-46, O-47)', () => {
+    ciz(kart(), { konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: 'Lineo', href: '/tr/panel/urunler?seri=1' }, { ad: 'Fan 1' }] })
+    const nav = document.querySelector('nav[aria-label]') as HTMLElement
+    expect(nav.textContent).not.toContain('/')
+    expect(screen.getByRole('link', { name: 'Lineo' })).toBeTruthy()
+  })
+
+  it('komut satırı: alt çizgi yok (O-55); pasif Kaydet 0,45 opaklıkta ve yazı rengini korur (O-60); Föyden doldur simgeli, Sitede gör yalnız yazı (O-67, X7-2)', () => {
+    ciz(kart(), { sitedeGor: '/tr/urunler/x' })
+    const satir = document.querySelector('[data-kart-eylemler]') as HTMLElement
+    expect(satir.style.borderBottom).toBe('')
+    const kaydet = within(satir).getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement
+    expect(kaydet.disabled).toBe(true)
+    expect(kaydet.style.opacity).toBe('0.45')
+    expect(kaydet.style.color).toBe('hsl(var(--text-strong))')
+    expect(within(satir).getByText('Föyden doldur (PDF)').closest('button')?.querySelector('svg')).not.toBeNull()
+    expect(within(satir).getByText('Sitede gör').closest('a')?.querySelector('svg')).toBeNull()
+  })
+
+  it('sağ sütun çizgisizdir (O-69: kenar yok); daraltma düğmesinin yuvarlağı 22 px (O-73)', () => {
+    ciz(kart())
+    const sag = document.querySelector('[data-kart-sag-sutun]') as HTMLElement
+    expect(sag.style.borderLeft).toBe('')
+    expect(sag.style.paddingLeft).toBe('var(--bosluk-16)')
+    const yuvarlak = document.querySelector('[data-panel-kutu-daralt] span') as HTMLElement
+    expect(yuvarlak.style.width).toBe('var(--bosluk-22)')
+    expect(yuvarlak.style.height).toBe('var(--bosluk-22)')
+  })
+
+  it('telefon: Stok tek bilgi kartı köşe 8, öteki özet kutuları köşe 6 (OB-8, OB-9)', async () => {
+    genislik(375)
+    const { OzetBandi } = await import('./kart-sekmeleri')
+    render(<OzetBandi kart={kart()} metin={metin} dil="tr" />)
+    const kutular = document.querySelectorAll<HTMLElement>('[data-ozet-kutu]')
+    expect(kutular[0]?.style.borderRadius).toBe('var(--radius-kart)')
+    expect(kutular[1]?.style.borderRadius).toBe('var(--radius-dugme)')
+  })
+})
