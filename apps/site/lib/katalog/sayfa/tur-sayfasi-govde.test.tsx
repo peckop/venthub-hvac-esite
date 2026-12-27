@@ -161,6 +161,35 @@ describe('TurGovdesi (TR)', () => {
     expect(within(bant).getByText('Konut grubundaki öteki türler')).toBeTruthy()
   })
 
+  it('URN-410 masaüstü: 4 px üst dolgu başlıkta değil, ağaç ile içeriği taşıyan satırdadır (ağaç başlıkla aynı y\'de); telefonda dolgu yok', () => {
+    render(<TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1.closest('[class*="md:pt-bosluk-4"]')).not.toBeNull()
+    let ata: HTMLElement | null = h1
+    while (ata !== null && ata.getAttribute('id') !== 'icerik') {
+      expect(['', '0px'], 'başlık zincirinde üst kenar boşluğu yok').toContain(ata.style.marginTop)
+      ata = ata.parentElement
+    }
+  })
+
+  it('URN-410 telefon: görünüm düğmesi ile liste arası 12 (prototip UrunTuru.dc satır 32), masaüstünde 16', async () => {
+    const telefon = (eslesir: boolean) => {
+      window.matchMedia = (q: string): MediaQueryList => ({ matches: eslesir, media: q, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false })
+    }
+    telefon(true)
+    const { unmount } = render(
+      <OlcuBaglam.Provider value>
+        <TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />
+      </OlcuBaglam.Provider>,
+    )
+    const kap = document.querySelector('#k-modeller > div') as HTMLElement
+    expect(kap.style.gap).toBe('var(--bosluk-12)')
+    unmount()
+    telefon(false)
+    render(<TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)
+    expect((document.querySelector('#k-modeller > div:not(:first-child)') as HTMLElement).style.gap).toBe('var(--bosluk-16)')
+  })
+
   it('?seri= adresi seriyi seçer: şerit görünür, sunucu yedeği değil gerçek uç', () => {
     sahte.arama = new URLSearchParams('seri=s2')
     render(<TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)

@@ -142,6 +142,17 @@ describe('markaKartlari: yayındaki tüm markalar (ürünsüz marka görselsiz v
     expect(kartlar[1]?.kategoriler).toEqual([])
   })
 
+  it('kategori çipi grubun kök kategori kodunu taşır (simge seçimi, URN-410); kodu olmayan grupta alan yazılmaz', () => {
+    const tur = { slug: 't', ad: 'Tür', modelSayisi: 1, seriler: [{ slug: 's', ad: 'S', modelSayisi: 1, marka: 'Vortice' }] }
+    const gruplar = [
+      { slug: 'konut-havalandirma-urunleri', kod: 'konut', ad: 'Konut', modelSayisi: 1, turler: [tur] },
+      { slug: 'isi-geri-kazanim', kod: 'igk', ad: 'Isı Geri Kazanım', modelSayisi: 1, turler: [tur] },
+      { slug: 'kodsuz', ad: 'Kodsuz', modelSayisi: 1, turler: [tur] },
+    ]
+    const [kart] = markaKartlari([VORTICE], [seri({ marka_id: 'm-vortice' })], 'tr', gruplar)
+    expect(kart?.kategoriler).toEqual([{ ad: 'Konut', kod: 'konut' }, { ad: 'Isı Geri Kazanım', kod: 'igk' }, { ad: 'Kodsuz' }])
+  })
+
   it('bağlantı rota tablosundan, iki dilde; logo yalnız https', () => {
     const seriler = [seri({ marka_id: 'm-vortice' }), seri({ id: 'a-2', marka_id: 'm-seat' })]
     const tr = markaKartlari([VORTICE, SEAT], seriler, 'tr')
