@@ -534,6 +534,21 @@ describe('DataTable', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('bağlantı hücresi (TSR-304): görünür ölçü satırı şişirmez (min-height yok), basma alanı dolgu ve eşit eksi kenar boşluğuyla tamamlanır; alt satırlı hücrede de', () => {
+    const satirlar: DataTableSatir[] = [{ id: 'a', hucreler: { no: { baglanti: { ad: 'TK-1', alt: 'AB12 · Firma', onClick: () => {} } }, durum: 'Açık', tutar: '₺1' } }]
+    render(<DataTable etiket="Bağlantılar" sutunlar={SUTUNLAR} satirlar={satirlar} metin={METIN_DT} />)
+    const dugme = screen.getByRole('button', { name: 'TK-1' })
+    expect(dugme.style.minHeight).toBe('')
+    const stil = dugme.getAttribute('style') ?? ''
+    const dolgu = /padding-block:\s*([^;]+);/.exec(stil)?.[1]
+    const kenar = /margin-block:\s*([^;]+);/.exec(stil)?.[1]
+    expect(dolgu).toContain('--hedef-min')
+    expect(kenar).toContain('--hedef-min')
+    expect(kenar?.startsWith('calc(-1 *')).toBe(true)
+    expect(dugme.style.minWidth).toBe('var(--hedef-min)')
+    expect(screen.getByText('AB12 · Firma').getAttribute('data-dt-baglanti-alt')).not.toBeNull()
+  })
+
   it('satır yokken boş durum yazısı ve düğmesi; hata yolu: hücre değeri boşsa kutu çizilmez', () => {
     const onClick = vi.fn()
     render(<DataTable etiket="Teklifler" sutunlar={SUTUNLAR} satirlar={[]} bos="Kayıt yok" bosEylem={{ ad: 'Yeni teklif', onClick }} />)
