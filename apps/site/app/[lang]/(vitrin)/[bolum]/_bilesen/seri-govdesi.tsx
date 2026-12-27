@@ -29,6 +29,41 @@ import type { KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
 import { katalogKipiHazirla, katalogKipiHazirMi, KatalogKipiSar, katalogSeriHavuzu } from './katalog-kipi-yuva'
 import { YapisalVeri } from './yapisal-veri'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
+import { grubunOtekiTurleri } from '@/lib/katalog/sayfa/tur-ozeti'
+import { gruplariOku } from './grup-okuma'
+
+type GrupOtekiTurleri = NonNullable<ReturnType<typeof grubunOtekiTurleri>>
+
+/**
+ * "Sırada ne var?" satırı: türde öteki seri varsa "<Tür>: öteki seriler" (en çok 4, adresi olmayan düşer); yoksa grubun öteki türleri (prototip `katalog.js`
+ * `sonraki('seri')`: `ss.length ? ss : tl`, "<Grup> grubundaki öteki türler"); ikisi de yoksa boş (boş başlık çizilmez). Model sayfasıyla aynı koşul.
+ */
+export function seriSiradaSatiri(
+  dil: Dil,
+  veri: SeriSayfasi,
+  marka: string | undefined,
+  grupOtekiTurleri: GrupOtekiTurleri | null,
+): { baslik: string; satirlar: Array<{ ad: string; alt: string; foto?: string; href: string }> } {
+  if (veri.tur === null) return { baslik: '', satirlar: [] }
+  const m = seriSayfaMetni(dil)
+  const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
+  const seriler = veri.tur.otekiler
+    .slice(0, 4)
+    .map((o) => ({
+      ad: markasizAd(o.kisaAd ?? o.ad, marka),
+      alt: seriMetniDoldur(m.siradaNModel, { n: o.modelSayisi.toLocaleString(yerel) }),
+      ...(o.foto === undefined ? {} : { foto: o.foto }),
+      ...(o.href === undefined ? {} : { href: o.href }),
+    }))
+    .filter((o): o is typeof o & { href: string } => o.href !== undefined)
+  if (seriler.length === 0 && grupOtekiTurleri !== null) {
+    const turler = grupOtekiTurleri.turler
+      .map((t) => ({ ad: t.ad, alt: seriMetniDoldur(m.siradaNModel, { n: t.modelSayisi.toLocaleString(yerel) }), ...(t.foto === undefined ? {} : { foto: t.foto }), ...(t.href === undefined ? {} : { href: t.href }) }))
+      .filter((o): o is typeof o & { href: string } => o.href !== undefined)
+    if (turler.length > 0) return { baslik: seriMetniDoldur(sozluk(dil)['ss.oteki-turler'], { grup: grupOtekiTurleri.grup }), satirlar: turler }
+  }
+  return { baslik: seriMetniDoldur(m.siradaOteki, { tur: veri.tur.ad }), satirlar: seriler }
+}
 
 /**
  * Seri sayfası gövdesi (TSR-150, şartname SR-1…SR-104'ün URUN payı, URN-221; prototip `templates/aile/Aile.dc.html` seri kipi). `aile` rota
@@ -62,7 +97,10 @@ export async function seriGovdesiVarsa({ dil, slug, adres, tur }: SeriGovdesiGir
   // Katalog modu (URN-324, KM-1): düğme yalnız serinin katalog sayfası varken VE her katalog sayfasında zemin görseli hazırken çizilir.
   const katalogHazir = veri.katalogSayfasiVar === true && veri.katalogDosyasi !== undefined && (await katalogKipiHazirMi(veri.katalogDosyasi, dil))
   const katalogHavuzu = katalogHazir ? await katalogSeriHavuzu(dil, veri) : undefined
-  return <SeriGovdesi dil={dil} veri={veri} agac={agac} katalogHazir={katalogHazir} {...(katalogHavuzu === undefined ? {} : { katalogHavuzu })} />
+  // Türde öteki seri yoksa "Sırada ne var?" grubun öteki türlerini gösterir (prototip); grup okuması yalnız bu durumda yapılır (model sayfasıyla aynı koşul).
+  const serilerBos = veri.tur !== null && veri.tur.href !== undefined && !veri.tur.otekiler.slice(0, 4).some((o) => o.href !== undefined)
+  const grupOtekiTurleri = serilerBos && veri.tur?.href !== undefined ? grubunOtekiTurleri(await gruplariOku(dil), veri.tur.href) : null
+  return <SeriGovdesi dil={dil} veri={veri} agac={agac} katalogHazir={katalogHazir} grupOtekiTurleri={grupOtekiTurleri} {...(katalogHavuzu === undefined ? {} : { katalogHavuzu })} />
 }
 
 /** Seri okunamadığında: başlık (h1) + açıklama + "Ürünler" çıkış düğmesi. */
@@ -112,7 +150,7 @@ export function seriBaslikAdi(g: { ad: string; kisaAd?: string; marka?: string; 
   return tam
 }
 
-export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, katalogHavuzu }: { dil: Dil; veri: SeriSayfasi; agac?: KategoriAgacVerisi | null; katalogHazir?: boolean; katalogHavuzu?: readonly KatalogKipiModeli[] }) {
+export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, katalogHavuzu, grupOtekiTurleri = null }: { dil: Dil; veri: SeriSayfasi; agac?: KategoriAgacVerisi | null; katalogHazir?: boolean; katalogHavuzu?: readonly KatalogKipiModeli[]; grupOtekiTurleri?: GrupOtekiTurleri | null }) {
   const m = seriSayfaMetni(dil)
   const s = sozluk(dil)
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
@@ -196,6 +234,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
 
   const sutunlar = veri.sutunlar.map((kod) => s[`kol.${kod}`])
   const otekiSeriler = (veri.tur?.otekiler ?? []).slice(0, 4)
+  const siradaOteki = seriSiradaSatiri(dil, veri, marka, grupOtekiTurleri)
   const turTum = veri.tur === null ? null : seriMetniDoldur(m.siradaTurTum, { tur: veri.tur.ad, n: veri.tur.seriSayisi.toLocaleString(yerel) }).replace(/\s*[→↑]\s*$/, '')
 
   // Katalog modu (URN-324): düğme yalnız serinin katalog sayfası varken ve zemin hazırken çizilir; eşleme havuzu ailenin bütün serileridir.
@@ -341,13 +380,8 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
         // URN-377 A4: prototip `V.seri(f).ad` = katalogdaki TAM (markasız) seri adı; kısa ad yalnız başlık ve kırıntıdadır (aile kipiyle aynı).
         durum={seriMetniDoldur(m.siradaDurum, { ad: markasizAd(veri.ad, marka) })}
         basaDon={m.siradaBasaDon}
-        satirBaslik={veri.tur === null ? '' : seriMetniDoldur(m.siradaOteki, { tur: veri.tur.ad })}
-        satirlar={otekiSeriler.map((o) => ({
-          ad: markasizAd(o.kisaAd ?? o.ad, marka),
-          alt: seriMetniDoldur(m.siradaNModel, { n: o.modelSayisi.toLocaleString(yerel) }),
-          ...(o.foto === undefined ? {} : { foto: o.foto }),
-          ...(o.href === undefined ? {} : { href: o.href }),
-        })).filter((o): o is typeof o & { href: string } => o.href !== undefined)}
+        satirBaslik={siradaOteki.baslik}
+        satirlar={siradaOteki.satirlar}
         liste={{ ad: m.siradaListeyeGit, alt: m.siradaAltTeklif, bosGizle: true }}
         {...(katalogAdimiKarti === null ? {} : { katalog: katalogAdimiKarti })}
         eylemler={[

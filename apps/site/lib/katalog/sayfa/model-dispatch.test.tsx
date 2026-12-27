@@ -20,6 +20,15 @@ const sahte = vi.hoisted(() => ({
   aileModelleriYukle: vi.fn(),
   kategoriSssYukle: vi.fn(),
   vitrinAyariYukle: vi.fn(),
+  // URN-410: "öteki türler" okuyucusu (grup-okuma) yukleyiciler.ts'i içe alır; o dosya bu adları modül yüklenirken okur.
+  kategoriYukle: vi.fn(),
+  aileYukle: vi.fn(),
+  ustAileYukle: vi.fn(),
+  markaYukle: vi.fn(),
+  mahalListesiYukle: vi.fn(),
+  kategoriModelSayilariYukle: vi.fn(),
+  kategoriSerileriYukle: vi.fn(),
+  ustAileSerileriYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }), useSearchParams: () => new URLSearchParams('') }))
