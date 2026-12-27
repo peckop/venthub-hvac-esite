@@ -35,7 +35,7 @@ export interface IstemciListeProps<T> extends ListeOrtak<T> {
   /** Arama metni adrese yazılır mı (varsayılan evet). Kişisel veri içeren listelerde false: arama yalnız bellekte kalır (URL'e sızmaz). */
   aramaAdreste?: boolean
   /** TSR-304d: süzgeç sütunu ve araç açılırı sayıları, ekranda seçili başka süzgeçleri YOK SAYARAK sayılır (varsayılan false: seçili süzgeçle diğer değerlerin sayısı düşer). Arama yine uygulanır. */
-  sayilarSabit?: boolean
+  sayilarSabit?: boolean | readonly string[]
   /**
    * Araç çubuğunda açılır (menü) süzgeç olarak da çizilecek süzgeç sütunları (prototip Talepler: Bölüm ▾ Tür ▾). Sütun, sol süzgeç sütunundakiyle AYNI süzgeç durumunu
    * kullanır (adreste `lk-f-<sütun>`); `suzgec` ayarı olan bir sütun olmalıdır. İlk seçenek "Hepsi" (`hepsi`), öteki seçenekler `oge(ad, n)` ile adlanır.
@@ -158,7 +158,13 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
 
   const aracSayilari = (p.aracSuzgecAyarlari ?? []).map((a) => a.sutun).filter((id) => !acikSuzgec.includes(id))
   // TSR-304d `sayilarSabit`: blok ve açılır sayıları ekrandaki başka süzgeçlerden etkilenmez (prototip Talepler/Kullanıcılar: sayı süzgeçle 0'a düşmez); arama yine uygulanır.
-  const sayilar = suzgecSayilari(kayitlar, sutunlar, p.sayilarSabit === true ? { ...durum, suzgec: {} } : durum, [...acikSuzgec, ...aracSayilari], dil, p.eslesir, tohumlar, p.aramaMetni)
+  // `sayilarSabit` bir sütun kimliği listesiyse yalnız o sütunların sayıları sabittir; ötekiler seçili süzgeci izler (prototip Talepler: durum sayıları sabit, kaynak ve tür durum süzgecini izler).
+  const sayilarSuzgecId = [...acikSuzgec, ...aracSayilari]
+  const sabitListe: readonly string[] = Array.isArray(p.sayilarSabit) ? p.sayilarSabit : []
+  const sayilarIzleyen = suzgecSayilari(kayitlar, sutunlar, p.sayilarSabit === true ? { ...durum, suzgec: {} } : durum, sayilarSuzgecId, dil, p.eslesir, tohumlar, p.aramaMetni)
+  const sayilar = sabitListe.length === 0
+    ? sayilarIzleyen
+    : { ...sayilarIzleyen, ...Object.fromEntries(Object.entries(suzgecSayilari(kayitlar, sutunlar, { ...durum, suzgec: {} }, sayilarSuzgecId, dil, p.eslesir, tohumlar, p.aramaMetni)).filter(([id]) => sabitListe.includes(id))) }
   const suzgecDegistir = (id: string, deger: string | null): void => {
     const yeni: Record<string, string> = { ...durum.suzgec }
     if (deger === null) delete yeni[id]
