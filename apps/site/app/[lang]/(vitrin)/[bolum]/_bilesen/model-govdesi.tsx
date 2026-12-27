@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import './model-govdesi.css'
 import { Button } from '@/components/ds/button/Button'
 import { FAQ } from '@/components/ds/content/FAQ'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
@@ -322,7 +323,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         </section>
         )}
         {teknikVar ? (
-          <section id={bolumKimligi.teknik} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', paddingBottom: veri.teknik.length > 0 ? 'var(--bosluk-16)' : undefined /* TSR-235: prototipte son gruptan sonra 16 px boş paragraf */ }}>
+          <section id={bolumKimligi.teknik} data-bolum="" data-ek-alt={veri.teknik.length > 0 ? '' : undefined} style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', paddingBottom: veri.teknik.length > 0 ? 'var(--bosluk-16)' : undefined /* TSR-235: prototipte son gruptan sonra 16 px boş paragraf; telefonda `data-ek-alt` kuralı bu payı `--bolum-ic` (10) ile hesaplar */ }}>
             <SectionHeading baslik={s['t.teknik-ozellikler']} />
             {/* Prototip Urun.dc.html (MD-30/31/32): önce "Hızlara göre" tablosu, sonra Ölçüler; hız tablosu yoksa Ölçüler başlığın hemen altındadır. Sekme çubuğundaki Ölçüler çipi bu alt gruba kaydırır. */}
             {kademeSatirlari.length === 0 ? null : (
@@ -339,7 +340,8 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             )}
             {bosGizle && !olcuVar ? null : (
               <div id={bolumKimligi.olculer} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip `k-olcu` bloğu `gap:var(--bolum-ic)` */, scrollMarginTop: 'var(--capa-pay)' }}>
-                <SectionHeading seviye={3} baslik={s['ds.olculer']} alt={olcuNotu} />
+                {/* URN-410: prototip `k-olcu` başlığı notu `ek` ile verir (başlığın yanında tek satır, 13 px); `alt` ikinci satıra düşürüyordu (telefon +22,8; masaüstü +24,2). */}
+                <SectionHeading seviye={3} baslik={s['ds.olculer']} ek={olcuNotu} />
                 {olcuGovdesi}
               </div>
             )}
@@ -365,7 +367,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           </section>
         )}
         {veri.ses === null ? null : (
-          <section id={bolumKimligi.ses} data-bolum="" style={{ ...BOLUM_STILI, ...(veri.ses.emisHizlari.length === 1 ? {} : { paddingBottom: 'var(--bolum-ic)' } /* URN-410: prototipte not satırı boş da olsa akışta kalır (+16); tek hızlı modelde not zaten çizilir */), display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip k-ses `gap:var(--bolum-ic)`; Lp ve Lw blokları da aynı jeton */ }}>
+          <section id={bolumKimligi.ses} data-bolum="" data-ek-alt={veri.ses.emisHizlari.length === 1 ? undefined : ''} style={{ ...BOLUM_STILI, ...(veri.ses.emisHizlari.length === 1 ? {} : { paddingBottom: 'var(--bolum-ic)' } /* URN-410: prototipte not satırı boş da olsa akışta kalır (+16); tek hızlı modelde not zaten çizilir */), display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip k-ses `gap:var(--bolum-ic)`; Lp ve Lw blokları da aynı jeton */ }}>
             <SectionHeading baslik={s['t.ses']} />
             {veri.ses.emisHizlari.length === 0 ? null : (
               <ModelSes
@@ -460,8 +462,8 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           </section>
         )}
         </BolumSutunu>
-      </div>
-      {/* MD-53: "Sırada ne var?" (prototip `sonraki('model')`): Kıyasla + seri kartı. MD-54 (öteki seriler satırı) veri ister: `ModelSayfaVerisi`nde türün öteki serileri yok. */}
+      {/* MD-53: "Sırada ne var?" (prototip `sonraki('model')`): Kıyasla + seri kartı. MD-54 (öteki seriler satırı) veri ister: `ModelSayfaVerisi`nde türün öteki serileri yok.
+          URN-410: prototipte `data-vh-urun` gap'i `--sayfa-ara` (masaüstü 56, telefon 24) bölümlerle bandı da ayırır; sayfa kabının `gap-block`u (30) araya giriyordu (-26). Bant bu sütunun son çocuğudur. */}
       <ModelSirada
         baslik={s['ss.sirada']}
         durum={doldur(s['ss.durum'], { ad: veri.ad })}
@@ -480,6 +482,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         satirBaslik={siradaOteki.baslik}
         satirlar={siradaOteki.satirlar}
       />
+      </div>
     </SayfaKabi>
   )
 }

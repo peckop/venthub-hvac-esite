@@ -27,6 +27,8 @@ export interface GrupModelListesiProps {
   sutunlar: readonly string[]
   /** Tür kimliği → görünen ad. */
   turAdlari: Readonly<Record<string, string>>
+  /** Tür kimliği → tür kodu (`duct-fans`); tür çiplerinin sırası koda göredir (prototip). Verilmezse kimlik sıralanır. */
+  turKodlari?: Readonly<Record<string, string>>
   /** Süzgeç grup başlıkları. */
   turBasligi: string
   markaBasligi: string
@@ -35,10 +37,20 @@ export interface GrupModelListesiProps {
 
 type Secili = Record<string, Array<string | number>>
 
-function secenekler(degerler: readonly string[], adOf: (d: string) => string): FiltreGrubu['secenekler'] {
+/**
+ * Süzgeç seçenekleri. Sıra prototip `KT.secenek` kuralıdır (`UrunGrubu.dc` → katalog.js): değerler `localeCompare(…, 'tr')` ile dizilir
+ * (görünen ada göre değil, süzgeç değerine göre; tür için değer tür kodudur, bu yüzden `anahtarOf` kodu verir), sayısal değerler sayı sırasıyla.
+ * Önceki sıra model sırasında ilk görülmeydi: Ticari fanlarda tür çipleri model sayısı sırasıyla çıkıyordu (Kanal Tipi, Aksiyel, Radyal, …).
+ */
+function secenekler(degerler: readonly string[], adOf: (d: string) => string, anahtarOf: (d: string) => string = (d) => d): FiltreGrubu['secenekler'] {
   const sayac = new Map<string, number>()
   for (const d of degerler) if (d !== '') sayac.set(d, (sayac.get(d) ?? 0) + 1)
-  return [...sayac].map(([deger, n]) => ({ deger, ad: adOf(deger), n }))
+  const sirala = (a: string, b: string): number => {
+    const x = anahtarOf(a)
+    const y = anahtarOf(b)
+    return Number.isNaN(Number(x)) || Number.isNaN(Number(y)) ? x.localeCompare(y, 'tr') : Number(x) - Number(y)
+  }
+  return [...sayac.keys()].sort(sirala).map((deger) => ({ deger, ad: adOf(deger), n: sayac.get(deger) ?? 0 }))
 }
 
 /**
@@ -80,7 +92,7 @@ export function GrupModelListesi(props: GrupModelListesiProps) {
   )
 }
 
-function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBasligi, markaBasligi, metin, markaIstegi, ihtiyacIstegi }: GrupModelListesiProps & { markaIstegi: string | null; ihtiyacIstegi: { debi: number; basinc: number | null } | null }) {
+function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turKodlari, turBasligi, markaBasligi, metin, markaIstegi, ihtiyacIstegi }: GrupModelListesiProps & { markaIstegi: string | null; ihtiyacIstegi: { debi: number; basinc: number | null } | null }) {
   const mobil = React.useContext(OlcuBaglam)
   const ekle = React.useContext(ListeBaglam)?.ekle
   // Satır tıklaması ve Enter modelin sayfasına gider (URN-360); adresi olmayan satırda hiçbir şey olmaz.
@@ -114,7 +126,7 @@ function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBas
     ...(m.gorsel === undefined ? {} : { gorseller: [m.gorsel], seriGorseli: true }),
   }))
   const gruplar: FiltreGrubu[] = [
-    { id: 'tur', baslik: turBasligi, secenekler: secenekler(modeller.map((m) => m.tur), (d) => turAdlari[d] ?? d) },
+    { id: 'tur', baslik: turBasligi, secenekler: secenekler(modeller.map((m) => m.tur), (d) => turAdlari[d] ?? d, (d) => turKodlari?.[d] ?? d) },
     { id: 'marka', baslik: markaBasligi, secenekler: secenekler(modeller.map((m) => m.marka_suz), (d) => d) },
     // Teknik süzgeçler (GR-61): faz, motor, kanal çapı, koruma sınıfı; tek seçenekli grup çizilmez.
     ...ekSuzgecGruplari(modeller, { faz: metin['t.faz'] ?? '', tekFaz: metin['t.tek-faz'] ?? '', ucFaz: metin['t.uc-faz'] ?? '', motor: metin['t.motor-3'] ?? '', cap: `${metin['tur.kanal-capi-agiz'] ?? ''} (mm)`, koruma: metin['js.Koruma sınıfı'] ?? '', belirtilmedi: metin['tur.belirtilmemis'] ?? '' }),
