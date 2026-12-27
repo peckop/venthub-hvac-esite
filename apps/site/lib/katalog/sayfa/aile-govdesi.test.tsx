@@ -124,6 +124,22 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     expect(screen.getAllByText('Lineo ürünleri').length).toBeGreaterThan(0)
   })
 
+  it('URN-410: seri makaleleri arası boşluk prototipteki 28 (bosluk-28), 24 değil; fark tablosu aralık yazar (Ø önekli tek değer değil)', () => {
+    ciz(aile(ICERIK))
+    const kap = document.querySelector('[data-aile-seri-makaleleri]') as HTMLElement
+    expect(kap.style.gap).toBe('var(--bosluk-28)')
+    const fark = document.getElementById('k-fark')?.textContent ?? ''
+    expect(fark).toContain('100–200')
+    expect(fark).not.toContain('Ø100')
+  })
+
+  it('URN-410: Ses bölümünün altında prototipteki 24 px boşluk durur (data-al-sesfark margin-bottom, Aile.dc.html:29)', () => {
+    ciz(aile(ICERIK))
+    const kart = document.querySelector('#k-ses [data-al-sesfark]') as HTMLElement | null
+    expect(kart).not.toBeNull()
+    expect(kart?.style.marginBottom).toBe('var(--bosluk-24)')
+  })
+
   it('ses çubukları kartı: başlıktaki ölçüm mesafesi kademe satırından gelir (URN-341): 2 m, 3 m, boş (yalnız "Ø100", sabit "3 m, serbest alan" yok), karışık (kart yok)', () => {
     const mesafeli = (m0: number | null, m1: number | null): AileSayfasi => {
       const hiz = (d: SeriSayfasi, m: number | null): Partial<SeriSayfasi> => ({ ses: [{ sku: d.modeller[0]?.sku ?? '', ad: d.modeller[0]?.ad ?? '', hizlar: [{ ad: '1', db: 20, mesafe: m }, { ad: '3', db: 28, mesafe: m }] }] })

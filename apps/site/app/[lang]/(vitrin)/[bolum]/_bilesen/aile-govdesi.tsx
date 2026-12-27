@@ -230,7 +230,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                   <SeriModelListesi dil={dil} baslik={doldur(m.aileModelleri, { ad: veri.ad })} modeller={modeller} sutunlar={sutunlar.map((k) => s[`kol.${k}`])} suzgecler={suzgecler} metin={seriListeMetni(dil)} bulucuMetin={turBulucuMetni(dil)} donAdresi={urunler} />
                   {ozetVar ? (
                     <Bolum id="k-ozet" baslik={doldur(s['ds.aile-serileri'], { ad: veri.ad })}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)' }}>
+                      <div data-aile-seri-makaleleri="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-28)' /* prototip Aile.dc.html:24 gap:var(--bosluk-28); 24 idi, 1366'da kartlar arası −4 (URN-410) */ }}>
                         {veri.seriler.map((x, i) => {
                           const d = detay[i]
                           const o = icerik?.ozet[x.kod]
@@ -270,7 +270,8 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                   )}
                   {sesKartlari.length === 0 ? null : (
                     <Bolum id="k-ses" etiket={m.ses} baslik={m.sesBaslik}>
-                      <SoundCompare kartlar={sesKartlari} />
+                      {/* Prototip Aile.dc.html:29 `data-al-sesfark` margin-bottom:var(--bosluk-24): ses tablosu aile kipinde yok, boşluk bölümün altında kalır (URN-410, +24). */}
+                      <SoundCompare kartlar={sesKartlari} style={{ marginBottom: 'var(--bosluk-24)' }} />
                     </Bolum>
                   )}
                   {egri === null ? null : (
