@@ -106,7 +106,7 @@ describe('hesap rotası · yönetim paneli satırı (STS-142)', () => {
     rolVer(db, rol)
     istemciFabrikasi.mockResolvedValue(db.istemci)
     await ciz('tr')
-    const baglanti = screen.getByRole('link', { name: T('hesap.yonetim-paneli') })
+    const baglanti = screen.getByRole('link', { name: T('hs.yonetim-paneli') })
     expect(baglanti.getAttribute('href')).toBe('/tr/panel')
     expect(baglanti.hasAttribute('target')).toBe(false)
   })
@@ -116,7 +116,7 @@ describe('hesap rotası · yönetim paneli satırı (STS-142)', () => {
     rolVer(db, rol)
     istemciFabrikasi.mockResolvedValue(db.istemci)
     const { container } = await ciz('tr')
-    expect(screen.queryByText(T('hesap.yonetim-paneli'))).toBeNull()
+    expect(screen.queryByText(T('hs.yonetim-paneli'))).toBeNull()
     expect(container.innerHTML).not.toContain('/tr/panel')
   })
 
@@ -125,14 +125,14 @@ describe('hesap rotası · yönetim paneli satırı (STS-142)', () => {
     rolVer(db, 'admin', true)
     istemciFabrikasi.mockResolvedValue(db.istemci)
     await ciz('tr')
-    expect(screen.queryByText(T('hesap.yonetim-paneli'))).toBeNull()
+    expect(screen.queryByText(T('hs.yonetim-paneli'))).toBeNull()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Merhaba, ayse')
   })
 
   it('kimlik yöntemi olmayan istemci (getClaims yok) satırı göstermez; kimlik yoksa kapı hiç sorulmaz', async () => {
     istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], []) }).istemci)
     await ciz('tr')
-    expect(screen.queryByText(T('hesap.yonetim-paneli'))).toBeNull()
+    expect(screen.queryByText(T('hs.yonetim-paneli'))).toBeNull()
   })
 
   it('EN: /en/panel ve "Admin panel"', async () => {
