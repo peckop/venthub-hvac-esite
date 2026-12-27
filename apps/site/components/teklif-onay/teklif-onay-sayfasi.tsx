@@ -197,7 +197,8 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, mobil = false, bugun
           <section
             data-belge-onizleme=""
             aria-label={M('mo.belge')}
-            style={{ flex: '999 1 var(--sayfa-form)', minWidth: 0, background: 'hsl(var(--surface-page))', borderRadius: 'var(--radius-kart)', overflow: 'hidden' }}
+            className="vh-bc-masa"
+            style={{ flex: '999 1 var(--sayfa-form)', minWidth: 0 }}
           >
             {belge !== null && belgeMetin !== undefined ? (
               <BelgeOnizle metin={belgeMetin} dil={dil} tur="teklif" veri={belge} />

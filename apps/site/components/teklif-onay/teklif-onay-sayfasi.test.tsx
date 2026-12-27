@@ -173,9 +173,11 @@ describe('TO3-8 / TO3-9 / TO3-10: yerleşim yalnız flex-wrap: wrap-reverse ve f
     expect(belge.tagName).toBe('SECTION')
     expect(belge.style.flex).toBe('999 1 var(--sayfa-form)')
     expect(belge.style.minWidth).toBe('0px')
-    // Belge çerçevesinin iç zemini sayfa tonudur (prototip); kâğıt beyaz kalır, köşe jetonu aynı.
-    expect(belge.style.background).toBe('hsl(var(--surface-page))')
-    expect(belge.style.borderRadius).toBe('var(--radius-kart)')
+    // Belge kabının zemini, köşesi ve dolgusu ortak kalıbın `vh-bc-masa` sınıfından gelir (prototipteki masa); sayfa satır içi zemin/köşe vermez.
+    expect(belge.classList.contains('vh-bc-masa')).toBe(true)
+    expect(belge.style.background).toBe('')
+    expect(belge.style.borderRadius).toBe('')
+    expect(belge.style.overflow).toBe('')
     expect(kutu().tagName).toBe('ASIDE')
     expect(kutu().style.flex).toBe('1 1 var(--kolon-kart)')
     expect(kutu().style.position).toBe('sticky')
