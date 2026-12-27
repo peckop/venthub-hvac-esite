@@ -125,11 +125,11 @@ describe('masaüstü tablosu', () => {
     expect(excelEylem).not.toHaveBeenCalled()
   })
 
-  it('Tablo/Kart anahtarı yok (prototipte bu listede yok); alt şerit "4 etkin" der, "N kayıt" demez', async () => {
+  it('Tablo/Kart anahtarı yok (prototipte bu listede yok); alt şerit "4 etkin · 0 davet bekliyor" der, "N kayıt" demez', async () => {
     await ac()
     expect(screen.queryByRole('radio', { name: /Tablo|Kart/ })).toBeNull()
     expect(document.body.textContent).not.toMatch(/\b4 kayıt/)
-    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('4 etkin')
+    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('4 etkin · 0 davet bekliyor')
   })
 
   it('sol süzgeç rayı (ortak FilterRail): Durum bloğu Hepsi + Etkin, sayılarıyla; Rol bloğu YOK; Görünüm ve Grupla var; üstte yatay sekme yok', async () => {

@@ -144,8 +144,9 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
           topluEylemi={eylemler?.topluEylemi}
           csvEylemi={eylemler?.csvEylemi}
           excelEylemi={eylemler?.excelEylemi}
-          // Prototip durum satırı (`durum`) sayfanın ALTINDAKİ sabit durum şeridindedir; davet verisi yok, yalnız ölçülen "{n} etkin" yazılır.
-          durumMetni={durumSatiri(metin, okuma.kullanicilar.length, okuma.kesildi)}
+          // Prototip durum satırı (`durum`) sayfanın ALTINDAKİ sabit durum şeridindedir: "{n} etkin · {d} davet bekliyor" (OPS kararı 12-27: prototip metni). Davet verisi üretimde YOK
+          // (özet kartı "Henüz açık değil" der): davet kaynağı (`davetOrnegi`, yalnız ölçüm yolu) varsa süresi dolmayanların sayısı, yoksa d = 0.
+          durumMetni={durumSatiri(metin, okuma.kullanicilar.length, okuma.kesildi, (davetOrnegi ?? []).filter((d) => !d.bitti).length)}
         />
       </section>
       {/* Bekleyen davetler (prototip: davet yoksa çizilmez): sitede davet verisi yoktur; üretim yolu bölümü ÇİZMEZ, yalnız ölçüm örneği (`davetOrnegi`) çizer. */}

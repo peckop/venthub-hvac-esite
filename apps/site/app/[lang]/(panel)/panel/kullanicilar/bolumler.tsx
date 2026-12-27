@@ -10,6 +10,7 @@ import { MATRIS_SATIRLARI, type Bayrak, type MatrisOrnegi, firmaKapsami, izinHar
 import type { RolKaydi, RolVerisi } from '@/lib/panel/kullanicilar/roller-okuma'
 import { doldur } from '../site-siparisleri/metin-dilden'
 import { type DavetSatiri, DavetTablosu, GunlukTablosu, type GunlukSatiri, MatrisBasligi, MatrisTablosu, RollerTablosu, type RolSatiri, SubeTablosu, type SubeSatiri, type TabloMetni } from './bolum-tablolari'
+import { RolEylemleri } from './rol-eylemleri'
 import { type KullaniciMetni, gunlukAltYazisi, rolAltYazisi, sistemRolAdi } from './metin-dilden'
 
 /**
@@ -108,16 +109,13 @@ export function RollerBolumu({ metin, tabloMetni, dil, veri, kullanicilar, kesil
     <section data-roller="" aria-labelledby="ku-roller-baslik" style={BOLUM}>
       <SectionHeading baslik={metin['ku.roller']} id="ku-roller-baslik" />
       <BolumAltYazisi>{alt}</BolumAltYazisi>
-      {/* Prototip (T:19, `rOneri`): Rol ekle ve iki hazır rol önerisi (Teknisyen, Muhasebeci) alt yazının altında, tabloyla başlık arasında. Rol yazma yolu yok: hepsi kapalı. */}
-      <div data-rol-eylemleri="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-        <KapaliDugme metin={metin}>{metin['ku.rol-ekle']}</KapaliDugme>
-        <KapaliDugme metin={metin} tur="sade">
-          {doldur(metin['ku.oneri'], { ad: metin['ku.oneri-teknisyen'] })}
-        </KapaliDugme>
-        <KapaliDugme metin={metin} tur="sade">
-          {doldur(metin['ku.oneri'], { ad: metin['ku.oneri-muhasebe'] })}
-        </KapaliDugme>
-      </div>
+      {/* Prototip (T:19, `rOneri`): Rol ekle ve iki hazır rol önerisi (Teknisyen, Muhasebeci) alt yazının altında, tabloyla başlık arasında. Rol yazma yolu yok: düğmeler
+          prototipteki gibi etkin görünür, basılınca "Henüz açık değil" der (OPS kararı 12-27). */}
+      <RolEylemleri
+        henuzAcik={metin['pu.henuz-acik-degil']}
+        rolEkle={metin['ku.rol-ekle']}
+        oneriler={[doldur(metin['ku.oneri'], { ad: metin['ku.oneri-teknisyen'] }), doldur(metin['ku.oneri'], { ad: metin['ku.oneri-muhasebe'] })]}
+      />
       {veri.durum !== 'tamam' ? <Bildirim ileti={rolBildirimi(metin, veri)} /> : <RollerDuzeni metin={metin} tabloMetni={tabloMetni} dil={dil} veri={veri} kullanicilar={kullanicilar} kesildi={kesildi} />}
     </section>
   )

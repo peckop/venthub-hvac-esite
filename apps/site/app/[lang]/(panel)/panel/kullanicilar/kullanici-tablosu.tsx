@@ -109,8 +109,9 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
       esnek: true,
       metin: (s) => `${kim(s)} ${s.eposta ?? ''}`.trim(),
       siraAnahtar: (s) => kim(s).toLocaleLowerCase(dil),
-      // Prototip (mantik:21): ana `ad · siz`; alt satır e-posta YALNIZ ad varken (adı olmayanda e-posta zaten ana satırdır).
-      hucre: (s) => ({ ana: s.ben ? `${kim(s)} · ${metin.ben}` : kim(s), alt: s.ad !== null && s.eposta !== null ? s.eposta : undefined }),
+      // Prototip (mantik:21): ana `ad · siz`; alt satır e-posta YALNIZ ad varken (adı olmayanda e-posta zaten ana satırdır). Prototipte ad teal ve tıklanır (ilk hücre düğmesi):
+      // kalıbın `baglanti` hücresi basınca hızlı bakışı açar (`ac`); altı çizgisi aşağıdaki stil kuralıyla alınır.
+      hucre: (s, ac) => ({ baglanti: { ad: s.ben ? `${kim(s)} · ${metin.ben}` : kim(s), alt: s.ad !== null && s.eposta !== null ? s.eposta : undefined, onClick: ac } }),
     },
     // Prototip (mantik:20): Rol düz metindir (rozet yok). Sol rayda Rol bloğu YOKTUR: prototip süzgeci Durum'dur.
     { id: 'rol', ad: metin.rolSutunu, genislik: 'var(--sutun-rozet)', metin: (s) => s.rolAdi, hucre: (s) => s.rolAdi },
@@ -230,6 +231,8 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
 
   return (
     <>
+      {/* Prototipte ad düğmesi teal ve ALTI ÇİZGİSİZDİR (ilk hücre düğmesi); kalıbın `baglanti` hücresi altı çizili çizer. Kuralın kapsamı bu ekranın gövdesidir (`data-vh-kullanicilar`). */}
+      <style>{'[data-vh-kullanicilar] [data-dt-baglanti] > button{text-decoration:none !important}'}</style>
       <IstemciListe<KullaniciSatiri>
         ad="kullanicilar"
         etiket={metin.listeEtiketi}
@@ -241,7 +244,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
         dil={dil}
         suzgecSutunlari={['durum']}
         aramaAdreste={false}
-        varsayilanSira={{ id: 'kim', yon: 'artan' }}
+        // Varsayılan sıralama YOK: prototipte açılışta sıralama oku görünmez. Satırlar sunucuda ada göre sıralı gelir (`adaGoreSirala`); başlığa basınca sıralama yine çalışır.
         // Prototipte durum şeridi vardır ("{n} etkin"); telefonda kabuk bunu alt yazının altına taşır.
         durumMetni={durumMetni}
         durumYeri="baslik"

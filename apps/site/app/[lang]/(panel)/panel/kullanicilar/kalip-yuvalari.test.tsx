@@ -3,8 +3,9 @@ import { Children, cloneElement, isValidElement, type ReactElement, type ReactNo
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EPOSTA_RPC } from '@/lib/panel/kullanicilar/okuma'
 import { sahteIstemci } from '@/lib/panel/kullanicilar/test-istemcisi'
+import { KullanicilarGovdesi } from './govde'
 import KullanicilarSayfasi from './page'
-import { kullaniciMetniDilden } from './metin-dilden'
+import { durumSatiri, kullaniciMetniDilden } from './metin-dilden'
 
 /**
  * Kullanıcılar ekranının ortak liste kalıbı yuvaları (STS-135, kalıp #3972): kırıntı, rayın Durum, Görünüm, Grupla, İndir ve Kayıtlı görünümler blokları, alt durum şeridi
@@ -133,21 +134,21 @@ describe('kırıntı, gövde boşluğu ve alt şerit', () => {
     expect(oge.querySelector('b')?.textContent).toBe('3')
   })
 
-  it('durum satırı sayfanın ALTINDAKİ sabit durum şeridindedir ve yalnız ölçülen "{n} etkin" der (davet sayısı uydurulmaz); gövdede ayrı durum satırı yok', async () => {
+  it('durum satırı sayfanın ALTINDAKİ sabit durum şeridindedir ve prototip metnini izler ("{n} etkin · {d} davet bekliyor", davet verisi yoksa d = 0); gövdede ayrı durum satırı yok', async () => {
     await ac()
     const serit = document.querySelector('[data-liste-durum]') as HTMLElement
-    expect(serit.textContent).toBe('3 etkin')
+    expect(serit.textContent).toBe('3 etkin · 0 davet bekliyor')
     expect(serit.style.position).toBe('sticky')
     expect(serit.style.bottom).toBe('0px')
     expect(document.querySelector('[data-panel-durum]')).toBeNull()
-    expect(document.body.textContent).not.toContain('davet bekliyor')
+    expect(document.querySelectorAll('[data-liste-durum]')).toHaveLength(1)
   })
 
-  it('telefonda şerit yok, sayı alt yazının altındadır ("3 etkin"; prototip 375: "3 etkin · 0 davet bekliyor", davet sayısı uydurulmaz)', async () => {
+  it('telefonda şerit yok, sayı alt yazının altındadır (prototip 375: "3 etkin · 0 davet bekliyor")', async () => {
     window.innerWidth = 375
     await ac()
     expect(document.querySelector('[data-liste-durum]')).toBeNull()
-    expect(document.querySelector('[data-liste-durum-baslik]')?.textContent).toBe('3 etkin')
+    expect(document.querySelector('[data-liste-durum-baslik]')?.textContent).toBe('3 etkin · 0 davet bekliyor')
   })
 
   it('arama satırı yok (prototipte yok); yalnız Sütunlar düğmesi kalır', async () => {
@@ -310,5 +311,57 @@ describe('rayın Kayıtlı görünümler bloğu (DS depo: ListToolbar.gorunumKay
     fireEvent.click(within(ray()).getByRole('button', { name: new RegExp(T['ku.d-etkin']) }))
     await waitFor(() => expect(window.location.search).toContain('lk-s-durum=etkin'))
     expect(window.location.search).not.toMatch(/ali|firma|example/)
+  })
+})
+
+describe('yan yana bakış 12-27: davet sayısı, ad düğmesi, sıralama oku, Rol ekle görünümü', () => {
+  it('durumSatiri: her zaman "{n} etkin · {d} davet bekliyor"; davet kaynağı yoksa d = 0', () => {
+    expect(durumSatiri(T, 3)).toBe('3 etkin · 0 davet bekliyor')
+    expect(durumSatiri(T, 3, false, 0)).toBe('3 etkin · 0 davet bekliyor')
+    expect(durumSatiri(T, 200, true, 2)).toBe('200+ etkin · 2 davet bekliyor')
+  })
+
+  it('üretim yolunda (davet kaynağı yok) şerit "3 etkin · 0 davet bekliyor"; ölçüm örneği (süresi dolmuş tek davet) "3 etkin · 0 davet bekliyor", bekleyen davet sayılır', async () => {
+    const istemci = sahteIstemci({ user_profiles: PROFILLER, [EPOSTA_RPC]: EPOSTALAR as never, tenant_roles: ROLLER as never, kullanici_rol: [], role_permissions: [], admin_audit_log: [] })
+    const davet = (id: string, bitti: boolean) => ({ id, ad: null, eposta: `${id}@ornek.test`, rol: 'viewer', gonderildi: '2026-11-05T10:00:00Z', bitti })
+    const ciz = async (davetler: readonly ReturnType<typeof davet>[] | undefined) => {
+      cleanup()
+      render(await coz(KullanicilarGovdesi({ supabase: istemci, lang: 'tr', suzgec: 'hepsi', kim: SAHIP, davetOrnegi: davetler })))
+      return (await screen.findByText(/etkin/, { selector: '[data-liste-durum]' })).textContent
+    }
+    expect(await ciz(undefined)).toBe('3 etkin · 0 davet bekliyor')
+    expect(await ciz([davet('d-1', true)])).toBe('3 etkin · 0 davet bekliyor')
+    expect(await ciz([davet('d-1', true), davet('d-2', false), davet('d-3', false)])).toBe('3 etkin · 2 davet bekliyor')
+  })
+
+  it('açılışta hiçbir sütun başlığında sıralama oku yok; başlığa basınca sıralama çalışır', async () => {
+    await ac()
+    expect(tablo().querySelectorAll('th[aria-sort="ascending"], th[aria-sort="descending"]')).toHaveLength(0)
+    fireEvent.click(within(tablo()).getByRole('button', { name: new RegExp(T['ku.s-kim']) }))
+    await waitFor(() => expect(tablo().querySelectorAll('th[aria-sort="ascending"], th[aria-sort="descending"]')).toHaveLength(1))
+  })
+
+  it('ad hücresi tıklanır düğmedir (prototipte teal): basınca hızlı bakış açılır, altı çizgisiz stil kuralı gövdeye bağlıdır', async () => {
+    await ac()
+    const dugme = within(satirlar()[0] as HTMLElement).getByRole('button', { name: /Ali/ })
+    expect(dugme.closest('[data-dt-baglanti]')).toBeTruthy()
+    expect(document.querySelector('style')?.textContent).toContain('[data-vh-kullanicilar] [data-dt-baglanti] > button{text-decoration:none !important}')
+    fireEvent.click(dugme)
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
+  it('Rol ekle ve iki Hazır rol düğmesi prototipteki gibi ETKİN görünür (DS cerceveli / sade); basılınca "Henüz açık değil" der ve hiçbir yere yazmaz', async () => {
+    await ac()
+    const rolEkle = screen.getByRole('button', { name: T['ku.rol-ekle'] }) as HTMLButtonElement
+    expect(rolEkle.disabled).toBe(false)
+    const oneri = screen.getAllByRole('button', { name: /Teknisyen|Muhasebe/ }) as HTMLButtonElement[]
+    expect(oneri).toHaveLength(2)
+    for (const d of [rolEkle, ...oneri]) expect(d.disabled).toBe(false)
+    expect(document.querySelector('[data-rol-eylemleri] [role="status"]')).toBeNull()
+    for (const d of [rolEkle, ...oneri]) {
+      fireEvent.click(d)
+      expect(document.querySelector('[data-rol-eylemleri] [role="status"]')?.textContent).toBe(T['pu.henuz-acik-degil'])
+    }
+    expect(excelEylem).not.toHaveBeenCalled()
   })
 })

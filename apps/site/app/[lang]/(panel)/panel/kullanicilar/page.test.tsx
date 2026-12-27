@@ -251,7 +251,7 @@ describe('tek rol değiştirme (hızlı bakış çekmecesi)', () => {
 })
 
 describe('yuvalar (satır seçimi, toplu menü, Tablo/Kart anahtarı, alt durum şeridi, İndir bloğu)', () => {
-  it('rayda İndir (yalnız Excel) ve seçim kutuları var; CSV öğesi, toplu çubuk (seçim yokken), Tablo/Kart anahtarı ve "N kayıt" yok; alt şerit "4 etkin"; eylemler tıklanana dek çağrılmaz', async () => {
+  it('rayda İndir (yalnız Excel) ve seçim kutuları var; CSV öğesi, toplu çubuk (seçim yokken), Tablo/Kart anahtarı ve "N kayıt" yok; alt şerit "4 etkin · 0 davet bekliyor"; eylemler tıklanana dek çağrılmaz', async () => {
     await ac()
     expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
     expect(screen.getByRole('button', { name: T['liste.excel'] })).toBeTruthy()
@@ -261,8 +261,8 @@ describe('yuvalar (satır seçimi, toplu menü, Tablo/Kart anahtarı, alt durum 
     expect(screen.queryByRole('button', { name: T['sy.ku-toplu-uygula'] })).toBeNull()
     expect(screen.queryByRole('tab')).toBeNull()
     expect(document.body.textContent).not.toMatch(/\d+ kayıt/)
-    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('4 etkin')
-    expect(csvEylem).not.toHaveBeenCalled()
+    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('4 etkin · 0 davet bekliyor')
+expect(csvEylem).not.toHaveBeenCalled()
     expect(excelEylem).not.toHaveBeenCalled()
     expect(topluEylem).not.toHaveBeenCalled()
   })
@@ -301,7 +301,7 @@ describe('özet kartı (STS-135)', () => {
     const cok = Array.from({ length: 201 }, (_, i) => PROFIL(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, 'sales', `K${i}`))
     await ac({ profiller: cok, epostalar: [] })
     expect(ozetDegerleri()[T['ku.oz-etkin']]).toBe('200+')
-    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('200+ etkin')
+    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('200+ etkin · 0 davet bekliyor')
   })
 
   it('İngilizce etiketlerle çizilir', async () => {
@@ -375,8 +375,10 @@ describe('roller bölümü', () => {
   it('rol oluşturma, düzenleme ve silme düğmeleri ÇİZİLİR ama devre dışıdır ve "Henüz açık değil" der (sahte başarı yok)', async () => {
     await ac({ roller: [...SISTEM_ROLLERI, FIRMA_ROL] })
     const ekle = within(bolum()).getByRole('button', { name: new RegExp(T['ku.rol-ekle']) }) as HTMLButtonElement
-    expect(ekle.disabled).toBe(true)
-    expect(ekle.getAttribute('title')).toBe(HAD)
+    // OPS kararı 12-27: Rol ekle prototipteki gibi etkin görünür ve basılınca "Henüz açık değil" der (hiçbir yere yazmaz).
+    expect(ekle.disabled).toBe(false)
+    fireEvent.click(ekle)
+    expect(within(bolum()).getByRole('status').textContent).toBe(HAD)
     // Satır eylemleri DataTable eylem menüsündedir (⋯); prototip kuralı: firma rolü düzenle · sil · eşik, sistem rolü kopya · eşik (firma sahibi eşiksiz, müşteri rolü eylemsiz). Hepsi KAPALI.
     const menu = async (kod: string): Promise<string[]> => {
       const dugme = within(satir(kod)).queryByRole('button', { name: /Eylemler|Actions/ })
@@ -433,8 +435,9 @@ describe('roller bölümü', () => {
     expect(dugmeler.map((d) => d.textContent)).toEqual([T['ku.rol-ekle'], T['ku.oneri'].replace('{ad}', T['ku.oneri-teknisyen']), T['ku.oneri'].replace('{ad}', T['ku.oneri-muhasebe'])])
     expect(dugmeler[2]?.textContent).toBe('Hazır rol: Muhasebeci (müşavir)')
     for (const d of dugmeler) {
-      expect(d.disabled).toBe(true)
-      expect(d.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
+      expect(d.disabled).toBe(false)
+      fireEvent.click(d)
+      expect(within(ek).getByRole('status').textContent).toBe(T['pu.henuz-acik-degil'])
     }
     const adHucresi = (kod: string) => (satir(kod).querySelector('td') as HTMLElement).textContent
     expect(adHucresi('moderator')).toBe(`${T['pn.rol-moderator']} *`)
@@ -698,9 +701,9 @@ describe('kabuk (şablon)', () => {
     // Basış ağa HİÇ istek eklemez (yazma yolu yok).
     expect(istekler).toHaveLength(onceki)
     expect(rolEylem).not.toHaveBeenCalled()
-    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('4 etkin')
+    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('4 etkin · 0 davet bekliyor')
     expect(document.querySelector('[data-panel-durum]')).toBeNull()
-    expect(document.body.textContent).not.toContain('davet bekliyor')
+    expect(document.querySelectorAll('[data-liste-durum]')).toHaveLength(1)
   })
 
   it('"Kullanıcılar" bölüm başlığı (h2) ve alt yazısı tablonun üstünde', async () => {

@@ -336,12 +336,11 @@ export function gunlukAltYazisi(metin: KullaniciMetni): string {
 }
 
 /**
- * Alt durum şeridi yazısı (prototip `ku.durum`: "{n} etkin · {d} davet bekliyor"): davet verisi sitede YOKTUR, bu yüzden yalnız ölçülen ilk parça yazılır
- * ("{n} etkin"); davet sayısı uydurulmaz. Okuma sınırına takıldıysa sayı "200+" olur (kesik sayı tam sayı gibi sunulmaz).
+ * Alt durum şeridi yazısı (prototip `ku.durum`: "{n} etkin · {d} davet bekliyor"; OPS kararı 12-27: prototip metnini izler). Davet verisi üretimde YOKTUR: kaynak
+ * (`bekleyenDavet`, bugün yalnız ölçüm sayfasının örnek daveti) verilmezse d = 0 yazılır. Okuma sınırına takıldıysa etkin sayı "200+" olur (kesik sayı tam sayı gibi sunulmaz).
  */
-export function durumSatiri(metin: KullaniciMetni, etkin: number, kesildi = false): string {
-  const ilk = metin['ku.durum'].split(' · ')[0] ?? ''
-  return ilk.replace('{n}', `${etkin}${kesildi ? '+' : ''}`)
+export function durumSatiri(metin: KullaniciMetni, etkin: number, kesildi = false, bekleyenDavet = 0): string {
+  return metin['ku.durum'].replace('{n}', `${etkin}${kesildi ? '+' : ''}`).replace('{d}', String(bekleyenDavet))
 }
 
 /** CSV başlıkları ve rol adları (sunucu eylemi kurar). */
