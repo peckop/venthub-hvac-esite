@@ -108,7 +108,7 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kir
           </div>
         </div>
       ) : null}
-      <div style={{ paddingTop: dar ? 'var(--bosluk-6)' : 'var(--bosluk-12)', marginBottom: dar ? 'var(--bosluk-12)' : kucukBaslik ? 0 : 'var(--bosluk-8)' }}>
+      <div style={{ paddingTop: dar ? 'var(--bosluk-6)' : 'var(--bosluk-12)', marginBottom: dar ? (uygulamaCubugu ? 'var(--bosluk-8)' /* prototip: alt yazı ile içerik arası tek 24 (burada 8 + ana akış aralığı 16) */ : 'var(--bosluk-12)') : kucukBaslik ? 0 : 'var(--bosluk-8)' }}>
         {/* Alt yazı ve telefon kayıt sayısı SOL SÜTUNUN içindedir (prototip PanelTalepler ölçümü 26 Aralık): eylem düğmeleri satırın tabanına (alt yazının altına, alt boşluk 4) hizalanır;
             masaüstünde alt yazı kırıntı + H1 satırının 6 px altında x24, telefonda ‹ okunun yanında H1'in altında (x54). */}
         <div data-liste-baslik="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: dar ? 'center' : 'flex-end', justifyContent: 'space-between', gap: dar ? 'var(--bosluk-4)' : 'var(--bosluk-8) var(--bosluk-24)' }}>
@@ -122,7 +122,7 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kir
                 <span aria-hidden="true">‹</span>
               </a>
             ) : null}
-            <div style={{ flex: dar ? '1 1 0' : undefined, minWidth: 0, paddingTop: dar && kirinti !== undefined ? 'var(--bosluk-4)' : undefined }}>
+            <div style={{ flex: dar ? '1 1 0' : undefined, minWidth: 0, paddingTop: dar && kirinti !== undefined && !uygulamaCubugu ? 'var(--bosluk-4)' /* yalnız satırda ‹ oku varken; uygulama çubuğunda ok çubukta */ : undefined }}>
               <div style={{ display: 'flex', alignItems: 'baseline' }}>
                 {dar || kirinti === undefined ? null : (
                   <a href={kirinti.adres} style={{ ...BASLIK_YAZISI, ...(kucukBaslik ? { fontSize: 'var(--size-h2)', lineHeight: KUCUK_BASLIK_SATIRI } : null), letterSpacing: 'normal', flex: 'none', marginInlineEnd: 'var(--bosluk-6)', borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--text-strong))', textDecoration: 'none', whiteSpace: 'nowrap' }}>

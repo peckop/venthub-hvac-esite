@@ -380,6 +380,19 @@ describe('başlık satırı: kırıntı, alt yazı yeri, telefon başlık iki h�
     expect(screen.getByRole('button', { name: 'Talep ekle' })).toBeTruthy()
   })
 
+  it('telefon "uygulama" hâli: alt yazı üstü ve altı prototipin tek 24 aralığına iner (4+4 fazlalık yok); "geri" hâli aynı kalır', () => {
+    genislik(375)
+    const { container, unmount } = sayfa2('uygulama')
+    const blok = () => container.querySelector('[data-liste-baslik]') as HTMLElement
+    expect((blok().parentElement as HTMLElement).style.marginBottom).toBe('var(--bosluk-8)')
+    expect((screen.getByText('Alt yazı').parentElement as HTMLElement).style.paddingTop).toBe('')
+    unmount()
+    const geri = sayfa2('geri')
+    const blokGeri = geri.container.querySelector('[data-liste-baslik]') as HTMLElement
+    expect((blokGeri.parentElement as HTMLElement).style.marginBottom).toBe('var(--bosluk-12)')
+    expect((screen.getByText('Alt yazı').parentElement as HTMLElement).style.paddingTop).toBe('var(--bosluk-4)')
+  })
+
   it('"uygulama" hâlinde eylem yoksa ⋮ çizilmez', () => {
     genislik(375)
     render(
