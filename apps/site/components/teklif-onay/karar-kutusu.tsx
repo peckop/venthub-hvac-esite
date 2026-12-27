@@ -33,8 +33,6 @@ export interface KararKutusuProps {
   /** Müşterinin gördüğü belge sürüm damgası ve KDV HARİÇ toplam: kabul, istek ve ret çağrısıyla sunucuya gider (eylemler.ts). */
   surum: string
   gorulenToplam: number
-  /** Biçimlenmiş KDV hariç toplam; kabul formunda "KDV hariç toplam" olarak gösterilir (kanıtta yazılan tutar budur). */
-  haricToplam: string
   /** Belge para birimi (sunucudan gelen güncel toplam uyarısı bu birimle yazılır). */
   paraBirimi: TeklifParaBirimi
   /** Geçerlilik metni; boş ise satır çizilmez (kabul edilmiş ya da tarih yok). */
@@ -303,9 +301,6 @@ export function KararKutusu(p: KararKutusuProps) {
 
         {islemVar && kabulAcik ? (
           <div className="to-kabul-formu" data-kabul-formu="">
-            <p className="to-not" data-kdv-haric-toplam="">
-              {M('teklifOnay.kdv-haric-toplam', { tutar: p.haricToplam })}
-            </p>
             <TextField
               etiket={M('mo.ad')}
               zorunlu
