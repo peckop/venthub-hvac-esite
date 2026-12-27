@@ -1,0 +1,712 @@
+{
+ "paket": "ktl383-platt-camderf-kirpik-cizim",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-383: ölçü çizimi görsel kırpığı düzeltmesi. Vort Platt (ØI) ve CA MD E RF (B) çizimlerinin sol kenarı sitedeki görselde kırpılmıştı; harfler üretici sayfasında çizimin içinde yazılı olduğu halde \"çizimde yok\" görünüyordu. İki çizim geniş kırpmayla yeniden çıkarıldı, harf yerleri yeni çerçeveye göre yazıldı; Platt için 12 harfin hepsi, CA MD E RF için B iki tipte eklendi, öteki yerler aynı noktaları gösterir. Ölçü değerleri ve harf listesi değişmez. Canlı kolon beklenen_eski ile birebir aynı değilse hiçbir şey yazılmaz.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/ktl383/platt-s8-tam.png",
+   "sha256": "4efbb9b7cd4fd99da185e78f0290c760665023156c34985f07d6527574ac9d9c"
+  },
+  {
+   "yol": "C:/tmp/ktl383/ca-md-e-rf-s86-tam.png",
+   "sha256": "09b19bb02ffeae95d93e88ae97cdaa43e5043137948d8dfaa26ff8bcfa68136a"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.olcu_cizimi": {
+   "tur": "nesne"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.olcu_cizimi": 2
+ },
+ "beklenen_hedef": 2,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-platt",
+   "hucre": "olcu_cizimi",
+   "beklenen_eski": {
+    "harf": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E",
+     "F",
+     "G",
+     "H",
+     "I",
+     "M",
+     "N",
+     "O"
+    ],
+    "olcu": {
+     "VRT-12108": {
+      "A": 355,
+      "B": 160,
+      "C": 403,
+      "D": 478,
+      "E": 410,
+      "F": 363,
+      "G": 430,
+      "H": 124.5,
+      "I": 77.5,
+      "M": 124.5,
+      "N": 77.5,
+      "O": 45
+     }
+    },
+    "birim": "mm",
+    "cizim": [
+     {
+      "konum": {
+       "A": [
+        0.463,
+        0.47
+       ],
+       "B": [
+        0.553,
+        0.056
+       ],
+       "C": [
+        0.838,
+        0.416
+       ],
+       "D": [
+        0.409,
+        0.476
+       ],
+       "E": [
+        0.376,
+        0.481
+       ],
+       "F": [
+        0.188,
+        0.898
+       ],
+       "G": [
+        0.186,
+        0.953
+       ],
+       "H": [
+        0.253,
+        0.855
+       ],
+       "I": "çizimde yok",
+       "M": [
+        0.254,
+        0.072
+       ],
+       "N": [
+        0.353,
+        0.278
+       ],
+       "O": [
+        0.048,
+        0.129
+       ]
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/platt-s8.png",
+      "modeller": [],
+      "kaynakSayfa": 8
+     }
+    ],
+    "kaynak": {
+     "belge": "Vortice MEV - Heat Recovery (188510)",
+     "sayfa": "8"
+    }
+   },
+   "yeni": {
+    "harf": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E",
+     "F",
+     "G",
+     "H",
+     "I",
+     "M",
+     "N",
+     "O"
+    ],
+    "olcu": {
+     "VRT-12108": {
+      "A": 355,
+      "B": 160,
+      "C": 403,
+      "D": 478,
+      "E": 410,
+      "F": 363,
+      "G": 430,
+      "H": 124.5,
+      "I": 77.5,
+      "M": 124.5,
+      "N": 77.5,
+      "O": 45
+     }
+    },
+    "birim": "mm",
+    "cizim": [
+     {
+      "konum": {
+       "A": [
+        0.476,
+        0.466
+       ],
+       "B": [
+        0.563,
+        0.04
+       ],
+       "C": [
+        0.832,
+        0.407
+       ],
+       "D": [
+        0.425,
+        0.471
+       ],
+       "E": [
+        0.394,
+        0.478
+       ],
+       "F": [
+        0.218,
+        0.895
+       ],
+       "G": [
+        0.216,
+        0.951
+       ],
+       "H": [
+        0.28,
+        0.85
+       ],
+       "I": [
+        0.033,
+        0.272
+       ],
+       "M": [
+        0.281,
+        0.059
+       ],
+       "N": [
+        0.373,
+        0.271
+       ],
+       "O": [
+        0.086,
+        0.114
+       ]
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/platt-s8-tam.png",
+      "modeller": [],
+      "kaynakSayfa": 8
+     }
+    ],
+    "kaynak": {
+     "belge": "Vortice MEV - Heat Recovery (188510)",
+     "sayfa": "8"
+    }
+   },
+   "kaynak": "MEV Heat Recovery (188510) s.8: boyut çizimi sol kenarı sitedeki görselde kırpılmıştı (ØI etiketi görsel dışında kalmıştı); çizim geniş kırpmayla yeniden çıkarıldı, 12 harfin yeri sayfa yazısı koordinatlarından hesaplandı ve halkayla kontrol edildi",
+   "alinti": "ØI: boyut çizimi sol kenarında, tabloda ØI 77,5"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-md-e-rf",
+   "hucre": "olcu_cizimi",
+   "beklenen_eski": {
+    "harf": [
+     "A",
+     "B",
+     "C",
+     "ØD",
+     "E",
+     "F",
+     "ØG",
+     "H",
+     "L",
+     "M",
+     "ØN",
+     "O"
+    ],
+    "olcu": {
+     "VRT-16098": {
+      "A": 489,
+      "B": 489,
+      "C": 415,
+      "E": 435,
+      "F": 435,
+      "H": 20,
+      "L": 36,
+      "M": 65,
+      "O": 250,
+      "ØD": 312,
+      "ØG": 9,
+      "ØN": 534
+     },
+     "VRT-16140": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16141": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16142": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16183": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16184": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16185": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16186": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16187": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     }
+    },
+    "birim": "mm",
+    "cizim": [
+     {
+      "konum": {
+       "A": [
+        0.203,
+        0.127
+       ],
+       "B": "çizimde yok",
+       "C": [
+        0.575,
+        0.814
+       ],
+       "E": [
+        0.203,
+        0.981
+       ],
+       "F": [
+        0.403,
+        0.308
+       ],
+       "H": [
+        0.592,
+        0.408
+       ],
+       "L": [
+        0.896,
+        0.44
+       ],
+       "M": [
+        0.98,
+        0.925
+       ],
+       "O": [
+        0.345,
+        0.066
+       ],
+       "ØD": [
+        0.79,
+        0.46
+       ],
+       "ØG": [
+        0.394,
+        0.151
+       ],
+       "ØN": [
+        0.79,
+        0.66
+       ],
+       "etiketEk": {
+        "A": [
+         [
+          0.203,
+          0.627
+         ]
+        ],
+        "C": [
+         [
+          0.575,
+          0.314
+         ]
+        ],
+        "E": [
+         [
+          0.202,
+          0.48
+         ]
+        ],
+        "ØD": [
+         [
+          0.79,
+          0.96
+         ],
+         [
+          0.203,
+          0.481
+         ]
+        ],
+        "ØN": [
+         [
+          0.79,
+          0.16
+         ]
+        ]
+       }
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/ca-md-e-rf-s86.png",
+      "modeller": [],
+      "kaynakSayfa": 86
+     }
+    ],
+    "kaynak": {
+     "belge": "Vortice In-Line Fans (191875)",
+     "sayfa": "86"
+    }
+   },
+   "yeni": {
+    "harf": [
+     "A",
+     "B",
+     "C",
+     "ØD",
+     "E",
+     "F",
+     "ØG",
+     "H",
+     "L",
+     "M",
+     "ØN",
+     "O"
+    ],
+    "olcu": {
+     "VRT-16098": {
+      "A": 489,
+      "B": 489,
+      "C": 415,
+      "E": 435,
+      "F": 435,
+      "H": 20,
+      "L": 36,
+      "M": 65,
+      "O": 250,
+      "ØD": 312,
+      "ØG": 9,
+      "ØN": 534
+     },
+     "VRT-16140": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16141": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16142": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16183": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16184": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16185": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16186": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     },
+     "VRT-16187": {
+      "A": 334,
+      "B": 334,
+      "C": 305,
+      "E": 280,
+      "F": 280,
+      "H": "20 A",
+      "L": 15,
+      "M": 35,
+      "O": 198,
+      "ØD": 97,
+      "ØG": 9,
+      "ØN": 300
+     }
+    },
+    "birim": "mm",
+    "cizim": [
+     {
+      "konum": {
+       "A": [
+        0.237,
+        0.127
+       ],
+       "B": [
+        0.04,
+        0.308
+       ],
+       "C": [
+        0.593,
+        0.814
+       ],
+       "ØD": [
+        0.799,
+        0.46
+       ],
+       "E": [
+        0.237,
+        0.981
+       ],
+       "F": [
+        0.428,
+        0.308
+       ],
+       "ØG": [
+        0.42,
+        0.151
+       ],
+       "H": [
+        0.609,
+        0.408
+       ],
+       "L": [
+        0.9,
+        0.44
+       ],
+       "M": [
+        0.981,
+        0.925
+       ],
+       "ØN": [
+        0.799,
+        0.66
+       ],
+       "O": [
+        0.373,
+        0.066
+       ],
+       "etiketEk": {
+        "A": [
+         [
+          0.237,
+          0.627
+         ]
+        ],
+        "C": [
+         [
+          0.593,
+          0.314
+         ]
+        ],
+        "E": [
+         [
+          0.236,
+          0.48
+         ]
+        ],
+        "ØD": [
+         [
+          0.799,
+          0.96
+         ],
+         [
+          0.237,
+          0.481
+         ]
+        ],
+        "ØN": [
+         [
+          0.799,
+          0.16
+         ]
+        ],
+        "B": [
+         [
+          0.04,
+          0.807
+         ]
+        ]
+       }
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/ca-md-e-rf-s86-tam.png",
+      "modeller": [],
+      "kaynakSayfa": 86
+     }
+    ],
+    "kaynak": {
+     "belge": "Vortice In-Line Fans (191875)",
+     "sayfa": "86"
+    }
+   },
+   "kaynak": "In-Line Fans (191875) s.86: boyut çizimi sol kenarı sitedeki görselde kırpılmıştı (B etiketi, Tip A ve Tip B, görsel dışında kalmıştı); çizim geniş kırpmayla yeniden çıkarıldı, öteki harf yerleri eski konumların yeni çerçeveye doğrusal dönüşümüdür (kenar harfleri sayfa yazısı koordinatlarıyla doğrulandı), B iki tipte görselden ölçüldü ve halkayla kontrol edildi",
+   "alinti": "B: Tip A ve Tip B çizimlerinin sol kenarında dikey ölçü etiketi"
+  }
+ ]
+}
