@@ -143,11 +143,11 @@ describe('kırıntı, gövde boşluğu ve alt şerit', () => {
     expect(document.body.textContent).not.toContain('davet bekliyor')
   })
 
-  it('telefonda şerit yok; aynı yazı başlığın alt yazısının altında durur', async () => {
+  it('telefonda şerit de sayı yazısı da yok (telefonSayi="yok": prototip Kullanıcılar telefonda sayı göstermez)', async () => {
     window.innerWidth = 375
     await ac()
     expect(document.querySelector('[data-liste-durum]')).toBeNull()
-    expect((document.querySelector('[data-liste-durum-baslik]') as HTMLElement).textContent).toBe('3 etkin')
+    expect(document.querySelector('[data-liste-durum-baslik]')).toBeNull()
   })
 
   it('arama satırı yok (prototipte yok); yalnız Sütunlar düğmesi kalır', async () => {
