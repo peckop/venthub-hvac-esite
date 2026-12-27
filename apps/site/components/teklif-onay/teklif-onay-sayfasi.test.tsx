@@ -626,14 +626,16 @@ describe('TO-15 / TO-16: doğrulama kodu (uçlar AÇIKKEN, sahte eylemlerle); ö
     expect(within(kutu()).queryByRole('button', { name: 'Teklifi reddet' })).toBeNull()
   })
 
-  it('STS-61: kabul formu "KDV hariç toplam" der ve sunucuya KDV hariç toplamı gönderir (genel toplamı değil)', async () => {
+  it('STS-144: açık kabul formunda ayrı tutar satırı YOK (prototip); kabul yine sunucuya KDV hariç toplamı gönderir (genel toplamı değil)', async () => {
     const cagrilar: KabulGirdisi[] = []
     const kabulEt = vi.fn(async (girdi: KabulGirdisi) => {
       cagrilar.push(girdi)
       return { tur: 'tamam' as const }
     })
     await kodAsamasi(eylemSahte({ kabulEt }))
-    expect(kutu().querySelector('[data-kdv-haric-toplam]')?.textContent).toBe('Kabul edeceğiniz tutar: 12.480,48 ₺ (KDV hariç toplam).')
+    expect(kutu().querySelector('[data-kabul-formu]')).not.toBeNull()
+    expect(kutu().querySelector('[data-kdv-haric-toplam]')).toBeNull()
+    expect(kutu().textContent).not.toContain('Kabul edeceğiniz tutar')
     fireEvent.change(within(kutu()).getByLabelText(/Doğrulama kodu/), { target: { value: '123456' } })
     await act(async () => {
       fireEvent.click(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' }))
