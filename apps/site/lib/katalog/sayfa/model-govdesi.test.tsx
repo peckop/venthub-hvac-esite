@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -958,8 +960,9 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
 
   it('URN-410 madde 1+3: telefon bölüm kuralı (prototip olcu.css:146,149): her üst düzey bölüm üstte ve altta --space-card, bölüm paragrafı gövde boyunda; teknik ve ses sonundaki boş paragraf payı `data-ek-alt` ile hesaplanır (masaüstü stilleri değişmez)', () => {
     ciz()
-    const kural = [...document.querySelectorAll('style')].map((s) => s.textContent ?? '').find((t) => t.includes('data-ek-alt'))
-    if (kural === undefined) throw new Error('telefon bölüm kuralı yok')
+    const kural = readFileSync(resolve(process.cwd(), 'app/[lang]/(vitrin)/[bolum]/_bilesen/model-govdesi.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\r?\n\s*/g, '')
+    // Kural satır içi <style> değil dosyada (jsdom'da belgedeki kural her öğe sorgusunu yavaşlatıyordu): belgede <style> yok.
+    expect([...document.querySelectorAll('style')].some((s) => (s.textContent ?? '').includes('data-ek-alt'))).toBe(false)
     // Yalnız telefonda ve yalnız model sayfasının sütunundaki üst düzey bölümlerde (iç `data-bolum` blokları ve masaüstü etkilenmez).
     // Beyaz bant (prototip olcu.css:146-148): kart zemini, çizgiler, kenardan kenara, iç kart düzleşmesi; hepsi token.
     for (const parca of ['background:hsl(var(--surface-card))!important', 'border-top:var(--cizgi-ince) solid hsl(var(--border-hairline))!important', 'border-bottom:var(--cizgi-ince) solid hsl(var(--border-hairline))!important', 'width:calc(100% + 2 * var(--space-page-mobile))!important', 'margin-inline:calc(-1 * var(--space-page-mobile))!important', 'padding:var(--space-card) var(--space-page-mobile)!important', '[data-ic-kart],', '[data-kart]:has(>[data-sinir]){border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}','[data-ic-kart] [data-vh-tablo-kay]{margin-inline:calc(-1 * var(--space-page-mobile))}']) expect(kural, parca).toContain(parca)

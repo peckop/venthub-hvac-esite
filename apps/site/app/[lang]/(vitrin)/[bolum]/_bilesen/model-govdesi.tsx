@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import './model-govdesi.css'
 import { Button } from '@/components/ds/button/Button'
 import { FAQ } from '@/components/ds/content/FAQ'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
@@ -64,21 +65,6 @@ const bolumKimligi = {
 const BELGE_TURU_ADLARI = ['js.Kataloglar', 'js.Teknik föyler', 'js.CAD çizimleri', 'js.Uygunluk beyanları', 'js.Kurulum kılavuzları'] as const
 
 const BOLUM_STILI = { scrollMarginTop: 'var(--capa-pay)' } as const
-
-/**
- * Telefon bölüm kuralı (URN-410; prototip `tokens/olcu.css:146,149` `[data-olcu="mobil"] [data-bolum-kart]`): her bölüm üstte ve altta `--space-card` (16)
- * iç boşluk alır ve bölüm içindeki paragraflar gövde boyunda (16 / satır 1,55) dizilir; masaüstü (17 / 27,2) değişmez. Prototipte teknik ve ses bölümlerinin
- * sonunda boş bir paragraf akışta durur (gap = `--bolum-ic`: masaüstü 16, telefon 10); bu bölümler `data-ek-alt` taşır ve alt dolgu o payı ekler. Satır içi
- * alt dolgu (masaüstü payı) telefonda aynı değere iner, bu yüzden `!important`. Beyaz bant (olcu.css:146-148, OPS emri): kart zemini, kenardan kenara taşma (`--space-page-mobile`), üst/alt `--cizgi-ince` çizgi, iç kartların düzleşmesi (`data-ic-kart`) ve içindeki tablonun kenar taşması aynı kuralda.
- * Yalnız model sayfasının sütunundaki üst düzey bölümler (iç `data-bolum` blokları, ör. Ölçüler alt bloğu, dolgu almaz).
- */
-const MOBIL_SECICI = '[data-olcu="mobil"] main[data-tur="urun"] [data-bolum-sutun]>section[data-bolum]'
-const MOBIL_BOLUM_KURALI =
-  `${MOBIL_SECICI}{background:hsl(var(--surface-card))!important;border:0!important;border-top:var(--cizgi-ince) solid hsl(var(--border-hairline))!important;border-bottom:var(--cizgi-ince) solid hsl(var(--border-hairline))!important;border-radius:0!important;width:calc(100% + 2 * var(--space-page-mobile))!important;max-width:none!important;margin-inline:calc(-1 * var(--space-page-mobile))!important;padding:var(--space-card) var(--space-page-mobile)!important;box-sizing:border-box!important}` +
-  `${MOBIL_SECICI}[data-ek-alt]{padding-bottom:calc(var(--space-card) + var(--bolum-ic))!important}` +
-  `${MOBIL_SECICI} [data-ic-kart],${MOBIL_SECICI} [data-kart]:has(>[data-sinir]){border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}` +
-  `${MOBIL_SECICI} [data-ic-kart] [data-vh-tablo-kay]{margin-inline:calc(-1 * var(--space-page-mobile))}` +
-  `${MOBIL_SECICI} p{font-size:var(--size-body)!important;line-height:1.55!important;max-width:none!important}`
 
 const KADEME_SATIRLARI: ReadonlyArray<{ alan: keyof Omit<KademeSatiri, 'ad'>; ad: 't.debi' | 't.statik-basinc' | 't.guc' | 'ds.akim' | 't.devir'; birim: 'ds.birim-debi' | 'ds.birim-basinc' | 'ds.birim-guc-w' | 'ds.birim-akim' | 'ds.birim-devir' }> = [
   { alan: 'debi', ad: 't.debi', birim: 'ds.birim-debi' },
@@ -318,7 +304,6 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           capMotorEtiketi={`${s['t.cap']} \u00B7 ${s['t.motor-3']}`}
         />
         <ModelSecimSeridi metin={turBulucuMetni(dil)} donAdresi={urunler} />
-        <style>{MOBIL_BOLUM_KURALI}</style>
         <BolumSutunu>
         {bosGizle && !hakkindaVar ? null : (
         <section id={bolumKimligi.hakkinda} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip k-hakkinda `gap:var(--bolum-ic)` (masaüstü 16, telefon 10) */ }}>
