@@ -25,6 +25,9 @@ export type MenuKimlik =
   | 'cogalt'
   | 'onizle'
   | 'not_gorev'
+  | 'yazdir'
+  | 'no_kopyala'
+  | 'bag_kopyala'
   | 'iptal'
   | 'geri_cek'
   | 'revize'
@@ -55,6 +58,9 @@ const MADDE: Readonly<Record<MenuKimlik, Omit<MenuMaddesi, 'id'>>> = {
   cogalt: { anahtarlar: ['bl.e-cogalt'], tehlike: false, uc: false },
   onizle: { anahtarlar: ['tk.onizle'], tehlike: false, uc: false },
   not_gorev: { anahtarlar: ['cp.y-not', 'cp.y-gorev'], tehlike: false, uc: false },
+  yazdir: { anahtarlar: ['nm.yazdir'], tehlike: false, uc: false },
+  no_kopyala: { anahtarlar: ['nm.no-kopyala'], tehlike: false, uc: false },
+  bag_kopyala: { anahtarlar: ['nm.bag-kopyala'], tehlike: false, uc: false },
   iptal: { anahtarlar: ['bl.e-iptal'], tehlike: true, uc: true },
   geri_cek: { anahtarlar: ['bl.e-geri_cek'], tehlike: true, uc: true },
   revize: { anahtarlar: ['bl.e-revize'], tehlike: true, uc: true },
@@ -91,7 +97,18 @@ const al = (id: MenuKimlik): MenuMaddesi => ({ id, ...MADDE[id] })
  * (kayıp ve iptalde bile: "yeni iş Çoğalt ile").
  */
 export function satirMenusu(t: TeklifKaydi): readonly MenuMaddesi[] {
-  const maddeler: MenuMaddesi[] = [...(ISLER[t.durum] ?? []).map(al), al('cogalt'), al('onizle'), al('not_gorev'), ...(RISKLI[t.durum] ?? []).map(al)]
+  // Numara menüsü ile satır menüsü kalıpta TEK listedir: prototip numara menüsü (belge.js 1320-1330: Çoğalt, Revize, Yazdır, Gönder, Numarayı kopyala, Bağlantıyı kopyala, Sil)
+  // satır menüsüyle birleştirilir; ortak maddeler (Çoğalt, Revize, Gönder, Sil) bir kez çıkar. Numarayı kopyala yalnız numarası olan teklifte.
+  const maddeler: MenuMaddesi[] = [
+    ...(ISLER[t.durum] ?? []).map(al),
+    al('cogalt'),
+    al('onizle'),
+    al('yazdir'),
+    al('not_gorev'),
+    ...(t.no === null ? [] : [al('no_kopyala')]),
+    al('bag_kopyala'),
+    ...(RISKLI[t.durum] ?? []).map(al),
+  ]
   if (t.no === null && !t.siparisBagli) maddeler.push(al('sil'))
   return maddeler
 }

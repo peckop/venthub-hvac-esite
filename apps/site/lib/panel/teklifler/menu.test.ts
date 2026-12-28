@@ -20,7 +20,7 @@ const T = (durum: UiDurum, ek: Partial<TeklifKaydi> = {}): TeklifKaydi => ({
   siparisBagli: false,
   projeBagli: false,
   kalemler: [],
-  kar: null,
+  maliyet: null,
   sorumlu: null,
   ...ek,
 })
@@ -29,20 +29,31 @@ const kimlikler = (t: TeklifKaydi): string[] => satirMenusu(t).map((m) => m.id)
 
 describe('satirMenusu (prototip sırası: işler, Çoğalt, Önizle, Not/Görev, riskli, Sil)', () => {
   it('her durum için elle yazılmış beklenen sıra', () => {
+    // Numara menüsü (belge.js 1320-1330) ile birleşik ortak dizi: Çoğalt, Önizle, Yazdır, Not/Görev, Numarayı kopyala (numaralıysa), Bağlantıyı kopyala.
+    const ORTAK = ['cogalt', 'onizle', 'yazdir', 'not_gorev', 'no_kopyala', 'bag_kopyala']
     const beklenen: Record<string, string[]> = {
-      talep: ['hazirla', 'kayip', 'cogalt', 'onizle', 'not_gorev'],
-      taslak: ['gonder', 'kabul_taslak', 'siparise', 'cogalt', 'onizle', 'not_gorev', 'iptal'],
-      onay_bekliyor: ['onayla', 'reddet', 'cogalt', 'onizle', 'not_gorev', 'iptal'],
-      gonderildi: ['kabul', 'kayip', 'sure_doldu', 'cogalt', 'onizle', 'not_gorev', 'revize', 'geri_cek'],
-      kabul: ['siparise', 'cogalt', 'onizle', 'not_gorev', 'revize'],
-      kismi_siparis: ['siparise', 'kalani_kapat', 'cogalt', 'onizle', 'not_gorev', 'revize'],
-      is_emrine_dondu: ['is_emri_git', 'cogalt', 'onizle', 'not_gorev', 'revize'],
-      siparise_dondu: ['cogalt', 'onizle', 'not_gorev', 'revize'],
-      suresi_doldu: ['cogalt', 'onizle', 'not_gorev', 'revize'],
-      kayip: ['cogalt', 'onizle', 'not_gorev'],
-      iptal: ['cogalt', 'onizle', 'not_gorev'],
+      talep: ['hazirla', 'kayip', ...ORTAK],
+      taslak: ['gonder', 'kabul_taslak', 'siparise', ...ORTAK, 'iptal'],
+      onay_bekliyor: ['onayla', 'reddet', ...ORTAK, 'iptal'],
+      gonderildi: ['kabul', 'kayip', 'sure_doldu', ...ORTAK, 'revize', 'geri_cek'],
+      kabul: ['siparise', ...ORTAK, 'revize'],
+      kismi_siparis: ['siparise', 'kalani_kapat', ...ORTAK, 'revize'],
+      is_emrine_dondu: ['is_emri_git', ...ORTAK, 'revize'],
+      siparise_dondu: [...ORTAK, 'revize'],
+      suresi_doldu: [...ORTAK, 'revize'],
+      kayip: [...ORTAK],
+      iptal: [...ORTAK],
     }
     for (const [durum, sira] of Object.entries(beklenen)) expect(kimlikler(T(durum as UiDurum)), durum).toEqual(sira)
+  })
+
+  it('numarasız taslakta "Numarayı kopyala" yoktur, "Bağlantıyı kopyala" vardır; çakışan madde (Çoğalt, Revize, Gönder, Sil) bir kez çıkar', () => {
+    const k = kimlikler(T('taslak', { no: null }))
+    expect(k).not.toContain('no_kopyala')
+    expect(k).toContain('bag_kopyala')
+    expect(new Set(k).size).toBe(k.length)
+    const g = kimlikler(T('gonderildi'))
+    expect(g.filter((x) => x === 'revize' || x === 'cogalt')).toHaveLength(2)
   })
 
   it('Sil yalnız numarasız ve siparişe bağsız teklifte, hep en sonda', () => {

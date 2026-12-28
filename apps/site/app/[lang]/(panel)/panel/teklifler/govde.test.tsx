@@ -172,7 +172,7 @@ describe('TekliflerGovdesi', () => {
 
   it('Kâr hücresi yetkilide: yüzde yazısı + çubuk, eksi kâr işaretli; kâr değeri olmayan kayıtta "—" (örnek kümede hepsi boş)', async () => {
     const o = tamOkuma()
-    await ac({ ...o, teklifler: o.teklifler.map((t, i) => (i === 3 ? { ...t, kar: 18.5 } : i === 4 ? { ...t, kar: -210 } : t)) })
+    await ac({ ...o, teklifler: o.teklifler.map((t, i) => (i === 3 ? { ...t, maliyet: { tutar: null, kar: 18.5 } } : i === 4 ? { ...t, maliyet: { tutar: null, kar: -210 } } : t)) })
     await screen.findByRole('heading', { name: 'Teklifler' })
     const metin = duzMetin()
     expect(metin).toContain('%18,5')
@@ -290,8 +290,9 @@ describe('TekliflerGovdesi', () => {
     const menu = await screen.findByRole('menu')
     const ogeler = within(menu).getAllByRole('menuitem') as HTMLButtonElement[]
     const ad = (b: HTMLElement): string => (b.textContent ?? '').trim()
-    expect(ogeler.map(ad)).toEqual([T['bl.e-gonder'], T['bl.e-kabul_taslak'], T['bl.e-siparise'], T['bl.e-cogalt'], T['tk.onizle'], `${T['cp.y-not']} / ${T['cp.y-gorev']}`, `${T['bl.e-iptal']}…`])
-    expect(ogeler.every((b) => b.disabled)).toBe(true)
+    expect(ogeler.map(ad)).toEqual([T['bl.e-gonder'], T['bl.e-kabul_taslak'], T['bl.e-siparise'], T['bl.e-cogalt'], T['tk.onizle'], T['nm.yazdir'], `${T['cp.y-not']} / ${T['cp.y-gorev']}`, T['nm.no-kopyala'], T['nm.bag-kopyala'], `${T['bl.e-iptal']}…`])
+    // Yazan maddeler kapalı; panoya kopyalama (numara, bağlantı) veri yazmaz ve çalışır.
+    expect(ogeler.filter((b) => !b.disabled).map(ad)).toEqual([T['nm.no-kopyala'], T['nm.bag-kopyala']])
   })
 
   it('numara menüsü: numaraya basınca menü açılır (kalıp tek menü); gönderildi tekliften de prototip maddeleri (Kabul, Kayıp, Süresi doldu, Çoğalt, Önizle, Not / Görev, Revize…, Geri çek…)', async () => {
@@ -302,8 +303,8 @@ describe('TekliflerGovdesi', () => {
     fireEvent.click(no)
     const menu = await screen.findByRole('menu')
     const ogeler = within(menu).getAllByRole('menuitem') as HTMLButtonElement[]
-    expect(ogeler.map((b) => (b.textContent ?? '').trim())).toEqual([T['bl.e-kabul'], T['bl.e-kayip'], T['bl.e-sure_doldu'], T['bl.e-cogalt'], T['tk.onizle'], `${T['cp.y-not']} / ${T['cp.y-gorev']}`, `${T['bl.e-revize']}…`, `${T['bl.e-geri_cek']}…`])
-    expect(ogeler.every((b) => b.disabled)).toBe(true)
+    expect(ogeler.map((b) => (b.textContent ?? '').trim())).toEqual([T['bl.e-kabul'], T['bl.e-kayip'], T['bl.e-sure_doldu'], T['bl.e-cogalt'], T['tk.onizle'], T['nm.yazdir'], `${T['cp.y-not']} / ${T['cp.y-gorev']}`, T['nm.no-kopyala'], T['nm.bag-kopyala'], `${T['bl.e-revize']}…`, `${T['bl.e-geri_cek']}…`])
+    expect(ogeler.filter((b) => !b.disabled).map((b) => (b.textContent ?? '').trim())).toEqual([T['nm.no-kopyala'], T['nm.bag-kopyala']])
   })
 
   it('tutarı bilinmeyen teklif varsa çubuk çizilmez (uydurma pay yok)', async () => {

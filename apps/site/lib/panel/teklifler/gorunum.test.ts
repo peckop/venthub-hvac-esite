@@ -44,7 +44,7 @@ const T = (durum: UiDurum, ek: Partial<TeklifKaydi> = {}): TeklifKaydi => ({
   siparisBagli: false,
   projeBagli: false,
   kalemler: [],
-  kar: null,
+  maliyet: null,
   sorumlu: null,
   ...ek,
 })
@@ -236,16 +236,17 @@ describe('durum sayıları ve biçimler', () => {
 })
 
 describe('ortalamaKar (vergisiz ağırlıklı, kapalı durumlar hariç)', () => {
+  const k = (kar: number | null): Pick<TeklifKaydi, 'maliyet'> => ({ maliyet: { tutar: null, kar } })
   it('elle: 1000 net %20 + 3000 net %40 -> (200 + 1200) / 4000 = %35', () => {
-    expect(ortalamaKar([T('gonderildi', { vergisiz: 1000, kar: 20 }), T('kabul', { vergisiz: 3000, kar: 40 })])).toBe(35)
+    expect(ortalamaKar([T('gonderildi', { vergisiz: 1000, ...k(20) }), T('kabul', { vergisiz: 3000, ...k(40) })])).toBe(35)
   })
-  it('kayıp, iptal, süresi dolan, kârsız ve vergisizi saymaz; hiç ölçülebilir yoksa null', () => {
-    expect(ortalamaKar([T('kayip', { vergisiz: 1000, kar: 90 }), T('iptal', { vergisiz: 1000, kar: 90 }), T('suresi_doldu', { vergisiz: 1000, kar: 90 })])).toBeNull()
-    expect(ortalamaKar([T('taslak', { vergisiz: 1000, kar: null }), T('taslak', { vergisiz: null, kar: 10 }), T('taslak', { vergisiz: 0, kar: 10 })])).toBeNull()
+  it('kayıp, iptal, süresi dolan, kârsız, maliyet nesnesiz (yetkisiz) ve vergisizi saymaz; hiç ölçülebilir yoksa null', () => {
+    expect(ortalamaKar([T('kayip', { vergisiz: 1000, ...k(90) }), T('iptal', { vergisiz: 1000, ...k(90) }), T('suresi_doldu', { vergisiz: 1000, ...k(90) })])).toBeNull()
+    expect(ortalamaKar([T('taslak', { vergisiz: 1000, ...k(null) }), T('taslak', { vergisiz: null, ...k(10) }), T('taslak', { vergisiz: 0, ...k(10) }), T('taslak', { vergisiz: 500, maliyet: null })])).toBeNull()
     expect(ortalamaKar([])).toBeNull()
-    expect(ortalamaKar([T('taslak', { vergisiz: 1000, kar: 10 }), T('kayip', { vergisiz: 9000, kar: 80 })])).toBe(10)
+    expect(ortalamaKar([T('taslak', { vergisiz: 1000, ...k(10) }), T('kayip', { vergisiz: 9000, ...k(80) })])).toBe(10)
   })
   it('negatif kâr (zarar) da ağırlıklanır: 1000 %-10 + 1000 %30 -> %10', () => {
-    expect(ortalamaKar([T('taslak', { vergisiz: 1000, kar: -10 }), T('taslak', { vergisiz: 1000, kar: 30 })])).toBe(10)
+    expect(ortalamaKar([T('taslak', { vergisiz: 1000, ...k(-10) }), T('taslak', { vergisiz: 1000, ...k(30) })])).toBe(10)
   })
 })

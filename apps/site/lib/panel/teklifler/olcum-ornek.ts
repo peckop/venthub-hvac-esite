@@ -49,12 +49,57 @@ function satir(durum: Durum, i: number): Record<string, unknown> {
 
 export const OLCUM_TEKLIFLERI: readonly Record<string, unknown>[] = DURUMLAR.map(satir)
 
+/** `?zor=1` kayıtlarının cari adı: 90 karakter, boşluksuz parçalar da var (taşma sınaması). */
+export const ZOR_UZUN_AD = 'Çok Uzun Unvanlı Havalandırma İklimlendirme Soğutma Sistemleri Sanayi ve Ticaret Anonim Şirketi Merkez Şube'
+/** Çok uzun ürün adı (tek kalem). */
+export const ZOR_UZUN_KALEM = 'Yüksek verimli çift cidarlı yalıtımlı paslanmaz çelik kanal tipi santrifüj fan kutusu 4000 m3/h 1500 Pa 400 V'
+
+function zorSatir(i: number, ek: Record<string, unknown>, kalemler: readonly Record<string, unknown>[]): Record<string, unknown> {
+  return {
+    id: `00000000-0000-4000-8000-00000000c1${String(i + 1).padStart(2, '0')}`,
+    quote_no: `TK2026${String(101 + i).padStart(4, '0')}`,
+    revision_no: 1,
+    status: 'draft',
+    source: 'pdp',
+    contact_name: 'Örnek Firma Z',
+    currency: 'TRY',
+    total_amount: null,
+    valid_until: null,
+    sent_at: null,
+    created_at: new Date(OLCUM_SIMDI.getTime() + (20 + i) * 60_000).toISOString(),
+    converted_order_id: null,
+    sales_project_id: null,
+    tenant_id: KIRACI,
+    venthub_quote_items: kalemler,
+    ...ek,
+  }
+}
+
+/**
+ * ZOR KAYITLAR (`?zor=1`, varsayılan 12 teklif DEĞİŞMEZ): 0 çok uzun cari adı, 1 kalemsiz ve net 0 (tutar boş), 2 süresi geçmiş gönderilmiş (geçerlilik 40 gün önce, gönderim 50 gün önce),
+ * 3 projeye bağlı (proje ADI okumada yok: yalnız bağlı işareti), 4 tek kalem + çok uzun ürün adı, 5 eksi kâr (maliyet yetkisinde; `kar` ham satırda kolon yok, bu yüzden okuma sonrası eklenir).
+ */
+export const OLCUM_ZOR_TEKLIFLERI: readonly Record<string, unknown>[] = [
+  zorSatir(0, { contact_name: ZOR_UZUN_AD, total_amount: 1000 }, [{ product_name: 'Kalem', qty: 1, line_total: 1000, tax_rate: 20 }]),
+  zorSatir(1, { total_amount: 0 }, []),
+  zorSatir(2, { status: 'quoted', valid_until: tarih(-40), sent_at: new Date(OLCUM_SIMDI.getTime() - 50 * GUN_MS).toISOString(), total_amount: 5000 }, [{ product_name: 'Kalem', qty: 1, line_total: 5000, tax_rate: 20 }]),
+  zorSatir(3, { sales_project_id: '00000000-0000-4000-8000-00000000d101', total_amount: 2000 }, [{ product_name: 'Kalem', qty: 1, line_total: 2000, tax_rate: 20 }]),
+  zorSatir(4, { total_amount: 3000 }, [{ product_name: ZOR_UZUN_KALEM, qty: 1, line_total: 3000, tax_rate: 20 }]),
+  zorSatir(5, { total_amount: 4000 }, [{ product_name: 'Kalem', qty: 1, line_total: 4000, tax_rate: 20 }]),
+]
+
+/** Eksi kâr verilen zor kaydın numarası (yetkilide kâr hücresi eksi çizilir). */
+export const ZOR_EKSI_KAR = -35
+
 /**
  * `bos` (`?bos=1`): "Henüz teklif yok" hâli; değilse örnek veri. `maliyetYetkisi` ölçüm yolunda varsayılan AÇIK (prototip ölçümü maliyet yetkili kullanıcıyla alındı:
- * Kâr sütunu görünür, hücreler "–"); yetkisiz hâli test eder.
+ * Kâr sütunu görünür, hücreler "–"); yetkisiz hâli test eder. `zor` (`?zor=1`): varsayılan 12 teklifin ardına `OLCUM_ZOR_TEKLIFLERI` eklenir.
  */
-export function olcumOkumasi(bos: boolean, maliyetYetkisi = true): TeklifOkuma {
+export function olcumOkumasi(bos: boolean, maliyetYetkisi = true, zor = false): TeklifOkuma {
   if (bos) return { durum: 'tamam', teklifler: [], kesildi: false, maliyetYetkisi }
-  const teklifler = teklifleriCoz(OLCUM_TEKLIFLERI)
-  return teklifler === null ? { durum: 'olculemedi' } : { durum: 'tamam', teklifler: yetkiyeGoreSuz(teklifler, maliyetYetkisi), kesildi: false, maliyetYetkisi }
+  const teklifler = teklifleriCoz(zor ? [...OLCUM_TEKLIFLERI, ...OLCUM_ZOR_TEKLIFLERI] : OLCUM_TEKLIFLERI)
+  if (teklifler === null) return { durum: 'olculemedi' }
+  // Eksi kâr: okumada kolon yok, bu yüzden çözülmüş kayda eklenir; yetkisiz rolde `yetkiyeGoreSuz` nesneyi bütünüyle siler.
+  const kayitlar = zor ? teklifler.map((t, i) => (i === OLCUM_TEKLIFLERI.length + 5 ? { ...t, maliyet: { tutar: 6500, kar: ZOR_EKSI_KAR } } : t)) : teklifler
+  return { durum: 'tamam', teklifler: yetkiyeGoreSuz(kayitlar, maliyetYetkisi), kesildi: false, maliyetYetkisi }
 }

@@ -29,6 +29,7 @@ export const SOZLUK_ANAHTARLARI = [
   'tk.toplu-pdf', 'tk.sorumlu-degistir', 'dt.disa-aktar',
   // Aşama B: "Nerede aransın" alanları, Pano (ekle düğmesi), sağ önizleme (maliyet) ve boş liste başlangıç kartları.
   'lt.a-musteri', 'lt.a-proje', 'lt.a-urun', 'lt.a-durum', 'lt.a-sorumlu', 'lt.a-ptur', 'lt.a-belge-no', 'lt.a-urun-kodu', 'tk.pano-ekle', 'tk.tt-maliyet',
+  'nm.yazdir', 'nm.no-kopyala', 'nm.bag-kopyala', 'nm.kopyalandi',
   'bk.teklif-baslik', 'bk.alt', 'bk.k-teklif-yeni', 'bk.k-teklif-yeni-m', 'bk.k-teklif-yeni-d', 'bk.k-talepten', 'bk.k-talepten-m', 'bk.k-talepten-d', 'bk.k-firsattan', 'bk.k-firsattan-m', 'bk.k-firsattan-d',
   ...UI_DURUMLARI.filter((d) => d !== 'is_emrine_dondu').map(durumAnahtari),
 ] as const
@@ -42,6 +43,7 @@ const YEREL = {
     'tkl.kaynak': 'Kaynak',
     'tkl.kaynak-site': 'Site',
     'tkl.cip-kaldir': 'Süzgeci kaldır',
+    'tkl.kopya-yok': 'Panoya kopyalanamadı: tarayıcı panoya erişime izin vermedi.',
     'tkl.sayac-toplam': 'Toplam {t}',
     'tkl.sayac-yok': 'Yok',
     'tkl.sayac-grup': 'İşi bekleyen teklifler',
@@ -69,6 +71,7 @@ const YEREL = {
     'tkl.kaynak': 'Source',
     'tkl.kaynak-site': 'Site',
     'tkl.cip-kaldir': 'Remove filter',
+    'tkl.kopya-yok': 'Could not copy to the clipboard: the browser did not allow clipboard access.',
     'tkl.sayac-toplam': 'Total {t}',
     'tkl.sayac-yok': 'None',
     'tkl.sayac-grup': 'Quotes waiting on you',

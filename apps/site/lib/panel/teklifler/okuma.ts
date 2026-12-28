@@ -32,6 +32,15 @@ export interface TeklifKalemi {
   tutar: number | null
 }
 
+/** Maliyet yetkisi gerektiren alanlar. `tutar`: toplam maliyet (KDV hariç); `kar`: kâr oranı (yüzde). Yoksa `null`. */
+export interface TeklifMaliyeti {
+  tutar: number | null
+  kar: number | null
+}
+
+/** Kâr oranı (yüzde); maliyet nesnesi yoksa (yetkisiz) ya da veri yoksa `null`. */
+export const karOrani = (t: Pick<TeklifKaydi, 'maliyet'>): number | null => t.maliyet?.kar ?? null
+
 export interface TeklifKaydi {
   id: string
   /** Yayımda tetikte üretilir; taslakta `null`. */
@@ -57,10 +66,10 @@ export interface TeklifKaydi {
   projeBagli: boolean
   kalemler: readonly TeklifKalemi[]
   /**
-   * Kâr oranı (yüzde): MALİYET YETKİSİ değeridir. Okuma bu dilimde maliyet kolonu okumaz, bu yüzden her zaman `null`'dır; ileride dolacaksa da değer
-   * `yetkiyeGoreSuz` süzgecinden geçer: yetkisiz rolün istemci prop'una hiç girmez.
+   * MALİYET YETKİSİ değerleri TEK nesnede toplanır (kolon eklenince yeni maliyet alanı buraya girer, süzgeç değişmez). Okuma bu dilimde maliyet kolonu okumaz:
+   * yetkili rolde alanlar `null`'dır; YETKİSİZ rolde nesnenin kendisi `null`'dır (`yetkiyeGoreSuz` nesneyi bütün olarak siler: istemci prop'una hiçbir maliyet alanı girmez).
    */
-  kar: number | null
+  maliyet: TeklifMaliyeti | null
   /** Sorumlu kişi (prototip `sorumlu`); okumada kolon yok, `null` ("–"). `ben`: oturumdaki kullanıcı. */
   sorumlu: { ad: string; ben: boolean } | null
 }
@@ -73,7 +82,7 @@ export type TeklifOkuma = { durum: 'tamam'; teklifler: readonly TeklifKaydi[]; k
  * prop olarak geçtiği için sızıntı burada kapanır; ekran yalnızca gizlemez, değer o rolün tarayıcısına hiç ulaşmaz.
  */
 export function yetkiyeGoreSuz(teklifler: readonly TeklifKaydi[], maliyetYetkisi: boolean): readonly TeklifKaydi[] {
-  return maliyetYetkisi ? teklifler : teklifler.map((t) => (t.kar === null ? t : { ...t, kar: null }))
+  return maliyetYetkisi ? teklifler : teklifler.map((t) => (t.maliyet === null ? t : { ...t, maliyet: null }))
 }
 
 const nesneMi = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -173,7 +182,7 @@ export function teklifleriCoz(ham: unknown): readonly TeklifKaydi[] | null {
       siparisBagli: r.converted_order_id !== null && r.converted_order_id !== '',
       projeBagli: r.sales_project_id !== null && r.sales_project_id !== '',
       kalemler: kalemler.kalemler,
-      kar: null,
+      maliyet: { tutar: null, kar: null },
       sorumlu: null,
     })
   }

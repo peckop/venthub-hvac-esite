@@ -58,7 +58,7 @@ describe('Nerede aransın: alanlar ve alan metni', () => {
 
 describe('sağ önizleme paneli: maliyet ve kâr yalnız yetkide', () => {
   const ciz = (maliyetYetkisi: boolean, kar: number | null) =>
-    render(<OnizlemePaneli kayit={birinci({ kar })} baglam={{ M, dil: 'tr', bugun, maliyetYetkisi }} metin={metin} />)
+    render(<OnizlemePaneli kayit={birinci({ maliyet: maliyetYetkisi ? { tutar: null, kar } : null })} baglam={{ M, dil: 'tr', bugun, maliyetYetkisi }} metin={metin} />)
 
   it('yetkili: Maliyet ve Kâr satırı çizilir (Kâr değeri yazı olarak; maliyet okunmadığından "Henüz açık değil")', () => {
     ciz(true, 25)

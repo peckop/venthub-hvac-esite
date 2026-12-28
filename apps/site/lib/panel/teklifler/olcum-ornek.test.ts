@@ -35,7 +35,7 @@ describe('ölçüm örnek verisi (tarifteki 12 teklif)', () => {
     if (o.durum !== 'tamam') return
     expect(o.teklifler).toHaveLength(12)
     expect(o.maliyetYetkisi).toBe(true)
-    expect(o.teklifler.every((t) => t.kar === null && t.sorumlu === null && !t.projeBagli)).toBe(true)
+    expect(o.teklifler.every((t) => t.maliyet?.kar === null && t.sorumlu === null && !t.projeBagli)).toBe(true)
     // Kalem 0: 2 adet x 1000 = 2.000 net, %20 KDV dahil 2.400 (elle).
     expect(o.teklifler[0]?.genel).toBe(2400)
   })

@@ -4,7 +4,9 @@ import ayar from './varlik/venthub-ui-ayar-22.svg'
 import bildirim from './varlik/venthub-ui-bildirim-22.svg'
 import duzenle from './varlik/venthub-ui-duzenle-22.svg'
 import gorunumKart from './varlik/gecici-gorunum-kart-22.svg'
+import gorunumPano from './varlik/gecici-gorunum-pano-22.svg'
 import gorunumTablo from './varlik/gecici-gorunum-tablo-22.svg'
+import gorunumTakvim from './varlik/gecici-gorunum-takvim-22.svg'
 import ev from './varlik/venthub-ui-ev-22.svg'
 import hesap from './varlik/venthub-ui-hesap-22.svg'
 import hesapla from './varlik/venthub-ui-hesapla-22.svg'
@@ -59,5 +61,8 @@ export function panelSimgeleri(): PanelSimgeleri {
     // Liste görünüm anahtarının (Tablo · Kart) 18 px simgeleri (prototip `gecici-gorunum-tablo-22.svg` / `-kart-22.svg`, değiştirilmeden).
     gorunumTablo: adres(gorunumTablo),
     gorunumKart: adres(gorunumKart),
+    // Ek görünümler (Pano · Takvim; prototip `gecici-gorunum-pano-22.svg` / `-takvim-22.svg`, değiştirilmeden): Teklifler liste seçicisi.
+    gorunumPano: adres(gorunumPano),
+    gorunumTakvim: adres(gorunumTakvim),
   }
 }

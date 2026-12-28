@@ -1,5 +1,5 @@
 import { ACIK_DURUMLAR, CANLI_KARSILIGI_OLMAYAN, GECERLILIK_ISLEYEN, KAYBEDILEN, KAZANILAN, LISTE_DURUMLARI, type UiDurum } from './durum'
-import type { TeklifKaydi } from './okuma'
+import { karOrani, type TeklifKaydi } from './okuma'
 
 /**
  * Panel › Satış › Teklifler saf görünüm kuralları (STS-141; prototip teklifler-mantik.js 43-58, 100-139 ve belge.js:115, 282-291). DOM ve React yok.
@@ -169,8 +169,9 @@ export function ortalamaKar(teklifler: readonly TeklifKaydi[]): number | null {
   let kar = 0
   let net = 0
   for (const t of teklifler) {
-    if (PANO_KAPALI.includes(t.durum) || t.kar === null || t.vergisiz === null || t.vergisiz <= 0) continue
-    kar += (t.vergisiz * t.kar) / 100
+    const oran = karOrani(t)
+    if (PANO_KAPALI.includes(t.durum) || oran === null || t.vergisiz === null || t.vergisiz <= 0) continue
+    kar += (t.vergisiz * oran) / 100
     net += t.vergisiz
   }
   return net > 0 ? Math.round((kar / net) * 1000) / 10 : null

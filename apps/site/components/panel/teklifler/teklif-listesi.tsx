@@ -15,7 +15,7 @@ import { sayfaAdresi } from '@/lib/panel/adres'
 import { ACIK_DURUMLAR, durumAnahtari, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
 import { acikSayisi, CEVAP_GUN, durumPayi, HIZLI_KAPALI, hizliCoz, type HizliKimlik, hizliSayilari, hizliUyar, kazanmaOrani, ortalamaKar, panoSutunlari, paraToplami, siteKaynagiMi, tarihUyar as tarihUyarKaydi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import { doldur } from '@/lib/panel/teklifler/doldur'
-import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
+import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import type { TarihAraligi } from '@/lib/panel/teklifler/suzgec'
 
 import { gorunumDeposuKur, TeklifAracSag } from './arac-sag'
@@ -24,7 +24,7 @@ import { useEkranSuzgeciYuvasi } from './ekran-suzgeci'
 import { useIcGenislik } from './ic-genislik'
 import { OnizlemePaneli } from './onizleme-paneli'
 import { onizlemeAcikMi, onizlemeTercihiAbone, onizlemeTercihiEtkin, onizlemeTercihiOku, onizlemeTercihiYaz } from './onizleme-tercihi'
-import { aramaAlanlari, aramaAlanMetni, aramaMetni, gecikmeYazisi, karYazisi, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
+import { aramaAlanlari, aramaAlanMetni, aramaMetni, gecikmeYazisi, karYazisi, panoyaKopyala, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
 import { TeklifPanosu } from './teklif-panosu'
 
 /**
@@ -57,6 +57,8 @@ export interface TeklifListesiProps {
   sorgu?: string
   /** Kâr/maliyet değerini görebilen rol (SUNUCUDA belirlenir; varsayılan kapalı). Kapalıyken kayıtlarda kâr değeri zaten yoktur. */
   maliyetYetkisi?: boolean
+  /** Pano ve Takvim görünüm anahtarı simge adresleri (kabuk varlığı; sunucu tarafı verir, istemci SVG içe almaz). Verilmezse simgesiz. */
+  gorunumSimgeleri?: { pano: string; takvim: string }
 }
 
 type KarAraligi = '' | '18' | '20'
@@ -120,7 +122,7 @@ function grupluSorguYap(sorgu: string | undefined): string | undefined {
   return (sorgu ?? '').split('&').some((p) => p.startsWith('lk-g=')) ? sorgu : ['lk-g=durum', ...(sorgu === undefined || sorgu === '' ? [] : [sorgu])].join('&')
 }
 
-export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, ilk, sorgu, maliyetYetkisi = false }: TeklifListesiProps) {
+export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, ilk, sorgu, maliyetYetkisi = false, gorunumSimgeleri }: TeklifListesiProps) {
   const M = (a: string): string => metin[a] ?? ''
   const yerel = dil === 'en' ? 'en-GB' : 'tr-TR'
   const [hizli, setHizli] = useState<HizliKimlik>(ilk.hizli)
@@ -137,7 +139,14 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   const [listeAnahtari, setListeAnahtari] = useState(0)
   const [listeSorgusu, setListeSorgusu] = useState(sorgu)
   const [secilen, setSecilen] = useState<string | null>(null)
+  const [kopyaIletisi, setKopyaIletisi] = useState('')
   const baglam = { M, dil, bugun, maliyetYetkisi } as const
+  // Numara menüsü: numarayı ya da liste sayfasının adresini panoya yazar (veri yazmaz). Pano yoksa/izin yoksa kısa ileti verir (sessizce kapalı davranmaz).
+  // Teklif başına ayrı sayfa olmadığından "bağlantı" mevcut güvenli adres üreticisiyle üretilen Teklifler liste adresidir; kişisel veri taşımaz.
+  const kopyala = (tur: 'no' | 'bag', t: TeklifKaydi): void => {
+    const metinKopya = tur === 'no' ? (t.no ?? '') : `${window.location.origin}${sayfaAdresi(dil, 'teklifler')}`
+    void panoyaKopyala(metinKopya).then((ok) => setKopyaIletisi(ok ? M('nm.kopyalandi') : M('tkl.kopya-yok')))
+  }
   const acikDegil = M('pu.henuz-acik-degil')
 
   useEffect(() => {
@@ -182,7 +191,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   const panelAktif = tabloGorunumu && onizlemeAcikMi(genislik, tercih)
 
   const tarihUyar = (t: TeklifKaydi): boolean => tarihUyarKaydi(t, tarih, bugun)
-  const karUyar = (t: TeklifKaydi): boolean => !maliyetYetkisi || kar === '' || (t.kar !== null && t.kar >= Number(kar))
+  const karUyar = (t: TeklifKaydi): boolean => !maliyetYetkisi || kar === '' || (karOrani(t) !== null && (karOrani(t) ?? 0) >= Number(kar))
   const sorumluUyar = (t: TeklifKaydi): boolean => sorumlu === '' || t.sorumlu?.ad === sorumlu
   const sorumluTaban = teklifler.filter((t) => (!site || siteKaynagiMi(t.kaynak)) && tarihUyar(t) && karUyar(t))
   // Hızlı görünüm sayıları seçili süzgeçlere (tarih, kaynak, kâr, sorumlu) uyar; sayı = o görünüme basınca çıkacak satır (prototip `taban`).
@@ -430,6 +439,11 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   return (
     <div ref={setKok} data-teklif-listesi="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
       {kesildi ? <p role="status">{doldur(M('tkl.kesildi'), { n: sinir })}</p> : null}
+      {kopyaIletisi === '' ? null : (
+        <p role="status" aria-live="polite" data-kopya-iletisi="" style={{ margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--text-strong))' }}>
+          {kopyaIletisi}
+        </p>
+      )}
 
       {cipSayisi > 0 ? (
         <div data-liste-cipler="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
@@ -538,7 +552,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         bosSecimli={() => (teklifler.length > 0 ? M('tk.liste-bos-suzgec') : undefined)}
         bosEylem={suzgecVar ? { ad: M('bl.suzgec-temizle'), onClick: temizle, tur: 'cerceveli' } : undefined}
         // Satıra basınca sağ panel seçimi (panel açıkken); panel kapalıyken hızlı bakış çekmecesi açılır.
-        satirEylemleri={(t) => satirEylemleri(t, M)}
+        satirEylemleri={(t) => satirEylemleri(t, M, kopyala)}
         onSatir={panelAktif ? (t) => setSecilen(t.id) : undefined}
         numaraMenusu
         satirDurumu={(t) => ({ soluk: t.durum === 'kayip' || t.durum === 'suresi_doldu' || t.durum === 'iptal', vurgu: gecikmeYazisi(t, baglam) === null ? undefined : 'gecikti' })}
@@ -563,8 +577,8 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         // Liste · Pano · Takvim, Tablo · Kart ile AYNI seçicide (prototip tek görünüm anahtarı). Takvim canlı veriyle kurulmadı: yerinde durur, seçilemez.
         // Kapalı Takvim: ad kısa kalır (anahtar genişlemez), "Henüz açık değil" başlık ipucundadır. Simge adresi kabuk varlığıdır (bu şeritte değil, rapora bakın).
         ekGorunumler={[
-          { id: 'pano', ad: M('tk.gor-pano') },
-          { id: 'takvim', ad: M('tkl.gor-takvim'), kapali: true, ipucu: acikDegil },
+          { id: 'pano', ad: M('tk.gor-pano'), ...(gorunumSimgeleri === undefined || gorunumSimgeleri.pano === '' ? {} : { simge: gorunumSimgeleri.pano }) },
+          { id: 'takvim', ad: M('tkl.gor-takvim'), kapali: true, ipucu: acikDegil, ...(gorunumSimgeleri === undefined || gorunumSimgeleri.takvim === '' ? {} : { simge: gorunumSimgeleri.takvim }) },
         ]}
         govdeYerine={(kip) => (kip === 'pano' ? <TeklifPanosu {...baglam} metin={metin} teklifler={suzulen} bos={bosMetin} /> : null)}
       />

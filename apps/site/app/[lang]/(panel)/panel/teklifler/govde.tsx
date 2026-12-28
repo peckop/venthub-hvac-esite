@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
+import { panelSimgeleri } from '@/components/kabuk/panel-simge'
 import { ListeSayfasi } from '@/components/panel/liste'
 import { BaslikEylemleri } from '@/components/panel/teklifler/baslik-eylemleri'
 import { BaslikOzetiSaglayici, TeklifBaslikOzeti } from '@/components/panel/teklifler/baslik-ozeti'
@@ -59,6 +60,7 @@ async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun }: { okuma: Promi
       maliyetYetkisi={sonuc.maliyetYetkisi}
       ilk={{ hizli: sorgu.hizli, tarih: sorgu.tarih, site: sorgu.site }}
       sorgu={sorgu.sorgu}
+      gorunumSimgeleri={{ pano: panelSimgeleri().gorunumPano ?? '', takvim: panelSimgeleri().gorunumTakvim ?? '' }}
     />
   )
 }

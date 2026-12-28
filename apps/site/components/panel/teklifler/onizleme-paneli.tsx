@@ -2,7 +2,7 @@ import { RecordPeek } from '@/components/ds/erp/RecordPeek'
 import { Badge } from '@/components/ds/surface/Badge'
 import { durumAnahtari, durumSinifi } from '@/lib/panel/teklifler/durum'
 import { revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
-import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
+import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import { panelTarih } from '@/lib/panel/tarih'
 
 import { gecikmeYazisi, karYazisi, type TabloBaglami } from './tablo'
@@ -41,7 +41,7 @@ export function OnizlemePaneli({ kayit, baglam, metin }: OnizlemePaneliProps) {
           ? ([
               // RecordPeek boş ("—") değeri satırla birlikte düşürür; veri okunmadığı için satır "Henüz açık değil" yazar (Proje satırıyla aynı kural).
               [M('tk.tt-maliyet'), acikDegil],
-              [M('tk.tt-kar'), kayit.kar === null ? acikDegil : karYazisi(kayit.kar, dil)],
+              [M('tk.tt-kar'), karOrani(kayit) === null ? acikDegil : karYazisi(karOrani(kayit) ?? 0, dil)],
             ] as Array<[string, string]>)
           : []),
         [M('tk.genel'), tutarYazisi(kayit.genel, kayit.para, yerel)],

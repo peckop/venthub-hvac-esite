@@ -57,7 +57,7 @@ const KAYIT: TeklifKaydi = {
   siparisBagli: false,
   projeBagli: false,
   kalemler: [],
-  kar: null,
+  maliyet: null,
   sorumlu: null,
 }
 

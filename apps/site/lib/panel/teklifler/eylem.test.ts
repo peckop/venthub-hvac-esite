@@ -20,7 +20,7 @@ const T = (durum: UiDurum, ek: Partial<TeklifKaydi> = {}): TeklifKaydi => ({
   siparisBagli: false,
   projeBagli: false,
   kalemler: [],
-  kar: null,
+  maliyet: null,
   sorumlu: null,
   ...ek,
 })

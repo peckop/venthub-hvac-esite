@@ -8,7 +8,7 @@ import { ISLEM_ANAHTARI, satirIslemleri } from '@/lib/panel/teklifler/eylem'
 import { satirMenusu } from '@/lib/panel/teklifler/menu'
 import { doldur } from '@/lib/panel/teklifler/doldur'
 import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, paraToplami, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
-import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
+import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import { aramaMetni as teklifAramaMetni } from '@/lib/panel/teklifler/suzgec'
 import { panelTarih } from '@/lib/panel/tarih'
 
@@ -107,9 +107,15 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
           oncelik: 9,
           kartGizle: true,
           siralanir: false,
-          metin: (t) => (t.kar === null ? '' : karYazisi(t.kar, dil)),
+          metin: (t) => {
+            const k = karOrani(t)
+            return k === null ? '' : karYazisi(k, dil)
+          },
           // Prototip 94, 147: yüzde yazısı + çubuk (mutlak değer, 100'e kadar), eksi kâr kırmızı; maliyeti girilmemişse "—".
-          hucre: (t) => (t.kar === null ? TANIMSIZ : { kar: { yazi: karYazisi(t.kar, dil), yuzde: Math.min(100, Math.abs(t.kar)), eksi: t.kar < 0, ipucu: M('tk.k-oran') } }),
+          hucre: (t) => {
+            const k = karOrani(t)
+            return k === null ? TANIMSIZ : { kar: { yazi: karYazisi(k, dil), yuzde: Math.min(100, Math.abs(k)), eksi: k < 0, ipucu: M('tk.k-oran') } }
+          },
         },
       ]
     : []
@@ -214,8 +220,27 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
  * Satır menüsü (⋯, sağ tık; prototip 184-190): maddeler ve sırası `satirMenusu`'ndan (duruma göre). Hiçbiri veri yazmaz ve belge sayfası olmadığı için hepsi kapalı
  * çizilir (disabled, "Henüz açık değil" ipucuyla çağıran verir); riskli işler kırmızıdır ve adı "…" ile biter. "Aç" maddesi prototipte yoktur: satıra basmak hızlı bakışı açar.
  */
-export function satirEylemleri(t: TeklifKaydi, M: (a: string) => string): ListeEylemi[] {
-  return satirMenusu(t).map((m) => ({ ad: `${m.anahtarlar.map(M).join(' / ')}${m.uc ? '…' : ''}`, disabled: true, tehlike: m.tehlike }))
+export function satirEylemleri(t: TeklifKaydi, M: (a: string) => string, kopyala?: (tur: 'no' | 'bag', t: TeklifKaydi) => void): ListeEylemi[] {
+  return satirMenusu(t).map((m) => {
+    const ad = `${m.anahtarlar.map(M).join(' / ')}${m.uc ? '…' : ''}`
+    // Numarayı / Bağlantıyı kopyala veri YAZMAZ: çalışır (panoya yazma). Kopyalama yolu verilmemişse kapalı kalır.
+    if ((m.id === 'no_kopyala' || m.id === 'bag_kopyala') && kopyala !== undefined) return { ad, onClick: () => kopyala(m.id === 'no_kopyala' ? 'no' : 'bag', t), tehlike: m.tehlike }
+    return { ad, disabled: true, tehlike: m.tehlike }
+  })
+}
+
+/**
+ * Panoya kopyalar; sonuç `true` (kopyalandı) ya da `false` (panoya erişim yok ya da izin verilmedi). Sessizce başarısız olmaz: çağıran kısa durum iletisi gösterir.
+ * Kopyalanan metin yalnız teklif numarası ya da liste sayfasının adresidir (kişisel veri yok).
+ */
+export async function panoyaKopyala(metin: string, pano: Pick<Clipboard, 'writeText'> | undefined = typeof navigator === 'undefined' ? undefined : navigator.clipboard): Promise<boolean> {
+  if (pano === undefined || typeof pano.writeText !== 'function') return false
+  try {
+    await pano.writeText(metin)
+    return true
+  } catch {
+    return false
+  }
 }
 
 export function gecikmeYazisi(t: TeklifKaydi, { M, bugun }: Pick<TabloBaglami, 'M' | 'bugun'>): string | null {
