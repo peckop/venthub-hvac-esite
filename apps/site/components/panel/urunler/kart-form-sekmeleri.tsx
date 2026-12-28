@@ -148,7 +148,6 @@ export function GenelFormu(p: GenelFormuProps) {
   const [yeniSeriAcik, setYeniSeriAcik] = useState(false)
   const [yeniMarka, setYeniMarka] = useState(false)
   // OPS kararı (URN-404): Genel sekmesinin özet listesi yalnız Seri, Tür, Marka; teknik değerler (debi, güç, uyumlu model) Teknik sekmesindedir.
-  const aciklamaVar = kart !== null && (kart.kisaAciklamaTr !== null || kart.kisaAciklamaEn !== null || maddeler.length > 0)
   return (
     <div style={bolumler}>
       {yeni && !seriVar ? (
@@ -302,7 +301,8 @@ export function GenelFormu(p: GenelFormuProps) {
           </div>
         </Card>
       </section>
-      {merkezi && !aciklamaVar ? null : (
+      {/* OPS 28 Aralık (şablon: Açıklama `duzenlenir` bloğunun içindedir): salt okunur merkezi katalog ürününde çizilmez; yeni ve düzenlenebilir üründe çizilir. */}
+      {merkezi ? null : (
       <section style={genelKutu} aria-label={M('pk.aciklama')}>
         <SectionHeading baslik={M('pk.aciklama')} />
         <Card>

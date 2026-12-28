@@ -215,7 +215,7 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
     expect(document.querySelector('[data-bolum="firma"]')?.textContent).toContain('firmaya aittir')
   })
 
-  it('Genel (merkezi katalog): Seri, Tür, Marka özet satırları; ürün kodu, model adı ve durum formu yok; açıklama verisi varsa okunur (EV-12)', async () => {
+  it('Genel (merkezi katalog): Seri, Tür, Marka özet satırları; ürün kodu, model adı ve durum formu yok; Açıklama bölümü çizilmez (şablon: duzenlenir bloğu, OPS 28 Aralık)', async () => {
     await ac(tamam({ marka_ad: null }, { ad_en: null, kisa_aciklama_en: null }))
     const satir = (alan: string): string => (document.querySelector(`[data-alan="${alan}"]`)?.textContent ?? '').replace(/\s+/g, ' ')
     expect(satir('aile_id')).toContain('Lineo')
@@ -223,8 +223,8 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
     expect(document.querySelector('[data-alan="sku"]')).toBeNull()
     expect(document.querySelector('[data-alan="ad_tr"]')).toBeNull()
     expect(screen.queryByRole('button', { name: /Kodu değiştir/ })).toBeNull()
-    expect(satir('kisa_aciklama_tr')).toContain('Sessiz fan')
-    expect(satir('ekstra')).toContain('Enerji sınıfı A')
+    expect(document.querySelector('[data-alan="kisa_aciklama_tr"]')).toBeNull()
+    expect(document.querySelector('[data-alan="ekstra"]')).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: 'Satış ve fiyat' }))
     expect(satir('durum')).toContain('Görünür')
     expect(satir('teklif_modu')).toContain('Yalnız teklif')
