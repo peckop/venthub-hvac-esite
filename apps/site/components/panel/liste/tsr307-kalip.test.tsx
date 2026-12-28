@@ -61,6 +61,13 @@ describe('K1 dikey ritim', () => {
     expect(ust(render(<IstemciListe {...ortak} kayitlar={uret(3)} aracAraligi="siki" />).container).style.marginBottom).toBe('calc(-1 * var(--bosluk-12))')
   })
 
+  it('aracAraligi="siki": durum şeridi üstü −12 (ızgara → şerit 20 → 8); verilmeyince auto', () => {
+    const serit = (k: HTMLElement): HTMLElement => k.querySelector('[data-liste-durum]') as HTMLElement
+    expect(serit(render(<IstemciListe {...ortak} kayitlar={uret(3)} />).container).style.margin.startsWith('auto ')).toBe(true)
+    cleanup()
+    expect(serit(render(<IstemciListe {...ortak} kayitlar={uret(3)} aracAraligi="siki" />).container).style.margin.startsWith('calc(-1 * var(--bosluk-12)) ')).toBe(true)
+  })
+
   it('ListeSayfasi icerikAraligi="siki": başlık bloğu → içerik 8 (blok alt boşluğu 0 + akış 8); verilmeyince 8 + 16', () => {
     const olc = (c: HTMLElement): { gap: string; alt: string } => {
       const main = c.querySelector('main#icerik') as HTMLElement

@@ -399,7 +399,8 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             justifyContent: p.durumSagda === true ? 'flex-end' : undefined,
             minHeight: 'var(--kontrol-32, 32px)',
             // `yazi` (Talepler, TSR-304d ölçümü): akış aralığı (20) + şerit (32) − 40 = +12 px sayfa boyu farkı doğuyordu; prototipte şerit akışa yükseklik katmaz: alt kenar 12 px daha eksi.
-            margin: `auto calc(-1 * var(--bosluk-24)) calc(-1 * var(--kabuk-alt-bosluk, var(--bosluk-40))${p.durumGorunumu === 'yazi' || p.durumYerTutmaz === true ? ' - var(--bosluk-12)' : ''})` /* kısa içerikte şerit pencere dibine oturur (prototip: main dışında); ana alanın alt boşluğunu örter */,
+            // TSR-307 (Teklifler Kart/Pano ölçümü: ızgara 562 ↔ 550): prototipte şerit main'in dışında ve ızgara altı → şerit aralığı 8 (kapta akış aralığı 20 değil); `siki` araç aralığıyla birlikte şerit üstü −12.
+            margin: `${p.aracAraligi === 'siki' ? 'calc(-1 * var(--bosluk-12))' : 'auto'} calc(-1 * var(--bosluk-24)) calc(-1 * var(--kabuk-alt-bosluk, var(--bosluk-40))${p.durumGorunumu === 'yazi' || p.durumYerTutmaz === true ? ' - var(--bosluk-12)' : ''})` /* kısa içerikte şerit pencere dibine oturur (prototip: main dışında); ana alanın alt boşluğunu örter */,
             padding: '0 var(--bosluk-24)',
             background: p.durumGorunumu === 'yazi' ? 'hsl(var(--surface-page))' : 'hsl(var(--surface-card))',
             borderTop: p.durumGorunumu === 'yazi' ? 0 : 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
