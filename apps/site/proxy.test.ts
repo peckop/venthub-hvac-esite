@@ -123,6 +123,24 @@ describe('proxy · yenilenen oturum çerezi', () => {
     expect(d.headers.get('x-middleware-request-x-oturum-yenileme-gecici')).toBe('/tr/hesap')
   })
 
+  it('yeniden deneme işareti (?yd=1): çerez düşmeyen turda temiz adrese 307 (yenilenen çerez taşınır); çerez yine düşerse işaret KALIR (döngü yok)', async () => {
+    const y = await proxy(istek('/tr/hesap?sekme=siparisler&yd=1'))
+    expect(y.status).toBe(307)
+    expect(y.headers.get('location')).toBe('https://ornek.test/tr/hesap?sekme=siparisler')
+    yenile.sonuc = YENI
+    const yeni = await proxy(istek('/tr/panel?yd=1'))
+    expect(yeni.status).toBe(307)
+    expect(yeni.headers.get('location')).toBe('https://ornek.test/tr/panel')
+    expect(yeni.headers.get('set-cookie')).toContain('base64-YENI')
+    yenile.sonuc = { tur: 'atlandi', neden: 'zaman-asimi', yazilacaklar: [], istektenDusur: ['sb-abcdefgh-auth-token'] }
+    const kalan = await proxy(istek('/tr/hesap?yd=1'))
+    expect(kalan.status).toBe(200)
+    expect(kalan.headers.get('x-middleware-request-x-oturum-yenileme-gecici')).toBe('/tr/hesap?yd=1')
+    yenile.sonuc = { tur: 'gerekmedi', yazilacaklar: [] }
+    const baska = await proxy(istek('/tr/hesap?yd=2'))
+    expect(baska.status).toBe(200)
+  })
+
   it('atlanan yenileme (oran sınırı, geçici hata) çerezi ve başlıkları olduğu gibi bırakır', async () => {
     yenile.sonuc = { tur: 'atlandi', neden: 'oran-siniri', yazilacaklar: [] }
     const y = await proxy(istek('/tr/urunler'))

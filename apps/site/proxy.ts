@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { MOBIL_ISARET_BASLIGI, mobilIstekMi, varyantAcikMi, varyantKapsamindaMi } from '@/lib/mobil-istek'
 import { BILINMEYEN_ISARET_BASLIGI } from '@/lib/bilinmeyen-adres'
 import { dilYaniti } from '@/lib/proxy-dil'
-import { GECICI_YENILEME_BASLIGI } from '@/lib/yetki/gecici-yenileme'
+import { GECICI_YENILEME_BASLIGI, YENIDEN_DENEME_PARAMETRESI } from '@/lib/yetki/gecici-yenileme'
 import { oturumuYenile } from '@/lib/yetki/oturum-yenile'
 
 /**
@@ -65,6 +65,16 @@ function varyantGecisi(request: NextRequest, istekle: boolean, geciciYenileme = 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const yenileme = await oturumuYenile({ cerezler: request.cookies.getAll(), basliklar: request.headers })
   const dusurulecek = yenileme.tur === 'atlandi' ? (yenileme.istektenDusur ?? []) : []
+  // ALT-292: yeniden deneme işareti (`?yd=1`) çerez DÜŞÜRÜLMEYEN turda adreste kalmaz: temiz adrese 307 (yenilenen çerezler bu yanıtta taşınır). Çerez yine düşerse işaret kalır
+  // (sayfa ikinci turu tanır, döngü yok). Yalnız GET/HEAD; `yd` başka değerlerle dokunulmaz.
+  if (dusurulecek.length === 0 && (request.method === 'GET' || request.method === 'HEAD') && request.nextUrl.searchParams.get(YENIDEN_DENEME_PARAMETRESI) === '1') {
+    const temiz = request.nextUrl.clone()
+    temiz.searchParams.delete(YENIDEN_DENEME_PARAMETRESI)
+    const yonlendirme = NextResponse.redirect(temiz, 307)
+    for (const c of yenileme.yazilacaklar) yonlendirme.cookies.set(c.name, c.value, c.options)
+    yonlendirme.headers.set('Cache-Control', 'private, no-store')
+    return yonlendirme
+  }
   if (yenileme.yazilacaklar.length === 0 && dusurulecek.length === 0) return dilYaniti(request, varyantGecisi(request, request.headers.has(GECICI_YENILEME_BASLIGI))) // sahte işaret başlığı varsa istek yeniden yazılır, başlık silinir
 
   // Yenileme yapılamadı (oran sınırı, zaman aşımı, geçici hata) ve SDK payı içindeki oturum: çerez YALNIZ aşağı akışa giden
