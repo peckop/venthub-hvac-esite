@@ -554,6 +554,32 @@ describe('ARC-463 · sesli asistanın ("Claude (voice):") kendi cümlesi geri al
     kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'Belirsiz (voice): ' + 'y'.repeat(100), belirsiz: true })], [insan('803 evet')])
     expect(sor().izin).toBe(true) // kırpılmamışsa söz görünür; numara ve durdurma sözü yok: düşmez
   })
+  it.each([
+    ['karisik bayrağı', { karisik: true }],
+    ['belirsiz bayrağı', { belirsiz: true }],
+    ['bayraksız düz klavye metni (OPS dışı pencere)', {}],
+  ])('FAIL-CLOSED: kırpılmış kayıt (%s) olası geri alma sayılır; 4000+ karakter metin sonunda "803 yazma"', (_ad, bayrak) => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'y'.repeat(100), kirpildi: true, ...bayrak })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it.each([
+    ['karisik', { karisik: true }],
+    ['belirsiz', { belirsiz: true }],
+  ])('FAIL-CLOSED (OPS penceresi satırı da): kırpılmış + %s bayrağı onayı düşürür', (_ad, bayrak) => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'OPS', pencere: 'OPS', no: null, cevap: null, soz: 'y'.repeat(100), kirpildi: true, ...bayrak })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it('SINIR: kırpılmış kayıt OPS penceresindense (söz transkriptten okunur) bayraksızsa onayı düşürmez', () => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'OPS', pencere: 'OPS', no: null, cevap: null, soz: 'y'.repeat(100), kirpildi: true })], [insan('803 evet')])
+    expect(sor().izin).toBe(true)
+  })
+  it.each([
+    ['User etiketli tek sözcük hayır', 'User (voice): hayır'],
+    ['Claude etiketli tek sözcük hayır', 'Claude (voice): hayır'],
+  ])('SIKILASTIRMA (etiket alternatifleri): %s → onay düşer (OPS dışı pencere)', (_ad, soz) => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
   it('SINIR: etiketli ama durdurma sözü olmayan döküm onayı düşürmez (OPS dışı pencere)', () => {
     kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'Belirsiz (voice): bugün hava güzel' })], [insan('803 evet')])
     expect(sor().izin).toBe(true)
