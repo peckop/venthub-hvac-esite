@@ -142,15 +142,15 @@ const SESLI_IZI = /\(\s*voice\s*\)/i
  * @returns {{soz: string, belirsiz: boolean} | null}
  */
 function kullaniciSesliKismi(m) {
-  const metin = String(m)
+  // ARC-420: etiket yalniz SATIR BASINDA konusmaci sayilir. Cumle ortasindaki etiket yeni SATIRA alinir ve "Belirsiz (voice):" olur: metin kaybolmaz,
+  // karar tasimaz (sesli iz kalir) ve tuketici (_ops-onay numarasizGeriAlma) satir basi etiketini atip durdurma sozunu ayri cumle olarak gorur.
+  const metin = String(m).replace(/([^\r\n \t])[ \t]*(?:user|claude)\s*\(\s*voice\s*\)\s*:/gi, "$1\nBelirsiz (voice):")
   const parcalar = []
   let kim = ''
   let son = 0
   let e
   SESLI_ETIKET_HER_YER.lastIndex = 0
   while ((e = SESLI_ETIKET_HER_YER.exec(metin)) !== null) {
-    // ARC-420: etiket yalniz SATIR BASINDA konusmaci sayilir; cumle ortasinda gecen etiket onceki bolumun metni kalir (karar tasimaz, geri alma kaybolmaz)
-    if (!/(?:^|\n)[ \t]*$/.test(metin.slice(0, e.index))) continue
     parcalar.push({ kim, govde: metin.slice(son, e.index), satirBasi: /(?:^|\n)[ \t]*$/.test(metin.slice(0, e.index)) })
     kim = e[1].toLowerCase()
     son = e.index + e[0].length
@@ -179,7 +179,7 @@ function kullaniciSesliKismi(m) {
       const satir = nl < 0 ? ilk : ilk.slice(0, nl)
       const devam = nl < 0 ? '' : ilk.slice(nl).trim()
       if (SESLI_IZI.test(satir)) { belirsiz = true; sonra.push('Claude (voice):' + satir.replace(/\s+$/, '')) }
-      if (devam) { belirsiz = true; devamlar.push('Belirsiz (voice): ' + devam) }
+      if (devam) { belirsiz = true; devamlar.push('Belirsiz (voice): ' + devam.replace(/^Belirsiz \(voice\):\s*/i, '')) }
     } else if (p.govde.trim()) {
       belirsiz = true
       sonra.push('Belirsiz (voice): ' + p.govde.trim()) // sesli izi kalsın: yetki kapıları (SESLI_IZ) onay adayı saymasın

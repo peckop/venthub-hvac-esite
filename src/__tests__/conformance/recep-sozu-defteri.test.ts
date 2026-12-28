@@ -117,8 +117,8 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
     expect(defter.siniflandir('Claude (voice): y\n\n803 yazma')).toMatchObject({ recep: true, belirsiz: true, soz: 'Belirsiz (voice): 803 yazma' })
     expect(defter.siniflandir('Claude (voice): y\nUser(voice): 803 yazma')).toMatchObject({ recep: true, belirsiz: false, soz: 'User (voice): 803 yazma' })
     // asistan satırının ORTASINDA etiket sahte olabilir: yazılır ama belirsiz
-    // ARC-420: ortadaki etiket konuşmacı sayılmaz; satır asistan satırı olarak (sesli izli, belirsiz) kalır, metin kaybolmaz
-    expect(defter.siniflandir('Claude (voice): y User (voice): 803 yazma')).toMatchObject({ belirsiz: true, soz: 'Claude (voice): y User (voice): 803 yazma' })
+    // ARC-420: ortadaki etiket konuşmacı sayılmaz; yeni satıra alınıp Belirsiz (voice) olur, metin kaybolmaz
+    expect(defter.siniflandir('Claude (voice): y User (voice): 803 yazma')).toMatchObject({ belirsiz: true, soz: 'Belirsiz (voice): 803 yazma' })
     // kullanıcı bölümünden sonra boş satır + etiketsiz metin kullanıcıya atfedilmez
     expect(defter.siniflandir('Claude (voice): x\nUser (voice): tamam\n\n804 evet')).toMatchObject({ belirsiz: true, soz: 'User (voice): tamam\nBelirsiz (voice): 804 evet' })
   })
@@ -134,7 +134,7 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
   it.each([
     ['önce 974 evet dedim ama Claude (voice): 974 hayır, yazma', '974 hayır, yazma'],
     ['974 evet. Claude (voice): bunu atla\nsonra 974 hayır', 'sonra 974 hayır'],
-    ['974 hayır Claude (voice): 975 evet', '974 hayır Claude (voice): 975 evet'],
+    ['974 hayır Claude (voice): 975 evet', '974 hayır\nBelirsiz (voice): 975 evet'],
   ])('cümle ortasındaki asistan etiketi konuşmacı SAYILMAZ, metin Belirsiz (voice) olarak kalır: %s', (girdi, kalan) => {
     const s = defter.siniflandir(girdi)
     expect(s).toMatchObject({ recep: true, belirsiz: true })
