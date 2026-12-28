@@ -32,6 +32,12 @@ export interface ListeSutunu<T> extends MotorSutunu<T> {
   /** Sıralama düğmesi prototip konumunda çizilir ama devre dışıdır (sıralama arka ucu yok, ör. Ürünler "Seri": RPC `p_sirala` yalnız `ad` bilir). `siralanir` yerine kullanılır. */
   siralamaKapali?: boolean
   genislik?: string
+  /**
+   * TSR-307 (K3): içeriğe göre tablo düzeninde (`tabloKalip`) sütunun EN AZ genişliği ve dar pencerede gizlenme tahmini; verilmezse `genislik` (bugünkü).
+   * Prototipte tutar, tarih, kâr ve sorumlu sütunları içerik kadar dardır (91,3 · 83 · 41 · 64,8), `genislik` jetonu (112-136) onları şişirir ve Tarih'i erken düşürür.
+   * Sabit düzende (`oran`, `tabloKalip` yok) etkisizdir.
+   */
+  taban?: string
   esnek?: boolean
   /** Sütun payı, yüzde (prototip oransal sütunlar); en az birinde verilirse tablo sabit düzende oranlara göre dağılır. */
   oran?: number
@@ -206,9 +212,23 @@ export interface ListeOrtak<T> {
   durumSagda?: boolean
   /**
    * Araç satırı → tablo dikey aralığı (TSR-304): `varsayilan` (20, Ürünler) ya da `dar` (16; prototip Talepler şablonu içerik aralığı `--bosluk-16`). Tablo → sayfalama aralığı değişmez (20).
-   * Talepler çağıranı (Satış) `aracAraligi="dar"` verir.
+   * Talepler çağıranı (Satış) `aracAraligi="dar"` verir. TSR-307 (K1): `siki` (8; prototip Teklifler: araç satırı → tablo 44 = 36 + 8).
    */
-  aracAraligi?: 'varsayilan' | 'dar'
+  aracAraligi?: 'varsayilan' | 'dar' | 'siki'
+  /**
+   * TSR-307 (K2): araç satırının sağ yuvası (`aracSag`: Grupla · Önizleme) `son` (varsayılan; Sütunlar düğmesinden sonra) ya da `gorunumden-sonra`
+   * (prototip Teklifler: Tablo · Kart · Pano · Takvim anahtarından HEMEN sonra; "Görünümü kaydet" ve Sütunlar sağa yaslı kalır).
+   */
+  aracSagYeri?: 'son' | 'gorunumden-sonra'
+  /**
+   * TSR-307 (K2): "Sütunlar" düğmesi yalnız Tablo görünümünde çizilir (prototip Teklifler: Kart ve Pano'da yok). Varsayılan false (bütün görünümlerde).
+   */
+  sutunYalnizTabloda?: boolean
+  /**
+   * TSR-307 (K4): telefonda araç satırı sarar: arama kabı tam genişlik (1. satır), süzgeç düğmeleri ve ⋯ alt satırda (prototip Teklifler 375: araç satırı iki satır).
+   * Varsayılan false (en çok iki süzgeçte arama, süzgeç ve ⋯ tek satır).
+   */
+  telefonAraSarar?: boolean
   /**
    * Araç satırının yeri (TSR-304b): `ust-arac` (varsayılan, bugünkü; Ürünler, Talepler: satır ızgaranın ÜSTÜNDE, altında rail + tablo) ya da `rail-yanda` (prototip Kullanıcılar:
    * araç satırı rail ile AYNI y'de, tablo sütununda, tablonun hemen üstünde; araç → tablo aralığı 0, `aracAraligi` anlamsız). Telefonda ve tablo dışı gövdede `ust-arac`.
