@@ -331,7 +331,8 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
     }
     const rpc = await ac({ ...tamam({ tur_ad_tr: 'Duvar fanı' }, { kaynak: 'panel', teknik: { debi: [1250, 'm3/h'], basinc: [80, 'Pa'], ip: 'IP44', ozel_y: 'y' } }), tablolar }, 'FAN-1', { sekme: 'teknik' })
     expect([...document.querySelectorAll('[data-teknik]')].map((e) => e.getAttribute('data-teknik'))).toEqual(['basinc', 'debi'])
-    expect(document.querySelector('[data-teknik="debi"] label')?.textContent).toContain('listede görünür')
+    // Prototip ölçümü: etikette "listede görünür" soneki yok (yalnız bölüm alt yazısında).
+    expect(document.querySelector('[data-teknik="debi"] label')?.textContent).not.toContain('listede görünür')
     expect(document.querySelector('[data-teknik="ip"]')).toBeNull()
     expect(document.querySelector('[data-teknik="ozel_y"]')).toBeNull()
     expect(document.querySelector('[data-teknik-grup="ek"]')).toBeNull()
