@@ -212,6 +212,8 @@ export function GenelFormu(p: GenelFormuProps) {
                 ? sar('sku', <TextField etiket={M('pu.ek-kod')} zorunlu deger={deger.kod} onDeger={(v) => onDeger({ kod: v })} aciklama={M('pu.ek-kod-ac')} hata={hataMetni(hatalar.sku, metin)} />)
                 : saltAlan('model_kodu', M('pu.ek-kod'), kart.modelKodu ?? kart.sku, M('pu.ek-kod-ac'))}
             </div>
+            {/* F10: yeni üründe şablonda EN ad ve Durum yoktur (16 görünür alan); yalnız kayıtlı üründe ek satır (EN ad isteğe bağlıdır, yeni ürün "taslak" açılır). */}
+            {yeni ? null : (
             <div data-ek-satir="" style={temelIzgarasi}>
               {yaz('ad_en') ? (
                 sar('ad_en', <TextField etiket={dilEtiketi('pu.ek-ad', 'EN')} deger={deger.adEn} onDeger={(v) => onDeger({ adEn: v })} hata={hataMetni(hatalar.ad_en, metin)} />)
@@ -237,6 +239,7 @@ export function GenelFormu(p: GenelFormuProps) {
                 />,
               )}
             </div>
+            )}
             {/* UK-7 (VB-5, UM-3, EV-1, EV-13): şablonda Seri ve Marka listesinin "+ Yeni ..." seçenekleridir ve ilgili bloğu açar (X1, X2); burada düğme (ek satırın altında: şablon alanlarını
                 kaydırmaz). Seri ve marka yazma yolu olmadığından blok içindeki alanlar KAPALIDIR ve basınca "Henüz açık değil" der. */}
             {yeni ? (

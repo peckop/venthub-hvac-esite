@@ -1143,9 +1143,12 @@ describe('URN-404 2/5 Genel sekmesi gövdesi (TASARIM listesi bölüm 1: G-1..G-
     expect(alan('sku').parentElement).toBe(izgara)
     expect(alan('sku').textContent).toContain('Benzersiz olmalı. Excel aktarımında satırı bu kod eşler.')
     expect(sira(alan('aile_id'), izgara)).toBe(true)
-    const ek = document.querySelector('[data-ek-satir]') as HTMLElement
-    expect(sira(izgara, ek)).toBe(true)
-    expect(sira(ek, document.querySelector('[data-yeni-seri-marka]') as HTMLElement)).toBe(true)
+    // F10: şablonda (PanelUrun.dc.html:19-25) yeni ürün Genel yalnız Seri · Model adı · Model kodu çizer; "Model adı · İngilizce" ve "Durum" veri yolu alanlarıdır, yeni üründe çizilmez
+    // (EN ad isteğe bağlı, Durum "taslak" gelir; kayıtlı üründe ek satırda kalır).
+    expect(document.querySelector('[data-ek-satir]')).toBeNull()
+    expect(alan('ad_en')).toBeNull()
+    expect(alan('durum')).toBeNull()
+    expect(sira(izgara, document.querySelector('[data-yeni-seri-marka]') as HTMLElement)).toBe(true)
     expect(document.body.textContent).not.toContain('Satırda görünecek kod')
   })
 
