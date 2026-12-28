@@ -180,7 +180,7 @@ export function urunKartiOlcumVerisi(taban: PanelOlcumVerisi): PanelOlcumVerisi 
       ],
       katalog_kategori: [
         ...tablo('katalog_kategori'),
-        { id: 'k-3', tenant_id: T, kod: 'elektrikli-kanal-isiticilari', ad_tr: 'Elektrikli Kanal Isıtıcıları', ad_en: 'Electric Duct Heaters', baslik: false, durum: 'yayinda', kart_kolonlari: ['nominal_delivery_m3h', 'heating_power_w', 'compatible_model'] },
+        { id: 'k-3', tenant_id: T, kod: 'electric-duct-heaters', ad_tr: 'Elektrikli Kanal Isıtıcıları', ad_en: 'Electric Duct Heaters', baslik: false, durum: 'yayinda', kart_kolonlari: [] },
       ],
       katalog_ozellik_grup: [
         ...tablo('katalog_ozellik_grup'),

@@ -20,7 +20,7 @@ import { kartBelgesiniOku, type KartBelgeOkuma } from '@/lib/panel/urunler/kart-
 import { kartGorselleriniOku, type KartGorselOkuma } from '@/lib/panel/urunler/kart-gorsel'
 import { type KartKomsulari, komsulariOku } from '@/lib/panel/urunler/kart-komsu'
 import { urunKartiniOku } from '@/lib/panel/urunler/kart-okuma'
-import { type KartSozlugu, kartSozluguKur, turIlkUcAlan, turKolonlari } from '@/lib/panel/urunler/kart-sozluk'
+import { type KartSozlugu, kartSozluguKur, turIlkUcAlan, turKodu, turKolonlari } from '@/lib/panel/urunler/kart-sozluk'
 import { kartSekmesiMi, type KartSekmesi, type UrunKarti, YENI_URUN_KODU } from '@/lib/panel/urunler/kart-tipleri'
 import { seriListesiAdresi } from '@/lib/panel/urunler/kart-yardim'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
@@ -146,6 +146,8 @@ async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylem
   const teknikIlkUc = teknik.durum === 'tamam' ? turIlkUcAlan(teknik.veri, okuma.kart.turAdTr, okuma.kart.turAdEn) : null
   // URN-423: Teknik sekmesi sırası ve "listede görünür" bayrağı türün TÜM liste sütunlarından (aynı tür eşleşmesi); çözülemezse `null` (sözlük sırası, bayrak yok).
   const teknikKolonlari = teknik.durum === 'tamam' ? turKolonlari(teknik.veri, okuma.kart.turAdTr, okuma.kart.turAdEn) : null
+  // URN-423: Genel özeti için türün kategori kodu (vitrin kartının sütun seçimi); çözülemezse `null` (özet yalnız Seri, Tür, Marka).
+  const turKod = teknik.durum === 'tamam' ? turKodu(teknik.veri, okuma.kart.turAdTr, okuma.kart.turAdEn) : null
   return (
     <UrunKartiGovdesi
       kart={okuma.kart}
@@ -162,6 +164,7 @@ async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylem
       belge={belge}
       teknikIlkUc={teknikIlkUc}
       teknikKolonlari={teknikKolonlari}
+      turKodu={turKod}
       eylemler={eylemler}
       taban={taban}
       olcumEk={olcumEk}
@@ -186,6 +189,7 @@ function UrunKartiGovdesi({
   belge = { durum: 'bos' },
   teknikIlkUc = null,
   teknikKolonlari = null,
+  turKodu = null,
   eylemler,
   taban,
   olcumEk,
@@ -205,6 +209,7 @@ function UrunKartiGovdesi({
   belge?: KartBelgeOkuma
   teknikIlkUc?: readonly string[] | null
   teknikKolonlari?: readonly string[] | null
+  turKodu?: string | null
   eylemler: UrunKartiEylemleri
   taban: string
   olcumEk?: OlcumEk
@@ -250,7 +255,7 @@ function UrunKartiGovdesi({
       teknikIlkUc={teknikIlkUc}
       olcumEk={olcumEk}
       altKutular={kart === null ? undefined : <AltKutular iliski={iliski} metin={metin} dil={dil} />}
-      form={{ kart, kaynak, dil, seriler, seriDurumu, kaydet: eylemler.kaydet, ekle: eylemler.ekle, sozluk, listeKolonlari: teknikKolonlari, ilkAd, yan }}
+      form={{ kart, kaynak, dil, seriler, seriDurumu, kaydet: eylemler.kaydet, ekle: eylemler.ekle, sozluk, listeKolonlari: teknikKolonlari, turKodu, ilkAd, yan }}
       paneller={paneller}
     />
   )

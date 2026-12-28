@@ -85,9 +85,9 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('12 kW Elektrikli Isıtıcı')
     expect(screen.getAllByText(/AVE-13034/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/AVenS/).length).toBeGreaterThan(0)
-    // Genel (merkezi katalog): şablon `ozetSatir` = Seri, Tür, Marka + türün liste sütunlarının dolu ilk üçü (URN-423, OPS 28 Aralık: prototipte Debi, Isıtma gücü, Uyumlu seriler).
+    // Genel (merkezi katalog): şablon `ozetSatir` = Seri, Tür, Marka + türün liste sütunlarının dolu ilk üçü (URN-423, OPS 28 Aralık). Canlı türün `kart_kolonlari` BOŞTUR (ölçüldü): sütunlar vitrin kartının seçiminden (electric-duct-heaters → debi, isitma, uyumlu), ad vitrinin `kol.<kod>` metninden gelir.
     const ozet = document.querySelector('[data-ozet-liste]') as HTMLElement
-    expect([...ozet.querySelectorAll('dt')].map((e) => e.textContent)).toEqual(['Seri', 'Tür', 'Marka', 'Nominal debi', 'Isıtma gücü', 'Uyumlu model'])
+    expect([...ozet.querySelectorAll('dt')].map((e) => e.textContent)).toEqual(['Seri', 'Tür', 'Marka', 'Debi', 'Isıtma gücü', 'Uyumlu model'])
     expect([...ozet.querySelectorAll('dd')].map((e) => e.textContent)).toEqual(['AVenS Elektrikli Kanal Isıtıcıları', 'Elektrikli Kanal Isıtıcıları', 'AVenS', '4.000 m³/h', '12 kW', 'AVenS 4000'])
     fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
     const govde = document.querySelector('[data-kayit-govde]') as HTMLElement
@@ -97,6 +97,9 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(govde.textContent).toContain('12 kW')
     expect(govde.textContent).toContain('4000 m³/h')
     for (const ad of ['Nominal debi', 'Isıtma gücü', 'Uyumlu model']) expect(govde.textContent, ad).toContain(ad)
+    // Türün `kart_kolonlari` boşken Teknik sekmesi SÖZLÜK sırasında kalır (alan sırası: sözlük `sira`).
+    const metinSira = (govde.textContent ?? '')
+    for (const [once, sonra] of [['Faz', 'Besleme gerilimi'], ['Besleme gerilimi', 'Frekans'], ['Nominal debi', 'Isıtma gücü']] as const) expect(metinSira.indexOf(once), once).toBeLessThan(metinSira.indexOf(sonra))
     expect(screen.queryByRole('alert')).toBeNull()
   })
 

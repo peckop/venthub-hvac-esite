@@ -50,9 +50,8 @@ export interface GenelFormuProps extends FormSekmesiProps {
   seriDurumu: 'tamam' | 'olculemedi'
   /** Ölçüm ek verisi (yalnız ölçüm rotası): veri yolu olmayan Genel alanlarında prototip değeri. Üretimde verilmez. */
   olcumEk?: OlcumEk
-  /** Özet listesinin teknik satırları (URN-423, şablon `ozetSatir`): özellik sözlüğü ve türün liste sütunları; yoksa yalnız Seri, Tür, Marka. */
-  sozluk?: KartSozlugu | null
-  listeKolonlari?: readonly string[] | null
+  /** Özet listesinin teknik satırları (URN-423, şablon `ozetSatir`): türün kategori kodu, vitrin kartının sütun seçimi; yoksa yalnız Seri, Tür, Marka. */
+  turKodu?: string | null
 }
 
 /** Merkezi katalog ürününün "Temel bilgiler" özet listesi (şablon `ozetSatir`): sıkı iki sütun, etiket sol 400, değer kalın 600. */
@@ -152,7 +151,7 @@ export function GenelFormu(p: GenelFormuProps) {
   const [yeniSeriAcik, setYeniSeriAcik] = useState(false)
   const [yeniMarka, setYeniMarka] = useState(false)
   // Şablon `ozetSatir` (urun-mantik.js:75): Seri, Tür, Marka + türün liste sütunlarının dolu ilk üçü (Debi, Isıtma gücü, Uyumlu seriler); değeri olmayan satır çizilmez.
-  const ozetTeknik = kart !== null ? ozetDegerleri(kart.teknik, p.listeKolonlari ?? null, p.sozluk ?? null, dil, (satir, birim) => saltDeger(satir.anahtar, satir.deger, birim, dil, M('pk.s-var'))) : []
+  const ozetTeknik = kart !== null ? ozetDegerleri(kart.teknik, p.turKodu ?? null, dil, M, (satir) => saltDeger(satir.anahtar, satir.deger, null, dil, M('pk.s-var'))) : []
   return (
     <div style={bolumler}>
       {yeni && !seriVar ? (
@@ -172,7 +171,7 @@ export function GenelFormu(p: GenelFormuProps) {
               { anahtar: 'aile_id', ad: M('pu.ek-seri'), deger: kart.seriAd ?? TIRE },
               { anahtar: 'tur', ad: M('pu.tur'), deger: (dil === 'en' ? (kart.turAdEn ?? kart.turAdTr) : kart.turAdTr) ?? TIRE },
               { anahtar: 'marka', ad: M('pu.marka'), deger: kart.markaAd ?? TIRE },
-              ...ozetTeknik.map((o) => ({ anahtar: o.anahtar, ad: o.ad, deger: o.deger })),
+              ...ozetTeknik.map((o) => ({ anahtar: o.kod, ad: o.ad, deger: o.deger })),
             ].map((s) => (
               <div key={s.anahtar} data-alan={s.anahtar} data-yazilabilir="false" style={{ display: 'contents' }}>
                 <dt style={{ color: 'hsl(var(--text-body))', fontWeight: 400 }}>{s.ad}</dt>

@@ -27,6 +27,8 @@ export const KART_ANAHTARLARI = [
   'pk.aciklama', 'pk.kisa', 'pk.madde', 'pu.durum', 'pu.d-gorunur', 'pu.d-gizli', 'pu.d-arsiv', 't.yalniz-teklif', 'ds.teklif-evet', 'ds.teklif-hayir', 'pf.kdv-oran',
   'pk.merkezi-salt',
   // Teknik sekmesi (UK-10)
+  // Genel özeti satır adları: vitrin kartıyla aynı `kol.<sütun>` metni (URN-423)
+  'kol.debi', 'kol.basinc', 'kol.ses', 'kol.guc', 'kol.akim', 'kol.gerilim', 'kol.isitma', 'kol.cap', 'kol.uyumlu',
   'pk.teknik', 'pk.oz-ad', 'pk.oz-deger', 'pk.teknik-yok', 'pk.s-var', 'pk.listede',
   // hata hâli (HL-3)
   'tx.tekrar',
