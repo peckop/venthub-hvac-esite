@@ -53,13 +53,21 @@ export function turIlkUcAlan(veri: TeknikVeri, turAdTr: string | null, turAdEn: 
  * Tür eşleştirmesi `turIlkUcAlan` ile aynıdır (ad, büyük/küçük harf ve boşluk farkı yok sayılır); eşleşme yoksa, belirsizse ya da sütun listesi boşsa `null`:
  * sıra uydurulmaz, çağıran sözlük sırasına düşer.
  */
-export function turKolonlari(veri: TeknikVeri, turAdTr: string | null, turAdEn: string | null): readonly string[] | null {
+function turEsle(veri: TeknikVeri, turAdTr: string | null, turAdEn: string | null): TeknikVeri['turler'][number] | null {
   const k = turAdTr !== null ? ilkUcKirp(turAdTr) : null
   const e = turAdEn !== null ? ilkUcKirp(turAdEn) : null
   const eslesen = veri.turler.filter((t) => (k !== null && ilkUcKirp(t.adTr) === k) || (k === null && e !== null && t.adEn !== null && ilkUcKirp(t.adEn) === e))
-  if (eslesen.length !== 1) return null
-  const kolonlar = eslesen[0]?.kartKolonlari ?? []
+  return eslesen.length === 1 ? (eslesen[0] ?? null) : null
+}
+
+export function turKolonlari(veri: TeknikVeri, turAdTr: string | null, turAdEn: string | null): readonly string[] | null {
+  const kolonlar = turEsle(veri, turAdTr, turAdEn)?.kartKolonlari ?? []
   return kolonlar.length === 0 ? null : kolonlar
+}
+
+/** Türün kategori `kod`u (vitrin kartının sütun seçimi bununla yapılır; URN-423 Genel özeti). Tür adı aynı eşleştirmeyle çözülür; eşleşme yoksa ya da belirsizse `null`. */
+export function turKodu(veri: TeknikVeri, turAdTr: string | null, turAdEn: string | null): string | null {
+  return turEsle(veri, turAdTr, turAdEn)?.kod ?? null
 }
 
 export interface TeknikGrupSatiri {

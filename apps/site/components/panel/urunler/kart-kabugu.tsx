@@ -57,6 +57,8 @@ export interface KartFormBaglantisi {
   sozluk?: KartSozlugu | null
   /** URN-423: ürünün türünün liste sütunları (`kart_kolonlari`, sıralı): Teknik sekmesi sırası ve "listede görünür" bayrağı. `null`/yok: sözlük sırası, bayrak yok. */
   listeKolonlari?: readonly string[] | null
+  /** URN-423: türün kategori kodu; Genel özetinin teknik satırları vitrin kartının sütun seçimiyle gelir. `null`/yok: yalnız Seri, Tür, Marka. */
+  turKodu?: string | null
   /** UK-19: `?ad=` ile gelen model adı; yalnız yeni üründe forma dolu gelir. */
   ilkAd?: string | null
   /** UK-19: `?yan=1`; kayıttan sonra açan pencereye ileti gider. */
@@ -416,7 +418,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const formProps = { kart, kaynak: form.kaynak, dil, metin, deger, onDeger: degistir, hatalar, kilit }
   const panel =
     p.sekme === 'genel' ? (
-      <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} olcumEk={p.olcumEk} />
+      <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} olcumEk={p.olcumEk} turKodu={form.turKodu ?? null} />
     ) : p.sekme === 'teknik' ? (
       <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} listeKolonlari={form.listeKolonlari ?? null} />
     ) : p.sekme === 'satis' ? (

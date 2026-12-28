@@ -85,16 +85,21 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('12 kW Elektrikli Isıtıcı')
     expect(screen.getAllByText(/AVE-13034/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/AVenS/).length).toBeGreaterThan(0)
-    // Genel (merkezi katalog): yalnız Seri, Tür, Marka (OPS kararı 26 Aralık); teknik satırlar (Nominal debi, Isıtma gücü, Uyumlu model) Teknik sekmesindedir.
+    // Genel (merkezi katalog): şablon `ozetSatir` = Seri, Tür, Marka + türün liste sütunlarının dolu ilk üçü (URN-423, OPS 28 Aralık). Canlı türün `kart_kolonlari` BOŞTUR (ölçüldü): sütunlar vitrin kartının seçiminden (electric-duct-heaters → debi, isitma, uyumlu), ad prototipteki gibi teknik-alanlar.json `alanlar[kod]` adından gelir (Uyumlu seriler), yoksa `kol.<kod>`.
     const ozet = document.querySelector('[data-ozet-liste]') as HTMLElement
-    expect([...ozet.querySelectorAll('dt')].map((e) => e.textContent)).toEqual(['Seri', 'Tür', 'Marka'])
-    expect([...ozet.querySelectorAll('dd')].map((e) => e.textContent)).toEqual(['AVenS Elektrikli Kanal Isıtıcıları', 'Elektrikli Kanal Isıtıcıları', 'AVenS'])
+    expect([...ozet.querySelectorAll('dt')].map((e) => e.textContent)).toEqual(['Seri', 'Tür', 'Marka', 'Debi', 'Isıtma gücü', 'Uyumlu seriler'])
+    expect([...ozet.querySelectorAll('dd')].map((e) => e.textContent)).toEqual(['AVenS Elektrikli Kanal Isıtıcıları', 'Elektrikli Kanal Isıtıcıları', 'AVenS', '4.000 m³/h', '12 kW', 'AVenS 4000'])
     fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
     const govde = document.querySelector('[data-kayit-govde]') as HTMLElement
-    expect(govde.textContent).toContain('380')
-    expect(govde.textContent).toContain('12')
+    // Canlı değer çıplak sayıdır (birim null); birim özellik sözlüğünden eklenir (OPS 28 Aralık: prototipte "380 V", "50 Hz").
+    expect(govde.textContent).toContain('380 V')
+    expect(govde.textContent).toContain('50 Hz')
+    expect(govde.textContent).toContain('12 kW')
     expect(govde.textContent).toContain('4000 m³/h')
     for (const ad of ['Nominal debi', 'Isıtma gücü', 'Uyumlu model']) expect(govde.textContent, ad).toContain(ad)
+    // Türün `kart_kolonlari` boşken Teknik sekmesi SÖZLÜK sırasında kalır (alan sırası: sözlük `sira`).
+    const metinSira = (govde.textContent ?? '')
+    for (const [once, sonra] of [['Faz', 'Besleme gerilimi'], ['Besleme gerilimi', 'Frekans'], ['Nominal debi', 'Isıtma gücü']] as const) expect(metinSira.indexOf(once), once).toBeLessThan(metinSira.indexOf(sonra))
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
