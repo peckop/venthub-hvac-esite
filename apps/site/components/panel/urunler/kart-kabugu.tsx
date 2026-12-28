@@ -775,7 +775,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
           // Şablon: sağ sütun `1 1 280`, yapışkan, çizgisiz, 16 sol dolgu (liste O-69: kenar yok); "›" daraltma düğmesi sütunun sol kenarında ortalıdır (36x36, dar ekranda yok).
           <div
             data-kart-sag-sutun=""
-            style={dar || !yanSutun ? { gridColumn: 1, gridRow: 4 - satirKayma, minWidth: 0, paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box' } : { gridColumn: 2, gridRow: 3, minWidth: 0, position: 'sticky', top: 'var(--bosluk-16)', paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box' }}
+            style={dar || !yanSutun ? { gridColumn: 1, gridRow: 4 - satirKayma, minWidth: 0, paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box', marginTop: dar ? 'calc(-1 * var(--bosluk-4))' : undefined /* 375: Eksik bilgiler paneli ana sütunun 20 altında (grid aralığı 24) */ } : { gridColumn: 2, gridRow: 3, minWidth: 0, position: 'sticky', top: 'var(--bosluk-16)', paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box' }}
           >
             {dar ? null : (
               <button
