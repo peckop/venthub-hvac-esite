@@ -813,7 +813,7 @@ describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
 
 describe('UK-19 ?ad= ve yan kipi (yeni ürün)', () => {
   const doldur = (): void => {
-    fireEvent.change(screen.getByLabelText(/^Seri/), { target: { value: SERI } })
+    fireEvent.change(screen.getByLabelText(/^Seri/), { target: { value: 'Lineo' } }) /* F4: Seri aranır combobox; adı yazınca seçilir */
     fireEvent.change(screen.getAllByLabelText(/Model kodu/)[0] as HTMLElement, { target: { value: 'fan-9' } })
     fireEvent.change(screen.getAllByLabelText(/Model adı/)[0] as HTMLElement, { target: { value: 'Fan 9' } })
   }
@@ -1328,6 +1328,13 @@ describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/
 })
 
 describe('URN-404 yan yana ölçüm kalan farklar (F1, F2, F6, F7)', () => {
+  it('F4: yeni üründe Seri alanı yazılabilir (aranır combobox, ortak SelectField), prototipte de yazılabilir alan + ok', () => {
+    ciz(null)
+    const seri = screen.getAllByRole('combobox').find((e) => e.getAttribute('aria-label') === 'Seri')
+    expect(seri).toBeDefined()
+    expect(seri?.tagName).toBe('INPUT')
+  })
+
   const genislik = (w: number): void => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: w })
   }

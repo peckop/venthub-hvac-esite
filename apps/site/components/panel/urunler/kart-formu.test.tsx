@@ -297,7 +297,7 @@ describe('yeni ürün (HL-5, UK-19)', () => {
 
   it('başarıda adres /panel/urunler/<sku> (router.replace) ve "Kaydedildi"', async () => {
     const { ekle } = ciz(null)
-    fireEvent.change(screen.getByLabelText(/^Seri/), { target: { value: SERI } })
+    fireEvent.change(screen.getByLabelText(/^Seri/), { target: { value: 'Lineo' } }) /* F4: Seri aranır combobox; adı yazınca seçilir */
     yaz(kutu(/Model kodu/), 'fan-9')
     yaz(kutu(/Model adı/), 'Fan 9')
     fireEvent.click(kaydetDugmesi())
@@ -317,7 +317,7 @@ describe('yeni ürün (HL-5, UK-19)', () => {
   it('kod başka üründe varsa model kodu alanı altında "Bu kod zaten var."', async () => {
     const ekle = vi.fn(async (): Promise<YazmaSonucu> => ({ ok: false, hata: { kod: 'dogrulama', alanlar: { sku: 'var' } } }))
     ciz(null, { ekle })
-    fireEvent.change(screen.getByLabelText(/^Seri/), { target: { value: SERI } })
+    fireEvent.change(screen.getByLabelText(/^Seri/), { target: { value: 'Lineo' } }) /* F4: Seri aranır combobox; adı yazınca seçilir */
     yaz(kutu(/Model kodu/), 'FAN-1')
     yaz(kutu(/Model adı/), 'Fan')
     fireEvent.click(kaydetDugmesi())

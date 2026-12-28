@@ -190,6 +190,7 @@ export function GenelFormu(p: GenelFormuProps) {
                     baslik={M('pu.ek-seri')}
                     etiket={M('pu.ek-seri')}
                     zorunlu
+                    aranir
                     secenekler={p.seriler.map((s) => ({ deger: s.deger, ad: s.ad }))}
                     secili={deger.aileId === '' ? null : deger.aileId}
                     onSec={(v) => onDeger({ aileId: v })}
