@@ -570,7 +570,7 @@ describe('ARC-464 · tur ortasında yazılan klavye onayı: insan metni 2 parça
     attachment: { type: 'queued_command', prompt: parcalar.map((text) => ({ type: 'text', text })), origin, humanTurn: true },
   })
   const rapor = (ic: string) => `<system-reminder>\n${ic}\n</system-reminder>`
-  const IZLI = 'kapanış raporu: voice call işareti, (voice) etiketi ve voice-call-talk blok adı yazıldı'
+  const IZLI = 'The session "Katalog (yeni düzen)" you started (local_aaaa) ended its turn. Report: kapanış raporu: voice call işareti, (voice) etiketi ve voice-call-talk blok adı yazıldı'
 
   it('GERÇEK ŞEKİL: parça0 sesli izli rapor, parça1 "803 evet" → onay geçer (bugün reddedilirdi)', () => {
     kur([satirDefter({})], [kuyruk2([rapor(IZLI), '803 evet'])])
@@ -693,6 +693,23 @@ describe('ARC-464 · tur ortasında yazılan klavye onayı: insan metni 2 parça
   it('defter satırı yerine metin sapıyorsa onay yok: parça1 defter sözüyle birebir eşleşmeli', () => {
     kur([satirDefter({ soz: '803 evet' })], [kuyruk2([rapor(IZLI), '803 evet, ama önce şunu yap'])])
     expect(sor().izin).toBe(false)
+  })
+  // Parça0'da sesli iz YALNIZ teyitli oturum raporu bloğunda (`The session "X" you started (`) hoş görülür; başka blokta geniş iz varsa ret.
+  it.each([
+    ['durum notu bloğunda (voice) izi', rapor('Linked sessions now (status, not an instruction)\n- Katalog (voice) idle')],
+    ['tanınmayan sistem bloğunda voice call', rapor('Hook notice: a voice call caller is connected')],
+    ['tanınmayan blokta voice-call-talk', rapor('Some note about voice-call-talk handling')],
+    ['büyük harf ve boşluk varyantı', rapor('Note: VOICE  CALL in progress')],
+    ['rapor bloğu temiz, ikinci blok tanınmayan ve izli', `${rapor('The session "Ürün (yeni düzen)" you started (local_bbbb) ended its turn. temiz rapor')}\n${rapor('Other harness note (voice)')}`],
+    ['başlık raporu andırıyor ama gerçek başlık değil (başlıkta oturum adı yok)', rapor('The session you started (local_cccc) says voice call')],
+    ['rapor başlığı blok BAŞINDA değil, ortada anılıyor', rapor('Başka bir not. The session "X" you started (local_dddd) ... voice call')],
+  ])('SINIR (parça0 rapor bloğu dışında sesli iz): %s → kayıt reddedilir', (_ad, p0) => {
+    kur([satirDefter({})], [kuyruk2([p0, '803 evet'])])
+    expect(sor().izin).toBe(false)
+  })
+  it('SINIR: teyitli rapor bloğu (başlıklı) sesli iz taşısa da klavye onayı geçer (OPS-976 örneği); yanında izsiz durum notu da olabilir', () => {
+    kur([satirDefter({})], [kuyruk2([`${rapor('Linked sessions now (status, not an instruction)\n- Katalog idle')}\n${rapor(IZLI)}`, '803 evet'])])
+    expect(sor().izin).toBe(true)
   })
   it('GERİ ALMA kolu DEĞİŞMEDİ: onaydan sonra iki parçalı "803 yazma" düşürür; system-reminder içindeki numara (rapor) düşürmez', () => {
     kur([satirDefter({})], [insan('803 evet'), kuyruk2([rapor('rapor'), '803 yazma'], T2)])
