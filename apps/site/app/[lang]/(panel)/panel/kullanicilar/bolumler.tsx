@@ -180,9 +180,14 @@ function RollerDuzeni({ metin, tabloMetni, dil, veri, kullanicilar, kesildi }: B
 
 /* ───────────────────────────── Yetki tablosu ───────────────────────────── */
 
+/** Yetki tablosu kapsamlı kural (dışa aktarılır: sınav aynı metni okur). */
+export const MATRIS_ALT_SATIR_CSS = '[data-matris] .vh-tablo-iki{line-height:1.3}[data-matris] .vh-tablo-alt{color:hsl(var(--text-body))}'
+
 export function YetkiMatrisiBolumu({ metin, tabloMetni, dil, veri, ornek }: BolumOrtak & { veri: RolVerisi; ornek?: MatrisOrnegi }) {
   return (
     <section data-matris="" aria-labelledby="ku-matris-baslik" style={BOLUM}>
+      {/* Kısmi hücrenin alt satırı prototipte gövde rengi ve 1,3 satır aralığı (Tasarım ölçümü, STS-135); üretilmiş token dosyasına dokunulmaz, kural bu bölüme kapsanır. */}
+      <style>{MATRIS_ALT_SATIR_CSS}</style>
       {veri.durum !== 'tamam' ? (
         <>
           <SectionHeading baslik={metin['ku.matris']} id="ku-matris-baslik" sag={<KapaliDugme metin={metin}>{metin['ku.matris-indir']}</KapaliDugme>} />

@@ -5,6 +5,7 @@ import { Children, cloneElement, isValidElement, type ReactElement, type ReactNo
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EPOSTA_RPC } from '@/lib/panel/kullanicilar/okuma'
 import { sahteIstemci } from '@/lib/panel/kullanicilar/test-istemcisi'
+import { MATRIS_ALT_SATIR_CSS } from './bolumler'
 import KullanicilarSayfasi from './page'
 import { kullaniciMetniDilden } from './metin-dilden'
 
@@ -166,10 +167,14 @@ describe('yetki tablosu kısmi hücre: yazı eksiksiz ve satıra binmez', () => 
     }
   })
 
-  it('kısmi hücrenin alt satırı gövde renginde ve 1,3 satır aralığında (yalnız yetki tablosu kapsamında)', () => {
-    const css = readFileSync(join(process.cwd(), 'styles', 'tokens', 'tablo.css'), 'utf8')
-    expect(css).toMatch(/\[data-matris\] \.vh-tablo-iki\{[^}]*line-height:1\.3/)
-    expect(css).toMatch(/\[data-matris\] \.vh-tablo-alt\{[^}]*color:hsl\(var\(--text-body\)\)/)
+  it('kısmi hücrenin alt satırı gövde renginde ve 1,3 satır aralığında (yalnız yetki tablosu kapsamında)', async () => {
+    await ac()
+    expect(MATRIS_ALT_SATIR_CSS).toMatch(/\[data-matris\] \.vh-tablo-iki\{[^}]*line-height:1\.3/)
+    expect(MATRIS_ALT_SATIR_CSS).toMatch(/\[data-matris\] \.vh-tablo-alt\{[^}]*color:hsl\(var\(--text-body\)\)/)
+    // Üretilmiş token dosyasına elle kural eklenmez (token denetimi): kural sayfada, dosyada yok.
+    const tablo = readFileSync(join(process.cwd(), 'styles', 'tokens', 'tablo.css'), 'utf8')
+    expect(tablo).not.toContain('[data-matris]')
+    expect(document.querySelector('[data-matris] style')?.textContent).toBe(MATRIS_ALT_SATIR_CSS)
   })
 
   it('Yazar ve Okur hücreleri rozettir; kısmi olmayan hücre değişmez (Yazar = üç eylem birden, yalnız okuma = soluk Okur)', async () => {
