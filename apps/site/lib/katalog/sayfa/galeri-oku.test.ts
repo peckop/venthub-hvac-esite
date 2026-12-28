@@ -7,7 +7,7 @@ const g = (id: string, model: string): KatalogModelGorsel => ({ id, model_id: mo
 describe('galerileriOku (ALT-460 madde 5)', () => {
   it('toplu yükleyici tanımlıysa tek çağrı yapar, model başına çağırmaz; galerisi olmayan model [] alır; kimlikler tekilleşir', async () => {
     const modelGorselleri = vi.fn(async () => [] as KatalogModelGorsel[])
-    const modelGalerileri = vi.fn(async (_idler: readonly string[]) => new Map<string, readonly KatalogModelGorsel[]>([['m-1', [g('g-1', 'm-1')]]]))
+    const modelGalerileri = vi.fn(async (idler: readonly string[]) => new Map<string, readonly KatalogModelGorsel[]>(idler.includes('m-1') ? [['m-1', [g('g-1', 'm-1')]]] : []))
     const harita = await galerileriOku({ modelGorselleri, modelGalerileri }, [{ id: 'm-1' }, { id: 'm-2' }, { id: 'm-1' }])
     expect(modelGalerileri).toHaveBeenCalledTimes(1)
     expect(modelGalerileri).toHaveBeenCalledWith(['m-1', 'm-2'])
