@@ -22,6 +22,9 @@ vi.mock('next/navigation', () => ({
   },
   useRouter: () => ({ refresh: vi.fn() }),
 }))
+// ALT-292: oturum yokken sayfa geçici-yenileme işaretini okur (`headers()`); bu testte işaret yok, giriş yönlendirmesi eskisi gibi.
+const { gelenBasliklar } = vi.hoisted(() => ({ gelenBasliklar: { deger: new Headers() } }))
+vi.mock('next/headers', () => ({ headers: async () => gelenBasliklar.deger }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: vi.fn() }))
 // Ölçüm ortamı kapısı (ALT-392) istek bağlamı (`headers()`) ister; bu testte kapalıdır, kendi sınaması `lib/hesap-olcum/ortam.test.ts`'tedir.
 vi.mock('@/lib/hesap-olcum/ortam', () => ({ olcumIstemcisi: async () => null, olcumAcikMi: async () => false }))
@@ -472,6 +475,21 @@ describe('hesap rotası · oturum yok (ALT-392: giriş ekranına yönlenir, giri
     istemciFabrikasi.mockResolvedValue(db.istemci)
     await expect(HesapRotasi({ params: Promise.resolve({ lang: 'tr' }) })).rejects.toThrow('NEXT_REDIRECT:/tr/auth/login?next=%2Ftr%2Fhesap')
     expect(db.cagrilar).toEqual([])
+  })
+
+  // ALT-292: proxy yenilemesi geçici başarısız olup çerezi düşürdüyse girişe ATMA, aynı adrese BİR KEZ yeniden yönlen; ikinci turda (yd var) eski davranış. Veri okunmaz.
+  it('geçici yenileme işareti: girişe değil aynı adrese ?yd=1 ile yönlenir; ikinci turda girişe; veri okunmaz', async () => {
+    const db = sahteVeritabani({ kullanici: null })
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    try {
+      gelenBasliklar.deger = new Headers({ 'x-oturum-yenileme-gecici': '/tr/hesap?sekme=siparisler' })
+      await expect(HesapRotasi({ params: Promise.resolve({ lang: 'tr' }) })).rejects.toThrow('NEXT_REDIRECT:/tr/hesap?sekme=siparisler&yd=1')
+      gelenBasliklar.deger = new Headers({ 'x-oturum-yenileme-gecici': '/tr/hesap?yd=1' })
+      await expect(HesapRotasi({ params: Promise.resolve({ lang: 'tr' }) })).rejects.toThrow('NEXT_REDIRECT:/tr/auth/login?next=%2Ftr%2Fhesap')
+      expect(db.cagrilar).toEqual([])
+    } finally {
+      gelenBasliklar.deger = new Headers()
+    }
   })
 
   it('EN: giriş ekranı ve dönüş adresi EN adresleriyle', async () => {
