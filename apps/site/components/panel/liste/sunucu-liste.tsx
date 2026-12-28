@@ -24,6 +24,8 @@ export interface SunucuListeProps<T> extends ListeOrtak<T> {
   sorgu: string
   /** Sütun kimliği → seçenekler (kod, görünen ad, isteğe bağlı sayı). */
   suzgecSecenekleri?: Readonly<Record<string, ReadonlyArray<{ deger: string; ad?: string; n?: number }>>>
+  /** Süzgeç bloğunda "Hepsi" öğesi seçeneklerin adetleri toplamını da yazar (prototip VHListe: Hepsi n); yalnız her seçenek adet bildirdiğinde. Varsayılan false (bugünkü). */
+  suzgecHepsiSayili?: boolean
   /** Süzgeç bloğu başlıkları (varsayılan sütun adı). */
   suzgecBasliklari?: Readonly<Record<string, string>>
   /** Araç çubuğu süzgecinde "Hepsi" seçeneğinin yeri (sütun kimliği → `bas` ya da `son`); verilmeyen sütunda `bas` (bugünkü). Yalnız `suzgecYeri = 'arac'`. */
@@ -153,7 +155,12 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
         id,
         baslik: p.suzgecBasliklari?.[id] ?? p.sutunlar.find((s) => s.id === id)?.ad ?? id,
         ogeler: [
-          { ad: M('isv.s-hepsi'), secili: secili === undefined, onClick: () => degistir(null) },
+          {
+            ad: M('isv.s-hepsi'),
+            ...(p.suzgecHepsiSayili === true && secenekler.every((o) => typeof o.n === 'number') ? { n: secenekler.reduce((t, o) => t + (o.n ?? 0), 0) } : {}),
+            secili: secili === undefined,
+            onClick: () => degistir(null),
+          },
           ...secenekler.map((o) => ({ ad: o.ad ?? o.deger, n: o.n, secili: secili === o.deger, onClick: () => degistir(secili === o.deger ? null : o.deger) })),
         ],
       },

@@ -168,6 +168,8 @@ export function urunKartiOlcumVerisi(taban: PanelOlcumVerisi): PanelOlcumVerisi 
     ...taban,
     tablolar: {
       ...taban.tablolar,
+      // Ürünler ilişkileri ekranının ortak örneği (URN-413: yedi ilişki) DEĞİŞMESİN diye kartın md-2 ilişkileri yalnız bu kart varyantına eklenir.
+      katalog_model_iliski: [...tablo('katalog_model_iliski'), ...(urunKartiTablolari(T).katalog_model_iliski ?? [])],
       katalog_model_gorsel: [
         ...tablo('katalog_model_gorsel'),
         { id: 'g-ave-1', tenant_id: T, model_id: AVE_MODEL_ID, yol: AVE_FOTO, foto_turu: 'model', sira: 1, alt_tr: '12 kW Elektrikli Isıtıcı', alt_en: '12 kW Electric Duct Heater', durum: 'yayinda', created_at: '2026-12-11T10:00:00Z' },

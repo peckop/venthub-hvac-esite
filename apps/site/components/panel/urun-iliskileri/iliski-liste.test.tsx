@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { DurumCubuguBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { LISTE_ANAHTARLARI, LISTE_ONEKLERI } from '@/components/panel/liste/metin'
 import { sozluk } from '@/i18n'
 import { ILISKI_ANAHTARLARI } from '@/lib/panel/urun-iliskileri/metin'
@@ -34,11 +35,13 @@ const ham = (kaynak: string, hedef: string, tur: IliskiTuru): IliskiSatiri => ({
 })
 const VERI = [ham('FAN-1', 'KLP-2', 'zorunlu'), ham('FAN-1', 'KMD-3', 'aksesuar'), ham('FAN-9', 'FAN-1', 'uyumsuz')]
 
-function ac(ek: { durum?: IliskiListeDurumu; satirlar?: readonly IliskiSatiri[]; sorgu?: string; dil?: 'tr' | 'en'; sayimlarYok?: boolean } = {}) {
+const yazDurum = vi.fn()
+
+function ac(ek: { durum?: IliskiListeDurumu; satirlar?: readonly IliskiSatiri[]; sorgu?: string; dil?: 'tr' | 'en'; sayimlarYok?: boolean; durumMetni?: string; kabukYaz?: (m: string) => void } = {}) {
   const dil = ek.dil ?? 'tr'
   const veri = ek.satirlar ?? VERI
   const satirlar: IliskiListeSatiri[] = adresliSatirlar(veri, dil)
-  render(
+  const liste = (
     <IliskiListe
       durum={ek.durum ?? 'tamam'}
       satirlar={satirlar}
@@ -50,14 +53,17 @@ function ac(ek: { durum?: IliskiListeDurumu; satirlar?: readonly IliskiSatiri[];
       urunSecenekleri={urunSecenekleri(veri, dil)}
       dil={dil}
       metin={metin(dil)}
-    />,
+      durumMetni={ek.durumMetni}
+    />
   )
+  render(ek.kabukYaz === undefined ? liste : <DurumCubuguBaglam.Provider value={{ yaz: ek.kabukYaz }}>{liste}</DurumCubuguBaglam.Provider>)
 }
 
 afterEach(() => {
   cleanup()
   yonlendir.push.mockReset()
   yonlendir.replace.mockReset()
+  yazDurum.mockReset()
 })
 
 describe('IliskiListe', () => {
@@ -86,6 +92,55 @@ describe('IliskiListe', () => {
     expect(ilis.getByRole('button', { name: /Zorunlu aksesuar/ }).textContent).toMatch(/1/)
     const urun = within(screen.getByRole('region', { name: 'Ürün' }))
     expect(urun.getByRole('button', { name: /Ad FAN-1/ }).textContent).toMatch(/2/)
+  })
+
+  it('ÜI-9 (ölçüm 27 Aralık): İlişki bloğu YALNIZ var olan türleri sayısıyla gösterir (yoktaki tür yok); "Hepsi" toplamı yazar; Ürün bloğunda da sayaç', () => {
+    ac()
+    const ilis = within(screen.getByRole('region', { name: 'İlişki' }))
+    expect(ilis.getByRole('button', { name: /Hepsi/ }).textContent).toMatch(/3/)
+    expect(ilis.queryByRole('button', { name: /Alternatif/ })).toBeNull()
+    expect(ilis.queryByRole('button', { name: /Yedek/ })).toBeNull()
+    expect(ilis.getAllByRole('button')).toHaveLength(4)
+    const urun = within(screen.getByRole('region', { name: 'Ürün' }))
+    expect(urun.getByRole('button', { name: /Hepsi/ }).textContent).toMatch(/3/)
+  })
+
+  it('ÜI-10: rayda Görünüm (Liste seçili, Özet tablo kapalı) ve Grupla (Yok seçili; Ürün, İlişkili ürün ve İlişki kapalı) blokları; kapalı öğe basınca hiçbir şeyi değiştirmez', () => {
+    ac()
+    const ray = within(screen.getByRole('complementary', { name: 'Süzgeç' }))
+    const gorunum = within(ray.getByRole('region', { name: 'Görünüm' }))
+    expect(gorunum.getByRole('button', { name: 'Liste' }).getAttribute('aria-pressed')).toBe('true')
+    expect(gorunum.getByRole('button', { name: /Özet tablo/ }).hasAttribute('disabled')).toBe(true)
+    const grupla = within(ray.getByRole('region', { name: 'Grupla' }))
+    expect(grupla.getByRole('button', { name: 'Gruplama yok' }).getAttribute('aria-pressed')).toBe('true')
+    expect(grupla.getByRole('button', { name: 'Ürün' }).hasAttribute('disabled')).toBe(true)
+    expect(grupla.getByRole('button', { name: 'İlişkili ürün' }).hasAttribute('disabled')).toBe(true)
+    expect(grupla.getByRole('button', { name: 'İlişki' }).hasAttribute('disabled')).toBe(true)
+    fireEvent.click(grupla.getByRole('button', { name: 'Ürün' }))
+    expect(yonlendir.replace).not.toHaveBeenCalled()
+  })
+
+  it('ÜI-11: araç satırı → tablo aralığı 16 (prototip içerik aralığı --bosluk-16; varsayılan 20 tabloyu 4 px aşağı iterdi)', () => {
+    ac()
+    expect((document.querySelector('[data-liste-ust-satir]') as HTMLElement).style.marginBottom).toBe('calc(-1 * var(--bosluk-4))')
+  })
+
+  it('ÜI-12: açılışta hiçbir başlıkta sıralama oku yok (prototip siraIlk vermez); adresteki sıra okunu çizer', () => {
+    ac()
+    expect(screen.getAllByRole('columnheader').filter((h) => /[↑↓]/.test(h.textContent ?? ''))).toHaveLength(0)
+    cleanup()
+    ac({ sorgu: 'lk-o=iliski%3Aazalan' })
+    const tur = screen.getAllByRole('columnheader').find((h) => (h.textContent ?? '').startsWith('İlişki') && !(h.textContent ?? '').startsWith('İlişkili')) as HTMLElement
+    expect(tur.textContent).toContain('↓')
+    expect(screen.getAllByRole('columnheader').filter((h) => /[↑↓]/.test(h.textContent ?? ''))).toHaveLength(1)
+  })
+
+  it('ÜI-13: alt durum satırı listenin şeridinde ve SAĞ kenarda (prototip PanelShell durum: x1491 @1604); kabuğun sol özet yuvasına yazılmaz', () => {
+    ac({ durumMetni: '3 ilişki · 2 ürün', kabukYaz: yazDurum })
+    expect(yazDurum).not.toHaveBeenCalledWith('3 ilişki · 2 ürün')
+    const serit = document.querySelector('[data-liste-durum]') as HTMLElement
+    expect(serit.textContent).toBe('3 ilişki · 2 ürün')
+    expect(serit.style.justifyContent).toBe('flex-end')
   })
 
   it('UI-3: veri yoksa süzgeç bloğu çizilmez (ne İlişki ne Ürün)', () => {
@@ -119,17 +174,16 @@ describe('IliskiListe', () => {
     expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/FAN-1?sekme=iliski')
   })
 
-  it('UI-5: kaynak ürün adı hücre içi bağlantıdır; basınca kartı İlişkiler sekmesiyle açar, satırı açmaz (çift tık tetiklenmez)', () => {
+  it('UI-5: Ürün hücresi prototipteki gibi ad + altında kod; ilk hücre düğmesi (altı çizili değil) basılınca kartı İlişkiler sekmesiyle açar', () => {
     ac()
-    const baglanti = document.querySelector('[data-dt-baglanti] button') as HTMLButtonElement
-    expect(baglanti.textContent).toBe('Ad FAN-1')
-    expect(baglanti.getAttribute('title')).toBe("Ürün kartında İlişkiler'i aç")
-    fireEvent.click(baglanti)
+    const dugme = [...document.querySelectorAll('tbody td button')].find((d) => d.textContent === 'Ad FAN-1FAN-1') as HTMLButtonElement
+    expect(dugme).toBeTruthy()
+    expect(dugme.querySelectorAll('span[title]')).toHaveLength(2)
+    expect(document.querySelector('[data-dt-baglanti]')).toBeNull()
+    expect(getComputedStyle(dugme).textDecorationLine).not.toBe('underline')
+    fireEvent.click(dugme)
     expect(yonlendir.push).toHaveBeenCalledTimes(1)
     expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/FAN-1?sekme=iliski')
-    yonlendir.push.mockReset()
-    fireEvent.doubleClick(baglanti)
-    expect(yonlendir.push).not.toHaveBeenCalled()
   })
 
   it('UI-5: satır menüsü iki eylem: kaynak ürün kartında İlişkiler, ilişkili ürünün kartı (varsayılan sekme); ikisi de açık', () => {
@@ -141,6 +195,73 @@ describe('IliskiListe', () => {
     expect(hedef.getAttribute('aria-disabled')).not.toBe('true')
     fireEvent.click(hedef)
     expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/KLP-2')
+  })
+
+  it('ÜI-16: araç çubuğunda "Sütunlar" düğmesi açıktır (ortak liste kalıbı, prototip sutun-dugme)', () => {
+    ac()
+    const dugme = document.querySelector('[data-lt-sutun]') as HTMLButtonElement
+    expect(dugme).toBeTruthy()
+    expect(dugme.textContent).toContain('Sütunlar')
+  })
+
+  it('ÜI-17: satıra tek tık sağ önizlemeyi açar (ürün adı ve kodu, ilişkili ürün, tür); "kartı aç" eylemi ayrı düğme, tek tık yönlendirmez', async () => {
+    ac()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const satir = screen.getAllByRole('row').find((r) => r.textContent?.includes('KLP-2')) as HTMLElement
+    fireEvent.click(satir)
+    // Tek tık, çift tıkla ayrışsın diye kısa bir gecikmeyle (250 ms) önizlemeyi açar.
+    const onizleme = within(await screen.findByRole('dialog', { name: 'Ad FAN-1' }))
+    expect(onizleme.getByText('FAN-1')).toBeTruthy()
+    expect(onizleme.getByText('Ad KLP-2')).toBeTruthy()
+    expect(onizleme.getByText('Zorunlu aksesuar')).toBeTruthy()
+    expect(yonlendir.push).not.toHaveBeenCalled()
+    fireEvent.click(onizleme.getByRole('button', { name: "Ürün kartında İlişkiler'i aç" }))
+    expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/FAN-1?sekme=iliski')
+    fireEvent.click(onizleme.getByRole('button', { name: 'İlişkili ürünün kartını aç' }))
+    expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/KLP-2')
+  })
+
+  it('ÜI-5: süzgeç rayı masaüstünde boş hâlde de çizilir (prototip: yalnız İndir bloğu; Görünüm ve Grupla yok); dolu hâlde süzgeç blokları da gelir (ray adı "Süzgeç")', () => {
+    ac({ durum: 'bos', satirlar: [], sayimlarYok: true })
+    const bosRay = screen.getByRole('complementary', { name: 'Süzgeç' })
+    expect(within(bosRay).queryByRole('heading', { name: 'İlişki' })).toBeNull()
+    expect(within(bosRay).getByRole('heading', { name: 'İndir' })).toBeTruthy()
+    // Güncel prototip (28 Aralık ölçümü): boş hâlde ray yalnız İndir bloğu; Görünüm ve Grupla çizilmez.
+    expect(within(bosRay).queryByRole('heading', { name: 'Görünüm' })).toBeNull()
+    expect(within(bosRay).queryByRole('heading', { name: 'Grupla' })).toBeNull()
+    // Dışa aktarma yuvası yok: İndir öğesi devre dışı kalır (uydurma dosya verilmez).
+    expect((within(bosRay).getByText(/Excel/) as HTMLElement).closest('button')?.hasAttribute('disabled') ?? true).toBe(true)
+    cleanup()
+    ac()
+    const doluRay = screen.getByRole('complementary', { name: 'Süzgeç' })
+    expect(within(doluRay).getByRole('heading', { name: 'İlişki' })).toBeTruthy()
+  })
+
+  it('ÜI-5 (yan yana ölçüm): ızgara kuralı kalktı (boş hâlde ray tablonun yanında); araç çubuğunda Tablo/Kart anahtarı yoktur', () => {
+    ac({ durum: 'bos', satirlar: [], sayimlarYok: true })
+    expect(document.querySelector('[data-rail-yok]')).toBeNull()
+    expect(document.querySelector('style')?.textContent ?? '').not.toContain('data-rail-yok')
+    expect(screen.queryByRole('radio', { name: 'Kart' })).toBeNull()
+    expect(screen.queryByText('Kart')).toBeNull()
+    cleanup()
+    ac()
+    expect(screen.queryByText('Kart')).toBeNull()
+  })
+
+  it('ÜI-6/ÜI-7: üç sütun da sıralanır; satırda ürün ve ilişkili ürün hücresi ana ad + alt kod, tür etiketi sözlükten', () => {
+    ac()
+    const baslik = (ad: string): HTMLElement => screen.getAllByRole('columnheader').find((h) => (h.textContent ?? '').replace(/[↑↓]/g, '').trim() === ad) as HTMLElement
+    // Açılışta sıralı sütun yok (ok çizilmez). Başlıklara basınca adres sıralaması `lk-o=<sütun>:artan` olur (sunucuda uygulanır).
+    expect(baslik('Ürün').getAttribute('aria-sort')).not.toBe('ascending')
+    for (const [ad, kimlik] of [['İlişkili ürün', 'iliskili'], ['İlişki', 'iliski']] as const) {
+      yonlendir.replace.mockReset()
+      fireEvent.click(within(baslik(ad)).getByRole('button'))
+      expect(String(yonlendir.replace.mock.calls[0]?.[0])).toContain(`lk-o=${kimlik}%3Aartan`)
+    }
+    const hucreler = Array.from(screen.getAllByRole('row').find((r) => r.textContent?.includes('KLP-2'))?.querySelectorAll('td, [role="cell"]') ?? []).map((c) => c.textContent ?? '')
+    expect(hucreler.some((m) => m.includes('Ad FAN-1'))).toBe(true)
+    expect(hucreler.some((m) => m.includes('Ad KLP-2') && m.includes('KLP-2'))).toBe(true)
+    expect(hucreler.some((m) => m.includes('Zorunlu aksesuar'))).toBe(true)
   })
 
   it('UI-8: yazma yok; ilişki ekle, sil ya da tür değiştir eylemi hiçbir yerde çizilmez', () => {

@@ -15,6 +15,7 @@ import { sahtePanelIstemcisi } from './sahte-istemci'
  * örnek veri kartı doldurur. Beklenen değerler `ornek-veri.ts` ve `ornek-urun-karti.ts` satırlarından elle yazılmıştır (okuma sonucundan türetilmez).
  */
 const istemci = () => sahtePanelIstemcisi(PANEL_OLCUM_VERISI)
+const kartIstemcisi = () => sahtePanelIstemcisi(urunKartiOlcumVerisi(PANEL_OLCUM_VERISI))
 const DOLU = ORNEK_KART_SKULARI.dolu
 const MERKEZI = ORNEK_KART_SKULARI.merkezi
 
@@ -66,14 +67,14 @@ describe('kart okuma RPC\'si (katalog_panel_model_oku) ve liste çözümlemesi',
 
 describe('kartın yardımcı okumaları örnek veriyle "tamam" döner', () => {
   it('ilişkiler: iki giden ilişki, tür sırası (aksesuar, alternatif); ilişkisiz ürün "bos"', async () => {
-    const o = await kartIliskileriniOku(istemci(), OLCUM_KIRACI_ID, 'md-2')
+    const o = await kartIliskileriniOku(kartIstemcisi(), OLCUM_KIRACI_ID, 'md-2')
     expect(o.durum).toBe('tamam')
     if (o.durum !== 'tamam') return
     expect(o.satirlar.map((s) => [s.tur, s.kod, s.adTr])).toEqual([
       ['aksesuar', 'ORNEK-A2-160', 'Örnek Kanal Fanı 160'],
       ['alternatif', 'ORNEK-A1-100', 'Örnek Kanal Fanı 100'],
     ])
-    expect(await kartIliskileriniOku(istemci(), OLCUM_KIRACI_ID, 'md-1')).toEqual({ durum: 'bos' })
+    expect(await kartIliskileriniOku(kartIstemcisi(), OLCUM_KIRACI_ID, 'md-6')).toEqual({ durum: 'bos' })
   })
 
   it('fotoğraflar: dolu ürün iki görsel (https medya adresi, alt metin); süzgeç modele göredir', async () => {
@@ -87,9 +88,9 @@ describe('kartın yardımcı okumaları örnek veriyle "tamam" döner', () => {
 
   it('komşular: SKU sırasında önceki ve sonraki okunur (lt/gt süzgeci); uçtaki ürünün o yönü "yok" (okunamadı DEĞİL)', async () => {
     const orta = await komsulariOku(istemci(), OLCUM_KIRACI_ID, DOLU, 'tr')
-    expect(orta).toEqual({ onceki: { sku: 'ORNEK-A1-100', ad: 'Örnek Kanal Fanı 100' }, sonraki: { sku: 'ORNEK-A2-160', ad: 'Örnek Kanal Fanı 160' }, okunamadi: [], sayac: { sira: 2, toplam: 6 } })
+    expect(orta).toEqual({ onceki: { sku: 'ORNEK-A1-100', ad: 'Örnek Kanal Fanı 100' }, sonraki: { sku: 'ORNEK-A1-UZUN-315', ad: expect.stringContaining('Örnek Sessiz Çalışan') }, okunamadi: [], sayac: { sira: 2, toplam: 7 } })
     const bas = await komsulariOku(istemci(), OLCUM_KIRACI_ID, MERKEZI, 'en')
-    expect(bas).toEqual({ onceki: null, sonraki: { sku: 'ORNEK-A1-125', ad: 'Example Duct Fan 125' }, okunamadi: [], sayac: { sira: 1, toplam: 6 } })
+    expect(bas).toEqual({ onceki: null, sonraki: { sku: 'ORNEK-A1-125', ad: 'Example Duct Fan 125' }, okunamadi: [], sayac: { sira: 1, toplam: 7 } })
   })
 
   it('teknik sözlük okunur ve türün liste sütunları (UK-22 ölçütü) debi ve basınçtır', async () => {
@@ -112,12 +113,14 @@ describe('?bos=1: kayıt VAR, görsel ve ilişki YOK', () => {
     expect(okuma.durum).toBe('tamam')
     expect(await kartGorselleriniOku(bos(), OLCUM_KIRACI_ID, 'md-2')).toEqual({ durum: 'bos' })
     expect(await kartIliskileriniOku(bos(), OLCUM_KIRACI_ID, 'md-2')).toEqual({ durum: 'bos' })
-    expect((await komsulariOku(bos(), OLCUM_KIRACI_ID, DOLU, 'tr')).sonraki?.sku).toBe('ORNEK-A2-160')
+    expect((await komsulariOku(bos(), OLCUM_KIRACI_ID, DOLU, 'tr')).sonraki?.sku).toBe('ORNEK-A1-UZUN-315')
   })
 
   it('boş varyant bir kopyadır: örnek verinin görsel ve ilişki satırları yerinde kalır', () => {
     expect(PANEL_OLCUM_VERISI.tablolar.katalog_model_gorsel?.length).toBeGreaterThan(0)
-    expect(PANEL_OLCUM_VERISI.tablolar.katalog_model_iliski?.length).toBe(2)
+    // Ortak örnek veri #3948'in yedi ilişkisini taşır (Ürünler ilişkileri ölçümü); kartın iki ilişkisi yalnız kart varyantına eklenir.
+    expect(PANEL_OLCUM_VERISI.tablolar.katalog_model_iliski?.length).toBe(7)
+    expect(urunKartiOlcumVerisi(PANEL_OLCUM_VERISI).tablolar.katalog_model_iliski?.length).toBe(9)
   })
 })
 
@@ -136,7 +139,6 @@ describe('sahte istemci lt ve gt süzgeçleri', () => {
 })
 
 describe('prototip ürünü AVE-13034 (urunKartiOlcumVerisi)', () => {
-  const kartIstemcisi = () => sahtePanelIstemcisi(urunKartiOlcumVerisi(PANEL_OLCUM_VERISI))
   const AVE = ORNEK_KART_SKULARI.prototip
 
   it('prototiple aynı ad, seri, marka ve teknik değerler okunur', async () => {
@@ -156,7 +158,7 @@ describe('prototip ürünü AVE-13034 (urunKartiOlcumVerisi)', () => {
     const ave = await komsulariOku(kartIstemcisi(), OLCUM_KIRACI_ID, AVE, 'tr')
     expect(ave.sonraki?.sku).toBe(MERKEZI)
     // AVE-13034 `katalog_model` tablosunda yoktur (örnek veri): sayaç tablodaki satırlardan hesaplanır, prototipin "1 / 1306"sı değildir.
-    expect(ave.sayac).toEqual({ sira: 1, toplam: 7 })
+    expect(ave.sayac).toEqual({ sira: 1, toplam: 8 })
   })
 })
 

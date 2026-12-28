@@ -54,7 +54,7 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(foto, 'fotoğraf önizlemesi (UK-3)').not.toBeNull()
     expect(document.querySelector('[data-foto-ana]')?.getAttribute('src')).toBe('https://medya.venthub.com.tr/katalog/ornek-g-3.jpg')
     expect(document.querySelector('[data-komsu-bag="onceki"]')?.getAttribute('href')).toContain('ORNEK-A1-100')
-    expect(document.querySelector('[data-komsu-bag="sonraki"]')?.getAttribute('href')).toContain('ORNEK-A2-160')
+    expect(document.querySelector('[data-komsu-bag="sonraki"]')?.getAttribute('href')).toContain('ORNEK-A1-UZUN-315')
     expect(document.querySelector('[data-sag-kutu]')).not.toBeNull()
     expect(document.querySelector('[data-alt-kutular]')).not.toBeNull()
     expect(document.querySelector('[data-bant="unopim"]'), 'elle eklenen ürün: merkezi bant yok').toBeNull()
