@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button } from '@/components/ds/button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { CheckboxField, FileField, TextField } from '@/components/ds/form'
@@ -86,6 +86,35 @@ function yazdir() {
 }
 
 /**
+ * Karar sütunu belgeyle YAN YANA durur mu? (STS-152) Kap `wrap-reverse` olduğu için dar ekranda sütun belgenin ÜSTÜNE sarılır; yapışkan sütun orada
+ * kaydırırken belgenin üstüne biner. Yapışkanlık yalnız iki kutu dikeyde kesişirken (yan yana) açıktır; üst üste dizilince normal akışa döner.
+ * Ölçü yoksa (yükseklik 0: sunucu çıktısı, jsdom) yapışkan kalır (bugünkü görünüş). Kap boyutu değişince yeniden ölçülür.
+ */
+function useYanYana(kutu: { current: HTMLElement | null }): boolean {
+  const [yanYana, setYanYana] = useState(true)
+  useLayoutEffect(() => {
+    const aside = kutu.current
+    const kap = aside?.parentElement
+    if (aside === null || aside === undefined || kap === null || kap === undefined) return
+    const olc = () => {
+      const belge = kap.firstElementChild
+      if (!(belge instanceof HTMLElement) || belge === aside) return
+      if (belge.offsetHeight === 0 || aside.offsetHeight === 0) {
+        setYanYana(true)
+        return
+      }
+      setYanYana(aside.offsetTop < belge.offsetTop + belge.offsetHeight && belge.offsetTop < aside.offsetTop + aside.offsetHeight)
+    }
+    olc()
+    if (typeof ResizeObserver === 'undefined') return
+    const gozlem = new ResizeObserver(olc)
+    gozlem.observe(kap)
+    return () => gozlem.disconnect()
+  }, [kutu])
+  return yanYana
+}
+
+/**
  * `k` belirtecini adresten yazdırma olaylarına bağlı düşürür/geri koyar: düğme ve Ctrl+P aynı yoldan geçer; `print()` dönüşüne güvenilmez
  * (tarayıcılar yazdırma penceresi açıkken dönebilir). Kapanışta (bileşen kalkarsa) adres geri konur ve dinleyiciler çıkarılır.
  */
@@ -133,6 +162,8 @@ export function KararSutunu(p: KararSutunuProps) {
   const servis = p.ucAcik ? eylemler : undefined
   const acik = servis !== undefined
 
+  const kutuRef = useRef<HTMLElement | null>(null)
+  const yanYana = useYanYana(kutuRef)
   const [kabulAcik, setKabulAcik] = useState(false)
   const [ad, setAd] = useState('')
   const [unvan, setUnvan] = useState('')
@@ -319,7 +350,7 @@ export function KararSutunu(p: KararSutunuProps) {
     )
 
   return (
-    <aside data-onay-kutu="" style={{ ...DIKEY('var(--bosluk-16)'), flex: '1 1 var(--kolon-kart)', minWidth: 0, position: 'sticky', top: 'var(--bosluk-24)' }}>
+    <aside ref={kutuRef} data-onay-kutu="" style={{ ...DIKEY('var(--bosluk-16)'), flex: '1 1 var(--kolon-kart)', minWidth: 0, ...(yanYana ? { position: 'sticky', top: 'var(--bosluk-24)' } : {}) }}>
       <Card>
         <div style={DIKEY('var(--bosluk-14)')}>
           <div style={DIKEY('var(--bosluk-4)')} data-ozet="">
