@@ -702,6 +702,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
                   digerAd={M('pk.b-diger')}
                   secenekler={sekmeler}
                   secili={p.sekme}
+                  style={{ width: '100%' }}
                   onSec={(id) => {
                     const bulunan = KART_SEKMELERI.find((k) => k === id)
                     if (bulunan !== undefined) p.onSekme(bulunan)

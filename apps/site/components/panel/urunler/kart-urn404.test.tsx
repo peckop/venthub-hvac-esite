@@ -1387,6 +1387,15 @@ describe('URN-404 yan yana ölçüm kalan farklar (F1, F2, F6, F7)', () => {
     expect(tostGoster).toHaveBeenCalledWith({ metin: HAD })
   })
 
+  it('F9: sekme şeridi (tablist) kartın tam genişliğindedir: şablon Segmented `style: { width: 100% }` (yeni ürün 1522 ↔ 599,7)', () => {
+    ciz(null)
+    const serit = document.querySelector('[data-urun-sekme]') as HTMLElement
+    expect(within(serit).getByRole('tablist').style.width).toBe('100%')
+    cleanup()
+    ciz(kart())
+    expect(within(document.querySelector('[data-urun-sekme]') as HTMLElement).getByRole('tablist').style.width).toBe('100%')
+  })
+
   it('F7: YENİ üründe Ürün ağacı ve Geçmiş prototipin boş metnini yazar; kayıtlı üründe "Henüz açık değil" kalır (okuma yolu yok, URN-423)', () => {
     render(<AgacSekmesi metin={metin} dil="tr" yeni />)
     expect(screen.getByText('Bileşen yok. Bu ürün set değilse boş kalır.')).toBeTruthy()
