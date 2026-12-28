@@ -1,5 +1,6 @@
 {
  "paket": "ktl386-nicotra-olcu-cizimleri",
+ "onay_no": "978",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
  "aciklama": "KTL-386: Nicotra AT, DD ve ADH ailelerinde fan sayfası çizimi modele bağlanmamış modeller: AT 3 model (s.21, s.23, s.29), DD 1 model (s.25), ADH 8 model (her biri kendi boy sayfası). Çizimler üretici kataloğunun sayfa başlığındaki modele göre bağlanır; yeni görseller kaynak sayfadan çıkarılır. RDH tüm modelleri zaten bağlı (değişmez). Ölçü değeri yok, harf listesi yok. Canlı kolon beklenen_eski ile birebir aynı değilse hiçbir şey yazılmaz.",
  "kaynak_dosyalar": [
