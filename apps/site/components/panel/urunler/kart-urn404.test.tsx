@@ -1113,6 +1113,27 @@ describe('URN-404 1/5 ortak kabuk (TASARIM listesi 0.2, 9.1): ölçülen değerl
     expect(kutular[0]?.style.borderRadius).toBe('var(--radius-kart)')
     expect(kutular[1]?.style.borderRadius).toBe('var(--radius-dugme)')
   })
+
+  it('telefon (Tasarım #3929 madde 4): Stok kartı ayrı blok (şablon `data-bk38`), altındaki üçlü satırla arası sütun aralığı 20 (`--kayit-bolum-ara`); kutular arası 8 kalır', async () => {
+    genislik(375)
+    const { OzetBandi } = await import('./kart-sekmeleri')
+    render(<OzetBandi kart={kart()} metin={metin} dil="tr" />)
+    const kok = document.querySelector('[data-kayit-ozet]') as HTMLElement
+    expect(kok.style.flexDirection).toBe('column')
+    expect(kok.style.gap).toBe('var(--kayit-bolum-ara, var(--bosluk-20))')
+    const [stok, oteki] = Array.from(kok.children) as HTMLElement[]
+    expect(stok?.querySelectorAll('[data-ozet-kutu]')).toHaveLength(1)
+    expect(stok?.textContent).toContain('Stok')
+    expect(oteki?.querySelectorAll('[data-ozet-kutu]')).toHaveLength(4)
+    expect(oteki?.style.gap).toBe('var(--bosluk-8)')
+    cleanup()
+    genislik(1024)
+    render(<OzetBandi kart={kart()} metin={metin} dil="tr" />)
+    const masa = document.querySelector('[data-kayit-ozet]') as HTMLElement
+    expect(masa.style.flexDirection).toBe('')
+    expect(masa.style.gap).toBe('var(--bosluk-8)')
+    expect(masa.querySelectorAll(':scope > [data-ozet-kutu]')).toHaveLength(5)
+  })
 })
 
 describe('URN-404 2/5 Genel sekmesi gövdesi (TASARIM listesi bölüm 1: G-1..G-53, GM, GY; 9.2)', () => {
