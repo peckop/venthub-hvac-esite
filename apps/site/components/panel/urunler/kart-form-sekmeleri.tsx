@@ -341,7 +341,8 @@ export function GenelFormu(p: GenelFormuProps) {
                 </Satir>
               </dl>
             )}
-            {yaz('kisa_aciklama_en') ? (
+            {/* Yeni üründe şablonda EN kısa tanıtım yoktur (16 giriş; Model adı · İngilizce ve Durum ile aynı karar): yalnız kayıtlı üründe veri yolu olarak kalır. */}
+            {yeni ? null : yaz('kisa_aciklama_en') ? (
               sar('kisa_aciklama_en', <TextField etiket={dilEtiketi('pk.kisa', 'EN')} cokSatir deger={deger.kisaEn} onDeger={(v) => onDeger({ kisaEn: v })} hata={hataMetni(hatalar.kisa_aciklama_en, metin)} />)
             ) : (
               <dl style={dl}>

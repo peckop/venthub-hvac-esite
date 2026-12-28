@@ -1175,6 +1175,16 @@ describe('URN-404 2/5 Genel sekmesi gövdesi (TASARIM listesi bölüm 1: G-1..G-
     expect(document.body.textContent).not.toContain('Satırda görünecek kod')
   })
 
+  it('yeni ürün (Tasarım #3929 madde b): şablonda olmayan "Kısa tanıtım · İngilizce" çizilmez (16 giriş); kayıtlı üründe veri yolu olarak kalır', () => {
+    ciz(null)
+    expect(alan('kisa_aciklama_en')).toBeNull()
+    expect(alan('kisa_aciklama_tr')).not.toBeNull()
+    expect(alan('ekstra')).not.toBeNull()
+    cleanup()
+    ciz(kart())
+    expect(alan('kisa_aciklama_en')).not.toBeNull()
+  })
+
   it('Ürün tipi: Ürün tipi, Faturalama ve not TEK sarılan satırda, hizası alta; kutular --ayar-kontrol, not esner ve alt boşluğu 12 (G-12..G-17)', () => {
     ciz(kart())
     const satir = bolum('Ürün tipi').querySelector('[data-alan-kapali]')?.parentElement?.parentElement as HTMLElement
