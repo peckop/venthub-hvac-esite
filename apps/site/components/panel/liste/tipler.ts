@@ -170,6 +170,8 @@ export interface ListeOrtak<T> {
   suzgecYeri?: 'sol' | 'arac'
   bakis?: (kayit: T) => ListeBakisi
   satirEylemleri?: (kayit: T) => ListeEylemi[]
+  /** `numaraMenusu` açıkken numara hücresinin menüsü bu maddelerle açılır (prototipte satır ⋯ menüsünden ayrı, Teklifler: belge.js noMenuOgeler); verilmezse `satirEylemleri`. */
+  numaraEylemleri?: (kayit: T) => ListeEylemi[]
   topluEylemler?: readonly ListeTopluEylemi<T>[]
   /** TSR-307 (OPS-979): satırın kart içeriği (cari başlıklı kart: durum rozeti, gün çipi, Sıradaki, tutar, sorumlu avatarı). Verilirse Kart görünümü, Pano ve telefon kartı bunu çizer; verilmezse bugünkü etiket-değer kartı kalır. */
   panoKart?: (kayit: T) => DataTablePanoKart | undefined
