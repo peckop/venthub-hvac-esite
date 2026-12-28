@@ -1,5 +1,6 @@
 {
  "paket": "ops974-nimus-s18-cizim",
+ "onay_no": "974",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
  "aciklama": "OPS-974: avens-nimus ölçü çizimine ikinci çizim eklenir. NIMUS 1121 T6 30kW, 1122 T6 37kW, 1251 T6 55kW, 1252 T6 75kW, 1401 T6 90kW ve 1402 T6 110kW (6 model) katalog s.18 (basılı 213) çizimini kullanır (A, B, C, D3-D7, H1, H2, O6, S1-S7, X1-X7 bu çizimdedir); öteki 23 model ilk çizimde (s.15) kalır. Görsel üreticinin kendi vektör çiziminden çıkarıldı; kaynak sayfada çizim alanı kenarlarda 1 pt kadar kırpıktı, kırpma sınırı genişletilerek sol ve sağ kutu çizgileri tamamlandı. Ölçü değerleri ve harf listesi değişmez. Canlı kolon beklenen_eski ile birebir aynı değilse hiçbir şey yazılmaz.",
  "kaynak_dosyalar": [
