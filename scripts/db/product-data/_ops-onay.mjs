@@ -343,7 +343,9 @@ const DURDUR_IFADE = new RegExp(
     'yeter(?: artik)?', 'bu kadar', 'ertele(?:yelim|in)?', 'kapat(?:in)?', '(?:onayi(?:mi)? )?(?:geri )?cekiyorum', 'revert', 'undo', 'not now', 'emin degilim', 'degil',
   ].join('|') + ')$', 'u')
 function numarasizGeriAlma(ham, defterMi = false) {
-  const tum = katla(sistemBloklariniAt(asistanSesliniAt(ham, defterMi)).replace(/\r?\n/g, '.').replace(/[ \t]+/g, ' ').trim())
+  // ARC-420: konuşmacı etiketleri (Belirsiz/User/Claude (voice):) durdurma sözünü emir olmaktan çıkarmasın: satır başındaki etiket atılır.
+  const etiketsiz = sistemBloklariniAt(asistanSesliniAt(ham, defterMi)).replace(/(^|\n)[ \t]*(?:belirsiz|user|claude)\s*\(\s*voice\s*\)\s*:/gi, '$1')
+  const tum = katla(etiketsiz.replace(/\r?\n/g, '.').replace(/[ \t]+/g, ' ').trim())
     .replace(/\bgeri (?:al|alin|alalim|cek|cekin)\b/g, 'geri_al').replace(/\bdo not\b/g, 'dont').replace(/(?<=\w)['\u2019](?=t\b)/g, '').replace(/[^\p{L}\p{N}_\s?]+/gu, '.') // harf/rakam/_/boşluk/? dışındaki her işaret (… — / emoji tırnak parantez) yan cümle ayracı
   if (!tum) return false
   const parcalar = []
@@ -493,6 +495,9 @@ function defterAdaylari(isNo, simdi, defterDosya) {
     const t = Date.parse(k.ts)
     if (!Number.isFinite(t) || simdi - t > ONAY_SURESI_MS || t - simdi > ZAMAN_PAYI_MS) continue
     const anar = k.no === isNo || (Array.isArray(k.nolar) && k.nolar.includes(isNo))
+    // kırpılmış kayıt: geri alma SOZ_TAVAN kırpmasında kaybolmuş olabilir, fail-closed (sıkı yön). Belirsiz/karışık kayıt ya da OPS dışı pencere; OPS penceresinin
+    // bayraksız kırpık sözü transkriptten okunur (yukarıdaki açıklama).
+    if (k.kirpildi === true && (k.belirsiz === true || k.karisik === true || String(k.rol || '').toUpperCase() !== 'OPS')) olumsuz.push(t)
     // geri alma cevap alanına DEĞİL ham söze de bakar (sözü yazan kanca cevabı sınıflayamamış olabilir): numarayı anan temiz-olmayan her satır
     if (anar && typeof k.cevap === 'string' && k.cevap && !OLUMLU.has(k.cevap)) olumsuz.push(t)
     else if (katla(k.soz).includes(isNo) && geriAlmaMi(k.soz, isNo, String(k.rol || '').toUpperCase() === 'OPS')) olumsuz.push(t) // etiketsiz defter bölmesi yalnız OPS satırında (başka pencerede klavye metni asistan sözünün ardına gelebilir)

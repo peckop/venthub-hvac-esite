@@ -152,6 +152,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['modelYukle', () => yukleyici.modelYukle('VRT-1')],
   ['modelAdresiyleYukle', () => yukleyici.modelAdresiyleYukle('m1-tr-p-vrt-1', 'tr')],
   ['modelGorselleriYukle', () => yukleyici.modelGorselleriYukle('mo-1')],
+  ['modelGalerileriYukle', () => yukleyici.modelGalerileriYukle(['mo-1'])],
   ['fotografliModellerYukle', () => yukleyici.fotografliModellerYukle()],
   ['seriGorselYollariYukle', () => yukleyici.seriGorselYollariYukle()],
   ['ozellikSozlugunuYukle', () => yukleyici.ozellikSozlugunuYukle()],
