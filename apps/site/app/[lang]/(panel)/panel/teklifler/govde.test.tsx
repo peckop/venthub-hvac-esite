@@ -189,7 +189,10 @@ describe('TekliflerGovdesi', () => {
     const genislik = (durum: string): string | undefined => (document.querySelector(`[data-pano-pay] span[data-durum="${durum}"]`) as HTMLElement | null)?.style.width
     expect([genislik('taslak'), genislik('gonderildi'), genislik('kabul'), genislik('siparise_dondu')]).toEqual(['23%', '59.7%', '7.4%', '9.9%'])
     // Takvim seçicide durur ama seçilemez: basınca ne tablo gider ne pano gelir.
-    fireEvent.click(screen.getByText(/Takvim · /u))
+    const takvim = screen.getByRole('tab', { name: 'Takvim' })
+    expect(takvim.getAttribute('aria-disabled')).toBe('true')
+    expect(takvim.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
+    fireEvent.click(takvim)
     expect(document.querySelectorAll('tr.vh-tablo-grup').length).toBeGreaterThan(0)
     expect(screen.queryByRole('heading', { name: 'Teklifler' })).not.toBeNull()
   })
@@ -198,7 +201,7 @@ describe('TekliflerGovdesi', () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     const grup = screen.getByRole('tablist', { name: T['t.gorunum'] ?? '' })
-    expect(within(grup).getAllByRole('tab').map((b) => (b.textContent ?? '').replace(/\s+/g, ' ').trim())).toEqual([T['ds.tablo'], T['t.kart'], T['tk.gor-pano'], `Takvim · ${T['pu.henuz-acik-degil']}`])
+    expect(within(grup).getAllByRole('tab').map((b) => (b.textContent ?? '').replace(/\s+/g, ' ').trim())).toEqual([T['ds.tablo'], T['t.kart'], T['tk.gor-pano'], 'Takvim'])
     expect(screen.getAllByRole('tablist', { name: T['tk.gor-etiket'] ?? '' })).toHaveLength(1)
     fireEvent.click(within(grup).getByRole('tab', { name: T['tk.gor-pano'] ?? '' }))
     expect(await screen.findByText('%66,7')).toBeTruthy()
@@ -363,7 +366,10 @@ describe('TekliflerGovdesi', () => {
 
   it('boş liste: "Henüz teklif yok."; okunamadı ve yetkisiz ayrı uyarılardır (boş liste gibi gösterilmez)', async () => {
     await ac(olcumOkumasi(true))
-    expect((await screen.findAllByText('Henüz teklif yok.')).length).toBeGreaterThan(0)
+    // Hiç kayıt yok: tablo yerine başlık + üç başlangıç kartı (prototip VHBaslangic); "Henüz teklif yok." satırı kalıbın tablosuyla birlikte çizilmez.
+    expect(await screen.findByRole('heading', { name: 'Henüz teklif yok' })).toBeTruthy()
+    expect(document.querySelectorAll('[data-baslangic-kart]').length).toBe(3)
+    expect(document.querySelector('table')).toBeNull()
     cleanup()
     await ac({ durum: 'olculemedi' })
     expect((await screen.findByRole('alert')).textContent).toContain('okunamadı')

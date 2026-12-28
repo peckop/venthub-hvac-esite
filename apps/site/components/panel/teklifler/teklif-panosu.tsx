@@ -6,10 +6,10 @@ import { DataTable, type DataTableSatir } from '@/components/ds/data/DataTable'
 import { RecordPeek } from '@/components/ds/erp/RecordPeek'
 import { durumAnahtari, durumSinifi, GECERLILIK_ISLEYEN, type UiDurum } from '@/lib/panel/teklifler/durum'
 import { doldur } from '@/lib/panel/teklifler/doldur'
-import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, panoSutunlari, paraToplami, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
+import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, ortalamaKar, panoSutunlari, paraToplami, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 
-import { teklifBakisi, type TabloBaglami } from './tablo'
+import { karYazisi, teklifBakisi, type TabloBaglami } from './tablo'
 
 /**
  * Teklif PANOSU (STS-141; prototip teklifler-mantik.js 99-116): durum sütunları ve kartlar. Üst özet (açık, kazanma oranı, süresi dolacak, cevapsız) pano içinde DEĞİL,
@@ -27,6 +27,7 @@ export function TeklifPanosu({ teklifler, bos, metin, ...baglam }: TeklifPanosuP
   const { M, dil, bugun } = baglam
   const yerel = dil === 'en' ? 'en-GB' : 'tr-TR'
   const [bakilan, setBakilan] = useState<string | null>(null)
+  const [ileti, setIleti] = useState('')
   const { acik, kapali } = panoSutunlari(teklifler)
   const toplamYazisi = (liste: readonly TeklifKaydi[]): string => {
     const t = paraToplami(liste)
@@ -53,6 +54,9 @@ export function TeklifPanosu({ teklifler, bos, metin, ...baglam }: TeklifPanosuP
         meta: t.kalemler.length === 0 ? [] : [{ yazi: doldur(M('tk.pano-kalem'), { n: t.kalemler.length }) }],
         gecikti: neden === null ? null : { yazi: M('tk.pano-gecikti'), ipucu: doldur(M(`tk.pano-gecikti-${neden}`), { n: CEVAP_GUN }) },
         tutar: t.genel === null ? '' : tutarYazisi(t.genel, t.para, yerel),
+        // Kâr yalnız maliyet yetkisinde (yetkisizde alan hiç yok: değer sunucuda süzüldü, kart onu taşımaz); veri yoksa "–". Sorumlu yoksa avatar çizilmez.
+        ...(baglam.maliyetYetkisi === true ? { kar: t.kar === null ? { yazi: '–', yuzde: 0 } : { yazi: karYazisi(t.kar, dil), yuzde: Math.min(100, Math.abs(t.kar)), eksi: t.kar < 0, ipucu: M('tk.k-oran') } } : {}),
+        kisi: t.sorumlu === null ? null : { ad: t.sorumlu.ad, ben: t.sorumlu.ben },
       },
     }
   })
@@ -62,6 +66,11 @@ export function TeklifPanosu({ teklifler, bos, metin, ...baglam }: TeklifPanosuP
 
   return (
     <>
+      {ileti === '' ? null : (
+        <p role="status" aria-live="polite" style={{ margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--text-strong))' }}>
+          {ileti}
+        </p>
+      )}
       <DataTable
         etiket={M('pn.teklifler')}
         kip="pano"
@@ -74,7 +83,17 @@ export function TeklifPanosu({ teklifler, bos, metin, ...baglam }: TeklifPanosuP
           alan: 'durum',
           sutunlar: [...acik, ...kapali].map((d) => {
             const liste = durumdakiler(d)
-            return { id: d, ad: M(durumAnahtari(d)), toplam: toplamYazisi(liste), alt: doldur(M('tk.pano-n'), { n: liste.length }) }
+            const ort = baglam.maliyetYetkisi === true ? ortalamaKar(liste) : null
+            return {
+              id: d,
+              ad: M(durumAnahtari(d)),
+              toplam: toplamYazisi(liste),
+              alt: doldur(M('tk.pano-n'), { n: liste.length }),
+              // Sütun başında ortalama kâr (prototip `ort`: yalnız maliyet yetkisinde ve ölçülebiliyorsa).
+              ...(ort === null ? {} : { kar: doldur(M('tk.pano-s-kar'), { n: karYazisi(ort, dil) }) }),
+              // Taslak sütununun altında "+ Teklif ekle": teklif yazma yolu bu dilimde yok, basınca "Henüz açık değil" (prototip: belgeGit).
+              ...(d === 'taslak' ? { ekle: { ad: M('tk.pano-ekle'), onClick: () => setIleti(M('pu.henuz-acik-degil')) } } : {}),
+            }
           }),
           kapali: [...kapali],
           kapaliAd: M('tk.pano-kapali'),

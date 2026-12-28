@@ -54,6 +54,43 @@ export function aramaMetni(t: TeklifKaydi, M: (a: string) => string): string {
 }
 
 /**
+ * "Nerede aransın" alanları (prototip ALAN, teklifler-mantik.js 38; sıra OPS emriyle: Müşteri, Proje, Ürün, Durum, Sorumlu, Proje türü, Belge no, Ürün kodu).
+ * `tur` kalıba yazılanın sınıfına uyan alanı öne almayı söyler. Canlı okumada proje adı, ürün kodu, sorumlu ve proje türü yoktur: o alanlarda aranacak metin boştur
+ * (hiçbir kayıt eşleşmez, uydurma metin aranmaz).
+ */
+export function aramaAlanlari(M: (a: string) => string): readonly { id: string; ad: string; tur: 'sayi' | 'metin' | 'kod' | Array<'sayi' | 'metin' | 'kod'> }[] {
+  return [
+    { id: 'cari', ad: M('lt.a-musteri'), tur: 'metin' },
+    { id: 'proje', ad: M('lt.a-proje'), tur: 'metin' },
+    { id: 'urun', ad: M('lt.a-urun'), tur: 'metin' },
+    { id: 'durum', ad: M('lt.a-durum'), tur: 'metin' },
+    { id: 'sorumlu', ad: M('lt.a-sorumlu'), tur: 'metin' },
+    { id: 'ptur', ad: M('lt.a-ptur'), tur: 'metin' },
+    { id: 'no', ad: M('lt.a-belge-no'), tur: ['sayi', 'kod'] },
+    { id: 'kod', ad: M('lt.a-urun-kodu'), tur: 'kod' },
+  ]
+}
+
+/** Seçili alanda aranacak kayıt metni. Kişisel veri yalnız ekranda eşleşir (adrese ve CSV'ye yazılmaz; CSV arama süzgeci `suzgec.ts`'tedir ve değişmedi). */
+export function aramaAlanMetni(t: TeklifKaydi, alanId: string, M: (a: string) => string): string {
+  switch (alanId) {
+    case 'cari':
+      return t.musteri
+    case 'urun':
+      return t.kalemler.map((k) => k.ad).join(' ')
+    case 'durum':
+      return M(durumAnahtari(t.durum))
+    case 'sorumlu':
+      return t.sorumlu?.ad ?? ''
+    case 'no':
+      return t.no ?? ''
+    default:
+      // proje, ptur, kod: canlı okumada kolon yok.
+      return ''
+  }
+}
+
+/**
  * Sütunlar prototip sırasıyla (no, cari, durum, tutar, kâr*, sorumlu, tarih; gizliler sonra). HER sütun `genislik` taşır: kalıp tabloyu yalnız bir sütunda genişlik varsa
  * sabit düzene alır, genişliksiz sütun 0 px kalırdı (Tasarım ölçümü #1); hepsinde genişlik varsa artan yer bütün sütunlara oransal dağılır. *Kâr yalnız maliyet yetkisinde.
  */

@@ -5,7 +5,7 @@ import { revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import { panelTarih } from '@/lib/panel/tarih'
 
-import { gecikmeYazisi, type TabloBaglami } from './tablo'
+import { gecikmeYazisi, karYazisi, type TabloBaglami } from './tablo'
 
 /**
  * Teklifler sağ ÖNİZLEME paneli (STS-141; prototip teklifler-mantik.js 159-164 `ttSag`): tablonun sağında YERLEŞİK (`RecordPeek yerinde`), liste kabının iç genişliği yeterli ve tercih açıkken.
@@ -36,6 +36,14 @@ export function OnizlemePaneli({ kayit, baglam, metin }: OnizlemePaneliProps) {
       uyari={gecikmeYazisi(kayit, baglam)}
       ozet={[
         [M('tk.tt-net'), tutarYazisi(kayit.vergisiz, kayit.para, yerel)],
+        // Maliyet ve Kâr YALNIZ maliyet yetkisinde çizilir (yetkisizde satır hiç yok; değer sunucuda süzülür, istemciye hiç gelmez). Maliyet bu dilimde okunmaz: "—".
+        ...(baglam.maliyetYetkisi === true
+          ? ([
+              // RecordPeek boş ("—") değeri satırla birlikte düşürür; veri okunmadığı için satır "Henüz açık değil" yazar (Proje satırıyla aynı kural).
+              [M('tk.tt-maliyet'), acikDegil],
+              [M('tk.tt-kar'), kayit.kar === null ? acikDegil : karYazisi(kayit.kar, dil)],
+            ] as Array<[string, string]>)
+          : []),
         [M('tk.genel'), tutarYazisi(kayit.genel, kayit.para, yerel)],
         [M('ta.gecerlilik_t'), kayit.gecerlilik === null ? '—' : panelTarih(kayit.gecerlilik)],
         [M('pj.proje'), kayit.projeBagli ? acikDegil : '—'],
@@ -47,7 +55,10 @@ export function OnizlemePaneli({ kayit, baglam, metin }: OnizlemePaneliProps) {
         },
         { baslik: M('tk.tt-gorusmeler'), satirlar: [{ ad: acikDegil }] },
       ]}
-      eylemler={[{ ad: M('pn.ac'), ana: true, disabled: true }]}
+      eylemler={[
+        { ad: M('bl.e-gonder'), disabled: true },
+        { ad: M('pn.ac'), ana: true, disabled: true },
+      ]}
     />
   )
 }

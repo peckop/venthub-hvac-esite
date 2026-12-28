@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react'
+import { type ReactNode, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { PanoOzet, type PanoOzetOge } from '@/components/ds/data/PanoOzet'
@@ -11,6 +11,7 @@ import { Chip } from '@/components/ds/surface/Chip'
 import { IstemciListe } from '@/components/panel/liste'
 import { motor } from '@/lib/panel/liste/motor'
 import { BOS_DURUM, type ListeDurumu } from '@/lib/panel/liste/tipler'
+import { sayfaAdresi } from '@/lib/panel/adres'
 import { ACIK_DURUMLAR, durumAnahtari, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
 import { acikSayisi, CEVAP_GUN, durumPayi, HIZLI_KAPALI, hizliCoz, type HizliKimlik, hizliSayilari, hizliUyar, kazanmaOrani, ortalamaKar, panoSutunlari, paraToplami, siteKaynagiMi, tarihUyar as tarihUyarKaydi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import { doldur } from '@/lib/panel/teklifler/doldur'
@@ -23,7 +24,7 @@ import { useEkranSuzgeciYuvasi } from './ekran-suzgeci'
 import { useIcGenislik } from './ic-genislik'
 import { OnizlemePaneli } from './onizleme-paneli'
 import { onizlemeAcikMi, onizlemeTercihiAbone, onizlemeTercihiEtkin, onizlemeTercihiOku, onizlemeTercihiYaz } from './onizleme-tercihi'
-import { aramaMetni, gecikmeYazisi, karYazisi, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
+import { aramaAlanlari, aramaAlanMetni, aramaMetni, gecikmeYazisi, karYazisi, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
 import { TeklifPanosu } from './teklif-panosu'
 
 /**
@@ -394,6 +395,38 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
     return [gorunumler, ...durumBlogu, ...karBlogu, ...sorumluBlogu, tarihBlogu]
   }
 
+  // Boş liste başlangıç kartları (prototip baslangic.js `teklif`: Yeni teklif · Talepten · Fırsattan). Kart düğmesi var olan sayfaya gider; sayfası olmayan (yeni teklif, fırsat) kapalıdır.
+  const baslangicKartlari = [
+    { kart: 'teklif-yeni', baslik: 'bk.k-teklif-yeni', alt: 'bk.k-teklif-yeni-m', dugme: 'bk.k-teklif-yeni-d', tur: 'ana', adres: null },
+    { kart: 'talepten', baslik: 'bk.k-talepten', alt: 'bk.k-talepten-m', dugme: 'bk.k-talepten-d', tur: 'cerceveli', adres: sayfaAdresi(dil, 'talepler') },
+    { kart: 'firsattan', baslik: 'bk.k-firsattan', alt: 'bk.k-firsattan-m', dugme: 'bk.k-firsattan-d', tur: 'cerceveli', adres: null },
+  ] as const
+  const baslangic: ReactNode = (
+    <section data-baslangic="" aria-label={M('bk.teklif-baslik')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
+        <h2 style={{ margin: 0, fontSize: 'var(--kayit-bolum-boy)', fontWeight: 700, lineHeight: 'inherit', color: 'hsl(var(--text-strong))' }}>{M('bk.teklif-baslik')}</h2>
+        <span style={{ color: 'hsl(var(--text-body))' }}>{M('bk.alt')}</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-dar), 1fr))', gap: 'var(--bosluk-12)' }}>
+        {baslangicKartlari.map(({ kart, baslik, alt, dugme, tur, adres }) => (
+          <div key={kart} data-baslangic-kart={kart} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', height: '100%', boxSizing: 'border-box', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-16)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--surface-card))' }}>
+            <b style={{ fontSize: 'var(--size-body)' }}>{M(baslik)}</b>
+            <span style={{ flex: '1 1 auto', fontSize: 'var(--size-body-small)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }}>{M(alt)}</span>
+            {adres === null ? (
+              <Button tur={tur} disabled title={acikDegil}>
+                {M(dugme)}
+              </Button>
+            ) : (
+              <Button tur={tur} href={adres}>
+                {M(dugme)}
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+
   return (
     <div ref={setKok} data-teklif-listesi="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
       {kesildi ? <p role="status">{doldur(M('tkl.kesildi'), { n: sinir })}</p> : null}
@@ -494,6 +527,11 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         // Araç satırındaki "Durum ▾" açılırı (prototip `suzgecler: [durumSec]`): sol rayın Durumlar bloğuyla AYNI süzgeç durumu; ilk seçenek "Bütün durumlar", sayısız.
         aracSuzgecAyarlari={[{ sutun: 'durum', baslik: M('pj.durum'), hepsi: () => M('pj.tum-durumlar'), oge: (ad) => ad }]}
         aramaAdreste={false}
+        // "Nerede aransın" (prototip ALAN, f-96): alan menüsü ve çip kalıptan; alan metni burada. Alan seçilmeden arama eskisi gibi tüm alanlarda yürür.
+        aramaAlanlari={aramaAlanlari(M)}
+        aramaAlanMetni={(t, alan) => aramaAlanMetni(t, alan, M)}
+        // Liste hiç kayıt içermiyorsa (süzgeçle boşalan liste DEĞİL) tablo ve ray yerine üç başlangıç kartı (prototip VHBaslangic, VRP-12 D30).
+        tabloYerine={teklifler.length === 0 && !kesildi ? baslangic : undefined}
         durumIzle={listeIzle}
         bos={M('tkl.bos')}
         bosSuzgec={M('tk.liste-bos-suzgec')}
@@ -523,9 +561,10 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         durumMetni={doldur(M('tk.ozet'), { n: teklifler.length, a: acikSayisi(teklifler), b: gorunenler.length })}
         durumYeri="baslik"
         // Liste · Pano · Takvim, Tablo · Kart ile AYNI seçicide (prototip tek görünüm anahtarı). Takvim canlı veriyle kurulmadı: yerinde durur, seçilemez.
+        // Kapalı Takvim: ad kısa kalır (anahtar genişlemez), "Henüz açık değil" başlık ipucundadır. Simge adresi kabuk varlığıdır (bu şeritte değil, rapora bakın).
         ekGorunumler={[
           { id: 'pano', ad: M('tk.gor-pano') },
-          { id: 'takvim', ad: `${M('tkl.gor-takvim')} · ${acikDegil}`, kapali: true },
+          { id: 'takvim', ad: M('tkl.gor-takvim'), kapali: true, ipucu: acikDegil },
         ]}
         govdeYerine={(kip) => (kip === 'pano' ? <TeklifPanosu {...baglam} metin={metin} teklifler={suzulen} bos={bosMetin} /> : null)}
       />

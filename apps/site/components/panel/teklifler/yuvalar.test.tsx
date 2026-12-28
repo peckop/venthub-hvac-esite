@@ -189,17 +189,18 @@ describe('liste, kiracı kapsamlı tercihle', () => {
     yenidenOlc()
     fireEvent.click(onizlemeDugmesi())
     expect(localStorage.getItem(ONIZLEME_ANAHTARI)).toBe('1')
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'gizliarama' } })
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'gizliarama' } })
     const tum = Object.keys(localStorage).map((k) => `${k}=${localStorage.getItem(k) ?? ''}`)
     expect(tum.filter((s) => s.includes('gizliarama'))).toEqual([])
     expect(window.location.search).not.toContain('gizliarama')
   })
 
-  it('boş liste (veri yok) ve panel açıkken çökmez; panel boş hâlde durur', () => {
+  it('boş liste (veri yok) ve panel tercihi açıkken çökmez; tablo ve sağ panel yerine üç başlangıç kartı çizilir', () => {
     localStorage.setItem(ONIZLEME_ANAHTARI, '1')
     render(<TeklifListesi teklifler={[]} bugun={bugunGunu(OLCUM_SIMDI)} dil="tr" metin={teklifMetniDilden('tr')} kesildi={false} sinir={200} ilk={{ hizli: '', tarih: '', site: false }} />)
     yenidenOlc()
-    expect(document.querySelectorAll('aside.vh-onz').length).toBe(1)
-    expect(document.querySelector('aside.vh-onz')?.textContent).toContain(T['tk.tt-onz-bos'])
+    expect(document.querySelector('[data-baslangic]')).toBeTruthy()
+    expect([...document.querySelectorAll('[data-baslangic-kart]')].map((k) => k.getAttribute('data-baslangic-kart'))).toEqual(['teklif-yeni', 'talepten', 'firsattan'])
+    expect(document.querySelectorAll('aside.vh-onz').length).toBe(0)
   })
 })

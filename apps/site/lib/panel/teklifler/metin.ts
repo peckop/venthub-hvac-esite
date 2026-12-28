@@ -27,6 +27,9 @@ export const SOZLUK_ANAHTARLARI = [
   'bl.e-hazirla', 'bl.e-onayla', 'bl.e-reddet', 'bl.e-kabul_taslak', 'bl.e-sure_doldu', 'bl.e-kalani_kapat', 'bl.e-is_emri_git', 'bl.e-geri_cek', 'bl.e-cogalt', 'tk.onizle', 'cp.y-not', 'cp.y-gorev',
   'tk.pano-rev', 'tk.say-toplam', 'tk.say-yok', 'tk.tt-gosterilen', 'dt.toplam', 'dt.toplam-para', 'pu.temizle', 'tk.k-oran', 'tk.tt-kar-aralik', 'tk.tt-kar18', 'tk.tt-kar20',
   'tk.toplu-pdf', 'tk.sorumlu-degistir', 'dt.disa-aktar',
+  // Aşama B: "Nerede aransın" alanları, Pano (ekle düğmesi), sağ önizleme (maliyet) ve boş liste başlangıç kartları.
+  'lt.a-musteri', 'lt.a-proje', 'lt.a-urun', 'lt.a-durum', 'lt.a-sorumlu', 'lt.a-ptur', 'lt.a-belge-no', 'lt.a-urun-kodu', 'tk.pano-ekle', 'tk.tt-maliyet',
+  'bk.teklif-baslik', 'bk.alt', 'bk.k-teklif-yeni', 'bk.k-teklif-yeni-m', 'bk.k-teklif-yeni-d', 'bk.k-talepten', 'bk.k-talepten-m', 'bk.k-talepten-d', 'bk.k-firsattan', 'bk.k-firsattan-m', 'bk.k-firsattan-d',
   ...UI_DURUMLARI.filter((d) => d !== 'is_emrine_dondu').map(durumAnahtari),
 ] as const
 
