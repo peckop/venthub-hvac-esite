@@ -263,6 +263,8 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
         sutunKartta
         durumKabukta
         durumSagda
+        // TSR-307: şerit akışa yükseklik katmaz (prototipte şerit main dışında; akış aralığı 20 + şerit 32 − main alt dolgusu 40 = +12 px sayfa boyu farkı, Tasarım ölçümü 1366/1351).
+        durumYerTutmaz
         gorunumKaydet={false}
         suzgecBlokDuzeni={rayDuzeni}
         kapat={{
