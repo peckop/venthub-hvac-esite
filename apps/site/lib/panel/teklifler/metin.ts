@@ -23,6 +23,10 @@ export const SOZLUK_ANAHTARLARI = [
   'pj.t-no', 'pj.t-cari', 'pj.t-durum', 'pj.t-tutar', 'pj.t-vergisiz', 'lc.kdv', 'pj.t-tarih', 'pj.t-sorumlu', 'pj.t-revizyon', 'pj.proje', 'pj.t-teslim',
   'ta.gecerlilik_t', 'lc.musteri-ref', 'tk.genel', 'tk.satirlar', 'pn.ac',
   'bl.e-gonder', 'bl.e-kabul', 'bl.e-siparise', 'bl.e-revize', 'bl.e-kayip', 'bl.e-iptal', 'tk.sil',
+  // Satır menüsü (prototip 184-190, durum eylemleri belge.js:28-39), Tablo özeti, çipler ve kâr (maliyet yetkisi) metinleri.
+  'bl.e-hazirla', 'bl.e-onayla', 'bl.e-reddet', 'bl.e-kabul_taslak', 'bl.e-sure_doldu', 'bl.e-kalani_kapat', 'bl.e-is_emri_git', 'bl.e-geri_cek', 'bl.e-cogalt', 'tk.onizle', 'cp.y-not', 'cp.y-gorev',
+  'tk.pano-rev', 'tk.say-toplam', 'tk.say-yok', 'tk.tt-gosterilen', 'dt.toplam', 'dt.toplam-para', 'pu.temizle', 'tk.k-oran', 'tk.tt-kar-aralik', 'tk.tt-kar18', 'tk.tt-kar20',
+  'tk.toplu-pdf', 'tk.sorumlu-degistir', 'dt.disa-aktar',
   ...UI_DURUMLARI.filter((d) => d !== 'is_emrine_dondu').map(durumAnahtari),
 ] as const
 

@@ -9,9 +9,10 @@ import { FilterRail, type FilterRailBlok } from '@/components/ds/listing/FilterR
 import { ListToolbar } from '@/components/ds/listing/ListToolbar'
 import { Chip } from '@/components/ds/surface/Chip'
 import { IstemciListe } from '@/components/panel/liste'
+import { motor } from '@/lib/panel/liste/motor'
+import { BOS_DURUM, type ListeDurumu } from '@/lib/panel/liste/tipler'
 import { ACIK_DURUMLAR, durumAnahtari, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
-import type { ListeDurumu } from '@/lib/panel/liste/tipler'
-import { acikSayisi, CEVAP_GUN, durumPayi, HIZLI_KAPALI, hizliCoz, type HizliKimlik, hizliSayilari, hizliUyar, kazanmaOrani, panoSutunlari, paraToplami, siteKaynagiMi, tarihUyar as tarihUyarKaydi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
+import { acikSayisi, CEVAP_GUN, durumPayi, HIZLI_KAPALI, hizliCoz, type HizliKimlik, hizliSayilari, hizliUyar, kazanmaOrani, ortalamaKar, panoSutunlari, paraToplami, siteKaynagiMi, tarihUyar as tarihUyarKaydi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import { doldur } from '@/lib/panel/teklifler/doldur'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import type { TarihAraligi } from '@/lib/panel/teklifler/suzgec'
@@ -22,18 +23,19 @@ import { useEkranSuzgeciYuvasi } from './ekran-suzgeci'
 import { useIcGenislik } from './ic-genislik'
 import { OnizlemePaneli } from './onizleme-paneli'
 import { onizlemeAcikMi, onizlemeTercihiAbone, onizlemeTercihiEtkin, onizlemeTercihiOku, onizlemeTercihiYaz } from './onizleme-tercihi'
-import { aramaMetni, gecikmeYazisi, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
+import { aramaMetni, gecikmeYazisi, karYazisi, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
 import { TeklifPanosu } from './teklif-panosu'
 
 /**
  * Teklifler listesi (STS-141): SALT OKUNUR. Ortak panel liste kalıbının İSTEMCİ kipiyle (`IstemciListe`) çizilir: arama, durum süzgeci, sıralama, sayfalama, satır önizleme,
- * numara menüsü, Tablo · Kart · Pano · Takvim TEK seçici (ek görünümler), durum şeridi (özet yazısı). Teklifler'e özgü parçalar: sayaç kartları, durum payı çubuğu ve sol rayın
- * "Görünümler" (hızlı görünümler + adla kaydedilenler) ile "Tarih" blokları (prototip FilterRail). Durum adreste durur (`?hz=`, `?tarih=`, `?kaynak=site`; yazım
- * `history.replaceState`, geri tuşu ve kayıtlı görünüm açılışı `popstate` ile okunur).
+ * numara menüsü, Tablo · Kart · Pano · Takvim TEK seçici (ek görünümler), durum şeridi (özet yazısı). Teklifler'e özgü parçalar: sayaç kartları, çip satırı, durum payı çubuğu ve sol rayın
+ * (prototip FilterRail: Görünümler · Durumlar · Kâr aralığı* · Sorumlu · Tarih) blokları. *Kâr yalnız maliyet yetkisinde. Durum adreste durur (`?hz=`, `?tarih=`, `?kaynak=site`; yazım
+ * `history.replaceState`, geri tuşu ve kayıtlı görünüm açılışı `popstate` ile okunur); kâr aralığı ve sorumlu süzgeci yalnız bellektedir (adrese yazılmaz).
  *
  * Yazan HİÇBİR işlem yoktur: Gönder, Kabul, Siparişe, Revize, Kayıp, İptal, Sil ve Yeni teklif prototipteki yerinde, KAPALI çizilir ("Henüz açık değil"); Takvim görünümü de.
  * KVKK: arama metni adrese yazılmaz (müşteri adı URL'e sızmaz) ve kayıtlı görünüme girmez; kalıbın tarayıcıda dosya üreten dışa aktarma menüsü KAPALIDIR (denetim izini atlatırdı):
- * CSV yalnız sayfa başlığındaki düğmeden, sunucu eylemiyle gelir (önce iz, iz yoksa dosya yok).
+ * CSV sunucu eylemiyle gelir (önce iz, iz yoksa dosya yok); başlıkta düğmesi yoktur (prototipte yok).
+ * Kâr/maliyet: DEĞER yalnız `maliyetYetkisi` olan rolün istemci prop'una girer (sunucuda `yetkiyeGoreSuz`); yetkisizde Kâr sütunu, ortalama kâr özeti ve kâr aralığı bloğu hiç çizilmez.
  *
  * Kalıp yuvaları (TSR-304c, prototip teklifler-mantik.js): başlık özeti (`ozetBaslik`; bu bileşen özeti `BaslikOzetiYuvasi`na yazar, sayfa başlığı oradan çizer), araç satırı sağı
  * (`aracSag`: Grupla · Önizleme), sağ önizleme paneli (`sagPanel`; liste iç genişliği >= 1008 ve tercih açıkken, satır seçimi `onSatir` ile, o durumda hızlı bakış çekmecesi kapalı)
@@ -52,10 +54,14 @@ export interface TeklifListesiProps {
   ilk: { hizli: HizliKimlik; tarih: TarihAraligi; site: boolean }
   /** Sayfanın `searchParams`'ından üretilmiş `lk-` sorgusu. */
   sorgu?: string
+  /** Kâr/maliyet değerini görebilen rol (SUNUCUDA belirlenir; varsayılan kapalı). Kapalıyken kayıtlarda kâr değeri zaten yoktur. */
+  maliyetYetkisi?: boolean
 }
 
-const KAPAT_GEREKCESI = 'Teklif listesi müşteri adı taşır; dışa aktarma yalnız sayfa başlığındaki sunucu eyleminden gelir (önce denetim izi yazılır), kalıbın tarayıcı menüsü izi atlatırdı.'
-const KAPAT_OZET = 'Özet tablosu bu dilimde istenmedi; gruplama sol sütundaki Grupla bloğundan açılır.'
+type KarAraligi = '' | '18' | '20'
+
+const KAPAT_GEREKCESI = 'Teklif listesi müşteri adı taşır; dışa aktarma yalnız sunucu eyleminden gelir (önce denetim izi yazılır), kalıbın tarayıcı menüsü izi atlatırdı.'
+const KAPAT_OZET = 'Özet tablosu bu dilimde istenmedi; gruplama araç satırındaki Grupla düğmesinden açılır.'
 const KAPAT_BAKIS = 'Sağ önizleme paneli açıkken satır önizlemesi panelde yerleşik gösterilir; çekmece aynı kaydı ikinci kez açmasın.'
 
 /** Sayaç kartları (prototip `KART0.teklif`): işi bekleyen en çok dört hızlı görünüm. */
@@ -108,16 +114,29 @@ const kayitliAbone = (f: () => void): (() => void) => {
   return () => window.removeEventListener('vh-gorunum', f)
 }
 
-export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, ilk, sorgu }: TeklifListesiProps) {
+/** Gruplama varsayılan olarak duruma göredir (prototip `vh-tk-grup` varsayılan açık); sorguda `lk-g` varsa kullanıcının seçimi geçerlidir. */
+function grupluSorguYap(sorgu: string | undefined): string | undefined {
+  return (sorgu ?? '').split('&').some((p) => p.startsWith('lk-g=')) ? sorgu : ['lk-g=durum', ...(sorgu === undefined || sorgu === '' ? [] : [sorgu])].join('&')
+}
+
+export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, ilk, sorgu, maliyetYetkisi = false }: TeklifListesiProps) {
   const M = (a: string): string => metin[a] ?? ''
   const yerel = dil === 'en' ? 'en-GB' : 'tr-TR'
   const [hizli, setHizli] = useState<HizliKimlik>(ilk.hizli)
   const [tarih, setTarih] = useState<TarihAraligi>(ilk.tarih)
   const [site, setSite] = useState(ilk.site)
+  const [kar, setKar] = useState<KarAraligi>('')
+  const [sorumlu, setSorumlu] = useState('')
   const [grup, setGrup] = useState(() => ilkGrup(sorgu))
   const [durumKodu, setDurumKodu] = useState('')
+  // Arama metni ve kalıp süzgeçleri YALNIZ bellekte (adrese ve depoya yazılmaz): çip satırı, özet ve alt toplam ekranda süzülen kümeyi bunlarla hesaplar.
+  const [arama, setArama] = useState('')
+  const [listeSuzgec, setListeSuzgec] = useState<Readonly<Record<string, string>>>({})
+  // Arama kutusunu ve kalıp süzgeçlerini dışarıdan temizlemek için liste yeniden kurulur (kalıp bu durumu dışarı açmaz): yeni sorgu o anki adrestir.
+  const [listeAnahtari, setListeAnahtari] = useState(0)
+  const [listeSorgusu, setListeSorgusu] = useState(sorgu)
   const [secilen, setSecilen] = useState<string | null>(null)
-  const baglam = { M, dil, bugun } as const
+  const baglam = { M, dil, bugun, maliyetYetkisi } as const
   const acikDegil = M('pu.henuz-acik-degil')
 
   useEffect(() => {
@@ -135,16 +154,18 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   const hamKayitli = useSyncExternalStore(kayitliAbone, () => ListToolbar.gorunumKayit.ham(null), () => '[]')
   const kayitli = ListToolbar.gorunumKayit.coz(hamKayitli)
 
-  // CSV düğmesi (sayfa başlığında) tıklanırken bu durumu okur: dosya ekranda süzülen kümeyi taşır. Arama metni yalnız bellekte kalır (adrese yazılmaz).
+  // Sayfa başlığındaki (testte açılan) CSV düğmesi tıklanırken bu durumu okur: dosya ekranda süzülen kümeyi taşır. Arama metni yalnız bellekte kalır (adrese yazılmaz).
   const yuva = useEkranSuzgeciYuvasi()
   useEffect(() => {
     yuva?.yazGorunum({ hizli, tarih, site })
   }, [yuva, hizli, tarih, site])
-  // Liste durumu (arama metni bellekte, adrese/depoya yazılmaz): CSV yuvasına ve Pano'nun durum süzgecine. Durum KODU (taslak, kabul...) kişisel veri değildir.
+  // Liste durumu (arama metni bellekte, adrese/depoya yazılmaz): CSV yuvasına, çiplere ve alt toplama. Durum KODU (taslak, kabul...) kişisel veri değildir.
   const listeIzle = useCallback(
     (d: Pick<ListeDurumu, 'arama' | 'suzgec'>): void => {
       yuva?.yazListe({ suzgec: d.suzgec, q: d.arama })
       setDurumKodu(d.suzgec['durum'] ?? '')
+      setArama(d.arama)
+      setListeSuzgec(d.suzgec)
     },
     [yuva],
   )
@@ -160,14 +181,29 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   const panelAktif = tabloGorunumu && onizlemeAcikMi(genislik, tercih)
 
   const tarihUyar = (t: TeklifKaydi): boolean => tarihUyarKaydi(t, tarih, bugun)
-  // Hızlı görünüm sayıları seçili süzgeçlere (tarih, kaynak) uyar; sayı = o görünüme basınca çıkacak satır (prototip `taban`).
-  const taban = teklifler.filter((t) => (!site || siteKaynagiMi(t.kaynak)) && tarihUyar(t))
+  const karUyar = (t: TeklifKaydi): boolean => !maliyetYetkisi || kar === '' || (t.kar !== null && t.kar >= Number(kar))
+  const sorumluUyar = (t: TeklifKaydi): boolean => sorumlu === '' || t.sorumlu?.ad === sorumlu
+  const sorumluTaban = teklifler.filter((t) => (!site || siteKaynagiMi(t.kaynak)) && tarihUyar(t) && karUyar(t))
+  // Hızlı görünüm sayıları seçili süzgeçlere (tarih, kaynak, kâr, sorumlu) uyar; sayı = o görünüme basınca çıkacak satır (prototip `taban`).
+  const taban = sorumluTaban.filter(sorumluUyar)
   const sayilar = hizliSayilari(taban, bugun)
   const liste = taban.filter((t) => hizliUyar(hizli, t, bugun))
-  const suzgecVar = hizli !== '' || tarih !== '' || site
-  // Pano ve başlık özeti listenin durum süzgecini de uygular (prototip: tek `st.durum`); tablo süzgeci kalıpta, durum kodu `listeIzle` ile gelir.
+  const suzgecVar = hizli !== '' || tarih !== '' || site || (maliyetYetkisi && kar !== '') || sorumlu !== ''
+  // Pano durum süzgecini de uygular (prototip: tek `st.durum`); tablo süzgeci kalıpta, durum kodu `listeIzle` ile gelir.
   const suzulen = durumKodu === '' ? liste : liste.filter((t) => t.durum === durumKodu)
   const secilenKayit = secilen === null ? undefined : liste.find((t) => t.id === secilen)
+
+  const sutunlar = teklifSutunlari(baglam)
+  // Ekranda süzülen küme (prototip `L`): hızlı görünüm + durum + arama + kalıp süzgeçleri; başlık özeti ve alt toplam bunu sayar. Kalıbın kendi motoruyla, ekranla AYNI sonuç.
+  const gorunenler = motor({
+    kayitlar: liste,
+    sutunlar,
+    kimlik: (t) => t.id,
+    durum: { ...BOS_DURUM, arama, suzgec: listeSuzgec },
+    dil,
+    tumu: true,
+    aramaMetni: (t) => aramaMetni(t, M),
+  }).suzulen
 
   const hizliSec = (k: HizliKimlik): void => {
     const yeni = hizli === k ? '' : k
@@ -182,13 +218,6 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
     setSite(false)
     adresYaz({ kaynak: '' })
   }
-  const temizle = (): void => {
-    setHizli('')
-    setTarih('')
-    setSite(false)
-    adresYaz({ hz: '', tarih: '', kaynak: '' })
-  }
-
   // Grupla düğmesi (prototip `vh-tk-grup`): gruplama kalıpta adres parametresidir (`lk-g`); adres yazılır ve kalıba haber verilir (kayıtlı görünüm açılışıyla aynı yol).
   const grupDegistir = (): void => {
     const yeni = !grup
@@ -202,16 +231,39 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
     adresYaz({ 'lk-s-durum': kod, 'lk-p': '', ...(grup && !gVar ? { 'lk-g': 'durum' } : {}) })
     adresDegistiBildir()
   }
+  /** Listeyi o anki adresle yeniden kurar: kalıbın içindeki arama metni ve süzgeçler sıfırlanır (arama adreste durmadığından yalnız böyle temizlenir). */
+  const listeyiYenile = (): void => {
+    // Gruplama kapalıysa adreste `lk-g` yoktur (boş değer silinir); yeniden kurulan liste varsayılanı (açık) uygulamasın diye boş `lk-g=` eklenir.
+    const q = window.location.search.replace(/^\?/, '')
+    const grupBos = !grup && !q.split('&').some((p) => p.startsWith('lk-g=')) ? 'lk-g=' : ''
+    setListeSorgusu([q, grupBos].filter((p) => p !== '').join('&'))
+    setListeAnahtari((n) => n + 1)
+    setArama('')
+  }
+  const aramaKaldir = (): void => listeyiYenile()
+  const temizle = (): void => {
+    setHizli('')
+    setTarih('')
+    setSite(false)
+    setKar('')
+    setSorumlu('')
+    adresYaz({ hz: '', tarih: '', kaynak: '', 'lk-s-durum': '', 'lk-p': '' })
+    listeyiYenile()
+  }
+  const karSec = (k: KarAraligi): void => setKar(k)
+  const sorumluSec = (ad: string): void => setSorumlu(ad)
   const onizlemeDegistir = (): void => onizlemeTercihiYaz(kapsam, !onizlemeBasili)
 
-  // Başlık özeti (prototip `PANO.ozet` → PanelShell `baslik-ek`): açık · kazanma · süresi dolacak · cevapsız; öğeler hızlı görünümü açar/kapar. Ortalama kâr bu dilimde yok (maliyet okunmuyor).
-  const ozetSayilari = hizliSayilari(suzulen, bugun)
-  const kazanma = kazanmaOrani(suzulen)
-  const acikToplam = paraToplami(suzulen.filter((t) => ACIK_DURUMLAR.includes(t.durum)))
+  // Başlık özeti (prototip `PANO.ozet` → PanelShell `baslik-ek`): açık · kazanma · [ortalama kâr marjı] · süresi dolacak · cevapsız; öğeler hızlı görünümü açar/kapar.
+  const ozetSayilari = hizliSayilari(gorunenler, bugun)
+  const kazanma = kazanmaOrani(gorunenler)
+  const ortKar = maliyetYetkisi ? ortalamaKar(gorunenler) : null
+  const acikToplam = paraToplami(gorunenler.filter((t) => ACIK_DURUMLAR.includes(t.durum)))
   const acikToplamYazisi = acikToplam === null ? '' : tutarYazisi(acikToplam.toplam, acikToplam.para, yerel)
   const ozetOgeleri = (): PanoOzetOge[] => [
-    { ad: M('tk.hz-acik'), deger: `${acikSayisi(suzulen)}${acikToplamYazisi === '' ? '' : ` · ${acikToplamYazisi}`}`, onClick: () => hizliSec('acik'), secili: hizli === 'acik' },
+    { ad: M('tk.hz-acik'), deger: `${acikSayisi(gorunenler)}${acikToplamYazisi === '' ? '' : ` · ${acikToplamYazisi}`}`, onClick: () => hizliSec('acik'), secili: hizli === 'acik' },
     { ad: M('so.s-kazanma'), deger: kazanma === null ? '—' : yuzdeYazisi(kazanma, yerel), ipucu: M('so.kisi-alt') },
+    ...(ortKar === null ? [] : [{ ad: M('tk.pano-o-kar'), deger: karYazisi(ortKar, dil), ipucu: M('tk.k-oran') }]),
     { ad: M('tk.hz-dolacak'), deger: String(ozetSayilari.dolacak), uyari: ozetSayilari.dolacak > 0, onClick: () => hizliSec('dolacak'), secili: hizli === 'dolacak' },
     { ad: M('tk.hz-cevapsiz'), deger: String(ozetSayilari.cevapsiz), uyari: ozetSayilari.cevapsiz > 0, onClick: () => hizliSec('cevapsiz'), secili: hizli === 'cevapsiz', ipucu: doldur(M('tk.pano-cevapsiz-ipucu'), { n: CEVAP_GUN }) },
   ]
@@ -233,12 +285,24 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
 
   // Durum payı çubuğu (prototip html 18): görünen listenin açık durumlarının tutar payı.
   const pay = durumPayi(liste, panoSutunlari(liste).acik).map((p) => ({ id: p.durum, oran: p.oran, ipucu: `${M(durumAnahtari(p.durum))} ${tutarYazisi(p.toplam, p.para, yerel)}` }))
-  // Gruplama varsayılan olarak duruma göredir (prototip `vh-tk-grup` varsayılan açık); adreste `lk-g` varsa kullanıcının seçimi geçerlidir.
-  const grupluSorgu = (sorgu ?? '').split('&').some((p) => p.startsWith('lk-g=')) ? sorgu : ['lk-g=durum', ...(sorgu === undefined || sorgu === '' ? [] : [sorgu])].join('&')
+
+  // Alt toplam satırı (prototip `toplam`, 182): "N tekliften M tanesi gösteriliyor" numara sütununda, tutar sütununda süzülen kümenin toplamı. Para birimleri karışıksa toplanmaz (yazıyla söylenir);
+  // bir tutar eksikse toplam yazılmaz (uydurma toplam yok). Grup başlıklarındaki toplam kalıbın `toplamlayici` kuralıdır.
+  const paralar = new Set(gorunenler.map((t) => t.para ?? ''))
+  const gorunenToplam = paraToplami(gorunenler)
+  const toplamSatiri: Record<string, string | number | null> = {
+    no: doldur(M('tk.tt-gosterilen'), { n: teklifler.length, m: gorunenler.length }),
+    ...(gorunenler.length === 0 ? {} : paralar.size > 1 ? { tutar: doldur(M('dt.toplam-para'), { n: paralar.size }) } : gorunenToplam === null ? {} : { tutar: tutarYazisi(gorunenToplam.toplam, gorunenToplam.para, yerel) }),
+  }
+
+  // Çip satırı (prototip `cipler`, 131): arama, durum, kaynak, tarih, sorumlu; her çip kendi süzgecini kaldırır. Cari ve proje süzgeci bu ekranda yoktur (veri yok). Temizle yalnız çip varken çizilir.
+  const durumCipi = LISTE_DURUMLARI.find((d) => d === durumKodu)
+  const cipSayisi = (arama.trim() === '' ? 0 : 1) + (durumCipi === undefined ? 0 : 1) + (site ? 1 : 0) + (tarih === '' ? 0 : 1) + (sorumlu === '' ? 0 : 1)
 
   /**
-   * Sol ray (prototip teklifler-mantik.js 150-156): Görünümler (hızlı görünümler + ★ kayıtlı), Durumlar (renk noktalı, "Bütün durumlar"), Tarih (7 · 30 · Tümü haplar); kalıbın
-   * öteki blokları (Grupla) sonra gelir. Arka ucu olmayan hızlı görünüm kapalı düğmedir ("Henüz açık değil").
+   * Sol ray (prototip teklifler-mantik.js 150-156): Görünümler (hızlı görünümler + ★ kayıtlı), Durumlar (renk noktalı, "Bütün durumlar"), Kâr aralığı (yalnız maliyet yetkisi),
+   * Sorumlu (kayıtlarda sorumlu varsa), Tarih (7 · 30 · Tümü haplar). Kalıbın öteki blokları (Grupla, İndir) rayda ÇİZİLMEZ: prototip rayında yoktur, Grupla araç satırındadır.
+   * Arka ucu olmayan hızlı görünüm kapalı düğmedir ("Henüz açık değil").
    */
   const gorunumler: FilterRailBlok = {
     id: 'gorunum',
@@ -266,11 +330,41 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
       { id: 'tum', ad: M('tk.tt-ttum'), secili: tarih === '', onClick: () => tarihSec('') },
     ],
   }
+  const karBlogu: FilterRailBlok[] = maliyetYetkisi
+    ? [
+        {
+          id: 'kar',
+          baslik: M('tk.tt-kar-aralik'),
+          haplar: ([['', 'tk.tt-ttum'], ['18', 'tk.tt-kar18'], ['20', 'tk.tt-kar20']] as const).map(([v, k]) => ({ id: v === '' ? 'tum' : v, ad: M(k), secili: kar === v, onClick: () => karSec(v) })),
+        },
+      ]
+    : []
+  // Sorumlu bloğu yalnız kayıtlarda sorumlu varken (prototip `sorL.length`); sayılar kendi süzgeci hariç, öteki süzgeçlere uyar.
+  const sorumlular = [...new Set(teklifler.flatMap((t) => (t.sorumlu === null ? [] : [t.sorumlu.ad])))].sort((a, b) => a.localeCompare(b, yerel))
+  const sorumluBlogu: FilterRailBlok[] =
+    sorumlular.length === 0
+      ? []
+      : [
+          {
+            id: 'sorumlu',
+            baslik: M('pj.t-sorumlu'),
+            ogeler: [
+              { id: 'tumu', ad: M('tk.tt-tumu'), n: sorumluTaban.length, secili: sorumlu === '', onClick: () => sorumluSec('') },
+              ...sorumlular.map((ad) => ({
+                id: ad,
+                ad,
+                kisi: { ad, ben: teklifler.some((t) => t.sorumlu?.ad === ad && t.sorumlu.ben) },
+                n: sorumluTaban.filter((t) => t.sorumlu?.ad === ad).length,
+                secili: sorumlu === ad,
+                onClick: () => sorumluSec(sorumlu === ad ? '' : ad),
+              })),
+            ],
+          },
+        ]
 
   /**
-   * Ek görünüm (Pano) sol rayı (prototip 182: "Tablo, Kart ve Pano aynı süzgeç sütunu"; kalıp yuvası `ekGorunumSolPanel`): Görünümler · Durumlar · Tarih, tablodakiyle AYNI bloklar ve aynı süzgeç durumu.
-   * Durumlar sayıları hızlı görünüm ve tarih süzgecine uyan listeden gelir (Pano'ya giren küme); basınca tablodaki durum süzgeci de değişir (`durumSec`). Sorumlu, Proje türü ve Kâr
-   * bu dilimde okunmadığından (veri yok) blok olarak çizilmez.
+   * Ek görünüm (Pano) sol rayı (prototip 182: "Tablo, Kart ve Pano aynı süzgeç sütunu"; kalıp yuvası `ekGorunumSolPanel`): tablodakiyle AYNI bloklar ve aynı süzgeç durumu.
+   * Durumlar sayıları hızlı görünüm ve tarih süzgecine uyan listeden gelir (Pano'ya giren küme); basınca tablodaki durum süzgeci de değişir (`durumSec`).
    */
   const panoDurumBlogu: FilterRailBlok = {
     id: 'durum',
@@ -283,7 +377,6 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
 
   const rayDuzeni = (varsayilan: FilterRailBlok[]): FilterRailBlok[] => {
     const durum = varsayilan.find((b) => b.id === 'durum')
-    const oteki = varsayilan.filter((b) => b.id !== 'durum')
     // Kalıp durum bloğu "Hepsi" + LISTE_DURUMLARI sırasıyla gelir; sayı uyuşursa her duruma renk noktası verilir (prototip `nokta: d`).
     const durumBlogu: FilterRailBlok[] =
       durum === undefined || durum.ogeler === undefined
@@ -298,77 +391,101 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
               }),
             },
           ]
-    return [gorunumler, ...durumBlogu, tarihBlogu, ...oteki]
+    return [gorunumler, ...durumBlogu, ...karBlogu, ...sorumluBlogu, tarihBlogu]
   }
 
   return (
     <div ref={setKok} data-teklif-listesi="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
       {kesildi ? <p role="status">{doldur(M('tkl.kesildi'), { n: sinir })}</p> : null}
 
-      {suzgecVar ? (
+      {cipSayisi > 0 ? (
         <div data-liste-cipler="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
+          {arama.trim() === '' ? null : (
+            <Chip secili onClick={aramaKaldir} aria-label={`${M('tkl.cip-kaldir')}: ${M('t.ara-2')}`}>
+              {`${M('t.ara-2')}: ${arama} ×`}
+            </Chip>
+          )}
+          {durumCipi === undefined ? null : (
+            <Chip secili onClick={() => durumSec('')} aria-label={`${M('tkl.cip-kaldir')}: ${M('pj.durum')}`}>
+              {`${M('pj.durum')}: ${M(durumAnahtari(durumCipi))} ×`}
+            </Chip>
+          )}
           {site ? (
             <Chip secili onClick={siteKaldir} aria-label={`${M('tkl.cip-kaldir')}: ${M('tkl.kaynak')} ${M('tkl.kaynak-site')}`}>
               {`${M('tkl.kaynak')}: ${M('tkl.kaynak-site')} ×`}
             </Chip>
           ) : null}
+          {sorumlu === '' ? null : (
+            <Chip secili onClick={() => sorumluSec('')} aria-label={`${M('tkl.cip-kaldir')}: ${M('pj.t-sorumlu')}`}>
+              {`${M('pj.t-sorumlu')}: ${sorumlu} ×`}
+            </Chip>
+          )}
+          {tarih === '' ? null : (
+            <Chip secili onClick={() => tarihSec('')} aria-label={`${M('tkl.cip-kaldir')}: ${M('tk.tt-tarih')}`}>
+              {`${doldur(M('tk.tt-c-tarih'), { n: tarih })} ×`}
+            </Chip>
+          )}
           <Button tur="baglanti" onClick={temizle}>
-            {M('bl.suzgec-temizle')}
+            {M('pu.temizle')}
           </Button>
         </div>
       ) : null}
 
       {pay.length > 0 ? <PanoOzet pay={pay} payAd={M('tk.pano-pay')} /> : null}
 
-      <div data-liste-sayac="" role="group" aria-label={M('tkl.sayac-grup')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, var(--kolon-mini)), 1fr))', gap: 'var(--bosluk-12)' }}>
-        {SAYACLAR.map((id) => {
-          const kapali = HIZLI_KAPALI.includes(id)
-          const toplam = kapali ? null : tamToplam(id)
-          const alt = kapali ? acikDegil : sayilar[id] === 0 ? M('tkl.sayac-yok') : toplam === null ? '' : doldur(M('tkl.sayac-toplam'), { t: toplam })
-          return (
-            <button
-              key={id}
-              type="button"
-              data-sayac={id}
-              aria-pressed={kapali ? undefined : hizli === id}
-              disabled={kapali}
-              title={kapali ? acikDegil : undefined}
-              onClick={kapali ? undefined : () => hizliSec(id)}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-start',
-                gap: 'var(--bosluk-2)',
-                minHeight: 'var(--hedef-min)',
-                padding: 'var(--bosluk-12) var(--bosluk-16)',
-                border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
-                borderRadius: 'var(--radius-kart)',
-                background: 'hsl(var(--surface-card))',
-                font: 'inherit',
-                color: kapali ? 'hsl(var(--text-muted))' : 'inherit',
-                textAlign: 'left',
-                cursor: kapali ? 'default' : 'pointer',
-                boxShadow: hizli === id ? 'inset 0 0 0 1px hsl(var(--primary-navy))' : undefined,
-              }}
-            >
-              <b style={{ fontSize: 'var(--size-h2)', fontVariantNumeric: 'tabular-nums' }}>{kapali ? '—' : sayilar[id]}</b>
-              <span style={{ fontSize: 'var(--size-body-small)', fontWeight: 600 }}>{hizliAd(id)}</span>
-              <span style={{ fontSize: 'var(--size-caption)' }}>{alt}</span>
-            </button>
-          )
-        })}
-      </div>
+      {taban.length > 0 ? (
+        <div data-liste-sayac="" role="group" aria-label={M('tkl.sayac-grup')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, var(--kolon-mini)), 1fr))', gap: 'var(--bosluk-12)' }}>
+          {SAYACLAR.map((id) => {
+            const kapali = HIZLI_KAPALI.includes(id)
+            const toplam = kapali ? null : tamToplam(id)
+            // Prototip 139: sayı 0 ise "Bekleyen yok"; tutarlar tek para biriminde toplanıyorsa "{t} toplam"; öteki durumda alt satır boş.
+            const alt = kapali ? acikDegil : sayilar[id] === 0 ? M('tk.say-yok') : toplam === null ? '' : doldur(M('tk.say-toplam'), { t: toplam })
+            return (
+              <button
+                key={id}
+                type="button"
+                data-sayac={id}
+                aria-pressed={kapali ? undefined : hizli === id}
+                disabled={kapali}
+                title={kapali ? acikDegil : undefined}
+                onClick={kapali ? undefined : () => hizliSec(id)}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-start',
+                  gap: 'var(--bosluk-2)',
+                  minHeight: 'var(--hedef-min)',
+                  padding: 'var(--bosluk-12) var(--bosluk-16)',
+                  border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
+                  borderRadius: 'var(--radius-kart)',
+                  background: 'hsl(var(--surface-card))',
+                  font: 'inherit',
+                  color: kapali ? 'hsl(var(--text-muted))' : 'inherit',
+                  textAlign: 'left',
+                  cursor: kapali ? 'default' : 'pointer',
+                  boxShadow: hizli === id ? 'inset 0 0 0 1px hsl(var(--primary-navy))' : undefined,
+                }}
+              >
+                <b style={{ fontSize: 'var(--size-h2)', fontVariantNumeric: 'tabular-nums' }}>{kapali ? '—' : sayilar[id]}</b>
+                <span style={{ fontSize: 'var(--size-body-small)', fontWeight: 600 }}>{hizliAd(id)}</span>
+                <span style={{ fontSize: 'var(--size-caption)' }}>{alt}</span>
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
 
       <IstemciListe<TeklifKaydi>
+        key={listeAnahtari}
         ad="teklifler"
         etiket={M('pn.teklifler')}
         sutunAnahtar="vh-teklifler"
-        sutunlar={teklifSutunlari(baglam)}
+        sutunlar={sutunlar}
         kayitlar={liste}
         kimlik={(t) => t.id}
         metin={metin}
         dil={dil}
-        sorgu={grupluSorgu}
+        sorgu={grupluSorguYap(listeSorgusu)}
         varsayilanSira={{ id: 'tarih', yon: 'azalan' }}
         ilkYon="azalan"
         suzgecSutunlari={['durum']}
@@ -382,20 +499,28 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         bosSuzgec={M('tk.liste-bos-suzgec')}
         bosSecimli={() => (teklifler.length > 0 ? M('tk.liste-bos-suzgec') : undefined)}
         bosEylem={suzgecVar ? { ad: M('bl.suzgec-temizle'), onClick: temizle, tur: 'cerceveli' } : undefined}
-        // Sağ panel açıkken "Aç" satırı panelde gösterir (hızlı bakış çekmecesi kapalıdır); satıra basınca da `onSatir` aynı seçimi yapar.
-        satirEylemleri={(t) => satirEylemleri(t, M).map((e) => (panelAktif && e.bakisAc === true ? { ...e, bakisAc: false, onClick: () => setSecilen(t.id) } : e))}
+        // Satıra basınca sağ panel seçimi (panel açıkken); panel kapalıyken hızlı bakış çekmecesi açılır.
+        satirEylemleri={(t) => satirEylemleri(t, M)}
         onSatir={panelAktif ? (t) => setSecilen(t.id) : undefined}
         numaraMenusu
         satirDurumu={(t) => ({ soluk: t.durum === 'kayip' || t.durum === 'suresi_doldu' || t.durum === 'iptal', vurgu: gecikmeYazisi(t, baglam) === null ? undefined : 'gecikti' })}
-        topluEylemler={[{ ad: M('tk.sil'), onClick: () => undefined, disabled: true, tehlike: true }]}
-        kapat={panelAktif ? { disaAktar: KAPAT_GEREKCESI, ozet: KAPAT_OZET, bakis: KAPAT_BAKIS } :{ disaAktar: KAPAT_GEREKCESI, ozet: KAPAT_OZET }}
+        // Toplu işler (prototip 166: Dışa aktar · PDF / Yazdır · Sorumlu değiştir · Sil): hepsi bu dilimde kapalı (yazma ve dosya üretme yok).
+        topluEylemler={[
+          { ad: M('dt.disa-aktar'), onClick: () => undefined, disabled: true },
+          { ad: M('tk.toplu-pdf'), onClick: () => undefined, disabled: true },
+          { ad: M('tk.sorumlu-degistir'), onClick: () => undefined, disabled: true },
+          { ad: M('tk.sil'), onClick: () => undefined, disabled: true, tehlike: true },
+        ]}
+        kapat={panelAktif ? { disaAktar: KAPAT_GEREKCESI, ozet: KAPAT_OZET, bakis: KAPAT_BAKIS } : { disaAktar: KAPAT_GEREKCESI, ozet: KAPAT_OZET }}
+        // Alt toplam satırı kalıp tablo düzeniyle (içeriğe göre sütun, toplam satırı) birlikte gelir.
+        tabloKalip={{ toplam: toplamSatiri }}
         aracSag={<TeklifAracSag M={M} depo={gorunumDeposu} grup={grup} onGrup={grupDegistir} onizleme={onizlemeBasili} onOnizleme={onizlemeDegistir} />}
         sagPanel={panelAktif ? <OnizlemePaneli kayit={secilenKayit} baglam={baglam} metin={metin} /> : undefined}
-        ekGorunumSolPanel={<FilterRail bloklar={[gorunumler, panoDurumBlogu, tarihBlogu]} etiket={M('lk.suzgec')} />}
+        ekGorunumSolPanel={<FilterRail bloklar={[gorunumler, panoDurumBlogu, ...karBlogu, ...sorumluBlogu, tarihBlogu]} etiket={M('lk.suzgec')} />}
         bakis={(t) => teklifBakisi(t, baglam)}
         suzgecBlokDuzeni={rayDuzeni}
         // Özet yazısı durum şeridindedir (prototip `sayi-metin`: PanelShell durum çubuğu); telefonda sayfa başlığının altında (prototip PanelShell `durum`).
-        durumMetni={doldur(M('tk.ozet'), { n: teklifler.length, a: acikSayisi(teklifler), b: liste.length })}
+        durumMetni={doldur(M('tk.ozet'), { n: teklifler.length, a: acikSayisi(teklifler), b: gorunenler.length })}
         durumYeri="baslik"
         // Liste · Pano · Takvim, Tablo · Kart ile AYNI seçicide (prototip tek görünüm anahtarı). Takvim canlı veriyle kurulmadı: yerinde durur, seçilemez.
         ekGorunumler={[

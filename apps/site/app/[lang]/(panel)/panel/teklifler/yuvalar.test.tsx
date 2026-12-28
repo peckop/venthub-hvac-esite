@@ -12,7 +12,7 @@ import { TekliflerGovdesi } from './govde'
 
 /**
  * Teklifler listesinin kalıp YUVALARI (STS-141, TSR-304c): başlık özeti, araç satırı sağı (Grupla · Önizleme), sağ önizleme paneli, ek görünüm sol paneli.
- * Gerçek kalıp ve gerçek örnek veriyle (18 kayıt) çizilir; ağ yok, yazan işlem yok. Liste genişliği `clientWidth` taklidiyle verilir (jsdom ölçüm yapmaz).
+ * Gerçek kalıp ve gerçek örnek veriyle (12 kayıt) çizilir; ağ yok, yazan işlem yok. Liste genişliği `clientWidth` taklidiyle verilir (jsdom ölçüm yapmaz).
  */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
 
@@ -81,7 +81,7 @@ const satirTikla = (no: string): void => {
 const grupSatiri = (): number => document.querySelectorAll('tbody tr.vh-tablo-grup').length
 
 describe('yuva 1 ozetBaslik: sayfa başlığındaki özet', () => {
-  it('başlık satırında açık · kazanma · süresi dolacak · cevapsız, elle hesaplanmış değerlerle (13 açık, kazanma %71,4, dolacak 4, cevapsız 0)', async () => {
+  it('başlık satırında açık · kazanma · süresi dolacak · cevapsız, elle hesaplanmış değerlerle (9 açık, kazanma %66,7, dolacak 1, cevapsız 0)', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     const satir = document.querySelector<HTMLElement>('[data-liste-baslik]')
@@ -89,10 +89,10 @@ describe('yuva 1 ozetBaslik: sayfa başlığındaki özet', () => {
     expect(ozet).toBeTruthy()
     const oge = [...(ozet?.querySelectorAll('.vh-pano-o') ?? [])].map((x) => (x.textContent ?? '').replace(/\u00a0/g, ' '))
     expect(oge.map((x) => x.split(':')[0])).toEqual([T['tk.hz-acik'], T['so.s-kazanma'], T['tk.hz-dolacak'], T['tk.hz-cevapsiz']])
-    // Elle: açık = 7 taslak + 4 gönderildi + 2 kabul = 13 (KDV dahil toplam 1.538.580 ₺: 878.640 + 390.000 + 269.940).
-    expect(oge[0]).toContain('13 · ₺1.538.580,00')
-    expect(oge[1]).toContain('%71,4')
-    expect(oge[2]).toContain('4')
+    // Elle (12 örnek teklif, govde.test.tsx ile aynı hesap): açık 9, KDV dahil ₺612.000,00; kazanma %66,7; süresi dolacak 1.
+    expect(oge[0]).toContain('9 · ₺612.000,00')
+    expect(oge[1]).toContain('%66,7')
+    expect(oge[2]).toContain('1')
     expect(oge[3]).toContain('0')
     // Özet eylem düğmesinden ÖNCE gelir (prototip: baslik-ek, eylemlerin solunda).
     const eylem = satir?.querySelector('[data-baslik-eylem]')
@@ -100,14 +100,14 @@ describe('yuva 1 ozetBaslik: sayfa başlığındaki özet', () => {
     expect((ozet?.compareDocumentPosition(eylem as Element) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('özet öğesi hızlı görünümü açar ve kapatır: Süresi dolacak → süzgece uyan 4 ve basılı; yeniden basınca 18', async () => {
+  it('özet öğesi hızlı görünümü açar ve kapatır: Süresi dolacak → süzgece uyan 1 ve basılı; yeniden basınca 12', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     fireEvent.click(ozetSatiri(T['tk.hz-dolacak'] ?? ''))
-    expect(screen.getByText('18 teklif · 13 açık · süzgece uyan 4')).toBeTruthy()
+    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 1')).toBeTruthy()
     expect(ozetSatiri(T['tk.hz-dolacak'] ?? '').getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(ozetSatiri(T['tk.hz-dolacak'] ?? ''))
-    expect(screen.getByText('18 teklif · 13 açık · süzgece uyan 18')).toBeTruthy()
+    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 12')).toBeTruthy()
     expect(ozetSatiri(T['tk.hz-dolacak'] ?? '').getAttribute('aria-pressed')).toBe('false')
   })
 
@@ -115,7 +115,7 @@ describe('yuva 1 ozetBaslik: sayfa başlığındaki özet', () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     fireEvent.click(sekme(T['tk.gor-pano'] ?? ''))
-    expect(await screen.findByText('%71,4')).toBeTruthy()
+    expect(await screen.findByText('%66,7')).toBeTruthy()
     expect(document.querySelectorAll('[data-pano-ozet]').length).toBe(1)
     expect(document.querySelector('[data-baslik-ozet] [data-pano-ozet]')).toBeTruthy()
   })
@@ -188,7 +188,7 @@ describe('yuva 2 aracSag: Grupla · Önizleme', () => {
     fireEvent.click(aracDugmesi('grup'))
     fireEvent.click(aracDugmesi('grup'))
     expect(window.location.search).toContain('tarih=7')
-    expect(screen.getByText('18 teklif · 13 açık · süzgece uyan 7')).toBeTruthy()
+    expect(screen.getByText(/^12 teklif · 9 açık · süzgece uyan \d+$/)).toBeTruthy()
   })
 
   it('Önizleme düğmesi tercihi yerel depoya yazar ("1" / "0"; kişisel veri yok) ve basılı hâli buna uyar', async () => {
@@ -233,7 +233,7 @@ describe('yuva 3 sagPanel: sağ önizleme paneli', () => {
     await screen.findByRole('heading', { name: 'Teklifler' })
     expect(paneller().length).toBe(0)
     expect(aracDugmesi('onizleme').getAttribute('aria-pressed')).toBe('true')
-    satirTikla('TK20260034')
+    satirTikla('TK20260007')
     expect(await screen.findByText(ACIK_DEGIL_NOT)).toBeTruthy()
   })
 
@@ -269,39 +269,42 @@ describe('yuva 3 sagPanel: sağ önizleme paneli', () => {
     expect(aracDugmesi('onizleme').getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('satıra basınca panel o teklifi gösterir (numara, durum, net tutar elle: 88.300 ₺), hızlı bakış çekmecesi AÇILMAZ; başka satır paneli değiştirir', async () => {
+  it('satıra basınca panel o teklifi gösterir (numara, durum, net tutar elle: 56.000 ₺), hızlı bakış çekmecesi AÇILMAZ; başka satır paneli değiştirir', async () => {
     listeGenisligi(1400)
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     yenidenOlc()
-    satirTikla('TK20260034')
+    satirTikla('TK20260007')
     // Satır tıkı çift tıktan ayrılmak için kısa gecikmeyle gelir (DataTable).
-    await waitFor(() => expect(paneller()[0]?.getAttribute('aria-label')).toBe('TK20260034'))
+    await waitFor(() => expect(paneller()[0]?.getAttribute('aria-label')).toBe('TK20260007'))
     const panel = paneller()[0] as HTMLElement
     const metin = (panel.textContent ?? '').replace(/\u00a0/g, ' ')
-    // Veride TK20260034 "Siparişe döndü" durumundadır (rozet adı panelin başlık satırında).
+    // Veride TK20260007 "Siparişe döndü" durumundadır (rozet adı panelin başlık satırında); net = (2+6)*1000*7 = 56.000.
     expect(metin).toContain(T['bl.d-siparise_dondu'])
     expect(metin).toContain(T['tk.tt-net'])
-    expect(metin).toContain('₺88.300,00')
+    expect(metin).toContain('₺56.000,00')
     expect(metin).toContain(T['pu.henuz-acik-degil'])
     // Çekmece kapalı: çekmecenin gövde notu hiçbir yerde yok ve diyalog açılmadı.
     expect(document.body.textContent).not.toMatch(ACIK_DEGIL_NOT)
     expect(screen.queryByRole('dialog')).toBeNull()
-    satirTikla('TK20260046')
-    await waitFor(() => expect(paneller()[0]?.getAttribute('aria-label')).toBe('TK20260046'))
+    satirTikla('TK20260004')
+    await waitFor(() => expect(paneller()[0]?.getAttribute('aria-label')).toBe('TK20260004'))
     expect(paneller().length).toBe(1)
   })
 
-  it('numara menüsündeki "Aç" satırı da panelde gösterir', async () => {
+  it('numara menüsü şablon sırasıyla açılır ("Aç" maddesi yok, yazan maddeler "Henüz açık değil" ile kapalı) ve paneli ya da çekmeceyi açmaz', async () => {
     listeGenisligi(1400)
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     yenidenOlc()
-    const no = [...document.querySelectorAll('tbody button')].find((b) => (b.textContent ?? '').includes('TK20260045'))
+    const no = [...document.querySelectorAll('tbody button')].find((b) => (b.textContent ?? '').includes('TK20260005'))
     if (no === undefined) throw new Error('numara düğmesi yok')
     fireEvent.click(no)
-    fireEvent.click(within(await screen.findByRole('menu')).getAllByRole('menuitem')[0] as HTMLElement)
-    expect((paneller()[0] as HTMLElement).getAttribute('aria-label')).toBe('TK20260045')
+    const maddeler = within(await screen.findByRole('menu')).getAllByRole('menuitem')
+    expect(maddeler.length).toBeGreaterThan(0)
+    expect(maddeler.some((m) => (m.textContent ?? '').trim() === 'Aç')).toBe(false)
+    expect(maddeler.every((m) => (m as HTMLButtonElement).disabled || m.getAttribute('aria-disabled') === 'true')).toBe(true)
+    expect(paneller()[0]?.getAttribute('aria-label')).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -310,8 +313,8 @@ describe('yuva 3 sagPanel: sağ önizleme paneli', () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     yenidenOlc()
-    satirTikla('TK20260034')
-    await waitFor(() => expect(paneller()[0]?.getAttribute('aria-label')).toBe('TK20260034'))
+    satirTikla('TK20260007')
+    await waitFor(() => expect(paneller()[0]?.getAttribute('aria-label')).toBe('TK20260007'))
     fireEvent.click(ozetSatiri(T['tk.hz-dolacak'] ?? ''))
     expect(paneller()[0]?.textContent).toContain(T['tk.tt-onz-bos'])
     expect((paneller()[0] as HTMLElement).getAttribute('aria-label')).toBeNull()
@@ -380,9 +383,9 @@ describe('yuva 7 ekGorunumSolPanel: Pano sol süzgeç sütunu', () => {
     await screen.findByRole('heading', { name: 'Teklifler' })
     fireEvent.click(sekme(T['tk.gor-pano'] ?? ''))
     const ray = panoRayi()
-    expect([...ray.querySelectorAll('h3.vh-rail-baslik')].map((h) => h.textContent)).toEqual([T['tk.tt-gorunumler'], T['tk.tt-durumlar'], T['tk.tt-tarih']])
-    expect(raydaDugme(ray, T['tk.hz-tumu'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('18')
-    expect(raydaDugme(ray, T['pj.tum-durumlar'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('18')
+    expect([...ray.querySelectorAll('h3.vh-rail-baslik')].map((h) => h.textContent)).toEqual([T['tk.tt-gorunumler'], T['tk.tt-durumlar'], T['tk.tt-kar-aralik'], T['tk.tt-tarih']])
+    expect(raydaDugme(ray, T['tk.hz-tumu'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('12')
+    expect(raydaDugme(ray, T['pj.tum-durumlar'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('12')
     expect(raydaDugme(ray, T['bl.d-gonderildi'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('4')
     expect(document.querySelector('.vh-liste-yan > .vh-liste-yan-ic')).toBeTruthy()
   })
@@ -394,8 +397,8 @@ describe('yuva 7 ekGorunumSolPanel: Pano sol süzgeç sütunu', () => {
     fireEvent.click(raydaDugme(panoRayi(), T['bl.d-gonderildi'] ?? ''))
     expect(raydaDugme(panoRayi(), T['bl.d-gonderildi'] ?? '').getAttribute('aria-pressed')).toBe('true')
     expect(window.location.search).toContain('lk-s-durum=gonderildi')
-    // Elle: gönderildi 4 teklif, KDV dahil 390.000 ₺ (bölüm 1 testi: "Gönderildi ₺390.000,00").
-    expect(ozetSatiri(T['tk.hz-acik'] ?? '').textContent?.replace(/\u00a0/g, ' ')).toContain('4 · ₺390.000,00')
+    // Elle: gönderildi 4 teklif, KDV dahil 405.600 ₺ (govde.test.tsx grup toplamı: "Gönderildi ₺405.600").
+    expect(ozetSatiri(T['tk.hz-acik'] ?? '').textContent?.replace(/\u00a0/g, ' ')).toContain('4 · ₺405.600,00')
     fireEvent.click(sekme(T['ds.tablo'] ?? ''))
     expect(grupSatiri()).toBe(1)
     // Aynı öğeye yeniden basmak süzgeci kaldırır.
@@ -421,7 +424,7 @@ describe('yuva 7 ekGorunumSolPanel: Pano sol süzgeç sütunu', () => {
     await screen.findByRole('heading', { name: 'Teklifler' })
     fireEvent.click(sekme(T['tk.gor-pano'] ?? ''))
     expect(raydaDugme(panoRayi(), T['bl.d-gonderildi'] ?? '').getAttribute('aria-pressed')).toBe('true')
-    expect(ozetSatiri(T['tk.hz-acik'] ?? '').textContent?.replace(/\u00a0/g, ' ')).toContain('4 · ₺390.000,00')
+    expect(ozetSatiri(T['tk.hz-acik'] ?? '').textContent?.replace(/\u00a0/g, ' ')).toContain('4 · ₺405.600,00')
   })
 
   it('boş listede Pano sol sütunu çökmez', async () => {

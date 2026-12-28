@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { kdvDahilGenel, KALEM_KOLONLARI, TEKLIF_KOLONLARI, TEKLIF_SAYFA_SINIRI, teklifleriCoz, teklifleriOku } from './okuma'
+import { kdvDahilGenel, KALEM_KOLONLARI, type TeklifKaydi, TEKLIF_KOLONLARI, TEKLIF_SAYFA_SINIRI, teklifleriCoz, teklifleriOku, yetkiyeGoreSuz } from './okuma'
 import { type KayitliIstek, sahteIstemci } from './test-istemcisi'
 
 const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
@@ -121,7 +121,7 @@ describe('teklifleriOku', () => {
   })
 
   it('"kayıt yok" ayrı durumdur: boş liste tamam ve kesilmedi', async () => {
-    expect(await teklifleriOku(sahteIstemci({ venthub_quotes: [] }), KIRACI)).toEqual({ durum: 'tamam', teklifler: [], kesildi: false })
+    expect(await teklifleriOku(sahteIstemci({ venthub_quotes: [] }), KIRACI)).toEqual({ durum: 'tamam', teklifler: [], kesildi: false, maliyetYetkisi: false })
   })
 
   it('sınırın bir fazlası gelirse kesildi işaretlenir ve en çok sınır kadar satır döner', async () => {
@@ -135,5 +135,26 @@ describe('teklifleriOku', () => {
     expect(await teklifleriOku(sahteIstemci({ venthub_quotes: { kod: '57014', durum: 500 } }), KIRACI)).toEqual({ durum: 'olculemedi' })
     expect(await teklifleriOku(sahteIstemci({}, [], true), KIRACI)).toEqual({ durum: 'olculemedi' })
     expect(await teklifleriOku(sahteIstemci({ venthub_quotes: [SATIR(1, { status: 'bilinmeyen' })] }), KIRACI)).toEqual({ durum: 'olculemedi' })
+  })
+})
+
+describe('yetki süzgeci: kâr değeri yetkisiz role HİÇ gitmez (sunucuda)', () => {
+  const kayit = (kar: number | null): TeklifKaydi => ({
+    id: 'a', no: null, revizyon: 1, durum: 'taslak', kaynak: 'pdp', musteri: 'M', para: 'TRY', vergisiz: 100, genel: 120, gecerlilik: null, gonderim: null,
+    olusturma: '2026-12-20T10:00:00Z', siparisBagli: false, projeBagli: false, kalemler: [], kar, sorumlu: null,
+  })
+
+  it('yetkisizde kar null olur ve serileştirilmiş sonuçta değer geçmez; yetkilide korunur', () => {
+    const yetkisiz = yetkiyeGoreSuz([kayit(25), kayit(null)], false)
+    expect(yetkisiz.map((t) => t.kar)).toEqual([null, null])
+    expect(JSON.stringify(yetkisiz)).not.toContain('25')
+    expect(yetkiyeGoreSuz([kayit(25)], true).map((t) => t.kar)).toEqual([25])
+  })
+
+  it('teklifleriOku maliyetYetkisi bayrağını sonuca yazar (varsayılan false)', async () => {
+    const yetkili = await teklifleriOku(sahteIstemci({ venthub_quotes: [SATIR(1)] }), KIRACI, true)
+    const varsayilan = await teklifleriOku(sahteIstemci({ venthub_quotes: [SATIR(1)] }), KIRACI)
+    expect(yetkili.durum === 'tamam' && yetkili.maliyetYetkisi).toBe(true)
+    expect(varsayilan.durum === 'tamam' && varsayilan.maliyetYetkisi).toBe(false)
   })
 })

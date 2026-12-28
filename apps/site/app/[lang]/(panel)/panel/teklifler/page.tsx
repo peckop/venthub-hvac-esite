@@ -2,9 +2,11 @@ import { notFound } from 'next/navigation'
 import { dilMi } from '@/lib/dil'
 import { teklifleriOku } from '@/lib/panel/teklifler/okuma'
 import { teklifSorgusu } from '@/lib/panel/teklifler/sorgu'
-import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
+import { maliyetGorurMu } from '@/lib/panel/teklifler/yetki'
+import { kiraciKimligiBelirtecten } from '@/lib/panel/urunler/kiraci'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
+import { dogrulanmisKimlik } from '@/lib/yetki/oturum'
 import { teklifCsvIndir } from './eylemler'
 import { TekliflerGovdesi } from './govde'
 
@@ -28,6 +30,7 @@ export default async function TekliflerSayfasi({
   if (!dilMi(lang)) notFound()
   const sorgu = teklifSorgusu(await searchParams)
   const supabase = await supabaseSunucuIstemcisi()
-  const okuma = kiraciKimligiOku(supabase).then((kiraciId) => teklifleriOku(supabase, kiraciId))
+  // Kimlik TEK kez doğrulanır: kiracı ve maliyet yetkisi aynı belirteçten gelir. Maliyet yetkisi okuma katmanına geçer; kâr değeri yetkisiz rolde istemciye hiç çıkmaz.
+  const okuma = dogrulanmisKimlik(supabase).then((kimlik) => teklifleriOku(supabase, kimlik === null ? null : kiraciKimligiBelirtecten(kimlik.app_metadata), maliyetGorurMu(kimlik)))
   return TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi: teklifCsvIndir, simdi: new Date() })
 }

@@ -1,0 +1,97 @@
+import type { UiDurum } from './durum'
+import type { TeklifKaydi } from './okuma'
+
+/**
+ * Teklifler SATIR menüsü (⋯ ve sağ tık; prototip teklifler-mantik.js 184-190, durum eylemleri belge.js:28-39). Saf: DOM ve React yok.
+ * Sıra prototipteki gibidir: sıradaki işler (duruma göre) · Çoğalt · Önizle · Not ekle / Görev planla · ayırıcı · riskli işler (kırmızı, "…") · Sil (kırmızı).
+ * Bu dilim SALT OKUNUR: hiçbir madde veri yazmaz, hepsi "Henüz açık değil" kapalı çizilir (Çoğalt kopya YAZAR, Önizle belge sayfası olmadığı için açılamaz).
+ * Her duruma çıkan maddeler prototip durum makinesinden ELLE yazılmıştır (`DURUM.teklif`); koda ikinci bir durum listesi yoktur, durumlar `durum.ts`'tendir.
+ *
+ * Servis teklifine özgü maddeler (iş emri aç) ve e-belge/tahsilat maddeleri (fatura türleri) teklifte çıkmaz; "Müşteri onayını kaydet" yalnız onay yetkili rolde
+ * görünür (prototip `onayla` yetkisi): bu ekranda oturumun onay yetkisi okunmadığından madde çizilir ama kapalıdır.
+ */
+export type MenuKimlik =
+  | 'hazirla'
+  | 'gonder'
+  | 'kabul_taslak'
+  | 'siparise'
+  | 'onayla'
+  | 'reddet'
+  | 'kabul'
+  | 'kayip'
+  | 'sure_doldu'
+  | 'kalani_kapat'
+  | 'is_emri_git'
+  | 'cogalt'
+  | 'onizle'
+  | 'not_gorev'
+  | 'iptal'
+  | 'geri_cek'
+  | 'revize'
+  | 'sil'
+
+export interface MenuMaddesi {
+  readonly id: MenuKimlik
+  /** Sözlük anahtarları; birden fazlaysa " / " ile birleşir (Not ekle / Görev planla). */
+  readonly anahtarlar: readonly string[]
+  /** Riskli iş (kırmızı): ad sonuna "…" gelir, ayırıcıdan sonra durur. */
+  readonly tehlike: boolean
+  /** Adın sonuna "…" gelir (belgede neden/onay penceresi açan iş). */
+  readonly uc: boolean
+}
+
+const MADDE: Readonly<Record<MenuKimlik, Omit<MenuMaddesi, 'id'>>> = {
+  hazirla: { anahtarlar: ['bl.e-hazirla'], tehlike: false, uc: false },
+  gonder: { anahtarlar: ['bl.e-gonder'], tehlike: false, uc: false },
+  kabul_taslak: { anahtarlar: ['bl.e-kabul_taslak'], tehlike: false, uc: false },
+  siparise: { anahtarlar: ['bl.e-siparise'], tehlike: false, uc: false },
+  onayla: { anahtarlar: ['bl.e-onayla'], tehlike: false, uc: false },
+  reddet: { anahtarlar: ['bl.e-reddet'], tehlike: false, uc: false },
+  kabul: { anahtarlar: ['bl.e-kabul'], tehlike: false, uc: false },
+  kayip: { anahtarlar: ['bl.e-kayip'], tehlike: false, uc: false },
+  sure_doldu: { anahtarlar: ['bl.e-sure_doldu'], tehlike: false, uc: false },
+  kalani_kapat: { anahtarlar: ['bl.e-kalani_kapat'], tehlike: false, uc: false },
+  is_emri_git: { anahtarlar: ['bl.e-is_emri_git'], tehlike: false, uc: false },
+  cogalt: { anahtarlar: ['bl.e-cogalt'], tehlike: false, uc: false },
+  onizle: { anahtarlar: ['tk.onizle'], tehlike: false, uc: false },
+  not_gorev: { anahtarlar: ['cp.y-not', 'cp.y-gorev'], tehlike: false, uc: false },
+  iptal: { anahtarlar: ['bl.e-iptal'], tehlike: true, uc: true },
+  geri_cek: { anahtarlar: ['bl.e-geri_cek'], tehlike: true, uc: true },
+  revize: { anahtarlar: ['bl.e-revize'], tehlike: true, uc: true },
+  sil: { anahtarlar: ['tk.sil'], tehlike: true, uc: false },
+}
+
+/** Sıradaki işler (riskli olmayanlar), prototip `DURUM.teklif[durum].eylem` sırasıyla. */
+const ISLER: Readonly<Partial<Record<UiDurum, readonly MenuKimlik[]>>> = {
+  talep: ['hazirla', 'kayip'],
+  taslak: ['gonder', 'kabul_taslak', 'siparise'],
+  onay_bekliyor: ['onayla', 'reddet'],
+  gonderildi: ['kabul', 'kayip', 'sure_doldu'],
+  kabul: ['siparise'],
+  kismi_siparis: ['siparise', 'kalani_kapat'],
+  is_emrine_dondu: ['is_emri_git'],
+}
+
+/** Riskli işler (ayırıcıdan sonra, kırmızı): iptal, geri çekme, revize; prototip `RISK`. */
+const RISKLI: Readonly<Partial<Record<UiDurum, readonly MenuKimlik[]>>> = {
+  taslak: ['iptal'],
+  onay_bekliyor: ['iptal'],
+  gonderildi: ['revize', 'geri_cek'],
+  kabul: ['revize'],
+  kismi_siparis: ['revize'],
+  is_emrine_dondu: ['revize'],
+  siparise_dondu: ['revize'],
+  suresi_doldu: ['revize'],
+}
+
+const al = (id: MenuKimlik): MenuMaddesi => ({ id, ...MADDE[id] })
+
+/**
+ * Teklifin satır menüsü, sırayla. Sil yalnız numarasız ve siparişe bağsız teklifte (prototip `!b.kod && !(b.bag).length`). Çoğalt, Önizle ve Not/Görev her durumda vardır
+ * (kayıp ve iptalde bile: "yeni iş Çoğalt ile").
+ */
+export function satirMenusu(t: TeklifKaydi): readonly MenuMaddesi[] {
+  const maddeler: MenuMaddesi[] = [...(ISLER[t.durum] ?? []).map(al), al('cogalt'), al('onizle'), al('not_gorev'), ...(RISKLI[t.durum] ?? []).map(al)]
+  if (t.no === null && !t.siparisBagli) maddeler.push(al('sil'))
+  return maddeler
+}

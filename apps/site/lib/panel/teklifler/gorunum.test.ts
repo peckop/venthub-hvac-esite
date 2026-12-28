@@ -16,6 +16,7 @@ import {
   hizliSayilari,
   hizliUyar,
   kazanmaOrani,
+  ortalamaKar,
   panoSutunlari,
   paraToplami,
   revizyonEtiketi,
@@ -43,6 +44,8 @@ const T = (durum: UiDurum, ek: Partial<TeklifKaydi> = {}): TeklifKaydi => ({
   siparisBagli: false,
   projeBagli: false,
   kalemler: [],
+  kar: null,
+  sorumlu: null,
   ...ek,
 })
 
@@ -229,5 +232,20 @@ describe('durum sayıları ve biçimler', () => {
     expect(tutarYazisi(Number.NaN, null, 'tr-TR')).toBe('—')
     expect(tutarYazisi(10, 'ZZZZ', 'en-GB')).toBe('10.00 ZZZZ')
     expect(tutarYazisi(10, null, 'en-GB')).toBe('10.00')
+  })
+})
+
+describe('ortalamaKar (vergisiz ağırlıklı, kapalı durumlar hariç)', () => {
+  it('elle: 1000 net %20 + 3000 net %40 -> (200 + 1200) / 4000 = %35', () => {
+    expect(ortalamaKar([T('gonderildi', { vergisiz: 1000, kar: 20 }), T('kabul', { vergisiz: 3000, kar: 40 })])).toBe(35)
+  })
+  it('kayıp, iptal, süresi dolan, kârsız ve vergisizi saymaz; hiç ölçülebilir yoksa null', () => {
+    expect(ortalamaKar([T('kayip', { vergisiz: 1000, kar: 90 }), T('iptal', { vergisiz: 1000, kar: 90 }), T('suresi_doldu', { vergisiz: 1000, kar: 90 })])).toBeNull()
+    expect(ortalamaKar([T('taslak', { vergisiz: 1000, kar: null }), T('taslak', { vergisiz: null, kar: 10 }), T('taslak', { vergisiz: 0, kar: 10 })])).toBeNull()
+    expect(ortalamaKar([])).toBeNull()
+    expect(ortalamaKar([T('taslak', { vergisiz: 1000, kar: 10 }), T('kayip', { vergisiz: 9000, kar: 80 })])).toBe(10)
+  })
+  it('negatif kâr (zarar) da ağırlıklanır: 1000 %-10 + 1000 %30 -> %10', () => {
+    expect(ortalamaKar([T('taslak', { vergisiz: 1000, kar: -10 }), T('taslak', { vergisiz: 1000, kar: 30 })])).toBe(10)
   })
 })

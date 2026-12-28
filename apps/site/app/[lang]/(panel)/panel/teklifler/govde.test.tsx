@@ -9,9 +9,17 @@ import { teklifSorgusu } from '@/lib/panel/teklifler/sorgu'
 
 import { TekliflerGovdesi } from './govde'
 
-/** Teklifler GÖVDESİ (STS-141): ölçüm yolunun örnek verisiyle (prototipteki 18 kayıt) çizilir; yazan hiçbir işlem çalışmaz. Ağ yok. */
+/**
+ * Teklifler GÖVDESİ (STS-141): ölçüm yolunun örnek verisiyle (Tasarım'ın tarifindeki 12 teklif) çizilir; yazan hiçbir işlem çalışmaz. Ağ yok.
+ * Beklenen sayılar tariften ELLE hesaplanmıştır (i = 0..11; net = (2+i)·1000·(i+1), KDV %20; geçerlilik = bugün + (i-4)·3 gün):
+ * taslak 4 (i = 0, 1, 2, 9), gönderildi 4 (3, 4, 10, 11), kabul 1 (5), siparişe döndü 1 (6), reddedildi 1 (7), iptal 1 (8); açık = 9; açık toplam KDV dahil 612.000;
+ * süresi dolan (işleyen durum, geçerlilik < 0) 4 (i = 0..3); süresi dolacak (0..7 gün) 1 (i = 4); cevapsız 0; siparişe çevrilecek 1 (i = 5); kazanma 2 / (2 + 1) = %66,7.
+ */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
-afterEach(() => cleanup())
+afterEach(() => {
+  cleanup()
+  window.history.replaceState(null, '', window.location.pathname)
+})
 
 async function coz(dugum: ReactNode): Promise<ReactNode> {
   if (!isValidElement(dugum)) return dugum
@@ -31,45 +39,56 @@ const raydaDugme = (ray: HTMLElement, ad: string): HTMLButtonElement => {
   if (d === undefined) throw new Error(`rayda "${ad}" yok`)
   return d
 }
+const duzMetin = (): string => (document.body.textContent ?? '').replace(/\u00a0/g, ' ')
 
-const tamOkuma =(): Extract<TeklifOkuma, { durum: 'tamam' }> => {
+const tamOkuma = (): Extract<TeklifOkuma, { durum: 'tamam' }> => {
   const o = olcumOkumasi(false)
   if (o.durum !== 'tamam') throw new Error('örnek okuma beklenen biçimde değil')
   return o
 }
 
 describe('TekliflerGovdesi', () => {
-  it('örnek veri (18 kayıt): başlık, özet satırı (n · açık · süzgece uyan), "Yeni teklif" ve CSV düğmeleri KAPALI (eylem yok)', async () => {
+  it('örnek veri (12 kayıt): başlık, özet satırı (n · açık · süzgece uyan); "Yeni teklif" turuncu birincil ve etkin, başlıkta CSV YOK; Yeni teklif basınca "Henüz açık değil"', async () => {
     await ac(olcumOkumasi(false))
     expect(await screen.findByRole('heading', { name: 'Teklifler' })).toBeTruthy()
-    // Elle: 18 kayıt; açık = 7 taslak (3 onay bekliyor dahil) + 4 gönderildi + 2 kabul = 13.
-    expect(screen.getByText('18 teklif · 13 açık · süzgece uyan 18')).toBeTruthy()
-    for (const ad of [T['tk.yeni'], T['kh.csv']]) {
-      const d = screen.getByRole('button', { name: ad }) as HTMLButtonElement
-      expect(d.disabled, ad).toBe(true)
-    }
+    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 12')).toBeTruthy()
+    const yeni = screen.getByRole('button', { name: T['tk.yeni'] }) as HTMLButtonElement
+    expect(yeni.disabled).toBe(false)
+    expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
+    // Alt başlık cümlesi (prototipte yok) çizilmez.
+    expect(document.body.textContent).not.toContain('Her teklif tek satır')
+    fireEvent.click(yeni)
+    expect(screen.getAllByRole('status').some((s) => s.textContent === T['pu.henuz-acik-degil'])).toBe(true)
   })
 
-  it('sayaç kartları: onay bekleyen kapalı ("Henüz açık değil", sayı yok); cevapsız 0, süresi dolacak 4 (TK42, 43, 46, 49), siparişe çevrilecek 2 (TK38, 39)', async () => {
+  it('sayaç kartları: onay bekleyen kapalı ("Henüz açık değil", sayı yok); cevapsız 0 ("Bekleyen yok"), süresi dolacak 1 (₺36.000,00 toplam), siparişe çevrilecek 1', async () => {
     await ac(olcumOkumasi(false))
     const grup = await screen.findByRole('group', { name: 'İşi bekleyen teklifler' })
     const onay = within(grup).getByRole('button', { name: /Onay bekliyor/ }) as HTMLButtonElement
     expect(onay.disabled).toBe(true)
     expect(onay.textContent).toContain(T['pu.henuz-acik-degil'])
     const sayi = (id: string): string => grup.querySelector(`[data-sayac="${id}"] b`)?.textContent ?? ''
-    expect([sayi('cevapsiz'), sayi('dolacak'), sayi('siparise')]).toEqual(['0', '4', '2'])
-    // Süresi dolacak tutarı elle: (98.500 + 142.800 + 88.750 + 76.250) × 1,2 = 487.560 (KDV dahil).
-    expect((grup.querySelector('[data-sayac="dolacak"]')?.textContent ?? '').replace(/\u00a0/g, ' ')).toContain('₺487.560,00')
+    expect([sayi('cevapsiz'), sayi('dolacak'), sayi('siparise')]).toEqual(['0', '1', '1'])
+    expect(grup.querySelector('[data-sayac="cevapsiz"]')?.textContent).toContain(T['tk.say-yok'])
+    // Süresi dolacak (i = 4, gönderildi): 30.000 × 1,2 = 36.000 (KDV dahil), prototip yazımı "{t} toplam".
+    expect((grup.querySelector('[data-sayac="dolacak"]')?.textContent ?? '').replace(/\u00a0/g, ' ')).toContain('₺36.000,00 toplam')
   })
 
-  it('hızlı görünüm: Süresi dolacak çipine basınca özet süzgece uyan 4 olur, tekrar basınca kalkar; "Süzgeci temizle" boş yazar', async () => {
+  it('sayaç kartları kayıt yokken çizilmez (prototip `taban.length > 0`)', async () => {
+    await ac(olcumOkumasi(true))
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    expect(screen.queryByRole('group', { name: 'İşi bekleyen teklifler' })).toBeNull()
+  })
+
+  it('hızlı görünüm: Süresi dolacak çipine basınca özet süzgece uyan 1 olur, tekrar basınca kalkar; hızlı görünüm çip satırı açmaz', async () => {
     await ac(olcumOkumasi(false))
     const cip = raydaDugme(await screen.findByRole('complementary'), T['tk.hz-dolacak'] ?? '')
-    expect(cip.textContent).toContain('4')
+    expect(cip.textContent).toContain('1')
     fireEvent.click(cip)
-    expect(screen.getByText('18 teklif · 13 açık · süzgece uyan 4')).toBeTruthy()
-    fireEvent.click(screen.getAllByRole('button', { name: T['bl.suzgec-temizle'] ?? '' })[0] as HTMLElement)
-    expect(screen.getByText('18 teklif · 13 açık · süzgece uyan 18')).toBeTruthy()
+    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 1')).toBeTruthy()
+    expect(document.querySelector('[data-liste-cipler]')).toBeNull()
+    fireEvent.click(raydaDugme(screen.getByRole('complementary'), T['tk.hz-dolacak'] ?? ''))
+    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 12')).toBeTruthy()
     expect(window.location.search).not.toContain('*')
   })
 
@@ -80,24 +99,95 @@ describe('TekliflerGovdesi', () => {
     expect(cip.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
   })
 
-  it('tablo: KDV dahil tutar (TK20260034: 88.300 × 1,2 = 105.960,00), revizyon (Rev. 2 → R3), canlı durum adı Reddedildi, prototip numaraları', async () => {
+  it('çip satırı: durum seçilince "Durum: Taslak ×" çipi ve Temizle çıkar; çip durumu kaldırır; Temizle hepsini sıfırlar', async () => {
+    await ac(olcumOkumasi(false))
+    const ray = await screen.findByRole('complementary')
+    expect(document.querySelector('[data-liste-cipler]')).toBeNull()
+    fireEvent.click(raydaDugme(ray, T['bl.d-taslak'] ?? ''))
+    const satir = document.querySelector('[data-liste-cipler]') as HTMLElement
+    expect(satir.textContent).toContain(`${T['pj.durum']}: ${T['bl.d-taslak']} ×`)
+    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 4')).toBeTruthy()
+    fireEvent.click(within(satir).getByText(`${T['pj.durum']}: ${T['bl.d-taslak']} ×`))
+    expect(document.querySelector('[data-liste-cipler]')).toBeNull()
+    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 12')).toBeTruthy()
+    // Tarih çipi ve Temizle.
+    fireEvent.click(within(screen.getByRole('complementary')).getByRole('button', { name: T['tk.tt-t7'] ?? '' }))
+    fireEvent.click(raydaDugme(screen.getByRole('complementary'), T['bl.d-gonderildi'] ?? ''))
+    const satir2 = document.querySelector('[data-liste-cipler]') as HTMLElement
+    expect(satir2.textContent).toContain('Son 7 gün ×')
+    fireEvent.click(within(satir2).getByRole('button', { name: T['pu.temizle'] ?? '' }))
+    expect(document.querySelector('[data-liste-cipler]')).toBeNull()
+    expect(window.location.search).not.toContain('tarih')
+    expect(await screen.findByText('12 teklif · 9 açık · süzgece uyan 12')).toBeTruthy()
+  })
+
+  it('arama çipi: yazılan arama "Ara: … ×" çipi olur ve özeti ekranda süzülen kümeye göre sayar; çip aramayı kutudan da siler; arama ADRESE yazılmaz', async () => {
+    await ac(olcumOkumasi(false))
+    const kutu = (await screen.findByPlaceholderText('Teklif no, cari, ürün, durum')) as HTMLInputElement
+    fireEvent.change(kutu, { target: { value: 'TK20260006' } })
+    const satir = await screen.findByText('Ara: TK20260006 ×')
+    expect(window.location.search).not.toContain('TK2026')
+    // TK20260006 yalnız i = 5 (kabul) tekliftir.
+    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 1')).toBeTruthy()
+    fireEvent.click(satir)
+    expect(screen.queryByText('Ara: TK20260006 ×')).toBeNull()
+    expect(((await screen.findByPlaceholderText('Teklif no, cari, ürün, durum')) as HTMLInputElement).value).toBe('')
+    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 12')).toBeTruthy()
+  })
+
+  it('tablo: KDV dahil tutar (i=0: 2 × 1000 = 2.000 × 1,2 = 2.400,00), Rev. n alt satırı yalnız revizyon > 1, canlı durum adı Reddedildi, tarif numaraları ve carileri', async () => {
+    const o = tamOkuma()
+    await ac({ ...o, teklifler: o.teklifler.map((t, i) => (i === 3 ? { ...t, revizyon: 3 } : t)) })
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    const metin = duzMetin()
+    expect(metin).toContain('2.400,00')
+    expect(metin).toContain('Rev. 3')
+    expect(metin).not.toContain('Rev. 1')
+    expect(metin).not.toContain('R3')
+    expect(metin).toContain('Reddedildi')
+    expect(metin).toContain('TK20260001')
+    expect(metin).toContain('Örnek Firma H')
+    expect(metin).toContain('1 kalem')
+  })
+
+  it('sütun başlıkları prototip sırasıyla (No, Müşteri, Durum, Tutar, Kâr, Sorumlu, Tarih) ve HER birinin genişliği var (sıfır genişlikli sütun yok)', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
-    const metin = (document.body.textContent ?? '').replace(/\u00a0/g, ' ')
-    expect(metin).toContain('105.960,00')
-    expect(metin).toContain('R3')
-    expect(metin).toContain('Reddedildi')
-    expect(metin).toContain('TK20260034')
-    expect(metin).toContain('Örnek Firma U')
-    expect(metin).toContain('10 kalem')
+    const basliklar = [...document.querySelectorAll<HTMLElement>('thead th[scope="col"]')]
+    expect(basliklar.map((h) => (h.textContent ?? '').replace(/[↑↓]/g, '').trim())).toEqual([T['pj.t-no'], T['pj.t-cari'], T['pj.t-durum'], T['pj.t-tutar'], T['tk.tt-kar'], T['pj.t-sorumlu'], T['pj.t-tarih']])
+    for (const h of basliklar) expect(h.style.minWidth.startsWith('var(--'), h.textContent ?? '').toBe(true)
+  })
+
+  it('Kâr yalnız maliyet yetkisinde: yetkisiz rolde Kâr sütunu BAŞLIĞIYLA, Kâr aralığı bloğu ve ortalama kâr özeti hiç çizilmez; yetkilide Kâr aralığı bloğu vardır', async () => {
+    await ac(olcumOkumasi(false, false))
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    expect([...document.querySelectorAll('thead th[scope="col"]')].some((h) => (h.textContent ?? '').includes(T['tk.tt-kar'] ?? ''))).toBe(false)
+    expect([...document.querySelectorAll('h3.vh-rail-baslik')].map((h) => h.textContent)).not.toContain(T['tk.tt-kar-aralik'])
+    expect(document.body.textContent).not.toContain(T['tk.pano-o-kar'])
+    cleanup()
+    await ac(olcumOkumasi(false))
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    expect([...document.querySelectorAll('h3.vh-rail-baslik')].map((h) => h.textContent)).toContain(T['tk.tt-kar-aralik'])
+  })
+
+  it('Kâr hücresi yetkilide: yüzde yazısı + çubuk, eksi kâr işaretli; kâr değeri olmayan kayıtta "—" (örnek kümede hepsi boş)', async () => {
+    const o = tamOkuma()
+    await ac({ ...o, teklifler: o.teklifler.map((t, i) => (i === 3 ? { ...t, kar: 18.5 } : i === 4 ? { ...t, kar: -210 } : t)) })
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    const metin = duzMetin()
+    expect(metin).toContain('%18,5')
+    expect(metin).toContain('-%210')
+    // Ortalama kâr marjı (açık + kazanılan teklifler; net ağırlıklı): (20000 × 18,5 − 30000 × 210) ÷ 50000 = −118,6 → %-118,6.
+    expect(metin).toContain(`${T['tk.pano-o-kar']}`)
+    expect(metin).toContain('-%118,6')
   })
 
   it('durum payı çubuğu çizilir (açık durumların KDV dahil tutar payı, elle hesaplanmış), Takvim ve Görünüm kaydet "Henüz açık değil" kapalı', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
-    // Elle: taslak 878.640 · gönderildi 390.000 · kabul 269.940 · siparişe döndü 394.680; toplam 1.933.260 → %45,4 · %20,2 · %14 · %20,4.
+    // Elle: taslak 156.000 · gönderildi 405.600 · kabul 50.400 · siparişe döndü 67.200; toplam 679.200 → %23 · %59,7 · %7,4 · %9,9.
     const genislik = (durum: string): string | undefined => (document.querySelector(`[data-pano-pay] span[data-durum="${durum}"]`) as HTMLElement | null)?.style.width
-    expect([genislik('taslak'), genislik('gonderildi'), genislik('kabul'), genislik('siparise_dondu')]).toEqual(['45.4%', '20.2%', '14%', '20.4%'])
+    expect([genislik('taslak'), genislik('gonderildi'), genislik('kabul'), genislik('siparise_dondu')]).toEqual(['23%', '59.7%', '7.4%', '9.9%'])
     // Takvim seçicide durur ama seçilemez: basınca ne tablo gider ne pano gelir.
     fireEvent.click(screen.getByText(/Takvim · /u))
     expect(document.querySelectorAll('tr.vh-tablo-grup').length).toBeGreaterThan(0)
@@ -111,55 +201,57 @@ describe('TekliflerGovdesi', () => {
     expect(within(grup).getAllByRole('tab').map((b) => (b.textContent ?? '').replace(/\s+/g, ' ').trim())).toEqual([T['ds.tablo'], T['t.kart'], T['tk.gor-pano'], `Takvim · ${T['pu.henuz-acik-degil']}`])
     expect(screen.getAllByRole('tablist', { name: T['tk.gor-etiket'] ?? '' })).toHaveLength(1)
     fireEvent.click(within(grup).getByRole('tab', { name: T['tk.gor-pano'] ?? '' }))
-    expect(await screen.findByText('%71,4')).toBeTruthy()
+    expect(await screen.findByText('%66,7')).toBeTruthy()
     expect(document.querySelector('table')).toBeNull()
     fireEvent.click(within(grup).getByRole('tab', { name: T['ds.tablo'] ?? '' }))
     expect(document.querySelector('table')).not.toBeNull()
   })
 
-  it('sol ray: Görünümler (Tümü 18 + hızlı görünümler sayılı, Onay bekliyor kapalı), Durumlar (Bütün durumlar + renk noktalı durumlar), Tarih (7 · 30 · Tümü haplar)', async () => {
+  it('sol ray: Görünümler (Tümü 12 + hızlı görünümler sayılı, Onay bekliyor kapalı), Durumlar (renk noktalı), Kâr aralığı (yetkili), Tarih; Grupla/İndir blokları rayda YOK', async () => {
     await ac(olcumOkumasi(false))
     const ray = await screen.findByRole('complementary')
     const baslik = [...ray.querySelectorAll('h3.vh-rail-baslik')].map((h) => h.textContent)
-    expect(baslik.slice(0, 3)).toEqual([T['tk.tt-gorunumler'], T['tk.tt-durumlar'], T['tk.tt-tarih']])
+    // Prototip sırası (teklifler-mantik.js 151-156: Kâr aralığı Durumlar'ın hemen altında); Sorumlu ve Proje türü yalnız kayıtta değer varken çizilir (örnekte yok).
+    expect(baslik).toEqual([T['tk.tt-gorunumler'], T['tk.tt-durumlar'], T['tk.tt-kar-aralik'], T['tk.tt-tarih']])
+    expect(baslik).not.toContain(T['t.grupla'])
     const sayi = (ad: string): string | null | undefined => raydaDugme(ray, ad).querySelector('.vh-rail-n')?.textContent
-    expect(sayi(T['tk.hz-tumu'] ?? '')).toBe('18')
-    expect(sayi(T['tk.hz-dolacak'] ?? '')).toBe('4')
+    expect(sayi(T['tk.hz-tumu'] ?? '')).toBe('12')
+    expect(sayi(T['tk.hz-dolacak'] ?? '')).toBe('1')
+    expect(sayi(T['tk.hz-suresi'] ?? '')).toBe('4')
     expect(raydaDugme(ray, T['tk.hz-onay'] ?? '').querySelector('.vh-rail-n')).toBeNull()
-    expect(sayi(T['pj.tum-durumlar'] ?? '')).toBe('18')
-    // Durum noktaları: her durum satırında kod ve renk noktası vardır.
-    const noktali = [...ray.querySelectorAll('.vh-rail-nokta[data-durum]')].map((n) => n.getAttribute('data-durum'))
-    expect(noktali).toEqual(expect.arrayContaining(['taslak', 'gonderildi', 'kabul', 'kayip']))
+    expect(sayi(T['pj.tum-durumlar'] ?? '')).toBe('12')
+    // Durumlar prototip sırasıyla (belge.js:27-39): ... kabul, kısmen siparişte, iş emrine döndü, siparişe döndü, reddedildi, iptal, süresi doldu.
+    const durumAdlari = [...ray.querySelectorAll('.vh-rail-nokta[data-durum]')].map((n) => n.getAttribute('data-durum'))
+    expect(durumAdlari).toEqual(['talep', 'taslak', 'onay_bekliyor', 'gonderildi', 'kabul', 'kismi_siparis', 'is_emrine_dondu', 'siparise_dondu', 'kayip', 'iptal', 'suresi_doldu'])
     const hap = [...ray.querySelectorAll('.vh-rail-haplar button')].map((b) => b.textContent)
-    expect(hap).toEqual([T['tk.tt-t7'], T['tk.tt-t30'], T['tk.tt-ttum']])
-    expect(ray.querySelector('.vh-rail-haplar button[aria-pressed="true"]')?.textContent).toBe(T['tk.tt-ttum'])
+    expect(hap).toEqual([T['tk.tt-tumu'], T['tk.tt-kar18'], T['tk.tt-kar20'], T['tk.tt-t7'], T['tk.tt-t30'], T['tk.tt-ttum']])
+    expect(ray.querySelector('.vh-rail-haplar button[aria-pressed="true"]')?.textContent).toBeTruthy()
   })
 
-  it('tarih hapı: 7 gün seçilince adrese ?tarih=7 yazılır, özet süzgece uyan sayıyı gösterir, Tümü kaldırır; aday veri (oluşturma tarihi bugünden 1-18 gün önce) gerçekten süzülür', async () => {
-    await ac(olcumOkumasi(false))
+  it('tarih hapı: 7 gün seçilince adrese ?tarih=7 yazılır, özet süzgece uyan sayıyı gösterir, Tümü kaldırır; oluşturma günü 10 gün önce olan kayıt dışarıda kalır', async () => {
+    const o = tamOkuma()
+    await ac({ ...o, teklifler: o.teklifler.map((t, i) => (i < 4 ? { ...t, olusturma: '2026-12-10T10:00:00Z' } : t)) })
     const ray = await screen.findByRole('complementary')
     fireEvent.click(within(ray).getByRole('button', { name: T['tk.tt-t7'] ?? '' }))
     expect(window.location.search).toContain('tarih=7')
-    const metin = (document.body.textContent ?? '').replace(/\u00a0/g, ' ')
-    expect(metin).toContain('18 teklif · 13 açık · süzgece uyan 7')
+    expect(duzMetin()).toContain('12 teklif · 9 açık · süzgece uyan 8')
     // Görünümler bloğunun "Tümü" sayısı seçili tarih süzgecine uyar (prototip `taban`).
-    expect(raydaDugme(ray, T['tk.hz-tumu'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('7')
-    fireEvent.click(within(ray).getByRole('button', { name: T['tk.tt-ttum'] ?? '' }))
+    expect(raydaDugme(ray, T['tk.hz-tumu'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('8')
+    fireEvent.click(within(ray).getAllByRole('button', { name: T['tk.tt-ttum'] ?? '' }).at(-1) as HTMLElement)
     expect(window.location.search).not.toContain('tarih')
-    expect((document.body.textContent ?? '')).toContain('süzgece uyan 18')
+    expect(duzMetin()).toContain('süzgece uyan 12')
   })
 
-  it('kayıtlı görünüm: depodaki ★ görünüm Görünümler bloğunda çıkar, basınca adres okunur (?hz=dolacak → 4), × siler', async () => {
+  it('kayıtlı görünüm: depodaki ★ görünüm Görünümler bloğunda çıkar, basınca adres okunur (?hz=dolacak → 1), × siler', async () => {
     localStorage.setItem(`vh-gorunum:${window.location.pathname}`, JSON.stringify([{ id: 'k1', ad: 'Acil işler', q: '?hz=dolacak' }]))
     await ac(olcumOkumasi(false))
     const ray = await screen.findByRole('complementary')
     const kayit = raydaDugme(ray, '★ Acil işler')
     fireEvent.click(kayit)
-    await screen.findByText('18 teklif · 13 açık · süzgece uyan 4')
+    await screen.findByText('12 teklif · 9 açık · süzgece uyan 1')
     fireEvent.click(within(ray).getByRole('button', { name: `${T['lt.gorunum-sil']}: Acil işler` }))
     expect(ray.textContent).not.toContain('Acil işler')
     localStorage.clear()
-    window.history.replaceState(null, '', window.location.pathname)
   })
 
   it('araç satırı: arama yer tutucusu aramanın gerçekten kapsadığı alanları söyler; "Durum ▾" açılırı rayla aynı süzgeci kullanır (Gönderildi → 4)', async () => {
@@ -174,9 +266,8 @@ describe('TekliflerGovdesi', () => {
     fireEvent.click(within(menu).getByRole('menuitem', { name: T['bl.d-gonderildi'] ?? '' }))
     const ray = await screen.findByRole('complementary')
     expect(raydaDugme(ray, T['bl.d-gonderildi'] ?? '').getAttribute('aria-pressed')).toBe('true')
-    // Tek durum seçili: tablo yalnız Gönderildi teklifleri (4) gösterir; durum adı satırlarda geçer.
+    // Tek durum seçili: tablo yalnız Gönderildi teklifleri (4) gösterir.
     expect(document.querySelectorAll('tbody tr.vh-tablo-grup').length).toBe(1)
-    window.history.replaceState(null, '', window.location.pathname)
   })
 
   it('kırıntı: "Ana sayfa" bağlantısı üretimde /tr/panel, ölçüm tabanında /tr/panel-olcum adresine gider', async () => {
@@ -187,19 +278,29 @@ describe('TekliflerGovdesi', () => {
     expect(((await screen.findByRole('link', { name: T['pn.anasayfa'] ?? '' })) as HTMLAnchorElement).getAttribute('href')).toBe('/tr/panel-olcum')
   })
 
-  it('numara menüsü: numaraya basınca satır menüsü açılır ("Aç" etkin, yazan işlemler kapalı)', async () => {
+  it('satır menüsü (⋯): taslak teklifte prototip maddeleri prototip sırasıyla (Gönder, Müşteri onayını kaydet, Müşteri siparişine çevir, Çoğalt, Önizle, Not ekle / Görev planla, İptal et…); "Aç" yok; hepsi kapalı', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
-    const no = [...document.querySelectorAll('tbody button')].find((b) => (b.textContent ?? '').includes('TK20260034'))
+    const satir = [...document.querySelectorAll('tbody tr')].find((s) => (s.textContent ?? '').includes('TK20260001'))
+    if (satir === undefined) throw new Error('satır yok')
+    fireEvent.contextMenu(satir)
+    const menu = await screen.findByRole('menu')
+    const ogeler = within(menu).getAllByRole('menuitem') as HTMLButtonElement[]
+    const ad = (b: HTMLElement): string => (b.textContent ?? '').trim()
+    expect(ogeler.map(ad)).toEqual([T['bl.e-gonder'], T['bl.e-kabul_taslak'], T['bl.e-siparise'], T['bl.e-cogalt'], T['tk.onizle'], `${T['cp.y-not']} / ${T['cp.y-gorev']}`, `${T['bl.e-iptal']}…`])
+    expect(ogeler.every((b) => b.disabled)).toBe(true)
+  })
+
+  it('numara menüsü: numaraya basınca menü açılır (kalıp tek menü); gönderildi tekliften de prototip maddeleri (Kabul, Kayıp, Süresi doldu, Çoğalt, Önizle, Not / Görev, Revize…, Geri çek…)', async () => {
+    await ac(olcumOkumasi(false))
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    const no = [...document.querySelectorAll('tbody button')].find((b) => (b.textContent ?? '').includes('TK20260004'))
     if (no === undefined) throw new Error('numara düğmesi yok')
     fireEvent.click(no)
     const menu = await screen.findByRole('menu')
     const ogeler = within(menu).getAllByRole('menuitem') as HTMLButtonElement[]
-    const ad = (b: HTMLElement): string => (b.textContent ?? '').trim()
-    expect(ad(ogeler[0] as HTMLElement)).toBe(T['pn.ac'])
-    expect((ogeler[0] as HTMLButtonElement).disabled).toBe(false)
-    expect(ogeler.slice(1).length).toBeGreaterThan(0)
-    expect(ogeler.slice(1).every((b) => b.disabled || b.getAttribute('aria-disabled') === 'true')).toBe(true)
+    expect(ogeler.map((b) => (b.textContent ?? '').trim())).toEqual([T['bl.e-kabul'], T['bl.e-kayip'], T['bl.e-sure_doldu'], T['bl.e-cogalt'], T['tk.onizle'], `${T['cp.y-not']} / ${T['cp.y-gorev']}`, `${T['bl.e-revize']}…`, `${T['bl.e-geri_cek']}…`])
+    expect(ogeler.every((b) => b.disabled)).toBe(true)
   })
 
   it('tutarı bilinmeyen teklif varsa çubuk çizilmez (uydurma pay yok)', async () => {
@@ -210,7 +311,7 @@ describe('TekliflerGovdesi', () => {
     expect(document.querySelector('[data-pano-pay]')).toBeNull()
   })
 
-  it('liste varsayılan olarak duruma göre gruplanır ve yalnız gecikmiş teklifte (TK20260047, süresi doldu) durum hücresinde "Gecikti" yazar', async () => {
+  it('liste varsayılan olarak duruma göre gruplanır ve yalnız gecikmiş teklifte (TK20260004: gönderildi, geçerlilik 3 gün önce doldu) durum hücresinde "Gecikti" yazar', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     expect(document.querySelectorAll('tr.vh-tablo-grup').length).toBeGreaterThan(1)
@@ -218,13 +319,13 @@ describe('TekliflerGovdesi', () => {
     expect((document.body.textContent ?? '').split(gecikti).length - 1).toBe(1)
   })
 
-  it('grup toplamı: tutarı bilinen gruplarda yazılır (Kabul ₺269.940, Gönderildi ₺390.000), tutarı eksik teklif içeren grupta hiç toplam yazılmaz', async () => {
+  it('grup toplamı: tutarı bilinen gruplarda yazılır (Kabul ₺50.400, Gönderildi ₺405.600), tutarı eksik teklif içeren grupta hiç toplam yazılmaz', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     const grupMetni = (ad: string): string => ([...document.querySelectorAll('tr.vh-tablo-grup')].find((s) => (s.textContent ?? '').includes(ad))?.textContent ?? '').replace(/\u00a0/g, ' ')
-    // Kuruşlu yazılır (ondalık kaybı yok): 269.940,00 (kalıbın tam sayı toplamı değil).
-    expect(grupMetni(T['bl.d-kabul'] ?? 'Kabul')).toContain('₺269.940,00')
-    expect(grupMetni(T['bl.d-gonderildi'] ?? 'Gönderildi')).toContain('₺390.000,00')
+    // Kuruşlu yazılır (ondalık kaybı yok): 405.600,00 (kalıbın tam sayı toplamı değil).
+    expect(grupMetni(T['bl.d-kabul'] ?? 'Kabul')).toContain('₺50.400,00')
+    expect(grupMetni(T['bl.d-gonderildi'] ?? 'Gönderildi')).toContain('₺405.600,00')
     cleanup()
     const o = tamOkuma()
     let bir = false
@@ -241,10 +342,22 @@ describe('TekliflerGovdesi', () => {
     expect(grupMetni(T['bl.d-gonderildi'] ?? 'Gönderildi')).toContain(T['bl.d-gonderildi'] ?? 'Gönderildi')
   })
 
-  it('pano: kazanma oranı %71,4 (5 kazanılan / 2 kaybedilen) ve sütun adları', async () => {
+  it('alt toplam satırı: "12 tekliften 12 tanesi gösteriliyor" ve süzülen kümenin KDV dahil toplamı (728.000 × 1,2 = ₺873.600,00); durum süzülünce ikisi de süzülene uyar', async () => {
+    await ac(olcumOkumasi(false))
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    const toplam = (): string => (document.querySelector('tfoot[data-dt-toplam]')?.textContent ?? '').replace(/\u00a0/g, ' ')
+    expect(toplam()).toContain('12 tekliften 12 tanesi gösteriliyor')
+    expect(toplam()).toContain('₺873.600,00')
+    // Gönderildi: 4 teklif, 405.600 (elle).
+    fireEvent.click(raydaDugme(await screen.findByRole('complementary'), T['bl.d-gonderildi'] ?? ''))
+    expect(toplam()).toContain('12 tekliften 4 tanesi gösteriliyor')
+    expect(toplam()).toContain('₺405.600,00')
+  })
+
+  it('pano: kazanma oranı %66,7 (2 kazanılan / 1 kaybedilen) ve sütun adları', async () => {
     await ac(olcumOkumasi(false))
     fireEvent.click(await screen.findByRole('tab', { name: T['tk.gor-pano'] ?? '' }))
-    expect(await screen.findByText('%71,4')).toBeTruthy()
+    expect(await screen.findByText('%66,7')).toBeTruthy()
     expect(document.body.textContent).toContain('Onay bekliyor')
   })
 

@@ -35,7 +35,7 @@ async function coz(dugum: ReactNode): Promise<ReactNode> {
 const TAMAM: DisaAktarSonucu = { ok: true, dosyaAdi: 'teklifler.csv', icerik: 'x', satir: 4, kesildi: false }
 const csvEylem = vi.fn<(dil: string, suzgec?: unknown) => Promise<DisaAktarSonucu>>()
 
-const ac = async () => render(await coz(TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(false)), lang: 'tr', sorgu: teklifSorgusu(undefined), csvEylemi: csvEylem, simdi: OLCUM_SIMDI })))
+const ac = async () => render(await coz(TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(false)), lang: 'tr', sorgu: teklifSorgusu(undefined), csvEylemi: csvEylem, csvGoster: true, simdi: OLCUM_SIMDI })))
 const csvDugmesi = (): HTMLElement => screen.getByRole('button', { name: T['kh.csv'] })
 const raydaDugme = (ray: HTMLElement, ad: string): HTMLButtonElement => {
   const d = [...ray.querySelectorAll<HTMLButtonElement>('button.vh-rail-oge')].find((b) => b.querySelector('.vh-rail-ad')?.textContent === ad)
@@ -71,7 +71,7 @@ describe('CSV düğmesi ekrandaki süzgeci gönderir', () => {
   })
 
   it('kaynak süzgeci (adresten ?kaynak=site) gider', async () => {
-    render(await coz(TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(false)), lang: 'tr', sorgu: teklifSorgusu({ kaynak: 'site' }), csvEylemi: csvEylem, simdi: OLCUM_SIMDI })))
+    render(await coz(TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(false)), lang: 'tr', sorgu: teklifSorgusu({ kaynak: 'site' }), csvEylemi: csvEylem, csvGoster: true, simdi: OLCUM_SIMDI })))
     await screen.findByRole('heading', { name: 'Teklifler' })
     fireEvent.click(csvDugmesi())
     await waitFor(() => expect(csvEylem).toHaveBeenCalledTimes(1))
@@ -100,7 +100,8 @@ describe('CSV düğmesi ekrandaki süzgeci gönderir', () => {
     fireEvent.click(csvDugmesi())
     await waitFor(() => expect(csvEylem).toHaveBeenCalledTimes(1))
     await waitFor(() => expect((csvDugmesi() as HTMLButtonElement).disabled).toBe(false))
-    fireEvent.click(screen.getAllByRole('button', { name: T['bl.suzgec-temizle'] ?? '' })[0] as HTMLElement)
+    // Hızlı görünüm çip değildir; aynı ray öğesine yeniden basmak süzgeci kaldırır.
+    fireEvent.click(raydaDugme(ray, T['tk.hz-dolacak'] ?? ''))
     fireEvent.click(csvDugmesi())
     await waitFor(() => expect(csvEylem).toHaveBeenCalledTimes(2))
     expect(csvEylem).toHaveBeenLastCalledWith('tr', BOS)
@@ -114,7 +115,7 @@ describe('liste bağlanmadan ve okuma başarısızken süzgeç adres sorgusundan
     const sorgu = teklifSorgusu({ hz: 'dolacak', tarih: '7', kaynak: 'site', 'lk-s-durum': 'taslak' })
     render(
       <EkranSuzgeciSaglayici ilk={{ hizli: sorgu.hizli, tarih: sorgu.tarih, site: sorgu.site, sorgu: sorgu.sorgu }}>
-        <BaslikEylemleri metin={metin} dil="tr" csvEylemi={csvEylem} />
+        <BaslikEylemleri metin={metin} dil="tr" csvEylemi={csvEylem} csvGoster />
       </EkranSuzgeciSaglayici>,
     )
     fireEvent.click(csvDugmesi())
@@ -123,7 +124,7 @@ describe('liste bağlanmadan ve okuma başarısızken süzgeç adres sorgusundan
   })
 
   it('okuma olculemedi (liste çizilmez): düğme adres süzgecini gönderir, boş süzgeç değil', async () => {
-    render(await coz(TekliflerGovdesi({ okuma: Promise.resolve({ durum: 'olculemedi' }), lang: 'tr', sorgu: teklifSorgusu({ hz: 'kazanilan' }), csvEylemi: csvEylem, simdi: OLCUM_SIMDI })))
+    render(await coz(TekliflerGovdesi({ okuma: Promise.resolve({ durum: 'olculemedi' }), lang: 'tr', sorgu: teklifSorgusu({ hz: 'kazanilan' }), csvEylemi: csvEylem, csvGoster: true, simdi: OLCUM_SIMDI })))
     await screen.findByText(YEREL['tkl.okunamadi'])
     fireEvent.click(csvDugmesi())
     await waitFor(() => expect(csvEylem).toHaveBeenCalledTimes(1))
@@ -133,7 +134,7 @@ describe('liste bağlanmadan ve okuma başarısızken süzgeç adres sorgusundan
 
 describe('dosyaya taşınamayan sütun süzgeci varken düğme KAPALI kalır', () => {
   const adresli = async (adres: Record<string, string>) =>
-    render(await coz(TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(false)), lang: 'tr', sorgu: teklifSorgusu(adres), csvEylemi: csvEylem, simdi: OLCUM_SIMDI })))
+    render(await coz(TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(false)), lang: 'tr', sorgu: teklifSorgusu(adres), csvEylemi: csvEylem, csvGoster: true, simdi: OLCUM_SIMDI })))
 
   it('lk-s-cari: ekranda uygulanır, dosyaya geçmez → düğme kapalı, tıklama eylemi çağırmaz, açıklama başlıkta', async () => {
     await adresli({ 'lk-s-cari': 'Örnek Firma U' })

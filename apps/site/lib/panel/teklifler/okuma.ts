@@ -56,9 +56,25 @@ export interface TeklifKaydi {
   /** Satış projesine bağlı mı (proje adı tablosu henüz yok: ekran adı yazmaz). */
   projeBagli: boolean
   kalemler: readonly TeklifKalemi[]
+  /**
+   * Kâr oranı (yüzde): MALİYET YETKİSİ değeridir. Okuma bu dilimde maliyet kolonu okumaz, bu yüzden her zaman `null`'dır; ileride dolacaksa da değer
+   * `yetkiyeGoreSuz` süzgecinden geçer: yetkisiz rolün istemci prop'una hiç girmez.
+   */
+  kar: number | null
+  /** Sorumlu kişi (prototip `sorumlu`); okumada kolon yok, `null` ("–"). `ben`: oturumdaki kullanıcı. */
+  sorumlu: { ad: string; ben: boolean } | null
 }
 
-export type TeklifOkuma = { durum: 'tamam'; teklifler: readonly TeklifKaydi[]; kesildi: boolean } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }
+/** `maliyetYetkisi`: kâr/maliyet değerini görebilen rol mü (sunucuda belirteçten hesaplanır; sütun, özet ve ray bloğu buna bağlıdır). */
+export type TeklifOkuma = { durum: 'tamam'; teklifler: readonly TeklifKaydi[]; kesildi: boolean; maliyetYetkisi: boolean } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }
+
+/**
+ * Yetki süzgeci (SUNUCUDA, istemciye gitmeden önce): maliyet yetkisi olmayan rolde kâr değeri kayıttan SİLİNİR. Sonuç istemci bileşenine
+ * prop olarak geçtiği için sızıntı burada kapanır; ekran yalnızca gizlemez, değer o rolün tarayıcısına hiç ulaşmaz.
+ */
+export function yetkiyeGoreSuz(teklifler: readonly TeklifKaydi[], maliyetYetkisi: boolean): readonly TeklifKaydi[] {
+  return maliyetYetkisi ? teklifler : teklifler.map((t) => (t.kar === null ? t : { ...t, kar: null }))
+}
 
 const nesneMi = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 const bosDegil = (x: unknown): x is string => typeof x === 'string' && x !== ''
@@ -157,6 +173,8 @@ export function teklifleriCoz(ham: unknown): readonly TeklifKaydi[] | null {
       siparisBagli: r.converted_order_id !== null && r.converted_order_id !== '',
       projeBagli: r.sales_project_id !== null && r.sales_project_id !== '',
       kalemler: kalemler.kalemler,
+      kar: null,
+      sorumlu: null,
     })
   }
   return sonuc
@@ -166,7 +184,7 @@ export function teklifleriCoz(ham: unknown): readonly TeklifKaydi[] | null {
  * Kiracı kimliği doğrulanmış belirteçten gelir ve sorguda AÇIKÇA `.eq('tenant_id', kiraciId)` ile süzülür; kiracı yoksa sorgu ATILMAZ.
  * En yeni {TEKLIF_SAYFA_SINIRI} teklif (bir fazlası istenir, taşarsa `kesildi`). Ayrıntı ve hata metni log'a yazılmaz.
  */
-export async function teklifleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<TeklifOkuma> {
+export async function teklifleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, maliyetYetkisi = false): Promise<TeklifOkuma> {
   if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const yanit = await supabase
@@ -180,7 +198,7 @@ export async function teklifleriOku(supabase: SupabaseClient<Database>, kiraciId
     if (yanit.error) return { durum: 'olculemedi' }
     const teklifler = teklifleriCoz(yanit.data)
     if (teklifler === null) return { durum: 'olculemedi' }
-    return { durum: 'tamam', kesildi: teklifler.length > TEKLIF_SAYFA_SINIRI, teklifler: teklifler.slice(0, TEKLIF_SAYFA_SINIRI) }
+    return { durum: 'tamam', kesildi: teklifler.length > TEKLIF_SAYFA_SINIRI, teklifler: yetkiyeGoreSuz(teklifler.slice(0, TEKLIF_SAYFA_SINIRI), maliyetYetkisi), maliyetYetkisi }
   } catch {
     return { durum: 'olculemedi' }
   }

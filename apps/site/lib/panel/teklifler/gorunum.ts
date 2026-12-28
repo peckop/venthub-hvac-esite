@@ -160,6 +160,22 @@ export function panoSutunlari(teklifler: readonly TeklifKaydi[]): { acik: readon
   return { acik, kapali: PANO_KAPALI }
 }
 
+/**
+ * Ortalama kâr marjı (prototip `ort`, 102): toplam kâr ÷ toplam net satış, yüzde, tek ondalık. Kârı bilinmeyen ya da net tutarı sıfır olan teklif girmez;
+ * girecek teklif yoksa `null` (özet öğesi çizilmez). Kapalı sütunlar (kayıp, iptal, süresi doldu) hesaba katılmaz (prototip `!KAP.includes`). YALNIZ maliyet yetkisinde
+ * çağrılır: yetkisiz rolde kâr zaten kayıtta yoktur (`yetkiyeGoreSuz`).
+ */
+export function ortalamaKar(teklifler: readonly TeklifKaydi[]): number | null {
+  let kar = 0
+  let net = 0
+  for (const t of teklifler) {
+    if (PANO_KAPALI.includes(t.durum) || t.kar === null || t.vergisiz === null || t.vergisiz <= 0) continue
+    kar += (t.vergisiz * t.kar) / 100
+    net += t.vergisiz
+  }
+  return net > 0 ? Math.round((kar / net) * 1000) / 10 : null
+}
+
 /** Gecikti (belge.js:115): geçerliliği dolmuş ya da gönderilip `CEVAP_GUN`'den uzun cevapsız; taslak, siparişe dönen, kayıp, iptal gecikmez. */
 export function gecikmeNedeni(t: TeklifKaydi, bugun: string): 'gecerlilik' | 'cevapsiz' | 'surec' | null {
   if (['taslak', 'siparise_dondu', 'is_emrine_dondu', 'kayip', 'iptal', 'eski_surum'].includes(t.durum)) return null

@@ -5,6 +5,7 @@ import { Badge } from '@/components/ds/surface/Badge'
 import type { ListeBakisi, ListeEylemi, ListeSutunu } from '@/components/panel/liste'
 import { durumAnahtari, durumSinifi, GECERLILIK_ISLEYEN, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
 import { ISLEM_ANAHTARI, satirIslemleri } from '@/lib/panel/teklifler/eylem'
+import { satirMenusu } from '@/lib/panel/teklifler/menu'
 import { doldur } from '@/lib/panel/teklifler/doldur'
 import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, paraToplami, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
@@ -19,6 +20,8 @@ export interface TabloBaglami {
   readonly M: (anahtar: string) => string
   readonly dil: 'tr' | 'en'
   readonly bugun: string
+  /** Kâr/maliyet değerini görebilen rol (sunucuda belirlenir). Yoksa Kâr sütunu başlığıyla birlikte hiç çizilmez (prototip `PK.maliyet`). */
+  readonly maliyetYetkisi?: boolean
 }
 
 const yerelDil = (dil: 'tr' | 'en'): string => (dil === 'en' ? 'en-GB' : 'tr-TR')
@@ -27,6 +30,9 @@ const ms = (iso: string): number => {
   return Number.isNaN(n) ? 0 : n
 }
 const TANIMSIZ = { tanimsiz: true } as const
+
+/** Kâr yüzdesi yazısı (prototip `yuz`): eksi işaret başta, tek ondalık, Türkçe yazım (`-%210`). */
+export const karYazisi = (v: number, dil: 'tr' | 'en'): string => `${v < 0 ? '-' : ''}%${Math.abs(v).toLocaleString(yerelDil(dil), { maximumFractionDigits: 1 })}`
 
 /** Geçerlilik altyazısı (prototip 146): süresi dolduysa "Doldu", işleyen durumda kalan gün; yedi gün ve altı uyarı rengi. */
 export function gecerlilikAltyazisi(t: TeklifKaydi, { M, bugun }: Pick<TabloBaglami, 'M' | 'bugun'>): { alt?: string; altTon?: 'tehlike' | 'uyari' } {
@@ -47,20 +53,42 @@ export function aramaMetni(t: TeklifKaydi, M: (a: string) => string): string {
   return teklifAramaMetni(t, (d) => M(durumAnahtari(d)))
 }
 
-export function teklifSutunlari({ M, dil, bugun }: TabloBaglami): ListeSutunu<TeklifKaydi>[] {
+/**
+ * Sütunlar prototip sırasıyla (no, cari, durum, tutar, kâr*, sorumlu, tarih; gizliler sonra). HER sütun `genislik` taşır: kalıp tabloyu yalnız bir sütunda genişlik varsa
+ * sabit düzene alır, genişliksiz sütun 0 px kalırdı (Tasarım ölçümü #1); hepsinde genişlik varsa artan yer bütün sütunlara oransal dağılır. *Kâr yalnız maliyet yetkisinde.
+ */
+export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: TabloBaglami): ListeSutunu<TeklifKaydi>[] {
   const yerel = yerelDil(dil)
   const tutar = (n: number | null, para: string | null): string => tutarYazisi(n, para, yerel)
+  const kar: ListeSutunu<TeklifKaydi>[] = maliyetYetkisi
+    ? [
+        {
+          id: 'kar',
+          ad: M('tk.tt-kar'),
+          hiza: 'sag',
+          genislik: 'var(--sutun-orta)',
+          oncelik: 9,
+          kartGizle: true,
+          siralanir: false,
+          metin: (t) => (t.kar === null ? '' : karYazisi(t.kar, dil)),
+          // Prototip 94, 147: yüzde yazısı + çubuk (mutlak değer, 100'e kadar), eksi kâr kırmızı; maliyeti girilmemişse "—".
+          hucre: (t) => (t.kar === null ? TANIMSIZ : { kar: { yazi: karYazisi(t.kar, dil), yuzde: Math.min(100, Math.abs(t.kar)), eksi: t.kar < 0, ipucu: M('tk.k-oran') } }),
+        },
+      ]
+    : []
   return [
     {
       id: 'no',
       ad: M('pj.t-no'),
       genislik: 'var(--kolon-mini)',
       metin: (t) => t.no ?? M('bl.d-taslak'),
-      hucre: (t) => ({ iki: true, ana: t.no ?? M('bl.d-taslak'), alt: revizyonEtiketi(t.revizyon) }),
+      // Prototip 86, 143: numaranın altında "Rev. n" (ilk revizyonda yazılmaz).
+      hucre: (t) => ({ iki: true, ana: t.no ?? M('bl.d-taslak'), ...(t.revizyon > 1 ? { alt: doldur(M('tk.pano-rev'), { n: t.revizyon }) } : {}) }),
     },
     {
       id: 'cari',
       ad: M('pj.t-cari'),
+      genislik: 'var(--kolon-kart)',
       esnek: true,
       metin: (t) => t.musteri,
       // Prototip 145 (`belgeSatir`): alt satır kalem sayısı; proje adı bu dilimde okunmuyor.
@@ -69,6 +97,7 @@ export function teklifSutunlari({ M, dil, bugun }: TabloBaglami): ListeSutunu<Te
     {
       id: 'durum',
       ad: M('pj.t-durum'),
+      genislik: 'var(--sutun-rozet)',
       oncelik: 0.8,
       metin: (t) => M(durumAnahtari(t.durum)),
       suzgecDeger: (t) => t.durum,
@@ -80,6 +109,7 @@ export function teklifSutunlari({ M, dil, bugun }: TabloBaglami): ListeSutunu<Te
       id: 'tutar',
       ad: M('pj.t-tutar'),
       hiza: 'sag',
+      genislik: 'var(--sutun-tutar-en)',
       // Tutarı bilinmeyen teklifte düz metin sayı değildir: grup toplamı eksik tutarı sessizce atlayıp yanıltmasın, o grupta toplam yazılmaz.
       metin: (t) => (t.genel === null ? M('pu.henuz-acik-degil') : tutar(t.genel, t.para)),
       siraAnahtar: (t) => t.genel,
@@ -90,23 +120,36 @@ export function teklifSutunlari({ M, dil, bugun }: TabloBaglami): ListeSutunu<Te
       },
       hucre: (t) => (t.genel === null ? TANIMSIZ : { iki: true, ana: tutar(t.genel, t.para), ...gecerlilikAltyazisi(t, { M, bugun }) }),
     },
-    { id: 'kar', ad: M('tk.tt-kar'), hiza: 'sag', oncelik: 9, kartGizle: true, siralanir: false, metin: () => '', hucre: () => TANIMSIZ },
-    { id: 'sorumlu', ad: M('pj.t-sorumlu'), oncelik: 10, kartGizle: true, siralanir: false, metin: () => '', hucre: () => TANIMSIZ },
-    { id: 'tarih', ad: M('pj.t-tarih'), oncelik: 8, metin: (t) => panelTarih(t.olusturma), siraAnahtar: (t) => ms(t.olusturma), hucre: (t) => panelTarih(t.olusturma) },
+    ...kar,
+    {
+      id: 'sorumlu',
+      ad: M('pj.t-sorumlu'),
+      genislik: 'var(--sutun-orta)',
+      oncelik: 10,
+      kartGizle: true,
+      siralanir: false,
+      metin: (t) => t.sorumlu?.ad ?? '',
+      // Prototip 95: adın yanında baş harf yuvarlağı, oturumdaki kullanıcıda "ben" vurgusu; kayıtta sorumlu yoksa "—".
+      hucre: (t) => (t.sorumlu === null ? TANIMSIZ : { kisi: { ad: t.sorumlu.ad, ben: t.sorumlu.ben, etiket: M('pj.t-sorumlu') } }),
+    },
+    // Tarih = belge tarihi (prototip `tarihA: tG(b.tarih)`).
+    { id: 'tarih', ad: M('pj.t-tarih'), genislik: 'var(--sutun-orta)', oncelik: 8, metin: (t) => panelTarih(t.olusturma), siraAnahtar: (t) => ms(t.olusturma), hucre: (t) => panelTarih(t.olusturma) },
     {
       id: 'gecerlilik',
       ad: M('ta.gecerlilik_t'),
+      genislik: 'var(--sutun-orta)',
       varsayilanGizli: true,
       oncelik: 11,
       metin: (t) => (t.gecerlilik === null ? '' : panelTarih(t.gecerlilik)),
       siraAnahtar: (t) => t.gecerlilik,
       hucre: (t) => (t.gecerlilik === null ? TANIMSIZ : panelTarih(t.gecerlilik)),
     },
-    { id: 'revizyon', ad: M('pj.t-revizyon'), hiza: 'sag', varsayilanGizli: true, oncelik: 11, metin: (t) => revizyonEtiketi(t.revizyon), siraAnahtar: (t) => t.revizyon, hucre: (t) => revizyonEtiketi(t.revizyon) },
-    { id: 'proje', ad: M('pj.proje'), varsayilanGizli: true, oncelik: 11, siralanir: false, metin: () => '', hucre: (t) => (t.projeBagli ? M('pu.henuz-acik-degil') : TANIMSIZ) },
+    { id: 'revizyon', ad: M('pj.t-revizyon'), genislik: 'var(--sutun-kisa)', hiza: 'sag', varsayilanGizli: true, oncelik: 11, metin: (t) => revizyonEtiketi(t.revizyon), siraAnahtar: (t) => t.revizyon, hucre: (t) => revizyonEtiketi(t.revizyon) },
+    { id: 'proje', ad: M('pj.proje'), genislik: 'var(--sutun-orta)', varsayilanGizli: true, oncelik: 11, siralanir: false, metin: () => '', hucre: (t) => (t.projeBagli ? M('pu.henuz-acik-degil') : TANIMSIZ) },
     {
       id: 'vergisiz',
       ad: M('pj.t-vergisiz'),
+      genislik: 'var(--sutun-tutar-en)',
       hiza: 'sag',
       varsayilanGizli: true,
       oncelik: 11,
@@ -117,6 +160,7 @@ export function teklifSutunlari({ M, dil, bugun }: TabloBaglami): ListeSutunu<Te
     {
       id: 'kdv',
       ad: M('lc.kdv'),
+      genislik: 'var(--sutun-tutar-en)',
       hiza: 'sag',
       varsayilanGizli: true,
       oncelik: 11,
@@ -124,14 +168,17 @@ export function teklifSutunlari({ M, dil, bugun }: TabloBaglami): ListeSutunu<Te
       siraAnahtar: (t) => kdvTutari(t),
       hucre: (t) => (kdvTutari(t) === null ? TANIMSIZ : tutar(kdvTutari(t), t.para)),
     },
-    { id: 'teslim', ad: M('pj.t-teslim'), varsayilanGizli: true, oncelik: 11, kartGizle: true, siralanir: false, metin: () => '', hucre: () => TANIMSIZ },
-    { id: 'musteriRef', ad: M('lc.musteri-ref'), varsayilanGizli: true, oncelik: 11, kartGizle: true, siralanir: false, metin: () => '', hucre: () => TANIMSIZ },
+    { id: 'teslim', ad: M('pj.t-teslim'), genislik: 'var(--sutun-orta)', varsayilanGizli: true, oncelik: 11, kartGizle: true, siralanir: false, metin: () => '', hucre: () => TANIMSIZ },
+    { id: 'musteriRef', ad: M('lc.musteri-ref'), genislik: 'var(--sutun-orta)', varsayilanGizli: true, oncelik: 11, kartGizle: true, siralanir: false, metin: () => '', hucre: () => TANIMSIZ },
   ]
 }
 
-/** Yazan işlemler kapalı çizilir (disabled): menüde etiket görünür, basılmaz. */
+/**
+ * Satır menüsü (⋯, sağ tık; prototip 184-190): maddeler ve sırası `satirMenusu`'ndan (duruma göre). Hiçbiri veri yazmaz ve belge sayfası olmadığı için hepsi kapalı
+ * çizilir (disabled, "Henüz açık değil" ipucuyla çağıran verir); riskli işler kırmızıdır ve adı "…" ile biter. "Aç" maddesi prototipte yoktur: satıra basmak hızlı bakışı açar.
+ */
 export function satirEylemleri(t: TeklifKaydi, M: (a: string) => string): ListeEylemi[] {
-  return [{ ad: M('pn.ac'), bakisAc: true }, ...satirIslemleri(t).map((i) => ({ ad: M(ISLEM_ANAHTARI[i]), disabled: true, tehlike: i === 'sil' || i === 'iptal' }))]
+  return satirMenusu(t).map((m) => ({ ad: `${m.anahtarlar.map(M).join(' / ')}${m.uc ? '…' : ''}`, disabled: true, tehlike: m.tehlike }))
 }
 
 export function gecikmeYazisi(t: TeklifKaydi, { M, bugun }: Pick<TabloBaglami, 'M' | 'bugun'>): string | null {

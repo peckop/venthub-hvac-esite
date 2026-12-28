@@ -52,8 +52,8 @@ describe('süzgeç koşulları ekranınkilerle aynıdır', () => {
   })
 
   it('arama ekrandaki eşleşmeyle aynıdır; sıra korunur; durum süzgeci tam eşleşmedir', () => {
-    const dosya = suzgecUygula(TEKLIFLER, { ...BOS_SUZGEC, q: 'TK20260034' }, BUGUN, durumAdi)
-    expect(dosya.map((t) => t.no)).toEqual(TEKLIFLER.filter((t) => varsayilanEslesme(ekranAramaMetni(t, (a) => M[a] ?? ''), 'TK20260034')).map((t) => t.no))
+    const dosya = suzgecUygula(TEKLIFLER, { ...BOS_SUZGEC, q: 'TK20260003' }, BUGUN, durumAdi)
+    expect(dosya.map((t) => t.no)).toEqual(TEKLIFLER.filter((t) => varsayilanEslesme(ekranAramaMetni(t, (a) => M[a] ?? ''), 'TK20260003')).map((t) => t.no))
     expect(dosya).toHaveLength(1)
     const taslaklar = suzgecUygula(TEKLIFLER, { ...BOS_SUZGEC, durum: 'taslak' }, BUGUN, durumAdi)
     expect(taslaklar.length).toBe(TEKLIFLER.filter((t) => t.durum === 'taslak').length)
@@ -62,7 +62,10 @@ describe('süzgeç koşulları ekranınkilerle aynıdır', () => {
 
   it('OLCUM_SIMDI ile örnek bugün tutarlıdır (tarih süzgeci ölçüm verisi üzerinde sınanabilir)', () => {
     expect(OLCUM_SIMDI.toISOString().slice(0, 10)).toBe(BUGUN)
-    expect(suzgecUygula(TEKLIFLER, { ...BOS_SUZGEC, tarih: '7' }, BUGUN, durumAdi).length).toBeLessThan(TEKLIFLER.length)
+    // Örnek kümenin hepsi ölçüm günü oluşturulmuştur: 7 günlük süzgeç hepsini tutar; 10 gün önceki bir kayıt (elle eklenen) dışarıda kalır.
+    const eski = { ...(TEKLIFLER[0] as (typeof TEKLIFLER)[number]), id: 'eski', olusturma: '2026-12-16T10:00:00Z' }
+    expect(suzgecUygula(TEKLIFLER, { ...BOS_SUZGEC, tarih: '7' }, BUGUN, durumAdi)).toHaveLength(TEKLIFLER.length)
+    expect(suzgecUygula([eski, ...TEKLIFLER], { ...BOS_SUZGEC, tarih: '7' }, BUGUN, durumAdi)).toHaveLength(TEKLIFLER.length)
   })
 })
 
