@@ -20,7 +20,8 @@ import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
 import type { TurAdi } from '@/lib/panel/urunler/tur-okuma'
 
 import type { UrunMetni } from './metin'
-import { HenuzDugmesi, useHenuzBildirimi } from './henuz-dugmesi'
+import { useHenuzBildirimi } from './henuz-dugmesi'
+import { IceAktarDugmesi } from './ice-aktar-saglayici'
 import { SeviyeAnahtari } from './seviye-anahtari'
 import { aracSuzgeci, suzgecBloklari } from './suzgec-bloklari'
 
@@ -313,9 +314,10 @@ export function UrunlerListe(p: UrunlerListeProps) {
               <b style={{ fontSize: 'var(--size-body)' }}>{M(baslik)}</b>
               <span style={{ flex: '1 1 auto', fontSize: 'var(--size-body-small)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }}>{M(alt)}</span>
               {adres === null ? (
-                <HenuzDugmesi tur={tur} yazi={HAD}>
+                // "Başlangıç" İçe aktar kartı (URN-408): sağlayıcı varsa aynı kutuyu açar; yoksa ya da bağlam okunamadıysa "Henüz açık değil".
+                <IceAktarDugmesi tur={tur} yazi={HAD}>
                   {M(dugme)}
-                </HenuzDugmesi>
+                </IceAktarDugmesi>
               ) : (
                 <Button tur={tur} href={adres}>
                   {M(dugme)}

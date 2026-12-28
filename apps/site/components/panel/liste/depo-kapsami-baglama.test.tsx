@@ -67,19 +67,16 @@ describe('panel düzeni ve ekran bağlaması (kaynak)', () => {
     expect(readFileSync(path.join(siteKok, 'components/ds/listing/DepoKapsamiSaglayici.tsx'), 'utf8').startsWith("'use client'")).toBe(true)
   })
 
-  it('hiçbir panel ekranı depoKapsami={null} geçmez ve govde dosyaları taranır (tarama boş geçmez)', () => {
-    const govdeler = readdirSync(panelKok, { withFileTypes: true })
-      .filter((d) => d.isDirectory())
-      .map((d) => path.join(panelKok, d.name, 'govde.tsx'))
-      .filter((p) => {
-        try {
-          readFileSync(p)
-          return true
-        } catch {
-          return false
-        }
+  it('hiçbir panel ekranı depoKapsami prop\'u geçmez (null dahil): kapsamı düzen kurar; tarama özyinelemeli ve boş geçmez (ALT-478 B1, B3)', () => {
+    const tara = (dizin: string): string[] =>
+      readdirSync(dizin, { withFileTypes: true }).flatMap((d) => {
+        const yol = path.join(dizin, d.name)
+        if (d.isDirectory()) return tara(yol)
+        return d.isFile() && /\.tsx$/.test(d.name) && !/\.test\.tsx$/.test(d.name) ? [yol] : []
       })
-    expect(govdeler.length).toBeGreaterThanOrEqual(8)
-    for (const p of govdeler) expect(yorumsuz(readFileSync(p, 'utf8')), p).not.toMatch(/depoKapsami=\{null\}/)
+    const dosyalar = tara(panelKok)
+    const govdeler = dosyalar.filter((p) => path.basename(p) === 'govde.tsx')
+    expect(govdeler.length).toBeGreaterThanOrEqual(10)
+    for (const p of dosyalar) expect(yorumsuz(readFileSync(p, 'utf8')), p).not.toMatch(/depoKapsami=[{"'`]/)
   })
 })

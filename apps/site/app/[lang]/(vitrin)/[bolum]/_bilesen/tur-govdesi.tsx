@@ -5,7 +5,7 @@ import { FAQ } from '@/components/ds/content/FAQ'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { CategoryCard } from '@/components/ds/listing/CategoryCard'
 import type { Dil } from '@/lib/dil'
-import { kokGruplari, modelSayisiHaritasi, type KokGrubu } from '@/lib/katalog/sayfa/icerik'
+import type { KokGrubu } from '@/lib/katalog/sayfa/icerik'
 import { ustMetni } from '@/lib/katalog/sayfa/grup-metin'
 import { kategoriSeviyesi, yaprakKokMu } from '@/lib/katalog/sayfa/kategori-seviye'
 import { kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
@@ -14,9 +14,9 @@ import { turBulucuMetni, turMetniDilden, turSayfaMetni } from '@/lib/katalog/say
 import { turSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi-yukle'
 import { koleksiyonVerisi, konumYoluVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
 import { TUR_YUKLEYICILERI } from '@/lib/katalog/sayfa/tur-sayfasi-yukleyiciler'
-import { LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { sozluk } from '@/i18n'
 import { rotaAdresi } from '@/lib/rota'
+import { gruplariOku } from './grup-okuma'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 import { SayfaKabi } from './liste-bolumleri'
 import { YapisalVeri } from './yapisal-veri'
@@ -49,17 +49,6 @@ const doldur = (sablon: string, degerler: Record<string, string>): string =>
   Object.entries(degerler).reduce((metin, [ad, deger]) => metin.split(`{${ad}}`).join(deger), sablon)
 
 const dsDil = (dil: Dil): 'TR' | 'EN' => (dil === 'tr' ? 'TR' : 'EN')
-
-/** Ürünler kökünün grupları (ağaç ve "öteki türler" için): `agacVerisi` ile aynı önbellekli okumalar. */
-async function gruplariOku(dil: Dil): Promise<KokGrubu[]> {
-  const [agac, sayimlar, seriler, markalar] = await Promise.all([
-    LISTE_YUKLEYICILERI.kategoriAgaci(),
-    LISTE_YUKLEYICILERI.modelSayilari(),
-    MARKA_YUKLEYICILERI.seriler(),
-    MARKA_YUKLEYICILERI.markalar(),
-  ])
-  return kokGruplari(agac, dil, modelSayisiHaritasi(sayimlar), seriler, markalar)
-}
 
 export interface TurGovdesiGirdisi {
   dil: Dil
@@ -206,7 +195,8 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
       />
       {/* TR-21…29 (TSR-179): ürün türünde ağaç kayıtsız ziyaretçide AÇIK başlar (prototip `MobileTree yan` ilkDar vermez); grup sayfasıyla aynı kural (GR-20). */}
       {/* A6 (Tasarım 24 Aralık): SSS ile "Sırada ne var?" arası prototipte sayfa aralığı (--sayfa-ara); seri sayfasındaki gibi ağaç ve sıradaki adım tek sütunda. */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
+      {/* URN-410 (TSR-204): prototipte ağaç ile içerik sütunu satırı 4 px üst dolgulu; ağaç da başlıkla aynı y'de (1366: 228,8). Dolgu yalnız masaüstünde. */}
+      <div className="md:pt-bosluk-4" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
       <KategoriAgacli dil={dil} veri={agac} ilkDar={false} bolumAraligi="dar">
         <TurKapak ad={veri.ad} altSatir={altSatir} seriAlt={seriAlt} ozet={ozet} kapakFoto={veri.kapakFoto} dil={dsDil(dil)} metin={kapakMetin} />
         {veri.seriler.length === 0 ? null : (

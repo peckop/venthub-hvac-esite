@@ -54,7 +54,8 @@ export interface ListeEkGorunumu {
 }
 
 /** Ray bloğu düzenleyici: kalıbın ürettiği blok sırasını ekran değiştirir (ekler, çıkarır, yeniden sıralar). */
-export type SuzgecBlokDuzeni = (varsayilan: FilterRailBlok[]) => FilterRailBlok[]
+/** `baglam.sonucBos`: süzgeç/arama sonrası gösterilecek kayıt yok (ör. prototip Talepler: o durumda ray yalnız süzgeç blokları + İndir taşır). */
+export type SuzgecBlokDuzeni = (varsayilan: FilterRailBlok[], baglam: { sonucBos: boolean }) => FilterRailBlok[]
 
 export interface ListeEylemi {
   ad: string
@@ -184,6 +185,45 @@ export interface ListeOrtak<T> {
    */
   altDurum?: boolean
   /**
+   * Alt durum şeridinin görünümü (TSR-304): `serit` (varsayılan, Ürünler: tam genişlik, kart zemini, üst çizgi, yapışkan) ya da `yazi` (prototip Talepler: yalnız yazı, aynı satırda x=24, zemin ve çizgi yok, akışta).
+   * Prototip `desen="kuyruk"` durum satırı yazısıdır; Talepler çağıranı (Satış) `durumGorunumu="yazi"` verir.
+   */
+  durumGorunumu?: 'serit' | 'yazi'
+  /** Alt durum yazısı şeridin SAĞ kenarında (prototip Kullanıcılar: "4 etkin · 0 davet bekliyor" x1440 @1604); varsayılan false (solda). */
+  durumSagda?: boolean
+  /**
+   * Araç satırı → tablo dikey aralığı (TSR-304): `varsayilan` (20, Ürünler) ya da `dar` (16; prototip Talepler şablonu içerik aralığı `--bosluk-16`). Tablo → sayfalama aralığı değişmez (20).
+   * Talepler çağıranı (Satış) `aracAraligi="dar"` verir.
+   */
+  aracAraligi?: 'varsayilan' | 'dar'
+  /**
+   * Araç satırının yeri (TSR-304b): `ust-arac` (varsayılan, bugünkü; Ürünler, Talepler: satır ızgaranın ÜSTÜNDE, altında rail + tablo) ya da `rail-yanda` (prototip Kullanıcılar:
+   * araç satırı rail ile AYNI y'de, tablo sütununda, tablonun hemen üstünde; araç → tablo aralığı 0, `aracAraligi` anlamsız). Telefonda ve tablo dışı gövdede `ust-arac`.
+   */
+  panelYerlesimi?: 'ust-arac' | 'rail-yanda'
+  /** "Görünümü kaydet" düğmesi (varsayılan true; telefonda tek öğeli Diğer menüsü de buna bağlı). Kullanıcılar prototipinde yok: `false`. */
+  gorunumKaydet?: boolean
+  /** Telefonda "N kayıt" yazısı (varsayılan `goster`: araç çubuğunda ya da `durumYeri="baslik"` ile başlıkta). `yok`: hiçbir yere yazılmaz (prototip 375'te yok); masaüstü alt durum çubuğu etkilenmez. */
+  telefonSayi?: 'goster' | 'yok'
+  /** TSR-304d: "Sütunlar" düğmesi araç satırının SAĞ kenarında (`ListToolbar.sutunSagda`; prototip Kullanıcılar). Varsayılan false. */
+  sutunSagda?: boolean
+  /** TSR-304d: "Sütunlar" düğmesi telefonda da çizilir (prototip Kullanıcılar 375). Varsayılan false (Talepler'de telefonda yok). */
+  sutunTelefonda?: boolean
+  /** TSR-307: telefonda araç satırında ⋯ düğmesi arama kabından 16 px ayrılır, kap kalan genişliği doldurur (prototip Ürün ilişkileri 375: kap 293,5; Kullanıcılar ve Talepler'de bugünkü 300 ölçüsü kalır). Varsayılan false. */
+  telefonAraGenis?: boolean
+  /**
+   * TSR-307: `serit` görünümünde de şerit akışa yükseklik katmaz (prototip Ürün ilişkileri: şerit main dışında; akış aralığı 20 + şerit 32 − main alt dolgusu 40 = +12 px sayfa boyu farkı doğuyordu).
+   * `yazi` görünümü bunu zaten yapar. Varsayılan false.
+   */
+  durumYerTutmaz?: boolean
+  /**
+   * TSR-304d: alt durum şeridini liste çizmez, metin kabuğun durum çubuğuna (`DurumCubuguBaglam`, PanelShell `data-panel-durum-cubugu`: main dışında, ekran alt kenarında) yazılır
+   * (prototip Talepler ve Kullanıcılar). Kabuk yoksa (bağlam null) şerit eskisi gibi listede çizilir. `durumGorunumu="yazi"` ile birlikte kullanılmaz. Varsayılan false.
+   */
+  durumKabukta?: boolean
+  /** TSR-304d: süzgeç ya da arama açıkken boş durumda "Süzgeçleri temizle" eylemi eklenir (varsayılan true); false: `bosEylem` olduğu gibi kalır. */
+  bosTemizle?: boolean
+  /**
    * Süzgeç rayını (sol sütun) üreten blok listesini ekran düzenler (TSR-263, Satış isteği): kalıp önce kendi bloklarını üretir
    * (süzgeçler + gruplama/görünüm/indir), ekran bunları ekler, çıkarır ya da yeniden sıralar (ör. "Kayıtlı görünümler" bloğu).
    */
@@ -193,6 +233,20 @@ export interface ListeOrtak<T> {
    * (verilmezse tablo/kart gövdesi kalır).
    */
   ekGorunumler?: readonly ListeEkGorunumu[]
+  /**
+   * Araç satırının en sağı (TSR-304c yuva 2; prototip Teklifler `aracSag`: Grupla · Önizleme düğmeleri), Sütunlar düğmesinden sonra. Verilmezse hiçbir şey çizilmez. Telefonda çizilmez.
+   */
+  aracSag?: ReactNode
+  /**
+   * Tablonun SAĞINDA sabit panel (TSR-304c yuva 3; prototip Teklifler: iç genişlik >= 1008 ve tercih açıkken çizilen önizleme paneli). `DataTable.sagPanel`e geçer;
+   * yalnız tablo/kart gövdesinde (ek görünümde ve telefonda çizilmez). Koşulu (genişlik, tercih) çağıran verir: verilmezse çizilmez.
+   */
+  sagPanel?: ReactNode
+  /**
+   * Ek görünümün (Pano, Takvim) gövdesinin SOLUNDA süzgeç sütunu (TSR-304c yuva 7; prototip Teklifler: Pano da aynı sol paneli kullanır). `govdeYerine` gövdesi tablo
+   * gövdesiyle aynı ızgarada (`.vh-liste-yan`) sağ sütuna girer. Telefonda çizilmez. Verilmezse gövde tam genişlik (bugünkü).
+   */
+  ekGorunumSolPanel?: ReactNode
   /** Ek görünüm seçiliyken tablonun yerine çizilen gövde (`kip` = ek görünüm kimliği). */
   govdeYerine?: (kip: string) => ReactNode
 }

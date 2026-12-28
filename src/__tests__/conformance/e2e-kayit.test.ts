@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync,mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:http'
+import { createServer, type Server } from 'node:http'
 import { createRequire } from 'node:module'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -228,12 +228,18 @@ describe('INV-E2E-KAYIT-1 sayaç sinyalle ölen süreçte de kalır (CI ölçüm
   const istemci = (adres: string) =>
     `(async()=>{const h={apikey:'a',authorization:'Bearer a'};const r=await fetch('${adres}/rest/v1/p?x=1',{headers:h});await r.text();setInterval(()=>{},1000)})()`
 
-  async function sinyalleOldur(kip: string, dizin: string, beklenenToplam: number, port = 0) {
-    const sunucu = createServer((_q, s) => {
-      s.setHeader('content-type', 'application/json')
-      s.end('[{"id":1}]')
-    })
-    await new Promise<void>((coz) => sunucu.listen(port, '127.0.0.1', coz))
+  /**
+   * `acikSunucu` verilirse (aynı adres = aynı anahtar için) AYNI sunucu yeniden kullanılır ve kapatılmaz: portu kapatıp aynı portu yeniden dinlemek,
+   * arada başka süreç portu alınca EADDRINUSE ile 60 sn zaman aşımına düşüyordu (#4022 koşusu). Çağıran sunucuyu kendisi kapatır (`sunucu.close()`).
+   */
+  async function sinyalleOldur(kip: string, dizin: string, beklenenToplam: number, acikSunucu?: Server, acik = false) {
+    const sunucu =
+      acikSunucu ??
+      createServer((_q, s) => {
+        s.setHeader('content-type', 'application/json')
+        s.end('[{"id":1}]')
+      })
+    if (acikSunucu === undefined) await new Promise<void>((coz) => sunucu.listen(0, '127.0.0.1', coz))
     const gercekPort = (sunucu.address() as AddressInfo).port
     const adres = `http://127.0.0.1:${gercekPort}`
     const cocuk = spawn(process.execPath, [`--require=${betik}`, '-e', istemci(adres)], {
@@ -256,8 +262,8 @@ describe('INV-E2E-KAYIT-1 sayaç sinyalle ölen süreçte de kalır (CI ölçüm
     while (toplam() < beklenenToplam && Date.now() < bitis) await new Promise((r) => setTimeout(r, 50))
     cocuk.kill('SIGKILL') // exit olayı ateşlenmez
     await new Promise((r) => cocuk.once('exit', r))
-    sunucu.close()
-    return { sayacYolu, hata, port: gercekPort }
+    if (!acik) sunucu.close()
+    return { sayacYolu, hata, sunucu }
   }
 
   it('SIGKILL ile öldürülen kaydet kipi süreci sayaç bırakır ve yükleme satırını stderr yazar', async () => {
@@ -270,9 +276,13 @@ describe('INV-E2E-KAYIT-1 sayaç sinyalle ölen süreçte de kalır (CI ölçüm
 
   it('SIGKILL ile öldürülen oynat kipi süreci kayıttan sayısını bırakır', async () => {
     const dizin = path.join(yeniDizin(), 'e2e-kayit')
-    const ilk = await sinyalleOldur('kaydet', dizin, 2)
-    const { sayacYolu } = await sinyalleOldur('oynat', dizin, 1, ilk.port) // aynı adres = aynı anahtar
-    expect(JSON.parse(readFileSync(sayacYolu, 'utf8')).kayittan).toBe(1)
+    const ilk = await sinyalleOldur('kaydet', dizin, 2, undefined, true)
+    try {
+      const { sayacYolu } = await sinyalleOldur('oynat', dizin, 1, ilk.sunucu) // aynı sunucu = aynı adres = aynı anahtar (port yeniden dinlenmez)
+      expect(JSON.parse(readFileSync(sayacYolu, 'utf8')).kayittan).toBe(1)
+    } finally {
+      ilk.sunucu.close()
+    }
   }, 60_000)
 
   it('özet satırı süreç sayısını ve dizin doluluğunu (dosya, bayt) sayaçtan bağımsız verir', async () => {

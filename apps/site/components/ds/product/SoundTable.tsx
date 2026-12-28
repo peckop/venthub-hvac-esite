@@ -66,7 +66,7 @@ export function SoundTable({ modeller = [], olcek = { min: 20, max: 60 }, kip = 
           <div aria-hidden="true" style={{ ...izgara, padding: '0 var(--bosluk-18) var(--bosluk-4) var(--bosluk-10)' }}>
             <span></span>
             <div style={{ position: 'relative', height: 'var(--bosluk-18)' }}>
-              {tikler.map((v, i) => <span key={v} style={{ position: 'absolute', left: X(v), bottom: 0, transform: 'translateX(-50%)', fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{i === tikler.length - 1 ? v + ' dB(A)' : v}</span>)}
+              {tikler.map((v, i) => <span key={v} style={{ position: 'absolute', left: X(v), bottom: 0, transform: i === tikler.length - 1 ? 'translateX(-100%)' /* URN-422 (23): "60 dB(A)" ölçek sağ kenarında biter, kart kenarına taşmaz */ : 'translateX(-50%)', fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{i === tikler.length - 1 ? v + '\u00a0dB(A)' : v}</span>)}
             </div>
           </div>
           {/* Ses ölçeği (Recep 10-27 · mobil dil 11b): dB'nin günlük karşılığı; ölçek dışında kalan çizilmez. */}

@@ -696,6 +696,35 @@ describe('SeriGovdesi', () => {
     expect(oteki.textContent).toContain('8 model')
   })
 
+  it('URN-410 B: türde öteki seri yoksa "Sırada ne var?" grubun öteki türlerini "<Grup> grubundaki öteki türler" başlığıyla verir (prototip katalog.js sonraki(seri): ss.length ? ss : tl); öteki tür de yoksa başlık öteki seriler kalır, tür satırı çizilmez', () => {
+    const tur = { ad: 'Kanal Isıtıcıları', href: '/tr/urunler/kanal-isiticilari', seriSayisi: 1, otekiler: [] }
+    const turler = [{ slug: 'su', ad: 'Sulu Isıtıcılar', href: '/tr/urunler/sulu', modelSayisi: 12, seriler: [] }, { slug: 'el', ad: 'Elektrikli', href: '/tr/urunler/elektrikli', modelSayisi: 1, seriler: [] }]
+    render(
+      <OlcuBaglam.Provider value={false}>
+        <SeriGovdesi dil="tr" veri={{ ...VERI, tur }} grupOtekiTurleri={{ grup: 'Isıtma', turler }} />
+      </OlcuBaglam.Provider>,
+    )
+    expect(screen.getByText('Isıtma grubundaki öteki türler')).toBeTruthy()
+    const su = screen.getByRole('button', { name: /Sulu Isıtıcılar/ })
+    expect(su.textContent).toContain('12 model')
+    fireEvent.click(su)
+    expect(itme.push).toHaveBeenLastCalledWith('/tr/urunler/sulu')
+    expect(screen.queryByText(/Kanal Isıtıcıları: öteki seriler/)).toBeNull()
+    cleanup()
+    // Öteki seri varken tür satırı çizilmez (grup verilse bile): seri satırı kazanır.
+    render(
+      <OlcuBaglam.Provider value={false}>
+        <SeriGovdesi dil="tr" veri={VERI} grupOtekiTurleri={{ grup: 'Isıtma', turler }} />
+      </OlcuBaglam.Provider>,
+    )
+    expect(screen.queryByText(/grubundaki öteki türler/)).toBeNull()
+    expect(screen.getByRole('button', { name: /CA ES/ })).toBeTruthy()
+    cleanup()
+    // Grup yok (tür hiçbir grupta değil): tür satırı çizilmez.
+    ciz(false, { ...VERI, tur })
+    expect(screen.queryByText(/grubundaki öteki türler/)).toBeNull()
+  })
+
   it('Ölçüler bölümü olcu verisi varken çizim ve harf tablosunu çizer, yokken hiç çizilmez', () => {
     ciz()
     expect(document.querySelector('#k-olculer')).toBeNull()

@@ -126,6 +126,7 @@ export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) 
             modeller={g.modeller}
             sutunlar={sutunlar}
             turAdlari={g.turAdlari}
+            turKodlari={Object.fromEntries(g.turler.map((t) => [t.id, t.kod]))}
             turBasligi={s['ds.urun-turu']}
             markaBasligi={s['tx.e_marka']}
             metin={modelMetni}

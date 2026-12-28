@@ -59,7 +59,7 @@ describe('OneriBolumu (TK-14)', () => {
     await waitFor(() => expect(container.querySelector('[data-teklif-oneri]')).not.toBeNull(), { timeout: 3000 })
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/urun-bulucu?lang=tr')
-    const metin = container.textContent ?? ''
+    const metin = (container.textContent ?? '').replace(/\u00a0/g, ' ') /* URN-422: ad sonu bölünmez boşlukla bağlı */
     expect(metin).toContain('Değerlerinize uygun modeller')
     expect(metin.indexOf('Model P2')).toBeGreaterThan(-1)
     expect(metin.indexOf('Model P2')).toBeLessThan(metin.indexOf('Model P1'))

@@ -50,8 +50,30 @@ describe('başlık araması', () => {
 
   it('telefonda görünen geniş kutunun erişilebilir adı ekranda yazan metindir (axe label-content-name-mismatch)', () => {
     render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" mobil genisKutu />)
-    const kutu = screen.getByRole('button', { name: TEMEL.metin['tx.aramaIpucu'] })
+    /* URN-422 (6): telefonda kısa yer tutucu (`ds.arama-ph-kisa`); yoksa uzun metin */
+    const kutu = screen.getByRole('button', { name: TEMEL.metin['ds.arama-ph-kisa'] ?? TEMEL.metin['tx.aramaIpucu'] })
     expect(kutu.getAttribute('aria-label')).toBeNull()
+  })
+
+  it('URN-422 (6): ana sayfada telefon arama kutusunun kısa yer tutucusu iki dilde en çok 18 karakter (375 px kutuda ~140 px yazı alanı; 20 karakter 150 px, üç nokta ile kesiliyordu)', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const kisa = bantAyariDilden(dil).metin['ds.arama-ph-kisa'] ?? ''
+      expect(kisa.length, `${dil}: "${kisa}"`).toBeGreaterThan(0)
+      expect(kisa.length, `${dil}: "${kisa}"`).toBeLessThanOrEqual(18)
+    }
+  })
+
+  it('URN-422: telefon arama kutusunda dönen kısa örnekler iki dilde en çok 18 karakter; masaüstü uzun "Örn. …" hâli korur', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const metin = bantAyariDilden(dil).metin
+      for (const n of [1, 2, 3]) {
+        const kisa = metin[`ds.arama-ornek-kisa-${n}`] ?? ''
+        expect(kisa.length, `${dil} kısa-${n}: "${kisa}"`).toBeGreaterThan(0)
+        expect(kisa.length, `${dil} kısa-${n}: "${kisa}"`).toBeLessThanOrEqual(18)
+        expect(metin[`ds.arama-ornek-${n}`], `${dil} uzun-${n}`).not.toBe(kisa)
+      }
+    }
+    expect(bantAyariDilden('tr').metin['ds.arama-ornek-1']).toMatch(/^Örn\./)
   })
 
   it('Enter sorguyla arama sayfasına gider; boş sorgu gitmez', () => {

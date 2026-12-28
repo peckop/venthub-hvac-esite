@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { hesapMetniDilden } from '@/components/hesap/dilden-metin'
 import { HesapSayfasi } from '@/components/hesap/hesap-sayfasi'
@@ -13,9 +14,10 @@ import { profilAdiniOku } from '@/lib/hesap/profil'
 import { siparisleriListele } from '@/lib/hesap/siparis'
 import { talepleriListele } from '@/lib/hesap/talepler'
 import { yonetimPaneliGorunurMu } from '@/lib/hesap/yonetim-paneli'
-import { kartMetniDilden } from '@/lib/katalog/sayfa/metin'
+import { urunKartiMetniDilden } from '@/lib/katalog/sayfa/anasayfa-metin'
 import { oturumKullanicisi } from '@/lib/hesap/ortak'
 import { rotaAdresi } from '@/lib/rota'
+import { GECICI_YENILEME_BASLIGI, yenidenDenemeAdresi } from '@/lib/yetki/gecici-yenileme'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import {
   adresKaydetEylemi,
@@ -80,6 +82,10 @@ export default async function HesapRotasi({
   const girisAdresi = rotaAdresi('sabit', 'giris', lang)
   const hesapAdresi = rotaAdresi('sabit', 'hesap', lang)
   if (oturum.tur === 'hata' && oturum.kod === 'oturum_yok' && cikis === undefined && girisAdresi !== null && hesapAdresi !== null) {
+    // ALT-292: proxy oturum yenilemesi geçici başarısız olup çerezi bu istekten düşürdüyse "çıkış yapmışsın" gibi girişe atma; aynı adrese BİR KEZ yeniden yönlen
+    // (`lib/yetki/gecici-yenileme.ts`: ikinci turda `yd` var, eski davranış sürer, döngü yok). Veri okunmaz, yetki verilmez.
+    const yeniden = yenidenDenemeAdresi((await headers()).get(GECICI_YENILEME_BASLIGI))
+    if (yeniden !== null) redirect(yeniden)
     redirect(`${girisAdresi}?next=${encodeURIComponent(hesapAdresi)}`)
   }
   const sekmeKodu = sekmeCoz(sekme)
@@ -112,7 +118,7 @@ export default async function HesapRotasi({
       izinler={izinler}
       yonetimHref={yonetimYetkisi ? yonetimAdresi : null}
       cikisDurumu={cikisDurumuCoz(cikis)}
-      kartMetni={kartMetniDilden(lang)}
+      kartMetni={urunKartiMetniDilden(lang)}
       girisHref={rotaAdresi('sabit', 'giris', lang)}
       hesapHref={rotaAdresi('sabit', 'hesap', lang)}
       // Çıkış (HT-4): POST `/auth/signout` (Altyapı ucu) dilsiz kök yoldur, dil öneki EKLENMEZ; `dil` sorgusu uca hangi dile döneceğini söyler

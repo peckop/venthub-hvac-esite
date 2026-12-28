@@ -23,7 +23,7 @@ const kok = path.dirname(fileURLToPath(import.meta.url))
 const TIP_DOSYASI = path.resolve(kok, '../../../../src/types/database.types.ts')
 
 /** Süzgeci ZORUNLU dizinler (köke göre `lib/panel/<dizin>`). */
-const KAPSAM: readonly string[] = ['iadeler', 'site-siparisleri', 'kuponlar', 'uyeler', 'kullanicilar', 'gorseller', 'olcu-birimleri', 'urun-iliskileri', 'ayar', 'menuler', 'sayfalar', 'fiyatlar', 'markalar', 'teknik-alanlar', 'urunler', 'katalog-icerigi', 'yazilar', 'site-seo', 'satis-talep']
+const KAPSAM: readonly string[] = ['iadeler', 'site-siparisleri', 'kuponlar', 'uyeler', 'kullanicilar', 'gorseller', 'ortak-listeler', 'urun-iliskileri', 'ayar', 'menuler', 'sayfalar', 'fiyatlar', 'markalar', 'teknik-alanlar', 'urunler', 'katalog-icerigi', 'yazilar', 'site-seo', 'satis-talep']
 
 /**
  * Bilinen AÇIK dizinler: şu an BOŞ (bütün okuma dizinleri süzgeçli; URN-397 #3856 son üçünü KAPSAM'a getirdi). Yeni bir okuma dizini süzgeçsiz

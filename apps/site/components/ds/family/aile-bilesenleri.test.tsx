@@ -48,6 +48,16 @@ describe('SeriesArticle', () => {
     expect((container.querySelector('[data-al-foto]') as HTMLElement).style.transform).toBe('none')
   })
 
+  it('URN-422 (10, 17): değer ile birim bölünmez boşlukla bağlı; telefonda üç sayı içerik genişliğine göre sütunlanır (eşit üçte bir birimi tek başına bırakıyordu)', () => {
+    const { container, rerender } = render(<SeriesArticle ad="Lineo" sayilar={SAYILAR} mobil />)
+    const degerler = Array.from(container.querySelectorAll('b')).map((b) => b.textContent)
+    expect(degerler).toEqual(['260–2.890\u00a0m³/h', '526\u00a0Pa', '25,0\u00a0dB(A)'])
+    const izgara = container.querySelector('b')!.parentElement!.parentElement as HTMLElement
+    expect(izgara.style.gridTemplateColumns).toBe('repeat(3, auto)')
+    rerender(<SeriesArticle ad="Lineo" sayilar={SAYILAR} mobil={false} />)
+    expect((container.querySelector('b')!.parentElement!.parentElement as HTMLElement).style.gridTemplateColumns).toBe('repeat(3, minmax(0, 1fr))')
+  })
+
   it('axe: ihlal yok', async () => {
     const { container } = render(<SeriesArticle ad="Lineo" no="01" ozet="Kısa." sayilar={SAYILAR} incele={{ etiket: 'İncele', href: '/a' }} mobil={false} />)
     expect((await axe(container)).violations).toEqual([])
@@ -56,6 +66,18 @@ describe('SeriesArticle', () => {
 
 describe('SoundCompare', () => {
   const KART = (b: string) => ({ baslik: b, satirlar: [{ ad: 'Lineo', deger: '37,9 dB(A)', oran: 0.47 }, { ad: 'Lineo Quiet', deger: '25,0 dB(A)', oran: 0.31, enSessiz: true }] })
+
+  it('OPS-965: kartın bütün satırları TEK ızgarada (satır display: contents), değer sütunu max-content; farklı uzunlukta iki değer aynı sütunu paylaşır', () => {
+    const kart = { baslik: 'Ø100', satirlar: [{ ad: 'A', deger: '9,8 dB(A)', oran: 0.2 }, { ad: 'B', deger: '39,4 dB(A)', oran: 0.5 }] }
+    const { container } = render(<SoundCompare kartlar={[kart]} />)
+    const izgaralar = container.querySelectorAll('[data-al-sesfark-izgara]')
+    expect(izgaralar.length).toBe(1)
+    expect((izgaralar[0] as HTMLElement).style.gridTemplateColumns).toBe('var(--kolon-mini) minmax(0, 1fr) max-content')
+    const satirlar = Array.from(izgaralar[0]!.querySelectorAll('[data-al-sesfark-satir]')) as HTMLElement[]
+    expect(satirlar).toHaveLength(2)
+    for (const s of satirlar) expect(s.style.display).toBe('contents')
+    expect(satirlar.map((s) => s.querySelector('b')?.textContent)).toEqual(['9,8 dB(A)', '39,4 dB(A)'])
+  })
 
   it('en çok iki kart; çubuk adı ve değeri erişilebilir etiketle gelir', () => {
     const { container } = render(<SoundCompare kartlar={[KART('Ø100 · 3 m, serbest alan'), KART('Ø125 · 3 m, serbest alan'), KART('Ø150 · 3 m, serbest alan')]} />)

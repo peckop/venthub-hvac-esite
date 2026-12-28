@@ -28,7 +28,6 @@ export function IadelerGovdesi({ supabase, lang, suzgec, eylem, taban = PANEL_KO
   const metin = iadeMetniDilden(lang)
   return (
     <ListeSayfasi
-      depoKapsami={null}
       // Ana sayfa kırıntısı (masaüstü) ve telefon geri oku: ortak kalıp `kirinti` yuvası (ALT-476; Ürünler ve Talepler ile aynı bağlama).
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={metin['pn.site-iadeler']} alt={metin['sy.alt-iade']}

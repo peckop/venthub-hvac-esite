@@ -52,6 +52,16 @@ export interface ListToolbarProps {
   sutunDugme?: boolean
   /** 11-30 d-9: panel; görünüm sekmeleri araç çubuğunda çizilmez (süzgeç sütununun ilk bloğu: FilterRail). Kayıtlı görünüm deposu: ListToolbar.gorunumKayit. */
   gorunumYanda?: boolean
+  /** TSR-304b: panel kipinde "Görünümü kaydet" düğmesi (ve telefondaki tek öğeli Diğer menüsü) çizilsin mi; varsayılan true. Kullanıcılar prototipinde yok. */
+  gorunumKaydet?: boolean
+  /** TSR-304c yuva 2 (prototip Teklifler `aracSag`: Grupla · Önizleme): araç satırının en sağında, Sütunlar düğmesinden sonra çizilen öğe. Telefonda çizilmez. Verilmezse hiçbir şey çizilmez. */
+  sag?: React.ReactNode
+  /** TSR-304d: "Sütunlar" düğmesi yeni görünümde (G2) de satırın SAĞ kenarına yaslanır (prototip Kullanıcılar: yalnız Sütunlar var ve sağda). Varsayılan false (bugünkü yerleşim). */
+  sutunSagda?: boolean
+  /** TSR-304d: "Sütunlar" düğmesi yeni görünümde (G2) telefonda da çizilir (prototip Kullanıcılar 375: liste başında 44 px düğme; Talepler'de yok). Varsayılan false. */
+  sutunTelefonda?: boolean
+  /** TSR-307: telefonda ⋯ düğmesi sağa itilmez, arama kabından 16 px (gap 8 + 8) ayrılır ve arama kabı kalan genişliği doldurur (prototip Ürün ilişkileri 375: kap 293,5, aralık 16). Varsayılan false (bugünkü: kap 300'e kadar, aralık ≈ 10). */
+  telefonAraGenis?: boolean
   /** panel (liste kalıbı, TSR-263): süzgeç düğmelerinden sonra, "Görünümü kaydet" düğmesinden ÖNCE araç çubuğuna konan öğe (prototip: Tablo · Kart anahtarı bu satırdadır). Telefonda çizilmez. */
   aracSonu?: React.ReactNode
   /** Görünen model sayısı. */
@@ -181,7 +191,7 @@ function AramaKutu({ arama, T, kutuStil }: { arama: AramaKutuOz; T: Cevir; kutuS
   )
 }
 
-function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler, gorunumYanda = false, aracSonu, sayiMetin, sutunDugme = false, metin, yeniGorunum, style }: ListToolbarProps) {
+function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler, gorunumYanda = false, gorunumKaydet = true, sag, sutunSagda = false, sutunTelefonda = false, telefonAraGenis = false, aracSonu, sayiMetin, sutunDugme = false, metin, yeniGorunum, style }: ListToolbarProps) {
   const OLM = React.useContext(OlcuBaglam) /* 11-30 OPS (B5): kabuk mobil (önizlemedeki mobil düğmesi) pencere genişliğinden önce gelir */
   const dar = React.useSyncExternalStore(boyutAbone, darOku, kapali), genis = React.useSyncExternalStore(boyutAbone, genisOku, kapali)
   const TEL = OLM || dar /* 11-30 OPS: telefonda tablo kart; Sütunlar işe yaramaz, Görünümü kaydet ⋯ içinde */
@@ -231,9 +241,9 @@ function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler,
           {hazirVar ? <div role="tablist" ref={etkineKaydir} style={sekmeKutusu}>{hazir}{sayiYazi}</div> : null}
           {kay.length ? <div role="group" ref={etkineKaydir} style={sekmeKutusu}>{kayitli}{hazirVar ? null : sayiYazi}</div> : null}
         </>
-        : <div role="group" ref={etkineKaydir} style={sekmeKutusu}>{hazir}{kayitli}{yeni != null ? adKutusu({ flex: 'none', width: '160px' }) : kaydetDugmesi('auto')}</div>) : null}
+        : <div role="group" ref={etkineKaydir} style={sekmeKutusu}>{hazir}{kayitli}{yeni != null ? adKutusu({ flex: 'none', width: '160px' }) : gorunumKaydet ? kaydetDugmesi('auto') : null}</div>) : null}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)', ...(G2 ? { flex: '1 1 0', minWidth: 'min(100%, var(--kolon-genis))' } : null), ...(G2 && TEL && liste.length <= 2 && !(sayiMetin && !sutunlu) ? { flexWrap: 'nowrap' } : null) /* 11-30 c-4: sayı yazısı aynı satırdaysa satır kırılır, süzgeç kısalmaz; c-2: telefonda ⋯ arama satırında kalır */ }}>
-        {arama ? <AramaKutu arama={arama} T={T} kutuStil={{ flex: G2 && TEL ? '1 1 var(--kolon-mini)' : '1 1 var(--kolon-dar)', ...(G2 && TEL ? { minWidth: 'calc(var(--hedef-min) * 2)' } : null), maxWidth: 'var(--kolon-kart)' /* 11-30 OPS */, display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-12)', boxSizing: 'border-box', border: 'var(--cizgi-ince) solid hsl(var(--border-input, var(--border-control)))', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-card))' }} /> : null}
+        {arama ? <AramaKutu arama={arama} T={T} kutuStil={{ flex: G2 && TEL ? '1 1 var(--kolon-mini)' : G2 ? '1 1 var(--kolon-kutu)' : '1 1 var(--kolon-dar)' /* TSR-304: yeni görünümde arama kabı taban 160 (prototip Ürünler label flex 1/1/160; 240 tabanı 1366'da sağ grubu sığdırmayıp Sütunlar'ı ikinci satıra sarıyordu, tablo +44) */, ...(G2 && TEL ? { minWidth: 'calc(var(--hedef-min) * 2)' } : null), maxWidth: 'var(--kolon-kart)' /* 11-30 OPS */, display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-12)', boxSizing: 'border-box', border: 'var(--cizgi-ince) solid hsl(var(--border-input, var(--border-control)))', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-card))' }} /> : null}
         {liste.map((s, i) => { const b = bos(s); return (
           <span key={s.baslik || i} style={{ display: 'inline-flex', ...(G2 && TEL ? { minWidth: 'calc(var(--hedef-min) * 1.5)', flex: '0 1 auto' } : null) /* 11-30 c-3: süzgeç düğmesi 0'a inmez */ }}>
             <button type="button" aria-haspopup="menu" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMen(men && men.i === i ? null : { i, x: r.left, y: r.bottom + 4 }) }} style={{ ...btn, borderColor: b ? 'hsl(var(--border-input, var(--border-control)))' : 'hsl(var(--primary-navy))', color: b ? 'hsl(var(--text-strong))' : 'hsl(var(--primary-navy))', borderRadius: b ? btn.borderRadius : 'var(--radius-dugme) 0 0 var(--radius-dugme)', ...(G2 && TEL ? { minWidth: 0 } : null) }}><span style={G2 && TEL ? { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } : undefined}>{b ? s.baslik : s.baslik + ': ' + adi(s)}</span><span aria-hidden="true" style={{ fontSize: 'var(--size-caption)', lineHeight: 1 }}>▾</span></button>
@@ -243,12 +253,13 @@ function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler,
           ? <AralikMenu s={liste[men.i]!} x={men.x} y={men.y} onKapat={() => setMen(null)} />
           : <RowMenu acik eylemler={(liste[men.i]!.secenekler || []).map((o) => ({ ad: (o.deger === liste[men.i]!.secili ? '✓ ' : '') + o.ad, onClick: () => { liste[men.i]!.onSec?.(o.deger); setMen(null) } }))} konum={{ x: men.x, y: men.y }} onKapat={() => setMen(null)} etiket={liste[men.i]!.baslik} />) : null}
         {sutunlu || !sayiMetin ? null : <span style={{ marginLeft: 'auto', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{sayiMetin}</span>}
-        {G2 && TEL && yeni == null ? <button type="button" aria-haspopup="menu" aria-label={T('lt.diger', 'Diğer')} data-lt-diger="" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTelMen(telMen ? null : { x: Math.max(8, r.right - 220), y: r.bottom + 4 }) }} style={{ ...btn, marginLeft: 'auto', padding: '0 var(--bosluk-10)', border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))' }}>{'⋯'}</button> : null}
+        {G2 && TEL && yeni == null && gorunumKaydet ? <button type="button" aria-haspopup="menu" aria-label={T('lt.diger', 'Diğer')} data-lt-diger="" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTelMen(telMen ? null : { x: Math.max(8, r.right - 220), y: r.bottom + 4 }) }} style={{ ...btn, marginLeft: telefonAraGenis ? 'var(--bosluk-8)' : 'auto', padding: '0 var(--bosluk-10)', border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))' }}>{'⋯'}</button> : null}
         {telMen ? <RowMenu acik eylemler={[{ ad: T('lt.gorunum-kaydet', '+ Görünümü kaydet'), onClick: () => { setTelMen(null); setYeni('') } }]} konum={telMen} onKapat={() => setTelMen(null)} etiket={T('lt.diger', 'Diğer')} /> : null}
         {(G2 || gorunumYanda) && yeni != null && (TEL || !G2) ? adKutusu({ flex: '1 1 100%' }) /* f-33: görünümler süzgeç sütunundayken ad kutusu düğmenin yerinde açılır */ : null}
         {!TEL && aracSonu != null ? aracSonu : null}
-        {G2 && !TEL ? (yeni != null ? adKutusu({ flex: 'none', width: '160px' }) : kaydetDugmesi('auto')) : null /* 11-30 OPS (görsel 16): Görünümü kaydet sağda, Sütunlar'ın yanında; prototip: ikisi araç çubuğunun sağ kenarına yaslı (TSR-298, 1604) */}
-        {sutunDugme && !(G2 && TEL) ? <button type="button" aria-haspopup="dialog" data-lt-sutun="" onClick={(e) => { const r0 = e.currentTarget.getBoundingClientRect(); window.dispatchEvent(new CustomEvent('vh-sutun-ac', { detail: { x: r0.right - 260, y: r0.bottom + 4 } })) }} style={{ ...btn, marginLeft: DC && !G2 ? 'auto' : undefined, border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))' }}>{'⚙ ' + T('dt.sutunlar', 'Sütunlar')}</button> : null /* 11-30 OPS: düğme araç çubuğunda, tabloya olayla açtırır (DataTable sutunDisarda) */}
+        {G2 && !TEL ? (yeni != null ? adKutusu({ flex: 'none', width: '160px' }) : gorunumKaydet ? kaydetDugmesi('auto') : null) : null /* 11-30 OPS (görsel 16): Görünümü kaydet sağda, Sütunlar'ın yanında; prototip: ikisi araç çubuğunun sağ kenarına yaslı (TSR-298, 1604) */}
+        {sutunDugme && (!(G2 && TEL) || sutunTelefonda) ? <button type="button" aria-haspopup="dialog" data-lt-sutun="" onClick={(e) => { const r0 = e.currentTarget.getBoundingClientRect(); window.dispatchEvent(new CustomEvent('vh-sutun-ac', { detail: { x: r0.right - 260, y: r0.bottom + 4 } })) }} style={{ ...btn, marginLeft: (DC && !G2) || (sutunSagda && !(G2 && !TEL && yeni == null && gorunumKaydet)) ? 'auto' : undefined /* TSR-304d: Görünümü kaydet düğmesi sağa yaslıysa (kaydetDugmesi('auto')) Sütunlar ona bitişik kalır; ikisi birden auto alırsa kaydet düğmesi ortada kalıyordu */, border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))' }}>{'⚙ ' + T('dt.sutunlar', 'Sütunlar')}</button> : null /* 11-30 OPS: düğme araç çubuğunda, tabloya olayla açtırır (DataTable sutunDisarda) */}
+        {!TEL && sag != null ? sag : null}
       </div>
     </div>
   )

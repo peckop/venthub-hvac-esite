@@ -267,6 +267,8 @@ describe('katalog servis kaynakları', () => {
     // STS-103: model +1 (teklifModundakiSkular, sepetin teklif kümesi; aynı durum süzgeci) = 55.
     // URN-397: kategoriAgaci ve tumAileler'in isteğe bağlı kiracı dalı (panel okuması): kategori +1, aile +1 = 57.
     // ALT-460: aile +2 (aileAgirGetir: tek serinin ağır alanları; tumAileAgirlari: derleme anlık görüntüsünün ağır okuması) = 59.
-    expect(zincir).toBe(59)
+    // ALT-460 madde 5: model galerisi +1 (topluModelGorselleri: verilen modellerin galerisi tek `in(model_id)` okumasıyla) = 60.
+    // ALT-460 madde 5 (ikinci PR): model +1 (topluAileModelleri: serilerin modelleri ve sıraları tek `in(aile_id)` okumasıyla) = 61.
+    expect(zincir).toBe(61)
   })
 })

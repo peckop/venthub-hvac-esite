@@ -11,6 +11,7 @@ import type {
   KatalogModelOzet,
   KatalogUstAile,
 } from '@/lib/services/katalog/tipler'
+import { galerileriOku } from './galeri-oku'
 import { modelListeAdlari } from './marka-on-eki'
 import { aileMetni, katalogDosyasiAdi, seriKaydiKatalogModu, type AileIcerik } from './aile-icerik'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
@@ -65,6 +66,8 @@ export interface SeriYukleyicileri {
   fotografliModeller(): Promise<readonly string[]>
   seriGorselYollari(): Promise<readonly { model_id: string; yol: string }[]>
   modelGorselleri(modelId: string): Promise<readonly KatalogModelGorsel[]>
+  /** ALT-460: modellerin galerileri TEK toplu okumayla (tanımlıysa `modelGorselleri` model başına çağrılmaz; bkz. `galeri-oku.ts`). */
+  modelGalerileri?(modelIdleri: readonly string[]): Promise<ReadonlyMap<string, readonly KatalogModelGorsel[]>>
   /**
    * Serinin modellerinin Lp dolu kademeleri, TEK toplu okuma (ses değerleri için; seri başına en çok bir kademe okuması, model başına değil).
    * Okunamazsa hata fırlatılır; kademesi olmayan model için satır yoktur.
@@ -228,6 +231,8 @@ export interface SeriSayfasi {
   ustIcerikVar?: true
   /** `ozet`in sayısal hâli (üst aile kapağı alt serilerin sayılarını birleştirir); okuyucu her zaman yazar, fixture'larda yok olabilir. */
   ozetSayi?: SeriOzetiSayi
+  /** Çap, debi ve ses için tüm modellerin alt-üst aralığı (aile "arasındaki fark" tablosu); okuyucu her zaman yazar, fixture'larda yok olabilir. */
+  aralik?: SeriOlcuAraligi
   /** 3 hızlı ses tablosu satırları; tablo yalnız en az bir modelde ≥2 hız değeri varsa çizilir (`sesTablosuVar`), yoksa bölüm yer tutucudur. */
   ses: SeriSesModeli[]
   sesTablosuVar: boolean
@@ -327,6 +332,27 @@ export function seriOzetiSayi(modeller: ReadonlyArray<{ olcu: { debi: number | n
     debi: en(sayilar('debi'), Math.max),
     basinc: en(sayilar('basinc'), Math.max),
   }
+}
+
+/** Bir ölçünün serinin TÜM modelleri üzerindeki en düşük ve en yüksek değeri (aile "arasındaki fark" tablosu; prototip `Aile.dc.html:113` `rg`). */
+export interface OlcuAraligi {
+  alt: number
+  ust: number
+}
+
+/** Aile "arasındaki fark" satırlarının sayısal aralıkları; hiçbir modelde değeri olmayan ölçü `null`. Kapak sayaçlarıyla AYNI model ölçülerinden gelir. */
+export interface SeriOlcuAraligi {
+  cap: OlcuAraligi | null
+  debi: OlcuAraligi | null
+  ses: OlcuAraligi | null
+}
+
+export function seriOlcuAraligi(modeller: ReadonlyArray<{ olcu: { debi: number | null; ses: number | null; cap: number | null } }>): SeriOlcuAraligi {
+  const aralik = (k: 'debi' | 'ses' | 'cap'): OlcuAraligi | null => {
+    const d = modeller.flatMap((m) => (m.olcu[k] === null ? [] : [m.olcu[k]]))
+    return d.length === 0 ? null : { alt: Math.min(...d), ust: Math.max(...d) }
+  }
+  return { cap: aralik('cap'), debi: aralik('debi'), ses: aralik('ses') }
 }
 
 /** Sayısal özetten hazır yazılmış değerler (SR-24…27 biçimi). */
@@ -576,9 +602,7 @@ export async function seriSayfasi(
 
   const kapak = TEMIZ_BOS(aile.kapak_gorsel_yol) ?? null
   const fotoluKume = new Set(fotolu)
-  const galeriler = new Map<string, readonly KatalogModelGorsel[]>(
-    await Promise.all(modeller.filter((m) => fotoluKume.has(m.id)).map(async (m): Promise<[string, readonly KatalogModelGorsel[]]> => [m.id, await y.modelGorselleri(m.id)])),
-  )
+  const galeriler = await galerileriOku(y, modeller.filter((m) => fotoluKume.has(m.id)))
   const modelIdleri = new Set(modeller.map((m) => m.id))
   const seriYollari = new Map<string, string[]>()
   for (const g of seriGorselleri) if (modelIdleri.has(g.model_id)) seriYollari.set(g.model_id, [...(seriYollari.get(g.model_id) ?? []), g.yol])
@@ -650,6 +674,7 @@ export async function seriSayfasi(
     suzgecler: seriSuzgecleri(sirali, etiket),
     ozet: seriOzeti(cifter.map((c) => ({ olcu: c.olcu })), dil),
     ozetSayi: seriOzetiSayi(cifter.map((c) => ({ olcu: c.olcu }))),
+    aralik: seriOlcuAraligi(cifter.map((c) => ({ olcu: c.olcu }))),
     ses,
     sesTablosuVar: seriSesGruplari(ses).length > 0,
     egri:

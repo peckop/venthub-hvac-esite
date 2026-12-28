@@ -1,0 +1,579 @@
+{
+ "paket": "ktl380-quadro-medio-super-cizim",
+ "onay_no": "972",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-380: Vort Quadro (vortice-vort-quadro) ölçü çizimi. Katalog 186926 s.85 sayfasında iki çizim var: üstte MICRO 80/100, altta MEDIO/SUPER. Canlıda yalnız üstteki Micro çizimi vardı ve 11 modelin hepsine bağlıydı; MEDIO ve SUPER modellerinde M, N, O harfleri çizimde yoktu, D ve E gibi harfler de başka yeri gösteriyordu. Alttaki MEDIO/SUPER çizimi sayfadan çıkarılıp yeni görsel olarak eklenir (vort-quadro-medio-super-s85.png, R2 yüklemesini OPS koşar), VRT-11944, 11946, 11975 (MEDIO) ve 11952, 11954, 11989 (SUPER) modellerine bağlanır; üstteki çizim VRT-11638, 11648, 11936, 11940, 11945 Micro modellerine bağlanır. Yeni çizimin harf yerleri görselden ölçüldü (13 harf; T bu çizimde yok). Ölçü değerleri değişmez. Canlı kolon beklenen_eski ile birebir aynı değilse hiçbir şey yazılmaz.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/ktl380/vort-quadro-medio-super-s85.png",
+   "sha256": "3548dcfa01694a31bf358e7a98716064062c07cbd71d7f1ed85aa3cd1fde5773"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.olcu_cizimi": {
+   "tur": "nesne"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.olcu_cizimi": 1
+ },
+ "beklenen_hedef": 1,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-quadro",
+   "hucre": "olcu_cizimi",
+   "beklenen_eski": {
+    "harf": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E",
+     "F",
+     "G",
+     "H",
+     "I",
+     "L",
+     "T",
+     "M",
+     "N",
+     "O"
+    ],
+    "olcu": {
+     "VRT-11638": {
+      "A": 239,
+      "B": 195,
+      "C": 197,
+      "D": 85,
+      "E": 74,
+      "F": 64,
+      "G": 60,
+      "H": 97,
+      "I": 100,
+      "L": 20,
+      "T": 117
+     },
+     "VRT-11648": {
+      "A": 239,
+      "B": 195,
+      "C": 197,
+      "D": 85,
+      "E": 74,
+      "F": 64,
+      "G": 60,
+      "H": 97,
+      "I": 100,
+      "L": 20,
+      "T": 117
+     },
+     "VRT-11936": {
+      "A": 239,
+      "B": 195,
+      "C": 197,
+      "D": 85,
+      "E": 74,
+      "F": 64,
+      "G": 60,
+      "H": 97,
+      "I": 100,
+      "L": 20,
+      "T": 117
+     },
+     "VRT-11940": {
+      "A": 239,
+      "B": 195,
+      "C": 197,
+      "D": 85,
+      "E": 74,
+      "F": 64,
+      "G": 60,
+      "H": 97,
+      "I": 100,
+      "L": 20,
+      "T": 117
+     },
+     "VRT-11944": {
+      "A": 261,
+      "B": 261,
+      "C": 119,
+      "D": 97,
+      "E": 31,
+      "F": "55.5",
+      "G": 62,
+      "H": 212,
+      "I": 215,
+      "L": 106,
+      "M": 24,
+      "N": 110,
+      "O": 10
+     },
+     "VRT-11945": {
+      "A": 239,
+      "B": 195,
+      "C": 197,
+      "D": 85,
+      "E": 74,
+      "F": 64,
+      "G": 60,
+      "H": 97,
+      "I": 100,
+      "L": 20,
+      "T": 117
+     },
+     "VRT-11946": {
+      "A": 261,
+      "B": 261,
+      "C": 119,
+      "D": 97,
+      "E": 31,
+      "F": "55.5",
+      "G": 62,
+      "H": 212,
+      "I": 215,
+      "L": 106,
+      "M": 24,
+      "N": 110,
+      "O": 10
+     },
+     "VRT-11952": {
+      "A": 290,
+      "B": 290,
+      "C": 144,
+      "D": 97,
+      "E": 31,
+      "F": 58,
+      "G": 64,
+      "H": 236,
+      "I": 239,
+      "L": 118,
+      "M": 26,
+      "N": 125,
+      "O": "6.5"
+     },
+     "VRT-11954": {
+      "A": 290,
+      "B": 290,
+      "C": 144,
+      "D": 97,
+      "E": 31,
+      "F": 58,
+      "G": 64,
+      "H": 236,
+      "I": 239,
+      "L": 118,
+      "M": 26,
+      "N": 125,
+      "O": "6.5"
+     },
+     "VRT-11975": {
+      "A": 261,
+      "B": 261,
+      "C": 119,
+      "D": 97,
+      "E": 31,
+      "F": "55.5",
+      "G": 62,
+      "H": 212,
+      "I": 215,
+      "L": 106,
+      "M": 24,
+      "N": 110,
+      "O": 10
+     },
+     "VRT-11989": {
+      "A": 290,
+      "B": 290,
+      "C": 144,
+      "D": 97,
+      "E": 31,
+      "F": 58,
+      "G": 64,
+      "H": 236,
+      "I": 239,
+      "L": 118,
+      "M": 26,
+      "N": 125,
+      "O": "6.5"
+     }
+    },
+    "birim": "mm",
+    "cizim": [
+     {
+      "konum": {
+       "A": [
+        0.866,
+        0.046
+       ],
+       "B": [
+        0.405,
+        0.48
+       ],
+       "C": [
+        0.211,
+        0.928
+       ],
+       "D": [
+        0.262,
+        0.856
+       ],
+       "E": [
+        0.369,
+        0.591
+       ],
+       "F": [
+        0.176,
+        0.046
+       ],
+       "G": [
+        0.021,
+        0.42
+       ],
+       "H": [
+        0.543,
+        0.114
+       ],
+       "I": [
+        0.153,
+        0.856
+       ],
+       "L": [
+        0.613,
+        0.114
+       ],
+       "M": "çizimde yok",
+       "N": "çizimde yok",
+       "O": "çizimde yok",
+       "T": [
+        0.554,
+        0.046
+       ]
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/vort-quadro-s85.png",
+      "modeller": [],
+      "kaynakSayfa": 85
+     }
+    ],
+    "kaynak": {
+     "belge": "Vortice Residential Ventilation 2024 (186926)",
+     "sayfa": "85",
+     "belge_en": "Vortice Residential Ventilation 2024 (186926)",
+     "sayfa_en": "85"
+    }
+   },
+   "yeni": {
+    "harf": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E",
+     "F",
+     "G",
+     "H",
+     "I",
+     "L",
+     "T",
+     "M",
+     "N",
+     "O"
+    ],
+    "olcu": {
+     "VRT-11638": {
+      "A": 239,
+      "B": 195,
+      "C": 197,
+      "D": 85,
+      "E": 74,
+      "F": 64,
+      "G": 60,
+      "H": 97,
+      "I": 100,
+      "L": 20,
+      "T": 117
+     },
+     "VRT-11648": {
+      "A": 239,
+      "B": 195,
+      "C": 197,
+      "D": 85,
+      "E": 74,
+      "F": 64,
+      "G": 60,
+      "H": 97,
+      "I": 100,
+      "L": 20,
+      "T": 117
+     },
+     "VRT-11936": {
+      "A": 239,
+      "B": 195,
+      "C": 197,
+      "D": 85,
+      "E": 74,
+      "F": 64,
+      "G": 60,
+      "H": 97,
+      "I": 100,
+      "L": 20,
+      "T": 117
+     },
+     "VRT-11940": {
+      "A": 239,
+      "B": 195,
+      "C": 197,
+      "D": 85,
+      "E": 74,
+      "F": 64,
+      "G": 60,
+      "H": 97,
+      "I": 100,
+      "L": 20,
+      "T": 117
+     },
+     "VRT-11944": {
+      "A": 261,
+      "B": 261,
+      "C": 119,
+      "D": 97,
+      "E": 31,
+      "F": "55.5",
+      "G": 62,
+      "H": 212,
+      "I": 215,
+      "L": 106,
+      "M": 24,
+      "N": 110,
+      "O": 10
+     },
+     "VRT-11945": {
+      "A": 239,
+      "B": 195,
+      "C": 197,
+      "D": 85,
+      "E": 74,
+      "F": 64,
+      "G": 60,
+      "H": 97,
+      "I": 100,
+      "L": 20,
+      "T": 117
+     },
+     "VRT-11946": {
+      "A": 261,
+      "B": 261,
+      "C": 119,
+      "D": 97,
+      "E": 31,
+      "F": "55.5",
+      "G": 62,
+      "H": 212,
+      "I": 215,
+      "L": 106,
+      "M": 24,
+      "N": 110,
+      "O": 10
+     },
+     "VRT-11952": {
+      "A": 290,
+      "B": 290,
+      "C": 144,
+      "D": 97,
+      "E": 31,
+      "F": 58,
+      "G": 64,
+      "H": 236,
+      "I": 239,
+      "L": 118,
+      "M": 26,
+      "N": 125,
+      "O": "6.5"
+     },
+     "VRT-11954": {
+      "A": 290,
+      "B": 290,
+      "C": 144,
+      "D": 97,
+      "E": 31,
+      "F": 58,
+      "G": 64,
+      "H": 236,
+      "I": 239,
+      "L": 118,
+      "M": 26,
+      "N": 125,
+      "O": "6.5"
+     },
+     "VRT-11975": {
+      "A": 261,
+      "B": 261,
+      "C": 119,
+      "D": 97,
+      "E": 31,
+      "F": "55.5",
+      "G": 62,
+      "H": 212,
+      "I": 215,
+      "L": 106,
+      "M": 24,
+      "N": 110,
+      "O": 10
+     },
+     "VRT-11989": {
+      "A": 290,
+      "B": 290,
+      "C": 144,
+      "D": 97,
+      "E": 31,
+      "F": 58,
+      "G": 64,
+      "H": 236,
+      "I": 239,
+      "L": 118,
+      "M": 26,
+      "N": 125,
+      "O": "6.5"
+     }
+    },
+    "birim": "mm",
+    "cizim": [
+     {
+      "konum": {
+       "A": [
+        0.866,
+        0.046
+       ],
+       "B": [
+        0.405,
+        0.48
+       ],
+       "C": [
+        0.211,
+        0.928
+       ],
+       "D": [
+        0.262,
+        0.856
+       ],
+       "E": [
+        0.369,
+        0.591
+       ],
+       "F": [
+        0.176,
+        0.046
+       ],
+       "G": [
+        0.021,
+        0.42
+       ],
+       "H": [
+        0.543,
+        0.114
+       ],
+       "I": [
+        0.153,
+        0.856
+       ],
+       "L": [
+        0.613,
+        0.114
+       ],
+       "M": "çizimde yok",
+       "N": "çizimde yok",
+       "O": "çizimde yok",
+       "T": [
+        0.554,
+        0.046
+       ]
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/vort-quadro-s85.png",
+      "modeller": [
+       "VRT-11638",
+       "VRT-11648",
+       "VRT-11936",
+       "VRT-11940",
+       "VRT-11945"
+      ],
+      "kaynakSayfa": 85
+     },
+     {
+      "konum": {
+       "A": [
+        0.226,
+        0.084
+       ],
+       "B": [
+        0.044,
+        0.497
+       ],
+       "C": [
+        0.525,
+        0.084
+       ],
+       "D": [
+        0.395,
+        0.302
+       ],
+       "E": [
+        0.433,
+        0.123
+       ],
+       "F": [
+        0.659,
+        0.084
+       ],
+       "G": [
+        0.604,
+        0.216
+       ],
+       "H": [
+        0.985,
+        0.497
+       ],
+       "I": [
+        0.779,
+        0.947
+       ],
+       "L": [
+        0.968,
+        0.648
+       ],
+       "M": [
+        0.949,
+        0.765
+       ],
+       "N": [
+        0.718,
+        0.9
+       ],
+       "O": [
+        0.879,
+        0.9
+       ],
+       "T": "çizimde yok"
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/vort-quadro-medio-super-s85.png",
+      "modeller": [
+       "VRT-11944",
+       "VRT-11946",
+       "VRT-11975",
+       "VRT-11952",
+       "VRT-11954",
+       "VRT-11989"
+      ],
+      "kaynakSayfa": 85
+     }
+    ],
+    "kaynak": {
+     "belge": "Vortice Residential Ventilation 2024 (186926)",
+     "sayfa": "85",
+     "belge_en": "Vortice Residential Ventilation 2024 (186926)",
+     "sayfa_en": "85"
+    }
+   },
+   "kaynak": "Vortice Residential Ventilation 2024 (186926) s.85 alt çizimi (MEDIO/SUPER) sayfadan çıkarıldı; harf etiket yerleri görselden ölçüldü, halkalar görsel üstüne bindirilip kontrol edildi (KTL-378 ölçümü)",
+   "alinti": "MODELS MEDIO, SUPER: A,B,C,D,E,F,G,H,I,L,M,N,O"
+  }
+ ]
+}

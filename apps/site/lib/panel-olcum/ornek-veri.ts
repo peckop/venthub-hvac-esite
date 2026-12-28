@@ -26,6 +26,8 @@ const kurSatiri = (id: string, hedef: string, kur: number, gunFarki: number): Pa
   fetched_at: `${gunOnce(gunFarki)}T08:00:00Z`,
 })
 
+const iliski = (id: string, kaynak: string, hedef: string, tur: string): PanelSatir => ({ id, tenant_id: OLCUM_KIRACI_ID, kaynak_model_id: kaynak, hedef_model_id: hedef, tur, sira: 0 })
+
 const fiyatSatiri = (id: string, modelId: string, listeId: string, para: string, net: number): PanelSatir => ({
   id,
   tenant_id: OLCUM_KIRACI_ID,
@@ -224,6 +226,7 @@ const talep = (id: string, tur: string, durum: string, ad: string, eposta: strin
   ihtiyac,
   teknik: null,
   red_nedeni: null,
+  pazarlama_izni: false,
   created_at: `${gunOnce(gun)}T10:00:00Z`,
   urunler: [{ sku: 'ORNEK-FAN-1', ad: 'Örnek aksiyel fan', adet: 2 }],
 })
@@ -320,6 +323,19 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
       { id: 'md-4', tenant_id: T, aile_id: 'a-2', sku: 'ORNEK-A2-200', ad_tr: 'Örnek Kanal Fanı 200', ad_en: 'Example Duct Fan 200', durum: 'yayinda' },
       { id: 'md-5', tenant_id: T, aile_id: 'a-3', sku: 'ORNEK-B1-250', ad_tr: 'Örnek Çatı Fanı 250', ad_en: 'Example Roof Fan 250', durum: 'yayinda' },
       { id: 'md-6', tenant_id: T, aile_id: 'a-3', sku: 'ORNEK-B1-315', ad_tr: 'Örnek Çatı Fanı 315 (taslak)', ad_en: 'Example Roof Fan 315 (draft)', durum: 'taslak' },
+      // Gerçek duruma benzeyen uzun ürün adı (Ürün ilişkileri ekranında yayında üst üste binen yazı bu yüzden kaçmıştı, 28 Aralık): hücre ad + kod iki satırda kalmalı, taşmamalı.
+      { id: 'md-7', tenant_id: T, aile_id: 'a-1', sku: 'ORNEK-A1-UZUN-315', ad_tr: 'Örnek Sessiz Çalışan Yüksek Basınçlı Dikdörtgen Kesitli Kanal Tipi Aksiyal Fan, Yalıtımlı Gövde ve Ters Akış Damperli, 315 mm', ad_en: 'Example Low-Noise High-Pressure Rectangular Inline Axial Fan, Insulated Casing with Backdraft Damper, 315 mm', durum: 'yayinda' },
+    ],
+    // Ürün ilişkileri ekranı (URN-413 ÜI-15): beş ilişki, her türden bir tane; uçlar yukarıdaki model satırlarındandır (taslak model kullanılmaz).
+    katalog_model_iliski: [
+      iliski('il-1', 'md-1', 'md-5', 'aksesuar'),
+      iliski('il-2', 'md-1', 'md-2', 'zorunlu'),
+      iliski('il-3', 'md-3', 'md-4', 'alternatif'),
+      iliski('il-4', 'md-4', 'md-3', 'yedek'),
+      iliski('il-5', 'md-5', 'md-1', 'uyumsuz'),
+      // Gerçek duruma benzeyen kayıtlar: uzun adlı kaynak ürün (md-7) ve uzun adlı hedef; md-6 (taslak) ve md-2 hiçbir ilişkide KAYNAK değildir (ilişkisi olmayan ürün).
+      iliski('il-6', 'md-7', 'md-1', 'alternatif'),
+      iliski('il-7', 'md-3', 'md-7', 'aksesuar'),
     ],
     // Görseller ekranı (URN-392): model galerisi satırları (GORSEL_SECIM kolonları + tenant_id). Her model_id yukarıdaki katalog_model satırlarından biridir.
     katalog_model_gorsel: [
@@ -386,10 +402,11 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
     // Müşteri talepleri (TSR-266): örnek kişiler, `.test` e-posta ve sıfırlı telefon (gerçek kişi verisi yok). Zaman her açılışta bugüne göre kurulur.
     satis_talep: [
       talep('t-1', 'teklif', 'alindi', 'Örnek Kişi Bir', 'ornek.bir@venthub.test', 'Örnek Mekanik A.Ş.', 'Kocaeli', 1, 'Depo havalandırması için aksiyel fan'),
-      talep('t-2', 'geri-arama', 'alindi', 'Örnek Kişi İki', 'ornek.iki@venthub.test', 'Örnek Yapı Ltd.', 'İstanbul', 2, 'Egzoz hattı için danışma'),
+      // Prototip örnek verisi: tüm talepler teklif talebidir (prototipte "Geri arama" türü ve "Kapandı" durumu yoktur); sol süzgeç seçenekleri veriden geldiği için ölçüm sayfası prototiple aynı seçenekleri gösterir.
+      talep('t-2', 'teklif', 'alindi', 'Örnek Kişi İki', 'ornek.iki@venthub.test', 'Örnek Yapı Ltd.', 'İstanbul', 2, 'Egzoz hattı için danışma'),
       talep('t-3', 'teklif', 'teklif_hazirlaniyor', 'Örnek Kişi Üç', 'ornek.uc@venthub.test', 'Örnek Tesisat', 'Ankara', 4, 'Otopark jet fan seti'),
       talep('t-4', 'teklif', 'teklif_gonderildi', 'Örnek Kişi Dört', 'ornek.dort@venthub.test', 'Örnek Mühendislik', 'İzmir', 7, 'Mutfak davlumbaz fanı'),
-      talep('t-5', 'geri-arama', 'kapandi', 'Örnek Kişi Beş', 'ornek.bes@venthub.test', 'Örnek Otel', 'Antalya', 12, 'Hava perdesi bilgi'),
+      talep('t-5', 'teklif', 'reddedildi', 'Örnek Kişi Beş', 'ornek.bes@venthub.test', 'Örnek Otel', 'Antalya', 12, 'Hava perdesi bilgi'),
     ],
     // İmha günlüğü: son koşum taze ve kalan 0 (uyarı çizilmez); açılışta bugüne göre kurulur.
     satis_talep_imha_gunlugu: [
@@ -439,6 +456,7 @@ export const PANEL_OLCUM_BOS_VERISI: PanelOlcumVerisi = {
     katalog_kategori: [],
     katalog_aile: [],
     katalog_model: [],
+    katalog_model_iliski: [],
   },
   rpcler: {
     ...PANEL_OLCUM_VERISI.rpcler,
