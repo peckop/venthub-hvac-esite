@@ -148,11 +148,11 @@ describe('K3 sütun tabanı', () => {
 describe('K4 kart görünümü', () => {
   const kartSatir = { id: 'a', hucreler: { no: 'T1', cari: 'Firma' }, panoKart: { no: 'TKL-1', musteri: 'Firma', tutar: '₺10,00' } }
 
-  it('panoKart ızgarası satır yüksekliğini içerikten alır (grid-auto-rows: auto; üretilmiş CSS 1fr ile alanı dolduruyordu)', () => {
+  it('panoKart ızgarası satır yüksekliğini üretilmiş CSS`ten alır (grid-auto-rows:1fr alanı satırlara paylaştırır; prototip Kart 134,5/182)', () => {
     const { container } = render(
       <DataTable kip="kart" sutunlar={[{ id: 'no', ad: 'No' }, { id: 'cari', ad: 'Cari' }]} satirlar={[kartSatir]} metin={metin} />,
     )
-    expect((container.querySelector('.vh-kart-izgara') as HTMLElement).style.gridAutoRows).toBe('auto')
+    expect((container.querySelector('.vh-kart-izgara') as HTMLElement).style.gridAutoRows).toBe('')
   })
 
   it('telefonAraSarar: telefonda arama kabı tam genişlik (alt satıra süzgeç ve ⋯ iner); verilmeyince bugünkü taban', () => {
