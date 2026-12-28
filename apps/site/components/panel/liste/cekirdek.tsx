@@ -368,6 +368,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             zIndex: 20,
             display: 'flex',
             alignItems: 'center',
+            justifyContent: p.durumSagda === true ? 'flex-end' : undefined,
             minHeight: 'var(--kontrol-32, 32px)',
             // `yazi` (Talepler, TSR-304d ölçümü): akış aralığı (20) + şerit (32) − 40 = +12 px sayfa boyu farkı doğuyordu; prototipte şerit akışa yükseklik katmaz: alt kenar 12 px daha eksi.
             margin: `auto calc(-1 * var(--bosluk-24)) calc(-1 * var(--kabuk-alt-bosluk, var(--bosluk-40))${p.durumGorunumu === 'yazi' ? ' - var(--bosluk-12)' : ''})` /* kısa içerikte şerit pencere dibine oturur (prototip: main dışında); ana alanın alt boşluğunu örter */,

@@ -189,6 +189,8 @@ export interface ListeOrtak<T> {
    * Prototip `desen="kuyruk"` durum satırı yazısıdır; Talepler çağıranı (Satış) `durumGorunumu="yazi"` verir.
    */
   durumGorunumu?: 'serit' | 'yazi'
+  /** Alt durum yazısı şeridin SAĞ kenarında (prototip Kullanıcılar: "4 etkin · 0 davet bekliyor" x1440 @1604); varsayılan false (solda). */
+  durumSagda?: boolean
   /**
    * Araç satırı → tablo dikey aralığı (TSR-304): `varsayilan` (20, Ürünler) ya da `dar` (16; prototip Talepler şablonu içerik aralığı `--bosluk-16`). Tablo → sayfalama aralığı değişmez (20).
    * Talepler çağıranı (Satış) `aracAraligi="dar"` verir.

@@ -295,6 +295,15 @@ describe('Kullanıcılar kalıbı seçenekleri (TSR-304b): panelYerlesimi, gorun
     expect(var1.container.querySelector('[data-dt-tablo] button[aria-haspopup="dialog"]')).not.toBeNull()
   })
 
+  it('durumSagda: masaüstü alt durum yazısı şeridin sağ kenarına yaslanır; verilmeyince solda kalır', () => {
+    genislik(1366)
+    const sol = render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    expect((sol.container.querySelector('[data-liste-durum]') as HTMLElement).style.justifyContent).toBe('')
+    cleanup()
+    const sag = render(<IstemciListe {...ortak} kayitlar={uret(3)} durumSagda />)
+    expect((sag.container.querySelector('[data-liste-durum]') as HTMLElement).style.justifyContent).toBe('flex-end')
+  })
+
   it('telefonSayi="yok": telefonda "N kayıt" ne araç çubuğuna ne başlığa yazılır; varsayılan "goster" yazar; masaüstü alt çubuğu etkilenmez', () => {
     genislik(375)
     render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
