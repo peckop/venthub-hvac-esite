@@ -60,6 +60,8 @@ export interface ListToolbarProps {
   sutunSagda?: boolean
   /** TSR-304d: "Sütunlar" düğmesi yeni görünümde (G2) telefonda da çizilir (prototip Kullanıcılar 375: liste başında 44 px düğme; Talepler'de yok). Varsayılan false. */
   sutunTelefonda?: boolean
+  /** TSR-307: telefonda ⋯ düğmesi sağa itilmez, arama kabından 16 px (gap 8 + 8) ayrılır ve arama kabı kalan genişliği doldurur (prototip Ürün ilişkileri 375: kap 293,5, aralık 16). Varsayılan false (bugünkü: kap 300'e kadar, aralık ≈ 10). */
+  telefonAraGenis?: boolean
   /** panel (liste kalıbı, TSR-263): süzgeç düğmelerinden sonra, "Görünümü kaydet" düğmesinden ÖNCE araç çubuğuna konan öğe (prototip: Tablo · Kart anahtarı bu satırdadır). Telefonda çizilmez. */
   aracSonu?: React.ReactNode
   /** Görünen model sayısı. */
@@ -189,7 +191,7 @@ function AramaKutu({ arama, T, kutuStil }: { arama: AramaKutuOz; T: Cevir; kutuS
   )
 }
 
-function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler, gorunumYanda = false, gorunumKaydet = true, sag, sutunSagda = false, sutunTelefonda = false, aracSonu, sayiMetin, sutunDugme = false, metin, yeniGorunum, style }: ListToolbarProps) {
+function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler, gorunumYanda = false, gorunumKaydet = true, sag, sutunSagda = false, sutunTelefonda = false, telefonAraGenis = false, aracSonu, sayiMetin, sutunDugme = false, metin, yeniGorunum, style }: ListToolbarProps) {
   const OLM = React.useContext(OlcuBaglam) /* 11-30 OPS (B5): kabuk mobil (önizlemedeki mobil düğmesi) pencere genişliğinden önce gelir */
   const dar = React.useSyncExternalStore(boyutAbone, darOku, kapali), genis = React.useSyncExternalStore(boyutAbone, genisOku, kapali)
   const TEL = OLM || dar /* 11-30 OPS: telefonda tablo kart; Sütunlar işe yaramaz, Görünümü kaydet ⋯ içinde */
@@ -251,7 +253,7 @@ function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler,
           ? <AralikMenu s={liste[men.i]!} x={men.x} y={men.y} onKapat={() => setMen(null)} />
           : <RowMenu acik eylemler={(liste[men.i]!.secenekler || []).map((o) => ({ ad: (o.deger === liste[men.i]!.secili ? '✓ ' : '') + o.ad, onClick: () => { liste[men.i]!.onSec?.(o.deger); setMen(null) } }))} konum={{ x: men.x, y: men.y }} onKapat={() => setMen(null)} etiket={liste[men.i]!.baslik} />) : null}
         {sutunlu || !sayiMetin ? null : <span style={{ marginLeft: 'auto', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{sayiMetin}</span>}
-        {G2 && TEL && yeni == null && gorunumKaydet ? <button type="button" aria-haspopup="menu" aria-label={T('lt.diger', 'Diğer')} data-lt-diger="" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTelMen(telMen ? null : { x: Math.max(8, r.right - 220), y: r.bottom + 4 }) }} style={{ ...btn, marginLeft: 'auto', padding: '0 var(--bosluk-10)', border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))' }}>{'⋯'}</button> : null}
+        {G2 && TEL && yeni == null && gorunumKaydet ? <button type="button" aria-haspopup="menu" aria-label={T('lt.diger', 'Diğer')} data-lt-diger="" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTelMen(telMen ? null : { x: Math.max(8, r.right - 220), y: r.bottom + 4 }) }} style={{ ...btn, marginLeft: telefonAraGenis ? 'var(--bosluk-8)' : 'auto', padding: '0 var(--bosluk-10)', border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))' }}>{'⋯'}</button> : null}
         {telMen ? <RowMenu acik eylemler={[{ ad: T('lt.gorunum-kaydet', '+ Görünümü kaydet'), onClick: () => { setTelMen(null); setYeni('') } }]} konum={telMen} onKapat={() => setTelMen(null)} etiket={T('lt.diger', 'Diğer')} /> : null}
         {(G2 || gorunumYanda) && yeni != null && (TEL || !G2) ? adKutusu({ flex: '1 1 100%' }) /* f-33: görünümler süzgeç sütunundayken ad kutusu düğmenin yerinde açılır */ : null}
         {!TEL && aracSonu != null ? aracSonu : null}
