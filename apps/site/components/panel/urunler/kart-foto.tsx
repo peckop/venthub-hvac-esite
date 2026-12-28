@@ -41,7 +41,7 @@ export function KartFoto({ gorseller, ad, dil, metin }: { gorseller: readonly Ka
     >
       {/* Yatay taşma kapısı (URN-404 fark 21): ızgara sütunu `minmax(0, 1fr)` ve görsel `minWidth: 0`; yoksa özgün genişlik (640) sütunu ve sayfayı genişletir (375 px'te belge 482). */}
       <div style={{ aspectRatio: '4 / 3', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: 'center', overflow: 'hidden', minWidth: 0 }}>
-        <img src={aktif.adres} alt={altMetin(aktif)} width={ANA_GENISLIK} height={ANA_YUKSEKLIK} data-foto-ana="" style={{ minWidth: 0, maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+        <img src={aktif.adres} alt={altMetin(aktif)} width={ANA_GENISLIK} height={ANA_YUKSEKLIK} data-foto-ana="" style={{ width: 'auto', height: 'auto', minWidth: 0, maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
       </div>
       {gorseller.length > 1 ? (
         <div data-foto-kucukler="" style={{ display: 'flex', gap: 'var(--bosluk-8)', overflowX: 'auto' }}>

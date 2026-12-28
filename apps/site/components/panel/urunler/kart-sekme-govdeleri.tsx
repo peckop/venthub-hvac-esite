@@ -1,5 +1,7 @@
 import Link from 'next/link'
 
+import { useDarEkran } from '@/components/panel/liste/dar-ekran'
+
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { OrderRow } from '@/components/ds/data/OrderRow'
@@ -115,6 +117,7 @@ function belgeAlaniniKur(belge: KartBelgeOkuma, metin: UrunKartiMetni, dil: Dil)
  * Görsel okunamadıysa liste çizilmez (yanlış "fotoğraf yok" denmez).
  */
 export function GorselSekmesi({ metin, dil, gorsel = { durum: 'bos' }, belge = { durum: 'bos' }, ad = '', merkezi = false }: Ortak & { gorsel?: KartGorselOkuma; belge?: KartBelgeOkuma; ad?: string; merkezi?: boolean }) {
+  const dar = useDarEkran()
   const gorseller = gorsel.durum === 'tamam' ? gorsel.gorseller : []
   const belgeAlani = belgeAlaniniKur(belge, metin, dil)
   // URN-423: okunamadı ≠ yetkisiz ≠ görsel yok (HL-3, HL-4): hata yerinde yazılır, boş liste "fotoğraf yok" gibi görünmez.
@@ -128,8 +131,8 @@ export function GorselSekmesi({ metin, dil, gorsel = { durum: 'bos' }, belge = {
     gorseller.length === 0 ? null : (
       <ul data-gorsel-izgara="" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-8)' }}>
         {gorseller.map((g, i) => (
-          <li key={`${i}-${g.adres}`} style={{ aspectRatio: '1', display: 'grid', placeItems: 'center', overflow: 'hidden', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-card))' }}>
-            <img src={g.adres} alt={g.altTr ?? g.altEn ?? ad} width={120} height={120} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+          <li key={`${i}-${g.adres}`} style={{ display: 'grid', placeItems: 'center', overflow: 'hidden', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-card))' }}>
+            <img src={g.adres} alt={g.altTr ?? g.altEn ?? ad} width={120} height={120} style={{ width: '100%', height: 'auto', objectFit: 'contain' }} />
           </li>
         ))}
       </ul>
@@ -143,13 +146,16 @@ export function GorselSekmesi({ metin, dil, gorsel = { durum: 'bos' }, belge = {
           <SectionHeading baslik={M(metin, 'pk.gorseller')} alt={M(metin, 'pk.merkezi-salt')} />
           <Card>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-              {gorsel.durum !== 'tamam' ? null : (
+              {/* Tasarım ölçümü: "1 fotoğraf · 0 belge" satırı prototipte yalnız 375'te var (1366'da yok). */}
+              {gorsel.durum !== 'tamam' || !dar ? null : (
                 <p data-gorsel-ozet="" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
                   {M(metin, 'pk.gorsel-ozet').replace('{g}', String(gorseller.length)).replace('{b}', belge.durum === 'tamam' ? '1' : '0')}
                 </p>
               )}
               {hata}
               {izgara}
+              {/* Prototip: ızgaranın altında boş bir kardeş 12 px aralık katar (Tasarım ölçümü, Görseller bölümü 242,9 ↔ 231,0). */}
+              <div aria-hidden="true" />
             </div>
           </Card>
         </section>
