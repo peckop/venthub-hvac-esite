@@ -1299,7 +1299,8 @@ describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/
     // Şablon kutusu 40,8 = üst dolgu 4 + 36 satır + 0,8 çizgi (Tasarım #3929 yeniden ölçüm madde 3): kayıtlı şeritle aynı 4/0 dolgu, satır en az 36.
     expect(stil(serit)).toContain('padding: var(--bosluk-4) 0 0')
     expect(stil(serit)).not.toContain('var(--bosluk-16)')
-    expect(serit.style.minHeight).toBe('var(--kontrol-36)')
+    // Tasarım ölçümü: şerit 40,8 px (border-box minHeight dolgu 4'ü içerdiğinden 36 + 4).
+    expect(serit.style.minHeight).toBe('calc(var(--kontrol-36) + var(--bosluk-4))')
     expect(stil(serit)).toContain('border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline))')
     expect(serit.style.gridColumn).toBe('1 / -1')
     cleanup()
