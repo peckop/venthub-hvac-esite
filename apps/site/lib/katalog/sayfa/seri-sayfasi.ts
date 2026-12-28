@@ -11,6 +11,7 @@ import type {
   KatalogModelOzet,
   KatalogUstAile,
 } from '@/lib/services/katalog/tipler'
+import { galerileriOku } from './galeri-oku'
 import { modelListeAdlari } from './marka-on-eki'
 import { aileMetni, katalogDosyasiAdi, seriKaydiKatalogModu, type AileIcerik } from './aile-icerik'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
@@ -65,6 +66,8 @@ export interface SeriYukleyicileri {
   fotografliModeller(): Promise<readonly string[]>
   seriGorselYollari(): Promise<readonly { model_id: string; yol: string }[]>
   modelGorselleri(modelId: string): Promise<readonly KatalogModelGorsel[]>
+  /** ALT-460: modellerin galerileri TEK toplu okumayla (tanımlıysa `modelGorselleri` model başına çağrılmaz; bkz. `galeri-oku.ts`). */
+  modelGalerileri?(modelIdleri: readonly string[]): Promise<ReadonlyMap<string, readonly KatalogModelGorsel[]>>
   /**
    * Serinin modellerinin Lp dolu kademeleri, TEK toplu okuma (ses değerleri için; seri başına en çok bir kademe okuması, model başına değil).
    * Okunamazsa hata fırlatılır; kademesi olmayan model için satır yoktur.
@@ -599,9 +602,7 @@ export async function seriSayfasi(
 
   const kapak = TEMIZ_BOS(aile.kapak_gorsel_yol) ?? null
   const fotoluKume = new Set(fotolu)
-  const galeriler = new Map<string, readonly KatalogModelGorsel[]>(
-    await Promise.all(modeller.filter((m) => fotoluKume.has(m.id)).map(async (m): Promise<[string, readonly KatalogModelGorsel[]]> => [m.id, await y.modelGorselleri(m.id)])),
-  )
+  const galeriler = await galerileriOku(y, modeller.filter((m) => fotoluKume.has(m.id)))
   const modelIdleri = new Set(modeller.map((m) => m.id))
   const seriYollari = new Map<string, string[]>()
   for (const g of seriGorselleri) if (modelIdleri.has(g.model_id)) seriYollari.set(g.model_id, [...(seriYollari.get(g.model_id) ?? []), g.yol])

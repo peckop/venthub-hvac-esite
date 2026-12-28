@@ -634,6 +634,14 @@ gösterir):
 - **Kapı:** `lib/services/katalog/derleme-paylasim.test.ts` (eşzamanlı işçiler tek okuma, ikinci süreç sıfır istek, kimlik/kiracı/kaynak/tablo uyuşmazlığı reddi, bozuk dosya uyarısı, kilit ömrü ve zaman aşımı, atomik yazma, kaynak bekçisi) ve
   `lib/supabase/derleme-kimligi.test.ts` (kimlik yalnız `next build`te, ezilmez, her derlemede yeni). Mutasyonla kırmızı doğrulandı: kimlik, kiracı, `wx` kilidi, atomik rename, sarma ve `next.config.ts` çağrısı.
 
+### 5.7 Çalışma anında çok modelli sayfa galerisini TOPLU okur (ALT-460 madde 5, 28 Aralık 2026)
+
+- **Kural:** bir sayfanın BİRDEN ÇOK modelinin galerisi (tür sayfası fotoğraflı her model, seri sayfası serinin fotoğraflı modelleri) model başına `modelGorselleriYukle` ile okunmaz; `modelGalerileriYukle(ids)` tek `in(model_id)` okumasıyla (`topluModelGorselleri`, sayfalı, 500'lük aralık) alınır. Sayfa kodu `lib/katalog/sayfa/galeri-oku.ts` `galerileriOku` üzerinden gider (yükleyici tanımlı değilse eski model başına yol: testlerin sahteleri). Tek modelin okuması (model sayfası, ana sayfa şeridi, kasa) `modelGorselleriYukle` kalır.
+- **Neden (ölçüm, OPS 27 Aralık 2026, kullanım sayfası saatlik API isteği):** 07-10 UTC ve 16-19 UTC saatlerinde saatte 600-900 `katalog_model` ve 500-900 `katalog_model_gorsel` isteği; parkta sıfır. Sebep deploy: yeni sitenin veri önbelleği ve ISR'si imajın içindedir (kalıcı birim yok, `Dockerfile`), her yayın onları sıfırlar; 27 Aralık'ta `yayin-imaji` en az 98 koşu. Her yayından sonra `yeni-site-canli` (Playwright, canlıya GET) soğuk tür/seri/model sayfalarını açar ve tür sayfası fotoğraflı her model için ayrı galeri okuması atar (`tur-sayfasi-yukle.ts`). Saatlik dağılımın kaynağı olarak testin kendi isteğini ayıran erişim günlüğü görülmedi: bu bir ÇIKARIMDIR, kesin değildir.
+- **Tazelik AYNEN:** parça girdisi içindeki her modelin `gorsel(model)` etiketini ve geniş `gorsel` etiketini (iki dil) taşır; bir modelin galeri olayı yalnız o modelin parçasını düşürür (kapı: `yukleyici.tazeleme.test.ts`). Bayatlık sözü `modelGorselleriYukle` ile aynıdır (webhook birincil, 24 saat emniyet). Parça en çok 50 model (`GALERI_TOPLU_AZAMI`): 50 × 2 dil + 2 geniş = 102 etiket, Next'in 128 etiket sınırının altında (aşan etiket SESSİZCE yok sayılır, bu yüzden sınır testle korunur).
+- **Karar kaydı (OPS, 28 Aralık 2026):** kalıcı önbellek birimi REDDEDİLDİ (yeniden başlatmada `revalidateTag` durumu bellekte, 24 saate kadar bayat veri tazelik sözünü bozar); model sayfalarını derlemede üretmek REDDEDİLDİ (günde 150 MB sınırın içinde, derleme uzamaya değmez).
+- **Kapı:** `model.test.ts` (`topluModelGorselleri`: tek okuma, `modelGorselleri` ile aynı sonuç, 1000 satır sınırı), `yukleyici.tazeleme.test.ts` (tek modelli parça etiketleri, 120 model = 3 parça, bir olay bir parçayı düşürür), `galeri-oku.test.ts`, `guvenlik.test.ts` (from() zincir sayısı 60).
+
 ---
 
 > v1.0 · 2026-08-15 · Bu cetvelin doğuş sebebi ölçülmüş bir olaydır, teorik bir tercih değil:

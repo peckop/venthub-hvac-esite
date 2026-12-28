@@ -347,6 +347,14 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: DILLER,
   },
   {
+    // ALT-460 madde 5: toplu galeri parçası, içindeki HER modelin `gorsel(model)` etiketini ve kimliksiz geniş etiketi taşır (tek model parçası burada).
+    ad: 'modelGalerileriYukle (tek modelli parça)',
+    cagir: () => yukleyici.modelGalerileriYukle([uuid(5)]),
+    etiketler: ikiDil((d) => [etiket.gorsel(K, d, uuid(5)), etiket.gorsel(K, d)]),
+    olaylar: [{ tablo: 'katalog_model_gorsel', kayit: GORSEL }],
+    diller: DILLER,
+  },
+  {
     // URN-212: ana sayfa şerit seçimi, hangi modelin fotoğraflı olduğunu tek okumada ister (kimliksiz, tüm galeri). Galeri olayı
     // (`katalog_model_gorsel`) `liste(urun)` etiketini çeker: okuma onu taşır (yeni fotoğraf ya da kalkan fotoğraf şerit sırasını değiştirir).
     ad: 'fotografliModellerYukle',
@@ -807,6 +815,31 @@ describe('D. uçtan uca: webhook olayı geçersiz kılınca sayfa yeni veriyi ok
     const sorgu = sahte.cagrilar.length
     expect(await yukleyici.modelGorselleriYukle(baskaModel)).toHaveLength(1)
     expect(sahte.cagrilar).toHaveLength(sorgu)
+  })
+
+  it('toplu galeri (ALT-460): 120 modelin galerisi 3 parça ve 3 okumayla gelir; bir modelin galeri olayı YALNIZ onun parçasını düşürür, öbür parçalar sunulmaya devam eder', async () => {
+    const kimlikler = Array.from({ length: 120 }, (_, i) => uuid(100 + i))
+    tablolar.katalog_model_gorsel = kimlikler.map((model_id, i) => ({ ...GORSEL, id: uuid(400 + i), model_id, sira: i }))
+    const once = sahte.cagrilar.length
+    const ilk = await yukleyici.modelGalerileriYukle(kimlikler)
+    expect(ilk.size).toBe(120)
+    expect(ilk.get(kimlikler[7] as string)).toHaveLength(1)
+    expect(sahte.cagrilar.length - once).toBe(3)
+    // Aynı küme ikinci çağrıda okuma atmaz.
+    await yukleyici.modelGalerileriYukle(kimlikler)
+    expect(sahte.cagrilar.length - once).toBe(3)
+
+    // Parça başına etiket sayısı Next'in 128 sınırının altındadır (50 model × 2 dil + 2 geniş = 102).
+    const hedef = kimlikler[3] as string
+    const yeni = { ...GORSEL, id: uuid(999), model_id: hedef, sira: 5 }
+    tablolar.katalog_model_gorsel = [...tablolar.katalog_model_gorsel, yeni]
+    const cekilen = olayEtiketleri(olay('INSERT', 'katalog_model_gorsel', yeni))
+    expect(cekilen).toContain(etiket.gorsel(K, 'tr', hedef))
+    depo.gecersizKil(cekilen)
+    const sorgu = sahte.cagrilar.length
+    const son = await yukleyici.modelGalerileriYukle(kimlikler)
+    expect(son.get(hedef)).toHaveLength(2)
+    expect(sahte.cagrilar.length - sorgu).toBe(1)
   })
 
   it('çocuk satır: kademe olayı yalnız o modelin kademelerini düşürür, başka modelinkini değil (URN-195)', async () => {
