@@ -188,7 +188,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     for (const s of gorunurSutunlar) hucreler[s.id] = s.hucre(k, () => { if (bakisAcik) setBakilan(kimlik(k)) })
     const d = p.satirDurumu?.(k)
     const id = kimlik(k)
-    return { id, hucreler, soluk: d?.soluk, vurgu: d?.vurgu, grup: gruplarMap.get(id) }
+    return { id, hucreler, soluk: d?.soluk, vurgu: d?.vurgu, grup: gruplarMap.get(id), panoKart: p.panoKart?.(k) }
   })
 
   const tabloSutunlari: DataTableSutun[] = gorunurSutunlar.map((s) => ({

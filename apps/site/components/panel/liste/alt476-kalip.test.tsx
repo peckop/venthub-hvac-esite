@@ -903,4 +903,22 @@ describe('Talepler kalıp eksikleri: çekmece alt eylem çubuğu, hücrede bağl
     render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
     expect((document.querySelector('table') as HTMLElement).style.tableLayout).toBe('auto')
   })
+
+  it('panoKart (TSR-307, OPS-979): her satıra kart içeriği verilirse telefon kartı cari başlıklı Teklif kartı olur; verilmezse etiket-değer kartı kalır (varsayılan değişmez)', () => {
+    genislik(375)
+    document.documentElement.dataset.gorsel = '2'
+    const yok = render(<IstemciListe {...ortak} kayitlar={uret(2)} />)
+    expect(yok.container.querySelector('.vh-tel-kartlar')).toBeNull()
+    cleanup()
+    const var1 = render(
+      <IstemciListe
+        {...ortak}
+        kayitlar={uret(2)}
+        panoKart={(k) => ({ no: `TKL-${k.id}`, musteri: `Müşteri ${k.ad}`, durum: { ad: 'Taslak', sinif: 'nesnel' }, tutar: '1.000 ₺' })}
+      />,
+    )
+    delete document.documentElement.dataset.gorsel
+    expect(var1.container.querySelector('.vh-tel-kartlar')).not.toBeNull()
+    expect(var1.container.textContent).toContain('Müşteri Kayıt 0')
+  })
 })
