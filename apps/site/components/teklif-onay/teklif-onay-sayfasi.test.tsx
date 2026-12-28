@@ -187,6 +187,40 @@ describe('TO3-8 / TO3-9 / TO3-10: yerleşim yalnız flex-wrap: wrap-reverse ve f
     expect(kap.contains(belge) && kap.contains(kutu())).toBe(true)
   })
 
+  describe('STS-152: karar sütunu yalnız belgeyle yan yana dururken yapışkan; tek sütuna düşünce normal akış', () => {
+    // Ölçü yatay konumdan okunur (yapışkan kutunun offsetTop'u kaydırmayla değişir): belge 0..700, sütun sağda 724'te ya da aynı sola (0) yığılı.
+    const olcu = (asideSol: number, asideUst = 0) => {
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(700)
+      vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.tagName === 'ASIDE' ? asideSol : 0
+      })
+      vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.tagName === 'ASIDE' ? asideUst : 0
+      })
+    }
+    afterEach(() => vi.restoreAllMocks())
+
+    it('yan yana (iki kutu dikeyde kesişir): yapışkan, 1024/1180/1366 görünümü değişmez', () => {
+      olcu(724)
+      ciz({ kalemler: IKI_KALEM }, { belge: true })
+      expect(kutu().style.position).toBe('sticky')
+      expect(kutu().style.top).toBe('var(--bosluk-24)')
+    })
+
+    it('tek sütuna düştü (sütun belgeyle aynı solda): position normal, belgenin üstüne binmez', () => {
+      olcu(0, -300)
+      ciz({ kalemler: IKI_KALEM }, { belge: true })
+      expect(kutu().style.position).toBe('')
+      expect(kutu().style.top).toBe('')
+    })
+
+    it('kaydırma geri yüklenmiş telefon: sütunun offsetTop\'u belgenin içine düşse de (dikeyde kesişir) aynı solda olduğu için yapışkan DEĞİL', () => {
+      olcu(0, 150)
+      ciz({ kalemler: IKI_KALEM }, { belge: true })
+      expect(kutu().style.position).toBe('')
+    })
+  })
+
   it('sayfa, karar sütunu ve kırıntı kaynağında @media ve CSS dosyası yok; bu klasörde yalnız jetonlu satır içi stil (kalıp CSS, gri palet, Roboto Condensed yok)', () => {
     const kaynaklar = readdirSync(BURASI)
       .filter((ad) => /\.(tsx?|css)$/.test(ad) && !/\.test\.tsx?$/.test(ad))
