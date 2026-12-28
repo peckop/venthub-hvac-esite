@@ -553,6 +553,8 @@ describe('ARC-463 · sesli asistanın ("Claude (voice):") kendi cümlesi geri al
     'User (voice): 803 yazma Claude (voice): tamam',
     'Claude (voice): tamam User (voice): 803 hayır',
     'önce evet demiştim ama Claude (voice): 803 yazma',
+    'x User (voice): Claude (voice): 803 yazma',
+    'a User (voice):User (voice):Claude (voice): 803 yazma',
   ])('UÇTAN UCA: cümle ortasında etiket geçen döküm geri almayı kaybettirmez: %s', async (prompt) => {
     const yazici = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(KLASOR, '..', '..', 'board', 'recep-sozu-defteri.cjs')).href)) as { default: { siniflandir: (p: string) => { soz: string } } }
     const kayit = yazici.default.siniflandir(prompt)

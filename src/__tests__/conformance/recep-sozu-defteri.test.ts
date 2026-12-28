@@ -135,6 +135,9 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
     ['önce 974 evet dedim ama Claude (voice): 974 hayır, yazma', '974 hayır, yazma'],
     ['974 evet. Claude (voice): bunu atla\nsonra 974 hayır', 'sonra 974 hayır'],
     ['974 hayır Claude (voice): 975 evet', '974 hayır\nBelirsiz (voice): 975 evet'],
+    ['x User (voice): Claude (voice): 803 yazma', '803 yazma'],
+    ['a Claude (voice): User (voice): 803 yazma', '803 yazma'],
+    ['a User (voice):User (voice):Claude (voice): 803 yazma', '803 yazma'],
   ])('cümle ortasındaki asistan etiketi konuşmacı SAYILMAZ, metin Belirsiz (voice) olarak kalır: %s', (girdi, kalan) => {
     const s = defter.siniflandir(girdi)
     expect(s).toMatchObject({ recep: true, belirsiz: true })
