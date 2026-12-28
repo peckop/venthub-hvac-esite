@@ -1235,6 +1235,19 @@ if (require.main === module) {
     if (okumaSorusuGerekli(degisen)) yaz('  ' + OKUMA_SORUSU_METNI)
   } catch { /* hatırlatma, ölçüt değil */ }
 
+  // ARC-256: alan kapısı (UYARI, madde değil): PR'ın dosyaları, PR'ı açan rolün kartındaki Dosyalar satırının dışında mı.
+  // Kırmızı sayısına girmez, çıkış kodunu değiştirmez; ölçülemezse sessizce atlanır (denetlenen roller: alan-kapisi.cjs).
+  try {
+    if (degisenDosyalar !== null) {
+      const alan = require('./alan-kapisi.cjs')
+      const r = alan.alanKontrol(dal, degisenDosyalar, alan.kartOkuyucu(path.join(__dirname, '..', '..')))
+      if (r.durum === 'uyari') {
+        yaz('  ⚠ALAN (ARC-256): ' + r.disarida.length + ' dosya ' + r.rol + ' kartindaki Dosyalar satirinin disinda (uyari, engel degil): ' +
+          r.disarida.slice(0, 6).join(', ') + (r.disarida.length > 6 ? ', ...' : ''))
+      }
+    }
+  } catch { /* uyari, olcut degil */ }
+
   // ARC-428: master'da yeni site imajı koşusu sürerken apps/** birleştirmesi onu iptal eder (UYARI, madde değil).
   {
     let kosular = null
