@@ -2,6 +2,7 @@ import type { Json } from '@db/database.types'
 
 import type { Dil } from '@/lib/dil'
 import { kartDegerleri, sutunAnahtarlari, sutunSec } from '@/lib/katalog/sayfa/kart-ozellikleri'
+import teknikAlanlari from '@/lib/katalog/sayfa/teknik-alanlar.json'
 
 import type { TeknikSatiri } from './kart-tipleri'
 
@@ -13,12 +14,20 @@ export interface OzetDegeri {
   deger: string
 }
 
+/** Prototip `kolA` (urun-mantik.js:28): satır adı önce teknik alan sözlüğündeki `alanlar[kod]` adı (Debi, Isıtma gücü, Uyumlu seriler), yoksa `kol.<kod>` metni. */
+function satirAdi(kod: string, dil: Dil, yedek: (anahtar: string) => string): string {
+  const alanlar: Readonly<Record<string, { tr?: string; en?: string } | undefined>> = teknikAlanlari.alanlar
+  const alan = alanlar[kod]
+  const ad = dil === 'en' ? (alan?.en ?? alan?.tr) : alan?.tr
+  return ad !== undefined && ad !== '' ? ad : yedek(`kol.${kod}`)
+}
+
 /** Isıtma sütununda vitrin anahtarı (`heating_capacity_kw`) yoksa panel özeti bu anahtarı kW olarak yazar (OPS 28 Aralık; vitrinin anahtar listesi DEĞİŞMEZ). */
 const ISITMA_YEDEGI = 'heating_power_w'
 
 /**
  * Şablon `ozetSatir` (urun-mantik.js:75, katalog.js:427): vitrin kartının sütun seçimiyle (`sutunSec`: türün kategori kodu, `TUR_SUTUNLARI`; canlı `kart_kolonlari` boş olabilir)
- * seçilen sütunların dolu olanları, vitrinle AYNI biçimde (`kartDegerleri`: binlik ayraç, "4.000 m³/h"). Satır adı vitrinin `kol.<kod>` metnidir (`etiket`).
+ * seçilen sütunların dolu olanları, vitrinle AYNI biçimde (`kartDegerleri`: binlik ayraç, "4.000 m³/h"). Satır adı prototipteki gibi önce `teknik-alanlar.json` `alanlar[kod]` adı, yoksa vitrinin `kol.<kod>` metni (`etiket`).
  * Değerin kendi birimi varsa o yazılır. Değeri olmayan sütunun satırı yoktur; tür çözülemediyse (`turKodu` null) satır yoktur.
  */
 export function ozetDegerleri(
@@ -37,7 +46,7 @@ export function ozetDegerleri(
   }
   const sonuc: OzetDegeri[] = []
   for (const kod of sutunSec(turKodu, '', [])) {
-    const ad = etiket(`kol.${kod}`)
+    const ad = satirAdi(kod, dil, etiket)
     const v = kartDegerleri(nesne, [kod], dil)[0]
     if (v !== undefined) {
       const ilk = sutunAnahtarlari(kod).find((x) => nesne[x] !== undefined)

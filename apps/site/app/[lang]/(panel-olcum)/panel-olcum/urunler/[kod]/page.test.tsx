@@ -85,9 +85,9 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('12 kW Elektrikli Isıtıcı')
     expect(screen.getAllByText(/AVE-13034/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/AVenS/).length).toBeGreaterThan(0)
-    // Genel (merkezi katalog): şablon `ozetSatir` = Seri, Tür, Marka + türün liste sütunlarının dolu ilk üçü (URN-423, OPS 28 Aralık). Canlı türün `kart_kolonlari` BOŞTUR (ölçüldü): sütunlar vitrin kartının seçiminden (electric-duct-heaters → debi, isitma, uyumlu), ad vitrinin `kol.<kod>` metninden gelir.
+    // Genel (merkezi katalog): şablon `ozetSatir` = Seri, Tür, Marka + türün liste sütunlarının dolu ilk üçü (URN-423, OPS 28 Aralık). Canlı türün `kart_kolonlari` BOŞTUR (ölçüldü): sütunlar vitrin kartının seçiminden (electric-duct-heaters → debi, isitma, uyumlu), ad prototipteki gibi teknik-alanlar.json `alanlar[kod]` adından gelir (Uyumlu seriler), yoksa `kol.<kod>`.
     const ozet = document.querySelector('[data-ozet-liste]') as HTMLElement
-    expect([...ozet.querySelectorAll('dt')].map((e) => e.textContent)).toEqual(['Seri', 'Tür', 'Marka', 'Debi', 'Isıtma gücü', 'Uyumlu model'])
+    expect([...ozet.querySelectorAll('dt')].map((e) => e.textContent)).toEqual(['Seri', 'Tür', 'Marka', 'Debi', 'Isıtma gücü', 'Uyumlu seriler'])
     expect([...ozet.querySelectorAll('dd')].map((e) => e.textContent)).toEqual(['AVenS Elektrikli Kanal Isıtıcıları', 'Elektrikli Kanal Isıtıcıları', 'AVenS', '4.000 m³/h', '12 kW', 'AVenS 4000'])
     fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
     const govde = document.querySelector('[data-kayit-govde]') as HTMLElement

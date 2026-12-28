@@ -11,11 +11,11 @@ const isitma = (s: TeknikSatiri): string => (s.deger.tur === 'sayi' ? `${s.deger
 describe('ozetDegerleri (URN-423, şablon ozetSatir; vitrin kartının sütun seçimi)', () => {
   const teknik = [sayi('voltage_v', 380), sayi('nominal_delivery_m3h', 4000), sayi('heating_power_w', 12000), metin('compatible_model', 'AVenS 4000')]
 
-  it('electric-duct-heaters: debi, isitma, uyumlu; adı vitrinin kol.<kod> metni; binlik ayraç; heating_capacity_kw yoksa heating_power_w kW olarak', () => {
+  it('electric-duct-heaters: debi, isitma, uyumlu; adı teknik-alanlar.json alanlar[kod] adı (prototip kolA), yoksa kol.<kod>; binlik ayraç; heating_capacity_kw yoksa heating_power_w kW olarak', () => {
     expect(ozetDegerleri(teknik, 'electric-duct-heaters', 'tr', etiket, isitma)).toEqual([
       { kod: 'debi', ad: 'Debi', deger: '4.000 m³/h' },
       { kod: 'isitma', ad: 'Isıtma gücü', deger: '12 kW' },
-      { kod: 'uyumlu', ad: 'Uyumlu model', deger: 'AVenS 4000' },
+      { kod: 'uyumlu', ad: 'Uyumlu seriler', deger: 'AVenS 4000' },
     ])
   })
 
@@ -32,5 +32,9 @@ describe('ozetDegerleri (URN-423, şablon ozetSatir; vitrin kartının sütun se
 
   it('değerin kendi birimi vitrin biriminden önce gelir', () => {
     expect(ozetDegerleri([sayi('nominal_delivery_m3h', 500, 'l/s')], 'electric-duct-heaters', 'tr', etiket, isitma)[0]?.deger).toBe('500 l/s')
+  })
+
+  it('satır adı İngilizcede alanlar[kod].en (prototip kolA, urun-mantik.js:28)', () => {
+    expect(ozetDegerleri([metin('compatible_model', 'AVenS 4000')], 'electric-duct-heaters', 'en', etiket, isitma).find((o) => o.kod === 'uyumlu')?.ad).toBe('Compatible series')
   })
 })
