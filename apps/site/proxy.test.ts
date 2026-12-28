@@ -104,6 +104,25 @@ describe('proxy · yenilenen oturum çerezi', () => {
     expect(iletilen).toContain('NEXT_LOCALE=tr')
   })
 
+  // ALT-292: çerez düşürülen isteğe dahili işaret konur (sayfa girişe/404'e atmadan bir kez yeniden denesin); istemciden gelen sahte işaret her istekte silinir.
+  it('çerezi düşürülen istek işaret başlığı taşır (yol + sorgu); çerez düşmeyen istek taşımaz', async () => {
+    yenile.sonuc = { tur: 'atlandi', neden: 'zaman-asimi', yazilacaklar: [], istektenDusur: ['sb-abcdefgh-auth-token'] }
+    const y = await proxy(istek('/tr/hesap?sekme=siparisler'))
+    expect(y.headers.get('x-middleware-request-x-oturum-yenileme-gecici')).toBe('/tr/hesap?sekme=siparisler')
+    yenile.sonuc = { tur: 'atlandi', neden: 'oran-siniri', yazilacaklar: [] }
+    const yok = await proxy(istek('/tr/hesap'))
+    expect(yok.headers.get('x-middleware-request-x-oturum-yenileme-gecici')).toBeNull()
+  })
+
+  it('istemciden gelen sahte işaret başlığı silinir (yenileme yokken de, çerez düşerken de)', async () => {
+    const sahte = (yol: string) => new NextRequest(`https://ornek.test${yol}`, { headers: { cookie: 'sb-abcdefgh-auth-token=base64-ESKI', 'x-oturum-yenileme-gecici': '/tr/panel' } })
+    const y = await proxy(sahte('/tr/hesap'))
+    expect(y.headers.get('x-middleware-request-x-oturum-yenileme-gecici')).toBeNull()
+    yenile.sonuc = { tur: 'atlandi', neden: 'zaman-asimi', yazilacaklar: [], istektenDusur: ['sb-abcdefgh-auth-token'] }
+    const d = await proxy(sahte('/tr/hesap'))
+    expect(d.headers.get('x-middleware-request-x-oturum-yenileme-gecici')).toBe('/tr/hesap')
+  })
+
   it('atlanan yenileme (oran sınırı, geçici hata) çerezi ve başlıkları olduğu gibi bırakır', async () => {
     yenile.sonuc = { tur: 'atlandi', neden: 'oran-siniri', yazilacaklar: [] }
     const y = await proxy(istek('/tr/urunler'))

@@ -7,13 +7,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  */
 const KIMLIK = '11111111-1111-4111-8111-111111111111'
 
-const { istemciFabrikasi } = vi.hoisted(() => ({ istemciFabrikasi: vi.fn() }))
+const { istemciFabrikasi, gelenBasliklar } = vi.hoisted(() => ({ istemciFabrikasi: vi.fn(), gelenBasliklar: { deger: new Headers() } }))
 
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
+  redirect: (adres: string) => {
+    throw new Error(`NEXT_REDIRECT:${adres}`)
+  },
 }))
+vi.mock('next/headers', () => ({ headers: async () => gelenBasliklar.deger }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
 
 function istemci(rol: unknown, oturum = true) {
@@ -28,6 +32,31 @@ function istemci(rol: unknown, oturum = true) {
 describe('panelKapisi', () => {
   beforeEach(() => {
     istemciFabrikasi.mockReset()
+    gelenBasliklar.deger = new Headers()
+  })
+
+  // ALT-292: proxy yenilemesi geçici başarısız olup çerezi düşürdüyse (işaret başlığı) 404 yerine aynı adrese BİR KEZ yeniden yönlenir; ikinci turda 404.
+  it('geçici yenileme işareti + oturum yok → aynı adrese ?yd=1 ile bir kez yeniden yönlenir', async () => {
+    istemciFabrikasi.mockResolvedValue(istemci('admin', false))
+    gelenBasliklar.deger = new Headers({ 'x-oturum-yenileme-gecici': '/tr/panel/talepler?s=2' })
+    const { panelKapisi } = await import('./index')
+    await expect(panelKapisi()).rejects.toThrow('NEXT_REDIRECT:/tr/panel/talepler?s=2&yd=1')
+  })
+
+  it('geçici yenileme işareti + ikinci tur (yd var) → döngü yok, 404', async () => {
+    istemciFabrikasi.mockResolvedValue(istemci('admin', false))
+    gelenBasliklar.deger = new Headers({ 'x-oturum-yenileme-gecici': '/tr/panel?yd=1' })
+    const { panelKapisi } = await import('./index')
+    await expect(panelKapisi()).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('işaret varken yetkili rol kapıdan geçer (yönlendirme yok); yetkisiz rol yalnız bir kez yeniden yönlenir, kapı açılmaz', async () => {
+    gelenBasliklar.deger = new Headers({ 'x-oturum-yenileme-gecici': '/tr/panel' })
+    const { panelKapisi } = await import('./index')
+    istemciFabrikasi.mockResolvedValue(istemci('admin'))
+    await expect(panelKapisi()).resolves.toBeUndefined()
+    istemciFabrikasi.mockResolvedValue(istemci('user'))
+    await expect(panelKapisi()).rejects.toThrow('NEXT_REDIRECT:/tr/panel?yd=1')
   })
 
   it('oturum yok → 404', async () => {

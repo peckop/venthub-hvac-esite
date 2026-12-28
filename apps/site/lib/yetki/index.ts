@@ -1,5 +1,7 @@
-import { notFound } from 'next/navigation'
+import { headers } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
+import { GECICI_YENILEME_BASLIGI, yenidenDenemeAdresi } from './gecici-yenileme'
 import { panelKarari } from './kapi'
 
 /**
@@ -10,5 +12,10 @@ import { panelKarari } from './kapi'
  */
 export async function panelKapisi(): Promise<void> {
   const supabase = await supabaseSunucuIstemcisi()
-  if ((await panelKarari(supabase)) !== 'gec') notFound()
+  if ((await panelKarari(supabase)) !== 'gec') {
+    // ALT-292: yenileme geçici başarısız olup çerez bu istekten düşürüldüyse 404 yerine aynı adrese BİR KEZ yeniden yönlen (Hesabım ile aynı davranış; ikinci turda 404).
+    const yeniden = yenidenDenemeAdresi((await headers()).get(GECICI_YENILEME_BASLIGI))
+    if (yeniden !== null) redirect(yeniden)
+    notFound()
+  }
 }
