@@ -117,7 +117,7 @@ export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false,
           veriYok={!gorunenOneriler}
           gruplar={gorunenOneriler}
           {...(oneriler === undefined && okunan.dogrudan ? { dogrudan: okunan.dogrudan } : {})}
-          ornekler={['ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3'].map((k) => metin[k] ?? '')}
+          ornekler={['ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3'].map((k, i) => (mobil ? metin[`ds.arama-ornek-kisa-${i + 1}`] : undefined) ?? metin[k] ?? '')} /* URN-422: telefonda kısa örnek (en çok 18 karakter); masaüstü prototipteki uzun "Örn. …" */
           acik={mobil || gorunenOneriler ? acik : acik && !sorgu.trim()}
           onAcik={setAcik}
           bos={{

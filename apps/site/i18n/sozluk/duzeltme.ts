@@ -63,6 +63,29 @@ export const DUZELTMELER = {
     dayanak: 'URN-422 (6): TASARIM 28 Aralık vitrin düzen bakışı, 375 px ana sayfa arama kutusu yer tutucusu 150 > 140 px; prototipte yer tutucu hiç kısaltılmamış (uzun metin üç nokta ile kesilir)',
     kart: 'URN-422',
   },
+  // Telefon arama kutusunda dönen örnekler aynı ~140 px yazı alanında gösterilir; masaüstünde uzun "Örn. …" hâli sığar ve prototipteki gibi kalır.
+  // Kısa hâl yalnız telefonda (`bant-arama.tsx`, `mobil`), en çok 18 karakter; yeni anahtarlar, `ds.arama-ornek-1..3` dokunulmaz.
+  'ds.arama-ornek-kisa-1': {
+    kaynak: null,
+    deger: { tr: 'Ø125 kanal fanı', en: 'Ø125 duct fan' },
+    yasak: { tr: [], en: [] },
+    dayanak: 'URN-422: OPS 28 Aralık, telefon arama kutusu dönen örnekler en çok 18 karakter (375 px, ~140 px yazı alanı); prototipte aynı kusur, prototip paketine yazıldı',
+    kart: 'URN-422',
+  },
+  'ds.arama-ornek-kisa-2': {
+    kaynak: null,
+    deger: { tr: 'VRT-17161', en: 'VRT-17161' },
+    yasak: { tr: [], en: [] },
+    dayanak: 'URN-422: OPS 28 Aralık, telefon arama kutusu dönen örnekler en çok 18 karakter (375 px)',
+    kart: 'URN-422',
+  },
+  'ds.arama-ornek-kisa-3': {
+    kaynak: null,
+    deger: { tr: '60 m² ofis fanı', en: '60 m² office fan' },
+    yasak: { tr: [], en: [] },
+    dayanak: 'URN-422: OPS 28 Aralık, telefon arama kutusu dönen örnekler en çok 18 karakter (375 px)',
+    kart: 'URN-422',
+  },
   // Ticari faturada GİB'de iptal yoktur; iptal alıcının ret yanıtıyla olur (e-Fatura Kılavuzu V1.2 s.5-6).
   // Çerez bandı yer adı vermez: telefonda alt bilgi çizilmez, "Çerez tercihleri" tam ekran menüdedir (site-alt-bant.tsx).
   't.site-calismasi-icin-gerekli-kayitlari-tarayicini': {

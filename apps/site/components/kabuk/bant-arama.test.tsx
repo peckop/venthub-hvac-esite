@@ -63,6 +63,19 @@ describe('başlık araması', () => {
     }
   })
 
+  it('URN-422: telefon arama kutusunda dönen kısa örnekler iki dilde en çok 18 karakter; masaüstü uzun "Örn. …" hâli korur', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const metin = bantAyariDilden(dil).metin
+      for (const n of [1, 2, 3]) {
+        const kisa = metin[`ds.arama-ornek-kisa-${n}`] ?? ''
+        expect(kisa.length, `${dil} kısa-${n}: "${kisa}"`).toBeGreaterThan(0)
+        expect(kisa.length, `${dil} kısa-${n}: "${kisa}"`).toBeLessThanOrEqual(18)
+        expect(metin[`ds.arama-ornek-${n}`], `${dil} uzun-${n}`).not.toBe(kisa)
+      }
+    }
+    expect(bantAyariDilden('tr').metin['ds.arama-ornek-1']).toMatch(/^Örn\./)
+  })
+
   it('Enter sorguyla arama sayfasına gider; boş sorgu gitmez', () => {
     const git = vi.fn()
     render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" git={git} />)
