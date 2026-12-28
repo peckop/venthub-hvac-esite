@@ -739,7 +739,7 @@ describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
     expect(screen.queryByRole('button', { name: /Kodu değiştir/ })).toBeNull()
     // Alanlar GİRDİ görünümündedir ama yazma yolu olmadığından KAPALI ve "Henüz açık değil" yazar.
     const tip = document.querySelector('[data-bolum="tip"]') as HTMLElement
-    const kapaliKutular = (kok: HTMLElement): HTMLInputElement[] => [...kok.querySelectorAll<HTMLInputElement>('[data-alan-kapali] input')]
+    const kapaliKutular = (kok: HTMLElement): HTMLInputElement[] => [...kok.querySelectorAll<HTMLInputElement>('[data-alan-kapali] input, [data-alan-kapali] select')]
     const tipKutulari = kapaliKutular(tip)
     expect(tipKutulari).toHaveLength(2)
     for (const k of tipKutulari) {
@@ -1168,7 +1168,7 @@ describe('URN-404 2/5 Genel sekmesi gövdesi (TASARIM listesi bölüm 1: G-1..G-
     expect(stil(izgara)).toContain('repeat(auto-fill, minmax(max(min(100%, calc(var(--kolon-kutu) + var(--bosluk-20))), calc((100% - 3 * var(--bosluk-16)) / 4)), 1fr))')
     expect(izgara.style.gap).toBe('var(--form-aralik) var(--bosluk-16)')
     expect(izgara.style.alignItems).toBe('end')
-    const etiketler = [...izgara.querySelectorAll('[data-alan-kapali] label')].map((l) => l.textContent ?? '')
+    const etiketler = [...izgara.querySelectorAll('[data-alan-kapali]')].map((k) => k.querySelector('label')?.textContent ?? k.querySelector('select')?.getAttribute('aria-label') ?? '')
     const beklenen = ['Satış birimi', 'GTİP', 'Menşei', 'Ağırlık', 'En', 'Boy', 'Yükseklik', 'Koli içi', 'Barkod']
     expect(etiketler).toHaveLength(9)
     beklenen.forEach((ad, i) => expect(etiketler[i], ad).toContain(ad))
@@ -1290,7 +1290,7 @@ describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/
   it('(4) Genel: yeni üründe Ürün tipi "Mamul", Faturalama "Teslim edilen miktar", Satış birimi "adet" ÖNDEN dolu; GTİP, Menşei, Barkod yer tutucuları şablondaki gibi', () => {
     ciz(null, { konum: YENI_KONUM })
     // Kapalı alanlar sırayla: tip bölümünde [Ürün tipi, Faturalama]; lojistikte [Satış birimi, GTİP, Menşei, Ağırlık, En, Boy, Yükseklik, Koli içi, Barkod] (yardım düğmeleri etiketle karışmasın diye sıradan okunur).
-    const kutular = (bolum: string): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>(`[data-bolum="${bolum}"] [data-alan-kapali] input`)]
+    const kutular = (bolum: string): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>(`[data-bolum="${bolum}"] [data-alan-kapali] input, [data-bolum="${bolum}"] [data-alan-kapali] select`)]
     const tip = kutular('tip')
     const loj = kutular('lojistik')
     expect(tip.map((k) => k.value)).toEqual(['Mamul', 'Teslim edilen miktar'])
@@ -1298,11 +1298,17 @@ describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/
     expect([loj[1]?.getAttribute('placeholder'), loj[2]?.getAttribute('placeholder'), loj[8]?.getAttribute('placeholder')]).toEqual(['8414.59', 'Ör. Türkiye', '8690000000000'])
     expect(loj.map((k) => k.value).slice(1)).toEqual(['', '', '', '', '', '', '', ''])
     for (const k of [...tip, ...loj]) expect(k.disabled).toBe(true)
+    // F3 (şablon SelectField): Ürün tipi, Faturalama ve Satış birimi pasif SEÇİCİ, ok simgesi çizili (#4044).
+    const secicilar = [tip[0], tip[1], loj[0]]
+    for (const s of secicilar) {
+      expect(s?.tagName).toBe('SELECT')
+      expect(s?.parentElement?.querySelector('svg')).toBeTruthy()
+    }
   })
 
   it('(4) kayıtlı üründe Ürün tipi, Faturalama ve Satış birimi DEĞER UYDURULMAZ (okuma yolu yok): boş kalır; yer tutucular yine görünür', () => {
     ciz(kart())
-    const kutular = (bolum: string): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>(`[data-bolum="${bolum}"] [data-alan-kapali] input`)]
+    const kutular = (bolum: string): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>(`[data-bolum="${bolum}"] [data-alan-kapali] input, [data-bolum="${bolum}"] [data-alan-kapali] select`)]
     expect(kutular('tip').map((k) => k.value)).toEqual(['', ''])
     expect(kutular('lojistik').map((k) => k.value)).toEqual(['', '', '', '', '', '', '', '', ''])
     expect(kutular('lojistik')[1]?.getAttribute('placeholder')).toBe('8414.59')

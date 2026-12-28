@@ -279,10 +279,10 @@ export function GenelFormu(p: GenelFormuProps) {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8) var(--bosluk-20)', alignItems: 'flex-end' }}>
             <div style={{ flex: '0 1 var(--ayar-kontrol)', minWidth: 0, maxWidth: '100%' }}>
               {/* Yeni ürün (şablon ölçümü): Ürün tipi "Mamul", Faturalama "Teslim edilen miktar" ÖNDEN seçili gelir. Bu iki değer yazma yolu olmadığından kaydedilen değere girmez; kayıtlı üründe değer uydurulmaz (okuma yok). */}
-              <KapaliAlan ad={M('pk.tip')} metin={metin} ek={p.olcumEk?.alanlar.tip} deger={yeni ? M('pk.tip-mamul') : ''} />
+              <KapaliAlan secici ad={M('pk.tip')} metin={metin} ek={p.olcumEk?.alanlar.tip} deger={yeni ? M('pk.tip-mamul') : ''} />
             </div>
             <div style={{ flex: '0 1 var(--ayar-kontrol)', minWidth: 0, maxWidth: '100%' }}>
-              <KapaliAlan ad={M('pk.fat-pol')} metin={metin} ek={p.olcumEk?.alanlar['fat-pol']} yardim={M('yd.fat-pol')} deger={yeni ? M('pk.fat-pol-teslim') : ''} />
+              <KapaliAlan secici ad={M('pk.fat-pol')} metin={metin} ek={p.olcumEk?.alanlar['fat-pol']} yardim={M('yd.fat-pol')} deger={yeni ? M('pk.fat-pol-teslim') : ''} />
             </div>
             <p style={{ margin: 0, flex: '1 1 calc(var(--kolon-kutu) + var(--bosluk-48) + var(--bosluk-12))', paddingBottom: 'var(--bosluk-12)', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M('pk.tip-not')}</p>
           </div>
@@ -293,7 +293,7 @@ export function GenelFormu(p: GenelFormuProps) {
         <Card>
           <div style={genelLojistik}>
             {[
-              { ad: M('pk.lj-birim'), ek: p.olcumEk?.alanlar['lj-birim'], deger: yeni ? M('pk.b-adet') : '' },
+              { ad: M('pk.lj-birim'), secici: true, ek: p.olcumEk?.alanlar['lj-birim'], deger: yeni ? M('pk.b-adet') : '' },
               { ad: M('pk.lj-gtip'), ek: p.olcumEk?.alanlar['lj-gtip'], yardim: M('yd.gtip'), yerTutucu: GTIP_ORNEGI },
               { ad: M('pk.lj-mensei'), ek: p.olcumEk?.alanlar['lj-mensei'], yardim: M('yd.mensei'), yerTutucu: M('pk.lj-mensei-ipucu') },
               { ad: M('pk.lj-agirlik'), birim: M('pk.b-kg'), ek: p.olcumEk?.alanlar['lj-agirlik'] },
@@ -303,7 +303,7 @@ export function GenelFormu(p: GenelFormuProps) {
               { ad: M('pk.lj-koli'), birim: M('pk.b-adet'), ek: p.olcumEk?.alanlar['lj-koli'] },
               { ad: M('lc.barkod'), ek: p.olcumEk?.alanlar.barkod, yardim: M('yd.barkod'), yerTutucu: BARKOD_ORNEGI },
             ].map((a) => (
-              <KapaliAlan key={a.ad} ad={a.ad} metin={metin} birim={a.birim} ek={a.ek} yardim={a.yardim} deger={a.deger} yerTutucu={a.yerTutucu} />
+              <KapaliAlan key={a.ad} secici={a.secici} ad={a.ad} metin={metin} birim={a.birim} ek={a.ek} yardim={a.yardim} deger={a.deger} yerTutucu={a.yerTutucu} />
             ))}
           </div>
         </Card>
