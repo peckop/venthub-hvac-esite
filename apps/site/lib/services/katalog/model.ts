@@ -75,6 +75,53 @@ export async function aileModelSiralari(supabase: SupabaseClient<Database>, aile
   return harita
 }
 
+/** Toplu seri okumasının kolonları: özet kolonları + `sira` (özet satırı `sira`sız döner). */
+const SERI_TOPLU_KOLONLARI = [...MODEL_OZET_KOLONLARI, 'sira'] as const
+
+/** Toplu seri okumalarının grup boyu (seri sayısı): `in(aile_id)` URL'i kısa kalır; bir tür en çok birkaç düzine seri taşır. */
+export const SERI_TOPLU_AZAMI = 50
+
+/**
+ * ÇALIŞMA ANI toplu seri modelleri (ALT-460 madde 5, ikinci PR): ürün türü sayfası her seri için ayrı `aileModelleri` ve `aileModelSiralari` okuyordu (soğuk sayfada seri sayısının iki katı istek).
+ * Verilen serilerin yayındaki modelleri TEK `in(aile_id)` okumasıyla gelir; her serinin listesi `aileModelleri` ile AYNI sırada (`sku`; `sku` kiracıda tekildir, `id` yalnız sayfa kararlılığı için),
+ * `sira` değerleri `aileModelSiralari` ile AYNI kuralla süzülür. Modeli olmayan seri haritada yoktur (çağıran `?? []`). PostgREST 1000'de sessizce keser: 500'lük sayfalar
+ * (`topluModelGorselleri` kalıbı). Hata `KatalogOkumaHatasi` (yarım harita dönmez). Çağıran grup boyunu (`SERI_TOPLU_AZAMI`) aşmamalıdır.
+ */
+export async function topluAileModelleri(
+  supabase: SupabaseClient<Database>,
+  aileIdleri: readonly string[],
+): Promise<{ modeller: Map<string, KatalogModelOzet[]>; siralar: Map<string, Map<string, number>> }> {
+  const modeller = new Map<string, KatalogModelOzet[]>()
+  const siralar = new Map<string, Map<string, number>>()
+  const kimlikler = [...new Set(aileIdleri)].sort()
+  if (kimlikler.length === 0) return { modeller, siralar }
+  for (let bas = 0; ; bas += FOTOGRAF_SAYFA_BOYUTU) {
+    const sayfa = await listeOku(
+      'katalog_model',
+      supabase
+        .from('katalog_model')
+        .select(secim(SERI_TOPLU_KOLONLARI))
+        .in('aile_id', kimlikler)
+        .eq('durum', YAYINDA)
+        .order('sku')
+        .order('id')
+        .range(bas, bas + FOTOGRAF_SAYFA_BOYUTU - 1),
+    )
+    for (const satir of sayfa) {
+      const { sira, ...ozet } = satir
+      const aile = ozet.aile_id
+      modeller.set(aile, [...(modeller.get(aile) ?? []), ozet])
+      if (typeof sira === 'number' && Number.isInteger(sira) && sira >= 1) {
+        const harita = siralar.get(aile) ?? new Map<string, number>()
+        harita.set(ozet.id, sira)
+        siralar.set(aile, harita)
+      }
+    }
+    if (sayfa.length < FOTOGRAF_SAYFA_BOYUTU) break
+  }
+  return { modeller, siralar }
+}
+
 /**
  * Verilen SKU'lardan yayında olanlar, TEK toplu okuma (URN-346: ölçü tablosu başka seride duran kardeş modelleri de içerir). Dönmeyen SKU yayında
  * değildir (taslak ya da yok). Boş girdi sorgu atmaz.

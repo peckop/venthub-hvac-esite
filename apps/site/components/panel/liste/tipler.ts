@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import type { DataTableHucre } from '@/components/ds/data'
+import type { DataTableHucre, DataTablePanoKart } from '@/components/ds/data'
 import type { PanelEylem } from '@/components/ds/surface/Panel'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListeDili } from '@/lib/panel/liste/sayi'
@@ -165,6 +165,8 @@ export interface ListeOrtak<T> {
   bakis?: (kayit: T) => ListeBakisi
   satirEylemleri?: (kayit: T) => ListeEylemi[]
   topluEylemler?: readonly ListeTopluEylemi<T>[]
+  /** TSR-307 (OPS-979): satırın kart içeriği (cari başlıklı kart: durum rozeti, gün çipi, Sıradaki, tutar, sorumlu avatarı). Verilirse Kart görünümü, Pano ve telefon kartı bunu çizer; verilmezse bugünkü etiket-değer kartı kalır. */
+  panoKart?: (kayit: T) => DataTablePanoKart | undefined
   satirDurumu?: (kayit: T) => { soluk?: boolean; vurgu?: 'uyari' | 'gecikti' }
   onSatir?: (kayit: T) => void
   /** LK-21 belge listesi tablo kalıbı: içeriğe göre genişlik ve toplam satırı (satır varsa). */

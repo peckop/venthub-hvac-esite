@@ -46,9 +46,8 @@ const UYARI_LOGU = '.hafiza-commit-uyari.log'
 const SON_KAYIT = '.hafiza-yedek-son'
 const PATHSPEC = ['*.md', 'MEMORY.md.oncesi-*']
 
-// Tam değer kalıpları (kırpılmış "..." parçaları eşleşmez). Eski betikle AYNI liste; gevşetilmez.
-const SIR_KALIBI =
-  /(sk-ant-[A-Za-z0-9_-]{60,}|ghp_[A-Za-z0-9]{36}|gho_[A-Za-z0-9]{36}|lin_api_[A-Za-z0-9]{40}|sbp_[a-f0-9]{40}|eyJ[A-Za-z0-9_-]{80,}\.[A-Za-z0-9_-]{20,}|postgres(ql)?:\/\/[^ ]+:[^ @]+@)/
+// Tam değer kalıpları (kırpılmış "..." parçaları eşleşmez); tek kaynak sir-kaliplari.cjs, gevşetilmez.
+const SIR_KALIBI = new RegExp(`(${require('./sir-kaliplari.cjs').TAM_DEGER.join('|')})`)
 
 function hafizaDizini() {
   return process.env.HAFIZA_DIZINI || path.join(os.homedir(), '.claude', 'projects', 'c--Users-alize-venthub-hvac', 'memory')

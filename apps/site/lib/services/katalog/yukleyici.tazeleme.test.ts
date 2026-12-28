@@ -224,6 +224,14 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: DILLER,
   },
   {
+    // ALT-460 madde 5 (ikinci PR): toplu seri modelleri parçası, `aileModelleriYukle` ile AYNI etiket ve olay.
+    ad: 'seriModelleriTopluYukle (tek serilik parça)',
+    cagir: () => yukleyici.seriModelleriTopluYukle([uuid(4)]),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'urun')]),
+    olaylar: [{ tablo: 'katalog_model', kayit: MODEL }],
+    diller: DILLER,
+  },
+  {
     // URN-286. Serinin model sırası (`katalog_model.sira`): model listesiyle AYNI etiket ve olay (model satırı değişince sıra da tazelenir).
     ad: 'aileModelSiralariYukle',
     cagir: () => yukleyici.aileModelSiralariYukle(uuid(4)),

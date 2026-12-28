@@ -124,7 +124,7 @@ function siniflandir(prompt) {
   // yazılır (geri alma kaybolmasın); asistan satırları çıkarılır, etiketler kalır (sesli işareti ledger'da görünür kalsın).
   // ARC-420 (otomatik tarama bulgusu): asistan bölümü dökümün BAŞINDA olmasa da (kullanıcıyla başlayan karışık döküm) atılır; yalnız `User (voice):`
   // bölümleri karar taşır. Asistan etiketi hiç yoksa (yalnız User ya da etiketsiz) metin eskisi gibi kalır.
-  if (/^claude\s*\(voice\)\s*:/i.test(m) || /(?:^|[\s])claude\s*\(\s*voice\s*\)\s*:/i.test(m)) {
+  if (/claude\s*\(\s*voice\s*\)\s*:/i.test(m)) { // ARC-420: bitisik etiketler ("):Claude (voice):") de tetikler
     const u = kullaniciSesliKismi(m)
     return u === null ? { recep: false, soz: '', sebep: 'ajan-sesli' } : { recep: true, soz: u.soz, belirsiz: u.belirsiz, karisik: true, sebep: 'recep' }
   }
@@ -142,13 +142,17 @@ const SESLI_IZI = /\(\s*voice\s*\)/i
  * @returns {{soz: string, belirsiz: boolean} | null}
  */
 function kullaniciSesliKismi(m) {
-  const metin = String(m)
+  // ARC-420: etiket yalniz SATIR BASINDA konusmaci sayilir. Cumle ortasindaki etiket yeni SATIRA alinir ve "Belirsiz (voice):" olur: metin kaybolmaz,
+  // karar tasimaz (sesli iz kalir) ve tuketici (_ops-onay numarasizGeriAlma) satir basi etiketini atip durdurma sozunu ayri cumle olarak gorur.
+  const metin = String(m).replace(/(?<=[^\r\n \t])[ \t]*(?:user|claude)\s*\(\s*voice\s*\)\s*:/gi, "\nBelirsiz (voice):")
   const parcalar = []
   let kim = ''
   let son = 0
   let e
   SESLI_ETIKET_HER_YER.lastIndex = 0
   while ((e = SESLI_ETIKET_HER_YER.exec(metin)) !== null) {
+    // savunma: satir basinda olmayan etiket konusmaci sayilmaz (yukaridaki satira alma kacirirsa bile)
+    if (!/(?:^|\n)[ \t]*$/.test(metin.slice(0, e.index))) continue
     parcalar.push({ kim, govde: metin.slice(son, e.index), satirBasi: /(?:^|\n)[ \t]*$/.test(metin.slice(0, e.index)) })
     kim = e[1].toLowerCase()
     son = e.index + e[0].length
@@ -177,7 +181,7 @@ function kullaniciSesliKismi(m) {
       const satir = nl < 0 ? ilk : ilk.slice(0, nl)
       const devam = nl < 0 ? '' : ilk.slice(nl).trim()
       if (SESLI_IZI.test(satir)) { belirsiz = true; sonra.push('Claude (voice):' + satir.replace(/\s+$/, '')) }
-      if (devam) { belirsiz = true; devamlar.push('Belirsiz (voice): ' + devam) }
+      if (devam) { belirsiz = true; devamlar.push('Belirsiz (voice): ' + devam.replace(/^(?:Belirsiz \(voice\):\s*)+/i, '')) }
     } else if (p.govde.trim()) {
       belirsiz = true
       sonra.push('Belirsiz (voice): ' + p.govde.trim()) // sesli izi kalsın: yetki kapıları (SESLI_IZ) onay adayı saymasın
@@ -213,6 +217,8 @@ const SIR_KALIPLARI = [
   /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/g,
   /\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/gi,
   /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s:@/]+:[^\s@/]+@\S+/gi,
+  // Yedek kapısıyla ortak tam değer kalıpları (tek kaynak): yedeği durduran her aile burada da maskelenir.
+  ...require('../hijyen/sir-kaliplari.cjs').TAM_DEGER.map((k) => new RegExp(k, 'g')),
 ]
 /** `parola: xyz`, `token=abc`: ANAHTAR kalır, DEĞER maskelenir. */
 // ARC-420: \b yalnız ASCII sınırı bilir ("şifre" Türkçe harfle başlar, "abcşifre" yanlış maskelenirdi): Unicode harf/rakam sınırı.
