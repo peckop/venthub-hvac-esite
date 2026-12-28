@@ -107,6 +107,7 @@ export function RollerBolumu({ metin, tabloMetni, dil, veri, kullanicilar, kesil
   const alt = veri.durum === 'tamam' ? rolAltYazisi(metin, veri.roller.filter((r) => r.sistem).length) : metin['ku.roller-alt']
   return (
     <section data-roller="" aria-labelledby="ku-roller-baslik" style={BOLUM}>
+      <style>{ROLLER_AD_KIRMA_CSS}</style>
       <SectionHeading baslik={metin['ku.roller']} id="ku-roller-baslik" />
       <BolumAltYazisi>{alt}</BolumAltYazisi>
       {/* Prototip (T:19, `rOneri`): Rol ekle ve iki hazır rol önerisi (Teknisyen, Muhasebeci) alt yazının altında, tabloyla başlık arasında. Rol yazma yolu yok: düğmeler
@@ -183,11 +184,22 @@ function RollerDuzeni({ metin, tabloMetni, dil, veri, kullanicilar, kesildi }: B
 /** Yetki tablosu kapsamlı kural (dışa aktarılır: sınav aynı metni okur). */
 export const MATRIS_ALT_SATIR_CSS = '[data-matris] .vh-tablo-iki{line-height:1.3}[data-matris] .vh-tablo-alt{color:hsl(var(--text-body))}'
 
+/**
+ * Uzun sistem rol adı ("Muhasebeci (müşavir)", gerçek verideki yedinci sistem rolü) tam okunur; sütun genişlikleri DEĞİŞMEZ. Ortak `DataTable` rol adı düğmesine ve başlık
+ * hücresine satır içi `white-space: nowrap` (düğmede ayrıca `text-overflow: ellipsis`) koyar: 1604 genişlikte düğme 104 px, metin 115 px ("Muhasebeci (müşav…") ve başlık 112 px
+ * sütuna sığmayıp sağ kenarda kesilerek tabloyu 7 px yatay kaydırıyordu. Satır içi kural yalnız `!important` ile ezilir; kural bu bölüme kapsanır (kalıp ve üretilmiş token
+ * dosyasına dokunulmaz). Ad iki satıra kırılır, `anywhere` tek sözcüğün (ör. çok uzun firma rolü adı) dar sütundan taşmasını da önler. Prototipin `DataTable`ı da
+ * rol düğmesine ve başlığa `nowrap` koyar (ad düğmesinde `overflow: hidden`): prototipte de kesik (kalıp kodundan okundu); iki satıra kırmak bilinçli sapmadır.
+ */
+export const ROLLER_AD_KIRMA_CSS = '[data-roller] tbody td:first-child button{white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere;padding-block:2px!important;line-height:1.3}'
+export const MATRIS_BASLIK_KIRMA_CSS = '[data-matris] th{white-space:normal!important;overflow-wrap:anywhere}'
+
 export function YetkiMatrisiBolumu({ metin, tabloMetni, dil, veri, ornek }: BolumOrtak & { veri: RolVerisi; ornek?: MatrisOrnegi }) {
   return (
     <section data-matris="" aria-labelledby="ku-matris-baslik" style={BOLUM}>
       {/* Kısmi hücrenin alt satırı prototipte gövde rengi ve 1,3 satır aralığı (Tasarım ölçümü, STS-135); üretilmiş token dosyasına dokunulmaz, kural bu bölüme kapsanır. */}
       <style>{MATRIS_ALT_SATIR_CSS}</style>
+      <style>{MATRIS_BASLIK_KIRMA_CSS}</style>
       {veri.durum !== 'tamam' ? (
         <>
           <SectionHeading baslik={metin['ku.matris']} id="ku-matris-baslik" sag={<KapaliDugme metin={metin}>{metin['ku.matris-indir']}</KapaliDugme>} />

@@ -62,8 +62,13 @@ const KISMI_ROL_IZINLERI: readonly (readonly [string, boolean, boolean, boolean,
   ['satinalma', true, true, false, true],
 ]
 
-/** Rol, atama ve yetki tabloları; `kiraci` örnek kiracının kimliğidir. `kismi` kısmi yetkili örnek firma rolünü ve yetki satırlarını ekler (`?kismi=1`; `bos` ile birlikte etkisizdir). */
-export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean, kismi = false): Record<string, readonly OrnekSatir[]> {
+/**
+ * Rol, atama ve yetki tabloları; `kiraci` örnek kiracının kimliğidir. `kismi` kısmi yetkili örnek firma rolünü ve yetki satırlarını ekler (`?kismi=1`; `bos` ile birlikte etkisizdir).
+ * `zor` (`?zor=1`, STS-135; `bos` ile birlikte etkisizdir) gerçek verideki yedinci personel sistem rolünü (`muhasebe`; görünen ad sözlükten "Muhasebeci (müşavir)", `ku.oneri-muhasebe`)
+ * ekler: uzun ad Roller tablosunun ad düğmesine ve yetki tablosunun 112 px başlığına sığmıyordu, ölçüm yolunda görünür olsun. VARSAYILAN örnek veri DEĞİŞMEZ (prototip
+ * yan yana ölçümü yedi rol); bu rolün hücreleri `KULLANICILAR_MATRIS_ORNEGI`'nde yoktur ("–").
+ */
+export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean, kismi = false, zor = false): Record<string, readonly OrnekSatir[]> {
   const sistemRolu = (n: number, kod: string, moduller: readonly string[], eylemler: readonly string[]): OrnekSatir => ({ id: rolKimligi(n), tenant_id: kiraci, kod, ad: kod, sistem: true, moduller, eylemler })
   /** Prototipin yedi rolü (Firma sahibi, Yönetici, İçerik, Depo, Satış, İzleyici, Site müşterisi); firma rolü, atama ve yetki satırı prototipte yoktur. */
   const sistemRolleri: readonly OrnekSatir[] = [
@@ -76,10 +81,12 @@ export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean, kismi =
     sistemRolu(7, 'user', [], []),
   ]
   const kismiAcik = kismi && !bos
+  const zorAcik = zor && !bos
   const kismiRol: OrnekSatir = { id: KISMI_ROL_KIMLIGI, tenant_id: kiraci, kod: 'ornek_servis', ad: 'Örnek servis', sistem: false, moduller: [], eylemler: ['gor'] }
+  const sistemler: readonly OrnekSatir[] = zorAcik ? [...sistemRolleri, sistemRolu(9, 'muhasebe', ['muhasebe'], ['gor'])] : sistemRolleri
   return {
     user_profiles: bos ? [] : PROTOTIP_PERSONELI.map((p) => ({ id: kullaniciKimligi(p.n), tenant_id: kiraci, role: p.rol, full_name: p.ad, created_at: `2026-11-0${p.n}T09:00:00Z` })),
-    tenant_roles: kismiAcik ? [...sistemRolleri, kismiRol] : sistemRolleri,
+    tenant_roles: kismiAcik ? [...sistemler, kismiRol] : sistemler,
     kullanici_rol: [],
     role_permissions: kismiAcik ? KISMI_ROL_IZINLERI.map(([alan, g, e, d, s]) => ({ tenant_id: kiraci, rol_id: KISMI_ROL_KIMLIGI, alan, g, e, d, s })) : [],
   }
