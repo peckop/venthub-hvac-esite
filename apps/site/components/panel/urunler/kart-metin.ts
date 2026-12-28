@@ -49,7 +49,7 @@ export const KART_ANAHTARLARI = [
   'pk.il-aksesuar', 'pk.il-zorunlu', 'pk.il-alternatif', 'pk.il-yedek', 'pk.il-uyumsuz', 'pk.il-alt', 'pk.il-bos', 'pk.il-ekle', 'pk.il-tur', 'pn.ac', 'kk.kaldir', 'pp.ac', 'tk.yeni-urun',
   'ur.ek-ub', 'ur.ek-satis', 'ur.ek-depo', 'ur.ek-ilgili', 'ur.ek-sh', 'ur.ek-alis',
   // sekme gövdeleri: Tür, Ürün tipi, Lojistik, Görseller ve belgeler, Satış ve fiyat, Tedarik, Ürün ağacı (veri yolu olmayanlar "Henüz açık değil")
-  'pu.tur', 'pu.ek-yeni-seri', 'pk.yeni-marka', 'pk.talep', 'pk.oz-ekle',
+  'pu.tur', 'pu.ek-yeni-seri', 'sf.daha-fazla', 'pk.yeni-marka', 'pk.talep', 'pk.oz-ekle',
   'pk.tip-not', 'pn.diger-islemler', 'pk.b-kg', 'pk.b-adet', 'ds.birim-cap', 'pn.kutu', 'pn.kutu-ac', 'pn.kutu-daralt', 'pk.tip-mamul', 'pk.fat-pol-teslim', 'pk.lj-mensei-ipucu', 'yd.fat-pol', 'yd.gtip', 'yd.mensei', 'yd.barkod',
   'pk.tip-alt', 'pk.fat-pol', 'pk.lojistik', 'pk.lojistik-alt', 'pk.lj-birim', 'pk.lj-gtip', 'pk.lj-mensei', 'pk.lj-agirlik', 'pk.lj-en', 'pk.lj-boy', 'pk.lj-yukseklik', 'pk.lj-koli', 'lc.barkod',
   'pk.gorseller', 'pk.gorsel-alt', 'pk.gorsel-ozet', 'pk.gorsel-ekle', 'pk.belgeler', 'pk.belge-alt', 'pk.belge-ekle',

@@ -36,6 +36,12 @@ const kart = (ek: Partial<UrunKarti> = {}): UrunKarti => ({
 const tostGoster = vi.fn()
 const tamam = (): YazmaSonucu => ({ ok: true, islem: 'ekle', sku: 'FAN-9', guncelleme: DAMGA })
 
+/** Seri seçicisinde (DS özel listbox) "+ Yeni seri" satırını açıp seçer. */
+function yeniSeriSec(seri: HTMLElement): void {
+  fireEvent.click(seri)
+  fireEvent.click(screen.getByRole('option', { name: '+ Yeni seri' }))
+}
+
 function ciz(k: UrunKarti | null, ek: Partial<KartKabuguProps> = {}, formEk: Partial<KartKabuguProps['form']> = {}) {
   const kaydet = vi.fn<KaydetEylemi>(async () => tamam())
   const ekle = vi.fn<EkleEylemi>(async () => tamam())
@@ -774,13 +780,17 @@ describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
     expect(screen.queryByRole('button', { name: '+ Yeni seri' })).toBeNull()
     expect(screen.queryByRole('button', { name: '+ Yeni marka' })).toBeNull()
     const seri = screen.getByLabelText(/^Seri/) as HTMLInputElement
-    const secenekler = [...(document.getElementById(seri.getAttribute('list') ?? '')?.querySelectorAll('option') ?? [])].map((o) => o.getAttribute('value') ?? o.textContent)
+    // Tasarım ölçümü: boş tıklamada liste açılır; "+ Yeni seri" İLK, "Daha fazla ara…" SON (DS özel listbox, TSR-307).
+    fireEvent.click(seri)
+    const secenekler = within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)
     expect(secenekler[0]).toBe('+ Yeni seri')
     expect(secenekler).toContain('Lineo')
+    expect(secenekler[secenekler.length - 1]).toBe('Daha fazla ara…')
+    fireEvent.keyDown(seri, { key: 'Escape' })
     expect(screen.queryByText('Kataloğa eklenmesini iste')).toBeNull()
     expect(document.querySelector('[data-yeni-seri-blok]')).toBeNull()
     // "+ Yeni seri" seçilince: Yeni seri adı*, Tür*, Marka, Seri tanıtımı, Seri kapak fotoğrafı; Seri alanının hemen altında.
-    fireEvent.change(seri, { target: { value: '+ Yeni seri' } })
+    yeniSeriSec(seri)
     const blok = document.querySelector('[data-yeni-seri-blok]') as HTMLElement
     expect(blok).not.toBeNull()
     expect(blok.previousElementSibling?.getAttribute('data-alan')).toBe('aile_id')
@@ -800,7 +810,7 @@ describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
   it('blokta Marka seçicisinin seçeneği "+ Yeni marka": seçilince marka adı, katalog notu ve devre dışı talep düğmesi görünür; seri değişince kapanır', () => {
     ciz(null)
     const seri = screen.getByLabelText(/^Seri/) as HTMLInputElement
-    fireEvent.change(seri, { target: { value: '+ Yeni seri' } })
+    yeniSeriSec(seri)
     const blok = document.querySelector('[data-yeni-seri-blok]') as HTMLElement
     const marka = within(blok).getByLabelText(/^Marka/) as HTMLInputElement | HTMLSelectElement
     expect(marka.matches(':disabled')).toBe(false)
@@ -811,7 +821,7 @@ describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
     // Seri "+ Yeni seri"den çıkınca blok ve yeni marka durumu kapanır; yeniden açılınca marka kapalı başlar.
     fireEvent.change(seri, { target: { value: 'Lineo' } })
     expect(document.querySelector('[data-yeni-seri-blok]')).toBeNull()
-    fireEvent.change(seri, { target: { value: '+ Yeni seri' } })
+    yeniSeriSec(seri)
     expect(within(document.querySelector('[data-yeni-seri-blok]') as HTMLElement).queryByLabelText(/Yeni marka adı/)).toBeNull()
   })
 

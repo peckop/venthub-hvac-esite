@@ -66,6 +66,7 @@ const DURUMLAR = [
 
 /** Seri seçicisinin "+ Yeni seri" seçeneğinin değeri (şablon `deger: '+'`, urun-mantik.js:105): kayıt değeri değil, yalnız görünüm anahtarıdır. */
 const YENI_SERI = '+'
+const DAHA_FAZLA_ARA = '__daha-fazla'
 
 /** Bölümler arası boşluk: şablon `--kayit-bolum-ara`. */
 const bolumler = { display: 'flex', flexDirection: 'column', gap: 'var(--kayit-bolum-ara, var(--bosluk-20))', minWidth: 0 } as const
@@ -192,9 +193,14 @@ export function GenelFormu(p: GenelFormuProps) {
                     zorunlu
                     aranir
                     // Şablon (urun-mantik.js:105): "+ Yeni seri" seçicinin İLK seçeneğidir (`deger: '+'`). '+' kayıt değeri değildir: seçilince blok açılır, seri kimliği boşalır (kayıt yolu yok).
-                    secenekler={[{ deger: YENI_SERI, ad: M('pu.ek-yeni-seri') }, ...p.seriler.map((s) => ({ deger: s.deger, ad: s.ad }))]}
+                    // DS özel listbox (TSR-307): boş sorguda ilk "+ Yeni seri", son "Daha fazla ara…"; yazınca ilk gizlenir. İki ek satır seri kimliği DEĞİLDİR (onSec'te elenir).
+                    ilkSecenek={{ deger: YENI_SERI, etiket: M('pu.ek-yeni-seri') }}
+                    sonSecenek={{ deger: DAHA_FAZLA_ARA, etiket: M('sf.daha-fazla') }}
+                    secenekler={p.seriler.map((s) => ({ deger: s.deger, ad: s.ad }))}
                     secili={yeniSeriAcik ? YENI_SERI : deger.aileId === '' ? null : deger.aileId}
                     onSec={(v) => {
+                      // Daha geniş arama yolu yok (şablonda da yalnız bağlantıdır): seri kimliğine yazılmaz.
+                      if (v === DAHA_FAZLA_ARA) return
                       if (v === YENI_SERI) {
                         setYeniSeriAcik(true)
                         onDeger({ aileId: '' })
