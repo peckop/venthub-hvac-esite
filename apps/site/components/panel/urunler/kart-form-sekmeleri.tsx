@@ -2,7 +2,6 @@
 
 import { type CSSProperties, type ReactNode, useState } from 'react'
 
-import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { CheckboxField } from '@/components/ds/form/CheckboxField'
 import { CurrencyPicker } from '@/components/ds/form/CurrencyPicker'
