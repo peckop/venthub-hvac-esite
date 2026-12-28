@@ -50,6 +50,9 @@ export interface ListeCekirdegiProps<T> extends ListeOrtak<T> {
   ozetGovdesi?: ReactNode
   /** true: sayfalama yok (gruplu liste, özet). */
   tumu?: boolean
+  /** Seçili arama alanı kimliği (`aramaAlanlari` verilmişse); boş = bütün alanlar. İstemci listesi tutar. */
+  aramaAlan?: string
+  onAramaAlan?: (id: string) => void
 }
 
 const gorunumAbone = (): (() => void) => () => undefined
@@ -272,6 +275,9 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
                     onDeger: (v) => degistir({ ...durum, arama: v, sayfa: 1 }),
                     yerTutucu: p.aramaYerTutucu ?? M('t.ara-2'),
                     etiket: p.aramaYerTutucu ?? M('t.ara-2'),
+                    ...(p.aramaAlanlari !== undefined && p.aramaAlanMetni !== undefined && p.onAramaAlan !== undefined
+                      ? { alanlar: [...p.aramaAlanlari], alan: p.aramaAlan ?? '', onAlan: p.onAramaAlan }
+                      : null),
                   }
             }
             metin={metin}

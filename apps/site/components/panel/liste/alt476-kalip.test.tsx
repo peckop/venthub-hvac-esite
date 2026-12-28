@@ -295,6 +295,44 @@ describe('Kullanıcılar kalıbı seçenekleri (TSR-304b): panelYerlesimi, gorun
     expect(var1.container.querySelector('[data-dt-tablo] button[aria-haspopup="dialog"]')).not.toBeNull()
   })
 
+  it('ek görünüm: kapalı seçenek aria-disabled + ipucu başlıkta, ad kısa kalır ve seçilemez; simge adresi verilirse 18 px simge çizilir', () => {
+    genislik(1366)
+    const { container } = render(
+      <IstemciListe
+        {...ortak}
+        kayitlar={uret(3)}
+        ekGorunumler={[{ id: 'pano', ad: 'Pano', simge: '/pano.svg' }, { id: 'takvim', ad: 'Takvim', kapali: true, ipucu: 'Henüz açık değil' }]}
+        govdeYerine={(kip) => <p>{`gövde:${kip}`}</p>}
+      />,
+    )
+    const takvim = screen.getByRole('tab', { name: 'Takvim' })
+    expect(takvim.getAttribute('aria-disabled')).toBe('true')
+    expect(takvim.getAttribute('title')).toBe('Henüz açık değil')
+    fireEvent.click(takvim)
+    expect(screen.queryByText('gövde:takvim')).toBeNull()
+    expect(container.querySelector('img[src="/pano.svg"]')).not.toBeNull()
+  })
+
+  it('aramaAlanlari: yazınca "Nerede aransın" menüsü; alan seçilince arama kutusunda çip olur', async () => {
+    genislik(1366)
+    const alanMetni = (k: Satir, alan: string): string => (alan === 'tur' ? k.tur : k.ad)
+    const { container } = render(
+      <IstemciListe
+        {...ortak}
+        kayitlar={uret(4)}
+        aramaAlanlari={[{ id: 'ad', ad: 'Ad' }, { id: 'tur', ad: 'Tür' }]}
+        aramaAlanMetni={alanMetni}
+      />,
+    )
+    const kutu = screen.getByRole('combobox')
+    fireEvent.change(kutu, { target: { value: 'Fan' } })
+    await waitFor(() => {
+      expect(screen.queryByRole('listbox', { name: 'Nerede aransın' })).not.toBeNull()
+    })
+    fireEvent.click(screen.getByRole('option', { name: /Tür/ }))
+    expect(container.querySelector('[data-vh-ara-alan]')?.textContent).toContain('Tür')
+  })
+
   it('durumSagda: masaüstü alt durum yazısı şeridin sağ kenarına yaslanır; verilmeyince solda kalır', () => {
     genislik(1366)
     const sol = render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
