@@ -1,0 +1,1110 @@
+{
+ "paket": "ktl386-nicotra-olcu-cizimleri",
+ "onay_no": "978",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-386: Nicotra AT, DD ve ADH ailelerinde fan sayfası çizimi modele bağlanmamış modeller: AT 3 model (s.21, s.23, s.29), DD 1 model (s.25), ADH 8 model (her biri kendi boy sayfası). Çizimler üretici kataloğunun sayfa başlığındaki modele göre bağlanır; yeni görseller kaynak sayfadan çıkarılır. RDH tüm modelleri zaten bağlı (değişmez). Ölçü değeri yok, harf listesi yok. Canlı kolon beklenen_eski ile birebir aynı değilse hiçbir şey yazılmaz.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/ktl386/nicotra-gebhardt-at-s29-tam.png",
+   "sha256": "3e65a90fa3b51715601ae826ab3a5d2b9ea38b96e2264d521ad0bbea01cabf42"
+  },
+  {
+   "yol": "C:/tmp/ktl386/nicotra-gebhardt-adh-s13-tam.png",
+   "sha256": "a8d7514e19f3050bb8a6a3a50361148a060847a42ac08b5a4b0bf80ac47310b0"
+  },
+  {
+   "yol": "C:/tmp/ktl386/nicotra-gebhardt-adh-s15.png",
+   "sha256": "cd32d48f26dceee19a0dcbe5f9a326c9e93816a01ef642f94f009ee3017c63d0"
+  },
+  {
+   "yol": "C:/tmp/ktl386/nicotra-gebhardt-adh-s23.png",
+   "sha256": "fdffe29e00dc42b918b8a3b5f10bc6eeeae0e04a7e8f6cdf535a701fd53ad6d6"
+  },
+  {
+   "yol": "C:/tmp/ktl386/nicotra-gebhardt-adh-s25.png",
+   "sha256": "a013a7e2d72848e46f87de465eac5d3a26b3f65955733848e3a3bebb5de27d4f"
+  },
+  {
+   "yol": "C:/tmp/ktl386/nicotra-gebhardt-adh-s27.png",
+   "sha256": "55f5bc96d3c3e0d86950f0511617fa4018700245f6f15d5d39d08ed729e2db75"
+  },
+  {
+   "yol": "C:/tmp/ktl386/nicotra-gebhardt-adh-s29.png",
+   "sha256": "23a901228b93951aedf12cf8c637241bfd7c458209d4648f17098e58c7808349"
+  },
+  {
+   "yol": "C:/tmp/ktl386/nicotra-gebhardt-adh-s31.png",
+   "sha256": "ab074773df86f0d0891b94c81bcaeb878ac6142e29f272d75eb591037b8574c1"
+  },
+  {
+   "yol": "C:/tmp/ktl386/nicotra-gebhardt-adh-s41.png",
+   "sha256": "f39cbd073804047c68e9fc6b417fe9951ec2ff77432bbe19e780495853b7180c"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.olcu_cizimi": {
+   "tur": "nesne"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.olcu_cizimi": 3
+ },
+ "beklenen_hedef": 3,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "nicotra-gebhardt-at",
+   "hucre": "olcu_cizimi",
+   "beklenen_eski": {
+    "harf": [],
+    "olcu": {},
+    "birim": "mm",
+    "cizim": [
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s9.png",
+      "modeller": [
+       "NIC-11930"
+      ],
+      "kaynakSayfa": 9
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s11.png",
+      "modeller": [
+       "NIC-11931"
+      ],
+      "kaynakSayfa": 11
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s13.png",
+      "modeller": [
+       "NIC-11932"
+      ],
+      "kaynakSayfa": 13
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s15.png",
+      "modeller": [
+       "NIC-11933"
+      ],
+      "kaynakSayfa": 15
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s17.png",
+      "modeller": [
+       "NIC-11934"
+      ],
+      "kaynakSayfa": 17
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s19.png",
+      "modeller": [
+       "NIC-11935"
+      ],
+      "kaynakSayfa": 19
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s21.png",
+      "modeller": [],
+      "kaynakSayfa": 21
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s23.png",
+      "modeller": [],
+      "kaynakSayfa": 23
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s25.png",
+      "modeller": [
+       "NIC-11938"
+      ],
+      "kaynakSayfa": 25
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s27.png",
+      "modeller": [
+       "NIC-11939"
+      ],
+      "kaynakSayfa": 27
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s29.png",
+      "modeller": [],
+      "kaynakSayfa": 29
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s31.png",
+      "modeller": [
+       "NIC-AT-20-15"
+      ],
+      "kaynakSayfa": 31
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s33.png",
+      "modeller": [
+       "NIC-AT-20-20"
+      ],
+      "kaynakSayfa": 33
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s35.png",
+      "modeller": [
+       "NIC-AT-22-15"
+      ],
+      "kaynakSayfa": 35
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s37.png",
+      "modeller": [
+       "NIC-AT-22-22"
+      ],
+      "kaynakSayfa": 37
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s39.png",
+      "modeller": [
+       "NIC-AT-25-20"
+      ],
+      "kaynakSayfa": 39
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s41.png",
+      "modeller": [
+       "NIC-AT-25-25"
+      ],
+      "kaynakSayfa": 41
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s43.png",
+      "modeller": [
+       "NIC-AT-28-20"
+      ],
+      "kaynakSayfa": 43
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s45.png",
+      "modeller": [
+       "NIC-AT-28-28"
+      ],
+      "kaynakSayfa": 45
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s47.png",
+      "modeller": [
+       "NIC-AT-30-20"
+      ],
+      "kaynakSayfa": 47
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s49.png",
+      "modeller": [
+       "NIC-AT-30-28"
+      ],
+      "kaynakSayfa": 49
+     }
+    ],
+    "kaynak": {
+     "belge": "Nicotra Gebhardt AT kataloğu (480)",
+     "sayfa": "9",
+     "belge_en": "Nicotra Gebhardt AT catalogue (480)"
+    },
+    "olcuYeri": "cizim"
+   },
+   "yeni": {
+    "harf": [],
+    "olcu": {},
+    "birim": "mm",
+    "cizim": [
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s9.png",
+      "modeller": [
+       "NIC-11930"
+      ],
+      "kaynakSayfa": 9
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s11.png",
+      "modeller": [
+       "NIC-11931"
+      ],
+      "kaynakSayfa": 11
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s13.png",
+      "modeller": [
+       "NIC-11932"
+      ],
+      "kaynakSayfa": 13
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s15.png",
+      "modeller": [
+       "NIC-11933"
+      ],
+      "kaynakSayfa": 15
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s17.png",
+      "modeller": [
+       "NIC-11934"
+      ],
+      "kaynakSayfa": 17
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s19.png",
+      "modeller": [
+       "NIC-11935"
+      ],
+      "kaynakSayfa": 19
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s21.png",
+      "modeller": [
+       "NIC-11936"
+      ],
+      "kaynakSayfa": 21
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s23.png",
+      "modeller": [
+       "NIC-11937"
+      ],
+      "kaynakSayfa": 23
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s25.png",
+      "modeller": [
+       "NIC-11938"
+      ],
+      "kaynakSayfa": 25
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s27.png",
+      "modeller": [
+       "NIC-11939"
+      ],
+      "kaynakSayfa": 27
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s29-tam.png",
+      "modeller": [
+       "NIC-11940"
+      ],
+      "kaynakSayfa": 29
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s31.png",
+      "modeller": [
+       "NIC-AT-20-15"
+      ],
+      "kaynakSayfa": 31
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s33.png",
+      "modeller": [
+       "NIC-AT-20-20"
+      ],
+      "kaynakSayfa": 33
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s35.png",
+      "modeller": [
+       "NIC-AT-22-15"
+      ],
+      "kaynakSayfa": 35
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s37.png",
+      "modeller": [
+       "NIC-AT-22-22"
+      ],
+      "kaynakSayfa": 37
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s39.png",
+      "modeller": [
+       "NIC-AT-25-20"
+      ],
+      "kaynakSayfa": 39
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s41.png",
+      "modeller": [
+       "NIC-AT-25-25"
+      ],
+      "kaynakSayfa": 41
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s43.png",
+      "modeller": [
+       "NIC-AT-28-20"
+      ],
+      "kaynakSayfa": 43
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s45.png",
+      "modeller": [
+       "NIC-AT-28-28"
+      ],
+      "kaynakSayfa": 45
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s47.png",
+      "modeller": [
+       "NIC-AT-30-20"
+      ],
+      "kaynakSayfa": 47
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-at-s49.png",
+      "modeller": [
+       "NIC-AT-30-28"
+      ],
+      "kaynakSayfa": 49
+     }
+    ],
+    "kaynak": {
+     "belge": "Nicotra Gebhardt AT kataloğu (480)",
+     "sayfa": "9",
+     "belge_en": "Nicotra Gebhardt AT catalogue (480)"
+    },
+    "olcuYeri": "cizim"
+   },
+   "kaynak": "Nicotra Gebhardt AT kataloğu (480, Issue 2.5, Ağustos 2013) s.21, s.23, s.29: sitede çizimi olup hiçbir modele bağlı olmayan üç sayfa, sayfa başlığındaki modele bağlandı (s.21 AT 12/12: NIC-11936; s.23 AT 15/11: NIC-11937; s.29 AT 18/18: NIC-11940); s.29 görseli üst kenarda kesikti, kaynak sayfadan yeniden çıkarıldı. Ölçü değerleri ve öteki çizimler değişmez",
+   "alinti": "s.21 AT S-12/12 · s.23 AT S-15/11 · s.29 AT S-18/18 (sayfa başlıkları)"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "nicotra-gebhardt-dd",
+   "hucre": "olcu_cizimi",
+   "beklenen_eski": {
+    "harf": [],
+    "olcu": {},
+    "birim": "mm",
+    "cizim": [
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s9.png",
+      "modeller": [
+       "NIC-61090R"
+      ],
+      "kaynakSayfa": 9
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s11.png",
+      "modeller": [
+       "NIC-6109Y8",
+       "NIC-610974",
+       "NIC-610937"
+      ],
+      "kaynakSayfa": 11
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s13.png",
+      "modeller": [
+       "NIC-6109C7",
+       "NIC-610929",
+       "NIC-6109GH"
+      ],
+      "kaynakSayfa": 13
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s15.png",
+      "modeller": [
+       "NIC-11901",
+       "NIC-11910",
+       "NIC-6109HE",
+       "NIC-610303",
+       "NIC-6109CG",
+       "NIC-6106Z6"
+      ],
+      "kaynakSayfa": 15
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s17.png",
+      "modeller": [
+       "NIC-11901",
+       "NIC-11910",
+       "NIC-6109HE",
+       "NIC-610303",
+       "NIC-6109CG",
+       "NIC-6106Z6"
+      ],
+      "kaynakSayfa": 17
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s19.png",
+      "modeller": [
+       "NIC-11902",
+       "NIC-11911",
+       "NIC-6M06E4",
+       "NIC-6M09HF",
+       "NIC-6M0306",
+       "NIC-6M0667",
+       "NIC-6M06A3"
+      ],
+      "kaynakSayfa": 19
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s21.png",
+      "modeller": [
+       "NIC-11902",
+       "NIC-11911",
+       "NIC-6M06E4",
+       "NIC-6M09HF",
+       "NIC-6M0306",
+       "NIC-6M0667",
+       "NIC-6M06A3"
+      ],
+      "kaynakSayfa": 21
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s23.png",
+      "modeller": [
+       "NIC-11902",
+       "NIC-11911",
+       "NIC-6M06E4",
+       "NIC-6M09HF",
+       "NIC-6M0306",
+       "NIC-6M0667",
+       "NIC-6M06A3"
+      ],
+      "kaynakSayfa": 23
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s25.png",
+      "modeller": [
+       "NIC-11905",
+       "NIC-11912",
+       "NIC-11913",
+       "NIC-6M0698",
+       "NIC-6M06G0",
+       "NIC-6M0308",
+       "NIC-6M0662",
+       "NIC-6M0664"
+      ],
+      "kaynakSayfa": 25
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s27.png",
+      "modeller": [
+       "NIC-11905",
+       "NIC-11912",
+       "NIC-11913",
+       "NIC-6M0698",
+       "NIC-6M06G0",
+       "NIC-6M0308",
+       "NIC-6M0662",
+       "NIC-6M0664"
+      ],
+      "kaynakSayfa": 27
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s29.png",
+      "modeller": [
+       "NIC-11905",
+       "NIC-11912",
+       "NIC-11913",
+       "NIC-6M0698",
+       "NIC-6M06G0",
+       "NIC-6M0308",
+       "NIC-6M0662",
+       "NIC-6M0664"
+      ],
+      "kaynakSayfa": 29
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s31.png",
+      "modeller": [
+       "NIC-6M0652",
+       "NIC-6M09Y3",
+       "NIC-6M0312",
+       "NIC-6M0648"
+      ],
+      "kaynakSayfa": 31
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s33.png",
+      "modeller": [
+       "NIC-6M0652",
+       "NIC-6M09Y3",
+       "NIC-6M0312",
+       "NIC-6M0648"
+      ],
+      "kaynakSayfa": 33
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s35.png",
+      "modeller": [
+       "NIC-11907",
+       "NIC-11908",
+       "NIC-11916",
+       "NIC-6M0314",
+       "NIC-6M06Z5",
+       "NIC-6M06Z4",
+       "NIC-6M09CU",
+       "NIC-6109A9",
+       "NIC-6M0687"
+      ],
+      "kaynakSayfa": 35
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s37.png",
+      "modeller": [
+       "NIC-11907",
+       "NIC-11908",
+       "NIC-11916",
+       "NIC-6M0314",
+       "NIC-6M06Z5",
+       "NIC-6M06Z4",
+       "NIC-6M09CU",
+       "NIC-6109A9",
+       "NIC-6M0687"
+      ],
+      "kaynakSayfa": 37
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s39.png",
+      "modeller": [
+       "NIC-11907",
+       "NIC-11908",
+       "NIC-11916",
+       "NIC-6M0314",
+       "NIC-6M06Z5",
+       "NIC-6M06Z4",
+       "NIC-6M09CU",
+       "NIC-6109A9",
+       "NIC-6M0687"
+      ],
+      "kaynakSayfa": 39
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s41.png",
+      "modeller": [
+       "NIC-61099N",
+       "NIC-6M09HG",
+       "NIC-6M06L4",
+       "NIC-6M0318",
+       "NIC-6M0656",
+       "NIC-6109FT",
+       "NIC-61092M",
+       "NIC-6M06A6"
+      ],
+      "kaynakSayfa": 41
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s43.png",
+      "modeller": [
+       "NIC-61099N",
+       "NIC-6M09HG",
+       "NIC-6M06L4",
+       "NIC-6M0318",
+       "NIC-6M0656",
+       "NIC-6109FT",
+       "NIC-61092M",
+       "NIC-6M06A6"
+      ],
+      "kaynakSayfa": 43
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s45.png",
+      "modeller": [
+       "NIC-61099N",
+       "NIC-6M09HG",
+       "NIC-6M06L4",
+       "NIC-6M0318",
+       "NIC-6M0656",
+       "NIC-6109FT",
+       "NIC-61092M",
+       "NIC-6M06A6"
+      ],
+      "kaynakSayfa": 45
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s47.png",
+      "modeller": [
+       "NIC-11909",
+       "NIC-11920",
+       "NIC-11921",
+       "NIC-6M0677",
+       "NIC-6M0961",
+       "NIC-6M06L2",
+       "NIC-6M0320",
+       "NIC-61099Z",
+       "NIC-6109GK"
+      ],
+      "kaynakSayfa": 47
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s49.png",
+      "modeller": [
+       "NIC-11909",
+       "NIC-11920",
+       "NIC-11921",
+       "NIC-6M0677",
+       "NIC-6M0961",
+       "NIC-6M06L2",
+       "NIC-6M0320",
+       "NIC-61099Z",
+       "NIC-6109GK"
+      ],
+      "kaynakSayfa": 49
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s51.png",
+      "modeller": [
+       "NIC-11909",
+       "NIC-11920",
+       "NIC-11921",
+       "NIC-6M0677",
+       "NIC-6M0961",
+       "NIC-6M06L2",
+       "NIC-6M0320",
+       "NIC-61099Z",
+       "NIC-6109GK"
+      ],
+      "kaynakSayfa": 51
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s53.png",
+      "modeller": [
+       "NIC-61096X"
+      ],
+      "kaynakSayfa": 53
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s55.png",
+      "modeller": [
+       "NIC-6109W2"
+      ],
+      "kaynakSayfa": 55
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s57.png",
+      "modeller": [
+       "NIC-6109W2"
+      ],
+      "kaynakSayfa": 57
+     }
+    ],
+    "kaynak": {
+     "belge": "Nicotra Gebhardt DD kataloğu (493)",
+     "sayfa": "9",
+     "belge_en": "Nicotra Gebhardt DD catalogue (493)"
+    },
+    "olcuYeri": "cizim"
+   },
+   "yeni": {
+    "harf": [],
+    "olcu": {},
+    "birim": "mm",
+    "cizim": [
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s9.png",
+      "modeller": [
+       "NIC-61090R"
+      ],
+      "kaynakSayfa": 9
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s11.png",
+      "modeller": [
+       "NIC-6109Y8",
+       "NIC-610974",
+       "NIC-610937"
+      ],
+      "kaynakSayfa": 11
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s13.png",
+      "modeller": [
+       "NIC-6109C7",
+       "NIC-610929",
+       "NIC-6109GH"
+      ],
+      "kaynakSayfa": 13
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s15.png",
+      "modeller": [
+       "NIC-11901",
+       "NIC-11910",
+       "NIC-6109HE",
+       "NIC-610303",
+       "NIC-6109CG",
+       "NIC-6106Z6"
+      ],
+      "kaynakSayfa": 15
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s17.png",
+      "modeller": [
+       "NIC-11901",
+       "NIC-11910",
+       "NIC-6109HE",
+       "NIC-610303",
+       "NIC-6109CG",
+       "NIC-6106Z6"
+      ],
+      "kaynakSayfa": 17
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s19.png",
+      "modeller": [
+       "NIC-11902",
+       "NIC-11911",
+       "NIC-6M06E4",
+       "NIC-6M09HF",
+       "NIC-6M0306",
+       "NIC-6M0667",
+       "NIC-6M06A3"
+      ],
+      "kaynakSayfa": 19
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s21.png",
+      "modeller": [
+       "NIC-11902",
+       "NIC-11911",
+       "NIC-6M06E4",
+       "NIC-6M09HF",
+       "NIC-6M0306",
+       "NIC-6M0667",
+       "NIC-6M06A3"
+      ],
+      "kaynakSayfa": 21
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s23.png",
+      "modeller": [
+       "NIC-11902",
+       "NIC-11911",
+       "NIC-6M06E4",
+       "NIC-6M09HF",
+       "NIC-6M0306",
+       "NIC-6M0667",
+       "NIC-6M06A3"
+      ],
+      "kaynakSayfa": 23
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s25.png",
+      "modeller": [
+       "NIC-11905",
+       "NIC-11912",
+       "NIC-11913",
+       "NIC-6M0698",
+       "NIC-6M06G0",
+       "NIC-6M0308",
+       "NIC-6M0662",
+       "NIC-6M0664",
+       "NIC-11903"
+      ],
+      "kaynakSayfa": 25
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s27.png",
+      "modeller": [
+       "NIC-11905",
+       "NIC-11912",
+       "NIC-11913",
+       "NIC-6M0698",
+       "NIC-6M06G0",
+       "NIC-6M0308",
+       "NIC-6M0662",
+       "NIC-6M0664"
+      ],
+      "kaynakSayfa": 27
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s29.png",
+      "modeller": [
+       "NIC-11905",
+       "NIC-11912",
+       "NIC-11913",
+       "NIC-6M0698",
+       "NIC-6M06G0",
+       "NIC-6M0308",
+       "NIC-6M0662",
+       "NIC-6M0664"
+      ],
+      "kaynakSayfa": 29
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s31.png",
+      "modeller": [
+       "NIC-6M0652",
+       "NIC-6M09Y3",
+       "NIC-6M0312",
+       "NIC-6M0648"
+      ],
+      "kaynakSayfa": 31
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s33.png",
+      "modeller": [
+       "NIC-6M0652",
+       "NIC-6M09Y3",
+       "NIC-6M0312",
+       "NIC-6M0648"
+      ],
+      "kaynakSayfa": 33
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s35.png",
+      "modeller": [
+       "NIC-11907",
+       "NIC-11908",
+       "NIC-11916",
+       "NIC-6M0314",
+       "NIC-6M06Z5",
+       "NIC-6M06Z4",
+       "NIC-6M09CU",
+       "NIC-6109A9",
+       "NIC-6M0687"
+      ],
+      "kaynakSayfa": 35
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s37.png",
+      "modeller": [
+       "NIC-11907",
+       "NIC-11908",
+       "NIC-11916",
+       "NIC-6M0314",
+       "NIC-6M06Z5",
+       "NIC-6M06Z4",
+       "NIC-6M09CU",
+       "NIC-6109A9",
+       "NIC-6M0687"
+      ],
+      "kaynakSayfa": 37
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s39.png",
+      "modeller": [
+       "NIC-11907",
+       "NIC-11908",
+       "NIC-11916",
+       "NIC-6M0314",
+       "NIC-6M06Z5",
+       "NIC-6M06Z4",
+       "NIC-6M09CU",
+       "NIC-6109A9",
+       "NIC-6M0687"
+      ],
+      "kaynakSayfa": 39
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s41.png",
+      "modeller": [
+       "NIC-61099N",
+       "NIC-6M09HG",
+       "NIC-6M06L4",
+       "NIC-6M0318",
+       "NIC-6M0656",
+       "NIC-6109FT",
+       "NIC-61092M",
+       "NIC-6M06A6"
+      ],
+      "kaynakSayfa": 41
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s43.png",
+      "modeller": [
+       "NIC-61099N",
+       "NIC-6M09HG",
+       "NIC-6M06L4",
+       "NIC-6M0318",
+       "NIC-6M0656",
+       "NIC-6109FT",
+       "NIC-61092M",
+       "NIC-6M06A6"
+      ],
+      "kaynakSayfa": 43
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s45.png",
+      "modeller": [
+       "NIC-61099N",
+       "NIC-6M09HG",
+       "NIC-6M06L4",
+       "NIC-6M0318",
+       "NIC-6M0656",
+       "NIC-6109FT",
+       "NIC-61092M",
+       "NIC-6M06A6"
+      ],
+      "kaynakSayfa": 45
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s47.png",
+      "modeller": [
+       "NIC-11909",
+       "NIC-11920",
+       "NIC-11921",
+       "NIC-6M0677",
+       "NIC-6M0961",
+       "NIC-6M06L2",
+       "NIC-6M0320",
+       "NIC-61099Z",
+       "NIC-6109GK"
+      ],
+      "kaynakSayfa": 47
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s49.png",
+      "modeller": [
+       "NIC-11909",
+       "NIC-11920",
+       "NIC-11921",
+       "NIC-6M0677",
+       "NIC-6M0961",
+       "NIC-6M06L2",
+       "NIC-6M0320",
+       "NIC-61099Z",
+       "NIC-6109GK"
+      ],
+      "kaynakSayfa": 49
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s51.png",
+      "modeller": [
+       "NIC-11909",
+       "NIC-11920",
+       "NIC-11921",
+       "NIC-6M0677",
+       "NIC-6M0961",
+       "NIC-6M06L2",
+       "NIC-6M0320",
+       "NIC-61099Z",
+       "NIC-6109GK"
+      ],
+      "kaynakSayfa": 51
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s53.png",
+      "modeller": [
+       "NIC-61096X"
+      ],
+      "kaynakSayfa": 53
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s55.png",
+      "modeller": [
+       "NIC-6109W2"
+      ],
+      "kaynakSayfa": 55
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-dd-s57.png",
+      "modeller": [
+       "NIC-6109W2"
+      ],
+      "kaynakSayfa": 57
+     }
+    ],
+    "kaynak": {
+     "belge": "Nicotra Gebhardt DD kataloğu (493)",
+     "sayfa": "9",
+     "belge_en": "Nicotra Gebhardt DD catalogue (493)"
+    },
+    "olcuYeri": "cizim"
+   },
+   "kaynak": "Nicotra Gebhardt DD kataloğu (493, Issue 1.3, Kasım 2012) s.25: sitedeki çizimde DD 9/9 M942 1F 4P 3V çizimi var ve veri tablosunda aynı satır 420 W; NIC-11903 (DD 9/9 420W 1F 4P 3V) hiçbir çizime bağlı değildi, bu çizime eklendi. Görsel ve ölçüler değişmez",
+   "alinti": "s.25: DD 9/9 M942 1F 4P 3V, 420 W, 4 kutup, 1~"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "nicotra-gebhardt-adh",
+   "hucre": "olcu_cizimi",
+   "beklenen_eski": {
+    "harf": [],
+    "olcu": {},
+    "birim": "mm",
+    "cizim": [
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-adh-s13.png",
+      "modeller": [],
+      "kaynakSayfa": 13
+     }
+    ],
+    "kaynak": {
+     "belge": "Nicotra Gebhardt ADH kataloğu (479)",
+     "sayfa": "13",
+     "belge_en": "Nicotra Gebhardt ADH catalogue (479)"
+    },
+    "olcuYeri": "cizim"
+   },
+   "yeni": {
+    "harf": [],
+    "olcu": {},
+    "birim": "mm",
+    "cizim": [
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-adh-s13-tam.png",
+      "modeller": [
+       "NIC-11942"
+      ],
+      "kaynakSayfa": 13
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-adh-s15.png",
+      "modeller": [
+       "NIC-11943"
+      ],
+      "kaynakSayfa": 15
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-adh-s23.png",
+      "modeller": [
+       "NIC-11947"
+      ],
+      "kaynakSayfa": 23
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-adh-s25.png",
+      "modeller": [
+       "NIC-11948"
+      ],
+      "kaynakSayfa": 25
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-adh-s27.png",
+      "modeller": [
+       "NIC-11949"
+      ],
+      "kaynakSayfa": 27
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-adh-s29.png",
+      "modeller": [
+       "NIC-11950"
+      ],
+      "kaynakSayfa": 29
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-adh-s31.png",
+      "modeller": [
+       "NIC-11951"
+      ],
+      "kaynakSayfa": 31
+     },
+     {
+      "gorsel": "https://medya.venthub.com.tr/olcu/nicotra-gebhardt-adh-s41.png",
+      "modeller": [
+       "NIC-11956"
+      ],
+      "kaynakSayfa": 41
+     }
+    ],
+    "kaynak": {
+     "belge": "Nicotra Gebhardt ADH kataloğu (479)",
+     "sayfa": "13",
+     "belge_en": "Nicotra Gebhardt ADH catalogue (479)"
+    },
+    "olcuYeri": "cizim"
+   },
+   "kaynak": "Nicotra Gebhardt ADH kataloğu (479, Issue 2.5, Ağustos 2013): sitede yalnız s.13 çizimi vardı, modele bağlı değildi ve üst kenarda kesikti; sekiz modelin her biri kendi boy sayfasının çizimine bağlandı (ADH-200 E2 s.13, 225 E2 s.15, 355 E2 s.23, 400 E2 s.25, 450 E2 s.27, 500 E2 s.29, 560 E2 s.31, ADH-1000-K s.41); görseller kaynak sayfadan çıkarıldı, zemin beyaz, başlık ve altlık yok. Ölçü değeri ve harf listesi yok (çizimler harfsiz), değişmez",
+   "alinti": "sayfa başlıkları: ADH E_-0200 (s.13), 0225, 0355, 0400, 0450, 0500, 0560, ADH _-1000 (s.41)"
+  }
+ ]
+}

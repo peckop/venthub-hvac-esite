@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { MOBIL_ISARET_BASLIGI, mobilIstekMi, varyantAcikMi, varyantKapsamindaMi } from '@/lib/mobil-istek'
 import { BILINMEYEN_ISARET_BASLIGI } from '@/lib/bilinmeyen-adres'
 import { dilYaniti } from '@/lib/proxy-dil'
+import { GECICI_YENILEME_BASLIGI, YENIDEN_DENEME_PARAMETRESI } from '@/lib/yetki/gecici-yenileme'
 import { oturumuYenile } from '@/lib/yetki/oturum-yenile'
 
 /**
@@ -31,13 +32,16 @@ export const config = {
  * taşır: ara önbellek telefonla masaüstünü karıştırmaz. Bot ve tablet masaüstü kalır (`lib/mobil-istek.ts`). `VENTHUB_MOBIL_VARYANT=0` kapatır.
  * `istekle`: oturum çerezi yenilendiyse `next({ request })` ile aynı istek ilerletilir.
  */
-function varyantGecisi(request: NextRequest, istekle: boolean): (bilinmeyen?: boolean) => NextResponse {
+function varyantGecisi(request: NextRequest, istekle: boolean, geciciYenileme = false): (bilinmeyen?: boolean) => NextResponse {
   return (bilinmeyen = false) => {
     const yol = request.nextUrl.pathname
     // İstemciden gelen işaret başlığı HER ZAMAN silinir: telefon kararı yalnız buradan verilir (sahtecilik yok).
     const basliklar = new Headers(request.headers)
     basliklar.delete(MOBIL_ISARET_BASLIGI)
     basliklar.delete(BILINMEYEN_ISARET_BASLIGI)
+    basliklar.delete(GECICI_YENILEME_BASLIGI)
+    // ALT-292: yenileme geçici başarısız olup çerez bu istekten düşürüldüyse sayfa "oturum yok"u girişe/404'e çevirmeden bir kez yeniden denesin (`lib/yetki/gecici-yenileme.ts`).
+    if (geciciYenileme) basliklar.set(GECICI_YENILEME_BASLIGI, `${request.nextUrl.pathname}${request.nextUrl.search}`)
     // Bilinmeyen katalog adresi (ALT-375): işaret konur, telefon varyantı atlanır (masaüstü ilk çizimli 404 sayfası), yanıt dizine girmez.
     if (bilinmeyen) {
       basliklar.set(BILINMEYEN_ISARET_BASLIGI, '1')
@@ -61,14 +65,24 @@ function varyantGecisi(request: NextRequest, istekle: boolean): (bilinmeyen?: bo
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const yenileme = await oturumuYenile({ cerezler: request.cookies.getAll(), basliklar: request.headers })
   const dusurulecek = yenileme.tur === 'atlandi' ? (yenileme.istektenDusur ?? []) : []
-  if (yenileme.yazilacaklar.length === 0 && dusurulecek.length === 0) return dilYaniti(request, varyantGecisi(request, false))
+  // ALT-292: yeniden deneme işareti (`?yd=1`) çerez DÜŞÜRÜLMEYEN turda adreste kalmaz: temiz adrese 307 (yenilenen çerezler bu yanıtta taşınır). Çerez yine düşerse işaret kalır
+  // (sayfa ikinci turu tanır, döngü yok). Yalnız GET/HEAD; `yd` başka değerlerle dokunulmaz.
+  if (dusurulecek.length === 0 && (request.method === 'GET' || request.method === 'HEAD') && request.nextUrl.searchParams.get(YENIDEN_DENEME_PARAMETRESI) === '1') {
+    const temiz = request.nextUrl.clone()
+    temiz.searchParams.delete(YENIDEN_DENEME_PARAMETRESI)
+    const yonlendirme = NextResponse.redirect(temiz, 307)
+    for (const c of yenileme.yazilacaklar) yonlendirme.cookies.set(c.name, c.value, c.options)
+    yonlendirme.headers.set('Cache-Control', 'private, no-store')
+    return yonlendirme
+  }
+  if (yenileme.yazilacaklar.length === 0 && dusurulecek.length === 0) return dilYaniti(request, varyantGecisi(request, request.headers.has(GECICI_YENILEME_BASLIGI))) // sahte işaret başlığı varsa istek yeniden yazılır, başlık silinir
 
   // Yenileme yapılamadı (oran sınırı, zaman aşımı, geçici hata) ve SDK payı içindeki oturum: çerez YALNIZ aşağı akışa giden
   // istekten düşer, yanıta `Set-Cookie` yazılmaz (tarayıcı çerezi tutar, sonraki istek yeniden dener). Aksi halde SDK yenilemeyi
   // Server Component'te sınırsız dener ve yeni belirteci yazamaz (plan E1).
   if (yenileme.yazilacaklar.length === 0) {
     for (const ad of dusurulecek) request.cookies.delete(ad)
-    return dilYaniti(request, varyantGecisi(request, true))
+    return dilYaniti(request, varyantGecisi(request, true, dusurulecek.length > 0))
   }
 
   // Yenilenen çerezler AYNI isteğe de yazılır: aşağıdaki Server Component yeni belirteci okusun, eskisini yeniden yenilemeye

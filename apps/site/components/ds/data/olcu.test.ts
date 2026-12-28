@@ -36,6 +36,13 @@ describe('ayracBagla ve olcuHucresiBagla: ayraç satır sonunda kalır, harf ile
   it('küçük harfli sözcük harf-değer sayılmaz', () => {
     expect(olcuHucresiBagla('Ürün 12')).toBe('Ürün 12')
   })
+  it('URN-422 (4): çaplı harf ("ØM 4,5", "ØD 97") de değerinden ayrılmaz; ondalık değer tek parça', () => {
+    expect(olcuHucresiBagla('A 210 · ØD 97 · ØM 4,5 · N 320 mm')).toBe('A\u00a0210\u00a0· ØD\u00a097\u00a0· ØM\u00a04,5\u00a0· N\u00a0320\u00a0mm')
+    expect(olcuHucresiBagla('Ø 100 mm')).toBe('Ø\u00a0100\u00a0mm')
+  })
+  it('iki harfli büyük sözcük ("AB 12", "CE 2") harf-değer sayılmaz (yalnız çap işaretli ya da tek harf)', () => {
+    expect(olcuHucresiBagla('AB 12')).toBe('AB 12')
+  })
 })
 
 describe('olcuYaz: değer + birim tek parça', () => {

@@ -106,7 +106,7 @@ export async function iliskileriOku(supabase: SupabaseClient<Database>, kiraciId
   if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const iliskiler = await sayfaliTara((bas, son) =>
-      supabase.from('katalog_model_iliski').select(ILISKI_SECIM, { count: 'exact' }).eq('tenant_id', kiraciId).order('id', { ascending: true }).range(bas, son),
+      supabase.from('katalog_model_iliski').select(ILISKI_SECIM, { count: 'exact' }).eq('tenant_id', kiraciId).order('created_at', { ascending: true }).order('id', { ascending: true }).range(bas, son),
     )
     if (iliskiler.durum !== 'tamam') return iliskiler
     if (iliskiler.ham.length === 0) return { durum: 'bos' }

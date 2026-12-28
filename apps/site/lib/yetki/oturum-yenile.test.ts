@@ -149,6 +149,17 @@ describe('oturumuYenile · hata yolları: çerez yalnız kesin retlerde silinir'
     expect(s).toMatchObject({ tur: 'atlandi', neden: 'gecici-hata' })
   })
 
+  it('atlanan yenileme SEBEP ve SÜRE ile günlüğe yazılır; belirteç ve kişisel veri yazılmaz (ALT-292)', async () => {
+    const { gunluk } = await import('@/lib/tazeleme/gunluk')
+    vi.mocked(gunluk).mockClear()
+    const { f } = sahteFetch('asili')
+    await oturumuYenile(girdi(), { ...taban, fetch: f, zamanAsimiMs: 20 })
+    const satir = vi.mocked(gunluk).mock.calls.find((c) => c[1] === 'oturum-yenile-atlandi')
+    expect(satir?.[0]).toBe('uyari')
+    expect(satir?.[2]).toMatchObject({ neden: 'zaman-asimi', sureMs: expect.any(Number) })
+    expect(Object.keys(satir?.[2] ?? {}).sort()).toEqual(['neden', 'sdkPayinda', 'sureMs'])
+  })
+
   it('ağ hatası (fetch fırlatır): çerez silinmez', async () => {
     const { f } = sahteFetch(new TypeError('ağ yok'))
     const s = await oturumuYenile(girdi(), { ...taban, fetch: f, zamanAsimiMs: 150 })

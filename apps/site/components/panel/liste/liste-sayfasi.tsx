@@ -43,6 +43,11 @@ export interface ListeSayfasiProps {
    */
   telefonUst?: 'geri' | 'uygulama'
   /**
+   * TSR-307: telefonda başlık bloğu aralığı. `'normal'` (varsayılan; Kullanıcılar, Talepler, Ürünler ölçüsü: ‹ oku satırı için 4 px üst boşluk, alt yazıdan içeriğe 12 + akış 16)
+   * ya da `'dar'` (prototip Ürün ilişkileri: oku satırı üst boşluğu yok, alt yazıdan içeriğe 8 + akış 16 = 24). Yalnız ‹ geri oku başlığında (`telefonUst: 'geri'`) etkilidir.
+   */
+  telefonBaslikAraligi?: 'normal' | 'dar'
+  /**
    * Masaüstü başlık boyu (TSR-304; prototip PanelShell `desen`): `'sayfa'` (varsayılan; `desen="defter"/"kuyruk"`: Ürünler, Talepler) başlık ve kırıntı `--sayfa-baslik-boy` (22), satır `--sayfa-baslik-satir`;
    * `'kucuk'` (`desen="detay"`, PanelOrtakListe: kabuk `main[data-gf-kabuk]`, tokens/panel.css 107) başlık ve kırıntı `--size-h2` (20), satır 1,2, ve başlık bloğu ile gövde arası 12
    * (kabuk içeriği 12 aralıkla dizer; öteki desenlerde 24). Verilmezse `telefonUst="uygulama"` (aynı `desen="detay"`) `'kucuk'`, ötekiler `'sayfa'` verir. Telefonda etkisi yoktur.
@@ -80,9 +85,10 @@ const BASLIK_YAZISI: CSSProperties = {
 /** `baslikBoyu="kucuk"`: prototip kabuğunun kırıntı ve H1 kuralı (`--size-h2`, satır 1,2; `tokens/panel.css` 107). */
 const KUCUK_BASLIK_SATIRI = 1.2
 
-export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, ozetBaslik, durumSonda = false, kirinti, telefonUst = 'geri', baslikBoyu, depoKapsami, children }: ListeSayfasiProps) {
+export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, ozetBaslik, durumSonda = false, kirinti, telefonUst = 'geri', telefonBaslikAraligi = 'normal', baslikBoyu, depoKapsami, children }: ListeSayfasiProps) {
   const dar = useDarEkran()
   const uygulamaCubugu = dar && telefonUst === 'uygulama'
+  const telefonDar = dar && telefonBaslikAraligi === 'dar'
   const kucukBaslik = !dar && (baslikBoyu ?? (telefonUst === 'uygulama' ? 'kucuk' : 'sayfa')) === 'kucuk'
   const [eylemAcik, setEylemAcik] = useState(false)
   // Telefonda kayıt sayısı alt yazının hemen altında (liste çekirdeği `durumYeri = 'baslik'` ile yazar); `useState` kurucusu kararlı kimlik verir.
@@ -117,7 +123,7 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, oze
           </div>
         </div>
       ) : null}
-      <div style={{ paddingTop: dar ? 'var(--bosluk-6)' : 'var(--bosluk-12)', marginBottom: dar ? (uygulamaCubugu ? 'var(--bosluk-8)' /* prototip: alt yazı ile içerik arası tek 24 (burada 8 + ana akış aralığı 16) */ : 'var(--bosluk-12)') : kucukBaslik ? 0 : 'var(--bosluk-8)' }}>
+      <div style={{ paddingTop: dar ? (telefonDar ? 'var(--bosluk-10)' /* prototip: ‹ okunun 4'ü dışarıda, toplam 10 */ : 'var(--bosluk-6)') : 'var(--bosluk-12)', marginBottom: dar ? (uygulamaCubugu || telefonDar ? 'var(--bosluk-8)' /* prototip: alt yazı ile içerik arası tek 24 (burada 8 + ana akış aralığı 16) */ : 'var(--bosluk-12)') : kucukBaslik ? 0 : 'var(--bosluk-8)' }}>
         {/* Alt yazı ve telefon kayıt sayısı SOL SÜTUNUN içindedir (prototip PanelTalepler ölçümü 26 Aralık): eylem düğmeleri satırın tabanına (alt yazının altına, alt boşluk 4) hizalanır;
             masaüstünde alt yazı kırıntı + H1 satırının 6 px altında x24, telefonda ‹ okunun yanında H1'in altında (x54). */}
         <div data-liste-baslik="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: dar ? 'center' : 'flex-end', justifyContent: 'space-between', gap: dar ? 'var(--bosluk-4)' : 'var(--bosluk-8) var(--bosluk-24)' }}>
@@ -131,7 +137,7 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, oze
                 <span aria-hidden="true">‹</span>
               </a>
             ) : null}
-            <div style={{ flex: dar ? '1 1 0' : undefined, minWidth: 0, paddingTop: dar && kirinti !== undefined && !uygulamaCubugu ? 'var(--bosluk-4)' /* yalnız satırda ‹ oku varken; uygulama çubuğunda ok çubukta */ : undefined }}>
+            <div style={{ flex: dar ? '1 1 0' : undefined, minWidth: 0, paddingTop: dar && kirinti !== undefined && !uygulamaCubugu && !telefonDar ? 'var(--bosluk-4)' /* yalnız satırda ‹ oku varken; uygulama çubuğunda ok çubukta */ : undefined }}>
               <div style={{ display: 'flex', alignItems: 'baseline' }}>
                 {dar || kirinti === undefined ? null : (
                   <a href={kirinti.adres} style={{ ...BASLIK_YAZISI, ...(kucukBaslik ? { fontSize: 'var(--size-h2)', lineHeight: KUCUK_BASLIK_SATIRI } : null), letterSpacing: 'normal', flex: 'none', marginInlineEnd: 'var(--bosluk-6)', borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--text-strong))', textDecoration: 'none', whiteSpace: 'nowrap' }}>

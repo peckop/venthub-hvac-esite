@@ -22,8 +22,8 @@ export function ayracBagla(metin: string): string {
   return metin ? metin.replace(/ · /g, `${NBSP}· `) : metin
 }
 
-/** Tek büyük harf + değer ("A 156"): harf ile değer ayrı satıra düşmez. */
-const HARF_DEGER_RE = /(^|[\s·])([A-ZØ])[ \t]+(?=\d)/gu
+/** Tek büyük harf ya da çaplı harf ("A 156", "ØM 4,5", "Ø 100") + değer: harf ile değer ayrı satıra düşmez. */
+const HARF_DEGER_RE = /(^|[\s·])(Ø[A-Z]?|[A-Z])[ \t]+(?=\d)/gu
 export function harfDegerBagla(metin: string): string {
   return metin ? metin.replace(HARF_DEGER_RE, `$1$2${NBSP}`) : metin
 }

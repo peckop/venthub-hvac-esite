@@ -333,7 +333,7 @@ describe('SelectField', () => {
     expect(screen.queryByRole('combobox')).toBeNull()
   })
 
-  it('disabled (TSR-304): yerel devre dışı, ok yok, soluk yazı ve alt zemin (opaklık yok), erişilebilir; axe 0', async () => {
+  it('disabled (TSR-304, TSR-307): yerel devre dışı, ok çizilir (prototip), soluk yazı ve alt zemin (opaklık yok), erişilebilir; axe 0', async () => {
     const onSec = vi.fn()
     const { container } = render(<SelectField baslik="Ülke" secenekler={SECENEKLER} secili="tr" onSec={onSec} disabled />)
     const kutu = screen.getByRole('combobox', { name: 'Ülke' }) as HTMLSelectElement
@@ -341,7 +341,9 @@ describe('SelectField', () => {
     expect(kutu.style.color).toBe('hsl(var(--text-muted))')
     expect(kutu.style.background).toBe('hsl(var(--surface-subtle))')
     expect(kutu.style.opacity).toBe('')
-    expect(container.querySelector('svg')).toBeNull()
+    const ok = container.querySelector('svg')
+    expect(ok).not.toBeNull()
+    expect(ok?.style.display).toBe('block')
     expect((await axe(container)).violations).toEqual([])
   })
 
