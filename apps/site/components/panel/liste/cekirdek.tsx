@@ -261,7 +261,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             aracSonu={gorunumAnahtari}
             sag={dar ? undefined : p.aracSag}
             sutunSagda={p.sutunSagda === true}
-            sutunTelefonda={p.sutunTelefonda === true}
+            sutunTelefonda={false}
             gorunumKaydet={p.gorunumKaydet !== false}
             sayiMetin={dar && p.altDurum !== false && p.telefonSayi !== 'yok' && !durumBasligi ? durumYazisi : undefined}
             aramaKutu={
@@ -306,7 +306,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
         <DataTable
           etiket={p.etiket}
           sutunAnahtar={kapsamliAnahtar(p.sutunAnahtar ?? `vh-liste-sutun-${p.ad}`, kapsam)}
-          sutunDisarda
+          sutunDisarda={!(dar && p.sutunTelefonda === true)} /* TSR-304d: telefonda (sutunTelefonda) düğme araç satırında değil DataTable'ın kendi şeridinde: ray sonrası, sıralama satırının hemen üstü (prototip Kullanıcılar 375) */
           kip={gorunum === 'kart' ? 'kart' : 'tablo'}
           mobil={dar}
           sutunlar={tabloSutunlari}
