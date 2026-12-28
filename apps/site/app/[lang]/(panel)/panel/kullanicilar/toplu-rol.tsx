@@ -24,6 +24,8 @@ export interface KullaniciSatiri {
   readonly eposta: string | null
   readonly rol: string
   readonly rolAdi: string
+  /** Durum: hesap kapatma işlevi olmadığından okunan her personel `etkin`; `sure-doldu` yalnız ölçüm örneğinde (süresi dolmuş davetin e-postasıyla eşleşen satır, prototip u4). */
+  readonly durum: 'etkin' | 'sure-doldu'
   /** Hazır "Kayıt 23.12.2026" metni. */
   readonly kayit: string
   readonly ben: boolean
@@ -64,6 +66,8 @@ export interface KullaniciListesiMetni {
   readonly durumSutunu: string
   /** Durum sütunundaki "Etkin" rozeti: hesap kapatma işlevi olmadığından okunan her personel etkindir. */
   readonly etkin: string
+  /** Durum sütunundaki "Süresi doldu" rozeti (yalnız süresi dolmuş davet örneği olan ölçüm yolunda satır alır). */
+  readonly sureDoldu: string
   readonly sonSutunu: string
   readonly rolDegistirAd: string
   /** "Henüz açık değil" (sözlük `pu.henuz-acik-degil`): arka ucu olmayan eylemler adlarının yanında bunu taşır. */

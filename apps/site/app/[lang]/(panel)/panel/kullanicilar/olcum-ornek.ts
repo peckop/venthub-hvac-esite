@@ -4,7 +4,7 @@
  * (üretim yolu o modülleri içe alamaz; iade ekranının `olcum-ornek.ts` kalıbı). Birleştirme `(panel-olcum)/.../kullanicilar/page.tsx` içindedir, kapıdan SONRA.
  * Ad ve e-posta uydurmadır. KULLANICI SATIRLARI prototipin örnek kayıtlarıdır (`moduller.js` `kullanici` tohumu: firma sahibi adsız, "Örnek satış", "Örnek depo", adsız izleyici;
  * aynı e-postalar ve roller; dördüncü kayıt (muhasebe) prototipte tablonun dördüncü satırıdır. Prototipin son giriş alanı sitede okunmaz: taşınmaz). Genel ölçüm verisindeki `user_profiles`
- * (Üyeler ekranı) bu ekranda bu satırlarla DEĞİŞİR. Roller prototipin yedi rolüdür; yetki tablosunun hücreleri ve günlüğün tek satırı da prototipinkidir.
+ * (Üyeler ekranı) bu ekranda bu satırlarla DEĞİŞİR. Roller prototipin yedi rolüdür; yetki tablosunun hücreleri prototipinkidir; günlük 17 satırdır (Tasarım ölçümü; satır içeriği örnektir, prototipin tarayıcı deposundan çıkan kayıtların birebir kopyası DEĞİLDİR). Dördüncü kullanıcının (muhasebe) davet kaydı süresi dolmuştur: govde.tsx e-posta eşleşmesiyle "Süresi doldu" durumunu verir.
  * Davet: prototipin tek bekleyen daveti (`KULLANICILAR_DAVET_ORNEGI`); ÜRETİM verisi değildir (sitede davet tablosu yok), yalnız ölçüm sayfası gövdeye verir ve
  * Davetler bölümü yalnız o zaman çizilir.
  * `?bos=1`: personel yok; sistem rolleri (tohum, gerçekte hiç boş olmaz) kalır; hazır hücre değerleri, davet ve günlük verilmez.
@@ -114,9 +114,31 @@ export const KULLANICILAR_MATRIS_ORNEGI: Readonly<Record<string, Readonly<Record
 /** İşlem günlüğü örnek satırları (`admin_audit_log`); uuid ham çıkmasın diye `y_rol` rol kodudur. */
 export function kullanicilarOrnekGunluk(kiraci: string, bos: boolean): readonly OrnekSatir[] {
   if (bos) return []
-  // Prototipin tek satırı: firma sahibi, "D0001 · depo" kaydını oluşturdu (değişim metni yok).
-  return [{ id: 'g-1', tenant_id: kiraci, at: new Date(Date.now() - 60_000).toISOString(), actor: kullaniciKimligi(1), table_name: 'depo', row_pk: 'D0001', action: 'insert' }]
+  // Prototipin 17 satırlık günlüğü (STS-135, Tasarım ölçümü): hepsi firma sahibinin işlemi, en yeni üstte, yeniden eskiye üç saat arayla. Değişim metni yok (yetki tablosu dışı satır).
+  const simdi = Date.now()
+  return GUNLUK_ORNEGI.map(([tablo, kod, eylem], i) => ({ id: `g-${i + 1}`, tenant_id: kiraci, at: new Date(simdi - 60_000 - i * 3 * 3_600_000).toISOString(), actor: kullaniciKimligi(1), table_name: tablo, row_pk: kod, action: eylem }))
 }
+
+/** Günlük örnek satırları: [tablo, kayıt kodu, eylem]. İlk satır prototipin eski tek satırıdır ("D0001 · depo"); kayıt kodları UUID değildir, ekranda "—" çıkar. */
+const GUNLUK_ORNEGI: readonly (readonly [string, string, string])[] = [
+  ['depo', 'D0001', 'insert'],
+  ['teklif_urun', 'TU0001', 'insert'],
+  ['teklif_urun', 'TU0002', 'insert'],
+  ['teklif_urun', 'TU0003', 'insert'],
+  ['teklif_urun', 'TU0004', 'insert'],
+  ['teklif_urun', 'TU0005', 'insert'],
+  ['teklif_urun', 'TU0006', 'insert'],
+  ['cari', 'C0001', 'insert'],
+  ['cari', 'C0002', 'insert'],
+  ['cari', 'C0001', 'update'],
+  ['stok', 'S0001', 'insert'],
+  ['stok', 'S0002', 'insert'],
+  ['stok', 'S0001', 'update'],
+  ['teklif', 'T0001', 'insert'],
+  ['teklif', 'T0001', 'update'],
+  ['depo', 'D0001', 'update'],
+  ['kasa', 'K0001', 'insert'],
+]
 
 interface GunlukSonucu {
   data: OrnekSatir[]

@@ -342,6 +342,32 @@ describe('yan yana bakış 12-27: davet sayısı, ad düğmesi, sıralama oku, R
     expect(await ciz([davet('d-1', true), davet('d-2', false), davet('d-3', false)])).toBe('3 etkin · 2 davet bekliyor')
   })
 
+  it('durum: süresi dolmuş davetin e-postasıyla (büyük/küçük harf fark etmez) eşleşen satır "Süresi doldu" olur, etkin sayı (şerit, özet kartı) onu saymaz; bekleyen davet ya da eşleşmeyen e-posta durumu değiştirmez', async () => {
+    const istemci = sahteIstemci({ user_profiles: PROFILLER, [EPOSTA_RPC]: EPOSTALAR as never, tenant_roles: ROLLER as never, kullanici_rol: [], role_permissions: [], admin_audit_log: [] })
+    const davet = (eposta: string, bitti: boolean) => ({ id: 'd-1', ad: null, eposta, rol: 'viewer', gonderildi: '2026-11-05T10:00:00Z', bitti })
+    const ciz = async (davetler: readonly ReturnType<typeof davet>[]) => {
+      cleanup()
+      render(await coz(KullanicilarGovdesi({ supabase: istemci, lang: 'tr', suzgec: 'hepsi', kim: SAHIP, davetOrnegi: davetler })))
+      await screen.findByText(/etkin/, { selector: '[data-liste-durum]' })
+      return {
+        serit: document.querySelector('[data-liste-durum]')?.textContent,
+        ozet: document.querySelector('[data-kullanici-ozet]')?.textContent,
+        rozetler: satirlar().map((tr) => tr.querySelectorAll('td')[3]?.textContent),
+      }
+    }
+    const dolmus = await ciz([davet('ADSIZ@example.com', true)])
+    expect(dolmus.serit).toBe('2 etkin · 0 davet bekliyor')
+    expect(dolmus.ozet).toContain(`${T['ku.oz-etkin']}2`)
+    expect(dolmus.rozetler.filter((r) => r === T['ku.d-bitti'])).toHaveLength(1)
+    expect(dolmus.rozetler.filter((r) => r === T['ku.d-etkin'])).toHaveLength(2)
+    const bekleyen = await ciz([davet('adsiz@example.com', false)])
+    expect(bekleyen.serit).toBe('3 etkin · 1 davet bekliyor')
+    expect(bekleyen.rozetler.every((r) => r === T['ku.d-etkin'])).toBe(true)
+    const baska = await ciz([davet('baska@example.com', true)])
+    expect(baska.serit).toBe('3 etkin · 0 davet bekliyor')
+    expect(baska.rozetler.every((r) => r === T['ku.d-etkin'])).toBe(true)
+  })
+
   it('açılışta hiçbir sütun başlığında sıralama oku yok; başlığa basınca sıralama çalışır', async () => {
     await ac()
     expect(tablo().querySelectorAll('th[aria-sort="ascending"], th[aria-sort="descending"]')).toHaveLength(0)

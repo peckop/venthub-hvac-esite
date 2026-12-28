@@ -89,12 +89,18 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
     const evetHayir = (eylem: string): string => (r.eylemler.includes(eylem) ? metin['ku.bk-acik'] : metin['ku.bk-kapali'])
     return { onay: evetHayir('onayla'), maliyet: evetHayir('maliyet'), moduller: modulYetkileri(metin, r, rolVerisi) }
   }
+  // Durum (prototip: davet kaydı süresi dolduysa "Süresi doldu", yoksa "Etkin"): üretimde davet verisi yoktur, her personel etkindir; yalnız ölçüm örneğinin süresi dolmuş
+  // daveti (`davetOrnegi`, aynı e-posta) satırı "Süresi doldu" yapar.
+  const sureDolanlar = new Set((davetOrnegi ?? []).filter((d) => d.bitti).map((d) => d.eposta.toLowerCase()))
+  const durumu = (eposta: string | null): 'etkin' | 'sure-doldu' => (eposta !== null && sureDolanlar.has(eposta.toLowerCase()) ? 'sure-doldu' : 'etkin')
+  const etkinSayisi = okuma.kullanicilar.filter((u) => durumu(u.eposta) === 'etkin').length
   const satirlar = adaGoreSirala(okuma.kullanicilar.filter((u) => suzgecUyar(suzgec, u.rol))).map((u) => ({
     id: u.id,
     ad: u.ad,
     eposta: u.eposta,
     rol: u.rol,
     rolAdi: rolAdi(metin, u.rol),
+    durum: durumu(u.eposta),
     kayit: doldur(metin['sy.kayit-v'], { t: panelTarih(u.kayit) }),
     kayitZamani: Date.parse(u.kayit) || 0,
     ben: u.id === kim.benimId,
@@ -105,9 +111,9 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
   // okunan her personel etkin sayılır (Durum sütunu da "Etkin" der) (200 sınırı aşıldıysa "200+"). Rol: okunan rol kaydı sayısı (okunamazsa "Okunamadı", sayı uydurulmaz). Davet için veri yok:
   // "Henüz açık değil". Maliyet gören YALNIZ yetki verisi (role_permissions) okunmuşsa ve satır varsa hesaplanır (OPS kararı), yoksa "Henüz açık değil".
   const acikDegil = acikDegilYazisi
-  const maliyet = rolVerisi.durum === 'tamam' ? maliyetGorenSayisi(rolVerisi, okuma.kullanicilar) : null
+  const maliyet = rolVerisi.durum === 'tamam' ? maliyetGorenSayisi(rolVerisi, okuma.kullanicilar.filter((u) => durumu(u.eposta) === 'etkin')) : null
   const ozet = [
-    { ad: metin['ku.oz-etkin'], deger: `${okuma.kullanicilar.length}${okuma.kesildi ? '+' : ''}` },
+    { ad: metin['ku.oz-etkin'], deger: `${etkinSayisi}${okuma.kesildi ? '+' : ''}` },
     { ad: metin['ku.oz-rol'], deger: rolVerisi.durum === 'tamam' ? String(rolVerisi.roller.length) : metin['sy.ku-okunamadi'] },
     { ad: metin['ku.oz-davet'], deger: acikDegil },
     { ad: metin['ku.oz-maliyet'], deger: maliyet === null ? acikDegil : `${maliyet}${okuma.kesildi ? '+' : ''}` },
@@ -147,7 +153,7 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
           excelEylemi={eylemler?.excelEylemi}
           // Prototip durum satırı (`durum`) sayfanın ALTINDAKİ sabit durum şeridindedir: "{n} etkin · {d} davet bekliyor" (OPS kararı 12-27: prototip metni). Davet verisi üretimde YOK
           // (özet kartı "Henüz açık değil" der): davet kaynağı (`davetOrnegi`, yalnız ölçüm yolu) varsa süresi dolmayanların sayısı, yoksa d = 0.
-          durumMetni={durumSatiri(metin, okuma.kullanicilar.length, okuma.kesildi, (davetOrnegi ?? []).filter((d) => !d.bitti).length)}
+          durumMetni={durumSatiri(metin, etkinSayisi, okuma.kesildi, (davetOrnegi ?? []).filter((d) => !d.bitti).length)}
         />
       </section>
       {/* Bekleyen davetler (prototip: davet yoksa çizilmez): sitede davet verisi yoktur; üretim yolu bölümü ÇİZMEZ, yalnız ölçüm örneği (`davetOrnegi`) çizer. */}
