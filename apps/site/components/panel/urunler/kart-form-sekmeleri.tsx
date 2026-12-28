@@ -12,6 +12,7 @@ import { SpecGrid } from '@/components/ds/data/SpecGrid'
 import { Card } from '@/components/ds/surface/Card'
 import { fiyatYaz } from '@/lib/panel/urunler/bicim'
 import { type FormDegeri, type Hatalar, teknikAlanlari } from '@/lib/panel/urunler/kart-form'
+import { ozetDegerleri } from '@/lib/panel/urunler/kart-ozet'
 import { type KartSozlugu, teknikGruplari } from '@/lib/panel/urunler/kart-sozluk'
 import { alanYazilabilirMi, type TeknikDeger, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
@@ -49,6 +50,9 @@ export interface GenelFormuProps extends FormSekmesiProps {
   seriDurumu: 'tamam' | 'olculemedi'
   /** Ölçüm ek verisi (yalnız ölçüm rotası): veri yolu olmayan Genel alanlarında prototip değeri. Üretimde verilmez. */
   olcumEk?: OlcumEk
+  /** Özet listesinin teknik satırları (URN-423, şablon `ozetSatir`): özellik sözlüğü ve türün liste sütunları; yoksa yalnız Seri, Tür, Marka. */
+  sozluk?: KartSozlugu | null
+  listeKolonlari?: readonly string[] | null
 }
 
 /** Merkezi katalog ürününün "Temel bilgiler" özet listesi (şablon `ozetSatir`): sıkı iki sütun, etiket sol 400, değer kalın 600. */
@@ -147,7 +151,8 @@ export function GenelFormu(p: GenelFormuProps) {
   // bu yüzden "Kaydedilmemiş değişiklik" saymaz ve kaydedilen değere girmez.
   const [yeniSeriAcik, setYeniSeriAcik] = useState(false)
   const [yeniMarka, setYeniMarka] = useState(false)
-  // OPS kararı (URN-404): Genel sekmesinin özet listesi yalnız Seri, Tür, Marka; teknik değerler (debi, güç, uyumlu model) Teknik sekmesindedir.
+  // Şablon `ozetSatir` (urun-mantik.js:75): Seri, Tür, Marka + türün liste sütunlarının dolu ilk üçü (Debi, Isıtma gücü, Uyumlu seriler); değeri olmayan satır çizilmez.
+  const ozetTeknik = kart !== null ? ozetDegerleri(kart.teknik, p.listeKolonlari ?? null, p.sozluk ?? null, dil, (satir, birim) => saltDeger(satir.anahtar, satir.deger, birim, dil, M('pk.s-var'))) : []
   return (
     <div style={bolumler}>
       {yeni && !seriVar ? (
@@ -167,6 +172,7 @@ export function GenelFormu(p: GenelFormuProps) {
               { anahtar: 'aile_id', ad: M('pu.ek-seri'), deger: kart.seriAd ?? TIRE },
               { anahtar: 'tur', ad: M('pu.tur'), deger: (dil === 'en' ? (kart.turAdEn ?? kart.turAdTr) : kart.turAdTr) ?? TIRE },
               { anahtar: 'marka', ad: M('pu.marka'), deger: kart.markaAd ?? TIRE },
+              ...ozetTeknik.map((o) => ({ anahtar: o.anahtar, ad: o.ad, deger: o.deger })),
             ].map((s) => (
               <div key={s.anahtar} data-alan={s.anahtar} data-yazilabilir="false" style={{ display: 'contents' }}>
                 <dt style={{ color: 'hsl(var(--text-body))', fontWeight: 400 }}>{s.ad}</dt>
@@ -499,14 +505,16 @@ function saltDeger(anahtar: string, d: TeknikDeger, sozlukBirimi: string | null,
     const yer = dil === 'en' ? 'en-GB' : 'tr-TR'
     return d.sayi >= 1000 ? `${new Intl.NumberFormat(yer, { useGrouping: false, maximumFractionDigits: 1 }).format(Math.round(d.sayi / 100) / 10)} kW` : `${degerYaz(d, dil, evet)} W`
   }
-  return degerYaz(d, dil, evet)
+  return degerYaz(d, dil, evet, sozlukBirimi)
 }
 
-function degerYaz(d: TeknikDeger, dil: Dil, evet: string): string {
+/** Değerin kendi birimi yoksa özellik sözlüğünün birimi eklenir (canlı değer çıplak sayıdır, birim sözlüktedir: "380 V", "4000 m³/h"; URN-423). */
+function degerYaz(d: TeknikDeger, dil: Dil, evet: string, sozlukBirimi: string | null = null): string {
   if (d.tur === 'evet') return evet
   if (d.tur === 'metin') return d.metin
   const sayi = new Intl.NumberFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { maximumFractionDigits: 6, useGrouping: false }) /* şablon: binlik ayraç yok (4000 m³/h); yalnız bu kartın biçimi, ortak yardımcı değişmedi */.format(d.sayi)
-  return d.birim === null ? sayi : `${sayi} ${d.birim}`
+  const birim = d.birim ?? ((sozlukBirimi ?? '') !== '' ? sozlukBirimi : null)
+  return birim === null ? sayi : `${sayi} ${birim}`
 }
 
 export interface TeknikFormuProps extends FormSekmesiProps {
@@ -603,7 +611,7 @@ export function TeknikFormu(p: TeknikFormuProps) {
                           <dl style={{ ...dl, gap: 0 }}>
                             <Satir ad={gs.ad} alan={`teknik.${s.anahtar}`} kaynak={kaynak}>
                               <span title={duzenle && tur === 'salt' ? M('pk.teknik-salt') : undefined} style={{ fontVariantNumeric: 'tabular-nums' }}>
-                                {degerYaz(s.deger, dil, M('pk.s-var'))}
+                                {degerYaz(s.deger, dil, M('pk.s-var'), alan?.birim ?? null)}
                               </span>
                             </Satir>
                           </dl>

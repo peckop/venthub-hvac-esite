@@ -416,7 +416,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const formProps = { kart, kaynak: form.kaynak, dil, metin, deger, onDeger: degistir, hatalar, kilit }
   const panel =
     p.sekme === 'genel' ? (
-      <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} olcumEk={p.olcumEk} />
+      <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} olcumEk={p.olcumEk} sozluk={form.sozluk ?? null} listeKolonlari={form.listeKolonlari ?? null} />
     ) : p.sekme === 'teknik' ? (
       <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} listeKolonlari={form.listeKolonlari ?? null} />
     ) : p.sekme === 'satis' ? (

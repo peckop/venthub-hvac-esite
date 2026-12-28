@@ -130,7 +130,8 @@ const AVE_MODEL: PanelSatir = {
   kisa_aciklama_tr: null,
   kisa_aciklama_en: null,
   // Prototip değerleri: faz 3, 380 V, 50 Hz, 12 kW (12000 W), uyumlu model AVenS 4000, nominal debi 4000 m³/h.
-  teknik: { phase: 3, voltage_v: [380, 'V'], frequency_hz: [50, 'Hz'], heating_power_w: [12, 'kW'], compatible_model: 'AVenS 4000', nominal_delivery_m3h: [4000, 'm³/h'] },
+  // Canlı katalogdaki gibi ÇIPLAK sayı (birim yok); birim özellik sözlüğündedir (voltage_v → V, frequency_hz → Hz, nominal_delivery_m3h → m³/h; `heating_power_w` sözlükte birimsiz, 12000 W → "12 kW").
+  teknik: { phase: 3, voltage_v: 380, frequency_hz: 50, heating_power_w: 12000, compatible_model: 'AVenS 4000', nominal_delivery_m3h: 4000 },
   ekstra: null,
   durum: 'yayinda',
   teklif_modu: false,
