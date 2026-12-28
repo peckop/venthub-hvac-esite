@@ -305,6 +305,9 @@ describe('INV-RECEP-SOZU-3 · sır görünümlü metin MASKELENİR', () => {
       'ghp_abcdefghijklmnopqrstuvwx1234',
       'github_pat_11ABCDEFG0abcdefghijklmnop',
       'xoxb-1234567890-abcdefghij',
+      // ARC-321: yedek kapısıyla ortak tam değer kalıpları da maskelenir (sir-kaliplari.cjs tek kaynak)
+      'sk-proj-' + 'A1b2'.repeat(12),
+      'xoxb-' + '1234567890-'.repeat(3) + 'abcdefghij',
       'AKIAABCDEFGHIJKLMNOP',
       'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dBjftJeZ4CVPmB92K27uhbUJU1p1r',
       'Bearer abcdefghijklmnopqrstuvwxyz0123',
