@@ -215,7 +215,9 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     expect(adsiz.match(/muhasebe@ornek-firma\.com\.tr/g)).toHaveLength(1)
     expect(adsiz).toContain(T['pn.rol-viewer'])
     // Prototip (PanelKullanicilar.dc.html, `ku.durum`): davet yokken de "{n} etkin · 0 davet bekliyor" yazar (375 ölçümü "3 etkin · 0 davet bekliyor"); kod prototipi izler.
-    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('4 etkin · 0 davet bekliyor')
+    // Dördüncü kayıt (muhasebe) prototipte süresi dolmuş davettir (u4): etkin sayı 3, tablo ve özet kartı da aynı sayıyı verir.
+    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('3 etkin · 0 davet bekliyor')
+    expect(document.querySelector('[data-kullanici-ozet]')?.textContent).toContain(`${T['ku.oz-etkin']}3`)
     expect(document.querySelector('[data-panel-durum]')).toBeNull()
     cleanup()
     render((await coz(await ac({ bos: '1' }))) as ReactElement)
@@ -223,6 +225,27 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     // Personel yokken liste çizilmez, alt durum şeridi de yoktur (boş kart).
     expect(document.querySelector('[data-liste-durum]')).toBeNull()
     expect(document.querySelector('[data-davetler]')).toBeNull()
+  })
+
+  it('Durum süzgeci prototipin üç öğesidir (Hepsi 4, Etkin 3, Süresi doldu 1): süresi dolmuş davetin e-postasıyla eşleşen personel satırı "Süresi doldu" rozeti taşır; öteki satırlar Etkin', async () => {
+    render((await coz(await ac())) as ReactElement)
+    await screen.findAllByText('Örnek satış')
+    const durumBlogu = document.querySelector('[data-filter-rail], aside') as HTMLElement
+    const dugmeler = [...within(durumBlogu).getAllByRole('button')].map((b) => b.textContent ?? '').filter((x) => x.includes(T['ku.d-etkin']) || x.includes(T['ku.d-bitti']) || x.startsWith(T['pf.g-hepsi']))
+    expect(dugmeler).toEqual([`${T['pf.g-hepsi']}4`, `${T['ku.d-etkin']}3`, `${T['ku.d-bitti']}1`])
+    const liste = document.querySelector('table[aria-label="' + T['ku.kullanicilar'] + '"]') as HTMLElement
+    const satirlar = [...liste.querySelectorAll('tbody tr')]
+    const durumlar = (e: string): string => (satirlar.find((tr) => tr.textContent?.includes(e))?.querySelectorAll('td')[3]?.textContent ?? '')
+    expect(durumlar('muhasebe@ornek-firma.com.tr')).toBe(T['ku.d-bitti'])
+    for (const e of ['sahip@ornek-firma.com.tr', 'satis@ornek-firma.com.tr', 'depo@ornek-firma.com.tr']) expect(durumlar(e)).toBe(T['ku.d-etkin'])
+    // Öğeye basınca yalnız o durumdaki satırlar kalır.
+    fireEvent.click(within(durumBlogu).getByRole('button', { name: new RegExp(`^${T['ku.d-bitti']}`) }))
+    expect([...liste.querySelectorAll('tbody tr')]).toHaveLength(1)
+    cleanup()
+    // Davet örneği olmayan (üretim) yol: tek durum, Etkin.
+    render((await coz(await ac({ bos: '1' }))) as ReactElement)
+    await screen.findByText(T['sy.ku-bos'])
+    expect(document.body.textContent).not.toContain(T['ku.d-bitti'])
   })
 
   it('prototipin tek bekleyen daveti yalnız ölçüm örneğinde çizilir: e-posta, İzleyici, 05.11.2026, "Süresi doldu"; üç satır eylemi kapalı; ?bos=1\'de çizilmez', async () => {
@@ -254,7 +277,7 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     expect((await screen.findAllByText('Örnek depo')).length).toBeGreaterThan(0)
   })
 
-  it('rol, yetki tablosu ve işlem günlüğü prototipin örneğiyle dolar ("okunamadı" yok): 7 rol prototip sırasıyla, 6 sütunlu matris (17 satır, değerler prototipinki), günlükte tek satır', async () => {
+  it('rol, yetki tablosu ve işlem günlüğü prototipin örneğiyle dolar ("okunamadı" yok): 7 rol prototip sırasıyla, 6 sütunlu matris (17 satır, değerler prototipinki), günlükte prototipin tek satırı', async () => {
     render((await coz(await ac())) as ReactElement)
     await screen.findAllByText('Örnek satış')
     expect(document.body.textContent).not.toContain(T['sy.ku-roller-olculemedi'])
@@ -282,7 +305,7 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     expect(hucre(T['ku.m-kullanici'])).toEqual([Y, '', '', '', '', ''])
     expect(hucre(T['ku.m-denetim'])).toEqual([O, O, '', '', '', ''])
     expect(document.querySelector('[data-matris]')?.textContent).not.toContain(T['pu.henuz-acik-degil'])
-    // Günlük: prototipin tek satırı (Kim e-posta, Kayıt "—" altında "depo", İşlem Oluşturdu).
+    // Günlük: prototipin tek satırı (OPS 28 Aralık: 17 satır tarayıcı deposunda birikmişti, örnek değil); Kim e-posta, Kayıt "—" altında "depo", İşlem Oluşturdu.
     const gunluk = [...document.querySelectorAll('[data-islem-gunlugu] tbody tr')]
     expect(gunluk).toHaveLength(1)
     expect(gunluk[0]?.textContent).toContain('sahip@ornek-firma.com.tr')
@@ -297,11 +320,44 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     await screen.findByText(T['sy.ku-bos'])
     expect(document.querySelectorAll('[data-roller] tbody tr')).toHaveLength(7)
     expect(document.body.textContent).not.toContain('Örnek Teknisyen')
-    expect(document.querySelector('[data-matris]')?.textContent).toContain(T['pu.henuz-acik-degil'])
+    // Veride karşılığı olmayan üç satırın hücreleri boş (prototip: yazı yok), "Henüz açık değil" yazılmaz.
+    expect(document.querySelector('[data-matris]')?.textContent).not.toContain(T['pu.henuz-acik-degil'])
+    for (const kapali of [T['ku.m-icerik'], T['ku.m-kullanici'], T['ku.m-denetim']]) {
+      const tr = [...document.querySelectorAll('[data-matris] tbody tr')].find((r) => r.querySelector('td')?.textContent === kapali)
+      expect([...(tr?.querySelectorAll('td') ?? [])].slice(1).map((td) => td.textContent ?? '')).toEqual(Array(6).fill(''))
+    }
     expect(document.querySelector('[data-islem-gunlugu]')?.textContent).toContain(T['ku.g-bos'])
     expect(document.body.textContent).not.toContain(T['sy.ku-gunluk-olculemedi'])
     expect(document.body.textContent).not.toContain(T['sy.ku-roller-yetkisiz'])
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('?kismi=1 (STS-135): kısmi yetkili örnek firma rolü yetki tablosuna eklenir ("Okur" + "ekler, değiştirir", yalnız Okur, Yazar karışık); varsayılan örnek değişmez; ?bos=1 ile etkisiz', async () => {
+    const matris = () => [...document.querySelectorAll('[data-matris] tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent ?? ''))
+    render((await coz(await ac())) as ReactElement)
+    await screen.findAllByText('Örnek satış')
+    expect(document.body.textContent).not.toContain('Örnek servis')
+    expect(document.querySelectorAll('[data-matris] thead th')).toHaveLength(7)
+    cleanup()
+    render((await coz(await ac({ kismi: '1' }))) as ReactElement)
+    await screen.findAllByText('Örnek satış')
+    const basliklar = [...document.querySelectorAll('[data-matris] thead th')].map((h) => h.textContent ?? '')
+    expect(basliklar).toHaveLength(8)
+    expect(basliklar.at(-1)).toBe('Örnek servis')
+    const satir = (modul: string): string[] => matris().find((r) => r[0] === modul) ?? []
+    const O = T['ku.okur']
+    expect(satir(T['ku.m-lojistik']).at(-1)).toBe(`${O}ekler, değiştirir`)
+    expect(satir(T['ku.m-fiyat']).at(-1)).toBe(`${O}ekler`)
+    expect(satir(T['ku.m-satinalma']).at(-1)).toBe(`${O}ekler, siler`)
+    expect(satir(T['ku.m-siparis']).at(-1)).toBe(O)
+    expect(satir(T['ku.m-stok']).at(-1)).toBe(T['ku.yazar'])
+    // Kısmi hücrede "Yazar" yazılmaz; ilk yedi sütun (prototip) varsayılanla aynı kalır.
+    expect(satir(T['ku.m-lojistik']).at(-1)).not.toContain(T['ku.yazar'])
+    expect(satir(T['ku.m-siparis']).slice(1, 7)).toEqual([T['ku.yazar'], T['ku.yazar'], '', '', T['ku.yazar'], ''])
+    cleanup()
+    render((await coz(await ac({ kismi: '1', bos: '1' }))) as ReactElement)
+    await screen.findByText(T['sy.ku-bos'])
+    expect(document.body.textContent).not.toContain('Örnek servis')
   })
 
   it('uyeler ölçüm sayfasındaki "Personel ve roller" ölçüm Kullanıcılar adresine bağlanır (gerçek /panel adresine değil)', async () => {

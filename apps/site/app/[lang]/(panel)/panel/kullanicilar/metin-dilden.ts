@@ -291,6 +291,7 @@ export function listeMetni(metin: KullaniciMetni, dil: Dil): KullaniciListesiMet
     rolDegistirAd: metin['ku.e-rol'],
     durumSutunu: metin['ku.s-durum'],
     etkin: metin['ku.d-etkin'],
+    sureDoldu: metin['ku.d-bitti'],
     sonSutunu: metin['ku.s-son'],
     henuzAcik: metin['pu.henuz-acik-degil'],
     csvIndi: metin['sy.ku-csv-indi'],

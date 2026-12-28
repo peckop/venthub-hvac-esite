@@ -180,9 +180,14 @@ function RollerDuzeni({ metin, tabloMetni, dil, veri, kullanicilar, kesildi }: B
 
 /* ───────────────────────────── Yetki tablosu ───────────────────────────── */
 
+/** Yetki tablosu kapsamlı kural (dışa aktarılır: sınav aynı metni okur). */
+export const MATRIS_ALT_SATIR_CSS = '[data-matris] .vh-tablo-iki{line-height:1.3}[data-matris] .vh-tablo-alt{color:hsl(var(--text-body))}'
+
 export function YetkiMatrisiBolumu({ metin, tabloMetni, dil, veri, ornek }: BolumOrtak & { veri: RolVerisi; ornek?: MatrisOrnegi }) {
   return (
     <section data-matris="" aria-labelledby="ku-matris-baslik" style={BOLUM}>
+      {/* Kısmi hücrenin alt satırı prototipte gövde rengi ve 1,3 satır aralığı (Tasarım ölçümü, STS-135); üretilmiş token dosyasına dokunulmaz, kural bu bölüme kapsanır. */}
+      <style>{MATRIS_ALT_SATIR_CSS}</style>
       {veri.durum !== 'tamam' ? (
         <>
           <SectionHeading baslik={metin['ku.matris']} id="ku-matris-baslik" sag={<KapaliDugme metin={metin}>{metin['ku.matris-indir']}</KapaliDugme>} />
@@ -196,7 +201,13 @@ export function YetkiMatrisiBolumu({ metin, tabloMetni, dil, veri, ornek }: Bolu
   )
 }
 
-/** Prototip hücresi (mantik:32): yok "–"; yalnız okur soluk "Okur" rozeti; üçü de "Yazar" rozeti; kısmi yazmada "Okur" + altında "ekler, değiştirir". */
+/**
+ * Prototip hücresi (mantik:32): yok "–"; yalnız okur soluk "Okur" rozeti; üçü de "Yazar" rozeti; kısmi yazmada "Okur" + altında "ekler, değiştirir".
+ * Rozetler `otomatik` kalır (panelin yeni görünümünde dolu hap; prototip Badge'i `data-gorsel="2"` + `data-panel-shell` altında aynı hapı çizer, `moduller.js:86` varsayılanı açıktır). Kısmi hücre `{ ana, alt }` DEĞİL `rozetler(duz) + alt` biçimidir:
+ * `{ ana, alt }` hücresinde `alt` dar sütunda sarılır ve `max-height: 1.3em` ile kırpılır, ama satır yüksekliğini büyütmez; ikinci ve üçüncü satır alttaki satırın
+ * üstüne biner (STS-135: Kuponlar, Ürünler, Kategoriler, Stok, Teklifler, Servis, İadeler). `rozetler + alt` iki satırı tek satır tutar (`white-space: nowrap`, kırpma yok), satır içerikle büyür.
+ * "Okur" düz yazıdır (`duz`, prototipteki gibi rozetsiz); `Yazar` yazılmaz: açık eylemler tek tek sayılır, yetki olduğundan geniş gösterilmez.
+ */
 function hucreGorunumu(metin: KullaniciMetni, izin: ReturnType<typeof matrisCizimi>): DataTableHucre {
   switch (izin.tur) {
     case 'yok':
@@ -206,7 +217,7 @@ function hucreGorunumu(metin: KullaniciMetni, izin: ReturnType<typeof matrisCizi
     case 'yazar':
       return { rozetler: [{ ad: metin['ku.yazar'], sinif: 'nesnel' }] }
     case 'kismi':
-      return { ana: metin['ku.okur'], alt: izin.bayraklar.map((b) => metin[BAYRAK_ANAHTARI[b]].toLocaleLowerCase('tr')).join(', ') }
+      return { rozetler: [{ ad: metin['ku.okur'], duz: true }], alt: izin.bayraklar.map((b) => metin[BAYRAK_ANAHTARI[b]].toLocaleLowerCase('tr')).join(', ') }
   }
 }
 
@@ -230,7 +241,8 @@ function MatrisDuzeni({ metin, tabloMetni, dil, veri, ornek }: BolumOrtak & { ve
   const roller = matrisRolleri(veri.roller).filter((r) => r.sistem || !veri.izinOkunamadi)
   const harita = izinHaritasi(veri.izinler)
   const rolAdlari = roller.map((r) => (r.sistem ? sistemRolAdi(metin, r.kod) : r.ad) + (degisebilirMi(r) ? DEGISEBILIR_ISARETI : ''))
-  const sutunlar: DataTableSutun[] = [{ id: 'modul', ad: metin['ku.s-modul'] }, ...roller.map((r, i) => ({ id: r.id, ad: rolAdlari[i] ?? r.kod, genislik: 'var(--sutun-kisa)' }))]
+  // Rol sütunu `--sutun-orta`: kısmi hücrenin alt satırı ("ekler, değiştirir") tek satır yazılır ve en az bu genişliği ister; 80 px'te taşıyordu. Sabit düzen: sütun genişliği içeriğe göre değişmez.
+  const sutunlar: DataTableSutun[] = [{ id: 'modul', ad: metin['ku.s-modul'] }, ...roller.map((r, i) => ({ id: r.id, ad: rolAdlari[i] ?? r.kod, genislik: 'var(--sutun-orta)' }))]
   const csvSatirlari: string[][] = []
   const satirlar: DataTableSatir[] = MATRIS_SATIRLARI.map((s) => {
     const hucreler: Record<string, DataTableHucre> = { modul: alanAdi(metin, s.alan) }
@@ -240,7 +252,8 @@ function MatrisDuzeni({ metin, tabloMetni, dil, veri, ornek }: BolumOrtak & { ve
       const hazir = ornek !== undefined && r.sistem ? ornek[s.alan]?.[r.kod] : undefined
       const cizim: ReturnType<typeof matrisCizimi> = ornek !== undefined && r.sistem ? { tur: hazir ?? 'yok' } : matrisCizimi(rolIzni(r, s.alan, harita))
       const goster = s.acik || (ornek?.[s.alan] !== undefined && r.sistem)
-      hucreler[r.id] = goster ? hucreGorunumu(metin, cizim) : metin['pu.henuz-acik-degil']
+      // Veride karşılığı olmayan satır: prototipte hücre BOŞ (yazı yok); bilgi CSV'de ve soluk satırda kalır.
+      hucreler[r.id] = goster ? hucreGorunumu(metin, cizim) : ''
       csv.push(goster ? hucreMetni(metin, cizim) : metin['pu.henuz-acik-degil'])
     }
     csvSatirlari.push(csv)

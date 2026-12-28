@@ -209,6 +209,8 @@ export interface ListeOrtak<T> {
   sutunSagda?: boolean
   /** TSR-304d: "Sütunlar" düğmesi telefonda da çizilir (prototip Kullanıcılar 375). Varsayılan false (Talepler'de telefonda yok). */
   sutunTelefonda?: boolean
+  /** TSR-307: "Sütunlar" düğmesi masaüstünde de araç satırında değil DataTable'ın kendi şeridinde (tablo kartının İÇİNDE ilk satır; prototip Kullanıcılar). Varsayılan false. */
+  sutunKartta?: boolean
   /** TSR-307: telefonda araç satırında ⋯ düğmesi arama kabından 16 px ayrılır, kap kalan genişliği doldurur (prototip Ürün ilişkileri 375: kap 293,5; Kullanıcılar ve Talepler'de bugünkü 300 ölçüsü kalır). Varsayılan false. */
   telefonAraGenis?: boolean
   /**

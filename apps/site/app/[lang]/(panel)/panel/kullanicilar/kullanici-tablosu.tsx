@@ -54,6 +54,8 @@ export interface KullaniciTablosuProps {
 const EXCEL_TURU = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 /** Durum süzgeci kodu: hesap kapatma işlevi olmadığından okunan her personel etkindir. */
 const ETKIN = 'etkin'
+/** Süresi dolmuş davetli satırın durum kodu (yalnız ölçüm örneğinde; `govde.tsx`). Kod sırası `etkin` < `sure-doldu`: ray prototip sırasını (Etkin, Süresi doldu) verir. */
+const SURE_DOLDU = 'sure-doldu'
 
 /** Kayıtlı görünüm deposu (DS `ListToolbar.gorunumKayit`) değişince `vh-gorunum` olayı gelir; blok bu olayla yenilenir. */
 const gorunumAbone = (f: () => void): (() => void) => {
@@ -104,6 +106,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
     return s === undefined ? '—' : kim(s)
   }
   const rolAdiBul = (kod: string): string => secenekler.find((s) => s.deger === kod)?.ad ?? kod
+  const durumAdi = (kod: string): string => (kod === SURE_DOLDU ? metin.sureDoldu : metin.etkin)
 
   const sutunlar: ListeSutunu<KullaniciSatiri>[] = [
     {
@@ -120,7 +123,8 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
     // Prototip (mantik:20): Rol düz metindir (rozet yok). Sol rayda Rol bloğu YOKTUR: prototip süzgeci Durum'dur.
     { id: 'rol', ad: metin.rolSutunu, genislik: 'var(--sutun-rozet)', metin: (s) => s.rolAdi, hucre: (s) => s.rolAdi },
     // Durum (prototip mantik:20): rozet "Etkin" (nesnel). Hesap kapatma işlevi olmadığından okunan her personel etkindir (özet kartı da öyle sayar); Durum sol rayın süzgecidir.
-    { id: 'durum', ad: metin.durumSutunu, genislik: 'var(--sutun-rozet)', metin: () => metin.etkin, suzgecDeger: () => ETKIN, suzgec: { baslik: metin.durumSutunu, etiket: () => metin.etkin }, hucre: () => ({ rozetler: [{ ad: metin.etkin, sinif: 'nesnel' }] }) },
+    // Süresi dolmuş davetin e-postasıyla eşleşen satır (yalnız ölçüm örneği) "Süresi doldu" rozetidir (soluk, davet tablosundaki gibi); öteki satırlar Etkin. Sol ray her iki değeri sayar (prototip: Hepsi · Etkin · Süresi doldu).
+    { id: 'durum', ad: metin.durumSutunu, genislik: 'var(--sutun-rozet)', metin: (s) => durumAdi(s.durum), suzgecDeger: (s) => s.durum, suzgec: { baslik: metin.durumSutunu, etiket: durumAdi }, hucre: (s) => ({ rozetler: [{ ad: durumAdi(s.durum), sinif: s.durum === 'etkin' ? 'nesnel' : 'soluk' }] }) },
     // Son giriş auth tarafında tutulur ve bu ekranda okunmaz: okunamayan hücre "—". Prototip kartı Rol · Durum · Son giriş üçlüsünü HEP yazar (veri yoksa "–"); DataTable kartı
     // `tanimsiz` ve düz "—" hücreyi gizler, bu yüzden değer yazı hücresi olarak verilir (kartta "Son giriş: —" görünür).
     { id: 'son', ad: metin.sonSutunu, genislik: 'var(--sutun-orta)', metin: () => VERISIZ, hucre: () => ({ ana: VERISIZ }) },
@@ -171,9 +175,11 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
               })),
             },
           ]
-    // Ekrandaki Durum süzgeci: kalıbın Durum bloğunda "Hepsi" dışındaki öğe seçiliyse süzgeç `etkin` kodudur (sütunun tek süzgeç değeri); İndir bu KODU sunucuya taşır.
+    // Ekrandaki Durum süzgeci: kalıbın Durum bloğunda "Hepsi" dışındaki seçili öğenin KODU (öğe adından çözülür); İndir bu KODU sunucuya taşır. Sunucu yalnız `etkin` kodunu tanır:
+    // `sure-doldu` yalnız davet örneği olan ölçüm yolunda çıkar ve orada indirme zaten kapalıdır; üretimde böyle satır yoktur.
     const durumBlogu = varsayilan.find((b) => b.id === 'durum')
-    const suzgec = durumBlogu?.ogeler?.some((o, i) => i > 0 && o.secili === true) === true ? ETKIN : null
+    const secili = durumBlogu?.ogeler?.find((o, i) => i > 0 && o.secili === true)
+    const suzgec = secili === undefined ? null : secili.ad === metin.sureDoldu ? SURE_DOLDU : ETKIN
     const indir: FilterRailBlok[] =
       satirlar.length === 0
         ? []
@@ -254,8 +260,11 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
         panelYerlesimi="rail-yanda"
         sutunSagda
         sutunTelefonda
+        sutunKartta
         durumKabukta
         durumSagda
+        // TSR-307: şerit akışa yükseklik katmaz (prototipte şerit main dışında; akış aralığı 20 + şerit 32 − main alt dolgusu 40 = +12 px sayfa boyu farkı, Tasarım ölçümü 1366/1351).
+        durumYerTutmaz
         gorunumKaydet={false}
         suzgecBlokDuzeni={rayDuzeni}
         kapat={{
