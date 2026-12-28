@@ -213,6 +213,8 @@ const SIR_KALIPLARI = [
   /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/g,
   /\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/gi,
   /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s:@/]+:[^\s@/]+@\S+/gi,
+  // Yedek kapısıyla ortak tam değer kalıpları (tek kaynak): yedeği durduran her aile burada da maskelenir.
+  ...require('../hijyen/sir-kaliplari.cjs').TAM_DEGER.map((k) => new RegExp(k, 'g')),
 ]
 /** `parola: xyz`, `token=abc`: ANAHTAR kalır, DEĞER maskelenir. */
 // ARC-420: \b yalnız ASCII sınırı bilir ("şifre" Türkçe harfle başlar, "abcşifre" yanlış maskelenirdi): Unicode harf/rakam sınırı.
