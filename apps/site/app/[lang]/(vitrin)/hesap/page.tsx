@@ -13,7 +13,7 @@ import { profilAdiniOku } from '@/lib/hesap/profil'
 import { siparisleriListele } from '@/lib/hesap/siparis'
 import { talepleriListele } from '@/lib/hesap/talepler'
 import { yonetimPaneliGorunurMu } from '@/lib/hesap/yonetim-paneli'
-import { kartMetniDilden } from '@/lib/katalog/sayfa/metin'
+import { urunKartiMetniDilden } from '@/lib/katalog/sayfa/anasayfa-metin'
 import { oturumKullanicisi } from '@/lib/hesap/ortak'
 import { rotaAdresi } from '@/lib/rota'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
@@ -112,7 +112,7 @@ export default async function HesapRotasi({
       izinler={izinler}
       yonetimHref={yonetimYetkisi ? yonetimAdresi : null}
       cikisDurumu={cikisDurumuCoz(cikis)}
-      kartMetni={kartMetniDilden(lang)}
+      kartMetni={urunKartiMetniDilden(lang)}
       girisHref={rotaAdresi('sabit', 'giris', lang)}
       hesapHref={rotaAdresi('sabit', 'hesap', lang)}
       // Çıkış (HT-4): POST `/auth/signout` (Altyapı ucu) dilsiz kök yoldur, dil öneki EKLENMEZ; `dil` sorgusu uca hangi dile döneceğini söyler

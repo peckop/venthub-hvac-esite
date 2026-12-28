@@ -19,6 +19,14 @@ import { KOSUL_ANAHTARLARI, type KosulAnahtari, type TeklifOnayGorunumu } from '
  */
 const YASAL_KDV = [0, 1, 10, 20] as const
 
+/**
+ * Belge şablonunun durum kümesi `kismi_siparis` ve `is_emrine_dondu` bilmez (TO3-18). İkisi de KABUL EDİLMİŞ tekliftir (siparişe giden yolda);
+ * belgede kabul sınıfı ("Kabul edildi") çizilir. Sayfa kutusu ise bu iki durumu kabul değil KAPALI kutu sayar (`kararDurumu`), ikisi ayrı katmandır.
+ */
+function belgeDurumu(durum: TeklifOnayGorunumu['durum']): TeklifVeri['durum'] {
+  return durum === 'kismi_siparis' || durum === 'is_emrine_dondu' ? 'siparise_dondu' : durum
+}
+
 export function teklifBelgeVerisi(
   g: TeklifOnayGorunumu,
   kosulEtiketi: (anahtar: KosulAnahtari) => string,
@@ -52,7 +60,7 @@ export function teklifBelgeVerisi(
   const veri: TeklifVeri = {
     no: g.no,
     /* Ekran süreyi tarihten hesaplar; belge de aynısını söylemeli ("geçerlilik süresi içinde" yazıp imza istemez). */
-    durum: suresiDoldu && g.durum === 'gonderildi' ? 'suresi_doldu' : g.durum,
+    durum: suresiDoldu && g.durum === 'gonderildi' ? 'suresi_doldu' : belgeDurumu(g.durum),
     tarih: g.tarih ?? '',
     gecerlilik: g.gecerlilik ?? '',
     para: g.para,
