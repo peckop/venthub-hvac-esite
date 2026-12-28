@@ -68,9 +68,27 @@ const DURUMLAR = [
 /** Bölümler arası boşluk: şablon `--kayit-bolum-ara`. */
 const bolumler = { display: 'flex', flexDirection: 'column', gap: 'var(--kayit-bolum-ara, var(--bosluk-20))', minWidth: 0 } as const
 
-/** Satış ve fiyat bölümleri: başlık ile kart arası 14 (şablon `gap:var(--bosluk-14)`; Genel bölümlerinde 16). */
-// Şablonda açıklaması olmayan alan (Teslim, En az sipariş, Garanti, Fiyat) 120 px sütunda da etiket + kutu tek satırdır (yüksek 44, kutu taşar); açıklamalı alan alta sarar.
+/** Satış ve fiyat bölümleri: başlık ile kart arası 14 (şablon `gap:var(--bosluk-14)`; Genel bölümlerinde 16). Açıklamalı alanın açıklaması denetimin altına sarar (`--alan-sar-ac`). */
 const satisKutusu = { ...kutu, gap: 'var(--bosluk-14)', '--alan-sar': 'nowrap', '--alan-sar-ac': 'wrap' } as CSSProperties
+
+/**
+ * Satış ve fiyat alan kapları (şablon PanelUrun.dc.html:39-44, TASARIM listesi 4. bölüm). Şablonda yedi alan tek 120 px'lik kolona çöker ve girdiler 28-40 px'e sıkışır
+ * (K-1, K-2 prototip kusurları, sitede UYGULANMAZ): burada her alan kendi kabında durur, kap = etiket sütunu (96) + aralık (24) + denetim; denetim `--alan-sayi` (kısa sayı),
+ * `--alan-tutar` (tutar) genişliğinde kalır (`--ayar-kontrol-max`). Açıklamalı alanın kabı `--kolon-genis` kadar geniştir: açıklama denetimin altında 480 px'te sarılır (şablonda 120 px'te 94-151 px yüksekliğe uzuyordu).
+ */
+const alanKabi = (denetim: string, kap: string = denetim): CSSProperties =>
+  ({ flex: 'none', width: `calc(var(--bosluk-96) + var(--bosluk-24) + ${kap})`, maxWidth: '100%', minWidth: 0, '--ayar-kontrol-max': denetim }) as CSSProperties
+const sayiKabi = alanKabi('var(--alan-sayi)')
+const tutarKabi = alanKabi('var(--alan-tutar)')
+const aciklamaliKabi = alanKabi('var(--alan-sayi)', 'var(--kolon-genis)')
+/** Satış alan satırları: sarılan akış, aralık 16 × 20 (Teknik sekmesindeki alan satırıyla aynı). */
+const alanSatiri = { display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-16) var(--bosluk-20)', minWidth: 0 } as const
+
+/** Para birimi seçimi: yalnız kartta OKUNAN liste fiyatının birimi (`TL` ve `TRY` aynı birim); okunmadıysa hiçbir seçenek seçili gelmez (değer uydurulmaz). */
+function paraSecimi(kart: UrunKarti | null): string {
+  const birim = kart?.fiyat?.paraBirimi ?? ''
+  return birim === 'TL' ? 'TRY' : birim
+}
 
 /** Lojistik ızgarası (şablon `data-urun-lojistik`): en fazla dört sütun, dar ekranda tek. */
 const lojistikIzgarasi = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, var(--kolon-dar)), 1fr))', gap: 'var(--bosluk-12) var(--bosluk-16)', minWidth: 0 } as const
@@ -329,8 +347,9 @@ export function GenelFormu(p: GenelFormuProps) {
 
 /**
  * Satış ve fiyat sekmesi (UK-13, VB-12..VB-19; URN-404): Teklif modu ve KDV oranı BURADA; ikisi de yazılabilir (UnoPIM ürününde de, HL-6). Liste fiyatı okunur ve kapalı kutuda gösterilir
- * (yazma Fiyatlar ekranının işidir, EV-6). Satış alanları (stok durumu, teslim, en az sipariş, birim, garanti, seri takibi, bakım, çarpanlar, kademe), para birimi ve satış kuralları için kolon/yazma yolu
- * yok (EV-5, EV-7): şablondaki girdi görünümünde KAPALI çizilir ve "Henüz açık değil" der.
+ * (yazma Fiyatlar ekranının işidir, EV-6); para birimi seçicisinde kartta okunan birim seçili durur (KDV: liste fiyatı KDV hariçtir). Satış alanları (stok durumu, teslim, en az sipariş, birim, garanti,
+ * seri takibi, bakım, çarpanlar, kademe) ve satış kuralları için kolon/yazma yolu yok (EV-5, EV-7): şablondaki girdi görünümünde KAPALI çizilir ve "Henüz açık değil" der, değer seçili gelmez.
+ * Prototip kusurları K-1 (yedi alanın 120 px kolona çökmesi), K-2 (28-40 px girdiler) ve K-5 (fiyat notunda "Fiyat Fiyatlar") taşınmadı.
  */
 export function SatisFormu(p: FormSekmesiProps) {
   const { kart, metin, dil, deger, onDeger, hatalar, kilit } = p
@@ -349,47 +368,65 @@ export function SatisFormu(p: FormSekmesiProps) {
         <SectionHeading baslik={M('pk.satis')} />
         <Card>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)', minWidth: 0 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-16) var(--bosluk-20)', alignItems: 'flex-end' }}>
+            {/* Şablon sırası (S-2..S-35): Stok seçici · Teslim · En az sipariş; Birim · Stok birimi çarpanı · Alış birimi · Alış birimi çarpanı · Kademeli iskonto · Bakım periyodu;
+                Seri takipli; Garanti. "Stok adedi" (S-7, S-8) yalnız stok "Adet" seçiliyken çizilir (şablon `stokAdet`); stok durumu okunmadığından hiçbir seçenek seçili gelmez, alan çizilmez.
+                Her alan kendi kabındadır (K-1, K-2 taşınmadı, bkz. `alanKabi`). */}
+            <div data-alan-grup="stok" style={{ ...alanSatiri, alignItems: 'flex-end' }}>
               <KapaliKume metin={metin}>
                 <Segmented tur="kip" baslik={M('pk.stok')} secenekler={['var', 'yok', 'adet'].map((x) => ({ id: x, ad: M(`pk.s-${x}`) }))} />
               </KapaliKume>
-              <div style={{ flex: 'none', width: 'var(--alan-sayi)' }}>
+              <div style={sayiKabi}>
                 <KapaliAlan ad={M('pk.teslim')} metin={metin} sayisal birim={M('pk.gun')} />
               </div>
-              <div style={{ flex: 'none', width: 'var(--alan-sayi)' }}>
+              <div style={sayiKabi}>
                 <KapaliAlan ad={M('pk.min')} metin={metin} sayisal />
               </div>
-              <div style={{ flex: 'none', width: 'var(--alan-sayi)' }}>
+            </div>
+            <div data-alan-grup="birim" style={{ ...alanSatiri, alignItems: 'flex-start' }}>
+              <div style={sayiKabi}>
                 <KapaliKume metin={metin}>
                   <SelectField baslik={M('pk.birim')} etiket={M('pk.birim')} secenekler={[{ deger: 'adet', ad: M('pk.b2-adet') }]} />
                 </KapaliKume>
+              </div>
+              <div style={aciklamaliKabi}>
                 <KapaliAlan ad={M('pk.carpan')} metin={metin} sayisal aciklama={M('pk.carpan-ac')} />
+              </div>
+              <div style={sayiKabi}>
                 <KapaliKume metin={metin}>
                   <SelectField baslik={M('pk.alis-birim')} etiket={M('pk.alis-birim')} secenekler={[{ deger: '', ad: M('pk.alis-birim-yok') }]} />
                 </KapaliKume>
-                <KapaliAlan ad={M('pk.alis-carpan')} metin={metin} sayisal aciklama={M('pk.alis-carpan-ac')} />
-                <KapaliAlan ad={M('pk.kademe')} metin={metin} aciklama={M('pk.kademe-ac')} />
-                <KapaliAlan ad={M('pk.bakim')} metin={metin} sayisal birim={M('pk.ay')} aciklama={M('pk.bakim-ac')} />
-                <KapaliKume metin={metin}>
-                  <CheckboxField secili={false}>{M('pk.seri-takip')}</CheckboxField>
-                </KapaliKume>
               </div>
-              <div style={{ flex: 'none', width: 'var(--alan-sayi)' }}>
+              <div style={aciklamaliKabi}>
+                <KapaliAlan ad={M('pk.alis-carpan')} metin={metin} sayisal aciklama={M('pk.alis-carpan-ac')} />
+              </div>
+              <div style={aciklamaliKabi}>
+                <KapaliAlan ad={M('pk.kademe')} metin={metin} aciklama={M('pk.kademe-ac')} />
+              </div>
+              <div style={aciklamaliKabi}>
+                <KapaliAlan ad={M('pk.bakim')} metin={metin} sayisal birim={M('pk.ay')} aciklama={M('pk.bakim-ac')} />
+              </div>
+            </div>
+            <div data-alan-grup="takip" style={{ ...alanSatiri, alignItems: 'flex-end' }}>
+              <KapaliKume metin={metin}>
+                <CheckboxField secili={false}>{M('pk.seri-takip')}</CheckboxField>
+              </KapaliKume>
+              <div style={sayiKabi}>
                 <KapaliAlan ad={M('pk.garanti')} metin={metin} sayisal birim={M('pk.yil')} />
               </div>
             </div>
-            <div data-alan="fiyat" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-16) var(--bosluk-20)', alignItems: 'flex-end' }}>
-              <div style={{ flex: 'none', width: 'var(--alan-tutar)' }}>
+            {/* Fiyat (S-36..S-47): tutar okunan liste fiyatıdır (KDV hariç, kapalı kutuda); para birimi kartta OKUNAN birimdir, seçici kapalı. Yazma Fiyatlar ekranının işidir (EV-6). */}
+            <div data-alan="fiyat" style={{ ...alanSatiri, alignItems: 'flex-end' }}>
+              <div style={tutarKabi}>
                 <KapaliAlan ad={M('pf.fiyat')} metin={metin} sayisal deger={(kart === null ? null : fiyatYaz(kart.fiyat, dil)) ?? ''} />
               </div>
               <KapaliKume metin={metin}>
-                <CurrencyPicker baslik={M('pf.para')} secili="" metin={metin} />
+                <CurrencyPicker baslik={M('pf.para')} secili={paraSecimi(kart)} metin={metin} />
               </KapaliKume>
               <KapaliKume metin={metin}>
-                <Segmented tur="kip" baslik={M('pf.fiyat-kdv')} secenekler={[{ id: 'haric', ad: M('pf.kdv-haric') }, { id: 'dahil', ad: M('pf.kdv-dahil') }]} />
+                <Segmented tur="kip" baslik={M('pf.fiyat-kdv')} secili={kart !== null && kart.fiyat !== null ? 'haric' : undefined} secenekler={[{ id: 'haric', ad: M('pf.kdv-haric') }, { id: 'dahil', ad: M('pf.kdv-dahil') }]} />
               </KapaliKume>
             </div>
-            <p style={{ margin: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M(merkezi ? 'pk.fiyat-not-merkezi' : 'pk.fiyat-not')}</p>
+            <p style={{ margin: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M(merkezi ? 'pk.fiyat-not-merkezi' : 'pk.fiyat-not-fiyatlar')}</p>
           </div>
         </Card>
       </section>

@@ -512,6 +512,73 @@ describe('UK-13 Satış ve fiyat', () => {
     for (const ad of ['Teslim', 'En az sipariş', 'Garanti', 'Satış ve fiyat']) expect(screen.getAllByText(ad).length, ad).toBeGreaterThan(0)
   })
 
+  it('şablon sırası (S-2..S-47): Stok · Teslim · En az sipariş; Birim ... Bakım; Seri takipli · Garanti; Fiyat · Para birimi · Girilen fiyat; not', () => {
+    ciz(kart())
+    sekme('Satış ve fiyat')
+    const bolum = document.querySelector('[data-bolum="satis"]') as HTMLElement
+    expect(bolum.querySelector('h2')?.textContent).toBe('Satış ve fiyat')
+    expect(bolum.style.gap).toBe('var(--bosluk-14)')
+    const etiketler = [...bolum.querySelectorAll('[data-alan-kapali], [data-kume-kapali]')].map((k) => (k.textContent ?? '').trim())
+    const sira = ['Stok', 'Teslim', 'En az sipariş', 'Birim', 'Stok birimi çarpanı', 'Alış birimi', 'Alış birimi çarpanı', 'Kademeli iskonto', 'Bakım periyodu', 'Seri takipli', 'Garanti', 'Fiyat', 'Para birimi', 'Girilen fiyat']
+    let onceki = -1
+    for (const ad of sira) {
+      // Etiket "Ad:" biçimindedir (onay kutusunda ":" yok); ardışık sıra aranır (her etiket öncekinden sonra).
+      const i = etiketler.findIndex((e, j) => j > onceki && (e.includes(`${ad}:`) || e.endsWith(`${ad} (mal kabul ve irsaliyede her adete seri no)Henüz açık değil`)))
+      expect(i, ad).toBeGreaterThan(onceki)
+      onceki = i
+    }
+    // Stok seçici (Var · Yok · Adet) ve Seri takipli onay kutusu kapalı kümede; "Stok adedi" yalnız Adet seçiliyken çizilir (stok durumu okunmadı: seçili yok, alan yok).
+    for (const ad of ['Var', 'Yok', 'Adet']) expect(within(bolum).getByRole('tab', { name: ad }).getAttribute('aria-selected'), ad).toBe('false')
+    expect(bolum.textContent).not.toContain('Stok adedi')
+    for (const kume of bolum.querySelectorAll<HTMLElement>('[data-kume-kapali]')) expect(kume.querySelector('fieldset')?.disabled).toBe(true)
+    expect(within(bolum).getByRole('checkbox', { name: /Seri takipli/ }).matches(':disabled')).toBe(true)
+    // K-5: fiyat notu sözcüğü iki kez yazmaz.
+    expect(bolum.textContent).toContain('Fiyatlar sayfasıyla aynı kayıttır.')
+    expect(bolum.textContent).not.toContain('Fiyat Fiyatlar')
+  })
+
+  it('K-1, K-2 taşınmadı: her alan kendi kabında (etiket 96 + aralık 24 + denetim), girdi kabı 120/160 ile sınırlı; yedi alan tek 120 px kolona çökmez', () => {
+    ciz(kart())
+    sekme('Satış ve fiyat')
+    const bolum = document.querySelector('[data-bolum="satis"]') as HTMLElement
+    const kabi = (ad: string): HTMLElement => {
+      const kapali = [...bolum.querySelectorAll<HTMLElement>('[data-alan-kapali], [data-kume-kapali]')].find((k) => (k.textContent ?? '').trimStart().startsWith(ad) || k.querySelector('label')?.textContent?.startsWith(ad))
+      return (kapali as HTMLElement).parentElement as HTMLElement
+    }
+    const sayi = 'calc(var(--bosluk-96) + var(--bosluk-24) + var(--alan-sayi))'
+    for (const ad of ['Teslim', 'En az sipariş', 'Garanti']) expect([kabi(ad).style.width, kabi(ad).style.getPropertyValue('--ayar-kontrol-max')], ad).toEqual([sayi, 'var(--alan-sayi)'])
+    expect(kabi('Fiyat').style.width).toBe('calc(var(--bosluk-96) + var(--bosluk-24) + var(--alan-tutar))')
+    for (const ad of ['Stok birimi çarpanı', 'Alış birimi çarpanı', 'Kademeli iskonto', 'Bakım periyodu']) {
+      expect([kabi(ad).style.width, kabi(ad).style.getPropertyValue('--ayar-kontrol-max')], ad).toEqual(['calc(var(--bosluk-96) + var(--bosluk-24) + var(--kolon-genis))', 'var(--alan-sayi)'])
+    }
+    // Hiçbir kap `--alan-sayi` genişliğinin TEK başına (120 px) kolonu olmaz.
+    for (const k of bolum.querySelectorAll<HTMLElement>('[style]')) expect(k.style.width, 'tek 120 px kolon').not.toBe('var(--alan-sayi)')
+    // Birim ... Bakım grubu ayrı satırdır, Seri takipli ve Garanti sonraki satırdadır.
+    const gruplar = [...bolum.querySelectorAll('[data-alan-grup]')].map((g) => g.getAttribute('data-alan-grup'))
+    expect(gruplar).toEqual(['stok', 'birim', 'takip'])
+    expect(bolum.querySelector('[data-alan-grup="takip"]')?.textContent).toContain('Garanti')
+  })
+
+  it('para birimi ve KDV: kartta okunan liste fiyatının birimi (TRY) seçili, KDV hariç seçili; fiyat okunmadıysa (null) hiçbir seçenek seçili gelmez; seçiciler kapalı', () => {
+    const secili = (ad: string): string[] => {
+      const bolum = document.querySelector('[data-bolum="satis"]') as HTMLElement
+      return [...bolum.querySelectorAll<HTMLElement>('[role="radio"], [role="tab"], button')].filter((b) => b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent ?? '').filter((t) => (ad === 'para' ? ['TL', 'USD', 'EUR'].includes(t) : t.startsWith('KDV')))
+    }
+    ciz(kart())
+    sekme('Satış ve fiyat')
+    expect(secili('para')).toEqual(['TL'])
+    expect(secili('kdv')).toEqual(['KDV hariç'])
+    cleanup()
+    ciz(kart({ fiyat: null }))
+    sekme('Satış ve fiyat')
+    expect(secili('para')).toEqual([])
+    expect(secili('kdv')).toEqual([])
+    cleanup()
+    ciz(kart({ fiyat: { min: 5, max: 5, paraBirimi: 'EUR' } }))
+    sekme('Satış ve fiyat')
+    expect(secili('para')).toEqual(['EUR'])
+  })
+
   it('KDV hatası Satış ve fiyat sekmesinde, alanın altında görünür; sunucuya gidilmez', () => {
     const { kaydet } = ciz(kart())
     sekme('Satış ve fiyat')

@@ -54,7 +54,7 @@ export const KART_ANAHTARLARI = [
   'pk.tip-alt', 'pk.fat-pol', 'pk.lojistik', 'pk.lojistik-alt', 'pk.lj-birim', 'pk.lj-gtip', 'pk.lj-mensei', 'pk.lj-agirlik', 'pk.lj-en', 'pk.lj-boy', 'pk.lj-yukseklik', 'pk.lj-koli', 'lc.barkod',
   'pk.gorseller', 'pk.gorsel-alt', 'pk.gorsel-ozet', 'pk.gorsel-ekle', 'pk.belgeler', 'pk.belge-alt', 'pk.belge-ekle',
   'pk.satis', 'pk.stok', 'pk.teslim', 'pk.min', 'pk.birim', 'pk.garanti', 'pk.seri-takip', 'pk.bakim', 'pk.carpan', 'pk.alis-birim', 'pk.alis-carpan', 'pk.kademe',
-  'tk.a-para', 'pk.fiyat', 'pk.fiyat-not', 'pk.fiyat-not-merkezi', 'pk.kural', 'pk.kural-alt', 'pk.k-min', 'pk.k-kat', 'pk.k-isk', 'pk.k-kapali',
+  'tk.a-para', 'pk.fiyat', 'pk.fiyat-not-merkezi', 'pk.kural', 'pk.kural-alt', 'pk.k-min', 'pk.k-kat', 'pk.k-isk', 'pk.k-kapali',
   'yd.isk-ust', 'pk.carpan-ac', 'pk.alis-carpan-ac', 'pk.bakim-ac', 'pk.kademe-ac', 'pk.gun', 'pk.yil', 'pk.ay', 'pk.s-yok', 'pk.s-adet', 'pk.adet', 'pk.b2-adet', 'pk.alis-birim-yok',
   'pf.fiyat', 'pf.para', 'pf.p-TRY', 'pf.p-USD', 'pf.p-EUR', 'pf.fiyat-kdv', 'pf.kdv-haric', 'pf.kdv-dahil',
   'pk.o-satis', 'pk.o-alis', 'pk.o-marj', 'pk.td-ekle', 'pk.il-ipucu', 'tk.sa-urun', 'pk.tedarik-bos', 'pk.tedarik-alt', 'pk.agac-alt', 'pk.ag-ekle', 'pk.ag-miktar',
@@ -67,8 +67,15 @@ export const KART_ANAHTARLARI = [
 /** Prototipte karşılığı olmayan anahtarlar (sözlüğe girene dek). TR ve EN anahtar kümeleri eşittir (test). */
 export const KART_YENI_METIN: { readonly tr: Readonly<Record<string, string>>; readonly en: Readonly<Record<string, string>> } = {
   // URN-404: İlişkiler sekmesi okuma hatası (kayıt yok ile okunamadı ayrıdır, HL-3). `site-ek.ts` başka şeridin dosyasıdır: sözlüğe girene dek burada durur.
-  tr: { 'pk.il-okunamadi': 'İlişkili ürünler okunamadı. Kayıt yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.' },
-  en: { 'pk.il-okunamadi': 'Related products could not be read. This does not mean there are none; the read failed, try again shortly.' },
+  tr: {
+    'pk.il-okunamadi': 'İlişkili ürünler okunamadı. Kayıt yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
+    // Satış ve fiyat fiyat notu (S-47, K-5): prototipteki `pk.fiyat-not` "Fiyat Fiyatlar sayfasıyla aynı kayıttır." diye sözcüğü iki kez yazar; sitede tekrarsız hâli.
+    'pk.fiyat-not-fiyatlar': 'Fiyatlar sayfasıyla aynı kayıttır.',
+  },
+  en: {
+    'pk.il-okunamadi': 'Related products could not be read. This does not mean there are none; the read failed, try again shortly.',
+    'pk.fiyat-not-fiyatlar': 'Same record as on the Prices page.',
+  },
 }
 
 export type KartYeniAnahtar = string
