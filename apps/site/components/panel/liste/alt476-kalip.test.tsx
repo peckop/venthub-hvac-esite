@@ -295,6 +295,23 @@ describe('Kullanıcılar kalıbı seçenekleri (TSR-304b): panelYerlesimi, gorun
     expect(var1.container.querySelector('[data-dt-tablo] button[aria-haspopup="dialog"]')).not.toBeNull()
   })
 
+  it('sutunKartta (TSR-307): masaüstünde "Sütunlar" düğmesi DataTable şeridinde (kartın içinde), araç satırında değil; verilmeyince araç satırında kalır', () => {
+    genislik(1366)
+    document.documentElement.dataset.gorsel = '2'
+    const dortSutun: ListeSutunu<Satir>[] = [
+      ...sutunlar,
+      { id: 'a', ad: 'A', metin: (k) => k.ad, hucre: (k) => k.ad },
+      { id: 'b', ad: 'B', metin: (k) => k.ad, hucre: (k) => k.ad },
+    ]
+    const yok = render(<IstemciListe {...ortak} sutunlar={dortSutun} kayitlar={uret(3)} />)
+    expect(yok.container.querySelector('[data-lt-sutun]')).not.toBeNull()
+    cleanup()
+    const var1 = render(<IstemciListe {...ortak} sutunlar={dortSutun} kayitlar={uret(3)} sutunKartta />)
+    delete document.documentElement.dataset.gorsel
+    expect(var1.container.querySelector('[data-lt-sutun]')).toBeNull()
+    expect(var1.container.querySelector('[data-dt-tablo] button[aria-haspopup="dialog"]')).not.toBeNull()
+  })
+
   it('durumSagda: masaüstü alt durum yazısı şeridin sağ kenarına yaslanır; verilmeyince solda kalır', () => {
     genislik(1366)
     const sol = render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
