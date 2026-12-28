@@ -556,6 +556,21 @@ describe('TextField', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('etiketYanda: çok satırda etiket solda, sarmaz; açıklama varsa üstte kalır', async () => {
+    const { container } = render(
+      <div>
+        <TextField etiket="Kısa tanıtım" cokSatir etiketYanda deger="" />
+        <TextField etiket="Öne çıkanlar" cokSatir etiketYanda aciklama="Satır başına bir madde" deger="" />
+      </div>,
+    )
+    const yan = screen.getByLabelText(/^Kısa tanıtım/).parentElement as HTMLElement
+    expect(yan.style.flexDirection).toBe('row')
+    expect(yan.style.flexWrap).toBe('nowrap')
+    const alt = screen.getByLabelText(/^Öne çıkanlar/).parentElement as HTMLElement
+    expect(alt.style.flexDirection).not.toBe('row')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
   it('hata yazısı alanın altında uyarı olarak çıkar; çıkışta geçersiz e-posta işaretlenir', async () => {
     const { container } = render(<TextField etiket="E-posta" tip="email" deger="ad@" metin={{ 'ds.teklif-eposta-hata': 'Geçerli e-posta girin' }} />)
     const girdi = screen.getByLabelText(/E-posta/)
