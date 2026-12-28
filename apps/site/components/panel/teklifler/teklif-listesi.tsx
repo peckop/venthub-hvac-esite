@@ -23,6 +23,7 @@ import { useBaslikOzetiYuvasi } from './baslik-ozeti'
 import { useEkranSuzgeciYuvasi } from './ekran-suzgeci'
 import { useIcGenislik } from './ic-genislik'
 import { OnizlemePaneli } from './onizleme-paneli'
+import { teklifPanoKarti } from './pano-kart'
 import { onizlemeAcikMi, onizlemeTercihiAbone, onizlemeTercihiEtkin, onizlemeTercihiOku, onizlemeTercihiYaz } from './onizleme-tercihi'
 import { aramaAlanlari, aramaAlanMetni, aramaMetni, gecikmeYazisi, karYazisi, panoyaKopyala, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
 import { TeklifPanosu } from './teklif-panosu'
@@ -580,6 +581,8 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         sagPanel={panelAktif ? <OnizlemePaneli kayit={secilenKayit} baglam={baglam} metin={metin} /> : undefined}
         ekGorunumSolPanel={<FilterRail bloklar={[gorunumler, panoDurumBlogu, ...karBlogu, ...sorumluBlogu, tarihBlogu]} etiket={M('lk.suzgec')} />}
         bakis={(t) => teklifBakisi(t, baglam)}
+        // Kart görünümü ve telefon kartı (kalıp yuvası `panoKart`, TSR-307): Pano kartıyla AYNI eşleme (cari başlıklı kart); verilince kalıbın eski genel kartı (Kâr/Sorumlu gizleme) kullanılmaz.
+        panoKart={(t) => teklifPanoKarti(t, baglam)}
         suzgecBlokDuzeni={rayDuzeni}
         // Özet yazısı durum şeridindedir (prototip `sayi-metin`: PanelShell durum çubuğu); telefonda sayfa başlığının altında (prototip PanelShell `durum`).
         durumMetni={doldur(M('tk.ozet'), { n: teklifler.length, a: acikSayisi(teklifler), b: gorunenler.length })}

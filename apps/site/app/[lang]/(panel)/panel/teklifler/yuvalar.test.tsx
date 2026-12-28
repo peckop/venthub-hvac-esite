@@ -345,7 +345,9 @@ describe('yuva 3 sagPanel: sağ önizleme paneli', () => {
     yenidenOlc()
     expect(paneller().length).toBe(1)
     fireEvent.click(sekme(T['t.kart'] ?? ''))
-    expect(paneller().length).toBe(0)
+    // Teklif kartı yuvası (`panoKart`, TSR-307) varken DataTable Kart gövdesi sağ paneli de taşır; panel kararı (`tabloGorunumu`) görünüm değişimini MutationObserver ile eşzamansız okuduğundan
+    // panel bir tık sonra kapanır (eski genel kart sağ panel taşımadığı için anlık 0 görünüyordu). Kararlı durum aynı: Kart görünümünde panel yok.
+    await waitFor(() => expect(paneller().length).toBe(0))
     // Görünüm değişimi araç satırındaki seçiciden okunur (MutationObserver, eşzamansız): çekmece yolu açılana kadar bekle.
     await waitFor(() => expect((ustSatir().querySelector('[data-teklif-arac-sag]') as HTMLElement).hidden).toBe(true))
     const kart = document.querySelectorAll('[role="listitem"]')[0] as HTMLElement
