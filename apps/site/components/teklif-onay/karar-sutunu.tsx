@@ -87,8 +87,8 @@ function yazdir() {
 
 /**
  * Karar sütunu belgeyle YAN YANA durur mu? (STS-152) Kap `wrap-reverse` olduğu için dar ekranda sütun belgenin ÜSTÜNE sarılır; yapışkan sütun orada
- * kaydırırken belgenin üstüne biner. Yapışkanlık yalnız iki kutu dikeyde kesişirken (yan yana) açıktır; üst üste dizilince normal akışa döner.
- * Ölçü yoksa (yükseklik 0: sunucu çıktısı, jsdom) yapışkan kalır (bugünkü görünüş). Kap boyutu değişince yeniden ölçülür.
+ * kaydırırken belgenin üstüne biner. Yapışkanlık yalnız sütun belgenin SAĞINDA durduğunda (yan yana) açıktır; üst üste dizilince normal akışa döner.
+ * Ölçü yoksa (genişlik 0: sunucu çıktısı, jsdom) yapışkan kalır (bugünkü görünüş). Kap boyutu değişince yeniden ölçülür.
  */
 function useYanYana(kutu: { current: HTMLElement | null }): boolean {
   const [yanYana, setYanYana] = useState(true)
@@ -99,11 +99,12 @@ function useYanYana(kutu: { current: HTMLElement | null }): boolean {
     const olc = () => {
       const belge = kap.firstElementChild
       if (!(belge instanceof HTMLElement) || belge === aside) return
-      if (belge.offsetHeight === 0 || aside.offsetHeight === 0) {
+      // YATAY konuma bakılır: yapışkan kutunun offsetTop'u kaydırmayla değişir (yenilemede tarayıcı kaydırmayı geri yükler); offsetLeft değişmez.
+      if (belge.offsetWidth === 0 || aside.offsetWidth === 0) {
         setYanYana(true)
         return
       }
-      setYanYana(aside.offsetTop < belge.offsetTop + belge.offsetHeight && belge.offsetTop < aside.offsetTop + aside.offsetHeight)
+      setYanYana(aside.offsetLeft >= belge.offsetLeft + belge.offsetWidth)
     }
     olc()
     if (typeof ResizeObserver === 'undefined') return

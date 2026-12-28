@@ -188,26 +188,36 @@ describe('TO3-8 / TO3-9 / TO3-10: yerleşim yalnız flex-wrap: wrap-reverse ve f
   })
 
   describe('STS-152: karar sütunu yalnız belgeyle yan yana dururken yapışkan; tek sütuna düşünce normal akış', () => {
-    const olcu = (asideUst: number, belgeUst: number) => {
-      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(400)
+    // Ölçü yatay konumdan okunur (yapışkan kutunun offsetTop'u kaydırmayla değişir): belge 0..700, sütun sağda 724'te ya da aynı sola (0) yığılı.
+    const olcu = (asideSol: number, asideUst = 0) => {
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(700)
+      vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.tagName === 'ASIDE' ? asideSol : 0
+      })
       vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
-        return this.tagName === 'ASIDE' ? asideUst : this.hasAttribute('data-belge-onizleme') ? belgeUst : 0
+        return this.tagName === 'ASIDE' ? asideUst : 0
       })
     }
     afterEach(() => vi.restoreAllMocks())
 
     it('yan yana (iki kutu dikeyde kesişir): yapışkan, 1024/1180/1366 görünümü değişmez', () => {
-      olcu(0, 0)
+      olcu(724)
       ciz({ kalemler: IKI_KALEM }, { belge: true })
       expect(kutu().style.position).toBe('sticky')
       expect(kutu().style.top).toBe('var(--bosluk-24)')
     })
 
-    it('tek sütuna düştü (karar sütunu belgenin üstünde, kesişme yok): position normal, belgenin üstüne binmez', () => {
-      olcu(0, 420)
+    it('tek sütuna düştü (sütun belgeyle aynı solda): position normal, belgenin üstüne binmez', () => {
+      olcu(0, -300)
       ciz({ kalemler: IKI_KALEM }, { belge: true })
       expect(kutu().style.position).toBe('')
       expect(kutu().style.top).toBe('')
+    })
+
+    it('kaydırma geri yüklenmiş telefon: sütunun offsetTop\'u belgenin içine düşse de (dikeyde kesişir) aynı solda olduğu için yapışkan DEĞİL', () => {
+      olcu(0, 150)
+      ciz({ kalemler: IKI_KALEM }, { belge: true })
+      expect(kutu().style.position).toBe('')
     })
   })
 
