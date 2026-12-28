@@ -14,7 +14,7 @@ import { motor } from '@/lib/panel/liste/motor'
 import { BOS_DURUM, type ListeDurumu } from '@/lib/panel/liste/tipler'
 import { sayfaAdresi } from '@/lib/panel/adres'
 import { ACIK_DURUMLAR, durumAnahtari, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
-import { acikSayisi, CEVAP_GUN, durumPayi, HIZLI_KAPALI, hizliCoz, type HizliKimlik, hizliSayilari, hizliUyar, kazanmaOrani, ortalamaKar, panoSutunlari, paraToplami, siteKaynagiMi, tarihUyar as tarihUyarKaydi, tutarsizSayisi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
+import { acikSayisi, CEVAP_GUN, durumPayi, HIZLI_KAPALI, hizliCoz, type HizliKimlik, hizliSayilari, hizliUyar, kazanmaOrani, ortalamaKar, panoSutunlari, paraToplami, siteKaynagiMi, tarihUyar as tarihUyarKaydi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import { doldur } from '@/lib/panel/teklifler/doldur'
 import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import type { TarihAraligi } from '@/lib/panel/teklifler/suzgec'
@@ -319,10 +319,9 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   const bosMetin = teklifler.length === 0 ? M('tkl.bos') : M('tk.liste-bos-suzgec')
 
   // Durum payı çubuğu (prototip html 18, `PANO.pay`, 112): görünen listenin (hızlı görünüm + durum + ARAMA uygulanmış `L`) açık durumlarının tutar payı.
-  // Pay yalnız tutarı bilinen tekliflerden hesaplanır; tutarı olmayanlar çubuğa 0 gibi katılmaz, sayıları çubuğun altında ayrıca "–" ile yazılır.
+  // Pay yalnız tutarı bilinen tekliflerden hesaplanır; tutarı olmayanlar çubuğa 0 gibi katılmaz ve çubuğun altında ayrıca yazılmaz (prototip `anaT` ek satır çizmez).
   const payDurumlari = panoSutunlari(gorunenler).acik
   const pay = durumPayi(gorunenler, payDurumlari).map((p) => ({ id: p.durum, oran: p.oran, ipucu: `${M(durumAnahtari(p.durum))} ${tutarYazisi(p.toplam, p.para, yerel)}` }))
-  const payTutarsiz = tutarsizSayisi(gorunenler, payDurumlari)
 
   // Alt toplam satırı (prototip `toplam`, 182): "N tekliften M tanesi gösteriliyor" numara sütununda, tutar sütununda süzülen kümenin toplamı. Para birimleri karışıksa toplanmaz (yazıyla söylenir);
   // bir tutar eksikse toplam yazılmaz (uydurma toplam yok). Grup başlıklarındaki toplam kalıbın `toplamlayici` kuralıdır.
@@ -520,11 +519,6 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
       ) : null}
 
       {pay.length > 0 ? <PanoOzet pay={pay} payAd={M('tk.pano-pay')} /> : null}
-      {payTutarsiz > 0 ? (
-        <span data-pay-tutarsiz="" style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-muted))' }}>
-          {doldur(M('tkl.pay-tutarsiz'), { n: payTutarsiz })}
-        </span>
-      ) : null}
 
       {taban.length > 0 ? (
         <div data-liste-sayac="" role="group" aria-label={M('tkl.sayac-grup')} style={{ display: 'grid', gridTemplateColumns: dar ? 'repeat(auto-fit, minmax(100%, 1fr))' /* telefonda tek sütun (prototip 375) */ : 'repeat(auto-fit, minmax(min(100%, var(--kolon-mini)), 1fr))', gap: 'var(--bosluk-12)' }}>
@@ -588,7 +582,8 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         sorgu={grupluSorguYap(listeSorgusu)}
         varsayilanSira={{ id: 'tarih', yon: 'azalan' }}
         ilkYon="azalan"
-        suzgecSutunlari={['durum']}
+        // Telefonda ray yok (prototip 375: aside çizilmez, belge +626 px uzuyordu); Durum süzgeci araç satırındaki "Durum ▾" açılırında kalır (`aracSuzgecAyarlari`). Masaüstünde ray süzgeci.
+        suzgecSutunlari={dar ? [] : ['durum']}
         aramaMetni={(t) => aramaMetni(t, M)}
         aramaYerTutucu={M('tkl.ara')}
         // Araç satırındaki "Durum ▾" açılırı (prototip `suzgecler: [durumSec]`): sol rayın Durumlar bloğuyla AYNI süzgeç durumu; ilk seçenek "Bütün durumlar", sayısız.
@@ -630,6 +625,8 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         // Özet yazısı durum şeridindedir (prototip `sayi-metin`: PanelShell durum çubuğu); telefonda sayfa başlığının altında (prototip PanelShell `durum`).
         durumMetni={doldur(M('tk.ozet'), { n: teklifler.length, a: acikSayisi(teklifler), b: gorunenler.length })}
         durumYeri="baslik"
+        // Telefonda başlık altında özet yazısı yok (prototip 375: başlık 342,8×40 tek satır; +29 pano-pay, +17 sayaç kayması); masaüstü durum çubuğu etkilenmez.
+        telefonSayi="yok"
         // Liste · Pano · Takvim, Tablo · Kart ile AYNI seçicide (prototip tek görünüm anahtarı). Takvim canlı veriyle kurulmadı: yerinde durur, seçilemez.
         // Kapalı Takvim: ad kısa kalır (anahtar genişlemez), "Henüz açık değil" başlık ipucundadır. Simge adresi kabuk varlığıdır (bu şeritte değil, rapora bakın).
         gorunumSimgeleri={gorunumSimgeleri === undefined ? undefined : { tablo: gorunumSimgeleri.tablo, kart: gorunumSimgeleri.kart }}

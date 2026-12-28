@@ -195,4 +195,26 @@ describe('Pano: ekle düğmesi ve kâr yetkisi', () => {
     ciz(true)
     expect(document.body.textContent).not.toMatch(/Ort\. %/)
   })
+
+  it('sütun başlığı simgesi (prototip vh-pano-s-ust): her sütunda durumun prototip simgesi 16 px img olarak, kalıbın simge köküyle çizilir', () => {
+    Reflect.set(window, '__vhSimgeKok', '/ui/')
+    try {
+      ciz(false)
+      // Prototip belge.js DURUM_SIMGE tablosundan elle yazılmış beklenenler (sütun başına).
+      const beklenen: ReadonlyArray<readonly [string, string]> = [
+        ['taslak', 'duzenle'],
+        ['onay_bekliyor', 'uyari'],
+        ['gonderildi', 'ileri'],
+        ['kabul', 'onay'],
+        ['siparise_dondu', 'kilit'],
+      ]
+      // Kapalı durumlar (kayıp, iptal, süresi doldu) kalıpta tek "Kapalı" şeridine birleşir ve kendi sütun başı çizilmez; onların simgeleri durum.test.ts'te sabitlenir.
+      for (const [durum, simge] of beklenen) {
+        const img = document.querySelector(`[data-dt-pano-sutun="${durum}"] img.vh-pano-s-simge`)
+        expect(img?.getAttribute('src'), durum).toBe(`/ui/venthub-ui-${simge}-22.svg`)
+      }
+    } finally {
+      Reflect.deleteProperty(window, '__vhSimgeKok')
+    }
+  })
 })

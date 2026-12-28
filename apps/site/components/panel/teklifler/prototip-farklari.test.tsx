@@ -130,7 +130,7 @@ describe('durum payı çubuğu tutarı eksik kayıtla çizilir', () => {
     expect(dilimler()).toEqual(['taslak', 'gonderildi', 'kabul', 'siparise_dondu'])
   })
 
-  it('tutarı olmayanlar çubuğa 0 gibi katılmaz: genişlikler bilinen tutarlardan elle hesaplanır, tutarsızlar ayrıca "–" sayısıyla yazılır', () => {
+  it('tutarı olmayanlar çubuğa 0 gibi katılmaz: genişlikler bilinen tutarlardan elle hesaplanır; tutarsızlar için ek satır yazılmaz (prototipte yok)', () => {
     // Taslak: i=0 (2.400), 1 (7.200 → 6.000×1,2), 2 (14.400 → 12.000×1,2) ve i=9 (…); yalnız elle: ayrı küçük küme kurulur.
     const taban = ornek()
     const t = (durum: TeklifKaydi['durum'], genel: number | null, id: string): TeklifKaydi => {
@@ -141,12 +141,7 @@ describe('durum payı çubuğu tutarı eksik kayıtla çizilir', () => {
     goster([t('taslak', 100, 'a'), t('taslak', null, 'b'), t('taslak', null, 'c'), t('gonderildi', 300, 'd')])
     const genislik = (d: string): string | undefined => (document.querySelector(`[data-pano-pay] span[data-durum="${d}"]`) as HTMLElement | null)?.style.width
     expect([genislik('taslak'), genislik('gonderildi')]).toEqual(['25%', '75%'])
-    const not = document.querySelector('[data-pay-tutarsiz]')
-    expect(not?.textContent).toBe('Tutarı olmayan: – (2)')
-  })
-
-  it('tutarsız kayıt yoksa "–" notu çizilmez', () => {
-    goster(ornek())
     expect(document.querySelector('[data-pay-tutarsiz]')).toBeNull()
+    expect(document.body.textContent ?? '').not.toContain('Tutarı olmayan')
   })
 })

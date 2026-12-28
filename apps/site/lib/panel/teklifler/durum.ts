@@ -75,6 +75,30 @@ export function durumRozetAdi(d: UiDurum, M: (anahtar: string) => string): strin
   return `${TAMAM.includes(d) ? '✓ ' : ''}${M(durumAnahtari(d))}`
 }
 
+/**
+ * Pano sütun başı simgesinin ADI (prototip belge.js 177-179: `durumGorunum(d).simge` = `DURUM_SIMGE[DURUM_RENK[d]]`). Ad, kalıbın `venthub-ui-<ad>-22.svg` dosya adının ortasıdır
+ * (`DataTablePanoSutun.simge`; kalıp `window.__vhSimgeKok` + ad ile adresler). Siparişle ilgili üç durum (kısmen siparişte, siparişe döndü, iş emrine döndü) aynı simgeyi paylaşır,
+ * iptal ve reddedildi de (prototipte renk ailesi başına tek simge).
+ */
+const SIMGE: Readonly<Record<UiDurum, string>> = {
+  talep: 'teklif-iste',
+  taslak: 'duzenle',
+  onay_bekliyor: 'uyari',
+  gonderildi: 'ileri',
+  kabul: 'onay',
+  kismi_siparis: 'kilit',
+  siparise_dondu: 'kilit',
+  is_emrine_dondu: 'kilit',
+  kayip: 'kaldir',
+  iptal: 'kaldir',
+  suresi_doldu: 'uyari',
+  eski_surum: 'geri',
+}
+
+export function durumSimgesi(d: UiDurum): string {
+  return SIMGE[d]
+}
+
 /** Açık sayılan durumlar (prototip `ACIK`): taslak, onay bekliyor, gönderildi, kabul. */
 export const ACIK_DURUMLAR: readonly UiDurum[] = ['taslak', 'onay_bekliyor', 'gonderildi', 'kabul']
 /** Geçerliliği işleyen durumlar (prototip `dolacak`). */

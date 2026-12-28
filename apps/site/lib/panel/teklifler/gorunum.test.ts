@@ -25,7 +25,6 @@ import {
   revizyonEtiketi,
   siteKaynagiMi,
   suzgeceUyanlar,
-  tutarsizSayisi,
   tutarYazisi,
 } from './gorunum'
 import type { TeklifKaydi } from './okuma'
@@ -220,11 +219,6 @@ describe('durum payı çubuğu (prototip anaT; elle hesaplanmış)', () => {
     expect(durumPayi([T('kabul', { genel: null }), T('taslak', { genel: 50 })], D).map((p) => [p.durum, p.oran])).toEqual([['taslak', 100]])
     // Hiç bilinen tutar yoksa çubuk çizilmez.
     expect(durumPayi([T('kabul', { genel: null })], D)).toEqual([])
-  })
-  it('tutarsiz sayısı: seçili durumlardaki tutarı olmayan teklifler ayrıca sayılır', () => {
-    const liste = [T('taslak', { genel: null }), T('taslak', { genel: 5 }), T('kabul', { genel: null }), T('kayip', { genel: null })]
-    expect(tutarsizSayisi(liste, D)).toBe(2)
-    expect(tutarsizSayisi([], D)).toBe(0)
   })
 })
 

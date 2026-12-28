@@ -64,7 +64,6 @@ const YEREL = {
     'tkl.d-is_emrine_dondu': 'İş emrine döndü',
     'tkl.gor-takvim': 'Takvim',
     'tkl.ara': 'Teklif no, cari, ürün, durum',
-    'tkl.pay-tutarsiz': 'Tutarı olmayan: – ({n})',
   },
   en: {
     'tkl.alt': 'Each quote is one row, at its latest revision. Press a row for a quick look.',
@@ -93,7 +92,6 @@ const YEREL = {
     'tkl.d-is_emrine_dondu': 'Converted to work order',
     'tkl.gor-takvim': 'Calendar',
     'tkl.ara': 'Quote no, account, product, status',
-    'tkl.pay-tutarsiz': 'No amount: – ({n})',
   },
 } as const satisfies Record<Dil, Record<string, string>>
 

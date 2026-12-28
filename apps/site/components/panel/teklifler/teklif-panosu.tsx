@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { DataTable, type DataTableSatir } from '@/components/ds/data/DataTable'
 import { RecordPeek } from '@/components/ds/erp/RecordPeek'
-import { durumAnahtari, type UiDurum } from '@/lib/panel/teklifler/durum'
+import { durumAnahtari, durumSimgesi, type UiDurum } from '@/lib/panel/teklifler/durum'
 import { doldur } from '@/lib/panel/teklifler/doldur'
 import { enEskiGun, gecikmeNedeni, ortalamaKar, panoSutunlari, paraToplami, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
@@ -75,6 +75,8 @@ export function TeklifPanosu({ teklifler, bos, metin, ...baglam }: TeklifPanosuP
             return {
               id: d,
               ad: M(durumAnahtari(d)),
+              // Sütun başı simgesi (prototip `durumGorunum(d).simge`, 12-03 OPS-540); kalıp 16 px img çizer.
+              simge: durumSimgesi(d),
               toplam: toplamYazisi(liste),
               alt: doldur(M('tk.pano-n'), { n: liste.length }),
               // Sütun başında ortalama kâr (prototip `ort`: yalnız maliyet yetkisinde ve ölçülebiliyorsa).

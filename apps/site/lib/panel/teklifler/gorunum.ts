@@ -132,7 +132,7 @@ export function paraToplami(teklifler: readonly TeklifKaydi[]): { para: string; 
 
 /**
  * Durum payı çubuğu (prototip `anaT`, 106): her açık durumun tutarının toplam açık tutar içindeki payı, yüzde tek ondalık. Pay YALNIZ tutarı bilinen tekliflerden
- * hesaplanır (prototip bilinen tutarları toplar): tutarı olmayan teklif toplama 0 gibi katılmaz ve payı bozmaz; sayısı `tutarsizSayisi` ile ayrıca yazılır.
+ * hesaplanır (prototip bilinen tutarları toplar): tutarı olmayan teklif toplama 0 gibi katılmaz ve payı bozmaz; sayısı ayrıca yazılmaz (prototip ek satır çizmez).
  * Para birimleri karışıksa ya da toplam sıfırsa çubuk çizilmez (boş dizi); uydurma pay yok. Yalnız payı sıfırdan büyük durumlar gelir.
  */
 export function durumPayi(teklifler: readonly TeklifKaydi[], durumlar: readonly UiDurum[]): Array<{ durum: UiDurum; para: string; toplam: number; oran: number }> {
@@ -145,11 +145,6 @@ export function durumPayi(teklifler: readonly TeklifKaydi[], durumlar: readonly 
     if (t !== null && t.toplam > 0) sonuc.push({ durum: d, para: t.para, toplam: t.toplam, oran: Math.round((t.toplam / hepsi.toplam) * 1000) / 10 })
   }
   return sonuc
-}
-
-/** Seçili durumlardaki tutarı olmayan (`genel` null) teklif sayısı: durum payı çubuğunda ayrıca "–" sayısı olarak yazılır. */
-export function tutarsizSayisi(teklifler: readonly TeklifKaydi[], durumlar: readonly UiDurum[]): number {
-  return teklifler.filter((t) => t.genel === null && durumlar.includes(t.durum)).length
 }
 
 /**

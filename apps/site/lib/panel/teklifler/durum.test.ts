@@ -1,6 +1,33 @@
 import { describe, expect, it } from 'vitest'
 
-import { CANLI_DURUMLAR, CANLI_KARSILIGI_OLMAYAN, durumAnahtari, durumCoz, durumRozetAdi, durumSinifi, LISTE_DURUMLARI, UI_DURUMLARI } from './durum'
+import { CANLI_DURUMLAR, CANLI_KARSILIGI_OLMAYAN, durumAnahtari, durumCoz, durumRozetAdi, durumSimgesi, durumSinifi, LISTE_DURUMLARI, UI_DURUMLARI } from './durum'
+
+/**
+ * Pano sütun başı simgesi (prototip belge.js 177-179: `durumGorunum(d).simge` = `DURUM_SIMGE[DURUM_RENK[d]]`; adlar `venthub-ui-<ad>-22.svg` dosyalarının adıdır).
+ * Beklenen değerler prototip tablosundan ELLE yazılmıştır, koddan türetilmedi.
+ */
+describe('durumSimgesi (prototip DURUM_SIMGE)', () => {
+  it.each([
+    ['talep', 'teklif-iste'],
+    ['taslak', 'duzenle'],
+    ['onay_bekliyor', 'uyari'],
+    ['gonderildi', 'ileri'],
+    ['kabul', 'onay'],
+    ['kismi_siparis', 'kilit'],
+    ['siparise_dondu', 'kilit'],
+    ['is_emrine_dondu', 'kilit'],
+    ['kayip', 'kaldir'],
+    ['iptal', 'kaldir'],
+    ['suresi_doldu', 'uyari'],
+    ['eski_surum', 'geri'],
+  ])('%s -> %s', (durum, simge) => {
+    expect(durumSimgesi(durum as (typeof UI_DURUMLARI)[number])).toBe(simge)
+  })
+
+  it('12 ekran durumunun hepsinin simgesi vardır (boş değil)', () => {
+    for (const d of UI_DURUMLARI) expect(durumSimgesi(d)).not.toBe('')
+  })
+})
 
 /** Durum eşlemesi (şartname C): canlı CHECK 9 değer; beklenen eşleşmeler şartname tablosundan YAZILMIŞ sabitlerdir (koddan türetilmedi). */
 describe('durumCoz', () => {

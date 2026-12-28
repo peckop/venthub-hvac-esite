@@ -324,13 +324,14 @@ describe('TekliflerGovdesi', () => {
     expect(ogeler.filter((b) => !b.disabled).map((b) => (b.textContent ?? '').trim())).toEqual([T['nm.no-kopyala'], T['nm.bag-kopyala']])
   })
 
-  it('tutarı bilinmeyen teklif varsa çubuk yine çizilir: yalnız tutarı bilinenlerden hesaplanır, eksik tutarlı teklif ayrıca "–" sayısıyla yazılır', async () => {
+  it('tutarı bilinmeyen teklif varsa çubuk yine çizilir: yalnız tutarı bilinenlerden hesaplanır; "Tutarı olmayan" ek satırı yoktur (prototipte yok)', async () => {
     const o = tamOkuma()
     const ilkTaslak = o.teklifler.findIndex((t) => t.durum === 'taslak')
     await ac({ ...o, teklifler: o.teklifler.map((t, i) => (i === ilkTaslak ? { ...t, genel: null } : t)) })
     await screen.findByRole('heading', { name: 'Teklifler' })
     expect(document.querySelector('[data-pano-pay]')).not.toBeNull()
-    expect(document.querySelector('[data-pay-tutarsiz]')?.textContent).toBe('Tutarı olmayan: – (1)')
+    expect(document.querySelector('[data-pay-tutarsiz]')).toBeNull()
+    expect(document.querySelector('[data-pano-pay]')?.parentElement?.textContent ?? '').not.toContain('Tutarı olmayan')
   })
 
   it('liste varsayılan olarak duruma göre gruplanır ve yalnız gecikmiş teklifte (TK20260004: gönderildi, geçerlilik 3 gün önce doldu) durum hücresinde "Gecikti" yazar', async () => {

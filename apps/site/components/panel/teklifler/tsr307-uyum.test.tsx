@@ -197,6 +197,38 @@ describe('K4 telefon', () => {
   })
 })
 
+describe('K5 telefon: ray paneli ve özet yazısı yok (Tasarım 5. tur ölçümü: prototip 375\'te aside yok, başlık tek satır)', () => {
+  const ozetYazisi = (): string => (document.querySelector('[data-liste-durum-baslik]')?.textContent ?? '').trim()
+
+  it('telefonda süzgeç rayı (.vh-rail) çizilmez; masaüstünde çizilir (karşı örnek)', async () => {
+    pencere(375)
+    await govdeAc()
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    expect(document.querySelector('.vh-rail')).toBeNull()
+    expect(document.querySelector('aside')).toBeNull()
+    cleanup()
+    pencere(1366)
+    await govdeAc()
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    expect(document.querySelector('.vh-rail')).not.toBeNull()
+  })
+
+  it('telefonda Durum süzgeci araç satırındaki açılırdan yine seçilebilir (ray kalkınca süzgeç kaybolmaz)', async () => {
+    pencere(375)
+    await govdeAc()
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    expect(within(ustSatir()).queryByRole('button', { name: new RegExp(SOZ['pj.durum'] ?? '__yok__') })).not.toBeNull()
+  })
+
+  it('telefonda başlık altında "N teklif · M açık" özet yazısı yoktur', async () => {
+    pencere(375)
+    await govdeAc()
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    expect(ozetYazisi()).toBe('')
+    expect(document.body.textContent ?? '').not.toMatch(/\d+ teklif · \d+ açık/)
+  })
+})
+
 describe('sözlük', () => {
   it('Kart sekmesi adı sözlükte vardır', () => {
     expect(SOZ['t.kart']).toBeTruthy()
