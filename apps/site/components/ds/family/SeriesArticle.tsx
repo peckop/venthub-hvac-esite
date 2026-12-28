@@ -3,6 +3,7 @@
 import React from 'react'
 import { SectionHeading } from '../content/SectionHeading'
 import { OlcuBaglam } from '../shell/KiyasBaglam'
+import { olcuBagla } from '../data/olcu'
 
 /* SeriesArticle — ürün ailesi sayfasının "ürünleri" bölümündeki seri makalesi (şartname AL-28..30, prototip Aile.dc.html:24).
  * Bir seri bir makale: üstte ince çizgi; yanında fotoğraf paneli (varsa), metin yanda; masaüstünde satır sırası serilerde dönüşümlü (`ters`).
@@ -73,7 +74,7 @@ export function SeriesArticle({ id, no, ad, ozet, sayilar = [], foto, fotoTur = 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 'var(--bosluk-12)', borderTop: 'var(--cizgi-kalin) solid hsl(var(--primary-navy))', paddingTop: 'var(--bosluk-12)' }}>
             {sayi.map((n) => (
               <div key={n.e} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', minWidth: 0 }}>
-                <b style={{ fontSize: 'var(--size-h3)', fontVariantNumeric: 'tabular-nums' }}>{n.v}</b>
+                <b style={{ fontSize: 'var(--size-h3)', fontVariantNumeric: 'tabular-nums' }}>{olcuBagla(n.v) /* URN-422 (10): "200–2.740 m³/h" birim ikinci satıra düşmez */}</b>
                 <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{n.e}</span>
               </div>
             ))}
