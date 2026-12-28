@@ -312,6 +312,15 @@ describe('Kullanıcılar kalıbı seçenekleri (TSR-304b): panelYerlesimi, gorun
     expect(var1.container.querySelector('[data-dt-tablo] button[aria-haspopup="dialog"]')).not.toBeNull()
   })
 
+  it('telefonda gösterecek öğe yoksa (arama, görünüm kapalı, sütun kartta, süzgeç ve sayı yok) araç satırı çizilmez; arama açıkken çizilir (TSR-307)', () => {
+    genislik(375)
+    const bos = render(<IstemciListe {...ortak} kayitlar={uret(3)} kapat={{ arama: 'kapalı', gorunum: 'kapalı' }} sutunKartta telefonSayi="yok" />)
+    expect(bos.container.querySelector('[data-liste-ust-satir]')).toBeNull()
+    cleanup()
+    const dolu = render(<IstemciListe {...ortak} kayitlar={uret(3)} kapat={{ gorunum: 'kapalı' }} sutunKartta telefonSayi="yok" />)
+    expect(dolu.container.querySelector('[data-liste-ust-satir]')).not.toBeNull()
+  })
+
   it('ek görünüm: kapalı seçenek aria-disabled + ipucu başlıkta, ad kısa kalır ve seçilemez; simge adresi verilirse 18 px simge çizilir', () => {
     genislik(1366)
     const { container } = render(
