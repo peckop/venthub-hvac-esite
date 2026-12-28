@@ -106,9 +106,11 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
     expect(s.soz).not.toContain('söyleyeyim')
     expect(defter.siniflandir('claude (voice): x\r\nUser (voice): dur, yazma').soz).toBe('User (voice): dur, yazma')
   })
-  it('yalnız asistan konuşmuş (birden çok satır, boş satırlı) ise yazılmaz', () => {
+  it('yalnız asistan ETİKETLİ satırlar konuşmuşsa yazılmaz; etiketsiz devam belirsiz kayıt olur', () => {
     expect(defter.siniflandir('Claude (voice): bir\nCLAUDE (voice): iki 803 evet')).toMatchObject({ recep: false, sebep: 'ajan-sesli' })
-    expect(defter.siniflandir('Claude (voice): bir\ndevam eden asistan cümlesi')).toMatchObject({ recep: false, sebep: 'ajan-sesli' })
+    // etiketsiz devam satırı asistanın mı insanın mı belli değil: kayıtta KALIR (belirsiz, karar taşımaz; geri alma kaybolmasın)
+    expect(defter.siniflandir('Claude (voice): bir\ndevam eden asistan cümlesi')).toMatchObject({ recep: true, belirsiz: true, soz: 'Belirsiz (voice): devam eden asistan cümlesi' })
+
   })
   it('konuşmacısı belirsiz döküm (gövdede tanınmayan etiket izi, boş satırdan sonra etiketsiz metin) YAZILIR ama belirsiz işaretli; asistan bölümü hiçbir zaman', () => {
     expect(defter.siniflandir('Claude (voice): y Caller (voice): 803 yazma')).toMatchObject({ recep: true, belirsiz: true, soz: 'Claude (voice): y Caller (voice): 803 yazma' })
@@ -130,6 +132,18 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
   it('kullanıcıyla başlayan döküm, yalnız asistan numarayı anıyor: karar YOK (belirsiz değil, karar boş)', () => {
     const k = defter.kaydet({ prompt: 'User (voice): bir şey soracağım\nClaude (voice): 804 evet kabul', session_id: ARAC })
     expect(k.kayit).toMatchObject({ no: null, cevap: null, karisik: true, soz: 'User (voice): bir şey soracağım' })
+  })
+  // Güvenlik taraması: yazıcı da geçit gibi yalnız asistan ETİKETLİ satırı atar; boş satırsız gelen etiketsiz devam geri almayı taşır (kaybolmaz).
+  it.each([
+    ['Claude (voice): bir şey söyleyeyim\n803 yazma'],
+    ['User (voice): selam\nClaude (voice): x\n803 hayır'],
+  ])('asistan satırından hemen sonra gelen etiketsiz devam kayıtta KALIR (belirsiz, karar taşımaz): %s', (prompt) => {
+    const s = defter.siniflandir(prompt)
+    expect(s).toMatchObject({ recep: true, belirsiz: true })
+    expect(s.soz).toMatch(/Belirsiz \(voice\): 803 (yazma|hayır)/)
+    expect(s.soz).not.toContain('bir şey söyleyeyim')
+    const k = defter.kaydet({ prompt, session_id: ARAC })
+    expect(k.kayit).toMatchObject({ no: null, cevap: null, belirsiz: true })
   })
   it('SINIR: yalnız kullanıcı etiketli döküm ve etiketsiz klavye metni eskisi gibi (karisik yok)', () => {
     expect(defter.siniflandir('User (voice): 803 evet')).toMatchObject({ recep: true, soz: 'User (voice): 803 evet' })

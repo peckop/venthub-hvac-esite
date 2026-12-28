@@ -541,6 +541,13 @@ describe('ARC-463 · sesli asistanın ("Claude (voice):") kendi cümlesi geri al
     kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz })], [insan('803 evet')])
     expect(sor().izin).toBe(false)
   })
+  it('UÇTAN UCA: söz defteri yazıcısının ürettiği kayıt (asistan satırı + boş satırsız "803 yazma") onayı düşürür', async () => {
+    const yazici = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(KLASOR, '..', '..', 'board', 'recep-sozu-defteri.cjs')).href)) as { default: { siniflandir: (p: string) => { soz: string } } }
+    const kayit = yazici.default.siniflandir('Claude (voice): bir şey söyleyeyim\n803 yazma')
+    expect(kayit.soz).toContain('803 yazma')
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: kayit.soz })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
   it('SINIR: etiketli ama durdurma sözü olmayan döküm onayı düşürmez (OPS dışı pencere)', () => {
     kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'Belirsiz (voice): bugün hava güzel' })], [insan('803 evet')])
     expect(sor().izin).toBe(true)

@@ -170,7 +170,13 @@ function kullaniciSesliKismi(m) {
       if (SESLI_IZI.test(ilk)) belirsiz = true
       once.push('User (voice):' + ilk.replace(/\s+$/, ''))
     } else if (p.kim === 'claude') {
-      if (SESLI_IZI.test(ilk)) { belirsiz = true; sonra.push('Claude (voice):' + ilk.replace(/\s+$/, '')) }
+      // Yalnız asistan ETİKETLİ satır atılır (geçit `_ops-onay.mjs asistanSesliniAt` ile aynı kural); boş satırsız gelen etiketsiz devam
+      // konuşmacısı belirsiz kalır, KAYITTA durur (geri alma kaybolmasın) ama karar taşımaz.
+      const nl = ilk.search(/\r?\n/)
+      const satir = nl < 0 ? ilk : ilk.slice(0, nl)
+      const devam = nl < 0 ? '' : ilk.slice(nl).trim()
+      if (SESLI_IZI.test(satir)) { belirsiz = true; sonra.push('Claude (voice):' + satir.replace(/\s+$/, '')) }
+      if (devam) { belirsiz = true; sonra.push('Belirsiz (voice): ' + devam) }
     } else if (p.govde.trim()) {
       belirsiz = true
       sonra.push('Belirsiz (voice): ' + p.govde.trim()) // sesli izi kalsın: yetki kapıları (SESLI_IZ) onay adayı saymasın
