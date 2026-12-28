@@ -277,7 +277,7 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     expect((await screen.findAllByText('Örnek depo')).length).toBeGreaterThan(0)
   })
 
-  it('rol, yetki tablosu ve işlem günlüğü prototipin örneğiyle dolar ("okunamadı" yok): 7 rol prototip sırasıyla, 6 sütunlu matris (17 satır, değerler prototipinki), günlükte 17 satır', async () => {
+  it('rol, yetki tablosu ve işlem günlüğü prototipin örneğiyle dolar ("okunamadı" yok): 7 rol prototip sırasıyla, 6 sütunlu matris (17 satır, değerler prototipinki), günlükte prototipin tek satırı', async () => {
     render((await coz(await ac())) as ReactElement)
     await screen.findAllByText('Örnek satış')
     expect(document.body.textContent).not.toContain(T['sy.ku-roller-olculemedi'])
@@ -305,9 +305,9 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     expect(hucre(T['ku.m-kullanici'])).toEqual([Y, '', '', '', '', ''])
     expect(hucre(T['ku.m-denetim'])).toEqual([O, O, '', '', '', ''])
     expect(document.querySelector('[data-matris]')?.textContent).not.toContain(T['pu.henuz-acik-degil'])
-    // Günlük: prototipin 17 satırlık günlüğü (STS-135: Tasarım ölçümü); en yeni satır: Kim e-posta, Kayıt "—" altında "depo", İşlem Oluşturdu.
+    // Günlük: prototipin tek satırı (OPS 28 Aralık: 17 satır tarayıcı deposunda birikmişti, örnek değil); Kim e-posta, Kayıt "—" altında "depo", İşlem Oluşturdu.
     const gunluk = [...document.querySelectorAll('[data-islem-gunlugu] tbody tr')]
-    expect(gunluk).toHaveLength(17)
+    expect(gunluk).toHaveLength(1)
     expect(gunluk[0]?.textContent).toContain('sahip@ornek-firma.com.tr')
     // Satır kimliği UUID değilse ham yazılmaz (kişisel veri süzgeci): prototipin 'D0001' kodu ekranda '—' olur, tablo adı altta kalır.
     expect(gunluk[0]?.textContent).not.toContain('D0001')
