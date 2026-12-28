@@ -254,6 +254,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
         panelYerlesimi="rail-yanda"
         sutunSagda
         sutunTelefonda
+        sutunKartta
         durumKabukta
         durumSagda
         gorunumKaydet={false}

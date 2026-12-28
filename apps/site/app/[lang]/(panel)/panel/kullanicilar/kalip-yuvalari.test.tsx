@@ -151,17 +151,19 @@ describe('kırıntı, gövde boşluğu ve alt şerit', () => {
     expect(document.querySelector('[data-liste-durum-baslik]')?.textContent).toBe('3 etkin · 0 davet bekliyor')
   })
 
-  it('telefonda da Sütunlar düğmesi çizilir (sutunTelefonda)', async () => {
+  it('telefonda da Sütunlar düğmesi çizilir (sutunTelefonda); tablo kartının içinde (sutunKartta)', async () => {
     window.innerWidth = 375
     await ac()
-    expect(document.querySelector('[data-lt-sutun]')).toBeTruthy()
+    expect(document.querySelector('[data-dt-tablo] button[aria-haspopup="dialog"]')).toBeTruthy()
   })
 
   it('arama satırı yok (prototipte yok); yalnız Sütunlar düğmesi kalır', async () => {
     await ac()
     expect(screen.queryByRole('searchbox')).toBeNull()
     expect(document.querySelector('[data-vh-ara]')).toBeNull()
-    expect(document.querySelector('[data-lt-sutun]')).toBeTruthy()
+    // sutunKartta (TSR-307): Sütunlar düğmesi araç satırında değil, tablo kartının içindeki ilk satırdadır (prototip).
+    expect(document.querySelector('[data-lt-sutun]')).toBeNull()
+    expect(document.querySelector('[data-dt-tablo] button[aria-haspopup="dialog"]')).toBeTruthy()
   })
 })
 
