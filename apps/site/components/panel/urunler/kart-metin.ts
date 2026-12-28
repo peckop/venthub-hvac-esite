@@ -27,7 +27,7 @@ export const KART_ANAHTARLARI = [
   'pk.aciklama', 'pk.kisa', 'pk.madde', 'pu.durum', 'pu.d-gorunur', 'pu.d-gizli', 'pu.d-arsiv', 't.yalniz-teklif', 'ds.teklif-evet', 'ds.teklif-hayir', 'pf.kdv-oran',
   'pk.merkezi-salt',
   // Teknik sekmesi (UK-10)
-  'pk.teknik', 'pk.oz-ad', 'pk.oz-deger', 'pk.teknik-yok', 'pk.s-var',
+  'pk.teknik', 'pk.oz-ad', 'pk.oz-deger', 'pk.teknik-yok', 'pk.s-var', 'pk.listede',
   // hata hâli (HL-3)
   'tx.tekrar',
   // yazma (PR2): kayıt çubuğu durum satırı (UK-4) ve eksik alan özeti
@@ -62,6 +62,8 @@ export const KART_ANAHTARLARI = [
   'pu.ek-seri-ad', 'pu.ek-tur-sec', 'pu.marka', 'pu.istege', 'pk.marka-sec', 'pk.marka-ad', 'pk.talep-not', 'pk.seri-ac', 'pk.seri-ac-not', 'pk.kapak', 'pu.ek-foto-dugme',
   // Teknik (T-2, TY-3) ve Görseller ve belgeler (B-6, B-11, B-12..B-14, B-26, B-28) şablon metinleri: hepsi üretilmiş sözlükte hazır
   'pk.teknik-alt', 'pk.tur-yok', 'pk.ana-foto', 'pk.gorsel-dugme', 'pu.ek-foto-ac', 'kt.yukari', 'kt.asagi', 'kt.kaldir', 'pk.belge-dugme', 'pk.belge-not',
+  // URN-423 C: Belgeler satırı (vitrin model sayfasındaki katalog satırıyla aynı metinler): tür adı, sayfa, PDF dili, indirme
+  'js.Kataloglar', 'ds.belge-sayfa', 'ds.belge-dil-en', 'ds.belge-indir',
   // Geçmiş sekmesi alt yazısı (H-2): üretilmiş sözlükte hazır
   'pk.gc-alt',
   // Yeni ürün boş metinleri (F7): Ürün ağacı ve Geçmiş
@@ -73,11 +75,17 @@ export const KART_YENI_METIN: { readonly tr: Readonly<Record<string, string>>; r
   // URN-404: İlişkiler sekmesi okuma hatası (kayıt yok ile okunamadı ayrıdır, HL-3). `site-ek.ts` başka şeridin dosyasıdır: sözlüğe girene dek burada durur.
   tr: {
     'pk.il-okunamadi': 'İlişkili ürünler okunamadı. Kayıt yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
+    // URN-423: Görseller sekmesi okuma hatası (fotoğraf yok ≠ okunamadı).
+    'pk.gorsel-okunamadi': 'Fotoğraflar okunamadı. Fotoğraf yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
+    // URN-423 C: Belgeler okuma hatası (belge yok ≠ okunamadı).
+    'pk.belge-okunamadi': 'Belgeler okunamadı. Belge yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
     // Satış ve fiyat fiyat notu (S-47, K-5): prototipteki `pk.fiyat-not` "Fiyat Fiyatlar sayfasıyla aynı kayıttır." diye sözcüğü iki kez yazar; sitede tekrarsız hâli.
     'pk.fiyat-not-fiyatlar': 'Fiyatlar sayfasıyla aynı kayıttır.',
   },
   en: {
     'pk.il-okunamadi': 'Related products could not be read. This does not mean there are none; the read failed, try again shortly.',
+    'pk.gorsel-okunamadi': 'The photos could not be read. This does not mean there are none; the read failed, try again shortly.',
+    'pk.belge-okunamadi': 'The documents could not be read. This does not mean there are none; the read failed, try again shortly.',
     'pk.fiyat-not-fiyatlar': 'Same record as on the Prices page.',
   },
 }

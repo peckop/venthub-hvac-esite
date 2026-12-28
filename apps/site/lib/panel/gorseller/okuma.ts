@@ -25,7 +25,7 @@ export const GORSEL_OKUNAN_KOLONLAR = {
   katalog_model: ['id', 'tenant_id', 'sku', 'ad_tr', 'ad_en'],
 } as const
 
-const GORSEL_SECIM = 'id, model_id, yol, foto_turu, sira, alt_tr, alt_en, durum, created_at'
+export const GORSEL_SECIM = 'id, model_id, yol, foto_turu, sira, alt_tr, alt_en, durum, created_at'
 const MODEL_SECIM = 'id, sku, ad_tr, ad_en'
 /** Tek taramada istenen sayfa boyu (PostgREST tavanı 1000) ve en çok sayfa sayısı (30.000 satır). */
 export const TARAMA_SAYFA_BOYU = 1000
@@ -64,7 +64,8 @@ async function sayfaliTara(cagri: (bas: number, son: number) => PromiseLike<Tara
   return OLCULEMEDI
 }
 
-function kayitCoz(ham: unknown): GorselKaydi | null {
+/** Bir `katalog_model_gorsel` satırını çözer (ürün kartı da kullanır: tek çözücü). Şekil bozuksa `null`. */
+export function kayitCoz(ham: unknown): GorselKaydi | null {
   if (!nesneMi(ham)) return null
   const { id, model_id: modelId, yol, foto_turu: fotoTuru, sira, durum, created_at: olusturma } = ham
   if (!metinMi(id) || id === '' || !metinMi(modelId) || modelId === '' || !metinMi(yol) || !fotoTuruMu(fotoTuru) || !urunDurumuMu(durum) || !metinMi(olusturma)) return null

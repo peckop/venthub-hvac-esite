@@ -55,6 +55,8 @@ export interface KartFormBaglantisi {
   ekle: EkleEylemi
   /** Özellik sözlüğü (UK-10); okunamadıysa ya da yeni üründe `null`/yok: Teknik sekmesinde hiçbir değer adsız çizilmez, not yazılır. */
   sozluk?: KartSozlugu | null
+  /** URN-423: ürünün türünün liste sütunları (`kart_kolonlari`, sıralı): Teknik sekmesi sırası ve "listede görünür" bayrağı. `null`/yok: sözlük sırası, bayrak yok. */
+  listeKolonlari?: readonly string[] | null
   /** UK-19: `?ad=` ile gelen model adı; yalnız yeni üründe forma dolu gelir. */
   ilkAd?: string | null
   /** UK-19: `?yan=1`; kayıttan sonra açan pencereye ileti gider. */
@@ -409,7 +411,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
     p.sekme === 'genel' ? (
       <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} olcumEk={p.olcumEk} />
     ) : p.sekme === 'teknik' ? (
-      <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} />
+      <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} listeKolonlari={form.listeKolonlari ?? null} />
     ) : p.sekme === 'satis' ? (
       <SatisFormu {...formProps} />
     ) : (

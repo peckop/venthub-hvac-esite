@@ -69,13 +69,15 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(within(panel).getByText(/ORNEK-A1-100/)).toBeTruthy()
   })
 
-  it('Teknik sekmesi sözlükten çözülen debiyi çizer; adı olmayan ham anahtar (ip_sinifi, cap) ekrana çıkmaz', async () => {
+  it('Teknik sekmesi sözlükten çözülen alanları ADIYLA çizer (debi, Kanal çapı / ağız, Koruma sınıfı); ham anahtar ekrana çıkmaz, "Ek özellikler" grubu yok (OPS, URN-423)', async () => {
     await ac('ORNEK-A1-125')
     fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
     expect(document.querySelector('[data-teknik="debi"]')).not.toBeNull()
-    expect(document.querySelector('[data-teknik="ip_sinifi"]')).toBeNull()
-    expect(screen.queryByText(/ip_sinifi/)).toBeNull()
-    expect(screen.queryByText(/^cap$/)).toBeNull()
+    expect(document.querySelector('[data-teknik="diameter_mm"] label')?.textContent).toContain('Kanal çapı / ağız')
+    expect(document.querySelector('[data-teknik="ip_rating"] label')?.textContent).toContain('Koruma sınıfı')
+    expect(document.querySelector('[data-teknik-grup="ek"]')).toBeNull()
+    expect(document.querySelector('[data-not="ham-anahtar"]')).toBeNull()
+    expect(document.body.textContent).not.toMatch(/ip_sinifi|ip_rating|diameter_mm/)
   })
 
   it('prototip ürünü AVE-13034: ad, seri, marka ve teknik değerler prototiple aynı (satış fiyatı prototipte "–": örnekte fiyat yok); komşu sonraki ORNEK-A1-100', async () => {
