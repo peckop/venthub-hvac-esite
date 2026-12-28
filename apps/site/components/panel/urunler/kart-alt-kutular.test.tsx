@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { urunKartiMetniDilden } from '@/app/[lang]/(panel)/panel/urunler/[kod]/metin-dilden'
 import type { KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
@@ -85,6 +85,19 @@ describe('"+ Yeni seri" bloğu (X1) ve "+ Yeni marka" (X2)', () => {
     expect(within(blok).queryByRole('status')).toBeNull()
     fireEvent.click(blok.querySelector('[data-henuz-bas]') as HTMLElement)
     expect(within(blok).getAllByRole('status')[0]?.textContent).toBe(HAD)
+  })
+
+  it('X2: Marka seçicisi `onYeniMarka` verilince AÇIKTIR ve "+ Yeni marka" seçeneği bildirir; verilmezse kapalıdır', () => {
+    const ac = vi.fn()
+    render(<YeniSeriBlogu metin={metin} onYeniMarka={ac} />)
+    const blok = document.querySelector('[data-yeni-seri-blok]') as HTMLElement
+    const marka = within(blok).getByLabelText(/^Marka/) as HTMLSelectElement
+    expect(marka.disabled).toBe(false)
+    fireEvent.change(marka, { target: { value: '+' } })
+    expect(ac).toHaveBeenCalledWith(true)
+    cleanup()
+    render(<YeniSeriBlogu metin={metin} />)
+    expect((within(document.querySelector('[data-yeni-seri-blok]') as HTMLElement).getByLabelText(/^Marka/) as HTMLSelectElement).disabled).toBe(true)
   })
 
   it('X2: Marka "+ Yeni marka" seçilince Yeni marka adı*, katalog notu ve devre dışı "Kataloğa eklenmesini iste" çıkar', () => {

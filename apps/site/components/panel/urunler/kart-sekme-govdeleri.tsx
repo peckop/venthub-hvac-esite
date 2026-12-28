@@ -334,16 +334,32 @@ export function AltKutular({ iliski, metin, dil }: Ortak & { iliski: KartIliskiO
  * Seri tanıtımı, Seri kapak fotoğrafı. Zemin `surface-subtle`, köşe kart, iç boşluk 16, alan aralığı 16. Seri ve marka yazma yolu yok (UK-7, VB-5): bütün alanlar KAPALI çizilir, basınca "Henüz açık değil";
  * talep düğmesi şablonda da devre dışıdır. Marka seçeneklerinin okuması yok: listede yalnız "+ Yeni marka" durur.
  */
-export function YeniSeriBlogu({ metin, yeniMarka = false }: { metin: UrunKartiMetni; yeniMarka?: boolean }) {
+export function YeniSeriBlogu({ metin, yeniMarka = false, onYeniMarka }: { metin: UrunKartiMetni; yeniMarka?: boolean; onYeniMarka?: (acik: boolean) => void }) {
   const HAD = M(metin, 'pu.henuz-acik-degil')
   const istege = M(metin, 'pu.istege')
+  const kume = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' } as const
   return (
-    <div data-yeni-seri-blok="" style={{ padding: 'var(--bosluk-16)', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--surface-subtle))' }}>
+    <div data-yeni-seri-blok="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', padding: 'var(--bosluk-16)', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--surface-subtle))' }}>
       <KapaliKume metin={metin}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+        <div style={kume}>
           <TextField etiket={M(metin, 'pu.ek-seri-ad')} zorunlu />
           <SelectField baslik={M(metin, 'pu.tur')} etiket={M(metin, 'pu.tur')} zorunlu secenekler={[]} yerTutucu={M(metin, 'pu.ek-tur-sec')} />
-          <SelectField baslik={M(metin, 'pu.marka')} etiket={M(metin, 'pu.marka')} ek={istege} secenekler={[{ deger: '+', ad: M(metin, 'pk.yeni-marka') }]} secili={yeniMarka ? '+' : null} yerTutucu={M(metin, 'pk.marka-sec')} />
+        </div>
+      </KapaliKume>
+      {/* Şablon (urun-mantik.js:108): Marka seçicisinin son seçeneği `deger: '+'` "+ Yeni marka"dır; seçilince `yeniMarka` açılır. Marka listesinin okuması yok, seçici tek seçeneklidir.
+          Seçici kapalı kümenin DIŞINDADIR (yalnız görünüm durumunu değiştirir, kayıt değeri yazmaz); `onYeniMarka` verilmezse (önizleme) kapalıdır. */}
+      <SelectField
+        baslik={M(metin, 'pu.marka')}
+        etiket={M(metin, 'pu.marka')}
+        ek={istege}
+        secenekler={[{ deger: '+', ad: M(metin, 'pk.yeni-marka') }]}
+        secili={yeniMarka ? '+' : null}
+        onSec={(v) => onYeniMarka?.(v === '+')}
+        disabled={onYeniMarka === undefined}
+        yerTutucu={M(metin, 'pk.marka-sec')}
+      />
+      <KapaliKume metin={metin}>
+        <div style={kume}>
           {yeniMarka ? (
             <>
               <TextField etiket={M(metin, 'pk.marka-ad')} zorunlu />

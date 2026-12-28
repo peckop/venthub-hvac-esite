@@ -767,46 +767,54 @@ describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
     for (const ad of ['GTİP', 'Menşei', 'Ağırlık', 'Koli içi', 'Barkod']) expect(within(loj).getAllByLabelText(new RegExp(`^${ad}`)).length, ad).toBeGreaterThan(0)
   })
 
-  it('yeni üründe "+ Yeni seri" ve "+ Yeni marka" ilgili bloğu açar (X1, X2); blok Seri alanının altındadır, alanları KAPALIDIR ve basınca "Henüz açık değil" der; marka talebi ayrı düğme değil, yeni marka akışının içindedir', () => {
+  it('yeni üründe "+ Yeni seri" Seri seçicisinin İLK seçeneğidir (şablon `deger: \'+\'`), ayrı satır/düğme yoktur; seçilince blok Seri alanının altında açılır, alanları KAPALIDIR ve basınca "Henüz açık değil" der', () => {
     ciz(null)
-    const yeniSeri = document.querySelector('[data-yeni-seri-marka]') as HTMLElement
-    const dugmeler = within(yeniSeri).getAllByRole('button') as HTMLButtonElement[]
-    expect(dugmeler.map((d) => d.textContent)).toEqual(['+ Yeni seri', '+ Yeni marka'])
+    expect(document.querySelector('[data-yeni-seri-marka]')).toBeNull()
+    expect(screen.queryByRole('button', { name: '+ Yeni seri' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '+ Yeni marka' })).toBeNull()
+    const seri = screen.getByLabelText(/^Seri/) as HTMLInputElement
+    const secenekler = [...(document.getElementById(seri.getAttribute('list') ?? '')?.querySelectorAll('option') ?? [])].map((o) => o.getAttribute('value') ?? o.textContent)
+    expect(secenekler[0]).toBe('+ Yeni seri')
+    expect(secenekler).toContain('Lineo')
     expect(screen.queryByText('Kataloğa eklenmesini iste')).toBeNull()
     expect(document.querySelector('[data-yeni-seri-blok]')).toBeNull()
-    // Seri blokta: Yeni seri adı*, Tür*, Marka, Seri tanıtımı, Seri kapak fotoğrafı; Seri alanının hemen altında.
-    fireEvent.click(dugmeler[0] as HTMLElement)
+    // "+ Yeni seri" seçilince: Yeni seri adı*, Tür*, Marka, Seri tanıtımı, Seri kapak fotoğrafı; Seri alanının hemen altında.
+    fireEvent.change(seri, { target: { value: '+ Yeni seri' } })
     const blok = document.querySelector('[data-yeni-seri-blok]') as HTMLElement
     expect(blok).not.toBeNull()
     expect(blok.previousElementSibling?.getAttribute('data-alan')).toBe('aile_id')
-    expect(dugmeler[0]?.getAttribute('aria-pressed')).toBe('true')
     expect(within(blok).queryByLabelText(/Yeni marka adı/)).toBeNull()
-    for (const k of blok.querySelectorAll<HTMLInputElement>('input, textarea')) expect(k.matches(':disabled'), k.getAttribute('aria-label') ?? k.type).toBe(true)
+    // Seri değeri "+" form değerine GİRMEZ (kaydedilecek seri kimliği yok): Kaydet pasif kalır.
+    expect((screen.getAllByRole('button', { name: 'Kaydet' })[0] as HTMLButtonElement).disabled).toBe(true)
+    for (const k of blok.querySelectorAll<HTMLInputElement>('input, textarea')) if (k.getAttribute('role') !== 'combobox' && k.tagName !== 'SELECT') expect(k.matches(':disabled'), k.getAttribute('aria-label') ?? k.type).toBe(true)
     fireEvent.click(blok.querySelector('[data-henuz-bas]') as HTMLElement)
     expect(within(blok).getAllByRole('status').some((e) => e.textContent === HAD)).toBe(true)
-    // "+ Yeni marka": marka adı, katalog notu ve devre dışı talep düğmesi blokta görünür (blok kapalıyken marka düğmesi bloğu da açar).
-    fireEvent.click(dugmeler[1] as HTMLElement)
+    // Blok açıkken değişiklik sayılmaz (yalnız görünüm durumu).
+    expect(screen.getAllByRole('status').map((e) => e.textContent)).toContain('Yeni kayıt · kaydedilmedi')
+    // Var olan seri seçilince blok kapanır.
+    fireEvent.change(seri, { target: { value: 'Lineo' } })
+    expect(document.querySelector('[data-yeni-seri-blok]')).toBeNull()
+  })
+
+  it('blokta Marka seçicisinin seçeneği "+ Yeni marka": seçilince marka adı, katalog notu ve devre dışı talep düğmesi görünür; seri değişince kapanır', () => {
+    ciz(null)
+    const seri = screen.getByLabelText(/^Seri/) as HTMLInputElement
+    fireEvent.change(seri, { target: { value: '+ Yeni seri' } })
+    const blok = document.querySelector('[data-yeni-seri-blok]') as HTMLElement
+    const marka = within(blok).getByLabelText(/^Marka/) as HTMLInputElement | HTMLSelectElement
+    expect(marka.matches(':disabled')).toBe(false)
+    fireEvent.change(marka, { target: { value: '+' } })
     expect(within(blok).getByLabelText(/Yeni marka adı/)).toBeTruthy()
     expect(blok.textContent).toContain('VentHub bu markayı merkezi kataloğa eklerse')
     expect(screen.getByRole('button', { name: 'Kataloğa eklenmesini iste' }).hasAttribute('disabled')).toBe(true)
-    // Blok açıkken değişiklik sayılmaz (yalnız görünüm durumu).
-    expect(screen.getAllByRole('status').map((e) => e.textContent)).toContain('Yeni kayıt · kaydedilmedi')
-    // Seri düğmesi bloğu kapatır ve yeni marka durumu da kapanır.
-    fireEvent.click(dugmeler[0] as HTMLElement)
+    // Seri "+ Yeni seri"den çıkınca blok ve yeni marka durumu kapanır; yeniden açılınca marka kapalı başlar.
+    fireEvent.change(seri, { target: { value: 'Lineo' } })
     expect(document.querySelector('[data-yeni-seri-blok]')).toBeNull()
-    fireEvent.click(dugmeler[0] as HTMLElement)
+    fireEvent.change(seri, { target: { value: '+ Yeni seri' } })
     expect(within(document.querySelector('[data-yeni-seri-blok]') as HTMLElement).queryByLabelText(/Yeni marka adı/)).toBeNull()
   })
 
-  it('"+ Yeni marka" blok kapalıyken basılırsa bloğu marka alanlarıyla birlikte açar', () => {
-    ciz(null)
-    const yeniSeri = document.querySelector('[data-yeni-seri-marka]') as HTMLElement
-    fireEvent.click(within(yeniSeri).getByRole('button', { name: '+ Yeni marka' }))
-    const blok = document.querySelector('[data-yeni-seri-blok]') as HTMLElement
-    expect(within(blok).getByLabelText(/Yeni marka adı/)).toBeTruthy()
-  })
-
-  it('kayıtlı ürün kartında "+ Yeni seri" düğmeleri ve blok çizilmez', () => {
+  it('kayıtlı ürün kartında "+ Yeni seri" seçeneği ve blok çizilmez', () => {
     ciz(kart())
     expect(document.querySelector('[data-yeni-seri-marka]')).toBeNull()
     expect(document.querySelector('[data-yeni-seri-blok]')).toBeNull()
@@ -1160,7 +1168,7 @@ describe('URN-404 2/5 Genel sekmesi gövdesi (TASARIM listesi bölüm 1: G-1..G-
     expect(alan('ad_en').querySelector('label')?.textContent).toContain('Model adı · İngilizce')
   })
 
-  it('yeni ürün: Model adı + Model kodu aynı ızgarada; kod açıklaması şablon metni (G-8); "+ Yeni seri/marka" ek satırın altında; "Satırda görünecek kod" yok', () => {
+  it('yeni ürün: Model adı + Model kodu aynı ızgarada; kod açıklaması şablon metni (G-8); "+ Yeni seri/marka" ayrı satır DEĞİL, Seri seçicisinin ilk seçeneği; "Satırda görünecek kod" yok', () => {
     ciz(null)
     const izgara = alan('ad_tr').parentElement as HTMLElement
     expect(alan('sku').parentElement).toBe(izgara)
@@ -1171,7 +1179,7 @@ describe('URN-404 2/5 Genel sekmesi gövdesi (TASARIM listesi bölüm 1: G-1..G-
     expect(document.querySelector('[data-ek-satir]')).toBeNull()
     expect(alan('ad_en')).toBeNull()
     expect(alan('durum')).toBeNull()
-    expect(sira(izgara, document.querySelector('[data-yeni-seri-marka]') as HTMLElement)).toBe(true)
+    expect(document.querySelector('[data-yeni-seri-marka]')).toBeNull()
     expect(document.body.textContent).not.toContain('Satırda görünecek kod')
   })
 

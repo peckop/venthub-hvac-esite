@@ -65,6 +65,9 @@ const DURUMLAR = [
   { deger: 'arsiv', anahtar: 'pu.d-arsiv' },
 ] as const
 
+/** Seri seçicisinin "+ Yeni seri" seçeneğinin değeri (şablon `deger: '+'`, urun-mantik.js:105): kayıt değeri değil, yalnız görünüm anahtarıdır. */
+const YENI_SERI = '+'
+
 /** Bölümler arası boşluk: şablon `--kayit-bolum-ara`. */
 const bolumler = { display: 'flex', flexDirection: 'column', gap: 'var(--kayit-bolum-ara, var(--bosluk-20))', minWidth: 0 } as const
 
@@ -189,16 +192,26 @@ export function GenelFormu(p: GenelFormuProps) {
                     etiket={M('pu.ek-seri')}
                     zorunlu
                     aranir
-                    secenekler={p.seriler.map((s) => ({ deger: s.deger, ad: s.ad }))}
-                    secili={deger.aileId === '' ? null : deger.aileId}
-                    onSec={(v) => onDeger({ aileId: v })}
+                    // Şablon (urun-mantik.js:105): "+ Yeni seri" seçicinin İLK seçeneğidir (`deger: '+'`). '+' kayıt değeri değildir: seçilince blok açılır, seri kimliği boşalır (kayıt yolu yok).
+                    secenekler={[{ deger: YENI_SERI, ad: M('pu.ek-yeni-seri') }, ...p.seriler.map((s) => ({ deger: s.deger, ad: s.ad }))]}
+                    secili={yeniSeriAcik ? YENI_SERI : deger.aileId === '' ? null : deger.aileId}
+                    onSec={(v) => {
+                      if (v === YENI_SERI) {
+                        setYeniSeriAcik(true)
+                        onDeger({ aileId: '' })
+                        return
+                      }
+                      setYeniSeriAcik(false)
+                      setYeniMarka(false)
+                      onDeger({ aileId: v })
+                    }}
                     yerTutucu={M('pu.ek-seri-sec')}
                     hata={hataMetni(hatalar.aile_id, metin)}
                   />,
                 )
               : saltAlan('aile_id', M('pu.ek-seri'), kart.seriAd ?? '')}
             {/* Şablonda blok Seri alanının hemen altında açılır (X1-6). */}
-            {yeni && yeniSeriAcik ? <YeniSeriBlogu metin={metin} yeniMarka={yeniMarka} /> : null}
+            {yeni && yeniSeriAcik ? <YeniSeriBlogu metin={metin} yeniMarka={yeniMarka} onYeniMarka={setYeniMarka} /> : null}
             <div style={temelIzgarasi}>
               {yaz('ad_tr') ? (
                 sar('ad_tr', <TextField etiket={M('pu.ek-ad')} zorunlu deger={deger.adTr} onDeger={(v) => onDeger({ adTr: v })} hata={hataMetni(hatalar.ad_tr, metin)} />)
@@ -241,32 +254,7 @@ export function GenelFormu(p: GenelFormuProps) {
               )}
             </div>
             )}
-            {/* UK-7 (VB-5, UM-3, EV-1, EV-13): şablonda Seri ve Marka listesinin "+ Yeni ..." seçenekleridir ve ilgili bloğu açar (X1, X2); burada düğme (ek satırın altında: şablon alanlarını
-                kaydırmaz). Seri ve marka yazma yolu olmadığından blok içindeki alanlar KAPALIDIR ve basınca "Henüz açık değil" der. */}
-            {yeni ? (
-              <div data-yeni-seri-marka="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-                <Button
-                  tur="cerceveli"
-                  aria-pressed={yeniSeriAcik}
-                  onClick={() => {
-                    if (yeniSeriAcik) setYeniMarka(false)
-                    setYeniSeriAcik(!yeniSeriAcik)
-                  }}
-                >
-                  {M('pu.ek-yeni-seri')}
-                </Button>
-                <Button
-                  tur="cerceveli"
-                  aria-pressed={yeniMarka}
-                  onClick={() => {
-                    setYeniMarka(!yeniMarka)
-                    if (!yeniMarka) setYeniSeriAcik(true)
-                  }}
-                >
-                  {M('pk.yeni-marka')}
-                </Button>
-              </div>
-            ) : null}
+            {/* UK-7 (VB-5, UM-3, EV-1, EV-13): "+ Yeni seri" Seri seçicisinin, "+ Yeni marka" blok içindeki Marka seçicisinin seçeneğidir (şablon, X1, X2); ayrı düğme satırı yoktur (Tasarım #3929). */}
           </div>
         </Card>
       </section>
