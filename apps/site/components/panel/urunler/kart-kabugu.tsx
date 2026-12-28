@@ -575,7 +575,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
           display: 'grid',
           // Sağ bilgi sütunu YALNIZ kayıtlı üründe çizilir: yeni üründe 280 + 24 px boş sütun ayrılmaz, içerik kartı tam genişlikte durur (şablon ölçümü: yeni ürün, 1604/1366/1351).
           gridTemplateColumns: yanSutun && !yeni ? `minmax(0, 1fr) ${!dar && sagDar ? 'var(--hedef-min)' : 'var(--sutun-yan, 280px)'}` : 'minmax(0, 1fr)',
-          gap: 'var(--bosluk-12) var(--bosluk-24)',
+          // 375 (Tasarım prototip ölçümü): sayfa ana kabı flex kolon row-gap 24; 1366'da 12.
+          gap: dar ? 'var(--bosluk-24)' : 'var(--bosluk-12) var(--bosluk-24)',
           alignItems: 'start',
           minWidth: 0,
         }}
