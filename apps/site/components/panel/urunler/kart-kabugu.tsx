@@ -436,8 +436,11 @@ function KartKabuguGovdesi(p: GovdeProps) {
     )
   const eylemler = p.eylemler.filter(eylemGorunur)
   // Şablonda "Kayıtlı" yazısı yok (URN-404 ölçüm): değişmemiş kayıtlı durumda satır yalnız ekran okuyucuya yazılır; öteki durumlar (kaydediliyor, değişti, hata, kaydedildi) görünür.
+  // 375 (Tasarım prototip ölçümü): "Kayıtlı" ve "Yeni kayıt · kaydedilmedi" yazıları prototipte YOK; bu hâllerde satır yalnız ekran okuyucuya yazılır ve grid'de kendi satırını almaz (satır aralığı 24 ikiye katlanmasın).
+  const durumGizli = dar && (durumYazisi === 'ma.kayitli' || durumYazisi === 'ma.yeni-kayitsiz')
+  const satirKayma = durumGizli ? 1 : 0
   const durumSatiri = (
-    <span role="status" data-durum-satiri={durumYazisi} style={durumYazisi === 'ma.kayitli' ? GIZLI : undefined}>
+    <span role="status" data-durum-satiri={durumYazisi} style={durumYazisi === 'ma.kayitli' || durumGizli ? GIZLI : undefined}>
       {M(durumYazisi)}
     </span>
   )
@@ -566,7 +569,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
 
   return (
     // Sayfa kenar boşluğu (URN-404 liste 9.1 "Okuma": masaüstünde x=24, telefonda x=16; başlık satırı açık sayfalar şeridinin 12 altında, y=96). Öteki panel sayfalarıyla (ayar, liste) aynı 24/16 yan dolgu.
-    <main id="icerik" data-sayfa="urun-karti" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', paddingTop: dar ? 'var(--bosluk-16)' : 'var(--bosluk-12)', paddingLeft: dar ? 'var(--bosluk-16)' : 'var(--bosluk-24)', paddingRight: dar ? 'var(--bosluk-16)' : 'var(--bosluk-24)', paddingBottom: dar ? 'var(--alt-pay)' : 'var(--bosluk-40)', minWidth: 0 }}>
+    <main id="icerik" data-sayfa="urun-karti" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', paddingTop: dar ? 'var(--bosluk-10)' : 'var(--bosluk-12)', paddingLeft: dar ? 'var(--bosluk-16)' : 'var(--bosluk-24)', paddingRight: dar ? 'var(--bosluk-16)' : 'var(--bosluk-24)', paddingBottom: dar ? 'var(--alt-pay)' : 'var(--bosluk-40)', minWidth: 0 }}>
       {/* Düzen (şablon `PanelUrun.dc.html` ölçümü): 1. satır başlık + komşu kutusu (sol sütun genişliğinde), 2. satır tam genişlikte eylem satırı ve ince çizgi, 3. satır sol içerik sütunu + sağ bilgi
           sütunu (≥ 1100 px yan yana, 280 px; dar ekranda tek sütun, sağ sütun içeriğin altına iner). */}
       <div
@@ -587,7 +590,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
               {komsuEl}
               {rozetEl}
               {/* 375 yan yana ölçüm (URN-404 F1): prototip açıklamanın TAM metnini iki satırda sarar; kırpma (ellipsis, nowrap) yok. */}
-              <span data-alt="" style={{ flex: '1 1 0', minWidth: 0, overflowWrap: 'anywhere', fontSize: 'var(--size-body-small)', lineHeight: ALT_SATIR, color: 'hsl(var(--text-body))' }}>
+              {/* Tasarım 375 ölçümü: kayıtlı üründe alt yazı TEK satır (kesik, 36 px sıra); yeni üründe iki satır (satır yüksekliği 21,7) ve ‹ › ile rozet yok. */}
+              <span data-alt="" style={{ flex: '1 1 0', minWidth: 0, overflowWrap: 'anywhere', fontSize: 'var(--size-body-small)', lineHeight: yeni ? ALT_SATIR_YENI : ALT_SATIR, color: 'hsl(var(--text-body))', ...(yeni ? null : { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }) }}>
                 {p.alt}
               </span>
               {konumEl}
@@ -595,6 +599,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
               <div style={GIZLI}>
                 <h1 style={{ margin: 0 }}>{baslik}</h1>
               </div>
+              {durumGizli ? durumSatiri : null}
             </>
           ) : (
             <>
@@ -615,11 +620,13 @@ function KartKabuguGovdesi(p: GovdeProps) {
         </header>
         {dar ? (
           // Dar ekran: eylemler alt yapışkan çubukta (aşağıda); durum satırı burada kalır.
-          <div data-kart-eylemler="dar" style={{ gridColumn: 1, gridRow: 2 }}>
-            {durumSatiri}
-          </div>
+          durumGizli ? null : (
+            <div data-kart-eylemler="dar" style={{ gridColumn: 1, gridRow: 2 }}>
+              {durumSatiri}
+            </div>
+          )
         ) : (
-          <div data-kart-eylemler="" data-kart-grup={gruplu ? grup : undefined} style={gruplu ? { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexDirection: 'column', height: SERIT_YUKSEKLIK, minWidth: 0 } : { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', ...(yeni ? YENI_SERIT : { padding: 'var(--bosluk-4) 0 0' }) }}>
+          <div data-kart-eylemler="" data-kart-grup={gruplu ? grup : undefined} style={gruplu ? { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexDirection: 'column', height: SERIT_YUKSEKLIK, minWidth: 0 } : { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', ...(yeni ? YENI_SERIT : { padding: 'var(--bosluk-4) 0 0', minHeight: 'calc(var(--kontrol-36) + var(--bosluk-4))' }) }}>
             {/* K5: sayfada tek dolu düğme, sayfanın işini bitiren eylem = Kaydet. Kayıtlı kendi ürününde iki grup sekmesi (K-8 kusur sayılmaz, siteye taşınır): Paylaş (Kaydet, Föyden doldur) açılışta, Düzenle (Sitede gör, Stok hareketi ekle) arkada. */}
             {gruplu ? (
               <>
@@ -642,7 +649,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
             )}
           </div>
         )}
-        <div data-kart-ana="" style={{ gridColumn: 1, gridRow: 3, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', minWidth: 0 }}>
+        <div data-kart-ana="" style={{ gridColumn: 1, gridRow: 3 - satirKayma, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', minWidth: 0 }}>
           {genel === null ? null : (
             <div role="alert" data-hata={genel}>
               <p style={{ margin: 0, fontWeight: 600 }}>{M(hataAnahtari(genel))}</p>
@@ -731,7 +738,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
             aria-expanded={false}
             style={{
               gridColumn: yanSutun ? 2 : 1,
-              gridRow: yanSutun ? 3 : 4,
+              gridRow: yanSutun ? 3 : 4 - satirKayma,
               alignSelf: 'stretch',
               position: 'sticky',
               top: 'var(--bosluk-16)',
@@ -767,7 +774,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
           // Şablon: sağ sütun `1 1 280`, yapışkan, çizgisiz, 16 sol dolgu (liste O-69: kenar yok); "›" daraltma düğmesi sütunun sol kenarında ortalıdır (36x36, dar ekranda yok).
           <div
             data-kart-sag-sutun=""
-            style={dar || !yanSutun ? { gridColumn: 1, gridRow: 4, minWidth: 0, paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box' } : { gridColumn: 2, gridRow: 3, minWidth: 0, position: 'sticky', top: 'var(--bosluk-16)', paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box' }}
+            style={dar || !yanSutun ? { gridColumn: 1, gridRow: 4 - satirKayma, minWidth: 0, paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box' } : { gridColumn: 2, gridRow: 3, minWidth: 0, position: 'sticky', top: 'var(--bosluk-16)', paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box' }}
           >
             {dar ? null : (
               <button

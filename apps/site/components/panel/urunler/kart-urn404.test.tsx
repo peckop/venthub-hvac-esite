@@ -322,7 +322,8 @@ describe('dar ekran (375): alt yapışkan çubuk, yatay taşma yok', () => {
     // Düzen şablondaki gibi ızgara: ≥ 1100 px'te içerik + 280 px sağ sütun, altında tek sütun (sağ sütun içeriğin altına iner); telefonda daraltma düğmesi yok.
     expect(duzen.style.display).toBe('grid')
     expect(duzen.style.gridTemplateColumns).toBe('minmax(0, 1fr)')
-    expect((document.querySelector('[data-kart-sag-sutun]') as HTMLElement).style.gridRow).toBe('4')
+    // 375'te "Kayıtlı" durumu kendi grid satırını almaz (Tasarım ölçümü: 24 aralık ikiye katlanmasın): sağ sütun 3. satırdadır.
+    expect((document.querySelector('[data-kart-sag-sutun]') as HTMLElement).style.gridRow).toBe('3')
     expect(document.querySelector('[data-panel-kutu-daralt]')).toBeNull()
     // Şablonda telefonda da etiket yanda (`--alan-yon: row`, ölçüm 375: etiket x 33, kutu x 153 genişlik 190); "etiket üste" ezmesi YOK.
     expect([...document.querySelectorAll('style')].some((s) => s.textContent?.includes('--alan-yon:column') === true)).toBe(false)
@@ -1068,7 +1069,7 @@ describe('URN-404 1/5 ortak kabuk (TASARIM listesi 0.2, 9.1): ölçülen değerl
   }
   afterEach(() => genislik(1024))
 
-  it('sayfa kenar boşluğu masaüstünde 12 üst, 24 yan, 40 alt; telefonda 16 (liste 9.1: x=24 / x=16)', () => {
+  it('sayfa kenar boşluğu masaüstünde 12 üst, 24 yan, 40 alt; telefonda 10 üst, 16 yan (liste 9.1: x=24 / x=16)', () => {
     ciz(kart())
     const main = document.querySelector('main[data-sayfa="urun-karti"]') as HTMLElement
     expect([main.style.paddingTop, main.style.paddingRight, main.style.paddingBottom, main.style.paddingLeft]).toEqual(['var(--bosluk-12)', 'var(--bosluk-24)', 'var(--bosluk-40)', 'var(--bosluk-24)'])
@@ -1076,7 +1077,7 @@ describe('URN-404 1/5 ortak kabuk (TASARIM listesi 0.2, 9.1): ölçülen değerl
     genislik(375)
     ciz(kart())
     const dar = document.querySelector('main[data-sayfa="urun-karti"]') as HTMLElement
-    expect([dar.style.paddingTop, dar.style.paddingRight, dar.style.paddingLeft, dar.style.paddingBottom]).toEqual(['var(--bosluk-16)', 'var(--bosluk-16)', 'var(--bosluk-16)', 'var(--alt-pay)'])
+    expect([dar.style.paddingTop, dar.style.paddingRight, dar.style.paddingLeft, dar.style.paddingBottom]).toEqual(['var(--bosluk-10)', 'var(--bosluk-16)', 'var(--bosluk-16)', 'var(--alt-pay)'])
   })
 
   it('başlık satırı: seri adından sonra " /" ayırıcısı (PanelShell `h.ad + \' /\'`, F11: Tasarım ölçümü h1 x 284,3 ↔ 295,6); ayraç bağlantının adına girmez; h1 başlık yazısı jetonlarını taşır', () => {
@@ -1413,9 +1414,10 @@ describe('URN-404 yan yana ölçüm kalan farklar (F1, F2, F6, F7)', () => {
     genislik(375)
     ciz(kart())
     const dar = document.querySelector('[data-alt]') as HTMLElement
-    expect(dar.style.whiteSpace).toBe('')
-    expect(dar.style.textOverflow).toBe('')
-    expect(dar.style.overflow).toBe('')
+    // Tasarım 375 ölçümü (28 Ara, f65841030): kayıtlı üründe alt yazı TEK satır, kesik (w178, 36 px sıra); önceki "tam metin sarılır" satırı geçersiz.
+    expect(dar.style.whiteSpace).toBe('nowrap')
+    expect(dar.style.textOverflow).toBe('ellipsis')
+    expect(dar.style.overflow).toBe('hidden')
     expect(dar.style.lineHeight).toBe('1.43')
   })
 
