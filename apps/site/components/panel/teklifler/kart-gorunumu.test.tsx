@@ -141,6 +141,21 @@ describe('Kart görünümü: cari başlıklı teklif kartı (panoKart yuvası)',
     expect('adim' in teklifPanoKarti(by('siparise_dondu'), baglam)).toBe(false)
   })
 
+  it('kart durum rozeti tamamlanan durumda "✓ " ile başlar (prototip durumAd); öteki durumlar düz ad', () => {
+    const baglam = { M: (a: string): string => SOZ[a] ?? '', dil: 'tr' as const, bugun, maliyetYetkisi: true }
+    const ad = (d: TeklifKaydi['durum']): string | undefined => {
+      const t = kayitlar(true).find((x) => x.durum === d)
+      if (t === undefined) throw new Error(`örnek kayıt yok: ${d}`)
+      return teklifPanoKarti(t, baglam).durum?.ad
+    }
+    expect(ad('kabul')).toBe('✓ Kabul edildi')
+    expect(ad('siparise_dondu')).toBe('✓ Siparişe döndü')
+    expect(ad('taslak')).toBe('Taslak')
+    expect(ad('gonderildi')?.startsWith('✓')).toBe(false)
+    kartGoster(kayitlar(true), true)
+    expect(kartNo('TK20260006').textContent ?? '').toContain('✓ Kabul edildi')
+  })
+
   it('kart tek eşleme: satır sırası prototipteki gibi (no · cari · N kalem · Sıradaki · tutar + avatar); kalem satırı solda kendi satırındadır', () => {
     kartGoster(kayitlar(true), true)
     const kart = kartNo('TK20260001')

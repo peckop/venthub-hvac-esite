@@ -67,6 +67,14 @@ export function durumSinifi(d: UiDurum): DurumSinifi {
   return BEKLEYEN.includes(d) || TAMAM.includes(d) ? 'hukum' : 'nesnel'
 }
 
+/**
+ * Durum ROZETİNİN adı (prototip belge.js `durumAd`: `DURUM_AILE.tamam` durumlarında başta "✓ "): kabul, kısmen siparişte, siparişe döndü, iş emrine döndü.
+ * Yalnız rozet çizen yerlerde (tablo, hızlı bakış, Kart/Pano) kullanılır; süzgeç etiketi, arama metni, alt yazı ve CSV düz ad (`durumAnahtari`) kalır.
+ */
+export function durumRozetAdi(d: UiDurum, M: (anahtar: string) => string): string {
+  return `${TAMAM.includes(d) ? '✓ ' : ''}${M(durumAnahtari(d))}`
+}
+
 /** Açık sayılan durumlar (prototip `ACIK`): taslak, onay bekliyor, gönderildi, kabul. */
 export const ACIK_DURUMLAR: readonly UiDurum[] = ['taslak', 'onay_bekliyor', 'gonderildi', 'kabul']
 /** Geçerliliği işleyen durumlar (prototip `dolacak`). */

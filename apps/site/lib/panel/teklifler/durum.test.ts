@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CANLI_DURUMLAR, CANLI_KARSILIGI_OLMAYAN, durumAnahtari, durumCoz, durumSinifi, LISTE_DURUMLARI, UI_DURUMLARI } from './durum'
+import { CANLI_DURUMLAR, CANLI_KARSILIGI_OLMAYAN, durumAnahtari, durumCoz, durumRozetAdi, durumSinifi, LISTE_DURUMLARI, UI_DURUMLARI } from './durum'
 
 /** Durum eşlemesi (şartname C): canlı CHECK 9 değer; beklenen eşleşmeler şartname tablosundan YAZILMIŞ sabitlerdir (koddan türetilmedi). */
 describe('durumCoz', () => {
@@ -40,6 +40,28 @@ describe('durum yardımcıları', () => {
     expect(LISTE_DURUMLARI).toHaveLength(11)
     expect(LISTE_DURUMLARI).not.toContain('eski_surum')
     expect(durumAnahtari('kayip')).toBe('bl.d-kayip')
+  })
+
+  // Prototip belge.js `durumAd` (DURUM_AILE.tamam + '✓ '): yalnız tamamlanan durumların rozet adı onay işaretiyle başlar; elle yazılmış sabit liste.
+  it('rozet adı: yalnız kabul, kısmen siparişte, siparişe döndü ve iş emrine döndü durumlarında başta "✓ " (öteki 8 durum düz ad)', () => {
+    const M = (a: string): string => `[${a}]`
+    const isaretli: Record<string, boolean> = {
+      talep: false,
+      taslak: false,
+      onay_bekliyor: false,
+      gonderildi: false,
+      kabul: true,
+      kismi_siparis: true,
+      is_emrine_dondu: true,
+      siparise_dondu: true,
+      kayip: false,
+      iptal: false,
+      suresi_doldu: false,
+      eski_surum: false,
+    }
+    expect(Object.keys(isaretli).sort()).toEqual([...UI_DURUMLARI].sort())
+    for (const d of UI_DURUMLARI) expect(durumRozetAdi(d, M), d).toBe(`${isaretli[d] === true ? '✓ ' : ''}${M(durumAnahtari(d))}`)
+    expect(durumRozetAdi('kabul', M)).toBe('✓ [bl.d-kabul]')
   })
 
   it('rozet sınıfı: edilgen soluk, bekleyen ve tamamlanan vurgulu, taslak nesnel', () => {

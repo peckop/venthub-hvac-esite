@@ -31,10 +31,29 @@ const OLUSTURMA_DAKIKA: readonly number[] = [0, 20, 10, 3, 4, 5, 6, 7, 8, 30, 10
 const GUN_MS = 86_400_000
 const tarih = (ofsetGun: number): string => new Date(OLCUM_SIMDI.getTime() + ofsetGun * GUN_MS).toISOString().slice(0, 10)
 
+const TEMEL_ADET = 12
+/** `?n=` üst sınırı (ölçüm yolu; sayfalama ölçmek için yeter, bellek ve çizim süresini şişirmez). */
+export const OLCUM_EN_COK = 500
+
+/**
+ * `?n=` adres değeri → kayıt sayısı. YALNIZ ölçüm yolu okur (üretim sayfası bu dosyayı bilmez). Yalnız onluk tam sayı kabul edilir ve yalnız 12'den BÜYÜKSE işe yarar:
+ * yok, boş, sayı olmayan, ondalık, eksi, 12 ve altı, dizi (`?n=1&n=2`) değerleri `null` verir (varsayılan 12 kayıt değişmez). 500'ün üstü 500'e iner.
+ */
+export function olcumAdedi(ham: string | readonly string[] | undefined): number | null {
+  if (typeof ham !== 'string' || !/^\d+$/.test(ham)) return null
+  const n = Number(ham)
+  return n > TEMEL_ADET ? Math.min(n, OLCUM_EN_COK) : null
+}
+
+/**
+ * Kayıt i'nin kimliği: ilk 12 kayıtta ESKİ biçim (değişmez), sonrakilerde 3 haneli sayaç (son bölüm 12 karakter kalır, ilk 12 ile çakışmaz).
+ */
+const kimlik = (i: number): string => (i < TEMEL_ADET ? `00000000-0000-4000-8000-00000000a1${String(i + 1).padStart(2, '0')}` : `00000000-0000-4000-8000-0000000a1${String(i + 1).padStart(3, '0')}`)
+
 function satir(durum: Durum, i: number): Record<string, unknown> {
   const net = (2 + i) * 1000 * (i + 1)
   return {
-    id: `00000000-0000-4000-8000-00000000a1${String(i + 1).padStart(2, '0')}`,
+    id: kimlik(i),
     quote_no: `TK2026${String(i + 1).padStart(4, '0')}`,
     revision_no: 1,
     status: durum,
@@ -42,12 +61,13 @@ function satir(durum: Durum, i: number): Record<string, unknown> {
     contact_name: CARILER[i % CARILER.length],
     currency: 'TRY',
     total_amount: net,
-    valid_until: tarih((i - 4) * 3),
+    // Ek kayıtlarda (i ≥ 12) geçerlilik tarifin 12'lik döngüsünü izler: tarih sonsuza gitmez, durum/tarih ilişkisi (gecikme, dolacak) tutarlı kalır.
+    valid_until: tarih(((i % TEMEL_ADET) - 4) * 3),
     sent_at: null,
     created_at: new Date(OLCUM_SIMDI.getTime() + (OLUSTURMA_DAKIKA[i] ?? i) * 60_000).toISOString(),
     // Örnek veri "bugün" yazılmış sayılır: son güncelleme = oluşturma, bu yüzden Pano sütun başlığı "en eski 0 gün" çıkar (ölçüm; gerçek veride updated_at'tan).
     updated_at: new Date(OLCUM_SIMDI.getTime() + (OLUSTURMA_DAKIKA[i] ?? i) * 60_000).toISOString(),
-    converted_order_id: durum === 'converted' ? `00000000-0000-4000-8000-00000000b1${String(i + 1).padStart(2, '0')}` : null,
+    converted_order_id: durum === 'converted' ? kimlik(i).replace('a1', 'b1') : null,
     sales_project_id: null,
     tenant_id: KIRACI,
     venthub_quote_items: [{ product_name: `Kalem ${i}`, qty: 2 + i, line_total: net, tax_rate: 20 }],
@@ -55,6 +75,14 @@ function satir(durum: Durum, i: number): Record<string, unknown> {
 }
 
 export const OLCUM_TEKLIFLERI: readonly Record<string, unknown>[] = DURUMLAR.map(satir)
+
+/** `?n=` ile büyütülmüş liste: 12 temel kayıt aynen, kalanı aynı tarifin döngüsüyle (durum `i % 12`) üretilir; numara TK2026 sayacıyla sürer. `n` ≤ 12 ise temel liste. */
+function olcumTeklifleri(n: number | undefined): readonly Record<string, unknown>[] {
+  if (n === undefined || n <= TEMEL_ADET) return OLCUM_TEKLIFLERI
+  const toplam = Math.min(n, OLCUM_EN_COK)
+  const ek = Array.from({ length: toplam - TEMEL_ADET }, (_, k) => satir(DURUMLAR[(TEMEL_ADET + k) % TEMEL_ADET] ?? 'draft', TEMEL_ADET + k))
+  return [...OLCUM_TEKLIFLERI, ...ek]
+}
 
 /** `?zor=1` kayıtlarının cari adı: 90 karakter, boşluksuz parçalar da var (taşma sınaması). */
 export const ZOR_UZUN_AD = 'Çok Uzun Unvanlı Havalandırma İklimlendirme Soğutma Sistemleri Sanayi ve Ticaret Anonim Şirketi Merkez Şube'
@@ -117,13 +145,15 @@ export const OLCUM_BENIM_SAYISI = 12
  * `bos` (`?bos=1`): "Henüz teklif yok" hâli; değilse örnek veri. `maliyetYetkisi` ölçüm yolunda varsayılan AÇIK (prototip ölçümü maliyet yetkili kullanıcıyla alındı:
  * Kâr sütunu görünür, hücreler "–"); yetkisiz hâli test eder. `zor` (`?zor=1`): varsayılan 12 teklifin ardına `OLCUM_ZOR_TEKLIFLERI` eklenir.
  */
-export function olcumOkumasi(bos: boolean, maliyetYetkisi = true, zor = false): TeklifOkuma {
+export function olcumOkumasi(bos: boolean, maliyetYetkisi = true, zor = false, n?: number): TeklifOkuma {
   if (bos) return { durum: 'tamam', teklifler: [], kesildi: false, maliyetYetkisi }
-  const cozulen = teklifleriCoz(zor ? [...OLCUM_TEKLIFLERI, ...OLCUM_ZOR_TEKLIFLERI] : OLCUM_TEKLIFLERI)
+  // `n` (`?n=`, `olcumAdedi`): temel 12 kaydın ardına döngüyle üretilmiş kayıtlar eklenir; `zor` kayıtları HER ZAMAN en sonda durur (n + 6).
+  const temel = olcumTeklifleri(n)
+  const cozulen = teklifleriCoz(zor ? [...temel, ...OLCUM_ZOR_TEKLIFLERI] : temel)
   if (cozulen === null) return { durum: 'olculemedi' }
-  // Sorumlu yalnız varsayılan 12 kayıtta ve yalnız ölçüm örneğinde (gerçek okumada kolon yok); zor kayıtlar sorumlusuz kalır ("–" yolu ölçülür).
-  const teklifler = cozulen.map((t, i) => (i < OLCUM_TEKLIFLERI.length ? { ...t, sorumlu: OLCUM_SORUMLULAR[i % OLCUM_SORUMLULAR.length] ?? null } : t))
+  // Sorumlu temel ve ek kayıtlarda (yalnız ölçüm örneği; gerçek okumada kolon yok) döngüyle verilir; zor kayıtlar sorumlusuz kalır ("–" yolu ölçülür).
+  const teklifler = cozulen.map((t, i) => (i < temel.length ? { ...t, sorumlu: OLCUM_SORUMLULAR[i % OLCUM_SORUMLULAR.length] ?? null } : t))
   // Eksi kâr: okumada kolon yok, bu yüzden çözülmüş kayda eklenir; yetkisiz rolde `yetkiyeGoreSuz` nesneyi bütünüyle siler.
-  const kayitlar = zor ? teklifler.map((t, i) => (i === OLCUM_TEKLIFLERI.length + 5 ? { ...t, maliyet: { tutar: 6500, kar: ZOR_EKSI_KAR } } : t)) : teklifler
+  const kayitlar = zor ? teklifler.map((t, i) => (i === temel.length + 5 ? { ...t, maliyet: { tutar: 6500, kar: ZOR_EKSI_KAR } } : t)) : teklifler
   return { durum: 'tamam', teklifler: yetkiyeGoreSuz(kayitlar, maliyetYetkisi), kesildi: false, maliyetYetkisi }
 }

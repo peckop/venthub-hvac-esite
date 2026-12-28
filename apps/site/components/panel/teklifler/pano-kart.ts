@@ -1,5 +1,5 @@
 import type { DataTablePanoKart } from '@/components/ds/data/DataTable'
-import { durumAnahtari, durumSinifi, GECERLILIK_ISLEYEN } from '@/lib/panel/teklifler/durum'
+import { durumRozetAdi, durumSinifi, GECERLILIK_ISLEYEN } from '@/lib/panel/teklifler/durum'
 import { doldur } from '@/lib/panel/teklifler/doldur'
 import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
@@ -33,7 +33,7 @@ export function teklifPanoKarti(t: TeklifKaydi, baglam: TabloBaglami): TeklifKar
     // Revizyon etiketi yalnız 2. ve sonraki revizyonda (prototip `b.revizyon ? ... : ''`, tablodaki "Rev. n" ile aynı kural).
     ...(t.revizyon > 1 ? { rev: revizyonEtiketi(t.revizyon) } : {}),
     kalan: g === null ? null : { yazi: g < 0 ? M('tk.pano-gecti') : doldur(M('tk.pano-gun'), { n: g }), ton: g < 0 ? 'tehlike' : g <= DOLACAK_GUN ? 'uyari' : 'nesnel', ipucu: M('ta.gecerlilik_t') },
-    durum: { ad: M(durumAnahtari(t.durum)), sinif: durumSinifi(t.durum) },
+    durum: { ad: durumRozetAdi(t.durum, M), sinif: durumSinifi(t.durum) },
     musteri: t.musteri === '' ? M('tk.pano-musterisiz') : t.musteri,
     meta: t.kalemler.length === 0 ? [] : [{ yazi: doldur(M('tk.pano-kalem'), { n: t.kalemler.length }) }],
     gecikti: neden === null ? null : { yazi: M('tk.pano-gecikti'), ipucu: doldur(M(`tk.pano-gecikti-${neden}`), { n: CEVAP_GUN }) },

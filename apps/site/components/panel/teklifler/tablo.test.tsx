@@ -8,9 +8,9 @@ import { siralaKayit } from '@/lib/panel/liste/motor'
 import type { UiDurum } from '@/lib/panel/teklifler/durum'
 import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
-import { OLCUM_SIMDI } from '@/lib/panel/teklifler/olcum-ornek'
+import { OLCUM_SIMDI, olcumOkumasi } from '@/lib/panel/teklifler/olcum-ornek'
 
-import { siradakiYazisi, teklifBakisi, teklifSutunlari } from './tablo'
+import { numaraEylemleri, siradakiYazisi, teklifBakisi, teklifSutunlari } from './tablo'
 
 /**
  * Teklifler sütun tanımları (STS-141, prototip ile kod farkları): durum hücresi ("Gecikti · Sıradaki: …", rozet durum kodu), sıralama düğmeleri, kâr grup ortalaması,
@@ -153,6 +153,60 @@ describe('Kâr sütunu grup ortalaması (prototip sagSutun.kar)', () => {
 
   it('maliyet yetkisi yoksa Kâr sütunu (ve onunla grup ortalaması) hiç yoktur', () => {
     expect(sutunlar(false).some((s) => s.id === 'kar')).toBe(false)
+  })
+})
+
+/**
+ * Durum rozeti onay işareti (prototip belge.js `durumAd`: tamamlanan durumlarda "✓ " öneki): tablo rozeti, hızlı bakış rozeti ve Kart/Pano rozeti aynı adı taşır;
+ * süzgeç etiketi, arama metni ve alt satır düz ad kalır (prototipte `bl.d-*`). Beklenen adlar prototip sözlüğünden ELLE yazıldı.
+ */
+describe('durum rozeti: tamamlanan durumlarda başta "✓ "', () => {
+  const rozetAdi = (d: UiDurum): unknown => durumHucresi(kayit(d)).rozetler[0]?.ad
+
+  it('tablo rozeti: Kabul edildi ve Siparişe döndü işaretli, Kısmen siparişte ve İş emrine döndü de işaretli, öteki durumlar düz', () => {
+    expect(rozetAdi('kabul')).toBe('✓ Kabul edildi')
+    expect(rozetAdi('siparise_dondu')).toBe('✓ Siparişe döndü')
+    expect(rozetAdi('kismi_siparis')).toBe('✓ Kısmen siparişte')
+    for (const d of ['talep', 'taslak', 'onay_bekliyor', 'gonderildi', 'kayip', 'iptal', 'suresi_doldu'] as const) expect(String(rozetAdi(d)).startsWith('✓'), d).toBe(false)
+    expect(rozetAdi('taslak')).toBe('Taslak')
+  })
+
+  it('arama metni ve süzgeç etiketi düz ad kalır (✓ yalnız rozette)', () => {
+    expect(sutun('durum').metin(kayit('kabul'))).toBe('Kabul edildi')
+    expect(sutun('durum').suzgec?.etiket?.('kabul')).toBe('Kabul edildi')
+  })
+
+  it('hızlı bakış rozeti de işaretlidir; başlık altındaki durum yazısı düz', () => {
+    const bakis = teklifBakisi(kayit('siparise_dondu'), { M, dil: 'tr', bugun })
+    render(<div>{bakis.rozet}</div>)
+    expect(document.body.textContent).toBe('✓ Siparişe döndü')
+    expect(bakis.alt).toContain('Siparişe döndü')
+    expect(bakis.alt).not.toContain('✓')
+  })
+})
+
+/**
+ * Numara hücresi menüsü, ölçüm örneğinin 12 kaydında (prototip belge.js `noMenuOgeler` 1320-1329): "Revizyon aç" (`nm.revize`) yalnız durum makinesinde revize eylemi olan durumlarda
+ * (gönderildi, kabul, kısmen siparişte, iş emrine döndü, siparişe döndü, süresi doldu); beklenen adlar prototip sözlüğünden ELLE yazıldı.
+ */
+describe('numara menüsü adları (ölçüm örneğinin 12 kaydı)', () => {
+  const ADLAR_TAM = ['Çoğalt', 'Revizyon aç', 'Yazdır / PDF', 'Gönder…', 'Numarayı kopyala', 'Bağlantıyı kopyala']
+  const adlar = (t: TeklifKaydi): string[] => numaraEylemleri(t, M).map((e) => e.ad)
+
+  it('gönderildi, kabul ve siparişe döndü kayıtlarında Revizyon aç Çoğalt\'ın hemen ardındadır; taslak, kayıp ve iptalde yoktur', () => {
+    const o = olcumOkumasi(false)
+    if (o.durum !== 'tamam') throw new Error('örnek okuma yok')
+    expect(o.teklifler.map((t) => t.durum)).toEqual(['taslak', 'taslak', 'taslak', 'gonderildi', 'gonderildi', 'kabul', 'siparise_dondu', 'kayip', 'iptal', 'taslak', 'gonderildi', 'gonderildi'])
+    for (const t of o.teklifler) {
+      const ad = adlar(t)
+      if (['gonderildi', 'kabul', 'siparise_dondu'].includes(t.durum)) expect(ad, t.no ?? '').toEqual(ADLAR_TAM)
+      else expect(ad, t.no ?? '').not.toContain('Revizyon aç')
+    }
+    expect(o.teklifler.filter((t) => adlar(t).includes('Revizyon aç'))).toHaveLength(6)
+  })
+
+  it('Yazdır adı prototipteki "Yazdır / PDF" (nm.yazdir)', () => {
+    expect(adlar(kayit('gonderildi'))).toContain('Yazdır / PDF')
   })
 })
 

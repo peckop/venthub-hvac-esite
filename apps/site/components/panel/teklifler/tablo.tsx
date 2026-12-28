@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { Badge } from '@/components/ds/surface/Badge'
 import type { ListeBakisi, ListeEylemi, ListeSutunu } from '@/components/panel/liste'
-import { durumAnahtari, durumSinifi, GECERLILIK_ISLEYEN, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
+import { durumAnahtari, durumRozetAdi, durumSinifi, GECERLILIK_ISLEYEN, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
 import { ISLEM_ANAHTARI, satirIslemleri } from '@/lib/panel/teklifler/eylem'
 import { numaraMenusu, satirMenusu, siradakiAdim } from '@/lib/panel/teklifler/menu'
 import { doldur } from '@/lib/panel/teklifler/doldur'
@@ -166,7 +166,7 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
       // Prototip 120/146 (liste-kalip.js `belgeSatir`, 84): rozetin altında "Gecikti · Sıradaki: Gönder"; yalnız gecikmede kırmızı, "Sıradaki" tek başına nötr.
       // `durum` rozeti renkli hap yapar (Badge `durum`, Pano ile aynı renk); DataTable çalışma anında okur, tipi (DataTableHucre) bu alanı bildirmediğinden değişken olarak geçilir.
       hucre: (t) => {
-        const rozet = { ad: M(durumAnahtari(t.durum)), sinif: durumSinifi(t.durum), durum: t.durum }
+        const rozet = { ad: durumRozetAdi(t.durum, M), sinif: durumSinifi(t.durum), durum: t.durum }
         const gecikti = gecikmeNedeni(t, bugun) === null ? '' : M('tk.pano-gecikti')
         const alt = [gecikti, siradakiYazisi(t.durum, M)].filter((p) => p !== '').join(' · ')
         return { rozetler: [rozet], ...(alt === '' ? {} : { alt, ...(gecikti === '' ? {} : { altTon: 'tehlike' as const }) }) }
@@ -313,7 +313,7 @@ export function teklifBakisi(t: TeklifKaydi, { M, dil, bugun }: TabloBaglami): L
     alt: [t.musteri, M(durumAnahtari(t.durum))].filter((p) => p !== '').join(' · '),
     rozet: (
       <Badge sinif={durumSinifi(t.durum)} durum={t.durum}>
-        {M(durumAnahtari(t.durum))}
+        {durumRozetAdi(t.durum, M)}
       </Badge>
     ),
     uyari: gec,

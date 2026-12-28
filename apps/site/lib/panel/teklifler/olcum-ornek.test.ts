@@ -5,7 +5,7 @@ import { siralaKayit } from '@/lib/panel/liste/motor'
 
 import { bugunGunu, gunuOku } from './gorunum'
 import { teklifleriCoz } from './okuma'
-import { OLCUM_TEKLIFLERI, OLCUM_SIMDI, olcumOkumasi } from './olcum-ornek'
+import { OLCUM_TEKLIFLERI, OLCUM_SIMDI, olcumAdedi, olcumOkumasi } from './olcum-ornek'
 
 /** Ölçüm örnek verisi Tasarım'ın tarifindeki 12 teklifle aynıdır; beklenen değerler tariften ELLE hesaplanmış sabitlerdir (koddan türetilmedi). */
 describe('ölçüm örnek verisi (tarifteki 12 teklif)', () => {
@@ -78,6 +78,63 @@ describe('ölçüm örnek verisi (tarifteki 12 teklif)', () => {
       'tr',
     )
     expect(sirali.map((t) => t.no)).toEqual(['TK20260010', 'TK20260002', 'TK20260003', 'TK20260001'])
+  })
+
+  // `?n=` (yalnız ölçüm yolu): sayfalama ölçmek için kayıt sayısını büyütür; 12 temel kayıt aynen kalır, kalanı döngüyle tamamlanır. Beklenen sayılar elle yazıldı.
+  describe('?n= kayıt sayısı (olcumAdedi, olcumOkumasi 4. parametre)', () => {
+    const kayitSayisi = (n?: number): number => {
+      const o = olcumOkumasi(false, true, false, n)
+      if (o.durum !== 'tamam') throw new Error('örnek okuma yok')
+      return o.teklifler.length
+    }
+
+    it('adres değeri: yok, boş, sayı olmayan, ondalık, eksi, 12 ve altı yok sayılır (null); sınır 500', () => {
+      for (const ham of [undefined, '', 'abc', '60.5', '-5', '0', '12', '5', ' 60', '6e1', ['60', '70']]) expect(olcumAdedi(ham), String(ham)).toBeNull()
+      expect(olcumAdedi('60')).toBe(60)
+      expect(olcumAdedi('13')).toBe(13)
+      expect(olcumAdedi('500')).toBe(500)
+      expect(olcumAdedi('501')).toBe(500)
+      expect(olcumAdedi('9999')).toBe(500)
+      expect(olcumAdedi('99999999999999999999')).toBe(500)
+    })
+
+    it('n yok → 12; n=60 → 60; n=9999 → sınır 500; n=abc → 12 (adres değerinden)', () => {
+      expect(kayitSayisi(olcumAdedi(undefined) ?? undefined)).toBe(12)
+      expect(kayitSayisi(olcumAdedi('60') ?? undefined)).toBe(60)
+      expect(kayitSayisi(olcumAdedi('9999') ?? undefined)).toBe(500)
+      expect(kayitSayisi(olcumAdedi('abc') ?? undefined)).toBe(12)
+    })
+
+    it('ilk 12 kayıt değişmez (numara, durum, tutar); ek kayıtlar TK202613… ile devam eder, numaralar ve kimlikler tekil, tutarlar tarifin formülüyle', () => {
+      const taban = olcumOkumasi(false)
+      const buyuk = olcumOkumasi(false, true, false, 60)
+      if (taban.durum !== 'tamam' || buyuk.durum !== 'tamam') throw new Error('örnek okuma yok')
+      expect(buyuk.teklifler.slice(0, 12)).toEqual(taban.teklifler)
+      expect(buyuk.teklifler.map((t) => t.no)[12]).toBe('TK20260013')
+      expect(buyuk.teklifler.map((t) => t.no)[59]).toBe('TK20260060')
+      expect(new Set(buyuk.teklifler.map((t) => t.no)).size).toBe(60)
+      expect(new Set(buyuk.teklifler.map((t) => t.id)).size).toBe(60)
+      // Kayıt 12: durum döngüsü başa döner (taslak), kalem "Kalem 12", miktar 14, birim 13.000 → net 182.000, KDV dahil 218.400 (elle).
+      expect(buyuk.teklifler[12]?.durum).toBe('taslak')
+      expect(buyuk.teklifler[12]?.genel).toBe(218_400)
+      // 12 durumun hepsi büyük listede de çıkar (sayfalama + durum süzgeci ölçülebilsin).
+      expect(new Set(buyuk.teklifler.map((t) => t.durum))).toEqual(new Set(taban.teklifler.map((t) => t.durum)))
+    })
+
+    it('ek kayıtlar da sorumlu döngüsünü ve aynı işletme gününü taşır; ?zor=1 ile birleşince zor kayıtlar sonda kalır (n + 6)', () => {
+      const o = olcumOkumasi(false, true, true, 40)
+      if (o.durum !== 'tamam') throw new Error('örnek okuma yok')
+      expect(o.teklifler).toHaveLength(46)
+      expect(o.teklifler.slice(0, 40).every((t) => t.sorumlu !== null)).toBe(true)
+      expect(o.teklifler.slice(40).every((t) => t.sorumlu === null)).toBe(true)
+      expect(new Set(o.teklifler.slice(0, 40).map((t) => gunuOku(t.olusturma))).size).toBe(1)
+      expect(o.teklifler[45]?.maliyet?.kar).toBe(-35)
+    })
+
+    it('boş hâl (?bos=1) n verilse de boştur', () => {
+      const o = olcumOkumasi(true, true, false, 60)
+      expect(o.durum === 'tamam' && o.teklifler.length).toBe(0)
+    })
   })
 
   it('ölçüm örneğinde bütün kayıtlar aynı işletme günündedir (prototipte de hepsi ölçüm günü)', () => {
