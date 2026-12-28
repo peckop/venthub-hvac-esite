@@ -123,7 +123,7 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, oze
           </div>
         </div>
       ) : null}
-      <div style={{ paddingTop: dar ? 'var(--bosluk-6)' : 'var(--bosluk-12)', marginBottom: dar ? (uygulamaCubugu || telefonDar ? 'var(--bosluk-8)' /* prototip: alt yazı ile içerik arası tek 24 (burada 8 + ana akış aralığı 16) */ : 'var(--bosluk-12)') : kucukBaslik ? 0 : 'var(--bosluk-8)' }}>
+      <div style={{ paddingTop: dar ? (telefonDar ? 'var(--bosluk-10)' /* prototip: ‹ okunun 4'ü dışarıda, toplam 10 */ : 'var(--bosluk-6)') : 'var(--bosluk-12)', marginBottom: dar ? (uygulamaCubugu || telefonDar ? 'var(--bosluk-8)' /* prototip: alt yazı ile içerik arası tek 24 (burada 8 + ana akış aralığı 16) */ : 'var(--bosluk-12)') : kucukBaslik ? 0 : 'var(--bosluk-8)' }}>
         {/* Alt yazı ve telefon kayıt sayısı SOL SÜTUNUN içindedir (prototip PanelTalepler ölçümü 26 Aralık): eylem düğmeleri satırın tabanına (alt yazının altına, alt boşluk 4) hizalanır;
             masaüstünde alt yazı kırıntı + H1 satırının 6 px altında x24, telefonda ‹ okunun yanında H1'in altında (x54). */}
         <div data-liste-baslik="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: dar ? 'center' : 'flex-end', justifyContent: 'space-between', gap: dar ? 'var(--bosluk-4)' : 'var(--bosluk-8) var(--bosluk-24)' }}>

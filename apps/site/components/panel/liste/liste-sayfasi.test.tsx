@@ -45,6 +45,7 @@ describe('ListeSayfasi telefonBaslikAraligi (TSR-307)', () => {
     expect(ilk()).toEqual({ ust: 'var(--bosluk-4)', alt: 'var(--bosluk-12)' })
     rerender(<ListeSayfasi depoKapsami={null} baslik="Ürün ilişkileri" kirinti={kirinti} telefonBaslikAraligi="dar">{null}</ListeSayfasi>)
     expect(ilk()).toEqual({ ust: '', alt: 'var(--bosluk-8)' })
+    expect(screen.getByRole('heading', { name: 'Ürün ilişkileri' }).closest('div[style*="margin-bottom"]')?.getAttribute('style') ?? '').toContain('padding-top: var(--bosluk-10)')
   })
 })
 
