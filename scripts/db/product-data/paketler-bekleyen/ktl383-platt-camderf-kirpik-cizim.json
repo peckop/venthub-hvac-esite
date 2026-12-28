@@ -9,7 +9,7 @@
   },
   {
    "yol": "C:/tmp/ktl383/ca-md-e-rf-s86-tam.png",
-   "sha256": "09b19bb02ffeae95d93e88ae97cdaa43e5043137948d8dfaa26ff8bcfa68136a"
+   "sha256": "d784947068072cfd5d21c819547a97a21586ced2631f8e1102258ee9904341e9"
   },
   {
    "yol": "C:/tmp/ktl383/jet-serisi-s36-tam.png",
@@ -683,10 +683,6 @@
          [
           0.799,
           0.96
-         ],
-         [
-          0.237,
-          0.481
          ]
         ],
         "ØN": [
@@ -699,6 +695,42 @@
          [
           0.04,
           0.807
+         ]
+        ],
+        "F": [
+         [
+          0.429,
+          0.809
+         ]
+        ],
+        "ØG": [
+         [
+          0.419,
+          0.651
+         ]
+        ],
+        "H": [
+         [
+          0.611,
+          0.908
+         ]
+        ],
+        "L": [
+         [
+          0.898,
+          0.943
+         ]
+        ],
+        "O": [
+         [
+          0.371,
+          0.569
+         ]
+        ],
+        "M": [
+         [
+          0.979,
+          0.426
          ]
         ]
        }
@@ -713,7 +745,7 @@
      "sayfa": "86"
     }
    },
-   "kaynak": "In-Line Fans (191875) s.86: boyut çizimi sol kenarı sitedeki görselde kırpılmıştı (B etiketi, Tip A ve Tip B, görsel dışında kalmıştı); çizim geniş kırpmayla yeniden çıkarıldı, öteki harf yerleri eski konumların yeni çerçeveye doğrusal dönüşümüdür (kenar harfleri sayfa yazısı koordinatlarıyla doğrulandı), B iki tipte görselden ölçüldü ve halkayla kontrol edildi",
+   "kaynak": "In-Line Fans (191875) s.86: boyut çizimi sol kenarı sitedeki görselde kırpılmıştı (B etiketi, Tip A ve Tip B, görsel dışında kalmıştı; kaynak sayfa da sol çizim alanını B harfinin yarısında kesiyordu, kırpma sınırı genişletilip harf tamamlandı, \"DIMENSIONS\" başlık parçası görselden çıkarıldı); çizim geniş kırpmayla yeniden çıkarıldı, öteki harf yerleri eski konumların yeni çerçeveye doğrusal dönüşümüdür, B iki tipte, F, ØG, H, L, O, M ikinci yerleri görselden ölçüldü ve halkayla kontrol edildi",
    "alinti": "B: Tip A ve Tip B çizimlerinin sol kenarında dikey ölçü etiketi"
   },
   {
