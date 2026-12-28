@@ -1077,7 +1077,7 @@ describe('URN-404 1/5 ortak kabuk (TASARIM listesi 0.2, 9.1): ölçülen değerl
     genislik(375)
     ciz(kart())
     const dar = document.querySelector('main[data-sayfa="urun-karti"]') as HTMLElement
-    expect([dar.style.paddingTop, dar.style.paddingRight, dar.style.paddingLeft, dar.style.paddingBottom]).toEqual(['var(--bosluk-10)', 'var(--bosluk-16)', 'var(--bosluk-16)', 'var(--alt-pay)'])
+    expect([dar.style.paddingTop, dar.style.paddingRight, dar.style.paddingLeft, dar.style.paddingBottom]).toEqual(['var(--bosluk-10)', 'var(--bosluk-16)', 'var(--bosluk-16)', 'calc(var(--bosluk-40) + var(--hedef-min) + var(--bosluk-32) + var(--hedef-min) + var(--bosluk-20))'])
   })
 
   it('başlık satırı: seri adından sonra " /" ayırıcısı (PanelShell `h.ad + \' /\'`, F11: Tasarım ölçümü h1 x 284,3 ↔ 295,6); ayraç bağlantının adına girmez; h1 başlık yazısı jetonlarını taşır', () => {

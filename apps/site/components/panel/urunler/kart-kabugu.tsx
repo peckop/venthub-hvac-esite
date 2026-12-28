@@ -570,7 +570,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
 
   return (
     // Sayfa kenar boşluğu (URN-404 liste 9.1 "Okuma": masaüstünde x=24, telefonda x=16; başlık satırı açık sayfalar şeridinin 12 altında, y=96). Öteki panel sayfalarıyla (ayar, liste) aynı 24/16 yan dolgu.
-    <main id="icerik" data-sayfa="urun-karti" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', paddingTop: dar ? 'var(--bosluk-10)' : 'var(--bosluk-12)', paddingLeft: dar ? 'var(--bosluk-16)' : 'var(--bosluk-24)', paddingRight: dar ? 'var(--bosluk-16)' : 'var(--bosluk-24)', paddingBottom: dar ? 'var(--alt-pay)' : 'var(--bosluk-40)', minWidth: 0 }}>
+    <main id="icerik" data-sayfa="urun-karti" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', paddingTop: dar ? 'var(--bosluk-10)' : 'var(--bosluk-12)', paddingLeft: dar ? 'var(--bosluk-16)' : 'var(--bosluk-24)', paddingRight: dar ? 'var(--bosluk-16)' : 'var(--bosluk-24)', paddingBottom: dar ? 'calc(var(--bosluk-40) + var(--hedef-min) + var(--bosluk-32) + var(--hedef-min) + var(--bosluk-20))' : 'var(--bosluk-40)', minWidth: 0 }}>
       {/* Düzen (şablon `PanelUrun.dc.html` ölçümü): 1. satır başlık + komşu kutusu (sol sütun genişliğinde), 2. satır tam genişlikte eylem satırı ve ince çizgi, 3. satır sol içerik sütunu + sağ bilgi
           sütunu (≥ 1100 px yan yana, 280 px; dar ekranda tek sütun, sağ sütun içeriğin altına iner). */}
       <div
