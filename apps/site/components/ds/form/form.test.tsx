@@ -358,6 +358,141 @@ describe('SelectField', () => {
     expect((screen.getByRole('combobox', { name: 'Cari' }) as HTMLInputElement).disabled).toBe(true)
     expect(container.querySelector('datalist')).toBeNull()
     expect((container.querySelector('[data-alan-yeni]') as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Cari' }))
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+})
+
+describe('SelectField aranır kip: özel listbox (TSR-307)', () => {
+  const SERILER = ['Alfa', 'Arya', 'Atlas', 'Beta', 'Delta', 'Gama', 'Kappa', 'Omega'].map((ad) => ({ deger: ad.toLowerCase(), ad }))
+  const ILK = { deger: '__yeni', etiket: '+ Yeni seri' }
+  const SON = { deger: '__ara', etiket: 'Daha fazla ara…' }
+  const kur = (ek: Partial<React.ComponentProps<typeof SelectField>> = {}) => {
+    const onSec = vi.fn()
+    const sonuc = render(<SelectField etiket="Seri" aranir secenekler={SERILER} onSec={onSec} ilkSecenek={ILK} sonSecenek={SON} {...ek} />)
+    return { onSec, ...sonuc, kutu: screen.getByRole('combobox', { name: 'Seri' }) as HTMLInputElement }
+  }
+  const adlar = () => screen.getAllByRole('option').map((o) => o.textContent)
+
+  it('kapalıyken listbox yok, aria-expanded false; native datalist çizilmez', () => {
+    const { kutu, container } = kur()
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(kutu.getAttribute('aria-expanded')).toBe('false')
+    expect(container.querySelector('datalist')).toBeNull()
+    expect(kutu.getAttribute('list')).toBeNull()
+  })
+
+  it('boş alana tıklayınca açılır: ilk seçenek, seriler, son seçenek; aria bağları', () => {
+    const { kutu } = kur()
+    fireEvent.click(kutu)
+    const liste = screen.getByRole('listbox', { name: 'Seri' })
+    expect(kutu.getAttribute('aria-expanded')).toBe('true')
+    expect(kutu.getAttribute('aria-controls')).toBe(liste.id)
+    expect(adlar()).toEqual(['+ Yeni seri', ...SERILER.map((s) => s.ad), 'Daha fazla ara…'])
+  })
+
+  it('odakla da açılır', () => {
+    const { kutu } = kur()
+    fireEvent.focus(kutu)
+    expect(screen.getByRole('listbox')).toBeTruthy()
+  })
+
+  it('yazınca süzülür: ilk seçenek gizlenir, son seçenek kalır', () => {
+    const { kutu } = kur()
+    fireEvent.click(kutu)
+    fireEvent.change(kutu, { target: { value: 'TA' } })
+    expect(adlar()).toEqual(['Beta', 'Delta', 'Daha fazla ara…'])
+    expect(screen.queryByRole('option', { name: '+ Yeni seri' })).toBeNull()
+  })
+
+  it('ilk/son seçeneğe tıklama onSec(deger) çağırır ve listeyi kapatır', () => {
+    const { kutu, onSec } = kur()
+    fireEvent.click(kutu)
+    fireEvent.click(screen.getByRole('option', { name: '+ Yeni seri' }))
+    expect(onSec).toHaveBeenLastCalledWith('__yeni')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    fireEvent.click(kutu)
+    fireEvent.click(screen.getByRole('option', { name: 'Daha fazla ara…' }))
+    expect(onSec).toHaveBeenLastCalledWith('__ara')
+  })
+
+  it('seçeneğe tıklama değeri seçer', () => {
+    const { kutu, onSec } = kur()
+    fireEvent.click(kutu)
+    fireEvent.click(screen.getByRole('option', { name: 'Gama' }))
+    expect(onSec).toHaveBeenCalledWith('gama')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('klavye: ArrowDown açar ve gezdirir (aria-activedescendant), Enter seçer', () => {
+    const { kutu, onSec } = kur()
+    fireEvent.keyDown(kutu, { key: 'ArrowDown' })
+    expect(screen.getByRole('listbox')).toBeTruthy()
+    const opts = screen.getAllByRole('option')
+    expect(kutu.getAttribute('aria-activedescendant')).toBe(opts[0]?.id)
+    fireEvent.keyDown(kutu, { key: 'ArrowDown' })
+    expect(kutu.getAttribute('aria-activedescendant')).toBe(opts[1]?.id)
+    expect(opts[1]?.getAttribute('aria-selected')).toBe('true')
+    fireEvent.keyDown(kutu, { key: 'Enter' })
+    expect(onSec).toHaveBeenCalledWith('alfa')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('klavye: ArrowUp, Home ve End', () => {
+    const { kutu } = kur()
+    fireEvent.keyDown(kutu, { key: 'ArrowDown' })
+    fireEvent.keyDown(kutu, { key: 'End' })
+    const opts = screen.getAllByRole('option')
+    expect(kutu.getAttribute('aria-activedescendant')).toBe(opts[opts.length - 1]?.id)
+    fireEvent.keyDown(kutu, { key: 'ArrowUp' })
+    expect(kutu.getAttribute('aria-activedescendant')).toBe(opts[opts.length - 2]?.id)
+    fireEvent.keyDown(kutu, { key: 'Home' })
+    expect(kutu.getAttribute('aria-activedescendant')).toBe(opts[0]?.id)
+  })
+
+  it('Escape kapatır ve yazıyı geri alır; Tab (odak kaybı) kapatır', () => {
+    const { kutu } = kur()
+    fireEvent.click(kutu)
+    fireEvent.change(kutu, { target: { value: 'Kap' } })
+    fireEvent.keyDown(kutu, { key: 'Escape' })
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(kutu.value).toBe('')
+    fireEvent.click(kutu)
+    expect(screen.getByRole('listbox')).toBeTruthy()
+    fireEvent.keyDown(kutu, { key: 'Tab' })
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('dışarı tıklama (odak kaybı) kapatır', () => {
+    const { kutu } = kur()
+    fireEvent.click(kutu)
+    fireEvent.blur(kutu)
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('tam ad yazılınca seçilir (bugünkü davranış); eşleşme yoksa liste boş, alan bırakılınca uyarı', () => {
+    const { kutu, onSec } = kur({ bulunamadi: 'Listeden seçin' })
+    fireEvent.click(kutu)
+    fireEvent.change(kutu, { target: { value: 'kappa' } })
+    expect(onSec).toHaveBeenCalledWith('kappa')
+    fireEvent.click(kutu)
+    fireEvent.change(kutu, { target: { value: 'zzz' } })
+    expect(adlar()).toEqual(['Daha fazla ara…'])
+    fireEvent.blur(kutu)
+    expect(kutu.getAttribute('aria-invalid')).toBe('true')
+  })
+
+  it('ilk/son seçenek verilmezse bugünkü liste yalnız seçeneklerdir; seçili satır işaretlenir', () => {
+    render(<SelectField etiket="Düz" aranir secenekler={SERILER} secili="beta" />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Düz' }))
+    expect(adlar()).toEqual(SERILER.map((s) => s.ad))
+    expect(screen.getByRole('option', { name: 'Beta' }).hasAttribute('data-secili')).toBe(true)
+  })
+
+  it('açık liste: axe 0', async () => {
+    const { kutu, container } = kur()
+    fireEvent.click(kutu)
+    expect((await axe(container)).violations).toEqual([])
   })
 })
 
@@ -418,6 +553,21 @@ describe('TextField', () => {
     )
     expect(screen.getByLabelText(/^Not/).tagName).toBe('TEXTAREA')
     expect(screen.getByLabelText("Adet").getAttribute('type')).toBe('number')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('etiketYanda: çok satırda etiket solda, sarmaz; açıklama varsa üstte kalır', async () => {
+    const { container } = render(
+      <div>
+        <TextField etiket="Kısa tanıtım" cokSatir etiketYanda deger="" />
+        <TextField etiket="Öne çıkanlar" cokSatir etiketYanda aciklama="Satır başına bir madde" deger="" />
+      </div>,
+    )
+    const yan = screen.getByLabelText(/^Kısa tanıtım/).parentElement as HTMLElement
+    expect(yan.style.flexDirection).toBe('row')
+    expect(yan.style.flexWrap).toBe('nowrap')
+    const alt = screen.getByLabelText(/^Öne çıkanlar/).parentElement as HTMLElement
+    expect(alt.style.flexDirection).not.toBe('row')
     expect((await axe(container)).violations).toEqual([])
   })
 

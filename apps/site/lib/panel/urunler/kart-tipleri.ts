@@ -93,7 +93,12 @@ export interface UrunKarti {
   seriAd: string | null
   markaAd: string | null
   gorselSayisi: number
-  stokAdedi: number | null
+  /**
+   * Seri türü (VB-6): liste satırından gelir (`katalog_panel_model_liste` tür alanlarını vermiyorsa ya da seri türsüzse `null`).
+   * `stok_adedi` kartta YOKTUR (OPS kararı 26 Aralık: stok yalnız hareketten; canlı tablo 0 satır, K19): stok kutuları "Henüz açık değil" yazar.
+   */
+  turAdTr: string | null
+  turAdEn: string | null
   fiyat: UrunFiyati | null
   teknik: readonly TeknikSatiri[]
 }

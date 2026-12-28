@@ -128,13 +128,13 @@ describe('kartCoz: RPC satırı → görünüm modeli (VB-1..VB-14)', () => {
     expect(k?.guncelleme).not.toBe(new Date(DAMGA).toISOString())
   })
 
-  it('teknik: dolu değerler ham anahtarla, anahtara göre sıralı; boş metin ve false listelenmez (K7)', () => {
+  it('teknik: dolu değerler ham anahtarla, verideki sırayla (sıralama sözlük sirasıyla kartta yapılır); boş metin ve false listelenmez (K7)', () => {
     const k = kartCoz(modelSatiri(), satirTipli())
     expect(k?.teknik).toEqual([
       { anahtar: 'debi', deger: { tur: 'sayi', sayi: 1250, birim: 'm3/h' }, ham: [1250, 'm3/h'] },
+      { anahtar: 'ses_db', deger: { tur: 'sayi', sayi: 34, birim: null }, ham: 34 },
       { anahtar: 'ip', deger: { tur: 'metin', metin: 'IP44' }, ham: 'IP44' },
       { anahtar: 'kanatli', deger: { tur: 'evet' }, ham: true },
-      { anahtar: 'ses_db', deger: { tur: 'sayi', sayi: 34, birim: null }, ham: 34 },
     ])
   })
 
@@ -272,5 +272,21 @@ describe('urunKartiniOku (HL-1..HL-4)', () => {
     expect(await urunKartiniOku(istemci({ liste: sayfa([listeSatiri('FAN-1')]), oku: { error: { code: '57014' } } }).supabase, KIRACI, 'FAN-1')).toEqual({ durum: 'olculemedi' })
     expect(await urunKartiniOku(istemci({ liste: sayfa([listeSatiri('FAN-1')]), oku: new Error('ağ') }).supabase, KIRACI, 'FAN-1')).toEqual({ durum: 'olculemedi' })
     expect(await urunKartiniOku(istemci({ liste: sayfa([listeSatiri('FAN-1')]), oku: { data: { id: ID, sku: 'FAN-1' } } }).supabase, KIRACI, 'FAN-1')).toEqual({ durum: 'olculemedi' })
+  })
+})
+
+describe('kartCoz: URN-404 (VB-6 tür, stok adedi gösterilmez)', () => {
+  it('seri türü liste satırından gelir (TR ve EN); tür yoksa ya da RPC tür vermiyorsa null', () => {
+    const k = kartCoz(modelSatiri(), { ...satirTipli(), turAdTr: 'Duvar fanı', turAdEn: 'Wall fan' })
+    expect(k).toMatchObject({ turAdTr: 'Duvar fanı', turAdEn: 'Wall fan' })
+    expect(kartCoz(modelSatiri(), satirTipli())).toMatchObject({ turAdTr: null, turAdEn: null })
+    expect(kartCoz(modelSatiri(), { ...satirTipli(), turAdTr: null, turAdEn: null })).toMatchObject({ turAdTr: null, turAdEn: null })
+  })
+
+  it('stok adedi kart modelinde YOKTUR: liste satırında dolu olsa bile karta geçmez (OPS 26 Aralık: stok yalnız hareketten)', () => {
+    const k = kartCoz(modelSatiri(), { ...satirTipli(), stokAdedi: 9876543 })
+    expect(k).not.toBeNull()
+    expect(Object.keys(k ?? {})).not.toContain('stokAdedi')
+    expect(JSON.stringify(k)).not.toContain('9876543')
   })
 })

@@ -25,6 +25,7 @@ import PanelOlcumSayfalar from './sayfalar/page'
 import PanelOlcumSiteSiparisleri from './site-siparisleri/page'
 import PanelOlcumTeknikAlanlar from './teknik-alanlar/page'
 import PanelOlcumUrunler from './urunler/page'
+import PanelOlcumUrunKarti from './urunler/[kod]/page'
 import PanelOlcumUrunlerIceAktar from './urunler/ice-aktar/page'
 import PanelOlcumTalepler from './talepler/page'
 import PanelOlcumUyeler from './uyeler/page'
@@ -79,6 +80,7 @@ const GIRISLER: ReadonlyArray<[string, () => Promise<unknown>]> = [
   ['kullanicilar', () => PanelOlcumKullanicilar({ params: params(), searchParams: Promise.resolve({}) })],
   ['fiyatlar', () => PanelOlcumFiyatlar({ params: params() })],
   ['urunler', () => PanelOlcumUrunler({ params: params() })],
+  ['urunler/[kod]', () => PanelOlcumUrunKarti({ params: Promise.resolve({ lang: 'tr', kod: 'ORNEK-A1-125' }), searchParams: Promise.resolve({}) })],
   ['urunler/ice-aktar', () => PanelOlcumUrunlerIceAktar({ params: params(), searchParams: Promise.resolve({}) })],
   ['markalar', () => PanelOlcumMarkalar({ params: params() })],
   ['teknik-alanlar', () => PanelOlcumTeknikAlanlar({ params: params() })],
@@ -290,7 +292,7 @@ describe('kaynak taraması: üretim yetki kapısından bağımsız, üretim pake
   const kapiDosyalari = kaynaklar(path.join(kok, 'lib', 'panel-olcum'))
 
   it('rota dosyaları ve kapı bulundu (tarama kendini boşa geçemez)', () => {
-    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['arama-motoru/page.tsx', 'ayarlar/firma/page.tsx', 'ayarlar/odeme-kargo/page.tsx', 'ayarlar/ortak-listeler/page.tsx', 'ayarlar/site-bilgileri/page.tsx', 'ayarlar/yasal/page.tsx', 'fiyatlar/page.tsx', 'gorseller/page.tsx', 'iadeler/page.tsx', 'katalog-icerigi/ana-sayfa/page.tsx', 'katalog-icerigi/bilgi-merkezi/page.tsx', 'kullanicilar/page.tsx', 'kuponlar/page.tsx', 'layout.tsx', 'markalar/page.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'plan/page.tsx', 'sayfalar/page.tsx', 'site-siparisleri/page.tsx', 'talepler/page.tsx', 'teknik-alanlar/page.tsx', 'urun-iliskileri/page.tsx', 'urunler/ice-aktar/page.tsx', 'urunler/page.tsx', 'uyeler/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
+    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['arama-motoru/page.tsx', 'ayarlar/firma/page.tsx', 'ayarlar/odeme-kargo/page.tsx', 'ayarlar/ortak-listeler/page.tsx', 'ayarlar/site-bilgileri/page.tsx', 'ayarlar/yasal/page.tsx', 'fiyatlar/page.tsx', 'gorseller/page.tsx', 'iadeler/page.tsx', 'katalog-icerigi/ana-sayfa/page.tsx', 'katalog-icerigi/bilgi-merkezi/page.tsx', 'kullanicilar/page.tsx', 'kuponlar/page.tsx', 'layout.tsx', 'markalar/page.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'plan/page.tsx', 'sayfalar/page.tsx', 'site-siparisleri/page.tsx', 'talepler/page.tsx', 'teknik-alanlar/page.tsx', 'urun-iliskileri/page.tsx', 'urunler/[kod]/page.tsx', 'urunler/ice-aktar/page.tsx', 'urunler/page.tsx', 'uyeler/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
     expect(kapiDosyalari.length).toBeGreaterThan(0)
   })
 

@@ -19,20 +19,20 @@ const metin = urunKartiMetniDilden('tr')
 const kart = (ek: Partial<UrunKarti> = {}): UrunKarti => ({
   id: '33333333-3333-4333-8333-333333333333', sku: 'FAN-1', modelKodu: 'MK-1', adTr: 'Fan 1', adEn: 'Fan EN', kisaAciklamaTr: 'Sessiz', kisaAciklamaEn: null,
   maddeler: { bicim: 'dizi', maddeler: ['A', 'B'] }, durum: 'yayinda', teklifModu: false, kdvOrani: 20, kaynak: 'panel', guncelleme: DAMGA, slugEn: 'fan-en',
-  aileId: SERI, seriAd: 'Lineo', markaAd: null, gorselSayisi: 0, stokAdedi: null, fiyat: null,
+  aileId: SERI, seriAd: 'Lineo', markaAd: null, gorselSayisi: 0, turAdTr: null, turAdEn: null, fiyat: null,
   teknik: [{ anahtar: 'debi', deger: { tur: 'sayi', sayi: 1250, birim: 'm3/h' }, ham: [1250, 'm3/h'] }],
   ...ek,
 })
 
 const tamam = (islem: 'guncelle' | 'degismez' | 'ekle' = 'guncelle', sku = 'FAN-1', guncelleme = YENI_DAMGA): YazmaSonucu => ({ ok: true, islem, sku, guncelleme })
 
-function ciz(k: UrunKarti | null, o: { kaydet?: Mock<KaydetEylemi>; ekle?: Mock<EkleEylemi>; seriler?: KartKabuguProps['form']['seriler']; seriDurumu?: 'tamam' | 'olculemedi' } = {}) {
+function ciz(k: UrunKarti | null, o: { kaydet?: Mock<KaydetEylemi>; ekle?: Mock<EkleEylemi>; seriler?: KartKabuguProps['form']['seriler']; seriDurumu?: 'tamam' | 'olculemedi'; sozluk?: KartKabuguProps['form']['sozluk'] } = {}) {
   const kaydet = o.kaydet ?? vi.fn<KaydetEylemi>(async () => tamam())
   const ekle = o.ekle ?? vi.fn<EkleEylemi>(async () => tamam('ekle', 'FAN-9'))
   const props: KartKabuguProps = {
     baslik: k?.adTr ?? 'Yeni ürün', alt: 'alt', konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: k?.adTr ?? 'Yeni ürün' }], yeni: k === null, eylemler: [], metin, ilkSekme: 'genel',
-    form: { kart: k, kaynak: k?.kaynak ?? 'panel', dil: 'tr', seriler: o.seriler ?? [{ deger: SERI, ad: 'Lineo' }], seriDurumu: o.seriDurumu ?? 'tamam', kaydet, ekle },
-    paneller: { gorsel: null, satis: null, tedarik: null, iliski: null, agac: null, gecmis: null },
+    form: { kart: k, kaynak: k?.kaynak ?? 'panel', dil: 'tr', seriler: o.seriler ?? [{ deger: SERI, ad: 'Lineo' }], seriDurumu: o.seriDurumu ?? 'tamam', kaydet, ekle, sozluk: o.sozluk },
+    paneller: { gorsel: null, tedarik: null, iliski: null, agac: null, gecmis: null },
   }
   const r = render(<KartKabugu {...props} />)
   return { kaydet, ekle, props, ...r }
@@ -121,6 +121,8 @@ describe('kaydetme', () => {
     await waitFor(() => expect(durum()).toBe('Kaydedildi'))
     expect(yonlendir.refresh).toHaveBeenCalledTimes(1) // B4: kart prop'u taze gelsin
     expect(kaydetDugmesi().disabled).toBe(true)
+    // UK-13 (OPS 26 Aralık): teklif modu ve KDV Genel'den Satış ve fiyat sekmesine taşındı.
+    fireEvent.click(screen.getByRole('tab', { name: /Satış ve fiyat/ }))
     yaz(kutu(/KDV oranı/), '10')
     fireEvent.click(kaydetDugmesi())
     await waitFor(() => expect(kaydet).toHaveBeenCalledTimes(2))
@@ -148,22 +150,40 @@ describe('kaydetme', () => {
     await waitFor(() => expect(durum()).toBe('Kayıtlı'))
   })
 
-  it('teknik: yalnız değişen anahtar, birim korunur', async () => {
-    const { kaydet } = ciz(kart())
+  it('teknik: yalnız değişen anahtar, birim korunur (alan sözlükteki adıyla etiketlidir; adı olmayan anahtar ekrana çıkmaz)', async () => {
+    const sozluk = { gruplar: [{ kod: 'performans', etiketTr: 'Performans', etiketEn: 'Performance', sira: 1 }], alanlar: [{ anahtar: 'debi', etiketTr: 'Hava debisi', etiketEn: 'Airflow', birim: 'm3/h', grup: 'performans', sira: 1 }] }
+    const { kaydet } = ciz(kart(), { sozluk })
     fireEvent.click(screen.getByRole('tab', { name: /Teknik/ }))
-    yaz(screen.getByLabelText('debi'), '1500,5')
+    expect(screen.queryByLabelText('debi')).toBeNull()
+    yaz(screen.getByLabelText(/^Hava debisi/), '1500,5')
     fireEvent.click(kaydetDugmesi())
     await waitFor(() => expect(kaydet).toHaveBeenCalled())
     expect((kaydet.mock.calls[0] as unknown[])[2]).toEqual({ teknik: { debi: [1500.5, 'm3/h'] } })
+  })
+
+  it('teknik: adı sözlükte olmayan anahtar gösterilmez ama kaydetmede değişmez (başka alan kaydedilirken teknik gönderilmez)', async () => {
+    const { kaydet } = ciz(kart())
+    fireEvent.click(screen.getByRole('tab', { name: /Teknik/ }))
+    expect(screen.queryByLabelText('debi')).toBeNull()
+    expect(document.body.textContent).not.toMatch(/\bdebi\b/)
+    fireEvent.click(screen.getByRole('tab', { name: /Genel/ }))
+    yaz(kutu(/Model adı/), 'Fan 2')
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(kaydet).toHaveBeenCalled())
+    expect((kaydet.mock.calls[0] as unknown[])[2]).toEqual({ ad_tr: 'Fan 2' })
   })
 })
 
 describe('UnoPIM ürünü (HL-6)', () => {
   it('yalnız durum, teklif modu ve KDV giriş kutusudur; diğer alanlar salt gösterim', async () => {
     const { kaydet } = ciz(kart({ kaynak: 'unopim' }))
-    const yazilabilir = [...document.querySelectorAll('[data-alan][data-yazilabilir="true"]')].map((e) => e.getAttribute('data-alan')).sort()
-    expect(yazilabilir).toEqual(['durum', 'kdv_orani', 'teklif_modu'])
+    const yazilabilir = (): (string | null)[] => [...document.querySelectorAll('[data-alan][data-yazilabilir="true"]')].map((e) => e.getAttribute('data-alan')).sort()
+    // Şablonda merkezi katalog ürününün Genel sekmesi yalnız katalogdan gelen bilgiyi gösterir: yazılabilir alan yok. Durum, teklif modu ve KDV firmaya aittir ve Satış ve fiyat sekmesindedir.
+    expect(yazilabilir()).toEqual([])
     expect(screen.queryByLabelText(/Model adı/)).toBeNull()
+    expect(document.querySelector('[data-not="merkezi"]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: /Satış ve fiyat/ }))
+    expect(yazilabilir()).toEqual(['durum', 'kdv_orani', 'teklif_modu'])
     yaz(kutu(/KDV oranı/), '10')
     fireEvent.click(kaydetDugmesi())
     await waitFor(() => expect(kaydet).toHaveBeenCalled())
@@ -222,7 +242,7 @@ describe('hâller (HL-7..HL-10)', () => {
     expect(kaydetDugmesi().disabled).toBe(true)
   })
 
-  it('42501: sözlük metni, Kaydet pasif; 22023 kod hatası: yalnız "Kayıt yapılamadı", ayrıntı yok', async () => {
+  it('42501: sözlük metni, Kaydet pasif; 22023 kod hatası: yalnız "Kayıt yazılamadı", ayrıntı yok', async () => {
     const yetki = vi.fn(async (): Promise<YazmaSonucu> => ({ ok: false, hata: { kod: 'yetkisiz' } }))
     ciz(kart(), { kaydet: yetki })
     yaz(kutu(/Model adı/), 'Fan 2')
@@ -234,7 +254,7 @@ describe('hâller (HL-7..HL-10)', () => {
     ciz(kart(), { kaydet: kod })
     yaz(kutu(/Model adı/), 'Fan 2')
     fireEvent.click(kaydetDugmesi())
-    await screen.findByText('Kayıt yapılamadı.')
+    await screen.findByText('Kayıt yazılamadı.')
   })
 
   it('HL-7 satır içi: yerel doğrulama sunucuya gitmez; sunucu alan hatası o alanın altında', async () => {
@@ -254,11 +274,18 @@ describe('hâller (HL-7..HL-10)', () => {
 })
 
 describe('yeni ürün (HL-5, UK-19)', () => {
-  it('zorunlu alanlar boşken sunucuya gidilmez; alan altı hata', () => {
+  it('zorunlu alanlar boşken sunucuya gidilmez; alan altı hata (Kaydet ilk girdiyle açılır: URN-404 şablon ölçümü)', () => {
     const { ekle } = ciz(null)
+    // Şablon: yeni üründe değişiklik yokken Kaydet PASİFTİR; tıklama hiçbir şey yapmaz.
+    expect(kaydetDugmesi().disabled).toBe(true)
+    fireEvent.click(kaydetDugmesi())
+    expect(screen.queryAllByText('Bu alan zorunlu.')).toHaveLength(0)
+    yaz(kutu(/Model adı/), 'Fan 9')
+    expect(kaydetDugmesi().disabled).toBe(false)
     fireEvent.click(kaydetDugmesi())
     expect(ekle).not.toHaveBeenCalled()
-    expect(screen.getAllByText('Bu alan zorunlu.').length).toBe(3)
+    // Model adı dolu: Seri ve Model kodu zorunlu hatası verir.
+    expect(screen.getAllByText('Bu alan zorunlu.').length).toBe(2)
     expect(durum()).toBe('Kırmızı alanları doldurun.')
   })
 
@@ -270,7 +297,7 @@ describe('yeni ürün (HL-5, UK-19)', () => {
 
   it('başarıda adres /panel/urunler/<sku> (router.replace) ve "Kaydedildi"', async () => {
     const { ekle } = ciz(null)
-    fireEvent.change(screen.getByLabelText(/^Seri/), { target: { value: SERI } })
+    fireEvent.change(screen.getByLabelText(/^Seri/), { target: { value: 'Lineo' } }) /* F4: Seri aranır combobox; adı yazınca seçilir */
     yaz(kutu(/Model kodu/), 'fan-9')
     yaz(kutu(/Model adı/), 'Fan 9')
     fireEvent.click(kaydetDugmesi())
@@ -290,7 +317,7 @@ describe('yeni ürün (HL-5, UK-19)', () => {
   it('kod başka üründe varsa model kodu alanı altında "Bu kod zaten var."', async () => {
     const ekle = vi.fn(async (): Promise<YazmaSonucu> => ({ ok: false, hata: { kod: 'dogrulama', alanlar: { sku: 'var' } } }))
     ciz(null, { ekle })
-    fireEvent.change(screen.getByLabelText(/^Seri/), { target: { value: SERI } })
+    fireEvent.change(screen.getByLabelText(/^Seri/), { target: { value: 'Lineo' } }) /* F4: Seri aranır combobox; adı yazınca seçilir */
     yaz(kutu(/Model kodu/), 'FAN-1')
     yaz(kutu(/Model adı/), 'Fan')
     fireEvent.click(kaydetDugmesi())

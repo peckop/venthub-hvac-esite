@@ -1,5 +1,6 @@
 import { IADE_OLCUM_BOS_RPCLERI, IADE_OLCUM_RPCLERI } from '@/app/[lang]/(panel)/panel/iadeler/olcum-ornek'
 import type { PanelOlcumVerisi, PanelSatir } from './sahte-istemci'
+import { urunKartiRpcleri } from './ornek-urun-karti'
 
 /**
  * Panel ÖLÇÜM YOLU örnek verisi (TSR-257 ikinci PR). Yalnız yerelde ve yalnız `panelOlcumKapisi` geçince okunur. Gerçek müşteri, firma, banka, e-posta, telefon
@@ -116,12 +117,12 @@ const protoSatir = (n: number, satir: string): OrnekModel => {
   return { ...proto(n, sku, ad, ad, `pa-${Number(si) + 1}`, seriAd, markaAd, turTr, turEn), gorsel_sayisi: foto === 'F' ? 0 : 1 }
 }
 const PROTOTIP_MODELLER: readonly OrnekModel[] = [
-  proto(1, 'AVE-13034', '12 kW Elektrikli Isıtıcı', '12 kW Electric Heater', ...AVENS),
-  proto(2, 'AVE-13038', '15 kW Elektrikli Isıtıcı', '15 kW Electric Heater', ...AVENS),
-  proto(3, 'AVE-13039', '18 kW Elektrikli Isıtıcı', '18 kW Electric Heater', ...AVENS),
-  proto(4, 'AVE-13037', '3 kW Elektrikli Isıtıcı', '3 kW Electric Heater', ...AVENS),
-  proto(5, 'AVE-13032', '6 kW Elektrikli Isıtıcı', '6 kW Electric Heater', ...AVENS),
-  proto(6, 'AVE-13033', '9 kW Elektrikli Isıtıcı', '9 kW Electric Heater', ...AVENS),
+  proto(1, 'AVE-13034', '12 kW Elektrikli Isıtıcı', '12 kW Electric Duct Heater', ...AVENS),
+  proto(2, 'AVE-13038', '15 kW Elektrikli Isıtıcı', '15 kW Electric Duct Heater', ...AVENS),
+  proto(3, 'AVE-13039', '18 kW Elektrikli Isıtıcı', '18 kW Electric Duct Heater', ...AVENS),
+  proto(4, 'AVE-13037', '3 kW Elektrikli Isıtıcı', '3 kW Electric Duct Heater', ...AVENS),
+  proto(5, 'AVE-13032', '6 kW Elektrikli Isıtıcı', '6 kW Electric Duct Heater', ...AVENS),
+  proto(6, 'AVE-13033', '9 kW Elektrikli Isıtıcı', '9 kW Electric Duct Heater', ...AVENS),
   proto(7, 'NIC-11956', 'ADH-1000-K', 'ADH-1000-K', ...NICOTRA),
   proto(8, 'NIC-11942', 'ADH-200 E2', 'ADH-200 E2', ...NICOTRA),
   proto(9, 'NIC-11943', 'ADH-225 E2', 'ADH-225 E2', ...NICOTRA),
@@ -433,6 +434,8 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
     // Kullanıcılar ekranı e-postayı yalnız bu işlevden okur (STS-126). Gerçek işlev telefon da döndürür: örnekte de var ki okuma katmanının onu ATTIĞI ölçülsün (ekranda telefon çıkmaz).
     admin_list_all_users: KULLANICI_EPOSTALARI,
     katalog_panel_model_liste: modelListesi,
+    // Ürün kartı ölçümü (URN-404): kart SKU çözümlemesine tür adı ekleyen liste sarmalayıcısı ve model okuma RPC'si (sonraki kayıt öncekinin üstüne yazar).
+    ...urunKartiRpcleri(modelListesi),
   },
 }
 
