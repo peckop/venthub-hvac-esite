@@ -534,8 +534,8 @@ export function TeknikFormu(p: TeknikFormuProps) {
   const gruplar = tumGruplar.filter((g) => g.kod !== null)
   // Adı sözlükte olmayan anahtar (ham `cap`, `ip_sinifi` gibi) ekrana ÇIKMAZ ve not yazılır; sözlük okunamadıysa da hiçbir değer çizilmez.
   const gizli = satirlar.length > 0 && (sozluk === null || tumGruplar.some((g) => g.kod === null))
-  /** "Listede görünür" bayrağı etiketin yanında (şablon `pk.listede`). */
-  const etiketle = (ad: string, listede: boolean): string => (listede ? `${ad} · ${M('pk.listede')}` : ad)
+  /** Tasarım prototip ölçümü (28 Aralık): "listede görünür" soneki etikette YOK; yalnız bölüm alt yazısında (pk.teknik-alt) geçer. Sıra ve bayrak verisi korunur. */
+  const etiketle = (ad: string, _listede: boolean): string => ad
   const alanlar = new Map(teknikAlanlari(kart).map((a) => [a.anahtar, a]))
   const duzenle = kart !== null && alanYazilabilirMi(kaynak, 'teknik')
   // Merkezi KATALOG ürünü (şablon `data-pk-salt="teknik"`): başlık + "VentHub kataloğundan gelir; firmada değiştirilmez." alt yazısı + düz, salt-okunur satır listesi (SpecGrid liste kipi).

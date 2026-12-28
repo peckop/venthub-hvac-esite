@@ -678,8 +678,9 @@ describe('UK-10 Teknik sekmesi', () => {
       expect([...document.querySelectorAll('[data-teknik-grup]')].map((e) => e.getAttribute('data-teknik-grup'))).toEqual(['elektrik', 'performans'])
       expect(document.querySelector('[data-teknik="gerilim"]')).toBeNull()
       const etiket = (a: string): string => document.querySelector(`[data-teknik="${a}"] label`)?.textContent ?? ''
-      expect(etiket('guc')).toContain('listede görünür')
-      expect(etiket('debi')).toContain('listede görünür')
+      // Tasarım prototip ölçümü: etikette "listede görünür" soneki YOK (yalnız bölüm alt yazısında).
+      expect(etiket('guc')).not.toContain('listede görünür')
+      expect(etiket('debi')).not.toContain('listede görünür')
       expect(etiket('basinc')).not.toContain('listede görünür')
       expect(document.querySelector('[data-teknik="ozel_x"]')).toBeNull()
     })
@@ -691,11 +692,11 @@ describe('UK-10 Teknik sekmesi', () => {
       expect(document.body.textContent).not.toContain('listede görünür')
     })
 
-    it('merkezi katalog ürününde: sütun sırası, "listede görünür"; adı olmayan anahtar çizilmez; sütunda olmayan değer uydurulmaz', () => {
+    it('merkezi katalog ürününde: sütun sırası (etikette listede görünür soneki yok); adı olmayan anahtar çizilmez; sütunda olmayan değer uydurulmaz', () => {
       ciz(kart({ kaynak: 'unopim', teknik }), {}, { sozluk: s, kaynak: 'unopim', listeKolonlari: ['guc', 'debi', 'gerilim'] })
       sekme('Teknik')
       const metni = (document.querySelector('[data-pk-salt="teknik"]') as HTMLElement).textContent ?? ''
-      const yerler = ['Güç · listede görünür90 W', 'Hava debisi · listede görünür1250 m3/h', 'Basınç80 Pa'].map((p) => metni.indexOf(p))
+      const yerler = ['Güç90 W', 'Hava debisi1250 m3/h', 'Basınç80 Pa'].map((p) => metni.indexOf(p))
       expect(yerler.every((y) => y >= 0), JSON.stringify(yerler)).toBe(true)
       expect([...yerler].sort((a, b) => a - b)).toEqual(yerler)
       expect(metni).not.toContain('Gerilim')
