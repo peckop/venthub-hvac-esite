@@ -40,7 +40,7 @@ export function GorunumAnahtari({
       secenekler={[
         { id: 'tablo', ad: M('ds.tablo'), simge: simgeler?.tablo },
         { id: 'kart', ad: M('t.kart'), simge: simgeler?.kart },
-        ...ekGorunumler.map((g) => ({ id: g.id, ad: g.ad })),
+        ...ekGorunumler.map((g) => ({ id: g.id, ad: g.ad, simge: g.simge, kapali: g.kapali === true ? true : undefined, ipucu: g.ipucu })),
       ]}
       secili={deger}
       onSec={(id) => {

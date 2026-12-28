@@ -51,6 +51,10 @@ export interface ListeEkGorunumu {
   id: string
   ad: string
   kapali?: boolean
+  /** Adın solunda simge adresi (prototip Pano/Takvim: 18 px simge). Verilmezse simgesiz (bugünkü). */
+  simge?: string
+  /** Başlık (title) ipucu; kapalı seçenekte "Henüz açık değil" adın içine yazılmaz, burada verilir (ad kısa kalır, anahtar genişlemez). */
+  ipucu?: string
 }
 
 /** Ray bloğu düzenleyici: kalıbın ürettiği blok sırasını ekran değiştirir (ekler, çıkarır, yeniden sıralar). */
@@ -141,6 +145,13 @@ export interface ListeOrtak<T> {
   bosSecimli?: (durum: { suzgec: Readonly<Record<string, string>>; arama: string }) => string | undefined
   bosEylem?: { ad: string; onClick: () => void; tur?: 'ana' | 'cerceveli' | 'sade' }
   aramaYerTutucu?: string
+  /**
+   * "Nerede aransın" (prototip Teklifler, f-96): yazarken alan önerisi menüsü (Müşteri, Proje, Ürün…, en altta "Bütün alanlarda"); seçilen alan arama kutusunda çip olur ve arama yalnız o alanda yürür.
+   * `aramaAlanMetni` ile birlikte verilir; verilmezse menü ve çip çizilmez (bugünkü). `tur`: yazılanın sınıfına uyan alan önce gelir (sayi · metin · kod).
+   */
+  aramaAlanlari?: readonly { id: string; ad: string; tur?: 'sayi' | 'metin' | 'kod' | Array<'sayi' | 'metin' | 'kod'> }[]
+  /** Seçili alanda aranacak kayıt metni (alan kimliğiyle). `aramaAlanlari` ile birlikte. */
+  aramaAlanMetni?: (kayit: T, alanId: string) => string
   /** false: arama metni satırda vurgulanmaz (varsayılan açık, LK-15). Hücre metnini bölen vurgu istemeyen ekran için. */
   aramaVurgusu?: boolean
   /** Doluysa arama ya da süzgeç etkinken araç çubuğunun altında tek "temizle" bağlantısı (arama, süzgeçlerin hepsini siler). Metin sözlükten. */
