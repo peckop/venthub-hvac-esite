@@ -30,6 +30,23 @@ export function gunFarki(gun: string | null, bugun: string): number | null {
   return Math.round((gunMs(gun) - gunMs(bugun)) / 86_400_000)
 }
 
+/**
+ * Teklifin bulunduğu durumda kaç gündür beklediği (prototip teklifler-mantik.js `bekle`: son durum değişikliğinden bugüne, `max(0, …)`; geçmiş yoksa oluşturma günü yedeği).
+ * Canlıda durum geçmişi okunmuyor: son güncelleme (`updated_at`) kullanılır, yoksa oluşturma. KARAR NOTU: `updated_at` durum dışı değişiklikte de ilerlediği için sonuç
+ * gerçek bekleme süresinin ALT sınırıdır. Tarih okunamıyorsa `null` (0 uydurulmaz).
+ */
+export function beklemeGunu(t: Pick<TeklifKaydi, 'guncelleme' | 'olusturma'>, bugun: string): number | null {
+  const gun = gunuOku(t.guncelleme ?? null) ?? gunuOku(t.olusturma)
+  const fark = gunFarki(gun, bugun)
+  return fark === null ? null : Math.max(0, -fark)
+}
+
+/** Sütundaki kayıtların en uzun bekleme günü (prototip `Math.max(...es)`); okunabilen kayıt yoksa `null` (sütun başlığında "en eski" hiç yazılmaz). */
+export function enEskiGun(liste: readonly Pick<TeklifKaydi, 'guncelleme' | 'olusturma'>[], bugun: string): number | null {
+  const gunler = liste.map((t) => beklemeGunu(t, bugun)).filter((g): g is number => g !== null)
+  return gunler.length === 0 ? null : Math.max(...gunler)
+}
+
 /** Tarih-saat metninin (işletme günü) `YYYY-MM-DD` karşılığı. */
 export function gunuOku(iso: string | null): string | null {
   if (iso === null) return null

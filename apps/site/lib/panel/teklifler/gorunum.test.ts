@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest'
 import type { UiDurum } from './durum'
 import {
   acikSayisi,
+  beklemeGunu,
   bugunGunu,
   CEVAP_GUN,
+  enEskiGun,
   durumPayi,
   durumSayilari,
   gecikmeNedeni,
@@ -49,6 +51,26 @@ const T = (durum: UiDurum, ek: Partial<TeklifKaydi> = {}): TeklifKaydi => ({
   maliyet: null,
   sorumlu: null,
   ...ek,
+})
+
+describe('beklemeGunu / enEskiGun (Pano sütun başlığı "en eski n gün", prototip teklifler-mantik.js bekle + 104)', () => {
+  it('bugün − son güncelleme günü; güncelleme yoksa oluşturma gününe düşer; gelecek ve aynı gün 0 (negatif olmaz)', () => {
+    expect(beklemeGunu(T('gonderildi', { guncelleme: '2026-12-21T08:00:00Z' }), BUGUN)).toBe(5)
+    expect(beklemeGunu(T('gonderildi', { olusturma: '2026-12-16T08:00:00Z' }), BUGUN)).toBe(10)
+    expect(beklemeGunu(T('gonderildi', { guncelleme: '2026-12-26T06:00:00Z' }), BUGUN)).toBe(0)
+    expect(beklemeGunu(T('gonderildi', { guncelleme: '2026-12-30T06:00:00Z' }), BUGUN)).toBe(0)
+  })
+
+  it('tarih okunamıyorsa null (0 uydurulmaz)', () => {
+    expect(beklemeGunu(T('gonderildi', { guncelleme: 'bozuk', olusturma: 'bozuk' }), BUGUN)).toBeNull()
+  })
+
+  it('sütundaki kayıtların EN BÜYÜĞÜ; boş sütunda null; okunamayan kayıt atlanır', () => {
+    const liste = [T('gonderildi', { guncelleme: '2026-12-24T08:00:00Z' }), T('gonderildi', { guncelleme: '2026-12-11T08:00:00Z' }), T('gonderildi', { guncelleme: 'bozuk', olusturma: 'bozuk' })]
+    expect(enEskiGun(liste, BUGUN)).toBe(15)
+    expect(enEskiGun([], BUGUN)).toBeNull()
+    expect(enEskiGun([T('gonderildi', { guncelleme: 'bozuk', olusturma: 'bozuk' })], BUGUN)).toBeNull()
+  })
 })
 
 describe('gün hesapları', () => {

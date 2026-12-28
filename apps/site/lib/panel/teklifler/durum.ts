@@ -67,18 +67,6 @@ export function durumSinifi(d: UiDurum): DurumSinifi {
   return BEKLEYEN.includes(d) || TAMAM.includes(d) ? 'hukum' : 'nesnel'
 }
 
-/**
- * Beş noktalı aşama zinciri (prototip teklifler-kalip.js:71, kart.json `pt-asama-izgi`): dolu nokta sayısı = aşama (`dolu = i < aşama`), toplam hep 5. Haritadaki değerler
- * prototipten: taslak 1, onay bekliyor 2, gönderildi 3, kabul 4, siparişe döndü (ve kısmen siparişte) 5, reddedildi ve iptal 5; haritada olmayan her değer 1'e düşer
- * (prototip `|| 1`: süresi dolan, talep, iş emrine döndü, eski sürüm). TEK yer burasıdır: Kart ve ileride Tablo/Pano aynı eşlemeyi okur.
- */
-export const ASAMA_TOPLAM = 5
-const ASAMA: Readonly<Partial<Record<UiDurum, number>>> = { taslak: 1, onay_bekliyor: 2, gonderildi: 3, kabul: 4, kismi_siparis: 5, siparise_dondu: 5, kayip: 5, iptal: 5 }
-
-export function durumAsamasi(d: UiDurum): { dolu: number; toplam: number } {
-  return { dolu: ASAMA[d] ?? 1, toplam: ASAMA_TOPLAM }
-}
-
 /** Açık sayılan durumlar (prototip `ACIK`): taslak, onay bekliyor, gönderildi, kabul. */
 export const ACIK_DURUMLAR: readonly UiDurum[] = ['taslak', 'onay_bekliyor', 'gonderildi', 'kabul']
 /** Geçerliliği işleyen durumlar (prototip `dolacak`). */

@@ -125,7 +125,7 @@ describe('K2 araç satırı sağ yuvası', () => {
   })
 })
 
-describe('K3 sütun tabanı', () => {
+describe('K3 sütunlarda taban yok (prototip teklifler-mantik.js ttSut)', () => {
   const metin = teklifMetniDilden('tr')
   const sutunlar = teklifSutunlari({ M: (a) => metin[a] ?? a, dil: 'tr', bugun: bugunGunu(OLCUM_SIMDI), maliyetYetkisi: true })
   const bul = (id: string) => {
@@ -134,25 +134,21 @@ describe('K3 sütun tabanı', () => {
     return s
   }
 
-  it('tutar ve tarih kısa, kâr ve sorumlu iskonto genişliğinde; no jetonu ve cari esnek kalır', () => {
-    expect(bul('tutar').taban).toBe('var(--sutun-kisa)')
-    expect(bul('tarih').taban).toBe('var(--sutun-kisa)')
-    expect(bul('kar').taban).toBe('var(--sutun-isk)')
-    expect(bul('sorumlu').taban).toBe('var(--sutun-isk)')
+  it('hiçbir sütunda taban (en az genişlik) yoktur: prototipte no genişlik taşır, cari esnektir, kalan sütunlar içerik genişliğindedir', () => {
+    for (const s of sutunlar) expect(s.taban, s.id).toBeUndefined()
     expect(bul('no').genislik).toBe('var(--kolon-mini)')
     expect(bul('cari').esnek).toBe(true)
-    expect(bul('cari').taban).toBe('var(--kolon-mini)')
   })
 
-  it('gizlenme sırası değişmez: Sorumlu(10) → Kâr(9) → Tarih(8)', () => {
-    expect([bul('sorumlu').oncelik, bul('kar').oncelik, bul('tarih').oncelik]).toEqual([10, 9, 8])
+  it('gizlenme önceliği prototip ttSut ile aynı: Durum 0,8 · Tarih 8 · Kâr 9 · Sorumlu 10 (büyük sayı önce gizlenir: Sorumlu → Kâr → Tarih)', () => {
+    expect([bul('durum').oncelik, bul('tarih').oncelik, bul('kar').oncelik, bul('sorumlu').oncelik]).toEqual([0.8, 8, 9, 10])
   })
 
-  it('çizilen tabloda sütun başlığı en azı taban kadardır (jeton genişliği değil)', () => {
+  it('çizilen tabloda sütun başlığının en az genişliği taban değil genişlik jetonudur (taban yokken kalıp genislik değerine düşer; jeton kalktığında kalıp tahmin kuralı belirler)', () => {
     listeAc()
     const th = (ad: string): HTMLElement => within(document.querySelector('table') as HTMLElement).getAllByRole('columnheader').find((h) => (h.textContent ?? '').startsWith(ad)) as HTMLElement
-    expect(th(T['pj.t-tutar'] ?? '').style.minWidth).toBe('var(--sutun-kisa)')
-    expect(th(T['pj.t-tarih'] ?? '').style.minWidth).toBe('var(--sutun-kisa)')
+    expect(th(T['pj.t-tutar'] ?? '').style.minWidth).toBe(bul('tutar').genislik)
+    expect(th(T['pj.t-tarih'] ?? '').style.minWidth).toBe(bul('tarih').genislik)
   })
 })
 

@@ -114,7 +114,6 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
           ad: M('tk.tt-kar'),
           hiza: 'sag',
           genislik: 'var(--sutun-orta)',
-          taban: 'var(--sutun-isk)',
           oncelik: 9,
           kartGizle: true,
           siralanir: false,
@@ -150,8 +149,7 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
       id: 'cari',
       ad: M('pj.t-cari'),
       genislik: 'var(--kolon-kart)',
-      // Prototipte cari içeriğe göre sığar (1366: 171, 1351: 156); jeton genişlik (300) yalnız üst sınır, en az genişlik küçük tutulur (TSR-307 K3).
-      taban: 'var(--kolon-mini)',
+      // Prototipte cari esnektir (`esnek: true`), tabanı yoktur; genişlik jetonu yalnız kalıbın sabit düzen kuralı içindir.
       esnek: true,
       metin: (t) => t.musteri,
       // Prototip 145 (`belgeSatir`): alt satır kalem sayısı; proje adı bu dilimde okunmuyor.
@@ -180,7 +178,6 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
       ad: M('pj.t-tutar'),
       hiza: 'sag',
       genislik: 'var(--sutun-tutar-en)',
-      taban: 'var(--sutun-kisa)',
       // Tutarı bilinmeyen teklifte düz metin sayı değildir: grup toplamı eksik tutarı sessizce atlayıp yanıltmasın, o grupta toplam yazılmaz.
       metin: (t) => (t.genel === null ? M('pu.henuz-acik-degil') : tutar(t.genel, t.para)),
       siraAnahtar: (t) => t.genel,
@@ -196,7 +193,6 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
       id: 'sorumlu',
       ad: M('pj.t-sorumlu'),
       genislik: 'var(--sutun-orta)',
-      taban: 'var(--sutun-isk)',
       oncelik: 10,
       kartGizle: true,
       siralanir: false,
@@ -208,7 +204,7 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
     },
     // Tarih = belge tarihi (prototip `tarihA: tG(b.tarih)`). Sıralama anahtarı oluşturma zamanıdır: kalıp tek anahtar sıralar ve tam zaman damgası (gün, eşitse saat ve dakika)
     // prototipin `tarih` sonra `olustu` karşılaştırmasıyla (teklifler-mantik.js:62) aynı sırayı verir; ayrı bir "gün" anahtarı eşit günde sıra kararlılığına (dizi sırası) düşerdi.
-    { id: 'tarih', ad: M('pj.t-tarih'), genislik: 'var(--sutun-orta)', taban: 'var(--sutun-kisa)', oncelik: 8, siralanir: false, metin: (t) => panelTarih(t.olusturma), siraAnahtar: (t) => ms(t.olusturma), hucre: (t) => panelTarih(t.olusturma) },
+    { id: 'tarih', ad: M('pj.t-tarih'), genislik: 'var(--sutun-orta)', oncelik: 8, siralanir: false, metin: (t) => panelTarih(t.olusturma), siraAnahtar: (t) => ms(t.olusturma), hucre: (t) => panelTarih(t.olusturma) },
     {
       id: 'gecerlilik',
       ad: M('ta.gecerlilik_t'),

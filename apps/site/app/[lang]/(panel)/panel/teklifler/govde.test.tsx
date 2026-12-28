@@ -80,10 +80,13 @@ describe('TekliflerGovdesi', () => {
     expect(onay?.querySelector('b')?.textContent).toBe('0')
     expect(onay?.textContent).toContain(T['tk.say-yok'])
     expect(raydaDugme(screen.getByRole('complementary'), T['tk.hz-benim'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('12')
+    // Sol rayda "Onay bekliyor" yan sayısı: ölçüm örneğinde prototipin 0'ı, gerçek veride boş (aşağıda).
+    expect(raydaDugme(screen.getByRole('complementary'), T['tk.hz-onay'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('0')
     cleanup()
     await ac(olcumOkumasi(false))
     const gercek = (await screen.findByRole('group', { name: 'İşi bekleyen teklifler' })).querySelector('[data-sayac="onay"]')
     expect(gercek?.textContent).toContain(T['pu.henuz-acik-degil'])
+    expect(raydaDugme(screen.getByRole('complementary'), T['tk.hz-onay'] ?? '').querySelector('.vh-rail-n')).toBeNull()
     expect(raydaDugme(screen.getByRole('complementary'), T['tk.hz-benim'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('–')
   })
 
@@ -303,9 +306,9 @@ describe('TekliflerGovdesi', () => {
     const menu = await screen.findByRole('menu')
     const ogeler = within(menu).getAllByRole('menuitem') as HTMLButtonElement[]
     const ad = (b: HTMLElement): string => (b.textContent ?? '').trim()
-    expect(ogeler.map(ad)).toEqual([T['bl.e-gonder'], T['bl.e-kabul_taslak'], T['bl.e-siparise'], T['bl.e-cogalt'], T['tk.onizle'], T['nm.yazdir'], `${T['cp.y-not']} / ${T['cp.y-gorev']}`, T['nm.no-kopyala'], T['nm.bag-kopyala'], `${T['bl.e-iptal']}…`])
-    // Yazan maddeler kapalı; panoya kopyalama (numara, bağlantı) veri yazmaz ve çalışır.
-    expect(ogeler.filter((b) => !b.disabled).map(ad)).toEqual([T['nm.no-kopyala'], T['nm.bag-kopyala']])
+    expect(ogeler.map(ad)).toEqual([T['bl.e-gonder'], T['bl.e-kabul_taslak'], T['bl.e-siparise'], T['bl.e-cogalt'], T['tk.onizle'], `${T['cp.y-not']} / ${T['cp.y-gorev']}`, `${T['bl.e-iptal']}…`])
+    // Prototip satır menüsünde Yazdır / Numarayı kopyala / Bağlantıyı kopyala yoktur; bu dilim salt okunur olduğundan yedi madde de kapalıdır.
+    expect(ogeler.filter((b) => !b.disabled).map(ad)).toEqual([])
   })
 
   it('numara menüsü: numaraya basınca menü açılır (kalıp tek menü); gönderildi tekliften de prototip maddeleri (Kabul, Kayıp, Süresi doldu, Çoğalt, Önizle, Not / Görev, Revize…, Geri çek…)', async () => {
@@ -316,8 +319,9 @@ describe('TekliflerGovdesi', () => {
     fireEvent.click(no)
     const menu = await screen.findByRole('menu')
     const ogeler = within(menu).getAllByRole('menuitem') as HTMLButtonElement[]
-    expect(ogeler.map((b) => (b.textContent ?? '').trim())).toEqual([T['bl.e-kabul'], T['bl.e-kayip'], T['bl.e-sure_doldu'], T['bl.e-cogalt'], T['tk.onizle'], T['nm.yazdir'], `${T['cp.y-not']} / ${T['cp.y-gorev']}`, T['nm.no-kopyala'], T['nm.bag-kopyala'], `${T['bl.e-revize']}…`, `${T['bl.e-geri_cek']}…`])
-    expect(ogeler.filter((b) => !b.disabled).map((b) => (b.textContent ?? '').trim())).toEqual([T['nm.no-kopyala'], T['nm.bag-kopyala']])
+    expect(ogeler.map((b) => (b.textContent ?? '').trim())).toEqual([T['bl.e-kabul'], T['bl.e-kayip'], T['bl.e-sure_doldu'], T['bl.e-cogalt'], T['tk.onizle'], `${T['cp.y-not']} / ${T['cp.y-gorev']}`, `${T['bl.e-revize']}…`, `${T['bl.e-geri_cek']}…`])
+    // Kalıp numara menüsünü satır menüsüyle AYNI listeden besler (ayrı numara menüsü kalıp tarafında bekliyor); kopyalama maddeleri satır menüsüyle birlikte kalktı.
+    expect(ogeler.filter((b) => !b.disabled).map((b) => (b.textContent ?? '').trim())).toEqual([])
   })
 
   it('tutarı bilinmeyen teklif varsa çubuk yine çizilir: yalnız tutarı bilinenlerden hesaplanır, eksik tutarlı teklif ayrıca "–" sayısıyla yazılır', async () => {

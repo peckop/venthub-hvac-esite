@@ -108,16 +108,14 @@ export function siradakiAdim(durum: UiDurum): MenuMaddesi | null {
  * (kayıp ve iptalde bile: "yeni iş Çoğalt ile").
  */
 export function satirMenusu(t: TeklifKaydi): readonly MenuMaddesi[] {
-  // Numara menüsü ile satır menüsü kalıpta TEK listedir: prototip numara menüsü (belge.js 1320-1330: Çoğalt, Revize, Yazdır, Gönder, Numarayı kopyala, Bağlantıyı kopyala, Sil)
-  // satır menüsüyle birleştirilir; ortak maddeler (Çoğalt, Revize, Gönder, Sil) bir kez çıkar. Numarayı kopyala yalnız numarası olan teklifte.
+  // Prototip satır ⋯ menüsü (teklifler-mantik.js 185-190): durum işleri · Çoğalt (belge.js eylemler0: eski sürümde yok) · Önizle · Not / Görev · riskli işler · Sil.
+  // Yazdır / Numarayı kopyala / Bağlantıyı kopyala satır menüsünde YOKTUR (prototipte bunlar yalnız numara hücresinin ayrı menüsündedir, belge.js `noMenuOgeler`); bu kimlikler
+  // türde kalır: kalıbın numara menüsü (`ilkHucreMenusu`) satır menüsüyle AYNI listeyi çağırır, ayrı liste alamaz; ayrı numara menüsü kalıp tarafında `numaraEylemleri` ister (rapor).
   const maddeler: MenuMaddesi[] = [
     ...(ISLER[t.durum] ?? []).map(al),
-    al('cogalt'),
+    ...(t.durum === 'eski_surum' ? [] : [al('cogalt')]),
     al('onizle'),
-    al('yazdir'),
     al('not_gorev'),
-    ...(t.no === null ? [] : [al('no_kopyala')]),
-    al('bag_kopyala'),
     ...(RISKLI[t.durum] ?? []).map(al),
   ]
   if (t.no === null && !t.siparisBagli) maddeler.push(al('sil'))

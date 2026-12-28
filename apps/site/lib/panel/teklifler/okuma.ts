@@ -23,7 +23,7 @@ export const TEKLIF_SAYFA_SINIRI = 200
 
 export const KALEM_KOLONLARI = 'product_name, qty, line_total, tax_rate'
 /** Seçilen kolonlar: yalnız ekranın gösterdikleri. Test bu dizgeyi sabitler (e-posta ve telefon yok). */
-export const TEKLIF_KOLONLARI = `id, quote_no, revision_no, status, source, contact_name, currency, total_amount, valid_until, sent_at, created_at, converted_order_id, sales_project_id, venthub_quote_items(${KALEM_KOLONLARI})`
+export const TEKLIF_KOLONLARI = `id, quote_no, revision_no, status, source, contact_name, currency, total_amount, valid_until, sent_at, created_at, updated_at, converted_order_id, sales_project_id, venthub_quote_items(${KALEM_KOLONLARI})`
 
 export interface TeklifKalemi {
   ad: string
@@ -61,6 +61,12 @@ export interface TeklifKaydi {
   /** ISO zaman; gönderilmediyse `null`. */
   gonderim: string | null
   olusturma: string
+  /**
+   * Kaydın SON GÜNCELLEME zamanı (`updated_at`, salt okuma). Sütun başlığındaki "en eski n gün" için "bu durumda kaç gündür" yerine kullanılır: canlıda durum geçmişi okunmuyor,
+   * `updated_at` her satır değişikliğinde (durum dışı da) ilerler, bu yüzden hesaplanan gün sayısı gerçek "bu durumda kaç gündür" değerinin ALT sınırıdır (gerçek bekleme bundan kısa olamaz, uzun olabilir).
+   * Okumada yoksa alan hiç verilmez; sayım `olusturma`ya düşer (prototip `b.olustu` yedeği).
+   */
+  guncelleme?: string
   siparisBagli: boolean
   /** Satış projesine bağlı mı (proje adı tablosu henüz yok: ekran adı yazmaz). */
   projeBagli: boolean
@@ -179,6 +185,7 @@ export function teklifleriCoz(ham: unknown): readonly TeklifKaydi[] | null {
       gecerlilik,
       gonderim: r.sent_at === null || r.sent_at === '' ? null : r.sent_at,
       olusturma: r.created_at,
+      ...(bosDegil(r.updated_at) ? { guncelleme: r.updated_at } : {}),
       siparisBagli: r.converted_order_id !== null && r.converted_order_id !== '',
       projeBagli: r.sales_project_id !== null && r.sales_project_id !== '',
       kalemler: kalemler.kalemler,

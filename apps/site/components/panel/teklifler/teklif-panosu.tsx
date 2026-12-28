@@ -6,7 +6,7 @@ import { DataTable, type DataTableSatir } from '@/components/ds/data/DataTable'
 import { RecordPeek } from '@/components/ds/erp/RecordPeek'
 import { durumAnahtari, type UiDurum } from '@/lib/panel/teklifler/durum'
 import { doldur } from '@/lib/panel/teklifler/doldur'
-import { gecikmeNedeni, ortalamaKar, panoSutunlari, paraToplami, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
+import { enEskiGun, gecikmeNedeni, ortalamaKar, panoSutunlari, paraToplami, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 
 import { teklifPanoKarti } from './pano-kart'
@@ -15,7 +15,7 @@ import { karYazisi, teklifBakisi, type TabloBaglami } from './tablo'
 /**
  * Teklif PANOSU (STS-141; prototip teklifler-mantik.js 99-116): durum sütunları ve kartlar. Üst özet (açık, kazanma oranı, süresi dolacak, cevapsız) pano içinde DEĞİL,
  * sayfa başlığındadır (`pano.ozetDisarda`, prototip `payDisarda`/`baslik-ek`; çizen `TeklifBaslikOzeti`, kalıp `ozetBaslik` yuvası). SALT OKUNUR: kart sürüklenmez
- * (`onTasi` yok, durum geçişi bu dilimde kapalı). "En eski n gün" bu dilimde yoktur (durum geçmişi canlıda okunmuyor), sütun başlığında hiç çizilmez. Karta basınca hızlı bakış açılır.
+ * (`onTasi` yok, durum geçişi bu dilimde kapalı). "En eski n gün" dolu sütunda yazılır: n = sütundaki kayıtların (bugün − son güncelleme günü) en büyüğü (durum geçmişi canlıda okunmuyor, `updated_at` kullanılır; gerçek bekleme süresinin alt sınırı); boş sütunda yazılmaz. Karta basınca hızlı bakış açılır.
  */
 export interface TeklifPanosuProps extends TabloBaglami {
   readonly teklifler: readonly TeklifKaydi[]
@@ -71,6 +71,7 @@ export function TeklifPanosu({ teklifler, bos, metin, ...baglam }: TeklifPanosuP
           sutunlar: [...acik, ...kapali].map((d) => {
             const liste = durumdakiler(d)
             const ort = baglam.maliyetYetkisi === true ? ortalamaKar(liste) : null
+            const eski = enEskiGun(liste, bugun)
             return {
               id: d,
               ad: M(durumAnahtari(d)),
@@ -78,6 +79,8 @@ export function TeklifPanosu({ teklifler, bos, metin, ...baglam }: TeklifPanosuP
               alt: doldur(M('tk.pano-n'), { n: liste.length }),
               // Sütun başında ortalama kâr (prototip `ort`: yalnız maliyet yetkisinde ve ölçülebiliyorsa).
               ...(ort === null ? {} : { kar: doldur(M('tk.pano-s-kar'), { n: karYazisi(ort, dil) }) }),
+              // "En eski n gün" (prototip 104: sütundaki en uzun bekleme); boş sütunda ve tarih okunamazsa alan verilmez (uydurma "0" yok).
+              ...(eski === null ? {} : { eski: doldur(M('tk.pano-s-eski'), { n: eski }) }),
               // Taslak sütununun altında "+ Teklif ekle": teklif yazma yolu bu dilimde yok, basınca "Henüz açık değil" (prototip: belgeGit).
               ...(d === 'taslak' ? { ekle: { ad: M('tk.pano-ekle'), onClick: () => setIleti(M('pu.henuz-acik-degil')) } } : {}),
             }

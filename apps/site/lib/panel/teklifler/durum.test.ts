@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CANLI_DURUMLAR, CANLI_KARSILIGI_OLMAYAN, durumAnahtari, durumAsamasi, durumCoz, durumSinifi, LISTE_DURUMLARI, UI_DURUMLARI } from './durum'
+import { CANLI_DURUMLAR, CANLI_KARSILIGI_OLMAYAN, durumAnahtari, durumCoz, durumSinifi, LISTE_DURUMLARI, UI_DURUMLARI } from './durum'
 
 /** Durum eşlemesi (şartname C): canlı CHECK 9 değer; beklenen eşleşmeler şartname tablosundan YAZILMIŞ sabitlerdir (koddan türetilmedi). */
 describe('durumCoz', () => {
@@ -49,33 +49,5 @@ describe('durum yardımcıları', () => {
     expect(durumSinifi('gonderildi')).toBe('hukum')
     expect(durumSinifi('kabul')).toBe('hukum')
     expect(durumSinifi('taslak')).toBe('nesnel')
-  })
-})
-
-/** Beş noktalı aşama zinciri (prototip teklifler-kalip.js:71): beklenen sayılar prototipteki harita sabitidir (koddan türetilmedi). */
-describe('durumAsamasi (beş noktalı zincir)', () => {
-  it.each([
-    ['taslak', 1],
-    ['onay_bekliyor', 2],
-    ['gonderildi', 3],
-    ['kabul', 4],
-    ['kismi_siparis', 5],
-    ['siparise_dondu', 5],
-    ['kayip', 5],
-    ['iptal', 5],
-    // Prototipte haritada olmayan değer 1'e düşer (`|| 1`): süresi dolan, talep, iş emrine döndü, eski sürüm.
-    ['suresi_doldu', 1],
-    ['talep', 1],
-    ['is_emrine_dondu', 1],
-    ['eski_surum', 1],
-  ] as const)('%s -> %i', (durum, dolu) => {
-    expect(durumAsamasi(durum)).toEqual({ dolu, toplam: 5 })
-  })
-
-  it('her ekran durumu için dolu sayısı 1 ile 5 arasındadır', () => {
-    for (const d of UI_DURUMLARI) {
-      expect(durumAsamasi(d).dolu).toBeGreaterThanOrEqual(1)
-      expect(durumAsamasi(d).dolu).toBeLessThanOrEqual(5)
-    }
   })
 })

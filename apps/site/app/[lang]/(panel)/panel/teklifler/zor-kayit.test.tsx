@@ -141,7 +141,7 @@ describe('zor kayıtların çizimi', () => {
   })
 })
 
-describe('numara menüsü: kopyalama maddeleri', () => {
+describe('numara menüsü: satır menüsüyle aynı liste', () => {
   const menuAc = async (no: string): Promise<HTMLElement> => {
     const dugme = [...satir(no).querySelectorAll('button')].find((b) => (b.textContent ?? '').includes(no))
     if (dugme === undefined) throw new Error('numara düğmesi yok')
@@ -149,35 +149,13 @@ describe('numara menüsü: kopyalama maddeleri', () => {
     return screen.findByRole('menu')
   }
 
-  it('Numarayı kopyala panoya numarayı yazar ve "Kopyalandı" iletisi verir; Yazdır kapalıdır', async () => {
-    const yaz = vi.fn().mockResolvedValue(undefined)
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: yaz } })
+  it('satır menüsünde Yazdır / Numarayı kopyala / Bağlantıyı kopyala yoktur (prototip satır ⋯ menüsünde karşılığı yok); numara düğmesinin menüsü de aynı listedir', async () => {
     await ac()
     await screen.findByRole('heading', { name: 'Teklifler' })
-    const menu = await menuAc('TK20260004')
-    expect((within(menu).getByRole('menuitem', { name: T['nm.yazdir'] ?? '' }) as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.click(within(menu).getByRole('menuitem', { name: T['nm.no-kopyala'] ?? '' }))
-    await waitFor(() => expect(yaz).toHaveBeenCalledWith('TK20260004'))
-    expect((await screen.findByText(T['nm.kopyalandi'] ?? '')).closest('[data-kopya-iletisi]')).toBeTruthy()
-  })
-
-  it('Bağlantıyı kopyala yalnız liste sayfasının adresini yazar (kişisel veri yok)', async () => {
-    const yaz = vi.fn().mockResolvedValue(undefined)
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: yaz } })
-    await ac()
-    await screen.findByRole('heading', { name: 'Teklifler' })
-    fireEvent.click(within(await menuAc('TK20260004')).getByRole('menuitem', { name: T['nm.bag-kopyala'] ?? '' }))
-    await waitFor(() => expect(yaz).toHaveBeenCalledTimes(1))
-    const adres = String(yaz.mock.calls[0]?.[0])
-    expect(adres).toMatch(/\/tr\/panel\/teklifler$/)
-    expect(adres).not.toContain('Firma')
-  })
-
-  it('panoya erişim yoksa ya da reddedilirse sessiz kalmaz: kısa durum iletisi çıkar', async () => {
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error('izin yok')) } })
-    await ac()
-    await screen.findByRole('heading', { name: 'Teklifler' })
-    fireEvent.click(within(await menuAc('TK20260004')).getByRole('menuitem', { name: T['nm.no-kopyala'] ?? '' }))
-    expect((await screen.findByText(/Panoya kopyalanamadı/)).closest('[data-kopya-iletisi]')).toBeTruthy()
+    const adlar = within(await menuAc('TK20260004')).getAllByRole('menuitem').map((b) => (b.textContent ?? '').trim())
+    expect(adlar).not.toContain(T['nm.yazdir'])
+    expect(adlar).not.toContain(T['nm.no-kopyala'])
+    expect(adlar).not.toContain(T['nm.bag-kopyala'])
+    expect(adlar).toContain(T['bl.e-cogalt'])
   })
 })

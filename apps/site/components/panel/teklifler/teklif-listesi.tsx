@@ -49,7 +49,7 @@ export type { TarihAraligi }
 /**
  * ÖLÇÜM yolunun ayarı (yalnız `(panel-olcum)` sayfası verir; üretim sayfası vermez): prototip ölçümünde görünen ama gerçek veride karşılığı olmayan iki değer.
  * `benim`: sol raydaki "Benim" sayısı (gerçek veride "–"). Ayar varken "Onay bekliyor" sayacı "0 / Bekleyen yok" gösterir (gerçek veride "—" ve "Henüz açık değil":
- * iç onay kaydı yok, durum alanında onay_bekliyor yok). İkisi de basılamaz kalır.
+ * iç onay kaydı yok, durum alanında onay_bekliyor yok); sol raydaki "Onay bekliyor" yan sayısı da ayar varken "0", gerçek veride boştur. Hepsi basılamaz kalır.
  */
 export interface OlcumAyari {
   readonly benim: number
@@ -348,7 +348,8 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
     ogeler: [
       { id: 'tum', ad: M('tk.hz-tumu'), n: taban.length, secili: hizli === '', onClick: () => hizliSec('') },
       ...HIZLI_SIRA.filter((id) => id !== 'musterisiz' || sayilar.musterisiz > 0 || hizli === 'musterisiz').flatMap((id) => {
-        const oge = HIZLI_KAPALI.includes(id) ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil } : { id, ad: hizliAd(id), n: sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) }
+        // Kapalı görünümün (Onay bekliyor) yan sayısı gerçek veride boştur; yalnız ölçüm örneğinde prototipin "0"ı yazılır (sayaç kartıyla aynı kural).
+        const oge = HIZLI_KAPALI.includes(id) ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil, ...(olcum === undefined ? {} : { n: 0 }) } : { id, ad: hizliAd(id), n: sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) }
         // "Benim" (prototip 128: Açık teklif'ten hemen sonra): teklif sorumlusu okumada yok, kapalı ve sayı "–"; ölçüm yolunda prototipin sayısı.
         return id === 'acik' ? [oge, { id: 'benim', ad: M('tk.hz-benim'), n: olcum === undefined ? '–' : olcum.benim, disabled: true, ipucu: acikDegil }] : [oge]
       }),
@@ -623,7 +624,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         ekGorunumSolPanel={<FilterRail bloklar={[gorunumler, panoDurumBlogu, ...karBlogu, ...sorumluBlogu, tarihBlogu]} etiket={M('lk.suzgec')} />}
         bakis={(t) => teklifBakisi(t, baglam)}
         // Kart görünümü ve telefon kartı (kalıp yuvası `panoKart`, TSR-307): Pano kartıyla AYNI eşleme (cari başlıklı kart); verilince kalıbın eski genel kartı (Kâr/Sorumlu gizleme) kullanılmaz.
-        panoKart={(t) => teklifPanoKarti(t, baglam, 'kart')}
+        panoKart={(t) => teklifPanoKarti(t, baglam)}
         suzgecBlokDuzeni={rayDuzeni}
         // Özet yazısı durum şeridindedir (prototip `sayi-metin`: PanelShell durum çubuğu); telefonda sayfa başlığının altında (prototip PanelShell `durum`).
         durumMetni={doldur(M('tk.ozet'), { n: teklifler.length, a: acikSayisi(teklifler), b: gorunenler.length })}

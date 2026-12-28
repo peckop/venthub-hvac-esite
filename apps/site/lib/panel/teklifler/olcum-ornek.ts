@@ -45,6 +45,8 @@ function satir(durum: Durum, i: number): Record<string, unknown> {
     valid_until: tarih((i - 4) * 3),
     sent_at: null,
     created_at: new Date(OLCUM_SIMDI.getTime() + (OLUSTURMA_DAKIKA[i] ?? i) * 60_000).toISOString(),
+    // Örnek veri "bugün" yazılmış sayılır: son güncelleme = oluşturma, bu yüzden Pano sütun başlığı "en eski 0 gün" çıkar (ölçüm; gerçek veride updated_at'tan).
+    updated_at: new Date(OLCUM_SIMDI.getTime() + (OLUSTURMA_DAKIKA[i] ?? i) * 60_000).toISOString(),
     converted_order_id: durum === 'converted' ? `00000000-0000-4000-8000-00000000b1${String(i + 1).padStart(2, '0')}` : null,
     sales_project_id: null,
     tenant_id: KIRACI,
@@ -72,6 +74,7 @@ function zorSatir(i: number, ek: Record<string, unknown>, kalemler: readonly Rec
     valid_until: null,
     sent_at: null,
     created_at: new Date(OLCUM_SIMDI.getTime() + (20 + i) * 60_000).toISOString(),
+    updated_at: new Date(OLCUM_SIMDI.getTime() + (20 + i) * 60_000).toISOString(),
     converted_order_id: null,
     sales_project_id: null,
     tenant_id: KIRACI,

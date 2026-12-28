@@ -175,6 +175,19 @@ describe('Pano: ekle düğmesi ve kâr yetkisi', () => {
     expect(k2?.querySelector('.vh-pano-k-adim')).toBeNull()
   })
 
+  it('sütun başlığında "en eski n gün": dolu her sütunda sütundaki en büyük bekleme günü (bugün − son güncelleme), boş sütunda hiç yok; uydurma "0" yazılmaz', () => {
+    // Bekleme günleri elle: gönderildi sütununda 3 ve 9 gün (en eski 9), taslak sütununda 0 gün (bugün güncellendi), öteki sütunlar boş.
+    const g1 = birinci({ id: 'g1', no: 'TK-G1', durum: 'gonderildi', guncelleme: '2026-12-23T08:00:00Z' })
+    const g2 = birinci({ id: 'g2', no: 'TK-G2', durum: 'gonderildi', guncelleme: '2026-12-17T08:00:00Z' })
+    const t1 = birinci({ id: 't1', no: 'TK-T1', durum: 'taslak', guncelleme: '2026-12-26T08:00:00Z' })
+    render(<TeklifPanosu teklifler={[g1, g2, t1]} bos="" metin={metin} M={M} dil="tr" bugun={bugun} maliyetYetkisi={false} />)
+    const eski = (durum: string): string | null => document.querySelector(`[data-dt-pano-sutun="${durum}"] .vh-pano-s-eski`)?.textContent ?? null
+    expect(eski('gonderildi')).toBe('en eski 9 gün')
+    expect(eski('taslak')).toBe('en eski 0 gün')
+    expect(eski('kabul')).toBeNull()
+    expect(eski('onay_bekliyor')).toBeNull()
+  })
+
   it('kâr verisi yokken (okumada kolon yok) yetkisizde kâr hiç çizilmez; yetkilide sütun ortalaması ölçülemediği için de çizilmez', () => {
     ciz(false)
     expect(document.body.textContent).not.toContain(T['tk.k-oran'])

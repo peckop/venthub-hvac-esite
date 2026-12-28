@@ -46,6 +46,15 @@ describe('kdvDahilGenel (tutar, OPS kararı 1)', () => {
   })
 })
 
+describe('teklifleriCoz: son güncelleme (Pano "en eski n gün" için salt okuma)', () => {
+  it('updated_at seçilen kolonlardadır ve `guncelleme` olarak çözülür; yoksa alan hiç verilmez', () => {
+    expect(TEKLIF_KOLONLARI).toContain('updated_at')
+    const [var_, yok] = teklifleriCoz([SATIR(1, { updated_at: '2026-12-21T08:00:00Z' }), SATIR(2)]) ?? []
+    expect(var_?.guncelleme).toBe('2026-12-21T08:00:00Z')
+    expect(yok !== undefined && 'guncelleme' in yok).toBe(false)
+  })
+})
+
 describe('teklifleriCoz', () => {
   it('satırı çözer: müşteri adı kırpılır, KDV dahil tutar kalemlerden, KDV hariç total_amount, revizyon, bağlar', () => {
     const [t] = teklifleriCoz([
