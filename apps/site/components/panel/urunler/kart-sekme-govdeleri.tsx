@@ -1,7 +1,5 @@
 import Link from 'next/link'
 
-import { useDarEkran } from '@/components/panel/liste/dar-ekran'
-
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { OrderRow } from '@/components/ds/data/OrderRow'
@@ -22,6 +20,7 @@ import type { UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
 import type { UrunKartiMetni } from './kart-metin'
 import { HenuzDugmesi } from './henuz-dugmesi'
 import { KapaliKume } from './kapali-alan'
+import { GorselOzetSatiri } from './kart-gorsel-ozet'
 import { kutu, TIRE, UrunAramaKutusu } from './kart-sekmeleri'
 
 /**
@@ -117,7 +116,6 @@ function belgeAlaniniKur(belge: KartBelgeOkuma, metin: UrunKartiMetni, dil: Dil)
  * Görsel okunamadıysa liste çizilmez (yanlış "fotoğraf yok" denmez).
  */
 export function GorselSekmesi({ metin, dil, gorsel = { durum: 'bos' }, belge = { durum: 'bos' }, ad = '', merkezi = false }: Ortak & { gorsel?: KartGorselOkuma; belge?: KartBelgeOkuma; ad?: string; merkezi?: boolean }) {
-  const dar = useDarEkran()
   const gorseller = gorsel.durum === 'tamam' ? gorsel.gorseller : []
   const belgeAlani = belgeAlaniniKur(belge, metin, dil)
   // URN-423: okunamadı ≠ yetkisiz ≠ görsel yok (HL-3, HL-4): hata yerinde yazılır, boş liste "fotoğraf yok" gibi görünmez.
@@ -147,10 +145,8 @@ export function GorselSekmesi({ metin, dil, gorsel = { durum: 'bos' }, belge = {
           <Card>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
               {/* Tasarım ölçümü: "1 fotoğraf · 0 belge" satırı prototipte yalnız 375'te var (1366'da yok). */}
-              {gorsel.durum !== 'tamam' || !dar ? null : (
-                <p data-gorsel-ozet="" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
-                  {M(metin, 'pk.gorsel-ozet').replace('{g}', String(gorseller.length)).replace('{b}', belge.durum === 'tamam' ? '1' : '0')}
-                </p>
+              {gorsel.durum !== 'tamam' ? null : (
+                <GorselOzetSatiri>{M(metin, 'pk.gorsel-ozet').replace('{g}', String(gorseller.length)).replace('{b}', belge.durum === 'tamam' ? '1' : '0')}</GorselOzetSatiri>
               )}
               {hata}
               {izgara}
