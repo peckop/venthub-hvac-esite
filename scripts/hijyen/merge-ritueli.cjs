@@ -1238,7 +1238,15 @@ if (require.main === module) {
   // ARC-256: alan kapısı (UYARI, madde değil): PR'ın dosyaları, PR'ı açan rolün kartındaki Dosyalar satırının dışında mı.
   // Kırmızı sayısına girmez, çıkış kodunu değiştirmez; ölçülemezse sessizce atlanır (denetlenen roller: alan-kapisi.cjs).
   try {
-    if (degisenDosyalar !== null) {
+    // Kardes modul kurali (ARC-443/444 ile ayni ilke): PR agacindaki alan-kapisi.cjs yalniz origin/master ile BIREBIR ise calistirilir;
+    // master'da yoksa (kapi henuz canli degil) ya da farkliysa atlanir. PR'in kendi kodu operatorun yetkisiyle burada calismaz.
+    let alanHazir = false
+    try {
+      const masterAlan = git(['show', 'origin/master:scripts/hijyen/alan-kapisi.cjs'])
+      const yerelAlan = fs.readFileSync(path.join(__dirname, 'alan-kapisi.cjs'), 'utf8')
+      alanHazir = masterAlan.replace(/\r\n/g, '\n').trim() === yerelAlan.replace(/\r\n/g, '\n').trim()
+    } catch { alanHazir = false }
+    if (degisenDosyalar !== null && alanHazir) {
       const alan = require('./alan-kapisi.cjs')
       const r = alan.alanKontrol(dal, degisenDosyalar, alan.kartOkuyucu(path.join(__dirname, '..', '..')))
       if (r.durum === 'uyari') {

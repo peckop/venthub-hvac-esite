@@ -86,6 +86,9 @@ describe('INV-ALAN-1 · gerçek ARAÇ kartı ve ritüel kablolaması', () => {
     const blok = kaynak.slice(kaynak.indexOf('// ARC-256: alan kapısı'), kaynak.indexOf("// ARC-428: master'da yeni site imajı"))
     expect(blok).not.toMatch(/kirmizi\s*(\+\+|\+=|=)/)
     expect(blok).toContain('catch')
+    // PR ağacındaki kodu operatör yetkisiyle çalıştırmaz: yalnız origin/master ile birebir ise (kardeş modül kuralı)
+    expect(blok).toContain("origin/master:scripts/hijyen/alan-kapisi.cjs")
+    expect(blok).toMatch(/alanHazir\)\s*\{[\s\S]*require\('\.\/alan-kapisi\.cjs'\)/)
   })
   it('betik sözdizimi geçerli (node --check)', () => {
     execFileSync(process.execPath, ['--check', path.join(KOK, 'scripts', 'hijyen', 'alan-kapisi.cjs')])
