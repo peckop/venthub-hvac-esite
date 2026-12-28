@@ -157,18 +157,19 @@ describe('yetki tablosu kısmi hücre: yazı eksiksiz ve satıra binmez', () => 
     expect(css).toMatch(/\.vh-tablo-alt\{[^}]*white-space:nowrap/)
   })
 
-  it('"Henüz açık değil" hücreleri düz yazıdır: eksiksiz, sarılabilir (kırpma ya da nowrap yok), satır içerikle büyür', async () => {
+  it('veride karşılığı olmayan satırlarda (içerik, kullanıcı, denetim) hücre BOŞTUR: prototipte yazı yok (Tasarım ölçümü, STS-135)', async () => {
     await ac()
     for (const kapali of [T['ku.m-icerik'], T['ku.m-kullanici'], T['ku.m-denetim']]) {
       const h = hucre(kapali, FIRMA)
-      expect(h.textContent).toBe(T['pu.henuz-acik-degil'])
-      for (const el of tumOgeler(h)) {
-        expect(el.style.maxHeight).toBe('')
-        expect(el.style.overflow).not.toBe('hidden')
-        expect(el.style.textOverflow).toBe('')
-      }
-      expect(h.style.whiteSpace).not.toBe('nowrap')
+      expect(h.textContent, kapali).toBe('')
+      expect(h.textContent, kapali).not.toContain(T['pu.henuz-acik-degil'])
     }
+  })
+
+  it('kısmi hücrenin alt satırı gövde renginde ve 1,3 satır aralığında (yalnız yetki tablosu kapsamında)', () => {
+    const css = readFileSync(join(process.cwd(), 'styles', 'tokens', 'tablo.css'), 'utf8')
+    expect(css).toMatch(/\[data-matris\] \.vh-tablo-iki\{[^}]*line-height:1\.3/)
+    expect(css).toMatch(/\[data-matris\] \.vh-tablo-alt\{[^}]*color:hsl\(var\(--text-body\)\)/)
   })
 
   it('Yazar ve Okur hücreleri rozettir; kısmi olmayan hücre değişmez (Yazar = üç eylem birden, yalnız okuma = soluk Okur)', async () => {

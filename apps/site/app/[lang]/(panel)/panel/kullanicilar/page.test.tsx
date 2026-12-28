@@ -574,12 +574,12 @@ describe('yetki matrisi bölümü', () => {
   const hucre = (alan: string, sutun: number) => satirBul(alan).querySelectorAll('td')[sutun]?.textContent
   const KISMI = `${T['ku.okur']}${[T['ku.iz-e'], T['ku.iz-d']].map((x) => x.toLocaleLowerCase('tr')).join(', ')}`
 
-  it('sütunlar bütün panel rolleridir (sistem rolleri veritabanından türer; müşteri rolü yok); 17 satır; üç kapalı satır "Henüz açık değil"', async () => {
+  it('sütunlar bütün panel rolleridir (sistem rolleri veritabanından türer; müşteri rolü yok); 17 satır; üç kapalı satırın hücreleri boş (prototip)', async () => {
     await ac({ roller: GERCEK_ROLLER })
     expect([...bolum().querySelectorAll('thead th')].map((h) => h.textContent)).toEqual([T['ku.s-modul'], T['pn.rol-super_admin'], T['pn.rol-admin'], `${T['pn.rol-moderator']} *`, T['pn.rol-warehouse'], T['pn.rol-sales'], `${T['pn.rol-viewer']} *`, T['ku.oneri-muhasebe']])
     expect([...bolum().querySelectorAll('tbody tr')].map((tr) => tr.querySelector('td')?.textContent)).toEqual(ALANLAR)
     expect(bolum().textContent).toContain(T['ku.matris-alt'])
-    for (const kapali of [T['ku.m-icerik'], T['ku.m-kullanici'], T['ku.m-denetim']]) expect([...satirBul(kapali).querySelectorAll('td')].slice(1).map((x) => x.textContent)).toEqual(Array(7).fill(HAD))
+    for (const kapali of [T['ku.m-icerik'], T['ku.m-kullanici'], T['ku.m-denetim']]) expect([...satirBul(kapali).querySelectorAll('td')].slice(1).map((x) => x.textContent)).toEqual(Array(7).fill(''))
   })
 
   it('sistem rolü hücreleri `tenant_roles.moduller × eylemler`den türer: Yazar, Okur + "ekler, değiştirir", boş; viewer hiçbir modülde değil', async () => {
@@ -610,7 +610,7 @@ describe('yetki matrisi bölümü', () => {
     expect(hucre(T['ku.m-stok'], 8)).toBe(T['ku.okur'])
   })
 
-  it('firma rolü sütunu: Yazar, Okur, özel bayraklar ve yok; kapalı satırlar yine "Henüz açık değil"', async () => {
+  it('firma rolü sütunu: Yazar, Okur, özel bayraklar ve yok; kapalı satırlar yine boş hücre', async () => {
     const izin = (alan: string, g: boolean, e: boolean, d: boolean, s: boolean) => ({ rol_id: 'rol-teknisyen', alan, g, e, d, s })
     await ac({
       roller: [...GERCEK_ROLLER, { id: 'rol-teknisyen', kod: 'teknisyen', ad: 'Teknisyen', sistem: false, moduller: [], eylemler: ['gor'] }],
@@ -624,7 +624,7 @@ describe('yetki matrisi bölümü', () => {
     expect(hucre(T['ku.m-stok'], 8)).toBe(T['ku.okur'])
     expect(hucre(T['ku.m-iade'], 8)).toBe(`${T['ku.okur']}${[T['ku.iz-e'], T['ku.iz-s']].map((x) => x.toLocaleLowerCase('tr')).join(', ')}`)
     expect(hucre(T['ku.m-lojistik'], 8)).toBe('')
-    expect(hucre(T['ku.m-icerik'], 8)).toBe(HAD)
+    expect(hucre(T['ku.m-icerik'], 8)).toBe('')
   })
 
   it('hücre düzenleme yok: bölümde onay kutusu yok; hücreye basmak hiçbir yazma çağırmaz', async () => {

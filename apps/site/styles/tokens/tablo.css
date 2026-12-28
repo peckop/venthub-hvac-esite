@@ -28,6 +28,9 @@
 .vh-tablo-alt{font-size:var(--size-caption);color:hsl(var(--text-muted));white-space:nowrap}
 .vh-tablo-alt[data-ton="tehlike"]{color:hsl(var(--status-danger));font-weight:600}
 .vh-tablo-alt[data-ton="uyari"]{color:hsl(var(--text-strong));font-weight:600}
+/* Yetki tablosu (Kullanıcılar): kısmi hücrenin alt satırı prototipte gövde rengi ve 1,3 satır aralığı (STS-135, Tasarım ölçümü); yalnız bu bölüme kapsanır. */
+[data-matris] .vh-tablo-iki{line-height:1.3}
+[data-matris] .vh-tablo-alt{color:hsl(var(--text-body))}
 tr.vh-tablo-gecikti>td:first-child{box-shadow:inset calc(var(--cizgi-ince) * 3) 0 0 hsl(var(--status-danger))}
 .vh-tablo-kar{display:inline-flex;flex-direction:column;align-items:flex-end;gap:var(--bosluk-2);font-weight:600;color:hsl(var(--text-strong));white-space:nowrap;font-variant-numeric:tabular-nums}
 .vh-tablo-kar[data-eksi]{color:hsl(var(--status-danger))}

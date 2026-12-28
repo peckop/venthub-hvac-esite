@@ -297,7 +297,12 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     await screen.findByText(T['sy.ku-bos'])
     expect(document.querySelectorAll('[data-roller] tbody tr')).toHaveLength(7)
     expect(document.body.textContent).not.toContain('Örnek Teknisyen')
-    expect(document.querySelector('[data-matris]')?.textContent).toContain(T['pu.henuz-acik-degil'])
+    // Veride karşılığı olmayan üç satırın hücreleri boş (prototip: yazı yok), "Henüz açık değil" yazılmaz.
+    expect(document.querySelector('[data-matris]')?.textContent).not.toContain(T['pu.henuz-acik-degil'])
+    for (const kapali of [T['ku.m-icerik'], T['ku.m-kullanici'], T['ku.m-denetim']]) {
+      const tr = [...document.querySelectorAll('[data-matris] tbody tr')].find((r) => r.querySelector('td')?.textContent === kapali)
+      expect([...(tr?.querySelectorAll('td') ?? [])].slice(1).map((td) => td.textContent ?? '')).toEqual(Array(6).fill(''))
+    }
     expect(document.querySelector('[data-islem-gunlugu]')?.textContent).toContain(T['ku.g-bos'])
     expect(document.body.textContent).not.toContain(T['sy.ku-gunluk-olculemedi'])
     expect(document.body.textContent).not.toContain(T['sy.ku-roller-yetkisiz'])

@@ -247,7 +247,8 @@ function MatrisDuzeni({ metin, tabloMetni, dil, veri, ornek }: BolumOrtak & { ve
       const hazir = ornek !== undefined && r.sistem ? ornek[s.alan]?.[r.kod] : undefined
       const cizim: ReturnType<typeof matrisCizimi> = ornek !== undefined && r.sistem ? { tur: hazir ?? 'yok' } : matrisCizimi(rolIzni(r, s.alan, harita))
       const goster = s.acik || (ornek?.[s.alan] !== undefined && r.sistem)
-      hucreler[r.id] = goster ? hucreGorunumu(metin, cizim) : metin['pu.henuz-acik-degil']
+      // Veride karşılığı olmayan satır: prototipte hücre BOŞ (yazı yok); bilgi CSV'de ve soluk satırda kalır.
+      hucreler[r.id] = goster ? hucreGorunumu(metin, cizim) : ''
       csv.push(goster ? hucreMetni(metin, cizim) : metin['pu.henuz-acik-degil'])
     }
     csvSatirlari.push(csv)
