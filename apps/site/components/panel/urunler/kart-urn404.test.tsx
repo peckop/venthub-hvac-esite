@@ -224,9 +224,14 @@ describe('düzen (şablon PanelUrun.dc.html): içerik sütunu, sağ sütun, üst
     expect(serit.getAttribute('data-kart-grup')).toBe('duzenle')
   })
 
-  it('açıklama satırı 436 px ile sınırlıdır; durum yazısı şeridin sağ ucundadır (müdür ölçümü, yeni ürün)', () => {
+  it('açıklama satırı yeni üründe 68ch ile sınırlıdır (şablon PanelShell alt yazısı), kayıtlıda önceki 436 px kalır; durum yazısı şeridin sağ ucundadır (müdür ölçümü, yeni ürün)', () => {
     ciz(null)
+    expect((document.querySelector('[data-kart-alt]') as HTMLElement).style.maxWidth).toBe('68ch')
+    cleanup()
+    ciz(kart(), { konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: 'Lineo', href: '/tr/panel/urunler?seri=1' }, { ad: 'Fan 1' }] })
     expect((document.querySelector('[data-kart-alt]') as HTMLElement).style.maxWidth).toBe('calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))')
+    cleanup()
+    ciz(null)
     expect((document.querySelector('[data-kart-durum]') as HTMLElement).style.marginLeft).toBe('auto')
     expect(within(document.querySelector('[data-kart-durum]') as HTMLElement).getByRole('status').textContent).toBe('Yeni kayıt · kaydedilmedi')
   })
@@ -1198,5 +1203,126 @@ describe('URN-404 2/5 Genel sekmesi gövdesi (TASARIM listesi bölüm 1: G-1..G-
     const satir = document.querySelector('[data-kart-eylemler]') as HTMLElement
     expect(within(satir).getByText('Föyden doldur (PDF)')).toBeTruthy()
     expect(within(satir).getByRole('button', { name: 'Kaydet' })).toBeTruthy()
+  })
+})
+
+describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/1351 aynı)', () => {
+  const genislik = (w: number): void => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: w })
+  }
+  afterEach(() => genislik(1024))
+  const stil = (el: Element | null): string => el?.getAttribute('style') ?? ''
+  const YENI_KONUM = [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: 'Yeni ürün' }]
+
+  it('(1) yeni üründe sağ sütun için boş sütun AYRILMAZ: içerik kartı tam genişlikte tek sütundur; kayıtlı üründe 280 px sağ sütun aynen kalır', () => {
+    genislik(1366)
+    ciz(null, { konum: YENI_KONUM })
+    const duzen = document.querySelector('[data-kart-duzen]') as HTMLElement
+    expect(duzen.style.gridTemplateColumns).toBe('minmax(0, 1fr)')
+    expect(document.querySelector('[data-kart-sag-sutun]')).toBeNull()
+    cleanup()
+    ciz(kart())
+    expect((document.querySelector('[data-kart-duzen]') as HTMLElement).style.gridTemplateColumns).toBe('minmax(0, 1fr) var(--sutun-yan, 280px)')
+    expect(document.querySelector('[data-kart-sag-sutun]')).not.toBeNull()
+  })
+
+  it('(2) başlık: yeni üründe "Ürünler /" eğik çizgili kırıntı + "Yeni ürün" başlığı; ayraç bağlantının adına girmez; kayıtlı üründe ayraç yok', () => {
+    ciz(null, { baslik: 'Yeni ürün', konum: YENI_KONUM })
+    const nav = document.querySelector('nav[aria-label]') as HTMLElement
+    expect(nav.textContent).toContain('Ürünler /')
+    expect(nav.querySelector('[data-kirinti-ayrac]')?.getAttribute('aria-hidden')).toBe('true')
+    expect(screen.getByRole('link', { name: 'Ürünler' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Yeni ürün')
+    cleanup()
+    ciz(kart(), { konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: 'Lineo', href: '/tr/panel/urunler?seri=1' }, { ad: 'Fan 1' }] })
+    expect(document.querySelector('[data-kirinti-ayrac]')).toBeNull()
+  })
+
+  it('(2) açıklama: yeni üründe iki sütunu birden kaplar (kırıntı sütununa girintilenmez), 68ch ile sınırlı', () => {
+    ciz(null, { konum: YENI_KONUM })
+    const alt = document.querySelector('[data-kart-alt]') as HTMLElement
+    expect([alt.style.gridColumn, alt.style.maxWidth]).toEqual(['1 / -1', '68ch'])
+  })
+
+  it('(3) komut satırı: yeni üründe 12 px aşağıda başlar ve altında tam genişlikte ince çizgi vardır; kayıtlıda çizgi yok (O-55)', () => {
+    ciz(null, { konum: YENI_KONUM })
+    const serit = document.querySelector('[data-kart-eylemler]') as HTMLElement
+    expect(stil(serit)).toContain('padding: var(--bosluk-16) 0 var(--bosluk-2)')
+    expect(stil(serit)).toContain('border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline))')
+    expect(serit.style.gridColumn).toBe('1 / -1')
+    cleanup()
+    ciz(kart(), { konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: 'Fan 1' }] })
+    expect(stil(document.querySelector('[data-kart-eylemler]'))).not.toContain('border-bottom')
+  })
+
+  it('(3) Kaydet yeni üründe değişiklik yokken PASİF ve ✓ simgeli, ilk girdiyle etkin olur (turuncu, simgesiz); seri yoksa girdi olsa da pasif', () => {
+    ciz(null, { konum: YENI_KONUM })
+    const satir = document.querySelector('[data-kart-eylemler]') as HTMLElement
+    const kaydet = within(satir).getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement
+    expect(kaydet.disabled).toBe(true)
+    expect(kaydet.style.opacity).toBe('0.45')
+    expect(kaydet.querySelector('svg path')?.getAttribute('d')).toBe('M3 8.5l3.2 3.2L13 4.8')
+    fireEvent.change(screen.getAllByLabelText(/Model adı/)[0] as HTMLElement, { target: { value: 'Fan 9' } })
+    const acik = within(satir).getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement
+    expect(acik.disabled).toBe(false)
+    expect(acik.querySelector('svg')).toBeNull()
+    cleanup()
+    ciz(null, { konum: YENI_KONUM }, { seriler: [], seriDurumu: 'olculemedi' })
+    fireEvent.change(screen.getAllByLabelText(/Model adı/)[0] as HTMLElement, { target: { value: 'Fan 9' } })
+    expect((within(document.querySelector('[data-kart-eylemler]') as HTMLElement).getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('(3) Föyden doldur simgesi indirme okudur (belge değil)', () => {
+    ciz(null, { konum: YENI_KONUM })
+    const simge = within(document.querySelector('[data-kart-eylemler]') as HTMLElement).getByText('Föyden doldur (PDF)').closest('button')?.querySelector('svg')
+    expect(simge?.querySelector('path')?.getAttribute('d')).toBe('M8 2.2v7.6M4.8 6.8L8 10l3.2-3.2')
+  })
+
+  it('(3) sekme şeridinin alt çizgisi kartın tam genişliğine uzanır (kap alt kenarında hairline arka plan)', () => {
+    ciz(null, { konum: YENI_KONUM })
+    const serit = document.querySelector('[data-urun-sekme]') as HTMLElement
+    expect(stil(serit)).toContain('linear-gradient(hsl(var(--border-hairline)), hsl(var(--border-hairline)))')
+    expect(stil(serit)).toContain('background-position: center bottom')
+    expect(stil(serit)).toContain('background-size: 100% var(--cizgi-ince)')
+    expect(stil(serit)).toContain('background-repeat: no-repeat')
+  })
+
+  it('(4) Genel: yeni üründe Ürün tipi "Mamul", Faturalama "Teslim edilen miktar", Satış birimi "adet" ÖNDEN dolu; GTİP, Menşei, Barkod yer tutucuları şablondaki gibi', () => {
+    ciz(null, { konum: YENI_KONUM })
+    // Kapalı alanlar sırayla: tip bölümünde [Ürün tipi, Faturalama]; lojistikte [Satış birimi, GTİP, Menşei, Ağırlık, En, Boy, Yükseklik, Koli içi, Barkod] (yardım düğmeleri etiketle karışmasın diye sıradan okunur).
+    const kutular = (bolum: string): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>(`[data-bolum="${bolum}"] [data-alan-kapali] input`)]
+    const tip = kutular('tip')
+    const loj = kutular('lojistik')
+    expect(tip.map((k) => k.value)).toEqual(['Mamul', 'Teslim edilen miktar'])
+    expect(loj[0]?.value).toBe('adet')
+    expect([loj[1]?.getAttribute('placeholder'), loj[2]?.getAttribute('placeholder'), loj[8]?.getAttribute('placeholder')]).toEqual(['8414.59', 'Ör. Türkiye', '8690000000000'])
+    expect(loj.map((k) => k.value).slice(1)).toEqual(['', '', '', '', '', '', '', ''])
+    for (const k of [...tip, ...loj]) expect(k.disabled).toBe(true)
+  })
+
+  it('(4) kayıtlı üründe Ürün tipi, Faturalama ve Satış birimi DEĞER UYDURULMAZ (okuma yolu yok): boş kalır; yer tutucular yine görünür', () => {
+    ciz(kart())
+    const kutular = (bolum: string): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>(`[data-bolum="${bolum}"] [data-alan-kapali] input`)]
+    expect(kutular('tip').map((k) => k.value)).toEqual(['', ''])
+    expect(kutular('lojistik').map((k) => k.value)).toEqual(['', '', '', '', '', '', '', '', ''])
+    expect(kutular('lojistik')[1]?.getAttribute('placeholder')).toBe('8414.59')
+    expect(document.querySelector('[data-olcum-ek]')).toBeNull()
+  })
+
+  it('(5) Görseller ve belgeler: boş görsel listesi ve belge kabı şablondaki gibi yer tutar (kart akışına 12 + 12 px), erişilebilirlik ağacında yok; okunan fotoğrafta boş yer tutucu çizilmez', () => {
+    render(<GorselSekmesi metin={metin} dil="tr" />)
+    const bos = document.querySelector('[data-gorsel-bos]') as HTMLElement
+    expect(bos.tagName).toBe('OL')
+    expect(bos.getAttribute('aria-hidden')).toBe('true')
+    expect(bos.children).toHaveLength(0)
+    expect(document.querySelector('[data-belge-bos]')?.getAttribute('aria-hidden')).toBe('true')
+    // Belgeler başlığına dek: Görseller kartında FileField + boş liste (aynı kapta, aralık 12).
+    const kap = bos.parentElement as HTMLElement
+    expect(kap.style.gap).toBe('var(--bosluk-12)')
+    cleanup()
+    const g = { adres: 'https://medya.venthub.com.tr/model/fan-1.jpg', altTr: 'Fan 1', altEn: null }
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" gorsel={{ durum: 'tamam', gorseller: [g] }} />)
+    expect(document.querySelector('[data-gorsel-bos]')).toBeNull()
+    expect(document.querySelector('[data-gorsel-liste]')).not.toBeNull()
   })
 })

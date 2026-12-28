@@ -274,11 +274,18 @@ describe('hâller (HL-7..HL-10)', () => {
 })
 
 describe('yeni ürün (HL-5, UK-19)', () => {
-  it('zorunlu alanlar boşken sunucuya gidilmez; alan altı hata', () => {
+  it('zorunlu alanlar boşken sunucuya gidilmez; alan altı hata (Kaydet ilk girdiyle açılır: URN-404 şablon ölçümü)', () => {
     const { ekle } = ciz(null)
+    // Şablon: yeni üründe değişiklik yokken Kaydet PASİFTİR; tıklama hiçbir şey yapmaz.
+    expect(kaydetDugmesi().disabled).toBe(true)
+    fireEvent.click(kaydetDugmesi())
+    expect(screen.queryAllByText('Bu alan zorunlu.')).toHaveLength(0)
+    yaz(kutu(/Model adı/), 'Fan 9')
+    expect(kaydetDugmesi().disabled).toBe(false)
     fireEvent.click(kaydetDugmesi())
     expect(ekle).not.toHaveBeenCalled()
-    expect(screen.getAllByText('Bu alan zorunlu.').length).toBe(3)
+    // Model adı dolu: Seri ve Model kodu zorunlu hatası verir.
+    expect(screen.getAllByText('Bu alan zorunlu.').length).toBe(2)
     expect(durum()).toBe('Kırmızı alanları doldurun.')
   })
 

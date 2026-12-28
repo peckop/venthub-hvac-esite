@@ -108,6 +108,10 @@ const genelLojistik = {
 /** Genel sekmesi Temel bilgiler ızgarası (şablon PanelUrun.dc.html:24): `repeat(auto-fit, minmax(min(100%, 240px), 1fr))`, aralık 16 (liste 9.2: Model adı ve Model kodu yan yana). */
 const temelIzgarasi = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, var(--kolon-dar)), 1fr))', gap: 'var(--bosluk-16)', minWidth: 0 } as const
 
+/** Lojistik alanlarının örnek biçim ipuçları (şablon: GTİP `8414.59`, Barkod `8690000000000`; rakam biçimi dile bağlı değildir, menşei ipucu sözlükten gelir). Değer değil yer tutucudur. */
+const GTIP_ORNEGI = '8414.59'
+const BARKOD_ORNEGI = '8690000000000'
+
 /** Genel sekmesi kart içi dikey akış (şablon: kart içi `gap: var(--bosluk-16)`). */
 const kartAkisi = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', minWidth: 0 } as const
 
@@ -267,10 +271,11 @@ export function GenelFormu(p: GenelFormuProps) {
               (`flex: 1 1 220px`, alt boşluk 12). 1604'te not iki kutunun altına sarılır (x=539), 1366'da Faturalama ikinci satıra düşer ve not yanında durur. */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8) var(--bosluk-20)', alignItems: 'flex-end' }}>
             <div style={{ flex: '0 1 var(--ayar-kontrol)', minWidth: 0, maxWidth: '100%' }}>
-              <KapaliAlan ad={M('pk.tip')} metin={metin} ek={p.olcumEk?.alanlar.tip} />
+              {/* Yeni ürün (şablon ölçümü): Ürün tipi "Mamul", Faturalama "Teslim edilen miktar" ÖNDEN seçili gelir. Bu iki değer yazma yolu olmadığından kaydedilen değere girmez; kayıtlı üründe değer uydurulmaz (okuma yok). */}
+              <KapaliAlan ad={M('pk.tip')} metin={metin} ek={p.olcumEk?.alanlar.tip} deger={yeni ? M('pk.tip-mamul') : ''} />
             </div>
             <div style={{ flex: '0 1 var(--ayar-kontrol)', minWidth: 0, maxWidth: '100%' }}>
-              <KapaliAlan ad={M('pk.fat-pol')} metin={metin} ek={p.olcumEk?.alanlar['fat-pol']} yardim={M('yd.fat-pol')} />
+              <KapaliAlan ad={M('pk.fat-pol')} metin={metin} ek={p.olcumEk?.alanlar['fat-pol']} yardim={M('yd.fat-pol')} deger={yeni ? M('pk.fat-pol-teslim') : ''} />
             </div>
             <p style={{ margin: 0, flex: '1 1 calc(var(--kolon-kutu) + var(--bosluk-48) + var(--bosluk-12))', paddingBottom: 'var(--bosluk-12)', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M('pk.tip-not')}</p>
           </div>
@@ -281,17 +286,17 @@ export function GenelFormu(p: GenelFormuProps) {
         <Card>
           <div style={genelLojistik}>
             {[
-              { ad: M('pk.lj-birim'), ek: p.olcumEk?.alanlar['lj-birim'] },
-              { ad: M('pk.lj-gtip'), ek: p.olcumEk?.alanlar['lj-gtip'], yardim: M('yd.gtip') },
-              { ad: M('pk.lj-mensei'), ek: p.olcumEk?.alanlar['lj-mensei'], yardim: M('yd.mensei') },
+              { ad: M('pk.lj-birim'), ek: p.olcumEk?.alanlar['lj-birim'], deger: yeni ? M('pk.b-adet') : '' },
+              { ad: M('pk.lj-gtip'), ek: p.olcumEk?.alanlar['lj-gtip'], yardim: M('yd.gtip'), yerTutucu: GTIP_ORNEGI },
+              { ad: M('pk.lj-mensei'), ek: p.olcumEk?.alanlar['lj-mensei'], yardim: M('yd.mensei'), yerTutucu: M('pk.lj-mensei-ipucu') },
               { ad: M('pk.lj-agirlik'), birim: M('pk.b-kg'), ek: p.olcumEk?.alanlar['lj-agirlik'] },
               { ad: M('pk.lj-en'), birim: M('ds.birim-cap'), ek: p.olcumEk?.alanlar['lj-en'] },
               { ad: M('pk.lj-boy'), birim: M('ds.birim-cap'), ek: p.olcumEk?.alanlar['lj-boy'] },
               { ad: M('pk.lj-yukseklik'), birim: M('ds.birim-cap'), ek: p.olcumEk?.alanlar['lj-yukseklik'] },
               { ad: M('pk.lj-koli'), birim: M('pk.b-adet'), ek: p.olcumEk?.alanlar['lj-koli'] },
-              { ad: M('lc.barkod'), ek: p.olcumEk?.alanlar.barkod, yardim: M('yd.barkod') },
+              { ad: M('lc.barkod'), ek: p.olcumEk?.alanlar.barkod, yardim: M('yd.barkod'), yerTutucu: BARKOD_ORNEGI },
             ].map((a) => (
-              <KapaliAlan key={a.ad} ad={a.ad} metin={metin} birim={a.birim} ek={a.ek} yardim={a.yardim} />
+              <KapaliAlan key={a.ad} ad={a.ad} metin={metin} birim={a.birim} ek={a.ek} yardim={a.yardim} deger={a.deger} yerTutucu={a.yerTutucu} />
             ))}
           </div>
         </Card>

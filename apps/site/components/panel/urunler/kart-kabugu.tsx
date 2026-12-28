@@ -148,19 +148,26 @@ const PASIF_STIL: CSSProperties = { opacity: 0.45, cursor: 'not-allowed' }
 /** Komut şeridi toplam yüksekliği (liste O-55: 28 grup sekmeleri + 40 komut satırı + 0,8 çizgi payı; jeton karşılığı yok). */
 const SERIT_YUKSEKLIK = '68.8px'
 
+/**
+ * Yeni ürünün komut satırı (şablon ölçümü, 1366): başlık bloğunun 12 altında başlar (üst dolgu 4 + 12) ve altında tam genişlikte ince çizgi vardır (satır ile çizgi arası 2); kayıtlı üründe çizgi yoktur (liste O-55).
+ * Sekme şeridi ve kart bu yüzden yeni üründe 15 px aşağıdadır.
+ */
+const YENI_SERIT: CSSProperties = { padding: 'var(--bosluk-16) 0 var(--bosluk-2)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }
+
 /** Komut şeridi grup sekmeleri (liste O-57/O-58; X7-1): "Paylaş" açılışta seçilidir, "Düzenle" arkadadır. */
 type KomutGrubu = 'duzenle' | 'paylas'
 const GRUP_ANAHTARI: Readonly<Record<KomutGrubu, string>> = { duzenle: 'pn.rc3-duzenle', paylas: 'pn.rc3-gonder' }
 
-function EylemSimgesi({ tur }: { tur: 'tik' | 'kare' | 'belge' }) {
+function EylemSimgesi({ tur }: { tur: 'tik' | 'kare' | 'indir' }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
       {tur === 'tik' ? (
         <path d="M3 8.5l3.2 3.2L13 4.8" />
-      ) : tur === 'belge' ? (
+      ) : tur === 'indir' ? (
+        // Şablon ölçümü: Föyden doldur simgesi indirme okudur (aşağı ok + tepsi).
         <>
-          <path d="M4 1.8h5.2L12.5 5v9.2H4z" />
-          <path d="M9 1.8V5.2h3.5M6 8.5h4.5M6 11h4.5" />
+          <path d="M8 2.2v7.6M4.8 6.8L8 10l3.2-3.2" />
+          <path d="M2.8 13.2h10.4" />
         </>
       ) : (
         <>
@@ -432,7 +439,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
   )
 
   // Masaüstü eylem satırı (şablon `PanelUrun.dc.html` ölçümü: 32 yüksek, 13/500, ince kenar, şeffaf zemin; Kaydet pasifken ✓ simgeli, değişiklik varken dolu).
-  const kaydetKilitli = kilit || (yeni ? !seriVar : !kirli)
+  // Şablon: yeni üründe de Kaydet değişiklik yokken PASİFTİR (✓ simgeli, gri); ilk girdiyle dolu olur. Seri listesi okunamadıysa ya da boşsa yeni ürün hiç kaydedilemez.
+  const kaydetKilitli = kilit || !kirli || (yeni && !seriVar)
   const kaydetGenis = (
     <button type="button" onClick={() => void kaydet()} disabled={kaydetKilitli} style={kaydetKilitli ? { ...EYLEM_STIL, ...PASIF_STIL } : { ...EYLEM_STIL, background: 'hsl(var(--eylem-ana, var(--action-terracotta-deep)))', border: 'var(--cizgi-ince) solid hsl(var(--eylem-ana, var(--action-terracotta-deep)))', color: 'hsl(var(--text-on-dark))' }}>
       {kaydetKilitli ? <EylemSimgesi tur="tik" /> : null}
@@ -455,8 +463,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
     </button>
   )
   const eylemGenis = (e: (typeof p.eylemler)[number]): ReactNode => {
-    // Liste O-67: Föyden doldur simgeli, Sitede gör yalnız yazı (X7-2), Stok hareketi ekle simgeli.
-    const simge = e === 'stok-hareket' ? <EylemSimgesi tur="kare" /> : e === 'foyden' ? <EylemSimgesi tur="belge" /> : null
+    // Liste O-67: Föyden doldur simgeli (indirme oku, şablon ölçümü), Sitede gör yalnız yazı (X7-2), Stok hareketi ekle simgeli.
+    const simge = e === 'stok-hareket' ? <EylemSimgesi tur="kare" /> : e === 'foyden' ? <EylemSimgesi tur="indir" /> : null
     return e === 'sitede-gor' && typeof p.sitedeGor === 'string' ? (
       <a key={e} href={p.sitedeGor} target="_blank" rel="noopener noreferrer" style={EYLEM_STIL}>
         {M(EYLEM_ANAHTARI[e])}
@@ -526,6 +534,12 @@ function KartKabuguGovdesi(p: GovdeProps) {
             <li key={`${i}-${o.ad}`} aria-current={o.href === undefined ? 'page' : undefined} style={gorunur ? undefined : GIZLI}>
               {/* Liste O-46/O-47: seri adı (20/700, köşe 4) ile ürün adı arasında yalnız 6 px boşluk vardır; ayırıcı "/" çizilmez. */}
               {o.href === undefined ? o.ad : <Link href={o.href} style={{ color: 'hsl(var(--text-strong))', textDecoration: 'none', borderRadius: 'var(--radius-kucuk)' }}>{o.ad}</Link>}
+              {/* Yeni ürün (şablon PanelShell `h.ad + ' /'`, müdür ölçümü): "Ürünler /" eğik çizgili kırıntı, ardından başlık; ayraç süstür, bağlantının adına girmez. */}
+              {gorunur && yeni ? (
+                <span aria-hidden="true" data-kirinti-ayrac="">
+                  {' /'}
+                </span>
+              ) : null}
             </li>
           )
         })}
@@ -556,7 +570,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
         data-kart-duzen=""
         style={{
           display: 'grid',
-          gridTemplateColumns: yanSutun ? `minmax(0, 1fr) ${!dar && sagDar ? 'var(--hedef-min)' : 'var(--sutun-yan, 280px)'}` : 'minmax(0, 1fr)',
+          // Sağ bilgi sütunu YALNIZ kayıtlı üründe çizilir: yeni üründe 280 + 24 px boş sütun ayrılmaz, içerik kartı tam genişlikte durur (şablon ölçümü: yeni ürün, 1604/1366/1351).
+          gridTemplateColumns: yanSutun && !yeni ? `minmax(0, 1fr) ${!dar && sagDar ? 'var(--hedef-min)' : 'var(--sutun-yan, 280px)'}` : 'minmax(0, 1fr)',
           gap: 'var(--bosluk-12) var(--bosluk-24)',
           alignItems: 'start',
           minWidth: 0,
@@ -585,7 +600,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
                   {rozetEl}
                 </div>
                 {/* Müdür ölçümü (yeni ürün, 1604): açıklama prototipte 436 px genişlikte iki satırdır; 436 = 480 − 40 − 4 (jeton karşılığı yok). */}
-                <p data-kart-alt="" style={{ gridColumn: seriKonum === null ? 1 : 2, gridRow: 2, margin: 'var(--bosluk-4) 0 0', maxWidth: 'calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{p.alt}</p>
+                {/* Yeni ürün (şablon PanelShell alt yazısı: `maxWidth: 68ch`): açıklama kırıntı sütununa girintilenmez, sol kenara yaslı ve iki sütunu birden kaplar. Kayıtlı üründe önceki ölçü kalır. */}
+                <p data-kart-alt="" style={{ gridColumn: yeni ? '1 / -1' : seriKonum === null ? 1 : 2, gridRow: 2, margin: 'var(--bosluk-4) 0 0', maxWidth: yeni ? '68ch' : 'calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{p.alt}</p>
               </div>
               {komsuEl}
             </>
@@ -597,7 +613,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
             {durumSatiri}
           </div>
         ) : (
-          <div data-kart-eylemler="" data-kart-grup={gruplu ? grup : undefined} style={gruplu ? { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexDirection: 'column', height: SERIT_YUKSEKLIK, minWidth: 0 } : { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-4) 0 0' }}>
+          <div data-kart-eylemler="" data-kart-grup={gruplu ? grup : undefined} style={gruplu ? { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexDirection: 'column', height: SERIT_YUKSEKLIK, minWidth: 0 } : { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', ...(yeni ? YENI_SERIT : { padding: 'var(--bosluk-4) 0 0' }) }}>
             {/* K5: sayfada tek dolu düğme, sayfanın işini bitiren eylem = Kaydet. Kayıtlı kendi ürününde iki grup sekmesi (K-8 kusur sayılmaz, siteye taşınır): Paylaş (Kaydet, Föyden doldur) açılışta, Düzenle (Sitede gör, Stok hareketi ekle) arkada. */}
             {gruplu ? (
               <>
@@ -673,7 +689,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
             >
               {p.stok}
               {/* Sekme şeridi içerik sütunundadır (şablon `data-urun-sekme`, sağ kutunun solunda), tüm sayfa genişliğinde değil. Sığmayan sekmeler "Diğer" menüsüne düşer. */}
-              <div ref={sekmeKap} data-kaydir="" data-urun-sekme="" style={{ flex: 'none', display: 'flex', minWidth: 0, maxWidth: '100%', overflowX: 'auto', scrollbarWidth: 'none' }}>
+              {/* Sekme şeridinin alt çizgisi kartın TAM genişliğindedir (şablon ölçümü): sekme satırı içerik kadar geniş olduğundan çizgi kabın alt kenarına arka plan olarak çekilir; sekme satırının kendi çizgisi aynı satırı boyar. */}
+              <div ref={sekmeKap} data-kaydir="" data-urun-sekme="" style={{ flex: 'none', display: 'flex', minWidth: 0, maxWidth: '100%', overflowX: 'auto', scrollbarWidth: 'none', backgroundImage: 'linear-gradient(hsl(var(--border-hairline)), hsl(var(--border-hairline)))', backgroundSize: '100% var(--cizgi-ince)', backgroundPosition: 'bottom', backgroundRepeat: 'no-repeat' }}>
                 <Segmented
                   key={sekmeOlcusu}
                   tur="sekme"

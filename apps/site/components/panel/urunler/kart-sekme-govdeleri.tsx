@@ -113,7 +113,10 @@ export function GorselSekmesi({ metin, gorsel = { durum: 'bos' }, ad = '', merke
             <KapaliKume metin={metin}>
               <FileField baslik={M(metin, 'pk.gorsel-ekle')} dugme={M(metin, 'pk.gorsel-dugme')} aciklama={M(metin, 'pu.ek-foto-ac')} />
             </KapaliKume>
-            {gorseller.length === 0 ? null : (
+            {gorseller.length === 0 ? (
+              // Şablon: boş `<ol>` her zaman çizilir ve kart akışına 12 px aralık katar (Belgeler başlığı yeni üründe bu kadar aşağıdadır); boş liste yalnız yer tutar, ekran okuyucudan gizli.
+              <ol data-gorsel-bos="" aria-hidden="true" style={{ listStyle: 'none', margin: 0, padding: 0 }} />
+            ) : (
               <ol data-gorsel-liste="" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column' }}>
                 {gorseller.map((g, i) => (
                   <OrderRow key={`${i}-${g.adres}`} no={i + 1}>
@@ -144,6 +147,8 @@ export function GorselSekmesi({ metin, gorsel = { durum: 'bos' }, ad = '', merke
             <KapaliKume metin={metin}>
               <FileField baslik={M(metin, 'pk.belge-ekle')} dugme={M(metin, 'pk.belge-dugme')} aciklama={M(metin, 'pk.belge-not')} />
             </KapaliKume>
+            {/* Şablon: belge satırı kabı (boş `div`) her zaman çizilir ve 12 px aralık katar; belge okuma yolu olmadığından satır yok. */}
+            <div data-belge-bos="" aria-hidden="true" />
           </div>
         </Card>
       </section>
