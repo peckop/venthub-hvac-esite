@@ -36,6 +36,7 @@ export function UrunIliskileriGovdesi({ supabase, lang, arama, taban = PANEL_KOK
     <ListeSayfasi
       depoKapsami={null}
       telefonUst="geri"
+      telefonBaslikAraligi="dar"
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={metin['pn.k-iliski'] ?? ''}
       alt={metin['pi.alt']}
