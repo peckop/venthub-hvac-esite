@@ -114,6 +114,8 @@ export interface DataTableProps {
   onSatir?: (id: string) => void;
   /** Numara (ilk) hücresine basınca satırın "⋯" menüsünü (`eylemler(id)`) açar; verilirse ilk hücre `onSatir` yerine menüyü açar (Satış isteği, TSR-263). Menü ⋯ düğmesi, sağ tık ve uzun basmayla aynıdır. */
   ilkHucreMenusu?: boolean;
+  /** Numara hücresi menüsünün kendi maddeleri (prototipte satır ⋯ menüsünden ayrı: belge.js noMenuOgeler); verilmezse satır menüsü (`eylemler`) açılır. */
+  ilkHucreEylemler?: (id: string) => ReturnType<NonNullable<DataTableProps['eylemler']>>;
   /** Satıra tek tık (bağlantı ve kutucuk dışı): sağdan hızlı bakış açar (RecordPeek). */
   onBak?: (id: string) => void;
   /** Hızlı bakışta açık satır (vurgulu). */
@@ -164,7 +166,7 @@ const BAGLANTI_YARIM_ALAN = 'max(0px, calc((var(--hedef-min) - 1lh) / 2))';
  * kart `height:100% + space-between` olduğu için içindeki satırlar da 60 px açılır. Prototipte satır yüksekliği içeriğindir. Yol yalnız satırı `panoKart` taşıyan listede (Teklifler) çizilir; üretilmiş CSS elle düzenlenmediği için satır yüksekliği burada satır içi verilir. */
 const KART_IZGARA_SATIRI: React.CSSProperties = { gridAutoRows: 'auto' };
 const BAGLANTI_BASMA_ALANI: React.CSSProperties ={ paddingBlock: BAGLANTI_YARIM_ALAN, marginBlock: `calc(-1 * ${BAGLANTI_YARIM_ALAN})` };
-export function DataTable({ onKapaliSirala, aramaVurgu, grupla, doldur = false, solPanel: solPanelHam, sagPanel, ust, kip, pano, kart, toplam, sutunDisarda = false, icerikGore = false, sayfaBoyutu = 50, sik, bosEylem, sutunlar: sutunTum = [], sutunAnahtar, satirlar = [], secili, onSecili, toplu = [], tumunuSec, siralama, onSirala, onSatir, ilkHucreMenusu, onBak, bakilan, eylemler, bos, etiket, mobil = false, metin, dil = 'TR', style }: DataTableProps) {
+export function DataTable({ onKapaliSirala, aramaVurgu, grupla, doldur = false, solPanel: solPanelHam, sagPanel, ust, kip, pano, kart, toplam, sutunDisarda = false, icerikGore = false, sayfaBoyutu = 50, sik, bosEylem, sutunlar: sutunTum = [], sutunAnahtar, satirlar = [], secili, onSecili, toplu = [], tumunuSec, siralama, onSirala, onSatir, ilkHucreMenusu, ilkHucreEylemler,onBak, bakilan, eylemler, bos, etiket, mobil = false, metin, dil = 'TR', style }: DataTableProps) {
   const M = (k: string, v?: Record<string, string | number>) => { let x = metin && metin[k]; if (x == null) return (metin && Object.keys(metin).length ? '\u27E6' + k + '\u27E7' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const z in v) x = String(x).split('{' + z + '}').join(v[z] as string); return x; };
   const [grpK, setGrpK] = React.useState(() => new Set<string>()), alanR = React.useRef<HTMLDivElement>(null), alanH = useKalanYukseklik(alanR, 160) /* 11-30 d-8: grupla (kapalı gruplar) · doldur (görünür alanın kalanı) */;
   /* ALT-476: çizecek bloğu olmayan süzgeç sütunu (FilterRail null çizer) ızgarada boş bir sütun bırakıyordu; tablo 172 px'lik boş sütuna sıkışıyordu. Boşsa sol panel verilmemiş sayılır. */
@@ -228,7 +230,7 @@ export function DataTable({ onKapaliSirala, aramaVurgu, grupla, doldur = false, 
       </div></div>; };
   /* 11-26 TASARIM GT5: seçim kutusunun adı satırın adı ("TK20260004 seç"); ilk sütunun ana yazısı */
   const satirAd = (r: DataTableSatir) => { const h0 = (r && r.hucreler && sutunlar[0] ? r.hucreler[sutunlar[0].id] : null) as HucreGevsek, t0 = h0 && typeof h0 === 'object' ? h0.ana : h0; return t0 ? M('dt.satir-sec-ad', { a: String(t0) }) : M('dt.satir-sec'); };
-  const menAc = (id: string, x: number, y: number) => { const L = eylemler ? eylemler(id) : []; if (L && L.length) setMen({ id, L, x, y }); };
+  const menAc = (id: string, x: number, y: number, liste?: EylemListe) => { const L = liste || (eylemler ? eylemler(id) : []); if (L && L.length) setMen({ id, L, x, y }); };
   const sagTik: (id: string) => React.MouseEventHandler<HTMLElement> | undefined = eylemler ? (id: string) => (e: React.MouseEvent) => { e.preventDefault(); menAc(id, e.clientX, e.clientY); } : () => undefined;
   /* f-49 KIRIK-1: satıra çift tık → onSatir (tam sayfa; ilk hücre bağlantısı ve Enter ile aynı). Tek tık hızlı bakış yerinde. Liste ve tablo kipi tek yerden. */
   /* f-52 KIRIK-1b: tek tık hızlı bakışı çift tık süresi kadar bekletir; hızlı bakış hemen açılınca kartı örtüyor, ikinci tık karta ulaşmıyordu. Çift tık bekleyeni iptal eder, formu açar. Tablo ve kart aynı işlev. */
@@ -261,7 +263,7 @@ export function DataTable({ onKapaliSirala, aramaVurgu, grupla, doldur = false, 
     return <span style={{ fontWeight: ana ? 600 : 400 }}>{V(typeof h === 'number' ? String(h) : h)}</span>;
   };
   /* onSatir: ilk hücre satırı açan bağlantı (ürün sayfası gibi). */
-  const hucre = (h: HucreGevsek, ana?: boolean, id?: string): React.ReactNode => (ana && (onSatir || ilkHucreMenusu) && id != null && !(h && typeof h === 'object' && h.baglanti) ? <button data-ds-ozel="ozel" type="button" aria-haspopup={ilkHucreMenusu ? 'menu' : undefined} onClick={(e) => { if (ilkHucreMenusu) { const r0 = e.currentTarget.getBoundingClientRect(); menAc(id, r0.left, r0.bottom + 4); } else onSatir?.(id); }} style={{ all: 'unset', boxSizing: 'border-box', display: 'flex', width: '100%' /* f-96 denetçi: düğme alt satır genişliğine sığıp ana yazıyı erken kesiyordu */, minHeight: 'var(--hedef-min)', minWidth: 'var(--hedef-min)' /* 11-08 denetim: kısa ad (Depo) basma alanı 36 px altıydı */, alignItems: 'center', maxWidth: '100%', overflow: 'hidden', cursor: 'pointer', color: 'hsl(var(--primary-navy))', whiteSpace: 'nowrap' /* 11-06: alt satır (tarih) altı çizili görünmesin, ana yazı bölünmesin */ }}>{hucre0(h, ana)}</button> : hucre0(h, ana));
+  const hucre = (h: HucreGevsek, ana?: boolean, id?: string): React.ReactNode => (ana && (onSatir || ilkHucreMenusu) && id != null && !(h && typeof h === 'object' && h.baglanti) ? <button data-ds-ozel="ozel" type="button" aria-haspopup={ilkHucreMenusu ? 'menu' : undefined} onClick={(e) => { if (ilkHucreMenusu) { const r0 = e.currentTarget.getBoundingClientRect(); menAc(id, r0.left, r0.bottom + 4, ilkHucreEylemler ? ilkHucreEylemler(id) : undefined); } else onSatir?.(id); }} style={{ all: 'unset', boxSizing: 'border-box', display: 'flex', width: '100%' /* f-96 denetçi: düğme alt satır genişliğine sığıp ana yazıyı erken kesiyordu */, minHeight: 'var(--hedef-min)', minWidth: 'var(--hedef-min)' /* 11-08 denetim: kısa ad (Depo) basma alanı 36 px altıydı */, alignItems: 'center', maxWidth: '100%', overflow: 'hidden', cursor: 'pointer', color: 'hsl(var(--primary-navy))', whiteSpace: 'nowrap' /* 11-06: alt satır (tarih) altı çizili görünmesin, ana yazı bölünmesin */ }}>{hucre0(h, ana)}</button> : hucre0(h, ana));
   /* 11-27 TSR-54 kayıt defteri: toplu işlem tablonun araç çubuğunda her zaman; seçim yokken düğmeler pasif ve "Seçili kayıt yok" (seçim gelince çubuk belirip tabloyu oynatmaz). Panel masaüstü; telefonda seçimle belirir (yer dar). */
   /* 11-29 Recep onayı (0. liste 3, surec/ds-karar-2026-11-29-teklif-oneri-onay.md): toplu iş çubuğu yalnız seçimde çıkar, başlık satırının üstüne biner (tablo zıplamaz). Hep görünür kip kapandı. */
   const topluHep = false;

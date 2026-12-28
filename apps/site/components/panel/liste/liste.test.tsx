@@ -422,6 +422,15 @@ describe('üst satır, görünüm anahtarı ve durum şeridi (URN-392)', () => {
     expect(screen.queryByRole('menuitem', { name: /Aç id0/ })).toBeNull()
   })
 
+  it('numaraEylemleri: numara menüsü kendi maddeleriyle açılır, satır ⋯ menüsü ayrı kalır', () => {
+    const eylemler = (k: Satir) => [{ ad: `Satır ${k.id}`, onClick: () => undefined }]
+    const numara = (k: Satir) => [{ ad: `Numara ${k.id}`, onClick: () => undefined }]
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" satirEylemleri={eylemler} numaraEylemleri={numara} onSatir={vi.fn()} numaraMenusu />)
+    fireEvent.click(within(screen.getByRole('table')).getAllByRole('button', { name: /Kayıt/ })[0] as HTMLElement)
+    expect(screen.getByRole('menuitem', { name: /Numara id0/ })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: /Satır id0/ })).toBeNull()
+  })
+
   it('Ek görünümler Tablo · Kart ile aynı hapta çizilir; kapalı ek görünüm seçilemez, açık olan govdeYerine ile gövdeyi değiştirir', () => {
     render(
       <SunucuListe

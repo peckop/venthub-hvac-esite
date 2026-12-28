@@ -341,7 +341,15 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           onKapaliSirala={p.onKapaliSirala}
           onBak={onBak}
           onSatir={onSatir}
-          ilkHucreMenusu={p.numaraMenusu === true && p.satirEylemleri !== undefined && kapat.menu === undefined}
+          ilkHucreMenusu={p.numaraMenusu === true && (p.satirEylemleri !== undefined || p.numaraEylemleri !== undefined) && kapat.menu === undefined}
+          ilkHucreEylemler={
+            p.numaraEylemleri === undefined
+              ? undefined
+              : (id) => {
+                  const k = kayitBul(id)
+                  return k === undefined ? [] : (p.numaraEylemleri?.(k) ?? []).map(({ bakisAc, ...e }) => (bakisAc === true && bakisAcik ? { ...e, onClick: () => setBakilan(id) } : e))
+                }
+          }
           bakilan={bakilan}
           eylemler={
             p.satirEylemleri === undefined || kapat.menu !== undefined
