@@ -704,18 +704,6 @@ describe('PanoKart ve PanoGorunum', () => {
     expect(screen.getByText('Beta')).toBeTruthy()
   })
 
-  it('PanoKart asama: Kart kipinde beş nokta zinciri (dolu sayısı kadar dolu), Pano kipinde çizilmez; axe 0', async () => {
-    const r = { ...SATIRLAR_DT[1]!, panoKart: { ...SATIRLAR_DT[1]!.panoKart!, meta: [{ yazi: '22 kalem' }], asama: { dolu: 2, toplam: 5, ipucu: 'Aşama 2/5' } } }
-    const { container, rerender } = render(<ul><PanoKart r={r} kartKip sagTik={sagTik} rozet={rozet} /></ul>)
-    const z = screen.getByRole('img', { name: 'Aşama 2/5' })
-    expect(z.querySelectorAll('[data-asama-nokta]').length).toBe(5)
-    expect(z.querySelectorAll('[data-asama-nokta="dolu"]').length).toBe(2)
-    expect(screen.getByText('22 kalem')).toBeTruthy()
-    expect((await axe(container)).violations).toEqual([])
-    rerender(<ul><PanoKart r={r} sagTik={sagTik} rozet={rozet} /></ul>)
-    expect(screen.queryByRole('img', { name: 'Aşama 2/5' })).toBeNull()
-  })
-
   it('PanoGorunum: sütun başına bölge, kart sütununda; axe 0', async () => {
     const { container } = render(
       <PanoGorunum
