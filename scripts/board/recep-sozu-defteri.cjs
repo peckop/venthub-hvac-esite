@@ -149,6 +149,8 @@ function kullaniciSesliKismi(m) {
   let e
   SESLI_ETIKET_HER_YER.lastIndex = 0
   while ((e = SESLI_ETIKET_HER_YER.exec(metin)) !== null) {
+    // ARC-420: etiket yalniz SATIR BASINDA konusmaci sayilir; cumle ortasinda gecen etiket onceki bolumun metni kalir (karar tasimaz, geri alma kaybolmaz)
+    if (!/(?:^|\n)[ \t]*$/.test(metin.slice(0, e.index))) continue
     parcalar.push({ kim, govde: metin.slice(son, e.index), satirBasi: /(?:^|\n)[ \t]*$/.test(metin.slice(0, e.index)) })
     kim = e[1].toLowerCase()
     son = e.index + e[0].length
