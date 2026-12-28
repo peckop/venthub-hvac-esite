@@ -175,9 +175,7 @@ export const trEk = {
   'hak.sayilar-b': 'Sitede neler var',
   'hak.iletisim-on': 'Hangi ürünün uygun olduğundan emin değilseniz ',
   'hak.iletisim-bag': 'bize yazın',
-  // Müşteri teklif onay ekranı (STS-52, TSR-200): prototipte karşılığı olmayan üç metin. Gönderim kapalıyken kabul, istek, ret ve dosya düğmeleri bunu söyler (`geriarama.kapali` ile aynı cümle; yüzey öneki ayrıdır).
-  'teklifOnay.satis-sorumlusu': 'Satış sorumlusu',
-  'teklifOnay.kalem-1': '1 kalem',
+  // Müşteri teklif onay ekranı (STS-52, TSR-200): prototipte karşılığı olmayan metinler (v3'te kalem tablosu ve sorumlu kutusu belgenin içindedir, TO3-9). Gönderim kapalıyken kabul, istek, ret ve dosya düğmeleri bunu söyler (`geriarama.kapali` ile aynı cümle; yüzey öneki ayrıdır).
   'teklifOnay.gonderim-kapali': 'Gönderim henüz açık değil',
   // Kabul kanıtı (STS-61): kayıtlı tutar KDV HARİÇ toplamdır; sürüm uyuşmazlığı ve satıcı teyidi bekleyen kabul.
   'teklifOnay.surum-degisti': 'Teklif siz incelerken güncellendi. Güncel KDV hariç toplam: {tutar}. Lütfen sayfayı yenileyip yeniden inceleyin.',
@@ -506,8 +504,6 @@ export const enEk = {
   'hak.sayilar-b': 'What is on the site',
   'hak.iletisim-on': 'If you are not sure which product suits you, ',
   'hak.iletisim-bag': 'write to us',
-  'teklifOnay.satis-sorumlusu': 'Sales representative',
-  'teklifOnay.kalem-1': '1 item',
   'teklifOnay.gonderim-kapali': 'Sending is not open yet',
   'teklifOnay.surum-degisti': 'The quotation was updated while you were reviewing it. Current total excluding VAT: {tutar}. Please refresh the page and review it again.',
   'teklifOnay.kabul-beklemede': 'Your approval has been received. The amount needs seller confirmation; the quotation is not treated as accepted until then, and we will notify you by email.',

@@ -11,11 +11,15 @@ import type { SecimKaydiVerisi } from '@/components/ds/product/SecimKaydi'
 import { secimBaglamiSemasi } from '@/lib/teklif/secim-baglami'
 import { UYARI_ESIGI_GUN, kalanGun, type TeklifParaBirimi } from './bicim'
 
-export { UYARI_ESIGI_GUN, bugunIso, iskontoYaz, kalanGun, miktarYaz, ozetParaYaz, paraYaz, tarihYaz } from './bicim'
+export { UYARI_ESIGI_GUN, bugunIso, kalanGun, paraYaz, tarihYaz } from './bicim'
 export type { TeklifParaBirimi } from './bicim'
 
-/** Belge durumları: prototipteki `bl.d-*` sözlük anahtarlarının kümesi (TO-18). */
-export const TEKLIF_DURUMLARI = ['taslak', 'onay_bekliyor', 'gonderildi', 'kabul', 'siparise_dondu', 'kayip', 'suresi_doldu', 'eski_surum'] as const
+/**
+ * Belge durumları: prototipteki `bl.d-*` sözlük anahtarlarının kümesi (TO3-18). `kismi_siparis`, `is_emrine_dondu` ve `iptal` prototipte
+ * müşteri sayfasına gelebilir (TO3-18, matris KSP / İES / İPT): kabul kutusu DEĞİL, kapalı kutu çıkarırlar (`kararDurumu.kabul` yalnız
+ * `kabul` ve `siparise_dondu`). Durum geçişlerinin kaynağı `src/lib/quotes/quoteStatusMachine.ts`'tir; bu liste yalnız müşteri yüzünün okuyabildiği kümedir.
+ */
+export const TEKLIF_DURUMLARI = ['taslak', 'onay_bekliyor', 'gonderildi', 'kabul', 'kismi_siparis', 'siparise_dondu', 'is_emrine_dondu', 'kayip', 'iptal', 'suresi_doldu', 'eski_surum'] as const
 export type TeklifDurumu = (typeof TEKLIF_DURUMLARI)[number]
 
 /** Koşul satırları ve sırası (TO-7): yalnız doldurulanlar çizilir. */
@@ -62,6 +66,25 @@ export interface TeklifOnayIletisimi {
   whatsapp: string | null
 }
 
+/** Ödeme planı satırı (TO3-21): ad, tarih (yoksa null) ve tutar (teklif para biriminde). */
+export interface TeklifOnayOdemeSatiri {
+  ad: string
+  tarih: string | null
+  tutar: number
+}
+
+/** Müşteriye açık ek dosyası (TO3-22): yalnız ad; dosyalar satıcıdan ayrıca iletilir (`mo.ek-not`). */
+export interface TeklifOnayEki {
+  ad: string
+}
+
+/** Mesaj geçmişi satırı (TO3-23): kim yazdı, tarih ve metin. */
+export interface TeklifOnayMesaji {
+  yon: 'satici' | 'musteri'
+  tarih: string | null
+  metin: string
+}
+
 export interface TeklifOnayGorunumu {
   /** Teklif numarası (örn. `TK-2026-0001`); `bl.tur-teklif` ile "Teklif · {no}" olur. */
   no: string
@@ -91,6 +114,17 @@ export interface TeklifOnayGorunumu {
   iletisim: TeklifOnayIletisimi | null
   /** Yüklenmiş imzalı dosyanın adı (TO-23). */
   imzaliDosyaAdi: string | null
+  /**
+   * Teklifin belge dili (S-7, TO3-30): prototipte sayfa dili teklifin `belgeDil`'inden gelir ve rota dilini EZER; verilirse sayfa metni,
+   * belge ve kök etiketin `lang` değeri buna uyar. Yoksa rota dili geçerlidir.
+   */
+  belgeDil?: 'tr' | 'en' | null | undefined
+  /** Ödeme planı (S-1): yoksa ya da boşsa kart ÇİZİLMEZ (prototip `planVar`). */
+  odemePlani?: readonly TeklifOnayOdemeSatiri[] | null | undefined
+  /** Müşteriye açık ekler (S-1): yoksa ya da boşsa kart ÇİZİLMEZ (prototip `ekVar`). */
+  ekler?: readonly TeklifOnayEki[] | null | undefined
+  /** Mesaj geçmişi (TO3-23); yoksa liste boştur, kart yine çizilir. */
+  mesajlar?: readonly TeklifOnayMesaji[] | null | undefined
 }
 
 export interface KararDurumu {

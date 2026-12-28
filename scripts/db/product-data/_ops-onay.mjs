@@ -234,16 +234,16 @@ export function asistanSesliniAt(ham, defterMi = false) {
     m = out + m.slice(i)
   }
   if (defterMi && KONUSMACI_AYRACI.test(m)) {
+    // Yalnız asistan ETİKETLİ satırın kendisi atılır (tek satır); etiketsiz devam satırı insan metni sayılır, şüphede onay düşer (ARC-463 sıkılaştırma:
+    // asistan satırından sonra boş satırsız gelen "803 hayır" gizlenip geri alma kaçıyordu). Asistan cümlesi birden çok satıra yayılırsa devamı insan sayılır.
     const tut = []
-    let asistan = false
     let belirsiz = false
     for (const x of m.trimStart().split(SATIR_SONU)) {
-      if (KONUSMACI_AYRACI.test(x)) {
-        asistan = x.trimStart().startsWith(ASISTAN_AYRACI)
-        if (asistan && AYRAC_IZI.test(x.slice(x.indexOf(ASISTAN_AYRACI) + ASISTAN_AYRACI.length))) belirsiz = true
-      } else if (asistan && x.trim() === '') asistan = false // boş satır asistan bölümünü bitirir: sonrası etiketsiz insan yazısı olabilir
-      else if (asistan && AYRAC_IZI.test(x)) belirsiz = true
-      if (!asistan) tut.push(x)
+      if (KONUSMACI_AYRACI.test(x) && x.trimStart().startsWith(ASISTAN_AYRACI)) {
+        if (AYRAC_IZI.test(x.slice(x.indexOf(ASISTAN_AYRACI) + ASISTAN_AYRACI.length))) belirsiz = true
+        else continue
+      }
+      tut.push(x)
     }
     if (!belirsiz) m = tut.join('\n')
   }
@@ -253,7 +253,7 @@ export function asistanSesliniAt(ham, defterMi = false) {
 /** Saf: bu YAZILI metin yalnız `isNo` için olumlu bir karar mı? Sesli işareti, soru dışı olumsuzluk ve başka numara reddedilir. */
 export function yaziliOnayMetni(hamMetin, isNo) {
   const ham = String(hamMetin || '')
-  if (ham.length > 20_000 || SESLI_IZ.test(ham)) return false
+  if (ham.length > 20_000 || SESLI_IZ.test(ham) || SESLI_IZ.test(ham.replace(/\s+/g, ' '))) return false
   const m = sistemBloklariniAt(ham).replace(/\s+/g, ' ').trim()
   const kucuk = katla(m) // olumsuzluk ve karar AYNI katlanmış metinde aranır (DEĞİL, İPTAL, DEGIL büyük harfle de yakalanır)
   if (!m || m.length > 600 || m.includes('?') || OLUMSUZ.test(kucuk)) return false // soru ("803 evet mi?") onay değildir
@@ -397,6 +397,41 @@ export function insanGirdisi(o) {
   return null
 }
 
+/**
+ * ARC-464 (yalnız ONAY kolu): tur ortasında yazılan klavye mesajı transkriptte iki METİN parçalı kuyruk girdisidir: parça0 harness bağlamı
+ * (`<system-reminder>` blokları: departman raporları), parça1 Recep'in kendi metni. Rapor "sesli" izlerini anarsa (rapor metni, ajan yazar) bütün
+ * girdi SESLI_IZ'den reddediliyordu ve Recep'in gerçek onayı düşüyordu (iki kez yaşandı). Şekil KESİN uyarsa insan metni = SON parça:
+ * tam 2 metin parçası (görsel vb. sayılmaz), parça0 YALNIZ kapalı `<system-reminder>` bloklarından ibaret, parça0'ın hiçbir yerinde harness sesli başlığı yok (görülürse FALSE döner: eski yola düşmeden ret),
+ * parça1'de etiket/zarf/sıfır genişlikli karakter izi yok. Uymazsa null: eski davranış (sesli iz görülürse ret). Geri alma kolu bunu KULLANMAZ
+ * (geniş girdi okunur: sıkı yön).
+ */
+const SISTEM_ACILIS = /^\s*<system-reminder(?:\s[^>]*)?>/
+// Harness sesli başlığı ya da sesli döküm bloğu parça0'ın HERHANGİ bir yerinde görülürse ret (güvenlik taraması: blok başına bağlamak yetmez; rapor gövdesinde anılan başlık da reddedilir, güvenli yön).
+const SESLI_BASLIK = /Spoken on a voice call|came from a voice call|said aloud on a voice call|passed in[\s\S]{0,200}voice call|<voice-call-talk/i
+const GORUNMEZ = /[\u200b-\u200f\u2060\ufeff\u00ad\u180e]/ // başlığı bölüp SESLI_BASLIK'ten kaçırabilen görünmez karakterler (parça0'da gerçek veride 0)
+const ZARF_IZI = /<\/?[a-z]|Another Claude session|\[(?:Cross-session|SYSTEM NOTIFICATION|Subagent)|[\u200b-\u200f\u2060\ufeff]/i
+/** Parça0 YALNIZ kapalı `<system-reminder ...>...</system-reminder>` bloklarından ibaret mi (blok dışı metin ya da kapanmamış blok: hayır). */
+function yalnizSistemBloklari(p) {
+  let kalan = p.trimStart()
+  while (kalan) {
+    if (!SISTEM_ACILIS.test(kalan)) return false
+    const k = kalan.indexOf('</system-reminder>')
+    if (k < 0) return false
+    kalan = kalan.slice(k + '</system-reminder>'.length).trimStart()
+  }
+  return true
+}
+export function insanMetniSonParca(o) {
+  const a = o && o.attachment
+  if (!o || o.type !== 'attachment' || !a || a.type !== 'queued_command' || !Array.isArray(a.prompt)) return null
+  const metinler = a.prompt.filter((x) => x && x.type === 'text' && typeof x.text === 'string').map((x) => x.text)
+  if (metinler.length !== 2) return null
+  const [p0, p1] = metinler
+  if (GORUNMEZ.test(p0) || SESLI_BASLIK.test(p0.replace(/\s+/g, ' '))) return false // görünmez karakter ya da sesli başlık: eski yola DÜŞME, bu girdiden onay çıkmaz
+  if (!yalnizSistemBloklari(p0) || ZARF_IZI.test(p1)) return null
+  return p1
+}
+
 function sonBaytlariOku(dosya, bayt, satirIsle) {
   const fd = fs.openSync(dosya, 'r')
   try {
@@ -501,7 +536,11 @@ function transkriptTara(dosya, isNo, a) {
     const ham = insanGirdisi(o)
     if (ham === null) return false
     if (t > a.ts + 1000 && (geriAlmaMi(ham, isNo) || numarasizGeriAlma(ham))) iptal = true
-    if (Math.abs(t - a.ts) <= ZAMAN_PAYI_MS && yaziliOnayMetni(ham, isNo) && sistemBloklariniAt(ham).replace(/\s+/g, ' ').includes(a.soz)) bulundu = true
+    if (Math.abs(t - a.ts) <= ZAMAN_PAYI_MS) {
+      const son = insanMetniSonParca(o) // ARC-464: yalnız onay kolu; null ise eski yol, false ise bu girdi onay SAYILMAZ (sesli başlık)
+      const norm = (x) => x.replace(/\s+/g, ' ').trim()
+      if (son === false) { /* sesli başlık: onay yok */ } else if (son !== null ? yaziliOnayMetni(son, isNo) && norm(son) === norm(a.soz) : yaziliOnayMetni(ham, isNo) && sistemBloklariniAt(ham).replace(/\s+/g, ' ').includes(a.soz)) bulundu = true
+    }
     return false
   })
   return { bulundu, iptal }
