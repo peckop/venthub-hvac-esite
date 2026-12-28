@@ -278,7 +278,8 @@ export async function oturumuYenile(girdi: YenilemeGirdisi, kismi: Partial<Yenil
       ucustakiler.delete(karar.yenilemeBelirteci)
     }
     // ALT-292: yenileme atlandığında SEBEP ve SÜRE günlüğe yazılır (ilk açılışta girişe atma gibi olaylar sonradan ölçülebilsin). Kişisel veri ve belirteç yok:
-    // yalnız neden, süre, SDK'nın kalan ömür payı içinde olup olmadığı ve istekten çerez düşürülüp düşürülmediği.
+    // yalnız neden, süre ve SDK'nın kalan ömür payı içinde olup olmadığı (payın içindeyse çerez aşağı akışa giden istekten düşürülür). Aynı olay için ayrıca
+    // `oturum-yenile-sinir` / `-zaman-asimi` / `-gecici-hata` satırı da çıkar: olay sayan alarm yalnız birini saymalıdır.
     if (sonuc.tur === 'atlandi') {
       gunluk('uyari', 'oturum-yenile-atlandi', { neden: sonuc.neden, sureMs: Date.now() - basla, sdkPayinda: karar.sdkYenilerdi })
     }
