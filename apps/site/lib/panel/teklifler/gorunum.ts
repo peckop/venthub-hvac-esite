@@ -46,7 +46,7 @@ export function hizliCoz(ham: string | string[] | undefined): HizliKimlik {
   return HIZLI_KIMLIKLERI.find((k) => k === v) ?? ''
 }
 
-/** Canlıda veri kaynağı olmayan hızlı görünümler ("Henüz açık değil", sayı yok): onay bekleyen teklif durumu canlıda yoktur. */
+/** Canlıda veri kaynağı olmayan hızlı görünümler (gerçek veride "Henüz açık değil", sayı yok; `durum.ts` ile aynı kural): iç onay kaydı ve onay bekleyen durum canlıda yoktur. */
 export const HIZLI_KAPALI: readonly HizliKimlik[] = ['onay']
 
 type Kosul = (t: TeklifKaydi, bugun: string) => boolean
@@ -114,18 +114,25 @@ export function paraToplami(teklifler: readonly TeklifKaydi[]): { para: string; 
 }
 
 /**
- * Durum payı çubuğu (prototip `anaT`, 106): her açık durumun tutarının toplam açık tutar içindeki payı, yüzde tek ondalık. Para birimleri karışıksa, bir
- * teklifin tutarı yoksa ya da toplam sıfırsa çubuk çizilmez (boş dizi); uydurma pay yok. Yalnız payı sıfırdan büyük durumlar gelir.
+ * Durum payı çubuğu (prototip `anaT`, 106): her açık durumun tutarının toplam açık tutar içindeki payı, yüzde tek ondalık. Pay YALNIZ tutarı bilinen tekliflerden
+ * hesaplanır (prototip bilinen tutarları toplar): tutarı olmayan teklif toplama 0 gibi katılmaz ve payı bozmaz; sayısı `tutarsizSayisi` ile ayrıca yazılır.
+ * Para birimleri karışıksa ya da toplam sıfırsa çubuk çizilmez (boş dizi); uydurma pay yok. Yalnız payı sıfırdan büyük durumlar gelir.
  */
 export function durumPayi(teklifler: readonly TeklifKaydi[], durumlar: readonly UiDurum[]): Array<{ durum: UiDurum; para: string; toplam: number; oran: number }> {
-  const hepsi = paraToplami(teklifler.filter((t) => durumlar.includes(t.durum)))
+  const bilinen = teklifler.filter((t) => t.genel !== null)
+  const hepsi = paraToplami(bilinen.filter((t) => durumlar.includes(t.durum)))
   if (hepsi === null || hepsi.toplam <= 0) return []
   const sonuc: Array<{ durum: UiDurum; para: string; toplam: number; oran: number }> = []
   for (const d of durumlar) {
-    const t = paraToplami(teklifler.filter((x) => x.durum === d))
+    const t = paraToplami(bilinen.filter((x) => x.durum === d))
     if (t !== null && t.toplam > 0) sonuc.push({ durum: d, para: t.para, toplam: t.toplam, oran: Math.round((t.toplam / hepsi.toplam) * 1000) / 10 })
   }
   return sonuc
+}
+
+/** Seçili durumlardaki tutarı olmayan (`genel` null) teklif sayısı: durum payı çubuğunda ayrıca "–" sayısı olarak yazılır. */
+export function tutarsizSayisi(teklifler: readonly TeklifKaydi[], durumlar: readonly UiDurum[]): number {
+  return teklifler.filter((t) => t.genel === null && durumlar.includes(t.durum)).length
 }
 
 /**

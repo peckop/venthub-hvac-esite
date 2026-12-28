@@ -74,6 +74,19 @@ describe('TekliflerGovdesi', () => {
     expect((grup.querySelector('[data-sayac="dolacak"]')?.textContent ?? '').replace(/\u00a0/g, ' ')).toContain('₺36.000,00 toplam')
   })
 
+  it('ölçüm ayarı (yalnız ölçüm yolu verir) gövdeden listeye geçer: Onay bekliyor "0 / Bekleyen yok", Benim 12; ayarsız gövde "Henüz açık değil" ve "–" kalır', async () => {
+    render(await coz(TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(false)), lang: 'tr', sorgu: teklifSorgusu(undefined), simdi: OLCUM_SIMDI, olcum: { benim: 12 } })))
+    const onay = (await screen.findByRole('group', { name: 'İşi bekleyen teklifler' })).querySelector('[data-sayac="onay"]')
+    expect(onay?.querySelector('b')?.textContent).toBe('0')
+    expect(onay?.textContent).toContain(T['tk.say-yok'])
+    expect(raydaDugme(screen.getByRole('complementary'), T['tk.hz-benim'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('12')
+    cleanup()
+    await ac(olcumOkumasi(false))
+    const gercek = (await screen.findByRole('group', { name: 'İşi bekleyen teklifler' })).querySelector('[data-sayac="onay"]')
+    expect(gercek?.textContent).toContain(T['pu.henuz-acik-degil'])
+    expect(raydaDugme(screen.getByRole('complementary'), T['tk.hz-benim'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('–')
+  })
+
   it('sayaç kartları kayıt yokken çizilmez (prototip `taban.length > 0`)', async () => {
     await ac(olcumOkumasi(true))
     await screen.findByRole('heading', { name: 'Teklifler' })
@@ -214,8 +227,8 @@ describe('TekliflerGovdesi', () => {
     await ac(olcumOkumasi(false))
     const ray = await screen.findByRole('complementary')
     const baslik = [...ray.querySelectorAll('h3.vh-rail-baslik')].map((h) => h.textContent)
-    // Prototip sırası (teklifler-mantik.js 151-156: Kâr aralığı Durumlar'ın hemen altında); Sorumlu ve Proje türü yalnız kayıtta değer varken çizilir (örnekte yok).
-    expect(baslik).toEqual([T['tk.tt-gorunumler'], T['tk.tt-durumlar'], T['tk.tt-kar-aralik'], T['tk.tt-tarih']])
+    // Prototip sırası (teklifler-mantik.js 151-156: Kâr aralığı Durumlar'ın hemen altında, sonra Sorumlu); Sorumlu bloğu veri yokken de yerinde durur (ölçüm örneğinde sorumlular dolu). Proje türü yalnız kayıtta değer varken çizilir (örnekte yok).
+    expect(baslik).toEqual([T['tk.tt-gorunumler'], T['tk.tt-durumlar'], T['tk.tt-kar-aralik'], T['pj.t-sorumlu'], T['tk.tt-tarih']])
     expect(baslik).not.toContain(T['t.grupla'])
     const sayi = (ad: string): string | null | undefined => raydaDugme(ray, ad).querySelector('.vh-rail-n')?.textContent
     expect(sayi(T['tk.hz-tumu'] ?? '')).toBe('12')
@@ -307,12 +320,13 @@ describe('TekliflerGovdesi', () => {
     expect(ogeler.filter((b) => !b.disabled).map((b) => (b.textContent ?? '').trim())).toEqual([T['nm.no-kopyala'], T['nm.bag-kopyala']])
   })
 
-  it('tutarı bilinmeyen teklif varsa çubuk çizilmez (uydurma pay yok)', async () => {
+  it('tutarı bilinmeyen teklif varsa çubuk yine çizilir: yalnız tutarı bilinenlerden hesaplanır, eksik tutarlı teklif ayrıca "–" sayısıyla yazılır', async () => {
     const o = tamOkuma()
     const ilkTaslak = o.teklifler.findIndex((t) => t.durum === 'taslak')
     await ac({ ...o, teklifler: o.teklifler.map((t, i) => (i === ilkTaslak ? { ...t, genel: null } : t)) })
     await screen.findByRole('heading', { name: 'Teklifler' })
-    expect(document.querySelector('[data-pano-pay]')).toBeNull()
+    expect(document.querySelector('[data-pano-pay]')).not.toBeNull()
+    expect(document.querySelector('[data-pay-tutarsiz]')?.textContent).toBe('Tutarı olmayan: – (1)')
   })
 
   it('liste varsayılan olarak duruma göre gruplanır ve yalnız gecikmiş teklifte (TK20260004: gönderildi, geçerlilik 3 gün önce doldu) durum hücresinde "Gecikti" yazar', async () => {

@@ -14,7 +14,7 @@ export const SOZLUK_ANAHTARLARI = [
   'pn.teklifler', 'tk.yeni', 'kh.csv', 't.liste', 'pu.henuz-acik-degil', 'pu.yukleniyor', 'sy.goruntuleme-yok',
   'tk.ozet', 'tk.gor-etiket', 'tk.gor-pano', 'tk.liste-bos-suzgec', 'bl.suzgec-temizle',
   'pn.anasayfa', 'pn.geri', 'tk.tt-gorunumler', 'tk.tt-durumlar', 'pj.tum-durumlar', 'tk.tt-t7', 'tk.tt-t30', 'tk.tt-ttum', 'lt.gorunum-sil', 'pj.durum',
-  'tk.hz-baslik', 'tk.hz-tumu', 'tk.hz-acik', 'tk.hz-suresi', 'tk.hz-onay', 'tk.hz-siparise', 'tk.hz-dolacak', 'tk.hz-cevapsiz', 'tk.hz-kazanilan', 'tk.hz-kaybedilen', 'tk.hz-musterisiz', 'lt.gorunum-kaydet',
+  'tk.hz-baslik', 'tk.hz-tumu', 'tk.hz-acik', 'tk.hz-suresi', 'tk.hz-onay', 'tk.hz-siparise', 'tk.hz-dolacak', 'tk.hz-cevapsiz', 'tk.hz-kazanilan', 'tk.hz-kaybedilen', 'tk.hz-musterisiz', 'tk.hz-benim', 'ds.teklif-asama', 'lt.gorunum-kaydet',
   'tk.tt-tarih', 'tk.tt-tumu', 'tk.tt-c-tarih', 'tk.tt-doldu', 'tk.tt-kar', 'tk.tt-kalemler','tk.tt-onizleme',
   'tk.tt-grup', 'tk.tt-onz-bos', 'tk.tt-net', 'tk.tt-gorusmeler',
   'tk.pano-gun', 'tk.pano-gecti', 'tk.pano-gecikti', 'tk.pano-gecikti-cevapsiz', 'tk.pano-gecikti-gecerlilik', 'tk.pano-gecikti-surec', 'tk.pano-o-kar',
@@ -62,6 +62,7 @@ const YEREL = {
     'tkl.d-is_emrine_dondu': 'İş emrine döndü',
     'tkl.gor-takvim': 'Takvim',
     'tkl.ara': 'Teklif no, cari, ürün, durum',
+    'tkl.pay-tutarsiz': 'Tutarı olmayan: – ({n})',
   },
   en: {
     'tkl.alt': 'Each quote is one row, at its latest revision. Press a row for a quick look.',
@@ -90,6 +91,7 @@ const YEREL = {
     'tkl.d-is_emrine_dondu': 'Converted to work order',
     'tkl.gor-takvim': 'Calendar',
     'tkl.ara': 'Quote no, account, product, status',
+    'tkl.pay-tutarsiz': 'No amount: – ({n})',
   },
 } as const satisfies Record<Dil, Record<string, string>>
 

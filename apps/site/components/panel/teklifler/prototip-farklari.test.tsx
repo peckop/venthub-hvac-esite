@@ -1,0 +1,152 @@
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { sozluk } from '@/i18n'
+import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
+import { teklifMetniDilden } from '@/lib/panel/teklifler/metin'
+import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
+import { OLCUM_BENIM_SAYISI, OLCUM_SIMDI, olcumOkumasi } from '@/lib/panel/teklifler/olcum-ornek'
+
+import { type OlcumAyari, TeklifListesi } from './teklif-listesi'
+
+/**
+ * Teklifler liste: şablon (prototip) ile kod farkları, ikinci tur (STS-141): sol rayda "Benim", Sorumlu bloğu veri yokken, "Onay bekliyor" sayacı (gerçek veri "Henüz açık değil",
+ * ölçüm örneği "0 / Bekleyen yok"), durum payı çubuğunun tutarsız kayıtla çizilmesi. Ağ yok.
+ */
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
+
+const T = sozluk('tr')
+
+beforeEach(() => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1366 })
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1100 })
+})
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth')
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
+  localStorage.clear()
+  window.history.replaceState(null, '', window.location.pathname)
+})
+
+const ornek = (zor = false): readonly TeklifKaydi[] => {
+  const o = olcumOkumasi(false, true, zor)
+  return o.durum === 'tamam' ? o.teklifler : []
+}
+const gercekKayitlar = (): readonly TeklifKaydi[] => ornek().map((t) => ({ ...t, sorumlu: null }))
+
+const goster = (teklifler: readonly TeklifKaydi[], olcum?: OlcumAyari) =>
+  render(
+    <TeklifListesi
+      teklifler={teklifler}
+      bugun={bugunGunu(OLCUM_SIMDI)}
+      dil="tr"
+      metin={teklifMetniDilden('tr')}
+      kesildi={false}
+      sinir={200}
+      ilk={{ hizli: '', tarih: '', site: false }}
+      maliyetYetkisi
+      {...(olcum === undefined ? {} : { olcum })}
+    />,
+  )
+
+const blok = (ad: string): HTMLElement => {
+  const b = screen.getAllByRole('region', { name: ad })[0]
+  if (b === undefined) throw new Error(`ray bloğu yok: ${ad}`)
+  return b
+}
+const ogeler = (ad: string): Array<{ ad: string; n: string; kapali: boolean; ipucu: string | null }> =>
+  within(blok(ad))
+    .getAllByRole('button')
+    .map((o) => ({ ad: o.querySelector('.vh-rail-ad')?.textContent ?? '', n: o.querySelector('.vh-rail-n')?.textContent ?? '', kapali: (o as HTMLButtonElement).disabled, ipucu: o.getAttribute('title') }))
+
+describe('sol ray: "Benim" Açık teklif\'in hemen altında, kapalı', () => {
+  it('gerçek veri: Benim yerinde, sayı "–", kapalı ve "Henüz açık değil" ipucu', () => {
+    goster(gercekKayitlar())
+    const g = ogeler(T['tk.tt-gorunumler'] ?? '')
+    const adlar = g.map((o) => o.ad)
+    expect(adlar.slice(0, 3)).toEqual([T['tk.hz-tumu'], T['tk.hz-acik'], T['tk.hz-benim']])
+    const benim = g.find((o) => o.ad === T['tk.hz-benim'])
+    expect(benim).toEqual({ ad: T['tk.hz-benim'], n: '–', kapali: true, ipucu: T['pu.henuz-acik-degil'] })
+  })
+
+  it('ölçüm örneği: Benim prototipin sayısını (12) taşır; yine kapalıdır', () => {
+    goster(ornek(), { benim: OLCUM_BENIM_SAYISI })
+    const benim = ogeler(T['tk.tt-gorunumler'] ?? '').find((o) => o.ad === T['tk.hz-benim'])
+    expect(OLCUM_BENIM_SAYISI).toBe(12)
+    expect(benim?.n).toBe('12')
+    expect(benim?.kapali).toBe(true)
+  })
+})
+
+describe('sol ray: Sorumlu bloğu veri yokken de şablondaki yerinde çizilir', () => {
+  it('sorumlusuz gerçek veri: blok Tarih\'ten önce, "Tümü" + "–" kapalı öğe; değer uydurulmaz', () => {
+    goster(gercekKayitlar())
+    const basliklar = [...document.querySelectorAll('h3.vh-rail-baslik')].map((h) => h.textContent)
+    expect(basliklar).toEqual([T['tk.tt-gorunumler'], T['tk.tt-durumlar'], T['tk.tt-kar-aralik'], T['pj.t-sorumlu'], T['tk.tt-tarih']])
+    const s = ogeler(T['pj.t-sorumlu'] ?? '')
+    expect(s.map((o) => o.ad)).toEqual([T['tk.tt-tumu'], '–'])
+    expect(s[1]).toMatchObject({ n: '–', kapali: true })
+  })
+
+  it('sorumlu verisi varken (ölçüm örneği) gerçek sorumlular listelenir, "–" öğesi çizilmez', () => {
+    goster(ornek())
+    const s = ogeler(T['pj.t-sorumlu'] ?? '')
+    expect(s.map((o) => o.ad)).toEqual([T['tk.tt-tumu'], 'Ali Kaya', 'Elif Yıldız', 'Mehmet Demir'])
+  })
+})
+
+describe('sayaç "Onay bekliyor"', () => {
+  const sayac = (): HTMLElement => {
+    const s = document.querySelector<HTMLElement>('[data-sayac="onay"]')
+    if (s === null) throw new Error('sayaç yok')
+    return s
+  }
+
+  it('gerçek veri: "—" ve "Henüz açık değil" (iç onay kaydı yok), kapalı', () => {
+    goster(gercekKayitlar())
+    expect(sayac().querySelector('b')?.textContent).toBe('—')
+    expect(sayac().textContent).toContain(T['pu.henuz-acik-degil'])
+    expect((sayac() as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('ölçüm örneği: "0" ve "Bekleyen yok" (prototip); basılamaz kalır', () => {
+    goster(ornek(), { benim: OLCUM_BENIM_SAYISI })
+    expect(sayac().querySelector('b')?.textContent).toBe('0')
+    expect(sayac().textContent).toContain(T['tk.say-yok'])
+    expect(sayac().textContent).not.toContain(T['pu.henuz-acik-degil'])
+    expect((sayac() as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+describe('durum payı çubuğu tutarı eksik kayıtla çizilir', () => {
+  const dilimler = (): string[] => [...document.querySelectorAll('[data-pano-pay] span')].map((s) => s.getAttribute('data-durum') ?? '')
+
+  it('zor veride (kalemsiz, tutarı olmayan genel kayıt) çubuk çizilir: yalnız tutarı bilinenlerden', () => {
+    const zor = ornek(true)
+    expect(zor.some((t) => t.genel === null)).toBe(true)
+    goster(zor)
+    expect(dilimler()).toEqual(['taslak', 'gonderildi', 'kabul', 'siparise_dondu'])
+  })
+
+  it('tutarı olmayanlar çubuğa 0 gibi katılmaz: genişlikler bilinen tutarlardan elle hesaplanır, tutarsızlar ayrıca "–" sayısıyla yazılır', () => {
+    // Taslak: i=0 (2.400), 1 (7.200 → 6.000×1,2), 2 (14.400 → 12.000×1,2) ve i=9 (…); yalnız elle: ayrı küçük küme kurulur.
+    const taban = ornek()
+    const t = (durum: TeklifKaydi['durum'], genel: number | null, id: string): TeklifKaydi => {
+      const b = taban[0]
+      if (b === undefined) throw new Error('örnek yok')
+      return { ...b, id, durum, genel, vergisiz: genel === null ? null : genel / 1.2, no: id }
+    }
+    goster([t('taslak', 100, 'a'), t('taslak', null, 'b'), t('taslak', null, 'c'), t('gonderildi', 300, 'd')])
+    const genislik = (d: string): string | undefined => (document.querySelector(`[data-pano-pay] span[data-durum="${d}"]`) as HTMLElement | null)?.style.width
+    expect([genislik('taslak'), genislik('gonderildi')]).toEqual(['25%', '75%'])
+    const not = document.querySelector('[data-pay-tutarsiz]')
+    expect(not?.textContent).toBe('Tutarı olmayan: – (2)')
+  })
+
+  it('tutarsız kayıt yoksa "–" notu çizilmez', () => {
+    goster(ornek())
+    expect(document.querySelector('[data-pay-tutarsiz]')).toBeNull()
+  })
+})

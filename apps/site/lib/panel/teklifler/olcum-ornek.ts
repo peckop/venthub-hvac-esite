@@ -4,12 +4,14 @@ import { type TeklifOkuma, teklifleriCoz, yetkiyeGoreSuz } from './okuma'
  * Teklifler ekranının ÖLÇÜM yolu örnek verisi (STS-141): Tasarım'ın prototip ölçümünde kullandığı 12 teklifin tarifi (`TASARIM-teklifler-prototip-ornek-tarif`):
  * 5 cari (Örnek Firma A, B, F, G, H) sırayla döner (`i % 5`); durumlar sırayla taslak, taslak, onay bekliyor, gönderildi, gönderildi, kabul, siparişe döndü,
  * kayıp, iptal, taslak, gönderildi, gönderildi; her teklifte TEK satır: ad "Kalem i", miktar `2 + i`, birim fiyat `1000 * (i + 1)`; geçerlilik `bugün + (i - 4) * 3` gün.
- * Kâr, sorumlu, proje ve görüşme alanları boştur (hücre "–"). Ham satırlar gerçek okumanın AYNI çözücüsünden (`teklifleriCoz`) geçer: ölçümde görünen tutar, durum
+ * Kâr, proje ve görüşme alanları boştur (hücre "–"). SORUMLU yalnız bu ölçüm örneğinde doludur (aşağıda `OLCUM_SORUMLULAR`): prototipin avatar çizimi ölçülsün diye; gerçek okuma
+ * yolu sorumluyu HİÇ doldurmaz ("eksik okuma: teklif sorumlusu alanı": `venthub_quotes.user_id` MÜŞTERİ hesabıdır, sorumlu değildir; ad okuması açılmadı). Ham satırlar gerçek okumanın AYNI çözücüsünden (`teklifleriCoz`) geçer: ölçümde görünen tutar, durum
  * ve hızlı görünüm sayıları üretimdeki kodla hesaplanır. Veri sabittir ve sahtedir; `OLCUM_SIMDI` sabit "bugün"dür. Yalnız `(panel-olcum)` sayfası kapıdan sonra içe
  * alır; üretim yolu bu dosyayı bilmez.
  *
- * UYDURMA (deterministik) alanlar: kimlik, numara (TK2026{0001+i}), kaynak (dizi sırasına göre pdp/cart/project), oluşturma tarihi (`OLCUM_SIMDI` + `i` dakika: hepsi
- * "bugün", en yeni en sonda; prototipte de hepsi ölçüm günü yazılmıştı), KDV oranı (%20), para birimi (TRY), kiracı. Gönderim tarihi yoktur (cevapsız sayılmaz).
+ * UYDURMA (deterministik) alanlar: kimlik, numara (TK2026{0001+i}), kaynak (dizi sırasına göre pdp/cart/project), oluşturma zamanı (`OLCUM_SIMDI` + `OLUSTURMA_DAKIKA[i]` dakika:
+ * hepsi "bugün"; gün eşitken tablo oluşturma zamanına göre sıralar, Tasarım ölçümünün Taslak sırası 0010, 0002, 0003, 0001 olduğundan o dört kaydın dakikaları buna göre verildi,
+ * öteki kayıtlar dizi sırasıdır), KDV oranı (%20), para birimi (TRY), kiracı. Gönderim tarihi yoktur (cevapsız sayılmaz).
  * Canlı şemada karşılığı olmayan "Onay bekliyor" durumu `draft` (Taslak) olarak yazılır.
  */
 export const OLCUM_SIMDI = new Date('2026-12-26T09:00:00Z')
@@ -22,6 +24,9 @@ type Durum = 'draft' | 'quoted' | 'accepted' | 'converted' | 'rejected' | 'expir
 
 /** Tarifteki durum sırası (onay_bekliyor canlıda yok: taslak yazılır). */
 const DURUMLAR: readonly Durum[] = ['draft', 'draft', 'draft', 'quoted', 'quoted', 'accepted', 'converted', 'rejected', 'cancelled', 'draft', 'quoted', 'quoted']
+
+/** Kayıt i'nin oluşturma zamanı = `OLCUM_SIMDI` + bu kadar dakika (azalan tarih sırası: 0010 > 0002 > 0003 > 0001 Taslak grubunda; öteki durumlar dizi sırasında). */
+const OLUSTURMA_DAKIKA: readonly number[] = [0, 20, 10, 3, 4, 5, 6, 7, 8, 30, 10, 11]
 
 const GUN_MS = 86_400_000
 const tarih = (ofsetGun: number): string => new Date(OLCUM_SIMDI.getTime() + ofsetGun * GUN_MS).toISOString().slice(0, 10)
@@ -39,7 +44,7 @@ function satir(durum: Durum, i: number): Record<string, unknown> {
     total_amount: net,
     valid_until: tarih((i - 4) * 3),
     sent_at: null,
-    created_at: new Date(OLCUM_SIMDI.getTime() + i * 60_000).toISOString(),
+    created_at: new Date(OLCUM_SIMDI.getTime() + (OLUSTURMA_DAKIKA[i] ?? i) * 60_000).toISOString(),
     converted_order_id: durum === 'converted' ? `00000000-0000-4000-8000-00000000b1${String(i + 1).padStart(2, '0')}` : null,
     sales_project_id: null,
     tenant_id: KIRACI,
@@ -92,13 +97,29 @@ export const OLCUM_ZOR_TEKLIFLERI: readonly Record<string, unknown>[] = [
 export const ZOR_EKSI_KAR = -35
 
 /**
+ * Ölçüm örneğinin sorumluları (prototipteki avatar harfleri MD, EY, AK; MD oturumdaki kullanıcıdır). Kayıt i için döngü: MD, EY, MD, AK. Yalnız ölçüm örneğidir; gerçek
+ * okuma yolunda sorumlu yoktur (`teklifleriCoz` her zaman `null` verir).
+ */
+const OLCUM_SORUMLULAR: readonly { ad: string; ben: boolean }[] = [
+  { ad: 'Mehmet Demir', ben: true },
+  { ad: 'Elif Yıldız', ben: false },
+  { ad: 'Mehmet Demir', ben: true },
+  { ad: 'Ali Kaya', ben: false },
+]
+
+/** Sol raydaki "Benim" sayısı: prototipteki değer (12). Yalnız ölçüm yolunda gösterilir; gerçek veride "–". Sayım kayıtlardan değil sabittir (prototip örnek verisi 12 kaydın hepsini kapsamaz). */
+export const OLCUM_BENIM_SAYISI = 12
+
+/**
  * `bos` (`?bos=1`): "Henüz teklif yok" hâli; değilse örnek veri. `maliyetYetkisi` ölçüm yolunda varsayılan AÇIK (prototip ölçümü maliyet yetkili kullanıcıyla alındı:
  * Kâr sütunu görünür, hücreler "–"); yetkisiz hâli test eder. `zor` (`?zor=1`): varsayılan 12 teklifin ardına `OLCUM_ZOR_TEKLIFLERI` eklenir.
  */
 export function olcumOkumasi(bos: boolean, maliyetYetkisi = true, zor = false): TeklifOkuma {
   if (bos) return { durum: 'tamam', teklifler: [], kesildi: false, maliyetYetkisi }
-  const teklifler = teklifleriCoz(zor ? [...OLCUM_TEKLIFLERI, ...OLCUM_ZOR_TEKLIFLERI] : OLCUM_TEKLIFLERI)
-  if (teklifler === null) return { durum: 'olculemedi' }
+  const cozulen = teklifleriCoz(zor ? [...OLCUM_TEKLIFLERI, ...OLCUM_ZOR_TEKLIFLERI] : OLCUM_TEKLIFLERI)
+  if (cozulen === null) return { durum: 'olculemedi' }
+  // Sorumlu yalnız varsayılan 12 kayıtta ve yalnız ölçüm örneğinde (gerçek okumada kolon yok); zor kayıtlar sorumlusuz kalır ("–" yolu ölçülür).
+  const teklifler = cozulen.map((t, i) => (i < OLCUM_TEKLIFLERI.length ? { ...t, sorumlu: OLCUM_SORUMLULAR[i % OLCUM_SORUMLULAR.length] ?? null } : t))
   // Eksi kâr: okumada kolon yok, bu yüzden çözülmüş kayda eklenir; yetkisiz rolde `yetkiyeGoreSuz` nesneyi bütünüyle siler.
   const kayitlar = zor ? teklifler.map((t, i) => (i === OLCUM_TEKLIFLERI.length + 5 ? { ...t, maliyet: { tutar: 6500, kar: ZOR_EKSI_KAR } } : t)) : teklifler
   return { durum: 'tamam', teklifler: yetkiyeGoreSuz(kayitlar, maliyetYetkisi), kesildi: false, maliyetYetkisi }

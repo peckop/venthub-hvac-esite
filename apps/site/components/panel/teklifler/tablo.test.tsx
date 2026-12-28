@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { DataTableHucre } from '@/components/ds/data/DataTable'
 import type { ListeSutunu } from '@/components/panel/liste'
 import { sozluk } from '@/i18n'
+import { siralaKayit } from '@/lib/panel/liste/motor'
 import type { UiDurum } from '@/lib/panel/teklifler/durum'
 import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
@@ -103,6 +104,36 @@ describe('sıralama düğmeleri (prototip teklifler-mantik.js 140): yalnız Mü�
         .map((s) => s.id)
       expect(acik, String(yetki)).toEqual(['cari', 'tutar'])
     }
+  })
+})
+
+describe('Tarih sıralaması (prototip teklifler-mantik.js:62: önce gün, eşitse oluşturulma zamanı) ve gizlenme önceliği', () => {
+  const sirala = (liste: TeklifKaydi[]): string[] =>
+    siralaKayit(liste, sutunlar(true), { id: 'tarih', yon: 'azalan' }, 'tr').map((t) => t.id)
+  const t = (id: string, olusturma: string): TeklifKaydi => kayit('taslak', { id, olusturma })
+
+  it('yeni gün önce gelir; aynı günde oluşturma zamanı (saat ve dakika) belirler', () => {
+    expect(sirala([t('a-eski-gun', '2026-12-24T22:00:00Z'), t('b-yeni-gun-erken', '2026-12-26T06:00:00Z'), t('c-yeni-gun-gec', '2026-12-26T08:30:00Z')])).toEqual(['c-yeni-gun-gec', 'b-yeni-gun-erken', 'a-eski-gun'])
+  })
+
+  it('artan sırada tersi: eski gün önce, aynı günde erken zaman önce', () => {
+    const artan = siralaKayit([t('b', '2026-12-26T08:00:00Z'), t('a', '2026-12-26T07:00:00Z'), t('z', '2026-12-25T23:00:00Z')], sutunlar(true), { id: 'tarih', yon: 'artan' }, 'tr').map((x) => x.id)
+    expect(artan).toEqual(['z', 'a', 'b'])
+  })
+
+  it('1366 px gizleme sırası: DataTable yüksek öncelik sayısını önce gizler; Sorumlu (10) önce, Kâr (9) sonra, Tarih (8) en son düşer', () => {
+    const oncelik = (id: string): number => sutun(id).oncelik ?? 0
+    expect(oncelik('sorumlu')).toBeGreaterThan(oncelik('kar'))
+    expect(oncelik('kar')).toBeGreaterThan(oncelik('tarih'))
+    // Tarih, görünür öteki sütunlardan (No, Cari, Durum, Tutar) yüksek öncelikli sayıya sahip olsa da hepsinden önce Sorumlu ve Kâr düşer.
+    expect([oncelik('sorumlu'), oncelik('kar'), oncelik('tarih')]).toEqual([10, 9, 8])
+  })
+})
+
+describe('Sorumlu hücresi: veri yokken "–", kayıtta varsa baş harf dairesi', () => {
+  it('sorumlu null: tanımsız hücre ("–"); dolu: kisi nesnesi', () => {
+    expect(sutun('sorumlu').hucre(kayit('taslak'), () => undefined)).toEqual({ tanimsiz: true })
+    expect(sutun('sorumlu').hucre(kayit('taslak', { sorumlu: { ad: 'Mehmet Demir', ben: true } }), () => undefined)).toEqual({ kisi: { ad: 'Mehmet Demir', ben: true, etiket: M('pj.t-sorumlu') } })
   })
 })
 

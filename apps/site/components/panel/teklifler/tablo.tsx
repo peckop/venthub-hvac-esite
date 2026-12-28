@@ -196,10 +196,13 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
       kartGizle: true,
       siralanir: false,
       metin: (t) => t.sorumlu?.ad ?? '',
-      // Prototip 95: adın yanında baş harf yuvarlağı, oturumdaki kullanıcıda "ben" vurgusu; kayıtta sorumlu yoksa "—".
+      // Prototip 95: adın yanında baş harf yuvarlağı, oturumdaki kullanıcıda "ben" vurgusu; kayıtta sorumlu yoksa "–".
+      // EKSİK OKUMA: teklif sorumlusu alanı. `venthub_quotes.user_id` MÜŞTERİ hesabıdır, sorumlu değildir; ad okuması (user_profiles) açılmadı, bu yüzden gerçek veride hep "–".
+      // Gizlenme sırası (1366 px): DataTable yüksek öncelik sayısını önce gizler → Sorumlu (10), Kâr (9), en son Tarih (8); prototipte de Tarih kalır, Kâr ve Sorumlu düşer.
       hucre: (t) => (t.sorumlu === null ? TANIMSIZ : { kisi: { ad: t.sorumlu.ad, ben: t.sorumlu.ben, etiket: M('pj.t-sorumlu') } }),
     },
-    // Tarih = belge tarihi (prototip `tarihA: tG(b.tarih)`).
+    // Tarih = belge tarihi (prototip `tarihA: tG(b.tarih)`). Sıralama anahtarı oluşturma zamanıdır: kalıp tek anahtar sıralar ve tam zaman damgası (gün, eşitse saat ve dakika)
+    // prototipin `tarih` sonra `olustu` karşılaştırmasıyla (teklifler-mantik.js:62) aynı sırayı verir; ayrı bir "gün" anahtarı eşit günde sıra kararlılığına (dizi sırası) düşerdi.
     { id: 'tarih', ad: M('pj.t-tarih'), genislik: 'var(--sutun-orta)', oncelik: 8, siralanir: false, metin: (t) => panelTarih(t.olusturma), siraAnahtar: (t) => ms(t.olusturma), hucre: (t) => panelTarih(t.olusturma) },
     {
       id: 'gecerlilik',

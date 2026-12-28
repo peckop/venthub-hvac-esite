@@ -23,6 +23,7 @@ import {
   revizyonEtiketi,
   siteKaynagiMi,
   suzgeceUyanlar,
+  tutarsizSayisi,
   tutarYazisi,
 } from './gorunum'
 import type { TeklifKaydi } from './okuma'
@@ -184,11 +185,24 @@ describe('durum payı çubuğu (prototip anaT; elle hesaplanmış)', () => {
     const pay = durumPayi([T('taslak', { genel: 100 }), T('gonderildi', { genel: 100 }), T('gonderildi', { genel: 200 }), T('kabul', { genel: 600 })], D)
     expect(pay.map((p) => [p.durum, p.oran])).toEqual([['taslak', 10], ['gonderildi', 30], ['kabul', 60]])
   })
-  it('kapalı durumlar paya girmez; tutarı olmayan teklif ya da karışık para çubuğu çizdirmez (boş)', () => {
+  it('kapalı durumlar paya girmez; karışık para ya da kayıt yokluğu çubuğu çizdirmez (boş)', () => {
     expect(durumPayi([T('kayip', { genel: 900 }), T('kabul', { genel: 100 })], D).map((p) => p.oran)).toEqual([100])
-    expect(durumPayi([T('kabul', { genel: null }), T('taslak', { genel: 50 })], D)).toEqual([])
     expect(durumPayi([T('kabul', { para: 'EUR' }), T('taslak', { para: 'TRY' })], D)).toEqual([])
     expect(durumPayi([], D)).toEqual([])
+  })
+  it('tutarı olmayan teklif toplama 0 gibi KATILMAZ: pay yalnız tutarı bilinenlerden hesaplanır (prototip toplamı bilinen tutarlardan alır)', () => {
+    // Taslakta 100 ve tutarsız, gönderildide 300: bilinenler 100 + 300 = 400 → %25 / %75 (tutarsız kayıt paydayı da payı da değiştirmez).
+    const liste = [T('taslak', { genel: 100 }), T('taslak', { genel: null }), T('gonderildi', { genel: 300 })]
+    expect(durumPayi(liste, D).map((p) => [p.durum, p.oran])).toEqual([['taslak', 25], ['gonderildi', 75]])
+    // Yalnız tutarsız kayıt olan durum çubukta hiç yoktur.
+    expect(durumPayi([T('kabul', { genel: null }), T('taslak', { genel: 50 })], D).map((p) => [p.durum, p.oran])).toEqual([['taslak', 100]])
+    // Hiç bilinen tutar yoksa çubuk çizilmez.
+    expect(durumPayi([T('kabul', { genel: null })], D)).toEqual([])
+  })
+  it('tutarsiz sayısı: seçili durumlardaki tutarı olmayan teklifler ayrıca sayılır', () => {
+    const liste = [T('taslak', { genel: null }), T('taslak', { genel: 5 }), T('kabul', { genel: null }), T('kayip', { genel: null })]
+    expect(tutarsizSayisi(liste, D)).toBe(2)
+    expect(tutarsizSayisi([], D)).toBe(0)
   })
 })
 

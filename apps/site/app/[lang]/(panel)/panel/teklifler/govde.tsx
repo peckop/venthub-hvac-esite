@@ -6,7 +6,7 @@ import { ListeSayfasi } from '@/components/panel/liste'
 import { BaslikEylemleri } from '@/components/panel/teklifler/baslik-eylemleri'
 import { BaslikOzetiSaglayici, TeklifBaslikOzeti } from '@/components/panel/teklifler/baslik-ozeti'
 import { type EkranSuzgeci, EkranSuzgeciSaglayici } from '@/components/panel/teklifler/ekran-suzgeci'
-import { TeklifListesi } from '@/components/panel/teklifler/teklif-listesi'
+import { type OlcumAyari, TeklifListesi } from '@/components/panel/teklifler/teklif-listesi'
 import type { Dil } from '@/lib/dil'
 import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
@@ -20,7 +20,7 @@ import type { TeklifSorgusu } from '@/lib/panel/teklifler/sorgu'
  * veriyle ve boş okumayla çağırır. Bu dosya kapı çağırmaz ve istemci kurmaz; kapı `page.tsx`'te ilk satırdır. "Kayıt yok" (`tamam`, boş liste), "yetkisiz" ve "okunamadı"
  * AYRI durumlardır: okuma hatası boş liste gibi gösterilmez. CSV eylemi verilmezse (ölçüm yolu) düğme kapalı çizilir.
  */
-export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = false, simdi, taban = PANEL_KOKU }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; csvEylemi?: (dil: string, suzgec?: EkranSuzgeci) => Promise<DisaAktarSonucu>; csvGoster?: boolean; simdi: Date; taban?: string }) {
+export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = false, simdi, taban = PANEL_KOKU, olcum }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; csvEylemi?: (dil: string, suzgec?: EkranSuzgeci) => Promise<DisaAktarSonucu>; csvGoster?: boolean; simdi: Date; taban?: string; olcum?: OlcumAyari }) {
   const metin = teklifMetniDilden(lang)
   return (
     // Süzgeç yuvası: liste süzgeçleri bellekte yazar, sayfa başlığındaki CSV düğmesi tıklanırken okur (dosya = ekranda süzülen küme).
@@ -37,7 +37,7 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = fa
     >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
-        <TeklifVerisi okuma={okuma} lang={lang} sorgu={sorgu} metin={metin} bugun={bugunGunu(simdi)} />
+        <TeklifVerisi okuma={okuma} lang={lang} sorgu={sorgu} metin={metin} bugun={bugunGunu(simdi)} olcum={olcum} />
       </Suspense>
     </ListeSayfasi>
     </BaslikOzetiSaglayici>
@@ -45,7 +45,7 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = fa
   )
 }
 
-async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; metin: Readonly<Record<string, string>>; bugun: string }) {
+async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun, olcum }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; metin: Readonly<Record<string, string>>; bugun: string; olcum: OlcumAyari | undefined }) {
   const sonuc = await okuma
   if (sonuc.durum === 'olculemedi') return <p role="alert">{metin['tkl.okunamadi']}</p>
   if (sonuc.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
@@ -58,6 +58,7 @@ async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun }: { okuma: Promi
       kesildi={sonuc.kesildi}
       sinir={TEKLIF_SAYFA_SINIRI}
       maliyetYetkisi={sonuc.maliyetYetkisi}
+      {...(olcum === undefined ? {} : { olcum })}
       ilk={{ hizli: sorgu.hizli, tarih: sorgu.tarih, site: sorgu.site }}
       sorgu={sorgu.sorgu}
       gorunumSimgeleri={{ tablo: panelSimgeleri().gorunumTablo ?? '', kart: panelSimgeleri().gorunumKart ?? '', pano: panelSimgeleri().gorunumPano ?? '', takvim: panelSimgeleri().gorunumTakvim ?? '' }}

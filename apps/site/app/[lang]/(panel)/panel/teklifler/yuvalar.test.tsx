@@ -387,7 +387,7 @@ describe('yuva 7 ekGorunumSolPanel: Pano sol süzgeç sütunu', () => {
     await screen.findByRole('heading', { name: 'Teklifler' })
     fireEvent.click(sekme(T['tk.gor-pano'] ?? ''))
     const ray = panoRayi()
-    expect([...ray.querySelectorAll('h3.vh-rail-baslik')].map((h) => h.textContent)).toEqual([T['tk.tt-gorunumler'], T['tk.tt-durumlar'], T['tk.tt-kar-aralik'], T['tk.tt-tarih']])
+    expect([...ray.querySelectorAll('h3.vh-rail-baslik')].map((h) => h.textContent)).toEqual([T['tk.tt-gorunumler'], T['tk.tt-durumlar'], T['tk.tt-kar-aralik'], T['pj.t-sorumlu'], T['tk.tt-tarih']])
     expect(raydaDugme(ray, T['tk.hz-tumu'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('12')
     expect(raydaDugme(ray, T['pj.tum-durumlar'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('12')
     expect(raydaDugme(ray, T['bl.d-gonderildi'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('4')

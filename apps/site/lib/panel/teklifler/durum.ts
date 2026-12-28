@@ -2,8 +2,9 @@
  * Panel › Satış › Teklifler durum eşlemesi (STS-141; şartname SATIS-teklifler-liste-esleme, bölüm C). Prototip 12 durumlu bir makine çizer; canlı
  * `venthub_quotes.status` CHECK'i 9 değerdir. Eşleme TEK yerde durur: ekran ve CSV buradan okur, koda ikinci bir durum listesi yazılmaz.
  *
- * Canlıda karşılığı OLMAYAN üç durum (onay bekliyor, kısmen siparişte, iş emrine döndü) ekranda prototipteki yerinde kalır ve sayısı 0'dır
- * (OPS kararı 3): hiçbir canlı değer onlara eşlenmez, kimse bu durumda görünmez.
+ * Canlıda karşılığı OLMAYAN üç durum (onay bekliyor, kısmen siparişte, iş emrine döndü) ekranda prototipteki yerinde kalır ve Durumlar bloğunda sayısı 0'dır
+ * (OPS kararı 3): hiçbir canlı değer onlara eşlenmez, kimse bu durumda görünmez; "Onay bekliyor" hızlı görünümü ve sayacı ise gerçek veride sayısız ve kapalıdır
+ * ("Henüz açık değil", `HIZLI_KAPALI`), "0 / Bekleyen yok" yalnız ölçüm örneğinde gösterilir.
  */
 
 /** Canlı CHECK değerleri (`venthub_quotes_status_check`). */
@@ -64,6 +65,18 @@ const EDILGEN: readonly UiDurum[] = ['iptal', 'kayip', 'suresi_doldu', 'eski_sur
 export function durumSinifi(d: UiDurum): DurumSinifi {
   if (EDILGEN.includes(d)) return 'soluk'
   return BEKLEYEN.includes(d) || TAMAM.includes(d) ? 'hukum' : 'nesnel'
+}
+
+/**
+ * Beş noktalı aşama zinciri (prototip teklifler-kalip.js:71, kart.json `pt-asama-izgi`): dolu nokta sayısı = aşama (`dolu = i < aşama`), toplam hep 5. Haritadaki değerler
+ * prototipten: taslak 1, onay bekliyor 2, gönderildi 3, kabul 4, siparişe döndü (ve kısmen siparişte) 5, reddedildi ve iptal 5; haritada olmayan her değer 1'e düşer
+ * (prototip `|| 1`: süresi dolan, talep, iş emrine döndü, eski sürüm). TEK yer burasıdır: Kart ve ileride Tablo/Pano aynı eşlemeyi okur.
+ */
+export const ASAMA_TOPLAM = 5
+const ASAMA: Readonly<Partial<Record<UiDurum, number>>> = { taslak: 1, onay_bekliyor: 2, gonderildi: 3, kabul: 4, kismi_siparis: 5, siparise_dondu: 5, kayip: 5, iptal: 5 }
+
+export function durumAsamasi(d: UiDurum): { dolu: number; toplam: number } {
+  return { dolu: ASAMA[d] ?? 1, toplam: ASAMA_TOPLAM }
 }
 
 /** Açık sayılan durumlar (prototip `ACIK`): taslak, onay bekliyor, gönderildi, kabul. */

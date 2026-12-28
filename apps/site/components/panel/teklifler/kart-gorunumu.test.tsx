@@ -122,6 +122,42 @@ describe('Kart görünümü: cari başlıklı teklif kartı (panoKart yuvası)',
     expect(kartNo(ZOR_ILK_NO).querySelector('.vh-pano-k-kar')).toBeNull()
   })
 
+  it('Kart görünümünde "Sıradaki" satırı YOKTUR (prototip Kart\'ında yok); Pano kartında ana işi olan durumda vardır', () => {
+    kartGoster(kayitlar(true), true)
+    expect(kartlar().length).toBeGreaterThan(0)
+    expect([...document.querySelectorAll('.vh-pano-k-adim')].some((e) => (e.textContent ?? '').includes('Sıradaki'))).toBe(false)
+    expect(document.body.textContent ?? '').not.toContain('Sıradaki')
+    const baglam = { M: (a: string): string => SOZ[a] ?? '', dil: 'tr' as const, bugun, maliyetYetkisi: true }
+    const taslak = kayitlar(true).find((t) => t.durum === 'taslak')
+    if (taslak === undefined) throw new Error('örnek kayıt yok')
+    expect('adim' in teklifPanoKarti(taslak, baglam, 'kart')).toBe(false)
+    expect(teklifPanoKarti(taslak, baglam, 'pano').adim).toBe(`Sıradaki: ${T['bl.e-gonder']}`)
+    // Varsayılan kip Pano'dur (Pano çağrısı kipsiz kalır).
+    expect(teklifPanoKarti(taslak, baglam).adim).toBe(`Sıradaki: ${T['bl.e-gonder']}`)
+  })
+
+  it('avatar yeri her kartta vardır: ölçüm örneğinde baş harfler (MD, EY, AK), sorumlusu olmayan (zor) kartta "–"', () => {
+    kartGoster(kayitlar(true), true)
+    const daire = (no: string): string => kartNo(no).querySelector('.vh-pano-kisi')?.textContent ?? '#yok'
+    expect([daire('TK20260001'), daire('TK20260002'), daire('TK20260004')]).toEqual(['MD', 'EY', 'AK'])
+    expect(daire(ZOR_ILK_NO)).toBe('–')
+    expect(kartlar().every((k) => k.querySelector('.vh-pano-kisi') !== null)).toBe(true)
+    // Sorumlusuz kartın ekran okuyucu adı "Sorumlu: –".
+    expect(kartNo(ZOR_ILK_NO).querySelector('.vh-pano-kisi')?.getAttribute('aria-label')).toBe(`${T['pj.t-sorumlu']}: –`)
+  })
+
+  it('beş noktalı aşama (prototip kart.json): kart nesnesi aşamayı taşır (taslak 1/5, gönderildi 3/5, kabul 4/5, siparişe döndü 5/5); Pano kipi taşımaz', () => {
+    const baglam = { M: (a: string): string => SOZ[a] ?? '', dil: 'tr' as const, bugun, maliyetYetkisi: true }
+    const by = (d: TeklifKaydi['durum']): TeklifKaydi => {
+      const t = kayitlar(true).find((x) => x.durum === d)
+      if (t === undefined) throw new Error(`örnek kayıt yok: ${d}`)
+      return t
+    }
+    expect(['taslak', 'gonderildi', 'kabul', 'siparise_dondu'].map((d) => teklifPanoKarti(by(d as TeklifKaydi['durum']), baglam, 'kart').asama?.dolu)).toEqual([1, 3, 4, 5])
+    expect(teklifPanoKarti(by('gonderildi'), baglam, 'kart').asama).toEqual({ dolu: 3, toplam: 5, ipucu: `${T['ds.teklif-asama']} 3/5` })
+    expect('asama' in teklifPanoKarti(by('gonderildi'), baglam, 'pano')).toBe(false)
+  })
+
   it('yetkisizde kartlarda kâr ve maliyet hiçbir yerde yoktur (DOM ve serileştirme)', () => {
     const liste = kayitlar(false)
     for (const t of liste) expect(t.maliyet).toBeNull()
