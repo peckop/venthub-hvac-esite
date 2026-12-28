@@ -1235,6 +1235,27 @@ if (require.main === module) {
     if (okumaSorusuGerekli(degisen)) yaz('  ' + OKUMA_SORUSU_METNI)
   } catch { /* hatırlatma, ölçüt değil */ }
 
+  // ARC-256: alan kapısı (UYARI, madde değil): PR'ın dosyaları, PR'ı açan rolün kartındaki Dosyalar satırının dışında mı.
+  // Kırmızı sayısına girmez, çıkış kodunu değiştirmez; ölçülemezse sessizce atlanır (denetlenen roller: alan-kapisi.cjs).
+  try {
+    // Kardes modul kurali (ARC-443/444 ile ayni ilke): PR agacindaki alan-kapisi.cjs yalniz origin/master ile BIREBIR ise calistirilir;
+    // master'da yoksa (kapi henuz canli degil) ya da farkliysa atlanir. PR'in kendi kodu operatorun yetkisiyle burada calismaz.
+    let alanHazir = false
+    try {
+      const masterAlan = git(['show', 'origin/master:scripts/hijyen/alan-kapisi.cjs'])
+      const yerelAlan = fs.readFileSync(path.join(__dirname, 'alan-kapisi.cjs'), 'utf8')
+      alanHazir = masterAlan.replace(/\r\n/g, '\n').trim() === yerelAlan.replace(/\r\n/g, '\n').trim()
+    } catch { alanHazir = false }
+    if (degisenDosyalar !== null && alanHazir) {
+      const alan = require('./alan-kapisi.cjs')
+      const r = alan.alanKontrol(dal, degisenDosyalar, alan.kartOkuyucu(path.join(__dirname, '..', '..')))
+      if (r.durum === 'uyari') {
+        yaz('  ⚠ALAN (ARC-256): ' + r.disarida.length + ' dosya ' + r.rol + ' kartindaki Dosyalar satirinin disinda (uyari, engel degil): ' +
+          r.disarida.slice(0, 6).join(', ') + (r.disarida.length > 6 ? ', ...' : ''))
+      }
+    }
+  } catch { /* uyari, olcut degil */ }
+
   // ARC-428: master'da yeni site imajı koşusu sürerken apps/** birleştirmesi onu iptal eder (UYARI, madde değil).
   {
     let kosular = null

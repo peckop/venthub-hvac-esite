@@ -19,7 +19,7 @@ Filonun araçları (kanca, pano, ayar, ritüel) bozulmadan ve ölçülerek çal�
 - 1 görev, tetiğe bağlı 1: `docs/roller/ARAC-gorevler.md`.
 
 ## Dosyalar
-.claude/hooks/**, scripts/board/**, scripts/hijyen/**, scripts/arac/** ve testleri (arac-envanteri*, kanca-*, kanban-tutarlilik, ops-oturumu*), tools/**, docs/audits/arac-envanteri-*; apps/site/e2e/** yalnız kapı ve test altyapısı için (ürün davranışı testi URUN'da).
+.claude/hooks/**, scripts/board/**, scripts/hijyen/**, scripts/arac/**, scripts/db/product-data/_ops-onay.mjs (canlı yazım onay kapısı) ve testleri (arac-envanteri*, kanca-*, kanban-tutarlilik, ops-oturumu*), tools/**, docs/audits/arac-envanteri-*; apps/site/e2e/** yalnız kapı ve test altyapısı için (ürün davranışı testi URUN'da).
 
 ## Yetki
 Kanca tasarımı, kurulumu, testi ve settings.json kanca kaydı ARAÇ'ındır (kanca ve ayar PR'ını denetçi alt ajan okuduktan sonra ARAÇ birleştirir ve hükmü PR'a yazar; HARİTA yalnız kural ve belge metnini yazar); araç denemeleri; araç envanterine satır ekleme.
