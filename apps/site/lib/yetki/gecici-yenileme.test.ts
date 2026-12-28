@@ -28,6 +28,9 @@ describe('yenidenDenemeAdresi (ALT-292)', () => {
     expect(yenidenDenemeAdresi('//kotu.example/x')).toBeNull()
     expect(yenidenDenemeAdresi('/\\kotu.example')).toBeNull()
     expect(yenidenDenemeAdresi('tr/hesap')).toBeNull()
+    // Nokta parçası sadeleşince `//` oluşan girdiler (güvenlik incelemesi).
+    expect(yenidenDenemeAdresi('/.//kotu.example/x')).toBeNull()
+    expect(yenidenDenemeAdresi('/a/..//kotu.example/x')).toBeNull()
   })
 
   it('başlık adı sabit', () => {

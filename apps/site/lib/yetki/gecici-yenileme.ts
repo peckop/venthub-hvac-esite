@@ -33,6 +33,8 @@ export function yenidenDenemeAdresi(baslikDegeri: string | null | undefined): st
   }
   if (adres.origin !== 'https://site.invalid') return null
   if (adres.searchParams.has(YENIDEN_DENEME_PARAMETRESI)) return null
+  // Nokta parçaları `new URL` içinde sadeleşir (`/.//x` → `//x`): çıktı yeniden denetlenir, protokolsüz dış adres üretilmez.
+  if (adres.pathname.startsWith('//')) return null
   adres.searchParams.set(YENIDEN_DENEME_PARAMETRESI, '1')
   return `${adres.pathname}${adres.search}`
 }
