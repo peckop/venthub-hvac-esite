@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { aileModelSiralari, aileModelleri, fotografliModeller, modelAdresiylaGetir, modelGetir, modelGorselleri, teklifModundakiSkular, yayindakiModelAdlari } from './model'
+import { aileModelSiralari, aileModelleri, fotografliModeller, modelAdresiylaGetir, modelGetir, modelGorselleri, teklifModundakiSkular, topluAileModelleri, topluModelGorselleri, yayindakiModelAdlari } from './model'
 import { sahteVeritabani, type SatirVerisi } from './test-destek'
 
 /** Tablo satırı: fiyat ailesinden `kdv_orani` ve iç kaynak kolonları da vardır; servis bunları sızdırmamalı. */
@@ -144,6 +144,66 @@ describe('aileModelSiralari (URN-286, SR-45)', () => {
   })
 })
 
+/**
+ * ALT-460 madde 5 (ikinci PR): ürün türü sayfası her seri için `aileModelleri` + `aileModelSiralari` atıyordu. `topluAileModelleri` aynı sonucu TEK `in(aile_id)` okumasıyla verir;
+ * her serinin listesi ve sıra haritası tek tek okumayla BİREBİR aynıdır.
+ */
+describe('topluAileModelleri (ALT-460 madde 5, ikinci PR)', () => {
+  const B1 = model({ id: 'b-1', aile_id: 'a-baska', sku: 'BSK-1', sira: 3, slug_tr: 'b1', slug_en: 'b1' })
+  const tablolar = {
+    katalog_model: [
+      model({ ...M2, sira: 1 }),
+      model({ ...M1, sira: 2 }),
+      model({ id: 'm-3', sku: 'VRT-3', sira: null }),
+      model({ id: 'm-4', sku: 'VRT-4', sira: 0 }),
+      B1,
+      TASLAK,
+      model({ id: 'm-dis', aile_id: 'a-dis', sku: 'DIS-1' }),
+    ],
+  }
+
+  it('istenen serilerin yayındaki modellerini TEK okumada verir; her serinin listesi ve sırası aileModelleri/aileModelSiralari ile aynıdır', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar })
+    const { modeller, siralar } = await topluAileModelleri(istemci, ['a-baska', 'a-lineo', 'a-lineo'])
+    expect(cagrilar).toHaveLength(1)
+    expect([...modeller.keys()].sort()).toEqual(['a-baska', 'a-lineo'])
+    for (const aile of ['a-lineo', 'a-baska']) {
+      const tek = sahteVeritabani({ tablolar })
+      expect(modeller.get(aile)).toEqual(await aileModelleri(tek.istemci, aile))
+      const tekSira = sahteVeritabani({ tablolar })
+      expect(siralar.get(aile) ?? new Map()).toEqual(await aileModelSiralari(tekSira.istemci, aile))
+    }
+    expect(modeller.get('a-lineo')?.map((m) => m.sku)).toEqual(['VRT-1', 'VRT-2', 'VRT-3', 'VRT-4'])
+    expect(siralar.get('a-lineo')).toEqual(new Map([['m-1', 2], ['m-2', 1]]))
+  })
+
+  it('modeli olmayan seri haritada yoktur; boş girdi sorgu atmaz; iç alanlar ve sıra kolonu modele sızmaz', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect((await topluAileModelleri(istemci, ['a-yok'])).modeller.size).toBe(0)
+    const bos = sahteVeritabani({ tablolar })
+    expect((await topluAileModelleri(bos.istemci, [])).modeller.size).toBe(0)
+    expect(bos.cagrilar).toHaveLength(0)
+    const ilk = (await topluAileModelleri(istemci, ['a-lineo'])).modeller.get('a-lineo')?.[0]
+    for (const yasak of [...IC_ALANLAR, 'hiz_profili', 'isi_egrisi', 'ekstra', 'sira']) expect(ilk, `${yasak} sızdı`).not.toHaveProperty(yasak)
+  })
+
+  it('süzgeçler: in(aile_id) ve yayında; sıra sku, id (kararlı sayfalama)', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar })
+    await topluAileModelleri(istemci, ['a-lineo', 'a-baska'])
+    expect(cagrilar[0]?.suzgecler).toEqual(expect.arrayContaining([{ tur: 'in', kolon: 'aile_id', deger: ['a-baska', 'a-lineo'] }, { tur: 'eq', kolon: 'durum', deger: 'yayinda' }]))
+    expect(cagrilar[0]?.siralar).toEqual([{ kolon: 'sku', artan: true }, { kolon: 'id', artan: true }])
+  })
+
+  it('1000 satır sınırı: 1206 model sayfa sayfa okunur ve hiçbiri düşmez; hata yutulmaz', async () => {
+    const cok = Array.from({ length: 1206 }, (_, i) => model({ id: `m-${i}`, sku: `S-${String(i).padStart(4, '0')}` }))
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar: { katalog_model: cok } })
+    expect((await topluAileModelleri(istemci, ['a-lineo'])).modeller.get('a-lineo')).toHaveLength(1206)
+    expect(cagrilar).toHaveLength(3)
+    const hatali = sahteVeritabani({ tablolar, hatalar: { katalog_model: { message: 'izin yok', code: '42501' } } })
+    await expect(topluAileModelleri(hatali.istemci, ['a-lineo'])).rejects.toMatchObject({ tablo: 'katalog_model', kod: '42501' })
+  })
+})
+
 describe('modelGetir', () => {
   const tablolar = { katalog_model: [M1, M2, TASLAK] }
 
@@ -276,6 +336,78 @@ describe('modelGorselleri', () => {
  * (`katalog_model_gorsel`, yalnız anon'a açık kolonlar), `foto_turu = 'model'`; seri fotoğrafı model fotoğrafı sayılmaz. 1000 satır
  * sınırı (PostgREST sessiz keser) `id` sırasıyla 500'lük sayfalarla aşılır.
  */
+/**
+ * ALT-460 madde 5: soğuk tür/seri sayfası model başına bir galeri okuması atıyordu. `topluModelGorselleri` aynı sonucu TEK `in(model_id)` okumasıyla verir:
+ * sonuç `modelGorselleri` ile birebir aynıdır (yayında filtresi, `sira, id` sırası, iç kolon yok), tek fark istek sayısıdır.
+ */
+describe('topluModelGorselleri (ALT-460 madde 5)', () => {
+  const gorsel = (ozellik: SatirVerisi): SatirVerisi => ({
+    id: 'g',
+    tenant_id: 'kiraci-1',
+    model_id: 'm-1',
+    yol: 'https://medya.venthub.com.tr/a.jpg',
+    foto_turu: 'model',
+    sira: 0,
+    alt_tr: null,
+    alt_en: null,
+    durum: 'yayinda',
+    kaynak: 'ic-kaynak',
+    created_at: '2026-12-01T00:00:00Z',
+    updated_at: '2026-12-01T00:00:00Z',
+    ...ozellik,
+  })
+  const tablolar = {
+    katalog_model_gorsel: [
+      gorsel({ id: 'g-2', model_id: 'm-1', sira: 2 }),
+      gorsel({ id: 'g-1', model_id: 'm-1', sira: 1, foto_turu: 'seri' }),
+      gorsel({ id: 'g-3', model_id: 'm-2', sira: 0 }),
+      gorsel({ id: 'g-taslak', model_id: 'm-1', sira: 0, durum: 'taslak' }),
+      gorsel({ id: 'g-baska', model_id: 'm-baska' }),
+    ],
+  }
+
+  it('istenen modellerin yayındaki galerisini TEK okumada, modele göre gruplu ve sira/id sırasıyla verir; her modelin sonucu modelGorselleri ile aynıdır', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar })
+    const harita = await topluModelGorselleri(istemci, ['m-2', 'm-1', 'm-1'])
+    expect(cagrilar).toHaveLength(1)
+    expect([...harita.keys()].sort()).toEqual(['m-1', 'm-2'])
+    for (const kimlik of ['m-1', 'm-2']) {
+      const tek = sahteVeritabani({ tablolar })
+      expect(harita.get(kimlik)).toEqual(await modelGorselleri(tek.istemci, kimlik))
+    }
+    expect(harita.get('m-1')?.map((g) => g.id)).toEqual(['g-1', 'g-2'])
+  })
+
+  it('galerisi olmayan model haritada yoktur; boş girdi sorgu atmaz; iç alanlar sızmaz', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar })
+    expect((await topluModelGorselleri(istemci, ['m-yok'])).size).toBe(0)
+    expect(cagrilar).toHaveLength(1)
+    const bos = sahteVeritabani({ tablolar })
+    expect((await topluModelGorselleri(bos.istemci, [])).size).toBe(0)
+    expect(bos.cagrilar).toHaveLength(0)
+    const harita = await topluModelGorselleri(istemci, ['m-1'])
+    const ilk = harita.get('m-1')?.[0]
+    for (const yasak of ['tenant_id', 'durum', 'kaynak', 'created_at', 'updated_at']) expect(ilk, `${yasak} sızdı`).not.toHaveProperty(yasak)
+  })
+
+  it('süzgeçler: in(model_id) ve yayında; sıra id (kararlı sayfalama)', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar })
+    await topluModelGorselleri(istemci, ['m-1', 'm-2'])
+    expect(cagrilar[0]?.suzgecler).toEqual(expect.arrayContaining([{ tur: 'in', kolon: 'model_id', deger: ['m-1', 'm-2'] }, { tur: 'eq', kolon: 'durum', deger: 'yayinda' }]))
+    expect(cagrilar[0]?.siralar).toEqual([{ kolon: 'id', artan: true }])
+  })
+
+  it('1000 satır sınırı: 1206 satır sayfa sayfa okunur ve hiçbiri düşmez; hata yutulmaz', async () => {
+    const satirlar = Array.from({ length: 1206 }, (_, i) => gorsel({ id: `g-${String(i).padStart(4, '0')}`, model_id: 'm-1', sira: i }))
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar: { katalog_model_gorsel: satirlar } })
+    const harita = await topluModelGorselleri(istemci, ['m-1'])
+    expect(harita.get('m-1')).toHaveLength(1206)
+    expect(cagrilar).toHaveLength(3)
+    const hatali = sahteVeritabani({ tablolar, hatalar: { katalog_model_gorsel: { message: 'koptu', code: '08006' } } })
+    await expect(topluModelGorselleri(hatali.istemci, ['m-1'])).rejects.toMatchObject({ tablo: 'katalog_model_gorsel', kod: '08006' })
+  })
+})
+
 describe('fotografliModeller', () => {
   const gorsel = (ozellik: SatirVerisi): SatirVerisi => ({
     id: 'g',

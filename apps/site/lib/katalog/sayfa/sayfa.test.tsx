@@ -40,6 +40,8 @@ const sahte = vi.hoisted(() => ({
   fotografliModellerYukle: vi.fn(),
   seriGorselYollariYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
+  modelGalerileriYukle: vi.fn(),
+  seriModelleriTopluYukle: vi.fn(),
   modelKademeleriYukle: vi.fn(),
   seriSesKademeleriYukle: vi.fn(),
   seriEgriKademeleriYukle: vi.fn(),
@@ -133,6 +135,16 @@ beforeEach(() => {
   sahte.fotografliModellerYukle.mockResolvedValue([])
   sahte.seriGorselYollariYukle.mockResolvedValue([])
   sahte.modelGorselleriYukle.mockResolvedValue([])
+  sahte.modelGalerileriYukle.mockResolvedValue(new Map())
+  // ALT-460 (ikinci PR): toplu seri okuması, testlerin seri başına verdiği sahte modelleri ve sıraları aynen toplar (çıktı değişmez).
+  sahte.seriModelleriTopluYukle.mockImplementation(async (idler: readonly string[]) => {
+    const harita = new Map<string, { modeller: unknown[]; sira: Map<string, number> }>()
+    for (const id of idler) {
+      const modeller = (await sahte.aileModelleriYukle(id)) as unknown[]
+      if (modeller.length > 0) harita.set(id, { modeller, sira: new Map((await sahte.aileModelSiralariYukle(id)) as Array<[string, number]>) })
+    }
+    return harita
+  })
 })
 
 /**

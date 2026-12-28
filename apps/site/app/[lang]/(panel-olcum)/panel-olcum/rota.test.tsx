@@ -25,6 +25,7 @@ import PanelOlcumSayfalar from './sayfalar/page'
 import PanelOlcumSiteSiparisleri from './site-siparisleri/page'
 import PanelOlcumTeknikAlanlar from './teknik-alanlar/page'
 import PanelOlcumUrunler from './urunler/page'
+import PanelOlcumUrunlerIceAktar from './urunler/ice-aktar/page'
 import PanelOlcumTalepler from './talepler/page'
 import PanelOlcumUyeler from './uyeler/page'
 import PanelOlcumYazilar from './yazilar/page'
@@ -78,6 +79,7 @@ const GIRISLER: ReadonlyArray<[string, () => Promise<unknown>]> = [
   ['kullanicilar', () => PanelOlcumKullanicilar({ params: params(), searchParams: Promise.resolve({}) })],
   ['fiyatlar', () => PanelOlcumFiyatlar({ params: params() })],
   ['urunler', () => PanelOlcumUrunler({ params: params() })],
+  ['urunler/ice-aktar', () => PanelOlcumUrunlerIceAktar({ params: params(), searchParams: Promise.resolve({}) })],
   ['markalar', () => PanelOlcumMarkalar({ params: params() })],
   ['teknik-alanlar', () => PanelOlcumTeknikAlanlar({ params: params() })],
   ['ayarlar/firma', () => PanelOlcumFirma({ params: params() })],
@@ -241,11 +243,14 @@ describe('kilitler açıkken', () => {
       ['iadeler', () => PanelOlcumIadeler({ params: params('tr') }), () => PanelOlcumIadeler({ params: params('de') }), 'ORNEK-2026-001'],
       ['kuponlar', () => PanelOlcumKuponlar({ params: params('tr') }), () => PanelOlcumKuponlar({ params: params('de') }), 'ORNEK10'],
       ['uyeler', () => PanelOlcumUyeler({ params: params('tr') }), () => PanelOlcumUyeler({ params: params('de') }), 'Örnek Müşteri'],
-      ['kullanicilar', () => PanelOlcumKullanicilar({ params: params('tr'), searchParams: Promise.resolve({}) }), () => PanelOlcumKullanicilar({ params: params('de'), searchParams: Promise.resolve({}) }), 'Örnek Satış'],
+      ['kullanicilar', () => PanelOlcumKullanicilar({ params: params('tr'), searchParams: Promise.resolve({}) }), () => PanelOlcumKullanicilar({ params: params('de'), searchParams: Promise.resolve({}) }), 'Örnek satış'],
     ])('%s: örnek kayıt görünür, tüm yazma düğmeleri devre dışı; geçersiz dil 404', async (_ad, tr, de, beklenen) => {
       render(await coz(await tr()))
       expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).not.toBe('')
       expect((await screen.findAllByText(new RegExp(beklenen))).length).toBeGreaterThan(0)
+      // "Kullanıcı davet et" listede YOKTUR: turuncu ana düğmedir (Talepler'deki "Talep ekle" gibi), etkin görünür ve basılınca yalnız "Henüz açık değil" der;
+      // hiçbir yazma çağrısı yapmadığı `bos-secenegi.test.tsx` kullanicilar bölümünde ölçülür. "Rol ekle" de aynıdır (OPS kararı 12-27, prototip: etkin görünür, basılınca
+      // "Henüz açık değil"; `kalip-yuvalari.test.tsx` basılınca yazmadığını ölçer) ve bu yüzden yukarıdaki "devre dışı" süzgecinde YOKTUR.
       const yazmaDugmeleri = screen.queryAllByRole('button').filter((d) => /^(Kaydet|Durdur|Etkinleştir|Onayla|Reddet|\+ Yeni kupon|Hazırlanıyor|Teslim edildi|İptal|Yolda|Teslim alındı|Rolü kaydet|Askıya al)/.test(d.textContent?.trim() ?? ''))
       expect(yazmaDugmeleri.length, 'yazma düğmeleri çizilmeli (boş küme anlamsız geçer)').toBeGreaterThan(0)
       for (const d of yazmaDugmeleri) expect(d.hasAttribute('disabled'), d.textContent ?? '').toBe(true)
@@ -285,7 +290,7 @@ describe('kaynak taraması: üretim yetki kapısından bağımsız, üretim pake
   const kapiDosyalari = kaynaklar(path.join(kok, 'lib', 'panel-olcum'))
 
   it('rota dosyaları ve kapı bulundu (tarama kendini boşa geçemez)', () => {
-    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['arama-motoru/page.tsx', 'ayarlar/firma/page.tsx', 'ayarlar/odeme-kargo/page.tsx', 'ayarlar/ortak-listeler/page.tsx', 'ayarlar/site-bilgileri/page.tsx', 'ayarlar/yasal/page.tsx', 'fiyatlar/page.tsx', 'gorseller/page.tsx', 'iadeler/page.tsx', 'katalog-icerigi/ana-sayfa/page.tsx', 'katalog-icerigi/bilgi-merkezi/page.tsx', 'kullanicilar/page.tsx', 'kuponlar/page.tsx', 'layout.tsx', 'markalar/page.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'plan/page.tsx', 'sayfalar/page.tsx', 'site-siparisleri/page.tsx', 'talepler/page.tsx', 'teknik-alanlar/page.tsx', 'urun-iliskileri/page.tsx', 'urunler/page.tsx', 'uyeler/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
+    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['arama-motoru/page.tsx', 'ayarlar/firma/page.tsx', 'ayarlar/odeme-kargo/page.tsx', 'ayarlar/ortak-listeler/page.tsx', 'ayarlar/site-bilgileri/page.tsx', 'ayarlar/yasal/page.tsx', 'fiyatlar/page.tsx', 'gorseller/page.tsx', 'iadeler/page.tsx', 'katalog-icerigi/ana-sayfa/page.tsx', 'katalog-icerigi/bilgi-merkezi/page.tsx', 'kullanicilar/page.tsx', 'kuponlar/page.tsx', 'layout.tsx', 'markalar/page.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'plan/page.tsx', 'sayfalar/page.tsx', 'site-siparisleri/page.tsx', 'talepler/page.tsx', 'teknik-alanlar/page.tsx', 'urun-iliskileri/page.tsx', 'urunler/ice-aktar/page.tsx', 'urunler/page.tsx', 'uyeler/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
     expect(kapiDosyalari.length).toBeGreaterThan(0)
   })
 

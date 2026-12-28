@@ -4,6 +4,7 @@ import React from 'react'
 import { OlcuBaglam, OnizlemeBaglam, uzunBas } from '../shell/KiyasBaglam'
 import { PhotoStage } from '../photo/PhotoStage'
 import { LinkRow } from './LinkRow'
+import { AdMetni } from '../data/AdMetni' /* URN-422 */
 import { guvenliAdres, guvenliGorselCss } from './guvenliAdres'
 
 /* altlar: her satırda isteğe bağlı 44×36 küçük fotoğraf (türü tanımayan kullanıcı görerek seçsin · Recep 10-26).
@@ -90,7 +91,7 @@ export function CategoryCard({ kategori, altlar, ozellik, onAc, href: hrefHam, s
     <>
       {kategori.foto ? <PhotoStage src={kategori.foto} alt={kategori.ad} boy="kart" tembel style={{ margin: 'var(--bosluk-8)', width: 'auto' }} /> : <span aria-hidden="true" style={{ display: 'block', aspectRatio: '4 / 3', margin: 'var(--bosluk-8)', borderRadius: 'var(--radius-kucuk)', background: 'var(--foto-sahne-zemin)' }}></span> /* Recep 11-02: fotoğrafsız kartta aynı boyda boş fotoğraf alanı (çizgi yok) */}
       <span style={{ flex: alt ? 'none' : '1 1 auto', display: 'flex', flexDirection: 'column', gap: '3px', padding: mobil ? '4px 12px 12px' : '6px 16px 16px' }}>
-        <b title={kategori.ad} style={{ fontSize: mobil ? 'var(--size-body-small)' : 'var(--size-body)', fontWeight: 'var(--weight-baslik)', lineHeight: 1.3, minHeight: '2.6em', textWrap: 'pretty', overflowWrap: 'break-word', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{kategori.ad + ' →'}</b> {/* kart kuralı: ad en çok 2 satır (tam ad title'da; kısa ad veride) */}
+        <b title={kategori.ad} style={{ fontSize: mobil ? 'var(--size-body-small)' : 'var(--size-body)', fontWeight: 'var(--weight-baslik)', lineHeight: 1.3, minHeight: '2.6em', textWrap: 'balance', overflowWrap: 'break-word', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}><AdMetni ad={kategori.ad + ' →'} /></b> {/* kart kuralı: ad en çok 2 satır (tam ad title'da; kısa ad veride) */}
         {typeof n === 'number' ? <span style={{ marginTop: 'auto', fontSize: 'var(--size-overline)', lineHeight: 1.35, color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>{modelSayisiYazisi(n)}</span> : null}
         {ozellik && ozellik.length ? <span style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-4)', marginTop: 'var(--bosluk-2)' }}>{ozellik.map((o) => <span key={o} style={{ padding: '2px var(--bosluk-8)', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--p2-tint))', color: 'hsl(var(--primary-navy))', fontSize: 'var(--size-overline)', fontWeight: 600, lineHeight: 1.5, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{o}</span>)}</span> : null /* Recep 10-30: kartta türün içinde kaç modelin öteki koşulları da taşıdığı (ör. "11 ATEX") */}
       </span>

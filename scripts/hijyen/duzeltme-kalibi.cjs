@@ -31,6 +31,8 @@ const asciiKucuk = (s) =>
     .replace(/î/g, 'i')
     .replace(/û/g, 'u')
 
+const istemSinifi = require('../board/istem-sinifi.cjs')
+
 /** Kalıp adı → düzenli ifade (ASCII-küçük metin üstünde). Sıra: güçlü tekrar sinyali → bağlamlı → ton. */
 const KALIPLAR = [
   ['tekrar-sayisi', /\b(defalarca|kac\s*(kez|defa|kere|kerede)|kacinci|her seferinde|\d+\s*(defa|kez|kere)\b)/],
@@ -44,6 +46,23 @@ const KALIPLAR = [
   ['hafiza-sitemi', /\b(hafizan|hafiza sorunu|aklinda tutmuyorsun|hatirlamiyorsun|unutuyorsun)\b/],
 ]
 
+/** Başka oturum / gözcü / zamanlanmış görev / alt ajan mesajı izleri (her biri Recep'in yazdığı bir istem değildir). */
+// Zarf etiketleri ortak sınıflayıcıdan (istem-sinifi.cjs); burada yerel etiket listesi tutulmaz (INV-ISTEM-SINIFI-1).
+const DEPARTMAN_ZARF_TURLERI = ['pencere-mesaji', 'alt-ajan', 'gorev-bildirimi', 'zamanlanmis-gorev']
+const DEPARTMAN_ZARFI = new RegExp(
+  `<(?:${istemSinifi.ZARFLAR.filter((z) => DEPARTMAN_ZARF_TURLERI.includes(z[1])).map((z) => z[0]).join('|')})\\b`,
+  'i',
+)
+const DEPARTMAN_IZLERI = [
+  DEPARTMAN_ZARFI,
+  /^[ \t]*Another Claude session\b/im,
+  /\[(?:Cross-session[^\]\n]*|SYSTEM NOTIFICATION[^\]\n]*|Subagent[^\]\n]*)\]/i,
+  /Background \(from the session that started this one\)/i,
+  // yalnız MESAJ BAŞINDA (Recep gözcüyü adıyla anıp şikâyet edebilir: "Katalog gözcüsü hala çalışmıyor"); t önceden kırpılmıştır
+  /^(?:OPS|ARAÇ|ARAC|KATALOG|ALTYAPI|TASARIM|ÜRÜN|URUN|SATIŞ|SATIS|EDGE|ADMIN|HARİTA|HARITA|TAKİP|TAKIP|BLOG|GEO-SEO|MEVZUAT|MUHASEBE|YETENEK|I18N|3D) (?:gözcüsü|gozcusu) \(/i,
+  /^[\p{L}\p{N}-]{2,16} (?:→|->) [\p{L}\p{N}-]{2,16}:/u, // "SATIŞ → OPS: ...", "OPS → Araç: ..." departman mesajı başlığı (yalnız başta)
+]
+
 /** Recep'in KENDİ mesajı mı: sistem zarfı, otomatik inceleme istemi ve komut çıktısı değil. */
 function recepMesajiMi(metin) {
   const t = String(metin || '').trim()
@@ -51,6 +70,9 @@ function recepMesajiMi(metin) {
   if (t.startsWith('<') || t.startsWith('[') || t.startsWith('/')) return false
   if (/^(Review this change|You previously flagged|Caveat:|This session is being continued)/.test(t)) return false
   if (t.includes('Unified diff') || /^Another Claude session/.test(t)) return false
+  // ARC-420 madde 5 (27 Aralık, OPS: "hala-eksik" iki kez başka oturum mesajında/gözcü isteminde ateşledi): köken human olmayan istemler
+  // Recep düzeltmesi sayılmaz. Kanca girdisinde köken alanı yok; sarmal/kimlik izlerinden ayrılır (başta DEĞİL, her yerde: zarf başka metinden sonra gelebilir).
+  if (DEPARTMAN_IZLERI.some((re) => re.test(t))) return false
   return true
 }
 

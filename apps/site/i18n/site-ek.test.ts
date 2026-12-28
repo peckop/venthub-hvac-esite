@@ -131,7 +131,7 @@ const TALEP_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)),
 const LISTE_EKTE = ['liste.excel', 'liste.excel-secili', 'liste.ozet-tablo', 'liste.ozet-sutun', 'liste.ozet-n', 'liste.bos-deger', 'liste.ozet-yok', 'liste.yukleniyor', 'liste.okunamadi', 'liste.yetkisiz', 'liste.toplu-kismen', 'liste.indir-iz-yazilamadi', 'liste.indir-yapilamadi', 'liste.gorunum-kaydet-ipucu'] as const
 const HAK_EKTE = ['hak.giris', 'hak.bulursunuz-b', 'hak.bulursunuz-m', 'hak.kimler-b', 'hak.kimler-m', 'hak.kaynak-b', 'hak.kaynak-m', 'hak.sayilar-b', 'hak.iletisim-on', 'hak.iletisim-bag'] as const
 /** Müşteri teklif onay ekranı (STS-52, TSR-200): prototipte karşılığı olmayan metinler (kabul formundaki ayrı tutar satırı prototipte yok, STS-144 kaldırıldı); `components/teklif-onay` kullanır. */
-const TEKLIF_ONAY_EKTE = ['teklifOnay.satis-sorumlusu', 'teklifOnay.kalem-1', 'teklifOnay.gonderim-kapali','teklifOnay.surum-degisti', 'teklifOnay.kabul-beklemede'] as const
+const TEKLIF_ONAY_EKTE = ['teklifOnay.gonderim-kapali','teklifOnay.surum-degisti', 'teklifOnay.kabul-beklemede'] as const
 /** Sepet ve ödeme metinleri (URN-353, SE-10; `sp.fiyat*` üçü TSR-266'da üretilmiş sözlüğe geçti): kullanım yeri `components/sepet` (`components/sepet/metin.test.ts` öksüzlüğü ölçer). */
 const SEPET_EKTE = ['odeme.henuz-acik-degil', 'odeme.gonderim-hata-baslik', 'odeme.gonderim-hata', 'odeme.gonderim-belirsiz-baslik', 'odeme.gonderim-belirsiz'] as const
 /** Ürün kartı sayfa metni (TASARIM, #3740): kullanım yeri `components/panel/urunler` (kart-metin.ts; geçici tablo bu anahtarlar gelince silindi). */
@@ -156,7 +156,7 @@ const YZ_EKTE = ['yz.d-arsiv', 'yz.yalniz-yayinda', 'yz.liste-bos', 'yz.hic-yok'
 /** Panel › Site › Site kullanıcıları okuma ekranı (STS-113; `app/[lang]/(panel)/panel/uyeler/metin-dilden.ts`); `sy.goruntuleme-yok` KUPON_EKTE içinde (ortak). */
 const UYE_EKTE = ['sy.uye-kesildi'] as const
 /** Panel › Kullanıcılar (personel ve roller; STS-126): `app/[lang]/(panel)/panel/kullanicilar/metin-dilden.ts` kullanır. */
-const KULLANICI_EKTE = ['sy.ku-yalniz-sahip', 'sy.ku-s-rol', 'sy.ku-kesildi', 'sy.ku-bos', 'sy.ku-bos-ac', 'sy.ku-sec', 'sy.ku-sec-kapali', 'sy.ku-tumunu-sec','sy.ku-toplu-rol', 'sy.ku-toplu-uygula','sy.ku-toplu-onay', 'sy.ku-toplu-ozet', 'sy.ku-toplu-hatali', 'sy.ku-toplu-sinir', 'sy.ku-hata-sahip', 'sy.ku-eposta-yok', 'sy.ku-csv-not', 'sy.ku-csv-indi', 'sy.ku-csv-kesildi', 'sy.ku-csv-hata-iz', 'sy.ku-csv-hata'] as const
+const KULLANICI_EKTE = ['sy.ku-yalniz-sahip', 'sy.ku-s-rol', 'sy.ku-kesildi', 'sy.ku-bos', 'sy.ku-bos-ac', 'sy.ku-sec', 'sy.ku-sec-kapali', 'sy.ku-tumunu-sec','sy.ku-toplu-rol', 'sy.ku-toplu-uygula','sy.ku-toplu-onay', 'sy.ku-toplu-ozet', 'sy.ku-toplu-hatali', 'sy.ku-toplu-sinir', 'sy.ku-hata-sahip', 'sy.ku-eposta-yok', 'sy.ku-csv-not', 'sy.ku-csv-indi', 'sy.ku-csv-kesildi', 'sy.ku-csv-hata-iz', 'sy.ku-csv-hata', 'sy.ku-okunamadi', 'sy.ku-roller-yetkisiz', 'sy.ku-roller-olculemedi', 'sy.ku-kapsam-muhasebe', 'sy.ku-izin-okunamadi', 'sy.ku-atama-okunamadi', 'sy.ku-gunluk-n', 'sy.ku-gunluk-yetkisiz', 'sy.ku-gunluk-olculemedi', 'sy.ku-g-sildi', 'sy.ku-g-ozel', 'sy.ku-g-rol-servis', 'sy.ku-g-rol-degisti', 'sy.ku-g-rol-eklendi', 'sy.ku-g-rol-silindi', 'sy.ku-g-rol-eklendi-servis', 'sy.ku-g-bilinmiyor', 'sy.ku-g-gizlendi'] as const
 /** Panel › Site › Kuponlar okuma ekranı (STS-112; `app/[lang]/(panel)/panel/kuponlar/metin-dilden.ts`) ve 42501 "görüntüleme yetkisi yok" metni (kuponlar + site-siparisleri). */
 const KUPON_EKTE = ['sy.goruntuleme-yok', 'sy.dene-gecersiz', 'sy.kupon-kesildi'] as const
 /** Panel › Site › İadeler okuma ekranı (`app/[lang]/(panel)/panel/iadeler/metin-dilden.ts`). */
@@ -228,6 +228,8 @@ const TUR_TEKIL_TR_YINELEMESI = { 'tur.tekil.frequency-converters': ['ds.bul-cih
 // `ds.raf-verimlilik` (Bilgi Merkezi konu etiketi, prototip `bilgi-merkezi-one-cikan.json` raf: tr "Verimlilik", en "Efficiency"): EN değeri `t.verim` ile aynı,
 // TR değerleri farklıdır ("Verimlilik" ≠ "Verim"); tek anahtar iki dilde kullanıldığı için TR'yi `t.verim`e bağlamak olmaz; adıyla istisna.
 const RAF_EN_YINELEMESI = { 'ds.raf-verimlilik': ['t.verim'] }
+/** Kullanıcılar işlem günlüğü (STS-135): EN "Deleted" üretilmiş `ez.is-sil` ile aynı kelime; TR karşılığı farklıdır ("Sildi" ≠ "Silindi"), anahtar ikisi için tek olmak zorunda. */
+const KULLANICI_G_SILDI_EN_YINELEMESI = { 'sy.ku-g-sildi': ['ez.is-sil'] }
 const SES_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
 const GERI_ARAMA_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/geri-arama.tsx')
 const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
@@ -258,6 +260,10 @@ const HESAP_EKTE = [
 ] as const
 /** Ürünler içe aktarma (URN-408): dosya kapısı, uyarılar, hata dosyası; `lib/panel/urunler/ice-aktar/metin.ts` tablosuna bağlı (metin.test.ts). */
 const IA_EKTE = [
+  'ia.ag-hata',
+  'ia.dosya-okunamadi',
+  'ia.girdi-hata',
+  'ia.okunuyor',
   'ia.red-bos',
   'ia.red-boyut',
   'ia.red-cok-satir',
@@ -270,10 +276,13 @@ const IA_EKTE = [
   'ia.uy-teknik-secim',
   'ia.uy-teknik-sayi',
   'ia.uy-yazilmayan',
+  'ia.uyari-daha',
+  'ia.yaziliyor',
   'ia.yazim-arsiv',
   'ia.yazim-kismi',
   'ia.yazim-teknik',
   'ia.yazim-yayin',
+  'ia.yetkisiz-hata',
   'ia.yh-ag',
   'ia.yh-arsiv',
   'ia.yh-dogrulama',
@@ -306,9 +315,10 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
 
   it('prototipte karşılığı olan metin YİNELENMEZ: ek değerler üretilmiş sözlükte aynı dilde başka anahtarın değeri değil', () => {
     expect(yinelenenler(trEk, tr, 'tr')).toEqual({ ...BM_TR_YINELEMESI, ...ALT479_TR_YINELEMESI, ...TUR_TEKIL_TR_YINELEMESI })
-    expect(yinelenenler(enEk, en, 'en')).toEqual({ ...ALT479_EN_YINELEMESI, ...RAF_EN_YINELEMESI, ...TUR_TEKIL_EN_YINELEMESI })
+    expect(yinelenenler(enEk, en, 'en')).toEqual({ ...ALT479_EN_YINELEMESI, ...RAF_EN_YINELEMESI, ...KULLANICI_G_SILDI_EN_YINELEMESI, ...TUR_TEKIL_EN_YINELEMESI })
     // İstisna listesi büyümez: yeni bir istisna bu satırı bilerek değiştirmeyi gerektirir (kuralın kendisi gevşetilmez).
     expect(Object.keys(RAF_EN_YINELEMESI)).toEqual(['ds.raf-verimlilik'])
+    expect(Object.keys(KULLANICI_G_SILDI_EN_YINELEMESI)).toEqual(['sy.ku-g-sildi'])
     expect(Object.keys(ALT479_TR_YINELEMESI)).toHaveLength(5)
     expect(Object.keys(ALT479_EN_YINELEMESI)).toHaveLength(3)
     expect(Object.keys(BM_TR_YINELEMESI)).toHaveLength(2)
@@ -544,8 +554,6 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     }
     expect(sozluk('tr')['teklifOnay.gonderim-kapali']).toBe('Gönderim henüz açık değil')
     expect(sozluk('en')['teklifOnay.gonderim-kapali']).toBe('Sending is not open yet')
-    expect(sozluk('tr')['teklifOnay.kalem-1']).toBe('1 kalem')
-    expect(sozluk('en')['teklifOnay.kalem-1']).toBe('1 item')
   })
 
   it('giriş ekranlarının ek anahtarları auth/ kaynağında gerçekten geçer (öksüz yok) ve iki dilde dolu (STS-57)', () => {

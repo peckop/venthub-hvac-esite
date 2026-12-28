@@ -10,7 +10,7 @@ import { kasaBolumAdresi } from './kasa-iliskisi'
 import { kartDegerleri } from './kart-ozellikleri'
 import { KARSILASTIR_ADAY_EN_COK, KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
 import { karsilastirOlcuOzeti } from './karsilastir-olcu'
-import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, sensorOzeti, teknikDegerleri, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
+import { digerOzellikSatirlari, egriKademeleri, kategoriZinciri, sensorOzeti, teknikDegerleri, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
 import { alanAdi } from './teknik-gruplari'
 
 /**
@@ -110,16 +110,13 @@ function kokKategori(agac: readonly KategoriDugumu[], kategoriId: string | null)
   return agac.find(icerir) ?? null
 }
 
-function teknikEgri(model: KatalogModel, kademeler: readonly KatalogModelKademe[]): Array<[number, number]> | null {
-  if (typeof model.teknik === 'object' && model.teknik !== null && !Array.isArray(model.teknik)) {
-    const kayitli = egriNoktalari(model.teknik['pq_curve'])
-    if (kayitli !== null) return kayitli
-  }
-  for (const k of [...kademeler].sort((a, b) => b.kademe_no - a.kademe_no)) {
-    const pq = egriNoktalari(k.egri_pq)
-    if (pq !== null) return pq
-  }
-  return null
+/**
+ * Karşılaştırma grafiğinin tek eğrisi (modelin en yüksek kademesinin P-Q eğrisi). Okuma kuralı model ve seri sayfasıyla AYNI (`egriKademeleri`, OPS-967):
+ * önce kademe satırlarının eğrisi, hiçbir kademede yoksa modelin tek eğrisi (`teknik.pq_curve`). Eskiden `pq_curve` önce bakılıyordu; iki kaynak da dolu bir modelde
+ * karşılaştırma ile model sayfası farklı eğri çizerdi.
+ */
+function teknikEgri(model: KatalogModel, kademeler: readonly KatalogModelKademe[], dil: Dil): Array<[number, number]> | null {
+  return egriKademeleri(kademeler, model.teknik, dil, (n) => String(n)).at(-1)?.pq ?? null
 }
 
 export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: KarsilastirYukleyicileri, etiketler: ModelEtiketleri): Promise<KarsilastirVerisi> {
@@ -141,13 +138,8 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
   // kimlikle TEK okumadır; ölçü satırı yalnız prototip etiketleri verilince çizildiği için etiket yoksa ya da seri bilinmiyorsa hiç okunmaz.
   const [gorseller, kademeler, seriAgirAlanlari] = await Promise.all([
     Promise.all(secilen.map((m) => y.gorseller(m.id))),
-    Promise.all(
-      secilen.map((m) => {
-        const t = m.teknik
-        const kayitli = typeof t === 'object' && t !== null && !Array.isArray(t) && egriNoktalari(t['pq_curve']) !== null
-        return kayitli ? Promise.resolve<readonly KatalogModelKademe[]>([]) : y.kademeler(m.id)
-      }),
-    ),
+    // Kademeler her modelde okunur: eğri kuralı önce kademeye bakar (`teknikEgri`, model sayfasıyla ortak); `pq_curve` yalnız hiçbir kademede eğri yoksa devreye girer.
+    Promise.all(secilen.map((m) => y.kademeler(m.id))),
     Promise.all(secilen.map((m) => (etiketler.karsilastirAdlari === undefined || seriOf(m) === null ? Promise.resolve<KatalogAileAgir | null>(null) : y.seriAgir(m.aile_id)))),
   ])
 
@@ -230,7 +222,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
       if (enDusukAd !== null) satirYaz('diger', adlar.diger, enDusukAd, i, teknikDegerleri(m, sozluk, dil, etiketler).get('min_operating_temperature_c'))
       for (const s of digerOzellikSatirlari(m, sozluk, dil, etiketler, kodlar, true)) satirYaz('diger', adlar.diger, s.ad, i, s.v)
     }
-    const pq = teknikEgri(m, kademeler[i] ?? [])
+    const pq = teknikEgri(m, kademeler[i] ?? [], dil)
     if (pq !== null) egriler.push({ ad, noktalar: pq })
   })
 

@@ -1,6 +1,7 @@
 'use server'
 
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
+import { iceAktarBaglaminiOku, type IceAktarBaglamOkuma } from '@/lib/panel/urunler/ice-aktar/baglam'
 import { yazimGirdisiniDogrula } from '@/lib/panel/urunler/ice-aktar/yaz-dogrulama'
 import { BUTCE_MS, type YazimSonucu } from '@/lib/panel/urunler/ice-aktar/yaz-tipleri'
 import { parcayiYaz, yalnizGecersizRapor } from '@/lib/panel/urunler/ice-aktar/yaz'
@@ -31,4 +32,18 @@ export async function iceAktarYaz(girdi: unknown): Promise<YazimSonucu> {
   const kiraciId = await kiraciKimligiOku(supabase)
   if (kiraciId === null) return { ok: false, hata: 'yetkisiz' }
   return { ok: true, rapor: await parcayiYaz(supabase, kiraciId, parca, { durdur: () => Date.now() > baslangic + BUTCE_MS }) }
+}
+
+/**
+ * İçe aktar kutusunun bağlamı (URN-408): düğmeye basılınca okunur (her liste görüntülemesinde değil; önizleme damgası kutu açıldığı anın damgasıdır). Yazma eylemiyle AYNI güvence:
+ * ilk ifade `panelKapisi()`, kiracı yalnız oturum belirtecinden, dönüş sabit şekil (`IceAktarBaglamOkuma`; ham hata ve kiracı kimliği istemciye gitmez). Hata FIRLATMAZ.
+ */
+export async function iceAktarBaglamiOku(): Promise<IceAktarBaglamOkuma> {
+  await panelKapisi()
+  try {
+    const supabase = await supabaseSunucuIstemcisi()
+    return await iceAktarBaglaminiOku(supabase, await kiraciKimligiOku(supabase))
+  } catch {
+    return { durum: 'olculemedi' }
+  }
 }

@@ -14,9 +14,12 @@ import type { GunlukOkuma, ImhaUyarisi, TalepOkuma } from './tipler'
 
 export const TALEP_SAYFA_SINIRI = 200
 
-/** Listenin gösterdiği sütunlar (`TalepSatiri` ile aynı küme). Kiracı, KVKK onay/saklama ve bildirim durumu OKUNMAZ. */
+/**
+ * Listenin gösterdiği sütunlar (`TalepSatiri` ile aynı küme). Kiracı, KVKK onay/saklama ve bildirim durumu OKUNMAZ. `pazarlama_izni` çekmecedeki "Kampanya izni" satırıdır
+ * (tek mantıksal değer; izin zamanı, dili ve metin sürümü gibi ayrıntılar okunmaz).
+ */
 const TALEP_SUTUNLARI =
-  'id, tur, kaynak, durum, ad, eposta, telefon, firma, rol, donus_kanallari, il, proje_durumu, zaman, proje_adi, ek_not, ihtiyac, teknik, red_nedeni, created_at, urunler'
+  'id, tur, kaynak, durum, ad, eposta, telefon, firma, rol, donus_kanallari, il, proje_durumu, zaman, proje_adi, ek_not, ihtiyac, teknik, red_nedeni, created_at, urunler, pazarlama_izni'
 
 export interface TalepSuzgeci {
   tur?: string

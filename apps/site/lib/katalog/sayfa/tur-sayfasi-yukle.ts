@@ -2,6 +2,7 @@ import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogKategori, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
 import { turTekilAdlari } from './anasayfa'
+import { galerileriOku } from './galeri-oku'
 import { teknikMetni } from './grup'
 import { onGecer, type BulucuModeli } from './grup-bulucu'
 import { TASLAK_BULUCU_VERISI } from './grup-bulucu-veri'
@@ -45,6 +46,10 @@ export interface TurYukleyicileri {
   fotografliModeller(): Promise<readonly string[]>
   seriGorselYollari(): Promise<readonly TurSeriGorseli[]>
   modelGorselleri(modelId: string): Promise<readonly KatalogModelGorsel[]>
+  /** ALT-460: modellerin galerileri TEK toplu okumayla (tanımlıysa `modelGorselleri` model başına çağrılmaz; bkz. `galeri-oku.ts`). */
+  modelGalerileri?(modelIdleri: readonly string[]): Promise<ReadonlyMap<string, readonly KatalogModelGorsel[]>>
+  /** ALT-460: serilerin modelleri ve model sıraları TEK toplu okumayla (tanımlıysa `aileModelleri` ve `aileModelSiralari` seri başına çağrılmaz). Modeli olmayan seri haritada yoktur. */
+  seriModelleriToplu?(aileIdleri: readonly string[]): Promise<ReadonlyMap<string, { modeller: readonly KatalogModelOzet[]; sira: ReadonlyMap<string, number> }>>
   /** URN-417: serinin model sırası (`katalog_model.sira`, seri sayfasıyla AYNI okuma); yoksa seri içi sıra debi artandır (seri sayfasının sırasız hâli). */
   aileModelSiralari?(aileId: string): Promise<ReadonlyArray<readonly [string, number]>>
   /** Üst aile satırı (kimlikle; URN-281 TR-52/53 seri kartı toplulaştırması). Satır yoksa `null`: seriler tek tek kalır. */
@@ -71,16 +76,24 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
   ])
   const turTekil = turTekilAdlari(agac, dil)
   const sutunlar = kategoriSutunlari(agac).get(kategori.id) ?? sutunSec(kategori.kod, '', kategori.kart_kolonlari)
+  // ALT-460: toplu okuma tanımlıysa tüm serilerin modeli ve sırası TEK okumayla gelir (seri başına iki okuma yerine); sonuç aynıdır.
+  const toplu = y.seriModelleriToplu === undefined ? null : await y.seriModelleriToplu(aileler.map((a) => a.id))
   const modelListeleri = await Promise.all(
-    aileler.map(async (aile) => ({
-      aile,
-      modeller: await y.aileModelleri(aile.id),
-      sira: new Map(y.aileModelSiralari === undefined ? [] : await y.aileModelSiralari(aile.id)),
-    })),
+    aileler.map(async (aile) => {
+      if (toplu !== null) {
+        const kayit = toplu.get(aile.id)
+        return { aile, modeller: kayit?.modeller ?? [], sira: kayit?.sira ?? new Map<string, number>() }
+      }
+      return {
+        aile,
+        modeller: await y.aileModelleri(aile.id),
+        sira: new Map(y.aileModelSiralari === undefined ? [] : await y.aileModelSiralari(aile.id)),
+      }
+    }),
   )
   const fotoluKume = new Set(fotolu)
   const kendiFotolu = modelListeleri.flatMap((l) => l.modeller).filter((m) => fotoluKume.has(m.id))
-  const galeriler = new Map<string, readonly KatalogModelGorsel[]>(await Promise.all(kendiFotolu.map(async (m): Promise<[string, readonly KatalogModelGorsel[]]> => [m.id, await y.modelGorselleri(m.id)])))
+  const galeriler = await galerileriOku(y, kendiFotolu)
   const seriYollari = new Map<string, string[]>()
   for (const g of seriGorselleri) seriYollari.set(g.model_id, [...(seriYollari.get(g.model_id) ?? []), g.yol])
 

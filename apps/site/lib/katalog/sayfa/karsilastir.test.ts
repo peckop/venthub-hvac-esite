@@ -353,12 +353,17 @@ describe('karsilastirVerisi', () => {
     expect(f.farkYok).toBe(true)
   })
 
-  it('kayıtlı eğri yoksa en yüksek kademenin P-Q eğrisi kullanılır; kayıtlı eğri varken kademe okunmaz', async () => {
+  it('eğri okuması model sayfasıyla ortak (OPS-967): kademe eğrisi VARSA en yüksek kademe (pq_curve dolu olsa bile); kademede yoksa pq_curve; her modelde kademe okunur', async () => {
     const kademe = (n: number, pq: string): KatalogModelKademe => ({ id: `kd${n}`, model_id: 'm-3', kademe_no: n, etiket_tr: null, etiket_en: null, guc_w: null, akim_a: null, devir_dk: null, debi_m3h: null, basinc_pa: null, ses_lp_dba: null, ses_lp_mesafe_m: null, egri_pq: JSON.parse(pq), egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: null })
     const kademeler = vi.fn(async () => [kademe(1, '[[0,10],[5,1]]'), kademe(2, '[[0,20],[9,2]]')])
     const v = await karsilastirVerisi(['VRT-1', 'VRT-3'], 'tr', yukleyiciler({ kademeler }), ETIKET)
-    expect(v.egriler.map((e) => e.noktalar)).toEqual([[[0, 150], [130, 75], [260, 1]], [[0, 20], [9, 2]]])
-    expect(kademeler).toHaveBeenCalledTimes(1)
+    // VRT-1: hem pq_curve hem kademe eğrisi dolu → kademe kazanır (eskiden pq_curve kazanırdı); VRT-3: yalnız kademe.
+    expect(v.egriler.map((e) => e.noktalar)).toEqual([[[0, 20], [9, 2]], [[0, 20], [9, 2]]])
+    expect(kademeler).toHaveBeenCalledTimes(2)
+    // Hiçbir kademede eğri yoksa modelin pq_curve'ü (iki kaynak da boş değilken kural sırası: kademe → pq_curve).
+    const bosKademe = vi.fn(async () => [{ ...kademe(1, '[[0,1],[2,1]]'), egri_pq: null }])
+    const yalnizKayitli = await karsilastirVerisi(['VRT-1'], 'tr', yukleyiciler({ kademeler: bosKademe }), ETIKET)
+    expect(yalnizKayitli.egriler.map((e) => e.noktalar)).toEqual([[[0, 150], [130, 75], [260, 1]]])
   })
 
   it('ses (URN-341): öneri özeti yalnız teknik noise_lpa_3m_db (3 m) değerini okur; 2 m ölçülü kademe Lp\'si bu yüzeye girmez, yarıştırılmaz', async () => {

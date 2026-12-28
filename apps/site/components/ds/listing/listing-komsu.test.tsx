@@ -26,9 +26,10 @@ const URUN: ModelRowUrun = {
 
 describe('MODEL_ROW_COLUMNS', () => {
   it('sabit ızgara: foto 72 · ad · n değer · fiyat 150 · eylem 96; bilgi kipinde fiyat sütunu yok', () => {
-    expect(MODEL_ROW_COLUMNS(2)).toBe('72px minmax(170px,2fr) repeat(2, minmax(72px,1fr)) 150px 96px')
-    expect(MODEL_ROW_COLUMNS(0)).toBe('72px minmax(170px,2fr) 150px 96px')
-    expect(MODEL_ROW_COLUMNS(3, true)).toBe('72px minmax(170px,2fr) repeat(3, minmax(72px,1fr)) 96px')
+    /* URN-422 (11): ad sütunu 170 px'ten 260 px'e kadar genişler (1366'da ~260; 768'de 170), son satırda "LL" tek kalmasın */
+    expect(MODEL_ROW_COLUMNS(2)).toBe('72px minmax(clamp(170px,22vw,260px),2fr) repeat(2, minmax(72px,1fr)) 150px 96px')
+    expect(MODEL_ROW_COLUMNS(0)).toBe('72px minmax(clamp(170px,22vw,260px),2fr) 150px 96px')
+    expect(MODEL_ROW_COLUMNS(3, true)).toBe('72px minmax(clamp(170px,22vw,260px),2fr) repeat(3, minmax(72px,1fr)) 96px')
   })
 })
 
@@ -101,7 +102,7 @@ describe('ModelRow', () => {
 
   it('sonuç etiketi kademeyi ve durum rozetini yazar', () => {
     const { container } = render(<ModelRow urun={URUN} metin={METIN} sonuc={{ metin: '3. hız · 28,5 dB(A)', durum: 'sinirda' }} />)
-    expect(container.textContent).toContain('3. hız · 28,5 dB(A)')
+    expect((container.textContent ?? '').replace(/\u00a0/g, ' ')).toContain('3. hız · 28,5 dB(A)') /* URN-422: birim ve ayraç bölünmez boşlukla bağlı */
     expect(container.textContent).toContain('Sınırda')
   })
 
@@ -123,7 +124,7 @@ describe('ModelRow', () => {
 
   it('mobil satır çizilir (sık ve geniş)', () => {
     const { container, rerender } = render(<ModelRow urun={URUN} metin={METIN} mobil />)
-    expect(container.textContent).toContain('Quiet 150')
+    expect((container.textContent ?? '').replace(/\u00a0/g, ' ')).toContain('Quiet 150') /* URN-422: ad sonu bölünmez boşlukla bağlı */
     rerender(<ModelRow urun={URUN} kip="satis" metin={METIN} mobil boy="genis" />)
     expect(container.textContent).toContain('₺1.234,50')
   })
