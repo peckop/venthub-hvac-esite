@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, type ReactNode } from 'react'
+import { useContext, type CSSProperties, type ReactNode } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { ToastBaglam } from '@/components/ds/shell/KiyasBaglam'
@@ -15,6 +15,7 @@ export function HenuzDugmesi({
   children,
   disabled = false,
   etiket,
+  stil,
 }: {
   tur?: 'cerceveli' | 'ana' | 'sade' | 'baglanti' | 'sil'
   yazi: string
@@ -22,10 +23,12 @@ export function HenuzDugmesi({
   disabled?: boolean
   /** Görünür metni olmayan ya da simge düğmesinde ekran okuyucu adı (şablon `aria-label`). */
   etiket?: string
+  /** Düğmenin ölçüsünü şablona eşitlemek için (ör. metin bağlantısı görünümünde 17 px yükseklik). */
+  stil?: CSSProperties
 }) {
   const tost = useContext(ToastBaglam)
   return (
-    <Button tur={tur} disabled={disabled} aria-label={etiket} onClick={() => tost?.goster({ metin: yazi })}>
+    <Button tur={tur} disabled={disabled} aria-label={etiket} style={stil} onClick={() => tost?.goster({ metin: yazi })}>
       {children}
     </Button>
   )

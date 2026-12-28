@@ -269,15 +269,22 @@ export function IliskiSekmesi({ iliski, metin, dil }: Ortak & { iliski: KartIlis
 }
 
 /** UK-16 (VB-20, EV-8): Ürün ağacı; tablo ve yazma yolu yok. Bileşen ekleme kutusu kapalı, yerinde; toplam da aynı kaynaktan olduğundan "Henüz açık değil". */
-export function AgacSekmesi({ metin }: Ortak) {
+export function AgacSekmesi({ metin, yeni = false }: Ortak & { yeni?: boolean }) {
   return (
     <div data-sekme-yok="">
       <section style={bolumKutusu} aria-label={M(metin, 'pk.s-agac')}>
         <SectionHeading baslik={M(metin, 'pk.s-agac')} alt={M(metin, 'pk.agac-alt')} />
         <UrunAramaKutusu ad={M(metin, 'pk.ag-ekle')} metin={metin} />
-        <p data-henuz-acik="" style={notStili}>
-          {M(metin, 'pu.henuz-acik-degil')}
-        </p>
+        {/* F7 (OPS): YENİ üründe bileşen olamaz (kayıt yok), prototipin boş metni doğrudur; kayıtlı üründe okuma yolu gelene dek (URN-423) "Henüz açık değil". */}
+        {yeni ? (
+          <p data-agac-bos="" style={notStili}>
+            {M(metin, 'pk.agac-bos')}
+          </p>
+        ) : (
+          <p data-henuz-acik="" style={notStili}>
+            {M(metin, 'pu.henuz-acik-degil')}
+          </p>
+        )}
       </section>
     </div>
   )
@@ -288,12 +295,13 @@ export function AgacSekmesi({ metin }: Ortak) {
  * Ürün kartı değişiklik günlüğü için okuma yolu yok (`katalog_model` değişiklikleri hiçbir tabloya yazılmıyor): "Bu ürün kartında henüz kayıtlı değişiklik yok" demek yanlış beyan olurdu,
  * not şablondaki yerinde "Henüz açık değil" yazar.
  */
-export function GecmisSekmesi({ metin }: Pick<Ortak, 'metin'>) {
+export function GecmisSekmesi({ metin, yeni = false }: Pick<Ortak, 'metin'> & { yeni?: boolean }) {
   return (
     <section style={bolumKutusu} aria-label={M(metin, 'se.gecmis')} data-sekme-yok="" data-urun-gecmis="">
       <SectionHeading baslik={M(metin, 'se.gecmis')} alt={M(metin, 'pk.gc-alt')} />
+      {/* F7 (OPS): YENİ üründe henüz kayıtlı değişiklik olamaz, prototipin boş metni doğrudur; kayıtlı üründe okuma yolu gelene dek (URN-423) "Henüz açık değil". */}
       <p role="status" style={notStili}>
-        {M(metin, 'pu.henuz-acik-degil')}
+        {yeni ? M(metin, 'pk.gc-bos') : M(metin, 'pu.henuz-acik-degil')}
       </p>
     </section>
   )

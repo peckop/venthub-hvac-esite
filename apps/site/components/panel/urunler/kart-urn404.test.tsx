@@ -1326,3 +1326,62 @@ describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/
     expect(document.querySelector('[data-gorsel-liste]')).not.toBeNull()
   })
 })
+
+describe('URN-404 yan yana ölçüm kalan farklar (F1, F2, F6, F7)', () => {
+  const genislik = (w: number): void => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: w })
+  }
+  afterEach(() => genislik(1024))
+  const sozluk = kartSozluguKur({
+    gruplar: [{ kod: 'performans', etiketTr: 'Performans', etiketEn: 'Performance', sira: 1, yayinda: true }],
+    ozellikler: [{ anahtar: 'debi', etiketTr: 'Hava debisi', etiketEn: 'Airflow', grup: 'performans', birim: 'm3/h', sira: 1, yayinda: true }],
+    turler: [],
+  })
+
+  it('F1: açıklama satır yüksekliği 1,43 (iki satır 40 px), üst boşluk 6; 375te açıklama kırpılmaz, tam metin sarılır', () => {
+    ciz(kart())
+    const alt = document.querySelector('[data-kart-alt]') as HTMLElement
+    expect(alt.style.lineHeight).toBe('1.43')
+    expect(alt.getAttribute('style')).toContain('margin: var(--bosluk-6) 0')
+    cleanup()
+    genislik(375)
+    ciz(kart())
+    const dar = document.querySelector('[data-alt]') as HTMLElement
+    expect(dar.style.whiteSpace).toBe('')
+    expect(dar.style.textOverflow).toBe('')
+    expect(dar.style.overflow).toBe('')
+    expect(dar.style.lineHeight).toBe('1.43')
+  })
+
+  it('F2: Genel sekmesi bölümlerinde başlık ile kart arası 14 (Temel bilgiler, Ürün tipi, Lojistik, Açıklama)', () => {
+    ciz(kart())
+    for (const b of ['tip', 'lojistik']) expect((document.querySelector(`[data-bolum="${b}"]`) as HTMLElement).style.gap, b).toBe('var(--bosluk-14)')
+    const hepsi = ['Temel bilgiler', 'Açıklama'].map((ad) => document.querySelector(`section[aria-label="${ad}"]`) as HTMLElement)
+    for (const s of hepsi) expect(s.style.gap).toBe('var(--bosluk-14)')
+  })
+
+  it('F6: "+ Özellik ekle" çerçevesiz metin bağlantısı görünümünde, 44 px düğme kutusu yok', () => {
+    ciz(kart(), {}, { sozluk })
+    sekme('Teknik')
+    const d = within(document.querySelector('[data-bolum="ek-ozellik"]') as HTMLElement).getByRole('button', { name: '+ Özellik ekle' })
+    expect([d.style.minHeight, d.style.minWidth, d.style.lineHeight, d.style.borderStyle, d.style.textDecoration]).toEqual(['0px', '0px', '1.4', 'none', 'underline'])
+    fireEvent.click(d)
+    expect(tostGoster).toHaveBeenCalledWith({ metin: HAD })
+  })
+
+  it('F7: YENİ üründe Ürün ağacı ve Geçmiş prototipin boş metnini yazar; kayıtlı üründe "Henüz açık değil" kalır (okuma yolu yok, URN-423)', () => {
+    render(<AgacSekmesi metin={metin} dil="tr" yeni />)
+    expect(screen.getByText('Bileşen yok. Bu ürün set değilse boş kalır.')).toBeTruthy()
+    expect(document.querySelector('p[data-henuz-acik]')).toBeNull()
+    cleanup()
+    render(<GecmisSekmesi metin={metin} yeni />)
+    expect(screen.getByRole('status').textContent).toBe('Bu ürün kartında henüz kayıtlı değişiklik yok.')
+    cleanup()
+    render(<AgacSekmesi metin={metin} dil="tr" />)
+    expect(document.querySelector('p[data-henuz-acik]')?.textContent).toBe(HAD)
+    expect(screen.queryByText(/Bileşen yok/)).toBeNull()
+    cleanup()
+    render(<GecmisSekmesi metin={metin} />)
+    expect(screen.getByRole('status').textContent).toBe(HAD)
+  })
+})

@@ -118,6 +118,9 @@ const EYLEM_ANAHTARI = { foyden: 'pk.foyden', 'sitede-gor': 'pk.sitede-gor', 'st
 type GenelHata = 'dogrulama' | 'eski' | 'yok' | 'yetkisiz' | 'kayit-yapilamadi' | 'ag'
 
 /** Yalnız ekran okuyucuya yazılan metin (görünmez, yer kaplamaz). */
+/** Başlık altı açıklama satır yüksekliği (URN-404 F1): prototipte iki satır 40 px = 20 px/satır (14 px yazıda 1,43). */
+const ALT_SATIR = 1.43
+
 const GIZLI: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: 0, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }
 
 /** Masaüstü eylem düğmesi (şablon ölçümü, 1366: 32 yüksek, 13/500, ince kenar, şeffaf zemin, köşe 6, yan dolgu 10). */
@@ -582,7 +585,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
             <>
               {komsuEl}
               {rozetEl}
-              <span data-alt="" style={{ flex: '1 1 0', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
+              {/* 375 yan yana ölçüm (URN-404 F1): prototip açıklamanın TAM metnini iki satırda sarar; kırpma (ellipsis, nowrap) yok. */}
+              <span data-alt="" style={{ flex: '1 1 0', minWidth: 0, overflowWrap: 'anywhere', fontSize: 'var(--size-body-small)', lineHeight: ALT_SATIR, color: 'hsl(var(--text-body))' }}>
                 {p.alt}
               </span>
               {konumEl}
@@ -601,7 +605,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
                 </div>
                 {/* Müdür ölçümü (yeni ürün, 1604): açıklama prototipte 436 px genişlikte iki satırdır; 436 = 480 − 40 − 4 (jeton karşılığı yok). */}
                 {/* Yeni ürün (şablon PanelShell alt yazısı: `maxWidth: 68ch`): açıklama kırıntı sütununa girintilenmez, sol kenara yaslı ve iki sütunu birden kaplar. Kayıtlı üründe önceki ölçü kalır. */}
-                <p data-kart-alt="" style={{ gridColumn: yeni ? '1 / -1' : seriKonum === null ? 1 : 2, gridRow: 2, margin: 'var(--bosluk-4) 0 0', maxWidth: yeni ? '68ch' : 'calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{p.alt}</p>
+                <p data-kart-alt="" style={{ gridColumn: yeni ? '1 / -1' : seriKonum === null ? 1 : 2, gridRow: 2, margin: 'var(--bosluk-6) 0 0', maxWidth: yeni ? '68ch' : 'calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))', fontSize: 'var(--size-body-small)', lineHeight: ALT_SATIR, color: 'hsl(var(--text-body))' }}>{p.alt}</p>
               </div>
               {komsuEl}
             </>

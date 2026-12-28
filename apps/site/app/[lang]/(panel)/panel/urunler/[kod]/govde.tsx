@@ -207,8 +207,8 @@ function UrunKartiGovdesi({
     gorsel: <GorselSekmesi metin={metin} dil={dil} gorsel={gorsel} ad={ad ?? ''} merkezi={unopim} />,
     tedarik: <TedarikSekmesi kart={kart} metin={metin} dil={dil} />,
     iliski: <IliskiSekmesi iliski={iliski} metin={metin} dil={dil} />,
-    agac: <AgacSekmesi metin={metin} dil={dil} />,
-    gecmis: <GecmisSekmesi metin={metin} />,
+    agac: <AgacSekmesi metin={metin} dil={dil} yeni={kart === null} />,
+    gecmis: <GecmisSekmesi metin={metin} yeni={kart === null} />,
   }
   const urunlerAdresi = tabanAdresi(taban, dil, KURULU_SAYFALAR.urunler ?? 'urunler')
   const konum: KartKabuguProps['konum'] =

@@ -64,6 +64,8 @@ export const KART_ANAHTARLARI = [
   'pk.teknik-alt', 'pk.tur-yok', 'pk.ana-foto', 'pk.gorsel-dugme', 'pu.ek-foto-ac', 'kt.yukari', 'kt.asagi', 'kt.kaldir', 'pk.belge-dugme', 'pk.belge-not',
   // Geçmiş sekmesi alt yazısı (H-2): üretilmiş sözlükte hazır
   'pk.gc-alt',
+  // Yeni ürün boş metinleri (F7): Ürün ağacı ve Geçmiş
+  'pk.agac-bos', 'pk.gc-bos',
 ] as const
 
 /** Prototipte karşılığı olmayan anahtarlar (sözlüğe girene dek). TR ve EN anahtar kümeleri eşittir (test). */

@@ -68,7 +68,13 @@ const DURUMLAR = [
 /** Bölümler arası boşluk: şablon `--kayit-bolum-ara`. */
 const bolumler = { display: 'flex', flexDirection: 'column', gap: 'var(--kayit-bolum-ara, var(--bosluk-20))', minWidth: 0 } as const
 
-/** Satış ve fiyat bölümleri: başlık ile kart arası 14 (şablon `gap:var(--bosluk-14)`; Genel bölümlerinde 16). Açıklamalı alanın açıklaması denetimin altına sarar (`--alan-sar-ac`). */
+/** "+ Özellik ekle" (URN-404 F6): metin bağlantısı, yükseklik yalnız satır (12 px × 1,4 ≈ 17). */
+const OZ_EKLE_STILI = { minHeight: 0, minWidth: 0, lineHeight: 1.4 } as const
+
+/** Genel sekmesi bölümleri (URN-404 F2): başlık ile kart arası 14, şablon `gap:var(--bosluk-14)`; yan yana ölçümde 16 her bölümde 2 px fazla çıkıyordu (h2 → ilk alan 44 ↔ 42). */
+const genelKutu = { ...kutu, gap: 'var(--bosluk-14)' } as const
+
+/** Satış ve fiyat bölümleri: başlık ile kart arası 14 (şablon `gap:var(--bosluk-14)`).Açıklamalı alanın açıklaması denetimin altına sarar (`--alan-sar-ac`). */
 const satisKutusu = { ...kutu, gap: 'var(--bosluk-14)', '--alan-sar': 'nowrap', '--alan-sar-ac': 'wrap' } as CSSProperties
 
 /**
@@ -151,7 +157,7 @@ export function GenelFormu(p: GenelFormuProps) {
         </p>
       ) : null}
       {merkezi ? (
-        <section style={kutu} aria-label={M('pk.temel')} data-bolum="temel-merkezi">
+        <section style={genelKutu} aria-label={M('pk.temel')} data-bolum="temel-merkezi">
           <SectionHeading baslik={M('pk.temel')} />
           <p data-not="merkezi" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
             {M('pk.merkezi-salt')}
@@ -170,7 +176,7 @@ export function GenelFormu(p: GenelFormuProps) {
           </dl>
         </section>
       ) : (
-      <section style={kutu} aria-label={M('pk.temel')}>
+      <section style={genelKutu} aria-label={M('pk.temel')}>
         <SectionHeading baslik={M('pk.temel')} />
         <Card>
           <div style={kartAkisi}>
@@ -264,7 +270,7 @@ export function GenelFormu(p: GenelFormuProps) {
       </section>
       )}
       {/* UK-8 (VB-19, EV-7): ürün tipi ve faturalama politikası; UK-9: lojistik. İkisinin de kolonu yok: bölüm yerinde, alanlar kapalı girdi ve "Henüz açık değil". */}
-      <section style={kutu} aria-label={M('pk.tip')} data-bolum="tip">
+      <section style={genelKutu} aria-label={M('pk.tip')} data-bolum="tip">
         <SectionHeading baslik={M('pk.tip')} alt={M('pk.tip-alt')} />
         <Card>
           {/* Şablon (PanelUrun.dc.html:26, G-12..G-17): TEK satırda sarılan akış, hizası alta (`align-items: flex-end`): Ürün tipi, Faturalama (her biri 320 px = 120 etiket + 200 kutu), not
@@ -281,7 +287,7 @@ export function GenelFormu(p: GenelFormuProps) {
           </div>
         </Card>
       </section>
-      <section style={kutu} aria-label={M('pk.lojistik')} data-bolum="lojistik" data-urun-lojistik="">
+      <section style={genelKutu} aria-label={M('pk.lojistik')} data-bolum="lojistik" data-urun-lojistik="">
         <SectionHeading baslik={M('pk.lojistik')} alt={M('pk.lojistik-alt')} />
         <Card>
           <div style={genelLojistik}>
@@ -302,7 +308,7 @@ export function GenelFormu(p: GenelFormuProps) {
         </Card>
       </section>
       {merkezi && !aciklamaVar ? null : (
-      <section style={kutu} aria-label={M('pk.aciklama')}>
+      <section style={genelKutu} aria-label={M('pk.aciklama')}>
         <SectionHeading baslik={M('pk.aciklama')} />
         <Card>
           {/* Şablon (PanelUrun.dc.html:34-35, G-48..G-53): Kısa tanıtım, Öne çıkanlar (kart içi aralık 16; ikisi de `satir` almaz). Veri yolu olan EN kısa tanıtım şablonda yoktur: en sonda ek satır. */}
@@ -623,7 +629,8 @@ export function TeknikFormu(p: TeknikFormuProps) {
               yerinde (aynı kartın sonunda) ve basınca "Henüz açık değil" der. */}
           <div data-bolum="ek-ozellik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
             <div style={{ display: 'flex' }}>
-              <HenuzDugmesi tur="sade" yazi={M('pu.henuz-acik-degil')}>
+              {/* URN-404 F6: prototipte metin bağlantısı görünümü, çerçevesiz, 74 × 17 (44 px düğme kutusu değil). */}
+              <HenuzDugmesi tur="baglanti" yazi={M('pu.henuz-acik-degil')} stil={OZ_EKLE_STILI}>
                 {M('pk.oz-ekle')}
               </HenuzDugmesi>
             </div>
