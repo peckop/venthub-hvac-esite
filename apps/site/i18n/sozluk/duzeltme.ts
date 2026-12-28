@@ -55,6 +55,14 @@ export const DUZELTMELER = {
     dayanak: MUHASEBE_EFATURA_IPTAL_EK,
     kart: 'ALT-275',
   },
+  // Ana sayfada telefon arama kutusu 375 px'te ~140 px yazı alanı verir (kutu 198 px: simge 22, dolgu 2×14, aralık 8); 20 karakter 150 px, üç nokta ile kesiliyordu.
+  'ds.arama-ph-kisa': {
+    kaynak: { tr: 'Model, kod veya ürün', en: 'Model, code or product' },
+    deger: { tr: 'Model, kod, ürün', en: 'Model, code, item' },
+    yasak: { tr: [], en: [] },
+    dayanak: 'URN-422 (6): TASARIM 28 Aralık vitrin düzen bakışı, 375 px ana sayfa arama kutusu yer tutucusu 150 > 140 px; prototipte yer tutucu hiç kısaltılmamış (uzun metin üç nokta ile kesilir)',
+    kart: 'URN-422',
+  },
   // Telefon arama kutusunda dönen örnekler aynı ~140 px yazı alanında gösterilir; masaüstünde uzun "Örn. …" hâli sığar ve prototipteki gibi kalır.
   // Kısa hâl yalnız telefonda (`bant-arama.tsx`, `mobil`), en çok 18 karakter; yeni anahtarlar, `ds.arama-ornek-1..3` dokunulmaz.
   'ds.arama-ornek-kisa-1': {

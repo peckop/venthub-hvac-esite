@@ -48,6 +48,16 @@ describe('SeriesArticle', () => {
     expect((container.querySelector('[data-al-foto]') as HTMLElement).style.transform).toBe('none')
   })
 
+  it('URN-422 (10, 17): değer ile birim bölünmez boşlukla bağlı; telefonda üç sayı içerik genişliğine göre sütunlanır (eşit üçte bir birimi tek başına bırakıyordu)', () => {
+    const { container, rerender } = render(<SeriesArticle ad="Lineo" sayilar={SAYILAR} mobil />)
+    const degerler = Array.from(container.querySelectorAll('b')).map((b) => b.textContent)
+    expect(degerler).toEqual(['260–2.890\u00a0m³/h', '526\u00a0Pa', '25,0\u00a0dB(A)'])
+    const izgara = container.querySelector('b')!.parentElement!.parentElement as HTMLElement
+    expect(izgara.style.gridTemplateColumns).toBe('repeat(3, auto)')
+    rerender(<SeriesArticle ad="Lineo" sayilar={SAYILAR} mobil={false} />)
+    expect((container.querySelector('b')!.parentElement!.parentElement as HTMLElement).style.gridTemplateColumns).toBe('repeat(3, minmax(0, 1fr))')
+  })
+
   it('axe: ihlal yok', async () => {
     const { container } = render(<SeriesArticle ad="Lineo" no="01" ozet="Kısa." sayilar={SAYILAR} incele={{ etiket: 'İncele', href: '/a' }} mobil={false} />)
     expect((await axe(container)).violations).toEqual([])
