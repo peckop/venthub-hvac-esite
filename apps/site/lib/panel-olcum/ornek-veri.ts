@@ -225,6 +225,7 @@ const talep = (id: string, tur: string, durum: string, ad: string, eposta: strin
   ihtiyac,
   teknik: null,
   red_nedeni: null,
+  pazarlama_izni: false,
   created_at: `${gunOnce(gun)}T10:00:00Z`,
   urunler: [{ sku: 'ORNEK-FAN-1', ad: 'Örnek aksiyel fan', adet: 2 }],
 })
@@ -389,10 +390,11 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
     // Müşteri talepleri (TSR-266): örnek kişiler, `.test` e-posta ve sıfırlı telefon (gerçek kişi verisi yok). Zaman her açılışta bugüne göre kurulur.
     satis_talep: [
       talep('t-1', 'teklif', 'alindi', 'Örnek Kişi Bir', 'ornek.bir@venthub.test', 'Örnek Mekanik A.Ş.', 'Kocaeli', 1, 'Depo havalandırması için aksiyel fan'),
-      talep('t-2', 'geri-arama', 'alindi', 'Örnek Kişi İki', 'ornek.iki@venthub.test', 'Örnek Yapı Ltd.', 'İstanbul', 2, 'Egzoz hattı için danışma'),
+      // Prototip örnek verisi: tüm talepler teklif talebidir (prototipte "Geri arama" türü ve "Kapandı" durumu yoktur); sol süzgeç seçenekleri veriden geldiği için ölçüm sayfası prototiple aynı seçenekleri gösterir.
+      talep('t-2', 'teklif', 'alindi', 'Örnek Kişi İki', 'ornek.iki@venthub.test', 'Örnek Yapı Ltd.', 'İstanbul', 2, 'Egzoz hattı için danışma'),
       talep('t-3', 'teklif', 'teklif_hazirlaniyor', 'Örnek Kişi Üç', 'ornek.uc@venthub.test', 'Örnek Tesisat', 'Ankara', 4, 'Otopark jet fan seti'),
       talep('t-4', 'teklif', 'teklif_gonderildi', 'Örnek Kişi Dört', 'ornek.dort@venthub.test', 'Örnek Mühendislik', 'İzmir', 7, 'Mutfak davlumbaz fanı'),
-      talep('t-5', 'geri-arama', 'kapandi', 'Örnek Kişi Beş', 'ornek.bes@venthub.test', 'Örnek Otel', 'Antalya', 12, 'Hava perdesi bilgi'),
+      talep('t-5', 'teklif', 'reddedildi', 'Örnek Kişi Beş', 'ornek.bes@venthub.test', 'Örnek Otel', 'Antalya', 12, 'Hava perdesi bilgi'),
     ],
     // İmha günlüğü: son koşum taze ve kalan 0 (uyarı çizilmez); açılışta bugüne göre kurulur.
     satis_talep_imha_gunlugu: [

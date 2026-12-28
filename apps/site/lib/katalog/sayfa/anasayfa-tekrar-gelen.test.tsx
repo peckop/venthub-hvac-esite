@@ -57,7 +57,9 @@ const SON = (sku: string, seriSlug: string): SonGezilenUrun => ({
   marka: 'Vortice',
 })
 
-const baglanti = (ad: string | RegExp) => screen.queryAllByRole('link', { name: ad })
+// URN-422: ad sonu bölünmez boşlukla bağlanır (U+00A0); görünen metin boşluk türü dışında aynı, karşılaştırma düz boşlukla.
+const duz = (s: string | null | undefined) => (s ?? '').replace(/\u00a0/g, ' ')
+const baglanti = (ad: string | RegExp) => screen.queryAllByRole('link', { name: (n) => (typeof ad === 'string' ? duz(n) === ad : ad.test(duz(n))) })
 const bolumTurleri = () => [...document.querySelectorAll('section[data-as]')].map((s) => s.getAttribute('data-as'))
 const serilerinSirasi = () => [...document.querySelectorAll('[data-serit]')].map((s) => s.id)
 
@@ -114,8 +116,8 @@ describe('tekrar gelen ziyaretçi', () => {
     expect(screen.getByText('Bu cihazda saklanır.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Temizle' })).toBeTruthy()
     // En yeni başta: B-2 sonra A-1; ad o dilin adı, bağlantı o dilin adresi.
-    const adlar = [...(kok?.querySelectorAll(':scope > [data-kart] a[href]') ?? [])].map((a) => a.textContent)
-    expect(adlar.filter((a) => a?.startsWith('Son '))).toEqual(['Son B-2', 'Son A-1'])
+    const adlar = [...(kok?.querySelectorAll(':scope > [data-kart] a[href]') ?? [])].map((a) => duz(a.textContent))
+    expect(adlar.filter((a) => a.startsWith('Son '))).toEqual(['Son B-2', 'Son A-1'])
     expect(baglanti('Son B-2')[0]?.getAttribute('href')).toBe('/tr/urunler/s-p-b-2')
     expect(baglanti('Tüm ürün ağacı →')).toHaveLength(0)
   })

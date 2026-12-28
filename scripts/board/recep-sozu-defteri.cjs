@@ -122,7 +122,9 @@ function siniflandir(prompt) {
   // Recep metni gibi gelir ve no/cevap taşıyan karar satırı olarak yazılıyordu. Asistanın sözü Recep'in sözü DEĞİLDİR.
   // ARC-420 madde 4 (ARC-463 denetçi bulgusu): dökümde asistan satırından SONRA `User (voice):` konuşması varsa o Recep'in sözüdür ve
   // yazılır (geri alma kaybolmasın); asistan satırları çıkarılır, etiketler kalır (sesli işareti ledger'da görünür kalsın).
-  if (/^claude\s*\(voice\)\s*:/i.test(m)) {
+  // ARC-420 (otomatik tarama bulgusu): asistan bölümü dökümün BAŞINDA olmasa da (kullanıcıyla başlayan karışık döküm) atılır; yalnız `User (voice):`
+  // bölümleri karar taşır. Asistan etiketi hiç yoksa (yalnız User ya da etiketsiz) metin eskisi gibi kalır.
+  if (/^claude\s*\(voice\)\s*:/i.test(m) || /(?:^|[\s])claude\s*\(\s*voice\s*\)\s*:/i.test(m)) {
     const u = kullaniciSesliKismi(m)
     return u === null ? { recep: false, soz: '', sebep: 'ajan-sesli' } : { recep: true, soz: u.soz, belirsiz: u.belirsiz, karisik: true, sebep: 'recep' }
   }
@@ -155,6 +157,7 @@ function kullaniciSesliKismi(m) {
   // parcalar[i].satirBasi: p'yi SONLANDIRAN etiketin satır başında olup olmadığı
   const once = [] // User bölümleri BAŞA: SOZ_TAVAN kırpması geri almayı (sondaki User sözünü) düşürmesin
   const sonra = []
+  const devamlar = [] // asistan devamı EN SONA: uzunsa SOZ_TAVAN kırpması sonraki belirsiz metni (geri alma) itmesin
   let kullanici = false
   let belirsiz = false
   parcalar.forEach((p) => {
@@ -168,7 +171,13 @@ function kullaniciSesliKismi(m) {
       if (SESLI_IZI.test(ilk)) belirsiz = true
       once.push('User (voice):' + ilk.replace(/\s+$/, ''))
     } else if (p.kim === 'claude') {
-      if (SESLI_IZI.test(ilk)) { belirsiz = true; sonra.push('Claude (voice):' + ilk.replace(/\s+$/, '')) }
+      // Yalnız asistan ETİKETLİ satır atılır (geçit `_ops-onay.mjs asistanSesliniAt` ile aynı kural); boş satırsız gelen etiketsiz devam
+      // konuşmacısı belirsiz kalır, KAYITTA durur (geri alma kaybolmasın) ama karar taşımaz.
+      const nl = ilk.search(/\r?\n/)
+      const satir = nl < 0 ? ilk : ilk.slice(0, nl)
+      const devam = nl < 0 ? '' : ilk.slice(nl).trim()
+      if (SESLI_IZI.test(satir)) { belirsiz = true; sonra.push('Claude (voice):' + satir.replace(/\s+$/, '')) }
+      if (devam) { belirsiz = true; devamlar.push('Belirsiz (voice): ' + devam) }
     } else if (p.govde.trim()) {
       belirsiz = true
       sonra.push('Belirsiz (voice): ' + p.govde.trim()) // sesli izi kalsın: yetki kapıları (SESLI_IZ) onay adayı saymasın
@@ -177,7 +186,7 @@ function kullaniciSesliKismi(m) {
     if (kalan) { belirsiz = true; sonra.push('Belirsiz (voice): ' + kalan) }
   })
   if (!kullanici && !belirsiz) return null
-  return { soz: [...once, ...sonra].join('\n').trim(), belirsiz }
+  return { soz: [...once, ...sonra, ...devamlar].join('\n').trim(), belirsiz }
 }
 
 /** `227 evet`, `224 hayır ama ...`: numaralı karar kalıbı. Numara öncesinde rakam/`-`/`:`/`/`/`.` olamaz (tarih, saat, sürüm değil). */
@@ -206,7 +215,8 @@ const SIR_KALIPLARI = [
   /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s:@/]+:[^\s@/]+@\S+/gi,
 ]
 /** `parola: xyz`, `token=abc`: ANAHTAR kalır, DEĞER maskelenir. */
-const ANAHTAR_DEGER = /\b(password|passwd|parola|sifre|şifre|secret|token|api[_-]?key|anahtar)\b(\s*[:=]\s*)(\S+)/gi
+// ARC-420: \b yalnız ASCII sınırı bilir ("şifre" Türkçe harfle başlar, "abcşifre" yanlış maskelenirdi): Unicode harf/rakam sınırı.
+const ANAHTAR_DEGER = /(?<![\p{L}\p{N}_])(password|passwd|parola|sifre|ş[iİıI]fre|secret|token|api[_-]?key|anahtar)(?![\p{L}\p{N}_])(\s*[:=]\s*)(\S+)/giu
 /** Uzun, boşluksuz, karışık harf-rakam diziler (anahtar/özet görünümlü). */
 const UZUN_DIZI = /\b(?=[A-Za-z0-9+/_-]*\d)(?=[A-Za-z0-9+/_-]*[A-Za-z])[A-Za-z0-9+/_-]{40,}\b/g
 const MASKE = '[MASKELENDI]'

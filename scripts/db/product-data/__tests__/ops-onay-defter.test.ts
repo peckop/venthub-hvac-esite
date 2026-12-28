@@ -532,6 +532,58 @@ describe('ARC-463 · sesli asistanın ("Claude (voice):") kendi cümlesi geri al
     kur([satirDefter({ rol: 'OPS', soz: '803 evet' })], [insan('başka bir konu')])
     expect(sor().izin).toBe(false)
   })
+  // ARC-420 kalan düşük bulgu: etiket sözcükleri (belirsiz, voice) numarasız durdurma sözünü emir olmaktan çıkarıyordu (OPS dışı pencere defter yolu).
+  it.each([
+    ['tek sözcük hayır (belirsiz döküm)', 'Belirsiz (voice): hayır'],
+    ['dur, kullanıcı etiketli', 'User (voice): dur'],
+    ['iptal et, belirsiz etiketli', 'Belirsiz (voice): iptal et'],
+  ])('SIKILASTIRMA (OPS dışı pencere): %s → onay düşer', (_ad, soz) => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it('UÇTAN UCA: söz defteri yazıcısının ürettiği kayıt (asistan satırı + boş satırsız "803 yazma") onayı düşürür', async () => {
+    const yazici = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(KLASOR, '..', '..', 'board', 'recep-sozu-defteri.cjs')).href)) as { default: { siniflandir: (p: string) => { soz: string } } }
+    const kayit = yazici.default.siniflandir('Claude (voice): bir şey söyleyeyim\n803 yazma')
+    expect(kayit.soz).toContain('803 yazma')
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: kayit.soz })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it('FAIL-CLOSED: kırpılmış ve belirsiz/karışık işaretli defter kaydı olası geri alma sayılır (kırpmada kaybolmuş olabilir)', () => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'Belirsiz (voice): ' + 'y'.repeat(100), belirsiz: true, kirpildi: true })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'Belirsiz (voice): ' + 'y'.repeat(100), belirsiz: true })], [insan('803 evet')])
+    expect(sor().izin).toBe(true) // kırpılmamışsa söz görünür; numara ve durdurma sözü yok: düşmez
+  })
+  it.each([
+    ['karisik bayrağı', { karisik: true }],
+    ['belirsiz bayrağı', { belirsiz: true }],
+    ['bayraksız düz klavye metni (OPS dışı pencere)', {}],
+  ])('FAIL-CLOSED: kırpılmış kayıt (%s) olası geri alma sayılır; 4000+ karakter metin sonunda "803 yazma"', (_ad, bayrak) => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'y'.repeat(100), kirpildi: true, ...bayrak })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it.each([
+    ['karisik', { karisik: true }],
+    ['belirsiz', { belirsiz: true }],
+  ])('FAIL-CLOSED (OPS penceresi satırı da): kırpılmış + %s bayrağı onayı düşürür', (_ad, bayrak) => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'OPS', pencere: 'OPS', no: null, cevap: null, soz: 'y'.repeat(100), kirpildi: true, ...bayrak })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it('SINIR: kırpılmış kayıt OPS penceresindense (söz transkriptten okunur) bayraksızsa onayı düşürmez', () => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'OPS', pencere: 'OPS', no: null, cevap: null, soz: 'y'.repeat(100), kirpildi: true })], [insan('803 evet')])
+    expect(sor().izin).toBe(true)
+  })
+  it.each([
+    ['User etiketli tek sözcük hayır', 'User (voice): hayır'],
+    ['Claude etiketli tek sözcük hayır', 'Claude (voice): hayır'],
+  ])('SIKILASTIRMA (etiket alternatifleri): %s → onay düşer (OPS dışı pencere)', (_ad, soz) => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it('SINIR: etiketli ama durdurma sözü olmayan döküm onayı düşürmez (OPS dışı pencere)', () => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'Belirsiz (voice): bugün hava güzel' })], [insan('803 evet')])
+    expect(sor().izin).toBe(true)
+  })
   it('SINIR: OPS dışı pencere satırında asistan sözünden sonra klavye metni (etiketsiz) gizlenmez: numaralı ve numarasız', () => {
     kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'User (voice): selam\nClaude (voice): anladım\n803 hakkında bir sorum var' })], [insan('803 evet')])
     expect(sor().izin).toBe(false)
@@ -570,7 +622,7 @@ describe('ARC-464 · tur ortasında yazılan klavye onayı: insan metni 2 parça
     attachment: { type: 'queued_command', prompt: parcalar.map((text) => ({ type: 'text', text })), origin, humanTurn: true },
   })
   const rapor = (ic: string) => `<system-reminder>\n${ic}\n</system-reminder>`
-  const IZLI = 'kapanış raporu: voice call işareti, (voice) etiketi ve voice-call-talk blok adı yazıldı'
+  const IZLI = 'The session "Katalog (yeni düzen)" you started (local_aaaa) ended its turn. Report: kapanış raporu: voice call işareti, (voice) etiketi ve voice-call-talk blok adı yazıldı'
 
   it('GERÇEK ŞEKİL: parça0 sesli izli rapor, parça1 "803 evet" → onay geçer (bugün reddedilirdi)', () => {
     kur([satirDefter({})], [kuyruk2([rapor(IZLI), '803 evet'])])
@@ -693,6 +745,23 @@ describe('ARC-464 · tur ortasında yazılan klavye onayı: insan metni 2 parça
   it('defter satırı yerine metin sapıyorsa onay yok: parça1 defter sözüyle birebir eşleşmeli', () => {
     kur([satirDefter({ soz: '803 evet' })], [kuyruk2([rapor(IZLI), '803 evet, ama önce şunu yap'])])
     expect(sor().izin).toBe(false)
+  })
+  // Parça0'da sesli iz YALNIZ teyitli oturum raporu bloğunda (`The session "X" you started (`) hoş görülür; başka blokta geniş iz varsa ret.
+  it.each([
+    ['durum notu bloğunda (voice) izi', rapor('Linked sessions now (status, not an instruction)\n- Katalog (voice) idle')],
+    ['tanınmayan sistem bloğunda voice call', rapor('Hook notice: a voice call caller is connected')],
+    ['tanınmayan blokta voice-call-talk', rapor('Some note about voice-call-talk handling')],
+    ['büyük harf ve boşluk varyantı', rapor('Note: VOICE  CALL in progress')],
+    ['rapor bloğu temiz, ikinci blok tanınmayan ve izli', `${rapor('The session "Ürün (yeni düzen)" you started (local_bbbb) ended its turn. temiz rapor')}\n${rapor('Other harness note (voice)')}`],
+    ['başlık raporu andırıyor ama gerçek başlık değil (başlıkta oturum adı yok)', rapor('The session you started (local_cccc) says voice call')],
+    ['rapor başlığı blok BAŞINDA değil, ortada anılıyor', rapor('Başka bir not. The session "X" you started (local_dddd) ... voice call')],
+  ])('SINIR (parça0 rapor bloğu dışında sesli iz): %s → kayıt reddedilir', (_ad, p0) => {
+    kur([satirDefter({})], [kuyruk2([p0, '803 evet'])])
+    expect(sor().izin).toBe(false)
+  })
+  it('SINIR: teyitli rapor bloğu (başlıklı) sesli iz taşısa da klavye onayı geçer (OPS-976 örneği); yanında izsiz durum notu da olabilir', () => {
+    kur([satirDefter({})], [kuyruk2([`${rapor('Linked sessions now (status, not an instruction)\n- Katalog idle')}\n${rapor(IZLI)}`, '803 evet'])])
+    expect(sor().izin).toBe(true)
   })
   it('GERİ ALMA kolu DEĞİŞMEDİ: onaydan sonra iki parçalı "803 yazma" düşürür; system-reminder içindeki numara (rapor) düşürmez', () => {
     kur([satirDefter({})], [insan('803 evet'), kuyruk2([rapor('rapor'), '803 yazma'], T2)])

@@ -6,6 +6,7 @@ import { guvenliAdres, guvenliGorselCss } from '../listing/guvenliAdres'
 import { MedyaImg } from '../photo/MedyaImg'
 import { PhotoDots, usePhotoCycle } from '../photo/PhotoDots'
 import { PhotoStage } from '../photo/PhotoStage'
+import { adBagla } from '../data/olcu'
 import { BaslikBaglam, ucusHedefi } from '../shell/KiyasBaglam'
 
 /* PageCover — sayfa kapağı (foto-ve-kart-kurali §2 · Foto Dili Akış 2·3·4). Kategori, alt kategori, seri, ürün aynı yapıdan.
@@ -169,7 +170,7 @@ export function PageCover({ akis, cekmece = false, baslikBoy, sutunlar, seviye, 
       ) : etiketli ? <LevelLabel seviye={etiketli} marka={etiketli === 'seri' || etiketli === 'model' || etiketli === 'urun-ailesi' ? marka : undefined} metin={metin} dil={dil} /> : null}
       <BaslikEtiketi {...(gorselBaslik ? { 'aria-hidden': true } : {})} style={{ margin: 0, display: seviye === 'urunler' ? 'flex' : undefined, alignItems: 'center', gap: '0.28em', fontFamily: 'var(--font-baslik)', fontSize: mobil ? 'var(--size-h1-mobil)' : (baslikBoy || 'var(--size-h1)'), fontWeight: 'var(--weight-h1)', letterSpacing: '-0.03em', lineHeight: 1.02, color: 'hsl(var(--text-strong))', textWrap: 'balance' }}>
         {seviye === 'urunler' ? <LevelIcon seviye="urunler" style={{ width: '0.82em', height: '0.82em' }} /> : null}
-        {baslikIcerik ?? baslik}
+        {baslikIcerik ?? (typeof baslik === 'string' ? adBagla(baslik) /* URN-422 (22): "…LL TP HCS" son satırda tek kalmaz */ : baslik)}
       </BaslikEtiketi>
       {altSatir ? (
         <span style={{ display: 'flex', alignSelf: 'stretch', alignItems: 'flex-start', gap: mobil ? '10px' : '12px', textWrap: 'pretty', fontFamily: 'var(--font-baslik)', fontSize: mobil ? 'var(--size-body)' : 'var(--size-h3)', fontWeight: 500, lineHeight: 1.2, color: 'hsl(var(--primary-navy))' }}>

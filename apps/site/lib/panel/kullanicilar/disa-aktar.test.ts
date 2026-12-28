@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { kullaniciCsv } from './csv'
-import { type DisaAktarMetni, kullaniciDisaAktar } from './disa-aktar'
+import { kullaniciCsv, kullaniciExcel } from './csv'
+import { type DisaAktarMetni, SUZGEC_KOSULLARI, kullaniciDisaAktar } from './disa-aktar'
 import { EPOSTA_RPC, KULLANICI_SAYFA_SINIRI } from './okuma'
 import { type KayitliIstek, type YanitUretici, sahteIstemci } from './test-istemcisi'
 
@@ -123,5 +123,121 @@ describe('kullaniciDisaAktar', () => {
     const s = await kullaniciDisaAktar(istemci, temel)
     expect(s.ok).toBe(false)
     expect(istekler.some((i) => i.yol === 'admin_audit_log')).toBe(false)
+  })
+})
+
+describe('kullaniciExcel ve Excel dışa aktarma (STS-135)', () => {
+  const kayit = (ek: Record<string, unknown> = {}) => ({ id: 'a', rol: 'sales', ad: 'Ayşe', eposta: 'a@example.com', kayit: '2026-12-05T10:00:00Z', ...ek })
+  /** Sıkıştırmasız ZIP olduğundan sayfa metni baytlarda düz okunur. */
+  const metne = (b: Uint8Array): string => new TextDecoder().decode(b)
+  const kurX = (iz: YanitUretici = [], istekler: KayitliIstek[] = []) =>
+    sahteIstemci({ user_profiles: [PROFIL('a')], [EPOSTA_RPC]: [EPOSTA('a', 'a@example.com')], admin_audit_log: iz }, istekler)
+
+  it('gerçek .xlsx (ZIP) üretir: dört kolon, telefon ve kimlik yok', () => {
+    const b = kullaniciExcel([kayit({ telefon: '+905550000000', tc: '12345678901' })], METIN, 'tr')
+    expect(String.fromCharCode(b[0] ?? 0, b[1] ?? 0)).toBe('PK')
+    const m = metne(b)
+    for (const d of ['Ad', 'E-posta', 'Rol', 'Kayıt tarihi', 'Ayşe', 'a@example.com', 'Satış', '05.12.2026']) expect(m).toContain(d)
+    expect(m).not.toContain('5550000000')
+    expect(m).not.toContain('12345678901')
+  })
+
+  it('formül önek koruması Excel hücresinde de var', () => {
+    expect(metne(kullaniciExcel([kayit({ ad: '=HYPERLINK("x")' })], METIN, 'tr'))).not.toContain('>=HYPERLINK')
+  })
+
+  it('başarı: iz önce yazılır (bicim xlsx, kişisel veri yok), dosya base64 ve .xlsx adlı', async () => {
+    const istekler: KayitliIstek[] = []
+    const s = await kullaniciDisaAktar(kurX([], istekler), { ...temel, bicim: 'xlsx' })
+    expect(s).toMatchObject({ ok: true, dosyaAdi: 'kullanicilar.xlsx', satir: 1, kesildi: false })
+    const iz = istekler.filter((x) => x.yol === 'admin_audit_log')
+    expect(iz).toHaveLength(1)
+    expect(iz[0]?.govde).toMatchObject({ actor: BEN, tenant_id: KIRACI, table_name: 'user_profiles', action: 'CUSTOM', after: { satir: 1, bicim: 'xlsx' } })
+    expect(JSON.stringify(iz[0]?.govde)).not.toContain('a@example.com')
+    if (!s.ok) throw new Error('beklenmedik')
+    const bayt = Uint8Array.from(Buffer.from(s.icerik, 'base64'))
+    expect(String.fromCharCode(bayt[0] ?? 0, bayt[1] ?? 0)).toBe('PK')
+    expect(metne(bayt)).toContain('a@example.com')
+  })
+
+  it('CSV yolu değişmedi: bicim verilmezse csv adı, düz metin ve iz yalnız { satir }', async () => {
+    const istekler: KayitliIstek[] = []
+    const s = await kullaniciDisaAktar(kurX([], istekler), temel)
+    expect(s).toMatchObject({ ok: true, dosyaAdi: 'kullanicilar.csv' })
+    const govde = istekler.find((x) => x.yol === 'admin_audit_log')?.govde
+    expect(govde).toMatchObject({ after: { satir: 1 } })
+    expect(JSON.stringify(govde)).not.toContain('bicim')
+  })
+
+  it.each([['admin'], ['sales'], ['user'], [null]] as const)('oturum rolü %s: Excel için de dosya yok, istek yok', async (rol) => {
+    const istekler: KayitliIstek[] = []
+    expect(await kullaniciDisaAktar(kurX([], istekler), { ...temel, oturumRolu: rol, bicim: 'xlsx' })).toEqual({ ok: false, hata: { kod: 'yetkisiz' } })
+    expect(istekler).toHaveLength(0)
+  })
+
+  it('İZ YAZILAMAZSA Excel DOSYASI da VERİLMEZ', async () => {
+    const s = await kullaniciDisaAktar(kurX({ kod: '42501' }), { ...temel, bicim: 'xlsx' })
+    expect(s).toEqual({ ok: false, hata: { kod: 'iz-yazilamadi' } })
+    expect('icerik' in s).toBe(false)
+  })
+})
+
+describe('ekrandaki süzgeçle dışa aktarma (STS-135): süzgeç KODU sunucuda doğrulanır', () => {
+  const iki = (iz: YanitUretici = [], istekler: KayitliIstek[] = []) =>
+    sahteIstemci({ user_profiles: [PROFIL('a'), PROFIL('b')], [EPOSTA_RPC]: [EPOSTA('a', 'a@example.com'), EPOSTA('b', 'b@example.com')], admin_audit_log: iz }, istekler)
+  const izler = (i: KayitliIstek[]) => i.filter((x) => x.yol === 'admin_audit_log')
+
+  it('izinli kod (etkin): dosya ve iz verilir, iz yalnız süzgeç KODUNU taşır (kişisel veri yok)', async () => {
+    const istekler: KayitliIstek[] = []
+    const s = await kullaniciDisaAktar(iki([], istekler), { ...temel, bicim: 'xlsx', suzgec: 'etkin' })
+    expect(s).toMatchObject({ ok: true, satir: 2 })
+    const iz = izler(istekler)
+    expect(iz).toHaveLength(1)
+    expect(iz[0]?.govde).toMatchObject({ after: { satir: 2, bicim: 'xlsx', suzgec: 'etkin' } })
+    expect(JSON.stringify(iz[0]?.govde)).not.toContain('@example.com')
+  })
+
+  it('süzgeç yok (undefined ya da null): tüm liste, iz gövdesinde süzgeç anahtarı yok', async () => {
+    for (const suzgec of [undefined, null]) {
+      const istekler: KayitliIstek[] = []
+      expect(await kullaniciDisaAktar(iki([], istekler), { ...temel, suzgec })).toMatchObject({ ok: true, satir: 2 })
+      expect(JSON.stringify(izler(istekler)[0]?.govde)).not.toContain('suzgec')
+    }
+  })
+
+  it.each([[''], ['hepsi'], ['ETKIN'], ['etkin '], ['constructor'], ['__proto__'], ['toString'], ['suresi-doldu'], ['etkin\u0000'], ['1']])('bilinmeyen kod %j REDDEDİLİR: süzgeçsiz tüm liste verilmez, hiçbir sorgu ve iz atılmaz', async (kod) => {
+    const istekler: KayitliIstek[] = []
+    const s = await kullaniciDisaAktar(iki([], istekler), { ...temel, bicim: 'xlsx', suzgec: kod })
+    expect(s).toEqual({ ok: false, hata: { kod: 'gecersiz-suzgec' } })
+    expect('icerik' in s).toBe(false)
+    expect(istekler).toHaveLength(0)
+  })
+
+  it('süzgeç dosyayı DARALTIR ve iz satırı DOSYADAKİ (süzülmüş) sayıdır; koşul tablosu tek yoldur', async () => {
+    const eski = SUZGEC_KOSULLARI.etkin
+    SUZGEC_KOSULLARI.etkin = (k) => k.id === 'a'
+    try {
+      const istekler: KayitliIstek[] = []
+      const s = await kullaniciDisaAktar(iki([], istekler), { ...temel, suzgec: 'etkin' })
+      expect(s).toMatchObject({ ok: true, satir: 1 })
+      if (!s.ok) throw new Error('beklenmedik')
+      expect(s.icerik).toContain('a@example.com')
+      expect(s.icerik).not.toContain('b@example.com')
+      expect(izler(istekler)[0]?.govde).toMatchObject({ after: { satir: 1, suzgec: 'etkin' } })
+    } finally {
+      SUZGEC_KOSULLARI.etkin = eski
+    }
+  })
+
+  it('yetkisiz çağıran geçersiz kodla da yetkisizdir (yetki kararı süzgeçten önce, istek yok)', async () => {
+    const istekler: KayitliIstek[] = []
+    expect(await kullaniciDisaAktar(iki([], istekler), { ...temel, oturumRolu: 'sales', suzgec: 'kotu' })).toEqual({ ok: false, hata: { kod: 'yetkisiz' } })
+    expect(istekler).toHaveLength(0)
+  })
+
+  it('iz yazılamazsa süzgeçli dosya da VERİLMEZ', async () => {
+    const s = await kullaniciDisaAktar(iki({ kod: '42501' }), { ...temel, bicim: 'xlsx', suzgec: 'etkin' })
+    expect(s).toEqual({ ok: false, hata: { kod: 'iz-yazilamadi' } })
+    expect('icerik' in s).toBe(false)
   })
 })
