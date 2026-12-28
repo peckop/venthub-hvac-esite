@@ -112,6 +112,10 @@ describe('uzun sistem rol adı iki tabloda tam okunur', () => {
     expect(bolumKurali(matris())).toMatch(/\[data-matris\] th\{[^}]*white-space:normal!important/)
   })
 
+  it('iki satırlı ad düğmesi komşu satıra binmez: dikey iç boşluk en çok 2 px (satır 37 px, iki satır metin ~32 px)', () => {
+    expect(ROLLER_AD_KIRMA_CSS).toMatch(/padding-block:2px!important/)
+  })
+
   it('kurallar dışa aktarılan metindir ve bölümde aynen durur; sütun genişliğine ve ortak tablo dosyasına dokunmaz', async () => {
     await ac()
     expect(bolumKurali(roller())).toBe(ROLLER_AD_KIRMA_CSS)

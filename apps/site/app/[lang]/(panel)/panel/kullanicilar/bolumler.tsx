@@ -191,7 +191,7 @@ export const MATRIS_ALT_SATIR_CSS = '[data-matris] .vh-tablo-iki{line-height:1.3
  * dosyasına dokunulmaz). Ad iki satıra kırılır, `anywhere` tek sözcüğün (ör. çok uzun firma rolü adı) dar sütundan taşmasını da önler. Prototipin `DataTable`ı da
  * rol düğmesine ve başlığa `nowrap` koyar (ad düğmesinde `overflow: hidden`): prototipte de kesik (kalıp kodundan okundu); iki satıra kırmak bilinçli sapmadır.
  */
-export const ROLLER_AD_KIRMA_CSS = '[data-roller] tbody td:first-child button{white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere}'
+export const ROLLER_AD_KIRMA_CSS = '[data-roller] tbody td:first-child button{white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere;padding-block:2px!important;line-height:1.3}'
 export const MATRIS_BASLIK_KIRMA_CSS = '[data-matris] th{white-space:normal!important;overflow-wrap:anywhere}'
 
 export function YetkiMatrisiBolumu({ metin, tabloMetni, dil, veri, ornek }: BolumOrtak & { veri: RolVerisi; ornek?: MatrisOrnegi }) {
