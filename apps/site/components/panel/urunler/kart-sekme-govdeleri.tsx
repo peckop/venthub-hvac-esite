@@ -128,7 +128,7 @@ export function GorselSekmesi({ metin, dil, gorsel = { durum: 'bos' }, belge = {
     gorseller.length === 0 ? null : (
       <ul data-gorsel-izgara="" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-8)' }}>
         {gorseller.map((g, i) => (
-          <li key={`${i}-${g.adres}`} style={{ display: 'grid', placeItems: 'center', overflow: 'hidden', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-card))' }}>
+          <li key={`${i}-${g.adres}`} style={{ aspectRatio: '1', display: 'grid', placeItems: 'center', overflow: 'hidden', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-card))' }}>
             <img src={g.adres} alt={g.altTr ?? g.altEn ?? ad} width={120} height={120} style={{ width: '100%', height: 'auto', objectFit: 'contain' }} />
           </li>
         ))}
