@@ -1,11 +1,11 @@
 'use client'
 
-import { type ReactNode, useContext, useState, useSyncExternalStore } from 'react'
-import { Button } from '@/components/ds/button/Button'
-import { IstemciListe, type ListeSutunu } from '@/components/panel/liste'
-import { DepoKapsamiBaglam, kapsamliAnahtar } from '@/components/ds/listing/DepoKapsami'
-import { saklananOku, tarayiciDeposu } from '@/lib/panel/liste/tercih'
+import { type CSSProperties, type ReactNode, useState } from 'react'
+import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
+import { IstemciListe, type ListeBakisi, type ListeSutunu } from '@/components/panel/liste'
+import { grupAdaylari } from '@/lib/panel/liste/grup-ozet'
 import { panelTarih } from '@/lib/panel/tarih'
+import { TalepBaslangicKartlari } from './talep-baslangic'
 import {
   DURUM_ANAHTARLARI,
   KANAL_ANAHTARLARI,
@@ -14,12 +14,7 @@ import {
   RED_ANAHTARLARI,
   ROL_ANAHTARLARI,
   SES_ANAHTARLARI,
-  TALEP_DURUMLARI,
-  TALEP_KAYNAKLARI,
-  TALEP_TURLERI,
   TUR_ANAHTARLARI,
-  VARSAYILAN_DURUM,
-  durumTohumla,
   ZAMAN_ANAHTARLARI,
   firmaVeyaProje,
   type TalepKaydi,
@@ -38,6 +33,15 @@ import type { TalepMetni } from './metin'
  * adresteki arama parametresini (`lk-q`) kayda yazmaz. Kalıp ayrıca süzülmüş KİMLİK listesini (kişisel veri değil) kullanıcı+kiracı kapsamı varken
  * oturum deposuna yazar (LK-13 sıra kaydı).
  */
+
+/**
+ * Yan süzgeçteki durum bloğu (prototip PanelTalepler.dc.html `DUR`, gor28 = SABİT dizi): "Hepsi n" ve prototipin altı durumu SIRAYLA, verisi olmayan durum "0" sayılı çizilir.
+ * `cevaplandi` ve `servise_dondu` bu tabloda (`satis_talep`) hiç oluşmaz (sayı hep 0, süzgeç boş döner). `kapandi` prototipte YOKTUR ama tabloda vardır: yalnız verideki bir
+ * satır kapanmışsa en sonda eklenir (`blokDurumlari`), böylece o satırlar süzülebilir ve veri yokken blok prototiple aynı 7 satırdır.
+ */
+const BLOK_DURUMLARI = ['alindi', 'teklif_hazirlaniyor', 'teklif_gonderildi', 'cevaplandi', 'servise_dondu', 'reddedildi'] as const
+const KAPANDI = 'kapandi'
+const DURUM_ETIKETLERI: Readonly<Record<string, string>> = { ...DURUM_ANAHTARLARI, cevaplandi: 'tl.d-cevaplandi', servise_dondu: 'tl.d-servise_dondu' }
 
 /** Bölüm süzgecinin tek değeri: bu tablo (`satis_talep`) Satış bölümünün kuyruğudur. */
 const BOLUM_SATIS = 'satis'
@@ -66,26 +70,33 @@ export interface TaleplerListeProps {
   sorgu?: string
 }
 
-/** Durum süzgecinin tarayıcıda saklanan KODU (yalnız kod; kişisel veri değil). */
+/**
+ * Prototipin durum tercihi anahtarı (PanelTalepler.dc.html gor28: `vh-talep-durum`). Yalnız durum KODU saklanır (kişisel veri değil); tarayıcı deposu zaten tarayıcıya/kullanıcıya özgüdür.
+ * Kiracı kimliği anahtara EKLENMEZ: `kiraci.ts` kuralı kimliğin istemciye taşınmamasını ister.
+ */
 const DURUM_TERCIHI = { sutun: 'durum', anahtar: 'vh-talep-durum' } as const
 
-const sabitAbone = (): (() => void) => () => undefined
+/** Teklife çevrilebilir talep: bekleyen (`alindi`) teklif talebi (prototip `islem`). Reddet ve Teklife çevir yalnız bunlarda çizilir. */
+const cevrilebilir = (k: TalepKaydi): boolean => k.durum === 'alindi' && k.tur !== 'destek'
 
 /**
- * Açılış görünümü (STS-128, OPS kararı: varsayılan "Yeni"): durum süzgeci ÖNCELİĞİ adres > kayıtlı tercih > "Yeni" (alindi). Adreste durum varsa sorgu aynen gider.
- * Kayıtlı tercih yalnız tarayıcıda bilinir: sunucu ve ilk istemci çizimi (hidrasyon) "Yeni" ile açılır, hidrasyondan SONRA kayıtlı tercih TEK KEZ okunur ve liste o durumla
- * yeniden kurulur (key). Okunan değer DONDURULUR: kullanıcı sonradan "Hepsi"ne geçip tercihi silse de görünüm başa dönmez (takılma yok); yeniden yüklemede tercih
- * silinmiş olduğundan "Yeni" açılır, başka bir durum seçilmişse o durum açılır.
+ * Çekmecenin altındaki sabit eylem çubuğu (prototip PanelTalepler.dc.html `dPanel.eylemler`): ana = Teklife çevir, ikincil = Reddet; kapatma çekmecenin ✕'idir
+ * ("Vazgeç" yalnız yeni talep formunda vardır). Arkasında işlem yok ama düğmeler prototip görünüşündedir (OPS kararı 12-27: açık görünümlü kapalı denetim): ETKİN çizilir,
+ * basılınca gövdede "Henüz açık değil" yazılır (`bastir`) ve hiçbir şey yazılmaz.
+ */
+const altEylemleri = (M: (a: string) => string, bastir: () => void): NonNullable<ListeBakisi['altEylemler']> => ({
+  ana: { ad: M('tl.cevir'), onClick: bastir },
+  ikincil: { ad: M('tl.reddet'), onClick: bastir },
+})
+
+/**
+ * Açılış görünümü (OPS kararı #3933; STS-128'in "Yeni" varsayılanı geri alındı): durum süzgeci sol sütunda ("Hepsi n" ilk, sonra durumlar), açılış "Hepsi" (süzgeç yok).
+ * Öncelik: adres > kayıtlı son seçim > "Hepsi". Son seçimi saklamayı ortak liste kalıbı (`suzgecTercihi`) yapar: yalnız durum kodu localStorage'a yazılır, anahtar
+ * `vh-talep-durum`'dur ve kiracı kimliği İÇERMEZ (bu sayfa `depoKapsami={null}` verir; kalıp kapsam varken anahtara kullanıcı+kiracı kapsamı ekler, burada kapsam yok);
+ * "Hepsi" seçilince kayıt silinir (varsayılan zaten Hepsi). Kayıtlı tercih hidrasyondan sonra okunur (sunucu çizimi "Hepsi" ile açılır).
  */
 export function TaleplerListe(p: TaleplerListeProps) {
-  // Tercih, listenin yazdığı anahtarla okunur: `IstemciListe` süzgeç tercihini kullanıcı+kiracı kapsamına bağlı anahtara yazar (ALT-476, TSR-299).
-  const kapsam = useContext(DepoKapsamiBaglam)
-  const sakli = useSyncExternalStore(sabitAbone, () => saklananOku(tarayiciDeposu('local'), kapsamliAnahtar(DURUM_TERCIHI.anahtar, kapsam), TALEP_DURUMLARI), () => null)
-  const istemci = useSyncExternalStore(sabitAbone, () => true, () => false)
-  const [tohum, setTohum] = useState<string | null | undefined>(undefined)
-  // Render sırasında kendi durumunu uyarlama kalıbı (efekt yok): hidrasyon bitince ilk istemci çiziminde kayıtlı tercih bir kez alınır.
-  if (istemci && tohum === undefined) setTohum(sakli)
-  return <TaleplerTablosu key={tohum ?? '-'} {...p} sorgu={durumTohumla(p.sorgu ?? '', tohum ?? VARSAYILAN_DURUM)} />
+  return <TaleplerTablosu {...p} />
 }
 
 function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sorgu }: TaleplerListeProps) {
@@ -96,32 +107,41 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
   }
 
   const doldur = (sablon: string, n: number): string => sablon.split('{n}').join(String(n))
+  /** Çekmecedeki Teklife çevir / Reddet'e basılan talebin kimliği: o talebin gövdesinde "Henüz açık değil" yazılır. */
+  const [basilan, setBasilan] = useState<string | null>(null)
+  const blokDurumlari: readonly string[] = kayitlar.some((k) => k.durum === KAPANDI) ?[...BLOK_DURUMLARI, KAPANDI] : BLOK_DURUMLARI
 
   const sutunlar: ListeSutunu<TalepKaydi>[] = [
     {
       id: 'kim',
       ad: M('tl.c-kim'),
       esnek: true,
-      siralanir: false,
+      siralanir: true,
+      genislik: 'var(--tablo-ilk)',
       metin: (k) => k.ad,
-      hucre: (k) => {
+      // Talep eden ad bağlantıdır (prototip: teal, ad 600, altı çizgisiz): basınca satırın hızlı bakışını (çekmece) açar; alt satırda "TL no · firma". Kalıbın `baglanti` hücresi;
+      // `altDugmede`: alt satır AYNI düğmenin içindedir (prototip: iki satır tek düğme); `vurgu: 'duz'`: ad 600 + alt satır 400, altı çizgisiz (kalıp seçenekleri, TSR-304d).
+      hucre: (k, ac) => {
         const alt = firmaVeyaProje(k)
-        return { ana: k.ad, alt: alt === null ? k.no : `${k.no} · ${alt}` }
+        return { baglanti: { ad: k.ad, alt: alt === null ? k.no : `${k.no} · ${alt}`, onClick: ac, altDugmede: true, vurgu: 'duz' } }
       },
     },
     {
       id: 'kaynak',
       ad: M('tl.c-kaynak'),
-      siralanir: false,
+      genislik: 'var(--sutun-orta)',
+      siralanir: true,
       metin: (k) => etiket(KAYNAK_ANAHTARLARI, k.kaynak),
       suzgecDeger: (k) => k.kaynak,
-      suzgec: { baslik: M('tl.c-kaynak'), etiket: (kod) => etiket(KAYNAK_ANAHTARLARI, kod), degerler: TALEP_KAYNAKLARI },
+      // Prototipte Kaynak ve Tür seçenekleri VERİDEN gelir (liste-kalip.js `suzgec`: satır hücre yazılarından); sabit tam liste ("0" sayılı) çizilmez.
+      suzgec: { baslik: M('tl.c-kaynak'), etiket: (kod) => etiket(KAYNAK_ANAHTARLARI, kod) },
       hucre: (k) => etiket(KAYNAK_ANAHTARLARI, k.kaynak),
     },
     {
       id: 'urun',
       ad: M('tl.c-urun'),
       hiza: 'sag',
+      genislik: 'var(--sutun-kisa)',
       siralanir: true,
       metin: (k) => String(k.urunler.length),
       siraAnahtar: (k) => k.urunler.length,
@@ -130,15 +150,18 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
     {
       id: 'durum',
       ad: M('tl.c-durum'),
-      siralanir: false,
+      genislik: 'var(--sutun-rozet)',
+      siralanir: true,
       metin: (k) => etiket(DURUM_ANAHTARLARI, k.durum),
       suzgecDeger: (k) => k.durum,
-      suzgec: { baslik: M('tl.durum'), etiket: (kod) => etiket(DURUM_ANAHTARLARI, kod), degerler: TALEP_DURUMLARI },
+      // Blok başlığı prototipte "Görünümler" (tk.tt-gorunumler): durum süzgeci kayıtlı görünüm gibi sol sütunun başında durur.
+      suzgec: { baslik: M('tk.tt-gorunumler'), etiket: (kod) => etiket(DURUM_ETIKETLERI, kod), degerler: blokDurumlari },
       hucre: (k) => ({ rozetler: [{ ad: etiket(DURUM_ANAHTARLARI, k.durum), sinif: durumSinifi(k.durum) }] }),
     },
     {
       id: 'tarih',
       ad: M('tl.c-tarih'),
+      genislik: 'var(--sutun-orta)',
       siralanir: true,
       metin: (k) => panelTarih(k.olusturma),
       siraAnahtar: (k) => tarihMs(k.olusturma),
@@ -161,14 +184,43 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       yalnizSuzgec: true,
       metin: (k) => etiket(TUR_ANAHTARLARI, k.tur),
       suzgecDeger: (k) => k.tur,
-      suzgec: { baslik: M('tl.o-tur'), etiket: (kod) => etiket(TUR_ANAHTARLARI, kod), degerler: TALEP_TURLERI },
+      suzgec: { baslik: M('tl.o-tur'), etiket: (kod) => etiket(TUR_ANAHTARLARI, kod) },
       hucre: (k) => etiket(TUR_ANAHTARLARI, k.tur),
     },
   ]
 
+  /**
+   * Yan süzgeçte, kalıbın durum/kaynak/tür bloklarından sonra prototipin Görünüm (Liste · Özet tablo), Grupla ve İndir blokları (Kullanıcılar ekranındaki `rayDuzeni` yolu).
+   * Arka ucu olmayan her öğe devre dışı düğmedir ve ipucu "Henüz açık değil" der: Özet tablo ve gruplama KVKK gerekçesiyle kapalıdır (`kapat`), Excel indirmesi için iz yazan
+   * bir sunucu eylemi YOKTUR ve kalıbın tarayıcıda dosya üreten dışa aktarması kapalıdır; iz yazılmadan dosya üretilmez. Grupla adayları kalıbın kuralıyla seçilir.
+   */
+  const rayDuzeni = (varsayilan: FilterRailBlok[], { sonucBos }: { sonucBos: boolean }): FilterRailBlok[] => {
+    const henuz = M('pu.henuz-acik-degil')
+    const kapali = (ad: string) => ({ ad, disabled: true, ipucu: henuz })
+    const adaylar = grupAdaylari(kayitlar, sutunlar, ['kaynak'])
+    const indir: FilterRailBlok[] = kayitlar.length === 0 ? [] : [{ id: '__indir', baslik: M('ds.belge-indir'), ogeler: [kapali(M('liste.excel'))] }]
+    // Süzgeç/arama sonucu boşken (prototip) ray yalnız süzgeç blokları + İndir taşır: Görünüm ve Grupla çizilmez.
+    if (sonucBos) return [...varsayilan, ...indir]
+    return [
+      ...varsayilan,
+      { id: '__gorunum', baslik: M('t.gorunum'), ogeler: [{ ad: M('t.liste'), secili: true }, kapali(M('liste.ozet-tablo'))] },
+      { id: '__grupla', baslik: M('t.grupla'), ogeler: [{ ad: M('t.gruplama-yok'), secili: true }, ...adaylar.map((id) => kapali(sutunlar.find((s) => s.id === id)?.ad ?? id))] },
+      ...indir,
+    ]
+  }
+
   return (
     <IstemciListe<TalepKaydi>
       ad="talepler"
+      aracAraligi="dar"
+      durumKabukta
+      durumGorunumu="yazi"
+      sutunSagda
+      // Prototip (PanelTalepler.dc.html `L` + liste-kalip.js `uy`): yalnız Durum sayıları sabittir; Kaynak ve Tür sayıları Durum süzgecini izler,
+      // durum seçimi kayıt bırakmazsa o bloklarda yalnız "Hepsi" kalır ve blok çizilmez (İndir kalır).
+      sayilarSabit={['durum']}
+      bosTemizle={false}
+      telefonSayi="yok"
       etiket={M('pn.talepler')}
       sutunAnahtar="vh-talepler"
       sutunlar={sutunlar}
@@ -179,73 +231,107 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       sorgu={sorgu}
       varsayilanSira={{ id: 'tarih', yon: 'azalan' }}
       ilkYon="azalan"
-      suzgecSutunlari={['kaynak', 'tur']}
+      suzgecSutunlari={['durum', 'kaynak', 'tur']}
       aracSuzgecAyarlari={[
-        // Durum (prototip :97 durumSec): sayılarıyla araç satırında; sol sütunda yalnız Kaynak ve Tür kalır. "Hepsi" prototipteki gibi SONDA (`hepsiYeri: 'son'`, PanelTalepler.dc.html:84 `.concat([{ id: '*' }])`).
-        { sutun: 'durum', baslik: M('tl.durum'), hepsi: () => M('pf.g-hepsi'), hepsiYeri: 'son', oge: (ad, n) => `${ad} ${n}` },
+        // Durum sol sütundadır (OPS #3933; prototip gor28: Hepsi n, sonra durumlar); araç satırında yalnız Bölüm ve Tür açılırı kalır.
         { sutun: 'bolum', baslik: M('tl.o-bolum'), hepsi: (n) => doldur(M('tkp.hepsi'), n), oge: (ad, n) => `${ad} ${n}` },
         // Prototip :93 "toplam sayı yalnız ilk satırda": Tür'ün "Hepsi" seçeneğinde sayı yok.
-        { sutun: 'tur', baslik: M('tl.o-tur'), hepsi: () => M('pf.g-hepsi'), oge: (ad, n) => `${ad} ${n}` },
+        { sutun: 'tur', baslik: M('tl.o-tur'), hepsi: () => M('pf.g-hepsi'), oge: (ad, n) => `${ad} ${n}`, tohum: [...new Set(kayitlar.map((k) => k.tur))] },
       ]}
       satirEylemleri={() => [{ ad: M('tl.e-ac'), bakisAc: true }]}
       suzgecTercihi={DURUM_TERCIHI}
       aramaMetni={aramaMetni}
       aramaAdreste={false}
       aramaVurgusu={false}
-      // Boş metin seçili durum süzgecine göre (prototip PanelTalepler.dc.html:91): "Yeni" (alindi) iken tl.bos-yeni, başka durumda tl.bos.
-      // Arama ya da başka süzgeç (Kaynak, Tür, Bölüm) varsa "Süzgece uyan kayıt yok." kalır; durum süzgeci yoksa ("Hepsi") tl.bos.
-      bos={M('tl.bos')}
+      // Boş metin (prototip PanelTalepler.dc.html:91 `bos: st.durum === 'alindi' ? 'tl.bos-yeni' : 'tl.bos'`; prototipte `st.durum` hiç değişmediği için hep "Yeni" der, bu prototip kusuru: kod iki metin öngörür, OPS kararı 27 Aralık).
+      // Süzgeç yokken ya da durum "Yeni" iken tl.bos-yeni, başka durum süzülürken tl.bos; arama ya da başka süzgeç (Kaynak, Tür, Bölüm) varsa "Süzgece uyan kayıt yok." (bosSuzgec).
+      bos={M('tl.bos-yeni')}
       bosSuzgec={M('talep.suzgec-bos')}
       bosSecimli={({ suzgec, arama }) => {
-        if (arama !== '' || Object.keys(suzgec).some((k) => k !== 'durum') || suzgec.durum === undefined) return undefined
-        return suzgec.durum === 'alindi' ? M('tl.bos-yeni') : M('tl.bos')
+        if (arama !== '' || Object.keys(suzgec).some((k) => k !== 'durum')) return undefined
+        return suzgec.durum === undefined || suzgec.durum === 'alindi' ? M('tl.bos-yeni') : M('tl.bos')
       }}
       satirDurumu={(k) => ({ soluk: k.durum === 'reddedildi' })}
       kapat={{ disaAktar: KAPAT_GEREKCESI, gruplama: KAPAT_GEREKCESI, ozet: KAPAT_GEREKCESI, gorunum: KAPAT_GEREKCESI }}
       ust={kesildi ? <p role="status">{M('talep.kesildi').split('{n}').join(String(sinir))}</p> : undefined}
-      bakis={(k) => ({
+      suzgecBlokDuzeni={rayDuzeni}
+      tabloYerine={kayitlar.length === 0 ? <TalepBaslangicKartlari metin={metin} /> : undefined}
+      bakis={(k): ListeBakisi => ({
         baslik: M('tl.baslik-talep').split('{no}').join(k.no),
-        ozet: ozetSatirlari(k, M, etiket),
-        govde: <Ayrinti kayit={k} M={M} />,
+        // Alan satırları DS'in `ozet` listesiyle (dl, çizgisiz, 600 yazı) DEĞİL, prototipin hairline satırlarıyla `Ayrinti` içinde çizilir (PanelTalepler.dc.html çekmece).
+        govde: <Ayrinti kayit={k} M={M} ozet={ozetSatirlari(k, M, etiket)} henuzAcikGoster={basilan === k.id} />,
+        altEylemler: cevrilebilir(k) ? altEylemleri(M, () => setBasilan(k.id)) : undefined,
       })}
     />
   )
 }
 
-/** Çekmece alanları (§3, `satis_talep`'te karşılığı olanlar). Boş alan RecordPeek'te yazılmaz. */
+/** Verisi olmayan alanın yazısı (prototip PanelTalepler.dc.html `ozet`: `|| '–'`): satır çizilir, değer "—" olur. */
+const VERISIZ = '—'
+
+/**
+ * Çekmece alanları (prototip `ozet`, 13 sabit satır: Bölüm · Tür · Kaynak · Tarih · Kişi · İletişim · Proje · Proje durumu · Kanal · Zaman · Kampanya izni · Uygulama · İhtiyaç;
+ * Not ve Ret nedeni yalnız doluysa). Verisi olmayan satır çizilir ve "—" der (satır sayısı talepten talebe oynamaz). Bölüm: `satis_talep` Satış'ın tablosudur.
+ */
 function ozetSatirlari(k: TalepKaydi, M: (a: string) => string, etiket: (h: Readonly<Record<string, string>>, kod: string) => string): Array<[string, ReactNode]> {
   const birles = (...parcalar: Array<string | null>): string => parcalar.filter((p): p is string => p !== null && p !== '').join(' · ')
+  const doluya = (v: string): string => (v === '' ? VERISIZ : v)
   const teknik = k.teknik === null ? '' : birles(k.teknik.debi === null ? null : `${k.teknik.debi} m³/h`, k.teknik.basinc === null ? null : `${k.teknik.basinc} Pa`, k.teknik.ses === null ? null : etiket(SES_ANAHTARLARI, k.teknik.ses))
-  return [
+  const satirlar: Array<[string, ReactNode]> = [
+    [M('tl.o-bolum'), M('pn.g-satis')],
     [M('tl.o-tur'), etiket(TUR_ANAHTARLARI, k.tur)],
     [M('tl.o-kaynak'), etiket(KAYNAK_ANAHTARLARI, k.kaynak)],
     [M('tl.o-tarih'), panelTarih(k.olusturma)],
-    [M('tl.o-kisi'), birles(k.ad, k.firma, k.rol === null ? null : etiket(ROL_ANAHTARLARI, k.rol))],
-    [M('tl.o-iletisim'), birles(k.eposta, k.telefon)],
-    [M('tl.o-proje'), birles(k.firma, k.projeAdi, k.il)],
-    [M('tl.o-prj-durum'), k.projeDurumu === null ? '' : etiket(PROJE_DURUMU_ANAHTARLARI, k.projeDurumu)],
-    [M('tl.o-kanal'), k.kanallar.map((c) => etiket(KANAL_ANAHTARLARI, c)).join(', ')],
-    [M('tl.o-zaman'), k.zaman === null ? '' : etiket(ZAMAN_ANAHTARLARI, k.zaman)],
-    [M('tl.o-uygulama'), k.ihtiyac ?? ''],
-    [M('tl.o-ihtiyac'), teknik],
-    [M('tl.o-not'), k.not ?? ''],
-    [M('tl.o-red'), k.redNedeni === null ? '' : etiket(RED_ANAHTARLARI, k.redNedeni)],
+    [M('tl.o-kisi'), doluya(birles(k.ad, k.firma, k.rol === null ? null : etiket(ROL_ANAHTARLARI, k.rol)))],
+    [M('tl.o-iletisim'), doluya(birles(k.eposta, k.telefon))],
+    [M('tl.o-proje'), doluya(birles(k.firma, k.projeAdi, k.il))],
+    [M('tl.o-prj-durum'), doluya(k.projeDurumu === null ? '' : etiket(PROJE_DURUMU_ANAHTARLARI, k.projeDurumu))],
+    [M('tl.o-kanal'), doluya(k.kanallar.map((c) => etiket(KANAL_ANAHTARLARI, c)).join(', '))],
+    [M('tl.o-zaman'), doluya(k.zaman === null ? '' : etiket(ZAMAN_ANAHTARLARI, k.zaman))],
+    [M('tl.o-izin'), k.izin ? M('tl.izin-var') : M('tl.izin-yok')],
+    [M('tl.o-uygulama'), doluya(k.ihtiyac ?? '')],
+    [M('tl.o-ihtiyac'), doluya(teknik)],
   ]
+  if (k.not !== null && k.not !== '') satirlar.push([M('tl.o-not'), k.not])
+  if (k.redNedeni !== null) satirlar.push([M('tl.o-red'), etiket(RED_ANAHTARLARI, k.redNedeni)])
+  return satirlar
 }
 
-/** Çekmece gövdesi: istenen ürünler ve DEVRE DIŞI işlem düğmeleri. */
-function Ayrinti({ kayit, M }: { kayit: TalepKaydi; M: (a: string) => string }) {
-  const ceviriyor = kayit.durum === 'alindi' && kayit.tur === 'teklif'
+/** Prototip çekmecesi (PanelTalepler.dc.html): alan/ürün satırı hairline üst çizgili, 13 px/400; etiket sütunu 132 px (kolon-mini 120 + bosluk-12). */
+const SATIR_CIZGISI = 'var(--cizgi-ince) solid hsl(var(--border-row))'
+const SATIR: CSSProperties = { padding: 'var(--bosluk-6) 0', borderTop: SATIR_CIZGISI, fontSize: 'var(--size-body-small)', fontWeight: 400, color: 'hsl(var(--text-strong))' }
+const SATIR_LISTESI: CSSProperties = { margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)' }
+const ARA_BASLIK: CSSProperties = { margin: 0, fontSize: 'var(--size-h3)', fontWeight: 600, lineHeight: 1.3 }
+const GOVDE_SOLUK: CSSProperties = { margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }
+
+/**
+ * Çekmece gövdesi (prototip sırası): alan satırları (13 sabit satır, hairline), istenen ürünler ve Cari bölümü. Cari eşleme (e-posta/telefon ya da aday cari) bu dilimde yok:
+ * bölüm başlığı çizilir, altında "Henüz açık değil" yazar (veri uydurulmaz). İşlem düğmeleri gövdede DEĞİL, kalıbın `altEylemler` yuvasındadır (sabit alt çubuk, `altEylemleri`);
+ * onlara basılınca nedeni ("Henüz açık değil") ürünlerin altında bir satır olarak yazılır (`henuzAcikGoster`).
+ */
+function Ayrinti({ kayit, M, ozet, henuzAcikGoster }: { kayit: TalepKaydi; M: (a: string) => string; ozet: Array<[string, ReactNode]>; henuzAcikGoster: boolean }) {
+  const satirlar = ozet
+  const hedef = M('pu.henuz-acik-degil')
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-      <section aria-label={M('tl.urunler')}>
-        <h3 style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, margin: 0 }}>{M('tl.urunler')}</h3>
+      {satirlar.length === 0 ? null : (
+        <dl style={SATIR_LISTESI} data-talep-alanlar="">
+          {satirlar.map(([ad, deger]) => (
+            <div key={ad} style={{ ...SATIR, display: 'grid', gridTemplateColumns: 'calc(var(--kolon-mini) + var(--bosluk-12)) minmax(0, 1fr)' }}>
+              <dt style={{ color: 'hsl(var(--text-body))' }}>{ad}</dt>
+              <dd style={{ margin: 0, minWidth: 0, overflowWrap: 'anywhere' }}>{deger}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <section aria-label={M('tl.urunler')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+        <h3 style={ARA_BASLIK}>{M('tl.urunler')}</h3>
         {kayit.urunler.length === 0 ? (
-          <p>{M('tl.urun-yok')}</p>
+          <p style={GOVDE_SOLUK}>{M('tl.urun-yok')}</p>
         ) : (
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+          <ul style={SATIR_LISTESI}>
             {kayit.urunler.map((u, i) => (
-              <li key={`${u.sku}:${i}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}>
+              <li key={`${u.sku}:${i}`} style={{ ...SATIR, display: 'flex', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}>
                 <span>{u.sku === '' || u.sku === u.ad ? u.ad : `${u.ad} · ${u.sku}`}</span>
                 <span>×{u.adet}</span>
               </li>
@@ -253,11 +339,14 @@ function Ayrinti({ kayit, M }: { kayit: TalepKaydi; M: (a: string) => string }) 
           </ul>
         )}
       </section>
-      {ceviriyor ? (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-          <Button tur="ana" disabled aria-disabled="true" title={M('pu.henuz-acik-degil')}>{M('tl.cevir')}</Button>
-          <Button tur="sade" disabled aria-disabled="true" title={M('pu.henuz-acik-degil')}>{M('tl.reddet')}</Button>
-        </div>
+      <section data-talep-cari="" aria-label={M('tl.cari')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+        <h3 style={ARA_BASLIK}>{M('tl.cari')}</h3>
+        <p style={GOVDE_SOLUK}>{hedef}</p>
+      </section>
+      {henuzAcikGoster && cevrilebilir(kayit) ? (
+        <p data-talep-islem-not="" role="status" style={{ ...GOVDE_SOLUK, fontWeight: 600 }}>
+          {hedef}
+        </p>
       ) : null}
     </div>
   )

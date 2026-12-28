@@ -13,7 +13,7 @@ export type ImhaGunlukSatiri = Pick<
 export type TalepSatiri = Pick<
   SatisTalepSatiri,
   | 'id' | 'tur' | 'kaynak' | 'durum' | 'ad' | 'eposta' | 'telefon' | 'firma' | 'rol' | 'donus_kanallari' | 'il' | 'proje_durumu' | 'zaman'
-  | 'proje_adi' | 'ek_not' | 'ihtiyac' | 'teknik' | 'red_nedeni' | 'created_at' | 'urunler'
+  | 'proje_adi' | 'ek_not' | 'ihtiyac' | 'teknik' | 'red_nedeni' | 'created_at' | 'urunler' | 'pazarlama_izni'
 >
 
 /**
