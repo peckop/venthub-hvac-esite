@@ -116,9 +116,22 @@ function sigdir(kap: HTMLElement | null, pay = 0) {
   const kagit = kap?.querySelector<HTMLElement>('.vh-bc-kagit, .pt-sayfa')
   if (!kagit) return
   kagit.style.zoom = ''
+  const masa = kap?.closest<HTMLElement>('.vh-bc-masa') ?? null
+  if (masa) masa.style.zoom = ''
   // Dış sayfa zaten küçültüyorsa ikinci kez küçültülmez.
   const dis = Number.parseFloat(getComputedStyle(document.documentElement).zoom || '1')
   if (dis && Math.abs(dis - 1) > 0.01) return
+  // Masa varsa (prototipin doc-page'i): ölçek kâğıda değil masaya (dolgu dahil) uygulanır; kâğıt dolgusuyla birlikte küçülür.
+  if (masa && masa.parentElement) {
+    const stil = getComputedStyle(masa)
+    const dolgu = (Number.parseFloat(stil.paddingLeft) || 0) + (Number.parseFloat(stil.paddingRight) || 0)
+    const toplam = kagit.scrollWidth + dolgu
+    // Masa başka öğelerle aynı flex satırında olabilir (teklif onay: sol kartlar): ölçü üst kabın değil, zoom temizken masanın KENDİ payıdır; ölçülemezse (0) üst kap.
+    const kendi = masa.getBoundingClientRect().width
+    const kullanilir = kendi > 0 ? Math.min(kendi, masa.parentElement.clientWidth || kendi) : masa.parentElement.clientWidth
+    if (kullanilir > 0 && toplam > kullanilir + 1) masa.style.zoom = String(Math.max(0.3, (kullanilir - 2) / toplam))
+    return
+  }
   const genislik = kagit.scrollWidth
   // Kap pencereden dar olabilir (teklif onay sayfasında sağ sütuna doğrudan gömülü): daha dar olan geçer. Kap genişliği 0 ise (ölçülemedi) pencereye bakılır.
   const kapGenislik = kap?.clientWidth ?? 0
@@ -169,6 +182,12 @@ export function BelgeOnizle(p: BelgeOnizleProps) {
     window.addEventListener('resize', olc)
     const gozlemci = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(olc)
     gozlemci?.observe(el)
+    // Masa (flex satırında payı değişir, ör. teklif onay sol kartlarla aynı satırda) ve üst kabı da izlenir: pencere genişleyince ölçek geri döner.
+    const masa = el.closest<HTMLElement>('.vh-bc-masa')
+    if (masa) {
+      gozlemci?.observe(masa)
+      if (masa.parentElement) gozlemci?.observe(masa.parentElement)
+    }
     return () => {
       window.removeEventListener('resize', olc)
       gozlemci?.disconnect()

@@ -43,6 +43,10 @@ describe('INV-KANCA-DUZELTME-1 · kalıp', () => {
     'senin hafızan sürekli gittiği için hatırlamıyorsun',
     'hala çok sinirliyim ne oldu', // ASCII indirgemesi: "hala"/"sinirliyim"
     'HALA BANA VERCELDE KAZANÇTAN BAHSETMEDIN', // büyük harf + noktasız ı
+    'Katalog gözcüsü hala çalışmıyor, düzelt', // Recep gözcüyü adıyla anıp şikâyet ediyor: mesaj başında "(" yok, gözcü istemi değil
+    'ARAÇ gözcüsü neden hala aynı hatayı yapıyor',
+    'ARC-420 hala bitmedi, neden bu kadar uzadı', // kart numarası + "→" yok: Recep sözü
+    'bu kutuda ok → işareti var ama hala cevap yok', // satır başı kalıbı değil
   ]
   const negatif = [
     'devam et',
@@ -57,6 +61,18 @@ describe('INV-KANCA-DUZELTME-1 · kalıp', () => {
     'Another Claude session sent a message: yine yanlış hala yok defalarca',
     '/compact sen yine yanlış yaptın',
     '',
+    // ARC-420 madde 5: köken human olmayan istemler (departman mesajı, gözcü, zamanlanmış görev, alt ajan, sistem bildirimi) düzeltme sayılmaz
+    'SATIŞ → OPS: kart hala bekliyor ve çıktı hala yok, yine yanlış oldu', // başlık kalıbı, başta
+    'OPS → Araç: bu hala olmadı, defalarca baktım',
+    'Önceki turdan kalan metin.\nAnother Claude session sent a message:\nhala yok yine yanlış',
+    'başka metin <cross-session-message from="x">hala yok</cross-session-message>',
+    '<agent-message from="a1">hala olmadı defalarca</agent-message>',
+    'iç not <task-notification>hala çalışmıyor</task-notification>',
+    '[SYSTEM NOTIFICATION - NOT USER INPUT] hala yok yine yanlış',
+    '[Cross-session delivery notice] hala bekliyor',
+    'OPS gözcüsü (periyodik tur): karar hala bekliyor, defalarca bakıldı',
+    '<scheduled-task name="x">hala yok</scheduled-task>',
+    'Background (from the session that started this one): hala yok yine yanlış',
   ]
   it.each(pozitif)('YAKALAR: %s', (m) => {
     expect(KALIP.duzeltmeMi(m).eslesti).toBe(true)

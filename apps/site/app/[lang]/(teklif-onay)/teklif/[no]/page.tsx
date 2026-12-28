@@ -5,7 +5,7 @@ import { teklifOnayMetniDilden } from '@/components/teklif-onay/dilden-metin'
 import { ORNEK_BUGUN, ORNEK_KUNYE, ORNEK_TEKLIF } from '@/components/teklif-onay/ornek-teklif'
 import { TeklifOnaySayfasi } from '@/components/teklif-onay/teklif-onay-sayfasi'
 import { sozluk } from '@/i18n'
-import { dilMi, dilParams } from '@/lib/dil'
+import { dilMi, dilParams, type Dil } from '@/lib/dil'
 import { canliYayinMi } from '@/lib/harita/yayin'
 import { satisKipiYukle } from '@/lib/kip/satis-kipi'
 import { rotaAdresi } from '@/lib/rota'
@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: Pick<Ozellikler, 'params'>): 
 }
 
 export default async function TeklifOnayRotasi({ params, searchParams }: Ozellikler) {
-  const { lang, no } = await dilParams(params)
+  const { lang, no, mobil } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   const sorgu = await searchParams
   // STS-84 (OPS kararı A): ÖNİZLEME ÖRNEĞİ. Yalnız `?ornek=1` ve yalnız canlı olmayan yayında (mevcut tek şalter `canliYayinMi`, yeni bayrak yok);
@@ -56,10 +56,11 @@ export default async function TeklifOnayRotasi({ params, searchParams }: Ozellik
         kunye={ORNEK_KUNYE}
         belgeOrnek
         dil={lang}
+        mobil={mobil}
         bugun={ORNEK_BUGUN}
         satisKipiAcik={false}
         ucAcik={ONAY_UCLARI_ACIK}
-        adresler={{ onBilgi: rotaAdresi('sabit', 'yasal-onbilgi', lang), mesafeli: rotaAdresi('sabit', 'yasal-mesafeli', lang) }}
+        adresler={sayfaAdresleri(lang)}
       />
     )
   }
@@ -72,16 +73,24 @@ export default async function TeklifOnayRotasi({ params, searchParams }: Ozellik
   if (sonuc.tur === 'yok') notFound()
 
   const kip = await satisKipiYukle()
+  // S-7 (TO3-30): prototipte sayfa dili teklifin belge dilinden gelir ve rota dilini EZER; belge dili yoksa rota dili geçerlidir.
+  const sayfaDili: Dil = sonuc.gorunum.belgeDil ?? lang
   return (
     <TeklifOnaySayfasi
       gorunum={sonuc.gorunum}
-      metin={teklifOnayMetniDilden(lang)}
-      belgeMetin={belgeMetniDilden(lang)}
-      dil={lang}
+      metin={teklifOnayMetniDilden(sayfaDili)}
+      belgeMetin={belgeMetniDilden(sayfaDili)}
+      dil={sayfaDili}
+      mobil={mobil}
       bugun={bugunIso(new Date())}
       satisKipiAcik={kip.acik}
       ucAcik={ONAY_UCLARI_ACIK}
-      adresler={{ onBilgi: rotaAdresi('sabit', 'yasal-onbilgi', lang), mesafeli: rotaAdresi('sabit', 'yasal-mesafeli', lang) }}
+      adresler={sayfaAdresleri(sayfaDili)}
     />
   )
+}
+
+/** Yasal metin ve anasayfa adresleri rota tablosundan (manuel `/tr/` yok, kural 7). */
+function sayfaAdresleri(dil: Dil) {
+  return { onBilgi: rotaAdresi('sabit', 'yasal-onbilgi', dil), mesafeli: rotaAdresi('sabit', 'yasal-mesafeli', dil), anasayfa: `/${dil}` }
 }

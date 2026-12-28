@@ -35,6 +35,7 @@ export interface TeklifOkumaGirdisi {
  * AYIKLANIR (zod nesnesi bilinmeyen anahtarı atar), yani sağlayıcı yanlışlıkla fazladan alan verse de ekrana ve sayfa yüküne gitmez.
  * Bozuk model (sayı olmayan tutar, dolu ama çözülemeyen geçerlilik tarihi, bilinmeyen durum, eksik alan) `yok` olur.
  * `selection_context` ham kalır (görünüm kendi zod'undan geçirir).
+ * SAĞLAYICI KARTININ KABUL KOŞULU: kalemler, ekler, mesajlar ve odemePlani öğeleri `z.strictObject` olmalıdır (bilinmeyen alan sızmasın).
  */
 const sayi = z.number()
 const metinOrNull = z.string().nullable()
@@ -67,6 +68,11 @@ const gorunumSemasi = z
     kabul: z.object({ ad: z.string(), unvan: metinOrNull, tarih: metinOrNull, tuketici: z.boolean() }).nullable(),
     iletisim: z.object({ tel: metinOrNull, eposta: metinOrNull, whatsapp: metinOrNull }).nullable(),
     imzaliDosyaAdi: metinOrNull,
+    // v3 (TO3-21..23, TO3-30): isteğe bağlı GÖRÜNÜM alanları; yoksa ilgili kart çizilmez (plan, ekler) ya da boş kalır (mesajlar).
+    belgeDil: z.enum(['tr', 'en']).nullable().optional(),
+    odemePlani: z.array(z.object({ ad: z.string(), tarih: metinOrNull, tutar: sayi })).nullable().optional(),
+    ekler: z.array(z.object({ ad: z.string() })).nullable().optional(),
+    mesajlar: z.array(z.object({ yon: z.enum(['satici', 'musteri']), tarih: metinOrNull, metin: z.string() })).nullable().optional(),
   })
   .refine((g) => g.gecerlilik === null || kalanGun(g.gecerlilik, '2000-01-01') !== null, { path: ['gecerlilik'] })
 
