@@ -156,7 +156,8 @@ export function GenelFormu(p: GenelFormuProps) {
       {merkezi ? (
         <section style={genelKutu} aria-label={M('pk.temel')} data-bolum="temel-merkezi">
           <SectionHeading baslik={M('pk.temel')} />
-          <p data-not="merkezi" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
+          {/* F12: şablon (PanelUrun.dc.html:20-21) not ve listeyi Card içinde `gap: 16` ile dizer (başlık ↔ not 14, not ↔ liste 16) ve notun satır yüksekliği 1,5'tir. */}
+          <p data-not="merkezi" style={{ margin: '0 0 var(--bosluk-2)', fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>
             {M('pk.merkezi-salt')}
           </p>
           <dl data-ozet-liste="" style={ozetListesi}>

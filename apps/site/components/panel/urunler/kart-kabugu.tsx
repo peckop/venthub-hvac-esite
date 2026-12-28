@@ -535,10 +535,9 @@ function KartKabuguGovdesi(p: GovdeProps) {
           const gorunur = seriKonum !== null && o === seriKonum
           return (
             <li key={`${i}-${o.ad}`} aria-current={o.href === undefined ? 'page' : undefined} style={gorunur ? undefined : GIZLI}>
-              {/* Liste O-46/O-47: seri adı (20/700, köşe 4) ile ürün adı arasında yalnız 6 px boşluk vardır; ayırıcı "/" çizilmez. */}
               {o.href === undefined ? o.ad : <Link href={o.href} style={{ color: 'hsl(var(--text-strong))', textDecoration: 'none', borderRadius: 'var(--radius-kucuk)' }}>{o.ad}</Link>}
-              {/* Yeni ürün (şablon PanelShell `h.ad + ' /'`, müdür ölçümü): "Ürünler /" eğik çizgili kırıntı, ardından başlık; ayraç süstür, bağlantının adına girmez. */}
-              {gorunur && yeni ? (
+              {/* Şablon PanelShell `h.ad + ' /'` (yeni ürün: "Ürünler /", müdür ölçümü; F11: kayıtlı üründe de "Seri /", Tasarım #3929 ölçümü h1 x 284,3 ↔ 295,6 = " /" payı; eski O-46/O-47 "ayırıcı yok" notu bu ölçümle çelişir, yenisi geçer). Ayraç süstür, bağlantının adına girmez. */}
+              {gorunur ? (
                 <span aria-hidden="true" data-kirinti-ayrac="">
                   {' /'}
                 </span>
@@ -600,7 +599,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
               <div style={{ minWidth: 0, flex: '1 1 auto', display: 'grid', gridTemplateColumns: seriKonum === null ? 'minmax(0, 1fr)' : 'auto minmax(0, 1fr)', columnGap: 'var(--bosluk-6)', alignItems: 'center' }}>
                 {konumEl}
                 <div style={{ gridColumn: seriKonum === null ? 1 : 2, gridRow: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)', minWidth: 0 }}>
-                  <h1 style={{ margin: 0, overflowWrap: 'anywhere', fontSize: 'var(--size-h2)', fontWeight: 700, lineHeight: 1.2, color: 'hsl(var(--text-strong))' }}>{baslik}</h1>
+                  {/* F11: PanelShell rozetli başlık yazısı (font-baslik, `--sayfa-baslik-aralik`, ağırlık jetonu); önceden Onest ve aralıksızdı (h1 175,5 ↔ 170,7). */}
+                  <h1 style={{ margin: 0, overflowWrap: 'anywhere', fontFamily: 'var(--font-baslik)', fontSize: 'var(--size-h2)', fontWeight: 'var(--sayfa-baslik-agirlik, var(--weight-h1))', letterSpacing: 'var(--sayfa-baslik-aralik, -0.025em)', lineHeight: 1.2, color: 'hsl(var(--text-strong))' }}>{baslik}</h1>
                   {rozetEl}
                 </div>
                 {/* Müdür ölçümü (yeni ürün, 1604): açıklama prototipte 436 px genişlikte iki satırdır; 436 = 480 − 40 − 4 (jeton karşılığı yok). */}

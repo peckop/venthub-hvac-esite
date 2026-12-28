@@ -1071,11 +1071,13 @@ describe('URN-404 1/5 ortak kabuk (TASARIM listesi 0.2, 9.1): ölçülen değerl
     expect([dar.style.paddingTop, dar.style.paddingRight, dar.style.paddingLeft, dar.style.paddingBottom]).toEqual(['var(--bosluk-16)', 'var(--bosluk-16)', 'var(--bosluk-16)', 'var(--alt-pay)'])
   })
 
-  it('başlık satırı: seri adı ile ürün adı arasında "/" ayırıcısı yoktur (O-46, O-47)', () => {
+  it('başlık satırı: seri adından sonra " /" ayırıcısı (PanelShell `h.ad + \' /\'`, F11: Tasarım ölçümü h1 x 284,3 ↔ 295,6); ayraç bağlantının adına girmez; h1 başlık yazısı jetonlarını taşır', () => {
     ciz(kart(), { konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: 'Lineo', href: '/tr/panel/urunler?seri=1' }, { ad: 'Fan 1' }] })
     const nav = document.querySelector('nav[aria-label]') as HTMLElement
-    expect(nav.textContent).not.toContain('/')
+    expect(nav.textContent).toContain('Lineo /')
     expect(screen.getByRole('link', { name: 'Lineo' })).toBeTruthy()
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect([h1.style.fontFamily, h1.style.letterSpacing]).toEqual(['var(--font-baslik)', 'var(--sayfa-baslik-aralik, -0.025em)'])
   })
 
   it('komut satırı: alt çizgi yok (O-55); pasif Kaydet 0,45 opaklıkta ve yazı rengini korur (O-60); Föyden doldur simgeli, Sitede gör yalnız yazı (O-67, X7-2)', () => {
@@ -1231,7 +1233,7 @@ describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/
     expect(document.querySelector('[data-kart-sag-sutun]')).not.toBeNull()
   })
 
-  it('(2) başlık: yeni üründe "Ürünler /" eğik çizgili kırıntı + "Yeni ürün" başlığı; ayraç bağlantının adına girmez; kayıtlı üründe ayraç yok', () => {
+  it('(2) başlık: yeni üründe "Ürünler /" eğik çizgili kırıntı + "Yeni ürün" başlığı; ayraç bağlantının adına girmez; kayıtlı üründe de ayraç var (F11)', () => {
     ciz(null, { baslik: 'Yeni ürün', konum: YENI_KONUM })
     const nav = document.querySelector('nav[aria-label]') as HTMLElement
     expect(nav.textContent).toContain('Ürünler /')
@@ -1240,7 +1242,8 @@ describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Yeni ürün')
     cleanup()
     ciz(kart(), { konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: 'Lineo', href: '/tr/panel/urunler?seri=1' }, { ad: 'Fan 1' }] })
-    expect(document.querySelector('[data-kirinti-ayrac]')).toBeNull()
+    expect(document.querySelector('[data-kirinti-ayrac]')?.getAttribute('aria-hidden')).toBe('true')
+    expect(screen.getByRole('link', { name: 'Lineo' })).toBeTruthy()
   })
 
   it('(2) açıklama: yeni üründe iki sütunu birden kaplar (kırıntı sütununa girintilenmez), 68ch ile sınırlı', () => {
@@ -1388,6 +1391,13 @@ describe('URN-404 yan yana ölçüm kalan farklar (F1, F2, F6, F7)', () => {
     expect(d.getAttribute('style')).toContain('1px solid')
     fireEvent.click(d)
     expect(tostGoster).toHaveBeenCalledWith({ metin: HAD })
+  })
+
+  it('F12: merkezi katalog ürününde Temel bilgiler notu satır yüksekliği 1,5 ve listeye 16 uzaklıkta (şablon Card içi gap 16; başlık ile not 14 + 2)', () => {
+    ciz(kart({ kaynak: 'unopim' }), {}, { kaynak: 'unopim' })
+    const not = document.querySelector('[data-bolum="temel-merkezi"] [data-not="merkezi"]') as HTMLElement
+    expect(not.style.lineHeight).toBe('1.5')
+    expect(not.getAttribute('style')).toContain('margin: 0 0 var(--bosluk-2)')
   })
 
   it('F9: sekme şeridi (tablist) kartın tam genişliğindedir: şablon Segmented `style: { width: 100% }` (yeni ürün 1522 ↔ 599,7)', () => {
