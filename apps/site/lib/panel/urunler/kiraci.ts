@@ -3,7 +3,7 @@ import { sahipAlan } from '@/lib/yetki/sahip-alan'
 
 /**
  * Kiracı kimliği (UL-50): YALNIZ doğrulanmış oturum belirtecindeki `app_metadata.tenant_id`'den (kural 12; kullanıcının yazabildiği
- * meta alanı hiçbir koldan okunmaz). RPC aynı değeri belirteçten karşılaştırır (uyuşmazsa 42501). Değer istemciye ya da adrese yazılmaz.
+ * meta alanı hiçbir koldan okunmaz). RPC aynı değeri belirteçten karşılaştırır (uyuşmazsa 42501). Değer adrese yazılmaz; yalnız panel düzeni (ALT-478) sütun tercihi anahtarının ön eki olarak istemciye iletir (kimlik bilgisi değil, yalnız ayrıştırma).
  * Oturum yok, belirteç doğrulanamadı ya da kiracı yoksa `null`: çağıran RPC'yi ÇAĞIRMAZ ve durumu "yetkisiz" gösterir.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

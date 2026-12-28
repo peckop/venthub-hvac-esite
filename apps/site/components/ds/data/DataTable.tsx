@@ -5,6 +5,7 @@ import React from 'react';
 import { Button } from '../button/Button';
 import { TextField } from '../form/TextField';
 import { aramaVurgula } from '../listing/arama';
+import { DepoKapsamiBaglam, kapsamliAnahtar } from '../listing/DepoKapsami';
 import { FilterRail, type FilterRailProps } from '../listing/FilterRail';
 import { basHarf,DurumCubuguBaglam } from '../shell/KiyasBaglam';
 import { Badge } from '../surface/Badge';
@@ -177,7 +178,11 @@ export function DataTable({ onKapaliSirala, aramaVurgu, grupla, doldur = false, 
   /* Etkileşim şeması (11-04): satıra tek tık → onBak (sağdan hızlı bakış) · "⋯" / sağ tık / uzun basma → eylemler(id) menüsü · ilk hücre bağlantısı → onSatir (tam sayfa). */
   const [men, setMen] = React.useState<{ id: string; L: EylemListe; x: number; y: number } | null>(null);
   /* Sütun seçici (11-06 · liste kalıbı): ilk sütun hep görünür; gizlenenler tarayıcıda liste başına saklanır (canlıda kullanıcı ayarı). Eylem sütununun başlığındaki ⚙ ile açılır. */
-  const sAn = 'vh-sutun:' + (sutunAnahtar || etiket || '');
+  /* ALT-478 (TSR-299): sütun düzeni anahtarları da kullanıcı+kiracı kapsamına bağlanır (ortak tarayıcıda başka kullanıcının düzeni açılmaz); kapsam yoksa eski anahtar. */
+  const kapsam = React.useContext(DepoKapsamiBaglam);
+  const sAnTaban = 'vh-sutun:' + (sutunAnahtar || etiket || '');
+  const sAn = kapsamliAnahtar(sAnTaban, kapsam);
+  React.useEffect(() => { if (kapsam === null) return; try { ['', ':sira', ':acik', ':bilinen'].forEach((e) => localStorage.removeItem(sAnTaban + e)); } catch {} }, [kapsam, sAnTaban]) /* kapsam gelince kapsamsız eski düzen silinir: başka kullanıcıya açılmaz */;
   /* 11-14 sütun düzeni (Recep C): panel (aç/kapa · ↑↓ · tutamaktan sürükle · varsayılana dön · kayıtlı görünüm) + masaüstünde başlıktan sürükleme. İkisi aynı kaydı yazar (vh-sutun:<liste> · :sira · :gorunum); canlıda kullanıcı ayarı. Sütun varsayilanGizli ise eklenebilir sütundur (ilk açılışta gizli). */
   const varsGizli = sutunTum.filter((c) => c.varsayilanGizli).map((c) => c.id);
   const [gizli, setGizli] = React.useState<string[]>(() => { try { const s = localStorage.getItem(sAn), bil = JSON.parse(localStorage.getItem(sAn + ':bilinen') || 'null'); let g = s ? JSON.parse(s) || [] : varsGizli.slice(); if (s && Array.isArray(bil)) g = g.concat(varsGizli.filter((x) => !bil.includes(x) && !g.includes(x))); else if (s && !bil) g = g.concat(varsGizli.filter((x) => !g.includes(x))); localStorage.setItem(sAn + ':bilinen', JSON.stringify(sutunTum.map((c) => c.id))); return g; } catch { return varsGizli; } }) /* yeni eklenen eklenebilir sütun eski kullanıcıda da gizli başlar */;
