@@ -801,7 +801,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
             alignItems: 'flex-start',
             justifyContent: 'flex-end',
             gap: 'var(--bosluk-8)',
-            padding: 'var(--bosluk-8) var(--bosluk-16) calc(var(--alt-cubuk) + var(--bosluk-32) + env(safe-area-inset-bottom, 0px))',
+            // F8: üst dolgu 6 (PanelShell mobil `paddingTop: --bosluk-6`); alt gezinme + 12 + 20 = 32 aynı kalır, düğmeler yerinde, çubuk üstü 2 px aşağı (148,8 → 146,8).
+            padding: 'var(--bosluk-6) var(--bosluk-16) calc(var(--alt-cubuk) + var(--bosluk-32) + env(safe-area-inset-bottom, 0px))',
             background: 'hsl(var(--surface-card))',
             borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
           }}

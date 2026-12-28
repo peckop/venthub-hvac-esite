@@ -294,6 +294,8 @@ describe('dar ekran (375): alt yapışkan çubuk, yatay taşma yok', () => {
     expect(cubuk.style.bottom).toBe('0px')
     expect(cubuk.style.justifyContent).toBe('flex-end')
     expect(cubuk.getAttribute('style')).toContain('var(--alt-cubuk)')
+    // F8: kabuk şeridinde paddingTop `--bosluk-6` (PanelShell mobil), alt dolgu alt gezinme + 12 + 20 (= 32) + güvenli alan; çubuk 146,8 (8 üstte 148,8 idi), düğmeler yerinde.
+    expect(cubuk.getAttribute('style')).toContain('padding: var(--bosluk-6) var(--bosluk-16) calc(var(--alt-cubuk) + var(--bosluk-32)')
     expect(within(cubuk).getByRole('button', { name: 'Kaydet' })).toBeTruthy()
     expect(document.querySelector('[data-kart-eylemler=""]')).toBeNull()
     // Kaydet yalnız bir kez (alt çubukta).
