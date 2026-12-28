@@ -122,7 +122,7 @@ describe('sahte panel istemcisi: gerçek okuma katmanlarıyla uyum', () => {
       p_teklif_modu: null,
       ...ek,
     })
-    expect(await modelSayilariOku(db, OLCUM_KIRACI_ID)).toEqual({ toplam: 6, gizli: 1 })
+    expect(await modelSayilariOku(db, OLCUM_KIRACI_ID)).toEqual({ toplam: 7, gizli: 1 })
     const hepsi = await urunleriOku(db, OLCUM_KIRACI_ID, rpc({}))
     expect(hepsi.durum === 'tamam' ? hepsi.sayfa.toplam : -1).toBe(56)
     const ara = await urunleriOku(db, OLCUM_KIRACI_ID, rpc({ p_ara: 'a1-1' }))

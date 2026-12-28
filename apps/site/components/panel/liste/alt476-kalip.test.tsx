@@ -959,4 +959,28 @@ describe('Talepler kalıp eksikleri: çekmece alt eylem çubuğu, hücrede bağl
     expect(var1.container.querySelector('.vh-tel-kartlar')).not.toBeNull()
     expect(var1.container.textContent).toContain('Müşteri Kayıt 0')
   })
+
+  it('telefonAraGenis (TSR-307): telefonda ⋯ düğmesi sağa itilmez, arama kabından 8 px (gap ile 16) ayrılır; verilmeyince bugünkü sağa itme kalır', () => {
+    genislik(375)
+    document.documentElement.dataset.gorsel = '2'
+    const yok = render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    expect((yok.container.querySelector('[data-lt-diger]') as HTMLElement).style.marginLeft).toBe('auto')
+    cleanup()
+    const var1 = render(<IstemciListe {...ortak} kayitlar={uret(3)} telefonAraGenis />)
+    delete document.documentElement.dataset.gorsel
+    expect((var1.container.querySelector('[data-lt-diger]') as HTMLElement).style.marginLeft).toBe('var(--bosluk-8)')
+  })
+
+  it('durumYerTutmaz (TSR-307): şerit görünümünde de şeridin alt kenar payı 12 px azalır (akışa yükseklik katmaz); verilmeyince değişmez', () => {
+    genislik(1366)
+    document.documentElement.dataset.gorsel = '2'
+    const yok = render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    const serit = (k: HTMLElement): string => (k.querySelector('[data-liste-durum]') as HTMLElement).getAttribute('style') ?? ''
+    const yokMargin = serit(yok.container)
+    cleanup()
+    const var1 = render(<IstemciListe {...ortak} kayitlar={uret(3)} durumYerTutmaz />)
+    delete document.documentElement.dataset.gorsel
+    expect(yokMargin).not.toContain('var(--bosluk-12)')
+    expect(serit(var1.container)).toContain('var(--bosluk-12)')
+  })
 })
