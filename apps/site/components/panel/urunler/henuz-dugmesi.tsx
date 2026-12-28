@@ -16,7 +16,7 @@ export function HenuzDugmesi({
   disabled = false,
   etiket,
 }: {
-  tur?: 'cerceveli' | 'ana' | 'sade' | 'sil'
+  tur?: 'cerceveli' | 'ana' | 'sade' | 'baglanti' | 'sil'
   yazi: string
   children: ReactNode
   disabled?: boolean

@@ -9,7 +9,7 @@ import type { UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
 import type { EkleEylemi, KaydetEylemi, YazmaSonucu } from '@/lib/panel/urunler/yazma-tipleri'
 
 import { KartKabugu, type KartKabuguProps } from './kart-kabugu'
-import { AgacSekmesi, AltKutular, GorselSekmesi, IliskiSekmesi, TedarikSekmesi } from './kart-sekme-govdeleri'
+import { AgacSekmesi, AltKutular, GecmisSekmesi, GorselSekmesi, IliskiSekmesi, TedarikSekmesi } from './kart-sekme-govdeleri'
 
 /** URN-404: ürün kartı şartname satırları (UK-1, UK-3, UK-5, UK-10, UK-13, UK-15, UK-18, UK-19, UK-22, UK-23). Ağ yok: sunucu eylemleri sahte. */
 const yonlendir = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }))
@@ -847,23 +847,71 @@ describe('sekme gövdeleri (UK-11, UK-14, UK-15, UK-16, UK-23, UK-24)', () => {
     ],
   }
 
-  it('İlişkiler: ad, kod, tür ve "Aç" bağlantısı (kart adresi); Kaldır ve ekleme kutusu pasif; yazma çağrısı yok', () => {
-    render(<IliskiSekmesi iliski={satirlar} metin={metin} dil="tr" />)
+  it('İlişkiler satırı (I-6..I-13): ad kalın, kodu altında; tür kapalı seçicide seçili; "Aç" bağlantısı (kart adresi); Kaldır görünür ve basınca "Henüz açık değil" der; ekleme kutusu kapalı', () => {
+    const goster = vi.fn()
+    render(
+      <ToastBaglam.Provider value={{ goster }}>
+        <IliskiSekmesi iliski={satirlar} metin={metin} dil="tr" />
+      </ToastBaglam.Provider>,
+    )
     const satir = document.querySelector('[data-iliski="KLP-1"]') as HTMLElement
-    expect(satir.textContent).toContain('Klape bir')
-    expect(satir.textContent).toContain('Aksesuar')
+    const ad = satir.querySelector('b') as HTMLElement
+    expect(ad.textContent).toBe('Klape bir')
+    expect(ad.nextElementSibling?.textContent).toBe('KLP-1')
+    const tur = within(satir).getByRole('combobox', { name: 'İlişki' }) as HTMLSelectElement
+    expect(tur.value).toBe('aksesuar')
+    expect(tur.matches(':disabled')).toBe(true)
     expect(within(satir).getByRole('link', { name: /Aç/ }).getAttribute('href')).toBe('/tr/panel/urunler/KLP-1')
-    expect(document.querySelector('[data-iliski="KMD-2"]')?.textContent).toContain('KMD-2')
-    // Kaldır düğmeleri (iki satır) pasif; ekleme kutusu (ProductQuickAdd karşılığı) kapalı girdi: yazma yolu yok.
-    const dugmeler = screen.getAllByRole('button') as HTMLButtonElement[]
-    expect(dugmeler.length).toBeGreaterThanOrEqual(2)
-    for (const d of dugmeler) expect(d.matches(':disabled'), d.textContent ?? '').toBe(true)
+    expect((document.querySelector('[data-iliski="KMD-2"] b') as HTMLElement).textContent).toBe('KMD-2')
+    expect((within(document.querySelector('[data-iliski="KMD-2"]') as HTMLElement).getByRole('combobox', { name: 'İlişki' }) as HTMLSelectElement).value).toBe('uyumsuz')
+    // Kaldır: şablondaki gibi etkin görünür, yazma yolu yok: basınca ortak bildirim. Ekleme kutusu (ProductQuickAdd karşılığı) kapalı girdi.
+    const kaldir = within(satir).getByRole('button', { name: /Kaldır/ }) as HTMLButtonElement
+    expect(kaldir.disabled).toBe(false)
+    fireEvent.click(kaldir)
+    expect(goster).toHaveBeenCalledWith({ metin: HAD })
+    const ekleKutusu = document.querySelector('[data-urun-ekle]') as HTMLElement
+    for (const d of within(ekleKutusu).getAllByRole('button') as HTMLButtonElement[]) expect(d.matches(':disabled'), d.textContent ?? '').toBe(true)
     const ekle = screen.getByRole('combobox', { name: 'İlişkili ürün ekle' }) as HTMLInputElement
     expect(ekle.matches(':disabled')).toBe(true)
     expect(ekle.getAttribute('placeholder') ?? '').not.toBe(HAD)
-    const ekleKutusu = document.querySelector('[data-urun-ekle]') as HTMLElement
     fireEvent.click(ekleKutusu.querySelector('[data-henuz-bas]') as HTMLElement)
     expect(within(ekleKutusu).getByRole('status').textContent).toBe(HAD)
+  })
+
+  it('İlişkiler: satırlar arası boşluk yok (her satır kendi iç boşluğu ve alt çizgisiyle, şablon); boş not gövde renginde (IY-6)', () => {
+    render(<IliskiSekmesi iliski={satirlar} metin={metin} dil="tr" />)
+    const liste = document.querySelector('[data-iliski]')?.parentElement as HTMLElement
+    expect(liste.style.gap).toBe('')
+    cleanup()
+    render(<IliskiSekmesi iliski={{ durum: 'bos' }} metin={metin} dil="tr" />)
+    const bos = screen.getByText('İlişkili ürün yok.') as HTMLElement
+    expect(bos.style.color).toBe('hsl(var(--text-body))')
+    expect(bos.style.fontSize).toBe('var(--size-body-small)')
+  })
+
+  it('Geçmiş (H-1..H-3): başlık, alt yazı ve tek not; çerçeveli kart yok; okuma yolu olmadığından "Henüz açık değil" (kayıt yok denmez)', () => {
+    render(<GecmisSekmesi metin={metin} />)
+    const kok = document.querySelector('[data-urun-gecmis]') as HTMLElement
+    expect(screen.getByRole('heading', { name: 'Geçmiş' })).toBeTruthy()
+    expect(kok.textContent).toContain('Bu ürün kartında kim, ne zaman, hangi alanı değiştirdi (eski → yeni).')
+    const not = within(kok).getByRole('status') as HTMLElement
+    expect(not.textContent).toBe(HAD)
+    expect(not.style.color).toBe('hsl(var(--text-body))')
+    expect(kok.textContent).not.toContain('henüz kayıtlı değişiklik yok')
+    expect(kok.style.gap).toBe('var(--bosluk-14)')
+  })
+
+  it('Ürün ağacı ve Tedarik notları gövde renginde (AY-6, DY-12); Ağaç bölümü şablondaki sırada: başlık, alt yazı, ekleme kutusu, not', () => {
+    render(<AgacSekmesi metin={metin} dil="tr" />)
+    const kok = document.querySelector('[data-sekme-yok] section') as HTMLElement
+    const sira = [...kok.children].map((e) => (e.tagName === 'P' ? 'not' : e.querySelector('[data-urun-ekle]') !== null || e.hasAttribute('data-urun-ekle') ? 'ekle' : e.querySelector('h2') !== null ? 'baslik' : '?'))
+    expect(sira).toEqual(['baslik', 'ekle', 'not'])
+    const not = kok.querySelector(':scope > p') as HTMLElement
+    expect(not.textContent).toBe(HAD)
+    expect(not.style.color).toBe('hsl(var(--text-body))')
+    cleanup()
+    render(<TedarikSekmesi kart={kart()} metin={metin} dil="tr" />)
+    expect((screen.getByText('Tedarikçi yok. Eklenince alış fiyatı ve kâr oranı görünür.') as HTMLElement).style.color).toBe('hsl(var(--text-body))')
   })
 
   it('İlişkiler: kayıt yok ≠ okunamadı ≠ yetkisiz (HL-3, HL-4)', () => {

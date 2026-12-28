@@ -9,8 +9,8 @@ import { KartDurumu } from '@/components/panel/urunler/kart-durumu'
 import { KartKabugu, type KartKabuguProps } from '@/components/panel/urunler/kart-kabugu'
 import type { OlcumEk } from '@/components/panel/urunler/olcum-ek'
 import type { UrunKartiMetni } from '@/components/panel/urunler/kart-metin'
-import { AgacSekmesi, AltKutular, GorselSekmesi, IliskiSekmesi, TedarikSekmesi } from '@/components/panel/urunler/kart-sekme-govdeleri'
-import { OzetFoto, OzetStok, YokSekmesi } from '@/components/panel/urunler/kart-sekmeleri'
+import { AgacSekmesi, AltKutular, GecmisSekmesi, GorselSekmesi, IliskiSekmesi, TedarikSekmesi } from '@/components/panel/urunler/kart-sekme-govdeleri'
+import { OzetFoto, OzetStok } from '@/components/panel/urunler/kart-sekmeleri'
 import { adresAdiniOku, yanKipiMi } from '@/components/panel/urunler/yan-kip'
 import type { Dil } from '@/lib/dil'
 import { KURULU_SAYFALAR, PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
@@ -162,17 +162,6 @@ async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylem
   )
 }
 
-const SEKME_ADI: Readonly<Record<KartSekmesi, string>> = {
-  genel: 'pk.s-genel',
-  teknik: 'pk.s-teknik',
-  gorsel: 'pk.s-gorsel',
-  satis: 'pk.s-satis',
-  tedarik: 'pk.s-tedarik',
-  iliski: 'pk.s-iliski',
-  agac: 'pk.s-agac',
-  gecmis: 'se.gecmis',
-}
-
 /** `kart` null = yeni ürün kabuğu (HL-5). */
 function UrunKartiGovdesi({
   kart,
@@ -219,7 +208,7 @@ function UrunKartiGovdesi({
     tedarik: <TedarikSekmesi kart={kart} metin={metin} dil={dil} />,
     iliski: <IliskiSekmesi iliski={iliski} metin={metin} dil={dil} />,
     agac: <AgacSekmesi metin={metin} dil={dil} />,
-    gecmis: <YokSekmesi baslik={metin[SEKME_ADI.gecmis] ?? ''} metin={metin} />,
+    gecmis: <GecmisSekmesi metin={metin} />,
   }
   const urunlerAdresi = tabanAdresi(taban, dil, KURULU_SAYFALAR.urunler ?? 'urunler')
   const konum: KartKabuguProps['konum'] =

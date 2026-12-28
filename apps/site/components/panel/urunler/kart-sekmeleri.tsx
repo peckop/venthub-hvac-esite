@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react'
 
-import { SectionHeading } from '@/components/ds/content/SectionHeading'
-import { Card } from '@/components/ds/surface/Card'
 import { fiyatYaz } from '@/lib/panel/urunler/bicim'
 import { alanYazilabilirMi, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { KartGorselOkuma } from '@/lib/panel/urunler/kart-gorsel'
@@ -96,19 +94,5 @@ export function OzetBandi({ kart, metin, dil, gorsel = { durum: 'bos' } }: Ortak
         <OzetStok kart={kart} metin={metin} dil={dil} gorsel={gorsel} />
       </div>
     </div>
-  )
-}
-
-/** Arka ucu olmayan sekme (Geçmiş): gizlenmez, prototipteki yerinde "Henüz açık değil" (D-4, D-7). */
-export function YokSekmesi({ baslik, metin }: { baslik: string; metin: UrunKartiMetni }) {
-  return (
-    <section style={kutu} aria-label={baslik} data-sekme-yok="">
-      <SectionHeading baslik={baslik} />
-      <Card>
-        <p role="status" style={{ margin: 0 }}>
-          {metin['pu.henuz-acik-degil']}
-        </p>
-      </Card>
-    </section>
   )
 }

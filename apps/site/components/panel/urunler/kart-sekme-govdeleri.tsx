@@ -10,7 +10,7 @@ import { TextField } from '@/components/ds/form/TextField'
 import { Card } from '@/components/ds/surface/Card'
 import type { Dil } from '@/lib/dil'
 import { urunKartiAdresi } from '@/lib/panel/adres'
-import type { IliskiTuru } from '@/lib/panel/urun-iliskileri/tipler'
+import { ILISKI_TURLERI, type IliskiTuru } from '@/lib/panel/urun-iliskileri/tipler'
 import { fiyatYaz } from '@/lib/panel/urunler/bicim'
 import type { KartGorselOkuma } from '@/lib/panel/urunler/kart-gorsel'
 import type { KartIliskiOkuma, KartIliskisi } from '@/lib/panel/urunler/kart-iliski'
@@ -45,14 +45,21 @@ const bolumKutusu = { ...kutu, gap: 'var(--bosluk-14)' } as const
 
 const M = (metin: UrunKartiMetni, k: string): string => metin[k] ?? ''
 
-/** Devre dışı düğme: arka ucu olmayan eylem yerinde durur (D-4, D-7). */
-function PasifDugme({ ad, metin }: { ad: string; metin: UrunKartiMetni }) {
-  return (
-    <Button tur="cerceveli" disabled aria-disabled="true" title={M(metin, 'pu.henuz-acik-degil')}>
-      {ad}
-    </Button>
-  )
-}
+/** Bölüm içi not (şablon: `margin:0; font-size: body-small; color: text-body`): "İlişkili ürün yok.", "Tedarikçi yok. ...", "Henüz açık değil". */
+const notStili = { margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' } as const
+
+/** Metin bağlantısı görünümlü "Aç" (DS `Button tur="baglanti"` ile aynı görünüm): panel içi gezinme için `next/link` kalır. */
+const baglantiStili = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: 'var(--hedef-min)',
+  minWidth: 'var(--hedef-min)',
+  fontSize: 'var(--size-caption)',
+  fontWeight: 600,
+  color: 'hsl(var(--primary-navy))',
+  textDecoration: 'underline',
+  textUnderlineOffset: '3px',
+} as const
 
 /** Bölümler arası boşluk: şablon `--kayit-bolum-ara` (Görseller ile Belgeler arası 20, B-15 ile B-22). */
 const bolumlerKutusu = { display: 'flex', flexDirection: 'column', gap: 'var(--kayit-bolum-ara, var(--bosluk-20))', minWidth: 0 } as const
@@ -160,7 +167,7 @@ export function TedarikSekmesi({ kart, metin, dil }: Ortak & { kart: UrunKarti |
           ]}
         />
         {/* Tedarik okuma yolu yok: alış ve kâr "–" (şablondaki gibi); "Henüz açık değil" yalnız Tedarikçi ekle'ye BASINCA bildirim olur. */}
-        <p data-henuz-acik="" style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>
+        <p data-henuz-acik="" style={notStili}>
           {M(metin, 'pk.tedarik-bos')}
         </p>
         <div>
@@ -173,20 +180,39 @@ export function TedarikSekmesi({ kart, metin, dil }: Ortak & { kart: UrunKarti |
 
 const iliskiAdi = (r: KartIliskisi, dil: Dil): string => (dil === 'en' ? (r.adEn ?? r.adTr) : r.adTr) ?? r.kod
 
+/**
+ * İlişkiler satırı (şablon PanelUrun.dc.html:49, I-6..I-13): sarılan akış (aralık 8 × 16), üst ve alt iç boşluk 8, alt çizgi; ad kalın ve kodu altında (tek kolon, `--kolon-dar` tabanlı esnek),
+ * tür seçicisi `--alan-tutar` genişliğinde, "Aç" ve "Kaldır" metin bağlantısı görünümünde. Tür değiştirme ve kaldırma için yazma yolu yok: seçici KAPALI ama seçili tür görünür (okunan değer),
+ * "Kaldır" şablondaki gibi etkin görünür ve basınca "Henüz açık değil" bildirimi çıkar.
+ */
 function IliskiSatirlari({ satirlar, metin, dil, kaldir }: Ortak & { satirlar: readonly KartIliskisi[]; kaldir: boolean }) {
+  const turler = ILISKI_TURLERI.map((t) => ({ deger: t, ad: M(metin, TUR_ANAHTARI[t]) }))
   return (
-    <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
-      {satirlar.map((r) => (
-        <li key={`${r.kod}:${r.tur}`} data-iliski={r.kod} data-tur={r.tur} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-16)', paddingBlock: 'var(--bosluk-8)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>
-          <span style={{ flex: '1 1 var(--kolon-mini, 160px)', minWidth: 0, overflowWrap: 'anywhere', fontWeight: 600 }}>{iliskiAdi(r, dil)}</span>
-          <span style={{ fontSize: 'var(--size-body-small)' }}>{r.kod}</span>
-          <span style={{ fontSize: 'var(--size-body-small)' }}>{M(metin, TUR_ANAHTARI[r.tur])}</span>
-          <Link href={urunKartiAdresi(dil, r.kod)} aria-label={`${M(metin, 'pn.ac')}: ${iliskiAdi(r, dil)}`}>
-            {M(metin, 'pn.ac')}
-          </Link>
-          {kaldir ? <PasifDugme ad={M(metin, 'kk.kaldir')} metin={metin} /> : null}
-        </li>
-      ))}
+    <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column' }}>
+      {satirlar.map((r) => {
+        const ad = iliskiAdi(r, dil)
+        return (
+          <li key={`${r.kod}:${r.tur}`} data-iliski={r.kod} data-tur={r.tur} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-16)', paddingBlock: 'var(--bosluk-8)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>
+            <span style={{ flex: '1 1 var(--kolon-dar)', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              <b style={{ fontSize: 'var(--size-body-small)', overflowWrap: 'anywhere' }}>{ad}</b>
+              <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{r.kod}</span>
+            </span>
+            <div style={{ flex: 'none', width: 'var(--alan-tutar)' }}>
+              <KapaliKume metin={metin}>
+                <SelectField etiket={M(metin, 'pk.il-tur')} secenekler={turler} secili={r.tur} />
+              </KapaliKume>
+            </div>
+            <Link href={urunKartiAdresi(dil, r.kod)} aria-label={`${M(metin, 'pn.ac')}: ${ad}`} style={baglantiStili}>
+              {M(metin, 'pn.ac')}
+            </Link>
+            {kaldir ? (
+              <HenuzDugmesi tur="baglanti" yazi={M(metin, 'pu.henuz-acik-degil')} etiket={`${M(metin, 'kk.kaldir')}: ${ad}`}>
+                {M(metin, 'kk.kaldir')}
+              </HenuzDugmesi>
+            ) : null}
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -222,7 +248,7 @@ function IliskiGovdesi({ iliski, metin, dil, kaldir, ilgili = false }: Ortak & {
   if (iliski.durum === 'yetkisiz') return <p role="alert" style={{ margin: 0 }}>{M(metin, 'pk.yetkisiz')}</p>
   if (iliski.durum === 'olculemedi') return <p role="alert" style={{ margin: 0 }}>{M(metin, 'pk.il-okunamadi')}</p>
   const satirlar = iliski.durum === 'tamam' ? iliski.satirlar.filter((r) => !ilgili || r.tur !== 'uyumsuz') : []
-  if (satirlar.length === 0) return <p style={{ margin: 0 }}>{M(metin, 'pk.il-bos')}</p>
+  if (satirlar.length === 0) return <p style={notStili}>{M(metin, 'pk.il-bos')}</p>
   return ilgili ? <IlgiliSatirlari satirlar={satirlar} metin={metin} dil={dil} /> : <IliskiSatirlari satirlar={satirlar} metin={metin} dil={dil} kaldir={kaldir} />
 }
 
@@ -244,11 +270,27 @@ export function AgacSekmesi({ metin }: Ortak) {
       <section style={bolumKutusu} aria-label={M(metin, 'pk.s-agac')}>
         <SectionHeading baslik={M(metin, 'pk.s-agac')} alt={M(metin, 'pk.agac-alt')} />
         <UrunAramaKutusu ad={M(metin, 'pk.ag-ekle')} metin={metin} />
-        <p data-henuz-acik="" style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>
+        <p data-henuz-acik="" style={notStili}>
           {M(metin, 'pu.henuz-acik-degil')}
         </p>
       </section>
     </div>
+  )
+}
+
+/**
+ * UK-17 (H-1..H-3, HY-1..HY-3): Geçmiş. Şablon (PanelUrun.dc.html:48): başlık, alt yazı (`pk.gc-alt`), kayıt yoksa tek not (`pk.gc-bos`), kayıt varsa her kayıt altında alan farkları; çerçeveli kart YOK.
+ * Ürün kartı değişiklik günlüğü için okuma yolu yok (`katalog_model` değişiklikleri hiçbir tabloya yazılmıyor): "Bu ürün kartında henüz kayıtlı değişiklik yok" demek yanlış beyan olurdu,
+ * not şablondaki yerinde "Henüz açık değil" yazar.
+ */
+export function GecmisSekmesi({ metin }: Pick<Ortak, 'metin'>) {
+  return (
+    <section style={bolumKutusu} aria-label={M(metin, 'se.gecmis')} data-sekme-yok="" data-urun-gecmis="">
+      <SectionHeading baslik={M(metin, 'se.gecmis')} alt={M(metin, 'pk.gc-alt')} />
+      <p role="status" style={notStili}>
+        {M(metin, 'pu.henuz-acik-degil')}
+      </p>
+    </section>
   )
 }
 
