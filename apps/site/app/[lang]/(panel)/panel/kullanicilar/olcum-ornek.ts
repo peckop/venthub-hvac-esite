@@ -4,7 +4,7 @@
  * (üretim yolu o modülleri içe alamaz; iade ekranının `olcum-ornek.ts` kalıbı). Birleştirme `(panel-olcum)/.../kullanicilar/page.tsx` içindedir, kapıdan SONRA.
  * Ad ve e-posta uydurmadır. KULLANICI SATIRLARI prototipin örnek kayıtlarıdır (`moduller.js` `kullanici` tohumu: firma sahibi adsız, "Örnek satış", "Örnek depo", adsız izleyici;
  * aynı e-postalar ve roller; dördüncü kayıt (muhasebe) prototipte tablonun dördüncü satırıdır. Prototipin son giriş alanı sitede okunmaz: taşınmaz). Genel ölçüm verisindeki `user_profiles`
- * (Üyeler ekranı) bu ekranda bu satırlarla DEĞİŞİR. Roller prototipin yedi rolüdür; yetki tablosunun hücreleri ve günlüğün tek satırı da prototipinkidir.
+ * (Üyeler ekranı) bu ekranda bu satırlarla DEĞİŞİR. Roller prototipin yedi rolüdür; yetki tablosunun hücreleri prototipinkidir; günlüğün tek satırı prototipinkidir (prototipte günlük tarayıcı deposunda birikir; ölçümdeki 17 satır örnek değildir). Dördüncü kullanıcının (muhasebe) davet kaydı süresi dolmuştur: govde.tsx e-posta eşleşmesiyle "Süresi doldu" durumunu verir.
  * Davet: prototipin tek bekleyen daveti (`KULLANICILAR_DAVET_ORNEGI`); ÜRETİM verisi değildir (sitede davet tablosu yok), yalnız ölçüm sayfası gövdeye verir ve
  * Davetler bölümü yalnız o zaman çizilir.
  * `?bos=1`: personel yok; sistem rolleri (tohum, gerçekte hiç boş olmaz) kalır; hazır hücre değerleri, davet ve günlük verilmez.
@@ -38,8 +38,32 @@ export function kullanicilarOrnekEposta(bos: boolean): readonly OrnekSatir[] {
   return bos ? [] : PROTOTIP_PERSONELI.map((p) => ({ id: kullaniciKimligi(p.n), email: p.eposta, role: p.rol }))
 }
 
-/** Rol, atama ve yetki tabloları; `kiraci` örnek kiracının kimliğidir. */
-export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean): Record<string, readonly OrnekSatir[]> {
+/** Kısmi yetkili örnek firma rolünün kimliği (`?kismi=1`); yedi sistem rolünden sonraki sekizinci kimliktir. */
+export const KISMI_ROL_KIMLIGI = rolKimligi(8)
+
+/**
+ * Kısmi yetkili ÖRNEK firma rolü (`?kismi=1`; STS-135): gerçek roller gibi bazı alanlarda yalnız okur, bazılarında okur + ekler + değiştirir (siler yok),
+ * biri yalnız "ekler", biri "ekler, siler", biri üçü de (Yazar). Prototipin yedi rolünde kısmi hücre yoktur (hepsi Yazar ya da Okur) ve yetki tablosunun
+ * kısmi hücresi dar sütunda alttaki satırın üstüne biniyordu; bu rol o hücreyi ölçüm yolunda görünür kılar. VARSAYILAN örnek veri DEĞİŞMEZ (prototip yan yana ölçümü yedi rol,
+ * altı sütun); rol yalnız `?kismi=1` ile gelir. Alan adları `role_permissions_alan_ck` değerleridir (yalnız açık yetki satırları).
+ */
+const KISMI_ROL_IZINLERI: readonly (readonly [string, boolean, boolean, boolean, boolean])[] = [
+  ['siparis', true, false, false, false],
+  ['lojistik', true, true, true, false],
+  ['iade', true, true, true, false],
+  ['servis', true, true, true, false],
+  ['teklif', true, true, true, false],
+  ['kupon', true, false, false, false],
+  ['urun', true, true, true, false],
+  ['kategori', true, true, true, false],
+  ['stok', true, true, true, true],
+  ['stok-ayar', true, false, false, false],
+  ['fiyat', true, true, false, false],
+  ['satinalma', true, true, false, true],
+]
+
+/** Rol, atama ve yetki tabloları; `kiraci` örnek kiracının kimliğidir. `kismi` kısmi yetkili örnek firma rolünü ve yetki satırlarını ekler (`?kismi=1`; `bos` ile birlikte etkisizdir). */
+export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean, kismi = false): Record<string, readonly OrnekSatir[]> {
   const sistemRolu = (n: number, kod: string, moduller: readonly string[], eylemler: readonly string[]): OrnekSatir => ({ id: rolKimligi(n), tenant_id: kiraci, kod, ad: kod, sistem: true, moduller, eylemler })
   /** Prototipin yedi rolü (Firma sahibi, Yönetici, İçerik, Depo, Satış, İzleyici, Site müşterisi); firma rolü, atama ve yetki satırı prototipte yoktur. */
   const sistemRolleri: readonly OrnekSatir[] = [
@@ -51,11 +75,13 @@ export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean): Record
     sistemRolu(6, 'viewer', [], ['gor']),
     sistemRolu(7, 'user', [], []),
   ]
+  const kismiAcik = kismi && !bos
+  const kismiRol: OrnekSatir = { id: KISMI_ROL_KIMLIGI, tenant_id: kiraci, kod: 'ornek_servis', ad: 'Örnek servis', sistem: false, moduller: [], eylemler: ['gor'] }
   return {
     user_profiles: bos ? [] : PROTOTIP_PERSONELI.map((p) => ({ id: kullaniciKimligi(p.n), tenant_id: kiraci, role: p.rol, full_name: p.ad, created_at: `2026-11-0${p.n}T09:00:00Z` })),
-    tenant_roles: sistemRolleri,
+    tenant_roles: kismiAcik ? [...sistemRolleri, kismiRol] : sistemRolleri,
     kullanici_rol: [],
-    role_permissions: [],
+    role_permissions: kismiAcik ? KISMI_ROL_IZINLERI.map(([alan, g, e, d, s]) => ({ tenant_id: kiraci, rol_id: KISMI_ROL_KIMLIGI, alan, g, e, d, s })) : [],
   }
 }
 
@@ -88,9 +114,14 @@ export const KULLANICILAR_MATRIS_ORNEGI: Readonly<Record<string, Readonly<Record
 /** İşlem günlüğü örnek satırları (`admin_audit_log`); uuid ham çıkmasın diye `y_rol` rol kodudur. */
 export function kullanicilarOrnekGunluk(kiraci: string, bos: boolean): readonly OrnekSatir[] {
   if (bos) return []
-  // Prototipin tek satırı: firma sahibi, "D0001 · depo" kaydını oluşturdu (değişim metni yok).
-  return [{ id: 'g-1', tenant_id: kiraci, at: new Date(Date.now() - 60_000).toISOString(), actor: kullaniciKimligi(1), table_name: 'depo', row_pk: 'D0001', action: 'insert' }]
+  // Prototipin tek satırı: firma sahibi, "D0001 · depo" kaydını oluşturdu (değişim metni yok). Prototipte günlük gezdikçe tarayıcı deposunda birikir (`_kart/belge.js`
+  // `VHKayit.gunlukYaz`): ölçümdeki 17 satır birikmişti, örnek veri değildir (OPS 28 Aralık); Tasarım temiz depoyla satır sayısını yazınca bu dizi ona göre değişir.
+  const simdi = Date.now()
+  return GUNLUK_ORNEGI.map(([tablo, kod, eylem], i) => ({ id: `g-${i + 1}`, tenant_id: kiraci, at: new Date(simdi - 60_000 - i * 3 * 3_600_000).toISOString(), actor: kullaniciKimligi(1), table_name: tablo, row_pk: kod, action: eylem }))
 }
+
+/** Günlük örnek satırları: [tablo, kayıt kodu, eylem]; kayıt kodları UUID değildir, ekranda "—" çıkar. */
+const GUNLUK_ORNEGI: readonly (readonly [string, string, string])[] = [['depo', 'D0001', 'insert']]
 
 interface GunlukSonucu {
   data: OrnekSatir[]

@@ -22,11 +22,15 @@ export default async function PanelOlcumKullanicilarSayfasi({ params, searchPara
   const { GunlukSorgusu, KULLANICILAR_MATRIS_ORNEGI, kullanicilarOrnekDavet, kullanicilarOrnekEposta, kullanicilarOrnekGunluk, kullanicilarOrnekTablolari } = await import('../../../(panel)/panel/kullanicilar/olcum-ornek')
   const { OLCUM_FIRMA_SAHIBI_OTURUMU, OLCUM_KIRACI_ID, PANEL_OLCUM_BOS_VERISI, PANEL_OLCUM_VERISI } = await import('@/lib/panel-olcum/ornek-veri')
   const { sahtePanelIstemcisi } = await import('@/lib/panel-olcum/sahte-istemci')
-  const { bos, suzgec } = olcumSorgusu(await searchParams)
+  const arama = await searchParams
+  const { bos, suzgec } = olcumSorgusu(arama)
+  // `?kismi=1` (yalnız bu ekran, STS-135): yetki tablosuna kısmi yetkili bir örnek firma rolü ekler; kısmi hücre ("Okur" + "ekler, değiştirir") ölçülebilsin. Varsayılan örnek değişmez.
+  const kismiParametre = arama?.kismi
+  const kismi = (Array.isArray(kismiParametre) ? kismiParametre[0] : kismiParametre) === '1'
   // Genel örnek veri + bu ekranın rol, yetki ve günlük örnekleri (`olcum-ornek.ts`); kapı yukarıda geçildi.
   const temel = bos ? PANEL_OLCUM_BOS_VERISI : PANEL_OLCUM_VERISI
   // Personel satırları ve e-posta işlevi bu ekranda prototipin örnek kayıtlarıdır (Üyeler ekranının genel örneği değişmez).
-  const asil = sahtePanelIstemcisi({ ...temel, tablolar: { ...temel.tablolar, ...kullanicilarOrnekTablolari(OLCUM_KIRACI_ID, bos) }, rpcler: { ...temel.rpcler, admin_list_all_users: kullanicilarOrnekEposta(bos) } })
+  const asil = sahtePanelIstemcisi({ ...temel, tablolar: { ...temel.tablolar, ...kullanicilarOrnekTablolari(OLCUM_KIRACI_ID, bos, kismi) }, rpcler: { ...temel.rpcler, admin_list_all_users: kullanicilarOrnekEposta(bos) } })
   const gunluk = kullanicilarOrnekGunluk(OLCUM_KIRACI_ID, bos)
   // Sahte istemci `gte` bilmez: yalnız işlem günlüğü tablosu kendi küçük sorgusuna yönlenir, geri kalan her şey sahte istemciye gider.
   const supabase = new Proxy(asil, {
