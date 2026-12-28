@@ -12,7 +12,7 @@ import { karYazisi, siradakiYazisi, type TabloBaglami } from './tablo'
  * "Sıradaki" (`siradakiYazisi`), tutar (`tutarYazisi`).
  *
  * İki kip farkı (prototip kart.json / pano.json): "Sıradaki: …" satırı yalnız Pano kartındadır, Kart'ta YOKTUR; beş noktalı aşama zinciri (`durumAsamasi`) yalnız Kart'tadır
- * (pano.json'da zincir yoktur). `asama` alanını `DataTablePanoKart` tipi henüz bilmez (DS dosyası bu şeritte değil): kalıp çizimi bağlanana dek taşıyıcı alandır, bkz. `TeklifKarti`.
+ * (pano.json'da zincir yoktur). `asama` alanı kalıp tipindedir (`DataTablePanoKart.asama`, Tasarım TSR-307); Pano'da çizilmez.
  *
  * Kâr/maliyet: `kar` alanı YALNIZ maliyet yetkisinde ve kâr ölçülebiliyorsa verilir; yetkisizde ya da veri yoksa anahtar hiç yoktur (kayıtta değer sunucuda zaten süzülür).
  * Tutar yoksa "—" yazılır (uydurma tutar ya da ₺0,00 yok). Sorumlu: kayıtta yoksa avatar YERİ yine çizilir, içinde "–" (22 px daire, aria-label "Sorumlu: –"); okumada teklif
@@ -20,13 +20,8 @@ import { karYazisi, siradakiYazisi, type TabloBaglami } from './tablo'
  */
 export type TeklifKartKipi = 'pano' | 'kart'
 
-/** Beş noktalı zincir: `dolu` nokta sayısı (prototip `i < aşama`), `ipucu` "Aşama n/5" (prototip `title`). */
-export interface TeklifKartAsamasi {
-  readonly dolu: number
-  readonly toplam: number
-  readonly ipucu: string
-}
-export type TeklifKarti = DataTablePanoKart & { readonly asama?: TeklifKartAsamasi }
+/** Kalıp tipi (`DataTablePanoKart.asama`: `dolu` nokta sayısı, prototip `i < aşama`; `ipucu` "Aşama n/5", prototip `title`); yalnız Kart görünümünde çizilir. */
+export type TeklifKarti = DataTablePanoKart
 
 export function teklifPanoKarti(t: TeklifKaydi, baglam: TabloBaglami, kip: TeklifKartKipi = 'pano'): TeklifKarti {
   const { M, dil, bugun } = baglam
