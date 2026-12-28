@@ -220,6 +220,8 @@ export interface ListeOrtak<T> {
   sutunSagda?: boolean
   /** TSR-304d: "Sütunlar" düğmesi telefonda da çizilir (prototip Kullanıcılar 375). Varsayılan false (Talepler'de telefonda yok). */
   sutunTelefonda?: boolean
+  /** TSR-307: "Sütunlar" düğmesi masaüstünde de araç satırında değil DataTable'ın kendi şeridinde (tablo kartının İÇİNDE ilk satır; prototip Kullanıcılar). Varsayılan false. */
+  sutunKartta?: boolean
   /**
    * TSR-304d: alt durum şeridini liste çizmez, metin kabuğun durum çubuğuna (`DurumCubuguBaglam`, PanelShell `data-panel-durum-cubugu`: main dışında, ekran alt kenarında) yazılır
    * (prototip Talepler ve Kullanıcılar). Kabuk yoksa (bağlam null) şerit eskisi gibi listede çizilir. `durumGorunumu="yazi"` ile birlikte kullanılmaz. Varsayılan false.
