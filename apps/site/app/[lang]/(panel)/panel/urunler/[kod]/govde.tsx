@@ -16,10 +16,11 @@ import type { Dil } from '@/lib/dil'
 import { KURULU_SAYFALAR, PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { teknikAlanlariOku } from '@/lib/panel/teknik-alanlar/okuma'
 import { kartIliskileriniOku, type KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
+import { kartBelgesiniOku, type KartBelgeOkuma } from '@/lib/panel/urunler/kart-belge'
 import { kartGorselleriniOku, type KartGorselOkuma } from '@/lib/panel/urunler/kart-gorsel'
 import { type KartKomsulari, komsulariOku } from '@/lib/panel/urunler/kart-komsu'
 import { urunKartiniOku } from '@/lib/panel/urunler/kart-okuma'
-import { type KartSozlugu, kartSozluguKur, turIlkUcAlan } from '@/lib/panel/urunler/kart-sozluk'
+import { type KartSozlugu, kartSozluguKur, turIlkUcAlan, turKolonlari } from '@/lib/panel/urunler/kart-sozluk'
 import { kartSekmesiMi, type KartSekmesi, type UrunKarti, YENI_URUN_KODU } from '@/lib/panel/urunler/kart-tipleri'
 import { seriListesiAdresi } from '@/lib/panel/urunler/kart-yardim'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
@@ -132,15 +133,19 @@ async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylem
   const okuma = await urunKartiniOku(supabase, kiraci, kod)
   if (okuma.durum === 'yok') notFound()
   if (okuma.durum !== 'tamam') return <KartDurumu durum={okuma.durum} metin={metin} />
-  const [iliski, teknik, komsu, gorsel] = await Promise.all([
+  const [iliski, teknik, komsu, gorsel, belge] = await Promise.all([
     kartIliskileriniOku(supabase, kiraci, okuma.kart.id),
     teknikAlanlariOku(supabase, kiraci),
     komsulariOku(supabase, kiraci, okuma.kart.sku, dil),
     kartGorselleriniOku(supabase, kiraci, okuma.kart.id),
+    // URN-423 C: Belgeler vitrinle aynı dizinden (`lib/belgeler/veri`), serinin `kod`'uyla; okunamayan belge kartı düşürmez, kendi yerinde yazılır.
+    kartBelgesiniOku(supabase, kiraci, okuma.kart.aileId),
   ])
   const sozluk = teknik.durum === 'tamam' ? kartSozluguKur(teknik.veri) : null
   // UK-22: teknik "eksik" ölçütü türün liste sütunlarındaki ilk üç alandır; tür listesi okunamadıysa ya da tür ad eşleşmesi bulunamadıysa `null` (kart "hiç değer yok" ölçütüne düşer).
   const teknikIlkUc = teknik.durum === 'tamam' ? turIlkUcAlan(teknik.veri, okuma.kart.turAdTr, okuma.kart.turAdEn) : null
+  // URN-423: Teknik sekmesi sırası ve "listede görünür" bayrağı türün TÜM liste sütunlarından (aynı tür eşleşmesi); çözülemezse `null` (sözlük sırası, bayrak yok).
+  const teknikKolonlari = teknik.durum === 'tamam' ? turKolonlari(teknik.veri, okuma.kart.turAdTr, okuma.kart.turAdEn) : null
   return (
     <UrunKartiGovdesi
       kart={okuma.kart}
@@ -154,7 +159,9 @@ async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylem
       sozluk={sozluk}
       komsu={komsu}
       gorsel={gorsel}
+      belge={belge}
       teknikIlkUc={teknikIlkUc}
+      teknikKolonlari={teknikKolonlari}
       eylemler={eylemler}
       taban={taban}
       olcumEk={olcumEk}
@@ -176,7 +183,9 @@ function UrunKartiGovdesi({
   sozluk = null,
   komsu,
   gorsel = { durum: 'bos' },
+  belge = { durum: 'bos' },
   teknikIlkUc = null,
+  teknikKolonlari = null,
   eylemler,
   taban,
   olcumEk,
@@ -193,7 +202,9 @@ function UrunKartiGovdesi({
   sozluk?: KartSozlugu | null
   komsu?: KartKomsulari
   gorsel?: KartGorselOkuma
+  belge?: KartBelgeOkuma
   teknikIlkUc?: readonly string[] | null
+  teknikKolonlari?: readonly string[] | null
   eylemler: UrunKartiEylemleri
   taban: string
   olcumEk?: OlcumEk
@@ -204,7 +215,7 @@ function UrunKartiGovdesi({
   // Genel, Teknik ve Satış ve fiyat FORM olarak kabuğun içinde çizilir (kayıt durumu kabuktadır); veri ya da yazma yolu olmayan sekmeler burada,
   // prototipteki yerinde (D-4, D-7): Görseller ve belgeler (okunan fotoğraflar gösterilir), Tedarik, İlişkiler (okuma var), Ürün ağacı ve Geçmiş (OPS: yalnız "Henüz açık değil").
   const paneller = {
-    gorsel: <GorselSekmesi metin={metin} dil={dil} gorsel={gorsel} ad={ad ?? ''} merkezi={unopim} />,
+    gorsel: <GorselSekmesi metin={metin} dil={dil} gorsel={gorsel} belge={belge} ad={ad ?? ''} merkezi={unopim} />,
     tedarik: <TedarikSekmesi kart={kart} metin={metin} dil={dil} />,
     iliski: <IliskiSekmesi iliski={iliski} metin={metin} dil={dil} />,
     agac: <AgacSekmesi metin={metin} dil={dil} yeni={kart === null} />,
@@ -239,7 +250,7 @@ function UrunKartiGovdesi({
       teknikIlkUc={teknikIlkUc}
       olcumEk={olcumEk}
       altKutular={kart === null ? undefined : <AltKutular iliski={iliski} metin={metin} dil={dil} />}
-      form={{ kart, kaynak, dil, seriler, seriDurumu, kaydet: eylemler.kaydet, ekle: eylemler.ekle, sozluk, ilkAd, yan }}
+      form={{ kart, kaynak, dil, seriler, seriDurumu, kaydet: eylemler.kaydet, ekle: eylemler.ekle, sozluk, listeKolonlari: teknikKolonlari, ilkAd, yan }}
       paneller={paneller}
     />
   )

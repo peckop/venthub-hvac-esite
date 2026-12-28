@@ -621,13 +621,14 @@ describe('UK-10 Teknik sekmesi', () => {
     turler: [],
   })
 
-  it('sözlük varsa grup başlığı ve sözlük adı; adı olmayan anahtar ("ozel_x") ekrana ÇIKMAZ, yalnız not yazılır; UnoPIM ürününde ad/değer satırı', () => {
+  it('sözlük varsa grup başlığı ve sözlük adı; adı olmayan anahtar ("ozel_x") ekrana ÇIKMAZ, yalnız not yazılır (OPS, URN-423); UnoPIM ürününde ad/değer satırı', () => {
     ciz(kart(), {}, { sozluk })
     sekme('Teknik')
     expect(document.querySelector('[data-teknik-grup="performans"] > span')?.textContent).toBe('Performans')
     expect(document.querySelector('[data-teknik="debi"] label')?.textContent).toContain('Hava debisi')
-    // Ham anahtar hiçbir yerde görünmez: ne satır, ne "Diğer" grubu, ne metin.
+    // Ham anahtar hiçbir yerde görünmez: ne satır, ne "Ek özellikler"/"Diğer" grubu, ne metin.
     expect(document.querySelector('[data-teknik="ozel_x"]')).toBeNull()
+    expect(document.querySelector('[data-teknik-grup="ek"]')).toBeNull()
     expect(document.querySelector('[data-teknik-grup="diger"]')).toBeNull()
     expect(document.body.textContent).not.toContain('ozel_x')
     expect(document.querySelector('[data-not="ham-anahtar"]')).not.toBeNull()
@@ -643,6 +644,58 @@ describe('UK-10 Teknik sekmesi', () => {
     expect(document.querySelector('[data-bolum="ek-ozellik"]')).toBeNull()
     expect(salt.querySelector('input')).toBeNull()
     expect(document.body.textContent).not.toContain('ozel_x')
+  })
+
+  describe('URN-423: türün liste sütunları (kart_kolonlari) sırası ve "listede görünür"', () => {
+    const oz = (anahtar: string, etiketTr: string, grup: string, sira: number, birim: string | null = null) => ({ anahtar, etiketTr, etiketEn: etiketTr, grup, birim, sira, yayinda: true })
+    const s = kartSozluguKur({
+      gruplar: [
+        { kod: 'performans', etiketTr: 'Performans', etiketEn: 'Performance', sira: 1, yayinda: true },
+        { kod: 'elektrik', etiketTr: 'Elektrik', etiketEn: 'Electrical', sira: 2, yayinda: true },
+      ],
+      ozellikler: [oz('debi', 'Hava debisi', 'performans', 1, 'm3/h'), oz('basinc', 'Basınç', 'performans', 2, 'Pa'), oz('guc', 'Güç', 'elektrik', 1, 'W'), oz('gerilim', 'Gerilim', 'elektrik', 2, 'V')],
+      turler: [],
+    })
+    const teknik = [
+      { anahtar: 'debi', deger: { tur: 'sayi' as const, sayi: 1250, birim: 'm3/h' }, ham: [1250, 'm3/h'] },
+      { anahtar: 'basinc', deger: { tur: 'sayi' as const, sayi: 80, birim: 'Pa' }, ham: [80, 'Pa'] },
+      { anahtar: 'guc', deger: { tur: 'sayi' as const, sayi: 90, birim: 'W' }, ham: [90, 'W'] },
+      { anahtar: 'ozel_x', deger: { tur: 'metin' as const, metin: 'x' }, ham: 'x' },
+    ]
+    const sirasi = (): string[] => [...document.querySelectorAll('[data-teknik]')].map((e) => e.getAttribute('data-teknik') ?? '')
+
+    it('kendi ürününde: sütundaki dolu alanlar sütun sırasıyla (gruplar arası dahil), kalan sözlük sırasıyla; adı olmayan anahtar çizilmez; sütunda olmayan değer uydurulmaz; bayrak yalnız sütundaki alanda', () => {
+      // Sütun sırası guc, debi (gerilim sütunda ama kartta değeri YOK: satır çizilmez).
+      ciz(kart({ teknik }), {}, { sozluk: s, listeKolonlari: ['guc', 'debi', 'gerilim'] })
+      sekme('Teknik')
+      expect(sirasi()).toEqual(['guc', 'debi', 'basinc'])
+      expect([...document.querySelectorAll('[data-teknik-grup]')].map((e) => e.getAttribute('data-teknik-grup'))).toEqual(['elektrik', 'performans'])
+      expect(document.querySelector('[data-teknik="gerilim"]')).toBeNull()
+      const etiket = (a: string): string => document.querySelector(`[data-teknik="${a}"] label`)?.textContent ?? ''
+      // Tasarım prototip ölçümü: etikette "listede görünür" soneki YOK (yalnız bölüm alt yazısında).
+      expect(etiket('guc')).not.toContain('listede görünür')
+      expect(etiket('debi')).not.toContain('listede görünür')
+      expect(etiket('basinc')).not.toContain('listede görünür')
+      expect(document.querySelector('[data-teknik="ozel_x"]')).toBeNull()
+    })
+
+    it('sütun listesi yoksa sıra sözlük sırasıdır ve hiçbir satırda "listede görünür" yazmaz', () => {
+      ciz(kart({ teknik }), {}, { sozluk: s })
+      sekme('Teknik')
+      expect(sirasi()).toEqual(['debi', 'basinc', 'guc'])
+      expect(document.body.textContent).not.toContain('listede görünür')
+    })
+
+    it('merkezi katalog ürününde: sütun sırası (etikette listede görünür soneki yok); adı olmayan anahtar çizilmez; sütunda olmayan değer uydurulmaz', () => {
+      ciz(kart({ kaynak: 'unopim', teknik }), {}, { sozluk: s, kaynak: 'unopim', listeKolonlari: ['guc', 'debi', 'gerilim'] })
+      sekme('Teknik')
+      const metni = (document.querySelector('[data-pk-salt="teknik"]') as HTMLElement).textContent ?? ''
+      const yerler = ['Güç90 W', 'Hava debisi1250 m3/h', 'Basınç80 Pa'].map((p) => metni.indexOf(p))
+      expect(yerler.every((y) => y >= 0), JSON.stringify(yerler)).toBe(true)
+      expect([...yerler].sort((a, b) => a - b)).toEqual(yerler)
+      expect(metni).not.toContain('Gerilim')
+      expect(metni).not.toContain('ozel_x')
+    })
   })
 
   it('merkezi katalog: satırlar sözlük sirasına göre, gruba bakılmadan; eşitlikte verideki sıra; güç 1000 ve üstü kW (bir ondalık), altı W; doğru "Var"; boş değer çizilmez', () => {
@@ -1011,6 +1064,37 @@ describe('sekme gövdeleri (UK-11, UK-14, UK-15, UK-16, UK-23, UK-24)', () => {
     expect(document.querySelector('[data-gorsel-liste]')).toBeNull()
   })
 
+  it('URN-423: Görseller okunamadı ≠ yetkisiz ≠ görsel yok; hata yerinde yazılır, "fotoğraf yok" denmez; yazma yolu hâlâ kapalı', () => {
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" gorsel={{ durum: 'olculemedi' }} />)
+    const okunamadi = document.querySelector('[data-bolum="gorsel"] [role="alert"]') as HTMLElement
+    expect(okunamadi.textContent).toContain('okunamadı')
+    expect(okunamadi.textContent).toContain('Fotoğraf yok demek değil')
+    expect(document.querySelector('[data-gorsel-bos]')).toBeNull()
+    cleanup()
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" gorsel={{ durum: 'yetkisiz' }} />)
+    expect((document.querySelector('[data-bolum="gorsel"] [role="alert"]') as HTMLElement).textContent).toBe('Bu ürünü görme yetkiniz yok.')
+    cleanup()
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" gorsel={{ durum: 'bos' }} />)
+    expect(document.querySelector('[data-bolum="gorsel"] [role="alert"]')).toBeNull()
+    expect(document.querySelector('[data-gorsel-bos]')).not.toBeNull()
+  })
+
+  it('URN-423: sekiz görselden fazlası Görseller sekmesinde hepsi listelenir; merkezi özet gerçek sayıyı yazar', () => {
+    const hepsi = Array.from({ length: 11 }, (_, i) => ({ adres: `https://medya.venthub.com.tr/model/fan-${i + 1}.jpg`, altTr: `Fan ${i + 1}`, altEn: null }))
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" gorsel={{ durum: 'tamam', gorseller: hepsi }} />)
+    expect(document.querySelectorAll('[data-gorsel-liste] img')).toHaveLength(11)
+    cleanup()
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" merkezi gorsel={{ durum: 'tamam', gorseller: hepsi }} />)
+    expect(document.querySelector('[data-gorsel-ozet]')?.textContent).toBe('11 fotoğraf · 0 belge')
+    expect(document.querySelectorAll('[data-gorsel-izgara] img')).toHaveLength(11)
+  })
+
+  it('URN-423: merkezi üründe görsel okunamadıysa özet çizilmez ve hata yazılır', () => {
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" merkezi gorsel={{ durum: 'olculemedi' }} />)
+    expect(document.querySelector('[data-gorsel-ozet]')).toBeNull()
+    expect((document.querySelector('[data-pk-salt="gorsel"] [role="alert"]') as HTMLElement).textContent).toContain('Fotoğraf yok demek değil')
+  })
+
   it('Görseller (kendi ürünü, B-1..B-23): Fotoğraf ekle alanı kapalı; sıralı satırlar (sıra no, ilk satırda "Ana fotoğraf", ↑ ilk satırda ve ↓ son satırda devre dışı); Belgeler bölümü Görsellerden 20 sonra; düğmeler basınca "Henüz açık değil" der', () => {
     const goster = vi.fn()
     const g = (n: number) => ({ adres: `https://medya.venthub.com.tr/model/fan-${n}.jpg`, altTr: `Fan ${n}`, altEn: null })
@@ -1102,7 +1186,8 @@ describe('URN-404 1/5 ortak kabuk (TASARIM listesi 0.2, 9.1): ölçülen değerl
   it('komut satırı: alt çizgi yok (O-55); pasif Kaydet 0,45 opaklıkta ve yazı rengini korur (O-60); Föyden doldur simgeli, Sitede gör yalnız yazı (O-67, X7-2)', () => {
     ciz(kart(), { sitedeGor: '/tr/urunler/x' })
     const satir = document.querySelector('[data-kart-eylemler]') as HTMLElement
-    expect(satir.style.borderBottom).toBe('')
+    // Tasarım 1604/1366 ölçümü (28 Aralık): komut satırı altında 0,83 px ince çizgi VAR (eski O-55 geçersiz).
+    expect(satir.style.borderBottom).toBe('var(--cizgi-ince) solid hsl(var(--border-hairline))')
     const kaydet = within(satir).getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement
     expect(kaydet.disabled).toBe(true)
     expect(kaydet.style.opacity).toBe('0.45')
@@ -1316,7 +1401,7 @@ describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/
     expect(serit.style.gridColumn).toBe('1 / -1')
     cleanup()
     ciz(kart(), { konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: 'Fan 1' }] })
-    expect(stil(document.querySelector('[data-kart-eylemler]'))).not.toContain('border-bottom')
+    expect(stil(document.querySelector('[data-kart-eylemler]'))).toContain('border-bottom')
   })
 
   it('(3) Kaydet yeni üründe değişiklik yokken PASİF ve ✓ simgeli, ilk girdiyle etkin olur (turuncu, simgesiz); seri yoksa girdi olsa da pasif', () => {
@@ -1374,6 +1459,8 @@ describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/
     ciz(kart())
     const kutular = (bolum: string): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>(`[data-bolum="${bolum}"] [data-alan-kapali] input, [data-bolum="${bolum}"] [data-alan-kapali] select`)]
     expect(kutular('tip').map((k) => k.value)).toEqual(['', ''])
+    // OPS 28 Aralık (1604 yan yana): boş seçici kutuda "Henüz açık değil" okunur; boş gri kutu kalmaz.
+    for (const s of [...kutular('tip'), kutular('lojistik')[0]]) expect(s?.tagName === 'SELECT' ? s.textContent : '').toContain('Henüz açık değil')
     expect(kutular('lojistik').map((k) => k.value)).toEqual(['', '', '', '', '', '', '', '', ''])
     expect(kutular('lojistik')[1]?.getAttribute('placeholder')).toBe('8414.59')
     expect(document.querySelector('[data-olcum-ek]')).toBeNull()
@@ -1394,6 +1481,45 @@ describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/
     render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" gorsel={{ durum: 'tamam', gorseller: [g] }} />)
     expect(document.querySelector('[data-gorsel-bos]')).toBeNull()
     expect(document.querySelector('[data-gorsel-liste]')).not.toBeNull()
+  })
+
+  const KATALOG = { kimlik: 'ariett', ad: 'Ariett', pdf: 'https://katalog.venthub.com.tr/vortice/Doc%20x.pdf', boy: 10.6, sayfa: 112, pdfDil: 'en' as const }
+
+  it('(6) URN-423 C Belgeler: okunan katalog satırı ad (PDF bağlantısı), tür, sayfa, dil ve boyla çizilir; Kaldır pasif bildirimdir; boş yer tutucu çizilmez', () => {
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" belge={{ durum: 'tamam', katalog: KATALOG }} />)
+    expect(document.querySelector('[data-belge-bos]')).toBeNull()
+    const satir = document.querySelector('[data-belge-satiri="ariett"]') as HTMLElement
+    const baglanti = satir.querySelector('a') as HTMLAnchorElement
+    expect(baglanti.textContent).toBe('Ariett')
+    expect(baglanti.getAttribute('href')).toBe(KATALOG.pdf)
+    expect(baglanti.getAttribute('target')).toBe('_blank')
+    expect(baglanti.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(satir.querySelector('[data-belge-ayrinti]')?.textContent).toBe('Kataloglar · 112 sayfa · İngilizce · 10,6 MB')
+    expect(within(satir).getByRole('button', { name: 'Kaldır' })).not.toBeNull()
+    cleanup()
+    render(<GorselSekmesi metin={urunKartiMetniDilden('en')} dil="en" ad="Fan" belge={{ durum: 'tamam', katalog: KATALOG }} />)
+    expect(document.querySelector('[data-belge-ayrinti]')?.textContent).toBe('Catalogs · 112 pages · 10.6 MB')
+  })
+
+  it('(7) URN-423 C Belgeler: dizinde olmayan parça (sayfa, boy) çizilmez, uydurulmaz; belge yok ≠ okunamadı ≠ yetkisiz', () => {
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" belge={{ durum: 'tamam', katalog: { ...KATALOG, boy: null, sayfa: null, pdfDil: 'tr' } }} />)
+    expect(document.querySelector('[data-belge-ayrinti]')?.textContent).toBe('Kataloglar')
+    cleanup()
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" belge={{ durum: 'bos' }} />)
+    expect(document.querySelector('[data-belge-bos]')).not.toBeNull()
+    expect(document.querySelector('[data-belge-hata]')).toBeNull()
+    cleanup()
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" belge={{ durum: 'olculemedi' }} />)
+    expect(document.querySelector('[data-belge-hata="olculemedi"]')?.textContent).toContain('Belge yok demek değil')
+    expect(document.querySelector('[data-belge-bos]')).toBeNull()
+    cleanup()
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" belge={{ durum: 'yetkisiz' }} />)
+    expect(document.querySelector('[data-belge-hata="yetkisiz"]')).not.toBeNull()
+  })
+
+  it('(8) URN-423 C Belgeler: merkezi ürün özeti okunan belge sayısını yazar (1 belge); belge yoksa 0', () => {
+    render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" merkezi belge={{ durum: 'tamam', katalog: KATALOG }} gorsel={{ durum: 'tamam', gorseller: [{ adres: 'https://medya.venthub.com.tr/a.jpg', altTr: null, altEn: null }] }} />)
+    expect(document.querySelector('[data-gorsel-ozet]')?.textContent).toBe('1 fotoğraf · 1 belge')
   })
 })
 

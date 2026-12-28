@@ -37,7 +37,7 @@ const MODELLER: readonly PanelSatir[] = [
     ad_en: 'Example Duct Fan 125',
     kisa_aciklama_tr: 'Kanal tipi montaja uygun, düşük gürültülü örnek fan.',
     kisa_aciklama_en: 'Example low-noise fan suited to duct mounting.',
-    teknik: { debi: [1250, 'm³/h'], basinc: [180, 'Pa'], cap: 125, ip_sinifi: 'IP44' },
+    teknik: { debi: [1250, 'm³/h'], basinc: [180, 'Pa'], diameter_mm: 125, ip_rating: 'IP44' },
     ekstra: ['Düşük gürültülü çalışma', 'Kanal tipi montaj'],
     durum: 'yayinda',
     teklif_modu: false,
@@ -150,6 +150,9 @@ const AVE_OZELLIKLERI = [
   { anahtar: 'heating_power_w', etiket_tr: 'Isıtma gücü', etiket_en: 'Heating power', grup: 'performans', birim: null, sira: 42 },
   { anahtar: 'nominal_delivery_m3h', etiket_tr: 'Nominal debi', etiket_en: 'Nominal airflow', grup: 'performans', birim: 'm³/h', sira: 11 },
   { anahtar: 'compatible_model', etiket_tr: 'Uyumlu model', etiket_en: 'Compatible model', grup: 'diger', birim: null, sira: 21 },
+  // ORNEK-A1-125 kaydının "Kanal çapı / ağız" ve "Koruma sınıfı" değerleri (URN-423): gerçek sözlük anahtarları (`teknik-alanlar.json`: cap → diameter_mm, ip → ip_rating); adı sözlükte olmayan ham anahtar ekrana çıkmaz.
+  { anahtar: 'diameter_mm', etiket_tr: 'Kanal çapı / ağız', etiket_en: 'Duct diameter / spigot', grup: 'boyut', birim: 'mm', sira: 30 },
+  { anahtar: 'ip_rating', etiket_tr: 'Koruma sınıfı', etiket_en: 'Protection class', grup: 'calisma', birim: null, sira: 40 },
 ] as const
 
 const islevMi = (x: unknown): x is ListeIslevi => typeof x === 'function'
@@ -181,6 +184,8 @@ export function urunKartiOlcumVerisi(taban: PanelOlcumVerisi): PanelOlcumVerisi 
       katalog_ozellik_grup: [
         ...tablo('katalog_ozellik_grup'),
         { tenant_id: T, kod: 'elektrik', etiket_tr: 'Elektrik', etiket_en: 'Electrical', sira: 3, durum: 'yayinda' },
+        { tenant_id: T, kod: 'boyut', etiket_tr: 'Boyut ve ağırlık', etiket_en: 'Size and weight', sira: 4, durum: 'yayinda' },
+        { tenant_id: T, kod: 'calisma', etiket_tr: 'Çalışma koşulu', etiket_en: 'Operating conditions', sira: 5, durum: 'yayinda' },
         { tenant_id: T, kod: 'diger', etiket_tr: 'Diğer özellikler', etiket_en: 'Other features', sira: 6, durum: 'yayinda' },
       ],
       katalog_ozellik: [...tablo('katalog_ozellik'), ...AVE_OZELLIKLERI.map((o): PanelSatir => ({ tenant_id: T, ...o, durum: 'yayinda' }))],

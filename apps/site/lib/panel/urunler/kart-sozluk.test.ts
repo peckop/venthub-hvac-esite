@@ -2,7 +2,24 @@ import { describe, expect, it } from 'vitest'
 
 import type { TeknikVeri } from '@/lib/panel/teknik-alanlar/tipler'
 
-import { kartSozluguKur, teknikGruplari, turIlkUcAlan } from './kart-sozluk'
+import { kartSozluguKur, teknikGruplari, turIlkUcAlan, turKolonlari } from './kart-sozluk'
+
+describe('turKolonlari (URN-423)', () => {
+  const tur = (kod: string, adTr: string, adEn: string | null, kartKolonlari: string[]) => ({ kod, adTr, adEn, kartKolonlari })
+  const v = (turler: ReturnType<typeof tur>[]): TeknikVeri => ({ gruplar: [], ozellikler: [], turler })
+
+  it('tür adı eşleşirse liste sütunlarının TAMAMI, listedeki sırayla (ilk üç değil)', () => {
+    const veri1 = v([tur('duvar-fani', 'Duvar Fanı', 'Wall fan', ['debi', 'guc', 'ses', 'agirlik'])])
+    expect(turKolonlari(veri1, ' duvar fanı', null)).toEqual(['debi', 'guc', 'ses', 'agirlik'])
+    expect(turKolonlari(veri1, null, 'WALL FAN')).toEqual(['debi', 'guc', 'ses', 'agirlik'])
+  })
+
+  it('eşleşme yok, belirsiz ad ya da boş sütun listesi: null (sıra uydurulmaz)', () => {
+    expect(turKolonlari(v([tur('t', 'Tür', null, ['x'])]), 'Başka', null)).toBeNull()
+    expect(turKolonlari(v([tur('a', 'Aynı', null, ['x']), tur('b', 'aynı', null, ['y'])]), 'Aynı', null)).toBeNull()
+    expect(turKolonlari(v([tur('t', 'Tür', null, [])]), 'Tür', null)).toBeNull()
+  })
+})
 
 describe('turIlkUcAlan (UK-22)', () => {
   const tur = (kod: string, adTr: string, adEn: string | null, kartKolonlari: string[]) => ({ kod, adTr, adEn, kartKolonlari })
@@ -72,8 +89,35 @@ describe('teknikGruplari', () => {
     const g = teknikGruplari(['debi', 'bilinmeyen_x', 'yetim'], sozluk, 'tr')
     expect(g.map((x) => x.kod)).toEqual(['performans', null])
     expect(g[1]?.satirlar).toEqual([
-      { anahtar: 'bilinmeyen_x', ad: 'bilinmeyen_x', cozuldu: false },
-      { anahtar: 'yetim', ad: 'yetim', cozuldu: false },
+      { anahtar: 'bilinmeyen_x', ad: 'bilinmeyen_x', cozuldu: false, listede: false },
+      { anahtar: 'yetim', ad: 'yetim', cozuldu: false, listede: false },
+    ])
+  })
+
+  it('URN-423: türün liste sütunları verilirse alanlar o sırayla (grup içinde ve gruplar arasında), kalanlar sözlük sırasıyla; "listede görünür" bayrağı sütun üyeliğidir', () => {
+    // Sözlük sırası: performans(basinc, debi), elektrik(guc). Sütun sırası: guc, debi → önce o ikisi, sonra kalan (basinc).
+    const g = teknikGruplari(['basinc', 'debi', 'guc'], sozluk, 'tr', ['guc', 'debi'])
+    expect(g.map((x) => [x.kod, x.satirlar.map((s) => [s.anahtar, s.listede])])).toEqual([
+      ['elektrik', [['guc', true]]],
+      ['performans', [['debi', true], ['basinc', false]]],
+    ])
+  })
+
+  it('URN-423: sütunda olup kartta değeri olmayan anahtar uydurulmaz (boş alan satırı yok); sütun listesi null ya da boşsa sözlük sırası aynen korunur', () => {
+    const yalniz = teknikGruplari(['debi'], sozluk, 'tr', ['guc', 'basinc', 'debi'])
+    expect(yalniz.flatMap((x) => x.satirlar.map((s) => s.anahtar))).toEqual(['debi'])
+    const sozlukSirasi = [['performans', ['basinc', 'debi']], ['elektrik', ['guc']]]
+    for (const kolon of [null, [] as string[]]) {
+      expect(teknikGruplari(['guc', 'debi', 'basinc'], sozluk, 'tr', kolon).map((x) => [x.kod, x.satirlar.map((s) => s.anahtar)])).toEqual(sozlukSirasi)
+    }
+  })
+
+  it('URN-423: sözlükte olmayan anahtar ("ek özellik") sütunda olsa bile sonda kalır; bayrağı yine sütun üyeliğidir', () => {
+    const g = teknikGruplari(['ozel_x', 'debi', 'ozel_y'], sozluk, 'tr', ['ozel_y', 'debi'])
+    expect(g.map((x) => x.kod)).toEqual(['performans', null])
+    expect(g[1]?.satirlar).toEqual([
+      { anahtar: 'ozel_x', ad: 'ozel_x', cozuldu: false, listede: false },
+      { anahtar: 'ozel_y', ad: 'ozel_y', cozuldu: false, listede: true },
     ])
   })
 

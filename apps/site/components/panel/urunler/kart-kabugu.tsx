@@ -55,6 +55,8 @@ export interface KartFormBaglantisi {
   ekle: EkleEylemi
   /** Özellik sözlüğü (UK-10); okunamadıysa ya da yeni üründe `null`/yok: Teknik sekmesinde hiçbir değer adsız çizilmez, not yazılır. */
   sozluk?: KartSozlugu | null
+  /** URN-423: ürünün türünün liste sütunları (`kart_kolonlari`, sıralı): Teknik sekmesi sırası ve "listede görünür" bayrağı. `null`/yok: sözlük sırası, bayrak yok. */
+  listeKolonlari?: readonly string[] | null
   /** UK-19: `?ad=` ile gelen model adı; yalnız yeni üründe forma dolu gelir. */
   ilkAd?: string | null
   /** UK-19: `?yan=1`; kayıttan sonra açan pencereye ileti gider. */
@@ -176,10 +178,17 @@ function EylemSimgesi({ tur }: { tur: 'tik' | 'kare' | 'indir' }) {
         </>
       ) : (
         <>
-          <rect x="2" y="2" width="4.5" height="4.5" />
-          <rect x="9.5" y="2" width="4.5" height="4.5" />
-          <rect x="2" y="9.5" width="4.5" height="4.5" />
-          <path d="M9.5 9.5h1.8v1.8H9.5zM12.2 12.2H14V14h-1.8z" />
+          {/* Prototip venthub-ui-urunler-22.svg: dört 6×6 kare, içlerinde nokta (22 birimlik çizim 16 px'e ölçeklenir). */}
+          <g transform="scale(0.7273)">
+            <rect x="4" y="4" width="6" height="6" />
+            <rect x="12" y="4" width="6" height="6" />
+            <rect x="4" y="12" width="6" height="6" />
+            <rect x="12" y="12" width="6" height="6" />
+            <circle cx="7" cy="7" r="0.9" fill="currentColor" stroke="none" />
+            <circle cx="15" cy="7" r="0.9" fill="currentColor" stroke="none" />
+            <circle cx="7" cy="15" r="0.9" fill="currentColor" stroke="none" />
+            <circle cx="15" cy="15" r="0.9" fill="currentColor" stroke="none" />
+          </g>
         </>
       )}
     </svg>
@@ -409,7 +418,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
     p.sekme === 'genel' ? (
       <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} olcumEk={p.olcumEk} />
     ) : p.sekme === 'teknik' ? (
-      <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} />
+      <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} listeKolonlari={form.listeKolonlari ?? null} />
     ) : p.sekme === 'satis' ? (
       <SatisFormu {...formProps} />
     ) : (
@@ -585,7 +594,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
           minWidth: 0,
         }}
       >
-        <header data-kart-baslik="" style={{ gridColumn: 1, gridRow: 1, display: 'flex', alignItems: dar ? 'center' : 'flex-start', justifyContent: dar ? 'flex-start' : 'space-between', gap: dar ? 'var(--bosluk-8)' : 'var(--bosluk-12)', minWidth: 0 }}>
+        <header data-kart-baslik="" style={{ gridColumn: dar ? 1 : '1 / -1', gridRow: 1, display: 'flex', alignItems: dar ? 'center' : 'flex-start', justifyContent: dar ? 'flex-start' : 'space-between', gap: dar ? 'var(--bosluk-8)' : 'var(--bosluk-12)', minWidth: 0 }}>
           {dar ? (
             <>
               {komsuEl}
@@ -627,7 +636,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
             </div>
           )
         ) : (
-          <div data-kart-eylemler="" data-kart-grup={gruplu ? grup : undefined} style={gruplu ? { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexDirection: 'column', height: SERIT_YUKSEKLIK, minWidth: 0 } : { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', ...(yeni ? YENI_SERIT : { padding: 'var(--bosluk-4) 0 0', minHeight: 'calc(var(--kontrol-36) + var(--bosluk-4))' }) }}>
+          <div data-kart-eylemler="" data-kart-grup={gruplu ? grup : undefined} style={gruplu ? { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexDirection: 'column', height: SERIT_YUKSEKLIK, minWidth: 0, borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' } : { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', ...YENI_SERIT }}>
             {/* K5: sayfada tek dolu düğme, sayfanın işini bitiren eylem = Kaydet. Kayıtlı kendi ürününde iki grup sekmesi (K-8 kusur sayılmaz, siteye taşınır): Paylaş (Kaydet, Föyden doldur) açılışta, Düzenle (Sitede gör, Stok hareketi ekle) arkada. */}
             {gruplu ? (
               <>
@@ -775,7 +784,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
           // Şablon: sağ sütun `1 1 280`, yapışkan, çizgisiz, 16 sol dolgu (liste O-69: kenar yok); "›" daraltma düğmesi sütunun sol kenarında ortalıdır (36x36, dar ekranda yok).
           <div
             data-kart-sag-sutun=""
-            style={dar || !yanSutun ? { gridColumn: 1, gridRow: 4 - satirKayma, minWidth: 0, paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box', marginTop: dar ? 'calc(-1 * var(--bosluk-4))' : undefined /* 375: Eksik bilgiler paneli ana sütunun 20 altında (grid aralığı 24) */ } : { gridColumn: 2, gridRow: 3, minWidth: 0, position: 'sticky', top: 'var(--bosluk-16)', paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box' }}
+            style={dar || !yanSutun ? { gridColumn: 1, gridRow: 4 - satirKayma, minWidth: 0, paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box', marginTop: dar ? 'calc(-1 * var(--bosluk-4))' : undefined /* 375: Eksik bilgiler paneli ana sütunun 20 altında (grid aralığı 24) */ } : { gridColumn: 2, gridRow: 3, minWidth: 0, position: 'sticky', top: 'var(--bosluk-16)', paddingLeft: 'var(--bosluk-16)', boxSizing: 'border-box', borderLeft: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}
           >
             {dar ? null : (
               <button
@@ -855,7 +864,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
  */
 function komsuBaglantisi(komsu: KomsuUrun | null, yon: 'onceki' | 'sonraki', dil: Dil, M: (k: string) => string, dar: boolean): ReactNode {
   const ok = yon === 'onceki' ? '‹' : '›'
-  const boyut = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', width: dar ? 'var(--hedef-min)' : 'var(--kontrol-36)', height: 'var(--kontrol-36)', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-control))', textDecoration: 'none', fontSize: 'var(--size-body)' } as const
+  const boyut = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', width: dar ? 'var(--hedef-min)' : 'var(--kontrol-36)', height: 'var(--kontrol-36)', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-control))', textDecoration: 'none', fontSize: 'var(--dugme-sade-boy, var(--size-caption))', fontWeight: 500 } as const
   if (komsu === null) {
     return (
       <span data-komsu-yok={yon} role="img" aria-label={M(yon === 'onceki' ? 'pn.onceki' : 'pn.sonraki')} aria-disabled="true" title={M(yon === 'onceki' ? 'ds.onceki-seri-yok' : 'ds.sonraki-seri-yok')} style={{ ...boyut, border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', color: 'hsl(var(--text-muted))' }}>

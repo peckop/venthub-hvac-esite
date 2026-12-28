@@ -12,6 +12,7 @@ import type { Dil } from '@/lib/dil'
 import { urunKartiAdresi } from '@/lib/panel/adres'
 import { ILISKI_TURLERI, type IliskiTuru } from '@/lib/panel/urun-iliskileri/tipler'
 import { fiyatYaz } from '@/lib/panel/urunler/bicim'
+import type { KartBelgeOkuma } from '@/lib/panel/urunler/kart-belge'
 import type { KartGorselOkuma } from '@/lib/panel/urunler/kart-gorsel'
 import type { KartIliskiOkuma, KartIliskisi } from '@/lib/panel/urunler/kart-iliski'
 import type { UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
@@ -64,20 +65,71 @@ const baglantiStili = {
 /** Bölümler arası boşluk: şablon `--kayit-bolum-ara` (Görseller ile Belgeler arası 20, B-15 ile B-22). */
 const bolumlerKutusu = { display: 'flex', flexDirection: 'column', gap: 'var(--kayit-bolum-ara, var(--bosluk-20))', minWidth: 0 } as const
 
+/** PDF boyu MB: vitrin model sayfasındaki katalog satırıyla aynı yazım (ondalık ayracı dile göre). */
+const boyuYaz = (boy: number, dil: Dil): string => `${String(boy).replace('.', dil === 'en' ? '.' : ',')} MB`
+
+/**
+ * URN-423 C: Belgeler kabı. Okunan belge (vitrinin model sayfasıyla aynı dizin ve eşleştirme, `lib/panel/urunler/kart-belge.ts`) şablon satırıyla çizilir (PanelUrun.dc.html:37:
+ * ad kalın, altında boy; tür; Kaldır). Ad, tür, sayfa, dil ve boy dizindeki alanlardan gelir, yoksa o parça çizilmez. Yazma yolu yok: Kaldır basınca "Henüz açık değil" der.
+ * Okunamadı ≠ yetkisiz ≠ belge yok (HL-3, HL-4): hata yerinde yazılır. Belge yoksa şablondaki gibi boş kap yer tutar (12 px aralık), erişilebilirlik ağacında yok.
+ */
+function belgeAlaniniKur(belge: KartBelgeOkuma, metin: UrunKartiMetni, dil: Dil) {
+  if (belge.durum === 'yetkisiz' || belge.durum === 'olculemedi') {
+    return (
+      <p role="alert" data-belge-hata={belge.durum} style={{ margin: 0 }}>
+        {M(metin, belge.durum === 'yetkisiz' ? 'pk.yetkisiz' : 'pk.belge-okunamadi')}
+      </p>
+    )
+  }
+  if (belge.durum === 'bos') return <div data-belge-bos="" aria-hidden="true" />
+  const k = belge.katalog
+  const ayrinti = [
+    M(metin, 'js.Kataloglar'),
+    k.sayfa === null ? null : `${String(k.sayfa)} ${M(metin, 'ds.belge-sayfa')}`,
+    k.pdfDil === 'en' && dil !== 'en' ? M(metin, 'ds.belge-dil-en') : null,
+    k.boy === null ? null : boyuYaz(k.boy, dil),
+  ].filter((p): p is string => p !== null && p !== '')
+  return (
+    <ul data-belge-liste="" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column' }}>
+      <li data-belge-satiri={k.kimlik} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-12)', padding: 'var(--bosluk-4) 0', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>
+        <span style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+          <a href={k.pdf} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600, fontSize: 'var(--size-body-small)', overflowWrap: 'anywhere', color: 'hsl(var(--primary-navy))' }}>
+            {k.ad}
+          </a>
+          <span data-belge-ayrinti="" style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
+            {ayrinti.join(' · ')}
+          </span>
+        </span>
+        <HenuzDugmesi tur="sil" yazi={M(metin, 'pu.henuz-acik-degil')} etiket={M(metin, 'kt.kaldir')}>
+          {M(metin, 'kt.kaldir')}
+        </HenuzDugmesi>
+      </li>
+    </ul>
+  )
+}
+
 /**
  * UK-11 (VB-10, VB-11, EV-3, EV-4): Görseller ve belgeler. Kendi ürününde şablon sırası (PanelUrun.dc.html:32-33, 36-37; B-1..B-38): Görseller bölümü (başlık + alt yazı, kart: Fotoğraf ekle dosya alanı +
  * sıralı satırlar: sıra no, 64×48 küçük resim, ilk satırda "Ana fotoğraf", ↑ ↓ Kaldır), Belgeler bölümü (başlık + alt yazı, kart: Belge ekle dosya alanı + belge satırları). Fotoğraf ekleme, sıralama, kaldırma ve
- * belge yazma yolu yok: dosya alanları KAPALI, düğmeler basınca "Henüz açık değil" der (↑ ilk satırda, ↓ son satırda şablondaki gibi devre dışı). Belge için okuma yolu yok: satır çizilmez.
+ * belge yazma yolu yok: dosya alanları KAPALI, düğmeler basınca "Henüz açık değil" der (↑ ilk satırda, ↓ son satırda şablondaki gibi devre dışı). Belgeler vitrinle aynı dizinden okunur (`belgeAlaniniKur`).
  * Görsel okunamadıysa liste çizilmez (yanlış "fotoğraf yok" denmez).
  */
-export function GorselSekmesi({ metin, gorsel = { durum: 'bos' }, ad = '', merkezi = false }: Ortak & { gorsel?: KartGorselOkuma; ad?: string; merkezi?: boolean }) {
+export function GorselSekmesi({ metin, dil, gorsel = { durum: 'bos' }, belge = { durum: 'bos' }, ad = '', merkezi = false }: Ortak & { gorsel?: KartGorselOkuma; belge?: KartBelgeOkuma; ad?: string; merkezi?: boolean }) {
   const gorseller = gorsel.durum === 'tamam' ? gorsel.gorseller : []
+  const belgeAlani = belgeAlaniniKur(belge, metin, dil)
+  // URN-423: okunamadı ≠ yetkisiz ≠ görsel yok (HL-3, HL-4): hata yerinde yazılır, boş liste "fotoğraf yok" gibi görünmez.
+  const hata =
+    gorsel.durum === 'yetkisiz' || gorsel.durum === 'olculemedi' ? (
+      <p role="alert" data-gorsel-hata={gorsel.durum} style={{ margin: 0 }}>
+        {M(metin, gorsel.durum === 'yetkisiz' ? 'pk.yetkisiz' : 'pk.gorsel-okunamadi')}
+      </p>
+    ) : null
   const izgara =
     gorseller.length === 0 ? null : (
       <ul data-gorsel-izgara="" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-8)' }}>
         {gorseller.map((g, i) => (
           <li key={`${i}-${g.adres}`} style={{ aspectRatio: '1', display: 'grid', placeItems: 'center', overflow: 'hidden', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-card))' }}>
-            <img src={g.adres} alt={g.altTr ?? g.altEn ?? ad} width={120} height={120} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+            <img src={g.adres} alt={g.altTr ?? g.altEn ?? ad} width={120} height={120} style={{ width: '100%', height: 'auto', objectFit: 'contain' }} />
           </li>
         ))}
       </ul>
@@ -91,12 +143,14 @@ export function GorselSekmesi({ metin, gorsel = { durum: 'bos' }, ad = '', merke
           <SectionHeading baslik={M(metin, 'pk.gorseller')} alt={M(metin, 'pk.merkezi-salt')} />
           <Card>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+              {/* Tasarım ölçümü (düzeltilmiş): "1 fotoğraf · 0 belge" satırı prototipte 1604, 1366 ve 375'te VAR. */}
               {gorsel.durum !== 'tamam' ? null : (
-                <p data-gorsel-ozet="" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
-                  {M(metin, 'pk.gorsel-ozet').replace('{g}', String(gorseller.length)).replace('{b}', '0')}
-                </p>
+                <p data-gorsel-ozet="" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M(metin, 'pk.gorsel-ozet').replace('{g}', String(gorseller.length)).replace('{b}', belge.durum === 'tamam' ? '1' : '0')}</p>
               )}
+              {hata}
               {izgara}
+              {/* Prototip: ızgaranın altında boş bir kardeş 12 px aralık katar (Tasarım ölçümü, Görseller bölümü 242,9 ↔ 231,0). */}
+              <div aria-hidden="true" />
             </div>
           </Card>
         </section>
@@ -113,7 +167,9 @@ export function GorselSekmesi({ metin, gorsel = { durum: 'bos' }, ad = '', merke
             <KapaliKume metin={metin}>
               <FileField baslik={M(metin, 'pk.gorsel-ekle')} dugme={M(metin, 'pk.gorsel-dugme')} aciklama={M(metin, 'pu.ek-foto-ac')} />
             </KapaliKume>
-            {gorseller.length === 0 ? (
+            {hata !== null ? (
+              hata
+            ) : gorseller.length === 0 ? (
               // Şablon: boş `<ol>` her zaman çizilir ve kart akışına 12 px aralık katar (Belgeler başlığı yeni üründe bu kadar aşağıdadır); boş liste yalnız yer tutar, ekran okuyucudan gizli.
               <ol data-gorsel-bos="" aria-hidden="true" style={{ listStyle: 'none', margin: 0, padding: 0 }} />
             ) : (
@@ -147,8 +203,7 @@ export function GorselSekmesi({ metin, gorsel = { durum: 'bos' }, ad = '', merke
             <KapaliKume metin={metin}>
               <FileField baslik={M(metin, 'pk.belge-ekle')} dugme={M(metin, 'pk.belge-dugme')} aciklama={M(metin, 'pk.belge-not')} />
             </KapaliKume>
-            {/* Şablon: belge satırı kabı (boş `div`) her zaman çizilir ve 12 px aralık katar; belge okuma yolu olmadığından satır yok. */}
-            <div data-belge-bos="" aria-hidden="true" />
+            {belgeAlani}
           </div>
         </Card>
       </section>
