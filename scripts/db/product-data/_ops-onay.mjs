@@ -496,6 +496,8 @@ function defterAdaylari(isNo, simdi, defterDosya) {
     if (!Number.isFinite(t) || simdi - t > ONAY_SURESI_MS || t - simdi > ZAMAN_PAYI_MS) continue
     const anar = k.no === isNo || (Array.isArray(k.nolar) && k.nolar.includes(isNo))
     // geri alma cevap alanına DEĞİL ham söze de bakar (sözü yazan kanca cevabı sınıflayamamış olabilir): numarayı anan temiz-olmayan her satır
+    // kırpılmış ve belirsiz/karışık kayıt: geri alma kırpmada kaybolmuş olabilir, fail-closed (sıkı yön)
+    if (k.kirpildi === true && (k.belirsiz === true || k.karisik === true)) olumsuz.push(t)
     if (anar && typeof k.cevap === 'string' && k.cevap && !OLUMLU.has(k.cevap)) olumsuz.push(t)
     else if (katla(k.soz).includes(isNo) && geriAlmaMi(k.soz, isNo, String(k.rol || '').toUpperCase() === 'OPS')) olumsuz.push(t) // etiketsiz defter bölmesi yalnız OPS satırında (başka pencerede klavye metni asistan sözünün ardına gelebilir)
     // numarasız durdurma sözü de düşürür (ARC-435). ARC-438: OPS penceresinin sözü transkriptte KÖKENLE (human) okunur; defterde köken yok ve gözcü/periyodik

@@ -145,6 +145,13 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
     const k = defter.kaydet({ prompt, session_id: ARAC })
     expect(k.kayit).toMatchObject({ no: null, cevap: null, belirsiz: true })
   })
+  // Güvenlik taraması: uzun asistan devamı SOZ_TAVAN kırpmasında sonraki belirsiz metni (geri alma) dışarı itmesin.
+  it('4000 karakteri aşan asistan devamı, ardından boş satır ve "803 yazma": geri alma kırpmada KALIR', () => {
+    const prompt = 'Claude (voice): x\n' + 'y'.repeat(5000) + '\n\n803 yazma'
+    const k = defter.kaydet({ prompt, session_id: ARAC })
+    expect(k.kayit).toMatchObject({ belirsiz: true, kirpildi: true })
+    expect(k.kayit!.soz).toContain('803 yazma')
+  })
   it('SINIR: yalnız kullanıcı etiketli döküm ve etiketsiz klavye metni eskisi gibi (karisik yok)', () => {
     expect(defter.siniflandir('User (voice): 803 evet')).toMatchObject({ recep: true, soz: 'User (voice): 803 evet' })
     expect(defter.siniflandir('User (voice): 803 evet')).not.toHaveProperty('karisik')

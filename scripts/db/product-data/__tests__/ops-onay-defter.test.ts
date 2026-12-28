@@ -548,6 +548,12 @@ describe('ARC-463 · sesli asistanın ("Claude (voice):") kendi cümlesi geri al
     kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: kayit.soz })], [insan('803 evet')])
     expect(sor().izin).toBe(false)
   })
+  it('FAIL-CLOSED: kırpılmış ve belirsiz/karışık işaretli defter kaydı olası geri alma sayılır (kırpmada kaybolmuş olabilir)', () => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'Belirsiz (voice): ' + 'y'.repeat(100), belirsiz: true, kirpildi: true })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'Belirsiz (voice): ' + 'y'.repeat(100), belirsiz: true })], [insan('803 evet')])
+    expect(sor().izin).toBe(true) // kırpılmamışsa söz görünür; numara ve durdurma sözü yok: düşmez
+  })
   it('SINIR: etiketli ama durdurma sözü olmayan döküm onayı düşürmez (OPS dışı pencere)', () => {
     kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'Belirsiz (voice): bugün hava güzel' })], [insan('803 evet')])
     expect(sor().izin).toBe(true)

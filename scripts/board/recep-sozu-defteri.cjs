@@ -157,6 +157,7 @@ function kullaniciSesliKismi(m) {
   // parcalar[i].satirBasi: p'yi SONLANDIRAN etiketin satır başında olup olmadığı
   const once = [] // User bölümleri BAŞA: SOZ_TAVAN kırpması geri almayı (sondaki User sözünü) düşürmesin
   const sonra = []
+  const devamlar = [] // asistan devamı EN SONA: uzunsa SOZ_TAVAN kırpması sonraki belirsiz metni (geri alma) itmesin
   let kullanici = false
   let belirsiz = false
   parcalar.forEach((p) => {
@@ -176,7 +177,7 @@ function kullaniciSesliKismi(m) {
       const satir = nl < 0 ? ilk : ilk.slice(0, nl)
       const devam = nl < 0 ? '' : ilk.slice(nl).trim()
       if (SESLI_IZI.test(satir)) { belirsiz = true; sonra.push('Claude (voice):' + satir.replace(/\s+$/, '')) }
-      if (devam) { belirsiz = true; sonra.push('Belirsiz (voice): ' + devam) }
+      if (devam) { belirsiz = true; devamlar.push('Belirsiz (voice): ' + devam) }
     } else if (p.govde.trim()) {
       belirsiz = true
       sonra.push('Belirsiz (voice): ' + p.govde.trim()) // sesli izi kalsın: yetki kapıları (SESLI_IZ) onay adayı saymasın
@@ -185,7 +186,7 @@ function kullaniciSesliKismi(m) {
     if (kalan) { belirsiz = true; sonra.push('Belirsiz (voice): ' + kalan) }
   })
   if (!kullanici && !belirsiz) return null
-  return { soz: [...once, ...sonra].join('\n').trim(), belirsiz }
+  return { soz: [...once, ...sonra, ...devamlar].join('\n').trim(), belirsiz }
 }
 
 /** `227 evet`, `224 hayır ama ...`: numaralı karar kalıbı. Numara öncesinde rakam/`-`/`:`/`/`/`.` olamaz (tarih, saat, sürüm değil). */
