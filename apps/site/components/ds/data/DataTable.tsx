@@ -94,6 +94,8 @@ export interface DataTableProps {
   sutunDisarda?: boolean;
   /** 11-27 TSR-54: sıkı kip (panelde satır 32 px; varsayılan 40). */
   sik?: boolean;
+  /** TSR-307: false iken "Dar pencere: … gizlendi" notu tablo altında yazılmaz; prototip Teklifler Kâr · Sorumlu düşünce not göstermez. Varsayılan true. */
+  gizlenenNotu?: boolean;
   /** Sütun seçici anahtarı (11-06): gizlenen sütunlar tarayıcıda bu adla saklanır; verilmezse etiket. Eylem sütunu başlığındaki ⚙ ile açılır (4+ sütunda). */
   sutunAnahtar?: string;
   sutunlar: DataTableSutun[];
@@ -165,7 +167,7 @@ const BAGLANTI_YARIM_ALAN = 'max(0px, calc((var(--hedef-min) - 1lh) / 2))';
 /* TSR-307 (Teklifler Kart üçüncü tur 1366: kart 127,6 ↔ prototip 134,5, satır ofsetleri 1,8-6,9 px dar): prototipte `.vh-kart-izgara` `grid-auto-rows:1fr` alan yüksekliğini satırlara eşit paylaştırır (562 px: 4 satır × 134,5; 1604'te 3 × 182) ve kart `height:100% + space-between` olduğundan
  * içindeki satırlar açılır. Önceki satır içi `grid-auto-rows:auto` bu davranışı kapatıyordu (ikinci turda "prototipte satır yüksekliği içeriğindir" sanılmıştı; Önizleme paneli sütunları daraltınca yanıltıcıydı); kaldırıldı, üretilmiş CSS aynen çalışır. */
 const BAGLANTI_BASMA_ALANI: React.CSSProperties ={ paddingBlock: BAGLANTI_YARIM_ALAN, marginBlock: `calc(-1 * ${BAGLANTI_YARIM_ALAN})` };
-export function DataTable({ onKapaliSirala, aramaVurgu, grupla, doldur = false, solPanel: solPanelHam, sagPanel, ust, kip, pano, kart, toplam, sutunDisarda = false, icerikGore = false, sayfaBoyutu = 50, sik, bosEylem, sutunlar: sutunTum = [], sutunAnahtar, satirlar = [], secili, onSecili, toplu = [], tumunuSec, siralama, onSirala, onSatir, ilkHucreMenusu, ilkHucreEylemler,onBak, bakilan, eylemler, bos, etiket, mobil = false, metin, dil = 'TR', style }: DataTableProps) {
+export function DataTable({ onKapaliSirala, aramaVurgu, grupla, doldur = false, solPanel: solPanelHam, sagPanel, ust, kip, pano, kart, toplam, sutunDisarda = false, icerikGore = false, sayfaBoyutu = 50, sik, gizlenenNotu = true, bosEylem, sutunlar: sutunTum = [], sutunAnahtar, satirlar = [], secili, onSecili, toplu = [], tumunuSec, siralama, onSirala, onSatir, ilkHucreMenusu, ilkHucreEylemler,onBak, bakilan, eylemler, bos, etiket, mobil = false, metin, dil = 'TR', style }: DataTableProps) {
   const M = (k: string, v?: Record<string, string | number>) => { let x = metin && metin[k]; if (x == null) return (metin && Object.keys(metin).length ? '\u27E6' + k + '\u27E7' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const z in v) x = String(x).split('{' + z + '}').join(v[z] as string); return x; };
   const [grpK, setGrpK] = React.useState(() => new Set<string>()), alanR = React.useRef<HTMLDivElement>(null), alanH = useKalanYukseklik(alanR, 160) /* 11-30 d-8: grupla (kapalı gruplar) · doldur (görünür alanın kalanı) */;
   /* ALT-476: çizecek bloğu olmayan süzgeç sütunu (FilterRail null çizer) ızgarada boş bir sütun bırakıyordu; tablo 172 px'lik boş sütuna sıkışıyordu. Boşsa sol panel verilmemiş sayılır. */
@@ -372,7 +374,7 @@ export function DataTable({ onKapaliSirala, aramaVurgu, grupla, doldur = false, 
           {toplam && satirlar.length ? <tfoot data-dt-toplam=""><tr>{secim ? <td style={{ borderTop: 'var(--cizgi-kalin, 2px) solid hsl(var(--border-row))' }}></td> : null}{gorunen.map((s, i) => <td key={s.id} style={{ padding: 'var(--tablo-dolgu, var(--bosluk-8)) var(--bosluk-12)', height: 'var(--tablo-satir, var(--hedef-min))', boxSizing: 'border-box', borderTop: 'var(--cizgi-kalin, 2px) solid hsl(var(--border-row))', textAlign: s.hiza === 'sag' ? 'right' : 'left', whiteSpace: 'nowrap', fontVariantNumeric: s.hiza === 'sag' ? 'tabular-nums' : undefined, fontWeight: 700, color: 'hsl(var(--text-strong))', verticalAlign: 'middle' }}>{i === 0 && toplam[s.id] == null ? M('dt.toplam') : toplam[s.id] == null ? '' : String(toplam[s.id])}</td>)}{eylemler ? <td style={{ borderTop: 'var(--cizgi-kalin, 2px) solid hsl(var(--border-row))' }}></td> : null}</tr></tfoot> : null /* 11-30 OPS (görsel 16): toplam satırı; değerler çağırandan (birim farklıysa çağıran boş bırakır) */}
         </table>
       </div>
-      {otoL.length && !gizCubukta ? <div data-dt-gizlenen="" style={{ padding: 'var(--bosluk-6) var(--bosluk-12)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M('dt.gizlenen', { s: sutunlar.filter((s) => otoL.includes(s.id)).map((s) => s.ad).join(' \u00B7 ') })}</div> : null}
+      {otoL.length && !gizCubukta && gizlenenNotu ? <div data-dt-gizlenen="" style={{ padding: 'var(--bosluk-6) var(--bosluk-12)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M('dt.gizlenen', { s: sutunlar.filter((s) => otoL.includes(s.id)).map((s) => s.ad).join(' \u00B7 ') })}</div> : null}
       {bosEl}{sayfaEl}{menEl}
     </div></DoldurKap></YanKap>
   );
