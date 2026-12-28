@@ -309,7 +309,7 @@ export function GenelFormu(p: GenelFormuProps) {
           {/* Şablon (PanelUrun.dc.html:34-35, G-48..G-53): Kısa tanıtım, Öne çıkanlar (kart içi aralık 16; ikisi de `satir` almaz). Veri yolu olan EN kısa tanıtım şablonda yoktur: en sonda ek satır. */}
           <div style={kartAkisi}>
             {yaz('kisa_aciklama_tr') ? (
-              sar('kisa_aciklama_tr', <TextField etiket={M('pk.kisa')} cokSatir deger={deger.kisaTr} onDeger={(v) => onDeger({ kisaTr: v })} hata={hataMetni(hatalar.kisa_aciklama_tr, metin)} />)
+              sar('kisa_aciklama_tr', <TextField etiket={M('pk.kisa')} cokSatir etiketYanda deger={deger.kisaTr} onDeger={(v) => onDeger({ kisaTr: v })} hata={hataMetni(hatalar.kisa_aciklama_tr, metin)} />)
             ) : (
               <dl style={dl}>
                 <Satir ad={M('pk.kisa')} alan="kisa_aciklama_tr" kaynak={kaynak}>
