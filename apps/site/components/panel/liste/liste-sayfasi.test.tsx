@@ -26,6 +26,28 @@ describe('ListeSayfasi kırıntı', () => {
   })
 })
 
+describe('ListeSayfasi telefonBaslikAraligi (TSR-307)', () => {
+  const kirinti = { ad: 'Ana sayfa', adres: '/tr/panel', geriAd: 'Geri: Ana sayfa' }
+  const genislik = (w: number) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: w })
+    window.dispatchEvent(new Event('resize'))
+  }
+  afterEach(() => genislik(1024))
+
+  it('telefonda varsayılan "normal": ‹ oku satırı 4 px üst boşluk; "dar": boşluk yok ve başlık bloğunun altı 8', () => {
+    genislik(375)
+    const { rerender } = render(<ListeSayfasi depoKapsami={null} baslik="Ürün ilişkileri" kirinti={kirinti}>{null}</ListeSayfasi>)
+    const ilk = (): { ust: string; alt: string } => {
+      let blok = screen.getByRole('heading', { name: 'Ürün ilişkileri' }).parentElement as HTMLElement
+      while (blok.style.marginBottom === '') blok = blok.parentElement as HTMLElement
+      return { ust: blok.innerHTML.includes('padding-top: var(--bosluk-4)') ? 'var(--bosluk-4)' : '', alt: blok.style.marginBottom }
+    }
+    expect(ilk()).toEqual({ ust: 'var(--bosluk-4)', alt: 'var(--bosluk-12)' })
+    rerender(<ListeSayfasi depoKapsami={null} baslik="Ürün ilişkileri" kirinti={kirinti} telefonBaslikAraligi="dar">{null}</ListeSayfasi>)
+    expect(ilk()).toEqual({ ust: '', alt: 'var(--bosluk-8)' })
+  })
+})
+
 const SEKMELER = [
   { id: 'acik', ad: 'Açık · 3' },
   { id: 'kapanan', ad: 'Kapanan · 0' },
