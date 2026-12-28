@@ -1373,11 +1373,14 @@ describe('URN-404 yan yana ölçüm kalan farklar (F1, F2, F6, F7)', () => {
     for (const s of hepsi) expect(s.style.gap).toBe('var(--bosluk-14)')
   })
 
-  it('F6: "+ Özellik ekle" çerçevesiz metin bağlantısı görünümünde, 44 px düğme kutusu yok', () => {
+  it('F6: "+ Özellik ekle" prototipteki gibi çerçeveli kutu düğme (DS sade; panelde 36 px yükseklik tokenı), metin bağlantısı değil', () => {
     ciz(kart(), {}, { sozluk })
     sekme('Teknik')
     const d = within(document.querySelector('[data-bolum="ek-ozellik"]') as HTMLElement).getByRole('button', { name: '+ Özellik ekle' })
-    expect([d.style.minHeight, d.style.minWidth, d.style.lineHeight, d.style.borderStyle, d.style.textDecoration]).toEqual(['0px', '0px', '1.4', 'none', 'underline'])
+    // Şablon: Button tur="sade" (PanelUrun.dc.html ozEkle); boyu `--dugme-boy-sade` (panel.css: 36) verir, çağıran boy ezmez.
+    expect(d.style.minHeight).toBe('var(--dugme-boy-sade, 44px)')
+    expect(d.style.textDecoration).toBe('none')
+    expect(d.getAttribute('style')).toContain('1px solid')
     fireEvent.click(d)
     expect(tostGoster).toHaveBeenCalledWith({ metin: HAD })
   })

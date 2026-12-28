@@ -68,9 +68,6 @@ const DURUMLAR = [
 /** Bölümler arası boşluk: şablon `--kayit-bolum-ara`. */
 const bolumler = { display: 'flex', flexDirection: 'column', gap: 'var(--kayit-bolum-ara, var(--bosluk-20))', minWidth: 0 } as const
 
-/** "+ Özellik ekle" (URN-404 F6): metin bağlantısı, yükseklik yalnız satır (12 px × 1,4 ≈ 17). */
-const OZ_EKLE_STILI = { minHeight: 0, minWidth: 0, lineHeight: 1.4 } as const
-
 /** Genel sekmesi bölümleri (URN-404 F2): başlık ile kart arası 14, şablon `gap:var(--bosluk-14)`; yan yana ölçümde 16 her bölümde 2 px fazla çıkıyordu (h2 → ilk alan 44 ↔ 42). */
 const genelKutu = { ...kutu, gap: 'var(--bosluk-14)' } as const
 
@@ -630,8 +627,8 @@ export function TeknikFormu(p: TeknikFormuProps) {
               yerinde (aynı kartın sonunda) ve basınca "Henüz açık değil" der. */}
           <div data-bolum="ek-ozellik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
             <div style={{ display: 'flex' }}>
-              {/* URN-404 F6: prototipte metin bağlantısı görünümü, çerçevesiz, 74 × 17 (44 px düğme kutusu değil). */}
-              <HenuzDugmesi tur="baglanti" yazi={M('pu.henuz-acik-degil')} stil={OZ_EKLE_STILI}>
+              {/* URN-404 F6: şablonda Button tur="sade" (çerçeveli kutu; panel.css `--dugme-boy-sade` 36 px): 1366'da 100 × 36, 375'te 94,6 × 36; boyu çağıran ezmez. */}
+              <HenuzDugmesi tur="sade" yazi={M('pu.henuz-acik-degil')}>
                 {M('pk.oz-ekle')}
               </HenuzDugmesi>
             </div>
