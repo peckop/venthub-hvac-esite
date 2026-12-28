@@ -18,6 +18,8 @@ import { TeklifListesi } from './teklif-listesi'
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
 
 const T = sozluk('tr')
+/** Anahtarı dizge olan okumalar için gevşek görünüm (sözlük anahtarı tipi dar). */
+const SOZ: Readonly<Record<string, string>> = T
 const bugun = bugunGunu(OLCUM_SIMDI)
 const ZOR_ILK_NO = 'TK20260101'
 
@@ -68,7 +70,7 @@ describe('Kart görünümü: cari başlıklı teklif kartı (panoKart yuvası)',
       expect(kart.querySelector('.vh-pano-k-musteri')?.textContent ?? '', 'müşteri').not.toBe('')
       const kayit = liste.find((t) => t.no === noMetni(kart))
       expect(kayit, 'kayıt').toBeDefined()
-      expect(kart.querySelector('.vh-pano-k-haplar')?.textContent ?? '', 'durum').toContain(T[durumAnahtari(kayit?.durum ?? 'taslak')] ?? '#yok')
+      expect(kart.querySelector('.vh-pano-k-haplar')?.textContent ?? '', 'durum').toContain(SOZ[durumAnahtari(kayit?.durum ?? 'taslak')] ?? '#yok')
       expect(kart.querySelector('.vh-pano-k-tutar')?.textContent ?? '', 'tutar').not.toBe('')
     }
     // Eski genel kart (etiket-değer kartı) yerine yuva kartı: kalıp kart ızgarasında yalnız teklif kartı sınıfı vardır.
@@ -130,7 +132,7 @@ describe('Kart görünümü: cari başlıklı teklif kartı (panoKart yuvası)',
     expect(metin).not.toContain('-%35')
     expect(metin).not.toContain('%35')
     // Serileştirme: kart nesnesinde `kar` anahtarı yok; yetki yanlışlıkla kayıtta maliyet bıraksa bile yetkisiz çağrı kâr üretmez.
-    const baglam = { M: (a: string): string => T[a] ?? '', dil: 'tr' as const, bugun, maliyetYetkisi: false }
+    const baglam = { M: (a: string): string => SOZ[a] ?? '', dil: 'tr' as const, bugun, maliyetYetkisi: false }
     const son = kayitlar(true)[17]
     if (son === undefined) throw new Error('örnek kayıt yok')
     const sizan: TeklifKaydi = { ...son, maliyet: { tutar: 6500, kar: ZOR_EKSI_KAR } }
