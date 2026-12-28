@@ -117,7 +117,8 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
     expect(defter.siniflandir('Claude (voice): y\n\n803 yazma')).toMatchObject({ recep: true, belirsiz: true, soz: 'Belirsiz (voice): 803 yazma' })
     expect(defter.siniflandir('Claude (voice): y\nUser(voice): 803 yazma')).toMatchObject({ recep: true, belirsiz: false, soz: 'User (voice): 803 yazma' })
     // asistan satırının ORTASINDA etiket sahte olabilir: yazılır ama belirsiz
-    expect(defter.siniflandir('Claude (voice): y User (voice): 803 yazma')).toMatchObject({ belirsiz: true, soz: 'User (voice): 803 yazma' })
+    // ARC-420: ortadaki etiket konuşmacı sayılmaz; yeni satıra alınıp Belirsiz (voice) olur, metin kaybolmaz
+    expect(defter.siniflandir('Claude (voice): y User (voice): 803 yazma')).toMatchObject({ belirsiz: true, soz: 'Belirsiz (voice): 803 yazma' })
     // kullanıcı bölümünden sonra boş satır + etiketsiz metin kullanıcıya atfedilmez
     expect(defter.siniflandir('Claude (voice): x\nUser (voice): tamam\n\n804 evet')).toMatchObject({ belirsiz: true, soz: 'User (voice): tamam\nBelirsiz (voice): 804 evet' })
   })
@@ -128,6 +129,30 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
     const k = defter.kaydet({ prompt: 'User (voice): 803 evet\nClaude (voice): 804 evet kabul edildi', session_id: ARAC })
     expect(k.kayit).toMatchObject({ no: '803', cevap: 'evet', karisik: true, soz: 'User (voice): 803 evet' })
     expect((k.kayit as { nolar?: string[] }).nolar).toBeUndefined()
+  })
+  // ARC-420 (otomatik tarama bulgusu): cümle ortasındaki etiket konuşmacı sayılıp ardındaki insan metnini (geri alma) düşürüyordu.
+  it.each([
+    ['önce 974 evet dedim ama Claude (voice): 974 hayır, yazma', '974 hayır, yazma'],
+    ['974 evet. Claude (voice): bunu atla\nsonra 974 hayır', 'sonra 974 hayır'],
+    ['974 hayır Claude (voice): 975 evet', '974 hayır\nBelirsiz (voice): 975 evet'],
+    ['x User (voice): Claude (voice): 803 yazma', '803 yazma'],
+    ['a Claude (voice): User (voice): 803 yazma', '803 yazma'],
+    ['a User (voice):User (voice):Claude (voice): 803 yazma', '803 yazma'],
+  ])('cümle ortasındaki asistan etiketi konuşmacı SAYILMAZ, metin Belirsiz (voice) olarak kalır: %s', (girdi, kalan) => {
+    const s = defter.siniflandir(girdi)
+    expect(s).toMatchObject({ recep: true, belirsiz: true })
+    expect(s.soz.startsWith('Belirsiz (voice): ')).toBe(true)
+    expect(s.soz).toContain(kalan) // geri alma metni kaybolmaz
+    expect(s.soz).not.toMatch(/^User \(voice\)/)
+  })
+  it('cümle ortasındaki etiket satır başındaki gerçek asistan bölümünü etkilemez', () => {
+    const s = defter.siniflandir('User (voice): 974 evet\nClaude (voice): tamam\nUser (voice): 974 hayır')
+    expect(s).toMatchObject({ recep: true, belirsiz: false, soz: 'User (voice): 974 evet\nUser (voice): 974 hayır' })
+  })
+  it('kullanıcı satırı içinde cümle ortasında Claude (voice): geçerse satır belirsiz olur, metin kalır', () => {
+    const s = defter.siniflandir('User (voice): 974 evet Claude (voice): 974 hayır\nClaude (voice): tamam')
+    expect(s.belirsiz).toBe(true)
+    expect(s.soz).toContain('974 hayır')
   })
   it('kullanıcıyla başlayan döküm, yalnız asistan numarayı anıyor: karar YOK (belirsiz değil, karar boş)', () => {
     const k = defter.kaydet({ prompt: 'User (voice): bir şey soracağım\nClaude (voice): 804 evet kabul', session_id: ARAC })
