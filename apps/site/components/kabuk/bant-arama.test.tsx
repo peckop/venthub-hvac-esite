@@ -55,6 +55,16 @@ describe('başlık araması', () => {
     expect(kutu.getAttribute('aria-label')).toBeNull()
   })
 
+  it('URN-422: telefon arama kutusunda dönen örnekler iki dilde en çok 18 karakter (aynı ~140 px yazı alanı)', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      for (const anahtar of ['ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3']) {
+        const ornek = bantAyariDilden(dil).metin[anahtar] ?? ''
+        expect(ornek.length, `${dil} ${anahtar}: "${ornek}"`).toBeGreaterThan(0)
+        expect(ornek.length, `${dil} ${anahtar}: "${ornek}"`).toBeLessThanOrEqual(18)
+      }
+    }
+  })
+
   it('Enter sorguyla arama sayfasına gider; boş sorgu gitmez', () => {
     const git = vi.fn()
     render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" git={git} />)

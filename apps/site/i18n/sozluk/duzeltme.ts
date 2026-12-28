@@ -55,6 +55,28 @@ export const DUZELTMELER = {
     dayanak: MUHASEBE_EFATURA_IPTAL_EK,
     kart: 'ALT-275',
   },
+  // Telefon arama kutusunda dönen örnekler aynı ~140 px yazı alanında gösterilir; "Örn." öneki ve uzun örnekler kesiliyordu (en çok 18 karakter).
+  'ds.arama-ornek-1': {
+    kaynak: { tr: 'Örn. Ø125 kanal fanı', en: 'e.g. Ø125 duct fan' },
+    deger: { tr: 'Ø125 kanal fanı', en: 'Ø125 duct fan' },
+    yasak: { tr: [], en: [] },
+    dayanak: 'URN-422: OPS 28 Aralık, telefon arama kutusu dönen örnekler en çok 18 karakter (375 px, ~140 px yazı alanı); prototipte aynı kusur, prototip paketine yazıldı',
+    kart: 'URN-422',
+  },
+  'ds.arama-ornek-2': {
+    kaynak: { tr: 'Örn. VRT-17161', en: 'e.g. VRT-17161' },
+    deger: { tr: 'VRT-17161', en: 'VRT-17161' },
+    yasak: { tr: [], en: [] },
+    dayanak: 'URN-422: OPS 28 Aralık, telefon arama kutusu dönen örnekler en çok 18 karakter (375 px); prototipte aynı kusur',
+    kart: 'URN-422',
+  },
+  'ds.arama-ornek-3': {
+    kaynak: { tr: 'Örn. 60 m² ofis için fan', en: 'e.g. fan for a 60 m² office' },
+    deger: { tr: '60 m² ofis fanı', en: '60 m² office fan' },
+    yasak: { tr: [], en: [] },
+    dayanak: 'URN-422: OPS 28 Aralık, telefon arama kutusu dönen örnekler en çok 18 karakter (375 px); prototipte aynı kusur',
+    kart: 'URN-422',
+  },
   // Ticari faturada GİB'de iptal yoktur; iptal alıcının ret yanıtıyla olur (e-Fatura Kılavuzu V1.2 s.5-6).
   // Çerez bandı yer adı vermez: telefonda alt bilgi çizilmez, "Çerez tercihleri" tam ekran menüdedir (site-alt-bant.tsx).
   't.site-calismasi-icin-gerekli-kayitlari-tarayicini': {
