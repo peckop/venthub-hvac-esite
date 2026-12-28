@@ -35,6 +35,7 @@ import {
   modelGetir,
   modelGorselleri,
   modelKademeleri,
+  topluModelGorselleri,
   tumModelGorselleri,
   yayindakiModelAdlari,
   yayindakiSkular,
@@ -57,10 +58,12 @@ import {
   yayindakiSeriler,
   yaziGetir,
   yaziOzetleri,
+  type KatalogModelGorsel,
   type KatalogYasalMetin,
   type KatalogYasalOzet,
 } from './index'
 import { birKezOku, derlemeKatalogu, type KatalogOkuyucu } from './derleme-okuma'
+import { GALERI_TOPLU_AZAMI } from './model'
 import { katalogOnbellegi, sayfaAdresi } from './onbellek'
 import { EGRI_KADEME_KOLONLARI, SES_KADEME_KOLONLARI, type KatalogModelKademe } from './tipler'
 import { bugunTarihi, isoTarihGecerliMi, yasalKoduGecerliMi } from './yasal'
@@ -513,6 +516,55 @@ export const modelGorselleriYukle = cache(async (modelId: string) =>
     oku: () => gorselleriOku(vitrinOkumaIstemcisi(), modelId),
   }),
 )
+
+/**
+ * ÇALIŞMA ANI toplu galeri (ALT-460 madde 5): soğuk bir tür ya da seri sayfası, fotoğraflı her model için ayrı `modelGorselleriYukle` girdisi açıyordu (yayın sonrası
+ * önbellek boşken tür sayfası ~100 okuma; canlıda 27 Aralık saatte 600-900 görsel isteği). Bu yükleyici AYNI sonucu en çok `GALERI_TOPLU_AZAMI` modellik
+ * parçalar hâlinde tek `in(model_id)` okumasıyla verir; çağıranın sayfa çıktısı değişmez (model başına galeri, `modelGorselleri` ile aynı sıra).
+ *
+ * TAZELİK AYNEN: parça girdisi, içindeki HER modelin `gorsel(model)` etiketini ve kimliksiz geniş `gorsel` etiketini taşır (iki dil); bir modelin galeri olayı o
+ * modelin parçasını düşürür, bayatlık sözü `modelGorselleriYukle` ile aynıdır (webhook birincil, 24 saat emniyet). Etiket sayısı: parça başına en çok
+ * 50 model × 2 dil + 2 geniş = 102, Next'in 128 etiket sınırının altında. Parça kimliği sıralı kimlik kümesidir: aynı küme aynı girdiyi paylaşır, küme değişirse
+ * (yeni fotoğraflı model) yeni girdi açılır. Derlemede toplu galeri haritasından (`derlemeGorselleri`) dağıtılır, canlıya ek istek atmaz.
+ * Dönüş düz kayıttır (`unstable_cache` JSON'a çevirir); `modelGalerileriYukle` onu `Map`e çevirir. Çalışma anı model sayfası tek model okur: `modelGorselleriYukle`.
+ */
+const galeriParcasiYukle = (parca: string) =>
+  katalogOnbellegi({
+    ad: 'model-galeri-parcasi',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [parca],
+    etiketler: (kiraciId, dil) => [...parca.split(',').map((id) => etiket.gorsel(kiraciId, dil, id)), etiket.gorsel(kiraciId, dil)],
+    oku: () => galeriParcasiOku(vitrinOkumaIstemcisi(), parca),
+  })
+
+/** Galeri parçasının okuması: çalışma anında tek `in(model_id)` okuması, derlemede toplu galeri haritasından (canlıya ek istek yok). Düz kayıt döner (`unstable_cache` JSON'a çevirir). */
+async function galeriParcasiOku(supabase: SupabaseClient<Database>, parca: string): Promise<Record<string, KatalogModelGorsel[]>> {
+  const kimlikler = parca.split(',')
+  const harita = derlemeAsamasi() ? await derlemeGorselleri.al(supabase) : await topluModelGorselleri(supabase, kimlikler)
+  const sonuc: Record<string, KatalogModelGorsel[]> = {}
+  for (const kimlik of kimlikler) {
+    const satirlar = harita.get(kimlik)
+    if (satirlar !== undefined) sonuc[kimlik] = satirlar
+  }
+  return sonuc
+}
+
+/** Aynı model kümesi bir render içinde bir kez derlenir (`React.cache`; argüman dizgi olmalı): parçaları birleştirir, galerisi olmayan model haritada yoktur. */
+const galerileriBirlestirYukle = cache(async (kimlikler: string) => {
+  const harita = new Map<string, KatalogModelGorsel[]>()
+  const liste = kimlikler === '' ? [] : kimlikler.split(',')
+  const parcalar: string[] = []
+  for (let bas = 0; bas < liste.length; bas += GALERI_TOPLU_AZAMI) parcalar.push(liste.slice(bas, bas + GALERI_TOPLU_AZAMI).join(','))
+  const sonuclar = await Promise.all(parcalar.map((parca) => galeriParcasiYukle(parca)))
+  for (const sonuc of sonuclar) for (const [kimlik, satirlar] of Object.entries(sonuc)) harita.set(kimlik, satirlar)
+  return harita
+})
+
+/** Modellerin galerileri (model kimliğine göre), parça parça önbellekli; galerisi olmayan model haritada yoktur. Boş girdi okuma yapmaz. */
+export function modelGalerileriYukle(modelIdleri: readonly string[]): Promise<Map<string, KatalogModelGorsel[]>> {
+  return galerileriBirlestirYukle([...new Set(modelIdleri)].sort().join(','))
+}
 
 /**
  * Model fotoğrafı olan model kimlikleri (URN-212, ana sayfa şerit seçimi): argümansız, TÜM galerinin tek taraması (şeritler ve seriler
