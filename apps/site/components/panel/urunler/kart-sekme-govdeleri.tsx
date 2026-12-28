@@ -20,7 +20,6 @@ import type { UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
 import type { UrunKartiMetni } from './kart-metin'
 import { HenuzDugmesi } from './henuz-dugmesi'
 import { KapaliKume } from './kapali-alan'
-import { GorselOzetSatiri } from './kart-gorsel-ozet'
 import { kutu, TIRE, UrunAramaKutusu } from './kart-sekmeleri'
 
 /**
@@ -144,9 +143,9 @@ export function GorselSekmesi({ metin, dil, gorsel = { durum: 'bos' }, belge = {
           <SectionHeading baslik={M(metin, 'pk.gorseller')} alt={M(metin, 'pk.merkezi-salt')} />
           <Card>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-              {/* Tasarım ölçümü: "1 fotoğraf · 0 belge" satırı prototipte yalnız 375'te var (1366'da yok). */}
+              {/* Tasarım ölçümü (düzeltilmiş): "1 fotoğraf · 0 belge" satırı prototipte 1604, 1366 ve 375'te VAR. */}
               {gorsel.durum !== 'tamam' ? null : (
-                <GorselOzetSatiri>{M(metin, 'pk.gorsel-ozet').replace('{g}', String(gorseller.length)).replace('{b}', belge.durum === 'tamam' ? '1' : '0')}</GorselOzetSatiri>
+                <p data-gorsel-ozet="" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M(metin, 'pk.gorsel-ozet').replace('{g}', String(gorseller.length)).replace('{b}', belge.durum === 'tamam' ? '1' : '0')}</p>
               )}
               {hata}
               {izgara}

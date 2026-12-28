@@ -36,12 +36,6 @@ const kart = (ek: Partial<UrunKarti> = {}): UrunKarti => ({
 const tostGoster = vi.fn()
 const tamam = (): YazmaSonucu => ({ ok: true, islem: 'ekle', sku: 'FAN-9', guncelleme: DAMGA })
 
-/** 375 genişlik: Görseller özet satırı (prototipte yalnız 375'te) yalnız dar ekranda çizilir. */
-function dar375(): void {
-  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 375 })
-}
-afterEach(() => Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1024 }))
-
 /** Seri seçicisinde (DS özel listbox) "+ Yeni seri" satırını açıp seçer. */
 function yeniSeriSec(seri: HTMLElement): void {
   fireEvent.click(seri)
@@ -1090,7 +1084,6 @@ describe('sekme gövdeleri (UK-11, UK-14, UK-15, UK-16, UK-23, UK-24)', () => {
     render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" gorsel={{ durum: 'tamam', gorseller: hepsi }} />)
     expect(document.querySelectorAll('[data-gorsel-liste] img')).toHaveLength(11)
     cleanup()
-    dar375()
     render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" merkezi gorsel={{ durum: 'tamam', gorseller: hepsi }} />)
     expect(document.querySelector('[data-gorsel-ozet]')?.textContent).toBe('11 fotoğraf · 0 belge')
     expect(document.querySelectorAll('[data-gorsel-izgara] img')).toHaveLength(11)
@@ -1152,7 +1145,6 @@ describe('sekme gövdeleri (UK-11, UK-14, UK-15, UK-16, UK-23, UK-24)', () => {
 
   it('Görseller (merkezi katalog ürünü): "VentHub kataloğundan gelir" notu, "{g} fotoğraf · {b} belge" özeti ve küçük resimler; ekleme düğmesi yok', () => {
     const adres = 'https://medya.venthub.com.tr/model/fan-1.jpg'
-    dar375()
     render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" merkezi gorsel={{ durum: 'tamam', gorseller: [{ adres, altTr: 'Fan 1', altEn: null }] }} />)
     const salt = document.querySelector('[data-pk-salt="gorsel"]') as HTMLElement
     expect(salt.textContent).toContain('VentHub kataloğundan gelir; firmada değiştirilmez.')
@@ -1526,7 +1518,6 @@ describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/
   })
 
   it('(8) URN-423 C Belgeler: merkezi ürün özeti okunan belge sayısını yazar (1 belge); belge yoksa 0', () => {
-    dar375()
     render(<GorselSekmesi metin={metin} dil="tr" ad="Fan" merkezi belge={{ durum: 'tamam', katalog: KATALOG }} gorsel={{ durum: 'tamam', gorseller: [{ adres: 'https://medya.venthub.com.tr/a.jpg', altTr: null, altEn: null }] }} />)
     expect(document.querySelector('[data-gorsel-ozet]')?.textContent).toBe('1 fotoğraf · 1 belge')
   })
