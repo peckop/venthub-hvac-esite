@@ -1250,12 +1250,17 @@ describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/
     ciz(null, { konum: YENI_KONUM })
     const alt = document.querySelector('[data-kart-alt]') as HTMLElement
     expect([alt.style.gridColumn, alt.style.maxWidth]).toEqual(['1 / -1', '68ch'])
+    // Şablon PanelShell `altAyri` paragrafı lineHeight 1,55 (bundle.js:49006; 13 px × 1,55 = 20,15, iki satır 40,3); kayıtlıda F1 1,43 kalır.
+    expect(alt.style.lineHeight).toBe('1.55')
   })
 
   it('(3) komut satırı: yeni üründe 12 px aşağıda başlar ve altında tam genişlikte ince çizgi vardır; kayıtlıda çizgi yok (O-55)', () => {
     ciz(null, { konum: YENI_KONUM })
     const serit = document.querySelector('[data-kart-eylemler]') as HTMLElement
-    expect(stil(serit)).toContain('padding: var(--bosluk-16) 0 var(--bosluk-2)')
+    // Şablon kutusu 40,8 = üst dolgu 4 + 36 satır + 0,8 çizgi (Tasarım #3929 yeniden ölçüm madde 3): kayıtlı şeritle aynı 4/0 dolgu, satır en az 36.
+    expect(stil(serit)).toContain('padding: var(--bosluk-4) 0 0')
+    expect(stil(serit)).not.toContain('var(--bosluk-16)')
+    expect(serit.style.minHeight).toBe('var(--kontrol-36)')
     expect(stil(serit)).toContain('border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline))')
     expect(serit.style.gridColumn).toBe('1 / -1')
     cleanup()

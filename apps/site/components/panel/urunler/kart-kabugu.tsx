@@ -120,6 +120,8 @@ type GenelHata = 'dogrulama' | 'eski' | 'yok' | 'yetkisiz' | 'kayit-yapilamadi' 
 /** Yalnız ekran okuyucuya yazılan metin (görünmez, yer kaplamaz). */
 /** Başlık altı açıklama satır yüksekliği (URN-404 F1): prototipte iki satır 40 px = 20 px/satır (14 px yazıda 1,43). */
 const ALT_SATIR = 1.43
+/** Yeni ürün açıklaması (şablon PanelShell `altAyri` paragrafı, bundle.js:49006): satır yüksekliği 1,55; 13 px × 1,55 = 20,15, iki satır 40,3. */
+const ALT_SATIR_YENI = 1.55
 
 const GIZLI: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: 0, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }
 
@@ -152,10 +154,9 @@ const PASIF_STIL: CSSProperties = { opacity: 0.45, cursor: 'not-allowed' }
 const SERIT_YUKSEKLIK = '68.8px'
 
 /**
- * Yeni ürünün komut satırı (şablon ölçümü, 1366): başlık bloğunun 12 altında başlar (üst dolgu 4 + 12) ve altında tam genişlikte ince çizgi vardır (satır ile çizgi arası 2); kayıtlı üründe çizgi yoktur (liste O-55).
- * Sekme şeridi ve kart bu yüzden yeni üründe 15 px aşağıdadır.
+ * Yeni ürünün komut satırı (şablon ölçümü, 1366): kutu 40,8 = üst dolgu 4 + satır 36 + 0,8 ince çizgi (Tasarım #3929 yeniden ölçüm madde 3); dolgu kayıtlı şeritle aynıdır, çizgi yalnız yeni üründe (liste O-55).
  */
-const YENI_SERIT: CSSProperties = { padding: 'var(--bosluk-16) 0 var(--bosluk-2)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }
+const YENI_SERIT: CSSProperties = { padding: 'var(--bosluk-4) 0 0', minHeight: 'var(--kontrol-36)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }
 
 /** Komut şeridi grup sekmeleri (liste O-57/O-58; X7-1): "Paylaş" açılışta seçilidir, "Düzenle" arkadadır. */
 type KomutGrubu = 'duzenle' | 'paylas'
@@ -605,7 +606,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
                 </div>
                 {/* Müdür ölçümü (yeni ürün, 1604): açıklama prototipte 436 px genişlikte iki satırdır; 436 = 480 − 40 − 4 (jeton karşılığı yok). */}
                 {/* Yeni ürün (şablon PanelShell alt yazısı: `maxWidth: 68ch`): açıklama kırıntı sütununa girintilenmez, sol kenara yaslı ve iki sütunu birden kaplar. Kayıtlı üründe önceki ölçü kalır. */}
-                <p data-kart-alt="" style={{ gridColumn: yeni ? '1 / -1' : seriKonum === null ? 1 : 2, gridRow: 2, margin: 'var(--bosluk-6) 0 0', maxWidth: yeni ? '68ch' : 'calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))', fontSize: 'var(--size-body-small)', lineHeight: ALT_SATIR, color: 'hsl(var(--text-body))' }}>{p.alt}</p>
+                <p data-kart-alt="" style={{ gridColumn: yeni ? '1 / -1' : seriKonum === null ? 1 : 2, gridRow: 2, margin: 'var(--bosluk-6) 0 0', maxWidth: yeni ? '68ch' : 'calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))', fontSize: 'var(--size-body-small)', lineHeight: yeni ? ALT_SATIR_YENI : ALT_SATIR, color: 'hsl(var(--text-body))' }}>{p.alt}</p>
               </div>
               {komsuEl}
             </>
