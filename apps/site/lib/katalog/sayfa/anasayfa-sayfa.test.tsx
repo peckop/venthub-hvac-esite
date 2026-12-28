@@ -164,7 +164,9 @@ afterEach(() => {
 const bolumler = () => [...document.querySelectorAll('main#icerik > div > section')]
 /** Şeritteki her kart (adresi olsun olmasın): şerit öğesinin işaretli sarmalayıcısı. */
 const kartlar = (bolum: Element) => [...bolum.querySelectorAll('[data-serit] > [data-kart]')]
-const kartBul = (ad: string) => [...document.querySelectorAll('[data-serit] > [data-kart]')].find((k) => k.textContent?.includes(ad))
+// URN-422: ad sonu ve ölçü bölünmez boşlukla bağlanır (U+00A0); görünen metin boşluk türü dışında aynı, testler düz boşlukla karşılaştırır.
+const duz = (s: string | null | undefined) => (s ?? '').replace(/\u00a0/g, ' ')
+const kartBul = (ad: string) => [...document.querySelectorAll('[data-serit] > [data-kart]')].find((k) => duz(k.textContent).includes(ad))
 /** jsdom gezinmeyi uygulamaz; tıklamanın tarayıcıya bırakılıp bırakılmadığı (engellenmedi) burada okunur, sonra engellenir. */
 function tikla(oge: Element): boolean {
   let engellendi = false
@@ -177,7 +179,7 @@ function tikla(oge: Element): boolean {
   window.removeEventListener('click', yakala)
   return engellendi
 }
-const baglanti = (ad: string) => [...document.querySelectorAll('a')].filter((a) => a.textContent === ad || a.getAttribute('aria-label') === ad)
+const baglanti = (ad: string) => [...document.querySelectorAll('a')].filter((a) => duz(a.textContent) === ad || a.getAttribute('aria-label') === ad)
 
 describe('ana sayfa: gövde (Türkçe)', () => {
   it('tek main ve tek h1; bölüm sırası: adımlar, markalar, üç ürün şeridi (prototip order kuralları)', async () => {
@@ -267,7 +269,7 @@ describe('ana sayfa: gövde (Türkçe)', () => {
     render(await AnaSayfa(ozellik('tr')))
     const gercek = kartBul('AVenS 5 A Hız Anahtarı')
     expect(gercek).toBeDefined()
-    const ad = [...(gercek?.querySelectorAll('a[href]') ?? [])].find((a) => a.textContent === 'AVenS 5 A Hız Anahtarı')
+    const ad = [...(gercek?.querySelectorAll('a[href]') ?? [])].find((a) => duz(a.textContent) === 'AVenS 5 A Hız Anahtarı')
     expect(ad?.getAttribute('href')).toBe('/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801')
     // Kart örtüsü (ad bağlantısının içinde) kartın tamamını kaplar; kartın kendisi role="link" taşımaz.
     expect(ad?.querySelector('[data-kart-ortu]')).not.toBeNull()
@@ -438,7 +440,7 @@ describe('ana sayfa: İngilizce', () => {
       '/en/products/heat-recovery-units',
     ])
     expect([...document.querySelectorAll('[data-izgara="marka"] a')].map((a) => a.getAttribute('href'))).toEqual(['/en/brands/vortice', '/en/brands/seat'])
-    const ad = [...(kartBul('AVenS 5 A Speed Controller')?.querySelectorAll('a[href]') ?? [])].find((a) => a.textContent === 'AVenS 5 A Speed Controller')
+    const ad = [...(kartBul('AVenS 5 A Speed Controller')?.querySelectorAll('a[href]') ?? [])].find((a) => duz(a.textContent) === 'AVenS 5 A Speed Controller')
     expect(ad?.getAttribute('href')).toBe('/en/products/avens-5a-speed-controller-p-ave-01801')
   })
 
