@@ -155,7 +155,7 @@ function Kutu({ kimlik, baslik, sag, sagOznitelik, uyari = false, children }: Ku
 }
 
 /** Satır aralığı şablon ölçümüdür (1366: düğme satırı 32 yüksek, adım 36; sayı satırı 37 yüksek, adım 41; başlıktan sonra 10). */
-const liste: CSSProperties = { margin: 0, padding: 'var(--bosluk-4) 0 0', listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }
+const liste: CSSProperties = { margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }
 
 export function SagKutu({ kart, metin, onSekme, iliski, teknikIlkUc, olcumEk }: Props) {
   const M = (k: string): string => metin[k] ?? ''
