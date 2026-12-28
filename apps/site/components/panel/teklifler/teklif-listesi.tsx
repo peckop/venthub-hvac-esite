@@ -9,6 +9,7 @@ import { FilterRail, type FilterRailBlok } from '@/components/ds/listing/FilterR
 import { ListToolbar } from '@/components/ds/listing/ListToolbar'
 import { Chip } from '@/components/ds/surface/Chip'
 import { IstemciListe } from '@/components/panel/liste'
+import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import { motor } from '@/lib/panel/liste/motor'
 import { BOS_DURUM, type ListeDurumu } from '@/lib/panel/liste/tipler'
 import { sayfaAdresi } from '@/lib/panel/adres'
@@ -18,7 +19,7 @@ import { doldur } from '@/lib/panel/teklifler/doldur'
 import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import type { TarihAraligi } from '@/lib/panel/teklifler/suzgec'
 
-import { gorunumDeposuKur, TeklifAracSag } from './arac-sag'
+import { type GorunumKipi, gorunumDeposuKur, TeklifAracSag } from './arac-sag'
 import { useBaslikOzetiYuvasi } from './baslik-ozeti'
 import { useEkranSuzgeciYuvasi } from './ekran-suzgeci'
 import { useIcGenislik } from './ic-genislik'
@@ -198,9 +199,11 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   const kapsam = useContext(DepoKapsamiBaglam)
   const tercih = useSyncExternalStore(onizlemeTercihiAbone, () => onizlemeTercihiOku(kapsam), () => null)
   const [gorunumDeposu] = useState(gorunumDeposuKur)
-  const tabloGorunumu = useSyncExternalStore(gorunumDeposu.abone, gorunumDeposu.oku, () => true)
+  const gorunumKipi = useSyncExternalStore(gorunumDeposu.abone, gorunumDeposu.oku, (): GorunumKipi => 'tablo')
+  const dar = useDarEkran()
   const onizlemeBasili = onizlemeTercihiEtkin(genislik, tercih)
-  const panelAktif = tabloGorunumu && onizlemeAcikMi(genislik, tercih)
+  // Sağ panel Tablo ve Kart görünümünde (prototip: Kart'ta da Önizleme paneli açık); Pano ve Takvim'de yok (TSR-307 K4).
+  const panelAktif = (gorunumKipi === 'tablo' || gorunumKipi === 'kart') && onizlemeAcikMi(genislik, tercih)
 
   const tarihUyar = (t: TeklifKaydi): boolean => tarihUyarKaydi(t, tarih, bugun)
   const karUyar = (t: TeklifKaydi): boolean => !maliyetYetkisi || kar === '' || (karOrani(t) !== null && (karOrani(t) ?? 0) >= Number(kar))
@@ -474,7 +477,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   )
 
   return (
-    <div ref={setKok} data-teklif-listesi="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+    <div ref={setKok} data-teklif-listesi="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' /* TSR-307 K1: prototip Teklifler: sayaç ve araç satırı arası 8 */ }}>
       {kesildi ? <p role="status">{doldur(M('tkl.kesildi'), { n: sinir })}</p> : null}
       {kopyaIletisi === '' ? null : (
         <p role="status" aria-live="polite" data-kopya-iletisi="" style={{ margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--text-strong))' }}>
@@ -523,7 +526,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
       ) : null}
 
       {taban.length > 0 ? (
-        <div data-liste-sayac="" role="group" aria-label={M('tkl.sayac-grup')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, var(--kolon-mini)), 1fr))', gap: 'var(--bosluk-12)' }}>
+        <div data-liste-sayac="" role="group" aria-label={M('tkl.sayac-grup')} style={{ display: 'grid', gridTemplateColumns: dar ? 'repeat(auto-fit, minmax(100%, 1fr))' /* telefonda tek sütun (prototip 375) */ : 'repeat(auto-fit, minmax(min(100%, var(--kolon-mini)), 1fr))', gap: 'var(--bosluk-12)' }}>
           {SAYACLAR.map((id) => {
             const kapali = HIZLI_KAPALI.includes(id)
             // Ölçüm yolu: kapalı sayaç prototipteki gibi "0 / Bekleyen yok" gösterir (basılamaz kalır); gerçek veride "—" ve "Henüz açık değil".
@@ -569,6 +572,11 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
       <IstemciListe<TeklifKaydi>
         key={listeAnahtari}
         ad="teklifler"
+        // Prototip Teklifler (TSR-307): araç satırı → tablo 8, Grupla · Önizleme görünüm anahtarından hemen sonra, Sütunlar yalnız Tablo'da, telefonda arama kabı tam genişlik.
+        aracAraligi="siki"
+        aracSagYeri="gorunumden-sonra"
+        sutunYalnizTabloda
+        telefonAraSarar
         etiket={M('pn.teklifler')}
         sutunAnahtar="vh-teklifler"
         sutunlar={sutunlar}

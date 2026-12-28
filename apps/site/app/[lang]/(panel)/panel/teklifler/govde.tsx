@@ -28,7 +28,9 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = fa
     {/* Başlık özeti yuvası: özet liste verisinden çıkar, başlık Suspense'in dışındadır; liste yazar, başlıktaki parça okur (kalıp `ozetBaslik` yuvası). */}
     <BaslikOzetiSaglayici>
     <ListeSayfasi
-      depoKapsami={null}
+      // Depo kapsamı panel düzeninden gelir (ALT-478); burada verilmez. Aralık: başlık → içerik 8 (prototip Teklifler, TSR-307 K1). Telefonda başlıkta eylem yok (prototip 375).
+      icerikAraligi="siki"
+      baslikEylemTelefon={false}
       // Ana sayfa kırıntısı (masaüstü) ve telefon geri oku: ortak kalıp `kirinti` yuvası (Ürünler, Talepler, Kullanıcılar ile aynı bağlama).
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={metin['pn.teklifler'] ?? ''}

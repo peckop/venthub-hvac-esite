@@ -144,12 +144,14 @@ describe('yuva 1 ozetBaslik: sayfa başlığındaki özet', () => {
 })
 
 describe('yuva 2 aracSag: Grupla · Önizleme', () => {
-  it('tablo görünümünde araç satırının sağında, Sütunlar düğmesinden sonra; Grupla basılı (varsayılan açık), Önizleme dar listede basılı değil', async () => {
+  it('tablo görünümünde araç satırında görünüm anahtarından hemen sonra, Sütunlar düğmesinden önce (TSR-307 K2); Grupla basılı (varsayılan açık), Önizleme dar listede basılı değil', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     const grup = aracDugmesi('grup')
     const sutun = ustSatir().querySelector('[data-lt-sutun]') as HTMLElement
-    expect(sutun.compareDocumentPosition(grup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const gorunum = ustSatir().querySelector('[role="tablist"]') as HTMLElement
+    expect(gorunum.compareDocumentPosition(grup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(grup.compareDocumentPosition(sutun) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(grup.textContent).toBe(T['tk.tt-grup'])
     expect(grup.getAttribute('aria-pressed')).toBe('true')
     expect(aracDugmesi('onizleme').textContent).toBe(T['tk.tt-onizleme'])
@@ -164,7 +166,7 @@ describe('yuva 2 aracSag: Grupla · Önizleme', () => {
     expect(kaydet.style.marginLeft).toBe('auto')
     expect(sutun.style.marginLeft).toBe('')
     expect(kaydet.compareDocumentPosition(sutun) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(sutun.compareDocumentPosition(aracDugmesi('grup')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(aracDugmesi('grup').compareDocumentPosition(kaydet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('Grupla: kapatınca gruplama kalkar ve adresten lk-g silinir; açınca duruma göre gruplanır (lk-g=durum)', async () => {
@@ -202,19 +204,24 @@ describe('yuva 2 aracSag: Grupla · Önizleme', () => {
     expect(aracDugmesi('onizleme').getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('yalnız tablo görünümünde görünür: Pano ve Kart seçilince gizlenir, Tablo\'ya dönünce geri gelir', async () => {
+  it('Tablo\'da Grupla + Önizleme, Kart\'ta yalnız Önizleme, Pano\'da hiçbiri (prototip); Tablo\'ya dönünce Grupla geri gelir', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     const kok = (): HTMLElement => ustSatir().querySelector('[data-teklif-arac-sag]') as HTMLElement
+    const grup = (): Element | null => ustSatir().querySelector('[data-arac="grup"]')
     expect(kok().hidden).toBe(false)
+    expect(grup()).not.toBeNull()
     fireEvent.click(sekme(T['tk.gor-pano'] ?? ''))
     await waitFor(() => expect(kok().hidden).toBe(true))
     fireEvent.click(sekme(T['ds.tablo'] ?? ''))
     await waitFor(() => expect(kok().hidden).toBe(false))
     fireEvent.click(sekme(T['t.kart'] ?? ''))
-    await waitFor(() => expect(kok().hidden).toBe(true))
+    await waitFor(() => expect(grup()).toBeNull())
+    expect(kok().hidden).toBe(false)
+    expect(ustSatir().querySelector('[data-arac="onizleme"]')).not.toBeNull()
     fireEvent.click(sekme(T['ds.tablo'] ?? ''))
-    await waitFor(() => expect(kok().hidden).toBe(false))
+    await waitFor(() => expect(grup()).not.toBeNull())
+    expect(kok().hidden).toBe(false)
   })
 
   it('telefonda araç satırı sağı çizilmez', async () => {
@@ -338,22 +345,22 @@ describe('yuva 3 sagPanel: sağ önizleme paneli', () => {
     expect(paneller().length).toBe(0)
   })
 
-  it('Kart görünümünde panel çizilmez (kalıp Kart gövdesi sağ panel taşımaz), araç düğmeleri gizlenir; karta basmak bozulmaz', async () => {
+  it('Kart görünümünde de panel çizilir (prototip: Kart\'ta Önizleme paneli açık), Grupla yok; karta basınca panel o teklifi gösterir, çekmece açılmaz; Pano\'da panel yok', async () => {
     listeGenisligi(1400)
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     yenidenOlc()
     expect(paneller().length).toBe(1)
     fireEvent.click(sekme(T['t.kart'] ?? ''))
-    // Teklif kartı yuvası (`panoKart`, TSR-307) varken DataTable Kart gövdesi sağ paneli de taşır; panel kararı (`tabloGorunumu`) görünüm değişimini MutationObserver ile eşzamansız okuduğundan
-    // panel bir tık sonra kapanır (eski genel kart sağ panel taşımadığı için anlık 0 görünüyordu). Kararlı durum aynı: Kart görünümünde panel yok.
-    await waitFor(() => expect(paneller().length).toBe(0))
-    // Görünüm değişimi araç satırındaki seçiciden okunur (MutationObserver, eşzamansız): çekmece yolu açılana kadar bekle.
-    await waitFor(() => expect((ustSatir().querySelector('[data-teklif-arac-sag]') as HTMLElement).hidden).toBe(true))
+    // Görünüm değişimi araç satırındaki seçiciden okunur (MutationObserver, eşzamansız): Kart kipine geçişi Grupla'nın kalkmasından anla.
+    await waitFor(() => expect(ustSatir().querySelector('[data-arac="grup"]')).toBeNull())
+    expect(paneller().length).toBe(1)
     const kart = document.querySelectorAll('[role="listitem"]')[0] as HTMLElement
     fireEvent.click(kart)
-    expect(paneller().length).toBe(0)
+    await waitFor(() => expect(paneller()[0]?.getAttribute('aria-label')).not.toBeNull())
     expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(sekme(T['tk.gor-pano'] ?? ''))
+    await waitFor(() => expect(paneller().length).toBe(0))
     // Tablo'ya dönünce panel geri gelir (tercih korunur).
     fireEvent.click(sekme(T['ds.tablo'] ?? ''))
     await waitFor(() => expect(paneller().length).toBe(1))

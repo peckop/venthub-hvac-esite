@@ -5,27 +5,29 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ds/button/Button'
 
 /**
- * Teklifler araç satırının SAĞI (STS-141; prototip teklifler-mantik.js 165, 194 `aracSag`: Grupla · Önizleme; kalıp yuvası `aracSag`). Yalnız TABLO görünümünde çizilir
- * (prototip: Kart'ta Önizleme, Pano'da hiçbiri; bu kalıpta Kart gövdesi sağ panel çizmez, bu yüzden Kart'ta da yoktur). Kalıp çekirdeği görünüm kipini yuvaya vermediği için
- * kip, aynı araç satırındaki Tablo · Kart · Pano seçicisinin seçili sekmesinden okunur (`useTabloGorunumu`) ve liste bunu `GorunumDeposu` ile öğrenir (sağ panel ve çekmece kararı).
+ * Teklifler araç satırının SAĞI (STS-141; prototip teklifler-mantik.js 165, 194 `aracSag`: Grupla · Önizleme; kalıp yuvası `aracSag`, TSR-307 K2: görünüm anahtarından HEMEN sonra).
+ * Prototipte Tablo'da Grupla + Önizleme, Kart'ta yalnız Önizleme, Pano'da hiçbiri vardır. Kalıp çekirdeği görünüm kipini yuvaya vermediği için kip, aynı araç satırındaki
+ * Tablo · Kart · Pano seçicisinin seçili sekmesinden okunur (`useGorunumKipi`) ve liste bunu `GorunumDeposu` ile öğrenir (sağ panel ve çekmece kararı).
  */
+export type GorunumKipi = 'tablo' | 'kart' | 'diger'
+
 export interface GorunumDeposu {
-  readonly yaz: (tablo: boolean) => void
-  readonly oku: () => boolean
+  readonly yaz: (kip: GorunumKipi) => void
+  readonly oku: () => GorunumKipi
   readonly abone: (f: () => void) => () => void
 }
 
-/** Liste ile araç satırı arasındaki küçük depo: "tablo görünümü açık mı" (başlangıç: evet; kalıp varsayılanı tablodur). */
+/** Liste ile araç satırı arasındaki küçük depo: görünüm kipi (başlangıç: tablo; kalıp varsayılanı tablodur). `diger` Pano ve Takvim gibi ek görünümlerdir. */
 export function gorunumDeposuKur(): GorunumDeposu {
-  let tablo = true
+  let kip: GorunumKipi = 'tablo'
   const aboneler = new Set<() => void>()
   return {
     yaz: (yeni) => {
-      if (yeni === tablo) return
-      tablo = yeni
+      if (yeni === kip) return
+      kip = yeni
       for (const f of aboneler) f()
     },
-    oku: () => tablo,
+    oku: () => kip,
     abone: (f) => {
       aboneler.add(f)
       return () => {
@@ -36,10 +38,10 @@ export function gorunumDeposuKur(): GorunumDeposu {
 }
 
 /**
- * Araç satırındaki görünüm seçicisinin (`role="tablist"`, adı `etiket`) seçili sekmesi `tabloAd` mı? Seçici ya da seçili sekme bulunamazsa (kalıp görünüm anahtarını kapattıysa)
- * `true`: tablo varsayılandır. Seçim değişince (`aria-selected`) yeniden okunur.
+ * Araç satırındaki görünüm seçicisinin (`role="tablist"`, adı `etiket`) seçili sekmesi hangi kip? Seçici ya da seçili sekme bulunamazsa (kalıp görünüm anahtarını kapattıysa)
+ * `tablo`: tablo varsayılandır. Seçim değişince (`aria-selected`) yeniden okunur.
  */
-export function useTabloGorunumu(kok: HTMLElement | null, etiket: string, tabloAd: string): boolean {
+export function useGorunumKipi(kok: HTMLElement | null, etiket: string, tabloAd: string, kartAd: string): GorunumKipi {
   const ustBul = useCallback((): Element | null => kok?.closest('[data-liste-ust-satir]') ?? null, [kok])
   const abone = useCallback(
     (f: () => void): (() => void) => {
@@ -51,14 +53,16 @@ export function useTabloGorunumu(kok: HTMLElement | null, etiket: string, tabloA
     },
     [ustBul],
   )
-  const oku = useCallback((): boolean => {
+  const oku = useCallback((): GorunumKipi => {
     const ust = ustBul()
-    if (ust === null) return true
+    if (ust === null) return 'tablo'
     const seciciler = [...ust.querySelectorAll('[role="tablist"]')].filter((t) => t.getAttribute('aria-label') === etiket)
     const secili = seciciler.map((t) => t.querySelector('[role="tab"][aria-selected="true"]')).find((s) => s !== null && s !== undefined)
-    return secili === undefined || secili === null ? true : (secili.textContent ?? '').trim() === tabloAd
-  }, [ustBul, etiket, tabloAd])
-  return useSyncExternalStore(abone, oku, () => true)
+    if (secili === undefined || secili === null) return 'tablo'
+    const ad = (secili.textContent ?? '').trim()
+    return ad === tabloAd ? 'tablo' : ad === kartAd ? 'kart' : 'diger'
+  }, [ustBul, etiket, tabloAd, kartAd])
+  return useSyncExternalStore(abone, oku, () => 'tablo')
 }
 
 export interface TeklifAracSagProps {
@@ -74,15 +78,17 @@ export interface TeklifAracSagProps {
 
 export function TeklifAracSag({ M, depo, grup, onGrup, onizleme, onOnizleme }: TeklifAracSagProps) {
   const [kok, setKok] = useState<HTMLDivElement | null>(null)
-  const tablo = useTabloGorunumu(kok, M('t.gorunum'), M('ds.tablo'))
+  const kip = useGorunumKipi(kok, M('t.gorunum'), M('ds.tablo'), M('t.kart'))
   useEffect(() => {
-    depo.yaz(tablo)
-  }, [depo, tablo])
+    depo.yaz(kip)
+  }, [depo, kip])
   return (
-    <div ref={setKok} data-teklif-arac-sag="" hidden={!tablo} style={{ display: tablo ? 'inline-flex' : 'none', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-      <Button tur={grup ? 'cerceveli' : 'sade'} aria-pressed={grup} data-arac="grup" onClick={onGrup}>
-        {M('tk.tt-grup')}
-      </Button>
+    <div ref={setKok} data-teklif-arac-sag="" hidden={kip === 'diger'} style={{ display: kip === 'diger' ? 'none' : 'inline-flex', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
+      {kip === 'tablo' ? (
+        <Button tur={grup ? 'cerceveli' : 'sade'} aria-pressed={grup} data-arac="grup" onClick={onGrup}>
+          {M('tk.tt-grup')}
+        </Button>
+      ) : null}
       <Button tur={onizleme ? 'cerceveli' : 'sade'} aria-pressed={onizleme} data-arac="onizleme" onClick={onOnizleme}>
         {M('tk.tt-onizleme')}
       </Button>

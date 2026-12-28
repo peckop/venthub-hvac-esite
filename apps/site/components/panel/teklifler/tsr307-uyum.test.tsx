@@ -1,0 +1,203 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { TekliflerGovdesi } from '@/app/[lang]/(panel)/panel/teklifler/govde'
+import { DepoKapsamiSaglayici } from '@/components/ds/listing/DepoKapsamiSaglayici'
+import { sozluk } from '@/i18n'
+import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
+import { teklifMetniDilden } from '@/lib/panel/teklifler/metin'
+import { OLCUM_SIMDI, olcumOkumasi } from '@/lib/panel/teklifler/olcum-ornek'
+import { teklifSorgusu } from '@/lib/panel/teklifler/sorgu'
+
+import { ONIZLEME_ANAHTARI } from './onizleme-tercihi'
+import { teklifSutunlari } from './tablo'
+import { TeklifListesi } from './teklif-listesi'
+
+/**
+ * Teklifler ⇄ liste kalıbı (TSR-307, Tasarım kabul ölçümü K1-K4): Teklifler yüzünün kalıbın yeni seçeneklerini AÇTIĞI sınanır. Seçeneklerin kendisi
+ * `components/panel/liste/tsr307-kalip.test.tsx`'te sınanır; burada çağıran taraf (govde, liste, araç sağı, sütunlar) vardır. Düzen ölçümü tarayıcıdadır (müdür ölçer).
+ */
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
+
+const T = sozluk('tr')
+const SOZ: Readonly<Record<string, string>> = T
+
+const listeGenisligi = (px: number): void => {
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => px })
+}
+const pencere = (px: number): void => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: px })
+}
+const yenidenOlc = (): void => {
+  act(() => {
+    window.dispatchEvent(new Event('resize'))
+  })
+}
+
+beforeEach(() => {
+  pencere(1366)
+  document.documentElement.dataset.gorsel = '2'
+})
+afterEach(() => {
+  cleanup()
+  Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth')
+  pencere(1024)
+  delete document.documentElement.dataset.gorsel
+  localStorage.clear()
+  window.history.replaceState(null, '', window.location.pathname)
+})
+
+async function coz(dugum: ReactNode): Promise<ReactNode> {
+  if (!isValidElement(dugum)) return dugum
+  const el = dugum as ReactElement<{ children?: ReactNode }>
+  if (typeof el.type === 'function' && el.type.constructor.name === 'AsyncFunction') return coz(await (el.type as (p: unknown) => Promise<ReactNode>)(el.props))
+  const cocuklar = await Promise.all(Children.toArray(el.props.children).map(coz))
+  return cloneElement(el, undefined, ...cocuklar)
+}
+
+const govdeAc = async (sarmal: (c: ReactNode) => ReactNode = (c) => c) =>
+  render(sarmal(await coz(TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(false)), lang: 'tr', sorgu: teklifSorgusu(undefined), simdi: OLCUM_SIMDI }))))
+
+const okuma = olcumOkumasi(false)
+const teklifler = okuma.durum === 'tamam' ? okuma.teklifler : []
+const listeAc = () =>
+  render(<TeklifListesi teklifler={teklifler} bugun={bugunGunu(OLCUM_SIMDI)} dil="tr" metin={teklifMetniDilden('tr')} kesildi={false} sinir={200} ilk={{ hizli: '', tarih: '', site: false }} maliyetYetkisi />)
+
+const ustSatir = (): HTMLElement => {
+  const e = document.querySelector<HTMLElement>('[data-liste-ust-satir]')
+  if (e === null) throw new Error('araç satırı yok')
+  return e
+}
+const sekme = (ad: string): HTMLElement => within(ustSatir()).getByRole('tab', { name: ad })
+const sonra = (a: Element, b: Element): boolean => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+const aracSag = (): HTMLElement => ustSatir().querySelector('[data-teklif-arac-sag]') as HTMLElement
+const grupDugmesi = (): Element | null => ustSatir().querySelector('[data-arac="grup"]')
+const onizlemeDugmesi = (): Element | null => ustSatir().querySelector('[data-arac="onizleme"]')
+const sutunDugmesi = (): Element | null => ustSatir().querySelector('[data-lt-sutun]')
+const paneller = (): NodeListOf<Element> => document.querySelectorAll('aside.vh-onz')
+
+describe('K1 dikey ritim: govde ve liste kökü', () => {
+  it('başlık → içerik 8, araç satırı → tablo 8, liste kökü aralığı 8', async () => {
+    await govdeAc()
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    expect((document.querySelector('main#icerik') as HTMLElement).style.gap).toBe('var(--bosluk-8)')
+    expect(ustSatir().style.marginBottom).toBe('calc(-1 * var(--bosluk-12))')
+    expect((document.querySelector('[data-teklif-listesi]') as HTMLElement).style.gap).toBe('var(--bosluk-8)')
+  })
+})
+
+describe('EK 1 depo kapsamı düzenden gelir', () => {
+  it('önizleme tercihi düzenin sağladığı kapsamla yazılır (govde kapsamı null ile ezmez)', async () => {
+    await govdeAc((c) => <DepoKapsamiSaglayici kapsam="k1.u1">{c}</DepoKapsamiSaglayici>)
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    fireEvent.click(onizlemeDugmesi() as HTMLElement)
+    expect(localStorage.getItem(`${ONIZLEME_ANAHTARI}@k1.u1`)).toBe('1')
+    expect(localStorage.getItem(ONIZLEME_ANAHTARI)).toBeNull()
+  })
+})
+
+describe('K2 araç satırı sağ yuvası', () => {
+  it('Tablo: Görünüm anahtarından hemen sonra Grupla · Önizleme, sonra Görünümü kaydet, en sonda Sütunlar', () => {
+    listeAc()
+    const gorunum = ustSatir().querySelector('[role="tablist"]') as Element
+    const kaydet = within(ustSatir()).getByRole('button', { name: T['lt.gorunum-kaydet'] ?? '' })
+    expect(sonra(gorunum, aracSag())).toBe(true)
+    expect(sonra(aracSag(), kaydet)).toBe(true)
+    expect(sonra(kaydet, sutunDugmesi() as Element)).toBe(true)
+    expect(grupDugmesi()).not.toBeNull()
+    expect(onizlemeDugmesi()).not.toBeNull()
+  })
+
+  it('Kart: yalnız Önizleme (Grupla ve Sütunlar yok); Pano: araç sağı gizli ve Sütunlar yok', async () => {
+    listeAc()
+    fireEvent.click(sekme(T['t.kart'] ?? ''))
+    await waitFor(() => expect(grupDugmesi()).toBeNull())
+    expect(aracSag().hidden).toBe(false)
+    expect(onizlemeDugmesi()).not.toBeNull()
+    expect(sutunDugmesi()).toBeNull()
+    fireEvent.click(sekme(T['tk.gor-pano'] ?? ''))
+    await waitFor(() => expect(aracSag().hidden).toBe(true))
+    expect(sutunDugmesi()).toBeNull()
+    fireEvent.click(sekme(T['ds.tablo'] ?? ''))
+    await waitFor(() => expect(grupDugmesi()).not.toBeNull())
+    expect(sutunDugmesi()).not.toBeNull()
+  })
+})
+
+describe('K3 sütun tabanı', () => {
+  const metin = teklifMetniDilden('tr')
+  const sutunlar = teklifSutunlari({ M: (a) => metin[a] ?? a, dil: 'tr', bugun: bugunGunu(OLCUM_SIMDI), maliyetYetkisi: true })
+  const bul = (id: string) => {
+    const s = sutunlar.find((x) => x.id === id)
+    if (s === undefined) throw new Error(`sütun yok: ${id}`)
+    return s
+  }
+
+  it('tutar ve tarih kısa, kâr ve sorumlu iskonto genişliğinde; no jetonu ve cari esnek kalır', () => {
+    expect(bul('tutar').taban).toBe('var(--sutun-kisa)')
+    expect(bul('tarih').taban).toBe('var(--sutun-kisa)')
+    expect(bul('kar').taban).toBe('var(--sutun-isk)')
+    expect(bul('sorumlu').taban).toBe('var(--sutun-isk)')
+    expect(bul('no').genislik).toBe('var(--kolon-mini)')
+    expect(bul('cari').esnek).toBe(true)
+    expect(bul('cari').taban).toBe('var(--kolon-mini)')
+  })
+
+  it('gizlenme sırası değişmez: Sorumlu(10) → Kâr(9) → Tarih(8)', () => {
+    expect([bul('sorumlu').oncelik, bul('kar').oncelik, bul('tarih').oncelik]).toEqual([10, 9, 8])
+  })
+
+  it('çizilen tabloda sütun başlığı en azı taban kadardır (jeton genişliği değil)', () => {
+    listeAc()
+    const th = (ad: string): HTMLElement => within(document.querySelector('table') as HTMLElement).getAllByRole('columnheader').find((h) => (h.textContent ?? '').startsWith(ad)) as HTMLElement
+    expect(th(T['pj.t-tutar'] ?? '').style.minWidth).toBe('var(--sutun-kisa)')
+    expect(th(T['pj.t-tarih'] ?? '').style.minWidth).toBe('var(--sutun-kisa)')
+  })
+})
+
+describe('K4 Kart görünümünde önizleme paneli', () => {
+  it('Kart seçilince geniş listede sağ önizleme paneli çizilir; Önizleme düğmesi onu kapatır', async () => {
+    listeGenisligi(1400)
+    listeAc()
+    yenidenOlc()
+    expect(paneller().length).toBe(1)
+    fireEvent.click(sekme(T['t.kart'] ?? ''))
+    await waitFor(() => expect(grupDugmesi()).toBeNull())
+    expect(paneller().length).toBe(1)
+    fireEvent.click(onizlemeDugmesi() as HTMLElement)
+    expect(paneller().length).toBe(0)
+  })
+
+  it('Pano seçilince panel çizilmez', async () => {
+    listeGenisligi(1400)
+    listeAc()
+    yenidenOlc()
+    fireEvent.click(sekme(T['tk.gor-pano'] ?? ''))
+    await waitFor(() => expect(aracSag().hidden).toBe(true))
+    expect(paneller().length).toBe(0)
+  })
+})
+
+describe('K4 telefon', () => {
+  beforeEach(() => pencere(375))
+
+  it('sayaç kartları tek sütundur (en az sütun genişliği %100)', () => {
+    listeAc()
+    const izgara = document.querySelector('[data-liste-sayac]') as HTMLElement
+    expect(izgara.style.gridTemplateColumns).toBe('repeat(auto-fit, minmax(100%, 1fr))')
+  })
+
+  it('arama kabı tam genişlik (telefonAraSarar) ve başlıkta eylem yuvası yok (baslikEylemTelefon=false)', async () => {
+    await govdeAc()
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    expect((document.querySelector('[data-vh-ara]') as HTMLElement).style.flex).toContain('100%')
+    expect(document.querySelector('[data-baslik-eylem]')).toBeNull()
+  })
+})
+
+describe('sözlük', () => {
+  it('Kart sekmesi adı sözlükte vardır', () => {
+    expect(SOZ['t.kart']).toBeTruthy()
+  })
+})

@@ -6,7 +6,7 @@ import { Button } from '@/components/ds/button/Button'
 import { DataTable, type DataTableSatir, type DataTableSutun, YanKap } from '@/components/ds/data/DataTable'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { RecordPeek } from '@/components/ds/erp/RecordPeek'
-import { DepoKapsamiBaglam, kapsamliAnahtar } from '@/components/ds/listing/DepoKapsami'
+import { DepoKapsamiBaglam } from '@/components/ds/listing/DepoKapsami'
 import { FilterRail, type FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { ListToolbar, type ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { Pagination } from '@/components/ds/listing/Pagination'
@@ -325,7 +325,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       ) : (
         <DataTable
           etiket={p.etiket}
-          sutunAnahtar={kapsamliAnahtar(p.sutunAnahtar ?? `vh-liste-sutun-${p.ad}`, kapsam)}
+          sutunAnahtar={p.sutunAnahtar ?? `vh-liste-sutun-${p.ad}`} /* ham anahtar: kapsam ekini DataTable tek yerde ekler ve kapsamsız eski kaydı siler (çift @kapsam olmasın) */
           sutunDisarda={!((dar && p.sutunTelefonda === true) || p.sutunKartta === true)} /* TSR-304d: telefonda (sutunTelefonda) düğme araç satırında değil DataTable'ın kendi şeridinde: ray sonrası, sıralama satırının hemen üstü (prototip Kullanıcılar 375) */
           kip={gorunum === 'kart' ? 'kart' : 'tablo'}
           mobil={dar}
