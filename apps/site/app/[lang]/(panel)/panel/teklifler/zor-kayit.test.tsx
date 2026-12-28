@@ -141,7 +141,7 @@ describe('zor kayıtların çizimi', () => {
   })
 })
 
-describe('numara menüsü: satır menüsüyle aynı liste', () => {
+describe('numara menüsü: prototip noMenuOgeler maddeleri (satır ⋯ menüsünden ayrı)', () => {
   const menuAc = async (no: string): Promise<HTMLElement> => {
     const dugme = [...satir(no).querySelectorAll('button')].find((b) => (b.textContent ?? '').includes(no))
     if (dugme === undefined) throw new Error('numara düğmesi yok')
@@ -149,13 +149,46 @@ describe('numara menüsü: satır menüsüyle aynı liste', () => {
     return screen.findByRole('menu')
   }
 
-  it('satır menüsünde Yazdır / Numarayı kopyala / Bağlantıyı kopyala yoktur (prototip satır ⋯ menüsünde karşılığı yok); numara düğmesinin menüsü de aynı listedir', async () => {
+  const madde = (menu: HTMLElement, ad: string | undefined): HTMLButtonElement => within(menu).getByRole('menuitem', { name: ad ?? '' }) as HTMLButtonElement
+
+  it('numara menüsü prototipteki maddeleri taşır (Önizle / Not-Görev yok); yazma maddeleri ve Yazdır "Henüz açık değil" kapalıdır, kopyalama maddeleri açıktır', async () => {
     await ac()
     await screen.findByRole('heading', { name: 'Teklifler' })
-    const adlar = within(await menuAc('TK20260004')).getAllByRole('menuitem').map((b) => (b.textContent ?? '').trim())
-    expect(adlar).not.toContain(T['nm.yazdir'])
-    expect(adlar).not.toContain(T['nm.no-kopyala'])
-    expect(adlar).not.toContain(T['nm.bag-kopyala'])
-    expect(adlar).toContain(T['bl.e-cogalt'])
+    const menu = await menuAc('TK20260004')
+    const adlar = within(menu).getAllByRole('menuitem').map((b) => (b.textContent ?? '').trim())
+    for (const a of ['nm.cogalt', 'nm.yazdir', 'gp.tek', 'nm.no-kopyala', 'nm.bag-kopyala']) expect(adlar, a).toContain(T[a])
+    expect(adlar).not.toContain(T['tk.onizle'])
+    for (const a of ['nm.cogalt', 'nm.yazdir', 'gp.tek']) expect(madde(menu, T[a]).disabled, a).toBe(true)
+    for (const a of ['nm.no-kopyala', 'nm.bag-kopyala']) expect(madde(menu, T[a]).disabled, a).toBe(false)
+  })
+
+  it('Numarayı kopyala panoya numarayı yazar ve "Kopyalandı" iletisi verir', async () => {
+    const yaz = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: yaz } })
+    await ac()
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    fireEvent.click(madde(await menuAc('TK20260004'), T['nm.no-kopyala']))
+    await waitFor(() => expect(yaz).toHaveBeenCalledWith('TK20260004'))
+    expect((await screen.findByText(T['nm.kopyalandi'] ?? '')).closest('[data-kopya-iletisi]')).toBeTruthy()
+  })
+
+  it('Bağlantıyı kopyala yalnız liste sayfasının adresini yazar (kişisel veri yok)', async () => {
+    const yaz = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: yaz } })
+    await ac()
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    fireEvent.click(madde(await menuAc('TK20260004'), T['nm.bag-kopyala']))
+    await waitFor(() => expect(yaz).toHaveBeenCalledTimes(1))
+    const adres = String(yaz.mock.calls[0]?.[0])
+    expect(adres).toMatch(/\/tr\/panel\/teklifler$/)
+    expect(adres).not.toContain('Firma')
+  })
+
+  it('panoya erişim yoksa ya da reddedilirse sessiz kalmaz: kısa durum iletisi çıkar', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error('izin yok')) } })
+    await ac()
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    fireEvent.click(madde(await menuAc('TK20260004'), T['nm.no-kopyala']))
+    expect((await screen.findByText(/Panoya kopyalanamadı/)).closest('[data-kopya-iletisi]')).toBeTruthy()
   })
 })

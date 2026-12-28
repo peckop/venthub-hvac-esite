@@ -26,7 +26,7 @@ import { useIcGenislik } from './ic-genislik'
 import { OnizlemePaneli } from './onizleme-paneli'
 import { teklifPanoKarti } from './pano-kart'
 import { onizlemeAcikMi, onizlemeTercihiAbone, onizlemeTercihiEtkin, onizlemeTercihiOku, onizlemeTercihiYaz } from './onizleme-tercihi'
-import { aramaAlanlari, aramaAlanMetni, aramaMetni, gecikmeYazisi, karYazisi, panoyaKopyala, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
+import { aramaAlanlari, aramaAlanMetni, aramaMetni, gecikmeYazisi, karYazisi, numaraEylemleri, panoyaKopyala, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
 import { TeklifPanosu } from './teklif-panosu'
 
 /**
@@ -606,6 +606,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         bosEylem={suzgecVar ? { ad: M('bl.suzgec-temizle'), onClick: temizle, tur: 'cerceveli' } : undefined}
         // Satıra basınca sağ panel seçimi (panel açıkken); panel kapalıyken hızlı bakış çekmecesi açılır.
         satirEylemleri={(t) => satirEylemleri(t, M, kopyala)}
+        numaraEylemleri={(t) => numaraEylemleri(t, M, kopyala)}
         onSatir={panelAktif ? (t) => setSecilen(t.id) : undefined}
         numaraMenusu
         satirDurumu={(t) => ({ soluk: t.durum === 'kayip' || t.durum === 'suresi_doldu' || t.durum === 'iptal', vurgu: gecikmeYazisi(t, baglam) === null ? undefined : 'gecikti' })}

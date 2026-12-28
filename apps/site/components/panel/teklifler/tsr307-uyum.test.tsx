@@ -140,15 +140,20 @@ describe('K3 sütunlarda taban yok (prototip teklifler-mantik.js ttSut)', () => 
     expect(bul('cari').esnek).toBe(true)
   })
 
+  it('genişlik YALNIZ No sütunundadır (prototip ttSut): Cari esnek, Durum · Tutar · Kâr · Tarih · Sorumlu genişliksiz; kalıp gen(s) kuralı sağ hizalıya --sutun-orta verdiği için Tutar ve Kâr sağ hizalı kalır', () => {
+    for (const id of ['cari', 'durum', 'tutar', 'kar', 'tarih', 'sorumlu']) expect(bul(id).genislik, id).toBeUndefined()
+    expect(sutunlar.filter((s) => s.genislik !== undefined && !s.varsayilanGizli).map((s) => s.id)).toEqual(['no'])
+    expect([bul('tutar').hiza, bul('kar').hiza]).toEqual(['sag', 'sag'])
+  })
+
   it('gizlenme önceliği prototip ttSut ile aynı: Durum 0,8 · Tarih 8 · Kâr 9 · Sorumlu 10 (büyük sayı önce gizlenir: Sorumlu → Kâr → Tarih)', () => {
     expect([bul('durum').oncelik, bul('tarih').oncelik, bul('kar').oncelik, bul('sorumlu').oncelik]).toEqual([0.8, 8, 9, 10])
   })
 
-  it('çizilen tabloda sütun başlığının en az genişliği taban değil genişlik jetonudur (taban yokken kalıp genislik değerine düşer; jeton kalktığında kalıp tahmin kuralı belirler)', () => {
+  it('çizilen tabloda genişliksiz Tutar ve Tarih başlıkları jeton genişliği taşımaz (genişliği kalıp gen(s) kuralı ölçerek verir)', () => {
     listeAc()
     const th = (ad: string): HTMLElement => within(document.querySelector('table') as HTMLElement).getAllByRole('columnheader').find((h) => (h.textContent ?? '').startsWith(ad)) as HTMLElement
-    expect(th(T['pj.t-tutar'] ?? '').style.minWidth).toBe(bul('tutar').genislik)
-    expect(th(T['pj.t-tarih'] ?? '').style.minWidth).toBe(bul('tarih').genislik)
+    for (const ad of [T['pj.t-tutar'] ?? '', T['pj.t-tarih'] ?? '']) expect(th(ad).style.minWidth, ad).not.toMatch(/^var\(--/)
   })
 })
 

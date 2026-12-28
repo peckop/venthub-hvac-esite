@@ -30,6 +30,8 @@ export const SOZLUK_ANAHTARLARI = [
   // Aşama B: "Nerede aransın" alanları, Pano (ekle düğmesi), sağ önizleme (maliyet) ve boş liste başlangıç kartları.
   'lt.a-musteri', 'lt.a-proje', 'lt.a-urun', 'lt.a-durum', 'lt.a-sorumlu', 'lt.a-ptur', 'lt.a-belge-no', 'lt.a-urun-kodu', 'tk.pano-ekle', 'tk.tt-maliyet',
   'nm.yazdir', 'nm.no-kopyala', 'nm.bag-kopyala', 'nm.kopyalandi',
+  // Numara hücresi menüsü adları (prototip belge.js `noMenuOgeler`): satır menüsünün `bl.e-*` adlarından ayrı anahtarlar.
+  'nm.cogalt', 'nm.revize', 'nm.sil', 'gp.tek',
   'bk.teklif-baslik', 'bk.alt', 'bk.k-teklif-yeni', 'bk.k-teklif-yeni-m', 'bk.k-teklif-yeni-d', 'bk.k-talepten', 'bk.k-talepten-m', 'bk.k-talepten-d', 'bk.k-firsattan', 'bk.k-firsattan-m', 'bk.k-firsattan-d',
   ...UI_DURUMLARI.filter((d) => d !== 'is_emrine_dondu').map(durumAnahtari),
 ] as const

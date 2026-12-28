@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { UI_DURUMLARI, type UiDurum } from './durum'
-import { satirMenusu, siradakiAdim } from './menu'
+import { numaraMenusu, satirMenusu, siradakiAdim } from './menu'
 import type { TeklifKaydi } from './okuma'
 
 const T = (durum: UiDurum, ek: Partial<TeklifKaydi> = {}): TeklifKaydi => ({
@@ -98,5 +98,56 @@ describe('satirMenusu (prototip sırası: işler, Çoğalt, Önizle, Not/Görev,
       expect(k, d).toEqual(expect.arrayContaining(d === 'eski_surum' ? ['onizle', 'not_gorev'] : ['cogalt', 'onizle', 'not_gorev']))
       expect(k, d).not.toContain('ac')
     }
+  })
+})
+
+describe('numaraMenusu (prototip belge.js `noMenuOgeler` 1320-1329: Çoğalt, Revize, Yazdır, Gönder, Numarayı kopyala, Bağlantıyı kopyala, Sil)', () => {
+  const numara = (t: TeklifKaydi): string[] => numaraMenusu(t).map((m) => m.id)
+
+  it('HER ekran durumu için elle yazılmış beklenen liste (numaralı kayıt): Çoğalt eski sürümde yok, Revize yalnız durum makinesinde revize eylemi olan durumlarda, Sil yalnız taslakta', () => {
+    const beklenen: Record<UiDurum, string[]> = {
+      talep: ['cogalt', 'yazdir', 'gonder', 'no_kopyala', 'bag_kopyala'],
+      taslak: ['cogalt', 'yazdir', 'gonder', 'no_kopyala', 'bag_kopyala', 'sil'],
+      onay_bekliyor: ['cogalt', 'yazdir', 'gonder', 'no_kopyala', 'bag_kopyala'],
+      gonderildi: ['cogalt', 'revize', 'yazdir', 'gonder', 'no_kopyala', 'bag_kopyala'],
+      kabul: ['cogalt', 'revize', 'yazdir', 'gonder', 'no_kopyala', 'bag_kopyala'],
+      kismi_siparis: ['cogalt', 'revize', 'yazdir', 'gonder', 'no_kopyala', 'bag_kopyala'],
+      is_emrine_dondu: ['cogalt', 'revize', 'yazdir', 'gonder', 'no_kopyala', 'bag_kopyala'],
+      siparise_dondu: ['cogalt', 'revize', 'yazdir', 'gonder', 'no_kopyala', 'bag_kopyala'],
+      suresi_doldu: ['cogalt', 'revize', 'yazdir', 'gonder', 'no_kopyala', 'bag_kopyala'],
+      kayip: ['cogalt', 'yazdir', 'gonder', 'no_kopyala', 'bag_kopyala'],
+      iptal: ['cogalt', 'yazdir', 'gonder', 'no_kopyala', 'bag_kopyala'],
+      eski_surum: ['yazdir', 'gonder', 'no_kopyala', 'bag_kopyala'],
+    }
+    expect(Object.keys(beklenen).sort()).toEqual([...UI_DURUMLARI].sort())
+    for (const durum of UI_DURUMLARI) expect(numara(T(durum)), durum).toEqual(beklenen[durum])
+  })
+
+  it('numarasız kayıtta (taslak) Numarayı kopyala yoktur, Bağlantıyı kopyala vardır', () => {
+    for (const durum of UI_DURUMLARI) {
+      const k = numara(T(durum, { no: null }))
+      expect(k, durum).not.toContain('no_kopyala')
+      expect(k, durum).toContain('bag_kopyala')
+    }
+    expect(numara(T('taslak', { no: null }))).toEqual(['cogalt', 'yazdir', 'gonder', 'bag_kopyala', 'sil'])
+  })
+
+  it('adlar prototipteki sözlük anahtarlarıdır; yalnız Sil tehlikelidir, hiçbir ad "…" ile bitmez', () => {
+    const m = numaraMenusu(T('taslak'))
+    expect(m.map((x) => [x.id, x.anahtarlar.join('/')])).toEqual([
+      ['cogalt', 'nm.cogalt'],
+      ['yazdir', 'nm.yazdir'],
+      ['gonder', 'gp.tek'],
+      ['no_kopyala', 'nm.no-kopyala'],
+      ['bag_kopyala', 'nm.bag-kopyala'],
+      ['sil', 'nm.sil'],
+    ])
+    expect(numaraMenusu(T('gonderildi')).find((x) => x.id === 'revize')?.anahtarlar).toEqual(['nm.revize'])
+    expect(m.filter((x) => x.tehlike).map((x) => x.id)).toEqual(['sil'])
+    expect(m.every((x) => !x.uc)).toBe(true)
+  })
+
+  it('satır menüsü bu işten etkilenmez: satırda Yazdır ve kopyalama maddeleri hiçbir durumda yok', () => {
+    for (const durum of UI_DURUMLARI) expect(kimlikler(T(durum))).not.toContain('yazdir')
   })
 })

@@ -5,7 +5,7 @@ import { Badge } from '@/components/ds/surface/Badge'
 import type { ListeBakisi, ListeEylemi, ListeSutunu } from '@/components/panel/liste'
 import { durumAnahtari, durumSinifi, GECERLILIK_ISLEYEN, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
 import { ISLEM_ANAHTARI, satirIslemleri } from '@/lib/panel/teklifler/eylem'
-import { satirMenusu, siradakiAdim } from '@/lib/panel/teklifler/menu'
+import { numaraMenusu, satirMenusu, siradakiAdim } from '@/lib/panel/teklifler/menu'
 import { doldur } from '@/lib/panel/teklifler/doldur'
 import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, kalemAdi, ortalamaKar, paraToplami, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
@@ -101,8 +101,10 @@ export function aramaAlanMetni(t: TeklifKaydi, alanId: string, M: (a: string) =>
 }
 
 /**
- * Sütunlar prototip sırasıyla (no, cari, durum, tutar, kâr*, sorumlu, tarih; gizliler sonra). HER sütun `genislik` taşır: kalıp tabloyu yalnız bir sütunda genişlik varsa
- * sabit düzene alır, genişliksiz sütun 0 px kalırdı (Tasarım ölçümü #1); hepsinde genişlik varsa artan yer bütün sütunlara oransal dağılır. *Kâr yalnız maliyet yetkisinde.
+ * Sütunlar prototip sırasıyla (no, cari, durum, tutar, kâr*, sorumlu, tarih; gizliler sonra). `genislik` YALNIZ No sütunundadır (prototip `var(--kolon-mini)`); Cari esnektir
+ * (genişlik yok), Durum · Tutar · Kâr · Tarih · Sorumlu hiç genişlik taşımaz (Tasarım kararı, TSR-307: prototipte de yoktur). Kalıp genişliği kendi `gen(s)` kuralıyla verir
+ * (genislik varsa o; yoksa sağ hizalı sütun `--sutun-orta`; yoksa 140) ve sığmayınca yüksek öncelik sayısını önce gizler; bu yüzden Tutar ve Kâr `hiza: 'sag'` kalır.
+ * Varsayılan gizli sütunlar (geçerlilik, revizyon, proje, vergisiz, KDV, teslim, müşteri ref.) bu karara dahil değildir. *Kâr yalnız maliyet yetkisinde.
  */
 export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: TabloBaglami): ListeSutunu<TeklifKaydi>[] {
   const yerel = yerelDil(dil)
@@ -113,7 +115,6 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
           id: 'kar',
           ad: M('tk.tt-kar'),
           hiza: 'sag',
-          genislik: 'var(--sutun-orta)',
           oncelik: 9,
           kartGizle: true,
           siralanir: false,
@@ -148,8 +149,7 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
     {
       id: 'cari',
       ad: M('pj.t-cari'),
-      genislik: 'var(--kolon-kart)',
-      // Prototipte cari esnektir (`esnek: true`), tabanı yoktur; genişlik jetonu yalnız kalıbın sabit düzen kuralı içindir.
+      // Prototipte cari esnektir (`esnek: true`), genişliği ve tabanı yoktur.
       esnek: true,
       metin: (t) => t.musteri,
       // Prototip 145 (`belgeSatir`): alt satır kalem sayısı; proje adı bu dilimde okunmuyor.
@@ -158,7 +158,6 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
     {
       id: 'durum',
       ad: M('pj.t-durum'),
-      genislik: 'var(--sutun-rozet)',
       oncelik: 0.8,
       siralanir: false,
       metin: (t) => M(durumAnahtari(t.durum)),
@@ -177,7 +176,6 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
       id: 'tutar',
       ad: M('pj.t-tutar'),
       hiza: 'sag',
-      genislik: 'var(--sutun-tutar-en)',
       // Tutarı bilinmeyen teklifte düz metin sayı değildir: grup toplamı eksik tutarı sessizce atlayıp yanıltmasın, o grupta toplam yazılmaz.
       metin: (t) => (t.genel === null ? M('pu.henuz-acik-degil') : tutar(t.genel, t.para)),
       siraAnahtar: (t) => t.genel,
@@ -192,7 +190,6 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
     {
       id: 'sorumlu',
       ad: M('pj.t-sorumlu'),
-      genislik: 'var(--sutun-orta)',
       oncelik: 10,
       kartGizle: true,
       siralanir: false,
@@ -204,7 +201,7 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
     },
     // Tarih = belge tarihi (prototip `tarihA: tG(b.tarih)`). Sıralama anahtarı oluşturma zamanıdır: kalıp tek anahtar sıralar ve tam zaman damgası (gün, eşitse saat ve dakika)
     // prototipin `tarih` sonra `olustu` karşılaştırmasıyla (teklifler-mantik.js:62) aynı sırayı verir; ayrı bir "gün" anahtarı eşit günde sıra kararlılığına (dizi sırası) düşerdi.
-    { id: 'tarih', ad: M('pj.t-tarih'), genislik: 'var(--sutun-orta)', oncelik: 8, siralanir: false, metin: (t) => panelTarih(t.olusturma), siraAnahtar: (t) => ms(t.olusturma), hucre: (t) => panelTarih(t.olusturma) },
+    { id: 'tarih', ad: M('pj.t-tarih'), oncelik: 8, siralanir: false, metin: (t) => panelTarih(t.olusturma), siraAnahtar: (t) => ms(t.olusturma), hucre: (t) => panelTarih(t.olusturma) },
     {
       id: 'gecerlilik',
       ad: M('ta.gecerlilik_t'),
@@ -255,6 +252,19 @@ export function satirEylemleri(t: TeklifKaydi, M: (a: string) => string, kopyala
   return satirMenusu(t).map((m) => {
     const ad = `${m.anahtarlar.map(M).join(' / ')}${m.uc ? '…' : ''}`
     // Numarayı / Bağlantıyı kopyala veri YAZMAZ: çalışır (panoya yazma). Kopyalama yolu verilmemişse kapalı kalır.
+    if ((m.id === 'no_kopyala' || m.id === 'bag_kopyala') && kopyala !== undefined) return { ad, onClick: () => kopyala(m.id === 'no_kopyala' ? 'no' : 'bag', t), tehlike: m.tehlike }
+    return { ad, disabled: true, tehlike: m.tehlike }
+  })
+}
+
+/**
+ * Numara hücresi menüsü (prototip belge.js `noMenuOgeler`; kalıbın `numaraEylemleri` yuvası): maddeler ve sırası `numaraMenusu`'ndan (duruma göre), satır ⋯ menüsünden ayrıdır.
+ * Numarayı / Bağlantıyı kopyala ÇALIŞIR (veri yazmaz, panoya yazar); Yazdır, Gönder, Revizyon, Çoğalt ve Sil bu dilimde kapalı çizilir (arka ucu yok). Kopyalama yolu
+ * verilmemişse kopyalama maddeleri de kapalı kalır.
+ */
+export function numaraEylemleri(t: TeklifKaydi, M: (a: string) => string, kopyala?: (tur: 'no' | 'bag', t: TeklifKaydi) => void): ListeEylemi[] {
+  return numaraMenusu(t).map((m) => {
+    const ad = m.anahtarlar.map(M).join(' / ')
     if ((m.id === 'no_kopyala' || m.id === 'bag_kopyala') && kopyala !== undefined) return { ad, onClick: () => kopyala(m.id === 'no_kopyala' ? 'no' : 'bag', t), tehlike: m.tehlike }
     return { ad, disabled: true, tehlike: m.tehlike }
   })

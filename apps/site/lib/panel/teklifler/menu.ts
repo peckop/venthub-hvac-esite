@@ -109,8 +109,8 @@ export function siradakiAdim(durum: UiDurum): MenuMaddesi | null {
  */
 export function satirMenusu(t: TeklifKaydi): readonly MenuMaddesi[] {
   // Prototip satır ⋯ menüsü (teklifler-mantik.js 185-190): durum işleri · Çoğalt (belge.js eylemler0: eski sürümde yok) · Önizle · Not / Görev · riskli işler · Sil.
-  // Yazdır / Numarayı kopyala / Bağlantıyı kopyala satır menüsünde YOKTUR (prototipte bunlar yalnız numara hücresinin ayrı menüsündedir, belge.js `noMenuOgeler`); bu kimlikler
-  // türde kalır: kalıbın numara menüsü (`ilkHucreMenusu`) satır menüsüyle AYNI listeyi çağırır, ayrı liste alamaz; ayrı numara menüsü kalıp tarafında `numaraEylemleri` ister (rapor).
+  // Yazdır / Numarayı kopyala / Bağlantıyı kopyala satır menüsünde YOKTUR (prototipte bunlar yalnız numara hücresinin ayrı menüsündedir, belge.js `noMenuOgeler`):
+  // o menü aşağıdaki `numaraMenusu`'dur (kalıbın `numaraEylemleri` yuvası).
   const maddeler: MenuMaddesi[] = [
     ...(ISLER[t.durum] ?? []).map(al),
     ...(t.durum === 'eski_surum' ? [] : [al('cogalt')]),
@@ -120,4 +120,42 @@ export function satirMenusu(t: TeklifKaydi): readonly MenuMaddesi[] {
   ]
   if (t.no === null && !t.siparisBagli) maddeler.push(al('sil'))
   return maddeler
+}
+
+/**
+ * Numara hücresi menüsünün adları (prototip belge.js `noMenuOgeler` 1320-1329): satır menüsünden AYRI sözlük anahtarlarıdır (Gönder "gp.tek", Revizyon "nm.revize");
+ * ortak kimlikler (`MenuKimlik`) satır menüsüyle paylaşılır, riskli iş sonuna "…" gelmez (prototipte yalnız Sil kırmızıdır).
+ */
+const NUMARA_MADDE: Readonly<Partial<Record<MenuKimlik, Omit<MenuMaddesi, 'id'>>>> = {
+  cogalt: { anahtarlar: ['nm.cogalt'], tehlike: false, uc: false },
+  revize: { anahtarlar: ['nm.revize'], tehlike: false, uc: false },
+  yazdir: { anahtarlar: ['nm.yazdir'], tehlike: false, uc: false },
+  gonder: { anahtarlar: ['gp.tek'], tehlike: false, uc: false },
+  no_kopyala: { anahtarlar: ['nm.no-kopyala'], tehlike: false, uc: false },
+  bag_kopyala: { anahtarlar: ['nm.bag-kopyala'], tehlike: false, uc: false },
+  sil: { anahtarlar: ['nm.sil'], tehlike: true, uc: false },
+}
+
+const numaraMadde = (id: MenuKimlik): MenuMaddesi => {
+  const m = NUMARA_MADDE[id]
+  if (m === undefined) throw new Error(`numara menüsünde tanımsız madde: ${id}`)
+  return { id, ...m }
+}
+
+/**
+ * Numara hücresinin menüsü, sırayla: Çoğalt (eski sürümde yok) · Revizyon (durum makinesinde revize eylemi olan durumlarda: `RISKLI` listesindeki revize, yani gönderildi, kabul, kısmi sipariş,
+ * iş emrine döndü, siparişe döndü, süresi doldu) · Yazdır · Gönder · Numarayı kopyala (numara varsa) · Bağlantıyı kopyala · Sil (prototipte yalnız taslakta).
+ * Satır ⋯ menüsünden ayrıdır ve ona dokunmaz. Yalnız kopyalama maddeleri çalışır (veri yazmaz); gerisi bu dilimde kapalı çizilir (arka ucu yok).
+ */
+export function numaraMenusu(t: TeklifKaydi): readonly MenuMaddesi[] {
+  const kimlikler: MenuKimlik[] = [
+    ...(t.durum === 'eski_surum' ? [] : (['cogalt'] as const)),
+    ...((RISKLI[t.durum] ?? []).includes('revize') ? (['revize'] as const) : []),
+    'yazdir',
+    'gonder',
+    ...(t.no === null || t.no === '' ? [] : (['no_kopyala'] as const)),
+    'bag_kopyala',
+    ...(t.durum === 'taslak' ? (['sil'] as const) : []),
+  ]
+  return kimlikler.map(numaraMadde)
 }

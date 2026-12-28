@@ -310,9 +310,9 @@ describe('yuva 3 sagPanel: sağ önizleme paneli', () => {
     const maddeler = within(await screen.findByRole('menu')).getAllByRole('menuitem')
     expect(maddeler.length).toBeGreaterThan(0)
     expect(maddeler.some((m) => (m.textContent ?? '').trim() === 'Aç')).toBe(false)
-    // Yazan maddeler kapalı; panoya kopyalama maddeleri satır menüsünden kalktığı için (prototip satır menüsünde yok) açık madde kalmaz.
+    // Yazan maddeler kapalı; yalnız panoya kopyalama maddeleri (Numarayı / Bağlantıyı kopyala) açıktır ve paneli ya da çekmeceyi açmaz.
     const acik = maddeler.filter((m) => !((m as HTMLButtonElement).disabled || m.getAttribute('aria-disabled') === 'true')).map((m) => (m.textContent ?? '').trim())
-    expect(acik).toEqual([])
+    expect(acik).toEqual([T['nm.no-kopyala'], T['nm.bag-kopyala']])
     expect(paneller()[0]?.getAttribute('aria-label')).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
   })

@@ -166,12 +166,12 @@ describe('TekliflerGovdesi', () => {
     expect(metin).toContain('1 kalem')
   })
 
-  it('sütun başlıkları prototip sırasıyla (No, Müşteri, Durum, Tutar, Kâr, Sorumlu, Tarih) ve HER birinin genişliği var (sıfır genişlikli sütun yok)', async () => {
+  it('sütun başlıkları prototip sırasıyla (No, Müşteri, Durum, Tutar, Kâr, Sorumlu, Tarih); genişlik jetonu yalnız No başlığında (kalan sütunların genişliğini kalıp ölçerek verir)', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     const basliklar = [...document.querySelectorAll<HTMLElement>('thead th[scope="col"]')]
     expect(basliklar.map((h) => (h.textContent ?? '').replace(/[↑↓]/g, '').trim())).toEqual([T['pj.t-no'], T['pj.t-cari'], T['pj.t-durum'], T['pj.t-tutar'], T['tk.tt-kar'], T['pj.t-sorumlu'], T['pj.t-tarih']])
-    for (const h of basliklar) expect(h.style.minWidth.startsWith('var(--'), h.textContent ?? '').toBe(true)
+    expect(basliklar.filter((h) => h.style.minWidth.startsWith('var(--')).map((h) => (h.textContent ?? '').replace(/[↑↓]/g, '').trim())).toEqual([T['pj.t-no']])
   })
 
   it('Kâr yalnız maliyet yetkisinde: yetkisiz rolde Kâr sütunu BAŞLIĞIYLA, Kâr aralığı bloğu ve ortalama kâr özeti hiç çizilmez; yetkilide Kâr aralığı bloğu vardır', async () => {
@@ -311,7 +311,7 @@ describe('TekliflerGovdesi', () => {
     expect(ogeler.filter((b) => !b.disabled).map(ad)).toEqual([])
   })
 
-  it('numara menüsü: numaraya basınca menü açılır (kalıp tek menü); gönderildi tekliften de prototip maddeleri (Kabul, Kayıp, Süresi doldu, Çoğalt, Önizle, Not / Görev, Revize…, Geri çek…)', async () => {
+  it('numara menüsü: numaraya basınca menü açılır; gönderildi teklifte prototip noMenuOgeler maddeleri (Çoğalt, Revizyon aç, Yazdır / PDF, Gönder…, Numarayı kopyala, Bağlantıyı kopyala), satır menüsünden ayrı', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     const no = [...document.querySelectorAll('tbody button')].find((b) => (b.textContent ?? '').includes('TK20260004'))
@@ -319,9 +319,9 @@ describe('TekliflerGovdesi', () => {
     fireEvent.click(no)
     const menu = await screen.findByRole('menu')
     const ogeler = within(menu).getAllByRole('menuitem') as HTMLButtonElement[]
-    expect(ogeler.map((b) => (b.textContent ?? '').trim())).toEqual([T['bl.e-kabul'], T['bl.e-kayip'], T['bl.e-sure_doldu'], T['bl.e-cogalt'], T['tk.onizle'], `${T['cp.y-not']} / ${T['cp.y-gorev']}`, `${T['bl.e-revize']}…`, `${T['bl.e-geri_cek']}…`])
-    // Kalıp numara menüsünü satır menüsüyle AYNI listeden besler (ayrı numara menüsü kalıp tarafında bekliyor); kopyalama maddeleri satır menüsüyle birlikte kalktı.
-    expect(ogeler.filter((b) => !b.disabled).map((b) => (b.textContent ?? '').trim())).toEqual([])
+    expect(ogeler.map((b) => (b.textContent ?? '').trim())).toEqual([T['nm.cogalt'], T['nm.revize'], T['nm.yazdir'], T['gp.tek'], T['nm.no-kopyala'], T['nm.bag-kopyala']])
+    // Yazan maddeler ve Yazdır kapalı; yalnız panoya kopyalama maddeleri çalışır (veri yazmaz).
+    expect(ogeler.filter((b) => !b.disabled).map((b) => (b.textContent ?? '').trim())).toEqual([T['nm.no-kopyala'], T['nm.bag-kopyala']])
   })
 
   it('tutarı bilinmeyen teklif varsa çubuk yine çizilir: yalnız tutarı bilinenlerden hesaplanır, eksik tutarlı teklif ayrıca "–" sayısıyla yazılır', async () => {
