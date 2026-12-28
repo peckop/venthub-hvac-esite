@@ -89,7 +89,7 @@ describe('iliskileriOku: kapı ve kiracı', () => {
     for (const i of istekler) {
       expect(i.yontem).toBe('GET')
       expect(i.adres.searchParams.get('tenant_id'), i.adres.href).toBe(`eq.${KIRACI}`)
-      expect(i.adres.searchParams.get('order'), i.adres.href).toBe('id.asc')
+      expect(i.adres.searchParams.get('order'), i.adres.href).toBe(i.adres.pathname.endsWith('katalog_model_iliski') ? 'created_at.asc,id.asc' : 'id.asc')
     }
   })
 })
