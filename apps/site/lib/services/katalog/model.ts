@@ -140,6 +140,37 @@ export async function modelGorselleri(supabase: SupabaseClient<Database>, modelI
 }
 
 /**
+ * ÇALIŞMA ANI toplu galeri okuması (ALT-460 madde 5): verilen modellerin yayındaki galeri satırları TEK `in(model_id)` okumasıyla (model başına ayrı okuma yerine),
+ * model kimliğine göre gruplu ve her grup `modelGorselleri` ile AYNI sırada (`sira, id`). Kimliği olmayan ya da galerisi olmayan model haritada yoktur (çağıran `?? []`).
+ * Boş girdi sorgu atmaz. PostgREST 1000'de sessizce keser: okuma 500'lük sayfalarla ve tekil `id` sırasıyla yapılır (`tumModelGorselleri` ile aynı kalıp), kayıp olmaz.
+ * Hata `KatalogOkumaHatasi` (yarım harita dönmez). Çağıran grup boyunu (`GALERI_TOPLU_AZAMI`) aşmamalıdır: URL uzunluğu ve önbellek etiket sayısı sınırı.
+ */
+export async function topluModelGorselleri(supabase: SupabaseClient<Database>, modelIdleri: readonly string[]): Promise<Map<string, KatalogModelGorsel[]>> {
+  const harita = new Map<string, KatalogModelGorsel[]>()
+  const kimlikler = [...new Set(modelIdleri)].sort()
+  if (kimlikler.length === 0) return harita
+  for (let bas = 0; ; bas += FOTOGRAF_SAYFA_BOYUTU) {
+    const sayfa = await listeOku(
+      'katalog_model_gorsel',
+      supabase
+        .from('katalog_model_gorsel')
+        .select(secim(MODEL_GORSEL_KOLONLARI))
+        .in('model_id', kimlikler)
+        .eq('durum', YAYINDA)
+        .order('id')
+        .range(bas, bas + FOTOGRAF_SAYFA_BOYUTU - 1),
+    )
+    for (const gorsel of sayfa) harita.set(gorsel.model_id, [...(harita.get(gorsel.model_id) ?? []), gorsel])
+    if (sayfa.length < FOTOGRAF_SAYFA_BOYUTU) break
+  }
+  for (const [kimlik, satirlar] of harita) harita.set(kimlik, [...satirlar].sort((a, b) => a.sira - b.sira || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)))
+  return harita
+}
+
+/** Toplu galeri okumasının grup boyu (model sayısı): etiket sayısı (model başına iki dil) + geniş etiketler Next'in 128 etiket sınırının altında kalır. */
+export const GALERI_TOPLU_AZAMI = 50
+
+/**
  * DERLEME toplu okuması (ALT-361): yayındaki TÜM galeri satırları, model kimliğine göre gruplu ve her grup `sira, id` sırasıyla (`modelGorselleri` ile
  * aynı sıra). Derlemede model başına ayrı okuma yerine bir kez ve sayfalı okunur (canlıda 16 Aralık: ~450 model, 1126 satır; istek sayısı model
  * sayısıyla ARTMAZ, satır sayısıyla 500'lük sayfa kadar artar). PostgREST 1000'de sessizce keser: sayfa 500 ve `id` sırası (tekil) kayıp

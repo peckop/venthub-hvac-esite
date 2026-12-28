@@ -50,7 +50,8 @@ describe('başlık araması', () => {
 
   it('telefonda görünen geniş kutunun erişilebilir adı ekranda yazan metindir (axe label-content-name-mismatch)', () => {
     render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" mobil genisKutu />)
-    const kutu = screen.getByRole('button', { name: TEMEL.metin['tx.aramaIpucu'] })
+    /* URN-422 (6): telefonda kısa yer tutucu (`ds.arama-ph-kisa`); yoksa uzun metin */
+    const kutu = screen.getByRole('button', { name: TEMEL.metin['ds.arama-ph-kisa'] ?? TEMEL.metin['tx.aramaIpucu'] })
     expect(kutu.getAttribute('aria-label')).toBeNull()
   })
 

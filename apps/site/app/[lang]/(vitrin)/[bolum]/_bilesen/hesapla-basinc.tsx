@@ -27,7 +27,7 @@ export interface HesaplaBasincKartiProps {
   teklifHref: string
 }
 
-const SUTUNLAR = '24px minmax(170px,1.3fr) minmax(150px,1fr) 76px repeat(4,62px) 36px'
+const SUTUNLAR = '24px minmax(170px,1.3fr) minmax(150px,1fr) 76px repeat(3,62px) 84px 36px' /* URN-422 (25): "Giriş/çıkış" sütunu 62'den 84 px, başlık tek satır */
 const BASLIK_HUCRESI: React.CSSProperties = { fontSize: 'var(--size-overline)', fontWeight: 600, letterSpacing: '0.04em', color: 'hsl(var(--text-body))', textAlign: 'right' }
 
 export function HesaplaBasincKarti({ A, dil, Q, fanHref, teklifHref }: HesaplaBasincKartiProps) {

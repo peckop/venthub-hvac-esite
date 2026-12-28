@@ -362,7 +362,8 @@ describe('prototip fV ve bant: şerit seçimi (URN-245)', () => {
   it('ana sayfa bloğunda olmayan büyük serilerin ilk modeli banttadır: Genel ve mahal şeritlerine girmez', async () => {
     sahte.uygulamaBolumleriYukle.mockResolvedValue(BOLUMLER.map((b) => ({ ...b, ana_sayfa: false })))
     render(await AnaSayfa(ozellik('tr')))
-    const genel = [...document.querySelectorAll('[data-serit]')].map((s) => s.textContent).join(' ')
+    // URN-422: ad sonu bölünmez boşlukla bağlanır (U+00A0); görünen metin boşluk türü dışında aynı.
+    const genel = [...document.querySelectorAll('[data-serit]')].map((s) => s.textContent?.replace(/\u00a0/g, ' ')).join(' ')
     expect(genel).not.toMatch(/avens model 1(?![0-9])/)
     expect(genel).toMatch(/avens model 2(?![0-9])/)
     cleanup()
@@ -382,7 +383,7 @@ describe('prototip fV ve bant: şerit seçimi (URN-245)', () => {
     sahte.modelGorselleriYukle.mockResolvedValue([])
     window.history.replaceState(null, '', '/tr?mekan=konut')
     render(await AnaSayfa(ozellik('tr')))
-    const ilkKart = serit('as-m-konut-kanal')?.querySelector('[data-kart]')?.textContent
+    const ilkKart = serit('as-m-konut-kanal')?.querySelector('[data-kart]')?.textContent?.replace(/\u00a0/g, ' ')
     expect(ilkKart).toContain('avens model 3')
     expect(document.querySelector('[data-as="kim"] img')?.getAttribute('src')).toBe('https://medya.venthub.com.tr/avens/AVENS-3.webp')
   })

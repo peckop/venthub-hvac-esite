@@ -1,5 +1,4 @@
 import type { Json } from '@db/database.types'
-import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
 import { ROL_ANAHTARLARI } from '@/lib/teklif/form/veri'
 import { talepReferansi } from './okuma'
 import type { TalepSatiri } from './tipler'
@@ -53,6 +52,8 @@ export interface TalepKaydi {
   redNedeni: string | null
   olusturma: string
   urunler: readonly TalepUrunu[]
+  /** Kampanya (pazarlama) izni verilmiş mi; çekmecede "Var" / "Yok". */
+  izin: boolean
 }
 
 const nesneMi = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -102,6 +103,7 @@ export function talepKaydi(s: TalepSatiri): TalepKaydi {
     redNedeni: s.red_nedeni,
     olusturma: s.created_at,
     urunler: urunKalemleri(s.urunler),
+    izin: s.pazarlama_izni === true,
   }
 }
 
@@ -231,16 +233,3 @@ export const SES_ANAHTARLARI: Record<string, string> = {
 }
 export const KANAL_ANAHTARLARI: Record<string, string> = { eposta: 'tf.kanal-eposta', telefon: 'tf.kanal-tel', whatsapp: 'tf.kanal-wa' }
 export { ROL_ANAHTARLARI }
-
-/** Talepler açılışında seçili durum: "Yeni" (prototip PanelTalepler.dc.html:40 `durum: 'alindi'`). */
-export const VARSAYILAN_DURUM = 'alindi'
-
-/**
- * Liste sorgusuna açılış durum süzgecini TOHUMLAR (STS-128): sorguda durum süzgeci zaten varsa (adres her şeyden önce gelir) sorgu AYNEN döner; yoksa
- * `kod` durumu yazılır. `kod` çağıranın seçtiği öncelik sonucudur (kayıtlı tercih, yoksa `VARSAYILAN_DURUM`). Adres anahtarı kalıbın kendi okuma/yazma işlevlerinden gelir.
- */
-export function durumTohumla(sorgu: string, kod: string): string {
-  const durum = adresiOku(sorgu)
-  if (durum.suzgec.durum !== undefined) return sorgu
-  return adresiYaz(sorgu, { ...durum, suzgec: { ...durum.suzgec, durum: kod } })
-}

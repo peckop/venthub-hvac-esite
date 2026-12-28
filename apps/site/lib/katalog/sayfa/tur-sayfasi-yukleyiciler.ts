@@ -7,6 +7,7 @@ import {
   kategoriSssYukle,
   kategoriYukle,
   markaListesiYukle,
+  modelGalerileriYukle,
   modelGorselleriYukle,
   seriGorselYollariYukle,
   ustAileKimlikleYukle,
@@ -29,6 +30,7 @@ export const TUR_YUKLEYICILERI: TurYukleyicileri = {
   fotografliModeller: () => fotografliModellerYukle(),
   seriGorselYollari: () => seriGorselYollariYukle(),
   modelGorselleri: (id) => modelGorselleriYukle(id),
+  modelGalerileri: (idler) => modelGalerileriYukle(idler),
   aileModelSiralari: async (id) => [...(await aileModelSiralariYukle(id))],
   ustAile: (id) => ustAileKimlikleYukle(id),
   // URN-317: iş süzmesinin `alan:` hedefleri grup sayfasıyla AYNI okumadan gelir.

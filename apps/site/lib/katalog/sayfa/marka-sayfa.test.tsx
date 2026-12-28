@@ -414,7 +414,8 @@ describe('marka sayfası: şartname MRK (URN-202)', () => {
     await markaSayfasiCiz('tr', 'vortice')
     const konut = document.querySelector('#mrk-g-konut')?.parentElement as HTMLElement
     const kartlar = [...konut.querySelectorAll('ul > li')]
-    expect(kartlar.map((k) => k.textContent)).toEqual([expect.stringContaining('Punto →'), expect.stringContaining('Punto Filo')])
+    // URN-422: ad sonu bölünmez boşlukla (U+00A0) bağlanır; görünen metin boşluk türü dışında aynı.
+    expect(kartlar.map((k) => k.textContent?.replace(/\u00a0/g, ' '))).toEqual([expect.stringContaining('Punto →'), expect.stringContaining('Punto Filo')])
     expect(kartlar[0]?.textContent).toContain('47 model')
     expect(kartlar[1]?.textContent).toContain('21 model')
     expect(document.querySelector('#mrk-g-jet-fanlar')?.parentElement?.textContent).toContain('1 model')
