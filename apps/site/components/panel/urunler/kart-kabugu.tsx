@@ -119,7 +119,8 @@ type GenelHata = 'dogrulama' | 'eski' | 'yok' | 'yetkisiz' | 'kayit-yapilamadi' 
 
 /** Yalnız ekran okuyucuya yazılan metin (görünmez, yer kaplamaz). */
 /** Başlık altı açıklama satır yüksekliği (URN-404 F1): prototipte iki satır 40 px = 20 px/satır (14 px yazıda 1,43). */
-const ALT_SATIR = 1.43
+// Tasarım prototip ölçümü (28 Ara): kayıtlı kartta alt yazı satır yüksekliği "normal" (13 px → 15,9; 375'te 14 px), başlıkla aralık 4; yeni üründe 1,55 ve aralık 6.
+const ALT_SATIR = 'normal'
 /** Yeni ürün açıklaması (şablon PanelShell `altAyri` paragrafı, bundle.js:49006): satır yüksekliği 1,55; 13 px × 1,55 = 20,15, iki satır 40,3. */
 const ALT_SATIR_YENI = 1.55
 
@@ -612,7 +613,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
                 </div>
                 {/* Müdür ölçümü (yeni ürün, 1604): açıklama prototipte 436 px genişlikte iki satırdır; 436 = 480 − 40 − 4 (jeton karşılığı yok). */}
                 {/* Yeni ürün (şablon PanelShell alt yazısı: `maxWidth: 68ch`): açıklama kırıntı sütununa girintilenmez, sol kenara yaslı ve iki sütunu birden kaplar. Kayıtlı üründe önceki ölçü kalır. */}
-                <p data-kart-alt="" style={{ gridColumn: yeni ? '1 / -1' : seriKonum === null ? 1 : 2, gridRow: 2, margin: 'var(--bosluk-6) 0 0', maxWidth: yeni ? '68ch' : 'calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))', fontSize: 'var(--size-body-small)', lineHeight: yeni ? ALT_SATIR_YENI : ALT_SATIR, color: 'hsl(var(--text-body))' }}>{p.alt}</p>
+                <p data-kart-alt="" style={{ gridColumn: yeni ? '1 / -1' : seriKonum === null ? 1 : 2, gridRow: 2, margin: `${yeni ? 'var(--bosluk-6)' : 'var(--bosluk-4)'} 0 0`, maxWidth: yeni ? '68ch' : 'calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))', fontSize: 'var(--size-body-small)', lineHeight: yeni ? ALT_SATIR_YENI : ALT_SATIR, color: 'hsl(var(--text-body))' }}>{p.alt}</p>
               </div>
               {komsuEl}
             </>

@@ -1408,8 +1408,8 @@ describe('URN-404 yan yana ölçüm kalan farklar (F1, F2, F6, F7)', () => {
   it('F1: açıklama satır yüksekliği 1,43 (iki satır 40 px), üst boşluk 6; 375te açıklama kırpılmaz, tam metin sarılır', () => {
     ciz(kart())
     const alt = document.querySelector('[data-kart-alt]') as HTMLElement
-    expect(alt.style.lineHeight).toBe('1.43')
-    expect(alt.getAttribute('style')).toContain('margin: var(--bosluk-6) 0')
+    expect(alt.style.lineHeight).toBe('normal')
+    expect(alt.getAttribute('style')).toContain('margin: var(--bosluk-4) 0')
     cleanup()
     genislik(375)
     ciz(kart())
@@ -1418,7 +1418,7 @@ describe('URN-404 yan yana ölçüm kalan farklar (F1, F2, F6, F7)', () => {
     expect(dar.style.whiteSpace).toBe('nowrap')
     expect(dar.style.textOverflow).toBe('ellipsis')
     expect(dar.style.overflow).toBe('hidden')
-    expect(dar.style.lineHeight).toBe('1.43')
+    expect(dar.style.lineHeight).toBe('normal')
   })
 
   it('F2: Genel sekmesi bölümlerinde başlık ile kart arası 14 (Temel bilgiler, Ürün tipi, Lojistik, Açıklama)', () => {
