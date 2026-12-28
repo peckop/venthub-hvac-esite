@@ -19,7 +19,6 @@ export const SUZGEC_URUN = 'urun'
 export const SIRA_URUN = 'urun'
 export const SIRA_ILISKILI = 'iliskili'
 export const SIRA_ILISKI = 'iliski'
-export const VARSAYILAN_SIRA: Sira = { id: SIRA_URUN, yon: 'artan' }
 export const ILISKI_ARAMA_SINIRI = 100
 
 /** Sayfanın `searchParams`'ından sorguyu üretir: yalnız `lk-` parametreleri (ilk değer). Başka parametre istemciye taşınmaz. */
@@ -118,6 +117,16 @@ function karsilastir(a: IliskiSatiri, b: IliskiSatiri, sira: Sira, dil: Dil, tur
   return metin(kaynakAdi(a, dil), kaynakAdi(b, dil)) || metin(a.kaynakKodu, b.kaynakKodu) || a.sira - b.sira || metin(hedefAdi(a, dil), hedefAdi(b, dil)) || kimlikKarsilastir(a.id, b.id)
 }
 
+function kayitSirasi(satirlar: readonly IliskiSatiri[]): IliskiSatiri[] {
+  const kume = new Map<string, IliskiSatiri[]>()
+  for (const s of satirlar) {
+    const k = kume.get(s.kaynakKodu)
+    if (k === undefined) kume.set(s.kaynakKodu, [s])
+    else k.push(s)
+  }
+  return [...kume.values()].flat()
+}
+
 /** Adres durumunu (arama, süzgeçler, sıra, sayfa) bütün satırlara uygular ve istenen sayfayı döndürür. Sayfa toplamı aşarsa son sayfa verilir. */
 export function iliskiSayfasi(satirlar: readonly IliskiSatiri[], durum: ListeDurumu, dil: Dil, turAdi: (t: IliskiTuru) => string, boyut: number = ILISKI_BOYUT): IliskiSayfasi {
   const ara = kucult(durum.arama.trim().slice(0, ILISKI_ARAMA_SINIRI))
@@ -131,8 +140,10 @@ export function iliskiSayfasi(satirlar: readonly IliskiSatiri[], durum: ListeDur
     if (urunGecerli !== null && s.kaynakKodu !== urunGecerli) return false
     return ara === '' || aramaMetni(s, turAdi).includes(ara)
   })
-  const sira: Sira = durum.sira !== null && SIRALAR.includes(durum.sira.id) ? durum.sira : VARSAYILAN_SIRA
-  const sirali = [...suzulen].sort((a, b) => karsilastir(a, b, sira, dil, turAdi))
+  const sira: Sira | null = durum.sira !== null && SIRALAR.includes(durum.sira.id) ? durum.sira : null
+  // Sıra seçilmediyse prototip: kayıt (ekleme) sırası, ad sırası DEĞİL (Tasarım ölçümü 28 Aralık). Okuma kayıtları oluşturma sırasıyla verir; kaynak ürünler ilk göründükleri sırayla
+  // kümelenir (prototip `iliskiler()`: ürün başına ilişki listesi), küme içinde kayıt sırası korunur. Sıralama başlığa basınca gelir.
+  const sirali = sira === null ? kayitSirasi(suzulen) : [...suzulen].sort((a, b) => karsilastir(a, b, sira, dil, turAdi))
 
   const b = Math.max(1, boyut)
   const sonSayfa = Math.max(1, Math.ceil(sirali.length / b))

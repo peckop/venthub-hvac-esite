@@ -104,9 +104,14 @@ describe('urunSecenekleri', () => {
 })
 
 describe('iliskiSayfasi: süzgeç, arama', () => {
-  it('süzgeçsiz: hepsi; varsayılan sıra Ürün artan (ad, sonra sıra/hedef)', () => {
+  it('süzgeçsiz: hepsi; sıra seçilmediyse kayıt sırası (prototip): kaynak ürünler ilk göründükleri sırayla kümelenir, küme içinde okuma sırası korunur', () => {
     const s = iliskiSayfasi(VERI, durum(), 'tr', turAdi)
     expect(s.toplam).toBe(5)
+    expect(s.satirlar.map((x) => x.id)).toEqual(['b:k1:aksesuar', 'b:k2:yedek', 'a:k2:zorunlu', 'a:k1:aksesuar', 'c:a:uyumsuz'])
+  })
+
+  it('Ürün sütun başlığı seçilince ad sırası (ad, sonra sıra/hedef)', () => {
+    const s = iliskiSayfasi(VERI, durum({ sira: { id: 'urun', yon: 'artan' } }), 'tr', turAdi)
     expect(s.satirlar.map((x) => x.id)).toEqual(['a:k1:aksesuar', 'a:k2:zorunlu', 'b:k1:aksesuar', 'b:k2:yedek', 'c:a:uyumsuz'])
   })
 
@@ -122,7 +127,7 @@ describe('iliskiSayfasi: süzgeç, arama', () => {
   })
 
   it('arama: ürün kodu, ürün adı (TR/EN), ilişkili ürün kodu/adı ve ilişki türü adı; büyük-küçük harfe bakmaz', () => {
-    const ara = (q: string): string[] => iliskiSayfasi(VERI, durum({ arama: q }), 'tr', turAdi).satirlar.map((x) => x.id)
+    const ara = (q: string): string[] => iliskiSayfasi(VERI, durum({ arama: q, sira: { id: SIRA_URUN, yon: 'artan' } }), 'tr', turAdi).satirlar.map((x) => x.id)
     expect(ara('k1')).toEqual(['a:k1:aksesuar', 'b:k1:aksesuar'])
     expect(ara('ZORUNLU')).toEqual(['a:k2:zorunlu'])
     expect(ara('product c')).toEqual(['c:a:uyumsuz'])
@@ -150,7 +155,7 @@ describe('iliskiSayfasi: sıralama', () => {
   })
 
   it('adı olmayan ürün koduyla sıralanır (IM-3), aynı ada sahip satırlar sıra numarasıyla ayrılır', () => {
-    const s = iliskiSayfasi([satir('a', 'k1', 'aksesuar', { kaynakAdTr: null, sira: 2 }), satir('a', 'k2', 'aksesuar', { kaynakAdTr: null, sira: 1 })], durum(), 'tr', turAdi)
+    const s = iliskiSayfasi([satir('a', 'k1', 'aksesuar', { kaynakAdTr: null, sira: 2 }), satir('a', 'k2', 'aksesuar', { kaynakAdTr: null, sira: 1 })], durum({ sira: { id: SIRA_URUN, yon: 'artan' } }), 'tr', turAdi)
     expect(s.satirlar.map((x) => x.hedefKodu)).toEqual(['K2', 'K1'])
   })
 })
