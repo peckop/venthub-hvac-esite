@@ -569,6 +569,8 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         ad="teklifler"
         // Prototip Teklifler (TSR-307): araç satırı → tablo 8, Grupla · Önizleme görünüm anahtarından hemen sonra, Sütunlar yalnız Tablo'da, telefonda arama kabı tam genişlik.
         aracAraligi="siki"
+        // Prototip Teklifler 1366'da "Sığmayan sütun gizlendi" notunu yazmaz (28,7 px kaydırıcıyı kısaltıyordu).
+        gizlenenNotu={false}
         aracSagYeri="gorunumden-sonra"
         sutunYalnizTabloda
         telefonAraSarar
