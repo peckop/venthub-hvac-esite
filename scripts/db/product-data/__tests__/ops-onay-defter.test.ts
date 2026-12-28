@@ -532,6 +532,58 @@ describe('ARC-463 · sesli asistanın ("Claude (voice):") kendi cümlesi geri al
     kur([satirDefter({ rol: 'OPS', soz: '803 evet' })], [insan('başka bir konu')])
     expect(sor().izin).toBe(false)
   })
+  // ARC-420 kalan düşük bulgu: etiket sözcükleri (belirsiz, voice) numarasız durdurma sözünü emir olmaktan çıkarıyordu (OPS dışı pencere defter yolu).
+  it.each([
+    ['tek sözcük hayır (belirsiz döküm)', 'Belirsiz (voice): hayır'],
+    ['dur, kullanıcı etiketli', 'User (voice): dur'],
+    ['iptal et, belirsiz etiketli', 'Belirsiz (voice): iptal et'],
+  ])('SIKILASTIRMA (OPS dışı pencere): %s → onay düşer', (_ad, soz) => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it('UÇTAN UCA: söz defteri yazıcısının ürettiği kayıt (asistan satırı + boş satırsız "803 yazma") onayı düşürür', async () => {
+    const yazici = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(KLASOR, '..', '..', 'board', 'recep-sozu-defteri.cjs')).href)) as { default: { siniflandir: (p: string) => { soz: string } } }
+    const kayit = yazici.default.siniflandir('Claude (voice): bir şey söyleyeyim\n803 yazma')
+    expect(kayit.soz).toContain('803 yazma')
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: kayit.soz })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it('FAIL-CLOSED: kırpılmış ve belirsiz/karışık işaretli defter kaydı olası geri alma sayılır (kırpmada kaybolmuş olabilir)', () => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'Belirsiz (voice): ' + 'y'.repeat(100), belirsiz: true, kirpildi: true })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'Belirsiz (voice): ' + 'y'.repeat(100), belirsiz: true })], [insan('803 evet')])
+    expect(sor().izin).toBe(true) // kırpılmamışsa söz görünür; numara ve durdurma sözü yok: düşmez
+  })
+  it.each([
+    ['karisik bayrağı', { karisik: true }],
+    ['belirsiz bayrağı', { belirsiz: true }],
+    ['bayraksız düz klavye metni (OPS dışı pencere)', {}],
+  ])('FAIL-CLOSED: kırpılmış kayıt (%s) olası geri alma sayılır; 4000+ karakter metin sonunda "803 yazma"', (_ad, bayrak) => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'y'.repeat(100), kirpildi: true, ...bayrak })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it.each([
+    ['karisik', { karisik: true }],
+    ['belirsiz', { belirsiz: true }],
+  ])('FAIL-CLOSED (OPS penceresi satırı da): kırpılmış + %s bayrağı onayı düşürür', (_ad, bayrak) => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'OPS', pencere: 'OPS', no: null, cevap: null, soz: 'y'.repeat(100), kirpildi: true, ...bayrak })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it('SINIR: kırpılmış kayıt OPS penceresindense (söz transkriptten okunur) bayraksızsa onayı düşürmez', () => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'OPS', pencere: 'OPS', no: null, cevap: null, soz: 'y'.repeat(100), kirpildi: true })], [insan('803 evet')])
+    expect(sor().izin).toBe(true)
+  })
+  it.each([
+    ['User etiketli tek sözcük hayır', 'User (voice): hayır'],
+    ['Claude etiketli tek sözcük hayır', 'Claude (voice): hayır'],
+  ])('SIKILASTIRMA (etiket alternatifleri): %s → onay düşer (OPS dışı pencere)', (_ad, soz) => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it('SINIR: etiketli ama durdurma sözü olmayan döküm onayı düşürmez (OPS dışı pencere)', () => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'Belirsiz (voice): bugün hava güzel' })], [insan('803 evet')])
+    expect(sor().izin).toBe(true)
+  })
   it('SINIR: OPS dışı pencere satırında asistan sözünden sonra klavye metni (etiketsiz) gizlenmez: numaralı ve numarasız', () => {
     kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'User (voice): selam\nClaude (voice): anladım\n803 hakkında bir sorum var' })], [insan('803 evet')])
     expect(sor().izin).toBe(false)
