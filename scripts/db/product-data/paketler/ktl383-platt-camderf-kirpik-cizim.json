@@ -1,5 +1,6 @@
 {
  "paket": "ktl383-platt-camderf-kirpik-cizim",
+ "onay_no": "975",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
  "aciklama": "KTL-383: ölçü çizimi görsel kırpığı düzeltmesi. Vort Platt (ØI), CA MD E RF (B) çizimlerinin sol kenarı, SEAT JET 20 ve JET 25 (H) çizimlerinin sağ kenarı sitedeki görselde kırpılmıştı; harfler üretici sayfasında çizimin içinde yazılı olduğu halde \"çizimde yok\" görünüyordu. Dört çizim geniş kırpmayla yeniden çıkarıldı, harf yerleri yeni çerçeveye göre yazıldı; Platt için 12 harfin hepsi, CA MD E RF için B iki tipte, JET 20 ve JET 25 için H eklendi, öteki yerler aynı noktaları gösterir. Ölçü değerleri ve harf listesi değişmez. Canlı kolon beklenen_eski ile birebir aynı değilse hiçbir şey yazılmaz.",
  "kaynak_dosyalar": [
