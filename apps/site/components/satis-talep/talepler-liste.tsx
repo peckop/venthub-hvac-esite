@@ -214,6 +214,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       ad="talepler"
       aracAraligi="dar"
       durumKabukta
+      durumGorunumu="yazi"
       sutunSagda
       // Prototip (PanelTalepler.dc.html `L` + liste-kalip.js `uy`): yalnız Durum sayıları sabittir; Kaynak ve Tür sayıları Durum süzgecini izler,
       // durum seçimi kayıt bırakmazsa o bloklarda yalnız "Hepsi" kalır ve blok çizilmez (İndir kalır).
