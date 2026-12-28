@@ -52,7 +52,6 @@ export function KullanicilarGovdesi({ supabase, lang, suzgec, eylemler, taban = 
     // Başlık prototipin kabuk başlığı "Kullanıcılar ve roller"; sağ üstte turuncu ana düğme "Kullanıcı davet et" (Talepler'deki "Talep ekle" gibi: davet yazma yolu yok, basılınca
     // "Henüz açık değil" der, hiçbir şey yazmaz). Kırıntı ve telefon geri oku: ortak liste kalıbı `kirinti` yuvası (ALT-476).
     <ListeSayfasi
-      depoKapsami={null}
       durumSonda
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={metin['pn.kullanicilar-roller']}

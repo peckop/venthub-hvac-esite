@@ -29,7 +29,6 @@ export function OrtakListelerGovdesi({ supabase, lang, arama, kim, taban = PANEL
   return (
     // Ortak liste sayfası kalıbı (ALT-476): masaüstünde "Ana sayfa /" kırıntısı başlıkla aynı satırda, telefonda lacivert uygulama çubuğu (prototip `desen="detay"`: ‹ geri, başlık).
     <ListeSayfasi
-      depoKapsami={null}
       telefonUst="uygulama"
       baslikBoyu="kucuk"
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}`, digerAd: metin['pn.diger-islemler'] }}

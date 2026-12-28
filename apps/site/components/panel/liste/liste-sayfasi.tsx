@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { type CSSProperties, type ReactNode, useMemo, useState } from 'react'
+import { type CSSProperties, type ReactNode, useContext, useMemo, useState } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
@@ -54,10 +54,11 @@ export interface ListeSayfasiProps {
    */
   baslikBoyu?: 'sayfa' | 'kucuk'
   /**
-   * Liste tercihlerinin tarayıcı deposu kapsamı (`depoKapsami({ kullaniciId, kiraciId })`, `ds/listing/DepoKapsami.ts`): sunucunun doğrulanmış oturumundan gelen kullanıcı ve kiracı kimliği.
-   * ZORUNLU: ekran kapsamı bilinçli verir (kapsam bağlanmamış ekran `null` geçer, böylece unutulan kapsam derleme hatası olur). `null` (kimlik eksik ya da henüz bağlanmamış) iken kayıt kimliği listesi hiç saklanmaz ve yalnız kimliksiz görünüş tercihleri eski anahtarlarında kalır; arama metni hiçbir koşulda saklanmaz.
+   * Liste tercihlerinin tarayıcı deposu kapsamı (`depoKapsami({ kullaniciId, kiraciId })`, `ds/listing/depo-kapsami-saf.ts`): sunucunun doğrulanmış oturumundan gelen kullanıcı ve kiracı kimliği.
+   * Üretim ekranları bu prop'u VERMEZ: panel düzeni kapsamı sunucuda kurar (`lib/panel/liste/depo-kapsami-sunucu.ts`) ve `DepoKapsamiSaglayici` ile taşır; verilmeyen prop (undefined) o üst kapsamı devralır (ALT-478).
+   * Açıkça verilen değer üst kapsamı ezer; `null` bilinçli "kapsamsız"dır (kimlik eksik): kayıt kimliği listesi hiç saklanmaz, yalnız kimliksiz görünüş tercihleri eski anahtarlarında kalır; arama metni hiçbir koşulda saklanmaz.
    */
-  depoKapsami: string | null
+  depoKapsami?: string | null
   /** Sayfa gövdesi: süzgeç satırı ve liste (çağıranın Suspense sınırı burada olur, başlık hemen gelir). */
   children: ReactNode
 }
@@ -87,6 +88,7 @@ const KUCUK_BASLIK_SATIRI = 1.2
 
 export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, ozetBaslik, durumSonda = false, kirinti, telefonUst = 'geri', telefonBaslikAraligi = 'normal', baslikBoyu, depoKapsami, children }: ListeSayfasiProps) {
   const dar = useDarEkran()
+  const ustKapsam = useContext(DepoKapsamiBaglam)
   const uygulamaCubugu = dar && telefonUst === 'uygulama'
   const telefonDar = dar && telefonBaslikAraligi === 'dar'
   const kucukBaslik = !dar && (baslikBoyu ?? (telefonUst === 'uygulama' ? 'kucuk' : 'sayfa')) === 'kucuk'
@@ -102,7 +104,7 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, oze
   // Ölçüm (TSR-263, 26 Aralık; prototip PanelUrunler): başlık satırı y96 40 yüksek, taban hizalı; solda "Ana sayfa /" (başlıkla aynı yazı) + H1, sağda eylemler (alt boşluk 4).
   // Telefonda 44x44 ‹ geri oku (x6) ve H1 (x54, 24/700) tek satır. Yan boşluk masaüstünde 24, telefonda 16.
   return (
-    <DepoKapsamiBaglam.Provider value={depoKapsami ?? null}>
+    <DepoKapsamiBaglam.Provider value={depoKapsami === undefined ? ustKapsam : depoKapsami}>
     <ListeDurumYuvasiBaglam.Provider value={yuva}>
     <main id="icerik" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1 /* kısa içerikte alt durum şeridi pencere dibine oturur */, gap: kucukBaslik ? 'var(--bosluk-12)' : 'var(--bosluk-16)', padding: dar ? '0 var(--bosluk-16) var(--bosluk-40)' : '0 var(--bosluk-24) var(--bosluk-40)' }}>
       {uygulamaCubugu ? (

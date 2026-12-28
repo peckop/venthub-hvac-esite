@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import { notFound } from 'next/navigation'
+import { DepoKapsamiSaglayici } from '@/components/ds/listing/DepoKapsamiSaglayici'
 import { PanelGezinmeKabugu } from '@/components/panel/panel-gezinme-kabugu'
 import { kabukMetniDilden, modulMetniDilden } from '@/components/kabuk/dilden-metin'
 import { panelSimgeleri } from '@/components/kabuk/panel-simge'
 import { dilMi, dilParams } from '@/lib/dil'
 import { panelKullanicisi } from '@/lib/panel/kullanici'
+import { panelDepoKapsami } from '@/lib/panel/liste/depo-kapsami-sunucu'
 import { panelModulleri } from '@/lib/panel/menu'
 import { panelYardimiGetir } from '@/lib/panel/yardim/eylem'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
@@ -29,7 +31,10 @@ export default async function PanelDuzeni({
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   // Avatar ve hesap menüsü (Firma bilgileri, Siteyi gör, Çıkış) kullanıcı harfi verilince çizilir; oturum çözülemezse çizilmez.
-  const kullanici = await panelKullanicisi(await supabaseSunucuIstemcisi())
+  const supabase = await supabaseSunucuIstemcisi()
+  const kullanici = await panelKullanicisi(supabase)
+  // Liste tercihleri tarayıcı deposu kapsamı (ALT-478): doğrulanmış oturumdaki kullanıcı + kiracı kimliği; eksikse null (kayıt kimliği listesi yazılmaz).
+  const depoKapsami = await panelDepoKapsami(supabase)
   return (
     <PanelGezinmeKabugu
       metin={kabukMetniDilden(lang)}
@@ -44,7 +49,7 @@ export default async function PanelDuzeni({
         yardimGetir: panelYardimiGetir,
       }}
     >
-      {children}
+      <DepoKapsamiSaglayici kapsam={depoKapsami}>{children}</DepoKapsamiSaglayici>
     </PanelGezinmeKabugu>
   )
 }
