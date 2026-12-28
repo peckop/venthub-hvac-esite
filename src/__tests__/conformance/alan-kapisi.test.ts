@@ -77,6 +77,9 @@ describe('INV-ALAN-1 · gerçek ARAÇ kartı ve ritüel kablolaması', () => {
     const k = a.kartOkuyucu(KOK)
     expect(a.alanKontrol('arac/is', ['scripts/board/board.cjs', '.claude/hooks/x.cjs', 'docs/audits/arac-envanteri-2026-09-07.md'], k).durum).toBe('temiz')
     expect(a.alanKontrol('arac/is', ['src/app/page.tsx'], k).durum).toBe('uyari')
+    // OPS emriyle (28 Aralık) kart satırına yazılan onay kapısı dosyası artık alan içi; komşu dosya hâlâ dışarıda
+    expect(a.alanKontrol('arac/is', ['scripts/db/product-data/_ops-onay.mjs'], k).durum).toBe('temiz')
+    expect(a.alanKontrol('arac/is', ['scripts/db/product-data/baska.mjs'], k).durum).toBe('uyari')
   })
   it('KABLOLAMA: merge-ritueli.cjs alan kapısını çağırır ve satırı kırmızı sayısına KATMAZ (kaynak okuması)', () => {
     const kaynak = fs.readFileSync(path.join(KOK, 'scripts', 'hijyen', 'merge-ritueli.cjs'), 'utf8')

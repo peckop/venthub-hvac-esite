@@ -8,6 +8,10 @@
  * Sınır (adıyla): Dosyalar satırı serbest metindir. Yalnız yol-benzeri parçalar (içinde `/` ya da `*` olan) desen sayılır; parantez
  * içindeki ad desenleri ("arac-envanteri*") test dosyası adı sayılır ve `__tests__`/`.test.` dosyaları HİÇ denetlenmez (testler sahibinin
  * dosyasıyla birlikte gelir). Satırda hiç yol deseni yoksa kapı SESSİZ kalır (denetlenecek bir şey yok).
+ * Bilinen sınırlar (denetçi hükmü, 28 Aralık): (1) test dosyaları HİÇ denetlenmez (başka rolün test dosyasına dokunmak sessiz kalır);
+ * (2) parantez DIŞINDaki kısıt sözcükleri ("yalnız kapı ve test altyapısı için") okunmaz, desen tam sahiplik sayılır (apps/site/e2e/**);
+ * (3) yalnız `<rol>/...` dalları denetlenir (`claude/...` önekli dallar kapı dışı); (4) ritüel bağlantısı kaynak metin okumasıyla sınanır, gerçek ritüel koşusuyla değil;
+ * (5) ritüelde yalnız origin/master ile birebir ise çalışır: bu modül master'a inene kadar uyarı üretmez.
  * Çıktı yalnız uyarıdır; birleştirmeyi hiçbir koşulda durdurmaz. Cetvel: docs/roller/<ROL>.md, docs/roller/ARAC-kurallar.md.
  */
 const fs = require('fs')
