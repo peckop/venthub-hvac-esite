@@ -106,11 +106,11 @@ export function IliskiListe(p: IliskiListeProps) {
       durumMetni={p.durumMetni}
       // Süzgeç rayı masaüstünde HER ZAMAN çizilir (prototip PanelUrunIliski; tablo x205): süzgeç blokları, sonra Görünüm (Liste · Özet tablo), Grupla (Ürün · İlişki) ve İndir (URN-413 ÜI-10, ölçüm 27 Aralık).
       // Sunucu kipinde bütün kayıtlar bellekte olmadığından Özet tablo ve gruplama devre dışı "Henüz açık değil" gelir; dışa aktarma yuvası yok (iz yazan sunucu eylemi yok): Excel de devre dışı kalır.
-      // Araç → tablo aralığı 16 (prototip içerik aralığı --bosluk-16; ÜI-11) ve alt durum satırı kabuğun durum çubuğunda, sağda (ÜI-13, `durumKabukta`: kabuk yoksa şerit listede kalır).
+      // Araç → tablo aralığı 16 (prototip içerik aralığı --bosluk-16; ÜI-11) ve alt durum satırı şeridin SAĞ kenarında (ÜI-13; prototip PanelShell `durum`: x1491 @1604, sol yazı yok). Panel gezinme kabuğu durum çubuğu vermediği için şerit listede çizilir ve `durumSagda` ile sağa yaslanır (`durumKabukta` verilseydi kabuğun SOL özet yuvasına yazılırdı).
       ray={{ henuzAcik: M('pu.henuz-acik-degil'), grupAdaylari: [{ id: SUZGEC_URUN, ad: M('pi.c-urun') }, { id: SUZGEC_ILISKI, ad: M('pk.il-tur') }] }}
       suzgecHepsiSayili
       aracAraligi="dar"
-      durumKabukta
+      durumSagda
       // Telefonda kayıt sayısı alt yazının altında solda (prototip PanelShell `durum`).
       durumYeri="baslik"
       kapat={{ disaAktar: 'Sunucu kipinde dosya yalnız iz yazan dışa aktarma yuvasından verilir (ALT-476); bu ekranda yuva yok', gorunum: 'Prototipte (PanelUrunIliski.dc.html) Tablo/Kart anahtarı yok' }}

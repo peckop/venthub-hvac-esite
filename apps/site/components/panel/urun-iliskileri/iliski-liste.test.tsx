@@ -134,13 +134,12 @@ describe('IliskiListe', () => {
     expect(screen.getAllByRole('columnheader').filter((h) => /[↑↓]/.test(h.textContent ?? ''))).toHaveLength(1)
   })
 
-  it('ÜI-13: alt durum satırı kabuğun durum çubuğuna yazılır (liste kendi şeridini çizmez); kabuk yoksa şerit listede kalır', () => {
+  it('ÜI-13: alt durum satırı listenin şeridinde ve SAĞ kenarda (prototip PanelShell durum: x1491 @1604); kabuğun sol özet yuvasına yazılmaz', () => {
     ac({ durumMetni: '3 ilişki · 2 ürün', kabukYaz: yazDurum })
-    expect(yazDurum).toHaveBeenCalledWith('3 ilişki · 2 ürün')
-    expect(document.querySelector('[data-liste-durum]')).toBeNull()
-    cleanup()
-    ac({ durumMetni: '3 ilişki · 2 ürün' })
-    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('3 ilişki · 2 ürün')
+    expect(yazDurum).not.toHaveBeenCalledWith('3 ilişki · 2 ürün')
+    const serit = document.querySelector('[data-liste-durum]') as HTMLElement
+    expect(serit.textContent).toBe('3 ilişki · 2 ürün')
+    expect(serit.style.justifyContent).toBe('flex-end')
   })
 
   it('UI-3: veri yoksa süzgeç bloğu çizilmez (ne İlişki ne Ürün)', () => {
