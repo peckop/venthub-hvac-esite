@@ -247,6 +247,16 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   // Telefonda ve tablo dışı gövdelerde (tabloYerine, govdeYerine, ozetGovdesi) 'ust-arac' kalır.
   const ekSol = dar ? undefined : p.ekGorunumSolPanel // TSR-304c yuva 7: ek görünümün (Pano, Takvim) solundaki süzgeç sütunu
   const yanda = p.panelYerlesimi === 'rail-yanda' && !dar && p.tabloYerine === undefined && !(ekGorunum !== null && p.govdeYerine !== undefined) && p.ozetGovdesi === undefined
+  // TSR-307 (Kullanıcılar 375, ölçüm +20): telefonda arama, görünüm, süzgeç, sütun, sayı ve temizle yoksa araç satırı içi boş kalır; yine de kökün 20'lik aralığını alır. Çizilmez.
+  const aracBos =
+    dar &&
+    kapat.arama !== undefined &&
+    kapat.gorunum !== undefined &&
+    (p.aracSuzgecleri === undefined || p.aracSuzgecleri.length === 0) &&
+    p.aracOnu === undefined &&
+    (p.ozetGovdesi !== undefined || p.sutunKartta === true) &&
+    p.temizleAd === undefined &&
+    (p.altDurum === false || p.telefonSayi === 'yok' || durumBasligi)
   const aracSatiri = (
       <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)', marginBottom: yanda ? undefined : p.aracAraligi === 'dar' ? 'calc(-1 * var(--bosluk-4))' : undefined /* TSR-304: araç satırı → tablo 16 (Talepler), varsayılan 20 */ }}>
         {p.aracOnu === undefined ? null : <div style={{ flex: 'none' }}>{p.aracOnu}</div>}
@@ -292,7 +302,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       {bildirim === null ? null : <p role="alert">{bildirim}</p>}
       {/* Üst satır (prototip): [aracOnu: Seri · Model] [arama + süzgeçler + Sütunlar] [Süzgeçleri temizle] [Tablo · Kart], hepsi TEK satır; sığmazsa alta sarar.
           Kayıt sayısı araç çubuğunda değil alttaki yapışkan durum şeridindedir (`sayiMetin` verilmez). */}
-      {yanda ? null : aracSatiri}
+      {yanda || aracBos ? null : aracSatiri}
       {p.tabloYerine !== undefined ? (
         p.tabloYerine
       ) : ekGorunum !== null && p.govdeYerine !== undefined ? (
