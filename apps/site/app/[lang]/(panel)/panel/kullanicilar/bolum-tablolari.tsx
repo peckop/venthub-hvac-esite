@@ -55,7 +55,7 @@ export function RollerTablosu({ satirlar, baslik, etiket, eylemAdlari, henuzAcik
   const tablo: DataTableSatir[] = satirlar.map((s) => ({
     id: s.id,
     // Prototip: rol adı düğmedir (en az 44 px hedef); rolü açan yazma yolu yok, basınca "Henüz açık değil" der.
-    hucreler: { rol: { baglanti: { ad: s.ad, onClick: () => setIleti(henuzAcik), vurgu: 'duz' } }, tur: { rozetler: [{ ad: s.tur, sinif: s.sistem ? 'soluk' : 'nesnel' }] }, kapsam: s.kapsamAlt === undefined ? s.kapsam : { ana: s.kapsam, alt: s.kapsamAlt }, n: s.n },
+    hucreler: { rol: { baglanti: { ad: s.ad, onClick: () => setIleti(henuzAcik), vurgu: 'duz' } }, tur: { rozetler: [{ ad: s.tur, sinif: s.sistem ? 'soluk' : 'nesnel' }] }, kapsam: { ana: s.kapsam, alt: s.kapsamAlt }, n: s.n },
   }))
   const eylemler = (id: string) => {
     const s = satirlar.find((x) => x.id === id)

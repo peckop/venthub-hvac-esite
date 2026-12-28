@@ -255,6 +255,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
         sutunSagda
         sutunTelefonda
         durumKabukta
+        durumSagda
         gorunumKaydet={false}
         suzgecBlokDuzeni={rayDuzeni}
         kapat={{
