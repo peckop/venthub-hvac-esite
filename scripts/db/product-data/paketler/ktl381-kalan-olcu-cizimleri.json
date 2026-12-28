@@ -1,5 +1,6 @@
 {
  "paket": "ktl381-kalan-olcu-cizimleri",
+ "onay_no": "977",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
  "aciklama": "KTL-381: kaynakta olup sitede hiçbir modele bağlı olmayan ölçü çizimleri eklenir ve kenarda kesik görseller düzeltilir. Her çizim kaynak sayfasından çıkarılır, harf yerleri görselden ölçülür ve halkayla kontrol edilir; modeller kaynak sayfadaki tablo model kodlarına göre bağlanır. Ölçü değerleri ve harf listeleri değişmez. Canlı kolon beklenen_eski ile birebir aynı değilse hiçbir şey yazılmaz.",
  "kaynak_dosyalar": [
