@@ -642,6 +642,13 @@ gösterir):
 - **Karar kaydı (OPS, 28 Aralık 2026):** kalıcı önbellek birimi REDDEDİLDİ (yeniden başlatmada `revalidateTag` durumu bellekte, 24 saate kadar bayat veri tazelik sözünü bozar); model sayfalarını derlemede üretmek REDDEDİLDİ (günde 150 MB sınırın içinde, derleme uzamaya değmez).
 - **Kapı:** `model.test.ts` (`topluModelGorselleri`: tek okuma, `modelGorselleri` ile aynı sonuç, 1000 satır sınırı), `yukleyici.tazeleme.test.ts` (tek modelli parça etiketleri, 120 model = 3 parça, bir olay bir parçayı düşürür), `galeri-oku.test.ts`, `guvenlik.test.ts` (from() zincir sayısı 60).
 
+### 5.8 Çalışma anında bir türün serilerinin modelleri TOPLU okunur (ALT-460 madde 5 ikinci PR, 28 Aralık 2026)
+
+- **Kural:** ürün türü sayfası her seri için ayrı `aileModelleriYukle` + `aileModelSiralariYukle` okumaz; `seriModelleriTopluYukle(aileIdleri)` serilerin modellerini ve `sira` değerlerini tek `in(aile_id)` okumasıyla (`topluAileModelleri`, sayfalı, 500'lük aralık, `sku, id` sırası) alır. Sayfa kodu `TurYukleyicileri.seriModelleriToplu` tanımlıysa onu kullanır (tanımsızsa eski seri başına yol: testlerin sahteleri). Tek serinin okuması (seri sayfası, kasa, ana sayfa, karşılaştır) `aileModelleriYukle` kalır.
+- **Neden:** §5.7'nin aynı soğuk sayfa yolu: tür sayfası seri sayısının İKİ KATI okuma (`katalog_model` model listesi + sıra) atıyordu; kaynak ölçümü §5.7'dedir. Sayfa çıktısı değişmez: her serinin model listesi ve sıra haritası tek tek okumayla BİREBİR aynıdır (kapı: `model.test.ts`).
+- **Tazelik AYNEN:** parça girdisi `aileModelleriYukle` ile AYNI `liste(urun)` etiketini (iki dil) taşır; bir model olayı parçayı düşürür, 24 saat emniyeti geçerlidir (kapı: `yukleyici.tazeleme.test.ts`). Parça en çok 50 seri (`SERI_TOPLU_AZAMI`); parça kimliği sıralı seri kimlik kümesidir.
+- **Kapı:** `model.test.ts` (`topluAileModelleri`), `yukleyici.tazeleme.test.ts` (parça etiketi ve olayı), `yukleyici.test.ts` (sarmal sayımı), `guvenlik.test.ts` (from() zincir sayısı 61), `index.test.ts`.
+
 ---
 
 > v1.0 · 2026-08-15 · Bu cetvelin doğuş sebebi ölçülmüş bir olaydır, teorik bir tercih değil:
