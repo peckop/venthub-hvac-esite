@@ -122,7 +122,9 @@ function siniflandir(prompt) {
   // Recep metni gibi gelir ve no/cevap taşıyan karar satırı olarak yazılıyordu. Asistanın sözü Recep'in sözü DEĞİLDİR.
   // ARC-420 madde 4 (ARC-463 denetçi bulgusu): dökümde asistan satırından SONRA `User (voice):` konuşması varsa o Recep'in sözüdür ve
   // yazılır (geri alma kaybolmasın); asistan satırları çıkarılır, etiketler kalır (sesli işareti ledger'da görünür kalsın).
-  if (/^claude\s*\(voice\)\s*:/i.test(m)) {
+  // ARC-420 (otomatik tarama bulgusu): asistan bölümü dökümün BAŞINDA olmasa da (kullanıcıyla başlayan karışık döküm) atılır; yalnız `User (voice):`
+  // bölümleri karar taşır. Asistan etiketi hiç yoksa (yalnız User ya da etiketsiz) metin eskisi gibi kalır.
+  if (/^claude\s*\(voice\)\s*:/i.test(m) || /(?:^|[\s])claude\s*\(\s*voice\s*\)\s*:/i.test(m)) {
     const u = kullaniciSesliKismi(m)
     return u === null ? { recep: false, soz: '', sebep: 'ajan-sesli' } : { recep: true, soz: u.soz, belirsiz: u.belirsiz, karisik: true, sebep: 'recep' }
   }
@@ -206,7 +208,8 @@ const SIR_KALIPLARI = [
   /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s:@/]+:[^\s@/]+@\S+/gi,
 ]
 /** `parola: xyz`, `token=abc`: ANAHTAR kalır, DEĞER maskelenir. */
-const ANAHTAR_DEGER = /\b(password|passwd|parola|sifre|şifre|secret|token|api[_-]?key|anahtar)\b(\s*[:=]\s*)(\S+)/gi
+// ARC-420: \b yalnız ASCII sınırı bilir ("şifre" Türkçe harfle başlar, "abcşifre" yanlış maskelenirdi): Unicode harf/rakam sınırı.
+const ANAHTAR_DEGER = /(?<![\p{L}\p{N}_])(password|passwd|parola|sifre|ş[iİıI]fre|secret|token|api[_-]?key|anahtar)(?![\p{L}\p{N}_])(\s*[:=]\s*)(\S+)/giu
 /** Uzun, boşluksuz, karışık harf-rakam diziler (anahtar/özet görünümlü). */
 const UZUN_DIZI = /\b(?=[A-Za-z0-9+/_-]*\d)(?=[A-Za-z0-9+/_-]*[A-Za-z])[A-Za-z0-9+/_-]{40,}\b/g
 const MASKE = '[MASKELENDI]'

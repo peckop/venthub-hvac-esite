@@ -532,6 +532,19 @@ describe('ARC-463 · sesli asistanın ("Claude (voice):") kendi cümlesi geri al
     kur([satirDefter({ rol: 'OPS', soz: '803 evet' })], [insan('başka bir konu')])
     expect(sor().izin).toBe(false)
   })
+  // ARC-420 kalan düşük bulgu: etiket sözcükleri (belirsiz, voice) numarasız durdurma sözünü emir olmaktan çıkarıyordu (OPS dışı pencere defter yolu).
+  it.each([
+    ['tek sözcük hayır (belirsiz döküm)', 'Belirsiz (voice): hayır'],
+    ['dur, kullanıcı etiketli', 'User (voice): dur'],
+    ['iptal et, belirsiz etiketli', 'Belirsiz (voice): iptal et'],
+  ])('SIKILASTIRMA (OPS dışı pencere): %s → onay düşer', (_ad, soz) => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it('SINIR: etiketli ama durdurma sözü olmayan döküm onayı düşürmez (OPS dışı pencere)', () => {
+    kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'Belirsiz (voice): bugün hava güzel' })], [insan('803 evet')])
+    expect(sor().izin).toBe(true)
+  })
   it('SINIR: OPS dışı pencere satırında asistan sözünden sonra klavye metni (etiketsiz) gizlenmez: numaralı ve numarasız', () => {
     kur([onay(), satirDefter({ ts: T2, rol: 'ARAC', pencere: 'ARAC', no: null, cevap: null, soz: 'User (voice): selam\nClaude (voice): anladım\n803 hakkında bir sorum var' })], [insan('803 evet')])
     expect(sor().izin).toBe(false)

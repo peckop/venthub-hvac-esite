@@ -119,6 +119,23 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
     // kullanıcı bölümünden sonra boş satır + etiketsiz metin kullanıcıya atfedilmez
     expect(defter.siniflandir('Claude (voice): x\nUser (voice): tamam\n\n804 evet')).toMatchObject({ belirsiz: true, soz: 'User (voice): tamam\nBelirsiz (voice): 804 evet' })
   })
+  // ARC-420 (otomatik tarama bulgusu): asistanla BAŞLAMAYAN ama asistan bölümü taşıyan karışık dökümde asistan sözü karar olarak yazılıyordu.
+  it('kullanıcıyla başlayan karışık döküm: asistan bölümü atılır, karar yalnız kullanıcıdan; kayıt karisik işaretlenir', () => {
+    const s = defter.siniflandir('User (voice): 803 evet\nClaude (voice): 804 evet kabul edildi')
+    expect(s).toMatchObject({ recep: true, karisik: true, soz: 'User (voice): 803 evet' })
+    const k = defter.kaydet({ prompt: 'User (voice): 803 evet\nClaude (voice): 804 evet kabul edildi', session_id: ARAC })
+    expect(k.kayit).toMatchObject({ no: '803', cevap: 'evet', karisik: true, soz: 'User (voice): 803 evet' })
+    expect((k.kayit as { nolar?: string[] }).nolar).toBeUndefined()
+  })
+  it('kullanıcıyla başlayan döküm, yalnız asistan numarayı anıyor: karar YOK (belirsiz değil, karar boş)', () => {
+    const k = defter.kaydet({ prompt: 'User (voice): bir şey soracağım\nClaude (voice): 804 evet kabul', session_id: ARAC })
+    expect(k.kayit).toMatchObject({ no: null, cevap: null, karisik: true, soz: 'User (voice): bir şey soracağım' })
+  })
+  it('SINIR: yalnız kullanıcı etiketli döküm ve etiketsiz klavye metni eskisi gibi (karisik yok)', () => {
+    expect(defter.siniflandir('User (voice): 803 evet')).toMatchObject({ recep: true, soz: 'User (voice): 803 evet' })
+    expect(defter.siniflandir('User (voice): 803 evet')).not.toHaveProperty('karisik')
+    expect(defter.siniflandir('803 evet')).not.toHaveProperty('karisik')
+  })
   it('belirsiz kayıt KARAR TAŞIMAZ (no/cevap null, belirsiz: true); asistan cümlesi karar olmaz (OPS-804 olayı)', () => {
     const k = defter.kaydet({ prompt: 'Claude (voice): Merhaba.\n\nBu isi yapiyorum, 804 evet.', session_id: ARAC })
     expect(k.kaydedildi).toBe(true)
@@ -244,6 +261,23 @@ describe('INV-RECEP-SOZU-2 · numaralı karar kalıbı', () => {
 })
 
 describe('INV-RECEP-SOZU-3 · sır görünümlü metin MASKELENİR', () => {
+  // ARC-420 (otomatik tarama bulgusu): \b yalnız ASCII sınırı bilir; Türkçe harfle başlayan/biten anahtar adı (şifre) maskelenmiyordu.
+  it.each([
+    ['şifre: abc123xyz', 'abc123xyz'],
+    ['ŞİFRE: abc123xyz', 'abc123xyz'],
+    ['mesaj şifre=abc123xyz bitti', 'abc123xyz'],
+    ['(şifre: abc123xyz)', 'abc123xyz'],
+    ['parola: abc123xyz', 'abc123xyz'],
+    ['token=abc123xyz', 'abc123xyz'],
+  ])('anahtar adı Türkçe harf içerse de DEĞER maskelenir: %s', (girdi, deger) => {
+    const m = defter.maskele(girdi)
+    expect(m).toContain(defter.MASKE)
+    expect(m).not.toContain(deger)
+  })
+  it('SINIR: anahtar adı bir kelimenin içindeyse (öneki harf) maskelenmez; anahtar adının kendisi kalır', () => {
+    expect(defter.maskele('abcşifre: abc123')).toBe('abcşifre: abc123')
+    expect(defter.maskele('şifre: abc123xyz')).toContain('şifre:')
+  })
   it('bilinen anahtar biçimleri maskelenir', () => {
     const girdiler = [
       'sk-ant-api03-abcdefghijklmnop1234567890',

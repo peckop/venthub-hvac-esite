@@ -343,7 +343,9 @@ const DURDUR_IFADE = new RegExp(
     'yeter(?: artik)?', 'bu kadar', 'ertele(?:yelim|in)?', 'kapat(?:in)?', '(?:onayi(?:mi)? )?(?:geri )?cekiyorum', 'revert', 'undo', 'not now', 'emin degilim', 'degil',
   ].join('|') + ')$', 'u')
 function numarasizGeriAlma(ham, defterMi = false) {
-  const tum = katla(sistemBloklariniAt(asistanSesliniAt(ham, defterMi)).replace(/\r?\n/g, '.').replace(/[ \t]+/g, ' ').trim())
+  // ARC-420: konuşmacı etiketleri (Belirsiz/User/Claude (voice):) durdurma sözünü emir olmaktan çıkarmasın: satır başındaki etiket atılır.
+  const etiketsiz = sistemBloklariniAt(asistanSesliniAt(ham, defterMi)).replace(/(^|\n)[ \t]*(?:belirsiz|user|claude)\s*\(\s*voice\s*\)\s*:/gi, '$1')
+  const tum = katla(etiketsiz.replace(/\r?\n/g, '.').replace(/[ \t]+/g, ' ').trim())
     .replace(/\bgeri (?:al|alin|alalim|cek|cekin)\b/g, 'geri_al').replace(/\bdo not\b/g, 'dont').replace(/(?<=\w)['\u2019](?=t\b)/g, '').replace(/[^\p{L}\p{N}_\s?]+/gu, '.') // harf/rakam/_/boşluk/? dışındaki her işaret (… — / emoji tırnak parantez) yan cümle ayracı
   if (!tum) return false
   const parcalar = []
