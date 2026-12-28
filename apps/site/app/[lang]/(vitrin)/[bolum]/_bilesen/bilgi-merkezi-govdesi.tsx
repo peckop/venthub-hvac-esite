@@ -116,7 +116,7 @@ export function BilgiMerkeziGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin
                 dil={dil}
                 metin={metin}
               />
-              <ChipRow etiket={A('ds.bm-konular')}>
+              <ChipRow etiket={A('ds.bm-konular')} {...(mobil ? {} : { style: { margin: 0, padding: 'var(--bosluk-4) 0' } /* URN-422 (26): masaüstünde yan negatif kenar yok; 18 px görünmez taşma */ })}>
                 <Chip secili={seciliKonu === null} onClick={() => setKonu(null)}>{A('t.tumu')}</Chip>
                 {konular.map((k) => (
                   <Chip key={k.kod} secili={seciliKonu === k.kod} onClick={() => setKonu(seciliKonu === k.kod ? null : k.kod)}>{k.ad}</Chip>

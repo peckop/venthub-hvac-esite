@@ -412,17 +412,22 @@ const SISTEM_ACILIS = /^\s*<system-reminder(?:\s[^>]*)?>/
 const SESLI_BASLIK = /Spoken on a voice call|came from a voice call|said aloud on a voice call|passed in[\s\S]{0,200}voice call|<voice-call-talk/i
 const GORUNMEZ = /[\u200b-\u200f\u2060\ufeff\u00ad\u180e]/ // başlığı bölüp SESLI_BASLIK'ten kaçırabilen görünmez karakterler (parça0'da gerçek veride 0)
 const ZARF_IZI = /<\/?[a-z]|Another Claude session|\[(?:Cross-session|SYSTEM NOTIFICATION|Subagent)|[\u200b-\u200f\u2060\ufeff]/i
-/** Parça0 YALNIZ kapalı `<system-reminder ...>...</system-reminder>` bloklarından ibaret mi (blok dışı metin ya da kapanmamış blok: hayır). */
-function yalnizSistemBloklari(p) {
+/** Parça0 YALNIZ kapalı `<system-reminder ...>...</system-reminder>` bloklarından ibaret ise blok gövdelerini döndürür (blok dışı metin ya da kapanmamış blok: null). */
+function sistemBloklari(p) {
+  const govdeler = []
   let kalan = p.trimStart()
   while (kalan) {
-    if (!SISTEM_ACILIS.test(kalan)) return false
+    if (!SISTEM_ACILIS.test(kalan)) return null
     const k = kalan.indexOf('</system-reminder>')
-    if (k < 0) return false
+    if (k < 0) return null
+    govdeler.push(kalan.slice(0, k).replace(/^<system-reminder(?:\s[^>]*)?>/, ''))
     kalan = kalan.slice(k + '</system-reminder>'.length).trimStart()
   }
-  return true
+  return govdeler
 }
+/** Teyitli oturum/departman raporu bloğu: gövde BAŞI `The session "<ad>" you started (` (ölçüldü: 182 blokta 6 oturum adı). Parça0'da sesli iz yalnız burada hoş görülür. */
+const RAPOR_BLOGU = /^\s*The session "[^"\n]{1,120}" you started \(/
+const SESLI_GENIS = /voice call|\(voice\)|voice-call-talk/i
 export function insanMetniSonParca(o) {
   const a = o && o.attachment
   if (!o || o.type !== 'attachment' || !a || a.type !== 'queued_command' || !Array.isArray(a.prompt)) return null
@@ -430,7 +435,10 @@ export function insanMetniSonParca(o) {
   if (metinler.length !== 2) return null
   const [p0, p1] = metinler
   if (GORUNMEZ.test(p0) || SESLI_BASLIK.test(p0.replace(/\s+/g, ' '))) return false // görünmez karakter ya da sesli başlık: eski yola DÜŞME, bu girdiden onay çıkmaz
-  if (!yalnizSistemBloklari(p0) || ZARF_IZI.test(p1)) return null
+  const bloklar = sistemBloklari(p0)
+  if (bloklar === null || ZARF_IZI.test(p1)) return null
+  // Rapor bloğu dışında geniş sesli iz (başka sistem bloğu) görülürse eski yola DÜŞME: ret
+  if (bloklar.some((b) => !RAPOR_BLOGU.test(b) && SESLI_GENIS.test(b.replace(/\s+/g, ' ')))) return false
   return p1
 }
 

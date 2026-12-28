@@ -109,7 +109,7 @@ export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false,
           mobil={mobil}
           metin={metin}
           dil={dil}
-          yerTutucu={metin['tx.aramaIpucu']}
+          yerTutucu={mobil ? (metin['ds.arama-ph-kisa'] ?? metin['tx.aramaIpucu']) : metin['tx.aramaIpucu']} /* URN-422 (6): 375'te 404 px yer tutucu 311 px kutuya sığmıyordu; telefonda kısa */
           gecikme={0}
           deger={sorgu}
           onDeger={setSorgu}

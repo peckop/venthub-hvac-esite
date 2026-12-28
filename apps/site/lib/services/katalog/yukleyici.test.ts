@@ -140,6 +140,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['aileAgirYukle', () => yukleyici.aileAgirYukle('a-l')],
   ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
   ['aileModelSiralariYukle', () => yukleyici.aileModelSiralariYukle('a-l')],
+  ['seriModelleriTopluYukle', () => yukleyici.seriModelleriTopluYukle(['a-l'])],
   ['yayindakiSkularYukle', () => yukleyici.yayindakiSkularYukle(SERI_MODEL_KIMLIKLERI)],
   ['yayindakiModelAdlariYukle', () => yukleyici.yayindakiModelAdlariYukle(SERI_MODEL_KIMLIKLERI)],
   ['ustAileYukle', () => yukleyici.ustAileYukle('lineo-serisi', 'tr')],

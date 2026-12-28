@@ -143,7 +143,7 @@ describe('SeriesCard ve ApplicationSection', () => {
   const SERI = { slug: 'lq', ad: 'Lineo Quiet V0', kisaAd: 'Lineo Quiet', marka: 'Vortice', modelSayisi: 4 }
   it('seri verisi CategoryCard olur', () => {
     render(<SeriesCard seri={SERI} href="/lq" metin={METIN} />)
-    expect(screen.getByRole('link').textContent).toContain('Vortice Lineo Quiet →')
+    expect((screen.getByRole('link').textContent ?? '').replace(/\u00a0/g, ' ')).toContain('Vortice Lineo Quiet →') /* URN-422: ad sonu bölünmez boşlukla bağlı */
   })
   it('mobilde modeller verilirse yerinde açılır; çip seçilir, ekle ve seri sayfası çalışır; axe ihlali yok', async () => {
     const ac = vi.fn(), ekle = vi.fn()
