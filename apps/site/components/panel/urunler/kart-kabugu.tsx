@@ -156,7 +156,7 @@ const SERIT_YUKSEKLIK = '68.8px'
 /**
  * Yeni ürünün komut satırı (şablon ölçümü, 1366): kutu 40,8 = üst dolgu 4 + satır 36 + 0,8 ince çizgi (Tasarım #3929 yeniden ölçüm madde 3); dolgu kayıtlı şeritle aynıdır, çizgi yalnız yeni üründe (liste O-55).
  */
-const YENI_SERIT: CSSProperties = { padding: 'var(--bosluk-4) 0 0', minHeight: 'var(--kontrol-36)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }
+const YENI_SERIT: CSSProperties = { padding: 'var(--bosluk-4) 0 0', minHeight: 'calc(var(--kontrol-36) + var(--bosluk-4))', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }
 
 /** Komut şeridi grup sekmeleri (liste O-57/O-58; X7-1): "Paylaş" açılışta seçilidir, "Düzenle" arkadadır. */
 type KomutGrubu = 'duzenle' | 'paylas'
