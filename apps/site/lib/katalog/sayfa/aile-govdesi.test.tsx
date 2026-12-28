@@ -107,7 +107,8 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     const kartlar = [...document.querySelectorAll<HTMLAnchorElement>('[data-aile-seri-kartlari] a')]
     expect(kartlar.map((a) => a.getAttribute('href'))).toEqual(['#seri-vortice-lineo', '#seri-vortice-lineo-quiet', '#seri-vortice-lineo-es'])
     for (const a of kartlar) expect(document.getElementById((a.getAttribute('href') ?? '').slice(1))).not.toBeNull()
-    expect(kartlar[0]?.textContent).toContain('200–2.590 m³/h · 37,9 dB(A)')
+    // URN-422: ölçü ile birim bölünmez boşlukla (U+00A0) bağlanır; görünen metin boşluk türü dışında aynı.
+    expect(kartlar[0]?.textContent?.replace(/\u00a0/g, ' ')).toContain('200–2.590 m³/h · 37,9 dB(A)')
   })
 
   it('seri makaleleri: ürün sayısı kadar blok, zikzak sıra, özet, sayılar, kaynak; özeti olmayan seri (Lineo ES) metinsiz çizilir', () => {

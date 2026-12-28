@@ -420,7 +420,9 @@ describe('ProductFinder', () => {
     expect(kok.style.marginTop).toBe('calc(var(--bosluk-16) - var(--sayfa-ara))')
     const cubuk = kok.firstElementChild as HTMLElement
     expect(cubuk.style.minHeight).toBe('90px')
-    expect(cubuk.style.gridTemplateColumns).toContain('auto')
+    /* URN-422 (1): masaüstünde adımlar sığmazsa ikinci satıra iner (flex + wrap); telefonda tek sütun ızgara */
+    expect(cubuk.style.display).toBe('flex')
+    expect(cubuk.style.flexWrap).toBe('wrap')
     rerender(<ProductFinder kip="is" mobil metin={METIN} />)
     expect(((container.querySelector('section') as HTMLElement).firstElementChild as HTMLElement).style.gridTemplateColumns).toBe('minmax(0,1fr)')
   })

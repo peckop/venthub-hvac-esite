@@ -310,7 +310,7 @@ function EgriBolumu({ dil, metin, egriler }: { dil: 'TR' | 'EN'; metin: Karsilas
           <text x={EGRI_TUVAL.xAdX} y={EGRI_TUVAL.xAdY} textAnchor="middle" fontSize={12} style={yazi}>
             {metin.egriXAd}
           </text>
-          <text x={EGRI_TUVAL.solX} y={10} fontSize={12} style={yazi}>
+          <text x={EGRI_TUVAL.solX} y={14} fontSize={12} style={yazi} /* URN-422 (16): y=10'da 12 px yazının üst kenarı svg'den 1 px taşıyordu */>
             {metin.egriYAd}
           </text>
           {g.seriler.map((z, i) => (

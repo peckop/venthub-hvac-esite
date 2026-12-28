@@ -7,6 +7,8 @@ import { PageCover } from '@/components/ds/cover/PageCover'
 import { MedyaImg } from '@/components/ds/photo/MedyaImg'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/SectionRail'
+import { AdMetni } from '@/components/ds/data/AdMetni'
+import { ayracBagla, olcuBagla } from '@/components/ds/data/olcu'
 import { modelleriAcVeGit } from './seri-olaylar'
 
 /**
@@ -90,7 +92,7 @@ export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, saya
         </p>
       )}
       {doluSayaclar.length === 0 ? null : (
-        <div data-seri-sayilar="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-14)' }}>
+        <div data-seri-sayilar="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-kutu), 1fr))' /* URN-422 (19-20): sayaç değeri sütuna sığar; en az 160 */, gap: 'var(--bosluk-14)' }}>
           {doluSayaclar.map((d) => (
             <div key={d.e} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', borderTop: 'var(--cizgi-kalin) solid hsl(var(--primary-navy))', paddingTop: 'var(--bosluk-8)', minWidth: 0 }}>
               <b style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 'var(--size-h2)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{d.v}</b>
@@ -137,8 +139,8 @@ export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, saya
               >
                 {s.foto === undefined ? null : <MedyaImg src={s.foto.src} alt="" style={{ width: 64, height: 52, objectFit: 'contain', flex: 'none' }} />}
                 <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                  <b style={{ fontSize: 'var(--size-body)' }}>{s.ad}</b>
-                  {s.kisa === null ? null : <small style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>{s.kisa}</small>}
+                  <AdMetni as="b" ad={s.ad} style={{ fontSize: 'var(--size-body)' }} />
+                  {s.kisa === null ? null : <small style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>{olcuBagla(ayracBagla(s.kisa)) /* URN-422 (8, 17): ölçü+birim ve ayraç bağlı */}</small>}
                 </span>
                 <span aria-hidden="true" style={{ width: 34, height: 34, flex: 'none', borderRadius: '50%', display: 'grid', placeItems: 'center', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', color: 'hsl(var(--primary-navy))' }}>↓</span>
               </a>
