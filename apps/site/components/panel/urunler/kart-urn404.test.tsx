@@ -1457,6 +1457,8 @@ describe('URN-404 yeni ürün: şablonla yan yana ölçüm farkları (1604/1366/
     ciz(kart())
     const kutular = (bolum: string): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>(`[data-bolum="${bolum}"] [data-alan-kapali] input, [data-bolum="${bolum}"] [data-alan-kapali] select`)]
     expect(kutular('tip').map((k) => k.value)).toEqual(['', ''])
+    // OPS 28 Aralık (1604 yan yana): boş seçici kutuda "Henüz açık değil" okunur; boş gri kutu kalmaz.
+    for (const s of [...kutular('tip'), kutular('lojistik')[0]]) expect(s?.tagName === 'SELECT' ? s.textContent : '').toContain('Henüz açık değil')
     expect(kutular('lojistik').map((k) => k.value)).toEqual(['', '', '', '', '', '', '', '', ''])
     expect(kutular('lojistik')[1]?.getAttribute('placeholder')).toBe('8414.59')
     expect(document.querySelector('[data-olcum-ek]')).toBeNull()

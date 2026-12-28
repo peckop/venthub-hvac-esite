@@ -587,7 +587,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
           minWidth: 0,
         }}
       >
-        <header data-kart-baslik="" style={{ gridColumn: 1, gridRow: 1, display: 'flex', alignItems: dar ? 'center' : 'flex-start', justifyContent: dar ? 'flex-start' : 'space-between', gap: dar ? 'var(--bosluk-8)' : 'var(--bosluk-12)', minWidth: 0 }}>
+        <header data-kart-baslik="" style={{ gridColumn: dar ? 1 : '1 / -1', gridRow: 1, display: 'flex', alignItems: dar ? 'center' : 'flex-start', justifyContent: dar ? 'flex-start' : 'space-between', gap: dar ? 'var(--bosluk-8)' : 'var(--bosluk-12)', minWidth: 0 }}>
           {dar ? (
             <>
               {komsuEl}
