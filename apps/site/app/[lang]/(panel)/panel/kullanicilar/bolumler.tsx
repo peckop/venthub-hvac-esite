@@ -196,7 +196,13 @@ export function YetkiMatrisiBolumu({ metin, tabloMetni, dil, veri, ornek }: Bolu
   )
 }
 
-/** Prototip hücresi (mantik:32): yok "–"; yalnız okur soluk "Okur" rozeti; üçü de "Yazar" rozeti; kısmi yazmada "Okur" + altında "ekler, değiştirir". */
+/**
+ * Prototip hücresi (mantik:32): yok "–"; yalnız okur soluk "Okur" rozeti; üçü de "Yazar" rozeti; kısmi yazmada "Okur" + altında "ekler, değiştirir".
+ * Rozetler `otomatik` kalır (panelin yeni görünümünde dolu hap; prototip Badge'i `data-gorsel="2"` + `data-panel-shell` altında aynı hapı çizer, `moduller.js:86` varsayılanı açıktır). Kısmi hücre `{ ana, alt }` DEĞİL `rozetler(duz) + alt` biçimidir:
+ * `{ ana, alt }` hücresinde `alt` dar sütunda sarılır ve `max-height: 1.3em` ile kırpılır, ama satır yüksekliğini büyütmez; ikinci ve üçüncü satır alttaki satırın
+ * üstüne biner (STS-135: Kuponlar, Ürünler, Kategoriler, Stok, Teklifler, Servis, İadeler). `rozetler + alt` iki satırı tek satır tutar (`white-space: nowrap`, kırpma yok), satır içerikle büyür.
+ * "Okur" düz yazıdır (`duz`, prototipteki gibi rozetsiz); `Yazar` yazılmaz: açık eylemler tek tek sayılır, yetki olduğundan geniş gösterilmez.
+ */
 function hucreGorunumu(metin: KullaniciMetni, izin: ReturnType<typeof matrisCizimi>): DataTableHucre {
   switch (izin.tur) {
     case 'yok':
@@ -206,7 +212,7 @@ function hucreGorunumu(metin: KullaniciMetni, izin: ReturnType<typeof matrisCizi
     case 'yazar':
       return { rozetler: [{ ad: metin['ku.yazar'], sinif: 'nesnel' }] }
     case 'kismi':
-      return { ana: metin['ku.okur'], alt: izin.bayraklar.map((b) => metin[BAYRAK_ANAHTARI[b]].toLocaleLowerCase('tr')).join(', ') }
+      return { rozetler: [{ ad: metin['ku.okur'], duz: true }], alt: izin.bayraklar.map((b) => metin[BAYRAK_ANAHTARI[b]].toLocaleLowerCase('tr')).join(', ') }
   }
 }
 
@@ -230,7 +236,8 @@ function MatrisDuzeni({ metin, tabloMetni, dil, veri, ornek }: BolumOrtak & { ve
   const roller = matrisRolleri(veri.roller).filter((r) => r.sistem || !veri.izinOkunamadi)
   const harita = izinHaritasi(veri.izinler)
   const rolAdlari = roller.map((r) => (r.sistem ? sistemRolAdi(metin, r.kod) : r.ad) + (degisebilirMi(r) ? DEGISEBILIR_ISARETI : ''))
-  const sutunlar: DataTableSutun[] = [{ id: 'modul', ad: metin['ku.s-modul'] }, ...roller.map((r, i) => ({ id: r.id, ad: rolAdlari[i] ?? r.kod, genislik: 'var(--sutun-kisa)' }))]
+  // Rol sütunu `--sutun-orta`: kısmi hücrenin alt satırı ("ekler, değiştirir") tek satır yazılır ve en az bu genişliği ister; 80 px'te taşıyordu. Sabit düzen: sütun genişliği içeriğe göre değişmez.
+  const sutunlar: DataTableSutun[] = [{ id: 'modul', ad: metin['ku.s-modul'] }, ...roller.map((r, i) => ({ id: r.id, ad: rolAdlari[i] ?? r.kod, genislik: 'var(--sutun-orta)' }))]
   const csvSatirlari: string[][] = []
   const satirlar: DataTableSatir[] = MATRIS_SATIRLARI.map((s) => {
     const hucreler: Record<string, DataTableHucre> = { modul: alanAdi(metin, s.alan) }

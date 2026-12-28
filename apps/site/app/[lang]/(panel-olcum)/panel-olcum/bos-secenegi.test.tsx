@@ -304,6 +304,34 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it('?kismi=1 (STS-135): kısmi yetkili örnek firma rolü yetki tablosuna eklenir ("Okur" + "ekler, değiştirir", yalnız Okur, Yazar karışık); varsayılan örnek değişmez; ?bos=1 ile etkisiz', async () => {
+    const matris = () => [...document.querySelectorAll('[data-matris] tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent ?? ''))
+    render((await coz(await ac())) as ReactElement)
+    await screen.findAllByText('Örnek satış')
+    expect(document.body.textContent).not.toContain('Örnek servis')
+    expect(document.querySelectorAll('[data-matris] thead th')).toHaveLength(7)
+    cleanup()
+    render((await coz(await ac({ kismi: '1' }))) as ReactElement)
+    await screen.findAllByText('Örnek satış')
+    const basliklar = [...document.querySelectorAll('[data-matris] thead th')].map((h) => h.textContent ?? '')
+    expect(basliklar).toHaveLength(8)
+    expect(basliklar.at(-1)).toBe('Örnek servis')
+    const satir = (modul: string): string[] => matris().find((r) => r[0] === modul) ?? []
+    const O = T['ku.okur']
+    expect(satir(T['ku.m-lojistik']).at(-1)).toBe(`${O}ekler, değiştirir`)
+    expect(satir(T['ku.m-fiyat']).at(-1)).toBe(`${O}ekler`)
+    expect(satir(T['ku.m-satinalma']).at(-1)).toBe(`${O}ekler, siler`)
+    expect(satir(T['ku.m-siparis']).at(-1)).toBe(O)
+    expect(satir(T['ku.m-stok']).at(-1)).toBe(T['ku.yazar'])
+    // Kısmi hücrede "Yazar" yazılmaz; ilk yedi sütun (prototip) varsayılanla aynı kalır.
+    expect(satir(T['ku.m-lojistik']).at(-1)).not.toContain(T['ku.yazar'])
+    expect(satir(T['ku.m-siparis']).slice(1, 7)).toEqual([T['ku.yazar'], T['ku.yazar'], '', '', T['ku.yazar'], ''])
+    cleanup()
+    render((await coz(await ac({ kismi: '1', bos: '1' }))) as ReactElement)
+    await screen.findByText(T['sy.ku-bos'])
+    expect(document.body.textContent).not.toContain('Örnek servis')
+  })
+
   it('uyeler ölçüm sayfasındaki "Personel ve roller" ölçüm Kullanıcılar adresine bağlanır (gerçek /panel adresine değil)', async () => {
     render((await coz(await PanelOlcumUyeler({ params: params(), searchParams: sorgu({}) }))) as ReactElement)
     const bag = await screen.findByRole('link', { name: T['sy.personel-git'] })

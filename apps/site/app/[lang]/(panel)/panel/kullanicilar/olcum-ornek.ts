@@ -38,8 +38,32 @@ export function kullanicilarOrnekEposta(bos: boolean): readonly OrnekSatir[] {
   return bos ? [] : PROTOTIP_PERSONELI.map((p) => ({ id: kullaniciKimligi(p.n), email: p.eposta, role: p.rol }))
 }
 
-/** Rol, atama ve yetki tabloları; `kiraci` örnek kiracının kimliğidir. */
-export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean): Record<string, readonly OrnekSatir[]> {
+/** Kısmi yetkili örnek firma rolünün kimliği (`?kismi=1`); yedi sistem rolünden sonraki sekizinci kimliktir. */
+export const KISMI_ROL_KIMLIGI = rolKimligi(8)
+
+/**
+ * Kısmi yetkili ÖRNEK firma rolü (`?kismi=1`; STS-135): gerçek roller gibi bazı alanlarda yalnız okur, bazılarında okur + ekler + değiştirir (siler yok),
+ * biri yalnız "ekler", biri "ekler, siler", biri üçü de (Yazar). Prototipin yedi rolünde kısmi hücre yoktur (hepsi Yazar ya da Okur) ve yetki tablosunun
+ * kısmi hücresi dar sütunda alttaki satırın üstüne biniyordu; bu rol o hücreyi ölçüm yolunda görünür kılar. VARSAYILAN örnek veri DEĞİŞMEZ (prototip yan yana ölçümü yedi rol,
+ * altı sütun); rol yalnız `?kismi=1` ile gelir. Alan adları `role_permissions_alan_ck` değerleridir (yalnız açık yetki satırları).
+ */
+const KISMI_ROL_IZINLERI: readonly (readonly [string, boolean, boolean, boolean, boolean])[] = [
+  ['siparis', true, false, false, false],
+  ['lojistik', true, true, true, false],
+  ['iade', true, true, true, false],
+  ['servis', true, true, true, false],
+  ['teklif', true, true, true, false],
+  ['kupon', true, false, false, false],
+  ['urun', true, true, true, false],
+  ['kategori', true, true, true, false],
+  ['stok', true, true, true, true],
+  ['stok-ayar', true, false, false, false],
+  ['fiyat', true, true, false, false],
+  ['satinalma', true, true, false, true],
+]
+
+/** Rol, atama ve yetki tabloları; `kiraci` örnek kiracının kimliğidir. `kismi` kısmi yetkili örnek firma rolünü ve yetki satırlarını ekler (`?kismi=1`; `bos` ile birlikte etkisizdir). */
+export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean, kismi = false): Record<string, readonly OrnekSatir[]> {
   const sistemRolu = (n: number, kod: string, moduller: readonly string[], eylemler: readonly string[]): OrnekSatir => ({ id: rolKimligi(n), tenant_id: kiraci, kod, ad: kod, sistem: true, moduller, eylemler })
   /** Prototipin yedi rolü (Firma sahibi, Yönetici, İçerik, Depo, Satış, İzleyici, Site müşterisi); firma rolü, atama ve yetki satırı prototipte yoktur. */
   const sistemRolleri: readonly OrnekSatir[] = [
@@ -51,11 +75,13 @@ export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean): Record
     sistemRolu(6, 'viewer', [], ['gor']),
     sistemRolu(7, 'user', [], []),
   ]
+  const kismiAcik = kismi && !bos
+  const kismiRol: OrnekSatir = { id: KISMI_ROL_KIMLIGI, tenant_id: kiraci, kod: 'ornek_servis', ad: 'Örnek servis', sistem: false, moduller: [], eylemler: ['gor'] }
   return {
     user_profiles: bos ? [] : PROTOTIP_PERSONELI.map((p) => ({ id: kullaniciKimligi(p.n), tenant_id: kiraci, role: p.rol, full_name: p.ad, created_at: `2026-11-0${p.n}T09:00:00Z` })),
-    tenant_roles: sistemRolleri,
+    tenant_roles: kismiAcik ? [...sistemRolleri, kismiRol] : sistemRolleri,
     kullanici_rol: [],
-    role_permissions: [],
+    role_permissions: kismiAcik ? KISMI_ROL_IZINLERI.map(([alan, g, e, d, s]) => ({ tenant_id: kiraci, rol_id: KISMI_ROL_KIMLIGI, alan, g, e, d, s })) : [],
   }
 }
 
