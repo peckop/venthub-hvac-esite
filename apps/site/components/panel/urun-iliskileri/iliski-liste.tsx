@@ -111,6 +111,9 @@ export function IliskiListe(p: IliskiListeProps) {
       suzgecHepsiSayili
       aracAraligi="dar"
       durumSagda
+      // Tasarım ölçümü 28 Aralık: 375'te arama kabı 293,5 (prototipte etiket ile ⋯ arasında sıfır boyutlu SPAN: gap 8 + 8) ve masaüstünde sayfa +12 px (şerit prototipte main dışında, akışa yükseklik katmaz).
+      telefonAraGenis
+      durumYerTutmaz
       // Telefonda kayıt sayısı alt yazının altında solda (prototip PanelShell `durum`).
       durumYeri="baslik"
       // Hiç kayıt yokken (`bos`) ray prototipte yalnız İndir bloğudur (Tasarım ölçümü 28 Aralık: ray 331,7 ↔ 103,4): Görünüm ve Grupla blokları kapanır (UI-3/UI-5: boş listede süzgeç ve gruplama çizilmez).
