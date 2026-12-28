@@ -226,6 +226,8 @@ export interface ListeOrtak<T> {
    * TSR-307 (K2): "Sütunlar" düğmesi yalnız Tablo görünümünde çizilir (prototip Teklifler: Kart ve Pano'da yok). Varsayılan false (bütün görünümlerde).
    */
   sutunYalnizTabloda?: boolean
+  /** TSR-307: false iken tablo altında "Dar pencere: … gizlendi" notu yazılmaz (prototip Teklifler: sütun düşünce not yok; kaydırıcı tam alan yüksekliğinde). Varsayılan true. */
+  gizlenenNotu?: boolean
   /**
    * TSR-307 (K4): telefonda araç satırı sarar: arama kabı tam genişlik (1. satır), süzgeç düğmeleri ve ⋯ alt satırda (prototip Teklifler 375: araç satırı iki satır).
    * Varsayılan false (en çok iki süzgeçte arama, süzgeç ve ⋯ tek satır).
