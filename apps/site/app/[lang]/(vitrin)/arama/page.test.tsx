@@ -493,7 +493,7 @@ describe('sayaç, ızgara, sayfalama, sayfalar (AR-7, AR-16, AR-26, AR-27)', () 
   it('AR-21/AR-22 tür hâli: satırda debi değeri birimiyle, ses yoksa "—"; alt satırda "kod · motor"', async () => {
     await ciz('tr', { q: 'Kanal Fanları' })
     const satir = screen.getByRole('link', { name: /VRT-17160/ })
-    expect(within(satir).getByText('260').parentElement?.textContent).toContain('260 m³/h')
+    expect((within(satir).getByText('260').parentElement?.textContent ?? '').replace(/\u00a0/g, ' ')).toContain('260 m³/h') /* URN-422: değer ve birim bölünmez boşlukla bağlı */
     expect(within(satir).getAllByText('—').length).toBeGreaterThan(0)
     expect(satir.textContent).toContain('VRT-17160 · EC')
   })
