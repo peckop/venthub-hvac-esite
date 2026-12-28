@@ -307,6 +307,9 @@ describe('INV-RECEP-SOZU-3 · sır görünümlü metin MASKELENİR', () => {
       'xoxb-1234567890-abcdefghij',
       // ARC-321: yedek kapısıyla ortak tam değer kalıpları da maskelenir (sir-kaliplari.cjs tek kaynak)
       'sk-proj-' + 'A1b2'.repeat(12),
+      // eski gevşek listede OLMAYAN aileler: ortak listeye bağın gerçek ölçüsü (bağ satırı silinirse kırmızı)
+      'lin_api_' + 'AbCd'.repeat(10), // rakamsız: UZUN_DIZI da yakalamaz, yalnız ortak liste maskeler
+      'sbp_' + 'abcdef'.repeat(7).slice(0, 40),
       'xoxb-' + '1234567890-'.repeat(3) + 'abcdefghij',
       'AKIAABCDEFGHIJKLMNOP',
       'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dBjftJeZ4CVPmB92K27uhbUJU1p1r',
