@@ -534,8 +534,7 @@ export function TeknikFormu(p: TeknikFormuProps) {
   const gruplar = tumGruplar.filter((g) => g.kod !== null)
   // Adı sözlükte olmayan anahtar (ham `cap`, `ip_sinifi` gibi) ekrana ÇIKMAZ ve not yazılır; sözlük okunamadıysa da hiçbir değer çizilmez.
   const gizli = satirlar.length > 0 && (sozluk === null || tumGruplar.some((g) => g.kod === null))
-  /** Tasarım prototip ölçümü (28 Aralık): "listede görünür" soneki etikette YOK; yalnız bölüm alt yazısında (pk.teknik-alt) geçer. Sıra ve bayrak verisi korunur. */
-  const etiketle = (ad: string, _listede: boolean): string => ad
+  // Tasarım prototip ölçümü (28 Aralık): "listede görünür" soneki etikette YOK; yalnız bölüm alt yazısında (pk.teknik-alt) geçer.
   const alanlar = new Map(teknikAlanlari(kart).map((a) => [a.anahtar, a]))
   const duzenle = kart !== null && alanYazilabilirMi(kaynak, 'teknik')
   // Merkezi KATALOG ürünü (şablon `data-pk-salt="teknik"`): başlık + "VentHub kataloğundan gelir; firmada değiştirilmez." alt yazısı + düz, salt-okunur satır listesi (SpecGrid liste kipi).
@@ -551,7 +550,7 @@ export function TeknikFormu(p: TeknikFormuProps) {
       .flatMap((s) => {
         const gs = adlar.get(s.anahtar)
         const alan = siralar.get(s.anahtar)
-        return gs === undefined || alan === undefined ? [] : [{ ad: etiketle(gs.ad, gs.listede), sutun: sutunSira(s.anahtar), sira: alan.sira, v: saltDeger(s.anahtar, s.deger, alan.birim, dil, M('pk.s-var')) }]
+        return gs === undefined || alan === undefined ? [] : [{ ad: gs.ad, sutun: sutunSira(s.anahtar), sira: alan.sira, v: saltDeger(s.anahtar, s.deger, alan.birim, dil, M('pk.s-var')) }]
       })
       .sort((x, y) => (x.sutun === y.sutun ? x.sira - y.sira : x.sutun < y.sutun ? -1 : 1))
     const salt = bilinen.map(({ ad, v }) => ({ ad, v }))
@@ -602,7 +601,7 @@ export function TeknikFormu(p: TeknikFormuProps) {
                       <div key={s.anahtar} data-teknik={s.anahtar} data-yazilabilir={yazilabilir ? 'true' : 'false'} style={{ flex: 'none', maxWidth: '100%', width: tur === 'sayi' || tur === 'sayi-birim' ? 'var(--alan-tutar)' : 'var(--alan-metin)', minWidth: 0 }}>
                         {!yazilabilir ? (
                           <dl style={{ ...dl, gap: 0 }}>
-                            <Satir ad={etiketle(gs.ad, gs.listede)} alan={`teknik.${s.anahtar}`} kaynak={kaynak}>
+                            <Satir ad={gs.ad} alan={`teknik.${s.anahtar}`} kaynak={kaynak}>
                               <span title={duzenle && tur === 'salt' ? M('pk.teknik-salt') : undefined} style={{ fontVariantNumeric: 'tabular-nums' }}>
                                 {degerYaz(s.deger, dil, M('pk.s-var'))}
                               </span>
@@ -614,11 +613,11 @@ export function TeknikFormu(p: TeknikFormuProps) {
                             onDegis={(sec) => onDeger({ teknik: { ...deger.teknik, [s.anahtar]: sec ? 'true' : 'false' } })}
                             disabled={kilit}
                           >
-                            {etiketle(gs.ad, gs.listede)}
+                            {gs.ad}
                           </CheckboxField>
                         ) : (
                           <TextField
-                            etiket={etiketle(gs.ad, gs.listede)}
+                            etiket={gs.ad}
                             sayisal={tur === 'sayi' || tur === 'sayi-birim'}
                             birim={alan?.birim ?? undefined}
                             deger={deger.teknik[s.anahtar] ?? ''}
