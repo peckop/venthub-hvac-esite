@@ -54,7 +54,8 @@ export interface ListeEkGorunumu {
 }
 
 /** Ray bloğu düzenleyici: kalıbın ürettiği blok sırasını ekran değiştirir (ekler, çıkarır, yeniden sıralar). */
-export type SuzgecBlokDuzeni = (varsayilan: FilterRailBlok[]) => FilterRailBlok[]
+/** `baglam.sonucBos`: süzgeç/arama sonrası gösterilecek kayıt yok (ör. prototip Talepler: o durumda ray yalnız süzgeç blokları + İndir taşır). */
+export type SuzgecBlokDuzeni = (varsayilan: FilterRailBlok[], baglam: { sonucBos: boolean }) => FilterRailBlok[]
 
 export interface ListeEylemi {
   ad: string
@@ -188,6 +189,8 @@ export interface ListeOrtak<T> {
    * Prototip `desen="kuyruk"` durum satırı yazısıdır; Talepler çağıranı (Satış) `durumGorunumu="yazi"` verir.
    */
   durumGorunumu?: 'serit' | 'yazi'
+  /** Alt durum yazısı şeridin SAĞ kenarında (prototip Kullanıcılar: "4 etkin · 0 davet bekliyor" x1440 @1604); varsayılan false (solda). */
+  durumSagda?: boolean
   /**
    * Araç satırı → tablo dikey aralığı (TSR-304): `varsayilan` (20, Ürünler) ya da `dar` (16; prototip Talepler şablonu içerik aralığı `--bosluk-16`). Tablo → sayfalama aralığı değişmez (20).
    * Talepler çağıranı (Satış) `aracAraligi="dar"` verir.
@@ -204,6 +207,8 @@ export interface ListeOrtak<T> {
   telefonSayi?: 'goster' | 'yok'
   /** TSR-304d: "Sütunlar" düğmesi araç satırının SAĞ kenarında (`ListToolbar.sutunSagda`; prototip Kullanıcılar). Varsayılan false. */
   sutunSagda?: boolean
+  /** TSR-304d: "Sütunlar" düğmesi telefonda da çizilir (prototip Kullanıcılar 375). Varsayılan false (Talepler'de telefonda yok). */
+  sutunTelefonda?: boolean
   /**
    * TSR-304d: alt durum şeridini liste çizmez, metin kabuğun durum çubuğuna (`DurumCubuguBaglam`, PanelShell `data-panel-durum-cubugu`: main dışında, ekran alt kenarında) yazılır
    * (prototip Talepler ve Kullanıcılar). Kabuk yoksa (bağlam null) şerit eskisi gibi listede çizilir. `durumGorunumu="yazi"` ile birlikte kullanılmaz. Varsayılan false.

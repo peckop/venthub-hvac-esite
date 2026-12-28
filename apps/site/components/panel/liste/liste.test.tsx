@@ -496,6 +496,12 @@ describe('araç süzgeci Hepsi yeri ve süzgece göre boş metin (TSR-281)', () 
     expect(screen.getAllByRole('menuitem').map((m) => (m.textContent ?? '').replace(/^✓\s*/, ''))).toEqual(['Fan 2', 'Klima 2', 'Hepsi 4'])
   })
 
+  it('tohum: sayısı 0 olan değer araç açılırında kalır; kayıtlarda bulunanların sırası ve sayıları değişmez', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} aracSuzgecAyarlari={[{ ...arac()[0]!, tohum: ['Fan', 'Klima', 'Boru'] }]} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Türler/ }))
+    expect(screen.getAllByRole('menuitem').map((m) => (m.textContent ?? '').replace(/^✓\s*/, ''))).toEqual(['Hepsi 4', 'Fan 2', 'Klima 2', 'Boru 0'])
+  })
+
   it('bosSecimli metin verirse bos ve bosSuzgec yerine o çizilir; undefined dönerse bugünkü kural sürer', () => {
     const { unmount } = render(<IstemciListe {...ortak} kayitlar={uret(4)} sorgu="lk-s-tur=Yok" bosSecimli={({ suzgec }) => (suzgec.tur === 'Yok' ? 'Seçime özel boş metin.' : undefined)} />)
     expect(screen.getByText('Seçime özel boş metin.')).toBeTruthy()

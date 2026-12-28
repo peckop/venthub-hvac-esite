@@ -35,7 +35,7 @@ export interface IstemciListeProps<T> extends ListeOrtak<T> {
   /** Arama metni adrese yazılır mı (varsayılan evet). Kişisel veri içeren listelerde false: arama yalnız bellekte kalır (URL'e sızmaz). */
   aramaAdreste?: boolean
   /** TSR-304d: süzgeç sütunu ve araç açılırı sayıları, ekranda seçili başka süzgeçleri YOK SAYARAK sayılır (varsayılan false: seçili süzgeçle diğer değerlerin sayısı düşer). Arama yine uygulanır. */
-  sayilarSabit?: boolean
+  sayilarSabit?: boolean | readonly string[]
   /**
    * Liste durumunun (arama metni ve süzgeç sütunu değerleri) DIŞARIYA bildirimi: ekran, başlıktaki dışa aktarma düğmesine "ekranda süzülen küme"yi vermek için bellekte tutar
    * (Teklifler CSV). Çağrı yalnız bildirimdir, durum değiştirmez; arama metni kişisel veri olabilir: alan onu ADRESE, günlüğe ya da kalıcı depoya YAZMAMALIDIR.
@@ -58,6 +58,11 @@ export interface AracSuzgeci {
   hepsiYeri?: 'bas' | 'son'
   /** Seçenek adı: `ad` sütunun süzgeç etiketi, `n` o değerin kayıt sayısı. */
   oge: (ad: string, n: number) => string
+  /**
+   * Yalnız bu araç açılırında, sayısı 0 olsa da görünecek değerler (prototip Talepler: süzgeç sonucu boşken de "Tür" açılırı çizilir, her değer 0 sayılı).
+   * Sol rayı ve sayı sırasını ETKİLEMEZ: kayıtlarda gerçekten bulunan değerler kendi sırasında kalır, eksik olanlar sona 0 ile eklenir.
+   */
+  tohum?: readonly string[]
 }
 
 const sabitAbone = (): (() => void) => () => undefined
@@ -171,7 +176,13 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
 
   const aracSayilari = (p.aracSuzgecAyarlari ?? []).map((a) => a.sutun).filter((id) => !acikSuzgec.includes(id))
   // TSR-304d `sayilarSabit`: blok ve açılır sayıları ekrandaki başka süzgeçlerden etkilenmez (prototip Talepler/Kullanıcılar: sayı süzgeçle 0'a düşmez); arama yine uygulanır.
-  const sayilar = suzgecSayilari(kayitlar, sutunlar, p.sayilarSabit === true ? { ...durum, suzgec: {} } : durum, [...acikSuzgec, ...aracSayilari], dil, p.eslesir, tohumlar, p.aramaMetni)
+  // `sayilarSabit` bir sütun kimliği listesiyse yalnız o sütunların sayıları sabittir; ötekiler seçili süzgeci izler (prototip Talepler: durum sayıları sabit, kaynak ve tür durum süzgecini izler).
+  const sayilarSuzgecId = [...acikSuzgec, ...aracSayilari]
+  const sabitListe: readonly string[] = Array.isArray(p.sayilarSabit) ? p.sayilarSabit : []
+  const sayilarIzleyen = suzgecSayilari(kayitlar, sutunlar, p.sayilarSabit === true ? { ...durum, suzgec: {} } : durum, sayilarSuzgecId, dil, p.eslesir, tohumlar, p.aramaMetni)
+  const sayilar = sabitListe.length === 0
+    ? sayilarIzleyen
+    : { ...sayilarIzleyen, ...Object.fromEntries(Object.entries(suzgecSayilari(kayitlar, sutunlar, { ...durum, suzgec: {} }, sayilarSuzgecId, dil, p.eslesir, tohumlar, p.aramaMetni)).filter(([id]) => sabitListe.includes(id))) }
   const suzgecDegistir = (id: string, deger: string | null): void => {
     const yeni: Record<string, string> = { ...durum.suzgec }
     if (deger === null) delete yeni[id]
@@ -181,7 +192,8 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
   // Araç çubuğu açılırları: aynı süzgeç durumu (`durum.suzgec`), ilk seçenek "Hepsi" (boş değer = süzgeç yok).
   const aracSuzgecleri: ListToolbarSuzgec[] = (p.aracSuzgecAyarlari ?? []).flatMap((a) => {
     const s = sutunlar.find((x) => x.id === a.sutun)
-    const liste = sayilar[a.sutun] ?? []
+    const sayimli = sayilar[a.sutun] ?? []
+    const liste = a.tohum === undefined ? sayimli : [...sayimli, ...a.tohum.filter((d) => !sayimli.some((x) => x.deger === d)).map((deger) => ({ deger, n: 0 }))]
     if (s === undefined || liste.length === 0) return []
     const etiket = s.suzgec?.etiket ?? ((d: string) => d)
     const hepsi = { deger: '', ad: a.hepsi(liste.reduce((t, x) => t + x.n, 0)) }
@@ -217,7 +229,8 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
   const adaylar = grupIzinli || ozetIzinli ? grupAdaylari(kayitlar.slice(0, ADAY_KAYIT_SINIRI), sutunlar, acikSuzgec) : []
   const adAl = (id: string): string => sutunlar.find((x) => x.id === id)?.ad ?? id
   const ekBloklar: FilterRailBlok[] = []
-  if (adaylar.length > 0) {
+  // TSR-304d (prototip Talepler): süzgeç sonucu boşken ray yalnız süzgeç blokları + İndir taşır; Görünüm ve Gruplama blokları çizilmez.
+  if (adaylar.length > 0 && sonuc.suzulen.length > 0) {
     if (ozetIzinli) {
       ekBloklar.push({
         id: '__gorunum',
