@@ -322,6 +322,8 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
       { id: 'md-4', tenant_id: T, aile_id: 'a-2', sku: 'ORNEK-A2-200', ad_tr: 'Örnek Kanal Fanı 200', ad_en: 'Example Duct Fan 200', durum: 'yayinda' },
       { id: 'md-5', tenant_id: T, aile_id: 'a-3', sku: 'ORNEK-B1-250', ad_tr: 'Örnek Çatı Fanı 250', ad_en: 'Example Roof Fan 250', durum: 'yayinda' },
       { id: 'md-6', tenant_id: T, aile_id: 'a-3', sku: 'ORNEK-B1-315', ad_tr: 'Örnek Çatı Fanı 315 (taslak)', ad_en: 'Example Roof Fan 315 (draft)', durum: 'taslak' },
+      // Gerçek duruma benzeyen uzun ürün adı (Ürün ilişkileri ekranında yayında üst üste binen yazı bu yüzden kaçmıştı, 28 Aralık): hücre ad + kod iki satırda kalmalı, taşmamalı.
+      { id: 'md-7', tenant_id: T, aile_id: 'a-1', sku: 'ORNEK-A1-UZUN-315', ad_tr: 'Örnek Sessiz Çalışan Yüksek Basınçlı Dikdörtgen Kesitli Kanal Tipi Aksiyal Fan, Yalıtımlı Gövde ve Ters Akış Damperli, 315 mm', ad_en: 'Example Low-Noise High-Pressure Rectangular Inline Axial Fan, Insulated Casing with Backdraft Damper, 315 mm', durum: 'yayinda' },
     ],
     // Ürün ilişkileri ekranı (URN-413 ÜI-15): beş ilişki, her türden bir tane; uçlar yukarıdaki model satırlarındandır (taslak model kullanılmaz).
     katalog_model_iliski: [
@@ -330,6 +332,9 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
       iliski('il-3', 'md-3', 'md-4', 'alternatif'),
       iliski('il-4', 'md-4', 'md-3', 'yedek'),
       iliski('il-5', 'md-5', 'md-1', 'uyumsuz'),
+      // Gerçek duruma benzeyen kayıtlar: uzun adlı kaynak ürün (md-7) ve uzun adlı hedef; md-6 (taslak) ve md-2 hiçbir ilişkide KAYNAK değildir (ilişkisi olmayan ürün).
+      iliski('il-6', 'md-7', 'md-1', 'alternatif'),
+      iliski('il-7', 'md-3', 'md-7', 'aksesuar'),
     ],
     // Görseller ekranı (URN-392): model galerisi satırları (GORSEL_SECIM kolonları + tenant_id). Her model_id yukarıdaki katalog_model satırlarından biridir.
     katalog_model_gorsel: [

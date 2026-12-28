@@ -38,16 +38,17 @@ const ac = async (s: Record<string, string> = {}, lang = 'tr'): Promise<void> =>
 }
 
 describe('Ölçüm yolu › Ürün ilişkileri', () => {
-  it('örnek verili hâl: beş ilişki, her türden bir tane; tür kartları 1 ilişki; durum satırı "5 ilişki · 4 ürün"', async () => {
+  it('örnek verili hâl: yedi ilişki (beş tür, ikisi iki kayıtlı; biri uzun adlı ürün); durum satırı "7 ilişki · 5 ürün"', async () => {
     await ac()
     const sayilar = Array.from(document.querySelectorAll('[data-iliski-tur] [data-iliski-sayi]')).map((e) => e.textContent)
-    expect(sayilar).toEqual(Array<string>(5).fill('1 ilişki'))
-    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('5 ilişki · 4 ürün')
+    expect(sayilar).toEqual(['2 ilişki', '1 ilişki', '2 ilişki', '1 ilişki', '1 ilişki'])
+    expect(document.querySelector('[data-liste-durum]')?.textContent).toBe('7 ilişki · 5 ürün')
     const govde = screen.getAllByRole('row').slice(1)
-    expect(govde).toHaveLength(5)
+    expect(govde).toHaveLength(7)
     const metin = govde.map((r) => r.textContent ?? '').join('\n')
     for (const tur of ['Aksesuar', 'Zorunlu aksesuar', 'Alternatif', 'Yedek parça', 'Uyumsuz']) expect(metin).toContain(tur)
     expect(metin).toContain('ORNEK-A1-100')
+    expect(metin).toContain('ORNEK-A1-UZUN-315')
     expect(screen.queryByText('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')).toBeNull()
   })
 
