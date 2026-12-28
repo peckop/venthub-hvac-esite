@@ -7,7 +7,7 @@ const SERI = '22222222-2222-4222-8222-222222222222'
 const kart = (ek: Partial<UrunKarti> = {}): UrunKarti => ({
   id: '33333333-3333-4333-8333-333333333333', sku: 'FAN-1', modelKodu: 'MK-1', adTr: 'Fan 1', adEn: 'Fan EN', kisaAciklamaTr: 'Sessiz', kisaAciklamaEn: null,
   maddeler: { bicim: 'dizi', maddeler: ['A', 'B'] }, durum: 'yayinda', teklifModu: true, kdvOrani: 20, kaynak: 'panel', guncelleme: '2026-12-24T22:15:03.123456+00:00',
-  slugEn: 'fan-en', aileId: SERI, seriAd: 'Lineo', markaAd: null, gorselSayisi: 0, stokAdedi: null, fiyat: null,
+  slugEn: 'fan-en', aileId: SERI, seriAd: 'Lineo', markaAd: null, gorselSayisi: 0, turAdTr: null, turAdEn: null, fiyat: null,
   teknik: [
     { anahtar: 'debi', deger: { tur: 'sayi', sayi: 1250, birim: 'm3/h' }, ham: [1250, 'm3/h'] },
     { anahtar: 'ip', deger: { tur: 'metin', metin: 'IP44' }, ham: 'IP44' },

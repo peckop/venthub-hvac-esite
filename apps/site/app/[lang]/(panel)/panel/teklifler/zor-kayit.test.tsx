@@ -15,7 +15,7 @@ import { TekliflerGovdesi } from './govde'
  */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
 
-const T = sozluk('tr')
+const T: Readonly<Record<string, string>> = sozluk('tr')
 const BOS_TIRE = '—'
 
 async function coz(dugum: ReactNode): Promise<ReactNode> {

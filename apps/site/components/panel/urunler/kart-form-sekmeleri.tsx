@@ -1,25 +1,34 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { type CSSProperties, type ReactNode, useState } from 'react'
 
-import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { CheckboxField } from '@/components/ds/form/CheckboxField'
+import { CurrencyPicker } from '@/components/ds/form/CurrencyPicker'
 import { SelectField } from '@/components/ds/form/SelectField'
+import { Segmented } from '@/components/ds/form/Segmented'
 import { TextField } from '@/components/ds/form/TextField'
+import { SpecGrid } from '@/components/ds/data/SpecGrid'
 import { Card } from '@/components/ds/surface/Card'
+import { fiyatYaz } from '@/lib/panel/urunler/bicim'
 import { type FormDegeri, type Hatalar, teknikAlanlari } from '@/lib/panel/urunler/kart-form'
+import { type KartSozlugu, teknikGruplari } from '@/lib/panel/urunler/kart-sozluk'
 import { alanYazilabilirMi, type TeknikDeger, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { AlanHatasi } from '@/lib/panel/urunler/yazma-tipleri'
 
 import type { UrunKartiMetni } from './kart-metin'
-import { dl, kutu, Satir, TIRE } from './kart-sekmeleri'
+import { KapaliKume } from './kapali-alan'
+import { HenuzDugmesi } from './henuz-dugmesi'
+import { dl, KapaliAlan, kutu, Satir, TIRE } from './kart-sekmeleri'
+import { YeniSeriBlogu } from './kart-sekme-govdeleri'
+import type { OlcumEk } from './olcum-ek'
 
 /**
- * Ürün kartı FORM sekmeleri (TSR-260 PR2; UK-6, UK-7, UK-10, UK-12, HL-5..HL-7). İstemci ucu: durum üstteki `KartKabugu`dadır, burada yalnız çizim.
- * Kaynağa göre kilit (HL-6): UnoPIM ürününde yalnız Durum, Teklif modu, KDV oranı giriş kutusudur; kalanı salt gösterim (PR1 satırları, `data-yazilabilir`).
- * Alan hatası kutunun altında (HL-7). Metin sözlükten gelir; kutu etiketi çağırandan.
+ * Ürün kartı FORM sekmeleri (TSR-260 PR2; UK-6, UK-7, UK-10, UK-12, HL-5..HL-7; URN-404 şablondan yeniden kuruluş). İstemci ucu: durum üstteki `KartKabugu`dadır, burada yalnız çizim.
+ * Kaynağa göre kilit (HL-6): UnoPIM ürününde yalnız Durum, Teklif modu, KDV oranı giriş kutusudur; kalanı salt gösterim (`data-yazilabilir`).
+ * Alan hatası kutunun altında (HL-7). Metin sözlükten gelir. Alan görünümü (etiket yanda, 28 px kutu, 13/400 etiket, h2 16/700 başlık) `[data-kayit-govde]` kapsamının jetonlarından gelir
+ * (`styles/tokens/panel.css`, prototip `data-kayit-govde`); bu dosya hiçbir ölçü yazmaz. Yazma yolu olmayan alan KAPALI girdi olarak çizilir ve "Henüz açık değil" der (`KapaliAlan`).
  */
 
 type Dil = 'tr' | 'en'
@@ -38,7 +47,12 @@ export interface FormSekmesiProps {
 export interface GenelFormuProps extends FormSekmesiProps {
   seriler: readonly SeriSecenegi[]
   seriDurumu: 'tamam' | 'olculemedi'
+  /** Ölçüm ek verisi (yalnız ölçüm rotası): veri yolu olmayan Genel alanlarında prototip değeri. Üretimde verilmez. */
+  olcumEk?: OlcumEk
 }
+
+/** Merkezi katalog ürününün "Temel bilgiler" özet listesi (şablon `ozetSatir`): sıkı iki sütun, etiket sol 400, değer kalın 600. */
+const ozetListesi = { margin: 0, display: 'grid', gridTemplateColumns: 'max-content minmax(0, 1fr)', gap: 'var(--bosluk-8) var(--bosluk-16)', fontSize: 'var(--size-body-small)' } as const
 
 const HATA_ANAHTARI: Readonly<Record<AlanHatasi, string>> = { zorunlu: 'hs.k-adr-zorunlu', gecersiz: 'pk.h-gecersiz', var: 'ys.kod-var' }
 
@@ -50,9 +64,66 @@ const DURUMLAR = [
   { deger: 'arsiv', anahtar: 'pu.d-arsiv' },
 ] as const
 
-/** Genel sekmesi (UK-7, UK-12, VB-1..VB-14). `kart` null = yeni ürün. */
+/** Seri seçicisinin "+ Yeni seri" seçeneğinin değeri (şablon `deger: '+'`, urun-mantik.js:105): kayıt değeri değil, yalnız görünüm anahtarıdır. */
+const YENI_SERI = '+'
+const DAHA_FAZLA_ARA = '__daha-fazla'
+
+/** Bölümler arası boşluk: şablon `--kayit-bolum-ara`. */
+const bolumler = { display: 'flex', flexDirection: 'column', gap: 'var(--kayit-bolum-ara, var(--bosluk-20))', minWidth: 0 } as const
+
+/** Genel sekmesi bölümleri (URN-404 F2): başlık ile kart arası 14, şablon `gap:var(--bosluk-14)`; yan yana ölçümde 16 her bölümde 2 px fazla çıkıyordu (h2 → ilk alan 44 ↔ 42). */
+const genelKutu = { ...kutu, gap: 'var(--bosluk-14)' } as const
+
+/** Satış ve fiyat bölümleri: başlık ile kart arası 14 (şablon `gap:var(--bosluk-14)`).Açıklamalı alanın açıklaması denetimin altına sarar (`--alan-sar-ac`). */
+const satisKutusu = { ...kutu, gap: 'var(--bosluk-14)', '--alan-sar': 'nowrap', '--alan-sar-ac': 'wrap' } as CSSProperties
+
+/**
+ * Satış ve fiyat alan kapları (şablon PanelUrun.dc.html:39-44, TASARIM listesi 4. bölüm). Şablonda yedi alan tek 120 px'lik kolona çöker ve girdiler 28-40 px'e sıkışır
+ * (K-1, K-2 prototip kusurları, sitede UYGULANMAZ): burada her alan kendi kabında durur, kap = etiket sütunu (96) + aralık (24) + denetim; denetim `--alan-sayi` (kısa sayı),
+ * `--alan-tutar` (tutar) genişliğinde kalır (`--ayar-kontrol-max`). Açıklamalı alanın kabı `--kolon-genis` kadar geniştir: açıklama denetimin altında 480 px'te sarılır (şablonda 120 px'te 94-151 px yüksekliğe uzuyordu).
+ */
+const alanKabi = (denetim: string, kap: string = denetim): CSSProperties =>
+  ({ flex: 'none', width: `calc(var(--bosluk-96) + var(--bosluk-24) + ${kap})`, maxWidth: '100%', minWidth: 0, '--ayar-kontrol-max': denetim }) as CSSProperties
+const sayiKabi = alanKabi('var(--alan-sayi)')
+const tutarKabi = alanKabi('var(--alan-tutar)')
+const aciklamaliKabi = alanKabi('var(--alan-sayi)', 'var(--kolon-genis)')
+/** Satış alan satırları: sarılan akış, aralık 16 × 20 (Teknik sekmesindeki alan satırıyla aynı). */
+const alanSatiri = { display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-16) var(--bosluk-20)', minWidth: 0 } as const
+
+/** Para birimi seçimi: yalnız kartta OKUNAN liste fiyatının birimi (`TL` ve `TRY` aynı birim); okunmadıysa hiçbir seçenek seçili gelmez (değer uydurulmaz). */
+function paraSecimi(kart: UrunKarti | null): string {
+  const birim = kart?.fiyat?.paraBirimi ?? ''
+  return birim === 'TL' ? 'TRY' : birim
+}
+
+/** Lojistik ızgarası (şablon `data-urun-lojistik`): en fazla dört sütun, dar ekranda tek. */
+const lojistikIzgarasi = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, var(--kolon-dar)), 1fr))', gap: 'var(--bosluk-12) var(--bosluk-16)', minWidth: 0 } as const
+
+/**
+ * Genel sekmesi Lojistik ızgarası (şablon PanelUrun.dc.html:27, TASARIM listesi 9.2): `repeat(auto-fill, minmax(max(min(100%, 180px), (100% - 3 * 16px) / 4), 1fr))`, aralık
+ * `--form-aralik` ve 16, `align-items: end`. 1604'te üç sütun (adım 245), 1351'de iki; 375'te tek. (Satış sekmesindeki `lojistikIzgarasi` ayrı kalır.)
+ */
+const genelLojistik = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(max(min(100%, calc(var(--kolon-kutu) + var(--bosluk-20))), calc((100% - 3 * var(--bosluk-16)) / 4)), 1fr))',
+  gap: 'var(--form-aralik) var(--bosluk-16)',
+  alignItems: 'end',
+  minWidth: 0,
+} as const
+
+/** Genel sekmesi Temel bilgiler ızgarası (şablon PanelUrun.dc.html:24): `repeat(auto-fit, minmax(min(100%, 240px), 1fr))`, aralık 16 (liste 9.2: Model adı ve Model kodu yan yana). */
+const temelIzgarasi = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, var(--kolon-dar)), 1fr))', gap: 'var(--bosluk-16)', minWidth: 0 } as const
+
+/** Lojistik alanlarının örnek biçim ipuçları (şablon: GTİP `8414.59`, Barkod `8690000000000`; rakam biçimi dile bağlı değildir, menşei ipucu sözlükten gelir). Değer değil yer tutucudur. */
+const GTIP_ORNEGI = '8414.59'
+const BARKOD_ORNEGI = '8690000000000'
+
+/** Genel sekmesi kart içi dikey akış (şablon: kart içi `gap: var(--bosluk-16)`). */
+const kartAkisi = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', minWidth: 0 } as const
+
+/** Genel sekmesi (UK-7, UK-12, VB-1..VB-14). `kart` null = yeni ürün. Sıra şablondaki gibi: Temel · Ürün tipi · Lojistik · Açıklama. */
 export function GenelFormu(p: GenelFormuProps) {
-  const { kart, kaynak, metin, deger, onDeger, hatalar, kilit } = p
+  const { kart, kaynak, metin, dil, deger, onDeger, hatalar } = p
   const M = (k: string): string => metin[k] ?? ''
   const yeni = kart === null
   const yaz = (alan: string): boolean => yeni || alanYazilabilirMi(kaynak, alan)
@@ -62,132 +133,345 @@ export function GenelFormu(p: GenelFormuProps) {
   const maddeYazilabilir = yaz('ekstra') && (yeni || kart.maddeler.bicim !== 'taninmayan')
   const seriVar = p.seriDurumu === 'tamam' && p.seriler.length > 0
   const sar = (alan: string, cocuk: ReactNode) => (
-    <div data-alan={alan} data-yazilabilir="true">
+    <div data-alan={alan} data-yazilabilir="true" style={{ minWidth: 0 }}>
       {cocuk}
     </div>
   )
+  const saltAlan = (alan: string, etiket: string, saltDeger: string, aciklama?: string) => (
+    <div data-alan={alan} data-yazilabilir={alanYazilabilirMi(kaynak, alan) ? 'true' : 'false'} style={{ minWidth: 0 }}>
+      <TextField etiket={etiket} zorunlu disabled deger={saltDeger} aciklama={aciklama} />
+    </div>
+  )
+  const merkezi = kart !== null && kaynak === 'unopim'
+  // "+ Yeni seri" ve "+ Yeni marka" (şablon `yeniSeri`, `yeniMarka`, X1, X2): yalnız GÖRÜNÜM durumudur, form değeri değildir (seri ve marka yazma yolu yok: blok içindeki alanlar kapalıdır),
+  // bu yüzden "Kaydedilmemiş değişiklik" saymaz ve kaydedilen değere girmez.
+  const [yeniSeriAcik, setYeniSeriAcik] = useState(false)
+  const [yeniMarka, setYeniMarka] = useState(false)
+  // OPS kararı (URN-404): Genel sekmesinin özet listesi yalnız Seri, Tür, Marka; teknik değerler (debi, güç, uyumlu model) Teknik sekmesindedir.
+  const aciklamaVar = kart !== null && (kart.kisaAciklamaTr !== null || kart.kisaAciklamaEn !== null || maddeler.length > 0)
   return (
-    <div style={kutu}>
+    <div style={bolumler}>
       {yeni && !seriVar ? (
         <p role="alert" data-not="seri-yok">
           {M('pk.seri-yok')}
         </p>
       ) : null}
-      <section style={kutu} aria-label={M('pk.temel')}>
-        <SectionHeading baslik={M('pk.temel')} seviye={3} />
+      {merkezi ? (
+        <section style={genelKutu} aria-label={M('pk.temel')} data-bolum="temel-merkezi">
+          <SectionHeading baslik={M('pk.temel')} />
+          {/* F12: şablon (PanelUrun.dc.html:20-21) not ve listeyi Card içinde `gap: 16` ile dizer (başlık ↔ not 14, not ↔ liste 16) ve notun satır yüksekliği 1,5'tir. */}
+          <p data-not="merkezi" style={{ margin: '0 0 var(--bosluk-2)', fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>
+            {M('pk.merkezi-salt')}
+          </p>
+          <dl data-ozet-liste="" style={ozetListesi}>
+            {[
+              { anahtar: 'aile_id', ad: M('pu.ek-seri'), deger: kart.seriAd ?? TIRE },
+              { anahtar: 'tur', ad: M('pu.tur'), deger: (dil === 'en' ? (kart.turAdEn ?? kart.turAdTr) : kart.turAdTr) ?? TIRE },
+              { anahtar: 'marka', ad: M('pu.marka'), deger: kart.markaAd ?? TIRE },
+            ].map((s) => (
+              <div key={s.anahtar} data-alan={s.anahtar} data-yazilabilir="false" style={{ display: 'contents' }}>
+                <dt style={{ color: 'hsl(var(--text-body))', fontWeight: 400 }}>{s.ad}</dt>
+                <dd style={{ margin: 0, minWidth: 0, overflowWrap: 'anywhere', fontWeight: 600 }}>{s.deger}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : (
+      <section style={genelKutu} aria-label={M('pk.temel')}>
+        <SectionHeading baslik={M('pk.temel')} />
         <Card>
-          <div style={dl}>
-            {yeni ? (
-              <>
-                {sar(
+          <div style={kartAkisi}>
+            {/* Şablon sırası (PanelUrun.dc.html:19-25): Seri (tam satır) · Model adı + Model kodu (iki sütun, G-3..G-8 / GY-3..GY-8). Veri yolu olan EN ad ve Durum şablonda yoktur:
+                şablon ızgarasının ALTINDA ek satır olur, şablondaki hiçbir alanın yerini kaydırmaz. Kayıtlı üründe Seri ve Model kodu girdi görünümündedir ama KAPALIDIR (seri ve kod
+                güncellemede değişmez, VB-2): "Henüz açık değil" yazmaz, çünkü alan açılacak bir özellik değil. */}
+            {yeni
+              ? sar(
                   'aile_id',
                   <SelectField
                     baslik={M('pu.ek-seri')}
                     etiket={M('pu.ek-seri')}
                     zorunlu
+                    aranir
+                    // Şablon (urun-mantik.js:105): "+ Yeni seri" seçicinin İLK seçeneğidir (`deger: '+'`). '+' kayıt değeri değildir: seçilince blok açılır, seri kimliği boşalır (kayıt yolu yok).
+                    // DS özel listbox (TSR-307): boş sorguda ilk "+ Yeni seri", son "Daha fazla ara…"; yazınca ilk gizlenir. İki ek satır seri kimliği DEĞİLDİR (onSec'te elenir).
+                    ilkSecenek={{ deger: YENI_SERI, etiket: M('pu.ek-yeni-seri') }}
+                    sonSecenek={{ deger: DAHA_FAZLA_ARA, etiket: M('sf.daha-fazla') }}
                     secenekler={p.seriler.map((s) => ({ deger: s.deger, ad: s.ad }))}
-                    secili={deger.aileId === '' ? null : deger.aileId}
-                    onSec={(v) => onDeger({ aileId: v })}
+                    secili={yeniSeriAcik ? YENI_SERI : deger.aileId === '' ? null : deger.aileId}
+                    onSec={(v) => {
+                      // Daha geniş arama yolu yok (şablonda da yalnız bağlantıdır): seri kimliğine yazılmaz.
+                      if (v === DAHA_FAZLA_ARA) return
+                      if (v === YENI_SERI) {
+                        setYeniSeriAcik(true)
+                        onDeger({ aileId: '' })
+                        return
+                      }
+                      setYeniSeriAcik(false)
+                      setYeniMarka(false)
+                      onDeger({ aileId: v })
+                    }}
                     yerTutucu={M('pu.ek-seri-sec')}
                     hata={hataMetni(hatalar.aile_id, metin)}
                   />,
-                )}
-                {sar(
-                  'sku',
-                  <TextField etiket={M('pu.ek-kod')} zorunlu deger={deger.kod} onDeger={(v) => onDeger({ kod: v })} aciklama={M('pk.kod-ac')} hata={hataMetni(hatalar.sku, metin)} />,
-                )}
-              </>
-            ) : (
-              <>
-                <SaltSatir ad={M('st.c-urun-kod')} alan="sku" kaynak={kaynak}>
-                  <span>{kart.sku}</span>{' '}
-                  {/* EV-12 (a): sku değişmez; kod değiştirme yerinde, devre dışı. */}
-                  <Button tur="sade" disabled aria-disabled="true" title={M('pu.henuz-acik-degil')}>
-                    {`${M('pk.kod-degistir')} · ${M('pu.henuz-acik-degil')}`}
-                  </Button>
-                </SaltSatir>
-                <SaltSatir ad={M('pu.ek-kod')} alan="model_kodu" kaynak={kaynak}>
-                  {kart.modelKodu ?? TIRE}
-                </SaltSatir>
-                <SaltSatir ad={M('pu.ek-seri')} alan="aile_id" kaynak={kaynak}>
-                  {kart.seriAd ?? TIRE}
-                </SaltSatir>
-                <SaltSatir ad={M('pu.marka')} alan="marka" kaynak={kaynak}>
-                  {kart.markaAd ?? TIRE}
-                </SaltSatir>
-              </>
+                )
+              : saltAlan('aile_id', M('pu.ek-seri'), kart.seriAd ?? '')}
+            {/* Şablonda blok Seri alanının hemen altında açılır (X1-6). */}
+            {yeni && yeniSeriAcik ? <YeniSeriBlogu metin={metin} yeniMarka={yeniMarka} onYeniMarka={setYeniMarka} /> : null}
+            <div style={temelIzgarasi}>
+              {yaz('ad_tr') ? (
+                sar('ad_tr', <TextField etiket={M('pu.ek-ad')} zorunlu deger={deger.adTr} onDeger={(v) => onDeger({ adTr: v })} hata={hataMetni(hatalar.ad_tr, metin)} />)
+              ) : (
+                <dl style={dl}>
+                  <Satir ad={M('pu.ek-ad')} alan="ad_tr" kaynak={kaynak}>
+                    {kart?.adTr ?? TIRE}
+                  </Satir>
+                </dl>
+              )}
+              {yeni
+                ? sar('sku', <TextField etiket={M('pu.ek-kod')} zorunlu deger={deger.kod} onDeger={(v) => onDeger({ kod: v })} aciklama={M('pu.ek-kod-ac')} hata={hataMetni(hatalar.sku, metin)} />)
+                : saltAlan('model_kodu', M('pu.ek-kod'), kart.modelKodu ?? kart.sku, M('pu.ek-kod-ac'))}
+            </div>
+            {/* F10: yeni üründe şablonda EN ad ve Durum yoktur (16 görünür alan); yalnız kayıtlı üründe ek satır (EN ad isteğe bağlıdır, yeni ürün "taslak" açılır). */}
+            {yeni ? null : (
+            <div data-ek-satir="" style={temelIzgarasi}>
+              {yaz('ad_en') ? (
+                sar('ad_en', <TextField etiket={dilEtiketi('pu.ek-ad', 'EN')} deger={deger.adEn} onDeger={(v) => onDeger({ adEn: v })} hata={hataMetni(hatalar.ad_en, metin)} />)
+              ) : (
+                <dl style={dl}>
+                  <Satir ad={dilEtiketi('pu.ek-ad', 'EN')} alan="ad_en" kaynak={kaynak}>
+                    {kart?.adEn ?? TIRE}
+                  </Satir>
+                </dl>
+              )}
+              {sar(
+                'durum',
+                <SelectField
+                  baslik={M('pu.durum')}
+                  etiket={M('pu.durum')}
+                  secenekler={DURUMLAR.map((d) => ({ deger: d.deger, ad: durumAdi(d.deger) }))}
+                  secili={deger.durum}
+                  onSec={(v) => {
+                    const bulunan = DURUMLAR.find((d) => d.deger === v)
+                    if (bulunan !== undefined) onDeger({ durum: bulunan.deger })
+                  }}
+                  hata={hataMetni(hatalar.durum, metin)}
+                />,
+              )}
+            </div>
             )}
-            {yaz('ad_tr') ? (
-              sar('ad_tr', <TextField etiket={dilEtiketi('pu.ek-ad', 'TR')} zorunlu deger={deger.adTr} onDeger={(v) => onDeger({ adTr: v })} hata={hataMetni(hatalar.ad_tr, metin)} />)
-            ) : (
-              <SaltSatir ad={dilEtiketi('pu.ek-ad', 'TR')} alan="ad_tr" kaynak={kaynak}>
-                {kart?.adTr ?? TIRE}
-              </SaltSatir>
-            )}
-            {yaz('ad_en') ? (
-              sar('ad_en', <TextField etiket={dilEtiketi('pu.ek-ad', 'EN')} deger={deger.adEn} onDeger={(v) => onDeger({ adEn: v })} hata={hataMetni(hatalar.ad_en, metin)} />)
-            ) : (
-              <SaltSatir ad={dilEtiketi('pu.ek-ad', 'EN')} alan="ad_en" kaynak={kaynak}>
-                {kart?.adEn ?? TIRE}
-              </SaltSatir>
-            )}
+            {/* UK-7 (VB-5, UM-3, EV-1, EV-13): "+ Yeni seri" Seri seçicisinin, "+ Yeni marka" blok içindeki Marka seçicisinin seçeneğidir (şablon, X1, X2); ayrı düğme satırı yoktur (Tasarım #3929). */}
           </div>
         </Card>
       </section>
-      <section style={kutu} aria-label={M('pk.aciklama')}>
-        <SectionHeading baslik={M('pk.aciklama')} seviye={3} />
+      )}
+      {/* UK-8 (VB-19, EV-7): ürün tipi ve faturalama politikası; UK-9: lojistik. İkisinin de kolonu yok: bölüm yerinde, alanlar kapalı girdi ve "Henüz açık değil". */}
+      <section style={genelKutu} aria-label={M('pk.tip')} data-bolum="tip">
+        <SectionHeading baslik={M('pk.tip')} alt={M('pk.tip-alt')} />
         <Card>
-          <div style={dl}>
+          {/* Şablon (PanelUrun.dc.html:26, G-12..G-17): TEK satırda sarılan akış, hizası alta (`align-items: flex-end`): Ürün tipi, Faturalama (her biri 320 px = 120 etiket + 200 kutu), not
+              (`flex: 1 1 220px`, alt boşluk 12). 1604'te not iki kutunun altına sarılır (x=539), 1366'da Faturalama ikinci satıra düşer ve not yanında durur. */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8) var(--bosluk-20)', alignItems: 'flex-end' }}>
+            <div style={{ flex: '0 1 var(--ayar-kontrol)', minWidth: 0, maxWidth: '100%' }}>
+              {/* Yeni ürün (şablon ölçümü): Ürün tipi "Mamul", Faturalama "Teslim edilen miktar" ÖNDEN seçili gelir. Bu iki değer yazma yolu olmadığından kaydedilen değere girmez; kayıtlı üründe değer uydurulmaz (okuma yok). */}
+              <KapaliAlan secici ad={M('pk.tip')} metin={metin} ek={p.olcumEk?.alanlar.tip} deger={yeni ? M('pk.tip-mamul') : ''} />
+            </div>
+            <div style={{ flex: '0 1 var(--ayar-kontrol)', minWidth: 0, maxWidth: '100%' }}>
+              <KapaliAlan secici ad={M('pk.fat-pol')} metin={metin} ek={p.olcumEk?.alanlar['fat-pol']} yardim={M('yd.fat-pol')} deger={yeni ? M('pk.fat-pol-teslim') : ''} />
+            </div>
+            <p style={{ margin: 0, flex: '1 1 calc(var(--kolon-kutu) + var(--bosluk-48) + var(--bosluk-12))', paddingBottom: 'var(--bosluk-12)', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M('pk.tip-not')}</p>
+          </div>
+        </Card>
+      </section>
+      <section style={genelKutu} aria-label={M('pk.lojistik')} data-bolum="lojistik" data-urun-lojistik="">
+        <SectionHeading baslik={M('pk.lojistik')} alt={M('pk.lojistik-alt')} />
+        <Card>
+          <div style={genelLojistik}>
+            {[
+              { ad: M('pk.lj-birim'), secici: true, ek: p.olcumEk?.alanlar['lj-birim'], deger: yeni ? M('pk.b-adet') : '' },
+              { ad: M('pk.lj-gtip'), ek: p.olcumEk?.alanlar['lj-gtip'], yardim: M('yd.gtip'), yerTutucu: GTIP_ORNEGI },
+              { ad: M('pk.lj-mensei'), ek: p.olcumEk?.alanlar['lj-mensei'], yardim: M('yd.mensei'), yerTutucu: M('pk.lj-mensei-ipucu') },
+              { ad: M('pk.lj-agirlik'), birim: M('pk.b-kg'), ek: p.olcumEk?.alanlar['lj-agirlik'] },
+              { ad: M('pk.lj-en'), birim: M('ds.birim-cap'), ek: p.olcumEk?.alanlar['lj-en'] },
+              { ad: M('pk.lj-boy'), birim: M('ds.birim-cap'), ek: p.olcumEk?.alanlar['lj-boy'] },
+              { ad: M('pk.lj-yukseklik'), birim: M('ds.birim-cap'), ek: p.olcumEk?.alanlar['lj-yukseklik'] },
+              { ad: M('pk.lj-koli'), birim: M('pk.b-adet'), ek: p.olcumEk?.alanlar['lj-koli'] },
+              { ad: M('lc.barkod'), ek: p.olcumEk?.alanlar.barkod, yardim: M('yd.barkod'), yerTutucu: BARKOD_ORNEGI },
+            ].map((a) => (
+              <KapaliAlan key={a.ad} secici={a.secici} ad={a.ad} metin={metin} birim={a.birim} ek={a.ek} yardim={a.yardim} deger={a.deger} yerTutucu={a.yerTutucu} />
+            ))}
+          </div>
+        </Card>
+      </section>
+      {merkezi && !aciklamaVar ? null : (
+      <section style={genelKutu} aria-label={M('pk.aciklama')}>
+        <SectionHeading baslik={M('pk.aciklama')} />
+        <Card>
+          {/* Şablon (PanelUrun.dc.html:34-35, G-48..G-53): Kısa tanıtım, Öne çıkanlar (kart içi aralık 16; ikisi de `satir` almaz). Veri yolu olan EN kısa tanıtım şablonda yoktur: en sonda ek satır. */}
+          <div style={kartAkisi}>
             {yaz('kisa_aciklama_tr') ? (
-              sar('kisa_aciklama_tr', <TextField etiket={dilEtiketi('pk.kisa', 'TR')} cokSatir deger={deger.kisaTr} onDeger={(v) => onDeger({ kisaTr: v })} hata={hataMetni(hatalar.kisa_aciklama_tr, metin)} />)
+              sar('kisa_aciklama_tr', <TextField etiket={M('pk.kisa')} cokSatir etiketYanda deger={deger.kisaTr} onDeger={(v) => onDeger({ kisaTr: v })} hata={hataMetni(hatalar.kisa_aciklama_tr, metin)} />)
             ) : (
-              <SaltSatir ad={dilEtiketi('pk.kisa', 'TR')} alan="kisa_aciklama_tr" kaynak={kaynak}>
-                {kart?.kisaAciklamaTr ?? TIRE}
-              </SaltSatir>
-            )}
-            {yaz('kisa_aciklama_en') ? (
-              sar('kisa_aciklama_en', <TextField etiket={dilEtiketi('pk.kisa', 'EN')} cokSatir deger={deger.kisaEn} onDeger={(v) => onDeger({ kisaEn: v })} hata={hataMetni(hatalar.kisa_aciklama_en, metin)} />)
-            ) : (
-              <SaltSatir ad={dilEtiketi('pk.kisa', 'EN')} alan="kisa_aciklama_en" kaynak={kaynak}>
-                {kart?.kisaAciklamaEn ?? TIRE}
-              </SaltSatir>
+              <dl style={dl}>
+                <Satir ad={M('pk.kisa')} alan="kisa_aciklama_tr" kaynak={kaynak}>
+                  {kart?.kisaAciklamaTr ?? TIRE}
+                </Satir>
+              </dl>
             )}
             {maddeYazilabilir ? (
-              sar('ekstra', <TextField etiket={M('pk.madde')} cokSatir satir={4} deger={deger.maddeler} onDeger={(v) => onDeger({ maddeler: v })} aciklama={M('pk.madde-ac')} hata={hataMetni(hatalar.ekstra, metin)} />)
+              sar('ekstra', <TextField etiket={M('pk.madde')} cokSatir deger={deger.maddeler} onDeger={(v) => onDeger({ maddeler: v })} aciklama={M('pk.madde-not')} hata={hataMetni(hatalar.ekstra, metin)} />)
             ) : (
-              <SaltSatir ad={M('pk.madde')} alan="ekstra" kaynak={kaynak}>
-                {maddeler.length === 0 ? (
-                  TIRE
-                ) : (
-                  <ul style={{ margin: 0, paddingInlineStart: 'var(--bosluk-16)', fontWeight: 400 }}>
-                    {maddeler.map((m, i) => (
-                      <li key={`${i}-${m}`}>{m}</li>
-                    ))}
-                  </ul>
-                )}
-              </SaltSatir>
+              <dl style={dl}>
+                <Satir ad={M('pk.madde')} alan="ekstra" kaynak={kaynak}>
+                  {maddeler.length === 0 ? (
+                    TIRE
+                  ) : (
+                    <ul style={{ margin: 0, paddingInlineStart: 'var(--bosluk-16)', fontWeight: 400 }}>
+                      {maddeler.map((m, i) => (
+                        <li key={`${i}-${m}`}>{m}</li>
+                      ))}
+                    </ul>
+                  )}
+                </Satir>
+              </dl>
+            )}
+            {/* Yeni üründe şablonda EN kısa tanıtım yoktur (16 giriş; Model adı · İngilizce ve Durum ile aynı karar): yalnız kayıtlı üründe veri yolu olarak kalır. */}
+            {yeni ? null : yaz('kisa_aciklama_en') ? (
+              sar('kisa_aciklama_en', <TextField etiket={dilEtiketi('pk.kisa', 'EN')} cokSatir deger={deger.kisaEn} onDeger={(v) => onDeger({ kisaEn: v })} hata={hataMetni(hatalar.kisa_aciklama_en, metin)} />)
+            ) : (
+              <dl style={dl}>
+                <Satir ad={dilEtiketi('pk.kisa', 'EN')} alan="kisa_aciklama_en" kaynak={kaynak}>
+                  {kart?.kisaAciklamaEn ?? TIRE}
+                </Satir>
+              </dl>
             )}
           </div>
         </Card>
       </section>
-      <section style={kutu} aria-label={M('pu.durum')}>
-        <SectionHeading baslik={M('pu.durum')} seviye={3} />
+      )}
+    </div>
+  )
+}
+
+/**
+ * Satış ve fiyat sekmesi (UK-13, VB-12..VB-19; URN-404): Teklif modu ve KDV oranı BURADA; ikisi de yazılabilir (UnoPIM ürününde de, HL-6). Liste fiyatı okunur ve kapalı kutuda gösterilir
+ * (yazma Fiyatlar ekranının işidir, EV-6); para birimi seçicisinde kartta okunan birim seçili durur (KDV: liste fiyatı KDV hariçtir). Satış alanları (stok durumu, teslim, en az sipariş, birim, garanti,
+ * seri takibi, bakım, çarpanlar, kademe) ve satış kuralları için kolon/yazma yolu yok (EV-5, EV-7): şablondaki girdi görünümünde KAPALI çizilir ve "Henüz açık değil" der, değer seçili gelmez.
+ * Prototip kusurları K-1 (yedi alanın 120 px kolona çökmesi), K-2 (28-40 px girdiler) ve K-5 (fiyat notunda "Fiyat Fiyatlar") taşınmadı.
+ */
+export function SatisFormu(p: FormSekmesiProps) {
+  const { kart, metin, dil, deger, onDeger, hatalar, kilit } = p
+  const M = (k: string): string => metin[k] ?? ''
+  const merkezi = kart !== null && kart.kaynak === 'unopim'
+  const sar = (alan: string, cocuk: ReactNode) => (
+    <div data-alan={alan} data-yazilabilir="true" style={{ minWidth: 0 }}>
+      {cocuk}
+    </div>
+  )
+  return (
+    <div style={bolumler}>
+      {/* Şablon sırası (`PanelUrun.dc.html` Satış ve fiyat): Stok seçici + Teslim + En az sipariş + birim/çarpan sütunu + Garanti; Fiyat + Para birimi + Girilen fiyat; Satış kuralları.
+          Yazma yolu olan tek şey bu sayfada KDV oranı, Teklif modu (ve merkezi üründe Durum): şablonda karşılığı olmadığından en sonda, aynen kaydeder. Kalanı kapalı, değer seçili gelmez. */}
+      <section style={satisKutusu} aria-label={M('pk.satis')} data-bolum="satis">
+        <SectionHeading baslik={M('pk.satis')} />
         <Card>
-          <div style={dl}>
-            {sar(
-              'durum',
-              <SelectField
-                baslik={M('pu.durum')}
-                etiket={M('pu.durum')}
-                secenekler={DURUMLAR.map((d) => ({ deger: d.deger, ad: durumAdi(d.deger) }))}
-                secili={deger.durum}
-                onSec={(v) => {
-                  const bulunan = DURUMLAR.find((d) => d.deger === v)
-                  if (bulunan !== undefined) onDeger({ durum: bulunan.deger })
-                }}
-                hata={hataMetni(hatalar.durum, metin)}
-              />,
-            )}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)', minWidth: 0 }}>
+            {/* Şablon sırası (S-2..S-35): Stok seçici · Teslim · En az sipariş; Birim · Stok birimi çarpanı · Alış birimi · Alış birimi çarpanı · Kademeli iskonto · Bakım periyodu;
+                Seri takipli; Garanti. "Stok adedi" (S-7, S-8) yalnız stok "Adet" seçiliyken çizilir (şablon `stokAdet`); stok durumu okunmadığından hiçbir seçenek seçili gelmez, alan çizilmez.
+                Her alan kendi kabındadır (K-1, K-2 taşınmadı, bkz. `alanKabi`). */}
+            <div data-alan-grup="stok" style={{ ...alanSatiri, alignItems: 'flex-end' }}>
+              <KapaliKume metin={metin}>
+                <Segmented tur="kip" baslik={M('pk.stok')} secenekler={['var', 'yok', 'adet'].map((x) => ({ id: x, ad: M(`pk.s-${x}`) }))} />
+              </KapaliKume>
+              <div style={sayiKabi}>
+                <KapaliAlan ad={M('pk.teslim')} metin={metin} sayisal birim={M('pk.gun')} />
+              </div>
+              <div style={sayiKabi}>
+                <KapaliAlan ad={M('pk.min')} metin={metin} sayisal />
+              </div>
+            </div>
+            <div data-alan-grup="birim" style={{ ...alanSatiri, alignItems: 'flex-start' }}>
+              <div style={sayiKabi}>
+                <KapaliKume metin={metin}>
+                  <SelectField baslik={M('pk.birim')} etiket={M('pk.birim')} secenekler={[{ deger: 'adet', ad: M('pk.b2-adet') }]} />
+                </KapaliKume>
+              </div>
+              <div style={aciklamaliKabi}>
+                <KapaliAlan ad={M('pk.carpan')} metin={metin} sayisal aciklama={M('pk.carpan-ac')} />
+              </div>
+              <div style={sayiKabi}>
+                <KapaliKume metin={metin}>
+                  <SelectField baslik={M('pk.alis-birim')} etiket={M('pk.alis-birim')} secenekler={[{ deger: '', ad: M('pk.alis-birim-yok') }]} />
+                </KapaliKume>
+              </div>
+              <div style={aciklamaliKabi}>
+                <KapaliAlan ad={M('pk.alis-carpan')} metin={metin} sayisal aciklama={M('pk.alis-carpan-ac')} />
+              </div>
+              <div style={aciklamaliKabi}>
+                <KapaliAlan ad={M('pk.kademe')} metin={metin} aciklama={M('pk.kademe-ac')} />
+              </div>
+              <div style={aciklamaliKabi}>
+                <KapaliAlan ad={M('pk.bakim')} metin={metin} sayisal birim={M('pk.ay')} aciklama={M('pk.bakim-ac')} />
+              </div>
+            </div>
+            <div data-alan-grup="takip" style={{ ...alanSatiri, alignItems: 'flex-end' }}>
+              <KapaliKume metin={metin}>
+                <CheckboxField secili={false}>{M('pk.seri-takip')}</CheckboxField>
+              </KapaliKume>
+              <div style={sayiKabi}>
+                <KapaliAlan ad={M('pk.garanti')} metin={metin} sayisal birim={M('pk.yil')} />
+              </div>
+            </div>
+            {/* Fiyat (S-36..S-47): tutar okunan liste fiyatıdır (KDV hariç, kapalı kutuda); para birimi kartta OKUNAN birimdir, seçici kapalı. Yazma Fiyatlar ekranının işidir (EV-6). */}
+            <div data-alan="fiyat" style={{ ...alanSatiri, alignItems: 'flex-end' }}>
+              <div style={tutarKabi}>
+                <KapaliAlan ad={M('pf.fiyat')} metin={metin} sayisal deger={(kart === null ? null : fiyatYaz(kart.fiyat, dil)) ?? ''} />
+              </div>
+              <KapaliKume metin={metin}>
+                <CurrencyPicker baslik={M('pf.para')} secili={paraSecimi(kart)} metin={metin} />
+              </KapaliKume>
+              <KapaliKume metin={metin}>
+                <Segmented tur="kip" baslik={M('pf.fiyat-kdv')} secili={kart !== null && kart.fiyat !== null ? 'haric' : undefined} secenekler={[{ id: 'haric', ad: M('pf.kdv-haric') }, { id: 'dahil', ad: M('pf.kdv-dahil') }]} />
+              </KapaliKume>
+            </div>
+            <p style={{ margin: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M(merkezi ? 'pk.fiyat-not-merkezi' : 'pk.fiyat-not-fiyatlar')}</p>
+          </div>
+        </Card>
+      </section>
+      <section style={satisKutusu} aria-label={M('pk.kural')} data-bolum="kural">
+        <SectionHeading baslik={M('pk.kural')} alt={M('pk.kural-alt')} />
+        <Card>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)', minWidth: 0 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(max(min(100%, var(--alan-bicim)), calc((100% - 2 * var(--bosluk-16)) / 3)), 1fr))', gap: 'var(--form-aralik) var(--bosluk-16)', alignItems: 'end', minWidth: 0 }}>
+              <KapaliAlan ad={M('pk.k-min')} metin={metin} sayisal birim={M('pk.b-adet')} />
+              <KapaliAlan ad={M('pk.k-kat')} metin={metin} sayisal birim={M('pk.b-adet')} />
+              <KapaliAlan ad={M('pk.k-isk')} metin={metin} sayisal birim="%" yardim={M('yd.isk-ust')} />
+            </div>
+            <KapaliKume metin={metin}>
+              <CheckboxField secili={false}>{M('pk.k-kapali')}</CheckboxField>
+            </KapaliKume>
+          </div>
+        </Card>
+      </section>
+      <section style={kutu} data-bolum="firma">
+        <Card>
+          <div style={lojistikIzgarasi}>
+            {/* Merkezi katalog ürününde Durum bu sekmededir (şablon: Genel yalnız katalogdan gelen bilgiyi gösterir; durum, teklif modu ve KDV firmaya aittir). */}
+            {merkezi
+              ? sar(
+                  'durum',
+                  <SelectField
+                    baslik={M('pu.durum')}
+                    etiket={M('pu.durum')}
+                    secenekler={DURUMLAR.map((d) => ({ deger: d.deger, ad: M(d.anahtar) }))}
+                    secili={deger.durum}
+                    onSec={(v) => {
+                      const bulunan = DURUMLAR.find((d) => d.deger === v)
+                      if (bulunan !== undefined) onDeger({ durum: bulunan.deger })
+                    }}
+                    hata={hataMetni(hatalar.durum, metin)}
+                  />,
+                )
+              : null}
             {sar(
               'teklif_modu',
               <CheckboxField tur="anahtar" secili={deger.teklifModu} onDegis={(s) => onDeger({ teklifModu: s })} disabled={kilit}>
@@ -199,109 +483,155 @@ export function GenelFormu(p: GenelFormuProps) {
               <TextField etiket={M('pf.kdv-oran')} sayisal deger={deger.kdv} onDeger={(v) => onDeger({ kdv: v })} birim="%" hata={hataMetni(hatalar.kdv_orani, metin)} />,
             )}
           </div>
+          {merkezi ? <p style={{ margin: 'var(--bosluk-12) 0 0', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M('pk.unopim-firma')}</p> : null}
         </Card>
       </section>
     </div>
   )
 }
 
-/** Salt gösterim satırı: `Satir` dt/dd çiftidir, kendi `dl` kabuğunda çizilir (yanındaki giriş kutularıyla aynı kapta karışmaz). */
-function SaltSatir(p: { ad: string; alan: string; kaynak: UrunKaynagi; children: ReactNode }) {
-  return (
-    <dl style={{ margin: 0 }}>
-      <Satir ad={p.ad} alan={p.alan} kaynak={p.kaynak}>
-        {p.children}
-      </Satir>
-    </dl>
-  )
+/**
+ * Merkezi katalog satırının görünen değeri (şablon urun-mantik.js:154): güç (`_w` sonekli anahtar, sözlükte birim yok) 1000 ve üstündeyse bir ondalığa yuvarlanıp kW (6000 → "6 kW", 1500 → "1,5 kW"),
+ * altındaysa W; doğru → "Var"; kalanı değer ve birim. Sitenin sözlüğünde `bicim` alanı yok: güç `_w` sonekinden anlaşılır. Yalnız bu kartın biçimidir (ortak yardımcı değişmedi).
+ */
+function saltDeger(anahtar: string, d: TeknikDeger, sozlukBirimi: string | null, dil: Dil, evet: string): string {
+  if (d.tur === 'sayi' && d.birim === null && (sozlukBirimi ?? '') === '' && /_w$/.test(anahtar)) {
+    const yer = dil === 'en' ? 'en-GB' : 'tr-TR'
+    return d.sayi >= 1000 ? `${new Intl.NumberFormat(yer, { useGrouping: false, maximumFractionDigits: 1 }).format(Math.round(d.sayi / 100) / 10)} kW` : `${degerYaz(d, dil, evet)} W`
+  }
+  return degerYaz(d, dil, evet)
 }
 
 function degerYaz(d: TeknikDeger, dil: Dil, evet: string): string {
   if (d.tur === 'evet') return evet
   if (d.tur === 'metin') return d.metin
-  const sayi = new Intl.NumberFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { maximumFractionDigits: 6 }).format(d.sayi)
+  const sayi = new Intl.NumberFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { maximumFractionDigits: 6, useGrouping: false }) /* şablon: binlik ayraç yok (4000 m³/h); yalnız bu kartın biçimi, ortak yardımcı değişmedi */.format(d.sayi)
   return d.birim === null ? sayi : `${sayi} ${d.birim}`
 }
 
-/** Teknik sekmesi (UK-10, VB-9): mevcut anahtarların değerleri düzenlenir; yeni anahtar eklenmez (alan sözlüğü EV-2 yok). UnoPIM ürününde salt gösterim. */
-export function TeknikFormu(p: FormSekmesiProps) {
-  const { kart, kaynak, metin, dil, deger, onDeger, hatalar, kilit } = p
+export interface TeknikFormuProps extends FormSekmesiProps {
+  /** Özellik sözlüğü (URN-404, UK-10): alan adı ve grup; `null` = okunamadı ya da yetkisiz (hiçbir değer adsız çizilmez, yalnız not yazılır). */
+  sozluk: KartSozlugu | null
+}
+
+/**
+ * Teknik sekmesi (UK-10, VB-9): mevcut anahtarların değerleri, özellik sözlüğündeki ADIYLA ve sözlük grup sırasıyla (grup başlığı + alanlar; düzenlenebilir üründe giriş kutusu, aksi hâlde ad/değer satırı).
+ * Sözlükte adı OLMAYAN anahtar (ham `cap`, `ip_sinifi` gibi) ekrana ÇIKMAZ ve not yazılır; değeri formda aynen korunur, kaydetme onu silmez ya da değiştirmez. Sözlük okunamadıysa hiçbir değer çizilmez.
+ * Sözlükte olmayan teknik alan eklenemez (tür → alan listesi anlık görüntüdür, alan tipi sözlükte yoktur): "Ek özellikler" ekleme düğmesi yerinde pasiftir. UnoPIM ürününde salt gösterim.
+ */
+export function TeknikFormu(p: TeknikFormuProps) {
+  const { kart, kaynak, metin, dil, deger, onDeger, hatalar, kilit, sozluk } = p
   const M = (k: string): string => metin[k] ?? ''
   const satirlar = kart?.teknik ?? []
+  const satirHaritasi = new Map(satirlar.map((s) => [s.anahtar, s]))
+  const tumGruplar = teknikGruplari(satirlar.map((s) => s.anahtar), sozluk, dil)
+  const gruplar = tumGruplar.filter((g) => g.kod !== null)
+  const gizli = satirlar.length > 0 && (sozluk === null || tumGruplar.some((g) => g.kod === null))
   const alanlar = new Map(teknikAlanlari(kart).map((a) => [a.anahtar, a]))
   const duzenle = kart !== null && alanYazilabilirMi(kaynak, 'teknik')
+  // Merkezi KATALOG ürünü (şablon `data-pk-salt="teknik"`): başlık + "VentHub kataloğundan gelir; firmada değiştirilmez." alt yazısı + düz, salt-okunur satır listesi (SpecGrid liste kipi).
+  // Gruplu form (UK-10) yalnız firmanın KENDİ ürününde kalır.
+  if (kart !== null && kart.kaynak === 'unopim') {
+    // Şablon (urun-mantik.js:154): satırlar özellik sözlüğündeki `sira`ya göre küçükten büyüğe, gruba bakılmadan; eşitlikte verideki sıra (kararlı). Adı sözlükten çözülemeyen anahtar çizilmez.
+    const adlar = new Map(gruplar.flatMap((g) => g.satirlar.map((gs) => [gs.anahtar, gs.ad] as const)))
+    const siralar = new Map((sozluk?.alanlar ?? []).map((al) => [al.anahtar, al] as const))
+    const salt = satirlar
+      .flatMap((s) => {
+        const ad = adlar.get(s.anahtar)
+        const alan = siralar.get(s.anahtar)
+        return ad === undefined || alan === undefined ? [] : [{ ad, sira: alan.sira, v: saltDeger(s.anahtar, s.deger, alan.birim, dil, M('pk.s-var')) }]
+      })
+      .sort((x, y) => x.sira - y.sira)
+      .map(({ ad, v }) => ({ ad, v }))
+    return (
+      <section style={satisKutusu} aria-label={M('pk.teknik')} data-pk-salt="teknik">
+        <SectionHeading baslik={M('pk.teknik')} alt={M('pk.merkezi-salt')} />
+        {!gizli ? null : (
+          <p role="note" data-not="ham-anahtar" style={{ margin: 0 }}>
+            {M('pk.teknik-ham-not')}
+          </p>
+        )}
+        <Card>{satirlar.length === 0 ? <p style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M('pk.teknik-yok')}</p> : <SpecGrid liste satirlar={salt} />}</Card>
+      </section>
+    )
+  }
+  // Şablon (PanelUrun.dc.html:30-31, T-1..T-67): bölüm başlığı + alt yazı (`pk.teknik-alt`), tek kart; kart içinde grup başlığı (overline) ve altında SARILAN alan satırı (aralık 16 × 20),
+  // her alan sabit genişlikli kapta (sayı `--alan-tutar`, metin `--alan-metin`), etiket yanda; en altta "+ Özellik ekle". Tür seçilmemişse (yeni ürün) tek satır `pk.tur-yok`.
   return (
-    <section style={kutu} aria-label={M('pk.teknik')}>
-      <SectionHeading baslik={M('pk.teknik')} seviye={3} />
-      <p role="note" data-not="ham-anahtar" style={{ margin: 0 }}>
-        {M('pk.teknik-ham-not')}
-      </p>
+    <section style={satisKutusu} aria-label={M('pk.teknik')} data-bolum="teknik">
+      <SectionHeading baslik={M('pk.teknik')} alt={M('pk.teknik-alt')} />
+      {!gizli ? null : (
+        <p role="note" data-not="ham-anahtar" style={{ margin: 0 }}>
+          {M('pk.teknik-ham-not')}
+        </p>
+      )}
       {hatalar.teknik === undefined ? null : (
         <p role="alert" style={{ margin: 0 }}>
           {M('pk.h-genel')}
         </p>
       )}
       <Card>
-        {satirlar.length === 0 ? (
-          <p style={{ margin: 0 }}>{M('pk.teknik-yok')}</p>
-        ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--size-body-small)' }}>
-            <thead>
-              <tr>
-                <th scope="col" style={{ textAlign: 'start', padding: 'var(--bosluk-4) var(--bosluk-8)' }}>
-                  {M('pk.oz-ad')}
-                </th>
-                <th scope="col" style={{ textAlign: 'start', padding: 'var(--bosluk-4) var(--bosluk-8)' }}>
-                  {M('pk.oz-deger')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {satirlar.map((s) => {
-                const alan = alanlar.get(s.anahtar)
-                const tur = alan?.tur ?? 'salt'
-                const yazilabilir = duzenle && tur !== 'salt'
-                const hata = hataMetni(hatalar[`teknik.${s.anahtar}`], metin)
-                return (
-                  <tr key={s.anahtar} data-teknik={s.anahtar} data-yazilabilir={yazilabilir ? 'true' : 'false'} style={{ borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>
-                    <th scope="row" style={{ textAlign: 'start', fontWeight: 400, padding: 'var(--bosluk-4) var(--bosluk-8)', overflowWrap: 'anywhere' }}>
-                      {s.anahtar}
-                    </th>
-                    <td style={{ padding: 'var(--bosluk-4) var(--bosluk-8)', overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>
-                      {!yazilabilir ? (
-                        <span title={duzenle && tur === 'salt' ? M('pk.teknik-salt') : undefined}>{degerYaz(s.deger, dil, M('pk.s-var'))}</span>
-                      ) : tur === 'evet' ? (
-                        <CheckboxField
-                          secili={deger.teknik[s.anahtar] === 'true'}
-                          onDegis={(sec) => onDeger({ teknik: { ...deger.teknik, [s.anahtar]: sec ? 'true' : 'false' } })}
-                          disabled={kilit}
-                        >
-                          {M('pk.s-var')}
-                        </CheckboxField>
-                      ) : (
-                        <TextField
-                          hucre
-                          etiketGizli
-                          etiket={s.anahtar}
-                          sayisal={tur === 'sayi' || tur === 'sayi-birim'}
-                          birim={alan?.birim ?? undefined}
-                          deger={deger.teknik[s.anahtar] ?? ''}
-                          onDeger={(v) => onDeger({ teknik: { ...deger.teknik, [s.anahtar]: v } })}
-                          hata={hata}
-                        />
-                      )}
-                      {yazilabilir && hata !== false ? (
-                        <span role="alert" style={{ display: 'block', fontSize: 'var(--size-caption)', color: 'hsl(var(--status-danger))' }}>
-                          {hata}
-                        </span>
-                      ) : null}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        )}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)', minWidth: 0 }}>
+          {satirlar.length === 0 ? (
+            <p style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M(kart === null ? 'pk.tur-yok' : 'pk.teknik-yok')}</p>
+          ) : (
+            gruplar.map((g) => (
+              <div key={g.kod ?? 'diger'} data-teknik-grup={g.kod ?? 'diger'} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)', minWidth: 0 }}>
+                <span style={{ fontSize: 'var(--size-overline)', letterSpacing: 'var(--track-overline)', fontWeight: 'var(--weight-overline)', textTransform: 'uppercase', color: 'hsl(var(--text-body))' }}>{g.ad}</span>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-16) var(--bosluk-20)', minWidth: 0 }}>
+                  {g.satirlar.map((gs) => {
+                    const s = satirHaritasi.get(gs.anahtar)
+                    if (s === undefined) return null
+                    const alan = alanlar.get(s.anahtar)
+                    const tur = alan?.tur ?? 'salt'
+                    const yazilabilir = duzenle && tur !== 'salt'
+                    const hata = hataMetni(hatalar[`teknik.${s.anahtar}`], metin)
+                    return (
+                      <div key={s.anahtar} data-teknik={s.anahtar} data-yazilabilir={yazilabilir ? 'true' : 'false'} style={{ flex: 'none', maxWidth: '100%', width: tur === 'sayi' || tur === 'sayi-birim' ? 'var(--alan-tutar)' : 'var(--alan-metin)', minWidth: 0 }}>
+                        {!yazilabilir ? (
+                          <dl style={{ ...dl, gap: 0 }}>
+                            <Satir ad={gs.ad} alan={`teknik.${s.anahtar}`} kaynak={kaynak}>
+                              <span title={duzenle && tur === 'salt' ? M('pk.teknik-salt') : undefined} style={{ fontVariantNumeric: 'tabular-nums' }}>
+                                {degerYaz(s.deger, dil, M('pk.s-var'))}
+                              </span>
+                            </Satir>
+                          </dl>
+                        ) : tur === 'evet' ? (
+                          <CheckboxField
+                            secili={deger.teknik[s.anahtar] === 'true'}
+                            onDegis={(sec) => onDeger({ teknik: { ...deger.teknik, [s.anahtar]: sec ? 'true' : 'false' } })}
+                            disabled={kilit}
+                          >
+                            {gs.ad}
+                          </CheckboxField>
+                        ) : (
+                          <TextField
+                            etiket={gs.ad}
+                            sayisal={tur === 'sayi' || tur === 'sayi-birim'}
+                            birim={alan?.birim ?? undefined}
+                            deger={deger.teknik[s.anahtar] ?? ''}
+                            onDeger={(v) => onDeger({ teknik: { ...deger.teknik, [s.anahtar]: v } })}
+                            hata={hata}
+                          />
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ))
+          )}
+          {/* UK-10: "Ek özellikler" (Özellik + Değer satırları, her satırda Kaldır) için kayıt yolu yok (RPC bilinmeyen teknik anahtarı 23514 ile reddeder): satır çizilmez; "+ Özellik ekle" şablondaki
+              yerinde (aynı kartın sonunda) ve basınca "Henüz açık değil" der. */}
+          <div data-bolum="ek-ozellik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+            <div style={{ display: 'flex' }}>
+              {/* URN-404 F6: şablonda Button tur="sade" (çerçeveli kutu; panel.css `--dugme-boy-sade` 36 px): 1366'da 100 × 36, 375'te 94,6 × 36; boyu çağıran ezmez. */}
+              <HenuzDugmesi tur="sade" yazi={M('pu.henuz-acik-degil')}>
+                {M('pk.oz-ekle')}
+              </HenuzDugmesi>
+            </div>
+          </div>
+        </div>
       </Card>
     </section>
   )
