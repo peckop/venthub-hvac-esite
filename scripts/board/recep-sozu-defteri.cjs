@@ -181,7 +181,7 @@ function kullaniciSesliKismi(m) {
       const satir = nl < 0 ? ilk : ilk.slice(0, nl)
       const devam = nl < 0 ? '' : ilk.slice(nl).trim()
       if (SESLI_IZI.test(satir)) { belirsiz = true; sonra.push('Claude (voice):' + satir.replace(/\s+$/, '')) }
-      if (devam) { belirsiz = true; devamlar.push('Belirsiz (voice): ' + devam.replace(/^Belirsiz \(voice\):\s*/i, '')) }
+      if (devam) { belirsiz = true; devamlar.push('Belirsiz (voice): ' + devam.replace(/^(?:Belirsiz \(voice\):\s*)+/i, '')) }
     } else if (p.govde.trim()) {
       belirsiz = true
       sonra.push('Belirsiz (voice): ' + p.govde.trim()) // sesli izi kalsın: yetki kapıları (SESLI_IZ) onay adayı saymasın
