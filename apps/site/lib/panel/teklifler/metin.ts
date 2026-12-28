@@ -18,7 +18,7 @@ export const SOZLUK_ANAHTARLARI = [
   'tk.tt-tarih', 'tk.tt-tumu', 'tk.tt-c-tarih', 'tk.tt-doldu', 'tk.tt-kar', 'tk.tt-kalemler','tk.tt-onizleme',
   'tk.tt-grup', 'tk.tt-onz-bos', 'tk.tt-net', 'tk.tt-gorusmeler',
   'tk.pano-gun', 'tk.pano-gecti', 'tk.pano-gecikti', 'tk.pano-gecikti-cevapsiz', 'tk.pano-gecikti-gecerlilik', 'tk.pano-gecikti-surec', 'tk.pano-o-kar',
-  'tk.pano-kapali', 'tk.pano-n', 'tk.pano-kalem', 'tk.pano-musterisiz', 'tk.pano-cevapsiz-ipucu', 'tk.pano-pay', 'tk.pano-s-kar',
+  'tk.pano-kapali', 'tk.pano-n', 'tk.pano-kalem', 'tk.pano-musterisiz', 'tk.pano-cevapsiz-ipucu', 'tk.pano-pay', 'tk.pano-s-kar', 'tk.pano-sira',
   'so.s-kazanma', 'so.kisi-alt',
   'pj.t-no', 'pj.t-cari', 'pj.t-durum', 'pj.t-tutar', 'pj.t-vergisiz', 'lc.kdv', 'pj.t-tarih', 'pj.t-sorumlu', 'pj.t-revizyon', 'pj.proje', 'pj.t-teslim',
   'ta.gecerlilik_t', 'lc.musteri-ref', 'tk.genel', 'tk.satirlar', 'pn.ac',

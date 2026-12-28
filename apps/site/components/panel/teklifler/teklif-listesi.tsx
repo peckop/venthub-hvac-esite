@@ -57,8 +57,8 @@ export interface TeklifListesiProps {
   sorgu?: string
   /** Kâr/maliyet değerini görebilen rol (SUNUCUDA belirlenir; varsayılan kapalı). Kapalıyken kayıtlarda kâr değeri zaten yoktur. */
   maliyetYetkisi?: boolean
-  /** Pano ve Takvim görünüm anahtarı simge adresleri (kabuk varlığı; sunucu tarafı verir, istemci SVG içe almaz). Verilmezse simgesiz. */
-  gorunumSimgeleri?: { pano: string; takvim: string }
+  /** Tablo · Kart · Pano · Takvim görünüm anahtarı simge adresleri (kabuk varlığı; sunucu tarafı verir, istemci SVG içe almaz). Verilmezse simgesiz. */
+  gorunumSimgeleri?: { tablo: string; kart: string; pano: string; takvim: string }
 }
 
 type KarAraligi = '' | '18' | '20'
@@ -199,8 +199,6 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   const sayilar = hizliSayilari(taban, bugun)
   const liste = taban.filter((t) => hizliUyar(hizli, t, bugun))
   const suzgecVar = hizli !== '' || tarih !== '' || site || (maliyetYetkisi && kar !== '') || sorumlu !== ''
-  // Pano durum süzgecini de uygular (prototip: tek `st.durum`); tablo süzgeci kalıpta, durum kodu `listeIzle` ile gelir.
-  const suzulen = durumKodu === '' ? liste : liste.filter((t) => t.durum === durumKodu)
   const secilenKayit = secilen === null ? undefined : liste.find((t) => t.id === secilen)
 
   const sutunlar = teklifSutunlari(baglam)
@@ -214,6 +212,18 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
     tumu: true,
     aramaMetni: (t) => aramaMetni(t, M),
   }).suzulen
+  // Durumlar bloğunun sayıları (prototip `sDur = suz(Lq, 'durum')`, teklifler-mantik.js 55/148): hızlı görünümden ÖNCE ve durum süzgeci DIŞINDA alınır, arama dahil;
+  // "Açık" ya da bir durum seçiliyken de bütün durumların sayısı görünür. Kalıp kendi sayılarını hızlı görünüm uygulanmış kayıtlardan çıkarır, bu yüzden ray bloğu bunlarla ezilir.
+  const durumTabani = motor({
+    kayitlar: taban,
+    sutunlar,
+    kimlik: (t) => t.id,
+    durum: { ...BOS_DURUM, arama },
+    dil,
+    tumu: true,
+    aramaMetni: (t) => aramaMetni(t, M),
+  }).suzulen
+  const durumSayisi = (kod: string): number => durumTabani.filter((t) => t.durum === kod).length
 
   const hizliSec = (k: HizliKimlik): void => {
     const yeni = hizli === k ? '' : k
@@ -293,8 +303,8 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
 
   const bosMetin = teklifler.length === 0 ? M('tkl.bos') : M('tk.liste-bos-suzgec')
 
-  // Durum payı çubuğu (prototip html 18): görünen listenin açık durumlarının tutar payı.
-  const pay = durumPayi(liste, panoSutunlari(liste).acik).map((p) => ({ id: p.durum, oran: p.oran, ipucu: `${M(durumAnahtari(p.durum))} ${tutarYazisi(p.toplam, p.para, yerel)}` }))
+  // Durum payı çubuğu (prototip html 18, `PANO.pay`, 112): görünen listenin (hızlı görünüm + durum + ARAMA uygulanmış `L`) açık durumlarının tutar payı.
+  const pay = durumPayi(gorunenler, panoSutunlari(gorunenler).acik).map((p) => ({ id: p.durum, oran: p.oran, ipucu: `${M(durumAnahtari(p.durum))} ${tutarYazisi(p.toplam, p.para, yerel)}` }))
 
   // Alt toplam satırı (prototip `toplam`, 182): "N tekliften M tanesi gösteriliyor" numara sütununda, tutar sütununda süzülen kümenin toplamı. Para birimleri karışıksa toplanmaz (yazıyla söylenir);
   // bir tutar eksikse toplam yazılmaz (uydurma toplam yok). Grup başlıklarındaki toplam kalıbın `toplamlayici` kuralıdır.
@@ -374,14 +384,14 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
 
   /**
    * Ek görünüm (Pano) sol rayı (prototip 182: "Tablo, Kart ve Pano aynı süzgeç sütunu"; kalıp yuvası `ekGorunumSolPanel`): tablodakiyle AYNI bloklar ve aynı süzgeç durumu.
-   * Durumlar sayıları hızlı görünüm ve tarih süzgecine uyan listeden gelir (Pano'ya giren küme); basınca tablodaki durum süzgeci de değişir (`durumSec`).
+   * Durumlar sayıları tablodakiyle AYNI kaynaktandır (`durumSayisi`: hızlı görünümden önce, arama dahil); basınca tablodaki durum süzgeci de değişir (`durumSec`).
    */
   const panoDurumBlogu: FilterRailBlok = {
     id: 'durum',
     baslik: M('tk.tt-durumlar'),
     ogeler: [
-      { id: 'hepsi', ad: M('pj.tum-durumlar'), n: liste.length, secili: durumKodu === '', onClick: () => durumSec('') },
-      ...LISTE_DURUMLARI.map((kod) => ({ id: kod, ad: M(durumAnahtari(kod)), nokta: kod, n: liste.filter((t) => t.durum === kod).length, secili: durumKodu === kod, onClick: () => durumSec(durumKodu === kod ? '' : kod) })),
+      { id: 'hepsi', ad: M('pj.tum-durumlar'), n: durumTabani.length, secili: durumKodu === '', onClick: () => durumSec('') },
+      ...LISTE_DURUMLARI.map((kod) => ({ id: kod, ad: M(durumAnahtari(kod)), nokta: kod, n: durumSayisi(kod), secili: durumKodu === kod, onClick: () => durumSec(durumKodu === kod ? '' : kod) })),
     ],
   }
 
@@ -395,9 +405,9 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
             {
               ...durum,
               ogeler: durum.ogeler.map((o, i) => {
-                if (i === 0) return { ...o, ad: M('pj.tum-durumlar') }
+                if (i === 0) return { ...o, ad: M('pj.tum-durumlar'), n: durumTabani.length }
                 const kod = durum.ogeler?.length === LISTE_DURUMLARI.length + 1 ? LISTE_DURUMLARI[i - 1] : undefined
-                return kod === undefined ? o : { ...o, nokta: kod }
+                return kod === undefined ? o : { ...o, nokta: kod, n: durumSayisi(kod) }
               }),
             },
           ]
@@ -576,11 +586,12 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         durumYeri="baslik"
         // Liste · Pano · Takvim, Tablo · Kart ile AYNI seçicide (prototip tek görünüm anahtarı). Takvim canlı veriyle kurulmadı: yerinde durur, seçilemez.
         // Kapalı Takvim: ad kısa kalır (anahtar genişlemez), "Henüz açık değil" başlık ipucundadır. Simge adresi kabuk varlığıdır (bu şeritte değil, rapora bakın).
+        gorunumSimgeleri={gorunumSimgeleri === undefined ? undefined : { tablo: gorunumSimgeleri.tablo, kart: gorunumSimgeleri.kart }}
         ekGorunumler={[
           { id: 'pano', ad: M('tk.gor-pano'), ...(gorunumSimgeleri === undefined || gorunumSimgeleri.pano === '' ? {} : { simge: gorunumSimgeleri.pano }) },
           { id: 'takvim', ad: M('tkl.gor-takvim'), kapali: true, ipucu: acikDegil, ...(gorunumSimgeleri === undefined || gorunumSimgeleri.takvim === '' ? {} : { simge: gorunumSimgeleri.takvim }) },
         ]}
-        govdeYerine={(kip) => (kip === 'pano' ? <TeklifPanosu {...baglam} metin={metin} teklifler={suzulen} bos={bosMetin} /> : null)}
+        govdeYerine={(kip) => (kip === 'pano' ? <TeklifPanosu {...baglam} metin={metin} teklifler={gorunenler} bos={bosMetin} /> : null)}
       />
     </div>
   )

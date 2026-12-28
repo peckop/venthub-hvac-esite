@@ -1,7 +1,8 @@
 import { RecordPeek } from '@/components/ds/erp/RecordPeek'
 import { Badge } from '@/components/ds/surface/Badge'
 import { durumAnahtari, durumSinifi } from '@/lib/panel/teklifler/durum'
-import { revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
+import { kalemAdi, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
+import { siradakiAdim } from '@/lib/panel/teklifler/menu'
 import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import { panelTarih } from '@/lib/panel/tarih'
 
@@ -25,14 +26,20 @@ export function OnizlemePaneli({ kayit, baglam, metin }: OnizlemePaneliProps) {
   const yerel = dil === 'en' ? 'en-GB' : 'tr-TR'
   const acikDegil = M('pu.henuz-acik-degil')
   const durumAd = M(durumAnahtari(kayit.durum))
+  const adim = siradakiAdim(kayit.durum)
   return (
     <RecordPeek
       yerinde
       acik
       metin={metin}
       baslik={kayit.no ?? M('bl.d-taslak')}
-      rozet={<Badge sinif={durumSinifi(kayit.durum)}>{durumAd}</Badge>}
-      alt={[kayit.musteri, revizyonEtiketi(kayit.revizyon)].filter((p) => p !== '').join(' · ')}
+      rozet={
+        <Badge sinif={durumSinifi(kayit.durum)} durum={kayit.durum}>
+          {durumAd}
+        </Badge>
+      }
+      // Revizyon etiketi yalnız 2. ve sonraki revizyonda (tablodaki "Rev. n" ile aynı kural); ilk revizyonda "R1" yazılmaz.
+      alt={[kayit.musteri, kayit.revizyon > 1 ? revizyonEtiketi(kayit.revizyon) : ''].filter((p) => p !== '').join(' · ')}
       uyari={gecikmeYazisi(kayit, baglam)}
       ozet={[
         [M('tk.tt-net'), tutarYazisi(kayit.vergisiz, kayit.para, yerel)],
@@ -51,14 +58,13 @@ export function OnizlemePaneli({ kayit, baglam, metin }: OnizlemePaneliProps) {
       bolumler={[
         {
           baslik: M('tk.tt-kalemler'),
-          satirlar: kayit.kalemler.slice(0, 4).map((k) => ({ ad: k.ad, deger: k.tutar === null ? '—' : tutarYazisi(k.tutar, kayit.para, yerel) })),
+          satirlar: kayit.kalemler.slice(0, 4).map((k) => ({ ad: kalemAdi(k, yerel), deger: k.tutar === null ? '—' : tutarYazisi(k.tutar, kayit.para, yerel) })),
         },
         { baslik: M('tk.tt-gorusmeler'), satirlar: [{ ad: acikDegil }] },
       ]}
-      eylemler={[
-        { ad: M('bl.e-gonder'), disabled: true },
-        { ad: M('pn.ac'), ana: true, disabled: true },
-      ]}
+      // Ana eylem durumun sıradaki işidir (prototip `ttSag`, 162: `an`); ana işi olmayan durumda (siparişe döndü, reddedildi, iptal) hiç çizilmez. Yazan hiçbir iş açık
+      // değildir: hepsi kapalı çizilir. Aç da kapalıdır (belge sayfası yok) ve ana değildir.
+      eylemler={[...(adim === null ? [] : [{ ad: M(adim.anahtarlar[0] ?? ''), ana: true, disabled: true }]), { ad: M('pn.ac'), disabled: true }]}
     />
   )
 }

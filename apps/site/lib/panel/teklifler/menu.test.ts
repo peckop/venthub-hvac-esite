@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { UI_DURUMLARI, type UiDurum } from './durum'
-import { satirMenusu } from './menu'
+import { satirMenusu, siradakiAdim } from './menu'
 import type { TeklifKaydi } from './okuma'
 
 const T = (durum: UiDurum, ek: Partial<TeklifKaydi> = {}): TeklifKaydi => ({
@@ -66,6 +66,25 @@ describe('satirMenusu (prototip sırası: işler, Çoğalt, Önizle, Not/Görev,
     const m = satirMenusu(T('gonderildi'))
     expect(m.filter((x) => x.tehlike).map((x) => [x.id, x.uc])).toEqual([['revize', true], ['geri_cek', true]])
     expect(m.find((x) => x.id === 'not_gorev')?.anahtarlar).toEqual(['cp.y-not', 'cp.y-gorev'])
+  })
+
+  it('siradakiAdim: prototipteki ana (ana: true) iş; elle yazılmış durum tablosu (belge.js 28-39), ana işi olmayan durumda null', () => {
+    const beklenen: Record<UiDurum, string | null> = {
+      talep: 'hazirla',
+      taslak: 'gonder',
+      onay_bekliyor: 'onayla',
+      gonderildi: 'kabul',
+      kabul: 'siparise',
+      kismi_siparis: 'siparise',
+      is_emrine_dondu: 'is_emri_git',
+      // Prototipte süresi dolan teklifin tek (ve ana) işi Revize'dir (riskli listede durur, ama `ana: true`).
+      suresi_doldu: 'revize',
+      siparise_dondu: null,
+      kayip: null,
+      iptal: null,
+      eski_surum: null,
+    }
+    for (const d of UI_DURUMLARI) expect(siradakiAdim(d)?.id ?? null, d).toBe(beklenen[d])
   })
 
   it('tanınan her durum menü üretir (Çoğalt/Önizle/Not her durumda var), "Aç" maddesi hiçbirinde yok', () => {

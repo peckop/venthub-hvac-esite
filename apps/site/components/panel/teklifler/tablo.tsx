@@ -5,9 +5,9 @@ import { Badge } from '@/components/ds/surface/Badge'
 import type { ListeBakisi, ListeEylemi, ListeSutunu } from '@/components/panel/liste'
 import { durumAnahtari, durumSinifi, GECERLILIK_ISLEYEN, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
 import { ISLEM_ANAHTARI, satirIslemleri } from '@/lib/panel/teklifler/eylem'
-import { satirMenusu } from '@/lib/panel/teklifler/menu'
+import { satirMenusu, siradakiAdim } from '@/lib/panel/teklifler/menu'
 import { doldur } from '@/lib/panel/teklifler/doldur'
-import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, paraToplami, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
+import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, kalemAdi, ortalamaKar, paraToplami, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import { aramaMetni as teklifAramaMetni } from '@/lib/panel/teklifler/suzgec'
 import { panelTarih } from '@/lib/panel/tarih'
@@ -42,6 +42,16 @@ export function gecerlilikAltyazisi(t: TeklifKaydi, { M, bugun }: Pick<TabloBagl
   if (g === null) return {}
   if (g < 0) return { alt: M('tk.tt-doldu'), altTon: 'tehlike' }
   return { alt: doldur(M('tk.pano-gun'), { n: g }), ...(g <= DOLACAK_GUN ? { altTon: 'uyari' as const } : {}) }
+}
+
+/**
+ * "Sıradaki: {adım}" yazısı (prototip `VHBelge.siradaki`, belge.js:1261; durum hücresinin altı, Pano kartı `adim`). Adım adı satır menüsünün durum tablosundan gelir
+ * (`siradakiAdim`); yalnız ADIdır, yazan hiçbir iş açılmaz. Ana işi olmayan durumda boş yazı döner.
+ */
+export function siradakiYazisi(durum: TeklifKaydi['durum'], M: (a: string) => string): string {
+  const adim = siradakiAdim(durum)
+  const ad = adim === null ? '' : M(adim.anahtarlar[0] ?? '')
+  return ad === '' ? '' : doldur(M('tk.pano-sira'), { e: ad })
 }
 
 /** KDV tutarı: ikisi de biliniyorsa genel − vergisiz; yoksa `null`. */
@@ -111,6 +121,12 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
             const k = karOrani(t)
             return k === null ? '' : karYazisi(k, dil)
           },
+          // Grup satırı (prototip 108-111, `sagSutun: { kar }`): grubun kâr ortalaması "Ort. kâr %x" yazısıyla Kâr sütununun altında; ölçülebilir kâr yoksa yazılmaz.
+          // Sütun yalnız maliyet yetkisinde vardır; yetkisizde kayıtlarda kâr de yoktur.
+          toplamlayici: (kayitlar) => {
+            const o = ortalamaKar(kayitlar, true)
+            return o === null ? '' : doldur(M('tk.pano-s-kar'), { n: karYazisi(o, dil) })
+          },
           // Prototip 94, 147: yüzde yazısı + çubuk (mutlak değer, 100'e kadar), eksi kâr kırmızı; maliyeti girilmemişse "—".
           hucre: (t) => {
             const k = karOrani(t)
@@ -124,6 +140,7 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
       id: 'no',
       ad: M('pj.t-no'),
       genislik: 'var(--kolon-mini)',
+      siralanir: false,
       metin: (t) => t.no ?? M('bl.d-taslak'),
       // Prototip 86, 143: numaranın altında "Rev. n" (ilk revizyonda yazılmaz).
       hucre: (t) => ({ iki: true, ana: t.no ?? M('bl.d-taslak'), ...(t.revizyon > 1 ? { alt: doldur(M('tk.pano-rev'), { n: t.revizyon }) } : {}) }),
@@ -142,11 +159,18 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
       ad: M('pj.t-durum'),
       genislik: 'var(--sutun-rozet)',
       oncelik: 0.8,
+      siralanir: false,
       metin: (t) => M(durumAnahtari(t.durum)),
       suzgecDeger: (t) => t.durum,
       suzgec: { baslik: M('tk.tt-durumlar'), etiket: (kod) => M(kod === 'is_emrine_dondu' ? durumAnahtari('is_emrine_dondu') : `bl.d-${kod}`), degerler: LISTE_DURUMLARI },
-      // Prototip 120/146: gecikmiş teklifte rozetin altında kırmızı "Gecikti".
-      hucre: (t) => ({ rozetler: [{ ad: M(durumAnahtari(t.durum)), sinif: durumSinifi(t.durum) }], ...(gecikmeNedeni(t, bugun) === null ? {} : { alt: M('tk.pano-gecikti'), altTon: 'tehlike' as const }) }),
+      // Prototip 120/146 (liste-kalip.js `belgeSatir`, 84): rozetin altında "Gecikti · Sıradaki: Gönder"; yalnız gecikmede kırmızı, "Sıradaki" tek başına nötr.
+      // `durum` rozeti renkli hap yapar (Badge `durum`, Pano ile aynı renk); DataTable çalışma anında okur, tipi (DataTableHucre) bu alanı bildirmediğinden değişken olarak geçilir.
+      hucre: (t) => {
+        const rozet = { ad: M(durumAnahtari(t.durum)), sinif: durumSinifi(t.durum), durum: t.durum }
+        const gecikti = gecikmeNedeni(t, bugun) === null ? '' : M('tk.pano-gecikti')
+        const alt = [gecikti, siradakiYazisi(t.durum, M)].filter((p) => p !== '').join(' · ')
+        return { rozetler: [rozet], ...(alt === '' ? {} : { alt, ...(gecikti === '' ? {} : { altTon: 'tehlike' as const }) }) }
+      },
     },
     {
       id: 'tutar',
@@ -176,18 +200,19 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
       hucre: (t) => (t.sorumlu === null ? TANIMSIZ : { kisi: { ad: t.sorumlu.ad, ben: t.sorumlu.ben, etiket: M('pj.t-sorumlu') } }),
     },
     // Tarih = belge tarihi (prototip `tarihA: tG(b.tarih)`).
-    { id: 'tarih', ad: M('pj.t-tarih'), genislik: 'var(--sutun-orta)', oncelik: 8, metin: (t) => panelTarih(t.olusturma), siraAnahtar: (t) => ms(t.olusturma), hucre: (t) => panelTarih(t.olusturma) },
+    { id: 'tarih', ad: M('pj.t-tarih'), genislik: 'var(--sutun-orta)', oncelik: 8, siralanir: false, metin: (t) => panelTarih(t.olusturma), siraAnahtar: (t) => ms(t.olusturma), hucre: (t) => panelTarih(t.olusturma) },
     {
       id: 'gecerlilik',
       ad: M('ta.gecerlilik_t'),
       genislik: 'var(--sutun-orta)',
       varsayilanGizli: true,
       oncelik: 11,
+      siralanir: false,
       metin: (t) => (t.gecerlilik === null ? '' : panelTarih(t.gecerlilik)),
       siraAnahtar: (t) => t.gecerlilik,
       hucre: (t) => (t.gecerlilik === null ? TANIMSIZ : panelTarih(t.gecerlilik)),
     },
-    { id: 'revizyon', ad: M('pj.t-revizyon'), genislik: 'var(--sutun-kisa)', hiza: 'sag', varsayilanGizli: true, oncelik: 11, metin: (t) => revizyonEtiketi(t.revizyon), siraAnahtar: (t) => t.revizyon, hucre: (t) => revizyonEtiketi(t.revizyon) },
+    { id: 'revizyon', ad: M('pj.t-revizyon'), genislik: 'var(--sutun-kisa)', hiza: 'sag', varsayilanGizli: true, oncelik: 11, siralanir: false, metin: (t) => revizyonEtiketi(t.revizyon), siraAnahtar: (t) => t.revizyon, hucre: (t) => revizyonEtiketi(t.revizyon) },
     { id: 'proje', ad: M('pj.proje'), genislik: 'var(--sutun-orta)', varsayilanGizli: true, oncelik: 11, siralanir: false, metin: () => '', hucre: (t) => (t.projeBagli ? M('pu.henuz-acik-degil') : TANIMSIZ) },
     {
       id: 'vergisiz',
@@ -196,6 +221,7 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
       hiza: 'sag',
       varsayilanGizli: true,
       oncelik: 11,
+      siralanir: false,
       metin: (t) => (t.vergisiz === null ? '' : tutar(t.vergisiz, t.para)),
       siraAnahtar: (t) => t.vergisiz,
       hucre: (t) => (t.vergisiz === null ? TANIMSIZ : tutar(t.vergisiz, t.para)),
@@ -207,6 +233,7 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
       hiza: 'sag',
       varsayilanGizli: true,
       oncelik: 11,
+      siralanir: false,
       metin: (t) => (kdvTutari(t) === null ? '' : tutar(kdvTutari(t), t.para)),
       siraAnahtar: (t) => kdvTutari(t),
       hucre: (t) => (kdvTutari(t) === null ? TANIMSIZ : tutar(kdvTutari(t), t.para)),
@@ -260,7 +287,7 @@ export function teklifBakisi(t: TeklifKaydi, { M, dil, bugun }: TabloBaglami): L
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {t.kalemler.slice(0, 4).map((k, i) => (
             <li key={`${i}:${k.ad}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}>
-              <span>{k.ad}</span>
+              <span>{kalemAdi(k, yerel)}</span>
               <span>{k.tutar === null ? '—' : tutarYazisi(k.tutar, t.para, yerel)}</span>
             </li>
           ))}
@@ -270,7 +297,11 @@ export function teklifBakisi(t: TeklifKaydi, { M, dil, bugun }: TabloBaglami): L
   return {
     baslik: t.no ?? M('bl.d-taslak'),
     alt: [t.musteri, M(durumAnahtari(t.durum))].filter((p) => p !== '').join(' · '),
-    rozet: <Badge sinif={durumSinifi(t.durum)}>{M(durumAnahtari(t.durum))}</Badge>,
+    rozet: (
+      <Badge sinif={durumSinifi(t.durum)} durum={t.durum}>
+        {M(durumAnahtari(t.durum))}
+      </Badge>
+    ),
     uyari: gec,
     ozet: [
       [M('pj.proje'), t.projeBagli ? acikDegil : '—'],

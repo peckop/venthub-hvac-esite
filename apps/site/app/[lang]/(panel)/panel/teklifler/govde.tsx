@@ -60,7 +60,7 @@ async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun }: { okuma: Promi
       maliyetYetkisi={sonuc.maliyetYetkisi}
       ilk={{ hizli: sorgu.hizli, tarih: sorgu.tarih, site: sorgu.site }}
       sorgu={sorgu.sorgu}
-      gorunumSimgeleri={{ pano: panelSimgeleri().gorunumPano ?? '', takvim: panelSimgeleri().gorunumTakvim ?? '' }}
+      gorunumSimgeleri={{ tablo: panelSimgeleri().gorunumTablo ?? '', kart: panelSimgeleri().gorunumKart ?? '', pano: panelSimgeleri().gorunumPano ?? '', takvim: panelSimgeleri().gorunumTakvim ?? '' }}
     />
   )
 }

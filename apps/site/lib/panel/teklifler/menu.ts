@@ -93,6 +93,17 @@ const RISKLI: Readonly<Partial<Record<UiDurum, readonly MenuKimlik[]>>> = {
 const al = (id: MenuKimlik): MenuMaddesi => ({ id, ...MADDE[id] })
 
 /**
+ * "Sıradaki adım" (prototip `VHBelge.siradaki`, belge.js:1261): durumun ANA işi (`ana: true`, belge.js:28-39). Yalnız ADI için kullanılır; hiçbir yazma yolu açmaz.
+ * Ana iş, `ISLER` listesinin ilk maddesidir (prototipte ilk madde `ana`); tek istisna süresi dolan teklifin Revize'sidir (riskli listede durur, ama prototipte `ana: true`).
+ * Ana işi olmayan durumda (siparişe döndü, reddedildi, iptal, eski sürüm) `null`: o satırda hiçbir şey yazılmaz. Prototipteki "Siparişte: {no}" kolu sipariş numarası
+ * okunmadığından yoktur (yalnız `siparisBagli` bilinir).
+ */
+export function siradakiAdim(durum: UiDurum): MenuMaddesi | null {
+  const kimlik: MenuKimlik | undefined = ISLER[durum]?.[0] ?? (durum === 'suresi_doldu' ? 'revize' : undefined)
+  return kimlik === undefined ? null : al(kimlik)
+}
+
+/**
  * Teklifin satır menüsü, sırayla. Sil yalnız numarasız ve siparişe bağsız teklifte (prototip `!b.kod && !(b.bag).length`). Çoğalt, Önizle ve Not/Görev her durumda vardır
  * (kayıp ve iptalde bile: "yeni iş Çoğalt ile").
  */

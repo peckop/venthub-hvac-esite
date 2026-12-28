@@ -75,11 +75,64 @@ describe('sağ önizleme paneli: maliyet ve kâr yalnız yetkide', () => {
     expect(yazi).not.toContain('%25')
   })
 
-  it('eylemler: Gönder ve Aç çizilir, ikisi de kapalı (yazma yolu yok)', () => {
+  const yalnizCiz = (ek: Partial<TeklifKaydi>) => render(<OnizlemePaneli kayit={birinci(ek)} baglam={{ M, dil: 'tr', bugun, maliyetYetkisi: false }} metin={metin} />)
+  const dugme = (ad: string): HTMLButtonElement => screen.getByRole('button', { name: ad })
+
+  it('ana eylem durumun sıradaki işidir (gönderildi: Kabul), kapalıdır (yazma yolu yok); Aç da kapalıdır; sabit "Gönder" ÇİZİLMEZ', () => {
     ciz(false, null)
-    for (const ad of [T['bl.e-gonder'], T['pn.ac']]) {
-      const d = screen.getByRole('button', { name: ad })
-      expect((d as HTMLButtonElement).disabled).toBe(true)
+    expect(dugme(T['bl.e-kabul'] ?? '').disabled).toBe(true)
+    expect(dugme(T['pn.ac'] ?? '').disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: T['bl.e-gonder'] ?? '' })).toBeNull()
+  })
+
+  it('ana eylem adı duruma göre değişir (adlar menü tablosundan): taslak Gönder, kabul Siparişe adımı, süresi dolan Revize', () => {
+    yalnizCiz({ durum: 'taslak' })
+    expect(dugme(T['bl.e-gonder'] ?? '').disabled).toBe(true)
+    cleanup()
+    yalnizCiz({ durum: 'kabul' })
+    expect(dugme(T['bl.e-siparise'] ?? '').disabled).toBe(true)
+    cleanup()
+    yalnizCiz({ durum: 'suresi_doldu' })
+    expect(dugme(T['bl.e-revize'] ?? '').disabled).toBe(true)
+  })
+
+  it('ana işi olmayan durumda (siparişe döndü, reddedildi, iptal) ana eylem hiç çizilmez: yalnız kapalı Aç kalır', () => {
+    for (const durum of ['siparise_dondu', 'kayip', 'iptal'] as const) {
+      yalnizCiz({ durum })
+      expect(screen.getAllByRole('button').map((b) => b.textContent), durum).toEqual([T['pn.ac']])
+      cleanup()
+    }
+  })
+
+  it('kalemler "adet × ad" yazılır (Türkçe binlik ayracı); adedi sıfır olan kalem yalnız adıyla', () => {
+    yalnizCiz({ kalemler: [{ ad: 'Fan Kutusu', adet: 3, tutar: 10 }, { ad: 'Menfez', adet: 1234.5, tutar: 5 }, { ad: 'Boş Adet', adet: 0, tutar: 1 }] })
+    const yazi = document.body.textContent ?? ''
+    expect(yazi).toContain('3 × Fan Kutusu')
+    expect(yazi).toContain('1.234,5 × Menfez')
+    expect(yazi).toContain('Boş Adet')
+    expect(yazi).not.toContain('0 × Boş Adet')
+  })
+
+  it('revizyon etiketi alt satırda yalnız 2. ve sonraki revizyonda: R1 yazılmaz, R2 yazılır', () => {
+    yalnizCiz({ musteri: 'Örnek Firma Q', revizyon: 1 })
+    expect(document.body.textContent).toContain('Örnek Firma Q')
+    expect(document.body.textContent).not.toContain('R1')
+    cleanup()
+    yalnizCiz({ musteri: 'Örnek Firma Q', revizyon: 2 })
+    expect(document.body.textContent).toContain('Örnek Firma Q · R2')
+  })
+
+  it('durum rozeti renkli hap için durum kodunu taşır (Badge durum)', () => {
+    document.documentElement.dataset['gorsel'] = '2'
+    const kabuk = document.createElement('div')
+    kabuk.setAttribute('data-panel-shell', '')
+    document.body.appendChild(kabuk)
+    try {
+      yalnizCiz({ durum: 'kabul' })
+      expect(document.querySelector('[data-rozet][data-durum="kabul"]')).toBeTruthy()
+    } finally {
+      kabuk.remove()
+      Reflect.deleteProperty(document.documentElement.dataset, 'gorsel')
     }
   })
 })
@@ -94,6 +147,32 @@ describe('Pano: ekle düğmesi ve kâr yetkisi', () => {
     expect(ekle).toHaveLength(1)
     fireEvent.click(ekle[0] as HTMLElement)
     expect(screen.getByRole('status').textContent).toBe(T['pu.henuz-acik-degil'])
+  })
+
+  const kartlar = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.vh-pano-kart')]
+
+  it('kart kârı: ölçülen kâr çubuğuyla çizilir; ölçülemeyen kartta "–" ve boş çubuk ÇİZİLMEZ', () => {
+    const kar = birinci({ id: 'k-var', no: 'TK-VAR', maliyet: { tutar: null, kar: 25 } })
+    const yok = birinci({ id: 'k-yok', no: 'TK-YOK', maliyet: { tutar: null, kar: null } })
+    render(<TeklifPanosu teklifler={[kar, yok]} bos="" metin={metin} M={M} dil="tr" bugun={bugun} maliyetYetkisi />)
+    const var_ = kartlar().find((k) => k.textContent?.includes('TK-VAR'))
+    const yok_ = kartlar().find((k) => k.textContent?.includes('TK-YOK'))
+    expect(var_?.querySelector('.vh-pano-k-kar')?.textContent).toBe('%25')
+    expect(yok_).toBeTruthy()
+    expect(yok_?.querySelector('.vh-pano-k-kar')).toBeNull()
+    expect(yok_?.textContent).not.toContain('–')
+  })
+
+  it('kart revizyon etiketi yalnız 2. ve sonraki revizyonda; "Sıradaki: …" ana işi olan durumda yazılır, olmayanda yazılmaz', () => {
+    const r1 = birinci({ id: 'r1', no: 'TK-R1', revizyon: 1, durum: 'taslak' })
+    const r2 = birinci({ id: 'r2', no: 'TK-R2', revizyon: 2, durum: 'siparise_dondu' })
+    render(<TeklifPanosu teklifler={[r1, r2]} bos="" metin={metin} M={M} dil="tr" bugun={bugun} maliyetYetkisi={false} />)
+    const k1 = kartlar().find((k) => k.textContent?.includes('TK-R1'))
+    const k2 = kartlar().find((k) => k.textContent?.includes('TK-R2'))
+    expect(k1?.querySelector('.vh-pano-k-rev')).toBeNull()
+    expect(k2?.querySelector('.vh-pano-k-rev')?.textContent).toBe('R2')
+    expect(k1?.querySelector('.vh-pano-k-adim')?.textContent).toBe(`Sıradaki: ${T['bl.e-gonder']}`)
+    expect(k2?.querySelector('.vh-pano-k-adim')).toBeNull()
   })
 
   it('kâr verisi yokken (okumada kolon yok) yetkisizde kâr hiç çizilmez; yetkilide sütun ortalaması ölçülemediği için de çizilmez', () => {

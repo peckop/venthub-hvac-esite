@@ -164,13 +164,14 @@ export function panoSutunlari(teklifler: readonly TeklifKaydi[]): { acik: readon
  * Ortalama kâr marjı (prototip `ort`, 102): toplam kâr ÷ toplam net satış, yüzde, tek ondalık. Kârı bilinmeyen ya da net tutarı sıfır olan teklif girmez;
  * girecek teklif yoksa `null` (özet öğesi çizilmez). Kapalı sütunlar (kayıp, iptal, süresi doldu) hesaba katılmaz (prototip `!KAP.includes`). YALNIZ maliyet yetkisinde
  * çağrılır: yetkisiz rolde kâr zaten kayıtta yoktur (`yetkiyeGoreSuz`).
+ * `kapaliDahil`: grup satırı (prototip sütun başı `ort(L1)`, 108) kendi kayıtlarının ortalamasıdır, kapalı gruplar (reddedildi, iptal, süresi doldu) da yazar.
  */
-export function ortalamaKar(teklifler: readonly TeklifKaydi[]): number | null {
+export function ortalamaKar(teklifler: readonly TeklifKaydi[], kapaliDahil = false): number | null {
   let kar = 0
   let net = 0
   for (const t of teklifler) {
     const oran = karOrani(t)
-    if (PANO_KAPALI.includes(t.durum) || oran === null || t.vergisiz === null || t.vergisiz <= 0) continue
+    if ((!kapaliDahil && PANO_KAPALI.includes(t.durum)) || oran === null || t.vergisiz === null || t.vergisiz <= 0) continue
     kar += (t.vergisiz * oran) / 100
     net += t.vergisiz
   }
@@ -209,3 +210,11 @@ export function tutarYazisi(n: number | null, para: string | null, yerel: string
 
 /** Revizyon etiketi (OPS kararı 2): `R{revision_no}`. */
 export const revizyonEtiketi = (n: number): string => `R${n}`
+
+/**
+ * Önizleme ve hızlı bakışta kalem adı: "adet × ad" (prototip teklifler-mantik.js 163: `nf(miktar) × ad`). Adet yerel biçimdedir; sıfır ya da geçersiz adette
+ * yalnız ad yazılır (uydurma "0 ×" yok).
+ */
+export function kalemAdi(k: { readonly ad: string; readonly adet: number }, yerel: string): string {
+  return Number.isFinite(k.adet) && k.adet > 0 ? `${k.adet.toLocaleString(yerel)} × ${k.ad}` : k.ad
+}

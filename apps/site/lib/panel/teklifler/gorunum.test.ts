@@ -15,6 +15,7 @@ import {
   hizliCoz,
   hizliSayilari,
   hizliUyar,
+  kalemAdi,
   kazanmaOrani,
   ortalamaKar,
   panoSutunlari,
@@ -248,5 +249,23 @@ describe('ortalamaKar (vergisiz ağırlıklı, kapalı durumlar hariç)', () => 
   })
   it('negatif kâr (zarar) da ağırlıklanır: 1000 %-10 + 1000 %30 -> %10', () => {
     expect(ortalamaKar([T('taslak', { vergisiz: 1000, ...k(-10) }), T('taslak', { vergisiz: 1000, ...k(30) })])).toBe(10)
+  })
+  it('kapaliDahil: grup satırı kendi kayıtlarının ortalamasıdır (prototip `ort(L1)` kapalı sütunda da yazar); varsayılan hâlâ kapalıları saymaz', () => {
+    const kayip = [T('kayip', { vergisiz: 1000, ...k(20) }), T('kayip', { vergisiz: 1000, ...k(40) })]
+    expect(ortalamaKar(kayip, true)).toBe(30)
+    expect(ortalamaKar(kayip)).toBeNull()
+    expect(ortalamaKar([T('taslak', { vergisiz: 1000, ...k(10) }), T('kayip', { vergisiz: 1000, ...k(30) })], true)).toBe(20)
+  })
+})
+
+describe('kalemAdi (önizleme ve hızlı bakış: "adet × ad", prototip `nf(miktar) × ad`)', () => {
+  it('adet yerel biçimde başa gelir; Türkçe binlik ve ondalık ayracı', () => {
+    expect(kalemAdi({ ad: 'Fan Kutusu', adet: 2 }, 'tr-TR')).toBe('2 × Fan Kutusu')
+    expect(kalemAdi({ ad: 'Menfez', adet: 1234.5 }, 'tr-TR')).toBe('1.234,5 × Menfez')
+    expect(kalemAdi({ ad: 'Menfez', adet: 1234.5 }, 'en-GB')).toBe('1,234.5 × Menfez')
+  })
+  it('adet sıfır ya da geçersizse yalnız ad (uydurma "0 ×" yazılmaz)', () => {
+    expect(kalemAdi({ ad: 'Fan', adet: 0 }, 'tr-TR')).toBe('Fan')
+    expect(kalemAdi({ ad: 'Fan', adet: Number.NaN }, 'tr-TR')).toBe('Fan')
   })
 })
