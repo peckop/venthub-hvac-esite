@@ -201,6 +201,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     siralanir: s.siralamaKapali === true ? false : (s.siralanir ?? s.eylem !== true),
     siralamaKapali: s.siralamaKapali,
     genislik: s.genislik,
+    taban: s.taban,
     esnek: s.esnek,
     oran: s.oran,
     oncelik: s.oncelik,
@@ -261,7 +262,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     p.temizleAd === undefined &&
     (p.altDurum === false || p.telefonSayi === 'yok' || durumBasligi)
   const aracSatiri = (
-      <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)', marginBottom: yanda ? undefined : p.aracAraligi === 'dar' ? 'calc(-1 * var(--bosluk-4))' : undefined /* TSR-304: araç satırı → tablo 16 (Talepler), varsayılan 20 */ }}>
+      <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)', marginBottom: yanda ? undefined : p.aracAraligi === 'dar' ? 'calc(-1 * var(--bosluk-4))' : p.aracAraligi === 'siki' ? 'calc(-1 * var(--bosluk-12))' : undefined /* TSR-304: araç satırı → tablo 16 (Talepler), varsayılan 20; TSR-307 siki: 8 (Teklifler) */ }}>
         {p.aracOnu === undefined ? null : <div style={{ flex: 'none' }}>{p.aracOnu}</div>}
         <div style={{ flex: '1 1 0', minWidth: 'min(100%, var(--kolon-genis))' }}>
           <ListToolbar
@@ -270,9 +271,11 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             sayi={p.toplam}
             gorunumYanda
             suzgecler={p.aracSuzgecleri}
-            sutunDugme={p.ozetGovdesi === undefined && p.sutunKartta !== true}
+            sutunDugme={p.ozetGovdesi === undefined && p.sutunKartta !== true && !(p.sutunYalnizTabloda === true && (ekGorunum !== null || gorunum === 'kart'))}
             aracSonu={gorunumAnahtari}
             sag={dar ? undefined : p.aracSag}
+            sagOnce={p.aracSagYeri === 'gorunumden-sonra'}
+            telefonSarar={p.telefonAraSarar === true}
             sutunSagda={p.sutunSagda === true}
             sutunTelefonda={false}
             telefonAraGenis={p.telefonAraGenis === true}
@@ -313,7 +316,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       {p.tabloYerine !== undefined ? (
         p.tabloYerine
       ) : ekGorunum !== null && p.govdeYerine !== undefined ? (
-        ekSol === undefined ? p.govdeYerine(ekGorunum) : <YanKap sol={ekSol}>{p.govdeYerine(ekGorunum)}</YanKap>
+        ekSol === undefined ? p.govdeYerine(ekGorunum) : <YanKap sol={ekSol} rayKirp>{p.govdeYerine(ekGorunum)}</YanKap>
       ) : p.ozetGovdesi !== undefined ? (
         <div style={{ display: 'flex', gap: 'var(--bosluk-12)', alignItems: 'flex-start' }}>
           <FilterRail bloklar={rayBloklari} etiket={M('lk.suzgec')} />
