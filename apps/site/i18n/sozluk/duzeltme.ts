@@ -55,6 +55,14 @@ export const DUZELTMELER = {
     dayanak: MUHASEBE_EFATURA_IPTAL_EK,
     kart: 'ALT-275',
   },
+  // Ana sayfada telefon arama kutusu 375 px'te ~140 px yazı alanı verir (kutu 198 px: simge 22, dolgu 2×14, aralık 8); 20 karakter 150 px, üç nokta ile kesiliyordu.
+  'ds.arama-ph-kisa': {
+    kaynak: { tr: 'Model, kod veya ürün', en: 'Model, code or product' },
+    deger: { tr: 'Model, kod, ürün', en: 'Model, code, item' },
+    yasak: { tr: [], en: [] },
+    dayanak: 'URN-422 (6): TASARIM 28 Aralık vitrin düzen bakışı, 375 px ana sayfa arama kutusu yer tutucusu 150 > 140 px; prototipte yer tutucu hiç kısaltılmamış (uzun metin üç nokta ile kesilir)',
+    kart: 'URN-422',
+  },
   // Ticari faturada GİB'de iptal yoktur; iptal alıcının ret yanıtıyla olur (e-Fatura Kılavuzu V1.2 s.5-6).
   // Çerez bandı yer adı vermez: telefonda alt bilgi çizilmez, "Çerez tercihleri" tam ekran menüdedir (site-alt-bant.tsx).
   't.site-calismasi-icin-gerekli-kayitlari-tarayicini': {
