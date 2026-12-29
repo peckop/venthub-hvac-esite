@@ -10,7 +10,7 @@ import { ToastBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { useCikisUyarisi } from '@/components/panel/cikis-uyarisi'
 import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import type { Dil } from '@/lib/dil'
-import { panelAdresi, urunKartiAdresi } from '@/lib/panel/adres'
+import { PANEL_KOKU, panelAdresi, urunKartiAdresiTaban } from '@/lib/panel/adres'
 import { degistiMi, eklemeHesabi, type FormDegeri, guncellemeHesabi, type Hatalar, tabanDegeri } from '@/lib/panel/urunler/kart-form'
 import type { KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
 import type { KartKomsulari, KomsuUrun } from '@/lib/panel/urunler/kart-komsu'
@@ -63,6 +63,8 @@ export interface KartFormBaglantisi {
   ilkAd?: string | null
   /** UK-19: `?yan=1`; kayıttan sonra açan pencereye ileti gider. */
   yan?: boolean
+  /** URN-419: kart içi bağlantıların (komşu ok, kayıt sonrası yönlendirme) adres tabanı; yok = `panel`, ölçüm yolunda `panel-olcum`. */
+  kartTaban?: string
 }
 
 type FormsuzSekme = Exclude<KartSekmesi, 'genel' | 'teknik' | 'satis'>
@@ -384,7 +386,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
       setYonleniyor(true)
       // UK-19: yan kipte (iş penceresi) açan sayfaya "ürün kaydedildi" iletisi gider; adres yeni koda geçer ve yan kipi korur.
       if (form.yan === true) kayitBildir(sonuc.sku)
-      router.replace(`${urunKartiAdresi(dil, sonuc.sku)}${form.yan === true ? '?yan=1' : ''}`)
+      router.replace(`${urunKartiAdresiTaban(form.kartTaban ?? PANEL_KOKU, dil, sonuc.sku)}${form.yan === true ? '?yan=1' : ''}`)
     } else router.refresh() // kart prop'u taze gelsin (ör. silinen teknik anahtar)
   }
 
@@ -569,13 +571,13 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const komsuEl =
     komsuGorunur && p.komsu !== undefined ? (
       <nav aria-label={`${M('pn.onceki')} / ${M('pn.sonraki')}`} data-komsu="" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: dar ? 'var(--bosluk-4)' : 'var(--bosluk-4)', marginTop: dar ? 0 : 'var(--bosluk-4)' }}>
-        {p.komsu.okunamadi?.includes('onceki') === true ? null : komsuBaglantisi(p.komsu.onceki, 'onceki', dil, M, dar)}
+        {p.komsu.okunamadi?.includes('onceki') === true ? null : komsuBaglantisi(p.komsu.onceki, 'onceki', dil, M, dar, p.form.kartTaban ?? PANEL_KOKU)}
         {p.komsu.sayac === undefined || dar ? null : (
           <span data-komsu-sayac="" style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
             {`${p.komsu.sayac.sira} / ${p.komsu.sayac.toplam}`}
           </span>
         )}
-        {p.komsu.okunamadi?.includes('sonraki') === true ? null : komsuBaglantisi(p.komsu.sonraki, 'sonraki', dil, M, dar)}
+        {p.komsu.okunamadi?.includes('sonraki') === true ? null : komsuBaglantisi(p.komsu.sonraki, 'sonraki', dil, M, dar, p.form.kartTaban ?? PANEL_KOKU)}
       </nav>
     ) : null
 
@@ -864,7 +866,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
  * UK-18: komşu ürün düğmesi (şablon `komsu`: ‹ › simge düğme, 36x36). Komşu yoksa pasif. Bağlantı uygulama içidir: değişiklik varken çıkış uyarısı (HL-11) sorar.
  * Erişilebilir ad komşunun adını taşır; görünür metin yalnız oktur.
  */
-function komsuBaglantisi(komsu: KomsuUrun | null, yon: 'onceki' | 'sonraki', dil: Dil, M: (k: string) => string, dar: boolean): ReactNode {
+function komsuBaglantisi(komsu: KomsuUrun | null, yon: 'onceki' | 'sonraki', dil: Dil, M: (k: string) => string, dar: boolean, kartTaban: string): ReactNode {
   const ok = yon === 'onceki' ? '‹' : '›'
   const boyut = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', width: dar ? 'var(--hedef-min)' : 'var(--kontrol-36)', height: 'var(--kontrol-36)', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-control))', textDecoration: 'none', fontSize: 'var(--dugme-sade-boy, var(--size-caption))', fontWeight: 500 } as const
   if (komsu === null) {
@@ -876,7 +878,7 @@ function komsuBaglantisi(komsu: KomsuUrun | null, yon: 'onceki' | 'sonraki', dil
   }
   const etiket = M(yon === 'onceki' ? 'ds.onceki-seri' : 'ds.sonraki-seri').replace('{ad}', komsu.ad)
   return (
-    <Link href={urunKartiAdresi(dil, komsu.sku)} aria-label={etiket} title={etiket} data-komsu-bag={yon} style={{ ...boyut, color: 'hsl(var(--text-strong))' }}>
+    <Link href={urunKartiAdresiTaban(kartTaban, dil, komsu.sku)} aria-label={etiket} title={etiket} data-komsu-bag={yon} style={{ ...boyut, color: 'hsl(var(--text-strong))' }}>
       {ok}
     </Link>
   )
