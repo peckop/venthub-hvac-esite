@@ -1702,7 +1702,7 @@ export type Database = {
           kisa_ad_en: string | null
           kisa_ad_tr: string | null
           kod: string
-          marka_id: string
+          marka_id: string | null
           olcu_cizimi: Json | null
           seri_kaydi: Json | null
           seri_kodu: string | null
@@ -1729,7 +1729,7 @@ export type Database = {
           kisa_ad_en?: string | null
           kisa_ad_tr?: string | null
           kod: string
-          marka_id: string
+          marka_id?: string | null
           olcu_cizimi?: Json | null
           seri_kaydi?: Json | null
           seri_kodu?: string | null
@@ -1755,7 +1755,7 @@ export type Database = {
           kisa_ad_en?: string | null
           kisa_ad_tr?: string | null
           kod?: string
-          marka_id?: string
+          marka_id?: string | null
           olcu_cizimi?: Json | null
           seri_kaydi?: Json | null
           seri_kodu?: string | null
