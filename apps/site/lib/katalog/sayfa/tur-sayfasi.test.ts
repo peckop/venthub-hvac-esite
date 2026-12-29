@@ -52,6 +52,9 @@ describe('modelFotosu (TR-78, TR-91)', () => {
 })
 
 describe('turModeli', () => {
+  it('URN-426 (3): model kodu boşken satırın kodu stok kodudur (prototip katalog.js modeller: kod = sku)', () => {
+    expect(satir({ sku: 'VRT-11966' }).kod).toBe('VRT-11966')
+  })
   it('sütunlar sırasıyla değer taşır, değeri olmayan sütun boş kalır, süzgeç değerleri teknikten okunur', () => {
     const m = satir({ sku: 'AVE-01801', teknik: { max_delivery_m3h: 70, noise_level_db_a: 40, motor_type: 'AC', diameter_mm: 100, ip_rating: 'IP45' } })
     expect(m.degerler).toEqual([{ v: '70', birim: 'm³/h' }, { v: null }, { v: '40', birim: 'dB(A)' }])

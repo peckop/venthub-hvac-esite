@@ -249,7 +249,8 @@ export function turModeli(
   }
   if (href !== undefined) satir.href = href
   if (markaAdi !== undefined) satir.marka = markaAdi
-  if (kod !== '') satir.kod = kod
+  // URN-426 (3): prototip satırın kodu stok kodudur (katalog.js modeller `kod: r[1]`); model kodu boşken (canlıda hepsi) stok kodu yazılır.
+  satir.kod = kod !== '' ? kod : model.sku
   if (motor !== null) satir.motor = motor
   if (seri.href !== undefined) satir.seriHref = seri.href
   if (foto.seriGorseli) satir.seriGorseli = true
