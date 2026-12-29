@@ -23,6 +23,8 @@ interface ProtoAlan {
   tip: string
   birim?: string
   birimEn?: string
+  ornek?: string
+  ornekEn?: string
   secenek?: readonly string[]
 }
 
@@ -51,6 +53,8 @@ export interface TurSatiri {
   /** Değer birimi (sözlükteki birim, yoksa prototipin birimi); yok = `null`. */
   birim: string | null
   secenek: readonly string[] | null
+  /** Boş girdideki örnek biçim ipucu (prototip `a.ornek`); yoksa `null`. */
+  ornek: string | null
 }
 
 export interface TurGrubu {
@@ -100,6 +104,7 @@ export function turGruplari(turKodu: string | null, dolu: ReadonlySet<string>, s
         tip: tipCoz(p?.tip),
         birim,
         secenek: p?.secenek ?? null,
+        ornek: (dil === 'en' ? p?.ornekEn : undefined) ?? p?.ornek ?? null,
       })
     }
     if (satirlar.length > 0) gruplar.push({ kod, ad: (dil === 'tr' ? adlar[0] : adlar[1]) ?? kod, satirlar })

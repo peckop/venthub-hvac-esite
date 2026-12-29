@@ -158,13 +158,17 @@ const AVE_OZELLIKLERI = [
 ] as const
 
 /**
- * `duct-fans` türünün özellik sözlüğündeki (katalog_ozellik) karşılıkları: prototip alanlarının `db` listesinin İLK anahtarı. `sesLw`, `besleme`, `olcu`, `omur` ve `sec` alanlarının
- * `db` anahtarı olmadığından burada karşılıkları YOKTUR: Teknik sekmesinde bu alanlar kapalı kalır ("Henüz açık değil"), anahtar uydurulmaz (URN-425).
+ * `duct-fans` türünün özellik sözlüğündeki (katalog_ozellik) karşılıkları: site sözlüğünün (`teknik-alanlar.json`) `db` listesinin İLK anahtarı; `noise_lwa_db`, `motor_life_h` ve `sec_kwh_m2_yil`
+ * canlı `katalog_ozellik`te yayındadır (OPS ölçümü). `besleme` ve `olcu` alanlarının tek `db` anahtarı YOKTUR (her biri tek metin, canlıda karşılığı birden çok ayrı alan): burada karşılıkları
+ * da yoktur, Teknik sekmesinde kapalı kalır ("Henüz açık değil") ve anahtar uydurulmaz (URN-425).
  */
 const KANAL_FANI_OZELLIKLERI = [
   { anahtar: 'max_delivery_m3h', etiket_tr: 'Debi', etiket_en: 'Airflow', grup: 'performans', birim: 'm³/h', sira: 11 },
   { anahtar: 'max_static_pressure_pa', etiket_tr: 'Basınç', etiket_en: 'Pressure', grup: 'performans', birim: 'Pa', sira: 12 },
   { anahtar: 'noise_lpa_3m_db', etiket_tr: 'Ses basıncı Lp', etiket_en: 'Sound pressure Lp', grup: 'performans', birim: 'dB(A)', sira: 13 },
+  { anahtar: 'noise_lwa_db', etiket_tr: 'Ses gücü LwA', etiket_en: 'Sound power LwA', grup: 'performans', birim: 'dB(A)', sira: 13.5 },
+  { anahtar: 'motor_life_h', etiket_tr: 'Motor ömrü', etiket_en: 'Motor life', grup: 'calisma', birim: 'saat', sira: 43 },
+  { anahtar: 'sec_kwh_m2_yil', etiket_tr: 'SEC (ortalama iklim)', etiket_en: 'SEC (average climate)', grup: 'elektrik', birim: 'kWh/m²·yıl', sira: 25 },
   { anahtar: 'rpm_max', etiket_tr: 'Devir', etiket_en: 'Speed', grup: 'performans', birim: 'd/dk', sira: 14 },
   { anahtar: 'max_absorbed_power_w', etiket_tr: 'Güç', etiket_en: 'Power', grup: 'elektrik', birim: 'W', sira: 20 },
   { anahtar: 'absorbed_current_a', etiket_tr: 'Akım', etiket_en: 'Current', grup: 'elektrik', birim: 'A', sira: 21 },
@@ -176,7 +180,7 @@ const KANAL_FANI_OZELLIKLERI = [
   { anahtar: 'insulation_class', etiket_tr: 'Yalıtım / ısıl sınıf', etiket_en: 'Insulation class', grup: 'calisma', birim: null, sira: 42 },
 ] as const
 
-const islevMi =(x: unknown): x is ListeIslevi => typeof x === 'function'
+const islevMi = (x: unknown): x is ListeIslevi => typeof x === 'function'
 
 /**
  * Ürün kartı ölçüm rotasının VERİSİ (URN-404): ortak ölçüm verisi + prototip eşdeğeri AVE-13034 (ortak listedeki satır). Satış fiyatı prototipte "–" olduğundan örnek veriye fiyat EKLENMEZ (OPS kararı 26 Aralık);

@@ -4,10 +4,11 @@ import type { KartSozlugu } from './kart-sozluk'
 import { turDisiAnahtarlar, turGruplari, yeniTeknikAlanlari } from './teknik-tur'
 
 const alan = (anahtar: string, grup: string, birim: string | null = null) => ({ anahtar, etiketTr: anahtar, etiketEn: null, birim, grup, sira: 1 })
-/** `duct-fans` alanlarının `db` listesindeki ilk anahtarlar sözlükte VAR (prototipte `db`si olmayan sesLw, besleme, olcu, omur, sec için karşılık yok). */
+/** `duct-fans` alanlarının `db` listesindeki ilk anahtarlar sözlükte VAR (tek `db` anahtarı olmayan besleme ve olcu için karşılık yok). */
 const SOZLUK: KartSozlugu = {
   alanlar: [
-    alan('max_delivery_m3h', 'performans', 'm³/h'), alan('max_static_pressure_pa', 'performans', 'Pa'), alan('noise_lpa_3m_db', 'performans', 'dB(A)'), alan('rpm_max', 'performans', 'd/dk'),
+    alan('noise_lwa_db', 'performans', 'dB(A)'), alan('motor_life_h', 'calisma', 'saat'), alan('sec_kwh_m2_yil', 'elektrik', 'kWh/m²·yıl'),
+    alan('max_delivery_m3h', 'performans', 'm³/h'),alan('max_static_pressure_pa', 'performans', 'Pa'), alan('noise_lpa_3m_db', 'performans', 'dB(A)'), alan('rpm_max', 'performans', 'd/dk'),
     alan('max_absorbed_power_w', 'elektrik', 'W'), alan('absorbed_current_a', 'elektrik', 'A'), alan('phase', 'elektrik'), alan('motor_type', 'elektrik'), alan('number_of_speeds', 'elektrik'),
     alan('diameter_mm', 'boyut', 'mm'), alan('weight_kg', 'boyut', 'kg'), alan('max_operating_temperature_c', 'calisma', '°C'), alan('ip_rating', 'calisma'), alan('insulation_class', 'calisma'),
   ],
@@ -36,7 +37,8 @@ describe('turGruplari (URN-425)', () => {
 
   it('veritabanı karşılığı (sözlükte anahtar) olmayan alan için anahtar UYDURULMAZ: anahtar null, girdi kapalı kalır', () => {
     const s = hepsi(turGruplari('duct-fans', DOLU, SOZLUK, 'tr', null) ?? [])
-    for (const id of ['sesLw', 'besleme', 'olcu', 'omur', 'sec']) expect(s.find((x) => x.id === id)?.anahtar, id).toBeNull()
+    for (const id of ['besleme', 'olcu']) expect(s.find((x) => x.id === id)?.anahtar, id).toBeNull()
+    expect(['sesLw', 'omur', 'sec'].map((id) => s.find((x) => x.id === id)?.anahtar)).toEqual(['noise_lwa_db', 'motor_life_h', 'sec_kwh_m2_yil'])
     // Sözlükte olmayan db anahtarı: tüm sözlük boşken hiçbir alanın anahtarı olmaz (dolu olanlar hariç).
     const bos = hepsi(turGruplari('duct-fans', new Set(), { alanlar: [], gruplar: [] }, 'tr', null) ?? [])
     expect(bos.every((x) => x.anahtar === null)).toBe(true)
@@ -64,6 +66,7 @@ describe('turGruplari (URN-425)', () => {
     expect(yeni.max_absorbed_power_w).toEqual({ tur: 'sayi-birim', birim: 'W' })
     expect(yeni.insulation_class).toEqual({ tur: 'metin', birim: null })
     expect(yeni.max_delivery_m3h).toBeUndefined() // dolu
-    expect(Object.keys(yeni)).not.toContain('sesLw')
+    expect(Object.keys(yeni)).toContain('noise_lwa_db')
+    expect(Object.keys(yeni)).not.toContain('besleme')
   })
 })

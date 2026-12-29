@@ -222,11 +222,18 @@ describe('Teknik sekmesi türün alan listesi (URN-425)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
     expect(document.querySelectorAll('[data-teknik]')).toHaveLength(19)
     const etiket = (id: string): string => document.querySelector(`[data-teknik="${id}"] label`)?.textContent ?? ''
-    expect(etiket('max_delivery_m3h')).toContain('Debi · listede görünür')
-    expect(etiket('max_static_pressure_pa')).toContain('Basınç · listede görünür')
-    expect(etiket('ses')).toContain('Ses basıncı Lp · listede görünür')
+    // "listede görünür" etiket metnine eklenmez, DS `ek` özelliğiyle ("· " + ek) verilir (prototip urun-mantik.js:32).
+    expect(etiket('max_delivery_m3h')).toMatch(/^Debi.*· listede görünür$/)
+    expect(etiket('max_static_pressure_pa')).toMatch(/^Basınç.*· listede görünür$/)
+    expect(etiket('ses')).toMatch(/^Ses basıncı Lp.*· listede görünür$/)
     expect(etiket('guc')).not.toContain('listede görünür')
-    for (const id of ['sesLw', 'besleme', 'olcu', 'omur', 'sec']) expect(document.querySelector(`[data-teknik="${id}"] [data-alan-kapali]`), id).not.toBeNull()
+    // Seçim alanları (Faz, Motor) açılır liste; boş girdide prototipin örnek ipucu yer tutucudur (Yalıtım: "sınıf F").
+    for (const id of ['faz', 'motor']) expect(document.querySelector(`[data-teknik="${id}"] input[type="text"]`), id).toBeNull()
+    expect(document.querySelector('[data-teknik="faz"]')?.textContent).toContain('–')
+    expect(document.querySelector<HTMLInputElement>('[data-teknik="yalitim"] input')?.placeholder).toBe('sınıf F')
+    // sesLw, omur ve sec canlı katalog_ozellik karşılığıyla açıktır (kapalı değil).
+    for (const id of ['sesLw', 'omur', 'sec']) expect(document.querySelector(`[data-teknik="${id}"] [data-alan-kapali]`), id).toBeNull()
+    for (const id of ['besleme', 'olcu']) expect(document.querySelector(`[data-teknik="${id}"] [data-alan-kapali]`), id).not.toBeNull()
     expect(document.querySelector('[data-teknik="guc"] [data-alan-kapali]')).toBeNull()
     expect(document.querySelector('[data-teknik="guc"] input:not([disabled])')).not.toBeNull()
     expect(document.querySelector('[data-teknik="ses"] input:not([disabled])')).not.toBeNull()

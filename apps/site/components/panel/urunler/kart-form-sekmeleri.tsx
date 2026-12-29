@@ -517,11 +517,17 @@ function degerYaz(d: TeknikDeger, dil: Dil, evet: string, sozlukBirimi: string |
   return birim === null ? sayi : `${sayi} ${birim}`
 }
 
+/** Seçim alanının listesi (prototip): başta "–" (boş), sonra tanımlı seçenekler; kayıtlı değer seçeneklerde yoksa o da listede görünür ve seçili gelir. */
+export function secimSecenekleri(secenek: readonly string[] | null, simdiki: string): { deger: string; ad: string }[] {
+  const liste = secenek ?? []
+  return [{ deger: '', ad: '–' }, ...liste.map((x) => ({ deger: x, ad: x })), ...(simdiki !== '' && !liste.includes(simdiki) ? [{ deger: simdiki, ad: simdiki }] : [])]
+}
+
 /** Teknik sekmesinde çizilecek grup ve satır (URN-425): `tip` `null` = türün listesinden değil, eski sözlük gruplamasından gelen DOLU anahtar. */
 interface CizGrubu {
   kod: string
   ad: string | null
-  satirlar: readonly { id: string; anahtar: string | null; ad: string; listede: boolean; tip: TurAlanTipi | null; birim: string | null }[]
+  satirlar: readonly { id: string; anahtar: string | null; ad: string; listede: boolean; tip: TurAlanTipi | null; birim: string | null; secenek: readonly string[] | null; ornek: string | null }[]
 }
 
 export interface TeknikFormuProps extends FormSekmesiProps {
@@ -559,11 +565,11 @@ export function TeknikFormu(p: TeknikFormuProps) {
   const turG = kart !== null && kart.kaynak !== 'unopim' ? turGruplari(turKodu, new Set(satirlar.map((s) => s.anahtar)), sozluk, dil, listeKolonlari) : null
   const turDisi = turG === null ? null : new Set(turDisiAnahtarlar(turG, satirlar.map((s) => s.anahtar)))
   const cizilecek: CizGrubu[] = [
-    ...(turG ?? []).map((g): CizGrubu => ({ kod: g.kod, ad: g.ad, satirlar: g.satirlar.map((s) => ({ id: s.id, anahtar: s.anahtar, ad: s.ad, listede: s.listede, tip: s.tip, birim: s.birim })) })),
+    ...(turG ?? []).map((g): CizGrubu => ({ kod: g.kod, ad: g.ad, satirlar: g.satirlar.map((s) => ({ id: s.id, anahtar: s.anahtar, ad: s.ad, listede: s.listede, tip: s.tip, birim: s.birim, secenek: s.secenek, ornek: s.ornek })) })),
     ...gruplar
       .map((g) => ({ ...g, satirlar: g.satirlar.filter((gs) => turDisi === null || turDisi.has(gs.anahtar)) }))
       .filter((g) => g.satirlar.length > 0)
-      .map((g): CizGrubu => ({ kod: turG === null ? (g.kod ?? 'diger') : `sozluk-${g.kod ?? 'diger'}`, ad: g.ad, satirlar: g.satirlar.map((gs) => ({ id: gs.anahtar, anahtar: gs.anahtar, ad: gs.ad, listede: false, tip: null, birim: null })) })),
+      .map((g): CizGrubu => ({ kod: turG === null ? (g.kod ?? 'diger') : `sozluk-${g.kod ?? 'diger'}`, ad: g.ad, satirlar: g.satirlar.map((gs) => ({ id: gs.anahtar, anahtar: gs.anahtar, ad: gs.ad, listede: false, tip: null, birim: null, secenek: null, ornek: null })) })),
   ]
   // Merkezi KATALOG ürünü (şablon `data-pk-salt="teknik"`): başlık + "VentHub kataloğundan gelir; firmada değiştirilmez." alt yazısı + düz, salt-okunur satır listesi (SpecGrid liste kipi).
   // Gruplu form (UK-10) yalnız firmanın KENDİ ürününde kalır.
@@ -620,7 +626,10 @@ export function TeknikFormu(p: TeknikFormuProps) {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-16) var(--bosluk-20)', minWidth: 0 }}>
                   {g.satirlar.map((gs) => {
                     const s = gs.anahtar === null ? undefined : satirHaritasi.get(gs.anahtar)
-                    const etiket = gs.listede ? `${gs.ad} · ${M('pk.listede')}` : gs.ad
+                    // Prototip (urun-mantik.js:32): "listede görünür" etikete eklenmez, alanın `ek` özelliğiyle verilir (DS "· " + ek); salt satırda (ek yok) metne eklenir.
+                    const etiket = gs.ad
+                    const ek = gs.listede ? M('pk.listede') : undefined
+                    const satirAdi = ek === undefined ? gs.ad : `${gs.ad} · ${ek}`
                     if (s === undefined) {
                       if (gs.tip === null) return null
                       const sayisal = gs.tip === 'sayi'
@@ -629,12 +638,15 @@ export function TeknikFormu(p: TeknikFormuProps) {
                         <div key={gs.id} data-teknik={gs.id} data-yazilabilir={anah !== null && duzenle ? 'true' : 'false'} data-teknik-bos="" style={{ flex: 'none', maxWidth: '100%', width: sayisal ? 'var(--alan-tutar)' : 'var(--alan-metin)', minWidth: 0 }}>
                           {anah === null ? (
                             // Sözlükte (katalog_ozellik) karşılığı yok: anahtar uydurulmaz, girdi kapalı kalır.
-                            <KapaliAlan ad={etiket} metin={metin} sayisal={sayisal} birim={gs.birim ?? undefined} />
+                            <KapaliAlan ad={etiket} etiketEk={ek} metin={metin} sayisal={sayisal} birim={gs.birim ?? undefined} yerTutucu={gs.ornek ?? undefined} />
+                          ) : duzenle && gs.tip === 'secim' ? (
+                            // Prototip: `tip: secim` alanı açılır liste; seçenekler başta "–" (boş), sonra tanımlı seçenekler (Faz, Motor).
+                            <SelectField baslik={etiket} etiket={etiket} ek={ek} secenekler={secimSecenekleri(gs.secenek, deger.teknik[anah] ?? '')} secili={deger.teknik[anah] ?? ''} onSec={(v) => onDeger({ teknik: { ...deger.teknik, [anah]: v } })} yerTutucu="–" />
                           ) : duzenle ? (
-                            <TextField etiket={etiket} sayisal={sayisal} birim={gs.birim ?? undefined} deger={deger.teknik[anah] ?? ''} onDeger={(v) => onDeger({ teknik: { ...deger.teknik, [anah]: v } })} hata={hataMetni(hatalar[`teknik.${anah}`], metin)} />
+                            <TextField etiket={etiket} ek={ek} sayisal={sayisal} birim={gs.birim ?? undefined} yerTutucu={gs.ornek ?? undefined} deger={deger.teknik[anah] ?? ''} onDeger={(v) => onDeger({ teknik: { ...deger.teknik, [anah]: v } })} hata={hataMetni(hatalar[`teknik.${anah}`], metin)} />
                           ) : (
                             <dl style={{ ...dl, gap: 0 }}>
-                              <Satir ad={etiket} alan={`teknik.${anah}`} kaynak={kaynak}>
+                              <Satir ad={satirAdi} alan={`teknik.${anah}`} kaynak={kaynak}>
                                 <span>{TIRE}</span>
                               </Satir>
                             </dl>
@@ -650,7 +662,7 @@ export function TeknikFormu(p: TeknikFormuProps) {
                       <div key={s.anahtar} data-teknik={s.anahtar} data-yazilabilir={yazilabilir ? 'true' : 'false'} style={{ flex: 'none', maxWidth: '100%', width: tur === 'sayi' || tur === 'sayi-birim' ? 'var(--alan-tutar)' : 'var(--alan-metin)', minWidth: 0 }}>
                         {!yazilabilir ? (
                           <dl style={{ ...dl, gap: 0 }}>
-                            <Satir ad={etiket} alan={`teknik.${s.anahtar}`} kaynak={kaynak}>
+                            <Satir ad={satirAdi} alan={`teknik.${s.anahtar}`} kaynak={kaynak}>
                               <span title={duzenle && tur === 'salt' ? M('pk.teknik-salt') : undefined} style={{ fontVariantNumeric: 'tabular-nums' }}>
                                 {degerYaz(s.deger, dil, M('pk.s-var'), alan?.birim ?? null)}
                               </span>
@@ -664,9 +676,13 @@ export function TeknikFormu(p: TeknikFormuProps) {
                           >
                             {etiket}
                           </CheckboxField>
+                        ) : gs.tip === 'secim' && tur === 'metin' ? (
+                          // Dolu değer seçeneklerde yoksa kaybolmaz: listede görünür ve seçili gelir.
+                          <SelectField baslik={etiket} etiket={etiket} ek={ek} secenekler={secimSecenekleri(gs.secenek, deger.teknik[s.anahtar] ?? '')} secili={deger.teknik[s.anahtar] ?? ''} onSec={(v) => onDeger({ teknik: { ...deger.teknik, [s.anahtar]: v } })} yerTutucu="–" />
                         ) : (
                           <TextField
                             etiket={etiket}
+                            ek={ek}
                             sayisal={tur === 'sayi' || tur === 'sayi-birim'}
                             birim={alan?.birim ?? undefined}
                             deger={deger.teknik[s.anahtar] ?? ''}
