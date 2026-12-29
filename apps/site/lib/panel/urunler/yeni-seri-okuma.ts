@@ -1,7 +1,7 @@
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import type { MarkaOkuma, MarkaSecenegi, SeriBagi, SeriBagOkuma, TurOkuma, TurSecenegi, YeniSeriSecenekleri } from './yeni-seri-tipleri'
+import type { MarkaOkuma, MarkaSecenegi, TurOkuma, TurSecenegi, YeniSeriSecenekleri } from './yeni-seri-tipleri'
 
 /**
  * Panel › Ürün kartı › "+ Yeni seri" bloğunun Tür ve Marka listeleri (URN-409). Servis kalıbı (kural 2): ilk parametre oturumlu istemci, yönetici
@@ -77,26 +77,4 @@ export async function markalariOku(supabase: SupabaseClient<Database>, kiraciId:
 export async function yeniSeriSecenekleriniOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<YeniSeriSecenekleri> {
   const [turler, markalar] = await Promise.all([turleriOku(supabase, kiraciId), markalariOku(supabase, kiraciId)])
   return { turler, markalar }
-}
-
-/**
- * Seri → (tür, marka) bağı (URN-430): kayıtlı ürünün Seri seçicisinde seçilen serinin türünü ve markasını kayıttan ÖNCE göstermek için. Kimlikler `katalog_aile.kategori_id` ve
- * `marka_id`'dir; adları `turleriOku` ve `markalariOku` listelerinden çözülür (bu okuma ad taşımaz). Okunamazsa `olculemedi` (özet "okunamadı" yazar, tahmin edilmez).
- */
-export async function seriBaglariniOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<SeriBagOkuma> {
-  if (kiraciId === null) return OLCULEMEDI
-  try {
-    const ham = await tumSatirlar((bas, son) =>
-      supabase.from('katalog_aile').select('id, marka_id, kategori_id').eq('tenant_id', kiraciId).order('id', { ascending: true }).range(bas, son),
-    )
-    if (ham === null) return OLCULEMEDI
-    const baglar: Record<string, SeriBagi> = {}
-    for (const h of ham) {
-      if (!nesneMi(h) || !doluMetin(h.id)) return OLCULEMEDI
-      baglar[h.id] = { kategoriId: doluMetin(h.kategori_id) ? h.kategori_id : null, markaId: doluMetin(h.marka_id) ? h.marka_id : null }
-    }
-    return { durum: 'tamam', baglar }
-  } catch {
-    return OLCULEMEDI
-  }
 }

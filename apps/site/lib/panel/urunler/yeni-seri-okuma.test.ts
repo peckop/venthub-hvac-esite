@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { type KayitliIstek, sahteIstemci, type YanitSaglayici } from './seri-test-destek'
-import { markalariOku, seriBaglariniOku, turleriOku, yeniSeriSecenekleriniOku } from './yeni-seri-okuma'
+import { markalariOku, turleriOku, yeniSeriSecenekleriniOku } from './yeni-seri-okuma'
 
 /**
  * URN-409: "+ Yeni seri" bloğunun Tür ve Marka listeleri. Gerçek Supabase istemcisi + sahte PostgREST (`seri-test-destek.ts`): GET'ler gerçekten kurulur ve kaydedilir.
@@ -115,25 +115,5 @@ describe('yeniSeriSecenekleriniOku: iki okuma birbirini düşürmez', () => {
     const ikisi = await yeniSeriSecenekleriniOku(sahteIstemci(sag(AGAC, [{ id: 'm1', ad: 'Vortice' }])), KIRACI)
     expect(ikisi.turler.durum).toBe('tamam')
     expect(ikisi.markalar.durum).toBe('tamam')
-  })
-})
-
-describe('seriBaglariniOku (URN-430): seri → tür ve marka kimliği', () => {
-  it('kiracı süzgeçli tek GET; tür ve marka kimliği döner, boş olan null olur', async () => {
-    const istekler: KayitliIstek[] = []
-    const sonuc = await seriBaglariniOku(sahteIstemci((i) => (i.kaynak === 'aile' ? { veri: [{ id: 's1', marka_id: 'm1', kategori_id: 'y1' }, { id: 's2', marka_id: null, kategori_id: 'y2' }] } : undefined), istekler), KIRACI)
-    expect(sonuc).toEqual({ durum: 'tamam', baglar: { s1: { kategoriId: 'y1', markaId: 'm1' }, s2: { kategoriId: 'y2', markaId: null } } })
-    expect(istekler).toHaveLength(1)
-    expect(istekler[0]?.yontem).toBe('GET')
-    expect(istekler[0]?.adres.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
-  })
-
-  it('kiracı yoksa sorgu atılmaz; hata, ağ kopması ve bozuk satır olculemedi', async () => {
-    const istekler: KayitliIstek[] = []
-    expect(await seriBaglariniOku(sahteIstemci(() => ({ veri: [] }), istekler), null)).toEqual({ durum: 'olculemedi' })
-    expect(istekler).toHaveLength(0)
-    expect(await seriBaglariniOku(sahteIstemci(() => ({ kod: '42501' })), KIRACI)).toEqual({ durum: 'olculemedi' })
-    expect(await seriBaglariniOku(sahteIstemci(() => ({ ag: true })), KIRACI)).toEqual({ durum: 'olculemedi' })
-    expect(await seriBaglariniOku(sahteIstemci(() => ({ veri: [{ marka_id: 'm1' }] })), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 })

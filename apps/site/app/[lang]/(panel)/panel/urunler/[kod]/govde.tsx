@@ -27,8 +27,8 @@ import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { serileriOku } from '@/lib/panel/urunler/okuma'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { EkleEylemi, KaydetEylemi } from '@/lib/panel/urunler/yazma-tipleri'
-import { seriBaglariniOku, yeniSeriSecenekleriniOku } from '@/lib/panel/urunler/yeni-seri-okuma'
-import type { SeriBagOkuma, SeriEkleEylemi, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
+import { yeniSeriSecenekleriniOku } from '@/lib/panel/urunler/yeni-seri-okuma'
+import type { SeriEkleEylemi, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
 import { rotaAdresi } from '@/lib/rota'
 
 import { urunKartiMetniDilden } from './metin-dilden'
@@ -148,9 +148,9 @@ async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylem
   if (okuma.durum === 'yok') notFound()
   if (okuma.durum !== 'tamam') return <KartDurumu durum={okuma.durum} metin={metin} />
   // URN-430: Seri yalnız elle eklenen (kaynak = panel) ürün kartında seçilir; katalog (UnoPIM) ürününde okuma yapılmaz, seri salt okunur kalır. Bütün seriler listelenir (marka süzgeci yok):
-  // yanlış markanın serisinde açılmış ürünü düzeltmek asıl iştir. Tür, marka ve seri → (tür, marka) bağı özet için okunur; biri okunamazsa kendi yerinde "–" yazar, kart düşmez.
+  // yanlış markanın serisinde açılmış ürünü düzeltmek asıl iştir. Tür ve marka listeleri okunur; biri okunamazsa kendi yerinde boş kalır, kart düşmez.
   const seriDuzenlenir = okuma.kart.kaynak === 'panel'
-  const [iliski, teknik, komsu, gorsel, belge, seriOkuma, okunanYeniSeri, seriBaglari] = await Promise.all([
+  const [iliski, teknik, komsu, gorsel, belge, seriOkuma, okunanYeniSeri] = await Promise.all([
     kartIliskileriniOku(supabase, kiraci, okuma.kart.id),
     teknikAlanlariOku(supabase, kiraci),
     komsulariOku(supabase, kiraci, okuma.kart.sku, dil),
@@ -159,7 +159,6 @@ async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylem
     kartBelgesiniOku(supabase, kiraci, okuma.kart.aileId),
     seriDuzenlenir ? serileriOku(supabase, kiraci) : Promise.resolve(null),
     seriDuzenlenir && yeniSeriSecenekleri === undefined ? yeniSeriSecenekleriniOku(supabase, kiraci) : Promise.resolve(undefined),
-    seriDuzenlenir ? seriBaglariniOku(supabase, kiraci) : Promise.resolve(undefined),
   ])
   const yeniSeri = !seriDuzenlenir || yeniSeriSecenekleri === 'kapali' ? undefined : (yeniSeriSecenekleri ?? okunanYeniSeri)
   const sozluk = teknik.durum === 'tamam' ? kartSozluguKur(teknik.veri) : null
@@ -178,7 +177,6 @@ async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylem
       seriler={seriOkuma !== null && seriOkuma.durum === 'tamam' ? seriOkuma.seriler : []}
       seriDurumu={seriOkuma === null || seriOkuma.durum === 'tamam' ? 'tamam' : 'olculemedi'}
       yeniSeri={yeniSeri}
-      seriBaglari={seriBaglari}
       yan={yan}
       iliski={iliski}
       sozluk={sozluk}
@@ -204,7 +202,6 @@ function UrunKartiGovdesi({
   seriler,
   seriDurumu,
   yeniSeri,
-  seriBaglari,
   ilkAd = null,
   yan = false,
   iliski = { durum: 'bos' },
@@ -226,7 +223,6 @@ function UrunKartiGovdesi({
   seriler: readonly SeriSecenegi[]
   seriDurumu: 'tamam' | 'olculemedi'
   yeniSeri?: YeniSeriSecenekleri
-  seriBaglari?: SeriBagOkuma
   ilkAd?: string | null
   yan?: boolean
   iliski?: KartIliskiOkuma
@@ -282,7 +278,7 @@ function UrunKartiGovdesi({
       teknikIlkUc={teknikIlkUc}
       olcumEk={olcumEk}
       altKutular={kart === null ? undefined : <AltKutular iliski={iliski} metin={metin} dil={dil} kartTaban={taban} />}
-      form={{ kart, kaynak, dil, seriler, seriDurumu, yeniSeri, seriBaglari, kaydet: eylemler.kaydet, ekle: eylemler.ekle, seriEkle: eylemler.seriEkle, sozluk, listeKolonlari: teknikKolonlari, turKodu, ilkAd, yan, kartTaban: taban }}
+      form={{ kart, kaynak, dil, seriler, seriDurumu, yeniSeri, kaydet: eylemler.kaydet, ekle: eylemler.ekle, seriEkle: eylemler.seriEkle, sozluk, listeKolonlari: teknikKolonlari, turKodu, ilkAd, yan, kartTaban: taban }}
       paneller={paneller}
     />
   )

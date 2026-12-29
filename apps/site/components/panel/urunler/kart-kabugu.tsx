@@ -20,7 +20,7 @@ import type { KartSozlugu } from '@/lib/panel/urunler/kart-sozluk'
 import { KART_SEKMELERI, type KartSekmesi, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { EkleEylemi, KaydetEylemi, YazmaHatasi, YazmaSonucu } from '@/lib/panel/urunler/yazma-tipleri'
-import type { SeriBagOkuma, SeriEkleEylemi, SeriYazmaSonucu, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
+import type { SeriEkleEylemi, SeriYazmaSonucu, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
 
 import { GenelFormu, SatisFormu, TeknikFormu } from './kart-form-sekmeleri'
 import type { UrunKartiMetni } from './kart-metin'
@@ -55,8 +55,6 @@ export interface KartFormBaglantisi {
   seriDurumu: 'tamam' | 'olculemedi'
   /** URN-409: "+ Yeni seri" bloğunun Tür ve Marka listeleri (yalnız yeni üründe); yoksa seçici "okunamadı" der. */
   yeniSeri?: YeniSeriSecenekleri
-  /** URN-430: seri → (tür, marka) bağı; kayıtlı üründe seri değişince özet yeni türü ve markayı kayıttan önce gösterir. Yoksa özet "okunamadı" der. */
-  seriBaglari?: SeriBagOkuma
   kaydet: KaydetEylemi
   ekle: EkleEylemi
   /** URN-409: seri açan sunucu eylemi (yalnız üretim sayfası verir); yoksa yeni seri açılamaz (`kayit-yapilamadi`). */
@@ -467,7 +465,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const formProps = { kart, kaynak: form.kaynak, dil, metin, deger, onDeger: degistir, hatalar, kilit }
   const panel =
     p.sekme === 'genel' ? (
-      <GenelFormu {...formProps} seriler={seriler} seriDurumu={form.seriDurumu} yeniSeri={form.yeniSeri} seriBaglari={form.seriBaglari}seriVarBilgisi={seriVarBilgisi} markaIslemi={markaIslemi} olcumEk={p.olcumEk} turKodu={form.turKodu ?? null} />
+      <GenelFormu {...formProps} seriler={seriler} seriDurumu={form.seriDurumu} yeniSeri={form.yeniSeri} seriVarBilgisi={seriVarBilgisi} markaIslemi={markaIslemi} olcumEk={p.olcumEk} turKodu={form.turKodu ?? null} />
     ) : p.sekme === 'teknik' ? (
       <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} listeKolonlari={form.listeKolonlari ?? null} turKodu={form.turKodu ?? null} />
     ) : p.sekme === 'satis' ? (
