@@ -248,7 +248,7 @@ async function isle(req: Request, sahiplik: Sahiplik): Promise<Response> {
     if (!returnId) return json({ error: 'Missing return_id' }, { status: 400 })
 
     // Fetch current status — tenant SÜTUNU da seçilir çünkü tenant buradan TÜRETİLİR.
-    const { data: cur, error: curErr } = await supabase.from('venthub_returns').select('id,status,tenant_id').eq('id', returnId).single()
+    const { data: cur, error: curErr } = await supabase.from('venthub_returns').select('id,status,tenant_id,order_id').eq('id', returnId).single()
     if (curErr || !cur) return json({ error: 'Return not found' }, { status: 404 })
 
     // ★ TENANT TÜRETME NOKTASI — imza + replay guard'dan SONRA, iade satırından.
@@ -285,6 +285,14 @@ async function isle(req: Request, sahiplik: Sahiplik): Promise<Response> {
       } catch (e) {
         console.error('[returns-webhook] olay kaydı (processed_at) yazılamadı', { code: 'EVENT_RECORD_FAILED', event_id: eventId, hata: e instanceof Error ? e.message : String(e) })
       }
+    }
+
+    // KİMLİK UYUMU (ALT-482, güvenlik okuması bulgu 8): iade kimliği ile sipariş kimliği BİRLİKTE geldiyse iade satırı o siparişe ait olmalı.
+    // Uyuşmazlıkta satır değişmez, bildirim gitmez (gövdedeki order_id bildirimde satırınkine tercih edilirdi); olay tamamlanır, sebep gövdede.
+    if (p.order_id && String(cur.order_id ?? '').toLowerCase() !== p.order_id.toLowerCase()) {
+      console.error('[returns-webhook] iade kimliği ile sipariş kimliği uyuşmuyor', { code: 'ORDER_MISMATCH', event_id: eventId, return_id: returnId })
+      await olayKaydet('ignored:order_mismatch')
+      return json({ ok: true, unchanged: true, reason: 'order_mismatch', return_id: returnId })
     }
 
     const mapped = mapReturnStatus(p.status)
@@ -346,7 +354,8 @@ async function isle(req: Request, sahiplik: Sahiplik): Promise<Response> {
     // Optional email: send only when we progressed to 'received'
     try {
       const nextStatus = (patch['status'] as string) || String(cur.status)
-      if (updated && nextStatus === 'received') {
+      // received → received (aynı sinyalin yeni olay kimliğiyle tekrarı) ikinci e-posta GÖNDERMEZ (güvenlik okuması bulgu 7): bildirim yalnız gerçek ilerlemede.
+      if (updated && nextStatus === 'received' && String(cur.status) !== 'received') {
         // Load full return + order + user for notification payload
         const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
         const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''

@@ -31,9 +31,10 @@ import { webhookImzaMetni } from '../../../supabase/functions/_shared/sabit_zama
 const KOK = path.resolve(__dirname, '../../..')
 const SIR = 'iade-test-siri'
 const IADE = '33333333-3333-4333-8333-333333333333'
+const SIPARIS = '22222222-2222-4222-8222-222222222222'
 type Isleyici = (req: Request) => Promise<Response>
 
-let satir: { id: string; tenant_id: string; status: string } = { id: IADE, tenant_id: 'd3b07384-d113-495f-a558-8c38634e0000', status: 'in_transit' }
+let satir: { id: string; tenant_id: string; status: string; order_id: string } = { id: IADE, order_id: SIPARIS, tenant_id: 'd3b07384-d113-495f-a558-8c38634e0000', status: 'in_transit' }
 let olaylar: string[] = []
 /** processed_at'i DOLU olay kimlikleri (olay tamamlandı). `olaylar`da olup burada olmayan = ilk teslim sürüyor. */
 let tamamlananOlaylar = new Set<string>()
@@ -261,7 +262,7 @@ afterAll(() => {
 })
 
 beforeEach(() => {
-  satir = { id: IADE, tenant_id: 'd3b07384-d113-495f-a558-8c38634e0000', status: 'in_transit' }
+  satir = { id: IADE, order_id: SIPARIS, tenant_id: 'd3b07384-d113-495f-a558-8c38634e0000', status: 'in_transit' }
   olaylar = []
   tamamlananOlaylar = new Set<string>()
   olayDurumlari = []
@@ -536,7 +537,7 @@ describe('INV-IADE-WEBHOOK-MONOTON-1 · önce kaydet tekilleştirmesi', () => {
 })
 
 describe('INV-IADE-WEBHOOK-MONOTON-1 · kimliksiz olayda tek açık eşleşme (ALT-482)', () => {
-  const SIP = '22222222-2222-4222-8222-222222222222'
+  const SIP = SIPARIS
   const kimliksiz = { order_id: SIP, status: 'delivered' }
 
   it('siparişte TEK açık talep varsa o işlenir (kapalı eskiler sayılmaz)', async () => {
@@ -610,8 +611,8 @@ describe('INV-IADE-WEBHOOK-MONOTON-1 · kimliksiz olayda tek açık eşleşme (A
     expect(r.json.code).toBe('INVALID_ORDER_ID')
     expect(siparisSorgulari).toEqual([])
     expect(olaylar).not.toContain('evt-bicimsiz')
-    siparisIadeleri = [{ id: IADE, order_id: '11111111-1111-4111-8111-111111111111', status: 'in_transit' }]
-    const k = await cagir(yeni, 'evt-kirpilir', { order_id: '  11111111-1111-4111-8111-111111111111 ', status: 'delivered' })
+    siparisIadeleri = [{ id: IADE, order_id: '22222222-2222-4222-8222-222222222222', status: 'in_transit' }]
+    const k = await cagir(yeni, 'evt-kirpilir', { order_id: '  22222222-2222-4222-8222-222222222222 ', status: 'delivered' })
     expect(k.http).toBe(200)
     expect(satir.status).toBe('received')
   })
@@ -638,5 +639,41 @@ describe('INV-IADE-WEBHOOK-MONOTON-1 · kimliksiz olayda tek açık eşleşme (A
   it('açık durum kümesi dört durum (migration iade_durumu_acik ile eşitliği migration birleşince SQL okunarak sabitlenecek)', () => {
     const k = fs.readFileSync(path.join(KOK, 'supabase/functions/returns-webhook/index.ts'), 'utf8')
     expect(/const ACIK_IADE_DURUMLARI = \[([^\]]*)\]/.exec(k)?.[1].split(',').map((x) => x.trim().replace(/'/g, '')).sort()).toEqual(['approved', 'in_transit', 'received', 'requested'])
+  })
+})
+
+describe('INV-IADE-WEBHOOK-MONOTON-1 · kimlik uyumu ve tekrar teslim e-postası (ALT-482)', () => {
+  const DIGER = '99999999-9999-4999-8999-999999999999'
+  it('iade kimliği + başka siparişin kimliği: satır DEĞİŞMEZ, sebep order_mismatch, olay tamamlanır' , async () => {
+    const r = await cagir(yeni, 'evt-uyumsuz', { return_id: IADE, order_id: DIGER, status: 'delivered' })
+    expect(r.http).toBe(200)
+    expect(r.json).toMatchObject({ ok: true, unchanged: true, reason: 'order_mismatch' })
+    expect(iadeYazimlari).toBe(0)
+    expect(satir.status).toBe('in_transit')
+    expect(olayDurumlari).toEqual(['ignored:order_mismatch'])
+    expect(tamamlananOlaylar.has('evt-uyumsuz')).toBe(true)
+  })
+
+  it('iade kimliği + kendi siparişi (büyük/küçük harf farkı önemsiz): işlenir', async () => {
+    const r = await cagir(yeni, 'evt-uyumlu', { return_id: IADE, order_id: SIPARIS.toUpperCase(), status: 'delivered' })
+    expect(r.http).toBe(200)
+    expect(satir.status).toBe('received')
+  })
+
+  it('bildirim yalnız gerçek ilerlemede: in_transit → received bildirim zincirini başlatır, received → received (yeni olay kimliği) başlatmaz', async () => {
+    const cagrilar: string[] = []
+    vi.stubGlobal('fetch', async (u: string) => { cagrilar.push(String(u)); return new Response('[]', { status: 200 }) })
+    try {
+      const ilk = await cagir(yeni, 'evt-teslim-1')
+      expect(ilk.http).toBe(200)
+      expect(satir.status).toBe('received')
+      expect(cagrilar.some((u) => u.includes('/rest/v1/venthub_returns'))).toBe(true)
+      cagrilar.length = 0
+      const ikinci = await cagir(yeni, 'evt-teslim-2')
+      expect(ikinci.http).toBe(200)
+      expect(cagrilar).toEqual([])
+    } finally {
+      vi.stubGlobal('fetch', async () => new Response('[]', { status: 200 }))
+    }
   })
 })
