@@ -125,6 +125,15 @@ describe('AdresDefteri · liste', () => {
     expect(ikinci.textContent).not.toContain('null')
   })
 
+  it('aynı satırdaki kartlar eşit yükseklikte uzar (prototip ızgara gerilmesi) (satır yüksekliği 1,5: 375 ölçümünde 174 / 151,5 birebir)', () => {
+    ciz()
+    const ilk = screen.getAllByRole('listitem')[0] as HTMLElement
+    expect(ilk.getAttribute('style') ?? '').toContain('display: flex')
+    const kart = ilk.firstElementChild as HTMLElement
+    expect(kart.getAttribute('style') ?? '').toContain('flex: 1')
+    expect(within(ilk).getByText(/^Ayşe Kaya · /).getAttribute('style') ?? '').toContain('line-height: 1.5')
+  })
+
   it('kayıtlı adres kartında yalnız Sil vardır; Düzenle, Varsayılan yap ve Teslimat/Fatura etiketleri yok (prototip C6)', () => {
     ciz()
     for (const kart of screen.getAllByRole('listitem') as HTMLElement[]) {

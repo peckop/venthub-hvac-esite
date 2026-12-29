@@ -154,8 +154,8 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
             const metin = [adres.full_name, adres.address_line, yer, adres.phone].filter((p): p is string => p !== null && p.trim() !== '').join(' · ')
             const onayda = silinecek === adres.id
             return (
-              <li key={adres.id}>
-                <Card>
+              <li key={adres.id} style={{ display: 'flex' }}>
+                <Card style={{ flex: 1, minWidth: 0 }}>
                   {/* Prototip: kart içi tek sütun, aralık 6, sola yaslı; silme tetikleyicisi "sade" düğme (yazılı "Sil"); onay adımı güvenlik için korunur. */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)', alignItems: 'flex-start' }}>
                   <h2 style={{ margin: 0, fontSize: 'var(--size-h3)', fontWeight: 600 }}>{adi}</h2>
