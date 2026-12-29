@@ -3,7 +3,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { onayla } from './onay';
-import { islemSimge } from '../shell/islemSimge';
+import { islemSimge, simgeAdresi } from '../shell/islemSimge';
 import type { VhPencere } from '../shell/vh-global';
 
 /**
@@ -33,7 +33,7 @@ export interface RowMenuProps {
  * Satır menüsünde en çok 5 eylem; kayıt kartının "Diğer işlemler" menüsü grup başlıklıdır (eylem.grup); tehlike (Sil) en altta, ayrı çizgiyle. Esc ya da dışarı tık kapatır. Konum: düğmenin altı ya da imlecin yeri; ekrandan taşmaz. */
 export function RowMenu({ eylemler: eylemler0 = [], acik, konum, onKapat, etiket, simgeli = false, kalip = false, eskiGorunum = false, numaraKip = false }: RowMenuProps) {
   /* 11-30 c-7: işlem simgesi yalnız işlem menüsünde (simgeli); seçim menüsünde (durum, süzgeç) simge yok — Recep: durum menüsüne ✓ › × düşmüştü */
-  const sg = (e: RowMenuAction) => (e.simge === null ? null : e.simge || (simgeli ? islemSimge(e.ad) : null));
+  const sg = (e: RowMenuAction) => (e.simge === null ? null : (e.simge ? simgeAdresi(e.simge) : null) || (simgeli ? islemSimge(e.ad) : null));
   const R = React.useRef<HTMLDivElement>(null), geri = React.useRef<HTMLElement | null>(null);
   /* LINT-DÜZELTME (react-hooks/exhaustive-deps): efektler [acik] ile çalışmaya devam eder; onKapat'ın o anki değeri bu torbadan okunur (efekt bağımlılığına girse her çizimde yeniden kurulur ve odak ilk satıra dönerdi). */
   const kapatR = React.useRef(onKapat); React.useEffect(() => { kapatR.current = onKapat; });

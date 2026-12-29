@@ -75,6 +75,8 @@ export interface ListeEylemi {
   tehlike?: boolean
   disabled?: boolean
   onay?: boolean | { baslik?: string; metin?: string; evet?: string }
+  /** ⋯ menüsünde adın solundaki 16 px simge: simge adı (`onay`, `teklif-listesi`; sunucu `panelSimgeleri()` `ui-<ad>`) ya da adres; `null`: simgesiz; verilmezse işlem adından (`islemSimge`). */
+  simge?: string | null
 }
 
 export interface ListeTopluEylemi<T> {
