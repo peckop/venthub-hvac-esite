@@ -1,0 +1,245 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
+import { cleanup, configure, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type { HesapIade } from '@/lib/hesap/iade'
+import { OLCUM_HESAPLARI } from '@/lib/hesap-olcum/ornek-veri'
+
+import { hesapMetniDilden } from './dilden-metin'
+import { IadeServis } from './iade-servis'
+import type { IadeSiparisi } from './iade-servis-ortak'
+
+/**
+ * Hesabım "İade ve servis" prototipten yeniden kurulum (STS-157). Beklenen değerler prototipten (HesapIadeServis.dc.html + hesap-isv.css, `.vh-kalip.pt-isv`) ve
+ * prototip ölçümünden (1366/1604: satır 30,4, sütunlar eşit 90,6/114,7, panel dolgu 6/7, ara 6, ürün kartı 38 kutu, yanıt 284 + 52) elle yazılmıştır. Stil kaynak
+ * olarak okunur (jsdom yerleşim hesaplamaz); jeton olmayan prototip değerleri (3/5/7 px) `GEÇİCİ` yorumuyla en yakın jetondadır.
+ */
+
+vi.setConfig({ testTimeout: 30_000 })
+configure({ asyncUtilTimeout: 30_000 })
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
+
+const metin = hesapMetniDilden('tr')
+const T = (a: string): string => metin[a] ?? `⟦${a}⟧`
+const oku = (...parca: string[]) => readFileSync(path.join(process.cwd(), ...parca), 'utf8').replace(/\r\n/g, '\n')
+const css = oku('app', '[lang]', '(vitrin)', 'hesap', 'hesap.css')
+const liste = oku('components', 'hesap', 'iade-servis-liste.tsx')
+const detay = oku('components', 'hesap', 'iade-servis-detay.tsx')
+const garantiKaynak = oku('components', 'hesap', 'garanti-tablosu.tsx')
+
+/** Bir kuralın gövdesi (seçici birebir, `{` ile `}` arası). */
+function kural(secici: string): string {
+  const bas = css.indexOf(`\n${secici} {`)
+  expect(bas, `kural yok: ${secici}`).toBeGreaterThan(-1)
+  return css.slice(bas, css.indexOf('}', bas))
+}
+
+afterEach(cleanup)
+
+/** Ölçüm ortamı örnek verisi (prototip dolu hesabıyla aynı üç kayıt) → bileşen girdisi; yalnız okunan kolonlar. */
+function ornekGirdi(hesap: 'dolu' | 'bos' | 'cari-yok') {
+  const t = OLCUM_HESAPLARI[hesap].tablolar
+  const iadeler = (t.venthub_returns ?? [])
+    .map((s) => ({ id: String(s.id), order_id: String(s.order_id), reason: String(s.reason), description: s.description === null ? null : String(s.description), status: String(s.status), created_at: String(s.created_at) }))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at)) satisfies HesapIade[]
+  const siparisler: IadeSiparisi[] = (t.venthub_orders ?? []).map((o) => ({
+    id: String(o.id),
+    no: o.order_number === null ? null : String(o.order_number),
+    tarih: String(o.created_at),
+    kalemler: (t.venthub_order_items ?? []).filter((k) => k.order_id === o.id).map((k) => ({ id: String(k.id), ad: String(k.product_name), adet: Number(k.quantity) })),
+  }))
+  return { iadeler, siparisler }
+}
+
+function ciz(hesap: 'dolu' | 'bos' | 'cari-yok') {
+  const { iadeler, siparisler } = ornekGirdi(hesap)
+  return render(<IadeServis metin={metin} karsilama="Merhaba" dil="tr" adresler={[]} iadeler={iadeler} siparisler={siparisler} garantiBos={hesap === 'cari-yok' ? 'cari-yok' : 'bos'} />)
+}
+
+describe('örnek veri: dolu / boş / cari-yok hâlleri (prototip seed=dolu | bos | bos-cari)', () => {
+  it('dolu: prototipteki üç kayıt: "Açık talepler (2)" ve "Çözüldü (1)", 3 kayıt, Bekleyen İade 2, Toplam 3, ilk kayıt seçili ve panel çizili', () => {
+    const { container } = ciz('dolu')
+    expect([...container.querySelectorAll('tbody')].map((g) => g.querySelector('th')?.textContent)).toEqual(['Açık talepler (2)', 'Çözüldü (1)'])
+    expect(screen.getByText('3 kayıt')).toBeTruthy()
+    const ozet = [...container.querySelectorAll('[data-isv-ozet-kutu]')].map((k) => k.textContent)
+    expect(ozet).toEqual(['Açık Servis0', 'Bekleyen İade2', 'Garantide Ürün0', 'Toplam Talep3'])
+    // Prototip: açık iki kayıt 2/3 İnceleniyor (12.12.2026) ve 1/3 Alındı (10.12.2026); çözülen 3/3 (20.11.2026).
+    const satirlar = [...container.querySelectorAll('[data-isv-satir]')]
+    expect(satirlar.map((s) => within(s as HTMLElement).getByText(/^\d\/3 /).textContent)).toEqual(['2/3 İnceleniyor', '1/3 Alındı', '3/3 Sonuçlandı'])
+    expect(satirlar.map((s) => within(s as HTMLElement).getByText(/^\d\d\.\d\d\.2026$/).textContent)).toEqual(['12.12.2026', '10.12.2026', '20.11.2026'])
+    expect(satirlar[0]?.getAttribute('data-secili')).toBe('true')
+    expect(container.querySelector('[data-isv-panel]')).not.toBeNull()
+    expect(container.querySelector('[data-isv-ikili]')?.getAttribute('data-isv-ikili')).toBe('detayli')
+  })
+
+  it('boş: "0 kayıt" ve boş yazı kutunun içinde, panel yok, liste tam genişlik; dört özet kutusu 0 (prototip: "Henüz iade ya da servis talebiniz yok...")', () => {
+    const { container } = ciz('bos')
+    expect(container.querySelector('[data-isv-tablo]')).toBeNull()
+    expect(container.querySelector('[data-isv-panel]')).toBeNull()
+    expect(container.querySelector('[data-isv-ikili]')?.getAttribute('data-isv-ikili')).toBe('tek')
+    expect(container.querySelector('[data-isv-kutu] [data-isv-bos]')?.textContent).toBe(T('isv.bos'))
+    expect([...container.querySelectorAll('[data-isv-ozet-deger]')].map((d) => d.textContent)).toEqual(['0', '0', '0', '0'])
+  })
+
+  it('Garantili ürünlerim boş durumları: bos-cari "eşleşti, cihaz yok" yazısı, bos "eşleşmedi" (cari-yok) yazısı; ikisi de tablosuz ve "0 cihaz"', () => {
+    for (const [hesap, anahtar] of [
+      ['bos', 'isv.gr-bos'],
+      ['cari-yok', 'isv.gr-bos-cari'],
+    ] as const) {
+      const { container, unmount } = ciz(hesap)
+      fireEvent.click(container.querySelectorAll('[data-isv-sekme]')[3] as HTMLElement)
+      expect(container.querySelector('[data-isv-kutu] [data-isv-bos]')?.textContent).toBe(T(anahtar))
+      expect(container.querySelector('[data-isv-tablo]')).toBeNull()
+      expect(screen.getByText(T('isv.gr-n').replace('{n}', '0'))).toBeTruthy()
+      unmount()
+    }
+  })
+})
+
+describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
+  it('tablo sabit yerleşimli, eşit sütunlu (prototip 90,6 px × 7): table-layout fixed, border-collapse collapse, genişlik 100%', () => {
+    const k = kural('[data-isv-tablo]')
+    expect(k).toMatch(/width: 100%;/)
+    expect(k).toMatch(/border-collapse: collapse;/)
+    expect(k).toMatch(/table-layout: fixed;/)
+  })
+
+  it('yedi sütun sırayla, "Gör." başlığı sağa yaslı; 375 px dahil hiçbir sütun gizlenmez (prototip 560 altında da yedi sütun: kaynakta display:none ya da data-isv-dar yok)', () => {
+    const { container } = ciz('dolu')
+    const basliklar = [...container.querySelectorAll('thead th')]
+    expect(basliklar.map((h) => h.textContent)).toEqual(['isv.c-gor', 'isv.c-no', 'isv.c-urun', 'isv.c-tur', 'isv.c-acilis', 'isv.c-asama', 'isv.c-durum'].map(T))
+    expect(basliklar[0]?.hasAttribute('data-isv-sag')).toBe(true)
+    expect(liste).not.toContain('data-isv-dar')
+    expect(css).not.toContain('data-isv-dar')
+    const dar = css.slice(css.indexOf('@media (max-width: 560px)'))
+    expect(dar.slice(0, dar.indexOf('\n}\n\n') + 3)).not.toMatch(/display: none/)
+  })
+
+  it('satır ölçüleri: hücre dolgusu 4 yatay (jeton), dikey 3 → GEÇİCİ en yakın jeton (2); başlık 20 yüksek; grup başlığı 15/700 değil caption/700 lacivert', () => {
+    expect(kural('[data-isv-tablo] thead th')).toMatch(/height: var\(--bosluk-20\);\n\s*padding: 0 var\(--bosluk-4\);/)
+    expect(kural('[data-isv-tablo] td')).toMatch(/padding: var\(--bosluk-2\) var\(--bosluk-4\); \/\* GEÇİCİ: proto 3px dikey, Tasarım karar verecek \*\//)
+    expect(kural('[data-isv-tablo] tbody[data-grup] > tr:first-child > th')).toMatch(/font-size: var\(--size-caption\);\n\s*font-weight: 700;\n\s*color: hsl\(var\(--primary-navy\)\);/)
+  })
+
+  it('sütun hücreleri prototipteki gibi: Gör. kutusu 20x20 aria-hidden, Talep No düğme, Ürün <strong>, Tür rozeti iade, Aşama çubuğu + "n/3 ad"', () => {
+    const { container } = ciz('dolu')
+    const satir = container.querySelector('[data-isv-satir]') as HTMLElement
+    const hucreler = [...satir.querySelectorAll('td')]
+    expect(hucreler).toHaveLength(7)
+    expect(hucreler[0]?.querySelector('[data-isv-gorsel][aria-hidden="true"]')).not.toBeNull()
+    expect(hucreler[1]?.querySelector('button[data-isv-hedef]')).not.toBeNull()
+    expect(hucreler[2]?.querySelector('strong')).not.toBeNull()
+    expect(hucreler[3]?.querySelector('[data-isv-tur="iade"]')?.textContent).toBe(T('isv.t-iade'))
+    expect(hucreler[5]?.querySelector('[data-isv-adim-bar]')).not.toBeNull()
+    expect(hucreler[5]?.querySelector('[data-isv-adim-ad]')?.textContent).toBe('2/3 İnceleniyor')
+    const gorsel = kural('[data-isv-gorsel]')
+    expect(gorsel).toMatch(/width: var\(--bosluk-20\);\n\s*height: var\(--bosluk-20\);/)
+  })
+
+  it('aşama çubuğu: altı eşit sütun (iade yalnız üç dilim), ara 2, yükseklik 4; dolu lacivert, tamam yeşil, boş inset', () => {
+    expect(kural('[data-isv-adim-bar]')).toMatch(/grid-template-columns: repeat\(6, minmax\(0, 1fr\)\);\n\s*gap: var\(--bosluk-2\);\n\s*height: var\(--bosluk-4\);/)
+    const { container } = ciz('dolu')
+    expect(container.querySelectorAll('[data-isv-satir]')[0]?.querySelectorAll('[data-isv-adim-bar] > [data-adim]')).toHaveLength(3)
+    expect(kural("[data-isv-adim-bar] > [data-adim='simdi']")).toMatch(/--primary-navy/)
+    expect(kural("[data-isv-adim-bar] > [data-adim='tamam']")).toMatch(/--accent-air-green/)
+  })
+
+  it('tür rozeti: iade sarı %20, servis lacivert %14 (prototip); seçili satır lacivert %10', () => {
+    expect(kural("[data-isv-tur='iade']")).toMatch(/--durum-sari\) \/ 0\.2/)
+    expect(kural("[data-isv-tur='servis']")).toMatch(/--primary-navy\) \/ 0\.14/)
+    expect(kural("[data-isv-satir][data-secili='true'] td")).toMatch(/--primary-navy\) \/ 0\.1\)/)
+  })
+
+  it('kaynak: liste ve detay bileşeninde satır içi stil (style=) yok; görünüm yalnız hesap.css [data-isv-*] kuralları', () => {
+    expect(liste).not.toMatch(/style=\{/)
+    expect(detay).not.toMatch(/style=\{/)
+    expect(garantiKaynak).not.toMatch(/style=\{/)
+  })
+})
+
+describe('liste ve panel: görünmez 44 px hedef alanı', () => {
+  it('Talep No düğmesinin hedefi hücre kadardır: hücre position:relative, düğmenin ::after kutusu inset:0 (görünen satır ölçüsü değişmez; 44 komşu satırla çakışırdı, alt sınır 24 aşılır)', () => {
+    expect(kural('[data-isv-hucre-hedef]')).toMatch(/position: relative;/)
+    expect(kural('[data-isv-hedef]::after')).toMatch(/content: '';\n\s*position: absolute;\n\s*inset: 0;/)
+    const { container } = ciz('dolu')
+    expect(container.querySelectorAll('[data-isv-hucre-hedef] > [data-isv-hedef]')).toHaveLength(3)
+  })
+
+  it('görünen 44 px: başlatma düğmeleri, sekmeler, yanıt alanı ve Gönder (prototipte satır içi min-height:44px)', () => {
+    expect(kural('[data-isv-iade-btn],\n[data-isv-servis-btn]')).toMatch(/min-height: 44px;/)
+    expect(kural('[data-isv-sekme]')).toMatch(/min-height: 44px;/)
+    expect(kural('[data-isv-yanit-girdi]')).toMatch(/min-height: 44px;/)
+    expect(kural('[data-isv-yanit-btn]')).toMatch(/min-height: 44px;/)
+  })
+})
+
+describe('seçili talep paneli: prototip `.pt-detay-panel` yapısı', () => {
+  it('panel ve iç kutular: dolgu 6, ara 6 (jeton), köşe 6; ürün kartı 38 + 1fr, köşe 4; kutu 38 içerik kutusu; yanıt satırı 1fr + 52, ara 4', () => {
+    const p = kural('[data-isv-panel]')
+    expect(p).toMatch(/gap: var\(--bosluk-6\);/)
+    expect(p).toMatch(/padding: var\(--bosluk-6\) var\(--bosluk-6\); \/\* GEÇİCİ: proto 6px 7px/)
+    expect(p).toMatch(/border-radius: var\(--bosluk-6\);/)
+    const u = kural('[data-isv-urun-kart]')
+    expect(u).toMatch(/grid-template-columns: 38px minmax\(0, 1fr\);/)
+    expect(u).toMatch(/border-radius: var\(--bosluk-4\);/)
+    expect(kural('[data-isv-ikon]')).toMatch(/box-sizing: content-box;\n\s*width: 38px; \/\* proto 38px[^\n]*\n\s*height: 38px;/)
+    expect(kural('[data-isv-yanit-satir]')).toMatch(/grid-template-columns: minmax\(0, 1fr\) var\(--bosluk-52\);\n\s*gap: var\(--bosluk-4\);/)
+  })
+
+  it('bölümler: ürün kartı, Aşama Çizelgesi, Talep Bilgileri, Yazışma sırasıyla; üç alt başlık, yanıt satırı panelin sonunda', () => {
+    const { container } = ciz('dolu')
+    const panel = container.querySelector('[data-isv-panel]') as HTMLElement
+    expect([...panel.children].map((c) => c.tagName)).toEqual(['DIV', 'SECTION', 'SECTION', 'SECTION'])
+    expect(panel.children[0]?.hasAttribute('data-isv-urun-kart')).toBe(true)
+    expect([...panel.querySelectorAll('[data-isv-alt-baslik]')].map((b) => b.textContent)).toEqual([T('isv.cizelge'), T('isv.bilgi'), T('isv.yazisma')])
+    const yazisma = panel.children[3] as HTMLElement
+    expect([...yazisma.children].map((c) => c.getAttribute('data-isv-alt-baslik') !== null ? 'baslik' : c.getAttribute('data-isv-mesaj-liste') !== null ? 'liste' : 'satir')).toEqual(['baslik', 'liste', 'satir'])
+    // Ürün kartı başlığı: ürün adı yokken "Talep · no" (prototip).
+    expect(panel.querySelector('[data-isv-urun-ad]')?.textContent).toMatch(/^Talep · TL2026/)
+  })
+
+  it('prototipin "Firma" yanıtı yoktur (kaynak yok: yönetici notu müşteriye okunmaz); onarım onayı ve fotoğraflar çizilmez', () => {
+    const { container } = ciz('dolu')
+    expect(container.textContent).not.toContain('Talebiniz inceleniyor')
+    expect(screen.queryByText(T('isv.firma'))).toBeNull()
+    expect(container.querySelector('[data-isv-mesaj-liste]')?.children).toHaveLength(0)
+  })
+
+  it('"Henüz açık değil": yanıt Gönder\'i ağa çıkmaz ve başarı göstermez; iletişim yalnız "Gönderim henüz açık değil" der (sahte başarı yok)', () => {
+    const ag = vi.fn()
+    vi.stubGlobal('fetch', ag)
+    ciz('dolu')
+    const alan = screen.getByRole('textbox', { name: T('isv.yanit-yaz') })
+    expect((screen.getByRole('button', { name: T('isv.gonder') }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(alan, { target: { value: 'Merhaba' } })
+    fireEvent.click(screen.getByRole('button', { name: T('isv.gonder') }))
+    expect(screen.getByRole('status').textContent).toBe(T('geriarama.kapali'))
+    expect(ag).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+})
+
+describe('yerleşim: orta ikili ve 375 davranışı (prototip hesap-isv.css)', () => {
+  it('orta ikili: 561 ve üstünde "1fr + 340" (yalnız detaylı), ara GEÇİCİ 6; 560 ve altında tek sütun, dörtlü özet ikişer sütun', () => {
+    expect(kural('[data-isv-ikili]')).toMatch(/grid-template-columns: minmax\(0, 1fr\);\n\s*gap: var\(--bosluk-6\); \/\* GEÇİCİ: proto 7px, Tasarım karar verecek \*\//)
+    expect(css).toMatch(/@media \(min-width: 561px\) \{\n\s*\[data-isv-ikili='detayli'\] \{\n\s*grid-template-columns: minmax\(0, 1fr\) 340px;/)
+    expect(css).toMatch(/@media \(max-width: 560px\) \{\n\s*\[data-isv-ozet\] \{\n\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
+  })
+
+  it('yeni elle yazılmış boşluk, yazı ya da renk px\'i yok: hesap.css İade ve servis bölümünde padding/margin/gap/font-size değerleri yalnız jeton ya da 0', () => {
+    const bolum = css.slice(css.indexOf('[data-isv-kalip] {')).replace(/\/\*[\s\S]*?\*\//g, '')
+    for (const satir of bolum.split('\n')) {
+      if (/^\s*(padding|margin|gap)[a-z-]*:/.test(satir)) expect(satir, satir).not.toMatch(/\b[1-9][\d.]*(px|rem|em)\b/)
+      if (/^\s*font-size:/.test(satir)) expect(satir, satir).toMatch(/var\(--size-/)
+      expect(satir, satir).not.toMatch(/#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?)\(\s*\d/)
+    }
+  })
+
+  it('garanti tablosu aynı tablo kalıbını kullanır (altı sütun, Kalan sağa yaslı, "Servis talebi aç" kalıp düğmesi)', () => {
+    expect(garantiKaynak).toContain('data-isv-tablo=""')
+    expect(garantiKaynak).toContain('data-isv-gun=""')
+    expect(garantiKaynak).toContain('data-isv-servis-btn=""')
+  })
+})

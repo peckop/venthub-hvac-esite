@@ -54,9 +54,6 @@ export function bugunTarihi(an: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(an)
 }
 
-const HUCRE = { padding: 'var(--bosluk-4)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))', fontSize: 'var(--size-body-small)', textAlign: 'left', verticalAlign: 'middle' } as const
-const BASLIK = { padding: 'var(--bosluk-4)', background: 'hsl(var(--surface-subtle))', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', fontSize: 'var(--size-caption)', fontWeight: 700, color: 'hsl(var(--text-strong))', textAlign: 'left', whiteSpace: 'nowrap' } as const
-
 export function GarantiTablosu({
   m,
   dil,
@@ -78,46 +75,46 @@ export function GarantiTablosu({
   }
   const sirali = satirlar.slice().sort((a, b) => a.bitis.localeCompare(b.bitis))
   return (
-    <div style={{ overflowX: 'auto', minWidth: 0 }}>
-      <table aria-label={m('isv.gr-liste')} style={{ width: '100%', borderCollapse: 'collapse', minWidth: 0 }}>
-        <thead>
-          <tr>
-            <th scope="col" style={BASLIK}>{m('isv.gr-cihaz')}</th>
-            <th scope="col" style={BASLIK}>{m('isv.gr-seri')}</th>
-            <th scope="col" style={BASLIK}>{m('isv.gr-sevk')}</th>
-            <th scope="col" style={BASLIK}>{m('isv.gr-bitis')}</th>
-            <th scope="col" style={{ ...BASLIK, textAlign: 'right' }}>{m('isv.gr-kalan')}</th>
-            <th scope="col" style={BASLIK}>
-              <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{m('isv.gr-servis')}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {sirali.map((s) => {
-            const kalan = garantiKalanGun(s.bitis, bugun)
-            const az = kalan !== null && kalan < GARANTI_UYARI_GUN
-            return (
-              <tr key={s.id}>
-                <td style={HUCRE}>
-                  <strong>{s.ad}</strong>
-                  {` · ${s.sku}`}
-                </td>
-                <td style={HUCRE}>{s.seri ?? '–'}</td>
-                <td style={HUCRE}>{siparisTarihi(s.sevk, dil)}</td>
-                <td style={HUCRE}>{siparisTarihi(`${s.bitis}T00:00:00Z`, dil)}</td>
-                <td data-garanti-kalan={az ? 'az' : 'tamam'} style={{ ...HUCRE, textAlign: 'right', fontWeight: 700, color: az ? 'hsl(var(--durum-kirmizi))' : 'hsl(var(--accent-air-green))' }}>
-                  {kalan === null ? '–' : kalan >= 0 ? m('isv.gr-gun').replace('{n}', String(kalan)) : m('isv.gr-doldu')}
-                </td>
-                <td style={HUCRE}>
-                  <button type="button" data-isv-servis-btn="" onClick={onServis}>
-                    {m('isv.gr-servis')}
-                  </button>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+    <table aria-label={m('isv.gr-liste')} data-isv-tablo="">
+      <thead>
+        <tr>
+          <th scope="col">{m('isv.gr-cihaz')}</th>
+          <th scope="col">{m('isv.gr-seri')}</th>
+          <th scope="col">{m('isv.gr-sevk')}</th>
+          <th scope="col">{m('isv.gr-bitis')}</th>
+          <th scope="col" data-isv-sag="">
+            {m('isv.gr-kalan')}
+          </th>
+          <th scope="col">
+            <span data-isv-gizli="">{m('isv.gr-servis')}</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {sirali.map((s) => {
+          const kalan = garantiKalanGun(s.bitis, bugun)
+          const az = kalan !== null && kalan < GARANTI_UYARI_GUN
+          return (
+            <tr key={s.id}>
+              <td>
+                <strong>{s.ad}</strong>
+                {` · ${s.sku}`}
+              </td>
+              <td>{s.seri ?? '–'}</td>
+              <td>{siparisTarihi(s.sevk, dil)}</td>
+              <td>{siparisTarihi(`${s.bitis}T00:00:00Z`, dil)}</td>
+              <td data-isv-sag="" data-isv-gun="" data-garanti-kalan={az ? 'az' : 'tamam'}>
+                {kalan === null ? '–' : kalan >= 0 ? m('isv.gr-gun').replace('{n}', String(kalan)) : m('isv.gr-doldu')}
+              </td>
+              <td>
+                <button type="button" data-isv-servis-btn="" onClick={onServis}>
+                  {m('isv.gr-servis')}
+                </button>
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
   )
 }

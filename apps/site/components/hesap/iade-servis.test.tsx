@@ -347,10 +347,14 @@ describe('IadeServis · seçili talep paneli (IS-9..IS-12)', () => {
     expect(fetchSahte).not.toHaveBeenCalled()
   })
 
-  it('44 px dokunma: satır düğmesi, yanıt alanı ve başlatma düğmeleri en az --hedef-min yüksekliktedir', () => {
+  it('44 px dokunma: satır düğmesi görünmez hedef alanı taşır (hücre kadar, satırın görünen ölçüsü değişmez); yanıt alanı ve Gönder 44 px kalıp düğmesidir (CSS: prototip satır içi min-height)', () => {
     render(<IadeServis {...props({ iadeler: IADELER })} />)
-    expect((screen.getByRole('button', { name: NO('11') }) as HTMLElement).style.minHeight).toBe('var(--hedef-min)')
-    expect((within(panel()).getByRole('textbox', { name: T('isv.yanit-yaz') }) as HTMLElement).style.minHeight).toBe('var(--hedef-min)')
+    const dugme = screen.getByRole('button', { name: NO('11') })
+    expect(dugme.hasAttribute('data-isv-hedef')).toBe(true)
+    expect(dugme.parentElement?.hasAttribute('data-isv-hucre-hedef')).toBe(true)
+    expect(dugme.style.minHeight).toBe('')
+    expect(within(panel()).getByRole('textbox', { name: T('isv.yanit-yaz') }).hasAttribute('data-isv-yanit-girdi')).toBe(true)
+    expect(within(panel()).getByRole('button', { name: T('isv.gonder') }).hasAttribute('data-isv-yanit-btn')).toBe(true)
   })
 })
 

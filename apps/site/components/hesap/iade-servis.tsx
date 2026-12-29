@@ -64,13 +64,6 @@ const SUZGECLER: readonly { kod: Suzgec; anahtar: HesapAnahtari }[] = [
   { kod: 'garanti', anahtar: 'isv.s-garanti' },
 ]
 
-const KART: React.CSSProperties = {
-  boxSizing: 'border-box',
-  background: 'hsl(var(--surface-card))',
-  border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
-  borderRadius: 'var(--radius-kart)',
-}
-
 const TELEFON_SORGUSU = '(max-width: 767px)'
 
 /** Telefon genişliği (Panel alttan sayfa olur). Sunucu çizimi masaüstüdür; panel kapalı çizildiği için fark görünmez. */
@@ -210,8 +203,8 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
           </div>
         </div>
         {bildirim === null ? null : (
-          <div role="status" style={{ ...KART, padding: 'var(--bosluk-12)', fontWeight: 700 }}>
-            {bildirim}
+          <div role="status" data-isv-bildirim="">
+            <strong>{bildirim}</strong>
           </div>
         )}
         <div role="group" aria-label={m('isv.ozet-aria')} data-isv-ozet="">
@@ -231,10 +224,8 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
         </div>
         {okunamadi ? (
           // Okuma başarısız: "kayıt yok" DEĞİL, "şu an okunamadı"; yeniden deneme bağlantısıyla.
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-12)' }}>
-            <p role="alert" style={{ margin: 0, fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>
-              {m('hesap.liste.okunamadi')}
-            </p>
+          <div data-isv-okunamadi="">
+            <p role="alert">{m('hesap.liste.okunamadi')}</p>
             {yenileHref === undefined ? null : (
               <Button tur="baglanti" href={yenileHref}>
                 {m('ck.r-tekrar')}
