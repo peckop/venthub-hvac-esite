@@ -1,6 +1,6 @@
 'use client'
 
-import { type CSSProperties, type ReactNode, useState } from 'react'
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { CheckboxField } from '@/components/ds/form/CheckboxField'
@@ -18,7 +18,7 @@ import { turDisiAnahtarlar, turGruplari, type TurAlanTipi } from '@/lib/panel/ur
 import { alanYazilabilirMi, type TeknikDeger, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { AlanHatasi } from '@/lib/panel/urunler/yazma-tipleri'
-import type { YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
+import type { SeriBagOkuma, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
 
 import type { UrunKartiMetni } from './kart-metin'
 import { KapaliKume } from './kapali-alan'
@@ -52,6 +52,8 @@ export interface GenelFormuProps extends FormSekmesiProps {
   seriDurumu: 'tamam' | 'olculemedi'
   /** URN-409: "+ Yeni seri" bloğunun Tür ve Marka listeleri (yalnız yeni ürün); verilmezse blok eski kapalı görünümünde kalır (önizleme). */
   yeniSeri?: YeniSeriSecenekleri
+  /** URN-430: seri → (tür, marka) bağı; kayıtlı üründe seri değişince özet yeni türü ve markayı kayıttan önce gösterir. Yoksa değişen seri için özet "–" yazar. */
+  seriBaglari?: SeriBagOkuma
   /** URN-409: seri zaten vardı; bilgi satırı seri seçicisinin altında görünür. */
   seriVarBilgisi?: boolean
   /** URN-409 eki: açılan seride marka bilgisi (`var` = aynı adlı marka vardı, `ekle` = yeni marka taslak açıldı); `secili`/yok = bilgi satırı yok. */
@@ -141,6 +143,28 @@ const BARKOD_ORNEGI = '8690000000000'
 /** Genel sekmesi kart içi dikey akış (şablon: kart içi `gap: var(--bosluk-16)`). */
 const kartAkisi = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', minWidth: 0 } as const
 
+/** Kayıtlı üründe Seri seçiminin sonucu olarak gösterilecek tür ve marka (URN-430). `degisiyor` = kayıtlı seriden farklı bir seri (mevcut ya da yeni) seçili. */
+export function seriOzetiniKur(kart: UrunKarti, deger: FormDegeri, dil: Dil, secenekler: YeniSeriSecenekleri | undefined, baglar: SeriBagOkuma | undefined): { tur: string | null; marka: string | null; degisiyor: boolean } {
+  const turAdi = (id: string | null): string | null => {
+    if (id === null || secenekler === undefined || secenekler.turler.durum !== 'tamam') return null
+    const t = secenekler.turler.turler.find((x) => x.deger === id)
+    return t === undefined ? null : dil === 'en' ? (t.adEn ?? t.ad) : t.ad
+  }
+  const markaAdi = (id: string | null): string | null => {
+    if (id === null || secenekler === undefined || secenekler.markalar.durum !== 'tamam') return null
+    return secenekler.markalar.markalar.find((x) => x.deger === id)?.ad ?? null
+  }
+  if (deger.yeniSeri) {
+    const yeniMarkaAdi = deger.yeniMarkaAd.trim()
+    return { tur: turAdi(deger.turId === '' ? null : deger.turId), marka: deger.yeniMarka ? (yeniMarkaAdi === '' ? null : yeniMarkaAdi) : markaAdi(deger.markaId === '' ? null : deger.markaId), degisiyor: true }
+  }
+  if (deger.aileId !== (kart.aileId ?? '')) {
+    const bag = baglar !== undefined && baglar.durum === 'tamam' ? baglar.baglar[deger.aileId] : undefined
+    return { tur: bag === undefined ? null : turAdi(bag.kategoriId), marka: bag === undefined ? null : markaAdi(bag.markaId), degisiyor: true }
+  }
+  return { tur: (dil === 'en' ? (kart.turAdEn ?? kart.turAdTr) : kart.turAdTr) ?? null, marka: kart.markaAd, degisiyor: false }
+}
+
 /** Genel sekmesi (UK-7, UK-12, VB-1..VB-14). `kart` null = yeni ürün. Sıra şablondaki gibi: Temel · Ürün tipi · Lojistik · Açıklama. */
 export function GenelFormu(p: GenelFormuProps) {
   const { kart, kaynak, metin, dil, deger, onDeger, hatalar } = p
@@ -174,6 +198,25 @@ export function GenelFormu(p: GenelFormuProps) {
   const setYeniMarka = (acik: boolean): void => (baglantili ? onDeger({ yeniMarka: acik }) : setYeniMarkaGorunum(acik))
   // Şablon `ozetSatir` (urun-mantik.js:75): Seri, Tür, Marka + türün liste sütunlarının dolu ilk üçü (Debi, Isıtma gücü, Uyumlu seriler); değeri olmayan satır çizilmez.
   const ozetTeknik = kart !== null ? ozetDegerleri(kart.teknik, p.turKodu ?? null, dil, M, (satir) => saltDeger(satir.anahtar, satir.deger, null, dil, M('pk.s-var'))) : []
+  // URN-430: seçilen (ya da açılmak üzere olan) serinin türü ve markası, kayıttan ÖNCE. Seri değişmediyse kartın kendi türü ve markası; değiştiyse yeni serinin bağı (adları listelerden); çözülemeyen "–".
+  const seriOzeti = !yeni && kart !== null && seriSecilebilir ? seriOzetiniKur(kart, deger, dil, p.yeniSeri, p.seriBaglari) : null
+  // Seri değişir bloğunun sol girintisi (Tasarım ölçümü): alan altı yardım notu girintisini TextField kendi ölçer (denetimin sol kenarı − alan kökü); `--alan-aciklama-girinti` jetonu ürün kartı
+  // kapsamında tanımlı değil. Blok aynı yoldan ölçer: Seri girdisinin sol kenarı − blok kabının sol kenarı (etiket yanda ya da üstte olsa da aynı kural; üstteyse 0).
+  const blokRef = useRef<HTMLDivElement>(null)
+  const [blokGirinti, setBlokGirinti] = useState(0)
+  const blokAcik = seriOzeti !== null && seriOzeti.degisiyor
+  useLayoutEffect(() => {
+    const blok = blokRef.current
+    const kap = blok?.parentElement
+    const girdi = kap?.querySelector('[data-alan="aile_id"] input')
+    if (!blok || !kap || !girdi) return
+    const olc = (): void => setBlokGirinti(Math.max(0, Math.round(girdi.getBoundingClientRect().left - kap.getBoundingClientRect().left)))
+    olc()
+    if (typeof ResizeObserver === 'undefined') return
+    const gozlem = new ResizeObserver(olc)
+    gozlem.observe(kap)
+    return () => gozlem.disconnect()
+  }, [blokAcik])
   return (
     <div style={bolumler}>
       {yeni && !seriVar && !deger.yeniSeri ? (
@@ -281,6 +324,25 @@ export function GenelFormu(p: GenelFormuProps) {
                   kilit: p.kilit,
                 }}
               />
+            ) : null}
+            {/* OPS-993 (Recep onayı): seri DEĞİŞİNCE görünen ekleme (prototipte yok). Değişmemişken blok çizilmez, ekran prototiple aynıdır. Yazı alan altı not/yardım kalıbında (caption + text-body), Tasarım ölçüm notu. Tasarım ölçümü: satır yüksekliği 1,45 ve sol girinti yardım notuyla aynı (--alan-aciklama-girinti). */}
+            {seriOzeti !== null && blokAcik ? (
+              <div ref={blokRef} data-seri-ozet="" style={{ ...kartAkisi, paddingLeft: blokGirinti, boxSizing: 'border-box', lineHeight: 1.45 }}>
+                <p role="status" data-not="seri-degisir" style={{ margin: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
+                  {M('pk.seri-degisir')}
+                </p>
+                <dl style={{ ...ozetListesi, fontSize: 'var(--size-caption)' }}>
+                  {[
+                    { anahtar: 'tur', ad: M('pu.tur'), deger: seriOzeti.tur ?? TIRE },
+                    { anahtar: 'marka', ad: M('pu.marka'), deger: seriOzeti.marka ?? TIRE },
+                  ].map((s) => (
+                    <div key={s.anahtar} data-alan={s.anahtar} data-yazilabilir="false" style={{ display: 'contents' }}>
+                      <dt style={{ color: 'hsl(var(--text-body))', fontWeight: 400 }}>{s.ad}</dt>
+                      <dd style={{ margin: 0, minWidth: 0, overflowWrap: 'anywhere', fontWeight: 600 }}>{s.deger}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             ) : null}
             <div style={temelIzgarasi}>
               {yaz('ad_tr') ? (
