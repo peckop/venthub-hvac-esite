@@ -63,6 +63,11 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
 
   it('varsayılan ORNEK-A1-125 prototip kaydıdır (URN-425): fotoğraf önizlemesi ve Görseller sıra satırı yok, tür seçili değil, teknik değer yok; ?zor=1 dolu hâli korur', async () => {
     await ac('ORNEK-A1-125')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('ORNEK-A1-125')
+    expect(document.body.textContent).not.toContain('12.500')
+    expect(document.body.textContent).not.toContain('Örnek Seri A1')
+    expect(document.querySelector('[data-olcum-ek]')).not.toBeNull()
+    expect(within(document.querySelector('[data-sag-kutu]') as HTMLElement).getByText('5 eksik')).toBeTruthy()
     expect(document.querySelector('[data-urun-foto]')).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: 'Görseller ve belgeler' }))
     expect(document.querySelector('[data-gorsel-liste]')).toBeNull()
@@ -134,7 +139,7 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(mamul).toContain('adet')
     expect([...document.querySelectorAll('input')].map((e) => e.placeholder)).toEqual(expect.arrayContaining(['8414.59', '8690000000000']))
     cleanup()
-    await ac('ORNEK-A1-125')
+    await ac('ORNEK-A1-125', { zor: '1' })
     expect(document.querySelector('[data-olcum-ek]')).toBeNull()
     expect(within(document.querySelector('[data-kayit-ozet]') as HTMLElement).queryByText('0 adet')).toBeNull()
   })
@@ -164,11 +169,11 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
   })
 
   it('EN: başlık İngilizce ad, kırıntı İngilizce adres; adres kodu kodlu gelse de çözülür', async () => {
-    await ac('ORNEK-A1-125', {}, 'en')
+    await ac('ORNEK-A1-125', { zor: '1' }, 'en')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Example Duct Fan 125')
     expect(within(screen.getByRole('navigation', { name: /Location|Konum/ })).getAllByRole('link')[0]?.getAttribute('href')).toBe('/en/panel-olcum/urunler')
     cleanup()
-    await ac(encodeURIComponent('ORNEK-A1-125'))
+    await ac(encodeURIComponent('ORNEK-A1-125'), { zor: '1' })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Örnek Kanal Fanı 125')
   })
 })
@@ -185,7 +190,7 @@ describe('merkezi katalog ürünü (ORNEK-A1-100)', () => {
 
 describe('boş hâller', () => {
   it('?bos=1: kayıt var ama fotoğraf önizlemesi yok; komşu ve sağ kutu yerinde, hata kartı yok', async () => {
-    await ac('ORNEK-A1-125', { bos: '1' })
+    await ac('ORNEK-A1-125', { bos: '1', zor: '1' })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Örnek Kanal Fanı 125')
     expect(document.querySelector('[data-urun-foto]')).toBeNull()
     expect(document.querySelector('[data-komsu]')).not.toBeNull()
