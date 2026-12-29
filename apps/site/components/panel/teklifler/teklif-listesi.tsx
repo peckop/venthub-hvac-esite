@@ -428,9 +428,12 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   const rayDuzeni = (varsayilan: FilterRailBlok[]): FilterRailBlok[] => {
     const durum = varsayilan.find((b) => b.id === 'durum')
     // Kalıp durum bloğu "Hepsi" + LISTE_DURUMLARI sırasıyla gelir; sayı uyuşursa her duruma renk noktası verilir (prototip `nokta: d`).
+    // Telefonda süzgeç sütunu yoktur (`suzgecSutunlari=[]`), kalıp durum bloğu da gelmez; telefon durum bandı (prototip RAILT) aynı sayıların kaynağı `panoDurumBlogu`ndan beslenir.
     const durumBlogu: FilterRailBlok[] =
       durum === undefined || durum.ogeler === undefined
-        ? []
+        ? dar
+          ? [panoDurumBlogu]
+          : []
         : [
             {
               ...durum,

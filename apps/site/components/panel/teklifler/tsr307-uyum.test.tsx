@@ -201,7 +201,11 @@ describe('K4 telefon', () => {
     await screen.findByRole('heading', { name: 'Teklifler' })
     const haplar = [...document.querySelectorAll('[data-lt-sayac]')].map((h) => (h.textContent ?? '').trim())
     expect(haplar.length).toBeGreaterThan(3)
-    expect(document.querySelector('.vh-tel-ust')).not.toBeNull()
+    const bant = document.querySelector('.vh-tel-ust')
+    expect(bant).not.toBeNull()
+    // Durum sekmeleri bantta (Tümü + sayısı sıfırdan büyük durumlar): bant yalnız özetten ibaret kalmaz.
+    expect(bant?.querySelectorAll('button, [role=tab]').length).toBeGreaterThan(2)
+    expect(bant?.textContent ?? '').toContain('Taslak')
   })
 })
 
