@@ -416,3 +416,52 @@ describe('yeni ürün (HL-5, UK-19)', () => {
     expect(JSON.stringify(s)).not.toContain(KIRACI)
   })
 })
+
+describe('bilinmeyen SQLSTATE: sunucu günlüğü yalnız kod ve RPC adını taşır', () => {
+  const gunlukSatirlari = (yaz: { readonly mock: { readonly calls: readonly (readonly unknown[])[] } }): string[] => yaz.mock.calls.map((c) => String(c[0]))
+
+  it('güncellemede: günlükte SQLSTATE ve RPC adı var; mesaj, girdi ve kiracı kimliği yok; istemci sonucu değişmez', async () => {
+    const yaz = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+    try {
+      const k = istemci({ model: panelUrunu(), yaz: hataYaniti('XX999', 'ham ayrinti tenant=' + KIRACI + ' girdi=GIZLI-ADI') })
+      const s = await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { ad_tr: 'GIZLI-ADI' })
+      expect(s).toEqual({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+      const satirlar = gunlukSatirlari(yaz)
+      expect(satirlar).toHaveLength(1)
+      expect(satirlar[0]).toContain('XX999')
+      expect(satirlar[0]).toContain('katalog_urun_guncelle')
+      for (const yasak of [KIRACI, 'GIZLI-ADI', 'ham ayrinti']) expect(satirlar[0]).not.toContain(yasak)
+    } finally {
+      yaz.mockRestore()
+    }
+  })
+
+  it('eklemede RPC adı katalog_urun_ekle; bilinen kodlar günlüğe yazılmaz', async () => {
+    const yaz = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+    try {
+      const bilinmeyen = istemci({ yaz: hataYaniti('XX999') })
+      await urunuEkle(bilinmeyen.supabase, KIRACI, { sku: 'A-1', aile_id: SERI, ad_tr: 'Fan' })
+      expect(gunlukSatirlari(yaz).join('')).toContain('katalog_urun_ekle')
+      yaz.mockClear()
+      for (const kod of ['23505', '23514', '22023', 'VH409', 'P0002', '42501', '54000', '57014']) {
+        await urunuEkle(istemci({ yaz: hataYaniti(kod) }).supabase, KIRACI, { sku: 'A-1', aile_id: SERI, ad_tr: 'Fan' })
+      }
+      expect(gunlukSatirlari(yaz)).toEqual([])
+    } finally {
+      yaz.mockRestore()
+    }
+  })
+
+  it('kod biçimi bozuksa ham değer günlüğe girmez', () => {
+    const yaz = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+    try {
+      rpcHatasiniEsle('x\nsahte satir ' + KIRACI, undefined, { adEnBos: false, teknikGonderildi: false, yayinda: false }, 'katalog_urun_ekle')
+      const satirlar = gunlukSatirlari(yaz)
+      expect(satirlar).toHaveLength(1)
+      expect(satirlar[0]).not.toContain(KIRACI)
+      expect(satirlar[0]?.trimEnd().split('\n')).toHaveLength(1)
+    } finally {
+      yaz.mockRestore()
+    }
+  })
+})

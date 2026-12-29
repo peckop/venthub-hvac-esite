@@ -15,8 +15,11 @@ import { yenilemeyiEngelleyenFetch } from './yenileme-engeli'
  * yazabilmesi için yenileme `proxy.ts`'te yapılır (`lib/yetki/oturum-yenile.ts`, ALT-371 aşama 1): erişim belirteci süresi
  * dolmadan 120 sn önce yenilenir, SDK'nın kendi payı (90 sn) bundan küçüktür; bu yüzden Server Component yenilemeyi
  * kendisi başlatmaz.
+ *
+ * `basliklar` (isteğe bağlı): istemcinin her isteğine eklenen başlıklar. Denetim izi tetikleyicileri `x-degisiklik-yontemi`
+ * ve `x-degisiklik-oturumu` başlıklarını okuyup değişiklik kaydının yorumuna yazar (istemci beyanıdır, yetki kararı için kullanılmaz).
  */
-export async function supabaseSunucuIstemcisi(): Promise<SupabaseClient<Database>> {
+export async function supabaseSunucuIstemcisi(basliklar?: Readonly<Record<string, string>>): Promise<SupabaseClient<Database>> {
   const ortam = ortamiOku({
     url: process.env.NEXT_PUBLIC_SUPABASE_URL,
     anahtar: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
@@ -26,7 +29,7 @@ export async function supabaseSunucuIstemcisi(): Promise<SupabaseClient<Database
   return createServerClient<Database>(ortam.url, ortam.anahtar, {
     cookieOptions: { ...CEREZ_SECENEKLERI },
     // Yenilemenin tek sahibi proxy'dir; SDK burada yenilemeyi kendisi başlatamaz (yenileme-engeli.ts).
-    global: { fetch: yenilemeyiEngelleyenFetch() },
+    global: { fetch: yenilemeyiEngelleyenFetch(), ...(basliklar === undefined ? {} : { headers: { ...basliklar } }) },
     cookies: {
       getAll() {
         return cerezler.getAll()

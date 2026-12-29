@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { csvAyristir } from './csv-ayristir'
 import { hataCsv, hataDosyaAdi, sablonCsv, sablonDosyaAdi } from './csv-uret'
+import { parcaliFormulKoru, parcaliKorumayiGeriAl } from './formul-koruma'
 import { onizlemeHesapla } from './onizleme'
 import { hataKaydiYap } from './rapor'
 import { enMetin, trMetin } from './test-destek'
@@ -98,6 +99,44 @@ describe('hata dosyası CSV (IA-10, F2, F6) ve tek hata biçimi', () => {
     if (!a.ok) throw new Error('ret')
     expect(a.uyarilar).toEqual([{ tur: 'taninmayan-sutun', ad: 'renk' }])
     expect(a.satirlar[1]?.deger.model_adi).toBe('=HYPERLINK("x")')
+  })
+
+  it('virgül ya da sekmeden sonra gelen formül başlangıcı her parçada korunur; yeniden yüklenince önek geri alınır', () => {
+    const giris = { baslik: ['model_kodu', 'model_adi', 'seri'], satirlar: [['A', 'x,=HYPERLINK("u")', 'p\t+cmd'], ['B', 'a, -1 ,@b', 'düz, metin']], satirNolari: [2, 3] }
+    const hatalar: HataKaydi[] = [{ satirNo: 2, kod: 'A', sebep: 's' }, { satirNo: 3, kod: 'B', sebep: 's' }]
+    const csv = hataCsv(giris, hatalar, trMetin).slice(1).split('\r\n')
+    expect(csv[1]).toBe('A;"x,\'=HYPERLINK(""u"")";p\t\'+cmd;2;s')
+    expect(csv[2]).toBe('B;a,\' -1 ,\'@b;düz, metin;3;s')
+    // virgül ya da sekmeden sonra HAM formül başlangıcı kalmaz
+    expect(csv.slice(1).join('\n')).not.toMatch(/[,\t][\s]*[=+\-@]/)
+    const yeniden = csvAyristir(csv.length > 0 ? `\uFEFF${csv.join('\r\n')}` : '')
+    if (!yeniden.ok) throw new Error('ret')
+    const a = satirlariAyristir(yeniden)
+    if (!a.ok) throw new Error('ret')
+    expect(a.satirlar.map((s) => [s.deger.model_adi, s.deger.seri])).toEqual([['x,=HYPERLINK("u")', 'p\t+cmd'], ['a, -1 ,@b', 'düz, metin']])
+  })
+
+  it('noktalı virgül, satır sonu ve tırnak sonrası formül başlangıcı da korunur; geri alınınca özgün metin döner', () => {
+    const metin = 'a;=1\r\nb;"=2'
+    const korunmus = parcaliFormulKoru(metin)
+    expect(korunmus).toBe('a;\'=1\r\nb;\'"=2')
+    expect(parcaliKorumayiGeriAl(korunmus)).toBe(metin)
+  })
+
+  it('önek formül başlangıcından hemen önceki ayraçtan sonra konur (art arda ayraç, satır sonu, sekme)', () => {
+    for (const [metin, beklenen] of [
+      ['a\r\n=1', "a\r\n'=1"],
+      ['a,\t=1', "a,\t'=1"],
+      ['a\n\n=1', "a\n\n'=1"],
+    ] as const) {
+      expect(parcaliFormulKoru(metin)).toBe(beklenen)
+      expect(parcaliKorumayiGeriAl(beklenen)).toBe(metin)
+    }
+  })
+
+  it('virgül ya da sekme içermeyen hücrede ek önek ya da tırnak oluşmaz', () => {
+    const giris = { baslik: ['model_kodu', 'model_adi'], satirlar: [['A', 'x=1 y-2 a@b']], satirNolari: [2] }
+    expect(hataCsv(giris, [{ satirNo: 2, kod: 'A', sebep: 's' }], trMetin).slice(1).split('\r\n')[1]).toBe('A;x=1 y-2 a@b;2;s')
   })
 
   it('dosya adı', () => {
