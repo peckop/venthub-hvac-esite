@@ -486,7 +486,8 @@ export function turSerileri(aileler: readonly KatalogAile[], sayilar: ReadonlyMa
 }
 
 /** Marka adı: marka satırı kırpılmış ad; yoksa `undefined`. */
-export function markaAdi(markalar: readonly KatalogMarka[], markaId: string): string | undefined {
+export function markaAdi(markalar: readonly KatalogMarka[], markaId: string | null): string | undefined {
+  if (markaId === null) return undefined // KTL-391: markasız seri
   const ad = markalar.find((m) => m.id === markaId)?.ad.trim()
   return ad === undefined || ad === '' ? undefined : ad
 }
