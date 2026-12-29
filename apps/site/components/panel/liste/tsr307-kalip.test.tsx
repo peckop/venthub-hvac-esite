@@ -201,4 +201,19 @@ describe('K5 pano rayı', () => {
     expect((kap.firstElementChild as HTMLElement).style.position).toBe('absolute')
     expect(kap.querySelector('[data-test-ray]')).not.toBeNull()
   })
+  it('telefonHaplar: telefonda gorunum bloğu yatay hap şeridi olur (★ kayıtlılar yinelenmez); verilmeyince çizilmez', () => {
+    genislik(375)
+    const tikla = vi.fn()
+    const bloklar = [{ id: 'gorunum', baslik: 'Görünümler', ogeler: [{ id: 'tum', ad: 'Tümü', n: 3, secili: true, onClick: tikla }, { id: 'acik', ad: 'Açık teklif', n: 2, onClick: tikla }, { id: 'k:1', ad: '★ Benim', onClick: tikla }] }]
+    const yok = render(<IstemciListe {...ortak} kayitlar={uret(3)} suzgecBlokDuzeni={(v) => [...v, ...bloklar]} />)
+    expect(yok.container.querySelectorAll('[data-lt-sayac]').length).toBe(0)
+    cleanup()
+    const var1 = render(<IstemciListe {...ortak} kayitlar={uret(3)} suzgecBlokDuzeni={(v) => [...v, ...bloklar]} telefonHaplar />)
+    const haplar = [...var1.container.querySelectorAll('[data-lt-sayac]')]
+    expect(haplar.map((h) => h.textContent)).toEqual(['Tümü3', 'Açık teklif2'])
+    expect(haplar[0]?.getAttribute('aria-selected')).toBe('true')
+    fireEvent.click(haplar[1] as HTMLElement)
+    expect(tikla).toHaveBeenCalledTimes(1)
+    delete document.documentElement.dataset.gorsel
+  })
 })

@@ -9,6 +9,7 @@ import { RecordPeek } from '@/components/ds/erp/RecordPeek'
 import { DepoKapsamiBaglam } from '@/components/ds/listing/DepoKapsami'
 import { FilterRail, type FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { ListToolbar, type ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
+import { PanoOzet } from '@/components/ds/data/PanoOzet'
 import { Pagination } from '@/components/ds/listing/Pagination'
 import { DurumCubuguBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { seciliKayitlar, secimiKoru, topluSonrasiSecim, type TopluSonuc } from '@/lib/panel/liste/secim'
@@ -241,7 +242,19 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     ) : null
   // Telefonda (prototip: `GA = mobil ? []`, `indirX = mobil ? null`, görünümler masaüstünde) ray YALNIZ süzgeç bloklarıdır ve listenin üstüne iner (DataTable `solPanel`, CSS tek sütun);
   // Görünüm, Grupla, İndir ve ekranın ek blokları telefonda çizilmez. Çizecek blok yoksa DataTable sütunu hiç kurmaz (boş ray ızgarada yer tutmaz).
-  const rayBloklari = dar ? p.suzgecBloklari : ((varsayilan: FilterRailBlok[]): FilterRailBlok[] => p.suzgecBlokDuzeni?.(varsayilan, { sonucBos: p.toplam === 0 }) ?? varsayilan)([...p.suzgecBloklari, ...(p.ekBloklar ?? [])])
+  const tamRay = ((varsayilan: FilterRailBlok[]): FilterRailBlok[] => p.suzgecBlokDuzeni?.(varsayilan, { sonucBos: p.toplam === 0 }) ?? varsayilan)([...p.suzgecBloklari, ...(p.ekBloklar ?? [])])
+  const rayBloklari = dar ? p.suzgecBloklari : tamRay
+  // TSR-307 telefon: hap şeridi (gorunum bloğu) ve durum bandı (durum bloğu) masaüstü rayıyla AYNI blok çıktısından okunur; ★ kayıtlı görünümleri ListToolbar kendisi ekler (yinelenmez).
+  const hapBlogu = dar && p.telefonHaplar === true ? tamRay.find((b) => b.id === 'gorunum') : undefined
+  const hapGorunumler = hapBlogu?.ogeler?.filter((o) => !String(o.id ?? '').startsWith('k:')).map((o) => ({ id: o.id ?? o.ad, ad: o.ad, n: typeof o.n === 'number' ? o.n : Number(o.n) || 0, secili: o.secili === true, onSec: o.onClick ?? (() => undefined) }))
+  const bantDurum = dar && p.telefonDurumBandi === true ? tamRay.find((b) => b.id === 'durum') : undefined
+  const telBandi =
+    bantDurum !== undefined || (dar && p.telefonDurumBandi === true && (p.telefonOzet?.length ?? 0) > 0) ? (
+      <div className="vh-tel-ust">
+        {bantDurum === undefined ? null : <FilterRail yatay bloklar={[{ ...bantDurum, ogeler: (bantDurum.ogeler ?? []).filter((o, i) => i === 0 || (Number(o.n) || 0) > 0) }]} etiket={bantDurum.baslik} />}
+        {(p.telefonOzet?.length ?? 0) > 0 ? <PanoOzet ozet={p.telefonOzet} /> : null}
+      </div>
+    ) : undefined
   const sayfaBoyutu = SAYFA_BOYUTU
   const tumunuSec =
     secimAcik && p.tumKayitlar !== undefined && p.toplam > satirlar.length
@@ -269,7 +282,8 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             key={temizSayac}
             kip="panel"
             sayi={p.toplam}
-            gorunumYanda
+            gorunumYanda={hapGorunumler === undefined}
+            gorunumler={hapGorunumler}
             suzgecler={p.aracSuzgecleri}
             sutunDugme={p.ozetGovdesi === undefined && p.sutunKartta !== true && !(p.sutunYalnizTabloda === true && (ekGorunum !== null || gorunum === 'kart'))}
             aracSonu={gorunumAnahtari}
@@ -370,7 +384,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           }
           icerikGore={p.tabloKalip !== undefined}
           toplam={p.tabloKalip?.toplam !== undefined && satirlar.length > 0 ? p.tabloKalip.toplam : undefined}
-          solPanel={<FilterRail bloklar={rayBloklari} etiket={M('lk.suzgec')} />}
+          solPanel={telBandi ?? <FilterRail bloklar={rayBloklari} etiket={M('lk.suzgec')} />}
           ust={yanda ? aracSatiri : undefined}
           sagPanel={dar ? undefined : p.sagPanel}
           doldur={!dar && p.sagPanel !== undefined /* DataTable sağ paneli yalnız doldur kabında çizer (vh-tablo-alan) */}
