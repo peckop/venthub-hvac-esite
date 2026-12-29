@@ -45,8 +45,8 @@ describe('TextField birimYeri', () => {
     expect(girdi().parentElement).toBe(kap)
     expect(Array.from(kap.children).indexOf(birim)).toBeLessThan(Array.from(kap.children).indexOf(girdi()))
     expect([kap.style.display, kap.style.alignItems, kap.style.gap]).toEqual(['flex', 'center', 'var(--bosluk-14)'])
-    // Birim girdi içinde değil, girdiyle aynı yazı jetonunda; daralmaz.
-    expect(birim.style.fontSize).toBe('var(--alan-yazi, var(--size-body-small))')
+    // Birim girdi içinde değil; yazısı sabit 13 jetonu (--size-caption), mobilde 14'e çıkan --alan-yazi'ye bağlı DEĞİL; daralmaz.
+    expect(birim.style.fontSize).toBe('var(--size-caption)')
     expect(birim.style.flexShrink).toBe('0')
     expect(kap.contains(birim) && !girdi().contains(birim)).toBe(true)
   })
