@@ -81,7 +81,8 @@ describe('yeni ürün: ?yeniseri=1 (yeni seri bloğu ölçümü)', () => {
   })
 
   it('?yeniseri yokken ya da 1 değilken blok eski KAPALI görünümdedir (tür ve marka listesi yok, Kaydet pasif)', async () => {
-    for (const sorgu of [{}, { yeniseri: '0' }, { yeniseri: 'true' }]) {
+    const sorgular: readonly Record<string, string>[] = [{}, { yeniseri: '0' }, { yeniseri: 'true' }]
+    for (const sorgu of sorgular) {
       await ac('yeni', sorgu)
       const blok = acBlok()
       expect(blok.querySelector('[data-alan="seri_ad"]'), JSON.stringify(sorgu)).toBeNull()
