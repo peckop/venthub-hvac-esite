@@ -234,7 +234,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       const [kart] = seriKartlari([aile], dil, new Map([[aile.id, aile.model_sayisi]]))
       if (kart === undefined) continue
       const seri: GrupSerisi = { slug: kart.slug, ad: kart.ad, modelSayisi: aile.model_sayisi }
-      const marka = markaAdi.get(aile.marka_id)
+      const marka = aile.marka_id === null ? undefined : markaAdi.get(aile.marka_id) // KTL-391: markasız seri (marka_id boş) kartta marka yazmaz, düşmez
       if (marka !== undefined && marka !== '') seri.marka = marka
       if (kart.kisaAd !== undefined) seri.kisaAd = kart.kisaAd
       if (kart.href !== undefined) seri.href = kart.href
@@ -301,7 +301,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   const modeller: GrupModeli[] = []
   sirali.forEach(({ aile, turId }, i) => {
     const [seriKarti] = seriKartlari([aile], dil)
-    const marka = markaAdi.get(aile.marka_id)
+    const marka = aile.marka_id === null ? undefined : markaAdi.get(aile.marka_id) // KTL-391: markasız seri
     // Seri satırı yalnız kısa seri adı (URN-426, OPS 29 Aralık: URN-403 tür eki geri alındı; prototip "kod · akım türü · kısa seri adı"): marka ayrı alanda yazılır (GR-65), seri adına girmez.
     const seriKisaAdi = seriKarti?.kisaAd ?? seriKarti?.ad ?? ''
     for (const model of okunan[i] ?? []) {
@@ -324,7 +324,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       }
       if (b.href !== undefined) satir.href = b.href
       if (marka !== undefined && marka !== '') satir.marka = marka
-      const kodlar = markaKodlari.get(aile.marka_id) ?? []
+      const kodlar = (aile.marka_id === null ? undefined : markaKodlari.get(aile.marka_id)) ?? []
       if (kodlar.length > 0) satir.markaKodlari = kodlar
       // Satırın kodu model kodudur; yoksa SKU (prototip "VRT-16200 · EC · CA ES"; model kodu çoğu satırda boştur).
       satir.kod = modelListeKodu(model)
