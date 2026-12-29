@@ -69,7 +69,10 @@ describe('INV-ALT410-IADE-KALEM-1 · migration', () => {
     expect(tetik).toContain('IADE_KALEM_SIPARIS')
     expect(tetik).toContain('IADE_KALEM_MIKTAR')
     expect(KOD).toContain('revoke all on function public.iade_talep_sinirlari() from public, anon, authenticated;')
-    expect(KOD).toMatch(/create trigger iade_talep_sinirlari before insert on public\.venthub_returns for each row execute function public\.iade_talep_sinirlari\(\);/)
+    // AFTER INSERT: RLS WITH CHECK'ten sonra koşar (BEFORE olsaydı DEFINER sayım başkasının kimliğiyle sorgulanıp hata metninden okunurdu).
+    expect(KOD).toMatch(/create trigger iade_talep_sinirlari after insert on public\.venthub_returns for each row execute function public\.iade_talep_sinirlari\(\);/)
+    // Hata metinleri sayı/başkasının verisini taşımaz.
+    expect(tetik).not.toMatch(/raise exception '[^']*%/)
     expect(KOD).toContain('revoke all on function public.iade_acik_talep_tavani() from public, anon, authenticated;')
   })
 

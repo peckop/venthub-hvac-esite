@@ -16,7 +16,7 @@
 --      (kolon düzeyi SELECT; yönetici alanları kapalı kalır).
 --   2) Sipariş başına TEK AÇIK talep: kısmi tekil indeks (tenant_id, order_id) WHERE iade_durumu_acik(status). Açık = requested, approved, in_transit, received
 --      (tek tanım: iade_durumu_acik, IMMUTABLE). İkinci eşzamanlı istek 23505 alır; servis bunu "açık talep var"a çevirir (app PR'ı).
---   3) iade_talep_sinirlari (BEFORE INSERT, DEFINER): (a) kullanıcı başına açık talep tavanı (iade_acik_talep_tavani), (b) kalem o siparişe ve kiracıya ait olmalı,
+--   3) iade_talep_sinirlari (AFTER INSERT, DEFINER; RLS WITH CHECK'ten SONRA koşar, hata metni sayı taşımaz): (a) kullanıcı başına açık talep tavanı (iade_acik_talep_tavani), (b) kalem o siparişe ve kiracıya ait olmalı,
 --      (c) açık + iade edilmiş taleplerdeki miktar toplamı + yeni miktar ≤ siparişteki kalem adedi. Yarış: kullanıcı ve kalem için işlem düzeyi advisory kilit.
 --      Hata kodları check_violation (23514), mesaj öneki IADE_ACIK_TAVAN / IADE_KALEM_SIPARIS / IADE_KALEM_MIKTAR (servis eşler).
 --   4) iade_no kolon yetkisi: authenticated'ın tablo düzeyi INSERT/UPDATE yetkisi kaldırılır; iade_no HARİÇ kolonlara kolon düzeyi INSERT/UPDATE verilir (SELECT kalır).
@@ -111,8 +111,9 @@ begin
      where r.tenant_id = new.tenant_id
        and r.user_id = new.user_id
        and public.iade_durumu_acik(r.status);
-    if v_acik >= public.iade_acik_talep_tavani() then
-      raise exception 'IADE_ACIK_TAVAN: kullanici basina acik iade talebi siniri (%) doldu', public.iade_acik_talep_tavani()
+    -- AFTER INSERT: yeni satır sayıma DAHİL (tavanı AŞAN, yani tavan + 1. satır reddedilir).
+    if v_acik > public.iade_acik_talep_tavani() then
+      raise exception 'IADE_ACIK_TAVAN: kullanici basina acik iade talebi siniri asildi'
         using errcode = 'check_violation';
     end if;
   end if;
@@ -131,8 +132,9 @@ begin
       from public.venthub_returns r
      where r.order_item_id = new.order_item_id
        and (public.iade_durumu_acik(r.status) or r.status = 'refunded');
-    if v_kullanilan + new.quantity > v_kalem.quantity then
-      raise exception 'IADE_KALEM_MIKTAR: kalem adedi asiliyor (siparis %, kullanilan %, istenen %)', v_kalem.quantity, v_kullanilan, new.quantity
+    -- Yeni satır (açıksa) toplama DAHİL; mesaj sayı taşımaz (başka kullanıcının kalem adedi/kullanımı sızmaz).
+    if v_kullanilan > v_kalem.quantity then
+      raise exception 'IADE_KALEM_MIKTAR: kalem adedi asiliyor'
         using errcode = 'check_violation';
     end if;
   end if;
@@ -144,8 +146,10 @@ comment on function public.iade_talep_sinirlari() is
 revoke all on function public.iade_talep_sinirlari() from public, anon, authenticated;
 
 drop trigger if exists iade_talep_sinirlari on public.venthub_returns;
+-- AFTER INSERT (güvenlik okuması): RLS WITH CHECK satır yazılırken, AFTER tetikten ÖNCE çalışır; böylece DEFINER sayım yalnız çağıranın KENDİ kabul edilmiş satırı için koşar
+-- (BEFORE olsaydı başkasının user_id/order_item_id'siyle tavan ve kalem kullanımı sorgulanıp hata metninden okunabilirdi).
 create trigger iade_talep_sinirlari
-  before insert on public.venthub_returns
+  after insert on public.venthub_returns
   for each row execute function public.iade_talep_sinirlari();
 
 -- ─── 5) Kolon yetkileri: iade_no istemciden yazılamaz (SELECT kalır); yeni kolonlar okunur/yazılır ───
