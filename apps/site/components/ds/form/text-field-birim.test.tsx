@@ -34,28 +34,24 @@ describe('TextField birimYeri', () => {
     const birim = birimKutusu()
     expect(birim.getAttribute('data-birim-yeri')).toBe('sol')
     expect(birim.textContent).toBe('gün')
-    expect(birim.style.position).toBe('')
-    expect(birim.style.left).toBe('')
-    expect(birim.style.right).toBe('')
-    expect(birim.style.transform).toBe('')
+    // Birim akıştan ÇIKAR: girdi sütun başında kalır (diğer sayı alanlarıyla aynı x), birim kabın dışına, girdinin soluna 14 px boşlukla taşar.
+    expect(birim.style.position).toBe('absolute')
+    expect(birim.style.right).toBe('calc(100% + var(--bosluk-14))')
+    expect(birim.style.top).toBe('50%')
+    expect(birim.style.transform).toBe('translateY(-50%)')
+    expect(birim.style.pointerEvents).toBe('none')
+    expect(birim.getAttribute('aria-hidden')).toBe('true')
     expect(girdi().style.padding).toBe('0px 14px')
     expect(girdi().value).toBe('14')
-    // DOM sırası: birim girdiden ÖNCE, aynı satır kabında; kapta flex + dikey ortalama + boşluk 14.
+    // Birim girdinin KARDEŞİ (aynı position:relative kap), girdi akışta tek öğe; kap flex/gap taşımaz.
     const kap = birim.parentElement as HTMLElement
     expect(girdi().parentElement).toBe(kap)
-    expect(Array.from(kap.children).indexOf(birim)).toBeLessThan(Array.from(kap.children).indexOf(girdi()))
-    expect([kap.style.display, kap.style.alignItems, kap.style.gap]).toEqual(['flex', 'center', 'var(--bosluk-14)'])
-    // Birim girdi içinde değil; yazısı sabit 13 jetonu (--size-caption), mobilde 14'e çıkan --alan-yazi'ye bağlı DEĞİL; daralmaz.
+    expect(kap.style.position).toBe('relative')
+    expect(kap.style.display).toBe('block')
+    expect(kap.style.gap).toBe('')
+    expect(girdi().style.width).toBe('100%')
+    // Yazı sabit 13 jetonu (--size-caption), mobilde 14'e çıkan --alan-yazi'ye bağlı DEĞİL.
     expect(birim.style.fontSize).toBe('var(--size-caption)')
-    expect(birim.style.flexShrink).toBe('0')
-    expect(kap.contains(birim) && !girdi().contains(birim)).toBe(true)
-  })
-
-  it("'sol' girdi satırın kalanını doldurur (flex 1, minWidth 0) ve dar kapta taşmaz", () => {
-    render(<TextField etiket="Teslim" birim="gün" birimYeri="sol" sayisal deger="14" />)
-    expect(girdi().style.flex).toBe('1 1 auto')
-    expect(girdi().style.minWidth).toBe('0px')
-    expect((girdi().parentElement as HTMLElement).style.width).toBe('100%')
   })
 
   it('birim verilmezse birimYeri etkisizdir: birim kutusu yok, iç boşluk 14', () => {
