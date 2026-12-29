@@ -152,7 +152,7 @@ const KADEME = (ek: Partial<KatalogModelKademe>): KatalogModelKademe => ({
   ...ek,
 })
 
-const AYAR: KatalogVitrinAyari = { id: 'v', garanti_yil: 2, stok_gosterimi: 'sor' }
+const AYAR: KatalogVitrinAyari = { id: 'v', garanti_yil: 2, stok_gosterimi: 'sor', sosyal: [] }
 
 function yukleyiciler(ek: Partial<ModelYukleyicileri> = {}): ModelYukleyicileri {
   return {
