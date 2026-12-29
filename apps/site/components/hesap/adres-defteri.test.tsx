@@ -117,13 +117,11 @@ describe('AdresDefteri · liste', () => {
   it('adres satırı, ilçe / il, posta kodu, ad ve telefon görünür; boş alan boş satır üretmez', () => {
     ciz()
     const ilk = screen.getAllByRole('listitem')[0] as HTMLElement
-    expect(within(ilk).getByText('Gül Sk. 1')).toBeTruthy()
-    expect(within(ilk).getByText(/Kadıköy \/ İstanbul/)).toBeTruthy()
-    expect(within(ilk).getByText(/34000/)).toBeTruthy()
-    expect(within(ilk).getByText(/Ayşe Kaya/)).toBeTruthy()
-    expect(within(ilk).getByText(/\+905000000000/)).toBeTruthy()
+    // Prototip (Hesap.dc `adresler.metin`): ad · adres · ilçe / il · telefon TEK yazıdır (DOLU ölçüm: kart 163,5; ayrı üç satırda 200,5 idi).
+    expect(within(ilk).getAllByText(/Ayşe Kaya/)).toHaveLength(1)
+    expect(within(ilk).getByText(/^Ayşe Kaya · Gül Sk\. 1 · Kadıköy \/ İstanbul · 34000 · \+905000000000$/)).toBeTruthy()
     const ikinci = screen.getAllByRole('listitem')[1] as HTMLElement
-    expect(within(ikinci).getByText('Çankaya / Ankara')).toBeTruthy()
+    expect(within(ikinci).getByText('Sanayi Cd. 5 · Çankaya / Ankara')).toBeTruthy()
     expect(ikinci.textContent).not.toContain('null')
   })
 

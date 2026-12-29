@@ -147,10 +147,11 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
         <ul role="list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18.75rem), 1fr))', gap: 'var(--bosluk-12)' }}>
           {adresler.map((adres) => {
             const adi = baslikOlustur(adres)
-            const kisi = [adres.full_name, adres.phone].filter((p): p is string => p !== null && p.trim() !== '').join(' · ')
+            // Prototip (Hesap.dc `adresler.metin`): ad · adres · ilçe / il · telefon tek yazıdır, satır sarar (DOLU ölçüm 1366: kart 163,5; üç ayrı satırda 200,5 idi).
             const yer = [[adres.district, adres.city].filter((p) => p.trim() !== '').join(' / '), adres.postal_code]
               .filter((p): p is string => p !== null && p.trim() !== '')
               .join(' · ')
+            const metin = [adres.full_name, adres.address_line, yer, adres.phone].filter((p): p is string => p !== null && p.trim() !== '').join(' · ')
             const onayda = silinecek === adres.id
             return (
               <li key={adres.id}>
@@ -158,9 +159,7 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
                   {/* Prototip: kart içi tek sütun, aralık 6, sola yaslı; silme tetikleyicisi "sade" düğme (yazılı "Sil"); onay adımı güvenlik için korunur. */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)', alignItems: 'flex-start' }}>
                   <h2 style={{ margin: 0, fontSize: 'var(--size-h3)', fontWeight: 600 }}>{adi}</h2>
-                  {kisi !== '' ? <p style={SATIR_STILI}>{kisi}</p> : null}
-                  <p style={SATIR_STILI}>{adres.address_line}</p>
-                  <p style={SATIR_STILI}>{yer}</p>
+                  <p style={SATIR_STILI}>{metin}</p>
                   {onayda ? (
                     <div
                       role="group"

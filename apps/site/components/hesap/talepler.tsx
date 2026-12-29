@@ -85,7 +85,7 @@ export function Talepler({ metin, dil, talepler, destekHref, yenileHref }: Talep
       {bos ? (
         <BosDurum baslik={m('hs.tal-bos')} aciklama={m('hs.tal-bos-ac')} eylemAdi={m('ds.destek-baslik')} eylemHref={null} />
       ) : (
-        <ul data-talep-liste="" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+        <ul data-talep-liste="" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
           {talepler.talepler.map((t) => (
             <li
               key={t.id}
