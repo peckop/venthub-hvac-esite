@@ -49,10 +49,38 @@ describe('beyaz liste (istemci katmanı)', () => {
     expect(s.alanlar).toEqual({ durum: 'arsiv', teklif_modu: false, kdv_orani: 10 })
   })
 
-  it('panel: sku, aile_id, model_kodu, kaynak, tenant_id, id, updated_at, hiz_profili, isi_egrisi güncelleme gövdesinde HİÇBİR koşulda yok', () => {
+  it('panel: seri değişmedikçe aile_id gövdede YOK (d); değişince yalnız aile_id gider, teknik eklenmez (URN-430)', () => {
     const k = kart()
     const t = tabanDegeri(k, 'tr')
-    const s = guncellemeHesabi(k, t, { ...t, adTr: 'A', adEn: 'B', kisaTr: 'C', kisaEn: 'D', maddeler: 'x\ny', kod: 'BASKA', aileId: 'baska', durum: 'taslak', teklifModu: false, kdv: '8', teknik: { ...t.teknik, ip: 'IP54' } })
+    expect(guncellemeHesabi(k, t, { ...t, adTr: 'Fan 2' }).alanlar).toEqual({ ad_tr: 'Fan 2' })
+    const YENI = '77777777-7777-4777-8777-777777777777'
+    expect(guncellemeHesabi(k, t, { ...t, aileId: YENI })).toEqual({ alanlar: { aile_id: YENI }, hatalar: {} })
+    expect(guncellemeHesabi(k, t, { ...t, aileId: '' }).hatalar).toEqual({ aile_id: 'zorunlu' })
+  })
+
+  it('UnoPIM: seri değişse bile aile_id gövdede HİÇBİR koşulda yok (katalog ürününde seri salt okunur)', () => {
+    const k = kart({ kaynak: 'unopim' })
+    const t = tabanDegeri(k, 'tr')
+    const s = guncellemeHesabi(k, t, { ...t, aileId: '77777777-7777-4777-8777-777777777777', yeniSeri: true, seriAd: 'X', turId: 'a', markaId: 'b' })
+    expect(s.alanlar).toEqual({})
+    expect(s.seri).toBeUndefined()
+  })
+
+  it('panel: "+ Yeni seri" açıkken seri girdisi döner (aile_id kimliği açıldıktan sonra kabukta eklenir); eksik alanlar hata', () => {
+    const k = kart()
+    const t = tabanDegeri(k, 'tr')
+    const ok = guncellemeHesabi(k, t, { ...t, yeniSeri: true, aileId: '', seriAd: ' Yeni ', turId: 'tur-1', markaId: 'marka-1' })
+    expect(ok.seri).toEqual({ ad_tr: 'Yeni', kategori_id: 'tur-1', marka_id: 'marka-1', marka_ad: null, aciklama_tr: null })
+    expect(ok.alanlar).toEqual({})
+    const eksik = guncellemeHesabi(k, t, { ...t, yeniSeri: true, aileId: '' })
+    expect(eksik.seri).toBeUndefined()
+    expect(eksik.hatalar).toEqual({ seri_ad: 'zorunlu', tur: 'zorunlu', marka: 'zorunlu' })
+  })
+
+  it('panel: sku, model_kodu, kaynak, tenant_id, id, updated_at, hiz_profili, isi_egrisi güncelleme gövdesinde HİÇBİR koşulda yok', () => {
+    const k = kart()
+    const t = tabanDegeri(k, 'tr')
+    const s = guncellemeHesabi(k, t, { ...t, adTr: 'A', adEn: 'B', kisaTr: 'C', kisaEn: 'D', maddeler: 'x\ny', kod: 'BASKA', durum: 'taslak', teklifModu: false, kdv: '8', teknik: { ...t.teknik, ip: 'IP54' } })
     for (const yasak of ['sku', 'aile_id', 'model_kodu', 'kaynak', 'tenant_id', 'id', 'updated_at', 'created_at', 'hiz_profili', 'isi_egrisi', 'slug_tr', 'slug_en']) expect(Object.keys(s.alanlar)).not.toContain(yasak)
   })
 })

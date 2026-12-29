@@ -27,8 +27,8 @@ import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { serileriOku } from '@/lib/panel/urunler/okuma'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { EkleEylemi, KaydetEylemi } from '@/lib/panel/urunler/yazma-tipleri'
-import { yeniSeriSecenekleriniOku } from '@/lib/panel/urunler/yeni-seri-okuma'
-import type { SeriEkleEylemi, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
+import { seriBaglariniOku, yeniSeriSecenekleriniOku } from '@/lib/panel/urunler/yeni-seri-okuma'
+import type { SeriBagOkuma, SeriEkleEylemi, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
 import { rotaAdresi } from '@/lib/rota'
 
 import { urunKartiMetniDilden } from './metin-dilden'
@@ -105,7 +105,7 @@ export async function UrunKartiSayfaGovdesi({ supabase, lang, kod: hamKod, sorgu
         </main>
       }
     >
-      <UrunKartiVerisi supabase={supabase} kod={kod} dil={lang} metin={metin} ilkSekme={ilkSekme} yan={yan} eylemler={eylemler} taban={taban} olcumEk={olcumEk} />
+      <UrunKartiVerisi supabase={supabase} kod={kod} dil={lang} metin={metin} ilkSekme={ilkSekme} yan={yan} eylemler={eylemler} taban={taban} olcumEk={olcumEk} yeniSeriSecenekleri={yeniSeriSecenekleri} />
     </Suspense>
   )
 }
@@ -135,25 +135,33 @@ interface VeriProps {
   eylemler: UrunKartiEylemleri
   taban: string
   olcumEk?: OlcumEk
+  yeniSeriSecenekleri?: YeniSeriSecenekleri | 'kapali'
 }
 
 /**
  * Veriyi okuyan sunucu bileşeni (Suspense içinde). Okuma hataları durum olarak döner, fırlatmaz; yalnız "yok" 404'tür. Kart okunduktan sonra üç yardımcı okuma
  * birlikte koşar ve hiçbiri kartı düşürmez: ilişkiler (UK-15, EV-8), özellik sözlüğü (UK-10) ve komşu ürünler (UK-18). Okunamayan her biri kendi yerinde durum yazar.
  */
-async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylemler, taban, olcumEk }: VeriProps) {
+async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylemler, taban, olcumEk, yeniSeriSecenekleri }: VeriProps) {
   const kiraci = await kiraciKimligiOku(supabase)
   const okuma = await urunKartiniOku(supabase, kiraci, kod)
   if (okuma.durum === 'yok') notFound()
   if (okuma.durum !== 'tamam') return <KartDurumu durum={okuma.durum} metin={metin} />
-  const [iliski, teknik, komsu, gorsel, belge] = await Promise.all([
+  // URN-430: Seri yalnız elle eklenen (kaynak = panel) ürün kartında seçilir; katalog (UnoPIM) ürününde okuma yapılmaz, seri salt okunur kalır. Bütün seriler listelenir (marka süzgeci yok):
+  // yanlış markanın serisinde açılmış ürünü düzeltmek asıl iştir. Tür, marka ve seri → (tür, marka) bağı özet için okunur; biri okunamazsa kendi yerinde "–" yazar, kart düşmez.
+  const seriDuzenlenir = okuma.kart.kaynak === 'panel'
+  const [iliski, teknik, komsu, gorsel, belge, seriOkuma, okunanYeniSeri, seriBaglari] = await Promise.all([
     kartIliskileriniOku(supabase, kiraci, okuma.kart.id),
     teknikAlanlariOku(supabase, kiraci),
     komsulariOku(supabase, kiraci, okuma.kart.sku, dil),
     kartGorselleriniOku(supabase, kiraci, okuma.kart.id),
     // URN-423 C: Belgeler vitrinle aynı dizinden (`lib/belgeler/veri`), serinin `kod`'uyla; okunamayan belge kartı düşürmez, kendi yerinde yazılır.
     kartBelgesiniOku(supabase, kiraci, okuma.kart.aileId),
+    seriDuzenlenir ? serileriOku(supabase, kiraci) : Promise.resolve(null),
+    seriDuzenlenir && yeniSeriSecenekleri === undefined ? yeniSeriSecenekleriniOku(supabase, kiraci) : Promise.resolve(undefined),
+    seriDuzenlenir ? seriBaglariniOku(supabase, kiraci) : Promise.resolve(undefined),
   ])
+  const yeniSeri = !seriDuzenlenir || yeniSeriSecenekleri === 'kapali' ? undefined : (yeniSeriSecenekleri ?? okunanYeniSeri)
   const sozluk = teknik.durum === 'tamam' ? kartSozluguKur(teknik.veri) : null
   // UK-22: teknik "eksik" ölçütü türün liste sütunlarındaki ilk üç alandır; tür listesi okunamadıysa ya da tür ad eşleşmesi bulunamadıysa `null` (kart "hiç değer yok" ölçütüne düşer).
   const teknikIlkUc = teknik.durum === 'tamam' ? turIlkUcAlan(teknik.veri, okuma.kart.turAdTr, okuma.kart.turAdEn) : null
@@ -167,8 +175,10 @@ async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylem
       dil={dil}
       metin={metin}
       ilkSekme={ilkSekme}
-      seriler={[]}
-      seriDurumu="tamam"
+      seriler={seriOkuma !== null && seriOkuma.durum === 'tamam' ? seriOkuma.seriler : []}
+      seriDurumu={seriOkuma === null || seriOkuma.durum === 'tamam' ? 'tamam' : 'olculemedi'}
+      yeniSeri={yeniSeri}
+      seriBaglari={seriBaglari}
       yan={yan}
       iliski={iliski}
       sozluk={sozluk}
@@ -194,6 +204,7 @@ function UrunKartiGovdesi({
   seriler,
   seriDurumu,
   yeniSeri,
+  seriBaglari,
   ilkAd = null,
   yan = false,
   iliski = { durum: 'bos' },
@@ -215,6 +226,7 @@ function UrunKartiGovdesi({
   seriler: readonly SeriSecenegi[]
   seriDurumu: 'tamam' | 'olculemedi'
   yeniSeri?: YeniSeriSecenekleri
+  seriBaglari?: SeriBagOkuma
   ilkAd?: string | null
   yan?: boolean
   iliski?: KartIliskiOkuma
@@ -270,7 +282,7 @@ function UrunKartiGovdesi({
       teknikIlkUc={teknikIlkUc}
       olcumEk={olcumEk}
       altKutular={kart === null ? undefined : <AltKutular iliski={iliski} metin={metin} dil={dil} kartTaban={taban} />}
-      form={{ kart, kaynak, dil, seriler, seriDurumu, yeniSeri, kaydet: eylemler.kaydet, ekle: eylemler.ekle, seriEkle: eylemler.seriEkle, sozluk, listeKolonlari: teknikKolonlari, turKodu, ilkAd, yan, kartTaban: taban }}
+      form={{ kart, kaynak, dil, seriler, seriDurumu, yeniSeri, seriBaglari, kaydet: eylemler.kaydet, ekle: eylemler.ekle, seriEkle: eylemler.seriEkle, sozluk, listeKolonlari: teknikKolonlari, turKodu, ilkAd, yan, kartTaban: taban }}
       paneller={paneller}
     />
   )

@@ -20,7 +20,7 @@ import type { KartSozlugu } from '@/lib/panel/urunler/kart-sozluk'
 import { KART_SEKMELERI, type KartSekmesi, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { EkleEylemi, KaydetEylemi, YazmaHatasi, YazmaSonucu } from '@/lib/panel/urunler/yazma-tipleri'
-import type { SeriEkleEylemi, SeriYazmaSonucu, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
+import type { SeriBagOkuma, SeriEkleEylemi, SeriYazmaSonucu, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
 
 import { GenelFormu, SatisFormu, TeknikFormu } from './kart-form-sekmeleri'
 import type { UrunKartiMetni } from './kart-metin'
@@ -55,6 +55,8 @@ export interface KartFormBaglantisi {
   seriDurumu: 'tamam' | 'olculemedi'
   /** URN-409: "+ Yeni seri" bloğunun Tür ve Marka listeleri (yalnız yeni üründe); yoksa seçici "okunamadı" der. */
   yeniSeri?: YeniSeriSecenekleri
+  /** URN-430: seri → (tür, marka) bağı; kayıtlı üründe seri değişince özet yeni türü ve markayı kayıttan önce gösterir. Yoksa özet "okunamadı" der. */
+  seriBaglari?: SeriBagOkuma
   kaydet: KaydetEylemi
   ekle: EkleEylemi
   /** URN-409: seri açan sunucu eylemi (yalnız üretim sayfası verir); yoksa yeni seri açılamaz (`kayit-yapilamadi`). */
@@ -379,13 +381,14 @@ function KartKabuguGovdesi(p: GovdeProps) {
     }
     setYerel({})
     setSunucu({})
-    // Değişen alan yoksa sunucuya gidilmez (gereksiz çağrı yok).
-    if (kart !== null && Object.keys(hesap.alanlar).length === 0) return
+    // Değişen alan yoksa sunucuya gidilmez (gereksiz çağrı yok). Açılacak yeni seri varsa (URN-430) değişiklik vardır.
+    if (kart !== null && hesap.seri === undefined && Object.keys(hesap.alanlar).length === 0) return
     setKaydediliyor(true)
     let sonDeger = deger
     let alanlar = hesap.alanlar
     // URN-409: "+ Yeni seri" önce seriyi açar; model eklemesi başarısız olursa seri form durumunda "seçili mevcut seri" kalır (yeniden denemede ikinci seri açılmaz).
-    if (kart === null && hesap.seri !== undefined) {
+    // URN-430: kayıtlı (elle eklenen) üründe aynı yol; dönen kimlik güncellemede `aile_id` olur.
+    if (hesap.seri !== undefined) {
       let seriSonuc: SeriYazmaSonucu
       try {
         seriSonuc = form.seriEkle === undefined ? { ok: false, hata: { kod: 'kayit-yapilamadi' } } : await form.seriEkle(hesap.seri)
@@ -464,7 +467,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const formProps = { kart, kaynak: form.kaynak, dil, metin, deger, onDeger: degistir, hatalar, kilit }
   const panel =
     p.sekme === 'genel' ? (
-      <GenelFormu {...formProps} seriler={seriler} seriDurumu={form.seriDurumu} yeniSeri={form.yeniSeri} seriVarBilgisi={seriVarBilgisi} markaIslemi={markaIslemi} olcumEk={p.olcumEk} turKodu={form.turKodu ?? null} />
+      <GenelFormu {...formProps} seriler={seriler} seriDurumu={form.seriDurumu} yeniSeri={form.yeniSeri} seriBaglari={form.seriBaglari}seriVarBilgisi={seriVarBilgisi} markaIslemi={markaIslemi} olcumEk={p.olcumEk} turKodu={form.turKodu ?? null} />
     ) : p.sekme === 'teknik' ? (
       <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} listeKolonlari={form.listeKolonlari ?? null} turKodu={form.turKodu ?? null} />
     ) : p.sekme === 'satis' ? (
@@ -506,7 +509,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
   // Masaüstü eylem satırı (şablon `PanelUrun.dc.html` ölçümü: 32 yüksek, 13/500, ince kenar, şeffaf zemin; Kaydet pasifken ✓ simgeli, değişiklik varken dolu).
   // Şablon: yeni üründe de Kaydet değişiklik yokken PASİFTİR (✓ simgeli, gri); ilk girdiyle dolu olur. Seri listesi okunamadıysa ya da boşsa yeni ürün hiç kaydedilemez.
   // Seri açma yolu yoksa (ölçüm yolu: tür ve marka listesi verilmez) "+ Yeni seri" seçiliyken Kaydet pasif kalır.
-  const kaydetKilitli = kilit || !kirli || (yeni && deger.yeniSeri && form.yeniSeri === undefined) || (yeni && !seriVar && !deger.yeniSeri)
+  const kaydetKilitli = kilit || !kirli || (deger.yeniSeri && form.yeniSeri === undefined) || (yeni && !seriVar && !deger.yeniSeri)
   const kaydetGenis = (
     <button type="button" onClick={() => void kaydet()} disabled={kaydetKilitli} style={kaydetKilitli ? { ...EYLEM_STIL, ...PASIF_STIL } : { ...EYLEM_STIL, background: 'hsl(var(--eylem-ana, var(--action-terracotta-deep)))', border: 'var(--cizgi-ince) solid hsl(var(--eylem-ana, var(--action-terracotta-deep)))', color: 'hsl(var(--text-on-dark))' }}>
       {kaydetKilitli ? <EylemSimgesi tur="tik" /> : null}

@@ -18,7 +18,7 @@ import { turDisiAnahtarlar, turGruplari, type TurAlanTipi } from '@/lib/panel/ur
 import { alanYazilabilirMi, type TeknikDeger, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { AlanHatasi } from '@/lib/panel/urunler/yazma-tipleri'
-import type { YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
+import type { SeriBagOkuma, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
 
 import type { UrunKartiMetni } from './kart-metin'
 import { KapaliKume } from './kapali-alan'
@@ -52,6 +52,8 @@ export interface GenelFormuProps extends FormSekmesiProps {
   seriDurumu: 'tamam' | 'olculemedi'
   /** URN-409: "+ Yeni seri" bloğunun Tür ve Marka listeleri (yalnız yeni ürün); verilmezse blok eski kapalı görünümünde kalır (önizleme). */
   yeniSeri?: YeniSeriSecenekleri
+  /** URN-430: seri → (tür, marka) bağı; kayıtlı üründe seri değişince özet yeni türü ve markayı kayıttan önce gösterir. Yoksa değişen seri için özet "–" yazar. */
+  seriBaglari?: SeriBagOkuma
   /** URN-409: seri zaten vardı; bilgi satırı seri seçicisinin altında görünür. */
   seriVarBilgisi?: boolean
   /** URN-409 eki: açılan seride marka bilgisi (`var` = aynı adlı marka vardı, `ekle` = yeni marka taslak açıldı); `secili`/yok = bilgi satırı yok. */
@@ -141,6 +143,28 @@ const BARKOD_ORNEGI = '8690000000000'
 /** Genel sekmesi kart içi dikey akış (şablon: kart içi `gap: var(--bosluk-16)`). */
 const kartAkisi = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', minWidth: 0 } as const
 
+/** Kayıtlı üründe Seri seçiminin sonucu olarak gösterilecek tür ve marka (URN-430). `degisiyor` = kayıtlı seriden farklı bir seri (mevcut ya da yeni) seçili. */
+export function seriOzetiniKur(kart: UrunKarti, deger: FormDegeri, dil: Dil, secenekler: YeniSeriSecenekleri | undefined, baglar: SeriBagOkuma | undefined): { tur: string | null; marka: string | null; degisiyor: boolean } {
+  const turAdi = (id: string | null): string | null => {
+    if (id === null || secenekler === undefined || secenekler.turler.durum !== 'tamam') return null
+    const t = secenekler.turler.turler.find((x) => x.deger === id)
+    return t === undefined ? null : dil === 'en' ? (t.adEn ?? t.ad) : t.ad
+  }
+  const markaAdi = (id: string | null): string | null => {
+    if (id === null || secenekler === undefined || secenekler.markalar.durum !== 'tamam') return null
+    return secenekler.markalar.markalar.find((x) => x.deger === id)?.ad ?? null
+  }
+  if (deger.yeniSeri) {
+    const yeniMarkaAdi = deger.yeniMarkaAd.trim()
+    return { tur: turAdi(deger.turId === '' ? null : deger.turId), marka: deger.yeniMarka ? (yeniMarkaAdi === '' ? null : yeniMarkaAdi) : markaAdi(deger.markaId === '' ? null : deger.markaId), degisiyor: true }
+  }
+  if (deger.aileId !== (kart.aileId ?? '')) {
+    const bag = baglar !== undefined && baglar.durum === 'tamam' ? baglar.baglar[deger.aileId] : undefined
+    return { tur: bag === undefined ? null : turAdi(bag.kategoriId), marka: bag === undefined ? null : markaAdi(bag.markaId), degisiyor: true }
+  }
+  return { tur: (dil === 'en' ? (kart.turAdEn ?? kart.turAdTr) : kart.turAdTr) ?? null, marka: kart.markaAd, degisiyor: false }
+}
+
 /** Genel sekmesi (UK-7, UK-12, VB-1..VB-14). `kart` null = yeni ürün. Sıra şablondaki gibi: Temel · Ürün tipi · Lojistik · Açıklama. */
 export function GenelFormu(p: GenelFormuProps) {
   const { kart, kaynak, metin, dil, deger, onDeger, hatalar } = p
@@ -152,6 +176,8 @@ export function GenelFormu(p: GenelFormuProps) {
   const maddeler = kart !== null && kart.maddeler.bicim === 'dizi' ? kart.maddeler.maddeler : []
   const maddeYazilabilir = yaz('ekstra') && (yeni || kart.maddeler.bicim !== 'taninmayan')
   const seriVar = p.seriDurumu === 'tamam' && p.seriler.length > 0
+  // URN-430: Seri yalnız yeni üründe ve elle eklenen (kaynak = panel) kayıtlı üründe seçilir; katalog (UnoPIM) ürününde seri salt okunur kalır. Seri listesi okunamadıysa kayıtlı ürün salt gösterime düşer.
+  const seriSecilebilir = yeni || (kaynak === 'panel' && seriVar)
   const sar = (alan: string, cocuk: ReactNode) => (
     <div data-alan={alan} data-yazilabilir="true" style={{ minWidth: 0 }}>
       {cocuk}
@@ -172,6 +198,8 @@ export function GenelFormu(p: GenelFormuProps) {
   const setYeniMarka = (acik: boolean): void => (baglantili ? onDeger({ yeniMarka: acik }) : setYeniMarkaGorunum(acik))
   // Şablon `ozetSatir` (urun-mantik.js:75): Seri, Tür, Marka + türün liste sütunlarının dolu ilk üçü (Debi, Isıtma gücü, Uyumlu seriler); değeri olmayan satır çizilmez.
   const ozetTeknik = kart !== null ? ozetDegerleri(kart.teknik, p.turKodu ?? null, dil, M, (satir) => saltDeger(satir.anahtar, satir.deger, null, dil, M('pk.s-var'))) : []
+  // URN-430: seçilen (ya da açılmak üzere olan) serinin türü ve markası, kayıttan ÖNCE. Seri değişmediyse kartın kendi türü ve markası; değiştiyse yeni serinin bağı (adları listelerden); çözülemeyen "–".
+  const seriOzeti = !yeni && kart !== null && seriSecilebilir ? seriOzetiniKur(kart, deger, dil, p.yeniSeri, p.seriBaglari) : null
   return (
     <div style={bolumler}>
       {yeni && !seriVar && !deger.yeniSeri ? (
@@ -208,7 +236,7 @@ export function GenelFormu(p: GenelFormuProps) {
             {/* Şablon sırası (PanelUrun.dc.html:19-25): Seri (tam satır) · Model adı + Model kodu (iki sütun, G-3..G-8 / GY-3..GY-8). Veri yolu olan EN ad ve Durum şablonda yoktur:
                 şablon ızgarasının ALTINDA ek satır olur, şablondaki hiçbir alanın yerini kaydırmaz. Kayıtlı üründe Seri ve Model kodu girdi görünümündedir ama KAPALIDIR (seri ve kod
                 güncellemede değişmez, VB-2): "Henüz açık değil" yazmaz, çünkü alan açılacak bir özellik değil. */}
-            {yeni
+            {seriSecilebilir
               ? sar(
                   'aile_id',
                   <SelectField
@@ -236,19 +264,19 @@ export function GenelFormu(p: GenelFormuProps) {
                     hata={hataMetni(hatalar.aile_id, metin)}
                   />,
                 )
-              : saltAlan('aile_id', M('pu.ek-seri'), kart.seriAd ?? '')}
+              : saltAlan('aile_id', M('pu.ek-seri'), kart?.seriAd ?? '')}
             {/* Şablonda blok Seri alanının hemen altında açılır (X1-6). */}
-            {yeni && p.seriVarBilgisi === true ? (
+            {seriSecilebilir && p.seriVarBilgisi === true ? (
               <p role="status" data-not="seri-var" style={{ margin: 0 }}>
-                {M('pk.seri-var')}
+                {M(yeni ? 'pk.seri-var' : 'pk.seri-var-kayitli')}
               </p>
             ) : null}
-            {yeni && p.markaIslemi !== undefined && p.markaIslemi !== null ? (
+            {seriSecilebilir && p.markaIslemi !== undefined && p.markaIslemi !== null ? (
               <p role="status" data-not={p.markaIslemi === 'var' ? 'marka-var' : 'marka-ekle'} style={{ margin: 0 }}>
                 {M(p.markaIslemi === 'var' ? 'pk.marka-var' : 'pk.marka-ekle')}
               </p>
             ) : null}
-            {yeni && yeniSeriAcik ? (
+            {seriSecilebilir && yeniSeriAcik ? (
               <YeniSeriBlogu
                 metin={metin}
                 yeniMarka={yeniMarka}
@@ -277,6 +305,26 @@ export function GenelFormu(p: GenelFormuProps) {
                   kilit: p.kilit,
                 }}
               />
+            ) : null}
+            {seriOzeti !== null ? (
+              <div data-seri-ozet="" style={kartAkisi}>
+                {seriOzeti.degisiyor ? (
+                  <p role="status" data-not="seri-degisir" style={{ margin: 0 }}>
+                    {M('pk.seri-degisir')}
+                  </p>
+                ) : null}
+                <dl style={ozetListesi}>
+                  {[
+                    { anahtar: 'tur', ad: M('pu.tur'), deger: seriOzeti.tur ?? TIRE },
+                    { anahtar: 'marka', ad: M('pu.marka'), deger: seriOzeti.marka ?? TIRE },
+                  ].map((s) => (
+                    <div key={s.anahtar} data-alan={s.anahtar} data-yazilabilir="false" style={{ display: 'contents' }}>
+                      <dt style={{ color: 'hsl(var(--text-body))', fontWeight: 400 }}>{s.ad}</dt>
+                      <dd style={{ margin: 0, minWidth: 0, overflowWrap: 'anywhere', fontWeight: 600 }}>{s.deger}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             ) : null}
             <div style={temelIzgarasi}>
               {yaz('ad_tr') ? (

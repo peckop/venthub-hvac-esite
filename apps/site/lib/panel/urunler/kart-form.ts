@@ -9,7 +9,7 @@ import { SINIRLAR, type AlanHatasi } from './yazma-tipleri'
  *  - UnoPIM kaynaklı üründe yalnız durum, teklif_modu, kdv_orani karşılaştırılır ve gönderilir (başka alan bu modülden çıkamaz).
  *  - `ekstra` (maddeler) BÜTÜN dizidir: değişmediyse hiç gönderilmez, değiştiyse tam dizi gider; tanınmayan biçimdeki değer ASLA gönderilmez.
  *  - Teknik değer yalnız mevcut anahtarlar için ve yalnız düz sayı, `[sayı, birim]`, metin, `true` biçimleri için düzenlenir; boşaltılan anahtar `null` (siler).
- *  - `hiz_profili`, `isi_egrisi`, `sku` (güncellemede), `kaynak`, `tenant_id`, `id`, `updated_at` bu modülde HİÇ yoktur.
+ *  - `hiz_profili`, `isi_egrisi`, `sku` (güncellemede), `kaynak`, `tenant_id`, `id`, `updated_at` bu modülde HİÇ yoktur. `aile_id` yalnız elle eklenen üründe ve yalnız seri DEĞİŞTİYSE gider (URN-430).
  */
 
 export type TeknikTuru = 'sayi' | 'sayi-birim' | 'metin' | 'evet' | 'salt'
@@ -151,7 +151,7 @@ export function degistiMi(taban: FormDegeri, deger: FormDegeri): boolean {
 export interface KaydetHesabi {
   alanlar: Record<string, unknown>
   hatalar: Hatalar
-  /** Yalnız yeni ürün + "+ Yeni seri" (URN-409): önce açılacak seri. Kiracı kimliği ve başka alan taşımaz. */
+  /** "+ Yeni seri" açıkken (yeni ürün: URN-409; elle eklenen kayıtlı ürün: URN-430) önce açılacak seri. Kiracı kimliği ve başka alan taşımaz. */
   seri?: YeniSeriGirdisi
 }
 
@@ -182,6 +182,15 @@ export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: Form
     else alanlar[TESLIM_ALANI] = t.tur === 'bos' ? null : t.gun
   }
   if (kaynak !== 'panel') return { alanlar, hatalar }
+
+  // Seri (URN-430): yalnız elle eklenen ürün. "+ Yeni seri" açıksa önce seri açılır (kimlik çağıranda `aile_id` olur); mevcut seri seçildiyse yalnız DEĞİŞTİYSE gider.
+  // Marka ve tür ürüne seriden gelir, ayrı alan değildir. Teknik alan seri değişince de dokunulmaz (anahtar bazlı birleştirme; bu hesap onu seri için hiç eklemez).
+  let seri: YeniSeriGirdisi | undefined
+  if (deger.yeniSeri) seri = yeniSeriHesabi(deger, MARKA_ZORUNLU, hatalar)
+  else if (deger.aileId !== taban.aileId) {
+    if (deger.aileId === '') hatalar.aile_id = 'zorunlu'
+    else alanlar.aile_id = deger.aileId
+  }
 
   const metinAlani = (alan: string, sinir: number, yeniDeger: string, eskiDeger: string, zorunlu: boolean): void => {
     if (yeniDeger.trim() === eskiDeger.trim()) return
@@ -239,7 +248,7 @@ export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: Form
     }
   }
   if (Object.keys(teknik).length > 0) alanlar.teknik = teknik
-  return { alanlar, hatalar }
+  return seri === undefined ? { alanlar, hatalar } : { alanlar, hatalar, seri }
 }
 
 /**
@@ -248,6 +257,32 @@ export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: Form
  * Not: sunucu (`seri-yazma.ts`) `marka_id`yi yine ister (Katalog `katalog_seri_ekle`); ayar bağlanınca sunucu tarafı da buna uyarlanır.
  */
 export const MARKA_ZORUNLU = true
+
+/**
+ * "+ Yeni seri" bloğunun doğrulaması (URN-409; URN-430'dan beri kayıtlı üründe de kullanılır): seri adı, tür ve marka. Hataları `hatalar`a yazar; hatasızsa açılacak seri girdisini döner.
+ * Marka: "+ Yeni marka" seçiliyse marka ADI zorunludur (prototip `markaAd`; `markaZorunlu` kapalı olsa da); değilse mevcut marka, `markaZorunlu` ise boşsa hata.
+ */
+function yeniSeriHesabi(deger: FormDegeri, markaZorunlu: boolean, hatalar: Hatalar): YeniSeriGirdisi | undefined {
+  const ad = deger.seriAd.trim()
+  if (ad === '') hatalar.seri_ad = 'zorunlu'
+  else if (ad.length > SINIRLAR.ad) hatalar.seri_ad = 'gecersiz'
+  if (deger.turId === '') hatalar.tur = 'zorunlu'
+  const markaAd = deger.yeniMarkaAd.trim()
+  if (deger.yeniMarka) {
+    if (markaAd === '') hatalar.marka_ad = 'zorunlu'
+    else if (markaAd.length > MARKA_AD_EN_COK) hatalar.marka_ad = 'gecersiz'
+  } else if (markaZorunlu && deger.markaId === '') hatalar.marka = 'zorunlu'
+  const aciklama = deger.seriAciklama.trim()
+  if (aciklama.length > SERI_ACIKLAMA_EN_COK) hatalar.seri_aciklama = 'gecersiz'
+  if (hatalar.seri_ad !== undefined || hatalar.tur !== undefined || hatalar.marka !== undefined || hatalar.marka_ad !== undefined || hatalar.seri_aciklama !== undefined) return undefined
+  return {
+    ad_tr: ad,
+    kategori_id: deger.turId,
+    marka_id: deger.yeniMarka || deger.markaId === '' ? null : deger.markaId,
+    marka_ad: deger.yeniMarka ? markaAd : null,
+    aciklama_tr: aciklama === '' ? null : aciklama,
+  }
+}
 
 /**
  * Yeni ürün: zorunlu seri, model adı TR, model kodu (SKU). Sunucu `slug_*`, `model_kodu` ve `kaynak`ı kendisi koyar.
@@ -262,29 +297,8 @@ export function eklemeHesabi(deger: FormDegeri, markaZorunlu: boolean = MARKA_ZO
   if (ham === '') hatalar.sku = 'zorunlu'
   else if (!/^[A-Za-z0-9-]+$/.test(ham) || ham.length > SINIRLAR.sku) hatalar.sku = 'gecersiz'
   else alanlar.sku = ham.toLocaleUpperCase('en-US')
-  if (deger.yeniSeri) {
-    const ad = deger.seriAd.trim()
-    if (ad === '') hatalar.seri_ad = 'zorunlu'
-    else if (ad.length > SINIRLAR.ad) hatalar.seri_ad = 'gecersiz'
-    if (deger.turId === '') hatalar.tur = 'zorunlu'
-    // Marka: "+ Yeni marka" seçiliyse marka ADI zorunludur (prototip `markaAd`; `markaZorunlu` kapalı olsa da); değilse mevcut marka, `markaZorunlu` ise boşsa hata.
-    const markaAd = deger.yeniMarkaAd.trim()
-    if (deger.yeniMarka) {
-      if (markaAd === '') hatalar.marka_ad = 'zorunlu'
-      else if (markaAd.length > MARKA_AD_EN_COK) hatalar.marka_ad = 'gecersiz'
-    } else if (markaZorunlu && deger.markaId === '') hatalar.marka = 'zorunlu'
-    const aciklama = deger.seriAciklama.trim()
-    if (aciklama.length > SERI_ACIKLAMA_EN_COK) hatalar.seri_aciklama = 'gecersiz'
-    if (hatalar.seri_ad === undefined && hatalar.tur === undefined && hatalar.marka === undefined && hatalar.marka_ad === undefined && hatalar.seri_aciklama === undefined) {
-      seri = {
-        ad_tr: ad,
-        kategori_id: deger.turId,
-        marka_id: deger.yeniMarka || deger.markaId === '' ? null : deger.markaId,
-        marka_ad: deger.yeniMarka ? markaAd : null,
-        aciklama_tr: aciklama === '' ? null : aciklama,
-      }
-    }
-  } else if (deger.aileId === '') hatalar.aile_id = 'zorunlu'
+  if (deger.yeniSeri) seri = yeniSeriHesabi(deger, markaZorunlu, hatalar)
+  else if (deger.aileId === '') hatalar.aile_id = 'zorunlu'
   else alanlar.aile_id = deger.aileId
   if (bos(deger.adTr)) hatalar.ad_tr = 'zorunlu'
   else if (deger.adTr.trim().length > SINIRLAR.ad) hatalar.ad_tr = 'gecersiz'

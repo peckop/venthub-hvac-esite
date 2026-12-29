@@ -797,15 +797,15 @@ describe('UK-10 Teknik sekmesi', () => {
 })
 
 describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
-  it('kayıtlı ürün: Temel bilgilerde yalnız şablondaki üç alan (Seri, Model adı, Model kodu) + ek satır; Tür ve Marka satırı yok; Tip ve Lojistik bölümleri alanlarıyla "Henüz açık değil"', () => {
+  it('kayıtlı ürün: Temel bilgilerde Seri (elle eklenen üründe seçilir, URN-430), Model adı, Model kodu + ek satır; Tip ve Lojistik bölümleri alanlarıyla "Henüz açık değil"', () => {
     ciz(kart())
-    // Şablon G-3..G-8: Seri ve Model kodu girdi görünümünde ama KAPALI (güncellemede değişmez); Tür ve Marka şablonda kayıtlı ürünün Temel bilgilerinde yoktur.
-    expect(document.querySelector('[data-alan="tur"]')).toBeNull()
-    expect(document.querySelector('[data-alan="marka"]')).toBeNull()
+    // Şablon G-3..G-8: Model kodu girdi görünümünde ama KAPALI (güncellemede değişmez). URN-430: elle eklenen (panel) üründe Seri seçilebilir; seçilen serinin Tür ve Markası özet olarak altında durur.
+    expect(document.querySelector('[data-seri-ozet] [data-alan="tur"]')).not.toBeNull()
+    expect(document.querySelector('[data-seri-ozet] [data-alan="marka"]')).not.toBeNull()
     expect(document.querySelector('[data-alan="sku"]')).toBeNull()
     const seri = document.querySelector('[data-alan="aile_id"] input') as HTMLInputElement
     const kod = document.querySelector('[data-alan="model_kodu"] input') as HTMLInputElement
-    expect([seri.value, seri.disabled]).toEqual(['Lineo', true])
+    expect([seri.value, seri.disabled]).toEqual(['Lineo', false])
     expect([kod.value, kod.disabled]).toEqual(['MK-1', true])
     expect(document.querySelector('[data-alan="model_kodu"]')?.textContent).toContain('Benzersiz olmalı. Excel aktarımında satırı bu kod eşler.')
     expect(screen.queryByRole('button', { name: /Kodu değiştir/ })).toBeNull()

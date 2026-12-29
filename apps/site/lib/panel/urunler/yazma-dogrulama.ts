@@ -41,9 +41,13 @@ const teknik = z
   .refine((r) => Object.keys(r).length >= 1 && Object.keys(r).length <= SINIRLAR.teknikAnahtarSayisi)
   .refine((r) => JSON.stringify(r).length <= SINIRLAR.teknikBayt)
 
-/** Elle eklenen (kaynak = panel) ürünün güncellemesi: `sku`, `model_kodu`, `aile_id`, slug alanları YOKTUR (değişmez, VB-2/VB-3). */
+/**
+ * Elle eklenen (kaynak = panel) ürünün güncellemesi: `sku`, `model_kodu`, slug alanları YOKTUR (değişmez, VB-2/VB-3). `aile_id` (URN-430) YALNIZ bu şemada vardır:
+ * firma kendi ürününü başka seriye taşıyabilir (marka ve tür seriden gelir); UnoPIM kaynaklı ürünün şemasında YOKTUR (RPC 42501; `yazma.ts` ayrıca yetkisiz döner).
+ */
 const guncellePanel = z
   .strictObject({
+    aile_id: z.guid(),
     ad_tr: gerekliMetin(SINIRLAR.ad),
     ad_en: istegeBagliMetin(SINIRLAR.ad),
     kisa_aciklama_tr: istegeBagliMetin(SINIRLAR.kisaAciklama),

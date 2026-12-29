@@ -55,3 +55,11 @@ export interface YeniSeriSecenekleri {
   turler: TurOkuma
   markalar: MarkaOkuma
 }
+
+/** Serinin türü ve markası (kimlik; ad `YeniSeriSecenekleri` listelerinden çözülür). `null` = seride tanımsız. URN-430: kayıtlı ürünün seri değişimi özeti. */
+export interface SeriBagi {
+  kategoriId: string | null
+  markaId: string | null
+}
+
+export type SeriBagOkuma = { durum: 'tamam'; baglar: Readonly<Record<string, SeriBagi>> } | { durum: 'olculemedi' }
