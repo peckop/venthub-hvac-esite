@@ -199,7 +199,9 @@ create policy "returns_insert_policy" on public.venthub_returns
 do $$
 begin
   if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'venthub_returns' and policyname = 'returns_insert_policy'
-                 and cmd = 'INSERT' and with_check like '%venthub_orders%') then
+                 and cmd = 'INSERT' and with_check like '%venthub_orders%'
+                 -- ayırt edici işaret: saklanan metinde `is_admin_user()` yeni politikada 2 kez (sipariş kolu + kullanıcı kolu), eskisinde 1 kez geçer
+                 and (length(with_check) - length(replace(with_check, 'is_admin_user()', ''))) / length('is_admin_user()') = 2) then
     raise exception 'ALT-410: iade INSERT politikasi siparis kiracisini denetlemiyor';
   end if;
   if has_column_privilege('authenticated', 'public.venthub_returns', 'iade_no', 'INSERT')
