@@ -495,16 +495,17 @@ kanıtlamaz.
 
 ## 7) Tüketici ve e-ticaret hükümleri (MEVZUAT, maddesiyle)
 
-Bu bölüm sitenin müşteriye söylediği ve onaylattığı şeylerin hükmünü verir. Metni yazıp sayfaya koymak URUN'ün, hukukçu teyidi Recep'indir. Hiçbir satırda hukukçu teyidi yoktur.
-Kısaltma: MSY = Mesafeli Sözleşmeler Yönetmeliği (RG 27.11.2014-29188; son değişiklik RG 24.5.2025-32909, yürürlük 1.1.2026). Kanıt: `docs/mevzuat/kanit/TR-TUK-MSY.json` (konsolide metin, 24 Aralık 2026).
+Bu bölüm sitenin müşteriye söylediği ve onaylattığı şeylerin hükmünü verir. Metni yazıp sayfaya koymak URUN'ün, hukukçu teyidi Recep'indir. Hiçbir satırda hukukçu teyidi yoktur; "çıkarım" yazan satır hükmün lafzı değil yorumudur.
+Kısaltma: MSY = Mesafeli Sözleşmeler Yönetmeliği (RG 27.11.2014-29188; son değişiklik RG 24.5.2025-32909, yürürlük 1.1.2026). Kanıt: `docs/mevzuat/kanit/TR-TUK-MSY.json` (konsolide metin, 24 Aralık 2026; içinde yalnız MSY 12(1), 13(1), 13(2) ve 15(1)(k) alıntıları var, öteki maddeler aynı metinden okundu ama kanıt dosyasına alıntısı girmedi).
 
 ### 7.1 Montajlı malda cayma istisnası iptal edildi
 
-- MSY 15(1)(k) montajı satıcı ya da yetkili servis tarafından yapılan mallarda cayma hakkını kaldırıyordu (Ek: RG 23.8.2022-31932).
-- Danıştay Onuncu Dairesi 6.5.2026 tarihli, E.2022/5534, K.2026/2753 sayılı kararla (k) bendini, aynı kararla (ı) ve (j) bentlerini iptal etti. Kaynak konsolide metnin dipnotudur.
+- MSY 15(1)(k) şu sözleşmeleri cayma dışında tutuyordu: tanıtma ve kullanma kılavuzunda kurulum ya da montajının satıcı veya yetkili servis tarafından yapılacağı **belirtilen** mallardan kurulumu ya da montajı yapılanlar (Ek: RG 23.8.2022-31932). Bent 1.1.2026'dan önce uygulanmıyordu (konsolide geçici madde zinciri; RG'den ayrıca teyit edilmedi).
+- Danıştay Onuncu Dairesi 6.5.2026 tarihli, E.2022/5534, K.2026/2753 sayılı kararla (k) bendini, aynı kararla (ı) ve (j) bentlerini iptal etti. Kaynak, konsolide metinde bendin yerine yazılmış iptal parantezidir.
 - **Kesinleşme durumu bilinmiyor.** Kararın kendisi, gerekçesi ve temyiz durumu resmî kaynakta okunamadı; temyizde bozulursa bent geri gelebilir. MVZ-33'te açık soru olarak duruyor.
-- Bugünkü hüküm: montajı yapılmış HVAC cihazında da 14 gün cayma hakkı vardır. "Montajlı ürün iade edilmez" denemez, montajlı cihaza "kullanılmamış" şartı da konamaz (MSY 13(2)).
-- Söküm masrafını kimin ödeyeceği yönetmelikte açık değil; montaj hizmetinin MSY 2(2)(i) ile kapsam dışı ayrı sözleşme olup olmadığı hukukçu sorusudur.
+- Bugünkü hüküm: tüketici alıcıda montajın yapılmış olması cayma hakkını tek başına düşürmez; 14 gün cayma hakkı vardır. Öteki istisnalar saklıdır, özellikle tüketicinin istekleri ya da kişisel ihtiyaçları doğrultusunda hazırlanan mallar (MSY 15(1)(b)). "Montajlı ürün iade edilmez" denemez.
+- Montajlı cihaza "kullanılmamış" şartı konamaz (çıkarım, MSY 13(2): kılavuza uygun kullanımın yol açtığı değişiklikten tüketici sorumlu değil).
+- Söküm masrafını kimin ödeyeceği yönetmelikte açık değil; montaj hizmetinin MSY 2(2)(ı) ("malların montaj, bakım ve onarımı" kapsam dışı) ile ayrı sözleşme sayılıp sayılmadığı hukukçu sorusudur.
 
 ### 7.2 Cayma ve iade metni hükümleri (MVZ-33, 24 Aralık 2026)
 
@@ -512,27 +513,36 @@ Kısaltma: MSY = Mesafeli Sözleşmeler Yönetmeliği (RG 27.11.2014-29188; son 
 |---|---|---|
 | Cayma süresi teslimden itibaren 14 gün, gerekçesiz, cezasız | Uygun | MSY 9 |
 | Tüketicinin malı geri gönderme süresi "10 gün" | **Düzelt:** on dört gün, başlangıcı cayma bildiriminin **yöneltildiği** tarih | MSY 13(1) (2022 değişikliği) |
-| İade şartı "kullanılmamış ve yeniden satılabilir", "faturası ile birlikte" | **Düzelt:** kılavuza uygun kullanımın yol açtığı değişiklikten tüketici sorumlu değil; fatura şartı yönetmelikte yok | MSY 13(2) |
-| Bedel iadesi "bildirimin satıcıya ulaşmasından itibaren" | **Düzelt:** malın ön bilgilendirmede belirtilen taşıyıcıya teslim edildiği tarihten itibaren on dört gün; başka taşıyıcıda malın satıcıya ulaştığı tarihten | MSY 12(1) |
-| "Onay sonrası kargo talimatı paylaşılır" | **Düzelt:** cayma satıcı onayına bağlı değil, bildirim yeterli | MSY 9, 11 |
-| Kullanım dışı değer kaybından tüketici sorumlu | Uygun | MSY 13(2) |
+| İade şartı "kullanılmamış ve yeniden satılabilir" | **Düzelt:** kılavuza uygun kullanımın yol açtığı değişiklik ve bozulmadan tüketici sorumlu değil | MSY 13(2) |
+| İade şartı "faturası ile birlikte" | **Düzelt (belirsiz):** yönetmelikte böyle bir şart yok; 13(2) faturayı düzenlemez | — |
+| Bedel iadesi "bildirimin satıcıya ulaşmasından itibaren" | **Düzelt, ikiye ayır.** Teslimden sonra cayılırsa: malın ön bilgilendirmede belirtilen taşıyıcıya teslim edildiği tarihten itibaren on dört gün; başka taşıyıcıyla iadede malın satıcıya ulaştığı tarihten. Teslimden önce cayılırsa: bildirimin satıcıya ulaştığı tarihten itibaren on dört gün | MSY 12(1), 12(2) |
+| "Onay sonrası kargo talimatı paylaşılır" | **Düzelt (belirsiz):** cayma satıcı onayına bağlı değil, bildirim yeterli; "onay" kelimesi hakkı onaya bağlıyor gibi okunuyor | MSY 9, 11 |
+| Kullanım dışı değer kaybından tüketici sorumlu | Uygun (çıkarım, 13(2)'nin tersinden okunuşu) | MSY 13(2) |
 | Ödeme ekranı: "Teslimden sonra 14 gün içinde gerekçe göstermeden cayma hakkınız vardır" | Uygun | MSY 9 |
 
-Yeni sitede iade sayfası cümleleri düzeltildi (#3688). **Eski site:** `src/views/legal/components/tr/PreInformationContent.tsx` satır 65 ("10 gün") ve satır 84 (montajlı cihaza "kullanılmamış" şartı) hâlâ eski cümleyi taşıyor. Eski vitrin geçişte siliniyor ve bugün satış yok; **eski sitede satış açılırsa önce bu iki satır düzeltilir.**
+Yeni sitede iade sayfası cümleleri düzeltildi (#3688; `apps/site/lib/yasal/prototip.ts` TR ve EN'de eski cümleler yok). **Eski site:** eski cümleler şu yerlerde duruyor (29 Aralık'ta ölçüldü):
+
+- `src/views/legal/components/tr/PreInformationContent.tsx` satır 65 ("10 gün", "kullanılmamış", fatura), 72 (bedel iadesi başlangıcı), 84 (montajlı cihaza "kullanılmamış" şartı);
+- `src/views/legal/components/en/PreInformationContent.tsx` satır 65, 72, 84 (aynı cümlelerin İngilizcesi);
+- `src/views/legal/components/tr/DistanceSalesAgreementContent.tsx` ve `en/DistanceSalesAgreementContent.tsx` satır 60;
+- `src/i18n/dictionaries/tr.ts` satır 2061 ve `en.ts` satır 2106 (iade sayfası).
+
+Eski vitrin geçişte siliniyor ve bugün satış yok; **eski sitede satış açılırsa önce bu satırlar düzeltilir.** Satır numarası kayarsa arama deseni: `10 gün|10 days|kullanılmamış|unused|faturası|ulaşmasından itibaren`.
 
 ### 7.3 Ödeme adımı onayları (MVZ-32, 24 Aralık 2026)
 
 - Ön bilgilendirmenin teyidi zorunludur; teyit yoksa sözleşme kurulmamış sayılır (MSY 7(1)). Ayrı bir "mesafeli satış sözleşmesi" kutusu şart değildir, ispat için yararlıdır.
-- Siparişin ödeme yükümlülüğü doğurduğu, düğmenin hemen yanında açıkça yazılır; yoksa tüketici siparişiyle bağlı değildir (MSY 8(1)). Düğme etiketine yasal şart yoktur.
-- Düğmeden hemen önce MSY 5(1)(a), (d), (g), (h) bilgileri bir bütün olarak gösterilir: mal nitelikleri, vergiler dahil toplam ve masraflar, cayma şartları, süresi, usulü ve iade taşıyıcısı, cayma istisnaları (MSY 6(2)(a)). Yalnız ürün ve fiyat özeti yetmez.
-- Ek ücrete ayrıca açık onay gerekir; kendiliğinden seçili ücretli seçenek yasaktır (MSY 19(1), 19(2)).
+- Sipariş onaylanmadan hemen önce, siparişin ödeme yükümlülüğü anlamına geldiği açık ve anlaşılır biçimde bildirilir; yoksa tüketici siparişiyle bağlı değildir (MSY 8(1)). Cümlenin düğmenin hemen yanında, kaydırma ya da açılır alan arkasında kalmadan durması bu hükmün yorumudur (çıkarım). Düğme etiketine MSY'de hüküm yoktur; 6563'ün ikincil yönetmeliği okunmadı.
+- Ödeme yükümlülüğünden hemen önce MSY 5(1)(a), (d), (g), (h) bilgileri bir bütün olarak gösterilir: mal nitelikleri, vergiler dahil toplam ve masraflar, cayma şartları, süresi, usulü ve iade taşıyıcısı, cayma istisnaları (MSY 6(2)(a)). Yalnız ürün ve fiyat özeti yetmez.
+- Gönderim kısıtlaması ve kabul edilen ödeme araçları en geç sipariş verilmeden önce gösterilir (MSY 6(2)(b)).
+- Ek ücrete ayrıca açık onay gerekir (MSY 19(1)). Tüketicinin açık onayı olmadan önceden seçili seçenekle alınan ek bedel iade edilir (MSY 19(2)); bu yüzden ücretli seçenek kendiliğinden seçili gelmemelidir.
 - Toplam bedel ve sözleşme şartları ödeme bilgileri girilmeden önce görünür (6563 m.4(1)(a)).
-- KVKK aydınlatması onay kutusu değil, bağlantıdır; aydınlatma için onay istemek ihlal örneğidir (İlke Kararı 2026/347). Açık rıza ayrı metinle alınır (6698 m.5(1)).
-- Tüketici ölçütü şirket olmak değil alımın amacıdır (TKHK 3(1)(k)); 6563 m.3-4 şirket alıcıya da uygulanır.
-- Saklama: MSY kayıtları en az üç yıl (MSY 20(1)); ticari kayıt on yıl (TTK 82).
-- Sipariş e-postasında ön bilgilendirme ve sözleşme gövde ya da sabit PDF eki olur; değiştirilebilir sayfaya bağlantı tek başına kalıcı veri saklayıcısı sayılmaz (MSY 4(1)(c), çıkarım).
+- KVKK aydınlatması onay kutusu değil, bağlantıdır. Aydınlatma için onay istemenin ihlal örneği olduğu ve açık rızanın ayrı metinle alınacağı İlke Kararı 2026/347'dendir (okuyucu özetinden okundu). Açık rıza gerektiren işleme kuralı 6698 m.5(1)'dir.
+- Tüketici ölçütü şirket olmak değil alımın amacıdır (TKHK 3(1)(k)). 6563 m.3 ve m.4 şirket alıcıya da uygulanır; yalnız taraflardan biri tüketici değilse aksi kararlaştırılabilir (m.3(3), m.4(3)).
+- Saklama: MSY kayıtları en az üç yıl (MSY 20(1)); ticari kayıt on yıl (TTK 82(5)).
+- Ön bilgilendirme ve sözleşme tüketiciye kalıcı veri saklayıcısıyla verilir (MSY 6(1), TKHK 4(1)). Sipariş e-postasında metin gövde ya da sabit PDF eki olur; satıcının değiştirebildiği sayfaya bağlantı, MSY 4(1)(c)'deki "değiştirilmeden kopyalanma ve aynen ulaşılma" koşulunu sağlamadığı için tek başına yetmez (çıkarım).
 
-Açık: İlke Kararı 2026/347 ve Tebliğ 5(1)(d), (f) yalnız okuyucu özetiyle okundu, ham çekim ve kanıt dosyası bekliyor.
+Açık: İlke Kararı 2026/347 ve KVKK Aydınlatma Tebliği yalnız okuyucu özetiyle okundu; ham çekim ve kanıt dosyası bekliyor.
 
 ---
 
