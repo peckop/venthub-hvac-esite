@@ -200,8 +200,9 @@ test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm �
     const ozet = `toplam kayma ${sonuc.kayma.toFixed(4)}; en büyük ${enBuyuk ? `${enBuyuk.deger.toFixed(4)} · adım ${enBuyuk.adim} · öğe ${enBuyuk.oge}${enBuyuk.girdi ? ' · girdi sonrası' : ''}` : 'yok'}`
     test.info().annotations.push({ type: 'kayma', description: ozet })
     await test.info().attach('kayma-kayitlari.json', { body: JSON.stringify(sonuc.kayitlar, null, 2), contentType: 'application/json' })
-    // eslint-disable-next-line no-console -- CI günlüğünde her koşuda görünsün (ALT-486); rapor eki ve açıklama da aynı özeti taşır
-    console.log('[mobil-ilk-cizim] ' + ozet)
+    // CI günlüğünde her koşuda görünsün (ALT-486); rapor eki ve açıklama da aynı özeti taşır. Site lint'i satır içi devre dışı bırakmayı yasaklar (noInlineConfig),
+    // bu yüzden console yerine standart çıktıya yazılır.
+    process.stdout.write(`[mobil-ilk-cizim] ${ozet}\n`)
     // Bilgi: kök parça değişimi tam belge yüklemesi getirir (en az bir yükleme); kabul koşulu kayma ve ölçü, yükleme sayısı değil.
     test.info().annotations.push({ type: 'belge-yuklemesi', description: String(sonuc.yukleme) })
     expect(sonuc.masaustu, 'kabuk hiçbir an telefon dışı ölçüde görünmemeli').toBe(0)
