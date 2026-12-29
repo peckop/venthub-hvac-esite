@@ -493,6 +493,49 @@ kanıtlamaz.
 
 ---
 
+## 7) Tüketici ve e-ticaret hükümleri (MEVZUAT, maddesiyle)
+
+Bu bölüm sitenin müşteriye söylediği ve onaylattığı şeylerin hükmünü verir. Metni yazıp sayfaya koymak URUN'ün, hukukçu teyidi Recep'indir. Hiçbir satırda hukukçu teyidi yoktur.
+Kısaltma: MSY = Mesafeli Sözleşmeler Yönetmeliği (RG 27.11.2014-29188; son değişiklik RG 24.5.2025-32909, yürürlük 1.1.2026). Kanıt: `docs/mevzuat/kanit/TR-TUK-MSY.json` (konsolide metin, 24 Aralık 2026).
+
+### 7.1 Montajlı malda cayma istisnası iptal edildi
+
+- MSY 15(1)(k) montajı satıcı ya da yetkili servis tarafından yapılan mallarda cayma hakkını kaldırıyordu (Ek: RG 23.8.2022-31932).
+- Danıştay Onuncu Dairesi 6.5.2026 tarihli, E.2022/5534, K.2026/2753 sayılı kararla (k) bendini, aynı kararla (ı) ve (j) bentlerini iptal etti. Kaynak konsolide metnin dipnotudur.
+- **Kesinleşme durumu bilinmiyor.** Kararın kendisi, gerekçesi ve temyiz durumu resmî kaynakta okunamadı; temyizde bozulursa bent geri gelebilir. MVZ-33'te açık soru olarak duruyor.
+- Bugünkü hüküm: montajı yapılmış HVAC cihazında da 14 gün cayma hakkı vardır. "Montajlı ürün iade edilmez" denemez, montajlı cihaza "kullanılmamış" şartı da konamaz (MSY 13(2)).
+- Söküm masrafını kimin ödeyeceği yönetmelikte açık değil; montaj hizmetinin MSY 2(2)(i) ile kapsam dışı ayrı sözleşme olup olmadığı hukukçu sorusudur.
+
+### 7.2 Cayma ve iade metni hükümleri (MVZ-33, 24 Aralık 2026)
+
+| Cümle | Hüküm | Dayanak |
+|---|---|---|
+| Cayma süresi teslimden itibaren 14 gün, gerekçesiz, cezasız | Uygun | MSY 9 |
+| Tüketicinin malı geri gönderme süresi "10 gün" | **Düzelt:** on dört gün, başlangıcı cayma bildiriminin **yöneltildiği** tarih | MSY 13(1) (2022 değişikliği) |
+| İade şartı "kullanılmamış ve yeniden satılabilir", "faturası ile birlikte" | **Düzelt:** kılavuza uygun kullanımın yol açtığı değişiklikten tüketici sorumlu değil; fatura şartı yönetmelikte yok | MSY 13(2) |
+| Bedel iadesi "bildirimin satıcıya ulaşmasından itibaren" | **Düzelt:** malın ön bilgilendirmede belirtilen taşıyıcıya teslim edildiği tarihten itibaren on dört gün; başka taşıyıcıda malın satıcıya ulaştığı tarihten | MSY 12(1) |
+| "Onay sonrası kargo talimatı paylaşılır" | **Düzelt:** cayma satıcı onayına bağlı değil, bildirim yeterli | MSY 9, 11 |
+| Kullanım dışı değer kaybından tüketici sorumlu | Uygun | MSY 13(2) |
+| Ödeme ekranı: "Teslimden sonra 14 gün içinde gerekçe göstermeden cayma hakkınız vardır" | Uygun | MSY 9 |
+
+Yeni sitede iade sayfası cümleleri düzeltildi (#3688). **Eski site:** `src/views/legal/components/tr/PreInformationContent.tsx` satır 65 ("10 gün") ve satır 84 (montajlı cihaza "kullanılmamış" şartı) hâlâ eski cümleyi taşıyor. Eski vitrin geçişte siliniyor ve bugün satış yok; **eski sitede satış açılırsa önce bu iki satır düzeltilir.**
+
+### 7.3 Ödeme adımı onayları (MVZ-32, 24 Aralık 2026)
+
+- Ön bilgilendirmenin teyidi zorunludur; teyit yoksa sözleşme kurulmamış sayılır (MSY 7(1)). Ayrı bir "mesafeli satış sözleşmesi" kutusu şart değildir, ispat için yararlıdır.
+- Siparişin ödeme yükümlülüğü doğurduğu, düğmenin hemen yanında açıkça yazılır; yoksa tüketici siparişiyle bağlı değildir (MSY 8(1)). Düğme etiketine yasal şart yoktur.
+- Düğmeden hemen önce MSY 5(1)(a), (d), (g), (h) bilgileri bir bütün olarak gösterilir: mal nitelikleri, vergiler dahil toplam ve masraflar, cayma şartları, süresi, usulü ve iade taşıyıcısı, cayma istisnaları (MSY 6(2)(a)). Yalnız ürün ve fiyat özeti yetmez.
+- Ek ücrete ayrıca açık onay gerekir; kendiliğinden seçili ücretli seçenek yasaktır (MSY 19(1), 19(2)).
+- Toplam bedel ve sözleşme şartları ödeme bilgileri girilmeden önce görünür (6563 m.4(1)(a)).
+- KVKK aydınlatması onay kutusu değil, bağlantıdır; aydınlatma için onay istemek ihlal örneğidir (İlke Kararı 2026/347). Açık rıza ayrı metinle alınır (6698 m.5(1)).
+- Tüketici ölçütü şirket olmak değil alımın amacıdır (TKHK 3(1)(k)); 6563 m.3-4 şirket alıcıya da uygulanır.
+- Saklama: MSY kayıtları en az üç yıl (MSY 20(1)); ticari kayıt on yıl (TTK 82).
+- Sipariş e-postasında ön bilgilendirme ve sözleşme gövde ya da sabit PDF eki olur; değiştirilebilir sayfaya bağlantı tek başına kalıcı veri saklayıcısı sayılmaz (MSY 4(1)(c), çıkarım).
+
+Açık: İlke Kararı 2026/347 ve Tebliğ 5(1)(d), (f) yalnız okuyucu özetiyle okundu, ham çekim ve kanıt dosyası bekliyor.
+
+---
+
 ## İlgili
 
 - `docs/audits/operasyon-dongusu-denetimi-2026-08-15.md` §5-6 (kaynak ölçüm)
