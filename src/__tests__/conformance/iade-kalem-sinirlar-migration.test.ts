@@ -71,7 +71,7 @@ describe('INV-ALT410-IADE-KALEM-1 · migration', () => {
     expect(tetik).toContain('IADE_KALEM_MIKTAR')
     expect(KOD).toContain('revoke all on function public.iade_talep_sinirlari() from public, anon, authenticated;')
     // AFTER INSERT: RLS WITH CHECK'ten sonra koşar (BEFORE olsaydı DEFINER sayım başkasının kimliğiyle sorgulanıp hata metninden okunurdu).
-    expect(KOD).toMatch(/create trigger iade_talep_sinirlari after insert on public\.venthub_returns for each row execute function public\.iade_talep_sinirlari\(\);/)
+    expect(KOD).toMatch(/create trigger iade_talep_sinirlari after insert or update of status on public\.venthub_returns for each row execute function public\.iade_talep_sinirlari\(\);/)
     // Hata metinleri sayı/başkasının verisini taşımaz.
     expect(tetik).not.toMatch(/raise exception '[^']*%/)
     expect(KOD).toContain('revoke all on function public.iade_acik_talep_tavani() from public, anon, authenticated;')
@@ -84,11 +84,10 @@ describe('INV-ALT410-IADE-KALEM-1 · migration', () => {
       expect(m, islem).not.toBeNull()
       const kolonlar = (m?.[1] ?? '').split(',').map((k) => k.trim())
       expect(kolonlar, islem).not.toContain('iade_no')
-      expect(kolonlar, islem).toEqual(expect.arrayContaining(['status', 'tenant_id']))
-      // Kalem/miktar yalnız açılışta yazılır: UPDATE listesinde YOK (sınır tetiği yalnız INSERT'te koşar), INSERT listesinde VAR.
-      if (islem === 'insert') expect(kolonlar).toEqual(expect.arrayContaining(['order_item_id', 'quantity']))
-      else expect(kolonlar).not.toEqual(expect.arrayContaining(['order_item_id']))
-      if (islem === 'update') expect(kolonlar).not.toContain('quantity')
+      expect(kolonlar, islem).toContain('status')
+      // Kalem/miktar ve kimlik kolonları yalnız açılışta yazılır: UPDATE listesinde YOK, INSERT listesinde VAR.
+      if (islem === 'insert') expect(kolonlar).toEqual(expect.arrayContaining(['order_item_id', 'quantity', 'tenant_id', 'user_id', 'order_id']))
+      else for (const k of ['order_item_id', 'quantity', 'id', 'user_id', 'order_id', 'tenant_id', 'created_at', 'requested_at']) expect(kolonlar, `update ${k}`).not.toContain(k)
     }
     expect(KOD).toContain('grant select (order_item_id, quantity) on table public.venthub_returns to authenticated;')
     // Yönetici alanları müşteriye okunmaya geri AÇILMAZ.

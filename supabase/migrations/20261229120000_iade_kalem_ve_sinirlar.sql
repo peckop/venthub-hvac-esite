@@ -104,6 +104,11 @@ declare
   v_kalem record;
   v_kullanilan integer;
 begin
+  -- UPDATE'te yalnız SAYILMAYAN durumdan (rejected/cancelled) sayılan duruma dönüş (yeniden açma) denetlenir; sayılan durumlar arası geçiş ve kapanışlar takılmaz.
+  if tg_op = 'UPDATE' and not (old.status in ('rejected', 'cancelled') and new.status not in ('rejected', 'cancelled')) then
+    return new;
+  end if;
+
   if public.iade_durumu_acik(new.status) then
     perform pg_advisory_xact_lock(hashtextextended('iade-kullanici:' || new.user_id::text, 0));
     select count(*) into v_acik
@@ -150,16 +155,18 @@ drop trigger if exists iade_talep_sinirlari on public.venthub_returns;
 -- AFTER INSERT (güvenlik okuması): RLS WITH CHECK satır yazılırken, AFTER tetikten ÖNCE çalışır; böylece DEFINER sayım yalnız çağıranın KENDİ kabul edilmiş satırı için koşar
 -- (BEFORE olsaydı başkasının user_id/order_item_id'siyle tavan ve kalem kullanımı sorgulanıp hata metninden okunabilirdi).
 create trigger iade_talep_sinirlari
-  after insert on public.venthub_returns
+  after insert or update of status on public.venthub_returns
   for each row execute function public.iade_talep_sinirlari();
 
 -- ─── 5) Kolon yetkileri: iade_no istemciden yazılamaz (SELECT kalır); yeni kolonlar okunur/yazılır ───
 revoke insert, update on table public.venthub_returns from authenticated;
 grant insert (id, user_id, order_id, status, reason, description, refund_amount, admin_notes, requested_at, approved_at, processed_at, completed_at, created_at, updated_at, tenant_id, order_item_id, quantity)
   on table public.venthub_returns to authenticated;
--- UPDATE listesinde order_item_id ve quantity YOK (güvenlik okuması): sınır tetiği yalnız INSERT'te koşar; yönetici bu iki kolonu sonradan değiştirip
--- kalem sınırını aşamasın ya da başka kiracının kalemini işaretleyemesin. Kalem/miktar yalnız açılışta yazılır.
-grant update (id, user_id, order_id, status, reason, description, refund_amount, admin_notes, requested_at, approved_at, processed_at, completed_at, created_at, updated_at, tenant_id)
+-- UPDATE listesinde order_item_id ve quantity YOK (güvenlik okuması): yönetici bu iki kolonu sonradan değiştirip kalem sınırını aşamasın ya da başka kiracının
+-- kalemini işaretleyemesin. Kalem/miktar yalnız açılışta yazılır; sınır tetiği UPDATE OF status'ta yalnız yeniden açmayı (rejected/cancelled → sayılan) denetler.
+-- Kimlik kolonları (id, user_id, order_id, tenant_id, created_at, requested_at) da UPDATE listesinde YOK: yönetici satırı başka kullanıcıya/siparişe/kiracıya taşıyıp
+-- sınırları atlayamaz (eski panel yalnız status, *_at, admin_notes yazar: ReturnsTableBody.tsx).
+grant update (status, reason, description, refund_amount, admin_notes, approved_at, processed_at, completed_at, updated_at)
   on table public.venthub_returns to authenticated;
 grant select (order_item_id, quantity) on table public.venthub_returns to authenticated;
 
