@@ -30,6 +30,7 @@ export const ICE_AKTAR_MAKS_HAM_SATIR = 100_000
 
 const ZIP_BITIS_IMZASI = 0x06054b50
 const ZIP_MERKEZ_IMZASI = 0x02014b50
+const ZIP_64_KONUMLAYICI_IMZASI = 0x07064b50
 const ZIP_BITIS_ARAMA_BAYT = 22 + 0xffff
 
 /**
@@ -48,23 +49,28 @@ export async function acilmisBoyutAsiliyor(dosya: Blob): Promise<boolean> {
       }
     }
     if (bitis === -1) return false
+    // Bitiş kaydı bulunduktan sonra her tutarsızlık reddedilir (kapalı kapı): paketin okuduğu dizinle burada okunan dizin ayrışmasın.
+    if (bitis >= 20 && kuyruk.getUint32(bitis - 20, true) === ZIP_64_KONUMLAYICI_IMZASI) return true
+    const girdiSayisi = kuyruk.getUint16(bitis + 10, true)
     const cdBoyu = kuyruk.getUint32(bitis + 12, true)
     const cdYeri = kuyruk.getUint32(bitis + 16, true)
-    if (cdBoyu === 0xffffffff || cdYeri === 0xffffffff || kuyruk.getUint16(bitis + 10, true) === 0xffff) return true
-    if (cdYeri + cdBoyu > dosya.size) return false
+    if (cdBoyu === 0xffffffff || cdYeri === 0xffffffff || girdiSayisi === 0xffff) return true
+    if (kuyruk.getUint16(bitis + 8, true) !== girdiSayisi) return true
+    if (cdYeri + cdBoyu > dosya.size) return true
     const cd = new DataView(await dosya.slice(cdYeri, cdYeri + cdBoyu).arrayBuffer())
     let toplam = 0
     let yer = 0
-    while (yer + 46 <= cd.byteLength && cd.getUint32(yer, true) === ZIP_MERKEZ_IMZASI) {
+    for (let i = 0; i < girdiSayisi; i += 1) {
+      if (yer + 46 > cd.byteLength || cd.getUint32(yer, true) !== ZIP_MERKEZ_IMZASI) return true
       const boyut = cd.getUint32(yer + 24, true)
       if (boyut === 0xffffffff) return true
       toplam += boyut
       if (toplam > ICE_AKTAR_MAKS_ACILMIS_BAYT) return true
       yer += 46 + cd.getUint16(yer + 28, true) + cd.getUint16(yer + 30, true) + cd.getUint16(yer + 32, true)
     }
-    return false
+    return yer > cd.byteLength
   } catch {
-    return false
+    return true
   }
 }
 

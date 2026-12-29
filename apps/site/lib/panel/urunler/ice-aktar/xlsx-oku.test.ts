@@ -123,6 +123,33 @@ describe('xlsx açılmış boyut tavanı (paketten önce, merkez dizindeki bildi
     expect(oku).not.toHaveBeenCalled()
   })
 
+  it('bitiş kaydı bulunduktan sonra tutarsız dizin reddedilir: girdi sayısı kayıttan fazla, bozuk girdi imzası, zip64 konumlayıcı', async () => {
+    const oku = vi.fn(okuyucu([['a']]))
+    const temel = new Uint8Array(await zipBildirimi([{ boyut: 1 }]).arrayBuffer())
+    const bitisYeri = temel.length - 22
+    const degistir = (bicim: (v: DataView, bayt: Uint8Array) => Uint8Array | void): Blob & { readonly name: string } => {
+      const kopya = new Uint8Array(temel)
+      const sonuc = bicim(new DataView(kopya.buffer), kopya)
+      return Object.assign(new Blob([Uint8Array.from(sonuc ?? kopya)]), { name: 'a.xlsx' })
+    }
+    const fazlaGirdi = degistir((v) => {
+      v.setUint16(bitisYeri + 8, 2, true)
+      v.setUint16(bitisYeri + 10, 2, true)
+    })
+    const bozukImza = degistir((v) => v.setUint32(0, 0x12345678, true))
+    const zip64Konumlayici = degistir((_v, bayt) => {
+      const yeni = new Uint8Array(bayt.length + 20)
+      yeni.set(bayt.subarray(0, bitisYeri), 0)
+      new DataView(yeni.buffer).setUint32(bitisYeri, 0x07064b50, true)
+      yeni.set(bayt.subarray(bitisYeri), bitisYeri + 20)
+      return yeni
+    })
+    for (const dosyaBlob of [fazlaGirdi, bozukImza, zip64Konumlayici]) {
+      expect(await xlsxOku(dosyaBlob, oku)).toEqual({ ok: false, sebep: 'okunamadi' })
+    }
+    expect(oku).not.toHaveBeenCalled()
+  })
+
   it('tavanın altındaki bildirim okuyucuya geçer; zip olmayan bayt da okuyucuya bırakılır (okunamadi kararı paketindir)', async () => {
     const oku = vi.fn(okuyucu([['model_kodu'], ['A-1']]))
     expect((await xlsxOku(zipBildirimi([{ boyut: ICE_AKTAR_MAKS_ACILMIS_BAYT - 1 }]), oku)).ok).toBe(true)

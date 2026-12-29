@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { csvAyristir } from './csv-ayristir'
 import { hataCsv, hataDosyaAdi, sablonCsv, sablonDosyaAdi } from './csv-uret'
+import { parcaliFormulKoru, parcaliKorumayiGeriAl } from './formul-koruma'
 import { onizlemeHesapla } from './onizleme'
 import { hataKaydiYap } from './rapor'
 import { enMetin, trMetin } from './test-destek'
@@ -113,6 +114,13 @@ describe('hata dosyası CSV (IA-10, F2, F6) ve tek hata biçimi', () => {
     const a = satirlariAyristir(yeniden)
     if (!a.ok) throw new Error('ret')
     expect(a.satirlar.map((s) => [s.deger.model_adi, s.deger.seri])).toEqual([['x,=HYPERLINK("u")', 'p\t+cmd'], ['a, -1 ,@b', 'düz, metin']])
+  })
+
+  it('noktalı virgül, satır sonu ve tırnak sonrası formül başlangıcı da korunur; geri alınınca özgün metin döner', () => {
+    const metin = 'a;=1\r\nb;"=2'
+    const korunmus = parcaliFormulKoru(metin)
+    expect(korunmus).toBe('a;\'=1\r\nb;\'"=2')
+    expect(parcaliKorumayiGeriAl(korunmus)).toBe(metin)
   })
 
   it('virgül ya da sekme içermeyen hücrede ek önek ya da tırnak oluşmaz', () => {
