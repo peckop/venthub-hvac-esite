@@ -489,8 +489,9 @@
   color: hsl(var(--accent-air-green));
 }
 
+/* GEÇİCİ: proto hsl(var(--durum-kirmizi)); bu değişken yalnız [data-kalip] kapsamında tanımlı, hesap ekranında boştur (ölçüldü: 25 gün ve Doldu kırmızı çıkmadı). Köke tanımlı en yakın jeton --durum-ret (kırmızı); Tasarım karar verecek. */
 [data-isv-gun][data-garanti-kalan='az'] {
-  color: hsl(var(--durum-kirmizi));
+  color: var(--durum-ret);
 }
 
 /* Seçili talep paneli (prototip `.pt-kutu.pt-detay-panel`): 340 px, dolgu 6/7, ara 6. Panel kendi sütununa sığar (kutu boyutu border-box); prototipin
@@ -687,6 +688,16 @@
 
   [data-isv-tablo] col:not([data-isv-dar]) {
     width: 25%;
+  }
+
+  /* Garanti tablosu altı sütun: 57 px'e sıkışıp bindirmesin diye kendi kaydırma kutusunda, doğal yerleşimle çizilir (sayfa taşmaz). */
+  [data-isv-kaydir] {
+    overflow-x: auto;
+  }
+
+  [data-isv-kaydir] > [data-isv-tablo] {
+    table-layout: auto;
+    min-width: 600px;
   }
 }
 
