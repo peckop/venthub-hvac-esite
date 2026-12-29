@@ -12,13 +12,23 @@ import type { YazmaHatasi } from './yazma-tipleri'
 export interface YeniSeriGirdisi {
   ad_tr: string
   kategori_id: string
-  marka_id: string
+  /** Mevcut marka. Yeni marka açılıyorsa `null`: `katalog_seri_ekle` ikisini birlikte kabul etmez (22023). */
+  marka_id: string | null
+  /** Yeni marka adı (aynı adlı marka varsa RPC onu kullanır, `markaIslem: 'var'`); mevcut marka seçiliyse `null`. */
+  marka_ad: string | null
+  /** Seri tanıtımı (`aciklama_tr`, en çok 4000 karakter); boşsa `null`. */
+  aciklama_tr: string | null
 }
+
+/** `katalog_seri_ekle` dönüşündeki `marka_islem`: seçili marka kullanıldı, aynı adlı marka vardı (kullanıldı) ya da yeni marka (taslak) açıldı. */
+export type MarkaIslemi = 'secili' | 'var' | 'ekle'
 
 /** `islem`: `ekle` = yeni taslak seri açıldı; `var` = aynı marka ve ad zaten var, MEVCUT seri döndü ve gönderilen ek bilgi YAZILMADI (Katalog davranışı 1). */
 export type SeriIslemi = 'ekle' | 'var'
 
-export type SeriYazmaSonucu = { ok: true; islem: SeriIslemi; id: string; kod: string; ad: string; kategoriId: string; durum: string; guncelleme: string } | { ok: false; hata: YazmaHatasi }
+export type SeriYazmaSonucu =
+  | { ok: true; islem: SeriIslemi; id: string; kod: string; ad: string; kategoriId: string; durum: string; guncelleme: string; markaId: string | null; markaIslem: MarkaIslemi | null }
+  | { ok: false; hata: YazmaHatasi }
 
 /** Eylemin istemciye verdiği imza (`govde.tsx` sunucu eylemini prop olarak verir; testte sahtesi verilir). */
 export type SeriEkleEylemi = (girdi: unknown) => Promise<SeriYazmaSonucu>

@@ -26,7 +26,7 @@ describe('katalog_seri_ekle çağrısı: kiracı yalnız parametreden, beyaz lis
   it('RPC argümanları tam bunlardır: oturum kiracısı, marka, tür (kategori), ad; açıklama, kapak, ad_en, seri_kodu, üst aile GİTMEZ', async () => {
     const k = istemci(donus('ekle'))
     const s = await seriyiEkle(k.supabase, KIRACI, GIRDI)
-    expect(s).toEqual({ ok: true, islem: 'ekle', id: SERI, kod: 'yeni-seri', ad: 'Yeni Seri', kategoriId: TUR, durum: 'taslak', guncelleme: DAMGA })
+    expect(s).toEqual({ ok: true, islem: 'ekle', id: SERI, kod: 'yeni-seri', ad: 'Yeni Seri', kategoriId: TUR, durum: 'taslak', guncelleme: DAMGA, markaId: null, markaIslem: null })
     expect(k.cagrilar).toEqual([{ ad: 'katalog_seri_ekle', arg: { p_tenant_id: KIRACI, p_marka_id: MARKA, p_kategori_id: TUR, p_ad_tr: 'Yeni Seri' } }])
   })
 
@@ -43,7 +43,7 @@ describe('katalog_seri_ekle çağrısı: kiracı yalnız parametreden, beyaz lis
     expect(k.cagrilar).toHaveLength(0)
   })
 
-  for (const alan of ['tenant_id', 'p_tenant_id', 'kiraci_id', 'ad_en', 'seri_kodu', 'ust_aile_id', 'aciklama', 'kapak', 'marka_ad', 'durum', 'kaynak', 'slug_tr', 'kod', 'id']) {
+  for (const alan of ['tenant_id', 'p_tenant_id', 'kiraci_id', 'ad_en', 'seri_kodu', 'ust_aile_id', 'aciklama', 'aciklama_en', 'kapak', 'kapak_gorsel_yol', 'durum', 'kaynak', 'slug_tr', 'kod', 'id']) {
     it(`gövdede ${alan} KABUL EDİLMEZ: RPC çağrılmaz, kod hatası döner (kiracı istemciden gelmez)`, async () => {
       const k = istemci(donus('ekle'))
       const deger = alan === 'p_tenant_id' || alan === 'tenant_id' || alan === 'kiraci_id' ? DIGER_KIRACI : 'x'
@@ -77,10 +77,71 @@ describe('girdi doğrulama: alan adları istemcinin kendi dilinde (seri_ad, tur,
   })
 })
 
+describe('yeni marka ve seri açıklaması (URN-409 eki, Katalog 20261229170000)', () => {
+  it('yeni marka: p_marka_ad gider, p_marka_id HİÇ gitmez (ikisi birlikte verilemez, 22023)', async () => {
+    const k = istemci(donus('ekle', { marka_id: MARKA, marka_islem: 'ekle' }))
+    const s = await seriyiEkle(k.supabase, KIRACI, { ad_tr: 'Yeni Seri', kategori_id: TUR, marka_id: null, marka_ad: '  Yeni   Marka ' })
+    expect(k.cagrilar).toHaveLength(1)
+    const arg = k.cagrilar[0]?.arg ?? {}
+    expect(arg).toEqual({ p_tenant_id: KIRACI, p_kategori_id: TUR, p_ad_tr: 'Yeni Seri', p_marka_ad: 'Yeni   Marka' })
+    expect(Object.hasOwn(arg, 'p_marka_id')).toBe(false)
+    expect(s).toMatchObject({ ok: true, islem: 'ekle', markaId: MARKA, markaIslem: 'ekle' })
+  })
+
+  it('marka_id ile marka_ad birlikte gelirse RPC çağrılmaz: marka gecersiz', async () => {
+    const k = istemci(donus('ekle'))
+    expect(await seriyiEkle(k.supabase, KIRACI, { ...GIRDI, marka_ad: 'Başka' })).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { marka: 'gecersiz' } } })
+    expect(k.cagrilar).toHaveLength(0)
+  })
+
+  it('marka_id da marka_ad da yoksa (boş ya da null) marka zorunlu; RPC çağrılmaz', async () => {
+    const k = istemci(donus('ekle'))
+    for (const g of [{ ad_tr: 'x', kategori_id: TUR }, { ad_tr: 'x', kategori_id: TUR, marka_id: null, marka_ad: null }, { ad_tr: 'x', kategori_id: TUR, marka_id: '', marka_ad: '   ' }]) {
+      expect(await seriyiEkle(k.supabase, KIRACI, g)).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { marka: 'zorunlu' } } })
+    }
+    expect(k.cagrilar).toHaveLength(0)
+  })
+
+  it('marka adı 120 karakterde geçer, 121 ve NUL gecersiz (marka_ad alanı)', async () => {
+    const k = istemci(donus('ekle'))
+    expect((await seriyiEkle(k.supabase, KIRACI, { ad_tr: 'x', kategori_id: TUR, marka_ad: 'm'.repeat(120) })).ok).toBe(true)
+    for (const kotu of ['m'.repeat(121), `a${String.fromCharCode(0)}b`]) {
+      expect(await seriyiEkle(k.supabase, KIRACI, { ad_tr: 'x', kategori_id: TUR, marka_ad: kotu })).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { marka_ad: 'gecersiz' } } })
+    }
+  })
+
+  it('seri açıklaması p_aciklama_tr olarak gider (kırpılır); boşsa hiç gitmez; 4000 geçer, 4001 gecersiz (seri_aciklama)', async () => {
+    const k = istemci(donus('ekle'))
+    await seriyiEkle(k.supabase, KIRACI, { ...GIRDI, aciklama_tr: '  Sessiz seri.  ' })
+    expect(k.cagrilar[0]?.arg).toEqual({ p_tenant_id: KIRACI, p_marka_id: MARKA, p_kategori_id: TUR, p_ad_tr: 'Yeni Seri', p_aciklama_tr: 'Sessiz seri.' })
+    await seriyiEkle(k.supabase, KIRACI, { ...GIRDI, aciklama_tr: '   ' })
+    expect(Object.hasOwn(k.cagrilar[1]?.arg ?? {}, 'p_aciklama_tr')).toBe(false)
+    expect((await seriyiEkle(k.supabase, KIRACI, { ...GIRDI, aciklama_tr: 'a'.repeat(4000) })).ok).toBe(true)
+    expect(await seriyiEkle(k.supabase, KIRACI, { ...GIRDI, aciklama_tr: 'a'.repeat(4001) })).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { seri_aciklama: 'gecersiz' } } })
+  })
+
+  it('kapak ve İngilizce açıklama RPC\'ye ULAŞMAZ (kapak şimdilik kapalı): bilinmeyen alan kod hatası', async () => {
+    const k = istemci(donus('ekle'))
+    for (const alan of ['kapak_gorsel_yol', 'aciklama_en', 'p_kapak_gorsel_yol']) {
+      expect(await seriyiEkle(k.supabase, KIRACI, { ...GIRDI, [alan]: 'https://medya.venthub.com.tr/x.jpg' })).toEqual({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+    }
+    expect(k.cagrilar).toHaveLength(0)
+  })
+
+  it('marka_islem: secili, var, ekle okunur; yoksa (eski işlev) null; tanınmayan değer null (başarı yine geçerli)', async () => {
+    for (const islem of ['secili', 'var', 'ekle']) {
+      const s = await seriyiEkle(istemci(donus('ekle', { marka_id: MARKA, marka_islem: islem })).supabase, KIRACI, GIRDI)
+      expect(s, islem).toMatchObject({ ok: true, markaIslem: islem, markaId: MARKA })
+    }
+    expect(await seriyiEkle(istemci(donus('ekle')).supabase, KIRACI, GIRDI)).toMatchObject({ ok: true, markaIslem: null, markaId: null })
+    expect(await seriyiEkle(istemci(donus('ekle', { marka_islem: 'garip' })).supabase, KIRACI, GIRDI)).toMatchObject({ ok: true, markaIslem: null })
+  })
+})
+
 describe('islem: ekle ve var (Katalog davranışı 1)', () => {
   it('var: mevcut serinin kimliği, kodu, kategorisi ve durumu döner; çağıran "zaten var" görür', async () => {
     const k = istemci(donus('var', { durum: 'yayinda', kod: 'eski-kod' }))
-    expect(await seriyiEkle(k.supabase, KIRACI, GIRDI)).toEqual({ ok: true, islem: 'var', id: SERI, kod: 'eski-kod', ad: 'Yeni Seri', kategoriId: TUR, durum: 'yayinda', guncelleme: DAMGA })
+    expect(await seriyiEkle(k.supabase, KIRACI, GIRDI)).toEqual({ ok: true, islem: 'var', id: SERI, kod: 'eski-kod', ad: 'Yeni Seri', kategoriId: TUR, durum: 'yayinda', guncelleme: DAMGA, markaId: null, markaIslem: null })
   })
 
   it('bilinmeyen islem, eksik kimlik ya da eksik damga: şekil bozuk = ag (başarı uydurulmaz)', async () => {

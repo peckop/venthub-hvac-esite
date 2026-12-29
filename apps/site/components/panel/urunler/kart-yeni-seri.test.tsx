@@ -33,7 +33,7 @@ const kart = (ek: Partial<UrunKarti> = {}): UrunKarti => ({
   ...ek,
 })
 
-const seriSonucu = (islem: 'ekle' | 'var' = 'ekle'): SeriYazmaSonucu => ({ ok: true, islem, id: YENI_SERI_ID, kod: 'yeni-seri', ad: 'Yeni Seri', kategoriId: TUR, durum: 'taslak', guncelleme: DAMGA })
+const seriSonucu = (islem: 'ekle' | 'var' = 'ekle'): Extract<SeriYazmaSonucu, { ok: true }> => ({ ok: true, islem, id: YENI_SERI_ID, kod: 'yeni-seri', ad: 'Yeni Seri', kategoriId: TUR, durum: 'taslak', guncelleme: DAMGA, markaId: null, markaIslem: null })
 const modelSonucu = (): YazmaSonucu => ({ ok: true, islem: 'ekle', sku: 'FAN-9', guncelleme: DAMGA })
 
 function ciz(k: UrunKarti | null, o: { seriEkle?: Mock<SeriEkleEylemi>; ekle?: Mock<EkleEylemi>; kaydet?: Mock<KaydetEylemi>; secenekler?: YeniSeriSecenekleri | undefined } = {}) {
@@ -83,10 +83,80 @@ describe('"+ Yeni seri" bloğu (URN-409)', () => {
     expect(alan('tur').disabled).toBe(false)
     expect(alan('marka').disabled).toBe(false)
     expect(blok().querySelector('[data-alan="marka"]')?.textContent ?? '').not.toContain('isteğe bağlı')
+    // URN-409 eki: seri tanıtımı artık yazılır; yalnız kapak fotoğrafı kapalı kalır ("Henüz açık değil").
+    expect(blok().querySelector('textarea')?.closest('[data-kume-kapali]')).toBeNull()
+    expect((document.querySelector('[data-alan="seri_aciklama"] textarea') as HTMLTextAreaElement).disabled).toBe(false)
     const kapali = blok().querySelectorAll<HTMLElement>('[data-kume-kapali]')
-    expect(kapali.length).toBeGreaterThan(0)
-    for (const kume of kapali) expect(kume.querySelector('fieldset')?.disabled).toBe(true)
-    expect(blok().querySelector('textarea')?.closest('[data-kume-kapali]')).not.toBeNull()
+    expect(kapali.length).toBe(1)
+    expect(kapali[0]?.querySelector('input[type="file"]')).not.toBeNull()
+    expect(kapali[0]?.querySelector('fieldset')?.disabled).toBe(true)
+  })
+
+  it('"+ Yeni marka": marka adı alanı açılır ve YAZILIR; Kaydet marka_id NULL + marka_ad ve açıklamayı seriEkle\'ye gönderir', async () => {
+    const { seriEkle, ekle } = ciz(null)
+    yeniSeriAc()
+    yaz(screen.getAllByLabelText(/Model adı/)[0] as HTMLElement, 'Fan 9')
+    yaz(screen.getAllByLabelText(/Model kodu/)[0] as HTMLElement, 'FAN-9')
+    yaz(alan('seri_ad'), 'Yeni Seri')
+    sec('tur', TUR, 'Aksiyel Fanlar')
+    expect(document.querySelector('[data-alan="marka_ad"]')).toBeNull()
+    sec('marka', '+', '+ Yeni marka')
+    expect(alan('marka_ad').disabled).toBe(false)
+    yaz(alan('marka_ad'), ' Yeni Marka ')
+    yaz(document.querySelector('[data-alan="seri_aciklama"] textarea') as HTMLElement, 'Sessiz seri.')
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(ekle).toHaveBeenCalledTimes(1))
+    expect(seriEkle).toHaveBeenCalledWith({ ad_tr: 'Yeni Seri', kategori_id: TUR, marka_id: null, marka_ad: 'Yeni Marka', aciklama_tr: 'Sessiz seri.' })
+  })
+
+  it('"+ Yeni marka" seçiliyken marka adı boşsa kırmızı alan hatası, eylem çağrılmaz; mevcut markaya dönünce alan kapanır', () => {
+    const { seriEkle } = ciz(null)
+    yeniSeriAc()
+    yaz(screen.getAllByLabelText(/Model adı/)[0] as HTMLElement, 'Fan 9')
+    yaz(screen.getAllByLabelText(/Model kodu/)[0] as HTMLElement, 'FAN-9')
+    yaz(alan('seri_ad'), 'Yeni Seri')
+    sec('tur', TUR, 'Aksiyel Fanlar')
+    sec('marka', '+', '+ Yeni marka')
+    fireEvent.click(kaydetDugmesi())
+    expect(document.querySelector('[data-alan="marka_ad"]')?.textContent).toContain('Bu alan zorunlu.')
+    expect(seriEkle).not.toHaveBeenCalled()
+    sec('marka', MARKA, 'Vortice')
+    expect(document.querySelector('[data-alan="marka_ad"]')).toBeNull()
+  })
+
+  it('açıklama 4000 karakteri aşarsa alan hatası; eylem çağrılmaz', () => {
+    const { seriEkle } = ciz(null)
+    yeniSeriAc()
+    formuDoldur()
+    yaz(document.querySelector('[data-alan="seri_aciklama"] textarea') as HTMLElement, 'a'.repeat(4001))
+    fireEvent.click(kaydetDugmesi())
+    expect(document.querySelector('[data-alan="seri_aciklama"]')?.textContent).toContain('Değer geçerli değil.')
+    expect(seriEkle).not.toHaveBeenCalled()
+  })
+
+  it('islem=var + marka_islem: seri zaten var bilgisi, açıklama ve kapak YAZILMADI uyarısı ve marka bilgisi görünür', async () => {
+    const seriEkle = vi.fn<SeriEkleEylemi>(async () => ({ ...seriSonucu('var'), markaId: MARKA, markaIslem: 'var' as const }))
+    ciz(null, { seriEkle })
+    yeniSeriAc()
+    formuDoldur()
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(document.querySelector('[data-not="seri-var"]')).not.toBeNull())
+    expect(document.querySelector('[data-not="seri-var"]')?.textContent).toContain('eklenen bilgiler kaydedilmedi')
+    expect(document.querySelector('[data-not="marka-var"]')?.textContent).toContain('marka zaten vardı')
+  })
+
+  it('yeni marka açıldıysa (marka_islem=ekle) ve model eklenemediyse marka bilgisi görünür', async () => {
+    const seriEkle = vi.fn<SeriEkleEylemi>(async () => ({ ...seriSonucu('ekle'), markaId: MARKA, markaIslem: 'ekle' as const }))
+    const ekle = vi.fn<EkleEylemi>(async () => ({ ok: false, hata: { kod: 'ag' } }))
+    ciz(null, { seriEkle, ekle })
+    yeniSeriAc()
+    formuDoldur()
+    sec('marka', '+', '+ Yeni marka')
+    yaz(alan('marka_ad'), 'Yeni Marka')
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(ekle).toHaveBeenCalledTimes(1))
+    expect(document.querySelector('[data-not="marka-var"]')).toBeNull()
+    expect(document.querySelector('[data-not="marka-ekle"]')?.textContent).toContain('taslak')
   })
 
   it('zorunlu alanlar boşken Kaydet: kırmızı alan hatası, hiçbir eylem çağrılmaz', async () => {
@@ -106,7 +176,7 @@ describe('"+ Yeni seri" bloğu (URN-409)', () => {
     formuDoldur()
     fireEvent.click(kaydetDugmesi())
     await waitFor(() => expect(ekle).toHaveBeenCalledTimes(1))
-    expect(seriEkle).toHaveBeenCalledWith({ ad_tr: 'Yeni Seri', kategori_id: TUR, marka_id: MARKA })
+    expect(seriEkle).toHaveBeenCalledWith({ ad_tr: 'Yeni Seri', kategori_id: TUR, marka_id: MARKA, marka_ad: null, aciklama_tr: null })
     expect(ekle.mock.calls[0]?.[0]).toMatchObject({ aile_id: YENI_SERI_ID, sku: 'FAN-9', ad_tr: 'Fan 9' })
     await waitFor(() => expect(yonlendir.replace).toHaveBeenCalled())
   })
@@ -171,6 +241,10 @@ describe('Teslim günü (URN-409)', () => {
     sekme('Satış ve fiyat')
     expect(teslim().value).toBe('14')
     expect(teslim().disabled).toBe(false)
+    // Prototip: "gün" birimi girdinin SOLUNDA.
+    const birim = document.querySelector('#pk-teslim [data-birim-yeri]')
+    expect(birim?.getAttribute('data-birim-yeri')).toBe('sol')
+    expect(birim?.textContent).toBe('gün')
   })
 
   it('değişen teslim yalnız teslim_gun olarak gider; boşaltmak null yazar', async () => {

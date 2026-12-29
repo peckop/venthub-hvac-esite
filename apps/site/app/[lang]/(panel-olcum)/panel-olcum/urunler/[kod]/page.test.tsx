@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { olcumEkleUrun, olcumKaydetUrun } from '@/lib/panel-olcum/urun-karti-eylem'
+import { olcumEkleUrun, olcumKaydetUrun, olcumSeriEkle } from '@/lib/panel-olcum/urun-karti-eylem'
 import PanelOlcumUrunKarti from './page'
 
 /**
@@ -40,6 +40,55 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllEnvs()
+})
+
+/** URN-409 eki: `?yeniseri=1` yalnız ölçüm yolunda "+ Yeni seri" bloğunu AÇILABİLİR yapar (sahte tür ve marka listesi, hiçbir yere yazmayan seri eylemi). */
+describe('yeni ürün: ?yeniseri=1 (yeni seri bloğu ölçümü)', () => {
+  const acBlok = (): HTMLElement => {
+    fireEvent.click(screen.getByLabelText(/^Seri/))
+    fireEvent.click(screen.getByRole('option', { name: '+ Yeni seri' }))
+    return document.querySelector('[data-yeni-seri-blok]') as HTMLElement
+  }
+
+  it('?yeniseri=1: blok açılır, tür ve marka seçenekleri prototip örnekleri (3-4 öğe), alanlar yazılabilir; Marka listesinde "+ Yeni marka" son', async () => {
+    await ac('yeni', { yeniseri: '1' })
+    const blok = acBlok()
+    expect(blok).not.toBeNull()
+    expect(document.querySelector('[data-not="seri-liste-okunamadi"]')).toBeNull()
+    const tur = [...blok.querySelectorAll('[data-alan="tur"] option')].map((o) => o.textContent).filter((t) => t !== '' && !(t ?? '').startsWith('Tür'))
+    expect(tur.length).toBeGreaterThanOrEqual(3)
+    expect(tur.length).toBeLessThanOrEqual(4)
+    const marka = [...blok.querySelectorAll('[data-alan="marka"] option')].map((o) => o.textContent)
+    expect(marka[marka.length - 1]).toBe('+ Yeni marka')
+    expect(marka.length).toBeGreaterThanOrEqual(3)
+    expect((blok.querySelector('[data-alan="seri_ad"] input') as HTMLInputElement).disabled).toBe(false)
+  })
+
+  it('?yeniseri=1: Kaydet seri eylemini çağırır (sonuç ekle) ve HİÇBİR yere yazmaz', async () => {
+    await ac('yeni', { yeniseri: '1' })
+    const blok = acBlok()
+    fireEvent.change(screen.getAllByLabelText(/Model adı/)[0] as HTMLElement, { target: { value: 'Fan 9' } })
+    fireEvent.change(screen.getAllByLabelText(/Model kodu/)[0] as HTMLElement, { target: { value: 'FAN-9' } })
+    fireEvent.change(blok.querySelector('[data-alan="seri_ad"] input') as HTMLElement, { target: { value: 'Deneme Serisi' } })
+    const turSecici = blok.querySelector('[data-alan="tur"] select, [data-alan="tur"] input') as HTMLSelectElement
+    const markaSecici = blok.querySelector('[data-alan="marka"] select, [data-alan="marka"] input') as HTMLSelectElement
+    fireEvent.change(turSecici, { target: { value: turSecici.tagName === 'SELECT' ? (turSecici.options[1]?.value ?? '') : 'Radyal Fanlar' } })
+    fireEvent.change(markaSecici, { target: { value: markaSecici.tagName === 'SELECT' ? (markaSecici.options[1]?.value ?? '') : 'AVenS' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Kaydet' })[0] as HTMLElement)
+    // Seri adımı başarılıdır (sahte `ekle`): blok kapanır ve açılan seri seçili olur; ardından model adımı da ölçüm yolunda hiçbir şey yazmaz (sabit "kayıt yapılamadı").
+    await waitFor(() => expect(document.querySelector('[data-yeni-seri-blok]')).toBeNull())
+    expect((screen.getByLabelText(/^Seri/) as HTMLInputElement).value).toBe('Deneme Serisi')
+  })
+
+  it('?yeniseri yokken ya da 1 değilken blok eski KAPALI görünümdedir (tür ve marka listesi yok, Kaydet pasif)', async () => {
+    for (const sorgu of [{}, { yeniseri: '0' }, { yeniseri: 'true' }]) {
+      await ac('yeni', sorgu)
+      const blok = acBlok()
+      expect(blok.querySelector('[data-alan="seri_ad"]'), JSON.stringify(sorgu)).toBeNull()
+      expect((screen.getAllByRole('button', { name: 'Kaydet' })[0] as HTMLButtonElement).disabled, JSON.stringify(sorgu)).toBe(true)
+      cleanup()
+    }
+  })
 })
 
 describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
@@ -219,6 +268,19 @@ describe('yazma eylemleri: ölçüm yolunda hiçbir şey yazılmaz', () => {
     vi.stubEnv('NODE_ENV', 'development')
     durum.host = 'yeni.venthub.com.tr'
     await expect(olcumKaydetUrun()).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('olcumSeriEkle (URN-409): kilitler açıkken sahte `ekle` döner ve hiçbir yere yazmaz; marka adı verilirse marka_islem ekle, verilmezse secili; üretimde 404', async () => {
+    const mevcut = await olcumSeriEkle({ ad_tr: ' Deneme Serisi ', kategori_id: 'k', marka_id: 'm', marka_ad: null, aciklama_tr: null })
+    expect(mevcut).toMatchObject({ ok: true, islem: 'ekle', ad: 'Deneme Serisi', markaIslem: 'secili' })
+    const yeniMarka = await olcumSeriEkle({ ad_tr: 'Deneme', kategori_id: 'k', marka_id: null, marka_ad: 'Yeni Marka', aciklama_tr: 'x' })
+    expect(yeniMarka).toMatchObject({ ok: true, islem: 'ekle', markaIslem: 'ekle' })
+    expect(await olcumSeriEkle('bozuk')).toMatchObject({ ok: true, islem: 'ekle', ad: 'Yeni seri' })
+    vi.stubEnv('NODE_ENV', 'production')
+    await expect(olcumSeriEkle({ ad_tr: 'x' })).rejects.toThrow('NEXT_NOT_FOUND')
+    vi.stubEnv('NODE_ENV', 'development')
+    durum.host = 'yeni.venthub.com.tr'
+    await expect(olcumSeriEkle({ ad_tr: 'x' })).rejects.toThrow('NEXT_NOT_FOUND')
   })
 })
 

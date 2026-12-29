@@ -11,7 +11,8 @@ import { type AlanHatasi, SINIRLAR, type YazmaHatasi } from './yazma-tipleri'
  * GÜVENLİK (`yazma.ts` ile aynı kalıp):
  *  - Kiracı kimliği parametredir ve çağıran onu YALNIZ oturum belirtecinden (`kiraciKimligiOku`) alır; gövdede kiracı alanı KABUL EDİLMEZ (`strictObject`: kod hatası).
  *    `kiraciId` null ise RPC çağrılmaz, `yetkisiz` döner.
- *  - İstemcinin gönderebildiği tek şey ad, tür (kategori kimliği) ve marka kimliğidir; açıklama, kapak, İngilizce ad, seri kodu, üst aile ve yeni marka RPC'ye ULAŞMAZ (şimdilik "Henüz açık değil").
+ *  - İstemcinin gönderebildikleri: ad, tür (kategori kimliği), marka kimliği YA DA yeni marka adı (tam biri), seri açıklaması (TR). Kapak, İngilizce ad ve açıklama, seri kodu ve üst aile RPC'ye ULAŞMAZ
+ *    (kapak şimdilik "Henüz açık değil"; bilinmeyen alan kod hatasıdır). Yeni marka için `p_marka_id` hiç gönderilmez (Katalog 20261229170000: ikisi birlikte 22023).
  *  - Hata ayrıntısı (RPC mesajı) log'a ve istemciye YAZILMAZ; yalnız `YazmaHatasi.kod` ve alan adı döner.
  *  - İşlev yalnız TASLAK seri açar (durum sabit, RPC'de); aynı marka ve ad varsa yenisi AÇILMAZ, mevcut seri döner (`islem: 'var'`).
  */
@@ -19,14 +20,46 @@ import { type AlanHatasi, SINIRLAR, type YazmaHatasi } from './yazma-tipleri'
 const NUL = String.fromCharCode(0)
 const hata = (h: YazmaHatasi): SeriYazmaSonucu => ({ ok: false, hata: h })
 
+/** Yeni marka adı en çok 120, seri açıklaması en çok 4000 karakter (`katalog_seri_ekle` ile aynı sınırlar; RPC aşımı 22023 ile reddeder, burada ön denetim). */
+const MARKA_AD_EN_COK = 120
+const ACIKLAMA_EN_COK = 4000
+
+/**
+ * Marka: ya mevcut `marka_id` ya da yeni `marka_ad` (tam biri; ikisi birlikte RPC'de 22023). Boş metin "yok" sayılır (`bosuAyikla`).
+ * Kapak görseli ve İngilizce açıklama bu şemada YOKTUR: kapak şimdilik kapalıdır (bilinmeyen alan = kod hatası).
+ */
 const girdiSemasi = z.strictObject({
   ad_tr: z.string().trim().min(1).max(SINIRLAR.ad).refine((s) => !s.includes(NUL)),
   kategori_id: z.guid(),
-  marka_id: z.guid(),
+  marka_id: z.guid().nullish(),
+  marka_ad: z.string().trim().min(1).max(MARKA_AD_EN_COK).refine((s) => !s.includes(NUL)).nullish(),
+  aciklama_tr: z.string().trim().max(ACIKLAMA_EN_COK).refine((s) => !s.includes(NUL)).nullish(),
 })
 
-/** İstemciye giden alan adları (formun kendi dili): ad_tr → seri_ad, kategori_id → tur, marka_id → marka. */
-const ALAN_ADI: Readonly<Record<string, string>> = { ad_tr: 'seri_ad', kategori_id: 'tur', marka_id: 'marka' }
+/** İstemciye giden alan adları (formun kendi dili): ad_tr → seri_ad, kategori_id → tur, marka_id → marka, marka_ad → marka_ad, aciklama_tr → seri_aciklama. */
+const ALAN_ADI: Readonly<Record<string, string>> = { ad_tr: 'seri_ad', kategori_id: 'tur', marka_id: 'marka', marka_ad: 'marka_ad', aciklama_tr: 'seri_aciklama' }
+
+const bosMu = (x: unknown): boolean => x === undefined || x === null || (typeof x === 'string' && x.trim() === '')
+
+/** Yalnız boşluktan oluşan marka ve açıklama alanları "verilmedi" sayılır (`null`); kalan alanlara dokunulmaz. */
+function bosuAyikla(ham: Record<string, unknown>): Record<string, unknown> {
+  const kopya: Record<string, unknown> = { ...ham }
+  for (const alan of ['marka_id', 'marka_ad', 'aciklama_tr']) if (alan in kopya && bosMu(kopya[alan])) kopya[alan] = null
+  return kopya
+}
+
+/**
+ * `katalog_seri_ekle` argümanları (Katalog 20261229170000). Üretilmiş `database.types.ts` henüz eski imzayı taşıyor (p_marka_id zorunlu, yeni parametreler yok; tip PR'ı Katalog'ta):
+ * çağrı bu yerel imzayla yapılır. Yeni marka için `p_marka_id` HİÇ gönderilmez (RPC ikisini birlikte kabul etmez). Üretilmiş tip güncellenince bu arayüz silinir.
+ */
+interface SeriRpcArgumanlari {
+  p_tenant_id: string
+  p_kategori_id: string
+  p_ad_tr: string
+  p_marka_id?: string
+  p_marka_ad?: string
+  p_aciklama_tr?: string
+}
 
 const nesneMi = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 const metinMi = (x: unknown): x is string => typeof x === 'string'
@@ -67,35 +100,53 @@ function sonucuCoz(veri: unknown): SeriYazmaSonucu {
   const { id, kod, ad_tr: ad, kategori_id: kategoriId, durum, updated_at: guncelleme, islem } = veri
   if (!metinMi(id) || id === '' || !metinMi(kod) || !metinMi(ad) || !metinMi(kategoriId) || kategoriId === '' || !metinMi(durum) || !metinMi(guncelleme) || guncelleme === '') return hata({ kod: 'ag' })
   if (islem !== 'ekle' && islem !== 'var') return hata({ kod: 'ag' })
-  return { ok: true, islem, id, kod, ad, kategoriId, durum, guncelleme }
+  // `marka_id` ve `marka_islem` yeni işlevden gelir; eksik ya da tanınmayan değer başarıyı bozmaz (seri açıldı), yalnız marka bilgisi `null` olur.
+  const markaIslem = veri.marka_islem === 'secili' || veri.marka_islem === 'var' || veri.marka_islem === 'ekle' ? veri.marka_islem : null
+  const markaId = metinMi(veri.marka_id) && veri.marka_id !== '' ? veri.marka_id : null
+  return { ok: true, islem, id, kod, ad, kategoriId, durum, guncelleme, markaId, markaIslem }
 }
 
 /** Yeni seri açar (taslak). `hamGirdi` istemciden gelir ve güvenilmezdir; doğrulanır, kiracı yalnız `kiraciId` parametresidir. */
 export async function seriyiEkle(supabase: SupabaseClient<Database>, kiraciId: string | null, hamGirdi: unknown): Promise<SeriYazmaSonucu> {
   if (kiraciId === null) return hata({ kod: 'yetkisiz' })
   if (!nesneMi(hamGirdi)) return hata({ kod: 'kayit-yapilamadi' })
-  const ayrisim = girdiSemasi.safeParse(hamGirdi)
+  const ham = bosuAyikla(hamGirdi)
+  const ayrisim = girdiSemasi.safeParse(ham)
+  // Bilinmeyen alan (kiracı, kapak, İngilizce açıklama ...) KOD HATASIDIR: alan hatası gibi gösterilmez.
+  if (!ayrisim.success && ayrisim.error.issues.some((s) => s.code === 'unrecognized_keys')) return hata({ kod: 'kayit-yapilamadi' })
+  const alanlar: Record<string, AlanHatasi> = {}
   if (!ayrisim.success) {
-    // Bilinmeyen alan (kiracı, açıklama, kapak ...) KOD HATASIDIR: alan hatası gibi gösterilmez.
-    if (ayrisim.error.issues.some((s) => s.code === 'unrecognized_keys')) return hata({ kod: 'kayit-yapilamadi' })
-    const alanlar: Record<string, AlanHatasi> = {}
     for (const sorun of ayrisim.error.issues) {
       const ilk = sorun.path[0]
       const ad = typeof ilk === 'string' ? ALAN_ADI[ilk] : undefined
       if (ad === undefined) return hata({ kod: 'kayit-yapilamadi' })
-      const deger = hamGirdi[String(ilk)]
-      const eksik = deger === undefined || deger === null || (typeof deger === 'string' && deger.trim() === '')
-      alanlar[ad] = alanlar[ad] ?? (eksik ? 'zorunlu' : 'gecersiz')
+      alanlar[ad] = alanlar[ad] ?? (bosMu(ham[String(ilk)]) ? 'zorunlu' : 'gecersiz')
     }
-    return hata({ kod: 'dogrulama', alanlar })
   }
+  // Marka: tam biri. İkisi birlikte RPC'de 22023, ikisi de yoksa 22004: ikisi de istek atılmadan alan hatası olur.
+  if (!bosMu(ham.marka_id) && !bosMu(ham.marka_ad)) alanlar.marka = 'gecersiz'
+  else if (bosMu(ham.marka_id) && bosMu(ham.marka_ad)) alanlar.marka = alanlar.marka ?? 'zorunlu'
+  if (!ayrisim.success || Object.keys(alanlar).length > 0) return hata({ kod: 'dogrulama', alanlar })
   const girdi = ayrisim.data
-  let yanit: { data: unknown; error: { code?: string } | null }
+  const args: SeriRpcArgumanlari = {
+    p_tenant_id: kiraciId,
+    p_kategori_id: girdi.kategori_id,
+    p_ad_tr: girdi.ad_tr,
+    ...(girdi.marka_id ? { p_marka_id: girdi.marka_id } : {}),
+    ...(girdi.marka_ad ? { p_marka_ad: girdi.marka_ad } : {}),
+    ...(girdi.aciklama_tr ? { p_aciklama_tr: girdi.aciklama_tr } : {}),
+  }
+  // Üretilmiş tip eski imzayı bildiği için çağrı tipli yoldan geçemez (bkz. `SeriRpcArgumanlari`); yanıt şekli çalışma zamanında doğrulanır.
+  const rpc: unknown = Reflect.get(supabase, 'rpc')
+  if (typeof rpc !== 'function') return hata({ kod: 'kayit-yapilamadi' })
+  let yanit: unknown
   try {
-    yanit = await supabase.rpc('katalog_seri_ekle', { p_tenant_id: kiraciId, p_marka_id: girdi.marka_id, p_kategori_id: girdi.kategori_id, p_ad_tr: girdi.ad_tr })
+    yanit = await Reflect.apply(rpc, supabase, ['katalog_seri_ekle', args])
   } catch {
     return hata({ kod: 'ag' })
   }
-  if (yanit.error !== null) return hata(seriHatasiniEsle(yanit.error.code))
-  return sonucuCoz(yanit.data)
+  if (!nesneMi(yanit)) return hata({ kod: 'ag' })
+  const { error, data } = yanit
+  if (error !== null && error !== undefined) return hata(seriHatasiniEsle(nesneMi(error) && typeof error.code === 'string' ? error.code : undefined))
+  return sonucuCoz(data)
 }

@@ -394,21 +394,48 @@ export function AltKutular({ iliski, metin, dil, kartTaban }: Ortak & { iliski: 
  */
 /**
  * URN-409: Yeni seri adı, Tür ve Marka ARTIK yazılır (`katalog_seri_ekle`); `bag` verilmezse (önizleme) eski kapalı görünüm kalır. Marka etiketi `markaZorunlu` ise zorunlu (yıldızlı),
- * değilse "isteğe bağlı" yazar (OPS-988: tek değişken `MARKA_ZORUNLU`). Seri tanıtımı, kapak ve "+ Yeni marka" ayrıntıları hâlâ KAPALIDIR ("Henüz açık değil").
+ * değilse "isteğe bağlı" yazar (OPS-988: tek değişken `MARKA_ZORUNLU`). "+ Yeni marka" adı ve Seri tanıtımı da yazılır (Katalog 20261229170000); yalnız kapak fotoğrafı (yükleme yok)
+ * ve "Kataloğa eklenmesini iste" düğmesi KAPALIDIR ("Henüz açık değil").
  */
 export interface YeniSeriBagi {
   dil: Dil
   ad: string
   tur: string
   marka: string
+  yeniMarkaAd: string
+  aciklama: string
   onAd: (v: string) => void
   onTur: (v: string) => void
   onMarka: (v: string) => void
+  onYeniMarkaAd: (v: string) => void
+  onAciklama: (v: string) => void
   secenekler: YeniSeriSecenekleri | undefined
   /** Çözülmüş hata metinleri (`false` = hata yok). */
-  hata: { ad: string | false; tur: string | false; marka: string | false }
+  hata: { ad: string | false; tur: string | false; marka: string | false; markaAd: string | false; aciklama: string | false }
   markaZorunlu: boolean
   kilit: boolean
+}
+
+/** "Kataloğa eklenmesini iste" satırı: not + devre dışı düğme (talep yolu yok, şablonda da devre dışı). */
+function TalepSatiri({ metin, HAD }: { metin: UrunKartiMetni; HAD: string }) {
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-12)' }}>
+      <span style={{ flex: '1 1 var(--kolon-kutu)', minWidth: 0, fontSize: 'var(--size-caption)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{M(metin, 'pk.talep-not')}</span>
+      <Button tur="sade" disabled aria-disabled="true" title={HAD}>
+        {M(metin, 'pk.talep')}
+      </Button>
+    </div>
+  )
+}
+
+/** Önizleme (bağlantısız) görünümü: marka adı kutusu kapalı kümenin içindedir. */
+function MarkaAdiKutusu({ metin, HAD }: { metin: UrunKartiMetni; HAD: string }) {
+  return (
+    <>
+      <TextField etiket={M(metin, 'pk.marka-ad')} zorunlu />
+      <TalepSatiri metin={metin} HAD={HAD} />
+    </>
+  )
 }
 
 export function YeniSeriBlogu({ metin, yeniMarka = false, onYeniMarka, bag }: { metin: UrunKartiMetni; yeniMarka?: boolean; onYeniMarka?: (acik: boolean) => void; bag?: YeniSeriBagi }) {
@@ -473,23 +500,33 @@ export function YeniSeriBlogu({ metin, yeniMarka = false, onYeniMarka, bag }: { 
           hata={bag?.hata.marka ?? false}
         />
       </div>
-      <KapaliKume metin={metin}>
+      {bag === undefined ? (
+        <KapaliKume metin={metin}>
+          <div style={kume}>
+            {yeniMarka ? <MarkaAdiKutusu metin={metin} HAD={HAD} /> : null}
+            <TextField etiket={M(metin, 'pk.seri-ac')} ek={istege} cokSatir aciklama={M(metin, 'pk.seri-ac-not')} />
+            <FileField baslik={M(metin, 'pk.kapak')} ek={istege} dugme={M(metin, 'pu.ek-foto-dugme')} />
+          </div>
+        </KapaliKume>
+      ) : (
         <div style={kume}>
           {yeniMarka ? (
             <>
-              <TextField etiket={M(metin, 'pk.marka-ad')} zorunlu />
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-12)' }}>
-                <span style={{ flex: '1 1 var(--kolon-kutu)', minWidth: 0, fontSize: 'var(--size-caption)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{M(metin, 'pk.talep-not')}</span>
-                <Button tur="sade" disabled aria-disabled="true" title={HAD}>
-                  {M(metin, 'pk.talep')}
-                </Button>
+              <div data-alan="marka_ad" data-yazilabilir="true" style={{ minWidth: 0 }}>
+                <TextField etiket={M(metin, 'pk.marka-ad')} zorunlu deger={bag.yeniMarkaAd} onDeger={bag.onYeniMarkaAd} disabled={bag.kilit} hata={bag.hata.markaAd} />
               </div>
+              <TalepSatiri metin={metin} HAD={HAD} />
             </>
           ) : null}
-          <TextField etiket={M(metin, 'pk.seri-ac')} ek={istege} cokSatir aciklama={M(metin, 'pk.seri-ac-not')} />
-          <FileField baslik={M(metin, 'pk.kapak')} ek={istege} dugme={M(metin, 'pu.ek-foto-dugme')} />
+          <div data-alan="seri_aciklama" data-yazilabilir="true" style={{ minWidth: 0 }}>
+            <TextField etiket={M(metin, 'pk.seri-ac')} ek={istege} cokSatir aciklama={M(metin, 'pk.seri-ac-not')} deger={bag.aciklama} onDeger={bag.onAciklama} disabled={bag.kilit} hata={bag.hata.aciklama} />
+          </div>
+          {/* Kapak fotoğrafı: dosya yükleme yolu yok (medya adresi üretimi ayrı karar), KAPALI kalır. */}
+          <KapaliKume metin={metin}>
+            <FileField baslik={M(metin, 'pk.kapak')} ek={istege} dugme={M(metin, 'pu.ek-foto-dugme')} />
+          </KapaliKume>
         </div>
-      </KapaliKume>
+      )}
     </div>
   )
 }

@@ -116,7 +116,7 @@ describe('seriEkle', () => {
     const rpc = kurSeri(OTURUM_KIRACISI, SERI_YANITI)
     expect(seriEkle.length).toBe(1)
     const s = await seriEkle(girdi)
-    expect(s).toEqual({ ok: true, islem: 'ekle', id: SERI, kod: 'yeni-seri', ad: 'Yeni Seri', kategoriId: TUR, durum: 'taslak', guncelleme: '2026-12-29T10:00:00+00:00' })
+    expect(s).toEqual({ ok: true, islem: 'ekle', id: SERI, kod: 'yeni-seri', ad: 'Yeni Seri', kategoriId: TUR, durum: 'taslak', guncelleme: '2026-12-29T10:00:00+00:00', markaId: null, markaIslem: null })
     expect(sira[0]).toBe('kapi')
     expect(rpc).toHaveBeenCalledTimes(1)
     const [ad, arg] = rpc.mock.calls[0] ?? []

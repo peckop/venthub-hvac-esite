@@ -44,7 +44,16 @@ export interface FormDegeri {
   /** Tür = yayında yaprak kategorinin kimliği (`katalog_kategori.id`). */
   turId: string
   markaId: string
+  /** "+ Yeni marka" seçili: `yeniMarkaAd` kullanılır, `markaId` yok sayılır (RPC ikisini birlikte kabul etmez). Yalnız "+ Yeni seri" açıkken anlamlıdır. */
+  yeniMarka: boolean
+  yeniMarkaAd: string
+  /** Seri tanıtımı (`aciklama_tr`, en çok 4000 karakter). Seri kapak fotoğrafı yoktur (kapalı). */
+  seriAciklama: string
 }
+
+/** `katalog_seri_ekle` sınırları (marka adı 120, açıklama 4000). */
+const MARKA_AD_EN_COK = 120
+const SERI_ACIKLAMA_EN_COK = 4000
 
 export type Hatalar = Record<string, AlanHatasi>
 
@@ -81,7 +90,7 @@ export function sayiOku(metin: string): number | null {
  */
 export function tabanDegeri(kart: UrunKarti | null, dil: 'tr' | 'en', ilkAd: string | null = null): FormDegeri {
   if (kart === null) {
-    return { adTr: ilkAd ?? '', adEn: '', kisaTr: '', kisaEn: '', kod: '', aileId: '', maddeler: '', durum: 'taslak', teklifModu: false, kdv: sayiYaz(20, dil), teslim: '', teknik: {}, yeniSeri: false, seriAd: '', turId: '', markaId: '' }
+    return { adTr: ilkAd ?? '', adEn: '', kisaTr: '', kisaEn: '', kod: '', aileId: '', maddeler: '', durum: 'taslak', teklifModu: false, kdv: sayiYaz(20, dil), teslim: '', teknik: {}, yeniSeri: false, seriAd: '', turId: '', markaId: '', yeniMarka: false, yeniMarkaAd: '', seriAciklama: '' }
   }
   const teknik: Record<string, string> = {}
   for (const s of kart.teknik) {
@@ -109,6 +118,9 @@ export function tabanDegeri(kart: UrunKarti | null, dil: 'tr' | 'en', ilkAd: str
     seriAd: '',
     turId: '',
     markaId: '',
+    yeniMarka: false,
+    yeniMarkaAd: '',
+    seriAciklama: '',
   }
 }
 
@@ -126,7 +138,7 @@ function norm(v: FormDegeri, anahtarlar: readonly string[]): string {
   return JSON.stringify([
     v.adTr.trim(), v.adEn.trim(), v.kisaTr.trim(), v.kisaEn.trim(), v.kod.trim(), v.aileId, maddeSatirlari(v.maddeler), v.durum, v.teklifModu, v.kdv.trim(), v.teslim.trim(),
     anahtarlar.map((k) => (v.teknik[k] ?? '').trim()),
-    v.yeniSeri, v.seriAd.trim(), v.turId, v.markaId,
+    v.yeniSeri, v.seriAd.trim(), v.turId, v.markaId, v.yeniMarka, v.yeniMarkaAd.trim(), v.seriAciklama.trim(),
   ])
 }
 
@@ -255,8 +267,23 @@ export function eklemeHesabi(deger: FormDegeri, markaZorunlu: boolean = MARKA_ZO
     if (ad === '') hatalar.seri_ad = 'zorunlu'
     else if (ad.length > SINIRLAR.ad) hatalar.seri_ad = 'gecersiz'
     if (deger.turId === '') hatalar.tur = 'zorunlu'
-    if (markaZorunlu && deger.markaId === '') hatalar.marka = 'zorunlu'
-    if (hatalar.seri_ad === undefined && hatalar.tur === undefined && hatalar.marka === undefined) seri = { ad_tr: ad, kategori_id: deger.turId, marka_id: deger.markaId }
+    // Marka: "+ Yeni marka" seçiliyse marka ADI zorunludur (prototip `markaAd`; `markaZorunlu` kapalı olsa da); değilse mevcut marka, `markaZorunlu` ise boşsa hata.
+    const markaAd = deger.yeniMarkaAd.trim()
+    if (deger.yeniMarka) {
+      if (markaAd === '') hatalar.marka_ad = 'zorunlu'
+      else if (markaAd.length > MARKA_AD_EN_COK) hatalar.marka_ad = 'gecersiz'
+    } else if (markaZorunlu && deger.markaId === '') hatalar.marka = 'zorunlu'
+    const aciklama = deger.seriAciklama.trim()
+    if (aciklama.length > SERI_ACIKLAMA_EN_COK) hatalar.seri_aciklama = 'gecersiz'
+    if (hatalar.seri_ad === undefined && hatalar.tur === undefined && hatalar.marka === undefined && hatalar.marka_ad === undefined && hatalar.seri_aciklama === undefined) {
+      seri = {
+        ad_tr: ad,
+        kategori_id: deger.turId,
+        marka_id: deger.yeniMarka || deger.markaId === '' ? null : deger.markaId,
+        marka_ad: deger.yeniMarka ? markaAd : null,
+        aciklama_tr: aciklama === '' ? null : aciklama,
+      }
+    }
   } else if (deger.aileId === '') hatalar.aile_id = 'zorunlu'
   else alanlar.aile_id = deger.aileId
   if (bos(deger.adTr)) hatalar.ad_tr = 'zorunlu'

@@ -293,6 +293,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
   // URN-409: bu oturumda açılan seri (liste sayfa yenilenene dek eski kalır) ve "seri zaten var" bilgisi.
   const [eklenenSeri, setEklenenSeri] = useState<SeriSecenegi | null>(null)
   const [seriVarBilgisi, setSeriVarBilgisi] = useState(false)
+  const [markaIslemi, setMarkaIslemi] = useState<'var' | 'ekle' | null>(null)
   // Dar ekran alt çubuğunun ⋯ menüsü.
   const [menuAcik, setMenuAcik] = useState(false)
   // Sağ bilgi sütunu daraltma (şablon: kalıcılık kullanıcıya göre saklanır; burada yalnız bu açılış, veri istemez).
@@ -343,6 +344,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
     setYerel({})
     setSunucu({})
     setSeriVarBilgisi(false)
+    setMarkaIslemi(null)
     setGenel((g) => (g === 'dogrulama' || g === 'kayit-yapilamadi' || g === 'ag' ? null : g))
     isaretle(false)
   }
@@ -397,8 +399,10 @@ function KartKabuguGovdesi(p: GovdeProps) {
       }
       const acilan: SeriSecenegi = { deger: seriSonuc.id, ad: seriSonuc.ad }
       setEklenenSeri(acilan)
-      sonDeger = { ...deger, yeniSeri: false, seriAd: '', turId: '', markaId: '', aileId: seriSonuc.id }
+      sonDeger = { ...deger, yeniSeri: false, seriAd: '', turId: '', markaId: '', yeniMarka: false, yeniMarkaAd: '', seriAciklama: '', aileId: seriSonuc.id }
       setDeger(sonDeger)
+      // Marka bilgisi: aynı adlı marka vardıysa o kullanıldı; yeni marka açıldıysa taslaktır. Seçili markada bilgi satırı yok.
+      setMarkaIslemi(seriSonuc.markaIslem === 'var' || seriSonuc.markaIslem === 'ekle' ? seriSonuc.markaIslem : null)
       if (seriSonuc.islem === 'var') {
         // Aynı marka ve adla seri zaten var: mevcut seri seçili kalır, bilgi yazılır, model YAZILMAZ (kullanıcı görüp yeniden Kaydet der).
         setSeriVarBilgisi(true)
@@ -460,7 +464,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const formProps = { kart, kaynak: form.kaynak, dil, metin, deger, onDeger: degistir, hatalar, kilit }
   const panel =
     p.sekme === 'genel' ? (
-      <GenelFormu {...formProps} seriler={seriler} seriDurumu={form.seriDurumu} yeniSeri={form.yeniSeri} seriVarBilgisi={seriVarBilgisi} olcumEk={p.olcumEk} turKodu={form.turKodu ?? null} />
+      <GenelFormu {...formProps} seriler={seriler} seriDurumu={form.seriDurumu} yeniSeri={form.yeniSeri} seriVarBilgisi={seriVarBilgisi} markaIslemi={markaIslemi} olcumEk={p.olcumEk} turKodu={form.turKodu ?? null} />
     ) : p.sekme === 'teknik' ? (
       <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} listeKolonlari={form.listeKolonlari ?? null} turKodu={form.turKodu ?? null} />
     ) : p.sekme === 'satis' ? (

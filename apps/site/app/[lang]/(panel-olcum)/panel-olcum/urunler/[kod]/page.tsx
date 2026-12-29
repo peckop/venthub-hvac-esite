@@ -16,17 +16,28 @@ export default async function PanelOlcumUrunKartiSayfasi({ params, searchParams 
   if (process.env.NODE_ENV === 'production') notFound()
   const { panelOlcumKapisi } = await import('@/lib/panel-olcum/ortam')
   await panelOlcumKapisi()
-  const { olcumKaydetUrun, olcumEkleUrun } = await import('@/lib/panel-olcum/urun-karti-eylem')
+  const { olcumKaydetUrun, olcumEkleUrun, olcumSeriEkle } = await import('@/lib/panel-olcum/urun-karti-eylem')
   const { lang, kod } = await params
   if (!dilMi(lang)) notFound()
   const adresSorgusu = await searchParams
-  const bos = olcumSorgusu(adresSorgusu).bos
+  const { bos, yeniSeri } = olcumSorgusu(adresSorgusu)
   const supabase = await kartIstemcisi(bos)
   // Ölçüm ek verisi (prototip değerleri) yalnız burada verilir; `?bos=1` kayıtsız/boş hâlidir, ek veri taşımaz.
   const { prototipOlcumEki } = await import('@/lib/panel-olcum/ornek-urun-karti')
   const { urunKartiMetniDilden } = await import('../../../../(panel)/panel/urunler/[kod]/metin-dilden')
   const olcumEk = bos ? undefined : prototipOlcumEki(kodCoz(kod), urunKartiMetniDilden(lang))
-  return UrunKartiSayfaGovdesi({ supabase, lang, kod, sorgu: adresSorgusu, eylemler: { kaydet: olcumKaydetUrun, ekle: olcumEkleUrun }, taban: PANEL_OLCUM_KOKU, olcumEk })
+  // `?yeniseri=1` (yalnız `yeni`): "+ Yeni seri" bloğu sahte tür ve marka listesiyle açılabilir, seri eylemi hiçbir yere yazmaz; yoksa blok eski kapalı görünümünde kalır.
+  const { OLCUM_YENI_SERI_SECENEKLERI } = await import('@/lib/panel-olcum/ornek-yeni-seri')
+  return UrunKartiSayfaGovdesi({
+    supabase,
+    lang,
+    kod,
+    sorgu: adresSorgusu,
+    eylemler: yeniSeri ? { kaydet: olcumKaydetUrun, ekle: olcumEkleUrun, seriEkle: olcumSeriEkle } : { kaydet: olcumKaydetUrun, ekle: olcumEkleUrun },
+    taban: PANEL_OLCUM_KOKU,
+    olcumEk,
+    yeniSeriSecenekleri: yeniSeri ? OLCUM_YENI_SERI_SECENEKLERI : 'kapali',
+  })
 }
 
 /** Adres parçası kodlu olabilir; bozuk kodlama ham hâliyle kalır. */

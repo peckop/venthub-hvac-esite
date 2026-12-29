@@ -208,7 +208,7 @@ describe('yeni seri (URN-409): "+ Yeni seri" bloğu form değeri', () => {
   const dolu = { ...bos, kod: 'FAN-9', adTr: 'Fan', yeniSeri: true, seriAd: ' Yeni Seri ', turId: TUR, markaId: MARKA }
 
   it('boş yeni ürün: yeni seri kapalı, alanlar boş', () => {
-    expect(bos).toMatchObject({ yeniSeri: false, seriAd: '', turId: '', markaId: '' })
+    expect(bos).toMatchObject({ yeniSeri: false, seriAd: '', turId: '', markaId: '', yeniMarka: false, yeniMarkaAd: '', seriAciklama: '' })
   })
 
   it('yeni seri kapalıyken bu alanlar yok sayılır: seri seçimi zorunlu kalır, seri girdisi çıkmaz', () => {
@@ -222,10 +222,10 @@ describe('yeni seri (URN-409): "+ Yeni seri" bloğu form değeri', () => {
     expect(s.hatalar).toEqual({ sku: 'zorunlu', ad_tr: 'zorunlu', seri_ad: 'zorunlu', tur: 'zorunlu', marka: 'zorunlu' })
   })
 
-  it('dolu form: seri girdisi YALNIZ ad, tür ve marka taşır (ad kırpılır); model satırında aile_id yok (sunucu seri açınca koyar)', () => {
+  it('dolu form: seri girdisi ad, tür, marka (ve varsa açıklama) taşır (ad kırpılır); model satırında aile_id yok (sunucu seri açınca koyar)', () => {
     const s = eklemeHesabi(dolu)
     expect(s.hatalar).toEqual({})
-    expect(s.seri).toEqual({ ad_tr: 'Yeni Seri', kategori_id: TUR, marka_id: MARKA })
+    expect(s.seri).toEqual({ ad_tr: 'Yeni Seri', kategori_id: TUR, marka_id: MARKA, marka_ad: null, aciklama_tr: null })
     expect(s.alanlar).toEqual({ sku: 'FAN-9', ad_tr: 'Fan', durum: 'taslak', teklif_modu: false, kdv_orani: 20 })
     const hepsi = JSON.stringify(s)
     for (const yasak of ['tenant', 'kiraci', 'aile_id', 'p_']) expect(hepsi, yasak).not.toContain(yasak)
@@ -248,7 +248,7 @@ describe('yeni seri (URN-409): "+ Yeni seri" bloğu form değeri', () => {
     expect(eklemeHesabi({ ...dolu, markaId: '' }, true).seri).toBeUndefined()
     const gevsek = eklemeHesabi({ ...dolu, markaId: '' }, false)
     expect(gevsek.hatalar).toEqual({})
-    expect(gevsek.seri).toEqual({ ad_tr: 'Yeni Seri', kategori_id: TUR, marka_id: '' })
+    expect(gevsek.seri).toEqual({ ad_tr: 'Yeni Seri', kategori_id: TUR, marka_id: null, marka_ad: null, aciklama_tr: null })
     expect(eklemeHesabi({ ...dolu, markaId: MARKA }, false).hatalar).toEqual({})
   })
 
@@ -257,7 +257,46 @@ describe('yeni seri (URN-409): "+ Yeni seri" bloğu form değeri', () => {
     expect(degistiMi(bos, { ...bos, seriAd: 'x' })).toBe(true)
     expect(degistiMi(bos, { ...bos, turId: TUR })).toBe(true)
     expect(degistiMi(bos, { ...bos, markaId: MARKA })).toBe(true)
+    expect(degistiMi(bos, { ...bos, yeniMarka: true })).toBe(true)
+    expect(degistiMi(bos, { ...bos, yeniMarkaAd: 'x' })).toBe(true)
+    expect(degistiMi(bos, { ...bos, seriAciklama: 'x' })).toBe(true)
     expect(degistiMi(bos, { ...bos })).toBe(false)
+  })
+
+  describe('yeni marka ve seri açıklaması (URN-409 eki)', () => {
+    const yeniMarkali = { ...dolu, markaId: '', yeniMarka: true, yeniMarkaAd: ' Yeni   Marka ' }
+
+    it('yeni marka seçiliyse seri girdisi marka_id NULL + marka_ad taşır (ikisi birlikte gitmez); seçili markaId yok sayılır', () => {
+      const s = eklemeHesabi(yeniMarkali)
+      expect(s.hatalar).toEqual({})
+      expect(s.seri).toEqual({ ad_tr: 'Yeni Seri', kategori_id: TUR, marka_id: null, marka_ad: 'Yeni   Marka', aciklama_tr: null })
+      expect(eklemeHesabi({ ...yeniMarkali, markaId: MARKA }).seri).toMatchObject({ marka_id: null, marka_ad: 'Yeni   Marka' })
+    })
+
+    it('yeni marka seçiliyken marka adı zorunludur (MARKA_ZORUNLU false olsa da); boşluk zorunlu, 121 karakter geçersiz, 120 geçer', () => {
+      for (const zorunlu of [true, false]) {
+        expect(eklemeHesabi({ ...yeniMarkali, yeniMarkaAd: '   ' }, zorunlu).hatalar, String(zorunlu)).toEqual({ marka_ad: 'zorunlu' })
+      }
+      expect(eklemeHesabi({ ...yeniMarkali, yeniMarkaAd: 'm'.repeat(121) }).hatalar).toEqual({ marka_ad: 'gecersiz' })
+      expect(eklemeHesabi({ ...yeniMarkali, yeniMarkaAd: 'm'.repeat(120) }).hatalar).toEqual({})
+    })
+
+    it('yeni marka kapalıyken marka adı yok sayılır (mevcut marka kazanır)', () => {
+      expect(eklemeHesabi({ ...dolu, yeniMarkaAd: 'Artık' }).seri).toMatchObject({ marka_id: MARKA, marka_ad: null })
+    })
+
+    it('seri açıklaması kırpılıp gider; boş null; 4000 geçer, 4001 seri_aciklama gecersiz', () => {
+      expect(eklemeHesabi({ ...dolu, seriAciklama: '  Sessiz seri.  ' }).seri).toMatchObject({ aciklama_tr: 'Sessiz seri.' })
+      expect(eklemeHesabi({ ...dolu, seriAciklama: '   ' }).seri).toMatchObject({ aciklama_tr: null })
+      expect(eklemeHesabi({ ...dolu, seriAciklama: 'a'.repeat(4000) }).hatalar).toEqual({})
+      expect(eklemeHesabi({ ...dolu, seriAciklama: 'a'.repeat(4001) }).hatalar).toEqual({ seri_aciklama: 'gecersiz' })
+    })
+
+    it('yeni seri kapalıyken açıklama ve yeni marka yok sayılır (seri girdisi çıkmaz)', () => {
+      const s = eklemeHesabi({ ...bos, kod: 'FAN-9', adTr: 'Fan', aileId: SERI, seriAciklama: 'x', yeniMarka: true, yeniMarkaAd: 'y' })
+      expect(s.hatalar).toEqual({})
+      expect(s.seri).toBeUndefined()
+    })
   })
 })
 

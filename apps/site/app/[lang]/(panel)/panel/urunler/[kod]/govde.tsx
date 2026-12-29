@@ -59,11 +59,16 @@ export interface UrunKartiGovdeGirdisi {
   eylemler: UrunKartiEylemleri
   /** Kırıntı adres tabanı: üretimde `panel`, ölçüm yolunda `panel-olcum`. */
   taban?: string
+  /**
+   * "+ Yeni seri" tür ve marka listesi. Verilmezse veritabanından okunur (üretim). YALNIZ ölçüm rotası verir: bir liste (`?yeniseri=1` sahte örnek) ya da `'kapali'` (blok eski kapalı görünümünde kalır,
+   * liste ve seri eylemi yok). Üretim sayfası bu alanı vermez.
+   */
+  yeniSeriSecenekleri?: YeniSeriSecenekleri | 'kapali'
   /** Ölçüm ek verisi: YALNIZ `(panel-olcum)` rotası verir (prototip değerleri). Üretim sayfası vermez; kutular "Henüz açık değil" der. */
   olcumEk?: OlcumEk
 }
 
-export async function UrunKartiSayfaGovdesi({ supabase, lang, kod: hamKod, sorgu, eylemler, taban = PANEL_KOKU, olcumEk }: UrunKartiGovdeGirdisi): Promise<ReactElement> {
+export async function UrunKartiSayfaGovdesi({ supabase, lang, kod: hamKod, sorgu, eylemler, taban = PANEL_KOKU, olcumEk, yeniSeriSecenekleri }: UrunKartiGovdeGirdisi): Promise<ReactElement> {
   const kod = kodCoz(hamKod)
   const metin = urunKartiMetniDilden(lang)
   const ilkSekme = sekmeOku(sorgu)
@@ -72,7 +77,8 @@ export async function UrunKartiSayfaGovdesi({ supabase, lang, kod: hamKod, sorgu
     // Seri seçici seçenekleri (VB-4; ayrı seri RPC'si yok, EV-1): `serileriOku` (yönetici okuma politikası). Okunamazsa ya da boşsa Kaydet pasif, not yerinde.
     const kiraci = await kiraciKimligiOku(supabase)
     // "+ Yeni seri" bloğunun Tür (yayında yaprak kategoriler) ve Marka listeleri (URN-409); biri okunamazsa öteki yine gelir, okunamayan kendi yerinde yazılır.
-    const [seri, yeniSeri] = await Promise.all([serileriOku(supabase, kiraci), yeniSeriSecenekleriniOku(supabase, kiraci)])
+    const [seri, okunanYeniSeri] = await Promise.all([serileriOku(supabase, kiraci), yeniSeriSecenekleri === undefined ? yeniSeriSecenekleriniOku(supabase, kiraci) : Promise.resolve(undefined)])
+    const yeniSeri = yeniSeriSecenekleri === 'kapali' ? undefined : (yeniSeriSecenekleri ?? okunanYeniSeri)
     // UK-19: `?ad=` model adını doldurur (teklifin hızlı ekleme kutusundan); `?yan=1` iş penceresi kipidir.
     return (
       <UrunKartiGovdesi
