@@ -13,7 +13,7 @@ import type { KategoriKarti } from '@/lib/katalog/sayfa/icerik'
 import { kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { rotaAdresi } from '@/lib/rota'
 import { SayfaKabi } from '../../[bolum]/_bilesen/liste-bolumleri'
-import { ARAMA_SUTUNU_UST_KENAR, AramaBaslik, AramaSerit } from './arama-ust'
+import { ARAMA_SUTUNU_UST_KENAR_SINIFI, AramaBaslik, AramaSerit } from './arama-ust'
 import { FiltrePaneli, type SuzgecCipi } from './filtre-paneli'
 import { ModelSatiri } from './model-satiri'
 import { Sayfalama } from './sayfalama'
@@ -106,7 +106,7 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
     return (
       <SayfaKabi tur="arama">
         {serit}
-        <div style={{ ...BASLIK_BLOGU, marginTop: ARAMA_SUTUNU_UST_KENAR }}>
+        <div className={ARAMA_SUTUNU_UST_KENAR_SINIFI} style={BASLIK_BLOGU}>
           <AramaBaslik baslik={baslik} />
         </div>
       </SayfaKabi>
@@ -134,7 +134,7 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
   return (
     <SayfaKabi tur="arama">
       {serit}
-      <div style={{ ...ARAMA_SUTUNU, marginTop: ARAMA_SUTUNU_UST_KENAR }}>
+      <div className={ARAMA_SUTUNU_UST_KENAR_SINIFI} style={ARAMA_SUTUNU}>
       <div style={BASLIK_BLOGU}>
         <AramaBaslik baslik={baslik} />
         {alt === undefined ? null : <p style={{ margin: 0, ...SAYAC }}>{alt}</p>}
@@ -237,8 +237,8 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
             <p style={NOT}>{s['ds.arama-yok-teklif']}</p>
           ) : (
             <p style={{ ...NOT, maxWidth: '100%' }}>
-              <Button tur="cerceveli" href={teklifAdresi} data-arama-teklif="" style={{ whiteSpace: 'normal', textAlign: 'center', overflowWrap: 'anywhere', maxWidth: '100%', padding: 'var(--bosluk-6) var(--bosluk-20)' }}>
-                {s['ds.arama-yok-teklif']}
+              <Button tur="cerceveli" href={teklifAdresi} data-arama-teklif="" style={{ whiteSpace: 'normal', textAlign: 'center', overflowWrap: 'anywhere', maxWidth: '100%', padding: 'var(--bosluk-6) var(--dugme-yan)' }}>
+                {s['ds.arama-yok-teklif']} <span aria-hidden="true">→</span>
               </Button>
             </p>
           )}
