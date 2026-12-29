@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  CEREZ_DEGISTI_OLAYI,
   CEREZ_DEPO_ANAHTARI,
   CEREZ_SERIT_ANAHTARI,
   CEREZ_SURUMU,
@@ -100,6 +101,28 @@ describe('işlevsel geçit', () => {
     secimYaz({ islevsel: false })
     expect(JSON.parse(ham(CEREZ_DEPO_ANAHTARI) ?? 'null')).toEqual({ surum: CEREZ_SURUMU, zorunlu: true, islevsel: false })
     for (const anahtar of ISLEVSEL_ANAHTARLARI) expect(ham(anahtar), anahtar).toBeNull()
+  })
+
+  it('rıza geri çekme: setItem patlasa da üç anahtar ve eski islevsel:true kaydı silinir, olay yayılır; izin kapanır', () => {
+    secimYaz({ islevsel: true })
+    for (const anahtar of ISLEVSEL_ANAHTARLARI) islevselYaz(anahtar, '1')
+    let olay = 0
+    const dinle = () => void (olay += 1)
+    window.addEventListener(CEREZ_DEGISTI_OLAYI, dinle)
+    const asil = Storage.prototype.setItem
+    Storage.prototype.setItem = () => {
+      throw new Error('kota')
+    }
+    try {
+      secimYaz({ islevsel: false })
+    } finally {
+      Storage.prototype.setItem = asil
+      window.removeEventListener(CEREZ_DEGISTI_OLAYI, dinle)
+    }
+    for (const anahtar of ISLEVSEL_ANAHTARLARI) expect(ham(anahtar), anahtar).toBeNull()
+    expect(ham(CEREZ_DEPO_ANAHTARI)).toBeNull()
+    expect(olay).toBe(1)
+    expect(islevselYaz('vh-son-gez', '[]')).toBe(false)
   })
 
   it('islevselKaldir tek anahtarı siler (izin aranmaz)', () => {

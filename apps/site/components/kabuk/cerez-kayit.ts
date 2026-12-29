@@ -186,14 +186,23 @@ export function islevselDepolamasi(): IslevselDepolama | null {
   }
 }
 
-/** Seçimi kaydeder (`{zorunlu:true, islevsel}`); İşlevsel kapalıysa önceki işlevsel kayıtlar da silinir. Yazamazsa sessiz geçer. */
+/**
+ * Seçimi kaydeder (`{zorunlu:true, islevsel}`). İşlevsel kapalıysa (rıza geri çekme) ÖNCE üç işlevsel kayıt silinir (kota da açılır), sonra
+ * yazılır; yazma patlarsa eski `islevsel:true` kaydı da silinir, yani geri çekme hiçbir yolda açık kalmaz. Olay her yolda yayılır.
+ */
 export function secimYaz(secim: CerezSecimi): void {
   const islevsel = secim.islevsel === true
+  if (!islevsel) islevselSil()
   try {
     window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, JSON.stringify({ surum: CEREZ_SURUMU, zorunlu: true, islevsel }))
   } catch {
-    return
+    if (!islevsel) {
+      try {
+        window.localStorage.removeItem(CEREZ_DEPO_ANAHTARI)
+      } catch {
+        /* depo tümüyle kapalı: silinecek kayıt da okunamaz */
+      }
+    }
   }
-  if (!islevsel) islevselSil()
   window.dispatchEvent(new Event(CEREZ_DEGISTI_OLAYI))
 }
