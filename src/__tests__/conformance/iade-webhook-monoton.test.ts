@@ -536,7 +536,7 @@ describe('INV-IADE-WEBHOOK-MONOTON-1 · önce kaydet tekilleştirmesi', () => {
 })
 
 describe('INV-IADE-WEBHOOK-MONOTON-1 · kimliksiz olayda tek açık eşleşme (ALT-482)', () => {
-  const SIP = 'ord-1'
+  const SIP = '22222222-2222-4222-8222-222222222222'
   const kimliksiz = { order_id: SIP, status: 'delivered' }
 
   it('siparişte TEK açık talep varsa o işlenir (kapalı eskiler sayılmaz)', async () => {
@@ -590,6 +590,32 @@ describe('INV-IADE-WEBHOOK-MONOTON-1 · kimliksiz olayda tek açık eşleşme (A
     expect(siparisSorgulari).toEqual([])
   })
 
+  it('İPTAL kimliksiz yoldan yazılmaz: kapalı A + açık B + cancelled → B değişmez (soğurucu durum, olay B\'ye ait kanıtsız)', async () => {
+    siparisIadeleri = [{ id: IADE, order_id: SIP, status: 'approved' }, { id: 'kapali-a', order_id: SIP, status: 'refunded' }]
+    satir = { ...satir, status: 'approved' }
+    const r = await cagir(yeni, 'evt-iptal', { order_id: SIP, status: 'cancelled' })
+    expect(r.http).toBe(200)
+    expect(r.json).toMatchObject({ ok: true, unchanged: true, reason: 'return_id_required_for_cancel' })
+    expect(iadeYazimlari).toBe(0)
+    expect(satir.status).toBe('approved')
+    // Kimlikli iptal yine çalışır.
+    const k = await cagir(yeni, 'evt-iptal-kimlikli', { return_id: IADE, status: 'cancelled' })
+    expect(k.http).toBe(200)
+    expect(satir.status).toBe('cancelled')
+  })
+
+  it('biçimsiz order_id (uuid değil): 400 INVALID_ORDER_ID, sipariş sorgusu yok, olay sahipliği bırakılır; boşluklar kırpılır', async () => {
+    const r = await cagir(yeni, 'evt-bicimsiz', { order_id: 'SIP-1001', status: 'delivered' })
+    expect(r.http).toBe(400)
+    expect(r.json.code).toBe('INVALID_ORDER_ID')
+    expect(siparisSorgulari).toEqual([])
+    expect(olaylar).not.toContain('evt-bicimsiz')
+    siparisIadeleri = [{ id: IADE, order_id: '11111111-1111-4111-8111-111111111111', status: 'in_transit' }]
+    const k = await cagir(yeni, 'evt-kirpilir', { order_id: '  11111111-1111-4111-8111-111111111111 ', status: 'delivered' })
+    expect(k.http).toBe(200)
+    expect(satir.status).toBe('received')
+  })
+
   it('ne kimlik ne sipariş: 400 Missing return_id (eski davranış)', async () => {
     const r = await cagir(yeni, 'evt-bos', { status: 'delivered' })
     expect(r.http).toBe(400)
@@ -609,7 +635,7 @@ describe('INV-IADE-WEBHOOK-MONOTON-1 · kimliksiz olayda tek açık eşleşme (A
     expect(iadeYazimlari).toBe(1)
   })
 
-  it('açık durum kümesi migration iade_durumu_acik ile aynı dört durum', () => {
+  it('açık durum kümesi dört durum (migration iade_durumu_acik ile eşitliği migration birleşince SQL okunarak sabitlenecek)', () => {
     const k = fs.readFileSync(path.join(KOK, 'supabase/functions/returns-webhook/index.ts'), 'utf8')
     expect(/const ACIK_IADE_DURUMLARI = \[([^\]]*)\]/.exec(k)?.[1].split(',').map((x) => x.trim().replace(/'/g, '')).sort()).toEqual(['approved', 'in_transit', 'received', 'requested'])
   })

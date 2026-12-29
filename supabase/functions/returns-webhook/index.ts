@@ -40,7 +40,7 @@ function normalizePayload(obj: unknown) {
   const pick = (...keys: string[]) => { for (const k of keys) { if (k in rec) { const v = rec[k]; if (v!=null) return v } } return undefined }
   return {
     return_id: (pick('return_id','returnId','rid') || '').toString(),
-    order_id: (pick('order_id','orderId','id') || '').toString(),
+    order_id: (pick('order_id','orderId','id') || '').toString().trim(),
     carrier: (pick('carrier','provider') || '').toString(),
     tracking_number: (pick('tracking_number','trackingNumber','tn') || '').toString(),
     status: (pick('status','state') || '').toString(),
@@ -202,6 +202,10 @@ async function isle(req: Request, sahiplik: Sahiplik): Promise<Response> {
     // siparişte birden çok açık talep bulunur ve kargo olayı yanlış talebi `received` yapabilirdi.
     let returnId = (p.return_id || '').trim()
     if (!returnId && p.order_id) {
+      // order_id uuid kolonu: biçimsiz değer Postgres 22P02 verip her denemede 500 üretirdi (güvenlik okuması bulgu 4). 400: kargo hatayı görür.
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.order_id)) {
+        return json({ error: 'Invalid order_id', code: 'INVALID_ORDER_ID' }, { status: 400 })
+      }
       // En çok 2 satır: "tek" ile "birden çok" ayrımı için yeter, sipariş başına gereksiz satır çekilmez.
       const { data: adaylar, error: adayHata } = await supabase
         .from('venthub_returns')
@@ -214,12 +218,15 @@ async function isle(req: Request, sahiplik: Sahiplik): Promise<Response> {
         console.error('[returns-webhook] iade eşleştirme okunamadı', { code: 'RETURN_LOOKUP_FAILED', event_id: eventId, hata: adayHata?.message })
         return json({ error: 'Return lookup failed', code: 'RETURN_LOOKUP_FAILED' }, { status: 500 })
       }
-      if (adaylar.length === 1 && adaylar[0]?.id) {
+      // İPTAL kimliksiz yoldan YAZILMAZ (güvenlik okuması bulgu 1): iptal sonlanma (soğurucu) durumudur; tek açık aday olsa bile olayın
+      // o talebe ait olduğu kanıtlı değil (aynı siparişte kapanmış başka talebin gecikmiş olayı). İptal için return_id gerekir.
+      const iptalKimliksiz = mapReturnStatus(p.status).status === 'cancelled'
+      if (adaylar.length === 1 && adaylar[0]?.id && !iptalKimliksiz) {
         returnId = String(adaylar[0].id)
       } else {
         // Sıfır ya da birden çok açık talep: HİÇBİR satır değişmez. 200 + sebep gövdede (geçiş kapısı reddiyle aynı düzen):
         // kimlikle çözülemeyecek olayı kargo firması sonsuza dek yeniden denemesin; olay tamamlanır (processed_at dolar), tekrarı 200 duplicate alır.
-        const sebep = adaylar.length === 0 ? 'return_not_found_open' : 'return_ambiguous'
+        const sebep = adaylar.length === 0 ? 'return_not_found_open' : iptalKimliksiz && adaylar.length === 1 ? 'return_id_required_for_cancel' : 'return_ambiguous'
         console.error('[returns-webhook] iade kimliksiz olay tek açık talebe eşlenemedi', { code: sebep.toUpperCase(), event_id: eventId })
         try {
           const { error } = await supabase.from('returns_webhook_events').update({
