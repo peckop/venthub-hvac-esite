@@ -146,6 +146,9 @@ comment on function public.katalog_seri_marka_zorunlu(uuid) is
   'KTL-391: seri açarken marka zorunlu mu (firma_ayar magaza.seri_marka_zorunlu; yok/okunamıyor = zorunlu). Kiracı kapsamlı; iç yardımcı (tetik ve katalog_seri_ekle).';
 
 -- ─── 3) marka_id boş olabilir (kapıyı 4. adım tutar) ────────────────────────────────
+-- squawk-ignore ban-drop-not-null
+-- Bilinçli: okuyan dört yer (RLS, vitrin fiyatı, sipariş, panel ağacı) bu migration'da markasız satıra dayanıklı yapıldı; site okumaları
+-- (Ürün, ~10 satır) bu migration'dan ÖNCE canlıda. Mevcut satırlar markalıdır; boş marka yalnız ayar kapalıyken ve kapı tetiğinden geçerek girer.
 alter table public.katalog_aile alter column marka_id drop not null;
 
 -- ─── 4) Sunucu kapısı ───────────────────────────────────────────────────────────
