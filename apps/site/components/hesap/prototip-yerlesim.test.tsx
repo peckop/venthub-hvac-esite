@@ -57,7 +57,7 @@ describe('satır 2 ve 4: Siparişlerim gövde hizası ve eylem aralığı', () =
   })
 
   it('"Tekrar sepete ekle" yanındaki boş durum bölgesi akış dışıdır (flex aralığını ikiye katlamaz); dolunca satıra girer', () => {
-    const { container } = render(<TekrarEkle metin={metin} ogeler={[{ sku: 'A-1', adet: 1 }]} />)
+    const { container } = render(<TekrarEkle metin={metin} ogeler={[{ sku: 'A-1', adlar: { tr: 'Örnek', en: 'Sample' }, adet: 1 }]} />)
     const bolge = container.querySelector('[role="status"]') as HTMLElement
     expect(bolge.style.position).toBe('absolute')
     fireEvent.click(screen.getByRole('button', { name: T('hf.tekrar') }))
@@ -98,5 +98,16 @@ describe('satır 6, 8, 9: İade ve servis kalıbı', () => {
     expect(kutu.querySelector('[data-isv-bos]')).not.toBeNull()
     expect(css).toMatch(/\[data-isv-kutu\] \{[^}]*border-radius: 6px;/)
     expect(css).toMatch(/\[data-isv-kutu-ust\] \{[^}]*height: 25px;/)
+  })
+  it('768: prototipteki esnek satır (menü 260/en çok 320, içerik 520 temelli ve 999 esneme, aralık 28, sarılır): 688 px kapta 260+28+520=808 sığmaz, içerik tam genişlik', () => {
+    expect(css).toMatch(/\[data-hesap-yerlesim\] \{[^}]*flex-wrap: wrap;[^}]*gap: var\(--bosluk-28\);/)
+    expect(css).toMatch(/\[data-hesap-menu\] \{[^}]*flex: 1 1 260px;[^}]*max-width: 320px;/)
+    expect(css).toMatch(/\[data-hesap-icerik\] \{[^}]*flex: 999 1 520px;/)
+    expect(260 + 28 + 520).toBeGreaterThan(768 - 2 * 40)
+  })
+
+  it('iade ve servis kalıbı yazısı body-small (15): boş yazı da kalıbın içinde, kendi yazı boyunu vermez', () => {
+    expect(css).toMatch(/\[data-isv-kalip\] \{[^}]*font-size: var\(--size-body-small\);/)
+    expect(css).not.toMatch(/\[data-isv-bos\] \{[^}]*font-size/)
   })
 })

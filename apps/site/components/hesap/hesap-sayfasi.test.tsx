@@ -163,7 +163,7 @@ describe('HesapSayfasi · kabuk', () => {
     expect(screen.queryByRole('link', { name: T('hs.cikis') })).toBeNull()
   })
 
-  it('prototip A0 satır 12: "Çıkış yap" menü kartının (nav) İÇİNDE değil, kartın altında ayrı bir blokta; menü kapsayıcısının içinde ve navdan sonra gelir', () => {
+  it('STS-58 (prototip Hesap.dc aside): "Çıkış yap" aynı menü kartının içinde, nav dışında ayrı çizgili blokta; navdan hemen sonra gelir', () => {
     render(<HesapSayfasi {...props()} />)
     const dugme = screen.getByRole('button', { name: T('hs.cikis') })
     const nav = screen.getByRole('navigation', { name: T('hs.menu') })
@@ -394,7 +394,7 @@ describe('HesapSayfasi · Gönderdiğim talepler ve Siparişlerim: boş durum (H
 
   it('siparişler: boş kart ve "Ürün gruplarına git"; sipariş satırı ve yazma düğmesi YOK', () => {
     render(<HesapSayfasi {...props({ sekme: 'siparisler' })} />)
-    const kart = screen.getByRole('heading', { level: 2, name: T('hs.sip-bos') }).parentElement as HTMLElement
+    const kart = screen.getByRole('heading', { level: 2, name: T('hs.sip-bos') }).parentElement?.parentElement as HTMLElement
     expect(within(kart).getByText(T('hs.sip-bos-ac'))).toBeTruthy()
     expect(within(kart).getByRole('link', { name: T('hs.gruplara') }).getAttribute('href')).toBe('/tr/urunler')
     expect(within(kart).queryAllByRole('button')).toHaveLength(0)
@@ -427,6 +427,18 @@ describe('HesapSayfasi · Gönderdiğim talepler ve Siparişlerim: boş durum (H
   it.each(['talepler', 'siparisler'] satisfies HesapSekmesi[])('axe: %s sekmesinde ihlal yok (tüm kurallar açık)', async (sekme) => {
     const { container } = render(<HesapSayfasi {...props({ sekme })} />)
     expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('HesapSayfasi · Garanti boş durumu (ölçüm: cari kaydı yok)', () => {
+  it('garantiBos=cari-yok: Garanti sekmesi "müşteri kaydıyla eşleşmedi" der; verilmezse "cihaz bulunamadı" (bos)', () => {
+    const { unmount } = render(<HesapSayfasi {...props({ sekme: 'iade-servis', garantiBos: 'cari-yok' })} />)
+    fireEvent.click(document.querySelectorAll('[data-isv-sekme]')[3] as HTMLElement)
+    expect(screen.getByText(T('isv.gr-bos-cari'))).toBeTruthy()
+    unmount()
+    render(<HesapSayfasi {...props({ sekme: 'iade-servis' })} />)
+    fireEvent.click(document.querySelectorAll('[data-isv-sekme]')[3] as HTMLElement)
+    expect(screen.getByText(T('isv.gr-bos'))).toBeTruthy()
   })
 })
 

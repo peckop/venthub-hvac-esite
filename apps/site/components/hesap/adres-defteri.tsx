@@ -113,7 +113,7 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
   }
 
   return (
-    <section aria-label={sadeBaslik} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
+    <section aria-label={sadeBaslik} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
       {formAcik ? null : (
         <div>
           <Button tur="cerceveli" onClick={() => setFormAcik(true)}>
@@ -135,11 +135,13 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
         </Card>
       ) : null}
       {adresler.length === 0 ? (
-        // Boş durum (HB-38, prototip A6 satır 3): kartsız düz metin; okunamadı durumu yukarıdaki hata dalıdır (ayrı ileti).
-        <p style={{ ...SATIR_STILI, fontSize: 'var(--size-body)' }}>{m('hs.adr-bos')}</p>
+        // Boş durum (HB-38; prototip Hesap.dc adrBos): Card içinde body-small (15) yazı; okunamadı durumu yukarıdaki hata dalıdır (ayrı ileti).
+        <Card>
+          <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{m('hs.adr-bos')}</span>
+        </Card>
       ) : (
         // Kart ızgarası (HB-36): prototip `repeat(auto-fit, minmax(min(100%, 300px), 1fr))`; 300 px = 18,75 rem.
-        <ul role="list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18.75rem), 1fr))', gap: 'var(--space-grid)' }}>
+        <ul role="list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18.75rem), 1fr))', gap: 'var(--bosluk-12)' }}>
           {adresler.map((adres) => {
             const adi = baslikOlustur(adres)
             const kisi = [adres.full_name, adres.phone].filter((p): p is string => p !== null && p.trim() !== '').join(' · ')
@@ -150,6 +152,8 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
             return (
               <li key={adres.id}>
                 <Card>
+                  {/* Prototip: kart içi tek sütun, aralık 6, sola yaslı; silme tetikleyicisi "sade" düğme (yazılı "Sil"); onay adımı güvenlik için korunur. */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)', alignItems: 'flex-start' }}>
                   <h2 style={{ margin: 0, fontSize: 'var(--size-h3)', fontWeight: 600 }}>{adi}</h2>
                   {kisi !== '' ? <p style={SATIR_STILI}>{kisi}</p> : null}
                   <p style={SATIR_STILI}>{adres.address_line}</p>
@@ -178,7 +182,7 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
                   ) : (
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4) var(--bosluk-16)' }}>
                       <Button
-                        tur="sil"
+                        tur="sade"
                         id={silDugmeKimligi(adres.id)}
                         disabled={bekliyor}
                         aria-label={`${m('hs.sil')}: ${adi}`}
@@ -191,6 +195,7 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
                       </Button>
                     </div>
                   )}
+                  </div>
                 </Card>
               </li>
             )

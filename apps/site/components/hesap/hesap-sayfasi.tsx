@@ -85,6 +85,8 @@ export interface HesapSayfasiProps {
   iadeEylemleri?: IadeEylemleri
   /** "Yönetim paneli" satırının adresi; yalnız panel yetkisi olana sunucuda verilir (menüye iner), yoksa satır hiç çizilmez. */
   yonetimHref?: string | null
+  /** Garanti sekmesinin boş durumu: `cari-yok` = hesap müşteri kaydıyla eşleşmedi, `bos` = eşleşti ama cihaz yok (varsayılan). Cihaz parkı kaynağı bağlanana dek satır verilmez. */
+  garantiBos?: 'cari-yok' | 'bos'
 }
 
 /** İade ve servis ekranının sunucu eylemleri. Servis talebi yoktur (kaynak açılana dek servis formu gönderilmez). */
@@ -133,6 +135,7 @@ export function HesapSayfasi({
   izinEylemleri,
   iadeEylemleri,
   yonetimHref = null,
+  garantiBos = 'bos',
 }: HesapSayfasiProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
 
@@ -221,6 +224,7 @@ export function HesapSayfasi({
               siparisler={siparisler.tur === 'tamam' ? iadeSiparisleri(siparisler.siparisler) : null}
               yenileHref={hesapHref === null ? undefined : `${hesapHref}${sekmeHref('iade-servis')}`}
               iadeEylemi={iadeEylemleri?.talepAc}
+              garantiBos={garantiBos}
             />
           ) : (
             <PageTitle baslik={baslik} alt={altMetni} />

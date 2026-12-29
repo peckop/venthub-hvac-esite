@@ -92,20 +92,20 @@ describe('IadeServis · ekran (IS-1..IS-5)', () => {
     expect(within(ozet).getAllByText(/./, { selector: 'span' }).map((e) => e.textContent)).toEqual(['isv.o-acik-servis', 'isv.o-bekleyen-iade', 'isv.o-garantide', 'isv.o-toplam'].map(T))
   })
 
-  it('IS-4 boş: iade sayıları 0; kaynağı olmayan Açık Servis ve Garantide Ürün "–" (0 DEĞİL)', () => {
+  it('IS-4 boş: dört kutu 0 (prototip: veri yokken de 0; servis ve cihaz kaynağı henüz yok)', () => {
     render(<IadeServis {...props()} />)
     expect(deger('isv.o-bekleyen-iade')).toBe('0')
     expect(deger('isv.o-toplam')).toBe('0')
-    expect(deger('isv.o-acik-servis')).toBe('–')
-    expect(deger('isv.o-garantide')).toBe('–')
+    expect(deger('isv.o-acik-servis')).toBe('0')
+    expect(deger('isv.o-garantide')).toBe('0')
   })
 
-  it('IS-4 dolu: Bekleyen İade = Açık gruptaki iade (2 / 5), Toplam Talep = tüm iade (5); servis ve garanti hâlâ "–"', () => {
+  it('IS-4 dolu: Bekleyen İade = Açık gruptaki iade (2 / 5), Toplam Talep = tüm iade (5); servis ve garanti 0', () => {
     render(<IadeServis {...props({ iadeler: IADELER })} />)
     expect(deger('isv.o-bekleyen-iade')).toBe('2')
     expect(deger('isv.o-toplam')).toBe('5')
-    expect(deger('isv.o-acik-servis')).toBe('–')
-    expect(deger('isv.o-garantide')).toBe('–')
+    expect(deger('isv.o-acik-servis')).toBe('0')
+    expect(deger('isv.o-garantide')).toBe('0')
   })
 
   it('IS-14 okunamadı: dört kutu "–", liste "okunamadı" ve "Tekrar dene" der, "kayıt yok" demez', () => {

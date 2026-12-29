@@ -22,16 +22,19 @@ export function BosDurum({ baslik, aciklama, eylemAdi, eylemHref, seviye = 2 }: 
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'flex-start',
-        gap: 'var(--space-grid)',
-        padding: 'var(--bosluk-24)',
+        gap: 'var(--bosluk-10)',
+        padding: 'var(--space-card-loose)',
         boxSizing: 'border-box',
         background: 'hsl(var(--surface-card))',
         border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
         borderRadius: 'var(--radius-kart)',
       }}
     >
-      <Baslik style={{ margin: 0, fontSize: 'var(--size-h3)', fontWeight: 600 }}>{baslik}</Baslik>
-      <p style={{ margin: 0, fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>{aciklama}</p>
+      {/* Prototip: DS Card (dolgu 20) içinde SectionHeading seviye 3 (başlık --font-baslik/--size-h3, altında 4 aralıkla açıklama --size-caption) ve eylem düğmesi, aralık 10. Başlık SEVİYESİ sayfanın başlık sırasına uyar (a11y), görünüm seviye 3'ündür. */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', minWidth: 0 }}>
+        <Baslik style={{ margin: 0, fontFamily: 'var(--font-baslik)', fontSize: 'var(--size-h3)', fontWeight: 'var(--weight-baslik)', lineHeight: 1.3, color: 'hsl(var(--text-strong))' }}>{baslik}</Baslik>
+        <p style={{ margin: 0, fontSize: 'var(--size-caption)', lineHeight: 1.45, color: 'hsl(var(--text-body))' }}>{aciklama}</p>
+      </div>
       {eylemHref === null ? null : (
         <Button tur="cerceveli" href={eylemHref}>
           {eylemAdi}

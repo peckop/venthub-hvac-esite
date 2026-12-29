@@ -184,10 +184,11 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
   }
 
   const ozetSayilari = [
-    ['isv.o-acik-servis', ozet === null ? null : ozet.acikServis],
+    // Prototip (HesapIadeServis.dc): dört kutu da veri yokken "0" gösterir. Servis kaydı ve cihaz parkı kaynağı henüz yok: kaynak yokluğu 0'dır;
+    // yalnız iade kayıtları OKUNAMADIYSA ("okunamadı" ≠ "yok", HT-3) iade-kaynaklı kutular "–" kalır.
+    ['isv.o-acik-servis', ozet === null ? null : (ozet.acikServis ?? 0)],
     ['isv.o-bekleyen-iade', ozet === null ? null : ozet.bekleyenIade],
-    // Garantideki cihaz kaynağı yok: "0" değil "–".
-    ['isv.o-garantide', null],
+    ['isv.o-garantide', ozet === null ? null : garantiler.length],
     ['isv.o-toplam', ozet === null ? null : ozet.toplam],
   ] as const
 

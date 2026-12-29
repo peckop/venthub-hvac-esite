@@ -190,11 +190,11 @@ describe('AdresDefteri · prototip farkları (HB-34, HB-35, HB-36, HB-38)', () =
     expect(liste.style.gridTemplateColumns).toContain('18.75rem')
   })
 
-  it('A6 satır 3: boş durum kartsız düz metindir ve "kayıt yok" iletisini taşır; ekle düğmesi h1 altında solda (bölümün ilk öğesi)', () => {
+  it('Prototip adrBos: boş durum Card içinde body-small yazıdır ve "kayıt yok" iletisini taşır; ekle düğmesi h1 altında solda (bölümün ilk öğesi)', () => {
     ciz([])
     const metin = screen.getByText(T('hs.adr-bos'))
-    expect(metin.tagName).toBe('P')
-    expect(metin.parentElement?.tagName).toBe('SECTION')
+    expect(metin.tagName).toBe('SPAN')
+    expect(metin.parentElement?.parentElement?.tagName).toBe('SECTION')
     expect(screen.queryByRole('alert')).toBeNull()
     const bolum = screen.getByRole('region', { name: 'Adreslerim' })
     expect(bolum.firstElementChild?.querySelector('button')?.textContent).toContain(T('hs.k-adr-ekle'))

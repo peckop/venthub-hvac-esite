@@ -100,14 +100,10 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, de
   return (
     <section
       aria-label={sadeEtiket(m('hs.siparislerim'))}
-      style={{
-        padding: '0 var(--bosluk-16)',
-        background: 'hsl(var(--surface-card))',
-        border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
-        borderRadius: 'var(--radius-kart)',
-      }}
+      // Prototip (Hesap.dc `sipSekme`): kap aralığı 10, ExpandRow satırları kartsızdır ve her satırın altında çizgi vardır.
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)' }}
     >
-      {siparisler.siparisler.map((s, i) => {
+      {siparisler.siparisler.map((s) => {
         const adres = s.adres
         const adresMetni = adres === null ? '' : [adres.adres, adres.ilce, adres.il].filter((p) => p !== '').join(' · ')
         const kargo = siparisKargoMetni(s, m)
@@ -119,7 +115,6 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, de
           <ExpandRow
             key={s.id}
             data-siparis-satir=""
-            sonSatir={i === siparisler.siparisler.length - 1 ? 'yok' : false}
             baslik={
               <>
                 <span style={ROZET}>{s.order_number}</span>
@@ -135,7 +130,7 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, de
               {adresMetni === '' ? null : <span>{adresMetni}</span>}
               {kargo === null ? null : <span>{kargo}</span>}
               {fatura === null && izle === null && destek === null && tekrarOgeleri.length === 0 ? null : (
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-12)', paddingTop: 'var(--bosluk-4)' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8) var(--bosluk-12)', paddingTop: 'var(--bosluk-4)' }}>
                   <TekrarEkle metin={metin} ogeler={tekrarOgeleri} />
                   {fatura === null ? null : (
                     <Button tur="sade" href={fatura} target="_blank" rel="noopener noreferrer">

@@ -62,7 +62,7 @@ export function GenelBakis({ metin, dil, siparisSayisi, sonSiparis = null, adres
         {sayiKarti(sekmeHref('adresler'), m('hs.ozet-adr'), adresSayisi ?? '–', adresSayisi === null)}
       </div>
       {sonSiparis === null ? null : (
-        <section aria-labelledby="hesap-son-siparis" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
+        <section aria-labelledby="hesap-son-siparis" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
           <SectionHeading seviye={2} id="hesap-son-siparis" baslik={m('hf.son')} />
           <Card dolgu="var(--bosluk-8) var(--bosluk-16)">
             <LinkRow

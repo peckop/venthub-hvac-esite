@@ -38,11 +38,12 @@ const ONIZLEME_SATIRI = 3
 const SATIR: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
+  justifyContent: 'space-between',
   gap: 'var(--bosluk-12)',
-  minHeight: 'var(--hedef-min)',
-  padding: 'var(--bosluk-8) var(--bosluk-16)',
+  minHeight: 'var(--bosluk-56)',
+  padding: 'var(--bosluk-6) 0',
   boxSizing: 'border-box',
-  color: 'hsl(var(--primary-navy))',
+  color: 'hsl(var(--text-strong))',
   textDecoration: 'none',
 }
 
@@ -57,7 +58,7 @@ export function TeklifListem({ metin, dil, urunlerHref, teklifIsteHref, onizleme
     if (!onizleme) return bos
     // Prototip A1 (satır 6-9): Genel bakışta liste boşken de h2 "Teklif listeniz" + boş durum bloğu çizilir (gizlenmez); "Tümünü gör" yalnız dolu listede.
     return (
-      <section aria-labelledby={baslikId} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
+      <section aria-labelledby={baslikId} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
         <SectionHeading seviye={2} id={baslikId} baslik={m('hs.teklif-liste')} />
         {bos}
       </section>
@@ -70,11 +71,18 @@ export function TeklifListem({ metin, dil, urunlerHref, teklifIsteHref, onizleme
     const adres = kalemAdresi(kalem, dil)
     const icerik = (
       <>
-        {kalem.foto === undefined ? null : <PhotoStage src={kalem.foto} alt="" boy="satir" zemin="zeminsiz" genislik="62px" yukseklik={62} kose="9px" />}
-        <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: 'var(--size-body)', fontWeight: 600, overflowWrap: 'anywhere' }}>{ad}</span>
-        <span style={{ flex: 'none', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>
-          {m('hs.adet').replace('{n}', String(kalem.adet))}
+        {kalem.foto === undefined ? null : <PhotoStage src={kalem.foto} alt="" boy="satir" genislik="48px" yukseklik={48} kose="var(--radius-kucuk)" />}
+        <span style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)' }}>
+          <span style={{ fontSize: 'var(--size-body)', fontWeight: 600, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{ad}</span>
+          <span style={{ fontSize: 'var(--size-caption)', lineHeight: 1.4, color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>
+            {m('hs.adet').replace('{n}', String(kalem.adet))}
+          </span>
         </span>
+        {adres === undefined ? null : (
+          <span aria-hidden="true" style={{ flex: 'none', fontSize: 'var(--size-h3)', lineHeight: 1, color: 'hsl(var(--primary-navy))' }}>
+            ›
+          </span>
+        )}
       </>
     )
     return (
@@ -89,7 +97,9 @@ export function TeklifListem({ metin, dil, urunlerHref, teklifIsteHref, onizleme
       style={{
         listStyle: 'none',
         margin: 0,
-        padding: 0,
+        // Prototip: DS Card (dolgu 8/16) içinde LinkRow satırları (48 px foto, ad + alt, ›, her satırın altında çizgi).
+        padding: 'var(--bosluk-8) var(--bosluk-16)',
+        boxSizing: 'border-box',
         background: 'hsl(var(--surface-card))',
         border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
         borderRadius: 'var(--radius-kart)',
@@ -113,7 +123,7 @@ export function TeklifListem({ metin, dil, urunlerHref, teklifIsteHref, onizleme
     // ve YALNIZ liste 3'ten uzunsa (`teklifSag: LI.length > 3`). Bölümün adı yalnız başlık METNİNE bağlanır (id metin öğesinde): bağlantı h2'nin dışında kardeş
     // öğedir ve bölüm adı "Teklif listeniz Tümünü gör" olmaz (DS SectionHeading'in kendi `tumu` yuvası, DS dosyası değişmeden).
     return (
-      <section aria-labelledby={baslikId} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
+      <section aria-labelledby={baslikId} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
         <SectionHeading
           seviye={2}
           baslik={<span id={baslikId}>{m('hs.teklif-liste')}</span>}
@@ -126,7 +136,7 @@ export function TeklifListem({ metin, dil, urunlerHref, teklifIsteHref, onizleme
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
       {liste}
       {formDugmesi}
     </div>

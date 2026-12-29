@@ -13,6 +13,115 @@
   flex: 1 1 260px;
   max-width: 320px;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-16);
+  box-sizing: border-box;
+  padding: var(--bosluk-20);
+  background: hsl(var(--surface-card));
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: var(--radius-kart);
+}
+
+/* Yan menü kartı (prototip Hesap.dc `aside`): kimlik, üstten çizgili nav, çizgi altında çıkış. */
+[data-hesap-kimlik] {
+  display: flex;
+  align-items: center;
+  gap: var(--bosluk-12);
+  min-width: 0;
+}
+
+[data-hesap-harf] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--bosluk-48);
+  height: var(--bosluk-48);
+  border-radius: 50%;
+  background: hsl(var(--primary-navy));
+  color: hsl(var(--text-on-dark));
+  font-family: var(--font-baslik);
+  font-weight: 700;
+  font-size: var(--size-h3);
+}
+
+[data-hesap-ad-blok] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-2);
+  min-width: 0;
+}
+
+[data-hesap-ad] {
+  font-size: var(--size-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-hesap-eposta] {
+  font-size: var(--size-caption);
+  color: hsl(var(--text-body));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-hesap-nav] {
+  padding-top: var(--bosluk-12);
+  border-top: var(--cizgi-ince) solid hsl(var(--border-row));
+}
+
+[data-hesap-nav] ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-hesap-oge] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bosluk-8);
+  min-height: var(--hedef-min);
+  padding: 0 var(--bosluk-12);
+  box-sizing: border-box;
+  border-radius: var(--radius-kucuk);
+  font-size: var(--size-body-small);
+  font-weight: 600;
+  color: hsl(var(--text-strong));
+  text-decoration: none;
+}
+
+[data-hesap-oge]:hover {
+  background: hsl(var(--surface-subtle));
+}
+
+[data-hesap-oge][aria-current='page'] {
+  background: hsl(var(--p2-tint));
+}
+
+[data-hesap-oge-ad] {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-hesap-sayac] {
+  flex: none;
+  font-size: var(--size-overline);
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--text-body));
+}
+
+[data-hesap-cikis] {
+  padding-top: var(--bosluk-12);
+  border-top: var(--cizgi-ince) solid hsl(var(--border-row));
 }
 
 [data-hesap-icerik] {

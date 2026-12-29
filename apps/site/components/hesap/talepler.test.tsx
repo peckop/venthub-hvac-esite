@@ -109,7 +109,8 @@ describe('Talepler · dolu liste', () => {
 
   it('satır ölü bağlantı değildir: bağlantı ve düğme çizilmez (prototipte satırın hedefi yok)', () => {
     ciz([URUNLU, GERI_ARAMA])
-    expect(screen.queryAllByRole('link')).toHaveLength(0)
+    // Tek bağlantı sayfa altındaki "Teknik destek" düğmesidir (prototip: liste altında her durumda); satırlarda bağlantı yok.
+    expect(screen.queryAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/tr/destek'])
     expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 
