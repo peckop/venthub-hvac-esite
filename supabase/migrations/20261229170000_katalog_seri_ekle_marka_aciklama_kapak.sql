@@ -19,6 +19,8 @@
 --   · Her yazım katalog.cagiran='panel' etiketiyle; denetim tetiği satırları admin_audit_log'a işler (marka INSERT ve aile INSERT ayrı kayıt).
 --   · ACL: public/anon/service_role kapalı; authenticated açık (eski imzanın aynısı). Tetik fonksiyonu kimseye açık değil.
 --
+-- BİLİNEN SINIR (güvenlik incelemesi, bulgu 1): katalog_isle marka için panel-sahipliği atlama kolu taşımıyor; paket panel markasıyla AYNI kodu gönderirse kuru koşu ok görünür, gerçek yazımda tetik 42501 atar ve marka partisi düşer
+--   (panelden ad/kod düzeltilemez). Aile için de aynı (20261229120500). Ayrı kart: katalog_isle marka/aile atlama kolu + sahiplik devri.
 -- GERİ ALMA: scripts/db/geri-alma/20261229170000_katalog_seri_ekle_marka_aciklama_kapak.geri-al.sql (yeni imza düşer, 7 parametreli imza 20261229120500'deki gövdeyle geri gelir; tetik düşer).
 --   Panelde bu migration'dan sonra açılmış marka satırları kalır (silinmez); geri alma yalnız yeteneği kapatır.
 -- TİP DOSYASI: src/types/database.types.ts katalog_seri_ekle imzası (yeni argümanlar) merge sonrası güncellenir (migration-safety-standard tip/taban maddesi).
@@ -99,8 +101,16 @@ begin
     raise exception 'katalog_seri_ekle: açıklama en çok 4000 karakter' using errcode = '22023';
   end if;
   v_kapak := nullif(btrim(coalesce(p_kapak_gorsel_yol, '')), '');
+  if length(coalesce(v_kapak, '')) > 1000 then
+    raise exception 'katalog_seri_ekle: kapak görseli adresi en çok 1000 karakter' using errcode = '22023';
+  end if;
   if v_kapak is not null and v_kapak !~ '^https://medya\.venthub\.com\.tr/[^\s"''()<>\\]+$' then
     raise exception 'katalog_seri_ekle: kapak görseli adresi https://medya.venthub.com.tr/ ile başlamalı' using errcode = '22023';
+  end if;
+  -- Görünmez/yön denetim karakterleri (U+200B-200F, U+202A-202E, U+2060, U+FEFF, kontrol): ekranda aynı görünen ikiz ad açmasın.
+  if v_ad ~ '[\u200b-\u200f\u202a-\u202e\u2060\ufeff]|[[:cntrl:]]' or coalesce(v_ad_en, '') ~ '[\u200b-\u200f\u202a-\u202e\u2060\ufeff]|[[:cntrl:]]'
+     or coalesce(v_marka_ad, '') ~ '[\u200b-\u200f\u202a-\u202e\u2060\ufeff]|[[:cntrl:]]' then
+    raise exception 'katalog_seri_ekle: ad görünmez ya da denetim karakteri içeremez' using errcode = '22023';
   end if;
   if public.katalog_arama_norm(v_ad) = '' then
     raise exception 'katalog_seri_ekle: seri adı harf ya da rakam içermeli' using errcode = '22023';
@@ -132,8 +142,12 @@ begin
 
   -- 3) Marka: seçili marka aynı kiracıda olmalı; yeni marka adı verildiyse aynı adlı marka yeniden açılmaz (kullanılır), yoksa AYNI işlemde açılır.
   if v_marka_id is not null then
-    if not exists (select 1 from public.katalog_marka k where k.tenant_id = p_tenant_id and k.id = v_marka_id) then
+    select k.kod, k.durum into v_mk from public.katalog_marka k where k.tenant_id = p_tenant_id and k.id = v_marka_id;
+    if not found then
       raise exception 'katalog_seri_ekle: marka yok' using errcode = 'P0002';
+    end if;
+    if v_mk.durum = 'arsiv' then
+      raise exception 'katalog_seri_ekle: marka arşivde (kod %); arşivden çıkarılmadan seri açılmaz', v_mk.kod using errcode = '23505';
     end if;
   else
     select k.id, k.kod, k.durum into v_mk

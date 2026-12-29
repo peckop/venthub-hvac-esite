@@ -43,6 +43,10 @@ begin
   exception when others then get stacked diagnostics m = message_text; raise notice '4e marka adi harfsiz: % %', sqlstate, m; end;
   begin perform public.katalog_seri_ekle('00000000-0000-0000-0000-0000000000a1',null,'00000000-0000-0000-0000-0000000000c1','S4f',null,null,null,null,null,null,'CAFE ELAN');
   exception when others then get stacked diagnostics m = message_text; raise notice '4f aksansiz esdeger marka adi (kod cakismasi): % %', sqlstate, m; end;
+  begin perform public.katalog_seri_ekle('00000000-0000-0000-0000-0000000000a1',null,'00000000-0000-0000-0000-0000000000c1','S4g',null,null,null,null,null,null,U&'Dai\200Bkin');
+  exception when others then get stacked diagnostics m = message_text; raise notice '4g gorunmez karakter: % %', sqlstate, m; end;
+  begin perform public.katalog_seri_ekle('00000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000c1','S4h',null,null,null,null,null,'https://medya.venthub.com.tr/'||repeat('a',1100));
+  exception when others then get stacked diagnostics m = message_text; raise notice '4h kapak cok uzun: % %', sqlstate, m; end;
 end
 $t$;
 
