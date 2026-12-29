@@ -11,7 +11,7 @@ import type { HesapSiparisi } from '@/lib/hesap/siparis'
 import { hesapMetniDilden } from './dilden-metin'
 import { GenelBakis } from './genel-bakis'
 import { siparisDestekAdresi, siparisDurumAnahtari, siparisTarihi, siparisTutari } from './siparis-ortak'
-import { Siparisler } from './siparisler'
+import { Siparisler, type SiparisGorunumu } from './siparisler'
 
 /**
  * Siparişlerim ve "Son siparişiniz" (ALT-392 PR3, K1). Beklenen DAVRANIŞ prototipten (Hesap.dc `siparisler`, `sonSip`; döküm C1, C5, D5) elle yazılmıştır:
@@ -41,7 +41,7 @@ function siparis(ek: Partial<HesapSiparisi> = {}): HesapSiparisi {
   }
 }
 
-const ciz = (siparisler: HesapSiparisi[], ek: { dil?: 'tr' | 'en'; urunlerHref?: string | null; destekHref?: string | null } = {}) =>
+const ciz = (siparisler: SiparisGorunumu[], ek: { dil?: 'tr' | 'en'; urunlerHref?: string | null; destekHref?: string | null } = {}) =>
   render(
     <Siparisler
       metin={hesapMetniDilden(ek.dil ?? 'tr')}
@@ -143,11 +143,45 @@ describe('Siparişlerim · dolu hâl', () => {
     expect(kart.textContent).toContain('Kargo: Örnek Kargo')
   })
 
-  it('çizilmeyenler: Faturayı indir ve (adres yoksa) Bu sipariş için destek; kodlu kalem yoksa Tekrar sepete ekle de yok (yarım düğme yok)', () => {
-    ciz([siparis({ kalemler: [{ id: 'k-1', order_id: 'o-1', product_name: 'Kodsuz', product_sku: null, quantity: 2, unit_price: 600 }] })])
+  it('çizilmeyenler: (adres yoksa) Bu sipariş için destek; kodlu kalem yoksa Tekrar sepete ekle de yok (yarım düğme yok); fatura bağlantısı yoksa Faturayı indir de yok', () => {
+    ciz([siparis({ kalemler: [{ id: 'k-1', order_id: 'o-1', product_name: 'Kodsuz', product_sku: null, quantity: 2, unit_price: 600 }], tracking_url: null })])
     const kart = screen.getByRole('region', { name: 'Siparişlerim' })
-    for (const yok of ['hf.tekrar', 'hf.fatura-indir', 'hs.sip-destek']) expect(kart.textContent).not.toContain(T(yok))
+    for (const yok of ['hf.tekrar', 'hs.sip-destek', 'hf.fatura-indir']) expect(kart.textContent).not.toContain(T(yok))
     expect(kart.querySelectorAll('button')).toHaveLength(1) // yalnız satırın aç-kapa düğmesi
+  })
+
+  it('HT-16 alan boş: bugünkü üretim (sayfa faturaUrl vermez) → "Faturayı indir" HİÇ çizilmez, pasif düğme ya da "Henüz açık değil" yazısı da yok (prototip: faturaVar yoksa çizilmez)', () => {
+    ciz([siparis()], { destekHref: '/tr/destek' })
+    fireEvent.click(screen.getByRole('button', { name: /W-1001/ }))
+    const kart = screen.getByRole('region', { name: 'Siparişlerim' })
+    expect(within(kart).queryByText('Faturayı indir')).toBeNull()
+    expect(kart.textContent).not.toContain('Henüz açık değil')
+  })
+
+  it('HT-16 alan dolu: gerçek bağlantı (https), prototip sırası Tekrar, Faturayı indir, Kargoyu izle, Destek', () => {
+    ciz([{ ...siparis(), faturaUrl: 'https://fatura.example.test/e-arsiv/W-1001.pdf' }], { destekHref: '/tr/destek' })
+    fireEvent.click(screen.getByRole('button', { name: /W-1001/ }))
+    const kart = screen.getByRole('region', { name: 'Siparişlerim' })
+    expect(T('hf.fatura-indir')).toBe('Faturayı indir')
+    const fatura = within(kart).getByRole('link', { name: 'Faturayı indir' })
+    expect(fatura.getAttribute('href')).toBe('https://fatura.example.test/e-arsiv/W-1001.pdf')
+    const sirali = [within(kart).getByRole('button', { name: T('hf.tekrar') }), fatura, within(kart).getByRole('link', { name: T('hf.kargo-izle') }), within(kart).getByRole('link', { name: T('hs.sip-destek') })]
+    for (let i = 0; i < sirali.length - 1; i++) expect((sirali[i] as HTMLElement).compareDocumentPosition(sirali[i + 1] as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it.each([['javascript:alert(1)'], ['http://fatura.example.test/a.pdf'], ['/yerel/fatura.pdf'], ['data:text/html,x'], ['https://kullanici:parola@fatura.example.test/a.pdf'], ['  '], ['']])(
+    'HT-16 geçersiz fatura bağlantısı (%s) → düğme çizilmez',
+    (ham) => {
+      ciz([{ ...siparis(), faturaUrl: ham }])
+      fireEvent.click(screen.getByRole('button', { name: /W-1001/ }))
+      expect(within(screen.getByRole('region', { name: 'Siparişlerim' })).queryByText('Faturayı indir')).toBeNull()
+    },
+  )
+
+  it('HT-16 (EN): fatura bağlantısı doluyken düğme İngilizcedir', () => {
+    ciz([{ ...siparis(), faturaUrl: 'https://fatura.example.test/a.pdf' }], { dil: 'en' })
+    fireEvent.click(screen.getByRole('button', { name: /W-1001/ }))
+    expect(within(screen.getByRole('region', { name: /My orders/ })).getByRole('link', { name: 'Download invoice' })).toBeTruthy()
   })
 
   it('kalemin adı boşsa SKU, o da yoksa boş ad (ekran bozulmaz)', () => {

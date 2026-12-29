@@ -1,14 +1,160 @@
-/* Hesabım yerleşimi (TSR-199, HT-2, HT-3, HT-6). Masaüstünde yan menü + içerik; telefonda üst üste ve menü içerikle AYNI genişlikte
-   (onaylı karar 2: prototipte menü içerikten 24 px dardı, hizasızdı). Sayı kartları masaüstünde üç, telefonda iki sütun. */
-[data-hesap-yerlesim] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-block);
-  align-items: start;
+/* Hesabım yerleşimi (TSR-199, HT-2, HT-3, HT-6). Masaüstünde yan menü + içerik; telefonda üst üste; menü prototipteki gibi en çok 320 px
+   (Recep kararı kaydı yok; prototip menüsü 320, OPS kararı 29 Aralık). Sayı kartları masaüstünde üç, telefonda iki sütun. */
+/* Yerleşim: prototip Hesap.dc ile aynı esnek satır (STS-58): menü 260 temelli ve en çok 320, içerik 520 temelli ve baskın (999). Satır 808 px altında alt alta
+   sarılır (768'de tek sütun); aralık 28. Telefonda da menü en çok 320 px (Recep kararı kaydı yok; prototip menüsü 320). */
+/* Dış kap (prototip Hesap.dc dış kabı; SiteShell bu sayfada yan dolgu ve 1440 sınırı vermiyor, 3102 ölçümü): yan dolgu `max(--space-page, (100% - --icerik-max) / 2)`
+   (sitenin öbür sayfalarıyla aynı kural: 1366'da 40, 1604'te 82 ve içerik 1440 ortalı), telefonda 16 (375'te içerik 343). */
+[data-hesap-kap] {
+  padding-inline: max(var(--space-page), calc((100% - var(--icerik-max)) / 2));
+  /* Ölçüm (1366, boş hâl): prototip konum şeridi y171,6 ve ana satır y232,8; sitede 184,8 / 232,3 idi (28 üst dolgu). 16 üst dolgu + şerit altı 12 ek aralık. */
+  padding-top: var(--bosluk-16);
 }
 
+@media (max-width: 767px) {
+  [data-hesap-kap] {
+    padding-inline: var(--bosluk-16);
+    /* Ölçüm (375): kabuk bu sayfada içerik üst boşluğu vermiyor (ana satır başlığın hemen altında, y110,9); prototipte kap 8 + kabuk kapak-ust 10 = 18 (ana satır y102 = şerit 36 + başlık 48 + 18). */
+    padding-top: calc(var(--bosluk-8) + var(--kapak-ust));
+  }
+
+  /* Prototipte 375'te konum şeridi yok (geri başlıktadır, SiteShell mobil); yerleşim satırı doğrudan başlar. */
+  [data-hesap-konum] {
+    display: none;
+  }
+}
+
+[data-hesap-yerlesim] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--bosluk-28);
+}
+
+[data-hesap-menu] {
+  flex: 1 1 260px;
+  max-width: 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-16);
+  box-sizing: border-box;
+  padding: var(--bosluk-20);
+  background: hsl(var(--surface-card));
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: var(--radius-kart);
+}
+
+/* Yan menü kartı (prototip Hesap.dc `aside`): kimlik, üstten çizgili nav, çizgi altında çıkış. */
+[data-hesap-kimlik] {
+  display: flex;
+  align-items: center;
+  gap: var(--bosluk-12);
+  min-width: 0;
+}
+
+[data-hesap-harf] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--bosluk-48);
+  height: var(--bosluk-48);
+  border-radius: 50%;
+  background: hsl(var(--primary-navy));
+  color: hsl(var(--text-on-dark));
+  font-family: var(--font-baslik);
+  font-weight: 700;
+  font-size: var(--size-h3);
+}
+
+[data-hesap-ad-blok] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-2);
+  min-width: 0;
+}
+
+[data-hesap-ad] {
+  font-size: var(--size-body);
+  font-weight: 700;
+  color: hsl(var(--text-strong));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-hesap-eposta] {
+  font-size: var(--size-caption);
+  color: hsl(var(--text-body));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-hesap-nav] {
+  padding-top: var(--bosluk-12);
+  border-top: var(--cizgi-ince) solid hsl(var(--border-row));
+}
+
+[data-hesap-nav] ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-hesap-oge] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bosluk-8);
+  min-height: var(--hedef-min);
+  padding: 0 var(--bosluk-12);
+  box-sizing: border-box;
+  border-radius: var(--radius-kucuk);
+  font-size: var(--size-body-small);
+  font-weight: 600;
+  color: hsl(var(--text-strong));
+  text-decoration: none;
+}
+
+[data-hesap-oge]:hover {
+  background: hsl(var(--surface-subtle));
+}
+
+[data-hesap-oge][aria-current='page'] {
+  background: hsl(var(--p2-tint));
+}
+
+[data-hesap-oge-ad] {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-hesap-sayac] {
+  flex: none;
+  font-size: var(--size-overline);
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--text-body));
+}
+
+[data-hesap-cikis] {
+  padding-top: var(--bosluk-12);
+  border-top: var(--cizgi-ince) solid hsl(var(--border-row));
+}
+
+[data-hesap-icerik] {
+  flex: 999 1 520px;
+  min-width: 0;
+}
+
+/* Sayı kartları: prototip auto-fit (en az 150 px): masaüstünde üç, 375'te iki sütun. */
 [data-hesap-ozet] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
 }
 
 /* Siparişlerim (ALT-392 PR3, prototip D5): 375 px'te sipariş satırı tek özettir; açık gövde (kalemler, adres, kargo, bağlantı) çizilmez.
@@ -40,12 +186,161 @@
   }
 }
 
-@media (min-width: 768px) {
-  [data-hesap-yerlesim] {
-    grid-template-columns: minmax(0, 16.25rem) minmax(0, 1fr);
-  }
 
-  [data-hesap-ozet] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+/* İade ve servis kalıbı (prototip HesapIadeServis.dc + hesap-isv.css, ".vh-kalip.pt-isv" kuralları aynen; STS-58). Değerler prototipteki kalıp ölçüleridir
+   (köşe 4/5/6, dolgu 5-10); basma alanı 44 (kalıbın satır içi min-height:44px'i). */
+[data-isv-kalip] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-12);
+  min-width: 0;
+  font-family: var(--font-body, var(--font-sans));
+  font-size: var(--size-body-small);
+  color: hsl(var(--text-body));
+}
+
+[data-isv-ust] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bosluk-8);
+  padding: var(--bosluk-6) var(--bosluk-10);
+  background-color: hsl(var(--surface-card));
+  border: 1px solid hsl(var(--border-hairline));
+  border-radius: 6px;
+}
+
+[data-isv-baslik] {
+  margin: 0;
+  font-size: var(--size-h3);
+  font-weight: 700;
+  color: hsl(var(--text-strong));
+}
+
+[data-isv-aksiyonlar] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bosluk-6);
+  flex-shrink: 0;
+}
+
+[data-isv-iade-btn],
+[data-isv-servis-btn] {
+  min-height: 44px;
+  padding: 0 var(--bosluk-10);
+  border: 1px solid hsl(var(--primary-navy));
+  border-radius: 4px;
+  background-color: hsl(var(--surface-card));
+  color: hsl(var(--primary-navy));
+  font-family: inherit;
+  font-size: var(--size-body-small);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+[data-isv-servis-btn] {
+  padding: 0 var(--bosluk-10); /* prototip "Servis talebi aç" 133,6 px; en yakın var olan jeton 10 (131,6; tavan yükselmez) */
+  border-color: hsl(var(--action-terracotta-deep));
+  background-color: hsl(var(--action-terracotta-deep));
+  color: hsl(var(--text-on-dark));
+}
+
+[data-isv-ozet] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--bosluk-6);
+}
+
+[data-isv-ozet-kutu] {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--bosluk-6);
+  padding: var(--bosluk-6) var(--bosluk-8);
+  background-color: hsl(var(--surface-card));
+  border: 1px solid hsl(var(--border-hairline));
+  border-radius: 5px;
+}
+
+[data-isv-ozet-etiket] {
+  font-size: var(--size-caption);
+  font-weight: 700;
+  color: hsl(var(--text-muted));
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+[data-isv-ozet-deger] {
+  font-size: var(--size-body);
+  font-weight: 700;
+  color: hsl(var(--text-strong));
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-isv-sekmeler] {
+  display: flex;
+  align-items: center;
+  gap: var(--bosluk-4);
+  padding-bottom: var(--bosluk-4);
+  border-bottom: 1px solid hsl(var(--border-hairline));
+}
+
+[data-isv-sekme] {
+  min-height: 44px;
+  padding: 0 var(--bosluk-10);
+  border: 1px solid hsl(var(--border-control));
+  border-radius: 4px;
+  background-color: hsl(var(--surface-card));
+  color: hsl(var(--text-body));
+  font-family: inherit;
+  font-size: var(--size-body-small);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+[data-isv-sekme][aria-selected='true'] {
+  background-color: hsl(var(--primary-navy));
+  border-color: hsl(var(--primary-navy));
+  color: hsl(var(--text-on-dark));
+}
+
+[data-isv-kutu] {
+  min-width: 0;
+  overflow: hidden;
+  background-color: hsl(var(--surface-card));
+  border: 1px solid hsl(var(--border-hairline));
+  border-radius: 6px;
+}
+
+[data-isv-kutu-ust] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 25px;
+  padding: 0 var(--bosluk-8);
+  background-color: hsl(var(--surface-inset));
+  border-bottom: 1px solid hsl(var(--border-hairline));
+  font-size: var(--size-body-small);
+  font-weight: 700;
+  color: hsl(var(--text-strong));
+}
+
+[data-isv-bos] {
+  margin: 0;
+  padding: var(--bosluk-16) var(--bosluk-12);
+}
+
+/* Dar ekranda (prototip s-54 çerçeve taraması) dörtlü özet ikişer sütun. */
+@media (max-width: 560px) {
+  [data-isv-ozet] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Bilgilerim fatura formu: prototipte zorunlu alan için kırmızı "*" yoktur. Yıldız yalnız görseldir (aria-hidden); zorunluluk required, aria-required ve hata iletisiyle kalır. Yalnız bu form; DS FieldLabel başka ekranlarda değişmez. */
+[data-hesap-fatura-form] label span[aria-hidden="true"][style*="--field-required"] {
+  display: none;
 }

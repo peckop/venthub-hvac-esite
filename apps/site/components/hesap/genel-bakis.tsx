@@ -33,7 +33,7 @@ const KART: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 'var(--bosluk-4)',
-  padding: 'var(--bosluk-16)',
+  padding: 'var(--space-card-loose)',
   boxSizing: 'border-box',
   minWidth: 0,
   minHeight: 'var(--hedef-min)',
@@ -48,21 +48,20 @@ export function GenelBakis({ metin, dil, siparisSayisi, sonSiparis = null, adres
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
   const sayiKarti = (href: string, etiket: string, sayi: React.ReactNode, okunamadi = false) => (
     <a href={href} style={KART}>
-      <strong style={{ fontSize: 'var(--size-h2)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{sayi}</strong>
-      <span style={{ fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>{etiket}</span>
+      <strong style={{ fontFamily: 'var(--font-baslik)', fontSize: 'var(--size-h1-mobil)', fontWeight: 700, lineHeight: 1.1, color: 'hsl(var(--primary-navy))', fontVariantNumeric: 'tabular-nums' }}>{sayi}</strong>
+      <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{etiket}</span>
       {okunamadi ? <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{m('hesap.sayi.okunamadi')}</span> : null}
     </a>
   )
   return (
     <>
-      <p style={{ margin: 0, fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>{m('hs.merhaba-alt')}</p>
-      <div data-hesap-ozet="" style={{ display: 'grid', gap: 'var(--space-grid)' }}>
+      <div data-hesap-ozet="" style={{ display: 'grid', gap: 'var(--bosluk-12)' }}>
         {sayiKarti(sekmeHref('teklif'), m('hs.ozet-teklif'), <TeklifSayisi yedek="–" />)}
         {sayiKarti(sekmeHref('siparisler'), m('hs.ozet-sip'), siparisSayisi ?? '–', siparisSayisi === null)}
         {sayiKarti(sekmeHref('adresler'), m('hs.ozet-adr'), adresSayisi ?? '–', adresSayisi === null)}
       </div>
       {sonSiparis === null ? null : (
-        <section aria-labelledby="hesap-son-siparis" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
+        <section aria-labelledby="hesap-son-siparis" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
           <SectionHeading seviye={2} id="hesap-son-siparis" baslik={m('hf.son')} />
           <Card dolgu="var(--bosluk-8) var(--bosluk-16)">
             <LinkRow

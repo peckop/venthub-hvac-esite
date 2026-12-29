@@ -27,7 +27,7 @@ const { gelenBasliklar } = vi.hoisted(() => ({ gelenBasliklar: { deger: new Head
 vi.mock('next/headers', () => ({ headers: async () => gelenBasliklar.deger }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: vi.fn() }))
 // Ölçüm ortamı kapısı (ALT-392) istek bağlamı (`headers()`) ister; bu testte kapalıdır, kendi sınaması `lib/hesap-olcum/ortam.test.ts`'tedir.
-vi.mock('@/lib/hesap-olcum/ortam', () => ({ olcumIstemcisi: async () => null, olcumAcikMi: async () => false }))
+vi.mock('@/lib/hesap-olcum/ortam', () => ({ olcumIstemcisi: async () => null, olcumAcikMi: async () => false, olcumGarantiBosDurumu: async () => null }))
 
 // Yük altında axe'li testler 5 sn'yi aşabilir: sahte flaky olmasın.
 vi.setConfig({ testTimeout: 30_000 })
@@ -221,7 +221,7 @@ describe('hesap rotası · başarı', () => {
     expect(within(kimlik).getByText('ayse@example.com')).toBeTruthy()
     unmount()
     await ciz('tr', 'bilgiler')
-    const kart = screen.getByRole('region', { name: T('hs.bilgilerim') })
+    const kart = screen.getByRole('main').querySelector('[data-ic-kart]') as HTMLElement // DS SpecGrid kartı (prototip bilgi; hesap-sayfasi.test ile aynı)
     expect(within(kart).getByText(T('hs.ad'))).toBeTruthy()
     expect(within(kart).getByText('Ayşe Kaya')).toBeTruthy()
   })
