@@ -65,7 +65,7 @@ export function HesapMenusu({ metin, sekme, ad, profilAdi, eposta, sayilar, ciki
           </span>
         )}
         <span data-hesap-ad-blok="">
-          {ad === '' ? null : <strong data-hesap-ad="">{ad}</strong>}
+          {ad === '' ? null : <span data-hesap-ad="">{ad}</span>}
           {eposta === null ? null : <span data-hesap-eposta="">{eposta}</span>}
         </span>
       </div>

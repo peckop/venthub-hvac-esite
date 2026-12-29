@@ -138,7 +138,7 @@ export function FaturaProfiliFormu({ metin, baslangic, girisHref, kaydet, onKayd
   const adHatali = hatalar.first_name !== undefined || hatalar.last_name !== undefined
 
   return (
-    <form ref={formRef} noValidate onSubmit={gonder} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+    <form ref={formRef} data-hesap-fatura-form="" noValidate onSubmit={gonder} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
       <Segmented
         yanit
         etiket={m('hf.tur')}

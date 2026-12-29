@@ -130,3 +130,20 @@ describe('satır 6, 8, 9: İade ve servis kalıbı', () => {
     expect(css).not.toMatch(/\[data-isv-bos\] \{[^}]*font-size/)
   })
 })
+
+describe('Tasarım #4059: kenar çubuğu adı ve Bilgilerim yıldızı', () => {
+  const menu = readFileSync(path.join(process.cwd(), 'components', 'hesap', 'hesap-menusu.tsx'), 'utf8').replace(/\r\n/g, '\n')
+  const fatura = readFileSync(path.join(process.cwd(), 'components', 'hesap', 'fatura-profili-formu.tsx'), 'utf8').replace(/\r\n/g, '\n')
+
+  it('kullanıcı adı prototipteki gibi span, 700, text-strong (rgb(16,36,46)); strong değil', () => {
+    expect(menu).toMatch(/<span data-hesap-ad="">\{ad\}<\/span>/)
+    expect(menu).not.toMatch(/<strong data-hesap-ad/)
+    expect(css).toMatch(/\[data-hesap-ad\] \{[^}]*font-weight: 700;[^}]*color: hsl\(var\(--text-strong\)\);/)
+  })
+
+  it('Bilgilerim fatura formunda görsel zorunlu yıldızı gizlenir (yalnız bu form); zorunluluk required ve aria-required ile kalır', () => {
+    expect(fatura).toMatch(/<form ref=\{formRef\} data-hesap-fatura-form=""/)
+    expect(css).toMatch(/\[data-hesap-fatura-form\] label span\[aria-hidden="true"\]\[style\*="--field-required"\] \{\s*display: none;/)
+    expect((fatura.match(/\n\s*zorunlu\n/g) ?? []).length).toBe(4)
+  })
+})
