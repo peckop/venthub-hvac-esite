@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ModelSonGez } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/model-son-gez'
+import { secimYaz } from '@/components/kabuk/cerez-kayit'
 import { modeldenSonGezilen } from './model-son-gez'
 import type { ModelSayfaVerisi } from './model-sayfasi'
 import { SON_GEZ_ANAHTARI, sonGezilenKarti, sonGezilenleriCoz } from './son-gezilen'
@@ -66,8 +67,21 @@ describe('modeldenSonGezilen: kart satırları (URN-331)', () => {
 })
 
 describe('ModelSonGez', () => {
-  beforeEach(() => window.localStorage.clear())
+  // ALT-488: kayıt İşlevsel çerez grubundandır; aşağıdaki testler İşlevsel açıkken koşar, kapalı hâl ayrıca sınanır.
+  beforeEach(() => {
+    window.localStorage.clear()
+    secimYaz({ islevsel: true })
+  })
   afterEach(() => window.localStorage.clear())
+
+  it('İşlevsel KAPALIYKEN (ya da hiç seçilmemişken) sayfa açılınca hiçbir şey yazılmaz', () => {
+    for (const tercih of [{ islevsel: false }, null]) {
+      window.localStorage.clear()
+      if (tercih !== null) secimYaz(tercih)
+      render(<ModelSonGez veri={VERI()} dil="tr" />)
+      expect(window.localStorage.getItem(SON_GEZ_ANAHTARI), `tercih: ${JSON.stringify(tercih)}`).toBeNull()
+    }
+  })
 
   it('sayfa açılınca kaydı yazar; ana sayfanın okuduğu biçime çözülür ve kart doğru dilde çizilir', () => {
     render(<ModelSonGez veri={VERI()} dil="tr" />)

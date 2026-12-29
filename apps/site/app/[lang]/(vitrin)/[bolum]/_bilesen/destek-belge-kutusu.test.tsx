@@ -20,8 +20,24 @@ vi.mock('next/navigation', () => ({
 const SKU = 'VRT-17160'
 const PDF = 'https://katalog.venthub.com.tr/vortice/Doc_Pubblicita_Lineo_Range_193047.pdf'
 const kutu = () => document.querySelector<HTMLElement>('[data-destek="belge-kipi"]')
-const sonGez = (seriSlug?: string) =>
-  localStorage.setItem('vh-son-gez', JSON.stringify([{ sku: SKU, adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' }, adresler: { tr: '/tr/x', en: '/en/x' }, ...(seriSlug === undefined ? {} : { seriSlug }) }]))
+/**
+ * Katalog ucu (`/api/arama/oneri`) sahte (ALT-488): modelin adı ve seri kodu İşlevsel izne bağlı "son baktıklarınız"dan DEĞİL katalogdan gelir.
+ * Bu testlerde İşlevsel izin KAPALIDIR (öntanım). `seriKodu === undefined`: uç bu kodla eşleşen satır dönmez.
+ */
+const katalogUc = (seriKodu?: string) => {
+  const ag = vi.fn(async (adres: string) => {
+    const dil = new URL(adres, 'http://x').searchParams.get('lang')
+    const modeller = seriKodu === undefined ? [] : [{ ad: dil === 'en' ? 'Lineo 100 Quiet EN' : 'Lineo 100 Quiet', kod: SKU, seriAd: 'Lineo', adres: null, seriKodu }]
+    return { ok: true, json: async () => ({ durum: 'ok', modeller }) }
+  })
+  vi.stubGlobal('fetch', ag)
+  return ag
+}
+/** Sahte yanıtın işlenmesi için bir tur bekler (kart "çizilmez" beklentisi yanıt gelmeden boşuna geçmesin). */
+const yanitiBekle = async (ag: ReturnType<typeof vi.fn>) => {
+  await vi.waitFor(() => expect(ag).toHaveBeenCalled())
+  await new Promise((r) => setTimeout(r, 0))
+}
 
 async function ciz(dil: 'tr' | 'en', mobil = false) {
   const govde = await Sayfa({ params: Promise.resolve({ lang: dil, bolum: 'destek' }) })
@@ -37,6 +53,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   vi.restoreAllMocks()
 })
@@ -47,7 +64,7 @@ describe.each([
 ] as const)('destek belge kipi: %s', (_ad, mobil) => {
   it('konu Belge talebi + ?model= + serisi çözülür: "{ad} · belgeler" altında kataloğun PDF bağlantısı, eksik türler tek cümlede', async () => {
     sahte.sorgu.deger = `konu=belge&model=${SKU}`
-    sonGez('vortice-lineo-quiet')
+    const ag = katalogUc('vortice-lineo-quiet')
     const acilan = vi.spyOn(window, 'open').mockReturnValue(null)
     await ciz('tr', mobil)
     const k = await vi.waitFor(() => {
@@ -64,11 +81,13 @@ describe.each([
     expect(k.querySelector('[data-destek="belge-yok"]')?.textContent).toBe('Sitede henüz olmayan: Teknik föyler, CAD çizimleri, Uygunluk beyanları, Kurulum kılavuzları. Hangisini istediğinizi aşağıya yazın.')
     fireEvent.click(bag as HTMLElement)
     expect(acilan).toHaveBeenCalledWith(PDF, '_blank', 'noopener,noreferrer')
+    // İşlevsel KAPALIYKEN görünür; iki kutu (bağlam ve belge) tek istek paylaşır.
+    expect(ag).toHaveBeenCalledTimes(1)
   })
 
   it('serisinin kataloğu dizinde yoksa bağlantı yok, "Kataloglar" eksik türlerin başında', async () => {
     sahte.sorgu.deger = `konu=belge&model=${SKU}`
-    sonGez('seri-yok-x')
+    katalogUc('seri-yok-x')
     await ciz('tr', mobil)
     const k = await vi.waitFor(() => {
       const e = kutu()
@@ -79,24 +98,31 @@ describe.each([
     expect(k.querySelector('[data-destek="belge-yok"]')?.textContent).toContain('Sitede henüz olmayan: Kataloglar, Teknik föyler, CAD çizimleri')
   })
 
-  it('kart çizilmez: konu belge değil; ?model= yok; modelin serisi çözülemedi (kayıtta seri yok ya da model kayıtta yok); PDF kökü yoksa bağlantı uydurulmaz', async () => {
-    const durumlar: { sorgu: string; kayit: () => void }[] = [
-      { sorgu: `konu=siparis&model=${SKU}`, kayit: () => sonGez('vortice-lineo-quiet') },
-      { sorgu: 'konu=belge', kayit: () => sonGez('vortice-lineo-quiet') },
-      { sorgu: `konu=belge&model=${SKU}`, kayit: () => sonGez() },
-      { sorgu: `konu=belge&model=${SKU}`, kayit: () => localStorage.clear() },
+  it('kart çizilmez: konu belge değil; ?model= yok (istek de yok); modelin serisi çözülemedi (uç eşleşen satır dönmez, hata verir ya da ağ yok); PDF kökü yoksa bağlantı uydurulmaz', async () => {
+    const hata = () => vi.fn(async () => ({ ok: false, json: async () => ({ durum: 'hata' }) }))
+    const agYok = () => vi.fn(async () => Promise.reject(new Error('ag yok')))
+    const durumlar: { sorgu: string; uc: () => ReturnType<typeof vi.fn>; istekVar: boolean }[] = [
+      { sorgu: `konu=siparis&model=${SKU}`, uc: () => katalogUc('vortice-lineo-quiet'), istekVar: true },
+      { sorgu: 'konu=belge', uc: () => katalogUc('vortice-lineo-quiet'), istekVar: false },
+      { sorgu: `konu=belge&model=${SKU}`, uc: () => katalogUc(), istekVar: true },
+      { sorgu: `konu=belge&model=${SKU}`, uc: hata, istekVar: true },
+      { sorgu: `konu=belge&model=${SKU}`, uc: agYok, istekVar: true },
     ]
     for (const d of durumlar) {
       localStorage.clear()
-      d.kayit()
+      const ag = d.uc()
+      vi.stubGlobal('fetch', ag)
       sahte.sorgu.deger = d.sorgu
       await ciz('tr', mobil)
+      if (d.istekVar) await yanitiBekle(ag)
+      else await new Promise((r) => setTimeout(r, 0))
       expect(kutu(), d.sorgu).toBeNull()
+      expect(ag.mock.calls.length > 0, `${d.sorgu}: istek`).toBe(d.istekVar)
       cleanup()
     }
     // PDF kökü yapılandırılmamışsa katalog bağlantısı uydurulmaz: kart yine çizilir ama "Kataloglar" eksik türlerdedir (bağlantı yok).
     vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', '')
-    sonGez('vortice-lineo-quiet')
+    katalogUc('vortice-lineo-quiet')
     sahte.sorgu.deger = `konu=belge&model=${SKU}`
     await ciz('tr', mobil)
     const k = await vi.waitFor(() => {
@@ -110,7 +136,7 @@ describe.each([
 
   it('EN: başlık ve cümleler İngilizce sözlükten', async () => {
     sahte.sorgu.deger = `konu=belge&model=${SKU}`
-    sonGez('vortice-lineo-quiet')
+    katalogUc('vortice-lineo-quiet')
     await ciz('en', mobil)
     const k = await vi.waitFor(() => {
       const e = kutu()

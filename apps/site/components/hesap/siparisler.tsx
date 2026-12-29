@@ -39,16 +39,13 @@ export interface SiparislerProps {
 
 const ROZET: React.CSSProperties = {
   display: 'inline-block',
-  padding: '0 var(--bosluk-8)',
   marginRight: 'var(--bosluk-8)',
   fontSize: 'var(--size-caption)',
   fontWeight: 400,
   fontVariantNumeric: 'tabular-nums',
-  border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
-  borderRadius: 'var(--radius-kucuk)',
-  color: 'hsl(var(--text-body))',
+  color: 'hsl(var(--primary-navy))',
   verticalAlign: 'middle',
-  overflowWrap: 'anywhere',
+  whiteSpace: 'nowrap',
 }
 
 /** "tarih · durum · toplam" (prototip: boş parça atılır). Durum etiketi yalnız prototipin iki adıdır; ham DB değeri yazılmaz. */

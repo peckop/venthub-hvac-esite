@@ -158,7 +158,7 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
                 <Card style={{ flex: 1, minWidth: 0 }}>
                   {/* Prototip: kart içi tek sütun, aralık 6, sola yaslı; silme tetikleyicisi "sade" düğme (yazılı "Sil"); onay adımı güvenlik için korunur. */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)', alignItems: 'flex-start' }}>
-                  <h2 style={{ margin: 0, fontSize: 'var(--size-h3)', fontWeight: 600 }}>{adi}</h2>
+                  <h2 style={{ margin: 0, fontSize: 'var(--size-body)', fontWeight: 600 }}>{adi}</h2>
                   <p style={SATIR_STILI}>{metin}</p>
                   {onayda ? (
                     <div

@@ -147,3 +147,21 @@ describe('Tasarım #4059: kenar çubuğu adı ve Bilgilerim yıldızı', () => {
     expect((fatura.match(/\n\s*zorunlu\n/g) ?? []).length).toBe(4)
   })
 })
+
+describe('Tasarım #4059: sipariş numarası düz yazı, adres kartı başlığı 16/600', () => {
+  const sip = readFileSync(path.join(process.cwd(), 'components', 'hesap', 'siparisler.tsx'), 'utf8').replace(/\r\n/g, '\n')
+  const adres = readFileSync(path.join(process.cwd(), 'components', 'hesap', 'adres-defteri.tsx'), 'utf8').replace(/\r\n/g, '\n')
+  const rozet = /const ROZET: React\.CSSProperties = \{[^}]*\}/.exec(sip)?.[0] ?? ''
+
+  it('sipariş numarası kenarlıksız düz yazı: tek satır, primary-navy, caption boyu; çerçeve, yarıçap ve iç boşluk yok', () => {
+    expect(rozet).not.toBe('')
+    expect(rozet).toMatch(/color: 'hsl\(var\(--primary-navy\)\)'/)
+    expect(rozet).toMatch(/fontSize: 'var\(--size-caption\)'/)
+    expect(rozet).toMatch(/whiteSpace: 'nowrap'/)
+    expect(rozet).not.toMatch(/border|padding/)
+  })
+
+  it('adres kartı başlığı h2 gövde boyu (16) ve 600', () => {
+    expect(adres).toMatch(/<h2 style=\{\{ margin: 0, fontSize: 'var\(--size-body\)', fontWeight: 600 \}\}>\{adi\}<\/h2>/)
+  })
+})
