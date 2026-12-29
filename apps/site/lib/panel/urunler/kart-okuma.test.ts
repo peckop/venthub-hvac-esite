@@ -173,20 +173,34 @@ describe('kartCoz: RPC satırı → görünüm modeli (VB-1..VB-14)', () => {
   })
 })
 
+describe('kartCoz: teslim günü (URN-409, katalog_model.teslim_gun)', () => {
+  it('0 ve 365 sınır değerleri okunur; NULL ve anahtarın hiç olmaması null (belirtilmemiş)', () => {
+    expect(kartCoz(modelSatiri({ teslim_gun: 0 }), satirTipli())?.teslimGun).toBe(0)
+    expect(kartCoz(modelSatiri({ teslim_gun: 365 }), satirTipli())?.teslimGun).toBe(365)
+    expect(kartCoz(modelSatiri({ teslim_gun: 14 }), satirTipli())?.teslimGun).toBe(14)
+    expect(kartCoz(modelSatiri({ teslim_gun: null }), satirTipli())?.teslimGun).toBeNull()
+    expect(kartCoz(modelSatiri(), satirTipli())?.teslimGun).toBeNull()
+  })
+
+  it('tam sayı olmayan ya da aralık dışı ham değer (366, -1, 2.5, metin, nesne) uydurulmaz: null', () => {
+    for (const ham of [366, -1, 2.5, 'x', '7', {}, [3], true]) expect(kartCoz(modelSatiri({ teslim_gun: ham }), satirTipli())?.teslimGun, String(ham)).toBeNull()
+  })
+})
+
 describe('kaynak ve yazılabilir alan kuralı (VB-12..14, D-3, HL-6)', () => {
   it('kaynak: panel dışındaki her değer (unopim, NULL, bilinmeyen) UnoPIM sayılır', () => {
     expect(kaynakSinifi('panel')).toBe('panel')
     for (const k of ['unopim', null, undefined, '', 'baska', 5]) expect(kaynakSinifi(k)).toBe('unopim')
   })
 
-  it('UnoPIM ürününde yalnız durum, teklif_modu, kdv_orani yazılabilir', () => {
-    expect([...UNOPIM_YAZILABILIR_ALANLAR]).toEqual(['durum', 'teklif_modu', 'kdv_orani'])
-    for (const a of ['durum', 'teklif_modu', 'kdv_orani']) expect(alanYazilabilirMi('unopim', a), a).toBe(true)
+  it('UnoPIM ürününde yalnız durum, teklif_modu, kdv_orani ve teslim_gun (ticari alan) yazılabilir', () => {
+    expect([...UNOPIM_YAZILABILIR_ALANLAR]).toEqual(['durum', 'teklif_modu', 'kdv_orani', 'teslim_gun'])
+    for (const a of ['durum', 'teklif_modu', 'kdv_orani', 'teslim_gun']) expect(alanYazilabilirMi('unopim', a), a).toBe(true)
     for (const a of ['ad_tr', 'ad_en', 'model_kodu', 'sku', 'teknik', 'ekstra', 'aile_id', 'kisa_aciklama_tr']) expect(alanYazilabilirMi('unopim', a), a).toBe(false)
   })
 
   it('elle eklenen üründe paket kolonları yazılır ama sku DEĞİL (güncellemede değişmez, VB-2)', () => {
-    for (const a of ['ad_tr', 'ad_en', 'model_kodu', 'teknik', 'ekstra', 'durum', 'kdv_orani']) expect(alanYazilabilirMi('panel', a), a).toBe(true)
+    for (const a of ['ad_tr', 'ad_en', 'model_kodu', 'teknik', 'ekstra', 'durum', 'kdv_orani', 'teslim_gun']) expect(alanYazilabilirMi('panel', a), a).toBe(true)
     expect(alanYazilabilirMi('panel', 'sku')).toBe(false)
     expect(alanYazilabilirMi('panel', 'kaynak')).toBe(false)
   })

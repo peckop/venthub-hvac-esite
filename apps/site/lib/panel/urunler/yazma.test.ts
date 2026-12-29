@@ -342,6 +342,40 @@ describe('güvenlik incelemesi düzeltmeleri (B2, B3, B6)', () => {
   })
 })
 
+describe('teslim günü (URN-409): katalog_urun_ekle/guncelle p_satir ve p_alanlar teslim_gun, tam sayı 0-365', () => {
+  const guncelle = async (kaynak: 'unopim' | 'panel', girdi: unknown) => {
+    const k = istemci({ model: kaynak === 'panel' ? panelUrunu() : modelSatiri(), yaz: tamam('guncelle') })
+    return { sonuc: await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, girdi), k }
+  }
+
+  for (const kaynak of ['unopim', 'panel'] as const) {
+    it(`${kaynak}: 0, 14 ve 365 RPC p_alanlar içine AYNEN girer; null o alanı boşaltır`, async () => {
+      for (const gun of [0, 14, 365, null]) {
+        const { sonuc, k } = await guncelle(kaynak, { teslim_gun: gun })
+        expect(sonuc, String(gun)).toMatchObject({ ok: true })
+        expect(k.yazmalar()[0]?.arg).toMatchObject({ p_alanlar: { teslim_gun: gun } })
+      }
+    })
+
+    it(`${kaynak}: -1, 366, ondalık, metin, NaN ve nesne teslim_gun alan hatasıdır (gecersiz); RPC çağrılmaz`, async () => {
+      for (const kotu of [-1, 366, 2.5, '7', Number.NaN, {}, true]) {
+        const { sonuc, k } = await guncelle(kaynak, { teslim_gun: kotu })
+        expect(sonuc, String(kotu)).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { teslim_gun: 'gecersiz' } } })
+        expect(k.yazmalar(), String(kotu)).toHaveLength(0)
+      }
+    })
+  }
+
+  it('ekle: teslim_gun p_satir içine girer; aralık dışı değer alan hatasıdır ve RPC çağrılmaz', async () => {
+    const k = istemci({ yaz: tamam('ekle', 'FAN-9') })
+    expect(await urunuEkle(k.supabase, KIRACI, { sku: 'fan-9', aile_id: SERI, ad_tr: 'Fan', teslim_gun: 0 })).toMatchObject({ ok: true })
+    expect((k.cagrilar[0]?.arg as { p_satir: Record<string, unknown> }).p_satir.teslim_gun).toBe(0)
+    const kotu = istemci({ yaz: tamam('ekle') })
+    expect(await urunuEkle(kotu.supabase, KIRACI, { sku: 'fan-9', aile_id: SERI, ad_tr: 'Fan', teslim_gun: 366 })).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { teslim_gun: 'gecersiz' } } })
+    expect(kotu.cagrilar).toHaveLength(0)
+  })
+})
+
 describe('yeni ürün (HL-5, UK-19)', () => {
   const GIRDI = { sku: 'fan-9', aile_id: SERI, ad_tr: 'Çatı Fanı Şık', ad_en: 'Roof Fan' }
 

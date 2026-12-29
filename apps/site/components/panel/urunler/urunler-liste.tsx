@@ -13,7 +13,7 @@ import { KURULU_SAYFALAR, PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
 import { type KategoriAgaci, suzgecDegistir, type SuzgecAlani } from '@/lib/panel/urunler/agac'
 import { fiyatYaz, kdvYaz, stokYaz } from '@/lib/panel/urunler/bicim'
-import { barkodYaz, gorselAdresiYaz, kritikStokYaz, turAdiYaz, yeniAlanVarMi } from '@/lib/panel/urunler/hucre'
+import { barkodYaz, gorselAdresiYaz, kritikStokYaz, teslimYaz, turAdiYaz, yeniAlanVarMi } from '@/lib/panel/urunler/hucre'
 import { URUN_FOTOSUZ, URUN_SERI_OKUNAMADI, URUN_SIRA_AD, URUN_SUZGEC_DURUM, URUN_SUZGEC_SERI } from '@/lib/panel/urunler/esleme'
 import { siteKipiMi } from '@/lib/panel/urunler/seri-esleme'
 import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
@@ -214,7 +214,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
       metin: (k) => kdvYaz(k.kdvOrani, dil) ?? '',
       hucre: (k) => yoksa(kdvYaz(k.kdvOrani, dil)),
     },
-    { id: 'teslim', ad: M('lc.teslim-gun'), hiza: 'sag', siralanir: false, varsayilanGizli: true, kartGizle: true, oncelik: 9, metin: () => '', hucre: () => verisiz },
+    { id: 'teslim', ad: M('lc.teslim-gun'), hiza: 'sag', siralanir: false, varsayilanGizli: true, kartGizle: !yeniAlan, oncelik: 9, metin: (k) => teslimYaz(k) ?? '', hucre: (k) => alanHucresi(teslimYaz(k)) },
     // UL-18: prototipte yalnız maliyet yetkisinde çıkan sütun seçeneği; yeni sitede ne maliyet verisi ne yetki kaynağı var (RPC'de yok).
     // Sütun seçeneği prototipteki yerinde (varsayılan gizli), hücre "—"; hiçbir koşulda değer uydurulmaz.
     { id: 'maliyet', ad: M('tt.maliyet'), hiza: 'sag', siralanir: false, varsayilanGizli: true, kartGizle: true, oncelik: 9, metin: () => '', hucre: () => ({ tanimsiz: true }) },

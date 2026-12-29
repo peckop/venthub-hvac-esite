@@ -21,8 +21,11 @@ export const YENI_URUN_KODU = 'yeni'
  */
 export type UrunKaynagi = 'unopim' | 'panel'
 
-/** UnoPIM kaynaklı üründe istemcinin gönderebildiği TEK alanlar (VB-12..14, HL-6); gerisi RPC'de 42501'dir. */
-export const UNOPIM_YAZILABILIR_ALANLAR = ['durum', 'teklif_modu', 'kdv_orani'] as const
+/**
+ * UnoPIM kaynaklı üründe istemcinin gönderebildiği TEK alanlar (VB-12..14, HL-6); gerisi RPC'de 42501'dir. `teslim_gun` (URN-409) ticari alandır, `kdv_orani` gibi firmaya aittir:
+ * `katalog_tablo_kurali` Y kümesindedir, paket (P) kümesinde değildir.
+ */
+export const UNOPIM_YAZILABILIR_ALANLAR = ['durum', 'teklif_modu', 'kdv_orani', 'teslim_gun'] as const
 
 /** Elle eklenen ürünün yazılabilir alanları (`katalog_urun_guncelle` paket kolonları; `sku` HARİÇ: güncellemede değişmez, VB-2). */
 export const PANEL_YAZILABILIR_ALANLAR = [
@@ -37,6 +40,7 @@ export const PANEL_YAZILABILIR_ALANLAR = [
   'durum',
   'teklif_modu',
   'kdv_orani',
+  'teslim_gun',
 ] as const
 
 export type KartAlani = (typeof PANEL_YAZILABILIR_ALANLAR)[number]
@@ -84,6 +88,8 @@ export interface UrunKarti {
   durum: UrunDurumu
   teklifModu: boolean
   kdvOrani: number
+  /** Teslim günü (`katalog_model.teslim_gun`, 0-365): `null` = belirtilmemiş; aralık dışı ya da tam sayı olmayan ham değer uydurulmaz, `null` okunur (URN-409). */
+  teslimGun: number | null
   kaynak: UrunKaynagi
   /** `updated_at` HAM metni (mikrosaniye): PR2'de `p_beklenen_guncelleme` olarak aynen geri gider. DÖNÜŞTÜRÜLMEZ. */
   guncelleme: string

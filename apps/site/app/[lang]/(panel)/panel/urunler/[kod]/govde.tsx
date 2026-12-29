@@ -27,6 +27,8 @@ import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { serileriOku } from '@/lib/panel/urunler/okuma'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { EkleEylemi, KaydetEylemi } from '@/lib/panel/urunler/yazma-tipleri'
+import { yeniSeriSecenekleriniOku } from '@/lib/panel/urunler/yeni-seri-okuma'
+import type { SeriEkleEylemi, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
 import { rotaAdresi } from '@/lib/rota'
 
 import { urunKartiMetniDilden } from './metin-dilden'
@@ -43,6 +45,8 @@ import { urunKartiMetniDilden } from './metin-dilden'
 export interface UrunKartiEylemleri {
   kaydet: KaydetEylemi
   ekle: EkleEylemi
+  /** "+ Yeni seri" (URN-409): yalnız üretim sayfası verir; ölçüm yolu yazmaz, eylem yoksa seri açılamaz (`kayit-yapilamadi`). */
+  seriEkle?: SeriEkleEylemi
 }
 
 export interface UrunKartiGovdeGirdisi {
@@ -55,18 +59,26 @@ export interface UrunKartiGovdeGirdisi {
   eylemler: UrunKartiEylemleri
   /** Kırıntı adres tabanı: üretimde `panel`, ölçüm yolunda `panel-olcum`. */
   taban?: string
+  /**
+   * "+ Yeni seri" tür ve marka listesi. Verilmezse veritabanından okunur (üretim). YALNIZ ölçüm rotası verir: bir liste (`?yeniseri=1` sahte örnek) ya da `'kapali'` (blok eski kapalı görünümünde kalır,
+   * liste ve seri eylemi yok). Üretim sayfası bu alanı vermez.
+   */
+  yeniSeriSecenekleri?: YeniSeriSecenekleri | 'kapali'
   /** Ölçüm ek verisi: YALNIZ `(panel-olcum)` rotası verir (prototip değerleri). Üretim sayfası vermez; kutular "Henüz açık değil" der. */
   olcumEk?: OlcumEk
 }
 
-export async function UrunKartiSayfaGovdesi({ supabase, lang, kod: hamKod, sorgu, eylemler, taban = PANEL_KOKU, olcumEk }: UrunKartiGovdeGirdisi): Promise<ReactElement> {
+export async function UrunKartiSayfaGovdesi({ supabase, lang, kod: hamKod, sorgu, eylemler, taban = PANEL_KOKU, olcumEk, yeniSeriSecenekleri }: UrunKartiGovdeGirdisi): Promise<ReactElement> {
   const kod = kodCoz(hamKod)
   const metin = urunKartiMetniDilden(lang)
   const ilkSekme = sekmeOku(sorgu)
   const yan = yanKipiMi(sorgu?.yan)
   if (kod === YENI_URUN_KODU) {
     // Seri seçici seçenekleri (VB-4; ayrı seri RPC'si yok, EV-1): `serileriOku` (yönetici okuma politikası). Okunamazsa ya da boşsa Kaydet pasif, not yerinde.
-    const seri = await serileriOku(supabase, await kiraciKimligiOku(supabase))
+    const kiraci = await kiraciKimligiOku(supabase)
+    // "+ Yeni seri" bloğunun Tür (yayında yaprak kategoriler) ve Marka listeleri (URN-409); biri okunamazsa öteki yine gelir, okunamayan kendi yerinde yazılır.
+    const [seri, okunanYeniSeri] = await Promise.all([serileriOku(supabase, kiraci), yeniSeriSecenekleri === undefined ? yeniSeriSecenekleriniOku(supabase, kiraci) : Promise.resolve(undefined)])
+    const yeniSeri = yeniSeriSecenekleri === 'kapali' ? undefined : (yeniSeriSecenekleri ?? okunanYeniSeri)
     // UK-19: `?ad=` model adını doldurur (teklifin hızlı ekleme kutusundan); `?yan=1` iş penceresi kipidir.
     return (
       <UrunKartiGovdesi
@@ -76,6 +88,7 @@ export async function UrunKartiSayfaGovdesi({ supabase, lang, kod: hamKod, sorgu
         ilkSekme={ilkSekme}
         seriler={seri.durum === 'tamam' ? seri.seriler : []}
         seriDurumu={seri.durum}
+        yeniSeri={yeniSeri}
         ilkAd={adresAdiniOku(sorgu?.ad)}
         yan={yan}
         eylemler={eylemler}
@@ -180,6 +193,7 @@ function UrunKartiGovdesi({
   ilkSekme,
   seriler,
   seriDurumu,
+  yeniSeri,
   ilkAd = null,
   yan = false,
   iliski = { durum: 'bos' },
@@ -200,6 +214,7 @@ function UrunKartiGovdesi({
   ilkSekme: KartSekmesi
   seriler: readonly SeriSecenegi[]
   seriDurumu: 'tamam' | 'olculemedi'
+  yeniSeri?: YeniSeriSecenekleri
   ilkAd?: string | null
   yan?: boolean
   iliski?: KartIliskiOkuma
@@ -255,7 +270,7 @@ function UrunKartiGovdesi({
       teknikIlkUc={teknikIlkUc}
       olcumEk={olcumEk}
       altKutular={kart === null ? undefined : <AltKutular iliski={iliski} metin={metin} dil={dil} kartTaban={taban} />}
-      form={{ kart, kaynak, dil, seriler, seriDurumu, kaydet: eylemler.kaydet, ekle: eylemler.ekle, sozluk, listeKolonlari: teknikKolonlari, turKodu, ilkAd, yan, kartTaban: taban }}
+      form={{ kart, kaynak, dil, seriler, seriDurumu, yeniSeri, kaydet: eylemler.kaydet, ekle: eylemler.ekle, seriEkle: eylemler.seriEkle, sozluk, listeKolonlari: teknikKolonlari, turKodu, ilkAd, yan, kartTaban: taban }}
       paneller={paneller}
     />
   )
