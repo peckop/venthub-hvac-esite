@@ -31,9 +31,10 @@ import { webhookImzaMetni } from '../../../supabase/functions/_shared/sabit_zama
 const KOK = path.resolve(__dirname, '../../..')
 const SIR = 'iade-test-siri'
 const IADE = '33333333-3333-4333-8333-333333333333'
+const SIPARIS = '22222222-2222-4222-8222-222222222222'
 type Isleyici = (req: Request) => Promise<Response>
 
-let satir: { id: string; tenant_id: string; status: string } = { id: IADE, tenant_id: 'd3b07384-d113-495f-a558-8c38634e0000', status: 'in_transit' }
+let satir: { id: string; tenant_id: string; status: string; order_id: string } = { id: IADE, order_id: SIPARIS, tenant_id: 'd3b07384-d113-495f-a558-8c38634e0000', status: 'in_transit' }
 let olaylar: string[] = []
 /** processed_at'i DOLU olay kimlikleri (olay tamamlandı). `olaylar`da olup burada olmayan = ilk teslim sürüyor. */
 let tamamlananOlaylar = new Set<string>()
@@ -56,14 +57,21 @@ let devralmalar = 0
 let iadeYazimlari = 0
 /** Okuma ile yazma arasına giren başka yazıcı (admin iadeyi tamamladı). */
 let yazimOncesi: (() => void) | null = null
+/** Kimliksiz olayın sipariş eşleştirmesi için siparişin iade satırları (ALT-482). `satir` kimlikli okuma içindir. */
+let siparisIadeleri: { id: string; order_id: string; status: string }[] = []
+/** verilirse sipariş eşleştirme okuması bu hatayla döner. */
+let siparisOkumaHatasi: { message: string } | null = null
+/** Sipariş eşleştirme sorgularının süzgeçleri (durum kümesi dahil). */
+let siparisSorgulari: Record<string, unknown>[] = []
 
 function sahteIstemci() {
   return {
     from(tablo: string) {
-      const d: { op: string; govde: Record<string, unknown>; filtreler: [string, unknown][]; kucuktur: [string, string][]; tek: boolean } = { op: 'select', govde: {}, filtreler: [], kucuktur: [], tek: false }
+      const d: { op: string; govde: Record<string, unknown>; filtreler: [string, unknown][]; kucuktur: [string, string][]; tek: boolean; icinde: [string, unknown[]][]; sinir: number } = { op: 'select', govde: {}, filtreler: [], kucuktur: [], tek: false, icinde: [], sinir: Infinity }
       const b = {
         select() { return b },
-        limit() { return b },
+        limit(n: number) { d.sinir = n; return b },
+        in(k: string, v: unknown[]) { d.icinde.push([k, v]); return b },
         order() { return b },
         single() { d.tek = true; return b },
         eq(k: string, v: unknown) { d.filtreler.push([k, v]); return b },
@@ -125,6 +133,15 @@ function sahteIstemci() {
             }
           }
           return { data: null, error: null }
+        }
+        if (tablo === 'venthub_returns' && d.op === 'select' && !d.tek && d.filtreler.some(([k]) => k === 'order_id') && !d.filtreler.some(([k]) => k === 'id')) {
+          // Kimliksiz olayın sipariş eşleştirmesi: select('id').eq('order_id').in('status', açık küme).limit(2)
+          const sip = d.filtreler.find(([k]) => k === 'order_id')?.[1]
+          const durumlar = (d.icinde.find(([k]) => k === 'status')?.[1] ?? null) as string[] | null
+          siparisSorgulari.push({ order_id: sip, status_kumesi: durumlar, sinir: d.sinir })
+          if (siparisOkumaHatasi) return { data: null, error: siparisOkumaHatasi }
+          const bulunanlar = siparisIadeleri.filter((r) => r.order_id === sip && (durumlar === null || durumlar.includes(r.status))).slice(0, d.sinir)
+          return { data: bulunanlar.map((r) => ({ id: r.id })), error: null }
         }
         const uyar = d.filtreler.every(([k, v]) => (satir as Record<string, unknown>)[k] === v)
         if (d.op === 'update') {
@@ -208,6 +225,12 @@ const SUREN_ISLEM_DALI = /const islendi = Array\.isArray\(mevcut\) && mevcut\[0\
 const DEVRALMA_DALI = /if \(!Array\.isArray\(devralinan\) \|\| devralinan\.length === 0\) \{/
 /** Sabotaj 2: geçiş kapısı reddinde olay tamamlandı işaretlenmez (processed_at NULL kalır). */
 const BLOKE_KAYIT = /\n\s*await olayKaydet\('ignored:transition_blocked'\)/
+/** Sabotaj 4 (ALT-482): sipariş eşleştirmesinde açık durum süzgeci sökülür (kapalı iade de aday olur). */
+const DURUM_SUZGECI = /\n\s*\.in\('status', ACIK_IADE_DURUMLARI\)/
+/** Sabotaj 5 (ALT-482): birden çok açık talepte ilki seçilir (eski "en yeni iade" davranışının özü). */
+const TEK_ESLESME = /adaylar\.length === 1 && adaylar\[0\]\?\.id/
+let durumsuz: Isleyici
+let ilkiniSecen: Isleyici
 let yeni: Isleyici
 let kosulsuz: Isleyici
 let surenDalsiz: Isleyici
@@ -227,6 +250,10 @@ beforeAll(async () => {
   surenDalsiz = await isleyiciYukle(nodeKopyasi('returns-webhook-suren-dalsiz', kaynak.replace(SUREN_ISLEM_DALI, 'const islendi = true')))
   devralmasiz = await isleyiciYukle(nodeKopyasi('returns-webhook-devralmasiz', kaynak.replace(DEVRALMA_DALI, 'if (true) {')))
   blokeKayitsiz = await isleyiciYukle(nodeKopyasi('returns-webhook-bloke-kayitsiz', kaynak.replace(BLOKE_KAYIT, '')))
+  if (!DURUM_SUZGECI.test(kaynak)) throw new Error('sabotaj deseni eşleşmedi: açık durum süzgeci bulunamadı')
+  if (!TEK_ESLESME.test(kaynak)) throw new Error('sabotaj deseni eşleşmedi: tek eşleşme koşulu bulunamadı')
+  durumsuz = await isleyiciYukle(nodeKopyasi('returns-webhook-durumsuz', kaynak.replace(DURUM_SUZGECI, '')))
+  ilkiniSecen = await isleyiciYukle(nodeKopyasi('returns-webhook-ilkini-secen', kaynak.replace(TEK_ESLESME, 'adaylar.length >= 1 && adaylar[0]?.id')))
 })
 
 afterAll(() => {
@@ -235,7 +262,7 @@ afterAll(() => {
 })
 
 beforeEach(() => {
-  satir = { id: IADE, tenant_id: 'd3b07384-d113-495f-a558-8c38634e0000', status: 'in_transit' }
+  satir = { id: IADE, order_id: SIPARIS, tenant_id: 'd3b07384-d113-495f-a558-8c38634e0000', status: 'in_transit' }
   olaylar = []
   tamamlananOlaylar = new Set<string>()
   olayDurumlari = []
@@ -248,6 +275,9 @@ beforeEach(() => {
   devralmalar = 0
   iadeYazimlari = 0
   yazimOncesi = null
+  siparisIadeleri = []
+  siparisOkumaHatasi = null
+  siparisSorgulari = []
 })
 
 describe('INV-IADE-WEBHOOK-MONOTON-1 · koşullu yazım', () => {
@@ -502,6 +532,159 @@ describe('INV-IADE-WEBHOOK-MONOTON-1 · önce kaydet tekilleştirmesi', () => {
         expect(m[1].trim(), ad).toBe("'processed_at'")
         expect(m.index ?? -1, ad).toBeGreaterThan(upsertYeri)
       }
+    }
+  })
+})
+
+describe('INV-IADE-WEBHOOK-MONOTON-1 · kimliksiz olayda tek açık eşleşme (ALT-482)', () => {
+  const SIP = SIPARIS
+  const kimliksiz = { order_id: SIP, status: 'delivered' }
+
+  it('siparişte TEK açık talep varsa o işlenir (kapalı eskiler sayılmaz)', async () => {
+    siparisIadeleri = [{ id: IADE, order_id: SIP, status: 'in_transit' }, { id: 'eski-1', order_id: SIP, status: 'refunded' }, { id: 'eski-2', order_id: SIP, status: 'rejected' }]
+    const r = await cagir(yeni, 'evt-tek', kimliksiz)
+    expect(r.http).toBe(200)
+    expect(r.json.return_id).toBe(IADE)
+    expect(satir.status).toBe('received')
+    expect(siparisSorgulari).toEqual([{ order_id: SIP, status_kumesi: ['requested', 'approved', 'in_transit', 'received'], sinir: 2 }])
+  })
+
+  it('İKİ açık talep: hiçbir satır değişmez, sebep gövdede, olay tamamlanır (200, sonsuz yeniden deneme yok)', async () => {
+    siparisIadeleri = [{ id: IADE, order_id: SIP, status: 'in_transit' }, { id: 'baska-kalem', order_id: SIP, status: 'approved' }]
+    const r = await cagir(yeni, 'evt-iki', kimliksiz)
+    expect(r.http).toBe(200)
+    expect(r.json).toMatchObject({ ok: true, unchanged: true, reason: 'return_ambiguous' })
+    expect(iadeYazimlari).toBe(0)
+    expect(satir.status).toBe('in_transit')
+    expect(olayDurumlari).toEqual(['ignored:return_ambiguous'])
+    expect(tamamlananOlaylar.has('evt-iki')).toBe(true)
+    const tekrar = await cagir(yeni, 'evt-iki', kimliksiz)
+    expect(tekrar.json).toMatchObject({ ok: true, duplicate: true })
+  })
+
+  it('YALNIZ kapalı talepler: hiçbir satır değişmez, sebep return_not_found_open, olay tamamlanır', async () => {
+    siparisIadeleri = [{ id: IADE, order_id: SIP, status: 'refunded' }, { id: 'eski', order_id: SIP, status: 'cancelled' }]
+    const r = await cagir(yeni, 'evt-kapali', kimliksiz)
+    expect(r.http).toBe(200)
+    expect(r.json).toMatchObject({ ok: true, unchanged: true, reason: 'return_not_found_open' })
+    expect(iadeYazimlari).toBe(0)
+    expect(olayDurumlari).toEqual(['ignored:return_not_found_open'])
+    expect(tamamlananOlaylar.has('evt-kapali')).toBe(true)
+  })
+
+  it('okuma HATASI yutulmaz: 500, hiçbir satır değişmez, olay sahipliği bırakılır (kargo yeniden dener)', async () => {
+    siparisIadeleri = [{ id: IADE, order_id: SIP, status: 'in_transit' }]
+    siparisOkumaHatasi = { message: 'baglanti koptu' }
+    const r = await cagir(yeni, 'evt-okuma', kimliksiz)
+    expect(r.http).toBe(500)
+    expect(r.json.code).toBe('RETURN_LOOKUP_FAILED')
+    expect(JSON.stringify(r.json)).not.toContain('baglanti')
+    expect(iadeYazimlari).toBe(0)
+    expect(olaylar).not.toContain('evt-okuma')
+  })
+
+  it('KİMLİKLİ yol değişmez: return_id gelirse sipariş sorgusu hiç yapılmaz', async () => {
+    siparisIadeleri = [{ id: 'baska-1', order_id: SIP, status: 'approved' }, { id: 'baska-2', order_id: SIP, status: 'approved' }]
+    const r = await cagir(yeni, 'evt-kimlikli', { return_id: IADE, order_id: SIP, status: 'delivered' })
+    expect(r.http).toBe(200)
+    expect(satir.status).toBe('received')
+    expect(siparisSorgulari).toEqual([])
+  })
+
+  it('İPTAL kimliksiz yoldan yazılmaz: kapalı A + açık B + cancelled → B değişmez (soğurucu durum, olay B\'ye ait kanıtsız)', async () => {
+    siparisIadeleri = [{ id: IADE, order_id: SIP, status: 'approved' }, { id: 'kapali-a', order_id: SIP, status: 'refunded' }]
+    satir = { ...satir, status: 'approved' }
+    const r = await cagir(yeni, 'evt-iptal', { order_id: SIP, status: 'cancelled' })
+    expect(r.http).toBe(200)
+    expect(r.json).toMatchObject({ ok: true, unchanged: true, reason: 'return_id_required_for_cancel' })
+    expect(iadeYazimlari).toBe(0)
+    expect(satir.status).toBe('approved')
+    // Kimlikli iptal yine çalışır.
+    const k = await cagir(yeni, 'evt-iptal-kimlikli', { return_id: IADE, status: 'cancelled' })
+    expect(k.http).toBe(200)
+    expect(satir.status).toBe('cancelled')
+  })
+
+  it('biçimsiz order_id (uuid değil): 400 INVALID_ORDER_ID, sipariş sorgusu yok, olay sahipliği bırakılır; boşluklar kırpılır', async () => {
+    const r = await cagir(yeni, 'evt-bicimsiz', { order_id: 'SIP-1001', status: 'delivered' })
+    expect(r.http).toBe(400)
+    expect(r.json.code).toBe('INVALID_ORDER_ID')
+    expect(siparisSorgulari).toEqual([])
+    expect(olaylar).not.toContain('evt-bicimsiz')
+    siparisIadeleri = [{ id: IADE, order_id: '22222222-2222-4222-8222-222222222222', status: 'in_transit' }]
+    const k = await cagir(yeni, 'evt-kirpilir', { order_id: '  22222222-2222-4222-8222-222222222222 ', status: 'delivered' })
+    expect(k.http).toBe(200)
+    expect(satir.status).toBe('received')
+  })
+
+  it('ne kimlik ne sipariş: 400 Missing return_id (eski davranış)', async () => {
+    const r = await cagir(yeni, 'evt-bos', { status: 'delivered' })
+    expect(r.http).toBe(400)
+    expect(r.json.error).toBe('Missing return_id')
+  })
+
+  it('SABOTAJ: durum süzgeci sökülürse kapalı iade aday olur (bu testin kırmızıyı gördüğü ölçülür)', async () => {
+    siparisIadeleri = [{ id: IADE, order_id: SIP, status: 'refunded' }]
+    const r = await cagir(durumsuz, 'evt-sab-durum', kimliksiz)
+    expect(r.json.reason).not.toBe('return_not_found_open')
+  })
+
+  it('SABOTAJ: birden çok açıkta ilki seçilirse yanlış talep işlenir (kapının gerekliliği)', async () => {
+    siparisIadeleri = [{ id: IADE, order_id: SIP, status: 'in_transit' }, { id: 'baska-kalem', order_id: SIP, status: 'approved' }]
+    const r = await cagir(ilkiniSecen, 'evt-sab-ilk', kimliksiz)
+    expect(r.json.reason).not.toBe('return_ambiguous')
+    expect(iadeYazimlari).toBe(1)
+  })
+
+  it('açık durum kümesi dört durum (migration iade_durumu_acik ile eşitliği migration birleşince SQL okunarak sabitlenecek)', () => {
+    const k = fs.readFileSync(path.join(KOK, 'supabase/functions/returns-webhook/index.ts'), 'utf8')
+    expect(/const ACIK_IADE_DURUMLARI = \[([^\]]*)\]/.exec(k)?.[1].split(',').map((x) => x.trim().replace(/'/g, '')).sort()).toEqual(['approved', 'in_transit', 'received', 'requested'])
+  })
+})
+
+describe('INV-IADE-WEBHOOK-MONOTON-1 · kimlik uyumu ve tekrar teslim e-postası (ALT-482)', () => {
+  const DIGER = '99999999-9999-4999-8999-999999999999'
+  it('iade kimliği + başka siparişin kimliği: satır DEĞİŞMEZ, sebep order_mismatch, olay tamamlanır' , async () => {
+    const r = await cagir(yeni, 'evt-uyumsuz', { return_id: IADE, order_id: DIGER, status: 'delivered' })
+    expect(r.http).toBe(200)
+    expect(r.json).toMatchObject({ ok: true, unchanged: true, reason: 'order_mismatch' })
+    expect(iadeYazimlari).toBe(0)
+    expect(satir.status).toBe('in_transit')
+    expect(olayDurumlari).toEqual(['ignored:order_mismatch'])
+    expect(tamamlananOlaylar.has('evt-uyumsuz')).toBe(true)
+  })
+
+  it('genel `id` alanı (olay/gönderi numarası) sipariş kimliği SAYILMAZ: {return_id, id: "evt-1"} işlenir, order_mismatch olmaz', async () => {
+    const r = await cagir(yeni, 'evt-genel-id', { return_id: IADE, id: 'evt-1', status: 'delivered' })
+    expect(r.http).toBe(200)
+    expect(r.json.reason).toBeUndefined()
+    expect(satir.status).toBe('received')
+    expect(olayDurumlari).not.toContain('ignored:order_mismatch')
+    // orderId (camelCase) açık sipariş alanıdır: uyuşmazsa denetlenir.
+    const u = await cagir(yeni, 'evt-camel', { return_id: IADE, orderId: DIGER, status: 'delivered' })
+    expect(u.json).toMatchObject({ reason: 'order_mismatch' })
+  })
+
+  it('iade kimliği + kendi siparişi (büyük/küçük harf farkı önemsiz): işlenir', async () => {
+    const r = await cagir(yeni, 'evt-uyumlu', { return_id: IADE, order_id: SIPARIS.toUpperCase(), status: 'delivered' })
+    expect(r.http).toBe(200)
+    expect(satir.status).toBe('received')
+  })
+
+  it('bildirim yalnız gerçek ilerlemede: in_transit → received bildirim zincirini başlatır, received → received (yeni olay kimliği) başlatmaz', async () => {
+    const cagrilar: string[] = []
+    vi.stubGlobal('fetch', async (u: string) => { cagrilar.push(String(u)); return new Response('[]', { status: 200 }) })
+    try {
+      const ilk = await cagir(yeni, 'evt-teslim-1')
+      expect(ilk.http).toBe(200)
+      expect(satir.status).toBe('received')
+      expect(cagrilar.some((u) => u.includes('/rest/v1/venthub_returns'))).toBe(true)
+      cagrilar.length = 0
+      const ikinci = await cagir(yeni, 'evt-teslim-2')
+      expect(ikinci.http).toBe(200)
+      expect(cagrilar).toEqual([])
+    } finally {
+      vi.stubGlobal('fetch', async () => new Response('[]', { status: 200 }))
     }
   })
 })
