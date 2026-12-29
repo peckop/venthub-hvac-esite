@@ -52,12 +52,10 @@ export interface IadeServisProps {
   garantiBos?: GarantiBosDurumu
   /** Kalan gün hesabının bugünü (YYYY-MM-DD); verilmezse Türkiye takvim günü. Testler sabitler. */
   bugun?: string
-  /** Açılış süzgeci (ölçüm yolu garanti sekmesini doğrudan açar); gerçek sayfa vermez, "hepsi". */
-  baslangicSuzgec?: Suzgec
 }
 
 type AcikPanel = 'iade' | 'servis' | null
-export type Suzgec = 'hepsi' | 'servis' | 'iade' | 'garanti'
+type Suzgec ='hepsi' | 'servis' | 'iade' | 'garanti'
 
 const SUZGECLER: readonly { kod: Suzgec; anahtar: HesapAnahtari }[] = [
   { kod: 'hepsi', anahtar: 'isv.s-hepsi' },
@@ -89,13 +87,13 @@ function useTelefon(): boolean {
   )
 }
 
-export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisler, yenileHref, iadeEylemi, garantiler = [], garantiBos = 'bos', bugun, baslangicSuzgec = 'hepsi' }: IadeServisProps) {
+export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisler, yenileHref, iadeEylemi, garantiler = [], garantiBos = 'bos', bugun }: IadeServisProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
   const router = useRouter()
   const baslikId = useId()
   const telefon = useTelefon()
   const [panel, setPanel] = useState<AcikPanel>(null)
-  const [suzgec, setSuzgec] = useState<Suzgec>(baslangicSuzgec)
+  const [suzgec, setSuzgec] = useState<Suzgec>('hepsi')
   const [secili, setSecili] = useState<string | null>(null)
   const [bildirim, setBildirim] = useState<string | null>(null)
   const [kapali, setKapali] = useState(false)

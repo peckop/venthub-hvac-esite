@@ -315,10 +315,10 @@ describe('kaynak taraması: üretim yetki kapısından bağımsız, üretim pake
     }
   })
 
-  it('kapıyı rota grubu dışında kimse içe almaz (yalnız (panel-olcum), lib/panel-olcum ve Hesabım ölçüm grubu (hesap-olcum), STS-58; onun kaynak taraması hesap-olcum/rota.test.tsx\'te)', () => {
+  it('kapıyı rota grubu dışında kimse içe almaz (yalnız (panel-olcum) ve lib/panel-olcum)', () => {
     const disarida: string[] = []
     for (const dosya of [...kaynaklar(path.join(kok, 'app')), ...kaynaklar(path.join(kok, 'lib')), ...kaynaklar(path.join(kok, 'components'))]) {
-      if (dosya.includes(`${path.sep}panel-olcum${path.sep}`) || dosya.includes(`${path.sep}(panel-olcum)${path.sep}`) || dosya.includes(`${path.sep}(hesap-olcum)${path.sep}`)) continue
+      if (dosya.includes(`${path.sep}panel-olcum${path.sep}`) || dosya.includes(`${path.sep}(panel-olcum)${path.sep}`)) continue
       if (/panel-olcum\/ortam/.test(yorumsuz(readFileSync(dosya, 'utf8')))) disarida.push(path.relative(kok, dosya))
     }
     expect(disarida).toEqual([])

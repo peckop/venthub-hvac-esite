@@ -35,8 +35,6 @@ export interface SiparislerProps {
   yenileHref?: string
   /** Destek sayfasının adresi ("Bu sipariş için destek" bağlantısı, prototip `hs.sip-destek`); yoksa bağlantı çizilmez. */
   destekHref?: string | null
-  /** Ölçüm yolu: ilk siparişin gövdesi açık gelir (gerçek sayfa vermez; satırlar kapalı açılır). */
-  ilkAcik?: boolean
 }
 
 const ROZET: React.CSSProperties = {
@@ -74,7 +72,7 @@ export function siparisKargoMetni(s: Pick<HesapSiparisi, 'tracking_number' | 'ka
   return parca === undefined ? null : parca.replace('{n}', () => no)
 }
 
-export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, destekHref, ilkAcik = false }: SiparislerProps) {
+export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, destekHref }: SiparislerProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
 
   if (siparisler.tur === 'hata') {
@@ -120,7 +118,6 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, de
         return (
           <ExpandRow
             key={s.id}
-            acik={ilkAcik && i === 0}
             data-siparis-satir=""
             sonSatir={i === siparisler.siparisler.length - 1 ? 'yok' : false}
             baslik={
