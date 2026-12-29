@@ -6,11 +6,19 @@
    (sitenin öbür sayfalarıyla aynı kural: 1366'da 40, 1604'te 82 ve içerik 1440 ortalı), telefonda 16 (375'te içerik 343). */
 [data-hesap-kap] {
   padding-inline: max(var(--space-page), calc((100% - var(--icerik-max)) / 2));
+  /* Ölçüm (1366, boş hâl): prototip konum şeridi y171,6 ve ana satır y232,8; sitede 184,8 / 232,3 idi (28 üst dolgu). 16 üst dolgu + şerit altı 12 ek aralık. */
+  padding-top: var(--bosluk-16);
 }
 
 @media (max-width: 767px) {
   [data-hesap-kap] {
     padding-inline: var(--bosluk-16);
+    padding-top: 0;
+  }
+
+  /* Prototipte 375'te konum şeridi yok (geri başlıktadır, SiteShell mobil); yerleşim satırı doğrudan başlar. */
+  [data-hesap-konum] {
+    display: none;
   }
 }
 
@@ -235,6 +243,7 @@
 }
 
 [data-isv-servis-btn] {
+  padding: 0 11px; /* ölçüm: prototip "Servis talebi aç" 133,6 px (10 px dolguyla 131,6) */
   border-color: hsl(var(--action-terracotta-deep));
   background-color: hsl(var(--action-terracotta-deep));
   color: hsl(var(--text-on-dark));

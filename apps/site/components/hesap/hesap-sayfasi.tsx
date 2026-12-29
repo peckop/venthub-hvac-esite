@@ -99,8 +99,7 @@ const KAP_STILI = {
   width: '100%',
   boxSizing: 'border-box',
   /* Yan dolgu ve 1440 sınırı `hesap.css` [data-hesap-kap] kuralındadır (prototip dış kabı: `max(--space-page, (100% - --icerik-max) / 2)`, telefonda 16): 1604'te satır 1440 ortalı,
-     375'te içerik 343. Bu sayfada kabuk bu dolguyu VERMİYOR (3102 ölçümü: 375'te x=0, 1024'te menü x=0, 1604'te içerik 1300). Burada yalnız üst dolgu (nav + satır prototip h1 hizası). */
-  paddingTop: 'var(--bosluk-28)',
+     375'te içerik 343. Bu sayfada kabuk bu dolguyu VERMİYOR (3102 ölçümü: 375'te x=0, 1024'te menü x=0, 1604'te içerik 1300). Üst dolgu da aynı kuralda (ölçüm: prototip konum şeridi 171,6, ana satır 232,8). */
   display: 'flex',
   flexDirection: 'column',
   gap: 'var(--space-block)',
@@ -196,9 +195,9 @@ export function HesapSayfasi({
 
   return (
     <main id="icerik" data-hesap-kap="" style={KAP_STILI}>
-      <nav aria-label={m('pn.konum')} style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
+      <nav aria-label={m('pn.konum')} data-hesap-konum="" style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', marginBottom: 'var(--bosluk-12)' }}>
         {anasayfaHref === null ? m('tx.e_anasayfa') : <a href={anasayfaHref}>{m('tx.e_anasayfa')}</a>}
-        <span aria-hidden="true"> › </span>
+        <span aria-hidden="true" style={{ padding: '0 var(--bosluk-6)' }}>›</span>
         <span>{m('hs.baslik-giris')}</span>
       </nav>
       <div data-hesap-yerlesim="">
@@ -206,7 +205,8 @@ export function HesapSayfasi({
           metin={metin}
           sekme={gorunen}
           sekmeler={sirali}
-          ad={kullanici.ad?.trim() ?? ''}
+          ad={ad}
+          profilAdi={kullanici.ad?.trim() ?? ''}
           eposta={kullanici.eposta}
           sayilar={{ talepler: talepSayisi, iadeServis: iadeOzet === null ? null : iadeOzet.toplam, siparisler: siparisSayisi, adresler: adresSayisi }}
           cikisHref={cikisHref}

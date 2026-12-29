@@ -25,7 +25,10 @@ export interface HesapSayilari {
 export interface HesapMenusuProps {
   metin: HesapMetni
   sekme: HesapSekmesi
+  /** Görünen ad: profil adı, yoksa e-postanın yerel kısmı (prototip ad0; `kimlikAdi`). */
   ad: string
+  /** Rozet harfinin kaynağı: profil adı varsa o, yoksa e-posta (STS-143 ortak kural: e-postadan tek harf). Verilmezse `ad`. */
+  profilAdi?: string
   eposta: string | null
   sayilar: HesapSayilari
   /** Oturumu kapatan POST adresi (rota tablosu); yoksa düğme yine çizilir ve tıklanınca "Çıkış şu an kullanılamıyor" der. */
@@ -40,7 +43,7 @@ export interface HesapMenusuProps {
   yonetimHref?: string | null
 }
 
-export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekmeler = HESAP_SEKMELERI, yonetimHref = null }: HesapMenusuProps) {
+export function HesapMenusu({ metin, sekme, ad, profilAdi, eposta, sayilar, cikisHref, sekmeler = HESAP_SEKMELERI, yonetimHref = null }: HesapMenusuProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
   /** `number`: rozet; `null`: okunamadı (rozet "–"); `'istemci'`: tarayıcıdaki teklif listesi; `'yok'`: bu sekmede rozet tasarımda yok. */
   const sayi = (kod: HesapSekmesi): number | null | 'istemci' | 'yok' => {
@@ -52,7 +55,7 @@ export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekm
     return 'yok'
   }
   // Rozet vitrin bandı, panel ve alt çubukla AYNI kuraldan gelir (STS-143): ad yoksa e-postanın kendisi verilir (tek harf).
-  const rozet = basHarf(ad !== '' ? ad : eposta)
+  const rozet = basHarf((profilAdi ?? ad) !== '' ? (profilAdi ?? ad) : eposta)
   return (
     <aside data-hesap-menu="" aria-label={m('hs.menu')}>
       <div data-hesap-kimlik="">

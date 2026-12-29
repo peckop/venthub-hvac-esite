@@ -113,9 +113,10 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
   }
 
   return (
-    <section aria-label={sadeBaslik} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+    // Prototip Hesap.dc adrSekme: öğeler içerik sütununun doğrudan çocuğudur (aralık 24); ekle düğmesi ve form kabı ayrıca alt boşluk 16 taşır (ölçüm 1366: düğme altından kart üstüne 40).
+    <section aria-label={sadeBaslik} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)' }}>
       {formAcik ? null : (
-        <div>
+        <div style={{ marginBottom: 'var(--bosluk-16)' }}>
           <Button tur="cerceveli" onClick={() => setFormAcik(true)}>
             {m('hs.k-adr-ekle')}
           </Button>
@@ -123,6 +124,7 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
       )}
       {formAcik ? null : <DurumKutusu durum={durum} metin={metin} girisHref={girisHref} />}
       {formAcik ? (
+        <div style={{ marginBottom: 'var(--bosluk-16)' }}>
         <Card>
           <AdresFormu
             metin={metin}
@@ -133,6 +135,7 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
             onVazgec={() => setFormAcik(false)}
           />
         </Card>
+        </div>
       ) : null}
       {adresler.length === 0 ? (
         // Boş durum (HB-38; prototip Hesap.dc adrBos): Card içinde body-small (15) yazı; okunamadı durumu yukarıdaki hata dalıdır (ayrı ileti).

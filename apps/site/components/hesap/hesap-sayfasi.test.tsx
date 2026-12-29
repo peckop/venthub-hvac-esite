@@ -140,12 +140,14 @@ describe('HesapSayfasi · kabuk', () => {
     expect(rozet('Ayşe')).toBe('AY')
   })
 
-  it('HT-2: ad yoksa kimlik kartında e-posta yazılır ve harf rozeti e-postanın ilk harfidir (ad satırı çizilmez)', () => {
+  it('HT-2 (prototip ad0): ad yoksa kimlik kartında ad yerine e-postanın yerel kısmı, altında e-posta; rozet aria-hidden ve tek harf', () => {
     render(<HesapSayfasi {...props()} />)
     const aside = document.querySelector('[data-hesap-kimlik]') as HTMLElement
     expect(within(aside).getByText('ayse@example.com')).toBeTruthy()
-    expect(within(aside).getByText('A').getAttribute('aria-hidden')).toBe('true')
-    expect(aside.querySelector('strong')).toBeNull()
+    expect(aside.querySelector('strong')?.textContent).toBe('ayse')
+    const harf = aside.querySelector('[data-hesap-harf]') as HTMLElement
+    expect(harf.getAttribute('aria-hidden')).toBe('true')
+    expect(harf.textContent?.toLowerCase()).toBe('a')
   })
 
   it('HT-2: ad da e-posta da yoksa rozet ve satır çizilmez', () => {

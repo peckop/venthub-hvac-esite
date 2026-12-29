@@ -55,7 +55,6 @@ export function GenelBakis({ metin, dil, siparisSayisi, sonSiparis = null, adres
   )
   return (
     <>
-      <p style={{ margin: 0, fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>{m('hs.merhaba-alt')}</p>
       <div data-hesap-ozet="" style={{ display: 'grid', gap: 'var(--bosluk-12)' }}>
         {sayiKarti(sekmeHref('teklif'), m('hs.ozet-teklif'), <TeklifSayisi yedek="–" />)}
         {sayiKarti(sekmeHref('siparisler'), m('hs.ozet-sip'), siparisSayisi ?? '–', siparisSayisi === null)}
