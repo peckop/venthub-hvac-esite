@@ -124,7 +124,11 @@ export async function calis(a, paket, yol) {
   const istek = async (y, secenek = {}) => {
     const r = await fetch(`${url}/rest/v1/${y}`, { ...secenek, headers: baslik, signal: AbortSignal.timeout(30000) })
     const g = await r.json().catch(() => null)
-    if (!r.ok) throw new Error(`${y.split('?')[0]}: HTTP ${r.status} ${g?.message ?? ''}`)
+    // URN-409: panelde açılan seri (kaynak=panel) paketle ezilemez; kod aynıysa parti bu hatayla düşer, HİÇBİR satır yazılmaz
+    const ipucu = /panel kaynaklı seriyi paket yazamaz/.test(g?.message ?? '')
+      ? ' · İPUCU: bu seri panelde açılmış (kaynak=panel) ve paket sahibi değil; paketten o seri satırını çıkar ya da seriyi panelden yönet. Kod ya da slug_tr çakışması panel serisiyle olabilir.'
+      : ''
+    if (!r.ok) throw new Error(`${y.split('?')[0]}: HTTP ${r.status} ${g?.message ?? ''}${ipucu}`)
     return g
   }
   /** RPC en çok 50'lik dilim alır (832 dersi: büyük dilim statement timeout verdi); raporlar birleştirilir. */
