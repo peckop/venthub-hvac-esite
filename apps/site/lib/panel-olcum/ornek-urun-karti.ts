@@ -106,16 +106,6 @@ export function urunKartiRpcleri(taban: ListeIslevi): Readonly<Record<string, Li
   return { katalog_panel_model_liste: kartListesi(taban), katalog_panel_model_oku: modelOku }
 }
 
-/** Ölçüm tablolarına EKLENECEK ürün kartı tabloları (`ornek-veri.ts` `tablolar` içine yayılır): `md-2` kaynağından iki giden ilişki (karşı uçlar `katalog_model` md-1, md-3). */
-export function urunKartiTablolari(kiraciId: string): Readonly<Record<string, readonly PanelSatir[]>> {
-  return {
-    katalog_model_iliski: [
-      { tenant_id: kiraciId, kaynak_model_id: 'md-2', hedef_model_id: 'md-1', tur: 'alternatif', sira: 2 },
-      { tenant_id: kiraciId, kaynak_model_id: 'md-2', hedef_model_id: 'md-3', tur: 'aksesuar', sira: 1 },
-    ],
-  }
-}
-
 /** Ortak liste (`ornek-veri.ts` `PROTOTIP_MODELLER`) AVE-13034'ü zaten taşır (`pm-1`): kart ayrı bir satır EKLEMEZ, o satırın kimliğini kullanır. */
 const AVE_MODEL_ID = 'pm-1'
 
@@ -196,8 +186,9 @@ export function urunKartiOlcumVerisi(taban: PanelOlcumVerisi): PanelOlcumVerisi 
     ...taban,
     tablolar: {
       ...taban.tablolar,
-      // Ürünler ilişkileri ekranının ortak örneği (URN-413: yedi ilişki) DEĞİŞMESİN diye kartın md-2 ilişkileri yalnız bu kart varyantına eklenir.
-      katalog_model_iliski: [...tablo('katalog_model_iliski'), ...(urunKartiTablolari(T).katalog_model_iliski ?? [])],
+      // İlişki tablosu ortak örnekle aynıdır (URN-413: yedi ilişki); md-2 (ORNEK-A1-125) bunların hiçbirinde KAYNAK değildir. Prototipin örnek kartında "Birlikte kullanılan ürünler" bölümü yoktur
+      // (şablon yalnız ilişki kaydı varken çizer, `ekIlgiliVar`; OPS kararı 29 Aralık): bu yüzden karta ayrıca giden ilişki EKLENMEZ.
+      katalog_model_iliski: tablo('katalog_model_iliski'),
       katalog_model_gorsel: [
         ...tablo('katalog_model_gorsel'),
         { id: 'g-ave-1', tenant_id: T, model_id: AVE_MODEL_ID, yol: AVE_FOTO, foto_turu: 'model', sira: 1, alt_tr: '12 kW Elektrikli Isıtıcı', alt_en: '12 kW Electric Duct Heater', durum: 'yayinda', created_at: '2026-12-11T10:00:00Z' },

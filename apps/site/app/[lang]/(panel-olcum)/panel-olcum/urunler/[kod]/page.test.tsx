@@ -58,18 +58,19 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     // URN-419: kart içi bağlantılar ölçüm yolunda kalır, gerçek panele gitmez.
     for (const yon of ['onceki', 'sonraki']) expect(document.querySelector('[data-komsu-bag="' + yon + '"]')?.getAttribute('href')?.startsWith('/tr/panel-olcum/urunler/')).toBe(true)
     expect(document.querySelector('[data-sag-kutu]')).not.toBeNull()
-    expect(document.querySelector('[data-alt-kutular]')).not.toBeNull()
+    // Alt bölümler yalnız verisi varken çizilir; prototip örnek kartında ilişki kaydı yok, ürün ağacı ve öteki bölümlerin veri yolu yok: kutu çizilmez.
+    expect(document.querySelector('[data-alt-kutular]')).toBeNull()
     expect(document.querySelector('[data-bant="unopim"]'), 'elle eklenen ürün: merkezi bant yok').toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('İlişkiler sekmesi iki örnek ilişkiyi (aksesuar, alternatif) listeler', async () => {
+  it('prototip örnek kartında ilişki kaydı yoktur: "Birlikte kullanılan ürünler" bölümü çizilmez, İlişkiler sekmesi örnek ilişki listelemez (URN-425, OPS 29 Aralık)', async () => {
     await ac('ORNEK-A1-125')
+    expect(screen.queryByRole('heading', { name: 'Birlikte kullanılan ürünler' })).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: 'İlişkiler' }))
     const panel = screen.getByRole('tabpanel', { name: 'İlişkiler' })
-    expect(within(panel).getByText(/ORNEK-A2-160/)).toBeTruthy()
-    for (const a of panel.querySelectorAll('a[href*="/urunler/"]')) expect(a.getAttribute('href')?.startsWith('/tr/panel-olcum/urunler/'), String(a.getAttribute('href'))).toBe(true)
-    expect(within(panel).getByText(/ORNEK-A1-100/)).toBeTruthy()
+    expect(within(panel).queryByText(/ORNEK-A2-160/)).toBeNull()
+    expect(within(panel).queryByText(/ORNEK-A1-100/)).toBeNull()
   })
 
   it('Teknik sekmesi sözlükten çözülen alanları ADIYLA çizer (debi, Kanal çapı / ağız, Koruma sınıfı); ham anahtar ekrana çıkmaz, "Ek özellikler" grubu yok (OPS, URN-423)', async () => {
@@ -78,6 +79,11 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(document.querySelector('[data-teknik="max_delivery_m3h"]')).not.toBeNull()
     expect(document.querySelector('[data-teknik="diameter_mm"] label')?.textContent).toContain('Kanal çapı / ağız')
     expect(document.querySelector('[data-teknik="ip_rating"] label')?.textContent).toContain('Koruma sınıfı')
+    // Tasarım kabul ölçümü (29 Ara, URN-425): prototipte `tip: secim` alanı `--alan-tutar` kabındadır (Faz ve Motor select 54 px, SEC aynı satırda), metin alanı `--alan-metin`.
+    const genislik = (a: string): string => (document.querySelector(`[data-teknik="${a}"]`) as HTMLElement).style.width
+    expect([genislik('faz'), genislik('motor'), genislik('besleme')]).toEqual(['var(--alan-tutar)', 'var(--alan-tutar)', 'var(--alan-metin)'])
+    // Dolu alan da türün birimini taşır (prototip: Kanal çapı kutusu birim payıyla 78 px; birimsiz 40 px kırpıyordu).
+    expect(document.querySelector('[data-teknik="diameter_mm"]')?.textContent).toContain('mm')
     expect(document.querySelector('[data-teknik-grup="ek"]')).toBeNull()
     expect(document.querySelector('[data-not="ham-anahtar"]')).toBeNull()
     expect(document.body.textContent).not.toMatch(/ip_sinifi|ip_rating|diameter_mm/)

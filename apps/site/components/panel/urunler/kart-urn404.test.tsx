@@ -230,12 +230,12 @@ describe('düzen (şablon PanelUrun.dc.html): içerik sütunu, sağ sütun, üst
     expect(serit.getAttribute('data-kart-grup')).toBe('duzenle')
   })
 
-  it('açıklama satırı yeni üründe 68ch ile sınırlıdır (şablon PanelShell alt yazısı), kayıtlıda önceki 436 px kalır; durum yazısı şeridin sağ ucundadır (müdür ölçümü, yeni ürün)', () => {
+  it('açıklama satırı yeni üründe 68ch ile sınırlıdır (şablon PanelShell alt yazısı), kayıtlıda sınır yoktur (prototip tek satır); durum yazısı şeridin sağ ucundadır (müdür ölçümü, yeni ürün)', () => {
     ciz(null)
     expect((document.querySelector('[data-kart-alt]') as HTMLElement).style.maxWidth).toBe('68ch')
     cleanup()
     ciz(kart(), { konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: 'Lineo', href: '/tr/panel/urunler?seri=1' }, { ad: 'Fan 1' }] })
-    expect((document.querySelector('[data-kart-alt]') as HTMLElement).style.maxWidth).toBe('calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))')
+    expect((document.querySelector('[data-kart-alt]') as HTMLElement).style.maxWidth).toBe('none')
     cleanup()
     ciz(null)
     expect((document.querySelector('[data-kart-durum]') as HTMLElement).style.marginLeft).toBe('auto')

@@ -66,15 +66,11 @@ describe('kart okuma RPC\'si (katalog_panel_model_oku) ve liste çözümlemesi',
 })
 
 describe('kartın yardımcı okumaları örnek veriyle "tamam" döner', () => {
-  it('ilişkiler: iki giden ilişki, tür sırası (aksesuar, alternatif); ilişkisiz ürün "bos"', async () => {
-    const o = await kartIliskileriniOku(kartIstemcisi(), OLCUM_KIRACI_ID, 'md-2')
-    expect(o.durum).toBe('tamam')
-    if (o.durum !== 'tamam') return
-    expect(o.satirlar.map((s) => [s.tur, s.kod, s.adTr])).toEqual([
-      ['aksesuar', 'ORNEK-A2-160', 'Örnek Kanal Fanı 160'],
-      ['alternatif', 'ORNEK-A1-100', 'Örnek Kanal Fanı 100'],
-    ])
+  it('ilişkiler: prototipin örnek kartında "Birlikte kullanılan ürünler" yoktur, bu yüzden ORNEK-A1-125 (md-2) giden ilişki taşımaz ("bos"); kaynağı olan ürün okunur', async () => {
+    expect(await kartIliskileriniOku(kartIstemcisi(), OLCUM_KIRACI_ID, 'md-2')).toEqual({ durum: 'bos' })
     expect(await kartIliskileriniOku(kartIstemcisi(), OLCUM_KIRACI_ID, 'md-6')).toEqual({ durum: 'bos' })
+    const o = await kartIliskileriniOku(kartIstemcisi(), OLCUM_KIRACI_ID, 'md-1')
+    expect(o.durum).toBe('tamam')
   })
 
   it('fotoğraflar: dolu ürün iki görsel (https medya adresi, alt metin); süzgeç modele göredir', async () => {
@@ -118,9 +114,9 @@ describe('?bos=1: kayıt VAR, görsel ve ilişki YOK', () => {
 
   it('boş varyant bir kopyadır: örnek verinin görsel ve ilişki satırları yerinde kalır', () => {
     expect(PANEL_OLCUM_VERISI.tablolar.katalog_model_gorsel?.length).toBeGreaterThan(0)
-    // Ortak örnek veri #3948'in yedi ilişkisini taşır (Ürünler ilişkileri ölçümü); kartın iki ilişkisi yalnız kart varyantına eklenir.
+    // Ortak örnek veri #3948'in yedi ilişkisini taşır (Ürünler ilişkileri ölçümü); kart varyantı ona ilişki EKLEMEZ (prototip örnek kartında ilişki bölümü yok).
     expect(PANEL_OLCUM_VERISI.tablolar.katalog_model_iliski?.length).toBe(7)
-    expect(urunKartiOlcumVerisi(PANEL_OLCUM_VERISI).tablolar.katalog_model_iliski?.length).toBe(9)
+    expect(urunKartiOlcumVerisi(PANEL_OLCUM_VERISI).tablolar.katalog_model_iliski?.length).toBe(7)
   })
 })
 

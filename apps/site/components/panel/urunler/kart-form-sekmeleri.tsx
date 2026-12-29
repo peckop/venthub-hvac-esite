@@ -635,7 +635,7 @@ export function TeknikFormu(p: TeknikFormuProps) {
                       const sayisal = gs.tip === 'sayi'
                       const anah = gs.anahtar
                       return (
-                        <div key={gs.id} data-teknik={gs.id} data-yazilabilir={anah !== null && duzenle ? 'true' : 'false'} data-teknik-bos="" style={{ flex: 'none', maxWidth: '100%', width: sayisal ? 'var(--alan-tutar)' : 'var(--alan-metin)', minWidth: 0 }}>
+                        <div key={gs.id} data-teknik={gs.id} data-yazilabilir={anah !== null && duzenle ? 'true' : 'false'} data-teknik-bos="" style={{ flex: 'none', maxWidth: '100%', width: sayisal || gs.tip === 'secim' ? 'var(--alan-tutar)' : 'var(--alan-metin)', minWidth: 0 }}>
                           {anah === null ? (
                             // Sözlükte (katalog_ozellik) karşılığı yok: anahtar uydurulmaz, girdi kapalı kalır.
                             <KapaliAlan ad={etiket} etiketEk={ek} metin={metin} sayisal={sayisal} birim={gs.birim ?? undefined} yerTutucu={gs.ornek ?? undefined} />
@@ -659,7 +659,7 @@ export function TeknikFormu(p: TeknikFormuProps) {
                     const yazilabilir = duzenle && tur !== 'salt'
                     const hata = hataMetni(hatalar[`teknik.${s.anahtar}`], metin)
                     return (
-                      <div key={s.anahtar} data-teknik={s.anahtar} data-yazilabilir={yazilabilir ? 'true' : 'false'} style={{ flex: 'none', maxWidth: '100%', width: tur === 'sayi' || tur === 'sayi-birim' ? 'var(--alan-tutar)' : 'var(--alan-metin)', minWidth: 0 }}>
+                      <div key={s.anahtar} data-teknik={s.anahtar} data-yazilabilir={yazilabilir ? 'true' : 'false'} style={{ flex: 'none', maxWidth: '100%', width: tur === 'sayi' || tur === 'sayi-birim' || gs.tip === 'secim' ? 'var(--alan-tutar)' : 'var(--alan-metin)', minWidth: 0 }}>
                         {!yazilabilir ? (
                           <dl style={{ ...dl, gap: 0 }}>
                             <Satir ad={satirAdi} alan={`teknik.${s.anahtar}`} kaynak={kaynak}>
@@ -684,7 +684,7 @@ export function TeknikFormu(p: TeknikFormuProps) {
                             etiket={etiket}
                             ek={ek}
                             sayisal={tur === 'sayi' || tur === 'sayi-birim'}
-                            birim={alan?.birim ?? undefined}
+                            birim={alan?.birim ?? gs.birim ?? undefined}
                             deger={deger.teknik[s.anahtar] ?? ''}
                             onDeger={(v) => onDeger({ teknik: { ...deger.teknik, [s.anahtar]: v } })}
                             hata={hata}

@@ -627,9 +627,9 @@ function KartKabuguGovdesi(p: GovdeProps) {
                   <h1 style={{ margin: 0, overflowWrap: 'anywhere', fontFamily: 'var(--font-baslik)', fontSize: 'var(--size-h2)', fontWeight: 'var(--sayfa-baslik-agirlik, var(--weight-h1))', letterSpacing: 'var(--sayfa-baslik-aralik, -0.025em)', lineHeight: 1.2, color: 'hsl(var(--text-strong))' }}>{baslik}</h1>
                   {rozetEl}
                 </div>
-                {/* Müdür ölçümü (yeni ürün, 1604): açıklama prototipte 436 px genişlikte iki satırdır; 436 = 480 − 40 − 4 (jeton karşılığı yok). */}
+                {/* Tasarım kabul ölçümü (29 Ara, URN-425): kayıtlı üründe prototip alt yazısı TEK satır (genişlik 1115/877/847, başlık sütununun tamamı); önceki 436 px sınırı iki satıra kırıyordu (+15,9). */}
                 {/* Yeni ürün (şablon PanelShell alt yazısı: `maxWidth: 68ch`): açıklama kırıntı sütununa girintilenmez, sol kenara yaslı ve iki sütunu birden kaplar. Kayıtlı üründe önceki ölçü kalır. */}
-                <p data-kart-alt="" style={{ gridColumn: yeni ? '1 / -1' : seriKonum === null ? 1 : 2, gridRow: 2, margin: `${yeni ? 'var(--bosluk-6)' : 'var(--bosluk-4)'} 0 0`, maxWidth: yeni ? '68ch' : 'calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))', fontSize: 'var(--size-body-small)', lineHeight: yeni ? ALT_SATIR_YENI : ALT_SATIR, color: 'hsl(var(--text-body))' }}>{p.alt}</p>
+                <p data-kart-alt="" style={{ gridColumn: yeni ? '1 / -1' : seriKonum === null ? 1 : 2, gridRow: 2, margin: `${yeni ? 'var(--bosluk-6)' : 'var(--bosluk-4)'} 0 0`, maxWidth: yeni ? '68ch' : 'none', fontSize: 'var(--size-body-small)', lineHeight: yeni ? ALT_SATIR_YENI : ALT_SATIR, color: 'hsl(var(--text-body))' }}>{p.alt}</p>
               </div>
               {komsuEl}
             </>
