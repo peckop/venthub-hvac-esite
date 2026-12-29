@@ -15,6 +15,7 @@ function satir(ozellik: SatirVerisi): SatirVerisi {
     tenant_id: 'kiraci-1',
     garanti_yil: 2,
     stok_gosterimi: 'gizle',
+    sosyal: [],
     sirket: { unvan: 'ic-unvan' },
     yasal_deger: { vergi_no: 'ic-deger' },
     satis_kipi: 'ic-yer-tutucu',
@@ -29,7 +30,7 @@ function satir(ozellik: SatirVerisi): SatirVerisi {
 describe('vitrinAyari', () => {
   it('yayındaki ayar satırını verir: kimlik, garanti süresi ve stok gösterim kipi', async () => {
     const { istemci } = sahteVeritabani({ tablolar: { vitrin_ayari: [satir({})] } })
-    expect(await vitrinAyari(istemci)).toEqual({ id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle' })
+    expect(await vitrinAyari(istemci)).toEqual({ id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle', sosyal: [] })
   })
 
   it('garanti süresi tanımsızsa null kalır (garanti iddiası uydurulmaz); stok kipi değerleri aynen geçer', async () => {

@@ -48,7 +48,7 @@ const METIN: KuponFormMetni = {
   yeniBaslik: 'Yeni kupon',
   durdur: 'Durdur',
   etkinlestir: 'Etkinleştir',
-  kuponKaydedildi: 'Kupon oluşturuldu.',
+  kuponKaydedildi: '{k} kaydedildi.',
   islemKaydedildi: 'Değişiklik kaydedildi.',
   henuzAcik: 'Henüz açık değil',
 }
@@ -96,7 +96,7 @@ describe('KuponYeni', () => {
     await yeniAc(eylem)
     yeniDoldur('yaz10', ' Yaz kampanyası ')
     fireEvent.click(dugme('Kaydet'))
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Kupon oluşturuldu.'))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('yaz10 kaydedildi.'))
     expect(eylem).toHaveBeenCalledTimes(1)
     expect(eylem).toHaveBeenCalledWith(expect.objectContaining({ kod: 'yaz10', tur: 'percentage', deger: '10' }), 'Yaz kampanyası')
     expect(yenileme).toHaveBeenCalledTimes(1)

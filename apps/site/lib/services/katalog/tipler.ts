@@ -426,6 +426,7 @@ export const VITRIN_AYARI_KOLONLARI = [
   'id',
   'garanti_yil',
   'stok_gosterimi',
+  'sosyal',
 ] as const satisfies Kolonlar<'vitrin_ayari'>
 
 /**

@@ -295,6 +295,44 @@ describe('Kullanıcılar kalıbı seçenekleri (TSR-304b): panelYerlesimi, gorun
     expect(var1.container.querySelector('[data-dt-tablo] button[aria-haspopup="dialog"]')).not.toBeNull()
   })
 
+  it('ek görünüm: kapalı seçenek aria-disabled + ipucu başlıkta, ad kısa kalır ve seçilemez; simge adresi verilirse 18 px simge çizilir', () => {
+    genislik(1366)
+    const { container } = render(
+      <IstemciListe
+        {...ortak}
+        kayitlar={uret(3)}
+        ekGorunumler={[{ id: 'pano', ad: 'Pano', simge: '/pano.svg' }, { id: 'takvim', ad: 'Takvim', kapali: true, ipucu: 'Henüz açık değil' }]}
+        govdeYerine={(kip) => <p>{`gövde:${kip}`}</p>}
+      />,
+    )
+    const takvim = screen.getByRole('tab', { name: 'Takvim' })
+    expect(takvim.getAttribute('aria-disabled')).toBe('true')
+    expect(takvim.getAttribute('title')).toBe('Henüz açık değil')
+    fireEvent.click(takvim)
+    expect(screen.queryByText('gövde:takvim')).toBeNull()
+    expect(container.querySelector('img[src="/pano.svg"]')).not.toBeNull()
+  })
+
+  it('aramaAlanlari: yazınca "Nerede aransın" menüsü; alan seçilince arama kutusunda çip olur', async () => {
+    genislik(1366)
+    const alanMetni = (k: Satir, alan: string): string => (alan === 'tur' ? k.tur : k.ad)
+    const { container } = render(
+      <IstemciListe
+        {...ortak}
+        kayitlar={uret(4)}
+        aramaAlanlari={[{ id: 'ad', ad: 'Ad' }, { id: 'tur', ad: 'Tür' }]}
+        aramaAlanMetni={alanMetni}
+      />,
+    )
+    const kutu = screen.getByRole('combobox')
+    fireEvent.change(kutu, { target: { value: 'Fan' } })
+    await waitFor(() => {
+      expect(screen.queryByRole('listbox', { name: 'Nerede aransın' })).not.toBeNull()
+    })
+    fireEvent.click(screen.getByRole('option', { name: /Tür/ }))
+    expect(container.querySelector('[data-vh-ara-alan]')?.textContent).toContain('Tür')
+  })
+
   it('sutunKartta (TSR-307): masaüstünde "Sütunlar" düğmesi DataTable şeridinde (kartın içinde), araç satırında değil; verilmeyince araç satırında kalır', () => {
     genislik(1366)
     document.documentElement.dataset.gorsel = '2'
@@ -928,6 +966,24 @@ describe('Talepler kalıp eksikleri: çekmece alt eylem çubuğu, hücrede bağl
   it('oran verilmeyen tabloda sabit düzene geçilmez (Ürünler gibi)', () => {
     render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
     expect((document.querySelector('table') as HTMLElement).style.tableLayout).toBe('auto')
+  })
+
+  it('panoKart (TSR-307, OPS-979): her satıra kart içeriği verilirse telefon kartı cari başlıklı Teklif kartı olur; verilmezse etiket-değer kartı kalır (varsayılan değişmez)', () => {
+    genislik(375)
+    document.documentElement.dataset.gorsel = '2'
+    const yok = render(<IstemciListe {...ortak} kayitlar={uret(2)} />)
+    expect(yok.container.querySelector('.vh-tel-kartlar')).toBeNull()
+    cleanup()
+    const var1 = render(
+      <IstemciListe
+        {...ortak}
+        kayitlar={uret(2)}
+        panoKart={(k) => ({ no: `TKL-${k.id}`, musteri: `Müşteri ${k.ad}`, durum: { ad: 'Taslak', sinif: 'nesnel' }, tutar: '1.000 ₺' })}
+      />,
+    )
+    delete document.documentElement.dataset.gorsel
+    expect(var1.container.querySelector('.vh-tel-kartlar')).not.toBeNull()
+    expect(var1.container.textContent).toContain('Müşteri Kayıt 0')
   })
 
   it('telefonAraGenis (TSR-307): telefonda ⋯ düğmesi sağa itilmez, arama kabından 8 px (gap ile 16) ayrılır; verilmeyince bugünkü sağa itme kalır', () => {

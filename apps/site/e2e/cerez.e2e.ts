@@ -71,3 +71,27 @@ for (const [ad, sira, izin] of [
     await expect(bant(page)).toBeVisible()
   })
 }
+
+/* ALT-375: bant statik HTML'de gelir (Ürünler'de LCP öğesiydi, hidrasyonu bekliyordu); kayıtlı ziyaretçide ilk boyamadan önce gizlenir. */
+test('tercih yokken bant sunucu HTML\'inde vardır (JavaScript kapalıyken de)', async ({ browser }) => {
+  const baglam = await browser.newContext({ javaScriptEnabled: false })
+  const sayfa = await baglam.newPage()
+  const yanit = await sayfa.goto('/tr', { waitUntil: 'domcontentloaded' })
+  expect(yanit?.status(), '/tr HTTP durumu').toBe(200)
+  await expect(bant(sayfa)).toBeVisible()
+  await baglam.close()
+})
+
+test('tercih varken bant ilk boyamadan önce gizlidir (betik bandın önünde, yanıp sönme yok) ve sonra da yoktur', async ({ page }) => {
+  await page.addInitScript(([anahtar, deger]) => window.localStorage.setItem(anahtar, deger), [DEPO, JSON.stringify({ surum: 1, analitik: false, pazarlama: false })] as const)
+  await page.goto('/tr', { waitUntil: 'commit' })
+  /* Ayrıştırıcı bandı çizmeden önce betik koşar: ilk anlık görüntüde bile bant görünmez. */
+  await page.waitForFunction(() => document.querySelector('[data-cerez-kok]') !== null)
+  const goruldu = await page.evaluate(() => {
+    const oge = document.querySelector('[data-kabuk-cerez]')
+    return oge ? getComputedStyle(oge).display !== 'none' : false
+  })
+  expect(goruldu, 'kayıtlı ziyaretçide bant ilk anlık görüntüde görünmemeli').toBe(false)
+  await page.waitForLoadState('networkidle')
+  await expect(bant(page)).toHaveCount(0)
+})

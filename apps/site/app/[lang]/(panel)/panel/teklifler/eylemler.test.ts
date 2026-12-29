@@ -1,0 +1,62 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { teklifCsvIndir } from './eylemler'
+
+/** Sunucu eylemi ince kabuktur: kapı ilk ifade, kimlik YALNIZ belirteçten, süzgeç HAM olarak servise gider (doğrulama `disa-aktar.ts`'tedir). */
+const sira = vi.hoisted(() => [] as string[])
+const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
+const istemci = vi.hoisted(() => ({ ad: 'istemci' }))
+const fabrika = vi.hoisted(() => vi.fn())
+const cagiran = vi.hoisted(() => vi.fn())
+const disaAktar = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
+vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: fabrika }))
+vi.mock('@/lib/panel/teklifler/kimlik', () => ({ cagiranBilgisi: cagiran }))
+vi.mock('@/lib/panel/teklifler/disa-aktar', () => ({ teklifDisaAktar: disaAktar }))
+
+const KIM = { oturumRolu: 'super_admin', kiraciId: 'k-1', benimId: 'ben-1' }
+
+beforeEach(() => {
+  sira.length = 0
+  for (const f of [kapi, fabrika, cagiran, disaAktar]) f.mockReset()
+  kapi.mockImplementation(async () => {
+    sira.push('kapi')
+  })
+  fabrika.mockImplementation(async () => {
+    sira.push('istemci')
+    return istemci
+  })
+  cagiran.mockResolvedValue(KIM)
+  disaAktar.mockResolvedValue({ ok: true, dosyaAdi: 'teklifler.csv', icerik: 'x', satir: 1, kesildi: false })
+})
+
+describe('teklifCsvIndir', () => {
+  it('kapı geçmezse hiçbir şey çalışmaz (süzgeç verilmiş olsa da)', async () => {
+    kapi.mockRejectedValue(new Error('NEXT_NOT_FOUND'))
+    await expect(teklifCsvIndir('tr', { q: 'x' })).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(fabrika).not.toHaveBeenCalled()
+    expect(cagiran).not.toHaveBeenCalled()
+    expect(disaAktar).not.toHaveBeenCalled()
+  })
+
+  it('kapı istemciden ÖNCE çağrılır', async () => {
+    await teklifCsvIndir('tr')
+    expect(sira).toEqual(['kapi', 'istemci'])
+  })
+
+  it('rol, kiracı ve aktör belirteçtendir; süzgeç yorumlanmadan, HAM olarak servise geçer (doğrulama serviste)', async () => {
+    const ham = { hizli: 'acik', q: 'Müşteri', tenant_id: 'baska-kiraci' }
+    await teklifCsvIndir('tr', ham)
+    const istek = disaAktar.mock.calls[0]?.[1] as { oturumRolu: string; kiraciId: string; aktorId: string; dil: string; suzgec: unknown }
+    expect(disaAktar.mock.calls[0]?.[0]).toBe(istemci)
+    expect(istek).toMatchObject({ oturumRolu: 'super_admin', kiraciId: 'k-1', aktorId: 'ben-1', dil: 'tr' })
+    expect(istek.suzgec).toBe(ham)
+  })
+
+  it('süzgeç verilmezse undefined gider; bilinmeyen dil varsayılana düşer', async () => {
+    await teklifCsvIndir('xx')
+    const istek = disaAktar.mock.calls[0]?.[1] as { suzgec: unknown; dil: string }
+    expect(istek.suzgec).toBeUndefined()
+    expect(istek.dil).toBe('tr')
+  })
+})

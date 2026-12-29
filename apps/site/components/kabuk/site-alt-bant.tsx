@@ -177,6 +177,17 @@ export function SiteAltBant({ bant, icerik, dil, sekmeCubugu = true }: { bant: B
                   </ul>
                   <span className="text-text-on-dark-muted">{m('f.telif')}</span>
                 </div>
+                {/* URN-200 (prototip: yasal satırın altında yeni sekmede açılan sosyal bağlantılar): kayıt yoksa HİÇBİR ŞEY çizilmez; bağlantılar `lib/katalog/sosyal` süzgecinden (yalnız https) geçmiştir. */}
+                {bant.sosyal && bant.sosyal.length > 0 ? (
+                  <nav data-ds-sosyal="" aria-label={m('ds.sosyal')} className="flex flex-wrap items-center gap-x-bosluk-24 gap-y-bosluk-8 text-caption">
+                    {bant.sosyal.map((x) => (
+                      <a key={x.k + x.href} href={x.href} target="_blank" rel="noopener noreferrer" data-sosyal={x.k} className="text-text-on-dark-muted underline underline-offset-4">
+                        {x.ad} {'\u2197'}
+                        <span className="sr-only"> ({m('ds.yeni-sekme')})</span>
+                      </a>
+                    ))}
+                  </nav>
+                ) : null}
               </div>
             </div>
           </>
