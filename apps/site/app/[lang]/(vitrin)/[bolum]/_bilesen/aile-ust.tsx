@@ -92,10 +92,10 @@ export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, saya
         </p>
       )}
       {doluSayaclar.length === 0 ? null : (
-        <div data-seri-sayilar="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-14)' /* URN-426 (2): prototip taban kolon-mini (4 sayı tek satır); URN-422 (19-20) "değer sütuna sığar" korunur: kutu minWidth:0 değil, nowrap değer genişliğine kadar genişler */ }}>
+        <div data-seri-sayilar="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-14)' /* URN-426b (2): kutu tabanı kolon-mini−6 (768 ve 375 düzeni), alt sınırı içerik (min-content); değer, kutudan en çok bosluk-12 taşar (bosluk-14 aralıkta kalır, çakışma yok); sığmayan seri ikinci satıra iner. Prototip 1366'da tek satır 60,1 px */ }}>
           {doluSayaclar.map((d) => (
-            <div key={d.e} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', borderTop: 'var(--cizgi-kalin) solid hsl(var(--primary-navy))', paddingTop: 'var(--bosluk-8)', flex: '1 1 var(--kolon-mini)' }}>
-              <b style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 'var(--size-h2)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{d.v}</b>
+            <div key={d.e} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', borderTop: 'var(--cizgi-kalin) solid hsl(var(--primary-navy))', paddingTop: 'var(--bosluk-8)', flex: '1 1 calc(var(--kolon-mini) - var(--bosluk-6))' }}>
+              <b style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 'var(--size-h2)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', marginRight: 'calc(-1 * var(--bosluk-12))' }}>{d.v}</b>
               <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{d.e}</span>
             </div>
           ))}
