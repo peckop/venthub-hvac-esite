@@ -99,6 +99,8 @@ const satisKutusu = { ...kutu, gap: 'var(--bosluk-14)', '--alan-sar': 'nowrap', 
 const alanKabi = (denetim: string, kap: string = denetim): CSSProperties =>
   ({ flex: 'none', width: `calc(var(--bosluk-96) + var(--bosluk-24) + ${kap})`, maxWidth: '100%', minWidth: 0, '--ayar-kontrol-max': denetim }) as CSSProperties
 const sayiKabi = alanKabi('var(--alan-sayi)')
+/** Teslim günü (URN-409): kayıt gövdesinin belge alan biçimi (`--alan-boy` 28) bu alanda uygulanmaz; prototipte girdi 44 yüksekliğinde, yazı 14 (PanelUrun.dc.html:41, `f.teslim`, urun-mantik.js:120). Yalnız bu kapta ezilir. */
+const teslimKabi = { ...sayiKabi, '--alan-boy': 'var(--hedef-min)', '--alan-yazi': 'var(--bosluk-14)' } as CSSProperties
 const tutarKabi = alanKabi('var(--alan-tutar)')
 const aciklamaliKabi = alanKabi('var(--alan-sayi)', 'var(--kolon-genis)')
 /** Satış alan satırları: sarılan akış, aralık 16 × 20 (Teknik sekmesindeki alan satırıyla aynı). */
@@ -439,7 +441,7 @@ export function SatisFormu(p: FormSekmesiProps) {
                 <Segmented tur="kip" baslik={M('pk.stok')} secenekler={['var', 'yok', 'adet'].map((x) => ({ id: x, ad: M(`pk.s-${x}`) }))} />
               </KapaliKume>
               {/* URN-409: Teslim günü yazılır (`teslim_gun`, 0-365 tam sayı). Prototipte "gün" birimi girdinin SOLUNDA: DS `TextField.birimYeri="sol"`. */}
-              <div id="pk-teslim" data-alan="teslim_gun" data-yazilabilir="true" style={sayiKabi}>
+              <div id="pk-teslim" data-alan="teslim_gun" data-yazilabilir="true" style={teslimKabi}>
                 <TextField etiket={M('pk.teslim')} sayisal birim={M('pk.gun')} birimYeri="sol" deger={deger.teslim} onDeger={(v) => onDeger({ teslim: v })} disabled={kilit} hata={hataMetni(hatalar.teslim_gun, metin)} />
               </div>
               <div style={sayiKabi}>

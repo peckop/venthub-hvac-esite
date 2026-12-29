@@ -245,6 +245,12 @@ describe('Teslim günü (URN-409)', () => {
     const birim = document.querySelector('#pk-teslim [data-birim-yeri]')
     expect(birim?.getAttribute('data-birim-yeri')).toBe('sol')
     expect(birim?.textContent).toBe('gün')
+    // Birim girdinin dışında (aynı satır kabında, girdiden önce); alan yüksekliği 44 (--hedef-min), yazı 14: yalnız bu kapta, öteki alanlar belge biçiminde kalır.
+    expect(birim?.parentElement).toBe(teslim().parentElement)
+    const kap = document.getElementById('pk-teslim') as HTMLElement
+    expect([kap.style.getPropertyValue('--alan-boy'), kap.style.getPropertyValue('--alan-yazi')]).toEqual(['var(--hedef-min)', 'var(--bosluk-14)'])
+    const baska = document.querySelector('[data-alan-grup="takip"] input') as HTMLElement | null
+    expect(baska?.closest('#pk-teslim')).toBeNull()
   })
 
   it('değişen teslim yalnız teslim_gun olarak gider; boşaltmak null yazar', async () => {
