@@ -22,6 +22,14 @@ const taban = (): TeklifKaydi => {
 }
 
 describe('teklif kartı meta: "N gündür"', () => {
+  it('ölçüm örneğinde tam bir kart "5 gündür" çizer (ikinci taslak); öteki kartlar çizmez', () => {
+    const o = olcumOkumasi(false, false, false)
+    const liste = o.durum === 'tamam' ? o.teklifler : []
+    const yazilar = liste.map((t) => (teklifPanoKarti(t, baglam).meta ?? []).filter((m) => m.yazi.includes('gündür')).map((m) => m.yazi))
+    expect(liste).toHaveLength(12)
+    expect(yazilar.flat()).toEqual(['5 gündür'])
+  })
+
   it('son güncelleme 3 gün önce: kalem bilgisinden sonra "3 gündür", ipucu durum adını taşır', () => {
     const t = { ...taban(), guncelleme: '2026-12-23T08:00:00Z' }
     const meta = teklifPanoKarti(t, baglam).meta ?? []
