@@ -75,6 +75,14 @@ describe('hesaplaSecIsle: yanıt sınırlıdır ve yapısaldır (HS2-105)', () =
     expect(s.gorsel).toBeUndefined()
     expect(s.href).toBeUndefined()
   })
+  it('mekân kaydı olmayan seri listelenir ve kayitYok işaretlidir; sayaç tutar (OPS kararı)', async () => {
+    const y = ok(await hesaplaSecIsle(sorgu({ q: '85', p: '125', kul: 'banyo-tuvalet', cap: '125' }), yukle))
+    expect(y.say.kayitsiz).toBeGreaterThan(0)
+    expect(y.satirlar.find((s) => s.sku === 'VRT-16018')?.kayitYok).toBe(false)
+    expect(y.satirlar.filter((s) => s.kayitYok).every((s) => s.uyg === null)).toBe(true)
+    const sz = ok(await hesaplaSecIsle(sorgu({ q: '85', p: '125', cap: '125' }), yukle))
+    expect(sz.say.kayitsiz).toBe(0)
+  })
   it('ses yalnız kademe sayısı eşleşince (ya da tek eğride) yazılır; güç eğrisi yoksa null', async () => {
     const y = ok(await hesaplaSecIsle(sorgu({ cikis: 'duvar', q: '85', p: '10', kul: 'banyo-tuvalet', cap: '100' }), yukle))
     const evo = y.satirlar.find((s) => s.sku === 'VRT-11264')

@@ -122,6 +122,8 @@ export interface SecSatir {
   us: 0 | 1
   /** Mekân uygunluğu: "evet" | "kosullu"; süzgeç yoksa null */
   uyg: 'evet' | 'kosullu' | null
+  /** Mekân süzgeci açık ve serinin o mekân için kaydı yok (elenmedi; satırda "mekân kaydı yok" notu) */
+  kayitYok: boolean
   /** Aynı serideki öteki model sayısı */
   oteki: number
   hiz: SecHiz
@@ -132,7 +134,7 @@ export interface SecSatir {
 export interface SecYaniti {
   durum: 'ok'
   /** Süzgeçsiz sayaçlar (çizim `AD.say`, `nUygun`, `nSinir`) */
-  say: { nUygun: number; nSinir: number; buyuk: number; egrisiz: number; kisa: number; yetmez: number; bak: number }
+  say: { nUygun: number; nSinir: number; buyuk: number; egrisiz: number; kisa: number; yetmez: number; bak: number; kayitsiz: number }
   /** Tür süzgecine uyan model ve seri sayısı */
   nModel: number
   nSeri: number
@@ -169,7 +171,7 @@ function satirKur(veri: FanVeriSeti, o: FanSeriSonucu): SecSatir {
   return {
     sku: o.m.s, ad: o.m.a, f: o.m.f, d: o.m.d, dal: veri.dal[o.m.d] ?? null,
     tip: o.m.y, agiz: o.m.c, ses: lp, guc: fanGucu(veri, o),
-    r: o.r, q: o.k.x.q, p: o.k.x.p, i: o.k.i, us: o.us, uyg, oteki: o.oteki.length, hiz: hizBilgisi(veri, o),
+    r: o.r, q: o.k.x.q, p: o.k.x.p, i: o.k.i, us: o.us, uyg, kayitYok: o.ks === 1, oteki: o.oteki.length, hiz: hizBilgisi(veri, o),
     kademeler: e.map((k) => k[0].map((n): [number, number] => [n[0], n[1]])),
   }
 }
@@ -196,7 +198,7 @@ export function secHesapla(veri: FanVeriSeti, g: SecGirdi): SecYaniti | null {
   }
   return {
     durum: 'ok',
-    say: { nUygun: A.nUygun, nSinir: A.nSinir, buyuk: A.say.buyuk, egrisiz: A.say.egrisiz, kisa: A.say.kisa, yetmez: A.say.yetmez, bak: A.say.bak },
+    say: { nUygun: A.nUygun, nSinir: A.nSinir, buyuk: A.say.buyuk, egrisiz: A.say.egrisiz, kisa: A.say.kisa, yetmez: A.say.yetmez, bak: A.say.bak, kayitsiz: A.say.kayitsiz },
     nModel: uygun.reduce((t, o) => t + 1 + o.oteki.length, 0),
     nSeri: uygun.length,
     turler,

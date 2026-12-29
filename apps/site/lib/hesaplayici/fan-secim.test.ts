@@ -18,9 +18,9 @@ const VEKTOR: readonly Vektor[] = [
   { ad: 'depo Ø560 (200 m², 5 m)', cikis: 'kanal', mekan: 'depo', girdi: { alan: '200', yuk: '5', deg: '6' }, cap: '560', HQ: 6000, P: 165, yuz: [36, 29, 35], kul: 'endustriyel-havalandirma', ilk: [['VRT-41227', 'Vortice VORTICEL A-E 500 T ES', 6000, 165], ['VRT-40616', 'Vortice VORTICEL EHP 564 M', 6008, 165], ['VRT-42110', 'Vortice VORTICEL MHP 564 T', 6155, 174]] },
   { ad: 'başka yer Ø200', cikis: 'kanal', mekan: 'baska', girdi: { alan: '20', yuk: '2.7', deg: '6' }, cap: '200', HQ: 325, P: 130, yuz: [45, 11, 44], kul: null, ilk: [['VRT-17164', 'Vortice Lineo 200 Quiet', 336, 139], ['VRT-17180', 'Vortice Lineo 200', 341, 143], ['VRT-16276', 'Vortice CA-IL 200 QUIET ES', 352, 153]] },
   { ad: 'duvardan banyo', cikis: 'duvar', mekan: 'banyo', girdi: {}, cap: '100', HQ: 85, P: 10, yuz: [100], kul: 'banyo-tuvalet', ilk: [['VRT-11211', 'Vortice PUNTO M 100/4” T', 87, 10], ['VRT-10941', 'Vortice MEX 100/4” LL 1S T HCS', 87, 10], ['VRT-11264', 'Vortice PUNTO EVO ME 100/4” LL T', 92, 12]] },
-  { ad: 'duvardan mutfak', cikis: 'duvar', mekan: 'mutfak', girdi: {}, cap: '100', HQ: 170, P: 25, yuz: [100], kul: 'mutfak', ilk: [['VRT-11411', 'Vortice PUNTO M 150/6” T', 188, 30], ['VRT-16107', 'Vortice CA 100 MD', 193, 32], ['VRT-17144', 'Vortice Lineo 100', 197, 34]] },
+  { ad: 'duvardan mutfak', cikis: 'duvar', mekan: 'mutfak', girdi: {}, cap: '100', HQ: 170, P: 25, yuz: [100], kul: 'mutfak', ilk: [['VRT-11411', 'Vortice PUNTO M 150/6” T', 188, 30], ['VRT-16121', 'Vortice CA 125 MD E W', 215, 40], ['VRT-11952', 'Vortice VORT QUADRO SUPER', 173, 26]] },
   { ad: 'duvardan oda', cikis: 'duvar', mekan: 'oda', girdi: { alan: '20', yuk: '2.7', deg: '6' }, cap: '100', HQ: 325, P: 95, yuz: [100], kul: 'yasam-calisma-alani', ilk: [['VRT-16121', 'Vortice CA 125 MD E W', 332, 99], ['VRT-42207', 'Vortice VORTICEL A-E 252M', 409, 150], ['VRT-16200', 'Vortice CA 100 ES', 325, 95]] },
-  { ad: 'duvardan ev', cikis: 'duvar', mekan: 'ev', girdi: { alan: '100', yuk: '2.7', deg: '0.5' }, cap: '100', HQ: 135, P: 20, yuz: [100], kul: 'yasam-calisma-alani', ilk: [['VRT-12004', 'Vortice VORT PRESS HABITAT LL 45/135', 139, 21], ['VRT-11952', 'Vortice VORT QUADRO SUPER', 171, 32], ['VRT-17158', 'Vortice Lineo 100 Q ES', 137, 20]] },
+  { ad: 'duvardan ev', cikis: 'duvar', mekan: 'ev', girdi: { alan: '100', yuk: '2.7', deg: '0.5' }, cap: '100', HQ: 135, P: 20, yuz: [100], kul: 'yasam-calisma-alani', ilk: [['VRT-12004', 'Vortice VORT PRESS HABITAT LL 45/135', 139, 21], ['VRT-11411', 'Vortice PUNTO M 150/6” T', 171, 32], ['VRT-11952', 'Vortice VORT QUADRO SUPER', 171, 32]] },
   { ad: 'duvardan depo (Ø100\'de uygun model yok)', cikis: 'duvar', mekan: 'depo', girdi: { alan: '200', yuk: '5', deg: '6' }, cap: '100', HQ: 6000, P: 31075, yuz: [100], kul: 'endustriyel-havalandirma', ilk: [] },
   { ad: 'duvardan başka yer', cikis: 'duvar', mekan: 'baska', girdi: { alan: '20', yuk: '2.7', deg: '6' }, cap: '100', HQ: 325, P: 95, yuz: [100], kul: null, ilk: [['VRT-16121', 'Vortice CA 125 MD E W', 332, 99], ['VRT-42207', 'Vortice VORTICEL A-E 252M', 409, 150], ['VRT-16200', 'Vortice CA 100 ES', 325, 95]] },
 ]
@@ -37,7 +37,7 @@ const hesapla = (v: Vektor, veri: FanSecimVeri = FAN_FIKSTUR): { HQ: number | nu
 }
 /** Fikstürden yalnız verilen SKU'lu modellerle veri seti (eğri ve uygunluk kaydı aynen). */
 const altVeri = (...sku: string[]): FanSecimVeri => ({ ...FAN_FIKSTUR, model: FAN_FIKSTUR.model.filter((m) => sku.includes(m.s)) })
-const SAYAC0 = { yetmez: 0, buyuk: 0, egrisiz: 0, kisa: 0, bak: 0 }
+const SAYAC0 = { yetmez: 0, buyuk: 0, egrisiz: 0, kisa: 0, bak: 0, kayitsiz: 0 }
 
 describe('girdi ayrıştırma ve sabitler (HS2-102)', () => {
   it('n: > 0 ya da null, virgül ondalık', () => {
@@ -225,9 +225,9 @@ describe('adaylar: altın vektörler, ilk üç öneri (HS2-103)', () => {
       expect(duz(A.buyuk).length).toBe(A.say.buyuk)
     })
   })
-  it('üç kümede de seri satırları aynı sıra anahtarıyla dizilir: tip → ağız → küçük uç → r', () => {
+  it('üç kümede de seri satırları aynı sıra anahtarıyla dizilir: tip → ağız → küçük uç → kayıt durumu → r', () => {
     /* Not: HS2-75 "sinir r büyükten küçüğe" der; çizimin kodunda (`mantik.js` 77) ön sıralama `seri` içindeki ortak sıralamayla ezilir, sonuç bu anahtardır. */
-    const anahtar = (o: { ts: number; cs: number; us: number; r: number }): number => o.ts * 1e9 + o.cs * 1e8 + o.us * 1e7 + o.r
+    const anahtar = (o: { ts: number; cs: number; us: number; ks: number; r: number }): number => o.ts * 1e10 + o.cs * 1e9 + o.us * 1e8 + o.ks * 1e7 + o.r
     VEKTOR.forEach((v) => {
       const A = hesapla(v).A
       if (!A) throw new Error('aday yok: ' + v.ad)
@@ -272,15 +272,40 @@ describe('adaylar: sıra kuralları (HS2-73, HS2-74, HS2-75)', () => {
     expect(s.map((o) => o.ts)).toEqual([0, 2, 2])
     expect(s[1]?.r).toBeLessThan(s[0]?.r ?? 0)
   })
-  it('mekân süzgeci: seri kaydında o mekân evet/koşullu değilse model girmez; "Başka yer"de süzgeç yok', () => {
-    const banyo = VEKTOR[0] as Vektor
-    const duz = (A: FanAdaylari | null) => (A?.uygun ?? []).flatMap((o) => [o, ...o.oteki]).map((o) => o.m.s)
-    const suzulu = hesapla(banyo).A
-    expect(duz(suzulu)).not.toContain('VRT-16277')
+  it('mekân süzgeci (OPS kararı 29 Aralık): kaydı YOK seri elenmez, işaretlenir; kaydı olup evet/koşullu değilse (teyit, hayır) ELENİR; "Başka yer"de süzgeç yok', () => {
+    const duz = (A: FanAdaylari | null) => (A?.uygun ?? []).flatMap((o) => [o, ...o.oteki])
+    /* CA-RM 100 ES (radon serisi) hiçbir mekân kaydı taşımaz → banyoda listelenir ve işaretlidir */
+    const banyo = hesapla(VEKTOR[0] as Vektor).A
+    const kayitsiz = duz(banyo).find((o) => o.m.s === 'VRT-16277')
+    expect(kayitsiz?.ks).toBe(1)
+    expect(kayitsiz?.uyg).toBeNull()
+    expect(banyo?.say.kayitsiz).toBeGreaterThan(0)
+    /* kayıtlı "evet" satırı işaretsizdir */
+    expect(duz(banyo).find((o) => o.m.s === 'VRT-16018')?.ks).toBe(0)
+    /* CA-IL Quiet ES serisinin mutfak kaydı "teyit": kaydı VAR ve evet/koşullu değil → elenir (kayıtsız sayılmaz) */
+    const mutfak = hesapla(VEKTOR[1] as Vektor).A
+    expect(duz(mutfak).map((o) => o.m.s)).not.toContain('VRT-16275')
+    /* süzgeç yoksa her model değerlendirilir ve kayıtsız sayacı sıfırdır */
     const suzsuz = adaylar(FanEgrisi, FAN_FIKSTUR, 85, 125, null, 'kanal', '125')
-    expect(duz(suzsuz)).toContain('VRT-16277')
+    expect(duz(suzsuz)).toContainEqual(expect.objectContaining({ ks: 0 }))
     expect(suzsuz?.say.bak).toBe(FAN_FIKSTUR.model.length)
-    expect(suzulu?.say.bak).toBeLessThan(FAN_FIKSTUR.model.length)
+    expect(suzsuz?.say.kayitsiz).toBe(0)
+    expect(banyo?.say.bak).toBeLessThanOrEqual(FAN_FIKSTUR.model.length)
+  })
+  it('sıra: tip → ağız → küçük uç → kayıt durumu → r; aynı düzeyde kayıtlı seri kayıtsızdan önce gelir, r daha yakın olsa da', () => {
+    const m = (s: string, f: string, e: number) => ({ s, a: s, f, d: 'duct-fans', c: 125, y: 'kanal' as const, e, k: null, lp: null })
+    /* iki eğri: A hedefe daha yakın (kayıtsız), B biraz uzak (kayıtlı) */
+    const veri: FanSecimVeri = {
+      model: [m('KAYITSIZ', 'seri-a', 0), m('KAYITLI', 'seri-b', 1)],
+      egri: [[[[[0, 200], [400, 0]], null]], [[[[0, 260], [500, 0]], null]]],
+      kullanim: { 'seri-b': { mutfak: ['evet', ''] } },
+    }
+    const A = adaylar(FanEgrisi, veri, 170, 100, 'mutfak', 'kanal', '125')
+    const sira = (A?.uygun ?? []).map((o) => [o.m.s, o.ks, Math.round(o.r * 100)])
+    expect(sira.map((x) => x[0])).toEqual(['KAYITLI', 'KAYITSIZ'])
+    expect(sira.map((x) => x[1])).toEqual([0, 1])
+    const KAYITSIZ_R = sira[1]?.[2] ?? 0, KAYITLI_R = sira[0]?.[2] ?? 0
+    expect(KAYITSIZ_R).toBeLessThan(KAYITLI_R)
   })
   it('çalışma noktası kaydı: kademe sırası, eşleşen mekân kaydı', () => {
     const A = hesapla(VEKTOR[0] as Vektor).A

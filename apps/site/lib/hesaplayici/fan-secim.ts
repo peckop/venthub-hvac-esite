@@ -124,10 +124,12 @@ export interface FanAdayiSonucu {
   cs: TipSirasi
   /** 1 = küçük uçta çalışır (sıralama tercihi, model ELENMEZ) */
   us: 0 | 1
+  /** 1 = mekân süzgeci açık ve serinin o mekân için kaydı YOK (elenmedi; satırda işaretlenir). Sıra: ts → cs → us → ks → r: kayıtlı seri, aynı tip/ağız/uç düzeyindeki kayıtsızdan önce gelir; kayıt durumu (evet/koşullu) kendi içinde sıralanmaz, çizimin r sırası korunur. */
+  ks: 0 | 1
 }
 /** Seri başına ilk model + o serideki kalan modeller. */
 export interface FanSeriSonucu extends FanAdayiSonucu { oteki: FanAdayiSonucu[] }
-export interface FanSayac { yetmez: number; buyuk: number; egrisiz: number; kisa: number; bak: number }
+export interface FanSayac { yetmez: number; buyuk: number; egrisiz: number; kisa: number; bak: number; /** Süzgeç açıkken mekân kaydı olmayan (elenmeyen, işaretlenen) model sayısı */ kayitsiz: number }
 export interface FanAdaylari {
   /** 1 ≤ r ≤ 1,3: sıralı, seri başına bir satır */
   uygun: FanSeriSonucu[]
@@ -144,12 +146,16 @@ export interface FanAdaylari {
 export const UST = 1.3
 export function adaylar(FE: FanEgrisiHesabi, VR: FanSecimVeri, Q: number, P: number, kul: string | null, cikis: FanCikis, cap: string | number | null | undefined): FanAdaylari | null {
   if (!(Q > 0) || !(P >= 0)) return null
-  const nok: Record<number, CalismaNoktasi | null | undefined> = {}, say: FanSayac = { yetmez: 0, buyuk: 0, egrisiz: 0, kisa: 0, bak: 0 }
+  const nok: Record<number, CalismaNoktasi | null | undefined> = {}, say: FanSayac = { yetmez: 0, buyuk: 0, egrisiz: 0, kisa: 0, bak: 0, kayitsiz: 0 }
   const uygun: FanAdayiSonucu[] = [], sinir: FanAdayiSonucu[] = [], buyuk: FanAdayiSonucu[] = []
   for (const m of VR.model) {
     let uyg: readonly [string, string] | null = null
-    if (kul) { const kk = VR.kullanim[m.f]; uyg = (kk ? kk[kul] : undefined) || null; if (!uyg || (uyg[0] !== 'evet' && uyg[0] !== 'kosullu')) continue }
+    /* OPS kararı (29 Aralık): mekân kullanım kaydı canlıda henüz çoğu seride yok. Kayıt YOKSA seri elenmez, listelenir ve "kaydı yok" diye işaretlenir;
+     * kaydı olup evet/koşullu olmayan (hayır, teyit) seri ELENİR; evet/koşullu eskisi gibi girer. */
+    let kayitYok = false
+    if (kul) { const kk = VR.kullanim[m.f]; uyg = (kk ? kk[kul] : undefined) || null; if (!uyg) kayitYok = true; else if (uyg[0] !== 'evet' && uyg[0] !== 'kosullu') continue }
     say.bak++
+    if (kayitYok) say.kayitsiz++
     if (m.e == null) { say.egrisiz++; continue }
     const eg = VR.egri[m.e]
     if (!eg) { say.egrisiz++; continue }
@@ -161,10 +167,10 @@ export function adaylar(FE: FanEgrisiHesabi, VR: FanSecimVeri, Q: number, P: num
     /* kesisim, eğri hattı kesmeden biterse eğrinin son noktasını döndürür; o nokta çalışma noktası DEĞİLDİR (eğri hattın ötesinde başlıyorsa ilk nokta için de aynı) → önerilmez, sayılır */
     const pSis = P * (k.x.q / Q) * (k.x.q / Q), kp = k.x.p ?? 0; if (kp > pSis * 1.02 + 1 || kp < pSis * 0.98 - 1) { say.kisa++; continue }
     const enQ = Math.max(...eg.map((x) => Math.max(...x[0].map((p) => p[0]))))
-    const o: FanAdayiSonucu = { m, k, r: k.r, uyg, pay: k.x.q / enQ, ts: tipSira(m, cikis), cs: capSira(m, cap), us: k.x.q / enQ < UC ? 1 : 0 }
+    const o: FanAdayiSonucu = { m, k, r: k.r, uyg, pay: k.x.q / enQ, ts: tipSira(m, cikis), cs: capSira(m, cap), us: k.x.q / enQ < UC ? 1 : 0, ks: kayitYok ? 1 : 0 }
     if (k.r >= 1 && k.r <= UST) uygun.push(o); else if (k.r > UST) { say.buyuk++; buyuk.push(o) } else { say.yetmez++; if (k.r >= 0.9) sinir.push(o) }
   }
-  const sirala = (L: FanAdayiSonucu[]): FanAdayiSonucu[] => L.sort((x, y) => x.ts - y.ts || x.cs - y.cs || x.us - y.us || x.r - y.r || String(x.m.a).length - String(y.m.a).length || String(x.m.s).localeCompare(String(y.m.s)))
+  const sirala = (L: FanAdayiSonucu[]): FanAdayiSonucu[] => L.sort((x, y) => x.ts - y.ts || x.cs - y.cs || x.us - y.us || x.ks - y.ks || x.r - y.r || String(x.m.a).length - String(y.m.a).length || String(x.m.s).localeCompare(String(y.m.s)))
   const seri = (L: FanAdayiSonucu[]): FanSeriSonucu[] => { const g = new Map<string, FanSeriSonucu>(); sirala(L).forEach((o) => { const v = g.get(o.m.f); if (v) v.oteki.push(o); else g.set(o.m.f, { ...o, oteki: [] }) }); return [...g.values()] }
   return { uygun: seri(uygun), nUygun: uygun.length, sinir: seri(sinir.sort((x, y) => y.r - x.r)), nSinir: sinir.length, buyuk: seri(buyuk), say }
 }
