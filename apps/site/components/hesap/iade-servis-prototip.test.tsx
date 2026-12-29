@@ -255,7 +255,11 @@ describe('seçili talep paneli: prototip `.pt-detay-panel` yapısı', () => {
     const u = kural('[data-isv-urun-kart]')
     expect(u).toMatch(/grid-template-columns: var\(--bosluk-40\) minmax\(0, 1fr\);/)
     expect(u).toMatch(/border-radius: var\(--bosluk-4\);/)
-    expect(kural('[data-isv-ikon]')).toMatch(/box-sizing: content-box;\n\s*width: var\(--bosluk-40\); \/\* prototip 38 px[^\n]*\n\s*height: var\(--bosluk-40\);/)
+    expect(kural('[data-isv-ikon]')).toMatch(/box-sizing: border-box;\n\s*width: var\(--bosluk-40\); \/\* prototip 38 px[^\n]*\n\s*height: var\(--bosluk-40\);/)
+    expect(u).toMatch(/padding: var\(--bosluk-4\) var\(--bosluk-6\) var\(--bosluk-6\);/)
+    expect(kural('[data-isv-ozet-kutu]')).toMatch(/padding: var\(--bosluk-4\) var\(--bosluk-8\) var\(--bosluk-6\);/)
+    expect(css).toMatch(/\[data-isv-servis-btn\] \{\n\s*padding: 0 var\(--bosluk-12\) 0 var\(--bosluk-10\);/)
+    expect(kural('[data-isv-mesaj]')).toMatch(/padding: var\(--bosluk-2\) var\(--bosluk-4\) var\(--bosluk-4\);/)
     expect(kural('[data-isv-yanit-satir]')).toMatch(/grid-template-columns: minmax\(0, 1fr\) var\(--bosluk-52\);\n\s*gap: var\(--bosluk-4\);/)
   })
 

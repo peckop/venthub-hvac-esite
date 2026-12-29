@@ -1,5 +1,6 @@
-import { Button } from '@/components/ds/button'
-import { FileField, SelectField, TextField } from '@/components/ds/form'
+import { useId } from 'react'
+
+import { SelectField, TextField } from '@/components/ds/form'
 import type { HesapAdresi } from '@/lib/hesap/adres'
 import type { Dil } from '@/lib/dil'
 import { IADE_ACIKLAMA_UST_SINIRI } from '@/lib/hesap/iade-ortak'
@@ -77,36 +78,26 @@ export function fotoKapaliMetni(m: M): string {
   return `${m('isv.fotolar')}: ${m('geriarama.kapali')}`
 }
 
-function FotoAlani({ m, dosyalar, onSec, kapaliNotu = false }: { m: M; dosyalar: readonly string[]; onSec: (adlar: string[]) => void; kapaliNotu?: boolean }) {
+/**
+ * Fotoğraf alanı (prototip: yerel dosya girişi `accept="image/*" multiple`, en az 44 yüksek, body-small yazı). Yükleme ucu YOK: giriş KAPALI (disabled), seçilen dosya
+ * kaybolurdu; yanında "Fotoğraflar: Gönderim henüz açık değil" yazar. Sahte başarı ve önizleme yoktur; etiket erişilebilirdir (label for).
+ */
+function FotoAlani({ m }: { m: M }) {
+  const kimlik = useId()
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
-      <FileField
-        baslik={m('isv.f-foto').replace('{n}', String(EN_COK_FOTO))}
-        dugme={m('pk.gorsel-dugme')}
-        onSec={(secilen) => onSec([...dosyalar, ...secilen.map((d) => d.name)].slice(0, EN_COK_FOTO))}
-      />
-      {kapaliNotu && dosyalar.length > 0 ? (
-        <p data-foto-kapali="" style={{ margin: 0, fontSize: 'var(--size-caption)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>
-          {fotoKapaliMetni(m)}
-        </p>
-      ) : null}
-      {dosyalar.length === 0 ? null : (
-        <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
-          {dosyalar.map((ad, sira) => (
-            <li key={`${sira}-${ad}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-8)', minWidth: 0, fontSize: 'var(--size-caption)' }}>
-              <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{ad}</span>
-              <Button tur="sade" type="button" aria-label={`${m('isv.f-foto-kaldir')}: ${ad}`} onClick={() => onSec(dosyalar.filter((_, i) => i !== sira))}>
-                {m('isv.f-foto-kaldir')}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <label htmlFor={kimlik} style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--text-strong))' }}>
+        {m('isv.f-foto').replace('{n}', String(EN_COK_FOTO))}
+      </label>
+      <input id={kimlik} type="file" accept="image/*" multiple disabled style={{ minHeight: 'var(--bosluk-44)', fontSize: 'var(--size-body-small)' }} />
+      <p data-foto-kapali="" style={{ margin: 0, fontSize: 'var(--size-caption)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>
+        {fotoKapaliMetni(m)}
+      </p>
     </div>
   )
 }
 
-const KOLON = { display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' } as const
+const KOLON = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' } as const /* prototip alan aralığı 12 */
 
 export function IadeFormu({
   m,
@@ -156,7 +147,7 @@ export function IadeFormu({
         yerTutucu={m('isv.f-sec')}
       />
       <TextField etiket={m('isv.f-aciklama')} deger={d.aciklama} onDeger={(aciklama) => g({ aciklama })} cokSatir />
-      <FotoAlani m={m} dosyalar={d.dosyalar} onSec={(dosyalar) => g({ dosyalar })} kapaliNotu />
+      <FotoAlani m={m} />
     </div>
   )
 }
@@ -193,7 +184,7 @@ export function ServisFormu({
       />
       {d.cihaz === 'elle' ? <TextField etiket={m('isv.f-cihaz-ad')} deger={d.cihazAdi} onDeger={(cihazAdi) => g({ cihazAdi })} /> : null}
       <TextField etiket={m('isv.f-seri')} deger={d.seri} onDeger={(seri) => g({ seri })} />
-      <TextField etiket={m('isv.f-sorun')} deger={d.sorun} onDeger={(sorun) => g({ sorun })} cokSatir aciklama={m('isv.f-sorun-ipucu')} />
+      <TextField etiket={m('isv.f-sorun')} deger={d.sorun} onDeger={(sorun) => g({ sorun })} cokSatir yerTutucu={m('isv.f-sorun-ipucu')} />
       <SelectField
         baslik={m('isv.f-adres')}
         secenekler={[
@@ -213,7 +204,7 @@ export function ServisFormu({
         yerTutucu={m('isv.f-sec')}
       />
       <TextField etiket={m('isv.f-aciklama')} deger={d.aciklama} onDeger={(aciklama) => g({ aciklama })} cokSatir />
-      <FotoAlani m={m} dosyalar={d.dosyalar} onSec={(dosyalar) => g({ dosyalar })} />
+      <FotoAlani m={m} />
     </div>
   )
 }

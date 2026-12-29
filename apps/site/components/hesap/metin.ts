@@ -171,10 +171,8 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'isv.fotolar',
   'isv.siz',
   'isv.yanit-yaz',
-  'isv.f-foto-kaldir',
   'isv.ok-iade',
   'isv.h-miktar',
-  'pk.gorsel-dugme',
   't.kapat',
   // "Gönderim henüz açık değil": site-ek.ts'te mevcut (geri arama formu); aynı metin ikinci kez yazılmaz.
   'geriarama.kapali',

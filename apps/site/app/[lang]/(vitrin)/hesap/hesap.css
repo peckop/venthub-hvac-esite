@@ -223,7 +223,7 @@
 }
 
 [data-isv-servis-btn] {
-  padding: 0 var(--bosluk-10);
+  padding: 0 var(--bosluk-12) 0 var(--bosluk-10); /* prototip yatay 11/11 (düğme 133,6); jetonla 10 sol + 12 sağ = aynı toplam */
   border-color: hsl(var(--action-terracotta-deep));
   background-color: hsl(var(--action-terracotta-deep));
   color: hsl(var(--text-on-dark));
@@ -240,7 +240,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--bosluk-6);
-  padding: var(--bosluk-4) var(--bosluk-8);
+  padding: var(--bosluk-4) var(--bosluk-8) var(--bosluk-6); /* prototip dikey 5/5; jetonla 4 üst + 6 alt = aynı toplam (kutu 32,5) */
   background-color: hsl(var(--surface-card));
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
   border-radius: 5px; /* prototip 5 px */
@@ -601,15 +601,15 @@
   display: grid;
   grid-template-columns: var(--bosluk-40) minmax(0, 1fr);
   gap: var(--bosluk-6);
-  padding: var(--bosluk-4) var(--bosluk-6);
+  padding: var(--bosluk-4) var(--bosluk-6) var(--bosluk-6); /* prototip dikey 5/5; 4 üst + 6 alt = aynı toplam (kart 51,3) */
   border-radius: var(--bosluk-4);
   background-color: hsl(var(--surface-subtle));
   border: var(--cizgi-ince) solid hsl(var(--border-row));
 }
 
 [data-isv-ikon] {
-  box-sizing: content-box;
-  width: var(--bosluk-40); /* prototip 38 px içerik kutusu */
+  box-sizing: border-box;
+  width: var(--bosluk-40); /* prototip 38 px içerik kutusu + kenarlık = 39,7; jeton 40 kenarlık dahil */
   height: var(--bosluk-40);
   border-radius: var(--bosluk-4);
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
@@ -678,7 +678,7 @@
 }
 
 [data-isv-mesaj] {
-  padding: var(--bosluk-2) var(--bosluk-4);
+  padding: var(--bosluk-2) var(--bosluk-4) var(--bosluk-4); /* prototip 3/5; jetonla üst 2 + alt 4 = aynı dikey toplam (öğe 42,7) */
   border-radius: 3px; /* prototip 3 px */
   background-color: hsl(var(--surface-subtle));
   border: var(--cizgi-ince) solid hsl(var(--border-row));
