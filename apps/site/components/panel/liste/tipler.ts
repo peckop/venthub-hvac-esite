@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import type { DataTableHucre, DataTablePanoKart } from '@/components/ds/data'
 import type { PanelEylem } from '@/components/ds/surface/Panel'
+import type { PanoOzetOge } from '@/components/ds/data/PanoOzet'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListeDili } from '@/lib/panel/liste/sayi'
 import type { TopluSonuc } from '@/lib/panel/liste/secim'
@@ -244,6 +245,18 @@ export interface ListeOrtak<T> {
   gorunumKaydet?: boolean
   /** Telefonda "N kayıt" yazısı (varsayılan `goster`: araç çubuğunda ya da `durumYeri="baslik"` ile başlıkta). `yok`: hiçbir yere yazılmaz (prototip 375'te yok); masaüstü alt durum çubuğu etkilenmez. */
   telefonSayi?: 'goster' | 'yok'
+  /**
+   * TSR-307 (prototip teklifler-mantik: `hizli` → ListToolbar `gorunumler`): telefonda süzgeç rayının `gorunum` bloğu araç satırının üstünde YATAY HAP ŞERİDİ olur (32 px, ad + sayı, kayar; ★ kayıtlı görünümler ListToolbar'ın kendisinden).
+   * Blok `suzgecBlokDuzeni` çıktısından okunur (masaüstü rayıyla aynı kaynak). Varsayılan false: telefonda görünümler çizilmez.
+   */
+  telefonHaplar?: boolean
+  /**
+   * TSR-307 (prototip teklifler-mantik `RAILT`): telefonda liste kabının ilk öğesi `vh-tel-ust` bandı: `durum` rayı bloğu yatay durum sekmeleri (boş durum yok) + `telefonOzet` (PanoÖzet). Blok `suzgecBlokDuzeni` çıktısından okunur.
+   * Varsayılan false: telefonda yalnız süzgeç blokları dikey iner (bugünkü).
+   */
+  telefonDurumBandi?: boolean
+  /** `telefonDurumBandi` bandındaki PanoÖzet öğeleri (prototip: ilk öğe + ortalama kâr). Boşsa özet çizilmez. */
+  telefonOzet?: PanoOzetOge[]
   /** TSR-304d: "Sütunlar" düğmesi araç satırının SAĞ kenarında (`ListToolbar.sutunSagda`; prototip Kullanıcılar). Varsayılan false. */
   sutunSagda?: boolean
   /** TSR-304d: "Sütunlar" düğmesi telefonda da çizilir (prototip Kullanıcılar 375). Varsayılan false (Talepler'de telefonda yok). */
