@@ -308,13 +308,12 @@ export function GenelFormu(p: GenelFormuProps) {
                 }}
               />
             ) : null}
-            {seriOzeti !== null ? (
+            {/* OPS 29 Aralık düzeltmesi: özet yalnız seri DEĞİŞTİĞİNDE görünür; değişmemişken ekran prototiple aynıdır (özet yok). */}
+            {seriOzeti !== null && seriOzeti.degisiyor ? (
               <div data-seri-ozet="" style={kartAkisi}>
-                {seriOzeti.degisiyor ? (
-                  <p role="status" data-not="seri-degisir" style={{ margin: 0 }}>
-                    {M('pk.seri-degisir')}
-                  </p>
-                ) : null}
+                <p role="status" data-not="seri-degisir" style={{ margin: 0 }}>
+                  {M('pk.seri-degisir')}
+                </p>
                 <dl style={ozetListesi}>
                   {[
                     { anahtar: 'tur', ad: M('pu.tur'), deger: seriOzeti.tur ?? TIRE },

@@ -64,10 +64,10 @@ const seriSec = (ad: string): void => {
 afterEach(() => cleanup())
 
 describe('kayıtlı ürün: Seri değişimi (URN-430)', () => {
-  it('elle eklenen üründe Seri seçilebilir; değişmediyse özet kartın kendi türü ve markasıdır, uyarı notu yok, Kaydet pasif', () => {
+  it('elle eklenen üründe Seri seçilebilir; değişmediyse özet ve uyarı notu yok (prototiple aynı), Kaydet pasif', () => {
     ciz(kart())
     expect(alan('aile_id').disabled).toBe(false)
-    expect([ozet('tur'), ozet('marka')]).toEqual(['Aksiyel Fanlar', 'Vortice'])
+    expect(document.querySelector('[data-seri-ozet]')).toBeNull()
     expect(document.querySelector('[data-not="seri-degisir"]')).toBeNull()
     expect(kaydetDugmesi().disabled).toBe(true)
   })
@@ -89,7 +89,7 @@ describe('kayıtlı ürün: Seri değişimi (URN-430)', () => {
     seriSec('Kanalo')
     seriSec('Lineo')
     expect(kaydetDugmesi().disabled).toBe(true)
-    expect(ozet('marka')).toBe('Vortice')
+    expect(document.querySelector('[data-seri-ozet]')).toBeNull()
   })
 
   it('"+ Yeni seri": önce seri açılır, sonra ürün güncellemesi aile_id = açılan seri ile gider; özet yeni seçilen tür ve markayı gösterir', async () => {

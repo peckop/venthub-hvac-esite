@@ -799,9 +799,8 @@ describe('UK-10 Teknik sekmesi', () => {
 describe('UK-7, UK-8, UK-9 Genel sekmesi', () => {
   it('kayıtlı ürün: Temel bilgilerde Seri (elle eklenen üründe seçilir, URN-430), Model adı, Model kodu + ek satır; Tip ve Lojistik bölümleri alanlarıyla "Henüz açık değil"', () => {
     ciz(kart())
-    // Şablon G-3..G-8: Model kodu girdi görünümünde ama KAPALI (güncellemede değişmez). URN-430: elle eklenen (panel) üründe Seri seçilebilir; seçilen serinin Tür ve Markası özet olarak altında durur.
-    expect(document.querySelector('[data-seri-ozet] [data-alan="tur"]')).not.toBeNull()
-    expect(document.querySelector('[data-seri-ozet] [data-alan="marka"]')).not.toBeNull()
+    // Şablon: seri değişmemişken özet YOK (OPS 29 Aralık); Tür ve Marka özeti yalnız seri değişince görünür.
+    expect(document.querySelector('[data-seri-ozet]')).toBeNull()
     expect(document.querySelector('[data-alan="sku"]')).toBeNull()
     const seri = document.querySelector('[data-alan="aile_id"] input') as HTMLInputElement
     const kod = document.querySelector('[data-alan="model_kodu"] input') as HTMLInputElement
