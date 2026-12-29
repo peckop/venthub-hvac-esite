@@ -141,6 +141,78 @@ describe('IadeServis · ekran (IS-1..IS-5)', () => {
   })
 })
 
+describe('IadeServis · Garantili ürünlerim (STS-58, IS-13, HT-23; prototip HesapIadeServis GarantiliUrunlerim)', () => {
+  const garantiyeGec = () => fireEvent.click(within(screen.getByRole('tablist')).getByRole('tab', { name: T('isv.s-garanti') }))
+
+  it('boş durum üç yazı varyantıdır (prototip grBosYazi): eşleşmedi, eşleşti ama cihaz yok, oturumsuz; her biri tablosuz ve "0 cihaz"', () => {
+    const beklenen = [
+      ['cari-yok', 'Hesabınız bir müşteri kaydıyla eşleşmedi; cihaz parkı gösterilemiyor.'],
+      ['bos', 'Hesabınıza bağlı, sevk edilmiş seri numaralı cihaz bulunamadı.'],
+      ['giris-yok', 'Taleplerinizi görmek için giriş yapın.'],
+    ] as const
+    for (const [durum, yazi] of beklenen) {
+      render(<IadeServis {...props({ iadeler: IADELER, garantiBos: durum })} />)
+      garantiyeGec()
+      expect(screen.getByText(yazi)).toBeTruthy()
+      expect(screen.getByText('0 cihaz')).toBeTruthy()
+      expect(screen.queryByRole('table')).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('satır verilmezse (bugünkü üretim) varsayılan: "bulunamadı" yazısı, cihaz ya da tarih uydurulmaz', () => {
+    render(<IadeServis {...props({ iadeler: IADELER })} />)
+    garantiyeGec()
+    expect(screen.getByText(T('isv.gr-bos'))).toBeTruthy()
+    expect(screen.queryByRole('table')).toBeNull()
+    // Başlıktaki "Servis talebi aç" dışında satır düğmesi yok (aynı yazı).
+    expect(screen.getAllByRole('button', { name: T('isv.gr-servis') })).toHaveLength(1)
+  })
+
+  it('dolu yapı: altı sütun, bitişe göre artan; kalan "N gün" / "Doldu"; 60 günden az kırmızı vurgu; seri yoksa "–"; "N cihaz"', () => {
+    // Bugün 2026-12-29 (sabit). Bitişler elle hesaplandı: 2027-01-28 = 30 gün (az), 2027-04-29 = 121 gün, 2026-12-01 doldu.
+    const satirlar = [
+      { id: 'g-1', ad: 'Fan 200', sku: 'FN-200', seri: 'SN-001', sevk: '2025-04-29T09:00:00Z', bitis: '2027-04-29' },
+      { id: 'g-2', ad: 'Kanal', sku: 'KN-1', seri: null, sevk: '2024-12-01T09:00:00Z', bitis: '2026-12-01' },
+      { id: 'g-3', ad: 'Menfez', sku: 'MN-5', seri: 'SN-009', sevk: '2026-01-28T09:00:00Z', bitis: '2027-01-28' },
+    ]
+    render(<IadeServis {...props({ iadeler: IADELER, garantiler: satirlar, bugun: '2026-12-29' })} />)
+    garantiyeGec()
+    expect(screen.getByText('3 cihaz')).toBeTruthy()
+    const tablo = screen.getByRole('table')
+    expect(within(tablo).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([T('isv.gr-cihaz'), T('isv.gr-seri'), T('isv.gr-sevk'), T('isv.gr-bitis'), T('isv.gr-kalan'), T('isv.gr-servis')])
+    const govde = within(tablo).getAllByRole('row').slice(1)
+    expect(govde.map((r) => within(r).getAllByRole('cell')[0]?.textContent)).toEqual(['Kanal · KN-1', 'Menfez · MN-5', 'Fan 200 · FN-200'])
+    expect(govde.map((r) => within(r).getAllByRole('cell')[1]?.textContent)).toEqual(['–', 'SN-009', 'SN-001'])
+    expect(govde.map((r) => within(r).getAllByRole('cell')[2]?.textContent)).toEqual(['01.12.2024', '28.01.2026', '29.04.2025'])
+    expect(govde.map((r) => within(r).getAllByRole('cell')[3]?.textContent)).toEqual(['01.12.2026', '28.01.2027', '29.04.2027'])
+    expect(govde.map((r) => within(r).getAllByRole('cell')[4]?.textContent)).toEqual(['Doldu', '30 gün', '121 gün'])
+    expect(govde.map((r) => within(r).getAllByRole('cell')[4]?.getAttribute('data-garanti-kalan'))).toEqual(['az', 'az', 'tamam'])
+    expect(within(tablo).getAllByRole('button', { name: T('isv.gr-servis') })).toHaveLength(3)
+    expect(screen.queryByText(T('isv.gr-bos'))).toBeNull()
+  })
+
+  it('eşik tam 60 gün: 59 gün kırmızı, 60 gün değil', () => {
+    const satirlar = [
+      { id: 'g-1', ad: 'A', sku: 'A-1', seri: 'S1', sevk: '2026-01-01T09:00:00Z', bitis: '2027-02-26' },
+      { id: 'g-2', ad: 'B', sku: 'B-1', seri: 'S2', sevk: '2026-01-01T09:00:00Z', bitis: '2027-02-27' },
+    ]
+    render(<IadeServis {...props({ iadeler: IADELER, garantiler: satirlar, bugun: '2026-12-29' })} />)
+    garantiyeGec()
+    const hucreler = within(screen.getByRole('table')).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[4])
+    expect(hucreler.map((h) => h?.textContent)).toEqual(['59 gün', '60 gün'])
+    expect(hucreler.map((h) => h?.getAttribute('data-garanti-kalan'))).toEqual(['az', 'tamam'])
+  })
+
+  it('"Servis talebi aç" servis panelini açar (gönderim yine kapalıdır, ağ çağrısı yok)', () => {
+    const satirlar = [{ id: 'g-1', ad: 'A', sku: 'A-1', seri: 'S1', sevk: '2026-01-01T09:00:00Z', bitis: '2027-06-01' }]
+    render(<IadeServis {...props({ iadeler: IADELER, garantiler: satirlar, bugun: '2026-12-29' })} />)
+    garantiyeGec()
+    fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: T('isv.gr-servis') }))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+})
+
 describe('IadeServis · boş hâl (IS-14, hâl "Boş")', () => {
   it('"0 kayıt" her zaman görünür, boş metin başlık şeridinin altındadır; tablo ve panel yok, liste tam genişlik', () => {
     const { container } = render(<IadeServis {...props()} />)

@@ -9,7 +9,8 @@ import type { Dil } from '@/lib/dil'
 import type { HesapIade } from '@/lib/hesap/iade'
 import type { IadeEylemGirdisi, IadeEylemSonucu } from '@/lib/hesap/iade-islemleri'
 import { IADE_GRUPLARI } from '@/lib/hesap/iade-ortak'
-import { BOS_IADE, BOS_SERVIS, fotoKapaliMetni, IadeFormu, type IadeAlanlari, iadeDogrula, ServisFormu, type ServisAdresi, type ServisAlanlari } from './iade-servis-form'
+import { GarantiTablosu, bugunTarihi, type GarantiBosDurumu, type GarantiSatiri } from './garanti-tablosu'
+import { BOS_IADE,BOS_SERVIS, fotoKapaliMetni, IadeFormu, type IadeAlanlari, iadeDogrula, ServisFormu, type ServisAdresi, type ServisAlanlari } from './iade-servis-form'
 import { IadeDetay } from './iade-servis-detay'
 import { IadeListesi } from './iade-servis-liste'
 import { iadeOzeti, iadeSatiri, iadeSecilebilirSiparisler, type IadeSiparisi } from './iade-servis-ortak'
@@ -42,6 +43,15 @@ export interface IadeServisProps {
   yenileHref?: string
   /** İade talebi sunucu eylemi; verilmezse "İade başlat" da gönderemez ve "henüz açık değil" der. */
   iadeEylemi?: (girdi: IadeEylemGirdisi) => Promise<IadeEylemSonucu>
+  /**
+   * "Garantili ürünlerim" satırları (STS-58, IS-13). Garantinin veri kaynağı (satış ve stok kaydı) gelince bağlanır: bugün sayfa HİÇ satır vermez, sekme boş durumda kalır
+   * ve tarih ya da cihaz uydurulmaz.
+   */
+  garantiler?: readonly GarantiSatiri[]
+  /** Satır yokken hangi yazı (prototip `grBosYazi`): kaynak yokken "eşleşti, cihaz bulunamadı" (`bos`, IS-13 A). */
+  garantiBos?: GarantiBosDurumu
+  /** Kalan gün hesabının bugünü (YYYY-MM-DD); verilmezse Türkiye takvim günü. Testler sabitler. */
+  bugun?: string
 }
 
 type AcikPanel = 'iade' | 'servis' | null
@@ -77,7 +87,7 @@ function useTelefon(): boolean {
   )
 }
 
-export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisler, yenileHref, iadeEylemi }: IadeServisProps) {
+export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisler, yenileHref, iadeEylemi, garantiler = [], garantiBos = 'bos', bugun }: IadeServisProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
   const router = useRouter()
   const baslikId = useId()
@@ -102,7 +112,7 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
   const siraliSatirlar = IADE_GRUPLARI.flatMap((g) => satirlar.filter((s) => s.grup === g))
   // Seçim yokken (ya da seçili kayıt süzgeçte yokken) listenin ilk kaydı seçilidir: detay boş kalmaz.
   const seciliSatir = siraliSatirlar.find((s) => s.id === secili) ?? siraliSatirlar[0] ?? null
-  const sayi = garanti ? 0 : satirlar.length
+  const sayi = garanti ? garantiler.length : satirlar.length
   const okunamadi = iadeler === null && !garanti
 
   const ac = (hedef: Exclude<AcikPanel, null>) => {
@@ -244,8 +254,10 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
                 <span>{garanti ? m('isv.gr-liste') : m('isv.liste')}</span>
                 <span>{garanti ? m('isv.gr-n').replace('{n}', String(sayi)) : m('isv.kayit-n').replace('{n}', String(sayi))}</span>
               </div>
-              {sayi === 0 ? (
-                <p style={{ margin: 0, padding: 'var(--bosluk-16) var(--bosluk-12)', fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>{garanti ? m('isv.gr-bos') : m('isv.bos')}</p>
+              {garanti ? (
+                <GarantiTablosu m={m} dil={dil} satirlar={garantiler} bosDurum={garantiBos} bugun={bugun ?? bugunTarihi()} onServis={() => ac('servis')} />
+              ) : sayi === 0 ? (
+                <p style={{ margin: 0, padding: 'var(--bosluk-16) var(--bosluk-12)', fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>{m('isv.bos')}</p>
               ) : (
                 <IadeListesi m={m} dil={dil} satirlar={satirlar} seciliId={seciliSatir?.id ?? null} onSec={setSecili} />
               )}
