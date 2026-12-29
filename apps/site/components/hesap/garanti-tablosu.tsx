@@ -54,7 +54,7 @@ export function bugunTarihi(an: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(an)
 }
 
-const HUCRE = { padding: '3px var(--bosluk-4)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))', fontSize: 'var(--size-body-small)', textAlign: 'left', verticalAlign: 'middle' } as const
+const HUCRE = { padding: 'var(--bosluk-4)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))', fontSize: 'var(--size-body-small)', textAlign: 'left', verticalAlign: 'middle' } as const
 const BASLIK = { padding: 'var(--bosluk-4)', background: 'hsl(var(--surface-subtle))', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', fontSize: 'var(--size-caption)', fontWeight: 700, color: 'hsl(var(--text-strong))', textAlign: 'left', whiteSpace: 'nowrap' } as const
 
 export function GarantiTablosu({

@@ -238,7 +238,7 @@
 }
 
 [data-isv-servis-btn] {
-  padding: 0 11px; /* ölçüm: prototip "Servis talebi aç" 133,6 px (10 px dolguyla 131,6) */
+  padding: 0 var(--bosluk-10); /* prototip "Servis talebi aç" 133,6 px; en yakın var olan jeton 10 (131,6; tavan yükselmez) */
   border-color: hsl(var(--action-terracotta-deep));
   background-color: hsl(var(--action-terracotta-deep));
   color: hsl(var(--text-on-dark));
@@ -255,7 +255,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--bosluk-6);
-  padding: 5px var(--bosluk-8);
+  padding: var(--bosluk-6) var(--bosluk-8);
   background-color: hsl(var(--surface-card));
   border: 1px solid hsl(var(--border-hairline));
   border-radius: 5px;
