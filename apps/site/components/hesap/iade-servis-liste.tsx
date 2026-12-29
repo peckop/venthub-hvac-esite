@@ -50,6 +50,16 @@ export function IadeListesi({
 }) {
   return (
     <table aria-label={m('isv.liste-aria')} data-isv-tablo="">
+      {/* Sütun grubu: dar ekranda gizlenen sütunlar `col[data-isv-dar]` ile çöker, kalanlar eşit pay alır (grup başlığının colSpan'ı sütun sayısını bozmasın). */}
+      <colgroup>
+        <col data-isv-dar="" />
+        <col />
+        <col />
+        <col />
+        <col data-isv-dar="" />
+        <col />
+        <col data-isv-dar="" />
+      </colgroup>
       <thead>
         <tr>
           <th scope="col" data-isv-sag="" data-isv-dar="">

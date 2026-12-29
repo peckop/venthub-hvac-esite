@@ -172,6 +172,9 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
     expect(basliklar.map((h) => h.hasAttribute('data-isv-dar'))).toEqual([true, false, false, false, true, false, true])
     const satir = container.querySelector('[data-isv-satir]') as HTMLElement
     expect([...satir.querySelectorAll('td')].map((h) => h.hasAttribute('data-isv-dar'))).toEqual([true, false, false, false, true, false, true])
+    expect([...container.querySelectorAll('colgroup > col')].map((c) => c.hasAttribute('data-isv-dar'))).toEqual([true, false, false, false, true, false, true])
+    expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-dar\] \{\n\s*visibility: collapse;/)
+    expect(css).toMatch(/\[data-isv-tablo\] col:not\(\[data-isv-dar\]\) \{\n\s*width: 25%;/)
     const dar = css.slice(css.indexOf('@media (max-width: 560px)'))
     expect(dar.slice(0, dar.indexOf('\n}\n\n') + 3)).toMatch(/\[data-isv-tablo\] \[data-isv-dar\] \{\n\s*display: none;/)
   })

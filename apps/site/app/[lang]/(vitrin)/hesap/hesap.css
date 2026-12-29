@@ -425,6 +425,7 @@
   align-items: center;
   justify-content: center;
   vertical-align: middle;
+  box-sizing: content-box; /* prototip kutusu içerik-kutusudur: 20 + kenarlık (ölçülen 21,7) */
   width: var(--bosluk-20);
   height: var(--bosluk-20);
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
@@ -677,6 +678,15 @@
   /* 375'te okunur tablo: Gör., Açılış ve Durum sütunları gizlenir (prototip yedi sütunu bindirir; prototip hatası, kopyalanmaz). */
   [data-isv-tablo] [data-isv-dar] {
     display: none;
+  }
+
+  /* Sütun grubu: gizlenen sütunlar çöker, kalan dört sütun yüzde 25'er paylaşır (aksi hâlde grup başlığının yedi sütunluk colSpan'ı tabloyu yedi parçaya bölüp dar kalır). */
+  [data-isv-tablo] col[data-isv-dar] {
+    visibility: collapse;
+  }
+
+  [data-isv-tablo] col:not([data-isv-dar]) {
+    width: 25%;
   }
 }
 
