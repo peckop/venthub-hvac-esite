@@ -18,14 +18,17 @@ import { TekrarEkle } from './tekrar-ekle'
  *  - Okunamadı ≠ kayıt yok: okuma hatası bölüm içinde sözlük metni ve "tekrar dene" ile görünür; sipariş yoksa `BosDurum` ("Henüz siparişiniz yok").
  * "Tekrar sepete ekle" (ALT-400): kodlu kalemler teklif listesine adetle eklenir (`tekrar-ekle.tsx`, istemci ucu); kodlu kalem yoksa düğme çizilmez. Düğme açık gövdededir
  * (prototip: gövdenin içinde); 375 px'te gövde gizli olduğundan telefonda satır açılamaz (prototipteki aynı sınır, D5).
- * "Faturayı indir" (HT-16, STS-58): fatura dosyası okuması yok (`order_invoices` için müşteri okuma politikası yok, K2 migration ister); düğme prototipteki yerinde
- * ÇİZİLİR ama pasiftir ve yanında kalıcı "Henüz açık değil" yazar. Sahte indirme yok; dosya okuması gelince `href` bağlanır ve pasiflik kalkar.
+ * "Faturayı indir" (HT-16, STS-58; prototip `faturaVar: !!s.faturaUrl`, yoksa çizilmez): fatura dosyası okuması yok (`order_invoices` için müşteri okuma politikası yok,
+ * K2 migration ister), bu yüzden sayfa `faturaUrl` VERMEZ ve düğme bugün çizilmez. Alan dolarsa (yalnız güvenli https adresi) Tekrar ile Kargoyu izle arasında gerçek bağlantı çizilir.
  */
+
+/** Sipariş + isteğe bağlı fatura bağlantısı (veri okuması yok; sayfa vermez, boş kalır). */
+export type SiparisGorunumu = HesapSiparisi & { faturaUrl?: string | null }
 
 export interface SiparislerProps {
   metin: HesapMetni
   dil: Dil
-  siparisler: HesapSonucu<{ siparisler: HesapSiparisi[]; toplam: number | null }>
+  siparisler: HesapSonucu<{ siparisler: SiparisGorunumu[]; toplam: number | null }>
   /** Ürün gruplarının adresi (boş durum eylemi); yoksa null. */
   urunlerHref: string | null
   /** "Tekrar dene" bağlantısının adresi (bu sekmenin kendisi); yoksa bağlantı çizilmez. */
@@ -109,6 +112,7 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, de
         const adresMetni = adres === null ? '' : [adres.adres, adres.ilce, adres.il].filter((p) => p !== '').join(' · ')
         const kargo = siparisKargoMetni(s, m)
         const izle = guvenliIzlemeAdresi(s.tracking_url)
+        const fatura = guvenliIzlemeAdresi(s.faturaUrl ?? null)
         const destek = siparisDestekAdresi(destekHref, s.order_number, s.kalemler[0]?.product_sku ?? null)
         const tekrarOgeleri = tekrarEkleOgeleri(s.kalemler, dil)
         return (
@@ -129,29 +133,26 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, de
               ))}
               {adresMetni === '' ? null : <span>{adresMetni}</span>}
               {kargo === null ? null : <span>{kargo}</span>}
-              {/* Eylem satırı HER ZAMAN çizilir: "Faturayı indir" (HT-16) sipariş başına durur. */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-12)', paddingTop: 'var(--bosluk-4)' }}>
-                <TekrarEkle metin={metin} ogeler={tekrarOgeleri} />
-                {/* Fatura dosyası okuması yok (`order_invoices` için müşteri okuma politikası K2'de): düğme çizilir, pasiftir, yanında kalıcı "Henüz açık değil"; sahte indirme yok. */}
-                <span style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-                  <Button tur="sade" disabled aria-describedby={`fatura-henuz-${s.id}`} data-fatura-indir="">
-                    {m('hf.fatura-indir')}
-                  </Button>
-                  <span id={`fatura-henuz-${s.id}`} style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
-                    {m('odeme.henuz-acik-degil')}
-                  </span>
-                </span>
-                {izle === null ? null : (
-                  <Button tur="sade" href={izle} target="_blank" rel="noopener noreferrer">
-                    {m('hf.kargo-izle')}
-                  </Button>
-                )}
-                {destek === null ? null : (
-                  <Button tur="sade" href={destek}>
-                    {m('hs.sip-destek')}
-                  </Button>
-                )}
-              </div>
+              {fatura === null && izle === null && destek === null && tekrarOgeleri.length === 0 ? null : (
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-12)', paddingTop: 'var(--bosluk-4)' }}>
+                  <TekrarEkle metin={metin} ogeler={tekrarOgeleri} />
+                  {fatura === null ? null : (
+                    <Button tur="sade" href={fatura} target="_blank" rel="noopener noreferrer">
+                      {m('hf.fatura-indir')}
+                    </Button>
+                  )}
+                  {izle === null ? null : (
+                    <Button tur="sade" href={izle} target="_blank" rel="noopener noreferrer">
+                      {m('hf.kargo-izle')}
+                    </Button>
+                  )}
+                  {destek === null ? null : (
+                    <Button tur="sade" href={destek}>
+                      {m('hs.sip-destek')}
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           </ExpandRow>
         )

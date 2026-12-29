@@ -68,9 +68,8 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'hf.son',
   'hf.kargo',
   'hf.kargo-izle',
-  // Faturayı indir (HT-16): dosya okuması yok, düğme çizilir ama pasiftir; yanında vitrinin tek "Henüz açık değil" yazısı durur.
+  // Faturayı indir (HT-16): yalnız sipariş fatura bağlantısı taşırsa çizilir.
   'hf.fatura-indir',
-  'odeme.henuz-acik-degil',
   // Tekrar sepete ekle (ALT-400): düğme ve sonuç metni prototipten.
   'hf.tekrar',
   'hf.tekrar-oldu',
