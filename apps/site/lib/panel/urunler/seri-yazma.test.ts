@@ -78,13 +78,25 @@ describe('girdi doğrulama: alan adları istemcinin kendi dilinde (seri_ad, tur,
 })
 
 describe('yeni marka ve seri açıklaması (URN-409 eki, Katalog 20261229170000)', () => {
-  it('yeni marka: p_marka_ad gider, p_marka_id HİÇ gitmez (ikisi birlikte verilemez, 22023)', async () => {
+  it('zorunlu dört argüman (p_tenant_id, p_kategori_id, p_ad_tr, p_marka_id) HER çağrıda gider: seçili marka, yeni marka; marka yoksa RPC hiç çağrılmaz (PGRST202 koruması)', async () => {
+    const k = istemci(donus('ekle'))
+    await seriyiEkle(k.supabase, KIRACI, GIRDI)
+    await seriyiEkle(k.supabase, KIRACI, { ad_tr: 'Yeni Seri', kategori_id: TUR, marka_ad: 'Yeni Marka' })
+    const yok = await seriyiEkle(k.supabase, KIRACI, { ad_tr: 'Yeni Seri', kategori_id: TUR })
+    expect(yok).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { marka: 'zorunlu' } } })
+    expect(k.cagrilar).toHaveLength(2)
+    for (const c of k.cagrilar) for (const a of ['p_tenant_id', 'p_kategori_id', 'p_ad_tr', 'p_marka_id']) expect(Object.hasOwn(c.arg, a), a).toBe(true)
+    expect(k.cagrilar[0]?.arg.p_marka_id).toBe(MARKA)
+    expect(k.cagrilar[1]?.arg.p_marka_id).toBeNull()
+  })
+
+  it('yeni marka: p_marka_ad gider, p_marka_id AÇIKÇA null gider (işlevde varsayılan yok; null "verilmedi" sayılır, 22023 yalnız ikisi doluysa)', async () => {
     const k = istemci(donus('ekle', { marka_id: MARKA, marka_islem: 'ekle' }))
     const s = await seriyiEkle(k.supabase, KIRACI, { ad_tr: 'Yeni Seri', kategori_id: TUR, marka_id: null, marka_ad: '  Yeni   Marka ' })
     expect(k.cagrilar).toHaveLength(1)
     const arg = k.cagrilar[0]?.arg ?? {}
-    expect(arg).toEqual({ p_tenant_id: KIRACI, p_kategori_id: TUR, p_ad_tr: 'Yeni Seri', p_marka_ad: 'Yeni   Marka' })
-    expect(Object.hasOwn(arg, 'p_marka_id')).toBe(false)
+    expect(arg).toEqual({ p_tenant_id: KIRACI, p_kategori_id: TUR, p_ad_tr: 'Yeni Seri', p_marka_id: null, p_marka_ad: 'Yeni   Marka' })
+    expect(Object.hasOwn(arg, 'p_marka_id')).toBe(true)
     expect(s).toMatchObject({ ok: true, islem: 'ekle', markaId: MARKA, markaIslem: 'ekle' })
   })
 

@@ -251,6 +251,9 @@ describe('Teslim günü (URN-409)', () => {
     const kap = document.getElementById('pk-teslim') as HTMLElement
     expect(kap.getAttribute('data-alan')).toBe('teslim_gun')
     expect([kap.style.getPropertyValue('--alan-boy'), kap.style.getPropertyValue('--alan-yazi')]).toEqual(['', ''])
+    // 375 kuralı üretilmiş panel.css'te değil bileşende (Y15): 44 yalnız mobil kapsamda ve yalnız bu alanda.
+    const kural = [...document.querySelectorAll('style')].map((s) => s.textContent ?? '').find((t) => t.includes('teslim_gun'))
+    expect(kural).toBe('[data-panel-shell][data-olcu="mobil"] [data-alan="teslim_gun"]{--alan-boy:var(--hedef-dokunma)}')
     // Girdi iç boşluğu 14/14: sağ 64 payı yok (78 px girdide yazıya yer kalmazdı).
     expect(teslim().style.padding).toBe('0px 14px')
   })

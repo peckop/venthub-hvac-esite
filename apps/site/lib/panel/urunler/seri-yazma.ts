@@ -12,7 +12,7 @@ import { type AlanHatasi, SINIRLAR, type YazmaHatasi } from './yazma-tipleri'
  *  - Kiracı kimliği parametredir ve çağıran onu YALNIZ oturum belirtecinden (`kiraciKimligiOku`) alır; gövdede kiracı alanı KABUL EDİLMEZ (`strictObject`: kod hatası).
  *    `kiraciId` null ise RPC çağrılmaz, `yetkisiz` döner.
  *  - İstemcinin gönderebildikleri: ad, tür (kategori kimliği), marka kimliği YA DA yeni marka adı (tam biri), seri açıklaması (TR). Kapak, İngilizce ad ve açıklama, seri kodu ve üst aile RPC'ye ULAŞMAZ
- *    (kapak şimdilik "Henüz açık değil"; bilinmeyen alan kod hatasıdır). Yeni marka için `p_marka_id` hiç gönderilmez (Katalog 20261229170000: ikisi birlikte 22023).
+ *    (kapak şimdilik "Henüz açık değil"; bilinmeyen alan kod hatasıdır). Yeni marka için `p_marka_id` açık `null` gider (Katalog 20261229170000: dolu ikisi birlikte 22023).
  *  - Hata ayrıntısı (RPC mesajı) log'a ve istemciye YAZILMAZ; yalnız `YazmaHatasi.kod` ve alan adı döner.
  *  - İşlev yalnız TASLAK seri açar (durum sabit, RPC'de); aynı marka ve ad varsa yenisi AÇILMAZ, mevcut seri döner (`islem: 'var'`).
  */
@@ -48,17 +48,13 @@ function bosuAyikla(ham: Record<string, unknown>): Record<string, unknown> {
   return kopya
 }
 
-/**
- * `katalog_seri_ekle` argümanları (Katalog 20261229170000). Üretilmiş `database.types.ts` henüz eski imzayı taşıyor (p_marka_id zorunlu, yeni parametreler yok; tip PR'ı Katalog'ta):
- * çağrı bu yerel imzayla yapılır. Yeni marka için `p_marka_id` HİÇ gönderilmez (RPC ikisini birlikte kabul etmez). Üretilmiş tip güncellenince bu arayüz silinir.
- */
-interface SeriRpcArgumanlari {
-  p_tenant_id: string
-  p_kategori_id: string
-  p_ad_tr: string
-  p_marka_id?: string
-  p_marka_ad?: string
-  p_aciklama_tr?: string
+type UretilmisArgumanlar = Database['public']['Functions']['katalog_seri_ekle']['Args']
+/** Üretilmiş tip `p_marka_id: string` der (SQL'de `uuid` NOT NULL değil, yalnız varsayılansız); yeni markada açık `null` gider. Daralma yalnız `rpcCagir`dadır. */
+type SeriArgumanlari = Omit<UretilmisArgumanlar, 'p_marka_id'> & { p_marka_id: string | null }
+
+/** Tipli RPC çağrısı; üretilmiş `p_marka_id: string` ile gerçek imza (`uuid`, null "verilmedi") arasındaki tek daralma burada (düz `as`, çift dönüşüm ve `any` yok: `string` ⊂ `string | null`). */
+function rpcCagir(supabase: SupabaseClient<Database>, args: SeriArgumanlari) {
+  return supabase.rpc('katalog_seri_ekle', args as UretilmisArgumanlar)
 }
 
 const nesneMi = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -128,25 +124,23 @@ export async function seriyiEkle(supabase: SupabaseClient<Database>, kiraciId: s
   else if (bosMu(ham.marka_id) && bosMu(ham.marka_ad)) alanlar.marka = alanlar.marka ?? 'zorunlu'
   if (!ayrisim.success || Object.keys(alanlar).length > 0) return hata({ kod: 'dogrulama', alanlar })
   const girdi = ayrisim.data
-  const args: SeriRpcArgumanlari = {
+  // `p_marka_id` HER çağrıda gider: işlevde varsayılanı yok (PostgREST adla eşler, eksik zorunlu argüman PGRST202 verir); yeni markada açık `null`, işlevde "verilmedi" sayılır
+  // (20261229170000 satır 80-84: `p_marka_id is null and v_marka_ad is not null` → marka açılır).
+  const args: SeriArgumanlari = {
     p_tenant_id: kiraciId,
     p_kategori_id: girdi.kategori_id,
     p_ad_tr: girdi.ad_tr,
-    ...(girdi.marka_id ? { p_marka_id: girdi.marka_id } : {}),
+    p_marka_id: girdi.marka_id ? girdi.marka_id : null,
     ...(girdi.marka_ad ? { p_marka_ad: girdi.marka_ad } : {}),
     ...(girdi.aciklama_tr ? { p_aciklama_tr: girdi.aciklama_tr } : {}),
   }
-  // Üretilmiş tip eski imzayı bildiği için çağrı tipli yoldan geçemez (bkz. `SeriRpcArgumanlari`); yanıt şekli çalışma zamanında doğrulanır.
-  const rpc: unknown = Reflect.get(supabase, 'rpc')
-  if (typeof rpc !== 'function') return hata({ kod: 'kayit-yapilamadi' })
-  let yanit: unknown
+  let yanit: Awaited<ReturnType<typeof rpcCagir>>
   try {
-    yanit = await Reflect.apply(rpc, supabase, ['katalog_seri_ekle', args])
+    yanit = await rpcCagir(supabase, args)
   } catch {
     return hata({ kod: 'ag' })
   }
-  if (!nesneMi(yanit)) return hata({ kod: 'ag' })
   const { error, data } = yanit
-  if (error !== null && error !== undefined) return hata(seriHatasiniEsle(nesneMi(error) && typeof error.code === 'string' ? error.code : undefined))
+  if (error !== null && error !== undefined) return hata(seriHatasiniEsle(typeof error.code === 'string' ? error.code : undefined))
   return sonucuCoz(data)
 }

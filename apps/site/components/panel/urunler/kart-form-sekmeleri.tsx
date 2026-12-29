@@ -101,8 +101,9 @@ const alanKabi = (denetim: string, kap: string = denetim): CSSProperties =>
 const sayiKabi = alanKabi('var(--alan-sayi)')
 /**
  * Teslim günü (URN-409): "gün" girdinin dışında solda (birim ~19 + boşluk 14), bu yüzden denetim `--alan-sayi` değil bir birim payı kadar dar (112): girdi 1366'da ~78 px (prototip 78×28).
- * 375'te yükseklik 44 / yazı 14 (prototip 79,7×44): `panel.css` `[data-olcu="mobil"] [data-alan="teslim_gun"]` kuralı; masaüstünde belge alan biçimi (28 / 13) kalır.
+ * 375'te yükseklik 44 / yazı 14 (prototip 79,7×44): `TESLIM_TELEFON` kuralı (yazı mobilde `--size-body` 14 ile zaten 14); masaüstünde belge alan biçimi (28 / 13) kalır.
  */
+const TESLIM_TELEFON = '[data-panel-shell][data-olcu="mobil"] [data-alan="teslim_gun"]{--alan-boy:var(--hedef-dokunma)}' /* `panel.css` üretilmiştir (Y15, elle düzenlenmez): kural bileşende, `plan-sayfa-kabi.tsx` TELEFON_BASLIK kalıbıyla; tek mobil kapsamı `data-olcu="mobil"` */
 const teslimKabi = alanKabi('calc(var(--alan-sayi) - var(--bosluk-8))')
 const tutarKabi = alanKabi('var(--alan-tutar)')
 const aciklamaliKabi = alanKabi('var(--alan-sayi)', 'var(--kolon-genis)')
@@ -436,6 +437,7 @@ export function SatisFormu(p: FormSekmesiProps) {
         <SectionHeading baslik={M('pk.satis')} />
         <Card>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)', minWidth: 0 }}>
+            <style>{TESLIM_TELEFON}</style>
             {/* Şablon sırası (S-2..S-35): Stok seçici · Teslim · En az sipariş; Birim · Stok birimi çarpanı · Alış birimi · Alış birimi çarpanı · Kademeli iskonto · Bakım periyodu;
                 Seri takipli; Garanti. "Stok adedi" (S-7, S-8) yalnız stok "Adet" seçiliyken çizilir (şablon `stokAdet`); stok durumu okunmadığından hiçbir seçenek seçili gelmez, alan çizilmez.
                 Her alan kendi kabındadır (K-1, K-2 taşınmadı, bkz. `alanKabi`). */}
