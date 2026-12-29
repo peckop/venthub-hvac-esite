@@ -266,6 +266,16 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
       }
     })
 
+    // URN-409: yeni seri açan işlev; kapı içeride (katalog_yetki_coz), dış yüz public + anon + service_role KAPALI.
+    it('⭐katalog_seri_ekle: DEFINER; public + anon + service_role KAPALI; authenticated AÇIK', () => {
+      const imza = ['uuid', 'uuid', 'uuid', 'text', 'text', 'uuid', 'text']
+      expect(sonKip(zincir, 'katalog_seri_ekle'), 'katalog_seri_ekle tanimi zincirde yok ya da DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'katalog_seri_ekle', rol, imza), `katalog_seri_ekle ${rol} icin ACIK — panel yazimi`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'katalog_seri_ekle', 'authenticated', imza), 'katalog_seri_ekle authenticated icin KAPANMIS').toBe(false)
+    })
+
     it('⭐iç fonksiyonlar: public, anon, authenticated, service_role için son hâl KAPALI', () => {
       for (const [fonk, imza] of ICERIDEKILER) {
         expect(olaylar(zincir, fonk, 'anon', imza).length, `${fonk} tanimi zincirde yok — okuyucu kor`).toBeGreaterThan(0)

@@ -120,7 +120,7 @@ describe('INV-SIPARIS-MONOTON-PG-2 · iş akışı bağları', () => {
   /** [ad, bozucu, beklenen ihlal parçası]: sabotaj YANLIŞ sebepten kırmızı vermesin diye ihlal iletisi de eşleşir. */
   const SABOTAJLAR: [string, (s: string) => string, string][] = [
     ['zorunlu bayrak düşer', (s) => s.replace("VENTHUB_TEST_PG_ZORUNLU: '1'", "VENTHUB_TEST_PG_ZORUNLU: '0'"), "ZORUNLU: '1' yok"],
-    ['servis silinir', (s) => s.replace(/image:\s*postgres:16/, 'image: busybox'), 'postgres servisi yok'],
+    ['servis silinir', (s) => s.replace(/image:\s*postgres:\d+/, 'image: busybox'), 'postgres servisi yok'],
     ['adres silinir', (s) => s.replace(/VENTHUB_TEST_PG_URL:.*\n/, ''), 'VENTHUB_TEST_PG_URL yok'],
     ['sipariş testi yerine başka test koşar', (s) => s.replace(`vitest run ${SIPARIS_TEST}`, 'vitest run src/__tests__/conformance/baska.test.ts'), `test dosyasi kosturulmuyor: ${SIPARIS_TEST}`],
     ['yetki testi yerine başka test koşar', (s) => s.replace(`vitest run ${YETKI_TEST}`, 'vitest run src/__tests__/conformance/baska.test.ts'), `test dosyasi kosturulmuyor: ${YETKI_TEST}`],
