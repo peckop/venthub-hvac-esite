@@ -87,6 +87,15 @@ describe('K1 dikey ritim', () => {
     const c = render(<ListeSayfasi depoKapsami={null} baslik="Teklifler" icerikAraligi="siki">{null}</ListeSayfasi>).container
     expect((c.querySelector('main#icerik') as HTMLElement).style.gap).toBe('var(--bosluk-16)')
   })
+
+  it('telefonBaslikAraligi="dar": alt yazısız başlıkta ‹ oku 4 px yukarı taşar (kap 40); alt yazı varsa taşmaz', () => {
+    genislik(375)
+    const kirinti = { adres: '/tr/panel', ad: 'Panel', geriAd: 'Geri' }
+    const ok = (c: HTMLElement): HTMLElement => c.querySelector('a[aria-label="Geri"]') as HTMLElement
+    expect(ok(render(<ListeSayfasi depoKapsami={null} baslik="Teklifler" kirinti={kirinti} telefonBaslikAraligi="dar">{null}</ListeSayfasi>).container).style.marginTop).toBe('calc(-1 * var(--bosluk-4))')
+    cleanup()
+    expect(ok(render(<ListeSayfasi depoKapsami={null} baslik="Teklifler" alt="12 kayıt" kirinti={kirinti} telefonBaslikAraligi="dar">{null}</ListeSayfasi>).container).style.marginTop).toBe('')
+  })
 })
 
 describe('K2 araç satırı sırası', () => {

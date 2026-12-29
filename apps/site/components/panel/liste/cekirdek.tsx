@@ -251,7 +251,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   const telBandi =
     bantDurum !== undefined || (dar && p.telefonDurumBandi === true && (p.telefonOzet?.length ?? 0) > 0) ? (
       <div className="vh-tel-ust">
-        {bantDurum === undefined ? null : <FilterRail yatay bloklar={[{ ...bantDurum, ogeler: (bantDurum.ogeler ?? []).filter((o, i) => i === 0 || (Number(o.n) || 0) > 0) }]} etiket={bantDurum.baslik} />}
+        {bantDurum === undefined ? null : <FilterRail yatay bloklar={[{ ...bantDurum, ogeler: (bantDurum.ogeler ?? []).filter((o, i) => i === 0 || (Number(o.n) || 0) > 0).map((o, i) => (i === 0 && p.telefonDurumTumu !== undefined ? { ...o, ad: p.telefonDurumTumu } : o)) }]} etiket={bantDurum.baslik} />}
         {(p.telefonOzet?.length ?? 0) > 0 ? <PanoOzet ozet={p.telefonOzet} /> : null}
       </div>
     ) : undefined
