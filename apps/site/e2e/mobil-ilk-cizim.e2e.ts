@@ -145,10 +145,23 @@ test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm �
         if (n > 0) sessionStorage.setItem('vh-masaustu', String(oku('vh-masaustu') + n))
       }
       new MutationObserver(kontrol).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-olcu'] })
+      // Her kayma kaydı kaynak öğesi ve adımla saklanır (ALT-486): eşik aşılırsa sebep, geçse bile en büyük kayma her koşuda yazdırılır.
+      type Kayit = { deger: number; adim: string; oge: string; girdi: boolean }
+      const tanim = (n: Node | null): string => {
+        if (!(n instanceof Element)) return n ? n.nodeName : '(öğe yok)'
+        const sinif = (n.getAttribute('class') ?? '').trim().split(/\s+/).slice(0, 3).join('.')
+        const kabuk = n.closest('[data-kabuk]')?.getAttribute('data-kabuk')
+        return n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (sinif ? '.' + sinif : '') + (kabuk ? ' [kabuk=' + kabuk + ']' : '')
+      }
       new PerformanceObserver((liste) => {
         let t = 0
-        for (const g of liste.getEntries() as unknown as { value: number }[]) t += g.value
+        const kayitlar: Kayit[] = JSON.parse(sessionStorage.getItem('vh-kayma-kayit') ?? '[]')
+        for (const g of liste.getEntries() as unknown as { value: number; hadRecentInput: boolean; sources?: { node: Node | null }[] }[]) {
+          t += g.value
+          kayitlar.push({ deger: g.value, adim: sessionStorage.getItem('vh-adim') ?? 'ilk-yukleme', oge: tanim(g.sources?.[0]?.node ?? null), girdi: g.hadRecentInput })
+        }
         sessionStorage.setItem('vh-kayma', String(oku('vh-kayma') + t))
+        sessionStorage.setItem('vh-kayma-kayit', JSON.stringify(kayitlar.slice(-40)))
       }).observe({ type: 'layout-shift', buffered: true })
     })
     await page.goto('/tr', { waitUntil: 'networkidle' })
@@ -159,6 +172,8 @@ test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm �
       sessionStorage.setItem('vh-masaustu', '0')
       sessionStorage.setItem('vh-kayma', '0')
       sessionStorage.setItem('vh-yukleme', '0')
+      sessionStorage.setItem('vh-kayma-kayit', '[]')
+      sessionStorage.setItem('vh-adim', 'ana-sayfadan-hesapla-ya')
     })
     // Telefon ölçüsünde `a[href="/tr/urunler"]` ilk eşleşmesi alttaki çubuğun "Ürünler" öğesidir: o gezinmez, menü penceresini açar (23 Aralık, koşu
     // 51379967249). Gezinmeyi görünür, gerçekten gezinen bir bağlantı sınasın.
@@ -168,6 +183,7 @@ test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm �
     await page.waitForURL(/\/tr\/hesapla/)
     await page.waitForLoadState('networkidle')
     expect(new URL(page.url()).pathname).not.toMatch(/\/(trm|enm)/)
+    await page.evaluate(() => sessionStorage.setItem('vh-adim', 'hesapla-dan-geri'))
     await page.goBack()
     await page.waitForURL(/\/tr\/?$/)
     await page.waitForLoadState('networkidle')
@@ -177,11 +193,20 @@ test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm �
       kayma: Number(sessionStorage.getItem('vh-kayma') ?? '0'),
       yukleme: Number(sessionStorage.getItem('vh-yukleme') ?? '0'),
       liste: localStorage.getItem('vh-liste'),
+      kayitlar: JSON.parse(sessionStorage.getItem('vh-kayma-kayit') ?? '[]') as { deger: number; adim: string; oge: string; girdi: boolean }[],
     }))
+    // ALT-486: her koşuda toplam kayma ve en büyük kaymanın öğesi/adımı yazılır (eşik aşılmasa da); eşik değişmedi (0,1).
+    const enBuyuk = [...sonuc.kayitlar].sort((a, b) => b.deger - a.deger)[0]
+    const ozet = `toplam kayma ${sonuc.kayma.toFixed(4)}; en büyük ${enBuyuk ? `${enBuyuk.deger.toFixed(4)} · adım ${enBuyuk.adim} · öğe ${enBuyuk.oge}${enBuyuk.girdi ? ' · girdi sonrası' : ''}` : 'yok'}`
+    test.info().annotations.push({ type: 'kayma', description: ozet })
+    await test.info().attach('kayma-kayitlari.json', { body: JSON.stringify(sonuc.kayitlar, null, 2), contentType: 'application/json' })
+    // CI günlüğünde her koşuda görünsün (ALT-486); rapor eki ve açıklama da aynı özeti taşır. Site lint'i satır içi devre dışı bırakmayı yasaklar (noInlineConfig),
+    // bu yüzden console yerine standart çıktıya yazılır.
+    process.stdout.write(`[mobil-ilk-cizim] ${ozet}\n`)
     // Bilgi: kök parça değişimi tam belge yüklemesi getirir (en az bir yükleme); kabul koşulu kayma ve ölçü, yükleme sayısı değil.
     test.info().annotations.push({ type: 'belge-yuklemesi', description: String(sonuc.yukleme) })
     expect(sonuc.masaustu, 'kabuk hiçbir an telefon dışı ölçüde görünmemeli').toBe(0)
-    expect(sonuc.kayma, 'gezinme sırasındaki toplam kayma').toBeLessThan(0.1)
+    expect(sonuc.kayma, `gezinme sırasındaki toplam kayma (${ozet})`).toBeLessThan(0.1)
     expect(sonuc.liste, 'teklif listesi gezinmede değişmez').toBe(once)
     expect(JSON.parse(sonuc.liste ?? '[]')).toHaveLength(2)
   })
