@@ -11,7 +11,7 @@ import type { HesapSiparisi } from '@/lib/hesap/siparis'
 import { hesapMetniDilden } from './dilden-metin'
 import { GenelBakis } from './genel-bakis'
 import { siparisDestekAdresi, siparisDurumAnahtari, siparisTarihi, siparisTutari } from './siparis-ortak'
-import { Siparisler } from './siparisler'
+import { Siparisler, type SiparisGorunumu } from './siparisler'
 
 /**
  * Siparişlerim ve "Son siparişiniz" (ALT-392 PR3, K1). Beklenen DAVRANIŞ prototipten (Hesap.dc `siparisler`, `sonSip`; döküm C1, C5, D5) elle yazılmıştır:
@@ -41,7 +41,7 @@ function siparis(ek: Partial<HesapSiparisi> = {}): HesapSiparisi {
   }
 }
 
-const ciz = (siparisler: HesapSiparisi[], ek: { dil?: 'tr' | 'en'; urunlerHref?: string | null; destekHref?: string | null } = {}) =>
+const ciz = (siparisler: SiparisGorunumu[], ek: { dil?: 'tr' | 'en'; urunlerHref?: string | null; destekHref?: string | null } = {}) =>
   render(
     <Siparisler
       metin={hesapMetniDilden(ek.dil ?? 'tr')}
