@@ -124,10 +124,12 @@ describe('iceAktarBaglaminiOku', () => {
 })
 
 describe('teknikTipi', () => {
-  it('yalnız sayı ve metin olduğu belli biçimler alan olur', () => {
-    expect(teknikTipi('say')).toBe('sayi')
-    expect(teknikTipi('say1')).toBe('sayi')
-    expect(teknikTipi('metin')).toBe('metin')
-    for (const b of ['evet', 'guc', 'cap', 'faz', 'atis', null, undefined, 3]) expect(teknikTipi(b)).toBeNull()
+  it('tip prototip sözlüğünden gelir: say, say1, guc, cap sayı; metin, faz metin', () => {
+    for (const b of ['say', 'say1', 'guc', 'cap']) expect(teknikTipi(b)).toBe('sayi')
+    for (const b of ['metin', 'faz']) expect(teknikTipi(b)).toBe('metin')
+  })
+
+  it('prototipte karşılığı olmayan evet ve atis ile bilinmeyen biçimler tanınmaz (önizleme uyarı verir)', () => {
+    for (const b of ['evet', 'atis', null, undefined, 3]) expect(teknikTipi(b)).toBeNull()
   })
 })
