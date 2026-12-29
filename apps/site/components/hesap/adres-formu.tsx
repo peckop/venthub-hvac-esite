@@ -82,12 +82,14 @@ export function AdresFormu({ metin, baslangic, girisHref, kaydet, onKaydedildi, 
       aria-labelledby={baslikId}
       aria-describedby={ipucuId}
       onSubmit={gonder}
-      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}
     >
       <SectionHeading seviye={3} id={baslikId} baslik={m('hs.k-adr-ekle')} />
-      <p id={ipucuId} style={{ margin: 0, fontSize: 'var(--size-caption)', lineHeight: 1.45, color: 'hsl(var(--text-body))' }}>
+      <span id={ipucuId} style={{ fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>
         {m('hs.k-adr-ekle-ac')}
-      </p>
+      </span>
+      {/* Prototip Hesap.dc adrEkle: altı alan tek ızgarada (auto-fit, en az 240, aralık 12); sıra Ad, Ad soyad, Telefon, İl, İlçe, Adres. */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-form-site)', gap: 'var(--bosluk-12)' }}>
       <TextField
         etiket={m('hs.k-adr-ad')}
         yerTutucu={m('hs.k-adr-ad-ph')}
@@ -98,14 +100,6 @@ export function AdresFormu({ metin, baslangic, girisHref, kaydet, onKaydedildi, 
       />
       <TextField etiket={m('ck.ad')} zorunlu deger={alanlar.full_name} onDeger={(d) => yaz('full_name', d)} otomatik="name" hata={hataYazisi('full_name')} />
       <TextField etiket={m('ck.tel')} zorunlu tip="tel" deger={alanlar.phone} onDeger={(d) => yaz('phone', d)} otomatik="tel" hata={hataYazisi('phone')} />
-      <TextField
-        etiket={m('ck.adres-satir')}
-        zorunlu
-        deger={alanlar.address_line}
-        onDeger={(d) => yaz('address_line', d)}
-        otomatik="street-address"
-        hata={hataYazisi('address_line')}
-      />
       <TextField
         etiket={m('ck.il')}
         zorunlu
@@ -122,8 +116,17 @@ export function AdresFormu({ metin, baslangic, girisHref, kaydet, onKaydedildi, 
         otomatik="address-level2"
         hata={hataYazisi('district')}
       />
+      <TextField
+        etiket={m('ck.adres-satir')}
+        zorunlu
+        deger={alanlar.address_line}
+        onDeger={(d) => yaz('address_line', d)}
+        otomatik="street-address"
+        hata={hataYazisi('address_line')}
+      />
+      </div>
       <DurumKutusu durum={durum} metin={metin} girisHref={girisHref} />
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12) var(--bosluk-20)' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12)' }}>
         {/* HB-35, prototip: Kaydet ana düğme, Vazgeç çerçeveli. */}
         <Button type="submit" tur="ana" disabled={bekliyor} aria-busy={bekliyor}>
           {m('hf.kaydet')}

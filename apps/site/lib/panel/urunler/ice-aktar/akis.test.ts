@@ -84,7 +84,7 @@ describe('parcala', () => {
   })
 })
 
-const satirlar = (n: number): YazimSatiri[] => Array.from({ length: n }, (_, i) => ({ tur: 'yeni', satirNo: i + 2, kod: `K-${i}`, ad: 'a', seriId: 's', teknik: {}, sitede: null }))
+const satirlar = (n: number): YazimSatiri[] => Array.from({ length: n }, (_, i) => ({ tur: 'yeni', satirNo: i + 2, kod: `K-${i}`, ad: 'a', seriId: 's', teknik: {}, sitede: null, teslim: null }))
 const rapor = (ek: Partial<YazimRaporu> = {}): YazimRaporu => ({ eklenen: 0, guncellenen: 0, degismeyen: 0, hatalar: [], atlananTeknik: 0, yayinaAlinmayan: 0, arsivDurumuKorunan: 0, yazilanSatirlar: [], ...ek })
 
 describe('yazimiYurut (parça parça, hiçbir satır sessiz kalmaz)', () => {

@@ -44,6 +44,8 @@ export interface UrunSatiri {
   gorselUrl?: string | null
   barkod?: string | null
   dusukStokEsigi?: number | null
+  /** Teslim günü (URN-409; `katalog_model.teslim_gun`, 0-365 tam sayı). Anahtar yoksa RPC eskidir: sütun "Henüz açık değil" der. */
+  teslimGun?: number | null
 }
 
 export interface UrunSayfasi {

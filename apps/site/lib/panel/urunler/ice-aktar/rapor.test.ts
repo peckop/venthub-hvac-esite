@@ -44,11 +44,13 @@ describe('ret ve uyarı metinleri', () => {
       { tur: 'taninmayan-sutun', ad: 'Renk' },
       { tur: 'teknik-sayi', satirNo: 3, kod: 'A', alan: 'debi' },
       { tur: 'teknik-secim', satirNo: 3, kod: '', alan: 'motor', deger: 'XX' },
-      { tur: 'yazilmayan-sutun', ad: 'teslim_gun' },
+      { tur: 'yazilmayan-sutun', ad: 'stok' },
+      { tur: 'teslim-gun', satirNo: 4, kod: 'B', deger: '2,5' },
     ]
     for (const m of [trMetin, enMetin]) for (const u of uyarilar) expect(uyariMetni(u, m)).not.toMatch(/\{\w+\}|^ia\./)
     expect(uyariMetni(uyarilar[2] as Uyari, trMetin)).toBe('3. satır (–): motor için "XX" izin verilen değerlerden biri değil, bu değer atlandı')
-    expect(uyariMetni(uyarilar[3] as Uyari, enMetin)).toContain('"teslim_gun"')
+    expect(uyariMetni(uyarilar[3] as Uyari, enMetin)).toContain('"stok"')
+    expect(uyariMetni(uyarilar[4] as Uyari, trMetin)).toBe('4. satır (B): teslim günü "2,5" 0 ile 365 arasında tam sayı değil, teslim günü yazılmadı')
   })
 })
 

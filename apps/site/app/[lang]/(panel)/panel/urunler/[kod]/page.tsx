@@ -4,7 +4,7 @@ import { dilMi } from '@/lib/dil'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 
-import { ekleUrun, kaydetUrun } from './eylemler'
+import { ekleUrun, kaydetUrun, seriEkle } from './eylemler'
 import { UrunKartiSayfaGovdesi } from './govde'
 
 export const dynamic = 'force-dynamic'
@@ -26,5 +26,5 @@ export default async function UrunKartiSayfasi({
   if (!dilMi(lang)) notFound()
   const sorgu = await searchParams
   const supabase = await supabaseSunucuIstemcisi()
-  return UrunKartiSayfaGovdesi({ supabase, lang, kod, sorgu, eylemler: { kaydet: kaydetUrun, ekle: ekleUrun } })
+  return UrunKartiSayfaGovdesi({ supabase, lang, kod, sorgu, eylemler: { kaydet: kaydetUrun, ekle: ekleUrun, seriEkle } })
 }

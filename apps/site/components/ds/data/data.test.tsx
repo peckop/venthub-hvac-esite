@@ -79,6 +79,16 @@ describe('hesap dışa aktarımları', () => {
     expect(FanEgrisi.calismaNoktasi([], 500, 50)).toBeNull()
     expect(FanEgrisi.kesisim([[0, 10]], 500, 50)).toBeNull()
   })
+
+  it('eğri hat direncini hiç kesmiyorsa çalışma noktası yok (Slimroof 500 T ES, TSR-312)', () => {
+    /* Yayında ölçülen örnek: eğri 9.276 m³/h · 640 Pa'da başlıyor; hat 6.000 m³/h · 4.295 Pa → ilk noktada hat 10.265 Pa. */
+    const pq: [number, number][] = [[9276, 640], [11000, 520], [13826, 0]]
+    expect(FanEgrisi.kesisim(pq, 6000, 4295)).toBeNull()
+    expect(FanEgrisi.calismaNoktasi([{ ad: '1. hız', pq }], 6000, 4295)).toBeNull()
+    /* Kesişen hat eskisi gibi çalışır. */
+    const x = FanEgrisi.kesisim(pq, 11000, 300)
+    expect(x).not.toBeNull()
+  })
 })
 
 describe('bicim ve onay yardımcıları', () => {

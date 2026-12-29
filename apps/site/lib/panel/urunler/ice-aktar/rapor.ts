@@ -54,6 +54,8 @@ export function uyariMetni(u: Uyari, m: Metin): string {
       return m(anahtar, { s: u.satirNo, k: kod(u.kod), ad: u.alan })
     case 'teknik-secim':
       return m(anahtar, { s: u.satirNo, k: kod(u.kod), ad: u.alan, d: u.deger })
+    case 'teslim-gun':
+      return m(anahtar, { s: u.satirNo, k: kod(u.kod), d: u.deger })
   }
 }
 

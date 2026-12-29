@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import prototipSira from '../prototip-sira.json'
 import prototipKartSirasi from './tur-sayfasi-prototip-kart-sirasi.json'
-import { aralikYazisi, farkTablosu, modelFotosu, seriKonumAdi, suzgecGruplari, turKartlari, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurUstAilesi } from './tur-sayfasi'
+import { aralikYazisi, farkTablosu, markaAdi, modelFotosu, seriKonumAdi, suzgecGruplari, turKartlari, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurUstAilesi } from './tur-sayfasi'
 import { BELIRTILMEMIS, SUZGEC, tekSeri, turSuz } from './tur-sayfasi-suz'
 
 /**
@@ -459,5 +459,16 @@ describe('turKartlari: iki genişlik tek işlev (URN-410; prototip UrunTuru.dc.h
     expect(seriKonumAdi('Punto Evo / Flexo', undefined)).toBe('Punto Evo / Flexo')
     expect(seriKonumAdi('Vorticel EHP', 'Vortice')).toBe('Vortice Vorticel EHP')
     expect(seriKonumAdi('Vortice Punto', 'Vortice')).toBe('Vortice Punto')
+  })
+})
+
+describe('markaAdi (KTL-391: markasız seri)', () => {
+  const MARKALAR = [{ id: 'm1', ad: ' Vortice ' }, { id: 'm2', ad: '  ' }] as KatalogMarka[]
+
+  it('marka kimliği boşsa ad yoktur (uydurma yok); kırpılmış ad, boş ad ve bilinmeyen kimlik yine undefined/ad', () => {
+    expect(markaAdi(MARKALAR, null)).toBeUndefined()
+    expect(markaAdi(MARKALAR, 'm1')).toBe('Vortice')
+    expect(markaAdi(MARKALAR, 'm2')).toBeUndefined()
+    expect(markaAdi(MARKALAR, 'yok')).toBeUndefined()
   })
 })

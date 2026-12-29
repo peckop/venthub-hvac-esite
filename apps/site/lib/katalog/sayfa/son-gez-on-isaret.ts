@@ -1,3 +1,4 @@
+import { CEREZ_DEPO_ANAHTARI, CEREZ_SURUMU } from '@/components/kabuk/cerez-kayit'
 import { SON_GEZ_ANAHTARI } from './son-gezilen'
 
 /**
@@ -19,8 +20,13 @@ export const SON_GEZ_ISARET_OZELLIGI = 'data-vh-son'
 export const SON_GEZ_YER_OZELLIGI = 'data-as-son-yer'
 
 export const SON_GEZ_ON_ISARET_BETIGI =
-  "try{var h=window.localStorage.getItem('" +
+  // ALT-488: kayıt İŞLEVSEL çerez grubundandır; izin yoksa şerit çizilmeyeceği için yer de ayrılmaz (`kayitCoz` ile aynı koşul: güncel sürüm ve islevsel === true).
+  "try{var i=JSON.parse(window.localStorage.getItem('" +
+  CEREZ_DEPO_ANAHTARI +
+  "')||'null');var h=i&&i.surum===" +
+  CEREZ_SURUMU +
+  "&&i.islevsel===true?window.localStorage.getItem('" +
   SON_GEZ_ANAHTARI +
-  "');if(h){var v=JSON.parse(h);if(Array.isArray(v)&&v.some(function(s){return !!s&&typeof s.sku==='string'&&s.sku!==''}))document.documentElement.setAttribute('" +
+  "'):null;if(h){var v=JSON.parse(h);if(Array.isArray(v)&&v.some(function(s){return !!s&&typeof s.sku==='string'&&s.sku!==''}))document.documentElement.setAttribute('" +
   SON_GEZ_ISARET_OZELLIGI +
   "','')}}catch(e){}"

@@ -78,6 +78,12 @@ describe('olcumSorgusu', () => {
     for (const ham of [{}, undefined, { bos: '0' }, { bos: 'true' }, { bos: '' }, { bos: ['0', '1'] }, { bos1: '1' }]) expect(olcumSorgusu(ham).bos, JSON.stringify(ham)).toBe(false)
   })
 
+  it('yeniseri (URN-409): yalnız yeniseri=1 yeni seri bloğunu açılabilir yapar; öteki değerler, çift değer ve yokluk kapalı demektir', () => {
+    expect(olcumSorgusu({ yeniseri: '1' }).yeniSeri).toBe(true)
+    expect(olcumSorgusu({ yeniseri: ['1', '0'] }).yeniSeri).toBe(true)
+    for (const ham of [{}, undefined, { yeniseri: '0' }, { yeniseri: 'true' }, { yeniseri: '' }, { yeniseri: ['0', '1'] }, { yeni: '1' }]) expect(olcumSorgusu(ham).yeniSeri, JSON.stringify(ham)).toBe(false)
+  })
+
   it('s süzgeç değeri ilk değeriyle gelir; yoksa tanımsız', () => {
     expect(olcumSorgusu({ s: 'acik' }).suzgec).toBe('acik')
     expect(olcumSorgusu({ s: ['kapanan', 'acik'] }).suzgec).toBe('kapanan')

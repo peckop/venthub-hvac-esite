@@ -8,7 +8,20 @@ import { axe } from 'vitest-axe'
 import VitrinDuzeni from '@/app/[lang]/(vitrin)/layout'
 import { sozluk } from '@/i18n'
 import { BANT_ANAHTARLARI } from './bant-menu'
-import { CEREZ_ANAHTARLARI, CEREZ_DEPO_ANAHTARI, CEREZ_ON_GIZLE_BETIGI, CEREZ_ON_GIZLE_STILI, CEREZ_SURUMU, kayitCoz } from './cerez-kayit'
+import {
+  CEREZ_ANAHTARLARI,
+  CEREZ_DEPO_ANAHTARI,
+  CEREZ_ON_GIZLE_BETIGI,
+  CEREZ_ON_GIZLE_STILI,
+  CEREZ_SERIT_ANAHTARI,
+  CEREZ_SERIT_SURESI,
+  CEREZ_SURUMU,
+  ISLEVSEL_ANAHTARLARI,
+  islevselYaz,
+  kayitCoz,
+  secimYaz,
+  seritKapali,
+} from './cerez-kayit'
 import { bantAdresleriDilden, bantAyariDilden, cerezMetniDilden } from './dilden-metin'
 import { CerezBandi } from './index'
 import { cerezBandiniAc } from './cerez-olayi'
@@ -336,15 +349,15 @@ describe('bant: telefon', () => {
     vi.unstubAllEnvs()
   })
 
-  it('menüden "Çerez tercihleri" bandı açar ve odağı banda taşır', async () => {
+  it('menüden "Çerez tercihleri" tercih penceresini açar; şerit geri gelmez', async () => {
     ekran(true)
-    window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, JSON.stringify({ surum: CEREZ_SURUMU, analitik: false, pazarlama: false }))
+    window.localStorage.setItem(CEREZ_SERIT_ANAHTARI, JSON.stringify({ t: '2026-12-29T10:00:00.000Z', kaynak: 'kapat' }))
     render(await duzen('tr'))
     expect(screen.queryByRole('region', { name: sozluk('tr')['cz2.baslik'] })).toBeNull()
     const menu = await menuyuAc()
     fireEvent.click(menu.getByText(sozluk('tr')['f.cerezTercih']))
-    const bolge = screen.getByRole('region', { name: sozluk('tr')['cz2.baslik'] })
-    expect(document.activeElement).toBe(bolge)
+    expect(screen.getByRole('dialog', { name: sozluk('tr')['t.cerez-tercihleri'] })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: sozluk('tr')['cz2.baslik'] })).toBeNull()
   })
 
   it('başlıkta açık zemin logosu, alt bilgide koyu zemin logosu ana sayfaya bağlanır; arama masaüstünde kutudur', async () => {
@@ -454,34 +467,51 @@ describe('bant: ilk çizim ekran genişliğine CSS ile uyar (TSR-106, başlık s
   })
 })
 
-describe('çerez bandı', () => {
+describe('çerez bilgi şeridi (ALT-488)', () => {
   const bandi = (dil: 'tr' | 'en' = 'tr') => <CerezBandi metin={cerezMetniDilden(dil)} politikaHref={`/${dil}/yasal/cerez`} />
   const T = (dil: 'tr' | 'en', anahtar: string) => (sozluk(dil) as Readonly<Record<string, string>>)[anahtar] ?? ''
   const kayit = () => kayitCoz(window.localStorage.getItem(CEREZ_DEPO_ANAHTARI))
+  const bayrak = (): { t: string; kaynak: string } | null => JSON.parse(window.localStorage.getItem(CEREZ_SERIT_ANAHTARI) ?? 'null')
   const bant = (dil: 'tr' | 'en' = 'tr') => screen.queryByRole('region', { name: T(dil, 'cz2.baslik') })
   const bas = (ad: string) => fireEvent.click(screen.getByRole('button', { name: ad }))
+  const kapatDugmesi = (dil: 'tr' | 'en' = 'tr') => screen.getByRole('button', { name: T(dil, 'cz2.kapat') })
+  const izinVar = () => kayit()?.islevsel === true
 
-  it('prototip ölçüsü: düğme yatay dolgusu 16 px ve başlık satır yüksekliği 1.3', () => {
-    render(bandi())
-    for (const ad of [T('tr', 'cz2.reddet'), T('tr', 't.tumunu-kabul-et')]) {
-      expect(screen.getByRole('button', { name: ad }).style.padding, ad).toBe('0 var(--bosluk-16)')
-    }
-    expect(screen.getByText(T('tr', 'cz2.baslik')).style.lineHeight).toBe('1.3')
-  })
-
-  it('prototip ölçüsü: kart köşesi telefonda da 16 px', () => {
+  it('prototip ölçüsü: köşe 16 px, iç boşluk 8 / 8 / 8 / 16, yazı satır yüksekliği 1,4; × düğmesi 44 px hedef', () => {
     render(bandi())
     const kart = bant() as HTMLElement
     expect(kart.style.borderRadius).toBe('var(--bosluk-16)')
     expect(kart.className).not.toContain('rounded-kart')
+    expect(kart.style.paddingLeft).toBe('var(--bosluk-16)')
+    expect(kart.style.paddingTop).toBe('var(--bosluk-8)')
+    expect(kart.style.maxWidth).toBe('820px')
+    expect(screen.getByText(T('tr', 'cz2.band'), { exact: false }).style.lineHeight).toBe('1.4')
+    expect(kapatDugmesi().style.minHeight).toBe('var(--hedef-min)')
   })
 
-  it('sunucu çıktısında bant VARDIR (ALT-375: statik HTML\'de gelir, LCP hidrasyonu beklemez); betik ve stil bandın önündedir', () => {
+  it('masaüstünde sol 24 / alt 24 px; telefonda iki yandan 8 px ve alt gezinmenin (--alt-yigin, içinde 10 px nefes) üstünde', () => {
+    ekran(false)
+    const masaustu = render(bandi())
+    expect((bant() as HTMLElement).style.left).toBe('var(--bosluk-24)')
+    expect((bant() as HTMLElement).style.bottom).toBe('var(--bosluk-24)')
+    masaustu.unmount()
+    ekran(true)
+    render(bandi())
+    const kart = bant() as HTMLElement
+    expect(kart.style.left).toBe('var(--bosluk-8)')
+    expect(kart.style.right).toBe('var(--bosluk-8)')
+    expect(kart.style.bottom).toBe('var(--alt-yigin, 86px)')
+  })
+
+  it('sunucu çıktısında şerit VARDIR (ALT-375: statik HTML\'de gelir, LCP hidrasyonu beklemez); betik ve stil şeridin önündedir; kabul/reddet düğmesi yoktur', () => {
     const html = renderToString(bandi())
     expect(html).toContain('data-kabuk-cerez')
-    expect(html).toContain(T('tr', 'cz2.baslik'))
-    expect(html).toContain(T('tr', 'cz2.reddet'))
-    expect(html).toContain(T('tr', 't.tumunu-kabul-et'))
+    expect(html).toContain(T('tr', 'cz2.band'))
+    expect(html).toContain(T('tr', 'cz2.politika'))
+    expect(html).toContain('href="/tr/yasal/cerez"')
+    expect(html).toContain(`aria-label="${T('tr', 'cz2.kapat')}"`)
+    expect(html).not.toContain(T('tr', 'cz2.reddet'))
+    expect(html).not.toContain(T('tr', 'cz2.kabul'))
     const sira = [html.indexOf('<style>'), html.indexOf('<script>'), html.indexOf('<section')]
     expect(sira.every((i) => i >= 0)).toBe(true)
     expect(sira).toEqual([...sira].sort((a, b) => a - b))
@@ -501,38 +531,43 @@ describe('çerez bandı', () => {
       return ana.hasAttribute('data-cerez-kayitli')
     }
 
-    it('kayıt yokken, bozukken, sürüm farklıyken ya da depo kapalıyken bant gizlenmez', () => {
+    it('şerit bayrağı yokken ya da depo kapalıyken şerit gizlenmez; yalnız tercih kaydı (vh-cerez) varken de gizlenmez', () => {
       expect(betigiKos(null)).toBe(false)
-      expect(betigiKos('{bozuk')).toBe(false)
-      expect(betigiKos(JSON.stringify({ surum: CEREZ_SURUMU + 1, analitik: true, pazarlama: true }))).toBe(false)
-      expect(betigiKos(JSON.stringify({ surum: CEREZ_SURUMU, analitik: 'evet', pazarlama: true }))).toBe(false)
       expect(betigiKos('hata')).toBe(false)
+      // Bu çağrıda depo tek değer döner; tercih kaydı bayrak anahtarında okunmaz. Anahtar adı betikte sabittir:
+      expect(CEREZ_ON_GIZLE_BETIGI).toContain(`"${CEREZ_SERIT_ANAHTARI}"`)
+      expect(CEREZ_ON_GIZLE_BETIGI).not.toContain(CEREZ_DEPO_ANAHTARI + '"')
     })
 
-    it('geçerli kayıtta (reddet ya da kabul) gizler; kural bileşenin kayitCoz\'uyla aynı sonucu verir', () => {
-      for (const kayitMetni of [JSON.stringify({ surum: CEREZ_SURUMU, analitik: false, pazarlama: false }), JSON.stringify({ surum: CEREZ_SURUMU, analitik: true, pazarlama: true })]) {
-        expect(betigiKos(kayitMetni)).toBe(true)
-        expect(kayitCoz(kayitMetni)).not.toBeNull()
+    it('şerit bayrağı varken (her neden) gizler; kural bileşenin seritKapali\'siyle aynı sonucu verir', () => {
+      for (const kaynak of ['sure', 'kapat', 'tercih', 'politika']) {
+        const ham = JSON.stringify({ t: '2026-12-29T10:00:00.000Z', kaynak })
+        expect(betigiKos(ham)).toBe(true)
+        window.localStorage.setItem(CEREZ_SERIT_ANAHTARI, ham)
+        expect(seritKapali()).toBe(true)
+        window.localStorage.clear()
+        expect(seritKapali()).toBe(false)
       }
     })
 
-    it('stil yalnız kayıtlı ziyaretçide ve kullanıcı açmadıysa bandı gizler', () => {
-      expect(CEREZ_ON_GIZLE_STILI).toBe('[data-cerez-kayitli] [data-kabuk-cerez]:not([data-cerez-acik]){display:none}')
+    it('stil yalnız şeridi görmüş ziyaretçide şeridi gizler', () => {
+      expect(CEREZ_ON_GIZLE_STILI).toBe('[data-cerez-kayitli] [data-kabuk-cerez]{display:none}')
     })
 
-    it('kayıtlı ziyaretçide hidrasyon uyarısı yok, bant kalkar; "Çerez tercihleri" ile yeniden açılır ve görünür kalır', async () => {
+    it('şeridi görmüş ziyaretçide hidrasyon uyarısı yok, şerit kalkar; "Çerez tercihleri" şeridi GERİ GETİRMEZ, tercih penceresini açar', async () => {
       const agac = bandi()
       const kap = document.createElement('div')
       kap.innerHTML = renderToString(agac)
       document.body.appendChild(kap)
-      window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, JSON.stringify({ surum: CEREZ_SURUMU, analitik: false, pazarlama: false }))
+      window.localStorage.setItem(CEREZ_SERIT_ANAHTARI, JSON.stringify({ t: '2026-12-29T10:00:00.000Z', kaynak: 'kapat' }))
       const hatalar: unknown[] = []
       vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => void hatalar.push(a[0]))
       const kok = await act(async () => hydrateRoot(kap, agac, { onRecoverableError: (e) => void hatalar.push(e) }))
       expect(hatalar).toEqual([])
       expect(kap.querySelector('[data-kabuk-cerez]')).toBeNull()
       await act(async () => cerezBandiniAc())
-      expect(kap.querySelector('[data-kabuk-cerez][data-cerez-acik]')).not.toBeNull()
+      expect(kap.querySelector('[data-kabuk-cerez]')).toBeNull()
+      expect(screen.getByRole('dialog', { name: 'Çerez tercihleri' })).toBeTruthy()
       await act(async () => kok.unmount())
       kap.remove()
     })
@@ -553,89 +588,200 @@ describe('çerez bandı', () => {
     })
   })
 
-  it.each(DILLER)('%s: kayıt yokken görünür, axe 0, "Reddet" ve "Kabul et" aynı türde; odak çalınmaz', async (dil) => {
+  it.each(DILLER)('%s: şerit görünür, axe 0, yalnız cümle + politika bağlantısı + ×; kabul/reddet/tamam düğmesi yok; odak çalınmaz', async (dil) => {
     const { container } = render(bandi(dil))
-    expect(bant(dil)).toBeTruthy()
+    const kart = bant(dil) as HTMLElement
+    expect(kart).toBeTruthy()
     expect(document.activeElement).toBe(document.body)
-    const reddet = screen.getByRole('button', { name: T(dil, 'cz2.reddet') })
-    const kabul = screen.getByRole('button', { name: T(dil, 't.tumunu-kabul-et') })
-    // Prototip kartı: başlık, AYNEN metin ve politika bağlantısı.
-    expect(within(bant(dil) as HTMLElement).getByText(T(dil, 'cz2.baslik'))).toBeTruthy()
-    expect(within(bant(dil) as HTMLElement).getByText(T(dil, 'cz2.band'))).toBeTruthy()
-    expect(reddet.getAttribute('style')).toBe(kabul.getAttribute('style'))
+    expect(within(kart).getByText(T(dil, 'cz2.band'), { exact: false })).toBeTruthy()
+    expect(within(kart).getByRole('link', { name: T(dil, 'cz2.politika') }).getAttribute('href')).toBe(`/${dil}/yasal/cerez`)
+    expect(within(kart).getAllByRole('button').map((d) => d.getAttribute('aria-label'))).toEqual([T(dil, 'cz2.kapat')])
+    expect(screen.queryByRole('button', { name: T(dil, 'cz2.reddet') })).toBeNull()
+    expect(screen.queryByRole('button', { name: T(dil, 'cz2.kabul') })).toBeNull()
     expect((await axe(container)).violations).toEqual([])
   })
 
-  it('"Tümünü reddet" ikisini de kapalı kaydeder ve bandı kapatır; yeniden bağlanınca görünmez', () => {
+  it('× şeridi kapatır: bayrak {t, kaynak:"kapat"} yazılır, tercih kaydı YAZILMAZ (sessizlik İşlevsel\'i açmaz); yeniden bağlanınca çıkmaz', () => {
     render(bandi())
-    bas('Tümünü reddet')
-    expect(kayit()).toEqual({ analitik: false, pazarlama: false })
+    fireEvent.click(kapatDugmesi())
     expect(bant()).toBeNull()
+    expect(bayrak()?.kaynak).toBe('kapat')
+    expect(Number.isNaN(Date.parse(bayrak()?.t ?? ''))).toBe(false)
+    expect(window.localStorage.getItem(CEREZ_DEPO_ANAHTARI)).toBeNull()
+    expect(izinVar()).toBe(false)
     cleanup()
     render(bandi())
     expect(bant()).toBeNull()
   })
 
-  it('"Tümünü kabul et" ikisini de açık kaydeder; hiçbir istek ya da betik eklenmez', () => {
-    const istek = vi.fn()
-    vi.stubGlobal('fetch', istek)
+  it('politika bağlantısı şeridi "politika" nedeniyle tamamlar ve gezinmeyi engellemez', () => {
     render(bandi())
-    // ALT-375: sayfada artık bandın kendi gizleme betiği (satır içi, yalnız okur) vardır; SEÇİM bir betik EKLEMEZ.
-    const betik = document.scripts.length
-    bas('Tümünü kabul et')
-    expect(kayit()).toEqual({ analitik: true, pazarlama: true })
-    expect(istek).not.toHaveBeenCalled()
-    expect(document.scripts.length).toBe(betik)
+    const baglanti = screen.getByRole('link', { name: T('tr', 'cz2.politika') })
+    const engelle = (olay: Event) => olay.preventDefault() // jsdom gezinme uyarısı vermesin
+    baglanti.addEventListener('click', engelle)
+    const olay = new MouseEvent('click', { bubbles: true, cancelable: true })
+    act(() => void baglanti.dispatchEvent(olay))
+    expect(bayrak()?.kaynak).toBe('politika')
+    expect(bant()).toBeNull()
   })
 
-  it('Tercihler: Zorunlu kapatılamaz ve işaretli; Analitik ve Pazarlama varsayılan işaretsiz; seçim kaydedilir', async () => {
+  describe('15 sn sayacı', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => {
+      vi.useRealTimers()
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false })
+    })
+    const olay = (oge: Element, tur: string) => act(() => void oge.dispatchEvent(new Event(tur, { bubbles: tur === 'focusin' || tur === 'focusout' })))
+
+    it('15 sn dolunca kendiliğinden kapanır ve bayrağa "sure" yazılır; 14,999 sn\'de açıktır', () => {
+      render(bandi())
+      act(() => void vi.advanceTimersByTime(CEREZ_SERIT_SURESI - 1))
+      expect(bant()).toBeTruthy()
+      expect(bayrak()).toBeNull()
+      act(() => void vi.advanceTimersByTime(1))
+      expect(bant()).toBeNull()
+      expect(bayrak()?.kaynak).toBe('sure')
+      expect(izinVar()).toBe(false)
+    })
+
+    it('üstüne gelince durur, ayrılınca KALAN süreyle sürer', () => {
+      render(bandi())
+      const kart = bant() as HTMLElement
+      act(() => void vi.advanceTimersByTime(5000))
+      olay(kart, 'mouseenter')
+      act(() => void vi.advanceTimersByTime(120000))
+      expect(bant()).toBeTruthy()
+      olay(kart, 'mouseleave')
+      act(() => void vi.advanceTimersByTime(9999))
+      expect(bant()).toBeTruthy()
+      act(() => void vi.advanceTimersByTime(1))
+      expect(bant()).toBeNull()
+    })
+
+    it('odaktayken durur; odak şeridin dışına çıkınca sürer', () => {
+      render(bandi())
+      const kart = bant() as HTMLElement
+      olay(kart, 'focusin')
+      act(() => void vi.advanceTimersByTime(60000))
+      expect(bant()).toBeTruthy()
+      olay(kart, 'focusout')
+      act(() => void vi.advanceTimersByTime(CEREZ_SERIT_SURESI))
+      expect(bant()).toBeNull()
+    })
+
+    it('sekme gizliyken durur; görününce sürer; kalan süre en az 1 sn', () => {
+      render(bandi())
+      act(() => void vi.advanceTimersByTime(14800))
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+      act(() => void document.dispatchEvent(new Event('visibilitychange')))
+      act(() => void vi.advanceTimersByTime(60000))
+      expect(bant()).toBeTruthy()
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false })
+      act(() => void document.dispatchEvent(new Event('visibilitychange')))
+      act(() => void vi.advanceTimersByTime(999))
+      expect(bant()).toBeTruthy()
+      act(() => void vi.advanceTimersByTime(1))
+      expect(bant()).toBeNull()
+    })
+  })
+
+  it('şerit açıkken gövde alt dolgusu şerit yüksekliği + 16 px artar; kapanınca özgün değere döner', () => {
+    document.body.style.paddingBottom = '10px'
     render(bandi())
-    bas('Tercihleri yönet')
+    expect(document.body.style.paddingBottom).toBe('26px') // jsdom'da şerit yüksekliği 0 ölçülür: 10 + 0 + 16
+    fireEvent.click(kapatDugmesi())
+    expect(document.body.style.paddingBottom).toBe('10px')
+  })
+
+  it('şerit içerik akışına girmez: fixed (sayfa yüksekliğini ve kaydırmayı değiştirmez)', () => {
+    render(bandi())
+    expect((bant() as HTMLElement).className.split(' ')).toContain('fixed')
+  })
+
+  it('"Çerez tercihleri" şeridi tamamlanmış sayar ("tercih"), tercih penceresini açar; şerit geri gelmez', () => {
+    render(bandi())
+    act(() => cerezBandiniAc())
+    expect(bant()).toBeNull()
+    expect(bayrak()?.kaynak).toBe('tercih')
+    expect(screen.getByRole('dialog', { name: 'Çerez tercihleri' })).toBeTruthy()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(bant()).toBeNull()
+    expect(window.localStorage.getItem(CEREZ_DEPO_ANAHTARI)).toBeNull()
+  })
+
+  it('Tercihler: yalnız Zorunlu (kilitli, açık) ve İşlevsel (varsayılan KAPALI); Analitik ve Pazarlama yok; Reddet ve Kabul eşit ağırlıkta; axe 0', async () => {
+    render(bandi())
+    act(() => cerezBandiniAc())
     const pencere = screen.getByRole('dialog', { name: 'Çerez tercihleri' })
-    const [zorunlu, analitik, pazarlama] = within(pencere).getAllByRole<HTMLInputElement>('checkbox')
+    const kutular = within(pencere).getAllByRole<HTMLInputElement>('checkbox')
+    expect(kutular).toHaveLength(2)
+    const [zorunlu, islevsel] = kutular
     expect(zorunlu?.checked).toBe(true)
     expect(zorunlu?.disabled).toBe(true)
-    expect(analitik?.checked).toBe(false)
-    expect(pazarlama?.checked).toBe(false)
+    expect(islevsel?.checked).toBe(false)
+    expect(islevsel?.disabled).toBe(false)
+    expect(within(pencere).getByText(T('tr', 'cz2.g-islevsel'))).toBeTruthy()
+    expect(within(pencere).queryByText(/Analitik|Pazarlama/)).toBeNull()
+    const reddet = within(pencere).getByRole('button', { name: T('tr', 'cz2.reddet') })
+    const kabul = within(pencere).getByRole('button', { name: T('tr', 'cz2.kabul') })
+    expect(reddet.getAttribute('style')).toBe(kabul.getAttribute('style'))
     expect((await axe(pencere)).violations).toEqual([])
-    if (analitik) fireEvent.click(analitik)
+  })
+
+  it('"Kaydet": İşlevsel işaretliyse {surum, zorunlu:true, islevsel:true} yazılır, pencere kapanır, şerit gelmez', () => {
+    render(bandi())
+    act(() => cerezBandiniAc())
+    const pencere = screen.getByRole('dialog', { name: 'Çerez tercihleri' })
+    fireEvent.click(within(pencere).getAllByRole<HTMLInputElement>('checkbox')[1] as HTMLInputElement)
     fireEvent.click(within(pencere).getByRole('button', { name: 'Kaydet' }))
-    expect(kayit()).toEqual({ analitik: true, pazarlama: false })
+    expect(JSON.parse(window.localStorage.getItem(CEREZ_DEPO_ANAHTARI) ?? 'null')).toEqual({ surum: CEREZ_SURUMU, zorunlu: true, islevsel: true })
+    expect(izinVar()).toBe(true)
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(bant()).toBeNull()
   })
 
-  it('Esc pencereyi kaydetmeden kapatır ve odağı "Tercihleri yönet" düğmesine döndürür', async () => {
+  it('"Reddet": {islevsel:false} yazar ve önceki işlevsel kayıtları (son gezilen, son arama, kaydırma ipucu) siler', () => {
+    secimYaz({ islevsel: true })
+    for (const anahtar of ISLEVSEL_ANAHTARLARI) expect(islevselYaz(anahtar, '["x"]')).toBe(true)
     render(bandi())
-    const yonet = screen.getByRole('button', { name: 'Tercihleri yönet' })
-    yonet.focus()
-    fireEvent.click(yonet)
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('dialog')))
-    fireEvent.keyDown(document, { key: 'Escape' })
+    act(() => cerezBandiniAc())
+    bas(T('tr', 'cz2.reddet'))
+    expect(kayit()).toEqual({ islevsel: false })
+    for (const anahtar of ISLEVSEL_ANAHTARLARI) expect(window.localStorage.getItem(anahtar), anahtar).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(yonet)
-    expect(kayit()).toBeNull()
-    expect(bant()).toBeTruthy()
   })
 
-  it('"Çerez tercihleri" bandı yeniden açar; pencere kayıtlı seçimle gelir', () => {
+  it('"Kabul": {islevsel:true} yazar; hiçbir istek ya da betik eklenmez', () => {
+    const istek = vi.fn()
+    vi.stubGlobal('fetch', istek)
     render(bandi())
-    bas('Tümünü kabul et')
     act(() => cerezBandiniAc())
-    expect(bant()).toBeTruthy()
-    bas('Tercihleri yönet')
+    // ALT-375: sayfada şeridin kendi gizleme betiği (satır içi, yalnız okur) vardır; SEÇİM bir betik EKLEMEZ.
+    const betik = document.scripts.length
+    bas(T('tr', 'cz2.kabul'))
+    expect(kayit()).toEqual({ islevsel: true })
+    expect(istek).not.toHaveBeenCalled()
+    expect(document.scripts.length).toBe(betik)
+  })
+
+  it('pencere kayıtlı seçimle gelir: önce "Kabul" sonra "Çerez tercihleri" İşlevsel işaretli açılır', () => {
+    render(bandi())
+    act(() => cerezBandiniAc())
+    bas(T('tr', 'cz2.kabul'))
+    act(() => cerezBandiniAc())
     const kutular = within(screen.getByRole('dialog')).getAllByRole<HTMLInputElement>('checkbox')
-    expect(kutular.map((k) => k.checked)).toEqual([true, true, true])
+    expect(kutular.map((k) => k.checked)).toEqual([true, true])
   })
 
   it.each(DILLER)('%s: telefonda kutu işaretleyip pencereyi aşağı çekince onay ham anahtar göstermez', (dil) => {
     ekran(true)
     render(bandi(dil))
-    bas(T(dil, 't.tercihleri-yonet'))
+    act(() => cerezBandiniAc())
     const pencere = screen.getByRole('dialog')
-    const [, analitik] = within(pencere).getAllByRole('checkbox')
-    if (analitik) fireEvent.input(analitik)
-    if (analitik) fireEvent.click(analitik)
+    const [, islevsel] = within(pencere).getAllByRole('checkbox')
+    if (islevsel) fireEvent.input(islevsel)
+    if (islevsel) fireEvent.click(islevsel)
     const baslik = within(pencere).getByText(T(dil, 't.cerez-tercihleri'))
     fireEvent.touchStart(baslik, { touches: [{ clientY: 0 }] })
     fireEvent.touchMove(baslik, { touches: [{ clientY: 200 }] })
@@ -647,16 +793,24 @@ describe('çerez bandı', () => {
   })
 
   it.each([
-    ['eski sürüm', JSON.stringify({ surum: CEREZ_SURUMU - 1, analitik: true, pazarlama: true })],
+    ['eski sürüm (v1 "kabul")', JSON.stringify({ surum: CEREZ_SURUMU - 1, analitik: true, pazarlama: true })],
+    ['eski sürümde islevsel alanı bile olsa', JSON.stringify({ surum: CEREZ_SURUMU - 1, islevsel: true })],
     ['bozuk metin', '{'],
     ['eksik alan', JSON.stringify({ surum: CEREZ_SURUMU })],
-  ])('%s kayıt geçersizdir: bant yeniden görünür', (_ad, ham) => {
+  ])('%s kayıt geçersizdir: İşlevsel izni VERMEZ ve işlevsel kayıt yazılmaz', (_ad, ham) => {
     window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, ham)
+    expect(kayitCoz(ham)).toBeNull()
+    expect(islevselYaz('vh-son-gez', '[]')).toBe(false)
+    expect(window.localStorage.getItem('vh-son-gez')).toBeNull()
+  })
+
+  it('eski tercih kaydı şeridi gizlemez (şerit yalnız kendi bayrağına bakar)', () => {
+    window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, JSON.stringify({ surum: CEREZ_SURUMU - 1, analitik: true, pazarlama: true }))
     render(bandi())
     expect(bant()).toBeTruthy()
   })
 
-  it('depo okunamaz ve yazılamazsa bant görünür, seçim sonrası kapanır', () => {
+  it('depo okunamaz ve yazılamazsa şerit görünür; × sonrası bu sayfa ömrü boyunca kapanır', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('engelli')
     })
@@ -665,7 +819,7 @@ describe('çerez bandı', () => {
     })
     render(bandi())
     expect(bant()).toBeTruthy()
-    bas('Tümünü reddet')
+    fireEvent.click(kapatDugmesi())
     expect(bant()).toBeNull()
   })
 })

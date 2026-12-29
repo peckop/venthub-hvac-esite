@@ -8,7 +8,7 @@ export interface CalismaNoktasi { i: number; ad: string; x: KesisimNokta; r: num
 export const egriAra = (pts: EgriNokta[] | null | undefined, x: number): number | null => { if (!pts || !pts.length) return null; if (x < pts[0]![0] || x > pts[pts.length - 1]![0]) return null; for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1]!, [x1, y1] = pts[i]!; if (x <= x1) return x1 === x0 ? y0 : y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return pts[pts.length - 1]![1]; };
 export const kesisim = (pq: EgriNokta[] | null | undefined, Q: number, P: number): KesisimNokta | null => {
   if (!pq || pq.length < 2 || !(Q > 0) || !(P >= 0)) return null; const f = (q: number) => (egriAra(pq, q) ?? 0) - P * (q / Q) * (q / Q);
-  const qMax = pq[pq.length - 1]![0]; let a = pq[0]![0]; const fa = f(a); if (fa < 0) return { q: a, p: egriAra(pq, a) };
+  const qMax = pq[pq.length - 1]![0]; let a = pq[0]![0]; const fa = f(a); if (fa < 0) return null; /* eğrinin ilk noktasında bile hat basıncı fan basıncının üstünde: katalog aralığında kesişim yok; ilk noktayı çalışma noktası saymak yanlış "yeter" üretiyordu (TSR-312, Slimroof 500 T ES) */
   const N = 200; for (let i = 1; i <= N; i++) { const b = pq[0]![0] + (qMax - pq[0]![0]) * i / N, fb = f(b); if (fb <= 0) { let lo = a, hi = b; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (f(m) > 0) lo = m; else hi = m; } const q = (lo + hi) / 2; return { q, p: egriAra(pq, q) }; } a = b; }
   return { q: qMax, p: egriAra(pq, qMax) };
 };

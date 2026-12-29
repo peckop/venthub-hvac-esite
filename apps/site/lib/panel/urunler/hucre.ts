@@ -29,10 +29,16 @@ export function kritikStokYaz(k: UrunSatiri, dil: ListeDili): string | null | un
   return k.dusukStokEsigi === null ? null : new Intl.NumberFormat(yerel(dil), { maximumFractionDigits: 0 }).format(k.dusukStokEsigi)
 }
 
+/** Teslim günü (URN-409): okunmadıysa `undefined` ("Henüz açık değil"), boşsa `null`, değerse sayı metni (0 da değerdir; birim sütun başlığındadır). */
+export function teslimYaz(k: UrunSatiri): string | null | undefined {
+  if (k.teslimGun === undefined) return undefined
+  return k.teslimGun === null ? null : String(k.teslimGun)
+}
+
 /** Küçük resim adresi: yalnız dolu tam https adresi; yoksa `null` (çağıran boş kutu çizer). */
 export function gorselAdresiYaz(k: UrunSatiri): string | null {
   return k.gorselUrl ?? null
 }
 
 /** Satırlardan en az biri A2 alanlarını taşıyorsa RPC yenidir: kartta ve CSV'de verisiz sütunlar gizlenmez (UL-25 yalnız verisiz sütunu gizler). */
-export const yeniAlanVarMi = (satirlar: readonly UrunSatiri[]): boolean => satirlar.some((k) => k.turAdTr !== undefined || k.barkod !== undefined || k.dusukStokEsigi !== undefined)
+export const yeniAlanVarMi = (satirlar: readonly UrunSatiri[]): boolean => satirlar.some((k) => k.turAdTr !== undefined || k.barkod !== undefined || k.dusukStokEsigi !== undefined || k.teslimGun !== undefined)

@@ -41,7 +41,8 @@ function marka(ozellik: Partial<KatalogMarka>): KatalogMarka {
   }
 }
 
-function seri(ozellik: Partial<KatalogMarkaSerisi>): KatalogMarkaSerisi {
+// KTL-391: markasız seride `marka_id` boştur; veri tipi yenilenene dek fikstür boş kimliği de kabul eder.
+function seri(ozellik: Partial<Omit<KatalogMarkaSerisi, 'marka_id'>> & { marka_id?: string | null }): KatalogMarkaSerisi {
   return {
     id: 'a-1',
     marka_id: 'm-vortice',
@@ -61,7 +62,7 @@ function seri(ozellik: Partial<KatalogMarkaSerisi>): KatalogMarkaSerisi {
     sira: 1,
     model_sayisi: 3,
     ...ozellik,
-  }
+  } as KatalogMarkaSerisi
 }
 
 /** Tohumdaki ilk seri adresinin son parçası (rota tablosunda VAR olan slug; bağlantı kuralı gerçek tabloyla ölçülür). */
@@ -258,6 +259,15 @@ describe('markaSayfasi: kapak ve seriler', () => {
     expect(urunsuz).toMatchObject({ seriler: [], dallar: [], urunVar: false })
   })
 
+  it('KTL-391: markasız seri (marka_id boş) hiçbir marka sayfasında ya da kartında yer almaz; markalı seri ve sayfa etkilenmez', () => {
+    const seriler = [seri({ id: 'a-1', ad_tr: 'Bir' }), seri({ id: 'a-yalin', marka_id: null, ad_tr: 'Markasız' })]
+    const sayfa = markaSayfasi(TAM, seriler, 'tr')
+    expect(sayfa.seriler.map((s) => s.ad)).toEqual(['Bir'])
+    const [kart] = markaKartlari([TAM], seriler, 'tr', [])
+    expect(kart?.urunVar).toBe(true)
+    expect(markaKartlari([TAM], [seri({ marka_id: null })], 'tr', [])[0]?.urunVar).toBe(false)
+  })
+
   it('seri bağlantısı rota tablosundan: tohumdaki seri bağlantılı, olmayan bağlantısız (elle adres yok)', () => {
     for (const dil of ['tr', 'en'] as const) {
       const bilinen = tohumSerisi(dil)
@@ -387,6 +397,12 @@ describe('grupMarkalari: grup-tur kökü ve derin düğüm (MK-10)', () => {
       'tr',
     )
     expect(e.get('duman-egzoz-fanlari')?.size ?? 0).toBe(0)
+  })
+
+  it('KTL-391: markasız seri (marka_id boş) hiçbir grubun marka kümesine girmez ve okumayı düşürmez', () => {
+    const e = grupMarkalari(agac, [...seriler, seri({ id: 'a-yalin', marka_id: null, kategori_id: 'g-duman' })], [VORTICE, SEAT], 'tr')
+    expect([...(e.get('duman-egzoz-fanlari') ?? [])]).toEqual(['Vortice'])
+    expect([...(e.get('konut') ?? [])]).toEqual(['Vortice'])
   })
 
   it('markaKartlari: eşleme verilince çocuksuz grup-tur kökü de çip olur, ağaç sırasıyla; başka markanın grubu girmez', () => {

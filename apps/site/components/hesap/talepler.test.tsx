@@ -107,9 +107,18 @@ describe('Talepler · dolu liste', () => {
     expect(screen.getByRole('region', { name: 'Gönderdiğim talepler' })).toBeTruthy()
   })
 
+  it('satırlar arası 12 (prototip kap aralığı: DOLU ölçüm 1366/375 satır adımı 68 = 56 + 12; aralıksız 56 idi)', () => {
+    ciz([URUNLU, GERI_ARAMA, IHTIYAC])
+    const stil = screen.getByRole('list').getAttribute('style') ?? ''
+    expect(stil).toContain('display: flex')
+    expect(stil).toContain('flex-direction: column')
+    expect(stil).toContain('gap: var(--bosluk-12)')
+  })
+
   it('satır ölü bağlantı değildir: bağlantı ve düğme çizilmez (prototipte satırın hedefi yok)', () => {
     ciz([URUNLU, GERI_ARAMA])
-    expect(screen.queryAllByRole('link')).toHaveLength(0)
+    // Tek bağlantı sayfa altındaki "Teknik destek" düğmesidir (prototip: liste altında her durumda); satırlarda bağlantı yok.
+    expect(screen.queryAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/tr/destek'])
     expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 

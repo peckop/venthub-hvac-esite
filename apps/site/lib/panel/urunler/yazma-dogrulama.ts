@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import type { UrunKaynagi } from './kart-tipleri'
+import { teslimGunuMu } from './teslim-gun'
 import { SINIRLAR, type AlanHatasi, type YazmaHatasi } from './yazma-tipleri'
 
 /**
@@ -23,6 +24,8 @@ const istegeBagliMetin = (en: number) =>
 const durum = z.enum(['taslak', 'yayinda', 'arsiv'])
 const teklifModu = z.boolean()
 const kdvOrani = z.number().min(0).max(100)
+/** Teslim günü (URN-409): tam sayı 0-365 ya da null (boşaltır); aralık dışı değer sessizce boşa çevrilmez, alan hatasıdır. */
+const teslimGun = z.union([z.null(), z.number().refine(teslimGunuMu)])
 
 const maddeler = z.union([z.null(), z.array(z.string().trim().min(1).max(SINIRLAR.madde).refine(temiz)).max(SINIRLAR.maddeSayisi)])
 
@@ -38,9 +41,13 @@ const teknik = z
   .refine((r) => Object.keys(r).length >= 1 && Object.keys(r).length <= SINIRLAR.teknikAnahtarSayisi)
   .refine((r) => JSON.stringify(r).length <= SINIRLAR.teknikBayt)
 
-/** Elle eklenen (kaynak = panel) ürünün güncellemesi: `sku`, `model_kodu`, `aile_id`, slug alanları YOKTUR (değişmez, VB-2/VB-3). */
+/**
+ * Elle eklenen (kaynak = panel) ürünün güncellemesi: `sku`, `model_kodu`, slug alanları YOKTUR (değişmez, VB-2/VB-3). `aile_id` (URN-430) YALNIZ bu şemada vardır:
+ * firma kendi ürününü başka seriye taşıyabilir (marka ve tür seriden gelir); UnoPIM kaynaklı ürünün şemasında YOKTUR (RPC 42501; `yazma.ts` ayrıca yetkisiz döner).
+ */
 const guncellePanel = z
   .strictObject({
+    aile_id: z.guid(),
     ad_tr: gerekliMetin(SINIRLAR.ad),
     ad_en: istegeBagliMetin(SINIRLAR.ad),
     kisa_aciklama_tr: istegeBagliMetin(SINIRLAR.kisaAciklama),
@@ -50,11 +57,12 @@ const guncellePanel = z
     durum,
     teklif_modu: teklifModu,
     kdv_orani: kdvOrani,
+    teslim_gun: teslimGun,
   })
   .partial()
 
-/** UnoPIM kaynaklı (ya da bilinmeyen kaynaklı) ürün: YALNIZ bu üç alan (VB-12..VB-14, HL-6). */
-const guncelleUnopim = z.strictObject({ durum, teklif_modu: teklifModu, kdv_orani: kdvOrani }).partial()
+/** UnoPIM kaynaklı (ya da bilinmeyen kaynaklı) ürün: YALNIZ bu dört alan (VB-12..VB-14, HL-6; teslim günü URN-409: ticari alan, KDV gibi firmaya aittir). */
+const guncelleUnopim = z.strictObject({ durum, teklif_modu: teklifModu, kdv_orani: kdvOrani, teslim_gun: teslimGun }).partial()
 
 const SKU_BICIMI = /^[A-Z0-9-]+$/
 // Biçim büyük harfe çevirmeden ÖNCE ASCII ile sınırlanır (ß→SS gibi genişleyen harfler girmez); uzunluk dönüşümden SONRA da denetlenir.
@@ -79,6 +87,7 @@ const ekle = z.strictObject({
   durum: durum.optional(),
   teklif_modu: teklifModu.optional(),
   kdv_orani: kdvOrani.optional(),
+  teslim_gun: teslimGun.optional(),
 })
 
 export type DogrulamaSonucu = { ok: true; alanlar: Record<string, unknown> } | { ok: false; hata: YazmaHatasi }

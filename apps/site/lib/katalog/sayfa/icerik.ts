@@ -169,7 +169,7 @@ function kokSerisi(aile: KatalogMarkaSerisi, dil: Dil, markaAdi: ReadonlyMap<str
   const [kart] = seriKartlari([aile], dil)
   if (kart === undefined) return null
   const seri: KokSerisi = { slug: kart.slug, ad: kart.kisaAd ?? kart.ad, modelSayisi: aile.model_sayisi }
-  const marka = markaAdi.get(aile.marka_id)
+  const marka = aile.marka_id === null ? undefined : markaAdi.get(aile.marka_id) // KTL-391: markasız seri ağaçta marka başlığı almaz
   if (marka !== undefined && marka !== '') seri.marka = marka
   if (kart.href !== undefined) seri.href = kart.href
   if (kart.foto !== undefined) seri.foto = kart.foto
