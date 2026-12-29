@@ -1702,7 +1702,7 @@ export type Database = {
           kisa_ad_en: string | null
           kisa_ad_tr: string | null
           kod: string
-          marka_id: string
+          marka_id: string | null
           olcu_cizimi: Json | null
           seri_kaydi: Json | null
           seri_kodu: string | null
@@ -1729,7 +1729,7 @@ export type Database = {
           kisa_ad_en?: string | null
           kisa_ad_tr?: string | null
           kod: string
-          marka_id: string
+          marka_id?: string | null
           olcu_cizimi?: Json | null
           seri_kaydi?: Json | null
           seri_kodu?: string | null
@@ -1755,7 +1755,7 @@ export type Database = {
           kisa_ad_en?: string | null
           kisa_ad_tr?: string | null
           kod?: string
-          marka_id?: string
+          marka_id?: string | null
           olcu_cizimi?: Json | null
           seri_kaydi?: Json | null
           seri_kodu?: string | null
@@ -6957,6 +6957,39 @@ export type Database = {
           },
         ]
       }
+      venthub_quote_assignments: {
+        Row: {
+          atandi_at: string
+          atayan: string | null
+          quote_id: string
+          tenant_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          atandi_at?: string
+          atayan?: string | null
+          quote_id: string
+          tenant_id: string
+          user_id?: string | null
+        }
+        Update: {
+          atandi_at?: string
+          atayan?: string | null
+          quote_id?: string
+          tenant_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venthub_quote_assignments_teklif_fk"
+            columns: ["tenant_id", "quote_id"]
+            isOneToOne: true
+            referencedRelation: "venthub_quotes"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       venthub_quote_items: {
         Row: {
           created_at: string
@@ -8594,6 +8627,10 @@ export type Database = {
         }
         Returns: Json
       }
+      katalog_seri_marka_zorunlu: {
+        Args: { p_tenant_id: string }
+        Returns: boolean
+      }
       katalog_tablo_kurali:
         | { Args: { p_tablo: string }; Returns: Json }
         | { Args: { p_eski: Json; p_tablo: string }; Returns: Json }
@@ -8740,6 +8777,10 @@ export type Database = {
             Args: { p_batch_id: string; p_max_minutes?: number }
             Returns: number
           }
+      quote_sorumlu_ata: {
+        Args: { p_quote: string; p_user: string | null }
+        Returns: Json
+      }
       riza_durumum: {
         Args: Record<PropertyKey, never>
         Returns: {

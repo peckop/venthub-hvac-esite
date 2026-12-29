@@ -36,6 +36,8 @@ export interface EkranSuzgeciYuvasi {
   readonly yazGorunum: (g: Pick<EkranSuzgeci, 'hizli' | 'tarih' | 'site'>) => void
   /** Liste kalıbının süzgeç sütunu değerleri (durum + öteki sütunlar) ve arama metni. */
   readonly yazListe: (l: { suzgec: Readonly<Record<string, string>>; q: string }) => void
+  /** STS-154: ekranda yalnız ekrandaki süzgeç (sorumlu, kâr aralığı, alan seçiliyken arama) var mı. Sunucu bilmez; varken ekrandaki küme dosyaya taşınamaz (`tasinamayan`). */
+  readonly yazEkranSuzgeci: (secili: boolean) => void
   /** Kararlı anlık görüntü: yalnız değer değişince yeni nesne. */
   readonly oku: () => YuvaAni
   readonly abone: (f: () => void) => () => void
@@ -59,8 +61,9 @@ export function yuvaKur(ilk: YuvaBaslangici): EkranSuzgeciYuvasi {
   const oz = suzgecOzeti(adresiOku(ilk.sorgu).suzgec)
   let gorunum: Pick<EkranSuzgeci, 'hizli' | 'tarih' | 'site'> = { hizli: ilk.hizli, tarih: ilk.tarih, site: ilk.site }
   let liste = { durum: oz.durum, q: '', tasinamayan: oz.tasinamayan }
+  let ekranSuzgeciVar = false
   const aboneler = new Set<() => void>()
-  const kur = (): YuvaAni => ({ suzgec: { ...gorunum, durum: liste.durum, q: liste.q }, tasinamayan: liste.tasinamayan })
+  const kur = (): YuvaAni => ({ suzgec: { ...gorunum, durum: liste.durum, q: liste.q }, tasinamayan: liste.tasinamayan || ekranSuzgeciVar })
   let an = kur()
   const yenile = (): void => {
     const yeni = kur()
@@ -77,6 +80,10 @@ export function yuvaKur(ilk: YuvaBaslangici): EkranSuzgeciYuvasi {
     yazListe: (l) => {
       const o = suzgecOzeti(l.suzgec)
       liste = { durum: o.durum, q: l.q, tasinamayan: o.tasinamayan }
+      yenile()
+    },
+    yazEkranSuzgeci: (secili) => {
+      ekranSuzgeciVar = secili
       yenile()
     },
     oku: () => an,

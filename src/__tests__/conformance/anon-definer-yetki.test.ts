@@ -406,6 +406,25 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
+  // STS-154 (29 Aralık 2026): teklif sorumlusu atama işlevi. Yalnız authenticated'a açıktır; kapı İÇİNDEDİR (erp_kiracim + erp_yetki_alan_k('teklif','degistir'): admin, super_admin, sales ve
+  // teklif alanında degistir olan firma rolü geçer; oturumsuz, müşteri ve teklif alanı yetkisiz roller 42501). anon ve PUBLIC kapalı. Gövde ve tablo davranışı teklif-sorumlu-migration.test.ts ve teklif-sorumlu-pg.test.ts'tedir.
+  describe('STS-154 · teklif sorumlusu atama işlevi', () => {
+    const IMZA = ['uuid', 'uuid']
+
+    it('BOŞLUK MUHAFIZI — quote_sorumlu_ata tanımı zincirde okunuyor', () => {
+      expect(sonKip(zincir, 'quote_sorumlu_ata'), 'quote_sorumlu_ata tanimi zincirde yok — okuyucu kor').not.toBeNull()
+      expect(olaylar(zincir, 'quote_sorumlu_ata', 'anon', IMZA).length, 'quote_sorumlu_ata icin revoke/grant olayi yok — okuyucu kor').toBeGreaterThan(0)
+    })
+
+    it('⭐quote_sorumlu_ata: SECURITY DEFINER; public + anon KAPALI; authenticated AÇIK (kapı fonksiyon içinde: ERP teklif alanı degistir, canlı profil)', () => {
+      expect(sonKip(zincir, 'quote_sorumlu_ata'), 'quote_sorumlu_ata DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'quote_sorumlu_ata', rol, IMZA), `quote_sorumlu_ata ${rol} icin ACIK — ziyaretci sorumlu atayabilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'quote_sorumlu_ata', 'authenticated', IMZA), 'quote_sorumlu_ata authenticated icin KAPANMIS — panel atama yapamaz').toBe(false)
+    })
+  })
+
   // ALT-307 ERP-1b (15 Aralık 2026): cari, yer ve proje şeması. On iki istemci RPC'si YALNIZ authenticated'a açıktır (finans, banka ve teminat tabloları
   // sıfır grant'lidir: tek yol bu DEFINER fonksiyonlardır; kapı her birinin içindedir: kiracı, sonra cari.onayla ya da muhasebe.gor). Dokuzu hiçbir istemci
   // rolüne açık değildir: yedi tetik/yardımcı fonksiyon (tetik fonksiyonuna EXECUTE tetik kurulurken gerekir, ateşlenirken değil; açık kalması yüzey olurdu),

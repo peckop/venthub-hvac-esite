@@ -54,7 +54,7 @@ export function gunuOku(iso: string | null): string | null {
   return Number.isNaN(t.getTime()) ? null : ISTANBUL.format(t)
 }
 
-export const HIZLI_KIMLIKLERI = ['', 'acik', 'suresi', 'onay', 'siparise', 'dolacak', 'cevapsiz', 'kazanilan', 'kaybedilen', 'musterisiz'] as const
+export const HIZLI_KIMLIKLERI = ['', 'acik', 'benim', 'suresi', 'onay', 'siparise', 'dolacak', 'cevapsiz', 'kazanilan', 'kaybedilen', 'musterisiz'] as const
 export type HizliKimlik = (typeof HIZLI_KIMLIKLERI)[number]
 
 /** `?hz=` değeri; tanınmayan ya da yok → `''` (tümü). */
@@ -70,6 +70,8 @@ type Kosul = (t: TeklifKaydi, bugun: string) => boolean
 
 const KOSULLAR: Readonly<Record<Exclude<HizliKimlik, ''>, Kosul>> = {
   acik: (t) => ACIK_DURUMLAR.includes(t.durum),
+  /** STS-154 "Benim": sorumlusu oturumdaki kullanıcı olan teklifler (`sorumlu.ben`, kimlik karşılaştırması okumada yapılır). Sorumlusuz kayıt hiçbir zaman uymaz. */
+  benim: (t) => t.sorumlu?.ben === true,
   suresi: (t, bugun) => t.durum === 'suresi_doldu' || (GECERLILIK_ISLEYEN.includes(t.durum) && (gunFarki(t.gecerlilik, bugun) ?? 0) < 0),
   onay: (t) => t.durum === 'onay_bekliyor',
   siparise: (t) => t.durum === 'kabul' && !t.siparisBagli,
