@@ -143,7 +143,7 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, oze
               <a
                 href={kirinti.adres}
                 aria-label={kirinti.geriAd}
-                style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'var(--hedef-dokunma, 44px)', height: 'var(--hedef-dokunma, 44px)', marginInlineStart: 'calc(-1 * var(--bosluk-10))', marginInlineEnd: 'var(--bosluk-4)', fontSize: 'var(--bosluk-28, 28px)', lineHeight: 1, borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--primary-navy))', textDecoration: 'none' }}
+                style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'var(--hedef-dokunma, 44px)', height: 'var(--hedef-dokunma, 44px)', marginInlineStart: 'calc(-1 * var(--bosluk-10))', marginInlineEnd: 'var(--bosluk-4)', marginTop: telefonDar && (alt === undefined || alt === '') ? 'calc(-1 * var(--bosluk-4))' : undefined /* prototip 375 (Teklifler): alt yazısız başlık kabı 40, ‹ oku 44 ve 4 px yukarı taşar (y 114,8; kap y 118,8) */, fontSize: 'var(--bosluk-28, 28px)', lineHeight: 1, borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--primary-navy))', textDecoration: 'none' }}
               >
                 <span aria-hidden="true">‹</span>
               </a>

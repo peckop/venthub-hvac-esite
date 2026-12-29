@@ -257,6 +257,8 @@ export interface ListeOrtak<T> {
   telefonDurumBandi?: boolean
   /** `telefonDurumBandi` bandındaki PanoÖzet öğeleri (prototip: ilk öğe + ortalama kâr). Boşsa özet çizilmez. */
   telefonOzet?: PanoOzetOge[]
+  /** `telefonDurumBandi` ilk sekmesinin yazısı (prototip: "Tümü"; verilmezse rayın kendi yazısı, masaüstüyle aynı "Bütün durumlar"). */
+  telefonDurumTumu?: string
   /** TSR-304d: "Sütunlar" düğmesi araç satırının SAĞ kenarında (`ListToolbar.sutunSagda`; prototip Kullanıcılar). Varsayılan false. */
   sutunSagda?: boolean
   /** TSR-304d: "Sütunlar" düğmesi telefonda da çizilir (prototip Kullanıcılar 375). Varsayılan false (Talepler'de telefonda yok). */
