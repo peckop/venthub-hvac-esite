@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { secimYaz } from '@/components/kabuk/cerez-kayit'
 import { urunKartiMetniDilden } from '@/lib/katalog/sayfa/anasayfa-metin'
 import { SON_GEZ_ANAHTARI, SON_GEZILENLER } from '@/lib/katalog/sayfa/son-gezilen'
 import { hesapMetniDilden } from './dilden-metin'
@@ -24,10 +25,27 @@ const kayit = (n: number) => ({
 
 const yaz = (sayi: number) => localStorage.setItem(SON_GEZ_ANAHTARI, JSON.stringify(Array.from({ length: sayi }, (_v, i) => kayit(i + 1))))
 
-beforeEach(() => localStorage.clear())
+// ALT-488: kayıt İşlevsel çerez grubundandır; bu dosyadaki testler İşlevsel açıkken koşar (kapalı hâl en altta).
+beforeEach(() => {
+  localStorage.clear()
+  secimYaz({ islevsel: true })
+})
 afterEach(cleanup)
 
 describe('SonBaktiklariniz', () => {
+  it('İşlevsel KAPALIYKEN kayıt tarayıcıda dursa da bölüm çizilmez; kapatılınca açık bölüm boşalır', () => {
+    yaz(2)
+    const { container } = render(<SonBaktiklariniz metin={metin} kartMetni={urunKartiMetniDilden('tr')} dil="tr" />)
+    expect(screen.getByText('Fan 1')).toBeTruthy()
+    act(() => secimYaz({ islevsel: false })) // kapatmak üç kaydı siler ve bölüm kendiliğinden kalkar
+    expect(localStorage.getItem(SON_GEZ_ANAHTARI)).toBeNull()
+    expect(container.firstChild).toBeNull()
+    localStorage.setItem(SON_GEZ_ANAHTARI, JSON.stringify([kayit(1)])) // izinsiz kalmış kayıt okunmaz
+    cleanup()
+    const yeniden = render(<SonBaktiklariniz metin={metin} kartMetni={urunKartiMetniDilden('tr')} dil="tr" />)
+    expect(yeniden.container.firstChild).toBeNull()
+  })
+
   it('kayıt yoksa bölüm HİÇ çizilmez (başlık da yok)', () => {
     const { container } = render(<SonBaktiklariniz metin={metin} kartMetni={urunKartiMetniDilden('tr')} dil="tr" />)
     expect(container.firstChild).toBeNull()

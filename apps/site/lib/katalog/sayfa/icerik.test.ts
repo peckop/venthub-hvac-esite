@@ -217,6 +217,17 @@ describe('kart görseli (foto)', () => {
     expect(JSON.stringify(seriler)).toBe(once)
   })
 
+  it('KTL-391: markasız seri (marka_id boş) ağaçta düşmez, marka başlığı almaz; markalı kardeşi markasını korur', () => {
+    const agac = [kategori({ id: 'g', kod: 'g', ad_tr: 'Grup', cocuklar: [kategori({ id: 't', kod: 't', ad_tr: 'Banyo Fanları' })] })]
+    const s = (kod: string, ek: Record<string, unknown>) => aile({ id: kod, kod, kategori_id: 't', model_sayisi: 2, ad_tr: kod, ...ek } as Partial<KatalogAile>)
+    const girdi = [s('markali-seri', { marka_id: 'm1' }), s('markasiz-seri', { marka_id: null })] as never
+    const markalar = [{ id: 'm1', ad: ' Vortice ' }] as never
+    const [g] = kokGruplari(agac, 'tr', new Map(), girdi, markalar)
+    const seriler = g?.turler[0]?.seriler ?? []
+    expect(seriler.map((x) => [x.ad, x.marka])).toEqual([['markali-seri', 'Vortice'], ['markasiz-seri', undefined]])
+    expect(seriler[1]).not.toHaveProperty('marka')
+  })
+
   it('türsüz grup (Jet Fanlar): serileri doğrudan köke bağlıysa tek tür satırı kökün kendisidir, kapak ilk serinin kapağıdır', () => {
     const SERI = 'https://medya.venthub.com.tr/urun/cccccccccccccccc.webp'
     const agac = [kategori({ id: 'jet', kod: 'jet', ad_tr: 'Jet Fanlar' }), kategori({ id: 'bos', kod: 'bos', ad_tr: 'Boş Grup' })]
