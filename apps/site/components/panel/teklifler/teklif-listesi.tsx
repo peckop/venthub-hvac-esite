@@ -68,6 +68,8 @@ export interface TeklifListesiProps {
   sorgu?: string
   /** Kâr/maliyet değerini görebilen rol (SUNUCUDA belirlenir; varsayılan kapalı). Kapalıyken kayıtlarda kâr değeri zaten yoktur. */
   maliyetYetkisi?: boolean
+  /** Sorumlu okuması düştü (STS-154): "Benim" sayısı "–" ve kapalıdır ("0" yalanı yok); liste ve öteki ray öğeleri çalışır. */
+  sorumluOkunamadi?: boolean
   /** Ölçüm yolunun ayarı; üretimde verilmez. */
   olcum?: OlcumAyari
   /** Tablo · Kart · Pano · Takvim görünüm anahtarı simge adresleri (kabuk varlığı; sunucu tarafı verir, istemci SVG içe almaz). Verilmezse simgesiz. */
@@ -135,7 +137,7 @@ function grupluSorguYap(sorgu: string | undefined): string | undefined {
   return (sorgu ?? '').split('&').some((p) => p.startsWith('lk-g=')) ? sorgu : ['lk-g=durum', ...(sorgu === undefined || sorgu === '' ? [] : [sorgu])].join('&')
 }
 
-export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, ilk, sorgu, maliyetYetkisi = false, olcum, gorunumSimgeleri }: TeklifListesiProps) {
+export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, ilk, sorgu, maliyetYetkisi = false, sorumluOkunamadi = false, olcum, gorunumSimgeleri }: TeklifListesiProps) {
   const M = (a: string): string => metin[a] ?? ''
   const yerel = dil === 'en' ? 'en-GB' : 'tr-TR'
   const [hizli, setHizli] = useState<HizliKimlik>(ilk.hizli)
@@ -182,6 +184,10 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   useEffect(() => {
     yuva?.yazGorunum({ hizli, tarih, site })
   }, [yuva, hizli, tarih, site])
+  // Sorumlu süzgeci yalnız ekrandadır (sunucu bilmez): seçiliyken CSV düğmesi kapanır, dosya ekrandaki kümeden farklı olmasın.
+  useEffect(() => {
+    yuva?.yazSorumlu(sorumlu !== '')
+  }, [yuva, sorumlu])
   // Liste durumu (arama metni bellekte, adrese/depoya yazılmaz): CSV yuvasına, çiplere ve alt toplama. Durum KODU (taslak, kabul...) kişisel veri değildir.
   const listeIzle = useCallback(
     (d: Pick<ListeDurumu, 'arama' | 'suzgec'>): void => {
@@ -351,7 +357,9 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         // "Benim" (STS-154, prototip 128: Açık teklif'ten hemen sonra) gerçek sorumlu verisiyle çalışır: sayı = sorumlusu oturumdaki kullanıcı olan teklifler; ölçüm yolunda prototipin sayısı yazılır.
         HIZLI_KAPALI.includes(id)
           ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil, ...(olcum === undefined ? {} : { n: 0 }) }
-          : { id, ad: hizliAd(id), n: id === 'benim' && olcum !== undefined ? olcum.benim : sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) },
+          : id === 'benim' && sorumluOkunamadi && olcum === undefined
+            ? { id, ad: hizliAd(id), n: '–', disabled: true }
+            : { id, ad: hizliAd(id), n: id === 'benim' && olcum !== undefined ? olcum.benim : sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) },
       ),
       ...kayitli.map((g) => ({
         id: `k:${g.id}`,

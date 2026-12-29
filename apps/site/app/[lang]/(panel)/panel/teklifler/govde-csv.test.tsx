@@ -146,6 +146,18 @@ describe('dosyaya taşınamayan sütun süzgeci varken düğme KAPALI kalır', (
     expect(csvEylem).not.toHaveBeenCalled()
   })
 
+  it('sorumlu süzgeci (yalnız ekranda, sunucu bilmez): seçiliyken düğme kapalı, eylem çağrılmaz, açıklama başlıkta; kaldırılınca açılır (STS-154)', async () => {
+    await ac()
+    const ray = await screen.findByRole('complementary')
+    fireEvent.click(raydaDugme(ray, 'Mehmet Demir'))
+    await waitFor(() => expect((csvDugmesi() as HTMLButtonElement).disabled).toBe(true))
+    expect(csvDugmesi().getAttribute('title')).toBe(YEREL['tkl.csv-suzgec-tasinamaz'])
+    fireEvent.click(csvDugmesi())
+    expect(csvEylem).not.toHaveBeenCalled()
+    fireEvent.click(raydaDugme(await screen.findByRole('complementary'), 'Mehmet Demir'))
+    await waitFor(() => expect((csvDugmesi() as HTMLButtonElement).disabled).toBe(false))
+  })
+
   it('durum süzgeci taşınabilir: lk-s-durum ile düğme açıktır; boş değerli öteki sütun da engellemez', async () => {
     await adresli({ 'lk-s-durum': 'taslak', 'lk-s-cari': '' })
     await screen.findByRole('heading', { name: 'Teklifler' })

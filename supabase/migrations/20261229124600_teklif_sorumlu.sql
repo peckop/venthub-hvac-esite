@@ -8,7 +8,8 @@
 --   bileşik yabancı anahtar (venthub_quotes_tenant_id_id_uq, 20261223200000): başka kiracının teklifine satır yazılamaz; teklif silinince satır da (CASCADE).
 --   user_id → auth.users ON DELETE SET NULL (hesap silinince satır kalır, sorumlu boşalır); atayan → auth.users ON DELETE SET NULL; atandi_at.
 -- RLS: açık. YALNIZ SELECT politikası, authenticated, kiracı + is_admin_user() (müşteri kolu YOK). authenticated'a yalnız SELECT grant'i; anon hiçbir şey;
---   INSERT/UPDATE/DELETE grant'i YOK: yazma yalnız quote_sorumlu_ata (DEFINER). service_role'den TRUNCATE alınır (INV-GRANT: satır tetiği TRUNCATE'te ateşlenmez).
+--   INSERT/UPDATE/DELETE grant'i YOK: yazma yalnız quote_sorumlu_ata (DEFINER). service_role'den INSERT/UPDATE/DELETE/TRUNCATE alınır ("yazma yalnız RPC" gerçekten böyle olsun; ölçüm: depoda bu tabloyu service_role ile yazan kod yoktur, tablo bu migration'la doğuyor;
+--   service_role için gerekirse ayrı migration, denetimli). SELECT service_role'de kalır. RPC service_role'e de KAPALIDIR (revoke from public, anon, service_role): işlev aktör kapısını auth.uid() ile geçer, service_role'de aktör yoktur.
 -- İŞLEV public.quote_sorumlu_ata(p_quote uuid, p_user uuid) → jsonb: SECURITY DEFINER, search_path boş, yalnız authenticated; kapı İÇİNDE:
 --   kiracı panel_yonetici_kiracisi() ile CANLI profilden (admin/super_admin), ayrıca is_admin_user(); kiracı parametresi YOK; oturumsuz/müşteri/personel(sales...) 42501.
 --   Teklif: kiracıda yoksa P0002 (kilit: FOR NO KEY UPDATE; FOR UPDATE'ten zayıf, FK'nin KEY SHARE'iyle çakışmaz, teklifi değiştirmez).
@@ -18,6 +19,10 @@
 --   Denetim: admin_audit_log; tenant_id AÇIK, table_name 'venthub_quote_assignments', row_pk teklif id, action 'quote_assign' | 'quote_unassign', before/after YALNIZ user_id'ler
 --   (e-posta/ad YOK, KVKK), comment sabit metin, cagiran_kaynak NULL (kolon yalnız katalog_yukle'ye ayrılmıştır).
 --   Hata kodları: 42501 yetki, P0002 teklif yok, P0422 geçersiz hedef, 22023 geçersiz girdi.
+-- BİLİNÇLİ SINIRLAR (kapsam dışı, ayrı kayıt/dilim):
+--   (5) Hedef rol YALNIZ atama anında doğrulanır. Atanan kişinin rolü sonradan düşerse (ör. personel → müşteri) atama KALIR; ele alınışı atama EYLEMİ diliminde (rol değişiminde atama düşürme ya da uyarı).
+--   (6) KVKK anonimleştirme: anonymize_user_personal_data bu tabloyu bilmiyor. Tabloda yalnız UUID vardır (ad/e-posta yok, denetim satırı da yalnız UUID); hesap silinince user_id/atayan SET NULL olur.
+--       Anonimleştirmenin bu tabloyu kapsaması gerekip gerekmediği ayrı kayıtta (KVKK) karara bağlanır; bu migration kapsamında DEĞİL.
 -- GERİ ALMA: birleşmeden ÖNCE PR'ı kapat. Birleştikten sonra yeni migration: drop function public.quote_sorumlu_ata(uuid, uuid); drop table public.venthub_quote_assignments;
 --   (tablo veri tutar: düşürmeden önce ölç). Hazır betik: scripts/db/geri-alma/20261229124600_teklif_sorumlu.geri-al.sql.
 -- TİP/TABAN: yeni tablo ve işlev tipe girer (pnpm supabase:gen, ALTYAPI); şema tabanı yenilenir (INV-TABAN-TAZE-1). Elle eklenen tip: src/types/database.types.ts ve apps/site db tipi.
@@ -46,6 +51,8 @@ comment on column public.venthub_quote_assignments.user_id is 'Sorumlu personel 
 comment on column public.venthub_quote_assignments.atayan is 'Atamayı yapan yönetici (auth.uid()); hesap silinirse NULL.';
 
 create index if not exists venthub_quote_assignments_user_idx on public.venthub_quote_assignments (user_id);
+-- atayan FK'si: hesap silinirken ON DELETE SET NULL tabloyu taramasın (user_id ile aynı gerekçe).
+create index if not exists venthub_quote_assignments_atayan_idx on public.venthub_quote_assignments (atayan);
 -- (tenant_id, quote_id) bileşik FK'nin ana tablo tarafı venthub_quotes_tenant_id_id_uq ile karşılanır; çocuk tarafı PK (quote_id) önek değildir:
 -- teklif silme CASCADE'i quote_id ile ararken PK indeksini kullanır. Kiracı süzgeci küçük tabloda PK üzerinden yürür.
 
@@ -54,7 +61,7 @@ alter table public.venthub_quote_assignments enable row level security;
 
 revoke all on table public.venthub_quote_assignments from public, anon, authenticated;
 grant select on table public.venthub_quote_assignments to authenticated;
-revoke truncate on table public.venthub_quote_assignments from service_role;
+revoke insert, update, delete, truncate on table public.venthub_quote_assignments from service_role;
 
 drop policy if exists venthub_quote_assignments_select_yonetici on public.venthub_quote_assignments;
 create policy venthub_quote_assignments_select_yonetici on public.venthub_quote_assignments
@@ -133,7 +140,7 @@ $f$;
 comment on function public.quote_sorumlu_ata(uuid, uuid) is
   'STS-154: teklifin sorumlusunu atar (p_user dolu) ya da kaldirir (NULL). Yonetici kapisi icerde (canli profil), kiracida teklif P0002, hedef personel degilse P0422. venthub_quotes updated_at degismez. Denetim satiri ayni islemde.';
 
-revoke all on function public.quote_sorumlu_ata(uuid, uuid) from public, anon;
+revoke all on function public.quote_sorumlu_ata(uuid, uuid) from public, anon, service_role;
 grant execute on function public.quote_sorumlu_ata(uuid, uuid) to authenticated;
 
 commit;

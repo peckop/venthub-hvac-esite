@@ -8755,7 +8755,7 @@ export type Database = {
             Returns: number
           }
       quote_sorumlu_ata: {
-        Args: { p_quote: string; p_user: string }
+        Args: { p_quote: string; p_user: string | null }
         Returns: Json
       }
       riza_durumum: {

@@ -408,7 +408,7 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
 
     it('⭐quote_sorumlu_ata: SECURITY DEFINER; public + anon KAPALI; authenticated AÇIK (kapı fonksiyon içinde: yönetici profili)', () => {
       expect(sonKip(zincir, 'quote_sorumlu_ata'), 'quote_sorumlu_ata DEFINER degil').toBe('definer')
-      for (const rol of ['public', 'anon']) {
+      for (const rol of ['public', 'anon', 'service_role']) {
         expect(sonHalKapali(zincir, 'quote_sorumlu_ata', rol, IMZA), `quote_sorumlu_ata ${rol} icin ACIK — ziyaretci sorumlu atayabilir`).toBe(true)
       }
       expect(sonHalKapali(zincir, 'quote_sorumlu_ata', 'authenticated', IMZA), 'quote_sorumlu_ata authenticated icin KAPANMIS — panel atama yapamaz').toBe(false)

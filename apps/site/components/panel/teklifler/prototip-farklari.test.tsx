@@ -36,7 +36,7 @@ const ornek = (zor = false): readonly TeklifKaydi[] => {
 }
 const gercekKayitlar = (): readonly TeklifKaydi[] => ornek().map((t) => ({ ...t, sorumlu: null }))
 
-const goster = (teklifler: readonly TeklifKaydi[], olcum?: OlcumAyari) =>
+const goster = (teklifler: readonly TeklifKaydi[], olcum?: OlcumAyari, sorumluOkunamadi = false) =>
   render(
     <TeklifListesi
       teklifler={teklifler}
@@ -47,6 +47,7 @@ const goster = (teklifler: readonly TeklifKaydi[], olcum?: OlcumAyari) =>
       sinir={200}
       ilk={{ hizli: '', tarih: '', site: false }}
       maliyetYetkisi
+      sorumluOkunamadi={sorumluOkunamadi}
       {...(olcum === undefined ? {} : { olcum })}
     />,
   )
@@ -83,6 +84,12 @@ describe('sol ray: "Benim" Açık teklif\'in hemen altında, sorumlu verisiyle �
     goster(kayitlar)
     fireEvent.click(within(blok(T['tk.tt-gorunumler'] ?? '')).getByRole('button', { name: new RegExp(T['tk.hz-benim'] ?? '') }))
     expect(document.body.textContent).toContain((T['tk.tt-gosterilen'] ?? '').replace('{n}', String(kayitlar.length)).replace('{m}', '1'))
+  })
+
+  it('sorumlu okuması düştüyse Benim "–" ve kapalıdır ("0" yalanı yok); Açık gibi öteki görünümler çalışır', () => {
+    goster(gercekKayitlar(), undefined, true)
+    expect(benimOge()).toMatchObject({ n: '–', kapali: true })
+    expect(ogeler(T['tk.tt-gorunumler'] ?? '').find((o) => o.ad === T['tk.hz-acik'])?.kapali).toBe(false)
   })
 
   it('ölçüm örneği: Benim prototipin sayısını (12) taşır ve basılabilir', () => {

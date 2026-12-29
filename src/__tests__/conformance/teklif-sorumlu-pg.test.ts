@@ -241,6 +241,17 @@ describe.skipIf(!URL_)("INV-TEKLIF-SORUMLU-PG-1 · teklif sorumlusu gerçek Post
               has_table_privilege('anon', 'public.venthub_quote_assignments', 'insert') as n_ins`,
     )
     expect(g.rows[0]).toEqual({ a_sel: true, a_ins: false, a_upd: false, a_del: false, n_sel: false, n_ins: false })
+    // service_role yazamaz ("yazma yalnız RPC"), okuyabilir; indeksler var.
+    const sr = await c.query<{ sel: boolean; ins: boolean; upd: boolean; del: boolean; trn: boolean }>(
+      `select has_table_privilege('service_role', 'public.venthub_quote_assignments', 'select') as sel,
+              has_table_privilege('service_role', 'public.venthub_quote_assignments', 'insert') as ins,
+              has_table_privilege('service_role', 'public.venthub_quote_assignments', 'update') as upd,
+              has_table_privilege('service_role', 'public.venthub_quote_assignments', 'delete') as del,
+              has_table_privilege('service_role', 'public.venthub_quote_assignments', 'truncate') as trn`,
+    )
+    expect(sr.rows[0]).toEqual({ sel: true, ins: false, upd: false, del: false, trn: false })
+    const ix = await c.query<{ ad: string }>("select indexname as ad from pg_indexes where schemaname = 'public' and tablename = 'venthub_quote_assignments' order by 1")
+    expect(ix.rows.map((r) => r.ad)).toEqual(['venthub_quote_assignments_atayan_idx', 'venthub_quote_assignments_pkey', 'venthub_quote_assignments_user_idx'])
     const d = await c.query<{ def: string | null }>("select column_default as def from information_schema.columns where table_schema = 'public' and table_name = 'venthub_quote_assignments' and column_name = 'tenant_id'")
     expect(d.rows[0]?.def).toBeNull()
     const f = await c.query<{ ad: string }>("select conname as ad from pg_constraint where conrelid = 'public.venthub_quote_assignments'::regclass and contype = 'f' order by 1")
@@ -248,14 +259,15 @@ describe.skipIf(!URL_)("INV-TEKLIF-SORUMLU-PG-1 · teklif sorumlusu gerçek Post
   })
 
   it('işlev yetkisi: PUBLIC ve anon çalıştıramaz, authenticated çalıştırır; SECURITY DEFINER, search_path boş', async () => {
-    const r = await c.query<{ anon: boolean; auth: boolean; pub: boolean; definer: boolean; ayar: string[] | null }>(
+    const r = await c.query<{ anon: boolean; auth: boolean; srv: boolean; pub: boolean; definer: boolean; ayar: string[] | null }>(
       `select has_function_privilege('anon', 'public.quote_sorumlu_ata(uuid, uuid)', 'execute') as anon,
+              has_function_privilege('service_role', 'public.quote_sorumlu_ata(uuid, uuid)', 'execute') as srv,
               has_function_privilege('authenticated', 'public.quote_sorumlu_ata(uuid, uuid)', 'execute') as auth,
               exists (select 1 from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where p.oid = 'public.quote_sorumlu_ata(uuid, uuid)'::regprocedure and a.grantee = 0 and a.privilege_type = 'EXECUTE') as pub,
               p.prosecdef as definer, p.proconfig as ayar
          from pg_proc p where p.oid = 'public.quote_sorumlu_ata(uuid, uuid)'::regprocedure`,
     )
-    expect(r.rows[0]).toEqual({ anon: false, auth: true, pub: false, definer: true, ayar: ['search_path=""'] })
+    expect(r.rows[0]).toEqual({ anon: false, auth: true, srv: false, pub: false, definer: true, ayar: ['search_path=""'] })
   })
 
   it('yönetici atar: satır kiracıyı ve atayanı yazar; teklifin updated_at DEĞİŞMEZ; denetim satırı yalnız user_id taşır', async () => {

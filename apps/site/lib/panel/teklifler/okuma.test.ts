@@ -205,13 +205,37 @@ describe('sorumlu okuması (STS-154): atama tablosu + profil adı, hata yolunda 
       const sonuc = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1, T2], venthub_quote_assignments: hata, user_profiles: profiller }), KIRACI, false, BEN)
       expect(sonuc.durum).toBe('tamam')
       expect(sorumlular(sonuc)).toEqual([null, null])
+      expect(sonuc.durum === 'tamam' && sonuc.sorumluOkunamadi).toBe(true)
     }
+  })
+
+  it('okuma düşmediyse okunamadı işareti HİÇ yoktur (atama yok ≠ okunamadı)', async () => {
+    const hic = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1], venthub_quote_assignments: [], user_profiles: [] }), KIRACI, false, BEN)
+    expect(hic.durum === 'tamam' && 'sorumluOkunamadi' in hic).toBe(false)
+    const dolu = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1], venthub_quote_assignments: atamalar, user_profiles: profiller }), KIRACI, false, BEN)
+    expect(dolu.durum === 'tamam' && 'sorumluOkunamadi' in dolu).toBe(false)
+  })
+
+  it("kimlik listeleri 100'lük parçalara bölünür: 150 teklif = 2 atama isteği, hiçbiri 100 kimliği aşmaz; sonuçlar birleşir", async () => {
+    const satirlar = Array.from({ length: 150 }, (_, i) => SATIR((i % 90) + 1, { id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}` }))
+    const istekler: KayitliIstek[] = []
+    const sonuc = await teklifleriOku(
+      sahteIstemci({ venthub_quotes: satirlar, venthub_quote_assignments: [{ quote_id: satirlar[0]?.id, user_id: BEN }], user_profiles: [profiller[0]] }, istekler),
+      KIRACI,
+      false,
+      BEN,
+    )
+    const atamaIstekleri = istekler.filter((i) => i.yol === 'venthub_quote_assignments')
+    expect(atamaIstekleri).toHaveLength(2)
+    expect(atamaIstekleri.map((i) => (i.sorgu.searchParams.get('quote_id') ?? '').split(',').length)).toEqual([100, 50])
+    expect(sonuc.durum === 'tamam' && sonuc.teklifler.length).toBe(150)
   })
 
   it('ad okuması düşerse liste YİNE gelir ve yarım bilgi gösterilmez (hepsi null)', async () => {
     const sonuc = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1, T2], venthub_quote_assignments: atamalar, user_profiles: { kod: '42501' } }), KIRACI, false, BEN)
     expect(sonuc.durum).toBe('tamam')
     expect(sorumlular(sonuc)).toEqual([null, null])
+    expect(sonuc.durum === 'tamam' && sonuc.sorumluOkunamadi).toBe(true)
   })
 
   it('profili olmayan (silinmiş ya da başka kiracı) kullanıcıya uydurma ad verilmez: o kayıt null', async () => {

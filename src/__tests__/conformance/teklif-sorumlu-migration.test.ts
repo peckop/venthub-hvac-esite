@@ -50,7 +50,12 @@ describe('INV-TEKLIF-SORUMLU-1 · migration', () => {
     expect(KOD).toContain('revoke all on table public.venthub_quote_assignments from public, anon, authenticated;')
     expect(KOD).toContain('grant select on table public.venthub_quote_assignments to authenticated;')
     expect(KOD).not.toMatch(/grant (?!select on table public\.venthub_quote_assignments to authenticated)[^;]*on table public\.venthub_quote_assignments/)
-    expect(KOD).toContain('revoke truncate on table public.venthub_quote_assignments from service_role;')
+    expect(KOD).toContain('revoke insert, update, delete, truncate on table public.venthub_quote_assignments from service_role;')
+    expect(KOD).toContain('create index if not exists venthub_quote_assignments_user_idx on public.venthub_quote_assignments (user_id);')
+    expect(KOD).toContain('create index if not exists venthub_quote_assignments_atayan_idx on public.venthub_quote_assignments (atayan);')
+    // Bilinçli sınırlar başlıkta yazılı kalır (rol sonradan düşerse atama kalır; KVKK anonimleştirme bu tabloyu bilmez).
+    expect(HAM).toMatch(/\(5\) Hedef rol YALNIZ atama anında doğrulanır/)
+    expect(HAM).toMatch(/\(6\) KVKK anonimleştirme: anonymize_user_personal_data bu tabloyu bilmiyor/)
     const politikalar = KOD.match(/create policy [^;]*;/g) ?? []
     expect(politikalar).toHaveLength(1)
     expect(politikalar[0]).toContain('for select to authenticated')
@@ -60,7 +65,7 @@ describe('INV-TEKLIF-SORUMLU-1 · migration', () => {
 
   it('işlev: SECURITY DEFINER, search_path boş, anon ve PUBLIC kapalı, authenticated açık (imza tipleriyle)', () => {
     expect(KOD).toMatch(/create or replace function public\.quote_sorumlu_ata\(p_quote uuid, p_user uuid\) returns jsonb language plpgsql volatile security definer set search_path = ''/)
-    expect(KOD).toContain('revoke all on function public.quote_sorumlu_ata(uuid, uuid) from public, anon;')
+    expect(KOD).toContain('revoke all on function public.quote_sorumlu_ata(uuid, uuid) from public, anon, service_role;')
     expect(KOD).toContain('grant execute on function public.quote_sorumlu_ata(uuid, uuid) to authenticated;')
     expect(KOD).not.toMatch(/grant execute on function public\.quote_sorumlu_ata\(uuid, uuid\) to anon/)
   })
