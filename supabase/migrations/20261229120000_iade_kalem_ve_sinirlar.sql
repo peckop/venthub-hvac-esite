@@ -1,5 +1,5 @@
 -- squawk-ignore-file require-concurrent-index-creation
--- ALT-410: iade kalemi ve miktarı (yapısal kolonlar) + veritabanı düzeyinde sınırlar (sipariş başına tek açık talep, kalem miktarı, kullanıcı başına açık tavan)
+-- ALT-410: iade kalemi ve miktarı (yapısal kolonlar) + veritabanı düzeyinde sınırlar (kalem başına tek açık talep, kalem miktarı, kullanıcı başına açık tavan)
 --          + iade_no kolon yetkisi daraltma.
 -- KAYNAK/CETVEL: docs/standards/migration-safety-standard.md, rls-yetki-karari-standard.md, document-numbering-standard.md (§2.2), db-grant-hygiene-standard.md.
 --
@@ -14,8 +14,9 @@
 --      iade.ts). İkisi birlikte dolu ya da birlikte boştur (CHECK). Kolonlar NULLABLE: eski satır ve henüz kalem yazmayan servis (app PR'ı ayrı) bozulmaz;
 --      "yeni talepte zorunlu" sıkılaştırması servis geçtikten sonra AYRI migration (expand → contract). Hesap ekranının okuduğu kolonlara order_item_id, quantity eklenir
 --      (kolon düzeyi SELECT; yönetici alanları kapalı kalır).
---   2) Sipariş başına TEK AÇIK talep: kısmi tekil indeks (tenant_id, order_id) WHERE iade_durumu_acik(status). Açık = requested, approved, in_transit, received
---      (tek tanım: iade_durumu_acik, IMMUTABLE). İkinci eşzamanlı istek 23505 alır; servis bunu "açık talep var"a çevirir (app PR'ı).
+--   2) KALEM başına TEK AÇIK talep: kısmi tekil indeks (tenant_id, order_item_id) WHERE order_item_id IS NOT NULL AND iade_durumu_acik(status); kalemsiz (eski) satır için
+--      sipariş başına tekillik yalnız order_item_id boşken: (tenant_id, order_id) WHERE order_item_id IS NULL AND iade_durumu_acik(status). Açık = requested, approved,
+--      in_transit, received (tek tanım: iade_durumu_acik, IMMUTABLE). Aynı kalem için ikinci eşzamanlı istek 23505 alır; servis bunu "açık talep var"a çevirir (app PR'ı).
 --   3) iade_talep_sinirlari (AFTER INSERT, DEFINER; RLS WITH CHECK'ten SONRA koşar, hata metni sayı taşımaz): (a) kullanıcı başına açık talep tavanı (iade_acik_talep_tavani), (b) kalem o siparişe ve kiracıya ait olmalı,
 --      (c) açık + iade edilmiş taleplerdeki miktar toplamı + yeni miktar ≤ siparişteki kalem adedi. Yarış: kullanıcı ve kalem için işlem düzeyi advisory kilit.
 --      Hata kodları check_violation (23514), mesaj öneki IADE_ACIK_TAVAN / IADE_KALEM_SIPARIS / IADE_KALEM_MIKTAR (servis eşler).
@@ -87,10 +88,15 @@ alter table public.venthub_returns validate constraint venthub_returns_kalem_mik
 
 create index if not exists idx_venthub_returns_order_item_id on public.venthub_returns (order_item_id) where order_item_id is not null;
 
--- ─── 3) Sipariş başına tek açık talep ──────────────────────────────────────────────
-create unique index if not exists uq_venthub_returns_siparis_acik
+-- ─── 3) Kalem başına tek açık talep (kalemsiz eski satırda sipariş başına) ───────────
+-- Kalem başına: aynı siparişin FARKLI kalemleri için eşzamanlı açık talep serbest; aynı kalem için ikinci açık talep 23505 (OPS kararı 29 Aralık: 25 Aralık'taki sipariş-başına karar geçersiz).
+create unique index if not exists uq_venthub_returns_kalem_acik
+  on public.venthub_returns (tenant_id, order_item_id)
+  where order_item_id is not null and public.iade_durumu_acik(status);
+-- Kalemsiz (eski) satır: sipariş başına tekillik yalnız order_item_id boşken sürer.
+create unique index if not exists uq_venthub_returns_siparis_acik_kalemsiz
   on public.venthub_returns (tenant_id, order_id)
-  where public.iade_durumu_acik(status);
+  where order_item_id is null and public.iade_durumu_acik(status);
 
 -- ─── 4) Sınır tetiği ──────────────────────────────────────────────────────────────
 create or replace function public.iade_talep_sinirlari()
@@ -185,8 +191,8 @@ begin
      or has_column_privilege('authenticated', 'public.venthub_returns', 'refund_amount', 'SELECT') then
     raise exception 'ALT-410: yonetici alanlari musteriye okunuyor';
   end if;
-  if not exists (select 1 from pg_indexes where indexname = 'uq_venthub_returns_siparis_acik') then
-    raise exception 'ALT-410: siparis basina tek acik talep indeksi yok';
+  if (select count(*) from pg_indexes where schemaname = 'public' and indexname in ('uq_venthub_returns_kalem_acik', 'uq_venthub_returns_siparis_acik_kalemsiz')) <> 2 then
+    raise exception 'ALT-410: kalem basina / kalemsiz siparis basina tek acik talep indeksleri eksik';
   end if;
   if (select count(*) from pg_trigger where tgrelid = 'public.venthub_returns'::regclass and tgname in ('iade_istemci_kayit_bekcisi', 'iade_no_damgala', 'iade_talep_sinirlari') and not tgisinternal) <> 3 then
     raise exception 'ALT-410: iade tetikleri eksik';

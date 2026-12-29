@@ -40,8 +40,11 @@ describe('INV-ALT410-IADE-KALEM-1 · migration', () => {
     expect(KOD).toContain('validate constraint venthub_returns_kalem_miktar;')
   })
 
-  it('sipariş başına tek AÇIK talep: kısmi tekil indeks açık durum işleviyle; açık küme TEK tanımda', () => {
-    expect(KOD).toMatch(/create unique index if not exists uq_venthub_returns_siparis_acik on public\.venthub_returns \(tenant_id, order_id\) where public\.iade_durumu_acik\(status\);/)
+  it('KALEM başına tek AÇIK talep (kalemsizde sipariş başına): kısmi tekil indeksler açık durum işleviyle; açık küme TEK tanımda', () => {
+    expect(KOD).toMatch(/create unique index if not exists uq_venthub_returns_kalem_acik\s+on public\.venthub_returns \(tenant_id, order_item_id\)\s+where order_item_id is not null and public\.iade_durumu_acik\(status\);/)
+    expect(KOD).toMatch(/create unique index if not exists uq_venthub_returns_siparis_acik_kalemsiz\s+on public\.venthub_returns \(tenant_id, order_id\)\s+where order_item_id is null and public\.iade_durumu_acik\(status\);/)
+    // Eski sipariş-başına indeks (kalem ayrımı yok) geri gelmemeli.
+    expect(KOD).not.toMatch(/uq_venthub_returns_siparis_acik\s+on /)
     const tanim = /create or replace function public\.iade_durumu_acik\(p_durum text\).*?select p_durum in \(([^)]*)\)/.exec(KOD)
     expect(tanim).not.toBeNull()
     const kume = (tanim?.[1] ?? '').split(',').map((s) => s.trim().replace(/'/g, '')).sort()
@@ -103,7 +106,8 @@ describe('INV-ALT410-IADE-KALEM-1 · migration', () => {
     for (const parca of [
       'drop trigger if exists iade_talep_sinirlari on public.venthub_returns;',
       'drop function if exists public.iade_talep_sinirlari();',
-      'drop index if exists public.uq_venthub_returns_siparis_acik;',
+      'drop index if exists public.uq_venthub_returns_kalem_acik;',
+      'drop index if exists public.uq_venthub_returns_siparis_acik_kalemsiz;',
       'drop column if exists order_item_id;',
       'drop column if exists quantity;',
       'drop function if exists public.iade_acik_talep_tavani();',
