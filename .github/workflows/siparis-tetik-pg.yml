@@ -170,7 +170,9 @@ jobs:
       VENTHUB_TEST_PG_ZORUNLU: '1'
     services:
       postgres:
-        image: postgres:16
+        # ALT-485: 17. STS-56/STS-67 sinavlari MAINTAIN yetkisini (PostgreSQL 17) olcer ve zorunlu kipte 17'den eski sunucuda KIRMIZI verir; 16'da bu kollar
+        # hic kosmuyordu. Is adi ("postgres:16") dallanmis kural kontrolu (required check) adi oldugu icin DEGISTIRILMEDI.
+        image: postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
