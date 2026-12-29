@@ -207,6 +207,43 @@ export function urunKartiBosVerisi(veri: PanelOlcumVerisi): PanelOlcumVerisi {
 }
 
 /**
+ * ORNEK-A1-125'in PROTOTİP hâli (URN-425, OPS kararı 29 Aralık): prototipteki kayıt fotoğrafsızdır (sıra satırı yok), türü seçili değildir ve teknik değeri yoktur; ölçüm rotasının varsayılanı budur
+ * ki Görseller ve belgeler ile Teknik bölümü prototiple aynı veriyle yan yana ölçülsün. Dolu hâl (fotoğraflı, türlü, teknik değerli) `?zor=1` ile kalır. Yalnız kartın okuduğu üç yer değişir:
+ * `md-2`'nin fotoğrafı (ortak liste verisi aynen), model okumasındaki teknik değerler ve kartın SKU çözümlemesindeki tür adı. Ortak ölçüm verisi (Ürünler ve Görseller ekranları) DEĞİŞMEZ.
+ */
+export function urunKartiPrototipHali(veri: PanelOlcumVerisi): PanelOlcumVerisi {
+  const oku = veri.rpcler.katalog_panel_model_oku
+  const liste = veri.rpcler.katalog_panel_model_liste
+  const turSiz = (s: unknown): unknown => {
+    if (!nesneMi(s) || s.sku !== ORNEK_KART_SKULARI.dolu) return s
+    return Object.fromEntries(Object.entries(s).filter(([anahtar]) => anahtar !== 'tur_ad_tr' && anahtar !== 'tur_ad_en'))
+  }
+  return {
+    ...veri,
+    tablolar: { ...veri.tablolar, katalog_model_gorsel: (veri.tablolar.katalog_model_gorsel ?? []).filter((g) => g.model_id !== 'md-2') },
+    rpcler: {
+      ...veri.rpcler,
+      ...(islevMi(oku)
+        ? {
+            katalog_panel_model_oku: (arguman: Record<string, unknown>): unknown => {
+              const model = oku(arguman)
+              return nesneMi(model) && model.sku === ORNEK_KART_SKULARI.dolu ? { ...model, teknik: {}, ekstra: null } : model
+            },
+          }
+        : {}),
+      ...(islevMi(liste)
+        ? {
+            katalog_panel_model_liste: (arguman: Record<string, unknown>): unknown => {
+              const yanit = liste(arguman)
+              return nesneMi(yanit) && Array.isArray(yanit.satirlar) ? { ...yanit, satirlar: (yanit.satirlar as unknown[]).map(turSiz) } : yanit
+            },
+          }
+        : {}),
+    },
+  }
+}
+
+/**
  * Ölçüm EK verisi (yalnız prototip ürünü AVE-13034): prototipte değeri olan ama depoda GERÇEK veri yolu bulunmayan kutular. Değerler `PanelUrun.dc.html` açıkken ölçülen kareden
  * alınmıştır (1366, AVE-13034, veri yüklendikten sonra): Stok, Yolda, Ayrılmış "0 adet", Son alış "–"; Tekliflerde 0, 0, 0; Bağlantılar Ürün ağacı 0, Tedarik 0; Eksik bilgiler
  * (Tedarikçi / alış fiyatı yok, GTİP yok; Satış fiyatı yok karttan hesaplanır, prototipteki "Teknik değer yok" bu örnekte teknik değer olduğundan çıkmaz); Ürün tipi Mamul, Faturalama "Teslim edilen miktar", Satış birimi "adet"; GTİP, Menşei ve Barkod prototipte DEĞER değil ipucudur

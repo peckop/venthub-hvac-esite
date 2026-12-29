@@ -524,6 +524,8 @@ export interface TeknikFormuProps extends FormSekmesiProps {
    * "listede görünür" bayrağı taşır. `null`/yok (tür çözülemedi ya da okunamadı): sözlük sırası, bayrak yok. Sütunda olup değeri olmayan alan için satır çizilmez.
    */
   listeKolonlari?: readonly string[] | null
+  /** Ürünün türü (kart okumasında çözülen tür kodu); yok = tür seçili değil (şablon `turYok`: "Önce seri ya da tür seçin"; URN-425). */
+  turKodu?: string | null
 }
 
 /**
@@ -533,7 +535,7 @@ export interface TeknikFormuProps extends FormSekmesiProps {
  * Sözlükte olmayan teknik alan eklenemez (tür → alan listesi anlık görüntüdür, alan tipi sözlükte yoktur): "+ Özellik ekle" yerinde pasiftir. UnoPIM ürününde salt gösterim.
  */
 export function TeknikFormu(p: TeknikFormuProps) {
-  const { kart, kaynak, metin, dil, deger, onDeger, hatalar, kilit, sozluk, listeKolonlari = null } = p
+  const { kart, kaynak, metin, dil, deger, onDeger, hatalar, kilit, sozluk, listeKolonlari = null, turKodu = null } = p
   const M = (k: string): string => metin[k] ?? ''
   const satirlar = kart?.teknik ?? []
   const satirHaritasi = new Map(satirlar.map((s) => [s.anahtar, s]))
@@ -591,7 +593,7 @@ export function TeknikFormu(p: TeknikFormuProps) {
       <Card>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)', minWidth: 0 }}>
           {satirlar.length === 0 ? (
-            <p style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M(kart === null ? 'pk.tur-yok' : 'pk.teknik-yok')}</p>
+            <p style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M(kart === null || turKodu === null ? 'pk.tur-yok' : 'pk.teknik-yok')}</p>
           ) : (
             gruplar.map((g) => (
               <div key={g.kod ?? 'diger'} data-teknik-grup={g.kod ?? 'diger'} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)', minWidth: 0 }}>

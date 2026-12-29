@@ -43,8 +43,8 @@ afterEach(() => {
 })
 
 describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
-  it('başlık, kırıntı (ölçüm yolunda), fotoğraf önizlemesi, komşu gezinme, sağ kutu ve alt kutular çizilir; okuma hatası ve yetkisiz kartı yok', async () => {
-    await ac('ORNEK-A1-125')
+  it('başlık, kırıntı (ölçüm yolunda), fotoğraf önizlemesi, komşu gezinme, sağ kutu ve alt kutular çizilir; okuma hatası ve yetkisiz kartı yok (?zor=1 dolu hâl)', async () => {
+    await ac('ORNEK-A1-125', { zor: '1' })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Örnek Kanal Fanı 125')
     expect(screen.getAllByText(/ORNEK-A1-125/).length).toBeGreaterThan(0)
     const kirinti = screen.getByRole('navigation', { name: 'Konum' })
@@ -61,6 +61,20 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it('varsayılan ORNEK-A1-125 prototip kaydıdır (URN-425): fotoğraf önizlemesi ve Görseller sıra satırı yok, tür seçili değil, teknik değer yok; ?zor=1 dolu hâli korur', async () => {
+    await ac('ORNEK-A1-125')
+    expect(document.querySelector('[data-urun-foto]')).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'Görseller ve belgeler' }))
+    expect(document.querySelector('[data-gorsel-liste]')).toBeNull()
+    expect(document.querySelector('[data-gorsel-bos]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
+    expect(document.querySelector('[data-teknik]')).toBeNull()
+    expect(document.body.textContent).toContain('Önce seri ya da tür seçin')
+    cleanup()
+    await ac('ORNEK-A1-125', { zor: '1' })
+    expect(document.querySelector('[data-urun-foto]')).not.toBeNull()
+  })
+
   it('İlişkiler sekmesi iki örnek ilişkiyi (aksesuar, alternatif) listeler', async () => {
     await ac('ORNEK-A1-125')
     fireEvent.click(screen.getByRole('tab', { name: 'İlişkiler' }))
@@ -69,8 +83,8 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(within(panel).getByText(/ORNEK-A1-100/)).toBeTruthy()
   })
 
-  it('Teknik sekmesi sözlükten çözülen alanları ADIYLA çizer (debi, Kanal çapı / ağız, Koruma sınıfı); ham anahtar ekrana çıkmaz, "Ek özellikler" grubu yok (OPS, URN-423)', async () => {
-    await ac('ORNEK-A1-125')
+  it('Teknik sekmesi sözlükten çözülen alanları ADIYLA çizer (debi, Kanal çapı / ağız, Koruma sınıfı); ham anahtar ekrana çıkmaz, "Ek özellikler" grubu yok (OPS, URN-423; ?zor=1 dolu hâl)', async () => {
+    await ac('ORNEK-A1-125', { zor: '1' })
     fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
     expect(document.querySelector('[data-teknik="debi"]')).not.toBeNull()
     expect(document.querySelector('[data-teknik="diameter_mm"] label')?.textContent).toContain('Kanal çapı / ağız')

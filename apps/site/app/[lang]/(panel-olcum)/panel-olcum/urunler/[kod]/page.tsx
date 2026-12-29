@@ -7,7 +7,7 @@ import { UrunKartiSayfaGovdesi } from '../../../../(panel)/panel/urunler/[kod]/g
 /**
  * Panel ölçüm yolu › Ürün kartı (URN-404): üretim sayfasının AYNI gövdesi (`(panel)/panel/urunler/[kod]/govde.tsx`: kırıntı, kart kabuğu, sekmeler, sağ kutu, fotoğraf önizlemesi),
  * sabit örnek veriyle (`lib/panel-olcum/ornek-urun-karti.ts`). Adres: `/<dil>/panel-olcum/urunler/<SKU>` (dolu: `ORNEK-A1-125` elle eklenen, `ORNEK-A1-100` merkezi katalog) ve
- * `/<dil>/panel-olcum/urunler/yeni` (boş yeni ürün formu). `?bos=1`: kayıt VAR ama görseli ve ilişkisi YOK hâli; olmayan SKU 404'tür. Kapı ilk iş (üretimde 404); kilitler açıksa sahte SALT OKUNUR istemci
+ * `/<dil>/panel-olcum/urunler/yeni` (boş yeni ürün formu). `?bos=1`: kayıt VAR ama görseli ve ilişkisi YOK hâli; `?zor=1`: ORNEK-A1-125'in dolu hâli (varsayılan prototip hâli: fotoğrafsız, tür seçili değil, teknik değer yok); olmayan SKU 404'tür. Kapı ilk iş (üretimde 404); kilitler açıksa sahte SALT OKUNUR istemci
  * ve yazmayan eylemler (`lib/panel-olcum/urun-karti-eylem.ts`). Üretim kapısını (`panelKapisi`) ve gerçek istemci fabrikasını İÇE ALMAZ.
  */
 export const dynamic = 'force-dynamic'
@@ -20,8 +20,8 @@ export default async function PanelOlcumUrunKartiSayfasi({ params, searchParams 
   const { lang, kod } = await params
   if (!dilMi(lang)) notFound()
   const adresSorgusu = await searchParams
-  const bos = olcumSorgusu(adresSorgusu).bos
-  const supabase = await kartIstemcisi(bos)
+  const { bos, zor } = olcumSorgusu(adresSorgusu)
+  const supabase = await kartIstemcisi(bos, zor)
   // Ölçüm ek verisi (prototip değerleri) yalnız burada verilir; `?bos=1` kayıtsız/boş hâlidir, ek veri taşımaz.
   const { prototipOlcumEki } = await import('@/lib/panel-olcum/ornek-urun-karti')
   const { urunKartiMetniDilden } = await import('../../../../(panel)/panel/urunler/[kod]/metin-dilden')
@@ -42,10 +42,12 @@ function kodCoz(ham: string): string {
  * Kart ölçümünün istemcisi (kapı çağıran tarafından zaten geçilmiştir): ortak ölçüm verisi + prototip eşdeğeri AVE-13034 (`urunKartiOlcumVerisi`). `?bos=1`: kayıt VAR ama görsel ve ilişki YOK
  * (`urunKartiBosVerisi`); veri bu iki durumda da ürünler ve görseller ekranlarının ortak verisinden ayrı kurulur.
  */
-async function kartIstemcisi(bos: boolean) {
+async function kartIstemcisi(bos: boolean, zor: boolean) {
   const { PANEL_OLCUM_VERISI } = await import('@/lib/panel-olcum/ornek-veri')
-  const { urunKartiBosVerisi, urunKartiOlcumVerisi } = await import('@/lib/panel-olcum/ornek-urun-karti')
+  const { urunKartiBosVerisi, urunKartiOlcumVerisi, urunKartiPrototipHali } = await import('@/lib/panel-olcum/ornek-urun-karti')
   const { sahtePanelIstemcisi } = await import('@/lib/panel-olcum/sahte-istemci')
-  const veri = urunKartiOlcumVerisi(PANEL_OLCUM_VERISI)
+  // URN-425: ORNEK-A1-125 varsayılan olarak prototipteki kayıtla aynıdır (fotoğrafsız, tür seçili değil, teknik değer yok); dolu hâl `?zor=1`.
+  const dolu = urunKartiOlcumVerisi(PANEL_OLCUM_VERISI)
+  const veri = zor ? dolu : urunKartiPrototipHali(dolu)
   return sahtePanelIstemcisi(bos ? urunKartiBosVerisi(veri) : veri)
 }

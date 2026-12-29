@@ -420,7 +420,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
     p.sekme === 'genel' ? (
       <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} olcumEk={p.olcumEk} turKodu={form.turKodu ?? null} />
     ) : p.sekme === 'teknik' ? (
-      <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} listeKolonlari={form.listeKolonlari ?? null} />
+      <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} listeKolonlari={form.listeKolonlari ?? null} turKodu={form.turKodu ?? null} />
     ) : p.sekme === 'satis' ? (
       <SatisFormu {...formProps} />
     ) : (
