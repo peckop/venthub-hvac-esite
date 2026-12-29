@@ -176,9 +176,32 @@ grant update (status, reason, description, refund_amount, admin_notes, approved_
   on table public.venthub_returns to authenticated;
 grant select (order_item_id, quantity) on table public.venthub_returns to authenticated;
 
+-- ─── 5b) INSERT politikası: yönetici kolu da siparişin kiracısını denetler ───
+-- Önceki hâl (20260816090000): yönetici kolu yalnız `tenant_id = jwt_tenant_id()` diyordu, siparişin kiracısına bakmıyordu; yönetici başka kiracının sipariş
+-- kimliğiyle kendi kiracısında iade satırı açabilirdi. Şimdi iki kol da siparişin AYNI kiracıda olduğunu açıkça arar (başka tablonun politikasına devredilmez).
+-- Müşteri kolu aynen kalır: kendi siparişi ve kendi user_id'si.
+drop policy if exists "returns_insert_policy" on public.venthub_returns;
+create policy "returns_insert_policy" on public.venthub_returns
+  for insert to authenticated
+  with check (
+    tenant_id = public.jwt_tenant_id()
+    and exists (
+      select 1
+      from public.venthub_orders o
+      where o.id = order_id
+        and o.tenant_id = public.jwt_tenant_id()
+        and (o.user_id = (select auth.uid()) or (select public.is_admin_user()))
+    )
+    and (user_id = (select auth.uid()) or (select public.is_admin_user()))
+  );
+
 -- ─── 6) Doğrulama bloğu ───────────────────────────────────────────────────────────
 do $$
 begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'venthub_returns' and policyname = 'returns_insert_policy'
+                 and cmd = 'INSERT' and with_check like '%venthub_orders%') then
+    raise exception 'ALT-410: iade INSERT politikasi siparis kiracisini denetlemiyor';
+  end if;
   if has_column_privilege('authenticated', 'public.venthub_returns', 'iade_no', 'INSERT')
      or has_column_privilege('authenticated', 'public.venthub_returns', 'iade_no', 'UPDATE') then
     raise exception 'ALT-410: authenticated iade_no yazabiliyor';

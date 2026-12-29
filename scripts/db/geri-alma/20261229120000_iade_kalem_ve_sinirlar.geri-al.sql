@@ -22,6 +22,24 @@ alter table public.venthub_returns drop column if exists quantity;
 drop function if exists public.iade_acik_talep_tavani();
 drop function if exists public.iade_durumu_acik(text);
 
+-- Önceki INSERT politikası (20260816090000): yönetici kolu siparişin kiracısına bakmıyordu.
+drop policy if exists "returns_insert_policy" on public.venthub_returns;
+create policy "returns_insert_policy" on public.venthub_returns
+  for insert to authenticated
+  with check (
+    tenant_id = public.jwt_tenant_id()
+    and (
+      (
+        user_id = (select auth.uid())
+        and exists (
+          select 1 from public.venthub_orders o
+          where o.id = order_id and o.user_id = (select auth.uid()) and o.tenant_id = public.jwt_tenant_id()
+        )
+      )
+      or (select public.is_admin_user())
+    )
+  );
+
 -- Önceki yetki durumu (20261224180000/20261225190000 sonrası): tablo düzeyi INSERT/UPDATE (iade_no tetikle korunur), kolon düzeyi SELECT dokunulmaz.
 grant insert, update on table public.venthub_returns to authenticated;
 

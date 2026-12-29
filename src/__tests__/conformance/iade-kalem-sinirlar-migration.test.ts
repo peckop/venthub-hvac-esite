@@ -102,6 +102,19 @@ describe('INV-ALT410-IADE-KALEM-1 · migration', () => {
     expect(KOD).not.toContain('create or replace function public.iade_no_damgala')
   })
 
+  it('INSERT politikası: iki kol da siparişin AYNI kiracıda olduğunu açıkça arar (yönetici kolu dahil); geri alma eski politikayı kurar', () => {
+    const m = /create policy "returns_insert_policy" on public\.venthub_returns for insert to authenticated with check \((.*?)\);/.exec(KOD)
+    expect(m, 'politika').not.toBeNull()
+    const kosul = m?.[1] ?? ''
+    // Sipariş denetimi yönetici koluna da uygulanır: kiracı şartı VE (kendi siparişi YA DA yönetici) AYNI exists içinde.
+    expect(kosul).toMatch(/exists \( select 1 from public\.venthub_orders o where o\.id = order_id and o\.tenant_id = public\.jwt_tenant_id\(\) and \(o\.user_id = \(select auth\.uid\(\)\) or \(select public\.is_admin_user\(\)\)\) \)/)
+    expect(kosul).toContain('tenant_id = public.jwt_tenant_id()')
+    expect(kosul).toMatch(/\(user_id = \(select auth\.uid\(\)\) or \(select public\.is_admin_user\(\)\)\)/)
+    // Eski biçim (yönetici kolu orada çıplak `or is_admin_user` ile sipariş denetimini atlıyordu) geri gelmez.
+    expect(kosul).not.toMatch(/\)\) or \(select public\.is_admin_user\(\)\) \)$/)
+    expect(GERI).toContain('create policy "returns_insert_policy" on public.venthub_returns')
+  })
+
   it('geri alma tetiği, indeksi, kısıtları, kolonları ve işlevleri düşürür; tablo düzeyi yetkiyi geri verir', () => {
     for (const parca of [
       'drop trigger if exists iade_talep_sinirlari on public.venthub_returns;',
