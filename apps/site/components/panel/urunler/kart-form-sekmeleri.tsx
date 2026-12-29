@@ -99,8 +99,11 @@ const satisKutusu = { ...kutu, gap: 'var(--bosluk-14)', '--alan-sar': 'nowrap', 
 const alanKabi = (denetim: string, kap: string = denetim): CSSProperties =>
   ({ flex: 'none', width: `calc(var(--bosluk-96) + var(--bosluk-24) + ${kap})`, maxWidth: '100%', minWidth: 0, '--ayar-kontrol-max': denetim }) as CSSProperties
 const sayiKabi = alanKabi('var(--alan-sayi)')
-/** Teslim günü (URN-409): kayıt gövdesinin belge alan biçimi (`--alan-boy` 28) bu alanda uygulanmaz; prototipte girdi 44 yüksekliğinde, yazı 14 (PanelUrun.dc.html:41, `f.teslim`, urun-mantik.js:120). Yalnız bu kapta ezilir. */
-const teslimKabi = { ...sayiKabi, '--alan-boy': 'var(--hedef-min)', '--alan-yazi': 'var(--bosluk-14)' } as CSSProperties
+/**
+ * Teslim günü (URN-409): "gün" girdinin dışında solda (birim ~19 + boşluk 14), bu yüzden denetim `--alan-sayi` değil bir birim payı kadar dar (112): girdi 1366'da ~78 px (prototip 78×28).
+ * 375'te yükseklik 44 / yazı 14 (prototip 79,7×44): `panel.css` `[data-olcu="mobil"] [data-alan="teslim_gun"]` kuralı; masaüstünde belge alan biçimi (28 / 13) kalır.
+ */
+const teslimKabi = alanKabi('calc(var(--alan-sayi) - var(--bosluk-8))')
 const tutarKabi = alanKabi('var(--alan-tutar)')
 const aciklamaliKabi = alanKabi('var(--alan-sayi)', 'var(--kolon-genis)')
 /** Satış alan satırları: sarılan akış, aralık 16 × 20 (Teknik sekmesindeki alan satırıyla aynı). */

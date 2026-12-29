@@ -245,12 +245,14 @@ describe('Teslim günü (URN-409)', () => {
     const birim = document.querySelector('#pk-teslim [data-birim-yeri]')
     expect(birim?.getAttribute('data-birim-yeri')).toBe('sol')
     expect(birim?.textContent).toBe('gün')
-    // Birim girdinin dışında (aynı satır kabında, girdiden önce); alan yüksekliği 44 (--hedef-min), yazı 14: yalnız bu kapta, öteki alanlar belge biçiminde kalır.
+    // Birim girdinin dışında (aynı satır kabında, girdiden önce); masaüstünde belge biçimi (28 / 13) bozulmaz: kapta --alan-boy / --alan-yazi ezilmez.
+    // 375'te 44 / 14 kuralı panel.css'tedir ([data-olcu="mobil"] [data-alan="teslim_gun"]), kap bu yüzden data-alan="teslim_gun" taşır.
     expect(birim?.parentElement).toBe(teslim().parentElement)
     const kap = document.getElementById('pk-teslim') as HTMLElement
-    expect([kap.style.getPropertyValue('--alan-boy'), kap.style.getPropertyValue('--alan-yazi')]).toEqual(['var(--hedef-min)', 'var(--bosluk-14)'])
-    const baska = document.querySelector('[data-alan-grup="takip"] input') as HTMLElement | null
-    expect(baska?.closest('#pk-teslim')).toBeNull()
+    expect(kap.getAttribute('data-alan')).toBe('teslim_gun')
+    expect([kap.style.getPropertyValue('--alan-boy'), kap.style.getPropertyValue('--alan-yazi')]).toEqual(['', ''])
+    // Girdi iç boşluğu 14/14: sağ 64 payı yok (78 px girdide yazıya yer kalmazdı).
+    expect(teslim().style.padding).toBe('0px 14px')
   })
 
   it('değişen teslim yalnız teslim_gun olarak gider; boşaltmak null yazar', async () => {

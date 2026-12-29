@@ -568,7 +568,9 @@ describe('UK-13 Satış ve fiyat', () => {
     const sayi = 'calc(var(--bosluk-96) + var(--bosluk-24) + var(--alan-sayi))'
     for (const ad of ['En az sipariş', 'Garanti']) expect([kabi(ad).style.width, kabi(ad).style.getPropertyValue('--ayar-kontrol-max')], ad).toEqual([sayi, 'var(--alan-sayi)'])
     const teslim = document.getElementById('pk-teslim') as HTMLElement
-    expect([teslim.style.width, teslim.style.getPropertyValue('--ayar-kontrol-max')]).toEqual([sayi, 'var(--alan-sayi)'])
+    // Teslim günü: "gün" girdinin dışında solda; denetim bir birim payı (8) dar → girdi ~78 (diğer sayı alanları --alan-sayi kalır).
+    const teslimDenetim = 'calc(var(--alan-sayi) - var(--bosluk-8))'
+    expect([teslim.style.width, teslim.style.getPropertyValue('--ayar-kontrol-max')]).toEqual([`calc(var(--bosluk-96) + var(--bosluk-24) + ${teslimDenetim})`, teslimDenetim])
     expect(kabi('Fiyat').style.width).toBe('calc(var(--bosluk-96) + var(--bosluk-24) + var(--alan-tutar))')
     for (const ad of ['Stok birimi çarpanı', 'Alış birimi çarpanı', 'Kademeli iskonto', 'Bakım periyodu']) {
       expect([kabi(ad).style.width, kabi(ad).style.getPropertyValue('--ayar-kontrol-max')], ad).toEqual(['calc(var(--bosluk-96) + var(--bosluk-24) + var(--kolon-genis))', 'var(--alan-sayi)'])
