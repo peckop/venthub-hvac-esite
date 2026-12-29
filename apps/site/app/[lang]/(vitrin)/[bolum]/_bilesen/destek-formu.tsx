@@ -10,7 +10,7 @@ import { FormFrame } from '@/components/ds/form/FormFrame'
 import { TextField } from '@/components/ds/form/TextField'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { telefonGecerliMi } from '@/components/kabuk/geri-arama'
-import { DestekBaglamKutusu, type DestekBaglamMetni } from './destek-baglam'
+import { DestekBaglamKutusu, useKatalogModeli, type DestekBaglamMetni } from './destek-baglam'
 import { DestekBelgeKutusu, type DestekBelgeKutusuVerisi } from './destek-belge-kutusu'
 import { BELGE_EK_KIMLIGI, destekBaglaminiOku, destekIstegiOku, type DestekBaglami } from './destek-istek'
 import { KvkkKatmani, type KvkkKatmanVerisi } from './kvkk-katmani'
@@ -112,6 +112,8 @@ function DestekFormuGovdesi({
   baglam,
 }: DestekFormProps & { baslangicKonu: string | null; baslangicBelge: readonly string[]; baglam: DestekBaglami }) {
   const mobil = React.useContext(OlcuBaglam)
+  // `?model=` varken adı ve seri kodunu katalogdan okur (tek istek, iki kutu paylaşır); model yoksa istek yok.
+  const katalog = useKatalogModeli(baglam.model, dil === 'EN' ? 'en' : 'tr')
   const [konu, setKonu] = React.useState(baslangicKonu ?? konular[0]?.id ?? '')
   const [soru, setSoru] = React.useState('')
   const [ek, setEk] = React.useState<Record<string, string>>((): Record<string, string> => {
@@ -151,8 +153,8 @@ function DestekFormuGovdesi({
           ))}
         </div>
         {/* URN-352 A14: prototipteki yeri (konu ile soru arasında); satır yoksa kutu çizilmez. */}
-        <DestekBaglamKutusu baglam={baglam} dil={dil === 'EN' ? 'en' : 'tr'} metin={baglamMetni} />
-        {belgeKipi === undefined ? null : <DestekBelgeKutusu konu={konu} baglam={baglam} dil={dil === 'EN' ? 'en' : 'tr'} veri={belgeKipi} />}
+        <DestekBaglamKutusu baglam={baglam} dil={dil === 'EN' ? 'en' : 'tr'} metin={baglamMetni} katalog={katalog} />
+        {belgeKipi === undefined ? null : <DestekBelgeKutusu konu={konu} baglam={baglam} dil={dil === 'EN' ? 'en' : 'tr'} veri={belgeKipi} katalog={katalog} />}
         <TextField etiket={metin.soruB} hata={denendi && !soruTamam ? metin.soruHata : false} yerTutucu={secili?.soruYerTutucu} cokSatir deger={soru} onDeger={setSoru} />
         {secili && secili.ek.length > 0 ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-destek-ek)', gap: 'var(--bosluk-14)' }}>

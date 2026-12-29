@@ -580,8 +580,16 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
   it('çerez bandının ek anahtarları cerez-bandi.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
     const kaynak = readFileSync(CEREZ_BANDI_YOLU, 'utf8')
     expect(kaynak.includes('taslak-aciklama'), 'TASLAK yer tutucusu bantta kalmadı').toBe(false)
-    for (const anahtar of ['cz2.aciklama', 'cz2.g-zorunlu-ac', 'cz2.g-analitik-ac', 'cz2.g-pazarlama-ac', 'cz2.hep-acik']) {
+    for (const anahtar of ['cz2.band', 'cz2.politika', 'cz2.kapat', 'cz2.aciklama', 'cz2.g-zorunlu-ac', 'cz2.g-islevsel', 'cz2.g-islevsel-ac', 'cz2.hep-acik', 'cz2.reddet', 'cz2.kabul']) {
       expect(kaynak.includes(`m('${anahtar}')`), `cerez-bandi ${anahtar}`).toBe(true)
+      expect((sozluk('tr') as Record<string, string | undefined>)[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect((sozluk('en') as Record<string, string | undefined>)[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
+    // Analitik ve pazarlama grupları kalktı (araç gelene kadar): ne kodda ne sözlükte iz kalmaz.
+    for (const anahtar of ['cz2.g-analitik', 'cz2.g-analitik-ac', 'cz2.g-pazarlama', 'cz2.g-pazarlama-ac', 'cz2.yonet']) {
+      expect(kaynak.includes(anahtar), `cerez-bandi ${anahtar}`).toBe(false)
+      expect((sozluk('tr') as Record<string, string | undefined>)[anahtar], `tr ${anahtar}`).toBeUndefined()
+      expect((sozluk('en') as Record<string, string | undefined>)[anahtar], `en ${anahtar}`).toBeUndefined()
     }
   })
 
