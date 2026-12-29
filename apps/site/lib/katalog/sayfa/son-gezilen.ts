@@ -1,5 +1,6 @@
+import { CEREZ_DEGISTI_OLAYI, islevselDepolamasi } from '@/components/kabuk/cerez-kayit'
 import type { Dil } from '@/lib/dil'
-import { depoHucresi, tarayiciDepolamasi, type Depolama } from '@/lib/teklif/tarayici-deposu'
+import { depoHucresi, type Depolama } from '@/lib/teklif/tarayici-deposu'
 import type { UrunKartiVerisi } from './anasayfa'
 import { KART_SUTUN_KODLARI, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
 
@@ -8,6 +9,9 @@ import { KART_SUTUN_KODLARI, type KartDegeri, type SutunKodu } from './kart-ozel
  * Kayıt TARAYICIDADIR, sunucuya hiçbir şey gitmez: ana sayfa statik kalır, şerit tarayıcıda bu kayıttan çizilir. Teklif listesi deposuyla (`lib/teklif`)
  * aynı kalıp: ürün adı iki dilde ve adres iki dilde yazılır, çünkü kartı çizmek için katalog okunmaz (statik sayfada rastgele SKU'nun kartı yoktur);
  * dil değişince kart eski dilde kalmaz.
+ *
+ * Kayıt İŞLEVSEL çerez grubundandır (ALT-488): yalnız İşlevsel açıkken yazılır ve okunur, kapatılınca silinir. Varsayılan depo `islevselDepolamasi`
+ * (tek geçit, `components/kabuk/cerez-kayit.ts`); bu dosyada izin koşulu yoktur.
  *
  * Yazan taraf ürün (model) sayfasıdır: `urunKartindanSonGezilen` + `SON_GEZILENLER.ekle`. Bu dosya yalnız depo sözleşmesidir.
  * Sıra: en yeni başta (`son[0]` = son bakılan; prototip `sonG` onun grubunu şeridin başına alır), en çok `SON_GEZ_EN_COK`.
@@ -140,12 +144,20 @@ export function sonGezilenKarti(kayit: SonGezilenUrun, dil: Dil): UrunKartiVeris
   return href === undefined ? { urun } : { urun, href }
 }
 
-export function sonGezilenDeposu(depolama: () => Depolama | null = tarayiciDepolamasi) {
+export function sonGezilenDeposu(depolama: () => Depolama | null = islevselDepolamasi) {
   const hucre = depoHucresi(SON_GEZ_ANAHTARI, depolama)
   return {
     /** `useSyncExternalStore` anlığı: ham metin (kararlı ilkel); çözmek `sonGezilenleriCoz` işidir. */
     oku: hucre.oku,
-    abone: hucre.abone,
+    /** Tercih değişince de uyandırır: İşlevsel kapatılınca kayıt silinir, açık görünümler boşalmalı. */
+    abone: (dinleyen: () => void): (() => void) => {
+      const kapat = hucre.abone(dinleyen)
+      if (typeof window !== 'undefined') window.addEventListener(CEREZ_DEGISTI_OLAYI, dinleyen)
+      return () => {
+        kapat()
+        if (typeof window !== 'undefined') window.removeEventListener(CEREZ_DEGISTI_OLAYI, dinleyen)
+      }
+    },
     al: (): SonGezilenUrun[] => sonGezilenleriCoz(hucre.oku()),
     /** Ürüne bakıldı: kayıt başa alınır (varsa eski yeri silinir), en çok `SON_GEZ_EN_COK` kalır. */
     ekle(urun: SonGezilenUrun): void {

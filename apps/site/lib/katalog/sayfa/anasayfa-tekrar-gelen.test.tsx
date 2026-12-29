@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MahalSecici, type MahalSeciciProps } from '@/app/[lang]/(vitrin)/_bilesen/mahal-secici'
+import { secimYaz } from '@/components/kabuk/cerez-kayit'
 import { urunKartiMetniDilden } from './anasayfa-metin'
 import type { UrunKartiVerisi } from './anasayfa'
 import type { UrunSeridiVerisi } from './anasayfa-yukle'
@@ -65,6 +66,7 @@ const serilerinSirasi = () => [...document.querySelectorAll('[data-serit]')].map
 
 beforeEach(() => {
   window.localStorage.clear()
+  secimYaz({ islevsel: true }) // ALT-488: "Son baktıklarınız" İşlevsel çerez grubundandır; bu dosya İşlevsel açıkken koşar
   window.history.replaceState(null, '', '/tr')
 })
 afterEach(() => {

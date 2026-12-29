@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { secimYaz } from '../../kabuk/cerez-kayit'
 import { AyarKalipCtx } from '../shell/ayarKalip'
 import {
   Badge,
@@ -313,6 +314,7 @@ describe('SwipeRow', () => {
   })
 
   it('sola eşiğin ötesine çekip bırakınca sağdaki eylem çalışır, eşiğin altında çalışmaz', () => {
+    secimYaz({ islevsel: true }) // ALT-488: ipucu kaydı İşlevsel çerez grubundandır; izin yoksa okunmaz
     window.localStorage.setItem('vh-ipucu-kaydir', '1') // ilk-satır ipucu animasyonunu atla
     const kaldir = vi.fn()
     const { container } = render(<SwipeRow sag={{ ad: 'Kaldır', onClick: kaldir, ton: 'sil' }}>Satır</SwipeRow>)

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import Sayfa from '@/app/[lang]/(vitrin)/[bolum]/page'
@@ -28,8 +28,21 @@ const satirlar = () => [...document.querySelectorAll('[data-destek="baglam-satir
 // `heading-order` kapalı: sağdaki "Acil mi?" kartı prototipte h2 olmadan h3'tür (SectionHeading seviye 3, URN-241); bu değişiklikten bağımsız, öteki kurallar açık.
 const AXE_AYARI = { rules: { 'heading-order': { enabled: false } } }
 const SKU = 'TST-FAN-100'
-const sonGez = (adTr: string | null, adEn: string | null) =>
-  localStorage.setItem('vh-son-gez', JSON.stringify([{ sku: SKU, adlar: { tr: adTr, en: adEn }, adresler: { tr: '/tr/x', en: '/en/x' } }]))
+/**
+ * Katalog ucu (`/api/arama/oneri`) sahte (ALT-488): `?model=` kodunun adı ve seri kodu İşlevsel izne bağlı olan "son baktıklarınız"dan DEĞİL katalogdan gelir.
+ * Bu testlerde İşlevsel izin KAPALIDIR (öntanım); ad yine görünmelidir. `ad === null`: o dilde satır yok.
+ */
+const katalogUc = (adTr: string | null, adEn: string | null) => {
+  const ag = vi.fn(async (adres: string) => {
+    const dil = new URL(adres, 'http://x').searchParams.get('lang')
+    const ad = dil === 'en' ? adEn : adTr
+    const modeller = ad === null ? [] : [{ ad, kod: SKU, seriAd: 'Seri', adres: null, seriKodu: 'tst-seri' }]
+    return { ok: true, json: async () => ({ durum: 'ok', modeller }) }
+  })
+  vi.stubGlobal('fetch', ag)
+  return ag
+}
+const satirBekle = (beklenen: string[]) => waitFor(() => expect(satirlar()).toEqual(beklenen))
 const liste = (...skular: string[]) => localStorage.setItem('vh-liste', JSON.stringify(skular.map((sku) => ({ sku, adet: 1, ad_tr: null, ad_en: null }))))
 
 async function ciz(dil: 'tr' | 'en', mobil: boolean) {
@@ -43,7 +56,10 @@ beforeEach(() => {
   sahte.sorgu.deger = ''
   localStorage.clear()
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 const OLCULER = [
   ['masaüstü (1366)', false],
@@ -67,11 +83,11 @@ describe.each(OLCULER)('destek giriş cümlesi ve bağlam kutusu: %s', (_ad, mob
 
   it('TR dolu: sipariş, model (ad · kod) ve teklif listesi, prototipteki sırayla; kutu konu ile soru arasında', async () => {
     sahte.sorgu.deger = `siparis=SP-2041&model=${SKU}`
-    sonGez('Test Kanal Fanı', 'Test Duct Fan')
+    katalogUc('Test Kanal Fanı', 'Test Duct Fan')
     liste(SKU, 'TST-FAN-200', 'TST-FAN-300')
     await ciz('tr', mobil)
     expect(await screen.findByText('SORUYA EKLENECEK')).toBeTruthy()
-    expect(satirlar()).toEqual(['Sipariş: SP-2041', `Model: Test Kanal Fanı · ${SKU}`, 'Teklif listesi: 3 kalem'])
+    await satirBekle(['Sipariş: SP-2041', `Model: Test Kanal Fanı · ${SKU}`, 'Teklif listesi: 3 kalem'])
     const k = kutu()
     expect(k?.getAttribute('role')).toBe('group')
     expect(k?.getAttribute('aria-labelledby')).toBe(k?.querySelector('span')?.id)
@@ -83,11 +99,11 @@ describe.each(OLCULER)('destek giriş cümlesi ve bağlam kutusu: %s', (_ad, mob
 
   it('EN dolu: İngilizce etiketler ve İngilizce model adı', async () => {
     sahte.sorgu.deger = `siparis=SP-2041&model=${SKU}`
-    sonGez('Test Kanal Fanı', 'Test Duct Fan')
+    katalogUc('Test Kanal Fanı', 'Test Duct Fan')
     liste(SKU)
     await ciz('en', mobil)
     expect(await screen.findByText('WILL BE ADDED TO THE QUESTION')).toBeTruthy()
-    expect(satirlar()).toEqual(['Order: SP-2041', `Model: Test Duct Fan · ${SKU}`, 'Quote list: 1 items'])
+    await satirBekle(['Order: SP-2041', `Model: Test Duct Fan · ${SKU}`, 'Quote list: 1 items'])
   })
 
   it('yalnız teklif listesi doluysa tek satır; yalnız sipariş doluysa tek satır', async () => {
@@ -105,10 +121,52 @@ describe.each(OLCULER)('destek giriş cümlesi ve bağlam kutusu: %s', (_ad, mob
 
   it('model adı o dilde yoksa başka dilin adı ÖDÜNÇ ALINMAZ: yalnız kod yazılır', async () => {
     sahte.sorgu.deger = `model=${SKU}`
-    sonGez('Test Kanal Fanı', null)
+    katalogUc('Test Kanal Fanı', null)
     await ciz('en', mobil)
     expect(await screen.findByText('WILL BE ADDED TO THE QUESTION')).toBeTruthy()
-    expect(satirlar()).toEqual([`Model: ${SKU}`])
+    await satirBekle([`Model: ${SKU}`])
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1)
+  })
+
+  it('İşlevsel KAPALIYKEN ad görünür: katalog ucu kodla ve sayfa diliyle bir kez sorulur; "son baktıklarınız" kaydı (izinsiz) okunmaz', async () => {
+    sahte.sorgu.deger = `model=${SKU}`
+    // İzinsiz yazılmış kayıt: okunsaydı adı bu olurdu; okunmaz.
+    localStorage.setItem('vh-son-gez', JSON.stringify([{ sku: SKU, adlar: { tr: 'Kayıttan Ad', en: null }, adresler: { tr: '/tr/x', en: null } }]))
+    const ag = katalogUc('Katalogdan Ad', null)
+    await ciz('tr', mobil)
+    await satirBekle([`Model: Katalogdan Ad · ${SKU}`])
+    expect(ag).toHaveBeenCalledTimes(1)
+    const [adres] = ag.mock.calls[0] as [string]
+    const url = new URL(adres, 'http://x')
+    expect(url.pathname).toBe('/api/arama/oneri')
+    expect(url.searchParams.get('q')).toBe(SKU)
+    expect(url.searchParams.get('lang')).toBe('tr')
+  })
+
+  it('model parametresi yokken katalog isteği atılmaz', async () => {
+    sahte.sorgu.deger = 'siparis=SP-9'
+    const ag = katalogUc('Ad', 'Name')
+    await ciz('tr', mobil)
+    await satirBekle(['Sipariş: SP-9'])
+    expect(ag).not.toHaveBeenCalled()
+  })
+
+  it('uç hata verince, ağ yokken ya da satır eşleşmeyince yalnız kod yazılır (ad uydurulmaz)', async () => {
+    sahte.sorgu.deger = `model=${SKU}`
+    const durumlar: (() => void)[] = [
+      () => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({ durum: 'hata' }) }))),
+      () => vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new Error('ag yok')))),
+      () => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ durum: 'ok', modeller: [{ ad: 'Başka', kod: 'BASKA-1', seriAd: 'S', adres: null, seriKodu: 'x' }] }) }))),
+      () => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ durum: 'ok', modeller: [{ ad: 'Eksik', kod: SKU }] }) }))),
+    ]
+    for (const kur of durumlar) {
+      kur()
+      await ciz('tr', mobil)
+      await satirBekle([`Model: ${SKU}`])
+      await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled())
+      expect(satirlar()).toEqual([`Model: ${SKU}`])
+      cleanup()
+    }
   })
 
   it('geçersiz adres değeri (uzun, işaretli) atılır; kutu çizilmez', async () => {
@@ -132,7 +190,7 @@ describe.each(OLCULER)('destek giriş cümlesi ve bağlam kutusu: %s', (_ad, mob
 
   it('axe: dolu kutu (TR ve EN) 0 ihlal', async () => {
     sahte.sorgu.deger = `siparis=SP-2041&model=${SKU}`
-    sonGez('Test Kanal Fanı', 'Test Duct Fan')
+    katalogUc('Test Kanal Fanı', 'Test Duct Fan')
     liste(SKU)
     for (const dil of ['tr', 'en'] as const) {
       const { container } = await ciz(dil, mobil)
