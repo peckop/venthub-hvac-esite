@@ -12,7 +12,17 @@ const guncel = { tur: 'guncel', satirNo: 3, kod: 'FAN-2', ad: null, sitede: true
 
 describe('yazimGirdisiniDogrula: geçerli parça', () => {
   it('geçerli parça aynen döner, geçersiz satır yok', () => {
-    expect(yazimGirdisiniDogrula([yeni, guncel])).toEqual({ satirlar: [yeni, guncel], gecersiz: [] })
+    // Teslim alanı eksikse `null` (değişmez) olarak tamamlanır: teslim kolonu olmayan eski istemci parçası da geçerlidir.
+    expect(yazimGirdisiniDogrula([yeni, guncel])).toEqual({ satirlar: [{ ...yeni, teslim: null }, { ...guncel, teslim: null }], gecersiz: [] })
+  })
+
+  it('teslim günü (URN-409): 0, 365 ve null geçerli; -1, 366, ondalık, metin yalnız o satırı "dogrulama" yapar', () => {
+    for (const iyi of [0, 365, 14, null]) expect(yazimGirdisiniDogrula([{ ...yeni, teslim: iyi }, { ...guncel, teslim: iyi }])?.gecersiz, String(iyi)).toEqual([])
+    for (const kotu of [-1, 366, 2.5, '7', {}, true]) {
+      const r = yazimGirdisiniDogrula([{ ...yeni, teslim: kotu }, { ...guncel, teslim: 7 }])
+      expect(r?.gecersiz.map((g) => g.hata), String(kotu)).toEqual(['dogrulama'])
+      expect(r?.satirlar, String(kotu)).toHaveLength(1)
+    }
   })
 
   it('yeni seri satırı (seriId null) geçerlidir; yazma çekirdeği onu "yeni-seri" diye raporlar', () => {

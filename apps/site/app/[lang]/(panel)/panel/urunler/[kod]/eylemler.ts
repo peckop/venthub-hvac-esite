@@ -1,8 +1,10 @@
 'use server'
 
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
+import { seriyiEkle } from '@/lib/panel/urunler/seri-yazma'
 import { urunuEkle, urunuGuncelle } from '@/lib/panel/urunler/yazma'
 import type { YazmaSonucu } from '@/lib/panel/urunler/yazma-tipleri'
+import type { SeriYazmaSonucu } from '@/lib/panel/urunler/yeni-seri-tipleri'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 
@@ -28,4 +30,14 @@ export async function ekleUrun(satir: unknown): Promise<YazmaSonucu> {
   await panelKapisi()
   const supabase = await supabaseSunucuIstemcisi()
   return urunuEkle(supabase, await kiraciKimligiOku(supabase), satir)
+}
+
+/**
+ * "+ Yeni seri" (URN-409): `katalog_seri_ekle` ile taslak seri açar; aynı marka ve ad varsa mevcut seri döner (`islem: 'var'`). Girdi yalnız
+ * ad, tür ve marka; kiracı imzada yoktur, oturumdan okunur.
+ */
+export async function seriEkle(girdi: unknown): Promise<SeriYazmaSonucu> {
+  await panelKapisi()
+  const supabase = await supabaseSunucuIstemcisi()
+  return seriyiEkle(supabase, await kiraciKimligiOku(supabase), girdi)
 }

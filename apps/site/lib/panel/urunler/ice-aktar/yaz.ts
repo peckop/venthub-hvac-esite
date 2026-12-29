@@ -32,8 +32,8 @@ export interface YazimSecenekleri {
 
 /** Önizleme sonucunu satır numarası sırasıyla yazılacak satırlara çevirir (yeni seri satırı `seriId: null` ile gider: yazılamaz, sebep raporlanır). */
 export function yazimSatirlari(o: Pick<OnizlemeSonucu, 'yeni' | 'guncel'>): YazimSatiri[] {
-  const yeni = o.yeni.map((y): YazimSatiri => ({ tur: 'yeni', satirNo: y.satirNo, kod: y.kod, ad: y.ad, seriId: y.seriId, teknik: y.teknik, sitede: y.sitede }))
-  const guncel = o.guncel.map((g): YazimSatiri => ({ tur: 'guncel', satirNo: g.satirNo, kod: g.kod, ad: g.ad, sitede: g.sitede, teknik: g.teknik, beklenen: g.beklenen }))
+  const yeni = o.yeni.map((y): YazimSatiri => ({ tur: 'yeni', satirNo: y.satirNo, kod: y.kod, ad: y.ad, seriId: y.seriId, teknik: y.teknik, sitede: y.sitede, teslim: y.satis.teslim ?? null }))
+  const guncel = o.guncel.map((g): YazimSatiri => ({ tur: 'guncel', satirNo: g.satirNo, kod: g.kod, ad: g.ad, sitede: g.sitede, teknik: g.teknik, teslim: g.satis.teslim ?? null, beklenen: g.beklenen }))
   return [...yeni, ...guncel].sort((a, b) => a.satirNo - b.satirNo)
 }
 
@@ -85,6 +85,8 @@ function guncelAlanlari(s: Extract<YazimSatiri, { tur: 'guncel' }>, kart: UrunKa
     if (kart.durum === 'arsiv') arsivDurumuIstendi = true
     else if (kart.durum !== durum) alanlar.durum = durum
   }
+  // Teslim günü UnoPIM'de de yazılır (URN-409); `null` = sütun boş ya da okunamadı (değişmez), değişmemişse gönderilmez.
+  if (s.teslim !== null && s.teslim !== kart.teslimGun) alanlar.teslim_gun = s.teslim
   if (kart.kaynak !== 'panel') return { alanlar, atlananTeknik: 0, arsivDurumuIstendi }
   if (s.ad !== null && s.ad !== kart.adTr) alanlar.ad_tr = s.ad
 
@@ -115,7 +117,7 @@ async function tekSatirYaz(supabase: SupabaseClient<Database>, kiraciId: string,
   if (s.tur === 'yeni') {
     // Seri açan işlev yok: yeni seri gerektiren satır yazılamaz (sebep görünür; satır dosyada kalır, serinin önce açılması gerekir).
     if (s.seriId === null) return { ok: false, hata: 'yeni-seri' }
-    const sonuc = await urunuEkle(supabase, kiraciId, { sku: s.kod, aile_id: s.seriId, ad_tr: s.ad })
+    const sonuc = await urunuEkle(supabase, kiraciId, { sku: s.kod, aile_id: s.seriId, ad_tr: s.ad, ...(s.teslim === null ? {} : { teslim_gun: s.teslim }) })
     if (!sonuc.ok) return { ok: false, hata: hataEsle(sonuc.hata) }
     // Ekleme RPC'si teknik taşımaz ve satır her zaman taslak girer: dosyadaki teknik değerler ve "sitede evet" isteği SESSİZ düşmez, sayılır.
     return { ok: true, islem: 'ekle', atlananTeknik: Object.keys(s.teknik).length, yayinaAlinmayan: s.sitede === true ? 1 : 0, arsivDurumuKorunan: 0 }

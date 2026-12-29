@@ -33,7 +33,7 @@ const jsonCevir = (x: Record<string, unknown>): Json => JSON.parse(JSON.stringif
 const hata = (h: YazmaHatasi): YazmaSonucu => ({ ok: false, hata: h })
 
 /** RPC hata koduna göre `YazmaHatasi` (HL-7..HL-10). `mesaj` yalnız burada iç ayrım için okunur, dışarı çıkmaz. */
-export function rpcHatasiniEsle(kod: string | undefined, mesaj: string | undefined, ipucu: { adEnBos: boolean; teknikGonderildi: boolean; yayinda: boolean }, rpcAdi?: string): YazmaHatasi {
+export function rpcHatasiniEsle(kod: string | undefined, mesaj: string | undefined, ipucu: { adEnBos: boolean; teknikGonderildi: boolean; yayinda: boolean; aileDegisti?: boolean }, rpcAdi?: string): YazmaHatasi {
   switch (kod ?? '') {
     // postgrest-js ağ kopmasında FIRLATMAZ: { error: { code: '' }, status: 0 } döner. Boş kod, zaman aşımı (57014) ve kilit zaman aşımı (55P03) geçici hatadır (HL-10).
     case '':
@@ -47,12 +47,17 @@ export function rpcHatasiniEsle(kod: string | undefined, mesaj: string | undefin
       return mesaj?.startsWith('katalog_urun_ekle: sku zaten var') === true ? { kod: 'dogrulama', alanlar: { sku: 'var' } } : { kod: 'kayit-yapilamadi' }
     case '23514':
       if (ipucu.adEnBos) return { kod: 'dogrulama', alanlar: { ad_en: 'zorunlu' } }
+      // URN-430: seri değişirken doğrulama reddi (`katalog_yukle` 23514): başka kiracının ya da olmayan seri "ebeveyn yok" kuralına takılır; yanlış alan yerine Seri alanı işaretlenir.
+      if (ipucu.aileDegisti === true) return { kod: 'dogrulama', alanlar: { aile_id: 'gecersiz' } }
       // Yayına geçişte hata teknik alandan gelmiş olamaz ya da bilinemez: yanlış alan gösterilmez, genel hata.
       if (ipucu.yayinda) return { kod: 'dogrulama', alanlar: {} }
       if (ipucu.teknikGonderildi) return { kod: 'dogrulama', alanlar: { teknik: 'gecersiz' } }
       return { kod: 'dogrulama', alanlar: {} }
     case '22023':
       return { kod: 'kayit-yapilamadi' }
+    // Dış anahtar ihlali: `katalog_model_aile_fk (tenant_id, aile_id)`; başka kiracının (ya da olmayan) serisi. Yalnız model yazmalarında `aile_id` gönderilir (URN-430).
+    case '23503':
+      return { kod: 'dogrulama', alanlar: { aile_id: 'gecersiz' } }
     case 'VH409':
       return { kod: 'eski' }
     case 'P0002':
@@ -113,9 +118,14 @@ export async function urunuGuncelle(
   if (okuma.durum === 'olculemedi') return hata({ kod: 'ag' })
   const kart = okuma.kart
 
+  // URN-430: seri (aile_id) yalnız elle eklenen üründe değişir. UnoPIM kaynaklı ürüne gönderilen aile_id, RPC'nin 42501'iyle AYNI sonucu verir (yetkisiz); RPC'ye ulaşmaz.
+  if (kart.kaynak !== 'panel' && nesneMi(hamAlanlar) && 'aile_id' in hamAlanlar) return hata({ kod: 'yetkisiz' })
+
   const dogru = guncelleGirdisiniDogrula(kart.kaynak, hamAlanlar, new Set(kart.teknik.map((t) => t.anahtar)))
   if (!dogru.ok) return { ok: false, hata: dogru.hata }
   const alanlar: Record<string, unknown> = { ...dogru.alanlar }
+  // Seri değişmediyse (istemci aynı kimliği gönderdiyse) gereksiz yazma olmaz: alan düşer.
+  if (alanlar.aile_id === kart.aileId) delete alanlar.aile_id
   // Tanınmayan biçimdeki maddeler (nesne vb.) ASLA üzerine yazılmaz: bütün değişen alan olduğundan istemci bunu göndermemeli, gelirse kod hatası.
   if (kart.maddeler.bicim === 'taninmayan' && 'ekstra' in alanlar) return hata({ kod: 'kayit-yapilamadi' })
   if (Object.keys(alanlar).length === 0) return { ok: true, islem: 'degismez', sku: kart.sku, guncelleme: beklenen }
@@ -140,7 +150,7 @@ export async function urunuGuncelle(
     return hata({ kod: 'ag' })
   }
   if (yanit.error !== null) {
-    return hata(rpcHatasiniEsle(yanit.error.code, yanit.error.message, { adEnBos: yayinaGidiyor && adEnEtkin(alanlar, kart).trim() === '', teknikGonderildi: 'teknik' in alanlar, yayinda: yayinaGidiyor }, 'katalog_urun_guncelle'))
+    return hata(rpcHatasiniEsle(yanit.error.code, yanit.error.message, { adEnBos: yayinaGidiyor && adEnEtkin(alanlar, kart).trim() === '', teknikGonderildi: 'teknik' in alanlar, yayinda: yayinaGidiyor, aileDegisti: 'aile_id' in alanlar }, 'katalog_urun_guncelle'))
   }
   const cikti = rpcCiktisi(yanit.data)
   return cikti === null ? hata({ kod: 'ag' }) : { ok: true, islem: cikti.islem, sku: cikti.sku, guncelleme: cikti.guncelleme }

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { DAMGA_EN_UZUN, ISO_DAMGA } from '../yazma'
+import { teslimGunuMu } from '../teslim-gun'
 import { SINIRLAR } from '../yazma-tipleri'
 import { YAZIM_PARCA_UST, type DogrulananParca, type YazimHataKaydi, type YazimSatiri } from './yaz-tipleri'
 
@@ -25,8 +26,11 @@ const sitede = z.union([z.null(), z.boolean()])
 /** Önizlemenin okuduğu `updated_at` ham metni: `urunuGuncelle`'nin kabul ettiği damga kalıbıyla (`ISO_DAMGA`) aynı. */
 const damga = z.string().max(DAMGA_EN_UZUN).regex(ISO_DAMGA)
 
-const yeni = z.strictObject({ tur: z.literal('yeni'), satirNo, kod, ad, seriId: z.union([z.null(), kimlik]), teknik, sitede })
-const guncel = z.strictObject({ tur: z.literal('guncel'), satirNo, kod, ad: z.union([z.null(), ad]), sitede, teknik, beklenen: z.union([z.null(), damga]) })
+/** Eksikse `null` (değişmez): teslim kolonu olmayan eski istemci parçası da geçerlidir; değer varsa 0-365 tam sayı olmalı. */
+const teslim = z.union([z.null(), z.number().refine(teslimGunuMu)]).default(null)
+
+const yeni = z.strictObject({ tur: z.literal('yeni'), satirNo, kod, ad, seriId: z.union([z.null(), kimlik]), teknik, sitede, teslim })
+const guncel = z.strictObject({ tur: z.literal('guncel'), satirNo, kod, ad: z.union([z.null(), ad]), sitede, teknik, teslim, beklenen: z.union([z.null(), damga]) })
 const satir = z.discriminatedUnion('tur', [yeni, guncel])
 
 /** Hata kaydında görünecek kod: ham girdi kırpılır, NUL ayıklanır, `SINIRLAR.sku` ile kesilir (uzun hücre hata listesini şişirmez). */
