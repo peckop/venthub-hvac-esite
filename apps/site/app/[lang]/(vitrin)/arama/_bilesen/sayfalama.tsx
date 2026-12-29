@@ -41,6 +41,8 @@ export function sayfaNumaralari(sayfa: number, sayi: number): (number | null)[] 
  * sayfa numaraları 600 kalır. Sitede oklar numaralarla aynı 16/600 çiziliyordu.
  */
 const OK_YAZISI: CSSProperties = { fontSize: 'var(--size-h3)', fontWeight: 400 }
+/** URN-429: etkin ok yazısı prototip `ok(pasif=false)` gibi `--primary-navy` (numaralar `--text-strong` kalır); pasif ok `--text-muted` (DUGME_PASIF). */
+const OK_ETKIN: CSSProperties = { color: 'hsl(var(--primary-navy))' }
 
 function OkBagi({ etiket, yazi, href }: { etiket: string; yazi: string; href: string | undefined }) {
   if (href === undefined) {
@@ -51,7 +53,7 @@ function OkBagi({ etiket, yazi, href }: { etiket: string; yazi: string; href: st
     )
   }
   return (
-    <a href={href} aria-label={etiket} className="inline-flex no-underline" style={{ ...DUGME, ...OK_YAZISI }}>
+    <a href={href} aria-label={etiket} className="inline-flex no-underline" style={{ ...DUGME, ...OK_YAZISI, ...OK_ETKIN }}>
       {yazi}
     </a>
   )
@@ -76,7 +78,7 @@ export function Sayfalama({
     /* URN-410: telefonda DS Pagination `kisa` biçimi: düğmeler arası boşluk 8 ve "Sayfa n / N" kutusu en az 120 px (prototip Pagination.tsx kisa); masaüstünde boşluk 6. */
     <nav aria-label={metin.sayfalar} data-arama-sayfalama="" className="gap-bosluk-8 md:gap-bosluk-6" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
       <OkBagi etiket={metin.onceki} yazi="‹" href={sayfa > 1 ? adres(sayfa - 1) : undefined} />
-      <span className="md:hidden" style={{ minWidth: '120px', textAlign: 'center', fontSize: 'var(--size-body-small)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+      <span className="md:hidden" style={{ minWidth: '120px', textAlign: 'center', fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--text-strong))', fontVariantNumeric: 'tabular-nums' }}>
         {telefon}
       </span>
       {sayfaNumaralari(sayfa, sayfaSayisi).map((k, i) =>
