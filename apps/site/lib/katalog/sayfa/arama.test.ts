@@ -374,7 +374,8 @@ describe('doğrudan git', () => {
     })
     const tur = await aramaYap({ q: 'duct fans', sayfa: 1, dil: 'en' }, y)
     // Kısa ad yok, uzun ad "Vortice …" ile başlıyor: marka ayrı alanda, satırdan atılır; kategori `duct-fans` → "In-Duct Fan".
-    expect(tur.modeller.map((m) => m.seriAd)).toEqual(['Vort QBK HE Comfort · In-Duct Fan'])
+    // URN-189 (TSR-308, prototip katalog.js:423 `seri: s.ad`): model satırının seri sütunu yalnız kısa ad; "· tür" eki satırdan kalktı (seri KARTI değişmedi).
+    expect(tur.modeller.map((m) => m.seriAd)).toEqual(['Vort QBK HE Comfort'])
     const isabet = await aramaYap({ q: 'VRT-45780', sayfa: 1, dil: 'en' }, y)
     // İsabet satırı prototipte "kod · seri" ve seri markalı (konumAd, katalog.js:130; OPS 26 Aralık): tür bloğundaki "kısa ad · tür" yazımından ayrılır.
     expect(isabet.modeller.map((m) => m.seriAd)).toEqual(['Vortice Vort QBK HE Comfort'])

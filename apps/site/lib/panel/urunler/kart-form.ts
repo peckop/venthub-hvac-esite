@@ -112,7 +112,9 @@ function norm(v: FormDegeri, anahtarlar: readonly string[]): string {
 }
 
 export function degistiMi(taban: FormDegeri, deger: FormDegeri): boolean {
-  return norm(taban, Object.keys(taban.teknik)) !== norm(deger, Object.keys(taban.teknik))
+  // Tabanda olmayan (türün boş alanlarına yazılan) anahtarlar da değişiklik sayılır (URN-425).
+  const anahtarlar = [...new Set([...Object.keys(taban.teknik), ...Object.keys(deger.teknik)])]
+  return norm(taban, anahtarlar) !== norm(deger, anahtarlar)
 }
 
 export interface KaydetHesabi {
@@ -125,7 +127,10 @@ const bos = (s: string): boolean => s.trim() === ''
 /**
  * Kayıtlı ürün için gönderilecek alanlar. Kaynak kuralı BURADA da uygulanır (kart kaynağı sunucuda okunan değerdir; sunucu yine doğrular).
  */
-export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: FormDegeri): KaydetHesabi {
+/** Türün boş alanlarından yazılabilir olanlar (`teknik-tur.ts` `yeniTeknikAlanlari`): anahtar → tip ve birim. */
+export type YeniTeknikAlanlari = Readonly<Record<string, { tur: 'sayi' | 'sayi-birim' | 'metin'; birim: string | null }>>
+
+export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: FormDegeri, yeniAlanlar: YeniTeknikAlanlari = {}): KaydetHesabi {
   const kaynak: UrunKaynagi = kart.kaynak
   const alanlar: Record<string, unknown> = {}
   const hatalar: Hatalar = {}
@@ -176,6 +181,22 @@ export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: Form
       const n = sayiOku(yeni)
       if (n === null) hatalar[alan] = 'gecersiz'
       else teknik[t.anahtar] = t.tur === 'sayi-birim' && t.birim !== null ? [n, t.birim] : n
+    }
+  }
+  // Türün boş alanı: yalnız DOLDURULDUYSA yazılır (boş girdi hiçbir şey göndermez); karta ait olmayan anahtara dokunulmaz.
+  const mevcut = new Set(kart.teknik.map((s) => s.anahtar))
+  for (const [anahtar, t] of Object.entries(yeniAlanlar)) {
+    if (mevcut.has(anahtar)) continue
+    const yeni = (deger.teknik[anahtar] ?? '').trim()
+    if (yeni === '') continue
+    const alan = `teknik.${anahtar}`
+    if (t.tur === 'metin') {
+      if (yeni.length > SINIRLAR.teknikMetin) hatalar[alan] = 'gecersiz'
+      else teknik[anahtar] = yeni
+    } else {
+      const n = sayiOku(yeni)
+      if (n === null) hatalar[alan] = 'gecersiz'
+      else teknik[anahtar] = t.tur === 'sayi-birim' && t.birim !== null ? [n, t.birim] : n
     }
   }
   if (Object.keys(teknik).length > 0) alanlar.teknik = teknik

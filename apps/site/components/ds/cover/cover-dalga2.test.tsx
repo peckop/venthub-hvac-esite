@@ -86,6 +86,16 @@ describe('PageCover', () => {
     fireEvent.click(screen.getByRole('button', { name: '2. fotoğraf' }))
     expect(onSec).toHaveBeenCalledWith(1)
   })
+  it('çok küçük resimde şerit kendi sütununda satıra kırılır, 72 px düğme ölçüsü korunur (768-1024 taşması, TSR-308)', () => {
+    const gorseller = ['/a.png', '/b.png', '/c.png', '/d.png', '/e.png', '/f.png']
+    render(<PageCover baslik="X" foto={{ src: '/a.png' }} kucukler={{ gorseller, secili: 0 }} metin={METIN} />)
+    const dugmeler = gorseller.map((_, i) => screen.getByRole('button', { name: `${i + 1}. fotoğraf` }))
+    const serit = dugmeler[0]!.parentElement!
+    expect(serit.style.flexWrap).toBe('wrap')
+    expect(serit.style.maxWidth).toBe('100%')
+    expect(serit.style.minWidth).toBe('0px')
+    for (const d of dugmeler) expect(d.style.width).toBe('var(--gorsel-72)')
+  })
   it('sunucu çıktısı başlığı taşır ve hydrate hatasız', async () => {
     const oge = <PageCover baslik="Fanlar" altSatir="12 seri" akis={500} foto={{ src: '/a.png', alt: 'Fan' }} metin={METIN} />
     expect(renderToString(oge)).toContain('Fanlar')

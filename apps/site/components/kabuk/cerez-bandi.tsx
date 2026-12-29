@@ -48,6 +48,18 @@ const BAGLANTI_GORUNUMU = { color: 'hsl(var(--text-strong))', textDecoration: 'u
 /** Prototip kartı: içerik 560 px + iki yanda 16 px dolgu + kenar. */
 /* Köşe her genişlikte 16 px (prototip); `rounded-kart` telefonda 14 px'e iner. */
 const KART_ENI = { maxWidth: '594px', borderRadius: 'var(--bosluk-16)' } as const
+/** Tercihler penceresi grup satırı (prototip katalog.js çerez penceresi): üstte ince çizgi, 12 px dolgu. */
+const GRUP_SATIRI = { borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', padding: 'var(--bosluk-12) 0' } as const
+
+/** Grup adı (yarı kalın) altında kısa açıklama; zorunlu grupta ad yanında "· her zaman açık". */
+function GrupMetni({ ad, ek, aciklama }: { ad: string; ek?: string; aciklama: string }) {
+  return (
+    <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', minWidth: 0 }}>
+      <span style={{ fontWeight: 600, fontSize: 'var(--size-body)', lineHeight: 1.3, color: 'hsl(var(--text-strong))' }}>{ek ? `${ad} · ${ek}` : ad}</span>
+      <span style={{ fontWeight: 400, fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{aciklama}</span>
+    </span>
+  )
+}
 
 /**
  * Çerez bandı + "Tercihler" penceresi. Zorunlu grup kapatılamaz; Analitik ve Pazarlama varsayılan KAPALIdır. "Reddet" ve
@@ -135,20 +147,23 @@ export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
         metin={metin}
         eylemler={{ ana: { ad: m('t.secimi-kaydet'), tur: 'cerceveli', onClick: () => taslak && sec(taslak) } }}
       >
-        <CheckboxField secili disabled>
-          <b>{m('t.zorunlu')}</b> · {m('cerez.taslak-aciklama')}
+        <p className="text-body-small text-text-body" style={{ margin: 0, paddingBottom: 'var(--bosluk-12)' }}>{m('cz2.aciklama')}</p>
+        <CheckboxField secili disabled style={GRUP_SATIRI}>
+          <GrupMetni ad={m('t.zorunlu')} ek={m('cz2.hep-acik')} aciklama={m('cz2.g-zorunlu-ac')} />
         </CheckboxField>
         <CheckboxField
           secili={taslak?.analitik ?? false}
           onDegis={(analitik) => setTaslak((t) => (t ? { ...t, analitik } : t))}
+          style={GRUP_SATIRI}
         >
-          <b>{m('cz2.g-analitik')}</b> · {m('cerez.taslak-aciklama')}
+          <GrupMetni ad={m('cz2.g-analitik')} aciklama={m('cz2.g-analitik-ac')} />
         </CheckboxField>
         <CheckboxField
           secili={taslak?.pazarlama ?? false}
           onDegis={(pazarlama) => setTaslak((t) => (t ? { ...t, pazarlama } : t))}
+          style={GRUP_SATIRI}
         >
-          <b>{m('cz2.g-pazarlama')}</b> · {m('cerez.taslak-aciklama')}
+          <GrupMetni ad={m('cz2.g-pazarlama')} aciklama={m('cz2.g-pazarlama-ac')} />
         </CheckboxField>
       </Panel>
     </>

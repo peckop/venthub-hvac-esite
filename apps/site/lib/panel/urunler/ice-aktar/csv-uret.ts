@@ -1,16 +1,18 @@
-import { formulKoru } from '@/lib/panel/liste/disa-aktar'
 import { slugUret } from '../slug'
+import { parcaliFormulKoru } from './formul-koruma'
 import { ICE_AKTAR_ANAHTAR, type Metin } from './metin'
 import { baslikNormalle, TABAN_SUTUNLAR } from './satirlari-ayristir'
 import type { HataKaydi, IceAktarGirisi, TeknikAlanlar } from './tipler'
 
 /**
  * Şablon CSV (IA-3) ve hata dosyası CSV (IA-10, F6). Ayraç `;`, UTF-8 BOM, CRLF (Excel TR açar). Saf: indirme DOM tarafındadır.
- * Her hücre formül korumasından geçer (`formulKoru`): kullanıcının dosyasından yansıyan `=...` hücresi Excel'de formül olmaz.
+ * Her hücre formül korumasından geçer (`parcaliFormulKoru`: hücre başı `formulKoru` + virgül/sekme sonrası parçalar): kullanıcının dosyasından yansıyan `=...` hücresi, virgül ayraçlı Excel'de
+ * bölünse bile, formül olmaz.
  */
 
 const hucre = (metin: string): string => {
-  const g = formulKoru(metin)
+  const g = parcaliFormulKoru(metin)
+  // Virgül ayraçlı Excel tırnaksız hücreyi bölse bile her parça `'` ile korunmuştur; bu yüzden `,` ve sekme tırnak sebebi değildir (şablonun "1.250,00" örneği değişmez).
   return /[;"\n\r]/.test(g) ? `"${g.replace(/"/g, '""')}"` : g
 }
 const satirYaz = (hucreler: readonly string[]): string => hucreler.map(hucre).join(';')

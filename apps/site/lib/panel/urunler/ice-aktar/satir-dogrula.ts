@@ -5,7 +5,7 @@ import type { Fiyat, HamSatir, KdvKipi, SatirHatasi, Satis, TeknikAlanlar, Uyari
  * Tek satırın alan okuması (IA-7). Satır başına İLK hata döner (F1). Sıra: kod-yok, kod-tekrar (onizleme.ts), para, kdv, sitede, fiyat,
  * uzun (onizleme.ts: yazılacak hücre sınırı aşıyor), sonra kod kiracıda yoksa ad-yok, seri-yok, tur (onizleme.ts). Veritabanı yok: eşleşme bilgisi çağıranın bağlamıdır.
  */
-export const SATIR_HATA_SIRASI: readonly SatirHatasi[] = ['kod-yok', 'kod-tekrar', 'para', 'kdv', 'sitede', 'fiyat', 'uzun', 'ad-yok', 'seri-yok', 'tur']
+export const SATIR_HATA_SIRASI: readonly SatirHatasi[] = ['kod-yok', 'kod-tekrar', 'para', 'kdv', 'sitede', 'fiyat', 'uzun', 'ad-yok', 'seri-yok', 'seri-belirsiz', 'tur']
 
 export interface OkunanAlanlar {
   readonly fiyat: Fiyat | null

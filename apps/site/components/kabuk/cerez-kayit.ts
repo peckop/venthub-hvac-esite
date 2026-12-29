@@ -26,7 +26,11 @@ export const CEREZ_ANAHTARLARI = [
   't.zorunlu',
   'cz2.g-analitik',
   'cz2.g-pazarlama',
-  'cerez.taslak-aciklama',
+  'cz2.aciklama',
+  'cz2.g-zorunlu-ac',
+  'cz2.g-analitik-ac',
+  'cz2.g-pazarlama-ac',
+  'cz2.hep-acik',
   't.kapat',
   't.vazgec',
   // Panel, telefonda kutu işaretlendikten sonra aşağı çekilince kapatma onayı sorar.

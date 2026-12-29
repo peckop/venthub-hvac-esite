@@ -48,7 +48,7 @@ export function OzetKutular({ ogeler, adAlani, henuzAcikDegil, tire, fotoYokNotu
           borderRadius: yatay ? 'var(--radius-kart)' : dar ? 'var(--radius-dugme)' : 'var(--radius-kucuk)',
         }}
       >
-        <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', ...(yatay ? { fontWeight: 600, lineHeight: 1.43, color: 'hsl(var(--text-strong))' } : {}) }}>{o.ad}</span>
+        <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', ...(yatay ? { fontWeight: 600, lineHeight: 1.4, color: 'hsl(var(--text-strong))' } : {}) }}>{o.ad}</span>
         <b style={{ fontSize: yatay ? 'var(--size-body-small)' : 'var(--size-h4, 20px)', fontWeight: yatay ? 600 : 700, fontVariantNumeric: 'tabular-nums' }}>
           {o.deger === null ? (
             <>
@@ -59,7 +59,8 @@ export function OzetKutular({ ogeler, adAlani, henuzAcikDegil, tire, fotoYokNotu
             o.deger
           )}
         </b>
-        {o.alt === undefined ? null : <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{o.alt}</span>}
+        {/* Şablon 375: "KDV hariç · dahil" alt satırı 13 px (masaüstünde gövde küçük yazısı) */}
+        {o.alt === undefined ? null : <span style={{ fontSize: dar ? 'var(--size-caption)' : 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{o.alt}</span>}
       </div>
     )
   }

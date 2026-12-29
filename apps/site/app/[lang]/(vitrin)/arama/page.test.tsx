@@ -126,6 +126,29 @@ describe('sonuç sayfası', () => {
     expect(within(konum).queryByRole('link', { name: 'Arama' })).toBeNull()
   })
 
+  it('URN-189 (TSR-308): yapışkan kırıntı şeridi sayfa sütununun çocuğudur, 760 px başlık bloğunun içinde değil: tam genişlik ve kaydırırken yapışık kalır (prototip 1440×48; sitede 760×48 ve bloğun içinde gidiyordu)', async () => {
+    await ciz('tr', { q: 'lineo' })
+    const konum = screen.getByRole('navigation', { name: 'Konum' })
+    const serit = konum.closest('[style*="position: sticky"]') as HTMLElement
+    expect(serit).not.toBeNull()
+    // Yapışkan kutu 760 px'lik başlık bloğunun içinde olursa genişliği 760'a iner ve üst kutusu (119 px) çıkınca şerit yukarı gider.
+    expect(serit.closest('[style*="max-width: 760px"]')).toBeNull()
+    // Yapışkan şeridin üst kutusu başlığı VE sayfanın geri kalanını (modeller) kapsar: şerit sayfa boyunca yapışır.
+    const ust = serit.parentElement as HTMLElement
+    expect(ust.contains(screen.getByRole('heading', { level: 1 }))).toBe(true)
+    expect(ust.contains(screen.getByRole('heading', { level: 2, name: 'Modeller' }))).toBe(true)
+    // Şerit h1'den ÖNCE gelir (kırıntı üstte).
+    expect(serit.compareDocumentPosition(screen.getByRole('heading', { level: 1 })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('URN-189: boş arama (yalnız "Ne arıyorsunuz?") sayfasında da kırıntı şeridi 760 px bloğunun dışındadır', async () => {
+    await ciz('tr', {})
+    const konum = screen.getByRole('navigation', { name: 'Konum' })
+    const serit = konum.closest('[style*="position: sticky"]') as HTMLElement
+    expect(serit.closest('[style*="max-width: 760px"]')).toBeNull()
+    expect(serit.parentElement?.contains(screen.getByRole('heading', { level: 1 }))).toBe(true)
+  })
+
   it('sayfa=2: kalan 6 model, geçerli sayfa 2, önceki sayfa bağlantısı sayfa 1 (sayfa parametresiz)', async () => {
     await ciz('tr', { q: 'lineo', sayfa: '2' })
     const liste = screen.getByRole('heading', { level: 2, name: 'Modeller' }).closest('section') as HTMLElement
@@ -459,6 +482,18 @@ describe('sayaç, ızgara, sayfalama, sayfalar (AR-7, AR-16, AR-26, AR-27)', () 
     expect(kutu?.style.fontSize).toBe('var(--size-body-small)')
   })
 
+  it('URN-189 (TSR-308): sayfalama okları prototip DS Pagination ölçüsünde: --size-h3 (masaüstü 18, telefon 16) ve 400; sayfa numaraları 600 kalır', async () => {
+    await ciz('tr', { q: 'lineo' })
+    const nav = screen.getByRole('navigation', { name: 'Sayfalar' })
+    const onceki = within(nav).getByLabelText('Önceki sayfa')
+    const sonraki = within(nav).getByLabelText('Sonraki sayfa')
+    for (const ok of [onceki, sonraki]) {
+      expect(ok.style.fontSize).toBe('var(--size-h3)')
+      expect(ok.style.fontWeight).toBe('400')
+    }
+    expect(within(nav).getByRole('link', { name: '2' }).style.fontWeight).toBe('600')
+  })
+
   it('telefonda sonuç sütunu ile alt bilgi arası prototipteki yüzen filtre düğmesi payını taşır: 0 yükseklikli, md üstünde gizli kardeş; sonuçsuz sayfada yok (URN-410)', async () => {
     await ciz('tr', { q: 'lineo' })
     const aralik = document.querySelector('[data-arama-yuzen-aralik]') as HTMLElement
@@ -591,9 +626,11 @@ describe('model satırı eylemleri (AR-24, AR-25)', () => {
 describe('sayfa aralıkları ve model kapsayıcısı (kabul turu D2: AR-15, AR-18, AR-19, AR-31)', () => {
   it('AR-15: bölümler 24 px aralıklı tek sütun; başlık bloğu 760 px ve 8 px aralıklı, sayaç satır yüksekliği 1,5 (prototip, 24 px)', async () => {
     await ciz('tr', { q: 'lineo' })
-    const sutun = document.querySelector('main#icerik > div > div') as HTMLElement
-    expect(sutun.style.gap).toBe('var(--bosluk-24)')
     const baslik = screen.getByRole('heading', { level: 1 }).closest('main > div > div > div') as HTMLElement
+    // URN-189: sayfa kabının ilk çocuğu artık kırıntı şeridi; sütun başlık bloğunun üst öğesidir ve üst kenarı şeritten sonra `--kapak-ust` aralığını tamamlar.
+    const sutun = baslik.parentElement as HTMLElement
+    expect(sutun.style.gap).toBe('var(--bosluk-24)')
+    expect(sutun.style.marginTop).toBe('calc(var(--kapak-ust) - var(--space-block))')
     expect(baslik.style.maxWidth).toBe('760px')
     expect(baslik.style.gap).toBe('var(--bosluk-8)')
     const sayac = [...baslik.querySelectorAll('p')].find((p) => /sonuç/.test(p.textContent ?? '')) as HTMLElement

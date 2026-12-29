@@ -142,3 +142,37 @@ describe('yeni ürün', () => {
     expect(eklemeHesabi({ ...t, kod: 'a b', aileId: SERI, adTr: 'F' }).hatalar).toEqual({ sku: 'gecersiz' })
   })
 })
+
+describe('türün boş teknik alanları (URN-425)', () => {
+  const yeni = { guc_w: { tur: 'sayi-birim', birim: 'W' }, sinif: { tur: 'metin', birim: null }, adet: { tur: 'sayi', birim: null } } as const
+
+  it('boş girdi hiçbir şey göndermez (veri yazılmaz)', () => {
+    const k = kart()
+    const t = tabanDegeri(k, 'tr')
+    expect(guncellemeHesabi(k, t, { ...t, teknik: { ...t.teknik, guc_w: '', sinif: '  ' } }, yeni)).toEqual({ alanlar: {}, hatalar: {} })
+  })
+
+  it('doldurulan alan tipine göre yazılır: sayı+birim, metin, çıplak sayı', () => {
+    const k = kart()
+    const t = tabanDegeri(k, 'tr')
+    const s = guncellemeHesabi(k, t, { ...t, teknik: { ...t.teknik, guc_w: '120,5', sinif: ' F ', adet: '3' } }, yeni)
+    expect(s.hatalar).toEqual({})
+    expect(s.alanlar.teknik).toEqual({ guc_w: [120.5, 'W'], sinif: 'F', adet: 3 })
+  })
+
+  it('sayı alanına sayı olmayan değer hata verir ve gönderilmez', () => {
+    const k = kart()
+    const t = tabanDegeri(k, 'tr')
+    const s = guncellemeHesabi(k, t, { ...t, teknik: { ...t.teknik, guc_w: 'yüz' } }, yeni)
+    expect(s.hatalar).toEqual({ 'teknik.guc_w': 'gecersiz' })
+    expect(s.alanlar.teknik).toBeUndefined()
+  })
+
+  it('kartta zaten olan anahtar yeni alan sayılmaz (mevcut yol işler); tabanda olmayan anahtarın yazılması form değişikliği sayılır', () => {
+    const k = kart()
+    const t = tabanDegeri(k, 'tr')
+    expect(guncellemeHesabi(k, t, { ...t }, { debi: { tur: 'sayi', birim: null } }).alanlar).toEqual({})
+    expect(degistiMi(t, { ...t, teknik: { ...t.teknik, guc_w: '5' } })).toBe(true)
+    expect(degistiMi(t, { ...t, teknik: { ...t.teknik, guc_w: '' } })).toBe(false)
+  })
+})

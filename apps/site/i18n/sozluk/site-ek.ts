@@ -29,8 +29,6 @@ export const trEk = {
   // Telefonla tarama eşleşme onayı (SiteShell, ?tara=1&es=...): kullanıcı onaylamadan kamera ve eşleşme başlamaz (TSR-105, I18-7).
   'js.esles-onay': 'Bu bağlantı telefonunuzun kamerasını bir eşleşme kanalına bağlamak istiyor. Yalnız bağlantıyı siz başlattıysanız devam edin.',
   'js.esles-onayla': 'Taramayı başlat',
-  // Çerez bandı (TSR-105 Dalga 1): grup adları; açıklama metinleri mevzuat onayı bekliyor.
-  'cerez.taslak-aciklama': 'TASLAK: Mevzuat metni bekleniyor',
   // Ana sayfa Bilgi Merkezi kartının konu etiketi (URN-212): `icerik_yazi.raf` kodunun görünen adı; prototipte metin veri dosyasındadır, sözlükte anahtarı yoktur.
   'ds.raf-verimlilik': 'Verimlilik',
   'ds.raf-konfor': 'Konfor',
@@ -380,6 +378,7 @@ export const trEk = {
   'ia.yh-yeni-seri': 'Yeni seri henüz oluşturulamıyor; seriyi önce katalogda açın.',
   'ia.yh-yazilmadi': 'Aktarım durduğu için bu satır yazılmadı.',
   'ia.yh-arsiv': 'Ürün arşivde; durumu değiştirilmedi.',
+  'ia.h-seri-belirsiz': 'Bu seri adı ya da kodu birden çok seriyle eşleşiyor; seriyi katalogdaki tam adıyla yazın.',
   'ia.yazim-kismi': '{y} yeni eklendi, {g} güncellendi; {h} satır yazılamadı.',
   'ia.yazim-teknik': '{n} teknik değer yazılmadı: yeni eklenen üründe teknik değer yazılmaz, var olan üründe de kartta olmayan alan yazılamaz.',
   'ia.yazim-yayin': '{n} yeni ürün taslak olarak eklendi; yayına almak için ürün kartından yayınlayın.',
@@ -401,7 +400,6 @@ export const enEk = {
   'kabuk.panelAraclar': 'Tools',
   'js.esles-onay': 'This link wants to connect your phone camera to a pairing channel. Continue only if you started it yourself.',
   'js.esles-onayla': 'Start scan',
-  'cerez.taslak-aciklama': 'DRAFT: legal text pending',
   // Prototip veri dosyası (assets/veri/bilgi-merkezi-one-cikan.json raf.en) "Efficiency" yazar; aynı metin üretilmiş sözlükte `t.verim`dir ama TR'si "Verim"
   // olduğundan TR "Verimlilik" o anahtara bağlanamaz; EN değeri bu yüzden adıyla istisnadır (site-ek.test.ts RAF_EN_YINELEMESI). OPS URN-401 hükmü: prototip geçerli.
   'ds.raf-verimlilik': 'Efficiency',
@@ -703,6 +701,7 @@ export const enEk = {
   'ia.yh-yeni-seri': 'New series cannot be created yet; create the series in the catalog first.',
   'ia.yh-yazilmadi': 'The import stopped, so this row was not written.',
   'ia.yh-arsiv': 'The product is archived; its status was not changed.',
+  'ia.h-seri-belirsiz': 'This series name or code matches more than one series; enter the series by its full name in the catalog.',
   'ia.yazim-kismi': '{y} added, {g} updated; {h} rows could not be written.',
   'ia.yazim-teknik': '{n} technical values were not written: technical values are not written for newly added products, and fields missing from an existing product card cannot be written.',
   'ia.yazim-yayin': '{n} new products were added as drafts; publish them from the product card.',

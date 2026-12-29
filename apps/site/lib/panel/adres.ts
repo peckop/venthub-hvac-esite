@@ -68,7 +68,12 @@ export function panelAdresi(dil: Dil, ...parcalar: string[]): string {
  * `yeni` yeni ürün kabuğudur (`YENI_URUN_KODU`), SKU olarak kullanılamaz. Menü satırı değildir: kart listeden bağlanır, menüde ayrı satırı yoktur.
  */
 export function urunKartiAdresi(dil: Dil, kod: string): string {
-  return panelAdresi(dil, KURULU_SAYFALAR.urunler ?? 'urunler', encodeURIComponent(kod))
+  return urunKartiAdresiTaban(PANEL_KOKU, dil, kod)
+}
+
+/** `urunKartiAdresi`nin tabanlı hâli (URN-419): ölçüm yolunda kart içi bağlantılar (komşu ok, ilişki Aç, kayıt sonrası) `panel-olcum` tabanında kalır, gerçek panele gitmez. */
+export function urunKartiAdresiTaban(taban: string, dil: Dil, kod: string): string {
+  return tabanAdresi(taban, dil, KURULU_SAYFALAR.urunler ?? 'urunler', encodeURIComponent(kod))
 }
 
 /**

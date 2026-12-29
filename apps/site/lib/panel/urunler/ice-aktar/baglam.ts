@@ -67,7 +67,7 @@ async function kayitlariOku(supabase: SupabaseClient<Database>, kiraciId: string
     const bas = sayfa * KAYIT_SAYFA_BOYU
     const sorgu =
       tablo === 'katalog_aile'
-        ? supabase.from('katalog_aile').select('id, ad_tr, kod').eq('tenant_id', kiraciId)
+        ? supabase.from('katalog_aile').select('id, ad_tr, kod, durum').eq('tenant_id', kiraciId)
         : supabase.from('katalog_kategori').select('id, ad_tr, ad_en, kod').eq('tenant_id', kiraciId).eq('kademe', 2)
     const { data, error } = await sorgu.order('id', { ascending: true }).range(bas, bas + KAYIT_SAYFA_BOYU - 1)
     hataKontrol(error)
@@ -83,12 +83,14 @@ async function kayitlariOku(supabase: SupabaseClient<Database>, kiraciId: string
 }
 
 /**
- * `katalog_ozellik.bicim` bir GÖRÜNÜM biçimidir (say, say1, guc, cap, faz, atis, evet, metin), alan tipi değil. Yalnız sayı ve metin olduğu belli olanlar içe aktarılır
- * (say, say1 → sayı; metin → metin); kalan biçimler sütun olarak tanınmaz ve önizleme "tanınmayan sütun" uyarısı verir (sessiz yanlış yazım yok).
+ * `katalog_ozellik.bicim` bir GÖRÜNÜM biçimidir (say, say1, guc, cap, faz, atis, evet, metin), alan tipi değil. Alan tipi prototip sözlüğünden (stok/assets/veri/teknik-alanlar-2026-11-03.json,
+ * panel-veri.js:35 `AL[x].tip === 'sayi'` ise sayı, değilse metin) gelir: say, say1, guc (güç, W/kW), cap (kanal çapı, mm) → sayı; metin, faz (seçim: değer metin saklanır) → metin.
+ * `evet` (var/yok) ve `atis` (deşarj tipi) prototip sözlüğünde YOK; prototip bu sütunları tanımaz (AL[x] yok → yoksayılır), biz de aynısını yaparız: sütun tanınmaz ve önizleme
+ * "tanınmayan sütun" uyarısı verir (sessiz yanlış yazım yok).
  */
 export function teknikTipi(bicim: unknown): TeknikAlan['tip'] | null {
-  if (bicim === 'say' || bicim === 'say1') return 'sayi'
-  if (bicim === 'metin') return 'metin'
+  if (bicim === 'say' || bicim === 'say1' || bicim === 'guc' || bicim === 'cap') return 'sayi'
+  if (bicim === 'metin' || bicim === 'faz') return 'metin'
   return null
 }
 
@@ -114,6 +116,8 @@ export async function iceAktarBaglaminiOku(supabase: SupabaseClient<Database>, k
     const seriler: SeriKaydi[] = []
     for (const a of aileler) {
       if (!dolu(a.id) || !dolu(a.ad_tr)) continue
+      // arşivdeki seri eşleşme adayı değildir (yeni modeli arşivli seriye bağlamayız)
+      if (a.durum === 'arsiv') continue
       seriler.push(dolu(a.kod) ? { id: a.id, ad: a.ad_tr, kod: a.kod } : { id: a.id, ad: a.ad_tr })
     }
     const turler: TurKaydi[] = []

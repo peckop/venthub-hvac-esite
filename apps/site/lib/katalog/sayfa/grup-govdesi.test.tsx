@@ -87,6 +87,44 @@ describe('GrupGovdesi', () => {
     expect(screen.getByText('Ticari binalar için fanlar.')).toBeTruthy()
   })
 
+  it('URN-189 (TSR-308, prototip FAQ otoBaglanti): SSS cevabında adı geçen tür/seri/grup (ağaçtaki adlar) bağlantı olur; sayfanın kendi adı bağlanmaz; adres ağaçtan gelir', () => {
+    const sss = [{ soru: 'Banyo için hangi fan uygundur?', cevap: 'Duvara takılan banyo fanları nem sensörlüdür. Ticari ve Endüstriyel Fanlar bu grupta değildir; ürünler sayfasına bakın.' }]
+    const veri: GrupSayfaVerisi = {
+      ...VERI,
+      icerik: { ...ICERIK, sss },
+      agac: {
+        bulunulan: 'g:ticari',
+        dugumler: [
+          {
+            id: 'urunler',
+            ad: 'Ürünler',
+            seviye: 'urunler',
+            href: '/tr/urunler',
+            cocuklar: [
+              { id: 'g:ticari', ad: 'Ticari ve Endüstriyel Fanlar', seviye: 'urun-grubu', href: '/tr/urunler/ticari-fanlar' },
+              { id: 't:banyo', ad: 'Banyo Fanları', seviye: 'urun-turu', href: '/tr/urunler/banyo-fanlari' },
+            ],
+          },
+        ],
+      },
+    }
+    ciz(false, veri)
+    // Cevap kapalı satırda sunucu çıktısında durur (SEO) ama erişilebilirlik ağacından gizlidir: `hidden` ile aranır. Ağaç da aynı adları bağlantı çizdiğinden arama SSS bölümüyle sınırlıdır.
+    const sssBolumu = document.getElementById('k-sss') as HTMLElement
+    const baglanti = within(sssBolumu).getByRole('link', { name: 'banyo fanları', hidden: true })
+    expect(baglanti.getAttribute('href')).toBe('/tr/urunler/banyo-fanlari')
+    // Bulunulan grubun adı kendine bağlanmaz; "Ürünler" kökü alınmaz (her "ürünler" sözcüğünü bağlardı).
+    expect(within(sssBolumu).queryAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['banyo fanları'])
+  })
+
+  it('URN-189: ağaç boşsa SSS düz metin kalır (bağlantı uydurulmaz)', () => {
+    const sss = [{ soru: 'Banyo için hangi fan uygundur?', cevap: 'Duvara takılan banyo fanları nem sensörlüdür.' }]
+    ciz(false, { ...VERI, icerik: { ...ICERIK, sss } })
+    const sssBolumu = document.getElementById('k-sss') as HTMLElement
+    expect(within(sssBolumu).queryAllByRole('link', { hidden: true })).toHaveLength(0)
+    expect(within(sssBolumu).getByText(/Duvara takılan banyo fanları/)).toBeTruthy()
+  })
+
   it('GR-67: alt kategorisi olmayan grupta (doğrudan bağlı seri) alt satır "0 ürün türü" demez, yalnız model sayısını yazar; model listesi dolu', () => {
     const jet: GrupIcerigi = { ...ICERIK, turSayisi: 0, turler: [], modelSayisi: 3 }
     ciz(false, { ...VERI, icerik: jet })
