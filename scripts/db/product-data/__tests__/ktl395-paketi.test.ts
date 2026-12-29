@@ -39,6 +39,14 @@ describe('KTL-395 paketi: seri_kaydi.kullanim', () => {
       }
     }
   })
+  it('kosul.en metinlerinde Türkçe harf ve "Catalogue wording" iç not başlığı yok', () => {
+    const ingilizce = (paket.satirlar as { yeni: Oge[] }[]).flatMap((s) => s.yeni.map((o) => o.kosul?.en).filter((e): e is string => typeof e === 'string'))
+    expect(ingilizce.length).toBeGreaterThan(0)
+    for (const e of ingilizce) {
+      expect(e).not.toMatch(/[çğıöşüÇĞİÖŞÜ]/)
+      expect(e).not.toMatch(/catalogue wording/i)
+    }
+  })
   it('iç editör notları (kullanimNot, kullanimBicim) pakete girmez', () => {
     expect(JSON.stringify(paket.satirlar)).not.toMatch(/kullanimNot|kullanimBicim/)
   })

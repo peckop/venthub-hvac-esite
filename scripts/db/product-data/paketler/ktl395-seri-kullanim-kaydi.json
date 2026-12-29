@@ -2,7 +2,7 @@
  "paket": "ktl395-seri-kullanim-kaydi",
  "onay_no": "994",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
- "aciklama": "KTL-395 / OPS-980 / URN-432: Hesapla mekân süzgeci için seri kullanım kaydı. Prototip seri-kaydi-*.json içindeki kullanim listesi (mekan, uygun evet/kosullu/teyit, kosul, kaynak) canlıda boş olan serilere seri_kaydi.kullanim olarak, AYNEN (teyit değerleri dahil, yeni değer yok). Dolu iki seriye (vortice-lineo-quiet, vortice-vort-commercial-in-line-circular) dokunulmaz. kullanimNot ve kullanimBicim iç editör notudur, yazılmaz. Yalnız boş hücreye yazılır.",
+ "aciklama": "KTL-395 / OPS-980 / URN-432: Hesapla mekân süzgeci için seri kullanım kaydı. Prototip seri-kaydi-*.json içindeki kullanim listesi (mekan, uygun evet/kosullu/teyit, kosul, kaynak) canlıda boş olan serilere seri_kaydi.kullanim olarak, AYNEN (teyit değerleri dahil, yeni değer yok). Dolu iki seriye (vortice-lineo-quiet, vortice-vort-commercial-in-line-circular) dokunulmaz. kullanimNot ve kullanimBicim iç editör notudur, yazılmaz. Yalnız boş hücreye yazılır. Dört kosul.en metni prototipten BİLEREK ayrılır (prototipte Türkçe kalmış ya da \"Catalogue wording:\" iç not başlığı taşıyor): avens-nimax, avens-nimus, vortice-vorticent-c-e, vortice-vorticent-cms; yerine Türkçe metnin düz karşılığı yazıldı, anlam eklenmedi. Prototip düzeltmesi OPS tarafından prototip paketine alınır.",
  "kaynak_dosyalar": [
   {
    "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-ariett.json",
@@ -407,7 +407,7 @@
      "uygun": "evet",
      "kosul": {
       "tr": "Orta basınçlı santrifüjdür; temiz ya da tozlu hava taşır.",
-      "en": "Catalogue wording: orta basınçlı santrifüj; temiz ya da tozlu hava (k.21)."
+      "en": "Medium-pressure centrifugal fan; handles clean or dusty air."
      },
      "kaynak": "Casals AF 2024 kataloğu (CV092024) · k.21"
     }
@@ -427,7 +427,7 @@
      "uygun": "evet",
      "kosul": {
       "tr": "Orta basınçlı santrifüjdür; temiz ya da tozlu hava taşır.",
-      "en": "Catalogue wording: orta basınçlı santrifüj; temiz ya da tozlu hava (k.13)."
+      "en": "Medium-pressure centrifugal fan; handles clean or dusty air."
      },
      "kaynak": "Casals AF 2024 kataloğu (CV092024) · k.13"
     }
@@ -2295,7 +2295,7 @@
      "uygun": "evet",
      "kosul": {
       "tr": "Basınç kaybı yüksek havalandırma sistemlerinde kullanılır.",
-      "en": "Catalogue wording: ventilation systems with high pressure losses.",
+      "en": "Used in ventilation systems with high pressure losses.",
       "kaynakSayfa": 86
      },
      "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.86–87"
@@ -2316,7 +2316,7 @@
      "uygun": "evet",
      "kosul": {
       "tr": "Orta basınçlı endüstriyel santrifüj fandır.",
-      "en": "Catalogue wording: orta basınçlı endüstriyel santrifüj (kapak)."
+      "en": "Medium-pressure industrial centrifugal fan."
      },
      "kaynak": "Vortice VORTICENT CMS kataloğu (193646) · s.3–5"
     }
