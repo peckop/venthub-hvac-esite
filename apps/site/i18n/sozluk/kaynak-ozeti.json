@@ -43,9 +43,9 @@
     },
     "vitrin.tr.ek": {
       "dosya": "vitrin/assets/ornek/sozluk-ek.tr.json",
-      "sha256": "62d5eb9b015b3bd3b345d0d3abf5f791cd6e40344755d848fbea858521e72d78",
-      "ustAnahtar": 8788,
-      "yaprak": 8787,
+      "sha256": "9286b3d6b251cb21924b2a46b4dc1343adbb11eb46f395e608362b7b21fc8bfd",
+      "ustAnahtar": 8785,
+      "yaprak": 8784,
       "meta": [
         "_not.kat"
       ]
@@ -62,9 +62,9 @@
     },
     "vitrin.en.ek": {
       "dosya": "vitrin/assets/ornek/sozluk-ek.en.json",
-      "sha256": "dbd5c9f7022fb778ab5c1f3f5ca41d38a83f1cb22aa7baed9c57f7b2db2cecf8",
-      "ustAnahtar": 8788,
-      "yaprak": 8787,
+      "sha256": "825cf522af42baea92e43bcce2ca909c7c4d92b8e92b9b87be444d63c035b652",
+      "ustAnahtar": 8785,
+      "yaprak": 8784,
       "meta": [
         "_not.kat"
       ]
@@ -73,11 +73,11 @@
   "sayim": {
     "panelTr": 12107,
     "panelEn": 12107,
-    "vitrinTr": 10779,
-    "vitrinEn": 10779,
-    "vitrineOzgu": 500,
+    "vitrinTr": 10776,
+    "vitrinEn": 10776,
+    "vitrineOzgu": 497,
     "cikarilan": 12,
-    "cikti": 12595,
+    "cikti": 12592,
     "cakismaTr": 53,
     "cakismaEn": 60,
     "trEsitEn": 149
@@ -797,10 +797,8 @@
     "cz2.aciklama",
     "cz2.band",
     "cz2.baslik",
-    "cz2.g-analitik",
-    "cz2.g-analitik-ac",
-    "cz2.g-pazarlama",
-    "cz2.g-pazarlama-ac",
+    "cz2.g-islevsel",
+    "cz2.g-islevsel-ac",
     "cz2.g-zorunlu",
     "cz2.g-zorunlu-ac",
     "cz2.hep-acik",
@@ -810,7 +808,6 @@
     "cz2.politika",
     "cz2.reddet",
     "cz2.tercihler",
-    "cz2.yonet",
     "ds.model-yok",
     "ds.model-yok-h1",
     "ds.olcu-cizimde-yok",
@@ -1306,12 +1303,12 @@
   },
   "cikti": {
     "tr.ts": {
-      "sha256": "9a6b3c09565be84c6a13c8650c2076d02b39103fc0d68bed0bed012f6d85c7b2",
-      "yaprak": 12595
+      "sha256": "9414d1e25b703779d96ae62bdda2878e9e914d555562f869ec50aa6fc39a0523",
+      "yaprak": 12592
     },
     "en.ts": {
-      "sha256": "cf33e262b6f65c29c8ab887e5c0dd7bf7339acb95187615862d65cc7c9ce5d0a",
-      "yaprak": 12595
+      "sha256": "de1c6bed312c24ffdccedb16aecc46a38fe3372a57c7604c849188b072ce594e",
+      "yaprak": 12592
     }
   }
 }
