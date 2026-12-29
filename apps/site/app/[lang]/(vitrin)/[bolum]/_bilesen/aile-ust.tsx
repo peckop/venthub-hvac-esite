@@ -92,9 +92,9 @@ export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, saya
         </p>
       )}
       {doluSayaclar.length === 0 ? null : (
-        <div data-seri-sayilar="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-14)' /* URN-426 (2): prototip taban kolon-mini (4 sayı tek satır); URN-422 (19-20) "değer sütuna sığar" korunur: kutu minWidth:0 değil, nowrap değer genişliğine kadar genişler */ }}>
+        <div data-seri-sayilar="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-14)' /* URN-426b (2): prototip Aile.dc.html ızgarası (auto-fit, taban kolon-mini): 1366'da 4 eşit sütun tek satır. Flex-wrap'te kutu taban genişliği içerik genişliğine (129-136 px) çıkıp 4. kutuyu alta düşürüyordu (134,2 ↔ 60,1 px) */ }}>
           {doluSayaclar.map((d) => (
-            <div key={d.e} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', borderTop: 'var(--cizgi-kalin) solid hsl(var(--primary-navy))', paddingTop: 'var(--bosluk-8)', flex: '1 1 var(--kolon-mini)' }}>
+            <div key={d.e} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', borderTop: 'var(--cizgi-kalin) solid hsl(var(--primary-navy))', paddingTop: 'var(--bosluk-8)', minWidth: 0 }}>
               <b style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 'var(--size-h2)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{d.v}</b>
               <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{d.e}</span>
             </div>
