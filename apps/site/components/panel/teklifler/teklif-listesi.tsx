@@ -518,7 +518,12 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         </div>
       ) : null}
 
-      {pay.length > 0 ? <PanoOzet pay={pay} payAd={M('tk.pano-pay')} /> : null}
+      {pay.length > 0 ? (
+        // Telefonda pay şeridi ile sayaç kartları arası 20 (prototip 375: pay y 182,8 → sayaç 210,8); kök boşluk 8 + 12. Masaüstü 8 kalır.
+        <div data-pay-kap="" style={dar ? { marginBottom: 'var(--bosluk-12)' } : undefined}>
+          <PanoOzet pay={pay} payAd={M('tk.pano-pay')} />
+        </div>
+      ) : null}
 
       {taban.length > 0 ? (
         <div data-liste-sayac="" role="group" aria-label={M('tkl.sayac-grup')} style={{ display: 'grid', gridTemplateColumns: dar ? 'repeat(auto-fit, minmax(100%, 1fr))' /* telefonda tek sütun (prototip 375) */ : 'repeat(auto-fit, minmax(min(100%, var(--kolon-mini)), 1fr))', gap: 'var(--bosluk-12)' }}>
@@ -573,7 +578,10 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         gizlenenNotu={false}
         aracSagYeri="gorunumden-sonra"
         sutunYalnizTabloda
-        telefonAraSarar
+        // Telefon (prototip 375, TSR-307): araç satırının ÜSTÜNDE hızlı görünüm hap şeridi; kartların üstünde durum sekmeleri + özet (yalnız "Açık teklif" ve "Ort. kâr"). Arama kabı sarmaz (prototipte sarmıyor).
+        telefonHaplar
+        telefonDurumBandi
+        telefonOzet={ozetOgeleri().filter((o, i) => i === 0 || o.ad === M('tk.pano-o-kar'))}
         etiket={M('pn.teklifler')}
         sutunAnahtar="vh-teklifler"
         sutunlar={sutunlar}

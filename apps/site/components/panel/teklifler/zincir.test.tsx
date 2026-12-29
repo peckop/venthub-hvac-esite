@@ -65,7 +65,7 @@ function zincirOku(t: TeklifKaydi): { zincir: Zincir | undefined; zAlt: string |
   return { zincir: z.zincir, zAlt: z.zAlt }
 }
 
-const ZINCIRLI: readonly UiDurum[] = ['gonderildi', 'kabul']
+const ZINCIRLI: readonly UiDurum[] = ['gonderildi', 'kabul', 'siparise_dondu']
 
 describe('durum hücresi: belge zinciri', () => {
   it.each(ZINCIRLI)('%s: beş adım, adlar ve durumlar prototipteki sırada', (d) => {
@@ -75,7 +75,7 @@ describe('durum hücresi: belge zinciri', () => {
     expect(zincir?.map((a) => a.durumAd)).toEqual(['tamam', 'sırada', 'yok', 'yok', 'yok'])
   })
 
-  it('zincirsiz durumlar: Taslak, Siparişe döndü ve ölçülmeyen her durumda alan yok', () => {
+  it('zincirsiz durumlar: Taslak ve ölçülmeyen her durumda alan yok', () => {
     const digerleri = UI_DURUMLARI.filter((d) => !ZINCIRLI.includes(d))
     expect(digerleri.length).toBeGreaterThan(0)
     for (const d of digerleri) {
@@ -84,7 +84,7 @@ describe('durum hücresi: belge zinciri', () => {
       expect(zAlt, d).toBeUndefined()
     }
     expect(digerleri).toContain('taslak')
-    expect(digerleri).toContain('siparise_dondu')
+    expect(digerleri).not.toContain('siparise_dondu')
   })
 
   it('ipucu yazısı: "Sıradaki: Müşteri siparişi"', () => {

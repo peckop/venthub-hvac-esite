@@ -6,10 +6,10 @@ import { durumAnahtari, type UiDurum } from '@/lib/panel/teklifler/durum'
  * Zincir: Teklif → Müşteri siparişi → İrsaliye → Fatura → Tahsilat (`VHBelge.ZINCIR.satis`). Prototip kuralı: kesinleşmiş belge halkayı geçer (teklifte "Gönderildi", "Kabul edildi",
  * "Siparişe döndü"), geçilmemiş ilk halka "sırada", kalanlar "yok". Bu ekranda sipariş, irsaliye, fatura ve tahsilat belgeleri okunmaz; bu yüzden zincir yalnız Teklif halkasını geçilmiş sayar
  * ve sonrası hep "sırada" + "yok" olur; belgesi olmayan halka menüde kapalı satırdır ("Henüz belge yok", açacak sayfa yok).
- * Hangi durumda çizilir: Tasarım ölçümü (TSR-307) yalnız "Gönderildi" ve "Kabul edildi" satırında gösterdi; Taslak ve Siparişe döndü satırlarında prototipte de yoktur.
+ * Hangi durumda çizilir: Tasarım ölçümü (TSR-307) "Gönderildi" (4 satır), "Kabul edildi" ve "Siparişe döndü" satırında gösterdi (29 Aralık: Siparişe döndü satırında da düğme + 5 nokta); Taslak satırında prototipte de yoktur.
  * Ölçülmemiş durumlar (Onay bekliyor, Süresi doldu, Kısmi sipariş, İş emrine döndü ...) zincirsiz kalır; prototipte görüldükçe `ZINCIRLI_DURUMLAR`a eklenir.
  */
-export const ZINCIRLI_DURUMLAR: readonly UiDurum[] = ['gonderildi', 'kabul']
+export const ZINCIRLI_DURUMLAR: readonly UiDurum[] = ['gonderildi', 'kabul', 'siparise_dondu']
 
 /** Zincir halkaları, prototip sırasıyla. */
 export const ZINCIR_HALKALARI = ['teklif', 'siparis', 'irsaliye', 'fatura', 'tahsilat'] as const

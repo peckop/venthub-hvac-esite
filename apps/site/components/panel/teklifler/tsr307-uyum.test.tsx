@@ -189,11 +189,19 @@ describe('K4 telefon', () => {
     expect(izgara.style.gridTemplateColumns).toBe('repeat(auto-fit, minmax(100%, 1fr))')
   })
 
-  it('arama kabı tam genişlik (telefonAraSarar) ve başlıkta eylem yuvası yok (baslikEylemTelefon=false)', async () => {
+  it('başlıkta eylem yuvası yok (baslikEylemTelefon=false); arama kabı sarmaz (prototip 375: hap şeridi ve durum bandı ayrı satırda, telefonAraSarar verilmez)', async () => {
     await govdeAc()
     await screen.findByRole('heading', { name: 'Teklifler' })
-    expect((document.querySelector('[data-vh-ara]') as HTMLElement).style.flex).toContain('100%')
+    expect((document.querySelector('[data-vh-ara]') as HTMLElement).style.flex).not.toContain('100%')
     expect(document.querySelector('[data-baslik-eylem]')).toBeNull()
+  })
+
+  it('telefonda hızlı görünüm hap şeridi ve durum bandı çizilir; özet yalnız Açık teklif (ve kâr yetkisi varsa Ort. kâr)', async () => {
+    await govdeAc()
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    const haplar = [...document.querySelectorAll('[data-lt-sayac]')].map((h) => (h.textContent ?? '').trim())
+    expect(haplar.length).toBeGreaterThan(3)
+    expect(document.querySelector('.vh-tel-ust')).not.toBeNull()
   })
 })
 
