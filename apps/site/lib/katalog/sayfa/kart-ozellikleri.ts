@@ -30,6 +30,11 @@ const SUTUNLAR = {
   uyumlu: { anahtarlar: ['compatible_model'] },
 } satisfies Record<string, Sutun>
 
+/** Sütun kodunun `teknik` anahtarları (öncelik sırasıyla); panel ürün kartı özeti, türün anahtar listesini aynı sütun koduna eşler. */
+export function sutunAnahtarlari(kod: SutunKodu): readonly string[] {
+  return SUTUNLAR[kod].anahtarlar
+}
+
 /** Sütun kodu; etiketi sözlükte `kol.<kod>`. */
 export type SutunKodu = keyof typeof SUTUNLAR
 

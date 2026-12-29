@@ -44,15 +44,30 @@ const ilkUcKirp = (s: string): string => s.trim().toLocaleLowerCase('tr')
  * Eşleşme yoksa, ad birden çok türle eşleşiyorsa (belirsiz) ya da türün liste sütunu yoksa `null` döner: çağıran "hiç teknik değer yok" ölçütüne düşer.
  */
 export function turIlkUcAlan(veri: TeknikVeri, turAdTr: string | null, turAdEn: string | null): readonly string[] | null {
-  const ara = (tr: string | null, en: string | null): TeknikVeri['turler'] => {
-    const k = tr !== null ? ilkUcKirp(tr) : null
-    const e = en !== null ? ilkUcKirp(en) : null
-    return veri.turler.filter((t) => (k !== null && ilkUcKirp(t.adTr) === k) || (k === null && e !== null && t.adEn !== null && ilkUcKirp(t.adEn) === e))
-  }
-  const eslesen = ara(turAdTr, turAdEn)
-  if (eslesen.length !== 1) return null
-  const kolonlar = eslesen[0]?.kartKolonlari.slice(0, 3) ?? []
+  const kolonlar = turKolonlari(veri, turAdTr, turAdEn)
+  return kolonlar === null ? null : kolonlar.slice(0, 3)
+}
+
+/**
+ * Ürünün türünün liste sütunlarının TAMAMI (`katalog_kategori.kart_kolonlari`, listedeki sırayla; URN-423 Teknik sekmesi sırası ve "listede görünür" bayrağı).
+ * Tür eşleştirmesi `turIlkUcAlan` ile aynıdır (ad, büyük/küçük harf ve boşluk farkı yok sayılır); eşleşme yoksa, belirsizse ya da sütun listesi boşsa `null`:
+ * sıra uydurulmaz, çağıran sözlük sırasına düşer.
+ */
+function turEsle(veri: TeknikVeri, turAdTr: string | null, turAdEn: string | null): TeknikVeri['turler'][number] | null {
+  const k = turAdTr !== null ? ilkUcKirp(turAdTr) : null
+  const e = turAdEn !== null ? ilkUcKirp(turAdEn) : null
+  const eslesen = veri.turler.filter((t) => (k !== null && ilkUcKirp(t.adTr) === k) || (k === null && e !== null && t.adEn !== null && ilkUcKirp(t.adEn) === e))
+  return eslesen.length === 1 ? (eslesen[0] ?? null) : null
+}
+
+export function turKolonlari(veri: TeknikVeri, turAdTr: string | null, turAdEn: string | null): readonly string[] | null {
+  const kolonlar = turEsle(veri, turAdTr, turAdEn)?.kartKolonlari ?? []
   return kolonlar.length === 0 ? null : kolonlar
+}
+
+/** Türün kategori `kod`u (vitrin kartının sütun seçimi bununla yapılır; URN-423 Genel özeti). Tür adı aynı eşleştirmeyle çözülür; eşleşme yoksa ya da belirsizse `null`. */
+export function turKodu(veri: TeknikVeri, turAdTr: string | null, turAdEn: string | null): string | null {
+  return turEsle(veri, turAdTr, turAdEn)?.kod ?? null
 }
 
 export interface TeknikGrupSatiri {
@@ -60,6 +75,8 @@ export interface TeknikGrupSatiri {
   /** Sözlük adı (dile göre) ya da çözülemediyse ham anahtar. */
   ad: string
   cozuldu: boolean
+  /** Anahtar türün liste sütunlarındadır (`kart_kolonlari`): "listede görünür". Sütun listesi yoksa `false`. */
+  listede: boolean
 }
 
 export interface TeknikGrubu {
@@ -73,17 +90,24 @@ const dile = (tr: string, en: string | null, dil: 'tr' | 'en'): string => (dil =
 
 /**
  * Kartın teknik anahtarlarını sözlük grubuna böler (saf). Grup sırası sözlük `sira`sı (sonra kod), grup içi sıra alan `sira`sı (sonra ad, sonra anahtar);
- * çözülemeyen anahtarlar sonda `kod: null` grubunda, anahtar sırasıyla. Sözlük `null` (okunamadı) ise tek `kod: null` grubu döner.
+ * çözülemeyen anahtarlar sonda `kod: null` grubunda ("ek özellik"), anahtar sırasıyla. Sözlük `null` (okunamadı) ise tek `kod: null` grubu döner.
+ *
+ * URN-423: `listeKolonlari` (türün `kart_kolonlari`'ı, sıralı) verilirse sözlükte adı olan DOLU anahtarlar önce o sütun sırasıyla gelir (grup içinde ve
+ * gruplar arasında: grup, ilk sıralı üyesinin sırasıyla yerleşir), sütunda olmayanlar sözlük sırasıyla ardından; sütundaki ama kartta değeri olmayan anahtar
+ * uydurulmaz (yalnız `anahtarlar`daki satır çizilir). `listede` bayrağı sözlükte olmayan anahtarda da sütun üyeliğidir. Liste `null` ya da boşsa sıra değişmez.
  */
-export function teknikGruplari(anahtarlar: readonly string[], sozluk: KartSozlugu | null, dil: 'tr' | 'en'): readonly TeknikGrubu[] {
+export function teknikGruplari(anahtarlar: readonly string[], sozluk: KartSozlugu | null, dil: 'tr' | 'en', listeKolonlari: readonly string[] | null = null): readonly TeknikGrubu[] {
   if (anahtarlar.length === 0) return []
+  const sutunSirasi = new Map((listeKolonlari ?? []).map((a, i) => [a, i] as const))
+  const sutundaMi = (anahtar: string): boolean => sutunSirasi.has(anahtar)
+  const sira = (anahtar: string): number => sutunSirasi.get(anahtar) ?? Number.POSITIVE_INFINITY
   const alanlar = new Map((sozluk?.alanlar ?? []).map((a) => [a.anahtar, a]))
   const gruplar = new Map<string, Array<{ a: KartSozlukAlani; ad: string }>>()
   const digerleri: TeknikGrupSatiri[] = []
   for (const anahtar of anahtarlar) {
     const a = alanlar.get(anahtar)
     if (a === undefined) {
-      digerleri.push({ anahtar, ad: anahtar, cozuldu: false })
+      digerleri.push({ anahtar, ad: anahtar, cozuldu: false, listede: sutundaMi(anahtar) })
       continue
     }
     const liste = gruplar.get(a.grup) ?? []
@@ -91,11 +115,23 @@ export function teknikGruplari(anahtarlar: readonly string[], sozluk: KartSozlug
     gruplar.set(a.grup, liste)
   }
   const sonuc: TeknikGrubu[] = []
-  for (const g of [...(sozluk?.gruplar ?? [])].sort((x, y) => x.sira - y.sira || x.kod.localeCompare(y.kod, 'en'))) {
-    const liste = gruplar.get(g.kod)
-    if (liste === undefined) continue
-    liste.sort((x, y) => x.a.sira - y.a.sira || x.ad.localeCompare(y.ad, dil) || x.a.anahtar.localeCompare(y.a.anahtar, 'en'))
-    sonuc.push({ kod: g.kod, ad: dile(g.etiketTr, g.etiketEn, dil), satirlar: liste.map((x) => ({ anahtar: x.a.anahtar, ad: x.ad, cozuldu: true })) })
+  const enKucukSira = (liste: Array<{ a: KartSozlukAlani }>): number => Math.min(...liste.map((x) => sira(x.a.anahtar)))
+  const sirali = [...(sozluk?.gruplar ?? [])].filter((g) => gruplar.has(g.kod))
+  sirali.sort((x, y) => {
+    const sx = enKucukSira(gruplar.get(x.kod) ?? [])
+    const sy = enKucukSira(gruplar.get(y.kod) ?? [])
+    if (sx !== sy) return sx < sy ? -1 : 1
+    return x.sira - y.sira || x.kod.localeCompare(y.kod, 'en')
+  })
+  for (const g of sirali) {
+    const liste = gruplar.get(g.kod) ?? []
+    liste.sort((x, y) => {
+      const rx = sira(x.a.anahtar)
+      const ry = sira(y.a.anahtar)
+      if (rx !== ry) return rx < ry ? -1 : 1
+      return x.a.sira - y.a.sira || x.ad.localeCompare(y.ad, dil) || x.a.anahtar.localeCompare(y.a.anahtar, 'en')
+    })
+    sonuc.push({ kod: g.kod, ad: dile(g.etiketTr, g.etiketEn, dil), satirlar: liste.map((x) => ({ anahtar: x.a.anahtar, ad: x.ad, cozuldu: true, listede: sutundaMi(x.a.anahtar) })) })
   }
   if (digerleri.length > 0) sonuc.push({ kod: null, ad: null, satirlar: digerleri })
   return sonuc

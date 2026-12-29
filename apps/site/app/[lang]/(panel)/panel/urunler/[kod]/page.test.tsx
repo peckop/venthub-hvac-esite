@@ -42,14 +42,40 @@ const modelSatiri = (ek: Record<string, unknown> = {}): Record<string, unknown> 
   teknik: { debi: [1250, 'm3/h'], ip: 'IP44' }, ekstra: ['Sessiz', 'Enerji sınıfı A'], durum: 'yayinda', teklif_modu: true, kdv_orani: 20, kaynak: 'unopim', updated_at: DAMGA, ...ek,
 })
 
-function sahteIstemci(o: { liste?: Yanit; oku?: Yanit; kiraci?: string | null }) {
+/** URN-423: PostgREST tablo okuması (zincirli sorgu kurucusu): `eq` süzgeçleri kaydedilir, `await` yanıtı verir. Tablo verilmediyse `from` hiç yoktur (okuma `olculemedi`). */
+interface TabloCagrisi {
+  tablo: string
+  eq: Record<string, unknown>
+}
+function tabloKurucusu(tablo: string, yanit: Yanit, cagrilar: TabloCagrisi[]) {
+  const cagri: TabloCagrisi = { tablo, eq: {} }
+  cagrilar.push(cagri)
+  const kurucu: Record<string, unknown> = {
+    select: () => kurucu,
+    order: () => kurucu,
+    limit: () => kurucu,
+    range: () => kurucu,
+    eq: (kolon: string, deger: unknown) => {
+      cagri.eq[kolon] = deger
+      return kurucu
+    },
+    then: (coz: (v: { data: unknown; error: unknown }) => unknown) => Promise.resolve({ data: yanit.data ?? null, error: yanit.error ?? null }).then(coz),
+  }
+  return kurucu
+}
+
+function sahteIstemci(o: { liste?: Yanit; oku?: Yanit; kiraci?: string | null; tablolar?: Record<string, Yanit> }) {
   const rpc = vi.fn(async (ad: string) => {
     const y = ad === 'katalog_panel_model_liste' ? o.liste : o.oku
     return { data: y?.data ?? null, error: y?.error ?? null }
   })
   const kiraci = o.kiraci === undefined ? KIRACI : o.kiraci
+  const tabloCagrilari: TabloCagrisi[] = []
+  const tablolar = o.tablolar
   return {
+    tabloCagrilari,
     istemci: {
+      ...(tablolar === undefined ? {} : { from: (ad: string) => tabloKurucusu(ad, tablolar[ad] ?? { data: [] }, tabloCagrilari) }),
       auth: {
         getUser: async () => ({ data: { user: { id: 'u1' } }, error: null }),
         getClaims: async () => ({ data: { claims: { sub: 'u1', app_metadata: kiraci === null ? {} : { tenant_id: kiraci } } }, error: null }),
@@ -82,11 +108,11 @@ function suspenseBul(dugum: ReactNode): ReactElement<{ fallback?: ReactNode }> |
 }
 
 async function ac(o: Parameters<typeof sahteIstemci>[0], kod = 'FAN-1', sorgu: Record<string, string> = {}, lang = 'tr') {
-  const { istemci, rpc } = sahteIstemci(o)
+  const { istemci, rpc, tabloCagrilari } = sahteIstemci(o)
   istemciFabrikasi.mockResolvedValue(istemci)
   const el = await UrunKartiSayfasi({ params: Promise.resolve({ lang, kod }), searchParams: Promise.resolve(sorgu) })
   render(await coz(el))
-  return rpc
+  return Object.assign(rpc, { tabloCagrilari })
 }
 
 beforeEach(() => {
@@ -189,7 +215,7 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
     expect(document.querySelector('[data-bolum="firma"]')?.textContent).toContain('firmaya aittir')
   })
 
-  it('Genel (merkezi katalog): Seri, Tür, Marka özet satırları; ürün kodu, model adı ve durum formu yok; açıklama verisi varsa okunur (EV-12)', async () => {
+  it('Genel (merkezi katalog): Seri, Tür, Marka özet satırları; ürün kodu, model adı ve durum formu yok; Açıklama bölümü çizilmez (şablon: duzenlenir bloğu, OPS 28 Aralık)', async () => {
     await ac(tamam({ marka_ad: null }, { ad_en: null, kisa_aciklama_en: null }))
     const satir = (alan: string): string => (document.querySelector(`[data-alan="${alan}"]`)?.textContent ?? '').replace(/\s+/g, ' ')
     expect(satir('aile_id')).toContain('Lineo')
@@ -197,8 +223,8 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
     expect(document.querySelector('[data-alan="sku"]')).toBeNull()
     expect(document.querySelector('[data-alan="ad_tr"]')).toBeNull()
     expect(screen.queryByRole('button', { name: /Kodu değiştir/ })).toBeNull()
-    expect(satir('kisa_aciklama_tr')).toContain('Sessiz fan')
-    expect(satir('ekstra')).toContain('Enerji sınıfı A')
+    expect(document.querySelector('[data-alan="kisa_aciklama_tr"]')).toBeNull()
+    expect(document.querySelector('[data-alan="ekstra"]')).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: 'Satış ve fiyat' }))
     expect(satir('durum')).toContain('Görünür')
     expect(satir('teklif_modu')).toContain('Yalnız teklif')
@@ -247,6 +273,72 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
     expect(document.querySelector('[data-teknik="debi"]')).toBeNull()
     expect(document.querySelector('[data-teknik="ip"]')).toBeNull()
     expect(screen.queryByText(/^debi$/)).toBeNull()
+  })
+
+  it('URN-423 Görseller: modelin fotoğrafları oturumlu istemciyle, kiracı ve model süzgeciyle okunur; sekizden fazlası listelenir; okunamayan ≠ fotoğraf yok', async () => {
+    const gorsel = Array.from({ length: 10 }, (_, i) => ({
+      id: `g${i + 1}`, model_id: ID, yol: `https://medya.venthub.com.tr/model/fan-${i + 1}.jpg`, foto_turu: 'model', sira: i, alt_tr: `Fan ${i + 1}`, alt_en: null, durum: 'yayinda', created_at: DAMGA,
+    }))
+    const rpc = await ac({ ...tamam({}, { kaynak: 'panel' }), tablolar: { katalog_model_gorsel: { data: gorsel } } }, 'FAN-1', { sekme: 'gorsel' })
+    expect(document.querySelectorAll('[data-gorsel-liste] img')).toHaveLength(10)
+    const cagri = rpc.tabloCagrilari.find((c) => c.tablo === 'katalog_model_gorsel')
+    expect(cagri?.eq).toEqual({ tenant_id: KIRACI, model_id: ID })
+    cleanup()
+    await ac({ ...tamam({}, { kaynak: 'panel' }), tablolar: { katalog_model_gorsel: { error: { code: 'XX000' } } } }, 'FAN-1', { sekme: 'gorsel' })
+    expect(document.querySelector('[data-gorsel-hata="olculemedi"]')?.textContent).toContain('Fotoğraf yok demek değil')
+    expect(document.querySelector('[data-gorsel-liste]')).toBeNull()
+    cleanup()
+    await ac({ ...tamam({}, { kaynak: 'panel' }), tablolar: { katalog_model_gorsel: { data: [] } } }, 'FAN-1', { sekme: 'gorsel' })
+    expect(document.querySelector('[data-gorsel-hata]')).toBeNull()
+    expect(document.querySelector('[data-gorsel-bos]')).not.toBeNull()
+  })
+
+  it('URN-423 C Belgeler: serinin kod\'u oturumlu istemciyle, kiracı ve seri süzgeciyle okunur; dizindeki belge vitrindeki PDF adresiyle satır olur; belge yok ≠ okunamadı', async () => {
+    vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', 'https://katalog.venthub.com.tr')
+    try {
+      const rpc = await ac({ ...tamam({}, { kaynak: 'panel' }), tablolar: { katalog_aile: { data: [{ kod: 'vortice-ariett' }] } } }, 'FAN-1', { sekme: 'gorsel' })
+      const satir = document.querySelector('[data-belge-satiri]') as HTMLElement
+      expect(satir.querySelector('a')?.getAttribute('href')).toMatch(/^https:\/\/katalog\.venthub\.com\.tr\/vortice\/.+\.pdf$/)
+      expect(satir.querySelector('[data-belge-ayrinti]')?.textContent).toContain('Kataloglar')
+      expect(document.querySelector('[data-belge-bos]')).toBeNull()
+      const cagri = rpc.tabloCagrilari.find((c) => c.tablo === 'katalog_aile')
+      expect(cagri?.eq).toEqual({ tenant_id: KIRACI, id: SERI })
+      cleanup()
+      await ac({ ...tamam({}, { kaynak: 'panel' }), tablolar: { katalog_aile: { data: [{ kod: 'dizinde-olmayan-seri' }] } } }, 'FAN-1', { sekme: 'gorsel' })
+      expect(document.querySelector('[data-belge-satiri]')).toBeNull()
+      expect(document.querySelector('[data-belge-hata]')).toBeNull()
+      expect(document.querySelector('[data-belge-bos]')).not.toBeNull()
+      cleanup()
+      await ac({ ...tamam({}, { kaynak: 'panel' }), tablolar: { katalog_aile: { error: { code: 'XX000' } } } }, 'FAN-1', { sekme: 'gorsel' })
+      expect(document.querySelector('[data-belge-hata="olculemedi"]')?.textContent).toContain('Belge yok demek değil')
+      expect(document.querySelector('[data-belge-satiri]')).toBeNull()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('URN-423 Teknik: sözlük ve tür sütunları oturumlu istemciyle, kiracı süzgeciyle okunur; dolu alanlar sütun sırasıyla, "listede görünür" bayrağı, sözlükte olmayan anahtar ekrana çıkmaz', async () => {
+    const tablolar = {
+      katalog_ozellik_grup: { data: [{ kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1, durum: 'yayinda' }] },
+      katalog_ozellik: {
+        data: [
+          { anahtar: 'debi', etiket_tr: 'Hava debisi', etiket_en: 'Airflow', grup: 'performans', birim: 'm3/h', sira: 1, durum: 'yayinda' },
+          { anahtar: 'basinc', etiket_tr: 'Basınç', etiket_en: 'Pressure', grup: 'performans', birim: 'Pa', sira: 2, durum: 'yayinda' },
+        ],
+      },
+      // Sütun sırası ip, basinc, debi; sözlük sırası debi, basinc'tır: sütun sırası kazanır. `ip` sözlükte yok: sütunda olsa da çizilmez.
+      katalog_kategori: { data: [{ kod: 'duvar-fani', ad_tr: 'Duvar fanı', ad_en: 'Wall fan', baslik: false, durum: 'yayinda', kart_kolonlari: ['ip', 'basinc', 'debi'] }] },
+    }
+    const rpc = await ac({ ...tamam({ tur_ad_tr: 'Duvar fanı' }, { kaynak: 'panel', teknik: { debi: [1250, 'm3/h'], basinc: [80, 'Pa'], ip: 'IP44', ozel_y: 'y' } }), tablolar }, 'FAN-1', { sekme: 'teknik' })
+    expect([...document.querySelectorAll('[data-teknik]')].map((e) => e.getAttribute('data-teknik'))).toEqual(['basinc', 'debi'])
+    // Prototip ölçümü: etikette "listede görünür" soneki yok (yalnız bölüm alt yazısında).
+    expect(document.querySelector('[data-teknik="debi"] label')?.textContent).not.toContain('listede görünür')
+    expect(document.querySelector('[data-teknik="ip"]')).toBeNull()
+    expect(document.querySelector('[data-teknik="ozel_y"]')).toBeNull()
+    expect(document.querySelector('[data-teknik-grup="ek"]')).toBeNull()
+    expect(document.body.textContent).not.toContain('IP44')
+    expect(document.querySelector('[data-not="ham-anahtar"]')).not.toBeNull()
+    for (const tablo of ['katalog_ozellik', 'katalog_ozellik_grup', 'katalog_kategori']) expect(rpc.tabloCagrilari.find((c) => c.tablo === tablo)?.eq, tablo).toEqual({ tenant_id: KIRACI })
   })
 
   it('Teknik boşsa boş-durum metni; satır uydurulmaz (K7)', async () => {

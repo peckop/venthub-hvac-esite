@@ -24,7 +24,7 @@ export function KapaliAlan({ ad, metin, deger = '', birim, ek, yardim, aciklama,
     <div data-henuz-acik="" data-alan-kapali="" data-olcum-ek={ek === undefined ? undefined : ''} style={{ position: 'relative', minWidth: 0 }}>
       {secici ? (
         /* Şablonda bu alan SelectField'dir (Ürün tipi, Faturalama, Birim): pasif seçici, ok simgesi dahil (#4044). Değer varsa tek seçenek olarak gösterilir. */
-        <SelectField baslik={ad} etiket={ad} yardim={yardim} secenekler={gorunen === '' ? [] : [{ deger: gorunen, ad: gorunen }]} secili={gorunen === '' ? null : gorunen} disabled />
+        <SelectField baslik={ad} etiket={ad} yardim={yardim} secenekler={gorunen === '' ? [] : [{ deger: gorunen, ad: gorunen }]} secili={gorunen === '' ? null : gorunen} yerTutucu={gorunen === '' ? HAD : undefined} disabled />
       ) : (
         <TextField etiket={ad} yardim={yardim} aciklama={aciklama} sayisal={sayisal} deger={gorunen} yerTutucu={ek?.yerTutucu ?? yerTutucu} disabled birim={birim} />
       )}

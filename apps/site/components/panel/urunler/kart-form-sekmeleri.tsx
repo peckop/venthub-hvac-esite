@@ -12,6 +12,7 @@ import { SpecGrid } from '@/components/ds/data/SpecGrid'
 import { Card } from '@/components/ds/surface/Card'
 import { fiyatYaz } from '@/lib/panel/urunler/bicim'
 import { type FormDegeri, type Hatalar, teknikAlanlari } from '@/lib/panel/urunler/kart-form'
+import { ozetDegerleri } from '@/lib/panel/urunler/kart-ozet'
 import { type KartSozlugu, teknikGruplari } from '@/lib/panel/urunler/kart-sozluk'
 import { alanYazilabilirMi, type TeknikDeger, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
@@ -49,6 +50,8 @@ export interface GenelFormuProps extends FormSekmesiProps {
   seriDurumu: 'tamam' | 'olculemedi'
   /** Ölçüm ek verisi (yalnız ölçüm rotası): veri yolu olmayan Genel alanlarında prototip değeri. Üretimde verilmez. */
   olcumEk?: OlcumEk
+  /** Özet listesinin teknik satırları (URN-423, şablon `ozetSatir`): türün kategori kodu, vitrin kartının sütun seçimi; yoksa yalnız Seri, Tür, Marka. */
+  turKodu?: string | null
 }
 
 /** Merkezi katalog ürününün "Temel bilgiler" özet listesi (şablon `ozetSatir`): sıkı iki sütun, etiket sol 400, değer kalın 600. */
@@ -147,8 +150,8 @@ export function GenelFormu(p: GenelFormuProps) {
   // bu yüzden "Kaydedilmemiş değişiklik" saymaz ve kaydedilen değere girmez.
   const [yeniSeriAcik, setYeniSeriAcik] = useState(false)
   const [yeniMarka, setYeniMarka] = useState(false)
-  // OPS kararı (URN-404): Genel sekmesinin özet listesi yalnız Seri, Tür, Marka; teknik değerler (debi, güç, uyumlu model) Teknik sekmesindedir.
-  const aciklamaVar = kart !== null && (kart.kisaAciklamaTr !== null || kart.kisaAciklamaEn !== null || maddeler.length > 0)
+  // Şablon `ozetSatir` (urun-mantik.js:75): Seri, Tür, Marka + türün liste sütunlarının dolu ilk üçü (Debi, Isıtma gücü, Uyumlu seriler); değeri olmayan satır çizilmez.
+  const ozetTeknik = kart !== null ? ozetDegerleri(kart.teknik, p.turKodu ?? null, dil, M, (satir) => saltDeger(satir.anahtar, satir.deger, null, dil, M('pk.s-var'))) : []
   return (
     <div style={bolumler}>
       {yeni && !seriVar ? (
@@ -168,6 +171,7 @@ export function GenelFormu(p: GenelFormuProps) {
               { anahtar: 'aile_id', ad: M('pu.ek-seri'), deger: kart.seriAd ?? TIRE },
               { anahtar: 'tur', ad: M('pu.tur'), deger: (dil === 'en' ? (kart.turAdEn ?? kart.turAdTr) : kart.turAdTr) ?? TIRE },
               { anahtar: 'marka', ad: M('pu.marka'), deger: kart.markaAd ?? TIRE },
+              ...ozetTeknik.map((o) => ({ anahtar: o.kod, ad: o.ad, deger: o.deger })),
             ].map((s) => (
               <div key={s.anahtar} data-alan={s.anahtar} data-yazilabilir="false" style={{ display: 'contents' }}>
                 <dt style={{ color: 'hsl(var(--text-body))', fontWeight: 400 }}>{s.ad}</dt>
@@ -302,7 +306,8 @@ export function GenelFormu(p: GenelFormuProps) {
           </div>
         </Card>
       </section>
-      {merkezi && !aciklamaVar ? null : (
+      {/* OPS 28 Aralık (şablon: Açıklama `duzenlenir` bloğunun içindedir): salt okunur merkezi katalog ürününde çizilmez; yeni ve düzenlenebilir üründe çizilir. */}
+      {merkezi ? null : (
       <section style={genelKutu} aria-label={M('pk.aciklama')}>
         <SectionHeading baslik={M('pk.aciklama')} />
         <Card>
@@ -499,50 +504,63 @@ function saltDeger(anahtar: string, d: TeknikDeger, sozlukBirimi: string | null,
     const yer = dil === 'en' ? 'en-GB' : 'tr-TR'
     return d.sayi >= 1000 ? `${new Intl.NumberFormat(yer, { useGrouping: false, maximumFractionDigits: 1 }).format(Math.round(d.sayi / 100) / 10)} kW` : `${degerYaz(d, dil, evet)} W`
   }
-  return degerYaz(d, dil, evet)
+  return degerYaz(d, dil, evet, sozlukBirimi)
 }
 
-function degerYaz(d: TeknikDeger, dil: Dil, evet: string): string {
+/** Değerin kendi birimi yoksa özellik sözlüğünün birimi eklenir (canlı değer çıplak sayıdır, birim sözlüktedir: "380 V", "4000 m³/h"; URN-423). */
+function degerYaz(d: TeknikDeger, dil: Dil, evet: string, sozlukBirimi: string | null = null): string {
   if (d.tur === 'evet') return evet
   if (d.tur === 'metin') return d.metin
   const sayi = new Intl.NumberFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { maximumFractionDigits: 6, useGrouping: false }) /* şablon: binlik ayraç yok (4000 m³/h); yalnız bu kartın biçimi, ortak yardımcı değişmedi */.format(d.sayi)
-  return d.birim === null ? sayi : `${sayi} ${d.birim}`
+  const birim = d.birim ?? ((sozlukBirimi ?? '') !== '' ? sozlukBirimi : null)
+  return birim === null ? sayi : `${sayi} ${birim}`
 }
 
 export interface TeknikFormuProps extends FormSekmesiProps {
   /** Özellik sözlüğü (URN-404, UK-10): alan adı ve grup; `null` = okunamadı ya da yetkisiz (hiçbir değer adsız çizilmez, yalnız not yazılır). */
   sozluk: KartSozlugu | null
+  /**
+   * Ürünün türünün liste sütunları (`kart_kolonlari`, sıralı; URN-423, OPS kuralı): dolu alanlar önce bu sırayla, kalanlar sözlük sırasıyla gelir ve sütundaki alan
+   * "listede görünür" bayrağı taşır. `null`/yok (tür çözülemedi ya da okunamadı): sözlük sırası, bayrak yok. Sütunda olup değeri olmayan alan için satır çizilmez.
+   */
+  listeKolonlari?: readonly string[] | null
 }
 
 /**
- * Teknik sekmesi (UK-10, VB-9): mevcut anahtarların değerleri, özellik sözlüğündeki ADIYLA ve sözlük grup sırasıyla (grup başlığı + alanlar; düzenlenebilir üründe giriş kutusu, aksi hâlde ad/değer satırı).
- * Sözlükte adı OLMAYAN anahtar (ham `cap`, `ip_sinifi` gibi) ekrana ÇIKMAZ ve not yazılır; değeri formda aynen korunur, kaydetme onu silmez ya da değiştirmez. Sözlük okunamadıysa hiçbir değer çizilmez.
- * Sözlükte olmayan teknik alan eklenemez (tür → alan listesi anlık görüntüdür, alan tipi sözlükte yoktur): "Ek özellikler" ekleme düğmesi yerinde pasiftir. UnoPIM ürününde salt gösterim.
+ * Teknik sekmesi (UK-10, VB-9): mevcut anahtarların değerleri, özellik sözlüğündeki ADIYLA (grup başlığı + alanlar; düzenlenebilir üründe giriş kutusu, aksi hâlde ad/değer satırı).
+ * Sıra (URN-423, OPS): türün liste sütunlarındaki dolu alanlar o sütun sırasıyla, kalanlar sözlük sırasıyla. Sözlükte adı OLMAYAN anahtar (ham `cap`, `ip_sinifi` gibi) ekrana ÇIKMAZ ve not yazılır;
+ * değeri formda aynen korunur, kaydetme onu silmez ya da değiştirmez. Sözlük okunamadıysa hiçbir değer çizilmez.
+ * Sözlükte olmayan teknik alan eklenemez (tür → alan listesi anlık görüntüdür, alan tipi sözlükte yoktur): "+ Özellik ekle" yerinde pasiftir. UnoPIM ürününde salt gösterim.
  */
 export function TeknikFormu(p: TeknikFormuProps) {
-  const { kart, kaynak, metin, dil, deger, onDeger, hatalar, kilit, sozluk } = p
+  const { kart, kaynak, metin, dil, deger, onDeger, hatalar, kilit, sozluk, listeKolonlari = null } = p
   const M = (k: string): string => metin[k] ?? ''
   const satirlar = kart?.teknik ?? []
   const satirHaritasi = new Map(satirlar.map((s) => [s.anahtar, s]))
-  const tumGruplar = teknikGruplari(satirlar.map((s) => s.anahtar), sozluk, dil)
+  const tumGruplar = teknikGruplari(satirlar.map((s) => s.anahtar), sozluk, dil, listeKolonlari)
   const gruplar = tumGruplar.filter((g) => g.kod !== null)
+  // Adı sözlükte olmayan anahtar (ham `cap`, `ip_sinifi` gibi) ekrana ÇIKMAZ ve not yazılır; sözlük okunamadıysa da hiçbir değer çizilmez.
   const gizli = satirlar.length > 0 && (sozluk === null || tumGruplar.some((g) => g.kod === null))
+  // Tasarım prototip ölçümü (28 Aralık): "listede görünür" soneki etikette YOK; yalnız bölüm alt yazısında (pk.teknik-alt) geçer.
   const alanlar = new Map(teknikAlanlari(kart).map((a) => [a.anahtar, a]))
   const duzenle = kart !== null && alanYazilabilirMi(kaynak, 'teknik')
   // Merkezi KATALOG ürünü (şablon `data-pk-salt="teknik"`): başlık + "VentHub kataloğundan gelir; firmada değiştirilmez." alt yazısı + düz, salt-okunur satır listesi (SpecGrid liste kipi).
   // Gruplu form (UK-10) yalnız firmanın KENDİ ürününde kalır.
   if (kart !== null && kart.kaynak === 'unopim') {
-    // Şablon (urun-mantik.js:154): satırlar özellik sözlüğündeki `sira`ya göre küçükten büyüğe, gruba bakılmadan; eşitlikte verideki sıra (kararlı). Adı sözlükten çözülemeyen anahtar çizilmez.
-    const adlar = new Map(gruplar.flatMap((g) => g.satirlar.map((gs) => [gs.anahtar, gs.ad] as const)))
+    // Şablon (urun-mantik.js:154): satırlar özellik sözlüğündeki `sira`ya göre küçükten büyüğe, gruba bakılmadan; eşitlikte verideki sıra (kararlı).
+    // URN-423 (OPS): türün liste sütunlarındaki dolu alanlar önce sütun sırasıyla; adı sözlükten çözülemeyen anahtar çizilmez (ham anahtar ekrana çıkmaz).
+    const adlar = new Map(gruplar.flatMap((g) => g.satirlar.map((gs) => [gs.anahtar, gs] as const)))
     const siralar = new Map((sozluk?.alanlar ?? []).map((al) => [al.anahtar, al] as const))
-    const salt = satirlar
+    const sutunSirasi = new Map((listeKolonlari ?? []).map((a, i) => [a, i] as const))
+    const sutunSira = (anahtar: string): number => sutunSirasi.get(anahtar) ?? Number.POSITIVE_INFINITY
+    const bilinen = satirlar
       .flatMap((s) => {
-        const ad = adlar.get(s.anahtar)
+        const gs = adlar.get(s.anahtar)
         const alan = siralar.get(s.anahtar)
-        return ad === undefined || alan === undefined ? [] : [{ ad, sira: alan.sira, v: saltDeger(s.anahtar, s.deger, alan.birim, dil, M('pk.s-var')) }]
+        return gs === undefined || alan === undefined ? [] : [{ ad: gs.ad, sutun: sutunSira(s.anahtar), sira: alan.sira, v: saltDeger(s.anahtar, s.deger, alan.birim, dil, M('pk.s-var')) }]
       })
-      .sort((x, y) => x.sira - y.sira)
-      .map(({ ad, v }) => ({ ad, v }))
+      .sort((x, y) => (x.sutun === y.sutun ? x.sira - y.sira : x.sutun < y.sutun ? -1 : 1))
+    const salt = bilinen.map(({ ad, v }) => ({ ad, v }))
     return (
       <section style={satisKutusu} aria-label={M('pk.teknik')} data-pk-salt="teknik">
         <SectionHeading baslik={M('pk.teknik')} alt={M('pk.merkezi-salt')} />
@@ -592,7 +610,7 @@ export function TeknikFormu(p: TeknikFormuProps) {
                           <dl style={{ ...dl, gap: 0 }}>
                             <Satir ad={gs.ad} alan={`teknik.${s.anahtar}`} kaynak={kaynak}>
                               <span title={duzenle && tur === 'salt' ? M('pk.teknik-salt') : undefined} style={{ fontVariantNumeric: 'tabular-nums' }}>
-                                {degerYaz(s.deger, dil, M('pk.s-var'))}
+                                {degerYaz(s.deger, dil, M('pk.s-var'), alan?.birim ?? null)}
                               </span>
                             </Satir>
                           </dl>
