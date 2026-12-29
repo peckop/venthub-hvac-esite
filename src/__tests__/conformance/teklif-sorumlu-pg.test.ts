@@ -380,11 +380,40 @@ describe.skipIf(!URL_)("INV-TEKLIF-SORUMLU-PG-1 · teklif sorumlusu gerçek Post
 
   it('geri alma: işlev ve tablo düşer (denetim satırları kalır); migration yeniden uygulanır ve atama yine çalışır', async () => {
     const denetimOnce = (await c.query("select count(*)::int as n from public.admin_audit_log where table_name = 'venthub_quote_assignments'")).rows[0]
-    await c.query(lf(YOL.geri))
+    // Tablo DOLU ve onay ayarı yok: geri alma DURUR (P0001), tablo ve satırlar yerinde kalır.
+    const satirOnce = (await c.query('select count(*)::int as n from public.venthub_quote_assignments')).rows[0]
+    expect(satirOnce?.n).toBeGreaterThan(0)
+    const durdu = await hata(() => c.query(lf(YOL.geri)))
+    expect(durdu?.kod).toBe('P0001')
+    expect(durdu?.mesaj).toContain('veri silme onayi yok')
+    await c.query('rollback').catch(() => undefined)
+    await c.query('reset statement_timeout; reset lock_timeout')
+    expect((await c.query('select count(*)::int as n from public.venthub_quote_assignments')).rows[0]).toEqual(satirOnce)
+    // Onay "evet" değilse (örn. "hayir") yine durur.
+    const yanlisOnay = await hata(() => c.query(lf(YOL.geri).replace(/^begin;$/m, "begin;\nselect set_config('sts154.geri_alma_veri_silme_onayi', 'hayir', true);")))
+    expect(yanlisOnay?.kod).toBe('P0001')
+    await c.query('rollback').catch(() => undefined)
+    await c.query('reset statement_timeout; reset lock_timeout')
+    // Onay (begin'den sonra, aynı işlemde) verilince düşer.
+    await c.query(lf(YOL.geri).replace(/^begin;$/m, "begin;\nselect set_config('sts154.geri_alma_veri_silme_onayi', 'evet', true);"))
     await c.query('reset statement_timeout; reset lock_timeout')
     const var_ = await c.query<{ t: string | null; f: string | null }>("select to_regclass('public.venthub_quote_assignments')::text as t, to_regprocedure('public.quote_sorumlu_ata(uuid, uuid)')::text as f")
     expect(var_.rows[0]).toEqual({ t: null, f: null })
     expect((await c.query("select count(*)::int as n from public.admin_audit_log where table_name = 'venthub_quote_assignments'")).rows[0]).toEqual(denetimOnce)
+    await c.query(lf(YOL.mig))
+    await c.query('reset statement_timeout; reset lock_timeout')
+    expect((await ata(U.yoneticiA, T_A, Q.a2, U.satisA)).degisti).toBe(true)
+  })
+
+  it('geri alma BOŞ tabloda onay ayarı OLMADAN çalışır; ardından migration yeniden uygulanır', async () => {
+    await c.query('delete from public.venthub_quote_assignments')
+    await c.query(lf(YOL.geri))
+    await c.query('reset statement_timeout; reset lock_timeout')
+    const var_ = await c.query<{ t: string | null; f: string | null }>("select to_regclass('public.venthub_quote_assignments')::text as t, to_regprocedure('public.quote_sorumlu_ata(uuid, uuid)')::text as f")
+    expect(var_.rows[0]).toEqual({ t: null, f: null })
+    // Tablo hiç yokken de (ikinci koşum) hatasız geçer.
+    await c.query(lf(YOL.geri))
+    await c.query('reset statement_timeout; reset lock_timeout')
     await c.query(lf(YOL.mig))
     await c.query('reset statement_timeout; reset lock_timeout')
     expect((await ata(U.yoneticiA, T_A, Q.a2, U.satisA)).degisti).toBe(true)

@@ -184,14 +184,17 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   useEffect(() => {
     yuva?.yazGorunum({ hizli, tarih, site })
   }, [yuva, hizli, tarih, site])
-  // Sorumlu süzgeci yalnız ekrandadır (sunucu bilmez): seçiliyken CSV düğmesi kapanır, dosya ekrandaki kümeden farklı olmasın.
+  const [aramaAlan, setAramaAlan] = useState('')
+  // Yalnız ekranda uygulanan süzgeç (sunucu bilmez): sorumlu, kâr aralığı (maliyet yetkisinde) ve alan seçiliyken yazılan arama. Biri varken CSV düğmesi kapanır, dosya ekrandaki kümeden farklı olmasın.
+  const yalnizEkranda = sorumlu !== '' || (maliyetYetkisi && kar !== '') || (aramaAlan !== '' && arama.trim() !== '')
   useEffect(() => {
-    yuva?.yazSorumlu(sorumlu !== '')
-  }, [yuva, sorumlu])
+    yuva?.yazEkranSuzgeci(yalnizEkranda)
+  }, [yuva, yalnizEkranda])
   // Liste durumu (arama metni bellekte, adrese/depoya yazılmaz): CSV yuvasına, çiplere ve alt toplama. Durum KODU (taslak, kabul...) kişisel veri değildir.
   const listeIzle = useCallback(
-    (d: Pick<ListeDurumu, 'arama' | 'suzgec'>): void => {
+    (d: Pick<ListeDurumu, 'arama' | 'suzgec'> & { aramaAlan: string }): void => {
       yuva?.yazListe({ suzgec: d.suzgec, q: d.arama })
+      setAramaAlan(d.aramaAlan)
       setDurumKodu(d.suzgec['durum'] ?? '')
       setArama(d.arama)
       setListeSuzgec(d.suzgec)
@@ -322,7 +325,9 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   }
   const hizliAd = (id: Exclude<HizliKimlik, ''>): string => M(`tk.hz-${id}`)
 
-  const bosMetin = teklifler.length === 0 ? M('tkl.bos') : M('tk.liste-bos-suzgec')
+  // "Benim" açıkken (?hz=benim) sorumlu okuması düşmüşse boş liste "0 kayıt" yanılgısı verir: okunamadı metni gösterilir (STS-154).
+  const benimOkunamadi = hizli === 'benim' && sorumluOkunamadi && liste.length === 0
+  const bosMetin = benimOkunamadi ? M('tkl.sorumlu-okunamadi') : teklifler.length === 0 ? M('tkl.bos') : M('tk.liste-bos-suzgec')
 
   // Durum payı çubuğu (prototip html 18, `PANO.pay`, 112): görünen listenin (hızlı görünüm + durum + ARAMA uygulanmış `L`) açık durumlarının tutar payı.
   // Pay yalnız tutarı bilinen tekliflerden hesaplanır; tutarı olmayanlar çubuğa 0 gibi katılmaz ve çubuğun altında ayrıca yazılmaz (prototip `anaT` ek satır çizmez).
@@ -621,7 +626,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         durumIzle={listeIzle}
         bos={M('tkl.bos')}
         bosSuzgec={M('tk.liste-bos-suzgec')}
-        bosSecimli={() => (teklifler.length > 0 ? M('tk.liste-bos-suzgec') : undefined)}
+        bosSecimli={() => (benimOkunamadi ? M('tkl.sorumlu-okunamadi') : teklifler.length > 0 ? M('tk.liste-bos-suzgec') : undefined)}
         bosEylem={suzgecVar ? { ad: M('bl.suzgec-temizle'), onClick: temizle, tur: 'cerceveli' } : undefined}
         // Satıra basınca sağ panel seçimi (panel açıkken); panel kapalıyken hızlı bakış çekmecesi açılır.
         satirEylemleri={(t) => satirEylemleri(t, M, kopyala)}

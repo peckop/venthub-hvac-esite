@@ -93,6 +93,40 @@ describe('CSV düğmesi ekrandaki süzgeci gönderir', () => {
     expect(decodeURIComponent(window.location.href)).not.toContain('Firma')
   })
 
+  it('"Nerede aransın" alanı seçili ve arama dolu iken dosya ekrandakini taşıyamaz: düğme kapalı; alan seçilmeden arama taşınır', async () => {
+    await ac()
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    const kutu = screen.getByPlaceholderText(YEREL['tkl.ara'])
+    fireEvent.change(kutu, { target: { value: 'Mehmet' } })
+    const liste = await screen.findByRole('listbox', { name: 'Nerede aransın' })
+    // Henüz alan seçilmedi: arama tüm alanlarda yürür, dosya aynı kümeyi verir.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400))
+    })
+    expect((csvDugmesi() as HTMLButtonElement).disabled).toBe(false)
+    const secenek = liste.querySelector('[role="option"]')
+    if (secenek === null) throw new Error('alan seçeneği yok')
+    fireEvent.click(secenek)
+    await waitFor(() => expect((csvDugmesi() as HTMLButtonElement).disabled).toBe(true))
+    expect(csvDugmesi().getAttribute('title')).toBe(YEREL['tkl.csv-suzgec-tasinamaz'])
+    fireEvent.click(csvDugmesi())
+    expect(csvEylem).not.toHaveBeenCalled()
+  })
+
+  it('kâr aralığı süzgeci (yalnız ekranda) seçiliyken düğme kapalı; kaldırılınca açılır', async () => {
+    await ac()
+    const ray = await screen.findByRole('complementary')
+    const hap = (ad: string): HTMLElement => {
+      const b = [...ray.querySelectorAll('.vh-rail-haplar button')].find((x) => x.textContent === ad)
+      if (b === undefined) throw new Error(`hap yok: ${ad}`)
+      return b as HTMLElement
+    }
+    fireEvent.click(hap(T['tk.tt-kar18'] ?? ''))
+    await waitFor(() => expect((csvDugmesi() as HTMLButtonElement).disabled).toBe(true))
+    fireEvent.click(hap(T['tk.tt-ttum'] ?? ''))
+    await waitFor(() => expect((csvDugmesi() as HTMLButtonElement).disabled).toBe(false))
+  })
+
   it('süzgeç temizlenince sonraki tıklamada boş süzgeç gider (bayat durum kalmaz)', async () => {
     await ac()
     const ray = await screen.findByRole('complementary')

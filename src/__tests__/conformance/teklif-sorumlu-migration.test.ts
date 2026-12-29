@@ -111,6 +111,10 @@ describe('INV-TEKLIF-SORUMLU-1 · migration', () => {
     expect(geri).toContain('drop function if exists public.quote_sorumlu_ata(uuid, uuid);')
     expect(geri).toContain('drop table if exists public.venthub_quote_assignments;')
     expect(geri).not.toMatch(/admin_audit_log/)
+    // Dolu tabloda onay ayarı olmadan durur (veri silme onayı).
+    expect(geri).toContain("current_setting('sts154.geri_alma_veri_silme_onayi', true)")
+    expect(geri).toContain('lock table public.venthub_quote_assignments in access exclusive mode')
+    expect(geri).toMatch(/raise exception 'sts-154 geri alma/)
     expect(geri).toMatch(/begin;[\s\S]*commit;/)
   })
 })

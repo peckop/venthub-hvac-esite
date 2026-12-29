@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sozluk } from '@/i18n'
-import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
+import { bugunGunu, type HizliKimlik } from '@/lib/panel/teklifler/gorunum'
 import { teklifMetniDilden } from '@/lib/panel/teklifler/metin'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import { OLCUM_BENIM_SAYISI, OLCUM_SIMDI, olcumOkumasi } from '@/lib/panel/teklifler/olcum-ornek'
@@ -36,7 +36,7 @@ const ornek = (zor = false): readonly TeklifKaydi[] => {
 }
 const gercekKayitlar = (): readonly TeklifKaydi[] => ornek().map((t) => ({ ...t, sorumlu: null }))
 
-const goster = (teklifler: readonly TeklifKaydi[], olcum?: OlcumAyari, sorumluOkunamadi = false) =>
+const goster = (teklifler: readonly TeklifKaydi[], olcum?: OlcumAyari, sorumluOkunamadi = false, hizli: HizliKimlik = '') =>
   render(
     <TeklifListesi
       teklifler={teklifler}
@@ -45,7 +45,7 @@ const goster = (teklifler: readonly TeklifKaydi[], olcum?: OlcumAyari, sorumluOk
       metin={teklifMetniDilden('tr')}
       kesildi={false}
       sinir={200}
-      ilk={{ hizli: '', tarih: '', site: false }}
+      ilk={{ hizli, tarih: '', site: false }}
       maliyetYetkisi
       sorumluOkunamadi={sorumluOkunamadi}
       {...(olcum === undefined ? {} : { olcum })}
@@ -90,6 +90,35 @@ describe('sol ray: "Benim" Açık teklif\'in hemen altında, sorumlu verisiyle �
     goster(gercekKayitlar(), undefined, true)
     expect(benimOge()).toMatchObject({ n: '–', kapali: true })
     expect(ogeler(T['tk.tt-gorunumler'] ?? '').find((o) => o.ad === T['tk.hz-acik'])?.kapali).toBe(false)
+  })
+
+  it('?hz=benim açıkken sorumlu okuması düşmüşse boşalan liste "okunamadı" der; "0 kayıt" ya da genel boş süzgeç metni DEĞİL (TR ve EN)', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const yerel = teklifMetniDilden(dil)
+      render(
+        <TeklifListesi
+          teklifler={gercekKayitlar()}
+          bugun={bugunGunu(OLCUM_SIMDI)}
+          dil={dil}
+          metin={yerel}
+          kesildi={false}
+          sinir={200}
+          ilk={{ hizli: 'benim', tarih: '', site: false }}
+          maliyetYetkisi
+          sorumluOkunamadi
+        />,
+      )
+      const metin = yerel['tkl.sorumlu-okunamadi'] ?? ''
+      expect(metin).not.toBe('')
+      expect(screen.getAllByText(metin).length).toBeGreaterThan(0)
+      expect(screen.queryByText(yerel['tk.liste-bos-suzgec'] ?? '')).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('okuma düşmediyse (sorumlusuz gerçek veri) ?hz=benim boşken genel "süzgece uyan yok" metni görünür, okunamadı metni DEĞİL', () => {
+    goster(gercekKayitlar(), undefined, false, 'benim')
+    expect(screen.queryByText(teklifMetniDilden('tr')['tkl.sorumlu-okunamadi'] ?? '')).toBeNull()
   })
 
   it('ölçüm örneği: Benim prototipin sayısını (12) taşır ve basılabilir', () => {
