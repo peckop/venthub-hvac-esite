@@ -192,9 +192,9 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   }, [yuva, yalnizEkranda])
   // Liste durumu (arama metni bellekte, adrese/depoya yazılmaz): CSV yuvasına, çiplere ve alt toplama. Durum KODU (taslak, kabul...) kişisel veri değildir.
   const listeIzle = useCallback(
-    (d: Pick<ListeDurumu, 'arama' | 'suzgec'> & { aramaAlan: string }): void => {
+    (d: Pick<ListeDurumu, 'arama' | 'suzgec'> & { aramaAlan?: string }): void => {
       yuva?.yazListe({ suzgec: d.suzgec, q: d.arama })
-      setAramaAlan(d.aramaAlan)
+      setAramaAlan(d.aramaAlan ?? '')
       setDurumKodu(d.suzgec['durum'] ?? '')
       setArama(d.arama)
       setListeSuzgec(d.suzgec)

@@ -41,7 +41,7 @@ export interface IstemciListeProps<T> extends ListeOrtak<T> {
    * (Teklifler CSV). Çağrı yalnız bildirimdir, durum değiştirmez; arama metni kişisel veri olabilir: alan onu ADRESE, günlüğe ya da kalıcı depoya YAZMAMALIDIR.
    * Kimlik kararlı olmalıdır (`useCallback`). `SunucuListe`'de karşılığı YOKTUR (yalnız `IstemciListe`'de çalışır).
    */
-  durumIzle?: (durum: Pick<ListeDurumu, 'arama' | 'suzgec'> & { aramaAlan: string }) => void
+  durumIzle?: (durum: Pick<ListeDurumu, 'arama' | 'suzgec'> & { aramaAlan?: string }) => void
   /**
    * Araç çubuğunda açılır (menü) süzgeç olarak da çizilecek süzgeç sütunları (prototip Talepler: Bölüm ▾ Tür ▾). Sütun, sol süzgeç sütunundakiyle AYNI süzgeç durumunu
    * kullanır (adreste `lk-f-<sütun>`); `suzgec` ayarı olan bir sütun olmalıdır. İlk seçenek "Hepsi" (`hepsi`), öteki seçenekler `oge(ad, n)` ile adlanır.
