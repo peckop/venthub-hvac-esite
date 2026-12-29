@@ -166,11 +166,13 @@
 }
 
 /* İade ve servis kalıbı (STS-157): prototip HesapIadeServis.dc + hesap-isv.css (".vh-kalip.pt-isv") kuralları ÖĞE ÖĞE; site kapsamı [data-isv-*].
-   Renkler, yazı boyları ve köşe/boşlukların jetonu olanları jetondur. Jetonu OLMAYAN prototip değerleri (3, 5, 7, 11, 1, 1,5, 2,5 px boşluk) ayrı ayrı
-   "GEÇİCİ: proto <değer>, Tasarım karar verecek" yorumuyla en yakın jetona (eşitlikte küçüğe) bağlıdır; yazı, boşluk ya da renk için elle yazılmış px YOKTUR.
+   Renkler, yazı boyları ve köşe/boşlukların jetonu olanları jetondur. Jetonu OLMAYAN prototip boşlukları (Tasarım kararı, kalıcı) en yakın jetona çevrilir:
+   1, 1,5, 2,5, 3 → bosluk-2; 5 → bosluk-4; 7 → bosluk-6; 11 → bosluk-10; 38 kutu → bosluk-40; 25 başlık bandı → bosluk-26. Köşe 3 ve 5 px prototip değeridir (literal); yazı, boşluk ya da renk için başka elle yazılmış px YOKTUR.
    Köşe ve en/boy ölçüleri (tema kapısı sayısı dışı) jetonu yoksa prototip değerinin kendisidir. Basma alanı 44: düğmelerde görünen ölçüdür (prototipin satır içi
    min-height:44px'i); tablo satırında görünmez hedef alanıdır ([data-isv-hedef]::after, hücre kadar; 44'e çıkarsa komşu satırla çakışır, alt sınır 24 aşılır). */
 [data-isv-kalip] {
+  /* Yerel özel özellik (Tasarım kararı): prototipin durum kırmızısı; kaynak styles/tokens/kalip.css:5, orada yalnız [data-kalip] kapsamında tanımlı, hesapta boş. */
+  --durum-kirmizi: 358 63% 38%;
   display: flex;
   flex-direction: column;
   gap: var(--bosluk-12);
@@ -221,7 +223,7 @@
 }
 
 [data-isv-servis-btn] {
-  padding: 0 var(--bosluk-10); /* GEÇİCİ: proto 11px (133,6 px geniş düğme), Tasarım karar verecek */
+  padding: 0 var(--bosluk-10);
   border-color: hsl(var(--action-terracotta-deep));
   background-color: hsl(var(--action-terracotta-deep));
   color: hsl(var(--text-on-dark));
@@ -238,10 +240,10 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--bosluk-6);
-  padding: var(--bosluk-4) var(--bosluk-8); /* GEÇİCİ: proto 5px dikey, Tasarım karar verecek */
+  padding: var(--bosluk-4) var(--bosluk-8);
   background-color: hsl(var(--surface-card));
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: 5px; /* GEÇİCİ: proto 5px, jeton yok (4/6), Tasarım karar verecek */
+  border-radius: 5px; /* prototip 5 px */
 }
 
 [data-isv-ozet-etiket] {
@@ -313,7 +315,7 @@
 [data-isv-ikili] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--bosluk-6); /* GEÇİCİ: proto 7px, Tasarım karar verecek */
+  gap: var(--bosluk-6);
   align-items: start;
 }
 
@@ -335,7 +337,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 25px; /* proto 25px, jeton yok (24/26), Tasarım karar verecek */
+  height: var(--bosluk-26);
   padding: 0 var(--bosluk-8);
   background-color: hsl(var(--surface-inset));
   border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline));
@@ -369,7 +371,7 @@
 }
 
 [data-isv-tablo] td {
-  padding: var(--bosluk-2) var(--bosluk-4); /* GEÇİCİ: proto 3px dikey, Tasarım karar verecek */
+  padding: var(--bosluk-2) var(--bosluk-4);
   border-bottom: var(--cizgi-ince) solid hsl(var(--border-row));
   font-size: var(--size-body-small);
   text-align: left;
@@ -381,7 +383,7 @@
 }
 
 [data-isv-tablo] tbody[data-grup] > tr:first-child > th {
-  padding: var(--bosluk-2) var(--bosluk-6); /* GEÇİCİ: proto 2,5px dikey, Tasarım karar verecek */
+  padding: var(--bosluk-2) var(--bosluk-6);
   background-color: hsl(var(--surface-inset));
   font-size: var(--size-caption);
   font-weight: 700;
@@ -391,6 +393,12 @@
 
 [data-isv-satir] {
   cursor: pointer;
+}
+
+/* Satır yüksekliği (Tasarım istisnası): prototip hücre dolgusu dikey 3 → jeton ölçeğinde 2 ya da 4; 2/2 ile satır 27,9 (prototip 30,4) ve liste uzadıkça satır başına 2,5 px birikir.
+   Alt dolgu 4'e çıkınca satır 29,9 olur (prototip 30,4, fark 0,5). Dikey merkez 1 px yukarı kayar; jetonla 3/3 verilemez. */
+[data-isv-satir] > td {
+  padding-bottom: var(--bosluk-4);
 }
 
 [data-isv-satir][data-secili='true'] td {
@@ -429,14 +437,14 @@
   width: var(--bosluk-20);
   height: var(--bosluk-20);
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: 3px; /* GEÇİCİ: proto 3px, jeton yok (2/4), Tasarım karar verecek */
+  border-radius: 3px; /* prototip 3 px */
   background-color: hsl(var(--surface-subtle));
   color: hsl(var(--primary-navy));
 }
 
 [data-isv-tur] {
-  padding: var(--bosluk-2) var(--bosluk-4); /* GEÇİCİ: proto 1px dikey, Tasarım karar verecek */
-  border-radius: 3px; /* GEÇİCİ: proto 3px, jeton yok (2/4), Tasarım karar verecek */
+  padding: var(--bosluk-2) var(--bosluk-4);
+  border-radius: 3px; /* prototip 3 px */
   font-size: var(--size-caption);
   font-weight: 700;
 }
@@ -489,9 +497,8 @@
   color: hsl(var(--accent-air-green));
 }
 
-/* GEÇİCİ: proto hsl(var(--durum-kirmizi)); bu değişken yalnız [data-kalip] kapsamında tanımlı, hesap ekranında boştur (ölçüldü: 25 gün ve Doldu kırmızı çıkmadı). Köke tanımlı en yakın jeton --durum-ret (kırmızı); Tasarım karar verecek. */
 [data-isv-gun][data-garanti-kalan='az'] {
-  color: var(--durum-ret);
+  color: hsl(var(--durum-kirmizi));
 }
 
 /* Seçili talep paneli (prototip `.pt-kutu.pt-detay-panel`): 340 px, dolgu 6/7, ara 6. Panel kendi sütununa sığar (kutu boyutu border-box); prototipin
@@ -502,7 +509,7 @@
   flex-direction: column;
   gap: var(--bosluk-6);
   min-width: 0;
-  padding: var(--bosluk-6) var(--bosluk-6); /* GEÇİCİ: proto 6px 7px, yatay 7 için jeton yok, Tasarım karar verecek */
+  padding: var(--bosluk-6) var(--bosluk-6);
   background-color: hsl(var(--surface-card));
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
   border-radius: var(--bosluk-6);
@@ -516,9 +523,9 @@
 
 [data-isv-urun-kart] {
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr);
-  gap: var(--bosluk-6); /* GEÇİCİ: proto 7px, Tasarım karar verecek */
-  padding: var(--bosluk-4) var(--bosluk-6); /* GEÇİCİ: proto 5px dikey, Tasarım karar verecek */
+  grid-template-columns: var(--bosluk-40) minmax(0, 1fr);
+  gap: var(--bosluk-6);
+  padding: var(--bosluk-4) var(--bosluk-6);
   border-radius: var(--bosluk-4);
   background-color: hsl(var(--surface-subtle));
   border: var(--cizgi-ince) solid hsl(var(--border-row));
@@ -526,8 +533,8 @@
 
 [data-isv-ikon] {
   box-sizing: content-box;
-  width: 38px; /* proto 38px içerik kutusu, jeton yok (36/40), Tasarım karar verecek */
-  height: 38px;
+  width: var(--bosluk-40); /* prototip 38 px içerik kutusu */
+  height: var(--bosluk-40);
   border-radius: var(--bosluk-4);
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
   background-color: hsl(var(--surface-card));
@@ -563,7 +570,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: var(--size-caption);
-  padding: var(--bosluk-2) 0; /* GEÇİCİ: proto 1,5px dikey, Tasarım karar verecek */
+  padding: var(--bosluk-2) 0;
 }
 
 [data-isv-cizelge-satir] dd {
@@ -591,12 +598,12 @@
 [data-isv-mesaj-liste] {
   display: flex;
   flex-direction: column;
-  gap: var(--bosluk-2); /* GEÇİCİ: proto 3px, Tasarım karar verecek */
+  gap: var(--bosluk-2);
 }
 
 [data-isv-mesaj] {
-  padding: var(--bosluk-2) var(--bosluk-4); /* GEÇİCİ: proto 3px 5px, Tasarım karar verecek */
-  border-radius: 3px; /* GEÇİCİ: proto 3px, jeton yok (2/4), Tasarım karar verecek */
+  padding: var(--bosluk-2) var(--bosluk-4);
+  border-radius: 3px; /* prototip 3 px */
   background-color: hsl(var(--surface-subtle));
   border: var(--cizgi-ince) solid hsl(var(--border-row));
   font-size: var(--size-caption);
@@ -625,9 +632,9 @@
   box-sizing: content-box;
   min-height: 44px;
   min-width: 0;
-  padding: 0 var(--bosluk-4); /* GEÇİCİ: proto 5px yatay, Tasarım karar verecek */
+  padding: 0 var(--bosluk-4);
   border: var(--cizgi-ince) solid hsl(var(--border-control));
-  border-radius: 3px; /* GEÇİCİ: proto 3px, jeton yok (2/4), Tasarım karar verecek */
+  border-radius: 3px; /* prototip 3 px */
   background-color: hsl(var(--surface-card));
   font-family: inherit;
   font-size: var(--size-body-small);
@@ -637,7 +644,7 @@
   align-self: start; /* prototipte düğme `height:22px` + min-height 44: satır yüksekliğine (alan kenarlıklı ~46) uzamaz, 44 kalır */
   min-height: 44px;
   border: var(--cizgi-ince) solid hsl(var(--primary-navy));
-  border-radius: 3px; /* GEÇİCİ: proto 3px, jeton yok (2/4), Tasarım karar verecek */
+  border-radius: 3px; /* prototip 3 px */
   background-color: hsl(var(--primary-navy));
   color: hsl(var(--text-on-dark));
   font-family: inherit;
@@ -688,6 +695,14 @@
 
   [data-isv-tablo] col:not([data-isv-dar]) {
     width: 25%;
+  }
+
+  /* 375'te dört sütun 85 px: başlıklar ("Ürün ve Seri No") ve Talep No ("TL2026IADE-2", 95 px) komşu sütuna taşıp binmesin diye sarılır; metin kısaltılmaz. Prototip bu genişlikte bindirir (kopyalanmaz). */
+  [data-isv-tablo] thead th,
+  [data-isv-satir] > td,
+  [data-isv-satir] [data-isv-hedef] {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   /* Aşama adı 85 px'lik sütuna sığmıyor ("2/3 İnceleniyor" 102 px): metin kısaltılmaz, satıra sarılır (prototip yedi sütunda bindirir, 42 px sütun; kopyalanmaz). */

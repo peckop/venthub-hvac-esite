@@ -9,6 +9,8 @@ import { OLCUM_HESAPLARI, olcumGarantiSatirlari } from '@/lib/hesap-olcum/ornek-
 
 import { hesapMetniDilden } from './dilden-metin'
 import { IadeServis } from './iade-servis'
+import { IadeDetay } from './iade-servis-detay'
+import { iadeSatiri } from './iade-servis-ortak'
 import type { IadeSiparisi } from './iade-servis-ortak'
 
 /**
@@ -178,14 +180,16 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
     // Dar ekranda Aşama adı kısaltılmaz, sarılır; Garanti tablosu kendi kaydırma kutusunda çizilir (ölçüm 3103, 375).
     expect(css).toMatch(/\[data-isv-tablo\] \[data-isv-adim-ad\] \{\n\s*white-space: normal;\n\s*overflow-wrap: anywhere;/)
     expect(css).toMatch(/\[data-isv-kaydir\] \{\n\s*overflow-x: auto;/)
-    expect(css).toMatch(/\[data-isv-gun\]\[data-garanti-kalan='az'\] \{\n\s*color: var\(--durum-ret\);/)
+    expect(css).toMatch(/\[data-isv-gun\]\[data-garanti-kalan='az'\] \{\n\s*color: hsl\(var\(--durum-kirmizi\)\);/)
+    expect(css).toMatch(/\[data-isv-kalip\] \{[^}]*--durum-kirmizi: 358 63% 38%;/)
     const dar = css.slice(css.indexOf('@media (max-width: 560px)'))
     expect(dar.slice(0, dar.indexOf('\n}\n\n') + 3)).toMatch(/\[data-isv-tablo\] \[data-isv-dar\] \{\n\s*display: none;/)
   })
 
   it('satır ölçüleri: hücre dolgusu 4 yatay (jeton), dikey 3 → GEÇİCİ en yakın jeton (2); başlık 20 yüksek; grup başlığı 15/700 değil caption/700 lacivert', () => {
     expect(kural('[data-isv-tablo] thead th')).toMatch(/height: var\(--bosluk-20\);\n\s*padding: 0 var\(--bosluk-4\);/)
-    expect(kural('[data-isv-tablo] td')).toMatch(/padding: var\(--bosluk-2\) var\(--bosluk-4\); \/\* GEÇİCİ: proto 3px dikey, Tasarım karar verecek \*\//)
+    expect(kural('[data-isv-tablo] td')).toMatch(/padding: var\(--bosluk-2\) var\(--bosluk-4\);\n/)
+    expect(kural('[data-isv-satir] > td')).toMatch(/padding-bottom: var\(--bosluk-4\);/)
     expect(kural('[data-isv-tablo] tbody[data-grup] > tr:first-child > th')).toMatch(/font-size: var\(--size-caption\);\n\s*font-weight: 700;\n\s*color: hsl\(var\(--primary-navy\)\);/)
   })
 
@@ -245,12 +249,12 @@ describe('seçili talep paneli: prototip `.pt-detay-panel` yapısı', () => {
   it('panel ve iç kutular: dolgu 6, ara 6 (jeton), köşe 6; ürün kartı 38 + 1fr, köşe 4; kutu 38 içerik kutusu; yanıt satırı 1fr + 52, ara 4', () => {
     const p = kural('[data-isv-panel]')
     expect(p).toMatch(/gap: var\(--bosluk-6\);/)
-    expect(p).toMatch(/padding: var\(--bosluk-6\) var\(--bosluk-6\); \/\* GEÇİCİ: proto 6px 7px/)
+    expect(p).toMatch(/padding: var\(--bosluk-6\) var\(--bosluk-6\);\n/)
     expect(p).toMatch(/border-radius: var\(--bosluk-6\);/)
     const u = kural('[data-isv-urun-kart]')
-    expect(u).toMatch(/grid-template-columns: 38px minmax\(0, 1fr\);/)
+    expect(u).toMatch(/grid-template-columns: var\(--bosluk-40\) minmax\(0, 1fr\);/)
     expect(u).toMatch(/border-radius: var\(--bosluk-4\);/)
-    expect(kural('[data-isv-ikon]')).toMatch(/box-sizing: content-box;\n\s*width: 38px; \/\* proto 38px[^\n]*\n\s*height: 38px;/)
+    expect(kural('[data-isv-ikon]')).toMatch(/box-sizing: content-box;\n\s*width: var\(--bosluk-40\); \/\* prototip 38 px[^\n]*\n\s*height: var\(--bosluk-40\);/)
     expect(kural('[data-isv-yanit-satir]')).toMatch(/grid-template-columns: minmax\(0, 1fr\) var\(--bosluk-52\);\n\s*gap: var\(--bosluk-4\);/)
   })
 
@@ -289,7 +293,7 @@ describe('seçili talep paneli: prototip `.pt-detay-panel` yapısı', () => {
 
 describe('yerleşim: orta ikili ve 375 davranışı (prototip hesap-isv.css)', () => {
   it('orta ikili: 561 ve üstünde "1fr + 340" (yalnız detaylı), ara GEÇİCİ 6; 560 ve altında tek sütun, dörtlü özet ikişer sütun', () => {
-    expect(kural('[data-isv-ikili]')).toMatch(/grid-template-columns: minmax\(0, 1fr\);\n\s*gap: var\(--bosluk-6\); \/\* GEÇİCİ: proto 7px, Tasarım karar verecek \*\//)
+    expect(kural('[data-isv-ikili]')).toMatch(/grid-template-columns: minmax\(0, 1fr\);\n\s*gap: var\(--bosluk-6\);/)
     expect(css).toMatch(/@media \(min-width: 561px\) \{\n\s*\[data-isv-ikili='detayli'\] \{\n\s*grid-template-columns: minmax\(0, 1fr\) 340px;/)
     expect(css).toMatch(/@media \(max-width: 560px\) \{\n\s*\[data-isv-ozet\] \{\n\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
   })
@@ -307,5 +311,23 @@ describe('yerleşim: orta ikili ve 375 davranışı (prototip hesap-isv.css)', (
     expect(garantiKaynak).toContain('data-isv-tablo=""')
     expect(garantiKaynak).toContain('data-isv-gun=""')
     expect(garantiKaynak).toContain('data-isv-servis-btn=""')
+  })
+})
+
+describe('Talep bilgileri: Neden alanı ham kod göstermez', () => {
+  const nedenYaz = (reason: string): string => {
+    const iade: HesapIade = { id: 'x-1', order_id: 'o-1', reason, description: null, status: 'requested', created_at: '2026-12-10T09:00:00Z' }
+    const { container } = render(<IadeDetay m={(a) => T(a)} dil="tr" satir={iadeSatiri(iade, [])} />)
+    const dt = [...container.querySelectorAll('dt')].find((d) => d.textContent === T('isv.b-neden'))
+    return dt?.nextElementSibling?.textContent ?? ''
+  }
+  it('bilinen kod sözlük etiketine, serbest Türkçe metin olduğu gibi, makine koduna benzeyen bilinmeyen sözcük genel "Diğer"e çevrilir', () => {
+    expect(nedenYaz('hasarli')).toBe(T('isv.n-hasarli'))
+    expect(nedenYaz('Yanlış ürün/eksik parça')).toBe('Yanlış ürün/eksik parça')
+    expect(nedenYaz('damaged')).toBe(T('isv.n-diger'))
+    expect(nedenYaz('wrong_item')).toBe(T('isv.n-diger'))
+  })
+  it('örnek veri (dolu) yalnız gerçek neden kodlarını taşır', () => {
+    expect(ornekGirdi('dolu').iadeler.map((i) => i.reason).sort()).toEqual(['diger', 'hasarli', 'yanlis-urun'])
   })
 })

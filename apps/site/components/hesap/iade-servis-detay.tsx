@@ -35,11 +35,16 @@ function Cizelge({ m, adim }: { m: M; adim: IadeAdimi | null }) {
   )
 }
 
+/** Yalnız küçük harf, rakam, "_" ve "-" içeren tek sözcük: makine kodu görünümü. */
+const MAKINE_KODU = /^[a-z0-9_-]+$/
+
 export function IadeDetay({ m, dil, satir }: { m: M; dil: Dil; satir: IadeSatiri }) {
   const [yanit, setYanit] = useState('')
   const [kapali, setKapali] = useState(false)
   const durum = satir.durumAnahtari === null ? '' : m(satir.durumAnahtari as HesapAnahtari)
-  const nedenMetni = satir.nedenAnahtari === null ? satir.nedenMetni : m(satir.nedenAnahtari)
+  // Bilinen kod → sözlük etiketi; serbest metin (eski akış) olduğu gibi; İngilizce makine koduna benzeyen bilinmeyen tek sözcük ("damaged") ham görünmez → genel "Diğer".
+  const nedenMetni =
+    satir.nedenAnahtari !== null ? m(satir.nedenAnahtari) : MAKINE_KODU.test(satir.nedenMetni) ? m('isv.n-diger') : satir.nedenMetni
   const bilgi: [HesapAnahtari, string][] = [
     ['isv.b-siparis', satir.siparisNo ?? ''],
     ['isv.b-urun', satir.urun ?? ''],

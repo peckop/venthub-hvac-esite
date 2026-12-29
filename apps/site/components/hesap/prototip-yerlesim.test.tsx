@@ -103,7 +103,7 @@ describe('satır 6, 8, 9: İade ve servis kalıbı', () => {
     expect(kutu.querySelector('[data-isv-kutu-ust]')).not.toBeNull()
     expect(kutu.querySelector('[data-isv-bos]')).not.toBeNull()
     expect(css).toMatch(/\[data-isv-kutu\] \{[^}]*border-radius: var\(--bosluk-6\);/)
-    expect(css).toMatch(/\[data-isv-kutu-ust\] \{[^}]*height: 25px;/)
+    expect(css).toMatch(/\[data-isv-kutu-ust\] \{[^}]*height: var\(--bosluk-26\);/)
   })
   it('375: menü prototipteki gibi en çok 320 px; telefonda genişlik kuralı yok (karar 2 kalktı)', () => {
     expect(css).not.toMatch(/\[data-hesap-menu\] \{[^}]*max-width: none/)
