@@ -29,11 +29,14 @@ describe('satır 5 ve 12: içerik sütunu ve üst hiza', () => {
     expect(css).toMatch(/\[data-hesap-icerik\] \{\n\s*flex: 999 1 520px;/)
   })
 
-  it('sayfa kabı ikinci yan dolgu ve 1440 sınırı koymaz (SiteShell kabı taşır); üst dolgu 28', () => {
+  it('dış kap: yan dolgu max(--space-page, (100% - --icerik-max) / 2), telefonda 16; satır kabı inline dolgu koymaz (CSS kuralını ezmesin); üst dolgu 28; main data-hesap-kap taşır', () => {
     const kap = sayfa.slice(sayfa.indexOf('const KAP_STILI'), sayfa.indexOf('} as const', sayfa.indexOf('const KAP_STILI')))
     expect(kap).not.toMatch(/maxWidth/)
-    expect(kap).not.toMatch(/padding: 'var\(--space-page\)'/)
-    expect(kap).toMatch(/padding: 'var\(--bosluk-28\) 0 0'/)
+    expect(kap).not.toMatch(/padding:/)
+    expect(kap).toMatch(/paddingTop: 'var\(--bosluk-28\)'/)
+    expect((sayfa.match(/<main id="icerik" data-hesap-kap="" style=\{KAP_STILI\}>/g) ?? []).length).toBe(2)
+    expect(css).toMatch(/\[data-hesap-kap\] \{\n\s*padding-inline: max\(var\(--space-page\), calc\(\(100% - var\(--icerik-max\)\) \/ 2\)\);/)
+    expect(css).toMatch(/@media \(max-width: 767px\) \{\n\s*\[data-hesap-kap\] \{\n\s*padding-inline: var\(--bosluk-16\);/)
   })
 })
 

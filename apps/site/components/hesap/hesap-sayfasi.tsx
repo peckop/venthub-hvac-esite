@@ -97,8 +97,9 @@ export interface IadeEylemleri {
 const KAP_STILI = {
   width: '100%',
   boxSizing: 'border-box',
-  /* Yan dolgu ve 1440 sınırı SiteShell içerik kabındadır (prototip: satır kabın tamamını doldurur); burada ikinci bir dolgu yok (STS-58, 1604'te içerik 1036 yerine 1151). Üst dolgu: nav + satır prototip h1 hizası. */
-  padding: 'var(--bosluk-28) 0 0',
+  /* Yan dolgu ve 1440 sınırı `hesap.css` [data-hesap-kap] kuralındadır (prototip dış kabı: `max(--space-page, (100% - --icerik-max) / 2)`, telefonda 16): 1604'te satır 1440 ortalı,
+     375'te içerik 343. Bu sayfada kabuk bu dolguyu VERMİYOR (3102 ölçümü: 375'te x=0, 1024'te menü x=0, 1604'te içerik 1300). Burada yalnız üst dolgu (nav + satır prototip h1 hizası). */
+  paddingTop: 'var(--bosluk-28)',
   display: 'flex',
   flexDirection: 'column',
   gap: 'var(--space-block)',
@@ -149,7 +150,7 @@ export function HesapSayfasi({
 
   if (oturumYokMu(adresler) || oturumYokMu(profiller) || oturumYokMu(iadeler) || oturumYokMu(siparisler) || oturumYokMu(talepler) || (izinler !== null && oturumYokMu(izinler))) {
     return (
-      <main id="icerik" style={KAP_STILI}>
+      <main id="icerik" data-hesap-kap="" style={KAP_STILI}>
         <PageTitle baslik={m('hs.baslik-giris')} />
         {cikisKutusu(false)}
         <VerdictBox hal="bilgi" etiket={null}>
@@ -193,7 +194,7 @@ export function HesapSayfasi({
   const baslik = gorunen === 'genel' || gorunen === 'talepler' || gorunen === 'iade-servis' ? karsilama : sadeEtiket(m(SEKME_BASLIK_ANAHTARLARI[gorunen] as HesapAnahtari))
 
   return (
-    <main id="icerik" style={KAP_STILI}>
+    <main id="icerik" data-hesap-kap="" style={KAP_STILI}>
       <nav aria-label={m('pn.konum')} style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
         {anasayfaHref === null ? m('tx.e_anasayfa') : <a href={anasayfaHref}>{m('tx.e_anasayfa')}</a>}
         <span aria-hidden="true"> › </span>

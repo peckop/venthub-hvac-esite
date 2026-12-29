@@ -2,6 +2,18 @@
    (onaylı karar 2: prototipte menü içerikten 24 px dardı, hizasızdı). Sayı kartları masaüstünde üç, telefonda iki sütun. */
 /* Yerleşim: prototip Hesap.dc ile aynı esnek satır (STS-58): menü 260 temelli ve en çok 320, içerik 520 temelli ve baskın (999). Satır 808 px altında alt alta
    sarılır (768'de tek sütun); aralık 28. Telefonda menü içerikle aynı genişliktedir (onaylı karar 2). */
+/* Dış kap (prototip Hesap.dc dış kabı; SiteShell bu sayfada yan dolgu ve 1440 sınırı vermiyor, 3102 ölçümü): yan dolgu `max(--space-page, (100% - --icerik-max) / 2)`
+   (sitenin öbür sayfalarıyla aynı kural: 1366'da 40, 1604'te 82 ve içerik 1440 ortalı), telefonda 16 (375'te içerik 343). */
+[data-hesap-kap] {
+  padding-inline: max(var(--space-page), calc((100% - var(--icerik-max)) / 2));
+}
+
+@media (max-width: 767px) {
+  [data-hesap-kap] {
+    padding-inline: var(--bosluk-16);
+  }
+}
+
 [data-hesap-yerlesim] {
   display: flex;
   flex-wrap: wrap;
