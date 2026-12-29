@@ -308,9 +308,9 @@ export function GenelFormu(p: GenelFormuProps) {
                 }}
               />
             ) : null}
-            {/* OPS-993 (Recep onayı): seri DEĞİŞİNCE görünen ekleme (prototipte yok). Değişmemişken blok çizilmez, ekran prototiple aynıdır. Yazı alan altı not/yardım kalıbında (caption + text-body), Tasarım ölçüm notu. */}
+            {/* OPS-993 (Recep onayı): seri DEĞİŞİNCE görünen ekleme (prototipte yok). Değişmemişken blok çizilmez, ekran prototiple aynıdır. Yazı alan altı not/yardım kalıbında (caption + text-body), Tasarım ölçüm notu. Tasarım ölçümü: satır yüksekliği 1,45 ve sol girinti yardım notuyla aynı (--alan-aciklama-girinti). */}
             {seriOzeti !== null && seriOzeti.degisiyor ? (
-              <div data-seri-ozet="" style={kartAkisi}>
+              <div data-seri-ozet="" style={{ ...kartAkisi, paddingLeft: 'var(--alan-aciklama-girinti, 0)', boxSizing: 'border-box', lineHeight: 1.45 }}>
                 <p role="status" data-not="seri-degisir" style={{ margin: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
                   {M('pk.seri-degisir')}
                 </p>
