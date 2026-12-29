@@ -3637,7 +3637,8 @@ declare
       "kargo_modeli": "E~sabit|esik|agirlik", "kargo_ucreti": "N~0~100000", "ucretsiz_kargo_siniri": "N~0~1000000000", "kargo_kg_basi": "N~0~100000",
       "kargo_taban": "N~0~100000", "teslim_suresi_yazisi": "S~200", "kargo_agirlik_siniri": "N~0~10000",
       "teslimat_kargo": "B", "teslimat_magaza": "B", "teslimat_nakliye": "B",
-      "kisa_tanitim": "S~500", "site_basligi": "S~120", "arama_aciklamasi": "S~300"
+      "kisa_tanitim": "S~500", "site_basligi": "S~120", "arama_aciklamasi": "S~300",
+      "seri_marka_zorunlu": "B"
     },
     "bayi": {
       "basvuru_acik": "B", "pesin_iskonto": "N~0~100", "vade_gun": "I~0~365", "risk_asimi": "E~uyar|onaya_dus", "min_siparis_tutari": "N~0~1000000000"
@@ -4963,6 +4964,23 @@ $$;
 ALTER FUNCTION "public"."jwt_price_segment"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."katalog_aile_marka_kapisi"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  if new.marka_id is null and (tg_op = 'INSERT' or old.marka_id is not null or new.tenant_id is distinct from old.tenant_id)
+     and public.katalog_seri_marka_zorunlu(new.tenant_id) then
+    raise exception 'katalog: bu firmada seri için marka zorunlu (firma ayarı magaza.seri_marka_zorunlu)' using errcode = '23514';
+  end if;
+  return new;
+end
+$$;
+
+
+ALTER FUNCTION "public"."katalog_aile_marka_kapisi"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."katalog_aile_panel_sahiplik"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO ''
@@ -5408,6 +5426,22 @@ $_$;
 ALTER FUNCTION "public"."katalog_isle"("p_tenant_id" "uuid", "p_tablo" "text", "p_satirlar" "jsonb", "p_sinif" "text", "p_yaz" boolean) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."katalog_marka_panel_sahiplik"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+begin
+  if old.kaynak = 'panel' and coalesce(nullif(current_setting('katalog.cagiran', true), ''), '') in ('katalog_betigi', 'unopim_paketi') then
+    raise exception 'katalog: panel kaynaklı markayı paket yazamaz (kod %)', old.kod using errcode = '42501';
+  end if;
+  return new;
+end
+$$;
+
+
+ALTER FUNCTION "public"."katalog_marka_panel_sahiplik"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."katalog_onizle"("p_tenant_id" "uuid", "p_tablo" "text", "p_satirlar" "jsonb") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -5443,10 +5477,10 @@ begin
      group by a.kategori_id, a.marka_id
   ), marka_json as (
     select sy.kategori_id,
-           jsonb_agg(jsonb_build_object('id', mk.id, 'kod', mk.kod, 'ad', mk.ad, 'model_sayisi', sy.n) order by mk.ad) as markalar,
+           jsonb_agg(jsonb_build_object('id', mk.id, 'kod', mk.kod, 'ad', mk.ad, 'model_sayisi', sy.n) order by mk.ad) filter (where mk.id is not null) as markalar,
            sum(sy.n) as toplam
       from sayim sy
-      join public.katalog_marka mk on mk.tenant_id = p_tenant and mk.id = sy.marka_id
+      left join public.katalog_marka mk on mk.tenant_id = p_tenant and mk.id = sy.marka_id
      group by sy.kategori_id
   ), turler as (
     select t.ust_id,
@@ -5794,6 +5828,11 @@ begin
     end if;
 
   elsif p_tablo = 'katalog_aile' then
+    -- KTL-391: marka zorunluluğu (firma ayarı); kuru koşu ve kapı tetiği AYNI cevabı verir. Yalnız yeni satır ya da markayı boşaltan güncelleme.
+    if nullif(p_satir ->> 'marka_id', '') is null and (p_eski is null or nullif(p_eski ->> 'marka_id', '') is not null)
+       and public.katalog_seri_marka_zorunlu(v_t) then
+      v_h := v_h || 'marka zorunlu (firma ayarı magaza.seri_marka_zorunlu)'::text;
+    end if;
     if exists (select 1 from public.katalog_kategori c where c.tenant_id = v_t and c.ust_id = nullif(p_satir ->> 'kategori_id', '')::uuid)
        or exists (select 1 from public.katalog_kategori_baglanti b where b.tenant_id = v_t and b.ebeveyn_id = nullif(p_satir ->> 'kategori_id', '')::uuid) then
       v_h := v_h || 'kategori yaprak değil: seri yalnız yaprak kategoriye bağlanır'::text;
@@ -5899,7 +5938,7 @@ $_$;
 ALTER FUNCTION "public"."katalog_satir_dogrula"("p_tablo" "text", "p_satir" "jsonb", "p_eski" "jsonb") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."katalog_seri_ekle"("p_tenant_id" "uuid", "p_marka_id" "uuid", "p_kategori_id" "uuid", "p_ad_tr" "text", "p_ad_en" "text" DEFAULT NULL::"text", "p_ust_aile_id" "uuid" DEFAULT NULL::"uuid", "p_seri_kodu" "text" DEFAULT NULL::"text") RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."katalog_seri_ekle"("p_tenant_id" "uuid", "p_marka_id" "uuid", "p_kategori_id" "uuid", "p_ad_tr" "text", "p_ad_en" "text" DEFAULT NULL::"text", "p_ust_aile_id" "uuid" DEFAULT NULL::"uuid", "p_seri_kodu" "text" DEFAULT NULL::"text", "p_aciklama_tr" "text" DEFAULT NULL::"text", "p_aciklama_en" "text" DEFAULT NULL::"text", "p_kapak_gorsel_yol" "text" DEFAULT NULL::"text", "p_marka_ad" "text" DEFAULT NULL::"text") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $_$
@@ -5910,6 +5949,15 @@ declare
   v_nrm text;
   v_kod text;
   v_slug_en text;
+  v_aciklama_tr text;
+  v_aciklama_en text;
+  v_kapak text;
+  v_marka_id uuid := p_marka_id;
+  v_marka_ad text;
+  v_marka_nrm text;
+  v_marka_kod text;
+  v_marka_islem text := 'secili';
+  v_mk record;
   v_mevcut record;
   v_id uuid;
   v_upd timestamptz;
@@ -5917,8 +5965,23 @@ begin
   -- 1) Yetki ve kiracı kapısı HER ŞEYDEN ÖNCE (fail-closed).
   perform public.katalog_yetki_coz(p_tenant_id, 'panel');
 
-  if p_marka_id is null or p_kategori_id is null then
-    raise exception 'katalog_seri_ekle: marka ve tür (kategori) zorunlu' using errcode = '22004';
+  if p_kategori_id is null then
+    raise exception 'katalog_seri_ekle: tür (kategori) zorunlu' using errcode = '22004';
+  end if;
+  v_marka_ad := nullif(btrim(regexp_replace(coalesce(p_marka_ad, ''), '\s+', ' ', 'g')), '');
+  if p_marka_id is not null and v_marka_ad is not null then
+    raise exception 'katalog_seri_ekle: marka seçilirse yeni marka adı verilemez (ikisinden biri)' using errcode = '22023';
+  end if;
+  -- Marka zorunluluğu firma ayarıdır (magaza.seri_marka_zorunlu; öntanımlı ZORUNLU). Aynı kuralı katalog_aile_marka_kapisi tetiği de uygular: İKİ AYRI CEVAP ÇIKMAZ,
+  -- ikisi de katalog_seri_marka_zorunlu(kiracı) yardımcısını okur. Burada yalnız açık hata mesajı içindir.
+  if p_marka_id is null and v_marka_ad is null and public.katalog_seri_marka_zorunlu(p_tenant_id) then
+    raise exception 'katalog_seri_ekle: marka zorunlu (mevcut marka ya da yeni marka adı)' using errcode = '22004';
+  end if;
+  if p_ust_aile_id is not null and p_marka_id is null and v_marka_ad is null then
+    raise exception 'katalog_seri_ekle: üst aile için marka gerekli' using errcode = '22023';
+  end if;
+  if v_marka_ad is not null and length(v_marka_ad) > 120 then
+    raise exception 'katalog_seri_ekle: marka adı en çok 120 karakter' using errcode = '22023';
   end if;
   v_ad := btrim(regexp_replace(coalesce(p_ad_tr, ''), '\s+', ' ', 'g'));
   if v_ad = '' then
@@ -5929,13 +5992,29 @@ begin
   if length(v_ad) > 200 or length(coalesce(v_ad_en, '')) > 200 or length(coalesce(v_seri_kodu, '')) > 64 then
     raise exception 'katalog_seri_ekle: ad en çok 200, seri kodu en çok 64 karakter' using errcode = '22023';
   end if;
+  v_aciklama_tr := nullif(btrim(coalesce(p_aciklama_tr, '')), '');
+  v_aciklama_en := nullif(btrim(coalesce(p_aciklama_en, '')), '');
+  if length(coalesce(v_aciklama_tr, '')) > 4000 or length(coalesce(v_aciklama_en, '')) > 4000 then
+    raise exception 'katalog_seri_ekle: açıklama en çok 4000 karakter' using errcode = '22023';
+  end if;
+  v_kapak := nullif(btrim(coalesce(p_kapak_gorsel_yol, '')), '');
+  if length(coalesce(v_kapak, '')) > 1000 then
+    raise exception 'katalog_seri_ekle: kapak görseli adresi en çok 1000 karakter' using errcode = '22023';
+  end if;
+  if v_kapak is not null and v_kapak !~ '^https://medya\.venthub\.com\.tr/[^\s"''()<>\\]+$' then
+    raise exception 'katalog_seri_ekle: kapak görseli adresi https://medya.venthub.com.tr/ ile başlamalı' using errcode = '22023';
+  end if;
+  -- Görünmez/yön denetim karakterleri (U+200B-200F, U+202A-202E, U+2060, U+FEFF, kontrol): ekranda aynı görünen ikiz ad açmasın.
+  if v_ad ~ '[\u200b-\u200f\u202a-\u202e\u2060\ufeff]|[[:cntrl:]]' or coalesce(v_ad_en, '') ~ '[\u200b-\u200f\u202a-\u202e\u2060\ufeff]|[[:cntrl:]]'
+     or coalesce(v_marka_ad, '') ~ '[\u200b-\u200f\u202a-\u202e\u2060\ufeff]|[[:cntrl:]]' then
+    raise exception 'katalog_seri_ekle: ad görünmez ya da denetim karakteri içeremez' using errcode = '22023';
+  end if;
   if public.katalog_arama_norm(v_ad) = '' then
     raise exception 'katalog_seri_ekle: seri adı harf ya da rakam içermeli' using errcode = '22023';
   end if;
   -- Aynı ad karşılaştırması: büyük/küçük harf ve Türkçe harf farkı yok sayılır, noktalama ve rakam ayırıcı KORUNUR (katalog_arama_norm bunları atar, burada kullanılmaz).
   v_nrm := lower(translate(v_ad, 'İıŞşĞğÜüÖöÇçÂâÎîÛû', 'iissgguuooccaaiiuu'));
-  -- kod ve slug_tr: tabloda ^[a-z0-9]+(-[a-z0-9]+)*$ kısıtı var. Aksanlı harfler ayrıştırılıp işaret atılır (Café → cafe; istemci slugUret ile aynı sonuç), geri kalan [^a-z0-9] → '-'.
-  -- Adda harf/rakam olduğu yukarıda doğrulandı; yine de üretim boş kalırsa (yalnız ASCII dışı harf) 22023.
+  -- kod ve slug_tr: tabloda ^[a-z0-9]+(-[a-z0-9]+)*$ kısıtı var. Aksanlı harfler ayrıştırılıp işaret atılır (Café → cafe), geri kalan [^a-z0-9] → '-'.
   v_kod := trim(both '-' from regexp_replace(regexp_replace(normalize(v_nrm, nfkd), '[\u0300-\u036f]', '', 'g'), '[^a-z0-9]+', '-', 'g'));
   if v_kod = '' then
     raise exception 'katalog_seri_ekle: seri adından adres üretilemedi (ASCII harf/rakam yok)' using errcode = '22023';
@@ -5944,26 +6023,72 @@ begin
     v_slug_en := trim(both '-' from regexp_replace(regexp_replace(normalize(lower(translate(v_ad_en, 'İıŞşĞğÜüÖöÇçÂâÎîÛû', 'iissgguuooccaaiiuu')), nfkd), '[\u0300-\u036f]', '', 'g'), '[^a-z0-9]+', '-', 'g'));
     if v_slug_en = '' then v_slug_en := null; end if;
   end if;
+  if v_marka_ad is not null then
+    if public.katalog_arama_norm(v_marka_ad) = '' then
+      raise exception 'katalog_seri_ekle: marka adı harf ya da rakam içermeli' using errcode = '22023';
+    end if;
+    v_marka_nrm := lower(translate(v_marka_ad, 'İıŞşĞğÜüÖöÇçÂâÎîÛû', 'iissgguuooccaaiiuu'));
+    v_marka_kod := trim(both '-' from regexp_replace(regexp_replace(normalize(v_marka_nrm, nfkd), '[\u0300-\u036f]', '', 'g'), '[^a-z0-9]+', '-', 'g'));
+    if v_marka_kod = '' then
+      raise exception 'katalog_seri_ekle: marka adından adres üretilemedi (ASCII harf/rakam yok)' using errcode = '22023';
+    end if;
+  end if;
 
-  -- 2) Kiracı kilidi (katalog_dogrulama_tetik ile AYNI anahtar; aynı işlemde yeniden alınabilir: yeni kilit sırası yok).
+  -- 2) Kiracı kilidi (katalog_dogrulama_tetik ile AYNI anahtar; aynı işlemde yeniden alınabilir).
   perform pg_advisory_xact_lock(hashtextextended('katalog:' || p_tenant_id::text, 0));
 
-  -- 3) Bağlar aynı kiracıda mı (açık hata; bileşik FK ikinci savunma).
-  if not exists (select 1 from public.katalog_marka k where k.tenant_id = p_tenant_id and k.id = p_marka_id) then
-    raise exception 'katalog_seri_ekle: marka yok' using errcode = 'P0002';
+  -- 3) Marka: seçili marka aynı kiracıda olmalı; yeni marka adı verildiyse aynı adlı marka yeniden açılmaz (kullanılır), yoksa AYNI işlemde açılır.
+  if v_marka_id is not null then
+    select k.kod, k.durum into v_mk from public.katalog_marka k where k.tenant_id = p_tenant_id and k.id = v_marka_id;
+    if not found then
+      raise exception 'katalog_seri_ekle: marka yok' using errcode = 'P0002';
+    end if;
+    if v_mk.durum = 'arsiv' then
+      raise exception 'katalog_seri_ekle: marka arşivde (kod %); arşivden çıkarılmadan seri açılmaz', v_mk.kod using errcode = '23505';
+    end if;
+  elsif v_marka_ad is not null then
+    select k.id, k.kod, k.durum into v_mk
+      from public.katalog_marka k
+     where k.tenant_id = p_tenant_id
+       and lower(translate(btrim(regexp_replace(k.ad, '\s+', ' ', 'g')), 'İıŞşĞğÜüÖöÇçÂâÎîÛû', 'iissgguuooccaaiiuu')) = v_marka_nrm
+     order by k.created_at, k.id
+     limit 1;
+    if found then
+      if v_mk.durum = 'arsiv' then
+        raise exception 'katalog_seri_ekle: aynı adlı marka arşivde (kod %); arşivden çıkarılmadan kullanılamaz', v_mk.kod using errcode = '23505';
+      end if;
+      v_marka_id := v_mk.id;
+      v_marka_islem := 'var';
+    else
+      if exists (select 1 from public.katalog_marka k where k.tenant_id = p_tenant_id and (k.kod = v_marka_kod or k.slug = v_marka_kod)) then
+        raise exception 'katalog_seri_ekle: bu marka adı başka bir markanın kodu/adresiyle çakışıyor: %', v_marka_kod using errcode = '23505';
+      end if;
+      perform set_config('katalog.cagiran', 'panel', true);
+      insert into public.katalog_marka (tenant_id, kod, ad, slug, sira, durum, kaynak)
+      values (p_tenant_id, v_marka_kod, v_marka_ad, v_marka_kod, 0, 'taslak', 'panel')
+      returning id into v_marka_id;
+      perform set_config('katalog.cagiran', '', true);
+      v_marka_islem := 'ekle';
+    end if;
   end if;
+
+  if v_marka_id is null then
+    v_marka_islem := 'yok';  -- ayar "marka zorunlu değil" iken markasız seri
+  end if;
+
+  -- 4) Diğer bağlar aynı kiracıda mı (açık hata; bileşik FK ikinci savunma).
   if not exists (select 1 from public.katalog_kategori c where c.tenant_id = p_tenant_id and c.id = p_kategori_id) then
     raise exception 'katalog_seri_ekle: tür (kategori) yok' using errcode = 'P0002';
   end if;
   if p_ust_aile_id is not null
-     and not exists (select 1 from public.katalog_ust_aile u where u.tenant_id = p_tenant_id and u.marka_id = p_marka_id and u.id = p_ust_aile_id) then
+     and not exists (select 1 from public.katalog_ust_aile u where u.tenant_id = p_tenant_id and u.marka_id = v_marka_id and u.id = p_ust_aile_id) then
     raise exception 'katalog_seri_ekle: üst aile yok (bu markaya ait değil)' using errcode = 'P0002';
   end if;
 
-  -- 4) Aynı adlı seri (aynı marka, normalleşmiş ad) İKİNCİ KEZ açılmaz: mevcut satır döner, yazım yapılmaz.
+  -- 5) Aynı adlı seri (aynı marka, normalleşmiş ad) İKİNCİ KEZ açılmaz: mevcut satır döner, yazım yapılmaz.
   select a.id, a.kod, a.ad_tr, a.kategori_id, a.durum, a.updated_at into v_mevcut
     from public.katalog_aile a
-   where a.tenant_id = p_tenant_id and a.marka_id = p_marka_id
+   where a.tenant_id = p_tenant_id and a.marka_id is not distinct from v_marka_id
      and lower(translate(btrim(regexp_replace(a.ad_tr, '\s+', ' ', 'g')), 'İıŞşĞğÜüÖöÇçÂâÎîÛû', 'iissgguuooccaaiiuu')) = v_nrm
    order by a.created_at, a.id
    limit 1;
@@ -5972,10 +6097,11 @@ begin
       raise exception 'katalog_seri_ekle: aynı adlı seri arşivde (kod %); arşivden çıkarılmadan yeniden açılmaz', v_mevcut.kod using errcode = '23505';
     end if;
     return jsonb_build_object('id', v_mevcut.id, 'kod', v_mevcut.kod, 'ad_tr', v_mevcut.ad_tr, 'kategori_id', v_mevcut.kategori_id,
-                              'durum', v_mevcut.durum, 'updated_at', v_mevcut.updated_at::text, 'islem', 'var');
+                              'durum', v_mevcut.durum, 'updated_at', v_mevcut.updated_at::text, 'islem', 'var',
+                              'marka_id', v_marka_id, 'marka_islem', v_marka_islem);
   end if;
 
-  -- 5) Başka bir seri bu kod ya da adresi taşıyorsa açık hata (ad farklı, kod aynı: ör. başka markada aynı ad). kod ve slug_tr ayrı ayrı tekildir; ikisi de aranır.
+  -- 6) Başka bir seri bu kod ya da adresi taşıyorsa açık hata (ad farklı, kod aynı: ör. başka markada aynı ad). kod ve slug_tr ayrı ayrı tekildir; ikisi de aranır.
   if exists (select 1 from public.katalog_aile a where a.tenant_id = p_tenant_id and (a.kod = v_kod or a.slug_tr = v_kod)) then
     raise exception 'katalog_seri_ekle: bu ad başka bir serinin kodu/adresiyle çakışıyor: %', v_kod using errcode = '23505';
   end if;
@@ -5983,22 +6109,50 @@ begin
     raise exception 'katalog_seri_ekle: İngilizce adres başka bir seride var: %', v_slug_en using errcode = '23505';
   end if;
 
-  -- 6) Yazım: etiket katalog_dogrulama_tetik'in kapısıdır (etiketsiz yazım 42501); denetim tetiği satırı admin_audit_log'a işler.
+  -- 7) Yazım: etiket katalog_dogrulama_tetik'in kapısıdır (etiketsiz yazım 42501); denetim tetiği satırı admin_audit_log'a işler.
   perform set_config('katalog.cagiran', 'panel', true);
-  insert into public.katalog_aile (tenant_id, marka_id, kategori_id, ust_aile_id, kod, seri_kodu, ad_tr, ad_en, slug_tr, slug_en, sira, durum, kaynak)
-  values (p_tenant_id, p_marka_id, p_kategori_id, p_ust_aile_id, v_kod, v_seri_kodu, v_ad, v_ad_en, v_kod, v_slug_en, 0, 'taslak', 'panel')
+  insert into public.katalog_aile (tenant_id, marka_id, kategori_id, ust_aile_id, kod, seri_kodu, ad_tr, ad_en, slug_tr, slug_en, aciklama_tr, aciklama_en, kapak_gorsel_yol, sira, durum, kaynak)
+  values (p_tenant_id, v_marka_id, p_kategori_id, p_ust_aile_id, v_kod, v_seri_kodu, v_ad, v_ad_en, v_kod, v_slug_en, v_aciklama_tr, v_aciklama_en, v_kapak, 0, 'taslak', 'panel')
   returning id, updated_at into v_id, v_upd;
   perform set_config('katalog.cagiran', '', true);
 
-  return jsonb_build_object('id', v_id, 'kod', v_kod, 'ad_tr', v_ad, 'kategori_id', p_kategori_id, 'durum', 'taslak', 'updated_at', v_upd::text, 'islem', 'ekle');
+  return jsonb_build_object('id', v_id, 'kod', v_kod, 'ad_tr', v_ad, 'kategori_id', p_kategori_id, 'durum', 'taslak', 'updated_at', v_upd::text, 'islem', 'ekle',
+                            'marka_id', v_marka_id, 'marka_islem', v_marka_islem);
 end
 $_$;
 
 
-ALTER FUNCTION "public"."katalog_seri_ekle"("p_tenant_id" "uuid", "p_marka_id" "uuid", "p_kategori_id" "uuid", "p_ad_tr" "text", "p_ad_en" "text", "p_ust_aile_id" "uuid", "p_seri_kodu" "text") OWNER TO "postgres";
+ALTER FUNCTION "public"."katalog_seri_ekle"("p_tenant_id" "uuid", "p_marka_id" "uuid", "p_kategori_id" "uuid", "p_ad_tr" "text", "p_ad_en" "text", "p_ust_aile_id" "uuid", "p_seri_kodu" "text", "p_aciklama_tr" "text", "p_aciklama_en" "text", "p_kapak_gorsel_yol" "text", "p_marka_ad" "text") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."katalog_seri_ekle"("p_tenant_id" "uuid", "p_marka_id" "uuid", "p_kategori_id" "uuid", "p_ad_tr" "text", "p_ad_en" "text", "p_ust_aile_id" "uuid", "p_seri_kodu" "text") IS 'URN-409: panel/içe aktarma yeni seri (katalog_aile) açar. Kapalı alan listesi; durum sabit taslak, kaynak sabit panel; aynı marka+ad ikinci kez açılmaz (islem=var). İşlem günlüğü: katalog_aile denetim tetiği (admin_audit_log).';
+COMMENT ON FUNCTION "public"."katalog_seri_ekle"("p_tenant_id" "uuid", "p_marka_id" "uuid", "p_kategori_id" "uuid", "p_ad_tr" "text", "p_ad_en" "text", "p_ust_aile_id" "uuid", "p_seri_kodu" "text", "p_aciklama_tr" "text", "p_aciklama_en" "text", "p_kapak_gorsel_yol" "text", "p_marka_ad" "text") IS 'URN-409: panel/içe aktarma yeni seri (katalog_aile) açar; marka seçilir ya da p_marka_ad ile AYNI işlemde açılır (aynı adlı marka yeniden açılmaz); açıklama (tr/en) ve kapak görseli (medya.venthub.com.tr) alır. Kapalı alan listesi; durum sabit taslak, kaynak sabit panel; aynı marka+ad ikinci kez açılmaz (islem=var). İşlem günlüğü: denetim tetiği (admin_audit_log).';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."katalog_seri_marka_zorunlu"("p_tenant_id" "uuid") RETURNS boolean
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_deger jsonb;
+begin
+  if p_tenant_id is null then
+    return true;
+  end if;
+  select f.deger into v_deger from public.firma_ayar f where f.tenant_id = p_tenant_id and f.alan = 'magaza';
+  -- Fail-closed: kayıt yok, anahtar yok, anahtar mantıksal değil → ZORUNLU. Yalnız açıkça false zorunluluğu kaldırır.
+  if v_deger is null or jsonb_typeof(v_deger) <> 'object' then
+    return true;
+  end if;
+  return coalesce(case when jsonb_typeof(v_deger -> 'seri_marka_zorunlu') = 'boolean' then (v_deger ->> 'seri_marka_zorunlu')::boolean end, true);
+end
+$$;
+
+
+ALTER FUNCTION "public"."katalog_seri_marka_zorunlu"("p_tenant_id" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."katalog_seri_marka_zorunlu"("p_tenant_id" "uuid") IS 'KTL-391: seri açarken marka zorunlu mu (firma_ayar magaza.seri_marka_zorunlu; yok/okunamıyor = zorunlu). Kiracı kapsamlı; iç yardımcı (tetik ve katalog_seri_ekle).';
 
 
 
@@ -7548,7 +7702,7 @@ begin
            'sku', m.sku, 'model_kodu', m.model_kodu,
            'ad_tr', m.ad_tr, 'ad_en', m.ad_en,
            'aile', jsonb_build_object('kod', a.kod, 'ad_tr', a.ad_tr, 'ad_en', a.ad_en),
-           'marka', jsonb_build_object('kod', mk.kod, 'ad', mk.ad),
+           'marka', case when mk.id is null then null else jsonb_build_object('kod', mk.kod, 'ad', mk.ad) end,
            'gorsel_yol', g.yol, 'teknik', m.teknik,
            'liste_id', t.liste_id, 'net_kurus', k.birim_net_kurus, 'brut_kurus', k.birim_brut_kurus,
            'kdv_orani', t.kdv_orani, 'para_birimi', t.para_birimi
@@ -7561,7 +7715,7 @@ begin
       on t.model_id = k.katalog_model_id
     join public.katalog_model m on m.id = k.katalog_model_id and m.tenant_id = v_sepet.tenant_id
     join public.katalog_aile a on a.id = m.aile_id and a.tenant_id = m.tenant_id
-    join public.katalog_marka mk on mk.id = a.marka_id and mk.tenant_id = a.tenant_id
+    left join public.katalog_marka mk on mk.id = a.marka_id and mk.tenant_id = a.tenant_id
     left join lateral (
       select gg.yol from public.katalog_model_gorsel gg
        where gg.model_id = m.id and gg.tenant_id = m.tenant_id and gg.durum = 'yayinda'   -- D8: taslak görsel anlık görüntüye girmez
@@ -8321,6 +8475,81 @@ $$;
 
 
 ALTER FUNCTION "public"."quote_items_durum_kilidi"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."quote_sorumlu_ata"("p_quote" "uuid", "p_user" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_kiraci uuid := public.erp_kiracim();
+  v_aktor  uuid := (select auth.uid());
+  v_teklif uuid;
+  v_eski   uuid;
+begin
+  -- Kapı ERP yetki sistemindedir: ALAN düzeyi: 'teklif' alanında 'degistir' (sales ve admin geçer; satis modülünde yalnız iade/lojistik alanı olan firma rolü, warehouse, viewer, moderator, müşteri ve paketsiz kiracı geçmez).
+  -- Kiracı JWT'den değil canlı profilden (erp_kiracim); çözülemezse ya da erp_yetki_alan_k NULL/false ise KAPALI.
+  if v_aktor is null or v_kiraci is null or not coalesce(public.erp_yetki_alan_k('teklif', 'degistir'), false) then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  if p_quote is null then
+    raise exception 'quote_sorumlu_ata: teklif zorunlu' using errcode = '22023';
+  end if;
+
+  -- Teklif bu kiracıda mı; satırı yalnız kilitler (güncellemez: updated_at hareket etmez).
+  select q.id into v_teklif
+    from public.venthub_quotes q
+   where q.id = p_quote and q.tenant_id = v_kiraci
+     for no key update;
+  if not found then
+    raise exception 'teklif bulunamadi' using errcode = 'P0002';
+  end if;
+
+  if p_user is not null and not exists (
+    select 1
+      from public.user_profiles up
+     where up.id = p_user
+       and up.tenant_id = v_kiraci
+       and up.role in ('super_admin', 'admin', 'moderator', 'warehouse', 'sales', 'viewer')
+  ) then
+    raise exception 'hedef kullanici bu kiracinin personeli degil' using errcode = 'P0422';
+  end if;
+
+  select a.user_id into v_eski
+    from public.venthub_quote_assignments a
+   where a.quote_id = p_quote and a.tenant_id = v_kiraci;
+
+  -- Değişiklik yok: yazma ve denetim satırı yok (idempotent).
+  if v_eski is not distinct from p_user then
+    return jsonb_build_object('quote_id', p_quote, 'user_id', p_user, 'degisti', false);
+  end if;
+
+  if p_user is null then
+    delete from public.venthub_quote_assignments a where a.quote_id = p_quote and a.tenant_id = v_kiraci;
+  else
+    insert into public.venthub_quote_assignments (quote_id, tenant_id, user_id, atayan, atandi_at)
+    values (p_quote, v_kiraci, p_user, v_aktor, now())
+    on conflict (quote_id) do update
+      set user_id = excluded.user_id, atayan = excluded.atayan, atandi_at = excluded.atandi_at
+      where public.venthub_quote_assignments.tenant_id = v_kiraci;
+  end if;
+
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
+  values (v_aktor, 'venthub_quote_assignments', p_quote::text,
+          case when p_user is null then 'quote_unassign' else 'quote_assign' end,
+          jsonb_build_object('user_id', v_eski), jsonb_build_object('user_id', p_user),
+          'teklif sorumlusu', v_kiraci);
+
+  return jsonb_build_object('quote_id', p_quote, 'user_id', p_user, 'degisti', true);
+end
+$$;
+
+
+ALTER FUNCTION "public"."quote_sorumlu_ata"("p_quote" "uuid", "p_user" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."quote_sorumlu_ata"("p_quote" "uuid", "p_user" "uuid") IS 'STS-154: teklifin sorumlusunu atar (p_user dolu) ya da kaldirir (NULL). Kapi icerde: erp_yetki_alan_k(teklif, degistir), kiraci canli profilden, kiracida teklif P0002, hedef personel degilse P0422. venthub_quotes updated_at degismez. Denetim satiri ayni islemde.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."rate_limits_temizle"("p_saklama" interval DEFAULT '1 day'::interval) RETURNS bigint
@@ -10199,13 +10428,14 @@ begin
         select distinct on (m.id) m.id as mid, f.net, f.brut, f.para_birimi as para, f.kdv_orani as kdv, l.id as lid
           from unnest(p_model_idleri) as u (id)
           join public.katalog_model m on m.id = u.id and m.tenant_id = p_tenant_id
-          -- O2: seri zinciri RLS modeliyle (katalog_aile_okuma_yayinda, katalog_model_okuma_yayinda) AYNI okunur: aile, kategori, marka ve (varsa) üst aile yayında
+          -- O2: seri zinciri RLS modeliyle (katalog_aile_okuma_yayinda, katalog_model_okuma_yayinda) AYNI okunur: aile, kategori, marka ve (varsa) üst aile yayında; marka yoksa (KTL-391, ayar kapalıyken markasız seri) marka koşulu aranmaz
           join public.katalog_aile a on a.id = m.aile_id and a.tenant_id = m.tenant_id and a.durum = 'yayinda'
           join public.katalog_kategori kt on kt.id = a.kategori_id and kt.tenant_id = a.tenant_id and kt.durum = 'yayinda'
-          join public.katalog_marka mk on mk.id = a.marka_id and mk.tenant_id = a.tenant_id and mk.durum = 'yayinda'
+          left join public.katalog_marka mk on mk.id = a.marka_id and mk.tenant_id = a.tenant_id
           join public.katalog_model_fiyat f on f.model_id = m.id and f.tenant_id = m.tenant_id
           join public.katalog_fiyat_listesi l on l.id = f.liste_id and l.tenant_id = m.tenant_id
          where m.durum = 'yayinda'
+           and (a.marka_id is null or mk.durum = 'yayinda')
            and (a.ust_aile_id is null or exists (
                  select 1 from public.katalog_ust_aile ua
                   where ua.tenant_id = a.tenant_id and ua.marka_id = a.marka_id and ua.id = a.ust_aile_id and ua.durum = 'yayinda'))
@@ -11427,7 +11657,7 @@ ALTER VIEW "public"."inventory_velocity" OWNER TO "postgres";
 CREATE TABLE IF NOT EXISTS "public"."katalog_aile" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "tenant_id" "uuid" NOT NULL,
-    "marka_id" "uuid" NOT NULL,
+    "marka_id" "uuid",
     "kategori_id" "uuid" NOT NULL,
     "ust_aile_id" "uuid",
     "kod" "text" NOT NULL,
@@ -11452,6 +11682,7 @@ CREATE TABLE IF NOT EXISTS "public"."katalog_aile" (
     CONSTRAINT "katalog_aile_durum_ck" CHECK (("durum" = ANY (ARRAY['taslak'::"text", 'yayinda'::"text", 'arsiv'::"text"]))),
     CONSTRAINT "katalog_aile_kapak_gorsel_yol_medya_ck" CHECK ((("kapak_gorsel_yol" IS NULL) OR ("kapak_gorsel_yol" ~ '^https://medya\.venthub\.com\.tr/[^\s"''()<>\\]+$'::"text"))),
     CONSTRAINT "katalog_aile_kod_ck" CHECK (("kod" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::"text")),
+    CONSTRAINT "katalog_aile_marka_ust_aile_ck" CHECK ((("marka_id" IS NOT NULL) OR ("ust_aile_id" IS NULL))),
     CONSTRAINT "katalog_aile_olcu_cizimi_ck" CHECK ((("olcu_cizimi" IS NULL) OR (("jsonb_typeof"("olcu_cizimi") = 'object'::"text") AND ("octet_length"(("olcu_cizimi")::"text") <= 65536)))),
     CONSTRAINT "katalog_aile_seri_kaydi_ck" CHECK ((("seri_kaydi" IS NULL) OR (("jsonb_typeof"("seri_kaydi") = 'object'::"text") AND ("octet_length"(("seri_kaydi")::"text") <= 65536)))),
     CONSTRAINT "katalog_aile_slug_en_ck" CHECK ((("slug_en" IS NULL) OR ("slug_en" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::"text"))),
@@ -13621,6 +13852,34 @@ COMMENT ON TABLE "public"."uygulama_mahal_parca" IS 'Mahalin parçaları: mahal 
 
 
 
+CREATE TABLE IF NOT EXISTS "public"."venthub_quote_assignments" (
+    "quote_id" "uuid" NOT NULL,
+    "tenant_id" "uuid" NOT NULL,
+    "user_id" "uuid",
+    "atayan" "uuid",
+    "atandi_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+
+ALTER TABLE "public"."venthub_quote_assignments" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."venthub_quote_assignments" IS 'Teklif sorumlusu: teklif başına en çok bir satır. Teklif satırına (updated_at) dokunmamak için ayrı tablo. İstemci yalnız SELECT (ERP teklif alani gor, kiracı kapılı); yazma yalnız quote_sorumlu_ata (DEFINER). STS-154.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_quote_assignments"."tenant_id" IS 'Kiracı: DEFAULT YOK; işlev canlı profilden (erp_kiracim) yazar. Bileşik FK teklifin kiracısıyla eşleşmeyi zorlar.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_quote_assignments"."user_id" IS 'Sorumlu personel (auth.users); hesap silinirse NULL (sorumlu boşalır).';
+
+
+
+COMMENT ON COLUMN "public"."venthub_quote_assignments"."atayan" IS 'Atamayı yapan personel (auth.uid()); hesap silinirse NULL.';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."venthub_quote_items" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "quote_id" "uuid" NOT NULL,
@@ -15098,6 +15357,11 @@ ALTER TABLE ONLY "public"."venthub_orders"
 
 
 
+ALTER TABLE ONLY "public"."venthub_quote_assignments"
+    ADD CONSTRAINT "venthub_quote_assignments_pkey" PRIMARY KEY ("quote_id");
+
+
+
 ALTER TABLE ONLY "public"."venthub_quote_items"
     ADD CONSTRAINT "venthub_quote_items_pkey" PRIMARY KEY ("id");
 
@@ -16030,6 +16294,14 @@ CREATE UNIQUE INDEX "venthub_orders_misafir_sepet_id_uq" ON "public"."venthub_or
 
 
 
+CREATE INDEX "venthub_quote_assignments_atayan_idx" ON "public"."venthub_quote_assignments" USING "btree" ("atayan");
+
+
+
+CREATE INDEX "venthub_quote_assignments_user_idx" ON "public"."venthub_quote_assignments" USING "btree" ("user_id");
+
+
+
 CREATE INDEX "webhook_olaylari_alindi_idx" ON "public"."webhook_olaylari" USING "btree" ("alindi");
 
 
@@ -16386,6 +16658,10 @@ CREATE OR REPLACE TRIGGER "icerik_yazi_updated_at_tg" BEFORE UPDATE ON "public".
 
 
 
+CREATE OR REPLACE TRIGGER "katalog_aile_marka_kapisi_tg" BEFORE INSERT OR UPDATE OF "marka_id", "tenant_id" ON "public"."katalog_aile" FOR EACH ROW EXECUTE FUNCTION "public"."katalog_aile_marka_kapisi"();
+
+
+
 CREATE OR REPLACE TRIGGER "katalog_aile_panel_sahiplik_tg" BEFORE UPDATE ON "public"."katalog_aile" FOR EACH ROW EXECUTE FUNCTION "public"."katalog_aile_panel_sahiplik"();
 
 
@@ -16443,6 +16719,10 @@ CREATE OR REPLACE TRIGGER "katalog_kategori_sss_updated_at_tg" BEFORE UPDATE ON 
 
 
 CREATE OR REPLACE TRIGGER "katalog_kategori_updated_at_tg" BEFORE UPDATE ON "public"."katalog_kategori" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "katalog_marka_panel_sahiplik_tg" BEFORE UPDATE ON "public"."katalog_marka" FOR EACH ROW EXECUTE FUNCTION "public"."katalog_marka_panel_sahiplik"();
 
 
 
@@ -18152,6 +18432,21 @@ ALTER TABLE ONLY "public"."venthub_orders"
 
 
 
+ALTER TABLE ONLY "public"."venthub_quote_assignments"
+    ADD CONSTRAINT "venthub_quote_assignments_atayan_fkey" FOREIGN KEY ("atayan") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."venthub_quote_assignments"
+    ADD CONSTRAINT "venthub_quote_assignments_teklif_fk" FOREIGN KEY ("tenant_id", "quote_id") REFERENCES "public"."venthub_quotes"("tenant_id", "id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."venthub_quote_assignments"
+    ADD CONSTRAINT "venthub_quote_assignments_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+
+
 ALTER TABLE ONLY "public"."venthub_quote_items"
     ADD CONSTRAINT "venthub_quote_items_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE SET NULL;
 
@@ -18715,9 +19010,9 @@ ALTER TABLE "public"."katalog_aile" ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "katalog_aile_okuma_yayinda" ON "public"."katalog_aile" FOR SELECT TO "anon", "authenticated" USING ((("tenant_id" = ( SELECT "public"."jwt_tenant_id"() AS "jwt_tenant_id")) AND ("durum" = 'yayinda'::"text") AND (EXISTS ( SELECT 1
    FROM "public"."katalog_kategori" "p"
-  WHERE (("p"."tenant_id" = "katalog_aile"."tenant_id") AND ("p"."id" = "katalog_aile"."kategori_id") AND ("p"."durum" = 'yayinda'::"text")))) AND (EXISTS ( SELECT 1
+  WHERE (("p"."tenant_id" = "katalog_aile"."tenant_id") AND ("p"."id" = "katalog_aile"."kategori_id") AND ("p"."durum" = 'yayinda'::"text")))) AND (("marka_id" IS NULL) OR (EXISTS ( SELECT 1
    FROM "public"."katalog_marka" "p"
-  WHERE (("p"."tenant_id" = "katalog_aile"."tenant_id") AND ("p"."id" = "katalog_aile"."marka_id") AND ("p"."durum" = 'yayinda'::"text")))) AND (("ust_aile_id" IS NULL) OR (EXISTS ( SELECT 1
+  WHERE (("p"."tenant_id" = "katalog_aile"."tenant_id") AND ("p"."id" = "katalog_aile"."marka_id") AND ("p"."durum" = 'yayinda'::"text"))))) AND (("ust_aile_id" IS NULL) OR (EXISTS ( SELECT 1
    FROM "public"."katalog_ust_aile" "p"
   WHERE (("p"."tenant_id" = "katalog_aile"."tenant_id") AND ("p"."marka_id" = "katalog_aile"."marka_id") AND ("p"."id" = "katalog_aile"."ust_aile_id") AND ("p"."durum" = 'yayinda'::"text")))))));
 
@@ -19793,6 +20088,13 @@ CREATE POLICY "venthub_order_items_service_role" ON "public"."venthub_order_item
 
 
 ALTER TABLE "public"."venthub_orders" ENABLE ROW LEVEL SECURITY;
+
+
+ALTER TABLE "public"."venthub_quote_assignments" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "venthub_quote_assignments_select_erp" ON "public"."venthub_quote_assignments" FOR SELECT TO "authenticated" USING ((("tenant_id" = ( SELECT "public"."jwt_tenant_id"() AS "jwt_tenant_id")) AND ("tenant_id" = ( SELECT "public"."erp_kiracim"() AS "erp_kiracim")) AND ( SELECT "public"."erp_yetki_alan_k"('teklif'::"text", 'gor'::"text") AS "erp_yetki_alan_k")));
+
 
 
 ALTER TABLE "public"."venthub_quote_items" ENABLE ROW LEVEL SECURITY;
@@ -21495,6 +21797,10 @@ GRANT ALL ON FUNCTION "public"."jwt_price_segment"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."katalog_aile_marka_kapisi"() FROM PUBLIC;
+
+
+
 REVOKE ALL ON FUNCTION "public"."katalog_aile_panel_sahiplik"() FROM PUBLIC;
 
 
@@ -21513,6 +21819,10 @@ REVOKE ALL ON FUNCTION "public"."katalog_ic_kolon"("p_tablo" "text", "p_kolon" "
 
 
 REVOKE ALL ON FUNCTION "public"."katalog_isle"("p_tenant_id" "uuid", "p_tablo" "text", "p_satirlar" "jsonb", "p_sinif" "text", "p_yaz" boolean) FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."katalog_marka_panel_sahiplik"() FROM PUBLIC;
 
 
 
@@ -21544,8 +21854,12 @@ REVOKE ALL ON FUNCTION "public"."katalog_satir_dogrula"("p_tablo" "text", "p_sat
 
 
 
-REVOKE ALL ON FUNCTION "public"."katalog_seri_ekle"("p_tenant_id" "uuid", "p_marka_id" "uuid", "p_kategori_id" "uuid", "p_ad_tr" "text", "p_ad_en" "text", "p_ust_aile_id" "uuid", "p_seri_kodu" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."katalog_seri_ekle"("p_tenant_id" "uuid", "p_marka_id" "uuid", "p_kategori_id" "uuid", "p_ad_tr" "text", "p_ad_en" "text", "p_ust_aile_id" "uuid", "p_seri_kodu" "text") TO "authenticated";
+REVOKE ALL ON FUNCTION "public"."katalog_seri_ekle"("p_tenant_id" "uuid", "p_marka_id" "uuid", "p_kategori_id" "uuid", "p_ad_tr" "text", "p_ad_en" "text", "p_ust_aile_id" "uuid", "p_seri_kodu" "text", "p_aciklama_tr" "text", "p_aciklama_en" "text", "p_kapak_gorsel_yol" "text", "p_marka_ad" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."katalog_seri_ekle"("p_tenant_id" "uuid", "p_marka_id" "uuid", "p_kategori_id" "uuid", "p_ad_tr" "text", "p_ad_en" "text", "p_ust_aile_id" "uuid", "p_seri_kodu" "text", "p_aciklama_tr" "text", "p_aciklama_en" "text", "p_kapak_gorsel_yol" "text", "p_marka_ad" "text") TO "authenticated";
+
+
+
+REVOKE ALL ON FUNCTION "public"."katalog_seri_marka_zorunlu"("p_tenant_id" "uuid") FROM PUBLIC;
 
 
 
@@ -21711,6 +22025,11 @@ GRANT ALL ON FUNCTION "public"."product_families_single_level_guard"() TO "servi
 
 REVOKE ALL ON FUNCTION "public"."quote_items_durum_kilidi"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."quote_items_durum_kilidi"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."quote_sorumlu_ata"("p_quote" "uuid", "p_user" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."quote_sorumlu_ata"("p_quote" "uuid", "p_user" "uuid") TO "authenticated";
 
 
 
@@ -24559,6 +24878,11 @@ GRANT SELECT("created_at") ON TABLE "public"."uygulama_mahal_parca" TO "authenti
 
 GRANT SELECT("updated_at") ON TABLE "public"."uygulama_mahal_parca" TO "anon";
 GRANT SELECT("updated_at") ON TABLE "public"."uygulama_mahal_parca" TO "authenticated";
+
+
+
+GRANT SELECT,REFERENCES,TRIGGER,MAINTAIN ON TABLE "public"."venthub_quote_assignments" TO "service_role";
+GRANT SELECT ON TABLE "public"."venthub_quote_assignments" TO "authenticated";
 
 
 
