@@ -34,7 +34,8 @@ export function teklifPanoKarti(t: TeklifKaydi, baglam: TabloBaglami): TeklifKar
     // Revizyon etiketi yalnız 2. ve sonraki revizyonda (prototip `b.revizyon ? ... : ''`, tablodaki "Rev. n" ile aynı kural).
     ...(t.revizyon > 1 ? { rev: revizyonEtiketi(t.revizyon) } : {}),
     kalan: g === null ? null : { yazi: g < 0 ? M('tk.pano-gecti') : doldur(M('tk.pano-gun'), { n: g }), ton: g < 0 ? 'tehlike' : g <= DOLACAK_GUN ? 'uyari' : 'nesnel', ipucu: M('ta.gecerlilik_t') },
-    durum: { ad: durumRozetAdi(t.durum, M), sinif: durumSinifi(t.durum) },
+    // `durum`: durum kodu; rozet renkli hap (Badge `durum`) olur, yoksa kalıp `soluk/nesnel` rengine düşer (tablo hücresi aynı alanı verir).
+    durum: { ad: durumRozetAdi(t.durum, M), sinif: durumSinifi(t.durum), durum: t.durum },
     musteri: t.musteri === '' ? M('tk.pano-musterisiz') : t.musteri,
     // Meta: "N kalem" + (gün > 0 ise) "N gündür" (prototip `bk ? [...]`: sıfır olan bilgi yazılmaz; durum sınırı yok). İpucu "{n} gündür {durum}".
     meta: [

@@ -21,6 +21,21 @@ const taban = (): TeklifKaydi => {
   return t
 }
 
+describe('teklif kartı durum rozeti', () => {
+  it('ölçüm örneğindeki her kartta rozet durum kodunu taşır (kod yoksa kalıp rozeti solgun düşer, tablo hücresiyle aynı alan)', () => {
+    const o = olcumOkumasi(false, false, false)
+    const liste = o.durum === 'tamam' ? o.teklifler : []
+    expect(liste.length).toBeGreaterThan(0)
+    for (const t of liste) {
+      const k = teklifPanoKarti(t, baglam)
+      expect(k.durum?.durum, `${t.no ?? t.id}`).toBe(t.durum)
+      expect(k.durum?.ad, `${t.no ?? t.id}`).toBeTruthy()
+      expect(k.durum?.sinif, `${t.no ?? t.id}`).toBeTruthy()
+    }
+    expect(new Set(liste.map((t) => t.durum)).size).toBeGreaterThan(3)
+  })
+})
+
 describe('teklif kartı meta: "N gündür"', () => {
   it('ölçüm örneğinde tam bir kart "5 gündür" çizer (ikinci taslak); öteki kartlar çizmez', () => {
     const o = olcumOkumasi(false, false, false)
