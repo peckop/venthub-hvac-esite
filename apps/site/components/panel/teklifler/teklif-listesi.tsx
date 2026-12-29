@@ -585,6 +585,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         // Telefon (prototip 375, TSR-307): araç satırının ÜSTÜNDE hızlı görünüm hap şeridi; kartların üstünde durum sekmeleri + özet (yalnız "Açık teklif" ve "Ort. kâr"). Arama kabı sarmaz (prototipte sarmıyor).
         telefonHaplar
         telefonDurumBandi
+        telefonDurumTumu={M('tk.tt-tumu')}
         telefonOzet={ozetOgeleri().filter((o, i) => i === 0 || o.ad === M('tk.pano-o-kar'))}
         etiket={M('pn.teklifler')}
         sutunAnahtar="vh-teklifler"
