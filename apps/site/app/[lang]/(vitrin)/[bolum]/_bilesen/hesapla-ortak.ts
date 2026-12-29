@@ -80,3 +80,15 @@ export const HESAPLA_ANAHTARLARI: readonly string[] = [
   'hs.kaynak-goster', 'hs.kaynak-gizle', 'hs.kaynaklar', 'hs.kaynaksiz', 'hs.varsayim', 'hs.ornek', 'hs.yaklasik-not', 'hs.on-boyut',
   ...new Set([...KAYNAKLI_ANAHTAR(PERDE_KAYNAK_SIRASI), ...KAYNAKLI_ANAHTAR(JET_KAYNAK_SIRASI)]),
 ]
+
+/**
+ * Sunucu tarafı: sözlükten istemciye gidecek metin nesnesini kurar (yalnız çizilen anahtarlar): `HESAPLA_ANAHTARLARI`, bütün `ha.*` ve
+ * `HA_TAKMA_AD` bağlantıları (mevcut anahtarın değeri `ha.*` adıyla). Sözlük modülü istemci kapanışına girmez (INV-YENI-SITE-SOZLUK-3).
+ */
+export function haMetinSuz(s: Readonly<Record<string, string>>): Record<string, string> {
+  const metin: Record<string, string> = {}
+  for (const k of HESAPLA_ANAHTARLARI) { const v = s[k]; if (v !== undefined) metin[k] = v }
+  for (const k of Object.keys(s)) if (k.startsWith('ha.')) { const v = s[k]; if (v !== undefined) metin[k] = v }
+  for (const [ha, hedef] of Object.entries(HA_TAKMA_AD)) { const v = s[hedef]; if (v !== undefined) metin[ha] = v }
+  return metin
+}
