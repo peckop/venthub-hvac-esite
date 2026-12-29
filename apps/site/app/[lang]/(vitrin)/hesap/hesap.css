@@ -338,6 +338,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: var(--bosluk-12);
+  margin-bottom: var(--bosluk-12); /* prototip AltKutular satır içi margin-bottom:12px, kalıbın flex ara 12'sine eklenir (üst kutular ile orta ikili arası 24); kutu çizilmezse eleman da yoktur */
 }
 
 [data-isv-alt-kutu] {
@@ -743,6 +744,11 @@
 
 [data-isv-panel] dl {
   margin: 0;
+}
+
+/* Kaydırma kutusu konumlama bağlamı olur: içindeki "yalnız ekran okuyucu" başlık (Servis sütunu, [data-isv-gizli] position:absolute) kutunun dışında x=790'a düşüp sayfayı yatay taşırıyordu (375, Garanti). */
+[data-isv-kaydir] {
+  position: relative;
 }
 
 [data-isv-gizli] {

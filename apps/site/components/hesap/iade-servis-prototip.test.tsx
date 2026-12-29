@@ -385,6 +385,19 @@ describe('sayfa sonu "Garanti Süresi Dolacak (N)" kutusu (prototip :19, :50: 0.
   it('kalan gün ("25 gün") satıra sarılmaz: nowrap ve küçülmez (ölçüm 3103: dar sütunda "25 / gün" iki satıra bölünüyordu)', () => {
     expect(kural('[data-isv-dolacak-gun]')).toMatch(/flex: none;\n\s*white-space: nowrap;/)
   })
+  it('F1: kaydırma kutusu konumlama bağlamıdır (position: relative); aksi hâlde absolute "gizli" başlık dışarıda kalıp sayfayı yatay taşırır', () => {
+    expect(css).toMatch(/\[data-isv-kaydir\] \{\n\s*position: relative;\n\}/)
+    expect(kural('[data-isv-gizli]')).toMatch(/position: absolute;/)
+    const { container } = render(<IadeServis metin={metin} karsilama="Merhaba" dil="tr" adresler={[]} iadeler={[]} siparisler={[]} garantiler={[cihaz('9', 'Lineo', 25)]} bugun={BUGUN} />)
+    fireEvent.click(container.querySelectorAll('[data-isv-sekme]')[3] as HTMLElement)
+    const kaydir = container.querySelector('[data-isv-kaydir]') as HTMLElement
+    expect(kaydir.querySelector('[data-isv-gizli]')).not.toBeNull()
+  })
+  it('F2: "Garantisi dolacak" kutusu 12 alt boşlukla çizilir (prototip margin-bottom 12 + kalıp ara 12 = 24); kutu yoksa eleman da yok', () => {
+    expect(kural('[data-isv-alt-kutular]')).toMatch(/margin-bottom: var\(--bosluk-12\);/)
+    const { container } = render(<IadeServis metin={metin} karsilama="Merhaba" dil="tr" adresler={[]} iadeler={[]} siparisler={[]} garantiler={[cihaz('9', 'Uzak', 200)]} bugun={BUGUN} />)
+    expect(container.querySelector('[data-isv-alt-kutular]')).toBeNull()
+  })
   it('ekranda (IadeServis) sayfa sonunda çizilir', () => {
     const { container } = render(<IadeServis metin={metin} karsilama="Merhaba" dil="tr" adresler={[]} iadeler={[]} siparisler={[]} garantiler={[cihaz('9', 'Lineo', 25)]} bugun={BUGUN} />)
     expect(container.querySelector('[data-isv-dolacak-kutu]')).not.toBeNull()

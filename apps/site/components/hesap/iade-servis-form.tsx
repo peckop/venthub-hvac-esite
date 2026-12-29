@@ -85,7 +85,7 @@ export function fotoKapaliMetni(m: M): string {
 function FotoAlani({ m }: { m: M }) {
   const kimlik = useId()
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' /* prototip etiket ile giriş arası 6 */ }}>
       <label htmlFor={kimlik} style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--text-strong))' }}>
         {m('isv.f-foto').replace('{n}', String(EN_COK_FOTO))}
       </label>
