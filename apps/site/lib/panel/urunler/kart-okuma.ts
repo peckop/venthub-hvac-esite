@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { urunDurumuMu, type UrunRpcParametreleri } from './esleme'
 import { kaynakSinifi, type KartMaddeleri, type TeknikDeger, type TeknikSatiri, type UrunKarti, type UrunKartiOkuma } from './kart-tipleri'
 import { urunleriOku } from './okuma'
+import { teslimGunuMu } from './teslim-gun'
 import type { UrunSatiri } from './tipler'
 
 /**
@@ -107,6 +108,7 @@ export function kartCoz(ham: unknown, satir: UrunSatiri): UrunKarti | null {
     durum,
     teklifModu,
     kdvOrani: kdv,
+    teslimGun: teslimGunuMu(ham.teslim_gun) ? ham.teslim_gun : null,
     kaynak: kaynakSinifi(ham.kaynak),
     guncelleme,
     slugEn: metinVeyaNull(ham.slug_en),
