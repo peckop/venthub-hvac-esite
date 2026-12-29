@@ -164,7 +164,7 @@ export function adayKur(g: AdayKurGirdisi, dil: Dil): FanVeriSeti {
     const kategori = g.kategoriler.get(aile.kategori_id)
     if (kategori === undefined || !HESAPLA_GRUPLARI.has(kategori.kod)) continue
     const grup = kategori.kod
-    const marka = markaAdi.get(aile.marka_id)
+    const marka = aile.marka_id === null ? undefined : markaAdi.get(aile.marka_id)
     const modeller = (g.modeller.get(aile.id)?.modeller ?? []).filter((m) => !modelElenirMi(m))
     if (modeller.length === 0) continue
     const seriKullanimi = kullanimCoz(g.kullanimlar.get(aile.id))
