@@ -144,7 +144,7 @@ describe('HesapSayfasi · kabuk', () => {
     render(<HesapSayfasi {...props()} />)
     const aside = document.querySelector('[data-hesap-kimlik]') as HTMLElement
     expect(within(aside).getByText('ayse@example.com')).toBeTruthy()
-    expect(aside.querySelector('strong')?.textContent).toBe('ayse')
+    expect(aside.querySelector('[data-hesap-ad]')?.textContent).toBe('ayse')
     const harf = aside.querySelector('[data-hesap-harf]') as HTMLElement
     expect(harf.getAttribute('aria-hidden')).toBe('true')
     expect(harf.textContent?.toLowerCase()).toBe('a')
