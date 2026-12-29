@@ -378,6 +378,9 @@ describe('sayfa sonu "Garanti Süresi Dolacak (N)" kutusu (prototip :19, :50: 0.
     expect(c.querySelector('[data-isv-kutu-ust] span')?.textContent).toBe('Garanti Süresi Dolacak (5)')
     expect(garantiSuresiDolacaklar([cihaz('x', 'X', 5)], BUGUN)).toHaveLength(1)
   })
+  it('kalan gün ("25 gün") satıra sarılmaz: nowrap ve küçülmez (ölçüm 3103: dar sütunda "25 / gün" iki satıra bölünüyordu)', () => {
+    expect(kural('[data-isv-dolacak-gun]')).toMatch(/flex: none;\n\s*white-space: nowrap;/)
+  })
   it('ekranda (IadeServis) sayfa sonunda çizilir', () => {
     const { container } = render(<IadeServis metin={metin} karsilama="Merhaba" dil="tr" adresler={[]} iadeler={[]} siparisler={[]} garantiler={[cihaz('9', 'Lineo', 25)]} bugun={BUGUN} />)
     expect(container.querySelector('[data-isv-dolacak-kutu]')).not.toBeNull()

@@ -398,6 +398,8 @@
 }
 
 [data-isv-dolacak-gun] {
+  flex: none;
+  white-space: nowrap;
   font-weight: 700;
   color: hsl(var(--accent-air-green));
 }
