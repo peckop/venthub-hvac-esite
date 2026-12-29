@@ -1,6 +1,6 @@
 'use client'
 
-import { type CSSProperties, type ReactNode, useState } from 'react'
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { CheckboxField } from '@/components/ds/form/CheckboxField'
@@ -200,6 +200,23 @@ export function GenelFormu(p: GenelFormuProps) {
   const ozetTeknik = kart !== null ? ozetDegerleri(kart.teknik, p.turKodu ?? null, dil, M, (satir) => saltDeger(satir.anahtar, satir.deger, null, dil, M('pk.s-var'))) : []
   // URN-430: seçilen (ya da açılmak üzere olan) serinin türü ve markası, kayıttan ÖNCE. Seri değişmediyse kartın kendi türü ve markası; değiştiyse yeni serinin bağı (adları listelerden); çözülemeyen "–".
   const seriOzeti = !yeni && kart !== null && seriSecilebilir ? seriOzetiniKur(kart, deger, dil, p.yeniSeri, p.seriBaglari) : null
+  // Seri değişir bloğunun sol girintisi (Tasarım ölçümü): alan altı yardım notu girintisini TextField kendi ölçer (denetimin sol kenarı − alan kökü); `--alan-aciklama-girinti` jetonu ürün kartı
+  // kapsamında tanımlı değil. Blok aynı yoldan ölçer: Seri girdisinin sol kenarı − blok kabının sol kenarı (etiket yanda ya da üstte olsa da aynı kural; üstteyse 0).
+  const blokRef = useRef<HTMLDivElement>(null)
+  const [blokGirinti, setBlokGirinti] = useState(0)
+  const blokAcik = seriOzeti !== null && seriOzeti.degisiyor
+  useLayoutEffect(() => {
+    const blok = blokRef.current
+    const kap = blok?.parentElement
+    const girdi = kap?.querySelector('[data-alan="aile_id"] input')
+    if (!blok || !kap || !girdi) return
+    const olc = (): void => setBlokGirinti(Math.max(0, Math.round(girdi.getBoundingClientRect().left - kap.getBoundingClientRect().left)))
+    olc()
+    if (typeof ResizeObserver === 'undefined') return
+    const gozlem = new ResizeObserver(olc)
+    gozlem.observe(kap)
+    return () => gozlem.disconnect()
+  }, [blokAcik])
   return (
     <div style={bolumler}>
       {yeni && !seriVar && !deger.yeniSeri ? (
@@ -309,8 +326,8 @@ export function GenelFormu(p: GenelFormuProps) {
               />
             ) : null}
             {/* OPS-993 (Recep onayı): seri DEĞİŞİNCE görünen ekleme (prototipte yok). Değişmemişken blok çizilmez, ekran prototiple aynıdır. Yazı alan altı not/yardım kalıbında (caption + text-body), Tasarım ölçüm notu. Tasarım ölçümü: satır yüksekliği 1,45 ve sol girinti yardım notuyla aynı (--alan-aciklama-girinti). */}
-            {seriOzeti !== null && seriOzeti.degisiyor ? (
-              <div data-seri-ozet="" style={{ ...kartAkisi, paddingLeft: 'var(--alan-aciklama-girinti, 0)', boxSizing: 'border-box', lineHeight: 1.45 }}>
+            {seriOzeti !== null && blokAcik ? (
+              <div ref={blokRef} data-seri-ozet="" style={{ ...kartAkisi, paddingLeft: blokGirinti, boxSizing: 'border-box', lineHeight: 1.45 }}>
                 <p role="status" data-not="seri-degisir" style={{ margin: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
                   {M('pk.seri-degisir')}
                 </p>
