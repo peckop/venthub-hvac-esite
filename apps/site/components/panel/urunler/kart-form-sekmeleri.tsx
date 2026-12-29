@@ -100,11 +100,11 @@ const alanKabi = (denetim: string, kap: string = denetim): CSSProperties =>
   ({ flex: 'none', width: `calc(var(--bosluk-96) + var(--bosluk-24) + ${kap})`, maxWidth: '100%', minWidth: 0, '--ayar-kontrol-max': denetim }) as CSSProperties
 const sayiKabi = alanKabi('var(--alan-sayi)')
 /**
- * Teslim günü (URN-409): "gün" girdinin dışında solda ve AKIŞTAN ÇIKAR (absolute, etiket sütununa taşar); denetim = girdi: `--alan-sayi` − 40 = 80 px (prototip 78-79,7).
+ * Teslim günü (URN-409): "gün" girdinin dışında solda ve AKIŞTAN ÇIKAR (absolute, etiket sütununa taşar); denetim = girdi: `--alan-sayi` − 40 − `--cizgi-ince` (1) = 79 px (prototip 1366'da 78, 375'te 79,7: ikisi de 1 px içinde).
  * 375'te yükseklik 44 / yazı 14 (prototip 79,7×44): `TESLIM_TELEFON` kuralı (yazı mobilde `--size-body` 14 ile zaten 14); masaüstünde belge alan biçimi (28 / 13) kalır.
  */
 const TESLIM_TELEFON = '[data-panel-shell][data-olcu="mobil"] [data-alan="teslim_gun"]{--alan-boy:var(--hedef-dokunma)}' /* `panel.css` üretilmiştir (Y15, elle düzenlenmez): kural bileşende, `plan-sayfa-kabi.tsx` TELEFON_BASLIK kalıbıyla; tek mobil kapsamı `data-olcu="mobil"` */
-const teslimKabi = alanKabi('calc(var(--alan-sayi) - var(--bosluk-40))')
+const teslimKabi = alanKabi('calc(var(--alan-sayi) - var(--bosluk-40) - var(--cizgi-ince))')
 const tutarKabi = alanKabi('var(--alan-tutar)')
 const aciklamaliKabi = alanKabi('var(--alan-sayi)', 'var(--kolon-genis)')
 /** Satış alan satırları: sarılan akış, aralık 16 × 20 (Teknik sekmesindeki alan satırıyla aynı). */
