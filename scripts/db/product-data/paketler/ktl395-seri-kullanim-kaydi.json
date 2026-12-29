@@ -1,0 +1,2328 @@
+{
+ "paket": "ktl395-seri-kullanim-kaydi",
+ "onay_no": "994",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-395 / OPS-980 / URN-432: Hesapla mekân süzgeci için seri kullanım kaydı. Prototip seri-kaydi-*.json içindeki kullanim listesi (mekan, uygun evet/kosullu/teyit, kosul, kaynak) canlıda boş olan serilere seri_kaydi.kullanim olarak, AYNEN (teyit değerleri dahil, yeni değer yok). Dolu iki seriye (vortice-lineo-quiet, vortice-vort-commercial-in-line-circular) dokunulmaz. kullanimNot ve kullanimBicim iç editör notudur, yazılmaz. Yalnız boş hücreye yazılır.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-ariett.json",
+   "sha256": "585af435049a1ac34b90100fafde7e1e4d2ebce476e1a503f430af0b20e833df"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-avens-isi-geri-kazanim.json",
+   "sha256": "e14adc50f50586b79df297f65ed51abd91c0b29dbb7637e1439b8fff2f28a715"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-avens-nimax.json",
+   "sha256": "f2119e20995d3a84368d46637cd5bbc82d1fd4ddc47cb1c7e75bb88ae6e34bb5"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-avens-nimus.json",
+   "sha256": "93763dc38db8c369bc46bbd7ff2d47664b5d7e0543bcb6ed889a752ffa7546c7"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-avens-qe-b-kasa.json",
+   "sha256": "f9919fc9b3dac6e500b31dadc59b3d537bca18a288ba5b1cd073688c444a3477"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-c-atex.json",
+   "sha256": "ddfeed7eace764cde6241b3707a3c3cb4580e916b7c1103ddef943afe9118e73"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-ca-es.json",
+   "sha256": "2f22787cdb5b6a5f277cd1d2163653826dc2bba5903f2bd98a31a232ddde0093"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-ca-in-line-quiet-es.json",
+   "sha256": "ab67e19ce7a83f2644464f9d75e5cfac3bd941e0996bdcef82d9c53f928d77d0"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-ca-in-line-quiet.json",
+   "sha256": "cad736d23abfc9f839f6ba64ece0f4b2661ac4331b1d772f31366da5f6ec093b"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-ca-in-line.json",
+   "sha256": "f06ead9277322cae09c515f5cb2100f30630eba2424c446f51e0b9ecbf583982"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-ca-md-e-rf.json",
+   "sha256": "9c454bd23b13b2894939981ff96c1872a1861aebec428feca889f79b35a898a2"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-ca-md-e-w.json",
+   "sha256": "c56bb40174f0a4fc0624b64513208e32981f0350e29baf9a4acb896863d89d1a"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-ca-v0.json",
+   "sha256": "4c04e3a6f5f8e98536cc00abfdfab963707c9d3c016c69e55edf4975184c984a"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-danfoss-fc101.json",
+   "sha256": "c70ee9be8ea28c63018c12a9d40741d8691e0c827be492b338534d7f7e0fcdfd"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-danfoss-fc102.json",
+   "sha256": "f02deb37c31de7982d1c2c99e5dfab93b1643fa7bfb4d84083c6d17f06fc1ea4"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-e-atex.json",
+   "sha256": "82244ce0c3d64f15defff525aeb9899615d3765dc29fcde6162684bba683434a"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-heatmaster-f400.json",
+   "sha256": "4dc4bb04e3851959ea876c33fa95e5680c3d5819e9b723b91cb9cea2a56b30b4"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-hri-dh.json",
+   "sha256": "1b77e60d8ff7e7ae9815af04f9b935ceed4e45f19640364baeb61bba5256197a"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-hri-flat.json",
+   "sha256": "ae8e639144e74d3c742cd76602aa3f1a7b5825b02979d79427a73aaf21f91058"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-jet-a-f400.json",
+   "sha256": "778733959e94cb5441e0d3b05c5b50a2daeb7ee329a31dacf963b05538202493"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-jet-a.json",
+   "sha256": "55e33bc1217976864ea078c572e8687ef096cf22a4a9de67b62748677392ac1d"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-jet-r-f400.json",
+   "sha256": "1dd4b89bb39cdc7dc93a8033cb402cdef17913213f552d12e60a28bca6c00b0f"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-jet-r.json",
+   "sha256": "6174ca0092929931218bfc8b27254a87f298d14c9e125913438f0c97a61a9ed9"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-jet-serisi.json",
+   "sha256": "a1a14a40ca80f26d0740d2526fd5cdc4196d945905ad4d65f06ae0c46b94b300"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-k-range.json",
+   "sha256": "e57e7b3d9fd553c89879c80319e083b628f5d1a76a693c980bed593661b34819"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-lineo-es.json",
+   "sha256": "125239e6e361a770218a176ec724da3092f3ef3ec9cdab1a418d468ecb212d5d"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-lineo-quiet-es.json",
+   "sha256": "5acbb9cb72cbd10dd17eef68d75b3b31f7008aa15921a82a67214b12a0af29d5"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-mpc-ed-f400.json",
+   "sha256": "5d4df4953ba99c6a417725481e3844bee05445ce6358dfd7739004e496da590f"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-mpc-ed.json",
+   "sha256": "10d59224c220f3afc9d213121e916da1eecef766fccc85925195aa32e6b439e5"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-mpc-hp.json",
+   "sha256": "c53b25ff18f527163c25e15e407debf1a5dfe2107b635efff3249f04dc935107"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-notus.json",
+   "sha256": "ecc448d1a9fb594349fb09064f9c8742bbcdb09fcadfaef64262adecfff39386"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-penta.json",
+   "sha256": "794f2c2668ad849e31504e3c5012e6d31c9d9657a6023ca3f80cca7d99f16cd7"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-phantom.json",
+   "sha256": "e6483be494b238c26875a97a35cd551669b860341676116f06eeb918f13f1a08"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-platt.json",
+   "sha256": "45c88ca3aa016272f12a66098bf14b2861f32b32e17489873e7288142ad9a387"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-punto-evo-es.json",
+   "sha256": "fba158ff0fd6ca2964bd99ce511da7662e6a7967cb0675544407f7979b1cea10"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-punto-evo-gold.json",
+   "sha256": "5147f38251c2e156a4e52284d2a3e76d6bdab8d4db353ca0b9300f5aeec5ba0d"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-punto-evo.json",
+   "sha256": "af0afef57220de3efc7578a129a657af5bb921b159f28e060591f634d2f6b771"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-punto-filo.json",
+   "sha256": "3e71e9065d6b40aa9764b58e5b701be46c99357780d5aee91763b13b681de65e"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-punto-four.json",
+   "sha256": "044a199ab6bd3f5bb724ac5221b3bdb39c5820b2330d6ae268edcf66894f38ba"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-punto-ghost.json",
+   "sha256": "aebe398dd0794172eb2fe7a1a2e13f791e8bfb06ff5ee7984e0eee3f888a84f0"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-punto.json",
+   "sha256": "011a2538845ad4a3600b71416568100312a5dbb78e39978474616c20de819d9c"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-qbk-he-comfort.json",
+   "sha256": "33346bc16c4af8f150ed21de6b815f2dd937e6c749c8d31d36a37d1b9a5ee481"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-qbk-he-sal.json",
+   "sha256": "bbadc9faa95ff30c94539cfb7ec19d5e2c5aa868a9ec5b0167c6f5c85e975ca3"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-seat-serisi.json",
+   "sha256": "2faeba340c738a8d8c00f6e367c222cf6fefdf38db6221861bca99a51180d04c"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-slimroof-es.json",
+   "sha256": "9fbf9b55cd8697bde50f98b5e0f0948d7634e2068e863a36bdaed85679ab51f3"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-storm-serisi.json",
+   "sha256": "540de6620047f231d9b7631d729d736210732a4b55523fa1a05259356c56ce8e"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-torrette-rf-eu.json",
+   "sha256": "f1ee9d694d448ac09a372beee6724318ee644646b267a9f982c91aaced8c8342"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-torrette-tr-e-v.json",
+   "sha256": "792ed755efafff09e4fa119fc6dd89a7ab4d6814b052c113e1bdfe67e3e71606"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-torrette-tr-e.json",
+   "sha256": "1591dcc845fd85df93ee0a227b1d0d6772e2b7137fff4aa0b533f7247d0666d5"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-torrette-tr-ed-v.json",
+   "sha256": "711247f319d81474cf5d803d55a439f3644716eda5c6639b23191f696f784ae3"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-torrette-tr-ed.json",
+   "sha256": "67f8be4373c3e7234995be07403dc5024d8722ac367795b2b1f168af0a2f1b9a"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vario-i.json",
+   "sha256": "29aac48463111621336612bca4ca66a3cb1c9f945c78052f3dc24f2ca0f6e020"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vario.json",
+   "sha256": "e5e7e5cff37b4d4f273c5f39ab2bc6bfb03dbba6c137b1f3ba350d8494a7ec48"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vort-press.json",
+   "sha256": "fd8d9d265c44cf5f2af638b74935fe58e678467a763a805c2769851978a06fe8"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vort-quadro-i.json",
+   "sha256": "a7f6eaa78d08666cbf5390897939500397e2421d92ee11ba910801d64af8f11f"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vort-quadro.json",
+   "sha256": "dd9e98b55983a6818ada284852b91c9058b944d218d895e173dc9930452cd80a"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-bravo-s.json",
+   "sha256": "2d685f76f48ea5b1689d3da4d3359884c3dbcb8999b29995b2d0f7ef9437b06d"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-deumido-range.json",
+   "sha256": "ab7c74dd90b28e6849fd873419b13e5648540e4656914be45fa7ebcb0076f7f7"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-h-ad-elektrikli.json",
+   "sha256": "7df3ca092a59b303318f55ab7d5ef63bd1a1aa5672383bb896a558a8e1ebf3fa"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-hava-perdesi.json",
+   "sha256": "5dc983ae1cb6fd4588d117c3cc225a9e0bff1759d6dcfbfafe63d786ff56d010"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-isi-geri-kazanim.json",
+   "sha256": "6ff3cdc166f20fd3e2d4a4546d27b1047ab72efc872ee3839daccdc6c77d8b53"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-lineo.json",
+   "sha256": "72da43a39f5d4193b6c8723f2837842fb1c89bbb5bdeb49200a119a3467b8937"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-punto-evo-flexo.json",
+   "sha256": "79625e37ee94f5af0a7fa25cab462026d6e2543736bab806ff44cfd86fa4e29a"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-vort-mono.json",
+   "sha256": "33ac4417d4ef4f850a07acbf07f8c74d8945de45b0d4427e8c4f90e0d5e11781"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-vort-nordik-hvls.json",
+   "sha256": "09fb4d96bea22cbf634646d2d6bd468e8b2e249824b82c7a5063ff0fc7ccee93"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-vort-qbk-sal-kc-evo.json",
+   "sha256": "c2a975239256b795e97ce5b865558545ccab03364dbcc599a4fb06367a9938c7"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-vort-quadro-evo.json",
+   "sha256": "bdeb78992ed8f815d10381e771ff705e58600be6b94f3e12eceade973ece09f8"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vortice-vorticent-cms-atex.json",
+   "sha256": "f817363bf990487983facd402d357352f34d98872b3f7e223efa599e858e1bf2"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vorticel-a-e-es.json",
+   "sha256": "98923c333a58a4efcf3f972eb9ae92a5ba31b53963f639b0c1557985c0fd62a0"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vorticel-a-e.json",
+   "sha256": "e77a88da6e077c3f573958303dc61e3700b786e1d2441c18cb1a77dfc4fad7b9"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vorticel-e.json",
+   "sha256": "6fe20452d3823a293730042c5777dbe21663f45726b5296313f661c7fb97bd71"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vorticel-ehp-es.json",
+   "sha256": "7b75e4224c6477e6a2c7f380c74bf00b85f8550403bfee3780d3283f13f4ebad"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vorticel-ehp.json",
+   "sha256": "e2f5475a16cf64ecce32d27ffd7d257906d706986ffda0865ac33ea53939be7a"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vorticel-elp.json",
+   "sha256": "6c52943f36df4917533e62071a6b8c04971330fe00d1edea492bb6adeff8839a"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vorticel-mhp.json",
+   "sha256": "b3c2c17eea15f13df6d84cf635b7d35fea985020bdeac22e0d8b72e2aa962c02"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vorticel-mp.json",
+   "sha256": "57a214a3ab87b8f7d3cce09652b083180191e02aadeef7cbff12ff83b74a76e7"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vorticel-mpc-e.json",
+   "sha256": "708342280d4d9bfcb69c0570798d053150304d4285f16a59f101198293de1f27"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vorticent-c-e.json",
+   "sha256": "aa7f05f2c43631ad688f6a4a5854d9d0b93002b8f88d331b235c406d4677110c"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/icerik/seri-kaydi-vorticent-cms.json",
+   "sha256": "2fc0c111fb01d64234e5120471c7a5cd979b57581564ac8e3d56afd03df6e5d0"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.seri_kaydi.kullanim": {
+   "tur": "nesne"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.seri_kaydi.kullanim": 79
+ },
+ "beklenen_hedef": 79,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ariett",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.58 (penceresiz banyo; kanalla atış)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.58 (penceresiz banyo; kanalla atış)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-ariett.json, vortice-ariett.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "avens-isi-geri-kazanim",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "taze-hava-isi-geri-kazanim",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "Föy kullanım yerini (konut/ticari) yazmaz.",
+      "en": "The sheet does not state residential or commercial use."
+     },
+     "kaynak": "AVenS ısı geri kazanım cihazı teknik föyleri (AVENS 750 · 23.09.2024, AVENS 1000 · 15.11.2017, AVENS 2000 · 30.01.2024), 4'er sayfa · föy s.1, 4",
+     "binalar": [
+      "konut"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "taze-hava-isi-geri-kazanim",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "Föy kullanım yerini yazmaz.",
+      "en": "The sheet does not state the place of use."
+     },
+     "kaynak": "AVenS ısı geri kazanım cihazı teknik föyleri (AVENS 750 · 23.09.2024, AVENS 1000 · 15.11.2017, AVENS 2000 · 30.01.2024), 4'er sayfa · föy s.1, 4",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-avens-isi-geri-kazanim.json, avens-isi-geri-kazanim.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "avens-nimax",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "radyal",
+     "uygun": "evet",
+     "kosul": {
+      "tr": "Orta basınçlı santrifüjdür; temiz ya da tozlu hava taşır.",
+      "en": "Catalogue wording: orta basınçlı santrifüj; temiz ya da tozlu hava (k.21)."
+     },
+     "kaynak": "Casals AF 2024 kataloğu (CV092024) · k.21"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-avens-nimax.json, avens-nimax.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "avens-nimus",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "radyal",
+     "uygun": "evet",
+     "kosul": {
+      "tr": "Orta basınçlı santrifüjdür; temiz ya da tozlu hava taşır.",
+      "en": "Catalogue wording: orta basınçlı santrifüj; temiz ya da tozlu hava (k.13)."
+     },
+     "kaynak": "Casals AF 2024 kataloğu (CV092024) · k.13"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-avens-nimus.json, avens-nimus.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "avens-qe-b-kasa",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice QUADRO Evo kataloğu (179649), s.11–12 · s.11–12 (ıslak hacimlerden ortak kanala (DIN 18017-3))",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-avens-qe-b-kasa.json, avens-qe-b-kasa.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-c-atex",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "atex",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "ATEX sınıfı II 2G h T3 X (gaz) ve II 2D h T125 X (toz); \"X\" kurulum kılavuzundaki özel koşullar.",
+      "en": "ATEX II 2G h T3 X (gas) and II 2D h T125 X (dust); \"X\" refers to special conditions in the installation manual."
+     },
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.104"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-c-atex.json, vortice-c-atex.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-es",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "mutfak",
+     "bina": "konut",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Sürekli çalışma sıcaklığı −25 / +50 °C. Yağlı hava (davlumbaz egzozu) için katalogda ayrı izin ya da sınır yoktur.",
+      "en": "Continuous operating temperature −25 / +50 °C. There is no separate approval or limit for greasy air in the catalogue."
+     },
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.50 (mekân listesinde mutfak) · s.50 (sıcaklık)"
+    },
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Kanallı kurulum. IP44 (kanalla bağlı).",
+      "en": "Ducted installation. IP44 (ducted)."
+     },
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.50 (mekân listesinde tuvalet)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.50 (ticari mekânlar)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-ca-es.json, vortice-ca-es.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "3 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-in-line-quiet-es",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "mutfak",
+     "bina": "konut",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "Konut ve restoranda kullanılır; konut mutfağı katalogda ayrıca anılmaz. Sıcaklık sınırı katalogda yoktur.",
+      "en": "It is used in homes and restaurants; domestic kitchens are not named in the catalogue. No temperature limit is given."
+     },
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.104"
+    },
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Kanallı kurulum. IP44 yalnız kanallı kurulumda geçerli.",
+      "en": "Ducted installation. IP44 applies only to ducted installation."
+     },
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.104 (mekân listesinde ıslak hacim)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.104 (ticari mekânlar, ofis)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-ca-in-line-quiet-es.json, vortice-ca-in-line-quiet-es.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "3 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-in-line-quiet",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "mutfak",
+     "bina": "konut",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "Konut ve restoranda kullanılır; konut mutfağı katalogda ayrıca anılmaz. Sıcaklık sınırı katalogda yoktur.",
+      "en": "It is used in homes and restaurants; domestic kitchens are not named in the catalogue. No temperature limit is given."
+     },
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.98"
+    },
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Kanallı kurulum. IP44 yalnız kanallı kurulumda geçerli.",
+      "en": "Ducted installation. IP44 applies only to ducted installation."
+     },
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.98 (mekân listesinde ıslak hacim)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.98 (ticari mekânlar, ofis)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-ca-in-line-quiet.json, vortice-ca-in-line-quiet.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "3 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-in-line",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "mutfak",
+     "bina": "konut",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "Konut ve restoranda kullanılır; konut mutfağı katalogda ayrıca anılmaz. Sıcaklık sınırı katalogda yoktur.",
+      "en": "It is used in homes and restaurants; domestic kitchens are not named in the catalogue. No temperature limit is given."
+     },
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.92"
+    },
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Kanallı kurulum. IP44 yalnız kanallı kurulumda geçerli.",
+      "en": "Ducted installation. IP44 applies only to ducted installation."
+     },
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.92 (mekân listesinde ıslak hacim)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.92 (ticari mekânlar, ofis)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-ca-in-line.json, vortice-ca-in-line.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "3 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-md-e-rf",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.84 (ticari mekânlar)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-ca-md-e-rf.json, vortice-ca-md-e-rf.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-md-e-w",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.78 (ticari mekânlar)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-ca-md-e-w.json, vortice-ca-md-e-w.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-v0",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "mutfak",
+     "bina": "konut",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Sürekli çalışma sıcaklığı −25 / +50 °C; tablodaki en yüksek ortam sıcaklığı 315 E için 55 °C, 315 SE için 45 °C. Yağlı hava (davlumbaz egzozu) için katalogda ayrı izin ya da sınır yoktur.",
+      "en": "Continuous operating temperature −25 / +50 °C; maximum ambient in the table 55 °C for 315 E, 45 °C for 315 SE. There is no separate approval or limit for greasy air in the catalogue."
+     },
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.36 (mekân listesinde mutfak) · s.36–37 (sıcaklık)"
+    },
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.36 (mekân listesinde tuvalet)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.36 (ticari mekânlar)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-ca-v0.json, vortice-ca-v0.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "3 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "danfoss-fc101",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kontrol",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "HVAC Basic sürücüsüdür; belgede mekân sayılmaz.",
+      "en": "HVAC Basic drive; no premises listed."
+     },
+     "kaynak": "Danfoss VLT HVAC Basic Drive FC 101 Design Guide · Design Guide",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-danfoss-fc101.json, danfoss-fc101.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "danfoss-fc102",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kontrol",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "HVAC sürücüsüdür; belgede mekân sayılmaz.",
+      "en": "It is an HVAC drive; the guide lists no premises."
+     },
+     "kaynak": "Danfoss VLT HVAC Drive FC 102 Design Guide (2025.07) · Design Guide",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-danfoss-fc102.json, danfoss-fc102.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-e-atex",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "atex",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "ATEX Grup II, IMQ belgeli; gaz ve toz riski olan alanlar (EN 14986).",
+      "en": "ATEX Group II, IMQ certified; gas and dust hazard areas (EN 14986)."
+     },
+     "kaynak": "Vortice E-ATEX kataloğu (187721) · s.3–7"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-e-atex.json, vortice-e-atex.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-heatmaster-f400",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Roof Fans kataloğu (189882) · s.4–5",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "duman-egzoz",
+     "is": "duman",
+     "uygun": "evet",
+     "kosul": {
+      "tr": "Sıcak duman tahliyesi sınıfı F400 (EN 12101-3).",
+      "en": "Smoke extraction class F400 (EN 12101-3)."
+     },
+     "kaynak": "Vortice Roof Fans kataloğu (189882) · s.4–7"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-heatmaster-f400.json, vortice-heatmaster-f400.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-hri-dh",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "taze-hava-isi-geri-kazanim",
+     "uygun": "evet",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu (188510) · s.92–96 (konut ve ticari; radyant su soğutmalı mekânlarda havalandırma ve nem alma)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "nem-alma",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Radyant su soğutmalı mekânlar için tasarlanmış; nem alma havalandırmayla birlikte.",
+      "en": "Designed for spaces with radiant water cooling; dehumidification combined with ventilation."
+     },
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu (188510) · s.92–96 (konut ve ticari; radyant su soğutmalı mekânlarda havalandırma ve nem alma)",
+     "binalar": [
+      "konut"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-hri-dh.json, vortice-hri-dh.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-hri-flat",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "taze-hava-isi-geri-kazanim",
+     "uygun": "evet",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu (188510) · s.64–66 (konut, ticari)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-hri-flat.json, vortice-hri-flat.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-jet-a-f400",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "duman-egzoz",
+     "is": "duman",
+     "uygun": "evet",
+     "kosul": {
+      "tr": "Sıcak duman tahliyesi sınıfı F400/120 (EN 12101-3). Otopark jet fanı.",
+      "en": "Smoke extraction class F400/120 (EN 12101-3). Car park jet fan."
+     },
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.44–46"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-jet-a-f400.json, vortice-jet-a-f400.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-jet-a",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "duman-egzoz",
+     "is": "duman",
+     "uygun": "evet",
+     "kosul": {
+      "tr": "Sıcak duman tahliyesi sınıfı F300/120 (EN 12101-3). Otopark jet fanı.",
+      "en": "Smoke extraction class F300/120 (EN 12101-3). Car park jet fan."
+     },
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.38–39"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-jet-a.json, vortice-jet-a.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-jet-r-f400",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "duman-egzoz",
+     "is": "duman",
+     "uygun": "evet",
+     "kosul": {
+      "tr": "Sıcak duman tahliyesi sınıfı F400/120 (EN 12101-3). Otopark jet fanı.",
+      "en": "Smoke extraction class F400/120 (EN 12101-3). Car park jet fan."
+     },
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.54–55"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-jet-r-f400.json, vortice-jet-r-f400.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-jet-r",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "duman-egzoz",
+     "is": "duman",
+     "uygun": "evet",
+     "kosul": {
+      "tr": "Sıcak duman tahliyesi sınıfı F300/120 (EN 12101-3). Otopark jet fanı.",
+      "en": "Smoke extraction class F300/120 (EN 12101-3). Car park jet fan."
+     },
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.50–51"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-jet-r.json, vortice-jet-r.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "jet-serisi",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "laboratuvar",
+     "is": "ceker-ocak-egzozu",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Taşınan hava en çok 60 °C (polipropilen gövde).",
+      "en": "Conveyed air up to 60 °C (polypropylene casing)."
+     },
+     "kaynak": "SEAT Ventilation broşürü, Kasım 2024 · s.35"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-jet-serisi.json, jet-serisi.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-k-range",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "mutfak",
+     "bina": "konut",
+     "uygun": "evet",
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.54 (mutfak dolabı içine kurulum)"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-k-range.json, vortice-k-range.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo-es",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "mutfak",
+     "bina": "konut",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Kanaldaki hava sıcaklığı en çok 60 °C (Ø100–160), 50 °C (Ø200–315). Yağlı hava (davlumbaz egzozu) için katalogda ayrı izin ya da sınır yoktur.",
+      "en": "Duct air temperature up to 60 °C (Ø100–160), 50 °C (Ø200–315). There is no separate approval or limit for greasy air (hood extract) in the catalogue."
+     },
+     "kaynak": "LINEO kataloğu (Mayıs 2026) · s.4 (konut havalandırması, kanallı) · s.34 (sıcaklık)"
+    },
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Kanallı kurulum. Kanallı kurulumda bütün modeller IP45.",
+      "en": "Ducted installation. Ducted: IP45 on all models."
+     },
+     "kaynak": "LINEO kataloğu (Mayıs 2026) · s.4 (konut havalandırması, kanallı) · s.34 (koruma sınıfı)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "LINEO kataloğu (Mayıs 2026) · s.4 (ticari mekânların kanallı havalandırması)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-lineo-es.json, vortice-lineo-es.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "3 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo-quiet-es",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "mutfak",
+     "bina": "konut",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Kanaldaki hava sıcaklığı en çok 60 °C (Ø100–160), 50 °C (Ø200–315). Yağlı hava için katalogda ayrı izin ya da sınır yoktur.",
+      "en": "Duct air up to 60 °C (Ø100–160), 50 °C (Ø200–315). No separate approval or limit for greasy air."
+     },
+     "kaynak": "LINEO kataloğu (Mayıs 2026) · s.4 (konut havalandırması, kanallı) · s.12 (sıcaklık)"
+    },
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Kanaldaki hava sıcaklığı en çok 60 °C (Ø100–160), 50 °C (Ø200–315). Kanallı kurulumda bütün modeller IP45.",
+      "en": "Duct air up to 60 °C (Ø100–160), 50 °C (Ø200–315). Ducted: IP45 on all models."
+     },
+     "kaynak": "LINEO kataloğu (Mayıs 2026) · s.4 (konut havalandırması, kanallı) · s.12 (koruma sınıfı)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "LINEO kataloğu (Mayıs 2026) · s.4 (ticari mekânların kanallı havalandırması)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-lineo-quiet-es.json, vortice-lineo-quiet-es.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "3 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-mpc-ed-f400",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "duman-egzoz",
+     "is": "duman",
+     "uygun": "evet",
+     "kosul": {
+      "tr": "Sıcak duman tahliyesi sınıfı F400/120 (EN 12101-3).",
+      "en": "Smoke extraction class F400/120 (EN 12101-3)."
+     },
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.76–80"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-mpc-ed-f400.json, vortice-mpc-ed-f400.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-mpc-ed",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.58–60"
+    },
+    {
+     "mekan": "duman-egzoz",
+     "is": "duman",
+     "uygun": "evet",
+     "kosul": {
+      "tr": "Sıcak duman tahliyesi sınıfı F300/120 (EN 12101-3).",
+      "en": "Smoke extraction class F300/120 (EN 12101-3)."
+     },
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.58–60"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-mpc-ed.json, vortice-mpc-ed.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-mpc-hp",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.64–66"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-mpc-hp.json, vortice-mpc-hp.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-notus",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu (188510) · s.6–7 (IPX4, banyo Bölge 1)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-notus.json, vortice-notus.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-penta",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu (188510) · s.14 (servis odaları (ıslak hacim))",
+     "binalar": [
+      "konut"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-penta.json, vortice-penta.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-phantom",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "taze-hava-isi-geri-kazanim",
+     "uygun": "evet",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu (188510) · s.76 (konut, ticari)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-phantom.json, vortice-phantom.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-platt",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu (188510) · s.8 (servis odaları (ıslak hacim))",
+     "binalar": [
+      "konut"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-platt.json, vortice-platt.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-evo-es",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.34 (IP45, Bölge 1 banyo)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-punto-evo-es.json, vortice-punto-evo-es.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-evo-gold",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "PUNTO EVO ile aynı yapı (PUNTO EVO IP45); katalog bu modelde koruma sınıfını ayrıca yazmaz.",
+      "en": "Same construction as PUNTO EVO (IP45); the catalogue does not state the grade for this model."
+     },
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.38",
+     "binalar": [
+      "konut"
+     ]
+    },
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "Koruma sınıfı bu modelde yazılı değil.",
+      "en": "Protection grade not stated for this model."
+     },
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.38",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-punto-evo-gold.json, vortice-punto-evo-gold.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-evo",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.28 (IP45, Bölge 1 banyo)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-punto-evo.json, vortice-punto-evo.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-filo",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.12 (banyo kurulumuna uygun)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-punto-filo.json, vortice-punto-filo.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-four",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Koruma sınıfı IPX4.",
+      "en": "Protection grade IPX4."
+     },
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.16 (IPX4)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-punto-four.json, vortice-punto-four.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-ghost",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Koruma sınıfı IPX4.",
+      "en": "Protection grade IPX4."
+     },
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.20 (IPX4)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-punto-ghost.json, vortice-punto-ghost.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.6 (banyo, tuvalet, mutfak)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "mutfak",
+     "bina": "konut",
+     "uygun": "evet",
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.6 (banyo, tuvalet, mutfak)"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-punto.json, vortice-punto.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-qbk-he-comfort",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice VORT QBK HE kataloğu (177688, Ocak 2019) · s.4",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice VORT QBK HE kataloğu (177688, Ocak 2019) · s.4",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-qbk-he-comfort.json, vortice-qbk-he-comfort.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-qbk-he-sal",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice VORT QBK HE kataloğu (177688, Ocak 2019) · s.4",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice VORT QBK HE kataloğu (177688, Ocak 2019) · s.4",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-qbk-he-sal.json, vortice-qbk-he-sal.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "seat-serisi",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "laboratuvar",
+     "is": "ceker-ocak-egzozu",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Taşınan hava en çok 60 °C (polipropilen gövde).",
+      "en": "Conveyed air up to 60 °C (polypropylene casing)."
+     },
+     "kaynak": "SEAT Ventilation broşürü, Kasım 2024 · s.4"
+    },
+    {
+     "mekan": "proses-alani",
+     "is": "proses-egzozu",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Taşınan hava en çok 60 °C (polipropilen gövde).",
+      "en": "Conveyed air up to 60 °C (polypropylene casing)."
+     },
+     "kaynak": "SEAT Ventilation broşürü, Kasım 2024 · s.4"
+    },
+    {
+     "mekan": "kapali-havuz-spa",
+     "is": "korozif-ortam-egzozu",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Taşınan hava en çok 60 °C (polipropilen gövde).",
+      "en": "Conveyed air up to 60 °C (polypropylene casing)."
+     },
+     "kaynak": "SEAT Ventilation broşürü, Kasım 2024 · s.4"
+    },
+    {
+     "mekan": "kaplama-hatti",
+     "is": "kaplama-banyosu-egzozu",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "Aşındırıcı ortamda ve kimyasal depoda kullanılır; galvaniz/kaplama banyosu broşürde adıyla anılmaz.",
+      "en": "It is used in corrosive environments and chemical storage; plating baths are not named in the brochure."
+     },
+     "kaynak": "SEAT Ventilation broşürü, Kasım 2024 · s.4"
+    },
+    {
+     "mekan": "atex",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Yalnız ATEX sürümü; Zone 2, Kategori 3, gaz.",
+      "en": "ATEX version only; Zone 2, Category 3, gas."
+     },
+     "kaynak": "SEAT Ventilation broşürü, Kasım 2024 · s.9"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-seat-serisi.json, seat-serisi.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "5 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-slimroof-es",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Roof Fans kataloğu (189882) · s.26",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Roof Fans kataloğu (189882) · s.26–29"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-slimroof-es.json, vortice-slimroof-es.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "storm-serisi",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "proses-alani",
+     "is": "proses-egzozu",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Taşınan hava en çok 60 °C (polipropilen gövde).",
+      "en": "Conveyed air up to 60 °C (polypropylene casing)."
+     },
+     "kaynak": "SEAT Ventilation broşürü, Kasım 2024 · s.23"
+    },
+    {
+     "mekan": "kaplama-hatti",
+     "is": "kaplama-banyosu-egzozu",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Asit tankı ve scrubber havalandırmasında kullanılır; taşınan hava en çok 60 °C olabilir (polipropilen).",
+      "en": "It is used for acid tank and scrubber extract; conveyed air up to 60 °C (polypropylene)."
+     },
+     "kaynak": "SEAT Ventilation broşürü, Kasım 2024 · s.23"
+    },
+    {
+     "mekan": "laboratuvar",
+     "is": "ceker-ocak-egzozu",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "Kimyasal dolap havalandırmasında kullanılır; çeker ocak broşürde adıyla anılmaz.",
+      "en": "It is used for chemical cabinet extract; fume cupboards are not named in the brochure."
+     },
+     "kaynak": "SEAT Ventilation broşürü, Kasım 2024 · s.23"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-storm-serisi.json, storm-serisi.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "3 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-torrette-rf-eu",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.112",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.110–111"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-torrette-rf-eu.json, vortice-torrette-rf-eu.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-torrette-tr-e-v",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.128",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.128–129"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-torrette-tr-e-v.json, vortice-torrette-tr-e-v.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-torrette-tr-e",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.120",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.120–121"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-torrette-tr-e.json, vortice-torrette-tr-e.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-torrette-tr-ed-v",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.146",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "duman-egzoz",
+     "is": "duman",
+     "uygun": "evet",
+     "kosul": {
+      "tr": "Sıcak duman tahliyesi sınıfı F400/120 (EN 12101-3).",
+      "en": "Smoke extraction class F400/120 (EN 12101-3)."
+     },
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.146–148"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-torrette-tr-ed-v.json, vortice-torrette-tr-ed-v.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-torrette-tr-ed",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.136",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "duman-egzoz",
+     "is": "duman",
+     "uygun": "evet",
+     "kosul": {
+      "tr": "Sıcak duman tahliyesi sınıfı F400/120 (EN 12101-3).",
+      "en": "Smoke extraction class F400/120 (EN 12101-3)."
+     },
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.136–138"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-torrette-tr-ed.json, vortice-torrette-tr-ed.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vario-i",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Koruma sınıfı IPX4.",
+      "en": "Protection grade IPX4."
+     },
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.50 (IPX4)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vario-i.json, vortice-vario-i.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vario",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Koruma sınıfı IPX4.",
+      "en": "Protection grade IPX4."
+     },
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.42 (IPX4)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vario.json, vortice-vario.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-press",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "Konut ve ticari mekânda kullanılır. Banyo ya da ıslak hacim ve koruma sınıfı katalogda yazılı değildir.",
+      "en": "It is used in residential and commercial premises; wet rooms and protection grade are not stated in the catalogue."
+     },
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.70",
+     "binalar": [
+      "konut"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.70 (egzozun kanalla taşınması gereken ticari mekânlar)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vort-press.json, vortice-vort-press.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-quadro-i",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "Konut ve ticari mekânda kullanılır; banyo ya da ıslak hacim katalogda ayrıca anılmaz.",
+      "en": "It is used in residential and commercial premises; wet rooms and protection grade are not stated in the catalogue."
+     },
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.88",
+     "binalar": [
+      "konut"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.88 (egzozun kanalla taşınması gereken ticari mekânlar)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vort-quadro-i.json, vortice-vort-quadro-i.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-quadro",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "Konut ve ticari mekânda kullanılır; banyo ya da ıslak hacim katalogda ayrıca anılmaz.",
+      "en": "It is used in residential and commercial premises; wet rooms and protection grade are not stated in the catalogue."
+     },
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.82",
+     "binalar": [
+      "konut"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Residential Ventilation 2024 kataloğu (186926) · s.82 (egzozun kanalla taşınması gereken ticari mekânlar)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vort-quadro.json, vortice-vort-quadro.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vortice-bravo-s",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kontrol",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Yalnız Vortice IoT ısı geri kazanım cihazlarıyla çalışır.",
+      "en": "Works only with Vortice IoT heat recovery units."
+     },
+     "kaynak": "Vortice BRA.VO S föyü · föy s.1",
+     "binalar": [
+      "konut"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vortice-bravo-s.json, vortice-vortice-bravo-s.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-deumido-range",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "nem-alma",
+     "uygun": "evet",
+     "kaynak": "Vortice DEUMIDO NG Range kataloğu (12 s.) · s.4, 6 (konut ve ticari mekânda bağıl nem)",
+     "binalar": [
+      "konut"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vortice-deumido-range.json, vortice-deumido-range.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-h-ad-elektrikli",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "bina-girisi",
+     "is": "hava-perdesi",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "Gıda işletmesi, ofis, okul, sinema, bar ve restoranda kullanılır; mağaza girişi katalogda adıyla anılmaz. En yüksek sıcaklık 45 °C.",
+      "en": "Shop entrances are not named. Max temperature 45 °C.",
+      "kaynakSayfa": 6
+     },
+     "kaynak": "Vortice AIR DOOR kataloğu, Mayıs 2025 baskısı · s.5"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vortice-h-ad-elektrikli.json, vortice-h-ad-elektrikli.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-hava-perdesi",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "bina-girisi",
+     "is": "hava-perdesi",
+     "uygun": "teyit",
+     "kosul": {
+      "tr": "Gıda işletmesi, ofis, okul, sinema, bar ve restoranda kullanılır; mağaza girişi katalogda adıyla anılmaz. En yüksek sıcaklık 60 °C.",
+      "en": "It is used in food businesses, offices, schools, cinemas, bars and restaurants; shop entrances are not named in the catalogue. Max temperature 60 °C.",
+      "kaynakSayfa": 6
+     },
+     "kaynak": "Vortice AIR DOOR kataloğu, Mayıs 2025 baskısı · s.5"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vortice-hava-perdesi.json, vortice-hava-perdesi.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-isi-geri-kazanim",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "taze-hava-isi-geri-kazanim",
+     "uygun": "evet",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu, Ocak 2025 baskısı · s.36 (evin ya da mekânın kanal ağı)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vortice-isi-geri-kazanim.json, vortice-isi-geri-kazanim.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "mutfak",
+     "bina": "konut",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Kanaldaki hava sıcaklığı en çok 60 °C (Ø100–150, 50 Hz; 60 Hz’de 50 °C), Ø200–315’te 50 °C. Yağlı hava (davlumbaz egzozu) için katalogda ayrı izin ya da sınır yoktur.",
+      "en": "Duct air temperature up to 60 °C (Ø100–150, 50 Hz; 50 °C at 60 Hz), 50 °C on Ø200–315. There is no separate approval or limit for greasy air (hood extract) in the catalogue."
+     },
+     "kaynak": "LINEO kataloğu (Mayıs 2026) · s.4 (konut havalandırması, kanallı) · s.28 (sıcaklık)"
+    },
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "Kanallı kurulum. Kanallı kurulumda Ø100–150 IP44, Ø200–315 IPX5.",
+      "en": "Ducted installation. Ducted: IP44 on Ø100–150, IPX5 on Ø200–315."
+     },
+     "kaynak": "LINEO kataloğu (Mayıs 2026) · s.4 (konut havalandırması, kanallı) · s.28 (koruma sınıfı)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "LINEO kataloğu (Mayıs 2026) · s.4 (ticari mekânların kanallı havalandırması)",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vortice-lineo.json, vortice-lineo.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "3 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-evo-flexo",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice Residential Ventilation kataloğu, Eylül 2024 baskısı · s.24 (IP45, banyo kurulumu)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vortice-punto-evo-flexo.json, vortice-punto-evo-flexo.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-mono",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "taze-hava-isi-geri-kazanim",
+     "uygun": "evet",
+     "kaynak": "Vortice VORT MONO kataloğu, Ocak 2025 baskısı · katalog (konut ve ticari mekân)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vortice-vort-mono.json, vortice-vort-mono.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-nordik-hvls",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "tavan",
+     "uygun": "evet",
+     "kaynak": "Vortice NORDIK HVLS HYPERBLADE kataloğu · s.5, 8–9"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vortice-vort-nordik-hvls.json, vortice-vort-nordik-hvls.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-qbk-sal-kc-evo",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "hucreli",
+     "uygun": "evet",
+     "kaynak": "Vortice VORT QBK SAL-KC EVO kataloğu · s.4–5, 7"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vortice-vort-qbk-sal-kc-evo.json, vortice-vort-qbk-sal-kc-evo.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-quadro-evo",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice VORT QUADRO EVO kataloğu, Mart 2023 baskısı · s.4, 15 (banyo ve WC gibi ıslak hacimler)",
+     "binalar": [
+      "konut",
+      "ofis-ticari"
+     ]
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vortice-vort-quadro-evo.json, vortice-vort-quadro-evo.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticent-cms-atex",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "atex",
+     "uygun": "kosullu",
+     "kosul": {
+      "tr": "ATEX sınıflı iç ortamda, kanal içi kurulum; sınıf model föyünde.",
+      "en": "Indoor ATEX-classified areas, in-line installation; class on the model sheet."
+     },
+     "kaynak": "Vortice VORTICENT CMS ATEX model teknik föyleri, 10 model (11.03.2026) · föy s.1"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vortice-vorticent-cms-atex.json, vortice-vorticent-cms-atex.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-a-e-es",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice VORTICEL A-E ES kataloğu (194607) · s.3–4, 6"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vorticel-a-e-es.json, vortice-vorticel-a-e-es.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-a-e",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.14",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.14–15"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vorticel-a-e.json, vortice-vorticel-a-e.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-e",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.4–5"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vorticel-e.json, vortice-vorticel-e.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-ehp-es",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Ventilazione Industriale novità kataloğu (164034) · s.18",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Ventilazione Industriale novità kataloğu (164034) · s.18–19"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vorticel-ehp-es.json, vortice-vorticel-ehp-es.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-ehp",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Ventilazione Industriale novità kataloğu (164034) · s.8",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Ventilazione Industriale novità kataloğu (164034) · s.8–9"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vorticel-ehp.json, vortice-vorticel-ehp.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-elp",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Ventilazione Industriale novità kataloğu (164034) · s.4",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Ventilazione Industriale novità kataloğu (164034) · s.4–5"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vorticel-elp.json, vortice-vorticel-elp.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-mhp",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Ventilazione Industriale novità kataloğu (164034) · s.22",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Ventilazione Industriale novità kataloğu (164034) · s.22–23"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vorticel-mhp.json, vortice-vorticel-mhp.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-mp",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.24",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.24–25"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vorticel-mp.json, vortice-vorticel-mp.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "2 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-mpc-e",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "genel-egzoz",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.32–33"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vorticel-mpc-e.json, vortice-vorticel-mpc-e.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticent-c-e",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "yasam-calisma-alani",
+     "is": "kanal-havalandirmasi",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.86",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "banyo-tuvalet",
+     "uygun": "evet",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.86",
+     "binalar": [
+      "ofis-ticari"
+     ]
+    },
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "radyal",
+     "uygun": "evet",
+     "kosul": {
+      "tr": "Basınç kaybı yüksek havalandırma sistemlerinde kullanılır.",
+      "en": "Catalogue wording: ventilation systems with high pressure losses.",
+      "kaynakSayfa": 86
+     },
+     "kaynak": "Vortice Industrial Ventilation kataloğu (163043) · s.86–87"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vorticent-c-e.json, vortice-vorticent-c-e.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "3 öğe"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticent-cms",
+   "hucre": "seri_kaydi.kullanim",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "mekan": "endustriyel-havalandirma",
+     "is": "radyal",
+     "uygun": "evet",
+     "kosul": {
+      "tr": "Orta basınçlı endüstriyel santrifüj fandır.",
+      "en": "Catalogue wording: orta basınçlı endüstriyel santrifüj (kapak)."
+     },
+     "kaynak": "Vortice VORTICENT CMS kataloğu (193646) · s.3–5"
+    }
+   ],
+   "kaynak": "Prototip assets/icerik/seri-kaydi-vorticent-cms.json, vortice-vorticent-cms.kullanim (mekân → uygun/koşullu/teyit; teyit değerleri aynen)",
+   "alinti": "1 öğe"
+  }
+ ]
+}
