@@ -105,6 +105,19 @@ describe('kayıtlı ürün: Seri değişimi (URN-430)', () => {
     expect(kaydet).toHaveBeenCalledWith('FAN-1', DAMGA, { aile_id: YENI_SERI_ID })
   })
 
+  it('"+ Yeni seri" seçilince Seri kutusunda "+ Yeni seri" yazar (şablon; "Seri seçin" kalmaz), listede tek satırdır; başka seri seçilince kutu o seriyi yazar', () => {
+    ciz(kart())
+    seriSec('+ Yeni seri')
+    const kutu = screen.getByRole('combobox', { name: 'Seri' }) as HTMLInputElement
+    expect(kutu.value).toBe('+ Yeni seri')
+    expect(kutu.placeholder).toBe('+ Yeni seri')
+    fireEvent.click(kutu)
+    expect(screen.getAllByRole('option', { name: '+ Yeni seri' })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('option', { name: 'Kanalo' }))
+    expect((screen.getByRole('combobox', { name: 'Seri' }) as HTMLInputElement).value).toBe('Kanalo')
+    expect(document.querySelector('[data-yeni-seri-blok]')).toBeNull()
+  })
+
   it('bağ okunamadıysa özet "–" yazar (tahmin edilmez)', () => {
     const k = kart()
     ciz(k)

@@ -246,9 +246,11 @@ export function GenelFormu(p: GenelFormuProps) {
                     aranir
                     // Şablon (urun-mantik.js:105): "+ Yeni seri" seçicinin İLK seçeneğidir (`deger: '+'`). '+' kayıt değeri değildir: seçilince blok açılır, seri kimliği boşalır (kayıt yolu yok).
                     // DS özel listbox (TSR-307): boş sorguda ilk "+ Yeni seri", son "Daha fazla ara…"; yazınca ilk gizlenir. İki ek satır seri kimliği DEĞİLDİR (onSec'te elenir).
-                    ilkSecenek={{ deger: YENI_SERI, etiket: M('pu.ek-yeni-seri') }}
+                    // "+ Yeni seri" seçiliyken kutu "+ Yeni seri" yazar (şablon, URN-430): DS seçili adı yalnız `secenekler`den bulur, `ilkSecenek`ten değil; bu yüzden seçiliyken satır
+                    // gerçek seçenek olarak başa konur (aynı sıra, aynı ad) ve `ilkSecenek` verilmez (liste iki kez göstermez). Seçili değilken `ilkSecenek` olarak kalır.
+                    ilkSecenek={yeniSeriAcik ? undefined : { deger: YENI_SERI, etiket: M('pu.ek-yeni-seri') }}
                     sonSecenek={{ deger: DAHA_FAZLA_ARA, etiket: M('sf.daha-fazla') }}
-                    secenekler={p.seriler.map((s) => ({ deger: s.deger, ad: s.ad }))}
+                    secenekler={[...(yeniSeriAcik ? [{ deger: YENI_SERI, ad: M('pu.ek-yeni-seri') }] : []), ...p.seriler.map((s) => ({ deger: s.deger, ad: s.ad }))]}
                     secili={yeniSeriAcik ? YENI_SERI : deger.aileId === '' ? null : deger.aileId}
                     onSec={(v) => {
                       // Daha geniş arama yolu yok (şablonda da yalnız bağlantıdır): seri kimliğine yazılmaz.
