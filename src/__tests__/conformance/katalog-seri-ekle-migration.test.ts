@@ -119,6 +119,9 @@ describe('INV-KATALOG-SERI-EKLE-1 · panel model listesi sırası (prototip)', (
         .replace(/ {2}v_ikinci text;\n/, '')
         .replace('order by %s %s nulls last, %s, m.id', 'order by %s %s nulls last, m.id')
         .replace('$q$, v_sutun, v_yon, v_ikinci)', '$q$, v_sutun, v_yon)')
+        // teslim_gun: satıra YALNIZ alan eklenir (mevcut alanlar ve tipleri aynı)
+        .replace('m.kaynak, m.updated_at, m.teslim_gun,', 'm.kaynak, m.updated_at,')
+        .replace("'dusuk_stok_esigi', sp.dusuk_stok_esigi,\n          'teslim_gun', sp.teslim_gun\n", "'dusuk_stok_esigi', sp.dusuk_stok_esigi\n")
     expect(sade(YENI)).toBe(sade(ESKI_GOVDE))
   })
 
@@ -134,12 +137,36 @@ describe('INV-KATALOG-SERI-EKLE-1 · panel model listesi sırası (prototip)', (
   })
 })
 
+describe('INV-KATALOG-SERI-EKLE-1 · teslim_gun (ürün başına teslim günü)', () => {
+  it('kolon nullable integer, 0-365 CHECK (NOT VALID + ayrı VALIDATE), okuma yalnız authenticated', () => {
+    expect(KOD).toMatch(/alter table public\.katalog_model add column if not exists teslim_gun integer;/)
+    expect(KOD).toMatch(/check \(teslim_gun is null or \(teslim_gun >= 0 and teslim_gun <= 365\)\) not valid;/)
+    expect(KOD).toContain('alter table public.katalog_model validate constraint katalog_model_teslim_gun_ck;')
+    expect(KOD).toContain('grant select (teslim_gun) on table public.katalog_model to authenticated;')
+    expect(KOD).not.toMatch(/grant [^;]*teslim_gun[^;]*to [^;]*anon/)
+  })
+
+  it('yalnız panel (Y) kümesine eklenir; P kümesine girmez; kural işlevi dizeyi tam 1 kez değiştirir', () => {
+    expect(KOD).toContain("'''teklif_modu,kdv_orani,teslim_gun,durum'''")
+    expect(KOD).toMatch(/v_say <> 1/)
+    expect(KOD).toMatch(/v_model -> 'y' \? 'teslim_gun'\) or v_model -> 'p' \? 'teslim_gun'/)
+    expect(KOD).toContain('revoke all on function public.katalog_tablo_kurali(text) from public, anon, authenticated, service_role;')
+  })
+
+  it('ürün ekle/güncelle işlevlerine DOKUNULMAZ (kuraldan okurlar); liste satırına alan eklenir', () => {
+    expect(KOD).not.toMatch(/create or replace function public\.katalog_urun_(ekle|guncelle)/)
+    expect(KOD).toContain("'teslim_gun', sp.teslim_gun")
+  })
+})
+
 describe('INV-KATALOG-SERI-EKLE-1 · geri alma', () => {
   it('katalog_seri_ekle düşer; liste gövdesi 20261225120000\'daki hâline döner; tek işlem', () => {
     expect(GERI).toContain('drop function if exists public.katalog_seri_ekle(uuid, uuid, uuid, text, text, uuid, text);')
     expect(GERI).toContain('drop trigger if exists katalog_aile_panel_sahiplik_tg on public.katalog_aile;')
     expect(GERI).toContain('drop function if exists public.katalog_aile_panel_sahiplik();')
     expect(GERI).toContain(islev(ESKI, 'katalog_panel_model_liste', '\n$fn$;'))
+    expect(GERI).toContain('alter table public.katalog_model drop column if exists teslim_gun;')
+    expect(GERI).toContain("'''teklif_modu,kdv_orani,teslim_gun,durum'''")
     expect(GERI).toMatch(/^begin;$/m)
     expect(GERI).toMatch(/^commit;$/m)
     expect(GERI).not.toContain('collate "tr-TR-x-icu"')

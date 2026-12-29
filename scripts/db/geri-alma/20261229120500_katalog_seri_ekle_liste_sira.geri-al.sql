@@ -3,6 +3,17 @@
 --     gerekirse elle ve bilerek silinir (katalog_aile silme engeli tetiği devrede).
 -- (2) katalog_panel_model_liste gövdesi 20261225120000'daki hâline döner (sıra: m.ad_tr). İmza aynı olduğu için ACL korunur.
 begin;
+-- (3) teslim_gun: kural listesi eski hâline döner, kolon düşer. ⚠ Dolu değer varsa ÖNCE yedek: select sku, teslim_gun from public.katalog_model where teslim_gun is not null;
+do $g$
+declare
+  v_def text := pg_get_functiondef(to_regprocedure('public.katalog_tablo_kurali(text)'));
+begin
+  execute replace(v_def, '''teklif_modu,kdv_orani,teslim_gun,durum''', '''teklif_modu,kdv_orani,durum''');
+end
+$g$;
+revoke all on function public.katalog_tablo_kurali(text) from public, anon, authenticated, service_role;
+alter table public.katalog_model drop constraint if exists katalog_model_teslim_gun_ck;
+alter table public.katalog_model drop column if exists teslim_gun;
 drop trigger if exists katalog_aile_panel_sahiplik_tg on public.katalog_aile;
 drop function if exists public.katalog_aile_panel_sahiplik();
 drop function if exists public.katalog_seri_ekle(uuid, uuid, uuid, text, text, uuid, text);

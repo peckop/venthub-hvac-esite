@@ -41,7 +41,14 @@
 --   diğer değerler ve imza, ACL, satır alanları AYNEN.
 -- Etki: yalnız sıra. Liste 1306 satır; sıralama bellekte, indeks kaybı yok (ad üstünde indeks yoktu).
 --
--- TİP DOSYASI: src/types/database.types.ts (URUN alanı) katalog_seri_ekle imzasını ekler; migration inmeden canlıdan üretilemez. Sıra: sahibine haber → merge →
+-- ════════════════════════════════════════════════════════════════════════
+-- 3) Teslim günü: katalog_model.teslim_gun (integer, NULL = belirtilmemiş, 0-365) + panel Y kümesi (OPS eki, aynı PR)
+-- ════════════════════════════════════════════════════════════════════════
+-- Prototipte teslim günü ürün (model) başınadır (Satış ve stok › Teslim, gün); içe aktarma sütunu `teslim_gun`. Tedarikçi satırı tablosu gerekmez. Katalog tablolarında yeri ve
+-- yazma yolu yoktu. Yazma: katalog_urun_ekle / katalog_urun_guncelle kapalı alan listesini katalog_tablo_kurali Y kümesinden okur; kümeye `teslim_gun` eklenince ikisi de yazar
+-- (işlev gövdesi değişmez). Liste RPC'sine satır alanı `teslim_gun` eklenir. Okuma: kolon düzeyinde yalnız authenticated; anon'a AÇILMAZ.
+--
+-- TİP DOSYASI: src/types/database.types.ts (URUN alanı) katalog_seri_ekle imzasını ve katalog_model.teslim_gun kolonunu ekler; migration inmeden canlıdan üretilemez. Sıra: sahibine haber → merge →
 --   uygulama yeşil → `pnpm supabase:gen` PR'ı aynı gün. ŞEMA TABANI: birleşmeden sonra sema-tabani-uret.yml ile aynı gün (INV-TABAN-TAZE-1).
 -- KURAL 13: merge = prod'a otomatik uygulama; yalnız Recep onayıyla birleşir.
 -- GERİ ALMA: scripts/db/geri-alma/20261229120500_katalog_seri_ekle_liste_sira.geri-al.sql (katalog_seri_ekle düşer; liste gövdesi 20261225120000'daki hâline döner).
@@ -182,6 +189,63 @@ drop trigger if exists katalog_aile_panel_sahiplik_tg on public.katalog_aile;
 create trigger katalog_aile_panel_sahiplik_tg before update on public.katalog_aile
   for each row execute function public.katalog_aile_panel_sahiplik();
 
+-- ─── 1c) Teslim günü: katalog_model.teslim_gun (prototip: ürün başına "Teslim (gün)") ──────────
+-- PROTOTİP OKUMASI: templates/_kart/urun-mantik.js `satis.teslim` (Panel · Ürün › Satış ve stok, etiket "Teslim", birim "gün", sayısal), içe aktarma
+-- (urunler-mantik.js) `teslim_gun: sa.teslim` sütunu, kalem.js/teklif-mantik.js stok satırında "tedarik günü". Değer ÜRÜN (model) başınadır; tedarikçi satırına bağlı DEĞİL.
+-- Yazım yolu: katalog_tablo_kurali Y (panel) kümesine eklenir: katalog_urun_ekle ve katalog_urun_guncelle kapalı alan listesini bu kuraldan okuduğu için ikisi de yazar;
+-- UnoPIM kaynaklı modelde de yazılır (ticari alan, kdv_orani gibi). Paket (P) kümesine EKLENMEZ: paket bu değeri ezemez.
+-- Boş = belirtilmemiş (NULL); 0 = stoktan hemen. Sınır 0-365 gün. Okuma: yalnız authenticated (anon vitrin kolon listesine eklenmez; vitrin görünürlüğü ayrı karar).
+alter table public.katalog_model add column if not exists teslim_gun integer;
+comment on column public.katalog_model.teslim_gun is 'Teslim süresi (gün); NULL = belirtilmemiş, 0 = stoktan hemen. Panel (Y kümesi) yazar; paket yazamaz. URN-409.';
+
+do $c$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'katalog_model_teslim_gun_ck' and conrelid = 'public.katalog_model'::regclass) then
+    -- NOT VALID + ayrı VALIDATE (squawk INV-MIGRATION-3). Aynı işlemde kilit kazancı yoktur; tablo 1306 satır, kolon yeni ve hepsi NULL.
+    alter table public.katalog_model add constraint katalog_model_teslim_gun_ck check (teslim_gun is null or (teslim_gun >= 0 and teslim_gun <= 365)) not valid;
+  end if;
+end
+$c$;
+alter table public.katalog_model validate constraint katalog_model_teslim_gun_ck;
+
+grant select (teslim_gun) on table public.katalog_model to authenticated;
+
+do $mig$
+declare
+  v_oid oid := to_regprocedure('public.katalog_tablo_kurali(text)');
+  v_def text;
+  v_eski text := '''teklif_modu,kdv_orani,durum''';
+  v_yeni text := '''teklif_modu,kdv_orani,teslim_gun,durum''';
+  v_say int;
+begin
+  if v_oid is null then
+    raise exception 'URN-409: katalog_tablo_kurali yok';
+  end if;
+  v_def := pg_get_functiondef(v_oid);
+  if position(v_yeni in v_def) = 0 then
+    v_say := (length(v_def) - length(replace(v_def, v_eski, ''))) / length(v_eski);
+    if v_say <> 1 then
+      raise exception 'URN-409: katalog_model Y listesi dizesi % kez bulundu, 1 bekleniyordu; değişiklik yapılmadı', v_say;
+    end if;
+    execute replace(v_def, v_eski, v_yeni);
+  end if;
+end
+$mig$;
+revoke all on function public.katalog_tablo_kurali(text) from public, anon, authenticated, service_role;
+
+do $guard$
+declare
+  v_model jsonb := public.katalog_tablo_kurali('katalog_model');
+begin
+  if not (v_model -> 'y' ? 'teslim_gun') or v_model -> 'p' ? 'teslim_gun' then
+    raise exception 'URN-409 guard: teslim_gun yalnız Y kümesinde olmalı (%)', v_model;
+  end if;
+  if has_column_privilege('anon', 'public.katalog_model', 'teslim_gun', 'select') or has_column_privilege('anon', 'public.katalog_model', 'teslim_gun', 'insert,update') then
+    raise exception 'URN-409 guard: teslim_gun anon için açık';
+  end if;
+end
+$guard$;
+
 -- ─── 2) Panel model listesi: sıra prototipe eşit (imza ve ACL değişmez) ──────────────
 
 create or replace function public.katalog_panel_model_liste(
@@ -274,7 +338,7 @@ begin
 
   execute format($q$
     with suz as (
-      select m.id, m.sku, m.model_kodu, m.ad_tr, m.ad_en, m.aile_id, m.durum, m.teklif_modu, m.kdv_orani, m.kaynak, m.updated_at,
+      select m.id, m.sku, m.model_kodu, m.ad_tr, m.ad_en, m.aile_id, m.durum, m.teklif_modu, m.kdv_orani, m.kaynak, m.updated_at, m.teslim_gun,
              a.ad_tr as aile_ad_tr, k.ad as marka_ad, s.stok_adedi,
              a.marka_id, s.barkod, s.dusuk_stok_esigi,
              kc.kademe as kat_kademe, kc.id as kat_id, kc.kod as kat_kod, kc.ad_tr as kat_ad_tr, kc.ad_en as kat_ad_en,
@@ -338,7 +402,8 @@ begin
           'tur_ad_en', case when sp.kat_kademe = 2 then sp.kat_ad_en end,
           'gorsel_url', sp.gorsel_yolu,
           'barkod', sp.barkod,
-          'dusuk_stok_esigi', sp.dusuk_stok_esigi
+          'dusuk_stok_esigi', sp.dusuk_stok_esigi,
+          'teslim_gun', sp.teslim_gun
         ) order by sp.rn)
         from sayfa sp
       ), '[]'::jsonb)
