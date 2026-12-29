@@ -654,6 +654,17 @@ describe('INV-IADE-WEBHOOK-MONOTON-1 · kimlik uyumu ve tekrar teslim e-postası
     expect(tamamlananOlaylar.has('evt-uyumsuz')).toBe(true)
   })
 
+  it('genel `id` alanı (olay/gönderi numarası) sipariş kimliği SAYILMAZ: {return_id, id: "evt-1"} işlenir, order_mismatch olmaz', async () => {
+    const r = await cagir(yeni, 'evt-genel-id', { return_id: IADE, id: 'evt-1', status: 'delivered' })
+    expect(r.http).toBe(200)
+    expect(r.json.reason).toBeUndefined()
+    expect(satir.status).toBe('received')
+    expect(olayDurumlari).not.toContain('ignored:order_mismatch')
+    // orderId (camelCase) açık sipariş alanıdır: uyuşmazsa denetlenir.
+    const u = await cagir(yeni, 'evt-camel', { return_id: IADE, orderId: DIGER, status: 'delivered' })
+    expect(u.json).toMatchObject({ reason: 'order_mismatch' })
+  })
+
   it('iade kimliği + kendi siparişi (büyük/küçük harf farkı önemsiz): işlenir', async () => {
     const r = await cagir(yeni, 'evt-uyumlu', { return_id: IADE, order_id: SIPARIS.toUpperCase(), status: 'delivered' })
     expect(r.http).toBe(200)

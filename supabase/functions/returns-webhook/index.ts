@@ -41,6 +41,8 @@ function normalizePayload(obj: unknown) {
   return {
     return_id: (pick('return_id','returnId','rid') || '').toString(),
     order_id: (pick('order_id','orderId','id') || '').toString().trim(),
+    // AÇIKÇA order_id/orderId ile gelen sipariş kimliği (genel `id` olay ya da gönderi numarası olabilir): kimlik uyumu denetimi YALNIZ bunun üzerinden yapılır (ALT-482).
+    order_id_acik: (pick('order_id','orderId') || '').toString().trim(),
     carrier: (pick('carrier','provider') || '').toString(),
     tracking_number: (pick('tracking_number','trackingNumber','tn') || '').toString(),
     status: (pick('status','state') || '').toString(),
@@ -138,7 +140,7 @@ async function isle(req: Request, sahiplik: Sahiplik): Promise<Response> {
 
     const supabase = createClient(SUPABASE_URL, SERVICE_KEY)
 
-    const p = normalizePayload(body) as { return_id?: string; order_id?: string; carrier?: string; tracking_number?: string; status?: string; delivered_at?: string }
+    const p = normalizePayload(body) as { return_id?: string; order_id?: string; order_id_acik?: string; carrier?: string; tracking_number?: string; status?: string; delivered_at?: string }
 
     // Dedup (olay kimliği ZORUNLU, yukarıda doğrulandı). Tenant filtresi KALDIRILDI: filtre istekten gelen
     // değerle kuruluyordu, yani farklı bir `?tenant_id=` göndermek idempotency'yi atlatıyordu. `event_id` kargo
@@ -289,7 +291,7 @@ async function isle(req: Request, sahiplik: Sahiplik): Promise<Response> {
 
     // KİMLİK UYUMU (ALT-482, güvenlik okuması bulgu 8): iade kimliği ile sipariş kimliği BİRLİKTE geldiyse iade satırı o siparişe ait olmalı.
     // Uyuşmazlıkta satır değişmez, bildirim gitmez (gövdedeki order_id bildirimde satırınkine tercih edilirdi); olay tamamlanır, sebep gövdede.
-    if (p.order_id && String(cur.order_id ?? '').toLowerCase() !== p.order_id.toLowerCase()) {
+    if (p.order_id_acik && String(cur.order_id ?? '').toLowerCase() !== p.order_id_acik.toLowerCase()) {
       console.error('[returns-webhook] iade kimliği ile sipariş kimliği uyuşmuyor', { code: 'ORDER_MISMATCH', event_id: eventId, return_id: returnId })
       await olayKaydet('ignored:order_mismatch')
       return json({ ok: true, unchanged: true, reason: 'order_mismatch', return_id: returnId })
