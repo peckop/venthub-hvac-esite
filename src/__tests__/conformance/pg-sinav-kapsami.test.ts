@@ -1,5 +1,7 @@
 // @vitest-environment node
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -62,7 +64,11 @@ function ihlaller(yml: string, dosyalar: string[]): string[] {
     if (/\|\|\s*(true|:|exit\s+0)\b/.test(adim)) out.push('kesif adimi cikis kodunu yutuyor (|| true)')
     if (!/exit \$sonuc/.test(adim)) out.push('kesif adimi birikmis cikis kodunu dondurmuyor')
     if (/continue-on-error:\s*true/.test(adim)) out.push('kesif adimi continue-on-error')
+    if (!adim.includes("grep -vE '^#' | grep -qxF \"run: pnpm exec vitest run $f\"")) out.push('kesif adimi "adiyla kosuyor" kararini TAM kosu satirindan vermiyor (yorum/ek satir sayilir)')
   }
+  // Canlı ana sürüm (Supabase get_project 29 Aralık 2026: postgres_engine 17, 17.6.1.003). 17 isteyen sınavlar (MAINTAIN) 16'da zorunlu kipte kırmızıdır.
+  if (!/^\s+image:\s*postgres:17\b/m.test(yml)) out.push('postgres servisi canli ana surumden (17) farkli')
+  if (/^\s+if:\s*(false|\$\{\{\s*false\s*\}\})\s*$/m.test(yml)) out.push('kapali adim (if: false): sinavi sessizce atlar')
   if (!/VENTHUB_TEST_PG_ZORUNLU:\s*'1'/.test(yml)) out.push("zorunlu kip (VENTHUB_TEST_PG_ZORUNLU: '1') yok")
   for (const olay of ['pull_request', 'push'] as const) {
     const desenler = yolListesi(yml, olay).map(desenIfadesi)
@@ -95,6 +101,9 @@ describe('INV-PG-SINAV-KAPSAMI-1 · gerçek-PG sınavlarının hepsi iş akış�
     ['keşif adımı || true ile sessizleşir', (s) => s.replace('pnpm exec vitest run "$f" || sonuc=1', 'pnpm exec vitest run "$f" || true'), 'cikis kodunu yutuyor'],
     ['keşif adımı birikmiş kodu döndürmez', (s) => s.replace('exit $sonuc', 'exit 0'), 'birikmis cikis kodunu dondurmuyor'],
     ['keşif adımı continue-on-error ile sessizleşir', (s) => s.replace('- name: Kalan gercek-PG sinavlari (icerikle kesfedilir, zorunlu kip)\n        if: ${{ !cancelled() }}', '- name: Kalan gercek-PG sinavlari (icerikle kesfedilir, zorunlu kip)\n        continue-on-error: true'), 'continue-on-error'],
+    ['"adıyla koşuyor" kararı gevşek eşleşmeye döner (yorum satırı da sayılır)', (s) => s.replace("grep -vE '^#' | grep -qxF", 'grep -qF').replace('"run: pnpm exec vitest run $f"', '"vitest run $f"'), 'TAM kosu satirindan vermiyor'],
+    ['kapalı adım (if: false)', (s) => s.replace('name: Satinalma kiraci denetimi (M2) davranisi testi (zorunlu kip)\n        if: ${{ !cancelled() }}', 'name: Satinalma kiraci denetimi (M2) davranisi testi (zorunlu kip)\n        if: false'), 'kapali adim'],
+    ['servis 16\'ya döner (canlı ana sürüm 17)', (s) => s.replace('image: postgres:17', 'image: postgres:16'), 'canli ana surumden (17) farkli'],
     ['zorunlu bayrak düşer', (s) => s.replace("VENTHUB_TEST_PG_ZORUNLU: '1'", "VENTHUB_TEST_PG_ZORUNLU: '0'"), 'zorunlu kip'],
     ['ad deseni pull_request süzgecinden çıkar', (s) => s.replace("      - 'src/__tests__/conformance/*-pg.test.ts'\n", ''), 'pull_request yol suzgecinde sinav dosyasi yok: src/__tests__/conformance/hesap-talepler-pg.test.ts'],
     ['ad deseni push süzgecinden çıkar', (s) => s.replace(/(push:[\s\S]*?)      - 'src\/__tests__\/conformance\/\*-pg\.test\.ts'\n/, '$1'), 'push yol suzgecinde sinav dosyasi yok: src/__tests__/conformance/hesap-talepler-pg.test.ts'],
@@ -113,4 +122,26 @@ describe('INV-PG-SINAV-KAPSAMI-1 · gerçek-PG sınavlarının hepsi iş akış�
     expect(ihlaller(YML, [...kesfedilen(), sahte]).join('\n')).toContain(`pull_request yol suzgecinde sinav dosyasi yok: ${sahte}`)
     expect(ihlaller(YML, [...kesfedilen(), 'src/__tests__/conformance/sts154-teklif-sorumlusu-pg.test.ts'])).toEqual([])
   })
+})
+
+/** "Adıyla koşuyor" kararı GERÇEK bash ile ölçülür: iş akışındaki satır, geçici bir iş akışı dosyasına uygulanır. */
+describe('INV-PG-SINAV-KAPSAMI-1 · adıyla koşuyor kararı yalnız gerçek koşu satırını sayar', () => {
+  const SATIR = /^\s+(if sed .*; then continue; fi)\s*$/m.exec(YML)?.[1] ?? ''
+  const bashVar = spawnSync('bash', ['-c', 'true']).status === 0
+  const HEDEF = 'src/__tests__/conformance/ornek-pg.test.ts'
+  function atlar(yamlGovde: string): boolean {
+    const dizin = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-kapsam-'))
+    try {
+      const dosya = path.join(dizin, 'is-akisi.yml')
+      fs.writeFileSync(dosya, yamlGovde)
+      const komut = SATIR.replace('.github/workflows/siparis-tetik-pg.yml', dosya.split(path.sep).join('/'))
+      const r = spawnSync('bash', ['-c', `f='${HEDEF}'; if true; then ${komut.replace(/; then continue; fi$/, '; then echo ATLA; fi')}; fi`], { encoding: 'utf8' })
+      return r.stdout.includes('ATLA')
+    } finally { fs.rmSync(dizin, { recursive: true, force: true }) }
+  }
+  it('iş akışında karar satırı bulundu', () => { expect(SATIR).not.toBe('') })
+  it.skipIf(!bashVar)('gerçek koşu satırı → atlanır (zaten adıyla koşuyor)', () => { expect(atlar(`    steps:\n      - name: x\n        run: pnpm exec vitest run ${HEDEF}\n`)).toBe(true) })
+  it.skipIf(!bashVar)('YORUM satırı → atlanMAZ (keşif adımı sınavı koşar)', () => { expect(atlar(`      # run: pnpm exec vitest run ${HEDEF}\n`)).toBe(false) })
+  it.skipIf(!bashVar)('çıkış kodunu yutan ek (|| true) → atlanMAZ', () => { expect(atlar(`        run: pnpm exec vitest run ${HEDEF} || true\n`)).toBe(false) })
+  it.skipIf(!bashVar)('başka dosyanın satırı ya da önek eşleşmesi → atlanMAZ', () => { expect(atlar(`        run: pnpm exec vitest run ${HEDEF}.bak\n        run: pnpm exec vitest run src/__tests__/conformance/baska-pg.test.ts\n`)).toBe(false) })
 })

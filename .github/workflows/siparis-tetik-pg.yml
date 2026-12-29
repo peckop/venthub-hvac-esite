@@ -272,6 +272,7 @@ jobs:
       # ALT-485: ICERIKLE KESFEDILEN kalan gercek-PG sinavlari. Yukaridaki adimlarda adiyla gecmeyen, ama veritabani adresini okuyan (VENTHUB_TEST_PG_URL)
       # her sinav burada kosar: yeni sinav eklenince bu dosyaya satir eklemek GEREKMEZ ve unutulamaz. Her sinav AYRI vitest sureci (roller/sabit adli nesneler
       # birbirine karismasin), biri kirmizi olsa da digerleri kosar, herhangi biri kirmizi ise adim kirmizi biter (|| true YOK, cikis kodu birikir).
+      # "Adiyla kosuyor" sayilmak icin dosyada tam bir kosu satiri olmali (run: pnpm exec ... dosya adiyla biten): yorum satiri, sonuna ek eklenmis satir ya da yazim farki sayilmaz.
       # Kapsam kontrolu: src/__tests__/conformance/pg-sinav-kapsami.test.ts (adimin varligi + her kesfedilen sinavin yol suzgecinde olmasi).
       - name: Kalan gercek-PG sinavlari (icerikle kesfedilir, zorunlu kip)
         if: ${{ !cancelled() }}
@@ -281,7 +282,7 @@ jobs:
           if [ -z "$dosyalar" ]; then echo 'kesif bos: hicbir gercek-PG sinavi bulunamadi'; exit 1; fi
           for f in $dosyalar; do
             case "$f" in *pg-sinav-kapsami.test.ts|*siparis-tetik-pg-is-akisi.test.ts) continue;; esac
-            if grep -qF "vitest run $f" .github/workflows/siparis-tetik-pg.yml; then continue; fi
+            if sed 's/^[[:space:]]*//; s/[[:space:]]*$//' .github/workflows/siparis-tetik-pg.yml | grep -vE '^#' | grep -qxF "run: pnpm exec vitest run $f"; then continue; fi
             echo "::group::$f"
             pnpm exec vitest run "$f" || sonuc=1
             echo '::endgroup::'
