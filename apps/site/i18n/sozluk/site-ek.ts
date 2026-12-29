@@ -29,8 +29,6 @@ export const trEk = {
   // Telefonla tarama eşleşme onayı (SiteShell, ?tara=1&es=...): kullanıcı onaylamadan kamera ve eşleşme başlamaz (TSR-105, I18-7).
   'js.esles-onay': 'Bu bağlantı telefonunuzun kamerasını bir eşleşme kanalına bağlamak istiyor. Yalnız bağlantıyı siz başlattıysanız devam edin.',
   'js.esles-onayla': 'Taramayı başlat',
-  // Çerez bandı (TSR-105 Dalga 1): grup adları; açıklama metinleri mevzuat onayı bekliyor.
-  'cerez.taslak-aciklama': 'TASLAK: Mevzuat metni bekleniyor',
   // Ana sayfa Bilgi Merkezi kartının konu etiketi (URN-212): `icerik_yazi.raf` kodunun görünen adı; prototipte metin veri dosyasındadır, sözlükte anahtarı yoktur.
   'ds.raf-verimlilik': 'Verimlilik',
   'ds.raf-konfor': 'Konfor',
@@ -401,7 +399,6 @@ export const enEk = {
   'kabuk.panelAraclar': 'Tools',
   'js.esles-onay': 'This link wants to connect your phone camera to a pairing channel. Continue only if you started it yourself.',
   'js.esles-onayla': 'Start scan',
-  'cerez.taslak-aciklama': 'DRAFT: legal text pending',
   // Prototip veri dosyası (assets/veri/bilgi-merkezi-one-cikan.json raf.en) "Efficiency" yazar; aynı metin üretilmiş sözlükte `t.verim`dir ama TR'si "Verim"
   // olduğundan TR "Verimlilik" o anahtara bağlanamaz; EN değeri bu yüzden adıyla istisnadır (site-ek.test.ts RAF_EN_YINELEMESI). OPS URN-401 hükmü: prototip geçerli.
   'ds.raf-verimlilik': 'Efficiency',
