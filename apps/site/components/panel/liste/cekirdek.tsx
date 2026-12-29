@@ -275,7 +275,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     p.temizleAd === undefined &&
     (p.altDurum === false || p.telefonSayi === 'yok' || durumBasligi)
   const aracSatiri = (
-      <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)', marginBottom: yanda ? undefined : p.aracAraligi === 'dar' ? 'calc(-1 * var(--bosluk-4))' : p.aracAraligi === 'siki' ? 'calc(-1 * var(--bosluk-12))' : undefined /* TSR-304: araç satırı → tablo 16 (Talepler), varsayılan 20; TSR-307 siki: 8 (Teklifler) */ }}>
+      <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)', marginBottom: yanda ? undefined : p.aracAraligi === 'dar' ? 'calc(-1 * var(--bosluk-4))' : p.aracAraligi === 'siki' && !dar ? 'calc(-1 * var(--bosluk-12))' : undefined /* telefonda siki yok: prototip 375 araç → kart/bant 20 (TSR-307 ölçüm 29 Aralık) */ /* TSR-304: araç satırı → tablo 16 (Talepler), varsayılan 20; TSR-307 siki: 8 (Teklifler) */ }}>
         {p.aracOnu === undefined ? null : <div style={{ flex: 'none' }}>{p.aracOnu}</div>}
         <div style={{ flex: '1 1 0', minWidth: 'min(100%, var(--kolon-genis))' }}>
           <ListToolbar

@@ -59,6 +59,9 @@ describe('K1 dikey ritim', () => {
     expect(ust(render(<IstemciListe {...ortak} kayitlar={uret(3)} aracAraligi="dar" />).container).style.marginBottom).toBe('calc(-1 * var(--bosluk-4))')
     cleanup()
     expect(ust(render(<IstemciListe {...ortak} kayitlar={uret(3)} aracAraligi="siki" />).container).style.marginBottom).toBe('calc(-1 * var(--bosluk-12))')
+    cleanup()
+    genislik(375)
+    expect(ust(render(<IstemciListe {...ortak} kayitlar={uret(3)} aracAraligi="siki" />).container).style.marginBottom).toBe('')
   })
 
   it('aracAraligi="siki": durum şeridi üstü −12 (ızgara → şerit 20 → 8); verilmeyince auto', () => {
