@@ -16,6 +16,7 @@ import type { KartBelgeOkuma } from '@/lib/panel/urunler/kart-belge'
 import type { KartGorselOkuma } from '@/lib/panel/urunler/kart-gorsel'
 import type { KartIliskiOkuma, KartIliskisi } from '@/lib/panel/urunler/kart-iliski'
 import type { UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
+import type { YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
 
 import type { UrunKartiMetni } from './kart-metin'
 import { HenuzDugmesi } from './henuz-dugmesi'
@@ -389,30 +390,87 @@ export function AltKutular({ iliski, metin, dil }: Ortak & { iliski: KartIliskiO
  * Seri tanıtımı, Seri kapak fotoğrafı. Zemin `surface-subtle`, köşe kart, iç boşluk 16, alan aralığı 16. Seri ve marka yazma yolu yok (UK-7, VB-5): bütün alanlar KAPALI çizilir, basınca "Henüz açık değil";
  * talep düğmesi şablonda da devre dışıdır. Marka seçeneklerinin okuması yok: listede yalnız "+ Yeni marka" durur.
  */
-export function YeniSeriBlogu({ metin, yeniMarka = false, onYeniMarka }: { metin: UrunKartiMetni; yeniMarka?: boolean; onYeniMarka?: (acik: boolean) => void }) {
+/**
+ * URN-409: Yeni seri adı, Tür ve Marka ARTIK yazılır (`katalog_seri_ekle`); `bag` verilmezse (önizleme) eski kapalı görünüm kalır. Marka etiketi `markaZorunlu` ise zorunlu (yıldızlı),
+ * değilse "isteğe bağlı" yazar (OPS-988: tek değişken `MARKA_ZORUNLU`). Seri tanıtımı, kapak ve "+ Yeni marka" ayrıntıları hâlâ KAPALIDIR ("Henüz açık değil").
+ */
+export interface YeniSeriBagi {
+  dil: Dil
+  ad: string
+  tur: string
+  marka: string
+  onAd: (v: string) => void
+  onTur: (v: string) => void
+  onMarka: (v: string) => void
+  secenekler: YeniSeriSecenekleri | undefined
+  /** Çözülmüş hata metinleri (`false` = hata yok). */
+  hata: { ad: string | false; tur: string | false; marka: string | false }
+  markaZorunlu: boolean
+  kilit: boolean
+}
+
+export function YeniSeriBlogu({ metin, yeniMarka = false, onYeniMarka, bag }: { metin: UrunKartiMetni; yeniMarka?: boolean; onYeniMarka?: (acik: boolean) => void; bag?: YeniSeriBagi }) {
   const HAD = M(metin, 'pu.henuz-acik-degil')
   const istege = M(metin, 'pu.istege')
   const kume = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' } as const
+  const turler = bag?.secenekler?.turler
+  const markalar = bag?.secenekler?.markalar
+  const listeOkunamadi = bag !== undefined && (turler?.durum !== 'tamam' || markalar?.durum !== 'tamam')
+  const turSecenekleri = turler?.durum === 'tamam' ? turler.turler.map((t) => ({ deger: t.deger, ad: bag?.dil === 'en' ? (t.adEn ?? t.ad) : t.ad })) : []
+  const markaSecenekleri = [...(markalar?.durum === 'tamam' ? markalar.markalar.map((m) => ({ deger: m.deger, ad: m.ad })) : []), { deger: '+', ad: M(metin, 'pk.yeni-marka') }]
   return (
     <div data-yeni-seri-blok="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', padding: 'var(--bosluk-16)', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--surface-subtle))' }}>
-      <KapaliKume metin={metin}>
+      {listeOkunamadi ? (
+        <p role="alert" data-not="seri-liste-okunamadi" style={{ margin: 0 }}>
+          {M(metin, 'pk.seri-liste-okunamadi')}
+        </p>
+      ) : null}
+      {bag === undefined ? (
+        <KapaliKume metin={metin}>
+          <div style={kume}>
+            <TextField etiket={M(metin, 'pu.ek-seri-ad')} zorunlu />
+            <SelectField baslik={M(metin, 'pu.tur')} etiket={M(metin, 'pu.tur')} zorunlu secenekler={[]} yerTutucu={M(metin, 'pu.ek-tur-sec')} />
+          </div>
+        </KapaliKume>
+      ) : (
         <div style={kume}>
-          <TextField etiket={M(metin, 'pu.ek-seri-ad')} zorunlu />
-          <SelectField baslik={M(metin, 'pu.tur')} etiket={M(metin, 'pu.tur')} zorunlu secenekler={[]} yerTutucu={M(metin, 'pu.ek-tur-sec')} />
+          <div data-alan="seri_ad" data-yazilabilir="true" style={{ minWidth: 0 }}>
+            <TextField etiket={M(metin, 'pu.ek-seri-ad')} zorunlu deger={bag.ad} onDeger={bag.onAd} disabled={bag.kilit} hata={bag.hata.ad} />
+          </div>
+          <div data-alan="tur" data-yazilabilir="true" style={{ minWidth: 0 }}>
+            <SelectField
+              baslik={M(metin, 'pu.tur')}
+              etiket={M(metin, 'pu.tur')}
+              zorunlu
+              secenekler={turSecenekleri}
+              secili={bag.tur === '' ? null : bag.tur}
+              onSec={bag.onTur}
+              disabled={bag.kilit || turSecenekleri.length === 0}
+              yerTutucu={M(metin, 'pu.ek-tur-sec')}
+              hata={bag.hata.tur}
+            />
+          </div>
         </div>
-      </KapaliKume>
+      )}
       {/* Şablon (urun-mantik.js:108): Marka seçicisinin son seçeneği `deger: '+'` "+ Yeni marka"dır; seçilince `yeniMarka` açılır. Marka listesinin okuması yok, seçici tek seçeneklidir.
           Seçici kapalı kümenin DIŞINDADIR (yalnız görünüm durumunu değiştirir, kayıt değeri yazmaz); `onYeniMarka` verilmezse (önizleme) kapalıdır. */}
-      <SelectField
-        baslik={M(metin, 'pu.marka')}
-        etiket={M(metin, 'pu.marka')}
-        ek={istege}
-        secenekler={[{ deger: '+', ad: M(metin, 'pk.yeni-marka') }]}
-        secili={yeniMarka ? '+' : null}
-        onSec={(v) => onYeniMarka?.(v === '+')}
-        disabled={onYeniMarka === undefined}
-        yerTutucu={M(metin, 'pk.marka-sec')}
-      />
+      <div data-alan="marka" data-yazilabilir={bag === undefined ? 'false' : 'true'} style={{ minWidth: 0 }}>
+        <SelectField
+          baslik={M(metin, 'pu.marka')}
+          etiket={M(metin, 'pu.marka')}
+          zorunlu={bag?.markaZorunlu === true}
+          ek={bag?.markaZorunlu === true ? undefined : istege}
+          secenekler={bag === undefined ? [{ deger: '+', ad: M(metin, 'pk.yeni-marka') }] : markaSecenekleri}
+          secili={yeniMarka ? '+' : bag === undefined || bag.marka === '' ? null : bag.marka}
+          onSec={(v) => {
+            onYeniMarka?.(v === '+')
+            if (bag !== undefined) bag.onMarka(v === '+' ? '' : v)
+          }}
+          disabled={onYeniMarka === undefined || bag?.kilit === true}
+          yerTutucu={M(metin, 'pk.marka-sec')}
+          hata={bag?.hata.marka ?? false}
+        />
+      </div>
       <KapaliKume metin={metin}>
         <div style={kume}>
           {yeniMarka ? (

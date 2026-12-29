@@ -175,7 +175,7 @@ describe('önizleme: yeni, güncel, yeni seri sayıları (IA-8)', () => {
 })
 
 describe('önizleme: UnoPIM satırında yalnız durum, teklif modu, KDV (D-3, F8)', () => {
-  it('fiyat, stok, teslim, ad, teknik yazılmaz; dolu geldikleri görünür', () => {
+  it('fiyat, stok, ad, teknik yazılmaz (dolu geldikleri görünür); teslim günü UnoPIM satırında da yazılır (URN-409)', () => {
     const s = onizlemeHesapla(
       [satir(2, { model_kodu: 'UNO-1', model_adi: 'Ad', fiyat: '100', para_birimi: 'TL', stok: '5', teslim_gun: '3', debi: '100', motor: 'x', kdv: 'dahil', sitede: 'hayır' })],
       BAGLAM,
@@ -189,8 +189,8 @@ describe('önizleme: UnoPIM satırında yalnız durum, teklif modu, KDV (D-3, F8
       kdv: 'dahil',
       sitede: false,
       teknik: {},
-      satis: {},
-      yoksayilan: ['model_adi', 'fiyat', 'para_birimi', 'stok', 'teslim_gun', 'debi', 'motor'],
+      satis: { teslim: 3 },
+      yoksayilan: ['model_adi', 'fiyat', 'para_birimi', 'stok', 'debi', 'motor'],
       beklenen: null,
     })
     expect(s.ozet.sinirliGuncel).toBe(1)
@@ -246,15 +246,36 @@ describe('önizleme: sessiz atlama yok, görünür uyarı (D2)', () => {
     expect(onizlemeHesapla([satir(2, { model_kodu: 'VAR-1' })], BAGLAM).uyarilar).toEqual([])
   })
 
-  it('teslim_gun, para_birimi ve kdv de "henüz yazılmıyor" uyarısı verir; teslim değeri doğrulanmaz (okunamaz olsa da ek uyarı yok)', () => {
-    const s = onizlemeHesapla([satir(2, { model_kodu: 'VAR-1', teslim_gun: 'yakında', para_birimi: 'TL', kdv: 'dahil' })], BAGLAM)
+  it('para_birimi ve kdv "henüz yazılmıyor" uyarısı verir; teslim_gun artık yazılan sütundur (yazılmayan uyarısı yok)', () => {
+    const s = onizlemeHesapla([satir(2, { model_kodu: 'VAR-1', teslim_gun: '7', para_birimi: 'TL', kdv: 'dahil' })], BAGLAM)
     expect(s.uyarilar).toEqual([
-      { tur: 'yazilmayan-sutun', ad: 'teslim_gun' },
       { tur: 'yazilmayan-sutun', ad: 'para_birimi' },
       { tur: 'yazilmayan-sutun', ad: 'kdv' },
     ])
+    expect(s.guncel[0]?.satis).toEqual({ teslim: 7 })
     expect(s.ozet).toMatchObject({ guncel: 1, hatali: 0 })
     expect(s.uygulanacakVar).toBe(true)
+  })
+
+  it('teslim günü sınırları (URN-409): 0 ve 365 yazılır; -1, 366, ondalık, harf, birimli metin yazılmaz ve satır UYARISI verir (sessiz boş yok); satır yine yazılabilir', () => {
+    for (const iyi of ['0', '365', ' 14 ']) {
+      const s = onizlemeHesapla([satir(2, { model_kodu: 'VAR-1', teslim_gun: iyi })], BAGLAM)
+      expect(s.uyarilar, iyi).toEqual([])
+      expect(s.guncel[0]?.satis.teslim, iyi).toBe(Number(iyi))
+    }
+    for (const kotu of ['-1', '366', '2,5', '2.5', 'yakında', '7 gün', '1e2']) {
+      const s = onizlemeHesapla([satir(2, { model_kodu: 'VAR-1', teslim_gun: kotu })], BAGLAM)
+      expect(s.uyarilar, kotu).toEqual([{ tur: 'teslim-gun', satirNo: 2, kod: 'VAR-1', deger: kotu }])
+      expect(s.guncel[0]?.satis.teslim, kotu).toBeUndefined()
+      expect(s.ozet, kotu).toMatchObject({ guncel: 1, hatali: 0 })
+    }
+    // Boş hücre uyarı vermez, değer yazmaz.
+    expect(onizlemeHesapla([satir(2, { model_kodu: 'VAR-1', teslim_gun: '' })], BAGLAM).uyarilar).toEqual([])
+  })
+
+  it('UnoPIM (sınırlı) satırda da teslim uyarısı görünür; teknik uyarıları yine bastırılır', () => {
+    const s = onizlemeHesapla([satir(2, { model_kodu: 'UNO-1', teslim_gun: '400', debi: 'abc' })], BAGLAM)
+    expect(s.uyarilar).toEqual([{ tur: 'teslim-gun', satirNo: 2, kod: 'UNO-1', deger: '400' }])
   })
 
   it('seçim tipli alanda listede olmayan değer atlanır ve uyarı olur; satırın kalanı kalır; eşleşen değer kanonik yazılır', () => {

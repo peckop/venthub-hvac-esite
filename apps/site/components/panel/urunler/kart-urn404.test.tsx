@@ -24,7 +24,7 @@ const HAD = 'Henüz açık değil'
 
 const kart = (ek: Partial<UrunKarti> = {}): UrunKarti => ({
   id: '33333333-3333-4333-8333-333333333333', sku: 'FAN-1', modelKodu: 'MK-1', adTr: 'Fan 1', adEn: 'Fan EN', kisaAciklamaTr: 'Sessiz', kisaAciklamaEn: null,
-  maddeler: { bicim: 'dizi', maddeler: ['A'] }, durum: 'yayinda', teklifModu: false, kdvOrani: 20, kaynak: 'panel', guncelleme: DAMGA, slugEn: 'fan-en',
+  maddeler: { bicim: 'dizi', maddeler: ['A'] }, durum: 'yayinda', teklifModu: false, kdvOrani: 20, teslimGun: null, kaynak: 'panel', guncelleme: DAMGA, slugEn: 'fan-en',
   aileId: SERI, seriAd: 'Lineo', markaAd: null, gorselSayisi: 2, turAdTr: 'Duvar fanı', turAdEn: 'Wall fan', fiyat: { min: 1250, max: 1250, paraBirimi: 'TRY' },
   teknik: [
     { anahtar: 'debi', deger: { tur: 'sayi', sayi: 1250, birim: 'm3/h' }, ham: [1250, 'm3/h'] },
@@ -533,7 +533,10 @@ describe('UK-13 Satış ve fiyat', () => {
     expect(bolum.querySelector('h2')?.textContent).toBe('Satış ve fiyat')
     expect(bolum.style.gap).toBe('var(--bosluk-14)')
     const etiketler = [...bolum.querySelectorAll('[data-alan-kapali], [data-kume-kapali]')].map((k) => (k.textContent ?? '').trim())
-    const sira = ['Stok', 'Teslim', 'En az sipariş', 'Birim', 'Stok birimi çarpanı', 'Alış birimi', 'Alış birimi çarpanı', 'Kademeli iskonto', 'Bakım periyodu', 'Seri takipli', 'Garanti', 'Fiyat', 'Para birimi', 'Girilen fiyat']
+    // URN-409: Teslim artık YAZILIR (kapalı alan değil); sırası ayrıca denetlenir (Stok ile En az sipariş arasında).
+    const stokKumesi = bolum.querySelector('[data-alan-grup="stok"]') as HTMLElement
+    expect([...stokKumesi.children].map((c) => c.getAttribute('data-alan') ?? (c.textContent ?? '').slice(0, 5))[1]).toBe('teslim_gun')
+    const sira = ['Stok', 'En az sipariş', 'Birim', 'Stok birimi çarpanı', 'Alış birimi', 'Alış birimi çarpanı', 'Kademeli iskonto', 'Bakım periyodu', 'Seri takipli', 'Garanti', 'Fiyat', 'Para birimi', 'Girilen fiyat']
     let onceki = -1
     for (const ad of sira) {
       // Etiket "Ad:" biçimindedir (onay kutusunda ":" yok); ardışık sıra aranır (her etiket öncekinden sonra).
@@ -560,7 +563,9 @@ describe('UK-13 Satış ve fiyat', () => {
       return (kapali as HTMLElement).parentElement as HTMLElement
     }
     const sayi = 'calc(var(--bosluk-96) + var(--bosluk-24) + var(--alan-sayi))'
-    for (const ad of ['Teslim', 'En az sipariş', 'Garanti']) expect([kabi(ad).style.width, kabi(ad).style.getPropertyValue('--ayar-kontrol-max')], ad).toEqual([sayi, 'var(--alan-sayi)'])
+    for (const ad of ['En az sipariş', 'Garanti']) expect([kabi(ad).style.width, kabi(ad).style.getPropertyValue('--ayar-kontrol-max')], ad).toEqual([sayi, 'var(--alan-sayi)'])
+    const teslim = document.getElementById('pk-teslim') as HTMLElement
+    expect([teslim.style.width, teslim.style.getPropertyValue('--ayar-kontrol-max')]).toEqual([sayi, 'var(--alan-sayi)'])
     expect(kabi('Fiyat').style.width).toBe('calc(var(--bosluk-96) + var(--bosluk-24) + var(--alan-tutar))')
     for (const ad of ['Stok birimi çarpanı', 'Alış birimi çarpanı', 'Kademeli iskonto', 'Bakım periyodu']) {
       expect([kabi(ad).style.width, kabi(ad).style.getPropertyValue('--ayar-kontrol-max')], ad).toEqual(['calc(var(--bosluk-96) + var(--bosluk-24) + var(--kolon-genis))', 'var(--alan-sayi)'])

@@ -3,7 +3,7 @@
  * Cetvel: csv-import-export-standard.md §1.2, şartname `sartname-urunler-ice-aktarma-2026-12-26` (IA-11..13, F7, F8), KATALOG yazma cevapları (Q1..Q5).
  *
  * Yazılan: yeni satırda model kodu (sku), seri, ad (ad_tr; durum `taslak`); güncel satırda ad (yalnız elle eklenen ürün), durum (sitede sütunu: evet → yayında,
- * hayır → taslak) ve var olan teknik anahtarların değeri. Yazılmayan: fiyat, stok, teslim, para birimi, KDV kipi (yazıcı yok, migration gerekir), yeni seri
+ * hayır → taslak), teslim günü (yeni ve güncel satırda, UnoPIM dahil) ve var olan teknik anahtarların değeri. Yazılmayan: fiyat, stok, para birimi, KDV kipi (yazıcı yok, migration gerekir), yeni seri
  * oluşturma (seri açan işlev yok). UnoPIM ürününde yalnız durum yazılır (D-3). Kiracı kimliği HİÇBİR sözleşmede yoktur: yalnız oturum belirtecinden okunur.
  */
 
@@ -26,6 +26,8 @@ export type YazimSatiri =
       readonly teknik: Readonly<Record<string, number | string>>
       /** `true` = dosya "yayında" istiyor; yeni satır her zaman taslak eklenir, istek SAYILIR (`yayinaAlinmayan`). */
       readonly sitede: boolean | null
+      /** Teslim günü (0-365); `null` = sütun boş ya da okunamadı, yazılmaz. */
+      readonly teslim: number | null
     }
   | {
       readonly tur: 'guncel'
@@ -35,6 +37,8 @@ export type YazimSatiri =
       /** `null` = sütun boş, durum değişmez; `true` yayında, `false` taslak. */
       readonly sitede: boolean | null
       readonly teknik: Readonly<Record<string, number | string>>
+      /** Teslim günü (0-365); `null` = sütun boş ya da okunamadı, değişmez. UnoPIM'de de yazılır. */
+      readonly teslim: number | null
       /** Önizlemenin okuduğu `updated_at` HAM metni; kartın güncel damgası farklıysa satır YAZILMAZ (`eski`). `null` = bilinmiyor, kartın o anki damgası kullanılır. */
       readonly beklenen: string | null
     }

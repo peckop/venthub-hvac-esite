@@ -11,12 +11,13 @@ import { TextField } from '@/components/ds/form/TextField'
 import { SpecGrid } from '@/components/ds/data/SpecGrid'
 import { Card } from '@/components/ds/surface/Card'
 import { fiyatYaz } from '@/lib/panel/urunler/bicim'
-import { type FormDegeri, type Hatalar, teknikAlanlari } from '@/lib/panel/urunler/kart-form'
+import { type FormDegeri, type Hatalar, MARKA_ZORUNLU, teknikAlanlari } from '@/lib/panel/urunler/kart-form'
 import { ozetDegerleri } from '@/lib/panel/urunler/kart-ozet'
 import { type KartSozlugu, teknikGruplari } from '@/lib/panel/urunler/kart-sozluk'
 import { alanYazilabilirMi, type TeknikDeger, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { AlanHatasi } from '@/lib/panel/urunler/yazma-tipleri'
+import type { YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
 
 import type { UrunKartiMetni } from './kart-metin'
 import { KapaliKume } from './kapali-alan'
@@ -48,6 +49,10 @@ export interface FormSekmesiProps {
 export interface GenelFormuProps extends FormSekmesiProps {
   seriler: readonly SeriSecenegi[]
   seriDurumu: 'tamam' | 'olculemedi'
+  /** URN-409: "+ Yeni seri" bloğunun Tür ve Marka listeleri (yalnız yeni ürün); verilmezse blok eski kapalı görünümünde kalır (önizleme). */
+  yeniSeri?: YeniSeriSecenekleri
+  /** URN-409: seri zaten vardı; bilgi satırı seri seçicisinin altında görünür. */
+  seriVarBilgisi?: boolean
   /** Ölçüm ek verisi (yalnız ölçüm rotası): veri yolu olmayan Genel alanlarında prototip değeri. Üretimde verilmez. */
   olcumEk?: OlcumEk
   /** Özet listesinin teknik satırları (URN-423, şablon `ozetSatir`): türün kategori kodu, vitrin kartının sütun seçimi; yoksa yalnız Seri, Tür, Marka. */
@@ -60,6 +65,9 @@ const ozetListesi = { margin: 0, display: 'grid', gridTemplateColumns: 'max-cont
 const HATA_ANAHTARI: Readonly<Record<AlanHatasi, string>> = { zorunlu: 'hs.k-adr-zorunlu', gecersiz: 'pk.h-gecersiz', var: 'ys.kod-var' }
 
 const hataMetni = (h: AlanHatasi | undefined, metin: UrunKartiMetni): string | false => (h === undefined ? false : (metin[HATA_ANAHTARI[h]] ?? ''))
+
+/** Seri adı hatası: `var` (aynı markada aynı ad, 23505) kendi metnini taşır; kalanı ortak. */
+const seriAdHatasi = (h: AlanHatasi | undefined, metin: UrunKartiMetni): string | false => (h === 'var' ? (metin['pk.h-seri-var'] ?? '') : hataMetni(h, metin))
 
 const DURUMLAR = [
   { deger: 'yayinda', anahtar: 'pu.d-gorunur' },
@@ -146,15 +154,15 @@ export function GenelFormu(p: GenelFormuProps) {
     </div>
   )
   const merkezi = kart !== null && kaynak === 'unopim'
-  // "+ Yeni seri" ve "+ Yeni marka" (şablon `yeniSeri`, `yeniMarka`, X1, X2): yalnız GÖRÜNÜM durumudur, form değeri değildir (seri ve marka yazma yolu yok: blok içindeki alanlar kapalıdır),
-  // bu yüzden "Kaydedilmemiş değişiklik" saymaz ve kaydedilen değere girmez.
-  const [yeniSeriAcik, setYeniSeriAcik] = useState(false)
+  // "+ Yeni seri" (şablon `yeniSeri`, X1) URN-409'dan beri FORM DEĞERİDİR (`deger.yeniSeri`, `seriAd`, `turId`, `markaId`): Kaydet önce seriyi açar. "+ Yeni marka" (X2) hâlâ yalnız görünümdür
+  // (marka yazma yolu yok: ad, talep düğmesi kapalı).
+  const yeniSeriAcik = deger.yeniSeri
   const [yeniMarka, setYeniMarka] = useState(false)
   // Şablon `ozetSatir` (urun-mantik.js:75): Seri, Tür, Marka + türün liste sütunlarının dolu ilk üçü (Debi, Isıtma gücü, Uyumlu seriler); değeri olmayan satır çizilmez.
   const ozetTeknik = kart !== null ? ozetDegerleri(kart.teknik, p.turKodu ?? null, dil, M, (satir) => saltDeger(satir.anahtar, satir.deger, null, dil, M('pk.s-var'))) : []
   return (
     <div style={bolumler}>
-      {yeni && !seriVar ? (
+      {yeni && !seriVar && !deger.yeniSeri ? (
         <p role="alert" data-not="seri-yok">
           {M('pk.seri-yok')}
         </p>
@@ -206,13 +214,11 @@ export function GenelFormu(p: GenelFormuProps) {
                       // Daha geniş arama yolu yok (şablonda da yalnız bağlantıdır): seri kimliğine yazılmaz.
                       if (v === DAHA_FAZLA_ARA) return
                       if (v === YENI_SERI) {
-                        setYeniSeriAcik(true)
-                        onDeger({ aileId: '' })
+                        onDeger({ yeniSeri: true, aileId: '' })
                         return
                       }
-                      setYeniSeriAcik(false)
                       setYeniMarka(false)
-                      onDeger({ aileId: v })
+                      onDeger({ yeniSeri: false, aileId: v })
                     }}
                     yerTutucu={M('pu.ek-seri-sec')}
                     hata={hataMetni(hatalar.aile_id, metin)}
@@ -220,7 +226,31 @@ export function GenelFormu(p: GenelFormuProps) {
                 )
               : saltAlan('aile_id', M('pu.ek-seri'), kart.seriAd ?? '')}
             {/* Şablonda blok Seri alanının hemen altında açılır (X1-6). */}
-            {yeni && yeniSeriAcik ? <YeniSeriBlogu metin={metin} yeniMarka={yeniMarka} onYeniMarka={setYeniMarka} /> : null}
+            {yeni && p.seriVarBilgisi === true ? (
+              <p role="status" data-not="seri-var" style={{ margin: 0 }}>
+                {M('pk.seri-var')}
+              </p>
+            ) : null}
+            {yeni && yeniSeriAcik ? (
+              <YeniSeriBlogu
+                metin={metin}
+                yeniMarka={yeniMarka}
+                onYeniMarka={setYeniMarka}
+                bag={p.yeniSeri === undefined ? undefined : {
+                  dil,
+                  ad: deger.seriAd,
+                  tur: deger.turId,
+                  marka: deger.markaId,
+                  onAd: (v) => onDeger({ seriAd: v }),
+                  onTur: (v) => onDeger({ turId: v }),
+                  onMarka: (v) => onDeger({ markaId: v }),
+                  secenekler: p.yeniSeri,
+                  hata: { ad: seriAdHatasi(hatalar.seri_ad, metin), tur: hataMetni(hatalar.tur, metin), marka: hataMetni(hatalar.marka, metin) },
+                  markaZorunlu: MARKA_ZORUNLU,
+                  kilit: p.kilit,
+                }}
+              />
+            ) : null}
             <div style={temelIzgarasi}>
               {yaz('ad_tr') ? (
                 sar('ad_tr', <TextField etiket={M('pu.ek-ad')} zorunlu deger={deger.adTr} onDeger={(v) => onDeger({ adTr: v })} hata={hataMetni(hatalar.ad_tr, metin)} />)
@@ -387,8 +417,9 @@ export function SatisFormu(p: FormSekmesiProps) {
               <KapaliKume metin={metin}>
                 <Segmented tur="kip" baslik={M('pk.stok')} secenekler={['var', 'yok', 'adet'].map((x) => ({ id: x, ad: M(`pk.s-${x}`) }))} />
               </KapaliKume>
-              <div style={sayiKabi}>
-                <KapaliAlan ad={M('pk.teslim')} metin={metin} sayisal birim={M('pk.gun')} />
+              {/* URN-409: Teslim günü yazılır (`teslim_gun`, 0-365 tam sayı). SAPMA: prototipte "gün" birimi girdinin SOLUNDA; DS `TextField.birim` yalnız SAĞDA çizer (DS Tasarım'ındır, Tasarım'a sorulu). */}
+              <div id="pk-teslim" data-alan="teslim_gun" data-yazilabilir="true" style={sayiKabi}>
+                <TextField etiket={M('pk.teslim')} sayisal birim={M('pk.gun')} deger={deger.teslim} onDeger={(v) => onDeger({ teslim: v })} disabled={kilit} hata={hataMetni(hatalar.teslim_gun, metin)} />
               </div>
               <div style={sayiKabi}>
                 <KapaliAlan ad={M('pk.min')} metin={metin} sayisal />

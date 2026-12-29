@@ -88,6 +88,7 @@ export const UYARI_ANAHTARI: Readonly<Record<Uyari['tur'], string>> = {
   'taninmayan-sutun': 'ia.uy-taninmayan',
   'teknik-sayi': 'ia.uy-teknik-sayi',
   'teknik-secim': 'ia.uy-teknik-secim',
+  'teslim-gun': 'ia.uy-teslim',
   'yazilmayan-sutun': 'ia.uy-yazilmayan',
 }
 

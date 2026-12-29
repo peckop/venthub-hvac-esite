@@ -19,6 +19,7 @@ import type { KartSozlugu } from '@/lib/panel/urunler/kart-sozluk'
 import { KART_SEKMELERI, type KartSekmesi, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { EkleEylemi, KaydetEylemi, YazmaHatasi, YazmaSonucu } from '@/lib/panel/urunler/yazma-tipleri'
+import type { SeriEkleEylemi, SeriYazmaSonucu, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
 
 import { GenelFormu, SatisFormu, TeknikFormu } from './kart-form-sekmeleri'
 import type { UrunKartiMetni } from './kart-metin'
@@ -51,8 +52,12 @@ export interface KartFormBaglantisi {
   dil: Dil
   seriler: readonly SeriSecenegi[]
   seriDurumu: 'tamam' | 'olculemedi'
+  /** URN-409: "+ Yeni seri" bloğunun Tür ve Marka listeleri (yalnız yeni üründe); yoksa seçici "okunamadı" der. */
+  yeniSeri?: YeniSeriSecenekleri
   kaydet: KaydetEylemi
   ekle: EkleEylemi
+  /** URN-409: seri açan sunucu eylemi (yalnız üretim sayfası verir); yoksa yeni seri açılamaz (`kayit-yapilamadi`). */
+  seriEkle?: SeriEkleEylemi
   /** Özellik sözlüğü (UK-10); okunamadıysa ya da yeni üründe `null`/yok: Teknik sekmesinde hiçbir değer adsız çizilmez, not yazılır. */
   sozluk?: KartSozlugu | null
   /** URN-423: ürünün türünün liste sütunları (`kart_kolonlari`, sıralı): Teknik sekmesi sırası ve "listede görünür" bayrağı. `null`/yok: sözlük sırası, bayrak yok. */
@@ -115,7 +120,7 @@ const SEKME_ANAHTARI: Readonly<Record<KartSekmesi, string>> = {
 }
 
 /** Satış ve fiyat sekmesinin form alanları (UK-13): hata bu sekmenin sekme başlığında işaretlenir. */
-const SATIS_ALANLARI: readonly string[] = ['teklif_modu', 'kdv_orani']
+const SATIS_ALANLARI: readonly string[] = ['teklif_modu', 'kdv_orani', 'teslim_gun']
 
 const EYLEM_ANAHTARI = { foyden: 'pk.foyden', 'sitede-gor': 'pk.sitede-gor', 'stok-hareket': 'pk.stok-hareket' } as const
 
@@ -282,6 +287,9 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const [yerel, setYerel] = useState<Hatalar>({})
   const [sunucu, setSunucu] = useState<Hatalar>({})
   const [genel, setGenel] = useState<GenelHata | null>(null)
+  // URN-409: bu oturumda açılan seri (liste sayfa yenilenene dek eski kalır) ve "seri zaten var" bilgisi.
+  const [eklenenSeri, setEklenenSeri] = useState<SeriSecenegi | null>(null)
+  const [seriVarBilgisi, setSeriVarBilgisi] = useState(false)
   // Dar ekran alt çubuğunun ⋯ menüsü.
   const [menuAcik, setMenuAcik] = useState(false)
   // Sağ bilgi sütunu daraltma (şablon: kalıcılık kullanıcıya göre saklanır; burada yalnız bu açılış, veri istemez).
@@ -315,7 +323,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const hataVar = Object.keys(hatalar).length > 0
   const kirli = degistiMi(taban, deger)
   const kilit = kaydediliyor || yonleniyor || genel === 'yetkisiz' || genel === 'yok'
-  const seriVar = form.seriDurumu === 'tamam' && form.seriler.length > 0
+  const seriler: readonly SeriSecenegi[] = eklenenSeri === null || form.seriler.some((s) => s.deger === eklenenSeri.deger) ? form.seriler : [...form.seriler, eklenenSeri]
+  const seriVar = form.seriDurumu === 'tamam' && seriler.length > 0
 
   // HL-11: değişiklik varken çıkış uyarısı (kabuğun kendi penceresi `__vhDegisti` + `__vhSor` ile, tarayıcı kapatma/yenileme `beforeunload` ile).
   // Ortak kanca (components/panel/cikis-uyarisi): bayrak + beforeunload + uygulama içi bağlantı onayı.
@@ -330,6 +339,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
     setDeger((onceki) => ({ ...onceki, ...parca }))
     setYerel({})
     setSunucu({})
+    setSeriVarBilgisi(false)
     setGenel((g) => (g === 'dogrulama' || g === 'kayit-yapilamadi' || g === 'ag' ? null : g))
     isaretle(false)
   }
@@ -365,9 +375,36 @@ function KartKabuguGovdesi(p: GovdeProps) {
     // Değişen alan yoksa sunucuya gidilmez (gereksiz çağrı yok).
     if (kart !== null && Object.keys(hesap.alanlar).length === 0) return
     setKaydediliyor(true)
+    let sonDeger = deger
+    let alanlar = hesap.alanlar
+    // URN-409: "+ Yeni seri" önce seriyi açar; model eklemesi başarısız olursa seri form durumunda "seçili mevcut seri" kalır (yeniden denemede ikinci seri açılmaz).
+    if (kart === null && hesap.seri !== undefined) {
+      let seriSonuc: SeriYazmaSonucu
+      try {
+        seriSonuc = form.seriEkle === undefined ? { ok: false, hata: { kod: 'kayit-yapilamadi' } } : await form.seriEkle(hesap.seri)
+      } catch {
+        seriSonuc = { ok: false, hata: { kod: 'ag' } }
+      }
+      if (!seriSonuc.ok) {
+        setKaydediliyor(false)
+        hataIsle(seriSonuc.hata)
+        return
+      }
+      const acilan: SeriSecenegi = { deger: seriSonuc.id, ad: seriSonuc.ad }
+      setEklenenSeri(acilan)
+      sonDeger = { ...deger, yeniSeri: false, seriAd: '', turId: '', markaId: '', aileId: seriSonuc.id }
+      setDeger(sonDeger)
+      if (seriSonuc.islem === 'var') {
+        // Aynı marka ve adla seri zaten var: mevcut seri seçili kalır, bilgi yazılır, model YAZILMAZ (kullanıcı görüp yeniden Kaydet der).
+        setSeriVarBilgisi(true)
+        setKaydediliyor(false)
+        return
+      }
+      alanlar = { ...alanlar, aile_id: seriSonuc.id }
+    }
     let sonuc: YazmaSonucu
     try {
-      sonuc = kart === null ? await form.ekle(hesap.alanlar) : await form.kaydet(kart.sku, beklenen, hesap.alanlar)
+      sonuc = kart === null ? await form.ekle(alanlar) : await form.kaydet(kart.sku, beklenen, alanlar)
     } catch {
       // Ağ kopması ya da sunucu eylemi hatası: girdi korunur, aynı beklenen damgayla yeniden denenir (HL-10).
       sonuc = { ok: false, hata: { kod: 'ag' } }
@@ -377,7 +414,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
       hataIsle(sonuc.hata)
       return
     }
-    setTaban(deger)
+    setTaban(sonDeger)
     setBeklenen(sonuc.guncelleme)
     isaretle(sonuc.islem !== 'degismez')
     if (kart === null) {
@@ -418,7 +455,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const formProps = { kart, kaynak: form.kaynak, dil, metin, deger, onDeger: degistir, hatalar, kilit }
   const panel =
     p.sekme === 'genel' ? (
-      <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} olcumEk={p.olcumEk} turKodu={form.turKodu ?? null} />
+      <GenelFormu {...formProps} seriler={seriler} seriDurumu={form.seriDurumu} yeniSeri={form.yeniSeri} seriVarBilgisi={seriVarBilgisi} olcumEk={p.olcumEk} turKodu={form.turKodu ?? null} />
     ) : p.sekme === 'teknik' ? (
       <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} listeKolonlari={form.listeKolonlari ?? null} />
     ) : p.sekme === 'satis' ? (
@@ -459,7 +496,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
 
   // Masaüstü eylem satırı (şablon `PanelUrun.dc.html` ölçümü: 32 yüksek, 13/500, ince kenar, şeffaf zemin; Kaydet pasifken ✓ simgeli, değişiklik varken dolu).
   // Şablon: yeni üründe de Kaydet değişiklik yokken PASİFTİR (✓ simgeli, gri); ilk girdiyle dolu olur. Seri listesi okunamadıysa ya da boşsa yeni ürün hiç kaydedilemez.
-  const kaydetKilitli = kilit || !kirli || (yeni && !seriVar)
+  // Seri açma yolu yoksa (ölçüm yolu: tür ve marka listesi verilmez) "+ Yeni seri" seçiliyken Kaydet pasif kalır.
+  const kaydetKilitli = kilit || !kirli || (yeni && deger.yeniSeri && form.yeniSeri === undefined) || (yeni && !seriVar && !deger.yeniSeri)
   const kaydetGenis = (
     <button type="button" onClick={() => void kaydet()} disabled={kaydetKilitli} style={kaydetKilitli ? { ...EYLEM_STIL, ...PASIF_STIL } : { ...EYLEM_STIL, background: 'hsl(var(--eylem-ana, var(--action-terracotta-deep)))', border: 'var(--cizgi-ince) solid hsl(var(--eylem-ana, var(--action-terracotta-deep)))', color: 'hsl(var(--text-on-dark))' }}>
       {kaydetKilitli ? <EylemSimgesi tur="tik" /> : null}
@@ -897,6 +935,7 @@ function degisenler(taban: FormDegeri, deger: FormDegeri, metin: UrunKartiMetni)
   ekle(M('pu.durum'), taban.durum, deger.durum)
   ekle(M('t.yalniz-teklif'), String(taban.teklifModu), String(deger.teklifModu))
   ekle(M('pf.kdv-oran'), taban.kdv, deger.kdv)
+  ekle(M('pk.teslim'), taban.teslim, deger.teslim)
   for (const anahtar of Object.keys(deger.teknik)) ekle(anahtar, taban.teknik[anahtar] ?? '', deger.teknik[anahtar] ?? '')
   return liste
 }

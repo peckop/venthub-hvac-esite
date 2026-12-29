@@ -1,3 +1,4 @@
+import { teslimMetniniOku } from '../teslim-gun'
 import { eslemeAnahtari, kdvOku, kucukYaz, paraOku, sayiOku, sitedeOku } from './sayi'
 import type { Fiyat, HamSatir, KdvKipi, SatirHatasi, Satis, TeknikAlanlar, Uyari } from './tipler'
 
@@ -68,9 +69,10 @@ export function alanlariOku(satir: HamSatir, teknik: TeknikAlanlar): AlanOkumaSo
     else if (n !== null) satis = { stok: 'adet', adet: n }
     else satis = { stok: 'var' }
   }
-  // teslim_gun henüz yazılmayan sütundur (önizleme uyarısı): değeri doğrulanmaz, okunamayan sessizce boş kalır
-  const teslim = d('teslim_gun') === '' ? null : sayiOku(d('teslim_gun'))
-  if (teslim !== null) satis = { ...satis, teslim }
+  // URN-409: teslim_gun YAZILIR (0-365 tam sayı). Okunamayan ya da aralık dışı değer sessizce boş kalmaz: teslim yazılmaz, satırın kalanı yazılır ve görünür uyarı çıkar.
+  const teslim = teslimMetniniOku(d('teslim_gun'))
+  if (teslim.tur === 'deger') satis = { ...satis, teslim: teslim.gun }
+  else if (teslim.tur === 'hata') uyarilar.push({ tur: 'teslim-gun', satirNo: satir.satirNo, kod, deger: d('teslim_gun').trim() })
 
   return { ok: true, fiyat, kdv: kdv.tur === 'deger' ? kdv.deger : null, sitede: sitede.tur === 'deger' ? sitede.deger : null, teknik: teknikDegerler, satis, uyarilar }
 }

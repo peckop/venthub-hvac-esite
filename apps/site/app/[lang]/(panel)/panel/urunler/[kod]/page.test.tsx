@@ -211,7 +211,7 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
     expect(yazilabilir()).toEqual([])
     expect(document.querySelectorAll('[data-ozet-liste] [data-alan][data-yazilabilir="false"]').length).toBe(3)
     fireEvent.click(screen.getByRole('tab', { name: 'Satış ve fiyat' }))
-    expect(yazilabilir()).toEqual(['durum', 'kdv_orani', 'teklif_modu'])
+    expect(yazilabilir()).toEqual(['durum', 'kdv_orani', 'teklif_modu', 'teslim_gun'])
     expect(document.querySelector('[data-bolum="firma"]')?.textContent).toContain('firmaya aittir')
   })
 

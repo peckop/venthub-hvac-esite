@@ -105,13 +105,13 @@ export interface OnizlemeSonucu {
 }
 
 /** Dilim A'da hiçbir yere yazılmayan CSV sütunları; dosyada dolu olması uyarı verir (OPS kararı). */
-export const YAZILMAYAN_SUTUNLAR = ['fiyat', 'stok', 'teslim_gun', 'para_birimi', 'kdv'] as const satisfies readonly YazilmayanSutun[]
+export const YAZILMAYAN_SUTUNLAR = ['fiyat', 'stok', 'para_birimi', 'kdv'] as const satisfies readonly YazilmayanSutun[]
 
-/** UnoPIM modelinde yazılabilen alanlar (D-3). */
-export const UNOPIM_YAZILABILIR = ['durum', 'teklif_modu', 'kdv_orani'] as const
+/** UnoPIM modelinde yazılabilen alanlar (D-3; URN-409: teslim günü de firmaya aittir). */
+export const UNOPIM_YAZILABILIR = ['durum', 'teklif_modu', 'kdv_orani', 'teslim_gun'] as const
 
 /** Sınırlı güncellemede yazılmayacak, dosyada dolu gelmişse `yoksayilan`a düşen CSV sütunları. */
-const SINIRLI_YOKSAYILAN = ['model_adi', 'fiyat', 'para_birimi', 'stok', 'teslim_gun'] as const
+const SINIRLI_YOKSAYILAN = ['model_adi', 'fiyat', 'para_birimi', 'stok'] as const
 
 export function onizlemeHesapla(satirlar: readonly HamSatir[], baglam: OnizlemeBaglami, dosyaUyarilari: readonly Uyari[] = []): OnizlemeSonucu {
   const seriBul = new Map<string, { id: string | null; anahtar: string | null }>()
@@ -164,7 +164,8 @@ export function onizlemeHesapla(satirlar: readonly HamSatir[], baglam: OnizlemeB
       continue
     }
     if (mevcut !== undefined) {
-      uyarilar.push(...(sinirli ? [] : alan.uyarilar))
+      // Sınırlı (UnoPIM) satırda teknik uyarıları anlamsızdır; teslim uyarısı kalır (teslim günü UnoPIM'de de yazılır).
+      uyarilar.push(...(sinirli ? alan.uyarilar.filter((u) => u.tur === 'teslim-gun') : alan.uyarilar))
       guncel.push({
         satirNo: satir.satirNo,
         kod,
@@ -174,7 +175,8 @@ export function onizlemeHesapla(satirlar: readonly HamSatir[], baglam: OnizlemeB
         kdv: alan.kdv,
         sitede: alan.sitede,
         teknik: sinirli ? {} : alan.teknik,
-        satis: sinirli ? {} : alan.satis,
+        // Sınırlı satırda stok yazılmaz; yalnız teslim günü geçer.
+        satis: sinirli ? (alan.satis.teslim === undefined ? {} : { teslim: alan.satis.teslim }) : alan.satis,
         yoksayilan: sinirli ? yoksayilanlariBul(satir, baglam.teknik) : [],
         beklenen: mevcut.guncelleme,
       })

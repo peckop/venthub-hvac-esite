@@ -57,10 +57,12 @@ export type Uyari =
   | { readonly tur: 'teknik-sayi'; readonly satirNo: number; readonly kod: string; readonly alan: string }
   /** Seçim tipli alanda değer izin verilen listede yok: değer atlanır, satırın kalanı yazılabilir kalır. */
   | { readonly tur: 'teknik-secim'; readonly satirNo: number; readonly kod: string; readonly alan: string; readonly deger: string }
+  /** URN-409: Teslim günü hücresi dolu ama 0-365 tam sayı değil (ondalık, negatif, harf, birimli metin): satırın kalanı yazılır, teslim YAZILMAZ ve görünür uyarı olur (sessiz boş yok). */
+  | { readonly tur: 'teslim-gun'; readonly satirNo: number; readonly kod: string; readonly deger: string }
   /** OPS kararı: fiyat ve stok sütunları dosyada dolu ama henüz yazılmıyor. Satır geçerliliğini ve "Uygula"yı ETKİLEMEZ. */
   | { readonly tur: 'yazilmayan-sutun'; readonly ad: YazilmayanSutun }
 
-export type YazilmayanSutun = 'fiyat' | 'stok' | 'teslim_gun' | 'para_birimi' | 'kdv'
+export type YazilmayanSutun = 'fiyat' | 'stok' | 'para_birimi' | 'kdv'
 
 /**
  * Hata dosyasının ve hata listesinin TEK biçimi: istemci doğrulama hatası da sunucunun reddettiği satır da bu şekle iner.

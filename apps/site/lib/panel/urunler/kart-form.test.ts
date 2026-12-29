@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { degistiMi, eklemeHesabi, guncellemeHesabi, sayiOku, tabanDegeri, teknikAlanlari } from './kart-form'
+import { degistiMi, eklemeHesabi, guncellemeHesabi, MARKA_ZORUNLU, sayiOku, tabanDegeri, teknikAlanlari } from './kart-form'
 import type { UrunKarti } from './kart-tipleri'
 
 const SERI = '22222222-2222-4222-8222-222222222222'
 const kart = (ek: Partial<UrunKarti> = {}): UrunKarti => ({
   id: '33333333-3333-4333-8333-333333333333', sku: 'FAN-1', modelKodu: 'MK-1', adTr: 'Fan 1', adEn: 'Fan EN', kisaAciklamaTr: 'Sessiz', kisaAciklamaEn: null,
-  maddeler: { bicim: 'dizi', maddeler: ['A', 'B'] }, durum: 'yayinda', teklifModu: true, kdvOrani: 20, kaynak: 'panel', guncelleme: '2026-12-24T22:15:03.123456+00:00',
+  maddeler: { bicim: 'dizi', maddeler: ['A', 'B'] }, durum: 'yayinda', teklifModu: true, kdvOrani: 20, teslimGun: null, kaynak: 'panel', guncelleme: '2026-12-24T22:15:03.123456+00:00',
   slugEn: 'fan-en', aileId: SERI, seriAd: 'Lineo', markaAd: null, gorselSayisi: 0, turAdTr: null, turAdEn: null, fiyat: null,
   teknik: [
     { anahtar: 'debi', deger: { tur: 'sayi', sayi: 1250, birim: 'm3/h' }, ham: [1250, 'm3/h'] },
@@ -140,5 +140,123 @@ describe('yeni ürün', () => {
   it('geçersiz kod', () => {
     const t = tabanDegeri(null, 'tr')
     expect(eklemeHesabi({ ...t, kod: 'a b', aileId: SERI, adTr: 'F' }).hatalar).toEqual({ sku: 'gecersiz' })
+  })
+})
+
+describe('teslim günü (URN-409): tam sayı 0-365, boş = null', () => {
+  it('kartta okunan değer forma gelir (0 dahil); belirtilmemiş ve yeni ürün boştur', () => {
+    expect(tabanDegeri(kart({ teslimGun: 14 }), 'tr').teslim).toBe('14')
+    expect(tabanDegeri(kart({ teslimGun: 0 }), 'tr').teslim).toBe('0')
+    expect(tabanDegeri(kart({ teslimGun: null }), 'tr').teslim).toBe('')
+    expect(tabanDegeri(null, 'tr').teslim).toBe('')
+  })
+
+  it('değişmediyse gönderilmez; değiştiyse tam sayı olarak gider (panel ve UnoPIM)', () => {
+    for (const kaynak of ['panel', 'unopim'] as const) {
+      const k = kart({ kaynak, teslimGun: 14 })
+      const t = tabanDegeri(k, 'tr')
+      expect(guncellemeHesabi(k, t, { ...t }).alanlar, kaynak).toEqual({})
+      expect(guncellemeHesabi(k, t, { ...t, teslim: ' 14 ' }).alanlar, kaynak).toEqual({})
+      expect(guncellemeHesabi(k, t, { ...t, teslim: '21' }), kaynak).toEqual({ alanlar: { teslim_gun: 21 }, hatalar: {} })
+    }
+  })
+
+  it('sınırlar: 0 ve 365 geçer (0 = stoktan hemen, boş değil); boşaltılınca null gider', () => {
+    const k = kart({ teslimGun: 14 })
+    const t = tabanDegeri(k, 'tr')
+    expect(guncellemeHesabi(k, t, { ...t, teslim: '0' }).alanlar).toEqual({ teslim_gun: 0 })
+    expect(guncellemeHesabi(k, t, { ...t, teslim: '365' }).alanlar).toEqual({ teslim_gun: 365 })
+    expect(guncellemeHesabi(k, t, { ...t, teslim: '' }).alanlar).toEqual({ teslim_gun: null })
+    expect(guncellemeHesabi(k, t, { ...t, teslim: '  ' }).alanlar).toEqual({ teslim_gun: null })
+  })
+
+  it('-1, 366, ondalık, harf ve birimli yazım alan hatasıdır; hiçbir şey sessizce boş yazılmaz', () => {
+    const k = kart({ teslimGun: 14 })
+    const t = tabanDegeri(k, 'tr')
+    for (const kotu of ['-1', '366', '2,5', '2.5', 'abc', '14 gün', '1e2']) {
+      const s = guncellemeHesabi(k, t, { ...t, teslim: kotu })
+      expect(s, kotu).toEqual({ alanlar: {}, hatalar: { teslim_gun: 'gecersiz' } })
+    }
+  })
+
+  it('UnoPIM üründe yalnız durum, teklif_modu, kdv_orani ve teslim_gun karşılaştırılır', () => {
+    const k = kart({ kaynak: 'unopim', teslimGun: null })
+    const t = tabanDegeri(k, 'tr')
+    const s = guncellemeHesabi(k, t, { ...t, adTr: 'X', teslim: '7', kdv: '10' })
+    expect(Object.keys(s.alanlar).sort()).toEqual(['kdv_orani', 'teslim_gun'])
+  })
+
+  it('değişiklik izleme teslimi sayar (boşluk farkı sayılmaz)', () => {
+    const t = tabanDegeri(kart({ teslimGun: 14 }), 'tr')
+    expect(degistiMi(t, { ...t, teslim: ' 14 ' })).toBe(false)
+    expect(degistiMi(t, { ...t, teslim: '15' })).toBe(true)
+  })
+
+  it('yeni ürün: boş teslim gönderilmez; dolu gider; 366 alan hatasıdır', () => {
+    const t = { ...tabanDegeri(null, 'tr'), kod: 'FAN-9', aileId: SERI, adTr: 'Fan' }
+    expect('teslim_gun' in eklemeHesabi(t).alanlar).toBe(false)
+    expect(eklemeHesabi({ ...t, teslim: '0' }).alanlar.teslim_gun).toBe(0)
+    expect(eklemeHesabi({ ...t, teslim: '30' }).alanlar.teslim_gun).toBe(30)
+    expect(eklemeHesabi({ ...t, teslim: '366' }).hatalar).toEqual({ teslim_gun: 'gecersiz' })
+  })
+})
+
+describe('yeni seri (URN-409): "+ Yeni seri" bloğu form değeri', () => {
+  const TUR = '44444444-4444-4444-8444-444444444444'
+  const MARKA = '55555555-5555-4555-8555-555555555555'
+  const bos = tabanDegeri(null, 'tr')
+  const dolu = { ...bos, kod: 'FAN-9', adTr: 'Fan', yeniSeri: true, seriAd: ' Yeni Seri ', turId: TUR, markaId: MARKA }
+
+  it('boş yeni ürün: yeni seri kapalı, alanlar boş', () => {
+    expect(bos).toMatchObject({ yeniSeri: false, seriAd: '', turId: '', markaId: '' })
+  })
+
+  it('yeni seri kapalıyken bu alanlar yok sayılır: seri seçimi zorunlu kalır, seri girdisi çıkmaz', () => {
+    const s = eklemeHesabi({ ...bos, kod: 'FAN-9', adTr: 'Fan', seriAd: 'Artık', turId: TUR, markaId: MARKA })
+    expect(s.hatalar).toEqual({ aile_id: 'zorunlu' })
+    expect(s.seri).toBeUndefined()
+  })
+
+  it('her şey boşken: seri adı, tür, marka, model kodu ve model adı zorunlu; seri seçimi (aile_id) istenmez', () => {
+    const s = eklemeHesabi({ ...bos, yeniSeri: true })
+    expect(s.hatalar).toEqual({ sku: 'zorunlu', ad_tr: 'zorunlu', seri_ad: 'zorunlu', tur: 'zorunlu', marka: 'zorunlu' })
+  })
+
+  it('dolu form: seri girdisi YALNIZ ad, tür ve marka taşır (ad kırpılır); model satırında aile_id yok (sunucu seri açınca koyar)', () => {
+    const s = eklemeHesabi(dolu)
+    expect(s.hatalar).toEqual({})
+    expect(s.seri).toEqual({ ad_tr: 'Yeni Seri', kategori_id: TUR, marka_id: MARKA })
+    expect(s.alanlar).toEqual({ sku: 'FAN-9', ad_tr: 'Fan', durum: 'taslak', teklif_modu: false, kdv_orani: 20 })
+    const hepsi = JSON.stringify(s)
+    for (const yasak of ['tenant', 'kiraci', 'aile_id', 'p_']) expect(hepsi, yasak).not.toContain(yasak)
+  })
+
+  it('seri adı 200 karakteri aşarsa geçersiz; yalnız boşluktan oluşan ad zorunlu hatasıdır', () => {
+    expect(eklemeHesabi({ ...dolu, seriAd: 'a'.repeat(201) }).hatalar).toEqual({ seri_ad: 'gecersiz' })
+    expect(eklemeHesabi({ ...dolu, seriAd: '   ' }).hatalar).toEqual({ seri_ad: 'zorunlu' })
+    expect(eklemeHesabi({ ...dolu, seriAd: 'a'.repeat(200) }).hatalar).toEqual({})
+  })
+
+  it('tür ve marka tek tek zorunludur (marka şimdilik zorunlu, boşsa kaydetme anında alan hatası)', () => {
+    expect(eklemeHesabi({ ...dolu, markaId: '' }).hatalar).toEqual({ marka: 'zorunlu' })
+    expect(eklemeHesabi({ ...dolu, turId: '' }).hatalar).toEqual({ tur: 'zorunlu' })
+  })
+
+  it('MARKA_ZORUNLU tek değişkendir (OPS-988): varsayılan true; true iken boş marka hata, false iken hata yok ve seri girdisi yine kurulur', () => {
+    expect(MARKA_ZORUNLU).toBe(true)
+    expect(eklemeHesabi({ ...dolu, markaId: '' }, true).hatalar).toEqual({ marka: 'zorunlu' })
+    expect(eklemeHesabi({ ...dolu, markaId: '' }, true).seri).toBeUndefined()
+    const gevsek = eklemeHesabi({ ...dolu, markaId: '' }, false)
+    expect(gevsek.hatalar).toEqual({})
+    expect(gevsek.seri).toEqual({ ad_tr: 'Yeni Seri', kategori_id: TUR, marka_id: '' })
+    expect(eklemeHesabi({ ...dolu, markaId: MARKA }, false).hatalar).toEqual({})
+  })
+
+  it('değişiklik izleme: yeni seri seçimi, ad, tür ve marka değişikliktir', () => {
+    expect(degistiMi(bos, { ...bos, yeniSeri: true })).toBe(true)
+    expect(degistiMi(bos, { ...bos, seriAd: 'x' })).toBe(true)
+    expect(degistiMi(bos, { ...bos, turId: TUR })).toBe(true)
+    expect(degistiMi(bos, { ...bos, markaId: MARKA })).toBe(true)
+    expect(degistiMi(bos, { ...bos })).toBe(false)
   })
 })
