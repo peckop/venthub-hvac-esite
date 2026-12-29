@@ -9,7 +9,7 @@ import { PanoOzet } from './PanoOzet';
 import type { DataTablePanoKart, DataTableProps, DataTableSatir } from './DataTable';
 
 /** Pano kartı ve görünümü için dış bağlar (arşivde tipsizdi; DataTable çağrısından çıkarıldı). */
-export type PanoRozet = (o: { rozetler: Array<{ ad: string; sinif?: 'nesnel' | 'hukum' | 'soluk' | 'tehlike' }> }) => React.ReactNode;
+export type PanoRozet = (o: { rozetler: Array<{ ad: string; sinif?: 'nesnel' | 'hukum' | 'soluk' | 'tehlike'; durum?: string }> }) => React.ReactNode;
 /** Sürüklenen kartın öznitelikleri (pano.onTasi verilince). */
 export type PanoSurukle = React.HTMLAttributes<HTMLElement> & { draggable?: boolean; 'data-suruk'?: string };
 export interface PanoKartProps {

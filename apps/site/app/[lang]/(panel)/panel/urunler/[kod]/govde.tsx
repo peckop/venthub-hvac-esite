@@ -231,7 +231,7 @@ function UrunKartiGovdesi({
   const paneller = {
     gorsel: <GorselSekmesi metin={metin} dil={dil} gorsel={gorsel} belge={belge} ad={ad ?? ''} merkezi={unopim} />,
     tedarik: <TedarikSekmesi kart={kart} metin={metin} dil={dil} />,
-    iliski: <IliskiSekmesi iliski={iliski} metin={metin} dil={dil} />,
+    iliski: <IliskiSekmesi iliski={iliski} metin={metin} dil={dil} kartTaban={taban} />,
     agac: <AgacSekmesi metin={metin} dil={dil} yeni={kart === null} />,
     gecmis: <GecmisSekmesi metin={metin} yeni={kart === null} />,
   }
@@ -263,8 +263,8 @@ function UrunKartiGovdesi({
       iliskiOkuma={iliski}
       teknikIlkUc={teknikIlkUc}
       olcumEk={olcumEk}
-      altKutular={kart === null ? undefined : <AltKutular iliski={iliski} metin={metin} dil={dil} />}
-      form={{ kart, kaynak, dil, seriler, seriDurumu, yeniSeri, kaydet: eylemler.kaydet, ekle: eylemler.ekle, seriEkle: eylemler.seriEkle, sozluk, listeKolonlari: teknikKolonlari, turKodu, ilkAd, yan }}
+      altKutular={kart === null ? undefined : <AltKutular iliski={iliski} metin={metin} dil={dil} kartTaban={taban} />}
+      form={{ kart, kaynak, dil, seriler, seriDurumu, yeniSeri, kaydet: eylemler.kaydet, ekle: eylemler.ekle, seriEkle: eylemler.seriEkle, sozluk, listeKolonlari: teknikKolonlari, turKodu, ilkAd, yan, kartTaban: taban }}
       paneller={paneller}
     />
   )

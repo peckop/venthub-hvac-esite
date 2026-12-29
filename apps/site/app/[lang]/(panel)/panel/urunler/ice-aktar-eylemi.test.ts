@@ -87,6 +87,16 @@ describe('iceAktarYaz', () => {
     expect(JSON.stringify(tamam)).not.toContain(OTURUM_KIRACISI)
   })
 
+  it('yazma istemcisi yöntem (csv) ve çağrıya özgü oturum UUID başlıklarıyla kurulur; her çağrı yeni UUID', async () => {
+    kur(OTURUM_KIRACISI)
+    await iceAktarYaz([satir])
+    await iceAktarYaz([satir])
+    const [bir, iki] = fabrika.mock.calls.map((c) => c[0] as Record<string, string> | undefined)
+    expect(bir?.['x-degisiklik-yontemi']).toBe('csv')
+    expect(bir?.['x-degisiklik-oturumu']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(iki?.['x-degisiklik-oturumu']).not.toBe(bir?.['x-degisiklik-oturumu'])
+  })
+
   it('istemcinin gönderdiği kiracı alanı satırı geçersiz kılar (yazılmaz) ama parçanın kalanı yazılır', async () => {
     const rpc = kur(OTURUM_KIRACISI)
     const sonuc = await iceAktarYaz([satir, { ...sonraki(3), tenantId: 'baska' }])

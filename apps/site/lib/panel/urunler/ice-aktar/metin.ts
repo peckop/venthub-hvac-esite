@@ -56,6 +56,7 @@ export const SATIR_HATA_ANAHTARI: Readonly<Record<SatirHatasi, string>> = {
   uzun: 'pu.h-uzun',
   'ad-yok': 'pu.h-ad-yok',
   'seri-yok': 'pu.h-seri-yok',
+  'seri-belirsiz': 'ia.h-seri-belirsiz',
   tur: 'pu.h-tur',
 }
 

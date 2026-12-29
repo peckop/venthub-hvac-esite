@@ -28,7 +28,8 @@ export async function iceAktarYaz(girdi: unknown): Promise<YazimSonucu> {
   if (parca === null) return { ok: false, hata: 'girdi' }
   // Geçerli satır yoksa yazılacak bir şey de yok: istemci kurulmaz, rapor yalnız geçersiz satırların sebebini taşır.
   if (parca.satirlar.length === 0) return { ok: true, rapor: yalnizGecersizRapor(parca.gecersiz) }
-  const supabase = await supabaseSunucuIstemcisi()
+  // Denetim izi: değişiklik kaydının yorumuna yöntem (csv) ve bu çağrıya (parçaya) özgü oturum UUID'si yazılır (DB tetikleyicisi başlıkları zaten okur).
+  const supabase = await supabaseSunucuIstemcisi({ 'x-degisiklik-yontemi': 'csv', 'x-degisiklik-oturumu': crypto.randomUUID() })
   const kiraciId = await kiraciKimligiOku(supabase)
   if (kiraciId === null) return { ok: false, hata: 'yetkisiz' }
   return { ok: true, rapor: await parcayiYaz(supabase, kiraciId, parca, { durdur: () => Date.now() > baslangic + BUTCE_MS }) }

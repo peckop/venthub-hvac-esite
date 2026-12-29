@@ -93,7 +93,8 @@ describe('KatalogKipi', () => {
     expect(katalogKipiniOku()).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Katalog modu' }))
     await screen.findByRole('region', { name: 'Lineo kataloğu' })
-    expect(katalogKipiniOku()).toBe(true)
+    // bildirim etki içinde gelir: bölge görününce kip henüz okunmamış olabilir
+    await waitFor(() => expect(katalogKipiniOku()).toBe(true))
     fireEvent.click(screen.getByRole('button', { name: new RegExp(donus) }))
     await waitFor(() => expect(katalogKipiniOku()).toBe(false))
   })

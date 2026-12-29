@@ -9,7 +9,7 @@ import { SelectField } from '@/components/ds/form/SelectField'
 import { TextField } from '@/components/ds/form/TextField'
 import { Card } from '@/components/ds/surface/Card'
 import type { Dil } from '@/lib/dil'
-import { urunKartiAdresi } from '@/lib/panel/adres'
+import { PANEL_KOKU, urunKartiAdresiTaban } from '@/lib/panel/adres'
 import { ILISKI_TURLERI, type IliskiTuru } from '@/lib/panel/urun-iliskileri/tipler'
 import { fiyatYaz } from '@/lib/panel/urunler/bicim'
 import type { KartBelgeOkuma } from '@/lib/panel/urunler/kart-belge'
@@ -32,6 +32,8 @@ import { kutu, TIRE, UrunAramaKutusu } from './kart-sekmeleri'
 interface Ortak {
   metin: UrunKartiMetni
   dil: Dil
+  /** Kart bağlantılarının adres tabanı (URN-419): üretimde `panel`, ölçüm yolunda `panel-olcum`. */
+  kartTaban?: string
 }
 
 const TUR_ANAHTARI: Readonly<Record<IliskiTuru, string>> = {
@@ -246,7 +248,7 @@ const iliskiAdi = (r: KartIliskisi, dil: Dil): string => (dil === 'en' ? (r.adEn
  * tür seçicisi `--alan-tutar` genişliğinde, "Aç" ve "Kaldır" metin bağlantısı görünümünde. Tür değiştirme ve kaldırma için yazma yolu yok: seçici KAPALI ama seçili tür görünür (okunan değer),
  * "Kaldır" şablondaki gibi etkin görünür ve basınca "Henüz açık değil" bildirimi çıkar.
  */
-function IliskiSatirlari({ satirlar, metin, dil, kaldir }: Ortak & { satirlar: readonly KartIliskisi[]; kaldir: boolean }) {
+function IliskiSatirlari({ satirlar, metin, dil, kaldir, kartTaban = PANEL_KOKU }: Ortak & { satirlar: readonly KartIliskisi[]; kaldir: boolean }) {
   const turler = ILISKI_TURLERI.map((t) => ({ deger: t, ad: M(metin, TUR_ANAHTARI[t]) }))
   return (
     <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column' }}>
@@ -263,7 +265,7 @@ function IliskiSatirlari({ satirlar, metin, dil, kaldir }: Ortak & { satirlar: r
                 <SelectField etiket={M(metin, 'pk.il-tur')} secenekler={turler} secili={r.tur} />
               </KapaliKume>
             </div>
-            <Link href={urunKartiAdresi(dil, r.kod)} aria-label={`${M(metin, 'pn.ac')}: ${ad}`} style={baglantiStili}>
+            <Link href={urunKartiAdresiTaban(kartTaban, dil, r.kod)} aria-label={`${M(metin, 'pn.ac')}: ${ad}`} style={baglantiStili}>
               {M(metin, 'pn.ac')}
             </Link>
             {kaldir ? (
@@ -282,14 +284,14 @@ function IliskiSatirlari({ satirlar, metin, dil, kaldir }: Ortak & { satirlar: r
  * "Birlikte kullanılan ürünler" satırı (şablon `ekIlgili`, G-56..G-61): tek bağlantı, dört hücre `minmax(0,2fr) auto auto auto`: ad (lacivert; adı yoksa kod), tür, stok (sağa), fiyat (sağa, 600).
  * İlişki okuması yalnız ad ve kodu getirir; ilgili ürünün stok ve liste fiyatı için okuma yolu yok: iki hücre şablonun kendi yedeğiyle "–" yazar (değer uydurulmaz).
  */
-function IlgiliSatirlari({ satirlar, metin, dil }: Ortak & { satirlar: readonly KartIliskisi[] }) {
+function IlgiliSatirlari({ satirlar, metin, dil, kartTaban = PANEL_KOKU }: Ortak & { satirlar: readonly KartIliskisi[] }) {
   const hucre = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } as const
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       {satirlar.map((r) => (
         <Link
           key={`${r.kod}:${r.tur}`}
-          href={urunKartiAdresi(dil, r.kod)}
+          href={urunKartiAdresiTaban(kartTaban, dil, r.kod)}
           data-ilgili-satir={r.kod}
           data-tur={r.tur}
           style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) auto auto auto', gap: 'var(--bosluk-8)', alignItems: 'center', minHeight: 'var(--hedef-min)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))', textDecoration: 'none', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}
@@ -305,21 +307,21 @@ function IlgiliSatirlari({ satirlar, metin, dil }: Ortak & { satirlar: readonly 
 }
 
 /** Okuma durumuna göre ortak gövde: kayıt yok ≠ okunamadı ≠ yetkisiz (HL-3, HL-4). `ilgili`: Birlikte kullanılan ürünler satırları (Uyumsuz hariç), aksi hâlde İlişkiler sekmesi satırları. */
-function IliskiGovdesi({ iliski, metin, dil, kaldir, ilgili = false }: Ortak & { iliski: KartIliskiOkuma; kaldir: boolean; ilgili?: boolean }) {
+function IliskiGovdesi({ iliski, metin, dil, kaldir, ilgili = false, kartTaban = PANEL_KOKU }: Ortak & { iliski: KartIliskiOkuma; kaldir: boolean; ilgili?: boolean }) {
   if (iliski.durum === 'yetkisiz') return <p role="alert" style={{ margin: 0 }}>{M(metin, 'pk.yetkisiz')}</p>
   if (iliski.durum === 'olculemedi') return <p role="alert" style={{ margin: 0 }}>{M(metin, 'pk.il-okunamadi')}</p>
   const satirlar = iliski.durum === 'tamam' ? iliski.satirlar.filter((r) => !ilgili || r.tur !== 'uyumsuz') : []
   if (satirlar.length === 0) return <p style={notStili}>{M(metin, 'pk.il-bos')}</p>
-  return ilgili ? <IlgiliSatirlari satirlar={satirlar} metin={metin} dil={dil} /> : <IliskiSatirlari satirlar={satirlar} metin={metin} dil={dil} kaldir={kaldir} />
+  return ilgili ? <IlgiliSatirlari satirlar={satirlar} metin={metin} dil={dil} kartTaban={kartTaban} /> : <IliskiSatirlari satirlar={satirlar} metin={metin} dil={dil} kaldir={kaldir} kartTaban={kartTaban} />
 }
 
 /** UK-15 (EV-8): İlişkiler. Okuma `katalog_model_iliski`den (yalnız okuma); ekleme kutusu (ProductQuickAdd karşılığı) ve kaldırma yazma yolu olmadığından kapalı, yerinde. */
-export function IliskiSekmesi({ iliski, metin, dil }: Ortak & { iliski: KartIliskiOkuma }) {
+export function IliskiSekmesi({ iliski, metin, dil, kartTaban }: Ortak & { iliski: KartIliskiOkuma }) {
   return (
     <section style={bolumKutusu} aria-label={M(metin, 'pk.s-iliski')}>
       <SectionHeading baslik={M(metin, 'pk.s-iliski')} alt={M(metin, 'pk.il-alt')} />
       <UrunAramaKutusu ad={M(metin, 'pk.il-ekle')} metin={metin} />
-      <IliskiGovdesi iliski={iliski} metin={metin} dil={dil} kaldir />
+      <IliskiGovdesi iliski={iliski} metin={metin} dil={dil} kaldir kartTaban={kartTaban} />
     </section>
   )
 }
@@ -369,7 +371,7 @@ export function GecmisSekmesi({ metin, yeni = false }: Pick<Ortak, 'metin'> & { 
  * (hata sessiz geçilmez); kayıt yok ≠ okunamadı ≠ yetkisiz. Son teklifler ve siparişler, Son 12 ay satış, Depolara göre stok, Son stok hareketleri ve Alış fiyatı geçmişi için okuma yolu yok (teklif, stok
  * hareketi, fiyat okuması gelmedi): bu beşi ÇİZİLMEZ, "Henüz açık değil" kutusu da konmaz. Sunucuda rol bilgisi gelince yetki ayrımı eklenir.
  */
-export function AltKutular({ iliski, metin, dil }: Ortak & { iliski: KartIliskiOkuma }) {
+export function AltKutular({ iliski, metin, dil, kartTaban }: Ortak & { iliski: KartIliskiOkuma }) {
   const gosterilecek = iliski.durum === 'tamam' ? iliski.satirlar.filter((r) => r.tur !== 'uyumsuz').length > 0 : iliski.durum === 'yetkisiz' || iliski.durum === 'olculemedi'
   if (!gosterilecek) return null
   return (
@@ -378,7 +380,7 @@ export function AltKutular({ iliski, metin, dil }: Ortak & { iliski: KartIliskiO
       <section data-alt-kutu="ilgili" style={{ ...kutu, gap: 'var(--bosluk-12)', paddingBlock: 'var(--bosluk-16)' }} aria-label={M(metin, 'ur.ek-ilgili')}>
         <SectionHeading baslik={M(metin, 'ur.ek-ilgili')} />
         <Card>
-          <IliskiGovdesi iliski={iliski} metin={metin} dil={dil} kaldir={false} ilgili />
+          <IliskiGovdesi iliski={iliski} metin={metin} dil={dil} kaldir={false} ilgili kartTaban={kartTaban} />
         </Card>
       </section>
     </div>

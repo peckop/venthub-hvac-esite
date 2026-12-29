@@ -283,6 +283,19 @@ describe('Segmented', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('kip + yanit: kip görünüşü, radiogroup rolü, seçili aria-checked; axe 0', async () => {
+    const onSec = vi.fn()
+    const { container } = render(<Segmented yanit etiket="Fatura türü" secenekler={SECENEKLER} secili="b" onSec={onSec} />)
+    expect(screen.queryByRole('tab')).toBeNull()
+    expect(screen.getByRole('radiogroup')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Orta' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'Büyük' }).getAttribute('aria-checked')).toBe('false')
+    expect(container.querySelector('[data-etkin="kip"]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Büyük' }))
+    expect(onSec).toHaveBeenCalledWith('c')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
   it('secim: radiogroup, ✓ yalnız seçilide; başlıkla etiket çizilir', async () => {
     const { container } = render(<Segmented tur="secim" baslik="Oda boyu" ek="zorunlu" zorunlu secenekler={SECENEKLER} secili="b" />)
     expect(screen.getByRole('radiogroup')).toBeTruthy()

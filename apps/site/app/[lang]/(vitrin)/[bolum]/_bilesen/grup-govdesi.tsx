@@ -1,4 +1,6 @@
+import type { KatalogBaglantisi } from '@/components/ds/content/otoBaglanti'
 import { FAQ } from '@/components/ds/content/FAQ'
+import type { MobileTreeDugum } from '@/components/ds/navigation/MobileTree'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { grupIcerigi, type GrupIcerigi } from '@/lib/katalog/sayfa/grup'
@@ -56,6 +58,29 @@ export async function grupSayfaVerisi(dil: Dil, slug: string, adres: string): Pr
 }
 
 const doldur = (sablon: string, degerler: Record<string, string>): string => Object.entries(degerler).reduce((m, [a, d]) => m.split(`{${a}}`).join(d), sablon)
+
+/**
+ * SSS cevaplarındaki katalog adlarının bağlantıları (URN-189 / TSR-308; prototip `FAQ` + `VHKatalog.adBaglanti`): ağaçtaki grup, tür ve seri adları
+ * (adres düğümün kendi `href`'inden, elle yazılmaz). Prototipteki gibi en az 4 harfli adlar ve ilk eşleşen kazanır; "Ürünler" kökü ve model düğümü
+ * alınmaz (her "ürünler" sözcüğünü bağlardı). Adresi olmayan düğüm bağlanmaz. Bulunulan sayfa FAQ'a `haric` olarak verilir, kendine bağlanmaz.
+ */
+export function katalogBaglantilari(dugumler: readonly MobileTreeDugum[]): KatalogBaglantisi[] {
+  const goruldu = new Set<string>()
+  const cikti: KatalogBaglantisi[] = []
+  const gez = (liste: readonly MobileTreeDugum[]) => {
+    for (const d of liste) {
+      const ad = d.ad.trim()
+      const anahtar = ad.toLocaleLowerCase('tr')
+      if (d.href !== undefined && d.seviye !== 'urunler' && d.seviye !== 'model' && ad.length >= 4 && !goruldu.has(anahtar)) {
+        goruldu.add(anahtar)
+        cikti.push({ id: d.id, ad, href: d.href })
+      }
+      if (d.cocuklar !== undefined) gez(d.cocuklar)
+    }
+  }
+  gez(dugumler)
+  return cikti
+}
 
 export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) {
   const { icerik: g, agac, bulucu } = veri
@@ -117,7 +142,7 @@ export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) 
           )}
           {g.sss.length === 0 ? null : (
             <section id="k-sss" data-bolum="" style={{ scrollMarginTop: 'var(--capa-pay)' }}>
-              <FAQ baslik={s['ds.sss-b']} sorular={g.sss} tekAcik dil={dil === 'tr' ? 'TR' : 'EN'} />
+              <FAQ baslik={s['ds.sss-b']} sorular={g.sss} tekAcik dil={dil === 'tr' ? 'TR' : 'EN'} baglantilar={katalogBaglantilari(agac.dugumler)} haric={agac.bulunulan} />
             </section>
           )}
           <GrupModelListesi
