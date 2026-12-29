@@ -51,11 +51,24 @@ describe('INV-KATALOG-MARKASIZ-1 · sunucu kapısı', () => {
   it('tetik INSERT ve UPDATE OF marka_id; eski markasız satıra dokunmaz; 23514; aynı yardımcıyı okur (kendi kiracısıyla)', () => {
     expect(KOD).toMatch(/alter table public\.katalog_aile alter column marka_id drop not null;/)
     const T = parca(KOD, 'create or replace function public.katalog_aile_marka_kapisi(', '\n$$;')
-    expect(T).toMatch(/new\.marka_id is null and \(tg_op = 'INSERT' or old\.marka_id is not null\)/)
+    expect(T).toMatch(/new\.marka_id is null and \(tg_op = 'INSERT' or old\.marka_id is not null or new\.tenant_id is distinct from old\.tenant_id\)/)
     expect(T).toMatch(/public\.katalog_seri_marka_zorunlu\(new\.tenant_id\)/)
     expect(T).toMatch(/errcode = '23514'/)
-    expect(KOD).toMatch(/create trigger katalog_aile_marka_kapisi_tg before insert or update of marka_id on public\.katalog_aile/)
+    // yardımcının EXECUTE izni olmayan çağıranlar (service_role) da kapıya takılmasın: tetik işlevi tanımlayıcı hakkıyla koşar
+    expect(T).toMatch(/security definer/)
+    expect(KOD).toMatch(/create trigger katalog_aile_marka_kapisi_tg before insert or update of marka_id, tenant_id on public\.katalog_aile/)
     expect(KOD).toContain('revoke all on function public.katalog_aile_marka_kapisi() from public, anon, authenticated, service_role;')
+  })
+
+  it('marka boşken üst aile olamaz (CHECK, NOT VALID sonra ayrı VALIDATE); kuru koşu kapı tetiğiyle aynı cevabı verir', () => {
+    expect(KOD).toMatch(/add constraint katalog_aile_marka_ust_aile_ck check \(marka_id is not null or ust_aile_id is null\) not valid;/)
+    expect(KOD).toMatch(/\$c\$;\nalter table public\.katalog_aile validate constraint katalog_aile_marka_ust_aile_ck;/)
+    const D = parca(KOD, 'CREATE OR REPLACE FUNCTION "public"."katalog_satir_dogrula"', '\n$_$;')
+    expect(D).toMatch(/nullif\(p_satir ->> 'marka_id', ''\) is null and \(p_eski is null or nullif\(p_eski ->> 'marka_id', ''\) is not null\)/)
+    expect(D).toMatch(/public\.katalog_seri_marka_zorunlu\(v_t\)/)
+    expect(D).toContain('marka zorunlu (firma ayarı magaza.seri_marka_zorunlu)')
+    // imza ve ACL aynı kalır (create or replace eski izinleri korur)
+    expect(D).toMatch(/"p_eski" "jsonb" DEFAULT NULL::"jsonb"\) RETURNS "text"\[\]/)
   })
 
   it('katalog_seri_ekle aynı yardımcıyı okur; sahte marka satırı açılmaz; imza ve ACL değişmedi', () => {
@@ -102,6 +115,10 @@ describe('INV-KATALOG-MARKASIZ-1 · geri alma ve ölçüm', () => {
   it('geri alma: markasız satır varsa DURUR (veri silmez); sonra tetik, not null, politika, işlevler ve yardımcı eski hâle', () => {
     expect(GERI).toMatch(/marka_id is null\) then\s+raise exception 'geri alma durdu/)
     expect(GERI.indexOf('raise exception \'geri alma durdu')).toBeLessThan(GERI.indexOf('alter table public.katalog_aile alter column marka_id set not null'))
+    // ayar anahtarı firma_ayar'da kalmışsa da DURUR (eski biçim kısıtı anahtarı tanımaz: sonradan yazımı kırar)
+    expect(GERI).toMatch(/deger \? 'seri_marka_zorunlu'\) then\s+raise exception 'geri alma durdu/)
+    expect(GERI).toMatch(/drop constraint if exists katalog_aile_marka_ust_aile_ck/)
+    expect(GERI).toMatch(/CREATE OR REPLACE FUNCTION "public"."katalog_satir_dogrula"/)
     expect(GERI).toMatch(/drop trigger if exists katalog_aile_marka_kapisi_tg/)
     expect(GERI).toMatch(/drop function if exists public\.katalog_aile_marka_kapisi\(\)/)
     expect(GERI).toMatch(/drop function if exists public\.katalog_seri_marka_zorunlu\(uuid\)/)

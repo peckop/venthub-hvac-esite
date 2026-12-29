@@ -8,11 +8,15 @@ begin
   if exists (select 1 from public.katalog_aile where marka_id is null) then
     raise exception 'geri alma durdu: marka_id boş seri var; önce marka atayın' using errcode = '23514';
   end if;
+  if exists (select 1 from public.firma_ayar where alan = 'magaza' and deger ? 'seri_marka_zorunlu') then
+    raise exception 'geri alma durdu: firma_ayar magaza satırında seri_marka_zorunlu anahtarı var; önce anahtarı silin' using errcode = '23514';
+  end if;
 end
 $g$;
 
 drop trigger if exists katalog_aile_marka_kapisi_tg on public.katalog_aile;
 drop function if exists public.katalog_aile_marka_kapisi();
+alter table public.katalog_aile drop constraint if exists katalog_aile_marka_ust_aile_ck;
 alter table public.katalog_aile alter column marka_id set not null;
 
 drop policy if exists "katalog_aile_okuma_yayinda" on public.katalog_aile;
@@ -446,6 +450,243 @@ begin
     return false;
   end if;
   return true;
+end
+$_$;
+
+CREATE OR REPLACE FUNCTION "public"."katalog_satir_dogrula"("p_tablo" "text", "p_satir" "jsonb", "p_eski" "jsonb" DEFAULT NULL::"jsonb") RETURNS "text"[]
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_h text[] := '{}'::text[];
+  v_t uuid := nullif(p_satir ->> 'tenant_id', '')::uuid;
+  v_id uuid := nullif(p_satir ->> 'id', '')::uuid;
+  v_rel regclass := to_regclass('public.' || quote_ident(p_tablo));
+  v_yayin boolean := coalesce(p_satir ->> 'durum' = 'yayinda', false);
+  v_eski_yayin boolean := coalesce(p_eski ->> 'durum' = 'yayinda', false);
+  v_gecis boolean;
+  k record;
+  v_n int;
+  v_dd text;
+  v_where text;
+  v_degisti boolean;
+  v_kol text;
+  v_en text;
+  v_liste text[];
+  v_pt jsonb;
+  v_x numeric;
+  v_prev numeric;
+  v_ust uuid;
+  v_kd int;
+  v_ukd int;
+begin
+  if v_rel is null or v_t is null then
+    return array['doğrulama: tablo ya da tenant_id yok'];
+  end if;
+  v_gecis := v_yayin and not v_eski_yayin;
+
+  -- (A) FK kenarları pg_constraint'ten: ebeveyn VAR mı (kiracı bağlı) ve yayına geçişte ebeveyn YAYINDA mı. MATCH SIMPLE: FK kolonlarından biri
+  -- boşsa denetlenmez (ust_aile_id, kume_id gibi isteğe bağlılar).
+  for k in
+    select c.conname,
+           c.confrelid = c.conrelid as kendine,
+           c.confrelid::regclass::text as ebeveyn,
+           (select array_agg(a.attname::text order by u.ord) from unnest(c.conkey) with ordinality u(n, ord)
+              join pg_attribute a on a.attrelid = c.conrelid and a.attnum = u.n) as cks,
+           (select array_agg(a.attname::text order by u.ord) from unnest(c.confkey) with ordinality u(n, ord)
+              join pg_attribute a on a.attrelid = c.confrelid and a.attnum = u.n) as pks
+      from pg_constraint c
+     where c.contype = 'f' and c.conrelid = v_rel and c.confrelid <> 'public.tenants'::regclass
+     order by c.conname
+  loop
+    -- Kendine referans (kategori.ust_id): politikada kendine başvuru özyineleme verir, bu yüzden görünürlük kuralı YAZMA tarafındadır: satır yayından
+    -- çekilirken yayında çocuğu varsa reddedilir. Satırın kendi FK kolonları boş olsa da (kademe-1 kategori) çocukları olabilir: MATCH SIMPLE atlamasından ÖNCE.
+    if k.kendine and v_eski_yayin and not v_yayin and p_eski is not null then
+      v_where := (select string_agg(format('c.%I = (jsonb_populate_record(null::%s, $1)).%I', ck, v_rel::text, pk), ' and ')
+                    from unnest(k.pks, k.cks) u(pk, ck));
+      execute format('select count(*) from %s c where %s and c.durum = ''yayinda''', v_rel::text, v_where) into v_n using p_eski;
+      if v_n > 0 then
+        v_h := v_h || 'yayında çocuk satırı olan satır yayından çekilemez (önce çocuklar)'::text;
+      end if;
+    end if;
+    -- MATCH SIMPLE: herhangi bir FK kolonu boşsa atla
+    if exists (select 1 from unnest(k.cks) ck where p_satir -> ck is null or jsonb_typeof(p_satir -> ck) = 'null') then
+      continue;
+    end if;
+    v_where := (select string_agg(format('p.%I = (jsonb_populate_record(null::%s, $1)).%I', pk, v_rel::text, ck), ' and ')
+                  from unnest(k.pks, k.cks) u(pk, ck));
+    execute format('select count(*), max(p.durum) from %s p where %s', k.ebeveyn, v_where) into v_n, v_dd using p_satir;
+    if v_n = 0 then
+      v_h := v_h || ('ebeveyn kaydı yok: ' || array_to_string(array(select ck from unnest(k.cks) ck where ck <> 'tenant_id'), ', '));
+      continue;
+    end if;
+    if p_tablo <> 'katalog_model_fiyat' and v_yayin then
+      v_degisti := p_eski is not null and exists (
+        select 1 from unnest(k.cks) ck where (p_eski ->> ck) is distinct from (p_satir ->> ck));
+      if (v_gecis or v_degisti) and v_dd is distinct from 'yayinda' then
+        v_h := v_h || ('yayındaki satırın ebeveyni yayında değil: ' || array_to_string(array(select ck from unnest(k.cks) ck where ck <> 'tenant_id'), ', '));
+      end if;
+    end if;
+  end loop;
+
+  -- (B) Yayında EN etiket ve ad zorunlu (karar 413; taslakta boş kalabilir).
+  v_en := case p_tablo
+            when 'katalog_kategori' then 'ad_en' when 'katalog_aile' then 'ad_en' when 'katalog_model' then 'ad_en'
+            when 'uygulama_alani' then 'ad_en' when 'uygulama_bolumu' then 'ad_en' when 'uygulama_mahal' then 'ad_en'
+            when 'katalog_ozellik_grup' then 'etiket_en' when 'katalog_ozellik' then 'etiket_en' when 'katalog_ozellik_deger' then 'etiket_en'
+            else null end;
+  if v_yayin and v_en is not null and btrim(coalesce(p_satir ->> v_en, '')) = '' then
+    v_h := v_h || ('yayında ' || v_en || ' zorunlu');
+  end if;
+
+  -- (C) Adres dondurma (cetvel §4): yayındaki satırın slug'ı değiştirilemez (boştan dolduruma izin).
+  if v_eski_yayin and p_eski is not null then
+    foreach v_kol in array case p_tablo
+        when 'icerik_yazi' then array['slug_tr', 'slug_en'] when 'katalog_marka' then array['slug']
+        when 'katalog_kategori' then array['slug_tr', 'slug_en'] when 'katalog_ust_aile' then array['slug_tr', 'slug_en']
+        when 'katalog_aile' then array['slug_tr', 'slug_en'] when 'katalog_model' then array['slug_tr', 'slug_en']
+        else '{}'::text[] end
+    loop
+      if (p_eski ->> v_kol) is not null and (p_satir ->> v_kol) is distinct from (p_eski ->> v_kol) then
+        v_h := v_h || ('yayındaki satırın adresi (slug) değiştirilemez: ' || v_kol);
+      end if;
+    end loop;
+  end if;
+
+  -- (D) Tabloya özgü kurallar
+  if p_tablo = 'katalog_kategori' then
+    v_ust := nullif(p_satir ->> 'ust_id', '')::uuid;
+    if v_ust is not null then
+      select c.kademe into v_ukd from public.katalog_kategori c where c.tenant_id = v_t and c.id = v_ust;
+      if v_ukd is not null and (p_satir ->> 'kademe')::int <> v_ukd + 1 then
+        v_h := v_h || 'kademe, üst kategorinin kademesi + 1 olmalı'::text;
+      end if;
+      if exists (select 1 from public.katalog_aile a where a.tenant_id = v_t and a.kategori_id = v_ust)
+         or exists (select 1 from public.katalog_kategori_aile_baglanti b where b.tenant_id = v_t and b.kategori_id = v_ust) then
+        v_h := v_h || 'üst kategoride seri var: yaprak kategorinin altına kategori eklenemez'::text;
+      end if;
+    end if;
+    if p_eski is not null and v_id is not null
+       and ((p_eski ->> 'kademe') is distinct from (p_satir ->> 'kademe') or (p_eski ->> 'ust_id') is distinct from (p_satir ->> 'ust_id'))
+       and (exists (select 1 from public.katalog_kategori c where c.tenant_id = v_t and c.ust_id = v_id)
+            or exists (select 1 from public.katalog_kategori_baglanti b where b.tenant_id = v_t and (b.ebeveyn_id = v_id or b.kategori_id = v_id))) then
+      v_h := v_h || 'altında ya da bağlantısında kategori olan kategorinin kademesi ve üstü değiştirilemez'::text;
+    end if;
+
+  elsif p_tablo = 'katalog_kategori_baglanti' then
+    select c.kademe, c.ust_id into v_kd, v_ust from public.katalog_kategori c
+     where c.tenant_id = v_t and c.id = nullif(p_satir ->> 'kategori_id', '')::uuid;
+    select c.kademe into v_ukd from public.katalog_kategori c
+     where c.tenant_id = v_t and c.id = nullif(p_satir ->> 'ebeveyn_id', '')::uuid;
+    if v_kd is not null and v_ukd is not null and v_kd <> v_ukd + 1 then
+      v_h := v_h || 'bağlantı: kategorinin kademesi ebeveynin kademesi + 1 olmalı'::text;
+    end if;
+    if v_ust is not null and v_ust = nullif(p_satir ->> 'ebeveyn_id', '')::uuid then
+      v_h := v_h || 'bağlantı: ebeveyn zaten birincil ebeveyn (ust_id)'::text;
+    end if;
+    if exists (select 1 from public.katalog_aile a where a.tenant_id = v_t and a.kategori_id = nullif(p_satir ->> 'ebeveyn_id', '')::uuid) then
+      v_h := v_h || 'bağlantı: ebeveyn kategoride seri var'::text;
+    end if;
+
+  elsif p_tablo = 'katalog_aile' then
+    if exists (select 1 from public.katalog_kategori c where c.tenant_id = v_t and c.ust_id = nullif(p_satir ->> 'kategori_id', '')::uuid)
+       or exists (select 1 from public.katalog_kategori_baglanti b where b.tenant_id = v_t and b.ebeveyn_id = nullif(p_satir ->> 'kategori_id', '')::uuid) then
+      v_h := v_h || 'kategori yaprak değil: seri yalnız yaprak kategoriye bağlanır'::text;
+    end if;
+
+
+  elsif p_tablo = 'katalog_kategori_aile_baglanti' then
+    if exists (select 1 from public.katalog_kategori c where c.tenant_id = v_t and c.ust_id = nullif(p_satir ->> 'kategori_id', '')::uuid)
+       or exists (select 1 from public.katalog_kategori_baglanti b where b.tenant_id = v_t and b.ebeveyn_id = nullif(p_satir ->> 'kategori_id', '')::uuid) then
+      v_h := v_h || 'kategori yaprak değil: seri yalnız yaprak kategoriye bağlanır'::text;
+    end if;
+    if exists (select 1 from public.katalog_aile a where a.tenant_id = v_t and a.id = nullif(p_satir ->> 'aile_id', '')::uuid
+                  and a.kategori_id = nullif(p_satir ->> 'kategori_id', '')::uuid) then
+      v_h := v_h || 'seri zaten bu kategoride (birincil kategori)'::text;
+    end if;
+
+  elsif p_tablo = 'katalog_model' then
+    -- M1 (ALT-434): kaynak sahipliği değişmez. Panel satırı paketle, paket (ya da NULL kaynaklı) satır panelle sahiplenilemez.
+    if p_eski is not null
+       and coalesce((p_eski ->> 'kaynak') = 'panel', false) is distinct from coalesce((p_satir ->> 'kaynak') = 'panel', false) then
+      v_h := v_h || 'kaynak değiştirilemez: panel kaynaklı satır paketle, paket kaynaklı satır panelle sahiplenilemez'::text;
+    end if;
+    select array_agg(x order by x) into v_liste
+      from jsonb_object_keys(coalesce(p_satir -> 'teknik', '{}'::jsonb)) x
+     where not exists (select 1 from public.katalog_ozellik o where o.tenant_id = v_t and o.anahtar = x);
+    if v_liste is not null then
+      v_h := v_h || ('katalog_ozellik sözlüğünde olmayan teknik anahtar: ' || array_to_string(v_liste[1:5], ', '));
+    end if;
+    if v_gecis and not exists (select 1 from public.katalog_model_gorsel g where g.tenant_id = v_t and g.model_id = v_id and g.durum <> 'arsiv') then
+      v_h := v_h || 'yayına geçen modelin görseli yok (katalog_model_gorsel)'::text;
+    end if;
+    -- Satıştaki model (yayında ve teklif modu kapalı): geçerli standart fiyat şart. Geçiş anında denetlenir; fiyatın sonradan sona ermesi okuma tarafıdır.
+    if v_yayin and coalesce((p_satir ->> 'teklif_modu')::boolean, true) = false
+       and (v_gecis or (p_eski ->> 'teklif_modu') is distinct from (p_satir ->> 'teklif_modu'))
+       and not exists (
+         select 1 from public.katalog_model_fiyat f
+           join public.katalog_fiyat_listesi l on l.tenant_id = f.tenant_id and l.id = f.liste_id
+          where f.tenant_id = v_t and f.model_id = v_id and l.kod = 'standart' and l.aktif and l.durum <> 'arsiv'
+            and f.durum <> 'arsiv' and f.net > 0 and f.gecerli_bas <= now() and (f.gecerli_bit is null or f.gecerli_bit > now())) then
+      v_h := v_h || 'satıştaki modelin geçerli standart fiyatı yok'::text;
+    end if;
+
+  elsif p_tablo = 'katalog_model_gorsel' then
+    -- Medya host kısıtı M1'de CHECK olarak durur (katalog_model_gorsel_yol_medya_ck); motor onu pg_constraint'ten türetir, burada yinelenmez.
+    -- Yayındaki modelin son görseli arşive çekilemez.
+    if p_eski is not null and (p_eski ->> 'durum') <> 'arsiv' and (p_satir ->> 'durum') = 'arsiv'
+       and exists (select 1 from public.katalog_model m where m.tenant_id = v_t and m.id = nullif(p_satir ->> 'model_id', '')::uuid and m.durum = 'yayinda')
+       and not exists (select 1 from public.katalog_model_gorsel g
+                        where g.tenant_id = v_t and g.model_id = nullif(p_satir ->> 'model_id', '')::uuid and g.id <> v_id and g.durum <> 'arsiv') then
+      v_h := v_h || 'yayındaki modelin son görseli arşive çekilemez'::text;
+    end if;
+
+  elsif p_tablo = 'katalog_aile_uygulama' then
+    if p_eski is not null and (p_eski ->> 'durum') <> 'arsiv' and (p_satir ->> 'durum') = 'arsiv'
+       and exists (select 1 from public.katalog_aile a where a.tenant_id = v_t and a.id = nullif(p_satir ->> 'aile_id', '')::uuid and a.durum = 'yayinda')
+       and not exists (select 1 from public.katalog_aile_uygulama u
+                        where u.tenant_id = v_t and u.aile_id = nullif(p_satir ->> 'aile_id', '')::uuid and u.id <> v_id and u.durum <> 'arsiv') then
+      v_h := v_h || 'yayındaki serinin son uygulama etiketi arşive çekilemez'::text;
+    end if;
+
+  elsif p_tablo = 'katalog_model_kademe' then
+    foreach v_kol in array array['egri_pq', 'egri_pw'] loop
+      if jsonb_typeof(p_satir -> v_kol) = 'array' then
+        v_prev := null;
+        for v_pt in select e from jsonb_array_elements(p_satir -> v_kol) e loop
+          -- (plpgsql IF ... THEN gövdesinde CASE'in kendi THEN'i ayrıştırmayı bozar; koşul parantez içinde)
+          if not (case when jsonb_typeof(v_pt) = 'array'
+                       then jsonb_array_length(v_pt) = 2 and jsonb_typeof(v_pt -> 0) = 'number' and jsonb_typeof(v_pt -> 1) = 'number'
+                       else false end) then
+            v_h := v_h || (v_kol || ': her nokta [x, y] sayı çifti olmalı');
+            exit;
+          end if;
+          v_x := (v_pt ->> 0)::numeric;
+          if v_prev is not null and v_x <= v_prev then
+            v_h := v_h || (v_kol || ': x değerleri artan olmalı');
+            exit;
+          end if;
+          v_prev := v_x;
+        end loop;
+      end if;
+    end loop;
+
+  elsif p_tablo in ('uygulama_alani', 'uygulama_mahal') then
+    -- A12 (adres-semasi-standard): (dil, yol) benzersizliği uygulama-alanlari/ önekinde mekân (mahal) ve bina (alan) birlikte.
+    foreach v_kol in array array['adres_tr', 'adres_en'] loop
+      if btrim(coalesce(p_satir ->> v_kol, '')) <> '' then
+        execute format(
+          'select (select count(*) from public.uygulama_alani a where a.tenant_id = $1 and a.%1$I = $2 and not ($3 = ''uygulama_alani'' and a.id is not distinct from $4))'
+          ' + (select count(*) from public.uygulama_mahal m where m.tenant_id = $1 and m.%1$I = $2 and not ($3 = ''uygulama_mahal'' and m.id is not distinct from $4))', v_kol)
+          into v_n using v_t, p_satir ->> v_kol, p_tablo, v_id;
+        if v_n > 0 then
+          v_h := v_h || ('adres çakışması (A12, dil ve yol benzersiz): ' || v_kol);
+        end if;
+      end if;
+    end loop;
+  end if;
+
+  return v_h;
 end
 $_$;
 
