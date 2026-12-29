@@ -20,12 +20,13 @@ export interface Oneri {
 export const ONERI_BEKLEME_MS = 200
 const UC = '/api/hesapla-sec?'
 
-export function useFanOneri(sorgu: SecSorgu | null): Oneri {
+/** `ilk`: sunucunun varsayılan girdi için hesapladığı yanıt (ilk HTML'de öneriler bulunur, HS2-5); aynı sorgu için ağa çıkılmaz. */
+export function useFanOneri(sorgu: SecSorgu | null, ilk: OneriYaniti | null = null): Oneri {
   const anahtar = sorgu ? secSorguDizgisi(sorgu) : null
-  const [onbellek, setOnbellek] = React.useState<Readonly<Record<string, OneriYaniti>>>({})
+  const [onbellek, setOnbellek] = React.useState<Readonly<Record<string, OneriYaniti>>>(() => (ilk ? { [secSorguDizgisi(ilk.sorgu)]: ilk } : {}))
   const [hataAnahtari, setHataAnahtari] = React.useState<string | null>(null)
   const [deneme, setDeneme] = React.useState(0)
-  const [son, setSon] = React.useState<OneriYaniti | null>(null)
+  const [son, setSon] = React.useState<OneriYaniti | null>(ilk)
   const vurus = anahtar ? onbellek[anahtar] : undefined
   const onbelleklendi = vurus !== undefined
   /* Son gösterilen yanıt (yeni yanıt gelene dek ekranda kalır): render sırasında türetilir. */

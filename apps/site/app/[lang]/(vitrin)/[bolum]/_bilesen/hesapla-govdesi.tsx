@@ -1,118 +1,256 @@
 'use client'
 
+import './hesapla-arac.css'
 import React from 'react'
-import { Button } from '@/components/ds/button/Button'
-import { PageTitle } from '@/components/ds/cover/PageTitle'
-import { SummaryCard } from '@/components/ds/form/SummaryCard'
-import { TextField } from '@/components/ds/form/TextField'
+import { PressureLoss } from '@/components/ds/data/basinc'
+import { Segmented } from '@/components/ds/form/Segmented'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { SectionRail } from '@/components/ds/shell/SectionRail'
-import { Card } from '@/components/ds/surface/Card'
-import { havaDebisi, pozitif, yerSecimi, type HesapVeri } from '@/lib/hesaplayici/hesap'
-import { JetKarti, PerdeKarti } from './hesapla-arac'
-import { HesaplaBasincKarti } from './hesapla-basinc'
-import { metinKur, sorguluAdres, type HesaplaUrun } from './hesapla-ortak'
+import { hatHesap, ihtiyac, kanalMi } from '@/lib/hesaplayici/fan-secim'
+import { jet, jetOner, perde, perdeOner, sayiYaz, yaklasikYaz, yerSecimi, type HatSatiri, type HesapVeri } from '@/lib/hesaplayici/hesap'
+import { Adim, Adim1, Adim2, JetGirdi, oneriCapBul, PerdeGirdi } from './hesapla-adim'
+import { adresDurumu, BAS, fanSorgusu, hatGuncelle, type Arac, type Durum } from './hesapla-durum'
+import { useEylemler } from './hesapla-eylem'
+import { Formul } from './hesapla-formul'
+import { IK, Yol } from './hesapla-ikon'
+import { AracModelleri, FanModelleri } from './hesapla-modeller'
+import { useFanOneri, type OneriYaniti } from './hesapla-oneri'
+import { metinKur, type HesaplaUrun } from './hesapla-ortak'
+import { FanSahne } from './hesapla-sahne-fan'
+import { JetSahne } from './hesapla-sahne-jet'
+import { Sahne } from './hesapla-sahne-ortak'
+import { PerdeSahne } from './hesapla-sahne-perde'
+import { Foto, FanSonuc, JetSonucu, kisaAd, PerdeSonucu, urunBilgisi } from './hesapla-sonuc'
+import { HatTablosu } from './hesapla-tablo'
+import type { HesapBaglam, Koy } from './hesapla-tipler'
+import { fanSahneMetni, jetSahneMetni, mekanAdi, parcaAdi, payCumlesi, perdeSahneMetni, yuzdeYaz } from './hesapla-yazi'
 import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
 
 /**
- * Hesapla sayfası gövdesi (TSR-166, şartname HS-1…HS-98, HS-100, HS-102, HS-129…HS-133; prototip `templates/hesapla/Hesapla.dc.html`).
- * SAF SUNUM: veri okuma, ürün adı/görseli, adres ve rota bağlama çağıranın (ÜRÜN). Hesap `lib/hesaplayici/` (saf); burada yalnız girdi durumu ve gösterim.
- * Dört kart: Hava debisi · Basınç kaybı · Hava perdesi · Jet fan. Varsayılan girdilerle ilk çizimde (sunucu HTML'inde) sonuçlar vardır.
+ * Hesapla sayfası gövdesi: tek araç, sekmeli (TSR-311 dilim 2b; şartname HS2-1…HS2-122; çizim `app.jsx`). Yeni araç eski dört kartın yerine geçer (HS2-122).
+ * Tek `'use client'` ucu (kural 4); sayfa kökü ve ilk HTML sunucudan gelir (varsayılan sonuçlar ve ilk öneriler, HS2-5). Veri okuma, ürün adı ve görseli,
+ * adres ve rota bağlama çağıranın (ÜRÜN). Hesap `lib/hesaplayici/` (saf); fan önerisi `/api/hesapla-sec` ucundan (sınırlı özet).
  *
- * İstemci dosyasıdır: sözlük modülü içe alınmaz (INV-YENI-SITE-SOZLUK-3); her metin `metin` nesnesiyle (anahtar listesi `HESAPLA_ANAHTARLARI`) gelir.
- * Çizilmeyenler (OPS kararı): hesap yazıları bölümü, `ds.bk-not`, eleman ve hat debisi notları, hız uzun uyarısı; "✓ Eklendi" geri bildirimi.
+ * İstemci dosyasıdır: sözlük modülü içe alınmaz (INV-YENI-SITE-SOZLUK-3); her metin `metin` nesnesiyle gelir (`haMetinSuz`, `HESAPLA_ANAHTARLARI`).
+ * Adres parametreleri (`arac, gor, mekan, cikis, alan, yuk, deg, cap, adim, formul`) yalnız ilk yüklemede okunur (HS2-12); sayfa statik kalsın diye
+ * `useSearchParams` yerine `window.location.search` bir dış depo gibi okunur (sunucu çıktısı varsayılan durumdur).
  */
-
 export interface HesaplaGovdesiProps {
   dil: 'TR' | 'EN'
   /** Verilmezse kabuğun ölçü bağlamı (OlcuBaglam) kullanılır. */
   mobil?: boolean
   anasayfaHref: string
-  /** Sözlük anahtarı → yazı (`HESAPLA_ANAHTARLARI`); eksik anahtar `⟦anahtar⟧` çizilir. */
+  /** Sözlük anahtarı → yazı (`haMetinSuz`); eksik anahtar `⟦anahtar⟧` çizilir. */
   metin: Readonly<Record<string, string>>
   /** SectionRail sözcükleri (`tx.e_konumN`, `ds.konum-gizli-seviyeler`, `ds.bolumler`, `ds.diger-n`). */
   serit: Record<string, string>
-  /** Model adı, fotoğrafı ve adresi, SKU'ya göre (perde ve jet fan öneri kartları; en çok 45 SKU). Bilinmeyen SKU, SKU olarak yazılır. */
+  /** Model adı, fotoğrafı ve adresi, SKU'ya göre (perde ve jet fan kartları; en çok 45 SKU). Bilinmeyen SKU, SKU olarak yazılır. */
   urunler: Readonly<Record<string, HesaplaUrun>>
-  /** "Bu debiyle ürün bul": ürünler kökü adresi; `ihtD=<debi>` eklenir. */
-  urunlerHref: string
-  /** "Uygun fanları göster": ürün grubu adresi; `ihtD`, `ihtP` eklenir. Süzmeyi okumak Ürün'ün işidir (HS-143); o gelene kadar sorgu etkisizdir. */
-  fanHref: string
-  /** "Bu hatla teklif iste": teklif formu adresi; `ihtD`, `ihtP` eklenir (alıcı taraf Satış, HS-144). */
+  /** Teklif formu adresi; "Bu hatla teklif iste" adrese `ihtD`, `ihtP` ekler (alıcı taraf Satış). */
   teklifHref: string
-  /**
-   * Üretici verisi: sunucu tarafı `HESAP_VERISI`'ni (`lib/hesaplayici/veri.ts`) geçirir; JSON dosyası istemci içe alma kapanışına girmez
-   * (sözlük sızıntı kapısı JSON çözemez). `null` verilirse öneri kartları "model verisi okunamadı" der (HS-106).
-   */
+  /** Üretici verisi (perde ve jet): `HESAP_VERISI`; `null` verilirse öneri kartları "model verisi okunamadı" der. */
   veri: HesapVeri | null
-  /** Sayfa sonu "Sırada ne var" bandı (HS-100, HS-102); yoksa çizilmez. */
+  /** Sunucunun varsayılan girdi için hesapladığı fan önerisi (ilk HTML'de öneriler bulunur); yoksa istemci uçtan ister. */
+  ilkOneri?: OneriYaniti | null
+  /** Sayfa sonu "Sırada ne var" bandı; yoksa çizilmez. */
   sonraki?: SeriSiradaProps
 }
 
-/** `liste-bolumleri.tsx` sözlüğe ulaştığı için (INV-YENI-SITE-SOZLUK-3) sayfa kabı sınıfı burada yinelenir; değeri `SAYFA_KABI_SINIFI` ile aynı. */
 const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page'
-/**
- * Kap sitenin içerik sınırında durur (`--icerik-max`, 1440; diğer sayfaların `max-w-icerik` kabıyla aynı değer): prototipte Hesapla gövdesinin kendi genişlik
- * sınırı yoktur, kabuğun içerik kabını (yan dolgu + `--icerik-max`) doldurur. Önceki 1200 sınırı 1366'da kabı 1272 yerine 1200'e daraltıp x 40 yerine ~83'e iterdi.
- */
 const KAP_STILI: React.CSSProperties = { width: '100%', maxWidth: 'var(--icerik-max)', minWidth: 0, margin: '0 auto' }
-const KART_IZGARASI: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,420px),1fr))', gap: 'var(--bosluk-14)', alignItems: 'start' }
 
-export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, serit, urunler, urunlerHref, fanHref, teklifHref, veri, sonraki }: HesaplaGovdesiProps) {
+const abone = (): (() => void) => () => undefined
+const aramaOku = (): string => window.location.search
+const aramaSunucu = (): string => ''
+
+const kaydir = (el: HTMLElement | null, mob: boolean): void => {
+  if (!el) return
+  window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (mob ? 72 : 116), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+}
+
+export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, serit, urunler, teklifHref, veri, ilkOneri = null, sonraki }: HesaplaGovdesiProps) {
   const baglamMobil = React.useContext(OlcuBaglam)
-  const mobil = mobilProp ?? baglamMobil
+  const mob = mobilProp ?? baglamMobil
   const A = React.useMemo(() => metinKur(metin), [metin])
   const yer = yerSecimi(dil)
-  const [alan, setAlan] = React.useState('20')
-  const [yuk, setYuk] = React.useState('2.7')
-  const [deg, setDeg] = React.useState('6')
-  const { V, Q } = havaDebisi(alan, yuk, deg)
-  /* HS-20: değer boş değilse ve sıfırdan büyük bir sayı değilse alanın altında hata */
-  const hata = (deger: string, etiket: string): string | false =>
-    deger.trim() !== '' && pozitif(deger) === null ? A('ds.hesapla-sifir', { alan: etiket.replace(/[?:]\s*$/, '') }) : false
-  const etAlan = A('ds.hesapla-alan'), etYuk = A('ds.hesapla-yukseklik'), etDeg = A('ds.hesapla-degisim')
+  const f0 = React.useCallback((x: number | null | undefined, k = 0): string => sayiYaz(x, yer, k), [yer])
+
+  /* Durum: ilk yükleme adres parametrelerinden (HS2-12), sonra kullanıcı değişiklikleri. Sunucu çıktısı ve ilk istemci çizimi `BAS`. */
+  const arama = React.useSyncExternalStore(abone, aramaOku, aramaSunucu)
+  const [elle, setElle] = React.useState<Durum | null>(null)
+  const s = elle ?? (arama ? adresDurumu(arama) : BAS)
+  const koy: Koy = React.useCallback((o) => {
+    setElle((x) => {
+      const c = x ?? (arama ? adresDurumu(arama) : BAS)
+      return { ...c, ...(typeof o === 'function' ? o(c) : o) }
+    })
+  }, [arama])
+  const koyR = React.useCallback((id: number, o: Partial<HatSatiri>) => {
+    koy((x) => ({ sec: null, ...(o.cap !== undefined && x.cikis === 'kanal' ? { elle: { ...x.elle, cap: true } } : {}), hatlar: hatGuncelle(x, (L) => L.map((r) => (r.id === id ? { ...r, ...o } : r))) }))
+  }, [koy])
+
+  const sade = s.gor === 'sade'
+  const sonR = React.useRef<HTMLElement>(null)
+  const kayModel = React.useCallback(() => kaydir(document.getElementById('ha-modeller'), mob), [mob])
+  const kaySonuc = React.useCallback(() => kaydir(sonR.current, mob), [mob])
+  const secildi = React.useCallback((sku: string) => {
+    koy({ sec: sku })
+    if (window.matchMedia('(max-width: 900px)').matches) kaySonuc()
+  }, [koy, kaySonuc])
+
+  /* —— Fan hesabı (saf) —— */
+  const I = ihtiyac(s)
+  const hat = s.hatlar[s.cikis]
+  const hs = hatHesap(PressureLoss, hat, I.HQ)
+  const Q = I.HQ
+  const P = hs.P
+  const kan = hat.find(kanalMi)
+  const kanI = kan ? hat.indexOf(kan) : -1
+  const yuvarlak = hat.find((r) => r.tip === 'yuvarlak')
+  const hatCap = yuvarlak?.cap ? yuvarlak.cap : null
+  const hizli = hs.satir.some((x) => x.hizli)
+  const oneriCap = oneriCapBul(Q, kan)
+  const ihtMetin = A(s.mekan === 'ev' ? 'ha.iht-ev' : s.mekan === 'depo' ? 'ha.iht-depo' : 'ha.iht-diger')
+
+  /* —— Fan önerisi (uç) —— */
+  const sorgu = fanSorgusu(s, dil === 'EN' ? 'en' : 'tr')
+  const oneri = useFanOneri(sorgu, ilkOneri)
+  const satirlar = oneri.veri?.yanit.satirlar ?? []
+  const secO = satirlar.find((o) => o.sku === s.sec) ?? satirlar[0] ?? null
+
+  /* —— Perde ve jet fan (saf) —— */
+  const PY = perde({ en: s.hpEn, boy: s.hpBoy, uygulama: s.hpUyg, ruzgar: s.hpRuz, trafik: s.hpTra })
+  const PO = perdeOner(PY, veri)
+  const J = jet({ tip: s.jfTip, mod: s.jfMod, boy: s.jfBoy, en: s.jfEn, yukseklik: s.jfYuk, kapasite: s.jfKap, trafik: s.jfTra })
+  const JO = jetOner(J, veri)
+  const pS = PO.liste.find((m) => m.sku === s.sec) ?? PO.liste[0]
+  const jS = JO.liste.find((m) => m.sku === s.sec) ?? JO.liste[0]
+
+  const e = useEylemler(teklifHref)
+  const h: HesapBaglam = { A, dil, f0, mob, s, koy, koyR, kayModel, kaySonuc, sade, I, hat, hs, Q, P, kan, kanI, hatCap, hizli, oneriCap, ihtMetin, metin, veri, urunler, teklifHref }
+
+  /* —— Canlı kesit (HS2-35…HS2-50) —— */
+  const st: Arac = s.arac
+  const etiketFan = Q ? A('ha.s-fan-etiket', { mekan: mekanAdi(A, s.mekan), q: f0(Q), p: f0(P) }) : A('ha.s-fan-etiket-bos', { mekan: mekanAdi(A, s.mekan) })
+  const sahneEtiket = st === 'fan' ? etiketFan : A(st === 'perde' ? 'ha.s-perde-etiket' : 'ha.s-jet-etiket')
+  const Ia = { ...I, M: { ...I.M, ad: mekanAdi(A, s.mekan) } }
+  const cati = s.cikis === 'kanal' && secO !== null && secO.tip === 'cati'
+  const payBolum = Q === null ? (
+    <div className="ha-pay"><p>{A('ha.pay-bos', { iht: ihtMetin })}</p></div>
+  ) : (
+    <div className="ha-pay">
+      <div className="ha-pay-bas"><span>{A(sade ? 'ha.pay-baslik-sade' : 'ha.pay-baslik-muh')}</span><b>{f0(P) + ' Pa'}</b></div>
+      <div className="ha-pay-bar">
+        {hs.satir.map((x, i) => {
+          const r = hat[i]
+          if (!r || !(x.pay > 0)) return null
+          const k = kanalMi(r)
+          const ad = parcaAdi(A, r, s.cikis)
+          return (
+            <button type="button" key={r.id} style={{ flexGrow: x.pay }} className={k ? 'kn' : 'el'} onClick={() => koy({ adim: 2 })} aria-label={A('ha.pay-aria', { ad, yuz: x.yuz })}>
+              {x.pay > (k ? (mob ? 0.36 : 0.23) : 0.16) ? <span>{ad + ' ' + yuzdeYaz(dil, x.yuz)}</span> : <span>{x.pay > 0.07 ? yuzdeYaz(dil, x.yuz) : ''}</span>}
+            </button>
+          )
+        })}
+      </div>
+      {sade ? (() => { const c = payCumlesi(A, f0, hat, hs.satir.map((x) => x.yuz), P, s.cikis); return c ? <p>{c}</p> : null })() : null}
+    </div>
+  )
+  const jetNot = A('ha.jet-sahne-not') + (jS?.aralik ? ' ' + A('ha.jet-sahne-aralik', { yan: f0(jS.aralik.yan), seri: f0(jS.aralik.seri) }) : '')
+  const sahne = (
+    <div className="ha-sahne" data-koyu="">
+      <Sahne boy={mob ? 236 : 372} etiket={sahneEtiket}>
+        {(W, H) => st === 'fan'
+          ? <FanSahne W={W} H={H} I={Ia} hat={hat} hs={hs} cikis={s.cikis} fmt={f0} mob={mob} cati={cati} git={kayModel} metin={fanSahneMetni(A, dil, etiketFan)} />
+          : st === 'perde'
+            ? <PerdeSahne W={W} H={H} P={PY} ilk={pS ? { n: pS.n } : null} ruzgar={s.hpRuz} fmt={f0} metin={perdeSahneMetni(A, sahneEtiket)} />
+            : <JetSahne W={W} H={H} J={J} ilk={jS ? { n: jS.n, aralik: jS.aralik } : null} fmt={f0} metin={jetSahneMetni(A, sahneEtiket)} />}
+      </Sahne>
+      {st === 'fan' ? payBolum : <div className="ha-pay"><p>{st === 'perde' ? A('ha.perde-sahne-not') : jetNot}</p></div>}
+    </div>
+  )
+
+  /* —— Girdi bölümü —— */
+  const nUygun = oneri.veri?.yanit.say.nUygun
+  const adimlar = st === 'fan' ? (
+    <>
+      <Adim no="1" ad={A(sade ? 'ha.adim-nerede' : 'ha.adim-ihtiyac')} deger={Q ? f0(Q) + ' m³/h' : '–'} acik={s.adim === 1} onAc={() => koy({ adim: s.adim === 1 ? 0 : 1 })}><Adim1 h={h} /></Adim>
+      <Adim no="2" ad={A(sade ? 'ha.adim-cikis' : 'ha.adim-hat')} deger={Q ? f0(P) + ' Pa' : '–'} acik={s.adim === 2} onAc={() => koy({ adim: s.adim === 2 ? 0 : 2 })}><Adim2 h={h} /></Adim>
+      <Adim no="3" ad={A('ha.adim-fan')} deger={nUygun === undefined ? '–' : nUygun === 1 ? A('ha.adim-model-1') : A('ha.adim-model-n', { n: f0(nUygun) })} acik={false} son onAc={kayModel} />
+    </>
+  ) : st === 'perde' ? <PerdeGirdi h={h} /> : <JetGirdi h={h} />
+
+  /* —— Sonuç kartı ve telefon özet çubuğu —— */
+  const pU = pS ? urunBilgisi(urunler, pS.sku) : null
+  const jU = jS ? urunBilgisi(urunler, jS.sku) : null
+  const ozetFoto = st === 'fan' ? secO?.gorsel : st === 'perde' ? pU?.foto : jU?.foto
+  const ozetVar = st === 'fan' ? secO !== null : st === 'perde' ? pS !== undefined : jS !== undefined
+  const ozD = st === 'fan'
+    ? (Q ? `${f0(Q)} m³/h · ${f0(P)} Pa` : '–')
+    : st === 'perde'
+      ? (PY.hata !== undefined ? '–' : `≈ ${f0(PY.debi)} m³/h · ≈ ${f0(PY.cikisHiz, 1)} m/s`)
+      : (J.hata !== undefined ? '–' : `${yaklasikYaz(J.yaklasik.debi, f0(J.debi))} m³/h` + (jS ? ` · ${A('ha.jet-adet-kisa', { n: jS.n })}` : ''))
+  const ozM = st === 'fan'
+    ? (secO ? kisaAd(secO.ad) : A(Q ? 'ha.sec-yok' : 'ha.sec-once-olcu'))
+    : st === 'perde' ? (pS && pU ? A('hs.adet', { n: pS.n }) + ' ' + pU.ad : A('ha.sec-yok')) : (jS && jU ? jU.ad : A('ha.sec-yok'))
+  const [gorunur, setGorunur] = React.useState(false)
+  React.useEffect(() => {
+    const el = sonR.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver((k) => setGorunur(k[k.length - 1]?.isIntersecting ?? false), { rootMargin: '-60px 0px -160px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
+  const araclar: ReadonlyArray<readonly [Arac, string, string]> = [
+    ['fan', A(sade ? 'ha.arac-fan-sade' : 'ha.arac-fan-muh'), A('ha.arac-fan-alt')],
+    ['perde', A('hp.baslik'), A('ha.arac-perde-alt')],
+    ['jet', A('jf.baslik'), A('ha.arac-jet-alt')],
+  ]
   const konum = [{ ad: A('tx.e_anasayfa'), href: anasayfaHref }, { ad: A('t.hesapla') }]
   return (
     <main id="icerik" data-tur="hesapla" className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)' }}>
-        {/* Şerit ile başlık arası prototipte `--kapak-ust` (içerik kabının üst dolgusu: masaüstü 20, telefon 10; SiteShell `data-vh-icerik`); sütun aralığı 20 kaldığı
-            için telefonda fark geri alınır (SeriSerit ile aynı hesap). Altta "Sırada ne var?" bandına giden aralık masaüstünde 56 (sütun aralığı 20 + 36; prototipte bölüm
-            üstü 3258, blok sonu 3202, URN-336 ölçümü); telefonda prototip değeri ölçülmediğinden 20 kalır. */}
         <div data-hesapla-serit="" style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--bosluk-20))' }}>
-          <SectionRail mobil={mobil} metin={serit} konum={konum} bolumler={[]} />
+          <SectionRail mobil={mob} metin={serit} konum={konum} bolumler={[]} />
         </div>
-        <div data-vh-hesapla="" data-screen-label="Hesapla" lang={dil.toLowerCase()} className="flex flex-col" style={{ ...KAP_STILI, gap: 'var(--sayfa-ara)', color: 'hsl(var(--text-strong))' }}>
-          <PageTitle mobil={mobil} baslik={A('t.hesapla')} alt={A('ds.hesapla-alt')} style={{ width: '100%' }} />
-          <div style={KART_IZGARASI}>
-            <Card>
-              <PageTitle kart seviye={2} baslik={A('ds.hesapla-debi')} alt={A('ds.hesapla-debi-alt')} />
-              <TextField etiket={etAlan} birim="m²" sayisal deger={alan} onDeger={setAlan} kaydirici={{ min: 5, max: 300, adim: 1 }} hata={hata(alan, etAlan)} />
-              <TextField etiket={etYuk} birim="m" sayisal deger={yuk} onDeger={setYuk} kaydirici={{ min: 2, max: 6, adim: 0.1 }} hata={hata(yuk, etYuk)} />
-              <TextField etiket={etDeg} birim="1/h" sayisal deger={deg} onDeger={setDeg} kaydirici={{ min: 1, max: 20, adim: 1 }} hata={hata(deg, etDeg)} />
-              <SummaryCard
-                dil={dil}
-                ozet={{
-                  baslik: A('ds.hesapla-sonuc'),
-                  satirlar: [
-                    { ad: A('ds.hesapla-hacim'), deger: V ? V.toLocaleString(yer, { maximumFractionDigits: 1 }) + ' m³' : '–' },
-                    { ad: A('t.debi'), deger: Q ? Q.toLocaleString(yer) + ' m³/h' : '–' },
-                  ],
-                }}
-              />
-              <Button tur="cerceveli" tam disabled={!Q} href={sorguluAdres(urunlerHref, { ihtD: Q ? String(Q) : undefined })}>{A('ds.hesapla-bu-debiyle')}</Button>
-            </Card>
+        <div data-vh-hesapla="" data-screen-label="Hesapla" lang={dil.toLowerCase()} className={'ha' + (mob ? ' mob' : '')} style={{ ...KAP_STILI, color: 'hsl(var(--text-strong))' }}>
+          <header className="ha-ust">
+            <h1>{A('t.hesapla')}</h1>
+            <div className="ha-arac" role="tablist" aria-label={A('ha.arac-etiket')}>
+              {araclar.map(([id, ad, alt]) => (
+                <button key={id} type="button" role="tab" aria-selected={st === id} onClick={() => koy({ arac: id, sec: null, formul: false })}>
+                  <Yol d={IK[id]} b={mob ? 22 : 26} />
+                  <span><b>{ad}</b><small>{alt}</small></span>
+                </button>
+              ))}
+            </div>
+            <Segmented etiket={A('ha.gor-etiket')} secenekler={[{ id: 'sade', ad: A('ha.gor-sade') }, { id: 'muh', ad: A('ha.gor-muh') }]} secili={s.gor} onSec={(v) => koy({ gor: v === 'muh' ? 'muh' : 'sade' })} esit={mob} />
+          </header>
+          <div className="ha-izgara">
+            <div className="ha-sol">
+              <div className="ha-tezgah">
+                {mob ? sahne : null}
+                <div className="ha-girdi">{adimlar}</div>
+                {mob ? null : sahne}
+              </div>
+              {st === 'fan' && !sade ? <HatTablosu h={h} /> : null}
+            </div>
+            <aside ref={sonR} className="ha-sonuc" aria-label={A('ds.hesapla-sonuc')}>
+              {st === 'fan' ? <FanSonuc h={h} e={e} secO={secO} ilkMi={secO !== null && secO === satirlar[0]} />
+                : st === 'perde' ? <PerdeSonucu h={h} e={e} PY={PY} PO={PO} sec={s.sec} />
+                  : <JetSonucu h={h} e={e} J={J} JO={JO} sec={s.sec} />}
+            </aside>
+            {st === 'fan' ? <FanModelleri h={h} e={e} oneri={oneri} sec={s.sec} onSec={secildi} /> : <AracModelleri h={h} e={e} PO={PO} JO={JO} sec={s.sec} onSec={secildi} />}
+            <Formul h={h} />
           </div>
-          <HesaplaBasincKarti A={A} dil={dil} Q={Q} fanHref={fanHref} teklifHref={teklifHref} />
-          <div data-hesap-arac="" style={KART_IZGARASI}>
-            <PerdeKarti A={A} dil={dil} veri={veri} urunler={urunler} />
-            <JetKarti A={A} dil={dil} veri={veri} urunler={urunler} />
-          </div>
+          {sonraki === undefined ? null : <div style={mob ? undefined : { marginTop: 'var(--bosluk-36)' }}><SeriSirada {...sonraki} /></div>}
+          <button type="button" className={'ha-ozet' + (gorunur ? ' gizli' : '')} style={{ position: 'fixed' }} tabIndex={gorunur ? -1 : undefined} aria-hidden={gorunur || undefined} onClick={kaySonuc}>
+            {ozetVar ? <Foto key={ozetFoto ?? ''} foto={ozetFoto} b="kucuk" /> : null}
+            <span><b>{ozD}</b><small>{ozM}</small></span>
+            <em>{A('ds.hesapla-sonuc')}</em>
+          </button>
         </div>
-        {sonraki === undefined ? null : (
-          <div style={mobil ? KAP_STILI : { ...KAP_STILI, marginTop: 'var(--bosluk-36)' }}>
-            <SeriSirada {...sonraki} />
-          </div>
-        )}
       </div>
     </main>
   )

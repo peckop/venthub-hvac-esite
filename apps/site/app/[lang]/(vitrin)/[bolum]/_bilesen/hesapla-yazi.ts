@@ -111,3 +111,6 @@ export const jetSahneMetni = (A: HesaplaMetinFn, etiket: string): JetSahneMetin 
 })
 
 export const egriIsaretMetni = (A: HesaplaMetinFn): FanEgriIsaretMetin => ({ ihtiyac: A('ha.egri-ihtiyac'), calisma: A('ha.egri-calisma'), hatDirenci: A('ha.egri-hat'), uygunAralik: A('ha.egri-aralik') })
+
+/** Cümlenin ilk harfini büyütür (dile göre). */
+export const buyukHarf = (s: string, dil: 'TR' | 'EN'): string => s.charAt(0).toLocaleUpperCase(dil === 'EN' ? 'en-GB' : 'tr-TR') + s.slice(1)

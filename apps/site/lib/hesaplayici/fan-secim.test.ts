@@ -301,7 +301,7 @@ describe('adaylar: sıra kuralları (HS2-73, HS2-74, HS2-75)', () => {
       kullanim: { 'seri-b': { mutfak: ['evet', ''] } },
     }
     const A = adaylar(FanEgrisi, veri, 170, 100, 'mutfak', 'kanal', '125')
-    const sira = (A?.uygun ?? []).map((o) => [o.m.s, o.ks, Math.round(o.r * 100)])
+    const sira = (A?.uygun ?? []).map((o): [string, number, number] => [o.m.s, o.ks, Math.round(o.r * 100)])
     expect(sira.map((x) => x[0])).toEqual(['KAYITLI', 'KAYITSIZ'])
     expect(sira.map((x) => x[1])).toEqual([0, 1])
     const KAYITSIZ_R = sira[1]?.[2] ?? 0, KAYITLI_R = sira[0]?.[2] ?? 0

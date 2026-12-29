@@ -414,8 +414,9 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...SEO_EKTE,
       'ol.kullanim-yok-ipucu',
     ].sort()
-    expect(Object.keys(trEk).sort()).toEqual(BUTUN_EKTE)
-    expect(Object.keys(enEk).sort()).toEqual(BUTUN_EKTE)
+    /* `ha.*` (Hesapla aracı, TSR-311) ayrı sınanır: hesapla-metin.test.ts (öksüz yok, takma ad hedefleri var) */
+    expect(Object.keys(trEk).filter((k) => !k.startsWith('ha.')).sort()).toEqual(BUTUN_EKTE)
+    expect(Object.keys(enEk).filter((k) => !k.startsWith('ha.')).sort()).toEqual(BUTUN_EKTE)
   })
 
   it('seo ve yon ek anahtarları site-seo/metin.ts listesinde, iki dilde dolu ve metinleri yedek tablodan AYNEN gelir (URN-390)', () => {

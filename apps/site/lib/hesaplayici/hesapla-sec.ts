@@ -192,7 +192,7 @@ export function secHesapla(veri: FanVeriSeti, g: SecGirdi): SecYaniti | null {
   const ilk = A.uygun[0]
   if (g.cikis === 'kanal' && g.cap !== null && ilk && ilk.us) {
     for (const c of g.alt) {
-      const i = adaylar(FanEgrisi, veri, g.q, c.p, g.kul, g.cikis, c.cap).uygun[0]
+      const i = adaylar(FanEgrisi, veri, g.q, c.p, g.kul, g.cikis, c.cap)?.uygun[0]
       if (i && i.ts === 0 && i.cs === 0 && !i.us) { dahaDar = c.cap; break }
     }
   }

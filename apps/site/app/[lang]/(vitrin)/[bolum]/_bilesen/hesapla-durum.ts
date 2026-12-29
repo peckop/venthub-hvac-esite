@@ -1,6 +1,9 @@
-import { CAPLAR, MEKAN, basCap, mekanBul, type MekanAnahtari } from '@/lib/hesaplayici/fan-secim'
+import { PressureLoss } from '@/components/ds/data/basinc'
+import type { Dil } from '@/lib/dil'
+import { CAPLAR, MEKAN, basCap, hatHesap, ihtiyac, mekanBul, type MekanAnahtari } from '@/lib/hesaplayici/fan-secim'
 import type { FanCikis } from '@/lib/hesaplayici/fan-tipler'
 import type { HatSatiri } from '@/lib/hesaplayici/hesap'
+import { darCapListesi, type SecSorgu } from '@/lib/hesaplayici/hesapla-sec'
 
 /**
  * Hesapla aracı: sayfa durumu ve saf yardımcıları (TSR-311 dilim 2b; şartname HS2-8, HS2-11, HS2-12, HS2-22, HS2-23).
@@ -125,3 +128,38 @@ export const dakikaOndalik = (dk: number): number => (dk < 10 && dk % 1 ? 1 : 0)
 
 /** `**kalın**` işaretli yazıyı parçalara böler: çift sayılı parçalar düz, tek sayılı parçalar kalın. */
 export const zenginParcala = (s: string): string[] => s.split('**')
+
+/** Geçerli çıkışın hat satırlarını `f` ile günceller (kanal ve duvar hatları ayrı tutulur, HS2-11). */
+export const hatGuncelle = (x: Pick<Durum, 'cikis' | 'hatlar'>, f: (L: HatSatiri[]) => HatSatiri[]): Durum['hatlar'] =>
+  x.cikis === 'kanal' ? { ...x.hatlar, kanal: f(x.hatlar.kanal) } : { ...x.hatlar, duvar: f(x.hatlar.duvar) }
+
+/** Yazı tutan (kutuya yazılan ya da seçilen) durum alanları. */
+export type MetinAlani = 'alan' | 'yuk' | 'deg' | 'hDebi' | 'hpEn' | 'hpBoy' | 'hpUyg' | 'hpRuz' | 'hpTra' | 'jfTip' | 'jfMod' | 'jfBoy' | 'jfEn' | 'jfYuk' | 'jfKap' | 'jfTra'
+
+/** Tek yazı alanını yazar; seçili model sıfırlanır; ölçü alanları "elle girildi" sayılır (HS2-22). */
+export function alanYaz(x: Pick<Durum, 'elle'>, k: MetinAlani, v: string): Partial<Durum> {
+  const o: Partial<Durum> = { sec: null }
+  o[k] = v
+  if (k === 'alan' || k === 'yuk' || k === 'deg') o.elle = { ...x.elle, [k]: true }
+  return o
+}
+
+/**
+ * Fan önerisi sorgusu (uç ve istemcinin ortak anahtarı): ihtiyaç ve hat hesabından türetilir; debi yoksa ya da araç fan değilse null.
+ * Sunucu varsayılan durum için aynı işlevle ilk öneriyi hesaplar (HS2-5), istemci aynı anahtarla önbelleği bulur.
+ * `alt`: daha dar çap ipucu için denenecek çaplar ve o çaptaki hat direnci (HS2-33).
+ */
+export function fanSorgusu(s: Durum, dil: Dil): SecSorgu | null {
+  if (s.arac !== 'fan') return null
+  const I = ihtiyac(s)
+  const Q = I.HQ
+  if (!Q) return null
+  const hat = s.hatlar[s.cikis]
+  const P = hatHesap(PressureLoss, hat, Q).P
+  const yuvarlak = hat.find((r) => r.tip === 'yuvarlak')
+  const cap = yuvarlak?.cap ? yuvarlak.cap : null
+  const alt = s.cikis === 'kanal' && cap !== null
+    ? darCapListesi(hat, Number(cap), Q, (L, q) => { const r = hatHesap(PressureLoss, L, q); return { P: r.P, hizli: r.satir.some((x) => x.hizli) } })
+    : []
+  return { dil, q: Q, p: P, kul: I.M.kul, cikis: s.cikis, cap: cap === null ? null : Number(cap), tur: s.tur, alt }
+}

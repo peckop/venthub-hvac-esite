@@ -59,6 +59,22 @@ export const HA_TAKMA_AD: Readonly<Record<string, string>> = {
   'ha.tumu': 'kt.hepsi',
   'ha.tekrar': 'tx.tekrar',
   'ha.perde-uyg': 't.ne-icin',
+  'ha.adim-model-1': 'ds.n-model-1',
+  'ha.arac-etiket': 't.hesaplayici',
+  'ha.egri-calisma': 't.calisma-noktasi',
+  'ha.egri-hat': 't.hat-direnci',
+  'ha.egri-ihtiyac': 't.ihtiyac',
+  'ha.icin-mutfak': 't.mutfak',
+  'ha.s-egzoz': 't.egzoz',
+  'ha.s-fan': 'ds.sahne-kelime-fanlar',
+  'ha.s-ruzgar': 'hp.ruzgar',
+  'ha.tip-kanal': 't.kanal-tipi',
+  'ha.s-temiz': 'ds.bul-ihtiyac-taze',
+}
+
+/** Takma adın yazı biçimi: mevcut anahtarın harf büyüklüğü bu yerde farklıdır (\`kucuk\`: tümü küçük; \`ilk\`: küçük, ilk harf büyük). Boşluklar kırpılır. */
+export const HA_TAKMA_BICIM: Readonly<Record<string, 'kucuk' | 'ilk'>> = {
+  'ha.arac-etiket': 'ilk', 'ha.egri-calisma': 'kucuk', 'ha.egri-hat': 'kucuk', 'ha.icin-mutfak': 'kucuk', 'ha.s-egzoz': 'kucuk', 'ha.s-ruzgar': 'kucuk', 'ha.s-fan': 'ilk', 'ha.tip-kanal': 'ilk', 'ha.s-temiz': 'kucuk',
 }
 
 /** Sayfanın çizdiği mevcut sözlük anahtarları (şartname HS2-117: eski `hp.*`, `jf.*`, `hk.*`, `hs.*`, `ds.bk-*` korunur). `ha.*` ön ekli olanlar sunucuda ön ekle süzülür. */
@@ -77,7 +93,7 @@ export const HESAPLA_ANAHTARLARI: readonly string[] = [
   'jf.baslik', 'jf.alt', 'jf.tip', 'jf.t-otopark', 'jf.t-tunel', 'jf.mod', 'jf.m-normal', 'jf.m-duman', 'jf.boy', 'jf.en', 'jf.yukseklik', 'jf.kapasite', 'jf.kapasite-tunel', 'jf.birim-arac', 'jf.trafik', 'jf.birim-trafik',
   'jf.hacim', 'jf.debi', 'jf.belirleyen', 'jf.b-alan', 'jf.b-co', 'jf.b-duman', 'jf.debi-co', 'jf.arac', 'jf.ach', 'jf.hiz', 'jf.itki', 'jf.ana-fan', 'jf.uy-hiz', 'jf.uy-kritik', 'jf.uy-kapasite', 'jf.cfd',
   'jf.hata-olcu', 'jf.hata-arac', 'jf.oner', 'jf.oner-n', 'jf.oner-aralik', 'jf.oner-girdi', 'jf.oner-veri', 'jf.oner-yok',
-  'hs.kaynak-goster', 'hs.kaynak-gizle', 'hs.kaynaklar', 'hs.kaynaksiz', 'hs.varsayim', 'hs.ornek', 'hs.yaklasik-not', 'hs.on-boyut',
+  'hs.kaynak-goster', 'hs.kaynak-gizle', 'hs.kaynaklar', 'hs.kaynaksiz', 'hs.varsayim', 'hs.ornek', 'hs.yaklasik-not', 'hs.on-boyut', 'hs.adet',
   ...new Set([...KAYNAKLI_ANAHTAR(PERDE_KAYNAK_SIRASI), ...KAYNAKLI_ANAHTAR(JET_KAYNAK_SIRASI)]),
 ]
 
@@ -85,10 +101,16 @@ export const HESAPLA_ANAHTARLARI: readonly string[] = [
  * Sunucu tarafı: sözlükten istemciye gidecek metin nesnesini kurar (yalnız çizilen anahtarlar): `HESAPLA_ANAHTARLARI`, bütün `ha.*` ve
  * `HA_TAKMA_AD` bağlantıları (mevcut anahtarın değeri `ha.*` adıyla). Sözlük modülü istemci kapanışına girmez (INV-YENI-SITE-SOZLUK-3).
  */
-export function haMetinSuz(s: Readonly<Record<string, string>>): Record<string, string> {
+export function haMetinSuz(s: Readonly<Record<string, string>>, dil: 'tr' | 'en' = 'tr'): Record<string, string> {
   const metin: Record<string, string> = {}
   for (const k of HESAPLA_ANAHTARLARI) { const v = s[k]; if (v !== undefined) metin[k] = v }
   for (const k of Object.keys(s)) if (k.startsWith('ha.')) { const v = s[k]; if (v !== undefined) metin[k] = v }
-  for (const [ha, hedef] of Object.entries(HA_TAKMA_AD)) { const v = s[hedef]; if (v !== undefined) metin[ha] = v }
+  const yer = dil === 'en' ? 'en-GB' : 'tr-TR'
+  for (const [ha, hedef] of Object.entries(HA_TAKMA_AD)) {
+    const v = s[hedef]?.trim()
+    if (v === undefined) continue
+    const b = HA_TAKMA_BICIM[ha]
+    metin[ha] = b === 'kucuk' ? v.toLocaleLowerCase(yer) : b === 'ilk' ? v.toLocaleLowerCase(yer).charAt(0).toLocaleUpperCase(yer) + v.toLocaleLowerCase(yer).slice(1) : v
+  }
   return metin
 }
