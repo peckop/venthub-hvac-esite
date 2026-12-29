@@ -1,0 +1,51 @@
+{
+ "paket": "ktl393-lineo-quiet-katalog-kaynak",
+ "onay_no": "992",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-393: Lineo Quiet ve Lineo Quiet ES model sayfasında Ses bölümünün altındaki ve Modeller kartındaki kaynak satırı (prototip Urun.dc.html:102, KAY = lineo.<dil>.json kaynak). Yeni sütun yok: seri_kaydi jsonb içine tek anahtar katalogKaynak {tr,en}. Mevcut seri_kaydi.kaynak ayrı bir alandır (sayfa aralıklı atıf, prototipin seri-kaydi dosyasındaki değer) ve DEĞİŞMEZ. Modeller kartındaki ' · Değerler en yüksek kademede' eki sözlükten gelir, pakete girmez. Yalnız boş hücreye yazılır. Onay no OPS-992.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/ornek/lineo.tr.json",
+   "sha256": "69f3602d58203f891870248103186cb62f0e861a56c12e0a4f1b220d2dd2555b"
+  },
+  {
+   "yol": "C:/tmp/ops653/site/vitrin/assets/ornek/lineo.en.json",
+   "sha256": "8243d4350aa09f2cf9b317164d712914b5e2a8398eb5f74672e8293fb916ab5a"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.seri_kaydi.katalogKaynak": {
+   "tur": "nesne"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.seri_kaydi.katalogKaynak": 2
+ },
+ "beklenen_hedef": 2,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo-quiet",
+   "hucre": "seri_kaydi.katalogKaynak",
+   "beklenen_eski": null,
+   "yeni": {
+    "tr": "Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)",
+    "en": "Source: Vortice LINEO catalogue, May 2026 (193047)"
+   },
+   "kaynak": "Prototip assets/ornek/lineo.tr.json ve lineo.en.json, kaynak (Urun.dc.html:64, 102)",
+   "alinti": "Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo-quiet-es",
+   "hucre": "seri_kaydi.katalogKaynak",
+   "beklenen_eski": null,
+   "yeni": {
+    "tr": "Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)",
+    "en": "Source: Vortice LINEO catalogue, May 2026 (193047)"
+   },
+   "kaynak": "Prototip assets/ornek/lineo.tr.json ve lineo.en.json, kaynak (Urun.dc.html:64, 102)",
+   "alinti": "Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)"
+  }
+ ]
+}
