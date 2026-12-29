@@ -123,6 +123,28 @@ describe('iceAktarBaglaminiOku', () => {
   })
 })
 
+describe('iceAktarBaglaminiOku: arşivdeki seri', () => {
+  it('durumu arsiv olan seri eşleşme listesine girmez; taslak ve yayında kalır', async () => {
+    const { supabase } = istemci({
+      modeller: [satir('A-1')],
+      tablolar: {
+        katalog_aile: {
+          data: [
+            { id: 's1', ad_tr: 'Kanal Fanı', kod: 'kf', durum: 'yayinda' },
+            { id: 's2', ad_tr: 'Kanal Fanı', kod: 'kf', durum: 'arsiv' },
+            { id: 's3', ad_tr: 'Taslak Seri', kod: null, durum: 'taslak' },
+          ],
+          error: null,
+        },
+      },
+    })
+    const o = await iceAktarBaglaminiOku(supabase, KIRACI)
+    expect(o.durum).toBe('tamam')
+    if (o.durum !== 'tamam') return
+    expect(o.baglam.seriler).toEqual([{ id: 's1', ad: 'Kanal Fanı', kod: 'kf' }, { id: 's3', ad: 'Taslak Seri' }])
+  })
+})
+
 describe('teknikTipi', () => {
   it('tip prototip sözlüğünden gelir: say, say1, guc, cap sayı; metin, faz metin', () => {
     for (const b of ['say', 'say1', 'guc', 'cap']) expect(teknikTipi(b)).toBe('sayi')

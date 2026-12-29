@@ -129,6 +129,20 @@ describe('sol ray: "Benim" Açık teklif\'in hemen altında, sorumlu verisiyle �
   })
 })
 
+describe('sol ray: "Onay bekliyor" kapalı, sayısı veri yokken "–"', () => {
+  it('gerçek veri: sayı "–" (boş bırakılmaz), kapalı ve "Henüz açık değil" ipucu', () => {
+    goster(gercekKayitlar())
+    const onay = ogeler(T['tk.tt-gorunumler'] ?? '').find((o) => o.ad === T['tk.hz-onay'])
+    expect(onay).toEqual({ ad: T['tk.hz-onay'], n: '–', kapali: true, ipucu: T['pu.henuz-acik-degil'] })
+  })
+
+  it('ölçüm örneği: prototipin "0" değeri yazılır', () => {
+    goster(ornek(), { benim: OLCUM_BENIM_SAYISI })
+    const onay = ogeler(T['tk.tt-gorunumler'] ?? '').find((o) => o.ad === T['tk.hz-onay'])
+    expect(onay?.n).toBe('0')
+  })
+})
+
 describe('sol ray: Sorumlu bloğu veri yokken de şablondaki yerinde çizilir', () => {
   it('sorumlusuz gerçek veri: blok Tarih\'ten önce, "Tümü" + "–" kapalı öğe; değer uydurulmaz', () => {
     goster(gercekKayitlar())

@@ -2279,6 +2279,7 @@ export type Database = {
           teklif_modu: boolean
           teknik: NonNullable<Json>
           tenant_id: string
+          teslim_gun: number | null
           updated_at: string
         }
         ComputedFields: never
@@ -2307,6 +2308,7 @@ export type Database = {
           teklif_modu?: boolean
           teknik?: NonNullable<Json>
           tenant_id: string
+          teslim_gun?: number | null
           updated_at?: string
         }
         Update: {
@@ -2334,6 +2336,7 @@ export type Database = {
           teklif_modu?: boolean
           teknik?: NonNullable<Json>
           tenant_id?: string
+          teslim_gun?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -8607,6 +8610,18 @@ export type Database = {
       katalog_satir_dogrula: {
         Args: { p_eski?: Json; p_satir: Json; p_tablo: string }
         Returns: string[]
+      }
+      katalog_seri_ekle: {
+        Args: {
+          p_ad_en?: string
+          p_ad_tr: string
+          p_kategori_id: string
+          p_marka_id: string
+          p_seri_kodu?: string
+          p_tenant_id: string
+          p_ust_aile_id?: string
+        }
+        Returns: Json
       }
       katalog_tablo_kurali:
         | { Args: { p_tablo: string }; Returns: Json }

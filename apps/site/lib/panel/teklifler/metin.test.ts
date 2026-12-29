@@ -10,6 +10,16 @@ describe('teklif metni', () => {
     }
   })
 
+  it('Pano kartının "N gündür" anahtarları istemci listesinde ve iki dilde dolu gelir (liste dışı anahtar boş metin çizerdi)', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const m = teklifMetniDilden(dil)
+      for (const a of ['tk.pano-bekle', 'tk.pano-bekle-ipucu'] as const) {
+        expect(SOZLUK_ANAHTARLARI, a).toContain(a)
+        expect(m[a], `${dil} ${a}`).toBeTruthy()
+      }
+    }
+  })
+
   it('yerel anahtarlar TR ve EN kümesinde aynıdır ve hepsi dolu', () => {
     expect(Object.keys(YEREL_METINLER.en).sort()).toEqual(Object.keys(YEREL_METINLER.tr).sort())
     for (const dil of ['tr', 'en'] as const) for (const [a, d] of Object.entries(YEREL_METINLER[dil])) expect(d, `${dil} ${a}`).not.toBe('')

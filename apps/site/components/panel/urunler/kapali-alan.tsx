@@ -16,7 +16,7 @@ import type { OlcumAlanDegeri } from './olcum-ek'
 
 const GIZLI: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: 0, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }
 
-export function KapaliAlan({ ad, metin, deger = '', birim, ek, yardim, aciklama, sayisal, yerTutucu, secici }: { ad: string; metin: UrunKartiMetni; deger?: string; birim?: string; ek?: OlcumAlanDegeri; yardim?: string; aciklama?: string; sayisal?: boolean; yerTutucu?: string; secici?: boolean }) {
+export function KapaliAlan({ ad, metin, deger = '', birim, ek, etiketEk, yardim, aciklama, sayisal, yerTutucu, secici }: { ad: string; metin: UrunKartiMetni; deger?: string; birim?: string; ek?: OlcumAlanDegeri; etiketEk?: string; yardim?: string; aciklama?: string; sayisal?: boolean; yerTutucu?: string; secici?: boolean }) {
   const HAD = metin['pu.henuz-acik-degil'] ?? ''
   const [basildi, setBasildi] = useState(false)
   const gorunen = ek?.deger ?? deger
@@ -26,7 +26,7 @@ export function KapaliAlan({ ad, metin, deger = '', birim, ek, yardim, aciklama,
         /* Şablonda bu alan SelectField'dir (Ürün tipi, Faturalama, Birim): pasif seçici, ok simgesi dahil (#4044). Değer varsa tek seçenek olarak gösterilir. */
         <SelectField baslik={ad} etiket={ad} yardim={yardim} secenekler={gorunen === '' ? [] : [{ deger: gorunen, ad: gorunen }]} secili={gorunen === '' ? null : gorunen} yerTutucu={gorunen === '' ? HAD : undefined} disabled />
       ) : (
-        <TextField etiket={ad} yardim={yardim} aciklama={aciklama} sayisal={sayisal} deger={gorunen} yerTutucu={ek?.yerTutucu ?? yerTutucu} disabled birim={birim} />
+        <TextField etiket={ad} ek={etiketEk} yardim={yardim} aciklama={aciklama} sayisal={sayisal} deger={gorunen} yerTutucu={ek?.yerTutucu ?? yerTutucu} disabled birim={birim} />
       )}
       {/* Kapalı girdi fare olayı almaz: üstüne görünmez bir örtü konur; basınca not açılır. */}
       <span aria-hidden="true" data-henuz-bas="" onClick={() => setBasildi(true)} style={{ position: 'absolute', inset: 0, cursor: 'not-allowed' }} />

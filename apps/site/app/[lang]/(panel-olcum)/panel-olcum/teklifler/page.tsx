@@ -14,6 +14,9 @@ import { TekliflerGovdesi } from '../../../(panel)/panel/teklifler/govde'
  */
 export const dynamic = 'force-dynamic'
 
+/** `?olcum=yok` (yalnız bu yol): `olcum` ayarı verilmez, gövde gerçek /panel rotası gibi çizilir (Onay bekliyor ve Benim "–"). Varsayılan değişmez. */
+const ilkDeger = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v)
+
 export default async function PanelOlcumTekliflerSayfasi({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   if (process.env.NODE_ENV === 'production') notFound()
   const { panelOlcumKapisi } = await import('@/lib/panel-olcum/ortam')
@@ -22,5 +25,5 @@ export default async function PanelOlcumTekliflerSayfasi({ params, searchParams 
   const adresSorgusu = await searchParams
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(olcumSorgusu(adresSorgusu).bos, true, olcumSorgusu(adresSorgusu).zor, olcumAdedi(adresSorgusu?.n) ?? undefined)), lang, sorgu: teklifSorgusu(adresSorgusu), simdi: OLCUM_SIMDI, taban: PANEL_OLCUM_KOKU, olcum: { benim: OLCUM_BENIM_SAYISI } })
+  return TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(olcumSorgusu(adresSorgusu).bos, true, olcumSorgusu(adresSorgusu).zor, olcumAdedi(adresSorgusu?.n) ?? undefined)), lang, sorgu: teklifSorgusu(adresSorgusu), simdi: OLCUM_SIMDI, taban: PANEL_OLCUM_KOKU, ...(ilkDeger(adresSorgusu?.olcum) === 'yok' ? {} : { olcum: { benim: OLCUM_BENIM_SAYISI } }) })
 }

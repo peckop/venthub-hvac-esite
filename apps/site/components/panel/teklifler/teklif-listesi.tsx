@@ -361,7 +361,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         // Kapalı görünümün (Onay bekliyor) yan sayısı gerçek veride boştur; yalnız ölçüm örneğinde prototipin "0"ı yazılır (sayaç kartıyla aynı kural).
         // "Benim" (STS-154, prototip 128: Açık teklif'ten hemen sonra) gerçek sorumlu verisiyle çalışır: sayı = sorumlusu oturumdaki kullanıcı olan teklifler; ölçüm yolunda prototipin sayısı yazılır.
         HIZLI_KAPALI.includes(id)
-          ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil, ...(olcum === undefined ? {} : { n: 0 }) }
+          ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil, n: olcum === undefined ? '–' : 0 }
           : id === 'benim' && sorumluOkunamadi && olcum === undefined
             ? { id, ad: hizliAd(id), n: '–', disabled: true }
             : { id, ad: hizliAd(id), n: id === 'benim' && olcum !== undefined ? olcum.benim : sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) },

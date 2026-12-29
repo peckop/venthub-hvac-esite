@@ -207,6 +207,9 @@ describe('düzen (şablon PanelUrun.dc.html): içerik sütunu, sağ sütun, üst
     expect(screen.queryByText('Sitede gör')).toBeNull()
     expect(screen.queryByText('Stok hareketi ekle')).toBeNull()
     expect(screen.getByRole('tabpanel', { name: 'Paylaş' })).toBeTruthy()
+    // Tasarım ölçümü (29 Ara, URN-425 tur 2): komut kabı sekme şeridinin 4 px altında başlar (üst boşluk dışarıda), 36 px yüksekliktedir; Kaydet (32) kabın içinde ortalanır (+2).
+    const kap = screen.getByRole('tabpanel', { name: 'Paylaş' })
+    expect([kap.style.margin, kap.style.padding, kap.style.minHeight, kap.style.alignItems]).toEqual(['var(--bosluk-4) 0 0', '', 'var(--kontrol-36)', 'center'])
     grupSec('Düzenle')
     expect(sekmeler.map((s) => s.getAttribute('aria-selected'))).toEqual(['true', 'false'])
     expect(sirada('Sitede gör', 'Stok hareketi ekle')).toBe(true)
@@ -230,12 +233,12 @@ describe('düzen (şablon PanelUrun.dc.html): içerik sütunu, sağ sütun, üst
     expect(serit.getAttribute('data-kart-grup')).toBe('duzenle')
   })
 
-  it('açıklama satırı yeni üründe 68ch ile sınırlıdır (şablon PanelShell alt yazısı), kayıtlıda önceki 436 px kalır; durum yazısı şeridin sağ ucundadır (müdür ölçümü, yeni ürün)', () => {
+  it('açıklama satırı yeni üründe 68ch ile sınırlıdır (şablon PanelShell alt yazısı), kayıtlıda sınır yoktur (prototip tek satır); durum yazısı şeridin sağ ucundadır (müdür ölçümü, yeni ürün)', () => {
     ciz(null)
     expect((document.querySelector('[data-kart-alt]') as HTMLElement).style.maxWidth).toBe('68ch')
     cleanup()
     ciz(kart(), { konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: 'Lineo', href: '/tr/panel/urunler?seri=1' }, { ad: 'Fan 1' }] })
-    expect((document.querySelector('[data-kart-alt]') as HTMLElement).style.maxWidth).toBe('calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))')
+    expect((document.querySelector('[data-kart-alt]') as HTMLElement).style.maxWidth).toBe('none')
     cleanup()
     ciz(null)
     expect((document.querySelector('[data-kart-durum]') as HTMLElement).style.marginLeft).toBe('auto')
@@ -1230,6 +1233,10 @@ describe('URN-404 1/5 ortak kabuk (TASARIM listesi 0.2, 9.1): ölçülen değerl
     expect(stok?.textContent).toContain('Stok')
     expect(oteki?.querySelectorAll('[data-ozet-kutu]')).toHaveLength(4)
     expect(oteki?.style.gap).toBe('var(--bosluk-8)')
+    // Şablon 375 (Tasarım tur 3): Stok etiketi satır yüksekliği 1,4 (14 × 1,4 = 19,6); "KDV hariç · dahil" alt satırı 13 px (--size-caption)
+    expect((stok?.querySelector('[data-ozet-kutu] > span') as HTMLElement).style.lineHeight).toBe('1.4')
+    const altSatir = Array.from(oteki?.querySelectorAll('[data-ozet-kutu] > span') ?? []).find((s) => (s.textContent ?? '').startsWith('KDV hariç')) as HTMLElement | undefined
+    expect(altSatir?.style.fontSize).toBe('var(--size-caption)')
     cleanup()
     genislik(1024)
     render(<OzetBandi kart={kart()} metin={metin} dil="tr" />)

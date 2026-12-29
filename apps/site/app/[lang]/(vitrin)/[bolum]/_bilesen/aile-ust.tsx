@@ -92,9 +92,9 @@ export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, saya
         </p>
       )}
       {doluSayaclar.length === 0 ? null : (
-        <div data-seri-sayilar="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-kutu), 1fr))' /* URN-422 (19-20): sayaç değeri sütuna sığar; en az 160 */, gap: 'var(--bosluk-14)' }}>
+        <div data-seri-sayilar="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-14)' /* URN-426 (2): prototip taban kolon-mini (4 sayı tek satır); URN-422 (19-20) "değer sütuna sığar" korunur: kutu minWidth:0 değil, nowrap değer genişliğine kadar genişler */ }}>
           {doluSayaclar.map((d) => (
-            <div key={d.e} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', borderTop: 'var(--cizgi-kalin) solid hsl(var(--primary-navy))', paddingTop: 'var(--bosluk-8)', minWidth: 0 }}>
+            <div key={d.e} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', borderTop: 'var(--cizgi-kalin) solid hsl(var(--primary-navy))', paddingTop: 'var(--bosluk-8)', flex: '1 1 var(--kolon-mini)' }}>
               <b style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 'var(--size-h2)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{d.v}</b>
               <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{d.e}</span>
             </div>

@@ -1,5 +1,6 @@
 import { satirSayisiKabulEdilir } from './dosya-kapisi'
 import { formulKoru } from '@/lib/panel/liste/disa-aktar'
+import { parcaliKorumayiGeriAl } from './formul-koruma'
 import type { DosyaRedSebebi, HamSatir, IceAktarGirisi, TeknikAlanlar, Uyari } from './tipler'
 
 /**
@@ -34,9 +35,10 @@ export function baslikNormalle(ham: string): string {
 
 /** Hata dosyasındaki `'=x` korumasını geri alır (formülKoru'nun tersi); elle yazılmış `'abc` olduğu gibi kalır. */
 const korumayiGeriAl = (hucre: string): string => {
-  if (!hucre.startsWith("'")) return hucre
-  const gerisi = hucre.slice(1)
-  return formulKoru(gerisi) !== gerisi ? gerisi : hucre
+  const icten = parcaliKorumayiGeriAl(hucre)
+  if (!icten.startsWith("'")) return icten
+  const gerisi = icten.slice(1)
+  return formulKoru(gerisi) !== gerisi ? gerisi : icten
 }
 
 export type SatirAyristirmaSonucu =
