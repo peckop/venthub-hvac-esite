@@ -143,6 +143,11 @@ export function Kisiler({ metin }: EkranProps) {
   const [kapali, setKapali] = useState(false)
   const secili = ROLLER.find((r) => r.deger === rol) ?? ROLLER[2]
   return (
+    <>
+      {/* Prototip Hesap.dc kisSekme: kişi listesi kartı (dolgu 8/16) her durumda çizilir; satır kaynağı (cari kullanıcıları) yeni sitede yok, liste boş: kart boş kalır (prototipte de sc-for boşken aynı kart). */}
+      <Card dolgu="var(--bosluk-8) var(--bosluk-16)" data-hesap-kisi-liste="">
+        <div style={{ display: 'flex', flexDirection: 'column' }} />
+      </Card>
     <section style={BOLUM_12} aria-label={m('hb.kisi-ekle')}>
       <SectionHeading seviye={2} baslik={m('hb.kisi-ekle')} />
       {/* Prototip Hesap.dc kisSekme: kart (20) içinde aralık 12; iki alan \`--izgara-form-site\` ızgarasında, rol seçici (etiket = erişilebilir ad), rol açıklaması caption, düğme. */}
@@ -169,5 +174,6 @@ export function Kisiler({ metin }: EkranProps) {
         </div>
       </Card>
     </section>
+    </>
   )
 }

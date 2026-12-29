@@ -88,6 +88,14 @@ describe('Belgelerim (HB-19..22)', () => {
 })
 
 describe('Kisiler (HB-24..26)', () => {
+  it('prototip: kişi listesi kartı kaynak yokken de çizilir (boş), Kişi ekle bölümünden önce', () => {
+    const { container } = render(<Kisiler metin={metin} />)
+    const liste = container.querySelector('[data-hesap-kisi-liste]') as HTMLElement
+    expect(liste).not.toBeNull()
+    expect(liste.textContent).toBe('')
+    expect(liste.compareDocumentPosition(screen.getByRole('region', { name: T('hb.kisi-ekle') })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('ad soyad, e-posta, dört rol ve seçili rolün açıklaması (varsayılan Satınalmacı)', () => {
     render(<Kisiler metin={metin} />)
     expect(screen.getByRole('textbox', { name: new RegExp(T('hs.ad')) })).toBeTruthy()
