@@ -8594,6 +8594,10 @@ export type Database = {
         }
         Returns: Json
       }
+      katalog_seri_marka_zorunlu: {
+        Args: { p_tenant_id: string }
+        Returns: boolean
+      }
       katalog_tablo_kurali:
         | { Args: { p_tablo: string }; Returns: Json }
         | { Args: { p_eski: Json; p_tablo: string }; Returns: Json }
