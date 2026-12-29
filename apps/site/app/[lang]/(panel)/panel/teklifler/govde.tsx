@@ -30,6 +30,8 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = fa
     <ListeSayfasi
       // Depo kapsamı panel düzeninden gelir (ALT-478); burada verilmez. Aralık: başlık → içerik 8 (prototip Teklifler, TSR-307 K1). Telefonda başlıkta eylem yok (prototip 375).
       icerikAraligi="siki"
+      // Prototip 375: başlık kabı y 118,8 / h 40, içeriğe 24 (varsayılan y 114,8 / h 44; pay ve sayaç +4 kayıyordu).
+      telefonBaslikAraligi="dar"
       baslikEylemTelefon={false}
       // Ana sayfa kırıntısı (masaüstü) ve telefon geri oku: ortak kalıp `kirinti` yuvası (Ürünler, Talepler, Kullanıcılar ile aynı bağlama).
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}

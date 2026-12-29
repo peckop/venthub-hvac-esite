@@ -529,7 +529,8 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
       ) : null}
 
       {taban.length > 0 ? (
-        <div data-liste-sayac="" role="group" aria-label={M('tkl.sayac-grup')} style={{ display: 'grid', gridTemplateColumns: dar ? 'repeat(auto-fit, minmax(100%, 1fr))' /* telefonda tek sütun (prototip 375) */ : 'repeat(auto-fit, minmax(min(100%, var(--kolon-mini)), 1fr))', gap: 'var(--bosluk-12)' }}>
+        // Telefonda sayaç kartları ile hap şeridi arası 20 (prototip 375; kök 8 + 12). Masaüstü 8 kalır.
+        <div data-liste-sayac="" role="group" aria-label={M('tkl.sayac-grup')} style={{ marginBottom: dar ? 'var(--bosluk-12)' : undefined, display: 'grid', gridTemplateColumns: dar ? 'repeat(auto-fit, minmax(100%, 1fr))' /* telefonda tek sütun (prototip 375) */ : 'repeat(auto-fit, minmax(min(100%, var(--kolon-mini)), 1fr))', gap: 'var(--bosluk-12)' }}>
           {SAYACLAR.map((id) => {
             const kapali = HIZLI_KAPALI.includes(id)
             // Ölçüm yolu: kapalı sayaç prototipteki gibi "0 / Bekleyen yok" gösterir (basılamaz kalır); gerçek veride "—" ve "Henüz açık değil".
