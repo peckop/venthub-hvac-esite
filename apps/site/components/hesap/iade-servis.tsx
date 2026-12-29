@@ -57,7 +57,7 @@ export interface IadeServisProps {
 }
 
 type AcikPanel = 'iade' | 'servis' | null
-export type Suzgec ='hepsi' | 'servis' | 'iade' | 'garanti'
+export type Suzgec = 'hepsi' | 'servis' | 'iade' | 'garanti'
 
 const SUZGECLER: readonly { kod: Suzgec; anahtar: HesapAnahtari }[] = [
   { kod: 'hepsi', anahtar: 'isv.s-hepsi' },

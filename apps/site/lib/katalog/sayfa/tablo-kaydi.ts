@@ -33,7 +33,7 @@ export function tabloKaydi(dil: Dil, bolum: string, slug: string): TabloKaydi | 
  * dahil) ilk parçası ve klasörü tabloda olmayan `panel` (ERP kabuğu). Bilinmeyen ilk parça (`/tr/rastgele`) sayfa çizilmeden 404'tür; aksi halde her
  * rastgele ad ISR önbelleğine kalıcı 404 kaydı bırakırdı (ALT-375). Tek kaynak tablodur; yeni kök klasör eklenirse `kok-parcasi.test.ts` kırmızı verir.
  */
-const KLASORU_TABLODA_OLMAYAN_KOKLER: ReadonlySet<string> = new Set(['panel', ...(process.env.NODE_ENV === 'production' ? [] : ['panel-olcum'])])
+const KLASORU_TABLODA_OLMAYAN_KOKLER: ReadonlySet<string> = new Set(['panel', ...(process.env.NODE_ENV === 'production' ? [] : ['panel-olcum', 'hesap-olcum'])])
 
 const BILINEN_KOKLER: ReadonlyMap<Dil, ReadonlySet<string>> = new Map(
   DILLER.map((dil) => [
@@ -59,7 +59,7 @@ export function kokParcasiBilinirMi(dil: Dil, ad: string): boolean {
  * yeni yazı 404 olmamalı, `lib/yazi/adres.ts`; kalan kayıt riski ALT-467 kartında). Bunların altındaki adrese proxy karar vermez. Başka her kökte (yasal, auth, sepet,
  * odeme, hesap, arama...) alt ad YALNIZ tablodaki kayıtlardan gelir; `alt-ad-kok-eslik.test.ts` klasörlerle tabloyu birebir ölçer.
  */
-export const ALT_ADI_ACIK_KOKLER: ReadonlySet<string> = new Set(['teklif', 'panel', 'panel-olcum', 'bilgi-merkezi'])
+export const ALT_ADI_ACIK_KOKLER: ReadonlySet<string> = new Set(['teklif', 'panel', 'panel-olcum', 'hesap-olcum', 'bilgi-merkezi'])
 
 const ALT_ADLAR: ReadonlyMap<Dil, ReadonlyMap<string, ReadonlySet<string>>> = new Map(
   DILLER.map((dil) => {
