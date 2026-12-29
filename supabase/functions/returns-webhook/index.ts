@@ -363,7 +363,8 @@ async function isle(req: Request, sahiplik: Sahiplik): Promise<Response> {
         const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
         if (SUPABASE_URL && SERVICE_KEY) {
           // 1) Return details (reason, description, order_id fallback)
-          let rOrderId = p.order_id || ''
+          // Sipariş kimliği YALNIZ iade satırından (gövdedeki değer bildirimde satırınkini ezemez; güvenlik okuması).
+          let rOrderId = String(cur.order_id ?? '')
           let reason = ''
           let description = ''
           try {
