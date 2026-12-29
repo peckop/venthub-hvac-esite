@@ -13,6 +13,7 @@ import type {
 } from '@/lib/services/katalog/tipler'
 import { galerileriOku } from './galeri-oku'
 import { modelListeAdlari } from './marka-on-eki'
+import { modelListeKodu } from './model-kodu'
 import { aileMetni, katalogDosyasiAdi, seriKaydiKatalogModu, type AileIcerik } from './aile-icerik'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
@@ -438,8 +439,7 @@ function modelSatiri(
   }
   if (baglanti?.href !== undefined) satir.href = baglanti.href
   // Kod satırı (SR-39…50): model kodu; kayıtta yoksa SKU (prototipte satır altı "VRT-17160 · AC"; model sayfası da SKU'yu kod yazar).
-  const kod = model.model_kodu?.trim() ?? ''
-  satir.kod = kod !== '' ? kod : model.sku
+  satir.kod = modelListeKodu(model)
   if (motor !== null) satir.motor = motor
   if (foto.seriGorseli) satir.seriGorseli = true
   return { id: model.id, satir, teknik: model.teknik, olcu: { debi: satir.debi, basinc: teknikSayi(model.teknik, TEKNIK.basinc), ses: teknikSayi(model.teknik, TEKNIK.ses), cap } }
