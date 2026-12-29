@@ -148,7 +148,8 @@ describe('hızlı görünümler (prototip kümeleri, canlı durumlarla)', () => 
     expect(hizliCoz('dolacak')).toBe('dolacak')
     expect(hizliCoz(['cevapsiz', 'acik'])).toBe('cevapsiz')
     expect(hizliCoz('*')).toBe('')
-    expect(hizliCoz('benim')).toBe('')
+    expect(hizliCoz('benim')).toBe('benim')
+    expect(hizliCoz('benimm')).toBe('')
     expect(hizliCoz(undefined)).toBe('')
   })
 })
@@ -186,6 +187,19 @@ describe('para toplamı', () => {
     expect(paraToplami([T('kabul', { genel: 120 }), T('kabul', { genel: null })])).toBeNull()
     expect(paraToplami([])).toBeNull()
     expect(paraToplami([T('kabul', { para: null })])).toBeNull()
+  })
+})
+
+describe('benim hızlı görünümü (STS-154)', () => {
+  it('yalnız sorumlusu oturumdaki kullanıcı (ben) olan teklif uyar; başkasının ve sorumlusuz kayıt uymaz; durumdan bağımsızdır', () => {
+    const benim = T('kabul', { sorumlu: { ad: 'Ben', ben: true } })
+    const baskasi = T('kabul', { sorumlu: { ad: 'Başka', ben: false } })
+    const sahipsiz = T('kabul')
+    expect(hizliUyar('benim', benim, BUGUN)).toBe(true)
+    expect(hizliUyar('benim', T('taslak', { sorumlu: { ad: 'Ben', ben: true } }), BUGUN)).toBe(true)
+    expect(hizliUyar('benim', baskasi, BUGUN)).toBe(false)
+    expect(hizliUyar('benim', sahipsiz, BUGUN)).toBe(false)
+    expect(hizliSayilari([benim, baskasi, sahipsiz], BUGUN).benim).toBe(1)
   })
 })
 
