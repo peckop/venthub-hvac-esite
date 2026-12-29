@@ -57,6 +57,9 @@
 set lock_timeout = '5s';
 set statement_timeout = '60s';
 
+-- Tek işlem (squawk prefer-robust-stmts): yarım kalırsa hiçbir şey uygulanmaz, yeniden koşulabilir.
+begin;
+
 create or replace function public.katalog_seri_ekle(
   p_tenant_id uuid,
   p_marka_id uuid,
@@ -420,3 +423,5 @@ $fn$;
 -- ACL aynen (CREATE OR REPLACE yetkileri korur; bildirim bilinçli tekrar). anon ve PUBLIC YOK.
 revoke all on function public.katalog_panel_model_liste(uuid, text, text, text, uuid, boolean, boolean, text, text, integer, integer, uuid, uuid, uuid, text) from public, anon;
 grant execute on function public.katalog_panel_model_liste(uuid, text, text, text, uuid, boolean, boolean, text, text, integer, integer, uuid, uuid, uuid, text) to authenticated, service_role;
+
+commit;
