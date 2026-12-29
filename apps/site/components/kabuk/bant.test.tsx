@@ -489,7 +489,7 @@ describe('çerez bilgi şeridi (ALT-488)', () => {
     expect(kapatDugmesi().style.minHeight).toBe('var(--hedef-min)')
   })
 
-  it('masaüstünde sol 24 / alt 24 px; telefonda iki yandan 8 px ve alt gezinmenin (--alt-yigin) üstünde 8 px', () => {
+  it('masaüstünde sol 24 / alt 24 px; telefonda iki yandan 8 px ve alt gezinmenin (--alt-yigin, içinde 10 px nefes) üstünde', () => {
     ekran(false)
     const masaustu = render(bandi())
     expect((bant() as HTMLElement).style.left).toBe('var(--bosluk-24)')
@@ -500,7 +500,7 @@ describe('çerez bilgi şeridi (ALT-488)', () => {
     const kart = bant() as HTMLElement
     expect(kart.style.left).toBe('var(--bosluk-8)')
     expect(kart.style.right).toBe('var(--bosluk-8)')
-    expect(kart.style.bottom).toBe('calc(var(--alt-yigin, 86px) + var(--bosluk-8))')
+    expect(kart.style.bottom).toBe('var(--alt-yigin, 86px)')
   })
 
   it('sunucu çıktısında şerit VARDIR (ALT-375: statik HTML\'de gelir, LCP hidrasyonu beklemez); betik ve stil şeridin önündedir; kabul/reddet düğmesi yoktur', () => {

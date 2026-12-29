@@ -72,10 +72,10 @@ const SERIT_GOVDESI: CSSProperties = {
 }
 const SERIT_MASAUSTU: CSSProperties = { ...SERIT_GOVDESI, left: 'var(--bosluk-24)', bottom: 'var(--bosluk-24)' }
 /**
- * Telefon: iki yandan 8 px; alt sekme çubuğunun (ve varsa kıyas tepsisinin) üstünde, kabuğun `--alt-yigin` ölçüsü + 8 px. Değişken kabuk
+ * Telefon: iki yandan 8 px; alt sekme çubuğunun (ve varsa kıyas tepsisinin) üstünde, kabuğun `--alt-yigin` ölçüsü (içinde zaten 10 px nefes var; prototip çubuğun üst kenarı + 8 px koyar, 2 px fark sayılmaz). Değişken kabuk
  * bağlanınca yazılır; ondan önce (sunucu HTML'i) alt sekme çubuğu yüksekliği varsayılır, yani şerit yerinden oynamaz (CLS 0).
  */
-const SERIT_TELEFON: CSSProperties = { ...SERIT_GOVDESI, left: 'var(--bosluk-8)', right: 'var(--bosluk-8)', bottom: `calc(var(--alt-yigin, ${ALT_SEKME_YUKSEKLIGI}px) + var(--bosluk-8))` }
+const SERIT_TELEFON: CSSProperties = { ...SERIT_GOVDESI, left: 'var(--bosluk-8)', right: 'var(--bosluk-8)', bottom: `var(--alt-yigin, ${ALT_SEKME_YUKSEKLIGI}px)` }
 
 /** Şerit açıkken sayfa sonunda içerik örtülmesin: gövde alt dolgusuna şerit yüksekliği + 16 px eklenir, kapanınca geri alınır. */
 const GOVDE_PAYI = 16
