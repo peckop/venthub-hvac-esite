@@ -324,8 +324,9 @@ describe('Talep bilgileri: Neden alanı ham kod göstermez', () => {
   it('bilinen kod sözlük etiketine, serbest Türkçe metin olduğu gibi, makine koduna benzeyen bilinmeyen sözcük genel "Diğer"e çevrilir', () => {
     expect(nedenYaz('hasarli')).toBe(T('isv.n-hasarli'))
     expect(nedenYaz('Yanlış ürün/eksik parça')).toBe('Yanlış ürün/eksik parça')
-    expect(nedenYaz('damaged')).toBe(T('isv.n-diger'))
-    expect(nedenYaz('wrong_item')).toBe(T('isv.n-diger'))
+    for (const kod of ['damaged', 'wrong_item', 'defective', 'other', 'not_as_described']) expect(nedenYaz(kod)).toBe(T('isv.n-diger'))
+    for (const metinSerbest of ['bozuk', 'yanlis']) expect(nedenYaz(metinSerbest)).toBe(metinSerbest)
+    expect(nedenYaz('yanlis-urun')).toBe(T('isv.n-yanlis'))
   })
   it('örnek veri (dolu) yalnız gerçek neden kodlarını taşır', () => {
     expect(ornekGirdi('dolu').iadeler.map((i) => i.reason).sort()).toEqual(['diger', 'hasarli', 'yanlis-urun'])

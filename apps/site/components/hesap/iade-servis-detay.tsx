@@ -35,16 +35,18 @@ function Cizelge({ m, adim }: { m: M; adim: IadeAdimi | null }) {
   )
 }
 
-/** Yalnız küçük harf, rakam, "_" ve "-" içeren tek sözcük: makine kodu görünümü. */
-const MAKINE_KODU = /^[a-z0-9_-]+$/
+/** Makine kodu görünümü: en az bir "_" ya da "-" ayracı taşıyan küçük harf/rakam dizisi (wrong_item) ya da bilinen İngilizce tek sözcük kodu. Tek sözcüklü Türkçe metin ("bozuk") makine kodu sayılmaz. */
+const MAKINE_KODU = /^[a-z0-9]+([_-][a-z0-9]+)+$/
+const INGILIZCE_KODLAR: ReadonlySet<string> = new Set(['damaged', 'defective', 'faulty', 'broken', 'missing', 'other', 'wrong', 'unwanted'])
+const makineKodu = (s: string): boolean => MAKINE_KODU.test(s) || INGILIZCE_KODLAR.has(s)
 
 export function IadeDetay({ m, dil, satir }: { m: M; dil: Dil; satir: IadeSatiri }) {
   const [yanit, setYanit] = useState('')
   const [kapali, setKapali] = useState(false)
   const durum = satir.durumAnahtari === null ? '' : m(satir.durumAnahtari as HesapAnahtari)
-  // Bilinen kod → sözlük etiketi; serbest metin (eski akış) olduğu gibi; İngilizce makine koduna benzeyen bilinmeyen tek sözcük ("damaged") ham görünmez → genel "Diğer".
+  // Bilinen kod → sözlük etiketi; serbest metin (eski akış) olduğu gibi; ayraçlı makine kodu (wrong_item) ya da bilinen İngilizce kod (damaged, other) ham görünmez → genel "Diğer"; tek sözcüklü Türkçe metin ("bozuk") aynen.
   const nedenMetni =
-    satir.nedenAnahtari !== null ? m(satir.nedenAnahtari) : MAKINE_KODU.test(satir.nedenMetni) ? m('isv.n-diger') : satir.nedenMetni
+    satir.nedenAnahtari !== null ? m(satir.nedenAnahtari) : makineKodu(satir.nedenMetni) ? m('isv.n-diger') : satir.nedenMetni
   const bilgi: [HesapAnahtari, string][] = [
     ['isv.b-siparis', satir.siparisNo ?? ''],
     ['isv.b-urun', satir.urun ?? ''],
