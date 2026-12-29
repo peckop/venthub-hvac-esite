@@ -35,6 +35,7 @@ describe('satır 5 ve 12: içerik sütunu ve üst hiza', () => {
     expect(kap).not.toMatch(/padding:/)
     expect(kap).not.toMatch(/paddingTop/)
     expect(css).toMatch(/padding-top: var\(--bosluk-16\);/)
+    expect(css).toMatch(/padding-top: calc\(var\(--bosluk-8\) \+ var\(--kapak-ust\)\);/)
     expect(css).toMatch(/\[data-hesap-konum\] \{\n\s*display: none;/)
     expect((sayfa.match(/<main id="icerik" data-hesap-kap="" style=\{KAP_STILI\}>/g) ?? []).length).toBe(2)
     expect(css).toMatch(/\[data-hesap-kap\] \{\n\s*padding-inline: max\(var\(--space-page\), calc\(\(100% - var\(--icerik-max\)\) \/ 2\)\);/)
@@ -104,6 +105,19 @@ describe('satır 6, 8, 9: İade ve servis kalıbı', () => {
     expect(css).toMatch(/\[data-isv-kutu\] \{[^}]*border-radius: 6px;/)
     expect(css).toMatch(/\[data-isv-kutu-ust\] \{[^}]*height: 25px;/)
   })
+  it('375: menü prototipteki gibi en çok 320 px; telefonda genişlik kuralı yok (karar 2 kalktı)', () => {
+    expect(css).not.toMatch(/\[data-hesap-menu\] \{[^}]*max-width: none/)
+    expect(css).not.toMatch(/onaylı karar 2/)
+  })
+
+  it('fatura türü ve kişi rolü seçicileri kip görünüşünde form yanıtıdır (Segmented yanit): tur=secim yok, radiogroup/radio, ✓ işareti yok', () => {
+    for (const dosya of ['fatura-profili-formu.tsx', 'bayi-ekranlari.tsx']) {
+      const kaynak = readFileSync(path.join(__dirname, dosya), 'utf8')
+      expect(kaynak, dosya).toMatch(/<Segmented\s+yanit\s/)
+      expect(kaynak, dosya).not.toMatch(/tur="secim"/)
+    }
+  })
+
   it('768: prototipteki esnek satır (menü 260/en çok 320, içerik 520 temelli ve 999 esneme, aralık 28, sarılır): 688 px kapta 260+28+520=808 sığmaz, içerik tam genişlik', () => {
     expect(css).toMatch(/\[data-hesap-yerlesim\] \{[^}]*flex-wrap: wrap;[^}]*gap: var\(--bosluk-28\);/)
     expect(css).toMatch(/\[data-hesap-menu\] \{[^}]*flex: 1 1 260px;[^}]*max-width: 320px;/)

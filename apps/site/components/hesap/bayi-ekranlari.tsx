@@ -158,8 +158,8 @@ export function Kisiler({ metin }: EkranProps) {
             <TextField etiket={m('hs.eposta')} deger={eposta} onDeger={setEposta} tip="email" otomatik="off" />
           </div>
           <Segmented
-            tur="secim"
-            baslik={m('hb.kisi-rol')}
+            yanit
+            etiket={m('hb.kisi-rol')}
             secenekler={ROLLER.map((r) => ({ id: r.deger, ad: m(r.ad) }))}
             secili={rol}
             onSec={(id) => setRol(ROLLER.find((r) => r.deger === id)?.deger ?? 'satinalma')}

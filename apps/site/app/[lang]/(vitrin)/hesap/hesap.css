@@ -1,7 +1,7 @@
-/* Hesabım yerleşimi (TSR-199, HT-2, HT-3, HT-6). Masaüstünde yan menü + içerik; telefonda üst üste ve menü içerikle AYNI genişlikte
-   (onaylı karar 2: prototipte menü içerikten 24 px dardı, hizasızdı). Sayı kartları masaüstünde üç, telefonda iki sütun. */
+/* Hesabım yerleşimi (TSR-199, HT-2, HT-3, HT-6). Masaüstünde yan menü + içerik; telefonda üst üste; menü prototipteki gibi en çok 320 px
+   (Recep kararı kaydı yok; prototip menüsü 320, OPS kararı 29 Aralık). Sayı kartları masaüstünde üç, telefonda iki sütun. */
 /* Yerleşim: prototip Hesap.dc ile aynı esnek satır (STS-58): menü 260 temelli ve en çok 320, içerik 520 temelli ve baskın (999). Satır 808 px altında alt alta
-   sarılır (768'de tek sütun); aralık 28. Telefonda menü içerikle aynı genişliktedir (onaylı karar 2). */
+   sarılır (768'de tek sütun); aralık 28. Telefonda da menü en çok 320 px (Recep kararı kaydı yok; prototip menüsü 320). */
 /* Dış kap (prototip Hesap.dc dış kabı; SiteShell bu sayfada yan dolgu ve 1440 sınırı vermiyor, 3102 ölçümü): yan dolgu `max(--space-page, (100% - --icerik-max) / 2)`
    (sitenin öbür sayfalarıyla aynı kural: 1366'da 40, 1604'te 82 ve içerik 1440 ortalı), telefonda 16 (375'te içerik 343). */
 [data-hesap-kap] {
@@ -13,7 +13,8 @@
 @media (max-width: 767px) {
   [data-hesap-kap] {
     padding-inline: var(--bosluk-16);
-    padding-top: 0;
+    /* Ölçüm (375): kabuk bu sayfada içerik üst boşluğu vermiyor (ana satır başlığın hemen altında, y110,9); prototipte kap 8 + kabuk kapak-ust 10 = 18 (ana satır y102 = şerit 36 + başlık 48 + 18). */
+    padding-top: calc(var(--bosluk-8) + var(--kapak-ust));
   }
 
   /* Prototipte 375'te konum şeridi yok (geri başlıktadır, SiteShell mobil); yerleşim satırı doğrudan başlar. */
@@ -147,12 +148,6 @@
 [data-hesap-icerik] {
   flex: 999 1 520px;
   min-width: 0;
-}
-
-@media (max-width: 767px) {
-  [data-hesap-menu] {
-    max-width: none;
-  }
 }
 
 /* Sayı kartları: prototip auto-fit (en az 150 px): masaüstünde üç, 375'te iki sütun. */

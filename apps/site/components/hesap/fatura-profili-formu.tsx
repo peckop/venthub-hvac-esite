@@ -140,8 +140,8 @@ export function FaturaProfiliFormu({ metin, baslangic, girisHref, kaydet, onKayd
   return (
     <form ref={formRef} noValidate onSubmit={gonder} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
       <Segmented
-        tur="secim"
-        baslik={m('hf.tur')}
+        yanit
+        etiket={m('hf.tur')}
         secenekler={[
           { id: 'individual', ad: m('hf.bireysel') },
           { id: 'corporate', ad: m('hf.firma') },
