@@ -2279,6 +2279,7 @@ export type Database = {
           teklif_modu: boolean
           teknik: NonNullable<Json>
           tenant_id: string
+          teslim_gun: number | null
           updated_at: string
         }
         ComputedFields: never
@@ -2307,6 +2308,7 @@ export type Database = {
           teklif_modu?: boolean
           teknik?: NonNullable<Json>
           tenant_id: string
+          teslim_gun?: number | null
           updated_at?: string
         }
         Update: {
@@ -2334,6 +2336,7 @@ export type Database = {
           teklif_modu?: boolean
           teknik?: NonNullable<Json>
           tenant_id?: string
+          teslim_gun?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -3146,8 +3149,8 @@ export type Database = {
           siparis_id: string | null
           sir_surumu: number
           son_kullanma: string
-          teslim_yontemi: string
           tenant_id: string
+          teslim_yontemi: string
           updated_at: string
         }
         ComputedFields: never
@@ -3170,8 +3173,8 @@ export type Database = {
           siparis_id?: string | null
           sir_surumu: number
           son_kullanma: string
-          teslim_yontemi: string
           tenant_id: string
+          teslim_yontemi: string
           updated_at?: string
         }
         Update: {
@@ -3193,8 +3196,8 @@ export type Database = {
           siparis_id?: string | null
           sir_surumu?: number
           son_kullanma?: string
-          teslim_yontemi?: string
           tenant_id?: string
+          teslim_yontemi?: string
           updated_at?: string
         }
         Relationships: [
@@ -6091,12 +6094,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          address_line: string | null
-          city: string | null
+          address_line?: string | null
+          city?: string | null
           company_name?: string | null
           country?: string
           created_at?: string
-          district: string | null
+          district?: string | null
           first_name?: string | null
           id?: string
           is_default?: boolean
@@ -8575,6 +8578,18 @@ export type Database = {
         Args: { p_eski?: Json; p_satir: Json; p_tablo: string }
         Returns: string[]
       }
+      katalog_seri_ekle: {
+        Args: {
+          p_ad_en?: string
+          p_ad_tr: string
+          p_kategori_id: string
+          p_marka_id: string
+          p_seri_kodu?: string
+          p_tenant_id: string
+          p_ust_aile_id?: string
+        }
+        Returns: Json
+      }
       katalog_tablo_kurali:
         | { Args: { p_tablo: string }; Returns: Json }
         | { Args: { p_eski: Json; p_tablo: string }; Returns: Json }
@@ -8758,11 +8773,7 @@ export type Database = {
       }
       satis_kipi_oku: { Args: Record<PropertyKey, never>; Returns: Json }
       satis_talep_imha: {
-        Args: {
-          p_azami_parti?: number
-          p_butce_sn?: number
-          p_parti?: number
-        }
+        Args: { p_azami_parti?: number; p_butce_sn?: number; p_parti?: number }
         Returns: Json
       }
       satis_talep_sil_iletisim: {
@@ -8795,6 +8806,10 @@ export type Database = {
         Args: { new_role: string; user_id: string }
         Returns: boolean
       }
+      set_user_role: {
+        Args: { new_role: string; user_id: string }
+        Returns: boolean
+      }
       siparis_hazirlaniyor: {
         Args: {
           p_beklenen_guncelleme: string
@@ -8818,10 +8833,6 @@ export type Database = {
           p_order_id: string
         }
         Returns: Json
-      }
-      set_user_role: {
-        Args: { new_role: string; user_id: string }
-        Returns: boolean
       }
       submit_contact_message: {
         Args: {
