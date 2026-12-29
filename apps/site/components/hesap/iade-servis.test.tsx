@@ -509,12 +509,17 @@ describe('IadeServis · iade formu (IS-16, IS-17, IS-19, IM-4..IM-6)', () => {
     expect(fetchSahte).not.toHaveBeenCalled()
   })
 
-  it('"Fotoğraflar: Gönderim henüz açık değil" yazısı alanın altında HER ZAMAN durur; fotoğrafsız gönderimde başarı iletisi yalnız "alındı" der', async () => {
+  it('"Gönderim henüz açık değil" yazısı etiketle AYNI satırın sağında (caption, nowrap) HER ZAMAN durur, altta ayrı satır yok, girişe aria-describedby ile bağlı; fotoğrafsız gönderimde başarı iletisi yalnız "alındı" der', async () => {
     const eylem = vi.fn<(g: IadeEylemGirdisi) => Promise<IadeEylemSonucu>>(async () => ({ tur: 'tamam', id: kimlik('12'), no: NO('12') }))
     const panel = ac({ iadeEylemi: eylem })
     const girdi = panel.querySelector('input[type="file"]') as HTMLInputElement
-    expect(panel.querySelector('[data-foto-kapali]')?.textContent).toBe(`${T('isv.fotolar')}: ${T('geriarama.kapali')}`)
-    expect(girdi.nextElementSibling).toBe(panel.querySelector('[data-foto-kapali]'))
+    const yazi = panel.querySelector('[data-foto-kapali]') as HTMLElement
+    expect(yazi.textContent).toBe(T('geriarama.kapali'))
+    expect(yazi.parentElement).toBe(within(panel).getByText(T('isv.f-foto').replace('{n}', '6')).parentElement)
+    expect(yazi.style.whiteSpace).toBe('nowrap')
+    expect(girdi.nextElementSibling).toBeNull()
+    expect(girdi.getAttribute('aria-describedby')).toBe(yazi.id)
+    expect(girdi.disabled).toBe(true)
     doldur(panel, '1')
     fireEvent.click(within(panel).getByRole('button', { name: T('isv.gonder') }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

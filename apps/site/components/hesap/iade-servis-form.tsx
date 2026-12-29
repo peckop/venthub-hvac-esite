@@ -86,13 +86,15 @@ function FotoAlani({ m }: { m: M }) {
   const kimlik = useId()
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' /* prototip etiket ile giriş arası 6 */ }}>
-      <label htmlFor={kimlik} style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--text-strong))' }}>
-        {m('isv.f-foto').replace('{n}', String(EN_COK_FOTO))}
-      </label>
-      <input id={kimlik} type="file" accept="image/*" multiple disabled style={{ minHeight: 'var(--bosluk-44)', fontSize: 'var(--size-body-small)' }} />
-      <p data-foto-kapali="" style={{ margin: 0, fontSize: 'var(--size-caption)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>
-        {fotoKapaliMetni(m)}
-      </p>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}>
+        <label htmlFor={kimlik} style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--text-strong))', whiteSpace: 'nowrap' }}>
+          {m('isv.f-foto').replace('{n}', String(EN_COK_FOTO))}
+        </label>
+        <span id={`${kimlik}-kapali`} data-foto-kapali="" style={{ fontSize: 'var(--size-caption)', fontWeight: 600, color: 'hsl(var(--primary-navy))', whiteSpace: 'nowrap' }}>
+          {m('geriarama.kapali')}
+        </span>
+      </div>
+      <input id={kimlik} type="file" accept="image/*" multiple disabled aria-describedby={`${kimlik}-kapali`} style={{ minHeight: 'var(--bosluk-44)', fontSize: 'var(--size-body-small)' }} />
     </div>
   )
 }
