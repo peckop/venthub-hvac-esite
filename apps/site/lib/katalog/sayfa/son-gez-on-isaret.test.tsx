@@ -5,6 +5,7 @@ import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MahalSecici, type MahalSeciciProps } from '@/app/[lang]/(vitrin)/_bilesen/mahal-secici'
+import { CEREZ_DEPO_ANAHTARI, CEREZ_SURUMU, secimYaz } from '@/components/kabuk/cerez-kayit'
 import { urunKartiMetniDilden } from './anasayfa-metin'
 import { SON_GEZ_ISARET_OZELLIGI, SON_GEZ_ON_ISARET_BETIGI, SON_GEZ_YER_OZELLIGI } from './son-gez-on-isaret'
 import { SON_GEZ_ANAHTARI, SON_GEZILENLER } from './son-gezilen'
@@ -42,6 +43,7 @@ const isaret = (): boolean => document.documentElement.hasAttribute(SON_GEZ_ISAR
 beforeEach(() => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true) // hydrateRoot + act (RTL dışı)
   window.localStorage.clear()
+  secimYaz({ islevsel: true }) // ALT-488: kayıt İşlevsel çerez grubundandır; izin yoksa betik işaret koymaz (aşağıda ayrıca sınanır)
   document.documentElement.removeAttribute(SON_GEZ_ISARET_OZELLIGI)
 })
 afterEach(() => {
@@ -56,6 +58,17 @@ describe('URN-336: boyama öncesi betik', () => {
     window.localStorage.setItem(SON_GEZ_ANAHTARI, JSON.stringify([{ sku: 'VRT-1', adlar: { tr: 'A', en: null }, adresler: { tr: '/tr/urunler/a', en: null } }]))
     betigiCalistir()
     expect(isaret()).toBe(true)
+  })
+
+  it('İşlevsel izni yokken (kapalı, eski sürüm ya da hiç seçilmemiş) geçerli kayıt olsa da işaret konmaz: şerit çizilmeyecek, yer ayrılmaz', () => {
+    const kayit = JSON.stringify([{ sku: 'VRT-1', adlar: { tr: 'A', en: null }, adresler: { tr: '/tr/urunler/a', en: null } }])
+    for (const tercih of [JSON.stringify({ surum: CEREZ_SURUMU, zorunlu: true, islevsel: false }), JSON.stringify({ surum: 1, analitik: true, pazarlama: true }), null]) {
+      window.localStorage.clear()
+      if (tercih !== null) window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, tercih)
+      window.localStorage.setItem(SON_GEZ_ANAHTARI, kayit)
+      betigiCalistir()
+      expect(isaret(), `tercih: ${String(tercih)}`).toBe(false)
+    }
   })
 
   it('kayıt yok, boş liste, bozuk metin, dizi olmayan ya da skusuz satır: işaret konmaz (yer ayrılmaz)', () => {

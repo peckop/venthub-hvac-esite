@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { SON_GEZILENLER } from '@/lib/katalog/sayfa/son-gezilen'
 import type { SearchBoxGrup, SearchBoxSonuc } from '../ds/navigation/SearchBox'
+import { islevselDepolamasi } from './cerez-kayit'
 
 /**
  * Başlık aramasının öneri okuması (TSR-133, URN-268): yazılan sorgu için `/api/arama/oneri` ucundan (URN-203, #3113)
@@ -181,8 +182,11 @@ const SON_ARAMA_ANAHTARI = 'vh-son-arama'
 const SON_ARAMA_EN_COK = 8
 const SON_BAKILAN_EN_COK = 3
 
-/** Boş kutuda "Son aramalar" (prototip `vh-son-arama`, en çok 8; bu cihazda). Depo yoksa ya da bozuksa boş liste. */
-export function sonAramalariOku(depo: Pick<Storage, 'getItem'> | null = tarayiciDeposu()): string[] {
+/**
+ * Boş kutuda "Son aramalar" (prototip `vh-son-arama`, en çok 8; bu cihazda). Depo yoksa ya da bozuksa boş liste. Kayıt İŞLEVSEL çerez grubundandır
+ * (ALT-488): varsayılan depo tek geçittir (`islevselDepolamasi`), İşlevsel kapalıyken ne yazılır ne okunur.
+ */
+export function sonAramalariOku(depo: Pick<Storage, 'getItem'> | null = islevselDepolamasi()): string[] {
   try {
     const ham: unknown = JSON.parse(depo?.getItem(SON_ARAMA_ANAHTARI) ?? '[]')
     return Array.isArray(ham) ? ham.filter((x): x is string => typeof x === 'string' && x.trim() !== '').slice(0, SON_ARAMA_EN_COK) : []
@@ -191,7 +195,7 @@ export function sonAramalariOku(depo: Pick<Storage, 'getItem'> | null = tarayici
   }
 }
 
-export function sonAramaKaydet(q: string, depo: Pick<Storage, 'getItem' | 'setItem'> | null = tarayiciDeposu()): void {
+export function sonAramaKaydet(q: string, depo: Pick<Storage, 'getItem' | 'setItem'> | null = islevselDepolamasi()): void {
   const temiz = q.trim()
   if (temiz === '' || depo === null) return
   try {
@@ -202,19 +206,11 @@ export function sonAramaKaydet(q: string, depo: Pick<Storage, 'getItem' | 'setIt
   }
 }
 
-export function sonAramalariTemizle(depo: Pick<Storage, 'setItem'> | null = tarayiciDeposu()): void {
+export function sonAramalariTemizle(depo: Pick<Storage, 'setItem'> | null = islevselDepolamasi()): void {
   try {
     depo?.setItem(SON_ARAMA_ANAHTARI, '[]')
   } catch {
     /* depo kapalı */
-  }
-}
-
-function tarayiciDeposu(): Storage | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage
-  } catch {
-    return null
   }
 }
 

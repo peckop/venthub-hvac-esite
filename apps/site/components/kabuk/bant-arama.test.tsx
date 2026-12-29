@@ -1,8 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { BantArama } from './bant-arama'
 import type { BantAyari } from './bant-menu'
+import { secimYaz } from './cerez-kayit'
 import { bantAyariDilden } from './dilden-metin'
 import { SiteShell } from './site-shell'
 
@@ -112,7 +113,22 @@ describe('başlık araması', () => {
       render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" git={git} />)
       return { git, kutu: screen.getByRole('searchbox') }
     }
+    // ALT-488: son aramalar İşlevsel çerez grubundandır; bu testler İşlevsel açıkken koşar.
+    beforeEach(() => {
+      window.localStorage.clear()
+      secimYaz({ islevsel: true })
+    })
     afterEach(() => window.localStorage.clear())
+
+    it('İşlevsel KAPALIYKEN sorgu son aramalara yazılmaz', async () => {
+      secimYaz({ islevsel: false })
+      const { kutu } = kur()
+      fireEvent.focus(kutu)
+      fireEvent.change(kutu, { target: { value: 'jet' } })
+      const satir = await screen.findByText('Jet Fan', undefined, { timeout: 3000 })
+      fireEvent.click(satir.closest('a') as HTMLElement)
+      expect(window.localStorage.getItem('vh-son-arama')).toBeNull()
+    })
 
     it('Temizle: kutu zaten boşken de son arama çipleri ekrandan kalkar (durum değişmese de yeniden çizilir)', () => {
       window.localStorage.setItem('vh-son-arama', JSON.stringify(['jet fan', 'lineo']))
