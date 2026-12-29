@@ -36,16 +36,22 @@ export function sayfaNumaralari(sayfa: number, sayi: number): (number | null)[] 
   return cikti
 }
 
+/**
+ * URN-189 (TSR-308): oklar prototip DS Pagination'daki gibi `--size-h3` (masaüstü 18, telefon 16) ve 400'dür (`font: inherit; fontSize: var(--size-h3)`);
+ * sayfa numaraları 600 kalır. Sitede oklar numaralarla aynı 16/600 çiziliyordu.
+ */
+const OK_YAZISI: CSSProperties = { fontSize: 'var(--size-h3)', fontWeight: 400 }
+
 function OkBagi({ etiket, yazi, href }: { etiket: string; yazi: string; href: string | undefined }) {
   if (href === undefined) {
     return (
-      <span aria-label={etiket} aria-disabled="true" className="inline-flex" style={DUGME_PASIF}>
+      <span aria-label={etiket} aria-disabled="true" className="inline-flex" style={{ ...DUGME_PASIF, ...OK_YAZISI }}>
         {yazi}
       </span>
     )
   }
   return (
-    <a href={href} aria-label={etiket} className="inline-flex no-underline" style={DUGME}>
+    <a href={href} aria-label={etiket} className="inline-flex no-underline" style={{ ...DUGME, ...OK_YAZISI }}>
       {yazi}
     </a>
   )

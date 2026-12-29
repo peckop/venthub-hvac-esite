@@ -9,6 +9,11 @@
 export const ALT_SEKME_YUKSEKLIGI = 86
 /** Kıyas tepsisi yüksekliği (AR-25 ölçümü 56) ve altındaki aralık. */
 export const KIYAS_TEPSI_YUKSEKLIGI = 56
+/**
+ * Telefonda 2+ modelde tepsi iki satıra sarılır (`KiyasTepsisi`: `flexWrap: wrap`; resimler · Tümünü temizle / n model · Kıyasla): 375'te 3 modelle
+ * ölçülen boy 112 (URN-189, TSR-308 ölçümü: tepsi y 614–726). Yığın 56 sayılınca "Filtrele" düğmesi tepsinin üstüne biniyordu.
+ */
+export const KIYAS_TEPSI_IKI_SATIR_YUKSEKLIGI = 112
 export const KIYAS_ARALIK = 12
 
 export interface AltYiginGirdisi {
@@ -23,5 +28,6 @@ export interface AltYiginGirdisi {
 export function altYigin({ mobil, gizli, satinAlVar, satinAlYukseklik, kiyasAdet }: AltYiginGirdisi): number {
   if (!mobil) return 0
   const taban = satinAlVar ? satinAlYukseklik : gizli ? 0 : ALT_SEKME_YUKSEKLIGI
-  return taban + (kiyasAdet > 0 ? KIYAS_TEPSI_YUKSEKLIGI + KIYAS_ARALIK : 0)
+  const tepsi = kiyasAdet >= 2 ? KIYAS_TEPSI_IKI_SATIR_YUKSEKLIGI : KIYAS_TEPSI_YUKSEKLIGI
+  return taban + (kiyasAdet > 0 ? tepsi + KIYAS_ARALIK : 0)
 }
