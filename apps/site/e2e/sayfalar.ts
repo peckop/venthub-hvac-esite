@@ -53,6 +53,19 @@ export const PANEL_OLCUM_SABLONLARI: readonly string[] = [
   '[lang]/panel-olcum/yetkisiz',
 ]
 
+/**
+ * Hesabım ölçüm yolunun rota grubu (STS-58): panel ölçüm yoluyla AYNI üç kilitli kapı, üretimde 404, örnek veri; tarayıcı kapısı taramaz. Dışarıda bırakma TAM rota listesiyledir.
+ */
+export const HESAP_OLCUM_GRUBU = '(hesap-olcum)'
+
+/** Hesabım ölçüm yolunun rota şablonları (grup atılmış hâli); eşlik testi bu listeyle `(hesap-olcum)` altındaki sayfaları birebir karşılaştırır. */
+export const HESAP_OLCUM_SABLONLARI: readonly string[] = [
+  '[lang]/hesap-olcum/garanti-bos',
+  '[lang]/hesap-olcum/garanti-dolu',
+  '[lang]/hesap-olcum/iade-servis',
+  '[lang]/hesap-olcum/siparisler',
+]
+
 /** Rota şablonu → taranacak somut adresler. Yeni vitrin sayfası eklenince buraya. */
 export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>> = {
   '[lang]': ['/tr', '/en'],

@@ -71,7 +71,7 @@ describe('üretim paketine girmez: tek içe alma, koşul içinde, dinamik', () =
       if (/hesap-olcum/.test(metin.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''))) iceAlanlar.push(path.relative(KOK, dosya).replace(/\\/g, '/'))
     }
     // `lib/katalog/sayfa/tablo-kaydi.ts` yalnız ölçüm kök ADINI (`hesap-olcum`) üretim dışında açar (STS-58; `kok-parcasi.test.ts` üretimde kapalı olduğunu sınar); kapıyı içe almaz.
-    expect(iceAlanlar.sort()).toEqual(['app/[lang]/(vitrin)/hesap/eylemler.ts', 'app/[lang]/(vitrin)/hesap/page.tsx', 'lib/katalog/sayfa/tablo-kaydi.ts'])
+    expect(iceAlanlar.sort()).toEqual(['app/[lang]/(vitrin)/hesap/eylemler.ts', 'app/[lang]/(vitrin)/hesap/page.tsx', 'lib/katalog/sayfa/tablo-kaydi.ts', 'lib/rota/html-onbellek.ts'])
     const kok = readFileSync(path.join(KOK, 'lib', 'katalog', 'sayfa', 'tablo-kaydi.ts'), 'utf8')
     expect(kok).not.toMatch(/^import .*hesap-olcum/m)
     const sayfa = readFileSync(path.join(KOK, 'app', '[lang]', '(vitrin)', 'hesap', 'page.tsx'), 'utf8').replace(/\r\n/g, '\n')
