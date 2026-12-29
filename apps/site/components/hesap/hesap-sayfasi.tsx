@@ -17,6 +17,7 @@ import { bayiSekmeleri, type FirmaKapisi } from './bayi-kapi'
 import { type FaturaProfiliEylemleri,FaturaProfilleri } from './fatura-profilleri'
 import { GenelBakis } from './genel-bakis'
 import { HesapMenusu } from './hesap-menusu'
+import { BilgiOzeti } from './bilgi-ozeti'
 import { IadeServis } from './iade-servis'
 import { iadeOzeti, iadeSiparisleri } from './iade-servis-ortak'
 import { type IzinEylemleri, Izinler } from './izinler'
@@ -263,31 +264,13 @@ export function HesapSayfasi({
           ) : null}
           {gorunen === 'bilgiler' ? (
             <>
-              <section
-                aria-label={m('hs.bilgilerim')}
-                style={{
-                  padding: 'var(--bosluk-16)',
-                  background: 'hsl(var(--surface-card))',
-                  border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
-                  borderRadius: 'var(--radius-kart)',
-                }}
-              >
-                <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 'var(--bosluk-8) var(--bosluk-24)' }}>
-                  {/* Prototip A7: E-posta önce, Ad soyad sonra. */}
-                  {kullanici.eposta === null ? null : (
-                    <>
-                      <dt style={{ fontWeight: 600 }}>{m('hs.eposta')}</dt>
-                      <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{kullanici.eposta}</dd>
-                    </>
-                  )}
-                  {kullanici.ad === null || kullanici.ad.trim() === '' ? null : (
-                    <>
-                      <dt style={{ fontWeight: 600 }}>{m('hs.ad')}</dt>
-                      <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{kullanici.ad}</dd>
-                    </>
-                  )}
-                </dl>
-              </section>
+              {/* Prototip Hesap.dc `bilgi`: DS SpecGrid (E-posta, Ad soyad; boş değer çizilmez). */}
+              <BilgiOzeti
+                satirlar={[
+                  { ad: m('hs.eposta'), v: kullanici.eposta },
+                  { ad: m('hs.ad'), v: kullanici.ad === null || kullanici.ad.trim() === '' ? null : kullanici.ad },
+                ]}
+              />
               {/* Prototip HB-41 koşulu: oturumda e-posta VAR (hatırlatma e-postaya gider; e-postasız hesapta rıza anlamsızdır). */}
               {izinler === null || izinEylemleri === undefined || kullanici.eposta === null ? null : (
                 <Izinler metin={metin} dil={dil} izinler={izinler} eylemler={izinEylemleri} girisHref={girisHref ?? undefined} yenileHref={hesapHref === null ? undefined : `${hesapHref}${sekmeHref('bilgiler')}`} />

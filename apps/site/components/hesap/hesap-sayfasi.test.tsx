@@ -347,7 +347,7 @@ describe('HesapSayfasi · Adreslerim ve Bilgilerim', () => {
     const main = screen.getByRole('main')
     expect(within(main).getByRole('region', { name: T('hf.fatura-b') })).toBeTruthy()
     expect(within(main).queryByRole('region', { name: 'Adreslerim' })).toBeNull()
-    const kimlik = within(main).getByRole('region', { name: T('hs.bilgilerim') })
+    const kimlik = main.querySelector('[data-ic-kart]') as HTMLElement // DS SpecGrid kartı (prototip bilgi)
     expect(within(kimlik).getByText(T('hs.ad'))).toBeTruthy()
     expect(within(kimlik).getByText(T('hs.eposta'))).toBeTruthy()
     expect(within(kimlik).queryAllByRole('textbox')).toHaveLength(0)
@@ -355,7 +355,7 @@ describe('HesapSayfasi · Adreslerim ve Bilgilerim', () => {
 
   it('bilgiler sekmesi: E-posta önce, Ad soyad sonra (prototip A7 satır 2-3)', () => {
     render(<HesapSayfasi {...props({ sekme: 'bilgiler', kullanici: { ad: 'Ayşe Kaya', eposta: 'ayse@example.com' } })} />)
-    const kimlik = within(screen.getByRole('main')).getByRole('region', { name: T('hs.bilgilerim') })
+    const kimlik = screen.getByRole('main').querySelector('[data-ic-kart]') as HTMLElement
     const etiketler = Array.from(kimlik.querySelectorAll('dt')).map((e) => e.textContent)
     expect(etiketler).toEqual([T('hs.eposta'), T('hs.ad')])
     const degerler = Array.from(kimlik.querySelectorAll('dd')).map((e) => e.textContent)
@@ -364,7 +364,7 @@ describe('HesapSayfasi · Adreslerim ve Bilgilerim', () => {
 
   it('bilgiler sekmesinde ad yoksa "Ad soyad" satırı çizilmez, e-posta satırı kalır', () => {
     render(<HesapSayfasi {...props({ sekme: 'bilgiler' })} />)
-    const kimlik = within(screen.getByRole('main')).getByRole('region', { name: T('hs.bilgilerim') })
+    const kimlik = screen.getByRole('main').querySelector('[data-ic-kart]') as HTMLElement
     expect(within(kimlik).queryByText(T('hs.ad'))).toBeNull()
     expect(within(kimlik).getByText('ayse@example.com')).toBeTruthy()
   })
@@ -512,7 +512,7 @@ describe('HesapSayfasi · iletişim izinleri (ALT-399)', () => {
 
   it('Bilgilerim: kimlik kartı, İLETİŞİM İZİNLERİ, fatura bilgisi bu sırada (prototip A7); izin okuması verilince çizilir', () => {
     render(<HesapSayfasi {...props({ sekme: 'bilgiler', izinler: IZIN_YOK })} />)
-    const kart = document.querySelector('[aria-label="' + T('hs.bilgilerim') + '"]') as HTMLElement
+    const kart = document.querySelector('[data-ic-kart]') as HTMLElement
     const izin = screen.getByRole('region', { name: T('hs.izin-baslik') })
     const fatura = screen.getByRole('region', { name: T('hf.fatura-b') })
     expect(kart.compareDocumentPosition(izin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
