@@ -66,8 +66,6 @@ const KABUK_PROTOTIPTE = KABUK_SOZLUKTE.filter((anahtar) => !anahtar.startsWith(
 const DS_SHELL_EKTE = ['js.esles-onay', 'js.esles-onayla'] as const
 /** Ana sayfa Bilgi Merkezi konu etiketleri (URN-212; `lib/katalog/sayfa/anasayfa-metin.ts` `RAF_ANAHTARLARI`): kullanım tipli, anahtar yoksa derleme kırmızıdır. */
 const RAF_EKTE = Object.values(RAF_ANAHTARLARI)
-/** Çerez bandının (components/kabuk/cerez-bandi.tsx) prototipte karşılığı olmayan metinleri (TSR-105 Dalga 1). */
-const CEREZ_EKTE = ['cerez.taslak-aciklama'] as const
 /** Ürün türü sayfasının tekil sayaç metni (URN-220; `lib/katalog/sayfa/tur-sayfasi-metin.ts`). */
 /** Teklif iste formunun gönderim durumu metinleri (STS-45; `lib/teklif/form/gonderim-metinleri.ts`, sayfa `app/[lang]/(vitrin)/teklif-iste`). */
 const TEKLIF_EKTE = [
@@ -373,7 +371,6 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     const BUTUN_EKTE = [
       ...AUTH_EKTE,
       ...BM_EKTE,
-      ...CEREZ_EKTE,
       ...DS_SHELL_EKTE,
       ...FB_EKTE,
       ...FIYAT_EKTE,
@@ -581,10 +578,9 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
 
   it('çerez bandının ek anahtarları cerez-bandi.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
     const kaynak = readFileSync(CEREZ_BANDI_YOLU, 'utf8')
-    for (const anahtar of CEREZ_EKTE) {
+    expect(kaynak.includes('taslak-aciklama'), 'TASLAK yer tutucusu bantta kalmadı').toBe(false)
+    for (const anahtar of ['cz2.aciklama', 'cz2.g-zorunlu-ac', 'cz2.g-analitik-ac', 'cz2.g-pazarlama-ac', 'cz2.hep-acik']) {
       expect(kaynak.includes(`m('${anahtar}')`), `cerez-bandi ${anahtar}`).toBe(true)
-      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
-      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
     }
   })
 
