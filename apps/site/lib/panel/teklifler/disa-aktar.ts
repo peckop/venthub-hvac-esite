@@ -50,9 +50,12 @@ export async function teklifDisaAktar(supabase: SupabaseClient<Database>, istek:
   // Süzgeç yetki kararından SONRA, ilk sorgudan ÖNCE doğrulanır: geçersiz süzgeç = ret (süzgeçsiz tüm liste DEĞİL), ne sorgu ne iz.
   const suzgec = suzgecCoz(istek.suzgec)
   if (suzgec === null) return hata('gecersiz-suzgec')
-  const okuma = await teklifleriOku(supabase, kiraciId)
+  // `aktorId` yalnız "Benim" süzgecinde verilir (ekrandaki küme ile dosyadaki küme aynı olsun); CSV sorumlu sütunu taşımaz, öteki süzgeçlerde ek sorgu atılmaz.
+  const okuma = await teklifleriOku(supabase, kiraciId, false, suzgec.hizli === 'benim' ? aktorId : null)
   if (okuma.durum === 'yetkisiz') return hata('yetkisiz')
   if (okuma.durum !== 'tamam') return hata('okunamadi')
+  // "Benim" süzgecinde sorumlu okuması düştüyse dosya boş ya da eksik çıkardı ("0 satır" yalanı): iz yazılmadan okunamadi döner.
+  if (suzgec.hizli === 'benim' && okuma.sorumluOkunamadi === true) return hata('okunamadi')
   // Dışa aktarılan küme süzgeçle daralır; iz satırındaki sayı DOSYADAKİ (süzülmüş) satır sayısıdır. İze yalnız kapalı kümeden kodlar yazılır (arama metni, müşteri adı yok).
   const teklifler = suzgecUygula(okuma.teklifler, suzgec, bugunGunu(istek.simdi ?? new Date()), istek.metin.durumAdi)
   const satir = teklifler.length

@@ -134,6 +134,14 @@ function parseMigrationTransitions(sql: string): Record<string, string[]> {
   return out
 }
 
+/**
+ * R4b'nin tenant kapsamı deseni: YALNIZ iki bilinen biçim tanınır (gevşek desen YOK): `tenant_id = jwt_tenant_id()` ve sarmalı `tenant_id = (select jwt_tenant_id())`
+ * (rls-politika-sarma testi sarmayı şart koşar; STS-154). `public.` öneki iki biçimde de serbest. Başka işlev (current_tenant()), başka kolon (other_tenant_id),
+ * kapanmamış sarma ve yorumdaki söz tanınmaz. Satır yorumlarını çağıran (`stripSqlComments`), blok yorumlarını bu işlev sıyırır.
+ */
+const TENANT_KAPSAMI_DESENI = /(?<![a-z0-9_])tenant_id\s*=\s*(?:(?:public\.)?jwt_tenant_id\(\)|\(\s*select\s+(?:public\.)?jwt_tenant_id\(\)\s*\))/
+const tenantKapsamiVar = (politikaBlogu: string): boolean => TENANT_KAPSAMI_DESENI.test(politikaBlogu.replace(/\/\*[\s\S]*?\*\//g, ''))
+
 describe('INV-QUOTE-1 · teklif durum-makinesi SSOT', () => {
   /* ---- R0: KAPSAM KANARYASI — kapi bos kumede kosup YESIL veremez ---- */
   it('R0: kapsam gercekten okundu (bos kume sessizce GECEMEZ)', () => {
@@ -358,7 +366,7 @@ describe('INV-QUOTE-1 · teklif durum-makinesi SSOT', () => {
       const clean = stripSqlComments(sql)
       for (const [block, name, table] of clean.matchAll(policyRe)) {
         bulunanlar.push(name)
-        if (/tenant_id\s*=\s*(public\.)?jwt_tenant_id\(\)/.test(block)) continue
+        if (tenantKapsamiVar(block)) continue
         if (name in TENANT_KAPSAMI_MUAFLARI) continue
         // ALT-135: açık RESTRICTIVE deny politikası (using false) kimseye satır VERMEZ; sızıntı sınıfı değil, kilittir.
         if (/_deny_all$/.test(name) && /as\s+restrictive/i.test(block) && /using\s*\(\s*false\s*\)/i.test(block)) continue
@@ -374,6 +382,30 @@ describe('INV-QUOTE-1 · teklif durum-makinesi SSOT', () => {
     ).toEqual([])
   })
 
+  /* ---- R4b-sabotaj: gevşek desen YOK (STS-154) ---- */
+  it('R4b-sabotaj: tenant deseni yalniz iki bilinen bicimi taniyor; kosulsuz, yalniz-yorumda ve baska islevli politika HALA ihlaldir', () => {
+    const politika = (kosul: string): string => stripSqlComments(`create policy p_x on public.venthub_quote_assignments for select to authenticated using (${kosul});`)
+    // Kabul edilenler: mevcut sarmasiz bicim ve sarmali bicim (public. onekli de).
+    expect(tenantKapsamiVar(politika('tenant_id = jwt_tenant_id()'))).toBe(true)
+    expect(tenantKapsamiVar(politika('tenant_id = public.jwt_tenant_id()'))).toBe(true)
+    expect(tenantKapsamiVar(politika('tenant_id = (select jwt_tenant_id())'))).toBe(true)
+    expect(tenantKapsamiVar(politika('tenant_id = (select public.jwt_tenant_id()) and (select is_admin_user())'))).toBe(true)
+    // (a) kiraci kosulu hic olmayan
+    expect(tenantKapsamiVar(politika('(select is_admin_user())'))).toBe(false)
+    expect(tenantKapsamiVar(politika('true'))).toBe(false)
+    // (b) jwt_tenant_id yalniz yorumda gecen
+    const yorumda = stripSqlComments('create policy p_y on public.venthub_quote_assignments for select to authenticated using (true); -- tenant_id = jwt_tenant_id()\n/* tenant_id = (select jwt_tenant_id()) */')
+    expect(yorumda).toContain('using (true)')
+    expect(tenantKapsamiVar(yorumda)).toBe(false)
+    // (c) baska islev kullanan
+    expect(tenantKapsamiVar(politika('tenant_id = current_tenant()'))).toBe(false)
+    expect(tenantKapsamiVar(politika('tenant_id = (select current_tenant())'))).toBe(false)
+    expect(tenantKapsamiVar(politika('tenant_id = (select other.jwt_tenant_id())'))).toBe(false)
+    // Gevsek desenin kabul edecegi sekiller: kapanmamis sarma, baska kolon.
+    expect(tenantKapsamiVar('using (tenant_id = (select jwt_tenant_id() and true')).toBe(false)
+    expect(tenantKapsamiVar(politika('other_tenant_id = jwt_tenant_id()'))).toBe(false)
+  })
+
   /* ---- R4b-kanarya: muafiyet BAYATLAYAMAZ ---- */
   it('R4b-kanarya: muaf edilen politika hala VAR ve hala ihlalci', () => {
     // Bayat muafiyet kendi kapisini kor eder: politika duzeltilse ya da silinse bile
@@ -387,7 +419,7 @@ describe('INV-QUOTE-1 · teklif durum-makinesi SSOT', () => {
       const clean = stripSqlComments(sql)
       for (const [block, name] of clean.matchAll(policyRe)) {
         if (!MUAF_ADLAR.includes(name)) continue
-        if (!/tenant_id\s*=\s*(public\.)?jwt_tenant_id\(\)/.test(block)) hala.push(name)
+        if (!tenantKapsamiVar(block)) hala.push(name)
       }
     }
 

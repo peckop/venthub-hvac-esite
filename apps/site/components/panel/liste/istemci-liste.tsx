@@ -41,7 +41,7 @@ export interface IstemciListeProps<T> extends ListeOrtak<T> {
    * (Teklifler CSV). Çağrı yalnız bildirimdir, durum değiştirmez; arama metni kişisel veri olabilir: alan onu ADRESE, günlüğe ya da kalıcı depoya YAZMAMALIDIR.
    * Kimlik kararlı olmalıdır (`useCallback`). `SunucuListe`'de karşılığı YOKTUR (yalnız `IstemciListe`'de çalışır).
    */
-  durumIzle?: (durum: Pick<ListeDurumu, 'arama' | 'suzgec'>) => void
+  durumIzle?: (durum: Pick<ListeDurumu, 'arama' | 'suzgec'> & { aramaAlan?: string }) => void
   /**
    * Araç çubuğunda açılır (menü) süzgeç olarak da çizilecek süzgeç sütunları (prototip Talepler: Bölüm ▾ Tür ▾). Sütun, sol süzgeç sütunundakiyle AYNI süzgeç durumunu
    * kullanır (adreste `lk-f-<sütun>`); `suzgec` ayarı olan bir sütun olmalıdır. İlk seçenek "Hepsi" (`hepsi`), öteki seçenekler `oge(ad, n)` ile adlanır.
@@ -140,9 +140,11 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
   const { durumIzle } = p
   const izlenenArama = durum.arama
   const izlenenSuzgec = durum.suzgec
+  // `aramaAlan`: etkin arama alanı (alan seçiliyken arama yalnız o alanın metninde yürür; dışa aktarma bunu bilmez, bu yüzden bildirilir). Alan metni verilmediyse etkin değildir.
+  const izlenenAlan = alanMetni !== undefined ? aramaAlan : ''
   useEffect(() => {
-    durumIzle?.({ arama: izlenenArama, suzgec: izlenenSuzgec })
-  }, [durumIzle, izlenenArama, izlenenSuzgec])
+    durumIzle?.({ arama: izlenenArama, suzgec: izlenenSuzgec, aramaAlan: izlenenAlan })
+  }, [durumIzle, izlenenArama, izlenenSuzgec, izlenenAlan])
 
   const onDurum = (yeni: ListeDurumu): void => {
     if (suzgecTercihi !== undefined) {
