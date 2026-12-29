@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Sayfa from '@/app/[lang]/(vitrin)/[bolum]/page'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { secimYaz } from '@/components/kabuk/cerez-kayit'
 
 /**
  * URN-352 Görev 2: destek belge kipi (prototip `Destek.dc.html:32` ve `:103`). Gerçek sayfa çağrılır; `useSearchParams` sahtedir, "son baktıklarınız"
@@ -20,8 +21,11 @@ vi.mock('next/navigation', () => ({
 const SKU = 'VRT-17160'
 const PDF = 'https://katalog.venthub.com.tr/vortice/Doc_Pubblicita_Lineo_Range_193047.pdf'
 const kutu = () => document.querySelector<HTMLElement>('[data-destek="belge-kipi"]')
-const sonGez = (seriSlug?: string) =>
+// İşlevsel izin açık (ALT-488): izin yokken vh-son-gez okunmaz.
+const sonGez = (seriSlug?: string) => {
+  secimYaz({ islevsel: true })
   localStorage.setItem('vh-son-gez', JSON.stringify([{ sku: SKU, adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' }, adresler: { tr: '/tr/x', en: '/en/x' }, ...(seriSlug === undefined ? {} : { seriSlug }) }]))
+}
 
 async function ciz(dil: 'tr' | 'en', mobil = false) {
   const govde = await Sayfa({ params: Promise.resolve({ lang: dil, bolum: 'destek' }) })

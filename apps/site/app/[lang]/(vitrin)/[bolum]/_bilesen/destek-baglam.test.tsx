@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import Sayfa from '@/app/[lang]/(vitrin)/[bolum]/page'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { secimYaz } from '@/components/kabuk/cerez-kayit'
 import { sozluk } from '@/i18n'
 import { baglamSatirlari, modelAdiBul, type DestekBaglamMetni } from './destek-baglam'
 import { destekBaglaminiOku } from './destek-istek'
@@ -28,8 +29,11 @@ const satirlar = () => [...document.querySelectorAll('[data-destek="baglam-satir
 // `heading-order` kapalı: sağdaki "Acil mi?" kartı prototipte h2 olmadan h3'tür (SectionHeading seviye 3, URN-241); bu değişiklikten bağımsız, öteki kurallar açık.
 const AXE_AYARI = { rules: { 'heading-order': { enabled: false } } }
 const SKU = 'TST-FAN-100'
-const sonGez = (adTr: string | null, adEn: string | null) =>
+// İşlevsel izin açık (ALT-488): izin yokken vh-son-gez okunmaz.
+const sonGez = (adTr: string | null, adEn: string | null) => {
+  secimYaz({ islevsel: true })
   localStorage.setItem('vh-son-gez', JSON.stringify([{ sku: SKU, adlar: { tr: adTr, en: adEn }, adresler: { tr: '/tr/x', en: '/en/x' } }]))
+}
 const liste = (...skular: string[]) => localStorage.setItem('vh-liste', JSON.stringify(skular.map((sku) => ({ sku, adet: 1, ad_tr: null, ad_en: null }))))
 
 async function ciz(dil: 'tr' | 'en', mobil: boolean) {

@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "incremental": false, "plugins": [] },
+  "include": [
+    "next-env.d.ts",
+    "lib/hesap/iade.ts",
+    "lib/hesap/iade-ortak.ts",
+    "lib/hesap/iade-islemleri.ts",
+    "lib/hesap/iade.sozlesme.test.ts",
+    "lib/hesap/iade-ortak.test.ts",
+    "components/hesap/iade-servis.tsx",
+    "components/hesap/iade-servis-form.tsx",
+    "components/hesap/iade-servis-liste.tsx",
+    "components/hesap/iade-servis-detay.tsx",
+    "components/hesap/iade-servis-ortak.ts",
+    "components/hesap/iade-servis.test.tsx",
+    "components/hesap/iade-servis-ortak.test.ts",
+    "components/hesap/hesap-sayfasi.tsx",
+    "components/hesap/hesap-sayfasi-iade-adresleri.test.tsx",
+    "components/hesap/metin.ts",
+    "app/[lang]/(vitrin)/hesap/eylemler.ts",
+    "app/[lang]/(vitrin)/hesap/eylemler.test.ts",
+    "app/[lang]/(vitrin)/hesap/page.tsx"
+  ]
+}

@@ -5,6 +5,7 @@ import VitrinDuzeni from '@/app/[lang]/(vitrin)/layout'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import type { MegaMenuGrup } from '../ds/shell/MegaMenu'
+import { secimYaz } from './cerez-kayit'
 import { vitrinAyariParametreden } from './dilden-metin'
 
 /**
@@ -99,6 +100,7 @@ describe('vitrin düzeni: ürün menüsü', () => {
 
   it('KB-16: son baktığınız ürünler menüde (ilk 3), "Temizle" listeyi boşaltır; KB-18 (bulunulan grup seçimi DS MegaMenu içindedir, burada yalnız kimlik geçirilir)', async () => {
     const kayit = (sku: string) => ({ sku, adlar: { tr: `Model ${sku}`, en: null }, adresler: { tr: `/tr/urunler/m-${sku}`, en: null } })
+    secimYaz({ islevsel: true }) // İşlevsel izin açık (ALT-488): izin yokken vh-son-gez okunmaz
     window.localStorage.setItem('vh-son-gez', JSON.stringify(['a', 'b', 'c', 'd'].map(kayit)))
     yol.deger = '/tr/urunler/jet-fanlar'
     render(await duzen())
