@@ -37,7 +37,8 @@ const MODELLER: readonly PanelSatir[] = [
     ad_en: 'Example Duct Fan 125',
     kisa_aciklama_tr: 'Kanal tipi montaja uygun, düşük gürültülü örnek fan.',
     kisa_aciklama_en: 'Example low-noise fan suited to duct mounting.',
-    teknik: { debi: [1250, 'm³/h'], basinc: [180, 'Pa'], diameter_mm: 125, ip_rating: 'IP44' },
+    // Gerçek veritabanı anahtarları (URN-425: Teknik sekmesi türün alanlarını `db` listesinden eşler; prototip `teknik-alanlar` dosyası).
+    teknik: { max_delivery_m3h: [1250, 'm³/h'], max_static_pressure_pa: [180, 'Pa'], diameter_mm: 125, ip_rating: 'IP44' },
     ekstra: ['Düşük gürültülü çalışma', 'Kanal tipi montaj'],
     durum: 'yayinda',
     teklif_modu: false,
@@ -156,7 +157,26 @@ const AVE_OZELLIKLERI = [
   { anahtar: 'ip_rating', etiket_tr: 'Koruma sınıfı', etiket_en: 'Protection class', grup: 'calisma', birim: null, sira: 40 },
 ] as const
 
-const islevMi = (x: unknown): x is ListeIslevi => typeof x === 'function'
+/**
+ * `duct-fans` türünün özellik sözlüğündeki (katalog_ozellik) karşılıkları: prototip alanlarının `db` listesinin İLK anahtarı. `sesLw`, `besleme`, `olcu`, `omur` ve `sec` alanlarının
+ * `db` anahtarı olmadığından burada karşılıkları YOKTUR: Teknik sekmesinde bu alanlar kapalı kalır ("Henüz açık değil"), anahtar uydurulmaz (URN-425).
+ */
+const KANAL_FANI_OZELLIKLERI = [
+  { anahtar: 'max_delivery_m3h', etiket_tr: 'Debi', etiket_en: 'Airflow', grup: 'performans', birim: 'm³/h', sira: 11 },
+  { anahtar: 'max_static_pressure_pa', etiket_tr: 'Basınç', etiket_en: 'Pressure', grup: 'performans', birim: 'Pa', sira: 12 },
+  { anahtar: 'noise_lpa_3m_db', etiket_tr: 'Ses basıncı Lp', etiket_en: 'Sound pressure Lp', grup: 'performans', birim: 'dB(A)', sira: 13 },
+  { anahtar: 'rpm_max', etiket_tr: 'Devir', etiket_en: 'Speed', grup: 'performans', birim: 'd/dk', sira: 14 },
+  { anahtar: 'max_absorbed_power_w', etiket_tr: 'Güç', etiket_en: 'Power', grup: 'elektrik', birim: 'W', sira: 20 },
+  { anahtar: 'absorbed_current_a', etiket_tr: 'Akım', etiket_en: 'Current', grup: 'elektrik', birim: 'A', sira: 21 },
+  { anahtar: 'phase', etiket_tr: 'Faz', etiket_en: 'Phase', grup: 'elektrik', birim: null, sira: 22 },
+  { anahtar: 'motor_type', etiket_tr: 'Motor', etiket_en: 'Motor', grup: 'elektrik', birim: null, sira: 23 },
+  { anahtar: 'number_of_speeds', etiket_tr: 'Hız kademesi', etiket_en: 'Speed steps', grup: 'elektrik', birim: null, sira: 24 },
+  { anahtar: 'weight_kg', etiket_tr: 'Ağırlık', etiket_en: 'Weight', grup: 'boyut', birim: 'kg', sira: 31 },
+  { anahtar: 'max_operating_temperature_c', etiket_tr: 'Çalışma sıcaklığı', etiket_en: 'Operating temperature', grup: 'calisma', birim: '°C', sira: 41 },
+  { anahtar: 'insulation_class', etiket_tr: 'Yalıtım / ısıl sınıf', etiket_en: 'Insulation class', grup: 'calisma', birim: null, sira: 42 },
+] as const
+
+const islevMi =(x: unknown): x is ListeIslevi => typeof x === 'function'
 
 /**
  * Ürün kartı ölçüm rotasının VERİSİ (URN-404): ortak ölçüm verisi + prototip eşdeğeri AVE-13034 (ortak listedeki satır). Satış fiyatı prototipte "–" olduğundan örnek veriye fiyat EKLENMEZ (OPS kararı 26 Aralık);
@@ -179,7 +199,8 @@ export function urunKartiOlcumVerisi(taban: PanelOlcumVerisi): PanelOlcumVerisi 
         { id: 'g-ave-1', tenant_id: T, model_id: AVE_MODEL_ID, yol: AVE_FOTO, foto_turu: 'model', sira: 1, alt_tr: '12 kW Elektrikli Isıtıcı', alt_en: '12 kW Electric Duct Heater', durum: 'yayinda', created_at: '2026-12-11T10:00:00Z' },
       ],
       katalog_kategori: [
-        ...tablo('katalog_kategori'),
+        // Örnek kanal fanı türü prototipteki türle aynı kodu taşır (`duct-fans`); liste sütunları prototipin varsayılanıdır (debi, basınç, ses → gerçek anahtarlar).
+        ...tablo('katalog_kategori').map((k) => (k.id === 'k-1' ? { ...k, kod: 'duct-fans', kart_kolonlari: ['max_delivery_m3h', 'max_static_pressure_pa', 'noise_lpa_3m_db'] } : k)),
         { id: 'k-3', tenant_id: T, kod: 'electric-duct-heaters', ad_tr: 'Elektrikli Kanal Isıtıcıları', ad_en: 'Electric Duct Heaters', baslik: false, durum: 'yayinda', kart_kolonlari: [] },
       ],
       katalog_ozellik_grup: [
@@ -189,7 +210,11 @@ export function urunKartiOlcumVerisi(taban: PanelOlcumVerisi): PanelOlcumVerisi 
         { tenant_id: T, kod: 'calisma', etiket_tr: 'Çalışma koşulu', etiket_en: 'Operating conditions', sira: 5, durum: 'yayinda' },
         { tenant_id: T, kod: 'diger', etiket_tr: 'Diğer özellikler', etiket_en: 'Other features', sira: 6, durum: 'yayinda' },
       ],
-      katalog_ozellik: [...tablo('katalog_ozellik'), ...AVE_OZELLIKLERI.map((o): PanelSatir => ({ tenant_id: T, ...o, durum: 'yayinda' }))],
+      katalog_ozellik: [
+        ...tablo('katalog_ozellik'),
+        ...AVE_OZELLIKLERI.map((o): PanelSatir => ({ tenant_id: T, ...o, durum: 'yayinda' })),
+        ...KANAL_FANI_OZELLIKLERI.filter((o) => !AVE_OZELLIKLERI.some((a) => a.anahtar === o.anahtar)).map((o): PanelSatir => ({ tenant_id: T, ...o, durum: 'yayinda' })),
+      ],
     },
     rpcler: {
       ...taban.rpcler,

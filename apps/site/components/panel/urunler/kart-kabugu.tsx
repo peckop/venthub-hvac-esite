@@ -15,6 +15,7 @@ import { degistiMi, eklemeHesabi, type FormDegeri, guncellemeHesabi, type Hatala
 import type { KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
 import type { KartKomsulari, KomsuUrun } from '@/lib/panel/urunler/kart-komsu'
 import { eksikBilgiler } from '@/lib/panel/urunler/kart-yardim'
+import { turGruplari, yeniTeknikAlanlari } from '@/lib/panel/urunler/teknik-tur'
 import type { KartSozlugu } from '@/lib/panel/urunler/kart-sozluk'
 import { KART_SEKMELERI, type KartSekmesi, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
@@ -354,7 +355,9 @@ function KartKabuguGovdesi(p: GovdeProps) {
 
   const kaydet = async (): Promise<void> => {
     if (kilit) return
-    const hesap = kart === null ? eklemeHesabi(deger) : guncellemeHesabi(kart, taban, deger)
+    // Türün boş teknik alanları (URN-425): yalnız doldurulanlar yazılır.
+    const turSatirlari = kart === null ? null : turGruplari(form.turKodu ?? null, new Set(kart.teknik.map((s) => s.anahtar)), form.sozluk ?? null, dil === 'en' ? 'en' : 'tr', form.listeKolonlari ?? null)
+    const hesap = kart === null ? eklemeHesabi(deger) : guncellemeHesabi(kart, taban, deger, turSatirlari === null ? {} : yeniTeknikAlanlari(turSatirlari))
     setGenel(null)
     isaretle(false)
     if (Object.keys(hesap.hatalar).length > 0) {

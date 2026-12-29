@@ -75,7 +75,7 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
   it('Teknik sekmesi sözlükten çözülen alanları ADIYLA çizer (debi, Kanal çapı / ağız, Koruma sınıfı); ham anahtar ekrana çıkmaz, "Ek özellikler" grubu yok (OPS, URN-423)', async () => {
     await ac('ORNEK-A1-125')
     fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
-    expect(document.querySelector('[data-teknik="debi"]')).not.toBeNull()
+    expect(document.querySelector('[data-teknik="max_delivery_m3h"]')).not.toBeNull()
     expect(document.querySelector('[data-teknik="diameter_mm"] label')?.textContent).toContain('Kanal çapı / ağız')
     expect(document.querySelector('[data-teknik="ip_rating"] label')?.textContent).toContain('Koruma sınıfı')
     expect(document.querySelector('[data-teknik-grup="ek"]')).toBeNull()
@@ -213,5 +213,22 @@ describe('yazma eylemleri: ölçüm yolunda hiçbir şey yazılmaz', () => {
     vi.stubEnv('NODE_ENV', 'development')
     durum.host = 'yeni.venthub.com.tr'
     await expect(olcumKaydetUrun()).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+})
+
+describe('Teknik sekmesi türün alan listesi (URN-425)', () => {
+  it('ORNEK-A1-125: duct-fans prototip listesinin 19 alanı boş olanlar dahil; "listede görünür" yalnız debi, basınç, ses; veritabanı karşılığı olmayan alan kapalı, diğer boş alan yazılabilir', async () => {
+    await ac('ORNEK-A1-125')
+    fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
+    expect(document.querySelectorAll('[data-teknik]')).toHaveLength(19)
+    const etiket = (id: string): string => document.querySelector(`[data-teknik="${id}"] label`)?.textContent ?? ''
+    expect(etiket('max_delivery_m3h')).toContain('Debi · listede görünür')
+    expect(etiket('max_static_pressure_pa')).toContain('Basınç · listede görünür')
+    expect(etiket('ses')).toContain('Ses basıncı Lp · listede görünür')
+    expect(etiket('guc')).not.toContain('listede görünür')
+    for (const id of ['sesLw', 'besleme', 'olcu', 'omur', 'sec']) expect(document.querySelector(`[data-teknik="${id}"] [data-alan-kapali]`), id).not.toBeNull()
+    expect(document.querySelector('[data-teknik="guc"] [data-alan-kapali]')).toBeNull()
+    expect(document.querySelector('[data-teknik="guc"] input:not([disabled])')).not.toBeNull()
+    expect(document.querySelector('[data-teknik="ses"] input:not([disabled])')).not.toBeNull()
   })
 })

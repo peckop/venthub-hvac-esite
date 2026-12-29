@@ -14,6 +14,7 @@ import { fiyatYaz } from '@/lib/panel/urunler/bicim'
 import { type FormDegeri, type Hatalar, teknikAlanlari } from '@/lib/panel/urunler/kart-form'
 import { ozetDegerleri } from '@/lib/panel/urunler/kart-ozet'
 import { type KartSozlugu, teknikGruplari } from '@/lib/panel/urunler/kart-sozluk'
+import { turDisiAnahtarlar, turGruplari, type TurAlanTipi } from '@/lib/panel/urunler/teknik-tur'
 import { alanYazilabilirMi, type TeknikDeger, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { AlanHatasi } from '@/lib/panel/urunler/yazma-tipleri'
@@ -516,6 +517,13 @@ function degerYaz(d: TeknikDeger, dil: Dil, evet: string, sozlukBirimi: string |
   return birim === null ? sayi : `${sayi} ${birim}`
 }
 
+/** Teknik sekmesinde çizilecek grup ve satır (URN-425): `tip` `null` = türün listesinden değil, eski sözlük gruplamasından gelen DOLU anahtar. */
+interface CizGrubu {
+  kod: string
+  ad: string | null
+  satirlar: readonly { id: string; anahtar: string | null; ad: string; listede: boolean; tip: TurAlanTipi | null; birim: string | null }[]
+}
+
 export interface TeknikFormuProps extends FormSekmesiProps {
   /** Özellik sözlüğü (URN-404, UK-10): alan adı ve grup; `null` = okunamadı ya da yetkisiz (hiçbir değer adsız çizilmez, yalnız not yazılır). */
   sozluk: KartSozlugu | null
@@ -546,6 +554,17 @@ export function TeknikFormu(p: TeknikFormuProps) {
   // Tasarım prototip ölçümü (28 Aralık): "listede görünür" soneki etikette YOK; yalnız bölüm alt yazısında (pk.teknik-alt) geçer.
   const alanlar = new Map(teknikAlanlari(kart).map((a) => [a.anahtar, a]))
   const duzenle = kart !== null && alanYazilabilirMi(kaynak, 'teknik')
+  // Firmanın kendi ürünü (URN-425, OPS 29 Aralık; prototip `KT.turAlanlari`): türün prototip listesindeki alanların TAMAMI prototipteki grup ve sırayla, boş olanlar boş girdi, listede
+  // görünenin etiketinde "· listede görünür". Türe girmeyen dolu anahtarlar (site eki, tür dışı) eski sözlük gruplamasıyla sonda kalır; tür çözülemezse yalnız eski gruplama.
+  const turG = kart !== null && kart.kaynak !== 'unopim' ? turGruplari(turKodu, new Set(satirlar.map((s) => s.anahtar)), sozluk, dil, listeKolonlari) : null
+  const turDisi = turG === null ? null : new Set(turDisiAnahtarlar(turG, satirlar.map((s) => s.anahtar)))
+  const cizilecek: CizGrubu[] = [
+    ...(turG ?? []).map((g): CizGrubu => ({ kod: g.kod, ad: g.ad, satirlar: g.satirlar.map((s) => ({ id: s.id, anahtar: s.anahtar, ad: s.ad, listede: s.listede, tip: s.tip, birim: s.birim })) })),
+    ...gruplar
+      .map((g) => ({ ...g, satirlar: g.satirlar.filter((gs) => turDisi === null || turDisi.has(gs.anahtar)) }))
+      .filter((g) => g.satirlar.length > 0)
+      .map((g): CizGrubu => ({ kod: turG === null ? (g.kod ?? 'diger') : `sozluk-${g.kod ?? 'diger'}`, ad: g.ad, satirlar: g.satirlar.map((gs) => ({ id: gs.anahtar, anahtar: gs.anahtar, ad: gs.ad, listede: false, tip: null, birim: null })) })),
+  ]
   // Merkezi KATALOG ürünü (şablon `data-pk-salt="teknik"`): başlık + "VentHub kataloğundan gelir; firmada değiştirilmez." alt yazısı + düz, salt-okunur satır listesi (SpecGrid liste kipi).
   // Gruplu form (UK-10) yalnız firmanın KENDİ ürününde kalır.
   if (kart !== null && kart.kaynak === 'unopim') {
@@ -592,16 +611,37 @@ export function TeknikFormu(p: TeknikFormuProps) {
       )}
       <Card>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)', minWidth: 0 }}>
-          {satirlar.length === 0 ? (
+          {cizilecek.length === 0 ? (
             <p style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M(kart === null || turKodu === null ? 'pk.tur-yok' : 'pk.teknik-yok')}</p>
           ) : (
-            gruplar.map((g) => (
-              <div key={g.kod ?? 'diger'} data-teknik-grup={g.kod ?? 'diger'} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)', minWidth: 0 }}>
+            cizilecek.map((g) => (
+              <div key={g.kod} data-teknik-grup={g.kod} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)', minWidth: 0 }}>
                 <span style={{ fontSize: 'var(--size-overline)', letterSpacing: 'var(--track-overline)', fontWeight: 'var(--weight-overline)', textTransform: 'uppercase', color: 'hsl(var(--text-body))' }}>{g.ad}</span>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-16) var(--bosluk-20)', minWidth: 0 }}>
                   {g.satirlar.map((gs) => {
-                    const s = satirHaritasi.get(gs.anahtar)
-                    if (s === undefined) return null
+                    const s = gs.anahtar === null ? undefined : satirHaritasi.get(gs.anahtar)
+                    const etiket = gs.listede ? `${gs.ad} · ${M('pk.listede')}` : gs.ad
+                    if (s === undefined) {
+                      if (gs.tip === null) return null
+                      const sayisal = gs.tip === 'sayi'
+                      const anah = gs.anahtar
+                      return (
+                        <div key={gs.id} data-teknik={gs.id} data-yazilabilir={anah !== null && duzenle ? 'true' : 'false'} data-teknik-bos="" style={{ flex: 'none', maxWidth: '100%', width: sayisal ? 'var(--alan-tutar)' : 'var(--alan-metin)', minWidth: 0 }}>
+                          {anah === null ? (
+                            // Sözlükte (katalog_ozellik) karşılığı yok: anahtar uydurulmaz, girdi kapalı kalır.
+                            <KapaliAlan ad={etiket} metin={metin} sayisal={sayisal} birim={gs.birim ?? undefined} />
+                          ) : duzenle ? (
+                            <TextField etiket={etiket} sayisal={sayisal} birim={gs.birim ?? undefined} deger={deger.teknik[anah] ?? ''} onDeger={(v) => onDeger({ teknik: { ...deger.teknik, [anah]: v } })} hata={hataMetni(hatalar[`teknik.${anah}`], metin)} />
+                          ) : (
+                            <dl style={{ ...dl, gap: 0 }}>
+                              <Satir ad={etiket} alan={`teknik.${anah}`} kaynak={kaynak}>
+                                <span>{TIRE}</span>
+                              </Satir>
+                            </dl>
+                          )}
+                        </div>
+                      )
+                    }
                     const alan = alanlar.get(s.anahtar)
                     const tur = alan?.tur ?? 'salt'
                     const yazilabilir = duzenle && tur !== 'salt'
@@ -610,7 +650,7 @@ export function TeknikFormu(p: TeknikFormuProps) {
                       <div key={s.anahtar} data-teknik={s.anahtar} data-yazilabilir={yazilabilir ? 'true' : 'false'} style={{ flex: 'none', maxWidth: '100%', width: tur === 'sayi' || tur === 'sayi-birim' ? 'var(--alan-tutar)' : 'var(--alan-metin)', minWidth: 0 }}>
                         {!yazilabilir ? (
                           <dl style={{ ...dl, gap: 0 }}>
-                            <Satir ad={gs.ad} alan={`teknik.${s.anahtar}`} kaynak={kaynak}>
+                            <Satir ad={etiket} alan={`teknik.${s.anahtar}`} kaynak={kaynak}>
                               <span title={duzenle && tur === 'salt' ? M('pk.teknik-salt') : undefined} style={{ fontVariantNumeric: 'tabular-nums' }}>
                                 {degerYaz(s.deger, dil, M('pk.s-var'), alan?.birim ?? null)}
                               </span>
@@ -622,11 +662,11 @@ export function TeknikFormu(p: TeknikFormuProps) {
                             onDegis={(sec) => onDeger({ teknik: { ...deger.teknik, [s.anahtar]: sec ? 'true' : 'false' } })}
                             disabled={kilit}
                           >
-                            {gs.ad}
+                            {etiket}
                           </CheckboxField>
                         ) : (
                           <TextField
-                            etiket={gs.ad}
+                            etiket={etiket}
                             sayisal={tur === 'sayi' || tur === 'sayi-birim'}
                             birim={alan?.birim ?? undefined}
                             deger={deger.teknik[s.anahtar] ?? ''}
