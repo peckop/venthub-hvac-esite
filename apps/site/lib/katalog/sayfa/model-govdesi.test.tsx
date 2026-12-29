@@ -871,6 +871,79 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
 /**
  * URN-281 kabul farkları (MD-5/14/21/26/28/46/50/51). Beklenen metinler şartnameyle prototip ölçümünden düz yazıdır (bağımsız kaynak).
  */
+describe('ModelGovdesi: katalog kaynak satırı (URN-426, KTL-393; prototip Urun.dc.html:27 sesKaynak, :102 kayNot, :138 not)', () => {
+  const KAYNAK_TR = 'Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)'
+  const KAYNAK_EN = 'Source: Vortice LINEO catalogue, May 2026 (193047)'
+
+  it('alan doluysa Ses bölümünün en altında 14 px (--size-caption) gövde renginde tek paragraf, Modeller kartında "kaynak · Değerler en yüksek kademede"; boş paragraf payı (data-ek-alt) gerçek paragrafa devredilir', () => {
+    ciz({ ...VERI, katalogKaynak: KAYNAK_TR })
+    const ses = document.getElementById('k-ses')
+    if (ses === null) throw new Error('k-ses bölümü yok')
+    const p = within(ses).getByText(KAYNAK_TR)
+    expect(p.tagName).toBe('P')
+    expect(ses.lastElementChild).toBe(p)
+    expect(p.style.fontSize).toBe('var(--size-caption)')
+    expect(p.style.lineHeight).toBe('1.5')
+    expect(p.style.color).toBe('hsl(var(--text-body))')
+    expect(ses.hasAttribute('data-ek-alt')).toBe(false)
+    expect(ses.style.paddingBottom).toBe('')
+    const modeller = document.getElementById('k-modeller')
+    if (modeller === null) throw new Error('k-modeller bölümü yok')
+    expect(within(modeller).getByText(`${KAYNAK_TR} · Değerler en yüksek kademede`)).toBeTruthy()
+    expect(within(modeller).queryByText('Değerler en yüksek kademede')).toBeNull()
+  })
+
+  it('EN: metin EN alanından gelir, ek EN sözlükten ("Values at the highest speed")', () => {
+    ciz({ ...VERI, katalogKaynak: KAYNAK_EN }, 'en')
+    expect(within(document.getElementById('k-ses') as HTMLElement).getByText(KAYNAK_EN)).toBeTruthy()
+    expect(within(document.getElementById('k-modeller') as HTMLElement).getByText(`${KAYNAK_EN} · Values at the highest speed`)).toBeTruthy()
+  })
+
+  it('alan yoksa hiçbir kaynak satırı çizilmez ve yerleşim aynı kalır: Ses bölümü son çocuk Lw tablosu, boş paragraf payı (data-ek-alt + alt dolgu) yerinde, Modeller notu yalnız "Değerler en yüksek kademede"', () => {
+    ciz()
+    const ses = document.getElementById('k-ses')
+    if (ses === null) throw new Error('k-ses bölümü yok')
+    expect(ses.querySelectorAll(':scope > p')).toHaveLength(0)
+    expect(ses.textContent).not.toMatch(/Kaynak:|Source:/)
+    expect(ses.hasAttribute('data-ek-alt')).toBe(true)
+    expect(ses.style.paddingBottom).toBe('var(--bolum-ic)')
+    const modeller = document.getElementById('k-modeller')
+    if (modeller === null) throw new Error('k-modeller bölümü yok')
+    expect(within(modeller).getByText('Değerler en yüksek kademede')).toBeTruthy()
+    expect(modeller.textContent).not.toContain('·  ')
+    expect(document.body.textContent).not.toMatch(/Kaynak:|Source:/)
+  })
+
+  it('alan boş dizgiyse (ayrıştırıcı normalde `null` verir) yine hiçbir satır çizilmez', () => {
+    ciz({ ...VERI, katalogKaynak: '   ' })
+    expect(document.body.textContent).not.toMatch(/Kaynak:|Source:/)
+    expect(document.getElementById('k-ses')?.hasAttribute('data-ek-alt')).toBe(true)
+    expect(within(document.getElementById('k-modeller') as HTMLElement).getByText('Değerler en yüksek kademede')).toBeTruthy()
+  })
+
+  it('koşul VERİYE bağlıdır, seri adına değil: Lineo Quiet dışı bir serinin dolu alanı da çizilir', () => {
+    ciz({ ...VERI, seriAdi: 'Başka Seri', seriTamAdi: 'Başka Seri', katalogKaynak: 'Kaynak: Başka katalog, 2026' })
+    expect(within(document.getElementById('k-ses') as HTMLElement).getByText('Kaynak: Başka katalog, 2026')).toBeTruthy()
+    expect(within(document.getElementById('k-modeller') as HTMLElement).getByText('Kaynak: Başka katalog, 2026 · Değerler en yüksek kademede')).toBeTruthy()
+  })
+
+  it('Ses verisi olmayan modelde Ses bölümü yoktur, kaynak satırı da yoktur; Modeller kartındaki not yine çizilir', () => {
+    ciz({ ...VERI, ses: null, katalogKaynak: KAYNAK_TR })
+    expect(document.getElementById('k-ses')).toBeNull()
+    expect(within(document.getElementById('k-modeller') as HTMLElement).getByText(`${KAYNAK_TR} · Değerler en yüksek kademede`)).toBeTruthy()
+  })
+
+  it('tek hızlı ses: değer notu yerinde kalır, kaynak satırı en sonda eklenir', () => {
+    const ses = VERI.ses
+    if (ses === null) throw new Error('fixture')
+    ciz({ ...VERI, ses: { ...ses, emisHizlari: [{ ad: 'En düşük', db: 22.8 }] }, katalogKaynak: KAYNAK_TR })
+    const bolum = document.getElementById('k-ses')
+    if (bolum === null) throw new Error('k-ses bölümü yok')
+    expect(within(bolum).getAllByText(/Değerler üretici kataloğundan/)).toHaveLength(1)
+    expect(bolum.lastElementChild?.textContent).toBe(KAYNAK_TR)
+  })
+})
+
 describe('ModelGovdesi: kabul farkları (URN-281)', () => {
   it('MD-14: kapakta "Ø 100 mm" çipi; çapı olmayan modelde çip yok', () => {
     ciz()
