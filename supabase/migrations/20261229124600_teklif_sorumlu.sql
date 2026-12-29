@@ -7,19 +7,25 @@
 --   quote_id PRIMARY KEY; tenant_id NOT NULL ve DEFAULT'SUZ (kiracı işlevden açıkça yazılır); (tenant_id, quote_id) → venthub_quotes(tenant_id, id)
 --   bileşik yabancı anahtar (venthub_quotes_tenant_id_id_uq, 20261223200000): başka kiracının teklifine satır yazılamaz; teklif silinince satır da (CASCADE).
 --   user_id → auth.users ON DELETE SET NULL (hesap silinince satır kalır, sorumlu boşalır); atayan → auth.users ON DELETE SET NULL; atandi_at.
--- RLS: açık. YALNIZ SELECT politikası, authenticated, kiracı (jwt + canlı profil erp_kiracim) + erp_yetki_k('satis','gor') (müşteri kolu YOK). authenticated'a yalnız SELECT grant'i; anon hiçbir şey;
+-- POLİTİKA ADI: venthub_quote_assignments_select_erp; kapı ALAN düzeyindedir (erp_yetki_alan_k('teklif','gor')): admin, super_admin, sales ve teklif alanında gor olan firma rolü okur.
+-- RLS: açık. YALNIZ SELECT politikası, authenticated, kiracı (jwt + canlı profil erp_kiracim) + erp_yetki_alan_k('teklif','gor') (müşteri kolu YOK). authenticated'a yalnız SELECT grant'i; anon hiçbir şey;
 --   INSERT/UPDATE/DELETE grant'i YOK: yazma yalnız quote_sorumlu_ata (DEFINER). service_role'den INSERT/UPDATE/DELETE/TRUNCATE alınır ("yazma yalnız RPC" gerçekten böyle olsun; ölçüm: depoda bu tabloyu service_role ile yazan kod yoktur, tablo bu migration'la doğuyor;
 --   service_role için gerekirse ayrı migration, denetimli). SELECT service_role'de kalır. RPC service_role'e de KAPALIDIR (revoke from public, anon, service_role): işlev aktör kapısını auth.uid() ile geçer, service_role'de aktör yoktur.
 -- İŞLEV public.quote_sorumlu_ata(p_quote uuid, p_user uuid) → jsonb: SECURITY DEFINER, search_path boş, yalnız authenticated; kapı İÇİNDE:
---   ERP yetki sistemi (ALT-276): erp_yetki_k('satis','degistir'); kiracı erp_kiracim() ile CANLI profilden; kiracı parametresi YOK; oturumsuz/müşteri/yetkisiz rol/paketsiz kiracı 42501.
+--   ERP yetki sistemi (ALT-276): erp_yetki_alan_k('teklif','degistir'); kiracı erp_kiracim() ile CANLI profilden; kiracı parametresi YOK; oturumsuz/müşteri/yetkisiz rol/paketsiz kiracı 42501.
 --   Teklif: kiracıda yoksa P0002 (kilit: FOR NO KEY UPDATE; FOR UPDATE'ten zayıf, FK'nin KEY SHARE'iyle çakışmaz, teklifi değiştirmez).
---   p_user NULL = atamayı kaldırır (satırı siler). p_user dolu ise: aynı kiracıda user_profiles satırı VE personel rolü (super_admin, admin, moderator, warehouse, sales, viewer;
+--   p_user NULL = atamayı kaldırır: user_id DOLU satırı siler ('quote_unassign'). user_id zaten NULL olmuş artık-satır (hesap silindi, ON DELETE SET NULL) 'sorumlu yok' sayılır:
+--   değişiklik değildir, satır SİLİNMEZ, 'degisti' false döner (artık-satır yeniden atamada ezilir). p_user dolu ise: aynı kiracıda user_profiles satırı VE personel rolü (super_admin, admin, moderator, warehouse, sales, viewer;
 --   müşteri rolü 'user' hariç; apps/site/lib/panel/kullanicilar/gorunum.ts PERSONEL_ROLLERI ile aynı küme) yoksa P0422 (kayıt var/yok ayrımı sızdırılmaz).
 --   Aynı kişiye yeniden atama değişiklik değildir: denetim satırı yazılmaz, 'degisti' false döner.
 --   Denetim: admin_audit_log; tenant_id AÇIK, table_name 'venthub_quote_assignments', row_pk teklif id, action 'quote_assign' | 'quote_unassign', before/after YALNIZ user_id'ler
 --   (e-posta/ad YOK, KVKK), comment sabit metin, cagiran_kaynak NULL (kolon yalnız katalog_yukle'ye ayrılmıştır).
 --   Hata kodları: 42501 yetki, P0002 teklif yok, P0422 geçersiz hedef, 22023 geçersiz girdi.
 -- BİLİNÇLİ SINIRLAR (kapsam dışı, ayrı kayıt/dilim):
+--   (1) Hedefin HESAP DURUMU (pasif, askıda, silinmeye işaretli) denetlenmez; yalnız kiracı + personel rolü aranır.
+--   (2) Sorumlu OLMAK yetki vermez: atanan kişinin teklifi görmesi/değiştirmesi kendi ERP rolüne bağlıdır (teklif alanı gor/degistir); atama satırı erişim açmaz.
+--   (3) Tek teklif, tek hedef: toplu atama yok; ekran eylemi (çoklu seçim) ayrı dilimdir ve her teklif için bu işlevi çağırır.
+--   (4) Hedef user_profiles satırı KİLİTLENMEZ (FOR SHARE yok): atama ile eşzamanlı rol değişimi yarışabilir; sonuç (5)'teki gibi sonradan düşen rol durumuna denk gelir, yetki açığı doğurmaz (2).
 --   (5) Hedef rol YALNIZ atama anında doğrulanır. Atanan kişinin rolü sonradan düşerse (ör. personel → müşteri) atama KALIR; ele alınışı atama EYLEMİ diliminde (rol değişiminde atama düşürme ya da uyarı).
 --   (6) KVKK anonimleştirme: anonymize_user_personal_data bu tabloyu bilmiyor. Tabloda yalnız UUID vardır (ad/e-posta yok, denetim satırı da yalnız UUID); hesap silinince user_id/atayan SET NULL olur.
 --       Anonimleştirmenin bu tabloyu kapsaması gerekip gerekmediği ayrı kayıtta (KVKK) karara bağlanır; bu migration kapsamında DEĞİL.
@@ -45,7 +51,7 @@ create table if not exists public.venthub_quote_assignments (
 );
 
 comment on table public.venthub_quote_assignments is
-  'Teklif sorumlusu: teklif başına en çok bir satır. Teklif satırına (updated_at) dokunmamak için ayrı tablo. İstemci yalnız SELECT (ERP satis gor, kiracı kapılı); yazma yalnız quote_sorumlu_ata (DEFINER). STS-154.';
+  'Teklif sorumlusu: teklif başına en çok bir satır. Teklif satırına (updated_at) dokunmamak için ayrı tablo. İstemci yalnız SELECT (ERP teklif alani gor, kiracı kapılı); yazma yalnız quote_sorumlu_ata (DEFINER). STS-154.';
 comment on column public.venthub_quote_assignments.tenant_id is 'Kiracı: DEFAULT YOK; işlev canlı profilden (erp_kiracim) yazar. Bileşik FK teklifin kiracısıyla eşleşmeyi zorlar.';
 comment on column public.venthub_quote_assignments.user_id is 'Sorumlu personel (auth.users); hesap silinirse NULL (sorumlu boşalır).';
 comment on column public.venthub_quote_assignments.atayan is 'Atamayı yapan personel (auth.uid()); hesap silinirse NULL.';
@@ -63,13 +69,13 @@ revoke all on table public.venthub_quote_assignments from public, anon, authenti
 grant select on table public.venthub_quote_assignments to authenticated;
 revoke insert, update, delete, truncate on table public.venthub_quote_assignments from service_role;
 
-drop policy if exists venthub_quote_assignments_select_yonetici on public.venthub_quote_assignments;
-create policy venthub_quote_assignments_select_yonetici on public.venthub_quote_assignments
+drop policy if exists venthub_quote_assignments_select_erp on public.venthub_quote_assignments;
+create policy venthub_quote_assignments_select_erp on public.venthub_quote_assignments
   for select to authenticated
   using (
     tenant_id = (select public.jwt_tenant_id())
     and tenant_id = (select public.erp_kiracim())
-    and (select public.erp_yetki_k('satis', 'gor'))
+    and (select public.erp_yetki_alan_k('teklif', 'gor'))
   );
 
 -- ─── 3) quote_sorumlu_ata ────────────────────────────────────────────────────
@@ -86,9 +92,9 @@ declare
   v_teklif uuid;
   v_eski   uuid;
 begin
-  -- Kapı ERP yetki sistemindedir: satis modülünde 'degistir' (sales ve admin geçer; warehouse, viewer, moderator, müşteri ve paketsiz kiracı geçmez).
-  -- Kiracı JWT'den değil canlı profilden (erp_kiracim); çözülemezse ya da erp_yetki_k NULL/false ise KAPALI.
-  if v_aktor is null or v_kiraci is null or not coalesce(public.erp_yetki_k('satis', 'degistir'), false) then
+  -- Kapı ERP yetki sistemindedir: ALAN düzeyi: 'teklif' alanında 'degistir' (sales ve admin geçer; satis modülünde yalnız iade/lojistik alanı olan firma rolü, warehouse, viewer, moderator, müşteri ve paketsiz kiracı geçmez).
+  -- Kiracı JWT'den değil canlı profilden (erp_kiracim); çözülemezse ya da erp_yetki_alan_k NULL/false ise KAPALI.
+  if v_aktor is null or v_kiraci is null or not coalesce(public.erp_yetki_alan_k('teklif', 'degistir'), false) then
     raise exception 'yetkisiz' using errcode = '42501';
   end if;
   if p_quote is null then
@@ -144,7 +150,7 @@ end
 $f$;
 
 comment on function public.quote_sorumlu_ata(uuid, uuid) is
-  'STS-154: teklifin sorumlusunu atar (p_user dolu) ya da kaldirir (NULL). Kapi icerde: erp_yetki_k(satis, degistir), kiraci canli profilden, kiracida teklif P0002, hedef personel degilse P0422. venthub_quotes updated_at degismez. Denetim satiri ayni islemde.';
+  'STS-154: teklifin sorumlusunu atar (p_user dolu) ya da kaldirir (NULL). Kapi icerde: erp_yetki_alan_k(teklif, degistir), kiraci canli profilden, kiracida teklif P0002, hedef personel degilse P0422. venthub_quotes updated_at degismez. Denetim satiri ayni islemde.';
 
 revoke all on function public.quote_sorumlu_ata(uuid, uuid) from public, anon, service_role;
 grant execute on function public.quote_sorumlu_ata(uuid, uuid) to authenticated;

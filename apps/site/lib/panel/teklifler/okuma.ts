@@ -214,7 +214,8 @@ export const SORUMLU_YOK_AD = '–'
  * Sorumlu okuması (STS-154): iki ek sorgu, ikisi de AÇIK `.eq('tenant_id', kiraciId)` ile (RLS ikinci kat). Atama satırları sayfadaki teklif kimlikleriyle sınırlıdır (en çok sayfa sınırı);
  * sorumlu adları yalnız `full_name`'dir (e-posta okunmaz, `admin_list_all_users` kullanılmaz). HERHANGİ BİR hata (yetki, ağ, bozuk yanıt) listeyi DÜŞÜRMEZ: dönen harita boştur,
  * sorumlu `null` ("–") görünür ve `okunamadi: true` döner ("Benim" sayısı ve "Benim" CSV'si bunu "0" ya da boş dosya gibi göstermesin). Adlar adımı düşerse atama satırları tek başına
- * çizilmez: yarım bilgi göstermek yerine hepsi "–" kalır. ⚠ Atama tablosunu ERP `satis gor` yetkisi (sales dahil) okur ama `user_profiles` SELECT politikası yalnız kendi satırı + yönetici verir:
+ * çizilmez: yarım bilgi göstermek yerine hepsi "–" kalır. Atama satırı HİÇ dönmediyse `erp_yetki_alan_k('teklif','gor')` ile sorulur: yetki yoksa ya da sorgu düşerse `okunamadi` (RLS sessiz 0 satırı "atama yok" sanılmaz).
+ * ⚠ Atama tablosunu ERP teklif alanı `gor` yetkisi (sales dahil) okur ama `user_profiles` SELECT politikası yalnız kendi satırı + yönetici verir:
  * yönetici olmayan personelde başka kişilerin adı gelmez (`ad === undefined` → sorumlu "–", `okunamadi` false). Panel kapısı bugün yalnız admin/super_admin'e açıktır (roller.ts PANEL_ROLLERI), bu yüzden
  * görünür bozukluk yok; sales'e panel açılırken ad okuması için ayrı çözüm (DEFINER okuma işlevi ya da politika) GEREKİR. Kimlik listeleri `SORUMLU_PARCA` büyüklüğünde parçalanır (tek GET adresinde 200 kimlik yok).
  */
@@ -241,7 +242,11 @@ export async function sorumlulariOku(supabase: SupabaseClient<Database>, kiraciI
         if (a.user_id !== null && a.user_id !== '') eslesme.set(a.quote_id, a.user_id)
       }
     }
-    if (eslesme.size === 0) return bos
+    if (eslesme.size === 0) {
+      // Sıfır satır iki şey demek olabilir: gerçekten atama yok YA DA RLS satırları gizledi (teklif alanında 'gor' yok). İkincisinde "atama yok" gibi görünmesin: okunamadı.
+      const yetki = await supabase.rpc('erp_yetki_alan_k', { p_alan: 'teklif', p_eylem: 'gor' })
+      return !yetki.error && yetki.data === true ? bos : dustu
+    }
     const adHaritasi = new Map<string, string>()
     for (const parca of parcala([...new Set(eslesme.values())], SORUMLU_PARCA)) {
       const adlar = await supabase.from('user_profiles').select('id, full_name').eq('tenant_id', kiraciId).in('id', parca)

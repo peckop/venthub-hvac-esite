@@ -406,8 +406,8 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
-  // STS-154 (29 Aralık 2026): teklif sorumlusu atama işlevi. Yalnız authenticated'a açıktır; kapı İÇİNDEDİR (panel_yonetici_kiracisi + is_admin_user: admin/super_admin,
-  // oturumsuz ve müşteri 42501). anon ve PUBLIC kapalı. Gövde ve tablo davranışı teklif-sorumlu-migration.test.ts ve teklif-sorumlu-pg.test.ts'tedir.
+  // STS-154 (29 Aralık 2026): teklif sorumlusu atama işlevi. Yalnız authenticated'a açıktır; kapı İÇİNDEDİR (erp_kiracim + erp_yetki_alan_k('teklif','degistir'): admin, super_admin, sales ve
+  // teklif alanında degistir olan firma rolü geçer; oturumsuz, müşteri ve teklif alanı yetkisiz roller 42501). anon ve PUBLIC kapalı. Gövde ve tablo davranışı teklif-sorumlu-migration.test.ts ve teklif-sorumlu-pg.test.ts'tedir.
   describe('STS-154 · teklif sorumlusu atama işlevi', () => {
     const IMZA = ['uuid', 'uuid']
 
@@ -416,7 +416,7 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
       expect(olaylar(zincir, 'quote_sorumlu_ata', 'anon', IMZA).length, 'quote_sorumlu_ata icin revoke/grant olayi yok — okuyucu kor').toBeGreaterThan(0)
     })
 
-    it('⭐quote_sorumlu_ata: SECURITY DEFINER; public + anon KAPALI; authenticated AÇIK (kapı fonksiyon içinde: yönetici profili)', () => {
+    it('⭐quote_sorumlu_ata: SECURITY DEFINER; public + anon KAPALI; authenticated AÇIK (kapı fonksiyon içinde: ERP teklif alanı degistir, canlı profil)', () => {
       expect(sonKip(zincir, 'quote_sorumlu_ata'), 'quote_sorumlu_ata DEFINER degil').toBe('definer')
       for (const rol of ['public', 'anon', 'service_role']) {
         expect(sonHalKapali(zincir, 'quote_sorumlu_ata', rol, IMZA), `quote_sorumlu_ata ${rol} icin ACIK — ziyaretci sorumlu atayabilir`).toBe(true)

@@ -210,10 +210,27 @@ describe('sorumlu okuması (STS-154): atama tablosu + profil adı, hata yolunda 
   })
 
   it('okuma düşmediyse okunamadı işareti HİÇ yoktur (atama yok ≠ okunamadı)', async () => {
-    const hic = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1], venthub_quote_assignments: [], user_profiles: [] }), KIRACI, false, BEN)
+    const hic = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1], venthub_quote_assignments: [], user_profiles: [], erp_yetki_alan_k: true }), KIRACI, false, BEN)
     expect(hic.durum === 'tamam' && 'sorumluOkunamadi' in hic).toBe(false)
     const dolu = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1], venthub_quote_assignments: atamalar, user_profiles: profiller }), KIRACI, false, BEN)
     expect(dolu.durum === 'tamam' && 'sorumluOkunamadi' in dolu).toBe(false)
+  })
+
+  it("atama satırı HİÇ dönmediyse yetki sorulur: teklif alanında gor YOKSA (RLS sessiz 0 satır) ya da yetki sorgusu düşerse okunamadı; gor VARSA gerçekten 'atama yok'", async () => {
+    const istekler: KayitliIstek[] = []
+    const yok = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1], venthub_quote_assignments: [], erp_yetki_alan_k: false }, istekler), KIRACI, false, BEN)
+    expect(sorumlular(yok)).toEqual([null])
+    expect(yok.durum === 'tamam' && yok.sorumluOkunamadi).toBe(true)
+    const rpc = istekler.find((i) => i.yol === 'erp_yetki_alan_k')
+    expect(rpc?.govde).toEqual({ p_alan: 'teklif', p_eylem: 'gor' })
+    const dusen = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1], venthub_quote_assignments: [], erp_yetki_alan_k: { kod: '42501' } }), KIRACI, false, BEN)
+    expect(dusen.durum === 'tamam' && dusen.sorumluOkunamadi).toBe(true)
+    const var_ = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1], venthub_quote_assignments: [], erp_yetki_alan_k: true }), KIRACI, false, BEN)
+    expect(var_.durum === 'tamam' && 'sorumluOkunamadi' in var_).toBe(false)
+    // Atama satırı dönerse yetki sorusu HİÇ atılmaz (ek istek yok).
+    const dolu: KayitliIstek[] = []
+    await teklifleriOku(sahteIstemci({ venthub_quotes: [T1], venthub_quote_assignments: atamalar, user_profiles: profiller, erp_yetki_alan_k: false }, dolu), KIRACI, false, BEN)
+    expect(dolu.some((i) => i.yol === 'erp_yetki_alan_k')).toBe(false)
   })
 
   it("kimlik listeleri 100'lük parçalara bölünür: 150 teklif = 2 atama isteği, hiçbiri 100 kimliği aşmaz; sonuçlar birleşir", async () => {

@@ -9,8 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
  * INV-TEKLIF-SORUMLU-PG-1 · STS-154: `20261229124600_teklif_sorumlu.sql` DAVRANIŞI gerçek Postgres'te.
  *
  * Migration, en güncel şema tabanı üstüne OLDUĞU GİBİ uygulanır; oturum taklidi `authenticated` rolü + `request.jwt.claims` ile yapılır. Ölçülenler:
- *   - tablo (ERP yetki sistemi, erp_yetki_k('satis','gor')): admin, sales ve firma rolü (teklif gor) kendi kiracısınınkini görür; müşteri, warehouse, viewer, moderator, başka kiracı ve paketsiz kiracı GÖRMEZ; anon okuyamaz; authenticated doğrudan yazamaz (42501);
- *   - işlev (erp_yetki_k('satis','degistir')): admin, sales ve firma rolü (teklif degistir) atar/değiştirir/kaldırır; warehouse, viewer, moderator, müşteri, profilsiz, yalnız-gor firma rolü, paketsiz kiracı ve anon çağıramaz; başka kiracının teklifi P0002; başka kiracı ya da müşteri rolündeki hedef P0422;
+ *   - tablo (ERP yetki sistemi, erp_yetki_alan_k('teklif','gor')): admin, sales ve firma rolü (teklif gor) kendi kiracısınınkini görür; müşteri, warehouse, viewer, moderator, başka kiracı ve paketsiz kiracı GÖRMEZ; anon okuyamaz; authenticated doğrudan yazamaz (42501);
+ *   - işlev (erp_yetki_alan_k('teklif','degistir')): admin, sales ve firma rolü (teklif degistir) atar/değiştirir/kaldırır; warehouse, viewer, moderator, müşteri, profilsiz, yalnız-gor firma rolü, paketsiz kiracı ve anon çağıramaz; başka kiracının teklifi P0002; başka kiracı ya da müşteri rolündeki hedef P0422;
  *   - atama `venthub_quotes.updated_at`'i DEĞİŞTİRMEZ (STS-141 "N gündür" saati); aynı kişiye tekrar atama denetim satırı yazmaz;
  *   - denetim satırı: kiracı açık, before/after yalnız user_id, e-posta ve ad yok; bileşik yabancı anahtar başka kiracının teklifine satır bırakmaz; teklif silinince satır gider; hesap silinince sorumlu boşalır;
  *   - migration ikinci kez hatasız uygulanır; geri alma betiği tabloyu ve işlevi düşürür, migration yeniden uygulanır.
@@ -69,6 +69,9 @@ const T_B = 'e1540000-0000-4000-8000-0000000000b1'
 const T_C = 'e1540000-0000-4000-8000-0000000000c1' // satis paketi (tenant_modules) YOK
 const R_DEGISTIR = 'f1540000-0000-4000-8000-00000000a001'
 const R_GOR = 'f1540000-0000-4000-8000-00000000a002'
+const R_IADE = 'f1540000-0000-4000-8000-00000000a003'
+const R_LOJ = 'f1540000-0000-4000-8000-00000000a004'
+const R_KARMA = 'f1540000-0000-4000-8000-00000000a005'
 const U = {
   yoneticiA: 'c1540000-0000-4000-8000-00000000a001', // admin, kiracı A
   superA: 'c1540000-0000-4000-8000-00000000a002', // super_admin, kiracı A
@@ -82,6 +85,9 @@ const U = {
   viewerA: 'c1540000-0000-4000-8000-00000000a007', // viewer: modül yok
   firmaDegistirA: 'c1540000-0000-4000-8000-00000000a008', // profil viewer + FİRMA rolü (teklif: g+d) → satis degistir VAR
   firmaGorA: 'c1540000-0000-4000-8000-00000000a009', // profil sales + FİRMA rolü (teklif: yalnız g) → rol sistem rolünü ezer: gor VAR, degistir YOK
+  firmaIadeA: 'c1540000-0000-4000-8000-00000000a010', // profil sales + FİRMA rolü: satis modülünde YALNIZ iade ve lojistik alanı (teklif alanı YOK) → modül düzeyi kapı açardı, alan düzeyi KAPALI
+  firmaLojA: 'c1540000-0000-4000-8000-00000000a011', // profil sales + FİRMA rolü: yalnız lojistik g+d → teklif alanı YOK: atayamaz, 0 satır görür
+  firmaKarmaA: 'c1540000-0000-4000-8000-00000000a012', // profil sales + FİRMA rolü: teklif g + siparis d → görür (1 satır) ama atayamaz (degistir teklif alanında değil)
   yoneticiC: 'c1540000-0000-4000-8000-0000000000c1', // admin, kiracı C (satis paketi YOK)
 }
 const Q = {
@@ -102,7 +108,7 @@ insert into public.user_profiles (id, tenant_id, role, full_name) values
   ('${U.satisA}', '${T_A}', 'sales', 'Satis A'), ('${U.depoA}', '${T_A}', 'warehouse', 'Depo A'), ('${U.musteriA}', '${T_A}', 'user', 'Musteri A'),
   ('${U.yoneticiB}', '${T_B}', 'admin', 'Yonetici B'), ('${U.personelB}', '${T_B}', 'sales', 'Personel B'),
   ('${U.moderatorA}', '${T_A}', 'moderator', 'Moderator A'), ('${U.viewerA}', '${T_A}', 'viewer', 'Viewer A'),
-  ('${U.firmaDegistirA}', '${T_A}', 'viewer', 'Firma D A'), ('${U.firmaGorA}', '${T_A}', 'sales', 'Firma G A'),
+  ('${U.firmaDegistirA}', '${T_A}', 'viewer', 'Firma D A'), ('${U.firmaGorA}', '${T_A}', 'sales', 'Firma G A'), ('${U.firmaIadeA}', '${T_A}', 'sales', 'Firma I A'), ('${U.firmaLojA}', '${T_A}', 'sales', 'Firma L A'), ('${U.firmaKarmaA}', '${T_A}', 'sales', 'Firma K A'),
   ('${U.yoneticiC}', '${T_C}', 'admin', 'Yonetici C');
 -- ERP yetki sistemi (20261214083243_erp1a_yetki_ayar.sql tohumunun aynısı): paket (satis; C kiracısında YOK) ve 7 sistem rolü (moduller/eylemler birebir).
 insert into public.tenant_modules (tenant_id, modul) values ('${T_A}', 'satis'), ('${T_B}', 'satis');
@@ -121,12 +127,20 @@ select t.id, r.kod, r.kod, true, r.moduller, r.eylemler
 -- FİRMA rolleri (kiracı A): biri teklif alanında gor+degistir, öteki yalnız gor. kullanici_rol profil rolünü ezer.
 insert into public.tenant_roles (id, tenant_id, kod, ad, sistem, moduller, eylemler) values
   ('${R_DEGISTIR}', '${T_A}', 'firma_degistir', 'Firma degistir', false, '{}', array['gor']::text[]),
-  ('${R_GOR}', '${T_A}', 'firma_gor', 'Firma gor', false, '{}', array['gor']::text[]);
+  ('${R_GOR}', '${T_A}', 'firma_gor', 'Firma gor', false, '{}', array['gor']::text[]),
+  ('${R_IADE}', '${T_A}', 'firma_iade', 'Firma iade', false, '{}', array['gor']::text[]),
+  ('${R_LOJ}', '${T_A}', 'firma_loj', 'Firma loj', false, '{}', array['gor']::text[]),
+  ('${R_KARMA}', '${T_A}', 'firma_karma', 'Firma karma', false, '{}', array['gor']::text[]);
 insert into public.role_permissions (tenant_id, rol_id, rol_sistem, alan, g, e, d, s) values
   ('${T_A}', '${R_DEGISTIR}', false, 'teklif', true, false, true, false),
-  ('${T_A}', '${R_GOR}', false, 'teklif', true, false, false, false);
+  ('${T_A}', '${R_GOR}', false, 'teklif', true, false, false, false),
+  ('${T_A}', '${R_IADE}', false, 'iade', true, true, true, false),
+  ('${T_A}', '${R_IADE}', false, 'lojistik', true, true, true, false),
+  ('${T_A}', '${R_LOJ}', false, 'lojistik', true, false, true, false),
+  ('${T_A}', '${R_KARMA}', false, 'teklif', true, false, false, false),
+  ('${T_A}', '${R_KARMA}', false, 'siparis', false, false, true, false);
 insert into public.kullanici_rol (tenant_id, kullanici_id, rol_id) values
-  ('${T_A}', '${U.firmaDegistirA}', '${R_DEGISTIR}'), ('${T_A}', '${U.firmaGorA}', '${R_GOR}');
+  ('${T_A}', '${U.firmaDegistirA}', '${R_DEGISTIR}'), ('${T_A}', '${U.firmaGorA}', '${R_GOR}'), ('${T_A}', '${U.firmaIadeA}', '${R_IADE}'), ('${T_A}', '${U.firmaLojA}', '${R_LOJ}'), ('${T_A}', '${U.firmaKarmaA}', '${R_KARMA}');
 insert into public.venthub_quotes (id, source, status, tenant_id, contact_name, contact_email, contact_phone, created_at, updated_at) values
   ('${Q.a1}', 'pdp', 'draft', '${T_A}', 'Musteri 1', 'm1@example.invalid', '0', '${ESKI_ZAMAN}', '${ESKI_ZAMAN}'),
   ('${Q.a2}', 'pdp', 'draft', '${T_A}', 'Musteri 2', 'm2@example.invalid', '0', '${ESKI_ZAMAN}', '${ESKI_ZAMAN}'),
@@ -340,8 +354,8 @@ describe.skipIf(!URL_)("INV-TEKLIF-SORUMLU-PG-1 · teklif sorumlusu gerçek Post
     expect(await denetimler(Q.a1)).toHaveLength(3)
   })
 
-  it('kapı (ERP satis degistir): sales ve FİRMA rolü (teklif degistir) atar; warehouse, viewer, moderator, müşteri, profilsiz, yalnız-gor firma rolü ve paketsiz kiracının yöneticisi 42501; hiçbiri satır ya da denetim bırakmaz', async () => {
-    for (const sub of [U.depoA, U.viewerA, U.moderatorA, U.musteriA, U.profilsiz, U.firmaGorA]) {
+  it('kapı (ERP teklif alanı degistir): sales ve FİRMA rolü (teklif degistir) atar; warehouse, viewer, moderator, müşteri, profilsiz, yalnız-gor firma rolü, yalnız iade/lojistik alanlı firma rolü ve paketsiz kiracının yöneticisi 42501; hiçbiri satır ya da denetim bırakmaz', async () => {
+    for (const sub of [U.depoA, U.viewerA, U.moderatorA, U.musteriA, U.profilsiz, U.firmaGorA, U.firmaIadeA, U.firmaLojA, U.firmaKarmaA]) {
       const h = await hata(() => ata(sub, T_A, Q.a2, U.depoA))
       expect(h?.kod, `${sub} atayabildi`).toBe('42501')
     }
@@ -384,7 +398,7 @@ describe.skipIf(!URL_)("INV-TEKLIF-SORUMLU-PG-1 · teklif sorumlusu gerçek Post
     expect(await denetimler(Q.a2)).toHaveLength(0)
   })
 
-  it('okuma (RLS, ERP satis gor): admin, super_admin, sales ve firma rolü (teklif gor) kendi kiracısının satırını görür; müşteri, warehouse, viewer, moderator, profilsiz, başka kiracı ve paketsiz kiracı 0 satır; anon okuyamaz', async () => {
+  it('okuma (RLS, ERP teklif alanı gor): admin, super_admin, sales ve firma rolü (teklif gor) kendi kiracısının satırını görür; müşteri, warehouse, viewer, moderator, profilsiz, başka kiracı ve paketsiz kiracı 0 satır; anon okuyamaz', async () => {
     await ata(U.yoneticiA, T_A, Q.a2, U.depoA)
     await ata(U.yoneticiB, T_B, Q.b1, U.personelB) // B kiracısında da bir satır var: A kullanıcısı B jetonuyla onu görmemeli
     const say = (sub: string, tenant: string): Promise<number> => olarak(sub, tenant, async () => (await c.query('select quote_id from public.venthub_quote_assignments')).rowCount ?? -1)
@@ -393,7 +407,8 @@ describe.skipIf(!URL_)("INV-TEKLIF-SORUMLU-PG-1 · teklif sorumlusu gerçek Post
     expect(await say(U.satisA, T_A)).toBe(1)
     expect(await say(U.firmaDegistirA, T_A)).toBe(1)
     expect(await say(U.firmaGorA, T_A)).toBe(1)
-    for (const sub of [U.musteriA, U.depoA, U.viewerA, U.moderatorA, U.profilsiz]) expect(await say(sub, T_A), sub).toBe(0)
+    expect(await say(U.firmaKarmaA, T_A)).toBe(1) // teklif g var (siparis d teklif alanına geçmez)
+    for (const sub of [U.musteriA, U.depoA, U.viewerA, U.moderatorA, U.profilsiz, U.firmaIadeA, U.firmaLojA]) expect(await say(sub, T_A), sub).toBe(0)
     expect(await say(U.yoneticiB, T_B)).toBe(1) // kendi kiracısınınkini görür, A'nınkini görmez
     expect(await say(U.personelB, T_B)).toBe(1)
     expect(await say(U.yoneticiC, T_C)).toBe(0)
@@ -426,6 +441,9 @@ describe.skipIf(!URL_)("INV-TEKLIF-SORUMLU-PG-1 · teklif sorumlusu gerçek Post
     await c.query(`insert into public.venthub_quote_assignments (quote_id, tenant_id, user_id, atayan) values ('${Q.a1}', '${T_A}', '${U.profilsiz}', '${U.profilsiz}')`)
     await c.query('delete from auth.users where id = $1', [U.profilsiz])
     expect(await atamaSatiri(Q.a1)).toEqual({ user_id: null, tenant_id: T_A, atayan: null })
+    // Artık-satır (user_id NULL) 'sorumlu yok' sayılır: kaldırma değişiklik değildir, satır silinmez; yeniden atama onu ezer.
+    expect((await ata(U.yoneticiA, T_A, Q.a1, null)).degisti).toBe(false)
+    expect(await atamaSatiri(Q.a1)).toBeDefined()
     await c.query('delete from public.venthub_quote_assignments where quote_id = $1', [Q.a1])
   })
 
