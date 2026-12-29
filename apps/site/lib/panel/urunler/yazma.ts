@@ -1,6 +1,8 @@
 import type { Database, Json } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { gunluk } from '@/lib/tazeleme/gunluk'
+
 import { kartKodGecerliMi, urunKartiniOku } from './kart-okuma'
 import type { UrunKarti } from './kart-tipleri'
 import { slugUret } from './slug'
@@ -17,7 +19,7 @@ import type { YazmaHatasi, YazmaIslemi, YazmaSonucu } from './yazma-tipleri'
  *  - Güncellemede ürünün `kaynak` değeri istemciden değil SUNUCUDA (okuma RPC'leri) okunur; kaynağa göre beyaz liste `yazma-dogrulama.ts` içindedir
  *    (UnoPIM: yalnız durum, teklif_modu, kdv_orani). Bilinmeyen alan RPC'ye hiç ulaşmaz.
  *  - `kaynak`, `tenant_id`, `id`, `created_at`, `updated_at` ve güncellemede `sku` istemciden alınmaz; hiçbir koşulda RPC gövdesine girmez.
- *  - Hata ayrıntısı (RPC mesajı) log'a ve istemciye YAZILMAZ; yalnız `YazmaHatasi.kod` döner.
+ *  - Hata ayrıntısı (RPC mesajı) log'a ve istemciye YAZILMAZ; istemciye yalnız `YazmaHatasi.kod` döner. Tanınmayan SQLSTATE'te sunucu günlüğüne yalnız SQLSTATE ve RPC adı yazılır.
  *  - `ekstra` BÜTÜN değişir (M2): istemci değişmediyse hiç göndermez, değiştiyse tam diziyi gönderir; sunucu alanı yalnız gelmişse iletir.
  *    `hiz_profili`/`isi_egrisi` PR2'de düzenlenmez ve hiçbir şemada yoktur.
  */
@@ -31,7 +33,7 @@ const jsonCevir = (x: Record<string, unknown>): Json => JSON.parse(JSON.stringif
 const hata = (h: YazmaHatasi): YazmaSonucu => ({ ok: false, hata: h })
 
 /** RPC hata koduna göre `YazmaHatasi` (HL-7..HL-10). `mesaj` yalnız burada iç ayrım için okunur, dışarı çıkmaz. */
-export function rpcHatasiniEsle(kod: string | undefined, mesaj: string | undefined, ipucu: { adEnBos: boolean; teknikGonderildi: boolean; yayinda: boolean }): YazmaHatasi {
+export function rpcHatasiniEsle(kod: string | undefined, mesaj: string | undefined, ipucu: { adEnBos: boolean; teknikGonderildi: boolean; yayinda: boolean }, rpcAdi?: string): YazmaHatasi {
   switch (kod ?? '') {
     // postgrest-js ağ kopmasında FIRLATMAZ: { error: { code: '' }, status: 0 } döner. Boş kod, zaman aşımı (57014) ve kilit zaman aşımı (55P03) geçici hatadır (HL-10).
     case '':
@@ -60,9 +62,14 @@ export function rpcHatasiniEsle(kod: string | undefined, mesaj: string | undefin
     case '54000':
       return { kod: 'ag' }
     default:
+      // Tanınmayan SQLSTATE sunucu günlüğüne düşer (yalnız kod ve RPC adı; mesaj, girdi ve kiracı kimliği yazılmaz). İstemciye giden sonuç değişmez.
+      gunluk('uyari', 'urun-yazma-taninmayan-sqlstate', { sqlstate: sqlstateGunlukDegeri(kod), rpc: rpcAdi ?? 'bilinmiyor' })
       return { kod: 'kayit-yapilamadi' }
   }
 }
+
+/** SQLSTATE 5 karakterdir (rakam ve büyük harf); başka biçim ham yazılmaz (satır sonu ya da uzun metin günlüğe sızmasın). */
+const sqlstateGunlukDegeri = (kod: string | undefined): string => (kod !== undefined && /^[0-9A-Z]{5}$/.test(kod) ? kod : 'bicim-gecersiz')
 
 interface RpcCikti {
   sku: string
@@ -133,7 +140,7 @@ export async function urunuGuncelle(
     return hata({ kod: 'ag' })
   }
   if (yanit.error !== null) {
-    return hata(rpcHatasiniEsle(yanit.error.code, yanit.error.message, { adEnBos: yayinaGidiyor && adEnEtkin(alanlar, kart).trim() === '', teknikGonderildi: 'teknik' in alanlar, yayinda: yayinaGidiyor }))
+    return hata(rpcHatasiniEsle(yanit.error.code, yanit.error.message, { adEnBos: yayinaGidiyor && adEnEtkin(alanlar, kart).trim() === '', teknikGonderildi: 'teknik' in alanlar, yayinda: yayinaGidiyor }, 'katalog_urun_guncelle'))
   }
   const cikti = rpcCiktisi(yanit.data)
   return cikti === null ? hata({ kod: 'ag' }) : { ok: true, islem: cikti.islem, sku: cikti.sku, guncelleme: cikti.guncelleme }
@@ -170,7 +177,7 @@ export async function urunuEkle(supabase: SupabaseClient<Database>, kiraciId: st
   } catch {
     return hata({ kod: 'ag' })
   }
-  if (yanit.error !== null) return hata(rpcHatasiniEsle(yanit.error.code, yanit.error.message, { adEnBos: yayinda && typeof adEn !== 'string', teknikGonderildi: false, yayinda }))
+  if (yanit.error !== null) return hata(rpcHatasiniEsle(yanit.error.code, yanit.error.message, { adEnBos: yayinda && typeof adEn !== 'string', teknikGonderildi: false, yayinda }, 'katalog_urun_ekle'))
   const cikti = rpcCiktisi(yanit.data)
   return cikti === null ? hata({ kod: 'ag' }) : { ok: true, islem: cikti.islem, sku: cikti.sku, guncelleme: cikti.guncelleme }
 }

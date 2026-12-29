@@ -50,6 +50,9 @@ export function olcumAdedi(ham: string | readonly string[] | undefined): number 
  */
 const kimlik = (i: number): string => (i < TEMEL_ADET ? `00000000-0000-4000-8000-00000000a1${String(i + 1).padStart(2, '0')}` : `00000000-0000-4000-8000-0000000a1${String(i + 1).padStart(3, '0')}`)
 
+/** Son güncellemesi 5 gün önce olan temel kayıt (dizi sırası); kartta "5 gündür" görünür. */
+export const OLCUM_BEKLEYEN_KAYIT = 1
+
 function satir(durum: Durum, i: number): Record<string, unknown> {
   const net = (2 + i) * 1000 * (i + 1)
   return {
@@ -66,7 +69,8 @@ function satir(durum: Durum, i: number): Record<string, unknown> {
     sent_at: null,
     created_at: new Date(OLCUM_SIMDI.getTime() + (OLUSTURMA_DAKIKA[i] ?? i) * 60_000).toISOString(),
     // Örnek veri "bugün" yazılmış sayılır: son güncelleme = oluşturma, bu yüzden Pano sütun başlığı "en eski 0 gün" çıkar (ölçüm; gerçek veride updated_at'tan).
-    updated_at: new Date(OLCUM_SIMDI.getTime() + (OLUSTURMA_DAKIKA[i] ?? i) * 60_000).toISOString(),
+    // İstisna: temel kayıt 1 (ikinci taslak) 5 gün önce güncellenmiş sayılır; kartta "5 gündür" ölçülebilsin (hiçbir sayaç ya da sıra created_at'a bağlı olduğundan etkilenmez).
+    updated_at: i === OLCUM_BEKLEYEN_KAYIT ? new Date(OLCUM_SIMDI.getTime() - 5 * GUN_MS).toISOString() : new Date(OLCUM_SIMDI.getTime() + (OLUSTURMA_DAKIKA[i] ?? i) * 60_000).toISOString(),
     converted_order_id: durum === 'converted' ? kimlik(i).replace('a1', 'b1') : null,
     sales_project_id: null,
     tenant_id: KIRACI,

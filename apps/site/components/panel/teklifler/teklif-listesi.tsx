@@ -348,7 +348,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
       { id: 'tum', ad: M('tk.hz-tumu'), n: taban.length, secili: hizli === '', onClick: () => hizliSec('') },
       ...HIZLI_SIRA.filter((id) => id !== 'musterisiz' || sayilar.musterisiz > 0 || hizli === 'musterisiz').flatMap((id) => {
         // Kapalı görünümün (Onay bekliyor) yan sayısı gerçek veride boştur; yalnız ölçüm örneğinde prototipin "0"ı yazılır (sayaç kartıyla aynı kural).
-        const oge = HIZLI_KAPALI.includes(id) ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil, ...(olcum === undefined ? {} : { n: 0 }) } : { id, ad: hizliAd(id), n: sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) }
+        const oge = HIZLI_KAPALI.includes(id) ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil, n: olcum === undefined ? '–' : 0 } : { id, ad: hizliAd(id), n: sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) }
         // "Benim" (prototip 128: Açık teklif'ten hemen sonra): teklif sorumlusu okumada yok, kapalı ve sayı "–"; ölçüm yolunda prototipin sayısı.
         return id === 'acik' ? [oge, { id: 'benim', ad: M('tk.hz-benim'), n: olcum === undefined ? '–' : olcum.benim, disabled: true, ipucu: acikDegil }] : [oge]
       }),

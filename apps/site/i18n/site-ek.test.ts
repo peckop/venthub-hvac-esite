@@ -260,6 +260,7 @@ const IA_EKTE = [
   'ia.ag-hata',
   'ia.dosya-okunamadi',
   'ia.girdi-hata',
+  'ia.h-seri-belirsiz',
   'ia.okunuyor',
   'ia.red-bos',
   'ia.red-boyut',

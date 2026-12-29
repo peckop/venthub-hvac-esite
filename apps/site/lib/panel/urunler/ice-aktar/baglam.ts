@@ -67,7 +67,7 @@ async function kayitlariOku(supabase: SupabaseClient<Database>, kiraciId: string
     const bas = sayfa * KAYIT_SAYFA_BOYU
     const sorgu =
       tablo === 'katalog_aile'
-        ? supabase.from('katalog_aile').select('id, ad_tr, kod').eq('tenant_id', kiraciId)
+        ? supabase.from('katalog_aile').select('id, ad_tr, kod, durum').eq('tenant_id', kiraciId)
         : supabase.from('katalog_kategori').select('id, ad_tr, ad_en, kod').eq('tenant_id', kiraciId).eq('kademe', 2)
     const { data, error } = await sorgu.order('id', { ascending: true }).range(bas, bas + KAYIT_SAYFA_BOYU - 1)
     hataKontrol(error)
@@ -116,6 +116,8 @@ export async function iceAktarBaglaminiOku(supabase: SupabaseClient<Database>, k
     const seriler: SeriKaydi[] = []
     for (const a of aileler) {
       if (!dolu(a.id) || !dolu(a.ad_tr)) continue
+      // arşivdeki seri eşleşme adayı değildir (yeni modeli arşivli seriye bağlamayız)
+      if (a.durum === 'arsiv') continue
       seriler.push(dolu(a.kod) ? { id: a.id, ad: a.ad_tr, kod: a.kod } : { id: a.id, ad: a.ad_tr })
     }
     const turler: TurKaydi[] = []

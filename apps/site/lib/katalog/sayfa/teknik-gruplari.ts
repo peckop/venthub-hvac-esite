@@ -29,7 +29,7 @@ const TUM_ALAN_KODLARI: readonly string[] = Object.keys(teknikAlanlari.alanlar)
  * Prototip sözlüğünde olmayan ama canlıda aynı büyüklüğü taşıyan anahtar (URUN eki, OPS'a bildirildi): `max_pressure_pa` ("Basınç (en çok)", 534 modelde)
  * prototipin `basinc` alanının `db` listesinde yoktur; eklenmezse bu modellerin basıncı Teknik tablodan düşerdi. Prototip listesinden SONRA denenir.
  */
-const EK_ANAHTAR: Readonly<Record<string, readonly string[]>> = {
+export const EK_ANAHTAR: Readonly<Record<string, readonly string[]>> = {
   basinc: ['max_pressure_pa'],
   // Hava hızı: en yüksek değer yoksa en düşük (URN-339); ikisi birden doluysa "en düşük–en yüksek" aralığı ikinci-paket.ts'te kurulur.
   havaHizi: ['airflow_speed_min_ms'],

@@ -53,6 +53,25 @@ describe('önizleme: satır başına İLK hata (F1), sıra', () => {
     expect(hata({ model_kodu: 'YENI', model_adi: 'A', seri: 'Yeni Seri', tur: 'Bilinmeyen' })).toBe('tur')
   })
 
+  it('aynı ad ya da kod iki ayrı seriye düşerse satır sonuncuya bağlanmaz: seri-belirsiz', () => {
+    const cift: OnizlemeBaglami = { ...BAGLAM, seriler: [{ id: 'seri-1', ad: 'Kanal Fanı', kod: 'kf' }, { id: 'seri-2', ad: 'KANAL FANI' }, { id: 'seri-3', ad: 'Başka', kod: 'KF' }] }
+    const calis = (seri: string) => onizlemeHesapla([satir(2, { model_kodu: 'YENI', model_adi: 'A', seri, tur: 'Duct Fans' })], cift)
+    for (const seri of ['Kanal Fanı', 'kf']) {
+      const s = calis(seri)
+      expect(s.hatalar).toEqual([{ satirNo: 2, kod: 'YENI', hata: 'seri-belirsiz' }])
+      expect(s.yeni).toEqual([])
+    }
+    // belirsiz olmayan anahtar yine tek seriye bağlanır
+    expect(calis('Başka').yeni[0]?.seriId).toBe('seri-3')
+  })
+
+  it('aynı serinin adı ile kodu aynı anahtara düşerse belirsiz sayılmaz', () => {
+    const tek: OnizlemeBaglami = { ...BAGLAM, seriler: [{ id: 'seri-1', ad: 'Kanal Fanı', kod: 'KANAL FANI' }] }
+    const s = onizlemeHesapla([satir(2, { model_kodu: 'YENI', model_adi: 'A', seri: 'kanal fanı', tur: 'Duct Fans' })], tek)
+    expect(s.hatalar).toEqual([])
+    expect(s.yeni[0]?.seriId).toBe('seri-1')
+  })
+
   it('adres üretilemeyen seri adı seri yok sayılır', () => {
     expect(hata({ model_kodu: 'YENI', model_adi: 'A', seri: '###', tur: 'Duct Fans' })).toBe('seri-yok')
   })
