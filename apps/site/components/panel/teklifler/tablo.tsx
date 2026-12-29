@@ -171,7 +171,7 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
         const gecikti = gecikmeNedeni(t, bugun) === null ? '' : M('tk.pano-gecikti')
         const alt = [gecikti, siradakiYazisi(t.durum, M)].filter((p) => p !== '').join(' · ')
         // Belge zinciri (prototip `zincirNokta`): yalnız Gönderildi ve Kabul edildi satırında; kalıp tipi `zincir`/`zAlt` alanlarını rozet hücresinde bildirmez, DataTable çalışma anında okur.
-        const z = teklifZinciri(t.durum, { id: t.id, no: t.no, tarih: panelTarih(t.olusturma), tutar: t.genel === null ? '' : tutar(t.genel, t.para) }, M)
+        const z = teklifZinciri(t.durum, { id: t.id, no: t.no, tarih: panelTarih(t.olusturma), tutar: t.genel === null ? '' : tutar(t.genel, t.para) }, M, t.siparisBagli)
         return { rozetler: [rozet], ...(alt === '' ? {} : { alt, ...(gecikti === '' ? {} : { altTon: 'tehlike' as const }) }), ...(z === null ? {} : { zincir: z.zincir, zAlt: z.ipucu }) }
       },
     },

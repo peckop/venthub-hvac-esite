@@ -91,6 +91,18 @@ describe('durum hücresi: belge zinciri', () => {
     expect(zincirOku(kayit('gonderildi')).zAlt).toBe('Sıradaki: Müşteri siparişi')
   })
 
+  it('siparişe dönmüş ve siparişe bağı okunan teklifte Müşteri siparişi halkası da geçilmiştir; sıradaki İrsaliye; sipariş halkasına numara yazılmaz', () => {
+    const { zincir, zAlt } = zincirOku(kayit('siparise_dondu', { siparisBagli: true }))
+    expect(zincir?.map((a) => a.durum)).toEqual(['tamam', 'tamam', 'sirada', 'bos', 'bos'])
+    expect(zAlt).toBe('Sıradaki: İrsaliye')
+    expect(zincir?.[1]?.belgeler).toEqual([])
+  })
+
+  it('siparişe bağı yoksa ya da başka durumda bağ olsa bile Müşteri siparişi sırada kalır', () => {
+    expect(zincirOku(kayit('siparise_dondu', { siparisBagli: false })).zincir?.map((a) => a.durum)).toEqual(['tamam', 'sirada', 'bos', 'bos', 'bos'])
+    expect(zincirOku(kayit('kabul', { siparisBagli: true })).zincir?.map((a) => a.durum)).toEqual(['tamam', 'sirada', 'bos', 'bos', 'bos'])
+  })
+
   it('Teklif adımının belgesi kaydın kendisidir (numara, tarih, tutar, durum); öteki adımda belge ve başlatma yok', () => {
     const { zincir } = zincirOku(kayit('kabul'))
     const teklif = zincir?.[0]?.belgeler?.[0]

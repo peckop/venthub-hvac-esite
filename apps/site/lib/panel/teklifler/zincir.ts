@@ -44,9 +44,11 @@ export const zincirliMi = (durum: UiDurum): boolean => ZINCIRLI_DURUMLAR.include
  * Teklif durumundan zincir adımları ve "Sıradaki: …" ipucu. Zincirsiz durumda `null`.
  * Teklif halkasının tek belgesi kaydın kendisidir (`bu`: "bu kayıt"); açacak belge sayfası olmadığından `ac` boştur.
  */
-export function teklifZinciri(durum: UiDurum, belge: ZincirBelgesi, M: (anahtar: string) => string): { zincir: ZincirAdimi[]; ipucu: string } | null {
+export function teklifZinciri(durum: UiDurum, belge: ZincirBelgesi, M: (anahtar: string) => string, siparisBagli = false): { zincir: ZincirAdimi[]; ipucu: string } | null {
   if (!zincirliMi(durum)) return null
-  const gecilen = 1 // yalnız Teklif halkası bilinir
+  // Teklif halkası her zincirli durumda geçilmiştir. Siparişe dönmüş ve siparişe bağı okunan teklifte Müşteri siparişi halkası da geçilmiştir (prototip belge.js 1223: kesinleşmiş
+  // sipariş halkayı geçer); sipariş numarası okunmadığından o halkaya belge ya da numara yazılmaz, yalnız halka adı. Bağ yoksa (ya da başka durumda) yalnız Teklif halkası.
+  const gecilen = durum === 'siparise_dondu' && siparisBagli ? 2 : 1
   const zincir: ZincirAdimi[] = ZINCIR_HALKALARI.map((h, i) => {
     const d: ZincirAdimi['durum'] = i < gecilen ? 'tamam' : i === gecilen ? 'sirada' : 'bos'
     const ad = M(halkaAnahtari(h))
