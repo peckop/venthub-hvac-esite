@@ -10,11 +10,12 @@ import { ToastBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { useCikisUyarisi } from '@/components/panel/cikis-uyarisi'
 import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import type { Dil } from '@/lib/dil'
-import { panelAdresi, urunKartiAdresi } from '@/lib/panel/adres'
+import { PANEL_KOKU, panelAdresi, urunKartiAdresiTaban } from '@/lib/panel/adres'
 import { degistiMi, eklemeHesabi, type FormDegeri, guncellemeHesabi, type Hatalar, tabanDegeri } from '@/lib/panel/urunler/kart-form'
 import type { KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
 import type { KartKomsulari, KomsuUrun } from '@/lib/panel/urunler/kart-komsu'
 import { eksikBilgiler } from '@/lib/panel/urunler/kart-yardim'
+import { turGruplari, yeniTeknikAlanlari } from '@/lib/panel/urunler/teknik-tur'
 import type { KartSozlugu } from '@/lib/panel/urunler/kart-sozluk'
 import { KART_SEKMELERI, type KartSekmesi, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
@@ -63,6 +64,8 @@ export interface KartFormBaglantisi {
   ilkAd?: string | null
   /** UK-19: `?yan=1`; kayıttan sonra açan pencereye ileti gider. */
   yan?: boolean
+  /** URN-419: kart içi bağlantıların (komşu ok, kayıt sonrası yönlendirme) adres tabanı; yok = `panel`, ölçüm yolunda `panel-olcum`. */
+  kartTaban?: string
 }
 
 type FormsuzSekme = Exclude<KartSekmesi, 'genel' | 'teknik' | 'satis'>
@@ -352,7 +355,9 @@ function KartKabuguGovdesi(p: GovdeProps) {
 
   const kaydet = async (): Promise<void> => {
     if (kilit) return
-    const hesap = kart === null ? eklemeHesabi(deger) : guncellemeHesabi(kart, taban, deger)
+    // Türün boş teknik alanları (URN-425): yalnız doldurulanlar yazılır.
+    const turSatirlari = kart === null ? null : turGruplari(form.turKodu ?? null, new Set(kart.teknik.map((s) => s.anahtar)), form.sozluk ?? null, dil === 'en' ? 'en' : 'tr', form.listeKolonlari ?? null)
+    const hesap = kart === null ? eklemeHesabi(deger) : guncellemeHesabi(kart, taban, deger, turSatirlari === null ? {} : yeniTeknikAlanlari(turSatirlari))
     setGenel(null)
     isaretle(false)
     if (Object.keys(hesap.hatalar).length > 0) {
@@ -384,7 +389,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
       setYonleniyor(true)
       // UK-19: yan kipte (iş penceresi) açan sayfaya "ürün kaydedildi" iletisi gider; adres yeni koda geçer ve yan kipi korur.
       if (form.yan === true) kayitBildir(sonuc.sku)
-      router.replace(`${urunKartiAdresi(dil, sonuc.sku)}${form.yan === true ? '?yan=1' : ''}`)
+      router.replace(`${urunKartiAdresiTaban(form.kartTaban ?? PANEL_KOKU, dil, sonuc.sku)}${form.yan === true ? '?yan=1' : ''}`)
     } else router.refresh() // kart prop'u taze gelsin (ör. silinen teknik anahtar)
   }
 
@@ -420,7 +425,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
     p.sekme === 'genel' ? (
       <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} olcumEk={p.olcumEk} turKodu={form.turKodu ?? null} />
     ) : p.sekme === 'teknik' ? (
-      <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} listeKolonlari={form.listeKolonlari ?? null} />
+      <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} listeKolonlari={form.listeKolonlari ?? null} turKodu={form.turKodu ?? null} />
     ) : p.sekme === 'satis' ? (
       <SatisFormu {...formProps} />
     ) : (
@@ -569,13 +574,13 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const komsuEl =
     komsuGorunur && p.komsu !== undefined ? (
       <nav aria-label={`${M('pn.onceki')} / ${M('pn.sonraki')}`} data-komsu="" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: dar ? 'var(--bosluk-4)' : 'var(--bosluk-4)', marginTop: dar ? 0 : 'var(--bosluk-4)' }}>
-        {p.komsu.okunamadi?.includes('onceki') === true ? null : komsuBaglantisi(p.komsu.onceki, 'onceki', dil, M, dar)}
+        {p.komsu.okunamadi?.includes('onceki') === true ? null : komsuBaglantisi(p.komsu.onceki, 'onceki', dil, M, dar, p.form.kartTaban ?? PANEL_KOKU)}
         {p.komsu.sayac === undefined || dar ? null : (
           <span data-komsu-sayac="" style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
             {`${p.komsu.sayac.sira} / ${p.komsu.sayac.toplam}`}
           </span>
         )}
-        {p.komsu.okunamadi?.includes('sonraki') === true ? null : komsuBaglantisi(p.komsu.sonraki, 'sonraki', dil, M, dar)}
+        {p.komsu.okunamadi?.includes('sonraki') === true ? null : komsuBaglantisi(p.komsu.sonraki, 'sonraki', dil, M, dar, p.form.kartTaban ?? PANEL_KOKU)}
       </nav>
     ) : null
 
@@ -622,9 +627,9 @@ function KartKabuguGovdesi(p: GovdeProps) {
                   <h1 style={{ margin: 0, overflowWrap: 'anywhere', fontFamily: 'var(--font-baslik)', fontSize: 'var(--size-h2)', fontWeight: 'var(--sayfa-baslik-agirlik, var(--weight-h1))', letterSpacing: 'var(--sayfa-baslik-aralik, -0.025em)', lineHeight: 1.2, color: 'hsl(var(--text-strong))' }}>{baslik}</h1>
                   {rozetEl}
                 </div>
-                {/* Müdür ölçümü (yeni ürün, 1604): açıklama prototipte 436 px genişlikte iki satırdır; 436 = 480 − 40 − 4 (jeton karşılığı yok). */}
+                {/* Tasarım kabul ölçümü (29 Ara, URN-425): kayıtlı üründe prototip alt yazısı TEK satır (genişlik 1115/877/847, başlık sütununun tamamı); önceki 436 px sınırı iki satıra kırıyordu (+15,9). */}
                 {/* Yeni ürün (şablon PanelShell alt yazısı: `maxWidth: 68ch`): açıklama kırıntı sütununa girintilenmez, sol kenara yaslı ve iki sütunu birden kaplar. Kayıtlı üründe önceki ölçü kalır. */}
-                <p data-kart-alt="" style={{ gridColumn: yeni ? '1 / -1' : seriKonum === null ? 1 : 2, gridRow: 2, margin: `${yeni ? 'var(--bosluk-6)' : 'var(--bosluk-4)'} 0 0`, maxWidth: yeni ? '68ch' : 'calc(var(--kolon-genis) - var(--bosluk-40) - var(--bosluk-4))', fontSize: 'var(--size-body-small)', lineHeight: yeni ? ALT_SATIR_YENI : ALT_SATIR, color: 'hsl(var(--text-body))' }}>{p.alt}</p>
+                <p data-kart-alt="" style={{ gridColumn: yeni ? '1 / -1' : seriKonum === null ? 1 : 2, gridRow: 2, margin: `${yeni ? 'var(--bosluk-6)' : 'var(--bosluk-4)'} 0 0`, maxWidth: yeni ? '68ch' : 'none', fontSize: 'var(--size-body-small)', lineHeight: yeni ? ALT_SATIR_YENI : ALT_SATIR, color: 'hsl(var(--text-body))' }}>{p.alt}</p>
               </div>
               {komsuEl}
             </>
@@ -652,7 +657,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
                     )
                   })}
                 </div>
-                <div role="tabpanel" aria-label={M(GRUP_ANAHTARI[grup])} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-4) 0 0', flex: 'none' }}>
+                <div role="tabpanel" aria-label={M(GRUP_ANAHTARI[grup])} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', margin: 'var(--bosluk-4) 0 0', minHeight: 'var(--kontrol-36)', flex: 'none' }}>
                   {komutSatiri}
                 </div>
               </>
@@ -864,7 +869,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
  * UK-18: komşu ürün düğmesi (şablon `komsu`: ‹ › simge düğme, 36x36). Komşu yoksa pasif. Bağlantı uygulama içidir: değişiklik varken çıkış uyarısı (HL-11) sorar.
  * Erişilebilir ad komşunun adını taşır; görünür metin yalnız oktur.
  */
-function komsuBaglantisi(komsu: KomsuUrun | null, yon: 'onceki' | 'sonraki', dil: Dil, M: (k: string) => string, dar: boolean): ReactNode {
+function komsuBaglantisi(komsu: KomsuUrun | null, yon: 'onceki' | 'sonraki', dil: Dil, M: (k: string) => string, dar: boolean, kartTaban: string): ReactNode {
   const ok = yon === 'onceki' ? '‹' : '›'
   const boyut = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', width: dar ? 'var(--hedef-min)' : 'var(--kontrol-36)', height: 'var(--kontrol-36)', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-control))', textDecoration: 'none', fontSize: 'var(--dugme-sade-boy, var(--size-caption))', fontWeight: 500 } as const
   if (komsu === null) {
@@ -876,7 +881,7 @@ function komsuBaglantisi(komsu: KomsuUrun | null, yon: 'onceki' | 'sonraki', dil
   }
   const etiket = M(yon === 'onceki' ? 'ds.onceki-seri' : 'ds.sonraki-seri').replace('{ad}', komsu.ad)
   return (
-    <Link href={urunKartiAdresi(dil, komsu.sku)} aria-label={etiket} title={etiket} data-komsu-bag={yon} style={{ ...boyut, color: 'hsl(var(--text-strong))' }}>
+    <Link href={urunKartiAdresiTaban(kartTaban, dil, komsu.sku)} aria-label={etiket} title={etiket} data-komsu-bag={yon} style={{ ...boyut, color: 'hsl(var(--text-strong))' }}>
       {ok}
     </Link>
   )

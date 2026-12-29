@@ -55,26 +55,35 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(document.querySelector('[data-foto-ana]')?.getAttribute('src')).toBe('https://medya.venthub.com.tr/katalog/ornek-g-3.jpg')
     expect(document.querySelector('[data-komsu-bag="onceki"]')?.getAttribute('href')).toContain('ORNEK-A1-100')
     expect(document.querySelector('[data-komsu-bag="sonraki"]')?.getAttribute('href')).toContain('ORNEK-A1-UZUN-315')
+    // URN-419: kart içi bağlantılar ölçüm yolunda kalır, gerçek panele gitmez.
+    for (const yon of ['onceki', 'sonraki']) expect(document.querySelector('[data-komsu-bag="' + yon + '"]')?.getAttribute('href')?.startsWith('/tr/panel-olcum/urunler/')).toBe(true)
     expect(document.querySelector('[data-sag-kutu]')).not.toBeNull()
-    expect(document.querySelector('[data-alt-kutular]')).not.toBeNull()
+    // Alt bölümler yalnız verisi varken çizilir; prototip örnek kartında ilişki kaydı yok, ürün ağacı ve öteki bölümlerin veri yolu yok: kutu çizilmez.
+    expect(document.querySelector('[data-alt-kutular]')).toBeNull()
     expect(document.querySelector('[data-bant="unopim"]'), 'elle eklenen ürün: merkezi bant yok').toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('İlişkiler sekmesi iki örnek ilişkiyi (aksesuar, alternatif) listeler', async () => {
+  it('prototip örnek kartında ilişki kaydı yoktur: "Birlikte kullanılan ürünler" bölümü çizilmez, İlişkiler sekmesi örnek ilişki listelemez (URN-425, OPS 29 Aralık)', async () => {
     await ac('ORNEK-A1-125')
+    expect(screen.queryByRole('heading', { name: 'Birlikte kullanılan ürünler' })).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: 'İlişkiler' }))
     const panel = screen.getByRole('tabpanel', { name: 'İlişkiler' })
-    expect(within(panel).getByText(/ORNEK-A2-160/)).toBeTruthy()
-    expect(within(panel).getByText(/ORNEK-A1-100/)).toBeTruthy()
+    expect(within(panel).queryByText(/ORNEK-A2-160/)).toBeNull()
+    expect(within(panel).queryByText(/ORNEK-A1-100/)).toBeNull()
   })
 
   it('Teknik sekmesi sözlükten çözülen alanları ADIYLA çizer (debi, Kanal çapı / ağız, Koruma sınıfı); ham anahtar ekrana çıkmaz, "Ek özellikler" grubu yok (OPS, URN-423)', async () => {
     await ac('ORNEK-A1-125')
     fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
-    expect(document.querySelector('[data-teknik="debi"]')).not.toBeNull()
+    expect(document.querySelector('[data-teknik="max_delivery_m3h"]')).not.toBeNull()
     expect(document.querySelector('[data-teknik="diameter_mm"] label')?.textContent).toContain('Kanal çapı / ağız')
     expect(document.querySelector('[data-teknik="ip_rating"] label')?.textContent).toContain('Koruma sınıfı')
+    // Tasarım kabul ölçümü (29 Ara, URN-425): prototipte `tip: secim` alanı `--alan-tutar` kabındadır (Faz ve Motor select 54 px, SEC aynı satırda), metin alanı `--alan-metin`.
+    const genislik = (a: string): string => (document.querySelector(`[data-teknik="${a}"]`) as HTMLElement).style.width
+    expect([genislik('faz'), genislik('motor'), genislik('besleme')]).toEqual(['var(--alan-tutar)', 'var(--alan-tutar)', 'var(--alan-metin)'])
+    // Dolu alan da türün birimini taşır (prototip: Kanal çapı kutusu birim payıyla 78 px; birimsiz 40 px kırpıyordu).
+    expect(document.querySelector('[data-teknik="diameter_mm"]')?.textContent).toContain('mm')
     expect(document.querySelector('[data-teknik-grup="ek"]')).toBeNull()
     expect(document.querySelector('[data-not="ham-anahtar"]')).toBeNull()
     expect(document.body.textContent).not.toMatch(/ip_sinifi|ip_rating|diameter_mm/)
@@ -210,5 +219,29 @@ describe('yazma eylemleri: ölçüm yolunda hiçbir şey yazılmaz', () => {
     vi.stubEnv('NODE_ENV', 'development')
     durum.host = 'yeni.venthub.com.tr'
     await expect(olcumKaydetUrun()).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+})
+
+describe('Teknik sekmesi türün alan listesi (URN-425)', () => {
+  it('ORNEK-A1-125: duct-fans prototip listesinin 19 alanı boş olanlar dahil; "listede görünür" yalnız debi, basınç, ses; veritabanı karşılığı olmayan alan kapalı, diğer boş alan yazılabilir', async () => {
+    await ac('ORNEK-A1-125')
+    fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
+    expect(document.querySelectorAll('[data-teknik]')).toHaveLength(19)
+    const etiket = (id: string): string => document.querySelector(`[data-teknik="${id}"] label`)?.textContent ?? ''
+    // "listede görünür" etiket metnine eklenmez, DS `ek` özelliğiyle ("· " + ek) verilir (prototip urun-mantik.js:32).
+    expect(etiket('max_delivery_m3h')).toMatch(/^Debi.*· listede görünür$/)
+    expect(etiket('max_static_pressure_pa')).toMatch(/^Basınç.*· listede görünür$/)
+    expect(etiket('ses')).toMatch(/^Ses basıncı Lp.*· listede görünür$/)
+    expect(etiket('guc')).not.toContain('listede görünür')
+    // Seçim alanları (Faz, Motor) açılır liste; boş girdide prototipin örnek ipucu yer tutucudur (Yalıtım: "sınıf F").
+    for (const id of ['faz', 'motor']) expect(document.querySelector(`[data-teknik="${id}"] input[type="text"]`), id).toBeNull()
+    expect(document.querySelector('[data-teknik="faz"]')?.textContent).toContain('–')
+    expect(document.querySelector<HTMLInputElement>('[data-teknik="yalitim"] input')?.placeholder).toBe('sınıf F')
+    // sesLw, omur ve sec canlı katalog_ozellik karşılığıyla açıktır (kapalı değil).
+    for (const id of ['sesLw', 'omur', 'sec']) expect(document.querySelector(`[data-teknik="${id}"] [data-alan-kapali]`), id).toBeNull()
+    for (const id of ['besleme', 'olcu']) expect(document.querySelector(`[data-teknik="${id}"] [data-alan-kapali]`), id).not.toBeNull()
+    expect(document.querySelector('[data-teknik="guc"] [data-alan-kapali]')).toBeNull()
+    expect(document.querySelector('[data-teknik="guc"] input:not([disabled])')).not.toBeNull()
+    expect(document.querySelector('[data-teknik="ses"] input:not([disabled])')).not.toBeNull()
   })
 })
