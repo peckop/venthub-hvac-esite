@@ -1233,6 +1233,10 @@ describe('URN-404 1/5 ortak kabuk (TASARIM listesi 0.2, 9.1): ölçülen değerl
     expect(stok?.textContent).toContain('Stok')
     expect(oteki?.querySelectorAll('[data-ozet-kutu]')).toHaveLength(4)
     expect(oteki?.style.gap).toBe('var(--bosluk-8)')
+    // Şablon 375 (Tasarım tur 3): Stok etiketi satır yüksekliği 1,4 (14 × 1,4 = 19,6); "KDV hariç · dahil" alt satırı 13 px (--size-caption)
+    expect((stok?.querySelector('[data-ozet-kutu] > span') as HTMLElement).style.lineHeight).toBe('1.4')
+    const altSatir = Array.from(oteki?.querySelectorAll('[data-ozet-kutu] > span') ?? []).find((s) => (s.textContent ?? '').startsWith('KDV hariç')) as HTMLElement | undefined
+    expect(altSatir?.style.fontSize).toBe('var(--size-caption)')
     cleanup()
     genislik(1024)
     render(<OzetBandi kart={kart()} metin={metin} dil="tr" />)
