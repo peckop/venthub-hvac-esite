@@ -76,7 +76,10 @@ export interface TeklifKaydi {
    * yetkili rolde alanlar `null`'dır; YETKİSİZ rolde nesnenin kendisi `null`'dır (`yetkiyeGoreSuz` nesneyi bütün olarak siler: istemci prop'una hiçbir maliyet alanı girmez).
    */
   maliyet: TeklifMaliyeti | null
-  /** Sorumlu kişi (prototip `sorumlu`); okumada kolon yok, `null` ("–"). `ben`: oturumdaki kullanıcı. */
+  /**
+   * Sorumlu kişi (STS-154, `venthub_quote_assignments`): atama yoksa ya da sorumlu okunamadıysa `null` ("–"). `ad`: `user_profiles.full_name` (e-posta okunmaz), boşsa "–".
+   * `ben`: atanan kullanıcı kimliği = oturum kullanıcısı kimliği (ad karşılaştırması değil).
+   */
   sorumlu: { ad: string; ben: boolean } | null
 }
 
@@ -196,11 +199,55 @@ export function teklifleriCoz(ham: unknown): readonly TeklifKaydi[] | null {
   return sonuc
 }
 
+export const SORUMLU_YOK_AD = '–'
+
+/**
+ * Sorumlu okuması (STS-154): iki ek sorgu, ikisi de AÇIK `.eq('tenant_id', kiraciId)` ile (RLS ikinci kat). Atama satırları sayfadaki teklif kimlikleriyle sınırlıdır (en çok sayfa sınırı);
+ * sorumlu adları yalnız `full_name`'dir (e-posta okunmaz, `admin_list_all_users` kullanılmaz). HERHANGİ BİR hata (yetki, ağ, bozuk yanıt) listeyi DÜŞÜRMEZ: dönen harita boştur,
+ * sorumlu `null` ("–") görünür. Adlar adımı düşerse atama satırları tek başına çizilmez: yarım bilgi göstermek yerine hepsi "–" kalır.
+ */
+export async function sorumlulariOku(
+  supabase: SupabaseClient<Database>,
+  kiraciId: string,
+  teklifKimlikleri: readonly string[],
+  benimId: string | null,
+): Promise<ReadonlyMap<string, { ad: string; ben: boolean }>> {
+  const bos = new Map<string, { ad: string; ben: boolean }>()
+  if (teklifKimlikleri.length === 0) return bos
+  try {
+    const atamalar = await supabase.from('venthub_quote_assignments').select('quote_id, user_id').eq('tenant_id', kiraciId).in('quote_id', [...teklifKimlikleri])
+    if (atamalar.error || !Array.isArray(atamalar.data)) return bos
+    const eslesme = new Map<string, string>()
+    for (const a of atamalar.data as unknown[]) {
+      if (!nesneMi(a) || !bosDegil(a.quote_id) || !metinYaDaNull(a.user_id)) return bos
+      if (a.user_id !== null && a.user_id !== '') eslesme.set(a.quote_id, a.user_id)
+    }
+    if (eslesme.size === 0) return bos
+    const adlar = await supabase.from('user_profiles').select('id, full_name').eq('tenant_id', kiraciId).in('id', [...new Set(eslesme.values())])
+    if (adlar.error || !Array.isArray(adlar.data)) return bos
+    const adHaritasi = new Map<string, string>()
+    for (const p of adlar.data as unknown[]) {
+      if (!nesneMi(p) || !bosDegil(p.id) || !metinYaDaNull(p.full_name)) return bos
+      adHaritasi.set(p.id, (p.full_name ?? '').trim())
+    }
+    const sonuc = new Map<string, { ad: string; ben: boolean }>()
+    for (const [teklif, kullanici] of eslesme) {
+      const ad = adHaritasi.get(kullanici)
+      // Profil satırı yoksa (silinmiş ya da başka kiracı) sorumlu gösterilmez: uydurma ad yok.
+      if (ad === undefined) continue
+      sonuc.set(teklif, { ad: ad === '' ? SORUMLU_YOK_AD : ad, ben: benimId !== null && kullanici === benimId })
+    }
+    return sonuc
+  } catch {
+    return bos
+  }
+}
+
 /**
  * Kiracı kimliği doğrulanmış belirteçten gelir ve sorguda AÇIKÇA `.eq('tenant_id', kiraciId)` ile süzülür; kiracı yoksa sorgu ATILMAZ.
  * En yeni {TEKLIF_SAYFA_SINIRI} teklif (bir fazlası istenir, taşarsa `kesildi`). Ayrıntı ve hata metni log'a yazılmaz.
  */
-export async function teklifleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, maliyetYetkisi = false): Promise<TeklifOkuma> {
+export async function teklifleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, maliyetYetkisi = false, benimId: string | null = null): Promise<TeklifOkuma> {
   if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const yanit = await supabase
@@ -214,7 +261,11 @@ export async function teklifleriOku(supabase: SupabaseClient<Database>, kiraciId
     if (yanit.error) return { durum: 'olculemedi' }
     const teklifler = teklifleriCoz(yanit.data)
     if (teklifler === null) return { durum: 'olculemedi' }
-    return { durum: 'tamam', kesildi: teklifler.length > TEKLIF_SAYFA_SINIRI, teklifler: yetkiyeGoreSuz(teklifler.slice(0, TEKLIF_SAYFA_SINIRI), maliyetYetkisi), maliyetYetkisi }
+    const sayfa = teklifler.slice(0, TEKLIF_SAYFA_SINIRI)
+    // Oturum kimliği yoksa sorumlu OKUNMAZ ("ben" hesaplanamaz; ek sorgu da atılmaz): sayfa her zaman kimlik verir, CSV yalnız "Benim" süzgecinde verir.
+    const sorumlular = benimId === null ? new Map<string, { ad: string; ben: boolean }>() : await sorumlulariOku(supabase, kiraciId, sayfa.map((t) => t.id), benimId)
+    const sorumluyla = sorumlular.size === 0 ? sayfa : sayfa.map((t) => ({ ...t, sorumlu: sorumlular.get(t.id) ?? null }))
+    return { durum: 'tamam', kesildi: teklifler.length > TEKLIF_SAYFA_SINIRI, teklifler: yetkiyeGoreSuz(sorumluyla, maliyetYetkisi), maliyetYetkisi }
   } catch {
     return { durum: 'olculemedi' }
   }

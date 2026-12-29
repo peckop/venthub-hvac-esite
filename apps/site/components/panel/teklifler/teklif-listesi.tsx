@@ -48,7 +48,7 @@ export type { TarihAraligi }
 
 /**
  * ÖLÇÜM yolunun ayarı (yalnız `(panel-olcum)` sayfası verir; üretim sayfası vermez): prototip ölçümünde görünen ama gerçek veride karşılığı olmayan iki değer.
- * `benim`: sol raydaki "Benim" sayısı (gerçek veride "–"). Ayar varken "Onay bekliyor" sayacı "0 / Bekleyen yok" gösterir (gerçek veride "—" ve "Henüz açık değil":
+ * `benim`: sol raydaki "Benim" sayısı (gerçek veride kayıtlardan sayılır; ölçüm yolunda prototipin sabiti). Ayar varken "Onay bekliyor" sayacı "0 / Bekleyen yok" gösterir (gerçek veride "—" ve "Henüz açık değil":
  * iç onay kaydı yok, durum alanında onay_bekliyor yok); sol raydaki "Onay bekliyor" yan sayısı da ayar varken "0", gerçek veride boştur. Hepsi basılamaz kalır.
  */
 export interface OlcumAyari {
@@ -84,7 +84,7 @@ const KAPAT_BAKIS = 'Sağ önizleme paneli açıkken satır önizlemesi panelde 
 const SAYACLAR = ['onay', 'cevapsiz', 'dolacak', 'siparise'] as const satisfies readonly HizliKimlik[]
 
 /** Hızlı görünümlerin sırası (prototip 128). */
-const HIZLI_SIRA = ['acik', 'suresi', 'onay', 'siparise', 'dolacak', 'cevapsiz', 'kazanilan', 'kaybedilen', 'musterisiz'] as const satisfies readonly HizliKimlik[]
+const HIZLI_SIRA = ['acik', 'benim', 'suresi', 'onay', 'siparise', 'dolacak', 'cevapsiz', 'kazanilan', 'kaybedilen', 'musterisiz'] as const satisfies readonly HizliKimlik[]
 
 function adresYaz(ek: Readonly<Record<string, string>>): void {
   try {
@@ -346,12 +346,13 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
     baslik: M('tk.tt-gorunumler'),
     ogeler: [
       { id: 'tum', ad: M('tk.hz-tumu'), n: taban.length, secili: hizli === '', onClick: () => hizliSec('') },
-      ...HIZLI_SIRA.filter((id) => id !== 'musterisiz' || sayilar.musterisiz > 0 || hizli === 'musterisiz').flatMap((id) => {
+      ...HIZLI_SIRA.filter((id) => id !== 'musterisiz' || sayilar.musterisiz > 0 || hizli === 'musterisiz').map((id) =>
         // Kapalı görünümün (Onay bekliyor) yan sayısı gerçek veride boştur; yalnız ölçüm örneğinde prototipin "0"ı yazılır (sayaç kartıyla aynı kural).
-        const oge = HIZLI_KAPALI.includes(id) ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil, ...(olcum === undefined ? {} : { n: 0 }) } : { id, ad: hizliAd(id), n: sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) }
-        // "Benim" (prototip 128: Açık teklif'ten hemen sonra): teklif sorumlusu okumada yok, kapalı ve sayı "–"; ölçüm yolunda prototipin sayısı.
-        return id === 'acik' ? [oge, { id: 'benim', ad: M('tk.hz-benim'), n: olcum === undefined ? '–' : olcum.benim, disabled: true, ipucu: acikDegil }] : [oge]
-      }),
+        // "Benim" (STS-154, prototip 128: Açık teklif'ten hemen sonra) gerçek sorumlu verisiyle çalışır: sayı = sorumlusu oturumdaki kullanıcı olan teklifler; ölçüm yolunda prototipin sayısı yazılır.
+        HIZLI_KAPALI.includes(id)
+          ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil, ...(olcum === undefined ? {} : { n: 0 }) }
+          : { id, ad: hizliAd(id), n: id === 'benim' && olcum !== undefined ? olcum.benim : sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) },
+      ),
       ...kayitli.map((g) => ({
         id: `k:${g.id}`,
         ad: `★ ${g.ad}`,
@@ -379,7 +380,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         },
       ]
     : []
-  // Sorumlu bloğu şablondaki yerinde HER ZAMAN çizilir; kayıtlarda sorumlu yokken (okumada kolon yok) "Tümü" ve kapalı "–" öğesi olur, değer uydurulmaz.
+  // Sorumlu bloğu şablondaki yerinde HER ZAMAN çizilir; kayıtlarda sorumlu yokken (atama yok ya da okunamadı) "Tümü" ve kapalı "–" öğesi olur, değer uydurulmaz.
   // Sayılar kendi süzgeci hariç, öteki süzgeçlere uyar.
   const sorumlular = [...new Set(teklifler.flatMap((t) => (t.sorumlu === null ? [] : [t.sorumlu.ad])))].sort((a, b) => a.localeCompare(b, yerel))
   const sorumluBlogu: FilterRailBlok[] =

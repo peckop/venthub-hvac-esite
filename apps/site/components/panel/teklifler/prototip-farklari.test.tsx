@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sozluk } from '@/i18n'
@@ -61,22 +61,35 @@ const ogeler = (ad: string): Array<{ ad: string; n: string; kapali: boolean; ipu
     .getAllByRole('button')
     .map((o) => ({ ad: o.querySelector('.vh-rail-ad')?.textContent ?? '', n: o.querySelector('.vh-rail-n')?.textContent ?? '', kapali: (o as HTMLButtonElement).disabled, ipucu: o.getAttribute('title') }))
 
-describe('sol ray: "Benim" Açık teklif\'in hemen altında, kapalı', () => {
-  it('gerçek veri: Benim yerinde, sayı "–", kapalı ve "Henüz açık değil" ipucu', () => {
+describe('sol ray: "Benim" Açık teklif\'in hemen altında, sorumlu verisiyle çalışır (STS-154)', () => {
+  const benimOge = () => ogeler(T['tk.tt-gorunumler'] ?? '').find((o) => o.ad === T['tk.hz-benim'])
+  const sorumluluYap = (kimler: ReadonlyArray<{ ad: string; ben: boolean } | null>): TeklifKaydi[] => gercekKayitlar().map((t, i) => ({ ...t, sorumlu: kimler[i] ?? null }))
+
+  it('sorumlusuz gerçek veri: Benim yerinde, sayı "0", basılabilir ve "Henüz açık değil" ipucu YOK (kapı yalnız sorumlu için kalktı)', () => {
     goster(gercekKayitlar())
-    const g = ogeler(T['tk.tt-gorunumler'] ?? '')
-    const adlar = g.map((o) => o.ad)
+    const adlar = ogeler(T['tk.tt-gorunumler'] ?? '').map((o) => o.ad)
     expect(adlar.slice(0, 3)).toEqual([T['tk.hz-tumu'], T['tk.hz-acik'], T['tk.hz-benim']])
-    const benim = g.find((o) => o.ad === T['tk.hz-benim'])
-    expect(benim).toEqual({ ad: T['tk.hz-benim'], n: '–', kapali: true, ipucu: T['pu.henuz-acik-degil'] })
+    expect(benimOge()).toEqual({ ad: T['tk.hz-benim'], n: '0', kapali: false, ipucu: null })
   })
 
-  it('ölçüm örneği: Benim prototipin sayısını (12) taşır; yine kapalıdır', () => {
+  it('sorumlusu oturumdaki kullanıcı olan kayıtlar sayılır (ben bayrağı); başkasının ve sorumlusuz kayıt sayılmaz', () => {
+    goster(sorumluluYap([{ ad: 'Ben Kişi', ben: true }, { ad: 'Ben Kişi', ben: true }, { ad: 'Başka Kişi', ben: false }]))
+    expect(benimOge()?.n).toBe('2')
+    expect(benimOge()?.kapali).toBe(false)
+  })
+
+  it("Benim'e basınca yalnız sorumlusu ben olan satırlar kalır (alt toplam satırı süzülen kümeyi söyler)", () => {
+    const kayitlar = sorumluluYap([{ ad: 'Ben Kişi', ben: true }, { ad: 'Başka Kişi', ben: false }])
+    goster(kayitlar)
+    fireEvent.click(within(blok(T['tk.tt-gorunumler'] ?? '')).getByRole('button', { name: new RegExp(T['tk.hz-benim'] ?? '') }))
+    expect(document.body.textContent).toContain((T['tk.tt-gosterilen'] ?? '').replace('{n}', String(kayitlar.length)).replace('{m}', '1'))
+  })
+
+  it('ölçüm örneği: Benim prototipin sayısını (12) taşır ve basılabilir', () => {
     goster(ornek(), { benim: OLCUM_BENIM_SAYISI })
-    const benim = ogeler(T['tk.tt-gorunumler'] ?? '').find((o) => o.ad === T['tk.hz-benim'])
     expect(OLCUM_BENIM_SAYISI).toBe(12)
-    expect(benim?.n).toBe('12')
-    expect(benim?.kapali).toBe(true)
+    expect(benimOge()?.n).toBe('12')
+    expect(benimOge()?.kapali).toBe(false)
   })
 })
 

@@ -147,6 +147,89 @@ describe('teklifleriOku', () => {
   })
 })
 
+describe('sorumlu okuması (STS-154): atama tablosu + profil adı, hata yolunda liste düşmez', () => {
+  const BEN = 'a1111111-0000-4000-8000-000000000001'
+  const BASKA = 'a2222222-0000-4000-8000-000000000002'
+  const BOS_AD = 'a3333333-0000-4000-8000-000000000003'
+  const T1 = SATIR(1)
+  const T2 = SATIR(2)
+  const T3 = SATIR(3)
+  const T4 = SATIR(4)
+  const atamalar = [
+    { quote_id: T1.id, user_id: BEN },
+    { quote_id: T2.id, user_id: BASKA },
+    { quote_id: T3.id, user_id: BOS_AD },
+    { quote_id: T4.id, user_id: null },
+  ]
+  const profiller = [
+    { id: BEN, full_name: ' Ayşe Demir ' },
+    { id: BASKA, full_name: 'Mehmet Kaya' },
+    { id: BOS_AD, full_name: '' },
+  ]
+  const sorumlular = (sonuc: Awaited<ReturnType<typeof teklifleriOku>>) => (sonuc.durum === 'tamam' ? sonuc.teklifler.map((t) => t.sorumlu) : null)
+
+  it('atanan ad (kırpılmış) ve ben bayrağı kimlik eşleşmesinden gelir; boş ad "–", atamasız ya da sütunu NULL kayıt null', async () => {
+    const istekler: KayitliIstek[] = []
+    const sonuc = await teklifleriOku(
+      sahteIstemci({ venthub_quotes: [T1, T2, T3, T4, SATIR(5)], venthub_quote_assignments: atamalar, user_profiles: profiller }, istekler),
+      KIRACI,
+      false,
+      BEN,
+    )
+    expect(sorumlular(sonuc)).toEqual([{ ad: 'Ayşe Demir', ben: true }, { ad: 'Mehmet Kaya', ben: false }, { ad: '–', ben: false }, null, null])
+  })
+
+  it('iki ek sorgu da kiracıyı AÇIKÇA süzer, yalnız sayfadaki teklifleri ve gerekli kullanıcıları ister; e-posta HİÇ seçilmez; hepsi GET', async () => {
+    const istekler: KayitliIstek[] = []
+    await teklifleriOku(sahteIstemci({ venthub_quotes: [T1, T2], venthub_quote_assignments: atamalar.slice(0, 2), user_profiles: profiller }, istekler), KIRACI, false, BEN)
+    const atama = istekler.find((i) => i.yol === 'venthub_quote_assignments')?.sorgu.searchParams
+    const profil = istekler.find((i) => i.yol === 'user_profiles')?.sorgu.searchParams
+    expect(atama?.get('tenant_id')).toBe(`eq.${KIRACI}`)
+    expect(atama?.get('quote_id')).toBe(`in.(${String(T1.id)},${String(T2.id)})`)
+    expect(atama?.get('select')).toBe('quote_id,user_id')
+    expect(profil?.get('tenant_id')).toBe(`eq.${KIRACI}`)
+    expect(profil?.get('id')).toBe(`in.(${BEN},${BASKA})`)
+    expect(profil?.get('select')).toBe('id,full_name')
+    expect(istekler.every((i) => i.yontem === 'GET')).toBe(true)
+  })
+
+  it('oturum kimliği yoksa sorumlu OKUNMAZ: ek sorgu atılmaz, sorumlu null (varsayılan çağrı eskisi gibi)', async () => {
+    const istekler: KayitliIstek[] = []
+    const sonuc = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1], venthub_quote_assignments: atamalar, user_profiles: profiller }, istekler), KIRACI)
+    expect(sorumlular(sonuc)).toEqual([null])
+    expect(istekler.map((i) => i.yol)).toEqual(['venthub_quotes'])
+  })
+
+  it('atama okuması düşerse (yetki, sunucu hatası) liste YİNE gelir, sorumlu null', async () => {
+    for (const hata of [{ kod: '42501' }, { kod: '57014', durum: 500 }]) {
+      const sonuc = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1, T2], venthub_quote_assignments: hata, user_profiles: profiller }), KIRACI, false, BEN)
+      expect(sonuc.durum).toBe('tamam')
+      expect(sorumlular(sonuc)).toEqual([null, null])
+    }
+  })
+
+  it('ad okuması düşerse liste YİNE gelir ve yarım bilgi gösterilmez (hepsi null)', async () => {
+    const sonuc = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1, T2], venthub_quote_assignments: atamalar, user_profiles: { kod: '42501' } }), KIRACI, false, BEN)
+    expect(sonuc.durum).toBe('tamam')
+    expect(sorumlular(sonuc)).toEqual([null, null])
+  })
+
+  it('profili olmayan (silinmiş ya da başka kiracı) kullanıcıya uydurma ad verilmez: o kayıt null', async () => {
+    const sonuc = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1, T2], venthub_quote_assignments: atamalar, user_profiles: [profiller[1]] }), KIRACI, false, BEN)
+    expect(sorumlular(sonuc)).toEqual([null, { ad: 'Mehmet Kaya', ben: false }])
+  })
+
+  it('bozuk atama satırı (kimlik yok) sorumlu bilgisini bütünüyle düşürür; liste yine gelir', async () => {
+    const sonuc = await teklifleriOku(sahteIstemci({ venthub_quotes: [T1], venthub_quote_assignments: [{ user_id: BEN }], user_profiles: profiller }), KIRACI, false, BEN)
+    expect(sonuc.durum).toBe('tamam')
+    expect(sorumlular(sonuc)).toEqual([null])
+  })
+
+  it('ağ hatasında (ikinci sorgu fırlatır) liste okuması zaten olculemedi döner; ek sorgu hatası ayrıca liste durumunu bozmaz', async () => {
+    expect(await teklifleriOku(sahteIstemci({}, [], true), KIRACI, false, BEN)).toEqual({ durum: 'olculemedi' })
+  })
+})
+
 describe('yetki süzgeci: kâr değeri yetkisiz role HİÇ gitmez (sunucuda)', () => {
   const kayit = (kar: number | null): TeklifKaydi => ({
     id: 'a', no: null, revizyon: 1, durum: 'taslak', kaynak: 'pdp', musteri: 'M', para: 'TRY', vergisiz: 100, genel: 120, gecerlilik: null, gonderim: null,

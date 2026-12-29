@@ -15,8 +15,8 @@ import { karYazisi, siradakiYazisi, type TabloBaglami } from './tablo'
  * Telefon (kalıp `telKip`): "Sıradaki" aynı satırda (kâr + avatarın solunda, tek satır, taşan "…" ile kısalır; satır avatar yüzünden zaten vardır), bu yüzden kartı uzatmaz.
  *
  * Kâr/maliyet: `kar` alanı YALNIZ maliyet yetkisinde ve kâr ölçülebiliyorsa verilir; yetkisizde ya da veri yoksa anahtar hiç yoktur (kayıtta değer sunucuda zaten süzülür).
- * Tutar yoksa "—" yazılır (uydurma tutar ya da ₺0,00 yok). Sorumlu: kayıtta yoksa avatar YERİ yine çizilir, içinde "–" (22 px daire, aria-label "Sorumlu: –"); okumada teklif
- * sorumlusu alanı yoktur (eksik okuma: `venthub_quotes.user_id` müşteri hesabıdır), bu yüzden gerçek veride hep "–".
+ * Tutar yoksa "—" yazılır (uydurma tutar ya da ₺0,00 yok). Sorumlu: kayıtta yoksa avatar YERİ yine çizilir, içinde "–" (22 px daire, aria-label "Sorumlu: –"); sorumlu
+ * STS-154'ten beri atama okumasından gelir (`venthub_quote_assignments`; `venthub_quotes.user_id` müşteri hesabıdır); atama yoksa ya da okunamadıysa "–".
  */
 export type TeklifKarti = DataTablePanoKart
 

@@ -31,6 +31,6 @@ export default async function TekliflerSayfasi({
   const sorgu = teklifSorgusu(await searchParams)
   const supabase = await supabaseSunucuIstemcisi()
   // Kimlik TEK kez doğrulanır: kiracı ve maliyet yetkisi aynı belirteçten gelir. Maliyet yetkisi okuma katmanına geçer; kâr değeri yetkisiz rolde istemciye hiç çıkmaz.
-  const okuma = dogrulanmisKimlik(supabase).then((kimlik) => teklifleriOku(supabase, kimlik === null ? null : kiraciKimligiBelirtecten(kimlik.app_metadata), maliyetGorurMu(kimlik)))
+  const okuma = dogrulanmisKimlik(supabase).then((kimlik) => teklifleriOku(supabase, kimlik === null ? null : kiraciKimligiBelirtecten(kimlik.app_metadata), maliyetGorurMu(kimlik), kimlik === null ? null : kimlik.id))
   return TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi: teklifCsvIndir, simdi: new Date() })
 }

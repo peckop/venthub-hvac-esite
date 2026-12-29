@@ -247,6 +247,22 @@ describe('teklifDisaAktar: ekrandaki süzgeçle dışa aktarma', () => {
     expect(oku?.sorgu.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
   })
 
+  it('"Benim" süzgeci (STS-154): sorumlusu aktör olan teklifler dosyaya girer; sorumlu okuması yalnız bu süzgeçte yapılır', async () => {
+    const BASKA = 'a2222222-0000-4000-8000-000000000002'
+    const sorumlulu = {
+      ...VERI,
+      venthub_quote_assignments: [{ quote_id: VERI.venthub_quotes[0]?.id, user_id: AKTOR }, { quote_id: VERI.venthub_quotes[2]?.id, user_id: BASKA }],
+      user_profiles: [{ id: AKTOR, full_name: 'Ben Kişi' }, { id: BASKA, full_name: 'Başka Kişi' }],
+    }
+    const { sonuc, istekler } = await calistir({ hizli: 'benim' }, sorumlulu)
+    expect(sonuc.ok && csvSatirSayisi(sonuc.icerik)).toBe(1)
+    expect(sonuc.ok && sonuc.icerik).toContain('Gizli Alfa Müşteri')
+    expect(sonuc.ok && sonuc.icerik).not.toContain('Gama AŞ')
+    expect(istekler.map((i) => `${i.yontem} ${i.yol}`)).toEqual(['GET venthub_quotes', 'GET venthub_quote_assignments', 'GET user_profiles', 'POST admin_audit_log'])
+    // Öteki süzgeçlerde sorumlu okunmaz (CSV sorumlu sütunu taşımaz).
+    expect((await calistir({ site: true }, sorumlulu)).istekler.map((i) => i.yol)).toEqual(['venthub_quotes', 'admin_audit_log'])
+  })
+
   it('iz yazılamazsa süzgeçli dosya da VERİLMEZ', async () => {
     const istek = sahteIstemci({ ...VERI, admin_audit_log: { kod: '42501' } })
     expect(await teklifDisaAktar(istek, { ...ISTEK, suzgec: { site: true } })).toEqual({ ok: false, hata: { kod: 'iz-yazilamadi' } })

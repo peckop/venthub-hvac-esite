@@ -6954,6 +6954,39 @@ export type Database = {
           },
         ]
       }
+      venthub_quote_assignments: {
+        Row: {
+          atandi_at: string
+          atayan: string | null
+          quote_id: string
+          tenant_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          atandi_at?: string
+          atayan?: string | null
+          quote_id: string
+          tenant_id: string
+          user_id?: string | null
+        }
+        Update: {
+          atandi_at?: string
+          atayan?: string | null
+          quote_id?: string
+          tenant_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venthub_quote_assignments_teklif_fk"
+            columns: ["tenant_id", "quote_id"]
+            isOneToOne: true
+            referencedRelation: "venthub_quotes"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       venthub_quote_items: {
         Row: {
           created_at: string
@@ -8721,6 +8754,10 @@ export type Database = {
             Args: { p_batch_id: string; p_max_minutes?: number }
             Returns: number
           }
+      quote_sorumlu_ata: {
+        Args: { p_quote: string; p_user: string }
+        Returns: Json
+      }
       riza_durumum: {
         Args: Record<PropertyKey, never>
         Returns: {
