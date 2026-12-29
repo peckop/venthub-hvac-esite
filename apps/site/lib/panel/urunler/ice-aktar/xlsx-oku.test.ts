@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { satirlariAyristir } from './satirlari-ayristir'
-import { hucreyiMetneCevir, xlsxOku, type XlsxOkuyucu, type XlsxSatir } from './xlsx-oku'
+import { hucreyiMetneCevir, ICE_AKTAR_MAKS_ACILMIS_BAYT, ICE_AKTAR_MAKS_HAM_SATIR, xlsxOku, type XlsxOkuyucu, type XlsxSatir } from './xlsx-oku'
+import { testDosyasi, xlsxBayti } from './xlsx-test-destek'
 
 /**
  * NOT: gerçek .xlsx baytıyla test BU DOSYADA YOKTUR (paket `read-excel-file` kurulmadı); burada okuyucu sahtedir ve yalnız
@@ -71,5 +72,67 @@ describe('xlsx okuma', () => {
     const veri = (n: number): XlsxSatir[] => Array.from({ length: n }, (_, i) => [`K${i}`])
     expect((await xlsxOku(dosya('a.xlsx'), okuyucu([baslik, ...veri(5000), ...Array.from({ length: 3000 }, () => [])]))).ok).toBe(true)
     expect(await xlsxOku(dosya('a.xlsx'), okuyucu([baslik, ...veri(5001)]))).toEqual({ ok: false, sebep: 'cokSatir' })
+  })
+
+  it('paketin döndürdüğü ham satır sayısı tavanı aşarsa dolu satır taranmadan cokSatir', async () => {
+    const ham: XlsxSatir[] = [['model_kodu'], ...Array.from({ length: ICE_AKTAR_MAKS_HAM_SATIR }, () => [])]
+    expect(await xlsxOku(dosya('a.xlsx'), okuyucu(ham))).toEqual({ ok: false, sebep: 'cokSatir' })
+  })
+})
+
+/** Yalnız bildirilen boyutları taşıyan en küçük zip: tek merkez dizin kaydı + bitiş kaydı (yerel başlık ve veri yok). */
+function zipBildirimi(girdiler: readonly { readonly boyut: number }[], { zip64 = false } = {}): Blob & { readonly name: string } {
+  const kayitlar = girdiler.map(({ boyut }, i) => {
+    const ad = new TextEncoder().encode(`xl/sayfa${i}.xml`)
+    const k = new DataView(new ArrayBuffer(46 + ad.length))
+    k.setUint32(0, 0x02014b50, true)
+    k.setUint32(20, 10, true)
+    k.setUint32(24, zip64 ? 0xffffffff : boyut, true)
+    k.setUint16(28, ad.length, true)
+    new Uint8Array(k.buffer).set(ad, 46)
+    return new Uint8Array(k.buffer)
+  })
+  const cdBoyu = kayitlar.reduce((t, k) => t + k.length, 0)
+  const bitis = new DataView(new ArrayBuffer(22))
+  bitis.setUint32(0, 0x06054b50, true)
+  bitis.setUint16(8, kayitlar.length, true)
+  bitis.setUint16(10, kayitlar.length, true)
+  bitis.setUint32(12, cdBoyu, true)
+  bitis.setUint32(16, 0, true)
+  const bayt = new Uint8Array(cdBoyu + 22)
+  let yer = 0
+  for (const k of kayitlar) {
+    bayt.set(k, yer)
+    yer += k.length
+  }
+  bayt.set(new Uint8Array(bitis.buffer), yer)
+  return Object.assign(new Blob([bayt]), { name: 'a.xlsx' })
+}
+
+describe('xlsx açılmış boyut tavanı (paketten önce, merkez dizindeki bildirilen boyutlar)', () => {
+  it('toplam açılmış boyut tavanı aşarsa okuyucu çağrılmadan okunamadi', async () => {
+    const oku = vi.fn(okuyucu([['a']]))
+    expect(await xlsxOku(zipBildirimi([{ boyut: ICE_AKTAR_MAKS_ACILMIS_BAYT }, { boyut: 1 }]), oku)).toEqual({ ok: false, sebep: 'okunamadi' })
+    expect(await xlsxOku(zipBildirimi([{ boyut: 3_000_000_000 }]), oku)).toEqual({ ok: false, sebep: 'okunamadi' })
+    expect(oku).not.toHaveBeenCalled()
+  })
+
+  it('zip64 işaretli boyut (4 GB üstü) tavan aşımı sayılır', async () => {
+    const oku = vi.fn(okuyucu([['a']]))
+    expect(await xlsxOku(zipBildirimi([{ boyut: 1 }], { zip64: true }), oku)).toEqual({ ok: false, sebep: 'okunamadi' })
+    expect(oku).not.toHaveBeenCalled()
+  })
+
+  it('tavanın altındaki bildirim okuyucuya geçer; zip olmayan bayt da okuyucuya bırakılır (okunamadi kararı paketindir)', async () => {
+    const oku = vi.fn(okuyucu([['model_kodu'], ['A-1']]))
+    expect((await xlsxOku(zipBildirimi([{ boyut: ICE_AKTAR_MAKS_ACILMIS_BAYT - 1 }]), oku)).ok).toBe(true)
+    expect((await xlsxOku(dosya('b.xlsx'), oku)).ok).toBe(true)
+    expect(oku).toHaveBeenCalledTimes(2)
+  })
+
+  it('gerçek bir .xlsx tavanın çok altındadır ve geçer', async () => {
+    const oku = vi.fn(okuyucu([['model_kodu'], ['A-1']]))
+    const gercek = testDosyasi('c.xlsx', xlsxBayti([{ ad: 'U', satirlar: [['model_kodu'], ['A-1']] }]))
+    expect((await xlsxOku(gercek, oku)).ok).toBe(true)
   })
 })

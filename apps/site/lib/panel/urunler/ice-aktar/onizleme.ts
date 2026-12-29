@@ -114,10 +114,17 @@ export const UNOPIM_YAZILABILIR = ['durum', 'teklif_modu', 'kdv_orani'] as const
 const SINIRLI_YOKSAYILAN = ['model_adi', 'fiyat', 'para_birimi', 'stok', 'teslim_gun'] as const
 
 export function onizlemeHesapla(satirlar: readonly HamSatir[], baglam: OnizlemeBaglami, dosyaUyarilari: readonly Uyari[] = []): OnizlemeSonucu {
+  // Aynı ad ya da kod iki ayrı seriye düşerse anahtar BELİRSİZDİR: satır sessizce sonuncuya bağlanmaz.
   const seriBul = new Map<string, { id: string | null; anahtar: string | null }>()
+  const belirsizSeri = new Set<string>()
+  const seriKaydet = (anahtar: string, id: string): void => {
+    const onceki = seriBul.get(anahtar)
+    if (onceki !== undefined && onceki.id !== id) belirsizSeri.add(anahtar)
+    else seriBul.set(anahtar, { id, anahtar: null })
+  }
   for (const s of baglam.seriler) {
-    seriBul.set(eslemeAnahtari(s.ad), { id: s.id, anahtar: null })
-    if (s.kod !== undefined && s.kod !== '') seriBul.set(eslemeAnahtari(s.kod), { id: s.id, anahtar: null })
+    seriKaydet(eslemeAnahtari(s.ad), s.id)
+    if (s.kod !== undefined && s.kod !== '') seriKaydet(eslemeAnahtari(s.kod), s.id)
   }
   const turBul = new Map<string, string>()
   for (const t of baglam.turler) {
@@ -188,6 +195,10 @@ export function onizlemeHesapla(satirlar: readonly HamSatir[], baglam: OnizlemeB
     const seriAdi = d('seri')
     if (seriAdi === '') {
       hata('seri-yok')
+      continue
+    }
+    if (belirsizSeri.has(eslemeAnahtari(seriAdi))) {
+      hata('seri-belirsiz')
       continue
     }
     let eslesen = seriBul.get(eslemeAnahtari(seriAdi))
