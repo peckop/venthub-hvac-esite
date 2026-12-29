@@ -20,7 +20,36 @@ export interface OlcumHesapVerisi {
   readonly rpcler: Readonly<Record<string, readonly OlcumSatiri[]>>
 }
 
-const DOLU_ID = '00000000-0000-4000-8000-0000000000a1'
+/** "Garantili ürünlerim" örnek satırı (`GarantiSatiri` biçimi): yalnız ölçüm ortamının DOLU hesabında verilir; üretimde cihaz parkı kaynağı yoktur, satır HİÇ üretilmez. */
+export interface OlcumGaranti {
+  readonly id: string
+  readonly ad: string
+  readonly sku: string
+  readonly seri: string | null
+  /** Sevk tarihi (ISO). */
+  readonly sevk: string
+  /** Garanti bitişi (YYYY-MM-DD). */
+  readonly bitis: string
+}
+
+const GUN_MS = 86_400_000
+const ornekTarih = (simdi: Date, gun: number): string => new Date(simdi.getTime() + gun * GUN_MS).toISOString().slice(0, 10)
+
+/**
+ * Dolu hesabın cihaz parkı (ürün adı ve SKU: katalogdaki Vortice ürünleri, `VRT-17160` Lineo 100 Quiet Kanal Tipi Fan, `VRT-16200` CA 100 ES, `VRT-12615` VARIO 150/6" AR).
+ * Bitiş tarihleri bugüne göre kurulur ki üç hâl hep görünsün: 25 gün kalan (60 günden az: kırmızı), 400 gün kalan (uzun), 30 gün önce dolmuş ("Doldu"). Seri no biri dolu, biri "–".
+ * Kişi, firma, gerçek seri no yoktur; seri değeri uydurmadır.
+ */
+export function olcumGarantiSatirlari(hesap: OlcumHesabi, simdi: Date = new Date()): readonly OlcumGaranti[] {
+  if (hesap !== 'dolu') return []
+  return [
+    { id: 'gar-1', ad: 'Lineo 100 Quiet Kanal Tipi Fan', sku: 'VRT-17160', seri: 'ORNEK-SN-0001', sevk: `${ornekTarih(simdi, -340)}T09:00:00Z`, bitis: ornekTarih(simdi, 25) },
+    { id: 'gar-2', ad: 'CA 100 ES', sku: 'VRT-16200', seri: null, sevk: `${ornekTarih(simdi, -60)}T09:00:00Z`, bitis: ornekTarih(simdi, 400) },
+    { id: 'gar-3', ad: 'VARIO 150/6" AR', sku: 'VRT-12615', seri: 'ORNEK-SN-0003', sevk: `${ornekTarih(simdi, -760)}T09:00:00Z`, bitis: ornekTarih(simdi, -30) },
+  ]
+}
+
+const DOLU_ID ='00000000-0000-4000-8000-0000000000a1'
 const BOS_ID = '00000000-0000-4000-8000-0000000000b2'
 const CARI_YOK_ID = '00000000-0000-4000-8000-0000000000c3'
 

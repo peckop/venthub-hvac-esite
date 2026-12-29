@@ -349,8 +349,7 @@
   padding: var(--bosluk-16) var(--bosluk-12);
 }
 
-/* Kayıt listesi ve Garantili ürünlerim tablosu (prototip `.pt-talep-tablo`): sabit yerleşim, eşit sütun; hücre tek satır. 375'te de yedi sütun kalır
-   (prototip 560 ve altında sütun gizlemez; dar kapta eşit sütunlar birbirine biner, bu prototipin kendi davranışıdır). */
+/* Kayıt listesi ve Garantili ürünlerim tablosu (prototip `.pt-talep-tablo`): sabit yerleşim, eşit sütun; hücre tek satır. */
 [data-isv-tablo] {
   width: 100%;
   border-collapse: collapse;
@@ -672,6 +671,11 @@
 @media (max-width: 560px) {
   [data-isv-ozet] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 375'te okunur tablo: Gör., Açılış ve Durum sütunları gizlenir (prototip yedi sütunu bindirir; prototip hatası, kopyalanmaz). */
+  [data-isv-tablo] [data-isv-dar] {
+    display: none;
   }
 }
 

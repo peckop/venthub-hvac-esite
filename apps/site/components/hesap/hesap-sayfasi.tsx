@@ -18,6 +18,7 @@ import { type FaturaProfiliEylemleri,FaturaProfilleri } from './fatura-profiller
 import { GenelBakis } from './genel-bakis'
 import { HesapMenusu } from './hesap-menusu'
 import { BilgiOzeti } from './bilgi-ozeti'
+import type { GarantiSatiri } from './garanti-tablosu'
 import { IadeServis } from './iade-servis'
 import { iadeOzeti, iadeSiparisleri } from './iade-servis-ortak'
 import { type IzinEylemleri, Izinler } from './izinler'
@@ -88,6 +89,8 @@ export interface HesapSayfasiProps {
   yonetimHref?: string | null
   /** Garanti sekmesinin boş durumu: `cari-yok` = hesap müşteri kaydıyla eşleşmedi, `bos` = eşleşti ama cihaz yok (varsayılan). Cihaz parkı kaynağı bağlanana dek satır verilmez. */
   garantiBos?: 'cari-yok' | 'bos'
+  /** Garanti sekmesinin cihaz satırları: üretimde boştur (kaynak yok); yalnız ölçüm ortamının dolu hesabı örnek satır verir. */
+  garantiler?: readonly GarantiSatiri[]
 }
 
 /** İade ve servis ekranının sunucu eylemleri. Servis talebi yoktur (kaynak açılana dek servis formu gönderilmez). */
@@ -137,6 +140,7 @@ export function HesapSayfasi({
   iadeEylemleri,
   yonetimHref = null,
   garantiBos = 'bos',
+  garantiler = [],
 }: HesapSayfasiProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
 
@@ -227,6 +231,7 @@ export function HesapSayfasi({
               yenileHref={hesapHref === null ? undefined : `${hesapHref}${sekmeHref('iade-servis')}`}
               iadeEylemi={iadeEylemleri?.talepAc}
               garantiBos={garantiBos}
+              garantiler={garantiler}
             />
           ) : (
             <PageTitle baslik={baslik} alt={altMetni} />

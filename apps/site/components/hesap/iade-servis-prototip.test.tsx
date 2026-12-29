@@ -5,7 +5,7 @@ import { cleanup, configure, fireEvent, render, screen, within } from '@testing-
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { HesapIade } from '@/lib/hesap/iade'
-import { OLCUM_HESAPLARI } from '@/lib/hesap-olcum/ornek-veri'
+import { OLCUM_HESAPLARI, olcumGarantiSatirlari } from '@/lib/hesap-olcum/ornek-veri'
 
 import { hesapMetniDilden } from './dilden-metin'
 import { IadeServis } from './iade-servis'
@@ -98,6 +98,47 @@ describe('örnek veri: dolu / boş / cari-yok hâlleri (prototip seed=dolu | bos
   })
 })
 
+describe('Garantili ürünlerim dolu hâl: YALNIZ ölçüm kipinde örnek cihaz (üretimde boş)', () => {
+  const SIMDI = new Date('2026-12-29T09:00:00Z')
+
+  it('örnek cihazlar yalnız dolu kipte vardır; bos ve cari-yok kiplerinde boştur', () => {
+    expect(olcumGarantiSatirlari('dolu', SIMDI)).toHaveLength(3)
+    expect(olcumGarantiSatirlari('bos', SIMDI)).toEqual([])
+    expect(olcumGarantiSatirlari('cari-yok', SIMDI)).toEqual([])
+  })
+
+  it('üç hâl: biri 60 günden az kalan, biri uzun, biri dolmuş; seri no biri dolu biri boş; ad ve SKU katalog ürünleridir', () => {
+    const s = olcumGarantiSatirlari('dolu', SIMDI)
+    expect(s.map((g) => g.bitis)).toEqual(['2027-01-23', '2028-02-02', '2026-11-29'])
+    expect(s.map((g) => g.seri)).toEqual(['ORNEK-SN-0001', null, 'ORNEK-SN-0003'])
+    expect(s.map((g) => g.sku)).toEqual(['VRT-17160', 'VRT-16200', 'VRT-12615'])
+  })
+
+  it('ekranda: altı sütun, bitişe göre artan (Doldu, 25 gün, 400 gün), kalan renk durumu, seri "–", Garantide Ürün 2 (dolmuş sayılmaz), "3 cihaz"', () => {
+    const { iadeler, siparisler } = ornekGirdi('dolu')
+    const { container } = render(<IadeServis metin={metin} karsilama="Merhaba" dil="tr" adresler={[]} iadeler={iadeler} siparisler={siparisler} garantiler={olcumGarantiSatirlari('dolu', SIMDI)} bugun="2026-12-29" />)
+    expect(container.querySelectorAll('[data-isv-ozet-kutu]')[2]?.textContent).toBe('Garantide Ürün2')
+    fireEvent.click(container.querySelectorAll('[data-isv-sekme]')[3] as HTMLElement)
+    expect(screen.getByText('3 cihaz')).toBeTruthy()
+    const tablo = container.querySelector('[data-isv-tablo]') as HTMLElement
+    expect(tablo.querySelectorAll('thead th')).toHaveLength(6)
+    const satirlar = [...tablo.querySelectorAll('tbody tr')]
+    expect(satirlar.map((r) => r.querySelector('[data-isv-gun]')?.textContent)).toEqual(['Doldu', '25 gün', '400 gün'])
+    expect(satirlar.map((r) => r.querySelector('[data-isv-gun]')?.getAttribute('data-garanti-kalan'))).toEqual(['az', 'az', 'tamam'])
+    expect(satirlar.map((r) => r.querySelectorAll('td')[1]?.textContent)).toEqual(['ORNEK-SN-0003', 'ORNEK-SN-0001', '–'])
+    expect(satirlar.every((r) => r.querySelector('button[data-isv-servis-btn]') !== null)).toBe(true)
+  })
+
+  it('üretim yolu boş kalır: page.tsx cihaz satırlarını yalnız NODE_ENV koşulunun içinde ve üç kilitli kapıdan ister; kapı kapalıyken boş döner', () => {
+    const sayfa = oku('app', '[lang]', '(vitrin)', 'hesap', 'page.tsx')
+    const govde = sayfa.slice(sayfa.indexOf('async function garantiSatirlari'), sayfa.indexOf('export async function generateMetadata'))
+    expect(govde).toMatch(/process\.env\.NODE_ENV !== 'production'\) \{\n\s*const \{ olcumGarantileri \} = await import\('@\/lib\/hesap-olcum\/ortam'\)/)
+    expect(govde).toMatch(/\n  return \[\]\n\}/)
+    const ortam = oku('lib', 'hesap-olcum', 'ortam.ts')
+    expect(ortam).toMatch(/hesap === null \? \[\] : olcumGarantiSatirlari\(hesap\)/)
+  })
+})
+
 describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
   it('tablo sabit yerleşimli, eşit sütunlu (prototip 90,6 px × 7): table-layout fixed, border-collapse collapse, genişlik 100%', () => {
     const k = kural('[data-isv-tablo]')
@@ -106,15 +147,16 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
     expect(k).toMatch(/table-layout: fixed;/)
   })
 
-  it('yedi sütun sırayla, "Gör." başlığı sağa yaslı; 375 px dahil hiçbir sütun gizlenmez (prototip 560 altında da yedi sütun: kaynakta display:none ya da data-isv-dar yok)', () => {
+  it('yedi sütun sırayla, "Gör." başlığı sağa yaslı; 560 ve altında Gör., Açılış, Durum gizlenir (OPS kararı: prototipin 375 bindirmesi KOPYALANMAZ), Talep No, Ürün, Tür, Aşama kalır', () => {
     const { container } = ciz('dolu')
     const basliklar = [...container.querySelectorAll('thead th')]
     expect(basliklar.map((h) => h.textContent)).toEqual(['isv.c-gor', 'isv.c-no', 'isv.c-urun', 'isv.c-tur', 'isv.c-acilis', 'isv.c-asama', 'isv.c-durum'].map(T))
     expect(basliklar[0]?.hasAttribute('data-isv-sag')).toBe(true)
-    expect(liste).not.toContain('data-isv-dar')
-    expect(css).not.toContain('data-isv-dar')
+    expect(basliklar.map((h) => h.hasAttribute('data-isv-dar'))).toEqual([true, false, false, false, true, false, true])
+    const satir = container.querySelector('[data-isv-satir]') as HTMLElement
+    expect([...satir.querySelectorAll('td')].map((h) => h.hasAttribute('data-isv-dar'))).toEqual([true, false, false, false, true, false, true])
     const dar = css.slice(css.indexOf('@media (max-width: 560px)'))
-    expect(dar.slice(0, dar.indexOf('\n}\n\n') + 3)).not.toMatch(/display: none/)
+    expect(dar.slice(0, dar.indexOf('\n}\n\n') + 3)).toMatch(/\[data-isv-tablo\] \[data-isv-dar\] \{\n\s*display: none;/)
   })
 
   it('satır ölçüleri: hücre dolgusu 4 yatay (jeton), dikey 3 → GEÇİCİ en yakın jeton (2); başlık 20 yüksek; grup başlığı 15/700 değil caption/700 lacivert', () => {

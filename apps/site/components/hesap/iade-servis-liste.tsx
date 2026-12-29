@@ -8,7 +8,8 @@ import { siparisTarihi } from './siparis-ortak'
  * "Kayıt Listesi (Gruplu)" tablosu (prototip HesapIadeServis.dc `GrupluTalepTablo`; TSR-255 IS-6..IS-8; STS-157 prototipten yeniden kuruldu): 7 sütun
  * (Gör., Talep No, Ürün, Tür, Açılış, Aşama, Durum), satırlar duruma göre üç gruba bölünür ("Açık talepler (N)", "Çözüldü (N)", "Kapandı (N)"; boş grup
  * yazılmaz). Satır tıklanır; klavye ve ekran okuyucu için Talep No bir düğmedir (seçili satırda `aria-pressed`), görünmez hedef alanı hücrenin tamamıdır.
- * Görünüm tümüyle `hesap.css` `[data-isv-*]` kurallarındadır (sabit yerleşim, eşit yedi sütun; 375 px'te de sütun gizlenmez, prototip gibi).
+ * Görünüm tümüyle `hesap.css` `[data-isv-*]` kurallarındadır (sabit yerleşim, eşit sütun). 560 px ve altında Gör., Açılış ve Durum sütunları gizlenir
+ * (`data-isv-dar`): prototip yedi sütunu 42 px'e sıkıştırıp birbirine bindirir, bu prototip hatasıdır ve KOPYALANMAZ (OPS kararı); ürün ve aşama önceliklidir.
  */
 
 type M = (anahtar: HesapAnahtari) => string
@@ -51,15 +52,19 @@ export function IadeListesi({
     <table aria-label={m('isv.liste-aria')} data-isv-tablo="">
       <thead>
         <tr>
-          <th scope="col" data-isv-sag="">
+          <th scope="col" data-isv-sag="" data-isv-dar="">
             {m('isv.c-gor')}
           </th>
           <th scope="col">{m('isv.c-no')}</th>
           <th scope="col">{m('isv.c-urun')}</th>
           <th scope="col">{m('isv.c-tur')}</th>
-          <th scope="col">{m('isv.c-acilis')}</th>
+          <th scope="col" data-isv-dar="">
+            {m('isv.c-acilis')}
+          </th>
           <th scope="col">{m('isv.c-asama')}</th>
-          <th scope="col">{m('isv.c-durum')}</th>
+          <th scope="col" data-isv-dar="">
+            {m('isv.c-durum')}
+          </th>
         </tr>
       </thead>
       {IADE_GRUPLARI.map((grup) => {
@@ -76,7 +81,7 @@ export function IadeListesi({
               const secili = s.id === seciliId
               return (
                 <tr key={s.id} data-isv-satir="" data-secili={secili ? 'true' : undefined} onClick={() => onSec(s.id)}>
-                  <td data-isv-sag="">
+                  <td data-isv-sag="" data-isv-dar="">
                     <span aria-hidden="true" data-isv-gorsel="" />
                   </td>
                   <td data-isv-hucre-hedef="">
@@ -90,14 +95,14 @@ export function IadeListesi({
                   <td>
                     <span data-isv-tur="iade">{m('isv.t-iade')}</span>
                   </td>
-                  <td>{siparisTarihi(s.tarih, dil)}</td>
+                  <td data-isv-dar="">{siparisTarihi(s.tarih, dil)}</td>
                   <td>
                     <div data-isv-asama="">
                       <AsamaCubugu adim={s.adim} />
                       <span data-isv-adim-ad="">{s.adim === null ? '–' : `${s.adim}/${IADE_ADIM_SAYISI} ${m(adimAnahtari(s.adim))}`}</span>
                     </div>
                   </td>
-                  <td>{s.durumAnahtari === null ? '–' : m(s.durumAnahtari as HesapAnahtari)}</td>
+                  <td data-isv-dar="">{s.durumAnahtari === null ? '–' : m(s.durumAnahtari as HesapAnahtari)}</td>
                 </tr>
               )
             })}

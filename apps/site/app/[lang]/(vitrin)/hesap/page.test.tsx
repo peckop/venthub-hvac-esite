@@ -27,7 +27,7 @@ const { gelenBasliklar } = vi.hoisted(() => ({ gelenBasliklar: { deger: new Head
 vi.mock('next/headers', () => ({ headers: async () => gelenBasliklar.deger }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: vi.fn() }))
 // Ölçüm ortamı kapısı (ALT-392) istek bağlamı (`headers()`) ister; bu testte kapalıdır, kendi sınaması `lib/hesap-olcum/ortam.test.ts`'tedir.
-vi.mock('@/lib/hesap-olcum/ortam', () => ({ olcumIstemcisi: async () => null, olcumAcikMi: async () => false, olcumGarantiBosDurumu: async () => null }))
+vi.mock('@/lib/hesap-olcum/ortam', () => ({ olcumIstemcisi: async () => null, olcumAcikMi: async () => false, olcumGarantiBosDurumu: async () => null, olcumGarantileri: async () => [] }))
 
 // Yük altında axe'li testler 5 sn'yi aşabilir: sahte flaky olmasın.
 vi.setConfig({ testTimeout: 30_000 })

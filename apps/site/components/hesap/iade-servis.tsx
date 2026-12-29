@@ -9,7 +9,7 @@ import type { Dil } from '@/lib/dil'
 import type { HesapIade } from '@/lib/hesap/iade'
 import type { IadeEylemGirdisi, IadeEylemSonucu } from '@/lib/hesap/iade-islemleri'
 import { IADE_GRUPLARI } from '@/lib/hesap/iade-ortak'
-import { GarantiTablosu, bugunTarihi, type GarantiBosDurumu, type GarantiSatiri } from './garanti-tablosu'
+import { GarantiTablosu, bugunTarihi, garantiKalanGun, type GarantiBosDurumu, type GarantiSatiri } from './garanti-tablosu'
 import { BOS_IADE, BOS_SERVIS, fotoKapaliMetni, IadeFormu, type IadeAlanlari, iadeDogrula, ServisFormu, type ServisAdresi, type ServisAlanlari } from './iade-servis-form'
 import { IadeDetay } from './iade-servis-detay'
 import { IadeListesi } from './iade-servis-liste'
@@ -181,7 +181,8 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
     // yalnız iade kayıtları OKUNAMADIYSA ("okunamadı" ≠ "yok", HT-3) iade-kaynaklı kutular "–" kalır.
     ['isv.o-acik-servis', ozet === null ? null : (ozet.acikServis ?? 0)],
     ['isv.o-bekleyen-iade', ozet === null ? null : ozet.bekleyenIade],
-    ['isv.o-garantide', ozet === null ? null : garantiler.length],
+    // Garantide Ürün (prototip `garantideN`): garantisi sürenler (bitişe 0 ya da daha çok gün); dolmuş cihaz sayılmaz.
+    ['isv.o-garantide', ozet === null ? null : garantiler.filter((g) => (garantiKalanGun(g.bitis, bugun ?? bugunTarihi()) ?? -1) >= 0).length],
     ['isv.o-toplam', ozet === null ? null : ozet.toplam],
   ] as const
 
