@@ -87,7 +87,7 @@ const KADEME: SatirVerisi = {
 const SERI_MODEL_KIMLIKLERI: readonly string[] = ['mo-1']
 const SSS: SatirVerisi = { id: 's-1', kategori_id: 'k-fan', sira: 1, soru_tr: 'Soru', soru_en: 'Question', cevap_tr: 'Cevap', cevap_en: 'Answer', ...ICLER }
 const AYAR: SatirVerisi = {
-  id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle', sirket: { unvan: 'ic' }, yasal_deger: {}, satis_kipi: 'ic', ...ICLER,
+  id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle', sosyal: [], sirket: { unvan: 'ic' }, yasal_deger: {}, satis_kipi: 'ic', ...ICLER,
 }
 
 const YASAL: SatirVerisi = {
@@ -335,7 +335,7 @@ describe('yükleyici sarmalı', () => {
 
   it('vitrinAyariYukle: tek sorgu, iç kolon sızmaz (şirket, yasal değer, satış kipi); argümansız tekrarda sorgu atmaz (URN-195)', async () => {
     const ilk = await yukleyici.vitrinAyariYukle()
-    expect(ilk).toEqual({ id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle' })
+    expect(ilk).toEqual({ id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle', sosyal: [] })
     expect(await yukleyici.vitrinAyariYukle()).toBe(ilk)
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['vitrin_ayari'])
   })

@@ -171,3 +171,21 @@ describe('başa dön', () => {
     expect(kaydir).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
   })
 })
+
+describe('alt bilgi: sosyal bağlantılar (URN-200)', () => {
+  it('kayıt yokken (alan yok ya da boş dizi) hiçbir şey çizilmez', () => {
+    expect(kabuk().container.querySelector('[data-ds-sosyal]')).toBeNull()
+    cleanup()
+    expect(kabuk({ ...TEMEL, sosyal: [] }).container.querySelector('[data-ds-sosyal]')).toBeNull()
+  })
+
+  it('kayıt varsa yasal satırın altında yeni sekmede açılan bağlantılar çizilir', () => {
+    const { container } = kabuk({ ...TEMEL, sosyal: [{ k: 'linkedin', ad: 'LinkedIn', href: 'https://www.linkedin.com/company/ornek' }] })
+    const nav = container.querySelector<HTMLElement>('[data-ds-sosyal]') as HTMLElement
+    expect(nav.getAttribute('aria-label')).toBe(sozluk('tr')['ds.sosyal'])
+    const a = nav.querySelector<HTMLAnchorElement>('a[data-sosyal="linkedin"]') as HTMLAnchorElement
+    expect(a.getAttribute('href')).toBe('https://www.linkedin.com/company/ornek')
+    expect(a.getAttribute('target')).toBe('_blank')
+    expect(a.getAttribute('rel')).toBe('noopener noreferrer')
+  })
+})
