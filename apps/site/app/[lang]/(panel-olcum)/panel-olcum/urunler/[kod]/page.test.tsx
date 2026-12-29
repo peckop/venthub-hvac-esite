@@ -55,6 +55,8 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(document.querySelector('[data-foto-ana]')?.getAttribute('src')).toBe('https://medya.venthub.com.tr/katalog/ornek-g-3.jpg')
     expect(document.querySelector('[data-komsu-bag="onceki"]')?.getAttribute('href')).toContain('ORNEK-A1-100')
     expect(document.querySelector('[data-komsu-bag="sonraki"]')?.getAttribute('href')).toContain('ORNEK-A1-UZUN-315')
+    // URN-419: kart içi bağlantılar ölçüm yolunda kalır, gerçek panele gitmez.
+    for (const yon of ['onceki', 'sonraki']) expect(document.querySelector('[data-komsu-bag="' + yon + '"]')?.getAttribute('href')?.startsWith('/tr/panel-olcum/urunler/')).toBe(true)
     expect(document.querySelector('[data-sag-kutu]')).not.toBeNull()
     expect(document.querySelector('[data-alt-kutular]')).not.toBeNull()
     expect(document.querySelector('[data-bant="unopim"]'), 'elle eklenen ürün: merkezi bant yok').toBeNull()
@@ -66,6 +68,7 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'İlişkiler' }))
     const panel = screen.getByRole('tabpanel', { name: 'İlişkiler' })
     expect(within(panel).getByText(/ORNEK-A2-160/)).toBeTruthy()
+    for (const a of panel.querySelectorAll('a[href*="/urunler/"]')) expect(a.getAttribute('href')?.startsWith('/tr/panel-olcum/urunler/'), String(a.getAttribute('href'))).toBe(true)
     expect(within(panel).getByText(/ORNEK-A1-100/)).toBeTruthy()
   })
 
