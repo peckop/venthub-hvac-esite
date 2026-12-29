@@ -52,13 +52,14 @@ describe('AileUst: kapak (URN-339 madde 9 ve 10, TSR-217)', () => {
     expect(container.querySelectorAll('[data-seri-sayilar] > div').length).toBe(2)
     expect(container.textContent).toContain('120 Pa')
     expect(container.textContent).not.toContain('Kanal çapı')
-    // URN-426b (2): prototip ızgarası (auto-fit, taban kolon-mini): 4 sayı 1366'da tek satır; kutu min-width:0 (flex-wrap içerik genişliğiyle 4. kutuyu alta düşürüyordu).
+    // URN-426b (2): kutu tabanı kolon-mini−bosluk-6 ve alt sınırı içerik (min-width verilmez: auto = min-content); değer en çok bosluk-12 taşar (bosluk-14 aralığında çakışma yok).
     const serit = container.querySelector('[data-seri-sayilar]') as HTMLElement
-    expect(serit.style.display).toBe('grid')
-    expect(serit.style.gridTemplateColumns).toContain('auto-fit')
-    expect(serit.style.gridTemplateColumns).toContain('var(--kolon-mini)')
+    expect(serit.style.display).toBe('flex')
+    expect(serit.style.flexWrap).toBe('wrap')
     const kutu = serit.querySelector(':scope > div') as HTMLElement
-    expect(kutu.style.minWidth).toBe('0px')
+    expect(kutu.style.flex).toContain('var(--kolon-mini)')
+    expect(kutu.style.minWidth).toBe('')
+    expect((kutu.querySelector('b') as HTMLElement).style.marginRight).toContain('--bosluk-12')
   })
 
   it('madde 9: dört sayacın hiçbiri dolu değilse bölüm çizilmez; "—" yer tutucusu da yok', () => {
