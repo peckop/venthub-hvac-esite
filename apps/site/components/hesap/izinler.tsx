@@ -110,17 +110,15 @@ export function Izinler({ metin, dil, izinler, eylemler, girisHref, yenileHref }
   }
 
   return (
-    <section aria-label={baslik} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
+    <section aria-label={baslik} data-hesap-izin="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
       <SectionHeading baslik={baslik} alt={m('hs.izin-alt')} />
       <DurumKutusu durum={durum} metin={metin} girisHref={girisHref} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
-        <CheckboxField secili={secili} disabled={bekliyor} onDegis={(yeni) => void degistir(yeni)}>
-          {m('hs.izin-sepet')}
-        </CheckboxField>
-        <p data-hesap-izin-durum="" aria-live="polite" aria-busy={bekliyor || undefined} style={DURUM_STILI}>
-          {m(durumAnahtari(sepet)).replace('{t}', () => tarih)}
-        </p>
-      </div>
+      <CheckboxField secili={secili} disabled={bekliyor} onDegis={(yeni) => void degistir(yeni)}>
+        {m('hs.izin-sepet')}
+      </CheckboxField>
+      <p data-hesap-izin-durum="" aria-live="polite" aria-busy={bekliyor || undefined} style={DURUM_STILI}>
+        {m(durumAnahtari(sepet)).replace('{t}', () => tarih)}
+      </p>
     </section>
   )
 }

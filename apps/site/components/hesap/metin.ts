@@ -68,6 +68,8 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'hf.son',
   'hf.kargo',
   'hf.kargo-izle',
+  // Faturayı indir (HT-16): yalnız sipariş fatura bağlantısı taşırsa çizilir.
+  'hf.fatura-indir',
   // Tekrar sepete ekle (ALT-400): düğme ve sonuç metni prototipten.
   'hf.tekrar',
   'hf.tekrar-oldu',
@@ -93,6 +95,17 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'isv.gr-liste',
   'isv.gr-n',
   'isv.gr-bos',
+  // Garantili ürünlerim tablosu ve boş durum varyantları (IS-13, HT-23; prototip HesapIadeServis.dc GarantiliUrunlerim).
+  'isv.gr-bos-cari',
+  'isv.bos-giris',
+  'isv.gr-cihaz',
+  'isv.gr-seri',
+  'isv.gr-sevk',
+  'isv.gr-bitis',
+  'isv.gr-kalan',
+  'isv.gr-servis',
+  'isv.gr-gun',
+  'isv.gr-doldu',
   'isv.h-iade',
   'isv.liste-aria',
   'isv.bos',

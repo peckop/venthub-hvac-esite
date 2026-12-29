@@ -117,14 +117,21 @@ describe('AdresDefteri · liste', () => {
   it('adres satırı, ilçe / il, posta kodu, ad ve telefon görünür; boş alan boş satır üretmez', () => {
     ciz()
     const ilk = screen.getAllByRole('listitem')[0] as HTMLElement
-    expect(within(ilk).getByText('Gül Sk. 1')).toBeTruthy()
-    expect(within(ilk).getByText(/Kadıköy \/ İstanbul/)).toBeTruthy()
-    expect(within(ilk).getByText(/34000/)).toBeTruthy()
-    expect(within(ilk).getByText(/Ayşe Kaya/)).toBeTruthy()
-    expect(within(ilk).getByText(/\+905000000000/)).toBeTruthy()
+    // Prototip (Hesap.dc `adresler.metin`): ad · adres · ilçe / il · telefon TEK yazıdır (DOLU ölçüm: kart 163,5; ayrı üç satırda 200,5 idi).
+    expect(within(ilk).getAllByText(/Ayşe Kaya/)).toHaveLength(1)
+    expect(within(ilk).getByText(/^Ayşe Kaya · Gül Sk\. 1 · Kadıköy \/ İstanbul · 34000 · \+905000000000$/)).toBeTruthy()
     const ikinci = screen.getAllByRole('listitem')[1] as HTMLElement
-    expect(within(ikinci).getByText('Çankaya / Ankara')).toBeTruthy()
+    expect(within(ikinci).getByText('Sanayi Cd. 5 · Çankaya / Ankara')).toBeTruthy()
     expect(ikinci.textContent).not.toContain('null')
+  })
+
+  it('aynı satırdaki kartlar eşit yükseklikte uzar (prototip ızgara gerilmesi) (satır yüksekliği 1,5: 375 ölçümünde 174 / 151,5 birebir)', () => {
+    ciz()
+    const ilk = screen.getAllByRole('listitem')[0] as HTMLElement
+    expect(ilk.getAttribute('style') ?? '').toContain('display: flex')
+    const kart = ilk.firstElementChild as HTMLElement
+    expect(kart.getAttribute('style') ?? '').toContain('flex: 1')
+    expect(within(ilk).getByText(/^Ayşe Kaya · /).getAttribute('style') ?? '').toContain('line-height: 1.5')
   })
 
   it('kayıtlı adres kartında yalnız Sil vardır; Düzenle, Varsayılan yap ve Teslimat/Fatura etiketleri yok (prototip C6)', () => {
@@ -190,11 +197,11 @@ describe('AdresDefteri · prototip farkları (HB-34, HB-35, HB-36, HB-38)', () =
     expect(liste.style.gridTemplateColumns).toContain('18.75rem')
   })
 
-  it('A6 satır 3: boş durum kartsız düz metindir ve "kayıt yok" iletisini taşır; ekle düğmesi h1 altında solda (bölümün ilk öğesi)', () => {
+  it('Prototip adrBos: boş durum Card içinde body-small yazıdır ve "kayıt yok" iletisini taşır; ekle düğmesi h1 altında solda (bölümün ilk öğesi)', () => {
     ciz([])
     const metin = screen.getByText(T('hs.adr-bos'))
-    expect(metin.tagName).toBe('P')
-    expect(metin.parentElement?.tagName).toBe('SECTION')
+    expect(metin.tagName).toBe('SPAN')
+    expect(metin.parentElement?.parentElement?.tagName).toBe('SECTION')
     expect(screen.queryByRole('alert')).toBeNull()
     const bolum = screen.getByRole('region', { name: 'Adreslerim' })
     expect(bolum.firstElementChild?.querySelector('button')?.textContent).toContain(T('hs.k-adr-ekle'))

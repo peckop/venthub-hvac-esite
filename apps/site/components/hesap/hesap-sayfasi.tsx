@@ -17,6 +17,7 @@ import { bayiSekmeleri, type FirmaKapisi } from './bayi-kapi'
 import { type FaturaProfiliEylemleri,FaturaProfilleri } from './fatura-profilleri'
 import { GenelBakis } from './genel-bakis'
 import { HesapMenusu } from './hesap-menusu'
+import { BilgiOzeti } from './bilgi-ozeti'
 import { IadeServis } from './iade-servis'
 import { iadeOzeti, iadeSiparisleri } from './iade-servis-ortak'
 import { type IzinEylemleri, Izinler } from './izinler'
@@ -85,6 +86,8 @@ export interface HesapSayfasiProps {
   iadeEylemleri?: IadeEylemleri
   /** "Yönetim paneli" satırının adresi; yalnız panel yetkisi olana sunucuda verilir (menüye iner), yoksa satır hiç çizilmez. */
   yonetimHref?: string | null
+  /** Garanti sekmesinin boş durumu: `cari-yok` = hesap müşteri kaydıyla eşleşmedi, `bos` = eşleşti ama cihaz yok (varsayılan). Cihaz parkı kaynağı bağlanana dek satır verilmez. */
+  garantiBos?: 'cari-yok' | 'bos'
 }
 
 /** İade ve servis ekranının sunucu eylemleri. Servis talebi yoktur (kaynak açılana dek servis formu gönderilmez). */
@@ -94,10 +97,9 @@ export interface IadeEylemleri {
 
 const KAP_STILI = {
   width: '100%',
-  maxWidth: 'var(--icerik-max)',
-  margin: '0 auto',
-  padding: 'var(--space-page)',
   boxSizing: 'border-box',
+  /* Yan dolgu ve 1440 sınırı `hesap.css` [data-hesap-kap] kuralındadır (prototip dış kabı: `max(--space-page, (100% - --icerik-max) / 2)`, telefonda 16): 1604'te satır 1440 ortalı,
+     375'te içerik 343. Bu sayfada kabuk bu dolguyu VERMİYOR (3102 ölçümü: 375'te x=0, 1024'te menü x=0, 1604'te içerik 1300). Üst dolgu da aynı kuralda (ölçüm: prototip konum şeridi 171,6, ana satır 232,8). */
   display: 'flex',
   flexDirection: 'column',
   gap: 'var(--space-block)',
@@ -134,6 +136,7 @@ export function HesapSayfasi({
   izinEylemleri,
   iadeEylemleri,
   yonetimHref = null,
+  garantiBos = 'bos',
 }: HesapSayfasiProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
 
@@ -147,7 +150,7 @@ export function HesapSayfasi({
 
   if (oturumYokMu(adresler) || oturumYokMu(profiller) || oturumYokMu(iadeler) || oturumYokMu(siparisler) || oturumYokMu(talepler) || (izinler !== null && oturumYokMu(izinler))) {
     return (
-      <main id="icerik" style={KAP_STILI}>
+      <main id="icerik" data-hesap-kap="" style={KAP_STILI}>
         <PageTitle baslik={m('hs.baslik-giris')} />
         {cikisKutusu(false)}
         <VerdictBox hal="bilgi" etiket={null}>
@@ -191,10 +194,10 @@ export function HesapSayfasi({
   const baslik = gorunen === 'genel' || gorunen === 'talepler' || gorunen === 'iade-servis' ? karsilama : sadeEtiket(m(SEKME_BASLIK_ANAHTARLARI[gorunen] as HesapAnahtari))
 
   return (
-    <main id="icerik" style={KAP_STILI}>
-      <nav aria-label={m('pn.konum')} style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
+    <main id="icerik" data-hesap-kap="" style={KAP_STILI}>
+      <nav aria-label={m('pn.konum')} data-hesap-konum="" style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', marginBottom: 'var(--bosluk-12)' }}>
         {anasayfaHref === null ? m('tx.e_anasayfa') : <a href={anasayfaHref}>{m('tx.e_anasayfa')}</a>}
-        <span aria-hidden="true"> › </span>
+        <span aria-hidden="true" style={{ padding: '0 var(--bosluk-6)' }}>›</span>
         <span>{m('hs.baslik-giris')}</span>
       </nav>
       <div data-hesap-yerlesim="">
@@ -202,13 +205,14 @@ export function HesapSayfasi({
           metin={metin}
           sekme={gorunen}
           sekmeler={sirali}
-          ad={kullanici.ad?.trim() ?? ''}
+          ad={ad}
+          profilAdi={kullanici.ad?.trim() ?? ''}
           eposta={kullanici.eposta}
           sayilar={{ talepler: talepSayisi, iadeServis: iadeOzet === null ? null : iadeOzet.toplam, siparisler: siparisSayisi, adresler: adresSayisi }}
           cikisHref={cikisHref}
           yonetimHref={yonetimHref}
         />
-        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-block)' }}>
+        <div data-hesap-icerik="" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)' }}>
           {cikisKutusu(true)}
           {gorunen === 'iade-servis' ? (
             // h1 karşılamadır; "İade ve Servis" kart başlığıdır ve iki başlatma düğmesi onunla aynı satırdadır (HT-18, prototip A4): ekranın kendisi çizer, durum (açık panel) orada yaşar.
@@ -222,6 +226,7 @@ export function HesapSayfasi({
               siparisler={siparisler.tur === 'tamam' ? iadeSiparisleri(siparisler.siparisler) : null}
               yenileHref={hesapHref === null ? undefined : `${hesapHref}${sekmeHref('iade-servis')}`}
               iadeEylemi={iadeEylemleri?.talepAc}
+              garantiBos={garantiBos}
             />
           ) : (
             <PageTitle baslik={baslik} alt={altMetni} />
@@ -231,11 +236,12 @@ export function HesapSayfasi({
           {gorunen === 'belgelerim' ? <Belgelerim metin={metin} /> : null}
           {gorunen === 'kisiler' ? <Kisiler metin={metin} /> : null}
           {gorunen === 'genel' ? (
-            <>
+            // Prototip (Hesap.dc `ozSekme`): başlığın altında bölümler 28 aralıkla tek sütundadır (başlık ↔ gövde 24).
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-28)' }}>
               <GenelBakis metin={metin} dil={dil} siparisSayisi={siparisSayisi} sonSiparis={sonSiparis} adresSayisi={adresSayisi} />
               <TeklifListem metin={metin} dil={dil} urunlerHref={urunlerHref} teklifIsteHref={teklifIsteHref} onizleme />
               <SonBaktiklariniz metin={metin} kartMetni={kartMetni} dil={dil} />
-            </>
+            </div>
           ) : null}
           {gorunen === 'teklif' ? <TeklifListem metin={metin} dil={dil} urunlerHref={urunlerHref} teklifIsteHref={teklifIsteHref} onizleme={false} /> : null}
           {gorunen === 'talepler' ? (
@@ -258,31 +264,13 @@ export function HesapSayfasi({
           ) : null}
           {gorunen === 'bilgiler' ? (
             <>
-              <section
-                aria-label={m('hs.bilgilerim')}
-                style={{
-                  padding: 'var(--bosluk-16)',
-                  background: 'hsl(var(--surface-card))',
-                  border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
-                  borderRadius: 'var(--radius-kart)',
-                }}
-              >
-                <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 'var(--bosluk-8) var(--bosluk-24)' }}>
-                  {/* Prototip A7: E-posta önce, Ad soyad sonra. */}
-                  {kullanici.eposta === null ? null : (
-                    <>
-                      <dt style={{ fontWeight: 600 }}>{m('hs.eposta')}</dt>
-                      <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{kullanici.eposta}</dd>
-                    </>
-                  )}
-                  {kullanici.ad === null || kullanici.ad.trim() === '' ? null : (
-                    <>
-                      <dt style={{ fontWeight: 600 }}>{m('hs.ad')}</dt>
-                      <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{kullanici.ad}</dd>
-                    </>
-                  )}
-                </dl>
-              </section>
+              {/* Prototip Hesap.dc `bilgi`: DS SpecGrid (E-posta, Ad soyad; boş değer çizilmez). */}
+              <BilgiOzeti
+                satirlar={[
+                  { ad: m('hs.eposta'), v: kullanici.eposta },
+                  { ad: m('hs.ad'), v: kullanici.ad === null || kullanici.ad.trim() === '' ? null : kullanici.ad },
+                ]}
+              />
               {/* Prototip HB-41 koşulu: oturumda e-posta VAR (hatırlatma e-postaya gider; e-postasız hesapta rıza anlamsızdır). */}
               {izinler === null || izinEylemleri === undefined || kullanici.eposta === null ? null : (
                 <Izinler metin={metin} dil={dil} izinler={izinler} eylemler={izinEylemleri} girisHref={girisHref ?? undefined} yenileHref={hesapHref === null ? undefined : `${hesapHref}${sekmeHref('bilgiler')}`} />

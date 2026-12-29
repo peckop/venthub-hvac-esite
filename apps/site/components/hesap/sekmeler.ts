@@ -31,6 +31,8 @@ export const SEKME_ANAHTARLARI: Readonly<Record<HesapSekmesi, string>> = {
 /** Bayi sekmelerinin h1 altındaki açıklaması (HB-8). */
 export const SEKME_ALT_ANAHTARLARI: Readonly<Partial<Record<HesapSekmesi, string>>> = {
   'hizli-siparis': 'hb.hizli-alt',
+  // Prototip BAS.oz: Genel bakış başlığının altı PageTitle.alt (ölçüm 1366: p y278, 24,8 yüksek, en çok 68ch).
+  genel: 'hs.merhaba-alt',
   'hesap-durumu': 'hb.hesap-durumu-alt',
   belgelerim: 'hb.belgelerim-alt',
   kisiler: 'hb.kisiler-alt',

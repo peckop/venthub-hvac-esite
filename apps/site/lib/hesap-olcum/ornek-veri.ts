@@ -3,7 +3,7 @@
  * Gerçek kişi, gerçek e-posta, gerçek firma YOKTUR: adlar ve e-posta uydurmadır (`.test` alan adı). İki hesap: DOLU (her bölümde veri) ve BOŞ (hiçbirinde veri yok).
  */
 
-export type OlcumHesabi = 'dolu' | 'bos'
+export type OlcumHesabi = 'dolu' | 'bos' | 'cari-yok'
 
 /** Hücre değeri: düz değer ya da iç içe nesne (JSON kolonları: örn. `shipping_address`). */
 export type OlcumDegeri = string | number | boolean | null | { readonly [anahtar: string]: OlcumDegeri }
@@ -22,6 +22,7 @@ export interface OlcumHesapVerisi {
 
 const DOLU_ID = '00000000-0000-4000-8000-0000000000a1'
 const BOS_ID = '00000000-0000-4000-8000-0000000000b2'
+const CARI_YOK_ID = '00000000-0000-4000-8000-0000000000c3'
 
 export const OLCUM_HESAPLARI: Readonly<Record<OlcumHesabi, OlcumHesapVerisi>> = {
   dolu: {
@@ -194,6 +195,20 @@ export const OLCUM_HESAPLARI: Readonly<Record<OlcumHesabi, OlcumHesapVerisi>> = 
   },
   bos: {
     kullanici: { id: BOS_ID, eposta: 'bos.musteri@venthub.test' },
+    tablolar: {
+      user_profiles: [],
+      user_addresses: [],
+      user_invoice_profiles: [],
+      venthub_orders: [],
+      venthub_order_items: [],
+      venthub_returns: [],
+    },
+    rpcler: { hesap_taleplerim: [], riza_durumum: [] },
+  },
+  // Cari kaydı olmayan hesap (Garanti sekmesinin "Hesabınız bir müşteri kaydıyla eşleşmedi" boş hâli): oturum açık, hiçbir bölümde veri yok;
+  // fark yalnız garanti boş durumudur (`olcumGarantiBosDurumu`, ortam.ts).
+  'cari-yok': {
+    kullanici: { id: CARI_YOK_ID, eposta: 'cari.yok@venthub.test' },
     tablolar: {
       user_profiles: [],
       user_addresses: [],
