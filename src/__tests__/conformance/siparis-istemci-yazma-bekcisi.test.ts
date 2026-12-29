@@ -109,7 +109,9 @@ function iadeKolonlari(zincir: Mig[], taban: { tarih: string; sql: string }): Se
   if (!blok) throw new Error('tabanda "public"."venthub_returns" bloğu yok')
   for (const m of blok[1].matchAll(/^\s+"([a-z_0-9]+)"\s/gm)) kolonlar.add(m[1])
   for (const mig of zincir) {
-    if (mig.ad.slice(0, 8) <= taban.tarih) continue
+    // Taban gününe EŞİT damgalı migration da taranır (gün hassasiyeti): aynı gün tabandan SONRA uygulanan bir kolon eklemesi (örnek 20261229120000, taban 12-29 ama
+    // 120500'e kadar) tabanda olmayabilir. Taban yenilenince aynı kolon zaten kümededir; Set olduğu için tekrar sayılmaz.
+    if (mig.ad.slice(0, 8) < taban.tarih) continue
     for (const alter of tek(mig.sql).matchAll(/alter table (?:only )?(?:if exists )?(?:public\.)?venthub_returns ([^;]*);/g)) {
       for (const add of alter[1].matchAll(/add column (?:if not exists )?"?([a-z_0-9]+)"?/g)) kolonlar.add(add[1])
     }
