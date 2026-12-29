@@ -2,6 +2,7 @@ import type { Json } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { markaylaBaslar, modelListeAdlari } from './marka-on-eki'
+import { modelListeKodu } from './model-kodu'
 import { markasizAd, modelSatirAdi } from './grup-istemci'
 import { MEKAN_SERI_SIRASI, SIRA_YOK, siraNo } from '@/lib/katalog/prototip-sira'
 import { seriSatiri } from '@/lib/katalog/tur-sozcukleri'
@@ -212,7 +213,6 @@ export function turModeli(
   dil: Dil,
   markaAdi: string | undefined,
   foto: { gorseller: string[]; seriGorseli: boolean },
-  turAdi?: string,
 ): TurModeli | null {
   const ad = dilAdi(model.ad_tr, model.ad_en, dil)
   if (ad === null) return null
@@ -226,13 +226,12 @@ export function turModeli(
   if (motor !== null) suz[SUZGEC.motor] = motor
   if (cap !== null) suz[SUZGEC.cap] = cap
   if (koruma !== null) suz[SUZGEC.koruma] = koruma
-  const kod = model.model_kodu?.trim() ?? ''
   const satirAdi = modelSatirAdi(ad, markaAdi) // prototip tür listesi satırı markasız (katalog.js:423 r[0])
   const satir: TurModeli = {
     sku: model.sku,
     ad: satirAdi,
-    // Seri satırı "<seri kısa adı> · <kısa tekil tür>" (URN-403): marka satırda ayrı alanda yazılır, seri adına girmez (`seriSatiri`, markaAyri).
-    seri: seriSatiri({ seriAdi: seri.ad, urunAdi: satirAdi, turAdi, markaAdi, markaAyri: true, dil }) ?? seri.ad,
+    // Seri satırı yalnız kısa seri adı (URN-426, OPS 29 Aralık: prototip "kod · akım türü · kısa seri adı", tür eki yok; URN-403 hükmü geri alındı): marka ayrı alanda, seri adına girmez.
+    seri: seriSatiri({ seriAdi: seri.ad, urunAdi: satirAdi, markaAdi, markaAyri: true, dil }) ?? seri.ad,
     adlar: modelListeAdlari(model, markaAdi, seri.kod ?? ''),
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
     degerler: sutunlar.map((k) => {
@@ -249,7 +248,8 @@ export function turModeli(
   }
   if (href !== undefined) satir.href = href
   if (markaAdi !== undefined) satir.marka = markaAdi
-  if (kod !== '') satir.kod = kod
+  // URN-426 (3): prototip satırın kodu stok kodudur (katalog.js modeller `kod: r[1]`); model kodu boşken (canlıda hepsi) stok kodu yazılır.
+  satir.kod = modelListeKodu(model)
   if (motor !== null) satir.motor = motor
   if (seri.href !== undefined) satir.seriHref = seri.href
   if (foto.seriGorseli) satir.seriGorseli = true

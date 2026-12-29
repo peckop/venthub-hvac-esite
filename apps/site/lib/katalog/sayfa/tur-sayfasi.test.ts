@@ -52,6 +52,9 @@ describe('modelFotosu (TR-78, TR-91)', () => {
 })
 
 describe('turModeli', () => {
+  it('URN-426 (3): model kodu boşken satırın kodu stok kodudur (prototip katalog.js modeller: kod = sku)', () => {
+    expect(satir({ sku: 'VRT-11966' }).kod).toBe('VRT-11966')
+  })
   it('sütunlar sırasıyla değer taşır, değeri olmayan sütun boş kalır, süzgeç değerleri teknikten okunur', () => {
     const m = satir({ sku: 'AVE-01801', teknik: { max_delivery_m3h: 70, noise_level_db_a: 40, motor_type: 'AC', diameter_mm: 100, ip_rating: 'IP45' } })
     expect(m.degerler).toEqual([{ v: '70', birim: 'm³/h' }, { v: null }, { v: '40', birim: 'dB(A)' }])
@@ -70,12 +73,11 @@ describe('turModeli', () => {
     expect(turModeli(model({ ad_en: '  ' }), SERI, SUTUNLAR, 'en', undefined, FOTO)).toBeNull()
   })
 
-  it('seri satırı: kısa seri adı + kısa tekil tür; marka ayrı alanda olduğundan seri adında yok, ad başındaki marka atılır (URN-403)', () => {
-    const m = turModeli(model({}), { slug: 'punto', ad: 'Punto Filo' }, SUTUNLAR, 'tr', 'Vortice', FOTO, 'Banyo Fanı')
-    expect(m?.seri).toBe('Punto Filo · Banyo Fanı')
+  it('seri satırı yalnız kısa seri adı (URN-426: URN-403 tür eki geri alındı); marka ayrı alanda olduğundan seri adında yok, ad başındaki marka atılır', () => {
+    const m = turModeli(model({}), { slug: 'punto', ad: 'Punto Filo' }, SUTUNLAR, 'tr', 'Vortice', FOTO)
+    expect(m?.seri).toBe('Punto Filo')
     expect(m?.marka).toBe('Vortice')
-    expect(turModeli(model({}), { slug: 'punto', ad: 'Vortice Punto Filo' }, SUTUNLAR, 'tr', 'Vortice', FOTO, 'Banyo Fanı')?.seri).toBe('Punto Filo · Banyo Fanı')
-    expect(turModeli(model({}), { slug: 'punto', ad: 'Punto Filo' }, SUTUNLAR, 'tr', 'Vortice', FOTO)?.seri).toBe('Punto Filo') // tür adı yoksa yalnız ad
+    expect(turModeli(model({}), { slug: 'punto', ad: 'Vortice Punto Filo' }, SUTUNLAR, 'tr', 'Vortice', FOTO)?.seri).toBe('Punto Filo')
   })
 })
 
