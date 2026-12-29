@@ -94,10 +94,9 @@ export interface IadeEylemleri {
 
 const KAP_STILI = {
   width: '100%',
-  maxWidth: 'var(--icerik-max)',
-  margin: '0 auto',
-  padding: 'var(--space-page)',
   boxSizing: 'border-box',
+  /* Yan dolgu ve 1440 sınırı SiteShell içerik kabındadır (prototip: satır kabın tamamını doldurur); burada ikinci bir dolgu yok (STS-58, 1604'te içerik 1036 yerine 1151). Üst dolgu: nav + satır prototip h1 hizası. */
+  padding: 'var(--bosluk-28) 0 0',
   display: 'flex',
   flexDirection: 'column',
   gap: 'var(--space-block)',
@@ -208,7 +207,7 @@ export function HesapSayfasi({
           cikisHref={cikisHref}
           yonetimHref={yonetimHref}
         />
-        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-block)' }}>
+        <div data-hesap-icerik="" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)' }}>
           {cikisKutusu(true)}
           {gorunen === 'iade-servis' ? (
             // h1 karşılamadır; "İade ve Servis" kart başlığıdır ve iki başlatma düğmesi onunla aynı satırdadır (HT-18, prototip A4): ekranın kendisi çizer, durum (açık panel) orada yaşar.
@@ -231,11 +230,12 @@ export function HesapSayfasi({
           {gorunen === 'belgelerim' ? <Belgelerim metin={metin} /> : null}
           {gorunen === 'kisiler' ? <Kisiler metin={metin} /> : null}
           {gorunen === 'genel' ? (
-            <>
+            // Prototip (Hesap.dc `ozSekme`): başlığın altında bölümler 28 aralıkla tek sütundadır (başlık ↔ gövde 24).
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-28)' }}>
               <GenelBakis metin={metin} dil={dil} siparisSayisi={siparisSayisi} sonSiparis={sonSiparis} adresSayisi={adresSayisi} />
               <TeklifListem metin={metin} dil={dil} urunlerHref={urunlerHref} teklifIsteHref={teklifIsteHref} onizleme />
               <SonBaktiklariniz metin={metin} kartMetni={kartMetni} dil={dil} />
-            </>
+            </div>
           ) : null}
           {gorunen === 'teklif' ? <TeklifListem metin={metin} dil={dil} urunlerHref={urunlerHref} teklifIsteHref={teklifIsteHref} onizleme={false} /> : null}
           {gorunen === 'talepler' ? (

@@ -194,18 +194,18 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
   return (
     <>
       <PageTitle baslik={karsilama} />
-      <section aria-labelledby={baslikId} style={{ ...KART, display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)', padding: 'var(--bosluk-12)', minWidth: 0 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12) var(--bosluk-24)' }}>
-          <h2 id={baslikId} style={{ margin: 0, fontSize: 'var(--size-h3)', fontWeight: 700 }}>
+      <section aria-labelledby={baslikId} data-isv-kalip="">
+        <div data-isv-ust="">
+          <h2 id={baslikId} data-isv-baslik="">
             {m('isv.baslik')}
           </h2>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-            <Button tur="cerceveli" type="button" onClick={() => ac('iade')}>
+          <div data-isv-aksiyonlar="">
+            <button type="button" data-isv-iade-btn="" onClick={() => ac('iade')}>
               {m('isv.iade-baslat')}
-            </Button>
-            <Button tur="ana" type="button" onClick={() => ac('servis')}>
+            </button>
+            <button type="button" data-isv-servis-btn="" onClick={() => ac('servis')}>
               {m('isv.servis-ac')}
-            </Button>
+            </button>
           </div>
         </div>
         {bildirim === null ? null : (
@@ -213,26 +213,19 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
             {bildirim}
           </div>
         )}
-        <div role="group" aria-label={m('isv.ozet-aria')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))', gap: 'var(--space-grid)' }}>
+        <div role="group" aria-label={m('isv.ozet-aria')} data-isv-ozet="">
           {ozetSayilari.map(([anahtar, deger]) => (
-            <div key={anahtar} style={{ ...KART, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-12) var(--bosluk-16)' }}>
-              <span style={{ fontSize: 'var(--size-caption)', fontWeight: 700, color: 'hsl(var(--text-body))', textTransform: 'uppercase' }}>{m(anahtar)}</span>
-              <strong style={{ fontSize: 'var(--size-h3)', fontVariantNumeric: 'tabular-nums' }}>{deger ?? '–'}</strong>
+            <div key={anahtar} data-isv-ozet-kutu="">
+              <span data-isv-ozet-etiket="">{m(anahtar)}</span>
+              <strong data-isv-ozet-deger="">{deger ?? '–'}</strong>
             </div>
           ))}
         </div>
-        <div role="tablist" aria-label={m('isv.baslik')} style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
+        <div role="tablist" aria-label={m('isv.baslik')} data-isv-sekmeler="">
           {SUZGECLER.map((s) => (
-            <Button
-              key={s.kod}
-              tur={suzgec === s.kod ? 'ana' : 'cerceveli'}
-              type="button"
-              role="tab"
-              aria-selected={suzgec === s.kod}
-              onClick={() => setSuzgec(s.kod)}
-            >
+            <button key={s.kod} type="button" role="tab" data-isv-sekme="" aria-selected={suzgec === s.kod} onClick={() => setSuzgec(s.kod)}>
               {m(s.anahtar)}
-            </Button>
+            </button>
           ))}
         </div>
         {okunamadi ? (
@@ -249,15 +242,15 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
           </div>
         ) : (
           <div data-isv-ikili={!garanti && seciliSatir !== null ? 'detayli' : 'tek'}>
-            <section aria-label={garanti ? m('isv.gr-liste') : m('isv.liste')} style={{ ...KART, overflow: 'hidden', minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-8) var(--bosluk-12)', background: 'hsl(var(--surface-inset))', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', fontSize: 'var(--size-body)', fontWeight: 700 }}>
+            <section aria-label={garanti ? m('isv.gr-liste') : m('isv.liste')} data-isv-kutu="">
+              <div data-isv-kutu-ust="">
                 <span>{garanti ? m('isv.gr-liste') : m('isv.liste')}</span>
                 <span>{garanti ? m('isv.gr-n').replace('{n}', String(sayi)) : m('isv.kayit-n').replace('{n}', String(sayi))}</span>
               </div>
               {garanti ? (
                 <GarantiTablosu m={m} dil={dil} satirlar={garantiler} bosDurum={garantiBos} bugun={bugun ?? bugunTarihi()} onServis={() => ac('servis')} />
               ) : sayi === 0 ? (
-                <p style={{ margin: 0, padding: 'var(--bosluk-16) var(--bosluk-12)', fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>{m('isv.bos')}</p>
+                <p data-isv-bos="">{m('isv.bos')}</p>
               ) : (
                 <IadeListesi m={m} dil={dil} satirlar={satirlar} seciliId={seciliSatir?.id ?? null} onSec={setSecili} />
               )}

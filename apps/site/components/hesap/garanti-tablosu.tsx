@@ -1,4 +1,3 @@
-import { Button } from '@/components/ds/button'
 import type { Dil } from '@/lib/dil'
 
 import type { HesapAnahtari } from './metin'
@@ -55,7 +54,7 @@ export function bugunTarihi(an: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(an)
 }
 
-const HUCRE = { padding: 'var(--bosluk-4)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))', fontSize: 'var(--size-body-small)', textAlign: 'left', verticalAlign: 'middle' } as const
+const HUCRE = { padding: '3px var(--bosluk-4)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))', fontSize: 'var(--size-body-small)', textAlign: 'left', verticalAlign: 'middle' } as const
 const BASLIK = { padding: 'var(--bosluk-4)', background: 'hsl(var(--surface-subtle))', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', fontSize: 'var(--size-caption)', fontWeight: 700, color: 'hsl(var(--text-strong))', textAlign: 'left', whiteSpace: 'nowrap' } as const
 
 export function GarantiTablosu({
@@ -75,7 +74,7 @@ export function GarantiTablosu({
   onServis: () => void
 }) {
   if (satirlar.length === 0) {
-    return <p style={{ margin: 0, padding: 'var(--bosluk-16) var(--bosluk-12)', fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>{m(garantiBosAnahtari(bosDurum))}</p>
+    return <p data-isv-bos="">{m(garantiBosAnahtari(bosDurum))}</p>
   }
   const sirali = satirlar.slice().sort((a, b) => a.bitis.localeCompare(b.bitis))
   return (
@@ -110,9 +109,9 @@ export function GarantiTablosu({
                   {kalan === null ? '–' : kalan >= 0 ? m('isv.gr-gun').replace('{n}', String(kalan)) : m('isv.gr-doldu')}
                 </td>
                 <td style={HUCRE}>
-                  <Button tur="ana" type="button" onClick={onServis}>
+                  <button type="button" data-isv-servis-btn="" onClick={onServis}>
                     {m('isv.gr-servis')}
-                  </Button>
+                  </button>
                 </td>
               </tr>
             )

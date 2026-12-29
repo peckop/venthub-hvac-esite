@@ -127,7 +127,8 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, de
               </>
             }
           >
-            <div data-siparis-detay="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
+            {/* Gövde başlık sütununa hizalıdır (prototip: numaralı ExpandRow, x52); rozet bizde başlıkta tek satır olduğundan hizayı burada kurarız (46 + DS 6 = 52). */}
+            <div data-siparis-detay="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)', paddingLeft: 'calc(var(--bosluk-48) - var(--bosluk-2))', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
               {s.kalemler.map((k) => (
                 <span key={k.id}>{`${k.product_name.trim() !== '' ? k.product_name : (k.product_sku ?? '')} · ${k.quantity} \u00D7 ${siparisTutari(k.unit_price, s.currency, dil)}`}</span>
               ))}

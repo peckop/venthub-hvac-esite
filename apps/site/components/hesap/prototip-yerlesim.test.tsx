@@ -1,0 +1,102 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { hesapMetniDilden } from './dilden-metin'
+import { IadeServis } from './iade-servis'
+import { Siparisler } from './siparisler'
+import { TekrarEkle } from './tekrar-ekle'
+
+/**
+ * Hesabım prototip yerleşimi (STS-58 tasarım kabul satırları 2, 4, 5, 6, 8, 9, 12). Beklenen değerler prototipten (Hesap.dc.html ve hesap-isv.css, `.vh-kalip.pt-isv`)
+ * elle yazılmıştır; stil dosyası kaynak olarak okunur (jsdom yerleşim hesaplamaz).
+ */
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
+
+const metin = hesapMetniDilden('tr')
+const T = (a: string): string => metin[a] ?? `⟦${a}⟧`
+const css = readFileSync(path.join(process.cwd(), 'app', '[lang]', '(vitrin)', 'hesap', 'hesap.css'), 'utf8').replace(/\r\n/g, '\n')
+const sayfa = readFileSync(path.join(process.cwd(), 'components', 'hesap', 'hesap-sayfasi.tsx'), 'utf8').replace(/\r\n/g, '\n')
+
+afterEach(cleanup)
+
+describe('satır 5 ve 12: içerik sütunu ve üst hiza', () => {
+  it('yerleşim prototipin esnek satırıdır: menü 260 temelli (en çok 320), içerik 520 temelli ve baskın (999), aralık 28; 808 altında sarılır', () => {
+    expect(css).toMatch(/\[data-hesap-yerlesim\] \{\n\s*display: flex;\n\s*flex-wrap: wrap;\n\s*align-items: flex-start;\n\s*gap: var\(--bosluk-28\);/)
+    expect(css).toMatch(/\[data-hesap-menu\] \{\n\s*flex: 1 1 260px;\n\s*max-width: 320px;/)
+    expect(css).toMatch(/\[data-hesap-icerik\] \{\n\s*flex: 999 1 520px;/)
+  })
+
+  it('sayfa kabı ikinci yan dolgu ve 1440 sınırı koymaz (SiteShell kabı taşır); üst dolgu 28', () => {
+    const kap = sayfa.slice(sayfa.indexOf('const KAP_STILI'), sayfa.indexOf('} as const', sayfa.indexOf('const KAP_STILI')))
+    expect(kap).not.toMatch(/maxWidth/)
+    expect(kap).not.toMatch(/padding: 'var\(--space-page\)'/)
+    expect(kap).toMatch(/padding: 'var\(--bosluk-28\) 0 0'/)
+  })
+})
+
+describe('satır 2 ve 4: Siparişlerim gövde hizası ve eylem aralığı', () => {
+  it('açık gövde başlık sütununa hizalıdır (46 + DS 6 = 52)', () => {
+    render(
+      <Siparisler
+        metin={metin}
+        dil="tr"
+        siparisler={{
+          tur: 'tamam',
+          toplam: 1,
+          siparisler: [{ id: 'o-1', order_number: 'W-1', status: 'confirmed', payment_status: 'paid', total_amount: 10, currency: 'TRY', tracking_number: null, tracking_url: null, kargo_firmasi: null, adres: null, created_at: '2026-12-20T10:00:00Z', kalemler: [] }],
+        }}
+        urunlerHref={null}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /W-1/ }))
+    const detay = document.querySelector('[data-siparis-detay]') as HTMLElement
+    expect(detay.style.paddingLeft).toBe('calc(var(--bosluk-48) - var(--bosluk-2))')
+  })
+
+  it('"Tekrar sepete ekle" yanındaki boş durum bölgesi akış dışıdır (flex aralığını ikiye katlamaz); dolunca satıra girer', () => {
+    const { container } = render(<TekrarEkle metin={metin} ogeler={[{ sku: 'A-1', adet: 1 }]} />)
+    const bolge = container.querySelector('[role="status"]') as HTMLElement
+    expect(bolge.style.position).toBe('absolute')
+    fireEvent.click(screen.getByRole('button', { name: T('hf.tekrar') }))
+    expect((container.querySelector('[role="status"]') as HTMLElement).style.position).toBe('')
+  })
+})
+
+describe('satır 6, 8, 9: İade ve servis kalıbı', () => {
+  const ciz = () => render(<IadeServis metin={metin} karsilama="Merhaba" dil="tr" adresler={[]} iadeler={[]} siparisler={[]} />)
+
+  it('üst blok: iki başlatma düğmesi kalıp düğmesidir (44 px, köşe 4); özet dört kutu, etiket solda sayı sağda (köşe 5)', () => {
+    ciz()
+    expect(document.querySelector('[data-isv-ust] [data-isv-iade-btn]')).not.toBeNull()
+    expect(document.querySelector('[data-isv-ust] [data-isv-servis-btn]')).not.toBeNull()
+    expect(document.querySelectorAll('[data-isv-ozet-kutu]')).toHaveLength(4)
+    for (const kutu of Array.from(document.querySelectorAll('[data-isv-ozet-kutu]'))) {
+      expect(kutu.children[0]?.hasAttribute('data-isv-ozet-etiket')).toBe(true)
+      expect(kutu.children[1]?.hasAttribute('data-isv-ozet-deger')).toBe(true)
+    }
+    expect(css).toMatch(/\[data-isv-ozet-kutu\] \{[^}]*border-radius: 5px;/)
+    expect(css).toMatch(/\[data-isv-iade-btn\],\n\[data-isv-servis-btn\] \{\n\s*min-height: 44px;[^}]*border-radius: 4px;/)
+  })
+
+  it('sekme satırı: dört kalıp düğmesi, seçili olan koyu mavi (aria-selected), ince köşe, 44 px', () => {
+    ciz()
+    const sekmeler = Array.from(document.querySelectorAll('[data-isv-sekme]'))
+    expect(sekmeler).toHaveLength(4)
+    expect(sekmeler.map((s) => s.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false'])
+    expect(css).toMatch(/\[data-isv-sekme\] \{\n\s*min-height: 44px;[^}]*border-radius: 4px;/)
+    expect(css).toMatch(/\[data-isv-sekme\]\[aria-selected='true'\] \{\n\s*background-color: hsl\(var\(--primary-navy\)\);/)
+  })
+
+  it('garanti kutusu: köşe 6, başlık bandı 25 px, boş yazı kutu içinde', () => {
+    ciz()
+    fireEvent.click(document.querySelectorAll('[data-isv-sekme]')[3] as HTMLElement)
+    const kutu = document.querySelector('[data-isv-kutu]') as HTMLElement
+    expect(kutu.querySelector('[data-isv-kutu-ust]')).not.toBeNull()
+    expect(kutu.querySelector('[data-isv-bos]')).not.toBeNull()
+    expect(css).toMatch(/\[data-isv-kutu\] \{[^}]*border-radius: 6px;/)
+    expect(css).toMatch(/\[data-isv-kutu-ust\] \{[^}]*height: 25px;/)
+  })
+})
