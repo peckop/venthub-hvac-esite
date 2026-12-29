@@ -141,7 +141,13 @@ describe('SeriUst: prototipteki PageCover kapağı (TSR-183, SR-19, 21, 23, 28, 
     expect(hucre.length).toBe(2)
     expect(container.textContent).toContain('120 Pa')
     expect(container.textContent).not.toContain('En yüksek debi')
-    expect((container.querySelector('[data-seri-sayilar]') as HTMLElement).style.gridTemplateColumns).toContain('auto-fit')
+    // URN-426 (2): prototip 4 sayı tek satır (taban kolon-mini); değer sığmazsa kutu içeriği kadar genişler (taşmaz), sığmayan satır sarar.
+    const serit = container.querySelector('[data-seri-sayilar]') as HTMLElement
+    expect(serit.style.display).toBe('flex')
+    expect(serit.style.flexWrap).toBe('wrap')
+    const kutu = serit.querySelector(':scope > div') as HTMLElement
+    expect(kutu.style.flex).toContain('var(--kolon-mini)')
+    expect(kutu.style.minWidth).toBe('')
   })
 
   it('URN-339 madde 9: dört hücre de doluysa dördü çizilir', () => {

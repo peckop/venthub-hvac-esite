@@ -7,10 +7,10 @@ import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategori, KatalogKategoriSayimi, KatalogKategoriSss, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import type { Json } from '@db/database.types'
 import { modelListeAdlari } from './marka-on-eki'
+import { modelListeKodu } from './model-kodu'
 import type { GrupBulucuVerisi } from './grup-bulucu-veri'
 import { modelSatirAdi } from './grup-istemci'
 import { ilgiliTurler, type GrupIlgiliTur } from './grup-ilgili'
-import { turTekilAdlari } from './anasayfa'
 import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari } from './icerik'
 import { kasaSerisiMi } from './kasa-iliskisi'
 import { kartDegerleri, sutunSec, type SutunKodu } from './kart-ozellikleri'
@@ -299,13 +299,11 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   const okunan = await gruplaOku(sirali, OKUMA_GRUBU, (u) => y.aileModelleri(u.aile.id))
   const alanBaglari = y.aileAlanKodlari === undefined ? new Map<string, ReadonlySet<string>>() : await y.aileAlanKodlari()
   const modeller: GrupModeli[] = []
-  const turTekil = turTekilAdlari(agac, dil)
   sirali.forEach(({ aile, turId }, i) => {
     const [seriKarti] = seriKartlari([aile], dil)
     const marka = markaAdi.get(aile.marka_id)
-    // Seri satırı "<seri kısa adı> · <kısa tekil tür>" (URN-403): marka satırda ayrı alanda yazılır (GR-65), seri adına girmez (`seriSatiri`, markaAyri).
+    // Seri satırı yalnız kısa seri adı (URN-426, OPS 29 Aralık: URN-403 tür eki geri alındı; prototip "kod · akım türü · kısa seri adı"): marka ayrı alanda yazılır (GR-65), seri adına girmez.
     const seriKisaAdi = seriKarti?.kisaAd ?? seriKarti?.ad ?? ''
-    const turAdi = turTekil.get(aile.kategori_id) ?? turTekil.get(turId)
     for (const model of okunan[i] ?? []) {
       const [b] = modelBaglantilari([model], dil)
       if (b === undefined) continue
@@ -317,7 +315,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       const satir: GrupModeli = {
         sku: model.sku,
         ad: satirAdi,
-        seri: seriSatiri({ seriAdi: seriKisaAdi, urunAdi: satirAdi, turAdi, markaAdi: marka, markaAyri: true, dil }) ?? seriKisaAdi,
+        seri: seriSatiri({ seriAdi: seriKisaAdi, urunAdi: satirAdi, markaAdi: marka, markaAyri: true, dil }) ?? seriKisaAdi,
         tur: turId,
         marka_suz: marka ?? '',
         degerler,
@@ -329,8 +327,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       const kodlar = markaKodlari.get(aile.marka_id) ?? []
       if (kodlar.length > 0) satir.markaKodlari = kodlar
       // Satırın kodu model kodudur; yoksa SKU (prototip "VRT-16200 · EC · CA ES"; model kodu çoğu satırda boştur).
-      const kod = model.model_kodu?.trim() ?? ''
-      satir.kod = kod !== '' ? kod : model.sku
+      satir.kod = modelListeKodu(model)
       const motor = teknikMetni(model.teknik, 'motor_type')
       if (motor !== null) satir.motor = motor
       const cap = teknikSayi(model.teknik, ['diameter_mm'])

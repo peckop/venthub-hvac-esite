@@ -1,7 +1,6 @@
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogKategori, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
-import { turTekilAdlari } from './anasayfa'
 import { galerileriOku } from './galeri-oku'
 import { teknikMetni } from './grup'
 import { onGecer, type BulucuModeli } from './grup-bulucu'
@@ -74,7 +73,6 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
     y.fotografliModeller(),
     y.seriGorselYollari(),
   ])
-  const turTekil = turTekilAdlari(agac, dil)
   const sutunlar = kategoriSutunlari(agac).get(kategori.id) ?? sutunSec(kategori.kod, '', kategori.kart_kolonlari)
   // ALT-460: toplu okuma tanımlıysa tüm serilerin modeli ve sırası TEK okumayla gelir (seri başına iki okuma yerine); sonuç aynıdır.
   const toplu = y.seriModelleriToplu === undefined ? null : await y.seriModelleriToplu(aileler.map((a) => a.id))
@@ -109,7 +107,7 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
     const seriSatirlari: TurModeli[] = []
     for (const m of modeller) {
       const foto = modelFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kart.foto ?? null)
-      const satir = turModeli(m, seri, sutunlar, dil, marka, foto, turTekil.get(aile.kategori_id) ?? turTekil.get(kategori.id))
+      const satir = turModeli(m, seri, sutunlar, dil, marka, foto)
       if (satir === null) continue
       seriSatirlari.push(satir)
       // İş süzmesi bayrakları (`grup.ts` ile aynı kural): ATEX işareti ya da seri adında atex/radon, kararlı seri kodu, uygulama alanı anahtarları.

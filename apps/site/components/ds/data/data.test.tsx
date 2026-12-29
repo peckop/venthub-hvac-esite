@@ -187,6 +187,25 @@ describe('RowMenu', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('numaraKip: menü gövdeye taşınır (panel ölçü kapsamı dışı), en az 220 geniş, Sil üstünde ayırıcı; seçim çalışır', () => {
+    const onKapat = vi.fn()
+    const onClick = vi.fn()
+    const { container } = render(
+      <div data-olcu="panel">
+        <RowMenu acik numaraKip konum={{ x: 20, y: 20 }} etiket="Numara menüsü" onKapat={onKapat} eylemler={[{ ad: 'Çoğalt', onClick }, { ad: 'Sil', tehlike: true, onClick: () => {} }]} />
+      </div>,
+    )
+    const menu = screen.getByRole('menu', { name: 'Numara menüsü' })
+    expect(container.contains(menu)).toBe(false)
+    expect(menu.parentElement).toBe(document.body)
+    expect(menu.style.minWidth).toBe('var(--kart-min-220)')
+    expect(within(menu).getAllByRole('menuitem')).toHaveLength(2)
+    expect(within(menu).getAllByRole('separator')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Çoğalt' }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(onKapat).toHaveBeenCalled()
+  })
+
   it('Esc kapatır; kapalıyken ya da konumsuzken hiçbir şey çizmez', () => {
     const onKapat = vi.fn()
     const { container, rerender } = render(<RowMenu acik konum={{ x: 0, y: 0 }} onKapat={onKapat} eylemler={[{ ad: 'Aç' }]} />)

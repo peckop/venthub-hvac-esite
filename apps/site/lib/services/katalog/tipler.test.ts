@@ -158,9 +158,9 @@ describe('kademe, SSS ve vitrin ayarı seçimleri (URN-195)', () => {
     for (const yasak of ['kaynak', 'durum', 'tenant_id', 'created_at', 'updated_at']) expect(kolonlar, yasak).not.toContain(yasak)
   })
 
-  it('vitrin ayarı: yalnız garanti süresi ve stok gösterim kipi okunur (şirket, yasal değer ve satış kipi iç kolondur)', () => {
+  it('vitrin ayarı: garanti süresi, stok gösterim kipi ve sosyal bağlantılar okunur (şirket, yasal değer ve satış kipi iç kolondur)', () => {
     expect(VITRIN_SECIMLERI.vitrinAyari.tablo).toBe('vitrin_ayari')
-    expect([...VITRIN_SECIMLERI.vitrinAyari.kolonlar].sort()).toEqual(['garanti_yil', 'id', 'stok_gosterimi'])
+    expect([...VITRIN_SECIMLERI.vitrinAyari.kolonlar].sort()).toEqual(['garanti_yil', 'id', 'sosyal', 'stok_gosterimi'])
   })
 })
 

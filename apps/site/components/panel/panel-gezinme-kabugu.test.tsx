@@ -44,8 +44,10 @@ describe('PanelGezinmeKabugu', () => {
   it('Satış: ilk grup satırda, plan satırları iskelet adresine, kurulu Talepler gerçek rotaya gider; seçili sayfa açılır gruptadır', () => {
     const { container } = goster()
     const bag = (kimlik: string) => container.querySelector(`a[href$="/panel/plan/${kimlik}"]`)
-    for (const kimlik of ['takip', 'teklifler', 'siparisler', 'mu-fatura', 'mu-tahsilat']) expect(bag(kimlik)?.getAttribute('href'), kimlik).toBe(`/tr/panel/plan/${kimlik}`)
+    for (const kimlik of ['takip', 'siparisler', 'mu-fatura', 'mu-tahsilat']) expect(bag(kimlik)?.getAttribute('href'), kimlik).toBe(`/tr/panel/plan/${kimlik}`)
     expect(container.querySelector('a[href="/tr/panel/talepler"]')).toBeTruthy()
+    expect(container.querySelector('a[href="/tr/panel/teklifler"]')).toBeTruthy()
+    expect(bag('teklifler')).toBeNull()
     // Raporlar açılır grup: kapalıyken satır yok, açılınca bulunulan sayfa işaretli.
     expect(bag('s-rapor')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Raporlar/ }))

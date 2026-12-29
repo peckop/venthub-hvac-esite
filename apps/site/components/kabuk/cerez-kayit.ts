@@ -26,7 +26,11 @@ export const CEREZ_ANAHTARLARI = [
   't.zorunlu',
   'cz2.g-analitik',
   'cz2.g-pazarlama',
-  'cerez.taslak-aciklama',
+  'cz2.aciklama',
+  'cz2.g-zorunlu-ac',
+  'cz2.g-analitik-ac',
+  'cz2.g-pazarlama-ac',
+  'cz2.hep-acik',
   't.kapat',
   't.vazgec',
   // Panel, telefonda kutu işaretlendikten sonra aşağı çekilince kapatma onayı sorar.
@@ -48,6 +52,17 @@ export function kayitCoz(ham: string | null): CerezSecimi | null {
     return null
   }
 }
+
+/**
+ * İlk boyamadan ÖNCE koşan satır içi betik (ALT-375): geçerli (`kayitCoz` ile aynı koşul) bir kayıt varsa betiğin ana öğesine
+ * `data-cerez-kayitli` yazar; `CEREZ_ON_GIZLE_STILI` bandı o durumda gizler. Betik YALNIZ okur ve hiçbir şey yüklemez/yazmaz;
+ * ölçüm betiğinin yüklenmesi hâlâ seçime bağlıdır. Depo okunamazsa (gizli kip, engel) sessiz geçer: bant görünür kalır.
+ * Sitenin CSP'sinde `script-src` yoktur (yalnız `frame-ancestors`, `lib/rota/*-basliklari.ts`); başlık gevşetilmedi.
+ */
+export const CEREZ_ON_GIZLE_BETIGI = `try{var h=localStorage.getItem(${JSON.stringify(CEREZ_DEPO_ANAHTARI)});if(h){var v=JSON.parse(h);if(v&&typeof v==="object"&&v.surum===${CEREZ_SURUMU}&&typeof v.analitik==="boolean"&&typeof v.pazarlama==="boolean"){document.currentScript.parentElement.setAttribute("data-cerez-kayitli","")}}}catch(e){}`
+
+/** Kayıtlı ziyaretçide bandı ilk boyamadan önce gizler; kullanıcı "Çerez tercihleri" ile açınca (`data-cerez-acik`) görünür. */
+export const CEREZ_ON_GIZLE_STILI = '[data-cerez-kayitli] [data-kabuk-cerez]:not([data-cerez-acik]){display:none}'
 
 /** Depo erişilemezse (gizli kip, engel) `null`. */
 export function hamOku(): string | null {

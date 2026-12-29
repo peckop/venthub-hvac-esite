@@ -56,6 +56,27 @@ describe('metin anahtarları', () => {
   })
 })
 
+describe('durumIzle (yalnız IstemciListe)', () => {
+  it('ilk çizimde TAM bir kez, ilk değerlerle çağrılır; aynı durumla yeniden çizim yeniden çağırmaz', () => {
+    const izle = vi.fn()
+    const { rerender } = render(<IstemciListe {...ortak} kayitlar={uret(10)} sorgu="lk-s-tur=Klima" durumIzle={izle} />)
+    expect(izle).toHaveBeenCalledTimes(1)
+    expect(izle).toHaveBeenCalledWith({ arama: '', suzgec: { tur: 'Klima' } })
+    rerender(<IstemciListe {...ortak} kayitlar={uret(10)} sorgu="lk-s-tur=Klima" durumIzle={izle} />)
+    expect(izle).toHaveBeenCalledTimes(1)
+  })
+
+  it('arama ve süzgeç değişince yeni { arama, suzgec } ile çağrılır', async () => {
+    const izle = vi.fn()
+    render(<IstemciListe {...ortak} kayitlar={uret(10)} aramaAdreste={false} durumIzle={izle} />)
+    expect(izle).toHaveBeenLastCalledWith({ arama: '', suzgec: {} })
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+    await waitFor(() => expect(izle).toHaveBeenLastCalledWith({ arama: '', suzgec: { tur: 'Klima' } }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Kayıt 001' } })
+    await waitFor(() => expect(izle).toHaveBeenLastCalledWith({ arama: 'Kayıt 001', suzgec: { tur: 'Klima' } }))
+  })
+})
+
 describe('istemci kipi', () => {
   it('satırları, süzgeç bloğunu (sayılarla) ve sayıyı çizer; 50\'şer sayfalar', () => {
     render(<IstemciListe {...ortak} kayitlar={uret(120)} />)
@@ -399,6 +420,15 @@ describe('üst satır, görünüm anahtarı ve durum şeridi (URN-392)', () => {
     render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" satirEylemleri={eylemler} onSatir={onSatir} />)
     fireEvent.click(within(screen.getByRole('table')).getAllByRole('button', { name: /Kayıt/ })[0] as HTMLElement)
     expect(screen.queryByRole('menuitem', { name: /Aç id0/ })).toBeNull()
+  })
+
+  it('numaraEylemleri: numara menüsü kendi maddeleriyle açılır, satır ⋯ menüsü ayrı kalır', () => {
+    const eylemler = (k: Satir) => [{ ad: `Satır ${k.id}`, onClick: () => undefined }]
+    const numara = (k: Satir) => [{ ad: `Numara ${k.id}`, onClick: () => undefined }]
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" satirEylemleri={eylemler} numaraEylemleri={numara} onSatir={vi.fn()} numaraMenusu />)
+    fireEvent.click(within(screen.getByRole('table')).getAllByRole('button', { name: /Kayıt/ })[0] as HTMLElement)
+    expect(screen.getByRole('menuitem', { name: /Numara id0/ })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: /Satır id0/ })).toBeNull()
   })
 
   it('Ek görünümler Tablo · Kart ile aynı hapta çizilir; kapalı ek görünüm seçilemez, açık olan govdeYerine ile gövdeyi değiştirir', () => {

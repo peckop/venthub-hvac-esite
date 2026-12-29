@@ -13,7 +13,7 @@ import type { KategoriKarti } from '@/lib/katalog/sayfa/icerik'
 import { kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { rotaAdresi } from '@/lib/rota'
 import { SayfaKabi } from '../../[bolum]/_bilesen/liste-bolumleri'
-import { MetinUst } from '../../[bolum]/_bilesen/metin-ust'
+import { ARAMA_SUTUNU_UST_KENAR, AramaBaslik, AramaSerit } from './arama-ust'
 import { FiltrePaneli, type SuzgecCipi } from './filtre-paneli'
 import { ModelSatiri } from './model-satiri'
 import { Sayfalama } from './sayfalama'
@@ -86,6 +86,18 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
   }
 
   const bos = sonuc.durum === 'bos'
+  // URN-189: kırıntı şeridi sayfa sütununun çocuğudur (tam genişlik, yapışık); 760 px başlık bloğunun içinde değil (bkz. `arama-ust.tsx`).
+  const serit = (
+    <AramaSerit
+      konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.arama'].replace(/:\s*$/, '') }]}
+      metin={{
+        'tx.e_konumN': s['tx.e_konumN'],
+        'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
+        'ds.bolumler': s['ds.bolumler'],
+        'ds.diger-n': s['ds.diger-n'],
+      }}
+    />
+  )
   const yok = sonuc.durum === 'sonucsuz'
   const baslik = bos ? s['ds.ne-ariyorsunuz'] : yok ? doldur(s['ds.arama-yok-baslik'], { q: sonuc.q }) : doldur(s['ds.arama-sonuc-baslik'], { q: sonuc.q })
   const alt = sonuc.durum === 'sonuc' ? doldur(s['ds.arama-sonuc-n'], { n: nf(sonuc.toplam) }) : undefined
@@ -93,17 +105,9 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
   if (bos) {
     return (
       <SayfaKabi tur="arama">
-        <div style={BASLIK_BLOGU}>
-          <MetinUst
-            baslik={baslik}
-            konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.arama'].replace(/:\s*$/, '') }]}
-            metin={{
-              'tx.e_konumN': s['tx.e_konumN'],
-              'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
-              'ds.bolumler': s['ds.bolumler'],
-              'ds.diger-n': s['ds.diger-n'],
-            }}
-          />
+        {serit}
+        <div style={{ ...BASLIK_BLOGU, marginTop: ARAMA_SUTUNU_UST_KENAR }}>
+          <AramaBaslik baslik={baslik} />
         </div>
       </SayfaKabi>
     )
@@ -129,18 +133,10 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
 
   return (
     <SayfaKabi tur="arama">
-      <div style={ARAMA_SUTUNU}>
+      {serit}
+      <div style={{ ...ARAMA_SUTUNU, marginTop: ARAMA_SUTUNU_UST_KENAR }}>
       <div style={BASLIK_BLOGU}>
-        <MetinUst
-          baslik={baslik}
-          konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.arama'].replace(/:\s*$/, '') }]}
-          metin={{
-            'tx.e_konumN': s['tx.e_konumN'],
-            'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
-            'ds.bolumler': s['ds.bolumler'],
-            'ds.diger-n': s['ds.diger-n'],
-          }}
-        />
+        <AramaBaslik baslik={baslik} />
         {alt === undefined ? null : <p style={{ margin: 0, ...SAYAC }}>{alt}</p>}
         {sonuc.gevsek === null ? null : <p style={NOT}>{doldur(s['ds.arama-gevsek'], { q: sonuc.gevsek.q, q2: sonuc.gevsek.q2 })}</p>}
         {sonuc.bunuMu === null ? null : (

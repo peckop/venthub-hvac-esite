@@ -4,6 +4,7 @@ import React from 'react';
 import { Button } from '../button/Button';
 import { basHarf } from '../shell/KiyasBaglam';
 import type { VhPencere } from '../shell/vh-global';
+import { simgeAdresi } from '../shell/islemSimge';
 import { PanoOzet } from './PanoOzet';
 import type { DataTablePanoKart, DataTableProps, DataTableSatir } from './DataTable';
 
@@ -97,7 +98,7 @@ export function PanoGorunum({ kokRef, pano, satirlar, etiket, onSatir, sagTik, e
   const sutunEl = (g: PanoSutunEl, ek?: { durum?: boolean; kapat?: React.ReactNode }) => (
     <section key={g.id} className="vh-pano-sutun" data-durum={g.id} data-dt-pano-sutun={g.id} data-hedef={hed === g.id ? '' : undefined} aria-label={g.ad + ' · ' + g.L.length} {...birak(g)}>
       <header className="vh-pano-s-bas">
-        <div className="vh-pano-s-ust">{g.simge && simgeK ? <img className="vh-pano-s-simge" src={simgeK + 'venthub-ui-' + g.simge + '-22.svg'} alt="" aria-hidden="true" /> : null}<h3 className="vh-pano-s-ad">{g.ad}</h3><span className="vh-pano-s-adet">{g.L.length}</span>{g.eski ? <span className="vh-pano-s-eski" title={g.eski}>{g.eski}</span> : null}{ek && ek.kapat}</div> {/* 11-30 d-6: en eski başlık satırında (sütun başlığı iki satır; gövdeye yer kalır) */}
+        <div className="vh-pano-s-ust">{g.simge && simgeAdresi(g.simge, simgeK) ? <img className="vh-pano-s-simge" src={simgeAdresi(g.simge, simgeK)} alt="" aria-hidden="true" /> : null}<h3 className="vh-pano-s-ad">{g.ad}</h3><span className="vh-pano-s-adet">{g.L.length}</span>{g.eski ? <span className="vh-pano-s-eski" title={g.eski}>{g.eski}</span> : null}{ek && ek.kapat}</div> {/* 11-30 d-6: en eski başlık satırında (sütun başlığı iki satır; gövdeye yer kalır) */}
         {g.toplam || g.kar ? <div className="vh-pano-s-toplam"><span>{g.toplam || ''}</span>{g.kar ? <span className="vh-pano-s-kar">{g.kar}</span> : null}</div> : null}
         {!g.toplam && !g.eski && g.alt ? String(g.alt).split('\n').slice(1).map((x, i) => <div key={i} className="vh-pano-s-eski">{x}</div>) : null}
       </header>

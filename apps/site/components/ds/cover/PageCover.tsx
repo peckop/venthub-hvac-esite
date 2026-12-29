@@ -117,7 +117,7 @@ export function PageCover({ akis, cekmece = false, baslikBoy, sutunlar, seviye, 
     }, 80)
   }
   const kucukEl = KU ? (
-    <div style={{ display: 'flex', justifyContent: 'center', gap: mobil ? 'var(--bosluk-16)' : 'var(--bosluk-10)', alignItems: 'center' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: mobil ? 'var(--bosluk-16)' : 'var(--bosluk-10)', alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
       {mobil ? <PhotoDots adet={KU.gorseller.length} secili={KU.secili || 0} onSec={KU.onSec} metin={metin} /> : KU.gorseller.map((s, i) => {
         const on = i === (KU.secili || 0)
         return (

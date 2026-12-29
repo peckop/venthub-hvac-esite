@@ -173,7 +173,7 @@ const DS_ANAHTARLARI = [
   // Telefon alt satın alma çubuğu (ds/product `MobileBuyBar`: ana düğme, adet, "Model seçin" paneli; URN-288). Kaynak: `MobileBuyBar` ve
   // `QuoteRequestButton` `M('...')` çağrıları; çubuğu kabuk çizer, metni bu listeden alır (sayfa alt kümesinden DEĞİL).
   't.adet', 't.model-secin', 't.teklif-listesine-ekle', 'ds.teklif-listesinde', 'ds.sepette',
-  'js.ÜRÜN GRUPLARI','js.MENÜ','js.SİTE GEZİNTİSİ', 'ds.yasal', 'ds.telefonla-ara', 'f.telif', 'f.dil', 'f.cerezTercih',
+  'js.ÜRÜN GRUPLARI','js.MENÜ','js.SİTE GEZİNTİSİ', 'ds.yasal', 'ds.sosyal', 'ds.yeni-sekme', 'ds.telefonla-ara', 'f.telif', 'f.dil', 'f.cerezTercih',
 ] as const
 
 /** Bandın ihtiyaç duyduğu TÜM sözlük anahtarları (tekrarsız, sıralı). Sunucu bu listeyle `bant.metin` üretir. */
@@ -206,6 +206,8 @@ export interface BantAyari {
   simgeler?: Readonly<Record<string, string>>
   /** Ürün grupları (`menuGruplariYukle`). Boşsa "Ürünler ⌄" yerine "Ürünler" düz bağlantısı çizilir (MegaMenu). */
   urunGruplari?: MegaMenuGrup[]
+  /** Kiracının sosyal hesap bağlantıları (URN-200, `vitrin_ayari.sosyal`; yalnız https). Boşsa alt bilgide hiçbir şey çizilmez. */
+  sosyal?: readonly { k: string; ad: string; href: string }[]
   iletisim?: { tel?: string; whatsapp?: string; eposta?: string }
   /** Başlığın üstündeki tek satır duyuru; metin yoksa çizilmez. `bag` ("Nasıl çalışır") yalnız hedef sayfa varsa verilir. */
   duyuru?: { metin: string; bag?: { ad: string; href: string } }

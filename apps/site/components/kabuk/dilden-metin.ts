@@ -4,6 +4,7 @@ import type { AcilisEkraniProps } from '@/components/ds/acilis/AcilisEkrani'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import { dilMi, type Dil, dilParams } from '@/lib/dil'
 import { menuGruplariYukle } from '@/lib/katalog/menu'
+import { sosyalYukle } from '@/lib/katalog/sosyal'
 import { rotaAdresi } from '@/lib/rota'
 import { oturumCerezAnahtari } from '@/lib/yetki/oturum-cerezi'
 import { BANT_ANAHTARLARI, type BantAyari, type BantKimligi } from './bant-menu'
@@ -169,7 +170,8 @@ export async function kabukMetniParametreden(params: Promise<{ lang: string }>):
 export async function vitrinAyariParametreden(params: Promise<{ lang: string }>) {
   const dil = await dilParametreden(params)
   const temel = bantAyariDilden(dil)
-  const bant: BantAyari = { ...temel, urunGruplari: grupSimgeleriEkle(await menuGruplariYukle(dil)) }
+  // URN-200: sosyal hesap bağlantıları (`vitrin_ayari.sosyal`); kayıt yoksa `[]` ve alt bilgi hiçbir şey çizmez. Okuma düşerse fırlatır (menüyle aynı kural).
+  const bant: BantAyari = { ...temel, urunGruplari: grupSimgeleriEkle(await menuGruplariYukle(dil)), sosyal: await sosyalYukle() }
   return {
     metin: kabukMetniDilden(dil),
     bant,

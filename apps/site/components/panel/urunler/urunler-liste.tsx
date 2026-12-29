@@ -363,6 +363,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
         aracSuzgecDuzeni={aracSuzgecDuzeni}
         aracOnu={<SeviyeAnahtari seviye="model" adresler={p.seviyeAdresleri} metin={metin} />}
         tabloKalip={{}}
+        sutunYalnizTabloda
         durumMetni={p.durumMetni}
         ekBloklar={ekBloklar}
         satirDurumu={(k) => ({ soluk: k.durum !== 'yayinda' })}

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { sozluk } from '@/i18n'
 import { KIYAS_ANAHTARI } from '@/lib/teklif/kiyas-deposu'
 import { bantAyariDilden } from './dilden-metin'
@@ -21,6 +21,12 @@ vi.mock('./kiyas-paneli-icerik', async (orijinal) => {
 })
 
 const s = sozluk('tr')
+// Panel gövdesinin ağır bağımlılık ağacı (kıyas sayfası gövdesi, veri ucu, tablo, eğri) ilk açılışta dönüştürülür; yüklü koşuda bu tek içe aktarma waitFor ve findBy'ın 1 sn sınırını aşıp
+// "cekilen [] kaldı" kırmızısı veriyordu (URN-424). Isıtma, panel gövdesi modülünü (KP-8 sayacı) içe aktarmaz; süre yükseltilmedi, beklenti gevşetilmedi.
+beforeAll(async () => {
+  await import('@/app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir-ucu')
+}, 60_000)
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()

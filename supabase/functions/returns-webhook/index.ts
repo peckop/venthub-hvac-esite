@@ -40,7 +40,9 @@ function normalizePayload(obj: unknown) {
   const pick = (...keys: string[]) => { for (const k of keys) { if (k in rec) { const v = rec[k]; if (v!=null) return v } } return undefined }
   return {
     return_id: (pick('return_id','returnId','rid') || '').toString(),
-    order_id: (pick('order_id','orderId','id') || '').toString(),
+    order_id: (pick('order_id','orderId','id') || '').toString().trim(),
+    // AÇIKÇA order_id/orderId ile gelen sipariş kimliği (genel `id` olay ya da gönderi numarası olabilir): kimlik uyumu denetimi YALNIZ bunun üzerinden yapılır (ALT-482).
+    order_id_acik: (pick('order_id','orderId') || '').toString().trim(),
     carrier: (pick('carrier','provider') || '').toString(),
     tracking_number: (pick('tracking_number','trackingNumber','tn') || '').toString(),
     status: (pick('status','state') || '').toString(),
@@ -70,6 +72,10 @@ const IN_FLIGHT_RETRY_AFTER_S = 30
 // kaçırır. Retry-After (30 sn) ile tutarlı: 30. ve 60. sn'deki denemeler 409 alır, 90. sn'den sonrakiler devralır.
 // Yine de iki işlem üst üste binerse iade yazımı okunan duruma bağlı (monoton) olduğu için çift yazım zarar vermez.
 const DEVRALMA_S = 90
+
+// "Açık" iade durumları: public.iade_durumu_acik(status) (supabase/migrations/20261229120000_iade_kalem_ve_sinirlar.sql) ile AYNI küme.
+// Kimliksiz olayın sipariş eşleştirmesi yalnız bunlara bakar (ALT-482); iki yer birlikte değişir.
+const ACIK_IADE_DURUMLARI = ['requested', 'approved', 'in_transit', 'received']
 
 // Olay sahipliği (ALT-138 "önce kaydet"): işlem başarısız biterse (4xx/5xx; 409 çakışma dahil) sahiplenilen
 // olay satırı bırakılır, böylece kargo firmasının yeniden denemesi "tekrar" sanılıp yutulmaz.
@@ -134,7 +140,7 @@ async function isle(req: Request, sahiplik: Sahiplik): Promise<Response> {
 
     const supabase = createClient(SUPABASE_URL, SERVICE_KEY)
 
-    const p = normalizePayload(body) as { return_id?: string; order_id?: string; carrier?: string; tracking_number?: string; status?: string; delivered_at?: string }
+    const p = normalizePayload(body) as { return_id?: string; order_id?: string; order_id_acik?: string; carrier?: string; tracking_number?: string; status?: string; delivered_at?: string }
 
     // Dedup (olay kimliği ZORUNLU, yukarıda doğrulandı). Tenant filtresi KALDIRILDI: filtre istekten gelen
     // değerle kuruluyordu, yani farklı bir `?tenant_id=` göndermek idempotency'yi atlatıyordu. `event_id` kargo
@@ -192,18 +198,59 @@ async function isle(req: Request, sahiplik: Sahiplik): Promise<Response> {
       }
     }
 
-    // Resolve return_id if missing using order_id + tracking_number if necessary (best effort)
+    // İADE KİMLİĞİ ÇÖZÜMÜ (ALT-482, kural 11). Kimlik (return_id) geldiyse doğrudan o satır. Gelmediyse yalnız SİPARİŞİN AÇIK
+    // talepleri aranır (ACIK_IADE_DURUMLARI; migration 20261229120000 iade_durumu_acik ile AYNI dört durum) ve TAM BİR eşleşme
+    // varsa o işlenir. Eskiden "siparişin en yeni iadesi" seçiliyordu: kalem başına talep açılabilir olduğundan (ALT-410) aynı
+    // siparişte birden çok açık talep bulunur ve kargo olayı yanlış talebi `received` yapabilirdi.
     let returnId = (p.return_id || '').trim()
     if (!returnId && p.order_id) {
-      try {
-        const { data } = await supabase.from('venthub_returns').select('id').eq('order_id', p.order_id).order('created_at',{ ascending:false }).limit(1)
-        if (Array.isArray(data) && data[0]) returnId = data[0].id
-      } catch {}
+      // order_id uuid kolonu: biçimsiz değer Postgres 22P02 verip her denemede 500 üretirdi (güvenlik okuması bulgu 4). 400: kargo hatayı görür.
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.order_id)) {
+        return json({ error: 'Invalid order_id', code: 'INVALID_ORDER_ID' }, { status: 400 })
+      }
+      // En çok 2 satır: "tek" ile "birden çok" ayrımı için yeter, sipariş başına gereksiz satır çekilmez.
+      const { data: adaylar, error: adayHata } = await supabase
+        .from('venthub_returns')
+        .select('id')
+        .eq('order_id', p.order_id)
+        .in('status', ACIK_IADE_DURUMLARI)
+        .limit(2)
+      // Okuma hatası YUTULMAZ: sessiz "bulunamadı" kargo olayını kaybederdi. 5xx → sahiplik bırakılır, kargo firması yeniden dener.
+      if (adayHata || !Array.isArray(adaylar)) {
+        console.error('[returns-webhook] iade eşleştirme okunamadı', { code: 'RETURN_LOOKUP_FAILED', event_id: eventId, hata: adayHata?.message })
+        return json({ error: 'Return lookup failed', code: 'RETURN_LOOKUP_FAILED' }, { status: 500 })
+      }
+      // İPTAL kimliksiz yoldan YAZILMAZ (güvenlik okuması bulgu 1): iptal sonlanma (soğurucu) durumudur; tek açık aday olsa bile olayın
+      // o talebe ait olduğu kanıtlı değil (aynı siparişte kapanmış başka talebin gecikmiş olayı). İptal için return_id gerekir.
+      const iptalKimliksiz = mapReturnStatus(p.status).status === 'cancelled'
+      if (adaylar.length === 1 && adaylar[0]?.id && !iptalKimliksiz) {
+        returnId = String(adaylar[0].id)
+      } else {
+        // Sıfır ya da birden çok açık talep: HİÇBİR satır değişmez. 200 + sebep gövdede (geçiş kapısı reddiyle aynı düzen):
+        // kimlikle çözülemeyecek olayı kargo firması sonsuza dek yeniden denemesin; olay tamamlanır (processed_at dolar), tekrarı 200 duplicate alır.
+        const sebep = adaylar.length === 0 ? 'return_not_found_open' : iptalKimliksiz && adaylar.length === 1 ? 'return_id_required_for_cancel' : 'return_ambiguous'
+        console.error('[returns-webhook] iade kimliksiz olay tek açık talebe eşlenemedi', { code: sebep.toUpperCase(), event_id: eventId })
+        try {
+          const { error } = await supabase.from('returns_webhook_events').update({
+            order_id: p.order_id || null,
+            carrier: p.carrier || null,
+            tracking_number: p.tracking_number || null,
+            status_raw: p.status || null,
+            status_mapped: `ignored:${sebep}`,
+            body_hash: await sha256Base64(raw),
+            processed_at: new Date().toISOString(),
+          }).eq('event_id', eventId)
+          if (error) console.error('[returns-webhook] olay kaydı (processed_at) yazılamadı', { code: 'EVENT_RECORD_FAILED', event_id: eventId })
+        } catch (e) {
+          console.error('[returns-webhook] olay kaydı (processed_at) yazılamadı', { code: 'EVENT_RECORD_FAILED', event_id: eventId, hata: e instanceof Error ? e.message : String(e) })
+        }
+        return json({ ok: true, unchanged: true, reason: sebep, order_id: p.order_id })
+      }
     }
     if (!returnId) return json({ error: 'Missing return_id' }, { status: 400 })
 
     // Fetch current status — tenant SÜTUNU da seçilir çünkü tenant buradan TÜRETİLİR.
-    const { data: cur, error: curErr } = await supabase.from('venthub_returns').select('id,status,tenant_id').eq('id', returnId).single()
+    const { data: cur, error: curErr } = await supabase.from('venthub_returns').select('id,status,tenant_id,order_id').eq('id', returnId).single()
     if (curErr || !cur) return json({ error: 'Return not found' }, { status: 404 })
 
     // ★ TENANT TÜRETME NOKTASI — imza + replay guard'dan SONRA, iade satırından.
@@ -240,6 +287,14 @@ async function isle(req: Request, sahiplik: Sahiplik): Promise<Response> {
       } catch (e) {
         console.error('[returns-webhook] olay kaydı (processed_at) yazılamadı', { code: 'EVENT_RECORD_FAILED', event_id: eventId, hata: e instanceof Error ? e.message : String(e) })
       }
+    }
+
+    // KİMLİK UYUMU (ALT-482, güvenlik okuması bulgu 8): iade kimliği ile sipariş kimliği BİRLİKTE geldiyse iade satırı o siparişe ait olmalı.
+    // Uyuşmazlıkta satır değişmez, bildirim gitmez (gövdedeki order_id bildirimde satırınkine tercih edilirdi); olay tamamlanır, sebep gövdede.
+    if (p.order_id_acik && String(cur.order_id ?? '').toLowerCase() !== p.order_id_acik.toLowerCase()) {
+      console.error('[returns-webhook] iade kimliği ile sipariş kimliği uyuşmuyor', { code: 'ORDER_MISMATCH', event_id: eventId, return_id: returnId })
+      await olayKaydet('ignored:order_mismatch')
+      return json({ ok: true, unchanged: true, reason: 'order_mismatch', return_id: returnId })
     }
 
     const mapped = mapReturnStatus(p.status)
@@ -301,13 +356,15 @@ async function isle(req: Request, sahiplik: Sahiplik): Promise<Response> {
     // Optional email: send only when we progressed to 'received'
     try {
       const nextStatus = (patch['status'] as string) || String(cur.status)
-      if (updated && nextStatus === 'received') {
+      // received → received (aynı sinyalin yeni olay kimliğiyle tekrarı) ikinci e-posta GÖNDERMEZ (güvenlik okuması bulgu 7): bildirim yalnız gerçek ilerlemede.
+      if (updated && nextStatus === 'received' && String(cur.status) !== 'received') {
         // Load full return + order + user for notification payload
         const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
         const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
         if (SUPABASE_URL && SERVICE_KEY) {
           // 1) Return details (reason, description, order_id fallback)
-          let rOrderId = p.order_id || ''
+          // Sipariş kimliği YALNIZ iade satırından (gövdedeki değer bildirimde satırınkini ezemez; güvenlik okuması).
+          let rOrderId = String(cur.order_id ?? '')
           let reason = ''
           let description = ''
           try {

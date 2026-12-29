@@ -37,6 +37,12 @@ export interface IstemciListeProps<T> extends ListeOrtak<T> {
   /** TSR-304d: süzgeç sütunu ve araç açılırı sayıları, ekranda seçili başka süzgeçleri YOK SAYARAK sayılır (varsayılan false: seçili süzgeçle diğer değerlerin sayısı düşer). Arama yine uygulanır. */
   sayilarSabit?: boolean | readonly string[]
   /**
+   * Liste durumunun (arama metni ve süzgeç sütunu değerleri) DIŞARIYA bildirimi: ekran, başlıktaki dışa aktarma düğmesine "ekranda süzülen küme"yi vermek için bellekte tutar
+   * (Teklifler CSV). Çağrı yalnız bildirimdir, durum değiştirmez; arama metni kişisel veri olabilir: alan onu ADRESE, günlüğe ya da kalıcı depoya YAZMAMALIDIR.
+   * Kimlik kararlı olmalıdır (`useCallback`). `SunucuListe`'de karşılığı YOKTUR (yalnız `IstemciListe`'de çalışır).
+   */
+  durumIzle?: (durum: Pick<ListeDurumu, 'arama' | 'suzgec'>) => void
+  /**
    * Araç çubuğunda açılır (menü) süzgeç olarak da çizilecek süzgeç sütunları (prototip Talepler: Bölüm ▾ Tür ▾). Sütun, sol süzgeç sütunundakiyle AYNI süzgeç durumunu
    * kullanır (adreste `lk-f-<sütun>`); `suzgec` ayarı olan bir sütun olmalıdır. İlk seçenek "Hepsi" (`hepsi`), öteki seçenekler `oge(ad, n)` ile adlanır.
    */
@@ -113,6 +119,10 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
     () => null,
   )
   const [elle, setElle] = useState(false)
+  // `aramaAlanlari`: seçilen arama alanı bellekte tutulur (adrese yazılmaz); alan seçiliyken arama yalnız o alanın metninde yürür.
+  const [aramaAlan, setAramaAlan] = useState('')
+  const alanMetni = p.aramaAlanMetni
+  const aramaMetniEtkin = aramaAlan !== '' && alanMetni !== undefined ? (k: T): string => alanMetni(k, aramaAlan) : p.aramaMetni
 
   const grupIzinli = kapat.gruplama === undefined
   const ozetIzinli = kapat.ozet === undefined
@@ -126,6 +136,13 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
     suzgecTercihi !== undefined && !elle && sakli !== null && temel.suzgec[suzgecTercihi.sutun] === undefined
       ? { ...temel, suzgec: { ...temel.suzgec, [suzgecTercihi.sutun]: sakli } }
       : temel
+
+  const { durumIzle } = p
+  const izlenenArama = durum.arama
+  const izlenenSuzgec = durum.suzgec
+  useEffect(() => {
+    durumIzle?.({ arama: izlenenArama, suzgec: izlenenSuzgec })
+  }, [durumIzle, izlenenArama, izlenenSuzgec])
 
   const onDurum = (yeni: ListeDurumu): void => {
     if (suzgecTercihi !== undefined) {
@@ -153,7 +170,7 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
   for (const s of sutunlar) if (s.suzgec?.degerler !== undefined) tohumlar[s.id] = s.suzgec.degerler
 
   const tumu = (durum.grup !== null || durum.ozet !== null) && sutunlar.length > 0
-  const sonuc = motor({ kayitlar, sutunlar, kimlik, durum, dil, boyut: SAYFA_BOYUTU, eslesir: p.eslesir, tumu, aramaMetni: p.aramaMetni })
+  const sonuc = motor({ kayitlar, sutunlar, kimlik, durum, dil, boyut: SAYFA_BOYUTU, eslesir: p.eslesir, tumu, aramaMetni: aramaMetniEtkin })
 
   const idImza = sonuc.ids.join('|')
   // LK-13: süzülmüş ve sıralı kimlik listesi oturum deposuna (kayıt kartında önceki/sonraki).
@@ -166,10 +183,10 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
   // `sayilarSabit` bir sütun kimliği listesiyse yalnız o sütunların sayıları sabittir; ötekiler seçili süzgeci izler (prototip Talepler: durum sayıları sabit, kaynak ve tür durum süzgecini izler).
   const sayilarSuzgecId = [...acikSuzgec, ...aracSayilari]
   const sabitListe: readonly string[] = Array.isArray(p.sayilarSabit) ? p.sayilarSabit : []
-  const sayilarIzleyen = suzgecSayilari(kayitlar, sutunlar, p.sayilarSabit === true ? { ...durum, suzgec: {} } : durum, sayilarSuzgecId, dil, p.eslesir, tohumlar, p.aramaMetni)
+  const sayilarIzleyen = suzgecSayilari(kayitlar, sutunlar, p.sayilarSabit === true ? { ...durum, suzgec: {} } : durum, sayilarSuzgecId, dil, p.eslesir, tohumlar, aramaMetniEtkin)
   const sayilar = sabitListe.length === 0
     ? sayilarIzleyen
-    : { ...sayilarIzleyen, ...Object.fromEntries(Object.entries(suzgecSayilari(kayitlar, sutunlar, { ...durum, suzgec: {} }, sayilarSuzgecId, dil, p.eslesir, tohumlar, p.aramaMetni)).filter(([id]) => sabitListe.includes(id))) }
+    : { ...sayilarIzleyen, ...Object.fromEntries(Object.entries(suzgecSayilari(kayitlar, sutunlar, { ...durum, suzgec: {} }, sayilarSuzgecId, dil, p.eslesir, tohumlar, aramaMetniEtkin)).filter(([id]) => sabitListe.includes(id))) }
   const suzgecDegistir = (id: string, deger: string | null): void => {
     const yeni: Record<string, string> = { ...durum.suzgec }
     if (deger === null) delete yeni[id]
@@ -314,6 +331,11 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
       gruplu={gruplu}
       ozetGovdesi={ozetGovdesi}
       tumu={tumu}
+      aramaAlan={aramaAlan}
+      onAramaAlan={(id) => {
+        setAramaAlan(id)
+        if (durum.sayfa !== 1) onDurum({ ...durum, sayfa: 1 })
+      }}
     />
   )
 }
