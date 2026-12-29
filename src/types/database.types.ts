@@ -8580,9 +8580,13 @@ export type Database = {
       }
       katalog_seri_ekle: {
         Args: {
+          p_aciklama_en?: string
+          p_aciklama_tr?: string
           p_ad_en?: string
           p_ad_tr: string
+          p_kapak_gorsel_yol?: string
           p_kategori_id: string
+          p_marka_ad?: string
           p_marka_id: string
           p_seri_kodu?: string
           p_tenant_id: string
