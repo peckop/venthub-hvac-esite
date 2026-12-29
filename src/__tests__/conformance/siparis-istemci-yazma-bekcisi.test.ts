@@ -79,7 +79,9 @@ const TETIKLER: [string, (typeof TABLOLAR)[number], string][] = [
 const IZIN_LISTESI = "current_user not in ('service_role', 'postgres', 'supabase_admin')"
 const IADE_IZIN = "current_user in ('service_role', 'postgres', 'supabase_admin') or public.is_admin_claim()"
 /** Müşteri formunun gönderdiği + sunucu damgaları + kimlik: bunlar dışında her iade kolonu yasaklı olmalı. */
-const IADE_IZINLI = new Set(['id', 'user_id', 'order_id', 'status', 'reason', 'description', 'tenant_id', 'requested_at', 'created_at', 'updated_at'])
+// order_item_id ve quantity (ALT-410, 20261229120000): müşteri formunun kalem/miktar alanları; kötüye kullanım veritabanı sınırlarıyla kapalıdır (iade_talep_sinirlari:
+// kalem o siparişe ve kiracıya ait, miktar toplamı kalem adedini aşamaz, kalem başına tek açık talep), bu yüzden bekçi yasak listesinde AYRICA aranmaz.
+const IADE_IZINLI = new Set(['id', 'user_id', 'order_id', 'status', 'reason', 'description', 'tenant_id', 'requested_at', 'created_at', 'updated_at', 'order_item_id', 'quantity'])
 /**
  * iade_no (ALT-458) düz muaf DEĞİL: sunucu damgası sayılmanın şartı ölçülür (damgaDurumu). Şart sağlanırsa bekçi yasak listesinde aranmaz;
  * sağlanmazsa her zamanki (g) ihlali verir.
@@ -181,8 +183,8 @@ describe('INV-SIPARIS-ISTEMCI-YAZMA-1 · müşteri sipariş verisine yazamaz', (
     expect(degerlendir(zincir, taban)).toEqual([])
   })
 
-  it('iade kolon evreni tabanın YALNIZ public bloğundan okunuyor (16 kolon, arşiv şeması karışmıyor)', () => {
-    expect(iadeKolonlari(zincir, taban).size).toBe(16)
+  it('iade kolon evreni tabanın YALNIZ public bloğundan okunuyor (18 kolon: taban 16 + order_item_id, quantity; arşiv şeması karışmıyor)', () => {
+    expect(iadeKolonlari(zincir, taban).size).toBe(18)
   })
 
   describe('AYIRT EDİCİLİK — her ihlal yakalanıyor', () => {
