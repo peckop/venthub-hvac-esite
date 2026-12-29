@@ -149,7 +149,10 @@ export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
       }, kalan)
     }
     const degerlendir = () => (ustunde || odakta || document.hidden ? dur() : basla())
+    // Dokunmatikte sahte mouseenter (dokunuşun ardından) sayacı sonsuza dek durdurmasın: üstüne gelme yalnız gerçek fare (hover) olan cihazda sayılır.
+    const fareVar = typeof window.matchMedia !== 'function' || window.matchMedia('(hover: hover)').matches
     const girdi = () => {
+      if (!fareVar) return
       ustunde = true
       degerlendir()
     }

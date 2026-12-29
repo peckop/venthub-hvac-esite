@@ -46,6 +46,8 @@ async function tercihleriAc(page: Page): Promise<void> {
 test('şerit görünür: yalnız cümle + politika bağlantısı + ×; kabul/reddet yok; axe 0', async ({ page }) => {
   await ac(page)
   await expect(serit(page)).toBeVisible()
+  // Üstüne gelmek 15 sn sayacını durdurur: yavaş CI'da şerit denetimler bitmeden kapanıp testi kırmasın.
+  await serit(page).hover()
   await expect(serit(page).getByRole('link', { name: 'Çerez politikası' })).toBeVisible()
   await expect(serit(page).getByRole('button')).toHaveCount(1)
   await expect(serit(page).getByRole('button', { name: 'Kapat' })).toBeVisible()
@@ -84,6 +86,7 @@ test('şerit 15 sn sonra kendiliğinden kapanır ve bir daha çıkmaz', async ({
 test('şerit sabittir: sayfayı kaydırmaz ve içeriği itmez; kapanınca yalnız sayfa sonu dolgusu geri gelir', async ({ page }) => {
   await ac(page)
   await expect(serit(page)).toBeVisible()
+  await serit(page).hover() // sayaç dursun: ölçümler bitmeden şerit kendiliğinden kapanmasın
   const konum = await serit(page).evaluate((oge) => window.getComputedStyle(oge).position)
   expect(konum).toBe('fixed')
   const olc = () =>
