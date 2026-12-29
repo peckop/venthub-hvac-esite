@@ -92,6 +92,14 @@ on:
       - 'supabase/baselines/2026-12-25_public_schema.sql'
       - 'supabase/baselines/2026-12-26_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
+      # ALT-485: ortak desenler; yeni gercek-PG sinavi/geri alma/taban bu satirlarla kendiliginden kapsanir (tek tek satir eklemek unutulurdu).
+      - 'src/__tests__/conformance/*-pg.test.ts'
+      - 'src/__tests__/conformance/sts56-tablo-yetki-daraltma.test.ts'
+      - 'src/__tests__/conformance/sts67-tablo-yetki-daraltma-teklif.test.ts'
+      - 'src/__tests__/conformance/sts67-tablo-yetki-daraltma-toplu.test.ts'
+      - 'src/__tests__/conformance/vitrin-ayari-sosyal-migration.test.ts'
+      - 'scripts/db/**'
+      - 'supabase/baselines/**'
   push:
     branches: [master]
     paths:
@@ -133,6 +141,13 @@ on:
       - 'supabase/baselines/2026-12-25_public_schema.sql'
       - 'supabase/baselines/2026-12-26_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
+      - 'src/__tests__/conformance/*-pg.test.ts'
+      - 'src/__tests__/conformance/sts56-tablo-yetki-daraltma.test.ts'
+      - 'src/__tests__/conformance/sts67-tablo-yetki-daraltma-teklif.test.ts'
+      - 'src/__tests__/conformance/sts67-tablo-yetki-daraltma-toplu.test.ts'
+      - 'src/__tests__/conformance/vitrin-ayari-sosyal-migration.test.ts'
+      - 'scripts/db/**'
+      - 'supabase/baselines/**'
   workflow_dispatch:
 
 concurrency:
@@ -155,7 +170,9 @@ jobs:
       VENTHUB_TEST_PG_ZORUNLU: '1'
     services:
       postgres:
-        image: postgres:16
+        # ALT-485: 17. STS-56/STS-67 sinavlari MAINTAIN yetkisini (PostgreSQL 17) olcer ve zorunlu kipte 17'den eski sunucuda KIRMIZI verir; 16'da bu kollar
+        # hic kosmuyordu. Is adi ("postgres:16") dallanmis kural kontrolu (required check) adi oldugu icin DEGISTIRILMEDI.
+        image: postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -251,3 +268,23 @@ jobs:
       - name: Satinalma kiraci denetimi (M2) davranisi testi (zorunlu kip)
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run src/__tests__/conformance/guvenlik-m2-pg.test.ts
+
+      # ALT-485: ICERIKLE KESFEDILEN kalan gercek-PG sinavlari. Yukaridaki adimlarda adiyla gecmeyen, ama veritabani adresini okuyan (VENTHUB_TEST_PG_URL)
+      # her sinav burada kosar: yeni sinav eklenince bu dosyaya satir eklemek GEREKMEZ ve unutulamaz. Her sinav AYRI vitest sureci (roller/sabit adli nesneler
+      # birbirine karismasin), biri kirmizi olsa da digerleri kosar, herhangi biri kirmizi ise adim kirmizi biter (|| true YOK, cikis kodu birikir).
+      # "Adiyla kosuyor" sayilmak icin dosyada tam bir kosu satiri olmali (run: pnpm exec ... dosya adiyla biten): yorum satiri, sonuna ek eklenmis satir ya da yazim farki sayilmaz.
+      # Kapsam kontrolu: src/__tests__/conformance/pg-sinav-kapsami.test.ts (adimin varligi + her kesfedilen sinavin yol suzgecinde olmasi).
+      - name: Kalan gercek-PG sinavlari (icerikle kesfedilir, zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: |
+          sonuc=0
+          dosyalar=$(grep -rlE 'process\.env\.VENTHUB_TEST_PG_URL' src/__tests__ --include='*.test.ts' | sort)
+          if [ -z "$dosyalar" ]; then echo 'kesif bos: hicbir gercek-PG sinavi bulunamadi'; exit 1; fi
+          for f in $dosyalar; do
+            case "$f" in *pg-sinav-kapsami.test.ts|*siparis-tetik-pg-is-akisi.test.ts) continue;; esac
+            if sed 's/^[[:space:]]*//; s/[[:space:]]*$//' .github/workflows/siparis-tetik-pg.yml | grep -vE '^#' | grep -qxF "run: pnpm exec vitest run $f"; then continue; fi
+            echo "::group::$f"
+            pnpm exec vitest run "$f" || sonuc=1
+            echo '::endgroup::'
+          done
+          exit $sonuc
