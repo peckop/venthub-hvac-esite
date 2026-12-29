@@ -6,9 +6,10 @@ import { Button } from '@/components/ds/button/Button'
 import { DataTable, type DataTableSatir, type DataTableSutun, YanKap } from '@/components/ds/data/DataTable'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { RecordPeek } from '@/components/ds/erp/RecordPeek'
-import { DepoKapsamiBaglam, kapsamliAnahtar } from '@/components/ds/listing/DepoKapsami'
+import { DepoKapsamiBaglam } from '@/components/ds/listing/DepoKapsami'
 import { FilterRail, type FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { ListToolbar, type ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
+import { PanoOzet } from '@/components/ds/data/PanoOzet'
 import { Pagination } from '@/components/ds/listing/Pagination'
 import { DurumCubuguBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { seciliKayitlar, secimiKoru, topluSonrasiSecim, type TopluSonuc } from '@/lib/panel/liste/secim'
@@ -50,6 +51,9 @@ export interface ListeCekirdegiProps<T> extends ListeOrtak<T> {
   ozetGovdesi?: ReactNode
   /** true: sayfalama yok (gruplu liste, özet). */
   tumu?: boolean
+  /** Seçili arama alanı kimliği (`aramaAlanlari` verilmişse); boş = bütün alanlar. İstemci listesi tutar. */
+  aramaAlan?: string
+  onAramaAlan?: (id: string) => void
 }
 
 const gorunumAbone = (): (() => void) => () => undefined
@@ -188,7 +192,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     for (const s of gorunurSutunlar) hucreler[s.id] = s.hucre(k, () => { if (bakisAcik) setBakilan(kimlik(k)) })
     const d = p.satirDurumu?.(k)
     const id = kimlik(k)
-    return { id, hucreler, soluk: d?.soluk, vurgu: d?.vurgu, grup: gruplarMap.get(id) }
+    return { id, hucreler, soluk: d?.soluk, vurgu: d?.vurgu, grup: gruplarMap.get(id), panoKart: p.panoKart?.(k) }
   })
 
   const tabloSutunlari: DataTableSutun[] = gorunurSutunlar.map((s) => ({
@@ -198,6 +202,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     siralanir: s.siralamaKapali === true ? false : (s.siralanir ?? s.eylem !== true),
     siralamaKapali: s.siralamaKapali,
     genislik: s.genislik,
+    taban: s.taban,
     esnek: s.esnek,
     oran: s.oran,
     oncelik: s.oncelik,
@@ -237,7 +242,19 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     ) : null
   // Telefonda (prototip: `GA = mobil ? []`, `indirX = mobil ? null`, görünümler masaüstünde) ray YALNIZ süzgeç bloklarıdır ve listenin üstüne iner (DataTable `solPanel`, CSS tek sütun);
   // Görünüm, Grupla, İndir ve ekranın ek blokları telefonda çizilmez. Çizecek blok yoksa DataTable sütunu hiç kurmaz (boş ray ızgarada yer tutmaz).
-  const rayBloklari = dar ? p.suzgecBloklari : ((varsayilan: FilterRailBlok[]): FilterRailBlok[] => p.suzgecBlokDuzeni?.(varsayilan, { sonucBos: p.toplam === 0 }) ?? varsayilan)([...p.suzgecBloklari, ...(p.ekBloklar ?? [])])
+  const tamRay = ((varsayilan: FilterRailBlok[]): FilterRailBlok[] => p.suzgecBlokDuzeni?.(varsayilan, { sonucBos: p.toplam === 0 }) ?? varsayilan)([...p.suzgecBloklari, ...(p.ekBloklar ?? [])])
+  const rayBloklari = dar ? p.suzgecBloklari : tamRay
+  // TSR-307 telefon: hap şeridi (gorunum bloğu) ve durum bandı (durum bloğu) masaüstü rayıyla AYNI blok çıktısından okunur; ★ kayıtlı görünümleri ListToolbar kendisi ekler (yinelenmez).
+  const hapBlogu = dar && p.telefonHaplar === true ? tamRay.find((b) => b.id === 'gorunum') : undefined
+  const hapGorunumler = hapBlogu?.ogeler?.filter((o) => !String(o.id ?? '').startsWith('k:')).map((o) => ({ id: o.id ?? o.ad, ad: o.ad, n: typeof o.n === 'number' ? o.n : Number(o.n) || 0, secili: o.secili === true, onSec: o.onClick ?? (() => undefined) }))
+  const bantDurum = dar && p.telefonDurumBandi === true ? tamRay.find((b) => b.id === 'durum') : undefined
+  const telBandi =
+    bantDurum !== undefined || (dar && p.telefonDurumBandi === true && (p.telefonOzet?.length ?? 0) > 0) ? (
+      <div className="vh-tel-ust">
+        {bantDurum === undefined ? null : <FilterRail yatay bloklar={[{ ...bantDurum, ogeler: (bantDurum.ogeler ?? []).filter((o, i) => i === 0 || (Number(o.n) || 0) > 0).map((o, i) => (i === 0 && p.telefonDurumTumu !== undefined ? { ...o, ad: p.telefonDurumTumu } : o)) }]} etiket={bantDurum.baslik} />}
+        {(p.telefonOzet?.length ?? 0) > 0 ? <PanoOzet ozet={p.telefonOzet} /> : null}
+      </div>
+    ) : undefined
   const sayfaBoyutu = SAYFA_BOYUTU
   const tumunuSec =
     secimAcik && p.tumKayitlar !== undefined && p.toplam > satirlar.length
@@ -258,18 +275,21 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     p.temizleAd === undefined &&
     (p.altDurum === false || p.telefonSayi === 'yok' || durumBasligi)
   const aracSatiri = (
-      <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)', marginBottom: yanda ? undefined : p.aracAraligi === 'dar' ? 'calc(-1 * var(--bosluk-4))' : undefined /* TSR-304: araç satırı → tablo 16 (Talepler), varsayılan 20 */ }}>
+      <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-8) var(--bosluk-16)', marginBottom: yanda ? undefined : p.aracAraligi === 'dar' ? 'calc(-1 * var(--bosluk-4))' : p.aracAraligi === 'siki' && !dar ? 'calc(-1 * var(--bosluk-12))' : undefined /* telefonda siki yok: prototip 375 araç → kart/bant 20 (TSR-307 ölçüm 29 Aralık) */ /* TSR-304: araç satırı → tablo 16 (Talepler), varsayılan 20; TSR-307 siki: 8 (Teklifler) */ }}>
         {p.aracOnu === undefined ? null : <div style={{ flex: 'none' }}>{p.aracOnu}</div>}
         <div style={{ flex: '1 1 0', minWidth: 'min(100%, var(--kolon-genis))' }}>
           <ListToolbar
             key={temizSayac}
             kip="panel"
             sayi={p.toplam}
-            gorunumYanda
+            gorunumYanda={hapGorunumler === undefined}
+            gorunumler={hapGorunumler}
             suzgecler={p.aracSuzgecleri}
-            sutunDugme={p.ozetGovdesi === undefined && p.sutunKartta !== true}
+            sutunDugme={p.ozetGovdesi === undefined && p.sutunKartta !== true && !(p.sutunYalnizTabloda === true && (ekGorunum !== null || gorunum === 'kart'))}
             aracSonu={gorunumAnahtari}
             sag={dar ? undefined : p.aracSag}
+            sagOnce={p.aracSagYeri === 'gorunumden-sonra'}
+            telefonSarar={p.telefonAraSarar === true}
             sutunSagda={p.sutunSagda === true}
             sutunTelefonda={false}
             telefonAraGenis={p.telefonAraGenis === true}
@@ -283,6 +303,9 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
                     onDeger: (v) => degistir({ ...durum, arama: v, sayfa: 1 }),
                     yerTutucu: p.aramaYerTutucu ?? M('t.ara-2'),
                     etiket: p.aramaYerTutucu ?? M('t.ara-2'),
+                    ...(p.aramaAlanlari !== undefined && p.aramaAlanMetni !== undefined && p.onAramaAlan !== undefined
+                      ? { alanlar: [...p.aramaAlanlari], alan: p.aramaAlan ?? '', onAlan: p.onAramaAlan }
+                      : null),
                   }
             }
             metin={metin}
@@ -307,7 +330,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       {p.tabloYerine !== undefined ? (
         p.tabloYerine
       ) : ekGorunum !== null && p.govdeYerine !== undefined ? (
-        ekSol === undefined ? p.govdeYerine(ekGorunum) : <YanKap sol={ekSol}>{p.govdeYerine(ekGorunum)}</YanKap>
+        ekSol === undefined ? p.govdeYerine(ekGorunum) : <YanKap sol={ekSol} rayKirp>{p.govdeYerine(ekGorunum)}</YanKap>
       ) : p.ozetGovdesi !== undefined ? (
         <div style={{ display: 'flex', gap: 'var(--bosluk-12)', alignItems: 'flex-start' }}>
           <FilterRail bloklar={rayBloklari} etiket={M('lk.suzgec')} />
@@ -316,7 +339,8 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       ) : (
         <DataTable
           etiket={p.etiket}
-          sutunAnahtar={kapsamliAnahtar(p.sutunAnahtar ?? `vh-liste-sutun-${p.ad}`, kapsam)}
+          gizlenenNotu={p.gizlenenNotu !== false}
+          sutunAnahtar={p.sutunAnahtar ?? `vh-liste-sutun-${p.ad}`} /* ham anahtar: kapsam ekini DataTable tek yerde ekler ve kapsamsız eski kaydı siler (çift @kapsam olmasın) */
           sutunDisarda={!((dar && p.sutunTelefonda === true) || p.sutunKartta === true)} /* TSR-304d: telefonda (sutunTelefonda) düğme araç satırında değil DataTable'ın kendi şeridinde: ray sonrası, sıralama satırının hemen üstü (prototip Kullanıcılar 375) */
           kip={gorunum === 'kart' ? 'kart' : 'tablo'}
           mobil={dar}
@@ -332,7 +356,15 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           onKapaliSirala={p.onKapaliSirala}
           onBak={onBak}
           onSatir={onSatir}
-          ilkHucreMenusu={p.numaraMenusu === true && p.satirEylemleri !== undefined && kapat.menu === undefined}
+          ilkHucreMenusu={p.numaraMenusu === true && (p.satirEylemleri !== undefined || p.numaraEylemleri !== undefined) && kapat.menu === undefined}
+          ilkHucreEylemler={
+            p.numaraEylemleri === undefined
+              ? undefined
+              : (id) => {
+                  const k = kayitBul(id)
+                  return k === undefined ? [] : (p.numaraEylemleri?.(k) ?? []).map(({ bakisAc, ...e }) => (bakisAc === true && bakisAcik ? { ...e, onClick: () => setBakilan(id) } : e))
+                }
+          }
           bakilan={bakilan}
           eylemler={
             p.satirEylemleri === undefined || kapat.menu !== undefined
@@ -352,7 +384,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           }
           icerikGore={p.tabloKalip !== undefined}
           toplam={p.tabloKalip?.toplam !== undefined && satirlar.length > 0 ? p.tabloKalip.toplam : undefined}
-          solPanel={<FilterRail bloklar={rayBloklari} etiket={M('lk.suzgec')} />}
+          solPanel={telBandi ?? <FilterRail bloklar={rayBloklari} etiket={M('lk.suzgec')} />}
           ust={yanda ? aracSatiri : undefined}
           sagPanel={dar ? undefined : p.sagPanel}
           doldur={!dar && p.sagPanel !== undefined /* DataTable sağ paneli yalnız doldur kabında çizer (vh-tablo-alan) */}
@@ -382,7 +414,8 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             justifyContent: p.durumSagda === true ? 'flex-end' : undefined,
             minHeight: 'var(--kontrol-32, 32px)',
             // `yazi` (Talepler, TSR-304d ölçümü): akış aralığı (20) + şerit (32) − 40 = +12 px sayfa boyu farkı doğuyordu; prototipte şerit akışa yükseklik katmaz: alt kenar 12 px daha eksi.
-            margin: `auto calc(-1 * var(--bosluk-24)) calc(-1 * var(--kabuk-alt-bosluk, var(--bosluk-40))${p.durumGorunumu === 'yazi' || p.durumYerTutmaz === true ? ' - var(--bosluk-12)' : ''})` /* kısa içerikte şerit pencere dibine oturur (prototip: main dışında); ana alanın alt boşluğunu örter */,
+            // TSR-307 (Teklifler Kart/Pano ölçümü: ızgara 562 ↔ 550): prototipte şerit main'in dışında ve ızgara altı → şerit aralığı 8 (kapta akış aralığı 20 değil); `siki` araç aralığıyla birlikte şerit üstü −12.
+            margin: `${p.aracAraligi === 'siki' ? 'calc(-1 * var(--bosluk-12))' : 'auto'} calc(-1 * var(--bosluk-24)) calc(-1 * var(--kabuk-alt-bosluk, var(--bosluk-40))${p.durumGorunumu === 'yazi' || p.durumYerTutmaz === true ? ' - var(--bosluk-12)' : ''})` /* kısa içerikte şerit pencere dibine oturur (prototip: main dışında); ana alanın alt boşluğunu örter */,
             padding: '0 var(--bosluk-24)',
             background: p.durumGorunumu === 'yazi' ? 'hsl(var(--surface-page))' : 'hsl(var(--surface-card))',
             borderTop: p.durumGorunumu === 'yazi' ? 0 : 'var(--cizgi-ince) solid hsl(var(--border-hairline))',

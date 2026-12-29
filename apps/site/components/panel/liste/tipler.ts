@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 
-import type { DataTableHucre } from '@/components/ds/data'
+import type { DataTableHucre, DataTablePanoKart } from '@/components/ds/data'
 import type { PanelEylem } from '@/components/ds/surface/Panel'
+import type { PanoOzetOge } from '@/components/ds/data/PanoOzet'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListeDili } from '@/lib/panel/liste/sayi'
 import type { TopluSonuc } from '@/lib/panel/liste/secim'
@@ -32,6 +33,12 @@ export interface ListeSutunu<T> extends MotorSutunu<T> {
   /** Sıralama düğmesi prototip konumunda çizilir ama devre dışıdır (sıralama arka ucu yok, ör. Ürünler "Seri": RPC `p_sirala` yalnız `ad` bilir). `siralanir` yerine kullanılır. */
   siralamaKapali?: boolean
   genislik?: string
+  /**
+   * TSR-307 (K3): içeriğe göre tablo düzeninde (`tabloKalip`) sütunun EN AZ genişliği ve dar pencerede gizlenme tahmini; verilmezse `genislik` (bugünkü).
+   * Prototipte tutar, tarih, kâr ve sorumlu sütunları içerik kadar dardır (91,3 · 83 · 41 · 64,8), `genislik` jetonu (112-136) onları şişirir ve Tarih'i erken düşürür.
+   * Sabit düzende (`oran`, `tabloKalip` yok) etkisizdir.
+   */
+  taban?: string
   esnek?: boolean
   /** Sütun payı, yüzde (prototip oransal sütunlar); en az birinde verilirse tablo sabit düzende oranlara göre dağılır. */
   oran?: number
@@ -51,6 +58,10 @@ export interface ListeEkGorunumu {
   id: string
   ad: string
   kapali?: boolean
+  /** Adın solunda simge adresi (prototip Pano/Takvim: 18 px simge). Verilmezse simgesiz (bugünkü). */
+  simge?: string
+  /** Başlık (title) ipucu; kapalı seçenekte "Henüz açık değil" adın içine yazılmaz, burada verilir (ad kısa kalır, anahtar genişlemez). */
+  ipucu?: string
 }
 
 /** Ray bloğu düzenleyici: kalıbın ürettiği blok sırasını ekran değiştirir (ekler, çıkarır, yeniden sıralar). */
@@ -65,6 +76,8 @@ export interface ListeEylemi {
   tehlike?: boolean
   disabled?: boolean
   onay?: boolean | { baslik?: string; metin?: string; evet?: string }
+  /** ⋯ menüsünde adın solundaki 16 px simge: simge adı (`onay`, `teklif-listesi`; sunucu `panelSimgeleri()` `ui-<ad>`) ya da adres; `null`: simgesiz; verilmezse işlem adından (`islemSimge`). */
+  simge?: string | null
 }
 
 export interface ListeTopluEylemi<T> {
@@ -141,6 +154,13 @@ export interface ListeOrtak<T> {
   bosSecimli?: (durum: { suzgec: Readonly<Record<string, string>>; arama: string }) => string | undefined
   bosEylem?: { ad: string; onClick: () => void; tur?: 'ana' | 'cerceveli' | 'sade' }
   aramaYerTutucu?: string
+  /**
+   * "Nerede aransın" (prototip Teklifler, f-96): yazarken alan önerisi menüsü (Müşteri, Proje, Ürün…, en altta "Bütün alanlarda"); seçilen alan arama kutusunda çip olur ve arama yalnız o alanda yürür.
+   * `aramaAlanMetni` ile birlikte verilir; verilmezse menü ve çip çizilmez (bugünkü). `tur`: yazılanın sınıfına uyan alan önce gelir (sayi · metin · kod).
+   */
+  aramaAlanlari?: readonly { id: string; ad: string; tur?: 'sayi' | 'metin' | 'kod' | Array<'sayi' | 'metin' | 'kod'> }[]
+  /** Seçili alanda aranacak kayıt metni (alan kimliğiyle). `aramaAlanlari` ile birlikte. */
+  aramaAlanMetni?: (kayit: T, alanId: string) => string
   /** false: arama metni satırda vurgulanmaz (varsayılan açık, LK-15). Hücre metnini bölen vurgu istemeyen ekran için. */
   aramaVurgusu?: boolean
   /** Doluysa arama ya da süzgeç etkinken araç çubuğunun altında tek "temizle" bağlantısı (arama, süzgeçlerin hepsini siler). Metin sözlükten. */
@@ -153,7 +173,11 @@ export interface ListeOrtak<T> {
   suzgecYeri?: 'sol' | 'arac'
   bakis?: (kayit: T) => ListeBakisi
   satirEylemleri?: (kayit: T) => ListeEylemi[]
+  /** `numaraMenusu` açıkken numara hücresinin menüsü bu maddelerle açılır (prototipte satır ⋯ menüsünden ayrı, Teklifler: belge.js noMenuOgeler); verilmezse `satirEylemleri`. */
+  numaraEylemleri?: (kayit: T) => ListeEylemi[]
   topluEylemler?: readonly ListeTopluEylemi<T>[]
+  /** TSR-307 (OPS-979): satırın kart içeriği (cari başlıklı kart: durum rozeti, gün çipi, Sıradaki, tutar, sorumlu avatarı). Verilirse Kart görünümü, Pano ve telefon kartı bunu çizer; verilmezse bugünkü etiket-değer kartı kalır. */
+  panoKart?: (kayit: T) => DataTablePanoKart | undefined
   satirDurumu?: (kayit: T) => { soluk?: boolean; vurgu?: 'uyari' | 'gecikti' }
   onSatir?: (kayit: T) => void
   /** LK-21 belge listesi tablo kalıbı: içeriğe göre genişlik ve toplam satırı (satır varsa). */
@@ -193,9 +217,25 @@ export interface ListeOrtak<T> {
   durumSagda?: boolean
   /**
    * Araç satırı → tablo dikey aralığı (TSR-304): `varsayilan` (20, Ürünler) ya da `dar` (16; prototip Talepler şablonu içerik aralığı `--bosluk-16`). Tablo → sayfalama aralığı değişmez (20).
-   * Talepler çağıranı (Satış) `aracAraligi="dar"` verir.
+   * Talepler çağıranı (Satış) `aracAraligi="dar"` verir. TSR-307 (K1): `siki` (8; prototip Teklifler: araç satırı → tablo 44 = 36 + 8).
    */
-  aracAraligi?: 'varsayilan' | 'dar'
+  aracAraligi?: 'varsayilan' | 'dar' | 'siki'
+  /**
+   * TSR-307 (K2): araç satırının sağ yuvası (`aracSag`: Grupla · Önizleme) `son` (varsayılan; Sütunlar düğmesinden sonra) ya da `gorunumden-sonra`
+   * (prototip Teklifler: Tablo · Kart · Pano · Takvim anahtarından HEMEN sonra; "Görünümü kaydet" ve Sütunlar sağa yaslı kalır).
+   */
+  aracSagYeri?: 'son' | 'gorunumden-sonra'
+  /**
+   * TSR-307 (K2): "Sütunlar" düğmesi yalnız Tablo görünümünde çizilir (prototip Teklifler: Kart ve Pano'da yok). Varsayılan false (bütün görünümlerde).
+   */
+  sutunYalnizTabloda?: boolean
+  /** TSR-307: false iken tablo altında "Dar pencere: … gizlendi" notu yazılmaz (prototip Teklifler: sütun düşünce not yok; kaydırıcı tam alan yüksekliğinde). Varsayılan true. */
+  gizlenenNotu?: boolean
+  /**
+   * TSR-307 (K4): telefonda araç satırı sarar: arama kabı tam genişlik (1. satır), süzgeç düğmeleri ve ⋯ alt satırda (prototip Teklifler 375: araç satırı iki satır).
+   * Varsayılan false (en çok iki süzgeçte arama, süzgeç ve ⋯ tek satır).
+   */
+  telefonAraSarar?: boolean
   /**
    * Araç satırının yeri (TSR-304b): `ust-arac` (varsayılan, bugünkü; Ürünler, Talepler: satır ızgaranın ÜSTÜNDE, altında rail + tablo) ya da `rail-yanda` (prototip Kullanıcılar:
    * araç satırı rail ile AYNI y'de, tablo sütununda, tablonun hemen üstünde; araç → tablo aralığı 0, `aracAraligi` anlamsız). Telefonda ve tablo dışı gövdede `ust-arac`.
@@ -205,6 +245,20 @@ export interface ListeOrtak<T> {
   gorunumKaydet?: boolean
   /** Telefonda "N kayıt" yazısı (varsayılan `goster`: araç çubuğunda ya da `durumYeri="baslik"` ile başlıkta). `yok`: hiçbir yere yazılmaz (prototip 375'te yok); masaüstü alt durum çubuğu etkilenmez. */
   telefonSayi?: 'goster' | 'yok'
+  /**
+   * TSR-307 (prototip teklifler-mantik: `hizli` → ListToolbar `gorunumler`): telefonda süzgeç rayının `gorunum` bloğu araç satırının üstünde YATAY HAP ŞERİDİ olur (32 px, ad + sayı, kayar; ★ kayıtlı görünümler ListToolbar'ın kendisinden).
+   * Blok `suzgecBlokDuzeni` çıktısından okunur (masaüstü rayıyla aynı kaynak). Varsayılan false: telefonda görünümler çizilmez.
+   */
+  telefonHaplar?: boolean
+  /**
+   * TSR-307 (prototip teklifler-mantik `RAILT`): telefonda liste kabının ilk öğesi `vh-tel-ust` bandı: `durum` rayı bloğu yatay durum sekmeleri (boş durum yok) + `telefonOzet` (PanoÖzet). Blok `suzgecBlokDuzeni` çıktısından okunur.
+   * Varsayılan false: telefonda yalnız süzgeç blokları dikey iner (bugünkü).
+   */
+  telefonDurumBandi?: boolean
+  /** `telefonDurumBandi` bandındaki PanoÖzet öğeleri (prototip: ilk öğe + ortalama kâr). Boşsa özet çizilmez. */
+  telefonOzet?: PanoOzetOge[]
+  /** `telefonDurumBandi` ilk sekmesinin yazısı (prototip: "Tümü"; verilmezse rayın kendi yazısı, masaüstüyle aynı "Bütün durumlar"). */
+  telefonDurumTumu?: string
   /** TSR-304d: "Sütunlar" düğmesi araç satırının SAĞ kenarında (`ListToolbar.sutunSagda`; prototip Kullanıcılar). Varsayılan false. */
   sutunSagda?: boolean
   /** TSR-304d: "Sütunlar" düğmesi telefonda da çizilir (prototip Kullanıcılar 375). Varsayılan false (Talepler'de telefonda yok). */

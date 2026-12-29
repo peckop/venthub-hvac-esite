@@ -6,6 +6,7 @@ import { ModuleShell, type ModuleShellItem, type ModuleShellModule, type ModuleS
 import { OlcuBaglam, ToastBaglam } from '../ds/shell/KiyasBaglam'
 import { dilMi, VARSAYILAN_DIL, type Dil } from '@/lib/dil'
 import type { YardimIcerigi } from '@/lib/panel/yardim/tipler'
+import { simgeTablosuKur } from '../ds/shell/islemSimge'
 import { KabukTost } from './kabuk-tost'
 import { useMobil } from './mobil-mi'
 import { bildirimKurucu, girisAdresi, hesapKurucu, islerKurucu, tekKutuKurucu, uygulamaBelirle, uygulamaKurucu, uygulamaSuz, yardimKurucu } from './panel-ust-serit'
@@ -158,7 +159,8 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
   const isler = islerKaynagi?.href ? { ...islerKaynagi, simge: islerKaynagi.simge ?? modul.simgeler?.isler, onClick: git(islerKaynagi.href) } : islerKaynagi
 
   // Arka ucu olmayan yüzeyler "Henüz açık değil" diye işaretli; sayı ve sonuç uydurulmaz (panel-ust-serit.ts).
-  const tekKutu = tekKutuKurucu(gorunen, modul.metin, (adres) => router.push(adres), dil, henuz)
+  simgeTablosuKur(modul.simgeler) // sunucu ve istemci ilk çizimi aynı tabloyla başlar; şerit, ⋯ menüsü ve Pano başlığı ad ile simge çözer
+  const tekKutu = { ...tekKutuKurucu(gorunen, modul.metin, (adres) => router.push(adres), dil, henuz), araSimge: modul.simgeler?.['ui-arama'] }
   const bildirim = bildirimKurucu(modul.metin, modul.simgeler?.bildirim)
   // Yardım (TSR-279): yalnız panel AÇILINCA, yalnız bu sayfanın bölümleri sunucu eyleminden gelir; yardım sözlüğü istemci paketinde değildir.
   // Hata (ağ yok, yetki yok) ya da yardımsız sayfa: bölüm boş kalır ve `yd.bos` görünür; sonraki açılışta yeniden denenir.
