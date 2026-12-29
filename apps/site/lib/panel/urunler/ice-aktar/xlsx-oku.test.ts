@@ -144,7 +144,17 @@ describe('xlsx açılmış boyut tavanı (paketten önce, merkez dizindeki bildi
       yeni.set(bayt.subarray(bitisYeri), bitisYeri + 20)
       return yeni
     })
-    for (const dosyaBlob of [fazlaGirdi, bozukImza, zip64Konumlayici]) {
+    // en uzun açıklama (65535 bayt) bitiş kaydını pencerenin başına iter; konumlayıcı yine de görülür
+    const uzunAciklamaKonumlayici = degistir((_v, bayt) => {
+      const aciklama = 0xffff
+      const yeni = new Uint8Array(bayt.length + 20 + aciklama)
+      yeni.set(bayt.subarray(0, bitisYeri), 0)
+      new DataView(yeni.buffer).setUint32(bitisYeri, 0x07064b50, true)
+      yeni.set(bayt.subarray(bitisYeri), bitisYeri + 20)
+      new DataView(yeni.buffer).setUint16(bitisYeri + 20 + 20, aciklama, true)
+      return yeni
+    })
+    for (const dosyaBlob of [fazlaGirdi, bozukImza, zip64Konumlayici, uzunAciklamaKonumlayici]) {
       expect(await xlsxOku(dosyaBlob, oku)).toEqual({ ok: false, sebep: 'okunamadi' })
     }
     expect(oku).not.toHaveBeenCalled()

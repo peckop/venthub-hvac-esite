@@ -123,6 +123,17 @@ describe('hata dosyası CSV (IA-10, F2, F6) ve tek hata biçimi', () => {
     expect(parcaliKorumayiGeriAl(korunmus)).toBe(metin)
   })
 
+  it('önek formül başlangıcından hemen önceki ayraçtan sonra konur (art arda ayraç, satır sonu, sekme)', () => {
+    for (const [metin, beklenen] of [
+      ['a\r\n=1', "a\r\n'=1"],
+      ['a,\t=1', "a,\t'=1"],
+      ['a\n\n=1', "a\n\n'=1"],
+    ] as const) {
+      expect(parcaliFormulKoru(metin)).toBe(beklenen)
+      expect(parcaliKorumayiGeriAl(beklenen)).toBe(metin)
+    }
+  })
+
   it('virgül ya da sekme içermeyen hücrede ek önek ya da tırnak oluşmaz', () => {
     const giris = { baslik: ['model_kodu', 'model_adi'], satirlar: [['A', 'x=1 y-2 a@b']], satirNolari: [2] }
     expect(hataCsv(giris, [{ satirNo: 2, kod: 'A', sebep: 's' }], trMetin).slice(1).split('\r\n')[1]).toBe('A;x=1 y-2 a@b;2;s')

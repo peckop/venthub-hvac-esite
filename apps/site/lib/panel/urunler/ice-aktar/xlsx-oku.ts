@@ -31,7 +31,8 @@ export const ICE_AKTAR_MAKS_HAM_SATIR = 100_000
 const ZIP_BITIS_IMZASI = 0x06054b50
 const ZIP_MERKEZ_IMZASI = 0x02014b50
 const ZIP_64_KONUMLAYICI_IMZASI = 0x07064b50
-const ZIP_BITIS_ARAMA_BAYT = 22 + 0xffff
+/** Bitiş kaydı + en uzun açıklama + öncesindeki zip64 konumlayıcı (20 bayt): konumlayıcı da aynı pencerede okunur. */
+const ZIP_BITIS_ARAMA_BAYT = 22 + 0xffff + 20
 
 /**
  * Zip merkez dizinindeki bildirilen açılmış boyutların toplamı tavanı aşıyor mu (ya da zip64 işaretli mi). Zip olmayan ya da okunamayan bayt `false` döner:
