@@ -632,6 +632,7 @@
 }
 
 [data-isv-yanit-btn] {
+  align-self: start; /* prototipte düğme `height:22px` + min-height 44: satır yüksekliğine (alan kenarlıklı ~46) uzamaz, 44 kalır */
   min-height: 44px;
   border: var(--cizgi-ince) solid hsl(var(--primary-navy));
   border-radius: 3px; /* GEÇİCİ: proto 3px, jeton yok (2/4), Tasarım karar verecek */

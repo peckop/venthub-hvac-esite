@@ -130,6 +130,22 @@ describe('Garantili ürünlerim dolu hâl: YALNIZ ölçüm kipinde örnek cihaz 
     expect(satirlar.every((r) => r.querySelector('button[data-isv-servis-btn]') !== null)).toBe(true)
   })
 
+  it('satırdaki "Servis talebi aç" prototipteki gibi cihaz seçili servis panelini açar (seri dolu gelir); gönderim kapalı kalır: "Gönderim henüz açık değil", ağ yok', () => {
+    const ag = vi.fn()
+    vi.stubGlobal('fetch', ag)
+    const { container } = render(<IadeServis metin={metin} karsilama="Merhaba" dil="tr" adresler={[]} iadeler={[]} siparisler={[]} garantiler={olcumGarantiSatirlari('dolu', SIMDI)} bugun="2026-12-29" />)
+    fireEvent.click(container.querySelectorAll('[data-isv-sekme]')[3] as HTMLElement)
+    const satir = [...container.querySelectorAll('[data-isv-tablo] tbody tr')][1] as HTMLElement
+    fireEvent.click(within(satir).getByRole('button', { name: T('isv.gr-servis') }))
+    const panel = screen.getByRole('dialog')
+    expect((within(panel).getByRole('textbox', { name: (ad) => ad.startsWith(T('isv.f-seri')) }) as HTMLInputElement).value).toBe('ORNEK-SN-0001')
+    expect(panel.textContent).toContain('Vortice Lineo 100 Quiet')
+    fireEvent.click(within(panel).getByRole('button', { name: T('isv.gonder') }))
+    expect(within(panel).getByRole('status').textContent).toBe(T('geriarama.kapali'))
+    expect(ag).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
   it('üretim yolu boş kalır: page.tsx cihaz satırlarını yalnız NODE_ENV koşulunun içinde ve üç kilitli kapıdan ister; kapı kapalıyken boş döner', () => {
     const sayfa = oku('app', '[lang]', '(vitrin)', 'hesap', 'page.tsx')
     const govde = sayfa.slice(sayfa.indexOf('async function garantiSatirlari'), sayfa.indexOf('export async function generateMetadata'))

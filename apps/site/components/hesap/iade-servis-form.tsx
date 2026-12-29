@@ -4,8 +4,12 @@ import type { HesapAdresi } from '@/lib/hesap/adres'
 import type { Dil } from '@/lib/dil'
 import { IADE_ACIKLAMA_UST_SINIRI } from '@/lib/hesap/iade-ortak'
 import { EN_COK_FOTO, IADE_NEDENLERI, type IadeSiparisi, SERVIS_ZAMANLARI } from './iade-servis-ortak'
+import type { GarantiSatiri } from './garanti-tablosu'
 import type { HesapAnahtari } from './metin'
 import { siparisTarihi } from './siparis-ortak'
+
+/** Cihaz parkı seçeneğinin değer öneki (prototip `@park|`). */
+export const PARK_ONEKI = 'park|'
 
 /**
  * İade ve servis formlarının alanları (TSR-255 IS-16..IS-19). İade formu BAĞLIDIR (sipariş, ürün, miktar, neden, açıklama); fotoğraf seçilir ama
@@ -164,6 +168,7 @@ export function ServisFormu({
   siparisler,
   d,
   g,
+  park = [],
 }: {
   m: M
   dil: Dil
@@ -171,9 +176,12 @@ export function ServisFormu({
   siparisler: readonly IadeSiparisi[]
   d: ServisAlanlari
   g: (e: Partial<ServisAlanlari>) => void
+  /** Cihaz parkı (garantili cihazlar; prototipte seçeneklerin başında `@park|id`). Kaynak yokken boştur. */
+  park?: readonly GarantiSatiri[]
 }) {
-  // Cihaz seçenekleri siparişlerdeki ürünlerdir (cihaz parkı kaynağı yok) ve elle yazma seçeneği.
-  const cihazlar = siparisler.flatMap((s) => s.kalemler.map((k) => ({ deger: `${s.id}|${k.id}`, ad: [k.ad, s.no ?? siparisTarihi(s.tarih, dil)].filter((p) => p !== '').join(' · ') })))
+  // Cihaz seçenekleri: önce cihaz parkı (varsa), sonra siparişlerdeki ürünler ve elle yazma seçeneği.
+  const parkSecenekleri = park.map((c) => ({ deger: `${PARK_ONEKI}${c.id}`, ad: [c.ad, c.seri ?? '', siparisTarihi(c.sevk, dil)].filter((p) => p !== '').join(' · ') }))
+  const cihazlar = parkSecenekleri.concat(siparisler.flatMap((s) => s.kalemler.map((k) => ({ deger: `${s.id}|${k.id}`, ad: [k.ad, s.no ?? siparisTarihi(s.tarih, dil)].filter((p) => p !== '').join(' · ') }))))
   return (
     <div style={KOLON}>
       <SelectField

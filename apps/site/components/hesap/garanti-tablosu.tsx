@@ -67,8 +67,8 @@ export function GarantiTablosu({
   satirlar: readonly GarantiSatiri[]
   bosDurum: GarantiBosDurumu
   bugun: string
-  /** "Servis talebi aç": servis panelini açar. */
-  onServis: () => void
+  /** "Servis talebi aç": servis panelini bu cihaz seçili açar (prototip: cihaz ve seri dolu gelir). */
+  onServis: (satir: GarantiSatiri) => void
 }) {
   if (satirlar.length === 0) {
     return <p data-isv-bos="">{m(garantiBosAnahtari(bosDurum))}</p>
@@ -107,7 +107,7 @@ export function GarantiTablosu({
                 {kalan === null ? '–' : kalan >= 0 ? m('isv.gr-gun').replace('{n}', String(kalan)) : m('isv.gr-doldu')}
               </td>
               <td>
-                <button type="button" data-isv-servis-btn="" onClick={onServis}>
+                <button type="button" data-isv-servis-btn="" onClick={() => onServis(s)}>
                   {m('isv.gr-servis')}
                 </button>
               </td>

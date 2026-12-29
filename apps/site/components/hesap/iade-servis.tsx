@@ -10,7 +10,7 @@ import type { HesapIade } from '@/lib/hesap/iade'
 import type { IadeEylemGirdisi, IadeEylemSonucu } from '@/lib/hesap/iade-islemleri'
 import { IADE_GRUPLARI } from '@/lib/hesap/iade-ortak'
 import { GarantiTablosu, bugunTarihi, garantiKalanGun, type GarantiBosDurumu, type GarantiSatiri } from './garanti-tablosu'
-import { BOS_IADE, BOS_SERVIS, fotoKapaliMetni, IadeFormu, type IadeAlanlari, iadeDogrula, ServisFormu, type ServisAdresi, type ServisAlanlari } from './iade-servis-form'
+import { BOS_IADE, BOS_SERVIS, fotoKapaliMetni, IadeFormu, type IadeAlanlari, iadeDogrula, PARK_ONEKI, ServisFormu, type ServisAdresi, type ServisAlanlari } from './iade-servis-form'
 import { IadeDetay } from './iade-servis-detay'
 import { IadeListesi } from './iade-servis-liste'
 import { iadeOzeti, iadeSatiri, iadeSecilebilirSiparisler, type IadeSiparisi } from './iade-servis-ortak'
@@ -108,14 +108,14 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
   const sayi = garanti ? garantiler.length : satirlar.length
   const okunamadi = iadeler === null && !garanti
 
-  const ac = (hedef: Exclude<AcikPanel, null>) => {
+  const ac = (hedef: Exclude<AcikPanel, null>, servisOn: Partial<ServisAlanlari> = {}) => {
     // Panel her açılışta boş form ve temiz ileti ile açılır (içerik kapanınca atılır).
     setKapali(false)
     setHata(null)
     setBildirim(null)
     gonderKilidi.current = false
     setIade(BOS_IADE)
-    setServis(BOS_SERVIS)
+    setServis({ ...BOS_SERVIS, ...servisOn })
     setPanel(hedef)
   }
   const kapat = () => setPanel(null)
@@ -241,7 +241,7 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
                 <span>{garanti ? m('isv.gr-n').replace('{n}', String(sayi)) : m('isv.kayit-n').replace('{n}', String(sayi))}</span>
               </div>
               {garanti ? (
-                <GarantiTablosu m={m} dil={dil} satirlar={garantiler} bosDurum={garantiBos} bugun={bugun ?? bugunTarihi()} onServis={() => ac('servis')} />
+                <GarantiTablosu m={m} dil={dil} satirlar={garantiler} bosDurum={garantiBos} bugun={bugun ?? bugunTarihi()} onServis={(c) => ac('servis', { cihaz: `${PARK_ONEKI}${c.id}`, seri: c.seri ?? '' })} />
               ) : sayi === 0 ? (
                 <p data-isv-bos="">{m('isv.bos')}</p>
               ) : (
@@ -273,7 +273,7 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
             okunamadi={siparisler === null}
           />
         ) : null}
-        {panel === 'servis' ? <ServisFormu m={m} dil={dil} adresler={adresler} siparisler={secilebilir} d={servis} g={(e) => setServis((o) => ({ ...o, ...e }))} /> : null}
+        {panel === 'servis' ? <ServisFormu m={m} dil={dil} adresler={adresler} siparisler={secilebilir} d={servis} g={(e) => setServis((o) => ({ ...o, ...e }))} park={garantiler} /> : null}
         {kapali ? (
           <p role="status" style={{ margin: 0, fontSize: 'var(--size-body)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>
             {m('geriarama.kapali')}
