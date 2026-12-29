@@ -1,7 +1,7 @@
 import type { DataTablePanoKart } from '@/components/ds/data/DataTable'
-import { durumRozetAdi, durumSinifi, GECERLILIK_ISLEYEN } from '@/lib/panel/teklifler/durum'
+import { durumAnahtari, durumRozetAdi, durumSinifi, GECERLILIK_ISLEYEN } from '@/lib/panel/teklifler/durum'
 import { doldur } from '@/lib/panel/teklifler/doldur'
-import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
+import { beklemeGunu, CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 
 import { karYazisi, siradakiYazisi, type TabloBaglami } from './tablo'
@@ -27,6 +27,7 @@ export function teklifPanoKarti(t: TeklifKaydi, baglam: TabloBaglami): TeklifKar
   const neden = gecikmeNedeni(t, bugun)
   const kar = baglam.maliyetYetkisi === true ? karOrani(t) : null
   const adim = siradakiYazisi(t.durum, M)
+  const bekleme = beklemeGunu(t, bugun)
   return {
     no: t.no ?? M('bl.d-taslak'),
     noYok: t.no === null,
@@ -35,7 +36,11 @@ export function teklifPanoKarti(t: TeklifKaydi, baglam: TabloBaglami): TeklifKar
     kalan: g === null ? null : { yazi: g < 0 ? M('tk.pano-gecti') : doldur(M('tk.pano-gun'), { n: g }), ton: g < 0 ? 'tehlike' : g <= DOLACAK_GUN ? 'uyari' : 'nesnel', ipucu: M('ta.gecerlilik_t') },
     durum: { ad: durumRozetAdi(t.durum, M), sinif: durumSinifi(t.durum) },
     musteri: t.musteri === '' ? M('tk.pano-musterisiz') : t.musteri,
-    meta: t.kalemler.length === 0 ? [] : [{ yazi: doldur(M('tk.pano-kalem'), { n: t.kalemler.length }) }],
+    // Meta: "N kalem" + (gün > 0 ise) "N gündür" (prototip `bk ? [...]`: sıfır olan bilgi yazılmaz; durum sınırı yok). İpucu "{n} gündür {durum}".
+    meta: [
+      ...(t.kalemler.length === 0 ? [] : [{ yazi: doldur(M('tk.pano-kalem'), { n: t.kalemler.length }) }]),
+      ...(bekleme === null || bekleme <= 0 ? [] : [{ yazi: doldur(M('tk.pano-bekle'), { n: bekleme }), ipucu: doldur(M('tk.pano-bekle-ipucu'), { n: bekleme, d: M(durumAnahtari(t.durum)) }), sabit: true }]),
+    ],
     gecikti: neden === null ? null : { yazi: M('tk.pano-gecikti'), ipucu: doldur(M(`tk.pano-gecikti-${neden}`), { n: CEVAP_GUN }) },
     // "Sıradaki: …" satırı (prototip `adim: B.siradaki`): her görünümde, yalnız ad, yazan iş açılmaz; ana işi olmayan durumda alan verilmez.
     ...(adim === '' ? {} : { adim }),
