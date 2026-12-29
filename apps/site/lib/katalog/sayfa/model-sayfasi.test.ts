@@ -678,6 +678,20 @@ describe('modelSayfaVerisi: Ürün hakkında, SSS ve teknik gruplama (OPS 22 Ara
     expect(en?.aksesuarlar[1]?.aciklama).toBe('All models')
   })
 
+  it('URN-426: seri_kaydi.katalogKaynak dolu ise modelin verisine bu dilin metniyle taşınır; alan yok, boş ya da o dil yoksa `katalogKaynak` anahtarı hiç yoktur', async () => {
+    const kaynak = { tr: 'Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)', en: 'Source: Vortice LINEO catalogue, May 2026 (193047)' }
+    const yuk = (kayit: NonNullable<Awaited<ReturnType<ModelYukleyicileri['seriAgir']>>>['seri_kaydi']) => yukleyiciler({ seriAgir: async () => ({ olcu_cizimi: null, seri_kaydi: kayit }) })
+    const tr = await modelSayfaVerisi(PARCA, 'tr', yuk({ kisaAd: { tr: 'A', en: 'A' }, katalogKaynak: kaynak }), ETIKET)
+    expect(tr?.katalogKaynak).toBe('Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)')
+    const en = await modelSayfaVerisi(PARCA, 'en', yuk({ kisaAd: { tr: 'A', en: 'A' }, katalogKaynak: kaynak }), ETIKET)
+    expect(en?.katalogKaynak).toBe('Source: Vortice LINEO catalogue, May 2026 (193047)')
+    for (const kayit of [null, { kisaAd: { tr: 'A', en: 'A' } }, { kisaAd: { tr: 'A', en: 'A' }, katalogKaynak: { tr: '', en: '' } }, { kisaAd: { tr: 'A', en: 'A' }, katalogKaynak: { tr: 'Kaynak: X' } }]) {
+      const v = await modelSayfaVerisi(PARCA, 'en', yuk(kayit), ETIKET)
+      expect(v).not.toBeNull()
+      expect(v !== null && 'katalogKaynak' in v).toBe(false)
+    }
+  })
+
   it('MD-50: ES modelinin kodu kod aralığının içindeyse POT-IT çıkar; ES olmayan modelde çıkmaz', () => {
     const ogeler = [{ b: 'POT-IT', t: '17170–17176 ES modelleri için' }]
     expect(modelAksesuarlari(ogeler, 'VRT-17170').map((x) => x.ad)).toEqual(['POT-IT'])

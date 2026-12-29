@@ -42,8 +42,8 @@ import { konumYoluVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
  * `modelGovdesiVarsa` çağırır: tür model değilse `null` (genel gövdeye düşülür). SUNUCU bileşenidir; istemci uçları kapak, eğri ve seri listesidir.
  *
  * Sıra (prototip): konum + bölüm sekmeleri · kapak · ürün hakkında · teknik özellikler (kademe tablosu + gruplar) · ölçüler · fan eğrisi · bu üründeki
- * modeller · SSS; ses bölümü fan eğrisinden sonra gelir (MD-40..44, URN-260: ses ölçeği, Lp ve Lw tabloları, değer notu; kaynak satırı yoktur, çünkü
- * katalog kaynağı okunabilir kolonlarda değildir ve Teknik'te de çizilmiyor, MD-34). Veri olmayan bölüm (ve sekmesi) çizilmez (MD-5), İSTİSNA: Aksesuarlar ve
+ * modeller · SSS; ses bölümü fan eğrisinden sonra gelir (MD-40..44, URN-260: ses ölçeği, Lp ve Lw tabloları, değer notu; kaynak satırı YALNIZ
+ * `seri_kaydi.katalogKaynak` doluysa çizilir, URN-426: Ses bölümünün altında ve "Bu üründeki modeller" notunda; alan yoksa satır da yoktur, MD-34). Veri olmayan bölüm (ve sekmesi) çizilmez (MD-5), İSTİSNA: Aksesuarlar ve
  * Belgeler her modelde çizilir (URN-281, MD-50/51: kayıt yoksa "bu seri için aksesuar listesi yok" ve "Henüz yok: ... Belge iste →"). Kapakta Ø çipi (MD-14), "Seçiminiz
  * karşılıyor mu?" (MD-21), komşu model tablosu (MD-46), "Ne zaman uygun değil" (MD-28, kayıt varsa), "Seçiminiz" şeridi (MD-26, adreste `?b=` varsa).
  * "Bu PR'da yok" olanlar: ölçü çizimi ve harf çipleri (çizim ve konum verisi yok), "Sırada ne var" (kabuk kararı), satış kipi (fiyat kapalı).
@@ -153,6 +153,8 @@ export function ModelGovdesi({ dil, veri, grupOtekiTurleri = null }: { dil: Dil;
 
   const kademeler = veri.kademeTablosu
   const kademeSatirlari = KADEME_SATIRLARI.filter((r) => kademeler.some((k) => k[r.alan] !== null))
+  // Katalog kaynak satırı (URN-426, KTL-393): yalnız `seri_kaydi.katalogKaynak` doluysa; alan yoksa ya da boşsa HİÇBİR satır çizilmez ve yerleşim değişmez.
+  const katalogKaynak = (veri.katalogKaynak ?? '').trim() === '' ? null : (veri.katalogKaynak ?? '').trim()
   const seriListesi = seriModelleri(veri.sku, veri.komsular)
   const seriMotoru = veri.komsular.find((k) => k.sku === veri.sku)?.motor
   const modelleriGoster = seriListesi.length > 1
@@ -281,8 +283,8 @@ export function ModelGovdesi({ dil, veri, grupOtekiTurleri = null }: { dil: Dil;
       sesMesafeli: (m) => doldur(s['ses.etiket-lp-mesafe'], { ad: s['t.ses'], m: mesafeYaz(m, dil) }),
       hucreMesafeli: mesafeli,
       buModel: s['ds.bu-model'],
-      // Prototip `kayNot` (Urun.dc.html:102): ", katalog tablosundan." kuyruğu atılır (telefonda not tek satır).
-      not: s['ds.en-yuksek-kademe'].replace(/,\s*(katalog tablosundan|from the catalogue table)\.?$/i, ''),
+      // Prototip `kayNot` (Urun.dc.html:102): ", katalog tablosundan." kuyruğu atılır (telefonda not tek satır); katalog kaynağı varsa başa " · " ile eklenir (`:138` `not`).
+      not: [katalogKaynak, s['ds.en-yuksek-kademe'].replace(/,\s*(katalog tablosundan|from the catalogue table)\.?$/i, '')].filter((p): p is string => p !== null && p !== '').join(' · '),
     },
   )
 
@@ -383,7 +385,7 @@ export function ModelGovdesi({ dil, veri, grupOtekiTurleri = null }: { dil: Dil;
           </section>
         )}
         {veri.ses === null ? null : (
-          <section id={bolumKimligi.ses} data-bolum="" data-ek-alt={veri.ses.emisHizlari.length === 1 ? undefined : ''} style={{ ...BOLUM_STILI, ...(veri.ses.emisHizlari.length === 1 ? {} : { paddingBottom: 'var(--bolum-ic)' } /* URN-410: prototipte not satırı boş da olsa akışta kalır (+16); tek hızlı modelde not zaten çizilir */), display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip k-ses `gap:var(--bolum-ic)`; Lp ve Lw blokları da aynı jeton */ }}>
+          <section id={bolumKimligi.ses} data-bolum="" data-ek-alt={veri.ses.emisHizlari.length === 1 || katalogKaynak !== null ? undefined : ''} style={{ ...BOLUM_STILI, ...(veri.ses.emisHizlari.length === 1 || katalogKaynak !== null ? {} : { paddingBottom: 'var(--bolum-ic)' } /* URN-410: prototipte not satırı boş da olsa akışta kalır (+16); tek hızlı modelde not zaten çizilir */), display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip k-ses `gap:var(--bolum-ic)`; Lp ve Lw blokları da aynı jeton */ }}>
             <SectionHeading baslik={s['t.ses']} />
             {veri.ses.emisHizlari.length === 0 ? null : (
               <ModelSes
@@ -413,6 +415,10 @@ export function ModelGovdesi({ dil, veri, grupOtekiTurleri = null }: { dil: Dil;
                 <SectionHeading seviye={3} baslik={s['ds.ses-gucu']} ek={s['ds.birim-ses']} />
                 {sesTablosu(veri.ses.lw)}
               </div>
+            )}
+            {/* URN-426 (prototip Urun.dc.html:27 `sesKaynak`): bölüm sonundaki paragraf, 14 px (`--size-caption`), gövde rengi. Alan varken boş paragraf payı (data-ek-alt) bu gerçek paragrafa devredilir (+21). */}
+            {katalogKaynak === null ? null : (
+              <p style={{ margin: 0, fontSize: 'var(--size-caption)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{katalogKaynak}</p>
             )}
           </section>
         )}
