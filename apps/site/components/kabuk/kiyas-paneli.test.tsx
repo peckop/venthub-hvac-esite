@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useEffect, useState } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sozluk } from '@/i18n'
 import type { KarsilastirVerisi } from '@/lib/katalog/sayfa/karsilastir'
 import { KIYAS_ANAHTARI, kiyasDeposu, type KiyasKalemi } from '@/lib/teklif/kiyas-deposu'
@@ -32,6 +32,12 @@ vi.mock('./kiyas-paneli-icerik', async (orijinal) => {
 })
 
 const s = sozluk('tr')
+// Panel gövdesinin ağır bağımlılık ağacı (kıyas sayfası gövdesi, veri ucu, tablo, eğri) ilk açılışta dönüştürülür; yüklü koşuda bu tek içe aktarma waitFor ve findBy'ın 1 sn sınırını aşıp
+// "cekilen [] kaldı" kırmızısı veriyordu (URN-424). Isıtma, panel gövdesi modülünü (KP-8 sayacı) içe aktarmaz; süre yükseltilmedi, beklenti gevşetilmedi.
+beforeAll(async () => {
+  await import('@/app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir-ucu')
+}, 60_000)
+
 const MODELLER: Record<string, { ad: string; debi: string }> = {
   'VRT-1': { ad: 'Lineo A', debi: '260 m³/h' },
   'VRT-2': { ad: 'Lineo B', debi: '320 m³/h' },
