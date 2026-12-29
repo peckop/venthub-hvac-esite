@@ -657,7 +657,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
                     )
                   })}
                 </div>
-                <div role="tabpanel" aria-label={M(GRUP_ANAHTARI[grup])} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-4) 0 0', flex: 'none' }}>
+                <div role="tabpanel" aria-label={M(GRUP_ANAHTARI[grup])} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4)', margin: 'var(--bosluk-4) 0 0', minHeight: 'var(--kontrol-36)', flex: 'none' }}>
                   {komutSatiri}
                 </div>
               </>

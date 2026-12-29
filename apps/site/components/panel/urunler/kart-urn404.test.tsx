@@ -207,6 +207,9 @@ describe('düzen (şablon PanelUrun.dc.html): içerik sütunu, sağ sütun, üst
     expect(screen.queryByText('Sitede gör')).toBeNull()
     expect(screen.queryByText('Stok hareketi ekle')).toBeNull()
     expect(screen.getByRole('tabpanel', { name: 'Paylaş' })).toBeTruthy()
+    // Tasarım ölçümü (29 Ara, URN-425 tur 2): komut kabı sekme şeridinin 4 px altında başlar (üst boşluk dışarıda), 36 px yüksekliktedir; Kaydet (32) kabın içinde ortalanır (+2).
+    const kap = screen.getByRole('tabpanel', { name: 'Paylaş' })
+    expect([kap.style.margin, kap.style.padding, kap.style.minHeight, kap.style.alignItems]).toEqual(['var(--bosluk-4) 0 0', '', 'var(--kontrol-36)', 'center'])
     grupSec('Düzenle')
     expect(sekmeler.map((s) => s.getAttribute('aria-selected'))).toEqual(['true', 'false'])
     expect(sirada('Sitede gör', 'Stok hareketi ekle')).toBe(true)
