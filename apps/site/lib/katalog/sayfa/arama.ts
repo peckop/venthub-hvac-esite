@@ -98,6 +98,8 @@ export interface AramaModeli {
   /** Teklif listesine ekleme (AR-24): iki dilin adı ve adresi; dil değişince liste doğru adrese gider. */
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
+  /** Modelin serisinin kodu (`aile.kod`; belge dizininin katalog anahtarı). Destek sayfası `?model=` için seriyi buradan çözer (ALT-488). */
+  seriKodu: string
 }
 
 export interface AramaSayfasi {
@@ -233,6 +235,7 @@ interface Model {
   foto?: string
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
+  seriKodu: string
   metinler: readonly string[]
   /** İsabet satırının (adı ya da kodu aranan model) markalı adı ve seri sütunu: "Vortice Lineo 100" / "Vortice Lineo" (prototip katalog.js:130). */
   isabetAd: string
@@ -360,6 +363,7 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
         markaId: aile.marka_id,
         adlar: modelListeAdlari(satir, markalar.find((k) => k.id === aile.marka_id)?.ad.trim(), aile.kod),
         adresler: { tr: modelBaglantilari([satir], 'tr')[0]?.href ?? null, en: modelBaglantilari([satir], 'en')[0]?.href ?? null },
+        seriKodu: aile.kod,
         metinler: [baglanti.ad, satir.sku, satir.model_kodu ?? ''],
         isabetAd: markaAdi === undefined || markaAdi === '' ? baglanti.ad : `${markaAdi} ${modelSatirAdi(baglanti.ad, markaAdi)}`,
         isabetSeriAd: markaAdi === undefined || markaAdi === '' ? kisaSeriAd : `${markaAdi} ${markasizAd(kisaSeriAd, markaAdi)}`,
@@ -867,7 +871,7 @@ function sonucKur(bulguHam: Bulgu, q: string, sayfaIstegi: number, g?: SuzgecGir
   const sayfaSayisi = Math.max(1, Math.ceil(modelToplam / ARAMA_SAYFA_BOYUTU))
   const sayfa = Math.min(sayfaSayisi, Math.max(1, Math.trunc(sayfaIstegi) || 1))
   const modeller: AramaModeli[] = bulgu.modeller.slice((sayfa - 1) * ARAMA_SAYFA_BOYUTU, sayfa * ARAMA_SAYFA_BOYUTU).map((m) => {
-    const satir: AramaModeli = { sku: m.sku, ad: m.ad, seriAd: m.seriAd, degerler: m.degerler, adlar: m.adlar, adresler: m.adresler }
+    const satir: AramaModeli = { sku: m.sku, ad: m.ad, seriAd: m.seriAd, degerler: m.degerler, adlar: m.adlar, adresler: m.adresler, seriKodu: m.seriKodu }
     if (m.motor !== undefined) satir.motor = m.motor
     if (m.href !== undefined) satir.href = m.href
     if (m.foto !== undefined) satir.foto = m.foto

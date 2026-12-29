@@ -114,6 +114,20 @@ describe('vitrin düzeni: ürün menüsü', () => {
     window.localStorage.clear()
   })
 
+  it('KB-16: İşlevsel KAPALIYKEN (öntanım) kayıt dolu olsa da "son baktıklarınız" bölümü menüde yok', async () => {
+    const kayit = (sku: string) => ({ sku, adlar: { tr: `Model ${sku}`, en: null }, adresler: { tr: `/tr/urunler/m-${sku}`, en: null } })
+    window.localStorage.clear()
+    window.localStorage.setItem('vh-son-gez', JSON.stringify(['a', 'b', 'c'].map(kayit)))
+    yol.deger = '/tr/urunler/jet-fanlar'
+    render(await duzen())
+    const nav = screen.getByRole('navigation', { name: 'Ürünler' })
+    fireEvent.click(within(nav).getByRole('button', { name: 'Ürünler' }))
+    const panel = within(screen.getByRole('dialog', { name: 'Ürünler' }))
+    expect(panel.getAllByRole('link').filter((a) => (a.getAttribute('href') ?? '').startsWith('/tr/urunler/m-'))).toEqual([])
+    expect(panel.queryByRole('button', { name: sozluk('tr')['t.temizle'] })).toBeNull()
+    window.localStorage.clear()
+  })
+
   it('boş liste (okuma hatası): açılmayan düğme yok, "Ürünler" düz bağlantıdır', async () => {
     yukle.mockResolvedValue([])
     render(await duzen())
