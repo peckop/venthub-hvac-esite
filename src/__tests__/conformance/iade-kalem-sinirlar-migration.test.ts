@@ -33,7 +33,8 @@ describe('INV-ALT410-IADE-KALEM-1 · migration', () => {
     expect(KOD).toContain('add column if not exists order_item_id uuid;')
     expect(KOD).toContain('add column if not exists quantity integer;')
     expect(KOD).not.toMatch(/order_item_id uuid not null|quantity integer not null/)
-    expect(KOD).toMatch(/venthub_returns_order_item_id_fkey foreign key \(order_item_id\) references public\.venthub_order_items \(id\) on delete cascade not valid;/)
+    expect(KOD).toMatch(/venthub_returns_order_item_id_fkey foreign key \(order_item_id\) references public\.venthub_order_items \(id\) not valid;/)
+    expect(KOD).not.toContain('(id) on delete cascade not valid')
     expect(KOD).toMatch(/venthub_returns_kalem_miktar check \(\(order_item_id is null\) = \(quantity is null\) and \(quantity is null or quantity > 0\)\) not valid;/)
     expect(KOD).toContain('validate constraint venthub_returns_order_item_id_fkey;')
     expect(KOD).toContain('validate constraint venthub_returns_kalem_miktar;')
@@ -83,7 +84,11 @@ describe('INV-ALT410-IADE-KALEM-1 · migration', () => {
       expect(m, islem).not.toBeNull()
       const kolonlar = (m?.[1] ?? '').split(',').map((k) => k.trim())
       expect(kolonlar, islem).not.toContain('iade_no')
-      expect(kolonlar, islem).toEqual(expect.arrayContaining(['order_item_id', 'quantity', 'status', 'tenant_id']))
+      expect(kolonlar, islem).toEqual(expect.arrayContaining(['status', 'tenant_id']))
+      // Kalem/miktar yalnız açılışta yazılır: UPDATE listesinde YOK (sınır tetiği yalnız INSERT'te koşar), INSERT listesinde VAR.
+      if (islem === 'insert') expect(kolonlar).toEqual(expect.arrayContaining(['order_item_id', 'quantity']))
+      else expect(kolonlar).not.toEqual(expect.arrayContaining(['order_item_id']))
+      if (islem === 'update') expect(kolonlar).not.toContain('quantity')
     }
     expect(KOD).toContain('grant select (order_item_id, quantity) on table public.venthub_returns to authenticated;')
     // Yönetici alanları müşteriye okunmaya geri AÇILMAZ.

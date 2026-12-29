@@ -72,7 +72,7 @@ begin
   if not exists (select 1 from pg_constraint where conname = 'venthub_returns_order_item_id_fkey') then
     alter table public.venthub_returns
       add constraint venthub_returns_order_item_id_fkey
-      foreign key (order_item_id) references public.venthub_order_items (id) on delete cascade not valid;
+      foreign key (order_item_id) references public.venthub_order_items (id) not valid;
   end if;
   if not exists (select 1 from pg_constraint where conname = 'venthub_returns_kalem_miktar') then
     alter table public.venthub_returns
@@ -131,6 +131,7 @@ begin
     select coalesce(sum(r.quantity), 0) into v_kullanilan
       from public.venthub_returns r
      where r.order_item_id = new.order_item_id
+       and r.tenant_id = new.tenant_id
        and (public.iade_durumu_acik(r.status) or r.status = 'refunded');
     -- Yeni satır (açıksa) toplama DAHİL; mesaj sayı taşımaz (başka kullanıcının kalem adedi/kullanımı sızmaz).
     if v_kullanilan > v_kalem.quantity then
@@ -156,7 +157,9 @@ create trigger iade_talep_sinirlari
 revoke insert, update on table public.venthub_returns from authenticated;
 grant insert (id, user_id, order_id, status, reason, description, refund_amount, admin_notes, requested_at, approved_at, processed_at, completed_at, created_at, updated_at, tenant_id, order_item_id, quantity)
   on table public.venthub_returns to authenticated;
-grant update (id, user_id, order_id, status, reason, description, refund_amount, admin_notes, requested_at, approved_at, processed_at, completed_at, created_at, updated_at, tenant_id, order_item_id, quantity)
+-- UPDATE listesinde order_item_id ve quantity YOK (güvenlik okuması): sınır tetiği yalnız INSERT'te koşar; yönetici bu iki kolonu sonradan değiştirip
+-- kalem sınırını aşamasın ya da başka kiracının kalemini işaretleyemesin. Kalem/miktar yalnız açılışta yazılır.
+grant update (id, user_id, order_id, status, reason, description, refund_amount, admin_notes, requested_at, approved_at, processed_at, completed_at, created_at, updated_at, tenant_id)
   on table public.venthub_returns to authenticated;
 grant select (order_item_id, quantity) on table public.venthub_returns to authenticated;
 
