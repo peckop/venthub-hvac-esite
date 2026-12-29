@@ -1,6 +1,5 @@
 'use client'
 
-import React from 'react'
 import type { PerdeHata, PerdeSonuc } from '@/lib/hesaplayici/hesap'
 import { Akis, C, Insan, Ok, T, doldur, kis, type SahneBicim } from './hesapla-sahne-ortak'
 
