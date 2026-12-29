@@ -690,6 +690,12 @@
     width: 25%;
   }
 
+  /* Aşama adı 85 px'lik sütuna sığmıyor ("2/3 İnceleniyor" 102 px): metin kısaltılmaz, satıra sarılır (prototip yedi sütunda bindirir, 42 px sütun; kopyalanmaz). */
+  [data-isv-tablo] [data-isv-adim-ad] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   /* Garanti tablosu altı sütun: 57 px'e sıkışıp bindirmesin diye kendi kaydırma kutusunda, doğal yerleşimle çizilir (sayfa taşmaz). */
   [data-isv-kaydir] {
     overflow-x: auto;

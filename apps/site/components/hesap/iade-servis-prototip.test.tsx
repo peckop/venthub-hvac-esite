@@ -175,6 +175,10 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
     expect([...container.querySelectorAll('colgroup > col')].map((c) => c.hasAttribute('data-isv-dar'))).toEqual([true, false, false, false, true, false, true])
     expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-dar\] \{\n\s*visibility: collapse;/)
     expect(css).toMatch(/\[data-isv-tablo\] col:not\(\[data-isv-dar\]\) \{\n\s*width: 25%;/)
+    // Dar ekranda Aşama adı kısaltılmaz, sarılır; Garanti tablosu kendi kaydırma kutusunda çizilir (ölçüm 3103, 375).
+    expect(css).toMatch(/\[data-isv-tablo\] \[data-isv-adim-ad\] \{\n\s*white-space: normal;\n\s*overflow-wrap: anywhere;/)
+    expect(css).toMatch(/\[data-isv-kaydir\] \{\n\s*overflow-x: auto;/)
+    expect(css).toMatch(/\[data-isv-gun\]\[data-garanti-kalan='az'\] \{\n\s*color: var\(--durum-ret\);/)
     const dar = css.slice(css.indexOf('@media (max-width: 560px)'))
     expect(dar.slice(0, dar.indexOf('\n}\n\n') + 3)).toMatch(/\[data-isv-tablo\] \[data-isv-dar\] \{\n\s*display: none;/)
   })
