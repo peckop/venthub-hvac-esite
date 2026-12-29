@@ -90,6 +90,38 @@ const RISKLI: Readonly<Partial<Record<UiDurum, readonly MenuKimlik[]>>> = {
   suresi_doldu: ['revize'],
 }
 
+/**
+ * Menü maddesi simgesi (prototip DS `islemSimgeAd`, bundle.js components/shell/islemSimge.jsx): prototipte simge ADIN regex'inden çıkar, sayfa vermez.
+ * Burada aynı sonuç madde kimliğine ELLE bağlanır (TR adlara regex koşturularak doğrulandı, 29 Aralık 2026); ad `venthub-ui-<ad>-22.svg` dosyasının adıdır.
+ * `null` = prototipte bu işin simgesi yoktur (kütüphanede kopyala simgesi yok; Teklif hazırla, Reddedildi/Süresi doldu işaretle, Kalanı kapat, Geri çek, Önizle simgesiz).
+ * Kalıp `ListeEylemi.simge` alanını ve simge kökünü getirince bu eşleme olduğu gibi bağlanır; kalıp gelene dek hiçbir yerde çizilmez.
+ */
+export type MenuSimgesi = 'ileri' | 'onay' | 'teklif-listesi' | 'ayar' | 'arti' | 'kaldir' | 'duzenle' | 'iletisim' | 'indir-pdf'
+
+export const MENU_SIMGE: Readonly<Record<MenuKimlik, MenuSimgesi | null>> = {
+  hazirla: null,
+  gonder: 'ileri',
+  kabul_taslak: 'onay',
+  siparise: 'teklif-listesi',
+  onayla: 'onay',
+  reddet: 'onay',
+  kabul: 'onay',
+  kayip: null,
+  sure_doldu: null,
+  kalani_kapat: null,
+  is_emri_git: 'ayar',
+  cogalt: 'arti',
+  onizle: null,
+  not_gorev: 'iletisim',
+  yazdir: 'indir-pdf',
+  no_kopyala: null,
+  bag_kopyala: null,
+  iptal: 'kaldir',
+  geri_cek: null,
+  revize: 'duzenle',
+  sil: 'kaldir',
+}
+
 const al = (id: MenuKimlik): MenuMaddesi => ({ id, ...MADDE[id] })
 
 /**

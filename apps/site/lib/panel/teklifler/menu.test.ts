@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { UI_DURUMLARI, type UiDurum } from './durum'
-import { numaraMenusu, satirMenusu, siradakiAdim } from './menu'
+import { MENU_SIMGE, numaraMenusu, satirMenusu, siradakiAdim } from './menu'
 import type { TeklifKaydi } from './okuma'
 
 const T = (durum: UiDurum, ek: Partial<TeklifKaydi> = {}): TeklifKaydi => ({
@@ -149,5 +149,29 @@ describe('numaraMenusu (prototip belge.js `noMenuOgeler` 1320-1329: Çoğalt, Re
 
   it('satır menüsü bu işten etkilenmez: satırda Yazdır ve kopyalama maddeleri hiçbir durumda yok', () => {
     for (const durum of UI_DURUMLARI) expect(kimlikler(T(durum))).not.toContain('yazdir')
+  })
+
+  it('her menü maddesinin prototip simgesi tanımlı: simgesiz işler açıkça null (kopyalama, hazırla, işaretleme, Önizle)', () => {
+    // Prototip islemSimgeAd sonuçları (TR adlara regex koşturuldu): bu eşleme prototiple birebir kalmalı.
+    expect(MENU_SIMGE).toMatchObject({
+      gonder: 'ileri',
+      kabul_taslak: 'onay',
+      kabul: 'onay',
+      siparise: 'teklif-listesi',
+      cogalt: 'arti',
+      not_gorev: 'iletisim',
+      yazdir: 'indir-pdf',
+      iptal: 'kaldir',
+      sil: 'kaldir',
+      revize: 'duzenle',
+      is_emri_git: 'ayar',
+      onizle: null,
+      no_kopyala: null,
+      bag_kopyala: null,
+    })
+    // Menüde çıkabilen her madde eşlemede var (yeni madde eklenip simgesi unutulmasın).
+    for (const durum of UI_DURUMLARI) {
+      for (const madde of [...satirMenusu(T(durum)), ...numaraMenusu(T(durum))]) expect(MENU_SIMGE).toHaveProperty(madde.id)
+    }
   })
 })
