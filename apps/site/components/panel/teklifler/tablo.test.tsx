@@ -10,7 +10,7 @@ import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import { OLCUM_SIMDI, olcumOkumasi } from '@/lib/panel/teklifler/olcum-ornek'
 
-import { numaraEylemleri, siradakiYazisi, teklifBakisi, teklifSutunlari } from './tablo'
+import { numaraEylemleri, satirEylemleri, siradakiYazisi, teklifBakisi, teklifSutunlari } from './tablo'
 
 /**
  * Teklifler sütun tanımları (STS-141, prototip ile kod farkları): durum hücresi ("Gecikti · Sıradaki: …", rozet durum kodu), sıralama düğmeleri, kâr grup ortalaması,
@@ -207,6 +207,13 @@ describe('numara menüsü adları (ölçüm örneğinin 12 kaydı)', () => {
 
   it('Yazdır adı prototipteki "Yazdır / PDF" (nm.yazdir)', () => {
     expect(adlar(kayit('gonderildi'))).toContain('Yazdır / PDF')
+  })
+
+  it('menü maddeleri prototip simge adını taşır; kopyalama ve Önizle açıkça simgesiz (null), kalıp adından tahmin etmez', () => {
+    const numara = Object.fromEntries(numaraEylemleri(kayit('gonderildi'), M).map((e) => [e.ad, e.simge]))
+    expect(numara).toMatchObject({ Çoğalt: 'arti', 'Revizyon aç': 'duzenle', 'Yazdır / PDF': 'indir-pdf', 'Gönder…': 'ileri', 'Numarayı kopyala': null, 'Bağlantıyı kopyala': null })
+    const satir = Object.fromEntries(satirEylemleri(kayit('taslak'), M).map((e) => [e.ad, e.simge]))
+    expect(satir).toMatchObject({ Gönder: 'ileri', 'Müşteri onayını kaydet (göndermeden)': 'onay', 'Müşteri siparişine çevir': 'teklif-listesi', Çoğalt: 'arti', Önizle: null, 'Not ekle / Görev planla': 'iletisim', 'İptal et…': 'kaldir' })
   })
 })
 

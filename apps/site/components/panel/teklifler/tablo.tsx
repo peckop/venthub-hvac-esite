@@ -5,7 +5,7 @@ import { Badge } from '@/components/ds/surface/Badge'
 import type { ListeBakisi, ListeEylemi, ListeSutunu } from '@/components/panel/liste'
 import { durumAnahtari, durumRozetAdi, durumSinifi, GECERLILIK_ISLEYEN, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
 import { ISLEM_ANAHTARI, satirIslemleri } from '@/lib/panel/teklifler/eylem'
-import { numaraMenusu, satirMenusu, siradakiAdim } from '@/lib/panel/teklifler/menu'
+import { MENU_SIMGE, numaraMenusu, satirMenusu, siradakiAdim } from '@/lib/panel/teklifler/menu'
 import { doldur } from '@/lib/panel/teklifler/doldur'
 import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, kalemAdi, ortalamaKar, paraToplami, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
@@ -255,8 +255,10 @@ export function satirEylemleri(t: TeklifKaydi, M: (a: string) => string, kopyala
   return satirMenusu(t).map((m) => {
     const ad = `${m.anahtarlar.map(M).join(' / ')}${m.uc ? '…' : ''}`
     // Numarayı / Bağlantıyı kopyala veri YAZMAZ: çalışır (panoya yazma). Kopyalama yolu verilmemişse kapalı kalır.
-    if ((m.id === 'no_kopyala' || m.id === 'bag_kopyala') && kopyala !== undefined) return { ad, onClick: () => kopyala(m.id === 'no_kopyala' ? 'no' : 'bag', t), tehlike: m.tehlike }
-    return { ad, disabled: true, tehlike: m.tehlike }
+    // Simge adı prototipteki işlem adından çıkan simgedir (MENU_SIMGE); `null` açıkça simgesiz (kalıp adından tahmin etmesin).
+    const simge = MENU_SIMGE[m.id]
+    if ((m.id === 'no_kopyala' || m.id === 'bag_kopyala') && kopyala !== undefined) return { ad, simge, onClick: () => kopyala(m.id === 'no_kopyala' ? 'no' : 'bag', t), tehlike: m.tehlike }
+    return { ad, simge, disabled: true, tehlike: m.tehlike }
   })
 }
 
@@ -268,8 +270,9 @@ export function satirEylemleri(t: TeklifKaydi, M: (a: string) => string, kopyala
 export function numaraEylemleri(t: TeklifKaydi, M: (a: string) => string, kopyala?: (tur: 'no' | 'bag', t: TeklifKaydi) => void): ListeEylemi[] {
   return numaraMenusu(t).map((m) => {
     const ad = m.anahtarlar.map(M).join(' / ')
-    if ((m.id === 'no_kopyala' || m.id === 'bag_kopyala') && kopyala !== undefined) return { ad, onClick: () => kopyala(m.id === 'no_kopyala' ? 'no' : 'bag', t), tehlike: m.tehlike }
-    return { ad, disabled: true, tehlike: m.tehlike }
+    const simge = MENU_SIMGE[m.id]
+    if ((m.id === 'no_kopyala' || m.id === 'bag_kopyala') && kopyala !== undefined) return { ad, simge, onClick: () => kopyala(m.id === 'no_kopyala' ? 'no' : 'bag', t), tehlike: m.tehlike }
+    return { ad, simge, disabled: true, tehlike: m.tehlike }
   })
 }
 
