@@ -8,6 +8,7 @@ import type { HesapIade } from '@/lib/hesap/iade'
 import { OLCUM_HESAPLARI, olcumGarantiSatirlari } from '@/lib/hesap-olcum/ornek-veri'
 
 import { hesapMetniDilden } from './dilden-metin'
+import { GarantiDolacakKutusu, garantisiDolacaklar, type GarantiSatiri } from './garanti-tablosu'
 import { IadeServis } from './iade-servis'
 import { IadeDetay } from './iade-servis-detay'
 import { iadeSatiri } from './iade-servis-ortak'
@@ -189,7 +190,7 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
   it('satır ölçüleri: hücre dolgusu 4 yatay (jeton), dikey 3 → GEÇİCİ en yakın jeton (2); başlık 20 yüksek; grup başlığı 15/700 değil caption/700 lacivert', () => {
     expect(kural('[data-isv-tablo] thead th')).toMatch(/height: var\(--bosluk-20\);\n\s*padding: 0 var\(--bosluk-4\);/)
     expect(kural('[data-isv-tablo] td')).toMatch(/padding: var\(--bosluk-2\) var\(--bosluk-4\);\n/)
-    expect(kural('[data-isv-satir] > td')).toMatch(/padding-bottom: var\(--bosluk-4\);/)
+    expect(css).toMatch(/\[data-isv-satir\] > td,\n\[data-isv-kaydir\] tbody td \{\n\s*padding-bottom: var\(--bosluk-4\);/)
     expect(kural('[data-isv-tablo] tbody[data-grup] > tr:first-child > th')).toMatch(/font-size: var\(--size-caption\);\n\s*font-weight: 700;\n\s*color: hsl\(var\(--primary-navy\)\);/)
   })
 
@@ -311,6 +312,41 @@ describe('yerleşim: orta ikili ve 375 davranışı (prototip hesap-isv.css)', (
     expect(garantiKaynak).toContain('data-isv-tablo=""')
     expect(garantiKaynak).toContain('data-isv-gun=""')
     expect(garantiKaynak).toContain('data-isv-servis-btn=""')
+  })
+})
+
+describe('"Garantisi dolacak" kutusu (prototip AltKutular: garantisi sürüyor ve en çok 60 gün kaldı)', () => {
+  const BUGUN = '2026-12-29'
+  const gun = (n: number): string => new Date(Date.parse(`${BUGUN}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+  const cihaz = (id: string, ad: string, kalan: number): GarantiSatiri => ({ id, ad, sku: `SKU-${id}`, seri: null, sevk: '2025-01-01T00:00:00Z', bitis: gun(kalan) })
+  const dolacakKutu = (satirlar: GarantiSatiri[]) => {
+    const { container } = render(<GarantiDolacakKutusu m={(a) => T(a)} dil="tr" satirlar={satirlar} bugun={BUGUN} />)
+    return container.querySelector('[data-isv-alt-kutu]')
+  }
+  it('25 günlük cihaz için kutu çizilir: başlık "Garantisi dolacak", ad ve "tarih · 25 gün"', () => {
+    const kutu = dolacakKutu([cihaz('1', 'Vortice Lineo 100 Quiet', 25)])
+    expect(kutu).not.toBeNull()
+    expect(kutu?.querySelector('b')?.textContent).toBe('Garantisi dolacak')
+    expect(kutu?.textContent).toContain('Vortice Lineo 100 Quiet')
+    expect(kutu?.querySelector('[data-isv-alt-ayrinti]')?.textContent).toBe('23.01.2027 · 25 gün')
+  })
+  it('91 günlük, 61 günlük ve süresi dolmuş (-1) cihaz için kutu çizilmez; 60 günlük çizilir; veri yoksa çizilmez', () => {
+    expect(dolacakKutu([cihaz('2', 'A', 91)])).toBeNull()
+    cleanup()
+    expect(dolacakKutu([cihaz('3', 'B', 61)])).toBeNull()
+    cleanup()
+    expect(dolacakKutu([cihaz('4', 'C', -1)])).toBeNull()
+    cleanup()
+    expect(dolacakKutu([cihaz('5', 'D', 60)])).not.toBeNull()
+    cleanup()
+    expect(dolacakKutu([])).toBeNull()
+  })
+  it('yalnız dolacak olanlar, en yakın bitiş önce; ekranda (IadeServis) hem Hepsi hem Garantili sekmesinde görünür', () => {
+    expect(garantisiDolacaklar([cihaz('6', 'Uzak', 50), cihaz('7', 'Yakın', 5), cihaz('8', 'Çok uzak', 200)], BUGUN).map((x) => x.satir.ad)).toEqual(['Yakın', 'Uzak'])
+    const { container } = render(<IadeServis metin={metin} karsilama="Merhaba" dil="tr" adresler={[]} iadeler={[]} siparisler={[]} garantiler={[cihaz('9', 'Lineo', 25)]} bugun={BUGUN} />)
+    expect(container.querySelector('[data-isv-alt-kutu]')).not.toBeNull()
+    fireEvent.click(container.querySelectorAll('[data-isv-sekme]')[3] as HTMLElement)
+    expect(container.querySelector('[data-isv-alt-kutu]')).not.toBeNull()
   })
 })
 

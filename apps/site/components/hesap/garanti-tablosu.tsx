@@ -49,6 +49,14 @@ export function garantiKalanGun(bitis: string, bugun: string): number | null {
   return Math.round((b - t) / 86_400_000)
 }
 
+/** "Garantisi dolacak" kutusunun cihazları (prototip HesapIadeServis.dc: garantisi sürüyor ve en çok GARANTI_UYARI_GUN gün kaldı), bitişe göre. */
+export function garantisiDolacaklar(satirlar: readonly GarantiSatiri[], bugun: string): { satir: GarantiSatiri; kalan: number }[] {
+  return satirlar
+    .map((satir) => ({ satir, kalan: garantiKalanGun(satir.bitis, bugun) }))
+    .filter((x): x is { satir: GarantiSatiri; kalan: number } => x.kalan !== null && x.kalan >= 0 && x.kalan <= GARANTI_UYARI_GUN)
+    .sort((a, b) => a.kalan - b.kalan)
+}
+
 /** Bugünün Türkiye takvim günü (YYYY-MM-DD). */
 export function bugunTarihi(an: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(an)
@@ -117,6 +125,25 @@ export function GarantiTablosu({
           })}
         </tbody>
       </table>
+    </div>
+  )
+}
+
+/** "Garantisi dolacak" kutusu (prototip `AltKutular`): cihaz adı ve "tarih · N gün"; dolacak cihaz yoksa HİÇ çizilmez. */
+export function GarantiDolacakKutusu({ m, dil, satirlar, bugun }: { m: (anahtar: HesapAnahtari) => string; dil: Dil; satirlar: readonly GarantiSatiri[]; bugun: string }) {
+  const dolacak = garantisiDolacaklar(satirlar, bugun)
+  if (dolacak.length === 0) return null
+  return (
+    <div data-isv-alt-kutular="">
+      <section data-isv-alt-kutu="">
+        <b>{m('isv.gd-b')}</b>
+        {dolacak.map(({ satir, kalan }) => (
+          <div key={satir.id} data-isv-alt-satir="">
+            <span>{satir.ad}</span>
+            <span data-isv-alt-ayrinti="">{m('isv.gd-alt').replace('{t}', siparisTarihi(`${satir.bitis}T00:00:00Z`, dil)).replace('{n}', String(kalan))}</span>
+          </div>
+        ))}
+      </section>
     </div>
   )
 }

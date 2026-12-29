@@ -9,7 +9,7 @@ import type { Dil } from '@/lib/dil'
 import type { HesapIade } from '@/lib/hesap/iade'
 import type { IadeEylemGirdisi, IadeEylemSonucu } from '@/lib/hesap/iade-islemleri'
 import { IADE_GRUPLARI } from '@/lib/hesap/iade-ortak'
-import { GarantiTablosu, bugunTarihi, garantiKalanGun, type GarantiBosDurumu, type GarantiSatiri } from './garanti-tablosu'
+import { GarantiDolacakKutusu, GarantiTablosu, bugunTarihi, garantiKalanGun, type GarantiBosDurumu, type GarantiSatiri } from './garanti-tablosu'
 import { BOS_IADE, BOS_SERVIS, fotoKapaliMetni, IadeFormu, type IadeAlanlari, iadeDogrula, PARK_ONEKI, ServisFormu, type ServisAdresi, type ServisAlanlari } from './iade-servis-form'
 import { IadeDetay } from './iade-servis-detay'
 import { IadeListesi } from './iade-servis-liste'
@@ -223,6 +223,7 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
             </button>
           ))}
         </div>
+        <GarantiDolacakKutusu m={m} dil={dil} satirlar={garantiler} bugun={bugun ?? bugunTarihi()} />
         {okunamadi ? (
           // Okuma başarısız: "kayıt yok" DEĞİL, "şu an okunamadı"; yeniden deneme bağlantısıyla.
           <div data-isv-okunamadi="">

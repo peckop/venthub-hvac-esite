@@ -333,6 +333,33 @@
   border-radius: var(--bosluk-6);
 }
 
+/* "Garantisi dolacak" kutusu (prototip `AltKutular`, kutu dolgu 12, ara 12; satır dolgu 6 üst/alt, üstte ince çizgi). Veri yoksa hiç çizilmez. */
+[data-isv-alt-kutular] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--bosluk-12);
+}
+
+[data-isv-alt-kutu] {
+  min-width: 0;
+  padding: var(--bosluk-12);
+  background-color: hsl(var(--surface-card));
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: var(--bosluk-6);
+}
+
+[data-isv-alt-satir] {
+  display: flex;
+  flex-direction: column;
+  padding: var(--bosluk-6) 0;
+  border-top: var(--cizgi-ince) solid hsl(var(--border-row));
+}
+
+[data-isv-alt-ayrinti] {
+  font-size: var(--size-body-small);
+  color: hsl(var(--text-body));
+}
+
 [data-isv-kutu-ust] {
   display: flex;
   align-items: center;
@@ -397,7 +424,8 @@
 
 /* Satır yüksekliği (Tasarım istisnası): prototip hücre dolgusu dikey 3 → jeton ölçeğinde 2 ya da 4; 2/2 ile satır 27,9 (prototip 30,4) ve liste uzadıkça satır başına 2,5 px birikir.
    Alt dolgu 4'e çıkınca satır 29,9 olur (prototip 30,4, fark 0,5). Dikey merkez 1 px yukarı kayar; jetonla 3/3 verilemez. */
-[data-isv-satir] > td {
+[data-isv-satir] > td,
+[data-isv-kaydir] tbody td {
   padding-bottom: var(--bosluk-4);
 }
 
