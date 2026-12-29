@@ -379,13 +379,14 @@ function KartKabuguGovdesi(p: GovdeProps) {
     }
     setYerel({})
     setSunucu({})
-    // Değişen alan yoksa sunucuya gidilmez (gereksiz çağrı yok).
-    if (kart !== null && Object.keys(hesap.alanlar).length === 0) return
+    // Değişen alan yoksa sunucuya gidilmez (gereksiz çağrı yok). Açılacak yeni seri varsa (URN-430) değişiklik vardır.
+    if (kart !== null && hesap.seri === undefined && Object.keys(hesap.alanlar).length === 0) return
     setKaydediliyor(true)
     let sonDeger = deger
     let alanlar = hesap.alanlar
     // URN-409: "+ Yeni seri" önce seriyi açar; model eklemesi başarısız olursa seri form durumunda "seçili mevcut seri" kalır (yeniden denemede ikinci seri açılmaz).
-    if (kart === null && hesap.seri !== undefined) {
+    // URN-430: kayıtlı (elle eklenen) üründe aynı yol; dönen kimlik güncellemede `aile_id` olur.
+    if (hesap.seri !== undefined) {
       let seriSonuc: SeriYazmaSonucu
       try {
         seriSonuc = form.seriEkle === undefined ? { ok: false, hata: { kod: 'kayit-yapilamadi' } } : await form.seriEkle(hesap.seri)
@@ -506,7 +507,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
   // Masaüstü eylem satırı (şablon `PanelUrun.dc.html` ölçümü: 32 yüksek, 13/500, ince kenar, şeffaf zemin; Kaydet pasifken ✓ simgeli, değişiklik varken dolu).
   // Şablon: yeni üründe de Kaydet değişiklik yokken PASİFTİR (✓ simgeli, gri); ilk girdiyle dolu olur. Seri listesi okunamadıysa ya da boşsa yeni ürün hiç kaydedilemez.
   // Seri açma yolu yoksa (ölçüm yolu: tür ve marka listesi verilmez) "+ Yeni seri" seçiliyken Kaydet pasif kalır.
-  const kaydetKilitli = kilit || !kirli || (yeni && deger.yeniSeri && form.yeniSeri === undefined) || (yeni && !seriVar && !deger.yeniSeri)
+  const kaydetKilitli = kilit || !kirli || (deger.yeniSeri && form.yeniSeri === undefined) || (yeni && !seriVar && !deger.yeniSeri)
   const kaydetGenis = (
     <button type="button" onClick={() => void kaydet()} disabled={kaydetKilitli} style={kaydetKilitli ? { ...EYLEM_STIL, ...PASIF_STIL } : { ...EYLEM_STIL, background: 'hsl(var(--eylem-ana, var(--action-terracotta-deep)))', border: 'var(--cizgi-ince) solid hsl(var(--eylem-ana, var(--action-terracotta-deep)))', color: 'hsl(var(--text-on-dark))' }}>
       {kaydetKilitli ? <EylemSimgesi tur="tik" /> : null}

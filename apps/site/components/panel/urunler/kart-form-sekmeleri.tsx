@@ -152,6 +152,8 @@ export function GenelFormu(p: GenelFormuProps) {
   const maddeler = kart !== null && kart.maddeler.bicim === 'dizi' ? kart.maddeler.maddeler : []
   const maddeYazilabilir = yaz('ekstra') && (yeni || kart.maddeler.bicim !== 'taninmayan')
   const seriVar = p.seriDurumu === 'tamam' && p.seriler.length > 0
+  // URN-430: Seri yalnız yeni üründe ve elle eklenen (kaynak = panel) kayıtlı üründe seçilir; katalog (UnoPIM) ürününde seri salt okunur kalır. Seri listesi okunamadıysa kayıtlı ürün salt gösterime düşer.
+  const seriSecilebilir = yeni || (kaynak === 'panel' && seriVar)
   const sar = (alan: string, cocuk: ReactNode) => (
     <div data-alan={alan} data-yazilabilir="true" style={{ minWidth: 0 }}>
       {cocuk}
@@ -208,7 +210,7 @@ export function GenelFormu(p: GenelFormuProps) {
             {/* Şablon sırası (PanelUrun.dc.html:19-25): Seri (tam satır) · Model adı + Model kodu (iki sütun, G-3..G-8 / GY-3..GY-8). Veri yolu olan EN ad ve Durum şablonda yoktur:
                 şablon ızgarasının ALTINDA ek satır olur, şablondaki hiçbir alanın yerini kaydırmaz. Kayıtlı üründe Seri ve Model kodu girdi görünümündedir ama KAPALIDIR (seri ve kod
                 güncellemede değişmez, VB-2): "Henüz açık değil" yazmaz, çünkü alan açılacak bir özellik değil. */}
-            {yeni
+            {seriSecilebilir
               ? sar(
                   'aile_id',
                   <SelectField
@@ -218,9 +220,11 @@ export function GenelFormu(p: GenelFormuProps) {
                     aranir
                     // Şablon (urun-mantik.js:105): "+ Yeni seri" seçicinin İLK seçeneğidir (`deger: '+'`). '+' kayıt değeri değildir: seçilince blok açılır, seri kimliği boşalır (kayıt yolu yok).
                     // DS özel listbox (TSR-307): boş sorguda ilk "+ Yeni seri", son "Daha fazla ara…"; yazınca ilk gizlenir. İki ek satır seri kimliği DEĞİLDİR (onSec'te elenir).
-                    ilkSecenek={{ deger: YENI_SERI, etiket: M('pu.ek-yeni-seri') }}
+                    // "+ Yeni seri" seçiliyken kutu "+ Yeni seri" yazar (şablon, URN-430): DS seçili adı yalnız `secenekler`den bulur, `ilkSecenek`ten değil; bu yüzden seçiliyken satır
+                    // gerçek seçenek olarak başa konur (aynı sıra, aynı ad) ve `ilkSecenek` verilmez (liste iki kez göstermez). Seçili değilken `ilkSecenek` olarak kalır.
+                    ilkSecenek={yeniSeriAcik ? undefined : { deger: YENI_SERI, etiket: M('pu.ek-yeni-seri') }}
                     sonSecenek={{ deger: DAHA_FAZLA_ARA, etiket: M('sf.daha-fazla') }}
-                    secenekler={p.seriler.map((s) => ({ deger: s.deger, ad: s.ad }))}
+                    secenekler={[...(yeniSeriAcik ? [{ deger: YENI_SERI, ad: M('pu.ek-yeni-seri') }] : []), ...p.seriler.map((s) => ({ deger: s.deger, ad: s.ad }))]}
                     secili={yeniSeriAcik ? YENI_SERI : deger.aileId === '' ? null : deger.aileId}
                     onSec={(v) => {
                       // Daha geniş arama yolu yok (şablonda da yalnız bağlantıdır): seri kimliğine yazılmaz.
@@ -236,19 +240,19 @@ export function GenelFormu(p: GenelFormuProps) {
                     hata={hataMetni(hatalar.aile_id, metin)}
                   />,
                 )
-              : saltAlan('aile_id', M('pu.ek-seri'), kart.seriAd ?? '')}
+              : saltAlan('aile_id', M('pu.ek-seri'), kart?.seriAd ?? '')}
             {/* Şablonda blok Seri alanının hemen altında açılır (X1-6). */}
-            {yeni && p.seriVarBilgisi === true ? (
+            {seriSecilebilir && p.seriVarBilgisi === true ? (
               <p role="status" data-not="seri-var" style={{ margin: 0 }}>
-                {M('pk.seri-var')}
+                {M(yeni ? 'pk.seri-var' : 'pk.seri-var-kayitli')}
               </p>
             ) : null}
-            {yeni && p.markaIslemi !== undefined && p.markaIslemi !== null ? (
+            {seriSecilebilir && p.markaIslemi !== undefined && p.markaIslemi !== null ? (
               <p role="status" data-not={p.markaIslemi === 'var' ? 'marka-var' : 'marka-ekle'} style={{ margin: 0 }}>
                 {M(p.markaIslemi === 'var' ? 'pk.marka-var' : 'pk.marka-ekle')}
               </p>
             ) : null}
-            {yeni && yeniSeriAcik ? (
+            {seriSecilebilir && yeniSeriAcik ? (
               <YeniSeriBlogu
                 metin={metin}
                 yeniMarka={yeniMarka}
