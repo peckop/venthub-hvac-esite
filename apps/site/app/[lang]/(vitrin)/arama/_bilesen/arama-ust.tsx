@@ -21,8 +21,12 @@ export interface AramaSeritProps {
   metin: Record<string, string>
 }
 
-/** Şeridin altındaki sayfa sütununa verilen üst kenar: `--space-block` (sütun aralığı) + bu = `--kapak-ust`. */
-export const ARAMA_SUTUNU_UST_KENAR = 'calc(var(--kapak-ust) - var(--space-block))'
+/**
+ * Şeridin altındaki sayfa sütununa verilen üst kenar: `--space-block` (sütun aralığı) + bu = `--kapak-ust`. YALNIZ `md` ve üstünde: telefonda
+ * `SectionRail` konum ve geri yokken hiçbir şey çizmez (`null`), sütunun üstünde aralık da yoktur; eski `calc(--kapak-ust - --space-block)` orada
+ * -8 verip başlığı 2 px'e çekiyordu (prototip 10; URN-429, 375 ölçümü). Masaüstü değeri 20 - 30 = -10 = `-mt-bosluk-10` (1366 değişmez).
+ */
+export const ARAMA_SUTUNU_UST_KENAR_SINIFI = 'md:-mt-bosluk-10'
 
 export function AramaSerit({ konum, metin }: AramaSeritProps) {
   const mobil = React.useContext(OlcuBaglam)
