@@ -8,7 +8,11 @@ import { CEREZ_DEGISTI_OLAYI, hamOku, kayitCoz, secimYaz, type CerezSecimi } fro
 import { CEREZ_AC_OLAYI } from './cerez-olayi'
 import { useMobil } from './mobil-mi'
 
-/** Sunucu anlık görüntüsü: sunucuda bant çizilmez, ilk istemci çıktısı sunucuyla aynıdır. */
+/**
+ * Sunucu anlık görüntüsü: depo bilinmez, kayıt yok sayılır; bant sunucu HTML'inde GELİR (ALT-375: ilk ekranında görsel olmayan sayfada
+ * en büyük öğe olduğu için hidrasyona kadar beklemesi LCP'yi 7,1 sn'ye çıkarıyordu). İlk istemci çıktısı sunucuyla aynıdır; kayıtlı
+ * ziyaretçide bant ilk boyamadan önce `cerez-bandi-kok.tsx` betiğiyle gizlenir, hidrasyondan sonra bileşen onu kaldırır.
+ */
 const SUNUCU = ' sunucu'
 const BOS_SECIM: CerezSecimi = { analitik: false, pazarlama: false }
 
@@ -77,7 +81,7 @@ export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
   }, [istek])
 
   const kayit = ham === SUNUCU ? null : kayitCoz(ham)
-  const goster = ham !== SUNUCU && (yeniden || (!kapatildi && kayit === null))
+  const goster = yeniden || (!kapatildi && kayit === null)
 
   function sec(secim: CerezSecimi) {
     secimYaz(secim)
@@ -94,6 +98,7 @@ export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
           tabIndex={-1}
           aria-label={m('cz2.baslik')}
           data-kabuk-cerez=""
+          data-cerez-acik={yeniden ? '' : undefined}
           style={KART_ENI}
           className="fixed bottom-bosluk-96 left-bosluk-8 right-bosluk-8 z-50 flex flex-col gap-bosluk-12 border border-border-hairline bg-surface-card p-bosluk-16 shadow-overlay md:bottom-bosluk-24 md:left-bosluk-24 md:right-auto md:w-full"
         >

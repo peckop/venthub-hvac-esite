@@ -8,7 +8,7 @@ import { axe } from 'vitest-axe'
 import VitrinDuzeni from '@/app/[lang]/(vitrin)/layout'
 import { sozluk } from '@/i18n'
 import { BANT_ANAHTARLARI } from './bant-menu'
-import { CEREZ_ANAHTARLARI, CEREZ_DEPO_ANAHTARI, CEREZ_SURUMU, kayitCoz } from './cerez-kayit'
+import { CEREZ_ANAHTARLARI, CEREZ_DEPO_ANAHTARI, CEREZ_ON_GIZLE_BETIGI, CEREZ_ON_GIZLE_STILI, CEREZ_SURUMU, kayitCoz } from './cerez-kayit'
 import { bantAdresleriDilden, bantAyariDilden, cerezMetniDilden } from './dilden-metin'
 import { CerezBandi } from './index'
 import { cerezBandiniAc } from './cerez-olayi'
@@ -476,8 +476,81 @@ describe('çerez bandı', () => {
     expect(kart.className).not.toContain('rounded-kart')
   })
 
-  it('sunucu çıktısında bant yoktur', () => {
-    expect(renderToString(bandi())).toBe('')
+  it('sunucu çıktısında bant VARDIR (ALT-375: statik HTML\'de gelir, LCP hidrasyonu beklemez); betik ve stil bandın önündedir', () => {
+    const html = renderToString(bandi())
+    expect(html).toContain('data-kabuk-cerez')
+    expect(html).toContain(T('tr', 'cz2.baslik'))
+    expect(html).toContain(T('tr', 'cz2.reddet'))
+    expect(html).toContain(T('tr', 't.tumunu-kabul-et'))
+    const sira = [html.indexOf('<style>'), html.indexOf('<script>'), html.indexOf('<section')]
+    expect(sira.every((i) => i >= 0)).toBe(true)
+    expect(sira).toEqual([...sira].sort((a, b) => a - b))
+  })
+
+  describe('ilk boyamadan önce gizleme betiği (ALT-375)', () => {
+    /** Betiği gerçek `currentScript` olmadan çalıştırır: depo ve ana öğe elle verilir. */
+    function betigiKos(depo: string | null | 'hata'): boolean {
+      const ana = document.createElement('div')
+      const depoNesnesi = {
+        getItem: () => {
+          if (depo === 'hata') throw new Error('depo kapalı')
+          return depo
+        },
+      }
+      new Function('localStorage', 'document', CEREZ_ON_GIZLE_BETIGI)(depoNesnesi, { currentScript: { parentElement: ana } })
+      return ana.hasAttribute('data-cerez-kayitli')
+    }
+
+    it('kayıt yokken, bozukken, sürüm farklıyken ya da depo kapalıyken bant gizlenmez', () => {
+      expect(betigiKos(null)).toBe(false)
+      expect(betigiKos('{bozuk')).toBe(false)
+      expect(betigiKos(JSON.stringify({ surum: CEREZ_SURUMU + 1, analitik: true, pazarlama: true }))).toBe(false)
+      expect(betigiKos(JSON.stringify({ surum: CEREZ_SURUMU, analitik: 'evet', pazarlama: true }))).toBe(false)
+      expect(betigiKos('hata')).toBe(false)
+    })
+
+    it('geçerli kayıtta (reddet ya da kabul) gizler; kural bileşenin kayitCoz\'uyla aynı sonucu verir', () => {
+      for (const kayitMetni of [JSON.stringify({ surum: CEREZ_SURUMU, analitik: false, pazarlama: false }), JSON.stringify({ surum: CEREZ_SURUMU, analitik: true, pazarlama: true })]) {
+        expect(betigiKos(kayitMetni)).toBe(true)
+        expect(kayitCoz(kayitMetni)).not.toBeNull()
+      }
+    })
+
+    it('stil yalnız kayıtlı ziyaretçide ve kullanıcı açmadıysa bandı gizler', () => {
+      expect(CEREZ_ON_GIZLE_STILI).toBe('[data-cerez-kayitli] [data-kabuk-cerez]:not([data-cerez-acik]){display:none}')
+    })
+
+    it('kayıtlı ziyaretçide hidrasyon uyarısı yok, bant kalkar; "Çerez tercihleri" ile yeniden açılır ve görünür kalır', async () => {
+      const agac = bandi()
+      const kap = document.createElement('div')
+      kap.innerHTML = renderToString(agac)
+      document.body.appendChild(kap)
+      window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, JSON.stringify({ surum: CEREZ_SURUMU, analitik: false, pazarlama: false }))
+      const hatalar: unknown[] = []
+      vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => void hatalar.push(a[0]))
+      const kok = await act(async () => hydrateRoot(kap, agac, { onRecoverableError: (e) => void hatalar.push(e) }))
+      expect(hatalar).toEqual([])
+      expect(kap.querySelector('[data-kabuk-cerez]')).toBeNull()
+      await act(async () => cerezBandiniAc())
+      expect(kap.querySelector('[data-kabuk-cerez][data-cerez-acik]')).not.toBeNull()
+      await act(async () => kok.unmount())
+      kap.remove()
+    })
+
+    it('kayıt yokken sunucu HTML\'i ile ilk istemci çıktısı aynıdır (uyarı yok) ve bant yerinde kalır', async () => {
+      const agac = bandi()
+      const kap = document.createElement('div')
+      kap.innerHTML = renderToString(agac)
+      document.body.appendChild(kap)
+      const hatalar: unknown[] = []
+      vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => void hatalar.push(a[0]))
+      const kok = await act(async () => hydrateRoot(kap, agac, { onRecoverableError: (e) => void hatalar.push(e) }))
+      expect(hatalar).toEqual([])
+      expect(kap.querySelector('[data-kabuk-cerez]')).not.toBeNull()
+      expect(document.activeElement).toBe(document.body)
+      await act(async () => kok.unmount())
+      kap.remove()
+    })
   })
 
   it.each(DILLER)('%s: kayıt yokken görünür, axe 0, "Reddet" ve "Kabul et" aynı türde; odak çalınmaz', async (dil) => {
@@ -506,8 +579,9 @@ describe('çerez bandı', () => {
   it('"Tümünü kabul et" ikisini de açık kaydeder; hiçbir istek ya da betik eklenmez', () => {
     const istek = vi.fn()
     vi.stubGlobal('fetch', istek)
-    const betik = document.scripts.length
     render(bandi())
+    // ALT-375: sayfada artık bandın kendi gizleme betiği (satır içi, yalnız okur) vardır; SEÇİM bir betik EKLEMEZ.
+    const betik = document.scripts.length
     bas('Tümünü kabul et')
     expect(kayit()).toEqual({ analitik: true, pazarlama: true })
     expect(istek).not.toHaveBeenCalled()
