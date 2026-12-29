@@ -111,7 +111,8 @@ describe('Garantili ürünlerim dolu hâl: YALNIZ ölçüm kipinde örnek cihaz 
     const s = olcumGarantiSatirlari('dolu', SIMDI)
     expect(s.map((g) => g.bitis)).toEqual(['2027-01-23', '2028-02-02', '2026-11-29'])
     expect(s.map((g) => g.seri)).toEqual(['ORNEK-SN-0001', null, 'ORNEK-SN-0003'])
-    expect(s.map((g) => g.sku)).toEqual(['VRT-17160', 'VRT-16200', 'VRT-12615'])
+    expect(s.map((g) => g.sku)).toEqual(['VRT-17160', 'VRT-11313', 'VRT-11521'])
+    expect(s.map((g) => g.ad)).toEqual(['Vortice Lineo 100 Quiet', 'Vortice Punto Evo Flexo MEX 100/4" LL 1S', 'Vortice Vort Quadro Evo QE 60 LL'])
   })
 
   it('ekranda: altı sütun, bitişe göre artan (Doldu, 25 gün, 400 gün), kalan renk durumu, seri "–", Garantide Ürün 2 (dolmuş sayılmaz), "3 cihaz"', () => {

@@ -36,16 +36,16 @@ const GUN_MS = 86_400_000
 const ornekTarih = (simdi: Date, gun: number): string => new Date(simdi.getTime() + gun * GUN_MS).toISOString().slice(0, 10)
 
 /**
- * Dolu hesabın cihaz parkı (ürün adı ve SKU: katalogdaki Vortice ürünleri, `VRT-17160` Lineo 100 Quiet Kanal Tipi Fan, `VRT-16200` CA 100 ES, `VRT-12615` VARIO 150/6" AR).
+ * Dolu hesabın cihaz parkı (ürün adı ve SKU: canlı katalogdaki Vortice ürünleri, ad birebir; `VRT-17160`, `VRT-11313`, `VRT-11521`).
  * Bitiş tarihleri bugüne göre kurulur ki üç hâl hep görünsün: 25 gün kalan (60 günden az: kırmızı), 400 gün kalan (uzun), 30 gün önce dolmuş ("Doldu"). Seri no biri dolu, biri "–".
  * Kişi, firma, gerçek seri no yoktur; seri değeri uydurmadır.
  */
 export function olcumGarantiSatirlari(hesap: OlcumHesabi, simdi: Date = new Date()): readonly OlcumGaranti[] {
   if (hesap !== 'dolu') return []
   return [
-    { id: 'gar-1', ad: 'Lineo 100 Quiet Kanal Tipi Fan', sku: 'VRT-17160', seri: 'ORNEK-SN-0001', sevk: `${ornekTarih(simdi, -340)}T09:00:00Z`, bitis: ornekTarih(simdi, 25) },
-    { id: 'gar-2', ad: 'CA 100 ES', sku: 'VRT-16200', seri: null, sevk: `${ornekTarih(simdi, -60)}T09:00:00Z`, bitis: ornekTarih(simdi, 400) },
-    { id: 'gar-3', ad: 'VARIO 150/6" AR', sku: 'VRT-12615', seri: 'ORNEK-SN-0003', sevk: `${ornekTarih(simdi, -760)}T09:00:00Z`, bitis: ornekTarih(simdi, -30) },
+    { id: 'gar-1', ad: 'Vortice Lineo 100 Quiet', sku: 'VRT-17160', seri: 'ORNEK-SN-0001', sevk: `${ornekTarih(simdi, -340)}T09:00:00Z`, bitis: ornekTarih(simdi, 25) },
+    { id: 'gar-2', ad: 'Vortice Punto Evo Flexo MEX 100/4" LL 1S', sku: 'VRT-11313', seri: null, sevk: `${ornekTarih(simdi, -60)}T09:00:00Z`, bitis: ornekTarih(simdi, 400) },
+    { id: 'gar-3', ad: 'Vortice Vort Quadro Evo QE 60 LL', sku: 'VRT-11521', seri: 'ORNEK-SN-0003', sevk: `${ornekTarih(simdi, -760)}T09:00:00Z`, bitis: ornekTarih(simdi, -30) },
   ]
 }
 
