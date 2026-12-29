@@ -45,7 +45,7 @@ describe('INV-TEKLIF-SORUMLU-1 · migration', () => {
     expect(tablo).toMatch(/atayan uuid null references auth\.users \(id\) on delete set null/)
   })
 
-  it('RLS açık; authenticated yalnız SELECT; anon ve PUBLIC hiçbir şey; tek politika SELECT/authenticated ve kiracı + yönetici kapılı (müşteri kolu yok)', () => {
+  it('RLS açık; authenticated yalnız SELECT; anon ve PUBLIC hiçbir şey; tek politika SELECT/authenticated ve kiracı (jwt + canlı profil) + ERP satis gor kapılı (müşteri kolu yok)', () => {
     expect(KOD).toContain('alter table public.venthub_quote_assignments enable row level security;')
     expect(KOD).toContain('revoke all on table public.venthub_quote_assignments from public, anon, authenticated;')
     expect(KOD).toContain('grant select on table public.venthub_quote_assignments to authenticated;')
@@ -59,7 +59,8 @@ describe('INV-TEKLIF-SORUMLU-1 · migration', () => {
     const politikalar = KOD.match(/create policy [^;]*;/g) ?? []
     expect(politikalar).toHaveLength(1)
     expect(politikalar[0]).toContain('for select to authenticated')
-    expect(politikalar[0]).toContain('tenant_id = (select public.jwt_tenant_id()) and (select public.is_admin_user())')
+    expect(politikalar[0]).toContain('tenant_id = (select public.jwt_tenant_id()) and tenant_id = (select public.erp_kiracim()) and (select public.erp_yetki_k(\'satis\', \'gor\'))')
+    expect(politikalar[0]).not.toMatch(/is_admin_user|panel_yonetici_kiracisi/)
     expect(politikalar[0]).not.toMatch(/auth\.uid\(\)|user_id/)
   })
 
@@ -70,10 +71,11 @@ describe('INV-TEKLIF-SORUMLU-1 · migration', () => {
     expect(KOD).not.toMatch(/grant execute on function public\.quote_sorumlu_ata\(uuid, uuid\) to anon/)
   })
 
-  it('işlev kapısı: kiracı canlı profilden (panel_yonetici_kiracisi) ve is_admin_user; kiracı parametresi yok; gövdede yalnız nitelikli adlar', () => {
-    expect(GOVDE).toContain('v_kiraci uuid := public.panel_yonetici_kiracisi()')
-    expect(GOVDE).toMatch(/if v_kiraci is null or not coalesce\(public\.is_admin_user\(\), false\) then raise exception 'yetkisiz' using errcode = '42501'/)
-    expect(KOD).not.toMatch(/p_tenant|p_kiraci/)
+  it('işlev kapısı: kiracı canlı profilden (erp_kiracim) ve erp_yetki_k(satis, degistir); yönetici şartı yok; kiracı parametresi yok; gövdede yalnız nitelikli adlar', () => {
+    expect(GOVDE).toContain('v_kiraci uuid := public.erp_kiracim()')
+    expect(GOVDE).toMatch(/if v_aktor is null or v_kiraci is null or not coalesce\(public\.erp_yetki_k\('satis', 'degistir'\), false\) then raise exception 'yetkisiz' using errcode = '42501'/)
+    expect(GOVDE).not.toMatch(/is_admin_user|panel_yonetici_kiracisi/)
+    expect(KOD).not.toMatch(/(?<![a-z])p_(?:tenant|kiraci)/)
     // Çıplak tablo adı yok: from/into/update/delete sonrası her ad `public.` ile başlar (search_path boş).
     for (const m of GOVDE.matchAll(/\b(?:from|join|update|into) ([a-z_][a-z0-9_.]*)/g)) {
       const ad = m[1] ?? ''

@@ -7,11 +7,11 @@
 --   quote_id PRIMARY KEY; tenant_id NOT NULL ve DEFAULT'SUZ (kiracı işlevden açıkça yazılır); (tenant_id, quote_id) → venthub_quotes(tenant_id, id)
 --   bileşik yabancı anahtar (venthub_quotes_tenant_id_id_uq, 20261223200000): başka kiracının teklifine satır yazılamaz; teklif silinince satır da (CASCADE).
 --   user_id → auth.users ON DELETE SET NULL (hesap silinince satır kalır, sorumlu boşalır); atayan → auth.users ON DELETE SET NULL; atandi_at.
--- RLS: açık. YALNIZ SELECT politikası, authenticated, kiracı + is_admin_user() (müşteri kolu YOK). authenticated'a yalnız SELECT grant'i; anon hiçbir şey;
+-- RLS: açık. YALNIZ SELECT politikası, authenticated, kiracı (jwt + canlı profil erp_kiracim) + erp_yetki_k('satis','gor') (müşteri kolu YOK). authenticated'a yalnız SELECT grant'i; anon hiçbir şey;
 --   INSERT/UPDATE/DELETE grant'i YOK: yazma yalnız quote_sorumlu_ata (DEFINER). service_role'den INSERT/UPDATE/DELETE/TRUNCATE alınır ("yazma yalnız RPC" gerçekten böyle olsun; ölçüm: depoda bu tabloyu service_role ile yazan kod yoktur, tablo bu migration'la doğuyor;
 --   service_role için gerekirse ayrı migration, denetimli). SELECT service_role'de kalır. RPC service_role'e de KAPALIDIR (revoke from public, anon, service_role): işlev aktör kapısını auth.uid() ile geçer, service_role'de aktör yoktur.
 -- İŞLEV public.quote_sorumlu_ata(p_quote uuid, p_user uuid) → jsonb: SECURITY DEFINER, search_path boş, yalnız authenticated; kapı İÇİNDE:
---   kiracı panel_yonetici_kiracisi() ile CANLI profilden (admin/super_admin), ayrıca is_admin_user(); kiracı parametresi YOK; oturumsuz/müşteri/personel(sales...) 42501.
+--   ERP yetki sistemi (ALT-276): erp_yetki_k('satis','degistir'); kiracı erp_kiracim() ile CANLI profilden; kiracı parametresi YOK; oturumsuz/müşteri/yetkisiz rol/paketsiz kiracı 42501.
 --   Teklif: kiracıda yoksa P0002 (kilit: FOR NO KEY UPDATE; FOR UPDATE'ten zayıf, FK'nin KEY SHARE'iyle çakışmaz, teklifi değiştirmez).
 --   p_user NULL = atamayı kaldırır (satırı siler). p_user dolu ise: aynı kiracıda user_profiles satırı VE personel rolü (super_admin, admin, moderator, warehouse, sales, viewer;
 --   müşteri rolü 'user' hariç; apps/site/lib/panel/kullanicilar/gorunum.ts PERSONEL_ROLLERI ile aynı küme) yoksa P0422 (kayıt var/yok ayrımı sızdırılmaz).
@@ -45,10 +45,10 @@ create table if not exists public.venthub_quote_assignments (
 );
 
 comment on table public.venthub_quote_assignments is
-  'Teklif sorumlusu: teklif başına en çok bir satır. Teklif satırına (updated_at) dokunmamak için ayrı tablo. İstemci yalnız SELECT (yönetici, kiracı kapılı); yazma yalnız quote_sorumlu_ata (DEFINER). STS-154.';
-comment on column public.venthub_quote_assignments.tenant_id is 'Kiracı: DEFAULT YOK; işlev canlı yönetici profilinden yazar. Bileşik FK teklifin kiracısıyla eşleşmeyi zorlar.';
+  'Teklif sorumlusu: teklif başına en çok bir satır. Teklif satırına (updated_at) dokunmamak için ayrı tablo. İstemci yalnız SELECT (ERP satis gor, kiracı kapılı); yazma yalnız quote_sorumlu_ata (DEFINER). STS-154.';
+comment on column public.venthub_quote_assignments.tenant_id is 'Kiracı: DEFAULT YOK; işlev canlı profilden (erp_kiracim) yazar. Bileşik FK teklifin kiracısıyla eşleşmeyi zorlar.';
 comment on column public.venthub_quote_assignments.user_id is 'Sorumlu personel (auth.users); hesap silinirse NULL (sorumlu boşalır).';
-comment on column public.venthub_quote_assignments.atayan is 'Atamayı yapan yönetici (auth.uid()); hesap silinirse NULL.';
+comment on column public.venthub_quote_assignments.atayan is 'Atamayı yapan personel (auth.uid()); hesap silinirse NULL.';
 
 create index if not exists venthub_quote_assignments_user_idx on public.venthub_quote_assignments (user_id);
 -- atayan FK'si: hesap silinirken ON DELETE SET NULL tabloyu taramasın (user_id ile aynı gerekçe).
@@ -66,7 +66,11 @@ revoke insert, update, delete, truncate on table public.venthub_quote_assignment
 drop policy if exists venthub_quote_assignments_select_yonetici on public.venthub_quote_assignments;
 create policy venthub_quote_assignments_select_yonetici on public.venthub_quote_assignments
   for select to authenticated
-  using (tenant_id = (select public.jwt_tenant_id()) and (select public.is_admin_user()));
+  using (
+    tenant_id = (select public.jwt_tenant_id())
+    and tenant_id = (select public.erp_kiracim())
+    and (select public.erp_yetki_k('satis', 'gor'))
+  );
 
 -- ─── 3) quote_sorumlu_ata ────────────────────────────────────────────────────
 create or replace function public.quote_sorumlu_ata(p_quote uuid, p_user uuid)
@@ -77,12 +81,14 @@ security definer
 set search_path = ''
 as $f$
 declare
-  v_kiraci uuid := public.panel_yonetici_kiracisi();
+  v_kiraci uuid := public.erp_kiracim();
   v_aktor  uuid := (select auth.uid());
   v_teklif uuid;
   v_eski   uuid;
 begin
-  if v_kiraci is null or not coalesce(public.is_admin_user(), false) then
+  -- Kapı ERP yetki sistemindedir: satis modülünde 'degistir' (sales ve admin geçer; warehouse, viewer, moderator, müşteri ve paketsiz kiracı geçmez).
+  -- Kiracı JWT'den değil canlı profilden (erp_kiracim); çözülemezse ya da erp_yetki_k NULL/false ise KAPALI.
+  if v_aktor is null or v_kiraci is null or not coalesce(public.erp_yetki_k('satis', 'degistir'), false) then
     raise exception 'yetkisiz' using errcode = '42501';
   end if;
   if p_quote is null then
@@ -138,7 +144,7 @@ end
 $f$;
 
 comment on function public.quote_sorumlu_ata(uuid, uuid) is
-  'STS-154: teklifin sorumlusunu atar (p_user dolu) ya da kaldirir (NULL). Yonetici kapisi icerde (canli profil), kiracida teklif P0002, hedef personel degilse P0422. venthub_quotes updated_at degismez. Denetim satiri ayni islemde.';
+  'STS-154: teklifin sorumlusunu atar (p_user dolu) ya da kaldirir (NULL). Kapi icerde: erp_yetki_k(satis, degistir), kiraci canli profilden, kiracida teklif P0002, hedef personel degilse P0422. venthub_quotes updated_at degismez. Denetim satiri ayni islemde.';
 
 revoke all on function public.quote_sorumlu_ata(uuid, uuid) from public, anon, service_role;
 grant execute on function public.quote_sorumlu_ata(uuid, uuid) to authenticated;

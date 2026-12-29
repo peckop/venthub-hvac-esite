@@ -214,7 +214,9 @@ export const SORUMLU_YOK_AD = '–'
  * Sorumlu okuması (STS-154): iki ek sorgu, ikisi de AÇIK `.eq('tenant_id', kiraciId)` ile (RLS ikinci kat). Atama satırları sayfadaki teklif kimlikleriyle sınırlıdır (en çok sayfa sınırı);
  * sorumlu adları yalnız `full_name`'dir (e-posta okunmaz, `admin_list_all_users` kullanılmaz). HERHANGİ BİR hata (yetki, ağ, bozuk yanıt) listeyi DÜŞÜRMEZ: dönen harita boştur,
  * sorumlu `null` ("–") görünür ve `okunamadi: true` döner ("Benim" sayısı ve "Benim" CSV'si bunu "0" ya da boş dosya gibi göstermesin). Adlar adımı düşerse atama satırları tek başına
- * çizilmez: yarım bilgi göstermek yerine hepsi "–" kalır. Kimlik listeleri `SORUMLU_PARCA` büyüklüğünde parçalanır (tek GET adresinde 200 kimlik yok).
+ * çizilmez: yarım bilgi göstermek yerine hepsi "–" kalır. ⚠ Atama tablosunu ERP `satis gor` yetkisi (sales dahil) okur ama `user_profiles` SELECT politikası yalnız kendi satırı + yönetici verir:
+ * yönetici olmayan personelde başka kişilerin adı gelmez (`ad === undefined` → sorumlu "–", `okunamadi` false). Panel kapısı bugün yalnız admin/super_admin'e açıktır (roller.ts PANEL_ROLLERI), bu yüzden
+ * görünür bozukluk yok; sales'e panel açılırken ad okuması için ayrı çözüm (DEFINER okuma işlevi ya da politika) GEREKİR. Kimlik listeleri `SORUMLU_PARCA` büyüklüğünde parçalanır (tek GET adresinde 200 kimlik yok).
  */
 export const SORUMLU_PARCA = 100
 const parcala = <T>(liste: readonly T[], boyut: number): T[][] => Array.from({ length: Math.ceil(liste.length / boyut) }, (_, i) => liste.slice(i * boyut, (i + 1) * boyut))
