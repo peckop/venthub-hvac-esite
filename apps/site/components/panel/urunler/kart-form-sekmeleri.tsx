@@ -593,8 +593,7 @@ export function TeknikFormu(p: TeknikFormuProps) {
       <Card>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)', minWidth: 0 }}>
           {satirlar.length === 0 ? (
-            // Prototip: boş durum satırı satır içi `span` (içerik genişliği, 246×15,9); blok `p` kart genişliğine yayılırdı (URN-425 Tasarım ölçümü).
-            <span style={{ alignSelf: 'flex-start', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M(kart === null || turKodu === null ? 'pk.tur-yok' : 'pk.teknik-yok')}</span>
+            <p style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M(kart === null || turKodu === null ? 'pk.tur-yok' : 'pk.teknik-yok')}</p>
           ) : (
             gruplar.map((g) => (
               <div key={g.kod ?? 'diger'} data-teknik-grup={g.kod ?? 'diger'} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)', minWidth: 0 }}>

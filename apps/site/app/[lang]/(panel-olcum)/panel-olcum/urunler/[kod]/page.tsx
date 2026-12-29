@@ -25,7 +25,7 @@ export default async function PanelOlcumUrunKartiSayfasi({ params, searchParams 
   // Ölçüm ek verisi (prototip değerleri) yalnız burada verilir; `?bos=1` kayıtsız/boş hâlidir, ek veri taşımaz.
   const { prototipOlcumEki } = await import('@/lib/panel-olcum/ornek-urun-karti')
   const { urunKartiMetniDilden } = await import('../../../../(panel)/panel/urunler/[kod]/metin-dilden')
-  const olcumEk = bos ? undefined : prototipOlcumEki(kodCoz(kod), urunKartiMetniDilden(lang), zor)
+  const olcumEk = bos ? undefined : prototipOlcumEki(kodCoz(kod), urunKartiMetniDilden(lang))
   return UrunKartiSayfaGovdesi({ supabase, lang, kod, sorgu: adresSorgusu, eylemler: { kaydet: olcumKaydetUrun, ekle: olcumEkleUrun }, taban: PANEL_OLCUM_KOKU, olcumEk })
 }
 

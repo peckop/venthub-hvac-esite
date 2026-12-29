@@ -214,11 +214,9 @@ export function urunKartiBosVerisi(veri: PanelOlcumVerisi): PanelOlcumVerisi {
 export function urunKartiPrototipHali(veri: PanelOlcumVerisi): PanelOlcumVerisi {
   const oku = veri.rpcler.katalog_panel_model_oku
   const liste = veri.rpcler.katalog_panel_model_liste
-  // Liste satırı: tür, seri ve fiyat YOK, stok 0 (prototip kaydı: "Seri seçin", Satış fiyatı boş, stok kartları 0 adet).
-  const bosSatir = (s: unknown): unknown => {
+  const turSiz = (s: unknown): unknown => {
     if (!nesneMi(s) || s.sku !== ORNEK_KART_SKULARI.dolu) return s
-    const kalan = Object.fromEntries(Object.entries(s).filter(([anahtar]) => anahtar !== 'tur_ad_tr' && anahtar !== 'tur_ad_en'))
-    return { ...kalan, aile_id: null, aile_ad_tr: null, fiyat: null, stok_adedi: 0, gorsel_sayisi: 0 }
+    return Object.fromEntries(Object.entries(s).filter(([anahtar]) => anahtar !== 'tur_ad_tr' && anahtar !== 'tur_ad_en'))
   }
   return {
     ...veri,
@@ -229,8 +227,7 @@ export function urunKartiPrototipHali(veri: PanelOlcumVerisi): PanelOlcumVerisi 
         ? {
             katalog_panel_model_oku: (arguman: Record<string, unknown>): unknown => {
               const model = oku(arguman)
-              // Ad: okuma katmanı boş adı kabul etmez (gerçek kayıtta ad zorunlu); prototipte başlık SKU olduğundan ad SKU'dur.
-              return nesneMi(model) && model.sku === ORNEK_KART_SKULARI.dolu ? { ...model, ad_tr: ORNEK_KART_SKULARI.dolu, ad_en: null, aile_id: null, kisa_aciklama_tr: null, kisa_aciklama_en: null, teknik: {}, ekstra: null } : model
+              return nesneMi(model) && model.sku === ORNEK_KART_SKULARI.dolu ? { ...model, teknik: {}, ekstra: null } : model
             },
           }
         : {}),
@@ -238,7 +235,7 @@ export function urunKartiPrototipHali(veri: PanelOlcumVerisi): PanelOlcumVerisi 
         ? {
             katalog_panel_model_liste: (arguman: Record<string, unknown>): unknown => {
               const yanit = liste(arguman)
-              return nesneMi(yanit) && Array.isArray(yanit.satirlar) ? { ...yanit, satirlar: (yanit.satirlar as unknown[]).map(bosSatir) } : yanit
+              return nesneMi(yanit) && Array.isArray(yanit.satirlar) ? { ...yanit, satirlar: (yanit.satirlar as unknown[]).map(turSiz) } : yanit
             },
           }
         : {}),
@@ -252,11 +249,8 @@ export function urunKartiPrototipHali(veri: PanelOlcumVerisi): PanelOlcumVerisi 
  * (Tedarikçi / alış fiyatı yok, GTİP yok; Satış fiyatı yok karttan hesaplanır, prototipteki "Teknik değer yok" bu örnekte teknik değer olduğundan çıkmaz); Ürün tipi Mamul, Faturalama "Teslim edilen miktar", Satış birimi "adet"; GTİP, Menşei ve Barkod prototipte DEĞER değil ipucudur
  * (8414.59, Ör. Türkiye, 8690000000000), burada da ipucu olarak çizilir. Başka SKU için ek veri yoktur (`undefined`): o kartlar "Henüz açık değil" der. Metinler çağıranın sözlüğünden gelir.
  */
-export function prototipOlcumEki(sku: string, metin: Readonly<Record<string, string>>, zor = false): OlcumEk | undefined {
-  const kod = sku.trim().toLowerCase()
-  // ORNEK-A1-125'in varsayılan prototip hâli de aynı ek veriyi taşır (stok kartları 0, eksik satırları); dolu hâl (`?zor=1`) taşımaz.
-  const ornekMi = kod === ORNEK_KART_SKULARI.dolu.toLowerCase() && !zor
-  if (kod !== ORNEK_KART_SKULARI.prototip.toLowerCase() && !ornekMi) return undefined
+export function prototipOlcumEki(sku: string, metin: Readonly<Record<string, string>>): OlcumEk | undefined {
+  if (sku.trim().toLowerCase() !== ORNEK_KART_SKULARI.prototip.toLowerCase()) return undefined
   return {
     stok: { stok: 0, yolda: 0, ayrilmis: 0, sonAlis: null },
     teklif: { acik: 0, kazanilan: 0, toplam: 0 },
