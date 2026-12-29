@@ -8,7 +8,7 @@ import type { HesapIade } from '@/lib/hesap/iade'
 import { OLCUM_HESAPLARI, olcumGarantiSatirlari } from '@/lib/hesap-olcum/ornek-veri'
 
 import { hesapMetniDilden } from './dilden-metin'
-import { GarantiDolacakKutusu, garantisiDolacaklar, type GarantiSatiri } from './garanti-tablosu'
+import { GarantiDolacakKutusu, GarantiSuresiDolacakKutusu, garantiSuresiDolacaklar, garantisiDolacaklar, type GarantiSatiri } from './garanti-tablosu'
 import { IadeServis } from './iade-servis'
 import { IadeDetay } from './iade-servis-detay'
 import { iadeSatiri } from './iade-servis-ortak'
@@ -347,6 +347,40 @@ describe('"Garantisi dolacak" kutusu (prototip AltKutular: garantisi sürüyor v
     expect(container.querySelector('[data-isv-alt-kutu]')).not.toBeNull()
     fireEvent.click(container.querySelectorAll('[data-isv-sekme]')[3] as HTMLElement)
     expect(container.querySelector('[data-isv-alt-kutu]')).not.toBeNull()
+  })
+})
+
+describe('sayfa sonu "Garanti Süresi Dolacak (N)" kutusu (prototip :19, :50: 0..90 gün, en çok 5, kalan sağda, 60 altı kırmızı)', () => {
+  const BUGUN = '2026-12-29'
+  const gun = (n: number): string => new Date(Date.parse(`${BUGUN}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+  const cihaz = (id: string, ad: string, kalan: number, seri: string | null = null): GarantiSatiri => ({ id, ad, sku: `SKU-${id}`, seri, sevk: '2025-01-01T00:00:00Z', bitis: gun(kalan) })
+  const ciz90 = (satirlar: GarantiSatiri[]) => render(<GarantiSuresiDolacakKutusu m={(a) => T(a)} satirlar={satirlar} bugun={BUGUN} />).container
+  it('25 günlük satır var ve kırmızı; 75 günlük var ve kırmızı değil; kalan gün dolu ("N gün"), başlıkta "Kalan" ve sayı', () => {
+    const c = ciz90([cihaz('1', 'Lineo', 25, 'ORNEK-SN-1'), cihaz('2', 'Punto', 75)])
+    const satirlar = [...c.querySelectorAll('[data-isv-dolacak-satir]')]
+    expect(satirlar.map((s) => s.textContent)).toEqual(['Lineo · ORNEK-SN-125 gün', 'Punto75 gün'])
+    expect(satirlar.map((s) => s.querySelector('[data-isv-dolacak-gun]')?.getAttribute('data-garanti-kalan'))).toEqual(['az', 'tamam'])
+    expect(c.querySelector('[data-isv-kutu-ust]')?.textContent).toBe('Garanti Süresi Dolacak (2)Kalan')
+  })
+  it('91 günlük ve süresi dolmuş cihaz yok; veri yoksa kutu hiç çizilmez; 90 günlük var, 60 günlük kırmızı değil (k < 60)', () => {
+    expect(ciz90([cihaz('3', 'A', 91)]).querySelector('[data-isv-dolacak-kutu]')).toBeNull()
+    cleanup()
+    expect(ciz90([cihaz('4', 'B', -1)]).querySelector('[data-isv-dolacak-kutu]')).toBeNull()
+    cleanup()
+    expect(ciz90([]).querySelector('[data-isv-dolacak-kutu]')).toBeNull()
+    cleanup()
+    const c = ciz90([cihaz('5', 'C', 90), cihaz('6', 'D', 60), cihaz('7', 'E', 59)])
+    expect([...c.querySelectorAll('[data-isv-dolacak-gun]')].map((g) => [g.textContent, g.getAttribute('data-garanti-kalan')])).toEqual([['59 gün', 'az'], ['60 gün', 'tamam'], ['90 gün', 'tamam']])
+  })
+  it('en çok 5 satır (6. kesilir), en yakın bitiş önce; başlıktaki sayı 5', () => {
+    const c = ciz90([cihaz('a', 'S6', 60), cihaz('b', 'S1', 10), cihaz('c', 'S4', 40), cihaz('d', 'S2', 20), cihaz('e', 'S5', 50), cihaz('f', 'S3', 30)])
+    expect([...c.querySelectorAll('[data-isv-dolacak-satir] > span')].map((s) => s.textContent)).toEqual(['S1', 'S2', 'S3', 'S4', 'S5'])
+    expect(c.querySelector('[data-isv-kutu-ust] span')?.textContent).toBe('Garanti Süresi Dolacak (5)')
+    expect(garantiSuresiDolacaklar([cihaz('x', 'X', 5)], BUGUN)).toHaveLength(1)
+  })
+  it('ekranda (IadeServis) sayfa sonunda çizilir', () => {
+    const { container } = render(<IadeServis metin={metin} karsilama="Merhaba" dil="tr" adresler={[]} iadeler={[]} siparisler={[]} garantiler={[cihaz('9', 'Lineo', 25)]} bugun={BUGUN} />)
+    expect(container.querySelector('[data-isv-dolacak-kutu]')).not.toBeNull()
   })
 })
 

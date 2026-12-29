@@ -57,6 +57,19 @@ export function garantisiDolacaklar(satirlar: readonly GarantiSatiri[], bugun: s
     .sort((a, b) => a.kalan - b.kalan)
 }
 
+/** Sayfa sonu "Garanti Süresi Dolacak (N)" kutusunun eşiği ve satır sınırı (prototip HesapIadeServis.dc:50: 0..90 gün, en çok 5). */
+export const GARANTI_DOLACAK_KUTU_GUN = 90
+export const GARANTI_DOLACAK_KUTU_SATIR = 5
+
+/** Sayfa sonu kutusunun cihazları: garantisi sürüyor ve en çok 90 gün kaldı, en yakın bitiş önce, en çok 5. */
+export function garantiSuresiDolacaklar(satirlar: readonly GarantiSatiri[], bugun: string): { satir: GarantiSatiri; kalan: number }[] {
+  return satirlar
+    .map((satir) => ({ satir, kalan: garantiKalanGun(satir.bitis, bugun) }))
+    .filter((x): x is { satir: GarantiSatiri; kalan: number } => x.kalan !== null && x.kalan >= 0 && x.kalan <= GARANTI_DOLACAK_KUTU_GUN)
+    .sort((a, b) => a.kalan - b.kalan)
+    .slice(0, GARANTI_DOLACAK_KUTU_SATIR)
+}
+
 /** Bugünün Türkiye takvim günü (YYYY-MM-DD). */
 export function bugunTarihi(an: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(an)
@@ -143,6 +156,35 @@ export function GarantiDolacakKutusu({ m, dil, satirlar, bugun }: { m: (anahtar:
             <span data-isv-alt-ayrinti="">{m('isv.gd-alt').replace('{t}', siparisTarihi(`${satir.bitis}T00:00:00Z`, dil)).replace('{n}', String(kalan))}</span>
           </div>
         ))}
+      </section>
+    </div>
+  )
+}
+
+/**
+ * Sayfa sonu "Garanti Süresi Dolacak (N)" kutusu (prototip HesapIadeServis.dc:19, :50): 0..90 gün, en çok 5 satır, kalan gün sağda ("N gün"), 60 günün altı kırmızı, başlıkta "Kalan".
+ * Prototipte :90'daki ikinci `gdL` tanımı :50'dekini ezip kalan günü boş bırakır (prototip kusuru, kopyalanmadı): burada kalan gün dolu. Dolacak cihaz yoksa HİÇ çizilmez.
+ */
+export function GarantiSuresiDolacakKutusu({ m, satirlar, bugun }: { m: (anahtar: HesapAnahtari) => string; satirlar: readonly GarantiSatiri[]; bugun: string }) {
+  const dolacak = garantiSuresiDolacaklar(satirlar, bugun)
+  if (dolacak.length === 0) return null
+  return (
+    <div data-isv-dolacak-uc="">
+      <section aria-label={m('isv.gd-baslik').replace('{n}', String(dolacak.length))} data-isv-dolacak-kutu="">
+        <div data-isv-kutu-ust="">
+          <span>{m('isv.gd-baslik').replace('{n}', String(dolacak.length))}</span>
+          <span>{m('isv.gd-kalan')}</span>
+        </div>
+        <div data-isv-dolacak-liste="">
+          {dolacak.map(({ satir, kalan }) => (
+            <div key={satir.id} data-isv-dolacak-satir="">
+              <span>{satir.seri === null ? satir.ad : `${satir.ad} · ${satir.seri}`}</span>
+              <strong data-isv-dolacak-gun="" data-garanti-kalan={kalan < GARANTI_UYARI_GUN ? 'az' : 'tamam'}>
+                {m('isv.gr-gun').replace('{n}', String(kalan))}
+              </strong>
+            </div>
+          ))}
+        </div>
       </section>
     </div>
   )

@@ -9,7 +9,7 @@ import type { Dil } from '@/lib/dil'
 import type { HesapIade } from '@/lib/hesap/iade'
 import type { IadeEylemGirdisi, IadeEylemSonucu } from '@/lib/hesap/iade-islemleri'
 import { IADE_GRUPLARI } from '@/lib/hesap/iade-ortak'
-import { GarantiDolacakKutusu, GarantiTablosu, bugunTarihi, garantiKalanGun, type GarantiBosDurumu, type GarantiSatiri } from './garanti-tablosu'
+import { GarantiDolacakKutusu, GarantiSuresiDolacakKutusu, GarantiTablosu, bugunTarihi, garantiKalanGun, type GarantiBosDurumu, type GarantiSatiri } from './garanti-tablosu'
 import { BOS_IADE, BOS_SERVIS, fotoKapaliMetni, IadeFormu, type IadeAlanlari, iadeDogrula, PARK_ONEKI, ServisFormu, type ServisAdresi, type ServisAlanlari } from './iade-servis-form'
 import { IadeDetay } from './iade-servis-detay'
 import { IadeListesi } from './iade-servis-liste'
@@ -252,6 +252,7 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
             {!garanti && seciliSatir !== null ? <IadeDetay key={seciliSatir.id} m={m} dil={dil} satir={seciliSatir} /> : null}
           </div>
         )}
+        <GarantiSuresiDolacakKutusu m={m} satirlar={garantiler} bugun={bugun ?? bugunTarihi()} />
       </section>
       <Panel
         acik={panel !== null}

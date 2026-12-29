@@ -108,6 +108,8 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'isv.gr-doldu',
   'isv.gd-b',
   'isv.gd-alt',
+  'isv.gd-baslik',
+  'isv.gd-kalan',
   'isv.h-iade',
   'isv.liste-aria',
   'isv.bos',

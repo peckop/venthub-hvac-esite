@@ -360,6 +360,52 @@
   color: hsl(var(--text-body));
 }
 
+/* Sayfa sonu "Garanti Süresi Dolacak (N)" kutusu (prototip `.pt-alt-uc-grid` üç sütun, ara 7 → bosluk-6; `.pt-alt-liste` dolgu 5/8 → bosluk-4/8, ara 3 → bosluk-2; satır altında ince çizgi, sonuncuda yok). 560 ve altında tek sütun. */
+[data-isv-dolacak-uc] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--bosluk-6);
+}
+
+[data-isv-dolacak-kutu] {
+  min-width: 0;
+  overflow: hidden;
+  background-color: hsl(var(--surface-card));
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: var(--bosluk-6);
+}
+
+[data-isv-dolacak-liste] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-2);
+  padding: var(--bosluk-4) var(--bosluk-8);
+  font-size: var(--size-body-small);
+}
+
+[data-isv-dolacak-satir] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bosluk-6);
+  padding-bottom: var(--bosluk-2);
+  border-bottom: var(--cizgi-ince) solid hsl(var(--border-row));
+}
+
+[data-isv-dolacak-satir]:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+[data-isv-dolacak-gun] {
+  font-weight: 700;
+  color: hsl(var(--accent-air-green));
+}
+
+[data-isv-dolacak-gun][data-garanti-kalan='az'] {
+  color: hsl(var(--durum-kirmizi));
+}
+
 [data-isv-kutu-ust] {
   display: flex;
   align-items: center;
@@ -737,6 +783,10 @@
   [data-isv-tablo] [data-isv-adim-ad] {
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+
+  [data-isv-dolacak-uc] {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Garanti tablosu altı sütun: 57 px'e sıkışıp bindirmesin diye kendi kaydırma kutusunda, doğal yerleşimle çizilir (sayfa taşmaz). */
