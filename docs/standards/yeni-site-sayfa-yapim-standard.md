@@ -81,6 +81,8 @@ yazı boyutu ve ağırlığı, öğe sayıları. Ölçüm kuralları:
 
 **S11 — Sapma:** Kod şartnameden ayrılacaksa önce şartname satırı güncellenir (kaynağıyla); sessiz sapma hatadır.
 
+**S11a — Hareket, kaydırma ve açılma işi (TSR-324b).** Kod yazılmadan önce işe karışan parçalar (site başlığı, yapışık şeritler, hedef eleman, kaydırma kabı) ve her birinin SON HÂLİ yazılır. Önce son hâl belirlenir, hareket oraya tek hamlede gider; hedefi tahmin edip bitişte düzelten kod (zamanlayıcıyla yeniden ölçme, "ikinci tur" kaydırma) yazılmaz. Birbirini tetikleyen parça varsa (kaydırma → başlık gizlenir → yapışık şerit kayar) tetiklemeyi sahibine bildiren açık sözleşme kurulur (örnek: `vh-baslik-tut`). PR'da gerçek tarayıcı ölçümü şarttır; birim testi bunun yerine geçmez: gövdeye 1604 ve 375 için ölçüm tablosu konur (satır başına kaydırma çağrı sayısı, geri sekme, hedef başlığın şeride uzaklığı, 2,5 sn sonra site başlığının durumu). Ölçülemeyen hücre "ölçülmedi" yazılır, uydurulmaz.
+
 ## 4. Kabul
 
 **S12 — Tek yan yana ölçüm** (1366 ve 375), prototip ↔ yeni, **aynı sabit veriyle**, Chrome'da. Her satır için sonuç: **eşit**, **bilinçli fark** (S5'teki kaynağıyla), **veri farkı** (sahibi KATALOG ya da veri-Recep; kart numarasıyla yazılır, sayfa kartını bekletmez, sahibine kart açılır) ya da **fark**.

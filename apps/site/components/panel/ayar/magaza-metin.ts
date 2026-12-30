@@ -26,6 +26,9 @@ export const MAGAZA_ANAHTARLARI = [
   'ma.seo-baslik', 'ma.seo-aciklama', 'ma.seo-ac', 'ma.karakter', 'ma.metinler', 'ma.kvkk', 'ma.mesafeli', 'ma.iade', 'pk.sitede-gor',
   // site bilgileri (MA-14, MA-15)
   'pn.site-tanitim', 'ma.tanitim', 'ma.tanitim-ac', 'pn.site-gorunum', 'ma.gorunum-ac', 'ma.katalog', 'kt.baslik', 'kt.kisa',
+  // katalog ayarı: yeni seri açarken marka zorunlu (OPS-988); kayıt çubuğu (AyarKabugu) ve hata bandı
+  'ma.marka-zorunlu', 'ma.marka-zorunlu-ac', 'pn.kayit', 'ma.kaydet', 'tm.vazgec', 'ks.ipucu-kaydet', 'ma.degisti', 'ma.kayitli', 'pk.kaydediliyor', 'pn.degisti-cik', 'pn.sag-yenile',
+  'fb.magaza-eski', 'fb.magaza-kayit-ag', 'fb.magaza-kayit-hata', 'fb.magaza-kayit-yetkisiz',
 ] as const
 
 export type MagazaMetni = Readonly<Record<string, string>>

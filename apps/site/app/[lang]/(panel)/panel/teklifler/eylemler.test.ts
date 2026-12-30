@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { teklifCsvIndir } from './eylemler'
+import { teklifCsvIndir, teklifSorumluAdaylari, teklifSorumluAta } from './eylemler'
 
 /** Sunucu eylemi ince kabuktur: kapı ilk ifade, kimlik YALNIZ belirteçten, süzgeç HAM olarak servise gider (doğrulama `disa-aktar.ts`'tedir). */
 const sira = vi.hoisted(() => [] as string[])
@@ -58,5 +58,25 @@ describe('teklifCsvIndir', () => {
     const istek = disaAktar.mock.calls[0]?.[1] as { suzgec: unknown; dil: string }
     expect(istek.suzgec).toBeUndefined()
     expect(istek.dil).toBe('tr')
+  })
+})
+
+describe('teklifSorumluAta / teklifSorumluAdaylari', () => {
+  it('kapı geçmezse hiçbir şey çalışmaz', async () => {
+    kapi.mockRejectedValue(new Error('NEXT_NOT_FOUND'))
+    await expect(teklifSorumluAta(['11111111-1111-4111-8111-111111111111'], 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(teklifSorumluAdaylari()).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(fabrika).not.toHaveBeenCalled()
+  })
+
+  it('geçersiz kimlik RPC\'ye gitmeden dogrulama döner (kapı önce, istemci sonra)', async () => {
+    const s = await teklifSorumluAta(['x'], 'y')
+    expect(s).toMatchObject({ ok: false, kod: 'dogrulama' })
+    expect(sira).toEqual(['kapi', 'istemci'])
+  })
+
+  it('kiracı belirteçte yoksa aday okuması sorgu atmadan olculemedi döner', async () => {
+    cagiran.mockResolvedValue({ oturumRolu: 'admin', kiraciId: null, benimId: 'ben-1' })
+    expect(await teklifSorumluAdaylari()).toEqual({ durum: 'olculemedi' })
   })
 })

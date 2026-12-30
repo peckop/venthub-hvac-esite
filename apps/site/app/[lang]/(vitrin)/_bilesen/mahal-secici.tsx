@@ -101,7 +101,8 @@ const SUNUCU_ANLIGI = (): string => ''
 function satiraIn(id: string): void {
   const bolum = document.getElementById(id)
   if (bolum === null) return
-  bolumeKaydir(bolum)
+  // TSR-324b: kimlik başlığın ~41 px altındaki kart ızgarasındadır; hareket BÖLÜMÜN (section, başlık satırı) üstüne gider, vurgu yine ızgarada.
+  bolumeKaydir(bolum.closest('section') ?? bolum)
   const azalt = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
   if (!azalt && typeof bolum.animate === 'function') bolum.animate([{ background: 'hsl(var(--p2-tint))' }, { background: 'transparent' }], { duration: 1400, easing: 'ease-out' })
 }

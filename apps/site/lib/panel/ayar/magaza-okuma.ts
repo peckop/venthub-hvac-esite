@@ -63,6 +63,8 @@ export interface MagazaAyari {
   kisaTanitim: string | null
   siteBasligi: string | null
   aramaAciklamasi: string | null
+  /** OPS-988: yeni seri açarken marka zorunlu mu (`seri_marka_zorunlu`). `null` = kayıt yok ya da okunamadı: veritabanı da ZORUNLU sayar (fail-closed), ekran açık gösterir. */
+  seriMarkaZorunlu: boolean | null
 }
 
 /** Hiçbir alanın kaydı yok. */
@@ -89,10 +91,11 @@ export const MAGAZA_BOS: MagazaAyari = {
   kisaTanitim: null,
   siteBasligi: null,
   aramaAciklamasi: null,
+  seriMarkaZorunlu: null,
 }
 
 export type MagazaOkuma =
-  | { durum: 'tamam'; ayar: MagazaAyari; /** false: `magaza` satırı yok, her alan "Tanımlı değil". */ kayitVar: boolean }
+  | { durum: 'tamam'; ayar: MagazaAyari; /** false: `magaza` satırı yok, her alan "Tanımlı değil". */ kayitVar: boolean; /** `magaza` satırının `updated_at` ham metni (yazma kilidi); satır yoksa null. */ damga: string | null }
   | { durum: 'yetkisiz' }
   | { durum: 'olculemedi' }
 
@@ -170,6 +173,7 @@ export function magazaAyariniCoz(satirlar: readonly unknown[]): { ayar: MagazaAy
     kisaTanitim: metin(ham, 'kisa_tanitim', 500),
     siteBasligi: metin(ham, 'site_basligi', 120),
     aramaAciklamasi: metin(ham, 'arama_aciklamasi', 300),
+    seriMarkaZorunlu: mantiksal(ham, 'seri_marka_zorunlu'),
   }
   return { ayar, kayitVar: true }
 }
@@ -182,11 +186,13 @@ export function magazaAyariniCoz(satirlar: readonly unknown[]): { ayar: MagazaAy
 export async function magazaAyariniOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<MagazaOkuma> {
   if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
-    const { data, error } = await supabase.from('firma_ayar').select('alan, deger').eq('tenant_id', kiraciId).in('alan', ['magaza'])
+    const { data, error } = await supabase.from('firma_ayar').select('alan, deger, updated_at').eq('tenant_id', kiraciId).in('alan', ['magaza'])
     if (error !== null) return error.code === '42501' ? { durum: 'yetkisiz' } : { durum: 'olculemedi' }
     if (!Array.isArray(data)) return { durum: 'olculemedi' }
     const { ayar, kayitVar } = magazaAyariniCoz(data)
-    return { durum: 'tamam', ayar, kayitVar }
+    // Yazma kilidi (OPS-988): okunan `magaza` satırının `updated_at` HAM metni; satır yoksa null.
+    const damga = data.find((s) => s.alan === 'magaza')?.updated_at
+    return { durum: 'tamam', ayar, kayitVar, damga: kayitVar && typeof damga === 'string' && damga !== '' ? damga : null }
   } catch {
     return { durum: 'olculemedi' }
   }

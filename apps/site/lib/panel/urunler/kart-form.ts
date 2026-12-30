@@ -163,7 +163,7 @@ const bos = (s: string): boolean => s.trim() === ''
 /** Türün boş alanlarından yazılabilir olanlar (`teknik-tur.ts` `yeniTeknikAlanlari`): anahtar → tip ve birim. */
 export type YeniTeknikAlanlari = Readonly<Record<string, { tur: 'sayi' | 'sayi-birim' | 'metin'; birim: string | null }>>
 
-export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: FormDegeri, yeniAlanlar: YeniTeknikAlanlari = {}): KaydetHesabi {
+export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: FormDegeri, yeniAlanlar: YeniTeknikAlanlari = {}, markaZorunlu: boolean = MARKA_ZORUNLU): KaydetHesabi {
   const kaynak: UrunKaynagi = kart.kaynak
   const alanlar: Record<string, unknown> = {}
   const hatalar: Hatalar = {}
@@ -186,7 +186,7 @@ export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: Form
   // Seri (URN-430): yalnız elle eklenen ürün. "+ Yeni seri" açıksa önce seri açılır (kimlik çağıranda `aile_id` olur); mevcut seri seçildiyse yalnız DEĞİŞTİYSE gider.
   // Marka ve tür ürüne seriden gelir, ayrı alan değildir. Teknik alan seri değişince de dokunulmaz (anahtar bazlı birleştirme; bu hesap onu seri için hiç eklemez).
   let seri: YeniSeriGirdisi | undefined
-  if (deger.yeniSeri) seri = yeniSeriHesabi(deger, MARKA_ZORUNLU, hatalar)
+  if (deger.yeniSeri) seri = yeniSeriHesabi(deger, markaZorunlu, hatalar)
   else if (deger.aileId !== taban.aileId) {
     if (deger.aileId === '') hatalar.aile_id = 'zorunlu'
     else alanlar.aile_id = deger.aileId
@@ -252,9 +252,9 @@ export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: Form
 }
 
 /**
- * "+ Yeni seri" formunda marka zorunluluğunun TEK yeri (OPS-988). Şimdilik zorunlu: boşsa kaydetme anında alan hatası, etiket "isteğe bağlı" yazmaz.
- * İleride firma ayarından bağlanacak (ayar okuması bu işte yok); form ve etiket yalnız bu değişkene (ya da `eklemeHesabi`nin ikinci parametresine) bakar.
- * Not: sunucu (`seri-yazma.ts`) `marka_id`yi yine ister (Katalog `katalog_seri_ekle`); ayar bağlanınca sunucu tarafı da buna uyarlanır.
+ * "+ Yeni seri" formunda marka zorunluluğunun VARSAYILANI (OPS-988): zorunlu. Gerçek değer firmanın "Yeni seri açarken marka zorunlu" ayarıdır (`magaza.seri_marka_zorunlu`;
+ * sayfa onu `YeniSeriSecenekleri.markaZorunlu` ile verir, `guncellemeHesabi` ve `eklemeHesabi` son parametre olarak alır). Ayar yoksa ya da okunamazsa bu değer geçer (veritabanı da fail-closed).
+ * Sunucu (`seri-yazma.ts`) marka alanlarını isteğe bağlı bırakır; kuralı veritabanı (tetik + `katalog_seri_ekle`) aynı ayardan uygular.
  */
 export const MARKA_ZORUNLU = true
 

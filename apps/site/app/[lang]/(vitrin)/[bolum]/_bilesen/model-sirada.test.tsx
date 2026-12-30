@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { KabukKiyasSaglayici, type KabukKiyasi } from '@/components/kabuk/kiyas-saglayici'
+import { KIYAS_PANELI_AC, KabukKiyasSaglayici, type KabukKiyasi, type KiyasPaneliAcDetay } from '@/components/kabuk/kiyas-saglayici'
 import { ModelSirada, type ModelSiradaProps } from './model-sirada'
 
 const itme = vi.hoisted(() => vi.fn())
@@ -46,13 +46,45 @@ describe('ModelSirada (MD-53)', () => {
     expect(cevir).toHaveBeenCalledWith('A-1', P.bilgi)
     expect(screen.getByRole('button', { name: /Seri serisi/ })).toBeTruthy()
   })
-  it('kıyasta başka model varsa "Kıyasla (2 model)" karşılaştır sayfasına gider', () => {
+  it('URN-434: kıyasta başka model varsa "Kıyasla (2 model)" GERÇEK bağlantıdır (karşılaştır adresi) ve düz tıkta kabuğun kıyas panelini açar; adres değişmez', () => {
     const assign = vi.fn()
     vi.stubGlobal('location', { assign })
+    const olaylar: KiyasPaneliAcDetay[] = []
+    const dinle = (e: Event) => {
+      const d = (e as CustomEvent<KiyasPaneliAcDetay>).detail
+      d.ustlenildi = true
+      olaylar.push({ ...d })
+    }
+    window.addEventListener(KIYAS_PANELI_AC, dinle)
     const cevir = sar(['B-2'], { panelAdres: (l) => `/tr/karsilastir?m=${l.join(',')}` })
-    fireEvent.click(screen.getByRole('button', { name: /Kıyasla \(2 model\)/ }))
+    const kart = screen.getByRole('link', { name: /Kıyasla \(2 model\)/ })
+    expect(kart.getAttribute('href')).toBe('/tr/karsilastir?m=B-2,A-1')
+    fireEvent.click(kart)
     expect(cevir).toHaveBeenCalledWith('A-1', P.bilgi)
+    expect(olaylar).toEqual([{ skular: ['B-2', 'A-1'], ustlenildi: true }])
+    expect(assign).not.toHaveBeenCalled()
+    window.removeEventListener(KIYAS_PANELI_AC, dinle)
+    vi.unstubAllGlobals()
+  })
+  it('URN-434: Ctrl ve orta tık varsayılanı bozmaz (yeni sekme karşılaştır sayfasına gider): panel açılmaz', () => {
+    const dinle = vi.fn()
+    window.addEventListener(KIYAS_PANELI_AC, dinle)
+    sar(['B-2'], { panelAdres: (l) => `/tr/karsilastir?m=${l.join(',')}` })
+    const kart = screen.getByRole('link', { name: /Kıyasla \(2 model\)/ })
+    fireEvent.click(kart, { ctrlKey: true })
+    fireEvent.click(kart, { button: 1 })
+    expect(dinle).not.toHaveBeenCalled()
+    window.removeEventListener(KIYAS_PANELI_AC, dinle)
+  })
+
+  it('URN-434: panel olayını üstlenen yoksa (kabuk tepsisi yok) düz tık karşılaştır sayfasına gider; odak karta verilir', () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { assign })
+    sar(['B-2'], { panelAdres: (l) => `/tr/karsilastir?m=${l.join(',')}` })
+    const kart = screen.getByRole('link', { name: /Kıyasla \(2 model\)/ })
+    fireEvent.click(kart)
     expect(assign).toHaveBeenCalledWith('/tr/karsilastir?m=B-2,A-1')
+    expect(document.activeElement).toBe(kart)
     vi.unstubAllGlobals()
   })
   it('seri kartı sayfa geçişiyle açılır', () => {

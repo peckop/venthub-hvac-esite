@@ -58,7 +58,7 @@
   place-items: center;
   width: var(--bosluk-48);
   height: var(--bosluk-48);
-  border-radius: 50%;
+  border-radius: var(--radius-dugme);
   background: hsl(var(--primary-navy));
   color: hsl(var(--text-on-dark));
   font-family: var(--font-baslik);
@@ -165,19 +165,22 @@
   }
 }
 
-/* İade ve servis kalıbı (STS-157): prototip HesapIadeServis.dc + hesap-isv.css (".vh-kalip.pt-isv") kuralları ÖĞE ÖĞE; site kapsamı [data-isv-*].
-   Renkler, yazı boyları ve köşe/boşlukların jetonu olanları jetondur. Jetonu OLMAYAN prototip boşlukları (Tasarım kararı, kalıcı) en yakın jetona çevrilir:
-   1, 1,5, 2,5, 3 → bosluk-2; 5 → bosluk-4; 7 → bosluk-6; 11 → bosluk-10; 38 kutu → bosluk-40; 25 başlık bandı → bosluk-26. Köşe 3 ve 5 px prototip değeridir (literal); yazı, boşluk ya da renk için başka elle yazılmış px YOKTUR.
-   Köşe ve en/boy ölçüleri (tema kapısı sayısı dışı) jetonu yoksa prototip değerinin kendisidir. Basma alanı 44: düğmelerde görünen ölçüdür (prototipin satır içi
-   min-height:44px'i); tablo satırında görünmez hedef alanıdır ([data-isv-hedef]::after, hücre kadar; 44'e çıkarsa komşu satırla çakışır, alt sınır 24 aşılır). */
+/* İade ve servis kalıbı (STS-157, STS-164): görünüm sitenin genel tasarım kurallarındadır. Düğmeler DS Button, sekmeler DS Chip, yanıt alanı DS TextField (stilleri bileşenlerdedir, burada yoktur).
+   Köşe YALNIZ --radius-* jetonuyla verilir (kutu, özet sayı, tablo kabı, panel = --radius-kart; giriş alanı, fotoğraf kutusu, iç kutu = --radius-kucuk; rozet ve çubuk = --radius-dugme);
+   elle yazılmış köşe değeri yoktur (hesap.css için bekçi: iade-servis-prototip.test.tsx). İç boşluk, kenarlık ve başlık boyu Teklif listem kartıyla aynı jetonlardır
+   (dolgu --bosluk-16 yatay, 1 px --border-hairline, başlık --font-baslik / --size-h3 / --weight-baslik). Prototipte jetonu olmayan ara boşluklar en yakın jetona çevrilir
+   (1, 1,5, 2,5, 3 → bosluk-2; 5 → bosluk-4; 7 → bosluk-6; 11 → bosluk-10). Yazı, boşluk ya da renk için elle yazılmış px YOKTUR. Tablo satırında Talep No düğmesinin
+   basma alanı görünmez hedeftir ([data-isv-hedef]::after, hücre kadar; 44'e çıkarsa komşu satırla çakışır, alt sınır 24 aşılır). */
 [data-isv-kalip] {
   /* Yerel özel özellik (Tasarım kararı): prototipin durum kırmızısı; kaynak styles/tokens/kalip.css:5, orada yalnız [data-kalip] kapsamında tanımlı, hesapta boş. */
   --durum-kirmizi: 358 63% 38%;
+  /* Aynı kaynaktan prototipin durum sarısı (bundle.css:543, 37 65% 47%): "İade" rozet zemini; tanımlı değilken geçersiz sayılıp zemin saydam kalıyordu. */
+  --durum-sari: 37 65% 47%;
   display: flex;
   flex-direction: column;
   gap: var(--bosluk-12);
   min-width: 0;
-  font-family: var(--font-body, var(--font-sans));
+  font-family: var(--font-sans);
   font-size: var(--size-body-small);
   color: hsl(var(--text-body));
 }
@@ -187,63 +190,45 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--bosluk-8);
-  padding: var(--bosluk-6) var(--bosluk-10);
+  flex-wrap: wrap;
+  padding: var(--bosluk-8) var(--bosluk-16);
   background-color: hsl(var(--surface-card));
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: var(--bosluk-6);
+  border-radius: var(--radius-kart);
 }
 
 [data-isv-baslik] {
   margin: 0;
+  font-family: var(--font-baslik);
   font-size: var(--size-h3);
-  font-weight: 700;
+  font-weight: var(--weight-baslik);
+  line-height: 1.3;
   color: hsl(var(--text-strong));
 }
 
+/* İki başlatma düğmesi DS Button'dır (İade başlat çerçeveli, Servis talebi aç ana); burada yalnız yerleşim. Satıra sığmazsa alt satıra sarılır, düğme yazısı kesilmez. */
 [data-isv-aksiyonlar] {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--bosluk-6);
-  flex-shrink: 0;
-}
-
-[data-isv-iade-btn],
-[data-isv-servis-btn] {
-  min-height: 44px;
-  padding: 0 var(--bosluk-10);
-  border: var(--cizgi-ince) solid hsl(var(--primary-navy));
-  border-radius: var(--bosluk-4);
-  background-color: hsl(var(--surface-card));
-  color: hsl(var(--primary-navy));
-  font-family: inherit;
-  font-size: var(--size-body-small);
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-[data-isv-servis-btn] {
-  padding: 0 var(--bosluk-12) 0 var(--bosluk-10); /* prototip yatay 11/11 (düğme 133,6); jetonla 10 sol + 12 sağ = aynı toplam */
-  border-color: hsl(var(--action-terracotta-deep));
-  background-color: hsl(var(--action-terracotta-deep));
-  color: hsl(var(--text-on-dark));
+  gap: var(--bosluk-8);
 }
 
 [data-isv-ozet] {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--bosluk-6);
+  gap: var(--bosluk-12);
 }
 
 [data-isv-ozet-kutu] {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--bosluk-6);
-  padding: var(--bosluk-4) var(--bosluk-8) var(--bosluk-6); /* prototip dikey 5/5; jetonla 4 üst + 6 alt = aynı toplam (kutu 32,5) */
+  gap: var(--bosluk-8);
+  padding: var(--bosluk-12) var(--bosluk-16);
   background-color: hsl(var(--surface-card));
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: 5px; /* prototip 5 px */
+  border-radius: var(--radius-kart);
 }
 
 [data-isv-ozet-etiket] {
@@ -261,40 +246,20 @@
   white-space: nowrap;
 }
 
+/* Süzgeç sekmeleri DS Chip'tir (oval, 36 görünür + 44 basma alanı; stil bileşendedir). Burada yalnız satır: ChipRow "sar" kipiyle aynı aralık, dar ekranda alta iner (yatay taşma yok). */
 [data-isv-sekmeler] {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--bosluk-4);
-  padding-bottom: var(--bosluk-4);
-  border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  gap: var(--bosluk-8);
 }
 
-[data-isv-sekme] {
-  min-height: 44px;
-  padding: 0 var(--bosluk-10);
-  border: var(--cizgi-ince) solid hsl(var(--border-control));
-  border-radius: var(--bosluk-4);
-  background-color: hsl(var(--surface-card));
-  color: hsl(var(--text-body));
-  font-family: inherit;
-  font-size: var(--size-body-small);
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-[data-isv-sekme][aria-selected='true'] {
-  background-color: hsl(var(--primary-navy));
-  border-color: hsl(var(--primary-navy));
-  color: hsl(var(--text-on-dark));
-}
-
-/* Durum iletisi (prototip `.pt-kutu role=status` satır içi dolgu 10/12) ve okunamadı bloğu. */
+/* Durum iletisi (role=status) ve okunamadı bloğu. */
 [data-isv-bildirim] {
-  padding: var(--bosluk-10) var(--bosluk-12);
+  padding: var(--bosluk-12) var(--bosluk-16);
   background-color: hsl(var(--surface-card));
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: var(--bosluk-6);
+  border-radius: var(--radius-kart);
 }
 
 [data-isv-okunamadi] {
@@ -315,7 +280,7 @@
 [data-isv-ikili] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--bosluk-6);
+  gap: var(--bosluk-12);
   align-items: start;
 }
 
@@ -327,13 +292,14 @@
 
 [data-isv-kutu] {
   min-width: 0;
-  overflow: hidden;
+  overflow-x: auto; /* köşe kırpar; fotoğraf sütunu da varken en dar masaüstünde (1351) tablo kendi kutusunda kayar, sayfa taşmaz */
+  overflow-y: hidden;
   background-color: hsl(var(--surface-card));
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: var(--bosluk-6);
+  border-radius: var(--radius-kart);
 }
 
-/* "Garantisi dolacak" kutusu (prototip `AltKutular`, kutu dolgu 12, ara 12; satır dolgu 6 üst/alt, üstte ince çizgi). Veri yoksa hiç çizilmez. */
+/* "Garantisi dolacak" kutusu (prototip `AltKutular`; kutu dolgu 12 dikey 16 yatay, ara 12; satır dolgu 6 üst/alt, üstte ince çizgi). Veri yoksa hiç çizilmez. */
 [data-isv-alt-kutular] {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
@@ -343,10 +309,16 @@
 
 [data-isv-alt-kutu] {
   min-width: 0;
-  padding: var(--bosluk-12);
+  padding: var(--bosluk-12) var(--bosluk-16);
   background-color: hsl(var(--surface-card));
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: var(--bosluk-6);
+  border-radius: var(--radius-kart);
+}
+
+/* Kutu başlığı ile ilk satırın üst çizgisi arasında panel başlıklarındaki ([data-isv-alt-baslik]) kadar boşluk: --bosluk-2. */
+[data-isv-alt-kutu] > b {
+  display: block;
+  padding-bottom: var(--bosluk-2);
 }
 
 [data-isv-alt-satir] {
@@ -361,11 +333,11 @@
   color: hsl(var(--text-body));
 }
 
-/* Sayfa sonu "Garanti Süresi Dolacak (N)" kutusu (prototip `.pt-alt-uc-grid` üç sütun, ara 7 → bosluk-6; `.pt-alt-liste` dolgu 5/8 → bosluk-4/8, ara 3 → bosluk-2; satır altında ince çizgi, sonuncuda yok). 560 ve altında tek sütun. */
+/* Sayfa sonu "Garanti Süresi Dolacak (N)" kutusu (prototip `.pt-alt-uc-grid` üç sütun; satır altında ince çizgi, sonuncuda yok). 560 ve altında tek sütun. */
 [data-isv-dolacak-uc] {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--bosluk-6);
+  gap: var(--bosluk-12);
 }
 
 [data-isv-dolacak-kutu] {
@@ -373,14 +345,14 @@
   overflow: hidden;
   background-color: hsl(var(--surface-card));
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: var(--bosluk-6);
+  border-radius: var(--radius-kart);
 }
 
 [data-isv-dolacak-liste] {
   display: flex;
   flex-direction: column;
-  gap: var(--bosluk-2);
-  padding: var(--bosluk-4) var(--bosluk-8);
+  gap: var(--bosluk-4);
+  padding: var(--bosluk-8) var(--bosluk-16);
   font-size: var(--size-body-small);
 }
 
@@ -413,8 +385,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: var(--bosluk-26);
-  padding: 0 var(--bosluk-8);
+  min-height: var(--bosluk-36);
+  padding: 0 var(--bosluk-16);
   background-color: hsl(var(--surface-inset));
   border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline));
   font-size: var(--size-body-small);
@@ -424,19 +396,20 @@
 
 [data-isv-bos] {
   margin: 0;
-  padding: var(--bosluk-16) var(--bosluk-12);
+  padding: var(--bosluk-16);
 }
 
-/* Kayıt listesi ve Garantili ürünlerim tablosu (prototip `.pt-talep-tablo`): sabit yerleşim, eşit sütun; hücre tek satır. */
+/* Kayıt listesi ve Garantili ürünlerim tablosu (prototip `.pt-talep-tablo`): masaüstünde sütunlar İÇERİĞE göre dağılır (otomatik yerleşim); hücre tek satır, yalnız ürün adı
+   sütunu (ve Garanti cihaz adı) sarılır ve kalan genişliği alır. Hücre yatay dolgusu 6 + 6: bitişik sütun başlıkları ve değerleri arasında en az 12 boşluk kalır (1351'de 340 px'lik panelin yanında tablo 620 px'e iner, en uzun ad sarılsa bile taşmaz). Telefonda sabit yerleşim ve yüzde paylar. */
 [data-isv-tablo] {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
+  table-layout: auto;
 }
 
 [data-isv-tablo] thead th {
-  height: var(--bosluk-20);
-  padding: 0 var(--bosluk-4);
+  height: var(--bosluk-36);
+  padding: 0 var(--bosluk-6);
   background-color: hsl(var(--surface-subtle));
   border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline));
   font-size: var(--size-caption);
@@ -447,19 +420,46 @@
 }
 
 [data-isv-tablo] td {
-  padding: var(--bosluk-2) var(--bosluk-4);
+  padding: var(--bosluk-6);
   border-bottom: var(--cizgi-ince) solid hsl(var(--border-row));
   font-size: var(--size-body-small);
   text-align: left;
   white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* Kutu kenarına hizalı ilk ve son sütun: başlık bandı (--bosluk-16) ile aynı iç boşluk. */
+[data-isv-tablo] tr > :first-child {
+  padding-left: var(--bosluk-16);
+}
+
+[data-isv-tablo] tr > :last-child {
+  padding-right: var(--bosluk-16);
 }
 
 [data-isv-tablo] [data-isv-sag] {
   text-align: right;
 }
 
+/* Ürün adı (ve ürün adı sütunu) kısaltılmaz: sütun içeriğe göre kalan genişliği alır, uzun ad kendi hücresinde yalnız BOŞLUKTA sarılır (normal sözcük ortasından bölünmez);
+   boşluksuz uzun parça (kod, seri no; bileşen `data-isv-kod` içine alır) sığmazsa kendi aralığında kırılır (komşu sütuna binmez). */
+[data-isv-tablo] [data-isv-urun-hucre] {
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+[data-isv-tablo] [data-isv-kod] {
+  overflow-wrap: anywhere;
+}
+
+/* "Ürün ve Seri No" başlığı dar masaüstünde (1351: 340 px'lik panelin yanında tablo ≈615 px) iki satıra inebilir; tek satıra zorlanırsa sütun alt sınırı tabloyu kutudan taşırır. */
+[data-isv-tablo] thead th[data-isv-urun-baslik] {
+  white-space: normal;
+}
+
 [data-isv-tablo] tbody[data-grup] > tr:first-child > th {
-  padding: var(--bosluk-2) var(--bosluk-6);
+  padding: var(--bosluk-4) var(--bosluk-16);
   background-color: hsl(var(--surface-inset));
   font-size: var(--size-caption);
   font-weight: 700;
@@ -471,11 +471,10 @@
   cursor: pointer;
 }
 
-/* Satır yüksekliği (Tasarım istisnası): prototip hücre dolgusu dikey 3 → jeton ölçeğinde 2 ya da 4; 2/2 ile satır 27,9 (prototip 30,4) ve liste uzadıkça satır başına 2,5 px birikir.
-   Alt dolgu 4'e çıkınca satır 29,9 olur (prototip 30,4, fark 0,5). Dikey merkez 1 px yukarı kayar; jetonla 3/3 verilemez. */
-[data-isv-satir] > td,
-[data-isv-kaydir] tbody td {
-  padding-bottom: var(--bosluk-4);
+/* Garanti tablosunun ilk sütunu (cihaz adı · SKU) uzunsa kendi hücresinde sarılır. */
+[data-isv-kaydir] tbody td:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 [data-isv-satir][data-secili='true'] td {
@@ -498,30 +497,26 @@
   cursor: pointer;
 }
 
+/* STS-160, STS-164: masaüstünde sütun içeriğe göre açılır, Talep No ("TL2026CAADEC") tek satırdır; telefondaki sabit yüzde paylı yerleşimde (aşağıdaki ortam sorgusu) hücresinde sarılır. */
+[data-isv-hedef] {
+  max-width: 100%;
+  white-space: nowrap;
+}
+
 [data-isv-hedef]::after {
   content: '';
   position: absolute;
   inset: 0;
 }
 
-/* "Gör." küçük görsel kutusu (prototip `.pt-kucuk-gorsel`, 20x20; fotoğraf kaynağı yok: boş kutu). */
+/* "Gör." küçük görsel: YALNIZ fotoğraf varsa çizilir (bileşen `s.foto` yokken ne sütunu ne kutuyu çizer); boş beyaz kare yoktur. Köşe --radius-kucuk. */
 [data-isv-gorsel] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   vertical-align: middle;
-  box-sizing: content-box; /* prototip kutusu içerik-kutusudur: 20 + kenarlık (ölçülen 21,7) */
-  width: var(--bosluk-20);
-  height: var(--bosluk-20);
-  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: 3px; /* prototip 3 px */
-  background-color: hsl(var(--surface-subtle));
-  color: hsl(var(--primary-navy));
 }
 
 [data-isv-tur] {
-  padding: var(--bosluk-2) var(--bosluk-4);
-  border-radius: 3px; /* prototip 3 px */
+  padding: var(--bosluk-2) var(--bosluk-8);
+  border-radius: var(--radius-dugme);
   font-size: var(--size-caption);
   font-weight: 700;
 }
@@ -551,7 +546,7 @@
 }
 
 [data-isv-adim-bar] > [data-adim] {
-  border-radius: var(--bosluk-2);
+  border-radius: var(--radius-dugme);
   background-color: hsl(var(--surface-inset));
 }
 
@@ -578,18 +573,17 @@
   color: hsl(var(--durum-kirmizi));
 }
 
-/* Seçili talep paneli (prototip `.pt-kutu.pt-detay-panel`): 340 px, dolgu 6/7, ara 6. Panel kendi sütununa sığar (kutu boyutu border-box); prototipin
-   içerik-kutusu 340'ı ızgara sütununun 15,6 px dışına taşar. */
+/* Seçili talep paneli (prototip `.pt-kutu.pt-detay-panel`): 340 px sütun; dolgu 16, ara 12 (Teklif listem kartıyla aynı). Panel kendi sütununa sığar (kutu boyutu border-box). */
 [data-isv-panel] {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--bosluk-6);
+  gap: var(--bosluk-12);
   min-width: 0;
-  padding: var(--bosluk-6) var(--bosluk-6);
+  padding: var(--bosluk-16);
   background-color: hsl(var(--surface-card));
   border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  border-radius: var(--bosluk-6);
+  border-radius: var(--radius-kart);
 }
 
 [data-isv-panel] > section {
@@ -598,27 +592,24 @@
   gap: var(--bosluk-6);
 }
 
+/* Ürün kartı: fotoğraf varsa 40 + 1fr, yoksa tek sütun (boş kare çizilmez). İç kutu olduğu için köşe --radius-kucuk. */
 [data-isv-urun-kart] {
   display: grid;
-  grid-template-columns: var(--bosluk-40) minmax(0, 1fr);
-  gap: var(--bosluk-6);
-  padding: var(--bosluk-4) var(--bosluk-6) var(--bosluk-6); /* prototip dikey 5/5; 4 üst + 6 alt = aynı toplam (kart 51,3) */
-  border-radius: var(--bosluk-4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--bosluk-8);
+  padding: var(--bosluk-8) var(--bosluk-12);
+  border-radius: var(--radius-kucuk);
   background-color: hsl(var(--surface-subtle));
   border: var(--cizgi-ince) solid hsl(var(--border-row));
 }
 
+[data-isv-urun-kart][data-isv-fotolu] {
+  grid-template-columns: var(--bosluk-40) minmax(0, 1fr);
+}
+
+/* Fotoğraf kutusu (DS PhotoStage): köşe --radius-kucuk bileşene verilir; burada yalnız küçülmeme. */
 [data-isv-ikon] {
-  box-sizing: border-box;
-  width: var(--bosluk-40); /* prototip 38 px içerik kutusu + kenarlık = 39,7; jeton 40 kenarlık dahil */
-  height: var(--bosluk-40);
-  border-radius: var(--bosluk-4);
-  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
-  background-color: hsl(var(--surface-card));
-  color: hsl(var(--primary-navy));
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  flex: none;
 }
 
 [data-isv-urun-ad] {
@@ -679,8 +670,8 @@
 }
 
 [data-isv-mesaj] {
-  padding: var(--bosluk-2) var(--bosluk-4) var(--bosluk-4); /* prototip 3/5; jetonla üst 2 + alt 4 = aynı dikey toplam (öğe 42,7) */
-  border-radius: 3px; /* prototip 3 px */
+  padding: var(--bosluk-8) var(--bosluk-12);
+  border-radius: var(--radius-kucuk);
   background-color: hsl(var(--surface-subtle));
   border: var(--cizgi-ince) solid hsl(var(--border-row));
   font-size: var(--size-caption);
@@ -698,40 +689,20 @@
   overflow-wrap: anywhere;
 }
 
+/* Yanıt satırı: DS TextField (kalan genişliği alır, köşe --radius-kucuk, 44) + DS Button "Gönder" (kendi genişliği, yazı kesilmez). İkisi de 44 yüksekliğindedir. */
 [data-isv-yanit-satir] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--bosluk-52);
-  gap: var(--bosluk-4);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--bosluk-8);
 }
 
-/* Yanıt alanı ve Gönder: prototipte `height:22px` + satır içi `min-height:44px`; görünen ölçü 44 (alanın kutusu içerik-kutusudur, kenarlıkla ~46). */
-[data-isv-yanit-girdi] {
-  box-sizing: content-box;
-  min-height: 44px;
+[data-isv-yanit-satir] > :first-child {
+  flex: 1 1 auto;
   min-width: 0;
-  padding: 0 var(--bosluk-4);
-  border: var(--cizgi-ince) solid hsl(var(--border-control));
-  border-radius: 3px; /* prototip 3 px */
-  background-color: hsl(var(--surface-card));
-  font-family: inherit;
-  font-size: var(--size-body-small);
 }
 
 [data-isv-yanit-btn] {
-  align-self: start; /* prototipte düğme `height:22px` + min-height 44: satır yüksekliğine (alan kenarlıklı ~46) uzamaz, 44 kalır */
-  min-height: 44px;
-  border: var(--cizgi-ince) solid hsl(var(--primary-navy));
-  border-radius: 3px; /* prototip 3 px */
-  background-color: hsl(var(--primary-navy));
-  color: hsl(var(--text-on-dark));
-  font-family: inherit;
-  font-size: var(--size-body-small);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-[data-isv-yanit-btn]:disabled {
-  cursor: not-allowed;
+  flex: none;
 }
 
 /* "Gönderim henüz açık değil" iletisi (siteye özgü: prototipte gönderim açıktır) ve yalnız ekran okuyucuya görünen sütun başlığı. */
@@ -770,27 +741,113 @@
     display: none;
   }
 
-  /* Sütun grubu: gizlenen sütunlar çöker, kalan dört sütun yüzde 25'er paylaşır (aksi hâlde grup başlığının yedi sütunluk colSpan'ı tabloyu yedi parçaya bölüp dar kalır). */
-  [data-isv-tablo] col[data-isv-dar] {
-    visibility: collapse;
-  }
-
-  [data-isv-tablo] col:not([data-isv-dar]) {
-    width: 25%;
-  }
-
-  /* 375'te dört sütun 85 px: başlıklar ("Ürün ve Seri No") ve Talep No ("TL2026IADE-2", 95 px) komşu sütuna taşıp binmesin diye sarılır; metin kısaltılmaz. Prototip bu genişlikte bindirir (kopyalanmaz). */
+  /* Dar hücre dolgusu (tüm tablolar): ilk ve son sütun 8, aradakiler 4 + 4; başlıklar sarılır, metin kısaltılmaz. */
   [data-isv-tablo] thead th,
-  [data-isv-satir] > td,
-  [data-isv-satir] [data-isv-hedef] {
+  [data-isv-tablo] td {
+    padding-left: var(--bosluk-4);
+    padding-right: var(--bosluk-4);
+  }
+
+  [data-isv-tablo] tr > :first-child {
+    padding-left: var(--bosluk-8);
+  }
+
+  [data-isv-tablo] tr > :last-child {
+    padding-right: var(--bosluk-8);
+  }
+
+  [data-isv-tablo] thead th {
     white-space: normal;
     overflow-wrap: anywhere;
   }
 
-  /* Aşama adı 85 px'lik sütuna sığmıyor ("2/3 İnceleniyor" 102 px): metin kısaltılmaz, satıra sarılır (prototip yedi sütunda bindirir, 42 px sütun; kopyalanmaz). */
+  /* Telefonda İADE listesi iki katlıdır (STS-164): üst kat Talep No · Tür · Aşama, alt kat ürün adı tam genişlikte; ürün adı dar bir yüzde sütuna sıkışıp kelime ortasından bölünmez.
+     Tablo anlamı (table/th/td) kalır, yalnız görsel düzen ızgaradır; kayıt başına tek odak hedefi Talep No düğmesidir. Garanti tablosu bu düzene girmez (kendi kaydırma kutusu). */
+  [data-isv-iki-kat],
+  [data-isv-iki-kat] thead,
+  [data-isv-iki-kat] tbody {
+    display: block;
+  }
+
+  [data-isv-iki-kat] thead tr,
+  [data-isv-iki-kat] [data-isv-satir] {
+    display: grid;
+    grid-template-columns: 38% 22% minmax(0, 1fr);
+  }
+
+  [data-isv-iki-kat] thead tr {
+    position: relative;
+  }
+
+  [data-isv-iki-kat] [data-isv-satir] {
+    border-bottom: var(--cizgi-ince) solid hsl(var(--border-row));
+  }
+
+  [data-isv-iki-kat] thead th {
+    display: flex;
+    align-items: center;
+  }
+
+  /* Talep No ve ürün satırı kutu kenarında 8: başlık ve değer AYNI dolguyla başlar, grup satırı da 8. */
+  [data-isv-iki-kat] td {
+    border-bottom: 0;
+  }
+
+  [data-isv-iki-kat] [data-isv-h-no],
+  [data-isv-iki-kat] [data-isv-urun-hucre] {
+    padding-left: var(--bosluk-8);
+  }
+
+  [data-isv-iki-kat] [data-isv-urun-hucre] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-top: 0;
+    padding-right: var(--bosluk-8);
+  }
+
+  /* Ürünü olmayan kayıtta alt kat ÇİZİLMEZ. */
+  [data-isv-iki-kat] [data-isv-urunsuz] {
+    display: none;
+  }
+
+  /* "Ürün ve Seri No" başlığı görsel olarak gizlenir (alt kat ürün adıdır), ekran okuyucuda ve tablo anlamında kalır. */
+  [data-isv-iki-kat] thead th[data-isv-urun-baslik] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    border: 0;
+  }
+
+  /* Grup satırı başlıkla aynı hizada başlar (8). */
+  [data-isv-iki-kat] tbody[data-grup] > tr:first-child {
+    display: block;
+  }
+
+  [data-isv-iki-kat] tbody[data-grup] > tr:first-child > th {
+    display: block;
+    padding-left: var(--bosluk-8);
+    padding-right: var(--bosluk-8);
+  }
+
+  /* Ürün adı yalnız boşlukta sarılır; satır içi hücre sarma kuralı ürünü anywhere'e çevirmez. */
+  [data-isv-iki-kat] [data-isv-satir] > td {
+    white-space: normal;
+  }
+
+  /* Talep No telefonda küçük yazı jetonuyla (13 px) tek satırda kalır (yüzde 38 pay: "TL2026CAADEC" ≈ 101 px). */
+  [data-isv-satir] [data-isv-hedef] {
+    font-size: var(--size-caption);
+    white-space: nowrap;
+  }
+
+  /* Aşama adı kelime ortasından bölünmez ("2/3 İnceleniyor" en çok "2/3" ve "İnceleniyor" diye iki satıra ayrılır); metin kısaltılmaz. Prototip yedi sütunda bindirir (kopyalanmaz). */
   [data-isv-tablo] [data-isv-adim-ad] {
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+    word-break: normal;
   }
 
   [data-isv-dolacak-uc] {

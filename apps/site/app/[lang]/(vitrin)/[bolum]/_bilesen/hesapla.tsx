@@ -1,24 +1,31 @@
+// Stil dosyaları sunucu girişinden alınır: istemci dosyası CSS içe alırsa sözlük sızma kapısı (INV-YENI-SITE-SOZLUK-3) yolu çözemez.
+import './hesapla-arac.css'
+import './hesapla-sahne.css'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
+import { satirlariZenginlestir, urunKartBilgileri } from '@/lib/hesaplayici/fan-urun-bilgi'
+import { fanUrunBilgisiYukle, fanVeriSetiYukle } from '@/lib/hesaplayici/fan-veri-yukle'
+import { secHesapla } from '@/lib/hesaplayici/hesapla-sec'
 import { HESAP_VERISI } from '@/lib/hesaplayici/veri'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { HESAPLA_YUKLEYICILERI } from '@/lib/katalog/sayfa/hesapla-yukleyiciler'
-import { hesaplaUrunleri } from '@/lib/katalog/sayfa/hesapla-urunler'
 import { KATALOG_HAZIRLIGI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
+import { BAS, fanSorgusu } from './hesapla-durum'
 import { HesaplaGovdesi } from './hesapla-govdesi'
-import { HESAPLA_ANAHTARLARI } from './hesapla-ortak'
+import type { OneriYaniti } from './hesapla-oneri'
+import { haMetinSuz, type HesaplaUrun } from './hesapla-ortak'
 
 /**
- * Hesapla (URN-206, TSR-166): `/tr/hesapla`, `/en/calculate`. SUNUCU bileşeni; statik/ISR (çerez, başlık ve `searchParams` okunmaz). Hesap kartları
- * `HesaplaGovdesi`'nin istemci ucudur ve `useSearchParams` kullanmaz: "Bu debiyle ürün bul" ve "Uygun fanları göster" adresine `ihtD`/`ihtP`
- * yazar, o sorguyu okumak hedef sayfaların işidir (HS-143: ürünler kökü ve ürün grubu şu an okumaz; sorgu etkisizdir). Dört kart: Hava debisi,
- * Basınç kaybı, Hava perdesi, Jet fan; HRV hesaplayıcısı yoktur (OPS-701). Metin yalnız çizilen anahtarlar (`HESAPLA_ANAHTARLARI`) sözlükten süzülerek gider;
- * sözlük modülü istemci kapanışına girmez (INV-YENI-SITE-SOZLUK-3).
+ * Hesapla (URN-206, TSR-166, TSR-311): `/tr/hesapla`, `/en/calculate`. SUNUCU bileşeni; statik/ISR (çerez, başlık ve `searchParams` okunmaz). Tek araç
+ * (fan, hava perdesi, jet fan; sekmeli, canlı kesitli) `HesaplaGovdesi`'nin istemci ucudur ve `useSearchParams` kullanmaz: adres parametrelerini ilk
+ * yüklemede `window.location.search`'ten okur (şartname HS2-12). Fan önerisi `/api/hesapla-sec` ucundan gelir (1.238 modelin listesi tarayıcıya gitmez);
+ * varsayılan girdi için sunucu aynı hesabı burada yapar ve ilk HTML'e koyar (HS2-5). HRV hesaplayıcısı yoktur (OPS-701). Metin yalnız çizilen anahtarlar
+ * (`HESAPLA_ANAHTARLARI`, `ha.*`) sözlükten süzülerek gider; sözlük modülü istemci kapanışına girmez (INV-YENI-SITE-SOZLUK-3).
  *
- * Öneri kartlarının model adı, fotoğrafı ve adresi, üretici verisindeki 45 SKU için okunur (`hesaplaUrunleri`, önbellekli yükleyiciler, yeni sorgu yok).
- * Derleme anında katalog okunamıyorsa sayfa katalogsuz üretilir (SKU ad yerine yazılır, fotoğraf ve bağlantı çizilmez; ana sayfayla aynı kapı);
- * çalışma zamanında okuma hatası yükselir ve Next son iyi sayfayı sunar.
+ * Perde ve jet fan önerilerinin model adı, fotoğrafı ve adresi, üretici verisindeki 45 SKU için okunur (`hesaplaUrunleri`, önbellekli yükleyiciler, yeni
+ * sorgu yok). Derleme anında katalog okunamıyorsa sayfa katalogsuz üretilir (SKU ad yerine yazılır, fotoğraf ve bağlantı çizilmez; ilk fan önerisi de yoktur,
+ * istemci uçtan ister); çalışma zamanında ürün okuma hatası yükselir ve Next son iyi sayfayı sunar, ilk öneri okuması düşerse öneri istemciden gelir.
  *
  * "Sırada ne var" bandında teklif listesine git eylemi YOKTUR: sayı tarayıcıdaki liste deposundandır (HS-101, HS-146) ve statik sayfa bunu bilemez.
  */
@@ -31,26 +38,52 @@ const okSuz = (ad: string): string => ad.replace(/\s*→\s*$/, '')
 /** Üretici verisindeki her model (8 perde + 37 jet fan), SKU tekil. */
 const HESAP_SKULARI: readonly string[] = [...new Set([...(HESAP_VERISI.perde?.model ?? []), ...(HESAP_VERISI.jet?.model ?? [])].map((m) => m.sku))]
 
+const derlemeMi = (): boolean => process.env.NEXT_PHASE === 'phase-production-build'
+
 async function urunBilgileri(dil: Dil) {
-  const derleme = process.env.NEXT_PHASE === 'phase-production-build'
-  if (derleme && !(await katalogHazirMi(KATALOG_HAZIRLIGI))) return {}
-  return hesaplaUrunleri(dil, HESAP_SKULARI, HESAPLA_YUKLEYICILERI)
+  if (derlemeMi() && !(await katalogHazirMi(KATALOG_HAZIRLIGI))) return {}
+  /* Perde ve jet kartı: ad, foto, adres + marka ve seri (HS2-78). Aynı önbellekli yükleyiciler, SKU başına tek okuma. */
+  const tam = await urunKartBilgileri(dil, HESAP_SKULARI, HESAPLA_YUKLEYICILERI)
+  const sonuc: Record<string, HesaplaUrun> = {}
+  for (const [sku, b] of Object.entries(tam)) {
+    const u: HesaplaUrun = { ad: b.ad }
+    if (b.gorsel !== undefined) u.foto = b.gorsel
+    if (b.href !== undefined) u.href = b.href
+    if (b.marka !== undefined) u.marka = b.marka
+    if (b.seri !== undefined) u.seri = b.seri
+    sonuc[sku] = u
+  }
+  return sonuc
+}
+
+/**
+ * İlk fan önerisi (HS2-5): varsayılan girdi (oda, kanalla dışarı, 325 m³/h, 130 Pa) için ucun yaptığı hesap. Okuma düşerse null (öneriler istemciden gelir);
+ * sahte ya da gömülü veri YOKTUR. Sorgu istemcininkiyle aynı işlevden (`fanSorgusu`) çıkar: istemci aynı anahtarla ağa çıkmadan bu yanıtı kullanır.
+ */
+async function ilkOneri(dil: Dil): Promise<OneriYaniti | null> {
+  try {
+    if (derlemeMi() && !(await katalogHazirMi(KATALOG_HAZIRLIGI))) return null
+    const sorgu = fanSorgusu(BAS, dil)
+    if (sorgu === null) return null
+    const ham = secHesapla(await fanVeriSetiYukle(dil), sorgu)
+    if (ham === null) return null
+    // Marka, seri, fotoğraf ve adres ilk HTML'de de gelir (HS2-113); okuma düşerse eksik alanlı sayfa yazılmaz, öneri istemciden istenir.
+    const z = await satirlariZenginlestir(ham, dil, fanUrunBilgisiYukle)
+    return z.tamam ? { yanit: z.yanit, sorgu } : null
+  } catch {
+    return null
+  }
 }
 
 export async function hesaplaGovdesi(dil: Dil) {
   const s: Readonly<Record<string, string>> = sozluk(dil)
-  const metin: Record<string, string> = {}
-  for (const anahtar of HESAPLA_ANAHTARLARI) {
-    const deger = s[anahtar]
-    if (deger !== undefined) metin[anahtar] = deger
-  }
+  const metin = haMetinSuz(s, dil)
   const serit: Record<string, string> = {}
   for (const anahtar of SERIT_ANAHTARLARI) serit[anahtar] = s[anahtar] ?? ''
-  const urunler = await urunBilgileri(dil)
+  const [urunler, ilk] = await Promise.all([urunBilgileri(dil), ilkOneri(dil)])
   // Adresler rota tablosundan (kural 7); tablo çözmezse yedek yalnız burada (kaynak bekçisi `lib/katalog/sayfa` içinde elle adres istemez).
   const anasayfa = `/${dil}`
   const urunlerKoku = rotaAdresi('kok', 'urunler', dil) ?? anasayfa
-  const fanGrubu = rotaAdresi('kategori', 'ticari-fan', dil) ?? urunlerKoku
   const teklifFormu = rotaAdresi('sabit', 'teklif-iste', dil) ?? anasayfa
   return (
     <HesaplaGovdesi
@@ -59,10 +92,9 @@ export async function hesaplaGovdesi(dil: Dil) {
       metin={metin}
       serit={serit}
       urunler={urunler}
-      urunlerHref={urunlerKoku}
-      fanHref={fanGrubu}
       teklifHref={teklifFormu}
       veri={HESAP_VERISI}
+      ilkOneri={ilk}
       sonraki={{
         baslik: s['ss.sirada'] ?? '',
         durum: '',

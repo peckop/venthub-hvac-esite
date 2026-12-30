@@ -111,7 +111,7 @@ describe('markalariOku: mevcut markalar', () => {
 describe('yeniSeriSecenekleriniOku: iki okuma birbirini düşürmez', () => {
   it('biri okunamazsa öteki yine gelir; ikisi de kendi durumunu taşır', async () => {
     const yalnizMarka = await yeniSeriSecenekleriniOku(sahteIstemci((istek) => (istek.kaynak === 'marka' ? { veri: [{ id: 'm1', ad: 'Vortice' }] } : { kod: 'XX000' })), KIRACI)
-    expect(yalnizMarka).toEqual({ turler: { durum: 'olculemedi' }, markalar: { durum: 'tamam', markalar: [{ deger: 'm1', ad: 'Vortice' }] } })
+    expect(yalnizMarka).toEqual({ turler: { durum: 'olculemedi' }, markalar: { durum: 'tamam', markalar: [{ deger: 'm1', ad: 'Vortice' }] }, markaZorunlu: true })
     const ikisi = await yeniSeriSecenekleriniOku(sahteIstemci(sag(AGAC, [{ id: 'm1', ad: 'Vortice' }])), KIRACI)
     expect(ikisi.turler.durum).toBe('tamam')
     expect(ikisi.markalar.durum).toBe('tamam')

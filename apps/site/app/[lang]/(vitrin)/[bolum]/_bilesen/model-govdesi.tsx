@@ -23,7 +23,7 @@ import type { SayfaTuru } from '@/lib/katalog/sayfa/tur'
 import { rotaAdresi } from '@/lib/rota'
 import { grubunOtekiTurleri } from '@/lib/katalog/sayfa/tur-ozeti'
 import { gruplariOku } from './grup-okuma'
-import { ModelEgri } from './model-egri'
+import { ModelEgriAdres } from './model-egri-adres'
 import { SeriOlcu } from './seri-olcu'
 import { ModelKapagi } from './model-kapak'
 import { BolumSutunu } from './bolum-sutunu'
@@ -341,7 +341,7 @@ export function ModelGovdesi({ dil, veri, grupOtekiTurleri = null }: { dil: Dil;
         </section>
         )}
         {teknikVar ? (
-          <section id={bolumKimligi.teknik} data-bolum="" data-ek-alt={veri.teknik.length > 0 ? '' : undefined} style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', paddingBottom: veri.teknik.length > 0 ? 'var(--bosluk-16)' : undefined /* TSR-235: prototipte son gruptan sonra 16 px boş paragraf; telefonda `data-ek-alt` kuralı bu payı `--bolum-ic` (10) ile hesaplar */ }}>
+          <section id={bolumKimligi.teknik} data-bolum="" data-ek-alt={veri.teknik.length > 0 && katalogKaynak === null ? '' : undefined} style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', paddingBottom: veri.teknik.length > 0 && katalogKaynak === null ? 'var(--bosluk-16)' : undefined /* TSR-235: prototipte son gruptan sonra 16 px boş paragraf; telefonda `data-ek-alt` kuralı bu payı `--bolum-ic` (10) ile hesaplar */ }}>
             <SectionHeading baslik={s['t.teknik-ozellikler']} />
             {/* Prototip Urun.dc.html (MD-30/31/32): önce "Hızlara göre" tablosu, sonra Ölçüler; hız tablosu yoksa Ölçüler başlığın hemen altındadır. Sekme çubuğundaki Ölçüler çipi bu alt gruba kaydırır. */}
             {kademeSatirlari.length === 0 ? null : (
@@ -369,6 +369,10 @@ export function ModelGovdesi({ dil, veri, grupOtekiTurleri = null }: { dil: Dil;
                 <ModelOzellikIzgarasi satirlar={g.satirlar.map((r) => ({ ad: r.ad, v: r.v }))} />
               </div>
             ))}
+            {/* URN-426 ek: prototip Urun.dc.html k-teknik son paragraf teknikKaynak (= aynı Kaynak notu; Ses ve seri notuyla ÜÇÜNCÜ yer); Tasarım 30 Aralık ölçümü: Lineo Quiet'te sitede yok, -20,98 px. Alan yoksa satır da yoktur (boş paragraf payı yukarıdaki paddingBottom'da). */}
+            {katalogKaynak === null ? null : (
+              <p style={{ margin: 0, fontSize: 'var(--size-caption)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{katalogKaynak}</p>
+            )}
           </section>
         ) : null}
         {teknikVar || (bosGizle && !olcuVar) ? null : (
@@ -381,7 +385,7 @@ export function ModelGovdesi({ dil, veri, grupOtekiTurleri = null }: { dil: Dil;
           // URN-410: prototip k-egri başlık ile gövde arası `--bolum-ic` (16 px); düz blokta boşluk yoktu (-16).
           <section id={bolumKimligi.egri} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }}>
             <SectionHeading baslik={s['t.fan-egrisi']} />
-            <ModelEgri dil={dil} {...(veri.cap === undefined ? {} : { cap: veri.cap })} kademeler={veri.egri} metin={egriMetni(dil)} />
+            <ModelEgriAdres dil={dil} {...(veri.cap === undefined ? {} : { cap: veri.cap })} kademeler={veri.egri} metin={egriMetni(dil)} />
           </section>
         )}
         {veri.ses === null ? null : (

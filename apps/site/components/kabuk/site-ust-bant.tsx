@@ -10,6 +10,7 @@ import { QuotePanel } from '../ds/shell/QuotePanel'
 import { ShellBand } from '../ds/shell/ShellBand'
 import { UlasPaneli } from '../ds/shell/UlasPaneli'
 import { BantArama } from './bant-arama'
+import { esDilaGit } from './dil-gecisi'
 import { BaslikGizliBaglam } from './baslik-gizleme'
 import {
   ALT_SUTUNLAR,
@@ -268,9 +269,11 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           onKapat={() => setMenuAcik(false)}
           mobil={mobil}
           dil={bant.dil}
-          // Sayfa adresleri dile göre değiştiği için dil değiştirme o dilin ana sayfasına gider.
+          // Sayfa adresleri dile göre değiştiği için dil değiştirme sayfanın EŞLENİK adresine gider (`/tr/hesapla` -> `/en/calculate`, rota tablosu);
+          // tabloda olmayan ya da o dilde sayfası çizilmeyen adreste dilin ana sayfasına (eski davranış). Tablo (3000 adres) tıklanınca yüklenir, pakete girmez.
           onDil={(dil) => {
-            if (dil !== bant.dil) window.location.assign(`/${dil.toLowerCase()}`)
+            if (dil === bant.dil) return
+            esDilaGit(sayfaYolu, dil === 'EN' ? 'en' : 'tr')
           }}
           logo={bant.logoKoyu}
           metin={bant.metin}

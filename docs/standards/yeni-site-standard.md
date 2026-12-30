@@ -72,8 +72,8 @@ migration tek (`supabase/migrations/`, birleşince prod'a otomatik, kural 13); f
 **Y4 — Kök kapılar yeni uygulamayı taramaz, yeni uygulamanın kendi kapısı her PR'da koşar.**
 - Dışlama: kök `tsconfig.json` `exclude: apps`; kök ESLint `ignores: apps/**`; kök Vitest `exclude: apps/**` (`include` EKLENMEZ: eklenirse `supabase/functions`, `tests/e2e` ve
   `e2e/` testleri sessizce düşer, INV-TEST-KOSU-1); canlı imaj kök `.dockerignore`'da `apps`; `test-kosu-kapsami` `VITEST_DISI` tablosunda `apps/**` satırı.
-- Kapı: `.github/workflows/yeni-site.yml` iki iş (`yeni-site`, `tarayici`), her PR'da ve master'a itmede. `yeni-site`: `tsc -p apps/site/tsconfig.json --noEmit`, ESLint (`--max-warnings 0`, yapılandırma `apps/site/eslint.config.mjs`),
-  Vitest, `next build`. `tarayici`: derlenmiş uygulamada gerçek tarayıcıda axe (Y22 madde 2). `paths:` filtresi YOK, bilinçli: elle yazılmış yol listesi derleme grafiğini yansıtmaz; zorunlu iş filtreyle ilgisiz PR'ı kilitler ya da atlatılır.
+- Kapı: `.github/workflows/yeni-site.yml` (ALT-493: tek iş 15 dk sınırında kesildiği için parçalandı), her PR'da ve master'a itmede: `yeni-site-derleme` (`tsc -p apps/site/tsconfig.json --noEmit`, ESLint (`--max-warnings 0`, yapılandırma `apps/site/eslint.config.mjs`),
+  `next build`), `yeni-site-test` (Vitest, 3 parça `--shard=n/job-total`), `yeni-site` TOPLAYICI (zorunlu kontrol adı; iki parça işi `success` değilse kırmızı, bekçi INV-YENI-SITE-PARCA-1) ve `tarayici`. `tarayici`: derlenmiş uygulamada gerçek tarayıcıda axe (Y22 madde 2). `paths:` filtresi YOK, bilinçli: elle yazılmış yol listesi derleme grafiğini yansıtmaz; zorunlu iş filtreyle ilgisiz PR'ı kilitler ya da atlatılır.
   Kurulum `--ignore-scripts` (kök `postinstall`'ın tam tsc'si koşmasın). `permissions: contents: read` zorunlu (depo PUBLIC); self-hosted runner YOK.
 - `yayin-imaji.yml` PR süzgecinde `pnpm-lock.yaml`, `pnpm-workspace.yaml` ve `apps/**` vardır: kilide `apps/site` girdiren PR canlı imajı PR'da derler.
 - Dependabot kök girdiden gelir (çalışma alanı üyesi için ayrı girdi pnpm'de desteklenmez).

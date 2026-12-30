@@ -272,14 +272,14 @@ export function firmaHatasiniEsle(kod: string | undefined): FirmaYazmaHatasi {
   }
 }
 
-interface SatirOkuma {
+export interface SatirOkuma {
   deger: Ham
   damga: string
 }
 
-type Okuma = { durum: 'tamam'; satir: SatirOkuma | null } | { durum: 'hata'; hata: FirmaYazmaHatasi }
+export type Okuma = { durum: 'tamam'; satir: SatirOkuma | null } | { durum: 'hata'; hata: FirmaYazmaHatasi }
 
-async function satirOku(supabase: SupabaseClient<Database>, kiraciId: string, alan: 'firma' | 'genel'): Promise<Okuma> {
+export async function satirOku(supabase: SupabaseClient<Database>, kiraciId: string, alan: 'firma' | 'genel' | 'magaza'): Promise<Okuma> {
   let yanit
   try {
     yanit = await supabase.from('firma_ayar').select('deger, updated_at').eq('tenant_id', kiraciId).eq('alan', alan).maybeSingle()
@@ -294,13 +294,13 @@ async function satirOku(supabase: SupabaseClient<Database>, kiraciId: string, al
 }
 
 /** `Json` tipi iddiası tek yerde: değer doğrulanmış düz nesnedir. */
-const jsonCevir = (x: Ham): NonNullable<Json> => JSON.parse(JSON.stringify(x)) as NonNullable<Json>
+export const jsonCevir = (x: Ham): NonNullable<Json> => JSON.parse(JSON.stringify(x)) as NonNullable<Json>
 
 /** Satırı yazar: var olan satırda `updated_at` koşuluyla güncelleme, yoksa ekleme. Dönen: yeni damga ya da hata. */
-async function satirYaz(
+export async function satirYaz(
   supabase: SupabaseClient<Database>,
   kiraciId: string,
-  alan: 'firma' | 'genel',
+  alan: 'firma' | 'genel' | 'magaza',
   deger: Ham,
   onceki: SatirOkuma | null,
 ): Promise<{ ok: true; damga: string } | { ok: false; hata: FirmaYazmaHatasi }> {

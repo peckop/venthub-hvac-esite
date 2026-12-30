@@ -100,6 +100,8 @@ export interface IadeSatiri {
   adim: IadeAdimi | null
   grup: IadeGrubu
   durumAnahtari: string | null
+  /** Ürün fotoğrafının adresi; kaynak (iade kaydında fotoğraf kolonu) bağlanana dek `iadeSatiri` vermez ve ekran kutu ÇİZMEZ. */
+  foto?: string | null
 }
 
 export function iadeSatiri(iade: HesapIade, siparisler: readonly IadeSiparisi[]): IadeSatiri {

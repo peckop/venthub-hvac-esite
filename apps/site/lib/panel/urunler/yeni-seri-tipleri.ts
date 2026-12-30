@@ -54,6 +54,8 @@ export type MarkaOkuma = { durum: 'tamam'; markalar: readonly MarkaSecenegi[] } 
 export interface YeniSeriSecenekleri {
   turler: TurOkuma
   markalar: MarkaOkuma
+  /** OPS-988: firmanın "Yeni seri açarken marka zorunlu" ayarı (`magaza.seri_marka_zorunlu`). Yok ya da okunamadı = zorunlu (veritabanı da fail-closed). Verilmezse zorunlu sayılır. */
+  markaZorunlu?: boolean
 }
 
 /** Serinin türü ve markası (kimlik; ad `YeniSeriSecenekleri` listelerinden çözülür). `null` = seride tanımsız. URN-430: kayıtlı ürünün seri değişimi özeti. */

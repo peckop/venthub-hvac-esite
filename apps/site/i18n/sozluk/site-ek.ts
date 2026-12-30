@@ -22,6 +22,8 @@
  *     `CEREZ_EKTE` listesi).
  */
 
+import { enHesapla, trHesapla } from './hesapla-ek'
+
 /** Kabuğun prototipte karşılığı olmayan iki erişilebilir adı (gezinme ve araç grubu). Kalan beşi `KABUK_ANAHTARLARI`'nda mevcut anahtara bağlı. */
 export const trEk = {
   'kabuk.vitrinGezinme': 'Ana gezinme',
@@ -40,6 +42,8 @@ export const trEk = {
   'hesap.hata.ag': 'Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.',
   'hesap.hata.genel': 'İşlem şu anda tamamlanamadı. Biraz sonra tekrar deneyin.',
   'hesap.hata.gecersiz_girdi': 'Girdiğiniz bilgiler kabul edilmedi. Alanları kontrol edip tekrar deneyin.',
+  'hesap.hata.iade_acik_tavan': 'Aynı anda açık olabilecek iade talebi sayısına ulaştınız. Açık taleplerinizden biri sonuçlanınca yeni talep açabilirsiniz.',
+  'hesap.hata.iade_kalem_miktar': 'Bu üründen iade edebileceğiniz adet, seçtiğiniz adetten az. Adedi azaltıp tekrar deneyin.',
   'hesap.hata.bulunamadi': 'Kayıt bulunamadı. Sayfayı yenileyip tekrar deneyin.',
   'hesap.form.duzelt': 'Hatalı alanları düzeltin.',
   'hesap.form.uzun': 'Bu alan çok uzun.',
@@ -238,6 +242,12 @@ export const trEk = {
   'ma.satis-okunamadi': 'Satışın açık olup olmadığı okunamadı. Kapalı demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
   'fb.magaza-okunamadi': 'Mağaza ayarları okunamadı. Tanımlı değil demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
   'fb.magaza-yetkisiz': 'Mağaza ayarlarını görme yetkiniz yok.',
+  'ma.marka-zorunlu': 'Yeni seri açarken marka zorunlu',
+  'ma.marka-zorunlu-ac': 'Kapalıyken markası olmayan seri de kaydedilir. Mevcut seriler değişmez.',
+  'fb.magaza-eski': 'Mağaza ayarları siz çalışırken değişti. Seçiminiz korundu; yenileyince son kayıtlı değeri görürsünüz.',
+  'fb.magaza-kayit-ag': 'Kayıt yapılamadı, bağlantıyı kontrol edin. Seçiminiz korundu.',
+  'fb.magaza-kayit-hata': 'Kayıt yapılamadı.',
+  'fb.magaza-kayit-yetkisiz': 'Mağaza ayarlarını değiştirme yetkiniz yok.',
   'fb.gecersiz': 'Geçersiz değer.',
   'fb.eski': 'Firma bilgileri siz çalışırken değişti. Girdileriniz korundu; yenileyince son kayıtlı değerleri görürsünüz.',
   'fb.kayit-ag': 'Kayıt yapılamadı, bağlantıyı kontrol edin. Girdileriniz korundu.',
@@ -401,6 +411,8 @@ export const trEk = {
   'ia.yetkisiz-hata': 'Ürün yazma yetkiniz yok ya da oturumunuz sona erdi; satırlar yazılmadı.',
   'pu.h-uzun': 'bir değer çok uzun (sınırlar: kod 100, ad 200, teknik metin 500 karakter)',
   'ol.kullanim-yok-ipucu': 'Kullanım sayısı henüz okunmuyor',
+  // Hesapla aracı (TSR-311 dilim 2b, HS2-117): `ha.*` anahtarları ayrı dosyada durur.
+  ...trHesapla,
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -418,6 +430,8 @@ export const enEk = {
   'hesap.hata.ag': 'Could not connect. Check your internet connection and try again.',
   'hesap.hata.genel': 'The operation could not be completed right now. Please try again shortly.',
   'hesap.hata.gecersiz_girdi': 'The details you entered were not accepted. Check the fields and try again.',
+  'hesap.hata.iade_acik_tavan': 'You have reached the number of return requests that can be open at the same time. You can open a new one once one of them is closed.',
+  'hesap.hata.iade_kalem_miktar': 'Fewer units of this item can be returned than you selected. Reduce the quantity and try again.',
   'hesap.hata.bulunamadi': 'The record was not found. Refresh the page and try again.',
   'hesap.form.duzelt': 'Correct the fields with errors.',
   'hesap.form.uzun': 'This field is too long.',
@@ -581,6 +595,12 @@ export const enEk = {
   'ma.satis-okunamadi': 'Whether sales are open could not be read. This does not mean they are closed; the read failed, try again shortly.',
   'fb.magaza-okunamadi': 'Store settings could not be read. This does not mean they are not set; the read failed, try again shortly.',
   'fb.magaza-yetkisiz': 'You do not have access to the store settings.',
+  'ma.marka-zorunlu': 'Require a brand when creating a series',
+  'ma.marka-zorunlu-ac': 'When off, a series without a brand can also be saved. Existing series do not change.',
+  'fb.magaza-eski': 'The store settings changed while you were working. Your choice is kept; refresh to see the latest saved value.',
+  'fb.magaza-kayit-ag': 'Could not save, check your connection. Your choice is kept.',
+  'fb.magaza-kayit-hata': 'The setting could not be saved.',
+  'fb.magaza-kayit-yetkisiz': 'You do not have permission to change the store settings.',
   'fb.gecersiz': 'Invalid value.',
   'fb.eski': 'The company details changed while you were working. Your input is kept; refresh to see the latest saved values.',
   'fb.kayit-ag': 'Could not save, check your connection. Your input is kept.',
@@ -732,4 +752,5 @@ export const enEk = {
   'ia.yetkisiz-hata': 'You are not allowed to write products or your session ended; no rows were written.',
   'pu.h-uzun': 'a value is too long (limits: code 100, name 200, technical text 500 characters)',
   'ol.kullanim-yok-ipucu': 'Usage count is not read yet',
+  ...enHesapla,
 } as const satisfies Readonly<Record<string, string>>
