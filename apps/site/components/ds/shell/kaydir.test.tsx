@@ -4,9 +4,10 @@ import { bolumeKaydir } from './SectionRail'
 /* TSR-324: bölüme kaydırma tek yönlü olmalı. Hareket sürerken ikinci kaydırma çağrısı yok; düzeltme yalnız bitişten sonra, tek ve yalnız sapma varsa;
  * kullanıcı kaydırırsa iptal; scrollend vermeyen tarayıcıda konum durulunca bitiş. Sahte zamanlayıcı ve sahte kaydırma durumu (gerçek tarayıcı ölçümü değil). */
 
-const SERIT_PAY = 64 /* --rail-boy 48 + 16 */
-const TAM_PAY = 200 /* --capa-pay: başlık 136 + şerit 48 + 16 */
 const SERIT_ALT = 48
+const BASLIK = 136
+const SERIT_PAY = SERIT_ALT + 16 /* şeritli sayfa, başlık gizli: 64 */
+const TAM_PAY = BASLIK + SERIT_ALT + 16 /* şeritli sayfa, başlık görünür: 200 */
 
 describe('bolumeKaydir hareket', () => {
   let st = 0
@@ -27,14 +28,16 @@ describe('bolumeKaydir hareket', () => {
       configurable: true,
       get() {
         const h = (this as HTMLElement).style.height
-        return h.includes('rail-boy') ? SERIT_PAY : h.includes('capa-pay') ? TAM_PAY : 0
+        if ((this as HTMLElement).hasAttribute('data-vh-serit')) return SERIT_ALT
+        return h.includes('kabuk-tam') ? BASLIK : 0
       },
     })
     const sticky = document.createElement('div')
+    sticky.setAttribute('data-vh-serit', '')
     sticky.style.position = 'sticky'
     sticky.getBoundingClientRect = () => ({ top: 0, bottom: SERIT_ALT, height: SERIT_ALT, left: 0, right: 0, width: 0, x: 0, y: 0, toJSON: () => '' })
     document.body.appendChild(sticky)
-    document.elementsFromPoint = (_x: number, y: number) => (y < SERIT_ALT ? [sticky] : [])
+    document.elementsFromPoint = (_x: number, y: number) => (y < SERIT_ALT && sticky.isConnected ? [sticky] : [])
     el = document.createElement('section')
     el.id = 'bolum-x'
     el.getBoundingClientRect = () => ({ top: elUst, bottom: elUst + 300, height: 300, left: 0, right: 0, width: 0, x: 0, y: elUst, toJSON: () => '' })
@@ -67,7 +70,37 @@ describe('bolumeKaydir hareket', () => {
     expect(scrollBy).toHaveBeenCalledTimes(1)
   })
 
-  it('yukarı çıkarken başlık görünür: tam pay (--capa-pay)', () => {
+  it('şeritli sayfa: pay 64 (şerit 48 + 16)', () => {
+    bolumeKaydir(el)
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 1000 - 64, behavior: 'smooth' })
+  })
+
+  it('şeritsiz sayfa (ana sayfa): pay yalnız 16, bitişte düzeltme çağrısı yok', () => {
+    document.querySelector('[data-vh-serit]')?.remove()
+    bolumeKaydir(el)
+    expect(scrollBy).toHaveBeenCalledTimes(1)
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 1000 - 16, behavior: 'smooth' })
+    hareket(1000 - 16)
+    vi.advanceTimersByTime(5000)
+    expect(scrollBy).toHaveBeenCalledTimes(1)
+  })
+
+  it('şeritsiz sayfada yukarı çıkarken pay başlık boyu + 16 (ölçülür)', () => {
+    document.querySelector('[data-vh-serit]')?.remove()
+    st = 3000
+    elUst = -500
+    bolumeKaydir(el)
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: -500 - (BASLIK + 16), behavior: 'smooth' })
+  })
+
+  it('şerit yapışık değilse (static) pay eklenmez', () => {
+    const s = document.querySelector<HTMLElement>('[data-vh-serit]')
+    if (s) s.style.position = 'static'
+    bolumeKaydir(el)
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 1000 - 16, behavior: 'smooth' })
+  })
+
+  it('yukarı çıkarken başlık görünür: tam pay (başlık + şerit + 16)', () => {
     st = 3000
     elUst = -500
     bolumeKaydir(el)

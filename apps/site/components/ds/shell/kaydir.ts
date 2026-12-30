@@ -20,7 +20,16 @@ const EN_COK_MS = 2500;
 const OTURMA_MS = 300;
 const SAPMA = 4;
 const SON_BOSLUK = 16;
-const SERIT_PAYI = 'calc(var(--rail-boy) + var(--bosluk-16))';
+/** Başlığın tam boyu (olcu-koku.tsx `--kabuk-tam`); pay token'ının başlık kısmı. */
+const BASLIK_BOYU = 'var(--kabuk-tam, var(--kabuk-ust, 0px))';
+
+/** Belgedeki yapışık bölüm şeridinin (SectionRail kökü, `data-vh-serit`) gerçek boyu; şerit yoksa ya da yapışık değilse 0. */
+const yapisikSeritBoyu = (): number => {
+  const s = document.querySelector<HTMLElement>('[data-vh-serit]');
+  if (!s) return 0;
+  const p = getComputedStyle(s).position;
+  return p === 'sticky' || p === 'fixed' ? s.offsetHeight : 0;
+};
 
 export const kayanKap = (el: Element | null): HTMLElement | null => { let k: HTMLElement | null = el && el.parentElement; while (k && k !== document.body && k !== document.documentElement && !(/(auto|scroll)/.test(getComputedStyle(k).overflowY) && k.scrollHeight > k.clientHeight)) k = k.parentElement; return k && k !== document.body && k !== document.documentElement ? k : null; };
 
@@ -56,9 +65,11 @@ const ustuKapatan = (k: HTMLElement | null, el: Element): number => {
 const varisHesabi = (el: Element, k: HTMLElement | null, ek: BolumeKaydirEk): number => {
   const ust = k ? k.getBoundingClientRect().top : 0, konum = el.getBoundingClientRect().top - ust;
   if (ek.pay != null) return konum - ek.pay;
-  const tam = konum - capaPay(el);
-  if (k) return tam;
-  const serit = konum - capaPay(el, SERIT_PAYI), yer = window.scrollY, hedef = yer + serit, maks = document.documentElement.scrollHeight - window.innerHeight;
+  if (k) return konum - capaPay(el);
+  /* Pay varsayılmaz (TSR-324): şerit payı yalnız sayfada yapışık bir bölüm şeridi GERÇEKTEN varsa eklenir (ana sayfada şerit yok); başlık boyu ölçülür. */
+  const seritBoy = yapisikSeritBoyu(), baslik = capaPay(el, BASLIK_BOYU);
+  const tam = konum - (baslik + seritBoy + SON_BOSLUK);
+  const serit = konum - (seritBoy + SON_BOSLUK), yer = window.scrollY, hedef = yer + serit, maks = document.documentElement.scrollHeight - window.innerHeight;
   const panelAcik = !!document.querySelector('[data-kabuk-baslik] [aria-expanded="true"]');
   const gizli = serit > SAPMA && hedef >= ILK_GORUNUR && maks - hedef >= DIP && !panelAcik;
   return gizli ? serit : tam;
