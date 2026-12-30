@@ -3,6 +3,7 @@
 import React from 'react'
 import { PressureLoss } from '@/components/ds/data/basinc'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { bolumeKaydir } from '@/components/ds/shell/kaydir'
 import { SectionRail } from '@/components/ds/shell/SectionRail'
 import { hatHesap, ihtiyac, kanalMi } from '@/lib/hesaplayici/fan-secim'
 import { jet, jetOner, perde, perdeOner, sayiYaz, yaklasikYaz, yerSecimi, type HatSatiri, type HesapVeri } from '@/lib/hesaplayici/hesap'
@@ -19,7 +20,7 @@ import { JetSahne } from './hesapla-sahne-jet'
 import { Sahne } from './hesapla-sahne-ortak'
 import { PerdeSahne } from './hesapla-sahne-perde'
 import { Foto, FanSonuc, JetSonucu, kisaAd, PerdeSonucu, urunBilgisi } from './hesapla-sonuc'
-import { HatCubugu } from './hesapla-hat-cubugu'
+import { DETAY_BASLIK_KIMLIGI, DETAY_KART_KIMLIGI, HatCubugu } from './hesapla-hat-cubugu'
 import type { HesapBaglam, Koy } from './hesapla-tipler'
 import { fanSahneMetni, jetSahneMetni, mekanAdi, parcaAdi, payCumlesi, perdeSahneMetni, yuzdeYaz } from './hesapla-yazi'
 import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
@@ -102,6 +103,19 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
     koy({ detay: acik })
     detayAdreseYaz(acik)
   }, [koy])
+  /* Adım 2 bağlantısı: kart açılır, sonra (render bitince) tek `bolumeKaydir` ile görünür gelir; klavyeyle basıldıysa odak başlığa geçer. */
+  const [gitIstek, setGitIstek] = React.useState<{ n: number; klavye: boolean }>({ n: 0, klavye: false })
+  const detayGit = React.useCallback((klavye: boolean) => {
+    detayAc(true)
+    setGitIstek((g) => ({ n: g.n + 1, klavye }))
+  }, [detayAc])
+  React.useEffect(() => {
+    if (gitIstek.n === 0) return
+    const kart = document.getElementById(DETAY_KART_KIMLIGI)
+    if (!kart) return
+    const baslik = document.getElementById(DETAY_BASLIK_KIMLIGI)
+    bolumeKaydir(kart, gitIstek.klavye && baslik ? { odak: baslik } : {})
+  }, [gitIstek])
   const sonR = React.useRef<HTMLElement>(null)
   const kayModel = React.useCallback(() => kaydir(document.getElementById('ha-modeller'), mob), [mob])
   const kaySonuc = React.useCallback(() => kaydir(sonR.current, mob), [mob])
@@ -139,7 +153,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
   const jS = JO.liste.find((m) => m.sku === s.sec) ?? JO.liste[0]
 
   const e = useEylemler(teklifHref)
-  const h: HesapBaglam = { A, dil, f0, mob, s, koy, koyR, kayModel, kaySonuc, detayAc, I, hat, hs, Q, P, kan, kanI, hatCap, hizli, oneriCap, ihtMetin, metin, veri, urunler, teklifHref }
+  const h: HesapBaglam = { A, dil, f0, mob, s, koy, koyR, kayModel, kaySonuc, detayAc, detayGit, I, hat, hs, Q, P, kan, kanI, hatCap, hizli, oneriCap, ihtMetin, metin, veri, urunler, teklifHref }
 
   /* —— Canlı kesit (HS2-35…HS2-50) —— */
   const st: Arac = s.arac

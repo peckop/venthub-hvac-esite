@@ -13,7 +13,11 @@ const okumaGozcusu = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
 vi.mock('@/lib/panel/teklifler/okuma', () => ({ teklifleriOku: okumaGozcusu }))
-vi.mock('./eylemler', () => ({ teklifCsvIndir: vi.fn() }))
+vi.mock('./eylemler', () => ({
+  teklifCsvIndir: vi.fn(),
+  teklifSorumluAta: vi.fn(),
+  teklifSorumluAdaylari: vi.fn(),
+}))
 // Gövde okuma sözünü bekler: sayfanın verdiği `okuma` çözülmeden `teklifleriOku` çağrılmaz.
 vi.mock('./govde', () => ({ TekliflerGovdesi: async ({ okuma }: { okuma: Promise<unknown> }) => okuma }))
 vi.mock('next/navigation', () => ({

@@ -458,6 +458,13 @@
   text-align: right;
 }
 
+/* STS-160 (ikinci tur): sütunlar eşit paydı (115 px @1604); gerçek Talep No ("TL2026CAADEC", 15 px / 700, 120 px) hücreye (iç 107 px) sığmayıp son harfi alt satıra bırakıyordu.
+   Talep No sütununa numaraya yetecek alt genişlik verilir (96 + 36 = 132 px, iç boşluk dahil); kalan genişliği öteki sütunlar eşit paylaşır (sabit yerleşim), yani fark tek bir sütundan değil hepsinden eşit kısılır.
+   Kısa numaralı prototip örneğinde sütun birkaç piksel genişler, görünüş farkı en çok birkaç pikseldir. 375'te yüzde payı aşağıdaki ortam sorgusundadır. */
+[data-isv-tablo] col[data-isv-no] {
+  width: calc(var(--bosluk-96) + var(--bosluk-36));
+}
+
 [data-isv-tablo] tbody[data-grup] > tr:first-child > th {
   padding: var(--bosluk-2) var(--bosluk-6);
   background-color: hsl(var(--surface-inset));
@@ -783,8 +790,13 @@
     visibility: collapse;
   }
 
+  /* Talep No sütunu daha geniş (yüzde 34): "TL2026IADE-2" 95 px, sütun iç genişliği 107 px; son karakter tek başına alta düşmez. Kalan üç sütun yüzde 22'şer paylaşır (toplam 100). */
   [data-isv-tablo] col:not([data-isv-dar]) {
-    width: 25%;
+    width: 22%;
+  }
+
+  [data-isv-tablo] col[data-isv-no] {
+    width: 34%;
   }
 
   /* 375'te dört sütun 85 px: başlıklar ("Ürün ve Seri No") ve Talep No ("TL2026IADE-2", 95 px) komşu sütuna taşıp binmesin diye sarılır; metin kısaltılmaz. Prototip bu genişlikte bindirir (kopyalanmaz). */

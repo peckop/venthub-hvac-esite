@@ -272,6 +272,60 @@ describe('Hesapla gövdesi: tek görünüm ve "Detaylı seçim" (HS2-10, 27, 60�
     expect(document.querySelectorAll('[data-hat-satir]')).toHaveLength(3)
   })
 
+  it('adım 2 bağlantısı klavyeyle (detail 0) basılınca odak kartın başlığına geçer; fareyle odak taşınmaz; aria-expanded ve aria-controls korunur; kart kaydırılır', async () => {
+    const kaydir = vi.fn()
+    vi.stubGlobal('scrollBy', kaydir)
+    Object.defineProperty(window, 'scrollBy', { value: kaydir, configurable: true, writable: true })
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(screen.getByRole('button', { name: /Hava nasıl çıkacak/ }))
+    const kartDugme = (): HTMLElement => within(document.querySelector(".ha-hat") as HTMLElement).getByRole("button", { name: /^(Detaylı seçim|Kapat)$/ })
+    const girdi = document.querySelector('.ha-girdi') as HTMLElement
+    fireEvent.click(within(girdi).getByRole('button', { name: 'Detaylı seçim' }), { detail: 1 })
+    await new Promise((r) => setTimeout(r, 5))
+    expect(document.activeElement?.id).not.toBe('ha-detay-baslik')
+    expect(kartDugme().getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById(kartDugme().getAttribute('aria-controls') ?? '')?.querySelector('[data-hat-satir]')).not.toBeNull()
+    fireEvent.click(kartDugme())
+    fireEvent.click(within(girdi).getByRole('button', { name: 'Detaylı seçim' }), { detail: 0 })
+    await waitFor(() => expect(document.activeElement?.id).toBe('ha-detay-baslik'))
+    expect(document.getElementById('ha-detay-karti')?.contains(document.activeElement)).toBe(true)
+    expect(kartDugme().getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('aç/kapatta düğmenin ekrandaki yeri korunur (sayfa zıplamaz): düğme 60 px kayarsa aynı kadar kaydırılır', () => {
+    const kaydir = vi.fn()
+    Object.defineProperty(window, 'scrollBy', { value: kaydir, configurable: true, writable: true })
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const top = this.tagName === 'BUTTON' && this.getAttribute('aria-controls') ? (document.querySelector('.ha-hat-ic') ? 560 : 500) : 0
+      return { top, bottom: top, left: 0, right: 0, width: 0, height: 0, x: 0, y: top, toJSON: () => ({}) }
+    })
+    try {
+      render(<HesaplaGovdesi {...taban} />)
+      fireEvent.click(detayDugme())
+      expect(kaydir).toHaveBeenCalledWith({ top: 60, behavior: 'auto' })
+      kaydir.mockClear()
+      fireEvent.click(detayDugme())
+      expect(kaydir).toHaveBeenCalledWith({ top: -60, behavior: 'auto' })
+    } finally {
+      rect.mockRestore()
+    }
+  })
+
+  it('elle girilen hat debisi kapalı özette de yazılır (TR); boşken ya da geçersizken yazılmaz', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    const ozet = (): string => (document.querySelector('.ha-hat-bas > span')?.textContent ?? '').replace(/\u00A0/g, ' ')
+    expect(ozet()).toBe('Kanal hattı: Ø200, 10 m, 2 dirsek')
+    fireEvent.click(detayDugme())
+    const kutu = screen.getByLabelText(/^Hat debisi/, sayiKutusu)
+    fireEvent.change(kutu, { target: { value: '500' } })
+    fireEvent.click(detayDugme())
+    expect(detayDugme().getAttribute('aria-expanded')).toBe('false')
+    expect(ozet()).toBe('Kanal hattı: Ø200, 10 m, 2 dirsek · hat debisi 500 m³/h (elle)')
+    fireEvent.click(detayDugme())
+    fireEvent.change(screen.getByLabelText(/^Hat debisi/, sayiKutusu), { target: { value: 'abc' } })
+    expect(ozet()).toBe('Kanal hattı: Ø200, 10 m, 2 dirsek')
+  })
+
   it('boş ve yanlış girişte özet satırı doğru kalır: debi 0 iken kanal hattı özeti, kanal satırı silinince "yok"; NaN ve eksik anahtar yok', () => {
     render(<HesaplaGovdesi {...taban} />)
     fireEvent.change(screen.getByLabelText(/^Oda alanı/, sayiKutusu), { target: { value: '0' } })
@@ -451,6 +505,10 @@ describe('Hesapla gövdesi: EN (sayı biçimi, "duct" terimi)', () => {
     fireEvent.click(d)
     expect(screen.getByRole('button', { name: 'Close' }).getAttribute('aria-expanded')).toBe('true')
     expect(document.querySelectorAll('[data-hat-satir]')).toHaveLength(3)
+    fireEvent.change(screen.getByLabelText(/^Line flow|^Run flow|flow/i, sayiKutusu), { target: { value: '500' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect((document.querySelector('.ha-hat-bas > span')?.textContent ?? '').replace(/\u00A0/g, ' ')).toBe('Duct run: Ø200, 10 m, 2 bends · run flow 500 m³/h (manual)')
+    fireEvent.click(screen.getByRole('button', { name: 'Selection details' }))
     for (const ad of [/Air curtain/, /Jet fan/]) {
       fireEvent.click(screen.getByRole('tab', { name: ad }))
       expect(within(aside()).getByRole('button', { name: 'Close' }).getAttribute('aria-expanded')).toBe('true')

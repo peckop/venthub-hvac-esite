@@ -3,7 +3,7 @@
  * Not: bu giriş `ROTA_TABLOSU` ile birlikte tohum dosyasını da yükler; tablosuz kural işlevleri için
  * `@/lib/rota/kural` doğrudan içe aktarılır.
  */
-export { adresCoz, kayitAdresi, rotaAdresi } from './cozucu'
+export { adresCoz, esDilAdresi, kayitAdresi, rotaAdresi } from './cozucu'
 export { BOLUMLER, TUR_BOLUMU, adresDoldur, adresParcala, adresUret, markaTumUrunleriAdresi } from './kural'
 export type { AdresParcalari, BolumKimligi } from './kural'
 export { ROTA_TABLOSU, adresCakismalari, ortakSonParcalar } from './tablo'

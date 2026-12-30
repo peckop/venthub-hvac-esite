@@ -13,6 +13,10 @@ import type { HesapBaglam } from './hesapla-tipler'
  * (formül ve kaynak). Tek görünüm: Sade/Mühendis anahtarı yok. Açık/kapalı hâl adreste `detay=1` olarak saklanır; eski `gor=muh` adresi bölümü açık getirir.
  * Özet satırı boş ya da yanlış girişte de doğru kalır: debi 0 iken özet hat satırından gelir, kanal satırı yoksa "yok" der.
  */
+/** Kartın ve başlığının kimliği: adım 2 bağlantısı kartı görünür getirir, klavyeyle basıldıysa odağı başlığa verir (`tabIndex=-1`). */
+export const DETAY_KART_KIMLIGI = 'ha-detay-karti'
+export const DETAY_BASLIK_KIMLIGI = 'ha-detay-baslik'
+
 export function HatCubugu({ h }: { h: HesapBaglam }) {
   const { A, f0, kan, s, I, koy } = h
   const kimlik = React.useId()
@@ -24,10 +28,13 @@ export function HatCubugu({ h }: { h: HesapBaglam }) {
     : kan.tip === 'yuvarlak'
       ? A('ha.hat-cubuk', { cap: kan.cap || '–', boy, n })
       : A('ha.hat-cubuk-dik', { a: kan.a || '–', b: kan.b || '–', boy, n })
+  /* Elle girilen hat debisi sonucu değiştirir (HS2-27); kapalıyken de görünür, boşken ya da geçersizken eklenmez. */
+  const elleDebi = Number(s.hDebi.replace(',', '.'))
+  const ozetTam = elleDebi > 0 && Number.isFinite(elleDebi) ? ozet + A('ha.hat-cubuk-debi', { q: f0(elleDebi) }) : ozet
   return (
-    <div className="ha-hat">
+    <div className="ha-hat" id={DETAY_KART_KIMLIGI}>
       <div className="ha-hat-bas">
-        <span>{ozet}</span>
+        <span id={DETAY_BASLIK_KIMLIGI} tabIndex={-1}>{ozetTam}</span>
         <DetayDugme h={h} kimlik={kimlik} />
       </div>
       <div id={kimlik}>
