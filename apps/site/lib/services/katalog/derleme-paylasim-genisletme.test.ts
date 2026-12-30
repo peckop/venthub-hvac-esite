@@ -7,7 +7,8 @@ import { DERLEME_DIZINI_ENV, DERLEME_KIMLIGI_ENV } from '@/lib/supabase/derleme-
 import { derlemeKataloguKur } from './derleme-okuma'
 import { tumModelKademeleri } from './kademe'
 import { kategoriAgaci } from './kategori'
-import { aileModelleri, fotografliModeller, seriGorselYollari, tumModelGorselleri } from './model'
+import { markaSerileri } from './marka'
+import { aileModelleri, fotografliModeller, seriGorselYollari, topluAileModelleri, tumModelGorselleri } from './model'
 import { sahteVeritabani, type SatirVerisi } from './test-destek'
 
 /**
@@ -176,5 +177,92 @@ describe('model özeti: tam satırlardan türetilir', () => {
     const m2 = await derlemeKataloguKur().aileModelleri(ikinci.istemci, 'a-1')
     expect(ikinci.istekler).toEqual([])
     expect(m2).toEqual(beklenen)
+  })
+})
+
+const aileSatiri = (oz: SatirVerisi): SatirVerisi => ({
+  id: 'a', marka_id: 'mk', kategori_id: 'k-1', ust_aile_id: null, kod: 'a', seri_kodu: null, ad_tr: 'A', ad_en: 'A', kisa_ad_tr: null, kisa_ad_en: null, slug_tr: 'a-tr', slug_en: 'a-en',
+  aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null, olcu_cizimi: null, seri_kaydi: null, sira: 0, tur_sira: 0, durum: 'yayinda', ...ORTAK, ...oz,
+})
+
+/** Toplu seri ve marka okumaları için: sıra değerleri (geçerli, 0, kesirli, null), taslak model, modeli olmayan seri, taslak seri. */
+const TOPLU_TABLOLAR = (): Record<string, SatirVerisi[]> => ({
+  katalog_aile: [
+    aileSatiri({ id: 'a-2', kod: 'b', sira: 2, slug_tr: 'b-tr', slug_en: 'b-en', tur_sira: 3 }),
+    aileSatiri({ id: 'a-1', kod: 'a', sira: 1, slug_tr: 'a-tr', slug_en: 'a-en' }),
+    aileSatiri({ id: 'a-3', kod: 'c', sira: 3, slug_tr: 'c-tr', slug_en: 'c-en' }),
+    aileSatiri({ id: 'a-4', kod: 'd', sira: 4, slug_tr: 'd-tr', slug_en: 'd-en', durum: 'taslak' }),
+  ],
+  katalog_model: [
+    model({ id: 'm-5', aile_id: 'a-1', sku: 'SKU-5', slug_tr: 'm5-tr', slug_en: 'm5-en', sira: 2 }),
+    model({ id: 'm-1', aile_id: 'a-1', sku: 'SKU-1', slug_tr: 'm1-tr', slug_en: 'm1-en', sira: 1 }),
+    model({ id: 'm-2', aile_id: 'a-1', sku: 'SKU-2', slug_tr: 'm2-tr', slug_en: 'm2-en', sira: 0 }),
+    model({ id: 'm-3', aile_id: 'a-2', sku: 'SKU-3', slug_tr: 'm3-tr', slug_en: 'm3-en', sira: 1.5 }),
+    model({ id: 'm-4', aile_id: 'a-2', sku: 'SKU-4', slug_tr: 'm4-tr', slug_en: 'm4-en', sira: null }),
+    model({ id: 'm-6', aile_id: 'a-3', sku: 'SKU-6', slug_tr: 'm6-tr', slug_en: 'm6-en', durum: 'taslak', sira: 1 }),
+    model({ id: 'm-7', aile_id: 'a-4', sku: 'SKU-7', slug_tr: 'm7-tr', slug_en: 'm7-en', sira: 1 }),
+  ],
+})
+const topluBaglan = () => sahteVeritabani({ tablolar: TOPLU_TABLOLAR() })
+const GRUP = ['a-3', 'a-1', 'a-2', 'a-9']
+
+describe('toplu seri modelleri ve marka serileri: anlık görüntüden türer (ALT-490 b)', () => {
+  it('paylaşım AÇIK: çıktı doğrudan servisle BİREBİR aynı (sıra, geçersiz sıra, taslak, modelsiz seri); ikinci süreç istek atmaz', async () => {
+    const dogrudan = topluBaglan()
+    const beklenenToplu = await topluAileModelleri(dogrudan.istemci, GRUP)
+    const beklenenMarka = await markaSerileri(dogrudan.istemci)
+    expect(beklenenToplu.modeller.get('a-1')?.map((m) => m.sku)).toEqual(['SKU-1', 'SKU-2', 'SKU-5'])
+    expect([...(beklenenToplu.siralar.get('a-1') ?? [])]).toEqual([['m-1', 1], ['m-5', 2]])
+    expect(beklenenToplu.siralar.has('a-2')).toBe(false)
+    expect(beklenenToplu.modeller.has('a-3')).toBe(false)
+    expect(beklenenMarka.map((s) => [s.id, s.model_sayisi])).toEqual([['a-1', 3], ['a-2', 2]])
+
+    paylasimiAc()
+    const birinci = topluBaglan()
+    const k1 = derlemeKataloguKur()
+    expect(await k1.topluAileModelleri(birinci.istemci, GRUP)).toEqual(beklenenToplu)
+    expect(await k1.markaSerileri(birinci.istemci)).toEqual(beklenenMarka)
+    // Türetme: doğrudan `in(aile_id)` okuması ve gömülü model okuması yok.
+    expect(birinci.cagrilar.some((c) => c.suzgecler.some((s) => s.kolon === 'aile_id'))).toBe(false)
+    expect(birinci.cagrilar.some((c) => (c.secim ?? '').includes('katalog_model('))).toBe(false)
+
+    const ikinci = topluBaglan()
+    const k2 = derlemeKataloguKur()
+    expect(await k2.topluAileModelleri(ikinci.istemci, GRUP)).toEqual(beklenenToplu)
+    expect(await k2.markaSerileri(ikinci.istemci)).toEqual(beklenenMarka)
+    expect(ikinci.istekler).toEqual([])
+  })
+
+  it('paylaşım KAPALI (dev/test): türetme yine doğrudan servisle aynı çıktıyı verir', async () => {
+    const dogrudan = topluBaglan()
+    const beklenenToplu = await topluAileModelleri(dogrudan.istemci, GRUP)
+    const beklenenMarka = await markaSerileri(dogrudan.istemci)
+    const db = topluBaglan()
+    const k = derlemeKataloguKur()
+    expect(await k.topluAileModelleri(db.istemci, GRUP)).toEqual(beklenenToplu)
+    expect(await k.markaSerileri(db.istemci)).toEqual(beklenenMarka)
+  })
+
+  it('tüketici dönen kopyayı bozsa anlık görüntü bozulmaz', async () => {
+    const db = topluBaglan()
+    const k = derlemeKataloguKur()
+    const ilk = await k.topluAileModelleri(db.istemci, GRUP)
+    ilk.modeller.get('a-1')?.splice(0)
+    const marka = await k.markaSerileri(db.istemci)
+    marka.splice(0)
+    expect((await k.topluAileModelleri(db.istemci, GRUP)).modeller.get('a-1')).toHaveLength(3)
+    expect(await k.markaSerileri(db.istemci)).toHaveLength(2)
+  })
+
+  it('anlık görüntü okuması düşerse bugünkü doğrudan okuma yoluna döner', async () => {
+    const dogrudan = topluBaglan()
+    const beklenen = await topluAileModelleri(dogrudan.istemci, GRUP)
+    // İlk model okuması geçici hatayla düşer (anlık görüntü kurulamaz); doğrudan yol kendi okumasını yapar ve doğru çıktıyı verir.
+    const db = sahteVeritabani({
+      tablolar: TOPLU_TABLOLAR(),
+      gecicihatalar: { katalog_model: [{ message: 'geçici', code: '57014' }] },
+    })
+    const k = derlemeKataloguKur()
+    expect(await k.topluAileModelleri(db.istemci, GRUP)).toEqual(beklenen)
   })
 })
