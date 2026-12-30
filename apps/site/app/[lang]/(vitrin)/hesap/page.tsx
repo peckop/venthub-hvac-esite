@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { hesapMetniDilden } from '@/components/hesap/dilden-metin'
+import type { GarantiSatiri } from '@/components/hesap/garanti-tablosu'
 import { HesapSayfasi } from '@/components/hesap/hesap-sayfasi'
 import { cikisDurumuCoz, sekmeCoz } from '@/components/hesap/sekmeler'
 import { sozluk } from '@/i18n'
@@ -72,6 +73,18 @@ async function garantiBosDurumu(): Promise<'cari-yok' | 'bos'> {
   return 'bos'
 }
 
+/**
+ * Garanti sekmesinin satırları. Cihaz parkı veri kaynağı (satış ve stok kaydı) yok: üretimde HER ZAMAN boş (`[]`), cihaz ya da tarih uydurulmaz. Yalnız ölçüm ortamında
+ * (aynı üç kilit, aynı dinamik içe alma) `VENTHUB_OLCUM_HESAP=dolu` örnek cihaz satırlarını verir.
+ */
+async function garantiSatirlari(): Promise<readonly GarantiSatiri[]> {
+  if (process.env.NODE_ENV !== 'production') {
+    const { olcumGarantileri } = await import('@/lib/hesap-olcum/ortam')
+    return olcumGarantileri()
+  }
+  return []
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
@@ -130,6 +143,7 @@ export default async function HesapRotasi({
       talepler={talepler}
       izinler={izinler}
       garantiBos={await garantiBosDurumu()}
+      garantiler={await garantiSatirlari()}
       yonetimHref={yonetimYetkisi ? yonetimAdresi : null}
       cikisDurumu={cikisDurumuCoz(cikis)}
       kartMetni={urunKartiMetniDilden(lang)}

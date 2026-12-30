@@ -165,31 +165,14 @@
   }
 }
 
-/* İade ve servis (ALT-409, TSR-255 IS-9): liste ve seçili talep paneli yan yana (panel 340 px); 560 px ve altında alt alta, panel listenin altında tam genişlik.
-   Kayıt yokken (data-isv-ikili="tek") liste tam genişliktir. 560 px ve altında tablonun Gör., Açılış ve Durum sütunları gizlenir: ürün ve aşama önceliklidir. */
-[data-isv-ikili] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--bosluk-8);
-  align-items: start;
-}
-
-@media (min-width: 561px) {
-  [data-isv-ikili='detayli'] {
-    grid-template-columns: minmax(0, 1fr) 21.25rem;
-  }
-}
-
-@media (max-width: 560px) {
-  [data-isv-dar] {
-    display: none;
-  }
-}
-
-
-/* İade ve servis kalıbı (prototip HesapIadeServis.dc + hesap-isv.css, ".vh-kalip.pt-isv" kuralları aynen; STS-58). Değerler prototipteki kalıp ölçüleridir
-   (köşe 4/5/6, dolgu 5-10); basma alanı 44 (kalıbın satır içi min-height:44px'i). */
+/* İade ve servis kalıbı (STS-157): prototip HesapIadeServis.dc + hesap-isv.css (".vh-kalip.pt-isv") kuralları ÖĞE ÖĞE; site kapsamı [data-isv-*].
+   Renkler, yazı boyları ve köşe/boşlukların jetonu olanları jetondur. Jetonu OLMAYAN prototip boşlukları (Tasarım kararı, kalıcı) en yakın jetona çevrilir:
+   1, 1,5, 2,5, 3 → bosluk-2; 5 → bosluk-4; 7 → bosluk-6; 11 → bosluk-10; 38 kutu → bosluk-40; 25 başlık bandı → bosluk-26. Köşe 3 ve 5 px prototip değeridir (literal); yazı, boşluk ya da renk için başka elle yazılmış px YOKTUR.
+   Köşe ve en/boy ölçüleri (tema kapısı sayısı dışı) jetonu yoksa prototip değerinin kendisidir. Basma alanı 44: düğmelerde görünen ölçüdür (prototipin satır içi
+   min-height:44px'i); tablo satırında görünmez hedef alanıdır ([data-isv-hedef]::after, hücre kadar; 44'e çıkarsa komşu satırla çakışır, alt sınır 24 aşılır). */
 [data-isv-kalip] {
+  /* Yerel özel özellik (Tasarım kararı): prototipin durum kırmızısı; kaynak styles/tokens/kalip.css:5, orada yalnız [data-kalip] kapsamında tanımlı, hesapta boş. */
+  --durum-kirmizi: 358 63% 38%;
   display: flex;
   flex-direction: column;
   gap: var(--bosluk-12);
@@ -206,8 +189,8 @@
   gap: var(--bosluk-8);
   padding: var(--bosluk-6) var(--bosluk-10);
   background-color: hsl(var(--surface-card));
-  border: 1px solid hsl(var(--border-hairline));
-  border-radius: 6px;
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: var(--bosluk-6);
 }
 
 [data-isv-baslik] {
@@ -228,8 +211,8 @@
 [data-isv-servis-btn] {
   min-height: 44px;
   padding: 0 var(--bosluk-10);
-  border: 1px solid hsl(var(--primary-navy));
-  border-radius: 4px;
+  border: var(--cizgi-ince) solid hsl(var(--primary-navy));
+  border-radius: var(--bosluk-4);
   background-color: hsl(var(--surface-card));
   color: hsl(var(--primary-navy));
   font-family: inherit;
@@ -240,7 +223,7 @@
 }
 
 [data-isv-servis-btn] {
-  padding: 0 var(--bosluk-10); /* prototip "Servis talebi aç" 133,6 px; en yakın var olan jeton 10 (131,6; tavan yükselmez) */
+  padding: 0 var(--bosluk-12) 0 var(--bosluk-10); /* prototip yatay 11/11 (düğme 133,6); jetonla 10 sol + 12 sağ = aynı toplam */
   border-color: hsl(var(--action-terracotta-deep));
   background-color: hsl(var(--action-terracotta-deep));
   color: hsl(var(--text-on-dark));
@@ -257,10 +240,10 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--bosluk-6);
-  padding: var(--bosluk-6) var(--bosluk-8);
+  padding: var(--bosluk-4) var(--bosluk-8) var(--bosluk-6); /* prototip dikey 5/5; jetonla 4 üst + 6 alt = aynı toplam (kutu 32,5) */
   background-color: hsl(var(--surface-card));
-  border: 1px solid hsl(var(--border-hairline));
-  border-radius: 5px;
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: 5px; /* prototip 5 px */
 }
 
 [data-isv-ozet-etiket] {
@@ -276,7 +259,6 @@
   font-weight: 700;
   color: hsl(var(--text-strong));
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 [data-isv-sekmeler] {
@@ -284,14 +266,14 @@
   align-items: center;
   gap: var(--bosluk-4);
   padding-bottom: var(--bosluk-4);
-  border-bottom: 1px solid hsl(var(--border-hairline));
+  border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline));
 }
 
 [data-isv-sekme] {
   min-height: 44px;
   padding: 0 var(--bosluk-10);
-  border: 1px solid hsl(var(--border-control));
-  border-radius: 4px;
+  border: var(--cizgi-ince) solid hsl(var(--border-control));
+  border-radius: var(--bosluk-4);
   background-color: hsl(var(--surface-card));
   color: hsl(var(--text-body));
   font-family: inherit;
@@ -307,22 +289,134 @@
   color: hsl(var(--text-on-dark));
 }
 
+/* Durum iletisi (prototip `.pt-kutu role=status` satır içi dolgu 10/12) ve okunamadı bloğu. */
+[data-isv-bildirim] {
+  padding: var(--bosluk-10) var(--bosluk-12);
+  background-color: hsl(var(--surface-card));
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: var(--bosluk-6);
+}
+
+[data-isv-okunamadi] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--bosluk-8);
+  padding: var(--bosluk-12);
+}
+
+[data-isv-okunamadi] p {
+  margin: 0;
+  font-size: var(--size-body);
+  color: hsl(var(--text-body));
+}
+
+/* Orta ikili (prototip `.pt-orta-ikili`): liste + 340 px seçili talep paneli; kayıt yokken liste tam genişlik ("tek"). */
+[data-isv-ikili] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--bosluk-6);
+  align-items: start;
+}
+
+@media (min-width: 561px) {
+  [data-isv-ikili='detayli'] {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
 [data-isv-kutu] {
   min-width: 0;
   overflow: hidden;
   background-color: hsl(var(--surface-card));
-  border: 1px solid hsl(var(--border-hairline));
-  border-radius: 6px;
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: var(--bosluk-6);
+}
+
+/* "Garantisi dolacak" kutusu (prototip `AltKutular`, kutu dolgu 12, ara 12; satır dolgu 6 üst/alt, üstte ince çizgi). Veri yoksa hiç çizilmez. */
+[data-isv-alt-kutular] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--bosluk-12);
+  margin-bottom: var(--bosluk-12); /* prototip AltKutular satır içi margin-bottom:12px, kalıbın flex ara 12'sine eklenir (üst kutular ile orta ikili arası 24); kutu çizilmezse eleman da yoktur */
+}
+
+[data-isv-alt-kutu] {
+  min-width: 0;
+  padding: var(--bosluk-12);
+  background-color: hsl(var(--surface-card));
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: var(--bosluk-6);
+}
+
+[data-isv-alt-satir] {
+  display: flex;
+  flex-direction: column;
+  padding: var(--bosluk-6) 0;
+  border-top: var(--cizgi-ince) solid hsl(var(--border-row));
+}
+
+[data-isv-alt-ayrinti] {
+  font-size: var(--size-body-small);
+  color: hsl(var(--text-body));
+}
+
+/* Sayfa sonu "Garanti Süresi Dolacak (N)" kutusu (prototip `.pt-alt-uc-grid` üç sütun, ara 7 → bosluk-6; `.pt-alt-liste` dolgu 5/8 → bosluk-4/8, ara 3 → bosluk-2; satır altında ince çizgi, sonuncuda yok). 560 ve altında tek sütun. */
+[data-isv-dolacak-uc] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--bosluk-6);
+}
+
+[data-isv-dolacak-kutu] {
+  min-width: 0;
+  overflow: hidden;
+  background-color: hsl(var(--surface-card));
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: var(--bosluk-6);
+}
+
+[data-isv-dolacak-liste] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-2);
+  padding: var(--bosluk-4) var(--bosluk-8);
+  font-size: var(--size-body-small);
+}
+
+[data-isv-dolacak-satir] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bosluk-6);
+  padding-bottom: var(--bosluk-2);
+  border-bottom: var(--cizgi-ince) solid hsl(var(--border-row));
+}
+
+[data-isv-dolacak-satir]:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+[data-isv-dolacak-gun] {
+  flex: none;
+  white-space: nowrap;
+  font-weight: 700;
+  color: hsl(var(--accent-air-green));
+}
+
+[data-isv-dolacak-gun][data-garanti-kalan='az'] {
+  color: hsl(var(--durum-kirmizi));
 }
 
 [data-isv-kutu-ust] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 25px;
+  height: var(--bosluk-26);
   padding: 0 var(--bosluk-8);
   background-color: hsl(var(--surface-inset));
-  border-bottom: 1px solid hsl(var(--border-hairline));
+  border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline));
   font-size: var(--size-body-small);
   font-weight: 700;
   color: hsl(var(--text-strong));
@@ -333,10 +427,384 @@
   padding: var(--bosluk-16) var(--bosluk-12);
 }
 
-/* Dar ekranda (prototip s-54 çerçeve taraması) dörtlü özet ikişer sütun. */
+/* Kayıt listesi ve Garantili ürünlerim tablosu (prototip `.pt-talep-tablo`): sabit yerleşim, eşit sütun; hücre tek satır. */
+[data-isv-tablo] {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+[data-isv-tablo] thead th {
+  height: var(--bosluk-20);
+  padding: 0 var(--bosluk-4);
+  background-color: hsl(var(--surface-subtle));
+  border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  font-size: var(--size-caption);
+  font-weight: 700;
+  color: hsl(var(--text-strong));
+  text-align: left;
+  white-space: nowrap;
+}
+
+[data-isv-tablo] td {
+  padding: var(--bosluk-2) var(--bosluk-4);
+  border-bottom: var(--cizgi-ince) solid hsl(var(--border-row));
+  font-size: var(--size-body-small);
+  text-align: left;
+  white-space: nowrap;
+}
+
+[data-isv-tablo] [data-isv-sag] {
+  text-align: right;
+}
+
+[data-isv-tablo] tbody[data-grup] > tr:first-child > th {
+  padding: var(--bosluk-2) var(--bosluk-6);
+  background-color: hsl(var(--surface-inset));
+  font-size: var(--size-caption);
+  font-weight: 700;
+  color: hsl(var(--primary-navy));
+  text-align: left;
+}
+
+[data-isv-satir] {
+  cursor: pointer;
+}
+
+/* Satır yüksekliği (Tasarım istisnası): prototip hücre dolgusu dikey 3 → jeton ölçeğinde 2 ya da 4; 2/2 ile satır 27,9 (prototip 30,4) ve liste uzadıkça satır başına 2,5 px birikir.
+   Alt dolgu 4'e çıkınca satır 29,9 olur (prototip 30,4, fark 0,5). Dikey merkez 1 px yukarı kayar; jetonla 3/3 verilemez. */
+[data-isv-satir] > td,
+[data-isv-kaydir] tbody td {
+  padding-bottom: var(--bosluk-4);
+}
+
+[data-isv-satir][data-secili='true'] td {
+  background-color: hsl(var(--primary-navy) / 0.1);
+}
+
+/* Talep No düğmesi: görünüm düz kalın metin (prototip `<strong>`); klavye ve ekran okuyucu için gerçek düğme. Görünmez hedef alan hücrenin tamamıdır. */
+[data-isv-hucre-hedef] {
+  position: relative;
+}
+
+[data-isv-hedef] {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-isv-hedef]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* "Gör." küçük görsel kutusu (prototip `.pt-kucuk-gorsel`, 20x20; fotoğraf kaynağı yok: boş kutu). */
+[data-isv-gorsel] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  box-sizing: content-box; /* prototip kutusu içerik-kutusudur: 20 + kenarlık (ölçülen 21,7) */
+  width: var(--bosluk-20);
+  height: var(--bosluk-20);
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: 3px; /* prototip 3 px */
+  background-color: hsl(var(--surface-subtle));
+  color: hsl(var(--primary-navy));
+}
+
+[data-isv-tur] {
+  padding: var(--bosluk-2) var(--bosluk-4);
+  border-radius: 3px; /* prototip 3 px */
+  font-size: var(--size-caption);
+  font-weight: 700;
+}
+
+[data-isv-tur='servis'] {
+  background-color: hsl(var(--primary-navy) / 0.14);
+  color: hsl(var(--primary-navy));
+}
+
+[data-isv-tur='iade'] {
+  background-color: hsl(var(--durum-sari) / 0.2);
+  color: hsl(var(--text-strong));
+}
+
+[data-isv-asama] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-2);
+}
+
+/* Aşama çubuğu: prototipte altı eşit sütun ve yalnız adım sayısı kadar dilim (iade 3, servis 5): dilimler sütunların başından dolar. */
+[data-isv-adim-bar] {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--bosluk-2);
+  height: var(--bosluk-4);
+}
+
+[data-isv-adim-bar] > [data-adim] {
+  border-radius: var(--bosluk-2);
+  background-color: hsl(var(--surface-inset));
+}
+
+[data-isv-adim-bar] > [data-adim='simdi'] {
+  background-color: hsl(var(--primary-navy));
+}
+
+[data-isv-adim-bar] > [data-adim='tamam'] {
+  background-color: hsl(var(--accent-air-green));
+}
+
+[data-isv-adim-ad] {
+  font-size: var(--size-caption);
+  font-weight: 700;
+  color: hsl(var(--text-body));
+}
+
+[data-isv-gun] {
+  font-weight: 700;
+  color: hsl(var(--accent-air-green));
+}
+
+[data-isv-gun][data-garanti-kalan='az'] {
+  color: hsl(var(--durum-kirmizi));
+}
+
+/* Seçili talep paneli (prototip `.pt-kutu.pt-detay-panel`): 340 px, dolgu 6/7, ara 6. Panel kendi sütununa sığar (kutu boyutu border-box); prototipin
+   içerik-kutusu 340'ı ızgara sütununun 15,6 px dışına taşar. */
+[data-isv-panel] {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-6);
+  min-width: 0;
+  padding: var(--bosluk-6) var(--bosluk-6);
+  background-color: hsl(var(--surface-card));
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: var(--bosluk-6);
+}
+
+[data-isv-panel] > section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-6);
+}
+
+[data-isv-urun-kart] {
+  display: grid;
+  grid-template-columns: var(--bosluk-40) minmax(0, 1fr);
+  gap: var(--bosluk-6);
+  padding: var(--bosluk-4) var(--bosluk-6) var(--bosluk-6); /* prototip dikey 5/5; 4 üst + 6 alt = aynı toplam (kart 51,3) */
+  border-radius: var(--bosluk-4);
+  background-color: hsl(var(--surface-subtle));
+  border: var(--cizgi-ince) solid hsl(var(--border-row));
+}
+
+[data-isv-ikon] {
+  box-sizing: border-box;
+  width: var(--bosluk-40); /* prototip 38 px içerik kutusu + kenarlık = 39,7; jeton 40 kenarlık dahil */
+  height: var(--bosluk-40);
+  border-radius: var(--bosluk-4);
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  background-color: hsl(var(--surface-card));
+  color: hsl(var(--primary-navy));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-isv-urun-ad] {
+  font-size: var(--size-body-small);
+  font-weight: 700;
+  color: hsl(var(--text-strong));
+  overflow-wrap: anywhere;
+}
+
+[data-isv-meta] {
+  font-size: var(--size-caption);
+  color: hsl(var(--text-muted));
+}
+
+[data-isv-alt-baslik] {
+  font-size: var(--size-caption);
+  font-weight: 700;
+  color: hsl(var(--primary-navy));
+  text-transform: uppercase;
+  border-bottom: var(--cizgi-ince) solid hsl(var(--border-row));
+  padding-bottom: var(--bosluk-2);
+}
+
+[data-isv-cizelge-satir] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--size-caption);
+  padding: var(--bosluk-2) 0;
+}
+
+[data-isv-cizelge-satir] dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+[data-isv-cizelge-liste] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-isv-cizelge-ad][data-adim-durum='simdi'] {
+  font-weight: 700;
+  color: hsl(var(--primary-navy));
+}
+
+[data-isv-cizelge-ad][data-adim-durum='tamam'] {
+  font-weight: 700;
+  color: hsl(var(--accent-air-green));
+}
+
+[data-isv-mesaj-liste] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-2);
+}
+
+[data-isv-mesaj] {
+  padding: var(--bosluk-2) var(--bosluk-4) var(--bosluk-4); /* prototip 3/5; jetonla üst 2 + alt 4 = aynı dikey toplam (öğe 42,7) */
+  border-radius: 3px; /* prototip 3 px */
+  background-color: hsl(var(--surface-subtle));
+  border: var(--cizgi-ince) solid hsl(var(--border-row));
+  font-size: var(--size-caption);
+}
+
+[data-isv-mesaj-ust] {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  color: hsl(var(--text-strong));
+}
+
+[data-isv-mesaj-metin] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[data-isv-yanit-satir] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--bosluk-52);
+  gap: var(--bosluk-4);
+}
+
+/* Yanıt alanı ve Gönder: prototipte `height:22px` + satır içi `min-height:44px`; görünen ölçü 44 (alanın kutusu içerik-kutusudur, kenarlıkla ~46). */
+[data-isv-yanit-girdi] {
+  box-sizing: content-box;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 var(--bosluk-4);
+  border: var(--cizgi-ince) solid hsl(var(--border-control));
+  border-radius: 3px; /* prototip 3 px */
+  background-color: hsl(var(--surface-card));
+  font-family: inherit;
+  font-size: var(--size-body-small);
+}
+
+[data-isv-yanit-btn] {
+  align-self: start; /* prototipte düğme `height:22px` + min-height 44: satır yüksekliğine (alan kenarlıklı ~46) uzamaz, 44 kalır */
+  min-height: 44px;
+  border: var(--cizgi-ince) solid hsl(var(--primary-navy));
+  border-radius: 3px; /* prototip 3 px */
+  background-color: hsl(var(--primary-navy));
+  color: hsl(var(--text-on-dark));
+  font-family: inherit;
+  font-size: var(--size-body-small);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+[data-isv-yanit-btn]:disabled {
+  cursor: not-allowed;
+}
+
+/* "Gönderim henüz açık değil" iletisi (siteye özgü: prototipte gönderim açıktır) ve yalnız ekran okuyucuya görünen sütun başlığı. */
+[data-isv-kapali] {
+  margin: 0;
+  font-size: var(--size-body-small);
+  font-weight: 600;
+  color: hsl(var(--primary-navy));
+}
+
+[data-isv-panel] dl {
+  margin: 0;
+}
+
+/* Kaydırma kutusu konumlama bağlamı olur: içindeki "yalnız ekran okuyucu" başlık (Servis sütunu, [data-isv-gizli] position:absolute) kutunun dışında x=790'a düşüp sayfayı yatay taşırıyordu (375, Garanti). */
+[data-isv-kaydir] {
+  position: relative;
+}
+
+[data-isv-gizli] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* Dar ekran (prototip s-54 çerçeve taraması, 560 ve altı): dörtlü özet ikişer sütun, orta ikili tek sütun (panel listenin altında, kendi sütununa sığar). */
 @media (max-width: 560px) {
   [data-isv-ozet] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 375'te okunur tablo: Gör., Açılış ve Durum sütunları gizlenir (prototip yedi sütunu bindirir; prototip hatası, kopyalanmaz). */
+  [data-isv-tablo] [data-isv-dar] {
+    display: none;
+  }
+
+  /* Sütun grubu: gizlenen sütunlar çöker, kalan dört sütun yüzde 25'er paylaşır (aksi hâlde grup başlığının yedi sütunluk colSpan'ı tabloyu yedi parçaya bölüp dar kalır). */
+  [data-isv-tablo] col[data-isv-dar] {
+    visibility: collapse;
+  }
+
+  [data-isv-tablo] col:not([data-isv-dar]) {
+    width: 25%;
+  }
+
+  /* 375'te dört sütun 85 px: başlıklar ("Ürün ve Seri No") ve Talep No ("TL2026IADE-2", 95 px) komşu sütuna taşıp binmesin diye sarılır; metin kısaltılmaz. Prototip bu genişlikte bindirir (kopyalanmaz). */
+  [data-isv-tablo] thead th,
+  [data-isv-satir] > td,
+  [data-isv-satir] [data-isv-hedef] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Aşama adı 85 px'lik sütuna sığmıyor ("2/3 İnceleniyor" 102 px): metin kısaltılmaz, satıra sarılır (prototip yedi sütunda bindirir, 42 px sütun; kopyalanmaz). */
+  [data-isv-tablo] [data-isv-adim-ad] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  [data-isv-dolacak-uc] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Garanti tablosu altı sütun: 57 px'e sıkışıp bindirmesin diye kendi kaydırma kutusunda, doğal yerleşimle çizilir (sayfa taşmaz). */
+  [data-isv-kaydir] {
+    overflow-x: auto;
+  }
+
+  [data-isv-kaydir] > [data-isv-tablo] {
+    table-layout: auto;
+    min-width: 600px;
   }
 }
 

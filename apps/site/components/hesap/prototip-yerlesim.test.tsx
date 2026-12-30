@@ -84,7 +84,7 @@ describe('satır 6, 8, 9: İade ve servis kalıbı', () => {
       expect(kutu.children[1]?.hasAttribute('data-isv-ozet-deger')).toBe(true)
     }
     expect(css).toMatch(/\[data-isv-ozet-kutu\] \{[^}]*border-radius: 5px;/)
-    expect(css).toMatch(/\[data-isv-iade-btn\],\n\[data-isv-servis-btn\] \{\n\s*min-height: 44px;[^}]*border-radius: 4px;/)
+    expect(css).toMatch(/\[data-isv-iade-btn\],\n\[data-isv-servis-btn\] \{\n\s*min-height: 44px;[^}]*border-radius: var\(--bosluk-4\);/)
   })
 
   it('sekme satırı: dört kalıp düğmesi, seçili olan koyu mavi (aria-selected), ince köşe, 44 px', () => {
@@ -92,7 +92,7 @@ describe('satır 6, 8, 9: İade ve servis kalıbı', () => {
     const sekmeler = Array.from(document.querySelectorAll('[data-isv-sekme]'))
     expect(sekmeler).toHaveLength(4)
     expect(sekmeler.map((s) => s.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false'])
-    expect(css).toMatch(/\[data-isv-sekme\] \{\n\s*min-height: 44px;[^}]*border-radius: 4px;/)
+    expect(css).toMatch(/\[data-isv-sekme\] \{\n\s*min-height: 44px;[^}]*border-radius: var\(--bosluk-4\);/)
     expect(css).toMatch(/\[data-isv-sekme\]\[aria-selected='true'\] \{\n\s*background-color: hsl\(var\(--primary-navy\)\);/)
   })
 
@@ -102,8 +102,8 @@ describe('satır 6, 8, 9: İade ve servis kalıbı', () => {
     const kutu = document.querySelector('[data-isv-kutu]') as HTMLElement
     expect(kutu.querySelector('[data-isv-kutu-ust]')).not.toBeNull()
     expect(kutu.querySelector('[data-isv-bos]')).not.toBeNull()
-    expect(css).toMatch(/\[data-isv-kutu\] \{[^}]*border-radius: 6px;/)
-    expect(css).toMatch(/\[data-isv-kutu-ust\] \{[^}]*height: 25px;/)
+    expect(css).toMatch(/\[data-isv-kutu\] \{[^}]*border-radius: var\(--bosluk-6\);/)
+    expect(css).toMatch(/\[data-isv-kutu-ust\] \{[^}]*height: var\(--bosluk-26\);/)
   })
   it('375: menü prototipteki gibi en çok 320 px; telefonda genişlik kuralı yok (karar 2 kalktı)', () => {
     expect(css).not.toMatch(/\[data-hesap-menu\] \{[^}]*max-width: none/)
