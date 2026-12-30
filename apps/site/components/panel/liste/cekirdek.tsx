@@ -57,6 +57,8 @@ export interface ListeCekirdegiProps<T> extends ListeOrtak<T> {
 }
 
 const gorunumAbone = (): (() => void) => () => undefined
+/** Kabuk çubuğu yokken tabloya verilen bağlamın `yaz` yuvası (kimliği sabit: DataTable etkisi döngüye girmesin). */
+const bosYaz = (): void => undefined
 
 const varsayilanBakis = <T,>(k: T, sutunlar: ListeOrtak<T>['sutunlar']): ListeBakisi => {
   const [ilk, ...oteki] = sutunlar.filter((s) => s.eylem !== true)
@@ -91,10 +93,11 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   }, [durumKabuktaYazilir, kabukDurum, durumYazisi])
   const ozelSeritYok = dar || p.altDurum === false || durumKabuktaYazilir
   // TSR-315 (prototip PanelShell `ozet · ek`): "Sığmayan sütun gizlendi" notu tablonun altında değil durum çubuğunda özetin devamıdır. Çubuk kabuğunsa (durumKabukta) tablo notu kabuğun `ek` yuvasına kendisi yazar;
-  // çubuk listenin kendi şeridiyse (kabuk var, şerit çizilir) not burada tutulur ve şeritte özetin ardından yazılır, kabukta ikinci bir çubuk açılmaz. Kabuk yoksa bağlam null kalır: not tablo altında.
+  // çubuk listenin kendi şeridiyse not burada tutulur ve şeritte özetin ardından yazılır, kabukta ikinci bir çubuk açılmaz. Şerit çizildiği sürece (kabuk olsun olmasın) not şeritte;
+  // yalnız şerit yoksa (dar pencere, altDurum=false, kabuk çubuğu) eski yol: kabuk varsa kabuğa, yoksa tablo altına.
   const [gizlenenNot, setGizlenenNot] = useState('')
-  const seritNotu = kabukDurum !== null && !ozelSeritYok
-  const tabloDurumBaglami = useMemo<DurumCubuguDeger | null>(() => (seritNotu && kabukDurum !== null ? { yaz: kabukDurum.yaz, ek: setGizlenenNot } : kabukDurum), [seritNotu, kabukDurum])
+  const seritNotu = !ozelSeritYok
+  const tabloDurumBaglami = useMemo<DurumCubuguDeger | null>(() => (seritNotu ? { yaz: kabukDurum?.yaz ?? bosYaz, ek: setGizlenenNot } : kabukDurum), [seritNotu, kabukDurum])
   const sakliGorunum = useSyncExternalStore(gorunumAbone, () => gorunumOku(tarayiciDeposu('local'), p.ad, kapsam), () => 'tablo' as GorunumKipi)
   const [gorunumSecim, setGorunumSecim] = useState<GorunumKipi | undefined>(undefined)
   /** Seçili ek görünüm (Pano, Takvim…); null: tablo/kart gövdesi. */
