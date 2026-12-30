@@ -50,7 +50,7 @@ beforeEach(() => {
 })
 
 describe('toplu Dışa aktar', () => {
-  it('ekranda süzülen kümeyi sunucu eylemine gönderir, dosyayı indirir ve satır sayısını yazar', async () => {
+  it('seçili kimlikleri sunucu eylemine gönderir (ekran süzgeci gitmez), dosyayı indirir ve satır sayısını yazar', async () => {
     await ac(true)
     await satirSec()
     fireEvent.click(toplu(T['dt.disa-aktar'] ?? ''))
