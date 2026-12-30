@@ -4,7 +4,7 @@ import { olcumSorgusu } from '@/lib/panel-olcum/sorgu'
 import { PANEL_OLCUM_KOKU } from '@/lib/panel/adres'
 import { teklifSorgusu } from '@/lib/panel/teklifler/sorgu'
 import { TekliflerGovdesi } from '../../../(panel)/panel/teklifler/govde'
-import { olcumSorumluAdaylari, olcumSorumluAta } from './eylemler'
+import { olcumSorumluAdaylari, olcumSorumluAta } from '@/lib/panel-olcum/teklif-sorumlu-eylem'
 
 /**
  * Panel ölçüm yolu › Teklifler (STS-141): üretim sayfasının AYNI gövdesi (`govde.tsx`), sabit örnek veriyle. Kapı ilk iş (üretimde 404). Üretim kapısını (`panelKapisi`),
