@@ -178,8 +178,9 @@ test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm �
     // Telefon ölçüsünde `a[href="/tr/urunler"]` ilk eşleşmesi alttaki çubuğun "Ürünler" öğesidir: o gezinmez, menü penceresini açar (23 Aralık, koşu
     // 51379967249). Gezinmeyi görünür, gerçekten gezinen bir bağlantı sınasın.
     // CI'ın sahte veritabanında ana sayfada ürün bağlantısı yoktur (katalog okunamaz); statik kısa yol karosu "Hesapla" her ortamda görünür ve kapsamdadır
-    // (trm → tr → trm geçişini aynı biçimde sınar).
-    await page.locator('a[href="/tr/hesapla"]:visible').first().click()
+    // (trm → tr → trm geçişini aynı biçimde sınar). TSR-331 (HS3-22): telefon karosu Oda için fan aracına gider, menü ve alt sekme girişe (/tr/hesapla);
+    // ikisi de Hesapla kapsamındadır, görünen ilki tıklanır.
+    await page.locator('a[href="/tr/hesapla/oda-icin-fan"]:visible, a[href="/tr/hesapla"]:visible').first().click()
     await page.waitForURL(/\/tr\/hesapla/)
     await page.waitForLoadState('networkidle')
     expect(new URL(page.url()).pathname).not.toMatch(/\/(trm|enm)/)
