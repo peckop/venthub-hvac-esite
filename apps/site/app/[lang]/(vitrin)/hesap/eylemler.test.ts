@@ -213,12 +213,15 @@ describe('iade talebi eylemi (ALT-409)', () => {
     expect(db.cagrilar).toEqual([])
   })
 
-  it('geçerli girdi: yük yalnız user_id, order_id, reason, description; durum yazılmaz; sonuç kimlik ve gösterim numarası', async () => {
+  it('geçerli girdi: yük yalnız user_id, order_id, reason, description, order_item_id, quantity; durum yazılmaz; sonuç kimlik ve gösterim numarası', async () => {
     const db = sahteVeritabani({ yanit: sirali(basari({ id: SIPARIS_ID }), basari({ id: KALEM_ID, order_id: SIPARIS_ID, product_name: 'Fan', quantity: 3 }), basari([]), basari(IADE_SATIRI)) })
     istemciFabrikasi.mockResolvedValue(db.istemci)
     expect(await eylemler.iadeTalebiEylemi({ ...GIRDI, description: 'Kanat kırık' })).toEqual({ tur: 'tamam', id: IADE_SATIRI.id, no: 'TL20266789AB' })
     const yuk = bul(db.cagrilar, 'venthub_returns', 'insert')?.yuk as Record<string, unknown>
-    expect(Object.keys(yuk).sort()).toEqual(['description', 'order_id', 'reason', 'user_id'])
+    expect(Object.keys(yuk).sort()).toEqual(['description', 'order_id', 'order_item_id', 'quantity', 'reason', 'user_id'])
+    expect(yuk.order_item_id).toBe(KALEM_ID)
+    expect(yuk.quantity).toBe(2)
+    expect(yuk).not.toHaveProperty('status')
     expect(yuk.description).toBe('Ürün: Fan × 2\n\nKanat kırık')
   })
 
