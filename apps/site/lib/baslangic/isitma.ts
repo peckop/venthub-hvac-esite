@@ -25,7 +25,7 @@ export interface IsitmaBagimliliklari {
   bekle: (ms: number) => Promise<void>
 }
 
-const gercek: IsitmaBagimliliklari = {
+export const gercek: IsitmaBagimliliklari = {
   getir: (adres, ayar) => fetch(adres, ayar),
   bekle: (ms) => new Promise<void>((coz) => { setTimeout(coz, ms).unref() }),
 }

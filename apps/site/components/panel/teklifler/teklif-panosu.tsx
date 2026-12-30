@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { DataTable, type DataTableSatir } from '@/components/ds/data/DataTable'
 import { RecordPeek } from '@/components/ds/erp/RecordPeek'
 import { durumAnahtari, durumSimgesi, type UiDurum } from '@/lib/panel/teklifler/durum'
-import { doldur } from '@/lib/panel/teklifler/doldur'
+import { doldur, doldurSayili } from '@/lib/panel/teklifler/doldur'
 import { enEskiGun, gecikmeNedeni, ortalamaKar, panoSutunlari, paraToplami, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 
@@ -78,7 +78,7 @@ export function TeklifPanosu({ teklifler, bos, metin, ...baglam }: TeklifPanosuP
               // Sütun başı simgesi (prototip `durumGorunum(d).simge`, 12-03 OPS-540); kalıp 16 px img çizer.
               simge: durumSimgesi(d),
               toplam: toplamYazisi(liste),
-              alt: doldur(M('tk.pano-n'), { n: liste.length }),
+              alt: doldurSayili(M, 'tk.pano-n', 'tkl.teklif-tek', liste.length),
               // Sütun başında ortalama kâr (prototip `ort`: yalnız maliyet yetkisinde ve ölçülebiliyorsa).
               ...(ort === null ? {} : { kar: doldur(M('tk.pano-s-kar'), { n: karYazisi(ort, dil) }) }),
               // "En eski n gün" (prototip 104: sütundaki en uzun bekleme); boş sütunda ve tarih okunamazsa alan verilmez (uydurma "0" yok).
