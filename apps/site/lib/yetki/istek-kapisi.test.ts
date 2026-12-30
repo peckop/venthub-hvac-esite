@@ -54,7 +54,7 @@ describe('guvenliHedef', () => {
   it('Hesabım sekmesi (`?sekme=<izinli kod>`) geçer; başka sorgu, ikinci parametre, bilinmeyen sekme, başka sayfa, dil değişimi varsayılana düşer (STS-160)', () => {
     expect(guvenliHedef(`${hesapTr}?sekme=iade-servis`, 'tr')).toBe(`${hesapTr}?sekme=iade-servis`)
     expect(guvenliHedef(`${hesapEn}?sekme=adresler`, 'en')).toBe(`${hesapEn}?sekme=adresler`)
-    for (const ham of [`${hesapTr}?sekme=yok`, `${hesapTr}?sekme=iade-servis&x=1`, `${hesapTr}?x=1&sekme=iade-servis`, `${hesapTr}?sekme=`, `${hesapTr}?sekme=iade-servis?x`, `${hesapTr}?sekme=Iade`, `${hesapTr}/alt?sekme=genel`, `${hesapEn}?sekme=genel`, `/tr/auth/login?sekme=genel`, `${hesapTr}?sekme=genel#a`]) {
+    for (const ham of [`${hesapTr}?sekme=yok`, `${hesapTr}?sekme=iade-servis&x=1`, `${hesapTr}?x=1&sekme=iade-servis`, `${hesapTr}?sekme=`, `${hesapTr}?sekme=iade-servis?x`, `${hesapTr}?sekme=Iade`, `${hesapTr}/alt?sekme=genel`, `${hesapEn}?sekme=genel`, `/tr/auth/login?sekme=genel`, `${hesapTr}?sekme=genel#a`, `${hesapTr}?sekme=genel\n`, `${hesapTr}?sekme=genel%0d%0aX:1`, '/tr//kotu.example?sekme=genel']) {
       expect(guvenliHedef(ham, 'tr')).toBe(hesapTr)
     }
   })
