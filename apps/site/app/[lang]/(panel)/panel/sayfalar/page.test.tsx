@@ -36,12 +36,22 @@ describe('Panel › Sayfalar', () => {
     await expect(SayfalarSayfasi({ params: Promise.resolve({ lang: 'xx' }) })).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
-  it('13 sabit sayfa satırı, ad ve etkin dilin adresiyle; veri tabanına istek yok', async () => {
+  it('16 sayfa satırı (13 sabit + Hesapla araçları: oda için fan, hava perdesi, jet fan; HS3-28), ad ve etkin dilin adresiyle; veri tabanına istek yok', async () => {
     await ac('tr')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sayfalar')
     const satirlar = [...document.querySelectorAll('li[data-sayfa]')]
-    expect(satirlar).toHaveLength(SABIT_SAYFALAR.length)
-    expect(satirlar.map((s) => s.getAttribute('data-sayfa')).sort()).toEqual([...SABIT_SAYFALAR].sort())
+    expect(satirlar).toHaveLength(16)
+    expect(satirlar.map((s) => s.getAttribute('data-sayfa')).sort()).toEqual([...SABIT_SAYFALAR, 'hesapla-fan', 'hesapla-jet', 'hesapla-perde'].sort())
+    for (const [kod, ad, adres] of [
+      ['hesapla', 'Hesapla', '/tr/hesapla'],
+      ['hesapla-fan', 'Oda için fan', '/tr/hesapla/oda-icin-fan'],
+      ['hesapla-perde', 'Hava perdesi', '/tr/hesapla/hava-perdesi'],
+      ['hesapla-jet', 'Jet fan', '/tr/hesapla/jet-fan'],
+    ] as const) {
+      const satir = document.querySelector(`li[data-sayfa="${kod}"]`)
+      expect(satir?.textContent, kod).toContain(ad)
+      expect(satir?.querySelector('a')?.getAttribute('href'), kod).toBe(adres)
+    }
     const hak = document.querySelector('li[data-sayfa="hakkimizda"]')
     expect(hak?.textContent).toContain('Hakkımızda')
     expect(hak?.querySelector('a')?.getAttribute('href')).toMatch(/^\/tr\//)
@@ -51,6 +61,12 @@ describe('Panel › Sayfalar', () => {
 
   it('İngilizce: ad ve adres /en altında', async () => {
     await ac('en')
+    for (const [kod, adres] of [
+      ['hesapla', '/en/calculate'],
+      ['hesapla-fan', '/en/calculate/room-fan'],
+      ['hesapla-perde', '/en/calculate/air-curtain'],
+      ['hesapla-jet', '/en/calculate/jet-fan'],
+    ] as const) expect(document.querySelector(`li[data-sayfa="${kod}"] a`)?.getAttribute('href'), kod).toBe(adres)
     const hak = document.querySelector('li[data-sayfa="hakkimizda"]')
     expect(hak?.textContent).toContain('About')
     expect(hak?.querySelector('a')?.getAttribute('href')).toMatch(/^\/en\//)
