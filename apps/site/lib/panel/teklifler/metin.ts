@@ -71,6 +71,7 @@ const YEREL = {
     'tkl.d-is_emrine_dondu': 'İş emrine döndü',
     'tkl.gor-takvim': 'Takvim',
     'tkl.ara': 'Teklif no, cari, ürün, durum',
+    'tkl.belgeleri-goster': 'belgeleri göster',
     // Sorumlu değiştir paneli (STS-154; prototip tk.sorumlu-* / tk.m-sorumlu yazıları AYNEN; paylaşılan sözlükte yok, anahtarın sahibi Tasarım: aşağıdakiler bu ekranın yerel yazılarıdır).
     'tkl.sorumlu-ata': 'Ata',
     'tkl.sorumlu-vazgec': 'Vazgeç',
@@ -118,6 +119,7 @@ const YEREL = {
     'tkl.d-is_emrine_dondu': 'Converted to work order',
     'tkl.gor-takvim': 'Calendar',
     'tkl.ara': 'Quote no, account, product, status',
+    'tkl.belgeleri-goster': 'show documents',
     'tkl.sorumlu-ata': 'Assign',
     'tkl.sorumlu-vazgec': 'Cancel',
     'tkl.sorumlu-alan': 'Owner',
