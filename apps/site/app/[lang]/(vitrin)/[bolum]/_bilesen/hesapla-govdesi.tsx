@@ -1,6 +1,5 @@
 'use client'
 
-import './hesapla-arac.css'
 import React from 'react'
 import { PressureLoss } from '@/components/ds/data/basinc'
 import { Segmented } from '@/components/ds/form/Segmented'

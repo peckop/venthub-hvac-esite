@@ -1,6 +1,5 @@
 'use client'
 
-import './hesapla-sahne.css'
 import React from 'react'
 
 /**

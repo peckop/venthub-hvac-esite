@@ -1,3 +1,6 @@
+// Stil dosyaları sunucu girişinden alınır: istemci dosyası CSS içe alırsa sözlük sızma kapısı (INV-YENI-SITE-SOZLUK-3) yolu çözemez.
+import './hesapla-arac.css'
+import './hesapla-sahne.css'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { fanVeriSetiYukle } from '@/lib/hesaplayici/fan-veri-yukle'
