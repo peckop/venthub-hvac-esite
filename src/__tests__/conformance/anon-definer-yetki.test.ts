@@ -425,6 +425,25 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
+  // STS-166 (30 Aralık 2026): teklifler toplu silme işlevi. Yalnız authenticated'a açıktır; kapı İÇİNDEDİR (erp_kiracim + erp_yetki_alan_k('teklif','sil'): admin, super_admin ve teklif alanında
+  // sil işaretli firma rolü geçer; oturumsuz, müşteri, sales ve öteki roller 42501). anon, PUBLIC ve service_role kapalı. Gövde davranışı teklif-toplu-sil-pg.test.ts'tedir.
+  describe('STS-166 · teklif toplu silme işlevi', () => {
+    const IMZA = ['uuid[]']
+
+    it('BOŞLUK MUHAFIZI — quote_toplu_sil tanımı zincirde okunuyor', () => {
+      expect(sonKip(zincir, 'quote_toplu_sil'), 'quote_toplu_sil tanimi zincirde yok — okuyucu kor').not.toBeNull()
+      expect(olaylar(zincir, 'quote_toplu_sil', 'anon', IMZA).length, 'quote_toplu_sil icin revoke/grant olayi yok — okuyucu kor').toBeGreaterThan(0)
+    })
+
+    it('⭐quote_toplu_sil: SECURITY DEFINER; public + anon + service_role KAPALI; authenticated AÇIK (kapı fonksiyon içinde: ERP teklif alanı sil, canlı profil)', () => {
+      expect(sonKip(zincir, 'quote_toplu_sil'), 'quote_toplu_sil DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'quote_toplu_sil', rol, IMZA), `quote_toplu_sil ${rol} icin ACIK — ziyaretci teklif silebilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'quote_toplu_sil', 'authenticated', IMZA), 'quote_toplu_sil authenticated icin KAPANMIS — panel silemez').toBe(false)
+    })
+  })
+
   // ALT-307 ERP-1b (15 Aralık 2026): cari, yer ve proje şeması. On iki istemci RPC'si YALNIZ authenticated'a açıktır (finans, banka ve teminat tabloları
   // sıfır grant'lidir: tek yol bu DEFINER fonksiyonlardır; kapı her birinin içindedir: kiracı, sonra cari.onayla ya da muhasebe.gor). Dokuzu hiçbir istemci
   // rolüne açık değildir: yedi tetik/yardımcı fonksiyon (tetik fonksiyonuna EXECUTE tetik kurulurken gerekir, ateşlenirken değil; açık kalması yüzey olurdu),
