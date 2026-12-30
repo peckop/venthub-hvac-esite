@@ -58,17 +58,48 @@ describe('sorumluAta: canlı imza ve sonuç', () => {
 })
 
 describe('sorumluAta: hata hâlleri', () => {
-  it('yetkisiz (42501) ilk çağrıda döngüyü keser; kalan teklifler denenmez', async () => {
+  it('yetkisiz (42501) ilk çağrıda döngüyü keser; kalan teklifler denenmez ama aynı kodla hatalı listesine girer', async () => {
     const { c, rpc } = istemci([{ data: null, error: { code: '42501', message: 'yetkisiz' } }])
     const s = await sorumluAta(c, { teklifler: [T1, T2, T3], kullanici: K })
-    expect(s).toEqual({ ok: false, atanan: 0, hatali: [{ id: T1, kod: 'yetkisiz' }], kod: 'yetkisiz' })
+    expect(s).toEqual({
+      ok: false,
+      atanan: 0,
+      hatali: [
+        { id: T1, kod: 'yetkisiz' },
+        { id: T2, kod: 'yetkisiz' },
+        { id: T3, kod: 'yetkisiz' },
+      ],
+      kod: 'yetkisiz',
+    })
     expect(rpc).toHaveBeenCalledTimes(1)
   })
 
   it('hedef kullanıcı silinmiş/personel değil (P0422) döngüyü keser', async () => {
     const { c, rpc } = istemci([{ data: null, error: { code: 'P0422', message: 'hedef kullanici bu kiracinin personeli degil' } }])
-    expect(await sorumluAta(c, { teklifler: [T1, T2], kullanici: K })).toMatchObject({ ok: false, kod: 'hedef-gecersiz' })
+    expect(await sorumluAta(c, { teklifler: [T1, T2], kullanici: K })).toMatchObject({
+      ok: false,
+      kod: 'hedef-gecersiz',
+      hatali: [
+        { id: T1, kod: 'hedef-gecersiz' },
+        { id: T2, kod: 'hedef-gecersiz' },
+      ],
+    })
     expect(rpc).toHaveBeenCalledTimes(1)
+  })
+
+  it('bir kısmı atandıktan sonra kesilirse atanan korunur, denenmeyenler hatalıya girer (sayı eksik yazılmaz)', async () => {
+    const { c, rpc } = istemci([tamam(), { data: null, error: { code: '42501', message: 'yetkisiz' } }])
+    const s = await sorumluAta(c, { teklifler: [T1, T2, T3], kullanici: K })
+    expect(s).toEqual({
+      ok: false,
+      atanan: 1,
+      hatali: [
+        { id: T2, kod: 'yetkisiz' },
+        { id: T3, kod: 'yetkisiz' },
+      ],
+      kod: 'yetkisiz',
+    })
+    expect(rpc).toHaveBeenCalledTimes(2)
   })
 
   it('silinmiş teklif (P0002) yalnız o teklifi hatalı yapar; ötekiler atanır (kısmi başarı)', async () => {

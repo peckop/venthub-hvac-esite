@@ -67,7 +67,7 @@ export function sorumluHatasiniEsle(hata: { code?: string | null; message?: stri
 
 /**
  * `teklifler`: seçili teklif kimlikleri (1..100, tekilleştirilir); `kullanici`: hedef kullanıcı kimliği (UUID) — boş ya da null "atamayı kaldır" DEĞİLDİR bu ekranda
- * (prototipte Ata düğmesi sorumlu seçilmeden kapalıdır): UUID değilse RPC'ye gidilmez. Sıralı çağrı: ilk `yetkisiz` kalan tekliflerde de aynı sonucu vereceğinden döngü orada KESİLİR.
+ * (prototipte Ata düğmesi sorumlu seçilmeden kapalıdır): UUID değilse RPC'ye gidilmez. Sıralı çağrı: ilk `yetkisiz` kalan tekliflerde de aynı sonucu vereceğinden döngü orada KESİLİR; denenmeyen kalanlar aynı kodla `hatali` listesine eklenir (sessizce düşmez).
  */
 export async function sorumluAta(supabase: SorumluIstemcisi, istek: { readonly teklifler: unknown; readonly kullanici: unknown }): Promise<SorumluSonucu> {
   const dogrulamaHatasi: SorumluSonucu = { ok: false, atanan: 0, hatali: [], kod: 'dogrulama' }
@@ -97,7 +97,11 @@ export async function sorumluAta(supabase: SorumluIstemcisi, istek: { readonly t
       continue
     }
     hatali.push({ id, kod })
-    if (kod === 'yetkisiz' || kod === 'hedef-gecersiz') break
+    if (kod === 'yetkisiz' || kod === 'hedef-gecersiz') {
+      // Döngü kesildi: denenmeyen kalan teklifler de aynı kodla hatalıya girer (panel kalanı hatalı listesinden süzer; düşerlerse sayı eksik yazılır).
+      for (const kalan of kimlikler.slice(kimlikler.indexOf(id) + 1)) hatali.push({ id: kalan, kod })
+      break
+    }
   }
   if (hatali.length === 0) return { ok: true, atanan }
   return { ok: false, atanan, hatali, kod: hatali[0]?.kod ?? 'kayit-yapilamadi' }

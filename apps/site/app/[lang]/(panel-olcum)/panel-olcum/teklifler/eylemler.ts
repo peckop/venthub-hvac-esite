@@ -5,15 +5,14 @@ import type { AdayOkumasi, SorumluSonucu } from '@/lib/panel/teklifler/sorumlu-y
 
 /**
  * Panel ölçüm yolu › Teklifler "Sorumlu değiştir" ÖRNEK eylemleri (STS-154): atama panelinin prototiple yan yana ölçülebilmesi için. HİÇBİR ŞEY YAZMAZ ve veritabanına dokunmaz
- * (üretim eylemi `(panel)/panel/teklifler/eylemler.ts`, burada ÇAĞRILMAZ); kişi listesi sabit örnektir (ölçüm örneğindeki sorumlular). İlk ifade ölçüm kapısıdır
+ * (üretim eylemi `(panel)/panel/teklifler/eylemler.ts`, burada ÇAĞRILMAZ); kişi listesi sabit örnektir (prototipin kullanıcı örneği: Örnek satış, Örnek depo). İlk ifade ölçüm kapısıdır
  * (üretimde 404, yalnız yerel ana makine ve açık ortam anahtarı).
  */
 const ORNEK_KISILER: AdayOkumasi = {
   durum: 'tamam',
   adaylar: [
-    { id: '00000000-0000-4000-8000-0000000000a1', ad: 'Ali Kaya' },
-    { id: '00000000-0000-4000-8000-0000000000a2', ad: 'Elif Yıldız' },
-    { id: '00000000-0000-4000-8000-0000000000a3', ad: 'Mehmet Demir' },
+    { id: '00000000-0000-4000-8000-0000000000a2', ad: 'Örnek satış' },
+    { id: '00000000-0000-4000-8000-0000000000a3', ad: 'Örnek depo' },
   ],
 }
 
