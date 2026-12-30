@@ -55,14 +55,20 @@ set statement_timeout = '60s';
 begin;
 
 -- ─── 1) source kümesine 'manual' ─────────────────────────────────────────────
--- Kısıt düşürülüp aynı işlemde yeniden kurulur (kısa pencere yok: işlem tektir). NOT VALID + ayrı VALIDATE ifadesi (INV-MIGRATION-3). DÜRÜST NOT: her ikisi AYNI işlemde olduğundan ACCESS EXCLUSIVE kilit
--- (DROP/ADD) işlem sonuna kadar tutulur, yani VALIDATE'in taraması kilit süresini KISALTMAZ. Kabul gerekçesi: venthub_quotes küçük bir tablodur (teklif başlıkları) ve doğrulama tek geçişlik taramadır;
--- üst sınır yukarıdaki lock_timeout = 5s (kilit alınamazsa işlem düşer, bekleyen yazma yığılmaz) ve statement_timeout = 60s'dir. Ayrı migration'a bölünmedi (karar).
+-- Kısıt düşürülüp NOT VALID kurulur ve işlem BURADA kapanır; VALIDATE kendi işleminde koşar (INV-MIGRATION-3, squawk constraint-missing-not-valid: NOT VALID ile VALIDATE aynı işlemde olamaz).
+-- NOT VALID iken de kısıt YENİ satırları denetler (arada açık kalmaz); VALIDATE yalnız SHARE UPDATE EXCLUSIVE alır, yazmayı engellemez. lock_timeout = 5s ve statement_timeout = 60s üç işlemde de geçerlidir.
+-- Doğrulama düşerse kısıt NOT VALID kalır ve dosya hata verir; yeniden uygulama idempotenttir (drop if exists).
 alter table public.venthub_quotes drop constraint if exists venthub_quotes_source_check;
 alter table public.venthub_quotes
   add constraint venthub_quotes_source_check
   check (source = any (array['pdp'::text, 'cart'::text, 'project'::text, 'manual'::text])) not valid;
+commit;
+
+begin;
 alter table public.venthub_quotes validate constraint venthub_quotes_source_check;
+commit;
+
+begin;
 
 -- ─── 1b) quotes_insert: müşteri kolu source'u pdp, cart, project ile sınırlar ────
 -- Müşteri 'manual' yazamasın (source = elle açılan taslak = silinebilir ayrımının tek taşıyıcısı). Yönetici kolu AYNEN (is_admin_user + draft); kiracı kapısı aynen.
