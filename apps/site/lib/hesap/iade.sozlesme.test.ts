@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { anahtarFarki, HESAP_IADE_OKUNAN_KOLONLAR, HESAP_IADE_KALEM_YAZILAN_KOLONLAR } from '../../../../src/lib/sozlesme/edgeSozlesmeleri'
+import { anahtarFarki, HESAP_IADE_KALEM_OKUNAN_KOLONLAR, HESAP_IADE_KALEM_YAZILAN_KOLONLAR, HESAP_IADE_OKUNAN_KOLONLAR } from '../../../../src/lib/sozlesme/edgeSozlesmeleri'
 import * as iadeModulu from './iade'
 import { IADE_OKUNAN_KOLONLAR, IADE_YAZILAN_KOLONLAR, iadeleriListele, iadeTalebiOlustur, type IadeTalebiGirdisi } from './iade'
 import { kokIcAktarmalar } from './mimari-bekci'
@@ -39,7 +39,7 @@ const KULLANICI = 'u-1'
 const TEMIZ = { eksik: [], fazla: [] }
 const YUZEYLER: Record<string, TabloYuzeyi> = {
   // Güncelleme ve silme yüzeyi TANIMSIZ: herhangi bir UPDATE/DELETE denetçide ihlaldir.
-  venthub_returns: { okunan: HESAP_IADE_OKUNAN_KOLONLAR, yazilan: HESAP_IADE_KALEM_YAZILAN_KOLONLAR, kullaniciSuzgeci: true },
+  venthub_returns: { okunan: HESAP_IADE_KALEM_OKUNAN_KOLONLAR, yazilan: HESAP_IADE_KALEM_YAZILAN_KOLONLAR, kullaniciSuzgeci: true },
   // Talep açarken ürün ve miktar sunucuda doğrulanır: sahiplik (yalnız `id`, user_id süzgeciyle) ve kalem (sözleşmedeki kalem kolonlarından alt küme; yazma yok).
   venthub_orders: { okunan: ['id'], kullaniciSuzgeci: true },
   venthub_order_items: { okunan: SIPARIS_KALEM_OKUNAN_KOLONLAR, kullaniciSuzgeci: false },
@@ -215,6 +215,18 @@ describe('iadeTalebiOlustur', () => {
       expect((await denemeDurumu('requested', { description: 'Fan kanadı kırık' })).sonuc).toEqual({ tur: 'tamam', iade: IADE })
       const bosluklu = sahteVeritabani({ yanit: sirali(basari(SIPARIS_SATIRI), basari({ ...KALEM, product_name: 'Fan\n  ' }), basari([{ ...MEVCUT, status: 'approved' }]), basari(IADE)) })
       expect(await iadeTalebiOlustur(bosluklu.istemci, GIRDI)).toMatchObject({ tur: 'acik_talep_var' })
+    })
+
+    it('eşleme KALEM KİMLİĞİYLE yapılır (STS-161): aynı kalem, açıklamadaki ad farklı olsa da engeller; başka kalemin aynı adlı talebi engellemez; kalemsiz eski kayıt ad ile engeller', async () => {
+      expect((await denemeDurumu('requested', { description: 'Ürün: Başka ad × 1', order_item_id: 'k-1' } as never)).sonuc).toEqual({ tur: 'acik_talep_var', no: 'TL20260000A1' })
+      expect((await denemeDurumu('requested', { order_item_id: 'k-9' } as never)).sonuc).toEqual({ tur: 'tamam', iade: IADE })
+      expect((await denemeDurumu('requested', { order_item_id: null } as never)).sonuc).toEqual({ tur: 'acik_talep_var', no: 'TL20260000A1' })
+    })
+
+    it('açık talep okuması yalnız eşleme kolonlarını seçer (order_item_id dahil; admin_notes, refund_amount yok)', async () => {
+      const { db } = await denemeDurumu('refunded')
+      const okuma = db.cagrilar.find((k) => k.tablo === 'venthub_returns' && k.islem === 'select')
+      expect(anahtarFarki(secilenKolonlar(okuma), HESAP_IADE_KALEM_OKUNAN_KOLONLAR)).toEqual(TEMIZ)
     })
 
     it('denetim yalnız oturum kullanıcısının kayıtlarını ve yalnız bu siparişi sorar (user_id ve order_id süzgeci)', async () => {
