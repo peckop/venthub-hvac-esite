@@ -28,6 +28,8 @@ export interface ZincirAdimi {
   belgeler: { id: string; no: string; tarih?: string; tutar?: string; durumAd?: string; bu?: boolean; ac: () => void }[]
   baslat: null
   bekleAd: string
+  /** Düğmenin erişilebilir adının son parçası; DS bileşeninde varsayılan yoktur, buradan sözlükle gelir. */
+  belgeleriGosterAd: string
 }
 
 export interface ZincirBelgesi {
@@ -61,6 +63,7 @@ export function teklifZinciri(durum: UiDurum, belge: ZincirBelgesi, M: (anahtar:
       belgeler: h === 'teklif' ? [{ id: belge.id, no: belge.no ?? ad, tarih: belge.tarih, tutar: belge.tutar, durumAd: M(durumAnahtari(durum)), bu: true, ac: () => undefined }] : [],
       baslat: null,
       bekleAd: M('tk.z-henuz'),
+      belgeleriGosterAd: M('tkl.belgeleri-goster'),
     }
   })
   const sirada = zincir.find((a) => a.durum === 'sirada')

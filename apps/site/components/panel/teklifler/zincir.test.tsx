@@ -6,6 +6,8 @@ import { ZincirNoktalari } from '@/components/ds/data/ZincirNoktalari'
 import type { ListeSutunu } from '@/components/panel/liste'
 import { sozluk } from '@/i18n'
 import { UI_DURUMLARI, type UiDurum } from '@/lib/panel/teklifler/durum'
+import { teklifZinciri } from '@/lib/panel/teklifler/zincir'
+import { teklifMetniDilden, YEREL_METINLER } from '@/lib/panel/teklifler/metin'
 import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import { OLCUM_SIMDI } from '@/lib/panel/teklifler/olcum-ornek'
@@ -20,7 +22,8 @@ afterEach(() => cleanup())
 
 const T = sozluk('tr')
 const SOZ: Readonly<Record<string, string>> = T
-const M = (a: string): string => SOZ[a] ?? ''
+const YEREL: Readonly<Record<string, string>> = YEREL_METINLER.tr
+const M = (a: string): string => YEREL[a] ?? SOZ[a] ?? ''
 const bugun = bugunGunu(OLCUM_SIMDI)
 
 const kayit = (durum: UiDurum, ek: Partial<TeklifKaydi> = {}): TeklifKaydi => ({
@@ -170,6 +173,19 @@ describe('süresi dolan teklifte belge zinciri (STS-156, prototip ölçüldü)',
     const dugme = screen.getByRole('button')
     expect(dugme.getAttribute('aria-label')).toBe('Teklif: sırada · Müşteri siparişi: yok · İrsaliye: yok · Fatura: yok · Tahsilat: yok · belgeleri göster')
     expect(dugme.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(6)
+  })
+
+  it('EN: düğmenin adında Türkçe kalmaz ("show documents"); metin verilmezse son parça hiç yazılmaz (Türkçe varsayılan yok)', () => {
+    const en = teklifMetniDilden('en')
+    const z = teklifZinciri('suresi_doldu', { id: 'k1', no: 'T-1', tarih: '01.01.2026', tutar: '1' }, (a) => en[a] ?? '')
+    if (z === null) throw new Error('zincir yok')
+    render(<ZincirNoktalari zincir={z.zincir} />)
+    const ad = screen.getByRole('button').getAttribute('aria-label') ?? ''
+    expect(ad.endsWith(' · show documents')).toBe(true)
+    expect(ad).not.toContain('göster')
+    cleanup()
+    render(<ZincirNoktalari zincir={z.zincir.map((a) => ({ ...a, belgeleriGosterAd: undefined }))} />)
+    expect(screen.getByRole('button').getAttribute('aria-label')).not.toContain('show documents')
   })
 
   it('siparişe bağı olsa da süresi dolan teklifte Müşteri siparişi halkası geçilmez (yalnız siparişe dönen teklif geçer)', () => {
