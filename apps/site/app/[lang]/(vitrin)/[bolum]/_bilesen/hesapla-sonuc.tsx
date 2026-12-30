@@ -14,7 +14,7 @@ import { IK, Yol } from './hesapla-ikon'
 import { modelAdresi, sorguluAdres } from './hesapla-ortak'
 import type { HesapBaglam } from './hesapla-tipler'
 import { ayirtParcalari, egriIsaretMetni, nedenCumle, odaAdi, tipAdi } from './hesapla-yazi'
-import { YerTut, Yuva } from './hesapla-yuva'
+import { DetayKutusu } from './hesapla-detay'
 
 /**
  * Hesapla aracı sonuç kartı (TSR-311 dilim 2b; şartname HS2-51…HS2-59, HS2-86…HS2-90). Kaynak: çizim `app.jsx` satır 153-175.
@@ -42,7 +42,7 @@ export function Foto({ foto, b = 'orta' }: { foto?: string | undefined; b?: 'ort
 
 const ACIK: Readonly<Record<string, string>> = { 'm³/h': 'ha.acik-debi', Pa: 'ha.acik-basinc', 'm/s': 'ha.acik-hiz' }
 
-/** İki büyük sayı (HS2-52). Sade'de altında kısa açıklama. */
+/** İki büyük sayı (HS2-52); altında kısa açıklama (tek görünüm, TSR-325). */
 export function Buyuk({ h, L }: { h: HesapBaglam; L: ReadonlyArray<readonly [string, string, string]> }) {
   return (
     <div className="ha-buyuk">
@@ -50,7 +50,7 @@ export function Buyuk({ h, L }: { h: HesapBaglam; L: ReadonlyArray<readonly [str
         <div key={e}>
           <span>{e}</span>
           <b>{d}<small>{b}</small></b>
-          {ACIK[b] ? <em className={h.sade ? undefined : 'ha-yuva-gizli'} aria-hidden={h.sade ? undefined : true}>{h.A(ACIK[b])}</em> : null}
+          {ACIK[b] ? <em>{h.A(ACIK[b])}</em> : null}
         </div>
       ))}
     </div>
@@ -101,17 +101,12 @@ function Secili({ foto, etiket, ad, ince, ek }: { foto?: string | undefined; eti
 
 /** Fan aracı sonucu (HS2-52…HS2-59). */
 export function FanSonuc({ h, e, secO, ilkMi }: { h: HesapBaglam; e: Eylemler; secO: SecSatir | null; ilkMi: boolean }) {
-  const { A, f0, Q, P, I, s, sade } = h
+  const { A, f0, Q, P, I, s } = h
   const dk = !I.kay && I.d ? 60 / I.d : null
   const dkYazi = dk !== null && !s.hDebi ? A('ha.cumle-dk', { x: f0(dk, dakikaOndalik(dk)) }) : ''
-  /* Sade ve Mühendis cümleleri aynı yuvada üst üste: geçişte sonuç kartının altı yer değiştirmez (HS2-10, TSR-319). */
   const cumle = !Q
     ? A('ha.cumle-bos', { iht: h.ihtMetin })
-    : <Yuva
-      sade={sade}
-      sadeIcerik={<Zengin s={A('ha.cumle-sade', { oda: odaAdi(A, s.mekan), q: f0(Q), dk: dkYazi })} />}
-      muhIcerik={<>{I.kay || s.hDebi ? '' : `${f0(I.V, 1)} m³ × ${f0(I.d, I.d !== null && I.d % 1 ? 1 : 0)} 1/h · `}{A('ds.bk-nokta', { q: f0(Q) })}</>}
-    />
+    : <Zengin s={A('ha.cumle-sade', { oda: odaAdi(A, s.mekan), q: f0(Q), dk: dkYazi })} />
   const u: EylemUrun | null = secO ? { sku: secO.sku, ad: kisaAd(secO.ad), foto: secO.gorsel, href: modelAdresi(secO.href, Q, P) } : null
   const uymaz = !secO ? null
     : s.cikis === 'duvar' ? (secO.tip === 'duvar' ? null : A('ha.uyari-duvar-degil', { tip: tipAdi(A, secO) }))
@@ -125,7 +120,7 @@ export function FanSonuc({ h, e, secO, ilkMi }: { h: HesapBaglam; e: Eylemler; s
         <>
           <Secili
             foto={secO.gorsel} etiket={A(secO.r > UST ? 'ha.sec-yakin-buyuk' : ilkMi ? 'ha.sec-onerilen' : 'ha.sec-sectiginiz')} ad={u.ad}
-            ince={ayirtParcalari(A, f0, secO).slice(0, secO.agiz ? 2 : 1).join(' · ')} ek={<Yuva sade={sade} sadeIcerik={nedenCumle(A, f0, true, secO)} muhIcerik={nedenCumle(A, f0, false, secO)} />}
+            ince={ayirtParcalari(A, f0, secO).slice(0, secO.agiz ? 2 : 1).join(' · ')} ek={nedenCumle(A, f0, secO)}
           />
           {uymaz ? <p className="ha-uyari">{uymaz}</p> : null}
           <div className="ha-grafik">
@@ -133,8 +128,8 @@ export function FanSonuc({ h, e, secO, ilkMi }: { h: HesapBaglam; e: Eylemler; s
               kademeler={secO.kademeler} secili={secO.i} Q={Q ?? 0} P={P} calisma={{ q: secO.q, p: secO.p }} boy={h.mob ? 190 : 168} fmt={f0}
               metin={{ etiket: A('ha.egri-etiket', { q: f0(secO.q), p: f0(secO.p) }), birimDebi: 'm³/h', birimBasinc: 'Pa' }}
             />
-            <Yuva sade={sade} sadeIcerik={<FanEgriIsaret metin={egriIsaretMetni(A)} sade />} muhIcerik={<FanEgriIsaret metin={egriIsaretMetni(A)} />} />
-            <YerTut gorunur={sade}><p className="ha-not">{A('ha.egri-not')}</p></YerTut>
+            <FanEgriIsaret metin={egriIsaretMetni(A)} sade />
+            <p className="ha-not">{A('ha.egri-not')}</p>
           </div>
           <Eylem h={h} e={e} u={u} />
           <AltBag h={h} u={u} teklif />
@@ -157,7 +152,7 @@ export function urunBilgisi(urunler: HesapBaglam['urunler'], sku: string): Eylem
 
 /** Hava perdesi sonucu (HS2-86…HS2-88). */
 export function PerdeSonucu({ h, e, PY, PO, sec }: { h: HesapBaglam; e: Eylemler; PY: PerdeSonuc | PerdeHata; PO: PerdeOneri; sec: string | null }) {
-  const { A, f0, sade, dil } = h
+  const { A, f0, dil } = h
   if (PY.hata !== undefined) return <p className="ha-cumle">{A(PY.hata)}</p>
   const y = PY.yaklasik
   const L = PO.liste
@@ -169,16 +164,12 @@ export function PerdeSonucu({ h, e, PY, PO, sec }: { h: HesapBaglam; e: Eylemler
     <>
       <Buyuk h={h} L={[[A('t.debi'), yaklasikYaz(y.debi, f0(PY.debi)), 'm³/h'], [A('hp.cikis'), yaklasikYaz(y.cikisHiz, f0(PY.cikisHiz, 1)), 'm/s']]} />
       <p className="ha-cumle" aria-live="polite">
-        <Yuva
-          sade={sade}
-          sadeIcerik={<Zengin s={A('ha.perde-cumle', { zemin: f0(PY.zeminHiz, 2), min: f0(PY.zeminMin, 1), sonuc: yeter.toLocaleLowerCase(loc) })} />}
-          muhIcerik={<Zengin s={A('ha.perde-muh', { zemin: f0(PY.zeminHiz, 2), min: f0(PY.zeminMin, 1), hedef: f0(PY.zeminHedef, 2), sonuc: yeter })} />}
-        />
+        <Zengin s={A('ha.perde-cumle', { zemin: f0(PY.zeminHiz, 2), min: f0(PY.zeminMin, 1), sonuc: yeter.toLocaleLowerCase(loc) })} />
       </p>
       {pS && u ? (
         <Secili foto={u.foto} etiket={A(pS === L[0] ? 'ha.sec-yakin-uygun' : 'ha.sec-sectiginiz')} ad={(pS.n > 1 ? pS.n + ' × ' : '') + u.ad} ek={A('ha.perde-secili', { q: f0(pS.toplamDebi), v: f0(pS.cikisHiz, 1) })} />
       ) : <p className="ha-not">{A(PO.yok ?? 'hp.oner-hiz')}</p>}
-      {sade ? null : (
+      <DetayKutusu h={h}>
         <Tablo L={[
           [A('hp.zemin', { h: f0(PY.zeminHedef, 2), m: f0(PY.zeminMin, 1) }), yaklasikYaz(y.zeminHiz, f0(PY.zeminHiz, 2) + ' m/s')],
           [A('hp.guc'), yaklasikYaz(y.guc, f0(PY.guc) + ' W')],
@@ -186,7 +177,7 @@ export function PerdeSonucu({ h, e, PY, PO, sec }: { h: HesapBaglam; e: Eylemler
           [A('hp.nozul-der'), yaklasikYaz(y.nozulDerinlik, f0(PY.nozulDerinlik) + ' mm')],
           [A('hp.yeterlilik'), yaklasikYaz(y.yeterlilik, yeter)],
         ]} />
-      )}
+      </DetayKutusu>
       {PY.uyari.map((k) => <p key={k} className="ha-uyari">{A(k)}</p>)}
       <p className="ha-not">{A('hs.yaklasik-not')}</p>
       {pS && u ? (
@@ -201,7 +192,7 @@ export function PerdeSonucu({ h, e, PY, PO, sec }: { h: HesapBaglam; e: Eylemler
 
 /** Jet fan sonucu (HS2-90). */
 export function JetSonucu({ h, e, J, JO, sec }: { h: HesapBaglam; e: Eylemler; J: JetSonuc | JetHata; JO: JetOneri; sec: string | null }) {
-  const { A, f0, sade } = h
+  const { A, f0 } = h
   if (J.hata !== undefined) return <p className="ha-cumle">{A(J.hata)}</p>
   const y = J.yaklasik
   const L = JO.liste
@@ -212,17 +203,14 @@ export function JetSonucu({ h, e, J, JO, sec }: { h: HesapBaglam; e: Eylemler; J
     <>
       <Buyuk h={h} L={[[A('jf.debi'), yaklasikYaz(y.debi, f0(J.debi)), 'm³/h'], [A('jf.baslik'), jS ? f0(jS.n) : '–', A(jS && jS.n === 1 ? 'ha.birim-adet-tek' : 'ha.birim-adet')]]} />
       <p className="ha-cumle" aria-live="polite">
-        <Yuva
-          sade={sade}
-          sadeIcerik={<Zengin s={A(tun ? 'ha.jet-cumle-tunel' : 'ha.jet-cumle-otopark', { debi: yaklasikYaz(y.debi, f0(J.debi)), n: jS ? jS.n : '–' })} />}
-          muhIcerik={<>{A('jf.belirleyen')}: <b>{A('jf.b-' + J.belirleyen)}</b></>}
-        />
+        <Zengin s={A(tun ? 'ha.jet-cumle-tunel' : 'ha.jet-cumle-otopark', { debi: yaklasikYaz(y.debi, f0(J.debi)), n: jS ? jS.n : '–' })} />
       </p>
       {jS && u ? (
         <Secili foto={u.foto} etiket={A(jS === L[0] ? 'ha.sec-en-az' : 'ha.sec-sectiginiz')} ad={jS.n + ' × ' + u.ad} ek={A('jf.oner-n', { t: f0(jS.itki), s: jS.sinif })} />
       ) : <p className="ha-not">{A(JO.yok ?? 'jf.oner-yok')}</p>}
-      {sade ? null : (
+      <DetayKutusu h={h}>
         <Tablo L={[
+          [A('jf.belirleyen'), A('jf.b-' + J.belirleyen)],
           [A('jf.itki'), yaklasikYaz(y.itki, f0(J.itki, 1) + ' N')],
           [A('jf.hacim'), f0(J.hacim) + ' m³'],
           [A('jf.debi-co'), yaklasikYaz(y.debiCo, f0(J.debiCo) + ' m³/h')],
@@ -231,9 +219,10 @@ export function JetSonucu({ h, e, J, JO, sec }: { h: HesapBaglam; e: Eylemler; J
           [A('jf.hiz'), yaklasikYaz(y.hiz, f0(J.hiz, 2) + ' m/s')],
           ...(tun ? [] : [[A('jf.ana-fan'), yaklasikYaz(y.debi, f0(J.anaFanDebi) + ' m³/h')] as const]),
         ]} />
-      )}
+        <p className="ha-not">{A('hs.yaklasik-not')}</p>
+      </DetayKutusu>
       {J.uyari.map((k) => <p key={k} className="ha-uyari">{A(k)}</p>)}
-      <p className="ha-not">{sade ? null : A('hs.yaklasik-not') + ' '}{A('jf.cfd')}</p>
+      <p className="ha-not">{A('jf.cfd')}</p>
       {jS && u ? (
         <>
           <Eylem h={h} e={e} u={u} adet={jS.n} />

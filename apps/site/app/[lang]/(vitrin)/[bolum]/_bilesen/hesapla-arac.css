@@ -209,9 +209,23 @@
 .ha-izgara>.ha-modeller{grid-column:1;grid-row:2}
 .ha-izgara>.ha-formul{grid-column:1;grid-row:3}
 .ha-ozet{display:none}
-/* Sade/Mühendis yuvası (TSR-319, HS2-10): iki içerik tek hücrede üst üste; yuva uzun olanın boyundadır, geçişte yer ve boy değişmez */
-.ha-yuva{display:grid}
-.ha-yuva>.ha-yuva-i{grid-area:1/1;min-width:0;display:block}
-.ha-yer{display:block}
-.ha-yuva-gizli{visibility:hidden}
 @media (max-width:900px){.ha-ozet{display:flex}.ha-izgara>.ha-sonuc{grid-column:1;grid-row:2}.ha-izgara>.ha-modeller{grid-row:3}.ha-izgara>.ha-formul{grid-row:4}}
+
+/* TSR-325 (görsel önerisi): basınç şeridi başlığı iki satır, Hat debisi Mühendis'te ikinci satırda; kanal hattı çubuğu iki görünümde aynı yerde */
+.ha-hat{display:flex;flex-direction:column;gap:var(--bosluk-14)}
+.ha-hat-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-12);min-height:var(--kontrol-52);padding:0 var(--bosluk-18);background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);font-size:var(--size-body-small);font-weight:600;color:hsl(var(--text-strong))}
+.ha-hat-bas>span{min-width:0}
+@media (max-width:767px){.ha-hat-bas{padding:var(--bosluk-8) var(--bosluk-14)}}
+/* TSR-325 (OPS-996): tek görünüm; araç sekmeleri satırı doldurur, açık "Detaylı seçim" içinde hat debisi alanı */
+.ha-ust>.ha-arac:last-child{flex:1}
+.ha-hat-debi{max-width:360px}
+/* TSR-325: "Detaylı seçim" tek kart; açılan her şey çubukla aynı kartın içinde */
+.ha-hat{gap:0;background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);overflow:hidden}
+.ha-hat-bas{background:none;border:0;border-radius:0}
+.ha-hat-ic{display:flex;flex-direction:column;gap:var(--bosluk-14);padding:var(--bosluk-14) var(--bosluk-18) var(--bosluk-18);border-top:var(--cizgi-ince) solid hsl(var(--border-row))}
+.ha-hat-ic .ha-formul{background:none;border:0;border-radius:0;border-top:var(--cizgi-ince) solid hsl(var(--border-row))}
+@media (max-width:767px){.ha-hat-ic{padding:var(--bosluk-12) var(--bosluk-14) var(--bosluk-14)}}
+/* TSR-325: perde ve jet fan sonuç kartında kendi "Detaylı seçim" bölümü (HS2-87, HS2-90); düğme sağda, açılan teknik tablo kartın içinde */
+.ha-detay{display:flex;flex-direction:column;gap:var(--bosluk-8)}
+.ha-detay-bas{display:flex;justify-content:flex-end}
+.ha-detay-ic{display:flex;flex-direction:column;gap:var(--bosluk-10)}

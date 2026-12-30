@@ -13,9 +13,9 @@ import { haMetinSuz } from './hesapla-ortak'
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 /**
- * TSR-319 (HS2-10): "Sade/Mühendis geçişinde ortak öğe yer ve boy değiştirmez". Tarayıcı ölçümü ölçücüde (x/y/w/h); burada iki sözleşme sınanır:
- * (1) CSS: çizim kabı sabit boyda, `flex-grow` yok, şerit çizimin hemen altında; (2) DOM: Sade ve Mühendis yazıları aynı yuvada üst üste,
- * etkin olmayan görünmez ve ekran okuyucudan gizli (yuva her iki görünümde aynı iki içeriği taşır, bu yüzden boyu aynıdır).
+ * TSR-319 (HS2-10a): çizim kabı sabit boyda durur. TSR-325 ile Sade/Mühendis anahtarı kalktı; yer değiştirme riski "Detaylı seçim" aç/kapatına kaldı.
+ * Tarayıcı ölçümü ölçücüde (x/y/w/h); burada iki sözleşme sınanır: (1) CSS: çizim kabı sabit boyda, `flex-grow` yok, şerit çizimin hemen altında;
+ * (2) DOM: yuva yok, "Detaylı seçim" açıkken çizim, şerit ve sonuç kartının yazısı kapalıyla aynıdır.
  */
 const KLASOR = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
 const css = (ad: string): string => readFileSync(path.join(KLASOR, ad), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -51,15 +51,14 @@ describe('çizim kabı sabit boy (CSS sözleşmesi)', () => {
     expect(kural(sahne, '.ha-sahne')).toMatch(/align-self:\s*start/)
   })
 
-  it('şerit (.ha-pay) büyümez; yuva kuralları var', () => {
+  it('şerit (.ha-pay) büyümez; Sade/Mühendis yuva kuralları kalktı (TSR-325)', () => {
     const arac = css('hesapla-arac.css')
     expect(kural(arac, '.ha-pay')).toMatch(/flex:\s*none/)
-    expect(kural(arac, '.ha-yuva-gizli')).toMatch(/visibility:\s*hidden/)
-    expect(kural(arac, '.ha-yuva>.ha-yuva-i')).toMatch(/grid-area:\s*1\/1/)
+    expect(arac).not.toMatch(/\.ha-yuva|\.ha-yer\b/)
   })
 })
 
-describe('Sade/Mühendis yuvaları (DOM sözleşmesi)', () => {
+describe('tek görünüm (DOM sözleşmesi, TSR-325)', () => {
   const SERIT = { 'tx.e_konumN': 'Konum', 'ds.konum-gizli-seviyeler': 'Gizli seviyeler', 'ds.bolumler': 'Bölümler', 'ds.diger-n': 'Diğer ({n})' }
   const sorgu = fanSorgusu(BAS, 'tr')
   const yanit = sorgu ? secHesapla(FAN_FIKSTUR, sorgu) : null
@@ -78,37 +77,28 @@ describe('Sade/Mühendis yuvaları (DOM sözleşmesi)', () => {
 
   const yuvalar = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>('.ha-yuva, .ha-yer'))
 
-  it('iki görünümde de aynı yuvalar vardır (yer ve sayı değişmez); gizli olan aria-hidden', () => {
+  it('yuva yok: sonuç cümlesi ve büyük sayı açıklamaları tek içeriktir, hiçbiri gizli değildir', () => {
     render(<HesaplaGovdesi {...taban} />)
-    const sade = yuvalar().length
-    expect(sade).toBeGreaterThan(3)
-    for (const y of document.querySelectorAll('.ha-yuva-gizli')) expect(y.closest('[aria-hidden="true"]') !== null || y.getAttribute('aria-hidden') === 'true').toBe(true)
-    cleanup()
-    window.history.replaceState({}, '', '/tr/hesapla?gor=muh')
-    render(<HesaplaGovdesi {...taban} />)
-    expect(yuvalar().length).toBe(sade)
-  })
-
-  it('her yuva iki görünümün yazısını da taşır: Sade cümlesi Mühendis iken de DOM da, görünmez', () => {
-    render(<HesaplaGovdesi {...taban} />)
-    const cumle = document.querySelector<HTMLElement>('aside .ha-cumle')
-    expect(cumle?.querySelectorAll('.ha-yuva-i')).toHaveLength(2)
-    const [a, b] = Array.from(cumle?.querySelectorAll<HTMLElement>('.ha-yuva-i') ?? [])
-    expect(a?.classList.contains('ha-yuva-gizli')).toBe(false)
-    expect(b?.classList.contains('ha-yuva-gizli')).toBe(true)
-    expect(b?.getAttribute('aria-hidden')).toBe('true')
-    expect(a?.textContent).not.toBe(b?.textContent)
-  })
-
-  it('Mühendis: etkin olan ikinci içerik, Sade gizli; büyük sayı açıklaması (em) yerini tutar', () => {
-    window.history.replaceState({}, '', '/tr/hesapla?gor=muh')
-    render(<HesaplaGovdesi {...taban} />)
-    const [a, b] = Array.from(document.querySelectorAll<HTMLElement>('aside .ha-cumle .ha-yuva-i'))
-    expect(a?.classList.contains('ha-yuva-gizli')).toBe(true)
-    expect(b?.classList.contains('ha-yuva-gizli')).toBe(false)
+    expect(yuvalar()).toHaveLength(0)
+    expect(document.querySelectorAll('.ha-yuva-gizli, [aria-hidden="true"].ha-yuva-i')).toHaveLength(0)
     const em = Array.from(document.querySelectorAll<HTMLElement>('aside .ha-buyuk em'))
     expect(em).toHaveLength(2)
-    for (const e of em) { expect(e.classList.contains('ha-yuva-gizli')).toBe(true); expect(e.getAttribute('aria-hidden')).toBe('true') }
+    for (const e of em) { expect(e.getAttribute('aria-hidden')).toBeNull(); expect(e.textContent).not.toBe('') }
+  })
+
+  it('"Detaylı seçim" açılıp kapanınca çizim kabı, şerit ve sonuç kartı yazısı değişmez (yalnız kanal hattı kartı uzar)', () => {
+    const al = (): string[] => [
+      document.querySelector('.ha-sahne-ic')?.getAttribute('style') ?? '',
+      document.querySelector('.ha-pay')?.textContent ?? '',
+      document.querySelector('aside.ha-sonuc')?.textContent ?? '',
+    ]
+    render(<HesaplaGovdesi {...taban} />)
+    const kapali = al()
+    cleanup()
+    window.history.replaceState({}, '', '/tr/hesapla?detay=1')
+    render(<HesaplaGovdesi {...taban} />)
+    expect(document.querySelector('.ha-hat-ic')).not.toBeNull()
+    expect(al()).toEqual(kapali)
   })
 })
 

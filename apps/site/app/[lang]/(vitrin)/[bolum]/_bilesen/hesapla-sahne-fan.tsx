@@ -58,6 +58,8 @@ export interface FanSahneProps {
   mob?: boolean
   /** Çatı fanı */
   cati?: boolean
+  /** Parçanın yüzdesine Pa, kanalın üstüne hava hızı yazılır (masaüstü; telefonda bunlar şeridin alt satırındadır, TSR-325) */
+  paHiz?: boolean
   /** Fana tıklanınca (model listesine git) */
   git: (hedef: string) => void
   metin: FanSahneMetin
@@ -67,9 +69,9 @@ interface Hucre { r?: HatSatiri; i?: number; kanal: boolean; boy: number; fan?: 
 type Nokta = [number, number]
 
 /** Bina kesiti: kanalla dışarı (menfez → kanal → fan → panjur) ya da duvardan dışarı. */
-export function FanSahne({ W, H, I, hat, hs, cikis, fmt, mob, cati, git, metin }: FanSahneProps) {
+export function FanSahne({ W, H, I, hat, hs, cikis, fmt, mob, cati, paHiz, git, metin }: FanSahneProps) {
   const yer = H - 34, xF = W - (mob ? 46 : 58), tavan = cati ? 56 : 30
-  const yz = (x: HatSatirSonucu | undefined): string => (I.HQ && x ? ' ' + doldur(metin.yuzde, { n: x.yuz }) : '')
+  const yz = (x: HatSatirSonucu | undefined): string => (I.HQ && x ? ' ' + doldur(metin.yuzde, { n: x.yuz }) + (paHiz ? ' · ' + fmt(x.pay * hs.P) + ' Pa' : '') : '')
   const A0 = I.kay ? 8 : I.a || 20, h0 = I.kay ? 2.5 : I.h || 2.7, duvar = cikis === 'duvar', M = I.M
   const maxW = (xF - 34) * (duvar ? 0.62 : mob ? 0.5 : hat.length > 4 ? 0.52 : 0.64), maxH = (yer - tavan) * (duvar ? 0.74 : 0.56), kok = Math.sqrt(A0)
   const olc = Math.min(maxW / kok, maxH / h0, 100), rw = kis(kok * olc, mob ? 104 : 150, maxW), rh = kis(h0 * olc, 62, maxH)
@@ -139,6 +141,7 @@ export function FanSahne({ W, H, I, hat, hs, cikis, fmt, mob, cati, git, metin }
         if (w > 70) {
           etk.push(
             <g key={'e' + ci}>
+              {paHiz && hs.satir[c.i ?? -1]?.hiz ? <T x={x + w / 2} y={Math.min(yD, y) - kk / 2 - 39} orta soluk>{fmt(hs.satir[c.i ?? -1]?.hiz ?? 0, 1) + ' m/s'}</T> : null}
               <T x={x + w / 2} y={Math.min(yD, y) - kk / 2 - 24} orta kalin>{kanalAd}</T>
               <T x={x + w / 2} y={Math.min(yD, y) - kk / 2 - 9} orta soluk>{(dr ? doldur(metin.dirsek, { n: dr }) : '') + (dr && I.HQ ? ' ·' : '') + yz(hs.satir[c.i ?? -1])}</T>
             </g>,
