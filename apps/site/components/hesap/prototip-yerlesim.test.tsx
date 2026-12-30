@@ -74,36 +74,46 @@ describe('satır 2 ve 4: Siparişlerim gövde hizası ve eylem aralığı', () =
 describe('satır 6, 8, 9: İade ve servis kalıbı', () => {
   const ciz = () => render(<IadeServis metin={metin} karsilama="Merhaba" dil="tr" adresler={[]} iadeler={[]} siparisler={[]} />)
 
-  it('üst blok: iki başlatma düğmesi kalıp düğmesidir (44 px, köşe 4); özet dört kutu, etiket solda sayı sağda (köşe 5)', () => {
+  it('üst blok: iki başlatma düğmesi DS Button (İade başlat çerçeveli, Servis talebi aç ana; köşe ve ölçü bileşende); özet dört kutu, etiket solda sayı sağda (köşe --radius-kart)', () => {
     ciz()
-    expect(document.querySelector('[data-isv-ust] [data-isv-iade-btn]')).not.toBeNull()
-    expect(document.querySelector('[data-isv-ust] [data-isv-servis-btn]')).not.toBeNull()
+    const iade = document.querySelector('[data-isv-ust] [data-isv-iade-btn]') as HTMLElement
+    const servis = document.querySelector('[data-isv-ust] [data-isv-servis-btn]') as HTMLElement
+    expect(iade).not.toBeNull()
+    expect(servis).not.toBeNull()
+    // DS Button çıkarttığı ortak köşe (oval) ve türüne göre dolgu: çerçeveli = açık zemin + petrol çerçeve, ana = dolu kiremit. Çıplak <button> değil.
+    expect(iade.style.borderRadius).toBe('var(--radius-dugme)')
+    expect(servis.style.borderRadius).toBe('var(--radius-dugme)')
+    expect(iade.style.border).toMatch(/1\.5px solid/)
+    expect(servis.style.background).toMatch(/action-terracotta-deep/)
+    expect(css).not.toMatch(/\[data-isv-iade-btn\]/)
+    expect(css).not.toMatch(/\[data-isv-servis-btn\]/)
     expect(document.querySelectorAll('[data-isv-ozet-kutu]')).toHaveLength(4)
     for (const kutu of Array.from(document.querySelectorAll('[data-isv-ozet-kutu]'))) {
       expect(kutu.children[0]?.hasAttribute('data-isv-ozet-etiket')).toBe(true)
       expect(kutu.children[1]?.hasAttribute('data-isv-ozet-deger')).toBe(true)
     }
-    expect(css).toMatch(/\[data-isv-ozet-kutu\] \{[^}]*border-radius: 5px;/)
-    expect(css).toMatch(/\[data-isv-iade-btn\],\n\[data-isv-servis-btn\] \{\n\s*min-height: 44px;[^}]*border-radius: var\(--bosluk-4\);/)
+    expect(css).toMatch(/\[data-isv-ozet-kutu\] \{[^}]*border-radius: var\(--radius-kart\);/)
   })
 
-  it('sekme satırı: dört kalıp düğmesi, seçili olan koyu mavi (aria-selected), ince köşe, 44 px', () => {
+  it('sekme satırı: dört DS çip (oval, sekme anlamı korunur), seçili olan dolu petrol (DS Chip, aria-selected); çipin stili hesap.css\'te değil bileşendedir', () => {
     ciz()
-    const sekmeler = Array.from(document.querySelectorAll('[data-isv-sekme]'))
+    const sekmeler = Array.from(document.querySelectorAll<HTMLElement>('[data-isv-sekme]'))
     expect(sekmeler).toHaveLength(4)
     expect(sekmeler.map((s) => s.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false'])
-    expect(css).toMatch(/\[data-isv-sekme\] \{\n\s*min-height: 44px;[^}]*border-radius: var\(--bosluk-4\);/)
-    expect(css).toMatch(/\[data-isv-sekme\]\[aria-selected='true'\] \{\n\s*background-color: hsl\(var\(--primary-navy\)\);/)
+    expect(sekmeler.every((s) => s.getAttribute('data-etkin') === 'cip' && s.style.borderRadius === 'var(--radius-dugme)')).toBe(true)
+    expect(sekmeler[0]?.style.background).toMatch(/primary-navy/)
+    expect(css).not.toMatch(/\[data-isv-sekme\] \{/)
+    expect(css).toMatch(/\[data-isv-sekmeler\] \{\n\s*display: flex;\n\s*flex-wrap: wrap;/)
   })
 
-  it('garanti kutusu: köşe 6, başlık bandı 25 px, boş yazı kutu içinde', () => {
+  it('garanti kutusu: köşe --radius-kart, başlık bandı en az 36, boş yazı kutu içinde', () => {
     ciz()
     fireEvent.click(document.querySelectorAll('[data-isv-sekme]')[3] as HTMLElement)
     const kutu = document.querySelector('[data-isv-kutu]') as HTMLElement
     expect(kutu.querySelector('[data-isv-kutu-ust]')).not.toBeNull()
     expect(kutu.querySelector('[data-isv-bos]')).not.toBeNull()
-    expect(css).toMatch(/\[data-isv-kutu\] \{[^}]*border-radius: var\(--bosluk-6\);/)
-    expect(css).toMatch(/\[data-isv-kutu-ust\] \{[^}]*height: var\(--bosluk-26\);/)
+    expect(css).toMatch(/\[data-isv-kutu\] \{[^}]*border-radius: var\(--radius-kart\);/)
+    expect(css).toMatch(/\[data-isv-kutu-ust\] \{[^}]*min-height: var\(--bosluk-36\);/)
   })
   it('375: menü prototipteki gibi en çok 320 px; telefonda genişlik kuralı yok (karar 2 kalktı)', () => {
     expect(css).not.toMatch(/\[data-hesap-menu\] \{[^}]*max-width: none/)

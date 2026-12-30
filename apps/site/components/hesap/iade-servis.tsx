@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ds/button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
+import { Chip } from '@/components/ds/surface/Chip'
 import { Panel } from '@/components/ds/surface/Panel'
 import type { Dil } from '@/lib/dil'
 import type { HesapIade } from '@/lib/hesap/iade'
@@ -201,12 +202,12 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
             {m('isv.baslik')}
           </h2>
           <div data-isv-aksiyonlar="">
-            <button type="button" data-isv-iade-btn="" onClick={() => ac('iade')}>
+            <Button tur="cerceveli" data-isv-iade-btn="" onClick={() => ac('iade')}>
               {m('isv.iade-baslat')}
-            </button>
-            <button type="button" data-isv-servis-btn="" onClick={() => ac('servis')}>
+            </Button>
+            <Button tur="ana" data-isv-servis-btn="" onClick={() => ac('servis')}>
               {m('isv.servis-ac')}
-            </button>
+            </Button>
           </div>
         </div>
         {bildirim === null ? null : (
@@ -224,9 +225,10 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
         </div>
         <div role="tablist" aria-label={m('isv.baslik')} data-isv-sekmeler="">
           {SUZGECLER.map((s) => (
-            <button key={s.kod} type="button" role="tab" data-isv-sekme="" aria-selected={suzgec === s.kod} onClick={() => setSuzgec(s.kod)}>
+            // DS çip (oval, Hesabım ve listelerle aynı); anlam sekmedir: `aria-pressed` çipin düğme kipidir, sekmede geçersizdir, bu yüzden kaldırılır.
+            <Chip key={s.kod} role="tab" data-isv-sekme="" secili={suzgec === s.kod} aria-selected={suzgec === s.kod} aria-pressed={undefined} onClick={() => setSuzgec(s.kod)}>
               {m(s.anahtar)}
-            </button>
+            </Chip>
           ))}
         </div>
         <GarantiDolacakKutusu m={m} dil={dil} satirlar={garantiler} bugun={bugun ?? bugunTarihi()} />
