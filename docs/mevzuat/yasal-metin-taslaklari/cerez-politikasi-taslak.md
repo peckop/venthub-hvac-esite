@@ -24,7 +24,7 @@
 - Aydınlatma yükümlülüğü sürer: 6698 m.10 "elde edilmesi sırasında" bilgi verilmesini ister (Rehber s.29-30). Yeterli biçim: ilk ziyarette görünen kısa bilgi notu + politika bağlantısı + alt bilgide kalıcı bağlantı. "Kabul ediyorum" düğmesi istenmez; aydınlatma için onay istemek İK 2026/347 duyurusundaki ihlal örneğidir.
 - **Ama öncül bugün tutmuyor: sitede yalnız zorunlu kayıt yok.** Rehber işlevsel ve kişiselleştirme çerezlerini, kullanıcının "açıkça talep ettiğinin aşikâr olmadığı durumlarda" açık rızaya bağlar (s.12; EK-4 s.51: işlevsel çerez m.5(1) açık rıza). `vh-son-gez` (her model ziyaretinde kendiliğinden), `vh-son-arama`, `vh-ipucu-kaydir` bu türden ve bugün rızasız yazılıyor. Rehber localStorage'ı kapsamı dışında bırakır (s.9 §1.2); bu sınıflama kıyas yoluyladır, ama ihtiyatlı yol budur. **Hüküm:** bu üçü "İşlevsel" gruba alınır, rıza olmadan yazılmaz (kod değişikliği, SATIŞ/ALTYAPI).
 - **Süre sorunu (hukukçuya):** Rehber kalıcı kimlik doğrulama çerezini Kriter B dışında tutar (s.20: "sürekli çerezler, Kriter B kapsamında değerlendirilmemektedir"; çözüm "beni hatırla" kutusu) ve oturumu aşan saklamayı tek tıklamayla talep edilmiş saymaz (s.19, s.22-23). Bizde oturum çerezi 400 gün; teklif listesi, proje klasörleri ve görünüm tercihleri silinene kadar, form taslağı 30 gün kalıyor. Seçenekler: süre sınırı, açık "beni hatırla / listemi sakla" eylemi, ya da hukukçu görüşüyle zorunlu sayma. Karar verilene kadar §3'te bu kalemler "Zorunlu (süre hukukçuda)" diye işaretli.
-- **Bugünkü bant:** analitik ve pazarlama aracı yokken bu iki grup için rıza istemek dürüstlük kuralıyla bağdaşmaz (Rehber s.54; s.38 Kurul kararı 2020/173) ve rıza belirli bir konuya dayanmaz (s.29). **Hüküm:** araç gelene kadar Analitik ve Pazarlama seçenekleri kaldırılır; bant İşlevsel grup için rıza + zorunlular için bilgi notu olur. Canlı kodda grup açıklamaları hâlâ "TASLAK: Mevzuat metni bekleniyor" gösteriyor (`apps/site/i18n/sozluk/site-ek.ts`).
+- **Bant kararı (OPS-984, 29 Aralık 2026):** izin sormayan bilgi şeridi (15 saniyede ya da × ile kapanır, sonraki ziyaretlerde yeniden çıkmaz; kapanınca `vh-cerez-serit` yazılır); gruplar yalnız Zorunlu ve İşlevsel, İşlevsel öntanımlı kapalı ve yalnız kullanıcı "Çerez tercihleri"nden açarsa yazılır. Analitik ve pazarlama seçenekleri araç gelene kadar yok (dürüstlük kuralı, Rehber s.54; s.38 Kurul kararı 2020/173). Bu biçim §2.1 hükmüyle uyumludur: şerit aydınlatmadır, rıza istemez. **Açık nokta (hukukçuya):** şerit 15 saniyede kendiliğinden kapanıp bir daha çıkmazsa, kullanıcı okumadan geçmiş olabilir; aydınlatmanın "elde edilmesi sırasında" (6698 m.10) yapıldığı ispatı zayıflar. Önerim: kalıcı `vh-cerez-serit` yalnız × ile yazılsın; 15 saniyede kapanan şerit yalnız o oturum için kapansın (sessionStorage). Alt bilgideki kalıcı politika ve "Çerez tercihleri" bağlantısı her durumda kalır (Rehber s.29-30 erişilebilirlik; s.35-36: aydınlatma "kolayca erişilebilir ve fark edilebilir" olmalı, ispat veri sorumlusunda). Rehberde ilk katmanın süresine ya da kendiliğinden kapanmasına dair hüküm yok; × de okunduğunu kanıtlamaz, yalnız fark edildiğini güçlendirir.
 
 ### 2.2 Analitik eklendiğinde bantta neler şart?
 
@@ -37,7 +37,7 @@
 | Rıza belirli konuya: çerezin amacı, süresi, birinci/üçüncü taraf olduğu belirtilir | Rehber s.29 | **Eksik** (açıklamalar yer tutucu) | Her grup için amaç, süre, taraf yazılır; analitik aracı eklenince adı ve çerez adları §3'e girer |
 | Rıza alınmadan çerez yüklenmez | Rehber s.29 | Kapı bugün boş (bekletilecek betik yok) | Analitik betiği yalnız `vh-cerez.analitik === true` iken yüklenir; reddedince yüklenmiş çerezler silinir |
 | Rıza kaydı uygun süre saklanır (ispat) | Rehber EK-1 s.44-45 madde 4 (süre sayısı yok) | **Eksik**: kayıt `{surum, analitik, pazarlama}`, tarih yok, yalnız tarayıcıda | Kayda en az tarih-saat (ISO) ve metin sürümü eklenir. İspat için tarayıcı kaydı tek başına zayıf: analitik açılırken sunucu tarafında kişisel olmayan bir rıza kaydı (rastgele kimlik, sürüm, seçim, zaman) tutulması önerilir — kişisel veri işlemeden ispat; süresi hukukçuya |
-| Periyodik hatırlatma, çerez ömrüyle orantılı | Rehber s.30 | Yok (sürüm değişince yeniden soruyor) | Rıza tarihinden itibaren en uzun çerez ömrü kadar sonra (öneri: 12 ay; rehberde sayı yok) bant yeniden açılır |
+| Periyodik hatırlatma, çerez ömrüyle orantılı | Rehber s.30 ("açık rıza tercihinin periyodik olarak hatırlatılması ... çerezin ömrü ile orantılı") | Yok | **Hüküm:** kural açık rıza tercihine bağlıdır, aydınlatma şeridine değil. İşlevsel'i AÇMIŞ kişinin rızası, işlevsel kayıtların ömrüyle orantılı aralıkla (öneri 12 ay; Rehber sayı vermez) yeniden sorulur. Reddeden ya da hiç açmamış kişiye yeniden sorma gerekmez: hatırlatılacak bir rıza yok; reddi tekrar tekrar sormak rıza yorgunluğu yaratır (Rehber s.30: "rıza yorgunluğu ... özgür iradesini sakatlayabileceği"). Bu ayrım rehberin açık hükmü değil, s.30 tavsiyesinden çıkarımdır; hatırlatmanın kendisi de rehberde tavsiyedir ("uygun olduğu"). Bilgi şeridinin yeniden çıkmaması (OPS-984) bu kuralla çelişmez. |
 | Geri alma kolay ve her an | Rehber s.29-30 | Uygun (alt bilgi ve mobil menüde "Çerez tercihleri") | — |
 | Çerez duvarı yok | Rehber s.31-32 §7.3.1 | Uygun | — |
 | Aydınlatma ile açık rıza ayrı | İK 2026/347; Rehber s.36, s.38 (Tebliğ m.5(1)(f): "ayrı ayrı yerine getirilmesi") | Kısmen (bant politika bağlantısı veriyor) | Bantta kısa açık rıza metni, politikaya bağlantı ayrı; politika "kabul" istemez |
@@ -65,7 +65,8 @@ Kaynak dosya:satır listesi kart MVZ-34 notunda ve Explore envanterinde. Hepsi b
 
 | Ad | Tür | Amaç | Süre | Önerilen grup |
 |---|---|---|---|---|
-| `vh-cerez` | localStorage | Çerez tercihiniz | Silinene kadar | Zorunlu |
+| `vh-cerez` | localStorage | Çerez tercihiniz. **Planlanan, kodda yok:** İşlevsel açık/kapalı, sürüm, tarih (bugün kod `{surum, analitik, pazarlama}` saklıyor) | Ömür belirlenmeli (Rehber s.24 §5.8 tavsiyesi); İşlevsel açıksa 12 ayda bir yeniden sorulur | Zorunlu: rıza tercihini hatırlayan kayıt Kriter B (Rehber s.24 §5.8; EK-4 s.50-51), dayanak 6698 m.5(2)(c)/(f) |
+| `vh-cerez-serit` | localStorage | Bilgi şeridini kapattığınız bilgisi (izin değildir; kişisel veri içermez). **Planlanan, kodda yok** (OPS-984) | Ömür belirlenmeli (Rehber s.24 §5.8); OPS-984 süresiz istiyor | Zorunlu: tercih hatırlayan kayda kıyasen Kriter B (Rehber s.24 §5.8; EK-4 s.50-51), dayanak 6698 m.5(2)(f). Süre hukukçu sorusu 7 kapsamında |
 | `vh-liste`, `vh-liste:‹proje›`, `vh-sakla`, `vh-projeler`, `vh-proje-aktif` | localStorage | Teklif listesi, sonraya saklananlar, proje klasörleri | Silinene kadar | Zorunlu, süre hukukçuda (§2.1) |
 | `vh-kiyas` | localStorage | Karşılaştırma listesi | Silinene kadar (24 saatten eskisi yok sayılır) | Zorunlu (kullanıcı eylemi) |
 | `vh-form-taslak:teklif` | localStorage | Teklif formu taslağı (ad, e-posta, telefon hariç) | 30 gün | Zorunlu, süre hukukçuda (§2.1) |
@@ -107,14 +108,14 @@ Son güncelleme: ‹tarih›
 **3. Hangi grupları kullanıyoruz**
 - **Zorunlu:** Sitenin ve istediğiniz hizmetin çalışması için gereklidir: giriş oturumu, hesap seçimi, şifre yenileme, dil, teklif listeniz, karşılaştırma listeniz, form taslağınız, görünüm tercihleriniz ve çerez tercihiniz. Bu kayıtlar için onayınızı istemeyiz; dayanağımız 6698 sayılı Kanun'un 5. maddesinin 2. fıkrasının (c) bendi (sözleşmenin kurulması veya ifası) ve (f) bendidir (meşru menfaat). Tarayıcınızdan engellerseniz giriş ve teklif listesi gibi işlevler çalışmaz.
 - **İşlevsel:** Son baktığınız ürünleri, son aramalarınızı ve bir kez gösterilen ipuçlarını hatırlar; yalnız açık rızanızla kullanılır, dayanağı 6698 sayılı Kanun m.5(1)'dir. ‹Kod bu değişikliği yapmadan bu cümle yayımlanmaz.›
-- **Analitik:** Bugün kullanılmıyor. Kullanmaya başlarsak aracın adını, çerezlerini ve süresini bu metne ekler, yalnız açık rızanızla çalıştırırız.
-- **Pazarlama:** Bugün kullanılmıyor. Aynı kural geçerlidir.
+- **Analitik ve pazarlama:** Bugün kullanılmıyor. Kullanmaya başlarsak aracın adını, çerezlerini ve süresini bu metne ekler, yalnız açık rızanızla çalıştırırız.
+
 
 **4. Kullandığımız çerezler ve kayıtlar**
 [§3.1, §3.2 ve §3.3 tabloları burada; ad, amaç, süre ve grup sütunlarıyla. Hepsi birinci taraftır, üçüncü taraf çerezi yoktur.]
 
 **5. Tercihinizi nasıl verirsiniz ve değiştirirsiniz**
-Siteye ilk girişinizde açılan bantta "Tümünü kabul et", "Tümünü reddet" ya da "Tercihleri yönet" seçeneklerinden birini seçebilirsiniz (bant analitik ve pazarlama aracı kullanılmadıkça yalnız İşlevsel grup için onay ister). Zorunlu olmayan gruplar siz açmadıkça kapalıdır. Tercihinizi istediğiniz zaman sayfanın alt kısmındaki "Çerez tercihleri" bağlantısından değiştirebilir ya da geri alabilirsiniz; geri almanız önceki işlemlerin hukuka uygunluğunu etkilemez. Tercihinizi ‹süre› sonra yeniden sorarız. Tarayıcınızın ayarlarından da çerezleri ve site verilerini silebilir ya da engelleyebilirsiniz.
+Siteye ilk girişinizde sayfanın altında kısa bir bilgi şeridi görünür; bu şerit izin istemez, yalnız bu politikaya bağlantı verir. Şerit ‹15 saniye› sonra ya da × ile kapanır ve ‹karar: bir daha gösterilmez / yalnız × ile kapatırsanız bir daha gösterilmez›. Zorunlu kayıtlar her zaman çalışır. İşlevsel grup siz açmadıkça kapalıdır; açmak ya da kapatmak için sayfanın alt kısmındaki "Çerez tercihleri" bağlantısını kullanabilirsiniz. Rızanızı istediğiniz zaman aynı yerden geri alabilirsiniz; geri almanız önceki işlemlerin hukuka uygunluğunu etkilemez. İşlevsel grubu açtıysanız tercihinizi ‹12 ay› sonra yeniden sorarız. Tarayıcınızın ayarlarından da çerezleri ve site verilerini silebilir ya da engelleyebilirsiniz.
 
 **6. Bilgilerin aktarılması**
 Zorunlu çerezlerle oluşan oturum bilgisi, siteyi barındırdığımız ve kimlik doğrulama hizmeti aldığımız ‹sağlayıcılar ve ülke; tarayıcı doğrudan Supabase sunucusuna bağlanır› ile hizmetin yürütülmesi amacıyla paylaşılır. ‹Yurt dışı aktarım varsa: 6698 s. Kanun m.9 kapsamındaki dayanak›. Analitik ya da pazarlama aracı kullanılmaya başlarsa alıcı ve ülke bu bölüme yazılır.
@@ -139,14 +140,14 @@ A cookie is a small text file a website stores in your browser. Our site also us
 **3. Categories we use**
 - **Strictly necessary:** needed for the site and the service you request to work: sign-in session, account selection, password reset, language, your quote list, comparison list, form draft, display preferences and your cookie choice. We do not ask for consent for these; the legal basis is Article 5(2)(c) (formation or performance of a contract) and (f) (legitimate interest) of Law No. 6698. If you block them in your browser, functions such as sign-in and the quote list will not work.
 - **Functional:** Remembers recently viewed products, your recent searches and hints already shown; used only with your explicit consent, on the basis of Article 5(1) of Law No. 6698. ‹Not to be published before the code makes this change.›
-- **Analytics:** not used today. If we start, we will add the tool, its cookies and their duration to this notice and run it only with your explicit consent.
-- **Marketing:** not used today. The same rule applies.
+- **Analytics and marketing:** not used today. If we start, we will add the tool, its cookies and their duration to this notice and run it only with your explicit consent.
+
 
 **4. Cookies and storage entries we use**
 [Tables from §3.1, §3.2 and §3.3 here, with name, purpose, duration and category. All are first-party; there are no third-party cookies.]
 
 **5. How to give and change your choice**
-On your first visit a banner offers "Accept all", "Reject all" and "Manage preferences" (while no analytics or marketing tool is used, it asks consent only for the Functional category). Non-essential categories stay off unless you turn them on. You can change or withdraw your choice at any time through "Cookie preferences" at the bottom of the page; withdrawal does not affect the lawfulness of earlier processing. We will ask again after ‹period›. You can also delete or block cookies and site data in your browser settings.
+On your first visit a short information strip appears at the bottom of the page; it does not ask for consent and only links to this notice. It closes after ‹15 seconds› or when you press × and ‹decision: is not shown again / is not shown again only if you close it with ×›. Strictly necessary entries always work. The Functional category stays off unless you turn it on; to turn it on or off, use "Cookie preferences" at the bottom of the page. You can withdraw your consent there at any time; withdrawal does not affect the lawfulness of earlier processing. If you turned Functional on, we will ask again after ‹12 months›. You can also delete or block cookies and site data in your browser settings.
 
 **6. Transfers**
 Session information created by necessary cookies is shared with ‹providers and country; the browser connects directly to the Supabase server›, who host the site and provide authentication, to run the service. ‹If transferred abroad: basis under Article 9 of Law No. 6698›. If an analytics or marketing tool is added, its recipient and country will be listed here.
@@ -162,6 +163,7 @@ Under Article 11 of Law No. 6698 you may learn whether your personal data is pro
 1. Süre sorunu (§2.1): 400 günlük oturum çerezi, süresiz liste ve görünüm kayıtları, 30 günlük taslak zorunlu sayılabilir mi; yoksa "beni hatırla / listemi sakla" gerekir mi: hukukçu + ALTYAPI/SATIŞ.
 2. İK 2026/347 karar metninin kendisi okunamadı (duyuru okundu).
 3. BTK 4.12.2020 tarihli yönetmeliğin (RG 31324) metni okunmadı; EHK 51/3 Rehber s.15'e göre yalnız işletmecileri bağlar.
-4. Rıza kaydının saklama süresi (rehberde sayı yok) ve yeniden sorma süresi (öneri 12 ay): hukukçu.
+4. Rıza kaydının saklama süresi (Rehber EK-1 madde 4 "uygun bir süre", sayı yok) ve İşlevsel rızasının yeniden sorulma aralığı (öneri 12 ay): hukukçu.
+7. Bilgi şeridi (OPS-984): 15 saniyede kendiliğinden kapanıp bir daha çıkmayan şerit, 6698 m.10 aydınlatmasının yapıldığını ispata yeter mi; yoksa kalıcı kapanma yalnız × ile mi olmalı (öneri §2.1)? `vh-cerez-serit` kaydının süresiz tutulması zorunlu kayıt sayılabilir mi?
 5. Sağlayıcı adları ve ülkeleri (barındırma, kimlik doğrulama) ile m.9 dayanağı: sözleşmeler okunmadan yazılmadı.
 6. Başvuruların 30 günde sonuçlandırılması 6698 m.13(2)'dendir; Tebliğ atfı yayından önce madde metniyle doğrulanacak.

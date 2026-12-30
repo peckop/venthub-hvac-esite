@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { agacCoz, type KategoriAgaci } from './agac'
 import { SUZGEC_RPC_HAZIR, urunDurumuMu, type UrunRpcParametreleri, urunSuzgecVar } from './esleme'
+import { teslimGunuMu } from './teslim-gun'
 import type { SeriOkuma, SeriSecenegi, UrunFiyati, UrunOkuma, UrunSatiri } from './tipler'
 
 /**
@@ -59,7 +60,7 @@ function fiyatCoz(ham: unknown): UrunFiyati | null {
   return { min: sayiVeyaNull(ham.min), max: sayiVeyaNull(ham.max), paraBirimi: metinVeyaNull(ham.para_birimi) }
 }
 
-type EkAlanlar = Partial<Pick<UrunSatiri, 'markaId' | 'turId' | 'turAdTr' | 'turAdEn' | 'grupId' | 'grupAdTr' | 'grupAdEn' | 'gorselUrl' | 'barkod' | 'dusukStokEsigi'>>
+type EkAlanlar = Partial<Pick<UrunSatiri, 'markaId' | 'turId' | 'turAdTr' | 'turAdEn' | 'grupId' | 'grupAdTr' | 'grupAdEn' | 'gorselUrl' | 'barkod' | 'dusukStokEsigi' | 'teslimGun'>>
 
 /** Küçük resim adresi yalnız tam `https://` ise geçer (UL-10; `javascript:`, göreli ve boş adres elenir). */
 export function gorselAdresiCoz(ham: unknown): string | null {
@@ -88,6 +89,7 @@ export function ekAlanlariCoz(ham: Record<string, unknown>): EkAlanlar {
   if ('gorsel_url' in ham) ek.gorselUrl = gorselAdresiCoz(ham.gorsel_url)
   if ('barkod' in ham) ek.barkod = metinVeyaNull(ham.barkod)
   if ('dusuk_stok_esigi' in ham) ek.dusukStokEsigi = sayiVeyaNull(ham.dusuk_stok_esigi)
+  if ('teslim_gun' in ham) ek.teslimGun = teslimGunuMu(ham.teslim_gun) ? ham.teslim_gun : null
   return ek
 }
 

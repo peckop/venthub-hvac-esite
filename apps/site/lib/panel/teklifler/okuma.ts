@@ -76,12 +76,24 @@ export interface TeklifKaydi {
    * yetkili rolde alanlar `null`'dır; YETKİSİZ rolde nesnenin kendisi `null`'dır (`yetkiyeGoreSuz` nesneyi bütün olarak siler: istemci prop'una hiçbir maliyet alanı girmez).
    */
   maliyet: TeklifMaliyeti | null
-  /** Sorumlu kişi (prototip `sorumlu`); okumada kolon yok, `null` ("–"). `ben`: oturumdaki kullanıcı. */
+  /**
+   * Sorumlu kişi (STS-154, `venthub_quote_assignments`): atama yoksa ya da sorumlu okunamadıysa `null` ("–"). `ad`: `user_profiles.full_name` (e-posta okunmaz), boşsa "–".
+   * `ben`: atanan kullanıcı kimliği = oturum kullanıcısı kimliği (ad karşılaştırması değil).
+   */
   sorumlu: { ad: string; ben: boolean } | null
 }
 
 /** `maliyetYetkisi`: kâr/maliyet değerini görebilen rol mü (sunucuda belirteçten hesaplanır; sütun, özet ve ray bloğu buna bağlıdır). */
-export type TeklifOkuma = { durum: 'tamam'; teklifler: readonly TeklifKaydi[]; kesildi: boolean; maliyetYetkisi: boolean } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }
+export type TeklifOkuma =
+  | {
+      durum: 'tamam'
+      teklifler: readonly TeklifKaydi[]
+      kesildi: boolean
+      maliyetYetkisi: boolean
+      /** STS-154: sorumlu okuması düştü (liste yine gelir, sorumlu hep `null`). "Benim" sayısı ve CSV'si bu durumda "0" gibi gösterilmez; yalnız düşünce vardır. */
+      sorumluOkunamadi?: true
+    }
+  | { durum: 'yetkisiz' } | { durum: 'olculemedi' }
 
 /**
  * Yetki süzgeci (SUNUCUDA, istemciye gitmeden önce): maliyet yetkisi olmayan rolde kâr değeri kayıttan SİLİNİR. Sonuç istemci bileşenine
@@ -196,11 +208,72 @@ export function teklifleriCoz(ham: unknown): readonly TeklifKaydi[] | null {
   return sonuc
 }
 
+export const SORUMLU_YOK_AD = '–'
+
+/**
+ * Sorumlu okuması (STS-154): iki ek sorgu, ikisi de AÇIK `.eq('tenant_id', kiraciId)` ile (RLS ikinci kat). Atama satırları sayfadaki teklif kimlikleriyle sınırlıdır (en çok sayfa sınırı);
+ * sorumlu adları yalnız `full_name`'dir (e-posta okunmaz, `admin_list_all_users` kullanılmaz). HERHANGİ BİR hata (yetki, ağ, bozuk yanıt) listeyi DÜŞÜRMEZ: dönen harita boştur,
+ * sorumlu `null` ("–") görünür ve `okunamadi: true` döner ("Benim" sayısı ve "Benim" CSV'si bunu "0" ya da boş dosya gibi göstermesin). Adlar adımı düşerse atama satırları tek başına
+ * çizilmez: yarım bilgi göstermek yerine hepsi "–" kalır. Atama satırı HİÇ dönmediyse `erp_yetki_alan_k('teklif','gor')` ile sorulur: yetki yoksa ya da sorgu düşerse `okunamadi` (RLS sessiz 0 satırı "atama yok" sanılmaz).
+ * ⚠ Atama tablosunu ERP teklif alanı `gor` yetkisi (sales dahil) okur ama `user_profiles` SELECT politikası yalnız kendi satırı + yönetici verir:
+ * yönetici olmayan personelde başka kişilerin adı gelmez (`ad === undefined` → sorumlu "–", `okunamadi` false). Panel kapısı bugün yalnız admin/super_admin'e açıktır (roller.ts PANEL_ROLLERI), bu yüzden
+ * görünür bozukluk yok; sales'e panel açılırken ad okuması için ayrı çözüm (DEFINER okuma işlevi ya da politika) GEREKİR. Kimlik listeleri `SORUMLU_PARCA` büyüklüğünde parçalanır (tek GET adresinde 200 kimlik yok).
+ */
+export const SORUMLU_PARCA = 100
+const parcala = <T>(liste: readonly T[], boyut: number): T[][] => Array.from({ length: Math.ceil(liste.length / boyut) }, (_, i) => liste.slice(i * boyut, (i + 1) * boyut))
+
+export interface SorumluOkumasi {
+  readonly harita: ReadonlyMap<string, { ad: string; ben: boolean }>
+  /** Atama ya da ad okuması düştü (yetki, ağ, bozuk yanıt): harita boştur ve "atama yok" ile karıştırılmamalıdır. */
+  readonly okunamadi: boolean
+}
+
+export async function sorumlulariOku(supabase: SupabaseClient<Database>, kiraciId: string, teklifKimlikleri: readonly string[], benimId: string | null): Promise<SorumluOkumasi> {
+  const bos: SorumluOkumasi = { harita: new Map<string, { ad: string; ben: boolean }>(), okunamadi: false }
+  const dustu: SorumluOkumasi = { harita: bos.harita, okunamadi: true }
+  if (teklifKimlikleri.length === 0) return bos
+  try {
+    const eslesme = new Map<string, string>()
+    for (const parca of parcala(teklifKimlikleri, SORUMLU_PARCA)) {
+      const atamalar = await supabase.from('venthub_quote_assignments').select('quote_id, user_id').eq('tenant_id', kiraciId).in('quote_id', parca)
+      if (atamalar.error || !Array.isArray(atamalar.data)) return dustu
+      for (const a of atamalar.data as unknown[]) {
+        if (!nesneMi(a) || !bosDegil(a.quote_id) || !metinYaDaNull(a.user_id)) return dustu
+        if (a.user_id !== null && a.user_id !== '') eslesme.set(a.quote_id, a.user_id)
+      }
+    }
+    if (eslesme.size === 0) {
+      // Sıfır satır iki şey demek olabilir: gerçekten atama yok YA DA RLS satırları gizledi (teklif alanında 'gor' yok). İkincisinde "atama yok" gibi görünmesin: okunamadı.
+      const yetki = await supabase.rpc('erp_yetki_alan_k', { p_alan: 'teklif', p_eylem: 'gor' })
+      return !yetki.error && yetki.data === true ? bos : dustu
+    }
+    const adHaritasi = new Map<string, string>()
+    for (const parca of parcala([...new Set(eslesme.values())], SORUMLU_PARCA)) {
+      const adlar = await supabase.from('user_profiles').select('id, full_name').eq('tenant_id', kiraciId).in('id', parca)
+      if (adlar.error || !Array.isArray(adlar.data)) return dustu
+      for (const p of adlar.data as unknown[]) {
+        if (!nesneMi(p) || !bosDegil(p.id) || !metinYaDaNull(p.full_name)) return dustu
+        adHaritasi.set(p.id, (p.full_name ?? '').trim())
+      }
+    }
+    const sonuc = new Map<string, { ad: string; ben: boolean }>()
+    for (const [teklif, kullanici] of eslesme) {
+      const ad = adHaritasi.get(kullanici)
+      // Profil satırı yoksa (silinmiş ya da başka kiracı) sorumlu gösterilmez: uydurma ad yok.
+      if (ad === undefined) continue
+      sonuc.set(teklif, { ad: ad === '' ? SORUMLU_YOK_AD : ad, ben: benimId !== null && kullanici === benimId })
+    }
+    return { harita: sonuc, okunamadi: false }
+  } catch {
+    return dustu
+  }
+}
+
 /**
  * Kiracı kimliği doğrulanmış belirteçten gelir ve sorguda AÇIKÇA `.eq('tenant_id', kiraciId)` ile süzülür; kiracı yoksa sorgu ATILMAZ.
  * En yeni {TEKLIF_SAYFA_SINIRI} teklif (bir fazlası istenir, taşarsa `kesildi`). Ayrıntı ve hata metni log'a yazılmaz.
  */
-export async function teklifleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, maliyetYetkisi = false): Promise<TeklifOkuma> {
+export async function teklifleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, maliyetYetkisi = false, benimId: string | null = null): Promise<TeklifOkuma> {
   if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const yanit = await supabase
@@ -214,7 +287,17 @@ export async function teklifleriOku(supabase: SupabaseClient<Database>, kiraciId
     if (yanit.error) return { durum: 'olculemedi' }
     const teklifler = teklifleriCoz(yanit.data)
     if (teklifler === null) return { durum: 'olculemedi' }
-    return { durum: 'tamam', kesildi: teklifler.length > TEKLIF_SAYFA_SINIRI, teklifler: yetkiyeGoreSuz(teklifler.slice(0, TEKLIF_SAYFA_SINIRI), maliyetYetkisi), maliyetYetkisi }
+    const sayfa = teklifler.slice(0, TEKLIF_SAYFA_SINIRI)
+    // Oturum kimliği yoksa sorumlu OKUNMAZ ("ben" hesaplanamaz; ek sorgu da atılmaz): sayfa her zaman kimlik verir, CSV yalnız "Benim" süzgecinde verir.
+    const sorumlular = benimId === null ? null : await sorumlulariOku(supabase, kiraciId, sayfa.map((t) => t.id), benimId)
+    const sorumluyla = sorumlular === null || sorumlular.harita.size === 0 ? sayfa : sayfa.map((t) => ({ ...t, sorumlu: sorumlular.harita.get(t.id) ?? null }))
+    return {
+      durum: 'tamam',
+      kesildi: teklifler.length > TEKLIF_SAYFA_SINIRI,
+      teklifler: yetkiyeGoreSuz(sorumluyla, maliyetYetkisi),
+      maliyetYetkisi,
+      ...(sorumlular?.okunamadi === true ? { sorumluOkunamadi: true as const } : {}),
+    }
   } catch {
     return { durum: 'olculemedi' }
   }

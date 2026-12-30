@@ -43,7 +43,8 @@ export function TekrarEkle({ metin, ogeler }: TekrarEkleProps) {
       <Button tur="cerceveli" onClick={ekle}>
         {m('hf.tekrar')}
       </Button>
-      <span role="status" style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))' }}>
+      {/* Boşken akış dışıdır (flex satırında boş öğe fazladan 12 px aralık açıyordu; prototipte düğmeler arası 12); dolunca satıra girer. Canlı bölge yerinde kalır. */}
+      <span role="status" style={ileti === null ? { position: 'absolute', width: 1, height: 1, overflow: 'hidden' } : { fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))' }}>
         {ileti}
       </span>
     </>

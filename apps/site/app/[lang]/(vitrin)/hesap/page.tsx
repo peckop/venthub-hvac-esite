@@ -59,6 +59,19 @@ async function okumaIstemcisi() {
   return supabaseSunucuIstemcisi()
 }
 
+/**
+ * Garanti sekmesinin boş durumu. Cihaz parkı kaynağı bağlanana kadar üretimde her zaman `bos`; ölçüm ortamında (aynı koşul, aynı dinamik içe alma)
+ * `VENTHUB_OLCUM_HESAP=cari-yok` müşteri kaydıyla eşleşmeyen hesabın boş hâlini gösterir.
+ */
+async function garantiBosDurumu(): Promise<'cari-yok' | 'bos'> {
+  if (process.env.NODE_ENV !== 'production') {
+    const { olcumGarantiBosDurumu } = await import('@/lib/hesap-olcum/ortam')
+    const durum = await olcumGarantiBosDurumu()
+    if (durum !== null) return durum
+  }
+  return 'bos'
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
@@ -116,6 +129,7 @@ export default async function HesapRotasi({
       siparisler={siparisler}
       talepler={talepler}
       izinler={izinler}
+      garantiBos={await garantiBosDurumu()}
       yonetimHref={yonetimYetkisi ? yonetimAdresi : null}
       cikisDurumu={cikisDurumuCoz(cikis)}
       kartMetni={urunKartiMetniDilden(lang)}

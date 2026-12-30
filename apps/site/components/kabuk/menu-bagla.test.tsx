@@ -5,6 +5,7 @@ import VitrinDuzeni from '@/app/[lang]/(vitrin)/layout'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import type { MegaMenuGrup } from '../ds/shell/MegaMenu'
+import { secimYaz } from './cerez-kayit'
 import { vitrinAyariParametreden } from './dilden-metin'
 
 /**
@@ -99,6 +100,7 @@ describe('vitrin düzeni: ürün menüsü', () => {
 
   it('KB-16: son baktığınız ürünler menüde (ilk 3), "Temizle" listeyi boşaltır; KB-18 (bulunulan grup seçimi DS MegaMenu içindedir, burada yalnız kimlik geçirilir)', async () => {
     const kayit = (sku: string) => ({ sku, adlar: { tr: `Model ${sku}`, en: null }, adresler: { tr: `/tr/urunler/m-${sku}`, en: null } })
+    secimYaz({ islevsel: true }) // İşlevsel izin açık (ALT-488): izin yokken vh-son-gez okunmaz
     window.localStorage.setItem('vh-son-gez', JSON.stringify(['a', 'b', 'c', 'd'].map(kayit)))
     yol.deger = '/tr/urunler/jet-fanlar'
     render(await duzen())
@@ -109,6 +111,20 @@ describe('vitrin düzeni: ürün menüsü', () => {
     expect(sonlar()).toEqual(['/tr/urunler/m-a', '/tr/urunler/m-b', '/tr/urunler/m-c'])
     fireEvent.click(panel.getByRole('button', { name: sozluk('tr')['t.temizle'] }))
     expect(sonlar()).toEqual([])
+    window.localStorage.clear()
+  })
+
+  it('KB-16: İşlevsel KAPALIYKEN (öntanım) kayıt dolu olsa da "son baktıklarınız" bölümü menüde yok', async () => {
+    const kayit = (sku: string) => ({ sku, adlar: { tr: `Model ${sku}`, en: null }, adresler: { tr: `/tr/urunler/m-${sku}`, en: null } })
+    window.localStorage.clear()
+    window.localStorage.setItem('vh-son-gez', JSON.stringify(['a', 'b', 'c'].map(kayit)))
+    yol.deger = '/tr/urunler/jet-fanlar'
+    render(await duzen())
+    const nav = screen.getByRole('navigation', { name: 'Ürünler' })
+    fireEvent.click(within(nav).getByRole('button', { name: 'Ürünler' }))
+    const panel = within(screen.getByRole('dialog', { name: 'Ürünler' }))
+    expect(panel.getAllByRole('link').filter((a) => (a.getAttribute('href') ?? '').startsWith('/tr/urunler/m-'))).toEqual([])
+    expect(panel.queryByRole('button', { name: sozluk('tr')['t.temizle'] })).toBeNull()
     window.localStorage.clear()
   })
 

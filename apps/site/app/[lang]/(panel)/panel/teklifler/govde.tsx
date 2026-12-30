@@ -62,6 +62,7 @@ async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun, olcum }: { okuma
       kesildi={sonuc.kesildi}
       sinir={TEKLIF_SAYFA_SINIRI}
       maliyetYetkisi={sonuc.maliyetYetkisi}
+      sorumluOkunamadi={sonuc.sorumluOkunamadi === true}
       {...(olcum === undefined ? {} : { olcum })}
       ilk={{ hizli: sorgu.hizli, tarih: sorgu.tarih, site: sorgu.site }}
       sorgu={sorgu.sorgu}

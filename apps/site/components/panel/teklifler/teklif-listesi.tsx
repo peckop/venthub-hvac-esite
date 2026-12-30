@@ -48,7 +48,7 @@ export type { TarihAraligi }
 
 /**
  * ÖLÇÜM yolunun ayarı (yalnız `(panel-olcum)` sayfası verir; üretim sayfası vermez): prototip ölçümünde görünen ama gerçek veride karşılığı olmayan iki değer.
- * `benim`: sol raydaki "Benim" sayısı (gerçek veride "–"). Ayar varken "Onay bekliyor" sayacı "0 / Bekleyen yok" gösterir (gerçek veride "—" ve "Henüz açık değil":
+ * `benim`: sol raydaki "Benim" sayısı (gerçek veride kayıtlardan sayılır; ölçüm yolunda prototipin sabiti). Ayar varken "Onay bekliyor" sayacı "0 / Bekleyen yok" gösterir (gerçek veride "—" ve "Henüz açık değil":
  * iç onay kaydı yok, durum alanında onay_bekliyor yok); sol raydaki "Onay bekliyor" yan sayısı da ayar varken "0", gerçek veride boştur. Hepsi basılamaz kalır.
  */
 export interface OlcumAyari {
@@ -68,6 +68,8 @@ export interface TeklifListesiProps {
   sorgu?: string
   /** Kâr/maliyet değerini görebilen rol (SUNUCUDA belirlenir; varsayılan kapalı). Kapalıyken kayıtlarda kâr değeri zaten yoktur. */
   maliyetYetkisi?: boolean
+  /** Sorumlu okuması düştü (STS-154): "Benim" sayısı "–" ve kapalıdır ("0" yalanı yok); liste ve öteki ray öğeleri çalışır. */
+  sorumluOkunamadi?: boolean
   /** Ölçüm yolunun ayarı; üretimde verilmez. */
   olcum?: OlcumAyari
   /** Tablo · Kart · Pano · Takvim görünüm anahtarı simge adresleri (kabuk varlığı; sunucu tarafı verir, istemci SVG içe almaz). Verilmezse simgesiz. */
@@ -84,7 +86,7 @@ const KAPAT_BAKIS = 'Sağ önizleme paneli açıkken satır önizlemesi panelde 
 const SAYACLAR = ['onay', 'cevapsiz', 'dolacak', 'siparise'] as const satisfies readonly HizliKimlik[]
 
 /** Hızlı görünümlerin sırası (prototip 128). */
-const HIZLI_SIRA = ['acik', 'suresi', 'onay', 'siparise', 'dolacak', 'cevapsiz', 'kazanilan', 'kaybedilen', 'musterisiz'] as const satisfies readonly HizliKimlik[]
+const HIZLI_SIRA = ['acik', 'benim', 'suresi', 'onay', 'siparise', 'dolacak', 'cevapsiz', 'kazanilan', 'kaybedilen', 'musterisiz'] as const satisfies readonly HizliKimlik[]
 
 function adresYaz(ek: Readonly<Record<string, string>>): void {
   try {
@@ -135,7 +137,7 @@ function grupluSorguYap(sorgu: string | undefined): string | undefined {
   return (sorgu ?? '').split('&').some((p) => p.startsWith('lk-g=')) ? sorgu : ['lk-g=durum', ...(sorgu === undefined || sorgu === '' ? [] : [sorgu])].join('&')
 }
 
-export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, ilk, sorgu, maliyetYetkisi = false, olcum, gorunumSimgeleri }: TeklifListesiProps) {
+export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, ilk, sorgu, maliyetYetkisi = false, sorumluOkunamadi = false, olcum, gorunumSimgeleri }: TeklifListesiProps) {
   const M = (a: string): string => metin[a] ?? ''
   const yerel = dil === 'en' ? 'en-GB' : 'tr-TR'
   const [hizli, setHizli] = useState<HizliKimlik>(ilk.hizli)
@@ -182,10 +184,17 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   useEffect(() => {
     yuva?.yazGorunum({ hizli, tarih, site })
   }, [yuva, hizli, tarih, site])
+  const [aramaAlan, setAramaAlan] = useState('')
+  // Yalnız ekranda uygulanan süzgeç (sunucu bilmez): sorumlu, kâr aralığı (maliyet yetkisinde) ve alan seçiliyken yazılan arama. Biri varken CSV düğmesi kapanır, dosya ekrandaki kümeden farklı olmasın.
+  const yalnizEkranda = sorumlu !== '' || (maliyetYetkisi && kar !== '') || (aramaAlan !== '' && arama.trim() !== '')
+  useEffect(() => {
+    yuva?.yazEkranSuzgeci(yalnizEkranda)
+  }, [yuva, yalnizEkranda])
   // Liste durumu (arama metni bellekte, adrese/depoya yazılmaz): CSV yuvasına, çiplere ve alt toplama. Durum KODU (taslak, kabul...) kişisel veri değildir.
   const listeIzle = useCallback(
-    (d: Pick<ListeDurumu, 'arama' | 'suzgec'>): void => {
+    (d: Pick<ListeDurumu, 'arama' | 'suzgec'> & { aramaAlan?: string }): void => {
       yuva?.yazListe({ suzgec: d.suzgec, q: d.arama })
+      setAramaAlan(d.aramaAlan ?? '')
       setDurumKodu(d.suzgec['durum'] ?? '')
       setArama(d.arama)
       setListeSuzgec(d.suzgec)
@@ -316,7 +325,9 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   }
   const hizliAd = (id: Exclude<HizliKimlik, ''>): string => M(`tk.hz-${id}`)
 
-  const bosMetin = teklifler.length === 0 ? M('tkl.bos') : M('tk.liste-bos-suzgec')
+  // "Benim" açıkken (?hz=benim) sorumlu okuması düşmüşse boş liste "0 kayıt" yanılgısı verir: okunamadı metni gösterilir (STS-154).
+  const benimOkunamadi = hizli === 'benim' && sorumluOkunamadi && liste.length === 0
+  const bosMetin = benimOkunamadi ? M('tkl.sorumlu-okunamadi') : teklifler.length === 0 ? M('tkl.bos') : M('tk.liste-bos-suzgec')
 
   // Durum payı çubuğu (prototip html 18, `PANO.pay`, 112): görünen listenin (hızlı görünüm + durum + ARAMA uygulanmış `L`) açık durumlarının tutar payı.
   // Pay yalnız tutarı bilinen tekliflerden hesaplanır; tutarı olmayanlar çubuğa 0 gibi katılmaz ve çubuğun altında ayrıca yazılmaz (prototip `anaT` ek satır çizmez).
@@ -346,12 +357,15 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
     baslik: M('tk.tt-gorunumler'),
     ogeler: [
       { id: 'tum', ad: M('tk.hz-tumu'), n: taban.length, secili: hizli === '', onClick: () => hizliSec('') },
-      ...HIZLI_SIRA.filter((id) => id !== 'musterisiz' || sayilar.musterisiz > 0 || hizli === 'musterisiz').flatMap((id) => {
+      ...HIZLI_SIRA.filter((id) => id !== 'musterisiz' || sayilar.musterisiz > 0 || hizli === 'musterisiz').map((id) =>
         // Kapalı görünümün (Onay bekliyor) yan sayısı gerçek veride boştur; yalnız ölçüm örneğinde prototipin "0"ı yazılır (sayaç kartıyla aynı kural).
-        const oge = HIZLI_KAPALI.includes(id) ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil, ...(olcum === undefined ? {} : { n: 0 }) } : { id, ad: hizliAd(id), n: sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) }
-        // "Benim" (prototip 128: Açık teklif'ten hemen sonra): teklif sorumlusu okumada yok, kapalı ve sayı "–"; ölçüm yolunda prototipin sayısı.
-        return id === 'acik' ? [oge, { id: 'benim', ad: M('tk.hz-benim'), n: olcum === undefined ? '–' : olcum.benim, disabled: true, ipucu: acikDegil }] : [oge]
-      }),
+        // "Benim" (STS-154, prototip 128: Açık teklif'ten hemen sonra) gerçek sorumlu verisiyle çalışır: sayı = sorumlusu oturumdaki kullanıcı olan teklifler; ölçüm yolunda prototipin sayısı yazılır.
+        HIZLI_KAPALI.includes(id)
+          ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil, n: olcum === undefined ? '–' : 0 }
+          : id === 'benim' && sorumluOkunamadi && olcum === undefined
+            ? { id, ad: hizliAd(id), n: '–', disabled: true }
+            : { id, ad: hizliAd(id), n: id === 'benim' && olcum !== undefined ? olcum.benim : sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) },
+      ),
       ...kayitli.map((g) => ({
         id: `k:${g.id}`,
         ad: `★ ${g.ad}`,
@@ -379,7 +393,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         },
       ]
     : []
-  // Sorumlu bloğu şablondaki yerinde HER ZAMAN çizilir; kayıtlarda sorumlu yokken (okumada kolon yok) "Tümü" ve kapalı "–" öğesi olur, değer uydurulmaz.
+  // Sorumlu bloğu şablondaki yerinde HER ZAMAN çizilir; kayıtlarda sorumlu yokken (atama yok ya da okunamadı) "Tümü" ve kapalı "–" öğesi olur, değer uydurulmaz.
   // Sayılar kendi süzgeci hariç, öteki süzgeçlere uyar.
   const sorumlular = [...new Set(teklifler.flatMap((t) => (t.sorumlu === null ? [] : [t.sorumlu.ad])))].sort((a, b) => a.localeCompare(b, yerel))
   const sorumluBlogu: FilterRailBlok[] =
@@ -612,7 +626,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         durumIzle={listeIzle}
         bos={M('tkl.bos')}
         bosSuzgec={M('tk.liste-bos-suzgec')}
-        bosSecimli={() => (teklifler.length > 0 ? M('tk.liste-bos-suzgec') : undefined)}
+        bosSecimli={() => (benimOkunamadi ? M('tkl.sorumlu-okunamadi') : teklifler.length > 0 ? M('tk.liste-bos-suzgec') : undefined)}
         bosEylem={suzgecVar ? { ad: M('bl.suzgec-temizle'), onClick: temizle, tur: 'cerceveli' } : undefined}
         // Satıra basınca sağ panel seçimi (panel açıkken); panel kapalıyken hızlı bakış çekmecesi açılır.
         satirEylemleri={(t) => satirEylemleri(t, M, kopyala)}

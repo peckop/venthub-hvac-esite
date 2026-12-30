@@ -15,7 +15,7 @@ import { panelTarih } from '@/lib/panel/tarih'
 
 /**
  * Teklifler listesi sütun, hızlı bakış ve satır işlemi tanımları (STS-141; prototip teklifler-mantik.js 118-147, 140). Saf: veriyi çekmez, yazmaz.
- * Veri olmayan sütunlar (Kâr, Sorumlu, Teslim, Müşteri referansı) prototipteki yerinde çizilir, hücreleri "—" (tanımsız) olur; yazma işlemleri kapalı çizilir.
+ * Veri olmayan sütunlar (Kâr, Teslim, Müşteri referansı) prototipteki yerinde çizilir, hücreleri "—" (tanımsız) olur; yazma işlemleri kapalı çizilir.
  */
 export interface TabloBaglami {
   readonly M: (anahtar: string) => string
@@ -198,7 +198,7 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
       siralanir: false,
       metin: (t) => t.sorumlu?.ad ?? '',
       // Prototip 95: adın yanında baş harf yuvarlağı, oturumdaki kullanıcıda "ben" vurgusu; kayıtta sorumlu yoksa "–".
-      // EKSİK OKUMA: teklif sorumlusu alanı. `venthub_quotes.user_id` MÜŞTERİ hesabıdır, sorumlu değildir; ad okuması (user_profiles) açılmadı, bu yüzden gerçek veride hep "–".
+      // STS-154: sorumlu `venthub_quote_assignments` + `user_profiles.full_name` okumasından gelir (`venthub_quotes.user_id` MÜŞTERİ hesabıdır); atama yoksa ya da okunamadıysa "–".
       // Gizlenme sırası (1366 px): DataTable yüksek öncelik sayısını önce gizler → Sorumlu (10), Kâr (9), en son Tarih (8); prototipte de Tarih kalır, Kâr ve Sorumlu düşer.
       hucre: (t) => (t.sorumlu === null ? TANIMSIZ : { kisi: { ad: t.sorumlu.ad, ben: t.sorumlu.ben, etiket: M('pj.t-sorumlu') } }),
     },

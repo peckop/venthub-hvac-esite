@@ -146,6 +146,28 @@ describe('seriKaydiOku: alt başlık (SR-21)', () => {
   })
 })
 
+describe('seriKaydiOku: katalog kaynağı (URN-426, KTL-393)', () => {
+  const KAYNAK = { tr: 'Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)', en: 'Source: Vortice LINEO catalogue, May 2026 (193047)' }
+  it('katalogKaynak bu dilin kırpılmış metniyle okunur; tek başına da kayıt sayılır', () => {
+    expect(seriKaydiOku({ katalogKaynak: KAYNAK }, 'tr')?.katalogKaynak).toBe('Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)')
+    expect(seriKaydiOku({ katalogKaynak: KAYNAK }, 'en')?.katalogKaynak).toBe('Source: Vortice LINEO catalogue, May 2026 (193047)')
+  })
+  it('anahtar yok, boş, dil yok ya da biçim bozuk: null (başka dile düşülmez, uydurma yok)', () => {
+    const baska = { kisaAd: { tr: 'A', en: 'A' } }
+    expect(seriKaydiOku(baska, 'tr')?.katalogKaynak).toBeNull()
+    expect(seriKaydiOku({ ...baska, katalogKaynak: { tr: '  ', en: '' } }, 'tr')?.katalogKaynak).toBeNull()
+    expect(seriKaydiOku({ ...baska, katalogKaynak: { tr: 'Kaynak: X' } }, 'en')?.katalogKaynak).toBeNull()
+    expect(seriKaydiOku({ ...baska, katalogKaynak: 'Kaynak: X' }, 'tr')?.katalogKaynak).toBeNull()
+    expect(seriKaydiOku({ ...baska, katalogKaynak: { tr: 7, en: null } }, 'tr')?.katalogKaynak).toBeNull()
+    expect(seriKaydiOku({ katalogKaynak: { tr: '', en: '' } }, 'tr')).toBeNull()
+  })
+  it('mevcut seri_kaydi.kaynak (sayfa numaralı, aksesuar ve blok) ayrı alandır: katalogKaynak onu okumaz', () => {
+    const k = seriKaydiOku({ aksesuar: { kaynak: { tr: 'Katalog s.15', en: 'p.15' }, ogeler: [{ b: { tr: 'A', en: 'A' }, t: { tr: 'b', en: 'b' } }] } }, 'tr')
+    expect(k?.aksesuar?.kaynak).toBe('Katalog s.15')
+    expect(k?.katalogKaynak).toBeNull()
+  })
+})
+
 describe('seriKaydiOku: ozetMetin ve çap süzgeci', () => {
   const OZET = { metin: { tr: 'Gövdede ses emici kaplama vardır. Ø100’de Quiet ES 639 mm uzundur (Ø100). Ø150’de 31 W çeker (Ø150). Ø100–150 iki hızlıdır.', en: 'It has a lining.' }, sinir: { tr: 'Yer dar ve ses ikincilse Lineo yeterli.', en: '' } }
 

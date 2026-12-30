@@ -74,7 +74,7 @@ describe('TekliflerGovdesi', () => {
     expect((grup.querySelector('[data-sayac="dolacak"]')?.textContent ?? '').replace(/\u00a0/g, ' ')).toContain('₺36.000,00 toplam')
   })
 
-  it('ölçüm ayarı (yalnız ölçüm yolu verir) gövdeden listeye geçer: Onay bekliyor "0 / Bekleyen yok", Benim 12; ayarsız gövde "Henüz açık değil" ve "–" kalır', async () => {
+  it('ölçüm ayarı (yalnız ölçüm yolu verir) gövdeden listeye geçer: Onay bekliyor "0 / Bekleyen yok", Benim 12; ayarsız gövde "Henüz açık değil" kalır ve Benim kayıtlardan sayılır', async () => {
     render(await coz(TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(false)), lang: 'tr', sorgu: teklifSorgusu(undefined), simdi: OLCUM_SIMDI, olcum: { benim: 12 } })))
     const onay = (await screen.findByRole('group', { name: 'İşi bekleyen teklifler' })).querySelector('[data-sayac="onay"]')
     expect(onay?.querySelector('b')?.textContent).toBe('0')
@@ -86,8 +86,8 @@ describe('TekliflerGovdesi', () => {
     await ac(olcumOkumasi(false))
     const gercek = (await screen.findByRole('group', { name: 'İşi bekleyen teklifler' })).querySelector('[data-sayac="onay"]')
     expect(gercek?.textContent).toContain(T['pu.henuz-acik-degil'])
-    expect(raydaDugme(screen.getByRole('complementary'), T['tk.hz-onay'] ?? '').querySelector('.vh-rail-n')).toBeNull()
-    expect(raydaDugme(screen.getByRole('complementary'), T['tk.hz-benim'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('–')
+    expect(raydaDugme(screen.getByRole('complementary'), T['tk.hz-onay'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('–')
+    expect(raydaDugme(screen.getByRole('complementary'), T['tk.hz-benim'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('6') // ölçüm örneğinde sorumlusu ben olan 6 kayıt (MD döngüsü)
   })
 
   it('sayaç kartları kayıt yokken çizilmez (prototip `taban.length > 0`)', async () => {
@@ -237,7 +237,7 @@ describe('TekliflerGovdesi', () => {
     expect(sayi(T['tk.hz-tumu'] ?? '')).toBe('12')
     expect(sayi(T['tk.hz-dolacak'] ?? '')).toBe('1')
     expect(sayi(T['tk.hz-suresi'] ?? '')).toBe('4')
-    expect(raydaDugme(ray, T['tk.hz-onay'] ?? '').querySelector('.vh-rail-n')).toBeNull()
+    expect(raydaDugme(ray, T['tk.hz-onay'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('–')
     expect(sayi(T['pj.tum-durumlar'] ?? '')).toBe('12')
     // Durumlar prototip sırasıyla (belge.js:27-39): ... kabul, kısmen siparişte, iş emrine döndü, siparişe döndü, reddedildi, iptal, süresi doldu.
     const durumAdlari = [...ray.querySelectorAll('.vh-rail-nokta[data-durum]')].map((n) => n.getAttribute('data-durum'))

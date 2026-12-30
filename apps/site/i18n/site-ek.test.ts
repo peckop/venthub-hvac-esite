@@ -135,7 +135,7 @@ const SEPET_EKTE = ['odeme.henuz-acik-degil', 'odeme.gonderim-hata-baslik', 'ode
 /** Ürün kartı sayfa metni (TASARIM, #3740): kullanım yeri `components/panel/urunler` (kart-metin.ts; geçici tablo bu anahtarlar gelince silindi). */
 const PK_EKTE = ['pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz', 'pk.yeni-henuz',
   'pk.h-gecersiz', 'pk.h-genel', 'pk.kayit-ag', 'pk.eski-surum', 'pk.degisikliklerim', 'pk.degisikliklerim-not', 'pk.yok-artik',
-  'pk.seri-yok', 'pk.kaydediliyor', 'pk.teknik-salt'] as const
+  'pk.seri-yok', 'pk.seri-var', 'pk.seri-var-kayitli', 'pk.seri-degisir', 'pk.h-seri-var', 'pk.marka-var', 'pk.marka-ekle', 'pk.seri-liste-okunamadi', 'pk.kaydediliyor', 'pk.teknik-salt'] as const
 /** DS `SecimKaydi`'nin (TSR-119) siteye özgü üç anahtarı; kullanım yeri DS bileşeninin `SECIM_KAYDI_ANAHTARLARI` listesidir. */
 /** Panel › Ayarlar › Firma bilgileri (TSR-256): components/panel/ayar (firma-metin.ts) kullanır. */
 const FB_EKTE = ['fb.okunamadi', 'fb.yetkisiz', 'fb.gecersiz', 'fb.eski', 'fb.kayit-ag', 'fb.kayit-hata', 'fb.kayit-yetkisiz'] as const
@@ -273,6 +273,7 @@ const IA_EKTE = [
   'ia.uy-taninmayan',
   'ia.uy-teknik-secim',
   'ia.uy-teknik-sayi',
+  'ia.uy-teslim',
   'ia.uy-yazilmayan',
   'ia.uyari-daha',
   'ia.yaziliyor',
@@ -580,8 +581,16 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
   it('çerez bandının ek anahtarları cerez-bandi.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
     const kaynak = readFileSync(CEREZ_BANDI_YOLU, 'utf8')
     expect(kaynak.includes('taslak-aciklama'), 'TASLAK yer tutucusu bantta kalmadı').toBe(false)
-    for (const anahtar of ['cz2.aciklama', 'cz2.g-zorunlu-ac', 'cz2.g-analitik-ac', 'cz2.g-pazarlama-ac', 'cz2.hep-acik']) {
+    for (const anahtar of ['cz2.band', 'cz2.politika', 'cz2.kapat', 'cz2.aciklama', 'cz2.g-zorunlu-ac', 'cz2.g-islevsel', 'cz2.g-islevsel-ac', 'cz2.hep-acik', 'cz2.reddet', 'cz2.kabul']) {
       expect(kaynak.includes(`m('${anahtar}')`), `cerez-bandi ${anahtar}`).toBe(true)
+      expect((sozluk('tr') as Record<string, string | undefined>)[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect((sozluk('en') as Record<string, string | undefined>)[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
+    // Analitik ve pazarlama grupları kalktı (araç gelene kadar): ne kodda ne sözlükte iz kalmaz.
+    for (const anahtar of ['cz2.g-analitik', 'cz2.g-analitik-ac', 'cz2.g-pazarlama', 'cz2.g-pazarlama-ac', 'cz2.yonet']) {
+      expect(kaynak.includes(anahtar), `cerez-bandi ${anahtar}`).toBe(false)
+      expect((sozluk('tr') as Record<string, string | undefined>)[anahtar], `tr ${anahtar}`).toBeUndefined()
+      expect((sozluk('en') as Record<string, string | undefined>)[anahtar], `en ${anahtar}`).toBeUndefined()
     }
   })
 

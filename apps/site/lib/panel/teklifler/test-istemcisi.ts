@@ -6,7 +6,7 @@ import { createClient } from '@supabase/supabase-js'
  * kurulur; ağ yok. Yanıt tablo adına göre verilir (yol sonu). Dizi = satırlar, `{ kod }` = o PostgREST hata koduyla 403. Her istek `istekler` listesine yazılır
  * (yöntem, tablo, sorgu parametreleri, gövde): sıra ve süzgeç kanıtı buradan okunur.
  */
-export type SahteYanit = unknown[] | { kod: string; durum?: number }
+export type SahteYanit = unknown[] | boolean | { kod: string; durum?: number }
 
 export interface KayitliIstek {
   readonly yontem: string
@@ -23,6 +23,7 @@ export function sahteIstemci(yanitlar: Readonly<Record<string, SahteYanit>>, ist
     const govde: unknown = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined
     istekler.push({ yontem: init?.method ?? 'GET', yol: ad, sorgu: adres, govde })
     const yanit = yanitlar[ad] ?? []
+    if (typeof yanit === 'boolean') return new Response(JSON.stringify(yanit), { status: 200, headers: { 'content-type': 'application/json' } })
     if (!Array.isArray(yanit)) {
       return new Response(JSON.stringify({ code: yanit.kod, message: 'x', details: null, hint: null }), { status: yanit.durum ?? 403, headers: { 'content-type': 'application/json' } })
     }

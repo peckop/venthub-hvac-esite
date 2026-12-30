@@ -1,0 +1,111 @@
+import { cache } from 'react'
+import type { Database } from '@db/database.types'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Dil } from '@/lib/dil'
+import type { FanVeriSeti } from '@/lib/hesaplayici/fan-tipler'
+import { kategoriAgaciYukle, markaListesiYukle, seriEgriKademeleriYukle, seriModelleriTopluYukle, seriSesKademeleriYukle, yayindakiSerilerYukle } from '@/lib/services/katalog/yukleyici'
+import type { KategoriDugumu } from '@/lib/services/katalog'
+import { katalogOnbellegi } from '@/lib/services/katalog/onbellek'
+import { YAYINDA, listeOku, secim, tumSatirlariOku } from '@/lib/services/katalog/sorgu'
+import type { KatalogAile, KatalogEgriKademesi, KatalogMarka, KatalogModelOzet, KatalogSesKademesi } from '@/lib/services/katalog/tipler'
+import { supabaseOkumaIstemcisi } from '@/lib/supabase/okuma'
+import { etiket } from '@/lib/tazeleme/etiket'
+import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
+import { modelElenirMi } from './anasayfa'
+import { HESAPLA_GRUPLARI, adayKur, type KategoriBilgisi } from './hesapla-adaylar'
+
+/**
+ * Hesapla fan veri setinin TOPLU ve ÖNBELLEKLİ okuması (URN-432, HS2-105..113). Yayındaki seriler -> modeller -> eğri ve ses kademeleri: her adım TOPLU
+ * yükleyicidir (seri ya da model başına istek yok, N+1 yok); parça boyutları yükleyicilerin kendi sınırlarına uyar. Sonuç dil başına TEK önbellek girdisidir
+ * (`fanVeriSetiYukle(dil)`); çağıran (Tasarım `fan-secim.ts`) veriyi parametre olarak alır, tarayıcıya bütün liste GİTMEZ. Fiyat yükleyicisi İÇE ALINMAZ
+ * (rendering-cache-standard §1).
+ *
+ * TAZELEME: girdi `liste(aile)`, `liste(urun)` (model ve kademe olayları da bunu çeker, `esleme.ts`), `liste(kategori)`, `liste(marka)` ve kimliksiz geniş
+ * `kademe` etiketini taşır; model başına kademe etiketi TAŞIMAZ (1.238 etiket Next'in girdi başına 128 sınırını aşar), kademe satırı olayı yine `liste(urun)` çeker.
+ * HATA: okuma düşerse fırlatır ve girdi YAZILMAZ (`katalogOnbellegi`); boş veri seti hata değildir.
+ *
+ * BOYUT: sonuç `unstable_cache` girdisidir (JSON); prototipte 1.238 model ve eğrileri ~514 KB'dir (Next veri önbelleği girdi sınırı 2 MB). Gerçek boyut ÖLÇÜLMEDİ.
+ */
+
+/** Kademe okumalarının tek çağrıdaki en çok model sayısı: yükleyicilerin etiket sınırı (`SES_KADEME_EN_COK_MODEL`, 100) altında kalır. */
+export const KADEME_PARCA_BOYUTU = 100
+
+export interface HesaplaAdayYukleyicileri {
+  yayindakiSeriler(): Promise<readonly KatalogAile[]>
+  kategoriler(): Promise<ReadonlyMap<string, KategoriBilgisi>>
+  markaListesi(): Promise<readonly KatalogMarka[]>
+  seriModelleri(aileIdleri: readonly string[]): Promise<ReadonlyMap<string, { modeller: readonly KatalogModelOzet[] }>>
+  /** En çok `KADEME_PARCA_BOYUTU` model kimliği alır. */
+  egriKademeleri(modelIdleri: readonly string[]): Promise<readonly KatalogEgriKademesi[]>
+  /** En çok `KADEME_PARCA_BOYUTU` model kimliği alır. */
+  sesKademeleri(modelIdleri: readonly string[]): Promise<readonly KatalogSesKademesi[]>
+  seriKullanimlari(): Promise<ReadonlyMap<string, unknown>>
+}
+
+function parcala<T>(liste: readonly T[], boyut: number): T[][] {
+  const parcalar: T[][] = []
+  for (let bas = 0; bas < liste.length; bas += boyut) parcalar.push(liste.slice(bas, bas + boyut))
+  return parcalar
+}
+
+/** Seri kimliği -> ham `seri_kaydi.kullanim` (yalnız o JSON yolu; ağır `seri_kaydi` bütünü ve seri başına okuma yok). Sayfalı, hata `KatalogOkumaHatasi`. */
+export async function seriKullanimlariOku(supabase: SupabaseClient<Database>): Promise<Map<string, unknown>> {
+  const satirlar = await tumSatirlariOku((bas, son) =>
+    listeOku('katalog_aile', supabase.from('katalog_aile').select(secim(['id', 'kullanim:seri_kaydi->kullanim'] as const)).eq('durum', YAYINDA).order('id').range(bas, son)),
+  )
+  return new Map(satirlar.map((s) => [s.id, s.kullanim] as const))
+}
+
+/** Kategori ağacı -> kimlik / kod ve ad haritası (ağacın bütün kademeleri). */
+export function kategoriHaritasi(dugumler: readonly KategoriDugumu[]): Map<string, KategoriBilgisi> {
+  const harita = new Map<string, KategoriBilgisi>()
+  const gez = (liste: readonly KategoriDugumu[]): void => {
+    for (const d of liste) {
+      harita.set(d.id, { kod: d.kod, ad_tr: d.ad_tr, ad_en: d.ad_en })
+      gez(d.cocuklar)
+    }
+  }
+  gez(dugumler)
+  return harita
+}
+
+/** Orkestrasyon (DI): veri setini kurar. Sayfalama ve parçalama yükleyicidedir; burada her adım TEK toplu çağrıdır (kademe: model başına değil, parça başına). */
+export async function fanVeriSetiOku(y: HesaplaAdayYukleyicileri, dil: Dil): Promise<FanVeriSeti> {
+  const [tumSeriler, kategoriler, markalar, kullanimlar] = await Promise.all([y.yayindakiSeriler(), y.kategoriler(), y.markaListesi(), y.seriKullanimlari()])
+  // Aracın bilmediği kategorinin serisi için model okunmaz.
+  const seriler = tumSeriler.filter((s) => HESAPLA_GRUPLARI.has(kategoriler.get(s.kategori_id)?.kod ?? ''))
+  const modeller = seriler.length === 0 ? new Map<string, { modeller: readonly KatalogModelOzet[] }>() : await y.seriModelleri(seriler.map((s) => s.id))
+  const modelIdleri = [...new Set(seriler.flatMap((s) => (modeller.get(s.id)?.modeller ?? []).filter((m) => !modelElenirMi(m)).map((m) => m.id)))].sort()
+  const parcalar = parcala(modelIdleri, KADEME_PARCA_BOYUTU)
+  const [egriParcalari, sesParcalari] = await Promise.all([Promise.all(parcalar.map((p) => y.egriKademeleri(p))), Promise.all(parcalar.map((p) => y.sesKademeleri(p)))])
+  return adayKur({ seriler, modeller, markalar, kategoriler, egriKademeleri: egriParcalari.flat(), sesKademeleri: sesParcalari.flat(), kullanimlar }, dil)
+}
+
+/** Gerçek bağlamalar: çerezsiz anon okuma, `React.cache` + etiketli kalıcı önbellek (URN-193). Kademe okumaları dil etiketi için `tr`dir; iki dilin etiketi satırda gelir. */
+const KADEME_DILI: Dil = 'tr'
+export const HESAPLA_ADAY_YUKLEYICILERI: HesaplaAdayYukleyicileri = {
+  yayindakiSeriler: () => yayindakiSerilerYukle(),
+  kategoriler: async () => kategoriHaritasi(await kategoriAgaciYukle()),
+  markaListesi: () => markaListesiYukle(),
+  seriModelleri: (ids) => seriModelleriTopluYukle(ids),
+  egriKademeleri: (ids) => seriEgriKademeleriYukle(ids, KADEME_DILI),
+  sesKademeleri: (ids) => seriSesKademeleriYukle(ids, KADEME_DILI),
+  seriKullanimlari: () => seriKullanimlariOku(supabaseOkumaIstemcisi()),
+}
+
+export const fanVeriSetiYukle = cache(async (dil: Dil): Promise<FanVeriSeti> =>
+  katalogOnbellegi({
+    ad: 'hesapla-fan-veri-seti',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: [dil],
+    girdiler: [],
+    etiketler: (kiraciId, d) => [
+      etiket.liste(kiraciId, d, 'aile'),
+      etiket.liste(kiraciId, d, 'urun'),
+      etiket.liste(kiraciId, d, 'kategori'),
+      etiket.liste(kiraciId, d, 'marka'),
+      etiket.kademe(kiraciId, d),
+    ],
+    oku: () => fanVeriSetiOku(HESAPLA_ADAY_YUKLEYICILERI, dil),
+  }),
+)

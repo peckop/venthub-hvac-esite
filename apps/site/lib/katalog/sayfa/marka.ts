@@ -93,7 +93,7 @@ export function grupMarkalari(
   const kategoriMarkalari = new Map<string, Set<string>>()
   for (const aile of seriler) {
     if (!(aile.model_sayisi > 0) || dilAdi(aile.ad_tr, aile.ad_en, dil) === null) continue
-    const ad = markaAdi.get(aile.marka_id)
+    const ad = aile.marka_id === null ? undefined : markaAdi.get(aile.marka_id) // KTL-391: markasız seri hiçbir marka çipine girmez
     if (ad === undefined || ad === '') continue
     const set = kategoriMarkalari.get(aile.kategori_id) ?? new Set<string>()
     set.add(ad)

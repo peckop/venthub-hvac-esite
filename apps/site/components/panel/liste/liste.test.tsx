@@ -61,19 +61,19 @@ describe('durumIzle (yalnız IstemciListe)', () => {
     const izle = vi.fn()
     const { rerender } = render(<IstemciListe {...ortak} kayitlar={uret(10)} sorgu="lk-s-tur=Klima" durumIzle={izle} />)
     expect(izle).toHaveBeenCalledTimes(1)
-    expect(izle).toHaveBeenCalledWith({ arama: '', suzgec: { tur: 'Klima' } })
+    expect(izle).toHaveBeenCalledWith({ arama: '', suzgec: { tur: 'Klima' }, aramaAlan: '' })
     rerender(<IstemciListe {...ortak} kayitlar={uret(10)} sorgu="lk-s-tur=Klima" durumIzle={izle} />)
     expect(izle).toHaveBeenCalledTimes(1)
   })
 
-  it('arama ve süzgeç değişince yeni { arama, suzgec } ile çağrılır', async () => {
+  it('arama ve süzgeç değişince yeni { arama, suzgec, aramaAlan } ile çağrılır', async () => {
     const izle = vi.fn()
     render(<IstemciListe {...ortak} kayitlar={uret(10)} aramaAdreste={false} durumIzle={izle} />)
-    expect(izle).toHaveBeenLastCalledWith({ arama: '', suzgec: {} })
+    expect(izle).toHaveBeenLastCalledWith({ arama: '', suzgec: {}, aramaAlan: '' })
     fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
-    await waitFor(() => expect(izle).toHaveBeenLastCalledWith({ arama: '', suzgec: { tur: 'Klima' } }))
+    await waitFor(() => expect(izle).toHaveBeenLastCalledWith({ arama: '', suzgec: { tur: 'Klima' }, aramaAlan: '' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Kayıt 001' } })
-    await waitFor(() => expect(izle).toHaveBeenLastCalledWith({ arama: 'Kayıt 001', suzgec: { tur: 'Klima' } }))
+    await waitFor(() => expect(izle).toHaveBeenLastCalledWith({ arama: 'Kayıt 001', suzgec: { tur: 'Klima' }, aramaAlan: '' }))
   })
 })
 

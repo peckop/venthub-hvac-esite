@@ -1,5 +1,7 @@
 import { alanYazilabilirMi, type UrunKarti, type UrunKaynagi } from './kart-tipleri'
+import { teslimMetniniOku } from './teslim-gun'
 import type { UrunDurumu } from './tipler'
+import type { YeniSeriGirdisi } from './yeni-seri-tipleri'
 import { SINIRLAR, type AlanHatasi } from './yazma-tipleri'
 
 /**
@@ -7,7 +9,7 @@ import { SINIRLAR, type AlanHatasi } from './yazma-tipleri'
  *  - UnoPIM kaynaklı üründe yalnız durum, teklif_modu, kdv_orani karşılaştırılır ve gönderilir (başka alan bu modülden çıkamaz).
  *  - `ekstra` (maddeler) BÜTÜN dizidir: değişmediyse hiç gönderilmez, değiştiyse tam dizi gider; tanınmayan biçimdeki değer ASLA gönderilmez.
  *  - Teknik değer yalnız mevcut anahtarlar için ve yalnız düz sayı, `[sayı, birim]`, metin, `true` biçimleri için düzenlenir; boşaltılan anahtar `null` (siler).
- *  - `hiz_profili`, `isi_egrisi`, `sku` (güncellemede), `kaynak`, `tenant_id`, `id`, `updated_at` bu modülde HİÇ yoktur.
+ *  - `hiz_profili`, `isi_egrisi`, `sku` (güncellemede), `kaynak`, `tenant_id`, `id`, `updated_at` bu modülde HİÇ yoktur. `aile_id` yalnız elle eklenen üründe ve yalnız seri DEĞİŞTİYSE gider (URN-430).
  */
 
 export type TeknikTuru = 'sayi' | 'sayi-birim' | 'metin' | 'evet' | 'salt'
@@ -32,9 +34,26 @@ export interface FormDegeri {
   durum: UrunDurumu
   teklifModu: boolean
   kdv: string
+  /** Teslim günü metni (URN-409): boş = belirtilmemiş (NULL); 0-365 tam sayı. */
+  teslim: string
   /** Anahtar → metin gösterimi (`evet` türünde 'true' / 'false'). */
   teknik: Record<string, string>
+  /** Yalnız yeni ürün, URN-409: Seri seçicisinde "+ Yeni seri" seçili; açıksa `seriAd`, `turId`, `markaId` kullanılır ve `aileId` istenmez (sunucu seriyi açıp kimliğini koyar). */
+  yeniSeri: boolean
+  seriAd: string
+  /** Tür = yayında yaprak kategorinin kimliği (`katalog_kategori.id`). */
+  turId: string
+  markaId: string
+  /** "+ Yeni marka" seçili: `yeniMarkaAd` kullanılır, `markaId` yok sayılır (RPC ikisini birlikte kabul etmez). Yalnız "+ Yeni seri" açıkken anlamlıdır. */
+  yeniMarka: boolean
+  yeniMarkaAd: string
+  /** Seri tanıtımı (`aciklama_tr`, en çok 4000 karakter). Seri kapak fotoğrafı yoktur (kapalı). */
+  seriAciklama: string
 }
+
+/** `katalog_seri_ekle` sınırları (marka adı 120, açıklama 4000). */
+const MARKA_AD_EN_COK = 120
+const SERI_ACIKLAMA_EN_COK = 4000
 
 export type Hatalar = Record<string, AlanHatasi>
 
@@ -70,7 +89,9 @@ export function sayiOku(metin: string): number | null {
  * ekleme kutusundan yazılan ad). Kayıtlı kartta yok sayılır.
  */
 export function tabanDegeri(kart: UrunKarti | null, dil: 'tr' | 'en', ilkAd: string | null = null): FormDegeri {
-  if (kart === null) return { adTr: ilkAd ?? '', adEn: '', kisaTr: '', kisaEn: '', kod: '', aileId: '', maddeler: '', durum: 'taslak', teklifModu: false, kdv: sayiYaz(20, dil), teknik: {} }
+  if (kart === null) {
+    return { adTr: ilkAd ?? '', adEn: '', kisaTr: '', kisaEn: '', kod: '', aileId: '', maddeler: '', durum: 'taslak', teklifModu: false, kdv: sayiYaz(20, dil), teslim: '', teknik: {}, yeniSeri: false, seriAd: '', turId: '', markaId: '', yeniMarka: false, yeniMarkaAd: '', seriAciklama: '' }
+  }
   const teknik: Record<string, string> = {}
   for (const s of kart.teknik) {
     const ham = s.ham
@@ -91,7 +112,15 @@ export function tabanDegeri(kart: UrunKarti | null, dil: 'tr' | 'en', ilkAd: str
     durum: kart.durum,
     teklifModu: kart.teklifModu,
     kdv: sayiYaz(kart.kdvOrani, dil),
+    teslim: kart.teslimGun === null ? '' : String(kart.teslimGun),
     teknik,
+    yeniSeri: false,
+    seriAd: '',
+    turId: '',
+    markaId: '',
+    yeniMarka: false,
+    yeniMarkaAd: '',
+    seriAciklama: '',
   }
 }
 
@@ -102,12 +131,14 @@ export const maddeSatirlari = (metin: string): string[] =>
     .filter((s) => s !== '')
 
 const KDV_ALANI = 'kdv_orani'
+const TESLIM_ALANI = 'teslim_gun'
 
 /** Karşılaştırma için normalleştirilmiş görünüm (boşluk farkı değişiklik sayılmaz). */
 function norm(v: FormDegeri, anahtarlar: readonly string[]): string {
   return JSON.stringify([
-    v.adTr.trim(), v.adEn.trim(), v.kisaTr.trim(), v.kisaEn.trim(), v.kod.trim(), v.aileId, maddeSatirlari(v.maddeler), v.durum, v.teklifModu, v.kdv.trim(),
+    v.adTr.trim(), v.adEn.trim(), v.kisaTr.trim(), v.kisaEn.trim(), v.kod.trim(), v.aileId, maddeSatirlari(v.maddeler), v.durum, v.teklifModu, v.kdv.trim(), v.teslim.trim(),
     anahtarlar.map((k) => (v.teknik[k] ?? '').trim()),
+    v.yeniSeri, v.seriAd.trim(), v.turId, v.markaId, v.yeniMarka, v.yeniMarkaAd.trim(), v.seriAciklama.trim(),
   ])
 }
 
@@ -120,6 +151,8 @@ export function degistiMi(taban: FormDegeri, deger: FormDegeri): boolean {
 export interface KaydetHesabi {
   alanlar: Record<string, unknown>
   hatalar: Hatalar
+  /** "+ Yeni seri" açıkken (yeni ürün: URN-409; elle eklenen kayıtlı ürün: URN-430) önce açılacak seri. Kiracı kimliği ve başka alan taşımaz. */
+  seri?: YeniSeriGirdisi
 }
 
 const bos = (s: string): boolean => s.trim() === ''
@@ -142,7 +175,22 @@ export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: Form
     if (n === null || n < 0 || n > 100) hatalar[KDV_ALANI] = bos(deger.kdv) ? 'zorunlu' : 'gecersiz'
     else alanlar[KDV_ALANI] = n
   }
+  if (alanYazilabilirMi(kaynak, TESLIM_ALANI) && deger.teslim.trim() !== taban.teslim.trim()) {
+    const t = teslimMetniniOku(deger.teslim)
+    // Boş = NULL (belirtilmemiş); aralık dışı ya da okunamayan metin sessizce boşa çevrilmez, alan hatasıdır.
+    if (t.tur === 'hata') hatalar[TESLIM_ALANI] = 'gecersiz'
+    else alanlar[TESLIM_ALANI] = t.tur === 'bos' ? null : t.gun
+  }
   if (kaynak !== 'panel') return { alanlar, hatalar }
+
+  // Seri (URN-430): yalnız elle eklenen ürün. "+ Yeni seri" açıksa önce seri açılır (kimlik çağıranda `aile_id` olur); mevcut seri seçildiyse yalnız DEĞİŞTİYSE gider.
+  // Marka ve tür ürüne seriden gelir, ayrı alan değildir. Teknik alan seri değişince de dokunulmaz (anahtar bazlı birleştirme; bu hesap onu seri için hiç eklemez).
+  let seri: YeniSeriGirdisi | undefined
+  if (deger.yeniSeri) seri = yeniSeriHesabi(deger, MARKA_ZORUNLU, hatalar)
+  else if (deger.aileId !== taban.aileId) {
+    if (deger.aileId === '') hatalar.aile_id = 'zorunlu'
+    else alanlar.aile_id = deger.aileId
+  }
 
   const metinAlani = (alan: string, sinir: number, yeniDeger: string, eskiDeger: string, zorunlu: boolean): void => {
     if (yeniDeger.trim() === eskiDeger.trim()) return
@@ -200,18 +248,57 @@ export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: Form
     }
   }
   if (Object.keys(teknik).length > 0) alanlar.teknik = teknik
-  return { alanlar, hatalar }
+  return seri === undefined ? { alanlar, hatalar } : { alanlar, hatalar, seri }
 }
 
-/** Yeni ürün: zorunlu seri, model adı TR, model kodu (SKU). Sunucu `slug_*`, `model_kodu` ve `kaynak`ı kendisi koyar. */
-export function eklemeHesabi(deger: FormDegeri): KaydetHesabi {
+/**
+ * "+ Yeni seri" formunda marka zorunluluğunun TEK yeri (OPS-988). Şimdilik zorunlu: boşsa kaydetme anında alan hatası, etiket "isteğe bağlı" yazmaz.
+ * İleride firma ayarından bağlanacak (ayar okuması bu işte yok); form ve etiket yalnız bu değişkene (ya da `eklemeHesabi`nin ikinci parametresine) bakar.
+ * Not: sunucu (`seri-yazma.ts`) `marka_id`yi yine ister (Katalog `katalog_seri_ekle`); ayar bağlanınca sunucu tarafı da buna uyarlanır.
+ */
+export const MARKA_ZORUNLU = true
+
+/**
+ * "+ Yeni seri" bloğunun doğrulaması (URN-409; URN-430'dan beri kayıtlı üründe de kullanılır): seri adı, tür ve marka. Hataları `hatalar`a yazar; hatasızsa açılacak seri girdisini döner.
+ * Marka: "+ Yeni marka" seçiliyse marka ADI zorunludur (prototip `markaAd`; `markaZorunlu` kapalı olsa da); değilse mevcut marka, `markaZorunlu` ise boşsa hata.
+ */
+function yeniSeriHesabi(deger: FormDegeri, markaZorunlu: boolean, hatalar: Hatalar): YeniSeriGirdisi | undefined {
+  const ad = deger.seriAd.trim()
+  if (ad === '') hatalar.seri_ad = 'zorunlu'
+  else if (ad.length > SINIRLAR.ad) hatalar.seri_ad = 'gecersiz'
+  if (deger.turId === '') hatalar.tur = 'zorunlu'
+  const markaAd = deger.yeniMarkaAd.trim()
+  if (deger.yeniMarka) {
+    if (markaAd === '') hatalar.marka_ad = 'zorunlu'
+    else if (markaAd.length > MARKA_AD_EN_COK) hatalar.marka_ad = 'gecersiz'
+  } else if (markaZorunlu && deger.markaId === '') hatalar.marka = 'zorunlu'
+  const aciklama = deger.seriAciklama.trim()
+  if (aciklama.length > SERI_ACIKLAMA_EN_COK) hatalar.seri_aciklama = 'gecersiz'
+  if (hatalar.seri_ad !== undefined || hatalar.tur !== undefined || hatalar.marka !== undefined || hatalar.marka_ad !== undefined || hatalar.seri_aciklama !== undefined) return undefined
+  return {
+    ad_tr: ad,
+    kategori_id: deger.turId,
+    marka_id: deger.yeniMarka || deger.markaId === '' ? null : deger.markaId,
+    marka_ad: deger.yeniMarka ? markaAd : null,
+    aciklama_tr: aciklama === '' ? null : aciklama,
+  }
+}
+
+/**
+ * Yeni ürün: zorunlu seri, model adı TR, model kodu (SKU). Sunucu `slug_*`, `model_kodu` ve `kaynak`ı kendisi koyar.
+ * "+ Yeni seri" açıksa (URN-409) seri seçimi istenmez: seri adı, tür ve marka zorunludur (marka şimdilik zorunlu, Katalog `katalog_seri_ekle`) ve `seri` girdisi döner;
+ * çağıran önce seriyi açar, dönen kimliği `aile_id` olarak modele koyar.
+ */
+export function eklemeHesabi(deger: FormDegeri, markaZorunlu: boolean = MARKA_ZORUNLU): KaydetHesabi {
   const alanlar: Record<string, unknown> = {}
   const hatalar: Hatalar = {}
+  let seri: YeniSeriGirdisi | undefined
   const ham = deger.kod.trim()
   if (ham === '') hatalar.sku = 'zorunlu'
   else if (!/^[A-Za-z0-9-]+$/.test(ham) || ham.length > SINIRLAR.sku) hatalar.sku = 'gecersiz'
   else alanlar.sku = ham.toLocaleUpperCase('en-US')
-  if (deger.aileId === '') hatalar.aile_id = 'zorunlu'
+  if (deger.yeniSeri) seri = yeniSeriHesabi(deger, markaZorunlu, hatalar)
+  else if (deger.aileId === '') hatalar.aile_id = 'zorunlu'
   else alanlar.aile_id = deger.aileId
   if (bos(deger.adTr)) hatalar.ad_tr = 'zorunlu'
   else if (deger.adTr.trim().length > SINIRLAR.ad) hatalar.ad_tr = 'gecersiz'
@@ -234,5 +321,8 @@ export function eklemeHesabi(deger: FormDegeri): KaydetHesabi {
   const kdv = sayiOku(deger.kdv)
   if (kdv === null || kdv < 0 || kdv > 100) hatalar[KDV_ALANI] = bos(deger.kdv) ? 'zorunlu' : 'gecersiz'
   else alanlar[KDV_ALANI] = kdv
-  return { alanlar, hatalar }
+  const teslim = teslimMetniniOku(deger.teslim)
+  if (teslim.tur === 'hata') hatalar[TESLIM_ALANI] = 'gecersiz'
+  else if (teslim.tur === 'deger') alanlar[TESLIM_ALANI] = teslim.gun
+  return seri === undefined ? { alanlar, hatalar } : { alanlar, hatalar, seri }
 }

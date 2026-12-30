@@ -69,8 +69,8 @@ function istemci(o: { urunler?: Record<string, Urun>; yaz?: (ad: string, arg: Re
   return { supabase: { rpc } as never, cagrilar, yazmalar }
 }
 
-const yeni = (satirNo: number, kod: string, ek: Partial<Extract<YazimSatiri, { tur: 'yeni' }>> = {}): YazimSatiri => ({ tur: 'yeni', satirNo, kod, ad: `Model ${kod}`, seriId: SERI, teknik: {}, sitede: null, ...ek })
-const guncel = (satirNo: number, kod: string, ek: Partial<Extract<YazimSatiri, { tur: 'guncel' }>> = {}): YazimSatiri => ({ tur: 'guncel', satirNo, kod, ad: null, sitede: null, teknik: {}, beklenen: null, ...ek })
+const yeni = (satirNo: number, kod: string, ek: Partial<Extract<YazimSatiri, { tur: 'yeni' }>> = {}): YazimSatiri => ({ tur: 'yeni', satirNo, kod, ad: `Model ${kod}`, seriId: SERI, teknik: {}, sitede: null, teslim: null, ...ek })
+const guncel = (satirNo: number, kod: string, ek: Partial<Extract<YazimSatiri, { tur: 'guncel' }>> = {}): YazimSatiri => ({ tur: 'guncel', satirNo, kod, ad: null, sitede: null, teknik: {}, teslim: null, beklenen: null, ...ek })
 const hataYaniti = (code: string, message = 'ham sql ayrintisi tenant=' + KIRACI): Yanit => ({ error: { code, message } })
 const eklendi = (sku: string): Yanit => ({ data: { id: kimlik(1), sku, updated_at: YENI_DAMGA, islem: 'ekle' } })
 
@@ -101,6 +101,34 @@ describe('yeni satır: katalog_urun_ekle', () => {
     expect(r).toMatchObject({ eklenen: 1, yazilanSatirlar: [3] })
     expect(JSON.stringify(r)).not.toContain('ham sql')
     expect(JSON.stringify(r)).not.toContain(KIRACI)
+  })
+})
+
+describe('teslim günü yazılır (URN-409)', () => {
+  it('yeni satır: teslim p_satir.teslim_gun olarak gider (0 da değerdir); boşsa alan hiç gönderilmez', async () => {
+    const k = istemci({})
+    await satirlariYaz(k.supabase, KIRACI, [yeni(2, 'A', { teslim: 0 }), yeni(3, 'B', { teslim: 30 }), yeni(4, 'C')])
+    const satirlar = k.yazmalar().map((c) => (c.arg as { p_satir: Record<string, unknown> }).p_satir)
+    expect(satirlar[0]?.teslim_gun).toBe(0)
+    expect(satirlar[1]?.teslim_gun).toBe(30)
+    expect(Object.hasOwn(satirlar[2] ?? {}, 'teslim_gun')).toBe(false)
+  })
+
+  it('güncel panel satırı: teslim p_alanlar.teslim_gun olarak gider; boş (null) teslim değişiklik sayılmaz', async () => {
+    const urunler: Record<string, Urun> = { 'FAN-1': { id: kimlik(1), kaynak: 'panel', durum: 'yayinda', ad: 'Aynı', teknik: {} } }
+    const k = istemci({ urunler })
+    await satirlariYaz(k.supabase, KIRACI, [guncel(2, 'FAN-1', { ad: 'Aynı', teslim: 21 })])
+    expect((k.yazmalar()[0]?.arg as { p_alanlar: unknown }).p_alanlar).toEqual({ teslim_gun: 21 })
+    const k2 = istemci({ urunler })
+    const r = await satirlariYaz(k2.supabase, KIRACI, [guncel(2, 'FAN-1', { ad: 'Aynı', teslim: null })])
+    expect(r).toMatchObject({ degismeyen: 1 })
+    expect(k2.yazmalar()).toHaveLength(0)
+  })
+
+  it('UnoPIM ürününde de teslim yazılır (durum, teklif modu, KDV ile birlikte firmaya aittir); ad ve teknik gitmez', async () => {
+    const k = istemci({ urunler: { 'FAN-1': { id: kimlik(1), kaynak: 'unopim', durum: 'yayinda', teknik: {} } } })
+    await satirlariYaz(k.supabase, KIRACI, [guncel(2, 'FAN-1', { ad: 'Başka ad', teslim: 10, teknik: { debi: 99 } })])
+    expect((k.yazmalar()[0]?.arg as { p_alanlar: unknown }).p_alanlar).toEqual({ teslim_gun: 10 })
   })
 })
 
@@ -350,15 +378,15 @@ describe('dur kuralları ve güvenlik', () => {
 })
 
 describe('yazimSatirlari', () => {
-  it('önizleme sonucunu satır numarasıyla sıralar; yeni seri satırı seriId null taşır; fiyat, stok ve teslim sözleşmede YOK', () => {
+  it('önizleme sonucunu satır numarasıyla sıralar; yeni seri satırı seriId null taşır; fiyat ve stok sözleşmede YOK, teslim günü VAR (URN-409)', () => {
     const satirlar = yazimSatirlari({
       yeni: [{ satirNo: 5, kod: 'Y', ad: 'Yeni', seriId: null, yeniSeriAnahtari: 'k-x', fiyat: { tutar: 1, para: 'TRY', kdv: 'haric' }, sitede: true, teknik: { debi: 7 }, satis: { adet: 3 } }],
       guncel: [{ satirNo: 3, kod: 'G', sinirli: false, ad: 'Ad', fiyat: null, kdv: null, sitede: false, teknik: { debi: 5 }, satis: { teslim: 2 }, yoksayilan: [], beklenen: DAMGA }],
     })
     expect(satirlar).toEqual([
-      { tur: 'guncel', satirNo: 3, kod: 'G', ad: 'Ad', sitede: false, teknik: { debi: 5 }, beklenen: DAMGA },
-      { tur: 'yeni', satirNo: 5, kod: 'Y', ad: 'Yeni', seriId: null, teknik: { debi: 7 }, sitede: true },
+      { tur: 'guncel', satirNo: 3, kod: 'G', ad: 'Ad', sitede: false, teknik: { debi: 5 }, teslim: 2, beklenen: DAMGA },
+      { tur: 'yeni', satirNo: 5, kod: 'Y', ad: 'Yeni', seriId: null, teknik: { debi: 7 }, sitede: true, teslim: null },
     ])
-    expect(JSON.stringify(satirlar)).not.toMatch(/fiyat|satis|stok|teslim/)
+    expect(JSON.stringify(satirlar)).not.toMatch(/fiyat|satis|stok/)
   })
 })

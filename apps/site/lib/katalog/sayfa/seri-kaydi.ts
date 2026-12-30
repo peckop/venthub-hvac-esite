@@ -73,6 +73,12 @@ export interface SeriKaydi {
   kisaAd: string | null
   /** Seri kapağı alt başlığı (`seri_kaydi.altBaslik` {tr,en}, SR-21; prototip `aile.iddia` seri içeriğinden); yoksa `null` (kapakta satır çizilmez). */
   altBaslik: string | null
+  /**
+   * Katalog kaynak satırı (`seri_kaydi.katalogKaynak` {tr,en}, KTL-393; sayfa numarası yok: "Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)"). Model sayfasında
+   * Ses bölümünün altında ve "Bu üründeki modeller" notunda çizilir (prototip `Urun.dc.html:27`, `:102`). AYRI alandır: bloklardaki ve aksesuardaki `kaynak`
+   * (sayfa numaralı) karışmaz. Anahtar yok, boş ya da çizilen dilde metin yoksa `null` (başka dile düşülmez, satır çizilmez).
+   */
+  katalogKaynak: string | null
 }
 
 const kayit = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -171,8 +177,9 @@ export function seriKaydiOku(ham: unknown, dil: Dil): SeriKaydi | null {
   }
   const kisaAd = metin(ham.kisaAd, dil)
   const altBaslik = metin(ham.altBaslik, dil)
-  if (bloklar.length === 0 && aksesuar === null && sss.length === 0 && hangisi.length === 0 && kesit === null && ozetMetin === null && kisaAd === null && altBaslik === null) return null
-  return { bloklar, aksesuar, sss, hangisi, kesit, ozetMetin, kisaAd, altBaslik }
+  const katalogKaynak = metin(ham.katalogKaynak, dil)
+  if (bloklar.length === 0 && aksesuar === null && sss.length === 0 && hangisi.length === 0 && kesit === null && ozetMetin === null && kisaAd === null && altBaslik === null && katalogKaynak === null) return null
+  return { bloklar, aksesuar, sss, hangisi, kesit, ozetMetin, kisaAd, altBaslik, katalogKaynak }
 }
 
 

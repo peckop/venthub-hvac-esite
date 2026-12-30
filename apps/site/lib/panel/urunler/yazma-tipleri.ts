@@ -48,7 +48,7 @@ export const SINIRLAR = {
 } as const
 
 /** Sunucu eylemlerinin güncellemede KABUL ettiği alanlar (kaynağa göre; ekle için ayrı küme `EKLE_ALANLARI`). */
-export const GUNCELLE_PANEL_ALANLARI = ['ad_tr', 'ad_en', 'kisa_aciklama_tr', 'kisa_aciklama_en', 'ekstra', 'teknik', 'durum', 'teklif_modu', 'kdv_orani'] as const
-export const GUNCELLE_UNOPIM_ALANLARI = ['durum', 'teklif_modu', 'kdv_orani'] as const
+export const GUNCELLE_PANEL_ALANLARI = ['ad_tr', 'ad_en', 'kisa_aciklama_tr', 'kisa_aciklama_en', 'ekstra', 'teknik', 'durum', 'teklif_modu', 'kdv_orani', 'teslim_gun'] as const
+export const GUNCELLE_UNOPIM_ALANLARI = ['durum', 'teklif_modu', 'kdv_orani', 'teslim_gun'] as const
 /** Yeni üründe istemcinin gönderebildiği alanlar. `slug_tr`/`slug_en`/`model_kodu` sunucuda türetilir; `kaynak`, `tenant_id`, `id`, tarih alanları HİÇBİR koşulda gönderilmez. */
-export const EKLE_ALANLARI = ['sku', 'aile_id', 'ad_tr', 'ad_en', 'kisa_aciklama_tr', 'kisa_aciklama_en', 'ekstra', 'durum', 'teklif_modu', 'kdv_orani'] as const
+export const EKLE_ALANLARI = ['sku', 'aile_id', 'ad_tr', 'ad_en', 'kisa_aciklama_tr', 'kisa_aciklama_en', 'ekstra', 'durum', 'teklif_modu', 'kdv_orani', 'teslim_gun'] as const
