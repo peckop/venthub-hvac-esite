@@ -90,6 +90,14 @@ describe('pahalı eylem sınırı (URN-437)', () => {
     expect((await gorselSecilileriDisaAktar([uuid(1)], 'tr')).ok).toBe(true)
   })
 
+  it('geçersiz/çok seçim kotadan yemez: 25 geçersiz istek sonrası 10 geçerli istek tam geçer', async () => {
+    gorselOku.mockResolvedValue({ durum: 'tamam', kayitlar: [{ id: uuid(1) }] })
+    for (let i = 0; i < 25; i++) expect(await gorselSecilileriDisaAktar([], 'tr')).toEqual({ ok: false, hata: 'gecersiz-secim' })
+    expect(await gorselSecilileriDisaAktar(Array.from({ length: 10_001 }, (_, i) => uuid(i + 1)), 'tr')).toEqual({ ok: false, hata: 'cok-secim' })
+    for (let i = 0; i < 10; i++) expect((await gorselSecilileriDisaAktar([uuid(1)], 'tr')).ok).toBe(true)
+    expect(await gorselSecilileriDisaAktar([uuid(1)], 'tr')).toEqual({ ok: false, hata: 'cok-istek' })
+  })
+
   it('paralel ikinci eylem reddedilir; ilk başarı ya da hatayla bitince kilit açılır', async () => {
     let bitir: (v: { durum: 'tamam'; kayitlar: { id: string }[] }) => void = () => undefined
     gorselOku.mockImplementationOnce(() => new Promise((res) => { bitir = res }))

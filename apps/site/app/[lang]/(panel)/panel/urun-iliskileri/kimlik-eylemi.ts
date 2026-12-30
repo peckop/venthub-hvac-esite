@@ -3,11 +3,10 @@
 import { dilMi, VARSAYILAN_DIL } from '@/lib/dil'
 import { adresiOku } from '@/lib/panel/liste/adres'
 import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
-import { COK_ISTEK, pahaliEylemSiniri } from '@/lib/panel/liste/pahali-eylem-siniri'
+import { pahaliEylemSiniri, pahaliRet } from '@/lib/panel/liste/pahali-eylem-siniri'
 import { cagiranBilgisi } from '@/lib/panel/teklifler/kimlik'
 import { iliskiKimlikleriOku } from '@/lib/panel/urun-iliskileri/okuma'
 import { TUR_AD_ANAHTARI } from '@/lib/panel/urun-iliskileri/metin'
-import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 
@@ -27,11 +26,10 @@ export async function iliskiKimlikleriniOku(sorgu: string, dil: string): Promise
     const metin = iliskiMetniDilden(gercekDil)
     const supabase = await supabaseSunucuIstemcisi()
     const kim = await cagiranBilgisi(supabase)
-    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'kimlik', async () => {
-      const kiraci = await kiraciKimligiOku(supabase)
-      return iliskiKimlikleriOku(supabase, kiraci, adresiOku(typeof sorgu === 'string' ? sorgu : ''), (t) => metin[TUR_AD_ANAHTARI[t]] ?? '')
-    })
-    return sonuc.durum === 'tamam' ? sonuc.deger : COK_ISTEK
+    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'kimlik', (k) =>
+      iliskiKimlikleriOku(supabase, k.kiraciId, adresiOku(typeof sorgu === 'string' ? sorgu : ''), (t) => metin[TUR_AD_ANAHTARI[t]] ?? ''),
+    )
+    return sonuc.durum === 'tamam' ? sonuc.deger : pahaliRet(sonuc)
   } catch {
     return { ok: false, hata: 'okunamadi' }
   }

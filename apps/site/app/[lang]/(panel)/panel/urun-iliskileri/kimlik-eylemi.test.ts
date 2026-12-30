@@ -53,11 +53,12 @@ describe('iliskiKimlikleriniOku', () => {
     expect(oku).toHaveBeenCalledTimes(2)
   })
 
-  it('belirteçte kiracı yoksa okumaya null gider; okuma fırlatırsa sabit okunamadi', async () => {
+  it('belirteçte kiracı yoksa okuma HİÇ çağrılmaz (okunamadi); okuma fırlatırsa sabit okunamadi', async () => {
     belirtec(null)
     oku.mockResolvedValue({ ok: false, hata: 'yetkisiz' })
-    expect(await iliskiKimlikleriniOku('', 'tr')).toEqual({ ok: false, hata: 'yetkisiz' })
-    expect(oku.mock.calls[0]?.[1]).toBeNull()
+    expect(await iliskiKimlikleriniOku('', 'tr')).toEqual({ ok: false, hata: 'okunamadi' })
+    expect(oku).not.toHaveBeenCalled()
+    belirtec(KIRACI)
     oku.mockRejectedValue(new Error('gizli'))
     expect(await iliskiKimlikleriniOku('', 'tr')).toEqual({ ok: false, hata: 'okunamadi' })
   })

@@ -146,6 +146,22 @@ describe('pahalı eylem sınırı (URN-437)', () => {
     expect(seriOku).not.toHaveBeenCalled()
   })
 
+  it('geçersiz/çok seçim kotadan yemez ve kilit almaz: 25 geçersiz istek sonrası geçerli istek geçer; yürüyen eylem varken ret gecersiz-secim kalır', async () => {
+    urunOku.mockResolvedValue({ durum: 'tamam', kayitlar: [{ id: uuid(1) }] })
+    for (let i = 0; i < 25; i++) expect(await urunSecilileriDisaAktar(['x'], 'tr')).toEqual({ ok: false, hata: 'gecersiz-secim' })
+    expect(await seriSecilileriDisaAktar(Array.from({ length: 10_001 }, (_, i) => uuid(i + 1)))).toEqual({ ok: false, hata: 'cok-secim' })
+    expect((await urunSecilileriDisaAktar([uuid(1)], 'tr')).ok).toBe(true)
+    for (let i = 0; i < 9; i++) expect((await urunSecilileriDisaAktar([uuid(1)], 'tr')).ok).toBe(true) // 10 kabul: kota hâlâ 25 geçersizden etkilenmedi
+    let bitir: (v: { durum: 'tamam'; kayitlar: { id: string }[] }) => void = () => undefined
+    pahaliEylemSiniri.sifirla()
+    urunOku.mockImplementationOnce(() => new Promise((res) => { bitir = res }))
+    const ilk = urunSecilileriDisaAktar([uuid(1)], 'tr')
+    await vi.waitFor(() => expect(urunOku).toHaveBeenCalledTimes(11)) // 10 önceki kabul + yürüyen eylem
+    expect(await urunSecilileriDisaAktar(['x'], 'tr')).toEqual({ ok: false, hata: 'gecersiz-secim' })
+    bitir({ durum: 'tamam', kayitlar: [{ id: uuid(1) }] })
+    await ilk
+  })
+
   it('başka kullanıcı ve başka kiracı etkilenmez', async () => {
     urunOku.mockResolvedValue({ durum: 'tamam', kayitlar: [{ id: uuid(1) }] })
     for (let i = 0; i < 10; i++) await urunSecilileriDisaAktar([uuid(1)], 'tr')

@@ -62,11 +62,11 @@ describe('urunKimlikleriniOku', () => {
     expect(JSON.stringify(p)).not.toContain('baska-kiraci')
   })
 
-  it('belirteçte kiracı yoksa okumaya null gider (okuma yetkisiz verir)', async () => {
+  it('belirteçte kiracı yoksa okuma HİÇ çağrılmaz (okunamadi)', async () => {
     belirtec(null)
     urunOku.mockResolvedValue({ ok: false, hata: 'yetkisiz' })
-    expect(await urunKimlikleriniOku('')).toEqual({ ok: false, hata: 'yetkisiz' })
-    expect(urunOku.mock.calls[0]?.[1]).toBeNull()
+    expect(await urunKimlikleriniOku('')).toEqual({ ok: false, hata: 'okunamadi' })
+    expect(urunOku).not.toHaveBeenCalled()
   })
 
   it('okuma ya da istemci fırlatırsa sabit okunamadi döner (ham hata sızmaz)', async () => {
@@ -145,9 +145,29 @@ describe('pahalı eylem sınırı (URN-437)', () => {
     expect(await urunKimlikleriniOku('')).toEqual({ ok: true, kimlikler: ['c'] })
   })
 
-  it('kimlik belirteçten çözülemezse (kiracı yok) sınır uygulanmaz: eski yol, okuma yetkisiz verir', async () => {
+  it('kimlik belirteçten çözülemezse (kiracı yok) iş hiç çağrılmaz, sınır sayacı da oluşmaz', async () => {
     belirtec(null)
     urunOku.mockResolvedValue({ ok: false, hata: 'yetkisiz' })
-    for (let i = 0; i < 12; i++) expect(await urunKimlikleriniOku('')).toEqual({ ok: false, hata: 'yetkisiz' })
+    for (let i = 0; i < 12; i++) expect(await urunKimlikleriniOku('')).toEqual({ ok: false, hata: 'okunamadi' })
+    expect(urunOku).not.toHaveBeenCalled()
+  })
+
+  it('MED: ikinci getUser YOK: getUser önce başarısız sonra başarılı olsa da okuma 0 kez, kiracı tek doğrulamadan gelir', async () => {
+    let cagri = 0
+    const getUser = async () => {
+      cagri += 1
+      return cagri === 1 ? { data: { user: null }, error: { message: 'ag' } } : { data: { user: { id: 'u1' } }, error: null }
+    }
+    fabrika.mockResolvedValue({
+      auth: { getUser, getClaims: async () => ({ data: { claims: { sub: 'u1', app_metadata: { tenant_id: KIRACI } } }, error: null }) },
+    })
+    urunOku.mockResolvedValue({ ok: true, kimlikler: ['a'] })
+    expect(await urunKimlikleriniOku('')).toEqual({ ok: false, hata: 'okunamadi' })
+    expect(urunOku).not.toHaveBeenCalled()
+    expect(cagri).toBe(1)
+    // sonraki istek (artık başarılı): kiracıyı yine tek getUser ile alır ve doğru kiracıyla okur
+    expect(await urunKimlikleriniOku('')).toEqual({ ok: true, kimlikler: ['a'] })
+    expect(cagri).toBe(2)
+    expect(urunOku.mock.calls[0]?.[1]).toBe(KIRACI)
   })
 })

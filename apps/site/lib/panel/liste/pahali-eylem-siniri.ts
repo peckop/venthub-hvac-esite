@@ -8,7 +8,7 @@
  *  - Eylem SINIFI başına kayan pencere (`pencereMs` içinde en çok `azami` KABUL EDİLEN eylem). REDDEDİLEN istek sayaç TÜKETMEZ (saldırgan kendi kotasını değil, yalnız kendini kilitler).
  *  - EŞZAMANLILIK: aynı anahtardan (sınıf farkı gözetmeden) aynı anda en çok 1 pahalı eylem; ikincisi reddedilir. Kilit `finally` ile HER yolda (başarı, hata, fırlatma) bırakılır.
  *  - Sıra: kilit meşgul mü → pencere dolu mu → (kabul) sayaç + kilit → iş. Ret durumunda iş HİÇ çağrılmaz (okuma yok, iz yok).
- *  - Bellek üst sınırı: pencere deposu en çok `anahtarTavani` kayıt tutar; dolunca önce süresi dolanlar süpürülür, hâlâ doluysa en eski kayıt atılır (kilit kümesi etkilenmez).
+ *  - Bellek üst sınırı: pencere deposu en çok `anahtarTavani` kayıt tutar; dolunca önce süresi dolanlar süpürülür, hâlâ doluysa en az yakın zamanda kabul edilen kayıt atılır (LRU; kilit kümesi etkilenmez).
  *
  * ÇOK ÖRNEK SINIRI: durum BELLEK İÇİDİR ve SÜREÇ BAŞINADIR. Barındırma tek kapsayıcıdır (`barindirma-standard`; Y25 ile aynı sınır): birden çok kopyaya ölçeklenirse her kopya kendi
  * sayacını tutar (etkin sınır kopya sayısı kadar gevşer) ve kilit kopyalar arası geçerli olmaz. Çok kopyaya geçildiğinde bu modülün deposu paylaşımlı depoya taşınmalıdır.
@@ -47,14 +47,20 @@ export interface CagiranAnahtari {
   readonly aktorId: string | null
 }
 
-export type PahaliSonuc<T> = { readonly durum: 'tamam'; readonly deger: T } | { readonly durum: 'cok-istek' }
+/** İşe verilen, `null`suz kimlik: iş kiracıyı ikinci bir doğrulamayla DEĞİL, bununla kullanır (aynı belirteç okuması). */
+export interface DogrulanmisAnahtar {
+  readonly kiraciId: string
+  readonly aktorId: string
+}
+
+export type PahaliSonuc<T> = { readonly durum: 'tamam'; readonly deger: T } | { readonly durum: 'cok-istek' } | { readonly durum: 'kimlik-yok' }
 
 export interface PahaliEylemSiniri {
   /**
-   * Eylemi sınır ve kilitle çalıştırır. Kimlik çözülemediyse (`null` alan) sınır UYGULANAMAZ: iş doğrudan çalışır (iş kendi yetki kapısında yetkisiz verir, okuma yapmaz).
+   * Eylemi sınır ve kilitle çalıştırır. Kimlik çözülemediyse (`null` alan) iş HİÇ çağrılmaz ve `kimlik-yok` döner (çağıran kendi sabit hatasına çevirir).
    * `iş` fırlatırsa hata yukarı çıkar, kilit yine bırakılır.
    */
-  calistir<T>(kim: CagiranAnahtari, sinif: PahaliEylemSinifi, is: () => Promise<T>): Promise<PahaliSonuc<T>>
+  calistir<T>(kim: CagiranAnahtari, sinif: PahaliEylemSinifi, is: (kimlik: DogrulanmisAnahtar) => Promise<T>): Promise<PahaliSonuc<T>>
   /** Sınav ve test içindir: bütün sayaçları ve kilitleri siler. */
   sifirla(): void
 }
@@ -83,9 +89,10 @@ export function pahaliEylemSiniriKur(ayar: PahaliEylemSiniriAyari = {}): PahaliE
   }
 
   return {
-    async calistir<T>(kim: CagiranAnahtari, sinif: PahaliEylemSinifi, is: () => Promise<T>): Promise<PahaliSonuc<T>> {
-      if (kim.kiraciId === null || kim.aktorId === null) return { durum: 'tamam', deger: await is() }
-      const anahtar = `${kim.kiraciId}:${kim.aktorId}`
+    async calistir<T>(kim: CagiranAnahtari, sinif: PahaliEylemSinifi, is: (kimlik: DogrulanmisAnahtar) => Promise<T>): Promise<PahaliSonuc<T>> {
+      if (kim.kiraciId === null || kim.aktorId === null) return { durum: 'kimlik-yok' }
+      const kimlik = { kiraciId: kim.kiraciId, aktorId: kim.aktorId }
+      const anahtar = `${kimlik.kiraciId}:${kimlik.aktorId}`
       if (devam.has(anahtar)) return { durum: 'cok-istek' }
       const { pencereMs, azami } = siniflar[sinif]
       const simdi = saat()
@@ -93,10 +100,12 @@ export function pahaliEylemSiniriKur(ayar: PahaliEylemSiniriAyari = {}): PahaliE
       const gecerli = suz(pencereler.get(depoAnahtari)?.zamanlar ?? [], simdi, pencereMs)
       if (gecerli.length >= azami) return { durum: 'cok-istek' }
       if (!pencereler.has(depoAnahtari)) yerAc(simdi)
+      // delete + set: kayıt Map sırasının SONUNA geçer; tahliye (`yerAc`) baştan atar = gerçek LRU (en az yakın zamanda KABUL edilen).
+      pencereler.delete(depoAnahtari)
       pencereler.set(depoAnahtari, { pencereMs, zamanlar: [...gecerli, simdi] })
       devam.add(anahtar)
       try {
-        return { durum: 'tamam', deger: await is() }
+        return { durum: 'tamam', deger: await is(kimlik) }
       } finally {
         devam.delete(anahtar)
       }
@@ -110,6 +119,11 @@ export function pahaliEylemSiniriKur(ayar: PahaliEylemSiniriAyari = {}): PahaliE
 
 /** Reddedilen istekte istemciye giden SABİT sonuç: ham ayrıntı, anahtar ve kiracı kimliği yok. `KimlikSonucu` ve `SeciliDisaAktarSonucu` hata birliklerine uyar. */
 export const COK_ISTEK = { ok: false, hata: 'cok-istek' } as const
+
+/** `tamam` olmayan sonucun istemciye giden sabit şekli: sınır/kilit reddi `cok-istek`, çözülemeyen kimlik `okunamadi` (ham ayrıntı yok). */
+export function pahaliRet(sonuc: Exclude<PahaliSonuc<unknown>, { durum: 'tamam' }>): { readonly ok: false; readonly hata: 'cok-istek' | 'okunamadi' } {
+  return sonuc.durum === 'cok-istek' ? COK_ISTEK : { ok: false, hata: 'okunamadi' }
+}
 
 /** Süreç genelindeki tek örnek: panel eylemleri bunu kullanır. */
 export const pahaliEylemSiniri: PahaliEylemSiniri = pahaliEylemSiniriKur()

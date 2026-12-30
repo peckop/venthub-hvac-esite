@@ -76,12 +76,18 @@ describe('sınır: kayan pencere', () => {
     expect((await sinir.calistir(kim(KIRACI_A, 'u1'), 'disa-aktar', is)).durum).toBe('cok-istek')
   })
 
-  it('kimlik çözülemediyse (null kiracı ya da aktör) sınır uygulanmaz, iş çalışır ve sayaç oluşmaz', async () => {
+  it('kimlik çözülemediyse (null kiracı ya da aktör) iş HİÇ çağrılmaz: kimlik-yok', async () => {
     const { sinir } = kur()
     const is = vi.fn(hemen('y'))
-    for (let i = 0; i < 20; i++) expect(await sinir.calistir(kim(null, 'u1'), 'kimlik', is)).toEqual({ durum: 'tamam', deger: 'y' })
-    for (let i = 0; i < 20; i++) expect((await sinir.calistir(kim(KIRACI_A, null), 'kimlik', is)).durum).toBe('tamam')
-    expect(is).toHaveBeenCalledTimes(40)
+    for (let i = 0; i < 20; i++) expect(await sinir.calistir(kim(null, 'u1'), 'kimlik', is)).toEqual({ durum: 'kimlik-yok' })
+    for (let i = 0; i < 20; i++) expect(await sinir.calistir(kim(KIRACI_A, null), 'kimlik', is)).toEqual({ durum: 'kimlik-yok' })
+    expect(is).not.toHaveBeenCalled()
+  })
+
+  it('işe sınırın aldığı kimlik verilir (geri çağrı ikinci bir doğrulama yapmaz)', async () => {
+    const { sinir } = kur()
+    const is = vi.fn((k: { kiraciId: string; aktorId: string }) => Promise.resolve(k))
+    expect(await sinir.calistir(kim(KIRACI_A, 'u1'), 'kimlik', is)).toEqual({ durum: 'tamam', deger: { kiraciId: KIRACI_A, aktorId: 'u1' } })
   })
 })
 
@@ -140,6 +146,16 @@ describe('bellek üst sınırı ve sıfırlama', () => {
     // u1 atıldı: sayacı sıfırlanmış sayılır (en kötü hâl bir kullanıcının kotasının yenilenmesi, bellek sınırlı kalır); u4 ise yerinde
     for (let i = 0; i < 2; i++) await sinir.calistir(kim(KIRACI_A, 'u4'), 'kimlik', is)
     expect((await sinir.calistir(kim(KIRACI_A, 'u4'), 'kimlik', is)).durum).toBe('cok-istek')
+  })
+
+  it('tahliye GERÇEK LRU: yakın zamanda kullanılan kayıt, daha önce eklenmiş olsa da atılmaz', async () => {
+    const { sinir } = kur(3)
+    const is = hemen(1)
+    for (const u of ['u1', 'u2', 'u3']) await sinir.calistir(kim(KIRACI_A, u), 'kimlik', is)
+    await sinir.calistir(kim(KIRACI_A, 'u1'), 'kimlik', is) // u1 yeniden kullanıldı (2 kabul), sıra: u2 u3 u1
+    await sinir.calistir(kim(KIRACI_A, 'u4'), 'kimlik', is) // tavan dolu: u1 DEĞİL u2 atılır
+    expect((await sinir.calistir(kim(KIRACI_A, 'u1'), 'kimlik', is)).durum).toBe('tamam') // 3. kabul: sayaç korunmuş
+    expect((await sinir.calistir(kim(KIRACI_A, 'u1'), 'kimlik', is)).durum).toBe('cok-istek') // 4.: pencere dolu
   })
 
   it('tavan dolu ve kayıtların süresi geçmişse önce süpürülür (kimse atılmaz)', async () => {

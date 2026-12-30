@@ -50,11 +50,12 @@ describe('gorselKimlikleriniOku', () => {
     expect(JSON.stringify(durum)).not.toContain('baska')
   })
 
-  it('belirteçte kiracı yoksa okumaya null gider; okuma fırlatırsa sabit okunamadi', async () => {
+  it('belirteçte kiracı yoksa okuma HİÇ çağrılmaz (okunamadi); okuma fırlatırsa sabit okunamadi', async () => {
     belirtec(null)
     oku.mockResolvedValue({ ok: false, hata: 'yetkisiz' })
-    expect(await gorselKimlikleriniOku('')).toEqual({ ok: false, hata: 'yetkisiz' })
-    expect(oku.mock.calls[0]?.[1]).toBeNull()
+    expect(await gorselKimlikleriniOku('')).toEqual({ ok: false, hata: 'okunamadi' })
+    expect(oku).not.toHaveBeenCalled()
+    belirtec(KIRACI)
     oku.mockRejectedValue(new Error('gizli'))
     expect(await gorselKimlikleriniOku('')).toEqual({ ok: false, hata: 'okunamadi' })
   })
