@@ -46,7 +46,7 @@ export interface ListeCekirdegiProps<T> extends ListeOrtak<T> {
   ekBloklar?: FilterRailBlok[]
   /** İstemci kipi: süzülmüş ve sıralı bütün kayıtlar (süzülmüş tümünü seç). */
   tumKayitlar?: readonly T[]
-  gruplu?: { gruplar: ReadonlyArray<{ deger: string; kayitlar: readonly T[]; toplamlar: Record<string, string> }> }
+  gruplu?: { gruplar: ReadonlyArray<{ deger: string; kimlik?: string; kayitlar: readonly T[]; toplamlar: Record<string, string> }> }
   /** Özet tablo açıkken tablonun yerine çizilir. */
   ozetGovdesi?: ReactNode
   /** true: sayfalama yok (gruplu liste, özet). */
@@ -181,7 +181,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     p.gruplu === undefined
       ? undefined
       : p.gruplu.gruplar.map((g, i) => {
-          const id = `g${i}`
+          const id = g.kimlik ?? `g${i}`
           for (const k of g.kayitlar) gruplarMap.set(kimlik(k), id)
           const sagSutun: Record<string, ReactNode> = g.toplamlar
           return { id, ad: g.deger === '' ? M('liste.bos-deger') : g.deger, sagSutun }

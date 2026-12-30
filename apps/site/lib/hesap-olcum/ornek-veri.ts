@@ -20,7 +20,36 @@ export interface OlcumHesapVerisi {
   readonly rpcler: Readonly<Record<string, readonly OlcumSatiri[]>>
 }
 
-const DOLU_ID = '00000000-0000-4000-8000-0000000000a1'
+/** "Garantili ürünlerim" örnek satırı (`GarantiSatiri` biçimi): yalnız ölçüm ortamının DOLU hesabında verilir; üretimde cihaz parkı kaynağı yoktur, satır HİÇ üretilmez. */
+export interface OlcumGaranti {
+  readonly id: string
+  readonly ad: string
+  readonly sku: string
+  readonly seri: string | null
+  /** Sevk tarihi (ISO). */
+  readonly sevk: string
+  /** Garanti bitişi (YYYY-MM-DD). */
+  readonly bitis: string
+}
+
+const GUN_MS = 86_400_000
+const ornekTarih = (simdi: Date, gun: number): string => new Date(simdi.getTime() + gun * GUN_MS).toISOString().slice(0, 10)
+
+/**
+ * Dolu hesabın cihaz parkı (ürün adı ve SKU: canlı katalogdaki Vortice ürünleri, ad birebir; `VRT-17160`, `VRT-11313`, `VRT-11521`).
+ * Bitiş tarihleri bugüne göre kurulur ki üç hâl hep görünsün: 25 gün kalan (60 günden az: kırmızı), 400 gün kalan (uzun), 30 gün önce dolmuş ("Doldu"). Seri no biri dolu, biri "–".
+ * Kişi, firma, gerçek seri no yoktur; seri değeri uydurmadır.
+ */
+export function olcumGarantiSatirlari(hesap: OlcumHesabi, simdi: Date = new Date()): readonly OlcumGaranti[] {
+  if (hesap !== 'dolu') return []
+  return [
+    { id: 'gar-1', ad: 'Vortice Lineo 100 Quiet', sku: 'VRT-17160', seri: 'ORNEK-SN-0001', sevk: `${ornekTarih(simdi, -340)}T09:00:00Z`, bitis: ornekTarih(simdi, 25) },
+    { id: 'gar-2', ad: 'Vortice Punto Evo Flexo MEX 100/4" LL 1S', sku: 'VRT-11313', seri: null, sevk: `${ornekTarih(simdi, -60)}T09:00:00Z`, bitis: ornekTarih(simdi, 400) },
+    { id: 'gar-3', ad: 'Vortice Vort Quadro Evo QE 60 LL', sku: 'VRT-11521', seri: 'ORNEK-SN-0003', sevk: `${ornekTarih(simdi, -760)}T09:00:00Z`, bitis: ornekTarih(simdi, -30) },
+  ]
+}
+
+const DOLU_ID ='00000000-0000-4000-8000-0000000000a1'
 const BOS_ID = '00000000-0000-4000-8000-0000000000b2'
 const CARI_YOK_ID = '00000000-0000-4000-8000-0000000000c3'
 
@@ -155,7 +184,7 @@ export const OLCUM_HESAPLARI: Readonly<Record<OlcumHesabi, OlcumHesapVerisi>> = 
           id: 'iade-1',
           user_id: DOLU_ID,
           order_id: 'ORNEK-1001',
-          reason: 'wrong_item',
+          reason: 'yanlis-urun',
           description: 'Örnek iade talebi: yanlış model geldi.',
           status: 'requested',
           created_at: '2026-12-10T09:00:00Z',
@@ -164,7 +193,7 @@ export const OLCUM_HESAPLARI: Readonly<Record<OlcumHesabi, OlcumHesapVerisi>> = 
           id: 'iade-2',
           user_id: DOLU_ID,
           order_id: 'ORNEK-1002',
-          reason: 'damaged',
+          reason: 'hasarli',
           description: null,
           status: 'approved',
           created_at: '2026-12-12T09:00:00Z',
@@ -173,7 +202,7 @@ export const OLCUM_HESAPLARI: Readonly<Record<OlcumHesabi, OlcumHesapVerisi>> = 
           id: 'iade-3',
           user_id: DOLU_ID,
           order_id: 'ORNEK-1003',
-          reason: 'other',
+          reason: 'diger',
           description: 'Örnek tamamlanmış iade.',
           status: 'refunded',
           created_at: '2026-11-20T09:00:00Z',

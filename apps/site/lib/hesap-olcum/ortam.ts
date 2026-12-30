@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { headers } from 'next/headers'
 import type { Database } from '@db/database.types'
-import { OLCUM_HESAPLARI, type OlcumHesabi } from './ornek-veri'
+import { OLCUM_HESAPLARI, olcumGarantiSatirlari, type OlcumGaranti, type OlcumHesabi } from './ornek-veri'
 import { sahteOlcumIstemcisi } from './sahte-istemci'
 
 /**
@@ -55,6 +55,15 @@ export async function olcumGarantiBosDurumu(): Promise<'cari-yok' | 'bos' | null
     (await headers()).get('host'),
   )
   return hesap === null ? null : hesap === 'cari-yok' ? 'cari-yok' : 'bos'
+}
+
+/** Garanti sekmesinin örnek cihaz satırları: üç kilit açıkken YALNIZ `dolu` kipinde dolu, öteki her durumda (kapı kapalı dahil) boş. Üretimde cihaz kaynağı yok: uydurma satır çıkmaz. */
+export async function olcumGarantileri(): Promise<readonly OlcumGaranti[]> {
+  const hesap = olcumHesabiniCoz(
+    { NODE_ENV: process.env.NODE_ENV, VENTHUB_OLCUM_HESAP: process.env.VENTHUB_OLCUM_HESAP },
+    (await headers()).get('host'),
+  )
+  return hesap === null ? [] : olcumGarantiSatirlari(hesap)
 }
 
 /** Kapı açıksa örnek veriyle sahte istemci, değilse `null` (çağıran gerçek istemciye düşer). */

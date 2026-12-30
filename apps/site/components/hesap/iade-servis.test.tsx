@@ -347,10 +347,14 @@ describe('IadeServis · seçili talep paneli (IS-9..IS-12)', () => {
     expect(fetchSahte).not.toHaveBeenCalled()
   })
 
-  it('44 px dokunma: satır düğmesi, yanıt alanı ve başlatma düğmeleri en az --hedef-min yüksekliktedir', () => {
+  it('44 px dokunma: satır düğmesi görünmez hedef alanı taşır (hücre kadar, satırın görünen ölçüsü değişmez); yanıt alanı ve Gönder 44 px kalıp düğmesidir (CSS: prototip satır içi min-height)', () => {
     render(<IadeServis {...props({ iadeler: IADELER })} />)
-    expect((screen.getByRole('button', { name: NO('11') }) as HTMLElement).style.minHeight).toBe('var(--hedef-min)')
-    expect((within(panel()).getByRole('textbox', { name: T('isv.yanit-yaz') }) as HTMLElement).style.minHeight).toBe('var(--hedef-min)')
+    const dugme = screen.getByRole('button', { name: NO('11') })
+    expect(dugme.hasAttribute('data-isv-hedef')).toBe(true)
+    expect(dugme.parentElement?.hasAttribute('data-isv-hucre-hedef')).toBe(true)
+    expect(dugme.style.minHeight).toBe('')
+    expect(within(panel()).getByRole('textbox', { name: T('isv.yanit-yaz') }).hasAttribute('data-isv-yanit-girdi')).toBe(true)
+    expect(within(panel()).getByRole('button', { name: T('isv.gonder') }).hasAttribute('data-isv-yanit-btn')).toBe(true)
   })
 })
 
@@ -491,40 +495,35 @@ describe('IadeServis · iade formu (IS-16, IS-17, IS-19, IM-4..IM-6)', () => {
     expect(within(within(panel).getByRole('combobox', { name: T('isv.f-siparis') })).getAllByRole('option')).toHaveLength(1)
   })
 
-  it('fotoğraf seçilir, yalnız ad görünür (yüklenmez); 44 px "Fotoğrafı kaldır" düğmesi adı çıkarır; en çok 6', () => {
+  it('fotoğraf girişi prototipteki yerel dosya girişi (image/*, çoklu) ama KAPALI: disabled, etiketli, liste ve ağ çağrısı yok', () => {
     const fetchSahte = vi.fn()
     vi.stubGlobal('fetch', fetchSahte)
     const panel = ac()
     const girdi = panel.querySelector('input[type="file"]') as HTMLInputElement
-    const dosyalar = ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg', 'e.jpg', 'f.jpg', 'g.jpg'].map((ad) => new File(['x'], ad, { type: 'image/jpeg' }))
-    fireEvent.change(girdi, { target: { files: dosyalar } })
-    expect(within(panel).getAllByRole('listitem')).toHaveLength(6)
-    expect(within(panel).queryByText('g.jpg')).toBeNull()
-    fireEvent.click(within(panel).getByRole('button', { name: `${T('isv.f-foto-kaldir')}: a.jpg` }))
-    expect(within(panel).queryByText('a.jpg')).toBeNull()
-    expect(within(panel).getAllByRole('listitem')).toHaveLength(5)
+    expect(girdi.disabled).toBe(true)
+    expect(girdi.accept).toBe('image/*')
+    expect(girdi.multiple).toBe(true)
+    expect(within(panel).getByLabelText(T('isv.f-foto').replace('{n}', '6'))).toBe(girdi)
+    expect(within(panel).queryAllByRole('listitem')).toHaveLength(0)
+    expect(within(panel).queryByRole('button', { name: new RegExp(T('isv.f-foto-kaldir')) })).toBeNull()
     expect(fetchSahte).not.toHaveBeenCalled()
   })
 
-  const foto = (panel: HTMLElement) =>
-    fireEvent.change(panel.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } })
-
-  it('fotoğraf seçilince yanında "Fotoğraf gönderimi henüz açık değil" yazar; seçilmediyse yazmaz; başarı iletisi fotoğrafın gönderilmediğini söyler', async () => {
+  it('"Gönderim henüz açık değil" yazısı etiketle AYNI satırın sağında (caption, nowrap) HER ZAMAN durur, altta ayrı satır yok, girişe aria-describedby ile bağlı; fotoğrafsız gönderimde başarı iletisi yalnız "alındı" der', async () => {
     const eylem = vi.fn<(g: IadeEylemGirdisi) => Promise<IadeEylemSonucu>>(async () => ({ tur: 'tamam', id: kimlik('12'), no: NO('12') }))
     const panel = ac({ iadeEylemi: eylem })
-    expect(panel.querySelector('[data-foto-kapali]')).toBeNull()
-    foto(panel)
-    expect(panel.querySelector('[data-foto-kapali]')?.textContent).toBe(`${T('isv.fotolar')}: ${T('geriarama.kapali')}`)
+    const girdi = panel.querySelector('input[type="file"]') as HTMLInputElement
+    const yazi = panel.querySelector('[data-foto-kapali]') as HTMLElement
+    expect(yazi.textContent).toBe(T('geriarama.kapali'))
+    expect(yazi.parentElement).toBe(within(panel).getByText(T('isv.f-foto').replace('{n}', '6')).parentElement)
+    expect(yazi.style.whiteSpace).toBe('nowrap')
+    expect((yazi.parentElement as HTMLElement).style.flexWrap).toBe('wrap')
+    expect(girdi.nextElementSibling).toBeNull()
+    expect(girdi.getAttribute('aria-describedby')).toBe(yazi.id)
+    expect(girdi.disabled).toBe(true)
     doldur(panel, '1')
     fireEvent.click(within(panel).getByRole('button', { name: T('isv.gonder') }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(screen.getByRole('status').textContent).toBe(`İade talebiniz alındı: ${NO('12')} ${T('isv.fotolar')}: ${T('geriarama.kapali')}`)
-    // Fotoğraf seçilmeden gönderilen iadede ileti yalnız "alındı" der.
-    fireEvent.click(screen.getByRole('button', { name: T('isv.iade-baslat') }))
-    const panel2 = screen.getByRole('dialog')
-    doldur(panel2, '1')
-    fireEvent.click(within(panel2).getByRole('button', { name: T('isv.gonder') }))
-    await waitFor(() => expect(eylem).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe(`İade talebiniz alındı: ${NO('12')}`))
   })
 

@@ -546,4 +546,11 @@ describe('gruplariDuzenle: boş değer her zaman sonda', () => {
   it('listede olmayan değer bildirilenlerden sonra, boş en sonda', () => {
     expect(sirali(['', 'Isıtıcı', 'Fan'])).toEqual(['Fan', 'Isıtıcı', ''])
   })
+
+  it('süzgeç kodu biliniyorsa grup kimliği o kod olur (grup başlığı noktası durum rengiyle boyanır), bilinmiyorsa boş kalır', () => {
+    const tur = sutunlar.find((s) => s.id === 'tur')
+    const grupSutunlari: ListeSutunu<Satir>[] = tur === undefined ? [] : [{ ...tur, suzgec: { baslik: 'Türler', degerler: ['klima', 'fan'], etiket: (k: string) => (k === 'klima' ? 'Klima' : 'Fan') } }]
+    const sonuc = gruplariDuzenle(['Fan', 'Isıtıcı', ''].map(g), grupSutunlari, 'tur')
+    expect(sonuc.map((x) => x.kimlik)).toEqual(['fan', undefined, undefined])
+  })
 })

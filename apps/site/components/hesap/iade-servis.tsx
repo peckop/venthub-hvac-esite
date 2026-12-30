@@ -9,8 +9,8 @@ import type { Dil } from '@/lib/dil'
 import type { HesapIade } from '@/lib/hesap/iade'
 import type { IadeEylemGirdisi, IadeEylemSonucu } from '@/lib/hesap/iade-islemleri'
 import { IADE_GRUPLARI } from '@/lib/hesap/iade-ortak'
-import { GarantiTablosu, bugunTarihi, type GarantiBosDurumu, type GarantiSatiri } from './garanti-tablosu'
-import { BOS_IADE, BOS_SERVIS, fotoKapaliMetni, IadeFormu, type IadeAlanlari, iadeDogrula, ServisFormu, type ServisAdresi, type ServisAlanlari } from './iade-servis-form'
+import { GarantiDolacakKutusu, GarantiSuresiDolacakKutusu, GarantiTablosu, bugunTarihi, garantiKalanGun, type GarantiBosDurumu, type GarantiSatiri } from './garanti-tablosu'
+import { BOS_IADE, BOS_SERVIS, fotoKapaliMetni, IadeFormu, type IadeAlanlari, iadeDogrula, PARK_ONEKI, ServisFormu, type ServisAdresi, type ServisAlanlari } from './iade-servis-form'
 import { IadeDetay } from './iade-servis-detay'
 import { IadeListesi } from './iade-servis-liste'
 import { iadeOzeti, iadeSatiri, iadeSecilebilirSiparisler, type IadeSiparisi } from './iade-servis-ortak'
@@ -64,13 +64,6 @@ const SUZGECLER: readonly { kod: Suzgec; anahtar: HesapAnahtari }[] = [
   { kod: 'garanti', anahtar: 'isv.s-garanti' },
 ]
 
-const KART: React.CSSProperties = {
-  boxSizing: 'border-box',
-  background: 'hsl(var(--surface-card))',
-  border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
-  borderRadius: 'var(--radius-kart)',
-}
-
 const TELEFON_SORGUSU = '(max-width: 767px)'
 
 /** Telefon genişliği (Panel alttan sayfa olur). Sunucu çizimi masaüstüdür; panel kapalı çizildiği için fark görünmez. */
@@ -115,14 +108,14 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
   const sayi = garanti ? garantiler.length : satirlar.length
   const okunamadi = iadeler === null && !garanti
 
-  const ac = (hedef: Exclude<AcikPanel, null>) => {
+  const ac = (hedef: Exclude<AcikPanel, null>, servisOn: Partial<ServisAlanlari> = {}) => {
     // Panel her açılışta boş form ve temiz ileti ile açılır (içerik kapanınca atılır).
     setKapali(false)
     setHata(null)
     setBildirim(null)
     gonderKilidi.current = false
     setIade(BOS_IADE)
-    setServis(BOS_SERVIS)
+    setServis({ ...BOS_SERVIS, ...servisOn })
     setPanel(hedef)
   }
   const kapat = () => setPanel(null)
@@ -188,7 +181,8 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
     // yalnız iade kayıtları OKUNAMADIYSA ("okunamadı" ≠ "yok", HT-3) iade-kaynaklı kutular "–" kalır.
     ['isv.o-acik-servis', ozet === null ? null : (ozet.acikServis ?? 0)],
     ['isv.o-bekleyen-iade', ozet === null ? null : ozet.bekleyenIade],
-    ['isv.o-garantide', ozet === null ? null : garantiler.length],
+    // Garantide Ürün (prototip `garantideN`): garantisi sürenler (bitişe 0 ya da daha çok gün); dolmuş cihaz sayılmaz.
+    ['isv.o-garantide', ozet === null ? null : garantiler.filter((g) => (garantiKalanGun(g.bitis, bugun ?? bugunTarihi()) ?? -1) >= 0).length],
     ['isv.o-toplam', ozet === null ? null : ozet.toplam],
   ] as const
 
@@ -210,8 +204,8 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
           </div>
         </div>
         {bildirim === null ? null : (
-          <div role="status" style={{ ...KART, padding: 'var(--bosluk-12)', fontWeight: 700 }}>
-            {bildirim}
+          <div role="status" data-isv-bildirim="">
+            <strong>{bildirim}</strong>
           </div>
         )}
         <div role="group" aria-label={m('isv.ozet-aria')} data-isv-ozet="">
@@ -229,12 +223,11 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
             </button>
           ))}
         </div>
+        <GarantiDolacakKutusu m={m} dil={dil} satirlar={garantiler} bugun={bugun ?? bugunTarihi()} />
         {okunamadi ? (
           // Okuma başarısız: "kayıt yok" DEĞİL, "şu an okunamadı"; yeniden deneme bağlantısıyla.
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-12)' }}>
-            <p role="alert" style={{ margin: 0, fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>
-              {m('hesap.liste.okunamadi')}
-            </p>
+          <div data-isv-okunamadi="">
+            <p role="alert">{m('hesap.liste.okunamadi')}</p>
             {yenileHref === undefined ? null : (
               <Button tur="baglanti" href={yenileHref}>
                 {m('ck.r-tekrar')}
@@ -249,7 +242,7 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
                 <span>{garanti ? m('isv.gr-n').replace('{n}', String(sayi)) : m('isv.kayit-n').replace('{n}', String(sayi))}</span>
               </div>
               {garanti ? (
-                <GarantiTablosu m={m} dil={dil} satirlar={garantiler} bosDurum={garantiBos} bugun={bugun ?? bugunTarihi()} onServis={() => ac('servis')} />
+                <GarantiTablosu m={m} dil={dil} satirlar={garantiler} bosDurum={garantiBos} bugun={bugun ?? bugunTarihi()} onServis={(c) => ac('servis', { cihaz: `${PARK_ONEKI}${c.id}`, seri: c.seri ?? '' })} />
               ) : sayi === 0 ? (
                 <p data-isv-bos="">{m('isv.bos')}</p>
               ) : (
@@ -259,6 +252,7 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
             {!garanti && seciliSatir !== null ? <IadeDetay key={seciliSatir.id} m={m} dil={dil} satir={seciliSatir} /> : null}
           </div>
         )}
+        <GarantiSuresiDolacakKutusu m={m} satirlar={garantiler} bugun={bugun ?? bugunTarihi()} />
       </section>
       <Panel
         acik={panel !== null}
@@ -281,7 +275,7 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
             okunamadi={siparisler === null}
           />
         ) : null}
-        {panel === 'servis' ? <ServisFormu m={m} dil={dil} adresler={adresler} siparisler={secilebilir} d={servis} g={(e) => setServis((o) => ({ ...o, ...e }))} /> : null}
+        {panel === 'servis' ? <ServisFormu m={m} dil={dil} adresler={adresler} siparisler={secilebilir} d={servis} g={(e) => setServis((o) => ({ ...o, ...e }))} park={garantiler} /> : null}
         {kapali ? (
           <p role="status" style={{ margin: 0, fontSize: 'var(--size-body)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>
             {m('geriarama.kapali')}
