@@ -498,6 +498,14 @@
   cursor: pointer;
 }
 
+/* STS-160: sütun eşit paydır (115 px @1604); gerçek numara ("TL2026CAADEC", 120 px) sığmayıp yandaki sütuna bitişiyordu. Uzun numara kendi hücresinde sarılır (kısaltılmaz);
+   prototip örnek kaydındaki kısa numara sığdığı için görünüş değişmez. Telefondaki sarma kuralıyla aynı. */
+[data-isv-hedef] {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 [data-isv-hedef]::after {
   content: '';
   position: absolute;
