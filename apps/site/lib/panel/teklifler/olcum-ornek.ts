@@ -142,8 +142,7 @@ const OLCUM_SORUMLULAR: readonly { ad: string; ben: boolean }[] = [
   { ad: 'Ali Kaya', ben: false },
 ]
 
-/** Sol raydaki "Benim" sayısı: prototipteki değer (12). Yalnız ölçüm yolunda gösterilir; gerçek veride sayı kayıtlardan (sorumlusu ben olanlar) sayılır. Ölçümde sayım kayıtlardan değil sabittir (prototip örnek verisi 12 kaydın hepsini kapsamaz). */
-export const OLCUM_BENIM_SAYISI = 12
+/* STS-159 F5: sol raydaki "Benim" sayısı artık sabit değil; prototipte olduğu gibi kayıtlardan (sorumlusu Mehmet Demir olan 6 kayıt) sayılır. */
 
 /**
  * `bos` (`?bos=1`): "Henüz teklif yok" hâli; değilse örnek veri. `maliyetYetkisi` ölçüm yolunda varsayılan AÇIK (prototip ölçümü maliyet yetkili kullanıcıyla alındı:

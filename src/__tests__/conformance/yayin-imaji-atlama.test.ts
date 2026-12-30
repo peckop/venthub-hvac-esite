@@ -134,7 +134,10 @@ describe('INV-YAYIN-IMAJI-ATLA-1', () => {
   })
 
   it('iş akışı: karar adımı bağlı, sonraki her adım ona koşullu, elle koşma duruyor', () => {
-    const yml = oku('.github/workflows/yayin-imaji.yml')
+    const tam = oku('.github/workflows/yayin-imaji.yml')
+    // ALT-492: dosyanın sonunda kuyruğa girmeden koşan ön karar işi (`on-karar`) AYNI betiği çağırır; bu sınav yalnız `imaj` işini kapsar (ön iş: imaj-yeni-kosu-atla.test.ts).
+    expect(tam.indexOf('\n  on-karar:')).toBeGreaterThan(tam.indexOf('\n  imaj:'))
+    const yml = tam.slice(0, tam.indexOf('\n  on-karar:'))
     expect(yml).toContain('  workflow_dispatch:')
     expect(yml).toContain('  actions: read')
     const parcalar = yml.split('        run: node scripts/ci/imaj-gerekli-mi.cjs')
