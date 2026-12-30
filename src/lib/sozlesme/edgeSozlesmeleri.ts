@@ -250,4 +250,4 @@ export const HESAP_VERI_TALEBI_DURUMLARI = ['received', 'identity_pending', 'in_
  * reddeder ve istemci UPDATE'ini tümden reddeder. Güncelleme/silme yüzeyi bu sözleşmede YOKTUR.
  */
 export const HESAP_IADE_OKUNAN_KOLONLAR = ['id', 'order_id', 'reason', 'description', 'status', 'created_at'] as const
-export const HESAP_IADE_YAZILAN_KOLONLAR = ['user_id', 'order_id', 'reason', 'description'] as const
+export const HESAP_IADE_YAZILAN_KOLONLAR = ['user_id', 'order_id', 'reason', 'description', 'order_item_id', 'quantity'] as const

@@ -13,12 +13,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import type { Database } from '@db/database.types'
-import { iadeTalebiOlustur } from './iade'
+import { iadeTalebiOlustur, type IadeSiniri } from './iade'
 import { IADE_ACIKLAMA_UST_SINIRI, IADE_NEDEN_KODLARI, iadeTalepNo } from './iade-ortak'
 import { hata, type HesapHatasi } from './ortak'
 
 /** Eylem sonucu: tamam (kimlik ve gösterim numarası) ya da hata birleşimi. */
-export type IadeEylemSonucu = { tur: 'tamam'; id: string; no: string } | { tur: 'acik_talep_var'; no: string } | HesapHatasi
+export type IadeEylemSonucu = { tur: 'tamam'; id: string; no: string } | { tur: 'acik_talep_var'; no: string } | IadeSiniri | HesapHatasi
 
 /** Ekranın eyleme verdiği girdi (`unknown` alınır; bu tür yalnız istemci kodunun yazım kolaylığıdır). */
 export interface IadeEylemGirdisi {
@@ -42,6 +42,6 @@ export async function iadeTalebiIslemi(supabase: SupabaseClient<Database>, girdi
   if (!okunan.success) return hata('gecersiz_girdi')
   const { order_id, kalem_id, miktar, reason, description } = okunan.data
   const sonuc = await iadeTalebiOlustur(supabase, { order_id, kalem_id, miktar, reason, description: description ?? null })
-  if (sonuc.tur === 'hata' || sonuc.tur === 'acik_talep_var') return sonuc
+  if (sonuc.tur === 'hata' || sonuc.tur === 'acik_talep_var' || sonuc.tur === 'sinir') return sonuc
   return { tur: 'tamam', id: sonuc.iade.id, no: iadeTalepNo(sonuc.iade.id, sonuc.iade.created_at) }
 }

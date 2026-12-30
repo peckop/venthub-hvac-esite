@@ -159,6 +159,12 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
       setHata(sonuc === null ? m('hesap.hata.ag') : m(sonuc.sozlukAnahtari as HesapAnahtari))
       return
     }
+    if (sonuc.tur === 'sinir') {
+      // Veritabanı sınırı (açık talep tavanı ya da kalem adedi, STS-155): GEÇİCİ olarak genel girdi hatası metniyle; ayrı ileti anahtarları I18N'de bekliyor (raporda).
+      gonderKilidi.current = false
+      setHata(m('hesap.hata.gecersiz_girdi'))
+      return
+    }
     if (sonuc.tur === 'acik_talep_var') {
       // Aynı sipariş ve ürün için açık talep zaten var (ör. önceki gönderimin yanıtı kayboldu): mevcut talebin numarası gösterilir, liste yenilenir.
       // Metin GEÇİCİ olarak mevcut anahtarlardan kurulur ("Açık talepler: {no}"); ayrı ileti anahtarı I18N'de bekliyor (raporda).
