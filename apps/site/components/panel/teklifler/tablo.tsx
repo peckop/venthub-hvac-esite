@@ -33,7 +33,12 @@ const ms = (iso: string): number => {
 const TANIMSIZ = { tanimsiz: true } as const
 
 /** Kâr yüzdesi yazısı (prototip `yuz`): eksi işaret başta, tek ondalık, Türkçe yazım (`-%210`). */
-export const karYazisi = (v: number, dil: 'tr' | 'en'): string => `${v < 0 ? '-' : ''}%${Math.abs(v).toLocaleString(yerelDil(dil), { maximumFractionDigits: 1 })}`
+/** Yüzde yazısı: Türkçede işaret sayıdan ÖNCE ("%12"), İngilizcede sonra ("12%"). */
+export const yuzdeYazisi = (v: number, dil: 'tr' | 'en'): string => {
+  const s = v.toLocaleString(yerelDil(dil), { maximumFractionDigits: 1 })
+  return dil === 'en' ? `${s}%` : `%${s}`
+}
+export const karYazisi = (v: number, dil: 'tr' | 'en'): string => `${v < 0 ? '-' : ''}${yuzdeYazisi(Math.abs(v), dil)}`
 
 /** Geçerlilik altyazısı (prototip 146): süresi dolduysa "Doldu", işleyen durumda kalan gün; yedi gün ve altı uyarı rengi. */
 export function gecerlilikAltyazisi(t: TeklifKaydi, { M, bugun }: Pick<TabloBaglami, 'M' | 'bugun'>): { alt?: string; altTon?: 'tehlike' | 'uyari' } {

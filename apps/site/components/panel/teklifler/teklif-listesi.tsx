@@ -30,7 +30,7 @@ import { OnizlemePaneli } from './onizleme-paneli'
 import { SorumluPaneli } from './sorumlu-paneli'
 import { teklifPanoKarti } from './pano-kart'
 import { onizlemeAcikMi, onizlemeTercihiAbone, onizlemeTercihiEtkin, onizlemeTercihiOku, onizlemeTercihiYaz } from './onizleme-tercihi'
-import { aramaAlanlari, aramaAlanMetni, aramaMetni, gecikmeYazisi, karYazisi, numaraEylemleri, panoyaKopyala, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
+import { aramaAlanlari, aramaAlanMetni, aramaMetni, gecikmeYazisi, karYazisi, yuzdeYazisi, numaraEylemleri, panoyaKopyala, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
 import { TeklifPanosu } from './teklif-panosu'
 
 /**
@@ -142,8 +142,6 @@ function adresDegistiBildir(): void {
     // Olay gönderilemiyorsa liste yeni adresi bir sonraki gezinmede okur.
   }
 }
-
-const yuzdeYazisi = (v: number, yerel: string): string => `%${v.toLocaleString(yerel, { maximumFractionDigits: 1 })}`
 
 /** Kayıtlı görünüm deposu (DS `ListToolbar.gorunumKayit`): aynı depoyu araç çubuğundaki "Görünümü kaydet" yazar; değişince `vh-gorunum` olayı gelir. */
 const kayitliAbone = (f: () => void): (() => void) => {
@@ -328,7 +326,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   const acikToplamYazisi = acikToplam === null ? '' : tutarYazisi(acikToplam.toplam, acikToplam.para, yerel)
   const ozetOgeleri = (): PanoOzetOge[] => [
     { ad: M('tk.hz-acik'), deger: `${acikSayisi(gorunenler)}${acikToplamYazisi === '' ? '' : ` · ${acikToplamYazisi}`}`, onClick: () => hizliSec('acik'), secili: hizli === 'acik' },
-    { ad: M('so.s-kazanma'), deger: kazanma === null ? '—' : yuzdeYazisi(kazanma, yerel), ipucu: M('so.kisi-alt') },
+    { ad: M('so.s-kazanma'), deger: kazanma === null ? '—' : yuzdeYazisi(kazanma, dil), ipucu: M('so.kisi-alt') },
     ...(ortKar === null ? [] : [{ ad: M('tk.pano-o-kar'), deger: karYazisi(ortKar, dil), ipucu: M('tk.k-oran') }]),
     { ad: M('tk.hz-dolacak'), deger: String(ozetSayilari.dolacak), uyari: ozetSayilari.dolacak > 0, onClick: () => hizliSec('dolacak'), secili: hizli === 'dolacak' },
     { ad: M('tk.hz-cevapsiz'), deger: String(ozetSayilari.cevapsiz), uyari: ozetSayilari.cevapsiz > 0, onClick: () => hizliSec('cevapsiz'), secili: hizli === 'cevapsiz', ipucu: doldur(M('tk.pano-cevapsiz-ipucu'), { n: CEVAP_GUN }) },
