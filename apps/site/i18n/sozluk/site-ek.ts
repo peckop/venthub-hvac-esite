@@ -22,6 +22,8 @@
  *     `CEREZ_EKTE` listesi).
  */
 
+import { enHesapla, trHesapla } from './hesapla-ek'
+
 /** Kabuğun prototipte karşılığı olmayan iki erişilebilir adı (gezinme ve araç grubu). Kalan beşi `KABUK_ANAHTARLARI`'nda mevcut anahtara bağlı. */
 export const trEk = {
   'kabuk.vitrinGezinme': 'Ana gezinme',
@@ -401,6 +403,8 @@ export const trEk = {
   'ia.yetkisiz-hata': 'Ürün yazma yetkiniz yok ya da oturumunuz sona erdi; satırlar yazılmadı.',
   'pu.h-uzun': 'bir değer çok uzun (sınırlar: kod 100, ad 200, teknik metin 500 karakter)',
   'ol.kullanim-yok-ipucu': 'Kullanım sayısı henüz okunmuyor',
+  // Hesapla aracı (TSR-311 dilim 2b, HS2-117): `ha.*` anahtarları ayrı dosyada durur.
+  ...trHesapla,
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -732,4 +736,5 @@ export const enEk = {
   'ia.yetkisiz-hata': 'You are not allowed to write products or your session ended; no rows were written.',
   'pu.h-uzun': 'a value is too long (limits: code 100, name 200, technical text 500 characters)',
   'ol.kullanim-yok-ipucu': 'Usage count is not read yet',
+  ...enHesapla,
 } as const satisfies Readonly<Record<string, string>>
