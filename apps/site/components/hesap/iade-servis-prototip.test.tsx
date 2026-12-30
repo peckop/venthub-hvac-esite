@@ -11,13 +11,14 @@ import { hesapMetniDilden } from './dilden-metin'
 import { GarantiDolacakKutusu, GarantiSuresiDolacakKutusu, garantiSuresiDolacaklar, garantisiDolacaklar, type GarantiSatiri } from './garanti-tablosu'
 import { IadeServis } from './iade-servis'
 import { IadeDetay } from './iade-servis-detay'
+import { IadeListesi } from './iade-servis-liste'
 import { iadeSatiri } from './iade-servis-ortak'
 import type { IadeSiparisi } from './iade-servis-ortak'
 
 /**
- * Hesabım "İade ve servis" prototipten yeniden kurulum (STS-157). Beklenen değerler prototipten (HesapIadeServis.dc.html + hesap-isv.css, `.vh-kalip.pt-isv`) ve
- * prototip ölçümünden (1366/1604: satır 30,4, sütunlar eşit 90,6/114,7, panel dolgu 6/7, ara 6, ürün kartı 38 kutu, yanıt 284 + 52) elle yazılmıştır. Stil kaynak
- * olarak okunur (jsdom yerleşim hesaplamaz); jeton olmayan prototip değerleri (3/5/7 px) `GEÇİCİ` yorumuyla en yakın jetondadır.
+ * Hesabım "İade ve servis" (STS-157 prototipten kurulum; STS-164 sitenin genel tasarım kurallarına alındı). Yapı prototiptendir (HesapIadeServis.dc.html), GÖRÜNÜM sitenin
+ * kurallarındadır: düğme, çip ve giriş alanı DS bileşenleri, köşe yalnız --radius-* jetonu, iç boşluk ve kenarlık Teklif listem kartıyla aynı. Stil kaynak olarak okunur
+ * (jsdom yerleşim hesaplamaz); piksel ölçümü gerçek tarayıcıdadır (STS-164 raporu: 1604, 1366, 1351, 375, 360).
  */
 
 vi.setConfig({ testTimeout: 30_000 })
@@ -160,24 +161,27 @@ describe('Garantili ürünlerim dolu hâl: YALNIZ ölçüm kipinde örnek cihaz 
 })
 
 describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
-  it('tablo sabit yerleşimli, eşit sütunlu (prototip 90,6 px × 7): table-layout fixed, border-collapse collapse, genişlik 100%', () => {
+  it('tablo masaüstünde içeriğe göre dağılır (table-layout auto, sütunlar eşit pay değil; STS-164), telefonda (560 ve altı) sabit yerleşim ve yüzde paylar; border-collapse collapse, genişlik 100%', () => {
     const k = kural('[data-isv-tablo]')
     expect(k).toMatch(/width: 100%;/)
     expect(k).toMatch(/border-collapse: collapse;/)
-    expect(k).toMatch(/table-layout: fixed;/)
+    expect(k).toMatch(/table-layout: auto;/)
+    expect(k).not.toMatch(/table-layout: fixed;/)
+    const dar = css.slice(css.indexOf('@media (max-width: 560px)'))
+    expect(dar).toMatch(/\[data-isv-tablo\] \{\n\s*table-layout: fixed;/)
   })
 
-  it('yedi sütun sırayla, "Gör." başlığı sağa yaslı; 560 ve altında Gör., Açılış, Durum gizlenir (OPS kararı: prototipin 375 bindirmesi KOPYALANMAZ), Talep No, Ürün, Tür, Aşama kalır', () => {
+  it('altı sütun sırayla (fotoğraf yokken "Gör." sütunu YOK); 560 ve altında Açılış, Durum gizlenir (OPS kararı: prototipin 375 bindirmesi KOPYALANMAZ), Talep No, Ürün, Tür, Aşama kalır', () => {
     const { container } = ciz('dolu')
     const basliklar = [...container.querySelectorAll('thead th')]
-    expect(basliklar.map((h) => h.textContent)).toEqual(['isv.c-gor', 'isv.c-no', 'isv.c-urun', 'isv.c-tur', 'isv.c-acilis', 'isv.c-asama', 'isv.c-durum'].map(T))
-    expect(basliklar[0]?.hasAttribute('data-isv-sag')).toBe(true)
-    expect(basliklar.map((h) => h.hasAttribute('data-isv-dar'))).toEqual([true, false, false, false, true, false, true])
+    expect(basliklar.map((h) => h.textContent)).toEqual(['isv.c-no', 'isv.c-urun', 'isv.c-tur', 'isv.c-acilis', 'isv.c-asama', 'isv.c-durum'].map(T))
+    expect(basliklar.map((h) => h.hasAttribute('data-isv-dar'))).toEqual([false, false, false, true, false, true])
     const satir = container.querySelector('[data-isv-satir]') as HTMLElement
-    expect([...satir.querySelectorAll('td')].map((h) => h.hasAttribute('data-isv-dar'))).toEqual([true, false, false, false, true, false, true])
-    expect([...container.querySelectorAll('colgroup > col')].map((c) => c.hasAttribute('data-isv-dar'))).toEqual([true, false, false, false, true, false, true])
+    expect([...satir.querySelectorAll('td')].map((h) => h.hasAttribute('data-isv-dar'))).toEqual([false, false, false, true, false, true])
+    expect([...container.querySelectorAll('colgroup > col')].map((c) => c.hasAttribute('data-isv-dar'))).toEqual([false, false, false, true, false, true])
+    expect(container.querySelector('tbody th')?.getAttribute('colspan')).toBe('6')
     expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-dar\] \{\n\s*visibility: collapse;/)
-    expect(css).toMatch(/\[data-isv-tablo\] col:nth-child\(3\) \{\n\s*width: 20%;/)
+    expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-k-urun\] \{\n\s*width: 21%;/)
     // Dar ekranda Aşama adı kısaltılmaz, yalnız boşlukta sarılır (kelime ortasından bölünmez); Garanti tablosu kendi kaydırma kutusunda çizilir (ölçüm 3103, 375).
     expect(css).toMatch(/\[data-isv-tablo\] \[data-isv-adim-ad\] \{\n\s*white-space: normal;\n\s*overflow-wrap: normal;\n\s*word-break: normal;/)
     expect(css).toMatch(/\[data-isv-kaydir\] \{\n\s*overflow-x: auto;/)
@@ -187,26 +191,55 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
     expect(dar.slice(0, dar.indexOf('\n}\n\n') + 3)).toMatch(/\[data-isv-tablo\] \[data-isv-dar\] \{\n\s*display: none;/)
   })
 
-  it('satır ölçüleri: hücre dolgusu 4 yatay (jeton), dikey 3 → GEÇİCİ en yakın jeton (2); başlık 20 yüksek; grup başlığı 15/700 değil caption/700 lacivert', () => {
-    expect(kural('[data-isv-tablo] thead th')).toMatch(/height: var\(--bosluk-20\);\n\s*padding: 0 var\(--bosluk-4\);/)
-    expect(kural('[data-isv-tablo] td')).toMatch(/padding: var\(--bosluk-2\) var\(--bosluk-4\);\n/)
-    expect(css).toMatch(/\[data-isv-satir\] > td,\n\[data-isv-kaydir\] tbody td \{\n\s*padding-bottom: var\(--bosluk-4\);/)
+  it('satır ölçüleri (STS-164): hücre dolgusu 6 (komşu başlıklar arasında en az 12 açıklık), başlık 36 yüksek, ilk ve son sütun kutu bandıyla aynı 16; grup başlığı caption/700 lacivert', () => {
+    expect(kural('[data-isv-tablo] thead th')).toMatch(/height: var\(--bosluk-36\);\n\s*padding: 0 var\(--bosluk-6\);/)
+    expect(kural('[data-isv-tablo] td')).toMatch(/padding: var\(--bosluk-6\);\n/)
+    expect(kural('[data-isv-tablo] tr > :first-child')).toMatch(/padding-left: var\(--bosluk-16\);/)
+    expect(kural('[data-isv-tablo] tr > :last-child')).toMatch(/padding-right: var\(--bosluk-16\);/)
     expect(kural('[data-isv-tablo] tbody[data-grup] > tr:first-child > th')).toMatch(/font-size: var\(--size-caption\);\n\s*font-weight: 700;\n\s*color: hsl\(var\(--primary-navy\)\);/)
   })
 
-  it('sütun hücreleri prototipteki gibi: Gör. kutusu 20x20 aria-hidden, Talep No düğme, Ürün <strong>, Tür rozeti iade, Aşama çubuğu + "n/3 ad"', () => {
+  it('ürün adı hücresi kısaltılmaz, kendi hücresinde sarılır (60+ karakter komşu sütuna binmez); diğer hücreler tek satırdır', () => {
+    expect(kural('[data-isv-tablo] [data-isv-urun-hucre]')).toMatch(/white-space: normal;\n\s*overflow-wrap: anywhere;/)
+    expect(kural('[data-isv-tablo] td')).toMatch(/white-space: nowrap;/)
+    expect(kural('[data-isv-tablo] thead th')).toMatch(/white-space: nowrap;/)
+  })
+
+  it('sütun hücreleri: Talep No DS Button (ikon türü) düğmesi, Ürün <strong>, Tür rozeti iade, Aşama çubuğu + "n/3 ad"; fotoğraf yokken boş kare YOK', () => {
     const { container } = ciz('dolu')
     const satir = container.querySelector('[data-isv-satir]') as HTMLElement
     const hucreler = [...satir.querySelectorAll('td')]
-    expect(hucreler).toHaveLength(7)
-    expect(hucreler[0]?.querySelector('[data-isv-gorsel][aria-hidden="true"]')).not.toBeNull()
-    expect(hucreler[1]?.querySelector('button[data-isv-hedef]')).not.toBeNull()
-    expect(hucreler[2]?.querySelector('strong')).not.toBeNull()
-    expect(hucreler[3]?.querySelector('[data-isv-tur="iade"]')?.textContent).toBe(T('isv.t-iade'))
-    expect(hucreler[5]?.querySelector('[data-isv-adim-bar]')).not.toBeNull()
-    expect(hucreler[5]?.querySelector('[data-isv-adim-ad]')?.textContent).toBe('2/3 İnceleniyor')
-    const gorsel = kural('[data-isv-gorsel]')
-    expect(gorsel).toMatch(/width: var\(--bosluk-20\);\n\s*height: var\(--bosluk-20\);/)
+    expect(hucreler).toHaveLength(6)
+    expect(hucreler[0]?.querySelector('button[data-isv-hedef][data-vh-ikon]')).not.toBeNull()
+    expect(hucreler[1]?.querySelector('strong')).not.toBeNull()
+    expect(hucreler[2]?.querySelector('[data-isv-tur="iade"]')?.textContent).toBe(T('isv.t-iade'))
+    expect(hucreler[4]?.querySelector('[data-isv-adim-bar]')).not.toBeNull()
+    expect(hucreler[4]?.querySelector('[data-isv-adim-ad]')?.textContent).toBe('2/3 İnceleniyor')
+    expect(container.querySelector('[data-isv-gorsel]')).toBeNull()
+    // Rozet oval, çubuk dilimi oval (köşe yalnız --radius-* jetonu).
+    expect(kural('[data-isv-tur]')).toMatch(/border-radius: var\(--radius-dugme\);/)
+  })
+
+  it('fotoğraf VARSA çizilir: yalnız fotoğraflı satırda "Gör." kutusu ve sütunu vardır (7 sütun), fotoğrafsız satırda hücre boştur, kutu köşesi --radius-kucuk', () => {
+    const { iadeler, siparisler } = ornekGirdi('dolu')
+    const satirlar = iadeler.map((i, n) => ({ ...iadeSatiri(i, siparisler), foto: n === 0 ? '/ornek-foto.jpg' : null }))
+    const { container } = render(<IadeListesi m={(a) => T(a)} dil="tr" satirlar={satirlar} seciliId={null} onSec={() => {}} />)
+    expect([...container.querySelectorAll('thead th')].map((h) => h.textContent)).toEqual(['isv.c-gor', 'isv.c-no', 'isv.c-urun', 'isv.c-tur', 'isv.c-acilis', 'isv.c-asama', 'isv.c-durum'].map(T))
+    expect(container.querySelector('tbody th')?.getAttribute('colspan')).toBe('7')
+    const satir = [...container.querySelectorAll('[data-isv-satir]')]
+    expect(satir.map((s) => s.querySelectorAll('[data-isv-gorsel]').length)).toEqual([1, 0, 0])
+    const kutu = container.querySelector('[data-isv-gorsel]') as HTMLElement
+    expect(kutu.style.borderRadius).toBe('var(--radius-kucuk)')
+    expect(kutu.querySelector('img')?.getAttribute('src')).toContain('ornek-foto.jpg')
+    // Panelde de aynı kural: fotoğraf yoksa ikon kutusu çizilmez, varsa DS PhotoStage çizilir.
+    cleanup()
+    const panelYok = render(<IadeDetay m={(a) => T(a)} dil="tr" satir={satirlar[1] as (typeof satirlar)[number]} />).container
+    expect(panelYok.querySelector('[data-isv-ikon]')).toBeNull()
+    expect(panelYok.querySelector('[data-isv-urun-kart]')?.hasAttribute('data-isv-fotolu')).toBe(false)
+    cleanup()
+    const panelVar = render(<IadeDetay m={(a) => T(a)} dil="tr" satir={satirlar[0] as (typeof satirlar)[number]} />).container
+    expect(panelVar.querySelector('[data-isv-ikon]')).not.toBeNull()
+    expect(panelVar.querySelector('[data-isv-urun-kart]')?.hasAttribute('data-isv-fotolu')).toBe(true)
   })
 
   it('aşama çubuğu: altı eşit sütun (iade yalnız üç dilim), ara 2, yükseklik 4; dolu lacivert, tamam yeşil, boş inset', () => {
@@ -223,18 +256,20 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
     expect(kural("[data-isv-satir][data-secili='true'] td")).toMatch(/--primary-navy\) \/ 0\.1\)/)
   })
 
-  it('Talep No düğmesi her genişlikte hücresinde sarılır (STS-160): uzun gerçek numara komşu sütuna bitişmez, kısa numara aynı kalır', () => {
-    expect(css).toMatch(/\n\[data-isv-hedef\] \{\n\s*max-width: 100%;\n\s*white-space: normal;\n\s*overflow-wrap: anywhere;\n\}/)
+  it('Talep No düğmesi masaüstünde tek satırdır (sütun içeriğe göre açılır; STS-164: gerçek tarayıcıda 1604, 1366, 1351 ölçüldü), telefonda hücresinde sarılır (aşağıdaki ortam sorgusu)', () => {
+    expect(css).toMatch(/\n\[data-isv-hedef\] \{\n\s*max-width: 100%;\n\s*white-space: nowrap;\n\}/)
+    const dar = css.slice(css.indexOf('@media (max-width: 560px)'))
+    expect(dar).toMatch(/\[data-isv-satir\] \[data-isv-hedef\] \{\n\s*font-size: var\(--size-caption\);\n\s*white-space: normal;\n\s*overflow-wrap: anywhere;/)
   })
 
-  it('Talep No sütunu numaraya yetecek alt genişlikle ayrılır (STS-160 ikinci tur): masaüstünde 96 + 36 = 132 px, 375\'te yüzde 34; kalan sütunlar payı eşit paylaşır', () => {
+  it('telefonda Talep No numaraya yetecek payı alır (STS-160, STS-164): 360 ve 375 çerçevede Talep No tek satır; sütunlar ADIYLA seçilir (fotoğraf sütunu varken yokken sıra kaymaz); paylar toplamı 100', () => {
     const liste = oku('components', 'hesap', 'iade-servis-liste.tsx')
-    // İkinci sütun (Talep No) işaretlidir, öteki çalışan sütunlar işaretsiz kalır: sabit yerleşimde kalan genişlik eşit dağılır.
-    expect(liste).toMatch(/<colgroup>\s*<col data-isv-dar="" \/>\s*<col data-isv-no="" \/>\s*<col \/>\s*<col \/>\s*<col data-isv-dar="" \/>\s*<col \/>\s*<col data-isv-dar="" \/>\s*<\/colgroup>/)
-    expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-no\] \{\n\s*width: calc\(var\(--bosluk-96\) \+ var\(--bosluk-36\)\);\n\}/)
-    expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-no\] \{\n\s*width: 34%;\n\s*\}\n\n\s*\[data-isv-tablo\] col:nth-child\(3\) \{\n\s*width: 20%;\n\s*\}\n\n\s*\[data-isv-tablo\] col:nth-child\(4\) \{\n\s*width: 18%;\n\s*\}\n\n\s*\[data-isv-tablo\] col:nth-child\(6\) \{\n\s*width: 28%;/)
-    // Telefonda görünen dört sütun: Talep No 34 + Ürün 20 + Tür 18 + Aşama 28 = 100.
-    expect(34 + 20 + 18 + 28).toBe(100)
+    // Sütunlar nth-child değil öznitelikle ayrılır; `col[data-isv-asama]` ya da `data-isv-tur` KULLANILMAZ (aynı adlı kurallar col'a da uygulanıp tablo ızgarasını bozar, ölçüldü).
+    expect(liste).toMatch(/<col data-isv-no="" \/>\s*<col data-isv-k-urun="" \/>\s*<col data-isv-k-tur="" \/>\s*<col data-isv-dar="" \/>\s*<col data-isv-k-asama="" \/>\s*<col data-isv-dar="" \/>/)
+    expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-no\] \{\n\s*width: 36%;\n\s*\}\n\n\s*\[data-isv-tablo\] col\[data-isv-k-urun\] \{\n\s*width: 21%;\n\s*\}\n\n\s*\[data-isv-tablo\] col\[data-isv-k-tur\] \{\n\s*width: 16%;\n\s*\}\n\n\s*\[data-isv-tablo\] col\[data-isv-k-asama\] \{\n\s*width: 27%;/)
+    expect(css).not.toMatch(/col:nth-child/)
+    // Telefonda görünen dört sütun: Talep No 36 + Ürün 21 + Tür 16 + Aşama 27 = 100.
+    expect(36 + 21 + 16 + 27).toBe(100)
     // Talep No telefonda küçük yazı jetonuyla (13 px) çizilir.
     expect(css).toMatch(/\[data-isv-satir\] \[data-isv-hedef\] \{\n\s*font-size: var\(--size-caption\);/)
   })
@@ -254,29 +289,46 @@ describe('liste ve panel: görünmez 44 px hedef alanı', () => {
     expect(container.querySelectorAll('[data-isv-hucre-hedef] > [data-isv-hedef]')).toHaveLength(3)
   })
 
-  it('görünen 44 px: başlatma düğmeleri, sekmeler, yanıt alanı ve Gönder (prototipte satır içi min-height:44px)', () => {
-    expect(kural('[data-isv-iade-btn],\n[data-isv-servis-btn]')).toMatch(/min-height: 44px;/)
-    expect(kural('[data-isv-sekme]')).toMatch(/min-height: 44px;/)
-    expect(kural('[data-isv-yanit-girdi]')).toMatch(/min-height: 44px;/)
-    expect(kural('[data-isv-yanit-btn]')).toMatch(/min-height: 44px;/)
+  it('dokunma ölçüsü DS bileşenlerindedir (STS-164): başlatma düğmeleri, "Servis talebi aç" ve Gönder DS Button; sekmeler DS Chip; yanıt alanı DS TextField; hesap.css bu öğelere ölçü, köşe ya da renk yazmaz', () => {
+    for (const kaynak of [oku('components', 'hesap', 'iade-servis.tsx'), detay, garantiKaynak]) {
+      expect(kaynak).not.toMatch(/<button\b/)
+      expect(kaynak).not.toMatch(/<input\b/)
+    }
+    expect(oku('components', 'hesap', 'iade-servis.tsx')).toMatch(/<Button tur="cerceveli" data-isv-iade-btn=""/)
+    expect(oku('components', 'hesap', 'iade-servis.tsx')).toMatch(/<Button tur="ana" data-isv-servis-btn=""/)
+    expect(oku('components', 'hesap', 'iade-servis.tsx')).toMatch(/<Chip key=\{s\.kod\} role="tab"/)
+    expect(detay).toMatch(/<TextField\s+etiket=\{m\('isv\.yanit-yaz'\)\}\s+etiketGizli/)
+    expect(detay).toMatch(/<Button tur="sade" data-isv-yanit-btn=""/)
+    expect(css).not.toMatch(/\[data-isv-(iade-btn|servis-btn|sekme|yanit-girdi)\]/)
+    // Gönder kesilmez: yanıt satırı flex, alan kalan genişliği alır, düğme kendi genişliğini korur (küçülmez).
+    expect(kural('[data-isv-yanit-satir]')).toMatch(/display: flex;/)
+    expect(kural('[data-isv-yanit-btn]')).toMatch(/flex: none;/)
   })
 })
 
 describe('seçili talep paneli: prototip `.pt-detay-panel` yapısı', () => {
-  it('panel ve iç kutular: dolgu 6, ara 6 (jeton), köşe 6; ürün kartı 38 + 1fr, köşe 4; kutu 38 içerik kutusu; yanıt satırı 1fr + 52, ara 4', () => {
+  it('panel ve iç kutular (STS-164): panel dolgu 16, ara 12, köşe --radius-kart; ürün kartı iç kutu --radius-kucuk (fotoğraflıyken 40 + 1fr, değilken tek sütun); özet kutusu 12/16; mesaj iç kutu --radius-kucuk; yanıt satırı flex', () => {
     const p = kural('[data-isv-panel]')
-    expect(p).toMatch(/gap: var\(--bosluk-6\);/)
-    expect(p).toMatch(/padding: var\(--bosluk-6\) var\(--bosluk-6\);\n/)
-    expect(p).toMatch(/border-radius: var\(--bosluk-6\);/)
+    expect(p).toMatch(/gap: var\(--bosluk-12\);/)
+    expect(p).toMatch(/padding: var\(--bosluk-16\);\n/)
+    expect(p).toMatch(/border-radius: var\(--radius-kart\);/)
     const u = kural('[data-isv-urun-kart]')
-    expect(u).toMatch(/grid-template-columns: var\(--bosluk-40\) minmax\(0, 1fr\);/)
-    expect(u).toMatch(/border-radius: var\(--bosluk-4\);/)
-    expect(kural('[data-isv-ikon]')).toMatch(/box-sizing: border-box;\n\s*width: var\(--bosluk-40\); \/\* prototip 38 px[^\n]*\n\s*height: var\(--bosluk-40\);/)
-    expect(u).toMatch(/padding: var\(--bosluk-4\) var\(--bosluk-6\) var\(--bosluk-6\);/)
-    expect(kural('[data-isv-ozet-kutu]')).toMatch(/padding: var\(--bosluk-4\) var\(--bosluk-8\) var\(--bosluk-6\);/)
-    expect(css).toMatch(/\[data-isv-servis-btn\] \{\n\s*padding: 0 var\(--bosluk-12\) 0 var\(--bosluk-10\);/)
-    expect(kural('[data-isv-mesaj]')).toMatch(/padding: var\(--bosluk-2\) var\(--bosluk-4\) var\(--bosluk-4\);/)
-    expect(kural('[data-isv-yanit-satir]')).toMatch(/grid-template-columns: minmax\(0, 1fr\) var\(--bosluk-52\);\n\s*gap: var\(--bosluk-4\);/)
+    expect(u).toMatch(/grid-template-columns: minmax\(0, 1fr\);/)
+    expect(u).toMatch(/border-radius: var\(--radius-kucuk\);/)
+    expect(kural("[data-isv-urun-kart][data-isv-fotolu]")).toMatch(/grid-template-columns: var\(--bosluk-40\) minmax\(0, 1fr\);/)
+    expect(kural('[data-isv-ozet-kutu]')).toMatch(/padding: var\(--bosluk-12\) var\(--bosluk-16\);/)
+    expect(kural('[data-isv-mesaj]')).toMatch(/padding: var\(--bosluk-8\) var\(--bosluk-12\);\n\s*border-radius: var\(--radius-kucuk\);/)
+    expect(kural('[data-isv-yanit-satir]')).toMatch(/display: flex;\n\s*align-items: flex-start;\n\s*gap: var\(--bosluk-8\);/)
+  })
+
+  it('başlık ve kutu kenarlığı Teklif listem kartıyla aynı jetonlardır (STS-164): başlık --font-baslik / --size-h3 / --weight-baslik; kenar --cizgi-ince --border-hairline; yatay dolgu --bosluk-16', () => {
+    const b = kural('[data-isv-baslik]')
+    expect(b).toMatch(/font-family: var\(--font-baslik\);\n\s*font-size: var\(--size-h3\);\n\s*font-weight: var\(--weight-baslik\);/)
+    for (const secici of ['[data-isv-ust]', '[data-isv-ozet-kutu]', '[data-isv-kutu]', '[data-isv-panel]', '[data-isv-alt-kutu]', '[data-isv-dolacak-kutu]', '[data-isv-bildirim]']) {
+      expect(kural(secici), secici).toMatch(/border: var\(--cizgi-ince\) solid hsl\(var\(--border-hairline\)\);/)
+      expect(kural(secici), secici).toMatch(/border-radius: var\(--radius-kart\);/)
+    }
+    expect(kural('[data-isv-ust]')).toMatch(/padding: var\(--bosluk-8\) var\(--bosluk-16\);/)
   })
 
   it('bölümler: ürün kartı, Aşama Çizelgesi, Talep Bilgileri, Yazışma sırasıyla; üç alt başlık, yanıt satırı panelin sonunda', () => {
@@ -313,8 +365,8 @@ describe('seçili talep paneli: prototip `.pt-detay-panel` yapısı', () => {
 })
 
 describe('yerleşim: orta ikili ve 375 davranışı (prototip hesap-isv.css)', () => {
-  it('orta ikili: 561 ve üstünde "1fr + 340" (yalnız detaylı), ara GEÇİCİ 6; 560 ve altında tek sütun, dörtlü özet ikişer sütun', () => {
-    expect(kural('[data-isv-ikili]')).toMatch(/grid-template-columns: minmax\(0, 1fr\);\n\s*gap: var\(--bosluk-6\);/)
+  it('orta ikili: 561 ve üstünde "1fr + 340" (yalnız detaylı), ara 12; 560 ve altında tek sütun, dörtlü özet ikişer sütun', () => {
+    expect(kural('[data-isv-ikili]')).toMatch(/grid-template-columns: minmax\(0, 1fr\);\n\s*gap: var\(--bosluk-12\);/)
     expect(css).toMatch(/@media \(min-width: 561px\) \{\n\s*\[data-isv-ikili='detayli'\] \{\n\s*grid-template-columns: minmax\(0, 1fr\) 340px;/)
     expect(css).toMatch(/@media \(max-width: 560px\) \{\n\s*\[data-isv-ozet\] \{\n\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
   })
@@ -436,5 +488,56 @@ describe('Talep bilgileri: Neden alanı ham kod göstermez', () => {
   })
   it('örnek veri (dolu) yalnız gerçek neden kodlarını taşır', () => {
     expect(ornekGirdi('dolu').iadeler.map((i) => i.reason).sort()).toEqual(['diger', 'hasarli', 'yanlis-urun'])
+  })
+})
+
+describe('köşe bekçisi (STS-164): hesap.css yalnız --radius-* jetonuyla köşe verir', () => {
+  /**
+   * Köşe değeri yalnız `var(--radius-…)` ya da bunların boşlukla dizisi olabilir. `border-radius` ve köşe uzun biçimleri (`border-top-left-radius` …) taranır;
+   * YORUMLAR sıyrılır (açıklamada "3px" geçebilir, bildirim sayılmaz). İstisna YOKTUR: daire için 50% yerine `var(--radius-dugme)` (999px, kare kutuda daire) kullanılır.
+   * Gerekçeli istisna gerekirse buraya satır olarak eklenir ve nedeni yazılır.
+   */
+  const ISTISNALAR: readonly string[] = []
+  const bildirimler = (kaynak: string): { secici: string; ozellik: string; deger: string }[] => {
+    const yorumsuz = kaynak.replace(/\/\*[\s\S]*?\*\//g, '')
+    const sonuc: { secici: string; ozellik: string; deger: string }[] = []
+    for (const blok of yorumsuz.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const secici = (blok[1] ?? '').trim()
+      for (const bildirim of (blok[2] ?? '').split(';')) {
+        const eslesme = /^\s*(border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius)\s*:\s*([\s\S]+?)\s*$/.exec(bildirim)
+        if (eslesme !== null) sonuc.push({ secici, ozellik: eslesme[1] ?? '', deger: (eslesme[2] ?? '').trim() })
+      }
+    }
+    return sonuc
+  }
+  const JETON_DIZISI = /^var\(--radius-[a-z-]+\)(?: var\(--radius-[a-z-]+\))*$/
+
+  it('hesap.css içindeki her köşe bildirimi var(--radius-…) jetonudur (px, %, bosluk jetonu ya da sayı yok); bekçi boş taramaz', () => {
+    const hepsi = bildirimler(css)
+    expect(hepsi.length).toBeGreaterThanOrEqual(12)
+    const kotu = hepsi.filter((b) => !ISTISNALAR.includes(`${b.secici} | ${b.ozellik}: ${b.deger}`) && !JETON_DIZISI.test(b.deger))
+    expect(kotu.map((b) => `${b.secici} { ${b.ozellik}: ${b.deger} }`)).toEqual([])
+  })
+
+  it('kutu, özet sayı, tablo kabı, panel ve ürün kartı kutuları --radius-kart; giriş alanı ve fotoğraf kutusu --radius-kucuk (DS bileşenleri)', () => {
+    const koseSeciciye = new Map(bildirimler(css).map((b) => [b.secici, b.deger]))
+    for (const secici of ['[data-isv-ust]', '[data-isv-ozet-kutu]', '[data-isv-kutu]', '[data-isv-panel]', '[data-isv-alt-kutu]', '[data-isv-dolacak-kutu]', '[data-isv-bildirim]']) {
+      expect(koseSeciciye.get(secici), secici).toBe('var(--radius-kart)')
+    }
+    for (const secici of ['[data-isv-urun-kart]', '[data-isv-mesaj]']) expect(koseSeciciye.get(secici), secici).toBe('var(--radius-kucuk)')
+    // Fotoğraf kutusu DS PhotoStage'dir ve köşeyi bileşene verilen jetondan alır; hesap.css'te elle köşe yoktur.
+    expect(liste).toMatch(/kose="var\(--radius-kucuk\)"/)
+    expect(detay).toMatch(/kose="var\(--radius-kucuk\)"/)
+  })
+
+  it('bekçinin kendisi: 3px, 5px, 50%, bosluk jetonu, çıplak 0 ve eksik jeton kırmızı olur (sabotaj örnekleri)', () => {
+    for (const kotuDeger of ['3px', '5px', '50%', 'var(--bosluk-6)', '0', 'inherit', 'var(--radius-kart) 3px']) {
+      const [bildirim] = bildirimler(`[x] { border-radius: ${kotuDeger}; }`)
+      expect(bildirim, kotuDeger).toBeDefined()
+      expect(JETON_DIZISI.test(bildirim?.deger ?? ''), kotuDeger).toBe(false)
+    }
+    expect(bildirimler('[x] { border-top-left-radius: 4px; }')).toHaveLength(1)
+    expect(bildirimler('/* border-radius: 3px; */ [x] { color: red; }')).toHaveLength(0)
+    for (const iyi of ['var(--radius-kart)', 'var(--radius-kucuk) var(--radius-kucuk)']) expect(JETON_DIZISI.test(iyi)).toBe(true)
   })
 })
