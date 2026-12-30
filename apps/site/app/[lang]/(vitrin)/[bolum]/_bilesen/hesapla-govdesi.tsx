@@ -22,6 +22,7 @@ import { PerdeSahne } from './hesapla-sahne-perde'
 import { Foto, FanSonuc, JetSonucu, kisaAd, PerdeSonucu, urunBilgisi } from './hesapla-sonuc'
 import { HatTablosu } from './hesapla-tablo'
 import type { HesapBaglam, Koy } from './hesapla-tipler'
+import { YerTut } from './hesapla-yuva'
 import { fanSahneMetni, jetSahneMetni, mekanAdi, parcaAdi, payCumlesi, perdeSahneMetni, yuzdeYaz } from './hesapla-yazi'
 import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
 
@@ -152,7 +153,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
           )
         })}
       </div>
-      {sade ? (() => { const c = payCumlesi(A, f0, hat, hs.satir.map((x) => x.yuz), P, s.cikis); return c ? <p>{c}</p> : null })() : null}
+      {(() => { const c = payCumlesi(A, f0, hat, hs.satir.map((x) => x.yuz), P, s.cikis); return c ? <YerTut gorunur={sade}><p>{c}</p></YerTut> : null })()}
     </div>
   )
   const jetNot = A('ha.jet-sahne-not') + (jS?.aralik ? ' ' + A('ha.jet-sahne-aralik', { yan: f0(jS.aralik.yan), seri: f0(jS.aralik.seri) }) : '')

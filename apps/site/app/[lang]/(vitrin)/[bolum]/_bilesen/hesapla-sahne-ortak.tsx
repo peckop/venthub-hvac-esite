@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { cogulCoz } from './hesapla-ortak'
 
 /**
  * Hesapla aracı canlı kesit: üç sahnenin (fan, perde, jet) ortak parçaları (TSR-311 dilim 2a; şartname HS2-35…HS2-50).
@@ -31,7 +32,7 @@ export const kis = (x: number, a: number, b: number): number => Math.max(a, Math
 export const doldur = (sablon: string, v: Readonly<Record<string, string | number>>): string => {
   let s = sablon
   for (const k of Object.keys(v)) s = s.split('{' + k + '}').join(String(v[k]))
-  return s
+  return cogulCoz(s, v.n)
 }
 
 export interface TProps extends Omit<React.SVGProps<SVGTextElement>, 'x' | 'y' | 'children'> {
