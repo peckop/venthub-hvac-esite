@@ -101,6 +101,17 @@ export function rotaAdresi(
   return kayit === undefined ? null : kayitAdresi(kayit, dil, parametreler)
 }
 
+/**
+ * Bir sayfanın öteki dildeki EŞLENİK adresi (dil düğmesi): yolu kayda çözer, aynı kaydın `hedefDil` adresini verir
+ * (`/tr/hesapla` -> `/en/calculate`). Tabloda olmayan yol, belirsiz yol ve o dilde sayfası çizilmeyen kayıt için `null`:
+ * çağıran o durumda dilin ana sayfasına gider (eski davranış). Yol zaten `hedefDil`deyse kendi temiz yolu döner.
+ */
+export function esDilAdresi(yol: string, hedefDil: Dil, tablo: readonly RotaKaydi[] = ROTA_TABLOSU): string | null {
+  const hedef = adresCoz(yol, tablo)
+  if (hedef === null) return null
+  return rotaAdresi(hedef.tur, hedef.kimlik, hedefDil, hedef.parametreler, tablo)
+}
+
 /** Tablo kaydının o dildeki adresi; sayfası olmayan dilde `null` (kayıttaki boş dizge yerine). */
 export function kayitAdresi(kayit: RotaKaydi, dil: Dil, parametreler?: Parametreler): string | null {
   const adres = kayit.adres[dil]

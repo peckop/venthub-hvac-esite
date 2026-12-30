@@ -159,6 +159,12 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
       setHata(sonuc === null ? m('hesap.hata.ag') : m(sonuc.sozlukAnahtari as HesapAnahtari))
       return
     }
+    if (sonuc.tur === 'sinir') {
+      // Veritabanı sınırı (STS-155): iki kod iki ayrı metin (tavan sayısı metinde YOK, veritabanında değişebilir): tavan → bir talep sonuçlanınca yenisi, kalem adedi → adedi azalt.
+      gonderKilidi.current = false
+      setHata(m(sonuc.kod === 'acik_tavan' ? 'hesap.hata.iade_acik_tavan' : 'hesap.hata.iade_kalem_miktar'))
+      return
+    }
     if (sonuc.tur === 'acik_talep_var') {
       // Aynı sipariş ve ürün için açık talep zaten var (ör. önceki gönderimin yanıtı kayboldu): mevcut talebin numarası gösterilir, liste yenilenir.
       // Metin GEÇİCİ olarak mevcut anahtarlardan kurulur ("Açık talepler: {no}"); ayrı ileti anahtarı I18N'de bekliyor (raporda).

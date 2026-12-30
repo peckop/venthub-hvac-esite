@@ -5,7 +5,7 @@ import { sozluk } from '@/i18n'
 import { bugunGunu, type HizliKimlik } from '@/lib/panel/teklifler/gorunum'
 import { teklifMetniDilden } from '@/lib/panel/teklifler/metin'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
-import { OLCUM_BENIM_SAYISI, OLCUM_SIMDI, olcumOkumasi } from '@/lib/panel/teklifler/olcum-ornek'
+import { OLCUM_SIMDI, olcumOkumasi } from '@/lib/panel/teklifler/olcum-ornek'
 
 import { type OlcumAyari, TeklifListesi } from './teklif-listesi'
 
@@ -121,10 +121,9 @@ describe('sol ray: "Benim" Açık teklif\'in hemen altında, sorumlu verisiyle �
     expect(screen.queryByText(teklifMetniDilden('tr')['tkl.sorumlu-okunamadi'] ?? '')).toBeNull()
   })
 
-  it('ölçüm örneği: Benim prototipin sayısını (12) taşır ve basılabilir', () => {
-    goster(ornek(), { benim: OLCUM_BENIM_SAYISI })
-    expect(OLCUM_BENIM_SAYISI).toBe(12)
-    expect(benimOge()?.n).toBe('12')
+  it('ölçüm örneği: Benim kayıtlardan sayılır (prototip gibi; sorumlusu Mehmet Demir olan 6 kayıt) ve basılabilir', () => {
+    goster(ornek(), {})
+    expect(benimOge()?.n).toBe('6')
     expect(benimOge()?.kapali).toBe(false)
   })
 })
@@ -137,7 +136,7 @@ describe('sol ray: "Onay bekliyor" kapalı, sayısı veri yokken "–"', () => {
   })
 
   it('ölçüm örneği: prototipin "0" değeri yazılır', () => {
-    goster(ornek(), { benim: OLCUM_BENIM_SAYISI })
+    goster(ornek(), {})
     const onay = ogeler(T['tk.tt-gorunumler'] ?? '').find((o) => o.ad === T['tk.hz-onay'])
     expect(onay?.n).toBe('0')
   })
@@ -175,7 +174,7 @@ describe('sayaç "Onay bekliyor"', () => {
   })
 
   it('ölçüm örneği: "0" ve "Bekleyen yok" (prototip); basılamaz kalır', () => {
-    goster(ornek(), { benim: OLCUM_BENIM_SAYISI })
+    goster(ornek(), {})
     expect(sayac().querySelector('b')?.textContent).toBe('0')
     expect(sayac().textContent).toContain(T['tk.say-yok'])
     expect(sayac().textContent).not.toContain(T['pu.henuz-acik-degil'])
