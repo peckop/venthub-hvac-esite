@@ -43,6 +43,9 @@ permissions:
 jobs:
   imaj:
     name: İmaj derle
+    needs: on-karar
+    # Ön karar atlamayı ya da derlememeyi söylediyse kuyruğa girilmez; iptal edilmiş koşuda imaj işi koşmaz, ön iş hata verir ya da atlanırsa (çıktı boş) KOŞAR (fail-open).
+    if: ${{ !cancelled() && needs.on-karar.outputs.atla != 'true' && needs.on-karar.outputs.derle != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # ALT-425: koşu kendini iptal edebilsin diye `actions: write` (yalnız bu iş; ama işin BÜTÜN adımları bu jetonu görebilir, bu yüzden üçüncü taraf action'lar tam SHA'ya sabit; fork PR'larında GitHub zaten salt okur verir).
@@ -136,6 +139,54 @@ jobs:
       # İptal isteği gitti ama koşu henüz durmadıysa iş BAŞARILI bitemez (atlanan koşu başarılı sayılmamalı, bkz. scripts/ci/imaj-yeni-kosu-var-mi.cjs).
       - name: Atlanan koşu başarılı bitmesin
         if: ${{ steps.yeni.outputs.atla == 'true' }}
+        run: |
+          sleep 300
+          echo "::error::atlanan koşu iptal edilemedi" >&2
+          exit 1
+
+  # ALT-492: ÖN KARAR, `canli-db-imaj` grubunun DIŞINDA (concurrency yok). Atlama ve "derleme gerekli mi" kararları eskiden grupta sıra BEKLENDİKTEN sonra veriliyordu:
+  # yalnız apps/ ve docs/ değişen her itme (eski site imajına giremeyen yollar, bkz. `.dockerignore`) ve her ara commit kuyrukta dakikalarca bekleyip saniyeler içinde
+  # atlıyordu; en yeni sürümün sıraya girişi o kadar gecikiyordu (30 Aralık 09:02-09:22Z). Burada AYNI iki betik (`imaj-yeni-kosu-var-mi.cjs`, `imaj-gerekli-mi.cjs`, değişmezleri
+  # aynı: en yeni koşu atlamaz, açlık sınırı, kıyas tabanı son BAŞARILI koşu) kuyruğa girmeden koşar; atlanacak koşu gruba hiç girmez.
+  # `paths-ignore` KULLANILMAZ: kıyas tabanını görmez (imaj-gerekli-mi.cjs başlığı, ALT-462). FAIL-OPEN: bu iş hata verirse ya da çıktı üretmezse imaj işi YİNE koşar
+  # (atlama yalnız `atla=true`, derlememe yalnız `derle=false` çıktısıyla olur) ve içerideki iki kontrol aynen kalır. Yalnız master push'ta koşar. Bekçi: INV-IMAJ-YENI-KOSU-1.
+  on-karar:
+    name: Ön karar (kuyruğa girmeden)
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      atla: ${{ steps.on-yeni.outputs.atla }}
+      derle: ${{ steps.on-karar.outputs.derle }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Tam geçmiş gerekmez: `imaj-gerekli-mi.cjs` kıyas tabanını kendisi çeker (`git fetch --depth=1`; iç karar adımıyla aynı girdi).
+          persist-credentials: false
+
+      - name: Ön karar - daha yeni koşu var mı
+        id: on-yeni
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAJ_IS_AKISI_DOSYASI: yayin-imaji.yml
+        run: node scripts/ci/imaj-yeni-kosu-var-mi.cjs
+
+      - name: Ön karar - derleme gerekli mi
+        id: on-karar
+        if: ${{ steps.on-yeni.outputs.atla != 'true' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/imaj-gerekli-mi.cjs
+
+      # İptal isteği gitti ama koşu henüz durmadıysa iş BAŞARILI bitemez (atlanan koşu başarılı sayılmamalı).
+      - name: Ön karar - atlanan koşu başarılı bitmesin
+        if: ${{ steps.on-yeni.outputs.atla == 'true' }}
         run: |
           sleep 300
           echo "::error::atlanan koşu iptal edilemedi" >&2

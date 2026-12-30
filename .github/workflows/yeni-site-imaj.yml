@@ -57,6 +57,9 @@ permissions:
 jobs:
   imaj:
     name: Yeni site imajı
+    needs: on-karar
+    # Ön karar atlamayı söylediyse kuyruğa girilmez; iptal edilmiş koşuda ve ön işin hatasında/atlanmasında (çıktı boş) imaj işi koşar (fail-open).
+    if: ${{ !cancelled() && needs.on-karar.outputs.atla != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # ALT-425: koşu kendini iptal edebilsin diye `actions: write` (yalnız bu iş; ama işin BÜTÜN adımları bu jetonu görebilir, bu yüzden üçüncü taraf action'lar tam SHA'ya sabit; fork PR'larında GitHub zaten salt okur verir).
@@ -150,6 +153,43 @@ jobs:
       # İptal isteği gitti ama koşu henüz durmadıysa iş BAŞARILI bitemez (atlanan koşu başarılı sayılmamalı, bkz. scripts/ci/imaj-yeni-kosu-var-mi.cjs).
       - name: Atlanan koşu başarılı bitmesin
         if: ${{ steps.yeni.outputs.atla == 'true' }}
+        run: |
+          sleep 300
+          echo "::error::atlanan koşu iptal edilemedi" >&2
+          exit 1
+
+  # ALT-492: ÖN KARAR, `canli-db-imaj` grubunun DIŞINDA (concurrency yok). Atlama kararı eskiden grupta sıra BEKLENDİKTEN sonra veriliyordu: her ara commit
+  # kuyrukta dakikalarca bekleyip 25 saniyede kendini iptal ediyordu ve en yeni sürümün sıraya girişi o kadar gecikiyordu (30 Aralık 09:02-09:22Z: dört ara koşu, derleme yok).
+  # Burada aynı betik (`imaj-yeni-kosu-var-mi.cjs`, değişmezleri aynı: en yeni koşu atlamaz, açlık sınırı, iptal 202 değilse derler) kuyruğa girmeden koşar;
+  # ara sürüm gruba hiç girmez. FAIL-OPEN: bu iş hata verir ya da çıktı üretmezse imaj işi YİNE koşar (atlama yalnız `atla=true` çıktısıyla olur) ve içerideki kontrol aynen kalır.
+  # Yalnız master push'ta koşar (PR ve elle koşum kuyruğa zaten girmez). Bekçi: INV-IMAJ-YENI-KOSU-1.
+  on-karar:
+    name: Ön karar (kuyruğa girmeden)
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      atla: ${{ steps.on-yeni.outputs.atla }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ön karar - daha yeni koşu var mı
+        id: on-yeni
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAJ_IS_AKISI_DOSYASI: yeni-site-imaj.yml
+        run: node scripts/ci/imaj-yeni-kosu-var-mi.cjs
+
+      # İptal isteği gitti ama koşu henüz durmadıysa iş BAŞARILI bitemez (atlanan koşu başarılı sayılmamalı).
+      - name: Ön karar - atlanan koşu başarılı bitmesin
+        if: ${{ steps.on-yeni.outputs.atla == 'true' }}
         run: |
           sleep 300
           echo "::error::atlanan koşu iptal edilemedi" >&2

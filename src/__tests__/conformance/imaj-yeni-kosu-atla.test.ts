@@ -267,9 +267,9 @@ describe('INV-IMAJ-YENI-KOSU-1: iş akışı metni', () => {
         expect(sorunlar(bozuk, dosya).join('|')).toContain('kapanış adımı yok')
       })
       it('kapanış adımı başarısız bitmezse kırmızı', () => {
-        // Dosyadaki SON `exit 1` kapanış adımınındır (Coolify adımındakiler daha önce gelir).
+        // `imaj` işinin kapanış adımındaki `exit 1`: o adımın adından sonraki İLK `exit 1` (ALT-492: ön iş dosyanın sonundadır, son `exit 1` onunkidir).
         const metin = y()
-        const son = metin.lastIndexOf('exit 1\n')
+        const son = metin.indexOf('exit 1\n', metin.indexOf('- name: Atlanan koşu başarılı bitmesin'))
         expect(son).toBeGreaterThan(metin.indexOf('Atlanan koşu başarılı bitmesin'))
         const bozuk = metin.slice(0, son) + 'exit 0\n' + metin.slice(son + 'exit 1\n'.length)
         expect(sorunlar(bozuk, dosya).join('|')).toContain('kapanış adımı başarısız bitmiyor')
@@ -290,4 +290,105 @@ describe('INV-IMAJ-YENI-KOSU-1: iş akışı metni', () => {
       })
     })
   }
+})
+
+/**
+ * ALT-492: ÖN KARAR işi. Atlama (ve eski sitede "derleme gerekli mi") kararı `canli-db-imaj` grubunda SIRA BEKLENMEDEN verilir: ara commit kuyruğa hiç girmez.
+ * Değişmezler: (a) ön iş grubun DIŞINDA (concurrency yok) ve yalnız master push'ta; (b) FAIL-OPEN: ön adımlar `continue-on-error`, `imaj` işi ön işin SONUCUNA
+ * (`result`/`success()`) bağlanmaz, yalnız çıktısına bağlanır; yani ön iş patlarsa ya da çıktı boşsa imaj koşar (en yeni sürüm hiçbir durumda atlanmaz);
+ * (c) iptal edilmiş koşuda imaj koşmaz (`!cancelled()`); (d) içerideki iki kontrol (yukarıdaki sınavlar) aynen durur.
+ */
+function isBlogu(yaml: string, is: string): string {
+  const bas = yaml.search(new RegExp(`^ {2}${is}:$`, 'm'))
+  if (bas < 0) return ''
+  const sonraki = yaml.slice(bas + 1).search(/^ {2}[a-z][a-z0-9-]*:$/m)
+  return sonraki < 0 ? yaml.slice(bas) : yaml.slice(bas, bas + 1 + sonraki)
+}
+
+function onKararSorunlari(yaml: string, dosya: string): string[] {
+  const s: string[] = []
+  const on = isBlogu(yaml, 'on-karar')
+  const imaj = isBlogu(yaml, 'imaj')
+  if (on === '') return ['on-karar işi yok']
+  if (/^ {4}concurrency:/m.test(on)) s.push('ön iş concurrency taşıyor (grubun DIŞINDA olmalı)')
+  if (!/^ {4}if: \$\{\{ github\.event_name == 'push' && github\.ref == 'refs\/heads\/master' \}\}$/m.test(on)) s.push('ön iş yalnız master push ile sınırlı değil')
+  if (!/^ {4}permissions:\n {6}contents: read\n {6}actions: write$/m.test(on)) s.push('ön işte permissions (contents: read, actions: write) yok')
+  if (!/id: on-yeni\n {8}continue-on-error: true\n {8}env:\n {10}GH_TOKEN: \$\{\{ github\.token \}\}\n {10}IMAJ_IS_AKISI_DOSYASI: /.test(on) || !on.includes(`IMAJ_IS_AKISI_DOSYASI: ${dosya}`)) s.push('ön atlama adımı continue-on-error değil ya da dosya adı yanlış')
+  if (!on.includes('run: node scripts/ci/imaj-yeni-kosu-var-mi.cjs')) s.push('ön işte atlama betiği yok')
+  if (!/outputs:\n {6}atla: \$\{\{ steps\.on-yeni\.outputs\.atla \}\}/.test(on)) s.push('ön iş atla çıktısını vermiyor')
+  const kapanis = /- name: Ön karar - atlanan koşu başarılı bitmesin\n {8}if: \$\{\{ steps\.on-yeni\.outputs\.atla == 'true' \}\}[\s\S]*\bexit 1\b/.test(on)
+  if (!kapanis) s.push('ön işte atlanan koşuyu başarısız bitiren kapanış adımı yok')
+  if (dosya === 'yayin-imaji.yml') {
+    if (!/id: on-karar\n {8}if: \$\{\{ steps\.on-yeni\.outputs\.atla != 'true' \}\}\n {8}continue-on-error: true/.test(on) || !on.includes('run: node scripts/ci/imaj-gerekli-mi.cjs')) s.push('ön derleme-gerekli-mi adımı yok ya da continue-on-error değil')
+    if (!/derle: \$\{\{ steps\.on-karar\.outputs\.derle \}\}/.test(on)) s.push('ön iş derle çıktısını vermiyor')
+  }
+  if (!/^ {4}needs: on-karar$/m.test(imaj)) s.push('imaj işi ön işe bağlı değil')
+  const kosul = /^ {4}if: (\$\{\{ .+ \}\})$/m.exec(imaj)?.[1] ?? ''
+  const beklenen = dosya === 'yayin-imaji.yml' ? "!cancelled() && needs.on-karar.outputs.atla != 'true' && needs.on-karar.outputs.derle != 'false'" : "!cancelled() && needs.on-karar.outputs.atla != 'true'"
+  if (kosul !== `\${{ ${beklenen} }}`) s.push(`imaj işinin koşulu beklenen değil: ${kosul}`)
+  // FAIL-OPEN: ön işin sonucuna bağlanmak, ön iş patlayınca imajı da atlatırdı (en yeni sürüm derlenmezdi).
+  if (/needs\.on-karar\.result|success\(\)|failure\(\)/.test(kosul)) s.push('imaj koşulu ön işin sonucuna bağlı (fail-open bozulur)')
+  return s
+}
+
+describe('INV-IMAJ-YENI-KOSU-1: ön karar işi (ALT-492)', () => {
+  for (const dosya of ['yeni-site-imaj.yml', 'yayin-imaji.yml']) {
+    const yol = `.github/workflows/${dosya}`
+    const y = () => oku(yol)
+
+    it(`${dosya}: ön iş grubun dışında, fail-open ve çıktıya bağlı`, () => {
+      expect(onKararSorunlari(y(), dosya)).toEqual([])
+    })
+
+    it(`${dosya}: ön iş dosyanın SONUNDA (ilk iş imaj: PR kapı adı ve adım ayrıştırıcıları imaj işini görür)`, () => {
+      const m = y()
+      expect(m.indexOf('\n  on-karar:')).toBeGreaterThan(m.indexOf('\n  imaj:'))
+    })
+
+    describe(`${dosya}: ön iş sabotaj`, () => {
+      it('ön işe concurrency konursa kırmızı', () => {
+        const bozuk = y().replace('  on-karar:\n    name:', "  on-karar:\n    concurrency:\n      group: canli-db-imaj\n    name:")
+        expect(bozuk).not.toBe(y())
+        expect(onKararSorunlari(bozuk, dosya).join('|')).toContain('concurrency')
+      })
+      it('continue-on-error kalkarsa (ön iş patlayınca imaj atlanırdı) kırmızı', () => {
+        const bozuk = y().replace('        id: on-yeni\n        continue-on-error: true\n', '        id: on-yeni\n')
+        expect(bozuk).not.toBe(y())
+        expect(onKararSorunlari(bozuk, dosya).join('|')).toContain('continue-on-error')
+      })
+      it('imaj koşulu ön işin sonucuna bağlanırsa kırmızı (fail-open)', () => {
+        const bozuk = y().replace("if: ${{ !cancelled() && needs.on-karar.outputs.atla != 'true'", "if: ${{ needs.on-karar.result == 'success' && needs.on-karar.outputs.atla != 'true'")
+        expect(bozuk).not.toBe(y())
+        expect(onKararSorunlari(bozuk, dosya).join('|')).toMatch(/koşulu beklenen değil|fail-open/)
+      })
+      it('!cancelled() kalkarsa kırmızı', () => {
+        const bozuk = y().replace("if: ${{ !cancelled() && needs", 'if: ${{ needs')
+        expect(bozuk).not.toBe(y())
+        expect(onKararSorunlari(bozuk, dosya).join('|')).toContain('koşulu beklenen değil')
+      })
+      it('imaj işi ön işe bağlı değilse kırmızı', () => {
+        const bozuk = y().replace('    needs: on-karar\n', '')
+        expect(bozuk).not.toBe(y())
+        expect(onKararSorunlari(bozuk, dosya).join('|')).toContain('ön işe bağlı değil')
+      })
+      it('ön iş PR ve elle koşuma açılırsa kırmızı', () => {
+        const bozuk = y().replace("    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 5", '    runs-on: ubuntu-latest\n    timeout-minutes: 5')
+        expect(bozuk).not.toBe(y())
+        expect(onKararSorunlari(bozuk, dosya).join('|')).toContain('master push ile sınırlı')
+      })
+      it('kapanış adımı silinirse (atlanan koşu başarılı bitebilir) kırmızı', () => {
+        const bozuk = y().replace(/\n {6}# İptal isteği gitti ama koşu henüz durmadıysa iş BAŞARILI bitemez \(atlanan koşu başarılı sayılmamalı\)\.\n {6}- name: Ön karar - atlanan koşu başarılı bitmesin[\s\S]*$/, '\n')
+        expect(bozuk).not.toBe(y())
+        expect(onKararSorunlari(bozuk, dosya).join('|')).toContain('kapanış adımı yok')
+      })
+    })
+  }
+
+  it('yayin-imaji.yml: ön iş derleme-gerekli-mi kararını da taşır, push yol süzgeci eklenmez (paths-ignore kıyas tabanını görmez)', () => {
+    const y = oku('.github/workflows/yayin-imaji.yml')
+    const itme = y.slice(y.indexOf('\n  push:'), y.indexOf('\n  workflow_dispatch:'))
+    expect(itme).not.toMatch(/paths/)
+    const bozuk = y.replace('        id: on-karar\n        if:', '        id: on-karar-yok\n        if:')
+    expect(onKararSorunlari(bozuk, 'yayin-imaji.yml').join('|')).toContain('derleme-gerekli-mi')
+  })
 })
