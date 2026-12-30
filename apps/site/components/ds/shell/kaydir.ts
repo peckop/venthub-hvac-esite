@@ -25,12 +25,30 @@ const SON_BOSLUK = 16;
 /** Başlığın tam boyu (olcu-koku.tsx `--kabuk-tam`); pay token'ının başlık kısmı. */
 const BASLIK_BOYU = 'var(--kabuk-tam, var(--kabuk-ust, 0px))';
 
-/** Belgedeki yapışık bölüm şeridinin (SectionRail kökü, `data-vh-serit`) gerçek boyu; şerit yoksa ya da yapışık değilse 0. */
-const yapisikSeritBoyu = (): number => {
-  const s = document.querySelector<HTMLElement>('[data-vh-serit]');
-  if (!s) return 0;
-  const p = getComputedStyle(s).position;
-  return p === 'sticky' || p === 'fixed' ? s.offsetHeight : 0;
+/**
+ * Site başlığı DIŞINDA üstte yapışık duran bantların (bölüm şeridi, mekân sekme şeridi vb.) varıştaki toplam boyu. İşarete güvenilmez, ÖLÇÜLÜR:
+ * `position: sticky|fixed`, üst konumu (`top`) px olan, görünür, geniş (pencerenin %60'ı) ve kısa (pencerenin üçte biri altı) her öğe aday;
+ * hedefin kendisi/atası/torunu ve site başlığı (`[data-kabuk-baslik]`) sayılmaz. Bantların `top` değeri başlık görünürken başlığın altından
+ * başlar; varışta başlık gizliyse o pay düşer: `goreli = top - kabukUst`. Üst üste binen bantlar için en alttaki kenar (`goreli + boy`) alınır.
+ * `kabukUst`: başlığın şu an görünen boyu (`--kabuk-ust`, gizliyken 0).
+ */
+const yapisikYigin = (el: Element, kabukUst: number): number => {
+  const W = window.innerWidth, H = window.innerHeight, bantlar: Array<{ ust: number; boy: number }> = [];
+  for (const e of document.body.querySelectorAll('*')) {
+    if (e === el || e.contains(el) || el.contains(e) || e.closest('[data-kabuk-baslik]') || e.querySelector('[data-kabuk-baslik]')) continue;
+    const cs = getComputedStyle(e);
+    if (cs.position !== 'sticky' && cs.position !== 'fixed') continue;
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    const ust = parseFloat(cs.top);
+    if (!Number.isFinite(ust) || ust > H / 3) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < W * 0.6 || r.height <= 0 || r.height >= H / 3) continue;
+    bantlar.push({ ust, boy: r.height });
+  }
+  bantlar.sort((a, b) => a.ust - b.ust);
+  let yigin = 0;
+  for (const b of bantlar) yigin = Math.max(yigin, Math.max(0, b.ust - kabukUst) + b.boy);
+  return yigin;
 };
 
 export const kayanKap = (el: Element | null): HTMLElement | null => { let k: HTMLElement | null = el && el.parentElement; while (k && k !== document.body && k !== document.documentElement && !(/(auto|scroll)/.test(getComputedStyle(k).overflowY) && k.scrollHeight > k.clientHeight)) k = k.parentElement; return k && k !== document.body && k !== document.documentElement ? k : null; };
@@ -68,8 +86,8 @@ const varisHesabi = (el: Element, k: HTMLElement | null, ek: BolumeKaydirEk): nu
   const ust = k ? k.getBoundingClientRect().top : 0, konum = el.getBoundingClientRect().top - ust;
   if (ek.pay != null) return konum - ek.pay;
   if (k) return konum - capaPay(el);
-  /* Pay varsayılmaz (TSR-324): şerit payı yalnız sayfada yapışık bir bölüm şeridi GERÇEKTEN varsa eklenir (ana sayfada şerit yok); başlık boyu ölçülür. */
-  const seritBoy = yapisikSeritBoyu(), baslik = capaPay(el, BASLIK_BOYU);
+  /* Pay varsayılmaz (TSR-324): yapışık bantlar tıklama anında ölçülür (işaretsiz de); başlık boyu ölçülür. */
+  const seritBoy = yapisikYigin(el, capaPay(el, 'var(--kabuk-ust, 0px)')), baslik = capaPay(el, BASLIK_BOYU);
   const tam = konum - (baslik + seritBoy + SON_BOSLUK);
   const serit = konum - (seritBoy + SON_BOSLUK), yer = window.scrollY, hedef = yer + serit, maks = document.documentElement.scrollHeight - window.innerHeight;
   const panelAcik = !!document.querySelector('[data-kabuk-baslik] [aria-expanded="true"]');
@@ -104,7 +122,8 @@ export const bolumeKaydir = (hedef: string | Element, ek: BolumeKaydirEk = {}): 
   /* Bitişten sonra tek, anlık, yalnız sapma varsa düzeltme (başlık geçişi oturunca ölçülür). */
   const duzelt = () => {
     if (bitti) return; if (!canli()) { iptal(); return; }
-    try { const fark = el.getBoundingClientRect().top - ustuKapatan(k, el) - SON_BOSLUK; if (Math.abs(fark) > SAPMA) kap.scrollBy({ top: fark, behavior: 'auto' }); } catch {}
+    /* Yalnız aşağı hareketten sonra ve yalnız AŞAĞI yönde (hedef hâlâ fazla aşağıdaysa); yukarı doğru düzeltme yok: yukarı gitmek gizlenen başlığı geri açıp hedefi örter (TSR-324b). */
+    try { const fark = el.getBoundingClientRect().top - ustuKapatan(k, el) - SON_BOSLUK; if (dy > 0 && fark > SAPMA) kap.scrollBy({ top: fark, behavior: 'auto' }); } catch {}
     iptal();
   };
   let bitisBasladi = false;
