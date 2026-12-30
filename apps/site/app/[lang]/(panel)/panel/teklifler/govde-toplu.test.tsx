@@ -75,6 +75,14 @@ describe('toplu Dışa aktar', () => {
     expect(indir).not.toHaveBeenCalled()
   })
 
+  it('seçilenlerin bir kısmı dosyaya girmediyse sessiz kalınmaz: "N seçili tekliften M tanesi"', async () => {
+    csvEylem.mockResolvedValue({ ok: true, dosyaAdi: 'teklifler.csv', icerik: 'x', satir: 0, kesildi: false })
+    await ac(true)
+    await satirSec()
+    fireEvent.click(toplu(T['dt.disa-aktar'] ?? ''))
+    expect(await screen.findByText(/1 seçili tekliften 0 tanesi/)).toBeTruthy()
+  })
+
   it('sunucu reddederse dosya inmez ve hata metni yazılır', async () => {
     csvEylem.mockResolvedValue({ ok: false, hata: { kod: 'iz-yazilamadi' } })
     await ac(true)

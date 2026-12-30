@@ -96,7 +96,7 @@ export async function teklifDisaAktar(supabase: SupabaseClient<Database>, istek:
       table_name: 'venthub_quotes',
       row_pk: null,
       action: 'CUSTOM',
-      after: { satir, kesildi: okuma.kesildi, ...(seciliKume === null ? {} : { secili: seciliKume.size }), ...(suzgecIz === null ? {} : { suzgec: suzgecIz }) },
+      after: { satir, kesildi: okuma.kesildi, /* secili: istemcinin gönderdiği TEKİL kimlik sayısı (eşleşen kayıt sayısı değil); dosyaya giren gerçek sayı satir'dir, denetimde o esas alınır. */ ...(seciliKume === null ? {} : { secili: seciliKume.size }), ...(suzgecIz === null ? {} : { suzgec: suzgecIz }) },
       comment: `Teklif listesi CSV disa aktarimi: ${satir} satir`,
     })
     if (iz.error) return hata('iz-yazilamadi')

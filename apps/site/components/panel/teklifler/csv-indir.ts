@@ -34,7 +34,9 @@ export async function csvIndir(girdi: { eylem: CsvEylemi | undefined; dil: 'tr' 
     dosyaIndir(sonuc.dosyaAdi, sonuc.icerik, 'text/csv;charset=utf-8')
     const indi = doldur(M('tkl.csv-indi'), { n: sonuc.satir })
     // Liste sayfa sınırında kesildiyse dosya EKSİK olabilir: kullanıcıya söylenir (sessiz kesik dosya yok).
-    return sonuc.kesildi ? `${indi} ${doldur(M('tkl.csv-kesildi'), { n: sonuc.satir })}` : indi
+    const kesik = sonuc.kesildi ? `${indi} ${doldur(M('tkl.csv-kesildi'), { n: sonuc.satir })}` : indi
+    // Seçilenlerin bir kısmı dosyaya giremediyse (ekran süzgeci değişti, liste sınırı) sessiz kalınmaz: "N seçiliden M indi".
+    return secili !== undefined && sonuc.satir < new Set(secili).size ? `${kesik} ${doldur(M('tkl.csv-secim-eksik'), { n: new Set(secili).size, m: sonuc.satir })}` : kesik
   } catch {
     return M('tkl.csv-ag')
   }
