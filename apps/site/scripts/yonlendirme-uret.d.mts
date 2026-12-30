@@ -30,6 +30,7 @@ export interface HaritaSonucu {
 
 export const KARAR_GIRDILERI: readonly KararGirdisi[]
 export const GONE_GIRDILERI: readonly GoneGirdisi[]
+export const SITE_EKI_HEDEFLERI: readonly { tr: string; en: string }[]
 export const VITRIN_DISI_KOKLER: readonly string[]
 export const ESKI_UYGULAMA_KOKLERI: readonly string[]
 export function haritaKur(girdi: HaritaGirdisi): HaritaSonucu

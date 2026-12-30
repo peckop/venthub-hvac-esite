@@ -33,7 +33,7 @@ describe('araç kaydı', () => {
     expect(otopark?.acik).toBe(false)
     expect(rotaAdresi('sabit', 'hesapla-otopark', 'tr')).toBeNull()
     expect(rotaAdresi('sabit', 'hesapla-otopark', 'en')).toBeNull()
-    expect(ACIK_ARACLAR.some((a) => a.kimlik === 'otopark')).toBe(false)
+    expect(ACIK_ARACLAR.some((a) => (a.kimlik as string) === 'otopark')).toBe(false)
     for (const a of ARAC_KAYITLARI.filter((x) => !x.acik && x.kimlik !== 'otopark')) expect(a.adresKimligi, a.kimlik).toBeNull()
   })
 
