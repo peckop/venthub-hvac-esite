@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { teklifMetniDilden } from '@/lib/panel/teklifler/metin'
 import type { AdayOkumasi, SorumluSonucu } from '@/lib/panel/teklifler/sorumlu-yazma'
 
-import { SorumluPaneli } from './sorumlu-paneli'
+import { parcaParca, SorumluPaneli } from './sorumlu-paneli'
 
 const T = teklifMetniDilden('tr')
 const M = (a: string): string => T[a] ?? ''
@@ -82,5 +82,33 @@ describe('Sorumlu değiştir paneli', () => {
     cleanup()
     ac(async () => ({ ok: true, atanan: 0 }), Promise.resolve({ durum: 'tamam', adaylar: [] }))
     expect(await screen.findByText(T['tkl.sorumlu-aday-yok'] ?? '')).toBeTruthy()
+  })
+})
+
+describe('parcaParca (100\'den çok seçim)', () => {
+  const kimlikler = (n: number): string[] => Array.from({ length: n }, (_, i) => `id-${i}`)
+
+  it('250 teklif 100+100+50 parçada gider, atananlar toplanır', async () => {
+    const cagir = vi.fn(async (p: readonly string[]): Promise<SorumluSonucu> => ({ ok: true, atanan: p.length }))
+    expect(await parcaParca(kimlikler(250), cagir)).toEqual({ ok: true, atanan: 250 })
+    expect(cagir.mock.calls.map((c) => c[0].length)).toEqual([100, 100, 50])
+  })
+
+  it('ikinci parçada hata: orada dur, o parçanın hatalıları + denenmeyen üçüncü parça aynı kodla hatalıya girer', async () => {
+    const yanitlar: SorumluSonucu[] = [
+      { ok: true, atanan: 100 },
+      { ok: false, atanan: 40, hatali: [{ id: 'id-140', kod: 'yetkisiz' }], kod: 'yetkisiz' },
+    ]
+    let i = 0
+    const cagir = vi.fn(async (): Promise<SorumluSonucu> => yanitlar[i++] ?? { ok: true, atanan: 0 })
+    const s = await parcaParca(kimlikler(250), cagir)
+    expect(cagir).toHaveBeenCalledTimes(2)
+    expect(s.ok).toBe(false)
+    if (s.ok) return
+    expect(s.atanan).toBe(140)
+    expect(s.kod).toBe('yetkisiz')
+    expect(s.hatali).toHaveLength(1 + 50)
+    expect(s.hatali[0]).toEqual({ id: 'id-140', kod: 'yetkisiz' })
+    expect(s.hatali[1]).toEqual({ id: 'id-200', kod: 'yetkisiz' })
   })
 })

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { SelectField } from '@/components/ds/form/SelectField'
 import { Panel } from '@/components/ds/surface/Panel'
-import type { AdayOkumasi, SorumluAday, SorumluHataKodu, SorumluSonucu } from '@/lib/panel/teklifler/sorumlu-yazma'
+import { SORUMLU_EN_COK_TEKLIF, type AdayOkumasi, type SorumluAday, type SorumluHataKodu, type SorumluSonucu } from '@/lib/panel/teklifler/sorumlu-yazma'
 
 /**
  * "Sorumlu değiştir" atama paneli (STS-154 kalan bölüm; prototip `teklifler-mantik.js` 170-172): sağdan açılan `Panel`, tek zorunlu seçici (boşken "Sorumlu seçin"), not
@@ -36,6 +36,22 @@ const HATA_ANAHTARI: Readonly<Record<SorumluHataKodu, string>> = {
 
 function doldur(sablon: string, degerler: Readonly<Record<string, string | number>>): string {
   return Object.entries(degerler).reduce((s, [k, v]) => s.split(`{${k}}`).join(String(v)), sablon)
+}
+
+/**
+ * Sunucu eylemi tek çağrıda en çok SORUMLU_EN_COK_TEKLIF teklif kabul eder; "süzgece uyan hepsini seç" bunu aşabilir. Seçim parçalara bölünür, ilk hatada durulur:
+ * o parçanın hatalıları + hiç denenmeyen parçalar `hatali` listesine girer (panel kalanı oradan süzer, sayı eksik yazılmaz). Fırlatan çağrı çağırana yayılır.
+ */
+export async function parcaParca(teklifler: readonly string[], cagir: (parca: readonly string[]) => Promise<SorumluSonucu>): Promise<SorumluSonucu> {
+  let atanan = 0
+  for (let i = 0; i < teklifler.length; i += SORUMLU_EN_COK_TEKLIF) {
+    const s = await cagir(teklifler.slice(i, i + SORUMLU_EN_COK_TEKLIF))
+    atanan += s.atanan
+    if (s.ok) continue
+    const denenmeyen = teklifler.slice(i + SORUMLU_EN_COK_TEKLIF).map((id) => ({ id, kod: s.kod }))
+    return { ok: false, atanan, hatali: [...s.hatali, ...denenmeyen], kod: s.kod }
+  }
+  return { ok: true, atanan }
 }
 
 export function SorumluPaneli({ acik, teklifler, mobil, M, adaylariGetir, ata, onKapat, onBitti }: SorumluPaneliProps) {
@@ -85,7 +101,7 @@ export function SorumluPaneli({ acik, teklifler, mobil, M, adaylariGetir, ata, o
     if (secili === '' || bekliyor || kalan.length === 0) return
     setBekliyor(true)
     setHata('')
-    ata(kalan, secili).then(
+    parcaParca(kalan, (parca) => ata(parca, secili)).then(
       (s) => {
         setBekliyor(false)
         if (s.ok) {
