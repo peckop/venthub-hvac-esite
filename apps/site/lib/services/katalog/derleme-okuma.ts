@@ -3,11 +3,12 @@ import type { Database } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import { modelAdresiniAyir } from '@/lib/katalog/model-adresi'
 import { tumAileAgirlari, tumAileler, turSirasiylaDiz } from './aile'
-import { surecArasiOku } from './derleme-paylasim'
+import { paylasimAcikMi, surecArasiOku } from './derleme-paylasim'
 import { KatalogOkumaHatasi } from './hata'
 import { tumKategoriler } from './kategori'
 import { tumModellerOzet, tumModellerTam } from './model'
 import {
+  MODEL_OZET_KOLONLARI,
   type KatalogAile,
   type KatalogAileAgir,
   type KatalogAileTam,
@@ -136,6 +137,14 @@ function tamAile(satir: TurluAile, agir: KatalogAileAgir | undefined): KatalogAi
   return { ...disla(satir, 'tur_sira', 'kisa_ad_kayit'), olcu_cizimi: agir?.olcu_cizimi ?? null, seri_kaydi: agir?.seri_kaydi ?? null }
 }
 
+/** Tam model satırları, süreçler arası bir kez (hem tam anlık görüntü hem paylaşım açıkken özet bunu kullanır: tek paylaşım adı `model-tam`). */
+const tamSatirlariOku = (supabase: SupabaseClient<Database>): Promise<KatalogModel[]> => surecArasiOku('model-tam', () => tumModellerTam(supabase))
+
+/** Tam model satırından özet satırı: yalnız `MODEL_OZET_KOLONLARI` (özet okumasının `select`i ile aynı anahtarlar ve sıra). */
+export function ozeteIndir(model: KatalogModel): KatalogModelOzet {
+  return Object.fromEntries(MODEL_OZET_KOLONLARI.map((k) => [k, model[k]])) as unknown as KatalogModelOzet
+}
+
 export interface DerlemeKatalogu extends KatalogOkuyucu {
   /** Test için: anlık görüntüleri boşaltır (üretim kodu çağırmaz). */
   sifirla(): void
@@ -165,11 +174,15 @@ export function derlemeKataloguKur(): DerlemeKatalogu {
     return { slug: slugIndeksi(satirlar), kimlik: grupla(satirlar, (s) => s.id) }
   })
   const modeller = birKezOku(async (supabase) => {
-    const satirlar = await surecArasiOku('model-ozet', () => tumModellerOzet(supabase))
+    // ALT-490: özet kolonları tam satırın ÖN kümesidir (`MODEL_KOLONLARI = [...MODEL_OZET_KOLONLARI, ...]`, aynı süzgeç ve sıra): derlemede (paylaşım açık) tam satırlar
+    // süreçler arası bir kez okunur ve özet bellekten türetilir (ayrı 1,5 MB'lık özet okuması düşer). Paylaşım kapalıyken eski özet okuması.
+    const satirlar = paylasimAcikMi()
+      ? (await tamSatirlariOku(supabase)).map(ozeteIndir)
+      : await surecArasiOku('model-ozet', () => tumModellerOzet(supabase))
     return { aileye: grupla(satirlar, (s) => s.aile_id), sku: grupla(satirlar, (s) => s.sku) }
   })
   const tamModeller = birKezOku(async (supabase) => {
-    const satirlar = await surecArasiOku('model-tam', () => tumModellerTam(supabase))
+    const satirlar = await tamSatirlariOku(supabase)
     return { sku: grupla(satirlar, (s) => s.sku) }
   })
 

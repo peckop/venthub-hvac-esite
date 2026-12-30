@@ -7306,7 +7306,9 @@ export type Database = {
           iade_no: string | null
           id: string
           order_id: string
+          order_item_id: string | null
           processed_at: string | null
+          quantity: number | null
           reason: string
           refund_amount: number | null
           requested_at: string
@@ -7325,7 +7327,9 @@ export type Database = {
           iade_no?: string | null
           id?: string
           order_id: string
+          order_item_id?: string | null
           processed_at?: string | null
+          quantity?: number | null
           reason: string
           refund_amount?: number | null
           requested_at?: string
@@ -7343,7 +7347,9 @@ export type Database = {
           iade_no?: string | null
           id?: string
           order_id?: string
+          order_item_id?: string | null
           processed_at?: string | null
+          quantity?: number | null
           reason?: string
           refund_amount?: number | null
           requested_at?: string
@@ -7379,6 +7385,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "view_admin_uninvoiced_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venthub_returns_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "venthub_order_items"
             referencedColumns: ["id"]
           },
           {
@@ -8539,6 +8552,11 @@ export type Database = {
           urun_sayisi: number
         }[]
       }
+      iade_acik_talep_tavani: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      iade_durumu_acik: { Args: { p_durum: string }; Returns: boolean }
       iade_gecis: {
         Args: {
           p_beklenen_guncelleme: string
