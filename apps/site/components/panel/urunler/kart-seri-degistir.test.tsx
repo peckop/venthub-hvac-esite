@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { urunKartiMetniDilden } from '@/app/[lang]/(panel)/panel/urunler/[kod]/metin-dilden'
 import type { UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
 import type { EkleEylemi, KaydetEylemi } from '@/lib/panel/urunler/yazma-tipleri'
-import type { SeriEkleEylemi, SeriYazmaSonucu, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
+import type { SeriBagOkuma, SeriEkleEylemi, SeriYazmaSonucu, YeniSeriSecenekleri } from '@/lib/panel/urunler/yeni-seri-tipleri'
 
 import { KartKabugu, type KartKabuguProps } from './kart-kabugu'
 
@@ -29,6 +29,7 @@ const SECENEKLER: YeniSeriSecenekleri = {
   turler: { durum: 'tamam', turler: [{ deger: TUR_A, kod: 'axial-fans', ad: 'Aksiyel Fanlar', adEn: 'Axial Fans' }, { deger: TUR_B, kod: 'ducted', ad: 'Kanal Fanları', adEn: null }] },
   markalar: { durum: 'tamam', markalar: [{ deger: MARKA_A, ad: 'Vortice' }, { deger: MARKA_B, ad: 'Sodeca' }] },
 }
+const BAGLAR: SeriBagOkuma = { durum: 'tamam', baglar: { [SERI_A]: { kategoriId: TUR_A, markaId: MARKA_A }, [SERI_B]: { kategoriId: TUR_B, markaId: MARKA_B } } }
 
 const kart = (ek: Partial<UrunKarti> = {}): UrunKarti => ({
   id: '33333333-3333-4333-8333-333333333333', sku: 'FAN-1', modelKodu: 'MK-1', adTr: 'Fan 1', adEn: null, kisaAciklamaTr: null, kisaAciklamaEn: null,
@@ -45,7 +46,7 @@ function ciz(k: UrunKarti, o: { seriEkle?: Mock<SeriEkleEylemi>; kaydet?: Mock<K
   const ekle = vi.fn<EkleEylemi>(async () => ({ ok: true, islem: 'ekle', sku: 'X', guncelleme: DAMGA }))
   const props: KartKabuguProps = {
     baslik: 'Fan 1', alt: 'alt', konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: 'Fan 1' }], yeni: false, eylemler: [], metin, ilkSekme: 'genel',
-    form: { kart: k, kaynak: k.kaynak, dil: 'tr', seriler: [{ deger: SERI_A, ad: 'Lineo' }, { deger: SERI_B, ad: 'Kanalo' }], seriDurumu: o.seriDurumu ?? 'tamam', yeniSeri: SECENEKLER, kaydet, ekle, seriEkle },
+    form: { kart: k, kaynak: k.kaynak, dil: 'tr', seriler: [{ deger: SERI_A, ad: 'Lineo' }, { deger: SERI_B, ad: 'Kanalo' }], seriDurumu: o.seriDurumu ?? 'tamam', yeniSeri: SECENEKLER, seriBaglari: BAGLAR, kaydet, ekle, seriEkle },
     paneller: { gorsel: null, tedarik: null, iliski: null, agac: null, gecmis: null },
   }
   render(<KartKabugu {...props} />)
@@ -53,6 +54,7 @@ function ciz(k: UrunKarti, o: { seriEkle?: Mock<SeriEkleEylemi>; kaydet?: Mock<K
 }
 
 const kaydetDugmesi = (): HTMLButtonElement => screen.getAllByRole('button', { name: /^Kaydet$/ })[0] as HTMLButtonElement
+const ozet = (ad: 'tur' | 'marka'): string => document.querySelector(`[data-seri-ozet] [data-alan="${ad}"] dd`)?.textContent ?? ''
 const alan = (ad: string): HTMLInputElement => document.querySelector(`[data-alan="${ad}"] input, [data-alan="${ad}"] select`) as HTMLInputElement
 const seriSec = (ad: string): void => {
   fireEvent.click(screen.getByLabelText(/^Seri/))
@@ -62,15 +64,19 @@ const seriSec = (ad: string): void => {
 afterEach(() => cleanup())
 
 describe('kayıtlı ürün: Seri değişimi (URN-430)', () => {
-  it('elle eklenen üründe Seri seçilebilir; Kaydet pasif', () => {
+  it('elle eklenen üründe Seri seçilebilir; değişmediyse özet ve uyarı notu yok (prototiple aynı), Kaydet pasif', () => {
     ciz(kart())
     expect(alan('aile_id').disabled).toBe(false)
+    expect(document.querySelector('[data-seri-ozet]')).toBeNull()
+    expect(document.querySelector('[data-not="seri-degisir"]')).toBeNull()
     expect(kaydetDugmesi().disabled).toBe(true)
   })
 
-  it('başka seri seçilince Kaydet yalnız aile_id gönderir (c)', async () => {
+  it('başka seri seçilince özet yeni türü ve markayı kayıttan ÖNCE gösterir; Kaydet yalnız aile_id gönderir (c)', async () => {
     const { kaydet, seriEkle } = ciz(kart())
     seriSec('Kanalo')
+    expect([ozet('tur'), ozet('marka')]).toEqual(['Kanal Fanları', 'Sodeca'])
+    expect(document.querySelector('[data-not="seri-degisir"]')).not.toBeNull()
     expect(kaydet).not.toHaveBeenCalled()
     fireEvent.click(kaydetDugmesi())
     await waitFor(() => expect(kaydet).toHaveBeenCalledTimes(1))
@@ -83,14 +89,16 @@ describe('kayıtlı ürün: Seri değişimi (URN-430)', () => {
     seriSec('Kanalo')
     seriSec('Lineo')
     expect(kaydetDugmesi().disabled).toBe(true)
+    expect(document.querySelector('[data-seri-ozet]')).toBeNull()
   })
 
-  it('"+ Yeni seri": önce seri açılır, sonra ürün güncellemesi aile_id = açılan seri ile gider', async () => {
+  it('"+ Yeni seri": önce seri açılır, sonra ürün güncellemesi aile_id = açılan seri ile gider; özet yeni seçilen tür ve markayı gösterir', async () => {
     const { kaydet, seriEkle } = ciz(kart())
     seriSec('+ Yeni seri')
     fireEvent.change(alan('seri_ad'), { target: { value: 'Yeni Seri' } })
     fireEvent.change(alan('tur'), { target: { value: TUR_B } })
     fireEvent.change(alan('marka'), { target: { value: MARKA_B } })
+    expect([ozet('tur'), ozet('marka')]).toEqual(['Kanal Fanları', 'Sodeca'])
     fireEvent.click(kaydetDugmesi())
     await waitFor(() => expect(kaydet).toHaveBeenCalledTimes(1))
     expect(seriEkle).toHaveBeenCalledWith({ ad_tr: 'Yeni Seri', kategori_id: TUR_B, marka_id: MARKA_B, marka_ad: null, aciklama_tr: null })
@@ -110,6 +118,20 @@ describe('kayıtlı ürün: Seri değişimi (URN-430)', () => {
     expect(document.querySelector('[data-yeni-seri-blok]')).toBeNull()
   })
 
+  it('bağ okunamadıysa özet "–" yazar (tahmin edilmez)', () => {
+    const k = kart()
+    ciz(k)
+    cleanup()
+    const props: KartKabuguProps = {
+      baslik: 'Fan 1', alt: 'alt', konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: 'Fan 1' }], yeni: false, eylemler: [], metin, ilkSekme: 'genel',
+      form: { kart: k, kaynak: 'panel', dil: 'tr', seriler: [{ deger: SERI_A, ad: 'Lineo' }, { deger: SERI_B, ad: 'Kanalo' }], seriDurumu: 'tamam', yeniSeri: SECENEKLER, seriBaglari: { durum: 'olculemedi' }, kaydet: vi.fn<KaydetEylemi>(), ekle: vi.fn<EkleEylemi>() },
+      paneller: { gorsel: null, tedarik: null, iliski: null, agac: null, gecmis: null },
+    }
+    render(<KartKabugu {...props} />)
+    seriSec('Kanalo')
+    expect([ozet('tur'), ozet('marka')]).toEqual(['–', '–'])
+  })
+
   it('sunucu Seri için alan hatası dönerse (başka kiracının serisi) Seri alanında görünür', async () => {
     const kaydet = vi.fn<KaydetEylemi>(async () => ({ ok: false, hata: { kod: 'dogrulama', alanlar: { aile_id: 'gecersiz' } } }))
     ciz(kart(), { kaydet })
@@ -118,9 +140,10 @@ describe('kayıtlı ürün: Seri değişimi (URN-430)', () => {
     await waitFor(() => expect(document.querySelector('[data-alan="aile_id"]')?.textContent).toContain('Değer geçerli değil.'))
   })
 
-  it('katalog (UnoPIM) ürününde Seri salt okunur kalır', () => {
+  it('katalog (UnoPIM) ürününde Seri salt okunur kalır ve özet seçici çizilmez', () => {
     ciz(kart({ kaynak: 'unopim' }))
     expect(document.querySelector('[data-alan="aile_id"]')?.getAttribute('data-yazilabilir')).toBe('false')
+    expect(document.querySelector('[data-seri-ozet]')).toBeNull()
     expect(screen.queryByRole('option', { name: 'Kanalo' })).toBeNull()
   })
 
