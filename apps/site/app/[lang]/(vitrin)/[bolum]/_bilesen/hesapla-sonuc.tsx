@@ -210,7 +210,7 @@ export function JetSonucu({ h, e, J, JO, sec }: { h: HesapBaglam; e: Eylemler; J
   const u = jS ? urunBilgisi(h.urunler, jS.sku) : null
   return (
     <>
-      <Buyuk h={h} L={[[A('jf.debi'), yaklasikYaz(y.debi, f0(J.debi)), 'm³/h'], [sade ? A('jf.baslik') : A('jf.itki'), sade ? (jS ? f0(jS.n) : '–') : yaklasikYaz(y.itki, f0(J.itki, 1)), sade ? A(jS && jS.n === 1 ? 'ha.birim-adet-tek' : 'ha.birim-adet') : 'N']]} />
+      <Buyuk h={h} L={[[A('jf.debi'), yaklasikYaz(y.debi, f0(J.debi)), 'm³/h'], [A('jf.baslik'), jS ? f0(jS.n) : '–', A(jS && jS.n === 1 ? 'ha.birim-adet-tek' : 'ha.birim-adet')]]} />
       <p className="ha-cumle" aria-live="polite">
         <Yuva
           sade={sade}
@@ -223,6 +223,7 @@ export function JetSonucu({ h, e, J, JO, sec }: { h: HesapBaglam; e: Eylemler; J
       ) : <p className="ha-not">{A(JO.yok ?? 'jf.oner-yok')}</p>}
       {sade ? null : (
         <Tablo L={[
+          [A('jf.itki'), yaklasikYaz(y.itki, f0(J.itki, 1) + ' N')],
           [A('jf.hacim'), f0(J.hacim) + ' m³'],
           [A('jf.debi-co'), yaklasikYaz(y.debiCo, f0(J.debiCo) + ' m³/h')],
           [A('jf.arac'), yaklasikYaz(y.aracSayisi, f0(J.aracSayisi, 1))],
