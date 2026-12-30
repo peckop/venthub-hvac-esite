@@ -18,6 +18,7 @@ import { modelAdresi } from './hesapla-ortak'
 import type { HesapBaglam } from './hesapla-tipler'
 import { ayirtParcalari, buyukHarf, icinMetni, kartCumle, kosulluYazi, mekanKaydiYok } from './hesapla-yazi'
 import { Foto, kisaAd, urunBilgisi } from './hesapla-sonuc'
+import { useSabitBoy } from './hesapla-sabit-boy'
 
 /**
  * Hesapla aracı model bölümü (TSR-311 dilim 2b; şartname HS2-68…HS2-84). Kaynak: çizim `app.jsx` satır 137-149.
@@ -71,6 +72,9 @@ const ASAMA_SATIR_TELEFON = 4
 export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: Eylemler; oneri: Oneri; sec: string | null; onSec: (sku: string) => void }) {
   const { A, f0, s, I, Q, koy, mob } = h
   const yanit = oneri.veri?.yanit ?? null
+  /* TSR-333: girdi ya da hat değişince yeni öneri gelene dek eski öneri gösterilmez; yerinde sabit boylu bekleme hâli durur. */
+  const bekliyor = Q !== null && oneri.durum === 'yukleniyor'
+  const { ref: govdeRef, boy } = useSabitBoy<HTMLElement>(!bekliyor && oneri.durum !== 'hata')
   const icin = icinMetni(A, I.M.kul)
   const satirlar = yanit?.satirlar ?? []
   const uygun = yanit !== null && !yanit.yedek && satirlar.length > 0
@@ -93,13 +97,14 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
   const kan = h.kan
   const dahaDar = yanit?.dahaDar ?? null
   const baslikYazi = A(uygun ? 'ha.m-baslik-sade' : 'ha.adim-fan')
-  const ozet = !Q ? h.ihtMetin : uygun && yanit ? <>{A('ha.m-ozet', { n: f0(nUy), s: turOk ? yanit.nSeri : satirlar.length })} <span>{A('ha.m-ozet-alt')}</span></> : A('ha.m-yok')
+  const ozet = !Q ? h.ihtMetin : bekliyor ? A('ha.araniyor') : oneri.durum === 'hata' ? '\u00A0' : uygun && yanit ? <>{A('ha.m-ozet', { n: f0(nUy), s: turOk ? yanit.nSeri : satirlar.length })} <span>{A('ha.m-ozet-alt')}</span></> : A('ha.m-yok')
   return (
-    <section className="ha-modeller" id="ha-modeller">
+    <section ref={govdeRef} className="ha-modeller" id="ha-modeller" {...(boy === undefined ? {} : { style: { minHeight: boy } })}>
       <div className="ha-mod-bas">
         <h2 className="ha-h2">{baslikYazi}</h2>
-        <p>{ozet}</p>
+        <p {...(bekliyor ? { role: 'status' } : {})}>{ozet}</p>
       </div>
+      <div className="ha-mod-govde">
       {turler.length > 1 && yanit ? (
         <div className="ha-cip">
           {[{ d: null as string | null, ad: A('ha.tumu'), n: yanit.say.nUygun }, ...turler].map((t) => (
@@ -107,7 +112,6 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
           ))}
         </div>
       ) : null}
-      {Q && oneri.durum === 'yukleniyor' && yanit === null ? <p className="ha-not" role="status">{A('ha.yukleniyor')}</p> : null}
       {fanSinirAsimi(s) ? <div className="ha-bos" role="alert"><span>{A('ha.debi-sinir', { q: f0(Q_AZAMI), p: f0(P_AZAMI) })}</span></div> : null}
       {Q && oneri.durum === 'hata' ? (
         <div className="ha-bos" role="alert">
@@ -157,6 +161,7 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
       </div>
       {satirlar.length > gorunen.length ? <div><Button tur="cerceveli" onClick={() => koy({ hepsi: true })}>{A('ha.seri-daha', { n: satirlar.length - gorunen.length })}</Button></div> : null}
       {toplamNot ? <p className="ha-not">{toplamNot} {A('ds.egri-grafikten')}</p> : null}
+      </div>
     </section>
   )
 }

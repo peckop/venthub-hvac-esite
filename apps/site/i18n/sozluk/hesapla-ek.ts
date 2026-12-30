@@ -162,7 +162,8 @@ export const trHesapla = {
   'ha.bos-yedek': 'Aşağıdakiler gereğinden büyük; en yakını önce.',
   'ha.bos-oneri': 'Kanal hattının basınç kaybını düşürün (daha geniş kanal, daha az dirsek) ya da mekân süzgecini kaldırın.',
   'ha.bos-hepsi': 'Bütün modellere bak',
-  'ha.yukleniyor': 'Öneriler yükleniyor…',
+  'ha.araniyor': 'Uygun fan aranıyor',
+  'ha.yuklenemedi-kisa': 'Yüklenemedi',
   'ha.yuklenemedi': 'Öneri yüklenemedi. Sonuç sayıları geçerli; biraz sonra yeniden deneyin.',
   // Girdi üst sınırı (TSR-330): kutu yanında ileti; sınırı aşan değerle hesap yapılmaz
   'ha.sinir': 'En çok {sinir} {birim}',
@@ -339,7 +340,8 @@ export const enHesapla = {
   'ha.bos-yedek': 'The ones below are oversized; the closest comes first.',
   'ha.bos-oneri': 'Reduce the pressure loss of the duct run (a wider duct, fewer bends) or remove the space filter.',
   'ha.bos-hepsi': 'See all models',
-  'ha.yukleniyor': 'Loading suggestions…',
+  'ha.araniyor': 'Finding a suitable fan',
+  'ha.yuklenemedi-kisa': 'Not loaded',
   'ha.yuklenemedi': 'Suggestions could not be loaded. The result figures are valid; try again shortly.',
   // Input upper limit (TSR-330): message next to the box; no calculation runs with a value over the limit
   'ha.sinir': 'At most {sinir} {birim}',
