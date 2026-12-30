@@ -211,6 +211,8 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
 
   return (
     <IstemciListe<TalepKaydi>
+      // Prototip ortak liste-kalip.js (Talepler): seçim arama, süzgeç, sayfa değişince kalır (satır no ölçülemedi).
+      secimKurali="kal"
       ad="talepler"
       aracAraligi="dar"
       durumKabukta

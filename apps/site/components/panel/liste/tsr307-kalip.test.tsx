@@ -29,7 +29,7 @@ const sutunlar: ListeSutunu<Satir>[] = [
   { id: 'tur', ad: 'Tür', metin: (k) => k.tur, hucre: (k) => k.tur },
 ]
 const uret = (n: number): Satir[] => Array.from({ length: n }, (_, i) => ({ id: `id${i}`, ad: `Kayıt ${i}`, tur: 'Fan' }))
-const ortak = { ad: 'tsr307-deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, metin, dil: 'tr' as const, bos: 'Kayıt yok' }
+const ortak = { ad: 'tsr307-deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, secimKurali: 'kal' as const, metin, dil: 'tr' as const, bos: 'Kayıt yok' }
 
 const genislik = (w: number): void => {
   Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: w })

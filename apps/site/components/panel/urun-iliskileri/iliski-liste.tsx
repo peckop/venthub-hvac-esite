@@ -84,6 +84,8 @@ export function IliskiListe(p: IliskiListeProps) {
   return (
     <div data-liste-kalip="urun-iliski" style={KOK_STILI}>
       <SunucuListe<IliskiListeSatiri>
+      // Prototip ortak liste-kalip.js (PanelUrunIliski): seçim arama, süzgeç, sayfa değişince kalır (satır no ölçülemedi).
+      secimKurali="kal"
       ad="urun-iliskileri"
       etiket={M('pn.k-iliski')}
       sutunAnahtar="urun-iliskileri"

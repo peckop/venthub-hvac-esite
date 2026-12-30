@@ -42,7 +42,7 @@ interface Satir {
 }
 const sutunlar: ListeSutunu<Satir>[] = [{ id: 'ad', ad: 'Ad', metin: (k) => k.ad, hucre: (k) => k.ad, esnek: true }]
 const kayitlar: Satir[] = [0, 1, 2, 3].map((i) => ({ id: `id${i}`, ad: `Kayıt ${i}` }))
-const ortak = { ad: 'deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, metin, dil: 'tr' as const, bos: 'Kayıt yok', kayitlar }
+const ortak = { ad: 'deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, secimKurali: 'kal' as const, metin, dil: 'tr' as const, bos: 'Kayıt yok', kayitlar }
 
 const kabuk = (ic: React.ReactNode, dc: DurumCubuguDeger) => render(<DurumCubuguBaglam.Provider value={dc}>{ic}</DurumCubuguBaglam.Provider>)
 

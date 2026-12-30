@@ -25,5 +25,7 @@ export default async function PanelOlcumUrunlerSayfasi({ params, searchParams }:
     const temiz = seriAdresiniTemizle(sorgu)
     if (temiz !== null) redirect(`${tabanAdresi(PANEL_OLCUM_KOKU, lang, KURULU_SAYFALAR.urunler ?? 'urunler')}?${temiz}`)
   }
-  return UrunlerGovdesi({ supabase, lang, sorgu, taban: PANEL_OLCUM_KOKU })
+  // URN-435: "Süzgece uyan N satırın hepsini seç" ölçüm yolunda da çıksın diye SALT OKUNUR ölçüm kimlik eylemleri (örnek veri; üretim yolu `kimlik-eylemi.ts` kullanır). Seçili dışa aktarma yuvası verilmez.
+  const { olcumUrunKimlikleri, olcumSeriKimlikleri } = await import('@/lib/panel-olcum/kimlik-eylem')
+  return UrunlerGovdesi({ supabase, lang, sorgu, taban: PANEL_OLCUM_KOKU, kimlikler: { urun: olcumUrunKimlikleri, seri: olcumSeriKimlikleri } })
 }

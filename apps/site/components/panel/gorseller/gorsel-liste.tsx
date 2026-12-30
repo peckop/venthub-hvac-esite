@@ -151,6 +151,8 @@ export function GorselListe(p: GorselListeProps) {
 
   return (
     <SunucuListe<GorselSatiri>
+      // Prototipte Görseller'de çoklu seçim yok (kaynak yok); OPS kararına kadar 'kal'.
+      secimKurali="kal"
       ad="gorseller"
       etiket={M('pn.gorseller')}
       sutunAnahtar="gorseller"

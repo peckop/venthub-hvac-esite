@@ -48,6 +48,8 @@ export function YonlendirmeListe({ satirlar, dil, metin, sorgu }: YonlendirmeLis
 
   return (
     <IstemciListe<YonlendirmeSatiri>
+      // Seçim bu listede kapalı (kapat.secim); kural etkisizdir, prototip kaynağı ölçülemedi: ortak liste-kalip.js ('kal').
+      secimKurali="kal"
       ad="yonlendirmeler"
       etiket={M('pn.site-yonlendirme')}
       sutunAnahtar="vh-yonlendirmeler"

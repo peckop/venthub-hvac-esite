@@ -111,6 +111,8 @@ export function SeriListe(p: SeriListeProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
       <SunucuListe<SeriSatiri>
+        // Prototip urunler-mantik `yaz`: arama, süzgeç, sayfa ve seviye değişince `secili: []`, sıralama düşürmez (satır no ölçülemedi).
+        secimKurali="dusur"
         ad="seriler"
         etiket={M('pn.seriler')}
         sutunAnahtar="urunler-seri"

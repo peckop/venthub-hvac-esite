@@ -343,6 +343,8 @@ export function UrunlerListe(p: UrunlerListeProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: '1 0 auto', gap: 'var(--bosluk-12)' }}>
       <SunucuListe<UrunSatiri>
+        // Prototip urunler-mantik `yaz`: arama, süzgeç, sayfa ve seviye değişince `secili: []`, sıralama düşürmez (satır no ölçülemedi).
+        secimKurali="dusur"
         ad="urunler"
         etiket={M('pn.urunler')}
         sutunAnahtar="urunler-model"

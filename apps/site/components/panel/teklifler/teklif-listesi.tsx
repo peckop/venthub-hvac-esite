@@ -627,6 +627,8 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
       ) : null}
 
       <IstemciListe<TeklifKaydi>
+        // Prototip teklifler-mantik `yaz`: arama, süzgeç ve sayfa değişince `secili: []`, sıralama düşürmez (satır no ölçülemedi).
+        secimKurali="dusur"
         key={listeAnahtari}
         ad="teklifler"
         // Prototip Teklifler (TSR-307): araç satırı → tablo 8, Grupla · Önizleme görünüm anahtarından hemen sonra, Sütunlar yalnız Tablo'da, telefonda arama kabı tam genişlik.

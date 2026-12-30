@@ -30,7 +30,7 @@ interface Satir {
 }
 const sutunlar: ListeSutunu<Satir>[] = [{ id: 'ad', ad: 'Ad', metin: (k) => k.ad, hucre: (k) => k.ad, esnek: true }]
 const uret = (n: number): Satir[] => Array.from({ length: n }, (_, i) => ({ id: `id${i}`, ad: `Kayıt ${i}` }))
-const ortak = { ad: 'deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, metin, dil: 'tr' as const, bos: 'Kayıt yok', bosSuzgec: 'Süzgece uyan kayıt yok.' }
+const ortak = { ad: 'deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, secimKurali: 'kal' as const, metin, dil: 'tr' as const, bos: 'Kayıt yok', bosSuzgec: 'Süzgece uyan kayıt yok.' }
 const sayfa = { satirlar: uret(50), toplam: 120, sayfa: 1, boyut: 50 }
 const hepsi = Array.from({ length: 120 }, (_, i) => `id${i}`)
 const tumKimlikler = async () => ({ ok: true as const, kimlikler: hepsi })

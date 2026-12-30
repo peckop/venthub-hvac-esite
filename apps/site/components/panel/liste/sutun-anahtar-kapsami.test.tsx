@@ -29,7 +29,7 @@ const sutunlar: ListeSutunu<Satir>[] = [
 ]
 const kayitlar: Satir[] = [{ id: 'a', ad: 'Birinci', tur: 'Fan' }]
 const liste = (
-  <IstemciListe ad="kapsam-deneme" etiket="Deneme" sutunAnahtar="vh-deneme" sutunlar={sutunlar} kayitlar={kayitlar} kimlik={(k) => k.id} metin={metin} dil="tr" bos="Kayıt yok" />
+  <IstemciListe secimKurali="kal" ad="kapsam-deneme" etiket="Deneme" sutunAnahtar="vh-deneme" sutunlar={sutunlar} kayitlar={kayitlar} kimlik={(k) => k.id} metin={metin} dil="tr" bos="Kayıt yok" />
 )
 const EKLER = ['', ':sira', ':acik', ':bilinen']
 

@@ -12,7 +12,7 @@ import { ListToolbar, type ListToolbarSuzgec } from '@/components/ds/listing/Lis
 import { PanoOzet } from '@/components/ds/data/PanoOzet'
 import { Pagination } from '@/components/ds/listing/Pagination'
 import { DurumCubuguBaglam, type DurumCubuguDeger } from '@/components/ds/shell/KiyasBaglam'
-import { seciliKayitlar, seciminUstuneEkle, topluSonrasiSecim, type TopluSonuc } from '@/lib/panel/liste/secim'
+import { seciliKayitlar, seciminUstuneEkle, seciminYeniDurumda, type SecimDurumu, topluSonrasiSecim, type TopluSonuc } from '@/lib/panel/liste/secim'
 import { type GorunumKipi,gorunumOku, gorunumYaz, tarayiciDeposu } from '@/lib/panel/liste/tercih'
 import { type KimlikSonucu, type ListeDurumu, SAYFA_BOYUTU, type Sira } from '@/lib/panel/liste/tipler'
 
@@ -118,7 +118,19 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   /** Arama kutusu kendi yerel değerini tutar; temizlemede yeniden kurulsun diye anahtar artar. */
   const [temizSayac, setTemizSayac] = useState(0)
 
-  // Seçim kuralı (URN-435): arama, süzgeç, sıralama ve sayfa değişince seçim KALIR (kaynağı ne olursa olsun); yalnız × ve başarılı toplu iş temizler.
+  // Seçim kuralı (URN-435, `secimKurali`): `'dusur'` listede arama, süzgeç ve sayfa (sıralamadan gelmeyen) değişimi seçimi düşürür; `'kal'` listede hiçbiri düşürmez. İkisinde de ×
+  // ve başarılı toplu iş temizler. Karar saf işlevdedir (`seciminYeniDurumda`); burada yalnız durum değişimi görülünce çağrılır (render-içi türetilmiş durum).
+  const secimDurumu: SecimDurumu = { arama: durum.arama, suzgec: durum.suzgec, sayfa: durum.sayfa, sira: durum.sira }
+  const secimDurumAnahtari = JSON.stringify(secimDurumu)
+  const [oncekiSecimDurumu, setOncekiSecimDurumu] = useState<{ anahtar: string; durum: SecimDurumu }>({ anahtar: secimDurumAnahtari, durum: secimDurumu })
+  if (oncekiSecimDurumu.anahtar !== secimDurumAnahtari) {
+    setOncekiSecimDurumu({ anahtar: secimDurumAnahtari, durum: secimDurumu })
+    const kalan = seciminYeniDurumda(p.secimKurali, oncekiSecimDurumu.durum, secimDurumu, secili)
+    if (kalan !== secili) {
+      setSecili([])
+      setSeciliHarita(new Map())
+    }
+  }
   // "Hepsini seç" yanıtı sorgu değiştikten sonra gelirse eski sorgunun kimlikleri eklenmesin diye en son sorgu anahtarı burada tutulur.
   const sorguAnahtari = JSON.stringify([durum.arama, durum.suzgec])
   const sonSorguRef = useRef(sorguAnahtari)

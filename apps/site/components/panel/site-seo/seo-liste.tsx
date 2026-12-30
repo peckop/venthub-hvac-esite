@@ -95,6 +95,8 @@ export function SeoListe({ sayfalar, dil, metin, sorgu }: SeoListeProps) {
 
   return (
     <IstemciListe<SeoSayfasi>
+      // Seçim bu listede kapalı (kapat.secim); kural etkisizdir, prototip kaynağı ölçülemedi: ortak liste-kalip.js ('kal').
+      secimKurali="kal"
       ad="arama-motoru"
       etiket={M('pn.site-seo')}
       sutunAnahtar="vh-arama-motoru"

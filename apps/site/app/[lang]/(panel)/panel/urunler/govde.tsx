@@ -111,8 +111,8 @@ export interface KimlikEylemleri {
   urun: (sorgu: string) => Promise<KimlikSonucu>
   seri: (sorgu: string, dil: string) => Promise<KimlikSonucu>
   /** SEÇİLİ satırların iz yazan dışa aktarması (kimlikle, sunucudan; süzgeçle kesişmez). */
-  urunSecili: (kimlikler: readonly string[], dil: 'tr' | 'en') => ReturnType<SunucuSeciliDisaAktar<UrunSatiri>>
-  seriSecili: SunucuSeciliDisaAktar<SeriSatiri>
+  urunSecili?: (kimlikler: readonly string[], dil: 'tr' | 'en') => ReturnType<SunucuSeciliDisaAktar<UrunSatiri>>
+  seriSecili?: SunucuSeciliDisaAktar<SeriSatiri>
 }
 
 interface UrunlerVerisiProps {

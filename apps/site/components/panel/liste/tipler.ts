@@ -5,7 +5,7 @@ import type { PanelEylem } from '@/components/ds/surface/Panel'
 import type { PanoOzetOge } from '@/components/ds/data/PanoOzet'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListeDili } from '@/lib/panel/liste/sayi'
-import type { TopluSonuc } from '@/lib/panel/liste/secim'
+import type { SecimKurali, TopluSonuc } from '@/lib/panel/liste/secim'
 import type { MotorSutunu, Sira } from '@/lib/panel/liste/tipler'
 
 import type { ListeMetni } from './metin'
@@ -144,6 +144,11 @@ export interface ListeOrtak<T> {
   etiket: string
   sutunlar: readonly ListeSutunu<T>[]
   kimlik: (kayit: T) => string
+  /**
+   * ZORUNLU, varsayılanı YOK (URN-435): seçim arama, süzgeç, sayfa değişince düşer mi (`'dusur'`: prototip urunler-mantik, teklifler-mantik, cariler-mantik, panel-fiyatlar `yaz` → `secili: []`)
+   * yoksa kalır mı (`'kal'`: prototip ortak liste-kalip.js). Sıralama iki kuralda da seçimi düşürmez. Her liste kendi prototip kaynağına göre seçer (`lib/panel/liste/secim.ts`).
+   */
+  secimKurali: SecimKurali
   metin: ListeMetni
   dil: ListeDili
   varsayilanSira?: Sira

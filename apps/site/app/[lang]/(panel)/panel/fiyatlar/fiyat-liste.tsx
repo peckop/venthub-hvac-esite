@@ -145,6 +145,8 @@ export function FiyatListe(p: FiyatListeProps) {
 
   return (
     <SunucuListe<FiyatSatiri>
+      // Prototip panel-fiyatlar (satış paneli) `yaz`: süzgeç ve sayfa değişince `secili: []`, sıralama düşürmez (satır no ölçülemedi).
+      secimKurali="dusur"
       ad="fiyatlar"
       etiket={M('pn.fiyatlar')}
       sutunAnahtar="fiyatlar-model"
