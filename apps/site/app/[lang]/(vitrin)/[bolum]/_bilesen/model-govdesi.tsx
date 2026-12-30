@@ -23,7 +23,7 @@ import type { SayfaTuru } from '@/lib/katalog/sayfa/tur'
 import { rotaAdresi } from '@/lib/rota'
 import { grubunOtekiTurleri } from '@/lib/katalog/sayfa/tur-ozeti'
 import { gruplariOku } from './grup-okuma'
-import { ModelEgri } from './model-egri'
+import { ModelEgriAdres } from './model-egri-adres'
 import { SeriOlcu } from './seri-olcu'
 import { ModelKapagi } from './model-kapak'
 import { BolumSutunu } from './bolum-sutunu'
@@ -381,7 +381,7 @@ export function ModelGovdesi({ dil, veri, grupOtekiTurleri = null }: { dil: Dil;
           // URN-410: prototip k-egri başlık ile gövde arası `--bolum-ic` (16 px); düz blokta boşluk yoktu (-16).
           <section id={bolumKimligi.egri} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }}>
             <SectionHeading baslik={s['t.fan-egrisi']} />
-            <ModelEgri dil={dil} {...(veri.cap === undefined ? {} : { cap: veri.cap })} kademeler={veri.egri} metin={egriMetni(dil)} />
+            <ModelEgriAdres dil={dil} {...(veri.cap === undefined ? {} : { cap: veri.cap })} kademeler={veri.egri} metin={egriMetni(dil)} />
           </section>
         )}
         {veri.ses === null ? null : (
