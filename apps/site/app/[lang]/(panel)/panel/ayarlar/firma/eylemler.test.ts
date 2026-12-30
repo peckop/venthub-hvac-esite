@@ -76,7 +76,7 @@ describe('kaydetFirma (sunucu eylemi)', () => {
   })
 })
 
-describe('kaydetFirma: kayıt anahtarı kapalıyken (denetim izi tetiği yok, kural 11)', () => {
+describe('kaydetFirma: kayıt anahtarı kapalıyken (FIRMA_KAYDI_ACIK, TSR-287 bitene kadar)', () => {
   it('kapıdan geçer ama hiçbir istemci kurulmaz ve hiçbir sorgu atılmaz', async () => {
     bayrak.acik = false
     const from = kur(OTURUM_KIRACISI)
