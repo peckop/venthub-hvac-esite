@@ -233,4 +233,28 @@ describe('TeklifKabugu', () => {
     expect(screen.getByTestId('projeler').textContent).toBe('Okul|genel')
     expect(cizilen()).toBe('Kanal Fanı:1')
   })
+
+  it('uzerineYaz (STS-168, Hesapla): depoya bağlı; adet toplanmaz üzerine yazılır, tek depo yazımı; kart yolu (ekle) toplamaya devam eder', () => {
+    const donusler: number[] = []
+    function Tut() {
+      const kabuk = useContext(KabukListeBaglam)
+      return (
+        <button type="button" onClick={() => donusler.push(kabuk?.uzerineYaz?.({ sku: 'VRT-1', adlar: { tr: 'Kanal Fanı', en: 'Duct Fan' } }, 5) ?? -1)}>
+          uzerine-yaz
+        </button>
+      )
+    }
+    render(<Kabuk dil="tr"><Tut /><Gozlem /></Kabuk>)
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    expect(cizilen()).toBe('Kanal Fanı:2')
+    const yaz = vi.spyOn(Storage.prototype, 'setItem')
+    act(() => screen.getByRole('button', { name: 'uzerine-yaz' }).click())
+    expect(donusler).toEqual([5])
+    expect(yaz).toHaveBeenCalledTimes(1)
+    yaz.mockRestore()
+    expect(cizilen()).toBe('Kanal Fanı:5')
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    expect(cizilen()).toBe('Kanal Fanı:6')
+  })
 })

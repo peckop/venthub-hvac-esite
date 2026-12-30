@@ -16,6 +16,11 @@ export type { ListeyeEklenecek, QuotePanelUrun }
 export interface KabukListesi {
   urunler: QuotePanelUrun[]
   ekle: (urun: ListeyeEklenecek) => void
+  /**
+   * Hesapla aracının "Teklif listesine ekle" eylemi (STS-168): adedi TOPLAMAZ, verilen adedi üzerine yazar (yoksa o adetle ekler), tek depo
+   * yazımıyla; dönüş yazılan adettir. Verilmezse Hesapla `ListeBaglam.onAdet` ile aynı sonucu iki adımda kurar. Kartlar `ekle` ile +1 toplar.
+   */
+  uzerineYaz?: (urun: ListeyeEklenecek, adet: number) => number
   onAdet: NonNullable<QuotePanelProps['onAdet']>
   onSil: NonNullable<QuotePanelProps['onSil']>
   onGeriKoy: NonNullable<QuotePanelProps['onGeriKoy']>

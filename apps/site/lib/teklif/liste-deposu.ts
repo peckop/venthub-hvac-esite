@@ -263,6 +263,19 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
       yaz(var_ ? kalemler.map((kalem) => (kalem.sku === urun.sku ? yeni : kalem)) : [...kalemler, yeni])
     },
     /**
+     * Adedi ÜZERİNE YAZAR (STS-168, yalnız Hesapla): listede varsa adet toplanmaz, verilen adet olur; yoksa satır o adetle eklenir.
+     * Tek yazım, tek bildirim. Adet 1..999'a kırpılır (eski 999 üstü kayıt bu açık eylemle düşürülebilir). Kart, seri ve model sayfaları
+     * `ekle` ile +1 toplamaya devam eder. Dönüş: yazılan adet; kodu boş ürüne dokunulmaz ve 0 döner.
+     */
+    uzerineYaz(urun: ListeUrunu, adet: number): number {
+      if (typeof urun.sku !== 'string' || urun.sku === '') return 0
+      const kalemler = al()
+      const var_ = kalemler.find((kalem) => kalem.sku === urun.sku)
+      const yeni: ListeKalemi = { ...kalemKur(urun, var_, 0), adet: adetKirp(adet) }
+      yaz(var_ ? kalemler.map((kalem) => (kalem.sku === urun.sku ? yeni : kalem)) : [...kalemler, yeni])
+      return yeni.adet
+    },
+    /**
      * Adetli toplu ekleme (ALT-400, prototip `KT.liste.topluEkle`, katalog.js: var olan satırın adedine EKLER; stok ya da satış kontrolü yoktur).
      * Tek yazımla biter (yarım liste kalmaz, dinleyiciler bir kez haberdar olur). Kodu boş öğe atlanır; aynı kod birden çok geçerse adetler toplanır.
      * Dönüş: yazılan satır (benzersiz kod) sayısı; hiçbiri geçerli değilse 0 ve depoya DOKUNULMAZ.

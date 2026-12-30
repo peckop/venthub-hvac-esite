@@ -113,6 +113,7 @@ export function TeklifKabugu({
        yoksa panel "Gönder"e basılınca ne uyarı ne gönderim olur (ölü düğme). Panel bağı yapılınca bu satır `!TALEP_GONDERIMI_ACIK`a çevrilir. */
     gonderimKapali: true,
     ekle: depo.ekle,
+    uzerineYaz: depo.uzerineYaz,
     onAdet: depo.adetYaz,
     onSil: depo.sil,
     onGeriKoy: depo.geriKoy,

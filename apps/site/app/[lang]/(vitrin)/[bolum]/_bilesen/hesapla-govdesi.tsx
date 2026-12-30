@@ -152,7 +152,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
   const pS = PO.liste.find((m) => m.sku === s.sec) ?? PO.liste[0]
   const jS = JO.liste.find((m) => m.sku === s.sec) ?? JO.liste[0]
 
-  const e = useEylemler(teklifHref)
+  const e = useEylemler(A)
   const h: HesapBaglam = { A, dil, f0, mob, s, koy, koyR, kayModel, kaySonuc, detayAc, detayGit, I, hat, hs, Q, P, kan, kanI, hatCap, hizli, oneriCap, ihtMetin, metin, veri, urunler, teklifHref }
 
   /* —— Canlı kesit (HS2-35…HS2-50) —— */

@@ -73,6 +73,58 @@ describe('listeDeposu', () => {
     birak()
   })
 
+  describe('uzerineYaz (Hesapla: STS-168)', () => {
+    it('listede olan ürünün adedi TOPLANMAZ, üzerine yazılır; ad ve foto korunur; dönüş yazılan adettir', () => {
+      const depo = listeDeposu()
+      depo.ekle(fan)
+      depo.ekle(fan) // 2
+      expect(depo.uzerineYaz({ sku: 'VRT-1', adlar: { tr: null, en: null } }, 5)).toBe(5)
+      expect(depo.al()).toEqual([{ sku: 'VRT-1', adet: 5, ad_tr: 'Kanal Fanı', ad_en: 'Duct Fan', foto: '/f.webp' }])
+      expect(depo.uzerineYaz(fan, 1)).toBe(1)
+      expect(depo.adet('VRT-1')).toBe(1)
+    })
+
+    it('listede yoksa satırı verilen adetle ekler; adet 1..999 aralığına kırpılır', () => {
+      const depo = listeDeposu()
+      expect(depo.uzerineYaz(fan, 3)).toBe(3)
+      expect(depo.al()).toEqual([{ sku: 'VRT-1', adet: 3, ad_tr: 'Kanal Fanı', ad_en: 'Duct Fan', foto: '/f.webp' }])
+      expect(depo.uzerineYaz(fan, 0)).toBe(1)
+      expect(depo.uzerineYaz(fan, 99999)).toBe(999)
+      expect(depo.uzerineYaz(fan, Number.NaN)).toBe(1)
+    })
+
+    it('eski kayıttaki 999 üstü adet de açık eylemle düşürülebilir (yazma sınırı 999)', () => {
+      window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'ESKI-1', adet: 5000 }]))
+      const depo = listeDeposu()
+      expect(depo.uzerineYaz({ sku: 'ESKI-1', adlar: { tr: null, en: null } }, 7)).toBe(7)
+      expect(depo.adet('ESKI-1')).toBe(7)
+    })
+
+    it('tek depo yazımı, tek bildirim; kodu boş ürüne dokunulmaz', () => {
+      const depo = listeDeposu()
+      depo.ekle(fan)
+      const dinleyen = vi.fn()
+      const birak = depo.abone(dinleyen)
+      const yaz = vi.spyOn(Storage.prototype, 'setItem')
+      depo.uzerineYaz(fan, 4)
+      expect(yaz).toHaveBeenCalledTimes(1)
+      expect(dinleyen).toHaveBeenCalledTimes(1)
+      yaz.mockClear()
+      expect(depo.uzerineYaz({ sku: '', adlar: { tr: 'x', en: 'x' } }, 2)).toBe(0)
+      expect(yaz).not.toHaveBeenCalled()
+      yaz.mockRestore()
+      birak()
+    })
+
+    it('kart/seri/model yolu (ekle) toplamaya devam eder', () => {
+      const depo = listeDeposu()
+      depo.ekle(fan)
+      depo.uzerineYaz(fan, 5)
+      depo.ekle(fan)
+      expect(depo.adet('VRT-1')).toBe(6)
+    })
+  })
+
   it('adet en az 1 tam sayıdır', () => {
     const depo = listeDeposu()
     depo.ekle(fan)
