@@ -79,7 +79,7 @@ const TETIKLER: [string, (typeof TABLOLAR)[number], string][] = [
 const IZIN_LISTESI = "current_user not in ('service_role', 'postgres', 'supabase_admin')"
 const IADE_IZIN = "current_user in ('service_role', 'postgres', 'supabase_admin') or public.is_admin_claim()"
 /** Müşteri formunun gönderdiği + sunucu damgaları + kimlik: bunlar dışında her iade kolonu yasaklı olmalı. */
-// order_item_id ve quantity (ALT-410, 20261229120000): müşteri formunun kalem/miktar alanları; kötüye kullanım veritabanı sınırlarıyla kapalıdır (iade_talep_sinirlari:
+// order_item_id ve quantity (ALT-410, 20261229190000): müşteri formunun kalem/miktar alanları; kötüye kullanım veritabanı sınırlarıyla kapalıdır (iade_talep_sinirlari:
 // kalem o siparişe ve kiracıya ait, miktar toplamı kalem adedini aşamaz, kalem başına tek açık talep), bu yüzden bekçi yasak listesinde AYRICA aranmaz.
 const IADE_IZINLI = new Set(['id', 'user_id', 'order_id', 'status', 'reason', 'description', 'tenant_id', 'requested_at', 'created_at', 'updated_at', 'order_item_id', 'quantity'])
 /**
@@ -109,7 +109,7 @@ function iadeKolonlari(zincir: Mig[], taban: { tarih: string; sql: string }): Se
   if (!blok) throw new Error('tabanda "public"."venthub_returns" bloğu yok')
   for (const m of blok[1].matchAll(/^\s+"([a-z_0-9]+)"\s/gm)) kolonlar.add(m[1])
   for (const mig of zincir) {
-    // Taban gününe EŞİT damgalı migration da taranır (gün hassasiyeti): aynı gün tabandan SONRA uygulanan bir kolon eklemesi (örnek 20261229120000, taban 12-29 ama
+    // Taban gününe EŞİT damgalı migration da taranır (gün hassasiyeti): aynı gün tabandan SONRA uygulanan bir kolon eklemesi (örnek 20261229190000, taban 12-29 ama
     // 120500'e kadar) tabanda olmayabilir. Taban yenilenince aynı kolon zaten kümededir; Set olduğu için tekrar sayılmaz.
     if (mig.ad.slice(0, 8) < taban.tarih) continue
     for (const alter of tek(mig.sql).matchAll(/alter table (?:only )?(?:if exists )?(?:public\.)?venthub_returns ([^;]*);/g)) {

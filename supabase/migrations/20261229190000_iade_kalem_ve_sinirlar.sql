@@ -24,7 +24,7 @@
 --      Tetik zaten ezer/yasaklar (iade_no_damgala); bu ikinci katmandır (ALT-458 devri).
 --   5) iade_no 99999 taşma kapısı BU migration'da DEĞİŞMEZ: cetvel §2.2 "biçim genişletme kararı insana aittir". AÇIK NOKTA (PR gövdesinde): açık-talep tavanı
 --      sayacın açma/iptal döngüsüyle tüketilmesini DURDURMAZ (iptal edilen talep numara harcar); kalıcı çözüm biçim genişletmesidir (kararı OPS/Recep'e ait).
--- GERİ ALMA: scripts/db/geri-alma/20261229120000_iade_kalem_ve_sinirlar.geri-al.sql
+-- GERİ ALMA: scripts/db/geri-alma/20261229190000_iade_kalem_ve_sinirlar.geri-al.sql
 -- TİP/TABAN: venthub_returns Row/Insert/Update'e order_item_id, quantity (src/types/database.types.ts; sahibine MERGE'TEN ÖNCE haber), şema tabanı birleşme sonrası (INV-TABAN-TAZE-1).
 -- ⚠ MIGRATION İÇERİR: prod'a otomatik uygulanır. Yalnız Recep onayıyla birleştirilir.
 set lock_timeout = '5s';

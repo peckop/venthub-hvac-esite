@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
  * "tavan iki yerde yazıldı", "iade_no yazma yetkisi geri geldi", "NOT VALID düştü", "açık durum kümesi çoğaldı".
  */
 const KOK = path.resolve(__dirname, '../../..')
-const AD = '20261229120000_iade_kalem_ve_sinirlar'
+const AD = '20261229190000_iade_kalem_ve_sinirlar'
 const MIGRASYON = path.join(KOK, `supabase/migrations/${AD}.sql`)
 const GERI_ALMA = path.join(KOK, `scripts/db/geri-alma/${AD}.geri-al.sql`)
 
