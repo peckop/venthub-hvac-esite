@@ -82,7 +82,7 @@ export function kategoriHaritasi(dugumler: readonly KategoriDugumu[]): Map<strin
 export async function fanVeriSetiOku(y: HesaplaAdayYukleyicileri, dil: Dil, olc?: AsamaOlcer): Promise<FanVeriSeti> {
   const serilerSozu = asamaOlc(olc, 'seriler', () => y.yayindakiSeriler())
   const kategorilerSozu = asamaOlc(olc, 'kategoriler', () => y.kategoriler())
-  const markalarSozu = asamaOlc(olc, 'markalar', () => y.markaListesi())
+  const markalarSozu = asamaOlc(olc, 'marka-listesi', () => y.markaListesi())
   const kullanimlarSozu = asamaOlc(olc, 'kullanimlar', () => y.seriKullanimlari())
   // Önce seri ya da kategori okuması düşerse bu ikisi hiç beklenmez; ret "işlenmemiş" sayılmasın (asıl bekleme aşağıda, hata orada yükselir).
   markalarSozu.catch(() => undefined)
