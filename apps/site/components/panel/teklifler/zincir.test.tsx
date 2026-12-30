@@ -75,8 +75,8 @@ describe('durum hücresi: belge zinciri', () => {
     expect(zincir?.map((a) => a.durumAd)).toEqual(['tamam', 'sırada', 'yok', 'yok', 'yok'])
   })
 
-  it('zincirsiz durumlar: Taslak ve ölçülmeyen her durumda alan yok', () => {
-    const digerleri = UI_DURUMLARI.filter((d) => !ZINCIRLI.includes(d))
+  it('zincirsiz durumlar: Taslak ve ölçülmeyen her durumda alan yok (Süresi doldu ölçüldü, aşağıda ayrı)', () => {
+    const digerleri = UI_DURUMLARI.filter((d) => !ZINCIRLI.includes(d) && d !== 'suresi_doldu')
     expect(digerleri.length).toBeGreaterThan(0)
     for (const d of digerleri) {
       const { zincir, zAlt } = zincirOku(kayit(d))
@@ -85,6 +85,7 @@ describe('durum hücresi: belge zinciri', () => {
     }
     expect(digerleri).toContain('taslak')
     expect(digerleri).not.toContain('siparise_dondu')
+    expect(digerleri).not.toContain('suresi_doldu')
   })
 
   it('ipucu yazısı: "Sıradaki: Müşteri siparişi"', () => {
@@ -150,5 +151,28 @@ describe('zincir düğmesi (DS ZincirNoktalari, kip b)', () => {
     expect(satirlar).toHaveLength(5)
     expect(satirlar.map((s) => s.hasAttribute('disabled') || s.getAttribute('aria-disabled') === 'true')).toEqual([false, true, true, true, true])
     expect(screen.getAllByText('Henüz belge yok')).toHaveLength(4)
+  })
+})
+
+// STS-156: prototip (yayındaki PanelTeklifler.dc, Playwright ölçümü) süresi dolan satırda zinciri çizer: Teklif halkası "sırada" (kesinleşmiş sayılmaz, belge.js KES.teklif), ötekiler "yok".
+describe('süresi dolan teklifte belge zinciri (STS-156, prototip ölçüldü)', () => {
+  it('beş adım: Teklif sırada, dört halka yok; ipucu "Sıradaki: Teklif"', () => {
+    const { zincir, zAlt } = zincirOku(kayit('suresi_doldu'))
+    expect(zincir?.map((a) => a.ad)).toEqual(['Teklif', 'Müşteri siparişi', 'İrsaliye', 'Fatura', 'Tahsilat'])
+    expect(zincir?.map((a) => a.durum)).toEqual(['sirada', 'bos', 'bos', 'bos', 'bos'])
+    expect(zAlt).toBe('Sıradaki: Teklif')
+  })
+
+  it('düğme: prototipin aria-label metni birebir ("Teklif: sırada · Müşteri siparişi: yok · İrsaliye: yok · Fatura: yok · Tahsilat: yok · belgeleri göster"), basma alanı + beş nokta', () => {
+    const { zincir } = zincirOku(kayit('suresi_doldu'))
+    if (zincir === undefined) throw new Error('zincir yok')
+    render(<ZincirNoktalari zincir={zincir} />)
+    const dugme = screen.getByRole('button')
+    expect(dugme.getAttribute('aria-label')).toBe('Teklif: sırada · Müşteri siparişi: yok · İrsaliye: yok · Fatura: yok · Tahsilat: yok · belgeleri göster')
+    expect(dugme.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(6)
+  })
+
+  it('siparişe bağı olsa da süresi dolan teklifte Müşteri siparişi halkası geçilmez (yalnız siparişe dönen teklif geçer)', () => {
+    expect(zincirOku(kayit('suresi_doldu', { siparisBagli: true })).zincir?.map((a) => a.durum)).toEqual(['sirada', 'bos', 'bos', 'bos', 'bos'])
   })
 })
