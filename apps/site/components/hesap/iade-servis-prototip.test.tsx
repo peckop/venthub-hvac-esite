@@ -177,9 +177,9 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
     expect([...satir.querySelectorAll('td')].map((h) => h.hasAttribute('data-isv-dar'))).toEqual([true, false, false, false, true, false, true])
     expect([...container.querySelectorAll('colgroup > col')].map((c) => c.hasAttribute('data-isv-dar'))).toEqual([true, false, false, false, true, false, true])
     expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-dar\] \{\n\s*visibility: collapse;/)
-    expect(css).toMatch(/\[data-isv-tablo\] col:not\(\[data-isv-dar\]\) \{\n\s*width: 22%;/)
-    // Dar ekranda Aşama adı kısaltılmaz, sarılır; Garanti tablosu kendi kaydırma kutusunda çizilir (ölçüm 3103, 375).
-    expect(css).toMatch(/\[data-isv-tablo\] \[data-isv-adim-ad\] \{\n\s*white-space: normal;\n\s*overflow-wrap: anywhere;/)
+    expect(css).toMatch(/\[data-isv-tablo\] col:nth-child\(3\) \{\n\s*width: 20%;/)
+    // Dar ekranda Aşama adı kısaltılmaz, yalnız boşlukta sarılır (kelime ortasından bölünmez); Garanti tablosu kendi kaydırma kutusunda çizilir (ölçüm 3103, 375).
+    expect(css).toMatch(/\[data-isv-tablo\] \[data-isv-adim-ad\] \{\n\s*white-space: normal;\n\s*overflow-wrap: normal;\n\s*word-break: normal;/)
     expect(css).toMatch(/\[data-isv-kaydir\] \{\n\s*overflow-x: auto;/)
     expect(css).toMatch(/\[data-isv-gun\]\[data-garanti-kalan='az'\] \{\n\s*color: hsl\(var\(--durum-kirmizi\)\);/)
     expect(css).toMatch(/\[data-isv-kalip\] \{[^}]*--durum-kirmizi: 358 63% 38%;/)
@@ -232,9 +232,11 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
     // İkinci sütun (Talep No) işaretlidir, öteki çalışan sütunlar işaretsiz kalır: sabit yerleşimde kalan genişlik eşit dağılır.
     expect(liste).toMatch(/<colgroup>\s*<col data-isv-dar="" \/>\s*<col data-isv-no="" \/>\s*<col \/>\s*<col \/>\s*<col data-isv-dar="" \/>\s*<col \/>\s*<col data-isv-dar="" \/>\s*<\/colgroup>/)
     expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-no\] \{\n\s*width: calc\(var\(--bosluk-96\) \+ var\(--bosluk-36\)\);\n\}/)
-    expect(css).toMatch(/\[data-isv-tablo\] col:not\(\[data-isv-dar\]\) \{\n\s*width: 22%;\n\s*\}\n\n\s*\[data-isv-tablo\] col\[data-isv-no\] \{\n\s*width: 34%;/)
-    // Telefonda görünen dört sütun: 34 + 22 + 22 + 22 = 100.
-    expect(34 + 22 * 3).toBe(100)
+    expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-no\] \{\n\s*width: 34%;\n\s*\}\n\n\s*\[data-isv-tablo\] col:nth-child\(3\) \{\n\s*width: 20%;\n\s*\}\n\n\s*\[data-isv-tablo\] col:nth-child\(4\) \{\n\s*width: 18%;\n\s*\}\n\n\s*\[data-isv-tablo\] col:nth-child\(6\) \{\n\s*width: 28%;/)
+    // Telefonda görünen dört sütun: Talep No 34 + Ürün 20 + Tür 18 + Aşama 28 = 100.
+    expect(34 + 20 + 18 + 28).toBe(100)
+    // Talep No telefonda küçük yazı jetonuyla (13 px) çizilir.
+    expect(css).toMatch(/\[data-isv-satir\] \[data-isv-hedef\] \{\n\s*font-size: var\(--size-caption\);/)
   })
 
   it('kaynak: liste ve detay bileşeninde satır içi stil (style=) yok; görünüm yalnız hesap.css [data-isv-*] kuralları', () => {

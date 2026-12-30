@@ -790,27 +790,43 @@
     visibility: collapse;
   }
 
-  /* Talep No sütunu daha geniş (yüzde 34): "TL2026IADE-2" 95 px, sütun iç genişliği 107 px; son karakter tek başına alta düşmez. Kalan üç sütun yüzde 22'şer paylaşır (toplam 100). */
-  [data-isv-tablo] col:not([data-isv-dar]) {
-    width: 22%;
-  }
-
+  /* Sütun payları (STS-160 üçüncü tur; 360 ve 375 çerçevede ölçülür): Talep No yüzde 34 ("TL2026CAADEC" 13 px / 700 ≈ 104 px; 360'ta iç genişlik ≈ 114 px), Aşama yüzde 28
+     ("İnceleniyor" kelimesi bölünmeden sığar), Ürün ve Seri No yüzde 20, Tür yüzde 18 (toplam 100). Sütun sırası: Gör. · Talep No · Ürün · Tür · Açılış · Aşama · Durum (gizlenenler çöker). */
   [data-isv-tablo] col[data-isv-no] {
     width: 34%;
   }
 
-  /* 375'te dört sütun 85 px: başlıklar ("Ürün ve Seri No") ve Talep No ("TL2026IADE-2", 95 px) komşu sütuna taşıp binmesin diye sarılır; metin kısaltılmaz. Prototip bu genişlikte bindirir (kopyalanmaz). */
+  [data-isv-tablo] col:nth-child(3) {
+    width: 20%;
+  }
+
+  [data-isv-tablo] col:nth-child(4) {
+    width: 18%;
+  }
+
+  [data-isv-tablo] col:nth-child(6) {
+    width: 28%;
+  }
+
+  /* 375'te dört sütun: başlıklar ("Ürün ve Seri No") ve ürün adı komşu sütuna taşıp binmesin diye sarılır; metin kısaltılmaz. Prototip bu genişlikte bindirir (kopyalanmaz). */
   [data-isv-tablo] thead th,
-  [data-isv-satir] > td,
-  [data-isv-satir] [data-isv-hedef] {
+  [data-isv-satir] > td {
     white-space: normal;
     overflow-wrap: anywhere;
   }
 
-  /* Aşama adı 85 px'lik sütuna sığmıyor ("2/3 İnceleniyor" 102 px): metin kısaltılmaz, satıra sarılır (prototip yedi sütunda bindirir, 42 px sütun; kopyalanmaz). */
-  [data-isv-tablo] [data-isv-adim-ad] {
+  /* Talep No telefonda küçük yazı jetonuyla (13 px) tek satırda kalır; kelime ortasından yalnız sütun gerçekten dar kalırsa kırılır. */
+  [data-isv-satir] [data-isv-hedef] {
+    font-size: var(--size-caption);
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+
+  /* Aşama adı kelime ortasından bölünmez ("2/3 İnceleniyor" en çok "2/3" ve "İnceleniyor" diye iki satıra ayrılır); metin kısaltılmaz. Prototip yedi sütunda bindirir (kopyalanmaz). */
+  [data-isv-tablo] [data-isv-adim-ad] {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
   }
 
   [data-isv-dolacak-uc] {
