@@ -10,9 +10,11 @@ import { YAYINDA, listeOku, secim, tumSatirlariOku } from '@/lib/services/katalo
 import type { KatalogAile, KatalogEgriKademesi, KatalogMarka, KatalogModelOzet, KatalogSesKademesi } from '@/lib/services/katalog/tipler'
 import { supabaseOkumaIstemcisi } from '@/lib/supabase/okuma'
 import { etiket } from '@/lib/tazeleme/etiket'
+import { gunluk } from '@/lib/tazeleme/gunluk'
 import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
 import { modelElenirMi } from './anasayfa'
 import { HESAPLA_GRUPLARI, adayKur, type KategoriBilgisi } from './hesapla-adaylar'
+import { BOYUT_SINIRI_BAYT, BOYUT_UYARI_BAYT, asamaOlc, boyutDurumu, sogukAsamaBildir, type AsamaOlcer, type AsamaSuresi } from './hesapla-soguk-olcum'
 
 /**
  * Hesapla fan veri setinin TOPLU ve ÖNBELLEKLİ okuması (URN-432, HS2-105..113). Yayındaki seriler -> modeller -> eğri ve ses kademeleri: her adım TOPLU
@@ -24,7 +26,7 @@ import { HESAPLA_GRUPLARI, adayKur, type KategoriBilgisi } from './hesapla-adayl
  * `kademe` etiketini taşır; model başına kademe etiketi TAŞIMAZ (1.238 etiket Next'in girdi başına 128 sınırını aşar), kademe satırı olayı yine `liste(urun)` çeker.
  * HATA: okuma düşerse fırlatır ve girdi YAZILMAZ (`katalogOnbellegi`); boş veri seti hata değildir.
  *
- * BOYUT: sonuç `unstable_cache` girdisidir (JSON); prototipte 1.238 model ve eğrileri ~514 KB'dir (Next veri önbelleği girdi sınırı 2 MB). Gerçek boyut ÖLÇÜLMEDİ.
+ * BOYUT: sonuç `unstable_cache` girdisidir (JSON); prototipte 1.238 model ve eğrileri ~514 KB'dir (Next veri önbelleği girdi sınırı 2 MB). Gerçek boyut yayında ölçülür: soğuk koşu `hesapla-fan-veri-seti-soguk` satırına `bayt` yazar, 1,5 MB üstü `hesapla-fan-veri-seti-buyuk` uyarısı verir (URN-436).
  */
 
 /** Kademe okumalarının tek çağrıdaki en çok model sayısı: yükleyicilerin etiket sınırı (`SES_KADEME_EN_COK_MODEL`, 100) altında kalır. */
@@ -69,16 +71,59 @@ export function kategoriHaritasi(dugumler: readonly KategoriDugumu[]): Map<strin
   return harita
 }
 
-/** Orkestrasyon (DI): veri setini kurar. Sayfalama ve parçalama yükleyicidedir; burada her adım TEK toplu çağrıdır (kademe: model başına değil, parça başına). */
-export async function fanVeriSetiOku(y: HesaplaAdayYukleyicileri, dil: Dil): Promise<FanVeriSeti> {
-  const [tumSeriler, kategoriler, markalar, kullanimlar] = await Promise.all([y.yayindakiSeriler(), y.kategoriler(), y.markaListesi(), y.seriKullanimlari()])
+/**
+ * Orkestrasyon (DI): veri setini kurar. Sayfalama ve parçalama yükleyicidedir; burada her adım TEK toplu çağrıdır (kademe: model başına değil, parça başına).
+ *
+ * KOŞUTLUK (URN-436): dört ilk okuma birlikte başlar, ama model okuması YALNIZ seri listesi ile kategori haritasını bekler (hangi serinin aracın
+ * bildiği kategoride olduğunu onlar söyler); marka listesi ve seri kullanımları (sayfalı, önbelleksiz okuma) model ve kademe okumalarıyla yan yana
+ * sürer ve ancak `adayKur` öncesinde beklenir. Sonuç, eski sıralı akışla aynı girdilerle aynı `adayKur` çağrısıdır (eşdeğerlik testi).
+ * `olc` verilirse (yalnız önbellek kaçırılınca: `fanVeriSetiSogukOku`) her aşamanın süresini bildirir; verilmezse ölçüm maliyeti sıfırdır.
+ */
+export async function fanVeriSetiOku(y: HesaplaAdayYukleyicileri, dil: Dil, olc?: AsamaOlcer): Promise<FanVeriSeti> {
+  const serilerSozu = asamaOlc(olc, 'seriler', () => y.yayindakiSeriler())
+  const kategorilerSozu = asamaOlc(olc, 'kategoriler', () => y.kategoriler())
+  const markalarSozu = asamaOlc(olc, 'markalar', () => y.markaListesi())
+  const kullanimlarSozu = asamaOlc(olc, 'kullanimlar', () => y.seriKullanimlari())
+  // Önce seri ya da kategori okuması düşerse bu ikisi hiç beklenmez; ret "işlenmemiş" sayılmasın (asıl bekleme aşağıda, hata orada yükselir).
+  markalarSozu.catch(() => undefined)
+  kullanimlarSozu.catch(() => undefined)
+  const [tumSeriler, kategoriler] = await Promise.all([serilerSozu, kategorilerSozu])
   // Aracın bilmediği kategorinin serisi için model okunmaz.
   const seriler = tumSeriler.filter((s) => HESAPLA_GRUPLARI.has(kategoriler.get(s.kategori_id)?.kod ?? ''))
-  const modeller = seriler.length === 0 ? new Map<string, { modeller: readonly KatalogModelOzet[] }>() : await y.seriModelleri(seriler.map((s) => s.id))
+  const modeller = seriler.length === 0 ? new Map<string, { modeller: readonly KatalogModelOzet[] }>() : await asamaOlc(olc, 'modeller', () => y.seriModelleri(seriler.map((s) => s.id)))
   const modelIdleri = [...new Set(seriler.flatMap((s) => (modeller.get(s.id)?.modeller ?? []).filter((m) => !modelElenirMi(m)).map((m) => m.id)))].sort()
   const parcalar = parcala(modelIdleri, KADEME_PARCA_BOYUTU)
-  const [egriParcalari, sesParcalari] = await Promise.all([Promise.all(parcalar.map((p) => y.egriKademeleri(p))), Promise.all(parcalar.map((p) => y.sesKademeleri(p)))])
-  return adayKur({ seriler, modeller, markalar, kategoriler, egriKademeleri: egriParcalari.flat(), sesKademeleri: sesParcalari.flat(), kullanimlar }, dil)
+  const kademeOku = async () => {
+    const [egriParcalari, sesParcalari] = await Promise.all([Promise.all(parcalar.map((p) => y.egriKademeleri(p))), Promise.all(parcalar.map((p) => y.sesKademeleri(p)))])
+    return { egri: egriParcalari.flat(), ses: sesParcalari.flat() }
+  }
+  const kademeler = parcalar.length === 0 ? { egri: [], ses: [] } : await asamaOlc(olc, 'kademe', kademeOku)
+  const [markalar, kullanimlar] = await Promise.all([markalarSozu, kullanimlarSozu])
+  return asamaOlc(olc, 'hesap', async () => adayKur({ seriler, modeller, markalar, kategoriler, egriKademeleri: kademeler.egri, sesKademeleri: kademeler.ses, kullanimlar }, dil))
+}
+
+/**
+ * Soğuk yol (önbellek kaçırıldı): veri setini kurar, aşama sürelerini ve JSON boyutunu ölçer. Tek satır günlük (`hesapla-fan-veri-seti-soguk`: aşama
+ * süreleri, toplam, bayt, model sayısı; veri ve SKU YAZILMAZ) ve eşik aşılırsa ayrı uyarı (`hesapla-fan-veri-seti-buyuk`: 2 MB'ı aşan girdi Next
+ * veri önbelleğine YAZILMAZ, her istek soğuk kalır). İstek kapsamı varsa aşamalar route'a taşınır (`Server-Timing`). Hata düşerse fırlatır, günlük yazılmaz.
+ */
+export async function fanVeriSetiSogukOku(dil: Dil, y: HesaplaAdayYukleyicileri = HESAPLA_ADAY_YUKLEYICILERI): Promise<FanVeriSeti> {
+  const asamalar: AsamaSuresi[] = []
+  const bas = performance.now()
+  const veri = await fanVeriSetiOku(y, dil, (ad, ms) => void asamalar.push({ ad, ms }))
+  const toplamMs = performance.now() - bas
+  const bayt = Buffer.byteLength(JSON.stringify(veri))
+  const durum = boyutDurumu(bayt)
+  gunluk('bilgi', 'hesapla-fan-veri-seti-soguk', {
+    dil,
+    toplamMs: Math.round(toplamMs),
+    asamalar: Object.fromEntries(asamalar.map((a) => [a.ad, Math.round(a.ms)])),
+    bayt,
+    modelSayisi: veri.model.length,
+  })
+  if (durum !== 'tamam') gunluk('uyari', 'hesapla-fan-veri-seti-buyuk', { dil, bayt, durum, esikBayt: BOYUT_UYARI_BAYT, sinirBayt: BOYUT_SINIRI_BAYT })
+  sogukAsamaBildir([...asamalar, { ad: 'toplam', ms: toplamMs }])
+  return veri
 }
 
 /** Gerçek bağlamalar: çerezsiz anon okuma, `React.cache` + etiketli kalıcı önbellek (URN-193). Kademe okumaları dil etiketi için `tr`dir; iki dilin etiketi satırda gelir. */
@@ -106,6 +151,6 @@ export const fanVeriSetiYukle = cache(async (dil: Dil): Promise<FanVeriSeti> =>
       etiket.liste(kiraciId, d, 'marka'),
       etiket.kademe(kiraciId, d),
     ],
-    oku: () => fanVeriSetiOku(HESAPLA_ADAY_YUKLEYICILERI, dil),
+    oku: () => fanVeriSetiSogukOku(dil),
   }),
 )
