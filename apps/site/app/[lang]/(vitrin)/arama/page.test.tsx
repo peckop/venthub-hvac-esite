@@ -518,10 +518,10 @@ describe('sayaç, ızgara, sayfalama, sayfalar (AR-7, AR-16, AR-26, AR-27)', () 
     expect(document.querySelector('[data-arama-yuzen-aralik]')).toBeNull()
   })
 
-  it('Sayfalar grubu: "kanal" → Hesapla →', async () => {
+  it('Sayfalar grubu: "kanal" → Oda için fan → (HS3-25: kanal hesabı aracın kendi adresine gider)', async () => {
     await ciz('tr', { q: 'kanal' })
     expect(screen.getByRole('heading', { level: 2, name: 'Sayfalar' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Hesapla' }).getAttribute('href')).toBe('/tr/hesapla')
+    expect(screen.getByRole('link', { name: 'Oda için fan' }).getAttribute('href')).toBe('/tr/hesapla/oda-icin-fan')
   })
 
   it('model kodu sorgusu (AR-31): tek model satırı; Ürünler, süzgeç ve sayfalama yok; "1 sonuç"; kod tek satırda', async () => {
