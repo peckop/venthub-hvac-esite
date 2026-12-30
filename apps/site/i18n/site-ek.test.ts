@@ -139,8 +139,8 @@ const PK_EKTE = ['pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yet
 /** DS `SecimKaydi`'nin (TSR-119) siteye özgü üç anahtarı; kullanım yeri DS bileşeninin `SECIM_KAYDI_ANAHTARLARI` listesidir. */
 /** Panel › Ayarlar › Firma bilgileri (TSR-256): components/panel/ayar (firma-metin.ts) kullanır. */
 const FB_EKTE = ['fb.okunamadi', 'fb.yetkisiz', 'fb.gecersiz', 'fb.eski', 'fb.kayit-ag', 'fb.kayit-hata', 'fb.kayit-yetkisiz'] as const
-/** Panel › Mağaza ayarları (TSR-263): components/panel/ayar (magaza-metin.ts) kullanır. */
-const MA_EKTE = ['ma.kip-istek', 'ma.satis-simdi', 'ma.satis-not', 'ma.satis-okunamadi', 'fb.magaza-okunamadi', 'fb.magaza-yetkisiz'] as const
+/** Panel › Mağaza ayarları (TSR-263; OPS-988 marka zorunlu anahtarı ve kayıt hata bandı): components/panel/ayar (magaza-metin.ts) kullanır. */
+const MA_EKTE = ['ma.kip-istek', 'ma.satis-simdi', 'ma.satis-not', 'ma.satis-okunamadi', 'fb.magaza-okunamadi', 'fb.magaza-yetkisiz', 'ma.marka-zorunlu', 'ma.marka-zorunlu-ac', 'fb.magaza-eski', 'fb.magaza-kayit-ag', 'fb.magaza-kayit-hata', 'fb.magaza-kayit-yetkisiz'] as const
 /** Panel › Sayfalar liste notu (TSR-261): app/[lang]/(panel)/panel/sayfalar kullanır. */
 const SY_EKTE = ['sy.kodda-sayfalar'] as const
 /** Ortak yazma parçaları (STS-115; `components/panel/yazma-ortak`): neden alanı, geçiş düğmesi, hata kodu iletileri; ekranlar `sy.` önekini atıp metin olarak verir. */

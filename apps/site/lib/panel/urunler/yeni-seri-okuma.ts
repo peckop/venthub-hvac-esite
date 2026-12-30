@@ -1,6 +1,8 @@
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { magazaAyariniOku } from '@/lib/panel/ayar/magaza-okuma'
+
 import type { MarkaOkuma, MarkaSecenegi, SeriBagi, SeriBagOkuma, TurOkuma, TurSecenegi, YeniSeriSecenekleri } from './yeni-seri-tipleri'
 
 /**
@@ -75,8 +77,14 @@ export async function markalariOku(supabase: SupabaseClient<Database>, kiraciId:
 
 /** İki okuma birbirini düşürmez: biri okunamazsa öteki yine gelir. */
 export async function yeniSeriSecenekleriniOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<YeniSeriSecenekleri> {
-  const [turler, markalar] = await Promise.all([turleriOku(supabase, kiraciId), markalariOku(supabase, kiraciId)])
-  return { turler, markalar }
+  const [turler, markalar, markaZorunlu] = await Promise.all([turleriOku(supabase, kiraciId), markalariOku(supabase, kiraciId), markaZorunluOku(supabase, kiraciId)])
+  return { turler, markalar, markaZorunlu }
+}
+
+/** OPS-988: firma ayarı `seri_marka_zorunlu`. Kayıt yok, okunamadı, yetkisiz ya da mantıksal değil → ZORUNLU (`true`); yalnız açık `false` zorunluluğu kaldırır. */
+export async function markaZorunluOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<boolean> {
+  const okuma = await magazaAyariniOku(supabase, kiraciId)
+  return okuma.durum === 'tamam' ? (okuma.ayar.seriMarkaZorunlu ?? true) : true
 }
 
 /**

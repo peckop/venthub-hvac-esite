@@ -68,7 +68,8 @@ const aside = (): HTMLElement => {
   return e
 }
 const sekme = (ad: RegExp): HTMLElement => screen.getByRole('tab', { name: ad })
-const metin = (): string => document.body.textContent ?? ''
+/* Bölünmeyen boşluk (U+00A0, TSR-323) karşılaştırmada normal boşluk sayılır. */
+const metin = (): string => (document.body.textContent ?? '').replace(/\u00A0/g, ' ')
 const sayiKutusu = { selector: 'input:not([type="range"])' }
 
 describe('Hesapla gövdesi: ilk çizim (HS2-3, 6, 7, 9, 11, 13, 14)', () => {
@@ -201,7 +202,7 @@ describe('Hesapla gövdesi: Sade ve Mühendis (HS2-9, 10, 27, 60…67)', () => {
   it('Sade: tablo yok, cümle "saatte 325 m³"; Mühendis: "54 m³ × 6 1/h"', () => {
     render(<HesaplaGovdesi {...taban} />)
     expect(screen.queryByRole('table')).toBeNull()
-    expect(aside().querySelector('.ha-cumle')?.textContent).toContain('Odanız için saatte 325 m³ hava çeken')
+    expect((aside().querySelector('.ha-cumle')?.textContent ?? '').replace(/\u00A0/g, ' ')).toContain('Odanız için saatte 325 m³ hava çeken')
     expect(aside().querySelector('.ha-cumle')?.textContent).toContain('dakikada bir yenileyen')
     fireEvent.click(screen.getByRole('tab', { name: 'Mühendis' }))
     expect(aside().querySelector('.ha-cumle')?.textContent).toContain('54,0 m³ × 6 1/h')

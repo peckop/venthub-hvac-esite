@@ -106,7 +106,7 @@ describe('sınır aşan debi', () => {
     window.history.replaceState({}, '', '/tr/hesapla?alan=9999999&yuk=3&deg=6')
     render(<HesaplaGovdesi {...govde(null)} />)
     const uyari = screen.getByRole('alert')
-    expect(uyari.textContent).toBe('Bu değerler öneri için çok büyük (debi en çok 1.000.000 m³/h, basınç en çok 1.000.000 Pa). Ölçüleri ve hat debisini kontrol edin.')
+    expect((uyari.textContent ?? '').replace(/\u00A0/g, ' ')).toBe('Bu değerler öneri için çok büyük (debi en çok 1.000.000 m³/h, basınç en çok 1.000.000 Pa). Ölçüleri ve hat debisini kontrol edin.')
     expect(uyari.textContent).toContain('1.000.000')
     expect(uyari.textContent).not.toContain('⟦')
     expect(document.body.textContent).not.toContain('Öneri yüklenemedi')
@@ -116,5 +116,30 @@ describe('sınır aşan debi', () => {
   it('sınır içindeki debide uyarı çıkmaz', async () => {
     render(<HesaplaGovdesi {...govde(await ilkOneriKur(true))} />)
     expect(document.body.textContent).not.toContain('çok büyük')
+  })
+})
+
+describe('perde ve jet kartı: "marka · seri" satırı (HS2-78, TSR-320 d)', () => {
+  const perdeSku = HESAP_VERISI.perde?.model?.[0]?.sku ?? ''
+  const urunler = Object.fromEntries([...(HESAP_VERISI.perde?.model ?? []), ...(HESAP_VERISI.jet?.model ?? [])].map((m) => [m.sku, { ad: 'Ad ' + m.sku, href: '/tr/urunler/' + m.sku, marka: 'Vortice', seri: 'Hava perdeleri' }]))
+
+  it('perde kartında marka ve seri yazılır; bilgi yoksa satır boş çizilmez', async () => {
+    window.history.replaceState({}, '', '/tr/hesapla?arac=perde')
+    render(<HesaplaGovdesi {...govde(null)} urunler={urunler} />)
+    const kart = kartlar()
+    expect(perdeSku).not.toBe('')
+    expect(kart.length).toBeGreaterThan(0)
+    for (const k of kart) expect(k.textContent).toContain('Vortice · Hava perdeleri')
+    cleanup()
+    const yalin = Object.fromEntries(Object.entries(urunler).map(([sku, u]) => [sku, { ad: u.ad, href: u.href }]))
+    render(<HesaplaGovdesi {...govde(null)} urunler={yalin} />)
+    for (const k of kartlar()) expect(k.querySelector('small')?.textContent ?? '').toBe('')
+  })
+
+  it('jet fan kartında da marka ve seri yazılır', () => {
+    window.history.replaceState({}, '', '/tr/hesapla?arac=jet')
+    render(<HesaplaGovdesi {...govde(null)} urunler={urunler} />)
+    expect(kartlar().length).toBeGreaterThan(0)
+    for (const k of kartlar()) expect(k.textContent).toContain('Vortice · Hava perdeleri')
   })
 })

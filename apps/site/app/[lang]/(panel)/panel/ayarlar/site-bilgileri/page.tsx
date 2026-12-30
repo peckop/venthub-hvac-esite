@@ -1,5 +1,6 @@
 import { panelKapisi } from '@/lib/yetki'
 
+import { kaydetSeriMarkaZorunlu } from '../_magaza/eylemler'
 import { magazaSayfasi } from '../_magaza/sayfa'
 
 export const dynamic = 'force-dynamic'
@@ -10,5 +11,5 @@ export const dynamic = 'force-dynamic'
  */
 export default async function SiteBilgileriSayfasi({ params }: { params: Promise<{ lang: string }> }) {
   await panelKapisi()
-  return magazaSayfasi('site-bilgileri', params)
+  return magazaSayfasi('site-bilgileri', params, kaydetSeriMarkaZorunlu)
 }

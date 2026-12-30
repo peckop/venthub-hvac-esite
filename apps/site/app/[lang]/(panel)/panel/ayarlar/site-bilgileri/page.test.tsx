@@ -70,7 +70,8 @@ describe('site bilgileri sayfası: içerik', () => {
   it('dolu kayıt: kısa tanıtım düz metin, input yok', async () => {
     await ac({ sonuc: { data: [{ alan: 'magaza', deger: { kisa_tanitim: 'Örnek kısa tanıtım yazısı.' } }] } })
     expect(alanMetni('kisa_tanitim')).toBe('Örnek kısa tanıtım yazısı.')
-    expect(document.querySelectorAll('input, textarea, select')).toHaveLength(0)
+    // OPS-988: tek yazılabilir öğe "yeni seri açarken marka zorunlu" anahtarıdır (role switch); başka input/textarea/select yok.
+    expect([...document.querySelectorAll('input, textarea, select')].map((e) => e.getAttribute('role'))).toEqual(['switch'])
   })
 
   it('"Site görünümü" satırı pasiftir: bağlantı değil, "Henüz açık değil" yazar ama gizlenmez', async () => {

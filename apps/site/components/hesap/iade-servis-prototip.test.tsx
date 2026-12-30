@@ -177,7 +177,7 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
     expect([...satir.querySelectorAll('td')].map((h) => h.hasAttribute('data-isv-dar'))).toEqual([true, false, false, false, true, false, true])
     expect([...container.querySelectorAll('colgroup > col')].map((c) => c.hasAttribute('data-isv-dar'))).toEqual([true, false, false, false, true, false, true])
     expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-dar\] \{\n\s*visibility: collapse;/)
-    expect(css).toMatch(/\[data-isv-tablo\] col:not\(\[data-isv-dar\]\) \{\n\s*width: 25%;/)
+    expect(css).toMatch(/\[data-isv-tablo\] col:not\(\[data-isv-dar\]\) \{\n\s*width: 22%;/)
     // Dar ekranda Aşama adı kısaltılmaz, sarılır; Garanti tablosu kendi kaydırma kutusunda çizilir (ölçüm 3103, 375).
     expect(css).toMatch(/\[data-isv-tablo\] \[data-isv-adim-ad\] \{\n\s*white-space: normal;\n\s*overflow-wrap: anywhere;/)
     expect(css).toMatch(/\[data-isv-kaydir\] \{\n\s*overflow-x: auto;/)
@@ -221,6 +221,20 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
     expect(kural("[data-isv-tur='iade']")).toMatch(/--durum-sari\) \/ 0\.2/)
     expect(kural("[data-isv-tur='servis']")).toMatch(/--primary-navy\) \/ 0\.14/)
     expect(kural("[data-isv-satir][data-secili='true'] td")).toMatch(/--primary-navy\) \/ 0\.1\)/)
+  })
+
+  it('Talep No düğmesi her genişlikte hücresinde sarılır (STS-160): uzun gerçek numara komşu sütuna bitişmez, kısa numara aynı kalır', () => {
+    expect(css).toMatch(/\n\[data-isv-hedef\] \{\n\s*max-width: 100%;\n\s*white-space: normal;\n\s*overflow-wrap: anywhere;\n\}/)
+  })
+
+  it('Talep No sütunu numaraya yetecek alt genişlikle ayrılır (STS-160 ikinci tur): masaüstünde 96 + 36 = 132 px, 375\'te yüzde 34; kalan sütunlar payı eşit paylaşır', () => {
+    const liste = oku('components', 'hesap', 'iade-servis-liste.tsx')
+    // İkinci sütun (Talep No) işaretlidir, öteki çalışan sütunlar işaretsiz kalır: sabit yerleşimde kalan genişlik eşit dağılır.
+    expect(liste).toMatch(/<colgroup>\s*<col data-isv-dar="" \/>\s*<col data-isv-no="" \/>\s*<col \/>\s*<col \/>\s*<col data-isv-dar="" \/>\s*<col \/>\s*<col data-isv-dar="" \/>\s*<\/colgroup>/)
+    expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-no\] \{\n\s*width: calc\(var\(--bosluk-96\) \+ var\(--bosluk-36\)\);\n\}/)
+    expect(css).toMatch(/\[data-isv-tablo\] col:not\(\[data-isv-dar\]\) \{\n\s*width: 22%;\n\s*\}\n\n\s*\[data-isv-tablo\] col\[data-isv-no\] \{\n\s*width: 34%;/)
+    // Telefonda görünen dört sütun: 34 + 22 + 22 + 22 = 100.
+    expect(34 + 22 * 3).toBe(100)
   })
 
   it('kaynak: liste ve detay bileşeninde satır içi stil (style=) yok; görünüm yalnız hesap.css [data-isv-*] kuralları', () => {

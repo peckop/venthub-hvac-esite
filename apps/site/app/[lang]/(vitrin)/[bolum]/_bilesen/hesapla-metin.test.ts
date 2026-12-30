@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { enHesapla, trHesapla } from '@/i18n/sozluk/hesapla-ek'
 import { en } from '@/i18n/sozluk/en'
 import { tr } from '@/i18n/sozluk/tr'
-import { HA_TAKMA_AD, HA_TAKMA_BICIM, HESAPLA_ANAHTARLARI, haMetinSuz } from './hesapla-ortak'
+import { doldur } from './hesapla-sahne-ortak'
+import { HA_TAKMA_AD, HA_TAKMA_BICIM, HESAPLA_ANAHTARLARI, haMetinSuz, metinKur } from './hesapla-ortak'
 
 /**
  * Hesapla metin kapısı (TSR-311 dilim 2b, HS2-117): `ha.*` anahtarlarının öksüzü ve eksiği yok; takma ad hedefleri iki dilde dolu.
@@ -87,7 +88,7 @@ describe('HA_TAKMA_AD (üretilmiş sözlüğe bağlama)', () => {
       const m = haMetinSuz(eksiksiz, dil)
       for (const k of Object.keys(HA_TAKMA_AD)) expect(m[k]?.trim(), `${dil}:${k}`).toBeTruthy()
       for (const k of Object.keys(tum)) expect(m[k], `${dil}:${k}`).toBe((tum as Readonly<Record<string, string>>)[k])
-      for (const [k, b] of Object.entries(HA_TAKMA_BICIM)) {
+      for (const [k, b] of Object.entries(HA_TAKMA_BICIM).filter(([, x]) => x !== 'tekil')) {
         const v = m[k] ?? ''
         const yer = dil === 'en' ? 'en-GB' : 'tr-TR'
         expect(v, `${dil}:${k}`).toBe(b === 'kucuk' ? v.toLocaleLowerCase(yer) : v.charAt(0).toLocaleUpperCase(yer) + v.slice(1))
@@ -103,5 +104,49 @@ describe('HA_TAKMA_AD (üretilmiş sözlüğe bağlama)', () => {
 
   it('HESAPLA_ANAHTARLARI yinelenmez', () => {
     expect(new Set(HESAPLA_ANAHTARLARI).size).toBe(HESAPLA_ANAHTARLARI.length)
+  })
+})
+
+describe('EN tekil/çoğul ve sahne metni (TSR-320)', () => {
+  const metin = (dil: 'tr' | 'en') => metinKur(haMetinSuz({ ...(dil === 'en' ? en : tr), ...(dil === 'en' ? enHesapla : trHesapla) } as Record<string, string>, dil))
+
+  it('sayı alan her İngilizce cümle (n ekleme düğmesi ve "daha" hariç) tekilde bozuk çoğul yazmaz', () => {
+    const E = metin('en')
+    const kontrol: Array<[string, Record<string, number>]> = [
+      ['ha.m-ozet', { n: 1, s: 1 }], ['ha.seriden-daha', { n: 1 }], ['ha.kayitsiz', { n: 1 }], ['ha.sinirda', { n: 1 }], ['ha.buyuk', { n: 1 }],
+      ['ha.egrisiz', { n: 1 }], ['ha.kisa', { n: 1 }], ['ha.perde-satir', { n: 1, q: 1, v: 1 }], ['ha.jet-satir-aralik', { n: 1 }], ['ha.jet-satir-itki', { n: 1 }],
+      ['ha.jet-adet-kisa', { n: 1 }], ['ha.s-dirsek', { n: 1 }],
+    ]
+    for (const [k, d] of kontrol) {
+      const s = E(k, d)
+      expect(s, k).not.toMatch(/\b1 (models|units|jet fans|bends|curtains)\b|1 more models/)
+      expect(s, k).not.toContain('{?n')
+    }
+    expect(E('ha.seriden-daha', { n: 1 }).replace(/\u00A0/g, ' ')).toBe('1 more model in this series')
+    expect(E('ha.seriden-daha', { n: 3 }).replace(/\u00A0/g, ' ')).toBe('3 more models in this series')
+    expect(E('ha.m-ozet', { n: 1, s: 1 }).replace(/\u00A0/g, ' ')).toBe('1 model, 1 series.')
+    expect(E('ha.kayitsiz', { n: 1 }).replace(/\u00A0/g, ' ')).toMatch(/^1 model has no manufacturer record .* it was not excluded/)
+    expect(E('ha.perde-satir', { n: 1, q: 100, v: 2 })).toMatch(/^1 unit, total 100/)
+  })
+
+  it('sahne şablonları: EN "1 curtain", "1 jet fan", çoğulda "n curtains"; TR değişmez', () => {
+    const E = metin('en'), T = metin('tr')
+    expect(doldur(E('ha.s-perde-adet', { en: '{en}', boy: '{boy}', n: '{n}' }), { en: 3, boy: 2, n: 1 })).toBe('3 m × 2 m · 1 curtain')
+    expect(doldur(E('ha.s-perde-adet', { en: '{en}', boy: '{boy}', n: '{n}' }), { en: 3, boy: 2, n: 2 })).toBe('3 m × 2 m · 2 curtains')
+    expect(doldur(E('ha.s-jet-adet', { boy: '{boy}', en: '{en}', n: '{n}' }), { boy: 50, en: 20, n: 1 })).toBe('50 m × 20 m · 1 jet fan')
+    expect(doldur(T('ha.s-perde-adet', { en: '{en}', boy: '{boy}', n: '{n}' }), { en: 3, boy: 2, n: 1 })).not.toContain('{')
+  })
+
+  it('adet birimi: EN tekil "pc", çoğul "pcs"; TR iki durumda "adet"', () => {
+    expect(metin('en')('ha.birim-adet-tek')).toBe('pc')
+    expect(metin('en')('ha.birim-adet')).toBe('pcs')
+    expect(metin('tr')('ha.birim-adet-tek')).toBe('adet')
+    expect(metin('tr')('ha.birim-adet')).toBe('adet')
+  })
+
+  it('jet sahne etiketi şartnameye uyar (HS2-47): "temiz hava" / "clean air" (sonuç cümlesindeki "taze hava" ayrı kalır)', () => {
+    expect(metin('tr')('ha.s-temiz')).toBe('temiz hava')
+    expect(metin('en')('ha.s-temiz')).toBe('clean air')
+    expect(Object.keys(HA_TAKMA_AD)).not.toContain('ha.s-temiz')
   })
 })

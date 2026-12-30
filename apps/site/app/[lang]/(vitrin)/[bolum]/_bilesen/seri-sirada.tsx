@@ -25,6 +25,11 @@ export interface SeriSiradaEylem {
   hedef?: string
   /** Sayfaya özgü işlem (öncelik alır): karşılaştır sayfasının "teklif listesine ekle" kartı. */
   onClick?: () => void
+  /**
+   * `href` + `onClick` birlikte ve `bag: true`: kart GERÇEK bağlantıdır (JavaScript yokken, yeni sekmede ve Ctrl/Shift/orta tıkta `href`e gider); düz sol tıkta
+   * varsayılan engellenir, `onClick` çalışır ve odak karta verilir (Safari bağlantıya tıklamada odak vermez; panel kapanınca odak karta dönsün). URN-434.
+   */
+  bag?: boolean
 }
 
 type KartEylemi = SeriSiradaEylem & { listeAc?: boolean }
@@ -90,7 +95,18 @@ export function SeriSirada({ baslik, durum, basaDon, satirBaslik, satirlar, eyle
       eylemler={tum.map((e) => ({
         ad: e.ad,
         ...(e.alt === undefined ? {} : { alt: e.alt }),
-        onClick: () => {
+        ...(e.bag === true && e.href !== undefined && e.onClick !== undefined ? { href: e.href } : {}),
+        // DS `NextSteps` tıklamayı olayla çağırır (tür `() => void`; gerçek bağlantıda olay gelir).
+        onClick: (olay?: React.MouseEvent<HTMLElement>) => {
+          if (e.bag === true && e.href !== undefined && e.onClick !== undefined) {
+            if (olay !== undefined) {
+              if (olay.button !== 0 || olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey) return
+              olay.preventDefault()
+              olay.currentTarget.focus()
+            }
+            e.onClick()
+            return
+          }
           if (e.onClick !== undefined) e.onClick()
           else if (e.listeAc === true) panel.ayarla(true)
           else if (e.hedef !== undefined) bolumeKaydir(e.hedef)
