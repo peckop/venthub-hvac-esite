@@ -53,7 +53,7 @@ export function IadeListesi({
       {/* Sütun grubu: dar ekranda gizlenen sütunlar `col[data-isv-dar]` ile çöker, kalanlar eşit pay alır (grup başlığının colSpan'ı sütun sayısını bozmasın). */}
       <colgroup>
         <col data-isv-dar="" />
-        <col />
+        <col data-isv-no="" />
         <col />
         <col />
         <col data-isv-dar="" />
