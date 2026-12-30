@@ -1,0 +1,32 @@
+{
+  "kimlik": "TR-TUK-MSY",
+  "ad": "Mesafeli Sözleşmeler Yönetmeliği (RG 27.11.2014-29188), konsolide metin",
+  "not": "Hukuki ticaret metni; kayit.json'a girmez (mevzuat-kaydi-standard M0, M4). Hükmü docs/standards/legal-compliance-standard.md §7 verir; bu dosya yalnız aşağıdaki MSY alıntılarının kanıtıdır (12(1), 13(1), 13(2), 15(1)(k)). §7'nin öteki atıfları (MSY 6, 7, 8, 9, 11, 19, 20, 4; 6563, 6698, TKHK, TTK) bu dosyada yok.",
+  "kaynaklar": [
+    {
+      "url": "https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.20237.pdf",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-24",
+      "yayinci": "www.mevzuat.gov.tr",
+      "resmi": true,
+      "yontem": "Okuyucu aracıyla çekilen PDF'in sunucu baytı (yerel curl HTTPS zaman aşımı); metin pdftotext ile çıkarıldı. Çıkarılan metinde Türkçe harfler bozuk, madde ve bent yapısı kesin; alıntılar Türkçe harfleri düzeltilerek yazıldı.",
+      "bayt": 273767,
+      "sha256_ilk12": "f7c6cf93b5e9",
+      "durum_satiri": "Konsolide metin; RG 24.5.2025-32909 değişikliğini ve bendin yerine yazılmış Danıştay iptal parantezini içeriyor. sha256 bu kalem için ilk tabandır.",
+      "alintilar": [
+        "MADDE 12 – (Değişik:RG-23/8/2022-31932) (1) Satıcı, cayma hakkına konu malın, iade için ön bilgilendirmede belirtilen taşıyıcıya teslim edildiği tarihten itibaren on dört gün içinde, varsa malın tüketiciye teslim masrafları da dahil olmak üzere tahsil edilen tüm ödemeleri iade etmekle yükümlüdür. Ancak tüketicinin malı, iade için öngörülenin haricinde bir taşıyıcı ile iade etmesi durumunda söz konusu yükümlülük malın satıcıya ulaştığı tarihten itibaren başlar. ...",
+        "MADDE 13 – (1) Satıcı veya sağlayıcı malı kendisinin geri alacağına dair bir teklifte bulunmadıkça, tüketici cayma hakkını kullandığına ilişkin bildirimi yönelttiği tarihten itibaren on (Ek ibare:RG-23/8/2022-31932) dört gün içinde malı satıcı veya sağlayıcıya ya da yetkilendirmiş olduğu kişiye geri göndermek zorundadır.",
+        "MADDE 13 – (2) Tüketici, cayma süresi içinde malı, işleyişine, teknik özelliklerine ve kullanım talimatlarına uygun bir şekilde kullandığı takdirde meydana gelen değişiklik ve bozulmalardan sorumlu değildir.",
+        "MADDE 15 – (1) ... k) (Ek:RG-23/8/2022-31932) (Danıştay Onuncu Dairesinin 6/5/2026 tarihli ve E.:2022/5534; K.:2026/2753 sayılı kararı ile iptal bent: Tanıtma ve kullanma kılavuzunda satıcı veya yetkili servis tarafından kurulum veya montajının yapılacağı belirtilen mallardan kurulum ya da montajı yapılanlara ilişkin sözleşmeler.)"
+      ],
+      "alinti_dogrulandi": true,
+      "alinti_notu": "Birebir karşılaştırma pdftotext çıktısıyla, Türkçe harf farkı dışında; (ı) ve (j) bentleri aynı kararla iptal (aynı dipnot)."
+    }
+  ],
+  "acik": [
+    "Danıştay kararının kendisi, gerekçesi, temyiz ve kesinleşme durumu resmî kaynakta okunamadı (danistay.gov.tr aramasında sonuç yok).",
+    "RG 23.8.2022-31932 ve RG 24.5.2025-32909 değişikliklerinin yürürlük zinciri Resmî Gazete sayfasından ayrıca teyit edilmedi (konsolide metinden).",
+    "Hukukçu teyidi yok."
+  ]
+}

@@ -3,10 +3,9 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
-import { dosyaIndir } from '@/components/panel/liste/indir'
-import { doldur } from '@/lib/panel/teklifler/doldur'
-import type { DisaAktarHatasi, DisaAktarSonucu } from '@/lib/panel/teklifler/disa-aktar'
+import type { DisaAktarSonucu } from '@/lib/panel/teklifler/disa-aktar'
 
+import { csvIndir } from './csv-indir'
 import { type EkranSuzgeci, useEkranSuzgeciYuvasi } from './ekran-suzgeci'
 
 /**
@@ -30,13 +29,6 @@ export interface BaslikEylemleriProps {
 
 const bosAbone = (): (() => void) => () => undefined
 
-function hataMetni(kod: DisaAktarHatasi['kod'], M: (a: string) => string): string {
-  if (kod === 'iz-yazilamadi') return M('tkl.csv-hata-iz')
-  if (kod === 'yetkisiz') return M('tkl.csv-yetkisiz')
-  if (kod === 'gecersiz-suzgec') return M('tkl.csv-hata-suzgec')
-  return M('tkl.csv-hata')
-}
-
 export function BaslikEylemleri({ metin, dil, csvEylemi, csvGoster = false }: BaslikEylemleriProps) {
   const M = (a: string): string => metin[a] ?? ''
   const yuva = useEkranSuzgeciYuvasi()
@@ -53,21 +45,9 @@ export function BaslikEylemleri({ metin, dil, csvEylemi, csvGoster = false }: Ba
     setBekliyor(true)
     setIleti('')
     try {
-      // Süzgeç TIKLAMA ANINDA okunur (liste yuvaya yazar); yuva yoksa süzgeçsiz çağrılır.
-      const an = yuva?.oku()
-      if (an?.tasinamayan === true) return
-      const suzgec = an?.suzgec
-      const sonuc = suzgec === undefined ? await csvEylemi(dil) : await csvEylemi(dil, suzgec)
-      if (sonuc.ok) {
-        dosyaIndir(sonuc.dosyaAdi, sonuc.icerik, 'text/csv;charset=utf-8')
-        const indi = doldur(M('tkl.csv-indi'), { n: sonuc.satir })
-        // Liste sayfa sınırında kesildiyse dosya EKSİK olabilir: kullanıcıya söylenir (sessiz kesik dosya yok).
-        setIleti(sonuc.kesildi ? `${indi} ${doldur(M('tkl.csv-kesildi'), { n: sonuc.satir })}` : indi)
-      } else {
-        setIleti(hataMetni(sonuc.hata.kod, M))
-      }
-    } catch {
-      setIleti(M('tkl.csv-ag'))
+      // Süzgeç TIKLAMA ANINDA okunur (liste yuvaya yazar); akış `csv-indir.ts`'tedir ve toplu "Dışa aktar" ile ortaktır. Taşınamayan süzgeçte düğme zaten kapalıdır; yine de çağrı yapılmaz.
+      if (yuva?.oku().tasinamayan === true) return
+      setIleti(await csvIndir({ eylem: csvEylemi, dil, yuva, M }))
     } finally {
       surer.current = false
       setBekliyor(false)
