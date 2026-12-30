@@ -444,6 +444,25 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
+  // STS-130 (30 Aralık 2026): panelden elle teklif taslağı açma işlevi. Yalnız authenticated'a açıktır; kapı İÇİNDEDİR (erp_kiracim + erp_yetki_alan_k('teklif','ekle'): admin, super_admin, sales ve
+  // teklif alanında ekle işaretli firma rolü geçer; oturumsuz, müşteri ve öteki roller 42501). anon, PUBLIC ve service_role kapalı. Gövde davranışı teklif-manual-taslak-pg.test.ts'tedir.
+  describe('STS-130 · elle teklif taslağı işlevi', () => {
+    const IMZA = ['jsonb', 'jsonb']
+
+    it('BOŞLUK MUHAFIZI — quote_manual_taslak_olustur tanımı zincirde okunuyor', () => {
+      expect(sonKip(zincir, 'quote_manual_taslak_olustur'), 'quote_manual_taslak_olustur tanimi zincirde yok — okuyucu kor').not.toBeNull()
+      expect(olaylar(zincir, 'quote_manual_taslak_olustur', 'anon', IMZA).length, 'quote_manual_taslak_olustur icin revoke/grant olayi yok — okuyucu kor').toBeGreaterThan(0)
+    })
+
+    it('⭐quote_manual_taslak_olustur: SECURITY DEFINER; public + anon + service_role KAPALI; authenticated AÇIK (kapı fonksiyon içinde: ERP teklif alanı ekle, canlı profil)', () => {
+      expect(sonKip(zincir, 'quote_manual_taslak_olustur'), 'quote_manual_taslak_olustur DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', rol, IMZA), `quote_manual_taslak_olustur ${rol} icin ACIK — ziyaretci teklif acabilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', 'authenticated', IMZA), 'quote_manual_taslak_olustur authenticated icin KAPANMIS — panel taslak acamaz').toBe(false)
+    })
+  })
+
   // ALT-307 ERP-1b (15 Aralık 2026): cari, yer ve proje şeması. On iki istemci RPC'si YALNIZ authenticated'a açıktır (finans, banka ve teminat tabloları
   // sıfır grant'lidir: tek yol bu DEFINER fonksiyonlardır; kapı her birinin içindedir: kiracı, sonra cari.onayla ya da muhasebe.gor). Dokuzu hiçbir istemci
   // rolüne açık değildir: yedi tetik/yardımcı fonksiyon (tetik fonksiyonuna EXECUTE tetik kurulurken gerekir, ateşlenirken değil; açık kalması yüzey olurdu),
