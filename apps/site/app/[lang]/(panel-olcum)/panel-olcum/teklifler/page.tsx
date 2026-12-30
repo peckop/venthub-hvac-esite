@@ -21,9 +21,9 @@ export default async function PanelOlcumTekliflerSayfasi({ params, searchParams 
   if (process.env.NODE_ENV === 'production') notFound()
   const { panelOlcumKapisi } = await import('@/lib/panel-olcum/ortam')
   await panelOlcumKapisi()
-  const { OLCUM_BENIM_SAYISI, OLCUM_SIMDI, olcumAdedi, olcumOkumasi } = await import('@/lib/panel/teklifler/olcum-ornek')
+  const { OLCUM_SIMDI, olcumAdedi, olcumOkumasi } = await import('@/lib/panel/teklifler/olcum-ornek')
   const adresSorgusu = await searchParams
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(olcumSorgusu(adresSorgusu).bos, true, olcumSorgusu(adresSorgusu).zor, olcumAdedi(adresSorgusu?.n) ?? undefined)), lang, sorgu: teklifSorgusu(adresSorgusu), simdi: OLCUM_SIMDI, taban: PANEL_OLCUM_KOKU, ...(ilkDeger(adresSorgusu?.olcum) === 'yok' ? {} : { olcum: { benim: OLCUM_BENIM_SAYISI } }) })
+  return TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(olcumSorgusu(adresSorgusu).bos, true, olcumSorgusu(adresSorgusu).zor, olcumAdedi(adresSorgusu?.n) ?? undefined)), lang, sorgu: teklifSorgusu(adresSorgusu), simdi: OLCUM_SIMDI, taban: PANEL_OLCUM_KOKU, ...(ilkDeger(adresSorgusu?.olcum) === 'yok' ? {} : { olcum: {} }) })
 }

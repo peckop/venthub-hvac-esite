@@ -48,11 +48,12 @@ export type { TarihAraligi }
 
 /**
  * ÖLÇÜM yolunun ayarı (yalnız `(panel-olcum)` sayfası verir; üretim sayfası vermez): prototip ölçümünde görünen ama gerçek veride karşılığı olmayan iki değer.
- * `benim`: sol raydaki "Benim" sayısı (gerçek veride kayıtlardan sayılır; ölçüm yolunda prototipin sabiti). Ayar varken "Onay bekliyor" sayacı "0 / Bekleyen yok" gösterir (gerçek veride "—" ve "Henüz açık değil":
+ * `benim` (isteğe bağlı): sol raydaki "Benim" sayısını sabitler; verilmezse kayıtlardan sayılır. Prototipte de sayı kayıtlardan çıkar (`teklifler-mantik.js` 47, `BEN_L.includes(b.sorumlu)`),
+ * bu yüzden ölçüm sayfası da vermez (STS-159 F5: sabit 12 yerine sorumlusu Mehmet Demir olan 6 kayıt). Ayar varken "Onay bekliyor" sayacı "0 / Bekleyen yok" gösterir (gerçek veride "—" ve "Henüz açık değil":
  * iç onay kaydı yok, durum alanında onay_bekliyor yok); sol raydaki "Onay bekliyor" yan sayısı da ayar varken "0", gerçek veride boştur. Hepsi basılamaz kalır.
  */
 export interface OlcumAyari {
-  readonly benim: number
+  readonly benim?: number
 }
 
 export interface TeklifListesiProps {
@@ -364,7 +365,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
           ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil, n: olcum === undefined ? '–' : 0 }
           : id === 'benim' && sorumluOkunamadi && olcum === undefined
             ? { id, ad: hizliAd(id), n: '–', disabled: true }
-            : { id, ad: hizliAd(id), n: id === 'benim' && olcum !== undefined ? olcum.benim : sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) },
+            : { id, ad: hizliAd(id), n: id === 'benim' && olcum?.benim !== undefined ? olcum.benim : sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) },
       ),
       ...kayitli.map((g) => ({
         id: `k:${g.id}`,
