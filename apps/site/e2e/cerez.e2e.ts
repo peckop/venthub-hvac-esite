@@ -30,8 +30,15 @@ async function ac(page: Page): Promise<void> {
   })
 }
 
-async function ihlaller(page: Page): Promise<string[]> {
-  const sonuc = await new AxeBuilder({ page }).withTags(ETIKETLER).analyze()
+/**
+ * `kapsam` verilirse axe yalnız o alt ağacı ölçer. Tercih penceresi açıkken ölçüm PENCEREYLE sınırlanır: pencere (Panel) arkadaki
+ * sayfayı inert yapmaz, yalnız perde (aria-hidden) ve aria-modal koyar; sayfa altbilgi tıklamasıyla en alta kaydığında pencerenin
+ * altında kalan ürün şeridi okları (ScrollArrows, 44 px) axe target-size'da "kısmen örtülü: 44x11 px" sayılıyordu (ALT-488 sonrası
+ * yeni-site-canli kırmızısı, masaustu-1440). Sayfanın kendisi pencere kapalıyken ayrıca ölçülür (şerit testi ve a11y.e2e.ts).
+ */
+async function ihlaller(page: Page, kapsam?: string): Promise<string[]> {
+  const olcum = new AxeBuilder({ page }).withTags(ETIKETLER)
+  const sonuc = await (kapsam ? olcum.include(kapsam) : olcum).analyze()
   return sonuc.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' ; ')}`)
 }
 
@@ -124,7 +131,7 @@ test('"Çerez tercihleri" şeridi tamamlar ve yalnız Zorunlu + İşlevsel pence
   await expect(pencere.getByText(/Analitik|Pazarlama/)).toHaveCount(0)
   await expect(pencere.getByRole('button', { name: 'Tümünü reddet' })).toBeVisible()
   await expect(pencere.getByRole('button', { name: 'Tümünü kabul et' })).toBeVisible()
-  expect(await ihlaller(page)).toEqual([])
+  expect(await ihlaller(page, '[role="dialog"]')).toEqual([])
   await page.keyboard.press('Escape')
   await expect(pencere).toBeHidden()
   await expect(serit(page)).toHaveCount(0)
