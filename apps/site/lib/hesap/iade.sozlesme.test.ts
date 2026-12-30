@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { anahtarFarki, HESAP_IADE_OKUNAN_KOLONLAR, HESAP_IADE_YAZILAN_KOLONLAR } from '../../../../src/lib/sozlesme/edgeSozlesmeleri'
+import { anahtarFarki, HESAP_IADE_OKUNAN_KOLONLAR, HESAP_IADE_KALEM_YAZILAN_KOLONLAR } from '../../../../src/lib/sozlesme/edgeSozlesmeleri'
 import * as iadeModulu from './iade'
 import { IADE_OKUNAN_KOLONLAR, IADE_YAZILAN_KOLONLAR, iadeleriListele, iadeTalebiOlustur, type IadeTalebiGirdisi } from './iade'
 import { kokIcAktarmalar } from './mimari-bekci'
@@ -39,7 +39,7 @@ const KULLANICI = 'u-1'
 const TEMIZ = { eksik: [], fazla: [] }
 const YUZEYLER: Record<string, TabloYuzeyi> = {
   // Güncelleme ve silme yüzeyi TANIMSIZ: herhangi bir UPDATE/DELETE denetçide ihlaldir.
-  venthub_returns: { okunan: HESAP_IADE_OKUNAN_KOLONLAR, yazilan: HESAP_IADE_YAZILAN_KOLONLAR, kullaniciSuzgeci: true },
+  venthub_returns: { okunan: HESAP_IADE_OKUNAN_KOLONLAR, yazilan: HESAP_IADE_KALEM_YAZILAN_KOLONLAR, kullaniciSuzgeci: true },
   // Talep açarken ürün ve miktar sunucuda doğrulanır: sahiplik (yalnız `id`, user_id süzgeciyle) ve kalem (sözleşmedeki kalem kolonlarından alt küme; yazma yok).
   venthub_orders: { okunan: ['id'], kullaniciSuzgeci: true },
   venthub_order_items: { okunan: SIPARIS_KALEM_OKUNAN_KOLONLAR, kullaniciSuzgeci: false },
@@ -56,9 +56,9 @@ const HATA = (kod: keyof typeof HESAP_HATA_ANAHTARLARI) => ({ tur: 'hata', kod, 
 describe('INV-SOZLESME-HESABIM-2 (yeni site) · iade: kolon listeleri ortak şemaya birebir uyar', () => {
   it('okunan ve yazılan listeler = HESAP_IADE_* (iki yönde atanabilirlik dahil)', () => {
     expect(anahtarFarki(IADE_OKUNAN_KOLONLAR, HESAP_IADE_OKUNAN_KOLONLAR)).toEqual(TEMIZ)
-    expect(anahtarFarki(IADE_YAZILAN_KOLONLAR, HESAP_IADE_YAZILAN_KOLONLAR)).toEqual(TEMIZ)
-    const ileri: (typeof IADE_YAZILAN_KOLONLAR)[number][] = [...HESAP_IADE_YAZILAN_KOLONLAR]
-    const geri: (typeof HESAP_IADE_YAZILAN_KOLONLAR)[number][] = [...IADE_YAZILAN_KOLONLAR]
+    expect(anahtarFarki(IADE_YAZILAN_KOLONLAR, HESAP_IADE_KALEM_YAZILAN_KOLONLAR)).toEqual(TEMIZ)
+    const ileri: (typeof IADE_YAZILAN_KOLONLAR)[number][] = [...HESAP_IADE_KALEM_YAZILAN_KOLONLAR]
+    const geri: (typeof HESAP_IADE_KALEM_YAZILAN_KOLONLAR)[number][] = [...IADE_YAZILAN_KOLONLAR]
     expect(ileri).toEqual(geri)
   })
 
@@ -68,7 +68,7 @@ describe('INV-SOZLESME-HESABIM-2 (yeni site) · iade: kolon listeleri ortak şem
   })
 
   it('sabotaj: status yazılan listeye girerse ya da okunan listeye admin_notes sızarsa ölçüt KIRMIZI', () => {
-    expect(anahtarFarki([...IADE_YAZILAN_KOLONLAR, 'status'], HESAP_IADE_YAZILAN_KOLONLAR).fazla).toEqual(['status'])
+    expect(anahtarFarki([...IADE_YAZILAN_KOLONLAR, 'status'], HESAP_IADE_KALEM_YAZILAN_KOLONLAR).fazla).toEqual(['status'])
     expect(anahtarFarki([...IADE_OKUNAN_KOLONLAR, 'admin_notes'], HESAP_IADE_OKUNAN_KOLONLAR).fazla).toEqual(['admin_notes'])
   })
 })
@@ -104,9 +104,9 @@ describe('iadeTalebiOlustur', () => {
     const db = sahteVeritabani({ yanit: TAM_YANIT() })
     expect(await iadeTalebiOlustur(db.istemci, GIRDI)).toEqual({ tur: 'tamam', iade: IADE })
     const insert = bul(db.cagrilar, 'venthub_returns', 'insert')
-    expect(anahtarFarki(yukAnahtarlari(insert), HESAP_IADE_YAZILAN_KOLONLAR)).toEqual(TEMIZ)
+    expect(anahtarFarki(yukAnahtarlari(insert), HESAP_IADE_KALEM_YAZILAN_KOLONLAR)).toEqual(TEMIZ)
     // Ürün satırının adı KALEMDEN gelir (istemci ad yollamaz); elle yazılmış beklenen değer.
-    expect(insert?.yuk).toEqual({ user_id: 'u-1', order_id: 'o-1', reason: 'hasarli', description: 'Ürün: Fan × 2\n\nFan kanadı kırık' })
+    expect(insert?.yuk).toEqual({ user_id: 'u-1', order_id: 'o-1', reason: 'hasarli', description: 'Ürün: Fan × 2\n\nFan kanadı kırık', order_item_id: 'k-1', quantity: 2 })
     expect(yukAnahtarlari(insert)).not.toContain('status')
     expect(anahtarFarki(secilenKolonlar(insert), HESAP_IADE_OKUNAN_KOLONLAR)).toEqual(TEMIZ)
     expect(insert?.tekil).toBe('single')
@@ -126,7 +126,7 @@ describe('iadeTalebiOlustur', () => {
     } as unknown as IadeTalebiGirdisi
     await iadeTalebiOlustur(db.istemci, kotu)
     const insert = bul(db.cagrilar, 'venthub_returns', 'insert')
-    expect(yukAnahtarlari(insert).sort()).toEqual(['description', 'order_id', 'reason', 'user_id'])
+    expect(yukAnahtarlari(insert).sort()).toEqual(['description', 'order_id', 'order_item_id', 'quantity', 'reason', 'user_id'])
     expect(yukDegeri(insert, 'user_id')).toBe('u-1')
   })
 
@@ -254,6 +254,42 @@ describe('iadeTalebiOlustur', () => {
     expect(await iadeTalebiOlustur(db.istemci, { ...GIRDI, ...ek })).toEqual(HATA('gecersiz_girdi'))
     expect(db.cagrilar).toHaveLength(0)
     expect(db.oturum.cagri).toBe(0)
+  })
+
+  describe('veritabanı sınırları (ALT-410 tetiği ve indeksi) INSERT yanıtından eşlenir', () => {
+    const ONCESI = () => [basari(SIPARIS_SATIRI), basari(KALEM), basari([])]
+    const MEVCUT_ACIK = { id: 'aaaaaaaa-0000-4000-8000-0000000000a1', order_id: 'o-1', reason: 'hasarli', description: 'Ürün: Fan × 1', status: 'requested', created_at: '2026-12-10T09:00:00Z' }
+
+    it('23505 (kalem başına tek açık talep, eşzamanlı ikinci istek): ağ hatası değil, mevcut talebin numarasıyla acik_talep_var', async () => {
+      const db = sahteVeritabani({ yanit: sirali(...ONCESI(), dbHatasi('23505', 409), basari([MEVCUT_ACIK])) })
+      expect(await iadeTalebiOlustur(db.istemci, GIRDI)).toEqual({ tur: 'acik_talep_var', no: 'TL20260000A1' })
+    })
+
+    it('23505 ama mevcut açık talep okunamıyor ya da bulunamıyor: veri_hatasi (sessiz başarı yok)', async () => {
+      expect(await iadeTalebiOlustur(sahteVeritabani({ yanit: sirali(...ONCESI(), dbHatasi('23505', 409), basari([])) }).istemci, GIRDI)).toEqual(HATA('veri_hatasi'))
+      expect(await iadeTalebiOlustur(sahteVeritabani({ yanit: sirali(...ONCESI(), dbHatasi('23505', 409), agYaniti()) }).istemci, GIRDI)).toEqual(HATA('ag_hatasi'))
+    })
+
+    it.each([
+      ['IADE_ACIK_TAVAN: kullanici basina acik iade talebi siniri asildi', { tur: 'sinir', kod: 'acik_tavan' }],
+      ['IADE_KALEM_MIKTAR: kalem adedi asiliyor', { tur: 'sinir', kod: 'kalem_miktar' }],
+    ])('23514 %s → ayrı sinir sonucu (sayı ve ham ileti taşımaz)', async (mesaj, beklenen) => {
+      const db = sahteVeritabani({ yanit: sirali(...ONCESI(), dbHatasi('23514', 400, mesaj)) })
+      expect(await iadeTalebiOlustur(db.istemci, GIRDI)).toEqual(beklenen)
+    })
+
+    it('23514 IADE_KALEM_SIPARIS (kalem bu siparişe ait değil) → gecersiz_girdi; bilinmeyen 23514 ve diğer kodlar eski eşlemeyle; ham ileti sızmaz', async () => {
+      expect(await iadeTalebiOlustur(sahteVeritabani({ yanit: sirali(...ONCESI(), dbHatasi('23514', 400, 'IADE_KALEM_SIPARIS: kalem bu siparise ait degil')) }).istemci, GIRDI)).toEqual(HATA('gecersiz_girdi'))
+      const bilinmeyen = await iadeTalebiOlustur(sahteVeritabani({ yanit: sirali(...ONCESI(), dbHatasi('23514', 400, 'baska bir kisit ihlali')) }).istemci, GIRDI)
+      expect(bilinmeyen).toEqual(HATA('gecersiz_girdi'))
+      expect(JSON.stringify(bilinmeyen)).not.toContain('baska bir kisit')
+      expect(await iadeTalebiOlustur(sahteVeritabani({ yanit: sirali(...ONCESI(), dbHatasi('XX000', 500)) }).istemci, GIRDI)).toEqual(HATA('veri_hatasi'))
+    })
+
+    it('sahte önek: iletinin ortasında geçen IADE_ACIK_TAVAN sınır sayılmaz (yalnız başındaki önek)', async () => {
+      const sonuc = await iadeTalebiOlustur(sahteVeritabani({ yanit: sirali(...ONCESI(), dbHatasi('23514', 400, 'x IADE_ACIK_TAVAN')) }).istemci, GIRDI)
+      expect(sonuc).toEqual(HATA('gecersiz_girdi'))
+    })
   })
 
   it('oturum yok → oturum_yok; INSERT reddi (RLS ya da istemci bekçisi 42501) → yetki_yok; satır dönmedi → veri_hatasi; ağ → ag_hatasi', async () => {
