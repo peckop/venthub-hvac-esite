@@ -41,7 +41,7 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = fa
     >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
-        <TeklifVerisi okuma={okuma} lang={lang} sorgu={sorgu} metin={metin} bugun={bugunGunu(simdi)} olcum={olcum} />
+        <TeklifVerisi okuma={okuma} lang={lang} sorgu={sorgu} metin={metin} bugun={bugunGunu(simdi)} olcum={olcum} csvEylemi={csvEylemi} />
       </Suspense>
     </ListeSayfasi>
     </BaslikOzetiSaglayici>
@@ -49,7 +49,7 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = fa
   )
 }
 
-async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun, olcum }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; metin: Readonly<Record<string, string>>; bugun: string; olcum: OlcumAyari | undefined }) {
+async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun, olcum, csvEylemi }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; metin: Readonly<Record<string, string>>; bugun: string; olcum: OlcumAyari | undefined; csvEylemi: ((dil: string, suzgec?: EkranSuzgeci) => Promise<DisaAktarSonucu>) | undefined }) {
   const sonuc = await okuma
   if (sonuc.durum === 'olculemedi') return <p role="alert">{metin['tkl.okunamadi']}</p>
   if (sonuc.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
@@ -64,6 +64,7 @@ async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun, olcum }: { okuma
       maliyetYetkisi={sonuc.maliyetYetkisi}
       sorumluOkunamadi={sonuc.sorumluOkunamadi === true}
       {...(olcum === undefined ? {} : { olcum })}
+      {...(csvEylemi === undefined ? {} : { csvEylemi })}
       ilk={{ hizli: sorgu.hizli, tarih: sorgu.tarih, site: sorgu.site }}
       sorgu={sorgu.sorgu}
       gorunumSimgeleri={{ tablo: panelSimgeleri().gorunumTablo ?? '', kart: panelSimgeleri().gorunumKart ?? '', pano: panelSimgeleri().gorunumPano ?? '', takvim: panelSimgeleri().gorunumTakvim ?? '' }}
