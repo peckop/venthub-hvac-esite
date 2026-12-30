@@ -35,6 +35,8 @@ export function grupAdaylari<T>(kayitlar: readonly T[], sutunlar: readonly Motor
 export interface Grup<T> {
   /** Sütun değeri; boş değer `''`. */
   deger: string
+  /** Grubun kodu (gruplanan sütunun süzgeç `degerler` kodu): tablo grup başlığı noktası bu koda göre boyanır (data-durum). Kod bilinmiyorsa yok. */
+  kimlik?: string
   kayitlar: T[]
   /** Sağa yaslı sütun kimliği → biçimli toplam (yalnız birim ortaksa). */
   toplamlar: Record<string, string>
