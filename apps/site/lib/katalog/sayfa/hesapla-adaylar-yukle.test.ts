@@ -7,7 +7,9 @@ vi.mock('@/lib/services/katalog/yukleyici', () => ({}))
 vi.mock('@/lib/services/katalog/onbellek', () => ({ katalogOnbellegi: async (g: { oku: () => Promise<unknown> }) => g.oku() }))
 vi.mock('@/lib/supabase/okuma', () => ({ supabaseOkumaIstemcisi: () => ({}) }))
 
-import { KADEME_PARCA_BOYUTU, fanVeriSetiOku, kategoriHaritasi, seriKullanimlariOku, type HesaplaAdayYukleyicileri } from './hesapla-adaylar-yukle'
+import { KADEME_PARCA_BOYUTU, fanVeriSetiOku, fanVeriSetiSogukOku, kategoriHaritasi, seriKullanimlariOku, type HesaplaAdayYukleyicileri } from './hesapla-adaylar-yukle'
+import { adayKur } from './hesapla-adaylar'
+import { BOYUT_UYARI_BAYT, sogukAsamalariTopla } from './hesapla-soguk-olcum'
 
 /** URN-432: toplu okuma sözleşmesi: seri ya da model sayısı çağrı sayısını ARTIRMAZ (N+1 yok). Yalnız fikstür. */
 
@@ -118,5 +120,194 @@ describe('kategoriHaritasi ve seriKullanimlariOku', () => {
     expect(istek).toBe(2)
     expect(harita.size).toBe(501)
     expect(harita.get('a-500')).toEqual([{ mekan: 'oda', uygun: 'evet' }])
+  })
+})
+
+/** Dışarıdan çözülen söz: okumanın ne zaman bittiğini test belirler. */
+function ertelenmis<T>() {
+  let coz: (d: T) => void = () => undefined
+  let reddet: (h: Error) => void = () => undefined
+  const soz = new Promise<T>((c, r) => {
+    coz = c
+    reddet = r
+  })
+  return { soz, coz, reddet }
+}
+
+describe('fanVeriSetiOku: koşutluk (URN-436)', () => {
+  it('seri-model okuması marka ve kullanım okumalarını BEKLEMEZ: onlar bitmeden başlar, veri seti yine hepsini kullanır', async () => {
+    const { y } = kur(2, 3)
+    const marka = ertelenmis<readonly KatalogMarka[]>()
+    const kullanim = ertelenmis<ReadonlyMap<string, unknown>>()
+    const siralama: string[] = []
+    const sonuc = fanVeriSetiOku(
+      {
+        ...y,
+        markaListesi: () => (siralama.push('marka-basladi'), marka.soz),
+        seriKullanimlari: () => (siralama.push('kullanim-basladi'), kullanim.soz),
+        seriModelleri: async (ids) => (siralama.push('modeller-basladi'), y.seriModelleri(ids)),
+        egriKademeleri: async (ids) => (siralama.push('egri-basladi'), y.egriKademeleri(ids)),
+      },
+      'tr',
+    )
+    await vi.waitFor(() => expect(siralama).toContain('egri-basladi'))
+    // Marka ve kullanım HÂLÂ bekliyor; model ve kademe okumaları çoktan koştu.
+    expect(siralama.indexOf('modeller-basladi')).toBeGreaterThan(-1)
+    expect(siralama.indexOf('marka-basladi')).toBeLessThan(siralama.indexOf('modeller-basladi'))
+    marka.coz([{ id: 'mk-1', ad: ' Vortice ' } as KatalogMarka])
+    kullanim.coz(new Map<string, unknown>())
+    const veri = await sonuc
+    expect(veri.model).toHaveLength(6)
+    expect(veri.model[0]?.a).toContain('Vortice')
+  })
+
+  it('EŞDEĞERLİK: çıktı, aynı girdilerle doğrudan adayKur çağrısının çıktısıyla birebir aynı (TR ve EN)', async () => {
+    const { y } = kur(7, 15)
+    const seriler = await y.yayindakiSeriler()
+    const modeller = await y.seriModelleri(seriler.map((s) => s.id))
+    const modelIdleri = [...new Set(seriler.flatMap((s) => (modeller.get(s.id)?.modeller ?? []).map((m) => m.id)))].sort()
+    const egri = await y.egriKademeleri(modelIdleri)
+    for (const dil of ['tr', 'en'] as const) {
+      const beklenen = adayKur({ seriler, modeller, markalar: await y.markaListesi(), kategoriler: await y.kategoriler(), egriKademeleri: egri, sesKademeleri: [], kullanimlar: await y.seriKullanimlari() }, dil)
+      expect(await fanVeriSetiOku(y, dil)).toEqual(beklenen)
+    }
+  })
+
+  it('kullanım okuması model okuması sürerken düşerse veri seti reddedilir ve işlenmemiş ret kalmaz', async () => {
+    const { y } = kur(2, 3)
+    const kullanim = ertelenmis<ReadonlyMap<string, unknown>>()
+    const islenmemis: unknown[] = []
+    const dinle = (hata: unknown): void => void islenmemis.push(hata)
+    process.on('unhandledRejection', dinle)
+    try {
+      const sonuc = fanVeriSetiOku({ ...y, seriKullanimlari: () => kullanim.soz }, 'tr')
+      const beklenen = expect(sonuc).rejects.toThrow('kullanım okunamadı')
+      kullanim.reddet(new Error('kullanım okunamadı'))
+      await beklenen
+      await new Promise((tamam) => setTimeout(tamam, 20))
+      expect(islenmemis).toEqual([])
+    } finally {
+      process.off('unhandledRejection', dinle)
+    }
+  })
+
+  it('seri ya da kategori okuması düşünce bekleyen marka ve kullanım reddi işlenmemiş kalmaz', async () => {
+    const { y } = kur(1, 1)
+    const islenmemis: unknown[] = []
+    const dinle = (hata: unknown): void => void islenmemis.push(hata)
+    process.on('unhandledRejection', dinle)
+    try {
+      await expect(
+        fanVeriSetiOku(
+          { ...y, yayindakiSeriler: () => Promise.reject(new Error('seri yok')), markaListesi: () => Promise.reject(new Error('marka yok')), seriKullanimlari: () => Promise.reject(new Error('kullanim yok')) },
+          'tr',
+        ),
+      ).rejects.toThrow('seri yok')
+      await new Promise((tamam) => setTimeout(tamam, 20))
+      expect(islenmemis).toEqual([])
+    } finally {
+      process.off('unhandledRejection', dinle)
+    }
+  })
+})
+
+describe('fanVeriSetiOku: aşama ölçümü yalnız ölçer verilince (URN-436)', () => {
+  it('ölçer yokken (sıcak yol) performance.now hiç çağrılmaz', async () => {
+    const { y } = kur(2, 3)
+    const simdi = vi.spyOn(performance, 'now')
+    await fanVeriSetiOku(y, 'tr')
+    expect(simdi).not.toHaveBeenCalled()
+    simdi.mockRestore()
+  })
+
+  it('ölçer verilince yedi aşama bildirilir; bekleyen okumanın süresi ölçüye yansır', async () => {
+    const { y } = kur(2, 3)
+    const olculen = new Map<string, number>()
+    await fanVeriSetiOku({ ...y, seriKullanimlari: () => new Promise((tamam) => setTimeout(() => tamam(new Map<string, unknown>()), 40)) }, 'tr', (ad, ms) => olculen.set(ad, ms))
+    expect([...olculen.keys()].sort()).toEqual(['hesap', 'kademe', 'kategoriler', 'kullanimlar', 'marka-listesi', 'modeller', 'seriler'])
+    expect(olculen.get('kullanimlar')).toBeGreaterThanOrEqual(35)
+    expect(olculen.get('seriler')).toBeLessThan(35)
+  })
+
+  it('hiç aday yoksa model ve kademe aşaması bildirilmez (okuma da yok)', async () => {
+    const { y } = kur(0, 0)
+    const adlar: string[] = []
+    await fanVeriSetiOku(y, 'tr', (ad) => adlar.push(ad))
+    expect(adlar).not.toContain('modeller')
+    expect(adlar).not.toContain('kademe')
+    expect(adlar).toContain('hesap')
+  })
+})
+
+describe('fanVeriSetiSogukOku: soğuk yolun ölçümü, boyut ve günlük (URN-436)', () => {
+  const stderrYaz = () => vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+  const satirlar = (yaz: ReturnType<typeof stderrYaz>): Array<Record<string, unknown>> =>
+    yaz.mock.calls.map((c) => JSON.parse(String(c[0])) as Record<string, unknown>)
+
+  it('veri setini aynen döndürür; tek satır günlük: aşamalar, toplam ms ve JSON bayt sayısı (veri ya da SKU yazılmaz)', async () => {
+    const { y } = kur(3, 4)
+    const yaz = stderrYaz()
+    const veri = await fanVeriSetiSogukOku('tr', y)
+    expect(veri).toEqual(await fanVeriSetiOku(y, 'tr'))
+    const kayit = satirlar(yaz).filter((k) => k.olay === 'hesapla-fan-veri-seti-soguk')
+    yaz.mockRestore()
+    expect(kayit).toHaveLength(1)
+    const k = kayit[0]!
+    expect(k.seviye).toBe('bilgi')
+    expect(k.dil).toBe('tr')
+    expect(k.bayt).toBe(Buffer.byteLength(JSON.stringify(veri)))
+    expect(k.modelSayisi).toBe(12)
+    expect(Object.keys(k.asamalar as object).sort()).toEqual(['hesap', 'kademe', 'kategoriler', 'kullanimlar', 'marka-listesi', 'modeller', 'seriler'])
+    expect(typeof k.toplamMs).toBe('number')
+    expect(JSON.stringify(k)).not.toContain('SKU-')
+  })
+
+  it('istek kapsamı varsa aşamalar route\'a taşınır (Server-Timing kaynağı); kapsam yoksa hata vermez', async () => {
+    const { y } = kur(1, 2)
+    const yaz = stderrYaz()
+    const { asamalar } = await sogukAsamalariTopla(() => fanVeriSetiSogukOku('en', y))
+    await fanVeriSetiSogukOku('en', y)
+    yaz.mockRestore()
+    expect(asamalar.map((a) => a.ad).sort()).toEqual(['hesap', 'kademe', 'kategoriler', 'kullanimlar', 'marka-listesi', 'modeller', 'seriler', 'toplam'])
+    expect(asamalar.every((a) => Number.isFinite(a.ms) && a.ms >= 0)).toBe(true)
+  })
+
+  it('JSON boyutu 1,5 MB eşiğini aşınca ayrı UYARI satırı yazılır; altındaysa yazılmaz', async () => {
+    const { y } = kur(1, 1)
+    const kucuk = stderrYaz()
+    await fanVeriSetiSogukOku('tr', y)
+    expect(satirlar(kucuk).some((k) => k.olay === 'hesapla-fan-veri-seti-buyuk')).toBe(false)
+    kucuk.mockRestore()
+
+    // Büyük veri: tek modelin kademe adı eşiği aşacak kadar uzun (temsili şişme; gerçek boyut yayında ölçülür).
+    const buyuk = stderrYaz()
+    const sisirilmis: HesaplaAdayYukleyicileri = {
+      ...y,
+      sesKademeleri: async () => [],
+      egriKademeleri: async (ids) => ids.map((id) => ({ model_id: id, kademe_no: 1, etiket_tr: 'x'.repeat(BOYUT_UYARI_BAYT), etiket_en: 'x', egri_pq: [[0, 100], [200, 0]] }) as KatalogEgriKademesi),
+    }
+    await fanVeriSetiSogukOku('tr', sisirilmis)
+    const uyari = satirlar(buyuk).filter((k) => k.olay === 'hesapla-fan-veri-seti-buyuk')
+    buyuk.mockRestore()
+    expect(uyari).toHaveLength(1)
+    expect(uyari[0]?.seviye).toBe('uyari')
+    expect(uyari[0]?.durum).toBe('uyari')
+    expect(uyari[0]?.esikBayt).toBe(BOYUT_UYARI_BAYT)
+  })
+
+  it('okuma düşerse fırlatır ve veri seti günlüğü yazılmaz (hata önbelleğe de girmez)', async () => {
+    const { y } = kur(1, 1)
+    const yaz = stderrYaz()
+    await expect(fanVeriSetiSogukOku('tr', { ...y, egriKademeleri: () => Promise.reject(new Error('ağ yok')) })).rejects.toThrow('ağ yok')
+    const kayitlar = satirlar(yaz)
+    yaz.mockRestore()
+    expect(kayitlar.some((k) => k.olay === 'hesapla-fan-veri-seti-soguk')).toBe(false)
+  })
+
+  it('1.238 modellik temsili veri seti 2 MB girdi sınırının çok altında kalır (alan eklenip şişerse kırmızı)', async () => {
+    const { y } = kur(62, 20)
+    const veri = await fanVeriSetiOku(y, 'tr')
+    expect(veri.model).toHaveLength(1240)
+    expect(Buffer.byteLength(JSON.stringify(veri))).toBeLessThan(BOYUT_UYARI_BAYT)
   })
 })
