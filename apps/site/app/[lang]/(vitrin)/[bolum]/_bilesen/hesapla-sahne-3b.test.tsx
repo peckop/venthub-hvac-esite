@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PressureLoss } from '@/components/ds/data/basinc'
 import { hatHesap, ihtiyac, type IhtiyacGirdi } from '@/lib/hesaplayici/fan-secim'
 import { VARSAYILAN_HAT, type HatSatiri } from '@/lib/hesaplayici/hesap'
-import { FanSahne, fanGeometri, fanSinirNoktalari, type FanSahneMetin } from './hesapla-sahne-fan'
+import { FanSahne, bantYerlesim, fanGeometri, fanSinirNoktalari, type FanSahneMetin } from './hesapla-sahne-fan'
 import { hatPlani } from './hesapla-sahne-hat'
-import { izdusum, kameraSec, odaOlcusu } from './hesapla-sahne-olcu'
+import { izdusum, kameraSec, odaOlcusu, yaziGenisligi } from './hesapla-sahne-olcu'
 
 afterEach(cleanup)
 
@@ -185,5 +185,22 @@ describe('hareket', () => {
   it('çizimde bulanıklık süzgeci yok (telefonda yeniden boyama maliyeti)', () => {
     const r = ciz({ mekan: 'oda', alan: '20', yuk: '2.7', deg: '6' })
     expect(r.container.querySelectorAll('filter, feGaussianBlur').length).toBe(0)
+  })
+})
+
+describe('üst bant etiket yerleşimi', () => {
+  const etk = (hx: number, ...t: string[]) => ({ hx, hy: 100, satir: t.map((x) => ({ t: x, kalin: true })) })
+  it('1366 kabı (527 px): dört etiket üst üste binmez ve kap içinde kalır', () => {
+    const L = bantYerlesim([etk(120, 'Menfez %50 · 59 Pa'), etk(300, 'Ø200 · 10 m · 0,8 m/s', '2 dirsek · %1 · 1 Pa'), etk(470, 'Fan'), etk(495, 'Panjur %49 · 59 Pa')], 527, 14)
+    L.forEach((l) => {
+      const w = Math.max(...l.satir.map((s) => yaziGenisligi(s.t, s.kalin)))
+      expect(l.x0).toBeGreaterThanOrEqual(14)
+      expect(l.x0 + w).toBeLessThanOrEqual(527 - 14 + 0.5)
+    })
+    for (let i = 1; i < L.length; i++) {
+      const p = L[i - 1], q = L[i]
+      const wp = Math.max(...(p?.satir ?? []).map((s) => yaziGenisligi(s.t, s.kalin)))
+      expect((q?.x0 ?? 0) - ((p?.x0 ?? 0) + wp)).toBeGreaterThanOrEqual(4 - 0.01)
+    }
   })
 })

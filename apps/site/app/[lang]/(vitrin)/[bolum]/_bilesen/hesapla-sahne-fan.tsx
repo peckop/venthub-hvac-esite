@@ -101,11 +101,14 @@ export function fanSinirNoktalari(oda: { a: number; b: number; h: number }, plan
 }
 
 export function FanSahne(props: FanSahneProps) {
-  const { W, H, mob, I, hat, hs, cikis, fmt, metin, git } = props
+  const { W, H, mob, I, hat, hs, cikis, metin, git } = props
+  /* Uç değer: 99.999 üstü sayı yazıda taşmasın (alan 1e9 gibi girdi); kullanıcı yazısı da kısalır */
+  const fmt = (x: number | null | undefined, k?: number): string => (x != null && Number.isFinite(x) && Math.abs(x) > 99999 ? "> 99.999" : props.fmt(x, k))
+  const kisa = (v: string | undefined): string | undefined => (v !== undefined && v.length > 8 ? v.slice(0, 8) + "…" : v)
   const duvar = cikis === 'duvar'
   const { oda, tip, plan, h0 } = fanGeometri({ I, hat, cikis, fanTip: props.fanTip, cati: props.cati })
   const m = mob ? 6 : 14, band = mob ? 0 : 54, alt = mob ? 18 : 24
-  const { kamera } = kameraSec(fanSinirNoktalari(oda, plan, duvar), oda.a, oda.h, { kx0: m, kx1: W - m, ky0: m + band, ky1: H - m - alt })
+  const { kamera } = kameraSec(fanSinirNoktalari(oda, plan, duvar), oda.a, oda.h, { kx0: m + (mob ? 14 : 20), kx1: W - m, ky0: m + band, ky1: H - m - alt })
   const c = cizici(kamera)
   const etk: Etk[] = []
   const yz = (x: HatSatirSonucu | undefined): string => (I.HQ && x ? ' ' + doldur(metin.yuzde, { n: x.yuz }) + (props.paHiz ? ' · ' + fmt(x.pay * hs.P) + ' Pa' : '') : '')
@@ -118,8 +121,8 @@ export function FanSahne(props: FanSahneProps) {
   const kanalAd = (r: HatSatiri): string => {
     const boyM = say(r.boy)
     return r.tip === 'yuvarlak'
-      ? doldur(metin.kanalYuvarlak, { cap: r.cap || metin.yok, boy: fmt(boyM, boyM % 1 ? 1 : 0) })
-      : doldur(metin.kanalDikdortgen, { a: r.a || metin.yok, b: r.b || metin.yok, boy: fmt(boyM, boyM % 1 ? 1 : 0) })
+      ? doldur(metin.kanalYuvarlak, { cap: kisa(r.cap) || metin.yok, boy: fmt(boyM, boyM % 1 ? 1 : 0) })
+      : doldur(metin.kanalDikdortgen, { a: kisa(r.a) || metin.yok, b: kisa(r.b) || metin.yok, boy: fmt(boyM, boyM % 1 ? 1 : 0) })
   }
   const zr = plan ? plan.zr : h + 0.3
   kabuk(c, a, b, h, zr, plan)
@@ -287,11 +290,12 @@ export function FanSahne(props: FanSahneProps) {
       const A = c.q(a + 0.3, yd, zf - 0.12 + i * 0.24), E = c.q(a + 1.5, yd, zf - 0.12 + i * 0.24)
       c.ek(<Akis d={`M${f1(A[0])} ${f1(A[1])}L${f1(E[0])} ${f1(E[1])}`} sure={kanalSure * (1 + i * 0.12)} kalin={mob ? 1.4 : 2} renk={ON + ' / .85)'} ara="6 9" dur={dur} />)
     })
-    if (!mob) etk.push({ hx: P[0], hy: P[1], satir: [{ t: doldur(metin.fanDuvarda, { cap: r0?.cap || metin.yok }), kalin: true }] })
+    if (!mob) etk.push({ hx: P[0], hy: P[1], satir: [{ t: doldur(metin.fanDuvarda, { cap: kisa(r0?.cap) || metin.yok }), kalin: true }] })
   }
   const d0 = c.q(-0.55, 0, 0), d1 = c.q(-0.55, 0, h)
   const tavanYazi = fmt(h0, 1) + ' m', tw = yaziGenisligi(tavanYazi), mid = (d0[1] + d1[1]) / 2
-  const dk = I.kay || !I.V ? null : I.d ? 60 / I.d : null
+  const dk0 = I.kay || !I.V ? null : I.d ? 60 / I.d : null
+  const dk = dk0 !== null && Number.isFinite(dk0) && dk0 >= 0.1 ? dk0 : null
   const altEtiket = I.kay ? doldur(metin.kaynakEtiket, { ad: I.M.ad, debi: fmt(I.Qh) }) : !I.a || !I.h ? metin.olcuGirin : doldur(metin.olcuEtiket, { a: fmt(I.a, I.a % 1 ? 1 : 0), h: fmt(I.h, 1) })
   const dkYazi = dk ? doldur(metin.dkdaBir, { n: fmt(dk, dk < 10 && dk % 1 ? 1 : 0) }) : null
   const altP = c.q(a / 2, 0, -0.22)
@@ -318,7 +322,7 @@ export function FanSahne(props: FanSahneProps) {
       ))}
       {mob ? (
         <g>
-          <text x={m} y={H - m - 3} style={{ ...yazi, fontWeight: 700, fill: ON + ')' }}>{altEtiket}</text>
+          <text x={dkYazi ? m : W / 2} y={H - m - 3} textAnchor={dkYazi ? 'start' : 'middle'} style={{ ...yazi, fontWeight: 700, fill: ON + ')' }}>{altEtiket}</text>
           {dkYazi ? <text x={W - m} y={H - m - 3} textAnchor="end" style={{ ...yazi, fontWeight: 700, fill: ON + ')' }}>{dkYazi}</text> : null}
         </g>
       ) : (
@@ -337,15 +341,31 @@ export function FanSahne(props: FanSahneProps) {
 }
 
 /** Üst bant yerleşimi: etiketler hedef x'e göre soldan sağa dizilir, 12 px aralık; ikinci satır varsa üst satır yukarı çıkar. */
-function bantYerlesim(etk: readonly Etk[], W: number, m: number): Array<Etk & { x0: number; bx: number; ys: number; y: number[] }> {
-  const GAP = 12, y2 = m + 29
+export function bantYerlesim(etk: readonly Etk[], W: number, m: number): Array<Etk & { x0: number; bx: number; ys: number; y: number[] }> {
+  const y2 = m + 29
   const sirali = [...etk].sort((p, q) => p.hx - q.hx)
+  const gen = sirali.map((e) => Math.max(...e.satir.map((s) => yaziGenisligi(s.t, s.kalin))))
+  const toplam = gen.reduce((t, w) => t + w, 0)
+  /* Aralık: sığıyorsa 16, sığmıyorsa sığdıran en küçük (en az 4); etiketler asla üst üste binmez */
+  const GAP = Math.max(4, Math.min(16, (W - 2 * m - toplam) / Math.max(1, sirali.length - 1)))
+  const x0s: number[] = []
   let imle = m
-  return sirali.map((e) => {
-    const w = Math.max(...e.satir.map((s) => yaziGenisligi(s.t, s.kalin)))
-    let x0 = Math.max(imle, e.hx - w + 8)
-    x0 = Math.min(x0, W - m - w)
+  sirali.forEach((e, i) => {
+    const w = gen[i] ?? 0
+    const x0 = Math.max(imle, e.hx - w + 8)
+    x0s.push(x0)
     imle = x0 + w + GAP
+  })
+  /* sağdan sola: sağ kenarı aşan etiketler geri çekilir, komşusunu da iter */
+  let sinir = W - m
+  for (let i = sirali.length - 1; i >= 0; i--) {
+    const w = gen[i] ?? 0
+    const x0 = Math.min(x0s[i] ?? m, sinir - w)
+    x0s[i] = Math.max(m, x0)
+    sinir = (x0s[i] ?? m) - GAP
+  }
+  return sirali.map((e, i) => {
+    const w = gen[i] ?? 0, x0 = x0s[i] ?? m
     const y = e.satir.length === 2 ? [y2 - 16, y2] : [y2]
     return { ...e, x0, bx: Math.max(x0 + 6, Math.min(x0 + w - 6, e.hx)), ys: y2 + 8, y }
   })
