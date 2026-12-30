@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { derlemeYenidenDeneyenFetch } from './yeniden-dene'
-import { olcumOzeti, olcumuSifirla, tabloAdi } from './derleme-olcum'
+import { buyukGruplar, olcumOzeti, olcumuSifirla, selectAdi, tabloAdi } from './derleme-olcum'
 
 /** ALT-426: derleme okuma ölçümü yalnız SAYAR; davranışı, gövdeyi ve çalışma anını değiştirmez. */
 const URL_AILE = 'https://x.supabase.co/rest/v1/katalog_aile?select=id,kod&limit=1000'
@@ -44,6 +44,29 @@ describe('derleme okuma ölçümü (ALT-426)', () => {
     await f(URL_AILE)
     await f(URL_AILE)
     expect(olcumOzeti().tablolar['katalog_aile']).toEqual({ istek: 2, bayt: 10 })
+  })
+
+  it('select adı yalnız kolon listesidir: süzgeç değeri, anahtar ve başka parametre günlüğe girmez (ALT-490)', () => {
+    expect(selectAdi('https://x.supabase.co/rest/v1/katalog_model?select=id%2Cteknik&sku=eq.GIZLI-1&apikey=gizli')).toBe('id,teknik')
+    expect(selectAdi('https://x.supabase.co/rest/v1/katalog_aile?select=id,katalog_model(id)&durum=eq.yayinda')).toBe('id,katalog_model(id)')
+    expect(selectAdi('https://x.supabase.co/rest/v1/katalog_aile?durum=eq.yayinda')).toBe('*')
+    expect(selectAdi('https://x.supabase.co/rest/v1/t?select=id,kod=eq.GIZLI')).toBe('?')
+    expect(selectAdi('https://x.supabase.co/rest/v1/t?select=%E0%A4%A')).toBe('?')
+    expect(selectAdi(`https://x.supabase.co/rest/v1/t?select=${'a'.repeat(601)}`)).toBe('?')
+  })
+
+  it('en büyük gruplar (tablo, select) bayta göre azalan, en çok on; süzgeç değeri çıktıda yok', async () => {
+    const f = kur(() => new Response('12345'))
+    await f('https://x.supabase.co/rest/v1/katalog_model?select=id&sku=eq.GIZLI-1')
+    await f('https://x.supabase.co/rest/v1/katalog_model?select=id&sku=eq.GIZLI-2')
+    await kur(() => new Response('1234567890123'))('https://x.supabase.co/rest/v1/katalog_aile?select=id,seri_kaydi')
+    expect(buyukGruplar()).toEqual([
+      { tablo: 'katalog_aile', select: 'id,seri_kaydi', istek: 1, bayt: 13 },
+      { tablo: 'katalog_model', select: 'id', istek: 2, bayt: 10 },
+    ])
+    for (let i = 0; i < 15; i++) await kur(() => new Response('1'))(`https://x.supabase.co/rest/v1/t${i}?select=c${i}`)
+    expect(buyukGruplar()).toHaveLength(10)
+    expect(JSON.stringify(buyukGruplar())).not.toContain('GIZLI')
   })
 
   it('eski sitenin kopyaları birebir aynı (ölçüm ve yeniden deneme)', () => {
