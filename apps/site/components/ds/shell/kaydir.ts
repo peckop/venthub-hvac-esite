@@ -1,3 +1,5 @@
+'use client'
+
 /* Bölüme kaydır (11-28 TSR-84 · TSR-86 · TSR-324): sitede ve panelde tek kaydırma yardımcısı.
  * TSR-324 (hareket aşağı yukarı oynuyordu; OPS ölçümü 1604: scrollY 0→782→588→763, altı kaydırma çağrısı): yumuşak kaydırma sürerken
  * 520/900 ms zamanlayıcıları anlık düzeltme yapıyor, düzeltme yukarı gidince gizlenen başlığı geri çağırıp yeni düzeltme doğuruyordu.
