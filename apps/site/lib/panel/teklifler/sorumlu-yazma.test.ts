@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, type Mock } from 'vitest'
 
 import { SORUMLU_EN_COK_TEKLIF, sorumluAta, sorumluDegistirebilirMi, sorumluHatasiniEsle, type SorumluIstemcisi, type YetkiIstemcisi } from './sorumlu-yazma'
 
@@ -10,9 +10,9 @@ const K = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 type Yanit = { data: unknown; error: { code?: string | null; message?: string | null } | null }
 const tamam = (): Yanit => ({ data: { degisti: true }, error: null })
 
-function istemci(yanitlar: readonly (Yanit | 'firlat')[]): { c: SorumluIstemcisi; rpc: ReturnType<typeof vi.fn> } {
+function istemci(yanitlar: readonly (Yanit | 'firlat')[]): { c: SorumluIstemcisi; rpc: Mock<SorumluIstemcisi['rpc']> } {
   let i = 0
-  const rpc = vi.fn(async (_ad: string, _b: { p_quote: string; p_user: string | null }) => {
+  const rpc = vi.fn<SorumluIstemcisi['rpc']>(async () => {
     const y = yanitlar[Math.min(i, yanitlar.length - 1)]
     i += 1
     if (y === 'firlat' || y === undefined) throw new Error('ag')

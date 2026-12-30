@@ -47,15 +47,23 @@ export function SorumluPaneli({ acik, teklifler, mobil, M, adaylariGetir, ata, o
   // Kısmi başarıdan sonra yalnız atanamayanlar yeniden denenir.
   const [kalan, setKalan] = useState<readonly string[]>(teklifler)
 
+  // Panel her açıldığında ya da seçim değiştiğinde durum baştan kurulur (efekt içinde değil, çizim sırasında: "önceki girdiyle karşılaştır" kalıbı).
+  const [onceki, setOnceki] = useState({ acik, teklifler })
+  if (onceki.acik !== acik || onceki.teklifler !== teklifler) {
+    setOnceki({ acik, teklifler })
+    if (acik) {
+      setSecili('')
+      setHata('')
+      setBekliyor(false)
+      setKalan(teklifler)
+      setAdaylar(null)
+      setOkunamadi(false)
+    }
+  }
+
   useEffect(() => {
     if (!acik) return undefined
     let iptal = false
-    setSecili('')
-    setHata('')
-    setBekliyor(false)
-    setKalan(teklifler)
-    setAdaylar(null)
-    setOkunamadi(false)
     adaylariGetir().then(
       (o) => {
         if (iptal) return
