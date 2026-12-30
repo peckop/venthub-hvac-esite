@@ -86,7 +86,7 @@ function FotoAlani({ m }: { m: M }) {
   const kimlik = useId()
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' /* prototip etiket ile giriş arası 6 */ }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)' /* 320 px: sığmazsa yazı alt satıra iner */ }}>
         <label htmlFor={kimlik} style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--text-strong))', whiteSpace: 'nowrap' }}>
           {m('isv.f-foto').replace('{n}', String(EN_COK_FOTO))}
         </label>

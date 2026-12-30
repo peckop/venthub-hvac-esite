@@ -517,6 +517,7 @@ describe('IadeServis · iade formu (IS-16, IS-17, IS-19, IM-4..IM-6)', () => {
     expect(yazi.textContent).toBe(T('geriarama.kapali'))
     expect(yazi.parentElement).toBe(within(panel).getByText(T('isv.f-foto').replace('{n}', '6')).parentElement)
     expect(yazi.style.whiteSpace).toBe('nowrap')
+    expect((yazi.parentElement as HTMLElement).style.flexWrap).toBe('wrap')
     expect(girdi.nextElementSibling).toBeNull()
     expect(girdi.getAttribute('aria-describedby')).toBe(yazi.id)
     expect(girdi.disabled).toBe(true)
