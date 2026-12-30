@@ -199,7 +199,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
     <div className="ha-sahne" data-koyu="">
       <Sahne boy={mob ? 236 : 372} etiket={sahneEtiket}>
         {(W, H) => st === 'fan'
-          ? <FanSahne W={W} H={H} I={Ia} hat={hat} hs={hs} cikis={s.cikis} fmt={f0} mob={mob} cati={cati} paHiz={!mob} git={kayModel} metin={fanSahneMetni(A, dil, etiketFan)} />
+          ? <FanSahne W={W} H={H} I={Ia} hat={hat} hs={hs} cikis={s.cikis} fmt={f0} mob={mob} cati={cati} fanTip={secO?.tip ?? null} paHiz={!mob} git={kayModel} metin={fanSahneMetni(A, dil, etiketFan)} />
           : st === 'perde'
             ? <PerdeSahne W={W} H={H} P={PY} ilk={pS ? { n: pS.n } : null} ruzgar={s.hpRuz} fmt={f0} metin={perdeSahneMetni(A, sahneEtiket)} />
             : <JetSahne W={W} H={H} J={J} ilk={jS ? { n: jS.n, aralik: jS.aralik } : null} fmt={f0} metin={jetSahneMetni(A, sahneEtiket)} />}

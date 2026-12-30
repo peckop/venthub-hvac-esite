@@ -290,3 +290,144 @@ describe('teklifDisaAktar: ekrandaki süzgeçle dışa aktarma', () => {
     expect(iz?.govde).toMatchObject({ after: { satir: 100, kesildi: true, suzgec: { kaynak: 'site' } } })
   })
 })
+
+// STS-156: CSV, ekranla AYNI görünen durumu taşır (gönderilmiş + geçerliliği geçmiş = "Süresi doldu"); kayıtlı durum değişmez, yalnız dosyadaki ad türer.
+describe('teklifDisaAktar: türetilmiş "Süresi doldu" (STS-156)', () => {
+  const ISTEK = { oturumRolu: 'super_admin', kiraciId: KIRACI, aktorId: AKTOR, metin: METIN, dil: 'tr' } as const
+  const BUGUN_SABAH = new Date('2026-12-27T09:00:00Z') // İstanbul 27 Aralık
+  const VERI = {
+    venthub_quotes: [
+      SATIR(1, { contact_name: 'Dün Doldu', status: 'quoted', valid_until: '2026-12-26' }),
+      SATIR(2, { contact_name: 'Bugün Doluyor', status: 'quoted', valid_until: '2026-12-27' }),
+      SATIR(3, { contact_name: 'Taslak Geçmiş', status: 'draft', valid_until: '2026-12-01' }),
+      SATIR(4, { contact_name: 'Gerçek Expired', status: 'expired', valid_until: '2026-12-01' }),
+    ],
+  }
+  const calistir = async (ek: Record<string, unknown> = {}, simdi: Date = BUGUN_SABAH) => {
+    const istekler: KayitliIstek[] = []
+    const sonuc = await teklifDisaAktar(sahteIstemci(VERI, istekler), { ...ISTEK, simdi, ...ek })
+    if (!sonuc.ok) throw new Error('dosya beklenirdi')
+    const satirlar = sonuc.icerik.split('\r\n')
+    const durumOf = (ad: string): string | undefined => satirlar.find((s) => s.includes(ad))?.split(';')[3]
+    return { sonuc, durumOf, istekler }
+  }
+
+  it('durum sütunu: dün biten gönderilmiş teklif D:suresi_doldu, bugün biten D:gonderildi, taslak ve gerçek expired kendi durumunda (kayıt yazılmaz: yalnız GET ve iz POST)', async () => {
+    const { durumOf, istekler } = await calistir()
+    expect([durumOf('Dün Doldu'), durumOf('Bugün Doluyor'), durumOf('Taslak Geçmiş'), durumOf('Gerçek Expired')]).toEqual(['"D:suresi_doldu"', '"D:gonderildi"', '"D:taslak"', '"D:suresi_doldu"'])
+    expect(istekler.map((i) => `${i.yontem} ${i.yol}`)).toEqual(['GET venthub_quotes', 'POST admin_audit_log'])
+  })
+
+  it('durum süzgeci ve hızlı görünümler türetilmiş durumdan okur: durum=suresi_doldu 2 satır (türetilmiş + gerçek), durum=gonderildi yalnız bugün biten, kaybedilen 2', async () => {
+    const dolan = await calistir({ suzgec: { durum: 'suresi_doldu' } })
+    expect(dolan.sonuc.satir).toBe(2)
+    expect(dolan.sonuc.icerik).toContain('Dün Doldu')
+    expect(dolan.sonuc.icerik).not.toContain('Bugün Doluyor')
+    const gonderilen = await calistir({ suzgec: { durum: 'gonderildi' } })
+    expect(gonderilen.sonuc.satir).toBe(1)
+    expect(gonderilen.sonuc.icerik).toContain('Bugün Doluyor')
+    const kaybedilen = await calistir({ suzgec: { hizli: 'kaybedilen' } })
+    expect(kaybedilen.sonuc.satir).toBe(2)
+  })
+
+  it('gün sınırı Europe/Istanbul: geçerlilik 26 Ara, an UTC 26 Ara 20:30 (İstanbul 23:30) dolmamış; UTC 26 Ara 21:30 (İstanbul 27 Ara 00:30) dolmuş', async () => {
+    const once = await calistir({}, new Date('2026-12-26T20:30:00Z'))
+    expect(once.durumOf('Dün Doldu')).toBe('"D:gonderildi"')
+    const sonra = await calistir({}, new Date('2026-12-26T21:30:00Z'))
+    expect(sonra.durumOf('Dün Doldu')).toBe('"D:suresi_doldu"')
+  })
+
+  it('seçili kayıtların toplu CSV\'sinde de görünen durum "Süresi doldu": seçili 2 (türetilmiş + bugün doluyor) → dosyada 2 satır, durumlar D:suresi_doldu ve D:gonderildi', async () => {
+    const { sonuc, durumOf } = await calistir({ secili: ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'] })
+    expect(sonuc.satir).toBe(2)
+    expect(durumOf('Dün Doldu')).toBe('"D:suresi_doldu"')
+    expect(durumOf('Bugün Doluyor')).toBe('"D:gonderildi"')
+    expect(sonuc.icerik).not.toContain('Taslak Geçmiş')
+  })
+
+  it('seçili ∩ durum süzgeci türetilmiş durumdan okur: seçili 1 ve 2, durum=suresi_doldu → yalnız dün biten', async () => {
+    const { sonuc } = await calistir({ secili: ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'], suzgec: { durum: 'suresi_doldu' } })
+    expect(sonuc.satir).toBe(1)
+    expect(sonuc.icerik).toContain('Dün Doldu')
+  })
+})
+
+describe('teklifDisaAktar: toplu "Dışa aktar" yalnız seçili kayıtları verir (STS-162)', () => {
+  const ISTEK = { oturumRolu: 'super_admin', kiraciId: KIRACI, aktorId: AKTOR, metin: METIN, dil: 'tr' } as const
+  const VERI = { venthub_quotes: [SATIR(1), SATIR(2), SATIR(3)] }
+  const KIMLIK = (n: number): string => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`
+  const SIRALI = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+  /** CSV'deki veri satırı sayısı: başlık, KVKK notu ve sondaki boş parça çıkarılır. */
+  const csvSatirSayisi = (icerik: string): number => icerik.split('\r\n').length - 3
+  const calistir = async (secili: unknown) => {
+    const istekler: KayitliIstek[] = []
+    const sonuc = await teklifDisaAktar(sahteIstemci(VERI, istekler), { ...ISTEK, secili })
+    return { sonuc, istekler, iz: istekler.find((i) => i.yol === 'admin_audit_log' && i.yontem === 'POST') }
+  }
+
+  it('seçili 2 → dosyada 2 satır; iz satırı seçili sayısını taşır, müşteri adı taşımaz', async () => {
+    const { sonuc, iz } = await calistir([KIMLIK(1), KIMLIK(3)])
+    expect(sonuc.ok).toBe(true)
+    if (!sonuc.ok) return
+    expect(sonuc.satir).toBe(2)
+    expect(csvSatirSayisi(sonuc.icerik)).toBe(2)
+    expect(sonuc.icerik).toContain('Müşteri 1')
+    expect(sonuc.icerik).toContain('Müşteri 3')
+    expect(sonuc.icerik).not.toContain('Müşteri 2')
+    expect(iz?.govde).toMatchObject({ after: { satir: 2, secili: 2 } })
+    expect(JSON.stringify(iz?.govde)).not.toContain('Müşteri')
+  })
+
+  it('yinelenen kimlik tek sayılır; büyük harf aynı kayıttır', async () => {
+    const { sonuc, iz } = await calistir([KIMLIK(2), KIMLIK(2), KIMLIK(2).toUpperCase()])
+    expect(sonuc).toMatchObject({ ok: true, satir: 1 })
+    expect(iz?.govde).toMatchObject({ after: { satir: 1, secili: 1 } })
+  })
+
+  it('kiracıda olmayan kimlik dosyaya girmez (okuma kiracıya süzülü; seçili yalnız daraltır)', async () => {
+    const { sonuc } = await calistir([KIMLIK(1), '11111111-1111-4111-8111-111111111111'])
+    expect(sonuc).toMatchObject({ ok: true, satir: 1 })
+  })
+
+  it('seçili verilmezse (undefined, null) tüm süzülmüş küme; iz satırında secili anahtarı yoktur', async () => {
+    for (const bos of [undefined, null]) {
+      const { sonuc, iz } = await calistir(bos)
+      expect(sonuc).toMatchObject({ ok: true, satir: 3 })
+      expect(JSON.stringify(iz?.govde)).not.toContain('secili')
+    }
+  })
+
+  it.each([
+    ['dizi değil', 'abc'],
+    ['boş dizi', []],
+    ['kimlik biçimi değil', ['1; drop table']],
+    ['metin olmayan öğe', [KIMLIK(1), 7]],
+  ])('geçersiz seçim (%s): gecersiz-secim, ne sorgu ne iz', async (_ad, secili) => {
+    const { sonuc, istekler } = await calistir(secili)
+    expect(sonuc).toEqual({ ok: false, hata: { kod: 'gecersiz-secim' } })
+    expect(istekler).toEqual([])
+  })
+
+  it("sınır aşılırsa (500'den çok kimlik) cok-secim: ne sorgu ne iz", async () => {
+    const { sonuc, istekler } = await calistir(Array.from({ length: 501 }, (_, i) => SIRALI(i + 1)))
+    expect(sonuc).toEqual({ ok: false, hata: { kod: 'cok-secim' } })
+    expect(istekler).toEqual([])
+  })
+
+  it('tam sınırda (500) kabul edilir', async () => {
+    const { sonuc } = await calistir(Array.from({ length: 500 }, (_, i) => SIRALI(i + 1)))
+    expect(sonuc.ok).toBe(true)
+  })
+
+  it('yetki seçimden önce sorulur: yetkisiz rol + geçersiz seçim = yetkisiz', async () => {
+    const istekler: KayitliIstek[] = []
+    const sonuc = await teklifDisaAktar(sahteIstemci(VERI, istekler), { ...ISTEK, oturumRolu: null, secili: 'abc' })
+    expect(sonuc).toEqual({ ok: false, hata: { kod: 'yetkisiz' } })
+    expect(istekler).toEqual([])
+  })
+
+  it('iz yazılamazsa seçili dosya da VERİLMEZ', async () => {
+    const istek = sahteIstemci({ ...VERI, admin_audit_log: { kod: '42501' } })
+    expect(await teklifDisaAktar(istek, { ...ISTEK, secili: [KIMLIK(1)] })).toEqual({ ok: false, hata: { kod: 'iz-yazilamadi' } })
+  })
+})

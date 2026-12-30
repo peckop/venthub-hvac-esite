@@ -10,7 +10,7 @@ import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import { OLCUM_SIMDI, olcumOkumasi } from '@/lib/panel/teklifler/olcum-ornek'
 
-import { numaraEylemleri, satirEylemleri, siradakiYazisi, teklifBakisi, teklifSutunlari } from './tablo'
+import { gecerlilikAltyazisi, numaraEylemleri, satirEylemleri, siradakiYazisi, teklifBakisi, teklifSutunlari } from './tablo'
 
 /**
  * Teklifler sütun tanımları (STS-141, prototip ile kod farkları): durum hücresi ("Gecikti · Sıradaki: …", rozet durum kodu), sıralama düğmeleri, kâr grup ortalaması,
@@ -87,6 +87,15 @@ describe('durum hücresi: rozet durum kodu ve alt satır', () => {
     const h = durumHucresi(gecikmis)
     expect(h.alt).toBe(`${T['tk.pano-gecikti']} · Sıradaki: ${T['bl.e-kabul']}`)
     expect(h.altTon).toBe('tehlike')
+  })
+
+  // STS-156: prototip teklifler-mantik.js:146 "Doldu" der ama tehlike tonunu yalnız açık durumda geçerlilik geçmişse verir; süresi dolan kayıtta ton yok (ölçülen: rgb(92,92,92) gri).
+  it('"Doldu" alt yazısı: süresi dolan kayıtta (gerçek expired ve türeyen) tonsuz; açık durumda geçerliliği geçmiş kayıtta tehlike kalır', () => {
+    const baglam = { M, bugun: bugunGunu(OLCUM_SIMDI) }
+    expect(gecerlilikAltyazisi(kayit('suresi_doldu', { gecerlilik: '2026-01-01' }), baglam)).toEqual({ alt: T['tk.tt-doldu'] })
+    expect(gecerlilikAltyazisi(kayit('suresi_doldu', { gecerlilik: null }), baglam)).toEqual({ alt: T['tk.tt-doldu'] })
+    expect(gecerlilikAltyazisi(kayit('gonderildi', { gecerlilik: '2026-01-01' }), baglam)).toEqual({ alt: T['tk.tt-doldu'], altTon: 'tehlike' })
+    expect(gecerlilikAltyazisi(kayit('taslak', { gecerlilik: '2026-01-01' }), baglam)).toEqual({ alt: T['tk.tt-doldu'], altTon: 'tehlike' })
   })
 
   it('siradakiYazisi: adım adı sözlükten, İngilizce kalıpla da çalışır', () => {

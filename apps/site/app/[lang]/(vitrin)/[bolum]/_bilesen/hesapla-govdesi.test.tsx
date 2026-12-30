@@ -516,6 +516,23 @@ describe('Hesapla gövdesi: EN (sayı biçimi, "duct" terimi)', () => {
     }
     expect(metin()).not.toContain('⟦')
   })
+  it('TSR-328: giriş kutuları EN ondalık nokta, TR ondalık virgül gösterir; "2.7" ve "2,7" aynı sonucu verir', () => {
+    render(<HesaplaGovdesi {...en} />)
+    const yuk = (): HTMLInputElement => screen.getByLabelText(/^Ceiling height/, sayiKutusu) as HTMLInputElement
+    expect(yuk().value).toBe('2.7')
+    fireEvent.change(yuk(), { target: { value: '2,7' } })
+    expect(yuk().value).toBe('2.7')
+    const a = aside().textContent
+    fireEvent.change(yuk(), { target: { value: '2.7' } })
+    expect(yuk().value).toBe('2.7')
+    expect(aside().textContent).toBe(a)
+    fireEvent.click(screen.getByRole('tab', { name: /Air curtain/ }))
+    for (const k of [screen.getByLabelText(/^Door width/, sayiKutusu), screen.getByLabelText(/^Door height/, sayiKutusu)]) expect((k as HTMLInputElement).value).toMatch(/^\d+\.\d$/)
+    cleanup()
+    render(<HesaplaGovdesi {...taban} ilkOneri={null} />)
+    fireEvent.change(screen.getByLabelText(/^Tavan yüksekliği/, sayiKutusu), { target: { value: '2.7' } })
+    expect((screen.getByLabelText(/^Tavan yüksekliği/, sayiKutusu) as HTMLInputElement).value).toBe('2,7')
+  })
   it('fan: "duct" kullanılır, "boru" ve eksik anahtar yok', () => {
     render(<HesaplaGovdesi {...en} />)
     fireEvent.click(screen.getByRole('button', { name: /How will the air leave|exit|Step 2|^2/i }))
@@ -539,5 +556,105 @@ describe('Hesapla gövdesi: telefon özet çubuğu ve hareket (HS2-91, 37)', () 
     const sahne = readFileSync(path.join(kok, 'hesapla-sahne.css'), 'utf8')
     expect(arac).toContain('@media (prefers-reduced-motion:reduce){.ha *{transition:none!important}}')
     expect(sahne).toMatch(/prefers-reduced-motion:reduce\)\{\.ha-akis,\.ha-don\{animation:none\}\}/)
+  })
+})
+
+describe('Hesapla gövdesi: girdi üst sınırı (TSR-330)', () => {
+  const alanKutusu = (): HTMLInputElement => screen.getByLabelText(/^Oda alanı/, sayiKutusu) as HTMLInputElement
+  const en = { ...taban, dil: 'EN' as const, metin: metinOku('en'), ilkOneri: null }
+
+  it('kutu: 100.000 m² geçerli (hata yok, sonuç var); 100.001 hata: "En çok 100.000 m²", aria-invalid, sonuç boş, değer kırpılmaz', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.change(alanKutusu(), { target: { value: '100000' } })
+    expect(alanKutusu().getAttribute('aria-invalid')).toBeNull()
+    expect(metin()).not.toContain('En çok')
+    expect(aside().textContent).not.toContain('İhtiyacı girin')
+    fireEvent.change(alanKutusu(), { target: { value: '100001' } })
+    expect(alanKutusu().value).toBe('100001')
+    expect(alanKutusu().getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 100.000 m²')
+    expect(aside().textContent).toContain('İhtiyacı girin. Sonuç burada yazılır.')
+    expect(metin()).not.toContain('NaN')
+    fireEvent.change(alanKutusu(), { target: { value: '1e9' } })
+    expect(alanKutusu().value).toBe('1e9')
+    expect(metin()).toContain('En çok 100.000 m²')
+    expect(aside().textContent).toContain('İhtiyacı girin. Sonuç burada yazılır.')
+  })
+
+  it('tavan 100 m ve değişim 1.000: tam sınır geçerli, üstü "En çok" (TR)', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    const yuk = screen.getByLabelText(/^Tavan yüksekliği/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(yuk, { target: { value: '100' } })
+    expect(yuk.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.change(yuk, { target: { value: '100,5' } })
+    expect(yuk.getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 100 m')
+    fireEvent.change(yuk, { target: { value: '2,7' } })
+    const deg = screen.getByLabelText(/^Hava değişimi/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(deg, { target: { value: '1000' } })
+    expect(deg.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.change(deg, { target: { value: '1001' } })
+    expect(deg.getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 1.000 1/h')
+  })
+
+  it('"2.7" ve "2,7" ikisi de geçerli ve aynı sonucu verir', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    const yuk = screen.getByLabelText(/^Tavan yüksekliği/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(yuk, { target: { value: '2.7' } })
+    expect(yuk.getAttribute('aria-invalid')).toBeNull()
+    expect(metin()).toContain('325 m³/h')
+    fireEvent.change(yuk, { target: { value: '2,7' } })
+    expect(yuk.getAttribute('aria-invalid')).toBeNull()
+    expect(metin()).toContain('325 m³/h')
+  })
+
+  it('adres: alan=100001 kutuda aynen görünür, hata ve boş sonuç; alan=100000 geçerli', () => {
+    window.history.replaceState({}, '', '/tr/hesapla?alan=100001')
+    render(<HesaplaGovdesi {...taban} />)
+    expect(alanKutusu().value).toBe('100001')
+    expect(alanKutusu().getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 100.000 m²')
+    expect(aside().textContent).toContain('İhtiyacı girin. Sonuç burada yazılır.')
+    cleanup()
+    window.history.replaceState({}, '', '/tr/hesapla?alan=100000')
+    render(<HesaplaGovdesi {...taban} />)
+    expect(alanKutusu().getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it('EN: "At most 100,000 m²"', () => {
+    render(<HesaplaGovdesi {...en} />)
+    fireEvent.change(screen.getByLabelText(/^Floor area/, sayiKutusu), { target: { value: '100001' } })
+    expect(metin()).toContain('At most 100,000 m²')
+    expect(metin()).not.toContain('⟦')
+  })
+
+  it('jet fan: yükseklik 100 geçerli, 100,5 hata ve sonuç hesaplanmaz; kapasite için en çok 100.000 araç', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(sekme(/Jet fan/))
+    const yuk = screen.getByLabelText(/^Yükseklik/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(yuk, { target: { value: '100' } })
+    expect(yuk.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.change(yuk, { target: { value: '100,5' } })
+    expect(yuk.getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 100 m')
+    expect(aside().textContent).toContain('izin verilen üst sınırı aşıyor')
+    expect(aside().textContent).not.toContain('18.000')
+    fireEvent.change(yuk, { target: { value: '3' } })
+    const kap = screen.getByLabelText(/^Araç kapasitesi/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(kap, { target: { value: '100001' } })
+    expect(kap.getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 100.000 araç')
+  })
+
+  it('hava perdesi: kapı eni 10 m geçerli, 10,5 "En çok 10 m" (eski sınır korunur)', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(sekme(/Hava perdesi/))
+    const en10 = screen.getByLabelText(/^Kapı eni/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(en10, { target: { value: '10' } })
+    expect(en10.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.change(en10, { target: { value: '10,5' } })
+    expect(en10.getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 10 m')
   })
 })

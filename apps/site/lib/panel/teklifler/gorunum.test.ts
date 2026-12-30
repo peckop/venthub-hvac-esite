@@ -10,6 +10,8 @@ import {
   durumPayi,
   durumSayilari,
   gecikmeNedeni,
+  gorunenDurum,
+  gorunenTeklifler,
   gunFarki,
   gunuOku,
   HEP_SIFIR,
@@ -311,5 +313,53 @@ describe('kalemAdi (önizleme ve hızlı bakış: "adet × ad", prototip `nf(mik
   it('adet sıfır ya da geçersizse yalnız ad (uydurma "0 ×" yazılmaz)', () => {
     expect(kalemAdi({ ad: 'Fan', adet: 0 }, 'tr-TR')).toBe('Fan')
     expect(kalemAdi({ ad: 'Fan', adet: Number.NaN }, 'tr-TR')).toBe('Fan')
+  })
+})
+
+describe('gorunenDurum / gorunenTeklifler (STS-156: "Süresi doldu" GÖSTERİMDE türetilir, kayıtlı durum değişmez; prototip belge.js sureKontrol)', () => {
+  it('gönderilmiş (canlı quoted) ve geçerlilik günü bugünden ÖNCE: suresi_doldu; geçerlilik günü bugünse ya da sonrasıysa gönderildi kalır (gün dahil)', () => {
+    expect(gorunenDurum(T('gonderildi', { gecerlilik: '2026-12-25' }), BUGUN)).toBe('suresi_doldu')
+    expect(gorunenDurum(T('gonderildi', { gecerlilik: '2026-12-26' }), BUGUN)).toBe('gonderildi')
+    expect(gorunenDurum(T('gonderildi', { gecerlilik: '2026-12-27' }), BUGUN)).toBe('gonderildi')
+  })
+  it('geçerlilik yoksa ya da okunamıyorsa türetilmez (uydurma yok)', () => {
+    expect(gorunenDurum(T('gonderildi', { gecerlilik: null }), BUGUN)).toBe('gonderildi')
+  })
+  it('yalnız gönderildi türetilir: taslak, talep, kabul, siparişe döndü, kayıp, iptal, eski sürüm, gerçek suresi_doldu olduğu gibi kalır', () => {
+    for (const d of ['taslak', 'talep', 'onay_bekliyor', 'kabul', 'kismi_siparis', 'siparise_dondu', 'is_emrine_dondu', 'kayip', 'iptal', 'eski_surum'] as const) {
+      expect(gorunenDurum(T(d, { gecerlilik: '2026-01-01' }), BUGUN), d).toBe(d)
+    }
+    expect(gorunenDurum(T('suresi_doldu', { gecerlilik: '2026-12-30' }), BUGUN)).toBe('suresi_doldu')
+  })
+  it('gün sınırı Europe/Istanbul: UTC 25 Ara 21:30 = İstanbul 26 Ara 00:30, geçerlilik 25 Ara o anda dolmuştur; UTC 25 Ara 20:30 (İstanbul 23:30) henüz dolmamıştır', () => {
+    const t = T('gonderildi', { gecerlilik: '2026-12-25' })
+    expect(gorunenDurum(t, bugunGunu(new Date('2026-12-24T20:30:00Z')))).toBe('gonderildi')
+    expect(gorunenDurum(t, bugunGunu(new Date('2026-12-25T20:30:00Z')))).toBe('gonderildi')
+    expect(gorunenDurum(t, bugunGunu(new Date('2026-12-25T21:30:00Z')))).toBe('suresi_doldu')
+  })
+  it('gorunenTeklifler: yalnız durumu değişen kaydın kopyası yeni durumla döner, sıra ve öteki alanlar aynı, girdi dizisi ve kayıtlar DEĞİŞMEZ (kayıtlı durum yazılmaz)', () => {
+    const a = T('gonderildi', { id: 'a', gecerlilik: '2026-12-01' })
+    const b = T('gonderildi', { id: 'b', gecerlilik: '2027-01-01' })
+    const c = T('taslak', { id: 'c', gecerlilik: '2026-12-01' })
+    const girdi = [a, b, c]
+    const cikti = gorunenTeklifler(girdi, BUGUN)
+    expect(cikti.map((t) => [t.id, t.durum])).toEqual([['a', 'suresi_doldu'], ['b', 'gonderildi'], ['c', 'taslak']])
+    expect(a.durum).toBe('gonderildi')
+    expect(girdi.map((t) => t.durum)).toEqual(['gonderildi', 'gonderildi', 'taslak'])
+    expect(cikti[0]).toEqual({ ...a, durum: 'suresi_doldu' })
+    expect(cikti[1]).toBe(b)
+    expect(cikti[2]).toBe(c)
+  })
+  it('türetilmiş durumla yüzeyler birlikte kayar: tekil sayım (iki küme birleşimi, çift sayım yok), kaybedilen, açık değil, cevapsız değil; geçerlilik gecikmesi prototipteki gibi sürer', () => {
+    const liste = gorunenTeklifler(
+      [T('gonderildi', { gecerlilik: '2026-12-20', gonderim: '2026-12-01T09:00:00Z' }), T('suresi_doldu', { gecerlilik: '2026-12-10' }), T('taslak', { gecerlilik: '2026-12-10' }), T('gonderildi', { gecerlilik: '2027-02-01' })],
+      BUGUN,
+    )
+    const s = hizliSayilari(liste, BUGUN)
+    expect([s.suresi, s.kaybedilen, s.acik, s.cevapsiz]).toEqual([3, 2, 2, 0])
+    expect(durumSayilari(liste).get('suresi_doldu')).toBe(2)
+    expect(durumSayilari(liste).get('gonderildi')).toBe(1)
+    // Prototip B.gecikti suresi_doldu'yu dışlamaz (belge.js:115): geçerliliği geçmiş süresi dolan teklif "gecerlilik" gecikmesi taşır, gerçek 'expired' kayıt gibi.
+    expect(gecikmeNedeni(liste[0] as TeklifKaydi, BUGUN)).toBe('gecerlilik')
   })
 })

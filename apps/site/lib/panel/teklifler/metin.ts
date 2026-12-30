@@ -33,6 +33,8 @@ export const SOZLUK_ANAHTARLARI = [
   'nm.yazdir', 'nm.no-kopyala', 'nm.bag-kopyala', 'nm.kopyalandi',
   // Numara hücresi menüsü adları (prototip belge.js `noMenuOgeler`): satır menüsünün `bl.e-*` adlarından ayrı anahtarlar.
   'nm.cogalt', 'nm.revize', 'nm.sil', 'gp.tek',
+  // Belge zinciri (zincir.ts): halka adları ve durum yazıları; eksik olunca düğmenin erişilebilir adı ile ipucu boş çıkıyordu (STS-156 ölçümü).
+  'bl.tur-teklif', 'bl.tur-siparis', 'bl.tur-irsaliye', 'bl.tur-fatura', 'pn.mu-tahsilat', 'tk.z-tamam', 'tk.z-sirada', 'tk.z-bos', 'tk.z-bekliyor', 'tk.z-henuz', 'tk.z-bitti',
   'bk.teklif-baslik', 'bk.alt', 'bk.k-teklif-yeni', 'bk.k-teklif-yeni-m', 'bk.k-teklif-yeni-d', 'bk.k-talepten', 'bk.k-talepten-m', 'bk.k-talepten-d', 'bk.k-firsattan', 'bk.k-firsattan-m', 'bk.k-firsattan-d',
   ...UI_DURUMLARI.filter((d) => d !== 'is_emrine_dondu').map(durumAnahtari),
 ] as const
@@ -57,6 +59,9 @@ const YEREL = {
     'tkl.csv-hata-iz': 'Denetim izi yazılamadı; dosya verilmedi. Biraz sonra yeniden deneyin.',
     'tkl.csv-hata': 'Dosya hazırlanamadı. Biraz sonra yeniden deneyin.',
     'tkl.csv-hata-suzgec': 'Süzgeç tanınmadı; dosya verilmedi. Süzgeci temizleyip yeniden deneyin.',
+    'tkl.csv-hata-secim': 'Seçim tanınmadı; dosya verilmedi. Seçimi yenileyip yeniden deneyin.',
+    'tkl.csv-cok-secim': 'Tek seferde en çok 500 teklif dışa aktarılır; seçimi daraltın.',
+    'tkl.csv-secim-eksik': '{n} seçili tekliften {m} tanesi dosyaya girdi (ekrandaki süzgeçle uyuşmayanlar girmez).',
     'tkl.csv-suzgec-tasinamaz': 'Bu sütun süzgeci dosyaya aktarılamaz; dosya eksik olmasın diye indirme kapalı. Süzgeci temizleyin.',
     'tkl.csv-yetkisiz': 'Bu dosyayı indirme yetkiniz yok.',
     'tkl.csv-ag': 'Bağlantı kesildi; dosya indirilmedi.',
@@ -101,6 +106,9 @@ const YEREL = {
     'tkl.csv-hata-iz': 'The audit record could not be written; no file was provided. Try again shortly.',
     'tkl.csv-hata': 'The file could not be prepared. Try again shortly.',
     'tkl.csv-hata-suzgec': 'The filter was not recognised; no file was provided. Clear the filter and try again.',
+    'tkl.csv-hata-secim': 'The selection was not recognised; no file was provided. Refresh the selection and try again.',
+    'tkl.csv-cok-secim': 'At most 500 quotes can be exported at once; narrow the selection.',
+    'tkl.csv-secim-eksik': '{m} of {n} selected quotes were included in the file (those outside the on-screen filter are left out).',
     'tkl.csv-suzgec-tasinamaz': 'This column filter cannot be carried into the file; the download is off so the file is not incomplete. Clear the filter.',
     'tkl.csv-yetkisiz': 'You do not have permission to download this file.',
     'tkl.csv-ag': 'Connection lost; the file was not downloaded.',

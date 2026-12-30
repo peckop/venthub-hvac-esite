@@ -239,3 +239,24 @@ export const revizyonEtiketi = (n: number): string => `R${n}`
 export function kalemAdi(k: { readonly ad: string; readonly adet: number }, yerel: string): string {
   return Number.isFinite(k.adet) && k.adet > 0 ? `${k.adet.toLocaleString(yerel)} × ${k.ad}` : k.ad
 }
+
+/**
+ * GÖRÜNEN durum (STS-156; prototip belge.js `sureKontrol`: durum 'gonderildi' ve geçerlilik günü bugünden ÖNCEyse 'suresi_doldu'). Prototip bunu kayda YAZAR; sitede hiçbir şey yazılmaz:
+ * kayıtlı durum (`venthub_quotes.status`) değişmez, yalnız ekranın ve CSV'nin gördüğü durum türetilir. Kabul kapısı DB'de ayrıdır (`teklif_suresi_doldu`), gösterim onu etkilemez.
+ *  - Yalnız gönderildi (canlı `quoted`) türetilir; taslak, talep, kabul, kayıp, iptal, eski sürüm ve gerçek 'expired' olduğu gibi kalır. ("Süresi dolan" SÜZGECİNİN taslak ve onay
+ *    bekleyeni de sayması `KOSULLAR.suresi` içindeki mevcut davranıştır, bu işle değişmez.)
+ *  - Gün karşılaştırması gün dizgisiyle (`gunFarki < 0`): geçerlilik günü bugünse teklif SÜRESİ DOLMAMIŞTIR (gün dahil). `bugun` işletme günüdür (`bugunGunu`, Europe/Istanbul).
+ *  - Geçerlilik yoksa ya da okunamıyorsa türetilmez.
+ * Ekran ve CSV TEK noktadan (`gorunenTeklifler`) beslenir: rozet, hızlı görünüm ve sayaçlar, Pano sütunları, durum süzgeci ve ray sayıları, özet, ön izleme, CSV durum adı birlikte kayar.
+ */
+export function gorunenDurum(t: Pick<TeklifKaydi, 'durum' | 'gecerlilik'>, bugun: string): UiDurum {
+  return t.durum === 'gonderildi' && (gunFarki(t.gecerlilik, bugun) ?? 0) < 0 ? 'suresi_doldu' : t.durum
+}
+
+/** Liste okumasının görünüm kopyası: durumu türeyen kayıt yeni durumla kopyalanır, öteki kayıtlar (ve sıra) aynen döner; girdi değişmez. */
+export function gorunenTeklifler(teklifler: readonly TeklifKaydi[], bugun: string): TeklifKaydi[] {
+  return teklifler.map((t) => {
+    const durum = gorunenDurum(t, bugun)
+    return durum === t.durum ? t : { ...t, durum }
+  })
+}

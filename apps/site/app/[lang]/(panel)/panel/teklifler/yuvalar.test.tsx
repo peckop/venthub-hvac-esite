@@ -81,7 +81,7 @@ const satirTikla = (no: string): void => {
 const grupSatiri = (): number => document.querySelectorAll('tbody tr.vh-tablo-grup').length
 
 describe('yuva 1 ozetBaslik: sayfa başlığındaki özet', () => {
-  it('başlık satırında açık · kazanma · süresi dolacak · cevapsız, elle hesaplanmış değerlerle (9 açık, kazanma %66,7, dolacak 1, cevapsız 0)', async () => {
+  it('başlık satırında açık · kazanma · süresi dolacak · cevapsız, elle hesaplanmış değerlerle (8 açık, kazanma %50, dolacak 1, cevapsız 0)', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     const satir = document.querySelector<HTMLElement>('[data-liste-baslik]')
@@ -89,9 +89,9 @@ describe('yuva 1 ozetBaslik: sayfa başlığındaki özet', () => {
     expect(ozet).toBeTruthy()
     const oge = [...(ozet?.querySelectorAll('.vh-pano-o') ?? [])].map((x) => (x.textContent ?? '').replace(/\u00a0/g, ' '))
     expect(oge.map((x) => x.split(':')[0])).toEqual([T['tk.hz-acik'], T['so.s-kazanma'], T['tk.hz-dolacak'], T['tk.hz-cevapsiz']])
-    // Elle (12 örnek teklif, govde.test.tsx ile aynı hesap): açık 9, KDV dahil ₺612.000,00; kazanma %66,7; süresi dolacak 1.
-    expect(oge[0]).toContain('9 · ₺612.000,00')
-    expect(oge[1]).toContain('%66,7')
+    // Elle (12 örnek teklif, govde.test.tsx ile aynı hesap): açık 8, KDV dahil ₺588.000,00 (gönderilmiş ama geçerliliği geçmiş i = 3 türetilmiş "Süresi doldu", STS-156); kazanma 2 / (2 + 2) = %50; süresi dolacak 1.
+    expect(oge[0]).toContain('8 · ₺588.000,00')
+    expect(oge[1]).toContain('%50')
     expect(oge[2]).toContain('1')
     expect(oge[3]).toContain('0')
     // Özet eylem düğmesinden ÖNCE gelir (prototip: baslik-ek, eylemlerin solunda).
@@ -104,10 +104,10 @@ describe('yuva 1 ozetBaslik: sayfa başlığındaki özet', () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     fireEvent.click(ozetSatiri(T['tk.hz-dolacak'] ?? ''))
-    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 1')).toBeTruthy()
+    expect(screen.getByText('12 teklif · 8 açık · süzgece uyan 1')).toBeTruthy()
     expect(ozetSatiri(T['tk.hz-dolacak'] ?? '').getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(ozetSatiri(T['tk.hz-dolacak'] ?? ''))
-    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 12')).toBeTruthy()
+    expect(screen.getByText('12 teklif · 8 açık · süzgece uyan 12')).toBeTruthy()
     expect(ozetSatiri(T['tk.hz-dolacak'] ?? '').getAttribute('aria-pressed')).toBe('false')
   })
 
@@ -115,7 +115,7 @@ describe('yuva 1 ozetBaslik: sayfa başlığındaki özet', () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     fireEvent.click(sekme(T['tk.gor-pano'] ?? ''))
-    expect(await screen.findByText('%66,7')).toBeTruthy()
+    expect(await screen.findByText('%50')).toBeTruthy()
     expect(document.querySelectorAll('[data-pano-ozet]').length).toBe(1)
     expect(document.querySelector('[data-baslik-ozet] [data-pano-ozet]')).toBeTruthy()
   })
@@ -190,7 +190,7 @@ describe('yuva 2 aracSag: Grupla · Önizleme', () => {
     fireEvent.click(aracDugmesi('grup'))
     fireEvent.click(aracDugmesi('grup'))
     expect(window.location.search).toContain('tarih=7')
-    expect(screen.getByText(/^12 teklif · 9 açık · süzgece uyan \d+$/)).toBeTruthy()
+    expect(screen.getByText(/^12 teklif · 8 açık · süzgece uyan \d+$/)).toBeTruthy()
   })
 
   it('Önizleme düğmesi tercihi yerel depoya yazar ("1" / "0"; kişisel veri yok) ve basılı hâli buna uyar', async () => {
@@ -397,19 +397,19 @@ describe('yuva 7 ekGorunumSolPanel: Pano sol süzgeç sütunu', () => {
     expect([...ray.querySelectorAll('h3.vh-rail-baslik')].map((h) => h.textContent)).toEqual([T['tk.tt-gorunumler'], T['tk.tt-durumlar'], T['tk.tt-kar-aralik'], T['pj.t-sorumlu'], T['tk.tt-tarih']])
     expect(raydaDugme(ray, T['tk.hz-tumu'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('12')
     expect(raydaDugme(ray, T['pj.tum-durumlar'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('12')
-    expect(raydaDugme(ray, T['bl.d-gonderildi'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('4')
+    expect(raydaDugme(ray, T['bl.d-gonderildi'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('3')
     expect(document.querySelector('.vh-liste-yan > .vh-liste-yan-ic')).toBeTruthy()
   })
 
-  it('Pano rayında durum seçmek tablodaki durum süzgecini de değiştirir (tek süzgeç): Gönderildi → başlıkta açık 4, tabloda tek grup; gruplama korunur', async () => {
+  it('Pano rayında durum seçmek tablodaki durum süzgecini de değiştirir (tek süzgeç): Gönderildi → başlıkta açık 3, tabloda tek grup; gruplama korunur', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     fireEvent.click(sekme(T['tk.gor-pano'] ?? ''))
     fireEvent.click(raydaDugme(panoRayi(), T['bl.d-gonderildi'] ?? ''))
     expect(raydaDugme(panoRayi(), T['bl.d-gonderildi'] ?? '').getAttribute('aria-pressed')).toBe('true')
     expect(window.location.search).toContain('lk-s-durum=gonderildi')
-    // Elle: gönderildi 4 teklif, KDV dahil 405.600 ₺ (govde.test.tsx grup toplamı: "Gönderildi ₺405.600").
-    expect(ozetSatiri(T['tk.hz-acik'] ?? '').textContent?.replace(/\u00a0/g, ' ')).toContain('4 · ₺405.600,00')
+    // Elle: gönderildi 3 teklif (i = 4, 10, 11), KDV dahil 381.600 ₺ (govde.test.tsx grup toplamı: "Gönderildi ₺381.600").
+    expect(ozetSatiri(T['tk.hz-acik'] ?? '').textContent?.replace(/\u00a0/g, ' ')).toContain('3 · ₺381.600,00')
     fireEvent.click(sekme(T['ds.tablo'] ?? ''))
     expect(grupSatiri()).toBe(1)
     // Aynı öğeye yeniden basmak süzgeci kaldırır.
@@ -435,7 +435,7 @@ describe('yuva 7 ekGorunumSolPanel: Pano sol süzgeç sütunu', () => {
     await screen.findByRole('heading', { name: 'Teklifler' })
     fireEvent.click(sekme(T['tk.gor-pano'] ?? ''))
     expect(raydaDugme(panoRayi(), T['bl.d-gonderildi'] ?? '').getAttribute('aria-pressed')).toBe('true')
-    expect(ozetSatiri(T['tk.hz-acik'] ?? '').textContent?.replace(/\u00a0/g, ' ')).toContain('4 · ₺405.600,00')
+    expect(ozetSatiri(T['tk.hz-acik'] ?? '').textContent?.replace(/\u00a0/g, ' ')).toContain('3 · ₺381.600,00')
   })
 
   it('boş listede Pano sol sütunu çökmez', async () => {

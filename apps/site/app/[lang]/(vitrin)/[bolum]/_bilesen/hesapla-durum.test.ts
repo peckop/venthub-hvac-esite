@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ihtiyac } from '@/lib/hesaplayici/fan-secim'
 import { secGirdisiOku, secSorguDizgisi } from '@/lib/hesaplayici/hesapla-sec'
 import { alanYaz, adresDurumu, BAS, capBasla, dakikaOndalik, fanSinirAsimi, fanSorgusu, hatGuncelle, mekanDegistir, olcuBasla, zenginParcala } from './hesapla-durum'
 
@@ -62,6 +63,22 @@ describe('adresDurumu (HS2-12)', () => {
     const o = adresDurumu('?arac=jet&detay=1&mekan=banyo&cikis=duvar&alan=8&yuk=2.5&deg=10&adim=2&formul=1')
     expect(o).toMatchObject({ arac: 'jet', detay: true, mekan: 'banyo', cikis: 'duvar', alan: '8', yuk: '2.5', deg: '10', adim: 2, formul: true, yontem: 'kaynak' })
     expect(o.elle).toMatchObject({ alan: true, yuk: true, deg: true })
+  })
+
+  it('TSR-330: sınırdaki adres değeri (100.000 m²) geçerli; aşan değer KIRPILMAZ, durumda aynen kalır ve ihtiyaç hesabına girmez', () => {
+    const tam = adresDurumu('?alan=100000&yuk=100&deg=1000')
+    expect(tam).toMatchObject({ alan: '100000', yuk: '100', deg: '1000' })
+    expect(ihtiyac(tam).HQ).toBe(100000 * 100 * 1000)
+    const asan = adresDurumu('?alan=100001&yuk=2,7&deg=6')
+    expect(asan.alan).toBe('100001')
+    expect(asan.elle.alan).toBe(true)
+    expect(ihtiyac(asan).HQ).toBeNull()
+    expect(fanSorgusu(asan, 'tr')).toBeNull()
+    const e9 = adresDurumu('?alan=1e9')
+    expect(e9.alan).toBe('1e9')
+    expect(ihtiyac(e9).Qo).toBeNull()
+    expect(ihtiyac(adresDurumu('?yuk=100.01')).HQ).toBeNull()
+    expect(ihtiyac(adresDurumu('?deg=1001')).HQ).toBeNull()
   })
 
   it('detay=1 ve eski gor=muh "Detaylı seçim"i açık getirir; detay=0, gor=sade ve bozuk değer açmaz (TSR-325)', () => {
