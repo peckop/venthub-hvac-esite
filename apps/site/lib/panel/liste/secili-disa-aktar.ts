@@ -60,7 +60,7 @@ export interface SeciliDisaAktarIstegi<T> {
   readonly oku: (supabase: SupabaseClient<Database>, kiraciId: string, kimlikler: readonly string[]) => Promise<SeciliOkuma<T>>
 }
 
-export type SeciliHata = 'yetkisiz' | 'okunamadi' | 'iz-yazilamadi' | 'gecersiz-secim' | 'cok-secim'
+export type SeciliHata = 'yetkisiz' | 'okunamadi' | 'iz-yazilamadi' | 'gecersiz-secim' | 'cok-secim' | 'cok-istek'
 export type SeciliDisaAktarSonucu<T> = { ok: true; iz: 'yazildi'; kayitlar: readonly T[] } | { ok: false; hata: SeciliHata }
 
 const hata = (kod: SeciliHata): { ok: false; hata: SeciliHata } => ({ ok: false, hata: kod })

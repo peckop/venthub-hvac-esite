@@ -11,24 +11,27 @@ vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: fabrika }))
 vi.mock('@/lib/panel/urunler/okuma', () => ({ urunKimlikleriOku: urunOku }))
 vi.mock('@/lib/panel/urunler/seri-okuma', () => ({ seriKimlikleriOku: seriOku }))
 
+import { pahaliEylemSiniri } from '@/lib/panel/liste/pahali-eylem-siniri'
+
 import { seriKimlikleriniOku, urunKimlikleriniOku } from './kimlik-eylemi'
 
 const KIRACI = '11111111-1111-4111-8111-111111111111'
 const sira: string[] = []
 
-function belirtec(kiraci: string | null): void {
+function belirtec(kiraci: string | null, kullanici = 'u1'): void {
   fabrika.mockImplementation(async () => {
     sira.push('istemci')
     return {
       auth: {
-        getUser: async () => ({ data: { user: { id: 'u1' } }, error: null }),
-        getClaims: async () => ({ data: { claims: { sub: 'u1', app_metadata: kiraci === null ? {} : { tenant_id: kiraci } } }, error: null }),
+        getUser: async () => ({ data: { user: { id: kullanici } }, error: null }),
+        getClaims: async () => ({ data: { claims: { sub: kullanici, app_metadata: kiraci === null ? {} : { tenant_id: kiraci } } }, error: null }),
       },
     }
   })
 }
 
 beforeEach(() => {
+  pahaliEylemSiniri.sifirla()
   kapi.mockReset()
   kapi.mockImplementation(async () => {
     sira.push('kapi')
@@ -90,5 +93,61 @@ describe('seriKimlikleriniOku', () => {
     expect(await seriKimlikleriniOku('', 'tr')).toEqual({ ok: false, hata: 'okunamadi' })
     kapi.mockRejectedValue(new Error('NEXT_NOT_FOUND'))
     await expect(seriKimlikleriniOku('', 'tr')).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+})
+
+/** URN-437: kullanıcı anahtarlı sınır ve tek eşzamanlı eylem; ret = ne okuma ne ham ayrıntı. */
+describe('pahalı eylem sınırı (URN-437)', () => {
+  it('11. istek reddedilir: cok-istek, okuma ÇAĞRILMAZ, kiracı kimliği ve ham ayrıntı sızmaz', async () => {
+    urunOku.mockResolvedValue({ ok: true, kimlikler: ['a'] })
+    for (let i = 0; i < 10; i++) expect(await urunKimlikleriniOku('')).toEqual({ ok: true, kimlikler: ['a'] })
+    const sonuc = await urunKimlikleriniOku('')
+    expect(sonuc).toEqual({ ok: false, hata: 'cok-istek' })
+    expect(JSON.stringify(sonuc)).not.toContain(KIRACI)
+    expect(urunOku).toHaveBeenCalledTimes(10)
+  })
+
+  it('aynı kullanıcının Seri eylemi aynı kovayı paylaşır; başka kullanıcı etkilenmez', async () => {
+    urunOku.mockResolvedValue({ ok: true, kimlikler: ['a'] })
+    seriOku.mockResolvedValue({ ok: true, kimlikler: ['s'] })
+    for (let i = 0; i < 10; i++) await urunKimlikleriniOku('')
+    expect(await seriKimlikleriniOku('', 'tr')).toEqual({ ok: false, hata: 'cok-istek' })
+    expect(seriOku).not.toHaveBeenCalled()
+    belirtec(KIRACI, 'u2')
+    expect(await urunKimlikleriniOku('')).toEqual({ ok: true, kimlikler: ['a'] })
+    expect(await seriKimlikleriniOku('', 'tr')).toEqual({ ok: true, kimlikler: ['s'] })
+  })
+
+  it('paralel ikinci eylem reddedilir (okuma bir kez); ilk bitince kilit açılır', async () => {
+    let bitir: (v: { ok: true; kimlikler: string[] }) => void = () => undefined
+    urunOku.mockImplementationOnce(() => new Promise((res) => { bitir = res }))
+    const ilk = urunKimlikleriniOku('')
+    await vi.waitFor(() => expect(urunOku).toHaveBeenCalledTimes(1))
+    expect(await urunKimlikleriniOku('')).toEqual({ ok: false, hata: 'cok-istek' })
+    expect(await seriKimlikleriniOku('', 'tr')).toEqual({ ok: false, hata: 'cok-istek' })
+    expect(urunOku).toHaveBeenCalledTimes(1)
+    expect(seriOku).not.toHaveBeenCalled()
+    bitir({ ok: true, kimlikler: ['a'] })
+    expect(await ilk).toEqual({ ok: true, kimlikler: ['a'] })
+    urunOku.mockResolvedValue({ ok: true, kimlikler: ['b'] })
+    expect(await urunKimlikleriniOku('')).toEqual({ ok: true, kimlikler: ['b'] })
+  })
+
+  it('ilk eylem HATA verirse de kilit açılır (okunamadi sonrası yeni istek geçer)', async () => {
+    let patla: (e: Error) => void = () => undefined
+    urunOku.mockImplementationOnce(() => new Promise((_res, rej) => { patla = rej }))
+    const ilk = urunKimlikleriniOku('')
+    await vi.waitFor(() => expect(urunOku).toHaveBeenCalledTimes(1))
+    expect(await urunKimlikleriniOku('')).toEqual({ ok: false, hata: 'cok-istek' })
+    patla(new Error('gizli ayrıntı'))
+    expect(await ilk).toEqual({ ok: false, hata: 'okunamadi' })
+    urunOku.mockResolvedValue({ ok: true, kimlikler: ['c'] })
+    expect(await urunKimlikleriniOku('')).toEqual({ ok: true, kimlikler: ['c'] })
+  })
+
+  it('kimlik belirteçten çözülemezse (kiracı yok) sınır uygulanmaz: eski yol, okuma yetkisiz verir', async () => {
+    belirtec(null)
+    urunOku.mockResolvedValue({ ok: false, hata: 'yetkisiz' })
+    for (let i = 0; i < 12; i++) expect(await urunKimlikleriniOku('')).toEqual({ ok: false, hata: 'yetkisiz' })
   })
 })

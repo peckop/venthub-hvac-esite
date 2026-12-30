@@ -63,7 +63,7 @@ export interface MotorSutunu<T> {
  */
 export type KimlikSonucu =
   | { readonly ok: true; readonly kimlikler: readonly string[]; readonly kesildi?: boolean }
-  | { readonly ok: false; readonly hata: 'yetkisiz' | 'okunamadi' }
+  | { readonly ok: false; readonly hata: 'yetkisiz' | 'okunamadi' | 'cok-istek' }
 
 /** Sunucu kipinde sayfa verisi: çağıran (sunucu bileşeni) verir; `katalog_panel_model_liste` dönüşüyle aynı şekil (M0b). */
 export interface SunucuSayfasi<T> {
