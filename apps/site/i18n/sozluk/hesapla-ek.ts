@@ -166,7 +166,7 @@ export const trHesapla = {
   'ha.yuklenemedi-kisa': 'Yüklenemedi',
   'ha.yuklenemedi': 'Öneri yüklenemedi. Sonuç sayıları geçerli; biraz sonra yeniden deneyin.',
   // Teklif listesinde olan ürüne tekrar basınca adet toplanmaz, üzerine yazılır (STS-168)
-  'ha.tost-adet': 'Adet {n} olarak güncellendi',
+  'ha.tost-adet': 'Listedeki adet {n} olarak güncellendi.',
   // Girdi üst sınırı (TSR-330): kutu yanında ileti; sınırı aşan değerle hesap yapılmaz
   'ha.sinir': 'En çok {sinir} {birim}',
   'ha.hata-sinir': 'Girdilerden biri izin verilen üst sınırı aşıyor; kutunun altındaki uyarıya bakın.',
@@ -346,7 +346,7 @@ export const enHesapla = {
   'ha.yuklenemedi-kisa': 'Not loaded',
   'ha.yuklenemedi': 'Suggestions could not be loaded. The result figures are valid; try again shortly.',
   // Pressing the button for a product already in the quote list overwrites the quantity instead of adding (STS-168)
-  'ha.tost-adet': 'Quantity updated to {n}',
+  'ha.tost-adet': 'Quantity in the list updated to {n}.',
   // Input upper limit (TSR-330): message next to the box; no calculation runs with a value over the limit
   'ha.sinir': 'At most {sinir} {birim}',
   'ha.hata-sinir': 'One of the inputs is over the allowed maximum; see the message under the box.',

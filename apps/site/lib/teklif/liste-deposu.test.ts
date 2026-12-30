@@ -73,55 +73,104 @@ describe('listeDeposu', () => {
     birak()
   })
 
-  describe('uzerineYaz (Hesapla: STS-168)', () => {
-    it('listede olan ürünün adedi TOPLANMAZ, üzerine yazılır; ad ve foto korunur; dönüş yazılan adettir', () => {
+  describe('uzerineYaz: çok ürünlü, atomik (STS-168, HS3-185/186/188)', () => {
+    const jet = { sku: 'JET-1', adlar: { tr: 'Jet Fan', en: 'Jet Fan' } }
+    const egzoz = { sku: 'EGZ-1', adlar: { tr: 'Ana Egzoz', en: 'Main Exhaust' } }
+    const liste = (depo: ReturnType<typeof listeDeposu>) => depo.al().map((k) => [k.sku, k.adet])
+
+    it('listede olanın adedi TOPLANMAZ, üzerine yazılır (ad/foto korunur); olmayan eklenir; sonuç ürün başına eklendi/güncellendi', () => {
       const depo = listeDeposu()
       depo.ekle(fan)
       depo.ekle(fan) // 2
-      expect(depo.uzerineYaz({ sku: 'VRT-1', adlar: { tr: null, en: null } }, 5)).toBe(5)
-      expect(depo.al()).toEqual([{ sku: 'VRT-1', adet: 5, ad_tr: 'Kanal Fanı', ad_en: 'Duct Fan', foto: '/f.webp' }])
-      expect(depo.uzerineYaz(fan, 1)).toBe(1)
-      expect(depo.adet('VRT-1')).toBe(1)
+      const s = depo.uzerineYaz([{ sku: 'VRT-1', adlar: { tr: null, en: null }, adet: 5 }, { ...jet, adet: 4 }])
+      expect(s).toEqual({
+        tamam: true,
+        satirlar: [
+          { sku: 'VRT-1', sonuc: 'guncellendi', adet: 5 },
+          { sku: 'JET-1', sonuc: 'eklendi', adet: 4 },
+        ],
+      })
+      expect(depo.al()).toEqual([
+        { sku: 'VRT-1', adet: 5, ad_tr: 'Kanal Fanı', ad_en: 'Duct Fan', foto: '/f.webp' },
+        { sku: 'JET-1', adet: 4, ad_tr: 'Jet Fan', ad_en: 'Jet Fan' },
+      ])
     })
 
-    it('listede yoksa satırı verilen adetle ekler; adet 1..999 aralığına kırpılır', () => {
+    it('jet fan ve ana egzoz AYRI satırdır (HS3-185); aynı adetle ikinci kez yazmak yine "güncellendi"', () => {
       const depo = listeDeposu()
-      expect(depo.uzerineYaz(fan, 3)).toBe(3)
-      expect(depo.al()).toEqual([{ sku: 'VRT-1', adet: 3, ad_tr: 'Kanal Fanı', ad_en: 'Duct Fan', foto: '/f.webp' }])
-      expect(depo.uzerineYaz(fan, 0)).toBe(1)
-      expect(depo.uzerineYaz(fan, 99999)).toBe(999)
-      expect(depo.uzerineYaz(fan, Number.NaN)).toBe(1)
+      depo.uzerineYaz([{ ...jet, adet: 6 }, { ...egzoz, adet: 2 }])
+      expect(liste(depo)).toEqual([['JET-1', 6], ['EGZ-1', 2]])
+      const s = depo.uzerineYaz([{ ...jet, adet: 6 }, { ...egzoz, adet: 3 }])
+      expect(s.tamam && s.satirlar.map((x) => x.sonuc)).toEqual(['guncellendi', 'guncellendi'])
+      expect(liste(depo)).toEqual([['JET-1', 6], ['EGZ-1', 3]])
     })
 
-    it('eski kayıttaki 999 üstü adet de açık eylemle düşürülebilir (yazma sınırı 999)', () => {
-      window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'ESKI-1', adet: 5000 }]))
-      const depo = listeDeposu()
-      expect(depo.uzerineYaz({ sku: 'ESKI-1', adlar: { tr: null, en: null } }, 7)).toBe(7)
-      expect(depo.adet('ESKI-1')).toBe(7)
-    })
-
-    it('tek depo yazımı, tek bildirim; kodu boş ürüne dokunulmaz', () => {
+    it('iki ürünlü yazım: depoya TEK yazım ve dinleyiciye TEK bildirim', () => {
       const depo = listeDeposu()
       depo.ekle(fan)
       const dinleyen = vi.fn()
       const birak = depo.abone(dinleyen)
+      dinleyen.mockClear()
       const yaz = vi.spyOn(Storage.prototype, 'setItem')
-      depo.uzerineYaz(fan, 4)
+      depo.uzerineYaz([{ ...jet, adet: 2 }, { ...egzoz, adet: 3 }])
       expect(yaz).toHaveBeenCalledTimes(1)
       expect(dinleyen).toHaveBeenCalledTimes(1)
-      yaz.mockClear()
-      expect(depo.uzerineYaz({ sku: '', adlar: { tr: 'x', en: 'x' } }, 2)).toBe(0)
-      expect(yaz).not.toHaveBeenCalled()
       yaz.mockRestore()
       birak()
     })
 
-    it('kart/seri/model yolu (ekle) toplamaya devam eder', () => {
+    it('999 aşılırsa KIRPMAZ: hata döner, liste aynı kalır, depoya yazılmaz ve kimse haberdar olmaz (atomik: sıradaki geçerli satır da yazılmaz)', () => {
       const depo = listeDeposu()
       depo.ekle(fan)
-      depo.uzerineYaz(fan, 5)
+      const once = window.localStorage.getItem(LISTE_ANAHTARI)
+      const dinleyen = vi.fn()
+      const birak = depo.abone(dinleyen)
+      dinleyen.mockClear()
+      const yaz = vi.spyOn(Storage.prototype, 'setItem')
+      expect(depo.uzerineYaz([{ ...jet, adet: 3 }, { ...egzoz, adet: 1000 }])).toEqual({ tamam: false, hata: 'adet-siniri', sku: 'EGZ-1' })
+      expect(depo.uzerineYaz([{ ...egzoz, adet: 1000 }, { ...jet, adet: 3 }])).toEqual({ tamam: false, hata: 'adet-siniri', sku: 'EGZ-1' })
+      expect(yaz).not.toHaveBeenCalled()
+      expect(dinleyen).not.toHaveBeenCalled()
+      expect(window.localStorage.getItem(LISTE_ANAHTARI)).toBe(once)
+      expect(depo.uzerineYaz([{ ...jet, adet: 999 }]).tamam).toBe(true)
+      yaz.mockRestore()
+      birak()
+    })
+
+    it('geçersiz girdi hata verir ve hiçbir şey yazmaz: boş küme, boş kod, 0, kesirli, NaN, tekrarlanan kod', () => {
+      const depo = listeDeposu()
       depo.ekle(fan)
-      expect(depo.adet('VRT-1')).toBe(6)
+      const once = window.localStorage.getItem(LISTE_ANAHTARI)
+      expect(depo.uzerineYaz([])).toEqual({ tamam: false, hata: 'bos' })
+      for (const adet of [0, -1, 1.5, Number.NaN]) expect(depo.uzerineYaz([{ ...jet, adet }]), String(adet)).toMatchObject({ tamam: false, hata: 'gecersiz' })
+      expect(depo.uzerineYaz([{ sku: '', adlar: { tr: 'x', en: 'x' }, adet: 2 }])).toMatchObject({ tamam: false, hata: 'gecersiz' })
+      expect(depo.uzerineYaz([{ ...jet, adet: 2 }, { ...jet, adet: 3 }])).toEqual({ tamam: false, hata: 'tekrar', sku: 'JET-1' })
+      expect(window.localStorage.getItem(LISTE_ANAHTARI)).toBe(once)
+    })
+
+    it('depo kapalıyken (yazma hatası ya da depo yok) hata döner; liste ve bellek değişmez, bildirim yok', () => {
+      for (const depolama of [
+        () => ({ getItem: () => null, setItem: () => { throw new Error('kota') }, removeItem: () => undefined }),
+        () => null,
+      ]) {
+        const depo = listeDeposu(depolama)
+        const dinleyen = vi.fn()
+        const birak = depo.abone(dinleyen)
+        dinleyen.mockClear()
+        expect(depo.uzerineYaz([{ ...jet, adet: 2 }])).toEqual({ tamam: false, hata: 'depo-kapali' })
+        expect(depo.al()).toEqual([])
+        expect(dinleyen).not.toHaveBeenCalled()
+        birak()
+      }
+    })
+
+    it('eski kayıttaki 999 üstü adet açık eylemle düşürülebilir; kart/seri/model yolu (ekle) toplamaya devam eder', () => {
+      window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'ESKI-1', adet: 5000 }]))
+      const depo = listeDeposu()
+      expect(depo.uzerineYaz([{ sku: 'ESKI-1', adlar: { tr: null, en: null }, adet: 7 }]).tamam).toBe(true)
+      expect(depo.adet('ESKI-1')).toBe(7)
+      depo.ekle({ sku: 'ESKI-1', adlar: { tr: null, en: null } })
+      expect(depo.adet('ESKI-1')).toBe(8)
     })
   })
 

@@ -57,6 +57,15 @@ export interface ListeUrunu {
 /** Toplu eklemenin satırı: ürün bilgisi ve eklenecek adet. */
 export type TopluOge = ListeUrunu & { adet: number }
 
+/** `uzerineYaz` sonucu: ürün başına "eklendi" (listede yoktu) ya da "güncellendi" (adet üzerine yazıldı); ya da hata ve HİÇBİR satır yazılmaz. */
+export interface UzerineSatir {
+  sku: string
+  sonuc: 'eklendi' | 'guncellendi'
+  adet: number
+}
+export type UzerineHata = 'bos' | 'gecersiz' | 'adet-siniri' | 'tekrar' | 'depo-kapali'
+export type UzerineSonuc = { tamam: true; satirlar: UzerineSatir[] } | { tamam: false; hata: UzerineHata; sku?: string }
+
 export interface ListeKalemi {
   sku: string
   adet: number
@@ -196,7 +205,11 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
     return id !== '' && projeler().some((p) => p.id === id) ? id : ''
   }
   const projeAnahtari = (proje: string) => (proje === '' ? LISTE_ANAHTARI : `${LISTE_ANAHTARI}:${proje}`)
-  const hucre = { oku: () => hucreAl(projeAnahtari(aktifProje())).oku(), yaz: (d: string | null) => hucreAl(projeAnahtari(aktifProje())).yaz(d) }
+  const hucre = {
+    oku: () => hucreAl(projeAnahtari(aktifProje())).oku(),
+    yaz: (d: string | null) => hucreAl(projeAnahtari(aktifProje())).yaz(d),
+    yazKati: (d: string) => hucreAl(projeAnahtari(aktifProje())).yazKati(d),
+  }
   /* Paneldeki "Geri al" yalnız sku ve adet verir; silinen satırın adı, fotoğrafı ve HANGİ PROJEDEN silindiği burada bekler:
      "Geri al"a basmadan başka projeye geçilirse satır açık projeye değil, silindiği listeye döner (kayma yok). */
   const silinenler = new Map<string, { kalem: ListeKalemi; proje: string }>()
@@ -263,17 +276,29 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
       yaz(var_ ? kalemler.map((kalem) => (kalem.sku === urun.sku ? yeni : kalem)) : [...kalemler, yeni])
     },
     /**
-     * Adedi ÜZERİNE YAZAR (STS-168, yalnız Hesapla): listede varsa adet toplanmaz, verilen adet olur; yoksa satır o adetle eklenir.
-     * Tek yazım, tek bildirim. Adet 1..999'a kırpılır (eski 999 üstü kayıt bu açık eylemle düşürülebilir). Kart, seri ve model sayfaları
-     * `ekle` ile +1 toplamaya devam eder. Dönüş: yazılan adet; kodu boş ürüne dokunulmaz ve 0 döner.
+     * Adetleri ÜZERİNE YAZAR, çok ürünlü ve ATOMİK (STS-168, HS3-185/186/188; yalnız otopark aracı): listede olanın adedi toplanmaz, verilen adet olur;
+     * olmayan o adetle eklenir. Ya hepsi ya hiçbiri: tek depo yazımı, dinleyiciler bir kez haberdar olur. KIRPMAZ: adet 999'u aşarsa ya da
+     * geçersizse (sayı değil, 1'den küçük, tam sayı değil), kod boşsa ya da tekrarlanıyorsa hata döner ve hiçbir satır yazılmaz. Depo yazılamıyorsa
+     * (kapalı, kota) `depo-kapali` döner; liste ve bellek değişmez. Dönüş: ürün başına "eklendi" ya da "güncellendi" ve yazılan adet.
+     * Kart, seri ve model sayfaları `ekle` ile +1 toplamaya devam eder.
      */
-    uzerineYaz(urun: ListeUrunu, adet: number): number {
-      if (typeof urun.sku !== 'string' || urun.sku === '') return 0
-      const kalemler = al()
-      const var_ = kalemler.find((kalem) => kalem.sku === urun.sku)
-      const yeni: ListeKalemi = { ...kalemKur(urun, var_, 0), adet: adetKirp(adet) }
-      yaz(var_ ? kalemler.map((kalem) => (kalem.sku === urun.sku ? yeni : kalem)) : [...kalemler, yeni])
-      return yeni.adet
+    uzerineYaz(ogeler: readonly TopluOge[]): UzerineSonuc {
+      if (ogeler.length === 0) return { tamam: false, hata: 'bos' }
+      const goruldu = new Set<string>()
+      for (const oge of ogeler) {
+        if (typeof oge.sku !== 'string' || oge.sku === '' || typeof oge.adet !== 'number' || !Number.isInteger(oge.adet) || oge.adet < 1) return { tamam: false, hata: 'gecersiz', sku: oge.sku }
+        if (oge.adet > EN_COK_ADET) return { tamam: false, hata: 'adet-siniri', sku: oge.sku }
+        if (goruldu.has(oge.sku)) return { tamam: false, hata: 'tekrar', sku: oge.sku }
+        goruldu.add(oge.sku)
+      }
+      const sonuc = new Map(al().map((kalem) => [kalem.sku, kalem]))
+      const satirlar: UzerineSatir[] = []
+      for (const oge of ogeler) {
+        const var_ = sonuc.get(oge.sku)
+        sonuc.set(oge.sku, { ...kalemKur(oge, var_, 0), adet: oge.adet })
+        satirlar.push({ sku: oge.sku, sonuc: var_ === undefined ? 'eklendi' : 'guncellendi', adet: oge.adet })
+      }
+      return hucre.yazKati(JSON.stringify([...sonuc.values()])) ? { tamam: true, satirlar } : { tamam: false, hata: 'depo-kapali' }
     },
     /**
      * Adetli toplu ekleme (ALT-400, prototip `KT.liste.topluEkle`, katalog.js: var olan satırın adedine EKLER; stok ya da satış kontrolü yoktur).

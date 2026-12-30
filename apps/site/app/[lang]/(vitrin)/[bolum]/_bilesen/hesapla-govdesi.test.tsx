@@ -4,8 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sozluk } from '@/i18n'
-import { ListeBaglam, ToastBaglam, type ListeDeger, type ToastDeger } from '@/components/ds/shell/KiyasBaglam'
-import { KabukListeBaglam, type KabukListesi } from '@/components/kabuk/liste-saglayici'
+import { ListeBaglam, ToastBaglam, type ListeDeger } from '@/components/ds/shell/KiyasBaglam'
 import { FAN_FIKSTUR } from '@/lib/hesaplayici/fan-secim.fikstur'
 import { HESAP_VERISI } from '@/lib/hesaplayici/veri'
 import { hesaplaSecIsle, secHesapla } from '@/lib/hesaplayici/hesapla-sec'
@@ -407,68 +406,43 @@ describe('Hesapla gövdesi: model bölümü ve seçim (HS2-68…HS2-84)', () => 
     expect(within(aside()).getByRole('link', { name: 'Bu hatla teklif iste' }).getAttribute('href')).toBe('/tr/teklif-iste?ihtD=325&ihtP=130')
   })
 
-  describe('tekrar basış adedi toplamaz, üzerine yazar (STS-168, HS3-186)', () => {
-    const SKU = 'VRT-17164'
-    type UzerineYaz = NonNullable<KabukListesi['uzerineYaz']>
-    const kabukListesi = (uzerineYaz: UzerineYaz): KabukListesi => ({
-      urunler: [{ sku: SKU, ad: 'x', adet: 3 }], ekle: vi.fn(), uzerineYaz, onAdet: vi.fn(), onSil: vi.fn(), onGeriKoy: vi.fn(), onTemizle: vi.fn(), onAc: vi.fn(), iller: ['Ankara'],
-    })
-    const kur = (dil: 'tr' | 'en', liste: ListeDeger, goster: ToastDeger['goster'], kabuk: KabukListesi | null = null) =>
-      render(
-        <KabukListeBaglam.Provider value={kabuk}>
-          <ListeBaglam.Provider value={liste}>
-            <ToastBaglam.Provider value={{ goster }}>
-              <HesaplaGovdesi {...taban} dil={dil === 'en' ? 'EN' : 'TR'} metin={metinOku(dil)} />
-            </ToastBaglam.Provider>
-          </ListeBaglam.Provider>
-        </KabukListeBaglam.Provider>,
-      )
-    const dugme = (ad: RegExp) => within(aside()).getByRole('button', { name: ad })
+  it('listede olan model için ikinci tıklama teklif sayfasına gider', () => {
+    const liste: ListeDeger = { adet: () => 1, onAdet: vi.fn(), ekle: vi.fn() }
+    render(<ListeBaglam.Provider value={liste}><HesaplaGovdesi {...taban} /></ListeBaglam.Provider>)
+    fireEvent.click(within(aside()).getByRole('button', { name: /Teklif listesinde/ }))
+    expect(push).toHaveBeenCalledWith('/tr/teklif-iste')
+  })
 
-    it('listede olan model: ikinci basış TEK uzerineYaz çağrısıdır (ekle/onAdet çift yazımı yok), sayfaya gitmez, tost "Adet 1 olarak güncellendi"', () => {
-      const goster = vi.fn()
-      const uzerineYaz = vi.fn<UzerineYaz>(() => 1)
-      const kabuk = kabukListesi(uzerineYaz)
-      kur('tr', { adet: () => 3, onAdet: kabuk.onAdet, ekle: kabuk.ekle }, goster, kabuk)
-      fireEvent.click(dugme(/Teklif listesinde/))
-      expect(uzerineYaz).toHaveBeenCalledTimes(1)
-      expect(uzerineYaz.mock.calls[0]).toMatchObject([{ sku: SKU, adlar: { tr: 'Lineo 200 Quiet' } }, 1])
-      expect(kabuk.ekle).not.toHaveBeenCalled()
-      expect(kabuk.onAdet).not.toHaveBeenCalled()
-      expect(push).not.toHaveBeenCalled()
-      expect(goster).toHaveBeenCalledTimes(1)
-      expect(goster.mock.calls[0]?.[0]).toMatchObject({ metin: 'Adet 1 olarak güncellendi' })
-    })
+  /* STS-168: üzerine yazma yalnız otopark eyleminde (hesapla-otopark-eylem.ts). Üç mevcut araç HS2-58 aynen: ikinci basış adedi DEĞİŞTİRMEZ, tost yok, teklif sayfasına gider. */
+  it.each([
+    ['oda için fan', null],
+    ['hava perdesi', /Hava perdesi/],
+    ['jet fan', /Jet fan/],
+  ] as const)('%s: listedeyken ikinci basış adedi değiştirmez (ekle/onAdet yok), tost yok, teklif sayfasına gider', (_ad, sekmeAdi) => {
+    const goster = vi.fn()
+    const liste: ListeDeger = { adet: () => 4, onAdet: vi.fn(), ekle: vi.fn() }
+    render(<ToastBaglam.Provider value={{ goster }}><ListeBaglam.Provider value={liste}><HesaplaGovdesi {...taban} /></ListeBaglam.Provider></ToastBaglam.Provider>)
+    if (sekmeAdi) fireEvent.click(sekme(sekmeAdi))
+    fireEvent.click(within(aside()).getAllByRole('button', { name: /Teklif listesinde/ })[0] as HTMLElement)
+    expect(push).toHaveBeenCalledWith('/tr/teklif-iste')
+    expect(liste.onAdet).not.toHaveBeenCalled()
+    expect(liste.ekle).not.toHaveBeenCalled()
+    expect(goster).not.toHaveBeenCalled()
+  })
 
-    it('listede yok: tek uzerineYaz, tost YOK (ilk ekleme sessiz kalır)', () => {
-      const goster = vi.fn()
-      const uzerineYaz = vi.fn<UzerineYaz>(() => 1)
-      const kabuk = kabukListesi(uzerineYaz)
-      kur('tr', { adet: () => 0, onAdet: kabuk.onAdet, ekle: kabuk.ekle }, goster, kabuk)
-      fireEvent.click(dugme(/Teklif listesine ekle/))
-      expect(uzerineYaz).toHaveBeenCalledTimes(1)
-      expect(kabuk.ekle).not.toHaveBeenCalled()
-      expect(goster).not.toHaveBeenCalled()
-    })
-
-    it('tost metni EN: "Quantity updated to N"; N depodan dönen yazılan adettir', () => {
-      const goster = vi.fn()
-      const kabuk = kabukListesi(vi.fn<UzerineYaz>(() => 7))
-      kur('en', { adet: () => 3, onAdet: kabuk.onAdet, ekle: kabuk.ekle }, goster, kabuk)
-      fireEvent.click(within(aside()).getByRole('button', { name: /in quote list|in the quote list|in list/i }))
-      expect(goster.mock.calls[0]?.[0]).toMatchObject({ metin: 'Quantity updated to 7' })
-    })
-
-    it('kabuk uzerineYaz vermiyorsa (yalnız ListeBaglam): listedeyken onAdet üzerine yazar, ekle çağrılmaz, sayfaya gitmez, tost çıkar', () => {
-      const goster = vi.fn()
-      const liste: ListeDeger = { adet: () => 2, onAdet: vi.fn(), ekle: vi.fn() }
-      kur('tr', liste, goster)
-      fireEvent.click(dugme(/Teklif listesinde/))
-      expect(liste.ekle).not.toHaveBeenCalled()
-      expect(liste.onAdet).toHaveBeenCalledWith(SKU, 1)
-      expect(push).not.toHaveBeenCalled()
-      expect(goster.mock.calls[0]?.[0]).toMatchObject({ metin: 'Adet 1 olarak güncellendi' })
-    })
+  it.each([
+    ['oda için fan', null],
+    ['hava perdesi', /Hava perdesi/],
+    ['jet fan', /Jet fan/],
+  ] as const)('%s: listede yokken ekler, tost yok, sayfaya gitmez', (_ad, sekmeAdi) => {
+    const goster = vi.fn()
+    const liste: ListeDeger = { adet: () => 0, onAdet: vi.fn(), ekle: vi.fn() }
+    render(<ToastBaglam.Provider value={{ goster }}><ListeBaglam.Provider value={liste}><HesaplaGovdesi {...taban} /></ListeBaglam.Provider></ToastBaglam.Provider>)
+    if (sekmeAdi) fireEvent.click(sekme(sekmeAdi))
+    fireEvent.click(within(aside()).getAllByRole('button', { name: /teklif listesine ekle/i })[0] as HTMLElement)
+    expect(liste.ekle).toHaveBeenCalledTimes(1)
+    expect(goster).not.toHaveBeenCalled()
+    expect(push).not.toHaveBeenCalled()
   })
 })
 
