@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useContext, useEffect, useState, useSyncExternalStore } from 'react'
+import { type ReactNode, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { DataTable, type DataTableSatir, type DataTableSutun, YanKap } from '@/components/ds/data/DataTable'
@@ -12,9 +12,9 @@ import { ListToolbar, type ListToolbarSuzgec } from '@/components/ds/listing/Lis
 import { PanoOzet } from '@/components/ds/data/PanoOzet'
 import { Pagination } from '@/components/ds/listing/Pagination'
 import { DurumCubuguBaglam } from '@/components/ds/shell/KiyasBaglam'
-import { seciliKayitlar, secimiKoru, topluSonrasiSecim, type TopluSonuc } from '@/lib/panel/liste/secim'
+import { seciliKayitlar, seciminUstuneEkle, topluSonrasiSecim, type TopluSonuc } from '@/lib/panel/liste/secim'
 import { type GorunumKipi,gorunumOku, gorunumYaz, tarayiciDeposu } from '@/lib/panel/liste/tercih'
-import { type ListeDurumu, SAYFA_BOYUTU, type Sira } from '@/lib/panel/liste/tipler'
+import { type KimlikSonucu, type ListeDurumu, SAYFA_BOYUTU, type Sira } from '@/lib/panel/liste/tipler'
 
 import { useDarEkran } from './dar-ekran'
 import { ListeDurumYuvasiBaglam } from './durum-yuvasi'
@@ -27,7 +27,8 @@ import type { ListeBakisi, ListeOrtak } from './tipler'
  * Liste kalıbının çekirdeği (TSR-258): iki kipin (istemci, sunucu) ortak GÖRÜNÜŞ ve ETKİLEŞİMİ. Veriyi çekmez ve süzmez:
  * çağıran sayfa verisini, toplamı, süzgeç bloklarını ve durumu verir; çekirdek araç çubuğunu, tabloyu/kartı, seçimi, toplu çubuğu,
  * hızlı bakışı, sayfalamayı ve hata hâllerini çizer. DS bileşenleri çağrılır (DataTable, ListToolbar, FilterRail, RecordPeek, Pagination).
- * Seçim kuralı (LK-10, D-6): sayfa değişince KALIR, süzgeç ya da arama değişince TEMİZLENİR (`secimiKoru`).
+ * Seçim kuralı (URN-435, OPS kararı): sayfa, sıralama, arama ve süzgeç değişince seçim KALIR (gizli satırlar da seçili sayılır, çubuk onları da sayar);
+ * yalnız × ("Seçimi kaldır") ve başarılı toplu iş temizler (`topluSonrasiSecim`, LK-19).
  */
 
 export interface ListeCekirdegiProps<T> extends ListeOrtak<T> {
@@ -47,6 +48,11 @@ export interface ListeCekirdegiProps<T> extends ListeOrtak<T> {
   /** İstemci kipi: süzülmüş ve sıralı bütün kayıtlar (süzülmüş tümünü seç). */
   tumKayitlar?: readonly T[]
   gruplu?: { gruplar: ReadonlyArray<{ deger: string; kimlik?: string; kayitlar: readonly T[]; toplamlar: Record<string, string> }> }
+  /**
+   * Sunucu kipi (URN-435): süzgece uyan BÜTÜN satırların kimliğini yükler ("Süzgece uyan N satırın hepsini seç"). Yalnız kimlik gelir (satır verisi yok); kiracı ve yetki sunucuda çözülür.
+   * Verilmezse ve `tumKayitlar` da yoksa düğme çıkmaz. Hata, yetkisizlik ve boş sonuç ekranda kısa metinle bildirilir; seçim değişmez.
+   */
+  tumKimlikleriYukle?: () => Promise<KimlikSonucu>
   /** Özet tablo açıkken tablonun yerine çizilir. */
   ozetGovdesi?: ReactNode
   /** true: sayfalama yok (gruplu liste, özet). */
@@ -102,15 +108,14 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   /** Arama kutusu kendi yerel değerini tutar; temizlemede yeniden kurulsun diye anahtar artar. */
   const [temizSayac, setTemizSayac] = useState(0)
 
-  // Seçim kuralı (LK-10, D-6), KAYNAĞI NE OLURSA OLSUN (araç çubuğu, süzgeç sütunu, geri tuşu, sunucu gezinmesi): arama ya da süzgeç
-  // değişince seçim temizlenir; sayfa ve sıralama değişince kalır. Render sırasında durumdan türetilir (efekt yok).
-  const [oncekiDurum, setOncekiDurum] = useState(durum)
-  if (oncekiDurum.arama !== durum.arama || JSON.stringify(oncekiDurum.suzgec) !== JSON.stringify(durum.suzgec)) {
-    setOncekiDurum(durum)
-    const kalan = secimiKoru(oncekiDurum, durum, secili)
-    setSecili(kalan)
-    setSeciliHarita(seciliKayitlar(kalan, satirlar, kimlik, seciliHarita))
-  }
+  // Seçim kuralı (URN-435): arama, süzgeç, sıralama ve sayfa değişince seçim KALIR (kaynağı ne olursa olsun); yalnız × ve başarılı toplu iş temizler.
+  // "Hepsini seç" yanıtı sorgu değiştikten sonra gelirse eski sorgunun kimlikleri eklenmesin diye en son sorgu anahtarı burada tutulur.
+  const sorguAnahtari = JSON.stringify([durum.arama, durum.suzgec])
+  const sonSorguRef = useRef(sorguAnahtari)
+  useEffect(() => {
+    sonSorguRef.current = sorguAnahtari
+  }, [sorguAnahtari])
+  const tumuYukleniyorRef = useRef(false)
 
   if (p.yuklenme === 'yukleniyor') return <LoadingSkeleton etiket={M('liste.yukleniyor')} />
   if (p.yuklenme === 'yetkisiz') return <p role="alert">{M('liste.yetkisiz')}</p>
@@ -143,12 +148,50 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
 
   const seciliSecimi = (ids: string[]): void => {
     setSecili(ids)
-    setSeciliHarita(seciliKayitlar(ids, satirlar, kimlik, seciliHarita))
+    // İstemci kipinde süzülmüş bütün kayıtlar da haritaya girer ("hepsini seç" sonrası toplu iş ve dışa aktarma sayfadaki 50 satırla sınırlı kalmasın).
+    setSeciliHarita(seciliKayitlar(ids, p.tumKayitlar === undefined ? satirlar : [...satirlar, ...p.tumKayitlar], kimlik, seciliHarita))
   }
 
   const seciliKayitDizisi = (ids: readonly string[]): T[] => ids.map((id) => seciliHarita.get(id)).filter((k): k is T => k !== undefined)
 
+  /**
+   * Fail-closed (URN-435): sunucu kipinde "hepsini seç" yalnız KİMLİK getirir; kaydı elde olmayan seçili satır varsa toplu iş ve dışa aktarma ÇALIŞMAZ
+   * (sessizce eksik kayıtla işlem yapılmaz) ve ekran bunu söyler.
+   */
+  const kayitlarEksik = (ids: readonly string[]): boolean => {
+    if (seciliKayitDizisi(ids).length === ids.length) return false
+    setBildirim(M('liste.toplu-eksik') || M('tk.h-hedef'))
+    return true
+  }
+
+  /** "Süzgece uyan N satırın hepsini seç" (sunucu kipi): yalnız kimlikler gelir ve mevcut seçimin ÜSTÜNE eklenir. */
+  const tumKimlikleriSec = async (yukle: () => Promise<KimlikSonucu>): Promise<void> => {
+    if (tumuYukleniyorRef.current) return
+    tumuYukleniyorRef.current = true
+    setBildirim(null)
+    const baslangic = sorguAnahtari
+    const okunamadi = M('liste.tumu-okunamadi') || M('liste.okunamadi')
+    try {
+      const sonuc = await yukle()
+      // Yanıt beklenirken arama ya da süzgeç değiştiyse bu kimlikler artık o sorgunun değildir: eklenmez.
+      if (sonSorguRef.current !== baslangic) return
+      if (!sonuc.ok) {
+        setBildirim(sonuc.hata === 'yetkisiz' ? M('liste.yetkisiz') : okunamadi)
+      } else if (sonuc.kimlikler.length === 0) {
+        setBildirim(okunamadi)
+      } else {
+        setSecili((onceki) => seciminUstuneEkle(onceki, sonuc.kimlikler))
+        setBildirim(sonuc.kesildi === true ? metinDoldur(M('liste.tumu-kesildi'), { n: sonuc.kimlikler.length }) : null)
+      }
+    } catch {
+      setBildirim(okunamadi)
+    } finally {
+      tumuYukleniyorRef.current = false
+    }
+  }
+
   const topluCalistir = async (e: { onClick: (k: T[]) => void | TopluSonuc | Promise<void | TopluSonuc>; tehlike?: boolean }, ids: string[]): Promise<void> => {
+    if (kayitlarEksik(ids)) return
     try {
       const sonuc = await e.onClick(seciliKayitDizisi(ids))
       const sonuclu = sonuc === undefined ? undefined : sonuc
@@ -164,8 +207,8 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   const toplu = [
     ...(disaAktarAcik
       ? [
-          { ad: M('dt.disa-aktar'), onClick: (ids: string[]) => listeyiIndir('csv', p.ad, sutunlar, seciliKayitDizisi(ids), p.dil) },
-          { ad: M('liste.excel-secili'), onClick: (ids: string[]) => listeyiIndir('xlsx', p.ad, sutunlar, seciliKayitDizisi(ids), p.dil) },
+          { ad: M('dt.disa-aktar'), onClick: (ids: string[]) => { if (!kayitlarEksik(ids)) listeyiIndir('csv', p.ad, sutunlar, seciliKayitDizisi(ids), p.dil) } },
+          { ad: M('liste.excel-secili'), onClick: (ids: string[]) => { if (!kayitlarEksik(ids)) listeyiIndir('xlsx', p.ad, sutunlar, seciliKayitDizisi(ids), p.dil) } },
         ]
       : []),
     ...(p.topluEylemler ?? [])
@@ -256,10 +299,15 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       </div>
     ) : undefined
   const sayfaBoyutu = SAYFA_BOYUTU
+  const kimlikYukle = p.tumKimlikleriYukle
   const tumunuSec =
-    secimAcik && p.tumKayitlar !== undefined
-      ? { n: p.toplam, onClick: () => seciliSecimi((p.tumKayitlar ?? []).map(kimlik)) }
-      : undefined
+    !secimAcik
+      ? undefined
+      : p.tumKayitlar !== undefined
+        ? { n: p.toplam, onClick: () => seciliSecimi(seciminUstuneEkle(secili, (p.tumKayitlar ?? []).map(kimlik))) }
+        : kimlikYukle === undefined
+          ? undefined
+          : { n: p.toplam, onClick: () => void tumKimlikleriSec(kimlikYukle) }
   // TSR-304b: `panelYerlesimi="rail-yanda"` (prototip Kullanıcılar): araç satırı DataTable'ın tablo sütununa, tablonun hemen üstüne ve süzgeç rayıyla aynı ızgara satırına girer (araç → tablo aralığı 0).
   // Telefonda ve tablo dışı gövdelerde (tabloYerine, govdeYerine, ozetGovdesi) 'ust-arac' kalır.
   const ekSol = dar ? undefined : p.ekGorunumSolPanel // TSR-304c yuva 7: ek görünümün (Pano, Takvim) solundaki süzgeç sütunu

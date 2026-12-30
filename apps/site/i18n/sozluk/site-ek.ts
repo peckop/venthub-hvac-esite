@@ -166,6 +166,10 @@ export const trEk = {
   // "Görünümü kaydet" düğmesi ipucu: arama metni kalıcı kayda girmediği için (TSR-299) "arama" sözü çıkarıldı; prototipin eski ipucu (`lt.gorunum-kaydet-alt`) arama söylüyordu.
   'liste.gorunum-kaydet-ipucu': 'O anki süzgeci ve sütun düzenini adla kaydeder (arama metni kaydedilmez)',
   'liste.indir-yapilamadi': 'Dosya hazırlanamadı.',
+  // "Süzgece uyan satırların hepsini seç" (sunucu kipi, URN-435) ve kaydı yüklenmemiş satırlara toplu iş.
+  'liste.tumu-okunamadi': 'Süzgece uyan satırlar seçilemedi.',
+  'liste.tumu-kesildi': 'Süzgece uyan satır sayısı üst sınırı aştı; ilk {n} satır seçildi.',
+  'liste.toplu-eksik': 'Seçili satırların bir kısmı bu ekranda yüklü değil; işlem yapılmadı.',
   // Hakkımızda yeni yazı (TSR-194, Recep kararı 22 Aralık): prototipten BİLİNÇLİ fark; metinler prototip sözlüğünde yok.
   'hak.giris': 'VentHub, havalandırma ve iklimlendirme ürünlerini tek yerde toplayan yeni bir sitedir. Aradığınız ürünü bulmanız, teknik değerlerini görmeniz ve teklif istemeniz için hazırlandı.',
   'hak.bulursunuz-b': 'Ne bulursunuz?',
@@ -528,6 +532,9 @@ export const enEk = {
   'liste.indir-iz-yazilamadi': 'The file was not provided because the export could not be logged.',
   'liste.gorunum-kaydet-ipucu': 'Saves the current filters and column layout under a name (the search text is not saved)',
   'liste.indir-yapilamadi': 'The file could not be prepared.',
+  'liste.tumu-okunamadi': 'The rows matching the filter could not be selected.',
+  'liste.tumu-kesildi': 'The number of matching rows exceeds the limit; the first {n} rows were selected.',
+  'liste.toplu-eksik': 'Some of the selected rows are not loaded on this screen; no action was taken.',
   'hak.giris': 'VentHub is a new site that brings ventilation and air-conditioning products together in one place. It is built so that you can find the product you are looking for, see its technical values and request a quote.',
   'hak.bulursunuz-b': 'What will you find?',
   'hak.bulursunuz-m': 'Fans, heat recovery units, air curtains and their accessories are arranged by brand, type and place of use. Product pages show technical values, dimensions and, where available, manufacturer documents.',

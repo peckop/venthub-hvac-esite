@@ -1,6 +1,8 @@
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
+
 import { urunDurumuMu } from './esleme'
 import { type SeriSorgusu, seriSuzgecVar } from './seri-esleme'
 import type { SeriListeOkuma, SeriSatiri } from './seri-tipler'
@@ -75,8 +77,9 @@ async function aramaFiltresi(supabase: SupabaseClient<Database>, kiraciId: strin
   return { durum: 'tamam', filtre: parcalar.join(',') }
 }
 
-function seriSorgusuKur(supabase: SupabaseClient<Database>, kiraciId: string, p: SeriSorgusu, filtre: string | null) {
-  let q = supabase.from('katalog_aile').select(SERI_SECIM, { count: 'exact' }).eq('tenant_id', kiraciId)
+function seriSorgusuKur(supabase: SupabaseClient<Database>, kiraciId: string, p: SeriSorgusu, filtre: string | null, secim: string = SERI_SECIM) {
+  // Liste sayfası ve "hepsini seç" kimlik okuması AYNI süzgeç ve sıra kurucusunu kullanır (URN-435); yalnız seçilen kolonlar farklıdır.
+  let q = supabase.from('katalog_aile').select(secim, { count: 'exact' }).eq('tenant_id', kiraciId)
   if (p.durum !== null) q = q.eq('durum', p.durum)
   if (filtre !== null) q = q.or(filtre)
   const artan = p.yon === 'asc'
@@ -96,7 +99,40 @@ async function sayfaOku(supabase: SupabaseClient<Database>, kiraciId: string, p:
   return { durum: 'tamam', ham, toplam: count }
 }
 
-type HamSatir = Omit<SeriSatiri, 'markaAd' | 'turAdTr' | 'turAdEn' | 'modelSayisi'> & { markaId: string | null; kategoriId: string | null }
+/** `seriKimlikleriOku` sayfa boyu (PostgREST tavanı 1000) ve en çok sayfa sayısı (10.000 seri); aşılırsa ilk 10.000 döner ve `kesildi` işaretlenir. */
+export const KIMLIK_SAYFA_BOYU = 1000
+export const KIMLIK_SAYFA_TAVANI = 10
+
+/**
+ * "Süzgece uyan N seriyi seç" (URN-435): listenin kendi arama ve durum süzgeci (`aramaFiltresi` + `seriSorgusuKur`) ile yalnız kimlikler, liste sırasıyla.
+ * Kiracı yoksa sorgu atılmaz (`yetkisiz`); hata ayrıntısı sızmaz.
+ */
+export async function seriKimlikleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, p: SeriSorgusu): Promise<KimlikSonucu> {
+  if (kiraciId === null) return { ok: false, hata: 'yetkisiz' }
+  try {
+    const arama = await aramaFiltresi(supabase, kiraciId, p.ara)
+    if (arama.durum === 'yetkisiz') return { ok: false, hata: 'yetkisiz' }
+    if (arama.durum !== 'tamam') return { ok: false, hata: 'okunamadi' }
+    const kimlikler: string[] = []
+    for (let s = 0; s < KIMLIK_SAYFA_TAVANI; s += 1) {
+      const bas = s * KIMLIK_SAYFA_BOYU
+      const { data, error, count } = await seriSorgusuKur(supabase, kiraciId, p, arama.filtre, 'id').range(bas, bas + KIMLIK_SAYFA_BOYU - 1)
+      if (error) return hataDurumu(error) === YETKISIZ ? { ok: false, hata: 'yetkisiz' } : { ok: false, hata: 'okunamadi' }
+      if (!Array.isArray(data) || typeof count !== 'number') return { ok: false, hata: 'okunamadi' }
+      const dizi: unknown[] = data
+      for (const k of dizi) {
+        if (!nesneMi(k) || !metinMi(k.id) || k.id === '') return { ok: false, hata: 'okunamadi' }
+        kimlikler.push(k.id)
+      }
+      if (dizi.length < KIMLIK_SAYFA_BOYU || kimlikler.length >= count) return { ok: true, kimlikler }
+    }
+    return { ok: true, kimlikler, kesildi: true }
+  } catch {
+    return { ok: false, hata: 'okunamadi' }
+  }
+}
+
+type HamSatir =Omit<SeriSatiri, 'markaAd' | 'turAdTr' | 'turAdEn' | 'modelSayisi'> & { markaId: string | null; kategoriId: string | null }
 
 function satirCoz(ham: unknown): HamSatir | null {
   if (!nesneMi(ham)) return null

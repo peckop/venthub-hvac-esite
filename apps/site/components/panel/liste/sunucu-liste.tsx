@@ -6,7 +6,7 @@ import { startTransition, useEffect, useRef, useState } from 'react'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
-import type { ListeDurumu, SunucuSayfasi } from '@/lib/panel/liste/tipler'
+import type { KimlikSonucu, ListeDurumu, SunucuSayfasi } from '@/lib/panel/liste/tipler'
 
 import { ListeCekirdegi } from './cekirdek'
 import { listeyiIndir } from './indir'
@@ -45,6 +45,11 @@ export interface SunucuListeProps<T> extends ListeOrtak<T> {
    * kendi süzgeçlerini (ör. ağaçtan Grup, Tür, Marka; verisi olmayan "Henüz açık değil" düğmeleri) ekleyip SIRAYI belirler. Verilmezse üretilenler olduğu gibi.
    */
   aracSuzgecDuzeni?: (uretilen: ReadonlyMap<string, ListToolbarSuzgec>) => ListToolbarSuzgec[]
+  /**
+   * "Süzgece uyan N satırın hepsini seç" (URN-435): o anki `lk-` sorgusuna uyan BÜTÜN satırların kimliğini döner (yalnız kimlik, satır verisi yok). Genellikle bir sunucu eylemidir:
+   * kiracı ve yetki sunucuda çözülür, istemci kiracı vermez, `sorgu` sunucuda beyaz listeden geçer. Verilmezse düğme çıkmaz.
+   */
+  tumKimlikler?: (istek: { readonly sorgu: string }) => Promise<KimlikSonucu>
 }
 
 /** Sunucudan yanıt gelmezse bekleyen sorgu bu süre sonra bırakılır (başarısız istek durumda takılı kalmaz). */
@@ -79,6 +84,7 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
   // Çift tıklama kilidi ref'tedir: durum güncellemesi bir sonraki çizime kadar eski kalır, aynı çizim içindeki ikinci tıklama `indiriyor`u hâlâ false görürdü.
   const indiriyorRef = useRef(false)
   const disaAktar = p.ray?.disaAktar
+  const tumKimlikler = p.tumKimlikler
   const excelIndir = async (): Promise<void> => {
     if (disaAktar === undefined || indiriyorRef.current) return
     indiriyorRef.current = true
@@ -216,6 +222,7 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
       sayfa={p.sayfaVerisi.sayfa}
       suzgecBloklari={p.suzgecYeri === 'arac' ? [] : suzgecBloklari}
       aracSuzgecleri={aracSuzgecleri}
+      tumKimlikleriYukle={tumKimlikler === undefined ? undefined : () => tumKimlikler({ sorgu: etkinSorgu })}
       ekBloklar={[...rayBloklari, ...(p.ekBloklar ?? [])]}
       ust={
         indirMesaji === null ? (

@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation'
 
 import type { DataTableHucre } from '@/components/ds/data/DataTable'
 import { type ListeBakisi, type ListeEylemi, type ListeSutunu, SunucuListe } from '@/components/panel/liste'
+import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
 import { URUN_SIRA_AD, URUN_SUZGEC_DURUM } from '@/lib/panel/urunler/esleme'
 import { seriModelleriSorgusu, siteKipiMi } from '@/lib/panel/urunler/seri-esleme'
 import type { SeriSatiri } from '@/lib/panel/urunler/seri-tipler'
@@ -34,6 +35,8 @@ export interface SeriListeProps {
   metin: UrunMetni
   /** Seri · Model hapının adresleri (araç çubuğunda arama ve süzgeçlerle aynı satır); adres tabanı çağıranındır. */
   seviyeAdresleri: Readonly<Record<'seri' | 'model', string>>
+  /** "Süzgece uyan N satırın hepsini seç" (URN-435): sunucu eylemi (kimlik eylemi). Verilmezse (ölçüm yolu) düğme çıkmaz. */
+  kimlikleriOku?: (sorgu: string, dil: string) => Promise<KimlikSonucu>
 }
 
 const adiYaz = (k: SeriSatiri, dil: 'tr' | 'en'): string => (dil === 'en' ? (k.adEn ?? k.adTr) : k.adTr)
@@ -49,7 +52,7 @@ const DURUM_SECENEKLERI = [
 export function SeriListe(p: SeriListeProps) {
   const router = useRouter()
   const yol = usePathname()
-  const { metin, dil } = p
+  const { metin, dil, kimlikleriOku } = p
   const M = (k: string): string => metin[k] ?? ''
   const HAD = M('pu.henuz-acik-degil')
 
@@ -115,6 +118,7 @@ export function SeriListe(p: SeriListeProps) {
         dil={dil}
         sayfaVerisi={{ satirlar: p.satirlar, toplam: p.toplam, sayfa: p.sayfa, boyut: p.boyut }}
         sorgu={p.sorgu}
+        tumKimlikler={kimlikleriOku === undefined ? undefined : (istek) => kimlikleriOku(istek.sorgu, dil)}
         varsayilanSira={{ id: URUN_SIRA_AD, yon: 'artan' }}
         ilkYon="artan"
         aramaYerTutucu={M('pu.ara-seri')}

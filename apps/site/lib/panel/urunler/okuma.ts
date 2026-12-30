@@ -1,6 +1,8 @@
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
+
 import { agacCoz, type KategoriAgaci } from './agac'
 import { SUZGEC_RPC_HAZIR, urunDurumuMu, type UrunRpcParametreleri, urunSuzgecVar } from './esleme'
 import { teslimGunuMu } from './teslim-gun'
@@ -171,6 +173,35 @@ export async function urunleriOku(supabase: SupabaseClient<Database>, kiraciId: 
   }
   if (sayfa.toplam === 0 && !urunSuzgecVar(p)) return { durum: 'bos' }
   return { durum: 'tamam', sayfa }
+}
+
+/** "Hepsini seç" kimlik okuması: RPC'nin en büyük sayfa boyu (p_boyut 1-200) ve en çok sayfa sayısı. */
+export const KIMLIK_SAYFA_BOYU = 200
+/**
+ * 50 × 200 = 10.000 kimlik. Gerekçe: canlı katalog yaklaşık 1.300 model (yaklaşık 8 kat pay); en kötü durumda 50 sıralı RPC çağrısı bir sunucu eylemi için kabul edilebilir.
+ * Üst sınır aşılırsa ilk 10.000 kimlik döner ve `kesildi` işaretlenir (ekran açıkça söyler); eksik liste "tam" gibi sunulmaz.
+ */
+export const KIMLIK_SAYFA_TAVANI = 50
+
+/**
+ * "Süzgece uyan N satırın hepsini seç" (URN-435): LİSTENİN KENDİ süzgeci (`rpcArgumanlari`, aynı `p`) ile yalnız model kimlikleri toplanır; satır verisi kullanılmaz.
+ * Kiracı yoksa RPC çağrılmaz (`yetkisiz`). Yetki RPC içindedir (`katalog_yetki_coz`). Sıra ve süzgeç `p`'den gelir; kimlikler tekilleştirilir (okuma sırasında satır kayarsa yinelenen sayılmaz).
+ */
+export async function urunKimlikleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, p: UrunRpcParametreleri): Promise<KimlikSonucu> {
+  if (kiraciId === null) return { ok: false, hata: 'yetkisiz' }
+  const sorgu: UrunRpcParametreleri = { ...p, p_boyut: KIMLIK_SAYFA_BOYU }
+  const kimlikler = new Set<string>()
+  let toplam = 0
+  for (let sayfa = 1; sayfa <= KIMLIK_SAYFA_TAVANI; sayfa += 1) {
+    const sonuc = await sayfaOku(supabase, kiraciId, sorgu, sayfa)
+    if (sonuc.durum === 'yetkisiz') return { ok: false, hata: 'yetkisiz' }
+    if (sonuc.durum !== 'tamam') return { ok: false, hata: 'okunamadi' }
+    toplam = sonuc.sayfa.toplam
+    for (const s of sonuc.sayfa.satirlar) kimlikler.add(s.id)
+    // Son sayfa: toplam doldu ya da sayfa boş/kısa geldi.
+    if (sonuc.sayfa.satirlar.length < KIMLIK_SAYFA_BOYU || sayfa * KIMLIK_SAYFA_BOYU >= toplam) return { ok: true, kimlikler: [...kimlikler] }
+  }
+  return { ok: true, kimlikler: [...kimlikler], kesildi: toplam > KIMLIK_SAYFA_TAVANI * KIMLIK_SAYFA_BOYU }
 }
 
 /**

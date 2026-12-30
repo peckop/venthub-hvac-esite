@@ -1,15 +1,8 @@
-import type { ListeDurumu } from './tipler'
-
 /**
- * Seçim kuralı (şartname LK-10, D-6). Saf.
- * Sayfa ya da sıralama değişince seçim KALIR; süzgeç ya da arama değişince TEMİZLENİR (görünmeyen satıra toplu işlem riski).
- * Gruplama ve özet görünümü seçimi etkilemez.
+ * Seçim kuralı (URN-435, OPS kararı; eski LK-10/D-6 "süzgeçte temizle" kuralının yerine). Saf.
+ * Seçim sayfa, sıralama, arama ve süzgeç değişince KALIR: gizli (süzgeç dışı kalan) satırlar da seçili sayılır ve toplu çubuk onları da sayar.
+ * Seçimi yalnız çubuktaki × ("Seçimi kaldır") ya da başarılı bir toplu iş temizler (`topluSonrasiSecim`, LK-19). Gruplama ve özet görünümü seçimi etkilemez.
  */
-export function secimiKoru(onceki: ListeDurumu, yeni: ListeDurumu, secili: readonly string[]): string[] {
-  const suzgecAyni =
-    Object.keys(onceki.suzgec).length === Object.keys(yeni.suzgec).length && Object.entries(onceki.suzgec).every(([k, v]) => yeni.suzgec[k] === v)
-  return suzgecAyni && onceki.arama === yeni.arama ? [...secili] : []
-}
 
 /** Kimlik listesinden kayıt haritası: seçili kayıtlar başka sayfadaysa elde kalsın (sunucu kipinde dışa aktarma için). */
 export function seciliKayitlar<T>(ids: readonly string[], gorunen: readonly T[], kimlik: (k: T) => string, onceki: ReadonlyMap<string, T>): Map<string, T> {
@@ -21,6 +14,11 @@ export function seciliKayitlar<T>(ids: readonly string[], gorunen: readonly T[],
     if (k !== undefined) sonuc.set(id, k)
   }
   return sonuc
+}
+
+/** "Süzgece uyan satırların hepsini seç": mevcut seçim sırası korunur, yeni kimlikler sona eklenir, yinelenen kimlik tek sayılır (çubuk sayısı = benzersiz kimlik sayısı). */
+export function seciminUstuneEkle(secili: readonly string[], eklenecek: readonly string[]): string[] {
+  return [...new Set([...secili, ...eklenecek])]
 }
 
 /** LK-19: toplu işlem kısmen başarısızsa seçim yalnız hatalı satırlarla kalır. */

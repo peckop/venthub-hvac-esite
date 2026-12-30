@@ -9,6 +9,7 @@ import { IliskiListe, type IliskiListeDurumu } from '@/components/panel/urun-ili
 import { TurKartlari } from '@/components/panel/urun-iliskileri/tur-kartlari'
 import { IliskiYerlesimi } from '@/components/panel/urun-iliskileri/yerlesim'
 import type { Dil } from '@/lib/dil'
+import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
 import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { adresiOku } from '@/lib/panel/liste/adres'
 import { type IliskiMetni, TUR_AD_ANAHTARI } from '@/lib/panel/urun-iliskileri/metin'
@@ -27,7 +28,7 @@ import { iliskiMetniDilden } from './metin-dilden'
  * durumlardır; hata ayrıntısı ekrana yazılmaz. Arama, süzgeç, sıralama ve sayfa adrestedir (`lk-` parametreleri) ve sunucuda uygulanır (`lib/panel/urun-iliskileri/sorgu.ts`).
  * Tür kartı sayıları tablo okunabildiğinde (tamam ya da kayıt yok) gerçek sayıdır, kayıt yokken 0; okunamayan ya da yetkisiz durumda sayı yerine "Henüz açık değil" yazılır.
  */
-export function UrunIliskileriGovdesi({ supabase, lang, arama, taban = PANEL_KOKU }: { supabase: SupabaseClient<Database>; lang: Dil; arama?: Record<string, string | string[] | undefined>; taban?: string }) {
+export function UrunIliskileriGovdesi({ supabase, lang, arama, taban = PANEL_KOKU, kimlikleriOku }: { supabase: SupabaseClient<Database>; lang: Dil; arama?: Record<string, string | string[] | undefined>; taban?: string; kimlikleriOku?: (sorgu: string, dil: string) => Promise<KimlikSonucu> }) {
   const sorgu = iliskiSorgusuUret(arama)
   const metin = iliskiMetniDilden(lang)
 
@@ -42,7 +43,7 @@ export function UrunIliskileriGovdesi({ supabase, lang, arama, taban = PANEL_KOK
     >
       {/* Yükleniyor: yalnız veri bölümü akar; başlık hemen gelir (kural 5: sınır uç bileşeni sarar, sayfa kökünü değil). */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={6} etiket={metin['liste.yukleniyor']} />}>
-        <IliskiVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} />
+        <IliskiVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} kimlikleriOku={kimlikleriOku} />
       </Suspense>
     </ListeSayfasi>
   )
@@ -53,17 +54,18 @@ interface VeriProps {
   sorgu: string
   dil: Dil
   metin: IliskiMetni
+  kimlikleriOku?: (sorgu: string, dil: string) => Promise<KimlikSonucu>
 }
 
 /** Veriyi hazırlayan sunucu bileşeni (Suspense içinde). Okuma durumları fırlatmaz; ayrıntı kullanıcıya sızmaz. */
-async function IliskiVerisi({ supabase, sorgu, dil, metin }: VeriProps) {
+async function IliskiVerisi({ supabase, sorgu, dil, metin, kimlikleriOku }: VeriProps) {
   const kiraci = await kiraciKimligiOku(supabase)
   const okuma = await iliskileriOku(supabase, kiraci)
-  return <IliskiGorunumu durum={okuma.durum} satirlar={okuma.durum === 'tamam' ? okuma.satirlar : []} sorgu={sorgu} dil={dil} metin={metin} />
+  return <IliskiGorunumu durum={okuma.durum} satirlar={okuma.durum === 'tamam' ? okuma.satirlar : []} sorgu={sorgu} dil={dil} metin={metin} kimlikleriOku={kimlikleriOku} />
 }
 
 /** Okunmuş ilişkileri çizen eşzamanlı bölüm (kartlar + liste); ölçüm koşumları veri okumadan bu bölümü çizer. */
-export function IliskiGorunumu({ durum, satirlar, sorgu, dil, metin }: { durum: IliskiListeDurumu; satirlar: readonly IliskiSatiri[]; sorgu: string; dil: Dil; metin: IliskiMetni }) {
+export function IliskiGorunumu({ durum, satirlar, sorgu, dil, metin, kimlikleriOku }: { durum: IliskiListeDurumu; satirlar: readonly IliskiSatiri[]; sorgu: string; dil: Dil; metin: IliskiMetni; kimlikleriOku?: (sorgu: string, dil: string) => Promise<KimlikSonucu> }) {
   // Tablo okunabildiyse (tamam ya da kayıt yok) kart sayıları gerçektir: kayıt yokken beş tür de 0. Okunamayan ve yetkisiz durumda sayı bilinmez (null).
   const kartSayimlari = durum === 'tamam' || durum === 'bos' ? iliskiSayimlari(satirlar) : null
   const sayimlar = durum === 'tamam' ? kartSayimlari : null
@@ -88,6 +90,7 @@ export function IliskiGorunumu({ durum, satirlar, sorgu, dil, metin }: { durum: 
             dil={dil}
             metin={metin}
             durumMetni={durumMetni}
+            kimlikleriOku={kimlikleriOku}
           />
         }
       />

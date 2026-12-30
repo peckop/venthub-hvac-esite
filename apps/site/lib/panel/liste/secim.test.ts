@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { secimiKoru, seciliKayitlar, topluSonrasiSecim } from './secim'
-import { BOS_DURUM } from './tipler'
+import { seciliKayitlar, seciminUstuneEkle, topluSonrasiSecim } from './secim'
 
-describe('seçim kuralı (LK-10, D-6)', () => {
-  it('sayfa ve sıra değişince kalır; süzgeç ya da arama değişince temizlenir', () => {
-    const d = { ...BOS_DURUM, suzgec: { durum: 'a' } }
-    expect(secimiKoru(d, { ...d, sayfa: 3 }, ['1', '2'])).toEqual(['1', '2'])
-    expect(secimiKoru(d, { ...d, sira: { id: 'x', yon: 'artan' } }, ['1'])).toEqual(['1'])
-    expect(secimiKoru(d, { ...d, suzgec: { durum: 'b' } }, ['1'])).toEqual([])
-    expect(secimiKoru(d, { ...d, suzgec: {} }, ['1'])).toEqual([])
-    expect(secimiKoru(d, { ...d, suzgec: { durum: 'a', tur: 'x' } }, ['1'])).toEqual([])
-    expect(secimiKoru(d, { ...d, arama: 'fan' }, ['1'])).toEqual([])
+describe('seçim kuralı (URN-435)', () => {
+  it('seçim yalnız eklenir: yinelenen kimlik tek sayılır, mevcut sıra korunur (çubuk sayısı = benzersiz kimlik)', () => {
+    expect(seciminUstuneEkle(['b', 'a'], ['a', 'c', 'd', 'c'])).toEqual(['b', 'a', 'c', 'd'])
+    expect(seciminUstuneEkle([], ['x'])).toEqual(['x'])
+    expect(seciminUstuneEkle(['x'], [])).toEqual(['x'])
+  })
+  it('girdi dizilerini değiştirmez', () => {
+    const secili = ['1']
+    const eklenecek = ['1', '2']
+    seciminUstuneEkle(secili, eklenecek)
+    expect(JSON.stringify([secili, eklenecek])).toBe('[["1"],["1","2"]]')
   })
   it('seçili kayıtlar başka sayfadan da elde kalır', () => {
     const onceki = new Map([['b', { id: 'b' }]])

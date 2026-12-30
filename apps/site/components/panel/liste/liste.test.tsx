@@ -192,21 +192,39 @@ describe('seçim kuralı (LK-10, D-6) bileşende', () => {
     expect(seciliYazisi()).toBeTruthy()
   })
 
-  it('süzgeç değişince seçim TEMİZLENİR', () => {
+  it('süzgeç değişince seçim KALIR; gizli (süzgeç dışı) satır da sayılır', () => {
     render(<IstemciListe {...ortak} kayitlar={uret(120)} />)
+    // İlk satır (id0, Fan) seçilir; süzgeç Klima'ya geçince id0 görünmez ama seçili sayılır.
     sec()
     expect(seciliYazisi()).toBeTruthy()
     fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
-    expect(seciliYazisi()).toBeNull()
+    expect(screen.queryByText('Kayıt 000')).toBeNull()
+    expect(seciliYazisi()).toBeTruthy()
   })
 
-  it('arama değişince seçim TEMİZLENİR', async () => {
+  it('arama değişince seçim KALIR', async () => {
     render(<IstemciListe {...ortak} kayitlar={uret(120)} />)
     sec()
     expect(seciliYazisi()).toBeTruthy()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Kayıt 07' } })
     await waitFor(() => expect(screen.queryByText('Kayıt 000')).toBeNull())
+    expect(seciliYazisi()).toBeTruthy()
+  })
+
+  it('× (seçimi kaldır) seçimi temizler', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(120)} />)
+    sec()
+    fireEvent.click(screen.getByRole('button', { name: /Seçimi kaldır/ }))
     expect(seciliYazisi()).toBeNull()
+  })
+
+  it('"hepsini seç" mevcut seçimin üstüne ekler ve süzgeçte gizli seçili satırlar sayıya girer', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(120)} />)
+    sec()
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+    // Klima: 60 satır; id0 (Fan) gizli seçili → 61 seçili.
+    fireEvent.click(screen.getByRole('button', { name: /Süzgece uyan 60 satırın hepsini seç/ }))
+    expect(screen.getByText(/61 seçili/)).toBeTruthy()
   })
 
   it('"Süzgece uyan N satırın hepsini seç" tek sayfaya sığan kümede de çıkar (prototip), hepsi seçilince kaybolur', () => {
@@ -561,5 +579,111 @@ describe('gruplariDuzenle: boş değer her zaman sonda', () => {
     const grupSutunlari: ListeSutunu<Satir>[] = tur === undefined ? [] : [{ ...tur, suzgec: { baslik: 'Türler', degerler: ['klima', 'fan'], etiket: (k: string) => (k === 'klima' ? 'Klima' : 'Fan') } }]
     const sonuc = gruplariDuzenle(['Fan', 'Isıtıcı', ''].map(g), grupSutunlari, 'tur')
     expect(sonuc.map((x) => x.kimlik)).toEqual(['fan', undefined, undefined])
+  })
+})
+
+describe('sunucu kipi: "Süzgece uyan N satırın hepsini seç" (URN-435)', () => {
+  const sayfa = { satirlar: uret(50), toplam: 120, sayfa: 1, boyut: 50 }
+  const hepsi = Array.from({ length: 120 }, (_, i) => `id${i}`)
+  const sec = (): void => {
+    fireEvent.click(screen.getAllByRole('checkbox')[1]!)
+  }
+  const dugme = (): HTMLElement => screen.getByRole('button', { name: /Süzgece uyan 120 satırın hepsini seç/ })
+
+  it('tumKimlikler verilmezse düğme çıkmaz', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" />)
+    sec()
+    expect(screen.queryByRole('button', { name: /hepsini seç/ })).toBeNull()
+  })
+
+  it('tıklayınca o anki sorguyla kimlikler yüklenir, seçime eklenir; çubuk sayısı = kimlik sayısı', async () => {
+    const tumKimlikler = vi.fn(async () => ({ ok: true as const, kimlikler: hepsi }))
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="lk-s-tur=Fan" tumKimlikler={tumKimlikler} />)
+    sec()
+    fireEvent.click(dugme())
+    await waitFor(() => expect(screen.getByText(/120 seçili/)).toBeTruthy())
+    expect(tumKimlikler).toHaveBeenCalledTimes(1)
+    expect(tumKimlikler).toHaveBeenCalledWith({ sorgu: 'lk-s-tur=Fan' })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('çift tıklama ikinci istek açmaz', async () => {
+    let bitir: (v: { ok: true; kimlikler: string[] }) => void = () => undefined
+    const tumKimlikler = vi.fn(() => new Promise<{ ok: true; kimlikler: string[] }>((coz) => { bitir = coz }))
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={tumKimlikler} />)
+    sec()
+    const d = dugme()
+    fireEvent.click(d)
+    fireEvent.click(d)
+    expect(tumKimlikler).toHaveBeenCalledTimes(1)
+    await act(async () => bitir({ ok: true, kimlikler: hepsi }))
+    await waitFor(() => expect(screen.getByText(/120 seçili/)).toBeTruthy())
+  })
+
+  it('yetkisiz: yetki iletisi, seçim değişmez', async () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={async () => ({ ok: false, hata: 'yetkisiz' })} />)
+    sec()
+    fireEvent.click(dugme())
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Bu listeyi görme yetkiniz yok.'))
+    expect(screen.getByText(/1 seçili/)).toBeTruthy()
+  })
+
+  it('okunamadı, fırlatma ve boş sonuç: "seçilemedi" iletisi, seçim değişmez', async () => {
+    const durumlar: Array<() => Promise<{ ok: boolean; hata?: string; kimlikler?: string[] }>> = [
+      async () => ({ ok: false, hata: 'okunamadi' }),
+      async () => { throw new Error('ağ yok') },
+      async () => ({ ok: true, kimlikler: [] }),
+    ]
+    for (const yukle of durumlar) {
+      cleanup()
+      render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={yukle as never} />)
+      sec()
+      fireEvent.click(dugme())
+      await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(sozluk('tr')['liste.tumu-okunamadi']))
+      expect(screen.getByText(/1 seçili/)).toBeTruthy()
+    }
+  })
+
+  it('kesildi: ilk N satır seçilir ve ileti bunu açıkça söyler', async () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={async () => ({ ok: true, kimlikler: hepsi.slice(0, 100), kesildi: true })} />)
+    sec()
+    fireEvent.click(dugme())
+    await waitFor(() => expect(screen.getByText(/100 seçili/)).toBeTruthy())
+    expect(screen.getByRole('alert').textContent).toContain('ilk 100 satır seçildi')
+  })
+
+  it('yanıt beklenirken sorgu değişirse eski sorgunun kimlikleri EKLENMEZ', async () => {
+    let bitir: (v: { ok: true; kimlikler: string[] }) => void = () => undefined
+    const tumKimlikler = vi.fn(() => new Promise<{ ok: true; kimlikler: string[] }>((coz) => { bitir = coz }))
+    const { rerender } = render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={tumKimlikler} />)
+    sec()
+    fireEvent.click(dugme())
+    rerender(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="lk-q=fan" tumKimlikler={tumKimlikler} />)
+    await act(async () => bitir({ ok: true, kimlikler: hepsi }))
+    expect(screen.getByText(/1 seçili/)).toBeTruthy()
+  })
+
+  it('kaydı yüklenmemiş seçili satır varken toplu iş ÇALIŞMAZ (fail-closed) ve ekran söyler', async () => {
+    const islem = vi.fn()
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={async () => ({ ok: true, kimlikler: hepsi })} topluEylemler={[{ ad: 'İşle', onClick: islem }]} />)
+    sec()
+    fireEvent.click(dugme())
+    await waitFor(() => expect(screen.getByText(/120 seçili/)).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'İşle' }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(sozluk('tr')['liste.toplu-eksik']))
+    expect(islem).not.toHaveBeenCalled()
+    expect(screen.getByText(/120 seçili/)).toBeTruthy()
+  })
+})
+
+describe('istemci kipi: "hepsini seç" sonrası toplu iş bütün süzülmüş kayıtlara gider', () => {
+  it('sayfada görünmeyen kayıtlar da toplu eyleme verilir', async () => {
+    const islem = vi.fn<(kayitlar: Satir[]) => { basarili: string[]; hatali: string[] }>(() => ({ basarili: [], hatali: [] }))
+    render(<IstemciListe {...ortak} kayitlar={uret(120)} topluEylemler={[{ ad: 'İşle', onClick: islem }]} />)
+    fireEvent.click(screen.getAllByRole('checkbox')[1]!)
+    fireEvent.click(screen.getByRole('button', { name: /Süzgece uyan 120 satırın hepsini seç/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'İşle' }))
+    await waitFor(() => expect(islem).toHaveBeenCalledTimes(1))
+    expect(islem.mock.calls[0]?.[0]).toHaveLength(120)
   })
 })
