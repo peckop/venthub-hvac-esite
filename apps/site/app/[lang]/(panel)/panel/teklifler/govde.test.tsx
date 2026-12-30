@@ -3,6 +3,7 @@ import { Children, cloneElement, isValidElement, type ReactElement, type ReactNo
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { sozluk } from '@/i18n'
+import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
 import { OLCUM_SIMDI, olcumOkumasi } from '@/lib/panel/teklifler/olcum-ornek'
 import type { TeklifOkuma } from '@/lib/panel/teklifler/okuma'
 import { teklifSorgusu } from '@/lib/panel/teklifler/sorgu'
@@ -12,8 +13,8 @@ import { TekliflerGovdesi } from './govde'
 /**
  * Teklifler GÖVDESİ (STS-141): ölçüm yolunun örnek verisiyle (Tasarım'ın tarifindeki 12 teklif) çizilir; yazan hiçbir işlem çalışmaz. Ağ yok.
  * Beklenen sayılar tariften ELLE hesaplanmıştır (i = 0..11; net = (2+i)·1000·(i+1), KDV %20; geçerlilik = bugün + (i-4)·3 gün):
- * taslak 4 (i = 0, 1, 2, 9), gönderildi 4 (3, 4, 10, 11), kabul 1 (5), siparişe döndü 1 (6), reddedildi 1 (7), iptal 1 (8); açık = 9; açık toplam KDV dahil 612.000;
- * süresi dolan (işleyen durum, geçerlilik < 0) 4 (i = 0..3); süresi dolacak (0..7 gün) 1 (i = 4); cevapsız 0; siparişe çevrilecek 1 (i = 5); kazanma 2 / (2 + 1) = %66,7.
+ * taslak 4 (i = 0, 1, 2, 9), gönderildi 3 (4, 10, 11), süresi doldu 1 (i = 3: gönderilmiş, geçerliliği 3 gün önce bitti; durum GÖSTERİMDE türer), kabul 1 (5), siparişe döndü 1 (6), reddedildi 1 (7), iptal 1 (8); açık = 8; açık toplam KDV dahil 588.000;
+ * süresi dolan (işleyen durum, geçerlilik < 0) 4 (i = 0..3); süresi dolacak (0..7 gün) 1 (i = 4); cevapsız 0; siparişe çevrilecek 1 (i = 5); kazanma 2 / (2 + 2) = %50.
  */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
 afterEach(() => {
@@ -51,7 +52,7 @@ describe('TekliflerGovdesi', () => {
   it('örnek veri (12 kayıt): başlık, özet satırı (n · açık · süzgece uyan); "Yeni teklif" turuncu birincil ve etkin, başlıkta CSV YOK; Yeni teklif basınca "Henüz açık değil"', async () => {
     await ac(olcumOkumasi(false))
     expect(await screen.findByRole('heading', { name: 'Teklifler' })).toBeTruthy()
-    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 12')).toBeTruthy()
+    expect(screen.getByText('12 teklif · 8 açık · süzgece uyan 12')).toBeTruthy()
     const yeni = screen.getByRole('button', { name: T['tk.yeni'] }) as HTMLButtonElement
     expect(yeni.disabled).toBe(false)
     expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
@@ -101,10 +102,10 @@ describe('TekliflerGovdesi', () => {
     const cip = raydaDugme(await screen.findByRole('complementary'), T['tk.hz-dolacak'] ?? '')
     expect(cip.textContent).toContain('1')
     fireEvent.click(cip)
-    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 1')).toBeTruthy()
+    expect(screen.getByText('12 teklif · 8 açık · süzgece uyan 1')).toBeTruthy()
     expect(document.querySelector('[data-liste-cipler]')).toBeNull()
     fireEvent.click(raydaDugme(screen.getByRole('complementary'), T['tk.hz-dolacak'] ?? ''))
-    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 12')).toBeTruthy()
+    expect(screen.getByText('12 teklif · 8 açık · süzgece uyan 12')).toBeTruthy()
     expect(window.location.search).not.toContain('*')
   })
 
@@ -122,10 +123,10 @@ describe('TekliflerGovdesi', () => {
     fireEvent.click(raydaDugme(ray, T['bl.d-taslak'] ?? ''))
     const satir = document.querySelector('[data-liste-cipler]') as HTMLElement
     expect(satir.textContent).toContain(`${T['pj.durum']}: ${T['bl.d-taslak']} ×`)
-    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 4')).toBeTruthy()
+    expect(screen.getByText('12 teklif · 8 açık · süzgece uyan 4')).toBeTruthy()
     fireEvent.click(within(satir).getByText(`${T['pj.durum']}: ${T['bl.d-taslak']} ×`))
     expect(document.querySelector('[data-liste-cipler]')).toBeNull()
-    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 12')).toBeTruthy()
+    expect(screen.getByText('12 teklif · 8 açık · süzgece uyan 12')).toBeTruthy()
     // Tarih çipi ve Temizle.
     fireEvent.click(within(screen.getByRole('complementary')).getByRole('button', { name: T['tk.tt-t7'] ?? '' }))
     fireEvent.click(raydaDugme(screen.getByRole('complementary'), T['bl.d-gonderildi'] ?? ''))
@@ -134,7 +135,7 @@ describe('TekliflerGovdesi', () => {
     fireEvent.click(within(satir2).getByRole('button', { name: T['pu.temizle'] ?? '' }))
     expect(document.querySelector('[data-liste-cipler]')).toBeNull()
     expect(window.location.search).not.toContain('tarih')
-    expect(await screen.findByText('12 teklif · 9 açık · süzgece uyan 12')).toBeTruthy()
+    expect(await screen.findByText('12 teklif · 8 açık · süzgece uyan 12')).toBeTruthy()
   })
 
   it('arama çipi: yazılan arama "Ara: … ×" çipi olur ve özeti ekranda süzülen kümeye göre sayar; çip aramayı kutudan da siler; arama ADRESE yazılmaz', async () => {
@@ -144,11 +145,11 @@ describe('TekliflerGovdesi', () => {
     const satir = await screen.findByText('Ara: TK20260006 ×')
     expect(window.location.search).not.toContain('TK2026')
     // TK20260006 yalnız i = 5 (kabul) tekliftir.
-    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 1')).toBeTruthy()
+    expect(screen.getByText('12 teklif · 8 açık · süzgece uyan 1')).toBeTruthy()
     fireEvent.click(satir)
     expect(screen.queryByText('Ara: TK20260006 ×')).toBeNull()
     expect(((await screen.findByPlaceholderText('Teklif no, cari, ürün, durum')) as HTMLInputElement).value).toBe('')
-    expect(screen.getByText('12 teklif · 9 açık · süzgece uyan 12')).toBeTruthy()
+    expect(screen.getByText('12 teklif · 8 açık · süzgece uyan 12')).toBeTruthy()
   })
 
   it('tablo: KDV dahil tutar (i=0: 2 × 1000 = 2.000 × 1,2 = 2.400,00), Rev. n alt satırı yalnız revizyon > 1, canlı durum adı Reddedildi, tarif numaraları ve carileri', async () => {
@@ -188,22 +189,22 @@ describe('TekliflerGovdesi', () => {
 
   it('Kâr hücresi yetkilide: yüzde yazısı + çubuk, eksi kâr işaretli; kâr değeri olmayan kayıtta "—" (örnek kümede hepsi boş)', async () => {
     const o = tamOkuma()
-    await ac({ ...o, teklifler: o.teklifler.map((t, i) => (i === 3 ? { ...t, maliyet: { tutar: null, kar: 18.5 } } : i === 4 ? { ...t, maliyet: { tutar: null, kar: -210 } } : t)) })
+    await ac({ ...o, teklifler: o.teklifler.map((t, i) => (i === 5 ? { ...t, maliyet: { tutar: null, kar: 18.5 } } : i === 4 ? { ...t, maliyet: { tutar: null, kar: -210 } } : t)) })
     await screen.findByRole('heading', { name: 'Teklifler' })
     const metin = duzMetin()
     expect(metin).toContain('%18,5')
     expect(metin).toContain('-%210')
-    // Ortalama kâr marjı (açık + kazanılan teklifler; net ağırlıklı): (20000 × 18,5 − 30000 × 210) ÷ 50000 = −118,6 → %-118,6.
+    // Ortalama kâr marjı (açık + kazanılan teklifler; net ağırlıklı): (42000 × 18,5 − 30000 × 210) ÷ 72000 = −76,7 → %-76,7. Süresi dolan (türetilmiş) i = 3 kapalı sütundadır, ortalamaya girmez (STS-156).
     expect(metin).toContain(`${T['tk.pano-o-kar']}`)
-    expect(metin).toContain('-%118,6')
+    expect(metin).toContain('-%76,7')
   })
 
   it('durum payı çubuğu çizilir (açık durumların KDV dahil tutar payı, elle hesaplanmış), Takvim ve Görünüm kaydet "Henüz açık değil" kapalı', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
-    // Elle: taslak 156.000 · gönderildi 405.600 · kabul 50.400 · siparişe döndü 67.200; toplam 679.200 → %23 · %59,7 · %7,4 · %9,9.
+    // Elle: taslak 156.000 · gönderildi 381.600 (i = 3 türetilmiş süresi dolana geçti, 24.000 düştü) · kabul 50.400 · siparişe döndü 67.200; toplam 655.200 → %23,8 · %58,2 · %7,7 · %10,3.
     const genislik = (durum: string): string | undefined => (document.querySelector(`[data-pano-pay] span[data-durum="${durum}"]`) as HTMLElement | null)?.style.width
-    expect([genislik('taslak'), genislik('gonderildi'), genislik('kabul'), genislik('siparise_dondu')]).toEqual(['23%', '59.7%', '7.4%', '9.9%'])
+    expect([genislik('taslak'), genislik('gonderildi'), genislik('kabul'), genislik('siparise_dondu')]).toEqual(['23.8%', '58.2%', '7.7%', '10.3%'])
     // Takvim seçicide durur ama seçilemez: basınca ne tablo gider ne pano gelir.
     const takvim = screen.getByRole('tab', { name: 'Takvim' })
     expect(takvim.getAttribute('aria-disabled')).toBe('true')
@@ -220,7 +221,7 @@ describe('TekliflerGovdesi', () => {
     expect(within(grup).getAllByRole('tab').map((b) => (b.textContent ?? '').replace(/\s+/g, ' ').trim())).toEqual([T['ds.tablo'], T['t.kart'], T['tk.gor-pano'], 'Takvim'])
     expect(screen.getAllByRole('tablist', { name: T['tk.gor-etiket'] ?? '' })).toHaveLength(1)
     fireEvent.click(within(grup).getByRole('tab', { name: T['tk.gor-pano'] ?? '' }))
-    expect(await screen.findByText('%66,7')).toBeTruthy()
+    expect(await screen.findByText('%50')).toBeTruthy()
     expect(document.querySelector('table')).toBeNull()
     fireEvent.click(within(grup).getByRole('tab', { name: T['ds.tablo'] ?? '' }))
     expect(document.querySelector('table')).not.toBeNull()
@@ -253,7 +254,7 @@ describe('TekliflerGovdesi', () => {
     const ray = await screen.findByRole('complementary')
     fireEvent.click(within(ray).getByRole('button', { name: T['tk.tt-t7'] ?? '' }))
     expect(window.location.search).toContain('tarih=7')
-    expect(duzMetin()).toContain('12 teklif · 9 açık · süzgece uyan 8')
+    expect(duzMetin()).toContain('12 teklif · 8 açık · süzgece uyan 8')
     // Görünümler bloğunun "Tümü" sayısı seçili tarih süzgecine uyar (prototip `taban`).
     expect(raydaDugme(ray, T['tk.hz-tumu'] ?? '').querySelector('.vh-rail-n')?.textContent).toBe('8')
     fireEvent.click(within(ray).getAllByRole('button', { name: T['tk.tt-ttum'] ?? '' }).at(-1) as HTMLElement)
@@ -267,7 +268,7 @@ describe('TekliflerGovdesi', () => {
     const ray = await screen.findByRole('complementary')
     const kayit = raydaDugme(ray, '★ Acil işler')
     fireEvent.click(kayit)
-    await screen.findByText('12 teklif · 9 açık · süzgece uyan 1')
+    await screen.findByText('12 teklif · 8 açık · süzgece uyan 1')
     fireEvent.click(within(ray).getByRole('button', { name: `${T['lt.gorunum-sil']}: Acil işler` }))
     expect(ray.textContent).not.toContain('Acil işler')
     localStorage.clear()
@@ -311,7 +312,7 @@ describe('TekliflerGovdesi', () => {
     expect(ogeler.filter((b) => !b.disabled).map(ad)).toEqual([])
   })
 
-  it('numara menüsü: numaraya basınca menü açılır; gönderildi teklifte prototip noMenuOgeler maddeleri (Çoğalt, Revizyon aç, Yazdır / PDF, Gönder…, Numarayı kopyala, Bağlantıyı kopyala), satır menüsünden ayrı', async () => {
+  it('numara menüsü: numaraya basınca menü açılır; gönderilmiş (TK20260004, görünürde Süresi doldu) teklifte prototip noMenuOgeler maddeleri (Çoğalt, Revizyon aç, Yazdır / PDF, Gönder…, Numarayı kopyala, Bağlantıyı kopyala), satır menüsünden ayrı', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     const no = [...document.querySelectorAll('tbody button')].find((b) => (b.textContent ?? '').includes('TK20260004'))
@@ -334,7 +335,7 @@ describe('TekliflerGovdesi', () => {
     expect(document.querySelector('[data-pano-pay]')?.parentElement?.textContent ?? '').not.toContain('Tutarı olmayan')
   })
 
-  it('liste varsayılan olarak duruma göre gruplanır ve yalnız gecikmiş teklifte (TK20260004: gönderildi, geçerlilik 3 gün önce doldu) durum hücresinde "Gecikti" yazar', async () => {
+  it('liste varsayılan olarak duruma göre gruplanır ve yalnız gecikmiş teklifte (TK20260004: kayıtlı durum gönderildi, geçerlilik 3 gün önce doldu, görünür durum Süresi doldu; prototip B.gecikti süresi dolanı dışlamaz) durum hücresinde "Gecikti" yazar', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     expect(document.querySelectorAll('tr.vh-tablo-grup').length).toBeGreaterThan(1)
@@ -342,20 +343,21 @@ describe('TekliflerGovdesi', () => {
     expect((document.body.textContent ?? '').split(gecikti).length - 1).toBe(1)
   })
 
-  it('grup toplamı: tutarı bilinen gruplarda yazılır (Kabul ₺50.400, Gönderildi ₺405.600), tutarı eksik teklif içeren grupta hiç toplam yazılmaz', async () => {
+  it('grup toplamı: tutarı bilinen gruplarda yazılır (Kabul ₺50.400, Gönderildi ₺381.600), tutarı eksik teklif içeren grupta hiç toplam yazılmaz', async () => {
     await ac(olcumOkumasi(false))
     await screen.findByRole('heading', { name: 'Teklifler' })
     const grupMetni = (ad: string): string => ([...document.querySelectorAll('tr.vh-tablo-grup')].find((s) => (s.textContent ?? '').includes(ad))?.textContent ?? '').replace(/\u00a0/g, ' ')
-    // Kuruşlu yazılır (ondalık kaybı yok): 405.600,00 (kalıbın tam sayı toplamı değil).
+    // Kuruşlu yazılır (ondalık kaybı yok): 381.600,00 (kalıbın tam sayı toplamı değil).
     expect(grupMetni(T['bl.d-kabul'] ?? 'Kabul')).toContain('₺50.400,00')
-    expect(grupMetni(T['bl.d-gonderildi'] ?? 'Gönderildi')).toContain('₺405.600,00')
+    expect(grupMetni(T['bl.d-gonderildi'] ?? 'Gönderildi')).toContain('₺381.600,00')
     cleanup()
     const o = tamOkuma()
     let bir = false
     await ac({
       ...o,
       teklifler: o.teklifler.map((t) => {
-        if (t.durum !== 'gonderildi' || bir) return t
+        // Ham kayıtta geçerliliği geçmiş gönderildi (i = 3) görünümde süresi doldu olur; "Gönderildi" grubunda kalan ilk kaydı seç (STS-156).
+        if (t.durum !== 'gonderildi' || bir || (t.gecerlilik ?? '') < bugunGunu(OLCUM_SIMDI)) return t
         bir = true
         return { ...t, genel: null }
       }),
@@ -371,16 +373,16 @@ describe('TekliflerGovdesi', () => {
     const toplam = (): string => (document.querySelector('tfoot[data-dt-toplam]')?.textContent ?? '').replace(/\u00a0/g, ' ')
     expect(toplam()).toContain('12 tekliften 12 tanesi gösteriliyor')
     expect(toplam()).toContain('₺873.600,00')
-    // Gönderildi: 4 teklif, 405.600 (elle).
+    // Gönderildi: 3 teklif (i = 4, 10, 11; i = 3 süresi doldu), 381.600 (elle).
     fireEvent.click(raydaDugme(await screen.findByRole('complementary'), T['bl.d-gonderildi'] ?? ''))
-    expect(toplam()).toContain('12 tekliften 4 tanesi gösteriliyor')
-    expect(toplam()).toContain('₺405.600,00')
+    expect(toplam()).toContain('12 tekliften 3 tanesi gösteriliyor')
+    expect(toplam()).toContain('₺381.600,00')
   })
 
-  it('pano: kazanma oranı %66,7 (2 kazanılan / 1 kaybedilen) ve sütun adları', async () => {
+  it('pano: kazanma oranı %50 (2 kazanılan / 2 kaybedilen: reddedilen ve türetilmiş süresi dolan) ve sütun adları', async () => {
     await ac(olcumOkumasi(false))
     fireEvent.click(await screen.findByRole('tab', { name: T['tk.gor-pano'] ?? '' }))
-    expect(await screen.findByText('%66,7')).toBeTruthy()
+    expect(await screen.findByText('%50')).toBeTruthy()
     expect(document.body.textContent).toContain('Onay bekliyor')
   })
 
@@ -408,5 +410,53 @@ describe('TekliflerGovdesi', () => {
     await ac(olcumOkumasi(false), undefined, 'en')
     expect(await screen.findByRole('heading', { name: 'Quotes' })).toBeTruthy()
     expect(document.body.textContent).toContain('quotes')
+  })
+})
+
+// STS-156: "Süresi doldu" GÖSTERİMDE türetilir (prototip belge.js sureKontrol; sitede kayıtlı durum değişmez). Ölçüm örneğinde TK20260004 (i = 3) gönderilmiş, geçerliliği 3 gün önce bitmiş kayıttır.
+describe('türetilmiş "Süresi doldu" (STS-156)', () => {
+  const satirMetni = (no: string): string => {
+    const satir = [...document.querySelectorAll('tbody tr')].find((s) => (s.textContent ?? '').includes(no))
+    if (satir === undefined) throw new Error(`satır yok: ${no}`)
+    return (satir.textContent ?? '').replace(/\u00a0/g, ' ')
+  }
+  // "Süresi doldu" adı hem Görünümler (hızlı) hem Durumlar bloğunda vardır: blok adıyla aranır.
+  const sayiRayda = (blok: string, ad: string): string | undefined => {
+    const b = [...screen.getByRole('complementary').querySelectorAll('section.vh-rail-blok')].find((s) => s.getAttribute('aria-label') === blok)
+    if (b === undefined) throw new Error(`blok yok: ${blok}`)
+    return raydaDugme(b as HTMLElement, ad).querySelector('.vh-rail-n')?.textContent ?? undefined
+  }
+
+  it('satır rozeti: kayıtlı durumu gönderildi olan ama geçerliliği geçen teklif "Süresi doldu" der, "Gönderildi" demez; geçerliliği bugün olan (TK20260005, 0 gün) Gönderildi kalır', async () => {
+    await ac(olcumOkumasi(false))
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    const dolan = satirMetni('TK20260004')
+    expect(dolan).toContain(T['bl.d-suresi_doldu'] ?? '')
+    expect(dolan).not.toContain(T['bl.d-gonderildi'] ?? '')
+    expect(satirMetni('TK20260005')).toContain(T['bl.d-gonderildi'] ?? '')
+    expect(satirMetni('TK20260005')).not.toContain(T['bl.d-suresi_doldu'] ?? '')
+  })
+
+  it('ray: Durumlar bloğunda Süresi doldu 1 ve Gönderildi 3, "Süresi doldu" hızlı görünümü TEKİL 4 (iki küme birleşimi, çift sayım yok), Kaybedilen 2, Açık teklif 8', async () => {
+    await ac(olcumOkumasi(false))
+    await screen.findByRole('heading', { name: 'Teklifler' })
+    const durumlar = T['tk.tt-durumlar'] ?? ''
+    const gorunumler = T['tk.tt-gorunumler'] ?? ''
+    expect([sayiRayda(durumlar, T['bl.d-suresi_doldu'] ?? ''), sayiRayda(durumlar, T['bl.d-gonderildi'] ?? '')]).toEqual(['1', '3'])
+    expect([T['tk.hz-suresi'], T['tk.hz-kaybedilen'], T['tk.hz-acik']].map((ad) => sayiRayda(gorunumler, ad ?? ''))).toEqual(['4', '2', '8'])
+  })
+
+  it('Pano: türetilmiş kayıt "Süresi doldu" sütunundadır, açık "Gönderildi" sütununda değildir', async () => {
+    await ac(olcumOkumasi(false))
+    fireEvent.click(await screen.findByRole('tab', { name: T['tk.gor-pano'] ?? '' }))
+    await screen.findByText('%50')
+    const sutunlar = [...document.querySelectorAll('section.vh-pano-sutun')]
+    const sutun = (durum: string): string => (sutunlar.find((k) => k.getAttribute('data-durum') === durum)?.textContent ?? '').replace(/\u00a0/g, ' ')
+    expect(sutun('gonderildi')).not.toContain('TK20260004')
+    expect(sutunlar.find((k) => k.getAttribute('data-durum') === 'gonderildi')?.getAttribute('aria-label')).toMatch(/· 3$/)
+    // Kapalı durumlar (reddedildi, iptal, süresi doldu) sağdaki tek şeritte birleşir: şerit açılınca türetilmiş kayıt orada çıkar.
+    expect(document.body.textContent).not.toContain('TK20260004')
+    fireEvent.click(document.querySelector('button.vh-pano-kapali') as HTMLButtonElement)
+    expect(document.querySelector('section.vh-pano-sutun[data-durum="kapali"]')?.textContent).toContain('TK20260004')
   })
 })

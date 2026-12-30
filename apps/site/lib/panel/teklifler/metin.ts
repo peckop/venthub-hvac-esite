@@ -33,6 +33,8 @@ export const SOZLUK_ANAHTARLARI = [
   'nm.yazdir', 'nm.no-kopyala', 'nm.bag-kopyala', 'nm.kopyalandi',
   // Numara hücresi menüsü adları (prototip belge.js `noMenuOgeler`): satır menüsünün `bl.e-*` adlarından ayrı anahtarlar.
   'nm.cogalt', 'nm.revize', 'nm.sil', 'gp.tek',
+  // Belge zinciri (zincir.ts): halka adları ve durum yazıları; eksik olunca düğmenin erişilebilir adı ile ipucu boş çıkıyordu (STS-156 ölçümü).
+  'bl.tur-teklif', 'bl.tur-siparis', 'bl.tur-irsaliye', 'bl.tur-fatura', 'pn.mu-tahsilat', 'tk.z-tamam', 'tk.z-sirada', 'tk.z-bos', 'tk.z-bekliyor', 'tk.z-henuz', 'tk.z-bitti',
   'bk.teklif-baslik', 'bk.alt', 'bk.k-teklif-yeni', 'bk.k-teklif-yeni-m', 'bk.k-teklif-yeni-d', 'bk.k-talepten', 'bk.k-talepten-m', 'bk.k-talepten-d', 'bk.k-firsattan', 'bk.k-firsattan-m', 'bk.k-firsattan-d',
   ...UI_DURUMLARI.filter((d) => d !== 'is_emrine_dondu').map(durumAnahtari),
 ] as const

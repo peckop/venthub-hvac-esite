@@ -9,7 +9,7 @@ import { type EkranSuzgeci, EkranSuzgeciSaglayici } from '@/components/panel/tek
 import { type OlcumAyari, TeklifListesi } from '@/components/panel/teklifler/teklif-listesi'
 import type { Dil } from '@/lib/dil'
 import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
-import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
+import { bugunGunu, gorunenTeklifler } from '@/lib/panel/teklifler/gorunum'
 import type { DisaAktarSonucu } from '@/lib/panel/teklifler/disa-aktar'
 import { teklifMetniDilden } from '@/lib/panel/teklifler/metin'
 import { TEKLIF_SAYFA_SINIRI, type TeklifOkuma } from '@/lib/panel/teklifler/okuma'
@@ -63,7 +63,7 @@ async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun, olcum, csvEylemi
   if (sonuc.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
   return (
     <TeklifListesi
-      teklifler={sonuc.teklifler}
+      teklifler={gorunenTeklifler(sonuc.teklifler, bugun)}
       bugun={bugun}
       dil={lang}
       metin={metin}
