@@ -75,6 +75,7 @@ const YEREL = {
     // Tekil kayıtlar (İngilizcede "1 line"; Türkçede çoğul biçimi yoktur, aynı metin). `doldurSayili`, n = 1 iken bunları kullanır.
     'tkl.kalem-tek': '{n} kalem',
     'tkl.teklif-tek': '{n} teklif',
+    'tkl.ozet-tek': '{n} teklif · {a} açık · süzgece uyan {b}',
     'tkl.gosterilen-tek': '{n} tekliften {m} tanesi gösteriliyor',
     'tkl.csv-indi-tek': 'CSV indirildi: {n} teklif.',
     'tkl.csv-secim-eksik-tek': '{n} seçili tekliften {m} tanesi dosyaya girdi (okunamayan ya da bu firmaya ait olmayan kayıtlar girmez).',
@@ -130,6 +131,7 @@ const YEREL = {
     'tkl.ara': 'Quote no, account, product, status',
     'tkl.kalem-tek': '{n} line',
     'tkl.teklif-tek': '{n} quote',
+    'tkl.ozet-tek': '{n} quote · {a} open · {b} match the filter',
     'tkl.gosterilen-tek': 'Showing {m} of {n} quote',
     'tkl.csv-indi-tek': 'CSV downloaded: {n} quote.',
     'tkl.csv-secim-eksik-tek': '{m} of {n} selected quote was included in the file (records that could not be read or do not belong to this company are left out).',
