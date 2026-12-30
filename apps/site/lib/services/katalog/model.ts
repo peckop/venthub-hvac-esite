@@ -60,6 +60,19 @@ export async function tumModellerTam(supabase: SupabaseClient<Database>): Promis
 }
 
 /**
+ * Yayındaki TÜM modellerin `id, sira` çifti (ALT-490 b): derleme anlık görüntüsü `topluAileModelleri` sıra haritasını bundan türetir (model özeti/tam satırı `sira` taşımaz).
+ * Küçük sayfalı okuma (`sku, id` sırası: tam satır okumasıyla aynı). Geçerlilik kuralı çağıranda (`aileModelSiralari` ile aynı). Hata `KatalogOkumaHatasi`.
+ */
+export async function tumModelSiralari(supabase: SupabaseClient<Database>): Promise<Array<{ id: string; sira: number | null }>> {
+  return tumSatirlariOku((bas, son) =>
+    listeOku(
+      'katalog_model',
+      supabase.from('katalog_model').select(secim(MODEL_SIRA_KOLONLARI)).eq('durum', YAYINDA).order('sku').order('id').range(bas, son),
+    ),
+  )
+}
+
+/**
  * Serinin yayındaki modellerinin SIRA değeri (URN-286, SR-45): `katalog_model.sira` (Katalog yazar; 1'den başlayan tam sayı, `null` = sıra yok). Sırası olmayan ya da geçersiz (tam sayı değil, 1'den küçük) model haritada yoktur; hiç sırası olmayan seride boş harita
  * döner ve sayfa debi sırasında kalır. Anahtar model kimliğidir.
  */
