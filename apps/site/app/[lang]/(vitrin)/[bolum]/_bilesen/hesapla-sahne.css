@@ -2,13 +2,17 @@
  * Hesapla aracı canlı kesit (TSR-311 dilim 2a; şartname HS2-35…HS2-50, hareket HS2-36/37).
  * Kaynak: çizim `hesapla.css` satır 61-71 (sahne kabı, akış ve pervane hareketi). Renk ve boyut yalnız jeton.
  * Hareket CSS'te: `.ha-akis` (çizgi akışı) ve `.ha-don` (pervane). `prefers-reduced-motion` ikisini de durdurur (HS2-37).
+ * SABİT BOY (TSR-319, HS2-10): çizim kabının yüksekliği `--ha-sahne-boy`dır; sol sütunun (girdi) boyuna bağlı DEĞİL, `flex-grow` yok.
+ * Basınç şeridi çizimin hemen altında durur (`justify-content:flex-start`); sütun uzarsa fazlalık şeridin altında kalır, çizim ve şerit yer değiştirmez.
  */
-.ha-sahne{display:flex;flex-direction:column;justify-content:space-between;min-width:0;background:linear-gradient(180deg,hsl(var(--surface-deep)),hsl(var(--primary-navy)));color:hsl(var(--text-on-dark))}
-.ha-sahne-ic{position:relative;flex:1 1 400px;min-width:0;overflow:hidden}
+.ha-sahne{--ha-sahne-boy:540px;display:flex;flex-direction:column;justify-content:flex-start;min-width:0;background:linear-gradient(180deg,hsl(var(--surface-deep)),hsl(var(--primary-navy)));color:hsl(var(--text-on-dark))}
+.ha-sahne-ic{position:relative;flex:none;height:var(--ha-sahne-boy);min-width:0;overflow:hidden}
 .ha-sahne-ic>svg{position:absolute;inset:0}
 .ha-sahne svg{display:block;font-family:var(--font-sans);font-variant-numeric:tabular-nums}
 .ha-akis{animation:ha-akis 1s linear infinite}
 .ha-don{animation:ha-don 1.4s linear infinite;transform-origin:0 0;transform-box:view-box}
 @keyframes ha-akis{to{stroke-dashoffset:-48}}
 @keyframes ha-don{to{transform:rotate(360deg)}}
+@media (max-width:1279px){.ha-sahne{--ha-sahne-boy:400px}}
+@media (max-width:767px){.ha-sahne{--ha-sahne-boy:236px}}
 @media (prefers-reduced-motion:reduce){.ha-akis,.ha-don{animation:none}}

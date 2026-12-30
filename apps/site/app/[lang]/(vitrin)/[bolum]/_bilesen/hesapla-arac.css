@@ -209,4 +209,9 @@
 .ha-izgara>.ha-modeller{grid-column:1;grid-row:2}
 .ha-izgara>.ha-formul{grid-column:1;grid-row:3}
 .ha-ozet{display:none}
+/* Sade/Mühendis yuvası (TSR-319, HS2-10): iki içerik tek hücrede üst üste; yuva uzun olanın boyundadır, geçişte yer ve boy değişmez */
+.ha-yuva{display:grid}
+.ha-yuva>.ha-yuva-i{grid-area:1/1;min-width:0;display:block}
+.ha-yer{display:block}
+.ha-yuva-gizli{visibility:hidden}
 @media (max-width:900px){.ha-ozet{display:flex}.ha-izgara>.ha-sonuc{grid-column:1;grid-row:2}.ha-izgara>.ha-modeller{grid-row:3}.ha-izgara>.ha-formul{grid-row:4}}
