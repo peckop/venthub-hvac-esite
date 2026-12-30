@@ -182,7 +182,11 @@ test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm �
     // ikisi de Hesapla kapsamındadır, görünen ilki tıklanır.
     await page.locator('a[href="/tr/hesapla/oda-icin-fan"]:visible, a[href="/tr/hesapla"]:visible').first().click()
     await page.waitForURL(/\/tr\/hesapla/)
-    await page.waitForLoadState('networkidle')
+    // 'networkidle' burada beklenmez (TSR-331, koşu 163498036172): CI'ın sahte veritabanında katalog okunamaz; Oda için fan sayfası ilk öneriyi katalogsuz
+    // getiremez ve öneri ucunu sorar (hata yanıtı alınır, tekrar yok: tek istek). Ağın boşalması bu ortamda 60 sn içinde görülmedi; sayfanın gerçekten yüklendiğini
+    // h1 (araç adı) ve 'load' gösterir. Kayma sayaçları gezinme boyunca açık kalır; hesapla-dan-geri adımına geçmeden ölçülen kayma aynen eşiğe girer.
+    await page.waitForLoadState('load')
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     expect(new URL(page.url()).pathname).not.toMatch(/\/(trm|enm)/)
     await page.evaluate(() => sessionStorage.setItem('vh-adim', 'hesapla-dan-geri'))
     await page.goBack()
