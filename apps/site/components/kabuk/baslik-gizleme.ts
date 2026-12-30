@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useEffect, useLayoutEffect, useMemo, useState, type RefObject } from 'react'
+import { createContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 
 export interface BaslikGizleme {
   gizli: boolean
@@ -17,23 +17,68 @@ export const BaslikGizliBaglam = createContext<BaslikGizleme>({ gizli: false, go
  */
 export function useBaslikGizli(): BaslikGizleme {
   const [gizli, setGizli] = useState(false)
-  const goster = useCallback(() => setGizli(false), [])
+  // TSR-324b "gizle ve tut": bölüme kaydırma (`bolumeKaydir`) başlığa `vh-baslik-tut` der; başlık yön ne olursa olsun kapanır ve
+  // hareket sırasında ve sonunda kapalı kalır. Tutma yalnız kullanıcının KENDİ kaydırmasıyla (tekerlek, dokunma, tuş, kaydırma çubuğu)
+  // ya da başlıkta menü açılınca / odak gizli başlığa girince biter; sonra bugünkü kural işler.
+  const tut = useRef(false)
+  const goster = useCallback(() => {
+    tut.current = false
+    setGizli(false)
+  }, [])
   useEffect(() => {
     let son = window.scrollY
+    const panelVar = () => !!document.querySelector('[data-kabuk-baslik] [aria-expanded="true"]')
     const oku = () => {
       const st = window.scrollY
+      if (tut.current) {
+        if (!panelVar()) {
+          son = st
+          return
+        }
+        tut.current = false
+      }
       const dip = document.documentElement.scrollHeight - st - window.innerHeight < 8
       const fark = st - son
       // Başlıktan açılmış bir panel (Ürünler menüsü) varken başlık yerinde kalır; panel onunla birlikte kaçmasın.
-      const panelAcik = !!document.querySelector('[data-kabuk-baslik] [aria-expanded="true"]')
+      const panelAcik = panelVar()
       if (panelAcik || dip || st < 80) setGizli(false)
       else if (fark > 4) setGizli(true)
       else if (fark < -4) setGizli(false)
       else return
       son = st
     }
+    const tutOlay = (e: Event) => {
+      if ((e as CustomEvent<{ tut?: boolean } | null>).detail?.tut !== true || panelVar()) return
+      tut.current = true
+      son = window.scrollY
+      setGizli(true)
+    }
+    const birak = () => {
+      if (!tut.current) return
+      tut.current = false
+      son = window.scrollY
+    }
+    const tus = (e: KeyboardEvent) => {
+      if (/^(Arrow|Page|Home|End|Space| )/.test(e.key || e.code || '')) birak()
+    }
+    // Kaydırma çubuğunu tutmak: işaretçi görünür alanın dışında (çubuk üstünde).
+    const cubuk = (e: PointerEvent) => {
+      if (e.clientX >= document.documentElement.clientWidth) birak()
+    }
     window.addEventListener('scroll', oku, { passive: true })
-    return () => window.removeEventListener('scroll', oku)
+    window.addEventListener('vh-baslik-tut', tutOlay)
+    document.addEventListener('wheel', birak, { capture: true, passive: true })
+    document.addEventListener('touchstart', birak, { capture: true, passive: true })
+    document.addEventListener('keydown', tus, true)
+    document.addEventListener('pointerdown', cubuk, true)
+    return () => {
+      window.removeEventListener('scroll', oku)
+      window.removeEventListener('vh-baslik-tut', tutOlay)
+      document.removeEventListener('wheel', birak, { capture: true })
+      document.removeEventListener('touchstart', birak, { capture: true })
+      document.removeEventListener('keydown', tus, true)
+      document.removeEventListener('pointerdown', cubuk, true)
+    }
   }, [])
   return useMemo(() => ({ gizli, goster }), [gizli, goster])
 }

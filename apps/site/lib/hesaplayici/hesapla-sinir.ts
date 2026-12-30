@@ -1,0 +1,38 @@
+/**
+ * Hesapla girdi üst sınırları (TSR-330). Saf modül: sözlüğe, rotaya, ağa ulaşmaz; sunucuda ve istemcide koşar.
+ * Sınırı aşan değer KIRPILMAZ ve hesaba girmez: `ihtiyac`, `perde` ve `jet` o girdiyi geçersiz sayar (sonuç alanı boş hâlde kalır),
+ * kutu yanında "En çok …" iletisi `Alan` bileşeninden çıkar. Kutuya yazılan ve adresten gelen değer aynı denetimden geçer.
+ *
+ * Dayanak (alan başına):
+ *  - alan, yuk, deg: OPS kararı (alan ≤ 100.000 m², yükseklik ≤ 100 m, saatlik hava değişimi ≤ 1.000).
+ *  - hpEn, hpBoy: `perde()`'nin eski sınırı (canlıdaki kapı eni 10 m, boyu 6 m); değişmedi, buraya taşındı.
+ *  - jfBoy: OPS kararı (15.000 m; kaydırıcı üst ucu 2000 m kalır, büyüğü kutuya yazılır). jfEn, jfTra: kutunun kaydırıcı üst ucu (200 m, 6000 araç/saat).
+ *  - jfYuk: OPS yükseklik kuralı (≤ 100 m).
+ *  - jfKap: ÖNERİ, dayanak yok (kaydırıcısı yok); OPS'un üç sınırı gibi geniş bir tavan (100.000 araç).
+ */
+export const SINIR = {
+  alan: 100_000,
+  yuk: 100,
+  deg: 1_000,
+  hpEn: 10,
+  hpBoy: 6,
+  jfBoy: 15_000,
+  jfEn: 200,
+  jfYuk: 100,
+  jfKap: 100_000,
+  jfTra: 6_000,
+} as const
+
+export type SinirAlani = keyof typeof SINIR
+
+/** Kutu metnini sayıya çevirir (virgül ya da nokta ondalık); sayı değilse null. Sonsuz (`1e999`) sınırı aşmış sayılır. */
+const oku = (v: unknown): number | null => {
+  const x = parseFloat(String(v == null ? '' : v).replace(',', '.'))
+  return Number.isNaN(x) ? null : x
+}
+
+/** Değer sayı ve alanın üst sınırından büyük mü (sınırın kendisi geçerli). Boş ya da sayı olmayan değer sınır aşımı değildir. */
+export function sinirAsti(k: SinirAlani, v: unknown): boolean {
+  const x = oku(v)
+  return x !== null && x > SINIR[k]
+}

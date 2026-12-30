@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { csvMetniDilden, SOZLUK_ANAHTARLARI, teklifMetniDilden, YEREL_METINLER } from './metin'
+import { teklifZinciri, ZINCIRLI_DURUMLAR } from './zincir'
 
 describe('teklif metni', () => {
   it('her sabit sözlük anahtarı iki dilde de dolu gelir (eksik anahtar hata verir)', () => {
@@ -17,6 +18,31 @@ describe('teklif metni', () => {
         expect(SOZLUK_ANAHTARLARI, a).toContain(a)
         expect(m[a], `${dil} ${a}`).toBeTruthy()
       }
+    }
+  })
+
+  it('belge zincirinin istediği her anahtar istemci metninde var; halka adı, durum yazısı ve ipucu iki dilde dolu (eksikse düğme adı ": · :" çıkardı)', () => {
+    const belge = { id: 'k1', no: 'T-1', tarih: '01.01.2026', tutar: '1 ₺' }
+    for (const dil of ['tr', 'en'] as const) {
+      const m = teklifMetniDilden(dil)
+      const istenen: string[] = []
+      const M = (a: string): string => {
+        istenen.push(a)
+        return m[a] ?? ''
+      }
+      for (const durum of ZINCIRLI_DURUMLAR) {
+        const z = teklifZinciri(durum, belge, M, durum === 'siparise_dondu')
+        expect(z, `${dil} ${durum}`).not.toBeNull()
+        expect(z?.ipucu, `${dil} ${durum} ipucu`).toBeTruthy()
+        expect(z?.ipucu, `${dil} ${durum} ipucu`).not.toContain('{')
+        for (const adim of z?.zincir ?? []) {
+          expect(adim.ad, `${dil} ${durum} halka`).toBeTruthy()
+          expect(adim.durumAd, `${dil} ${durum} durum`).toBeTruthy()
+          expect(adim.bekleAd, `${dil} ${durum} bekle`).toBeTruthy()
+        }
+      }
+      expect(istenen.length).toBeGreaterThan(0)
+      for (const a of new Set(istenen)) expect([...SOZLUK_ANAHTARLARI, ...Object.keys(YEREL_METINLER[dil])] as readonly string[], `${dil} ${a}`).toContain(a)
     }
   })
 

@@ -3398,10 +3398,13 @@
       "yerini_aldigi": [],
       "degistirenler": [],
       "karsilik": [],
-      "iliski_notlari": [],
+      "iliski_notlari": [
+        "30 Aralık 2026 (MVZ-38): güncel birleşik metinde 60(2) ve 88(3) ikisi de 2000 m² üstü kapalı otoparkta mekanik duman tahliyesi ve saatte en az 10 hava değişimi diyor; çelişki yok. 60(2) 2009/15316 K. ile değişti (2007: 'bodrumlardaki kapalı otoparklar', 'saatte en az 9'); 88(3)'te değişiklik notu yok.",
+        "Yönetmelikte duman tahliye fanının kendisi için sıcaklık/süre dayanım sınıfı (300/400 °C) YOK; tam metinde '°C' geçen yerler pompa odası ve yanıcı sıvı maddeleri. Tek dayanım şartı 85(5): fan BESLEME KABLOLARI yangına en az 60 dakika dayanıklı, jeneratörden beslenir. Fan sıcaklık-süre sınıfı (F200/F300/F400/F600) EN 12101-3'ün sınıflandırmasıdır (STD-EN-12101-3)."
+      ],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/TR-YON-YANGIN-2007.json",
-      "resmi_kaynak_sayisi": 3,
+      "resmi_kaynak_sayisi": 4,
       "etkilenen_aileler": [
         {
           "slug": "avens-siginak-havalandirma-uniteleri",
@@ -3422,9 +3425,10 @@
       "urun_sayfasi_sartlari": [],
       "acik_sorular": [
         "'Son değişiklik tarihi' sorusu tam güven aralığında yanıtlanamadı: WebSearch 2015 (RG 29411), 2018 (2018/11347 K.) ve 2021 (RG 31665, CB Kararı 4825) değişikliklerinden bahsediyor ama en güncel konsolide metin bu oturumda birincil kaynaktan doğrulanmadı (zaman kısıtı + resmigazete eskiler arşivinde doğru URL bulunamadı). Yalnız 2007 orijinal metin doğrulandı.",
-        "6 Kasım 2026: Resmî Gazete sayfası ham çekildi, kanıt alıntıları birebir bulundu; TR tarafında son altı hafta değişiklik taraması yapılamadı, son_kontrol yenilenmedi."
+        "6 Kasım 2026: Resmî Gazete sayfası ham çekildi, kanıt alıntıları birebir bulundu; TR tarafında son altı hafta değişiklik taraması yapılamadı, son_kontrol yenilenmedi.",
+        "30 Aralık 2026: 2009/15316 K. değişikliğinin Resmî Gazete sayfası (RG 9.9.2009, sayı 27344; eskiler/2009/09/20090909-10.htm) ayrıca okunmadı; değişiklik birleşik metindeki dipnottan."
       ],
-      "son_kontrol": "2026-11-08",
+      "son_kontrol": "2026-12-30",
       "eksen": "F"
     },
     {
@@ -4193,5 +4197,5 @@
       "etki": "EN 12101-3'ün CPR altındaki resmi uyumlaştırılmış-standart statüsü ve F200/F300/F400/F600 sınıflarının tam tanımı CEN'in kendi kataloğundan doğrulanamadı; yalnız ikincil sanayi kataloğu siteleri (standards.iteh.ai, genorma.com — resmi değil) kullanıldı."
     }
   ],
-  "guncellendi": "2026-12-11"
+  "guncellendi": "2026-12-30"
 }

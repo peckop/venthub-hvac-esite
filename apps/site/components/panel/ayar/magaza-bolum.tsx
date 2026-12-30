@@ -26,14 +26,16 @@ export interface MagazaBolumuProps {
   ad?: string
   /** `true`: başlık seviye 3 (bölüm içi alt başlık). */
   altBaslik?: boolean
+  /** Kartın iç dolgusu; verilmezse `Card` varsayılanı. Prototip MagazaAyar.dc.html:84 Katalog kartı: `4 20` (bağlantı satırı kendi dikey boşluğunu taşır). */
+  dolgu?: string
   children: ReactNode
 }
 
-export function MagazaBolumu({ kimlik, baslik, ad, altBaslik = false, children }: MagazaBolumuProps): ReactNode {
+export function MagazaBolumu({ kimlik, baslik, ad, altBaslik = false, dolgu, children }: MagazaBolumuProps): ReactNode {
   return (
     <section id={kimlik} aria-labelledby={baslik === undefined ? undefined : `${kimlik}-b`} aria-label={baslik === undefined ? ad : undefined} style={BOLUM_STILI}>
       {baslik === undefined ? null : <SectionHeading id={`${kimlik}-b`} baslik={baslik} seviye={altBaslik ? 3 : 2} />}
-      <Card>{children}</Card>
+      <Card {...(dolgu === undefined ? {} : { dolgu })}>{children}</Card>
     </section>
   )
 }

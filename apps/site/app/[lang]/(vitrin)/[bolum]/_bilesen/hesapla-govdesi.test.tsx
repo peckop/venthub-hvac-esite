@@ -1,22 +1,32 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sozluk } from '@/i18n'
+import { ListeBaglam, type ListeDeger } from '@/components/ds/shell/KiyasBaglam'
+import { FAN_FIKSTUR } from '@/lib/hesaplayici/fan-secim.fikstur'
 import { HESAP_VERISI } from '@/lib/hesaplayici/veri'
-import { KabukListeBaglam, type KabukListesi } from '@/components/kabuk/liste-saglayici'
+import { hesaplaSecIsle, secHesapla } from '@/lib/hesaplayici/hesapla-sec'
+import { BAS, fanSorgusu } from './hesapla-durum'
 import { HesaplaGovdesi, type HesaplaGovdesiProps } from './hesapla-govdesi'
-import { HESAPLA_ANAHTARLARI, metinKur, sorguluAdres } from './hesapla-ortak'
+import type { OneriYaniti } from './hesapla-oneri'
+import { haMetinSuz } from './hesapla-ortak'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 
-/** TSR-166: Hesapla sunum gövdesi. Metin gerçek sözlükten süzülür (yalnız test; gövde sözlük almaz). */
-function metinOku(dil: 'tr' | 'en'): Record<string, string> {
-  const S: Readonly<Record<string, string>> = sozluk(dil)
-  const sonuc: Record<string, string> = {}
-  for (const a of HESAPLA_ANAHTARLARI) { const d = S[a]; if (d !== undefined) sonuc[a] = d }
-  return sonuc
-}
+/**
+ * TSR-311 dilim 2b: Hesapla aracı gövdesi (şartname HS2-1…HS2-98). Metin gerçek sözlükten süzülür (yalnız test; gövde sözlük almaz). Fan önerisi ucu
+ * çekirdek işleviyle (`hesaplaSecIsle`) ve 35 modellik fikstürle sahte `fetch` üzerinden yanıtlanır; ilk öneri, sunucunun yaptığı gibi `ilkOneri` ile gelir.
+ * Beklenen sayılar altın vektörlerdendir (oda 325 m³/h 130 Pa; perde 2.121 m³/h 9,4 m/s; jet 18.000 m³/h).
+ */
+const metinOku = (dil: 'tr' | 'en'): Record<string, string> => haMetinSuz(sozluk(dil), dil)
 const SERIT = { 'tx.e_konumN': 'Konum', 'ds.konum-gizli-seviyeler': 'Gizli seviyeler', 'ds.bolumler': 'Bölümler', 'ds.diger-n': 'Diğer ({n})' }
+
+const ilkSorgu = fanSorgusu(BAS, 'tr')
+const ilkYanit = ilkSorgu ? secHesapla(FAN_FIKSTUR, ilkSorgu) : null
+const ILK: OneriYaniti | null = ilkSorgu && ilkYanit ? { sorgu: ilkSorgu, yanit: ilkYanit } : null
 
 const taban: HesaplaGovdesiProps = {
   dil: 'TR',
@@ -24,216 +34,627 @@ const taban: HesaplaGovdesiProps = {
   anasayfaHref: '/tr',
   metin: metinOku('tr'),
   serit: SERIT,
-  urunler: {
-    'VRT-65158': { ad: 'Perde 158', href: '/tr/urunler/vrt-65158' },
-    'VRT-65197': { ad: 'Perde 197', href: '/tr/urunler/vrt-65197' },
-  },
+  urunler: { 'VRT-65158': { ad: 'Perde 158', href: '/tr/urunler/vrt-65158' }, 'VRT-65197': { ad: 'Perde 197', href: '/tr/urunler/vrt-65197' } },
   veri: HESAP_VERISI,
-  urunlerHref: '/tr/urunler',
-  fanHref: '/tr/urunler/fanlar',
   teklifHref: '/tr/teklif-iste',
+  ilkOneri: ILK,
 }
 
-afterEach(() => { cleanup(); push.mockClear() })
-
-const kart = (ad: 'basinc' | 'hp' | 'jf'): HTMLElement => {
-  const e = document.querySelector<HTMLElement>('[data-hesap="' + ad + '"]')
-  if (!e) throw new Error('kart yok: ' + ad)
-  return e
+const cagrilar: string[] = []
+function fetchKur(mod: 'ok' | 'hata' = 'ok'): void {
+  vi.stubGlobal('fetch', vi.fn(async (adres: string) => {
+    cagrilar.push(adres)
+    if (mod === 'hata') return { ok: false, status: 503, json: async () => ({ durum: 'veri-yok' }) }
+    const s = await hesaplaSecIsle(new URL(adres, 'http://x').searchParams, async () => FAN_FIKSTUR)
+    return { ok: s.durum === 200, status: s.durum, json: async () => s.govde }
+  }))
 }
 
-describe('Hesapla sözlük anahtarları', () => {
-  it('çizilen her anahtar TR ve EN sözlükte var (eksik anahtar raporu)', () => {
-    const tr = sozluk('tr') as Readonly<Record<string, string>>
-    const en = sozluk('en') as Readonly<Record<string, string>>
-    expect(HESAPLA_ANAHTARLARI.filter((a) => tr[a] === undefined)).toEqual([])
-    expect(HESAPLA_ANAHTARLARI.filter((a) => en[a] === undefined)).toEqual([])
-  })
-  it('eksik anahtar ⟦anahtar⟧, yer tutucular dolar', () => {
-    const A = metinKur({ 'a.b': '{n} adet' })
-    expect(A('a.b', { n: 2 })).toBe('2 adet')
-    expect(A('yok')).toBe('⟦yok⟧')
-  })
-  it('sorgulu adres: boş değer yazılmaz, mevcut sorguya & eklenir', () => {
-    expect(sorguluAdres('/tr/urunler', { ihtD: '325', ihtP: '' })).toBe('/tr/urunler?ihtD=325')
-    expect(sorguluAdres('/tr/x?a=1', { ihtD: '5' })).toBe('/tr/x?a=1&ihtD=5')
-    expect(sorguluAdres('/tr/x', { ihtD: undefined })).toBe('/tr/x')
-  })
+beforeEach(() => {
+  fetchKur()
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }))
+})
+afterEach(() => {
+  cleanup()
+  push.mockClear()
+  cagrilar.length = 0
+  vi.unstubAllGlobals()
+  window.history.replaceState({}, '', '/')
 })
 
-describe('Hesapla gövdesi: varsayılan sonuç (HS-6, HS-12, HS-21, HS-52, HS-79, HS-98)', () => {
-  it('başlık, dört kart ve test kancaları', () => {
+const aside = (): HTMLElement => {
+  const e = document.querySelector<HTMLElement>('aside.ha-sonuc')
+  if (!e) throw new Error('sonuç kartı yok')
+  return e
+}
+const sekme = (ad: RegExp): HTMLElement => screen.getByRole('tab', { name: ad })
+/* Bölünmeyen boşluk (U+00A0, TSR-323) karşılaştırmada normal boşluk sayılır. */
+const metin = (): string => (document.body.textContent ?? '').replace(/\u00A0/g, ' ')
+const sayiKutusu = { selector: 'input:not([type="range"])' }
+
+describe('Hesapla gövdesi: ilk çizim (HS2-3, 6, 7, 9, 11, 13, 14)', () => {
+  it('başlık, üç sekme, anlatım anahtarı, test kancaları; varsayılan sonuçlar ve ilk öneriler ağa çıkmadan gelir', () => {
     render(<HesaplaGovdesi {...taban} />)
-    expect(screen.getAllByRole('heading', { level: 1 })[0]?.textContent).toBe('Hesapla')
-    expect(document.querySelector('[data-vh-hesapla]')).not.toBeNull()
-    expect(document.querySelector('[data-hesap-arac]')).not.toBeNull()
-    for (const a of ['basinc', 'hp', 'jf'] as const) expect(kart(a)).toBeTruthy()
-    expect(document.querySelectorAll('[data-hat-satir]')).toHaveLength(3)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Hesapla')
+    expect(document.querySelector('[data-vh-hesapla]')?.className).toBe('ha')
+    expect(document.querySelector('[data-vh-hesapla]')?.getAttribute('lang')).toBe('tr')
+    expect(within(screen.getByRole('tablist', { name: 'Hesaplayıcı' })).getAllByRole('tab').map((s) => s.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false'])
+    expect(screen.getByRole('tablist', { name: 'Hesaplayıcı' })).toBeTruthy()
+    /* TSR-325: Sade/Mühendis anahtarı yok; tek görünüm, ayrıntı "Detaylı seçim" düğmesinde */
+    expect(screen.queryByRole('tab', { name: 'Sade' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Mühendis' })).toBeNull()
+    expect(screen.queryByText('Anlatım')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Detaylı seçim' }).getAttribute('aria-expanded')).toBe('false')
+    expect(metin()).toContain('325 m³/h')
+    expect(metin()).toContain('130 Pa')
+    expect(within(aside()).getByText('Lineo 200 Quiet')).toBeTruthy()
+    expect(cagrilar).toHaveLength(0)
+    expect(document.querySelectorAll('[data-hat-satir]')).toHaveLength(0)
+    expect(document.querySelectorAll('[data-etkin="secim"]')).toHaveLength(6)
   })
-  it('URN-331: kap 1200 ile sınırlanmaz, sitenin içerik sınırına (--icerik-max) kadar genişler; şerit ve içerik kabı aynı sınırda', () => {
+
+  it('sunucu çıktısı (HS2-5): varsayılan ekran, sonuçlar ve ilk öneriler HTML içindedir; eksik anahtar ve NaN yok', () => {
+    const html = renderToStaticMarkup(<HesaplaGovdesi {...taban} />)
+    expect(html).toContain('data-vh-hesapla')
+    expect(html).toContain('325 m³/h')
+    expect(html).toContain('130 Pa')
+    expect(html).toContain('Lineo 200 Quiet')
+    expect(html).not.toContain('⟦')
+    expect(html).not.toContain('NaN')
+  })
+
+  it('kap sitenin içerik sınırında durur; şerit ile başlık arası --kapak-ust (URN-331); yol şeridinde Anasayfa', () => {
     render(<HesaplaGovdesi {...taban} />)
     const icerik = document.querySelector<HTMLElement>('[data-vh-hesapla]')
     const serit = document.querySelector<HTMLElement>('[data-hesapla-serit]')
     expect(icerik?.style.maxWidth).toBe('var(--icerik-max)')
     expect(serit?.style.maxWidth).toBe('var(--icerik-max)')
-    for (const k of [icerik, serit]) expect(k?.style.maxWidth).not.toBe('1200px')
-    expect(icerik?.style.width).toBe('100%')
-  })
-  it('URN-331: şerit ile başlık arası --kapak-ust kadardır (prototip kabuğu: masaüstü 20, telefon 10); alt bant aralığı 20 kalır', () => {
-    render(<HesaplaGovdesi {...taban} />)
-    const serit = document.querySelector<HTMLElement>('[data-hesapla-serit]')
     expect(serit?.style.marginTop).toBe('calc(-1 * var(--kapak-ust))')
-    // Sütun aralığı 20 (--bosluk-20) + bu alt boşluk = --kapak-ust: masaüstünde 0, telefonda -10.
     expect(serit?.style.marginBottom).toBe('calc(var(--kapak-ust) - var(--bosluk-20))')
-    expect((serit?.parentElement as HTMLElement).style.gap).toBe('var(--bosluk-20)')
+    expect(screen.getByRole('link', { name: 'Anasayfa' }).getAttribute('href')).toBe('/tr')
   })
-  it('HS-133 ve canlı ölçüm: sayfada tek h1 (kart başlıkları h2); basınç tablosu satırlarının çocukları hücre/başlık rolünde', () => {
-    render(<HesaplaGovdesi {...taban} />)
-    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(screen.getAllByRole('heading', { level: 2 }).length).toBeGreaterThanOrEqual(4)
-    const izinli = new Set(['cell', 'columnheader', 'gridcell', 'rowheader'])
-    for (const satir of document.querySelectorAll('[role="table"] [role="row"]')) {
-      for (const cocuk of satir.children) expect(izinli.has(cocuk.getAttribute('role') ?? '')).toBe(true)
-    }
-  })
-  it('debi 325 m³/h ve hacim 54 m³; basınç 130 Pa ve çalışma noktası; perde ve jet altın değerleri', () => {
-    render(<HesaplaGovdesi {...taban} />)
-    expect(document.body.textContent).toContain('54 m³')
-    expect(document.body.textContent).toContain('325 m³/h')
-    expect(kart('basinc').querySelector('b[aria-live="polite"]')?.textContent).toBe('130 Pa')
-    expect(kart('basinc').textContent).toContain('325 m³/h debide')
-    const perde = kart('hp').textContent ?? ''
-    expect(perde).toContain('≈ 2.121 m³/h')
-    expect(perde).toContain('≈ 9,4 m/s')
-    expect(perde).toContain('≈ 56 W')
-    expect(perde).toContain('Perde 158')
-    expect(perde).toContain('Perde 197')
-    const jet = kart('jf').textContent ?? ''
-    expect(jet).toContain('18.000 m³/h')
-    expect(jet).toContain('27.000 m³/h')
-  })
-  it('EN: sayı biçimi en-GB', () => {
-    render(<HesaplaGovdesi {...taban} dil="EN" metin={metinOku('en')} />)
-    expect(kart('hp').textContent).toContain('≈ 2,121 m³/h')
-    expect(kart('hp').textContent).toContain('≈ 9.4 m/s')
+
+  it('telefon bayrağı: kök "ha mob"; kesit girdinin üstünde (HS2-15, 96)', () => {
+    render(<HesaplaGovdesi {...taban} mobil />)
+    expect(document.querySelector('[data-vh-hesapla]')?.className).toBe('ha mob')
+    expect((document.querySelector('.ha-tezgah')?.firstElementChild as HTMLElement).className).toContain('ha-sahne')
   })
 })
 
-describe('Hesapla gövdesi: durumlar ve etkileşim', () => {
-  it('hava debisi: sıfır girdi hata mesajı verir, sonuç – ve düğme pasif; boş girdi hata vermez', () => {
+describe('Hesapla gövdesi: mekân ve çıkış kuralları (HS2-20…HS2-34)', () => {
+  it('banyo: kaynaklı 85 m³/h kutusu, ölçü alanı yok, kanal çapı Ø125 ile uç sorgusu', async () => {
     render(<HesaplaGovdesi {...taban} />)
-    const alan = screen.getByLabelText(/^Oda alanı/, { selector: 'input:not([type="range"])' })
+    fireEvent.click(screen.getByRole('radio', { name: /Banyo, WC/ }))
+    expect(metin()).toContain('Banyo, WC için en az 85 m³/h')
+    expect(metin()).toContain('ASHRAE 62.2')
+    expect(screen.queryByLabelText(/^Oda alanı/, sayiKutusu)).toBeNull()
+    await waitFor(() => expect(cagrilar.length).toBeGreaterThan(0))
+    const q = new URL(cagrilar[cagrilar.length - 1] ?? '', 'http://x').searchParams
+    expect(q.get('kul')).toBe('banyo-tuvalet')
+    expect(q.get('cap')).toBe('125')
+    expect(q.get('q')).toBe('85')
+    fireEvent.click(screen.getByRole('button', { name: 'Odama göre kendim hesaplayayım' }))
+    expect(screen.getByLabelText(/^Oda alanı/, sayiKutusu)).toBeTruthy()
+  })
+
+  it('evin tamamı: alan BOŞ, "Evin toplam alanını girin."; hava değişimi 0,5; depo: alan ve tavan boş', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(screen.getByRole('radio', { name: /Evin tamamı/ }))
+    expect(screen.getByLabelText(/^Evin toplam alanı/, sayiKutusu)).toHaveProperty('value', '')
+    expect(screen.getByLabelText(/^Hava değişimi/, sayiKutusu)).toHaveProperty('value', '0,5')
+    expect(metin()).toContain('Evin toplam alanını girin.')
+    expect(aside().textContent).toContain('Sonuç burada yazılır.')
+    fireEvent.click(screen.getByRole('radio', { name: /Depo, atölye/ }))
+    expect(metin()).toContain('Depo alanını ve tavan yüksekliğini girin.')
+    expect(screen.getByLabelText(/^Depo alanı/, sayiKutusu)).toHaveProperty('value', '')
+  })
+
+  it('elle girilen ölçü mekân değişince korunur', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    const alan = (): HTMLInputElement => screen.getByLabelText(/^(Oda alanı|Evin toplam alanı|Depo alanı)/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(alan(), { target: { value: '30' } })
+    fireEvent.click(screen.getByRole('radio', { name: /Evin tamamı/ }))
+    expect(alan().value).toBe('30')
+  })
+
+  it('sıfır girdi alt hata verir, sonuç –; boş girdi hata vermez (HS2-26)', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    const alan = screen.getByLabelText(/^Oda alanı/, sayiKutusu)
     fireEvent.change(alan, { target: { value: '0' } })
-    expect(document.body.textContent).toContain('Oda alanı 0’dan büyük bir sayı olmalı.')
-    expect(screen.getByRole('button', { name: 'Bu debiyle ürün bul' }).hasAttribute('disabled')).toBe(true)
+    expect(metin()).toContain('Oda alanı 0’dan büyük bir sayı olmalı.')
+    expect(aside().textContent).toContain('İhtiyacı girin. Sonuç burada yazılır.')
     fireEvent.change(alan, { target: { value: '' } })
-    expect(document.body.textContent).not.toContain('0’dan büyük')
+    expect(metin()).not.toContain('0’dan büyük')
   })
-  it('"Bu debiyle ürün bul" ürünler adresine ihtD ile gider', () => {
+
+  it('kanalla dışarı: boy, dirsek ve çap alanları adım 2\'de yinelenmez (yalnız "Detaylı seçim" bağlantısı); duvardan dışarı: kanal yok notu ve çap seçici (HS2-30, 31)', () => {
     render(<HesaplaGovdesi {...taban} />)
-    const bag = screen.getByRole('link', { name: 'Bu debiyle ürün bul' })
-    expect(bag.getAttribute('href')).toBe('/tr/urunler?ihtD=325')
+    fireEvent.click(screen.getByRole('button', { name: /Hava nasıl çıkacak/ }))
+    const girdi = document.querySelector('.ha-girdi') as HTMLElement
+    expect(within(girdi).queryByLabelText(/^Kanal kaç metre/, sayiKutusu)).toBeNull()
+    expect(within(girdi).queryByLabelText(/^Dirsek/, sayiKutusu)).toBeNull()
+    expect(within(girdi).getByRole('button', { name: 'Detaylı seçim' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: /Duvardan dışarı/ }))
+    expect(metin()).toContain('Kanal yok; yalnız duvar geçişindeki giriş ve çıkış kaybı hesaplanır.')
+    expect(within(girdi).queryByRole('button', { name: 'Detaylı seçim' })).toBeNull()
   })
-  it('"Uygun fanları göster" ihtD ve ihtP taşır', () => {
+
+  it('hız 8 m/s üstündeyse uyarı ve "Ø… yap" bağlantısı; tıklanınca uyarı kalkar (HS2-32)', () => {
     render(<HesaplaGovdesi {...taban} />)
-    expect(screen.getByRole('link', { name: 'Uygun fanları göster' }).getAttribute('href')).toBe('/tr/urunler/fanlar?ihtD=325&ihtP=130')
-  })
-  it('"Bu hatla teklif iste" teklif formuna debi ve basınçla geçer; "✓ Eklendi" gösterilmez', () => {
-    render(<HesaplaGovdesi {...taban} />)
-    const dugme = screen.getByRole('button', { name: 'Bu hatla teklif iste' })
-    fireEvent.click(dugme)
-    expect(push).toHaveBeenCalledWith('/tr/teklif-iste?ihtD=325&ihtP=130')
-    expect(document.body.textContent).not.toContain('✓')
-    expect(document.body.textContent).not.toContain('⟦qr.')
-  })
-  it('hat boşalınca toplam 0 Pa, fan düğmesi pasif, teklif düğmesi etkin ve ihtP yazılmaz', () => {
-    render(<HesaplaGovdesi {...taban} />)
-    for (let i = 0; i < 3; i++) fireEvent.click(within(kart('basinc')).getAllByRole('button', { name: 'Bu satırı sil' })[0] as HTMLElement)
-    expect(document.querySelectorAll('[data-hat-satir]')).toHaveLength(0)
-    expect(kart('basinc').querySelector('b[aria-live="polite"]')?.textContent).toBe('0 Pa')
-    expect(within(kart('basinc')).getByRole('button', { name: 'Uygun fanları göster' }).hasAttribute('disabled')).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Bu hatla teklif iste' }))
-    expect(push).toHaveBeenCalledWith('/tr/teklif-iste?ihtD=325')
-  })
-  it('"+ Satır ekle" kanal satırı ekler (HS-48 varsayılanları) ve odak yeni satıra geçer', () => {
-    render(<HesaplaGovdesi {...taban} />)
-    fireEvent.click(screen.getByRole('button', { name: '+ Satır ekle' }))
-    const satirlar = document.querySelectorAll<HTMLElement>('[data-hat-satir]')
-    expect(satirlar).toHaveLength(4)
-    const yeni = satirlar[3]
-    expect(yeni?.textContent).toContain('04')
-    expect(yeni?.contains(document.activeElement)).toBe(true)
-  })
-  it('hava perdesi: sınır dışı ölçü hata mesajı verir ve öneri "önce ölçü" der', () => {
-    render(<HesaplaGovdesi {...taban} />)
-    const en = within(kart('hp')).getByLabelText(/^Kapı eni/, { selector: 'input:not([type="range"])' })
-    fireEvent.change(en, { target: { value: '0.2' } })
-    expect(kart('hp').textContent).toContain('Kapı eni 0,5–10 m, yüksekliği 1,5–6 m arasında olmalı.')
-    expect(kart('hp').textContent).toContain('Önce kapı ölçülerini girin.')
-  })
-  it('veri null: öneri kartları "model verisi okunamadı" der, hesap sonucu yine çizilir', () => {
-    render(<HesaplaGovdesi {...taban} veri={null} />)
-    expect(kart('hp').textContent).toContain('Model verisi okunamadı; öneri yok.')
-    expect(kart('jf').textContent).toContain('Model verisi okunamadı; öneri yok.')
-    expect(kart('hp').textContent).toContain('≈ 2.121 m³/h')
-  })
-  it('kaynak göster/gizle: varsayılan kapalı, aria-expanded', () => {
-    render(<HesaplaGovdesi {...taban} />)
-    const dugme = within(kart('hp')).getByRole('button', { name: 'Katsayıları ve kaynaklarını göster' })
-    expect(dugme.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(dugme)
-    expect(within(kart('hp')).getByRole('button', { name: 'Kaynakları gizle' }).getAttribute('aria-expanded')).toBe('true')
-    expect(kart('hp').textContent).toContain('Hava yoğunluğu')
-  })
-  it('jet fan: tünel seçilince araç etiketi değişir ve ana fan satırı kalkar', () => {
-    render(<HesaplaGovdesi {...taban} />)
-    expect(kart('jf').textContent).toContain('Ana fan debisi')
-    fireEvent.change(within(kart('jf')).getByLabelText(/^Uygulama/), { target: { value: 'tunel' } })
-    expect(kart('jf').textContent).not.toContain('Ana fan debisi')
-    expect(kart('jf').textContent).toContain('Sıkışık trafikte tüneldeki araç')
+    fireEvent.change(screen.getByLabelText(/^Oda alanı/, sayiKutusu), { target: { value: '300' } })
+    fireEvent.click(screen.getByRole('button', { name: /Hava nasıl çıkacak/ }))
+    expect(metin()).toContain('Hız 8 m/s üstünde')
+    fireEvent.click(screen.getByRole('button', { name: /^Ø\d+ yap$/ }))
+    expect(metin()).not.toContain('Hız 8 m/s üstünde')
   })
 })
 
-describe('Hesapla "Sırada ne var?" bandı: Teklif listesine git (HS-101, HS-146)', () => {
-  const bos = () => {}
-  const liste = (urunler: KabukListesi['urunler']): KabukListesi => ({ urunler, ekle: bos, onAdet: bos, onSil: bos, onGeriKoy: bos, onTemizle: bos, onAc: bos, iller: [] })
-  const sonraki: HesaplaGovdesiProps['sonraki'] = {
-    baslik: 'Sırada ne var?',
-    durum: '',
-    basaDon: 'Başa dön',
-    satirBaslik: '',
-    satirlar: [],
-    liste: { ad: 'Teklif listesine git ({n} ürün)', alt: 'Listenizi gönderin.', bosGizle: true },
-    eylemler: [{ ad: 'Ürünler', alt: 'Tüm ürünler', href: '/tr/urunler' }],
-  }
-  const goster = (urunler: KabukListesi['urunler'] | null) => render(
-    <KabukListeBaglam.Provider value={urunler === null ? null : liste(urunler)}>
-      <HesaplaGovdesi {...taban} sonraki={sonraki} />
-    </KabukListeBaglam.Provider>,
-  )
+describe('Hesapla gövdesi: tek görünüm ve "Detaylı seçim" (HS2-10, 27, 60…67; TSR-325)', () => {
+  const detayDugme = (): HTMLElement => screen.getByRole('button', { name: /^(Detaylı seçim|Kapat)$/ })
 
-  it('URN-336: masaüstünde bant sarmalayıcısı 36 üst boşluk alır (20 + 36 = prototipteki 56); telefonda boşluk eklenmez', () => {
-    const sarmalayici = (): HTMLElement | null => document.querySelector<HTMLElement>('main#icerik > div > div:last-child')
-    render(<HesaplaGovdesi {...taban} mobil={false} sonraki={sonraki} />)
-    expect(sarmalayici()?.style.marginTop).toBe('var(--bosluk-36)')
-    cleanup()
-    render(<HesaplaGovdesi {...taban} mobil sonraki={sonraki} />)
-    expect(sarmalayici()?.style.marginTop).toBe('0px')
+  it('kanal hattı tablosu kapalı başlar; "Detaylı seçim" açar: 3 satır; "+ Satır ekle" yeni kanal satırını panjurdan ÖNCE ekler; satır silinir', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    expect(document.querySelectorAll('[data-hat-satir]')).toHaveLength(0)
+    fireEvent.click(detayDugme())
+    expect(document.querySelectorAll('[data-hat-satir]')).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: /Satır ekle/ }))
+    const satirlar = [...document.querySelectorAll<HTMLElement>('[data-hat-satir]')]
+    expect(satirlar).toHaveLength(4)
+    expect(satirlar[3]?.textContent).toContain('Sabit kayıp')
+    expect(satirlar[2]?.textContent).not.toContain('Sabit kayıp')
+    fireEvent.click(within(satirlar[2] as HTMLElement).getAllByRole('button').slice(-1)[0] as HTMLElement)
+    expect(document.querySelectorAll('[data-hat-satir]')).toHaveLength(3)
   })
-  it('liste boşken (ya da sağlayıcı yokken) kart hiç çizilmez; "0 ürün" yazılmaz', () => {
-    const bosDurumlar: Array<KabukListesi['urunler'] | null> = [null, []]
-    for (const u of bosDurumlar) {
-      goster(u)
-      expect(screen.queryByRole('button', { name: /Teklif listesine git/ })).toBeNull()
-      expect(document.body.textContent).not.toMatch(/0 ürün/)
-      cleanup()
+
+  it('tek içerik: tablo kapalıyken yok, cümle "saatte 325 m³"; "Detaylı seçim" açılınca sonuç cümlesi değişmez', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect((aside().querySelector('.ha-cumle')?.textContent ?? '').replace(/\u00A0/g, ' ')).toContain('Odanız için saatte 325 m³ hava çeken')
+    expect(aside().querySelector('.ha-cumle')?.textContent).toContain('dakikada bir yenileyen')
+    fireEvent.click(detayDugme())
+    expect(screen.getByRole('table')).toBeTruthy()
+    expect(aside().querySelector('.ha-cumle')?.textContent).toContain('dakikada bir yenileyen')
+    expect(aside().querySelector('.ha-cumle')?.textContent).not.toContain('54,0 m³ × 6 1/h')
+  })
+
+  it('düğme: aria-expanded açık/kapalıyı söyler, aria-controls bölümü gösterir, yazısı Kapat olur; odak düğmede kalır', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    const d = detayDugme()
+    d.focus()
+    expect(d.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(d)
+    const acik = detayDugme()
+    expect(acik).toBe(d)
+    expect(acik.textContent).toBe('Kapat')
+    expect(acik.getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(acik)
+    const bolum = document.getElementById(acik.getAttribute('aria-controls') ?? '')
+    expect(bolum?.querySelector('[data-hat-satir]')).not.toBeNull()
+    fireEvent.click(acik)
+    expect(detayDugme().getAttribute('aria-expanded')).toBe('false')
+    expect(detayDugme().textContent).toBe('Detaylı seçim')
+    expect(document.activeElement).toBe(d)
+    expect(document.getElementById(acik.getAttribute('aria-controls') ?? '')?.children).toHaveLength(0)
+  })
+
+  it('açık/kapalı hâl adreste saklanır: açınca ?detay=1, kapatınca parametre kalkar; diğer parametreler korunur', () => {
+    window.history.replaceState({}, '', '/tr/hesapla?mekan=ev&alan=100')
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(detayDugme())
+    expect(new URLSearchParams(window.location.search).get('detay')).toBe('1')
+    expect(new URLSearchParams(window.location.search).get('alan')).toBe('100')
+    fireEvent.click(detayDugme())
+    expect(new URLSearchParams(window.location.search).has('detay')).toBe(false)
+    expect(new URLSearchParams(window.location.search).get('mekan')).toBe('ev')
+  })
+
+  it('adres ?detay=1 bölümü açık getirir; eski ?gor=muh bağlantısı da; ?gor=sade açmaz', () => {
+    window.history.replaceState({}, '', '/tr/hesapla?detay=1')
+    const a = render(<HesaplaGovdesi {...taban} />)
+    expect(detayDugme().getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelectorAll('[data-hat-satir]')).toHaveLength(3)
+    a.unmount()
+    window.history.replaceState({}, '', '/tr/hesapla?gor=muh')
+    const b = render(<HesaplaGovdesi {...taban} />)
+    expect(detayDugme().getAttribute('aria-expanded')).toBe('true')
+    b.unmount()
+    window.history.replaceState({}, '', '/tr/hesapla?gor=sade')
+    render(<HesaplaGovdesi {...taban} />)
+    expect(detayDugme().getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('adım 2 "Detaylı seçim" bağlantısı bölümü açar', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(screen.getByRole('button', { name: /Hava nasıl çıkacak/ }))
+    fireEvent.click(within(document.querySelector('.ha-girdi') as HTMLElement).getByRole('button', { name: 'Detaylı seçim' }))
+    expect(within(document.querySelector('.ha-hat') as HTMLElement).getByRole('button', { name: 'Kapat' }).getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelectorAll('[data-hat-satir]')).toHaveLength(3)
+  })
+
+  it('adım 2 bağlantısı klavyeyle (detail 0) basılınca odak kartın başlığına geçer; fareyle odak taşınmaz; aria-expanded ve aria-controls korunur; kart kaydırılır', async () => {
+    const kaydir = vi.fn()
+    vi.stubGlobal('scrollBy', kaydir)
+    Object.defineProperty(window, 'scrollBy', { value: kaydir, configurable: true, writable: true })
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(screen.getByRole('button', { name: /Hava nasıl çıkacak/ }))
+    const kartDugme = (): HTMLElement => within(document.querySelector(".ha-hat") as HTMLElement).getByRole("button", { name: /^(Detaylı seçim|Kapat)$/ })
+    const girdi = document.querySelector('.ha-girdi') as HTMLElement
+    fireEvent.click(within(girdi).getByRole('button', { name: 'Detaylı seçim' }), { detail: 1 })
+    await new Promise((r) => setTimeout(r, 5))
+    expect(document.activeElement?.id).not.toBe('ha-detay-baslik')
+    expect(kartDugme().getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById(kartDugme().getAttribute('aria-controls') ?? '')?.querySelector('[data-hat-satir]')).not.toBeNull()
+    fireEvent.click(kartDugme())
+    fireEvent.click(within(girdi).getByRole('button', { name: 'Detaylı seçim' }), { detail: 0 })
+    await waitFor(() => expect(document.activeElement?.id).toBe('ha-detay-baslik'))
+    expect(document.getElementById('ha-detay-karti')?.contains(document.activeElement)).toBe(true)
+    expect(kartDugme().getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('aç/kapatta düğmenin ekrandaki yeri korunur (sayfa zıplamaz): düğme 60 px kayarsa aynı kadar kaydırılır', () => {
+    const kaydir = vi.fn()
+    Object.defineProperty(window, 'scrollBy', { value: kaydir, configurable: true, writable: true })
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const top = this.tagName === 'BUTTON' && this.getAttribute('aria-controls') ? (document.querySelector('.ha-hat-ic') ? 560 : 500) : 0
+      return { top, bottom: top, left: 0, right: 0, width: 0, height: 0, x: 0, y: top, toJSON: () => ({}) }
+    })
+    try {
+      render(<HesaplaGovdesi {...taban} />)
+      fireEvent.click(detayDugme())
+      expect(kaydir).toHaveBeenCalledWith({ top: 60, behavior: 'auto' })
+      kaydir.mockClear()
+      fireEvent.click(detayDugme())
+      expect(kaydir).toHaveBeenCalledWith({ top: -60, behavior: 'auto' })
+    } finally {
+      rect.mockRestore()
     }
   })
-  it('liste doluyken kart ilk sırada ve sayı başlıktaki Teklif düğmesiyle aynı toplamdır (adet toplamı, satır sayısı değil)', () => {
-    goster([{ sku: 'A', ad: 'A', adet: 2 }])
-    expect(screen.getByRole('button', { name: /Teklif listesine git/ }).textContent).toContain('Teklif listesine git (2 ürün)')
+
+  it('elle girilen hat debisi kapalı özette de yazılır (TR); boşken ya da geçersizken yazılmaz', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    const ozet = (): string => (document.querySelector('.ha-hat-bas > span')?.textContent ?? '').replace(/\u00A0/g, ' ')
+    expect(ozet()).toBe('Kanal hattı: Ø200, 10 m, 2 dirsek')
+    fireEvent.click(detayDugme())
+    const kutu = screen.getByLabelText(/^Hat debisi/, sayiKutusu)
+    fireEvent.change(kutu, { target: { value: '500' } })
+    fireEvent.click(detayDugme())
+    expect(detayDugme().getAttribute('aria-expanded')).toBe('false')
+    expect(ozet()).toBe('Kanal hattı: Ø200, 10 m, 2 dirsek · hat debisi 500 m³/h (elle)')
+    fireEvent.click(detayDugme())
+    fireEvent.change(screen.getByLabelText(/^Hat debisi/, sayiKutusu), { target: { value: 'abc' } })
+    expect(ozet()).toBe('Kanal hattı: Ø200, 10 m, 2 dirsek')
+  })
+
+  it('boş ve yanlış girişte özet satırı doğru kalır: debi 0 iken kanal hattı özeti, kanal satırı silinince "yok"; NaN ve eksik anahtar yok', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.change(screen.getByLabelText(/^Oda alanı/, sayiKutusu), { target: { value: '0' } })
+    const ozet = (): string => (document.querySelector('.ha-hat-bas > span')?.textContent ?? '').replace(/\u00A0/g, ' ')
+    expect(ozet()).toBe('Kanal hattı: Ø200, 10 m, 2 dirsek')
+    fireEvent.click(detayDugme())
+    const satirlar = [...document.querySelectorAll<HTMLElement>('[data-hat-satir]')]
+    fireEvent.click(within(satirlar[1] as HTMLElement).getAllByRole('button').slice(-1)[0] as HTMLElement)
+    expect(ozet()).toBe('Kanal hattı: yok, duvardan çıkış')
+    expect(metin()).not.toContain('NaN')
+    expect(metin()).not.toContain('⟦')
+  })
+
+  it('sekme değişince formül kapanır; girdiler korunur (HS2-8); fan formülü "Detaylı seçim" içindedir', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    expect(screen.queryByRole('button', { name: /Nasıl hesapladık/ })).toBeNull()
+    fireEvent.click(detayDugme())
+    fireEvent.click(screen.getByRole('button', { name: /Nasıl hesapladık/ }))
+    expect(document.querySelector('.ha-formul-ic')).not.toBeNull()
+    fireEvent.click(sekme(/Hava perdesi/))
+    expect(document.querySelector('.ha-formul-ic')).toBeNull()
+    fireEvent.click(sekme(/Oda için fan/))
+    expect(metin()).toContain('325 m³/h')
+  })
+})
+
+describe('Hesapla gövdesi: model bölümü ve seçim (HS2-68…HS2-84)', () => {
+  it('başlık, en çok beş seri, "Önerilen model"; karta tıklayınca "Seçtiğiniz model"', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Size uygun fanlar' })).toBeTruthy()
+    const kartlar = document.querySelectorAll('.ha-model')
+    expect(kartlar.length).toBeGreaterThan(1)
+    expect(kartlar.length).toBeLessThanOrEqual(5)
+    expect(aside().textContent).toContain('Önerilen model')
+    const ikinci = kartlar[1]?.querySelector<HTMLElement>('.ha-model-sec')
+    if (!ikinci) throw new Error('ikinci kart yok')
+    fireEvent.click(ikinci)
+    expect(ikinci.getAttribute('aria-pressed')).toBe('true')
+    expect(aside().textContent).toContain('Seçtiğiniz model')
+  })
+
+  it('tür çipi: tıklanınca uç tür parametresiyle sorulur', async () => {
+    render(<HesaplaGovdesi {...taban} />)
+    const cipler = document.querySelectorAll('.ha-cip button')
+    expect(cipler.length).toBeGreaterThan(1)
+    fireEvent.click(cipler[1] as HTMLElement)
+    await waitFor(() => expect(cagrilar.some((a) => a.includes('tur='))).toBe(true))
+  })
+
+  it('uç hata verirse "yüklenemedi" ve Tekrar; sonuç sayıları geçerli kalır; tekrar dene çalışır', async () => {
+    fetchKur('hata')
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.change(screen.getByLabelText(/^Oda alanı/, sayiKutusu), { target: { value: '25' } })
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Öneri yüklenemedi'))
+    expect(metin()).toContain('m³/h')
+    fetchKur('ok')
+    fireEvent.click(screen.getByRole('button', { name: 'Yeniden dene' }))
+    await waitFor(() => expect(document.querySelectorAll('.ha-model').length).toBeGreaterThan(0))
+  })
+
+  it('uygun model yoksa kesik çizgili boş durum ve yedek (gereğinden büyük) satırlar', async () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(screen.getByRole('radio', { name: /Depo, atölye/ }))
+    fireEvent.change(screen.getByLabelText(/^Depo alanı/, sayiKutusu), { target: { value: '200' } })
+    fireEvent.change(screen.getByLabelText(/^Tavan yüksekliği/, sayiKutusu), { target: { value: '5' } })
+    await waitFor(() => expect(document.querySelector('.ha-bos')).not.toBeNull())
+    expect(document.querySelector('.ha-bos')?.textContent).toContain('model yok')
+    expect(screen.getByRole('button', { name: 'Bütün modellere bak' })).toBeTruthy()
+  })
+
+  it('teklif listesine ekleme kabuk bağlamına yazar; "Bu hatla teklif iste" ihtD ve ihtP taşır (HS2-58)', () => {
+    const ekle = vi.fn()
+    const liste: ListeDeger = { adet: () => 0, onAdet: vi.fn(), ekle }
+    render(<ListeBaglam.Provider value={liste}><HesaplaGovdesi {...taban} /></ListeBaglam.Provider>)
+    fireEvent.click(within(aside()).getByRole('button', { name: /Teklif listesine ekle/ }))
+    expect(ekle).toHaveBeenCalledTimes(1)
+    expect(ekle.mock.calls[0]?.[0]).toMatchObject({ sku: 'VRT-17164', adlar: { tr: 'Lineo 200 Quiet' } })
+    expect(within(aside()).getByRole('link', { name: 'Bu hatla teklif iste' }).getAttribute('href')).toBe('/tr/teklif-iste?ihtD=325&ihtP=130')
+  })
+
+  it('listede olan model için ikinci tıklama teklif sayfasına gider', () => {
+    const liste: ListeDeger = { adet: () => 1, onAdet: vi.fn(), ekle: vi.fn() }
+    render(<ListeBaglam.Provider value={liste}><HesaplaGovdesi {...taban} /></ListeBaglam.Provider>)
+    fireEvent.click(within(aside()).getByRole('button', { name: /Teklif listesinde/ }))
+    expect(push).toHaveBeenCalledWith('/tr/teklif-iste')
+  })
+})
+
+describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
+  it('perde: altın değerler, model adları, cümle; kendi "Detaylı seçim"inde teknik tablo', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(sekme(/Hava perdesi/))
+    expect(aside().textContent).toContain('≈ 2.121')
+    expect(aside().textContent).toContain('≈ 9,4')
+    expect(aside().querySelector('.ha-cumle')?.textContent).toContain('Kapınızdan inen hava zemine')
+    expect(metin()).toContain('Perde 158')
+    expect(metin()).toContain('Perde 197')
+    expect(aside().textContent).toContain('En yakın uygun model')
+    expect(aside().querySelector('dl.ha-dl')).toBeNull()
+    const d = within(aside()).getByRole('button', { name: 'Detaylı seçim' })
+    expect(d.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(d)
+    expect(within(aside()).getByRole('button', { name: 'Kapat' }).getAttribute('aria-expanded')).toBe('true')
+    expect(aside().querySelector('dl.ha-dl')).not.toBeNull()
+    expect(aside().textContent).toContain('≈ 56 W')
+    expect(aside().querySelector('.ha-cumle')?.textContent).toContain('Kapınızdan inen hava zemine')
+    expect(new URLSearchParams(window.location.search).get('detay')).toBe('1')
+  })
+
+  it('perde: ölçü sınır dışıysa büyük sayılar çizilmez', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(sekme(/Hava perdesi/))
+    fireEvent.change(screen.getAllByLabelText(/Kapı eni|Perde eni|^Kapı genişliği/i, sayiKutusu)[0] as HTMLElement, { target: { value: '0' } })
+    expect(aside().querySelector('.ha-buyuk')).toBeNull()
+  })
+
+  it('jet fan: 18.000 m³/h; cümle otopark; kendi "Detaylı seçim"inde itki ve belirleyen satırı', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(sekme(/Jet fan/))
+    expect(aside().textContent).toContain('18.000')
+    expect(aside().querySelector('.ha-cumle')?.textContent).toContain('Otoparkınızın havasını temiz tutmak için')
+    expect(aside().querySelector('dl.ha-dl')).toBeNull()
+    fireEvent.click(within(aside()).getByRole('button', { name: 'Detaylı seçim' }))
+    const dt = Array.from(aside().querySelectorAll('dl.ha-dl dt')).map((e) => e.textContent)
+    expect(dt).toContain(sozluk('tr')['jf.itki'])
+    expect(dt).toContain(sozluk('tr')['jf.belirleyen'])
+    expect(aside().querySelector('.ha-cumle')?.textContent).not.toContain(sozluk('tr')['jf.belirleyen'])
+  })
+
+  it('formül bölümü: perde için kaynak listesi 21 satır, jet için 23 satır', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(sekme(/Hava perdesi/))
+    fireEvent.click(screen.getByRole('button', { name: /kaynak/i }))
+    expect(document.querySelectorAll('.ha-kay > div')).toHaveLength(21)
+    fireEvent.click(sekme(/Jet fan/))
+    fireEvent.click(screen.getByRole('button', { name: /kaynak/i }))
+    expect(document.querySelectorAll('.ha-kay > div')).toHaveLength(23)
+  })
+})
+
+describe('Hesapla gövdesi: adres parametreleri (HS2-12)', () => {
+  it('?arac=perde&detay=1 ve eski ?arac=perde&gor=muh ilk yüklemede okunur: perde seçili, Detaylı seçim açık', () => {
+    window.history.replaceState({}, '', '/tr/hesapla?arac=perde&detay=1')
+    const a = render(<HesaplaGovdesi {...taban} />)
+    expect(sekme(/Hava perdesi/).getAttribute('aria-selected')).toBe('true')
+    expect(aside().querySelector('dl.ha-dl')).not.toBeNull()
+    a.unmount()
+    window.history.replaceState({}, '', '/tr/hesapla?arac=jet&gor=muh')
+    render(<HesaplaGovdesi {...taban} />)
+    expect(sekme(/Jet fan/).getAttribute('aria-selected')).toBe('true')
+    expect(aside().querySelector('dl.ha-dl')).not.toBeNull()
+  })
+
+  it('?mekan=ev&alan=100 elle girildi sayılır', () => {
+    window.history.replaceState({}, '', '/tr/hesapla?mekan=ev&alan=100')
+    render(<HesaplaGovdesi {...taban} />)
+    expect((screen.getByLabelText(/^Evin toplam alanı/, sayiKutusu) as HTMLInputElement).value).toBe('100')
+  })
+})
+
+describe('Hesapla gövdesi: EN (sayı biçimi, "duct" terimi)', () => {
+  const en = { ...taban, dil: 'EN' as const, metin: metinOku('en'), ilkOneri: null }
+  it('perde sayıları en-GB: 2,121 ve 9.4; eksik anahtar yok', () => {
+    render(<HesaplaGovdesi {...en} />)
+    fireEvent.click(screen.getByRole('tab', { name: /Air curtain/ }))
+    expect(aside().textContent).toContain('≈ 2,121')
+    expect(aside().textContent).toContain('≈ 9.4')
+    expect(document.querySelector('[data-vh-hesapla]')?.getAttribute('lang')).toBe('en')
+    expect(metin()).not.toContain('⟦')
+  })
+  it('Detaylı seçim EN: "Selection details" / "Close" (üretilmiş sözlükteki "Detailed selection" yinelenmez, INV-YENI-SITE-SOZLUK-2), özet "Duct run", aria-expanded; perde ve jet aynı davranır', () => {
+    render(<HesaplaGovdesi {...en} />)
+    expect(screen.queryByRole('tab', { name: /Engineer|Compact/ })).toBeNull()
+    expect((document.querySelector('.ha-hat-bas > span')?.textContent ?? '').replace(/\u00A0/g, ' ')).toBe('Duct run: Ø200, 10 m, 2 bends')
+    const d = screen.getByRole('button', { name: 'Selection details' })
+    expect(d.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(d)
+    expect(screen.getByRole('button', { name: 'Close' }).getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelectorAll('[data-hat-satir]')).toHaveLength(3)
+    fireEvent.change(screen.getByLabelText(/^Line flow|^Run flow|flow/i, sayiKutusu), { target: { value: '500' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect((document.querySelector('.ha-hat-bas > span')?.textContent ?? '').replace(/\u00A0/g, ' ')).toBe('Duct run: Ø200, 10 m, 2 bends · run flow 500 m³/h (manual)')
+    fireEvent.click(screen.getByRole('button', { name: 'Selection details' }))
+    for (const ad of [/Air curtain/, /Jet fan/]) {
+      fireEvent.click(screen.getByRole('tab', { name: ad }))
+      expect(within(aside()).getByRole('button', { name: 'Close' }).getAttribute('aria-expanded')).toBe('true')
+      expect(aside().querySelector('dl.ha-dl')).not.toBeNull()
+    }
+    expect(metin()).not.toContain('⟦')
+  })
+  it('TSR-328: giriş kutuları EN ondalık nokta, TR ondalık virgül gösterir; "2.7" ve "2,7" aynı sonucu verir', () => {
+    render(<HesaplaGovdesi {...en} />)
+    const yuk = (): HTMLInputElement => screen.getByLabelText(/^Ceiling height/, sayiKutusu) as HTMLInputElement
+    expect(yuk().value).toBe('2.7')
+    fireEvent.change(yuk(), { target: { value: '2,7' } })
+    expect(yuk().value).toBe('2.7')
+    const a = aside().textContent
+    fireEvent.change(yuk(), { target: { value: '2.7' } })
+    expect(yuk().value).toBe('2.7')
+    expect(aside().textContent).toBe(a)
+    fireEvent.click(screen.getByRole('tab', { name: /Air curtain/ }))
+    for (const k of [screen.getByLabelText(/^Door width/, sayiKutusu), screen.getByLabelText(/^Door height/, sayiKutusu)]) expect((k as HTMLInputElement).value).toMatch(/^\d+\.\d$/)
     cleanup()
-    goster([{ sku: 'A', ad: 'A', adet: 1 }, { sku: 'B', ad: 'B', adet: 2 }])
-    expect(screen.getByRole('button', { name: /Teklif listesine git/ }).textContent).toContain('(3 ürün)')
+    render(<HesaplaGovdesi {...taban} ilkOneri={null} />)
+    fireEvent.change(screen.getByLabelText(/^Tavan yüksekliği/, sayiKutusu), { target: { value: '2.7' } })
+    expect((screen.getByLabelText(/^Tavan yüksekliği/, sayiKutusu) as HTMLInputElement).value).toBe('2,7')
+  })
+  it('fan: "duct" kullanılır, "boru" ve eksik anahtar yok', () => {
+    render(<HesaplaGovdesi {...en} />)
+    fireEvent.click(screen.getByRole('button', { name: /How will the air leave|exit|Step 2|^2/i }))
+    expect(metin().toLowerCase()).toContain('duct')
+    expect(metin()).not.toContain('⟦')
+    expect(metin().toLowerCase()).not.toContain('boru')
+  })
+})
+
+describe('Hesapla gövdesi: telefon özet çubuğu ve hareket (HS2-91, 37)', () => {
+  it('özet çubuğu çizilir (CSS yalnız ≤900 px gösterir): seçili modelin özeti, sabit konum', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    const cubuk = document.querySelector<HTMLElement>('.ha-ozet')
+    expect(cubuk?.textContent).toContain('325 m³/h · 130 Pa')
+    expect(cubuk?.textContent).toContain('Lineo 200 Quiet')
+    expect(cubuk?.style.position).toBe('fixed')
+  })
+  it('reduced-motion akış ve pervaneyi durdurur, geçişleri kapatır', () => {
+    const kok = path.join(process.cwd(), 'app', '[lang]', '(vitrin)', '[bolum]', '_bilesen')
+    const arac = readFileSync(path.join(kok, 'hesapla-arac.css'), 'utf8')
+    const sahne = readFileSync(path.join(kok, 'hesapla-sahne.css'), 'utf8')
+    expect(arac).toContain('@media (prefers-reduced-motion:reduce){.ha *{transition:none!important}}')
+    expect(sahne).toMatch(/prefers-reduced-motion:reduce\)\{\.ha-akis,\.ha-don\{animation:none\}\}/)
+  })
+})
+
+describe('Hesapla gövdesi: girdi üst sınırı (TSR-330)', () => {
+  const alanKutusu = (): HTMLInputElement => screen.getByLabelText(/^Oda alanı/, sayiKutusu) as HTMLInputElement
+  const en = { ...taban, dil: 'EN' as const, metin: metinOku('en'), ilkOneri: null }
+
+  it('kutu: 100.000 m² geçerli (hata yok, sonuç var); 100.001 hata: "En çok 100.000 m²", aria-invalid, sonuç boş, değer kırpılmaz', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.change(alanKutusu(), { target: { value: '100000' } })
+    expect(alanKutusu().getAttribute('aria-invalid')).toBeNull()
+    expect(metin()).not.toContain('En çok')
+    expect(aside().textContent).not.toContain('İhtiyacı girin')
+    fireEvent.change(alanKutusu(), { target: { value: '100001' } })
+    expect(alanKutusu().value).toBe('100001')
+    expect(alanKutusu().getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 100.000 m²')
+    expect(aside().textContent).toContain('İhtiyacı girin. Sonuç burada yazılır.')
+    expect(metin()).not.toContain('NaN')
+    fireEvent.change(alanKutusu(), { target: { value: '1e9' } })
+    expect(alanKutusu().value).toBe('1e9')
+    expect(metin()).toContain('En çok 100.000 m²')
+    expect(aside().textContent).toContain('İhtiyacı girin. Sonuç burada yazılır.')
+  })
+
+  it('tavan 100 m ve değişim 1.000: tam sınır geçerli, üstü "En çok" (TR)', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    const yuk = screen.getByLabelText(/^Tavan yüksekliği/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(yuk, { target: { value: '100' } })
+    expect(yuk.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.change(yuk, { target: { value: '100,5' } })
+    expect(yuk.getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 100 m')
+    fireEvent.change(yuk, { target: { value: '2,7' } })
+    const deg = screen.getByLabelText(/^Hava değişimi/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(deg, { target: { value: '1000' } })
+    expect(deg.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.change(deg, { target: { value: '1001' } })
+    expect(deg.getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 1.000 1/h')
+  })
+
+  it('"2.7" ve "2,7" ikisi de geçerli ve aynı sonucu verir', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    const yuk = screen.getByLabelText(/^Tavan yüksekliği/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(yuk, { target: { value: '2.7' } })
+    expect(yuk.getAttribute('aria-invalid')).toBeNull()
+    expect(metin()).toContain('325 m³/h')
+    fireEvent.change(yuk, { target: { value: '2,7' } })
+    expect(yuk.getAttribute('aria-invalid')).toBeNull()
+    expect(metin()).toContain('325 m³/h')
+  })
+
+  it('adres: alan=100001 kutuda aynen görünür, hata ve boş sonuç; alan=100000 geçerli', () => {
+    window.history.replaceState({}, '', '/tr/hesapla?alan=100001')
+    render(<HesaplaGovdesi {...taban} />)
+    expect(alanKutusu().value).toBe('100001')
+    expect(alanKutusu().getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 100.000 m²')
+    expect(aside().textContent).toContain('İhtiyacı girin. Sonuç burada yazılır.')
+    cleanup()
+    window.history.replaceState({}, '', '/tr/hesapla?alan=100000')
+    render(<HesaplaGovdesi {...taban} />)
+    expect(alanKutusu().getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it('EN: "At most 100,000 m²"', () => {
+    render(<HesaplaGovdesi {...en} />)
+    fireEvent.change(screen.getByLabelText(/^Floor area/, sayiKutusu), { target: { value: '100001' } })
+    expect(metin()).toContain('At most 100,000 m²')
+    expect(metin()).not.toContain('⟦')
+  })
+
+  it('jet fan: yükseklik 100 geçerli, 100,5 hata ve sonuç hesaplanmaz; kapasite için en çok 100.000 araç', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(sekme(/Jet fan/))
+    const yuk = screen.getByLabelText(/^Yükseklik/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(yuk, { target: { value: '100' } })
+    expect(yuk.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.change(yuk, { target: { value: '100,5' } })
+    expect(yuk.getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 100 m')
+    expect(aside().textContent).toContain('izin verilen üst sınırı aşıyor')
+    expect(aside().textContent).not.toContain('18.000')
+    fireEvent.change(yuk, { target: { value: '3' } })
+    const kap = screen.getByLabelText(/^Araç kapasitesi/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(kap, { target: { value: '100001' } })
+    expect(kap.getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 100.000 araç')
+  })
+
+  it('hava perdesi: kapı eni 10 m geçerli, 10,5 "En çok 10 m" (eski sınır korunur)', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(sekme(/Hava perdesi/))
+    const en10 = screen.getByLabelText(/^Kapı eni/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(en10, { target: { value: '10' } })
+    expect(en10.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.change(en10, { target: { value: '10,5' } })
+    expect(en10.getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En çok 10 m')
   })
 })

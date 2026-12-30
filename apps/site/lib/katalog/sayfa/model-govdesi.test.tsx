@@ -933,6 +933,24 @@ describe('ModelGovdesi: katalog kaynak satırı (URN-426, KTL-393; prototip Urun
     expect(within(document.getElementById('k-modeller') as HTMLElement).getByText(`${KAYNAK_TR} · Değerler en yüksek kademede`)).toBeTruthy()
   })
 
+  it('URN-426 ek: Teknik özellikler bölümünün en altında ÜÇÜNCÜ kaynak satırı (prototip k-teknik son paragraf teknikKaynak); alan yoksa satır yok ve boş paragraf payı yerinde', () => {
+    ciz({ ...VERI, katalogKaynak: KAYNAK_TR })
+    const teknik = document.getElementById('k-teknik')
+    if (teknik === null) throw new Error('k-teknik bölümü yok')
+    const p = within(teknik).getByText(KAYNAK_TR)
+    expect(p.tagName).toBe('P')
+    expect(teknik.lastElementChild).toBe(p)
+    expect(p.style.fontSize).toBe('var(--size-caption)')
+    expect(teknik.hasAttribute('data-ek-alt')).toBe(false)
+    expect(teknik.style.paddingBottom).toBe('')
+    cleanup()
+    ciz()
+    const bos = document.getElementById('k-teknik')
+    if (bos === null) throw new Error('k-teknik bölümü yok')
+    expect(bos.textContent).not.toMatch(/Kaynak:|Source:/)
+    expect(bos.hasAttribute('data-ek-alt')).toBe(true)
+  })
+
   it('tek hızlı ses: değer notu yerinde kalır, kaynak satırı en sonda eklenir', () => {
     const ses = VERI.ses
     if (ses === null) throw new Error('fixture')

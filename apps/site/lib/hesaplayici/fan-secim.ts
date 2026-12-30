@@ -1,0 +1,188 @@
+/**
+ * Hesapla aracı: ihtiyaç, hat ve fan seçimi saf mantığı (TSR-311, şartname HS2-99…HS2-104, HS2-71…HS2-75).
+ * Kaynak: çizim `mantik.js` (Design, 29 Aralık); işlev gövdesi, sabit, yuvarlama ve birim AYNEN taşındı, yalnız tip ve dışa aktarma eklendi.
+ * Çizimden farklar (davranışı geçerli girdide değiştirmez, hata yolunu kapatır):
+ *  - `adaylar`: `egri[m.e]` yoksa (bozuk veri) model "eğrisiz" sayılır; çizimde TypeError atardı.
+ *  - `adaylar`: `calismaNoktasi` null verip eğride en az iki nokta varsa model "kısa" (hattı kesmiyor) sayılır, "eğrisiz" değil
+ *    (sitedeki `kesisim` TSR-312 sonrası ilk nokta hat üstündeyse null döner; çizimin `kesisim`'i ilk noktayı döndürür ve aşağıdaki denetim "kısa" sayardı).
+ *  - `hatHesap`: eksik/geçersiz kanalın `cap`/`a`/`b` değeri `null` yerine `undefined` verilir (kanalKaybi'nda ikisi de yanlış-değer).
+ *  - `ihtiyac`: bilinmeyen/prototip adlı mekân "Başka yer" olur (`mekanBul`).
+ * Formüller sitedeki tek kopyadan gelir: `PressureLoss` (basinc.ts) ve `FanEgrisi.calismaNoktasi` (fanEgrisi.ts, TSR-312 düzeltmeli).
+ * Saf modül: sözlüğe, rotaya, Supabase'e, ağa ulaşmaz; sunucuda ve istemcide koşar. Veri parametre gelir, modülde veri tutulmaz.
+ */
+import { egriAra, type CalismaNoktasi, type FanKademe } from '@/components/ds/data/fanEgrisi'
+import type { HatParca, PressureLoss } from '@/components/ds/data/basinc'
+import { HAT_CAPLARI, HAT_ELEMANLARI, kanalMi, pozitif, sifirdanBuyuk, type HatSatiri } from './hesap'
+import { sinirAsti } from './hesapla-sinir'
+import { MEKAN, mekanBul,type MekanAnahtari, type MekanKaydi } from './fan-metin'
+import type { FanAday, FanCikis, FanSecimVeri } from './fan-tipler'
+
+/** Girdi ayrıştırma (HS2-102): `n` > 0 ya da null, `sy` ≥ 0 ya da 0; virgül ondalık. Tek kopya: hesap.ts `pozitif` / `sifirdanBuyuk`. */
+export const n = pozitif
+export const sy = sifirdanBuyuk
+/** Kanal çapı listesi, mm (HS2-102, HS2-30). */
+export const CAPLAR: readonly number[] = HAT_CAPLARI
+/** Hat elemanı türleri (HS2-102). */
+export const ELT = HAT_ELEMANLARI
+export { kanalMi, MEKAN, mekanBul }
+export type { MekanAnahtari, MekanKaydi }
+
+/* Başlangıç kanal çapı (yalnız kanalla dışarı). Kaynaklı değer değil, OPS kararıyla başlangıç tercihi; kullanıcı değiştirir (HS2-23). */
+export const basCap = (mekan: string | null | undefined): string => (mekan === 'banyo' || mekan === 'mutfak' ? '125' : mekan === 'ev' ? '160' : '200')
+
+/** `ihtiyac` girdisi: kutular metin olabilir (virgüllü ondalık); yöntem `kaynak` ise mekânın kaynaklı debisi kullanılır. */
+export interface IhtiyacGirdi { alan?: unknown; yuk?: unknown; deg?: unknown; mekan?: string; yontem?: string; hDebi?: unknown }
+export interface Ihtiyac {
+  a: number | null
+  h: number | null
+  d: number | null
+  /** Hacim, m³ */
+  V: number | null
+  /** Hacim × saatlik değişim, 5'in üst katı (prototip) */
+  Qo: number | null
+  /** Seçili yönteme göre debi (kaynaklı ya da hacimden) */
+  Qh: number | null
+  /** Hat debisi: kutu doluysa o, değilse Qh */
+  HQ: number | null
+  kay: boolean
+  M: MekanKaydi
+}
+export function ihtiyac(s: IhtiyacGirdi): Ihtiyac {
+  /* TSR-330: üst sınırı aşan alan, yükseklik ve değişim kırpılmaz, hesaba girmez (null; sonuç boş hâlde kalır) */
+  const a = sinirAsti('alan', s.alan) ? null : n(s.alan), h = sinirAsti('yuk', s.yuk) ? null : n(s.yuk), d = sinirAsti('deg', s.deg) ? null : n(s.deg), V = a && h ? a * h : null
+  const M = mekanBul(s.mekan), kay = s.yontem === 'kaynak' && !!M.debi
+  const Qo = V && d ? Math.ceil(V * d / 5) * 5 : null /* prototip: hacim × saatlik değişim, 5'in üst katı */
+  const Qh = kay ? (M.debi ?? null) : Qo, HQ = n(s.hDebi) || Qh
+  return { a, h, d, V, Qo, Qh, HQ, kay, M }
+}
+
+/** `hatHesap`'ın ihtiyaç duyduğu basınç kaybı hesabı: sitedeki `PressureLoss`'un bu iki üyesi (çizimde dışarıdan verilirdi). */
+export type HatKaybiHesabi = Pick<typeof PressureLoss, 'ELEMAN_PA' | 'hatKaybi'>
+export interface HatSatirSonucu {
+  /** Yüzde pay, en büyük kalan yöntemiyle 100'e tamamlanmış */
+  yuz: number
+  /** Ara toplam içindeki oran (0-1) */
+  pay: number
+  /** Gerçek hız, m/s; yalnız geçerli kanal satırında */
+  hiz: number | null
+  /** Hız 8 m/s üstünde (HS2-44) */
+  hizli: boolean
+}
+export interface HatSonucu {
+  /** Emniyet payı dahil toplam, Pa (yuvarlanmamış) */
+  TOP: number
+  /** Ekranda ve seçimde kullanılan: `ceil(TOP/5)·5` */
+  P: number
+  satir: HatSatirSonucu[]
+}
+/* Prototip renderValsAna 116-124 ile aynı: emniyet 0,15 (şirket kuralı, oranı ekranda yazılmaz), geçersiz kanal 0 Pa. */
+export function hatHesap(PL: HatKaybiHesabi, hat: readonly HatSatiri[], HQ: number | null): HatSonucu {
+  const ELP: Readonly<Record<string, number>> = PL.ELEMAN_PA
+  const ham = hat.map((r): HatParca => (kanalMi(r)
+    ? { tur: 'kanal', debi: HQ || 0, cap: r.tip === 'yuvarlak' ? n(r.cap) ?? undefined : undefined, a: r.tip === 'dikdortgen' ? n(r.a) ?? undefined : undefined, b: r.tip === 'dikdortgen' ? n(r.b) ?? undefined : undefined, boy: sy(r.boy), dirsek: sy(r.dirsek), te: sy(r.te), damper: sy(r.damper), girisCikis: sy(r.gc) }
+    : { tur: 'eleman', ad: r.tip, pa: ELP[r.tip] || 0 }))
+  const gec = ham.map((h) => h.tur === 'eleman' || (h.debi > 0 && !!(h.cap || (h.a && h.b))))
+  const HK = PL.hatKaybi(ham.map((h, i): HatParca => (gec[i] ? h : { tur: 'eleman', ad: '', pa: 0 })), { emniyet: 0.15 })
+  const TOP = HK.toplam, P = Math.ceil(TOP / 5) * 5
+  const yuz = yuzdeler(HK.satir.map((x) => x.toplam))
+  return { TOP, P, satir: HK.satir.map((x, i) => {
+    const kanalGec = ham[i]?.tur === 'kanal' && !!gec[i], hiz = kanalGec && 'hiz' in x ? x.hiz : null
+    return { yuz: yuz[i] ?? 0, pay: HK.ara > 0 ? x.toplam / HK.ara : 0, hiz, hizli: hiz != null && hiz > 8 }
+  }) }
+}
+
+/* En büyük kalan yöntemi: tam sayı yüzdeler 100'e tamamlanır. */
+export function yuzdeler(L: readonly number[]): number[] {
+  const T = L.reduce((t, x) => t + x, 0); if (!(T > 0)) return L.map(() => 0)
+  const h = L.map((x) => x / T * 100), t = h.map(Math.floor); let k = 100 - t.reduce((a, b) => a + b, 0)
+  h.map((x, i): [number, number] => [x - (t[i] ?? 0), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if (k > 0) { t[i] = (t[i] ?? 0) + 1; k-- } })
+  return t
+}
+
+/* Tip: üründe kayıtlı grup (dal) + seri kaydındaki "Kullanım yeri" cümlesi (veri-uret.py TIP). Sıra: 0 seçilen çıkışa uyan tip · 1 öteki gruplar · 2 çatı, duman egzoz, radyal (listede kalır, öne geçmez). */
+export type TipSirasi = 0 | 1 | 2
+export const tipSira = (m: Pick<FanAday, 'y' | 'd'>, cikis: FanCikis): TipSirasi => (m.y === (cikis === 'duvar' ? 'duvar' : 'kanal') ? 0 : m.y === 'cati' || m.d === 'roof-fans' || m.d === 'smoke-exhaust-fans' || m.d === 'centrifugal-fans' ? 2 : 1)
+/* Ağız çapı hattın çapına uyuyor mu: 0 uyar · 1 kayıtlı ama başka çap · 2 kayıt yok */
+export const capSira = (m: Pick<FanAday, 'c'>, cap: string | number | null | undefined): TipSirasi => (!m.c || !cap ? 2 : +m.c === +cap ? 0 : 1)
+/* Eğrisinin küçük ucunda çalışan fan: çalışma noktası, modelin en yüksek devirdeki serbest debisinin dörtte birinden az */
+export const UC = 0.25
+
+/** `adaylar`'ın kullandığı fan eğrisi hesabı: sitedeki `FanEgrisi.calismaNoktasi` (çizimde dışarıdan verilirdi). */
+export interface FanEgrisiHesabi {
+  calismaNoktasi: (kademeler: ReadonlyArray<FanKademe> | null | undefined, Q: number, P: number) => CalismaNoktasi | null
+}
+/** Uygunluk sonucu: model, çalışma noktası, ihtiyaca oranı ve sıra anahtarları. */
+export interface FanAdayiSonucu {
+  m: FanAday
+  /** Çalışma noktası: kademe sırası `i`, kesişim `x` ({ q, p }), oran `r` */
+  k: CalismaNoktasi
+  /** q₀ / Q */
+  r: number
+  /** Mekân kaydı [uygun, kaynak]; süzgeç yoksa null */
+  uyg: readonly [string, string] | null
+  /** Çalışma debisinin modelin en yüksek debisine oranı */
+  pay: number
+  ts: TipSirasi
+  cs: TipSirasi
+  /** 1 = küçük uçta çalışır (sıralama tercihi, model ELENMEZ) */
+  us: 0 | 1
+  /** 1 = mekân süzgeci açık ve serinin o mekân için kaydı YOK (elenmedi; satırda işaretlenir). Sıra: ts → cs → us → ks → r: kayıtlı seri, aynı tip/ağız/uç düzeyindeki kayıtsızdan önce gelir; kayıt durumu (evet/koşullu) kendi içinde sıralanmaz, çizimin r sırası korunur. */
+  ks: 0 | 1
+}
+/** Seri başına ilk model + o serideki kalan modeller. */
+export interface FanSeriSonucu extends FanAdayiSonucu { oteki: FanAdayiSonucu[] }
+export interface FanSayac { yetmez: number; buyuk: number; egrisiz: number; kisa: number; bak: number; /** Süzgeç açıkken mekân kaydı olmayan (elenmeyen, işaretlenen) model sayısı */ kayitsiz: number }
+export interface FanAdaylari {
+  /** 1 ≤ r ≤ 1,3: sıralı, seri başına bir satır */
+  uygun: FanSeriSonucu[]
+  nUygun: number
+  /** 0,9 ≤ r < 1 (r büyükten küçüğe) */
+  sinir: FanSeriSonucu[]
+  nSinir: number
+  /** r > 1,3 */
+  buyuk: FanSeriSonucu[]
+  say: FanSayac
+}
+
+/* Seçim: r = q₀ / Q (q₀: hat direnciyle fan eğrisinin kesiştiği debi). Uygun = 1 ≤ r ≤ 1,3. Sıra: tip → ağız çapı → küçük uçta çalışmayan → r (ihtiyaca yakınlık); her seriden sıradaki ilk model. */
+export const UST = 1.3
+export function adaylar(FE: FanEgrisiHesabi, VR: FanSecimVeri, Q: number, P: number, kul: string | null, cikis: FanCikis, cap: string | number | null | undefined): FanAdaylari | null {
+  if (!(Q > 0) || !(P >= 0)) return null
+  const nok: Record<number, CalismaNoktasi | null | undefined> = {}, say: FanSayac = { yetmez: 0, buyuk: 0, egrisiz: 0, kisa: 0, bak: 0, kayitsiz: 0 }
+  const uygun: FanAdayiSonucu[] = [], sinir: FanAdayiSonucu[] = [], buyuk: FanAdayiSonucu[] = []
+  for (const m of VR.model) {
+    let uyg: readonly [string, string] | null = null
+    /* OPS kararı (29 Aralık): mekân kullanım kaydı canlıda henüz çoğu seride yok. Kayıt YOKSA seri elenmez, listelenir ve "kaydı yok" diye işaretlenir;
+     * kaydı olup evet/koşullu olmayan (hayır, teyit) seri ELENİR; evet/koşullu eskisi gibi girer. */
+    let kayitYok = false
+    if (kul) { const kk = VR.kullanim[m.f]; uyg = (kk ? kk[kul] : undefined) || null; if (!uyg) kayitYok = true; else if (uyg[0] !== 'evet' && uyg[0] !== 'kosullu') continue }
+    say.bak++
+    if (kayitYok) say.kayitsiz++
+    if (m.e == null) { say.egrisiz++; continue }
+    const eg = VR.egri[m.e]
+    if (!eg) { say.egrisiz++; continue }
+    const onceki = nok[m.e]
+    const k = onceki !== undefined ? onceki : (nok[m.e] = FE.calismaNoktasi(eg.map((x) => ({ ad: '', pq: x[0] })), Q, P))
+    /* null: kademelerin hiçbiri hattı kesmiyor (TSR-312: ilk nokta hat üstündeyse `kesisim` null verir) ya da noktalı eğri yok.
+     * Çizimde ilk durum ilk noktayı döndürüp aşağıdaki denetimle "kısa" sayılırdı; burada eğri noktası varsa yine "kısa" (HS2-104, HS2-79). */
+    if (!k) { if (eg.some((x) => x[0].length >= 2)) say.kisa++; else say.egrisiz++; continue }
+    /* kesisim, eğri hattı kesmeden biterse eğrinin son noktasını döndürür; o nokta çalışma noktası DEĞİLDİR (eğri hattın ötesinde başlıyorsa ilk nokta için de aynı) → önerilmez, sayılır */
+    const pSis = P * (k.x.q / Q) * (k.x.q / Q), kp = k.x.p ?? 0; if (kp > pSis * 1.02 + 1 || kp < pSis * 0.98 - 1) { say.kisa++; continue }
+    const enQ = Math.max(...eg.map((x) => Math.max(...x[0].map((p) => p[0]))))
+    const o: FanAdayiSonucu = { m, k, r: k.r, uyg, pay: k.x.q / enQ, ts: tipSira(m, cikis), cs: capSira(m, cap), us: k.x.q / enQ < UC ? 1 : 0, ks: kayitYok ? 1 : 0 }
+    if (k.r >= 1 && k.r <= UST) uygun.push(o); else if (k.r > UST) { say.buyuk++; buyuk.push(o) } else { say.yetmez++; if (k.r >= 0.9) sinir.push(o) }
+  }
+  const sirala = (L: FanAdayiSonucu[]): FanAdayiSonucu[] => L.sort((x, y) => x.ts - y.ts || x.cs - y.cs || x.us - y.us || x.ks - y.ks || x.r - y.r || String(x.m.a).length - String(y.m.a).length || String(x.m.s).localeCompare(String(y.m.s)))
+  const seri = (L: FanAdayiSonucu[]): FanSeriSonucu[] => { const g = new Map<string, FanSeriSonucu>(); sirala(L).forEach((o) => { const v = g.get(o.m.f); if (v) v.oteki.push(o); else g.set(o.m.f, { ...o, oteki: [] }) }); return [...g.values()] }
+  return { uygun: seri(uygun), nUygun: uygun.length, sinir: seri(sinir.sort((x, y) => y.r - x.r)), nSinir: sinir.length, buyuk: seri(buyuk), say }
+}
+
+/**
+ * Kartın güç satırı (çizim `guc`): seçilen kademenin güç eğrisinden çalışma debisindeki değer, W; güç eğrisi kayıtsızsa ya da debi
+ * eğrinin aralığı dışındaysa null (HS2-77, HS2-112: eğrisi kademeyle eşleşmeyen modelde yazılmaz).
+ */
+export const fanGucu = (VR: Pick<FanSecimVeri, 'egri'>, o: Pick<FanAdayiSonucu, 'm' | 'k'>): number | null => {
+  if (o.m.e == null) return null
+  const pw = VR.egri[o.m.e]?.[o.k.i]?.[1]
+  return pw && pw.length ? egriAra(pw.slice().sort((a, b) => a[0] - b[0]), o.k.x.q) : null
+}

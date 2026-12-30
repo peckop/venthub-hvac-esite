@@ -37,7 +37,8 @@ export const karYazisi = (v: number, dil: 'tr' | 'en'): string => `${v < 0 ? '-'
 
 /** Geçerlilik altyazısı (prototip 146): süresi dolduysa "Doldu", işleyen durumda kalan gün; yedi gün ve altı uyarı rengi. */
 export function gecerlilikAltyazisi(t: TeklifKaydi, { M, bugun }: Pick<TabloBaglami, 'M' | 'bugun'>): { alt?: string; altTon?: 'tehlike' | 'uyari' } {
-  if (t.durum === 'suresi_doldu') return { alt: M('tk.tt-doldu'), altTon: 'tehlike' }
+  // Prototip teklifler-mantik.js:146: "Doldu" yazısı süresi_doldu durumunda da çıkar ama `altTon` yalnız açık durumda geçerlilik geçmişse tehlike olur; süresi dolan kayıtta ton yok (nötr, STS-156 ölçümü: rgb(92,92,92)).
+  if (t.durum === 'suresi_doldu') return { alt: M('tk.tt-doldu') }
   if (!GECERLILIK_ISLEYEN.includes(t.durum)) return {}
   const g = gunFarki(t.gecerlilik, bugun)
   if (g === null) return {}

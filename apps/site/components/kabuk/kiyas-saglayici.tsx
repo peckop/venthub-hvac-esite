@@ -23,6 +23,17 @@ export interface KabukKiyasi {
   panelAdres?: (skular: string[]) => string
 }
 
+/**
+ * Model sayfası "Sırada ne var" bandının "Kıyasla (n model)" kartı kabuğun kıyas panelini açar (URN-434, OPS-969): panel durumu kabuktaki `BantTepsileri`ndedir,
+ * sayfa gövdesi ona bu olayla ulaşır. `detail.skular` kıyas listesidir (kart modeli depoya katmıştır, kabuğun okuması bir tık geriden gelebilir); kabuk olayı
+ * üstlenirse `ustlenildi`yi `true` yapar. Üstlenen yoksa (kabuk tepsisi yok) çağıran bağlantı adresine gider.
+ */
+export const KIYAS_PANELI_AC = 'vh-kiyas-paneli-ac'
+export interface KiyasPaneliAcDetay {
+  skular: string[]
+  ustlenildi: boolean
+}
+
 /** Kabuğun tepsisi okur; sağlayıcı yoksa `null`. */
 export const KabukKiyasBaglam = createContext<KabukKiyasi | null>(null)
 

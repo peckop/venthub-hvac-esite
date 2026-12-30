@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Button } from '@/components/ds/button'
+import { TextField } from '@/components/ds/form'
+import { PhotoStage } from '@/components/ds/photo/PhotoStage'
 import type { Dil } from '@/lib/dil'
 import { IADE_ADIM_SAYISI, type IadeAdimi } from '@/lib/hesap/iade-ortak'
 import { adimAnahtari } from './iade-servis-liste'
@@ -55,8 +58,9 @@ export function IadeDetay({ m, dil, satir }: { m: M; dil: Dil; satir: IadeSatiri
   ]
   return (
     <aside aria-label={m('isv.detay-aria')} data-isv-panel="">
-      <div data-isv-urun-kart="">
-        <span aria-hidden="true" data-isv-ikon="" />
+      <div data-isv-urun-kart="" data-isv-fotolu={satir.foto ? '' : undefined}>
+        {/* Fotoğraf yoksa kutu çizilmez (boş beyaz kare yok); varsa ürün fotoğrafı DS sahnesinde, köşe --radius-kucuk. */}
+        {satir.foto ? <PhotoStage src={satir.foto} alt="" boy="satir" genislik="var(--bosluk-40)" yukseklik="var(--bosluk-40)" kose="var(--radius-kucuk)" data-isv-ikon="" /> : null}
         <div>
           <div data-isv-urun-ad="">{`${satir.urun ?? m('isv.talep')} · ${satir.no}`}</div>
           <div data-isv-meta="">{[m('isv.t-iade'), siparisTarihi(satir.tarih, dil), durum].filter((p) => p !== '').join(' · ')}</div>
@@ -93,20 +97,20 @@ export function IadeDetay({ m, dil, satir }: { m: M; dil: Dil; satir: IadeSatiri
           )}
         </div>
         <div data-isv-yanit-satir="">
-          <input
-            type="text"
-            value={yanit}
-            aria-label={m('isv.yanit-yaz')}
-            placeholder={m('isv.yanit-yaz')}
-            data-isv-yanit-girdi=""
-            onChange={(e) => {
-              setYanit(e.target.value)
+          {/* DS TextField (köşe --radius-kucuk, 44 yükseklik) ve DS Button: "Gönder" kendi genişliğini alır, kesilmez. Etiket görünmez (aria-label), yer tutucu görünür. */}
+          <TextField
+            etiket={m('isv.yanit-yaz')}
+            etiketGizli
+            yerTutucu={m('isv.yanit-yaz')}
+            deger={yanit}
+            onDeger={(d) => {
+              setYanit(d)
               setKapali(false)
             }}
           />
-          <button type="button" data-isv-yanit-btn="" disabled={yanit.trim() === ''} onClick={() => setKapali(true)}>
+          <Button tur="sade" data-isv-yanit-btn="" disabled={yanit.trim() === ''} onClick={() => setKapali(true)}>
             {m('isv.gonder')}
-          </button>
+          </Button>
         </div>
         {kapali ? (
           <p role="status" data-isv-kapali="">

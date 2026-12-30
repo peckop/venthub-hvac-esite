@@ -6,11 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Sayfa, { generateMetadata, generateStaticParams } from '@/app/[lang]/(vitrin)/[bolum]/page'
 import { sozluk } from '@/i18n'
 import type { KatalogAile, KatalogMarka, KatalogModel } from '@/lib/services/katalog/tipler'
+import { FAN_FIKSTUR } from './fan-secim.fikstur'
 import { HESAP_VERISI } from './veri'
 
 /**
- * URN-206: `/tr/hesapla` ve `/en/calculate` (iç yazımda aynı segment) gerçek sayfa olarak çağrılır. Gövdenin kendi davranışı
- * `hesapla-govdesi.test.tsx`'te; burada bağlama ölçülür: statik üretim, üst veri, sunucu HTML'i, ürün okuması (45 SKU), derleme kapısı.
+ * URN-206, TSR-311: `/tr/hesapla` ve `/en/calculate` (iç yazımda aynı segment) gerçek sayfa olarak çağrılır. Gövdenin kendi davranışı
+ * `hesapla-govdesi.test.tsx`'te; burada bağlama ölçülür: statik üretim, üst veri, sunucu HTML'i (ilk fan önerisi dahil), ürün okuması (45 SKU), derleme kapısı.
  * Beklenen adresler ve sayılar düz yazıdır (rota tablosu `adres.json`, üretici verisi `hesap-kaynak-2026-12-11.json`: 8 perde + 37 jet fan).
  */
 const sahte = vi.hoisted(() => ({
@@ -29,6 +30,12 @@ vi.mock('@/lib/katalog/sayfa/hesapla-yukleyiciler', () => ({
     yayindakiSeriler: sahte.yayindakiSeriler,
     markaListesi: sahte.markaListesi,
   },
+}))
+/* Öneri satırlarının ürün bilgisi ayrı okuyucudan gelir (perde ve jet okuma sayımları bozulmasın diye `sahte.model` kullanılmaz). */
+vi.mock('@/lib/hesaplayici/fan-veri-yukle', () => ({
+  fanVeriSetiYukle: async () => FAN_FIKSTUR,
+  fanUrunBilgisiYukle: async (_dil: string, skular: string[]) =>
+    Object.fromEntries(skular.map((sku) => [sku, { marka: 'Vortice', seri: 'Kanal fanları', gorsel: 'https://medya.test/' + sku + '.webp', href: '/tr/urunler/' + sku }])),
 }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -54,10 +61,8 @@ const modelOlustur = (sku: string): KatalogModel =>
 
 const TUM_SKULAR = [...(HESAP_VERISI.perde?.model ?? []), ...(HESAP_VERISI.jet?.model ?? [])].map((m) => m.sku)
 const ozellik = (lang: string, bolum = 'hesapla') => ({ params: Promise.resolve({ lang, bolum }) })
-const kart = (ad: 'basinc' | 'hp' | 'jf'): HTMLElement => {
-  const e = document.querySelector<HTMLElement>(`[data-hesap="${ad}"]`)
-  if (!e) throw new Error(`kart yok: ${ad}`)
-  return e
+const perdeAc = (): void => {
+  fireEvent.click(screen.getByRole('tab', { name: /Hava perdesi|Air curtain/i }))
 }
 
 beforeEach(() => {
@@ -67,10 +72,12 @@ beforeEach(() => {
   sahte.modelGorselleri.mockResolvedValue([])
   sahte.yayindakiSeriler.mockResolvedValue([AILE])
   sahte.markaListesi.mockResolvedValue([MARKA])
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }))
 })
 afterEach(() => {
   cleanup()
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
 })
 
 describe('hesapla sayfası: statik üretim ve üst veri', () => {
@@ -101,46 +108,37 @@ describe('hesapla sayfası: statik üretim ve üst veri', () => {
 })
 
 describe('hesapla sayfası: sunucu HTML ve içerik', () => {
-  it('sunucu çıktısı gövdeyi taşır: başlık, dört kart, varsayılan sonuçlar ve ürün adları (HS-10, HS-142)', async () => {
+  it('sunucu çıktısı gövdeyi taşır: başlık, varsayılan sonuçlar ve ilk fan önerisi ağa çıkmadan HTML içinde (HS2-5)', async () => {
     const html = renderToStaticMarkup(await Sayfa(ozellik('tr')))
     expect(html).toContain('data-vh-hesapla')
-    expect(html).toContain('data-hesap="basinc"')
-    expect(html).toContain('data-hesap="hp"')
-    expect(html).toContain('data-hesap="jf"')
     expect(html).toContain('325 m³/h')
     expect(html).toContain('130 Pa')
-    expect(html).toContain('Ad VRT-65158')
+    expect(html).toContain('Lineo 200 Quiet')
     expect(html).not.toContain('⟦')
     expect(html).not.toContain('NaN')
   })
 
-  it('Türkçe: başlık, yol şeridi ve kartlar; İngilizce: sözlük ve sayı biçimi İngilizce', async () => {
+  it('Türkçe: başlık, yol şeridi, üç sekme; İngilizce: sözlük İngilizce; HRV yok', async () => {
     render(await Sayfa(ozellik('tr')))
     expect(screen.getByRole('heading', { level: 1, name: 'Hesapla' })).toBeTruthy()
-    expect(within(kart('hp')).getByText(/Ad VRT-65158/)).toBeTruthy()
-    expect(document.querySelectorAll('[data-hesap]')).toHaveLength(3)
+    expect(within(screen.getByRole('tablist', { name: 'Hesaplayıcı' })).getAllByRole('tab')).toHaveLength(3)
     expect(document.body.textContent).not.toMatch(/HRV/)
     expect(screen.getByRole('link', { name: 'Anasayfa' }).getAttribute('href')).toBe('/tr')
     cleanup()
     render(await Sayfa(ozellik('en')))
     expect(screen.getByRole('heading', { level: 1, name: 'Calculate' })).toBeTruthy()
-    expect(within(kart('hp')).getByText(/Name VRT-65158/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/en')
     expect(document.body.textContent).not.toContain('⟦')
   })
 
-  it('bağlantılar rota tablosundan: ürünler kökü, ticari fan grubu, teklif formu; sorgu ihtD/ihtP taşır', async () => {
+  it('"Bu hatla teklif iste" bağlantısı rota tablosundan, ihtD ve ihtP taşır; perde sekmesinde ürün adları katalogdan gelir', async () => {
     render(await Sayfa(ozellik('tr')))
-    expect(screen.getByRole('link', { name: 'Bu debiyle ürün bul' }).getAttribute('href')).toBe('/tr/urunler?ihtD=325')
-    expect(screen.getByRole('link', { name: 'Uygun fanları göster' }).getAttribute('href')).toBe('/tr/urunler/ticari-ve-endustriyel-fanlar?ihtD=325&ihtP=130')
-    fireEvent.click(screen.getByRole('button', { name: /Bu hatla teklif iste/ }))
-    expect(sahte.push).toHaveBeenCalledWith('/tr/teklif-iste?ihtD=325&ihtP=130')
-    cleanup()
-    render(await Sayfa(ozellik('en')))
-    expect(screen.getByRole('link', { name: /Show suitable fans/ }).getAttribute('href')).toBe('/en/products/commercial-and-industrial-fans?ihtD=325&ihtP=130')
+    expect(screen.getByRole('link', { name: 'Bu hatla teklif iste' }).getAttribute('href')).toBe('/tr/teklif-iste?ihtD=325&ihtP=130')
+    perdeAc()
+    expect(document.body.textContent).toContain('VRT-65158')
   })
 
-  it('"Sırada ne var" bandı: Ürünler eylemi ürünler köküne gider, Başa dön var; teklif listesi eylemi yok (HS-101 istemci deposu, ayrı iş)', async () => {
+  it('"Sırada ne var" bandı: Ürünler eylemi ürünler köküne gider, Başa dön var; teklif listesi eylemi yok (HS-101 istemci deposu)', async () => {
     render(await Sayfa(ozellik('tr')))
     expect(screen.getByText('Sırada ne var?')).toBeTruthy()
     expect(screen.getByText('Başa dön', { exact: false })).toBeTruthy()
@@ -162,21 +160,21 @@ describe('hesapla sayfası: ürün okuması (HS-145)', () => {
     expect(TUM_SKULAR.some((sku) => /HRV/i.test(sku))).toBe(false)
   })
 
-  it('katalogda olmayan SKU: sayfa açılır, SKU ad olarak yazılır, bağlantı ve fotoğraf çizilmez', async () => {
+  it('katalogda olmayan SKU: sayfa açılır ve perde sekmesinde SKU ad olarak yazılır', async () => {
     sahte.model.mockResolvedValue(null)
     render(await Sayfa(ozellik('tr')))
-    expect(within(kart('hp')).getByText('VRT-65158')).toBeTruthy()
-    expect(within(kart('hp')).queryAllByRole('link')).toEqual([])
-    expect(kart('hp').querySelector('img')).toBeNull()
+    perdeAc()
+    expect(document.body.textContent).toContain('VRT-65158')
+    expect(document.body.textContent).not.toContain('Ad VRT-65158')
   })
 
-  it('derleme anında katalog okunamıyorsa sayfa katalogsuz üretilir (okuma yok); çalışma zamanında hata yükselir', async () => {
+  it('derleme anında katalog okunamıyorsa sayfa katalogsuz üretilir (okuma yok, ilk öneri yok); çalışma zamanında hata yükselir', async () => {
     vi.stubEnv('NEXT_PHASE', 'phase-production-build')
     sahte.katalogHazirMi.mockResolvedValue(false)
-    render(await Sayfa(ozellik('tr')))
+    const html = renderToStaticMarkup(await Sayfa(ozellik('tr')))
     expect(sahte.model).not.toHaveBeenCalled()
-    expect(within(kart('hp')).getByText('VRT-65158')).toBeTruthy()
-    cleanup()
+    expect(html).not.toContain('Lineo 200 Quiet')
+    expect(html).toContain('325 m³/h')
     vi.unstubAllEnvs()
     sahte.model.mockRejectedValue(new Error('fetch failed'))
     await expect(Sayfa(ozellik('tr'))).rejects.toThrow('fetch failed')
