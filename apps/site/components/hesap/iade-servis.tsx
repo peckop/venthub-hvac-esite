@@ -160,9 +160,9 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
       return
     }
     if (sonuc.tur === 'sinir') {
-      // Veritabanı sınırı (açık talep tavanı ya da kalem adedi, STS-155): GEÇİCİ olarak genel girdi hatası metniyle; ayrı ileti anahtarları I18N'de bekliyor (raporda).
+      // Veritabanı sınırı (STS-155): iki kod iki ayrı metin (tavan sayısı metinde YOK, veritabanında değişebilir): tavan → bir talep sonuçlanınca yenisi, kalem adedi → adedi azalt.
       gonderKilidi.current = false
-      setHata(m('hesap.hata.gecersiz_girdi'))
+      setHata(m(sonuc.kod === 'acik_tavan' ? 'hesap.hata.iade_acik_tavan' : 'hesap.hata.iade_kalem_miktar'))
       return
     }
     if (sonuc.tur === 'acik_talep_var') {

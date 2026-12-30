@@ -553,12 +553,17 @@ describe('IadeServis · iade formu (IS-16, IS-17, IS-19, IM-4..IM-6)', () => {
     await waitFor(() => expect(eylem).toHaveBeenCalledTimes(2))
   })
 
-  it('veritabanı sınırı (açık talep tavanı, kalem adedi): panel AÇIK, genel girdi hatası görünür, sahte başarı yok; gönderim yeniden denenebilir (STS-155)', async () => {
-    const eylem = vi.fn<(g: IadeEylemGirdisi) => Promise<IadeEylemSonucu>>(async () => ({ tur: 'sinir', kod: 'acik_tavan' }))
+  it.each([
+    ['acik_tavan', 'hesap.hata.iade_acik_tavan'],
+    ['kalem_miktar', 'hesap.hata.iade_kalem_miktar'],
+  ] as const)('veritabanı sınırı %s: panel AÇIK, KENDİ metni görünür (genel "bilgiler kabul edilmedi" değil), sahte başarı yok; gönderim yeniden denenebilir (STS-155)', async (kod, anahtar) => {
+    const eylem = vi.fn<(g: IadeEylemGirdisi) => Promise<IadeEylemSonucu>>(async () => ({ tur: 'sinir', kod }))
     const panel = ac({ iadeEylemi: eylem })
     doldur(panel)
     fireEvent.click(within(panel).getByRole('button', { name: T('isv.gonder') }))
-    await waitFor(() => expect(within(screen.getByRole('dialog')).getAllByRole('alert')[0]?.textContent).toBe(T('hesap.hata.gecersiz_girdi')))
+    await waitFor(() => expect(within(screen.getByRole('dialog')).getAllByRole('alert')[0]?.textContent).toBe(T(anahtar)))
+    expect(T(anahtar)).not.toBe(T('hesap.hata.gecersiz_girdi'))
+    expect(T(anahtar)).not.toMatch(/\d/)
     expect(screen.queryByText(/İade talebiniz alındı/)).toBeNull()
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: T('isv.gonder') }))
     await waitFor(() => expect(eylem).toHaveBeenCalledTimes(2))

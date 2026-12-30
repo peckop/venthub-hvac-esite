@@ -242,6 +242,8 @@ const HESAP_EKTE = [
   'hesap.hata.ag',
   'hesap.hata.genel',
   'hesap.hata.gecersiz_girdi',
+  'hesap.hata.iade_acik_tavan',
+  'hesap.hata.iade_kalem_miktar',
   'hesap.hata.bulunamadi',
   'hesap.form.duzelt',
   'hesap.form.uzun',
