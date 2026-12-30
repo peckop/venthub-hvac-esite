@@ -5,7 +5,7 @@ import type { FanSahneMetin } from './hesapla-sahne-fan'
 import type { JetSahneMetin } from './hesapla-sahne-jet'
 import type { PerdeSahneMetin } from './hesapla-sahne-perde'
 import type { FanEgriIsaretMetin } from '@/components/ds/data/FanEgri'
-import type { HesaplaMetinFn } from './hesapla-ortak'
+import { bagla, type HesaplaMetinFn } from './hesapla-ortak'
 
 /**
  * Hesapla aracı: sözlükten kurulan cümleler (TSR-311 dilim 2b; şartname HS2-28, 34, 49, 53, 69, 76, 77, 79). Saf modül: metin `A` ile gelir,
@@ -27,12 +27,7 @@ export const ihtiyacMetni = (A: HesaplaMetinFn, m: MekanAnahtari): string => A(m
  * Bölünmeyen boşluk (U+00A0): sayı ile birimi ("10 V", "39,7 dB(A), 3 m") ve "en düşük/yüksek", "lowest/highest speed" ikilisini satır sonunda ayırmaz
  * (TSR-320). Yalnız boşluk türünü değiştirir; sözlük metni aynı kalır.
  */
-export const bagla = (s: string): string =>
-  s
-    .replace(/(\d) (?=(?:V|W|kW|dB\(A\)|m³\/h|m\/s|m²|m³|mm|Pa|m)(?![\p{L}\d]))/gu, '$1\u00A0')
-    .replace(/\bV (?=hız|speed)/gu, 'V\u00A0')
-    .replace(/\b(en) (?=düşük|yüksek)/giu, '$1\u00A0')
-    .replace(/\b(lowest|highest|medium|minimum|maximum) (?=speed)/giu, '$1\u00A0')
+export { bagla }
 
 /** HS2-76: hız adı, Sade ("4 V kumandada", "en düşük devirde"); yön adı ve tek eğri için null. */
 export function hizSade(A: HesaplaMetinFn, s: SecSatir): string | null {

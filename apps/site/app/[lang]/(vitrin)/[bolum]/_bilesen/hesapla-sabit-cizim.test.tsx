@@ -47,6 +47,10 @@ describe('çizim kabı sabit boy (CSS sözleşmesi)', () => {
     expect(k).not.toMatch(/space-between|space-around|flex-end/)
   })
 
+  it('koyu sahne bloğu kendi içeriği kadar: girdi sütunu uzayınca çizimin altında boş koyu bant kalmaz (TSR-323)', () => {
+    expect(kural(sahne, '.ha-sahne')).toMatch(/align-self:\s*start/)
+  })
+
   it('şerit (.ha-pay) büyümez; yuva kuralları var', () => {
     const arac = css('hesapla-arac.css')
     expect(kural(arac, '.ha-pay')).toMatch(/flex:\s*none/)
