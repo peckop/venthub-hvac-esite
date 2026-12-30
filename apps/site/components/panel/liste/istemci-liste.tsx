@@ -80,7 +80,12 @@ export function gruplariDuzenle<T>(gruplar: Grup<T>[], sutunlar: readonly ListeS
     const i = adlar?.indexOf(d) ?? -1
     return i < 0 ? Number.MAX_SAFE_INTEGER : i
   }
-  const sirali = adlar === undefined ? gruplar : [...gruplar].sort((a, b) => (a.deger === '' ? (b.deger === '' ? 0 : 1) : b.deger === '' ? -1 : yer(a.deger) - yer(b.deger)))
+  const kodlu = (g: Grup<T>): Grup<T> => {
+    const i = adlar?.indexOf(g.deger) ?? -1
+    const kod = i < 0 ? undefined : kodlar?.[i]
+    return kod === undefined ? g : { ...g, kimlik: kod }
+  }
+  const sirali = adlar === undefined ? gruplar : [...gruplar].map(kodlu).sort((a, b) => (a.deger === '' ? (b.deger === '' ? 0 : 1) : b.deger === '' ? -1 : yer(a.deger) - yer(b.deger)))
   const toplayicilar = sutunlar.filter((s) => s.toplamlayici !== undefined)
   if (toplayicilar.length === 0) return sirali
   return sirali.map((g) => {
