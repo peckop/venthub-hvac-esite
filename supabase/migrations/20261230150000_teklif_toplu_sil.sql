@@ -8,12 +8,17 @@
 --   (sales atamaya yetkilidir ama silemez: quote_sorumlu_ata 'degistir', burası 'sil'; silme geri alınamaz, bu yüzden daha dardır). Firma rolü teklif alanında s (sil) işaretliyse geçer.
 --   Kiracı erp_kiracim() ile CANLI profilden; kiracı parametresi YOK; ham user_metadata hiçbir yerde okunmaz. Oturumsuz / yetkisiz / paketsiz kiracı 42501 (tüm çağrı hata, hiçbir şey silinmez).
 --   Girdi: dizi NULL ya da temizlikten sonra boşsa 22023; ham eleman sayısı 100'ü aşarsa 54000 (en çok 100 kimlik). Temizlik: NULL elemanlar atılır, yinelenen kimlik teke iner.
---   SİLİNEBİLİR = aynı kiracıda VE durum 'draft' VE quote_no boş (numarasız) VE bağsız. Silinemeyenler hata DEĞİL, sonuçta {id, sebep} ile döner (sebep kümesi kapalıdır):
+-- KAYNAK BEYAZ LİSTESİ (OPS kararı, yol 1): müşteri talebi silinmez, yalnız panelden ELLE açılan taslak silinir. venthub_quotes.source'a 'manual' değeri eklenir
+--   (venthub_quotes_source_check: pdp, cart, project + manual; kısıt düşürülüp NOT VALID kurulur, ayrı blokta doğrulanır; veri kümesi genişler, mevcut satırlar uyar). 'manual' değerini
+--   YAZAN panel yolu bu migration'da YOK (ayrı iş, STS-130): o gelene kadar hiçbir teklif silinemez (bilinçli: sıkı hâl). Kısıt zaten NULL ve bilinmeyen değeri engeller (kolon NOT NULL).
+--   SİLİNEBİLİR = aynı kiracıda VE source = 'manual' (beyaz liste) VE durum 'draft' VE quote_no boş (numarasız) VE bağsız. Silinemeyenler hata DEĞİL, sonuçta {id, sebep} ile döner (sebep kümesi kapalıdır):
 --     bulunamadi        : kimlik bu kiracıda yok. Başka kiracının teklifi ile hiç var olmayan kimlik AYNI sebebi alır (kiracı sızıntısı yok).
---     durum_uygun_degil : durum 'draft' değil ('requested' müşteri talebidir ve silinmez; quoted/accepted/... zaten numaralıdır).
+--     musteri_talebi    : source 'manual' değil (pdp, cart, project: site/müşteri kaynaklı; işleme alınıp requested→draft'a dönen talep dahil). Kaynak, durumdan ve e-posta defterinden bağımsız korur.
+--     durum_uygun_degil : source 'manual' ve durum 'draft' değil (quoted/accepted/... zaten numaralıdır; elle açılmış requested da buraya düşer).
 --     numarali          : quote_no dolu (yayımlanmış belge; iptal edilir, silinmez).
 --     bagli             : başka kayda bağlı (aşağıda tanım).
---   Sebep önceliği (bir teklif tek sebep alır): durum_uygun_degil, numarali, bagli.
+--   Sebep önceliği (bir teklif tek sebep alır): bulunamadi (kiracıda yok), musteri_talebi, durum_uygun_degil, numarali, bagli.
+--   E-posta defteri (quote_email_events) SIKI: herhangi bir olay satırı bağ sayılır (müşteri ya da ekip ayrımı yapılmaz). 'manual' kayıtta ileti gitmemesi webhook/tetik kaynak süzgecinin işidir (STS-130), bu migration'da değil.
 -- "BAĞLI" TANIMI (şemada ölçüldü, taban 2026-12-27 + sonrası): teklifin kendi satırındaki dış bağlar ve teklife başka kayıttan gelen bağlar.
 --   Teklif satırından dışa: amended_from (başka belgenin revizyonu), root_quote_id (kendisinden başka bir kökü gösteriyorsa), superseded_by, converted_order_id (siparişe dönmüş).
 --   İçe (bu teklife başka kayıt bağlıysa): başka bir teklifin amended_from / root_quote_id / superseded_by'si bu teklifi gösteriyor (kendisi hariç);
@@ -31,7 +36,7 @@
 --   (2) Teklif silinince quote_sorumlu_ata'nın yazdığı atama satırı CASCADE ile gider; o satır için ayrı denetim satırı yazılmaz (silinen teklifin 'quote_delete' satırı kapsar; atama geçmişi
 --       admin_audit_log'da 'quote_assign' satırlarıyla kalır).
 --   (3) Bu işlev 'draft' dışında hiçbir durumu silmez: iptal ve iptal edilmiş taslağın (cancelled) silinmesi bu kapsamda DEĞİL.
--- GERİ ALMA: birleşmeden ÖNCE PR'ı kapat. Birleştikten sonra yeni migration: drop function public.quote_toplu_sil(uuid[]). İşlevi düşürmek silinmiş teklifleri GERİ GETİRMEZ (silme geri alınamaz);
+-- GERİ ALMA: birleşmeden ÖNCE PR'ı kapat. Birleştikten sonra yeni migration: drop function public.quote_toplu_sil(uuid[]) ve source kısıtını eski kümeye (pdp, cart, project) döndürmek (source = 'manual' satır VARSA önce ele alınır; hazır betik durur). İşlevi düşürmek silinmiş teklifleri GERİ GETİRMEZ (silme geri alınamaz);
 --   hazır betik: scripts/db/geri-alma/20261230150000_teklif_toplu_sil.geri-al.sql.
 -- TİP/TABAN: yeni işlev tipe girer (pnpm supabase:gen, ALTYAPI); şema tabanı yenilenir (INV-TABAN-TAZE-1). Tip dosyası (src/types/database.types.ts) üretilmiş artefakttır: bu dalda ELLE eklenmedi, ALTYAPI birleşme sonrası yeniler.
 -- ⚠ MIGRATION İÇERİR (kural 13): master'a birleşince prod'a OTOMATİK uygulanır; yalnız Recep onayıyla birleşir. security-reviewer okuması zorunlu.
@@ -39,6 +44,16 @@ set lock_timeout = '5s';
 set statement_timeout = '60s';
 
 begin;
+
+-- ─── 1) source kümesine 'manual' ─────────────────────────────────────────────
+-- Kısıt düşürülüp aynı işlemde yeniden kurulur (kısa pencere yok: işlem tektir). NOT VALID: tüm tabloyu taramaz; mevcut satırlar eski kümenin altkümesidir. VALIDATE ayrı ifade (INV-MIGRATION-3).
+alter table public.venthub_quotes drop constraint if exists venthub_quotes_source_check;
+alter table public.venthub_quotes
+  add constraint venthub_quotes_source_check
+  check (source = any (array['pdp'::text, 'cart'::text, 'project'::text, 'manual'::text])) not valid;
+alter table public.venthub_quotes validate constraint venthub_quotes_source_check;
+
+-- ─── 2) quote_toplu_sil ──────────────────────────────────────────────────────
 
 create or replace function public.quote_toplu_sil(p_ids uuid[])
 returns jsonb
@@ -79,7 +94,7 @@ begin
 
   -- Adaylar yalnız bu kiracıdan, id sırasında kilitlenir. Kilit beklenirken değişen satır güncel hâliyle gelir (READ COMMITTED + FOR UPDATE).
   for r in
-    select q.id, q.status, q.quote_no, q.amended_from, q.root_quote_id, q.superseded_by, q.converted_order_id
+    select q.id, q.source, q.status, q.quote_no, q.amended_from, q.root_quote_id, q.superseded_by, q.converted_order_id
       from public.venthub_quotes q
      where q.id = any (v_ids) and q.tenant_id = v_kiraci
      order by q.id
@@ -88,7 +103,9 @@ begin
     v_bulunan := v_bulunan || r.id;
     v_sebep := null;
 
-    if r.status is distinct from 'draft' then
+    if r.source is distinct from 'manual' then
+      v_sebep := 'musteri_talebi';
+    elsif r.status is distinct from 'draft' then
       v_sebep := 'durum_uygun_degil';
     elsif r.quote_no is not null then
       v_sebep := 'numarali';

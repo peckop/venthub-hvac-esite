@@ -132,7 +132,7 @@ const claims = (sub: string, tenant: string): string => JSON.stringify({ sub, ro
 
 type PgHata = { kod: string; mesaj: string }
 type Sonuc = { silinen: number; silinemeyen: number; silinen_idler: string[]; silinemeyenler: Array<{ id: string; sebep: string }> }
-type Tohum = { id: string; tenant?: string; status?: string; no?: string | null; amended?: string; root?: string; superseded?: string; order?: string }
+type Tohum = { id: string; tenant?: string; status?: string; no?: string | null; amended?: string; root?: string; superseded?: string; order?: string; source?: string }
 
 describe('INV-TEKLIF-TOPLU-SIL-PG-1 · koşum koşulu', () => {
   it('ZORUNLU kipte veritabanı adresi VAR (yokluk "temiz" değil, "ölçülemedi"dir)', () => {
@@ -207,8 +207,8 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
       for (const t of satirlar) {
         await c.query(
           `insert into public.venthub_quotes (id, source, status, tenant_id, contact_name, contact_email, contact_phone, created_at, updated_at, quote_no, amended_from, root_quote_id, superseded_by, converted_order_id)
-           values ($1, 'pdp', $2, $3, 'Musteri Adi', 'musteri@example.invalid', '0532', $4, $4, $5, $6, $7, $8, $9)`,
-          [t.id, t.status ?? 'draft', t.tenant ?? T_A, ESKI_ZAMAN, t.no ?? null, t.amended ?? null, t.root ?? null, t.superseded ?? null, t.order ?? null],
+           values ($1, $10, $2, $3, 'Musteri Adi', 'musteri@example.invalid', '0532', $4, $4, $5, $6, $7, $8, $9)`,
+          [t.id, t.status ?? 'draft', t.tenant ?? T_A, ESKI_ZAMAN, t.no ?? null, t.amended ?? null, t.root ?? null, t.superseded ?? null, t.order ?? null, t.source ?? 'manual'],
         )
       }
     } finally {
@@ -220,6 +220,15 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
     const id = uid(sayac++)
     await tohumla([{ id }])
     return id
+  }
+  /** Ham INSERT (tetik/FK atlanır; CHECK ve NOT NULL YÜRÜR): kısıt sınamaları için. */
+  async function hamEkle(id: string, kaynak: string | null, durum = 'requested'): Promise<void> {
+    await c.query('set session_replication_role = replica')
+    try {
+      await c.query("insert into public.venthub_quotes (id, source, status, tenant_id, contact_name, contact_email, contact_phone) values ($1, $2, $3, $4, 'x', 'x@example.invalid', '0')", [id, kaynak, durum, T_A])
+    } finally {
+      await c.query('set session_replication_role = origin')
+    }
   }
   const var_ = async (id: string): Promise<boolean> => (await c.query('select 1 from public.venthub_quotes where id = $1', [id])).rowCount === 1
   const kalemSayisi = async (id: string): Promise<number> => (await c.query<{ n: number }>('select count(*)::int as n from public.venthub_quote_items where quote_id = $1', [id])).rows[0]?.n ?? -1
@@ -400,6 +409,54 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
     expect(await var_(id)).toBe(true)
   })
 
+  it('kaynak beyaz listesi: müşteri talebi kaynakları (pdp, cart, project) taslağa dönse de SİLİNMEZ ("musteri_talebi"), e-posta satırı olsun ya da olmasın; requested da aynı sebebi alır', async () => {
+    const kimlikler: string[] = []
+    let n = 0
+    for (const kaynak of ['pdp', 'cart', 'project']) {
+      for (const eposta of [false, true]) {
+        for (const durum of ['draft', 'requested']) {
+          const id = uid(500 + n++, '7')
+          await tohumla([{ id, source: kaynak, status: durum }])
+          if (eposta) {
+            await c.query('set session_replication_role = replica')
+            await c.query('insert into public.quote_email_events (quote_id, status) values ($1, $2)', [id, 'sent'])
+            await c.query('set session_replication_role = origin')
+          }
+          kimlikler.push(id)
+        }
+      }
+    }
+    const s = await sil(U.yoneticiA, T_A, kimlikler)
+    expect(s.silinen).toBe(0)
+    for (const id of kimlikler) {
+      expect(sebepler(s)[id]).toBe('musteri_talebi')
+      expect(await var_(id)).toBe(true)
+    }
+  })
+
+  it("kaynak beyaz listesi: source = 'manual' taslak (e-posta satırı yok) silinir; manual + e-posta olayı 'bagli' (sıkı hâl); manual + requested durum_uygun_degil", async () => {
+    const temiz = uid(1, '6')
+    const epostali = uid(2, '6')
+    const talep = uid(3, '6')
+    await tohumla([{ id: temiz, source: 'manual' }, { id: epostali, source: 'manual' }, { id: talep, source: 'manual', status: 'requested' }])
+    await c.query('set session_replication_role = replica')
+    await c.query("insert into public.quote_email_events (quote_id, status) values ($1, 'sent')", [epostali])
+    await c.query('set session_replication_role = origin')
+    const s = await sil(U.yoneticiA, T_A, [temiz, epostali, talep])
+    expect(s.silinen_idler).toEqual([temiz])
+    expect(sebepler(s)).toEqual({ [epostali]: 'bagli', [talep]: 'durum_uygun_degil' })
+  })
+
+  it("source kısıtı: 'manual' kabul edilir; bilinmeyen değer ve NULL reddedilir (23514 / 23502)", async () => {
+    const ekle = (id: string, kaynak: string | null): Promise<void> => hamEkle(id, kaynak, 'draft')
+    const ok = uid(1, '5')
+    expect(await hata(() => ekle(ok, 'manual'))).toBeNull()
+    expect((await hata(() => ekle(uid(2, '5'), 'x')))?.kod).toBe('23514')
+    expect((await hata(() => ekle(uid(3, '5'), 'MANUAL')))?.kod).toBe('23514')
+    expect((await hata(() => ekle(uid(4, '5'), null)))?.kod).toBe('23502')
+    await c.query('delete from public.venthub_quotes where id = $1', [ok])
+  })
+
   it('durum: requested (müşteri talebi) ve quoted silinmez ("durum_uygun_degil"); numaralı taslak "numarali"; durum numaradan önce raporlanır', async () => {
     const talep = uid(10, 'd')
     const quoted = uid(11, 'd')
@@ -572,11 +629,27 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
     expect((await sil(U.yoneticiA, T_A, [id])).silinen).toBe(1)
   })
 
-  it('geri alma: işlev düşer, tablo ve veri etkilenmez; ikinci koşum hatasız; migration yeniden uygulanır ve silme yine çalışır', async () => {
+  it('geri alma: source = manual satır VARSA DURUR (P0001), işlev ve kısıt yerinde kalır', async () => {
+    expect((await c.query<{ n: number }>("select count(*)::int as n from public.venthub_quotes where source = 'manual'")).rows[0]?.n).toBeGreaterThan(0)
+    const h = await hata(() => c.query(lf(YOL.geri)))
+    expect(h?.kod).toBe('P0001')
+    expect(h?.mesaj).toContain("source = 'manual'")
+    await c.query('rollback').catch(() => undefined)
+    await c.query('reset statement_timeout; reset lock_timeout')
+    expect((await c.query<{ f: string | null }>("select to_regprocedure('public.quote_toplu_sil(uuid[])')::text as f")).rows[0]?.f).not.toBeNull()
+    expect(await hata(() => hamEkle('d1660000-0000-4000-8000-0000000d0001', 'manual'))).toBeNull()
+    await c.query("delete from public.venthub_quotes where id = 'd1660000-0000-4000-8000-0000000d0001'")
+  })
+
+  it('geri alma: işlev düşer, kısıt eski kümeye (pdp, cart, project) döner; ikinci koşum hatasız; migration yeniden uygulanır ve silme yine çalışır', async () => {
+    // manual satırlar bilerek kaynağı düzeltilerek (pdp) geri alma önkoşulu sağlanır; satır sayısı değişmez.
+    await c.query("update public.venthub_quotes set source = 'pdp' where source = 'manual'")
     const teklifOnce = (await c.query<{ n: number }>('select count(*)::int as n from public.venthub_quotes')).rows[0]
     const denetimOnce = await toplamDenetim()
     await c.query(lf(YOL.geri))
     await c.query('reset statement_timeout; reset lock_timeout')
+    const eskiKisit = await hata(() => hamEkle('d1660000-0000-4000-8000-0000000d0002', 'manual'))
+    expect(eskiKisit?.kod, 'geri alma kisiti eski kumeye dondurmedi').toBe('23514')
     expect((await c.query<{ f: string | null }>("select to_regprocedure('public.quote_toplu_sil(uuid[])')::text as f")).rows[0]).toEqual({ f: null })
     expect((await c.query<{ n: number }>('select count(*)::int as n from public.venthub_quotes')).rows[0]).toEqual(teklifOnce)
     expect(await toplamDenetim()).toBe(denetimOnce)
