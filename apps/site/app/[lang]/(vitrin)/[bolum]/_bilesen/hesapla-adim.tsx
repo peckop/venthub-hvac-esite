@@ -99,7 +99,7 @@ export function Adim1({ h }: { h: HesapBaglam }) {
 
 /** Adım 2: çıkış, kanal alanları (HS2-29…HS2-32). */
 export function Adim2({ h }: { h: HesapBaglam }) {
-  const { A, s, kan, koy, koyR, detayAc } = h
+  const { A, s, kan, koy, koyR, detayGit } = h
   const kanalAd = s.cikis === 'kanal' ? A('ha.kanal-cap') : A('ds.bk-cap')
   const capSec = kan && kan.tip === 'yuvarlak'
     ? <SelectField etiket={kanalAd} baslik={kanalAd} secenekler={CAPLAR.map((c) => ({ deger: String(c), ad: 'Ø' + c + ' mm' }))} secili={kan.cap ?? ''} onSec={(v) => koyR(kan.id, { cap: v })} aranir={false} />
@@ -121,7 +121,7 @@ export function Adim2({ h }: { h: HesapBaglam }) {
           <p className="ha-not">{A('ha.duvar-not')}</p>
         </>
       ) : (
-        <p className="ha-not">{A('ha.adim2-detay')}{' '}<button type="button" className="ha-bag" onClick={() => detayAc(true)}>{A('ha.detay-secim')}</button></p>
+        <p className="ha-not">{A('ha.adim2-detay')}{' '}<button type="button" className="ha-bag" onClick={(e) => detayGit(e.detail === 0)}>{A('ha.detay-secim')}</button></p>
       )}
       <HizUyarisi h={h} />
     </>

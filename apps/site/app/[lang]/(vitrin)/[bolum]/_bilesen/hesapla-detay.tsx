@@ -12,11 +12,27 @@ import type { HesapBaglam } from './hesapla-tipler'
  */
 export function DetayDugme({ h, kimlik }: { h: HesapBaglam; kimlik: string }) {
   const acik = h.s.detay
+  /* Aç/kapatta sayfa ZIPLAMASIN: düğmenin ekrandaki yeri korunur (kapanınca alttaki içerik yukarı kayar, çizim görünür kalır). */
+  const dugme = React.useRef<HTMLSpanElement>(null)
+  const once = React.useRef<number | null>(null)
+  React.useLayoutEffect(() => {
+    const y = once.current
+    once.current = null
+    const e = dugme.current?.querySelector('button')
+    if (y === null || !e) return
+    const fark = e.getBoundingClientRect().top - y
+    if (Math.abs(fark) > 1) window.scrollBy({ top: fark, behavior: 'auto' })
+  }, [acik])
   return (
-    <Button tur="baglanti" aria-expanded={acik} aria-controls={kimlik} onClick={() => h.detayAc(!acik)}>
+    <span ref={dugme} style={{ display: 'contents' }}>
+    <Button
+      tur="baglanti" aria-expanded={acik} aria-controls={kimlik}
+      onClick={(e) => { once.current = (e.currentTarget as HTMLElement).getBoundingClientRect().top; h.detayAc(!acik) }}
+    >
       {h.A(acik ? 'ha.detay-kapat' : 'ha.detay-secim')}
       <Yol d={acik ? IK.yukari : IK.asagi} b={18} k={2} />
     </Button>
+    </span>
   )
 }
 
