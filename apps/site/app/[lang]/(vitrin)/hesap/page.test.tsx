@@ -27,7 +27,7 @@ const { gelenBasliklar } = vi.hoisted(() => ({ gelenBasliklar: { deger: new Head
 vi.mock('next/headers', () => ({ headers: async () => gelenBasliklar.deger }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: vi.fn() }))
 // Ölçüm ortamı kapısı (ALT-392) istek bağlamı (`headers()`) ister; bu testte kapalıdır, kendi sınaması `lib/hesap-olcum/ortam.test.ts`'tedir.
-vi.mock('@/lib/hesap-olcum/ortam', () => ({ olcumIstemcisi: async () => null, olcumAcikMi: async () => false }))
+vi.mock('@/lib/hesap-olcum/ortam', () => ({ olcumIstemcisi: async () => null, olcumAcikMi: async () => false, olcumGarantiBosDurumu: async () => null, olcumGarantileri: async () => [] }))
 
 // Yük altında axe'li testler 5 sn'yi aşabilir: sahte flaky olmasın.
 vi.setConfig({ testTimeout: 30_000 })
@@ -221,7 +221,7 @@ describe('hesap rotası · başarı', () => {
     expect(within(kimlik).getByText('ayse@example.com')).toBeTruthy()
     unmount()
     await ciz('tr', 'bilgiler')
-    const kart = screen.getByRole('region', { name: T('hs.bilgilerim') })
+    const kart = screen.getByRole('main').querySelector('[data-ic-kart]') as HTMLElement // DS SpecGrid kartı (prototip bilgi; hesap-sayfasi.test ile aynı)
     expect(within(kart).getByText(T('hs.ad'))).toBeTruthy()
     expect(within(kart).getByText('Ayşe Kaya')).toBeTruthy()
   })
@@ -490,6 +490,15 @@ describe('hesap rotası · oturum yok (ALT-392: giriş ekranına yönlenir, giri
     } finally {
       gelenBasliklar.deger = new Headers()
     }
+  })
+
+  it('istenen sekme dönüş adresinde taşınır (STS-160); Genel, bilinmeyen ve çoklu değer yalnız Hesabım olur', async () => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ kullanici: null }).istemci)
+    const git = (sekme: string | string[]) => HesapRotasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({ sekme }) })
+    await expect(git('iade-servis')).rejects.toThrow('NEXT_REDIRECT:/tr/auth/login?next=%2Ftr%2Fhesap%3Fsekme%3Diade-servis')
+    await expect(git('genel')).rejects.toThrow('NEXT_REDIRECT:/tr/auth/login?next=%2Ftr%2Fhesap')
+    await expect(git('yok-boyle-sekme')).rejects.toThrow('NEXT_REDIRECT:/tr/auth/login?next=%2Ftr%2Fhesap')
+    await expect(git(['iade-servis', 'adresler'])).rejects.toThrow('NEXT_REDIRECT:/tr/auth/login?next=%2Ftr%2Fhesap')
   })
 
   it('EN: giriş ekranı ve dönüş adresi EN adresleriyle', async () => {

@@ -494,6 +494,16 @@ describe('sayaç, ızgara, sayfalama, sayfalar (AR-7, AR-16, AR-26, AR-27)', () 
     expect(within(nav).getByRole('link', { name: '2' }).style.fontWeight).toBe('600')
   })
 
+  it('URN-429: etkin ok --primary-navy (prototip ok(pasif=false)), pasif ok --text-muted, numara --text-strong; telefon "Sayfa n / N" --text-strong', async () => {
+    await ciz('tr', { q: 'lineo' })
+    const nav = screen.getByRole('navigation', { name: 'Sayfalar' })
+    expect(within(nav).getByLabelText('Sonraki sayfa').style.color).toBe('hsl(var(--primary-navy))')
+    expect(within(nav).getByLabelText('Önceki sayfa').style.color).toBe('hsl(var(--text-muted))')
+    expect(within(nav).getByRole('link', { name: '2' }).style.color).toBe('hsl(var(--text-strong))')
+    const kutu = [...nav.querySelectorAll('span')].find((s) => (s.textContent ?? '').includes('Sayfa 1 / 2'))
+    expect(kutu?.style.color).toBe('hsl(var(--text-strong))')
+  })
+
   it('telefonda sonuç sütunu ile alt bilgi arası prototipteki yüzen filtre düğmesi payını taşır: 0 yükseklikli, md üstünde gizli kardeş; sonuçsuz sayfada yok (URN-410)', async () => {
     await ciz('tr', { q: 'lineo' })
     const aralik = document.querySelector('[data-arama-yuzen-aralik]') as HTMLElement
@@ -552,6 +562,30 @@ describe('sonuçsuz ekran (AR-28)', () => {
     expect(cta.getAttribute('style') ?? '').not.toContain('nowrap')
     // Prototip: DS Button tur="cerceveli" (petrol kenar ve yazı, Arama.dc.html:23); elle yazılmış nötr düğme değil (Tasarım ölçümü 26 Aralık).
     expect(cta.getAttribute('style') ?? '').toContain('--primary-navy')
+  })
+
+  it('URN-429: teklif bağlantısı prototipteki gibi sonunda "→" taşır (aria-hidden, erişilebilir ad değişmez) ve yatay boşluk --dugme-yan (22)', async () => {
+    await ciz('tr', { q: 'xqzvwk' })
+    const cta = document.querySelector('a[data-arama-teklif]') as HTMLElement
+    expect(cta.textContent).toBe('Ne gerektiğini bilmiyorsanız teklif isteyin; ihtiyacınızı formda tarif edersiniz. →')
+    const oklar = [...cta.querySelectorAll('span[aria-hidden="true"]')].filter((e) => e.textContent === '→')
+    expect(oklar).toHaveLength(1)
+    expect(cta.style.padding).toContain('var(--dugme-yan)')
+    expect(cta.getAttribute('style') ?? '').not.toContain('--bosluk-20')
+  })
+
+  it('URN-428: 375 sarılan teklif bağlantısı prototipteki dikey boşluğu taşır (--bosluk-10, Tasarım 30 Aralık ölçümü: 6 → 10)', async () => {
+    await ciz('tr', { q: 'xqzvwk' })
+    const cta = document.querySelector('a[data-arama-teklif]') as HTMLElement
+    expect(cta.style.padding).toBe('var(--bosluk-10) var(--dugme-yan)')
+  })
+
+  it('URN-429: boş aramada (H1 "Ne arıyorsunuz?") başlık bloğu da yalnız md+ üst kenar taşır', async () => {
+    await ciz('tr', { q: '' })
+    const blok = document.querySelector('main [class~="md:-mt-bosluk-10"]') as HTMLElement
+    expect(blok).not.toBeNull()
+    expect(blok.contains(screen.getByRole('heading', { level: 1 }))).toBe(true)
+    expect(blok.style.marginTop).toBe('')
   })
 })
 
@@ -630,7 +664,10 @@ describe('sayfa aralıkları ve model kapsayıcısı (kabul turu D2: AR-15, AR-1
     // URN-189: sayfa kabının ilk çocuğu artık kırıntı şeridi; sütun başlık bloğunun üst öğesidir ve üst kenarı şeritten sonra `--kapak-ust` aralığını tamamlar.
     const sutun = baslik.parentElement as HTMLElement
     expect(sutun.style.gap).toBe('var(--bosluk-24)')
-    expect(sutun.style.marginTop).toBe('calc(var(--kapak-ust) - var(--space-block))')
+    // URN-429: üst kenar yalnız md+ (telefonda şerit çizilmez, 375'te başlık 2 px'e çekiliyordu; prototip 10); masaüstü 20 - 30 = -10 aynı.
+    expect(sutun.style.marginTop).toBe('')
+    expect(sutun.className).toContain('md:-mt-bosluk-10')
+    expect(sutun.className).not.toMatch(/(^|\s)-mt-/)
     expect(baslik.style.maxWidth).toBe('760px')
     expect(baslik.style.gap).toBe('var(--bosluk-8)')
     const sayac = [...baslik.querySelectorAll('p')].find((p) => /sonuç/.test(p.textContent ?? '')) as HTMLElement

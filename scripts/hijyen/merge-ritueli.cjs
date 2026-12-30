@@ -137,6 +137,63 @@ function pullRequestBlogu(onGovde) {
 }
 
 /**
+ * ARC-466: iş içindeki `strategy.matrix` tek eksenli düz listeyi (`eksen: [1, 2, 3]` ya da `- değer` blok) çözer.
+ * cur.matris: {eksen, degerler, cozulemez}. include/exclude/fromJSON/çok eksen/ifade = cozulemez (fail-closed).
+ */
+function matrisSatiri(cur, satir) {
+  if (satir.trim() === '' || /^\s*#/.test(satir)) return
+  const girinti = satir.length - satir.trimStart().length
+  if (girinti <= 4) { cur.matrisIci = false; return }
+  const mk = /^ {6}matrix:[ \t]*(.*)$/.exec(satir)
+  if (mk) {
+    cur.matris = { eksen: null, degerler: [], cozulemez: mk[1].trim() !== '' }
+    cur.matrisIci = true
+    cur.blokEksen = false
+    return
+  }
+  if (girinti <= 6) { cur.matrisIci = false; return }
+  if (!cur.matrisIci) return
+  const m = cur.matris
+  const temiz = (v) => v.trim().replace(/^['"]|['"]$/g, '')
+  const eksen = /^ {8}([A-Za-z0-9_-]+):[ \t]*(.*?)[ \t]*$/.exec(satir)
+  if (eksen) {
+    cur.blokEksen = false
+    if (m.eksen !== null || /^(include|exclude)$/.test(eksen[1])) { m.cozulemez = true; return }
+    m.eksen = eksen[1]
+    const v = eksen[2]
+    if (v === '') { cur.blokEksen = true; return }
+    const dz = /^\[(.*)\]$/.exec(v)
+    if (!dz) { m.cozulemez = true; return }
+    m.degerler = dz[1].split(',').map(temiz).filter((x) => x !== '')
+    return
+  }
+  const oge = /^ {10}-[ \t]*(.+?)[ \t]*$/.exec(satir)
+  if (oge && cur.blokEksen) { m.degerler.push(temiz(oge[1])); return }
+  m.cozulemez = true // tanınmayan matris satırı: atlanmaz
+}
+
+/**
+ * ARC-466: işin çalışma anında doğan kapı adlarını verir. Matris yoksa tek ad; çözülemezse ham ad + sinir.
+ * @returns {{adlar:string[], sinir:string|null}}
+ */
+function isAdlari(j) {
+  const ham = j.ad || j.id
+  const m = j.matris
+  if (!m) return { adlar: [ham], sinir: /\$\{\{/.test(ham) ? 'is adi ifade iceriyor: ' + ham : null }
+  const bozuk = m.cozulemez || m.eksen === null || m.degerler.length === 0
+  const adlar = bozuk ? [] : m.degerler.map((v) => {
+    if (!j.ad) return j.id + ' (' + v + ')'
+    return j.ad
+      .replace(/\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}/g, (t, e) => (e === m.eksen ? v : t))
+      .replace(/\$\{\{\s*strategy\.job-total\s*\}\}/g, String(m.degerler.length))
+  })
+  if (bozuk || adlar.some((a) => /\$\{\{/.test(a))) {
+    return { adlar: [ham], sinir: 'matris COZULEMEDI (' + j.id + '): include/exclude/fromJSON/cok eksen ya da bilinmeyen ifade' }
+  }
+  return { adlar, sinir: null }
+}
+
+/**
  * Bir workflow dosyasını çözer.
  * @returns {{tetikli:boolean, sychronizeVar:boolean, pathsVar:boolean, joblar:Array, sinir:string|null}}
  */
@@ -191,7 +248,8 @@ function workflowCoz(metin) {
       if (!cur) continue
       const ad = /^ {4}name:[ \t]*(.+?)[ \t]*$/.exec(satir)
       if (ad && cur.ad === null) { cur.ad = ad[1].replace(/^['"]|['"]$/g, ''); continue }
-      if (/^ {4}if:/.test(satir)) cur.kosullu = true
+      if (/^ {4}if:/.test(satir)) { cur.kosullu = true; continue }
+      matrisSatiri(cur, satir)
     }
   } else if (joblar.length === 0) {
     sinir = sinir || '`jobs:` bloğu bulunamadı'
@@ -254,7 +312,9 @@ function cekirdekCoz(dosyalar, oku) {
     if (!c.sychronizeVar || c.pathsVar) continue
     for (const j of c.joblar) {
       if (j.kosullu) continue
-      kapilar.push(j.ad || j.id)
+      const r = isAdlari(j)
+      if (r.sinir) sinirlar.push(f + ': ' + r.sinir)
+      kapilar.push(...r.adlar)
     }
   }
   return { kapilar: [...new Set(kapilar)].sort(), sinirlar, okunanDosya: dosyalar.length }

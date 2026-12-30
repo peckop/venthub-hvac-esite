@@ -17,7 +17,8 @@ function dugum(o: Partial<KategoriDugumu>): KategoriDugumu {
   } as KategoriDugumu
 }
 
-function seri(o: Partial<KatalogMarkaSerisi>): KatalogMarkaSerisi {
+// KTL-391: markasız seride `marka_id` boştur; veri tipi yenilenene dek fikstür boş kimliği de kabul eder.
+function seri(o: Partial<Omit<KatalogMarkaSerisi, 'marka_id'>> & { marka_id?: string | null }): KatalogMarkaSerisi {
   return {
     id: 'a', marka_id: 'm1', kategori_id: 'k-banyo', ust_aile_id: null, kod: 'kod', seri_kodu: null, ad_tr: 'Seri', ad_en: 'Series',
     kisa_ad_tr: null, kisa_ad_en: null, slug_tr: null, slug_en: null, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null,
@@ -102,6 +103,22 @@ describe('grupIcerigi', () => {
     expect(g?.modeller.map((m) => m.sku)).toEqual(['AVE-01801', 'X-2', 'X-3'])
     expect(g?.modelSayisi).toBe(3)
     expect(g?.turSayisi).toBe(1)
+  })
+
+  it('KTL-391: markasız seri (marka_id boş) düşmez; tür kartında ve model satırında marka alanı yoktur, markalı kardeşi aynı kalır', async () => {
+    const seriler = [
+      seri({ id: 's-markali', kategori_id: 'k-banyo', ad_tr: 'Punto Evo', ad_en: 'Punto Evo', model_sayisi: 1 }),
+      seri({ id: 's-markasiz', kategori_id: 'k-banyo', marka_id: null, ad_tr: 'Yalın Seri', ad_en: 'Plain Series', model_sayisi: 1 }),
+    ]
+    const modeller = { 's-markali': [model({ id: 'm-1', sku: 'A-1' })], 's-markasiz': [model({ id: 'm-2', sku: 'B-1' })] }
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller }))
+    expect(g?.modeller.map((m) => m.sku).sort()).toEqual(['A-1', 'B-1'])
+    expect(g?.modeller.find((m) => m.sku === 'B-1')?.marka).toBeUndefined()
+    expect(g?.modeller.find((m) => m.sku === 'B-1')?.markaKodlari).toBeUndefined()
+    expect(g?.modeller.find((m) => m.sku === 'A-1')?.marka).toBe('Vortice')
+    const kartlar = g?.turler.find((t) => t.id === 'k-banyo')?.seriler ?? []
+    expect(kartlar.map((s) => [s.ad, s.marka])).toEqual(expect.arrayContaining([['Punto Evo', 'Vortice'], ['Yalın Seri', undefined]]))
+    expect(g?.turler.find((t) => t.id === 'k-banyo')?.markalar).toBe('Vortice')
   })
 
   it('GR-67 (prototip: "1 ürün türü · 37 model"): alt kategorisi olmayan grup kendi başına tek türdür; seriler o türün altında, kart adres taşımaz', async () => {

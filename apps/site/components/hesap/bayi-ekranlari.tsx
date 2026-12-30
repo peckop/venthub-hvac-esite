@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ds/button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { SelectField, Segmented, TextField } from '@/components/ds/form'
+import { Card } from '@/components/ds/surface'
 import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
 
 /**
@@ -29,6 +30,7 @@ const KART: React.CSSProperties = {
 }
 
 const BOLUM: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }
+const BOLUM_12: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }
 
 const SOLUK: React.CSSProperties = { margin: 0, fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }
 
@@ -93,26 +95,32 @@ export function Belgelerim({ metin }: EkranProps) {
   const [kapali, setKapali] = useState(false)
   return (
     <>
-      <section style={BOLUM} aria-label={m('hb.fl')}>
-        <SectionHeading seviye={2} baslik={m('hb.fl')} />
-        <div style={KART}>
-          <p style={SOLUK}>{m('hb.fl-ac')}</p>
-          <SelectField baslik={m('hb.fl-kapsam')} secenekler={[{ deger: 'tum', ad: m('hb.fl-tum') }]} secili={kapsam} onSec={setKapsam} />
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-grid)' }}>
-            <Button tur="ana" type="button" onClick={() => setKapali(true)}>
-              {m('hb.fl-pdf')}
-            </Button>
-            <Button tur="cerceveli" type="button" onClick={() => setKapali(true)}>
-              {m('hb.fl-excel')}
-            </Button>
+      {/* Prototip Hesap.dc belSekme: bölümler aralık 12; başlık altı açıklama SectionHeading.alt; kart (20) içinde seçici ve iki düğme tek esnek satırda (alta hizalı); belge grubu kartı dolgu 8/16, boş yazı body-small. */}
+      <section style={BOLUM_12} aria-label={m('hb.fl')}>
+        <SectionHeading seviye={2} baslik={m('hb.fl')} alt={m('hb.fl-ac')} />
+        <Card>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--bosluk-12)' }}>
+            <div style={{ flex: '1 1 var(--kolon-dar)', minWidth: 0 }}>
+              <SelectField baslik={m('hb.fl-kapsam')} secenekler={[{ deger: 'tum', ad: m('hb.fl-tum') }]} secili={kapsam} onSec={setKapsam} />
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-12)' }}>
+              <Button tur="ana" type="button" onClick={() => setKapali(true)}>
+                {m('hb.fl-pdf')}
+              </Button>
+              <Button tur="cerceveli" type="button" onClick={() => setKapali(true)}>
+                {m('hb.fl-excel')}
+              </Button>
+            </div>
           </div>
           <Kapali metin={metin} acik={kapali} />
-        </div>
+        </Card>
       </section>
       {(['hb.b-fatura', 'hb.b-irsaliye', 'hb.b-proforma'] as const).map((anahtar) => (
-        <section key={anahtar} style={BOLUM} aria-label={m(anahtar)}>
+        <section key={anahtar} style={BOLUM_12} aria-label={m(anahtar)}>
           <SectionHeading seviye={2} baslik={m(anahtar)} />
-          <p style={{ ...KART, ...SOLUK }}>{m('hb.belge-bos')}</p>
+          <Card dolgu="var(--bosluk-8) var(--bosluk-16)">
+            <span style={{ padding: 'var(--bosluk-12) 0', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{m('hb.belge-bos')}</span>
+          </Card>
         </section>
       ))}
     </>
@@ -135,28 +143,37 @@ export function Kisiler({ metin }: EkranProps) {
   const [kapali, setKapali] = useState(false)
   const secili = ROLLER.find((r) => r.deger === rol) ?? ROLLER[2]
   return (
-    <section style={BOLUM} aria-label={m('hb.kisi-ekle')}>
+    <>
+      {/* Prototip Hesap.dc kisSekme: kişi listesi kartı (dolgu 8/16) her durumda çizilir; satır kaynağı (cari kullanıcıları) yeni sitede yok, liste boş: kart boş kalır (prototipte de sc-for boşken aynı kart). */}
+      <Card dolgu="var(--bosluk-8) var(--bosluk-16)" data-hesap-kisi-liste="">
+        <div style={{ display: 'flex', flexDirection: 'column' }} />
+      </Card>
+    <section style={BOLUM_12} aria-label={m('hb.kisi-ekle')}>
       <SectionHeading seviye={2} baslik={m('hb.kisi-ekle')} />
-      <div style={KART}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 15rem), 1fr))', gap: 'var(--space-grid)' }}>
-          <TextField etiket={m('hs.ad')} deger={ad} onDeger={setAd} otomatik="off" />
-          <TextField etiket={m('hs.eposta')} deger={eposta} onDeger={setEposta} tip="email" otomatik="off" />
+      {/* Prototip Hesap.dc kisSekme: kart (20) içinde aralık 12; iki alan \`--izgara-form-site\` ızgarasında, rol seçici (etiket = erişilebilir ad), rol açıklaması caption, düğme. */}
+      <Card>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-form-site)', gap: 'var(--bosluk-12)' }}>
+            <TextField etiket={m('hs.ad')} deger={ad} onDeger={setAd} otomatik="off" />
+            <TextField etiket={m('hs.eposta')} deger={eposta} onDeger={setEposta} tip="email" otomatik="off" />
+          </div>
+          <Segmented
+            yanit
+            etiket={m('hb.kisi-rol')}
+            secenekler={ROLLER.map((r) => ({ id: r.deger, ad: m(r.ad) }))}
+            secili={rol}
+            onSec={(id) => setRol(ROLLER.find((r) => r.deger === id)?.deger ?? 'satinalma')}
+          />
+          <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{m(secili.aciklama)}</span>
+          <div style={{ display: 'flex' }}>
+            <Button tur="ana" type="button" onClick={() => setKapali(true)}>
+              {m('hb.kisi-ekle')}
+            </Button>
+          </div>
+          <Kapali metin={metin} acik={kapali} />
         </div>
-        <Segmented
-          tur="secim"
-          baslik={m('hb.kisi-rol')}
-          secenekler={ROLLER.map((r) => ({ id: r.deger, ad: m(r.ad) }))}
-          secili={rol}
-          onSec={(id) => setRol(ROLLER.find((r) => r.deger === id)?.deger ?? 'satinalma')}
-        />
-        <p style={{ ...SOLUK, fontSize: 'var(--size-caption)' }}>{m(secili.aciklama)}</p>
-        <div>
-          <Button tur="ana" type="button" onClick={() => setKapali(true)}>
-            {m('hb.kisi-ekle')}
-          </Button>
-        </div>
-        <Kapali metin={metin} acik={kapali} />
-      </div>
+      </Card>
     </section>
+    </>
   )
 }

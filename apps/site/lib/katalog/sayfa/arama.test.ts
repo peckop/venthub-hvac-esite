@@ -343,6 +343,30 @@ describe('doğrudan git', () => {
     expect(isabet.modeller.map((m) => m.ad)).toEqual(['Vortice VARIO 150/6” AR']) // markalı, ama marka bir kez (veride çift yazılı önek atılır)
   })
 
+  it('KTL-391: markasız seri (marka_id boş) düşmez: tür bloğunda ve SKU isabetinde modeli çıkar, ad marka uydurmaz; markalı kardeşi markalı kalır', async () => {
+    const agac = [kategori({ id: 'k-kanal', kod: 'duct-fans', ad_tr: 'Kanal Fanları', ad_en: 'Duct Fans' })]
+    const aileler = [
+      aile({ id: 'a-yalin', kategori_id: 'k-kanal', kod: 'yalin-seri', ad_tr: 'Yalın', ad_en: 'Plain' }),
+      aile({ id: 'a-vario', kategori_id: 'k-kanal', marka_id: 'mk', kod: 'vortice-vario', ad_tr: 'Vario', ad_en: 'Vario' }),
+    ]
+    const modeller: Record<string, KatalogModelOzet[]> = {
+      'a-yalin': [model({ id: 'y1', aile_id: 'a-yalin', sku: 'YLN-1', ad_tr: 'Yalın 100', ad_en: 'Plain 100' })],
+      'a-vario': [model({ id: 'v1', aile_id: 'a-vario', sku: 'VRT-9', ad_tr: 'Vario 150', ad_en: 'Vario 150' })],
+    }
+    const y = yukleyiciler({
+      kategoriAgaci: vi.fn(async () => agac),
+      yayindakiSeriler: vi.fn(async () => aileler),
+      aileModelleri: vi.fn(async (id: string) => modeller[id] ?? []),
+      markalar: vi.fn(async () => [{ id: 'mk', ad: 'Vortice', slug: 'vortice' }] as KatalogMarka[]),
+    })
+    const tur = await aramaYap({ q: 'duct fans', sayfa: 1, dil: 'en' }, y)
+    expect(tur.modeller.map((m) => m.sku).sort()).toEqual(['VRT-9', 'YLN-1'])
+    const isabet = await aramaYap({ q: 'YLN-1', sayfa: 1, dil: 'en' }, y)
+    expect(isabet.modeller.map((m) => m.ad)).toEqual(['Plain 100'])
+    const markali = await aramaYap({ q: 'VRT-9', sayfa: 1, dil: 'en' }, y)
+    expect(markali.modeller.map((m) => m.ad)).toEqual(['Vortice Vario 150'])
+  })
+
   it('URN-414: tür modelleri prototip sırasında: mekân seri sırası, sonra KARARLI "değerleri tam olanlar önce" (KT.modeller, katalog.js:372; "çatı fanı": ses değeri olmayan Slimroof ES en sonda)', async () => {
     const agac = [kategori({ id: 'k-cati', kod: 'roof-fans', ad_tr: 'Çatı Fanları', ad_en: 'Roof Fans' })]
     const aileler = [

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { teklifCsv, type TeklifCsvMetni } from './csv'
 import { teklifDisaAktar } from './disa-aktar'
 import type { TeklifKaydi } from './okuma'
-import { type KayitliIstek, sahteIstemci } from './test-istemcisi'
+import { type KayitliIstek, type SahteYanit, sahteIstemci } from './test-istemcisi'
 
 const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
 const AKTOR = '00000000-0000-4000-8000-000000000801'
@@ -159,7 +159,7 @@ describe('teklifDisaAktar: ekrandaki süzgeçle dışa aktarma', () => {
   }
   /** CSV'deki veri satırı sayısı: başlık, KVKK notu ve sondaki boş parça çıkarılır. */
   const csvSatirSayisi = (icerik: string): number => icerik.split('\r\n').length - 3
-  const calistir = async (suzgec: unknown, ek: Record<string, unknown[]> = VERI) => {
+  const calistir = async (suzgec: unknown, ek: Record<string, SahteYanit> = VERI) => {
     const istekler: KayitliIstek[] = []
     const sonuc = await teklifDisaAktar(sahteIstemci(ek, istekler), { ...ISTEK, suzgec })
     return { sonuc, istekler, iz: istekler.find((i) => i.yol === 'admin_audit_log' && i.yontem === 'POST') }
@@ -245,6 +245,30 @@ describe('teklifDisaAktar: ekrandaki süzgeçle dışa aktarma', () => {
     const { istekler } = await calistir({ site: true })
     const oku = istekler.find((i) => i.yol === 'venthub_quotes')
     expect(oku?.sorgu.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
+  })
+
+  it('"Benim" süzgeci (STS-154): sorumlusu aktör olan teklifler dosyaya girer; sorumlu okuması yalnız bu süzgeçte yapılır', async () => {
+    const BASKA = 'a2222222-0000-4000-8000-000000000002'
+    const sorumlulu = {
+      ...VERI,
+      venthub_quote_assignments: [{ quote_id: VERI.venthub_quotes[0]?.id, user_id: AKTOR }, { quote_id: VERI.venthub_quotes[2]?.id, user_id: BASKA }],
+      user_profiles: [{ id: AKTOR, full_name: 'Ben Kişi' }, { id: BASKA, full_name: 'Başka Kişi' }],
+    }
+    const { sonuc, istekler } = await calistir({ hizli: 'benim' }, sorumlulu)
+    expect(sonuc.ok && csvSatirSayisi(sonuc.icerik)).toBe(1)
+    expect(sonuc.ok && sonuc.icerik).toContain('Gizli Alfa Müşteri')
+    expect(sonuc.ok && sonuc.icerik).not.toContain('Gama AŞ')
+    expect(istekler.map((i) => `${i.yontem} ${i.yol}`)).toEqual(['GET venthub_quotes', 'GET venthub_quote_assignments', 'GET user_profiles', 'POST admin_audit_log'])
+    // Öteki süzgeçlerde sorumlu okunmaz (CSV sorumlu sütunu taşımaz).
+    expect((await calistir({ site: true }, sorumlulu)).istekler.map((i) => i.yol)).toEqual(['venthub_quotes', 'admin_audit_log'])
+  })
+
+  it('"Benim" süzgecinde sorumlu okuması düşerse dosya VERİLMEZ ve iz YAZILMAZ (okunamadi; "0 satır" yalanı yok); öteki süzgeçler etkilenmez', async () => {
+    const dusmus: Record<string, SahteYanit> = { ...VERI, venthub_quote_assignments: { kod: '57014', durum: 500 } }
+    const { sonuc, istekler } = await calistir({ hizli: 'benim' }, dusmus)
+    expect(sonuc).toEqual({ ok: false, hata: { kod: 'okunamadi' } })
+    expect(istekler.some((i) => i.yontem === 'POST')).toBe(false)
+    expect((await calistir({ site: true }, dusmus)).sonuc.ok).toBe(true)
   })
 
   it('iz yazılamazsa süzgeçli dosya da VERİLMEZ', async () => {

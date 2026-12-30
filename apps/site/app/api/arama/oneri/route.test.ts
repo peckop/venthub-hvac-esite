@@ -73,7 +73,7 @@ describe('GET /api/arama/oneri', () => {
     expect(govde.modeller).toHaveLength(4)
     expect(govde.urunler[0]).toEqual(expect.objectContaining({ ad: expect.stringContaining('Lineo'), modelSayisi: 3 }))
     for (const u of govde.urunler) expect(u.adres === null || u.adres.startsWith('/tr/')).toBe(true)
-    expect(govde.modeller[0]).toEqual({ ad: expect.any(String), kod: expect.stringMatching(/^LNO-/), seriAd: expect.any(String), adres: null })
+    expect(govde.modeller[0]).toEqual({ ad: expect.any(String), kod: expect.stringMatching(/^LNO-/), seriAd: expect.any(String), adres: null, seriKodu: expect.any(String) })
     // Adres, model slug'ının ürün kodu biçiminde olmasını ister (`modelAdresi`); sahte kayıtta yok, ucun uydurma adres üretmediği burada kilitli.
   })
 

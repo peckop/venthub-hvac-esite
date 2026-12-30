@@ -69,42 +69,45 @@ export function Talepler({ metin, dil, talepler, destekHref, yenileHref }: Talep
     )
   }
 
-  if (talepler.talepler.length === 0) {
-    return <BosDurum baslik={m('hs.tal-bos')} aciklama={m('hs.tal-bos-ac')} eylemAdi={m('ds.destek-baslik')} eylemHref={destekHref} />
-  }
-
+  // Prototip (Hesap.dc `talSekme`): kap aralığı 12; boşken kart eylemsizdir, "Destek" düğmesi (cerceveli) her durumda altta ayrı durur; dolu liste kartsız LinkRow
+  // satırlarıdır (56 px, 6/0 dolgu, ad 600 text-strong, alt caption, her satırın altında çizgi).
+  const destek =
+    destekHref === null ? null : (
+      <div style={{ display: 'flex' }}>
+        <Button tur="cerceveli" href={destekHref}>
+          {m('ds.destek-baslik')}
+        </Button>
+      </div>
+    )
+  const bos = talepler.talepler.length === 0
   return (
-    <section aria-label={sadeEtiket(m('hs.taleplerim'))}>
-      <ul
-        data-talep-liste=""
-        style={{
-          listStyle: 'none',
-          margin: 0,
-          padding: 0,
-          background: 'hsl(var(--surface-card))',
-          border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
-          borderRadius: 'var(--radius-kart)',
-        }}
-      >
-        {talepler.talepler.map((t, i) => (
-          <li
-            key={t.id}
-            data-talep-satir=""
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'var(--bosluk-4)',
-              minHeight: 'var(--hedef-min)',
-              padding: 'var(--bosluk-8) var(--bosluk-16)',
-              boxSizing: 'border-box',
-              borderBottom: i === talepler.talepler.length - 1 ? 'none' : 'var(--cizgi-ince) solid hsl(var(--border-row))',
-            }}
-          >
-            <span style={{ ...ROZET, fontSize: 'var(--size-body)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>{talepUstMetni(t, m)}</span>
-            <span style={{ ...ROZET, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{talepAltMetni(t, m, dil)}</span>
-          </li>
-        ))}
-      </ul>
+    <section aria-label={sadeEtiket(m('hs.taleplerim'))} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+      {bos ? (
+        <BosDurum baslik={m('hs.tal-bos')} aciklama={m('hs.tal-bos-ac')} eylemAdi={m('ds.destek-baslik')} eylemHref={null} />
+      ) : (
+        <ul data-talep-liste="" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+          {talepler.talepler.map((t) => (
+            <li
+              key={t.id}
+              data-talep-satir=""
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--bosluk-2)',
+                minHeight: 'var(--bosluk-56)',
+                justifyContent: 'center',
+                padding: 'var(--bosluk-6) 0',
+                boxSizing: 'border-box',
+                borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))',
+              }}
+            >
+              <span style={{ ...ROZET, fontSize: 'var(--size-body)', fontWeight: 600, lineHeight: 1.3, color: 'hsl(var(--text-strong))' }}>{talepUstMetni(t, m)}</span>
+              <span style={{ ...ROZET, fontSize: 'var(--size-caption)', lineHeight: 1.4, color: 'hsl(var(--text-body))' }}>{talepAltMetni(t, m, dil)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {destek}
     </section>
   )
 }

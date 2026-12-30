@@ -18,7 +18,7 @@ const metin = urunKartiMetniDilden('tr')
 
 const kart = (ek: Partial<UrunKarti> = {}): UrunKarti => ({
   id: '33333333-3333-4333-8333-333333333333', sku: 'FAN-1', modelKodu: 'MK-1', adTr: 'Fan 1', adEn: 'Fan EN', kisaAciklamaTr: 'Sessiz', kisaAciklamaEn: null,
-  maddeler: { bicim: 'dizi', maddeler: ['A', 'B'] }, durum: 'yayinda', teklifModu: false, kdvOrani: 20, kaynak: 'panel', guncelleme: DAMGA, slugEn: 'fan-en',
+  maddeler: { bicim: 'dizi', maddeler: ['A', 'B'] }, durum: 'yayinda', teklifModu: false, kdvOrani: 20, teslimGun: null, kaynak: 'panel', guncelleme: DAMGA, slugEn: 'fan-en',
   aileId: SERI, seriAd: 'Lineo', markaAd: null, gorselSayisi: 0, turAdTr: null, turAdEn: null, fiyat: null,
   teknik: [{ anahtar: 'debi', deger: { tur: 'sayi', sayi: 1250, birim: 'm3/h' }, ham: [1250, 'm3/h'] }],
   ...ek,
@@ -183,7 +183,7 @@ describe('UnoPIM ürünü (HL-6)', () => {
     expect(screen.queryByLabelText(/Model adı/)).toBeNull()
     expect(document.querySelector('[data-not="merkezi"]')).not.toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: /Satış ve fiyat/ }))
-    expect(yazilabilir()).toEqual(['durum', 'kdv_orani', 'teklif_modu'])
+    expect(yazilabilir()).toEqual(['durum', 'kdv_orani', 'teklif_modu', 'teslim_gun'])
     yaz(kutu(/KDV oranı/), '10')
     fireEvent.click(kaydetDugmesi())
     await waitFor(() => expect(kaydet).toHaveBeenCalled())

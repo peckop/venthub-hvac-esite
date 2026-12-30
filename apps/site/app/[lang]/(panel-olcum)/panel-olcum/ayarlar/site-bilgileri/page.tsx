@@ -17,5 +17,7 @@ export default async function PanelOlcumSiteBilgileriSayfasi({ params }: { param
   const supabase = await panelOlcumIstemcisi()
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return magazaGovdesi('site-bilgileri', lang, supabase, PANEL_OLCUM_KOKU)
+  // OPS-988: anahtar ölçülebilsin diye ölçüm yolunun KENDİ eylemi (hiçbir şey yazmaz); üretim eylemi içe alınmaz.
+  const { panelOlcumMarkaZorunluKaydet } = await import('@/lib/panel-olcum/magaza-eylem')
+  return magazaGovdesi('site-bilgileri', lang, supabase, PANEL_OLCUM_KOKU, panelOlcumMarkaZorunluKaydet)
 }

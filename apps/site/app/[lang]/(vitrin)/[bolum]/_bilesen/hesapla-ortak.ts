@@ -1,8 +1,9 @@
 import { JET_KAYNAK_SIRASI, KAYNAK, PERDE_KAYNAK_SIRASI } from '@/lib/hesaplayici/kaynak'
 
 /**
- * Hesapla sayfası sunum gövdesinin ortak parçaları (TSR-166). Saf modül: sözlüğe ulaşmaz (INV-YENI-SITE-SOZLUK-3); metin sunucudan
- * `metin` nesnesiyle (sözlük anahtarı → yazı) gelir. Anahtar listesi `HESAPLA_ANAHTARLARI`dır: sunucu tarafı `sozluk(dil)`'den yalnız bunları süzer.
+ * Hesapla sayfası ortak parçaları (TSR-166, TSR-311 dilim 2b). Saf modül: sözlüğe ulaşmaz (INV-YENI-SITE-SOZLUK-3); metin sunucudan
+ * `metin` nesnesiyle (sözlük anahtarı → yazı) gelir. Çizilen anahtarlar: `HESAPLA_ANAHTARLARI` (mevcut sözlük) + `ha.*` (hesapla-ek.ts; sunucu ön ekle süzer)
+ * + `HA_TAKMA_AD` (üretilmiş sözlükte aynı yazıyla bulunan metinler: yinelenmesin diye ha.* anahtarı mevcut anahtara bağlanır).
  */
 
 /** Ürün bilgisi (Ürün'ün okuması): model adı, ilk görsel ve model sayfası adresi. SKU bilinmiyorsa gövde SKU'yu ad olarak yazar, fotoğraf ve bağlantı çizilmez. */
@@ -11,19 +12,49 @@ export interface HesaplaUrun {
   foto?: string
   /** Model sayfası adresi (`lib/katalog/model-adresi.ts`). */
   href?: string
+  /** Marka ve seri adı (kart "marka · seri" satırı, HS2-78); yoksa yazılmaz. */
+  marka?: string
+  seri?: string
 }
 
 export type HesaplaMetinFn = (anahtar: string, deger?: Record<string, string | number>) => string
 
-/** Eksik anahtar `⟦anahtar⟧` yazılır, başka dile düşülmez (DS metin kuralı); `{x}` yer tutucuları doldurulur. */
+/**
+ * Tekil/çoğul (TSR-320): `{?n|tekil|çoğul}` işareti, `n` tam 1 ise tekil, başka sayıysa çoğul yazıdır (İngilizce "1 model / 2 models"). `n` sayı değilse
+ * (ör. sahne şablonunda `{n}` yer tutucusu) işaret olduğu gibi kalır; sayı sonradan `doldur` ile gelir ve işaret orada çözülür.
+ */
+export function cogulCoz(s: string, n: number | string | undefined): string {
+  const sayi = typeof n === 'number' ? n : typeof n === 'string' && /^\d+(?:[.,]\d+)?$/.test(n) ? Number(n.replace(',', '.')) : Number.NaN
+  if (!Number.isFinite(sayi)) return s
+  return s.replace(/\{\?n\|([^|}]*)\|([^}]*)\}/g, (_t, tekil: string, cogul: string) => (sayi === 1 ? tekil : cogul))
+}
+
+/** Eksik anahtar `⟦anahtar⟧` yazılır, başka dile düşülmez (DS metin kuralı); `{x}` yer tutucuları doldurulur, `{?n|a|b}` çoğul işareti çözülür. */
 export function metinKur(metin: Readonly<Record<string, string>>): HesaplaMetinFn {
   return (anahtar, deger) => {
     let s = metin[anahtar]
     if (s === undefined) return '⟦' + anahtar + '⟧'
-    if (deger) for (const x of Object.keys(deger)) s = s.split('{' + x + '}').join(String(deger[x]))
-    return s
+    if (deger) {
+      for (const x of Object.keys(deger)) s = s.split('{' + x + '}').join(String(deger[x]))
+      s = cogulCoz(s, deger.n)
+    }
+    return bagla(s)
   }
 }
+
+/**
+ * Bölünmeyen boşluk (U+00A0): sayı ile birimi ("10 V", "92 m³", "2,25 m/s", "39,7 dB(A), 3 m"), "1 model daha", "1 more model" ve
+ * "en düşük/yüksek", "lowest/highest speed" ikilisini satır sonunda ayırmaz (TSR-320, TSR-323). Yalnız boşluk türünü değiştirir; sözlük metni aynı kalır.
+ * Her `A()` çıktısı bu süzgeçten geçer (telefonda dar sütunda "92 / m³" bölünmesi).
+ */
+export const bagla = (s: string): string =>
+  s
+    .replace(/(\d) (?=(?:V|W|kW|dB\(A\)|m³\/h|m\/s|m²|m³|mm|Pa|m)(?![\p{L}\d]))/gu, '$1\u00A0')
+    .replace(/\bV (?=hız|speed)/gu, 'V\u00A0')
+    .replace(/\b(en) (?=düşük|yüksek)/giu, '$1\u00A0')
+    .replace(/\b(lowest|highest|medium|minimum|maximum) (?=speed)/giu, '$1\u00A0')
+    .replace(/(\d) (?=(?:model|models|more)(?![\p{L}\d]))/gu, '$1\u00A0')
+    .replace(/\b(model|models) (?=daha(?![\p{L}\d]))/gu, '$1\u00A0')
 
 /** Adrese sorgu ekler; boş değerler yazılmaz (prototip KJ:544). Adreste zaten `?` varsa `&` ile eklenir. */
 export function sorguluAdres(adres: string, sorgu: Readonly<Record<string, string | undefined>>): string {
@@ -32,25 +63,92 @@ export function sorguluAdres(adres: string, sorgu: Readonly<Record<string, strin
   return adres + (adres.includes('?') ? '&' : '?') + parcalar.join('&')
 }
 
+/**
+ * "Modeli aç" adresi (HS2-114): fan sonucunda model sayfası kullanıcının hattının ihtiyacını (`ihtD` m³/h, `ihtP` Pa) taşır; debi yoksa ya da adres yoksa
+ * değişmez. Sayı teklif adresiyle aynı yazımda (`String`). Boş değer adrese yazılmaz.
+ */
+export function modelAdresi(href: string | undefined, Q: number | null | undefined, P: number | null | undefined): string | undefined {
+  if (href === undefined || !Q) return href
+  return sorguluAdres(href, { ihtD: String(Q), ihtP: P ? String(P) : undefined })
+}
+
 const EL = ['menfez', 'panjur', 'bdd', 'g4Filtre', 'aktifKarbon', 'elektrikliIsitici', 'davlumbaz'] as const
 
 const KAYNAKLI_ANAHTAR = (sira: readonly (keyof typeof KAYNAK)[]): string[] =>
   sira.flatMap((x) => (KAYNAK[x].kaynak ? ['hk.' + x, 'hk.' + x + '-k'] : ['hk.' + x]))
 
-/** Sayfanın çizdiği her sözlük anahtarı (şartname HS-134…HS-139; çizilmeyen `ds.bk-not`, `ds.bk-hiz-uyari`, `ds.bk-eleman-not`, `ds.bk-debi-ust`, `ds.hesapla-yazilar` yok). */
+/**
+ * Üretilmiş sözlükte aynı yazıyla bulunan metinler (`site-ek.test.ts` yinelemeyi kırmızı sayar): `ha.*` anahtarı bu mevcut anahtarın değerini taşır.
+ * İki dilde de anlam doğrulanmıştır (`hesapla-metin.test.ts`).
+ */
+export const HA_TAKMA_AD: Readonly<Record<string, string>> = {
+  'ha.detay-kapat': 't.kapat',
+  'ha.adim-model-n': 'ds.n-model',
+  'ha.mekan-soru': 'ds.secici-uygulama',
+  'ha.mekan-mutfak': 't.mutfak',
+  'ha.kanal-cap': 'ds.kanal-capi',
+  'ha.birim-adet': 't.adet',
+  'ha.birim-adet-tek': 't.adet',
+  'ha.s-menfez': 'ds.bk-el-menfez',
+  'ha.s-panjur': 'ds.bk-el-panjur',
+  'ha.s-cikis': 'ez.st-cikis',
+  'ha.sonuc-basinc': 't.statik-basinc',
+  'ha.tablo-hiz': 't.hiz-m-s',
+  'ha.tablo-pay': 'kk.c-pay',
+  'ha.tumu': 'kt.hepsi',
+  'ha.tekrar': 'tx.tekrar',
+  'ha.perde-uyg': 't.ne-icin',
+  'ha.adim-model-1': 'ds.n-model-1',
+  'ha.arac-etiket': 't.hesaplayici',
+  'ha.egri-calisma': 't.calisma-noktasi',
+  'ha.egri-hat': 't.hat-direnci',
+  'ha.egri-ihtiyac': 't.ihtiyac',
+  'ha.icin-mutfak': 't.mutfak',
+  'ha.s-egzoz': 't.egzoz',
+  'ha.s-fan': 'ds.sahne-kelime-fanlar',
+  'ha.s-ruzgar': 'hp.ruzgar',
+  'ha.tip-kanal': 't.kanal-tipi',
+}
+
+/** Takma adın yazı biçimi: mevcut anahtarın harf büyüklüğü bu yerde farklıdır (\`kucuk\`: tümü küçük; \`ilk\`: küçük, ilk harf büyük). Boşluklar kırpılır. */
+export const HA_TAKMA_BICIM: Readonly<Record<string, 'kucuk' | 'ilk' | 'tekil'>> = {
+  'ha.arac-etiket': 'ilk', 'ha.egri-calisma': 'kucuk', 'ha.egri-hat': 'kucuk', 'ha.icin-mutfak': 'kucuk', 'ha.s-egzoz': 'kucuk', 'ha.s-ruzgar': 'kucuk', 'ha.s-fan': 'ilk', 'ha.tip-kanal': 'ilk', 'ha.birim-adet-tek': 'tekil',
+}
+
+/** Sayfanın çizdiği mevcut sözlük anahtarları (şartname HS2-117: eski `hp.*`, `jf.*`, `hk.*`, `hs.*`, `ds.bk-*` korunur). `ha.*` ön ekli olanlar sunucuda ön ekle süzülür. */
 export const HESAPLA_ANAHTARLARI: readonly string[] = [
   't.hesapla', 't.debi', 'tx.e_anasayfa',
-  'ds.hesapla-alt', 'ds.hesapla-debi', 'ds.hesapla-debi-alt', 'ds.hesapla-alan', 'ds.hesapla-yukseklik', 'ds.hesapla-degisim', 'ds.hesapla-sonuc', 'ds.hesapla-hacim', 'ds.hesapla-sifir', 'ds.hesapla-bu-debiyle',
-  'ds.bk-baslik', 'ds.bk-alt', 'ds.bk-k-parca', 'ds.bk-k-olcu', 'ds.bk-k-boy', 'ds.bk-k-dirsek', 'ds.bk-k-te', 'ds.bk-k-damper', 'ds.bk-k-gc',
+  'ds.hesapla-alan', 'ds.hesapla-yukseklik', 'ds.hesapla-degisim', 'ds.hesapla-sonuc', 'ds.hesapla-sifir',
+  'ds.bk-baslik', 'ds.bk-k-parca', 'ds.bk-k-olcu', 'ds.bk-k-boy', 'ds.bk-k-dirsek', 'ds.bk-k-te', 'ds.bk-k-damper', 'ds.bk-k-gc',
   'ds.bk-kanal-yuvarlak', 'ds.bk-kanal-dik', ...EL.map((e) => 'ds.bk-el-' + e),
-  'ds.bk-cap', 'ds.bk-genislik', 'ds.bk-yukseklik', 'ds.bk-boy', 'ds.bk-dirsek', 'ds.bk-te', 'ds.bk-damper', 'ds.bk-gc',
-  'ds.bk-hiz-kisa', 'ds.bk-sil-l', 'ds.bk-satir-ekle', 'ds.bk-sonuc', 'ds.bk-hat-debi', 'ds.bk-sonuc-toplam', 'ds.bk-nokta', 'ds.bk-fan-bul', 'ds.bk-teklif-iste',
-  'hp.baslik', 'hp.alt', 'hp.uygulama', 'hp.u-konfor', 'hp.u-bocek', 'hp.u-soguk', 'hp.ruzgar', 'hp.r-yok', 'hp.r-hafif', 'hp.r-orta', 'hp.r-siddetli', 'hp.trafik', 'hp.t-dusuk', 'hp.t-orta', 'hp.t-yuksek',
-  'hp.en', 'hp.boy', 'hp.debi', 'hp.cikis', 'hp.zemin', 'hp.guc', 'hp.nozul-en', 'hp.nozul-der', 'hp.yeterlilik', 'hp.y-iyi', 'hp.y-kabul', 'hp.y-yetersiz',
-  'hp.hata-olcu', 'hp.uy-genis', 'hp.uy-ruzgar', 'hp.uy-yuksek', 'hp.oner', 'hp.oner-n', 'hp.oner-girdi', 'hp.oner-veri', 'hp.oner-yuksek', 'hp.oner-hiz',
-  'jf.baslik', 'jf.alt', 'jf.tip', 'jf.t-otopark', 'jf.t-tunel', 'jf.mod', 'jf.m-normal', 'jf.m-duman', 'jf.boy', 'jf.en', 'jf.yukseklik', 'jf.kapasite', 'jf.kapasite-tunel', 'jf.birim-arac', 'jf.trafik', 'jf.birim-trafik',
+  'ds.bk-cap', 'ds.bk-genislik', 'ds.bk-yukseklik',
+  'ds.bk-hiz-uyari', 'ds.bk-not', 'ds.bk-sil-l', 'ds.bk-satir-ekle', 'ds.bk-hat-debi', 'ds.bk-teklif-iste', 'ds.egri-grafikten',
+  // Teklif ve karşılaştırma düğmelerinin sözcükleri (DS `QuoteRequestButton`, `CompareButton` `metin` sözlüğü)
+  'ds.teklif-listesinde', 't.teklif-listesine-ekle', 'ds.sepette', 't.sepete-ekle', 'qr.listeye-eklendi', 'qr.sepete-eklendi', 'ds.karsilastirmadan-cikar', 't.karsilastir-2',
+  'hp.baslik', 'hp.uygulama', 'hp.u-konfor', 'hp.u-bocek', 'hp.u-soguk', 'hp.ruzgar', 'hp.r-yok', 'hp.r-hafif', 'hp.r-orta', 'hp.r-siddetli', 'hp.trafik', 'hp.t-dusuk', 'hp.t-orta', 'hp.t-yuksek',
+  'hp.en', 'hp.boy', 'hp.cikis', 'hp.zemin', 'hp.guc', 'hp.nozul-en', 'hp.nozul-der', 'hp.yeterlilik', 'hp.y-iyi', 'hp.y-kabul', 'hp.y-yetersiz',
+  'hp.hata-olcu', 'hp.uy-genis', 'hp.uy-ruzgar', 'hp.uy-yuksek', 'hp.oner', 'hp.oner-girdi', 'hp.oner-veri', 'hp.oner-yuksek', 'hp.oner-hiz',
+  'jf.baslik', 'jf.tip', 'jf.t-otopark', 'jf.t-tunel', 'jf.mod', 'jf.m-normal', 'jf.m-duman', 'jf.boy', 'jf.en', 'jf.yukseklik', 'jf.kapasite', 'jf.kapasite-tunel', 'jf.birim-arac', 'jf.trafik', 'jf.birim-trafik',
   'jf.hacim', 'jf.debi', 'jf.belirleyen', 'jf.b-alan', 'jf.b-co', 'jf.b-duman', 'jf.debi-co', 'jf.arac', 'jf.ach', 'jf.hiz', 'jf.itki', 'jf.ana-fan', 'jf.uy-hiz', 'jf.uy-kritik', 'jf.uy-kapasite', 'jf.cfd',
   'jf.hata-olcu', 'jf.hata-arac', 'jf.oner', 'jf.oner-n', 'jf.oner-aralik', 'jf.oner-girdi', 'jf.oner-veri', 'jf.oner-yok',
-  'hs.kaynak-goster', 'hs.kaynak-gizle', 'hs.kaynaklar', 'hs.kaynaksiz', 'hs.varsayim', 'hs.ornek', 'hs.yaklasik-not', 'hs.on-boyut', 'hs.modeli-ac', 'hs.adet',
+  'hs.kaynak-goster', 'hs.kaynak-gizle', 'hs.kaynaklar', 'hs.kaynaksiz', 'hs.varsayim', 'hs.ornek', 'hs.yaklasik-not', 'hs.on-boyut', 'hs.adet',
   ...new Set([...KAYNAKLI_ANAHTAR(PERDE_KAYNAK_SIRASI), ...KAYNAKLI_ANAHTAR(JET_KAYNAK_SIRASI)]),
 ]
+
+/**
+ * Sunucu tarafı: sözlükten istemciye gidecek metin nesnesini kurar (yalnız çizilen anahtarlar): `HESAPLA_ANAHTARLARI`, bütün `ha.*` ve
+ * `HA_TAKMA_AD` bağlantıları (mevcut anahtarın değeri `ha.*` adıyla). Sözlük modülü istemci kapanışına girmez (INV-YENI-SITE-SOZLUK-3).
+ */
+export function haMetinSuz(s: Readonly<Record<string, string>>, dil: 'tr' | 'en' = 'tr'): Record<string, string> {
+  const metin: Record<string, string> = {}
+  for (const k of HESAPLA_ANAHTARLARI) { const v = s[k]; if (v !== undefined) metin[k] = v }
+  for (const k of Object.keys(s)) if (k.startsWith('ha.')) { const v = s[k]; if (v !== undefined) metin[k] = v }
+  const yer = dil === 'en' ? 'en-GB' : 'tr-TR'
+  for (const [ha, hedef] of Object.entries(HA_TAKMA_AD)) {
+    const v = s[hedef]?.trim()
+    if (v === undefined) continue
+    const b = HA_TAKMA_BICIM[ha]
+    metin[ha] = b === 'kucuk' ? v.toLocaleLowerCase(yer) : b === 'ilk' ? v.toLocaleLowerCase(yer).charAt(0).toLocaleUpperCase(yer) + v.toLocaleLowerCase(yer).slice(1) : b === 'tekil' ? (dil === 'en' ? v.replace(/s$/, '') : v) : v
+  }
+  return metin
+}

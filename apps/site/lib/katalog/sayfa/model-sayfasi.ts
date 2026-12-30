@@ -276,6 +276,8 @@ export interface ModelSayfaVerisi {
   aksesuarSeriDolu?: boolean
   /** Aksesuar listesinin kaynak satırı ("Vortice LINEO kataloğu, Mayıs 2026 · s.15, 21"); kayıtta yoksa alan yoktur. */
   aksesuarKaynak?: string
+  /** Seri kaydının katalog kaynak satırı (URN-426, `seri_kaydi.katalogKaynak`, bu dilin metni); Ses bölümü altında ve modeller notunda çizilir. Alan yoksa ANAHTAR yoktur, satır çizilmez. */
+  katalogKaynak?: string
   teknik: TeknikGrup[]
   olculer: TeknikSatir[]
   /**
@@ -880,6 +882,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     aksesuarlar: modelAksesuarlari(seriKaydi?.aksesuar?.ogeler ?? [], model.sku),
     ...((seriKaydi?.aksesuar?.ogeler.length ?? 0) > 0 ? { aksesuarSeriDolu: true } : {}),
     ...(seriKaydi?.aksesuar?.kaynak === undefined ? {} : { aksesuarKaynak: seriKaydi.aksesuar.kaynak }),
+    ...(seriKaydi?.katalogKaynak == null ? {} : { katalogKaynak: seriKaydi.katalogKaynak }),
     teknik: teknikTablosu(model, sozluk, dil, etiketler, teknikSesi, zincir.map((d) => d.kod)),
     olculer: [...olculer(model.teknik, dil), ...adliOlculer(model.teknik, sozluk, dil)],
     ...(modelinOlcusu === null ? {} : { olcu: modelinOlcusu }),

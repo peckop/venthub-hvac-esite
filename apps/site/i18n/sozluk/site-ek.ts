@@ -22,6 +22,8 @@
  *     `CEREZ_EKTE` listesi).
  */
 
+import { enHesapla, trHesapla } from './hesapla-ek'
+
 /** Kabuğun prototipte karşılığı olmayan iki erişilebilir adı (gezinme ve araç grubu). Kalan beşi `KABUK_ANAHTARLARI`'nda mevcut anahtara bağlı. */
 export const trEk = {
   'kabuk.vitrinGezinme': 'Ana gezinme',
@@ -40,6 +42,8 @@ export const trEk = {
   'hesap.hata.ag': 'Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.',
   'hesap.hata.genel': 'İşlem şu anda tamamlanamadı. Biraz sonra tekrar deneyin.',
   'hesap.hata.gecersiz_girdi': 'Girdiğiniz bilgiler kabul edilmedi. Alanları kontrol edip tekrar deneyin.',
+  'hesap.hata.iade_acik_tavan': 'Aynı anda açık olabilecek iade talebi sayısına ulaştınız. Açık taleplerinizden biri sonuçlanınca yeni talep açabilirsiniz.',
+  'hesap.hata.iade_kalem_miktar': 'Bu üründen iade edebileceğiniz adet, seçtiğiniz adetten az. Adedi azaltıp tekrar deneyin.',
   'hesap.hata.bulunamadi': 'Kayıt bulunamadı. Sayfayı yenileyip tekrar deneyin.',
   'hesap.form.duzelt': 'Hatalı alanları düzeltin.',
   'hesap.form.uzun': 'Bu alan çok uzun.',
@@ -213,7 +217,14 @@ export const trEk = {
   'pk.degisikliklerim': 'Değişikliklerimi göster',
   'pk.degisikliklerim-not': 'Yenilemeden önce girdiğiniz değerler (kaydedilmedi):',
   'pk.yok-artik': 'Bu ürün artık yok.',
-  'pk.seri-yok': 'Seri listesi okunamadı ya da boş; yeni seri ekleme henüz açık değil. Ürün eklenemez.',
+  'pk.seri-yok': 'Seri listesi okunamadı ya da boş. Ürün eklemek için "+ Yeni seri" ile bir seri açın.',
+  'pk.seri-var': 'Bu seri zaten var, eklenen bilgiler kaydedilmedi. Mevcut seri seçili; ürünü eklemek için yeniden Kaydet deyin.',
+  'pk.seri-var-kayitli': 'Bu seri zaten var, eklenen bilgiler kaydedilmedi. Mevcut seri seçili; ürünün serisini değiştirmek için yeniden Kaydet deyin.',
+  'pk.seri-degisir': 'Seri değişince ürünün türü ve markası da değişir. Kaydetmeden önce aşağıdaki türü ve markayı kontrol edin.',
+  'pk.h-seri-var': 'Bu markada bu adla bir seri zaten var.',
+  'pk.marka-var': 'Bu marka zaten vardı, mevcut marka kullanıldı.',
+  'pk.marka-ekle': 'Yeni marka taslak olarak açıldı.',
+  'pk.seri-liste-okunamadi': 'Tür ve marka listesi okunamadı; yeni seri şimdi açılamaz.',
   'pk.kaydediliyor': 'Kaydediliyor…',
   'pk.teknik-salt': 'Bu değer burada düzenlenemez.',
   'pf.kur-bayat': 'Kur {n} gündür güncellenmedi',
@@ -231,6 +242,12 @@ export const trEk = {
   'ma.satis-okunamadi': 'Satışın açık olup olmadığı okunamadı. Kapalı demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
   'fb.magaza-okunamadi': 'Mağaza ayarları okunamadı. Tanımlı değil demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
   'fb.magaza-yetkisiz': 'Mağaza ayarlarını görme yetkiniz yok.',
+  'ma.marka-zorunlu': 'Yeni seri açarken marka zorunlu',
+  'ma.marka-zorunlu-ac': 'Kapalıyken markası olmayan seri de kaydedilir. Mevcut seriler değişmez.',
+  'fb.magaza-eski': 'Mağaza ayarları siz çalışırken değişti. Seçiminiz korundu; yenileyince son kayıtlı değeri görürsünüz.',
+  'fb.magaza-kayit-ag': 'Kayıt yapılamadı, bağlantıyı kontrol edin. Seçiminiz korundu.',
+  'fb.magaza-kayit-hata': 'Kayıt yapılamadı.',
+  'fb.magaza-kayit-yetkisiz': 'Mağaza ayarlarını değiştirme yetkiniz yok.',
   'fb.gecersiz': 'Geçersiz değer.',
   'fb.eski': 'Firma bilgileri siz çalışırken değişti. Girdileriniz korundu; yenileyince son kayıtlı değerleri görürsünüz.',
   'fb.kayit-ag': 'Kayıt yapılamadı, bağlantıyı kontrol edin. Girdileriniz korundu.',
@@ -367,6 +384,7 @@ export const trEk = {
   'ia.uy-teknik-sayi': '{s}. satır ({k}): {ad} sayı değil, bu değer atlandı',
   'ia.uy-teknik-secim': '{s}. satır ({k}): {ad} için "{d}" izin verilen değerlerden biri değil, bu değer atlandı',
   'ia.uy-yazilmayan': 'Bu sütun henüz yazılmıyor: dosyadaki "{ad}" değerleri uygulanmaz.',
+  'ia.uy-teslim': '{s}. satır ({k}): teslim günü "{d}" 0 ile 365 arasında tam sayı değil, teslim günü yazılmadı',
   // Dilim B (URN-409): yazma sonucu
   'ia.yh-var': 'Bu model kodu başka bir üründe kullanılıyor; satır eklenmedi.',
   'ia.yh-dogrulama': 'Sunucu satırı kabul etmedi (ad ya da değerler geçersiz).',
@@ -393,6 +411,8 @@ export const trEk = {
   'ia.yetkisiz-hata': 'Ürün yazma yetkiniz yok ya da oturumunuz sona erdi; satırlar yazılmadı.',
   'pu.h-uzun': 'bir değer çok uzun (sınırlar: kod 100, ad 200, teknik metin 500 karakter)',
   'ol.kullanim-yok-ipucu': 'Kullanım sayısı henüz okunmuyor',
+  // Hesapla aracı (TSR-311 dilim 2b, HS2-117): `ha.*` anahtarları ayrı dosyada durur.
+  ...trHesapla,
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -410,6 +430,8 @@ export const enEk = {
   'hesap.hata.ag': 'Could not connect. Check your internet connection and try again.',
   'hesap.hata.genel': 'The operation could not be completed right now. Please try again shortly.',
   'hesap.hata.gecersiz_girdi': 'The details you entered were not accepted. Check the fields and try again.',
+  'hesap.hata.iade_acik_tavan': 'You have reached the number of return requests that can be open at the same time. You can open a new one once one of them is closed.',
+  'hesap.hata.iade_kalem_miktar': 'Fewer units of this item can be returned than you selected. Reduce the quantity and try again.',
   'hesap.hata.bulunamadi': 'The record was not found. Refresh the page and try again.',
   'hesap.form.duzelt': 'Correct the fields with errors.',
   'hesap.form.uzun': 'This field is too long.',
@@ -550,7 +572,14 @@ export const enEk = {
   'pk.degisikliklerim': 'Show my changes',
   'pk.degisikliklerim-not': 'Values you entered before refreshing (not saved):',
   'pk.yok-artik': 'This product no longer exists.',
-  'pk.seri-yok': 'The series list could not be read or is empty; adding a new series is not available yet. A product cannot be added.',
+  'pk.seri-yok': 'The series list could not be read or is empty. Open a series with "+ New series" to add a product.',
+  'pk.seri-var': 'This series already exists; the added details were not saved. The existing series is selected; press Save again to add the product.',
+  'pk.seri-var-kayitli': 'This series already exists; the added details were not saved. The existing series is selected; press Save again to change the product\'s series.',
+  'pk.seri-degisir': 'Changing the series also changes the product\'s type and brand. Check the type and brand below before saving.',
+  'pk.h-seri-var': 'A series with this name already exists for this brand.',
+  'pk.marka-var': 'This brand already existed; the existing brand was used.',
+  'pk.marka-ekle': 'The new brand was opened as a draft.',
+  'pk.seri-liste-okunamadi': 'The type and brand lists could not be read; a new series cannot be opened right now.',
   'pk.kaydediliyor': 'Saving…',
   'pk.teknik-salt': 'This value cannot be edited here.',
   'pf.kur-bayat': 'Rate not updated for {n} days',
@@ -566,6 +595,12 @@ export const enEk = {
   'ma.satis-okunamadi': 'Whether sales are open could not be read. This does not mean they are closed; the read failed, try again shortly.',
   'fb.magaza-okunamadi': 'Store settings could not be read. This does not mean they are not set; the read failed, try again shortly.',
   'fb.magaza-yetkisiz': 'You do not have access to the store settings.',
+  'ma.marka-zorunlu': 'Require a brand when creating a series',
+  'ma.marka-zorunlu-ac': 'When off, a series without a brand can also be saved. Existing series do not change.',
+  'fb.magaza-eski': 'The store settings changed while you were working. Your choice is kept; refresh to see the latest saved value.',
+  'fb.magaza-kayit-ag': 'Could not save, check your connection. Your choice is kept.',
+  'fb.magaza-kayit-hata': 'The setting could not be saved.',
+  'fb.magaza-kayit-yetkisiz': 'You do not have permission to change the store settings.',
   'fb.gecersiz': 'Invalid value.',
   'fb.eski': 'The company details changed while you were working. Your input is kept; refresh to see the latest saved values.',
   'fb.kayit-ag': 'Could not save, check your connection. Your input is kept.',
@@ -690,6 +725,7 @@ export const enEk = {
   'ia.uy-teknik-sayi': 'Row {s} ({k}): {ad} is not a number, this value was skipped',
   'ia.uy-teknik-secim': 'Row {s} ({k}): "{d}" is not an allowed value for {ad}, this value was skipped',
   'ia.uy-yazilmayan': 'This column is not written yet: the "{ad}" values in the file are not applied.',
+  'ia.uy-teslim': 'Row {s} ({k}): lead time "{d}" is not a whole number from 0 to 365, the lead time was not written',
   // Slice B (URN-409): write result
   'ia.yh-var': 'This model code is already used by another product; the row was not added.',
   'ia.yh-dogrulama': 'The server did not accept the row (invalid name or values).',
@@ -716,4 +752,5 @@ export const enEk = {
   'ia.yetkisiz-hata': 'You are not allowed to write products or your session ended; no rows were written.',
   'pu.h-uzun': 'a value is too long (limits: code 100, name 200, technical text 500 characters)',
   'ol.kullanim-yok-ipucu': 'Usage count is not read yet',
+  ...enHesapla,
 } as const satisfies Readonly<Record<string, string>>

@@ -92,20 +92,20 @@ describe('IadeServis · ekran (IS-1..IS-5)', () => {
     expect(within(ozet).getAllByText(/./, { selector: 'span' }).map((e) => e.textContent)).toEqual(['isv.o-acik-servis', 'isv.o-bekleyen-iade', 'isv.o-garantide', 'isv.o-toplam'].map(T))
   })
 
-  it('IS-4 boş: iade sayıları 0; kaynağı olmayan Açık Servis ve Garantide Ürün "–" (0 DEĞİL)', () => {
+  it('IS-4 boş: dört kutu 0 (prototip: veri yokken de 0; servis ve cihaz kaynağı henüz yok)', () => {
     render(<IadeServis {...props()} />)
     expect(deger('isv.o-bekleyen-iade')).toBe('0')
     expect(deger('isv.o-toplam')).toBe('0')
-    expect(deger('isv.o-acik-servis')).toBe('–')
-    expect(deger('isv.o-garantide')).toBe('–')
+    expect(deger('isv.o-acik-servis')).toBe('0')
+    expect(deger('isv.o-garantide')).toBe('0')
   })
 
-  it('IS-4 dolu: Bekleyen İade = Açık gruptaki iade (2 / 5), Toplam Talep = tüm iade (5); servis ve garanti hâlâ "–"', () => {
+  it('IS-4 dolu: Bekleyen İade = Açık gruptaki iade (2 / 5), Toplam Talep = tüm iade (5); servis ve garanti 0', () => {
     render(<IadeServis {...props({ iadeler: IADELER })} />)
     expect(deger('isv.o-bekleyen-iade')).toBe('2')
     expect(deger('isv.o-toplam')).toBe('5')
-    expect(deger('isv.o-acik-servis')).toBe('–')
-    expect(deger('isv.o-garantide')).toBe('–')
+    expect(deger('isv.o-acik-servis')).toBe('0')
+    expect(deger('isv.o-garantide')).toBe('0')
   })
 
   it('IS-14 okunamadı: dört kutu "–", liste "okunamadı" ve "Tekrar dene" der, "kayıt yok" demez', () => {
@@ -121,8 +121,11 @@ describe('IadeServis · ekran (IS-1..IS-5)', () => {
     render(<IadeServis {...props()} />)
     const cubuk = screen.getByRole('tablist')
     const sekmeler = within(cubuk).getAllByRole('tab')
-    expect(sekmeler.map((d) => d.textContent)).toEqual([T('isv.s-hepsi'), T('isv.s-servis'), T('isv.s-iade'), T('isv.s-garanti')])
+    // DS çip: seçili çipin başında görsel ✓ işareti (aria-hidden) vardır; adı etkilemez.
+    expect(sekmeler.map((d) => d.textContent?.replace(/^✓/, ''))).toEqual([T('isv.s-hepsi'), T('isv.s-servis'), T('isv.s-iade'), T('isv.s-garanti')])
     expect(sekmeler.map((d) => d.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false'])
+    // Sekme anlamı korunur: çipin düğme kipi `aria-pressed` sekmede geçersizdir, bu yüzden hiçbirinde yoktur.
+    expect(sekmeler.every((d) => !d.hasAttribute('aria-pressed') && d.getAttribute('data-etkin') === 'cip')).toBe(true)
     fireEvent.click(sekmeler[2] as HTMLElement)
     expect(within(cubuk).getAllByRole('tab').map((d) => d.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true', 'false'])
   })
@@ -138,6 +141,78 @@ describe('IadeServis · ekran (IS-1..IS-5)', () => {
     fireEvent.click(within(screen.getByRole('tablist')).getByRole('tab', { name: T('isv.s-hepsi') }))
     expect(screen.getByText(T('isv.liste'))).toBeTruthy()
     expect(screen.getByText(T('isv.kayit-n').replace('{n}', '5'))).toBeTruthy()
+  })
+})
+
+describe('IadeServis · Garantili ürünlerim (STS-58, IS-13, HT-23; prototip HesapIadeServis GarantiliUrunlerim)', () => {
+  const garantiyeGec = () => fireEvent.click(within(screen.getByRole('tablist')).getByRole('tab', { name: T('isv.s-garanti') }))
+
+  it('boş durum üç yazı varyantıdır (prototip grBosYazi): eşleşmedi, eşleşti ama cihaz yok, oturumsuz; her biri tablosuz ve "0 cihaz"', () => {
+    const beklenen = [
+      ['cari-yok', 'Hesabınız bir müşteri kaydıyla eşleşmedi; cihaz parkı gösterilemiyor.'],
+      ['bos', 'Hesabınıza bağlı, sevk edilmiş seri numaralı cihaz bulunamadı.'],
+      ['giris-yok', 'Taleplerinizi görmek için giriş yapın.'],
+    ] as const
+    for (const [durum, yazi] of beklenen) {
+      render(<IadeServis {...props({ iadeler: IADELER, garantiBos: durum })} />)
+      garantiyeGec()
+      expect(screen.getByText(yazi)).toBeTruthy()
+      expect(screen.getByText('0 cihaz')).toBeTruthy()
+      expect(screen.queryByRole('table')).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('satır verilmezse (bugünkü üretim) varsayılan: "bulunamadı" yazısı, cihaz ya da tarih uydurulmaz', () => {
+    render(<IadeServis {...props({ iadeler: IADELER })} />)
+    garantiyeGec()
+    expect(screen.getByText(T('isv.gr-bos'))).toBeTruthy()
+    expect(screen.queryByRole('table')).toBeNull()
+    // Başlıktaki "Servis talebi aç" dışında satır düğmesi yok (aynı yazı).
+    expect(screen.getAllByRole('button', { name: T('isv.gr-servis') })).toHaveLength(1)
+  })
+
+  it('dolu yapı: altı sütun, bitişe göre artan; kalan "N gün" / "Doldu"; 60 günden az kırmızı vurgu; seri yoksa "–"; "N cihaz"', () => {
+    // Bugün 2026-12-29 (sabit). Bitişler elle hesaplandı: 2027-01-28 = 30 gün (az), 2027-04-29 = 121 gün, 2026-12-01 doldu.
+    const satirlar = [
+      { id: 'g-1', ad: 'Fan 200', sku: 'FN-200', seri: 'SN-001', sevk: '2025-04-29T09:00:00Z', bitis: '2027-04-29' },
+      { id: 'g-2', ad: 'Kanal', sku: 'KN-1', seri: null, sevk: '2024-12-01T09:00:00Z', bitis: '2026-12-01' },
+      { id: 'g-3', ad: 'Menfez', sku: 'MN-5', seri: 'SN-009', sevk: '2026-01-28T09:00:00Z', bitis: '2027-01-28' },
+    ]
+    render(<IadeServis {...props({ iadeler: IADELER, garantiler: satirlar, bugun: '2026-12-29' })} />)
+    garantiyeGec()
+    expect(screen.getByText('3 cihaz')).toBeTruthy()
+    const tablo = screen.getByRole('table')
+    expect(within(tablo).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([T('isv.gr-cihaz'), T('isv.gr-seri'), T('isv.gr-sevk'), T('isv.gr-bitis'), T('isv.gr-kalan'), T('isv.gr-servis')])
+    const govde = within(tablo).getAllByRole('row').slice(1)
+    expect(govde.map((r) => within(r).getAllByRole('cell')[0]?.textContent)).toEqual(['Kanal · KN-1', 'Menfez · MN-5', 'Fan 200 · FN-200'])
+    expect(govde.map((r) => within(r).getAllByRole('cell')[1]?.textContent)).toEqual(['–', 'SN-009', 'SN-001'])
+    expect(govde.map((r) => within(r).getAllByRole('cell')[2]?.textContent)).toEqual(['01.12.2024', '28.01.2026', '29.04.2025'])
+    expect(govde.map((r) => within(r).getAllByRole('cell')[3]?.textContent)).toEqual(['01.12.2026', '28.01.2027', '29.04.2027'])
+    expect(govde.map((r) => within(r).getAllByRole('cell')[4]?.textContent)).toEqual(['Doldu', '30 gün', '121 gün'])
+    expect(govde.map((r) => within(r).getAllByRole('cell')[4]?.getAttribute('data-garanti-kalan'))).toEqual(['az', 'az', 'tamam'])
+    expect(within(tablo).getAllByRole('button', { name: T('isv.gr-servis') })).toHaveLength(3)
+    expect(screen.queryByText(T('isv.gr-bos'))).toBeNull()
+  })
+
+  it('eşik tam 60 gün: 59 gün kırmızı, 60 gün değil', () => {
+    const satirlar = [
+      { id: 'g-1', ad: 'A', sku: 'A-1', seri: 'S1', sevk: '2026-01-01T09:00:00Z', bitis: '2027-02-26' },
+      { id: 'g-2', ad: 'B', sku: 'B-1', seri: 'S2', sevk: '2026-01-01T09:00:00Z', bitis: '2027-02-27' },
+    ]
+    render(<IadeServis {...props({ iadeler: IADELER, garantiler: satirlar, bugun: '2026-12-29' })} />)
+    garantiyeGec()
+    const hucreler = within(screen.getByRole('table')).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[4])
+    expect(hucreler.map((h) => h?.textContent)).toEqual(['59 gün', '60 gün'])
+    expect(hucreler.map((h) => h?.getAttribute('data-garanti-kalan'))).toEqual(['az', 'tamam'])
+  })
+
+  it('"Servis talebi aç" servis panelini açar (gönderim yine kapalıdır, ağ çağrısı yok)', () => {
+    const satirlar = [{ id: 'g-1', ad: 'A', sku: 'A-1', seri: 'S1', sevk: '2026-01-01T09:00:00Z', bitis: '2027-06-01' }]
+    render(<IadeServis {...props({ iadeler: IADELER, garantiler: satirlar, bugun: '2026-12-29' })} />)
+    garantiyeGec()
+    fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: T('isv.gr-servis') }))
+    expect(screen.getByRole('dialog')).toBeTruthy()
   })
 })
 
@@ -165,11 +240,12 @@ describe('IadeServis · boş hâl (IS-14, hâl "Boş")', () => {
 })
 
 describe('IadeServis · dolu hâl: gruplu liste (IS-6..IS-8)', () => {
-  it('7 sütun başlığı; "5 kayıt"; üç grup başlığı sayılarıyla ve sırayla: Açık talepler (2), Çözüldü (1), Kapandı (2)', () => {
+  it('6 sütun başlığı ("Gör." yalnız fotoğraf varsa); "5 kayıt"; üç grup başlığı sayılarıyla ve sırayla: Açık talepler (2), Çözüldü (1), Kapandı (2)', () => {
     const { container } = render(<IadeServis {...props({ iadeler: IADELER })} />)
     expect(within(screen.getByRole('table')).getAllByRole('columnheader').filter((h) => h.getAttribute('scope') === 'col').map((h) => h.textContent)).toEqual(
-      ['isv.c-gor', 'isv.c-no', 'isv.c-urun', 'isv.c-tur', 'isv.c-acilis', 'isv.c-asama', 'isv.c-durum'].map(T),
+      ['isv.c-no', 'isv.c-urun', 'isv.c-tur', 'isv.c-acilis', 'isv.c-asama', 'isv.c-durum'].map(T),
     )
+    expect(container.querySelector('[data-isv-gorsel]')).toBeNull()
     expect(screen.getByText(T('isv.kayit-n').replace('{n}', '5'))).toBeTruthy()
     const gruplar = [...container.querySelectorAll('tbody')].map((g) => g.querySelector('th')?.textContent)
     expect(gruplar).toEqual(['Açık talepler (2)', 'Çözüldü (1)', 'Kapandı (2)'])
@@ -275,10 +351,17 @@ describe('IadeServis · seçili talep paneli (IS-9..IS-12)', () => {
     expect(fetchSahte).not.toHaveBeenCalled()
   })
 
-  it('44 px dokunma: satır düğmesi, yanıt alanı ve başlatma düğmeleri en az --hedef-min yüksekliktedir', () => {
+  it('44 px dokunma: satır düğmesi görünmez hedef alanı taşır (hücre kadar, satırın görünen ölçüsü değişmez); yanıt alanı ve Gönder 44 px kalıp düğmesidir (CSS: prototip satır içi min-height)', () => {
     render(<IadeServis {...props({ iadeler: IADELER })} />)
-    expect((screen.getByRole('button', { name: NO('11') }) as HTMLElement).style.minHeight).toBe('var(--hedef-min)')
-    expect((within(panel()).getByRole('textbox', { name: T('isv.yanit-yaz') }) as HTMLElement).style.minHeight).toBe('var(--hedef-min)')
+    const dugme = screen.getByRole('button', { name: NO('11') })
+    expect(dugme.hasAttribute('data-isv-hedef')).toBe(true)
+    expect(dugme.parentElement?.hasAttribute('data-isv-hucre-hedef')).toBe(true)
+    expect(dugme.style.minHeight).toBe('')
+    // Yanıt alanı DS TextField (kendi sarmalayıcısı `data-vh-metin-girisi`), Gönder DS Button (`data-vh-` ortak düğme, köşe ve ölçü bileşende).
+    const alan = within(panel()).getByRole('textbox', { name: T('isv.yanit-yaz') })
+    expect(alan.closest('[data-isv-yanit-satir]')?.querySelector('[data-vh-metin-girisi]')).not.toBeNull()
+    expect(alan.getAttribute('placeholder')).toBe(T('isv.yanit-yaz'))
+    expect(within(panel()).getByRole('button', { name: T('isv.gonder') }).hasAttribute('data-isv-yanit-btn')).toBe(true)
   })
 })
 
@@ -419,40 +502,35 @@ describe('IadeServis · iade formu (IS-16, IS-17, IS-19, IM-4..IM-6)', () => {
     expect(within(within(panel).getByRole('combobox', { name: T('isv.f-siparis') })).getAllByRole('option')).toHaveLength(1)
   })
 
-  it('fotoğraf seçilir, yalnız ad görünür (yüklenmez); 44 px "Fotoğrafı kaldır" düğmesi adı çıkarır; en çok 6', () => {
+  it('fotoğraf girişi prototipteki yerel dosya girişi (image/*, çoklu) ama KAPALI: disabled, etiketli, liste ve ağ çağrısı yok', () => {
     const fetchSahte = vi.fn()
     vi.stubGlobal('fetch', fetchSahte)
     const panel = ac()
     const girdi = panel.querySelector('input[type="file"]') as HTMLInputElement
-    const dosyalar = ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg', 'e.jpg', 'f.jpg', 'g.jpg'].map((ad) => new File(['x'], ad, { type: 'image/jpeg' }))
-    fireEvent.change(girdi, { target: { files: dosyalar } })
-    expect(within(panel).getAllByRole('listitem')).toHaveLength(6)
-    expect(within(panel).queryByText('g.jpg')).toBeNull()
-    fireEvent.click(within(panel).getByRole('button', { name: `${T('isv.f-foto-kaldir')}: a.jpg` }))
-    expect(within(panel).queryByText('a.jpg')).toBeNull()
-    expect(within(panel).getAllByRole('listitem')).toHaveLength(5)
+    expect(girdi.disabled).toBe(true)
+    expect(girdi.accept).toBe('image/*')
+    expect(girdi.multiple).toBe(true)
+    expect(within(panel).getByLabelText(T('isv.f-foto').replace('{n}', '6'))).toBe(girdi)
+    expect(within(panel).queryAllByRole('listitem')).toHaveLength(0)
+    expect(within(panel).queryByRole('button', { name: new RegExp(T('isv.f-foto-kaldir')) })).toBeNull()
     expect(fetchSahte).not.toHaveBeenCalled()
   })
 
-  const foto = (panel: HTMLElement) =>
-    fireEvent.change(panel.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } })
-
-  it('fotoğraf seçilince yanında "Fotoğraf gönderimi henüz açık değil" yazar; seçilmediyse yazmaz; başarı iletisi fotoğrafın gönderilmediğini söyler', async () => {
+  it('"Gönderim henüz açık değil" yazısı etiketle AYNI satırın sağında (caption, nowrap) HER ZAMAN durur, altta ayrı satır yok, girişe aria-describedby ile bağlı; fotoğrafsız gönderimde başarı iletisi yalnız "alındı" der', async () => {
     const eylem = vi.fn<(g: IadeEylemGirdisi) => Promise<IadeEylemSonucu>>(async () => ({ tur: 'tamam', id: kimlik('12'), no: NO('12') }))
     const panel = ac({ iadeEylemi: eylem })
-    expect(panel.querySelector('[data-foto-kapali]')).toBeNull()
-    foto(panel)
-    expect(panel.querySelector('[data-foto-kapali]')?.textContent).toBe(`${T('isv.fotolar')}: ${T('geriarama.kapali')}`)
+    const girdi = panel.querySelector('input[type="file"]') as HTMLInputElement
+    const yazi = panel.querySelector('[data-foto-kapali]') as HTMLElement
+    expect(yazi.textContent).toBe(T('geriarama.kapali'))
+    expect(yazi.parentElement).toBe(within(panel).getByText(T('isv.f-foto').replace('{n}', '6')).parentElement)
+    expect(yazi.style.whiteSpace).toBe('nowrap')
+    expect((yazi.parentElement as HTMLElement).style.flexWrap).toBe('wrap')
+    expect(girdi.nextElementSibling).toBeNull()
+    expect(girdi.getAttribute('aria-describedby')).toBe(yazi.id)
+    expect(girdi.disabled).toBe(true)
     doldur(panel, '1')
     fireEvent.click(within(panel).getByRole('button', { name: T('isv.gonder') }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(screen.getByRole('status').textContent).toBe(`İade talebiniz alındı: ${NO('12')} ${T('isv.fotolar')}: ${T('geriarama.kapali')}`)
-    // Fotoğraf seçilmeden gönderilen iadede ileti yalnız "alındı" der.
-    fireEvent.click(screen.getByRole('button', { name: T('isv.iade-baslat') }))
-    const panel2 = screen.getByRole('dialog')
-    doldur(panel2, '1')
-    fireEvent.click(within(panel2).getByRole('button', { name: T('isv.gonder') }))
-    await waitFor(() => expect(eylem).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe(`İade talebiniz alındı: ${NO('12')}`))
   })
 
@@ -478,6 +556,22 @@ describe('IadeServis · iade formu (IS-16, IS-17, IS-19, IM-4..IM-6)', () => {
     await waitFor(() => expect(within(screen.getByRole('dialog')).getAllByRole('alert')[0]?.textContent).toBe(`${T('isv.g-acik')}: ${NO('11')}`))
     expect(screen.queryByText(/İade talebiniz alındı/)).toBeNull()
     expect(yenile).toHaveBeenCalledTimes(1)
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: T('isv.gonder') }))
+    await waitFor(() => expect(eylem).toHaveBeenCalledTimes(2))
+  })
+
+  it.each([
+    ['acik_tavan', 'hesap.hata.iade_acik_tavan'],
+    ['kalem_miktar', 'hesap.hata.iade_kalem_miktar'],
+  ] as const)('veritabanı sınırı %s: panel AÇIK, KENDİ metni görünür (genel "bilgiler kabul edilmedi" değil), sahte başarı yok; gönderim yeniden denenebilir (STS-155)', async (kod, anahtar) => {
+    const eylem = vi.fn<(g: IadeEylemGirdisi) => Promise<IadeEylemSonucu>>(async () => ({ tur: 'sinir', kod }))
+    const panel = ac({ iadeEylemi: eylem })
+    doldur(panel)
+    fireEvent.click(within(panel).getByRole('button', { name: T('isv.gonder') }))
+    await waitFor(() => expect(within(screen.getByRole('dialog')).getAllByRole('alert')[0]?.textContent).toBe(T(anahtar)))
+    expect(T(anahtar)).not.toBe(T('hesap.hata.gecersiz_girdi'))
+    expect(T(anahtar)).not.toMatch(/\d/)
+    expect(screen.queryByText(/İade talebiniz alındı/)).toBeNull()
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: T('isv.gonder') }))
     await waitFor(() => expect(eylem).toHaveBeenCalledTimes(2))
   })

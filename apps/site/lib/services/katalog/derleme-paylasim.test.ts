@@ -280,12 +280,13 @@ describe('kaynak bekçisi', () => {
   it('anlık görüntünün altı tablo okumasının HEPSİ surecArasiOku içinden geçer (çıplak `await tum…(supabase)` yok)', () => {
     const cıplak = okuma.match(/await tum[A-Za-z]+\(supabase\)/g) ?? []
     expect(cıplak).toEqual([])
-    const sarili = [...okuma.matchAll(/await surecArasiOku\('([a-z-]+)', \(\) => (tum[A-Za-z]+)\(supabase\)\)/g)].map((m) => `${m[1]}:${m[2]}`)
+    const sarili = [...okuma.matchAll(/surecArasiOku\('([a-z-]+)', \(\) => (tum[A-Za-z]+)\(supabase\)\)/g)].map((m) => `${m[1]}:${m[2]}`)
     expect(sarili.sort()).toEqual([
       'aile-agir:tumAileAgirlari',
       'aile:tumAileler',
       'kategori:tumKategoriler',
       'model-ozet:tumModellerOzet',
+      'model-sira:tumModelSiralari',
       'model-tam:tumModellerTam',
       'ust-aile:tumUstAileler',
     ])

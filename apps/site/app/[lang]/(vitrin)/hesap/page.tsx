@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { hesapMetniDilden } from '@/components/hesap/dilden-metin'
+import type { GarantiSatiri } from '@/components/hesap/garanti-tablosu'
 import { HesapSayfasi } from '@/components/hesap/hesap-sayfasi'
-import { cikisDurumuCoz, sekmeCoz } from '@/components/hesap/sekmeler'
+import { cikisDurumuCoz, HESAP_SEKMELERI, sekmeCoz, sekmeHref, VARSAYILAN_SEKME } from '@/components/hesap/sekmeler'
 import { sozluk } from '@/i18n'
 import { dilMi, dilParams } from '@/lib/dil'
 import { adresleriListele } from '@/lib/hesap/adres'
@@ -59,6 +60,31 @@ async function okumaIstemcisi() {
   return supabaseSunucuIstemcisi()
 }
 
+/**
+ * Garanti sekmesinin boş durumu. Cihaz parkı kaynağı bağlanana kadar üretimde her zaman `bos`; ölçüm ortamında (aynı koşul, aynı dinamik içe alma)
+ * `VENTHUB_OLCUM_HESAP=cari-yok` müşteri kaydıyla eşleşmeyen hesabın boş hâlini gösterir.
+ */
+async function garantiBosDurumu(): Promise<'cari-yok' | 'bos'> {
+  if (process.env.NODE_ENV !== 'production') {
+    const { olcumGarantiBosDurumu } = await import('@/lib/hesap-olcum/ortam')
+    const durum = await olcumGarantiBosDurumu()
+    if (durum !== null) return durum
+  }
+  return 'bos'
+}
+
+/**
+ * Garanti sekmesinin satırları. Cihaz parkı veri kaynağı (satış ve stok kaydı) yok: üretimde HER ZAMAN boş (`[]`), cihaz ya da tarih uydurulmaz. Yalnız ölçüm ortamında
+ * (aynı üç kilit, aynı dinamik içe alma) `VENTHUB_OLCUM_HESAP=dolu` örnek cihaz satırlarını verir.
+ */
+async function garantiSatirlari(): Promise<readonly GarantiSatiri[]> {
+  if (process.env.NODE_ENV !== 'production') {
+    const { olcumGarantileri } = await import('@/lib/hesap-olcum/ortam')
+    return olcumGarantileri()
+  }
+  return []
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
@@ -86,7 +112,10 @@ export default async function HesapRotasi({
     // (`lib/yetki/gecici-yenileme.ts`: ikinci turda `yd` var, eski davranış sürer, döngü yok). Veri okunmaz, yetki verilmez.
     const yeniden = yenidenDenemeAdresi((await headers()).get(GECICI_YENILEME_BASLIGI))
     if (yeniden !== null) redirect(yeniden)
-    redirect(`${girisAdresi}?next=${encodeURIComponent(hesapAdresi)}`)
+    // STS-160: istenen sekme (geçerli ve Genel dışı) dönüş adresinde taşınır; `sekmeCoz` bilinmeyen değeri zaten Genel yapar, `guvenliHedef` ikinci kez süzer.
+    const istenen = sekmeCoz(sekme)
+    const donus = istenen === VARSAYILAN_SEKME || !(HESAP_SEKMELERI as readonly string[]).includes(istenen) ? hesapAdresi : `${hesapAdresi}${sekmeHref(istenen)}`
+    redirect(`${girisAdresi}?next=${encodeURIComponent(donus)}`)
   }
   const sekmeKodu = sekmeCoz(sekme)
   // "Yönetim paneli" satırı (STS-142): karar panelin kendi kapısındadır (`panelKarari`, ikinci rol listesi yok); yalnız oturum VARKEN sorulur,
@@ -116,6 +145,8 @@ export default async function HesapRotasi({
       siparisler={siparisler}
       talepler={talepler}
       izinler={izinler}
+      garantiBos={await garantiBosDurumu()}
+      garantiler={await garantiSatirlari()}
       yonetimHref={yonetimYetkisi ? yonetimAdresi : null}
       cikisDurumu={cikisDurumuCoz(cikis)}
       kartMetni={urunKartiMetniDilden(lang)}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { type ReactNode, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
@@ -18,12 +19,14 @@ import { acikSayisi, CEVAP_GUN, durumPayi, HIZLI_KAPALI, hizliCoz, type HizliKim
 import { doldur } from '@/lib/panel/teklifler/doldur'
 import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import type { TarihAraligi } from '@/lib/panel/teklifler/suzgec'
+import type { AdayOkumasi, SorumluSonucu } from '@/lib/panel/teklifler/sorumlu-yazma'
 
 import { type GorunumKipi, gorunumDeposuKur, TeklifAracSag } from './arac-sag'
 import { useBaslikOzetiYuvasi } from './baslik-ozeti'
 import { useEkranSuzgeciYuvasi } from './ekran-suzgeci'
 import { useIcGenislik } from './ic-genislik'
 import { OnizlemePaneli } from './onizleme-paneli'
+import { SorumluPaneli } from './sorumlu-paneli'
 import { teklifPanoKarti } from './pano-kart'
 import { onizlemeAcikMi, onizlemeTercihiAbone, onizlemeTercihiEtkin, onizlemeTercihiOku, onizlemeTercihiYaz } from './onizleme-tercihi'
 import { aramaAlanlari, aramaAlanMetni, aramaMetni, gecikmeYazisi, karYazisi, numaraEylemleri, panoyaKopyala, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
@@ -48,11 +51,12 @@ export type { TarihAraligi }
 
 /**
  * ÖLÇÜM yolunun ayarı (yalnız `(panel-olcum)` sayfası verir; üretim sayfası vermez): prototip ölçümünde görünen ama gerçek veride karşılığı olmayan iki değer.
- * `benim`: sol raydaki "Benim" sayısı (gerçek veride "–"). Ayar varken "Onay bekliyor" sayacı "0 / Bekleyen yok" gösterir (gerçek veride "—" ve "Henüz açık değil":
+ * `benim` (isteğe bağlı): sol raydaki "Benim" sayısını sabitler; verilmezse kayıtlardan sayılır. Prototipte de sayı kayıtlardan çıkar (`teklifler-mantik.js` 47, `BEN_L.includes(b.sorumlu)`),
+ * bu yüzden ölçüm sayfası da vermez (STS-159 F5: sabit 12 yerine sorumlusu Mehmet Demir olan 6 kayıt). Ayar varken "Onay bekliyor" sayacı "0 / Bekleyen yok" gösterir (gerçek veride "—" ve "Henüz açık değil":
  * iç onay kaydı yok, durum alanında onay_bekliyor yok); sol raydaki "Onay bekliyor" yan sayısı da ayar varken "0", gerçek veride boştur. Hepsi basılamaz kalır.
  */
 export interface OlcumAyari {
-  readonly benim: number
+  readonly benim?: number
 }
 
 export interface TeklifListesiProps {
@@ -68,13 +72,27 @@ export interface TeklifListesiProps {
   sorgu?: string
   /** Kâr/maliyet değerini görebilen rol (SUNUCUDA belirlenir; varsayılan kapalı). Kapalıyken kayıtlarda kâr değeri zaten yoktur. */
   maliyetYetkisi?: boolean
+  /** Sorumlu okuması düştü (STS-154): "Benim" sayısı "–" ve kapalıdır ("0" yalanı yok); liste ve öteki ray öğeleri çalışır. */
+  sorumluOkunamadi?: boolean
   /** Ölçüm yolunun ayarı; üretimde verilmez. */
   olcum?: OlcumAyari
+  /**
+   * "Sorumlu değiştir" toplu işlemi (STS-154; prototip 166). `degistirebilir`: teklif alanında 'degistir' yetkisi (SUNUCUDA sorulur; yetkisiz kullanıcıda toplu işlem prototipteki gibi HİÇ çizilmez).
+   * Verilmezse (ölçüm yolu, yazma eylemi yok) öğe kapalı çizilir. Yetki yalnız görünürlüktür: asıl kapı `quote_sorumlu_ata` içindedir.
+   */
+  sorumluEylemi?: {
+    readonly degistirebilir: boolean
+    readonly adaylariGetir: () => Promise<AdayOkumasi>
+    readonly ata: (teklifler: readonly string[], kullanici: string) => Promise<SorumluSonucu>
+  }
   /** Tablo · Kart · Pano · Takvim görünüm anahtarı simge adresleri (kabuk varlığı; sunucu tarafı verir, istemci SVG içe almaz). Verilmezse simgesiz. */
   gorunumSimgeleri?: { tablo: string; kart: string; pano: string; takvim: string }
 }
 
 type KarAraligi = '' | '18' | '20'
+
+/** Kapalı panel için sabit boş dizi (her çizimde yeni dizi panel etkisini yeniden koşturmasın). */
+const SORUMLU_BOS: readonly string[] = []
 
 const KAPAT_GEREKCESI = 'Teklif listesi müşteri adı taşır; dışa aktarma yalnız sunucu eyleminden gelir (önce denetim izi yazılır), kalıbın tarayıcı menüsü izi atlatırdı.'
 const KAPAT_OZET = 'Özet tablosu bu dilimde istenmedi; gruplama araç satırındaki Grupla düğmesinden açılır.'
@@ -84,7 +102,7 @@ const KAPAT_BAKIS = 'Sağ önizleme paneli açıkken satır önizlemesi panelde 
 const SAYACLAR = ['onay', 'cevapsiz', 'dolacak', 'siparise'] as const satisfies readonly HizliKimlik[]
 
 /** Hızlı görünümlerin sırası (prototip 128). */
-const HIZLI_SIRA = ['acik', 'suresi', 'onay', 'siparise', 'dolacak', 'cevapsiz', 'kazanilan', 'kaybedilen', 'musterisiz'] as const satisfies readonly HizliKimlik[]
+const HIZLI_SIRA = ['acik', 'benim', 'suresi', 'onay', 'siparise', 'dolacak', 'cevapsiz', 'kazanilan', 'kaybedilen', 'musterisiz'] as const satisfies readonly HizliKimlik[]
 
 function adresYaz(ek: Readonly<Record<string, string>>): void {
   try {
@@ -135,8 +153,11 @@ function grupluSorguYap(sorgu: string | undefined): string | undefined {
   return (sorgu ?? '').split('&').some((p) => p.startsWith('lk-g=')) ? sorgu : ['lk-g=durum', ...(sorgu === undefined || sorgu === '' ? [] : [sorgu])].join('&')
 }
 
-export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, ilk, sorgu, maliyetYetkisi = false, olcum, gorunumSimgeleri }: TeklifListesiProps) {
+export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, ilk, sorgu, maliyetYetkisi = false, sorumluOkunamadi = false, olcum, sorumluEylemi, gorunumSimgeleri }: TeklifListesiProps) {
   const M = (a: string): string => metin[a] ?? ''
+  const yonlendirici = useRouter()
+  // Sorumlu paneli: açıldığı andaki seçim (kimlikler); null = kapalı. Seçim kalıpta kalır, panel kendi kopyasını taşır.
+  const [sorumluPanel, setSorumluPanel] = useState<readonly string[] | null>(null)
   const yerel = dil === 'en' ? 'en-GB' : 'tr-TR'
   const [hizli, setHizli] = useState<HizliKimlik>(ilk.hizli)
   const [tarih, setTarih] = useState<TarihAraligi>(ilk.tarih)
@@ -182,10 +203,17 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   useEffect(() => {
     yuva?.yazGorunum({ hizli, tarih, site })
   }, [yuva, hizli, tarih, site])
+  const [aramaAlan, setAramaAlan] = useState('')
+  // Yalnız ekranda uygulanan süzgeç (sunucu bilmez): sorumlu, kâr aralığı (maliyet yetkisinde) ve alan seçiliyken yazılan arama. Biri varken CSV düğmesi kapanır, dosya ekrandaki kümeden farklı olmasın.
+  const yalnizEkranda = sorumlu !== '' || (maliyetYetkisi && kar !== '') || (aramaAlan !== '' && arama.trim() !== '')
+  useEffect(() => {
+    yuva?.yazEkranSuzgeci(yalnizEkranda)
+  }, [yuva, yalnizEkranda])
   // Liste durumu (arama metni bellekte, adrese/depoya yazılmaz): CSV yuvasına, çiplere ve alt toplama. Durum KODU (taslak, kabul...) kişisel veri değildir.
   const listeIzle = useCallback(
-    (d: Pick<ListeDurumu, 'arama' | 'suzgec'>): void => {
+    (d: Pick<ListeDurumu, 'arama' | 'suzgec'> & { aramaAlan?: string }): void => {
       yuva?.yazListe({ suzgec: d.suzgec, q: d.arama })
+      setAramaAlan(d.aramaAlan ?? '')
       setDurumKodu(d.suzgec['durum'] ?? '')
       setArama(d.arama)
       setListeSuzgec(d.suzgec)
@@ -316,7 +344,9 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   }
   const hizliAd = (id: Exclude<HizliKimlik, ''>): string => M(`tk.hz-${id}`)
 
-  const bosMetin = teklifler.length === 0 ? M('tkl.bos') : M('tk.liste-bos-suzgec')
+  // "Benim" açıkken (?hz=benim) sorumlu okuması düşmüşse boş liste "0 kayıt" yanılgısı verir: okunamadı metni gösterilir (STS-154).
+  const benimOkunamadi = hizli === 'benim' && sorumluOkunamadi && liste.length === 0
+  const bosMetin = benimOkunamadi ? M('tkl.sorumlu-okunamadi') : teklifler.length === 0 ? M('tkl.bos') : M('tk.liste-bos-suzgec')
 
   // Durum payı çubuğu (prototip html 18, `PANO.pay`, 112): görünen listenin (hızlı görünüm + durum + ARAMA uygulanmış `L`) açık durumlarının tutar payı.
   // Pay yalnız tutarı bilinen tekliflerden hesaplanır; tutarı olmayanlar çubuğa 0 gibi katılmaz ve çubuğun altında ayrıca yazılmaz (prototip `anaT` ek satır çizmez).
@@ -346,12 +376,15 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
     baslik: M('tk.tt-gorunumler'),
     ogeler: [
       { id: 'tum', ad: M('tk.hz-tumu'), n: taban.length, secili: hizli === '', onClick: () => hizliSec('') },
-      ...HIZLI_SIRA.filter((id) => id !== 'musterisiz' || sayilar.musterisiz > 0 || hizli === 'musterisiz').flatMap((id) => {
+      ...HIZLI_SIRA.filter((id) => id !== 'musterisiz' || sayilar.musterisiz > 0 || hizli === 'musterisiz').map((id) =>
         // Kapalı görünümün (Onay bekliyor) yan sayısı gerçek veride boştur; yalnız ölçüm örneğinde prototipin "0"ı yazılır (sayaç kartıyla aynı kural).
-        const oge = HIZLI_KAPALI.includes(id) ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil, n: olcum === undefined ? '–' : 0 } : { id, ad: hizliAd(id), n: sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) }
-        // "Benim" (prototip 128: Açık teklif'ten hemen sonra): teklif sorumlusu okumada yok, kapalı ve sayı "–"; ölçüm yolunda prototipin sayısı.
-        return id === 'acik' ? [oge, { id: 'benim', ad: M('tk.hz-benim'), n: olcum === undefined ? '–' : olcum.benim, disabled: true, ipucu: acikDegil }] : [oge]
-      }),
+        // "Benim" (STS-154, prototip 128: Açık teklif'ten hemen sonra) gerçek sorumlu verisiyle çalışır: sayı = sorumlusu oturumdaki kullanıcı olan teklifler; ölçüm yolunda prototipin sayısı yazılır.
+        HIZLI_KAPALI.includes(id)
+          ? { id, ad: hizliAd(id), disabled: true, ipucu: acikDegil, n: olcum === undefined ? '–' : 0 }
+          : id === 'benim' && sorumluOkunamadi && olcum === undefined
+            ? { id, ad: hizliAd(id), n: '–', disabled: true }
+            : { id, ad: hizliAd(id), n: id === 'benim' && olcum?.benim !== undefined ? olcum.benim : sayilar[id], secili: hizli === id, onClick: () => hizliSec(id) },
+      ),
       ...kayitli.map((g) => ({
         id: `k:${g.id}`,
         ad: `★ ${g.ad}`,
@@ -379,7 +412,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         },
       ]
     : []
-  // Sorumlu bloğu şablondaki yerinde HER ZAMAN çizilir; kayıtlarda sorumlu yokken (okumada kolon yok) "Tümü" ve kapalı "–" öğesi olur, değer uydurulmaz.
+  // Sorumlu bloğu şablondaki yerinde HER ZAMAN çizilir; kayıtlarda sorumlu yokken (atama yok ya da okunamadı) "Tümü" ve kapalı "–" öğesi olur, değer uydurulmaz.
   // Sayılar kendi süzgeci hariç, öteki süzgeçlere uyar.
   const sorumlular = [...new Set(teklifler.flatMap((t) => (t.sorumlu === null ? [] : [t.sorumlu.ad])))].sort((a, b) => a.localeCompare(b, yerel))
   const sorumluBlogu: FilterRailBlok[] =
@@ -488,6 +521,23 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         </p>
       )}
 
+      {sorumluEylemi === undefined || !sorumluEylemi.degistirebilir ? null : (
+        <SorumluPaneli
+          acik={sorumluPanel !== null}
+          teklifler={sorumluPanel ?? SORUMLU_BOS}
+          mobil={dar}
+          M={M}
+          adaylariGetir={sorumluEylemi.adaylariGetir}
+          ata={sorumluEylemi.ata}
+          onKapat={() => setSorumluPanel(null)}
+          onBitti={(atanan, ad) => {
+            setSorumluPanel(null)
+            setKopyaIletisi(doldur(M('tkl.sorumlu-yapildi'), { n: atanan, a: ad }))
+            yonlendirici.refresh()
+          }}
+        />
+      )}
+
       {cipSayisi > 0 ? (
         <div data-liste-cipler="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
           {arama.trim() === '' ? null : (
@@ -578,7 +628,9 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         ad="teklifler"
         // Prototip Teklifler (TSR-307): araç satırı → tablo 8, Grupla · Önizleme görünüm anahtarından hemen sonra, Sütunlar yalnız Tablo'da, telefonda arama kabı tam genişlik.
         aracAraligi="siki"
-        // Prototip Teklifler 1366'da "Sığmayan sütun gizlendi" notunu yazmaz (28,7 px kaydırıcıyı kısaltıyordu).
+        // "Sığmayan sütun gizlendi" notu KAPALI kalır (STS-159 F1, OPS 30 Aralık): prototipte not kabuk durum çubuğuna yazılır (DS bundle.js 26566-26579, `ek` kanalı), sitede kalıp onu
+        // tablo altına düşürür (yanlış yer). Gizlenen küme 1366 (önizleme açık: Kâr · Sorumlu), 1351 ve 1604'te prototiple AYNIDIR; çubuğa yazdırma Tasarım'ın kalıp işi (TSR-315):
+        // o gelince bu satır tek satırla (`gizlenenNotu` kapatması kalkar) açılır.
         gizlenenNotu={false}
         aracSagYeri="gorunumden-sonra"
         sutunYalnizTabloda
@@ -612,7 +664,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         durumIzle={listeIzle}
         bos={M('tkl.bos')}
         bosSuzgec={M('tk.liste-bos-suzgec')}
-        bosSecimli={() => (teklifler.length > 0 ? M('tk.liste-bos-suzgec') : undefined)}
+        bosSecimli={() => (benimOkunamadi ? M('tkl.sorumlu-okunamadi') : teklifler.length > 0 ? M('tk.liste-bos-suzgec') : undefined)}
         bosEylem={suzgecVar ? { ad: M('bl.suzgec-temizle'), onClick: temizle, tur: 'cerceveli' } : undefined}
         // Satıra basınca sağ panel seçimi (panel açıkken); panel kapalıyken hızlı bakış çekmecesi açılır.
         satirEylemleri={(t) => satirEylemleri(t, M, kopyala)}
@@ -620,11 +672,16 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         onSatir={panelAktif ? (t) => setSecilen(t.id) : undefined}
         numaraMenusu
         satirDurumu={(t) => ({ soluk: t.durum === 'kayip' || t.durum === 'suresi_doldu' || t.durum === 'iptal', vurgu: gecikmeYazisi(t, baglam) === null ? undefined : 'gecikti' })}
-        // Toplu işler (prototip 166: Dışa aktar · PDF / Yazdır · Sorumlu değiştir · Sil): hepsi bu dilimde kapalı (yazma ve dosya üretme yok).
+        // Toplu işler (prototip 166: Dışa aktar · PDF / Yazdır · Sorumlu değiştir · Sil). Sorumlu değiştir canlıdır (STS-154): yetkisiz kullanıcıda prototipteki gibi HİÇ çizilmez; yazma eylemi verilmeyen
+        // yolda (ölçüm) kapalı çizilir. Dışa aktar, PDF ve Sil bu dilimde kapalıdır (dosya üretme ve silme yok).
         topluEylemler={[
           { ad: M('dt.disa-aktar'), onClick: () => undefined, disabled: true },
           { ad: M('tk.toplu-pdf'), onClick: () => undefined, disabled: true },
-          { ad: M('tk.sorumlu-degistir'), onClick: () => undefined, disabled: true },
+          ...(sorumluEylemi === undefined
+            ? [{ ad: M('tk.sorumlu-degistir'), onClick: () => undefined, disabled: true }]
+            : sorumluEylemi.degistirebilir
+              ? [{ ad: M('tk.sorumlu-degistir'), onClick: (secilenler: TeklifKaydi[]) => setSorumluPanel(secilenler.map((t) => t.id)) }]
+              : []),
           { ad: M('tk.sil'), onClick: () => undefined, disabled: true, tehlike: true },
         ]}
         kapat={panelAktif ? { disaAktar: KAPAT_GEREKCESI, ozet: KAPAT_OZET, bakis: KAPAT_BAKIS } : { disaAktar: KAPAT_GEREKCESI, ozet: KAPAT_OZET }}

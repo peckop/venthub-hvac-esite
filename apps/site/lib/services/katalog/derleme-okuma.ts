@@ -3,15 +3,18 @@ import type { Database } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import { modelAdresiniAyir } from '@/lib/katalog/model-adresi'
 import { tumAileAgirlari, tumAileler, turSirasiylaDiz } from './aile'
-import { surecArasiOku } from './derleme-paylasim'
+import { paylasimAcikMi, surecArasiOku } from './derleme-paylasim'
 import { KatalogOkumaHatasi } from './hata'
 import { tumKategoriler } from './kategori'
-import { tumModellerOzet, tumModellerTam } from './model'
+import { markaSerileri } from './marka'
+import { tumModelSiralari, tumModellerOzet, tumModellerTam, topluAileModelleri } from './model'
 import {
+  MODEL_OZET_KOLONLARI,
   type KatalogAile,
   type KatalogAileAgir,
   type KatalogAileTam,
   type KatalogKategori,
+  type KatalogMarkaSerisi,
   type KatalogModel,
   type KatalogModelOzet,
   type KatalogUstAile,
@@ -31,7 +34,9 @@ import { tumUstAileler } from './ust-aile'
  * satırları `.next/cache/venthub-derleme/<kimlik>.<tablo>.json` dosyasına atomik yazar, diğer işçi süreçleri dosyadan okur; kimlik yoksa (çalışma anı, dev, test) doğrudan okuma. Anlık
  * görüntünün kurulumu (indeksler, kopya, sıra) bundan etkilenmez: dosyadan gelen satırlar PostgREST'in verdiği JSON'un aynısıdır, sayfa çıktısı aynı kalır.
  *
- * KAPSAM DIŞI (bilerek, Dilim A): sabit sayıda (sayfa sayısından bağımsız) okunan menü / marka okumaları (`kategoriAgaci`, `kategoriModelSayilari`, `markaSerileri`, `yayindakiSeriler`)
+ * ALT-490 (b): `topluAileModelleri` ve `markaSerileri` bu anlık görüntülerden türer (seri listesi + özet satırları + `model-sira`); okuma ya da türetme düşerse bugünkü doğrudan okuma yolu.
+ *
+ * KAPSAM DIŞI (bilerek, Dilim A): sabit sayıda (sayfa sayısından bağımsız) okunan menü okumaları (`kategoriAgaci`, `kategoriModelSayilari`, `yayindakiSeriler`)
  * doğrudan sorgu olarak kalır: `kategoriModelSayilari` gömülü model kimliği sayar ve anlık görüntüde model tablosunun her işçide okunmasını zorunlu kılardı; menü ağı testleri
  * (`index.ag.test.ts`) bu sorguların biçimine bağlıdır. Dilim B adayı.
  *
@@ -53,6 +58,9 @@ import { tumUstAileler } from './ust-aile'
  * sonuna dek anlık görüntüyü kullanır: derleme bir andır, çalışma anı tazelemesi (etiket + 24 saat emniyet) bayatlığı kapatır.
  */
 
+/** `topluAileModelleri` çıktısı. */
+export type ToplamAileModelleri = Awaited<ReturnType<typeof topluAileModelleri>>
+
 /** Servis işlevlerinin derlemede de aynen sağlandığı sözleşme (yükleyici yolu seçer, imza değişmez). */
 export interface KatalogOkuyucu {
   aileGetir(supabase: SupabaseClient<Database>, slug: string, dil: Dil): Promise<KatalogAileTam | null>
@@ -64,6 +72,10 @@ export interface KatalogOkuyucu {
   ustAileSerileri(supabase: SupabaseClient<Database>, ustAileId: string): Promise<KatalogAile[]>
   aileModelleri(supabase: SupabaseClient<Database>, aileId: string): Promise<KatalogModelOzet[]>
   yayindakiSkular(supabase: SupabaseClient<Database>, skular: readonly string[]): Promise<string[]>
+  /** Seri grubunun modelleri ve model sıraları (`topluAileModelleri`; ALT-490 b: derlemede anlık görüntüden türer). */
+  topluAileModelleri(supabase: SupabaseClient<Database>, aileIdleri: readonly string[]): Promise<ToplamAileModelleri>
+  /** Markaya göre seri listesi (`markaSerileri`; ALT-490 b: derlemede anlık görüntüden türer). */
+  markaSerileri(supabase: SupabaseClient<Database>): Promise<KatalogMarkaSerisi[]>
   modelGetir(supabase: SupabaseClient<Database>, sku: string): Promise<KatalogModel | null>
   modelAdresiylaGetir(supabase: SupabaseClient<Database>, parca: string, dil: Dil): Promise<KatalogModel | null>
 }
@@ -136,6 +148,14 @@ function tamAile(satir: TurluAile, agir: KatalogAileAgir | undefined): KatalogAi
   return { ...disla(satir, 'tur_sira', 'kisa_ad_kayit'), olcu_cizimi: agir?.olcu_cizimi ?? null, seri_kaydi: agir?.seri_kaydi ?? null }
 }
 
+/** Tam model satırları, süreçler arası bir kez (hem tam anlık görüntü hem paylaşım açıkken özet bunu kullanır: tek paylaşım adı `model-tam`). */
+const tamSatirlariOku = (supabase: SupabaseClient<Database>): Promise<KatalogModel[]> => surecArasiOku('model-tam', () => tumModellerTam(supabase))
+
+/** Tam model satırından özet satırı: yalnız `MODEL_OZET_KOLONLARI` (özet okumasının `select`i ile aynı anahtarlar ve sıra). */
+export function ozeteIndir(model: KatalogModel): KatalogModelOzet {
+  return Object.fromEntries(MODEL_OZET_KOLONLARI.map((k) => [k, model[k]])) as unknown as KatalogModelOzet
+}
+
 export interface DerlemeKatalogu extends KatalogOkuyucu {
   /** Test için: anlık görüntüleri boşaltır (üretim kodu çağırmaz). */
   sifirla(): void
@@ -152,6 +172,7 @@ export function derlemeKataloguKur(): DerlemeKatalogu {
       slug: slugIndeksi(satirlar),
       kategoriye: grupla(satirlar, (s) => s.kategori_id),
       ustAileye: grupla(satirlar, (s) => s.ust_aile_id),
+      liste: satirlar,
     }
   })
   // AĞIR alanlar (ALT-460): liste anlık görüntüsü (`aileler`) `olcu_cizimi` ve `seri_kaydi` taşımaz; ikisi AYNI sayfalı okumayla, süreç başına BİR KEZ, kimlik anahtarlı gelir
@@ -165,11 +186,25 @@ export function derlemeKataloguKur(): DerlemeKatalogu {
     return { slug: slugIndeksi(satirlar), kimlik: grupla(satirlar, (s) => s.id) }
   })
   const modeller = birKezOku(async (supabase) => {
-    const satirlar = await surecArasiOku('model-ozet', () => tumModellerOzet(supabase))
+    // ALT-490: özet kolonları tam satırın ÖN kümesidir (`MODEL_KOLONLARI = [...MODEL_OZET_KOLONLARI, ...]`, aynı süzgeç ve sıra): derlemede (paylaşım açık) tam satırlar
+    // süreçler arası bir kez okunur ve özet bellekten türetilir (ayrı 1,5 MB'lık özet okuması düşer). Paylaşım kapalıyken eski özet okuması.
+    const satirlar = paylasimAcikMi()
+      ? (await tamSatirlariOku(supabase)).map(ozeteIndir)
+      : await surecArasiOku('model-ozet', () => tumModellerOzet(supabase))
     return { aileye: grupla(satirlar, (s) => s.aile_id), sku: grupla(satirlar, (s) => s.sku) }
   })
+  // ALT-490 b: model `sira` değerleri (tam model satırı `sira` taşımaz): `id, sira` çifti, küçük paylaşımlı okuma; geçerlilik kuralı `aileModelSiralari` ile aynı.
+  const modelSiralari = birKezOku(async (supabase) => {
+    const satirlar = await surecArasiOku('model-sira', () => tumModelSiralari(supabase))
+    const harita = new Map<string, number>()
+    for (const s of satirlar) {
+      const sira: unknown = s.sira
+      if (typeof sira === 'number' && Number.isInteger(sira) && sira >= 1) harita.set(s.id, sira)
+    }
+    return harita
+  })
   const tamModeller = birKezOku(async (supabase) => {
-    const satirlar = await surecArasiOku('model-tam', () => tumModellerTam(supabase))
+    const satirlar = await tamSatirlariOku(supabase)
     return { sku: grupla(satirlar, (s) => s.sku) }
   })
 
@@ -222,6 +257,48 @@ export function derlemeKataloguKur(): DerlemeKatalogu {
       const { sku } = await modeller.al(supabase)
       return [...new Set(skular)].filter((s) => sku.has(s))
     },
+    async topluAileModelleri(supabase, aileIdleri) {
+      // ALT-490 b: anlık görüntüden türetme; okuma ya da türetme hatasında BUGÜNKÜ doğrudan okuma yolu (aynı sözleşme).
+      try {
+        const { aileye } = await modeller.al(supabase)
+        const siralar = await modelSiralari.al(supabase)
+        const sonModeller = new Map<string, KatalogModelOzet[]>()
+        const sonSiralar = new Map<string, Map<string, number>>()
+        for (const aile of [...new Set(aileIdleri)].sort()) {
+          const liste = aileye.get(aile)
+          if (liste === undefined || liste.length === 0) continue
+          sonModeller.set(aile, kopya(liste))
+          for (const m of liste) {
+            const sira = siralar.get(m.id)
+            if (sira === undefined) continue
+            const harita = sonSiralar.get(aile) ?? new Map<string, number>()
+            harita.set(m.id, sira)
+            sonSiralar.set(aile, harita)
+          }
+        }
+        return { modeller: sonModeller, siralar: sonSiralar }
+      } catch {
+        return topluAileModelleri(supabase, aileIdleri)
+      }
+    },
+    async markaSerileri(supabase) {
+      try {
+        const { liste } = await aileler.al(supabase)
+        const { aileye } = await modeller.al(supabase)
+        const gorulen = new Set<string>()
+        const seriler: KatalogMarkaSerisi[] = []
+        for (const aile of liste) {
+          if (gorulen.has(aile.id)) continue
+          gorulen.add(aile.id)
+          const sayi = aileye.get(aile.id)?.length ?? 0
+          if (sayi === 0) continue
+          seriler.push({ ...aile, model_sayisi: sayi })
+        }
+        return kopya(seriler)
+      } catch {
+        return markaSerileri(supabase)
+      }
+    },
     async modelGetir(supabase, sku) {
       if (sku === '') return null
       return tekil('katalog_model', (await tamModeller.al(supabase)).sku.get(sku))
@@ -238,6 +315,7 @@ export function derlemeKataloguKur(): DerlemeKatalogu {
       agirAlanlar.sifirla()
       ustAileler.sifirla()
       modeller.sifirla()
+      modelSiralari.sifirla()
       tamModeller.sifirla()
     },
   }

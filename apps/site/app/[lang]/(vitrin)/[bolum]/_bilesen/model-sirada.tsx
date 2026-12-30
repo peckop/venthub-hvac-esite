@@ -3,7 +3,7 @@
 import React from 'react'
 import { KiyasBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/SectionRail'
-import { KabukKiyasBaglam, type KiyasBilgi } from '@/components/kabuk/kiyas-saglayici'
+import { KIYAS_PANELI_AC, KabukKiyasBaglam, type KiyasBilgi, type KiyasPaneliAcDetay } from '@/components/kabuk/kiyas-saglayici'
 import { SeriSirada, type SeriSiradaEylem, type SeriSiradaProps } from './seri-sirada'
 
 /**
@@ -11,8 +11,9 @@ import { SeriSirada, type SeriSiradaEylem, type SeriSiradaProps } from './seri-s
  * sayfasında yalnız iki yol kartı vardır (teklif listesi ve katalog kartı kapakta ve belgelerde zaten var, tekrar etmez, 11-23 denetim):
  * "Kıyasla" ve "<Seri> serisi →". Tek modelli seride ikisi de çizilmez (kıyaslanacak kardeş yok, seri sayfası bu sayfanın aynısı, 11-24).
  *
- * "Kıyasla": bu modeli kıyasa katar; kıyasta 2 model olunca karşılaştır sayfasına gider ("Kıyasla (2 model)"), 1 modelken sayfada kalır ve model
- * listesine kaydırır (kıyas tepsisine girmiştir, ikinci model oradan seçilir). Karşılaştır adresi kabuk kıyasından gelir (`panelAdres`/`onKiyasla`).
+ * "Kıyasla": bu modeli kıyasa katar; kıyasta 2 model olunca sayfanın ÜSTÜNDE kabuğun kıyas panelini açar, adres değişmez ("Kıyasla (2 model)", URN-434,
+ * OPS-969; olay `KIYAS_PANELI_AC`). Kart gerçek bağlantıdır: JavaScript yokken, yeni sekmede ve Ctrl/Shift/orta tıkta karşılaştır sayfasına gider (`panelAdres`);
+ * kabuğun tepsisi olayı üstlenmezse düz tıkta da o adrese gidilir. 1 modelken sayfada kalır ve model listesine kaydırır (ikinci model oradan seçilir).
  */
 
 export interface ModelSiradaProps {
@@ -53,6 +54,7 @@ export function ModelSirada({ baslik, durum, basaDon, sku, bilgi, seriHref, seri
           {
             ad: n >= 2 ? kiyaslaNKarti.split('{n}').join(String(n)) : kiyaslaKarti,
             alt: n >= 2 ? altKiyas : altKiyasSec,
+            ...(n >= 2 && kabuk?.panelAdres !== undefined ? { href: kabuk.panelAdres(skular.includes(sku) ? skular : [...skular, sku]), bag: true } : {}),
             onClick: () => {
               if (!skular.includes(sku)) kiyas.cevir(sku, bilgi)
               if (n < 2) {
@@ -60,6 +62,9 @@ export function ModelSirada({ baslik, durum, basaDon, sku, bilgi, seriHref, seri
                 return
               }
               const liste = skular.includes(sku) ? skular : [...skular, sku]
+              const detay: KiyasPaneliAcDetay = { skular: liste, ustlenildi: false }
+              window.dispatchEvent(new CustomEvent<KiyasPaneliAcDetay>(KIYAS_PANELI_AC, { detail: detay }))
+              if (detay.ustlenildi) return
               if (kabuk?.panelAdres) window.location.assign(kabuk.panelAdres(liste))
               else kabuk?.onKiyasla?.(liste)
             },

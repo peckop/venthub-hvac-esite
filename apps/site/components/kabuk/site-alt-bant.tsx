@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { BasaDon } from '../ds/shell/BasaDon'
 import { ShellBand } from '../ds/shell/ShellBand'
 import { ALT_SUTUNLAR, YASAL, bantAdresi, bantBaglantilari, bantMetni, type BantAyari, type BantBaglantisi } from './bant-menu'
-import { CerezTetik, type CerezTetikGorunumu } from './cerez-tetik'
+import { AltBantDil } from './alt-bant-dil'
+import { CerezTetik,type CerezTetikGorunumu } from './cerez-tetik'
 
 /** Görünen satır 32 px (prototip); basma alanı görünmez katmanla 44 px (`vurus`). */
 const MASAUSTU_BAGLANTI = 'relative flex min-h-bosluk-32 items-center py-bosluk-2 text-text-on-dark-muted no-underline hover:text-text-on-dark'
@@ -17,9 +18,6 @@ const ACIKLAMA_SATIRI = { fontSize: 'var(--size-body-small)', lineHeight: 1.55, 
  */
 const TELEFON_MARKA_SATIRI = { lineHeight: 1.3 } as const
 const TELEFON_TELIF_SATIRI = { lineHeight: 1.45 } as const
-/** Prototip `dilEl`: eşit aralıklı yazı, etkin dilde 1 px alt çizgi. */
-const DIL_BAGLANTI = 'inline-flex min-h-hedef min-w-hedef items-center justify-center border-b px-bosluk-6 font-mono text-caption font-semibold no-underline'
-const DIL_HARF = { letterSpacing: '0.06em' } as const
 const TELEFON_BAGLANTI = 'inline-flex min-h-hedef items-center text-text-on-dark underline underline-offset-4'
 const vurus = <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-hedef -translate-y-1/2" />
 
@@ -144,22 +142,7 @@ export function SiteAltBant({ bant, icerik, dil, sekmeCubugu = true }: { bant: B
                     <p className="text-text-on-dark-muted" style={ACIKLAMA_SATIRI}>
                       {m(bant.kip === 'satis' ? 'f.aciklamaS' : 'f.aciklamaT')}
                     </p>
-                    {dil ?? (
-                      <div role="group" aria-label={m('js.Dil')} className="-ml-bosluk-6 flex gap-bosluk-4">
-                        {(['TR', 'EN'] as const).map((d) => (
-                          <a
-                            key={d}
-                            href={`/${d.toLowerCase()}`}
-                            lang={d.toLowerCase()}
-                            aria-current={d === bant.dil ? 'true' : undefined}
-                            className={`${DIL_BAGLANTI} ${d === bant.dil ? 'border-b-text-on-dark text-text-on-dark' : 'border-b-transparent text-text-on-dark-muted'}`}
-                            style={DIL_HARF}
-                          >
-                            {d}
-                          </a>
-                        ))}
-                      </div>
-                    )}
+                    {dil ?? <AltBantDil etiket={m('js.Dil')} dil={bant.dil} />}
                   </div>
                   {ALT_SUTUNLAR.filter((s) => bantBaglantilari(bant, s.baglantilar).length > 0).map((s) => (
                     <div key={s.baslik} className="flex flex-col gap-bosluk-2">

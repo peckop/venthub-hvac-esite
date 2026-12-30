@@ -1,11 +1,11 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sozluk } from '@/i18n'
-import { bugunGunu } from '@/lib/panel/teklifler/gorunum'
+import { bugunGunu, type HizliKimlik } from '@/lib/panel/teklifler/gorunum'
 import { teklifMetniDilden } from '@/lib/panel/teklifler/metin'
 import type { TeklifKaydi } from '@/lib/panel/teklifler/okuma'
-import { OLCUM_BENIM_SAYISI, OLCUM_SIMDI, olcumOkumasi } from '@/lib/panel/teklifler/olcum-ornek'
+import { OLCUM_SIMDI, olcumOkumasi } from '@/lib/panel/teklifler/olcum-ornek'
 
 import { type OlcumAyari, TeklifListesi } from './teklif-listesi'
 
@@ -36,7 +36,7 @@ const ornek = (zor = false): readonly TeklifKaydi[] => {
 }
 const gercekKayitlar = (): readonly TeklifKaydi[] => ornek().map((t) => ({ ...t, sorumlu: null }))
 
-const goster = (teklifler: readonly TeklifKaydi[], olcum?: OlcumAyari) =>
+const goster = (teklifler: readonly TeklifKaydi[], olcum?: OlcumAyari, sorumluOkunamadi = false, hizli: HizliKimlik = '') =>
   render(
     <TeklifListesi
       teklifler={teklifler}
@@ -45,8 +45,9 @@ const goster = (teklifler: readonly TeklifKaydi[], olcum?: OlcumAyari) =>
       metin={teklifMetniDilden('tr')}
       kesildi={false}
       sinir={200}
-      ilk={{ hizli: '', tarih: '', site: false }}
+      ilk={{ hizli, tarih: '', site: false }}
       maliyetYetkisi
+      sorumluOkunamadi={sorumluOkunamadi}
       {...(olcum === undefined ? {} : { olcum })}
     />,
   )
@@ -61,22 +62,69 @@ const ogeler = (ad: string): Array<{ ad: string; n: string; kapali: boolean; ipu
     .getAllByRole('button')
     .map((o) => ({ ad: o.querySelector('.vh-rail-ad')?.textContent ?? '', n: o.querySelector('.vh-rail-n')?.textContent ?? '', kapali: (o as HTMLButtonElement).disabled, ipucu: o.getAttribute('title') }))
 
-describe('sol ray: "Benim" Açık teklif\'in hemen altında, kapalı', () => {
-  it('gerçek veri: Benim yerinde, sayı "–", kapalı ve "Henüz açık değil" ipucu', () => {
+describe('sol ray: "Benim" Açık teklif\'in hemen altında, sorumlu verisiyle çalışır (STS-154)', () => {
+  const benimOge = () => ogeler(T['tk.tt-gorunumler'] ?? '').find((o) => o.ad === T['tk.hz-benim'])
+  const sorumluluYap = (kimler: ReadonlyArray<{ ad: string; ben: boolean } | null>): TeklifKaydi[] => gercekKayitlar().map((t, i) => ({ ...t, sorumlu: kimler[i] ?? null }))
+
+  it('sorumlusuz gerçek veri: Benim yerinde, sayı "0", basılabilir ve "Henüz açık değil" ipucu YOK (kapı yalnız sorumlu için kalktı)', () => {
     goster(gercekKayitlar())
-    const g = ogeler(T['tk.tt-gorunumler'] ?? '')
-    const adlar = g.map((o) => o.ad)
+    const adlar = ogeler(T['tk.tt-gorunumler'] ?? '').map((o) => o.ad)
     expect(adlar.slice(0, 3)).toEqual([T['tk.hz-tumu'], T['tk.hz-acik'], T['tk.hz-benim']])
-    const benim = g.find((o) => o.ad === T['tk.hz-benim'])
-    expect(benim).toEqual({ ad: T['tk.hz-benim'], n: '–', kapali: true, ipucu: T['pu.henuz-acik-degil'] })
+    expect(benimOge()).toEqual({ ad: T['tk.hz-benim'], n: '0', kapali: false, ipucu: null })
   })
 
-  it('ölçüm örneği: Benim prototipin sayısını (12) taşır; yine kapalıdır', () => {
-    goster(ornek(), { benim: OLCUM_BENIM_SAYISI })
-    const benim = ogeler(T['tk.tt-gorunumler'] ?? '').find((o) => o.ad === T['tk.hz-benim'])
-    expect(OLCUM_BENIM_SAYISI).toBe(12)
-    expect(benim?.n).toBe('12')
-    expect(benim?.kapali).toBe(true)
+  it('sorumlusu oturumdaki kullanıcı olan kayıtlar sayılır (ben bayrağı); başkasının ve sorumlusuz kayıt sayılmaz', () => {
+    goster(sorumluluYap([{ ad: 'Ben Kişi', ben: true }, { ad: 'Ben Kişi', ben: true }, { ad: 'Başka Kişi', ben: false }]))
+    expect(benimOge()?.n).toBe('2')
+    expect(benimOge()?.kapali).toBe(false)
+  })
+
+  it("Benim'e basınca yalnız sorumlusu ben olan satırlar kalır (alt toplam satırı süzülen kümeyi söyler)", () => {
+    const kayitlar = sorumluluYap([{ ad: 'Ben Kişi', ben: true }, { ad: 'Başka Kişi', ben: false }])
+    goster(kayitlar)
+    fireEvent.click(within(blok(T['tk.tt-gorunumler'] ?? '')).getByRole('button', { name: new RegExp(T['tk.hz-benim'] ?? '') }))
+    expect(document.body.textContent).toContain((T['tk.tt-gosterilen'] ?? '').replace('{n}', String(kayitlar.length)).replace('{m}', '1'))
+  })
+
+  it('sorumlu okuması düştüyse Benim "–" ve kapalıdır ("0" yalanı yok); Açık gibi öteki görünümler çalışır', () => {
+    goster(gercekKayitlar(), undefined, true)
+    expect(benimOge()).toMatchObject({ n: '–', kapali: true })
+    expect(ogeler(T['tk.tt-gorunumler'] ?? '').find((o) => o.ad === T['tk.hz-acik'])?.kapali).toBe(false)
+  })
+
+  it('?hz=benim açıkken sorumlu okuması düşmüşse boşalan liste "okunamadı" der; "0 kayıt" ya da genel boş süzgeç metni DEĞİL (TR ve EN)', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const yerel = teklifMetniDilden(dil)
+      render(
+        <TeklifListesi
+          teklifler={gercekKayitlar()}
+          bugun={bugunGunu(OLCUM_SIMDI)}
+          dil={dil}
+          metin={yerel}
+          kesildi={false}
+          sinir={200}
+          ilk={{ hizli: 'benim', tarih: '', site: false }}
+          maliyetYetkisi
+          sorumluOkunamadi
+        />,
+      )
+      const metin = yerel['tkl.sorumlu-okunamadi'] ?? ''
+      expect(metin).not.toBe('')
+      expect(screen.getAllByText(metin).length).toBeGreaterThan(0)
+      expect(screen.queryByText(yerel['tk.liste-bos-suzgec'] ?? '')).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('okuma düşmediyse (sorumlusuz gerçek veri) ?hz=benim boşken genel "süzgece uyan yok" metni görünür, okunamadı metni DEĞİL', () => {
+    goster(gercekKayitlar(), undefined, false, 'benim')
+    expect(screen.queryByText(teklifMetniDilden('tr')['tkl.sorumlu-okunamadi'] ?? '')).toBeNull()
+  })
+
+  it('ölçüm örneği: Benim kayıtlardan sayılır (prototip gibi; sorumlusu Mehmet Demir olan 6 kayıt) ve basılabilir', () => {
+    goster(ornek(), {})
+    expect(benimOge()?.n).toBe('6')
+    expect(benimOge()?.kapali).toBe(false)
   })
 })
 
@@ -88,7 +136,7 @@ describe('sol ray: "Onay bekliyor" kapalı, sayısı veri yokken "–"', () => {
   })
 
   it('ölçüm örneği: prototipin "0" değeri yazılır', () => {
-    goster(ornek(), { benim: OLCUM_BENIM_SAYISI })
+    goster(ornek(), {})
     const onay = ogeler(T['tk.tt-gorunumler'] ?? '').find((o) => o.ad === T['tk.hz-onay'])
     expect(onay?.n).toBe('0')
   })
@@ -126,7 +174,7 @@ describe('sayaç "Onay bekliyor"', () => {
   })
 
   it('ölçüm örneği: "0" ve "Bekleyen yok" (prototip); basılamaz kalır', () => {
-    goster(ornek(), { benim: OLCUM_BENIM_SAYISI })
+    goster(ornek(), {})
     expect(sayac().querySelector('b')?.textContent).toBe('0')
     expect(sayac().textContent).toContain(T['tk.say-yok'])
     expect(sayac().textContent).not.toContain(T['pu.henuz-acik-degil'])

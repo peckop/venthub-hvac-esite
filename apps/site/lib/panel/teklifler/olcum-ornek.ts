@@ -5,7 +5,7 @@ import { type TeklifOkuma, teklifleriCoz, yetkiyeGoreSuz } from './okuma'
  * 5 cari (Örnek Firma A, B, F, G, H) sırayla döner (`i % 5`); durumlar sırayla taslak, taslak, onay bekliyor, gönderildi, gönderildi, kabul, siparişe döndü,
  * kayıp, iptal, taslak, gönderildi, gönderildi; her teklifte TEK satır: ad "Kalem i", miktar `2 + i`, birim fiyat `1000 * (i + 1)`; geçerlilik `bugün + (i - 4) * 3` gün.
  * Kâr, proje ve görüşme alanları boştur (hücre "–"). SORUMLU yalnız bu ölçüm örneğinde doludur (aşağıda `OLCUM_SORUMLULAR`): prototipin avatar çizimi ölçülsün diye; gerçek okuma
- * yolu sorumluyu HİÇ doldurmaz ("eksik okuma: teklif sorumlusu alanı": `venthub_quotes.user_id` MÜŞTERİ hesabıdır, sorumlu değildir; ad okuması açılmadı). Ham satırlar gerçek okumanın AYNI çözücüsünden (`teklifleriCoz`) geçer: ölçümde görünen tutar, durum
+ * yolunda sorumlu ayrı okumadan gelir (STS-154, `teklifleriOku` içinde `sorumlulariOku`; `venthub_quotes.user_id` MÜŞTERİ hesabıdır); çözücü (`teklifleriCoz`) onu doldurmaz. Ham satırlar gerçek okumanın AYNI çözücüsünden (`teklifleriCoz`) geçer: ölçümde görünen tutar, durum
  * ve hızlı görünüm sayıları üretimdeki kodla hesaplanır. Veri sabittir ve sahtedir; `OLCUM_SIMDI` sabit "bugün"dür. Yalnız `(panel-olcum)` sayfası kapıdan sonra içe
  * alır; üretim yolu bu dosyayı bilmez.
  *
@@ -133,7 +133,7 @@ export const ZOR_EKSI_KAR = -35
 
 /**
  * Ölçüm örneğinin sorumluları (prototipteki avatar harfleri MD, EY, AK; MD oturumdaki kullanıcıdır). Kayıt i için döngü: MD, EY, MD, AK. Yalnız ölçüm örneğidir; gerçek
- * okuma yolunda sorumlu yoktur (`teklifleriCoz` her zaman `null` verir).
+ * okuma yolunda sorumlu atama tablosundan gelir (`teklifleriCoz` her zaman `null` verir).
  */
 const OLCUM_SORUMLULAR: readonly { ad: string; ben: boolean }[] = [
   { ad: 'Mehmet Demir', ben: true },
@@ -142,8 +142,7 @@ const OLCUM_SORUMLULAR: readonly { ad: string; ben: boolean }[] = [
   { ad: 'Ali Kaya', ben: false },
 ]
 
-/** Sol raydaki "Benim" sayısı: prototipteki değer (12). Yalnız ölçüm yolunda gösterilir; gerçek veride "–". Sayım kayıtlardan değil sabittir (prototip örnek verisi 12 kaydın hepsini kapsamaz). */
-export const OLCUM_BENIM_SAYISI = 12
+/* STS-159 F5: sol raydaki "Benim" sayısı artık sabit değil; prototipte olduğu gibi kayıtlardan (sorumlusu Mehmet Demir olan 6 kayıt) sayılır. */
 
 /**
  * `bos` (`?bos=1`): "Henüz teklif yok" hâli; değilse örnek veri. `maliyetYetkisi` ölçüm yolunda varsayılan AÇIK (prototip ölçümü maliyet yetkili kullanıcıyla alındı:

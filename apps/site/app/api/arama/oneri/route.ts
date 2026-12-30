@@ -32,7 +32,7 @@ export interface OneriYaniti {
   /** Doğrudan git: adı sorguyla eşleşen tür (kategori); yoksa null. */
   tur: { ad: string; adres: string | null; modelSayisi: number } | null
   urunler: { ad: string; modelSayisi: number; foto: string | null; adres: string | null; tur?: string }[]
-  modeller: { ad: string; kod: string; seriAd: string; adres: string | null }[]
+  modeller: { ad: string; kod: string; seriAd: string; adres: string | null; seriKodu: string }[]
   /** AR-39: adı (katalog adı + marka) eşleşen kataloglar, en çok 3; `belgeler?q=<ad>` adresiyle. */
   belgeler: BelgeOnerisi[]
   /** Prototip `ara()`: ad eşlemeli markalar (3), ürün grupları (2), ürün türleri (3). */
@@ -71,7 +71,7 @@ export async function GET(istek: Request): Promise<Response> {
       q: sonuc.q,
       tur: sonuc.dogrudan === null ? null : { ad: sonuc.dogrudan.ad, adres: sonuc.dogrudan.href ?? null, modelSayisi: sonuc.dogrudan.modelSayisi },
       urunler: sonuc.seriler.slice(0, URUN_AZAMI).map((s) => ({ ad: s.ad, modelSayisi: s.modelSayisi, foto: s.foto ?? null, adres: s.href ?? null, ...(s.turAd === undefined ? {} : { tur: s.turAd }) })),
-      modeller: sonuc.modeller.slice(0, MODEL_AZAMI).map((m) => ({ ad: m.ad, kod: m.sku, seriAd: m.seriAd, adres: m.href ?? null })),
+      modeller: sonuc.modeller.slice(0, MODEL_AZAMI).map((m) => ({ ad: m.ad, kod: m.sku, seriAd: m.seriAd, adres: m.href ?? null, seriKodu: m.seriKodu })),
       belgeler: belgeOnerileri(sonuc.q, dil),
       markalar: eslesme.markalar,
       gruplar: eslesme.gruplar,

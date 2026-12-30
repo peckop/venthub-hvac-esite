@@ -46,6 +46,15 @@ describe('kapı: üç kilit birlikte', () => {
     expect(olcumHesabiniCoz({ NODE_ENV: 'test', VENTHUB_OLCUM_HESAP: 'bos' }, 'localhost')).toBe('bos')
   })
 
+  it('cari-yok kipi (Garanti boş hâli): aynı üç kilit geçerli; üretimde, dış hostta ve yanlış yazımda KAPALI; oturumsuz için kip YOK', () => {
+    expect(olcumHesabiniCoz({ NODE_ENV: 'development', VENTHUB_OLCUM_HESAP: 'cari-yok' }, 'localhost:3000')).toBe('cari-yok')
+    expect(olcumHesabiniCoz({ NODE_ENV: 'production', VENTHUB_OLCUM_HESAP: 'cari-yok' }, 'localhost:3000')).toBeNull()
+    expect(olcumHesabiniCoz({ NODE_ENV: 'development', VENTHUB_OLCUM_HESAP: 'cari-yok' }, 'venthub.com.tr')).toBeNull()
+    for (const deger of ['cari_yok', 'CARI-YOK', 'cariyok', 'giris-yok', 'oturumsuz']) {
+      expect(olcumHesabiniCoz({ NODE_ENV: 'development', VENTHUB_OLCUM_HESAP: deger }, 'localhost'), deger).toBeNull()
+    }
+  })
+
   it('yerelHostMu: yalnız tam eşleşme', () => {
     expect(yerelHostMu('localhost:3000')).toBe(true)
     expect(yerelHostMu('mylocalhost')).toBe(false)
@@ -74,6 +83,8 @@ describe('üretim paketine girmez: tek içe alma, koşul içinde, dinamik', () =
     const sayfa = readFileSync(path.join(KOK, 'app', '[lang]', '(vitrin)', 'hesap', 'page.tsx'), 'utf8').replace(/\r\n/g, '\n')
     expect(sayfa).not.toMatch(/^import .*hesap-olcum/m)
     expect(sayfa).toMatch(/if \(process\.env\.NODE_ENV !== 'production'\) \{\n\s*const \{ olcumIstemcisi \} = await import\('@\/lib\/hesap-olcum\/ortam'\)/)
+    // Garanti boş durumu (cari-yok kipi) da aynı koşulun içinde, dinamik içe alınır.
+    expect(sayfa).toMatch(/if \(process\.env\.NODE_ENV !== 'production'\) \{\n\s*const \{ olcumGarantiBosDurumu \} = await import\('@\/lib\/hesap-olcum\/ortam'\)/)
     // İkinci kullanım yeri (ALT-392): eylemler ölçüm açıkken yazımı reddeder; aynı koşul, aynı dinamik içe alma.
     const eylemler = readFileSync(path.join(KOK, 'app', '[lang]', '(vitrin)', 'hesap', 'eylemler.ts'), 'utf8').replace(/\r\n/g, '\n')
     expect(eylemler).not.toMatch(/^import .*hesap-olcum/m)
@@ -112,6 +123,17 @@ describe('sahte istemci: salt okunur, Hesabım servisleriyle çalışır', () =>
     expect(adresler.tur === 'tamam' && adresler.adresler).toEqual([])
     expect(profiller.tur === 'tamam' && profiller.profiller).toEqual([])
     expect(iadeler.tur === 'tamam' && iadeler.iadeler).toEqual([])
+  })
+
+  it('CARI-YOK hesap: oturum açık, hiçbir bölümde veri yok (hata değil); kimliği DOLU ve BOŞ hesaptan ayrı', async () => {
+    const db = sahteOlcumIstemcisi(OLCUM_HESAPLARI['cari-yok'])
+    expect(await oturumKullanicisi(db)).toMatchObject({ tur: 'tamam', eposta: 'cari.yok@venthub.test' })
+    expect(await siparisleriListele(db)).toEqual({ tur: 'tamam', siparisler: [], toplam: 0 })
+    expect(await talepleriListele(db)).toEqual({ tur: 'tamam', talepler: [], toplam: 0 })
+    const adresler = await adresleriListele(db)
+    expect(adresler.tur === 'tamam' && adresler.adresler).toEqual([])
+    const kimlikler = new Set(Object.values(OLCUM_HESAPLARI).map((h) => h.kullanici.id))
+    expect(kimlikler.size).toBe(3)
   })
 
   it('yazma YOK: insert, update, delete, upsert açık hata verir ve veri değişmez', async () => {

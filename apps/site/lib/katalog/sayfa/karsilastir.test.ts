@@ -35,11 +35,12 @@ const B = model({ id: 'm-2', sku: 'VRT-2', ad_tr: 'Lineo B', ad_en: 'Lineo B EN'
 const C = model({ id: 'm-3', sku: 'VRT-3', ad_tr: 'Lineo C', ad_en: 'Lineo C EN', slug_tr: 'lineo-c', slug_en: 'lineo-c-en', teknik: { max_absorbed_power_w: 27 } })
 const DIGER = model({ id: 'm-4', sku: 'SEA-1', aile_id: 'a-baska', ad_tr: 'Baska Grup', ad_en: 'Other Group', slug_tr: 'baska', slug_en: 'other' })
 
-const seri = (id: string, kategori: string, ek: Partial<KatalogMarkaSerisi> = {}): KatalogMarkaSerisi => ({
+// KTL-391: markasız seride `marka_id` boştur; veri tipi yenilenene dek fikstür boş kimliği de kabul eder.
+const seri = (id: string, kategori: string, ek: Partial<Omit<KatalogMarkaSerisi, 'marka_id'>> & { marka_id?: string | null } = {}): KatalogMarkaSerisi => ({
   id, marka_id: 'mk-1', kategori_id: kategori, ust_aile_id: null, kisa_ad_kayit: null, kod: id, seri_kodu: null, ad_tr: 'Lineo Quiet Serisi', ad_en: 'Lineo Quiet Series',
   kisa_ad_tr: 'Lineo Quiet', kisa_ad_en: 'Lineo Quiet', slug_tr: `${id}-tr`, slug_en: `${id}-en`, aciklama_tr: null, aciklama_en: null,
   kapak_gorsel_yol: 'https://medya.example/seri.webp', sira: 1, model_sayisi: 3, ...ek,
-})
+} as KatalogMarkaSerisi)
 const MARKA = { id: 'mk-1', kod: 'vortice', slug: 'vortice', ad: 'Vortice', grup: null, merkez: null, mensei_tr: null, mensei_en: null, kurulus_yili: null, yetkili_distributor: false, web_url: null, logo_yol: null, foto_yollari: [], sira: 1 } as KatalogMarka
 const kat = (ek: Partial<KatalogKategori>): KatalogKategori => ({
   id: 'k', ust_id: null, kademe: 1, kod: 'k', baslik: false, slug_tr: null, slug_en: null, ad_tr: 'K', ad_en: 'K', kisa_ad_tr: null, kisa_ad_en: null,
@@ -147,6 +148,18 @@ describe('karsilastirVerisi', () => {
     // Adlar verilmezse (eski çağıran) yeni satırlar çizilmez.
     const eski = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, ETIKET)
     expect(eski.satirlar.some((s) => s.grup === 'Genel' || s.ad === 'Ölçüler')).toBe(false)
+  })
+
+  it('KTL-391: markasız seri (marka_id boş) düşmez: model karşılaştırılır, marka alanı ve Marka satırı yazılmaz, Ürün satırı yalnız seri kısa adıdır (uydurma marka yok)', async () => {
+    const markasiz = [seri('a-lq', 'k-kanal', { marka_id: null, slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: 'vortice-lineo-quiet-inline-duct-fans' })]
+    const etiket: ModelEtiketleri = { ...ETIKET, karsilastirAdlari: { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler' } }
+    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler({ seriler: async () => markasiz }), etiket)
+    expect(v.modeller.map((m) => m.sku)).toEqual(['VRT-1', 'VRT-2'])
+    expect(v.modeller.every((m) => m.marka === undefined)).toBe(true)
+    expect(v.satirlar.some((s) => s.ad === 'Marka')).toBe(false)
+    expect(v.satirlar.find((s) => s.ad === 'Ürün')?.degerler).toEqual(['Lineo Quiet', 'Lineo Quiet'])
+    const markali = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler(), etiket)
+    expect(markali.modeller.map((m) => m.marka)).toEqual(['Vortice', 'Vortice'])
   })
 
   it('KS-14 (prototip Karsilastir.dc.html:86): Diğer özellikler grubunda "Sensörler" satırı; sensör adları sonek atılıp virgülle birleşir, false olan sensör sayılmaz, sensörü olmayan modelde hücre boş, hiçbir modelde yoksa satır YOK', async () => {

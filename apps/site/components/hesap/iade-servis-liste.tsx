@@ -1,4 +1,5 @@
 import { Button } from '@/components/ds/button'
+import { PhotoStage } from '@/components/ds/photo/PhotoStage'
 import type { Dil } from '@/lib/dil'
 import { IADE_ADIM_SAYISI, IADE_GRUPLARI, type IadeAdimi, type IadeGrubu } from '@/lib/hesap/iade-ortak'
 import type { IadeSatiri } from './iade-servis-ortak'
@@ -6,9 +7,13 @@ import type { HesapAnahtari } from './metin'
 import { siparisTarihi } from './siparis-ortak'
 
 /**
- * "Kayıt Listesi (Gruplu)" tablosu (TSR-255 IS-6..IS-8): 7 sütun (Gör., Talep No, Ürün, Tür, Açılış, Aşama, Durum), satırlar duruma göre üç gruba bölünür
- * ("Açık talepler (N)", "Çözüldü (N)", "Kapandı (N)"; boş grup yazılmaz). Satır tıklanır; klavye ve ekran okuyucu için Talep No bir düğmedir (seçili satırda
- * `aria-pressed`). 375 px'te Gör., Açılış ve Durum sütunları gizlenir (ürün ve aşama önceliklidir; `hesap.css` `data-isv-dar`), tablo yatay taşmaz.
+ * "Kayıt Listesi (Gruplu)" tablosu (prototip HesapIadeServis.dc `GrupluTalepTablo`; TSR-255 IS-6..IS-8; STS-157 prototipten yeniden kuruldu): 7 sütun
+ * (Gör., Talep No, Ürün, Tür, Açılış, Aşama, Durum), satırlar duruma göre üç gruba bölünür ("Açık talepler (N)", "Çözüldü (N)", "Kapandı (N)"; boş grup
+ * yazılmaz). Satır tıklanır; klavye ve ekran okuyucu için Talep No bir düğmedir (seçili satırda `aria-pressed`), görünmez hedef alanı hücrenin tamamıdır.
+ * Görünüm tümüyle `hesap.css` `[data-isv-*]` kurallarındadır (masaüstünde sütunlar içeriğe göre dağılır; telefonda satır İKİ KATLIDIR: üst kat Talep No, Tür, Aşama, alt kat ürün adı tam genişlikte;
+ * ürünü olmayan kayıtta alt kat çizilmez, "Ürün ve Seri No" başlığı yalnız ekran okuyucuya görünür). "Gör." sütunu yalnız fotoğraflı kayıt varsa vardır
+ * (fotoğraf kaynağı yokken boş kare çizilmez). 560 px ve altında Gör., Açılış ve Durum sütunları gizlenir
+ * (`data-isv-dar`): prototip yedi sütunu 42 px'e sıkıştırıp birbirine bindirir, bu prototip hatasıdır ve KOPYALANMAZ (OPS kararı); ürün ve aşama önceliklidir.
  */
 
 type M = (anahtar: HesapAnahtari) => string
@@ -20,28 +25,31 @@ export function adimAnahtari(adim: IadeAdimi): HesapAnahtari {
   return ADIM_ANAHTARLARI[adim]
 }
 
-/** Aşama çubuğu: ince, bugüne kadarki adımlar dolu; son adım tamamdır (yeşil), ara adım "şimdi"dir (lacivert). */
+/** Aşama çubuğu: ince, bugüne kadarki adımlar dolu; son adım tamamdır (yeşil), ara adım "şimdi"dir (lacivert). Ölçüler `hesap.css` `[data-isv-adim-bar]`. */
 export function AsamaCubugu({ adim }: { adim: IadeAdimi | null }) {
   return (
-    <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: `repeat(${IADE_ADIM_SAYISI}, minmax(0, 1fr))`, gap: 'var(--bosluk-2)', height: 'var(--bosluk-4)' }}>
+    <div aria-hidden="true" data-isv-adim-bar="">
       {Array.from({ length: IADE_ADIM_SAYISI }, (_, i) => {
         const sira = i + 1
         const dolu = adim !== null && sira <= adim
         const tamam = adim !== null && (sira < adim || adim === IADE_ADIM_SAYISI)
-        return (
-          <span
-            key={sira}
-            data-adim={dolu ? (tamam ? 'tamam' : 'simdi') : 'bos'}
-            style={{ borderRadius: 'var(--radius-kucuk)', background: !dolu ? 'hsl(var(--surface-inset))' : tamam ? 'hsl(var(--accent-air-green))' : 'hsl(var(--primary-navy))' }}
-          />
-        )
+        return <span key={sira} data-adim={dolu ? (tamam ? 'tamam' : 'simdi') : 'bos'} />
       })}
     </div>
   )
 }
 
-const HUCRE = { padding: 'var(--bosluk-4)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))', fontSize: 'var(--size-body-small)', textAlign: 'left', verticalAlign: 'middle' } as const
-const BASLIK = { padding: 'var(--bosluk-4)', background: 'hsl(var(--surface-subtle))', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', fontSize: 'var(--size-caption)', fontWeight: 700, color: 'hsl(var(--text-strong))', textAlign: 'left', whiteSpace: 'nowrap' } as const
+/** Boşluksuz uzun parça (kod, seri no): bu uzunluktan sonrası kendi aralığında kırılabilir; normal sözcük yalnız boşlukta sarılır. */
+const UZUN_PARCA = 24
+
+/** Ürün adı: normal sözcükler olduğu gibi (yalnız boşlukta sarılır); yalnız boşluksuz uzun parça `data-isv-kod` içine alınır ve gerekirse kırılır. */
+function UrunAdi({ ad }: { ad: string }) {
+  return (
+    <>
+      {ad.split(/(\s+)/).map((parca, i) => (parca.length > UZUN_PARCA ? <span key={i} data-isv-kod="">{parca}</span> : parca))}
+    </>
+  )
+}
 
 export function IadeListesi({
   m,
@@ -56,81 +64,79 @@ export function IadeListesi({
   seciliId: string | null
   onSec: (id: string) => void
 }) {
+  // "Gör." sütunu yalnız en az bir kaydın fotoğrafı varsa çizilir: fotoğraf kaynağı yokken sütun ve içindeki boş beyaz kare ÇİZİLMEZ.
+  const fotoVar = satirlar.some((s) => Boolean(s.foto))
+  const sutunSayisi = fotoVar ? 7 : 6
   return (
-    <div style={{ overflowX: 'auto', minWidth: 0 }}>
-      <table aria-label={m('isv.liste-aria')} style={{ width: '100%', borderCollapse: 'collapse', minWidth: 0 }}>
-        <thead>
-          <tr>
-            <th scope="col" data-isv-dar="" style={BASLIK}>
+    <table aria-label={m('isv.liste-aria')} data-isv-tablo="" data-isv-iki-kat="">
+      <thead>
+        <tr>
+          {fotoVar ? (
+            <th scope="col" data-isv-sag="" data-isv-dar="">
               {m('isv.c-gor')}
             </th>
-            <th scope="col" style={BASLIK}>
-              {m('isv.c-no')}
-            </th>
-            <th scope="col" style={BASLIK}>
-              {m('isv.c-urun')}
-            </th>
-            <th scope="col" style={BASLIK}>
-              {m('isv.c-tur')}
-            </th>
-            <th scope="col" data-isv-dar="" style={BASLIK}>
-              {m('isv.c-acilis')}
-            </th>
-            <th scope="col" style={BASLIK}>
-              {m('isv.c-asama')}
-            </th>
-            <th scope="col" data-isv-dar="" style={BASLIK}>
-              {m('isv.c-durum')}
-            </th>
-          </tr>
-        </thead>
-        {IADE_GRUPLARI.map((grup) => {
-          const kayitlar = satirlar.filter((s) => s.grup === grup)
-          if (kayitlar.length === 0) return null
-          return (
-            <tbody key={grup} data-grup={grup}>
-              <tr>
-                <th scope="rowgroup" colSpan={7} style={{ ...BASLIK, color: 'hsl(var(--primary-navy))', background: 'hsl(var(--surface-inset))' }}>
-                  {`${m(GRUP_ANAHTARLARI[grup])} (${kayitlar.length})`}
-                </th>
-              </tr>
-              {kayitlar.map((s) => {
-                const secili = s.id === seciliId
-                return (
-                  <tr key={s.id} data-secili={secili ? 'true' : undefined} onClick={() => onSec(s.id)} style={{ cursor: 'pointer', background: secili ? 'hsl(var(--primary-navy) / 0.1)' : undefined }}>
-                    <td data-isv-dar="" style={HUCRE}>
-                      <span aria-hidden="true" style={{ display: 'inline-block', width: 'var(--bosluk-20)', height: 'var(--bosluk-20)', borderRadius: 'var(--radius-kucuk)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', background: 'hsl(var(--surface-subtle))', verticalAlign: 'middle' }} />
+          ) : null}
+          <th scope="col" data-isv-h-no="">
+            {m('isv.c-no')}
+          </th>
+          <th scope="col" data-isv-urun-baslik="">
+            {m('isv.c-urun')}
+          </th>
+          <th scope="col">{m('isv.c-tur')}</th>
+          <th scope="col" data-isv-dar="">
+            {m('isv.c-acilis')}
+          </th>
+          <th scope="col">{m('isv.c-asama')}</th>
+          <th scope="col" data-isv-dar="">
+            {m('isv.c-durum')}
+          </th>
+        </tr>
+      </thead>
+      {IADE_GRUPLARI.map((grup) => {
+        const kayitlar = satirlar.filter((s) => s.grup === grup)
+        if (kayitlar.length === 0) return null
+        return (
+          <tbody key={grup} data-grup={grup}>
+            <tr>
+              <th scope="rowgroup" colSpan={sutunSayisi}>
+                {`${m(GRUP_ANAHTARLARI[grup])} (${kayitlar.length})`}
+              </th>
+            </tr>
+            {kayitlar.map((s) => {
+              const secili = s.id === seciliId
+              return (
+                <tr key={s.id} data-isv-satir="" data-secili={secili ? 'true' : undefined} onClick={() => onSec(s.id)}>
+                  {fotoVar ? (
+                    <td data-isv-sag="" data-isv-dar="">
+                      {s.foto ? <PhotoStage src={s.foto} alt="" boy="satir" genislik="var(--bosluk-32)" yukseklik="var(--bosluk-32)" kose="var(--radius-kucuk)" data-isv-gorsel="" /> : null}
                     </td>
-                    <td style={HUCRE}>
-                      <Button tur="ikon" type="button" aria-pressed={secili} onClick={() => onSec(s.id)} style={{ minHeight: 'var(--hedef-min)', padding: 0, border: 0, background: 'transparent', font: 'inherit', fontWeight: 700, color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
-                        {s.no}
-                      </Button>
-                    </td>
-                    <td style={{ ...HUCRE, overflowWrap: 'anywhere' }}>
-                      <strong>{s.urun ?? '–'}</strong>
-                    </td>
-                    <td style={HUCRE}>
-                      <span style={{ padding: 'var(--bosluk-2) var(--bosluk-4)', borderRadius: 'var(--radius-kucuk)', fontSize: 'var(--size-caption)', fontWeight: 700, background: 'hsl(var(--durum-sari) / 0.2)', color: 'hsl(var(--text-strong))' }}>{m('isv.t-iade')}</span>
-                    </td>
-                    <td data-isv-dar="" style={{ ...HUCRE, whiteSpace: 'nowrap' }}>
-                      {siparisTarihi(s.tarih, dil)}
-                    </td>
-                    <td style={HUCRE}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)' }}>
-                        <AsamaCubugu adim={s.adim} />
-                        <span style={{ fontSize: 'var(--size-caption)', fontWeight: 700 }}>{s.adim === null ? '–' : `${s.adim}/${IADE_ADIM_SAYISI} ${m(adimAnahtari(s.adim))}`}</span>
-                      </div>
-                    </td>
-                    <td data-isv-dar="" style={HUCRE}>
-                      {s.durumAnahtari === null ? '–' : m(s.durumAnahtari as HesapAnahtari)}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          )
-        })}
-      </table>
-    </div>
+                  ) : null}
+                  <td data-isv-hucre-hedef="" data-isv-h-no="">
+                    {/* DS Button, `ikon` türü: görünümü çağıran verir (düz kalın metin, hesap.css `[data-isv-hedef]`); klavye ve ekran okuyucu için gerçek düğme. */}
+                    <Button tur="ikon" data-isv-hedef="" aria-pressed={secili}>
+                      {s.no}
+                    </Button>
+                  </td>
+                  <td data-isv-urun-hucre="" data-isv-urunsuz={s.urun === null ? '' : undefined}>
+                    <strong>{s.urun === null ? '–' : <UrunAdi ad={s.urun} />}</strong>
+                  </td>
+                  <td>
+                    <span data-isv-tur="iade">{m('isv.t-iade')}</span>
+                  </td>
+                  <td data-isv-dar="">{siparisTarihi(s.tarih, dil)}</td>
+                  <td>
+                    <div data-isv-asama="">
+                      <AsamaCubugu adim={s.adim} />
+                      <span data-isv-adim-ad="">{s.adim === null ? '–' : `${s.adim}/${IADE_ADIM_SAYISI} ${m(adimAnahtari(s.adim))}`}</span>
+                    </div>
+                  </td>
+                  <td data-isv-dar="">{s.durumAnahtari === null ? '–' : m(s.durumAnahtari as HesapAnahtari)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        )
+      })}
+    </table>
   )
 }

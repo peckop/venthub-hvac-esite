@@ -140,12 +140,14 @@ describe('HesapSayfasi · kabuk', () => {
     expect(rozet('Ayşe')).toBe('AY')
   })
 
-  it('HT-2: ad yoksa kimlik kartında e-posta yazılır ve harf rozeti e-postanın ilk harfidir (ad satırı çizilmez)', () => {
+  it('HT-2 (prototip ad0): ad yoksa kimlik kartında ad yerine e-postanın yerel kısmı, altında e-posta; rozet aria-hidden ve tek harf', () => {
     render(<HesapSayfasi {...props()} />)
     const aside = document.querySelector('[data-hesap-kimlik]') as HTMLElement
     expect(within(aside).getByText('ayse@example.com')).toBeTruthy()
-    expect(within(aside).getByText('A').getAttribute('aria-hidden')).toBe('true')
-    expect(aside.querySelector('strong')).toBeNull()
+    expect(aside.querySelector('[data-hesap-ad]')?.textContent).toBe('ayse')
+    const harf = aside.querySelector('[data-hesap-harf]') as HTMLElement
+    expect(harf.getAttribute('aria-hidden')).toBe('true')
+    expect(harf.textContent?.toLowerCase()).toBe('a')
   })
 
   it('HT-2: ad da e-posta da yoksa rozet ve satır çizilmez', () => {
@@ -163,7 +165,7 @@ describe('HesapSayfasi · kabuk', () => {
     expect(screen.queryByRole('link', { name: T('hs.cikis') })).toBeNull()
   })
 
-  it('prototip A0 satır 12: "Çıkış yap" menü kartının (nav) İÇİNDE değil, kartın altında ayrı bir blokta; menü kapsayıcısının içinde ve navdan sonra gelir', () => {
+  it('STS-58 (prototip Hesap.dc aside): "Çıkış yap" aynı menü kartının içinde, nav dışında ayrı çizgili blokta; navdan hemen sonra gelir', () => {
     render(<HesapSayfasi {...props()} />)
     const dugme = screen.getByRole('button', { name: T('hs.cikis') })
     const nav = screen.getByRole('navigation', { name: T('hs.menu') })
@@ -347,7 +349,7 @@ describe('HesapSayfasi · Adreslerim ve Bilgilerim', () => {
     const main = screen.getByRole('main')
     expect(within(main).getByRole('region', { name: T('hf.fatura-b') })).toBeTruthy()
     expect(within(main).queryByRole('region', { name: 'Adreslerim' })).toBeNull()
-    const kimlik = within(main).getByRole('region', { name: T('hs.bilgilerim') })
+    const kimlik = main.querySelector('[data-ic-kart]') as HTMLElement // DS SpecGrid kartı (prototip bilgi)
     expect(within(kimlik).getByText(T('hs.ad'))).toBeTruthy()
     expect(within(kimlik).getByText(T('hs.eposta'))).toBeTruthy()
     expect(within(kimlik).queryAllByRole('textbox')).toHaveLength(0)
@@ -355,7 +357,7 @@ describe('HesapSayfasi · Adreslerim ve Bilgilerim', () => {
 
   it('bilgiler sekmesi: E-posta önce, Ad soyad sonra (prototip A7 satır 2-3)', () => {
     render(<HesapSayfasi {...props({ sekme: 'bilgiler', kullanici: { ad: 'Ayşe Kaya', eposta: 'ayse@example.com' } })} />)
-    const kimlik = within(screen.getByRole('main')).getByRole('region', { name: T('hs.bilgilerim') })
+    const kimlik = screen.getByRole('main').querySelector('[data-ic-kart]') as HTMLElement
     const etiketler = Array.from(kimlik.querySelectorAll('dt')).map((e) => e.textContent)
     expect(etiketler).toEqual([T('hs.eposta'), T('hs.ad')])
     const degerler = Array.from(kimlik.querySelectorAll('dd')).map((e) => e.textContent)
@@ -364,7 +366,7 @@ describe('HesapSayfasi · Adreslerim ve Bilgilerim', () => {
 
   it('bilgiler sekmesinde ad yoksa "Ad soyad" satırı çizilmez, e-posta satırı kalır', () => {
     render(<HesapSayfasi {...props({ sekme: 'bilgiler' })} />)
-    const kimlik = within(screen.getByRole('main')).getByRole('region', { name: T('hs.bilgilerim') })
+    const kimlik = screen.getByRole('main').querySelector('[data-ic-kart]') as HTMLElement
     expect(within(kimlik).queryByText(T('hs.ad'))).toBeNull()
     expect(within(kimlik).getByText('ayse@example.com')).toBeTruthy()
   })
@@ -394,7 +396,7 @@ describe('HesapSayfasi · Gönderdiğim talepler ve Siparişlerim: boş durum (H
 
   it('siparişler: boş kart ve "Ürün gruplarına git"; sipariş satırı ve yazma düğmesi YOK', () => {
     render(<HesapSayfasi {...props({ sekme: 'siparisler' })} />)
-    const kart = screen.getByRole('heading', { level: 2, name: T('hs.sip-bos') }).parentElement as HTMLElement
+    const kart = screen.getByRole('heading', { level: 2, name: T('hs.sip-bos') }).parentElement?.parentElement as HTMLElement
     expect(within(kart).getByText(T('hs.sip-bos-ac'))).toBeTruthy()
     expect(within(kart).getByRole('link', { name: T('hs.gruplara') }).getAttribute('href')).toBe('/tr/urunler')
     expect(within(kart).queryAllByRole('button')).toHaveLength(0)
@@ -427,6 +429,18 @@ describe('HesapSayfasi · Gönderdiğim talepler ve Siparişlerim: boş durum (H
   it.each(['talepler', 'siparisler'] satisfies HesapSekmesi[])('axe: %s sekmesinde ihlal yok (tüm kurallar açık)', async (sekme) => {
     const { container } = render(<HesapSayfasi {...props({ sekme })} />)
     expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('HesapSayfasi · Garanti boş durumu (ölçüm: cari kaydı yok)', () => {
+  it('garantiBos=cari-yok: Garanti sekmesi "müşteri kaydıyla eşleşmedi" der; verilmezse "cihaz bulunamadı" (bos)', () => {
+    const { unmount } = render(<HesapSayfasi {...props({ sekme: 'iade-servis', garantiBos: 'cari-yok' })} />)
+    fireEvent.click(document.querySelectorAll('[data-isv-sekme]')[3] as HTMLElement)
+    expect(screen.getByText(T('isv.gr-bos-cari'))).toBeTruthy()
+    unmount()
+    render(<HesapSayfasi {...props({ sekme: 'iade-servis' })} />)
+    fireEvent.click(document.querySelectorAll('[data-isv-sekme]')[3] as HTMLElement)
+    expect(screen.getByText(T('isv.gr-bos'))).toBeTruthy()
   })
 })
 
@@ -500,7 +514,7 @@ describe('HesapSayfasi · iletişim izinleri (ALT-399)', () => {
 
   it('Bilgilerim: kimlik kartı, İLETİŞİM İZİNLERİ, fatura bilgisi bu sırada (prototip A7); izin okuması verilince çizilir', () => {
     render(<HesapSayfasi {...props({ sekme: 'bilgiler', izinler: IZIN_YOK })} />)
-    const kart = document.querySelector('[aria-label="' + T('hs.bilgilerim') + '"]') as HTMLElement
+    const kart = document.querySelector('[data-ic-kart]') as HTMLElement
     const izin = screen.getByRole('region', { name: T('hs.izin-baslik') })
     const fatura = screen.getByRole('region', { name: T('hf.fatura-b') })
     expect(kart.compareDocumentPosition(izin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
