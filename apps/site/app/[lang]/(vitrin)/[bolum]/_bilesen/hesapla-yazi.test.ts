@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SecSatir } from '@/lib/hesaplayici/hesapla-sec'
 import type { HatSatiri } from '@/lib/hesaplayici/hesap'
 import { metinKur } from './hesapla-ortak'
-import { ayirtParcalari, buyukHarf, hizMuh, hizSade, kartCumle, kosulluYazi, mekanKaydiYok, nedenCumle, parcaAdi, payCumlesi, tipAdi, yuzdeYaz, type Bicim } from './hesapla-yazi'
+import { ayirtParcalari, bagla, buyukHarf, hizMuh, hizSade, kartCumle, kosulluYazi, mekanKaydiYok, nedenCumle, parcaAdi, payCumlesi, tipAdi, yuzdeYaz, type Bicim } from './hesapla-yazi'
 
 /** Hesapla yazı yardımcıları (TSR-311 dilim 2b; HS2-28, 49, 76, 77, 79). Küçük sahte sözlük: cümle kalıbı değil, birleştirme mantığı sınanır. */
 const A = metinKur({
@@ -25,7 +25,7 @@ const satir = (o: Partial<SecSatir> = {}): SecSatir => ({
 
 describe('hız adı', () => {
   it('Sade: gerilim kademesi, sıra adı, yoksa null', () => {
-    expect(hizSade(A, satir({ hiz: { kademe: '4 V', volt: '4', sira: null } }))).toBe('4 V kumandada')
+    expect(hizSade(A, satir({ hiz: { kademe: '4 V', volt: '4', sira: null } }))).toBe('4\u00A0V kumandada')
     expect(hizSade(A, satir({ hiz: { kademe: null, volt: null, sira: 'dusuk' } }))).toBe('düşük')
     expect(hizSade(A, satir())).toBeNull()
   })
@@ -50,8 +50,8 @@ describe('neden ve kart cümlesi', () => {
 
   it('Sade cümlede hız adı boşlukla, kartta virgülle bağlanır', () => {
     const s = satir({ r: 1.2, hiz: { kademe: null, volt: '4', sira: null } })
-    expect(nedenCumle(A, f0, true, s)).toBe('S 4 V kumandada|340|%20')
-    expect(kartCumle(A, f0, true, s)).toBe('K340, 4 V kumandada|%20')
+    expect(nedenCumle(A, f0, true, s)).toBe('S 4\u00A0V kumandada|340|%20')
+    expect(kartCumle(A, f0, true, s)).toBe('K340, 4\u00A0V kumandada|%20')
     expect(kartCumle(A, f0, true, satir())).toBe('KT340')
   })
 
@@ -65,12 +65,12 @@ describe('neden ve kart cümlesi', () => {
 describe('ayırt eden parçalar (HS2-77)', () => {
   it('kayıtsız alan yazılmaz; ses ve güç biçimi', () => {
     expect(ayirtParcalari(A, f0, satir({ dal: 'Kanal fanı' }))).toEqual(['Kanal fanı'])
-    expect(ayirtParcalari(A, f0, satir({ tip: 'duvar', agiz: 150, ses: 32, guc: 18.4 }))).toEqual(['Duvar fanı', 'Ø150 ağız', '32.0 dB(A), 3 m', '18.4 W'])
-    expect(ayirtParcalari(A, f0, satir({ dal: null, guc: 120 }))).toEqual(['120 W'])
+    expect(ayirtParcalari(A, f0, satir({ tip: 'duvar', agiz: 150, ses: 32, guc: 18.4 }))).toEqual(['Duvar fanı', 'Ø150 ağız', '32.0\u00A0dB(A), 3\u00A0m', '18.4\u00A0W'])
+    expect(ayirtParcalari(A, f0, satir({ dal: null, guc: 120 }))).toEqual(['120\u00A0W'])
   })
 
   it('ses 0 dB(A) kayıtsız sayılmaz (null ile ayrı)', () => {
-    expect(ayirtParcalari(A, f0, satir({ dal: null, ses: 0 }))).toEqual(['0.0 dB(A), 3 m'])
+    expect(ayirtParcalari(A, f0, satir({ dal: null, ses: 0 }))).toEqual(['0.0\u00A0dB(A), 3\u00A0m'])
   })
 
   it('tip yoksa grup adı; ikisi de yoksa boş', () => {
@@ -130,5 +130,28 @@ describe('küçük yazı yardımcıları', () => {
     expect(buyukHarf('iklim', 'TR')).toBe('İklim')
     expect(buyukHarf('iklim', 'EN')).toBe('Iklim')
     expect(buyukHarf('', 'TR')).toBe('')
+  })
+})
+
+describe('bölünmeyen boşluk ve EN hız adı (TSR-320)', () => {
+  it('sayı ile birim, "en düşük" ve "V hız" ikilileri U+00A0 ile bağlanır; sözlük metni aynı kalır', () => {
+    expect(bagla('10 V hız')).toBe('10\u00A0V\u00A0hız')
+    expect(bagla('39,7 dB(A), 3 m')).toBe('39,7\u00A0dB(A), 3\u00A0m')
+    expect(bagla('en düşük hız')).toBe('en\u00A0düşük hız')
+    expect(bagla('at the lowest speed')).toBe('at the lowest\u00A0speed')
+    expect(bagla('69.4 dB(A), 3 m')).toBe('69.4\u00A0dB(A), 3\u00A0m')
+  })
+
+  it('birimle başlayan sözcüğe yapışmaz ("3 metre" bölünebilir), sayısız metne dokunmaz', () => {
+    expect(bagla('3 metre')).toBe('3 metre')
+    expect(bagla('Ø200 ağız')).toBe('Ø200 ağız')
+    expect(bagla('')).toBe('')
+  })
+
+  it('katalog kademe adı İngilizce "speed" taşıyorsa "speed" eklenmez (minimum speed speed olmaz)', () => {
+    const h = (kademe: string) => satir({ hiz: { kademe, volt: null, sira: null } })
+    expect(hizMuh(A, h('Minimum speed'))).toBe('Minimum\u00A0speed')
+    expect(hizMuh(A, h('Step 2'))).toBe('Step 2')
+    expect(hizMuh(A, h('10 V'))).toBe('10\u00A0V\u00A0hız')
   })
 })
