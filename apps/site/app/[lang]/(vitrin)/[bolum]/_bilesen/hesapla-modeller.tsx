@@ -69,7 +69,7 @@ const ASAMA_SATIR_TELEFON = 4
 
 /** Fan modelleri ("Size uygun fanlar"): başlık, tür çipleri, boş durum, kartlar, notlar (HS2-69…HS2-81). */
 export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: Eylemler; oneri: Oneri; sec: string | null; onSec: (sku: string) => void }) {
-  const { A, f0, s, I, Q, sade, koy, mob } = h
+  const { A, f0, s, I, Q, koy, mob } = h
   const yanit = oneri.veri?.yanit ?? null
   const icin = icinMetni(A, I.M.kul)
   const satirlar = yanit?.satirlar ?? []
@@ -142,7 +142,7 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
           ].filter((x): x is string => !!x).join(' · ')
           return (
             <ModelSatiri
-              key={o.sku} h={h} e={e} u={u} marka={o.marka} seri={o.seri} on={secO === o} onSec={() => onSec(o.sku)} alt={kartCumle(A, f0, sade, o)} not={not}
+              key={o.sku} h={h} e={e} u={u} marka={o.marka} seri={o.seri} on={secO === o} onSec={() => onSec(o.sku)} alt={kartCumle(A, f0, o)} not={not}
               orta={
                 <span className="ha-egri-k">
                   <FanEgri

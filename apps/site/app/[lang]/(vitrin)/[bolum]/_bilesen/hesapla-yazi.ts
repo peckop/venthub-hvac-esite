@@ -29,37 +29,24 @@ export const ihtiyacMetni = (A: HesaplaMetinFn, m: MekanAnahtari): string => A(m
  */
 export { bagla }
 
-/** HS2-76: hız adı, Sade ("4 V kumandada", "en düşük devirde"); yön adı ve tek eğri için null. */
+/** HS2-76: hız adı ("4 V kumandada", "en düşük devirde"); yön adı ve tek eğri için null. */
 export function hizSade(A: HesaplaMetinFn, s: SecSatir): string | null {
   if (s.hiz.volt) return bagla(A('ha.hiz-volt', { v: s.hiz.volt }))
   if (s.hiz.sira) return bagla(A('ha.hiz-' + s.hiz.sira))
   return null
 }
 
-/** HS2-76: hız adı, Mühendis (katalogdaki kademe adı; "hız|kademe|devir" içermiyorsa "… hız" eklenir). */
-export function hizMuh(A: HesaplaMetinFn, s: SecSatir): string | null {
-  const a = s.hiz.kademe
-  if (!a) return null
-  /* Katalog adı zaten "hız/kademe/devir" (TR) ya da "speed/step/stage" (EN) taşıyorsa ek yazılmaz ("minimum speed speed" olmaz). */
-  return bagla(/hız|kademe|devir|speed|step|stage/i.test(a) ? a : A('ha.hiz-ek', { ad: a }))
-}
-
 const yuzdeFazla = (r: number): number => Math.round((r - 1) * 100)
 
 /** Seçili model bandındaki cümle (çizim `neden`). */
-export function nedenCumle(A: HesaplaMetinFn, f0: Bicim, sade: boolean, s: SecSatir): string {
+export function nedenCumle(A: HesaplaMetinFn, f0: Bicim, s: SecSatir): string {
   const f = yuzdeFazla(s.r)
-  if (sade) {
-    const h = hizSade(A, s)
-    return A(f > 0 ? 'ha.neden-sade' : 'ha.neden-sade-tam', { hiz: h ? ' ' + h : '', q: f0(s.q), f })
-  }
-  const h = hizMuh(A, s)
-  return A('ha.neden-muh', { q: f0(s.q), p: f0(s.p), r: f0(s.r * 100), hiz: h ? ' · ' + h : '' })
+  const h = hizSade(A, s)
+  return A(f > 0 ? 'ha.neden-sade' : 'ha.neden-sade-tam', { hiz: h ? ' ' + h : '', q: f0(s.q), f })
 }
 
-/** Model kartındaki cümle (çizim `kartYazi`): Mühendis'te `nedenCumle` ile aynı. */
-export function kartCumle(A: HesaplaMetinFn, f0: Bicim, sade: boolean, s: SecSatir): string {
-  if (!sade) return nedenCumle(A, f0, false, s)
+/** Model kartındaki cümle (çizim `kartYazi`). */
+export function kartCumle(A: HesaplaMetinFn, f0: Bicim, s: SecSatir): string {
   const f = yuzdeFazla(s.r), h = hizSade(A, s)
   return A(f > 0 ? 'ha.kart-sade' : 'ha.kart-sade-tam', { q: f0(s.q), hiz: h ? ', ' + h : '', f })
 }
@@ -87,7 +74,7 @@ export function parcaAdi(A: HesaplaMetinFn, r: HatSatiri, cikis: 'kanal' | 'duva
   return A('ha.pay-dik', { a: r.a || '–', b: r.b || '–' })
 }
 
-/** HS2-49: pay cümlesi (Sade). */
+/** HS2-49: pay cümlesi. */
 export function payCumlesi(A: HesaplaMetinFn, f0: Bicim, hat: readonly HatSatiri[], yuzler: readonly number[], P: number, cikis: 'kanal' | 'duvar'): string | null {
   if (!(P > 0)) return null
   if (cikis === 'duvar') return A('ha.pay-c-duvar', { p: f0(P) })

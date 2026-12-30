@@ -23,7 +23,10 @@ export interface HesapBaglam {
   /** Model bölümüne / sonuç kartına kaydırır */
   kayModel: () => void
   kaySonuc: () => void
-  sade: boolean
+  /** "Detaylı seçim" bölümünü açar ya da kapatır; durum ve adres (`detay=1`) birlikte güncellenir (TSR-325). */
+  detayAc: (acik: boolean) => void
+  /** Adım 2 bağlantısı: bölümü açar, açılan kartı görünür getirir (`bolumeKaydir`); klavyeyle basıldıysa odak kartın başlığına geçer. */
+  detayGit: (klavye: boolean) => void
   I: Ihtiyac
   hat: readonly HatSatiri[]
   hs: HatSonucu

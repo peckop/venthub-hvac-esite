@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { SecSatir } from '@/lib/hesaplayici/hesapla-sec'
 import type { HatSatiri } from '@/lib/hesaplayici/hesap'
 import { metinKur } from './hesapla-ortak'
-import { ayirtParcalari, bagla, buyukHarf, hizMuh, hizSade, kartCumle, kosulluYazi, mekanKaydiYok, nedenCumle, parcaAdi, payCumlesi, tipAdi, yuzdeYaz, type Bicim } from './hesapla-yazi'
+import { ayirtParcalari, bagla, buyukHarf, hizSade, kartCumle, kosulluYazi, mekanKaydiYok, nedenCumle, parcaAdi, payCumlesi, tipAdi, yuzdeYaz, type Bicim } from './hesapla-yazi'
 
 /** Hesapla yazı yardımcıları (TSR-311 dilim 2b; HS2-28, 49, 76, 77, 79). Küçük sahte sözlük: cümle kalıbı değil, birleştirme mantığı sınanır. */
 const A = metinKur({
-  'ha.hiz-volt': '{v} V kumandada', 'ha.hiz-dusuk': 'düşük', 'ha.hiz-ek': '{ad} hız',
-  'ha.neden-sade': 'S{hiz}|{q}|%{f}', 'ha.neden-sade-tam': 'T{hiz}|{q}', 'ha.neden-muh': 'M {q}/{p}/{r}{hiz}',
+  'ha.hiz-volt': '{v} V kumandada', 'ha.hiz-dusuk': 'düşük',
+  'ha.neden-sade': 'S{hiz}|{q}|%{f}', 'ha.neden-sade-tam': 'T{hiz}|{q}',
   'ha.kart-sade': 'K{q}{hiz}|%{f}', 'ha.kart-sade-tam': 'KT{q}{hiz}',
   'ha.tip-duvar': 'Duvar fanı', 'ha.agiz': 'Ø{cap} ağız',
   'ha.kosullu': 'koşullu', 'ha.mekan-kaydi-yok': 'kayıt yok',
@@ -24,41 +24,26 @@ const satir = (o: Partial<SecSatir> = {}): SecSatir => ({
 })
 
 describe('hız adı', () => {
-  it('Sade: gerilim kademesi, sıra adı, yoksa null', () => {
+  it('gerilim kademesi, sıra adı, yoksa null', () => {
     expect(hizSade(A, satir({ hiz: { kademe: '4 V', volt: '4', sira: null } }))).toBe('4\u00A0V kumandada')
     expect(hizSade(A, satir({ hiz: { kademe: null, volt: null, sira: 'dusuk' } }))).toBe('düşük')
     expect(hizSade(A, satir())).toBeNull()
   })
-
-  it('Mühendis: katalog adı korunur, hız sözcüğü yoksa eklenir, kademe yoksa null', () => {
-    const h = (kademe: string | null) => satir({ hiz: { kademe, volt: null, sira: null } })
-    expect(hizMuh(A, h('Yüksek devir'))).toBe('Yüksek devir')
-    expect(hizMuh(A, h('Kademe 2'))).toBe('Kademe 2')
-    expect(hizMuh(A, h('3. kademe'))).toBe('3. kademe')
-    expect(hizMuh(A, h('Turbo'))).toBe('Turbo hız')
-    expect(hizMuh(A, h(null))).toBeNull()
-  })
 })
 
 describe('neden ve kart cümlesi', () => {
-  it('Sade: fazlalık yüzde tam sayıya yuvarlanır; ihtiyacı tam karşılayan ayrı kalıp', () => {
-    expect(nedenCumle(A, f0, true, satir({ r: 1.134 }))).toBe('S|340|%13')
-    expect(nedenCumle(A, f0, true, satir({ r: 1 }))).toBe('T|340')
+  it('fazlalık yüzde tam sayıya yuvarlanır; ihtiyacı tam karşılayan ayrı kalıp', () => {
+    expect(nedenCumle(A, f0, satir({ r: 1.134 }))).toBe('S|340|%13')
+    expect(nedenCumle(A, f0, satir({ r: 1 }))).toBe('T|340')
     // %0,4 fazla yuvarlanınca 0: "tam karşılar" kalıbı
-    expect(nedenCumle(A, f0, true, satir({ r: 1.004 }))).toBe('T|340')
+    expect(nedenCumle(A, f0, satir({ r: 1.004 }))).toBe('T|340')
   })
 
-  it('Sade cümlede hız adı boşlukla, kartta virgülle bağlanır', () => {
+  it('cümlede hız adı boşlukla, kartta virgülle bağlanır', () => {
     const s = satir({ r: 1.2, hiz: { kademe: null, volt: '4', sira: null } })
-    expect(nedenCumle(A, f0, true, s)).toBe('S 4\u00A0V kumandada|340|%20')
-    expect(kartCumle(A, f0, true, s)).toBe('K340, 4\u00A0V kumandada|%20')
-    expect(kartCumle(A, f0, true, satir())).toBe('KT340')
-  })
-
-  it('Mühendis: oran yüzdeye çevrilir, kademe " · " ile eklenir; kart cümlesi aynıdır', () => {
-    const s = satir({ r: 1.25, hiz: { kademe: 'Turbo', volt: null, sira: null } })
-    expect(nedenCumle(A, f0, false, s)).toBe('M 340/120/125 · Turbo hız')
-    expect(kartCumle(A, f0, false, s)).toBe(nedenCumle(A, f0, false, s))
+    expect(nedenCumle(A, f0, s)).toBe('S 4\u00A0V kumandada|340|%20')
+    expect(kartCumle(A, f0, s)).toBe('K340, 4\u00A0V kumandada|%20')
+    expect(kartCumle(A, f0, satir())).toBe('KT340')
   })
 })
 
@@ -148,10 +133,4 @@ describe('bölünmeyen boşluk ve EN hız adı (TSR-320)', () => {
     expect(bagla('')).toBe('')
   })
 
-  it('katalog kademe adı İngilizce "speed" taşıyorsa "speed" eklenmez (minimum speed speed olmaz)', () => {
-    const h = (kademe: string) => satir({ hiz: { kademe, volt: null, sira: null } })
-    expect(hizMuh(A, h('Minimum speed'))).toBe('Minimum\u00A0speed')
-    expect(hizMuh(A, h('Step 2'))).toBe('Step 2')
-    expect(hizMuh(A, h('10 V'))).toBe('10\u00A0V\u00A0hız')
-  })
 })
