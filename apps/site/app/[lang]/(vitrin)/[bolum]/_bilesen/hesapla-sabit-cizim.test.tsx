@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { cleanup, render } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sozluk } from '@/i18n'
 import { FAN_FIKSTUR } from '@/lib/hesaplayici/fan-secim.fikstur'
@@ -105,5 +105,38 @@ describe('Sade/Mühendis yuvaları (DOM sözleşmesi)', () => {
     const em = Array.from(document.querySelectorAll<HTMLElement>('aside .ha-buyuk em'))
     expect(em).toHaveLength(2)
     for (const e of em) { expect(e.classList.contains('ha-yuva-gizli')).toBe(true); expect(e.getAttribute('aria-hidden')).toBe('true') }
+  })
+})
+
+describe('çizim kabını izler (TSR-320 b)', () => {
+  const sahne = readFileSync(path.join(KLASOR, 'hesapla-sahne.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
+  it('CSS: SVG kabı doldurur (width/height %100); öznitelik geç kalsa bile taşma ve boşluk kalmaz', () => {
+    const k = kural(sahne, '.ha-sahne-ic>svg')
+    expect(k).toMatch(/position:\s*absolute/)
+    expect(k).toMatch(/width:\s*100%/)
+    expect(k).toMatch(/height:\s*100%/)
+  })
+
+  it('Sahne: kap boyu değişince SVG ölçüsü ve viewBox yeni ölçüye güncellenir (ResizeObserver)', async () => {
+    const { Sahne } = await import('./hesapla-sahne-ortak')
+    const olcu = { w: 676, h: 528 }
+    const gozlemciler: Array<() => void> = []
+    vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { gozlemciler.push(f) } observe() { /* yok */ } disconnect() { /* yok */ } })
+    const w = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => olcu.w)
+    const h = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => olcu.h)
+    try {
+      const { container } = render(<Sahne boy={236} etiket="Kesit">{(gw, gh) => <rect width={gw} height={gh} />}</Sahne>)
+      const svg = () => container.querySelector('svg')
+      expect([svg()?.getAttribute('width'), svg()?.getAttribute('height')]).toEqual(['676', '528'])
+      olcu.w = 661; olcu.h = 432
+      await act(async () => { for (const g of gozlemciler) g() })
+      expect([svg()?.getAttribute('width'), svg()?.getAttribute('height'), svg()?.getAttribute('viewBox')]).toEqual(['661', '432', '0 0 661 432'])
+      olcu.w = 1000; olcu.h = 540
+      await act(async () => { for (const g of gozlemciler) g() })
+      expect(svg()?.getAttribute('viewBox')).toBe('0 0 1000 540')
+    } finally {
+      w.mockRestore(); h.mockRestore()
+    }
   })
 })

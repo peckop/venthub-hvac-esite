@@ -12,16 +12,32 @@ export interface HesaplaUrun {
   foto?: string
   /** Model sayfası adresi (`lib/katalog/model-adresi.ts`). */
   href?: string
+  /** Marka ve seri adı (kart "marka · seri" satırı, HS2-78); yoksa yazılmaz. */
+  marka?: string
+  seri?: string
 }
 
 export type HesaplaMetinFn = (anahtar: string, deger?: Record<string, string | number>) => string
 
-/** Eksik anahtar `⟦anahtar⟧` yazılır, başka dile düşülmez (DS metin kuralı); `{x}` yer tutucuları doldurulur. */
+/**
+ * Tekil/çoğul (TSR-320): `{?n|tekil|çoğul}` işareti, `n` tam 1 ise tekil, başka sayıysa çoğul yazıdır (İngilizce "1 model / 2 models"). `n` sayı değilse
+ * (ör. sahne şablonunda `{n}` yer tutucusu) işaret olduğu gibi kalır; sayı sonradan `doldur` ile gelir ve işaret orada çözülür.
+ */
+export function cogulCoz(s: string, n: number | string | undefined): string {
+  const sayi = typeof n === 'number' ? n : typeof n === 'string' && /^\d+(?:[.,]\d+)?$/.test(n) ? Number(n.replace(',', '.')) : Number.NaN
+  if (!Number.isFinite(sayi)) return s
+  return s.replace(/\{\?n\|([^|}]*)\|([^}]*)\}/g, (_t, tekil: string, cogul: string) => (sayi === 1 ? tekil : cogul))
+}
+
+/** Eksik anahtar `⟦anahtar⟧` yazılır, başka dile düşülmez (DS metin kuralı); `{x}` yer tutucuları doldurulur, `{?n|a|b}` çoğul işareti çözülür. */
 export function metinKur(metin: Readonly<Record<string, string>>): HesaplaMetinFn {
   return (anahtar, deger) => {
     let s = metin[anahtar]
     if (s === undefined) return '⟦' + anahtar + '⟧'
-    if (deger) for (const x of Object.keys(deger)) s = s.split('{' + x + '}').join(String(deger[x]))
+    if (deger) {
+      for (const x of Object.keys(deger)) s = s.split('{' + x + '}').join(String(deger[x]))
+      s = cogulCoz(s, deger.n)
+    }
     return s
   }
 }
@@ -59,6 +75,7 @@ export const HA_TAKMA_AD: Readonly<Record<string, string>> = {
   'ha.mekan-mutfak': 't.mutfak',
   'ha.kanal-cap': 'ds.kanal-capi',
   'ha.birim-adet': 't.adet',
+  'ha.birim-adet-tek': 't.adet',
   'ha.s-menfez': 'ds.bk-el-menfez',
   'ha.s-panjur': 'ds.bk-el-panjur',
   'ha.s-cikis': 'ez.st-cikis',
@@ -78,12 +95,11 @@ export const HA_TAKMA_AD: Readonly<Record<string, string>> = {
   'ha.s-fan': 'ds.sahne-kelime-fanlar',
   'ha.s-ruzgar': 'hp.ruzgar',
   'ha.tip-kanal': 't.kanal-tipi',
-  'ha.s-temiz': 'ds.bul-ihtiyac-taze',
 }
 
 /** Takma adın yazı biçimi: mevcut anahtarın harf büyüklüğü bu yerde farklıdır (\`kucuk\`: tümü küçük; \`ilk\`: küçük, ilk harf büyük). Boşluklar kırpılır. */
-export const HA_TAKMA_BICIM: Readonly<Record<string, 'kucuk' | 'ilk'>> = {
-  'ha.arac-etiket': 'ilk', 'ha.egri-calisma': 'kucuk', 'ha.egri-hat': 'kucuk', 'ha.icin-mutfak': 'kucuk', 'ha.s-egzoz': 'kucuk', 'ha.s-ruzgar': 'kucuk', 'ha.s-fan': 'ilk', 'ha.tip-kanal': 'ilk', 'ha.s-temiz': 'kucuk',
+export const HA_TAKMA_BICIM: Readonly<Record<string, 'kucuk' | 'ilk' | 'tekil'>> = {
+  'ha.arac-etiket': 'ilk', 'ha.egri-calisma': 'kucuk', 'ha.egri-hat': 'kucuk', 'ha.icin-mutfak': 'kucuk', 'ha.s-egzoz': 'kucuk', 'ha.s-ruzgar': 'kucuk', 'ha.s-fan': 'ilk', 'ha.tip-kanal': 'ilk', 'ha.birim-adet-tek': 'tekil',
 }
 
 /** Sayfanın çizdiği mevcut sözlük anahtarları (şartname HS2-117: eski `hp.*`, `jf.*`, `hk.*`, `hs.*`, `ds.bk-*` korunur). `ha.*` ön ekli olanlar sunucuda ön ekle süzülür. */
@@ -119,7 +135,7 @@ export function haMetinSuz(s: Readonly<Record<string, string>>, dil: 'tr' | 'en'
     const v = s[hedef]?.trim()
     if (v === undefined) continue
     const b = HA_TAKMA_BICIM[ha]
-    metin[ha] = b === 'kucuk' ? v.toLocaleLowerCase(yer) : b === 'ilk' ? v.toLocaleLowerCase(yer).charAt(0).toLocaleUpperCase(yer) + v.toLocaleLowerCase(yer).slice(1) : v
+    metin[ha] = b === 'kucuk' ? v.toLocaleLowerCase(yer) : b === 'ilk' ? v.toLocaleLowerCase(yer).charAt(0).toLocaleUpperCase(yer) + v.toLocaleLowerCase(yer).slice(1) : b === 'tekil' ? (dil === 'en' ? v.replace(/s$/, '') : v) : v
   }
   return metin
 }

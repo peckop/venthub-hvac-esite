@@ -3,19 +3,18 @@ import './hesapla-arac.css'
 import './hesapla-sahne.css'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
-import { satirlariZenginlestir } from '@/lib/hesaplayici/fan-urun-bilgi'
+import { satirlariZenginlestir, urunKartBilgileri } from '@/lib/hesaplayici/fan-urun-bilgi'
 import { fanUrunBilgisiYukle, fanVeriSetiYukle } from '@/lib/hesaplayici/fan-veri-yukle'
 import { secHesapla } from '@/lib/hesaplayici/hesapla-sec'
 import { HESAP_VERISI } from '@/lib/hesaplayici/veri'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { HESAPLA_YUKLEYICILERI } from '@/lib/katalog/sayfa/hesapla-yukleyiciler'
-import { hesaplaUrunleri } from '@/lib/katalog/sayfa/hesapla-urunler'
 import { KATALOG_HAZIRLIGI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
 import { BAS, fanSorgusu } from './hesapla-durum'
 import { HesaplaGovdesi } from './hesapla-govdesi'
 import type { OneriYaniti } from './hesapla-oneri'
-import { haMetinSuz } from './hesapla-ortak'
+import { haMetinSuz, type HesaplaUrun } from './hesapla-ortak'
 
 /**
  * Hesapla (URN-206, TSR-166, TSR-311): `/tr/hesapla`, `/en/calculate`. SUNUCU bileşeni; statik/ISR (çerez, başlık ve `searchParams` okunmaz). Tek araç
@@ -43,7 +42,18 @@ const derlemeMi = (): boolean => process.env.NEXT_PHASE === 'phase-production-bu
 
 async function urunBilgileri(dil: Dil) {
   if (derlemeMi() && !(await katalogHazirMi(KATALOG_HAZIRLIGI))) return {}
-  return hesaplaUrunleri(dil, HESAP_SKULARI, HESAPLA_YUKLEYICILERI)
+  /* Perde ve jet kartı: ad, foto, adres + marka ve seri (HS2-78). Aynı önbellekli yükleyiciler, SKU başına tek okuma. */
+  const tam = await urunKartBilgileri(dil, HESAP_SKULARI, HESAPLA_YUKLEYICILERI)
+  const sonuc: Record<string, HesaplaUrun> = {}
+  for (const [sku, b] of Object.entries(tam)) {
+    const u: HesaplaUrun = { ad: b.ad }
+    if (b.gorsel !== undefined) u.foto = b.gorsel
+    if (b.href !== undefined) u.href = b.href
+    if (b.marka !== undefined) u.marka = b.marka
+    if (b.seri !== undefined) u.seri = b.seri
+    sonuc[sku] = u
+  }
+  return sonuc
 }
 
 /**

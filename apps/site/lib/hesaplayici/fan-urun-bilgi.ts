@@ -19,7 +19,13 @@ export interface FanUrunBilgisi {
 
 export type FanUrunOkuyucu = (dil: Dil, skular: readonly string[]) => Promise<Record<string, FanUrunBilgisi>>
 
-export async function fanUrunBilgileri(dil: Dil, skular: readonly string[], y: HesaplaYukleyicileri): Promise<Record<string, FanUrunBilgisi>> {
+export interface UrunKartBilgisi extends FanUrunBilgisi {
+  /** Ürün adı (marka ön ekli, dile göre); yoksa SKU */
+  ad: string
+}
+
+/** Perde ve jet kartları (ad, foto, adres, marka, seri) ve fan satırları aynı okumayı kullanır. */
+export async function urunKartBilgileri(dil: Dil, skular: readonly string[], y: HesaplaYukleyicileri): Promise<Record<string, UrunKartBilgisi>> {
   const tekil = [...new Set(skular)]
   if (tekil.length === 0) return {}
   const [modeller, aileler, markalar] = await Promise.all([Promise.all(tekil.map((sku) => y.model(sku))), y.yayindakiSeriler(), y.markaListesi()])
@@ -31,12 +37,12 @@ export async function fanUrunBilgileri(dil: Dil, skular: readonly string[], y: H
     return aile === undefined ? [] : [{ model: m, aile }]
   })
   const galeriler = await Promise.all(bulunan.map(({ model }) => y.modelGorselleri(model.id)))
-  const sonuc: Record<string, FanUrunBilgisi> = {}
+  const sonuc: Record<string, UrunKartBilgisi> = {}
   bulunan.forEach(({ model, aile }, i) => {
     const marka = aile.marka_id === null ? undefined : markaAdi.get(aile.marka_id)
     const temel = { dil, gorseller: galeriler[i] ?? [] }
     const kart = urunKarti({ aile, model }, marka === undefined || marka === '' ? temel : { ...temel, markaAdi: marka })
-    const bilgi: FanUrunBilgisi = {}
+    const bilgi: UrunKartBilgisi = { ad: kart.urun.adlar[dil] ?? model.sku }
     if (kart.urun.marka) bilgi.marka = kart.urun.marka
     if (kart.urun.seri) bilgi.seri = kart.urun.seri
     const foto = kart.urun.gorseller?.[0]
@@ -44,6 +50,21 @@ export async function fanUrunBilgileri(dil: Dil, skular: readonly string[], y: H
     if (kart.href !== undefined) bilgi.href = kart.href
     sonuc[model.sku] = bilgi
   })
+  return sonuc
+}
+
+/** Fan satırı için dört alan (marka, seri, gorsel, href); `ad` satırın kendi model adıdır, ezilmez. */
+export async function fanUrunBilgileri(dil: Dil, skular: readonly string[], y: HesaplaYukleyicileri): Promise<Record<string, FanUrunBilgisi>> {
+  const tam = await urunKartBilgileri(dil, skular, y)
+  const sonuc: Record<string, FanUrunBilgisi> = {}
+  for (const [sku, b] of Object.entries(tam)) {
+    const k: FanUrunBilgisi = {}
+    if (b.marka !== undefined) k.marka = b.marka
+    if (b.seri !== undefined) k.seri = b.seri
+    if (b.gorsel !== undefined) k.gorsel = b.gorsel
+    if (b.href !== undefined) k.href = b.href
+    sonuc[sku] = k
+  }
   return sonuc
 }
 

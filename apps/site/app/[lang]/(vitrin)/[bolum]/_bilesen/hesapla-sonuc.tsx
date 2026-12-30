@@ -210,7 +210,7 @@ export function JetSonucu({ h, e, J, JO, sec }: { h: HesapBaglam; e: Eylemler; J
   const u = jS ? urunBilgisi(h.urunler, jS.sku) : null
   return (
     <>
-      <Buyuk h={h} L={[[A('jf.debi'), yaklasikYaz(y.debi, f0(J.debi)), 'm³/h'], [sade ? A('jf.baslik') : A('jf.itki'), sade ? (jS ? f0(jS.n) : '–') : yaklasikYaz(y.itki, f0(J.itki, 1)), sade ? A('ha.birim-adet') : 'N']]} />
+      <Buyuk h={h} L={[[A('jf.debi'), yaklasikYaz(y.debi, f0(J.debi)), 'm³/h'], [sade ? A('jf.baslik') : A('jf.itki'), sade ? (jS ? f0(jS.n) : '–') : yaklasikYaz(y.itki, f0(J.itki, 1)), sade ? A(jS && jS.n === 1 ? 'ha.birim-adet-tek' : 'ha.birim-adet') : 'N']]} />
       <p className="ha-cumle" aria-live="polite">
         <Yuva
           sade={sade}

@@ -23,12 +23,21 @@ export const icinMetni = (A: HesaplaMetinFn, kul: string | null): string => (kul
 /** HS2-34: ihtiyaç girilmediyse metin. */
 export const ihtiyacMetni = (A: HesaplaMetinFn, m: MekanAnahtari): string => A(m === 'ev' ? 'ha.iht-ev' : m === 'depo' ? 'ha.iht-depo' : 'ha.iht-diger')
 
-/** "{ad} · …" kalın işaretli (`**`) yazıyı tek diziye çevirmez; çağıran `zenginParcala` ile böler. */
+/**
+ * Bölünmeyen boşluk (U+00A0): sayı ile birimi ("10 V", "39,7 dB(A), 3 m") ve "en düşük/yüksek", "lowest/highest speed" ikilisini satır sonunda ayırmaz
+ * (TSR-320). Yalnız boşluk türünü değiştirir; sözlük metni aynı kalır.
+ */
+export const bagla = (s: string): string =>
+  s
+    .replace(/(\d) (?=(?:V|W|kW|dB\(A\)|m³\/h|m\/s|m²|m³|mm|Pa|m)(?![\p{L}\d]))/gu, '$1\u00A0')
+    .replace(/\bV (?=hız|speed)/gu, 'V\u00A0')
+    .replace(/\b(en) (?=düşük|yüksek)/giu, '$1\u00A0')
+    .replace(/\b(lowest|highest|medium|minimum|maximum) (?=speed)/giu, '$1\u00A0')
 
 /** HS2-76: hız adı, Sade ("4 V kumandada", "en düşük devirde"); yön adı ve tek eğri için null. */
 export function hizSade(A: HesaplaMetinFn, s: SecSatir): string | null {
-  if (s.hiz.volt) return A('ha.hiz-volt', { v: s.hiz.volt })
-  if (s.hiz.sira) return A('ha.hiz-' + s.hiz.sira)
+  if (s.hiz.volt) return bagla(A('ha.hiz-volt', { v: s.hiz.volt }))
+  if (s.hiz.sira) return bagla(A('ha.hiz-' + s.hiz.sira))
   return null
 }
 
@@ -36,7 +45,8 @@ export function hizSade(A: HesaplaMetinFn, s: SecSatir): string | null {
 export function hizMuh(A: HesaplaMetinFn, s: SecSatir): string | null {
   const a = s.hiz.kademe
   if (!a) return null
-  return /hız|kademe|devir/i.test(a) ? a : A('ha.hiz-ek', { ad: a })
+  /* Katalog adı zaten "hız/kademe/devir" (TR) ya da "speed/step/stage" (EN) taşıyorsa ek yazılmaz ("minimum speed speed" olmaz). */
+  return bagla(/hız|kademe|devir|speed|step|stage/i.test(a) ? a : A('ha.hiz-ek', { ad: a }))
 }
 
 const yuzdeFazla = (r: number): number => Math.round((r - 1) * 100)
@@ -66,8 +76,8 @@ export function ayirtParcalari(A: HesaplaMetinFn, f0: Bicim, s: SecSatir): strin
   return [
     tipAdi(A, s),
     s.agiz ? A('ha.agiz', { cap: f0(s.agiz) }) : null,
-    s.ses != null ? f0(s.ses, 1) + ' dB(A), 3 m' : null,
-    s.guc != null ? f0(s.guc, s.guc < 100 ? 1 : 0) + ' W' : null,
+    s.ses != null ? bagla(f0(s.ses, 1) + ' dB(A), 3 m') : null,
+    s.guc != null ? bagla(f0(s.guc, s.guc < 100 ? 1 : 0) + ' W') : null,
   ].filter((x): x is string => !!x)
 }
 
