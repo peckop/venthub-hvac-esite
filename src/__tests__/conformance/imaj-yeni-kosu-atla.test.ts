@@ -314,6 +314,10 @@ function onKararSorunlari(yaml: string, dosya: string): string[] {
   if (!/^ {4}if: \$\{\{ github\.event_name == 'push' && github\.ref == 'refs\/heads\/master' \}\}$/m.test(on)) s.push('ön iş yalnız master push ile sınırlı değil')
   if (!/^ {4}permissions:\n {6}contents: read\n {6}actions: write$/m.test(on)) s.push('ön işte permissions (contents: read, actions: write) yok')
   if (!/id: on-yeni\n {8}continue-on-error: true\n {8}env:\n {10}GH_TOKEN: \$\{\{ github\.token \}\}\n {10}IMAJ_IS_AKISI_DOSYASI: /.test(on) || !on.includes(`IMAJ_IS_AKISI_DOSYASI: ${dosya}`)) s.push('ön atlama adımı continue-on-error değil ya da dosya adı yanlış')
+  // Checkout düşerse iş kırmızı bitmemeli (çıktı boş kalır, imaj koşar); aksi hâlde imaj dağıtılır ama koşu "success" bitmez ve canlı ölçüm atlanır.
+  if (!/- name: Checkout\n {8}continue-on-error: true\n {8}uses: actions\/checkout@/.test(on)) s.push('ön işte checkout continue-on-error değil')
+  // Kapanış adımı `sleep 300` (5 dk) koşar: iş zaman aşımı bunu aşmalı.
+  if (!/^ {4}timeout-minutes: 7$/m.test(on)) s.push('ön iş zaman aşımı 7 dk değil (kapanış sleep 300 ile çakışır)')
   if (!on.includes('run: node scripts/ci/imaj-yeni-kosu-var-mi.cjs')) s.push('ön işte atlama betiği yok')
   if (!/outputs:\n {6}atla: \$\{\{ steps\.on-yeni\.outputs\.atla \}\}/.test(on)) s.push('ön iş atla çıktısını vermiyor')
   const kapanis = /- name: Ön karar - atlanan koşu başarılı bitmesin\n {8}if: \$\{\{ steps\.on-yeni\.outputs\.atla == 'true' \}\}[\s\S]*\bexit 1\b/.test(on)
@@ -356,6 +360,16 @@ describe('INV-IMAJ-YENI-KOSU-1: ön karar işi (ALT-492)', () => {
         expect(bozuk).not.toBe(y())
         expect(onKararSorunlari(bozuk, dosya).join('|')).toContain('continue-on-error')
       })
+      it('ön işte checkout continue-on-error kalkarsa kırmızı', () => {
+        const bozuk = y().replace('      - name: Checkout\n        continue-on-error: true\n        uses: actions/checkout@', '      - name: Checkout\n        uses: actions/checkout@')
+        expect(bozuk).not.toBe(y())
+        expect(onKararSorunlari(bozuk, dosya).join('|')).toContain('checkout continue-on-error')
+      })
+      it('ön iş zaman aşımı 5 dk\'ya inerse kırmızı', () => {
+        const bozuk = y().replace('    timeout-minutes: 7\n    permissions:\n      contents: read\n      actions: write\n    outputs:', '    timeout-minutes: 5\n    permissions:\n      contents: read\n      actions: write\n    outputs:')
+        expect(bozuk).not.toBe(y())
+        expect(onKararSorunlari(bozuk, dosya).join('|')).toContain('zaman aşımı')
+      })
       it('imaj koşulu ön işin sonucuna bağlanırsa kırmızı (fail-open)', () => {
         const bozuk = y().replace("if: ${{ !cancelled() && needs.on-karar.outputs.atla != 'true'", "if: ${{ needs.on-karar.result == 'success' && needs.on-karar.outputs.atla != 'true'")
         expect(bozuk).not.toBe(y())
@@ -372,7 +386,7 @@ describe('INV-IMAJ-YENI-KOSU-1: ön karar işi (ALT-492)', () => {
         expect(onKararSorunlari(bozuk, dosya).join('|')).toContain('ön işe bağlı değil')
       })
       it('ön iş PR ve elle koşuma açılırsa kırmızı', () => {
-        const bozuk = y().replace("    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 5", '    runs-on: ubuntu-latest\n    timeout-minutes: 5')
+        const bozuk = y().replace("    name: Ön karar (kuyruğa girmeden)\n    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}\n", '    name: Ön karar (kuyruğa girmeden)\n')
         expect(bozuk).not.toBe(y())
         expect(onKararSorunlari(bozuk, dosya).join('|')).toContain('master push ile sınırlı')
       })
