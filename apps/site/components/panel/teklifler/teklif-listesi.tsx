@@ -16,7 +16,7 @@ import { BOS_DURUM, type ListeDurumu } from '@/lib/panel/liste/tipler'
 import { sayfaAdresi } from '@/lib/panel/adres'
 import { ACIK_DURUMLAR, durumAnahtari, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
 import { acikSayisi, CEVAP_GUN, durumPayi, HIZLI_KAPALI, hizliCoz, type HizliKimlik, hizliSayilari, hizliUyar, kazanmaOrani, ortalamaKar, panoSutunlari, paraToplami, siteKaynagiMi, tarihUyar as tarihUyarKaydi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
-import { doldur } from '@/lib/panel/teklifler/doldur'
+import { doldur, doldurSayili } from '@/lib/panel/teklifler/doldur'
 import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import type { TarihAraligi } from '@/lib/panel/teklifler/suzgec'
 import type { AdayOkumasi, SorumluSonucu } from '@/lib/panel/teklifler/sorumlu-yazma'
@@ -361,7 +361,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   const paralar = new Set(gorunenler.map((t) => t.para ?? ''))
   const gorunenToplam = paraToplami(gorunenler)
   const toplamSatiri: Record<string, string | number | null> = {
-    no: doldur(M('tk.tt-gosterilen'), { n: teklifler.length, m: gorunenler.length }),
+    no: doldurSayili(M, 'tk.tt-gosterilen', 'tkl.gosterilen-tek', teklifler.length, { m: gorunenler.length }),
     ...(gorunenler.length === 0 ? {} : paralar.size > 1 ? { tutar: doldur(M('dt.toplam-para'), { n: paralar.size }) } : gorunenToplam === null ? {} : { tutar: tutarYazisi(gorunenToplam.toplam, gorunenToplam.para, yerel) }),
   }
 
@@ -535,7 +535,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
           onKapat={() => setSorumluPanel(null)}
           onBitti={(atanan, ad) => {
             setSorumluPanel(null)
-            setKopyaIletisi(doldur(M('tkl.sorumlu-yapildi'), { n: atanan, a: ad }))
+            setKopyaIletisi(doldurSayili(M, 'tkl.sorumlu-yapildi', 'tkl.sorumlu-yapildi-tek', atanan, { a: ad }))
             yonlendirici.refresh()
           }}
         />
@@ -699,7 +699,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         panoKart={(t) => teklifPanoKarti(t, baglam)}
         suzgecBlokDuzeni={rayDuzeni}
         // Özet yazısı durum şeridindedir (prototip `sayi-metin`: PanelShell durum çubuğu); telefonda sayfa başlığının altında (prototip PanelShell `durum`).
-        durumMetni={doldur(M('tk.ozet'), { n: teklifler.length, a: acikSayisi(teklifler), b: gorunenler.length })}
+        durumMetni={doldurSayili(M, 'tk.ozet', 'tkl.ozet-tek', teklifler.length, { a: acikSayisi(teklifler), b: gorunenler.length })}
         durumYeri="baslik"
         // Telefonda başlık altında özet yazısı yok (prototip 375: başlık 342,8×40 tek satır; +29 pano-pay, +17 sayaç kayması); masaüstü durum çubuğu etkilenmez.
         telefonSayi="yok"

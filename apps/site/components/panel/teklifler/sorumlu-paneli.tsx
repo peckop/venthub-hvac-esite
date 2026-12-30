@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { SelectField } from '@/components/ds/form/SelectField'
 import { Panel } from '@/components/ds/surface/Panel'
+import { doldurSayili } from '@/lib/panel/teklifler/doldur'
 import { SORUMLU_EN_COK_TEKLIF, type AdayOkumasi, type SorumluAday, type SorumluHataKodu, type SorumluSonucu } from '@/lib/panel/teklifler/sorumlu-yazma'
 
 /**
@@ -32,10 +33,6 @@ const HATA_ANAHTARI: Readonly<Record<SorumluHataKodu, string>> = {
   dogrulama: 'tkl.sorumlu-h-genel',
   ag: 'tkl.sorumlu-h-ag',
   'kayit-yapilamadi': 'tkl.sorumlu-h-genel',
-}
-
-function doldur(sablon: string, degerler: Readonly<Record<string, string | number>>): string {
-  return Object.entries(degerler).reduce((s, [k, v]) => s.split(`{${k}}`).join(String(v)), sablon)
 }
 
 /**
@@ -111,7 +108,7 @@ export function SorumluPaneli({ acik, teklifler, mobil, M, adaylariGetir, ata, o
         const hatali = new Set(s.hatali.map((h) => h.id))
         if (s.atanan > 0) {
           setKalan(kalan.filter((id) => hatali.has(id)))
-          setHata(doldur(M('tkl.sorumlu-h-kismi'), { n: s.atanan, h: hatali.size }))
+          setHata(doldurSayili(M, 'tkl.sorumlu-h-kismi', 'tkl.sorumlu-h-kismi-tek', s.atanan, { h: hatali.size }))
           return
         }
         setHata(M(HATA_ANAHTARI[s.kod]))
@@ -139,7 +136,7 @@ export function SorumluPaneli({ acik, teklifler, mobil, M, adaylariGetir, ata, o
       }}
     >
       {/* Açıklama: prototip ölçüsü p 19,5 px (satır yüksekliği 1,5) + altında 12 px boşluk (Tasarım ölçümü, STS-154). */}
-      <p style={{ margin: '0 0 var(--bosluk-12)', fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{doldur(M('tkl.sorumlu-not'), { n: kalan.length })}</p>
+      <p style={{ margin: '0 0 var(--bosluk-12)', fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{doldurSayili(M, 'tkl.sorumlu-not', 'tkl.sorumlu-not-tek', kalan.length)}</p>
       {adaylar === null && !okunamadi ? (
         <p role="status" style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>{M('pu.yukleniyor')}</p>
       ) : bos ? (
