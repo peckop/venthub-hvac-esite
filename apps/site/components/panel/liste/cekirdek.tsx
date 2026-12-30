@@ -537,13 +537,15 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           }}
         >
           {seritNotu && gizlenenNot !== '' ? (
-            <>
+            // Şerit flex olduğundan özet, ayraç ve not ayrı flex öğesi olunca ayraçtaki boşluklar düşerdi ("1 ·Sığmayan"): üçü TEK blok metin akışında (prototip `ozet · ek`, ayraç iki yanı eşit boşluk);
+            // taşarsa `…` yalnız notun sonunda belirir (satır sonu notun sonudur).
+            <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {durumYazisi}
               {' · '}
-              <span data-liste-durum-ek="" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={gizlenenNot}>
+              <span data-liste-durum-ek="" title={gizlenenNot}>
                 {gizlenenNot}
               </span>
-            </>
+            </span>
           ) : (
             durumYazisi
           )}
