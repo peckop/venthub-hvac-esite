@@ -6,7 +6,7 @@ import { satirlariZenginlestir, type FanUrunOkuyucu } from '@/lib/hesaplayici/fa
 import { secHesapla, type SecYaniti } from '@/lib/hesaplayici/hesapla-sec'
 import { HESAP_VERISI } from '@/lib/hesaplayici/veri'
 import { BAS, fanSorgusu } from './hesapla-durum'
-import { HesaplaGovdesi, type HesaplaGovdesiProps } from './hesapla-govdesi'
+import { HesaplaGovdesi, type GovdeProps } from './hesapla-govdesi.fikstur'
 import type { OneriYaniti } from './hesapla-oneri'
 import { haMetinSuz } from './hesapla-ortak'
 
@@ -31,7 +31,7 @@ async function ilkOneriKur(zengin: boolean, kayitsiz = 0): Promise<OneriYaniti> 
   return { sorgu, yanit }
 }
 
-const govde = (ilkOneri: OneriYaniti | null): HesaplaGovdesiProps => ({
+const govde = (ilkOneri: OneriYaniti | null): GovdeProps => ({
   dil: 'TR', mobil: false, anasayfaHref: '/tr', metin: haMetinSuz(sozluk('tr'), 'tr'), serit: SERIT, urunler: {}, veri: HESAP_VERISI, teklifHref: '/tr/teklif-iste', ilkOneri,
 })
 
@@ -124,21 +124,21 @@ describe('perde ve jet kartı: "marka · seri" satırı (HS2-78, TSR-320 d)', ()
   const urunler = Object.fromEntries([...(HESAP_VERISI.perde?.model ?? []), ...(HESAP_VERISI.jet?.model ?? [])].map((m) => [m.sku, { ad: 'Ad ' + m.sku, href: '/tr/urunler/' + m.sku, marka: 'Vortice', seri: 'Hava perdeleri' }]))
 
   it('perde kartında marka ve seri yazılır; bilgi yoksa satır boş çizilmez', async () => {
-    window.history.replaceState({}, '', '/tr/hesapla?arac=perde')
-    render(<HesaplaGovdesi {...govde(null)} urunler={urunler} />)
+    window.history.replaceState({}, '', '/tr/hesapla/hava-perdesi')
+    render(<HesaplaGovdesi {...govde(null)} arac="perde" urunler={urunler} />)
     const kart = kartlar()
     expect(perdeSku).not.toBe('')
     expect(kart.length).toBeGreaterThan(0)
     for (const k of kart) expect(k.textContent).toContain('Vortice · Hava perdeleri')
     cleanup()
     const yalin = Object.fromEntries(Object.entries(urunler).map(([sku, u]) => [sku, { ad: u.ad, href: u.href }]))
-    render(<HesaplaGovdesi {...govde(null)} urunler={yalin} />)
+    render(<HesaplaGovdesi {...govde(null)} arac="perde" urunler={yalin} />)
     for (const k of kartlar()) expect(k.querySelector('small')?.textContent ?? '').toBe('')
   })
 
   it('jet fan kartında da marka ve seri yazılır', () => {
-    window.history.replaceState({}, '', '/tr/hesapla?arac=jet')
-    render(<HesaplaGovdesi {...govde(null)} urunler={urunler} />)
+    window.history.replaceState({}, '', '/tr/hesapla/jet-fan')
+    render(<HesaplaGovdesi {...govde(null)} arac="jet" urunler={urunler} />)
     expect(kartlar().length).toBeGreaterThan(0)
     for (const k of kartlar()) expect(k.textContent).toContain('Vortice · Hava perdeleri')
   })

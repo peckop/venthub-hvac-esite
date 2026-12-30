@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Sayfa, { generateMetadata, generateStaticParams } from '@/app/[lang]/(vitrin)/[bolum]/page'
+import AracSayfasi, { generateMetadata as aracUstVeri, generateStaticParams as aracStatik } from '@/app/[lang]/(vitrin)/hesapla/[arac]/page'
 import { sozluk } from '@/i18n'
 import type { KatalogAile, KatalogMarka, KatalogModel } from '@/lib/services/katalog/tipler'
 import { FAN_FIKSTUR } from './fan-secim.fikstur'
@@ -61,9 +62,8 @@ const modelOlustur = (sku: string): KatalogModel =>
 
 const TUM_SKULAR = [...(HESAP_VERISI.perde?.model ?? []), ...(HESAP_VERISI.jet?.model ?? [])].map((m) => m.sku)
 const ozellik = (lang: string, bolum = 'hesapla') => ({ params: Promise.resolve({ lang, bolum }) })
-const perdeAc = (): void => {
-  fireEvent.click(screen.getByRole('tab', { name: /Hava perdesi|Air curtain/i }))
-}
+/* TSR-331: her araç kendi adresindedir; yol parçası (TR) iki dilde de aynı klasöre yazılır (`/en/calculate/room-fan` → `hesapla/oda-icin-fan`). */
+const aracOzellik = (lang: string, arac = 'oda-icin-fan') => ({ params: Promise.resolve({ lang, arac }) })
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -107,9 +107,43 @@ describe('hesapla sayfası: statik üretim ve üst veri', () => {
   })
 })
 
+describe('hesapla araç sayfası: adres, üst veri, 404 (TSR-331, HS3-4, 13, 14)', () => {
+  it('statik parametreler açık araçlardır; otopark yok', () => {
+    expect(aracStatik()).toEqual([{ arac: 'oda-icin-fan' }, { arac: 'hava-perdesi' }, { arac: 'jet-fan' }])
+  })
+
+  it('her araç kendi canonical ve karşılıklı hreflang adresini taşır, sorgusuz', async () => {
+    const tr = await aracUstVeri(aracOzellik('tr', 'hava-perdesi'))
+    expect(tr.title).toBe('Hava perdesi hesabı')
+    expect(tr.alternates?.canonical).toBe('/tr/hesapla/hava-perdesi')
+    expect(tr.alternates?.languages).toEqual({ tr: '/tr/hesapla/hava-perdesi', en: '/en/calculate/air-curtain', 'x-default': '/tr/hesapla/hava-perdesi' })
+    const en = await aracUstVeri(aracOzellik('en', 'jet-fan'))
+    expect(en.alternates?.canonical).toBe('/en/calculate/jet-fan')
+    expect(en.alternates?.languages).toEqual({ tr: '/tr/hesapla/jet-fan', en: '/en/calculate/jet-fan', 'x-default': '/tr/hesapla/jet-fan' })
+  })
+
+  it('tanınmayan ve kapalı araç (otopark) ya da yanlış dil 404 verir; üst veri boş', async () => {
+    for (const parca of ['otopark', 'car-park', 'xyz']) await expect(AracSayfasi(aracOzellik('tr', parca))).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(AracSayfasi(aracOzellik('de'))).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(await aracUstVeri(aracOzellik('tr', 'otopark'))).toEqual({})
+  })
+})
+
+describe('hesapla giriş sayfası (HS3-31…76 ana noktalar)', () => {
+  it('giriş: ürün okuması yok, tek h1, açık 3 bağlantı, otopark "Hazırlanıyor"', async () => {
+    render(await Sayfa(ozellik('tr')))
+    expect(sahte.model).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(document.body.textContent).not.toContain('⟦')
+    const hedefler = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
+    for (const h of ['/tr/hesapla/oda-icin-fan', '/tr/hesapla/hava-perdesi', '/tr/hesapla/jet-fan']) expect(hedefler).toContain(h)
+    expect(hedefler.some((h) => /otopark|car-park/.test(h ?? ''))).toBe(false)
+  })
+})
+
 describe('hesapla sayfası: sunucu HTML ve içerik', () => {
   it('sunucu çıktısı gövdeyi taşır: başlık, varsayılan sonuçlar ve ilk fan önerisi ağa çıkmadan HTML içinde (HS2-5)', async () => {
-    const html = renderToStaticMarkup(await Sayfa(ozellik('tr')))
+    const html = renderToStaticMarkup(await AracSayfasi(aracOzellik('tr')))
     expect(html).toContain('data-vh-hesapla')
     expect(html).toContain('325 m³/h')
     expect(html).toContain('130 Pa')
@@ -118,28 +152,31 @@ describe('hesapla sayfası: sunucu HTML ve içerik', () => {
     expect(html).not.toContain('NaN')
   })
 
-  it('Türkçe: başlık, yol şeridi, üç sekme; İngilizce: sözlük İngilizce; HRV yok', async () => {
-    render(await Sayfa(ozellik('tr')))
-    expect(screen.getByRole('heading', { level: 1, name: 'Hesapla' })).toBeTruthy()
-    expect(within(screen.getByRole('tablist', { name: 'Hesaplayıcı' })).getAllByRole('tab')).toHaveLength(3)
+  it('Türkçe: başlık = araç adı, yol şeridi, üç sekme bağlantısı; İngilizce: sözlük İngilizce; HRV yok', async () => {
+    render(await AracSayfasi(aracOzellik('tr')))
+    expect(screen.getByRole('heading', { level: 1, name: 'Oda için fan' })).toBeTruthy()
+    expect(within(screen.getByRole('navigation', { name: 'Hesaplama araçları' })).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/tr/hesapla/oda-icin-fan', '/tr/hesapla/hava-perdesi', '/tr/hesapla/jet-fan'])
+    expect(screen.getByRole('link', { name: 'Hesapla' }).getAttribute('href')).toBe('/tr/hesapla')
     expect(document.body.textContent).not.toMatch(/HRV/)
     expect(screen.getByRole('link', { name: 'Anasayfa' }).getAttribute('href')).toBe('/tr')
     cleanup()
-    render(await Sayfa(ozellik('en')))
-    expect(screen.getByRole('heading', { level: 1, name: 'Calculate' })).toBeTruthy()
+    render(await AracSayfasi(aracOzellik('en')))
+    expect(screen.getByRole('heading', { level: 1, name: 'Fan for a room' })).toBeTruthy()
+    expect(within(screen.getByRole('navigation', { name: 'Calculation tools' })).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/en/calculate/room-fan', '/en/calculate/air-curtain', '/en/calculate/jet-fan'])
     expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/en')
     expect(document.body.textContent).not.toContain('⟦')
   })
 
   it('"Bu hatla teklif iste" bağlantısı rota tablosundan, ihtD ve ihtP taşır; perde sekmesinde ürün adları katalogdan gelir', async () => {
-    render(await Sayfa(ozellik('tr')))
+    render(await AracSayfasi(aracOzellik('tr')))
     expect(screen.getByRole('link', { name: 'Bu hatla teklif iste' }).getAttribute('href')).toBe('/tr/teklif-iste?ihtD=325&ihtP=130')
-    perdeAc()
+    cleanup()
+    render(await AracSayfasi(aracOzellik('tr', 'hava-perdesi')))
     expect(document.body.textContent).toContain('VRT-65158')
   })
 
   it('"Sırada ne var" bandı: Ürünler eylemi ürünler köküne gider, Başa dön var; teklif listesi eylemi yok (HS-101 istemci deposu)', async () => {
-    render(await Sayfa(ozellik('tr')))
+    render(await AracSayfasi(aracOzellik('tr')))
     expect(screen.getByText('Sırada ne var?')).toBeTruthy()
     expect(screen.getByText('Başa dön', { exact: false })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /^Ürünler/ }))
@@ -150,7 +187,7 @@ describe('hesapla sayfası: sunucu HTML ve içerik', () => {
 
 describe('hesapla sayfası: ürün okuması (HS-145)', () => {
   it('45 SKU (8 perde + 37 jet fan) bir kez okunur; HRV yoktur; galeri bulunan model başınadır', async () => {
-    await Sayfa(ozellik('tr'))
+    await AracSayfasi(aracOzellik('tr', 'jet-fan'))
     expect(TUM_SKULAR).toHaveLength(45)
     expect(sahte.model).toHaveBeenCalledTimes(45)
     expect(sahte.model.mock.calls.map((c) => c[0] as string).sort()).toEqual([...TUM_SKULAR].sort())
@@ -162,8 +199,7 @@ describe('hesapla sayfası: ürün okuması (HS-145)', () => {
 
   it('katalogda olmayan SKU: sayfa açılır ve perde sekmesinde SKU ad olarak yazılır', async () => {
     sahte.model.mockResolvedValue(null)
-    render(await Sayfa(ozellik('tr')))
-    perdeAc()
+    render(await AracSayfasi(aracOzellik('tr', 'hava-perdesi')))
     expect(document.body.textContent).toContain('VRT-65158')
     expect(document.body.textContent).not.toContain('Ad VRT-65158')
   })
@@ -171,13 +207,13 @@ describe('hesapla sayfası: ürün okuması (HS-145)', () => {
   it('derleme anında katalog okunamıyorsa sayfa katalogsuz üretilir (okuma yok, ilk öneri yok); çalışma zamanında hata yükselir', async () => {
     vi.stubEnv('NEXT_PHASE', 'phase-production-build')
     sahte.katalogHazirMi.mockResolvedValue(false)
-    const html = renderToStaticMarkup(await Sayfa(ozellik('tr')))
+    const html = renderToStaticMarkup(await AracSayfasi(aracOzellik('tr')))
     expect(sahte.model).not.toHaveBeenCalled()
     expect(html).not.toContain('Lineo 200 Quiet')
     expect(html).toContain('325 m³/h')
     vi.unstubAllEnvs()
     sahte.model.mockRejectedValue(new Error('fetch failed'))
-    await expect(Sayfa(ozellik('tr'))).rejects.toThrow('fetch failed')
+    await expect(AracSayfasi(aracOzellik('tr', 'hava-perdesi'))).rejects.toThrow('fetch failed')
   })
 })
 

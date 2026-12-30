@@ -228,7 +228,7 @@ describe('"Ürünler" açılır menüsü', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ürünler' }))
     const panel = within(screen.getByRole('dialog', { name: 'Ürünler' }))
     expect(panel.getByRole('link', { name: /Örnek tür/ }).getAttribute('href')).toBe('/tr/urunler/ornek-grup/ornek-tur')
-    expect(panel.getByRole('link', { name: /Uygun ürünü bul/ }).getAttribute('href')).toBe(TEMEL.adresler?.hesapla)
+    expect(panel.getByRole('link', { name: /Uygun ürünü bul/ }).getAttribute('href')).toBe('/tr/hesapla/oda-icin-fan') // HS3-23: debi ve basınçtan hesap = Oda için fan aracı
     expect(panel.getByRole('link', { name: /İşime uygun ürünler/ }).getAttribute('href')).toBe(TEMEL.adresler?.['uygulama-alanlari'])
     expect(panel.getByRole('link', { name: 'Tüm ürün ağacı →' }).getAttribute('href')).toBe(TEMEL.adresler?.urunler)
     fireEvent.click(panel.getByRole('link', { name: /Model koduyla ara/ }))

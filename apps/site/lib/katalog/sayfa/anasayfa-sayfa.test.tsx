@@ -535,7 +535,8 @@ describe('ana sayfa: telefonda kapak karoları ve marka karosu', () => {
       // DS karosu, kısa ad tam adda geçmiyorsa ikisini birleştirir (erişilebilir ad görünen adı içerir).
       ['Model ara', 'Model ara, Model koduyla ara', '/tr/arama'],
       ['Belgeler', 'Katalog ve belgeler', '/tr/belgeler'],
-      ['Hesapla', 'Hava debisi hesapla', '/tr/hesapla'],
+      // HS3-22: karoda uzun ad görünür, hedef Oda için fan aracıdır (menü ve alt sekme girişe gider).
+      ['Hesapla', 'Hava debisi hesapla', '/tr/hesapla/oda-icin-fan'],
     ])
     expect(karolar().map((a) => /venthub-ui-(teklif-listesi|arama|indir-pdf|hesapla)-22/.exec(a.querySelector('img')?.getAttribute('src') ?? '')?.[1])).toEqual([
       'teklif-listesi',
@@ -551,7 +552,7 @@ describe('ana sayfa: telefonda kapak karoları ve marka karosu', () => {
       ['Quote', '/en/request-quote'],
       ['Find model', '/en/search'],
       ['Documents', '/en/documents'],
-      ['Calculate', '/en/calculate'],
+      ['Calculate', '/en/calculate/room-fan'],
     ])
   })
 

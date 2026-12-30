@@ -17,7 +17,7 @@ import { sahteOrtamBayragiVarMi } from '@/lib/supabase/derleme-asamasi'
 import { belgelerGovdesi } from './_bilesen/belgeler'
 import { bilgiMerkeziGovdesi, bilgiMerkeziKokuMu, bilgiMerkeziUstVerisi } from './_bilesen/bilgi-merkezi'
 import { hakkimizdaGovdesi } from './_bilesen/hakkimizda'
-import { hesaplaGovdesi } from './_bilesen/hesapla'
+import { hesaplaGirisGovdesi } from './_bilesen/hesapla-giris'
 import { destekGovdesi } from './_bilesen/destek'
 import { iletisimGovdesi } from './_bilesen/iletisim'
 import { karsilastirGovdesi } from './_bilesen/karsilastir'
@@ -64,7 +64,7 @@ const SAYFALI_SABITLER: ReadonlySet<string> = new Set(['belgeler', 'hakkimizda',
 const KARS_BOLUMU = rotaAdresi('sabit', 'karsilastir', 'tr')?.split('/').pop()
 const SAYFASIZ_BOLUMLER = sayfasizBolumler(SAYFALI_SABITLER)
 
-/** Sabit sayfa: Hesapla (URN-206, TSR-166); adres kuralı aynı (`/en/calculate` içeride bu segmente yazılır). */
+/** Sabit sayfa: Hesapla ihtiyaç girişi (URN-206, TSR-166, TSR-331); adres kuralı aynı (`/en/calculate` içeride bu segmente yazılır). Araçlar `hesapla/[arac]` klasöründedir. */
 const HESAPLA_BOLUMU = rotaAdresi('sabit', 'hesapla', 'tr')?.split('/').pop()
 
 /** Sabit sayfa: Destek (URN-241); adres kuralı aynı (`/en/support` içeride bu segmente yazılır). */
@@ -130,6 +130,7 @@ export async function generateMetadata({ params }: KokParametreleri): Promise<Me
   // KS-1: arama sonucu olmayan, sorguya bağlı sayfa; dizine girmez, bağlantılar izlenir.
   // URN-356 (OPS kararı 24 Aralık): noindex sayfada canonical ve hreflang yazılmaz.
   if (dilMi(lang) && bolum === KARS_BOLUMU) return { title: sozluk(lang)['t.karsilastirma'], robots: { index: false, follow: true } }
+  // TSR-331: giriş ekranının üst verisi şimdilik aynı (HS3-15 açıklaması `ha.giris-ust-veri` panel dosyası `lib/panel/site-seo/sabit.ts` ile birlikte değişir, rapora bakın). Her araç kendi adresinde kendi üst verisini taşır (`hesapla/[arac]/page.tsx`).
   if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return sabitUstVerisi('hesapla', lang, sozluk(lang)['t.hesapla'], sozluk(lang)['ds.hesapla-alt'])
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) return {}
   // Adresler rota tablosundan (kural 7: elle adres yazılmaz). Kök kaydı iki dilde de tabloda var (`kok.urunler`).
@@ -156,7 +157,7 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   if (dilMi(lang) && bilgiMerkeziKokuMu(lang, bolum)) return bilgiMerkeziGovdesi(lang)
   // Katalog hazır değilse (ortam yok, derleme önizlemesi) Belgeler logosuz çizilir; hazırken okuma hatası yükselir (logosuz sayfa önbelleğe girmesin).
   if (dilMi(lang) && bolum === BELGE_BOLUMU) return belgelerGovdesi(lang, (await katalogHazirMi(KATALOG_HAZIRLIGI)) ? { markaLogolari: await belgeMarkaLogolari(() => MARKA_YUKLEYICILERI.markalar()) } : {})
-  if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return hesaplaGovdesi(lang)
+  if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return hesaplaGirisGovdesi(lang)
   if (SAYFASIZ_BOLUMLER.includes(bolum)) notFound()
   if (dilMi(lang) && bolum === ILET_BOLUMU) return iletisimGovdesi(lang)
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return destekGovdesi(lang)

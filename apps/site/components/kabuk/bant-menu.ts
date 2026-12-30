@@ -21,6 +21,8 @@ export type BantKimligi =
   | 'nasil-teklif'
   | 'bilgi-merkezi'
   | 'hesapla'
+  /** Hesapla "Oda için fan" aracı (TSR-331, HS3-23): "Uygun ürünü bul" kısa yolu araca gider; menüdeki genel "Hesapla" girişe gider. */
+  | 'hesapla-fan'
   | 'belgeler'
   | 'soru'
   | 'sss'

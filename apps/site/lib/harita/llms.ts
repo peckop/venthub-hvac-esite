@@ -1,4 +1,5 @@
 import { DILLER, type Dil } from '@/lib/dil'
+import { ACIK_ARACLAR, type HesaplaAraci } from '@/lib/hesaplayici/araclar'
 import { rotaAdresi, type BolumKimligi } from '@/lib/rota'
 import { SATICI_EPOSTA } from '@/lib/iletisim/veri'
 import type { HaritaGirdisi } from './girdiler'
@@ -17,6 +18,9 @@ import type { YayinKumeleri } from './kumeler'
  */
 
 const DIL_ADI: Readonly<Record<Dil, string>> = { tr: 'Turkish', en: 'English' }
+
+/** Açık Hesapla araçlarının llms.txt'teki adı (metin İngilizcedir; sözlük okunmaz, bu dosya saftır). */
+const ARAC_ADLARI_EN: Readonly<Record<HesaplaAraci, string>> = { fan: 'Calculator: room fan', perde: 'Calculator: air curtain', jet: 'Calculator: jet fan' }
 
 function sayi(n: number): string {
   return String(n)
@@ -81,6 +85,8 @@ export function llmsMetni(k: YayinKumeleri, kok: string, girdiler: readonly Hari
     ...sabitSatirlari(kok, 'hakkimizda', 'About'),
     ...sabitSatirlari(kok, 'destek', 'Support'),
     ...sabitSatirlari(kok, 'hesapla', 'Calculators'),
+    // TSR-331 (HS3-16): açık araçlar; kapalı araç yazılmaz (`ACIK_ARACLAR`).
+    ...ACIK_ARACLAR.flatMap((a) => sabitSatirlari(kok, a.adresKimligi, ARAC_ADLARI_EN[a.kimlik])),
     ...sabitSatirlari(kok, 'belgeler', 'Documents'),
     `- [Sitemap](${kok}/sitemap.xml): ${sayi(toplamAdres(girdiler))} indexable URLs across ${DILLER.join(' and ')}`,
     '',

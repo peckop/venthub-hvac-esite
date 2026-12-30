@@ -118,6 +118,8 @@ export const HA_TAKMA_BICIM: Readonly<Record<string, 'kucuk' | 'ilk' | 'tekil'>>
 /** Sayfanın çizdiği mevcut sözlük anahtarları (şartname HS2-117: eski `hp.*`, `jf.*`, `hk.*`, `hs.*`, `ds.bk-*` korunur). `ha.*` ön ekli olanlar sunucuda ön ekle süzülür. */
 export const HESAPLA_ANAHTARLARI: readonly string[] = [
   't.hesapla', 't.debi', 'tx.e_anasayfa',
+  // Giriş ekranı (TSR-331): prototipte karşılığı olan hazır metinler (yinelenmez, INV-YENI-SITE-SOZLUK-2)
+  't.kapi', 'js.Hazırlanıyor', 'js.Isı geri kazanım', 'js.Sığınak', 'js.çizim', 'js.Sonuç',
   'ds.hesapla-alan', 'ds.hesapla-yukseklik', 'ds.hesapla-degisim', 'ds.hesapla-sonuc', 'ds.hesapla-sifir',
   'ds.bk-baslik', 'ds.bk-k-parca', 'ds.bk-k-olcu', 'ds.bk-k-boy', 'ds.bk-k-dirsek', 'ds.bk-k-te', 'ds.bk-k-damper', 'ds.bk-k-gc',
   'ds.bk-kanal-yuvarlak', 'ds.bk-kanal-dik', ...EL.map((e) => 'ds.bk-el-' + e),
@@ -151,4 +153,13 @@ export function haMetinSuz(s: Readonly<Record<string, string>>, dil: 'tr' | 'en'
     metin[ha] = b === 'kucuk' ? v.toLocaleLowerCase(yer) : b === 'ilk' ? v.toLocaleLowerCase(yer).charAt(0).toLocaleUpperCase(yer) + v.toLocaleLowerCase(yer).slice(1) : b === 'tekil' ? (dil === 'en' ? v.replace(/s$/, '') : v) : v
   }
   return metin
+}
+
+/** SectionRail sözcükleri (yol satırı): giriş ve araç sayfası aynı anahtarları okur (`tx.e_konumN`, `ds.konum-gizli-seviyeler`, `ds.bolumler`, `ds.diger-n`). */
+export const SERIT_ANAHTARLARI = ['tx.e_konumN', 'ds.konum-gizli-seviyeler', 'ds.bolumler', 'ds.diger-n'] as const
+
+export function seritMetni(s: Readonly<Record<string, string>>): Record<string, string> {
+  const serit: Record<string, string> = {}
+  for (const anahtar of SERIT_ANAHTARLARI) serit[anahtar] = s[anahtar] ?? ''
+  return serit
 }

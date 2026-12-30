@@ -189,8 +189,10 @@ describe('INV-YENI-SITE-ROTA-2: sabotaj (tohum kopyası bellekte bozulur)', () =
     expect(ortakSonParcalar(tablo)).toEqual([{ dil: 'tr', ad: 'destek', bolumler: ['', 'bilgi-merkezi'] }])
   })
 
-  it('bozulmamış tohumda ortak son parça raporu boş (11 Aralık ölçümü: 0; izinli durum, ölçüm sabitidir)', () => {
-    expect(ortakSonParcalar(ROTA_TABLOSU)).toEqual([])
+  it('bozulmamış tohumda ortak son parça raporu: yalnız hava-perdesi (bilgi-merkezi ve hesapla; izinli durum, ölçüm sabitidir)', () => {
+    /* 11 Aralık ölçümü 0 idi; TSR-331 (OPS-1001) /tr/hesapla/hava-perdesi adresini ekledi, rehber /tr/bilgi-merkezi/hava-perdesi ile son parçası aynı.
+       Bölümleri farklı olduğu için adres çakışması yok (üstteki adresCakismalari testleri yeşil); yeni ortak parça eklenirse bu satır bilerek değişir. */
+    expect(ortakSonParcalar(ROTA_TABLOSU)).toEqual([{ dil: 'tr', ad: 'hava-perdesi', bolumler: ['bilgi-merkezi', 'hesapla'] }])
   })
 })
 
