@@ -25,7 +25,7 @@ export interface Eylemler {
   ac: (href: string) => void
 }
 
-const bilgi = (u: EylemUrun): Omit<ListeyeEklenecek, 'sku'> => ({
+export const bilgi = (u: EylemUrun): Omit<ListeyeEklenecek, 'sku'> => ({
   adlar: { tr: u.ad, en: u.ad },
   ...(u.href === undefined ? {} : { adresler: { tr: u.href, en: u.href } }),
   ...(u.foto === undefined ? {} : { foto: u.foto }),

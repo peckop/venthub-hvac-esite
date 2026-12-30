@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sozluk } from '@/i18n'
-import { ListeBaglam, type ListeDeger } from '@/components/ds/shell/KiyasBaglam'
+import { ListeBaglam, ToastBaglam, type ListeDeger } from '@/components/ds/shell/KiyasBaglam'
 import { FAN_FIKSTUR } from '@/lib/hesaplayici/fan-secim.fikstur'
 import { HESAP_VERISI } from '@/lib/hesaplayici/veri'
 import { hesaplaSecIsle, secHesapla } from '@/lib/hesaplayici/hesapla-sec'
@@ -411,6 +411,38 @@ describe('Hesapla gövdesi: model bölümü ve seçim (HS2-68…HS2-84)', () => 
     render(<ListeBaglam.Provider value={liste}><HesaplaGovdesi {...taban} /></ListeBaglam.Provider>)
     fireEvent.click(within(aside()).getByRole('button', { name: /Teklif listesinde/ }))
     expect(push).toHaveBeenCalledWith('/tr/teklif-iste')
+  })
+
+  /* STS-168: üzerine yazma yalnız otopark eyleminde (hesapla-otopark-eylem.ts). Üç mevcut araç HS2-58 aynen: ikinci basış adedi DEĞİŞTİRMEZ, tost yok, teklif sayfasına gider. */
+  it.each([
+    ['oda için fan', null],
+    ['hava perdesi', /Hava perdesi/],
+    ['jet fan', /Jet fan/],
+  ] as const)('%s: listedeyken ikinci basış adedi değiştirmez (ekle/onAdet yok), tost yok, teklif sayfasına gider', (_ad, sekmeAdi) => {
+    const goster = vi.fn()
+    const liste: ListeDeger = { adet: () => 4, onAdet: vi.fn(), ekle: vi.fn() }
+    render(<ToastBaglam.Provider value={{ goster }}><ListeBaglam.Provider value={liste}><HesaplaGovdesi {...taban} /></ListeBaglam.Provider></ToastBaglam.Provider>)
+    if (sekmeAdi) fireEvent.click(sekme(sekmeAdi))
+    fireEvent.click(within(aside()).getAllByRole('button', { name: /Teklif listesinde/ })[0] as HTMLElement)
+    expect(push).toHaveBeenCalledWith('/tr/teklif-iste')
+    expect(liste.onAdet).not.toHaveBeenCalled()
+    expect(liste.ekle).not.toHaveBeenCalled()
+    expect(goster).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['oda için fan', null],
+    ['hava perdesi', /Hava perdesi/],
+    ['jet fan', /Jet fan/],
+  ] as const)('%s: listede yokken ekler, tost yok, sayfaya gitmez', (_ad, sekmeAdi) => {
+    const goster = vi.fn()
+    const liste: ListeDeger = { adet: () => 0, onAdet: vi.fn(), ekle: vi.fn() }
+    render(<ToastBaglam.Provider value={{ goster }}><ListeBaglam.Provider value={liste}><HesaplaGovdesi {...taban} /></ListeBaglam.Provider></ToastBaglam.Provider>)
+    if (sekmeAdi) fireEvent.click(sekme(sekmeAdi))
+    fireEvent.click(within(aside()).getAllByRole('button', { name: /teklif listesine ekle/i })[0] as HTMLElement)
+    expect(liste.ekle).toHaveBeenCalledTimes(1)
+    expect(goster).not.toHaveBeenCalled()
+    expect(push).not.toHaveBeenCalled()
   })
 })
 

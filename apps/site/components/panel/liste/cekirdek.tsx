@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { type ReactNode, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { DataTable, type DataTableSatir, type DataTableSutun, YanKap } from '@/components/ds/data/DataTable'
@@ -11,7 +11,7 @@ import { FilterRail, type FilterRailBlok } from '@/components/ds/listing/FilterR
 import { ListToolbar, type ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { PanoOzet } from '@/components/ds/data/PanoOzet'
 import { Pagination } from '@/components/ds/listing/Pagination'
-import { DurumCubuguBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { DurumCubuguBaglam, type DurumCubuguDeger } from '@/components/ds/shell/KiyasBaglam'
 import { seciliKayitlar, seciminUstuneEkle, topluSonrasiSecim, type TopluSonuc } from '@/lib/panel/liste/secim'
 import { type GorunumKipi,gorunumOku, gorunumYaz, tarayiciDeposu } from '@/lib/panel/liste/tercih'
 import { type KimlikSonucu, type ListeDurumu, SAYFA_BOYUTU, type Sira } from '@/lib/panel/liste/tipler'
@@ -101,6 +101,11 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     return () => kabukDurum.yaz('')
   }, [durumKabuktaYazilir, kabukDurum, durumYazisi])
   const ozelSeritYok = dar || p.altDurum === false || durumKabuktaYazilir
+  // TSR-315 (prototip PanelShell `ozet · ek`): "Sığmayan sütun gizlendi" notu tablonun altında değil durum çubuğunda özetin devamıdır. Çubuk kabuğunsa (durumKabukta) tablo notu kabuğun `ek` yuvasına kendisi yazar;
+  // çubuk listenin kendi şeridiyse (kabuk var, şerit çizilir) not burada tutulur ve şeritte özetin ardından yazılır, kabukta ikinci bir çubuk açılmaz. Kabuk yoksa bağlam null kalır: not tablo altında.
+  const [gizlenenNot, setGizlenenNot] = useState('')
+  const seritNotu = kabukDurum !== null && !ozelSeritYok
+  const tabloDurumBaglami = useMemo<DurumCubuguDeger | null>(() => (seritNotu && kabukDurum !== null ? { yaz: kabukDurum.yaz, ek: setGizlenenNot } : kabukDurum), [seritNotu, kabukDurum])
   const sakliGorunum = useSyncExternalStore(gorunumAbone, () => gorunumOku(tarayiciDeposu('local'), p.ad, kapsam), () => 'tablo' as GorunumKipi)
   const [gorunumSecim, setGorunumSecim] = useState<GorunumKipi | undefined>(undefined)
   /** Seçili ek görünüm (Pano, Takvim…); null: tablo/kart gövdesi. */
@@ -427,6 +432,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           <div style={{ flex: '1 1 0', minWidth: 0 }}>{p.ozetGovdesi}</div>
         </div>
       ) : (
+        <DurumCubuguBaglam.Provider value={tabloDurumBaglami}>
         <DataTable
           etiket={p.etiket}
           gizlenenNotu={p.gizlenenNotu !== false}
@@ -482,6 +488,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           metin={metin}
           dil={p.dil === 'en' ? 'EN' : 'TR'}
         />
+        </DurumCubuguBaglam.Provider>
       )}
       {p.tumu === true || p.toplam <= sayfaBoyutu ? null : (
         <div style={{ marginBottom: ozelSeritYok ? undefined : 'var(--bosluk-20)' /* prototip: sayfalama ile alt şerit arası 40 (araya giren akış aralığı 20 + bu 20) */ }}>
@@ -514,7 +521,17 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             fontVariantNumeric: 'tabular-nums',
           }}
         >
-          {durumYazisi}
+          {seritNotu && gizlenenNot !== '' ? (
+            <>
+              {durumYazisi}
+              {' · '}
+              <span data-liste-durum-ek="" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={gizlenenNot}>
+                {gizlenenNot}
+              </span>
+            </>
+          ) : (
+            durumYazisi
+          )}
         </div>
       )}
       {bakisAcik ? (
