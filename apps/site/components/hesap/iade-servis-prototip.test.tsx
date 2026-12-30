@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { cleanup, configure, fireEvent, render, screen, within } from '@testing-library/react'
@@ -556,6 +556,37 @@ describe('Talep bilgileri: Neden alanı ham kod göstermez', () => {
   })
   it('örnek veri (dolu) yalnız gerçek neden kodlarını taşır', () => {
     expect(ornekGirdi('dolu').iadeler.map((i) => i.reason).sort()).toEqual(['diger', 'hasarli', 'yanlis-urun'])
+  })
+})
+
+describe('jeton tanımı bekçisi (STS-164)', () => {
+  it('hesap.css içinde kullanılan her var(--ad) Hesabım kapsamında TANIMLIDIR: kendi dosyasında ya da :root/html/body kapsamlı jeton dosyalarında (yalnız [data-kalip] gibi dar kapsamda tanımlı jeton hesapta boştur; --durum-sari bu yüzden rozet zeminini saydam bırakmıştı)', () => {
+    const yorumsuz = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '')
+    const tanimlar = new Map<string, string[]>()
+    const topla = (dizin: string[]) => {
+      const kok = path.join(process.cwd(), ...dizin)
+      for (const ad of readdirSync(kok, { withFileTypes: true })) {
+        const yol = path.join(kok, ad.name)
+        if (ad.isDirectory()) topla([...dizin, ad.name])
+        else if (ad.name.endsWith('.css')) {
+          const metin = yorumsuz(readFileSync(yol, 'utf8').replace(/\r\n/g, '\n'))
+          for (const blok of metin.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+            for (const d of (blok[2] ?? '').matchAll(/(--[a-z0-9-]+)\s*:/g)) {
+              const ad2 = d[1] ?? ''
+              tanimlar.set(ad2, [...(tanimlar.get(ad2) ?? []), (blok[1] ?? '').trim()])
+            }
+          }
+        }
+      }
+    }
+    topla(['styles'])
+    topla(['app'])
+    const kapsamli = (v: string) => (tanimlar.get(v) ?? []).some((secici) => /(^|,)\s*(:root|html|body)\b/.test(secici) || secici.includes('[data-isv-kalip]'))
+    const kullanilan = new Set([...yorumsuz(css).matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1] ?? ''))
+    expect(kullanilan.size).toBeGreaterThan(30)
+    expect([...kullanilan].filter((v) => !kapsamli(v))).toEqual([])
+    // Rozet zemini bu jetona bağlıdır ve değeri prototipinki.
+    expect(kural('[data-isv-kalip]')).toMatch(/--durum-sari: 37 65% 47%;/)
   })
 })
 
