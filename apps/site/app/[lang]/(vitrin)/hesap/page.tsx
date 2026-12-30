@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { hesapMetniDilden } from '@/components/hesap/dilden-metin'
 import type { GarantiSatiri } from '@/components/hesap/garanti-tablosu'
 import { HesapSayfasi } from '@/components/hesap/hesap-sayfasi'
-import { cikisDurumuCoz, sekmeCoz } from '@/components/hesap/sekmeler'
+import { cikisDurumuCoz, HESAP_SEKMELERI, sekmeCoz, sekmeHref, VARSAYILAN_SEKME } from '@/components/hesap/sekmeler'
 import { sozluk } from '@/i18n'
 import { dilMi, dilParams } from '@/lib/dil'
 import { adresleriListele } from '@/lib/hesap/adres'
@@ -112,7 +112,10 @@ export default async function HesapRotasi({
     // (`lib/yetki/gecici-yenileme.ts`: ikinci turda `yd` var, eski davranış sürer, döngü yok). Veri okunmaz, yetki verilmez.
     const yeniden = yenidenDenemeAdresi((await headers()).get(GECICI_YENILEME_BASLIGI))
     if (yeniden !== null) redirect(yeniden)
-    redirect(`${girisAdresi}?next=${encodeURIComponent(hesapAdresi)}`)
+    // STS-160: istenen sekme (geçerli ve Genel dışı) dönüş adresinde taşınır; `sekmeCoz` bilinmeyen değeri zaten Genel yapar, `guvenliHedef` ikinci kez süzer.
+    const istenen = sekmeCoz(sekme)
+    const donus = istenen === VARSAYILAN_SEKME || !(HESAP_SEKMELERI as readonly string[]).includes(istenen) ? hesapAdresi : `${hesapAdresi}${sekmeHref(istenen)}`
+    redirect(`${girisAdresi}?next=${encodeURIComponent(donus)}`)
   }
   const sekmeKodu = sekmeCoz(sekme)
   // "Yönetim paneli" satırı (STS-142): karar panelin kendi kapısındadır (`panelKarari`, ikinci rol listesi yok); yalnız oturum VARKEN sorulur,

@@ -492,6 +492,15 @@ describe('hesap rotası · oturum yok (ALT-392: giriş ekranına yönlenir, giri
     }
   })
 
+  it('istenen sekme dönüş adresinde taşınır (STS-160); Genel, bilinmeyen ve çoklu değer yalnız Hesabım olur', async () => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ kullanici: null }).istemci)
+    const git = (sekme: string | string[]) => HesapRotasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({ sekme }) })
+    await expect(git('iade-servis')).rejects.toThrow('NEXT_REDIRECT:/tr/auth/login?next=%2Ftr%2Fhesap%3Fsekme%3Diade-servis')
+    await expect(git('genel')).rejects.toThrow('NEXT_REDIRECT:/tr/auth/login?next=%2Ftr%2Fhesap')
+    await expect(git('yok-boyle-sekme')).rejects.toThrow('NEXT_REDIRECT:/tr/auth/login?next=%2Ftr%2Fhesap')
+    await expect(git(['iade-servis', 'adresler'])).rejects.toThrow('NEXT_REDIRECT:/tr/auth/login?next=%2Ftr%2Fhesap')
+  })
+
   it('EN: giriş ekranı ve dönüş adresi EN adresleriyle', async () => {
     istemciFabrikasi.mockResolvedValue(sahteVeritabani({ kullanici: null }).istemci)
     await expect(HesapRotasi({ params: Promise.resolve({ lang: 'en' }) })).rejects.toThrow('NEXT_REDIRECT:/en/auth/login?next=%2Fen%2Faccount')

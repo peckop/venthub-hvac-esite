@@ -22,6 +22,7 @@ import { PerdeSahne } from './hesapla-sahne-perde'
 import { Foto, FanSonuc, JetSonucu, kisaAd, PerdeSonucu, urunBilgisi } from './hesapla-sonuc'
 import { HatTablosu } from './hesapla-tablo'
 import type { HesapBaglam, Koy } from './hesapla-tipler'
+import { YerTut } from './hesapla-yuva'
 import { fanSahneMetni, jetSahneMetni, mekanAdi, parcaAdi, payCumlesi, perdeSahneMetni, yuzdeYaz } from './hesapla-yazi'
 import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
 
@@ -138,7 +139,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
     <div className="ha-pay"><p>{A('ha.pay-bos', { iht: ihtMetin })}</p></div>
   ) : (
     <div className="ha-pay">
-      <div className="ha-pay-bas"><span>{A(sade ? 'ha.pay-baslik-sade' : 'ha.pay-baslik-muh')}</span><b>{f0(P) + ' Pa'}</b></div>
+      <div className="ha-pay-bas"><span>{A('ha.pay-baslik-sade')}</span><b>{f0(P) + ' Pa'}</b></div>
       <div className="ha-pay-bar">
         {hs.satir.map((x, i) => {
           const r = hat[i]
@@ -147,12 +148,12 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
           const ad = parcaAdi(A, r, s.cikis)
           return (
             <button type="button" key={r.id} style={{ flexGrow: x.pay }} className={k ? 'kn' : 'el'} onClick={() => koy({ adim: 2 })} aria-label={A('ha.pay-aria', { ad, yuz: x.yuz })}>
-              {x.pay > (k ? (mob ? 0.36 : 0.23) : 0.16) ? <span>{ad + ' ' + yuzdeYaz(dil, x.yuz)}</span> : <span>{x.pay > 0.07 ? yuzdeYaz(dil, x.yuz) : ''}</span>}
+              {x.pay > (k ? (mob ? 0.36 : 0.23) : 0.16) ? <span>{ad + ' ' + yuzdeYaz(dil, x.yuz) + (!sade && x.pay > (k ? (mob ? 0.5 : 0.3) : (mob ? 0.4 : 0.22)) ? ' · ' + f0(x.pay * P) + ' Pa' : '')}</span> : <span>{x.pay > 0.07 ? yuzdeYaz(dil, x.yuz) : ''}</span>}
             </button>
           )
         })}
       </div>
-      {sade ? (() => { const c = payCumlesi(A, f0, hat, hs.satir.map((x) => x.yuz), P, s.cikis); return c ? <p>{c}</p> : null })() : null}
+      {(() => { const c = payCumlesi(A, f0, hat, hs.satir.map((x) => x.yuz), P, s.cikis); return c ? <YerTut gorunur={sade}><p>{c}</p></YerTut> : null })()}
     </div>
   )
   const jetNot = A('ha.jet-sahne-not') + (jS?.aralik ? ' ' + A('ha.jet-sahne-aralik', { yan: f0(jS.aralik.yan), seri: f0(jS.aralik.seri) }) : '')
@@ -173,8 +174,8 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
   const nUygun = oneri.veri?.yanit.say.nUygun
   const adimlar = st === 'fan' ? (
     <>
-      <Adim no="1" ad={A(sade ? 'ha.adim-nerede' : 'ha.adim-ihtiyac')} deger={Q ? f0(Q) + ' m³/h' : '–'} acik={s.adim === 1} onAc={() => koy({ adim: s.adim === 1 ? 0 : 1 })}><Adim1 h={h} /></Adim>
-      <Adim no="2" ad={A(sade ? 'ha.adim-cikis' : 'ha.adim-hat')} deger={Q ? f0(P) + ' Pa' : '–'} acik={s.adim === 2} onAc={() => koy({ adim: s.adim === 2 ? 0 : 2 })}><Adim2 h={h} /></Adim>
+      <Adim no="1" ad={A('ha.adim-nerede')} deger={Q ? f0(Q) + ' m³/h' : '–'} acik={s.adim === 1} onAc={() => koy({ adim: s.adim === 1 ? 0 : 1 })}><Adim1 h={h} /></Adim>
+      <Adim no="2" ad={A('ha.adim-cikis')} deger={Q ? f0(P) + ' Pa' : '–'} acik={s.adim === 2} onAc={() => koy({ adim: s.adim === 2 ? 0 : 2 })}><Adim2 h={h} /></Adim>
       <Adim no="3" ad={A('ha.adim-fan')} deger={nUygun === undefined ? '–' : nUygun === 1 ? A('ha.adim-model-1') : A('ha.adim-model-n', { n: f0(nUygun) })} acik={false} son onAc={kayModel} />
     </>
   ) : st === 'perde' ? <PerdeGirdi h={h} /> : <JetGirdi h={h} />
@@ -202,7 +203,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
   }, [])
 
   const araclar: ReadonlyArray<readonly [Arac, string, string]> = [
-    ['fan', A(sade ? 'ha.arac-fan-sade' : 'ha.arac-fan-muh'), A('ha.arac-fan-alt')],
+    ['fan', A('ha.arac-fan-sade'), A('ha.arac-fan-alt')],
     ['perde', A('hp.baslik'), A('ha.arac-perde-alt')],
     ['jet', A('jf.baslik'), A('ha.arac-jet-alt')],
   ]

@@ -92,7 +92,7 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
   ].filter((x): x is string => x !== null).join(' ')
   const kan = h.kan
   const dahaDar = yanit?.dahaDar ?? null
-  const baslikYazi = A(uygun ? (sade ? 'ha.m-baslik-sade' : 'ha.m-baslik-muh') : 'ha.adim-fan')
+  const baslikYazi = A(uygun ? 'ha.m-baslik-sade' : 'ha.adim-fan')
   const ozet = !Q ? h.ihtMetin : uygun && yanit ? <>{A('ha.m-ozet', { n: f0(nUy), s: turOk ? yanit.nSeri : satirlar.length })} <span>{A('ha.m-ozet-alt')}</span></> : A('ha.m-yok')
   return (
     <section className="ha-modeller" id="ha-modeller">
@@ -186,8 +186,8 @@ export function AracModelleri({ h, e, PO, JO, sec, onSec }: { h: HesapBaglam; e:
           const not = 'toplamDebi' in m ? A('ha.perde-satir-not') : jetAralik
           return (
             <ModelSatiri
-              key={m.sku} h={h} e={e} u={u} on={acik} onSec={() => onSec(m.sku)} adet={m.n} alt={alt} {...(not ? { not } : {})}
-              orta={<span className="ha-adet"><b>{m.n}</b><small>{A('ha.birim-adet')}</small></span>}
+              key={m.sku} h={h} e={e} u={u} marka={h.urunler[m.sku]?.marka} seri={h.urunler[m.sku]?.seri} on={acik} onSec={() => onSec(m.sku)} adet={m.n} alt={alt} {...(not ? { not } : {})}
+              orta={<span className="ha-adet"><b>{m.n}</b><small>{A(m.n === 1 ? 'ha.birim-adet-tek' : 'ha.birim-adet')}</small></span>}
             />
           )
         })}

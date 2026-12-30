@@ -74,7 +74,7 @@ export function Adim1({ h }: { h: HesapBaglam }) {
       {kaynakli ? (
         <div className="ha-kaynak">
           <b>{A('ha.kay-baslik', { ad: mekanAdi(A, s.mekan), debi: f0(I.M.debi) })}</b>
-          <span>{A(sade ? 'ha.kay-sade' : 'ha.kay-muh')}</span>
+          <span>{A('ha.kay-sade')}</span>
           <span className="ha-kucuk">{A('ha.kay-kaynak', { kaynak: I.M.kaynak ?? '' })}</span>
           <Button tur="baglanti" onClick={() => koy({ yontem: 'degisim' })}>{A('ha.kay-kendim')}</Button>
         </div>
@@ -106,7 +106,7 @@ export function Adim1({ h }: { h: HesapBaglam }) {
 /** Adım 2: çıkış, kanal alanları (HS2-29…HS2-32). */
 export function Adim2({ h }: { h: HesapBaglam }) {
   const { A, s, sade, kan, kanI, hs, f0, koy, koyR } = h
-  const kanalAd = sade && s.cikis === 'kanal' ? A('ha.kanal-cap') : A('ds.bk-cap')
+  const kanalAd = s.cikis === 'kanal' ? A('ha.kanal-cap') : A('ds.bk-cap')
   const capSec = kan && kan.tip === 'yuvarlak'
     ? <SelectField etiket={kanalAd} baslik={kanalAd} secenekler={CAPLAR.map((c) => ({ deger: String(c), ad: 'Ø' + c + ' mm' }))} secili={kan.cap ?? ''} onSec={(v) => koyR(kan.id, { cap: v })} aranir={false} />
     : null
@@ -133,8 +133,8 @@ export function Adim2({ h }: { h: HesapBaglam }) {
       ) : (
         <>
           <div className="ha-iki">
-            {alanR('boy', sade ? A('ha.kanal-boy') : A('ds.bk-boy'), 'm', { min: 0, max: 60, adim: 0.5 })}
-            {alanR('dirsek', sade ? A('ha.kanal-dirsek') : A('ds.bk-dirsek'), A('ha.birim-adet'), { min: 0, max: 12, adim: 1 })}
+            {alanR('boy', A('ha.kanal-boy'), 'm', { min: 0, max: 60, adim: 0.5 })}
+            {alanR('dirsek', A('ha.kanal-dirsek'), A('ha.birim-adet'), { min: 0, max: 12, adim: 1 })}
           </div>
           <div className="ha-iki">
             {capSec}
@@ -158,7 +158,7 @@ export function PerdeGirdi({ h }: { h: HesapBaglam }) {
         <Alan h={h} k="hpEn" et={A('hp.en')} birim="m" kay={{ min: 0.5, max: 10, adim: 0.1 }} />
         <Alan h={h} k="hpBoy" et={A('hp.boy')} birim="m" kay={{ min: 1.5, max: 6, adim: 0.1 }} />
       </div>
-      <Secici h={h} k="hpUyg" et={sade ? A('ha.perde-uyg') : A('hp.uygulama')} secenekler={[['konfor', 'hp.u-konfor'], ['bocek', 'hp.u-bocek'], ['soguk', 'hp.u-soguk']]} />
+      <Secici h={h} k="hpUyg" et={A('ha.perde-uyg')} secenekler={[['konfor', 'hp.u-konfor'], ['bocek', 'hp.u-bocek'], ['soguk', 'hp.u-soguk']]} />
       <Secici h={h} k="hpRuz" et={A('hp.ruzgar')} secenekler={[['yok', 'hp.r-yok'], ['hafif', 'hp.r-hafif'], ['orta', 'hp.r-orta'], ['siddetli', 'hp.r-siddetli']]} />
       <Secici h={h} k="hpTra" et={A('hp.trafik')} secenekler={[['dusuk', 'hp.t-dusuk'], ['orta', 'hp.t-orta'], ['yuksek', 'hp.t-yuksek']]} />
     </>
