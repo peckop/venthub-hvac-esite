@@ -429,8 +429,10 @@ describe('mekân çipleri', () => {
     fireEvent.click(kisayollar.getByRole('button', { name: /Mutfak ve kanal/ }))
     expect(sahte.bolumeKaydir).toHaveBeenCalledTimes(1)
     const hedef = sahte.bolumeKaydir.mock.calls[0]?.[0] as Element
-    expect(hedef.id).toBe('as-m-konut-kanal')
-    expect(hedef.hasAttribute('data-serit')).toBe(true)
+    // TSR-324b: kimlik kart ızgarasındadır (`data-serit`), ama kaydırma hedefi onu saran BÖLÜM (başlık satırı) olur.
+    expect(hedef.tagName).toBe('SECTION')
+    const izgara = hedef.querySelector('#as-m-konut-kanal')
+    expect(izgara?.hasAttribute('data-serit')).toBe(true)
   })
 })
 

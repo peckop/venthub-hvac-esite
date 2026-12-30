@@ -2,8 +2,8 @@
 
 import React from 'react'
 import { PressureLoss } from '@/components/ds/data/basinc'
-import { Segmented } from '@/components/ds/form/Segmented'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { bolumeKaydir } from '@/components/ds/shell/kaydir'
 import { SectionRail } from '@/components/ds/shell/SectionRail'
 import { hatHesap, ihtiyac, kanalMi } from '@/lib/hesaplayici/fan-secim'
 import { jet, jetOner, perde, perdeOner, sayiYaz, yaklasikYaz, yerSecimi, type HatSatiri, type HesapVeri } from '@/lib/hesaplayici/hesap'
@@ -20,9 +20,8 @@ import { JetSahne } from './hesapla-sahne-jet'
 import { Sahne } from './hesapla-sahne-ortak'
 import { PerdeSahne } from './hesapla-sahne-perde'
 import { Foto, FanSonuc, JetSonucu, kisaAd, PerdeSonucu, urunBilgisi } from './hesapla-sonuc'
-import { HatTablosu } from './hesapla-tablo'
+import { DETAY_BASLIK_KIMLIGI, DETAY_KART_KIMLIGI, HatCubugu } from './hesapla-hat-cubugu'
 import type { HesapBaglam, Koy } from './hesapla-tipler'
-import { YerTut } from './hesapla-yuva'
 import { fanSahneMetni, jetSahneMetni, mekanAdi, parcaAdi, payCumlesi, perdeSahneMetni, yuzdeYaz } from './hesapla-yazi'
 import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
 
@@ -32,7 +31,8 @@ import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
  * adres ve rota bağlama çağıranın (ÜRÜN). Hesap `lib/hesaplayici/` (saf); fan önerisi `/api/hesapla-sec` ucundan (sınırlı özet).
  *
  * İstemci dosyasıdır: sözlük modülü içe alınmaz (INV-YENI-SITE-SOZLUK-3); her metin `metin` nesnesiyle gelir (`haMetinSuz`, `HESAPLA_ANAHTARLARI`).
- * Adres parametreleri (`arac, gor, mekan, cikis, alan, yuk, deg, cap, adim, formul`) yalnız ilk yüklemede okunur (HS2-12); sayfa statik kalsın diye
+ * Adres parametreleri (`arac, mekan, cikis, alan, yuk, deg, cap, adim, formul, detay`; eski `gor=muh` = `detay=1`) yalnız ilk yüklemede okunur (HS2-12);
+ * "Detaylı seçim" aç/kapat adrese `detay=1` yazar (TSR-325, HS2-10). Sayfa statik kalsın diye
  * `useSearchParams` yerine `window.location.search` bir dış depo gibi okunur (sunucu çıktısı varsayılan durumdur).
  */
 export interface HesaplaGovdesiProps {
@@ -63,6 +63,15 @@ const abone = (): (() => void) => () => undefined
 const aramaOku = (): string => window.location.search
 const aramaSunucu = (): string => ''
 
+/** "Detaylı seçim" açık/kapalı hâlini adrese yazar (`detay=1`; kapalıyken parametre yok; eski `gor=muh` da kalkar). Geçmişe kayıt eklenmez. */
+const detayAdreseYaz = (acik: boolean): void => {
+  const u = new URL(window.location.href)
+  if (acik) u.searchParams.set('detay', '1')
+  else u.searchParams.delete('detay')
+  if (u.searchParams.get('gor') === 'muh') u.searchParams.delete('gor')
+  window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash)
+}
+
 const kaydir = (el: HTMLElement | null, mob: boolean): void => {
   if (!el) return
   window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (mob ? 72 : 116), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
@@ -89,7 +98,24 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
     koy((x) => ({ sec: null, ...(o.cap !== undefined && x.cikis === 'kanal' ? { elle: { ...x.elle, cap: true } } : {}), hatlar: hatGuncelle(x, (L) => L.map((r) => (r.id === id ? { ...r, ...o } : r))) }))
   }, [koy])
 
-  const sade = s.gor === 'sade'
+  /* TSR-325 (OPS-996): tek görünüm; Sade/Mühendis anahtarı yok, ayrıntı "Detaylı seçim" bölümünde. Açık/kapalı hâl durumda ve adreste (`detay=1`) saklanır. */
+  const detayAc = React.useCallback((acik: boolean) => {
+    koy({ detay: acik })
+    detayAdreseYaz(acik)
+  }, [koy])
+  /* Adım 2 bağlantısı: kart açılır, sonra (render bitince) tek `bolumeKaydir` ile görünür gelir; klavyeyle basıldıysa odak başlığa geçer. */
+  const [gitIstek, setGitIstek] = React.useState<{ n: number; klavye: boolean }>({ n: 0, klavye: false })
+  const detayGit = React.useCallback((klavye: boolean) => {
+    detayAc(true)
+    setGitIstek((g) => ({ n: g.n + 1, klavye }))
+  }, [detayAc])
+  React.useEffect(() => {
+    if (gitIstek.n === 0) return
+    const kart = document.getElementById(DETAY_KART_KIMLIGI)
+    if (!kart) return
+    const baslik = document.getElementById(DETAY_BASLIK_KIMLIGI)
+    bolumeKaydir(kart, gitIstek.klavye && baslik ? { odak: baslik } : {})
+  }, [gitIstek])
   const sonR = React.useRef<HTMLElement>(null)
   const kayModel = React.useCallback(() => kaydir(document.getElementById('ha-modeller'), mob), [mob])
   const kaySonuc = React.useCallback(() => kaydir(sonR.current, mob), [mob])
@@ -127,7 +153,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
   const jS = JO.liste.find((m) => m.sku === s.sec) ?? JO.liste[0]
 
   const e = useEylemler(teklifHref)
-  const h: HesapBaglam = { A, dil, f0, mob, s, koy, koyR, kayModel, kaySonuc, sade, I, hat, hs, Q, P, kan, kanI, hatCap, hizli, oneriCap, ihtMetin, metin, veri, urunler, teklifHref }
+  const h: HesapBaglam = { A, dil, f0, mob, s, koy, koyR, kayModel, kaySonuc, detayAc, detayGit, I, hat, hs, Q, P, kan, kanI, hatCap, hizli, oneriCap, ihtMetin, metin, veri, urunler, teklifHref }
 
   /* —— Canlı kesit (HS2-35…HS2-50) —— */
   const st: Arac = s.arac
@@ -139,7 +165,10 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
     <div className="ha-pay"><p>{A('ha.pay-bos', { iht: ihtMetin })}</p></div>
   ) : (
     <div className="ha-pay">
-      <div className="ha-pay-bas"><span>{A('ha.pay-baslik-sade')}</span><b>{f0(P) + ' Pa'}</b></div>
+      <div className="ha-pay-bas">
+        <span>{A('ha.pay-baslik-sade')}</span>
+        <b>{f0(P) + ' Pa'}</b>
+      </div>
       <div className="ha-pay-bar">
         {hs.satir.map((x, i) => {
           const r = hat[i]
@@ -148,12 +177,21 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
           const ad = parcaAdi(A, r, s.cikis)
           return (
             <button type="button" key={r.id} style={{ flexGrow: x.pay }} className={k ? 'kn' : 'el'} onClick={() => koy({ adim: 2 })} aria-label={A('ha.pay-aria', { ad, yuz: x.yuz })}>
-              {x.pay > (k ? (mob ? 0.36 : 0.23) : 0.16) ? <span>{ad + ' ' + yuzdeYaz(dil, x.yuz) + (!sade && x.pay > (k ? (mob ? 0.5 : 0.3) : (mob ? 0.4 : 0.22)) ? ' · ' + f0(x.pay * P) + ' Pa' : '')}</span> : <span>{x.pay > 0.07 ? yuzdeYaz(dil, x.yuz) : ''}</span>}
+              {x.pay > (k ? (mob ? 0.36 : 0.23) : 0.16) ? <span>{ad + ' ' + yuzdeYaz(dil, x.yuz)}</span> : <span>{x.pay > 0.07 ? yuzdeYaz(dil, x.yuz) : ''}</span>}
             </button>
           )
         })}
       </div>
-      {(() => { const c = payCumlesi(A, f0, hat, hs.satir.map((x) => x.yuz), P, s.cikis); return c ? <YerTut gorunur={sade}><p>{c}</p></YerTut> : null })()}
+      {(() => {
+        const c = payCumlesi(A, f0, hat, hs.satir.map((x) => x.yuz), P, s.cikis)
+        const kh = s.cikis === 'kanal' ? hs.satir[kanI]?.hiz : null
+        const hizT = kh ? A(hizli ? 'ha.pay-hiz-asim' : 'ha.pay-hiz', { v: f0(kh, 1), s: 8 }) : null
+        /* Telefonda çizim yazıları Sade ile aynı kalır; kanalın Pa'sı ve hızı şeridin alt satırında birlikte yazılır. */
+        const kPay = kh && kan ? A('ha.pay-kanal-pa', { n: Number(kan.dirsek ?? 0) || 0, p: f0((hs.satir[kanI]?.pay ?? 0) * P) }) : null
+        const yazi = kPay ? [kPay, hizT] : [c]
+        const metinC = yazi.filter((x) => x).join(' ')
+        return metinC ? <p>{metinC}</p> : null
+      })()}
     </div>
   )
   const jetNot = A('ha.jet-sahne-not') + (jS?.aralik ? ' ' + A('ha.jet-sahne-aralik', { yan: f0(jS.aralik.yan), seri: f0(jS.aralik.seri) }) : '')
@@ -161,7 +199,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
     <div className="ha-sahne" data-koyu="">
       <Sahne boy={mob ? 236 : 372} etiket={sahneEtiket}>
         {(W, H) => st === 'fan'
-          ? <FanSahne W={W} H={H} I={Ia} hat={hat} hs={hs} cikis={s.cikis} fmt={f0} mob={mob} cati={cati} git={kayModel} metin={fanSahneMetni(A, dil, etiketFan)} />
+          ? <FanSahne W={W} H={H} I={Ia} hat={hat} hs={hs} cikis={s.cikis} fmt={f0} mob={mob} cati={cati} paHiz={!mob} git={kayModel} metin={fanSahneMetni(A, dil, etiketFan)} />
           : st === 'perde'
             ? <PerdeSahne W={W} H={H} P={PY} ilk={pS ? { n: pS.n } : null} ruzgar={s.hpRuz} fmt={f0} metin={perdeSahneMetni(A, sahneEtiket)} />
             : <JetSahne W={W} H={H} J={J} ilk={jS ? { n: jS.n, aralik: jS.aralik } : null} fmt={f0} metin={jetSahneMetni(A, sahneEtiket)} />}
@@ -225,7 +263,6 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
                 </button>
               ))}
             </div>
-            <Segmented etiket={A('ha.gor-etiket')} secenekler={[{ id: 'sade', ad: A('ha.gor-sade') }, { id: 'muh', ad: A('ha.gor-muh') }]} secili={s.gor} onSec={(v) => koy({ gor: v === 'muh' ? 'muh' : 'sade' })} esit={mob} />
           </header>
           <div className="ha-izgara">
             <div className="ha-sol">
@@ -234,7 +271,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
                 <div className="ha-girdi">{adimlar}</div>
                 {mob ? null : sahne}
               </div>
-              {st === 'fan' && !sade ? <HatTablosu h={h} /> : null}
+              {st === 'fan' ? <HatCubugu h={h} /> : null}
             </div>
             <aside ref={sonR} className="ha-sonuc" aria-label={A('ds.hesapla-sonuc')}>
               {st === 'fan' ? <FanSonuc h={h} e={e} secO={secO} ilkMi={secO !== null && secO === satirlar[0]} />
@@ -242,7 +279,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
                   : <JetSonucu h={h} e={e} J={J} JO={JO} sec={s.sec} />}
             </aside>
             {st === 'fan' ? <FanModelleri h={h} e={e} oneri={oneri} sec={s.sec} onSec={secildi} /> : <AracModelleri h={h} e={e} PO={PO} JO={JO} sec={s.sec} onSec={secildi} />}
-            <Formul h={h} />
+            {st === 'fan' ? null : <Formul h={h} />}
           </div>
           {sonraki === undefined ? null : <div style={mob ? undefined : { marginTop: 'var(--bosluk-36)' }}><SeriSirada {...sonraki} /></div>}
           <button type="button" className={'ha-ozet' + (gorunur ? ' gizli' : '')} style={{ position: 'fixed' }} tabIndex={gorunur ? -1 : undefined} aria-hidden={gorunur || undefined} onClick={kaySonuc}>
