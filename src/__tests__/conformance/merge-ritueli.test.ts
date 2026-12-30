@@ -1824,3 +1824,48 @@ describe('INV-RITUEL-9 · madde 10 KART DURUMU TAZE: bekleyen menü listesi/kart
     })
   })
 })
+
+describe('INV-RITUEL-10 · matrisli iş adı değerleriyle AÇILIR, çözülemeyen biçim KIRMIZI kalır (ARC-466, 30 Aralık 2026)', () => {
+  const MATRISLI = (matris: string, ad = "    name: yeni-site-test (${{ matrix.parca }}/3)\n") =>
+    `on:\n  pull_request:\n\njobs:\n  yeni-site-test:\n${ad}    runs-on: x\n    strategy:\n      fail-fast: false\n      matrix:\n${matris}    steps: []\n`
+  const cek = (wf: string) => ritual.turetCekirdek(sahteRepo({ 'a.yml': wf }))
+  const kapi = (adlar: string[]) => adlar.map((name) => ({ name, bucket: 'pass' }))
+
+  it('(a) üç parça da tabloda: çekirdek 1/3, 2/3, 3/3 olur ve madde 2 YEŞİL', () => {
+    const c = cek(MATRISLI('        parca: [1, 2, 3]\n'))
+    expect(c.kapilar).toEqual(['yeni-site-test (1/3)', 'yeni-site-test (2/3)', 'yeni-site-test (3/3)'])
+    expect(c.sinirlar).toEqual([])
+    const s = ritual.degerlendir(tamGirdi({ cekirdek: c.kapilar, kapilar: kapi(c.kapilar) }))
+    expect(madde(s, 2).gecti).toBe(true)
+  })
+
+  it('(b) bir parça eksikse madde 2 KIRMIZI ve eksik parçanın adı yazılı', () => {
+    const c = cek(MATRISLI('        parca: [1, 2, 3]\n'))
+    const s = ritual.degerlendir(tamGirdi({ cekirdek: c.kapilar, kapilar: kapi(['yeni-site-test (1/3)', 'yeni-site-test (3/3)']) }))
+    expect(madde(s, 2).gecti).toBe(false)
+    expect(madde(s, 2).detay).toMatch(/EKSIK: yeni-site-test \(2\/3\)/)
+  })
+
+  it('blok liste ve name\'siz iş: GitHub varsayılan adı "iş (değer)"; `if:` olan matrisli iş çekirdek dışı', () => {
+    expect(cek(MATRISLI('        shard:\n          - 1\n          - 2\n', '')).kapilar).toEqual(['yeni-site-test (1)', 'yeni-site-test (2)'])
+    const kosullu = MATRISLI('        parca: [1, 2]\n').replace('    runs-on: x', "    if: github.actor == 'x'\n    runs-on: x")
+    expect(cek(kosullu).kapilar).toEqual([])
+  })
+
+  it('(c) çözülemeyen matris KIRMIZI kalır: ham ad çekirdekte + sınır yazılı (include, fromJSON, çok eksen, bilinmeyen ifade)', () => {
+    const vakalar: Record<string, string> = {
+      include: MATRISLI('        include:\n          - parca: 1\n'),
+      fromJSON: MATRISLI('', '    name: yeni-site-test (${{ matrix.parca }}/3)\n').replace('      matrix:\n', '      matrix: ${{ fromJSON(needs.x.outputs.m) }}\n'),
+      cokEksen: MATRISLI('        parca: [1, 2]\n        os: [a, b]\n'),
+      bilinmeyen: MATRISLI('        parca: [1, 2]\n', '    name: x (${{ matrix.baska }})\n'),
+    }
+    for (const [ad, wf] of Object.entries(vakalar)) {
+      const c = cek(wf)
+      expect(c.sinirlar.join(' '), ad).toMatch(/COZULEMEDI/)
+      expect(c.kapilar.length, ad).toBe(1)
+      expect(c.kapilar[0], ad).toMatch(/\$\{\{|yeni-site-test/)
+      const s = ritual.degerlendir(tamGirdi({ cekirdek: c.kapilar, kapilar: kapi(['yeni-site-test (1/3)', 'yeni-site-test (2/3)', 'yeni-site-test (3/3)']) }))
+      expect(madde(s, 2).gecti, ad + ' atlanmamalı').toBe(false)
+    }
+  })
+})
