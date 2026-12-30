@@ -167,6 +167,7 @@ export const trHesapla = {
   'ha.bos-hepsi': 'Bütün modellere bak',
   'ha.yukleniyor': 'Öneriler yükleniyor…',
   'ha.yuklenemedi': 'Öneri yüklenemedi. Sonuç sayıları geçerli; biraz sonra yeniden deneyin.',
+  'ha.debi-sinir': 'Bu değerler öneri için çok büyük (debi en çok {q} m³/h, basınç en çok {p} Pa). Ölçüleri ve hat debisini kontrol edin.',
   // Perde ve jet fan girdi ve öneri
   'ha.perde-not': 'Kapınızın ölçüsünü girin; içerideki havayı tutan perdeyi bulalım.',
   'ha.perde-satir': '{n} adet, toplam {q} m³/h; kapı eni ve debi karşılanır, çıkış hızı {v} m/s.',
@@ -343,6 +344,7 @@ export const enHesapla = {
   'ha.bos-hepsi': 'See all models',
   'ha.yukleniyor': 'Loading suggestions…',
   'ha.yuklenemedi': 'Suggestions could not be loaded. The result figures are valid; try again shortly.',
+  'ha.debi-sinir': 'These values are too large for a suggestion (airflow up to {q} m³/h, pressure up to {p} Pa). Check the dimensions and the run airflow.',
   'ha.perde-not': 'Enter your door’s size and we will find the curtain that holds the indoor air.',
   'ha.perde-satir': '{n} units, total {q} m³/h; door width and airflow are covered, outlet velocity {v} m/s.',
   'ha.perde-satir-not': 'No fan curve; airflow and velocity are from the manufacturer’s table.',

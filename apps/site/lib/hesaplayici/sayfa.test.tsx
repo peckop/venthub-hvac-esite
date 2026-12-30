@@ -31,7 +31,12 @@ vi.mock('@/lib/katalog/sayfa/hesapla-yukleyiciler', () => ({
     markaListesi: sahte.markaListesi,
   },
 }))
-vi.mock('@/lib/hesaplayici/fan-veri-yukle', () => ({ fanVeriSetiYukle: async () => FAN_FIKSTUR }))
+/* Öneri satırlarının ürün bilgisi ayrı okuyucudan gelir (perde ve jet okuma sayımları bozulmasın diye `sahte.model` kullanılmaz). */
+vi.mock('@/lib/hesaplayici/fan-veri-yukle', () => ({
+  fanVeriSetiYukle: async () => FAN_FIKSTUR,
+  fanUrunBilgisiYukle: async (_dil: string, skular: string[]) =>
+    Object.fromEntries(skular.map((sku) => [sku, { marka: 'Vortice', seri: 'Kanal fanları', gorsel: 'https://medya.test/' + sku + '.webp', href: '/tr/urunler/' + sku }])),
+}))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')

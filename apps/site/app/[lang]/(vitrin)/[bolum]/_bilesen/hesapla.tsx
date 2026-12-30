@@ -3,7 +3,8 @@ import './hesapla-arac.css'
 import './hesapla-sahne.css'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
-import { fanVeriSetiYukle } from '@/lib/hesaplayici/fan-veri-yukle'
+import { satirlariZenginlestir } from '@/lib/hesaplayici/fan-urun-bilgi'
+import { fanUrunBilgisiYukle, fanVeriSetiYukle } from '@/lib/hesaplayici/fan-veri-yukle'
 import { secHesapla } from '@/lib/hesaplayici/hesapla-sec'
 import { HESAP_VERISI } from '@/lib/hesaplayici/veri'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
@@ -54,8 +55,11 @@ async function ilkOneri(dil: Dil): Promise<OneriYaniti | null> {
     if (derlemeMi() && !(await katalogHazirMi(KATALOG_HAZIRLIGI))) return null
     const sorgu = fanSorgusu(BAS, dil)
     if (sorgu === null) return null
-    const yanit = secHesapla(await fanVeriSetiYukle(dil), sorgu)
-    return yanit === null ? null : { yanit, sorgu }
+    const ham = secHesapla(await fanVeriSetiYukle(dil), sorgu)
+    if (ham === null) return null
+    // Marka, seri, fotoğraf ve adres ilk HTML'de de gelir (HS2-113); okuma düşerse eksik alanlı sayfa yazılmaz, öneri istemciden istenir.
+    const z = await satirlariZenginlestir(ham, dil, fanUrunBilgisiYukle)
+    return z.tamam ? { yanit: z.yanit, sorgu } : null
   } catch {
     return null
   }

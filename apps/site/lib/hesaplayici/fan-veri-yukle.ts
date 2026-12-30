@@ -1,5 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import { fanVeriSetiYukle as katalogFanVeriSeti } from '@/lib/katalog/sayfa/hesapla-adaylar-yukle'
+import { HESAPLA_YUKLEYICILERI } from '@/lib/katalog/sayfa/hesapla-yukleyiciler'
+import { fanUrunBilgileri, type FanUrunOkuyucu } from './fan-urun-bilgi'
 import type { FanVeriSeti } from './fan-tipler'
 
 /**
@@ -11,3 +13,6 @@ import type { FanVeriSeti } from './fan-tipler'
 export type FanVeriYukleyici = (dil: Dil) => Promise<FanVeriSeti>
 
 export const fanVeriSetiYukle: FanVeriYukleyici = (dil) => katalogFanVeriSeti(dil)
+
+/** Öneri satırlarının marka, seri, fotoğraf ve adres okuması (perde ve jet kartlarıyla aynı önbellekli yükleyiciler; yeni sorgu türü yok). */
+export const fanUrunBilgisiYukle: FanUrunOkuyucu = (dil, skular) => fanUrunBilgileri(dil, skular, HESAPLA_YUKLEYICILERI)

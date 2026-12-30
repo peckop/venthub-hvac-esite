@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { alanYaz, adresDurumu, BAS, capBasla, dakikaOndalik, fanSorgusu, hatGuncelle, mekanDegistir, olcuBasla, zenginParcala } from './hesapla-durum'
+import { secGirdisiOku, secSorguDizgisi } from '@/lib/hesaplayici/hesapla-sec'
+import { alanYaz, adresDurumu, BAS, capBasla, dakikaOndalik, fanSinirAsimi, fanSorgusu, hatGuncelle, mekanDegistir, olcuBasla, zenginParcala } from './hesapla-durum'
 
 /**
  * Hesapla durum modülü (TSR-311 dilim 2b; HS2-11, HS2-12, HS2-22, HS2-23). Beklenen değerler şartnameden ve elle hesaptan gelir:
@@ -149,5 +150,42 @@ describe('alanYaz, hatGuncelle, küçük yardımcılar', () => {
   it('zenginParcala: tek sayılı parçalar kalın', () => {
     expect(zenginParcala('a **b** c')).toEqual(['a ', 'b', ' c'])
     expect(zenginParcala('düz')).toEqual(['düz'])
+  })
+})
+
+describe('fanSorgusu: ucun kabul sınırları (OPS incelemesi)', () => {
+  /* Yalnız menfez: basınç debiden bağımsız sabit, bu yüzden debi sınırı tek başına sınanır (kanallı hatta basınç sınırı önce aşılır). */
+  const SADE_HAT = { ...BAS, hatlar: { ...BAS.hatlar, kanal: [{ id: 1, tip: 'menfez' as const }] } }
+  const debi = (hDebi: string) => ({ ...SADE_HAT, hDebi })
+  it('hat debisi üç ondalıktan uzunsa istemci üç ondalığa yuvarlar; uç sorguyu geçerli sayar', () => {
+    const s = fanSorgusu({ ...BAS, hDebi: '123.4567' }, 'tr')
+    expect(s?.q).toBe(123.457)
+    expect(s && secGirdisiOku(new URLSearchParams(secSorguDizgisi(s))).tamam).toBe(true)
+    expect(fanSorgusu({ ...BAS, hDebi: '123.4564' }, 'tr')?.q).toBe(123.456)
+  })
+
+  it('basınç ve dar çap basınçları da en çok üç ondalıktır (uç hepsini doğrular)', () => {
+    const s = fanSorgusu({ ...BAS, hDebi: '123.4567' }, 'tr')
+    if (!s) throw new Error('sorgu yok')
+    for (const x of [s.p, ...s.alt.map((a) => a.p)]) expect(Math.round(x * 1000) / 1000).toBe(x)
+    expect(secGirdisiOku(new URLSearchParams(secSorguDizgisi(s))).tamam).toBe(true)
+  })
+
+  it('1.000.000 m³/h tam sınırda sorulur; bir fazlası sorulmaz ve uyarı bayrağı açılır', () => {
+    expect(fanSorgusu(debi('1000000'), 'tr')).not.toBeNull()
+    expect(fanSinirAsimi(debi('1000000'))).toBe(false)
+    expect(fanSorgusu(debi('1000001'), 'tr')).toBeNull()
+    expect(fanSinirAsimi(debi('1000001'))).toBe(true)
+  })
+
+  it('yuvarlama sınırı aşırtmaz: 1.000.000,0004 yuvarlanınca sınırdadır', () => {
+    expect(fanSorgusu(debi('1000000.0004'), 'tr')?.q).toBe(1000000)
+    expect(fanSinirAsimi(debi('1000000.0004'))).toBe(false)
+  })
+
+  it('uyarı yalnız fan aracında ve debi varken', () => {
+    expect(fanSinirAsimi(BAS)).toBe(false)
+    expect(fanSinirAsimi({ ...BAS, arac: 'perde', hDebi: '2000000' })).toBe(false)
+    expect(fanSinirAsimi({ ...BAS, alan: '' })).toBe(false)
   })
 })

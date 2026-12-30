@@ -33,6 +33,15 @@ export function sorguluAdres(adres: string, sorgu: Readonly<Record<string, strin
   return adres + (adres.includes('?') ? '&' : '?') + parcalar.join('&')
 }
 
+/**
+ * "Modeli aç" adresi (HS2-114): fan sonucunda model sayfası kullanıcının hattının ihtiyacını (`ihtD` m³/h, `ihtP` Pa) taşır; debi yoksa ya da adres yoksa
+ * değişmez. Sayı teklif adresiyle aynı yazımda (`String`). Boş değer adrese yazılmaz.
+ */
+export function modelAdresi(href: string | undefined, Q: number | null | undefined, P: number | null | undefined): string | undefined {
+  if (href === undefined || !Q) return href
+  return sorguluAdres(href, { ihtD: String(Q), ihtP: P ? String(P) : undefined })
+}
+
 const EL = ['menfez', 'panjur', 'bdd', 'g4Filtre', 'aktifKarbon', 'elektrikliIsitici', 'davlumbaz'] as const
 
 const KAYNAKLI_ANAHTAR = (sira: readonly (keyof typeof KAYNAK)[]): string[] =>

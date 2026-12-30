@@ -11,7 +11,7 @@ import type { SecSatir } from '@/lib/hesaplayici/hesapla-sec'
 import { dakikaOndalik, zenginParcala } from './hesapla-durum'
 import type { EylemUrun, Eylemler } from './hesapla-eylem'
 import { IK, Yol } from './hesapla-ikon'
-import { sorguluAdres } from './hesapla-ortak'
+import { modelAdresi, sorguluAdres } from './hesapla-ortak'
 import type { HesapBaglam } from './hesapla-tipler'
 import { ayirtParcalari, egriIsaretMetni, nedenCumle, odaAdi, tipAdi } from './hesapla-yazi'
 
@@ -108,7 +108,7 @@ export function FanSonuc({ h, e, secO, ilkMi }: { h: HesapBaglam; e: Eylemler; s
     : sade
       ? <Zengin s={A('ha.cumle-sade', { oda: odaAdi(A, s.mekan), q: f0(Q), dk: dkYazi })} />
       : <>{I.kay || s.hDebi ? '' : `${f0(I.V, 1)} m³ × ${f0(I.d, I.d !== null && I.d % 1 ? 1 : 0)} 1/h · `}{A('ds.bk-nokta', { q: f0(Q) })}</>
-  const u: EylemUrun | null = secO ? { sku: secO.sku, ad: kisaAd(secO.ad), foto: secO.gorsel, href: secO.href } : null
+  const u: EylemUrun | null = secO ? { sku: secO.sku, ad: kisaAd(secO.ad), foto: secO.gorsel, href: modelAdresi(secO.href, Q, P) } : null
   const uymaz = !secO ? null
     : s.cikis === 'duvar' ? (secO.tip === 'duvar' ? null : A('ha.uyari-duvar-degil', { tip: tipAdi(A, secO) }))
       : secO.tip === 'duvar' ? A('ha.uyari-duvar-tipi') : null

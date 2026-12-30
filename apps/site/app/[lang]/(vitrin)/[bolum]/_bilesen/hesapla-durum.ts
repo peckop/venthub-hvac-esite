@@ -3,7 +3,7 @@ import type { Dil } from '@/lib/dil'
 import { CAPLAR, MEKAN, basCap, hatHesap, ihtiyac, mekanBul, type MekanAnahtari } from '@/lib/hesaplayici/fan-secim'
 import type { FanCikis } from '@/lib/hesaplayici/fan-tipler'
 import type { HatSatiri } from '@/lib/hesaplayici/hesap'
-import { darCapListesi, type SecSorgu } from '@/lib/hesaplayici/hesapla-sec'
+import { darCapListesi, P_AZAMI, Q_AZAMI, type SecSorgu } from '@/lib/hesaplayici/hesapla-sec'
 
 /**
  * Hesapla aracı: sayfa durumu ve saf yardımcıları (TSR-311 dilim 2b; şartname HS2-8, HS2-11, HS2-12, HS2-22, HS2-23).
@@ -155,11 +155,27 @@ export function fanSorgusu(s: Durum, dil: Dil): SecSorgu | null {
   const Q = I.HQ
   if (!Q) return null
   const hat = s.hatlar[s.cikis]
-  const P = hatHesap(PressureLoss, hat, Q).P
+  const hesap = hatHesap(PressureLoss, hat, Q)
+  /* Uç en çok üç ondalık kabul eder (hat debisine 123,4567 yazılabilir): istemci yuvarlar. Uç sınırını aşan değer sorulmaz (`fanSinirAsimi` uyarıyı gösterir). */
+  const q = yuvarla3(Q), p = yuvarla3(hesap.P)
+  if (!(q > 0) || q > Q_AZAMI || p > P_AZAMI) return null
   const yuvarlak = hat.find((r) => r.tip === 'yuvarlak')
   const cap = yuvarlak?.cap ? yuvarlak.cap : null
   const alt = s.cikis === 'kanal' && cap !== null
-    ? darCapListesi(hat, Number(cap), Q, (L, q) => { const r = hatHesap(PressureLoss, L, q); return { P: r.P, hizli: r.satir.some((x) => x.hizli) } })
+    ? darCapListesi(hat, Number(cap), Q, (L, qq) => { const r = hatHesap(PressureLoss, L, qq); return { P: yuvarla3(r.P), hizli: r.satir.some((x) => x.hizli) } })
     : []
-  return { dil, q: Q, p: P, kul: I.M.kul, cikis: s.cikis, cap: cap === null ? null : Number(cap), tur: s.tur, alt }
+  return { dil, q, p, kul: I.M.kul, cikis: s.cikis, cap: cap === null ? null : Number(cap), tur: s.tur, alt }
+}
+
+const yuvarla3 = (x: number): number => Math.round(x * 1000) / 1000
+
+/**
+ * Debi ya da basınç, önerinin kabul ettiği üst sınırı (1.000.000) aşıyor mu: aşıyorsa uç soru sorulmaz ve gövde `ha.debi-sinir` uyarısını gösterir
+ * ("yüklenemedi" değil). Fan dışı araçta ve debi yoksa false.
+ */
+export function fanSinirAsimi(s: Durum): boolean {
+  if (s.arac !== 'fan') return false
+  const Q = ihtiyac(s).HQ
+  if (!Q) return false
+  return yuvarla3(Q) > Q_AZAMI || yuvarla3(hatHesap(PressureLoss, s.hatlar[s.cikis], Q).P) > P_AZAMI
 }

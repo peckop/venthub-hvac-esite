@@ -7,11 +7,14 @@ import { QuoteRequestButton } from '@/components/ds/button/QuoteRequestButton'
 import { FanEgri } from '@/components/ds/data/FanEgri'
 import { Chip } from '@/components/ds/surface/Chip'
 import { UST } from '@/lib/hesaplayici/fan-secim'
+import { P_AZAMI, Q_AZAMI } from '@/lib/hesaplayici/hesapla-sec'
 import type { JetOneri, PerdeOneri } from '@/lib/hesaplayici/hesap'
 import type { SecSatir } from '@/lib/hesaplayici/hesapla-sec'
 import { HizUyarisi } from './hesapla-adim'
 import type { EylemUrun, Eylemler } from './hesapla-eylem'
+import { fanSinirAsimi } from './hesapla-durum'
 import type { Oneri } from './hesapla-oneri'
+import { modelAdresi } from './hesapla-ortak'
 import type { HesapBaglam } from './hesapla-tipler'
 import { ayirtParcalari, buyukHarf, icinMetni, kartCumle, kosulluYazi, mekanKaydiYok } from './hesapla-yazi'
 import { Foto, kisaAd, urunBilgisi } from './hesapla-sonuc'
@@ -77,6 +80,8 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
   const turOk = s.tur && turler.some((t) => t.d === s.tur) ? s.tur : null
   const nUy = yanit === null ? 0 : turOk ? yanit.nModel : yanit.say.nUygun
   const gorunen = s.hepsi ? satirlar : satirlar.slice(0, mob ? ASAMA_SATIR_TELEFON : ASAMA_SATIR)
+  /* Kaydı olmayan seriler de listelenir (elenmez): "yalnız ... gösterdiği seriler" cümlesi yanlış olur, altta "üretici kaydı yok" notu var. */
+  const kayitsizVar = (yanit?.say.kayitsiz ?? 0) > 0 || satirlar.some((o) => o.kayitYok)
   const hepsiKos = satirlar.length > 0 && satirlar.every((o) => kosulluYazi(A, o, icin) !== null)
   const toplamNot = yanit === null || !Q ? '' : [
     yanit.say.nSinir ? A('ha.sinirda', { n: yanit.say.nSinir }) : null,
@@ -103,6 +108,7 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
         </div>
       ) : null}
       {Q && oneri.durum === 'yukleniyor' && yanit === null ? <p className="ha-not" role="status">{A('ha.yukleniyor')}</p> : null}
+      {fanSinirAsimi(s) ? <div className="ha-bos" role="alert"><span>{A('ha.debi-sinir', { q: f0(Q_AZAMI), p: f0(P_AZAMI) })}</span></div> : null}
       {Q && oneri.durum === 'hata' ? (
         <div className="ha-bos" role="alert">
           <span>{A('ha.yuklenemedi')}</span>
@@ -117,7 +123,8 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
           {I.M.kul ? <Button tur="sade" onClick={() => koy({ mekan: 'baska', yontem: 'degisim', hDebi: s.yontem === 'kaynak' ? String(I.M.debi ?? '') : s.hDebi })}>{A('ha.bos-hepsi')}</Button> : null}
         </div>
       ) : null}
-      {satirlar.length > 0 && icin ? <p className="ha-not">{A('ha.liste-yalniz', { icin }) + (hepsiKos ? ' ' + A('ha.liste-kosullu') : '')}</p> : null}
+      {satirlar.length > 0 && icin && !kayitsizVar ? <p className="ha-not">{A('ha.liste-yalniz', { icin }) + (hepsiKos ? ' ' + A('ha.liste-kosullu') : '')}</p> : null}
+      {satirlar.length > 0 && icin && kayitsizVar && hepsiKos ? <p className="ha-not">{A('ha.liste-kosullu')}</p> : null}
       {dahaDar !== null && kan?.tip === 'yuvarlak' ? (
         <p className="ha-not ha-ipucu">
           {A('ha.dar-ipucu', { mevcut: h.hatCap ?? '', cap: dahaDar })}{' '}
@@ -126,7 +133,7 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
       ) : null}
       <div className="ha-liste">
         {gorunen.map((o) => {
-          const u: EylemUrun = { sku: o.sku, ad: kisaAd(o.ad), foto: o.gorsel, href: o.href }
+          const u: EylemUrun = { sku: o.sku, ad: kisaAd(o.ad), foto: o.gorsel, href: modelAdresi(o.href, Q, h.P) }
           const not = [
             ayirtParcalari(A, f0, o).join(' · '),
             hepsiKos ? null : kosulluYazi(A, o, icin),
