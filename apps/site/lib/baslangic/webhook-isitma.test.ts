@@ -38,7 +38,7 @@ beforeEach(() => {
   for (const m of [mocks.revalidateTag, mocks.after, mocks.isit]) m.mockReset()
   mocks.rpc.mockReset().mockResolvedValue({ data: 'yeni', error: null })
   mocks.createClient.mockReset().mockImplementation(() => ({ rpc: mocks.rpc }))
-  mocks.after.mockImplementation((is: () => unknown) => { void is() })
+  mocks.after.mockImplementation((is: () => unknown) => { void Promise.resolve(is()).catch(() => undefined) })
   vi.stubEnv('SUPABASE_WEBHOOK_SECRET', SIR)
   vi.stubEnv('SUPABASE_WEBHOOK_SECRET_NEXT', '')
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://supabase.yerel.test')
@@ -69,6 +69,23 @@ describe('webhook sonrası ısıtma bağlantısı (URN-436)', () => {
     mocks.after.mockImplementation(() => { expect(mocks.revalidateTag).toHaveBeenCalled() })
     await post(govde('katalog_model', { ...model, durum: 'arsiv' }, model))
     expect(mocks.after).toHaveBeenCalledTimes(1)
+  })
+
+  it('ısıtma webhook yanıtını GECİKTİRMEZ: after işi beklenmez, yanıt ısıtma bitmeden döner', async () => {
+    let bitir: () => void = () => undefined
+    mocks.isit.mockImplementation(() => new Promise<void>((coz) => { bitir = coz }))
+    const yanit = await Promise.race([post(govde('katalog_model', { ...model, durum: 'arsiv' }, model)), new Promise<string>((coz) => setTimeout(() => coz('zaman-asimi'), 2000))])
+    expect(yanit).toBe(200)
+    expect(mocks.isit).toHaveBeenCalledTimes(1)
+    bitir()
+  })
+
+  it('ısıtma hatası webhook\'u düşürmez: isit reddederse de, after kurulurken fırlatsa da yanıt 200', async () => {
+    mocks.isit.mockRejectedValue(new Error('uç yok'))
+    expect(await post(govde('katalog_model', { ...model, durum: 'arsiv' }, model))).toBe(200)
+    mocks.after.mockImplementation(() => { throw new Error('istek bağlamı yok') })
+    expect(await post(govde('katalog_model', { ...model, durum: 'arsiv' }, model))).toBe(200)
+    expect(mocks.revalidateTag).toHaveBeenCalled()
   })
 
   it('veri setini etkilemeyen olayda (fiyat) ısıtma kurulmaz', async () => {

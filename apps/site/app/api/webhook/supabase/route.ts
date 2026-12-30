@@ -72,7 +72,12 @@ export async function POST(request: NextRequest) {
     // URN-436: hesapla veri setini düşüren etiket tazelendiyse ilk müşteri soğuk okumayı beklemesin; yanıttan SONRA,
     // tek uçuşlu (ardışık webhook'lar en çok 2 tur eder). Yalnız üretim sunucusunda; hata yanıtı etkilemez.
     if (hesapEtkilendiMi(tazelenenler) && isitmaGerekli(process.env)) {
-      after(() => webhookSonrasiIsit(process.env.PORT ?? '3000'))
+      try {
+        after(() => webhookSonrasiIsit(process.env.PORT ?? '3000'))
+      } catch (hata: unknown) {
+        // Isıtma kurulamazsa (istek bağlamı yok vb.) tazeleme zaten yapıldı: webhook 500 DÖNMEZ (gönderen boşuna yeniden dener).
+        gunluk('uyari', 'webhook-isitma-kurulamadi', { ileti: hata instanceof Error ? hata.message : String(hata) })
+      }
     }
     return NextResponse.json(sonuc.govde, { status: sonuc.durum })
   } catch (error: unknown) {
