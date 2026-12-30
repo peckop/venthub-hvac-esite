@@ -160,15 +160,16 @@ describe('Garantili ürünlerim dolu hâl: YALNIZ ölçüm kipinde örnek cihaz 
   })
 })
 
+const UZUN_PARCA_KURALI = Number(/const UZUN_PARCA = (\d+)/.exec(liste)?.[1])
+
 describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
-  it('tablo masaüstünde içeriğe göre dağılır (table-layout auto, sütunlar eşit pay değil; STS-164), telefonda (560 ve altı) sabit yerleşim ve yüzde paylar; border-collapse collapse, genişlik 100%', () => {
+  it('tablo masaüstünde içeriğe göre dağılır (table-layout auto, sütunlar eşit pay değil; STS-164), telefonda (560 ve altı) iki katlı ızgara (aşağıdaki test); border-collapse collapse, genişlik 100%', () => {
     const k = kural('[data-isv-tablo]')
     expect(k).toMatch(/width: 100%;/)
     expect(k).toMatch(/border-collapse: collapse;/)
     expect(k).toMatch(/table-layout: auto;/)
     expect(k).not.toMatch(/table-layout: fixed;/)
-    const dar = css.slice(css.indexOf('@media (max-width: 560px)'))
-    expect(dar).toMatch(/\[data-isv-tablo\] \{\n\s*table-layout: fixed;/)
+    expect(css).not.toMatch(/table-layout: fixed;/)
   })
 
   it('altı sütun sırayla (fotoğraf yokken "Gör." sütunu YOK); 560 ve altında Açılış, Durum gizlenir (OPS kararı: prototipin 375 bindirmesi KOPYALANMAZ), Talep No, Ürün, Tür, Aşama kalır', () => {
@@ -178,10 +179,8 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
     expect(basliklar.map((h) => h.hasAttribute('data-isv-dar'))).toEqual([false, false, false, true, false, true])
     const satir = container.querySelector('[data-isv-satir]') as HTMLElement
     expect([...satir.querySelectorAll('td')].map((h) => h.hasAttribute('data-isv-dar'))).toEqual([false, false, false, true, false, true])
-    expect([...container.querySelectorAll('colgroup > col')].map((c) => c.hasAttribute('data-isv-dar'))).toEqual([false, false, false, true, false, true])
+    expect(container.querySelector('colgroup')).toBeNull()
     expect(container.querySelector('tbody th')?.getAttribute('colspan')).toBe('6')
-    expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-dar\] \{\n\s*visibility: collapse;/)
-    expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-k-urun\] \{\n\s*width: 21%;/)
     // Dar ekranda Aşama adı kısaltılmaz, yalnız boşlukta sarılır (kelime ortasından bölünmez); Garanti tablosu kendi kaydırma kutusunda çizilir (ölçüm 3103, 375).
     expect(css).toMatch(/\[data-isv-tablo\] \[data-isv-adim-ad\] \{\n\s*white-space: normal;\n\s*overflow-wrap: normal;\n\s*word-break: normal;/)
     expect(css).toMatch(/\[data-isv-kaydir\] \{\n\s*overflow-x: auto;/)
@@ -199,8 +198,11 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
     expect(kural('[data-isv-tablo] tbody[data-grup] > tr:first-child > th')).toMatch(/font-size: var\(--size-caption\);\n\s*font-weight: 700;\n\s*color: hsl\(var\(--primary-navy\)\);/)
   })
 
-  it('ürün adı hücresi kısaltılmaz, kendi hücresinde sarılır (60+ karakter komşu sütuna binmez); diğer hücreler tek satırdır', () => {
-    expect(kural('[data-isv-tablo] [data-isv-urun-hucre]')).toMatch(/white-space: normal;\n\s*overflow-wrap: anywhere;/)
+  it('ürün adı hücresi kısaltılmaz, kendi hücresinde YALNIZ BOŞLUKTA sarılır (sözcük ortasından bölünmez); boşluksuz uzun parça (kod) kendi aralığında kırılır; diğer hücreler tek satırdır', () => {
+    expect(kural('[data-isv-tablo] [data-isv-urun-hucre]')).toMatch(/white-space: normal;\n\s*overflow-wrap: break-word;\n\s*word-break: normal;/)
+    expect(kural('[data-isv-tablo] [data-isv-kod]')).toMatch(/overflow-wrap: anywhere;/)
+    // `anywhere` ürün hücresinin kendisinde YOK (normal sözcüğü de her yerden kırardı ve masaüstünde sütun alt sınırını sıfırlardı).
+    expect(kural('[data-isv-tablo] [data-isv-urun-hucre]')).not.toMatch(/anywhere/)
     expect(kural('[data-isv-tablo] td')).toMatch(/white-space: nowrap;/)
     expect(kural('[data-isv-tablo] thead th')).toMatch(/white-space: nowrap;/)
   })
@@ -259,19 +261,85 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
   it('Talep No düğmesi masaüstünde tek satırdır (sütun içeriğe göre açılır; STS-164: gerçek tarayıcıda 1604, 1366, 1351 ölçüldü), telefonda hücresinde sarılır (aşağıdaki ortam sorgusu)', () => {
     expect(css).toMatch(/\n\[data-isv-hedef\] \{\n\s*max-width: 100%;\n\s*white-space: nowrap;\n\}/)
     const dar = css.slice(css.indexOf('@media (max-width: 560px)'))
-    expect(dar).toMatch(/\[data-isv-satir\] \[data-isv-hedef\] \{\n\s*font-size: var\(--size-caption\);\n\s*white-space: normal;\n\s*overflow-wrap: anywhere;/)
+    expect(dar).toMatch(/\[data-isv-satir\] \[data-isv-hedef\] \{\n\s*font-size: var\(--size-caption\);\n\s*white-space: nowrap;/)
   })
 
-  it('telefonda Talep No numaraya yetecek payı alır (STS-160, STS-164): 360 ve 375 çerçevede Talep No tek satır; sütunlar ADIYLA seçilir (fotoğraf sütunu varken yokken sıra kaymaz); paylar toplamı 100', () => {
-    const liste = oku('components', 'hesap', 'iade-servis-liste.tsx')
-    // Sütunlar nth-child değil öznitelikle ayrılır; `col[data-isv-asama]` ya da `data-isv-tur` KULLANILMAZ (aynı adlı kurallar col'a da uygulanıp tablo ızgarasını bozar, ölçüldü).
-    expect(liste).toMatch(/<col data-isv-no="" \/>\s*<col data-isv-k-urun="" \/>\s*<col data-isv-k-tur="" \/>\s*<col data-isv-dar="" \/>\s*<col data-isv-k-asama="" \/>\s*<col data-isv-dar="" \/>/)
-    expect(css).toMatch(/\[data-isv-tablo\] col\[data-isv-no\] \{\n\s*width: 36%;\n\s*\}\n\n\s*\[data-isv-tablo\] col\[data-isv-k-urun\] \{\n\s*width: 21%;\n\s*\}\n\n\s*\[data-isv-tablo\] col\[data-isv-k-tur\] \{\n\s*width: 16%;\n\s*\}\n\n\s*\[data-isv-tablo\] col\[data-isv-k-asama\] \{\n\s*width: 27%;/)
+  it('telefonda (560 ve altı) İADE satırı İKİ KATLIDIR (STS-164): üst kat Talep No · Tür · Aşama, alt kat ürün adı tam genişlikte; ürün adı yüzde 21 sütuna sıkışmaz (kelime ortasından bölünme yok); Garanti tablosu bu düzene girmez', () => {
+    const dar = css.slice(css.indexOf('@media (max-width: 560px)'))
+    expect(liste).toMatch(/<table aria-label=\{m\('isv\.liste-aria'\)\} data-isv-tablo="" data-isv-iki-kat="">/)
+    expect(garantiKaynak).not.toMatch(/data-isv-iki-kat/)
+    expect(dar).toMatch(/\[data-isv-iki-kat\],\n\s*\[data-isv-iki-kat\] thead,\n\s*\[data-isv-iki-kat\] tbody \{\n\s*display: block;/)
+    expect(dar).toMatch(/\[data-isv-iki-kat\] thead tr,\n\s*\[data-isv-iki-kat\] \[data-isv-satir\] \{\n\s*display: grid;\n\s*grid-template-columns: 38% 22% minmax\(0, 1fr\);/)
+    // Ürün hücresi tüm genişliği kaplar ve ikinci kata gider; dar yüzde sütun payları (36/21/16/27) kalktı.
+    expect(dar).toMatch(/\[data-isv-iki-kat\] \[data-isv-urun-hucre\] \{\n\s*grid-column: 1 \/ -1;\n\s*grid-row: 2;/)
+    expect(css).not.toMatch(/col\[data-isv-/)
     expect(css).not.toMatch(/col:nth-child/)
-    // Telefonda görünen dört sütun: Talep No 36 + Ürün 21 + Tür 16 + Aşama 27 = 100.
-    expect(36 + 21 + 16 + 27).toBe(100)
-    // Talep No telefonda küçük yazı jetonuyla (13 px) çizilir.
-    expect(css).toMatch(/\[data-isv-satir\] \[data-isv-hedef\] \{\n\s*font-size: var\(--size-caption\);/)
+    // Ürünü olmayan kayıtta alt kat ÇİZİLMEZ (display none; masaüstünde "–" kalır).
+    expect(dar).toMatch(/\[data-isv-iki-kat\] \[data-isv-urunsuz\] \{\n\s*display: none;/)
+    // Satır sınırı satırın kendisindedir (iki katın arasında çizgi yok).
+    expect(dar).toMatch(/\[data-isv-iki-kat\] \[data-isv-satir\] \{\n\s*border-bottom: var\(--cizgi-ince\) solid hsl\(var\(--border-row\)\);/)
+    expect(dar).toMatch(/\[data-isv-iki-kat\] td \{\n\s*border-bottom: 0;/)
+    // Talep No telefonda küçük yazı jetonuyla (13 px) tek satırda kalır.
+    expect(dar).toMatch(/\[data-isv-satir\] \[data-isv-hedef\] \{\n\s*font-size: var\(--size-caption\);\n\s*white-space: nowrap;/)
+  })
+
+  it('"Ürün ve Seri No" başlığı telefonda yalnız görsel olarak gizlenir (ekran okuyucuda ve tablo anlamında kalır): 1 px kırpılmış, display:none DEĞİL; kayıt başına tek odak hedefi Talep No düğmesidir', () => {
+    const dar = css.slice(css.indexOf('@media (max-width: 560px)'))
+    const kural1 = dar.slice(dar.indexOf('[data-isv-iki-kat] thead th[data-isv-urun-baslik] {'))
+    const govde = kural1.slice(0, kural1.indexOf('}'))
+    expect(govde).toMatch(/position: absolute;/)
+    expect(govde).toMatch(/width: 1px;\n\s*height: 1px;/)
+    expect(govde).toMatch(/clip: rect\(0 0 0 0\);/)
+    expect(govde).not.toMatch(/display: none/)
+    const { container } = ciz('dolu')
+    const baslik = container.querySelector('thead th[data-isv-urun-baslik]')
+    expect(baslik?.textContent).toBe(T('isv.c-urun'))
+    expect(baslik?.getAttribute('scope')).toBe('col')
+    for (const satir of container.querySelectorAll('[data-isv-satir]')) {
+      expect(satir.querySelectorAll('button, a, input, select, textarea, [tabindex]')).toHaveLength(1)
+      expect(satir.querySelectorAll('button[data-isv-hedef]')).toHaveLength(1)
+    }
+  })
+
+  it('başlık ve hücre AYNI yatay dolguyla başlar (STS-164): başlık 6 + 6, hücre 6 + 6; ilk ve son sütun 16 (telefonda Talep No ve ürün satırı 8); grup satırı başlıkla aynı sol dolgu (masaüstü 16, telefon 8)', () => {
+    expect(kural('[data-isv-tablo] thead th')).toMatch(/padding: 0 var\(--bosluk-6\);/)
+    expect(kural('[data-isv-tablo] td')).toMatch(/padding: var\(--bosluk-6\);/)
+    expect(kural('[data-isv-tablo] tr > :first-child')).toMatch(/padding-left: var\(--bosluk-16\);/)
+    expect(kural('[data-isv-tablo] tbody[data-grup] > tr:first-child > th')).toMatch(/padding: var\(--bosluk-4\) var\(--bosluk-16\);/)
+    const dar = css.slice(css.indexOf('@media (max-width: 560px)'))
+    expect(dar).toMatch(/\[data-isv-tablo\] thead th,\n\s*\[data-isv-tablo\] td \{\n\s*padding-left: var\(--bosluk-4\);\n\s*padding-right: var\(--bosluk-4\);/)
+    expect(dar).toMatch(/\[data-isv-iki-kat\] \[data-isv-h-no\],\n\s*\[data-isv-iki-kat\] \[data-isv-urun-hucre\] \{\n\s*padding-left: var\(--bosluk-8\);/)
+    // Grup satırı telefonda sütun başlığıyla aynı 8 (önceden 16: başlıktan 8 px içerideydi).
+    expect(dar).toMatch(/\[data-isv-iki-kat\] tbody\[data-grup\] > tr:first-child > th \{\n\s*display: block;\n\s*padding-left: var\(--bosluk-8\);\n\s*padding-right: var\(--bosluk-8\);/)
+    // Talep No başlığı ve hücresi aynı işareti taşır (fotoğraf sütunu varken ilk sütun gizli olsa da hizalanır).
+    const { container } = ciz('dolu')
+    expect(container.querySelector('thead th[data-isv-h-no]')?.textContent).toBe(T('isv.c-no'))
+    expect(container.querySelector('[data-isv-satir] > td[data-isv-h-no] [data-isv-hedef]')).not.toBeNull()
+  })
+
+  it('ürün adı: normal sözcük olduğu gibi çizilir, yalnız 24 karakterden uzun BOŞLUKSUZ parça data-isv-kod içine alınır; ürünü olmayan kayıtta hücre data-isv-urunsuz işaretlenir ("–" kalır)', () => {
+    const { iadeler, siparisler } = ornekGirdi('dolu')
+    const kod = 'KOD-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+    const ad = 'Vortice Lineo 100 Quiet Wall Mounted Axial Extractor Fan with Humidity Sensor and Timer 100 mm'
+    const satirlar = [
+      { ...iadeSatiri(iadeler[0] as HesapIade, siparisler), urun: ad },
+      { ...iadeSatiri(iadeler[1] as HesapIade, siparisler), urun: `Mounted ${kod} Humidity` },
+      iadeSatiri(iadeler[2] as HesapIade, siparisler),
+    ]
+    const { container } = render(<IadeListesi m={(a) => T(a)} dil="tr" satirlar={satirlar} seciliId={null} onSec={() => {}} />)
+    const hucreler = [...container.querySelectorAll('[data-isv-urun-hucre]')]
+    expect(hucreler.map((h) => h.textContent)).toEqual([ad, `Mounted ${kod} Humidity`, '–'])
+    expect(hucreler[0]?.querySelectorAll('[data-isv-kod]')).toHaveLength(0)
+    expect([...(hucreler[1]?.querySelectorAll('[data-isv-kod]') ?? [])].map((k) => k.textContent)).toEqual([kod])
+    expect(hucreler.map((h) => h.hasAttribute('data-isv-urunsuz'))).toEqual([false, false, true])
+    expect(UZUN_PARCA_KURALI).toBe(24)
+  })
+
+  it('"Garantisi dolacak" kutusu: başlık ile ilk satırın üst çizgisi arasında panel başlıklarındaki kadar boşluk (--bosluk-2, ham px yok); çizgi yazıya değmez (STS-164, ölçüm 1366: 2 px)', () => {
+    expect(kural('[data-isv-alt-kutu] > b')).toMatch(/display: block;\n\s*padding-bottom: var\(--bosluk-2\);/)
+    expect(kural('[data-isv-alt-baslik]')).toMatch(/padding-bottom: var\(--bosluk-2\);/)
+    expect(kural('[data-isv-alt-satir]')).toMatch(/border-top: var\(--cizgi-ince\) solid hsl\(var\(--border-row\)\);/)
+    expect(garantiKaynak).toMatch(/<section data-isv-alt-kutu="">\s*<b>/)
   })
 
   it('kaynak: liste ve detay bileşeninde satır içi stil (style=) yok; görünüm yalnız hesap.css [data-isv-*] kuralları', () => {

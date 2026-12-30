@@ -10,7 +10,8 @@ import { siparisTarihi } from './siparis-ortak'
  * "Kayıt Listesi (Gruplu)" tablosu (prototip HesapIadeServis.dc `GrupluTalepTablo`; TSR-255 IS-6..IS-8; STS-157 prototipten yeniden kuruldu): 7 sütun
  * (Gör., Talep No, Ürün, Tür, Açılış, Aşama, Durum), satırlar duruma göre üç gruba bölünür ("Açık talepler (N)", "Çözüldü (N)", "Kapandı (N)"; boş grup
  * yazılmaz). Satır tıklanır; klavye ve ekran okuyucu için Talep No bir düğmedir (seçili satırda `aria-pressed`), görünmez hedef alanı hücrenin tamamıdır.
- * Görünüm tümüyle `hesap.css` `[data-isv-*]` kurallarındadır (masaüstünde sütunlar içeriğe göre dağılır, telefonda sabit yüzde paylar). "Gör." sütunu yalnız fotoğraflı kayıt varsa vardır
+ * Görünüm tümüyle `hesap.css` `[data-isv-*]` kurallarındadır (masaüstünde sütunlar içeriğe göre dağılır; telefonda satır İKİ KATLIDIR: üst kat Talep No, Tür, Aşama, alt kat ürün adı tam genişlikte;
+ * ürünü olmayan kayıtta alt kat çizilmez, "Ürün ve Seri No" başlığı yalnız ekran okuyucuya görünür). "Gör." sütunu yalnız fotoğraflı kayıt varsa vardır
  * (fotoğraf kaynağı yokken boş kare çizilmez). 560 px ve altında Gör., Açılış ve Durum sütunları gizlenir
  * (`data-isv-dar`): prototip yedi sütunu 42 px'e sıkıştırıp birbirine bindirir, bu prototip hatasıdır ve KOPYALANMAZ (OPS kararı); ürün ve aşama önceliklidir.
  */
@@ -38,6 +39,18 @@ export function AsamaCubugu({ adim }: { adim: IadeAdimi | null }) {
   )
 }
 
+/** Boşluksuz uzun parça (kod, seri no): bu uzunluktan sonrası kendi aralığında kırılabilir; normal sözcük yalnız boşlukta sarılır. */
+const UZUN_PARCA = 24
+
+/** Ürün adı: normal sözcükler olduğu gibi (yalnız boşlukta sarılır); yalnız boşluksuz uzun parça `data-isv-kod` içine alınır ve gerekirse kırılır. */
+function UrunAdi({ ad }: { ad: string }) {
+  return (
+    <>
+      {ad.split(/(\s+)/).map((parca, i) => (parca.length > UZUN_PARCA ? <span key={i} data-isv-kod="">{parca}</span> : parca))}
+    </>
+  )
+}
+
 export function IadeListesi({
   m,
   dil,
@@ -55,17 +68,7 @@ export function IadeListesi({
   const fotoVar = satirlar.some((s) => Boolean(s.foto))
   const sutunSayisi = fotoVar ? 7 : 6
   return (
-    <table aria-label={m('isv.liste-aria')} data-isv-tablo="">
-      {/* Sütun grubu: dar ekranda gizlenen sütunlar `col[data-isv-dar]` ile çöker; payları sütun adı özniteliği belirler (sıra fotoğraf sütunuyla kaymasın). Grup başlığının colSpan'ı sütun sayısıdır. */}
-      <colgroup>
-        {fotoVar ? <col data-isv-dar="" /> : null}
-        <col data-isv-no="" />
-        <col data-isv-k-urun="" />
-        <col data-isv-k-tur="" />
-        <col data-isv-dar="" />
-        <col data-isv-k-asama="" />
-        <col data-isv-dar="" />
-      </colgroup>
+    <table aria-label={m('isv.liste-aria')} data-isv-tablo="" data-isv-iki-kat="">
       <thead>
         <tr>
           {fotoVar ? (
@@ -73,8 +76,12 @@ export function IadeListesi({
               {m('isv.c-gor')}
             </th>
           ) : null}
-          <th scope="col">{m('isv.c-no')}</th>
-          <th scope="col">{m('isv.c-urun')}</th>
+          <th scope="col" data-isv-h-no="">
+            {m('isv.c-no')}
+          </th>
+          <th scope="col" data-isv-urun-baslik="">
+            {m('isv.c-urun')}
+          </th>
           <th scope="col">{m('isv.c-tur')}</th>
           <th scope="col" data-isv-dar="">
             {m('isv.c-acilis')}
@@ -104,14 +111,14 @@ export function IadeListesi({
                       {s.foto ? <PhotoStage src={s.foto} alt="" boy="satir" genislik="var(--bosluk-32)" yukseklik="var(--bosluk-32)" kose="var(--radius-kucuk)" data-isv-gorsel="" /> : null}
                     </td>
                   ) : null}
-                  <td data-isv-hucre-hedef="">
+                  <td data-isv-hucre-hedef="" data-isv-h-no="">
                     {/* DS Button, `ikon` türü: görünümü çağıran verir (düz kalın metin, hesap.css `[data-isv-hedef]`); klavye ve ekran okuyucu için gerçek düğme. */}
                     <Button tur="ikon" data-isv-hedef="" aria-pressed={secili}>
                       {s.no}
                     </Button>
                   </td>
-                  <td data-isv-urun-hucre="">
-                    <strong>{s.urun ?? '–'}</strong>
+                  <td data-isv-urun-hucre="" data-isv-urunsuz={s.urun === null ? '' : undefined}>
+                    <strong>{s.urun === null ? '–' : <UrunAdi ad={s.urun} />}</strong>
                   </td>
                   <td>
                     <span data-isv-tur="iade">{m('isv.t-iade')}</span>
