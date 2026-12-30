@@ -6,6 +6,7 @@ const yukleyici = vi.hoisted(() => ({ yukle: vi.fn(), urun: vi.fn() }))
 vi.mock('@/lib/hesaplayici/fan-veri-yukle', () => ({ fanVeriSetiYukle: yukleyici.yukle, fanUrunBilgisiYukle: yukleyici.urun }))
 vi.mock('@/lib/tazeleme/gunluk', () => ({ gunluk: vi.fn() }))
 
+import { sogukAsamaBildir } from '@/lib/katalog/sayfa/hesapla-soguk-olcum'
 import { dynamic, GET } from './route'
 
 const iste = (sorgu: string, ip = '203.0.113.7') => GET(new Request('http://yerel.test/api/hesapla-sec?' + sorgu, { headers: { 'x-real-ip': ip } }))
@@ -38,6 +39,21 @@ describe('GET /api/hesapla-sec', () => {
     expect(g.satirlar[0].sku).toBe('VRT-17164')
     expect(g.satirlar[0].marka).toBeUndefined()
     expect(JSON.stringify(g)).not.toContain('gizli')
+  })
+  it('Server-Timing: önbellek isabetinde yalnız zenginlestirme; kaçırılınca soğuk aşamalar soguk- önekiyle (URN-436)', async () => {
+    yukleyici.yukle.mockResolvedValue(FAN_FIKSTUR)
+    const sicak = await iste(GECERLI, '203.0.113.31')
+    expect(sicak.headers.get('server-timing')).toMatch(/^zenginlestirme;dur=\d+\.\d$/)
+    yukleyici.yukle.mockImplementationOnce(async () => {
+      sogukAsamaBildir([{ ad: 'modeller', ms: 4200.46 }, { ad: 'toplam', ms: 5800 }])
+      return FAN_FIKSTUR
+    })
+    const soguk = await iste(GECERLI, '203.0.113.32')
+    expect(soguk.headers.get('server-timing')).toMatch(/^soguk-modeller;dur=4200\.5, soguk-toplam;dur=5800\.0, zenginlestirme;dur=\d+\.\d$/)
+    expect(soguk.status).toBe(200)
+    // İstekler birbirinin aşamasını görmez.
+    const sonraki = await iste(GECERLI, '203.0.113.33')
+    expect(sonraki.headers.get('server-timing')).not.toContain('soguk-')
   })
   it('her istekte çalışır (force-dynamic), çerez yazmaz', async () => {
     expect(dynamic).toBe('force-dynamic')

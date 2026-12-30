@@ -6,7 +6,7 @@ import type { ListeBakisi, ListeEylemi, ListeSutunu } from '@/components/panel/l
 import { durumAnahtari, durumRozetAdi, durumSinifi, GECERLILIK_ISLEYEN, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
 import { ISLEM_ANAHTARI, satirIslemleri } from '@/lib/panel/teklifler/eylem'
 import { MENU_SIMGE, numaraMenusu, satirMenusu, siradakiAdim } from '@/lib/panel/teklifler/menu'
-import { doldur } from '@/lib/panel/teklifler/doldur'
+import { doldur, doldurSayili } from '@/lib/panel/teklifler/doldur'
 import { CEVAP_GUN, DOLACAK_GUN, gecikmeNedeni, gunFarki, kalemAdi, ortalamaKar, paraToplami, revizyonEtiketi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
 import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import { teklifZinciri } from '@/lib/panel/teklifler/zincir'
@@ -33,7 +33,12 @@ const ms = (iso: string): number => {
 const TANIMSIZ = { tanimsiz: true } as const
 
 /** Kâr yüzdesi yazısı (prototip `yuz`): eksi işaret başta, tek ondalık, Türkçe yazım (`-%210`). */
-export const karYazisi = (v: number, dil: 'tr' | 'en'): string => `${v < 0 ? '-' : ''}%${Math.abs(v).toLocaleString(yerelDil(dil), { maximumFractionDigits: 1 })}`
+/** Yüzde yazısı: Türkçede işaret sayıdan ÖNCE ("%12"), İngilizcede sonra ("12%"). */
+export const yuzdeYazisi = (v: number, dil: 'tr' | 'en'): string => {
+  const s = v.toLocaleString(yerelDil(dil), { maximumFractionDigits: 1 })
+  return dil === 'en' ? `${s}%` : `%${s}`
+}
+export const karYazisi = (v: number, dil: 'tr' | 'en'): string => `${v < 0 ? '-' : ''}${yuzdeYazisi(Math.abs(v), dil)}`
 
 /** Geçerlilik altyazısı (prototip 146): süresi dolduysa "Doldu", işleyen durumda kalan gün; yedi gün ve altı uyarı rengi. */
 export function gecerlilikAltyazisi(t: TeklifKaydi, { M, bugun }: Pick<TabloBaglami, 'M' | 'bugun'>): { alt?: string; altTon?: 'tehlike' | 'uyari' } {
@@ -155,7 +160,7 @@ export function teklifSutunlari({ M, dil, bugun, maliyetYetkisi = false }: Tablo
       esnek: true,
       metin: (t) => t.musteri,
       // Prototip 145 (`belgeSatir`): alt satır kalem sayısı; proje adı bu dilimde okunmuyor.
-      hucre: (t) => (t.musteri === '' ? TANIMSIZ : { iki: true, ana: t.musteri, ...(t.kalemler.length === 0 ? {} : { alt: doldur(M('tk.pano-kalem'), { n: t.kalemler.length }) }) }),
+      hucre: (t) => (t.musteri === '' ? TANIMSIZ : { iki: true, ana: t.musteri, ...(t.kalemler.length === 0 ? {} : { alt: doldurSayili(M, 'tk.pano-kalem', 'tkl.kalem-tek', t.kalemler.length) }) }),
     },
     {
       id: 'durum',
