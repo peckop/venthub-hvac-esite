@@ -33,7 +33,7 @@
 --   (3) Bu işlev 'draft' dışında hiçbir durumu silmez: iptal ve iptal edilmiş taslağın (cancelled) silinmesi bu kapsamda DEĞİL.
 -- GERİ ALMA: birleşmeden ÖNCE PR'ı kapat. Birleştikten sonra yeni migration: drop function public.quote_toplu_sil(uuid[]). İşlevi düşürmek silinmiş teklifleri GERİ GETİRMEZ (silme geri alınamaz);
 --   hazır betik: scripts/db/geri-alma/20261230150000_teklif_toplu_sil.geri-al.sql.
--- TİP/TABAN: yeni işlev tipe girer (pnpm supabase:gen, ALTYAPI); şema tabanı yenilenir (INV-TABAN-TAZE-1). Elle eklenen tip: src/types/database.types.ts.
+-- TİP/TABAN: yeni işlev tipe girer (pnpm supabase:gen, ALTYAPI); şema tabanı yenilenir (INV-TABAN-TAZE-1). Tip dosyası (src/types/database.types.ts) üretilmiş artefakttır: bu dalda ELLE eklenmedi, ALTYAPI birleşme sonrası yeniler.
 -- ⚠ MIGRATION İÇERİR (kural 13): master'a birleşince prod'a OTOMATİK uygulanır; yalnız Recep onayıyla birleşir. security-reviewer okuması zorunlu.
 set lock_timeout = '5s';
 set statement_timeout = '60s';

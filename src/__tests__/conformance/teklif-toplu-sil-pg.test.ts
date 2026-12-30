@@ -126,7 +126,9 @@ insert into public.kullanici_rol (tenant_id, kullanici_id, rol_id) values
 set session_replication_role = origin;
 `
 
-const claims = (sub: string, tenant: string): string => JSON.stringify({ sub, role: 'authenticated', app_metadata: { tenant_id: tenant } })
+/** Sahte/bayat jeton kolları için ek claim'ler (ör. user_metadata.role); yalnız ilgili testte kurulur ve `finally` ile sıfırlanır. */
+let EK_CLAIM: Record<string, unknown> = {}
+const claims = (sub: string, tenant: string): string => JSON.stringify({ sub, role: 'authenticated', app_metadata: { tenant_id: tenant }, ...EK_CLAIM })
 
 type PgHata = { kod: string; mesaj: string }
 type Sonuc = { silinen: number; silinemeyen: number; silinen_idler: string[]; silinemeyenler: Array<{ id: string; sebep: string }> }
@@ -366,6 +368,38 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
     expect(await var_(a)).toBe(true)
   })
 
+  it('sahte/bayat jeton: profili A, jeton kiracısı B olan yönetici B kiracısının teklifini SİLEMEZ (kiracı canlı profilden); kendi kiracısınınkini siler', async () => {
+    const b = uid(1, '8')
+    const a = await taslak()
+    await tohumla([{ id: b, tenant: T_B }])
+    const s = await sil(U.yoneticiA, T_B, [b, a]) // jeton: B, profil: A
+    expect(s.silinen_idler).toEqual([a])
+    expect(sebepler(s)).toEqual({ [b]: 'bulunamadi' })
+    expect(await var_(b)).toBe(true)
+    // Tersi: profili B, jeton A: A'nın taslağını silemez.
+    const a2 = await taslak()
+    const s2 = await sil(U.yoneticiB, T_A, [a2])
+    expect(s2.silinen).toBe(0)
+    expect(sebepler(s2)).toEqual({ [a2]: 'bulunamadi' })
+    expect(await var_(a2)).toBe(true)
+    await c.query('delete from public.venthub_quotes where id = $1', [b])
+  })
+
+  it('sahte jeton: user_metadata.role = admin taşıyan müşteri (ve app_metadata ham rol iddiası) 42501 alır; hiçbir şey silinmez', async () => {
+    const id = await taslak()
+    EK_CLAIM = { user_metadata: { role: 'admin', tenant_id: T_A }, app_metadata: { tenant_id: T_A, role: 'admin' } }
+    try {
+      expect((await hata(() => sil(U.musteriA, T_A, [id])))?.kod).toBe('42501')
+      expect((await hata(() => sil(U.profilsiz, T_A, [id])))?.kod).toBe('42501')
+      // Panel profili olan ama sil yetkisi olmayan personel de ham claim ile yükselemez (kiracısı çözülür, kapı canlı yetkiden).
+      expect((await hata(() => sil(U.satisA, T_A, [id])))?.kod).toBe('42501')
+      expect((await hata(() => sil(U.viewerA, T_A, [id])))?.kod).toBe('42501')
+    } finally {
+      EK_CLAIM = {}
+    }
+    expect(await var_(id)).toBe(true)
+  })
+
   it('durum: requested (müşteri talebi) ve quoted silinmez ("durum_uygun_degil"); numaralı taslak "numarali"; durum numaradan önce raporlanır', async () => {
     const talep = uid(10, 'd')
     const quoted = uid(11, 'd')
@@ -391,7 +425,8 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
   })
 
   it('bağ: dokuz bağ türünün her biri taslağı "bagli" yapar ve silmez (amended_from, root_quote_id, superseded_by, converted_order_id, gelen revizyon/kök/devralan, kabul kanıtı, belirteç, e-posta olayı)', async () => {
-    const ana = uid(1, 'e') // başka teklifler bunu gösterir
+    // GELEN bağlar: her biri için AYRI hedef (kendisi hiçbir dışa bağ taşımaz) ve onu gösteren AYRI çocuk; migration'daki üç gelen koşuldan biri silinirse yalnız o hedef silinir.
+    const gelen = { amended_from: uid(1, 'e'), root_quote_id: uid(2, 'e'), superseded_by: uid(3, 'e') }
     const bagli: Record<string, string> = {}
     const ekle = (ad: string, t: Omit<Tohum, 'id'>): Tohum => {
       const id = uid(100 + Object.keys(bagli).length, 'e')
@@ -399,13 +434,18 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
       return { id, ...t }
     }
     await tohumla([
-      { id: ana, status: 'draft' },
-      ekle('amended_from', { amended: ana }),
-      ekle('root_quote_id', { root: ana }),
-      ekle('superseded_by', { superseded: ana }),
+      { id: gelen.amended_from },
+      { id: gelen.root_quote_id },
+      { id: gelen.superseded_by },
+      ekle('amended_from', { amended: uid(900, 'e') }),
+      ekle('root_quote_id', { root: uid(901, 'e') }),
+      ekle('superseded_by', { superseded: uid(902, 'e') }),
       ekle('converted_order_id', { order: 'a1660000-0000-4000-8000-000000000001' }),
+      ekle('cocuk_amended_from', { amended: gelen.amended_from }),
+      ekle('cocuk_root_quote_id', { root: gelen.root_quote_id }),
+      ekle('cocuk_superseded_by', { superseded: gelen.superseded_by }),
     ])
-    // Gelen bağlar: ana'yı gösterenler (ana "bagli" olur) ve çocuk kayıtlar.
+    // Kabul kanıtı, belirteç ve e-posta olayı taşıyan taslaklar.
     const kanit = ekle('kabul_kaniti', {})
     const belirtec = ekle('kabul_belirteci', {})
     const eposta = ekle('email_events', {})
@@ -420,16 +460,17 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
     await c.query(`insert into public.quote_email_events (quote_id, status) values ('${bagli.email_events}', 'sent')`)
     await c.query('set session_replication_role = origin')
 
-    const hedefler = [...Object.values(bagli), ana]
+    const hedefler = [...Object.values(bagli), ...Object.values(gelen)]
     const s = await sil(U.yoneticiA, T_A, hedefler)
     expect(s.silinen).toBe(0)
     for (const [ad, id] of Object.entries(bagli)) {
       expect(sebepler(s)[id], `${ad} bagi taslagi korumadi`).toBe('bagli')
       expect(await var_(id), `${ad}: teklif silindi`).toBe(true)
     }
-    // ana: başka tekliflerin amended_from/root/superseded_by'si onu gösteriyor (gelen bağ).
-    expect(sebepler(s)[ana]).toBe('bagli')
-    expect(await var_(ana)).toBe(true)
+    for (const [ad, id] of Object.entries(gelen)) {
+      expect(sebepler(s)[id], `gelen ${ad} bagi taslagi korumadi`).toBe('bagli')
+      expect(await var_(id), `gelen ${ad}: teklif silindi`).toBe(true)
+    }
   })
 
   it('bağ: kendi kökü olan teklif (root_quote_id = id) bağlı SAYILMAZ; yalnız kendini gösteren bağ silmeyi engellemez', async () => {
