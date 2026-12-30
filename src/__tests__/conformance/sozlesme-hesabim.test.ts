@@ -30,6 +30,7 @@ import {
   HESAP_FATURA_PROFILI_GUNCELLENEN_KOLONLAR,
   HESAP_FATURA_PROFILI_OKUNAN_KOLONLAR,
   HESAP_FATURA_PROFILI_YAZILAN_KOLONLAR,
+  HESAP_IADE_KALEM_OKUNAN_KOLONLAR,
   HESAP_IADE_KALEM_YAZILAN_KOLONLAR,
   HESAP_IADE_OKUNAN_KOLONLAR,
   HESAP_IADE_YAZILAN_KOLONLAR,
@@ -90,6 +91,7 @@ const DERLEME_BAGI = [
   HESAP_IADE_OKUNAN_KOLONLAR satisfies readonly SatirKolonu<'venthub_returns'>[],
   HESAP_IADE_YAZILAN_KOLONLAR satisfies readonly EkleKolonu<'venthub_returns'>[],
   HESAP_IADE_KALEM_YAZILAN_KOLONLAR satisfies readonly EkleKolonu<'venthub_returns'>[],
+  HESAP_IADE_KALEM_OKUNAN_KOLONLAR satisfies readonly SatirKolonu<'venthub_returns'>[],
 ]
 
 const TIPLER = oku('src/types/database.types.ts')
@@ -139,7 +141,7 @@ const SEMALAR: TabloSemasi[] = [
 
 describe('INV-SOZLESME-HESABIM-1 (b) · şemadaki her kolon database.types.ts tablosunda var', () => {
   it('derleme anı bağı kuruldu (bloğun kendisi tsc içindir)', () => {
-    expect(DERLEME_BAGI).toHaveLength(17)
+    expect(DERLEME_BAGI).toHaveLength(18)
   })
 
   it('tip ayrıştırıcısı bilinen tabloyu doğru okur (elle yazılmış beklenti), olmayan tabloda fırlatır', () => {

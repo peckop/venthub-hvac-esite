@@ -52,7 +52,13 @@ export type IadeSiniri = { tur: 'sinir'; kod: 'acik_tavan' | 'kalem_miktar' }
  */
 const KALEM_OKUNAN_KOLONLAR = ['id', 'order_id', 'product_name', 'quantity'] as const
 
+/**
+ * Açık talep eşlemesi için okunan kolonlar (STS-161): liste kolonlarına ek olarak `order_item_id` (ALT-410). Eşleme önce kalem kimliğiyledir; kalemsiz eski kayıtlarda (`order_item_id` boş)
+ * açıklamanın "Ürün: ad × n" satırındaki ad kullanılır. Bağ testi `iade.sozlesme.test.ts` (ortak şema `HESAP_IADE_KALEM_OKUNAN_KOLONLAR`).
+ */
+const IADE_ESLEME_KOLONLARI = ['id', 'order_id', 'reason', 'description', 'status', 'created_at', 'order_item_id'] as const
 const SECIM = secim(IADE_OKUNAN_KOLONLAR)
+const ESLEME_SECIM = secim(IADE_ESLEME_KOLONLARI)
 const KALEM_SECIM = secim(KALEM_OKUNAN_KOLONLAR)
 
 /** Kullanıcının iadeleri, en yeni önce. İade yoksa `iadeler` boş dizidir (hata değil). */
@@ -100,12 +106,11 @@ export async function iadeTalebiOlustur(supabase: SupabaseClient<Database>, gird
   // Eşleme açıklamanın "Ürün: ad × n" satırındaki ADLA yapılır (kalemsiz eski kayıtlar için de çalışır). Açık = requested, approved, in_transit, received (ve bilinmeyen kod: "kalanı Açık");
   // refunded, rejected ve cancelled sonrası yeniden açılabilir. ASIL kapı artık veritabanıdır (ALT-410: kalem başına kısmi tekil indeks, yarışı da kapatır; ekleme 23505 alırsa aşağıda aynı numara döner).
   const ad = iadeUrunAdi(kalem.data.product_name)
-  const mevcutAcik = await acikTalepBul(supabase, oturum.kullaniciId, girdi.order_id, ad)
+  const mevcutAcik = await acikTalepBul(supabase, oturum.kullaniciId, girdi.order_id, girdi.kalem_id, ad)
   if (typeof mevcutAcik === 'object' && mevcutAcik !== null) return mevcutAcik
   if (mevcutAcik !== null) return { tur: 'acik_talep_var', no: mevcutAcik }
   // ALT-410 (STS-155): kalem ve miktar artık yapısal kolonlarda (`order_item_id`, `quantity`); açıklamadaki "Ürün: ad × n" satırı ekran (liste, panel) o satırı okuduğu için KALIR.
-  // GEÇİCİ genişletme: `database.types.ts` migration canlıya çıkıp tipler yenilenene kadar iki kolonu bilmez; yenilenince `& {…}` kalkar.
-  const yuk: TablesInsert<'venthub_returns'> & { order_item_id: string; quantity: number } = {
+  const yuk: TablesInsert<'venthub_returns'> = {
     user_id: oturum.kullaniciId,
     order_id: girdi.order_id,
     reason: girdi.reason,
@@ -123,7 +128,7 @@ export async function iadeTalebiOlustur(supabase: SupabaseClient<Database>, gird
     const ham: HamHata = yanit.error
     // Kalem başına tek açık talep kısmi tekil indeksle DB'de kesindir (yarış dahil): ikinci eşzamanlı istek 23505 alır → mevcut talebin numarası.
     if (ham.code === '23505') {
-      const mevcutAcik = await acikTalepBul(supabase, oturum.kullaniciId, girdi.order_id, iadeUrunAdi(kalem.data.product_name))
+      const mevcutAcik = await acikTalepBul(supabase, oturum.kullaniciId, girdi.order_id, girdi.kalem_id, iadeUrunAdi(kalem.data.product_name))
       if (typeof mevcutAcik === 'object' && mevcutAcik !== null) return mevcutAcik
       return mevcutAcik === null ? hata('veri_hatasi') : { tur: 'acik_talep_var', no: mevcutAcik }
     }
@@ -140,11 +145,11 @@ export async function iadeTalebiOlustur(supabase: SupabaseClient<Database>, gird
   return { tur: 'tamam', iade: yanit.data }
 }
 
-/** Kullanıcının bu siparişteki AÇIK talebi (ürün adıyla eşlenir; ekranın okuduğu "Ürün: ad × n" satırı). Gösterim numarası ya da `null` (yok); okuma hatası kendi sonuç birleşimiyle. */
-async function acikTalepBul(supabase: SupabaseClient<Database>, kullaniciId: string, siparisId: string, urunAdi: string): Promise<string | null | HesapHatasi> {
-  const sorgu = supabase.from('venthub_returns').select(SECIM).eq('user_id', kullaniciId).eq('order_id', siparisId).limit(LISTE_UST_SINIRI)
+/** Kullanıcının bu siparişteki AÇIK talebi: kalem kimliğiyle eşlenir; kalemsiz eski kayıtta (order_item_id boş) ürün adıyla (ekranın okuduğu "Ürün: ad × n" satırı). Gösterim numarası ya da `null` (yok); okuma hatası kendi sonuç birleşimiyle. */
+async function acikTalepBul(supabase: SupabaseClient<Database>, kullaniciId: string, siparisId: string, kalemId: string, urunAdi: string): Promise<string | null | HesapHatasi> {
+  const sorgu = supabase.from('venthub_returns').select(ESLEME_SECIM).eq('user_id', kullaniciId).eq('order_id', siparisId).limit(LISTE_UST_SINIRI)
   const okunan = await sorgula(sorgu)
   if (okunan.tur === 'hata') return okunan
-  const acik = (okunan.data ?? []).find((i) => iadeGrubu(i.status) === 'acik' && iadeAciklamasiniCoz(i.description).urun === urunAdi)
+  const acik = (okunan.data ?? []).find((i) => iadeGrubu(i.status) === 'acik' && ((i.order_item_id ?? null) === null ? iadeAciklamasiniCoz(i.description).urun === urunAdi : i.order_item_id === kalemId))
   return acik === undefined ? null : iadeTalepNo(acik.id, acik.created_at)
 }
