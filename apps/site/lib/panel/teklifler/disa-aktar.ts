@@ -23,7 +23,23 @@ export type { TeklifCsvMetni } from './csv'
  *    reddedilirse `iz-yazilamadi` döner (kapalı karar, dosya yok).
  * Kolonlar ve biçim `csv.ts`'dedir.
  */
-export type DisaAktarHatasi = { kod: 'yetkisiz' } | { kod: 'okunamadi' } | { kod: 'iz-yazilamadi' } | { kod: 'gecersiz-suzgec' }
+export type DisaAktarHatasi = { kod: 'yetkisiz' } | { kod: 'okunamadi' } | { kod: 'iz-yazilamadi' } | { kod: 'gecersiz-suzgec' } | { kod: 'gecersiz-secim' } | { kod: 'cok-secim' }
+
+/** Toplu "Dışa aktar" seçili kimlik üst sınırı: sınır aşılırsa istek reddedilir (ne sorgu ne iz). */
+export const SECILI_EN_COK = 500
+const KIMLIK_KALIBI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Seçili kimlikler: dizi, her biri kimlik biçiminde metin, 1..SECILI_EN_COK; yinelenenler teke iner. Geçersizse null, sınır aşımında 'cok'. */
+function seciliCoz(ham: unknown): ReadonlySet<string> | null | 'cok' {
+  if (!Array.isArray(ham) || ham.length === 0) return null
+  if (ham.length > SECILI_EN_COK) return 'cok'
+  const kume = new Set<string>()
+  for (const k of ham as unknown[]) {
+    if (typeof k !== 'string' || !KIMLIK_KALIBI.test(k)) return null
+    kume.add(k.toLowerCase())
+  }
+  return kume
+}
 
 export type DisaAktarSonucu = { ok: true; dosyaAdi: string; icerik: string; satir: number; kesildi: boolean } | { ok: false; hata: DisaAktarHatasi }
 
@@ -38,6 +54,11 @@ export interface DisaAktarIstegi {
    * (`gecersiz-suzgec`): ne sorgu ne iz atılır, süzgeçsiz tüm liste verilmez. Arama metni (`q`) yalnız burada, sunucuda uygulanır; iz satırına yazılmaz.
    */
   readonly suzgec?: unknown
+  /**
+   * Toplu "Dışa aktar" (STS-162, prototip: yalnız SEÇİLİ kayıtlar): ekranda seçili kimlikler, HAM değer. Verilirse dosya süzgeç kümesi ∩ seçili kimlikler olur (kiracı süzgeci ve okuma yetkisi
+   * sunucuda aynen geçerlidir; başka kiracının kimliği hiçbir zaman dosyaya girmez). Geçersiz biçim ya da boş dizi = ret ("gecersiz-secim"), üst sınır aşımı = ret ("cok-secim"); ikisinde ne sorgu ne iz atılır.
+   */
+  readonly secili?: unknown
   /** "Bugün" (tarih süzgeci için); verilmezse şimdiki zaman. Testler sabit verir. */
   readonly simdi?: Date
 }
@@ -47,6 +68,12 @@ const hata = (kod: DisaAktarHatasi['kod']): DisaAktarSonucu => ({ ok: false, hat
 export async function teklifDisaAktar(supabase: SupabaseClient<Database>, istek: DisaAktarIstegi): Promise<DisaAktarSonucu> {
   const { oturumRolu, kiraciId, aktorId } = istek
   if (oturumRolu === null || !PANEL_ROLLERI.includes(oturumRolu) || kiraciId === null || aktorId === null) return hata('yetkisiz')
+  // Seçili kimlikler de yetkiden sonra, ilk sorgudan önce doğrulanır (süzgeçle aynı kural).
+  const seciliHam = istek.secili === undefined || istek.secili === null ? null : seciliCoz(istek.secili)
+  if (istek.secili !== undefined && istek.secili !== null) {
+    if (seciliHam === 'cok') return hata('cok-secim')
+    if (seciliHam === null) return hata('gecersiz-secim')
+  }
   // Süzgeç yetki kararından SONRA, ilk sorgudan ÖNCE doğrulanır: geçersiz süzgeç = ret (süzgeçsiz tüm liste DEĞİL), ne sorgu ne iz.
   const suzgec = suzgecCoz(istek.suzgec)
   if (suzgec === null) return hata('gecersiz-suzgec')
@@ -57,7 +84,9 @@ export async function teklifDisaAktar(supabase: SupabaseClient<Database>, istek:
   // "Benim" süzgecinde sorumlu okuması düştüyse dosya boş ya da eksik çıkardı ("0 satır" yalanı): iz yazılmadan okunamadi döner.
   if (suzgec.hizli === 'benim' && okuma.sorumluOkunamadi === true) return hata('okunamadi')
   // Dışa aktarılan küme süzgeçle daralır; iz satırındaki sayı DOSYADAKİ (süzülmüş) satır sayısıdır. İze yalnız kapalı kümeden kodlar yazılır (arama metni, müşteri adı yok).
-  const teklifler = suzgecUygula(okuma.teklifler, suzgec, bugunGunu(istek.simdi ?? new Date()), istek.metin.durumAdi)
+  const suzulen = suzgecUygula(okuma.teklifler, suzgec, bugunGunu(istek.simdi ?? new Date()), istek.metin.durumAdi)
+  const seciliKume = seciliHam === null || seciliHam === 'cok' ? null : seciliHam
+  const teklifler = seciliKume === null ? suzulen : suzulen.filter((t) => seciliKume.has(t.id.toLowerCase()))
   const satir = teklifler.length
   const suzgecIz = suzgecIzi(suzgec)
   try {
@@ -67,7 +96,7 @@ export async function teklifDisaAktar(supabase: SupabaseClient<Database>, istek:
       table_name: 'venthub_quotes',
       row_pk: null,
       action: 'CUSTOM',
-      after: { satir, kesildi: okuma.kesildi, ...(suzgecIz === null ? {} : { suzgec: suzgecIz }) },
+      after: { satir, kesildi: okuma.kesildi, /* secili: istemcinin gönderdiği TEKİL kimlik sayısı (eşleşen kayıt sayısı değil); dosyaya giren gerçek sayı satir'dir, denetimde o esas alınır. */ ...(seciliKume === null ? {} : { secili: seciliKume.size }), ...(suzgecIz === null ? {} : { suzgec: suzgecIz }) },
       comment: `Teklif listesi CSV disa aktarimi: ${satir} satir`,
     })
     if (iz.error) return hata('iz-yazilamadi')

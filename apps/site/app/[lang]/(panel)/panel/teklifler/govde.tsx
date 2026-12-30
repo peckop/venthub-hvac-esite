@@ -27,7 +27,7 @@ export interface SorumluBaglantisi {
   readonly ata: NonNullable<ComponentProps<typeof TeklifListesi>['sorumluEylemi']>['ata']
 }
 
-export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = false, simdi, taban = PANEL_KOKU, olcum, sorumlu }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; csvEylemi?: (dil: string, suzgec?: EkranSuzgeci) => Promise<DisaAktarSonucu>; csvGoster?: boolean; simdi: Date; taban?: string; olcum?: OlcumAyari; sorumlu?: SorumluBaglantisi }) {
+export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = false, simdi, taban = PANEL_KOKU, olcum, sorumlu }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; csvEylemi?: (dil: string, suzgec?: EkranSuzgeci, secili?: readonly string[]) => Promise<DisaAktarSonucu>; csvGoster?: boolean; simdi: Date; taban?: string; olcum?: OlcumAyari; sorumlu?: SorumluBaglantisi }) {
   const metin = teklifMetniDilden(lang)
   return (
     // Süzgeç yuvası: liste süzgeçleri bellekte yazar, sayfa başlığındaki CSV düğmesi tıklanırken okur (dosya = ekranda süzülen küme).
@@ -48,7 +48,7 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = fa
     >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
-        <TeklifVerisi okuma={okuma} lang={lang} sorgu={sorgu} metin={metin} bugun={bugunGunu(simdi)} olcum={olcum} sorumlu={sorumlu} />
+        <TeklifVerisi okuma={okuma} lang={lang} sorgu={sorgu} metin={metin} bugun={bugunGunu(simdi)} olcum={olcum} csvEylemi={csvEylemi} sorumlu={sorumlu} />
       </Suspense>
     </ListeSayfasi>
     </BaslikOzetiSaglayici>
@@ -56,7 +56,7 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = fa
   )
 }
 
-async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun, olcum, sorumlu }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; metin: Readonly<Record<string, string>>; bugun: string; olcum: OlcumAyari | undefined; sorumlu: SorumluBaglantisi | undefined }) {
+async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun, olcum, csvEylemi, sorumlu }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; metin: Readonly<Record<string, string>>; bugun: string; olcum: OlcumAyari | undefined; csvEylemi: ((dil: string, suzgec?: EkranSuzgeci, secili?: readonly string[]) => Promise<DisaAktarSonucu>) | undefined; sorumlu: SorumluBaglantisi | undefined }) {
   const sonuc = await okuma
   const degistirebilir = sorumlu === undefined ? false : await sorumlu.degistirebilir.catch(() => false)
   if (sonuc.durum === 'olculemedi') return <p role="alert">{metin['tkl.okunamadi']}</p>
@@ -72,6 +72,7 @@ async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun, olcum, sorumlu }
       maliyetYetkisi={sonuc.maliyetYetkisi}
       sorumluOkunamadi={sonuc.sorumluOkunamadi === true}
       {...(olcum === undefined ? {} : { olcum })}
+      {...(csvEylemi === undefined ? {} : { csvEylemi })}
       {...(sorumlu === undefined ? {} : { sorumluEylemi: { degistirebilir, adaylariGetir: sorumlu.adaylariGetir, ata: sorumlu.ata } })}
       ilk={{ hizli: sorgu.hizli, tarih: sorgu.tarih, site: sorgu.site }}
       sorgu={sorgu.sorgu}

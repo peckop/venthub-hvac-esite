@@ -42,6 +42,21 @@
       "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: windows-1254 çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
       "alinti": "mevcut iklimlendirme ve havalandırma tesisatı duman kontrol sistemi olarak da",
       "alinti_dogrulandi": true
+    },
+    {
+      "url": "https://www.mevzuat.gov.tr/mevzuatmetin/21.5.200712937.htm",
+      "son_url": "https://www.mevzuat.gov.tr/mevzuatmetin/21.5.200712937.htm",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-30",
+      "yayinci": "www.mevzuat.gov.tr",
+      "resmi": true,
+      "yontem": "Yerleşik tarayıcı bölmesinde aynı köken fetch(yol, no-store) -> arrayBuffer -> crypto.subtle SHA-256; metin windows-1254 çözülüp DOMParser innerText ile okundu, boşluklar tekilleştirildi (curl HTTPS zaman aşımı).",
+      "bayt": 1040442,
+      "sha256_ilk12": "9f36214d937d",
+      "durum_satiri": "GÜNCEL BİRLEŞİK METİN (mevzuat.gov.tr; başlıkta 4825 sayılı CB Kararı, RG 20.11.2021-31665 notu). 2007 orijinalindeki 60(2) '9 hava değişimi / bodrumlardaki' ifadesi 2009/15316 K. ile değişmiştir; sha256 bu adres için ilk tabandır.",
+      "alinti": "MADDE 60- ... (2) (Değişik: 10/8/2009-2009/15316 K.) Toplam alanı 2000 m2’yi aşan kapalı otoparklar için mekanik duman tahliye sistemi yapılması şarttır. Duman tahliye sisteminin binanın diğer bölümlerine hizmet veren sistemlerden bağımsız olması ve saatte en az 10 hava değişimi sağlaması gerekir. (3) Araçların asansör ile alındığı kapalı otoparklarda doğal veya mekanik havalandırma sistemi yapılması şarttır. ... MADDE 88- ... (3) Toplam alanı 2000 m2’yi aşan kazan dairelerinde, kapalı otopark alanlarında ve bodrum katlardaki depolarda mekanik duman tahliye sistemi yapılması mecburidir. Duman tahliye sisteminin, binanın diğer bölümlerine hizmet veren sistemlerden bağımsız olması ve saatte en az 10 defa hava değişimi sağlaması gerekir. ... MADDE 85- ... (5) Duman tahliyesinde kullanılacak fanların ve basınçlandırma fanlarının besleme kablolarının yangına en az 60 dakika dayanıklı olması ve jeneratörden beslenecek şekilde tesis edilmesi gerekir.",
+      "alinti_dogrulandi": true
     }
   ]
 }
