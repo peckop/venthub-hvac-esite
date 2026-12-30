@@ -20,7 +20,7 @@ import type { TeklifSorgusu } from '@/lib/panel/teklifler/sorgu'
  * veriyle ve boş okumayla çağırır. Bu dosya kapı çağırmaz ve istemci kurmaz; kapı `page.tsx`'te ilk satırdır. "Kayıt yok" (`tamam`, boş liste), "yetkisiz" ve "okunamadı"
  * AYRI durumlardır: okuma hatası boş liste gibi gösterilmez. CSV eylemi verilmezse (ölçüm yolu) düğme kapalı çizilir.
  */
-export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = false, simdi, taban = PANEL_KOKU, olcum }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; csvEylemi?: (dil: string, suzgec?: EkranSuzgeci) => Promise<DisaAktarSonucu>; csvGoster?: boolean; simdi: Date; taban?: string; olcum?: OlcumAyari }) {
+export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = false, simdi, taban = PANEL_KOKU, olcum }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; csvEylemi?: (dil: string, suzgec?: EkranSuzgeci, secili?: readonly string[]) => Promise<DisaAktarSonucu>; csvGoster?: boolean; simdi: Date; taban?: string; olcum?: OlcumAyari }) {
   const metin = teklifMetniDilden(lang)
   return (
     // Süzgeç yuvası: liste süzgeçleri bellekte yazar, sayfa başlığındaki CSV düğmesi tıklanırken okur (dosya = ekranda süzülen küme).
@@ -49,7 +49,7 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = fa
   )
 }
 
-async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun, olcum, csvEylemi }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; metin: Readonly<Record<string, string>>; bugun: string; olcum: OlcumAyari | undefined; csvEylemi: ((dil: string, suzgec?: EkranSuzgeci) => Promise<DisaAktarSonucu>) | undefined }) {
+async function TeklifVerisi({ okuma, lang, sorgu, metin, bugun, olcum, csvEylemi }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; metin: Readonly<Record<string, string>>; bugun: string; olcum: OlcumAyari | undefined; csvEylemi: ((dil: string, suzgec?: EkranSuzgeci, secili?: readonly string[]) => Promise<DisaAktarSonucu>) | undefined }) {
   const sonuc = await okuma
   if (sonuc.durum === 'olculemedi') return <p role="alert">{metin['tkl.okunamadi']}</p>
   if (sonuc.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>

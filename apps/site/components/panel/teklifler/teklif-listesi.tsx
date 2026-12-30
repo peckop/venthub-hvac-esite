@@ -637,10 +637,10 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         onSatir={panelAktif ? (t) => setSecilen(t.id) : undefined}
         numaraMenusu
         satirDurumu={(t) => ({ soluk: t.durum === 'kayip' || t.durum === 'suresi_doldu' || t.durum === 'iptal', vurgu: gecikmeYazisi(t, baglam) === null ? undefined : 'gecikti' })}
-        // Toplu işler (prototip 166: Dışa aktar · PDF / Yazdır · Sorumlu değiştir · Sil). STS-162: "Dışa aktar" ekranda SÜZÜLEN kümeyi CSV indirir (sunucu eylemi, önce denetim izi);
+        // Toplu işler (prototip 166: Dışa aktar · PDF / Yazdır · Sorumlu değiştir · Sil). STS-162: "Dışa aktar" yalnız SEÇİLİ kayıtları CSV indirir (sunucu eylemi, önce denetim izi);
         // henüz bağlı olmayanlar (PDF, Sorumlu değiştir, Sil) sessiz kalmaz: basınca "Henüz açık değil" yazar.
         topluEylemler={[
-          { ad: M('dt.disa-aktar'), onClick: async () => setKopyaIletisi(await csvIndir({ eylem: csvEylemi, dil, yuva, M })) },
+          { ad: M('dt.disa-aktar'), onClick: async (secili) => setKopyaIletisi(await csvIndir({ eylem: csvEylemi, dil, yuva, M, secili: secili.map((k) => k.id) })) },
           { ad: M('tk.toplu-pdf'), onClick: () => setKopyaIletisi(acikDegil) },
           { ad: M('tk.sorumlu-degistir'), onClick: () => undefined, disabled: true },
           { ad: M('tk.sil'), onClick: () => setKopyaIletisi(acikDegil), tehlike: true },

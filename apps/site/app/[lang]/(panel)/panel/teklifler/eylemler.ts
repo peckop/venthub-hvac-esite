@@ -17,11 +17,12 @@ import { panelKapisi } from '@/lib/yetki'
  *  - dönüş SABİT şekildir: ham hata metni ve SQL istemciye gitmez, yalnız kod.
  * Okuma dışında hiçbir yazma eylemi yoktur (Gönder, Kabul, Siparişe, Revize, Kayıp, İptal, Sil bu dilimde kapalıdır). Dosya `'use server'` olduğundan yalnız async işlev dışa açılır.
  */
-export async function teklifCsvIndir(dil: string, suzgec?: unknown): Promise<DisaAktarSonucu> {
+export async function teklifCsvIndir(dil: string, suzgec?: unknown, secili?: unknown): Promise<DisaAktarSonucu> {
   await panelKapisi()
   const gercekDil = dilMi(dil) ? dil : VARSAYILAN_DIL
   const supabase = await supabaseSunucuIstemcisi()
   const kim = await cagiranBilgisi(supabase)
+  // `secili` (toplu Dışa aktar: seçili kimlikler) de HAM değerdir: dizi, kimlik biçimi, sayı sınırı ve kiracı süzgeci `teklifDisaAktar`ta uygulanır.
   // `suzgec` istemciden gelen HAM değerdir (ekranda süzülen küme; arama metni dahil): burada yorumlanmaz, `teklifDisaAktar` kapalı kümelere karşı doğrular, geçersizse reddeder.
-  return teklifDisaAktar(supabase, { oturumRolu: kim.oturumRolu, kiraciId: kim.kiraciId, aktorId: kim.benimId, metin: csvMetniDilden(gercekDil), dil: gercekDil, suzgec })
+  return teklifDisaAktar(supabase, { oturumRolu: kim.oturumRolu, kiraciId: kim.kiraciId, aktorId: kim.benimId, metin: csvMetniDilden(gercekDil), dil: gercekDil, suzgec, secili })
 }

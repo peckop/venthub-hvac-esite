@@ -38,7 +38,7 @@ const BOS = { hizli: '', tarih: '', site: false, durum: '', q: '' }
 async function satirSec(): Promise<void> {
   await screen.findByRole('heading', { name: 'Teklifler' })
   const kutular = await screen.findAllByRole('checkbox')
-  const satirKutusu = kutular.find((k: HTMLElement) => k.closest('tr') !== null) ?? kutular[1]
+  const satirKutusu = kutular.find((k: HTMLElement) => k.closest('tbody') !== null) ?? kutular[1]
   if (satirKutusu === undefined) throw new Error('satır seçim kutusu yok')
   fireEvent.click(satirKutusu)
 }
@@ -56,9 +56,23 @@ describe('toplu Dışa aktar', () => {
     await satirSec()
     fireEvent.click(toplu(T['dt.disa-aktar'] ?? ''))
     await waitFor(() => expect(csvEylem).toHaveBeenCalledTimes(1))
-    expect(csvEylem).toHaveBeenCalledWith('tr', BOS)
+    // Prototip: toplu Dışa aktar yalnız SEÇİLİ kayıtları indirir; seçili kimlik üçüncü parametredir.
+    expect(csvEylem).toHaveBeenCalledWith('tr', BOS, [expect.stringMatching(/^[0-9a-f-]{36}$/i)])
+    expect(csvEylem.mock.calls[0]?.[2]).toHaveLength(1)
     await waitFor(() => expect(indir).toHaveBeenCalledWith('teklifler.csv', 'x', 'text/csv;charset=utf-8'))
     expect(await screen.findByText(/4/, { selector: '[data-kopya-iletisi]' })).toBeTruthy()
+  })
+
+  it.each([
+    ['gecersiz-secim', 'tkl.csv-hata-secim'],
+    ['cok-secim', 'tkl.csv-cok-secim'],
+  ] as const)('seçim reddi %s: dosya inmez, ileti yazılır', async (kod, anahtar) => {
+    csvEylem.mockResolvedValue({ ok: false, hata: { kod } })
+    await ac(true)
+    await satirSec()
+    fireEvent.click(toplu(T['dt.disa-aktar'] ?? ''))
+    expect(await screen.findByText(T[anahtar] ?? '')).toBeTruthy()
+    expect(indir).not.toHaveBeenCalled()
   })
 
   it('sunucu reddederse dosya inmez ve hata metni yazılır', async () => {
