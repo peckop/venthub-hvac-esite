@@ -214,6 +214,8 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       const sonuc = await yuva(ids)
       if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === true && sonuc.iz === 'yazildi' && Array.isArray(sonuc.kayitlar)) {
         listeyiIndir(bicim, p.ad, sutunlar, sonuc.kayitlar, p.dil)
+        // Seçilenden az satır döndüyse (silinmiş ya da kiracıda olmayan kimlik) dosya yine verilir ama eksik sayı kullanıcıya görünür söylenir.
+        if (sonuc.kayitlar.length < ids.length) setBildirim(metinDoldur(M('liste.indir-eksik'), { n: ids.length - sonuc.kayitlar.length }))
       } else if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === false && sonuc.hata === 'yetkisiz') {
         setBildirim(M('liste.yetkisiz'))
       } else if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === false && sonuc.hata === 'iz-yazilamadi') {

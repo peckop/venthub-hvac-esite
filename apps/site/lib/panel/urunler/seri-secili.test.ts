@@ -13,6 +13,8 @@ const BASKA = '99999999-9999-4999-8999-999999999999'
 const tablo = (satirlar: readonly Record<string, unknown>[]): YanitSaglayici => (istek: KayitliIstek) => {
   if (istek.kaynak !== 'aile') return { veri: [] }
   const kiraci = istek.adres.searchParams.get('tenant_id')?.replace(/^eq\./, '')
+  // Ön kontrol: kiracının seri sayısı (HEAD + count).
+  if (istek.yontem === 'HEAD') return { veri: [], toplam: satirlar.filter((s) => s.tenant_id === kiraci).length }
   const kimlik = (istek.adres.searchParams.get('id') ?? '').replace(/^in\.\(/, '').replace(/\)$/, '').split(',').map((k) => k.replace(/^"|"$/g, ''))
   return { veri: satirlar.filter((s) => s.tenant_id === kiraci && kimlik.includes(String(s.id))) }
 }
@@ -31,7 +33,7 @@ describe('seciliSerileriOku', () => {
     const s = await seciliSerileriOku(sahteIstemci(tablo(seriler(250, KIRACI)), istekler), KIRACI, Array.from({ length: 250 }, (_, i) => `a-${i + 1}`))
     if (s.durum !== 'tamam') throw new Error('tamam beklendi')
     expect(s.kayitlar).toHaveLength(250)
-    const aile = istekler.filter((i) => i.kaynak === 'aile')
+    const aile = istekler.filter((i) => i.kaynak === 'aile' && i.yontem !== 'HEAD')
     expect(aile).toHaveLength(3)
     for (const i of aile) expect(i.adres.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
     // Liste sayfasıyla aynı zenginleştirme: model sayısı ve tür/marka sütunları var.
@@ -43,6 +45,14 @@ describe('seciliSerileriOku', () => {
     const s = await seciliSerileriOku(sahteIstemci(tablo(tum)), KIRACI, ['a-2', 'a-77', 'a-9999'])
     if (s.durum !== 'tamam') throw new Error('tamam beklendi')
     expect(s.kayitlar.map((k) => k.id)).toEqual(['a-2'])
+  })
+
+  it('ERKEN RET: kiracının seri sayısından çok (10.000 uydurma) kimlik, parça taramasına girmeden olculemedi; yalnız tek ucuz sayım sorgusu atılır', async () => {
+    const istekler: KayitliIstek[] = []
+    const uydurma = Array.from({ length: 10_000 }, (_, i) => `x-${i}`)
+    expect(await seciliSerileriOku(sahteIstemci(tablo(seriler(5, KIRACI)), istekler), KIRACI, uydurma)).toEqual({ durum: 'olculemedi' })
+    expect(istekler.filter((i) => i.kaynak === 'aile')).toHaveLength(1)
+    expect(istekler[0]?.yontem).toBe('HEAD')
   })
 
   it('hata yolları: 42501 yetkisiz; ağ hatası, bozuk satır ve dizi olmayan dönüş olculemedi', async () => {

@@ -62,12 +62,19 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 describe('sunucu kipi seçili dışa aktarma yuvası (URN-435)', () => {
-  it('yuva yokken: kaydı yüklenmemiş seçili satır varsa dosya üretilmez (fail-closed) ve ekran söyler', async () => {
+  it('yuva yokken seçili dışa aktarma VARSAYILAN KAPALI: ne CSV ne Excel düğmesi çıkar, tarayıcı kayıtlarından izsiz dosya üretilemez', async () => {
     render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={tumKimlikler} />)
     await hepsiniSec()
-    fireEvent.click(csv())
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(M['liste.toplu-eksik']))
+    expect(screen.queryByRole('button', { name: M['dt.disa-aktar'] })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Excel (seçili)' })).toBeNull()
     expect(indir).not.toHaveBeenCalled()
+  })
+
+  it('yuva yokken kayıtları yüklü seçili satırda da düğme çıkmaz (ray olsun olmasın)', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" />)
+    fireEvent.click(screen.getAllByRole('checkbox')[1]!)
+    expect(screen.queryByRole('button', { name: M['dt.disa-aktar'] })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Excel (seçili)' })).toBeNull()
   })
 
   it('yuva varken: "hepsini seç" sonrası CSV sunucudan seçili kimliklerle istenir ve dosya yalnız iz yazıldıysa üretilir', async () => {
@@ -82,6 +89,16 @@ describe('sunucu kipi seçili dışa aktarma yuvası (URN-435)', () => {
     expect([...(yuva.mock.calls[0]?.[0] ?? [])].sort()).toEqual([...hepsi].sort())
     expect(indir).toHaveBeenCalledWith('csv', 'deneme', expect.anything(), kayitlar, 'tr')
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('seçilenden az satır dönerse dosya verilir AMA eksik sayısı görünür bildirilir; tam dönerse bildirim yok', async () => {
+    const eksik = hepsi.slice(0, 100).map((id) => ({ id, ad: id }))
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={tumKimlikler} seciliDisaAktar={async () => ({ ok: true, iz: 'yazildi', kayitlar: eksik })} />)
+    await hepsiniSec()
+    fireEvent.click(csv())
+    await waitFor(() => expect(indir).toHaveBeenCalledTimes(1))
+    expect(screen.getByRole('alert').textContent).toBe(M['liste.indir-eksik']?.replace('{n}', '20'))
+    expect(M['liste.indir-eksik']).toContain('{n}')
   })
 
   it('Excel (seçili) de aynı yuvayı kullanır ve xlsx biçimini ister', async () => {

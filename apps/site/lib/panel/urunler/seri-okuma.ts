@@ -270,6 +270,11 @@ const SECILI_PARCA = 100
 export async function seciliSerileriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, kimlikler: readonly string[]): Promise<{ durum: 'tamam'; kayitlar: readonly SeriSatiri[] } | Hata> {
   if (kiraciId === null) return YETKISIZ
   try {
+    // Ucuz erken ret (pahalı eylem): tek başlık sorgusuyla kiracının seri sayısı alınır; seçili (tekil) kimlik sayısı bunu aşıyorsa kimliklerin bir kısmı bu kiracıda YOKTUR
+    // (uydurma, silinmiş ya da başka kiracının) ve 100'lük parça taramasına girilmez. Sayı okunamazsa ön kontrol atlanır, tarama kendi hata yollarıyla sürer.
+    const sayim = await supabase.from('katalog_aile').select('id', { count: 'exact', head: true }).eq('tenant_id', kiraciId)
+    if (sayim.error) return hataDurumu(sayim.error)
+    if (typeof sayim.count === 'number' && new Set(kimlikler).size > sayim.count) return OLCULEMEDI
     const sonuc: SeriSatiri[] = []
     for (let bas = 0; bas < kimlikler.length; bas += SECILI_PARCA) {
       const parca = kimlikler.slice(bas, bas + SECILI_PARCA)

@@ -162,6 +162,7 @@ export function FiyatListe(p: FiyatListeProps) {
       bosSuzgec={M('pu.bos')}
       temizleAd={M('pu.temizle')}
       tabloYerine={p.durum === 'bos' ? <p>{M('pf.g-bos')}</p> : undefined}
+      kapat={{ disaAktar: 'Sunucu kipinde dosya yalnız iz yazan dışa aktarma yuvasından verilir (ALT-476); bu ekranda yuva yok' }}
       suzgecYeri="arac"
       suzgecSecenekleri={suzgecSecenekleri}
       suzgecBasliklari={{ [URUN_SUZGEC_DURUM]: M('pf.gorunurluk'), [URUN_SUZGEC_SERI]: M('pu.seri') }}

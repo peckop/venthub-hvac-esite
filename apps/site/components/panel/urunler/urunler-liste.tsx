@@ -174,18 +174,16 @@ export function UrunlerListe(p: UrunlerListeProps) {
     { id: 'seri', ad: M('pu.seri'), siralanir: false, siralamaKapali: true, genislik: 'var(--sutun-orta)', metin: (k) => k.aileAdTr ?? '', hucre: (k) => k.aileAdTr },
     // UL-12: tür adı gerçek ad; alan hiç okunamıyorsa "Henüz açık değil", alan var ama boşsa "—".
     { id: 'tur', ad: M('pu.tur'), siralanir: false, genislik: 'var(--sutun-orta)', kartGizle: !turVar, metin: (k) => turuYaz(k) ?? '', hucre: (k) => alanHucresi(turuYaz(k)) },
-    ...(durumSutunuVar
-      ? [
-          {
-            id: URUN_SUZGEC_DURUM,
-            ad: M('pu.durum'),
-            siralanir: false,
-            genislik: 'var(--sutun-rozet)',
-            metin: (k: UrunSatiri) => rozetler(k).map((r) => r.ad).join(', '),
-            hucre: (k: UrunSatiri): DataTableHucre => ({ rozetler: rozetler(k) }),
-          },
-        ]
-      : []),
+    // Durum sütunu DOSYADA her zaman vardır (URN-435): seçili satırlar başka sayfalardan gelir, sayfadaki rozet varlığına bağlı kalamaz. Sayfada rozet yoksa ekranda çizilmez (`yalnizSuzgec`), dışa aktarmada yazılır.
+    {
+      id: URUN_SUZGEC_DURUM,
+      ad: M('pu.durum'),
+      yalnizSuzgec: !durumSutunuVar,
+      siralanir: false,
+      genislik: 'var(--sutun-rozet)',
+      metin: (k) => rozetler(k).map((r) => r.ad).join(', '),
+      hucre: (k): DataTableHucre => ({ rozetler: rozetler(k) }),
+    },
     { id: 'marka', ad: M('pu.c-marka'), siralanir: false, genislik: 'var(--sutun-orta)', varsayilanGizli: true, oncelik: 9, metin: (k) => k.markaAd ?? '', hucre: (k) => k.markaAd },
     {
       id: 'fiyat',

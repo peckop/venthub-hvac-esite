@@ -223,6 +223,8 @@ export async function seciliUrunleriOku(supabase: SupabaseClient<Database>, kira
     const sonuc = await sayfaOku(supabase, kiraciId, p, sayfa)
     if (sonuc.durum === 'yetkisiz') return { durum: 'yetkisiz' }
     if (sonuc.durum !== 'tamam') return { durum: 'olculemedi' }
+    // Ucuz erken ret (pahalı eylem): küme tarama tavanından büyükse (ilk sayfa toplamı) tarama başlamaz; uydurma kimlikle 125 sayfa gezdirilemez.
+    if (sayfa === 1 && sonuc.sayfa.toplam > SECILI_TARAMA_TAVANI * KIMLIK_SAYFA_BOYU) return { durum: 'olculemedi' }
     for (const s of sonuc.sayfa.satirlar) if (aranan.has(s.id.toLowerCase())) bulunan.set(s.id, s)
     if (bulunan.size >= aranan.size) break
     if (sonuc.sayfa.satirlar.length < KIMLIK_SAYFA_BOYU || sayfa * KIMLIK_SAYFA_BOYU >= sonuc.sayfa.toplam) return { durum: 'tamam', kayitlar: [...bulunan.values()] }

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -29,6 +31,11 @@ export function seciliKimlikleriCoz(ham: unknown): string[] | null | 'cok' {
     kume.add(k.toLowerCase())
   }
   return [...kume]
+}
+
+/** İz için seçili kimlik listesinin sha256 özeti: kimlikler sıralanıp `\n` ile birleştirilir (sıra ve büyük harf etkisiz); kimlik ve kişisel veri izde yazılmaz, hangi kümenin alındığı doğrulanabilir. */
+export function seciliOzeti(kimlikler: readonly string[]): string {
+  return createHash('sha256').update([...kimlikler].map((k) => k.toLowerCase()).sort().join('\n')).digest('hex')
 }
 
 /** Kimlikleri `in (...)` sorgularının adres uzunluğunu aşmayacak parçalara böler (varsayılan 100 uuid ≈ 3,7 KB). */
@@ -83,7 +90,7 @@ export async function seciliDisaAktar<T>(supabase: SupabaseClient<Database>, ist
       table_name: istek.tablo,
       row_pk: null,
       action: 'CUSTOM',
-      after: { satir, secili: kimlikler.length },
+      after: { satir, secili: kimlikler.length, ozet: seciliOzeti(kimlikler) },
       comment: `${istek.liste} secili satirlar disa aktarimi: ${satir} satir`,
     })
     if (iz.error) return hata('iz-yazilamadi')

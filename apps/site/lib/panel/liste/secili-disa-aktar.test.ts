@@ -28,6 +28,7 @@ function izIstemcisi(yanit: 'tamam' | 'hata' | 'ag', kayit: IzKaydi[]): Supabase
   return createClient<Database>('http://127.0.0.1:1', 'anon-test-anahtari', { global: { fetch: sahteFetch }, auth: { persistSession: false, autoRefreshToken: false }, db: { retry: false } })
 }
 
+const SABIT_OZET = 'ce3b684733e94131590574ef0cf46860af4628ac911fb5fac62e5748cad65343'
 const temel = { oturumRolu: 'super_admin' as const, kiraciId: KIRACI, aktorId: BEN, tablo: 'katalog_model', liste: 'Urunler' }
 const okuyucu = (kayitlar: readonly { id: string }[]) => vi.fn(async (): Promise<SeciliOkuma<{ id: string }>> => ({ durum: 'tamam', kayitlar }))
 
@@ -74,6 +75,24 @@ describe('seciliDisaAktar', () => {
     expect(kayit[0]?.yol).toContain('/admin_audit_log')
     expect(kayit[0]?.govde).toMatchObject({ actor: BEN, tenant_id: KIRACI, table_name: 'katalog_model', action: 'CUSTOM', after: { satir: 2, secili: 3 } })
     expect(JSON.stringify(kayit[0]?.govde)).not.toContain('SKU')
+  })
+
+  it('iz satırı sıralı kimlik listesinin sha256 özetini taşır (sıradan bağımsız, kimlikler izde yazılmaz); farklı küme farklı özet', async () => {
+    const yaz = async (secili: string[]): Promise<Record<string, unknown>> => {
+      const kayit: IzKaydi[] = []
+      await seciliDisaAktar(izIstemcisi('tamam', kayit), { ...temel, secili, oku: okuyucu([{ id: uuid(1) }]) })
+      return kayit[0]?.govde ?? {}
+    }
+    const a = await yaz([uuid(2), uuid(1)])
+    const b = await yaz([uuid(1), uuid(2)])
+    const c = await yaz([uuid(1), uuid(3)])
+    const ozet = (g: Record<string, unknown>): unknown => (g.after as Record<string, unknown>).ozet
+    // Bağımsız beklenen değer: `printf '%s\n%s' <uuid1> <uuid2> | sha256sum` ile hesaplanan sabit.
+    expect(ozet(a)).toBe(SABIT_OZET)
+    expect(ozet(b)).toBe(ozet(a))
+    expect(ozet(c)).not.toBe(ozet(a))
+    expect(String(ozet(a))).toMatch(/^[0-9a-f]{64}$/)
+    expect(JSON.stringify(a)).not.toContain(uuid(2))
   })
 
   it.each([['sales'], ['viewer'], ['user'], [null]] as const)('rol %s: yetkisiz, ne okuma ne iz', async (rol) => {

@@ -215,9 +215,10 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
       kapat={{
         gruplama: 'Sunucu kipinde bütün kayıtlar bellekte değil (D-2)',
         ozet: 'Sunucu kipinde bütün kayıtlar bellekte değil (D-2)',
-        // Dışa aktarma kapısı (ALT-476, fail-closed): ray verilmişse dosya YALNIZ iz yazan yuvadan çıkar. Seçili satırların toplu CSV/Excel düğmeleri bu kapıyı atlayıp
-        // bellekteki satırlardan dosya üretirdi (iz yok, KVKK); bu yüzden ray'li sunucu listesinde kapalıdır.
-        ...(p.ray === undefined ? {} : { disaAktar: 'Sunucu kipinde dosya yalnız iz yazan dışa aktarma yuvasından verilir (ALT-476)' }),
+        // Dışa aktarma kapısı (ALT-476, fail-closed, URN-435): sunucu kipinde dosya YALNIZ iz yazan yuvadan çıkar. Seçili satırların toplu CSV/Excel düğmeleri bu kapıyı atlayıp
+        // tarayıcıdaki satırlardan dosya üretirdi (iz yok, KVKK; "seçim kalır" kuralı seçimi sayfalar arası büyütür); bu yüzden seçili dışa aktarma yuvası (`seciliDisaAktar`)
+        // verilmemişse (ray olsun olmasın) VARSAYILAN KAPALIDIR.
+        ...(p.seciliDisaAktar === undefined ? { disaAktar: 'Sunucu kipinde dosya yalnız iz yazan dışa aktarma yuvasından verilir (ALT-476); bu ekranda yuva yok' } : {}),
         ...p.kapat,
       }}
       durum={durum}

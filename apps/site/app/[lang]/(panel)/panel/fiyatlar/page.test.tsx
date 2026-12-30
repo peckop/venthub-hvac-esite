@@ -204,6 +204,14 @@ describe('fiyatlar sayfası: dolu veri', () => {
     expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/fiyatlar?lk-s-durum=taslak', { scroll: false })
   })
 
+  it('URN-435: seçili satırlarda CSV/Excel düğmesi YOKTUR (yuva yok: tarayıcı kayıtlarından izsiz dosya üretilmez)', async () => {
+    await ac(dolu())
+    fireEvent.click(within(tablo()).getAllByRole('checkbox')[1]!)
+    expect(screen.queryByRole('button', { name: 'Dışa aktar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Excel \(seçili\)/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /CSV/ })).toBeNull()
+  })
+
   it('alış, maliyet ve marj sütunları sütun panelinde (varsayılan gizli, tabloda başlığı yok); değer uydurulmaz', async () => {
     await ac(dolu())
     expect(within(tablo()).queryByRole('columnheader', { name: /Alış|Maliyet|Kâr oranı/ })).toBeNull()

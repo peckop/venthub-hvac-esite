@@ -69,10 +69,16 @@ describe('seciliUrunleriOku', () => {
     expect(s).toEqual({ durum: 'tamam', kayitlar: [] })
   })
 
-  it('tavan: tüm tarama tavanı aşılır ve kimlik bulunamazsa olculemedi (eksik dosya verilmez)', async () => {
-    const { supabase, cagrilar } = rpcIstemcisi(kume(SECILI_TARAMA_TAVANI * KIMLIK_SAYFA_BOYU + 5000))
+  it('ERKEN RET: ilk sayfa toplamı tarama tavanından büyükse tek RPC çağrısıyla olculemedi (seçili kimlik ilk sayfada olsa bile)', async () => {
+    const { supabase, cagrilar } = rpcIstemcisi(kume(SECILI_TARAMA_TAVANI * KIMLIK_SAYFA_BOYU + 1))
+    expect(await seciliUrunleriOku(supabase, KIRACI, [id(1)])).toEqual({ durum: 'olculemedi' })
+    expect(cagrilar).toHaveLength(1)
+  })
+
+  it('tavana tam sığan küme sonuna kadar taranır; bulunamayan (uydurma) kimlik sessizce düşer, hata değildir', async () => {
+    const { supabase, cagrilar } = rpcIstemcisi(kume(SECILI_TARAMA_TAVANI * KIMLIK_SAYFA_BOYU))
     const s = await seciliUrunleriOku(supabase, KIRACI, [id(SECILI_TARAMA_TAVANI * KIMLIK_SAYFA_BOYU + 3000)])
-    expect(s).toEqual({ durum: 'olculemedi' })
+    expect(s).toEqual({ durum: 'tamam', kayitlar: [] })
     expect(cagrilar).toHaveLength(SECILI_TARAMA_TAVANI)
   })
 
