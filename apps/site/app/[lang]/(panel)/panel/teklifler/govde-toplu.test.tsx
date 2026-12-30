@@ -32,7 +32,6 @@ const TAMAM: DisaAktarSonucu = { ok: true, dosyaAdi: 'teklifler.csv', icerik: 'x
 const csvEylem = vi.fn<(dil: string, suzgec?: unknown, secili?: readonly string[]) => Promise<DisaAktarSonucu>>()
 
 const ac = async (csv: boolean) => render(await coz(TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(false)), lang: 'tr', sorgu: teklifSorgusu(undefined), ...(csv ? { csvEylemi: csvEylem } : {}), simdi: OLCUM_SIMDI })))
-const BOS = { hizli: '', tarih: '', site: false, durum: '', q: '' }
 
 /** İlk satırı seçer; seçim çubuğundaki toplu işler görünür. */
 async function satirSec(): Promise<void> {
@@ -56,8 +55,8 @@ describe('toplu Dışa aktar', () => {
     await satirSec()
     fireEvent.click(toplu(T['dt.disa-aktar'] ?? ''))
     await waitFor(() => expect(csvEylem).toHaveBeenCalledTimes(1))
-    // Prototip: toplu Dışa aktar yalnız SEÇİLİ kayıtları indirir; seçili kimlik üçüncü parametredir.
-    expect(csvEylem).toHaveBeenCalledWith('tr', BOS, [expect.stringMatching(/^[0-9a-f-]{36}$/i)])
+    // Prototip: toplu Dışa aktar yalnız SEÇİLİ kayıtları indirir; seçili kimlik üçüncü parametredir. Ekran süzgeci seçili dosyaya UYGULANMAZ (STS-167): ikinci parametre boştur.
+    expect(csvEylem).toHaveBeenCalledWith('tr', undefined, [expect.stringMatching(/^[0-9a-f-]{36}$/i)])
     expect(csvEylem.mock.calls[0]?.[2]).toHaveLength(1)
     await waitFor(() => expect(indir).toHaveBeenCalledWith('teklifler.csv', 'x', 'text/csv;charset=utf-8'))
     expect(await screen.findByText(/4/, { selector: '[data-kopya-iletisi]' })).toBeTruthy()
