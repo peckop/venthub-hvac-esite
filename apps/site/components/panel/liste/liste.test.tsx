@@ -209,6 +209,15 @@ describe('seçim kuralı (LK-10, D-6) bileşende', () => {
     expect(seciliYazisi()).toBeNull()
   })
 
+  it('"Süzgece uyan N satırın hepsini seç" tek sayfaya sığan kümede de çıkar (prototip), hepsi seçilince kaybolur', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(12)} />)
+    expect(screen.queryByText(/Süzgece uyan 12 satırın hepsini seç/)).toBeNull()
+    sec()
+    fireEvent.click(screen.getByRole('button', { name: /Süzgece uyan 12 satırın hepsini seç/ }))
+    expect(screen.getByText(/12 seçili/)).toBeTruthy()
+    expect(screen.queryByText(/Süzgece uyan 12 satırın hepsini seç/)).toBeNull()
+  })
+
   it('toplu eylem kısmen başarısızsa tek bildirim, seçim hatalı satırlarla kalır (LK-19)', async () => {
     const topluEylem = vi.fn(() => ({ basarili: ['id0'], hatali: ['id1'] }))
     render(<IstemciListe {...ortak} kayitlar={uret(3)} topluEylemler={[{ ad: 'İşle', onClick: topluEylem }]} />)
