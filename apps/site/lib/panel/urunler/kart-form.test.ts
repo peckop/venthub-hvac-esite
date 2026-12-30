@@ -77,6 +77,17 @@ describe('beyaz liste (istemci katmanı)', () => {
     expect(eksik.hatalar).toEqual({ seri_ad: 'zorunlu', tur: 'zorunlu', marka: 'zorunlu' })
   })
 
+  it('OPS-988: kiracının marka ayarı kapalıysa kayıtlı üründe de boş marka hata değildir (seri girdisi marka_id NULL); açıkken ya da verilmezse zorunlu', () => {
+    const k = kart()
+    const t = tabanDegeri(k, 'tr')
+    const girdi = { ...t, yeniSeri: true, aileId: '', seriAd: 'Yeni', turId: 'tur-1', markaId: '' }
+    const kapali = guncellemeHesabi(k, t, girdi, {}, false)
+    expect(kapali.hatalar).toEqual({})
+    expect(kapali.seri).toEqual({ ad_tr: 'Yeni', kategori_id: 'tur-1', marka_id: null, marka_ad: null, aciklama_tr: null })
+    expect(guncellemeHesabi(k, t, girdi, {}, true).hatalar).toEqual({ marka: 'zorunlu' })
+    expect(guncellemeHesabi(k, t, girdi).hatalar).toEqual({ marka: 'zorunlu' })
+  })
+
   it('panel: sku, model_kodu, kaynak, tenant_id, id, updated_at, hiz_profili, isi_egrisi güncelleme gövdesinde HİÇBİR koşulda yok', () => {
     const k = kart()
     const t = tabanDegeri(k, 'tr')

@@ -320,7 +320,7 @@ export function GenelFormu(p: GenelFormuProps) {
                     markaAd: hataMetni(hatalar.marka_ad, metin),
                     aciklama: hataMetni(hatalar.seri_aciklama, metin),
                   },
-                  markaZorunlu: MARKA_ZORUNLU,
+                  markaZorunlu: p.yeniSeri?.markaZorunlu ?? MARKA_ZORUNLU,
                   kilit: p.kilit,
                 }}
               />
