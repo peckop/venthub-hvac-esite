@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
@@ -75,10 +76,20 @@ const CUBUK_STILI: CSSProperties = {
   borderRadius: 'var(--radius-kart)',
 }
 
+/** Telefonda kayıt çubuğu açıkken alt gezinme iner, çubuk onun yerine geçer (prototip PanelShell: html[data-vh-kayit]); yoksa çubuk alt menünün arkasında kalıp Kaydet'e dokunulamaz. */
+const ALT_GEZINME_INER = 'html[data-vh-kayit] [data-erp-alt-nav]{transform:translateY(calc(100% + var(--bosluk-24) + env(safe-area-inset-bottom,0px)));visibility:hidden;pointer-events:none}'
+
 export function AyarKabugu({ baslik, alt, kirinti, sayfa, metin, kayit, children }: AyarKabuguProps): ReactNode {
   const dar = useDarEkran()
   const M = (k: string): string => metin[k] ?? ''
   const cubukVar = kayit !== undefined && (kayit.kirli || kayit.kaydediliyor || kayit.hata !== null)
+  const altGezinmeIner = dar && cubukVar
+  useEffect(() => {
+    if (!altGezinmeIner) return undefined
+    const kok = document.documentElement
+    kok.setAttribute('data-vh-kayit', '')
+    return () => kok.removeAttribute('data-vh-kayit')
+  }, [altGezinmeIner])
   return (
     <main
       id="icerik"
@@ -115,6 +126,7 @@ export function AyarKabugu({ baslik, alt, kirinti, sayfa, metin, kayit, children
         )}
       </div>
       {children}
+      {altGezinmeIner ? <style>{ALT_GEZINME_INER}</style> : null}
       {kayit === undefined || !cubukVar ? null : (
         <div
           role="region"

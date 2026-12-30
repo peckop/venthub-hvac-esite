@@ -11,7 +11,7 @@ import { useCikisUyarisi } from '@/components/panel/cikis-uyarisi'
 import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import type { Dil } from '@/lib/dil'
 import { PANEL_KOKU, panelAdresi, urunKartiAdresiTaban } from '@/lib/panel/adres'
-import { degistiMi, eklemeHesabi, type FormDegeri, guncellemeHesabi, type Hatalar, tabanDegeri } from '@/lib/panel/urunler/kart-form'
+import { degistiMi, eklemeHesabi, type FormDegeri, guncellemeHesabi, type Hatalar, MARKA_ZORUNLU, tabanDegeri } from '@/lib/panel/urunler/kart-form'
 import type { KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
 import type { KartKomsulari, KomsuUrun } from '@/lib/panel/urunler/kart-komsu'
 import { eksikBilgiler } from '@/lib/panel/urunler/kart-yardim'
@@ -371,7 +371,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
     if (kilit) return
     // Türün boş teknik alanları (URN-425): yalnız doldurulanlar yazılır.
     const turSatirlari = kart === null ? null : turGruplari(form.turKodu ?? null, new Set(kart.teknik.map((s) => s.anahtar)), form.sozluk ?? null, dil === 'en' ? 'en' : 'tr', form.listeKolonlari ?? null)
-    const hesap = kart === null ? eklemeHesabi(deger) : guncellemeHesabi(kart, taban, deger, turSatirlari === null ? {} : yeniTeknikAlanlari(turSatirlari))
+    const markaZorunlu = form.yeniSeri?.markaZorunlu ?? MARKA_ZORUNLU
+    const hesap = kart === null ? eklemeHesabi(deger, markaZorunlu) : guncellemeHesabi(kart, taban, deger, turSatirlari === null ? {} : yeniTeknikAlanlari(turSatirlari), markaZorunlu)
     setGenel(null)
     isaretle(false)
     if (Object.keys(hesap.hatalar).length > 0) {
