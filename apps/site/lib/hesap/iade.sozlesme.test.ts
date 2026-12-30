@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { anahtarFarki, HESAP_IADE_OKUNAN_KOLONLAR, HESAP_IADE_YAZILAN_KOLONLAR } from '../../../../src/lib/sozlesme/edgeSozlesmeleri'
+import { anahtarFarki, HESAP_IADE_OKUNAN_KOLONLAR, HESAP_IADE_KALEM_YAZILAN_KOLONLAR } from '../../../../src/lib/sozlesme/edgeSozlesmeleri'
 import * as iadeModulu from './iade'
 import { IADE_OKUNAN_KOLONLAR, IADE_YAZILAN_KOLONLAR, iadeleriListele, iadeTalebiOlustur, type IadeTalebiGirdisi } from './iade'
 import { kokIcAktarmalar } from './mimari-bekci'
@@ -39,7 +39,7 @@ const KULLANICI = 'u-1'
 const TEMIZ = { eksik: [], fazla: [] }
 const YUZEYLER: Record<string, TabloYuzeyi> = {
   // Güncelleme ve silme yüzeyi TANIMSIZ: herhangi bir UPDATE/DELETE denetçide ihlaldir.
-  venthub_returns: { okunan: HESAP_IADE_OKUNAN_KOLONLAR, yazilan: HESAP_IADE_YAZILAN_KOLONLAR, kullaniciSuzgeci: true },
+  venthub_returns: { okunan: HESAP_IADE_OKUNAN_KOLONLAR, yazilan: HESAP_IADE_KALEM_YAZILAN_KOLONLAR, kullaniciSuzgeci: true },
   // Talep açarken ürün ve miktar sunucuda doğrulanır: sahiplik (yalnız `id`, user_id süzgeciyle) ve kalem (sözleşmedeki kalem kolonlarından alt küme; yazma yok).
   venthub_orders: { okunan: ['id'], kullaniciSuzgeci: true },
   venthub_order_items: { okunan: SIPARIS_KALEM_OKUNAN_KOLONLAR, kullaniciSuzgeci: false },
@@ -56,9 +56,9 @@ const HATA = (kod: keyof typeof HESAP_HATA_ANAHTARLARI) => ({ tur: 'hata', kod, 
 describe('INV-SOZLESME-HESABIM-2 (yeni site) · iade: kolon listeleri ortak şemaya birebir uyar', () => {
   it('okunan ve yazılan listeler = HESAP_IADE_* (iki yönde atanabilirlik dahil)', () => {
     expect(anahtarFarki(IADE_OKUNAN_KOLONLAR, HESAP_IADE_OKUNAN_KOLONLAR)).toEqual(TEMIZ)
-    expect(anahtarFarki(IADE_YAZILAN_KOLONLAR, HESAP_IADE_YAZILAN_KOLONLAR)).toEqual(TEMIZ)
-    const ileri: (typeof IADE_YAZILAN_KOLONLAR)[number][] = [...HESAP_IADE_YAZILAN_KOLONLAR]
-    const geri: (typeof HESAP_IADE_YAZILAN_KOLONLAR)[number][] = [...IADE_YAZILAN_KOLONLAR]
+    expect(anahtarFarki(IADE_YAZILAN_KOLONLAR, HESAP_IADE_KALEM_YAZILAN_KOLONLAR)).toEqual(TEMIZ)
+    const ileri: (typeof IADE_YAZILAN_KOLONLAR)[number][] = [...HESAP_IADE_KALEM_YAZILAN_KOLONLAR]
+    const geri: (typeof HESAP_IADE_KALEM_YAZILAN_KOLONLAR)[number][] = [...IADE_YAZILAN_KOLONLAR]
     expect(ileri).toEqual(geri)
   })
 
@@ -68,7 +68,7 @@ describe('INV-SOZLESME-HESABIM-2 (yeni site) · iade: kolon listeleri ortak şem
   })
 
   it('sabotaj: status yazılan listeye girerse ya da okunan listeye admin_notes sızarsa ölçüt KIRMIZI', () => {
-    expect(anahtarFarki([...IADE_YAZILAN_KOLONLAR, 'status'], HESAP_IADE_YAZILAN_KOLONLAR).fazla).toEqual(['status'])
+    expect(anahtarFarki([...IADE_YAZILAN_KOLONLAR, 'status'], HESAP_IADE_KALEM_YAZILAN_KOLONLAR).fazla).toEqual(['status'])
     expect(anahtarFarki([...IADE_OKUNAN_KOLONLAR, 'admin_notes'], HESAP_IADE_OKUNAN_KOLONLAR).fazla).toEqual(['admin_notes'])
   })
 })
@@ -104,7 +104,7 @@ describe('iadeTalebiOlustur', () => {
     const db = sahteVeritabani({ yanit: TAM_YANIT() })
     expect(await iadeTalebiOlustur(db.istemci, GIRDI)).toEqual({ tur: 'tamam', iade: IADE })
     const insert = bul(db.cagrilar, 'venthub_returns', 'insert')
-    expect(anahtarFarki(yukAnahtarlari(insert), HESAP_IADE_YAZILAN_KOLONLAR)).toEqual(TEMIZ)
+    expect(anahtarFarki(yukAnahtarlari(insert), HESAP_IADE_KALEM_YAZILAN_KOLONLAR)).toEqual(TEMIZ)
     // Ürün satırının adı KALEMDEN gelir (istemci ad yollamaz); elle yazılmış beklenen değer.
     expect(insert?.yuk).toEqual({ user_id: 'u-1', order_id: 'o-1', reason: 'hasarli', description: 'Ürün: Fan × 2\n\nFan kanadı kırık', order_item_id: 'k-1', quantity: 2 })
     expect(yukAnahtarlari(insert)).not.toContain('status')

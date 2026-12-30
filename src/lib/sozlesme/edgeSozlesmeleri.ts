@@ -250,4 +250,9 @@ export const HESAP_VERI_TALEBI_DURUMLARI = ['received', 'identity_pending', 'in_
  * reddeder ve istemci UPDATE'ini tümden reddeder. Güncelleme/silme yüzeyi bu sözleşmede YOKTUR.
  */
 export const HESAP_IADE_OKUNAN_KOLONLAR = ['id', 'order_id', 'reason', 'description', 'status', 'created_at'] as const
-export const HESAP_IADE_YAZILAN_KOLONLAR = ['user_id', 'order_id', 'reason', 'description', 'order_item_id', 'quantity'] as const
+export const HESAP_IADE_YAZILAN_KOLONLAR = ['user_id', 'order_id', 'reason', 'description'] as const
+/**
+ * Yeni site (apps/site) talep yükü (STS-155): eski ekranın dört kolonuna ek olarak kalemi ve miktarı yazar (`order_item_id`, `quantity`; ALT-410 kolonları). Eski ekran (`HESAP_IADE_YAZILAN_KOLONLAR`)
+ * bu ikisini yazmaz; ikisi AYRI sözleşmedir. Durum ve yönetici alanları (`status`, `iade_no` ...) her iki ekranda da yazılmaz.
+ */
+export const HESAP_IADE_KALEM_YAZILAN_KOLONLAR = ['user_id', 'order_id', 'reason', 'description', 'order_item_id', 'quantity'] as const
