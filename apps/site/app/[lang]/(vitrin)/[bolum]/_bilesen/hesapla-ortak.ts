@@ -38,9 +38,23 @@ export function metinKur(metin: Readonly<Record<string, string>>): HesaplaMetinF
       for (const x of Object.keys(deger)) s = s.split('{' + x + '}').join(String(deger[x]))
       s = cogulCoz(s, deger.n)
     }
-    return s
+    return bagla(s)
   }
 }
+
+/**
+ * Bölünmeyen boşluk (U+00A0): sayı ile birimi ("10 V", "92 m³", "2,25 m/s", "39,7 dB(A), 3 m"), "1 model daha", "1 more model" ve
+ * "en düşük/yüksek", "lowest/highest speed" ikilisini satır sonunda ayırmaz (TSR-320, TSR-323). Yalnız boşluk türünü değiştirir; sözlük metni aynı kalır.
+ * Her `A()` çıktısı bu süzgeçten geçer (telefonda dar sütunda "92 / m³" bölünmesi).
+ */
+export const bagla = (s: string): string =>
+  s
+    .replace(/(\d) (?=(?:V|W|kW|dB\(A\)|m³\/h|m\/s|m²|m³|mm|Pa|m)(?![\p{L}\d]))/gu, '$1\u00A0')
+    .replace(/\bV (?=hız|speed)/gu, 'V\u00A0')
+    .replace(/\b(en) (?=düşük|yüksek)/giu, '$1\u00A0')
+    .replace(/\b(lowest|highest|medium|minimum|maximum) (?=speed)/giu, '$1\u00A0')
+    .replace(/(\d) (?=(?:model|models|more)(?![\p{L}\d]))/gu, '$1\u00A0')
+    .replace(/\b(model|models) (?=daha(?![\p{L}\d]))/gu, '$1\u00A0')
 
 /** Adrese sorgu ekler; boş değerler yazılmaz (prototip KJ:544). Adreste zaten `?` varsa `&` ile eklenir. */
 export function sorguluAdres(adres: string, sorgu: Readonly<Record<string, string | undefined>>): string {

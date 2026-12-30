@@ -5,7 +5,7 @@
  * SABİT BOY (TSR-319, HS2-10): çizim kabının yüksekliği `--ha-sahne-boy`dır; sol sütunun (girdi) boyuna bağlı DEĞİL, `flex-grow` yok.
  * Basınç şeridi çizimin hemen altında durur (`justify-content:flex-start`); sütun uzarsa fazlalık şeridin altında kalır, çizim ve şerit yer değiştirmez.
  */
-.ha-sahne{--ha-sahne-boy:540px;display:flex;flex-direction:column;justify-content:flex-start;min-width:0;background:linear-gradient(180deg,hsl(var(--surface-deep)),hsl(var(--primary-navy)));color:hsl(var(--text-on-dark))}
+.ha-sahne{--ha-sahne-boy:540px;align-self:start;display:flex;flex-direction:column;justify-content:flex-start;min-width:0;background:linear-gradient(180deg,hsl(var(--surface-deep)),hsl(var(--primary-navy)));color:hsl(var(--text-on-dark))}
 .ha-sahne-ic{position:relative;flex:none;height:var(--ha-sahne-boy);min-width:0;overflow:hidden}
 .ha-sahne-ic>svg{position:absolute;inset:0;width:100%;height:100%}
 .ha-sahne svg{display:block;font-family:var(--font-sans);font-variant-numeric:tabular-nums}

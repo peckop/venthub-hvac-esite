@@ -106,7 +106,7 @@ describe('sınır aşan debi', () => {
     window.history.replaceState({}, '', '/tr/hesapla?alan=9999999&yuk=3&deg=6')
     render(<HesaplaGovdesi {...govde(null)} />)
     const uyari = screen.getByRole('alert')
-    expect(uyari.textContent).toBe('Bu değerler öneri için çok büyük (debi en çok 1.000.000 m³/h, basınç en çok 1.000.000 Pa). Ölçüleri ve hat debisini kontrol edin.')
+    expect((uyari.textContent ?? '').replace(/\u00A0/g, ' ')).toBe('Bu değerler öneri için çok büyük (debi en çok 1.000.000 m³/h, basınç en çok 1.000.000 Pa). Ölçüleri ve hat debisini kontrol edin.')
     expect(uyari.textContent).toContain('1.000.000')
     expect(uyari.textContent).not.toContain('⟦')
     expect(document.body.textContent).not.toContain('Öneri yüklenemedi')
