@@ -112,6 +112,10 @@
 
 /* modeller */
 .ha-modeller{display:flex;flex-direction:column;gap:var(--bosluk-12);min-width:0;margin-top:var(--bosluk-10)}
+.ha-sonuc-alt,.ha-mod-govde{display:flex;flex-direction:column;gap:var(--bosluk-10)}
+.ha-mod-govde{gap:var(--bosluk-12)}
+.ha-sonuc-alt{min-height:var(--bosluk-72)}
+.ha-bekle{margin:0}
 .ha-mod-bas{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--bosluk-4) var(--bosluk-14)}
 .ha-mod-bas .ha-h2{font-size:var(--size-h2);font-weight:800}
 .ha-mod-bas p{font-size:var(--size-body-small);color:hsl(var(--text-strong));font-weight:600}

@@ -229,7 +229,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
       ? (PY.hata !== undefined ? '–' : `≈ ${f0(PY.debi)} m³/h · ≈ ${f0(PY.cikisHiz, 1)} m/s`)
       : (J.hata !== undefined ? '–' : `${yaklasikYaz(J.yaklasik.debi, f0(J.debi))} m³/h` + (jS ? ` · ${A('ha.jet-adet-kisa', { n: jS.n })}` : ''))
   const ozM = st === 'fan'
-    ? (secO ? kisaAd(secO.ad) : A(Q ? 'ha.sec-yok' : 'ha.sec-once-olcu'))
+    ? (secO ? kisaAd(secO.ad) : A(Q ? (oneri.durum === 'yukleniyor' ? 'ha.araniyor' : oneri.durum === 'hata' ? 'ha.yuklenemedi-kisa' : 'ha.sec-yok') : 'ha.sec-once-olcu'))
     : st === 'perde' ? (pS && pU ? A('hs.adet', { n: pS.n }) + ' ' + pU.ad : A('ha.sec-yok')) : (jS && jU ? jU.ad : A('ha.sec-yok'))
   const [gorunur, setGorunur] = React.useState(false)
   React.useEffect(() => {
@@ -274,7 +274,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
               {st === 'fan' ? <HatCubugu h={h} /> : null}
             </div>
             <aside ref={sonR} className="ha-sonuc" aria-label={A('ds.hesapla-sonuc')}>
-              {st === 'fan' ? <FanSonuc h={h} e={e} secO={secO} ilkMi={secO !== null && secO === satirlar[0]} />
+              {st === 'fan' ? <FanSonuc h={h} e={e} secO={secO} ilkMi={secO !== null && secO === satirlar[0]} oneriDurum={oneri.durum} />
                 : st === 'perde' ? <PerdeSonucu h={h} e={e} PY={PY} PO={PO} sec={s.sec} />
                   : <JetSonucu h={h} e={e} J={J} JO={JO} sec={s.sec} />}
             </aside>

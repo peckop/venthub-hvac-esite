@@ -162,7 +162,8 @@ export const trHesapla = {
   'ha.bos-yedek': 'Aşağıdakiler gereğinden büyük; en yakını önce.',
   'ha.bos-oneri': 'Kanal hattının basınç kaybını düşürün (daha geniş kanal, daha az dirsek) ya da mekân süzgecini kaldırın.',
   'ha.bos-hepsi': 'Bütün modellere bak',
-  'ha.yukleniyor': 'Öneriler yükleniyor…',
+  'ha.araniyor': 'Uygun fan aranıyor',
+  'ha.yuklenemedi-kisa': 'Yüklenemedi',
   'ha.yuklenemedi': 'Öneri yüklenemedi. Sonuç sayıları geçerli; biraz sonra yeniden deneyin.',
   // Teklif listesinde olan ürüne tekrar basınca adet toplanmaz, üzerine yazılır (STS-168)
   'ha.tost-adet': 'Adet {n} olarak güncellendi',
@@ -341,7 +342,8 @@ export const enHesapla = {
   'ha.bos-yedek': 'The ones below are oversized; the closest comes first.',
   'ha.bos-oneri': 'Reduce the pressure loss of the duct run (a wider duct, fewer bends) or remove the space filter.',
   'ha.bos-hepsi': 'See all models',
-  'ha.yukleniyor': 'Loading suggestions…',
+  'ha.araniyor': 'Finding a suitable fan',
+  'ha.yuklenemedi-kisa': 'Not loaded',
   'ha.yuklenemedi': 'Suggestions could not be loaded. The result figures are valid; try again shortly.',
   // Pressing the button for a product already in the quote list overwrites the quantity instead of adding (STS-168)
   'ha.tost-adet': 'Quantity updated to {n}',
