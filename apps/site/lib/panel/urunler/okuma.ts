@@ -204,6 +204,33 @@ export async function urunKimlikleriOku(supabase: SupabaseClient<Database>, kira
   return { ok: true, kimlikler: [...kimlikler], kesildi: toplam > KIMLIK_SAYFA_TAVANI * KIMLIK_SAYFA_BOYU }
 }
 
+/** Seçili dışa aktarma taraması: en çok sayfa sayısı (125 × 200 = 25.000 model); kiracının modeli bunu aşarsa okuma `olculemedi` (eksik dosya verilmez). */
+export const SECILI_TARAMA_TAVANI = 125
+
+/**
+ * Seçili modellerin satırları (URN-435, seçili dışa aktarma). Seçilen kimlik KÜMESİ süzgeçle kesişmez (süzgeç dışı satırlar da dosyaya girer).
+ * GEREKÇE (neden RPC taraması): `katalog_panel_model_liste` kimlik süzgeci almaz ve satır şekli (fiyat aralığı, stok, görsel sayısı, aile/marka adı) tablolardan yeniden
+ * kurulursa listeyle ayrışır; yeni RPC ya da migration da yasak. Bu yüzden listenin KENDİ RPC'si süzgeçsiz, ada göre 200'lük sayfalarla taranır ve satırlar kimlikle seçilir:
+ * sütunlar listeyle aynı veriden gelir, yetki RPC içindedir (`katalog_yetki_coz`), kiracı `p_tenant` + belirteç denetimidir (başka kiracının satırı RPC'den çıkmaz).
+ * Seçilen kimliklerin hepsi bulununca tarama erken biter. Sayfa tavanına varılır ama kimlikler bulunamadıysa, sayfa hatası olursa ya da toplam tavanı aşarsa `olculemedi`.
+ */
+export async function seciliUrunleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, kimlikler: readonly string[]): Promise<{ durum: 'tamam'; kayitlar: readonly UrunSatiri[] } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
+  const aranan = new Set(kimlikler.map((k) => k.toLowerCase()))
+  const bulunan = new Map<string, UrunSatiri>()
+  const p: UrunRpcParametreleri = { p_ara: null, p_durum: null, p_kaynak: null, p_aile_id: null, p_fotosuz: null, p_teklif_modu: null, p_sirala: 'sku', p_yon: 'asc', p_sayfa: 1, p_boyut: KIMLIK_SAYFA_BOYU }
+  for (let sayfa = 1; sayfa <= SECILI_TARAMA_TAVANI; sayfa += 1) {
+    const sonuc = await sayfaOku(supabase, kiraciId, p, sayfa)
+    if (sonuc.durum === 'yetkisiz') return { durum: 'yetkisiz' }
+    if (sonuc.durum !== 'tamam') return { durum: 'olculemedi' }
+    for (const s of sonuc.sayfa.satirlar) if (aranan.has(s.id.toLowerCase())) bulunan.set(s.id, s)
+    if (bulunan.size >= aranan.size) break
+    if (sonuc.sayfa.satirlar.length < KIMLIK_SAYFA_BOYU || sayfa * KIMLIK_SAYFA_BOYU >= sonuc.sayfa.toplam) return { durum: 'tamam', kayitlar: [...bulunan.values()] }
+  }
+  // Döngü kimliklerin hepsi bulunduğu için (break) ya da tavana varıldığı için çıktı: tavana varıldıysa ve kümenin kalanı okunmadıysa eksik dosya verilmez.
+  return bulunan.size >= aranan.size ? { durum: 'tamam', kayitlar: [...bulunan.values()] } : { durum: 'olculemedi' }
+}
+
 /**
  * Seri süzgeci seçenekleri (UL-38, AS-9): `katalog_aile` tablosundan (yönetici okuma politikası, RLS) tek okuma, ada göre sıralı.
  * Kayıt gelmezse ya da hata olursa süzgeç çizilmez; bu liste hatası ürün listesini bozmaz.

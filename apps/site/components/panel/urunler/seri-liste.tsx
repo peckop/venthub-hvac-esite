@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation'
 
 import type { DataTableHucre } from '@/components/ds/data/DataTable'
-import { type ListeBakisi, type ListeEylemi, type ListeSutunu, SunucuListe } from '@/components/panel/liste'
+import { type ListeBakisi, type ListeEylemi, type ListeSutunu, SunucuListe, type SunucuSeciliDisaAktar } from '@/components/panel/liste'
 import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
 import { URUN_SIRA_AD, URUN_SUZGEC_DURUM } from '@/lib/panel/urunler/esleme'
 import { seriModelleriSorgusu, siteKipiMi } from '@/lib/panel/urunler/seri-esleme'
@@ -37,6 +37,8 @@ export interface SeriListeProps {
   seviyeAdresleri: Readonly<Record<'seri' | 'model', string>>
   /** "Süzgece uyan N satırın hepsini seç" (URN-435): sunucu eylemi (kimlik eylemi). Verilmezse (ölçüm yolu) düğme çıkmaz. */
   kimlikleriOku?: (sorgu: string, dil: string) => Promise<KimlikSonucu>
+  /** SEÇİLİ serilerin iz yazan dışa aktarma eylemi (URN-435). Verilmezse (ölçüm yolu) seçili dışa aktarma kayıtsız satırda çalışmaz. */
+  seciliDisaAktar?: SunucuSeciliDisaAktar<SeriSatiri>
 }
 
 const adiYaz = (k: SeriSatiri, dil: 'tr' | 'en'): string => (dil === 'en' ? (k.adEn ?? k.adTr) : k.adTr)
@@ -118,6 +120,7 @@ export function SeriListe(p: SeriListeProps) {
         dil={dil}
         sayfaVerisi={{ satirlar: p.satirlar, toplam: p.toplam, sayfa: p.sayfa, boyut: p.boyut }}
         sorgu={p.sorgu}
+        seciliDisaAktar={p.seciliDisaAktar}
         tumKimlikler={kimlikleriOku === undefined ? undefined : (istek) => kimlikleriOku(istek.sorgu, dil)}
         varsayilanSira={{ id: URUN_SIRA_AD, yon: 'artan' }}
         ilkYon="artan"

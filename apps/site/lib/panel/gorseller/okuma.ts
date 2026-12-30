@@ -3,10 +3,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { urunDurumuMu } from '@/lib/panel/urunler/esleme'
 
+import type { Dil } from '@/lib/dil'
 import type { KimlikSonucu, ListeDurumu } from '@/lib/panel/liste/tipler'
 
 import { gorselKimlikleri, satirlariKur } from './sorgu'
-import { FOTO_TURLERI, type FotoTuru, type GorselKaydi, type GorselModeli, type GorselOkuma } from './tipler'
+import { FOTO_TURLERI, type FotoTuru, type GorselKaydi, type GorselModeli, type GorselOkuma, type GorselSatiri } from './tipler'
 
 /**
  * Panel › Mağaza › Görseller okuma katmanı (URN-386). Servis kalıbı: ilk parametre oturumlu istemci (kural 2), yönetici anahtarı yok, YALNIZ GET (select);
@@ -127,4 +128,15 @@ export async function gorselKimlikleriOku(supabase: SupabaseClient<Database>, ki
   if (okuma.durum === 'yetkisiz') return { ok: false, hata: 'yetkisiz' }
   if (okuma.durum === 'olculemedi') return { ok: false, hata: 'okunamadi' }
   return { ok: true, kimlikler: gorselKimlikleri(satirlariKur(okuma.kayitlar, okuma.modeller, 'tr'), durum) }
+}
+
+/**
+ * Seçili görsellerin satırları (URN-435, seçili dışa aktarma). Listenin KENDİ okuması (`gorselleriOku`: kiracı süzgeçli, sayfalı tam tarama) kullanılır ve satırlar kimlikle seçilir;
+ * seçim süzgeçle kesişmez, başka kiracının kimliği bu taramada yoktur. Tarama okunamadıysa (tavan, hata) eksik dosya verilmez (`olculemedi`).
+ */
+export async function seciliGorselleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, kimlikler: readonly string[], dil: Dil): Promise<{ durum: 'tamam'; kayitlar: readonly GorselSatiri[] } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }> {
+  const okuma = await gorselleriOku(supabase, kiraciId)
+  if (okuma.durum !== 'tamam') return okuma
+  const aranan = new Set(kimlikler.map((k) => k.toLowerCase()))
+  return { durum: 'tamam', kayitlar: satirlariKur(okuma.kayitlar.filter((k) => aranan.has(k.id.toLowerCase())), okuma.modeller, dil) }
 }

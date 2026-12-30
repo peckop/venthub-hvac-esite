@@ -1,8 +1,12 @@
 'use server'
 
+import { dilMi, VARSAYILAN_DIL } from '@/lib/dil'
 import { adresiOku } from '@/lib/panel/liste/adres'
+import { seciliDisaAktar, type SeciliDisaAktarSonucu } from '@/lib/panel/liste/secili-disa-aktar'
 import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
-import { gorselKimlikleriOku } from '@/lib/panel/gorseller/okuma'
+import { gorselKimlikleriOku, seciliGorselleriOku } from '@/lib/panel/gorseller/okuma'
+import type { GorselSatiri } from '@/lib/panel/gorseller/tipler'
+import { cagiranBilgisi } from '@/lib/panel/teklifler/kimlik'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
@@ -19,6 +23,30 @@ export async function gorselKimlikleriniOku(sorgu: string): Promise<KimlikSonucu
     const supabase = await supabaseSunucuIstemcisi()
     const kiraci = await kiraciKimligiOku(supabase)
     return await gorselKimlikleriOku(supabase, kiraci, adresiOku(typeof sorgu === 'string' ? sorgu : ''))
+  } catch {
+    return { ok: false, hata: 'okunamadi' }
+  }
+}
+
+/**
+ * SEÇİLİ görsellerin dışa aktarması (URN-435; ALT-476 iz yazan yuva kalıbı). Kapı ilk ifade; rol, kiracı ve kendi kimliğimiz YALNIZ doğrulanmış belirteçten gelir;
+ * seçili kimlikler HAM değerdir ve biçim ve üst sınıra karşı doğrulanır (ret = ne okuma ne iz). İz yazılamazsa kayıt (dosya) yoktur. Dönüş SABİT şekil; fırlatma yoktur.
+ */
+export async function gorselSecilileriDisaAktar(kimlikler: unknown, dil: string): Promise<SeciliDisaAktarSonucu<GorselSatiri>> {
+  await panelKapisi()
+  try {
+    const gercekDil = dilMi(dil) ? dil : VARSAYILAN_DIL
+    const supabase = await supabaseSunucuIstemcisi()
+    const kim = await cagiranBilgisi(supabase)
+    return await seciliDisaAktar(supabase, {
+      oturumRolu: kim.oturumRolu,
+      kiraciId: kim.kiraciId,
+      aktorId: kim.benimId,
+      secili: kimlikler,
+      tablo: 'katalog_model_gorsel',
+      liste: 'Gorseller',
+      oku: (s, kiraci, ids) => seciliGorselleriOku(s, kiraci, ids, gercekDil),
+    })
   } catch {
     return { ok: false, hata: 'okunamadi' }
   }

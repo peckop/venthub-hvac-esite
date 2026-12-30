@@ -115,7 +115,14 @@ export type ListeYuklenme = 'hazir' | 'yukleniyor' | 'hata' | 'yetkisiz'
  */
 export type SunucuDisaAktarSonucu<T> =
   | { readonly ok: true; readonly iz: 'yazildi'; readonly kayitlar: readonly T[] }
-  | { readonly ok: false; readonly hata: 'yetkisiz' | 'okunamadi' | 'iz-yazilamadi' }
+  | { readonly ok: false; readonly hata: 'yetkisiz' | 'okunamadi' | 'iz-yazilamadi' | 'gecersiz-secim' | 'cok-secim' }
+
+/**
+ * SEÇİLİ satırların dışa aktarma yuvası (URN-435, sunucu kipi): ekranda seçili KİMLİKLER (başka sayfadaki ve süzgeç dışında kalanlar dahil) sunucuya gider; sunucu eylemi
+ * kimlik biçimini ve üst sınırı doğrular, kayıtları yalnız çağıranın kiracısından kimlikle okur, İZ YAZAR ve ancak iz yazıldıysa kayıtları döner (`SunucuDisaAktarSonucu`:
+ * iz yazılamazsa dosya yok). Dosyayı kalıp listenin MEVCUT sütunlarıyla üretir. Yuva yoksa kayıtları elde olmayan seçili satırlarda dışa aktarma çalışmaz (fail-closed).
+ */
+export type SunucuSeciliDisaAktar<T> = (kimlikler: readonly string[]) => Promise<SunucuDisaAktarSonucu<T>>
 
 /** Sunucu kipinin süzgeç rayındaki Görünüm, Grupla ve İndir blokları (prototip PanelUrunler/PanelUrunIliski rayı); `SunucuListe` `ray` ile ister. */
 export interface SunucuRayi<T> {

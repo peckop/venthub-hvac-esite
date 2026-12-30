@@ -12,7 +12,10 @@ import { SeriListe, type SeriListeDurumu } from '@/components/panel/urunler/seri
 import { UrunlerListe, type UrunListeDurumu } from '@/components/panel/urunler/urunler-liste'
 import { fiyatlarAdresi, yeniUrunAdresi } from '@/components/panel/urunler/yeni-urun'
 import type { Dil } from '@/lib/dil'
+import type { SunucuSeciliDisaAktar } from '@/components/panel/liste'
 import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
+import type { SeriSatiri } from '@/lib/panel/urunler/seri-tipler'
+import type { UrunSatiri } from '@/lib/panel/urunler/tipler'
 import { KURULU_SAYFALAR, PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { adresiOku } from '@/lib/panel/liste/adres'
 import { URUN_BOYUT, urunSorgusu } from '@/lib/panel/urunler/esleme'
@@ -107,6 +110,9 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU, iceA
 export interface KimlikEylemleri {
   urun: (sorgu: string) => Promise<KimlikSonucu>
   seri: (sorgu: string, dil: string) => Promise<KimlikSonucu>
+  /** SEÇİLİ satırların iz yazan dışa aktarması (kimlikle, sunucudan; süzgeçle kesişmez). */
+  urunSecili: (kimlikler: readonly string[], dil: 'tr' | 'en') => ReturnType<SunucuSeciliDisaAktar<UrunSatiri>>
+  seriSecili: SunucuSeciliDisaAktar<SeriSatiri>
 }
 
 interface UrunlerVerisiProps {
@@ -137,6 +143,7 @@ async function SerilerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri, kim
       metin={metin}
       seviyeAdresleri={seviyeAdresleri}
       kimlikleriOku={kimlikler?.seri}
+      seciliDisaAktar={kimlikler?.seriSecili}
     />
   )
 }
@@ -180,6 +187,7 @@ async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri, tab
       aileKodlari={turler !== null && turler.durum === 'tamam' ? turler.kodlar : undefined}
       durumMetni={durumMetni}
       kimlikleriOku={kimlikler?.urun}
+      seciliDisaAktar={kimlikler?.urunSecili}
       kartTaban={taban}
       baslangicHedefleri={{ yeniAdres: yeniUrunAdresi(dil), fiyatlarAdresi: fiyatlarAdresi(dil) }}
       gorunumSimgeleri={{ tablo: panelSimgeleri().gorunumTablo ?? '', kart: panelSimgeleri().gorunumKart ?? '' }}

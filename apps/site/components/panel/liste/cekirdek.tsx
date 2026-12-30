@@ -21,7 +21,7 @@ import { ListeDurumYuvasiBaglam } from './durum-yuvasi'
 import { GorunumAnahtari } from './gorunum-anahtari'
 import { listeyiIndir } from './indir'
 import { metinDoldur } from './metin'
-import type { ListeBakisi, ListeOrtak } from './tipler'
+import type { ListeBakisi, ListeOrtak, SunucuSeciliDisaAktar } from './tipler'
 
 /**
  * Liste kalıbının çekirdeği (TSR-258): iki kipin (istemci, sunucu) ortak GÖRÜNÜŞ ve ETKİLEŞİMİ. Veriyi çekmez ve süzmez:
@@ -53,6 +53,11 @@ export interface ListeCekirdegiProps<T> extends ListeOrtak<T> {
    * Verilmezse ve `tumKayitlar` da yoksa düğme çıkmaz. Hata, yetkisizlik ve boş sonuç ekranda kısa metinle bildirilir; seçim değişmez.
    */
   tumKimlikleriYukle?: () => Promise<KimlikSonucu>
+  /**
+   * Sunucu kipi SEÇİLİ dışa aktarma yuvası (URN-435, ALT-476 kalıbı): verilirse seçili Excel/CSV düğmeleri seçili KİMLİKLERİ sunucuya gönderir (başka sayfadaki ve süzgeç dışındaki seçili
+   * satırlar dahil); dosya YALNIZ `ok: true` + `iz: 'yazildi'` dönüşünden, listenin mevcut sütunlarıyla üretilir. Verilmezse kaydı elde olmayan seçili satırda dışa aktarma çalışmaz (fail-closed).
+   */
+  seciliDisaAktar?: SunucuSeciliDisaAktar<T>
   /** Özet tablo açıkken tablonun yerine çizilir. */
   ozetGovdesi?: ReactNode
   /** true: sayfalama yok (gruplu liste, özet). */
@@ -116,6 +121,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     sonSorguRef.current = sorguAnahtari
   }, [sorguAnahtari])
   const tumuYukleniyorRef = useRef(false)
+  const indiriyorRef = useRef(false)
 
   if (p.yuklenme === 'yukleniyor') return <LoadingSkeleton etiket={M('liste.yukleniyor')} />
   if (p.yuklenme === 'yetkisiz') return <p role="alert">{M('liste.yetkisiz')}</p>
@@ -190,6 +196,40 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     }
   }
 
+  /**
+   * Seçili Excel/CSV: yuva varsa dosya SUNUCUDA izi yazılarak okunan kayıtlardan üretilir (fail-closed: `ok: true` + `iz: 'yazildi'` yoksa dosya yok); yuva yoksa elde olan kayıtlarla,
+   * kaydı eksik seçili satır varsa hiç üretilmez. Çift tıklama ikinci istek açmaz.
+   */
+  const seciliIndir = async (bicim: 'csv' | 'xlsx', ids: string[]): Promise<void> => {
+    const yuva = p.seciliDisaAktar
+    if (yuva === undefined) {
+      if (!kayitlarEksik(ids)) listeyiIndir(bicim, p.ad, sutunlar, seciliKayitDizisi(ids), p.dil)
+      return
+    }
+    if (indiriyorRef.current) return
+    indiriyorRef.current = true
+    setBildirim(null)
+    const yapilamadi = M('liste.indir-yapilamadi') || M('liste.okunamadi')
+    try {
+      const sonuc = await yuva(ids)
+      if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === true && sonuc.iz === 'yazildi' && Array.isArray(sonuc.kayitlar)) {
+        listeyiIndir(bicim, p.ad, sutunlar, sonuc.kayitlar, p.dil)
+      } else if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === false && sonuc.hata === 'yetkisiz') {
+        setBildirim(M('liste.yetkisiz'))
+      } else if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === false && sonuc.hata === 'iz-yazilamadi') {
+        setBildirim(M('liste.indir-iz-yazilamadi') || yapilamadi)
+      } else if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === false && sonuc.hata === 'cok-secim') {
+        setBildirim(M('liste.indir-cok-secim') || yapilamadi)
+      } else {
+        setBildirim(yapilamadi)
+      }
+    } catch {
+      setBildirim(yapilamadi)
+    } finally {
+      indiriyorRef.current = false
+    }
+  }
+
   const topluCalistir = async (e: { onClick: (k: T[]) => void | TopluSonuc | Promise<void | TopluSonuc>; tehlike?: boolean }, ids: string[]): Promise<void> => {
     if (kayitlarEksik(ids)) return
     try {
@@ -207,8 +247,8 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   const toplu = [
     ...(disaAktarAcik
       ? [
-          { ad: M('dt.disa-aktar'), onClick: (ids: string[]) => { if (!kayitlarEksik(ids)) listeyiIndir('csv', p.ad, sutunlar, seciliKayitDizisi(ids), p.dil) } },
-          { ad: M('liste.excel-secili'), onClick: (ids: string[]) => { if (!kayitlarEksik(ids)) listeyiIndir('xlsx', p.ad, sutunlar, seciliKayitDizisi(ids), p.dil) } },
+          { ad: M('dt.disa-aktar'), onClick: (ids: string[]) => void seciliIndir('csv', ids) },
+          { ad: M('liste.excel-secili'), onClick: (ids: string[]) => void seciliIndir('xlsx', ids) },
         ]
       : []),
     ...(p.topluEylemler ?? [])

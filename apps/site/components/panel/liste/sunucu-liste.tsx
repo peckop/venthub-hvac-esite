@@ -10,7 +10,7 @@ import type { KimlikSonucu, ListeDurumu, SunucuSayfasi } from '@/lib/panel/liste
 
 import { ListeCekirdegi } from './cekirdek'
 import { listeyiIndir } from './indir'
-import type { ListeOrtak, SunucuDisaAktarSonucu, SunucuRayi } from './tipler'
+import type { ListeOrtak, SunucuDisaAktarSonucu, SunucuRayi, SunucuSeciliDisaAktar } from './tipler'
 
 /**
  * SUNUCU kipi (şartname D-2): durum (arama, süzgeçler, sıralama, sayfa) ADRESTEDİR; veri sunucu bileşeninden sayfa başına gelir.
@@ -50,6 +50,11 @@ export interface SunucuListeProps<T> extends ListeOrtak<T> {
    * kiracı ve yetki sunucuda çözülür, istemci kiracı vermez, `sorgu` sunucuda beyaz listeden geçer. Verilmezse düğme çıkmaz.
    */
   tumKimlikler?: (istek: { readonly sorgu: string }) => Promise<KimlikSonucu>
+  /**
+   * SEÇİLİ satırların iz yazan dışa aktarma yuvası (URN-435, ALT-476 kalıbı): seçili Excel/CSV düğmeleri seçili kimlikleri sunucu eylemine gönderir; dosya yalnız
+   * `ok: true` + `iz: 'yazildi'` dönüşünden üretilir. Kiracı ve yetki sunucuda çözülür, seçim süzgeçle kesişmez. Verilmezse kaydı elde olmayan seçili satırda dışa aktarma çalışmaz.
+   */
+  seciliDisaAktar?: SunucuSeciliDisaAktar<T>
 }
 
 /** Sunucudan yanıt gelmezse bekleyen sorgu bu süre sonra bırakılır (başarısız istek durumda takılı kalmaz). */

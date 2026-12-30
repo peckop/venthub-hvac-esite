@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 
 import type { DataTableHucre } from '@/components/ds/data/DataTable'
-import { type ListeBakisi, type ListeEylemi, type ListeSutunu, SunucuListe } from '@/components/panel/liste'
+import { type ListeBakisi, type ListeEylemi, type ListeSutunu, SunucuListe, type SunucuSeciliDisaAktar } from '@/components/panel/liste'
 import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
 import { altMetniEksikMi, altMetniVarMi, tarihYaz } from '@/lib/panel/gorseller/bicim'
 import { type GorselMetni, metinDoldur } from '@/lib/panel/gorseller/metin'
@@ -32,6 +32,8 @@ export interface GorselListeProps {
   metin: GorselMetni
   /** "Süzgece uyan N satırın hepsini seç" (URN-435): sunucu eylemi (kimlik eylemi). Verilmezse (ölçüm yolu) düğme çıkmaz. */
   kimlikleriOku?: (sorgu: string) => Promise<KimlikSonucu>
+  /** SEÇİLİ görsellerin iz yazan dışa aktarma eylemi (URN-435; dil kart adresi içindir). Verilmezse (ölçüm yolu) seçili dışa aktarma kayıtsız satırda çalışmaz. */
+  seciliDisaAktar?: (kimlikler: readonly string[], dil: 'tr' | 'en') => ReturnType<SunucuSeciliDisaAktar<GorselSatiri>>
 }
 
 const DURUM_ANAHTARI = { yayinda: 'ic.d-yayinda', taslak: 'ic.d-taslak', arsiv: 'pu.d-arsiv' } as const
@@ -157,6 +159,7 @@ export function GorselListe(p: GorselListeProps) {
       metin={metin}
       dil={dil}
       sayfaVerisi={{ satirlar: p.satirlar, toplam: p.toplam, sayfa: p.sayfa, boyut: p.boyut }}
+      seciliDisaAktar={p.seciliDisaAktar === undefined ? undefined : (kimlikler) => p.seciliDisaAktar?.(kimlikler, dil) ?? Promise.resolve({ ok: false, hata: 'okunamadi' } as const)}
       tumKimlikler={kimlikleriOku === undefined ? undefined : (istek) => kimlikleriOku(istek.sorgu)}
       sorgu={p.sorgu}
       varsayilanSira={VARSAYILAN_SIRA}
