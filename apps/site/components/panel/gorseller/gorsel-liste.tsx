@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 
 import type { DataTableHucre } from '@/components/ds/data/DataTable'
 import { type ListeBakisi, type ListeEylemi, type ListeSutunu, SunucuListe } from '@/components/panel/liste'
+import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
 import { altMetniEksikMi, altMetniVarMi, tarihYaz } from '@/lib/panel/gorseller/bicim'
 import { type GorselMetni, metinDoldur } from '@/lib/panel/gorseller/metin'
 import { ALT_EKSIK, ALT_VAR, type GorselSayimlari, modelAdi, SIRA_MODEL, SIRA_SIRA, SIRA_TARIH, SUZGEC_ALT, SUZGEC_DURUM, SUZGEC_TUR, VARSAYILAN_SIRA } from '@/lib/panel/gorseller/sorgu'
@@ -29,13 +30,15 @@ export interface GorselListeProps {
   sayimlar: GorselSayimlari
   dil: 'tr' | 'en'
   metin: GorselMetni
+  /** "Süzgece uyan N satırın hepsini seç" (URN-435): sunucu eylemi (kimlik eylemi). Verilmezse (ölçüm yolu) düğme çıkmaz. */
+  kimlikleriOku?: (sorgu: string) => Promise<KimlikSonucu>
 }
 
 const DURUM_ANAHTARI = { yayinda: 'ic.d-yayinda', taslak: 'ic.d-taslak', arsiv: 'pu.d-arsiv' } as const
 
 export function GorselListe(p: GorselListeProps) {
   const router = useRouter()
-  const { metin, dil } = p
+  const { metin, dil, kimlikleriOku } = p
   const M = (k: string): string => metin[k] ?? ''
   const yoksa = (v: string | null): DataTableHucre => v ?? { tanimsiz: true }
   const turAdi = (s: GorselSatiri): string => (s.fotoTuru === 'seri' ? M('pu.seri') : M('pu.model'))
@@ -154,6 +157,7 @@ export function GorselListe(p: GorselListeProps) {
       metin={metin}
       dil={dil}
       sayfaVerisi={{ satirlar: p.satirlar, toplam: p.toplam, sayfa: p.sayfa, boyut: p.boyut }}
+      tumKimlikler={kimlikleriOku === undefined ? undefined : (istek) => kimlikleriOku(istek.sorgu)}
       sorgu={p.sorgu}
       varsayilanSira={VARSAYILAN_SIRA}
       ilkYon="artan"

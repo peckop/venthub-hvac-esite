@@ -7,6 +7,7 @@ import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 import { UrunlerGovdesi } from './govde'
 import { iceAktarBaglamiOku, iceAktarYaz } from './ice-aktar-eylemi'
+import { seriKimlikleriniOku, urunKimlikleriniOku } from './kimlik-eylemi'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,5 +33,5 @@ export default async function UrunlerSayfasi({ params, searchParams }: { params:
     if (temiz !== null) redirect(`${panelAdresi(lang, KURULU_SAYFALAR.urunler ?? 'urunler')}?${temiz}`)
   }
   const supabase = await supabaseSunucuIstemcisi()
-  return UrunlerGovdesi({ supabase, lang, sorgu, iceAktar: { baglamOku: iceAktarBaglamiOku, onUygula: iceAktarYaz } })
+  return UrunlerGovdesi({ supabase, lang, sorgu, iceAktar: { baglamOku: iceAktarBaglamiOku, onUygula: iceAktarYaz }, kimlikler: { urun: urunKimlikleriniOku, seri: seriKimlikleriniOku } })
 }

@@ -5,6 +5,7 @@ import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 
 import { UrunIliskileriGovdesi } from './govde'
+import { iliskiKimlikleriniOku } from './kimlik-eylemi'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,5 +20,5 @@ export default async function UrunIliskileriSayfasi({ params, searchParams }: { 
   if (!dilMi(lang)) notFound()
   const arama = await searchParams
   const supabase = await supabaseSunucuIstemcisi()
-  return UrunIliskileriGovdesi({ supabase, lang, arama })
+  return UrunIliskileriGovdesi({ supabase, lang, arama, kimlikleriOku: iliskiKimlikleriniOku })
 }

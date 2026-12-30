@@ -3,6 +3,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { urunDurumuMu } from '@/lib/panel/urunler/esleme'
 
+import type { KimlikSonucu, ListeDurumu } from '@/lib/panel/liste/tipler'
+
+import { gorselKimlikleri, satirlariKur } from './sorgu'
 import { FOTO_TURLERI, type FotoTuru, type GorselKaydi, type GorselModeli, type GorselOkuma } from './tipler'
 
 /**
@@ -113,4 +116,15 @@ export async function gorselleriOku(supabase: SupabaseClient<Database>, kiraciId
   } catch {
     return OLCULEMEDI
   }
+}
+
+/**
+ * "Süzgece uyan N görselin hepsini seç" (URN-435): liste sayfasıyla AYNI okuma (`gorselleriOku`, kiracı süzgeçli) ve AYNI süzgeç işlevi (`gorselSuz` üzerinden `gorselKimlikleri`);
+ * yalnız kimlik döner. Arama alanları (model adı/kodu, dosya adı, alt metin) dilden bağımsızdır; dil yalnız kart adresi içindir ve süzgeci etkilemez. Kiracı yoksa sorgu atılmaz (`yetkisiz`).
+ */
+export async function gorselKimlikleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, durum: ListeDurumu): Promise<KimlikSonucu> {
+  const okuma = await gorselleriOku(supabase, kiraciId)
+  if (okuma.durum === 'yetkisiz') return { ok: false, hata: 'yetkisiz' }
+  if (okuma.durum === 'olculemedi') return { ok: false, hata: 'okunamadi' }
+  return { ok: true, kimlikler: gorselKimlikleri(satirlariKur(okuma.kayitlar, okuma.modeller, 'tr'), durum) }
 }

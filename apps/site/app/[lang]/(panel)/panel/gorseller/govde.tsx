@@ -7,6 +7,7 @@ import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { GorselListe } from '@/components/panel/gorseller/gorsel-liste'
 import { SeciliGorsel } from '@/components/panel/gorseller/secili-gorsel'
 import type { Dil } from '@/lib/dil'
+import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
 import { gorselleriOku } from '@/lib/panel/gorseller/okuma'
 import { type GorselMetni, metinDoldur } from '@/lib/panel/gorseller/metin'
 import { GORSEL_BOYUT, gorselSayfasi, gorselSayimlari, satirlariKur, secilenGorselKimligi } from '@/lib/panel/gorseller/sorgu'
@@ -19,7 +20,7 @@ import { gorselMetniDilden } from './metin-dilden'
  * İstemci PARAMETREDİR: kapıyı ve hangi istemcinin verildiğini sayfa belirler. Bu dosya kapı çağırmaz, istemci kurmaz ve ortam bayrağı okumaz.
  * `sorgu` hazır adres sorgusudur (`gorselSorgusuUret` çıktısı). Davranış ve metin `page.tsx`'in önceki hâliyle AYNIDIR.
  */
-export function GorsellerGovdesi({ supabase, lang, sorgu }: { supabase: SupabaseClient<Database>; lang: Dil; sorgu: string }) {
+export function GorsellerGovdesi({ supabase, lang, sorgu, kimlikleriOku }: { supabase: SupabaseClient<Database>; lang: Dil; sorgu: string; kimlikleriOku?: (sorgu: string) => Promise<KimlikSonucu> }) {
   const metin = gorselMetniDilden(lang)
   const HAD = metin['pu.henuz-acik-degil'] ?? ''
 
@@ -48,13 +49,14 @@ export function GorsellerGovdesi({ supabase, lang, sorgu }: { supabase: Supabase
       </section>
       {/* Yükleniyor: yalnız veri bölümü akar; başlık ve eylemler hemen gelir (kural 5: sınır uç bileşeni sarar, sayfa kökünü değil). */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={6} etiket={metin['liste.yukleniyor']} />}>
-        <GorsellerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} />
+        <GorsellerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} kimlikleriOku={kimlikleriOku} />
       </Suspense>
     </main>
   )
 }
 
 interface VeriProps {
+  kimlikleriOku?: (sorgu: string) => Promise<KimlikSonucu>
   supabase: SupabaseClient<Database>
   sorgu: string
   dil: Dil
@@ -62,7 +64,7 @@ interface VeriProps {
 }
 
 /** Veriyi okuyan sunucu bileşeni (Suspense içinde). Okuma hataları durum olarak döner, fırlatmaz; ayrıntı kullanıcıya sızmaz. */
-async function GorsellerVerisi({ supabase, sorgu, dil, metin }: VeriProps) {
+async function GorsellerVerisi({ supabase, sorgu, dil, metin, kimlikleriOku }: VeriProps) {
   const kiraci = await kiraciKimligiOku(supabase)
   const okuma = await gorselleriOku(supabase, kiraci)
   if (okuma.durum !== 'tamam') {
@@ -91,7 +93,7 @@ async function GorsellerVerisi({ supabase, sorgu, dil, metin }: VeriProps) {
         {metinDoldur(metin['gr.ozet'] ?? '', { n: sayimlar.toplam, m: sayimlar.altEksik })}
       </p>
       {secili === undefined ? null : <SeciliGorsel satir={secili} dil={dil} metin={metin} />}
-      <GorselListe durum="tamam" satirlar={sayfa.satirlar} toplam={sayfa.toplam} sayfa={sayfa.sayfa} boyut={sayfa.boyut} sorgu={sorgu} sayimlar={sayimlar} dil={dil} metin={metin} />
+      <GorselListe durum="tamam" satirlar={sayfa.satirlar} toplam={sayfa.toplam} sayfa={sayfa.sayfa} boyut={sayfa.boyut} sorgu={sorgu} sayimlar={sayimlar} dil={dil} metin={metin} kimlikleriOku={kimlikleriOku} />
     </>
   )
 }
