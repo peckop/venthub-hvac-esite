@@ -10,6 +10,7 @@ import { QuotePanel } from '../ds/shell/QuotePanel'
 import { ShellBand } from '../ds/shell/ShellBand'
 import { UlasPaneli } from '../ds/shell/UlasPaneli'
 import { BantArama } from './bant-arama'
+import { esDilaGit } from './dil-gecisi'
 import { BaslikGizliBaglam } from './baslik-gizleme'
 import {
   ALT_SUTUNLAR,
@@ -272,14 +273,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           // tabloda olmayan ya da o dilde sayfası çizilmeyen adreste dilin ana sayfasına (eski davranış). Tablo (3000 adres) tıklanınca yüklenir, pakete girmez.
           onDil={(dil) => {
             if (dil === bant.dil) return
-            const hedefDil = dil === 'EN' ? 'en' : 'tr'
-            const anasayfa = `/${hedefDil}`
-            const gec = (adres: string) => window.location.assign(adres)
-            if (!sayfaYolu) return gec(anasayfa)
-            import('@/lib/rota').then(
-              ({ esDilAdresi }) => gec(esDilAdresi(sayfaYolu, hedefDil) ?? anasayfa),
-              () => gec(anasayfa),
-            )
+            esDilaGit(sayfaYolu, dil === 'EN' ? 'en' : 'tr')
           }}
           logo={bant.logoKoyu}
           metin={bant.metin}
