@@ -107,7 +107,7 @@ export function MagazaSiteBilgileriEkrani({ baslik, alt, kirinti, sayfa, ayar, d
             <span data-pasif="gorunum">{M('pu.henuz-acik-degil')}</span>
           </SettingRow>
         </MagazaBolumu>
-        <MagazaBolumu kimlik="katalog" baslik={M('ma.katalog')}>
+        <MagazaBolumu kimlik="katalog" baslik={M('ma.katalog')} dolgu="var(--bosluk-4) var(--bosluk-20)">
           <LinkRow ad={M('kt.baslik')} alt={M('kt.kisa')} href={katalogAdresi} ok cizgi="yok" />
           <SettingRow ad={M('ma.marka-zorunlu')} aciklama={M('ma.marka-zorunlu-ac')}>
             <span data-alan="seri_marka_zorunlu" data-deger={zorunlu ? 'acik' : 'kapali'}>

@@ -36,6 +36,13 @@ describe('Mağaza › Site bilgileri › yeni seri açarken marka zorunlu', () =
     expect(document.querySelector('[data-alan="seri_marka_zorunlu"]')?.getAttribute('data-deger')).toBe('acik')
   })
 
+  it('Katalog kartı prototipteki iç dolguyu taşır (4 20, MagazaAyar.dc.html:84): bağlantı satırı yatayda 20 px, anahtar satırı kendi dikey boşluğunu taşır', () => {
+    ciz(ayarla(), vi.fn())
+    const kart = document.querySelector('#katalog')?.lastElementChild as HTMLElement
+    expect(kart.style.padding).toBe('var(--bosluk-4) var(--bosluk-20)')
+    expect(document.querySelector('#tanitim')?.lastElementChild instanceof HTMLElement && (document.querySelector('#tanitim')?.lastElementChild as HTMLElement).style.padding).not.toContain('--bosluk-20')
+  })
+
   it('kayıtlı false kapalı gösterilir; EN etiketleri', () => {
     ciz(ayarla({ seriMarkaZorunlu: false }), vi.fn(), 'en')
     expect(anahtar().checked).toBe(false)
