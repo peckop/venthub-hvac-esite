@@ -145,6 +145,8 @@ const dogrudanOkuyucu: KatalogOkuyucu = {
   ustAileSerileri,
   aileModelleri,
   yayindakiSkular,
+  topluAileModelleri,
+  markaSerileri,
   modelGetir,
   modelAdresiylaGetir,
 }
@@ -160,6 +162,8 @@ const ustAileOku: KatalogOkuyucu['ustAileGetir'] = (...argumanlar) => okuyucu().
 const ustAileKimlikleOku: KatalogOkuyucu['ustAileKimlikleGetir'] = (...argumanlar) => okuyucu().ustAileKimlikleGetir(...argumanlar)
 const ustAileSerileriOku: KatalogOkuyucu['ustAileSerileri'] = (...argumanlar) => okuyucu().ustAileSerileri(...argumanlar)
 const aileModelleriOku: KatalogOkuyucu['aileModelleri'] = (...argumanlar) => okuyucu().aileModelleri(...argumanlar)
+const topluAileModelleriOku: KatalogOkuyucu['topluAileModelleri'] = (...argumanlar) => okuyucu().topluAileModelleri(...argumanlar)
+const markaSerileriOku: KatalogOkuyucu['markaSerileri'] = (...argumanlar) => okuyucu().markaSerileri(...argumanlar)
 const yayindakiSkularOku: KatalogOkuyucu['yayindakiSkular'] = (...argumanlar) => okuyucu().yayindakiSkular(...argumanlar)
 const modelOku: KatalogOkuyucu['modelGetir'] = (...argumanlar) => okuyucu().modelGetir(...argumanlar)
 const modelAdresiylaOku: KatalogOkuyucu['modelAdresiylaGetir'] = (...argumanlar) => okuyucu().modelAdresiylaGetir(...argumanlar)
@@ -239,7 +243,7 @@ export const markaSerileriYukle = cache(async () =>
     diller: DILLER,
     girdiler: [],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile'), etiket.liste(kiraciId, dil, 'urun')],
-    oku: () => markaSerileri(vitrinOkumaIstemcisi()),
+    oku: () => markaSerileriOku(vitrinOkumaIstemcisi()),
   }),
 )
 
@@ -302,7 +306,7 @@ const seriModelleriParcasiYukle = (parca: string) =>
 
 /** Parçanın okuması: tek `in(aile_id)` okuması, düz kayıt döner (`unstable_cache` JSON'a çevirir). */
 async function seriModelleriParcasiOku(supabase: SupabaseClient<Database>, parca: string): Promise<SeriModelParcasi> {
-  const { modeller, siralar } = await topluAileModelleri(supabase, parca.split(','))
+  const { modeller, siralar } = await topluAileModelleriOku(supabase, parca.split(','))
   const sonuc: SeriModelParcasi = {}
   for (const [aile, liste] of modeller) sonuc[aile] = { modeller: liste, sira: [...(siralar.get(aile) ?? [])] }
   return sonuc
