@@ -5,7 +5,7 @@ import { cogulCoz } from './hesapla-ortak'
 
 /**
  * Hesapla aracı canlı kesit: üç sahnenin (fan, perde, jet) ortak parçaları (TSR-311 dilim 2a; şartname HS2-35…HS2-50).
- * Kaynak: çizim `sahne.jsx` satır 1-26 (renk tablosu, `kis`, `T`, `Akis`, `Ok`, `Pervane`, `Insan`, `Esya`). Gövdeler çizimle aynı.
+ * Kaynak: çizim `sahne.jsx` satır 1-26 (renk tablosu, `kis`, `T`, `Akis`, `Ok`, `Pervane`, `Insan`). Gövdeler çizimle aynı.
  * Saf SVG; hesap yapmaz. Renk ve boyut yalnız jeton (`hsl(var(--…))`, `var(--size-…)`). Kullanıcıya görünen yazı
  * bu dosyada YOKTUR: sahne metinleri `metin` nesnesi olarak dışarıdan gelir (dilim 2b sözlükten besler), sayı biçimi `fmt`tir.
  */
@@ -64,11 +64,13 @@ export interface AkisProps {
   renk?: string
   /** `stroke-dasharray` (varsayılan "1 11") */
   ara?: string
+  /** true: akmaz (debi yok); çizgi statik kalır */
+  dur?: boolean
 }
 
 /** Akan hava çizgisi: kesikli çizgi, hareket `.ha-akis` ile. */
-export function Akis({ d, sure, kalin = 2.5, renk = C.hava, ara }: AkisProps) {
-  return <path className="ha-akis" d={d} fill="none" stroke={renk} strokeWidth={kalin} strokeLinecap="round" strokeDasharray={ara || '1 11'} style={{ animationDuration: sure + 's' }} />
+export function Akis({ d, sure, kalin = 2.5, renk = C.hava, ara, dur }: AkisProps) {
+  return <path className={dur ? undefined : "ha-akis"} d={d} fill="none" stroke={renk} strokeWidth={kalin} strokeLinecap="round" strokeDasharray={ara || '1 11'} style={{ animationDuration: sure + 's' }} />
 }
 
 export interface OkProps { x: number; y: number; yon?: number; renk?: string; b?: number }
@@ -115,21 +117,6 @@ export function Insan({ x, y, s }: { x: number; y: number; s: number }) {
   )
 }
 
-export interface EsyaProps { tur: string | null; x0: number; x1: number; y: number; h: number }
-
-/** Mekân eşyası çizgisi (banyo, mutfak, oda, ev, depo); başka yer → çizilmez. */
-export function Esya({ tur, x0, x1, y, h }: EsyaProps) {
-  const p = { fill: 'none', stroke: C.soluk, strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
-  const w = x1 - x0, k = kis(h / 150, 0.42, 1)
-  const g = (dx: number, c: React.ReactNode) => <g transform={`translate(${dx} ${y}) scale(${k})`} {...p}>{c}</g>
-  if (tur === 'banyo') return g(x0 + 8, <><path d="M4 -34H86V-20Q86 -6 72 -6H18Q4 -6 4 -20Z" /><path d="M16 -6V0M74 -6V0" /><path d="M12 -34V-86Q12 -98 24 -98Q34 -98 34 -90" /><path d="M27 -88H41" /><path d="M30 -80V-74M34 -78V-70M38 -80V-74" /></>)
-  if (tur === 'mutfak') return g(x0 + 8, <><path d="M0 -46H112V0H0Z" /><path d="M38 -46V0M74 -46V0" /><path d="M82 -50H104M46 -58H66V-47H46ZM66 -54H74" /><path d="M42 -104H70L80 -88H32Z" /></>)
-  if (tur === 'oda') return g(x0 + 8, <><path d="M0 -40H84M8 -40V0M76 -40V0" /><path d="M20 -72H54V-48H20ZM37 -48V-40M30 -40H44" /><path d="M100 -52V-24H122V0M100 -24V0" /></>)
-  if (tur === 'ev') return <><g {...p}><path d={`M${x0 + w * 0.46} ${y - h}V${y - h * 0.62}M${x0 + w * 0.46} ${y - 4}V${y}`} /></g>{g(x0 + 8, <path d="M4 -30Q4 -44 16 -44H78Q90 -44 90 -30V-8H4ZM4 -22H90M12 -8V0M82 -8V0" />)}</>
-  if (tur === 'depo') return g(x0 + 8, <><path d="M0 -110V0M96 -110V0M0 -70H96M0 -34H96M0 -106H96" /><path d="M8 -70V-92H34V-70M42 -70V-86H62V-70M10 -34V-60H44V-34M56 -34V-54H86V-34M14 0V-24H40V0M50 0V-20H82V0" /></>)
-  return null
-}
-
 export interface SahneProps {
   /** En az yükseklik (px) */
   boy: number
@@ -139,10 +126,12 @@ export interface SahneProps {
   children: (w: number, h: number) => React.ReactNode
 }
 
-/** Sahne kabı: ResizeObserver ile kabın gerçek ölçüsünü okur, sahneyi o ölçüde çizer (çizim `Sahne`). */
+/** Sahne kabı: ResizeObserver ile kabın gerçek ölçüsünü okur, sahneyi o ölçüde çizer (çizim `Sahne`). Ekran dışındayken ve sekme gizliyken hareket durur (`data-dur`). */
 export function Sahne({ boy, etiket, children }: SahneProps) {
   const ref = React.useRef<HTMLDivElement>(null)
   const [[w, h], setOlcu] = React.useState<readonly [number, number]>([0, 0])
+  const [gorunur, setGorunur] = React.useState(true)
+  const [gizli, setGizli] = React.useState(false)
   React.useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
@@ -153,8 +142,21 @@ export function Sahne({ boy, etiket, children }: SahneProps) {
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  React.useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver((k) => setGorunur(k[k.length - 1]?.isIntersecting ?? true))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  React.useEffect(() => {
+    const oku = () => setGizli(document.hidden)
+    oku()
+    document.addEventListener('visibilitychange', oku)
+    return () => document.removeEventListener('visibilitychange', oku)
+  }, [])
   return (
-    <div ref={ref} className="ha-sahne-ic" style={{ minHeight: boy }}>
+    <div ref={ref} className="ha-sahne-ic" style={{ minHeight: boy }} data-dur={!gorunur || gizli ? '' : undefined}>
       {w && h ? <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={etiket}>{children(w, h)}</svg> : null}
     </div>
   )

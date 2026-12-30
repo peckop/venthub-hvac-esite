@@ -13,6 +13,7 @@
 .ha-don{animation:ha-don 1.4s linear infinite;transform-origin:0 0;transform-box:view-box}
 @keyframes ha-akis{to{stroke-dashoffset:-48}}
 @keyframes ha-don{to{transform:rotate(360deg)}}
+.ha-sahne-ic[data-dur] .ha-akis,.ha-sahne-ic[data-dur] .ha-don{animation-play-state:paused}
 @media (max-width:1279px){.ha-sahne{--ha-sahne-boy:400px}}
 @media (max-width:767px){.ha-sahne{--ha-sahne-boy:236px}}
 @media (prefers-reduced-motion:reduce){.ha-akis,.ha-don{animation:none}}
