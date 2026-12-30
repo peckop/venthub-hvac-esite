@@ -55,7 +55,7 @@ export interface DisaAktarIstegi {
    */
   readonly suzgec?: unknown
   /**
-   * Toplu "Dışa aktar" (STS-162, prototip: yalnız SEÇİLİ kayıtlar): ekranda seçili kimlikler, HAM değer. Verilirse dosya süzgeç kümesi ∩ seçili kimlikler olur (kiracı süzgeci ve okuma yetkisi
+   * Toplu "Dışa aktar" (STS-162, prototip: yalnız SEÇİLİ kayıtlar): ekranda seçili kimlikler, HAM değer. Verilirse dosya YALNIZ seçili kimlikleri taşır; ekran süzgeci uygulanmaz ve izde yazılmaz (STS-167; kiracı süzgeci ve okuma yetkisi
    * sunucuda aynen geçerlidir; başka kiracının kimliği hiçbir zaman dosyaya girmez). Geçersiz biçim ya da boş dizi = ret ("gecersiz-secim"), üst sınır aşımı = ret ("cok-secim"); ikisinde ne sorgu ne iz atılır.
    */
   readonly secili?: unknown
@@ -75,7 +75,8 @@ export async function teklifDisaAktar(supabase: SupabaseClient<Database>, istek:
     if (seciliHam === null) return hata('gecersiz-secim')
   }
   // Süzgeç yetki kararından SONRA, ilk sorgudan ÖNCE doğrulanır: geçersiz süzgeç = ret (süzgeçsiz tüm liste DEĞİL), ne sorgu ne iz.
-  const suzgec = suzgecCoz(istek.suzgec)
+  // Seçili kayıt verilmişse dosya YALNIZ onları taşır, ekran süzgeci uygulanmaz (STS-167, ortak listede arama/süzgeç değişince seçim temizlenmez: seçili kayıt süzgeç dışında kalsa da iner). Süzgeç yok sayılır, doğrulanmaz, izde yazılmaz.
+  const suzgec = suzgecCoz(seciliHam === null ? istek.suzgec : undefined)
   if (suzgec === null) return hata('gecersiz-suzgec')
   // `aktorId` yalnız "Benim" süzgecinde verilir (ekrandaki küme ile dosyadaki küme aynı olsun); CSV sorumlu sütunu taşımaz, öteki süzgeçlerde ek sorgu atılmaz.
   const okuma = await teklifleriOku(supabase, kiraciId, false, suzgec.hizli === 'benim' ? aktorId : null)
@@ -86,9 +87,9 @@ export async function teklifDisaAktar(supabase: SupabaseClient<Database>, istek:
   // Dışa aktarılan küme süzgeçle daralır; iz satırındaki sayı DOSYADAKİ (süzülmüş) satır sayısıdır. İze yalnız kapalı kümeden kodlar yazılır (arama metni, müşteri adı yok).
   // Ekranla AYNI görünen durum (STS-156): gönderilmiş ve geçerliliği geçmiş teklif CSV'de de "Süresi doldu"; süzgeç, arama, durum sütunu ve SEÇİLİ kayıtlar türetilmiş durumdan okur.
   const bugun = bugunGunu(istek.simdi ?? new Date())
-  const suzulen = suzgecUygula(gorunenTeklifler(okuma.teklifler, bugun), suzgec, bugun, istek.metin.durumAdi)
+  const gorunen = gorunenTeklifler(okuma.teklifler, bugun)
   const seciliKume = seciliHam === null || seciliHam === 'cok' ? null : seciliHam
-  const teklifler = seciliKume === null ? suzulen : suzulen.filter((t) => seciliKume.has(t.id.toLowerCase()))
+  const teklifler = seciliKume === null ? suzgecUygula(gorunen, suzgec, bugun, istek.metin.durumAdi) : gorunen.filter((t) => seciliKume.has(t.id.toLowerCase()))
   const satir = teklifler.length
   const suzgecIz = suzgecIzi(suzgec)
   try {

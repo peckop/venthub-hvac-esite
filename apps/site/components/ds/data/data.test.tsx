@@ -268,7 +268,7 @@ const ZINCIR = [
 
 describe('ZincirNoktalari', () => {
   it('belgeli zincir tek düğme olarak çizilir, basınca belge menüsü açılır; axe 0', async () => {
-    const { container } = render(<ZincirNoktalari zincir={ZINCIR} />)
+    const { container } = render(<ZincirNoktalari zincir={ZINCIR} belgeleriGosterAd="belgeleri göster" />)
     fireEvent.click(screen.getByRole('button', { name: /belgeleri göster/ }))
     expect(screen.getByRole('menu')).toBeTruthy()
     expect(screen.getAllByRole('menuitem').length).toBeGreaterThanOrEqual(3)

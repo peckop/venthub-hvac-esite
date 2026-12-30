@@ -42,7 +42,7 @@ describe('teklif metni', () => {
         }
       }
       expect(istenen.length).toBeGreaterThan(0)
-      for (const a of new Set(istenen)) expect(SOZLUK_ANAHTARLARI as readonly string[], `${dil} ${a}`).toContain(a)
+      for (const a of new Set(istenen)) expect([...SOZLUK_ANAHTARLARI, ...Object.keys(YEREL_METINLER[dil])] as readonly string[], `${dil} ${a}`).toContain(a)
     }
   })
 
