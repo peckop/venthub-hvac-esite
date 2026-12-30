@@ -107,3 +107,28 @@ describe('Mağaza › Site bilgileri › yeni seri açarken marka zorunlu', () =
     expect(anahtar().checked).toBe(false)
   })
 })
+
+describe('Telefonda kayıt çubuğu alt gezinmenin üstüne çıkar (OPS-988)', () => {
+  const genislik = window.innerWidth
+  afterEach(() => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: genislik })
+  })
+
+  it('375 px ve kirli iken html[data-vh-kayit] konur, alt gezinme inecek kural çizilir; Vazgeç ile kalkar', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 375 })
+    ciz(ayarla({ seriMarkaZorunlu: true }), vi.fn<MagazaKaydetEylemi>())
+    expect(document.documentElement.hasAttribute('data-vh-kayit')).toBe(false)
+    fireEvent.click(anahtar())
+    expect(document.documentElement.hasAttribute('data-vh-kayit')).toBe(true)
+    expect(document.querySelector('style')?.textContent).toContain('[data-erp-alt-nav]')
+    fireEvent.click(screen.getByRole('button', { name: 'Değişiklikleri geri al' }))
+    expect(document.documentElement.hasAttribute('data-vh-kayit')).toBe(false)
+  })
+
+  it('masaüstü genişliğinde işaret konmaz', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1366 })
+    ciz(ayarla({ seriMarkaZorunlu: true }), vi.fn<MagazaKaydetEylemi>())
+    fireEvent.click(anahtar())
+    expect(document.documentElement.hasAttribute('data-vh-kayit')).toBe(false)
+  })
+})
