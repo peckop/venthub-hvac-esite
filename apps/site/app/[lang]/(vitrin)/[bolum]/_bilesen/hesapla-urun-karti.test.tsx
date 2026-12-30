@@ -103,7 +103,7 @@ describe('"Listede yalnız ... gösterdiği seriler" cümlesi', () => {
 
 describe('sınır aşan debi', () => {
   it('uç sınırını (1.000.000 m³/h) aşan debide uç çağrılmaz, "yüklenemedi" yerine anlamlı uyarı çıkar', () => {
-    window.history.replaceState({}, '', '/tr/hesapla?alan=9999999&yuk=3&deg=6')
+    window.history.replaceState({}, '', '/tr/hesapla?alan=100000&yuk=3&deg=6')
     render(<HesaplaGovdesi {...govde(null)} />)
     const uyari = screen.getByRole('alert')
     expect((uyari.textContent ?? '').replace(/\u00A0/g, ' ')).toBe('Bu değerler öneri için çok büyük (debi en çok 1.000.000 m³/h, basınç en çok 1.000.000 Pa). Ölçüleri ve hat debisini kontrol edin.')
