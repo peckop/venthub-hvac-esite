@@ -105,7 +105,7 @@ export function SorumluPaneli({ acik, teklifler, mobil, M, adaylariGetir, ata, o
     <Panel
       acik={acik}
       mobil={mobil}
-      genislik={420}
+      genislik={520 /* prototip atama paneli: aside x832 w520 (1366'da) */}
       baslik={M('tk.sorumlu-degistir')}
       onKapat={onKapat}
       hata={okunamadi ? M('tkl.sorumlu-okunamadi-kisi') : hata}
