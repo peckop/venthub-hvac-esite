@@ -4,6 +4,7 @@ import React from 'react';
 import { Chip } from '../surface/Chip';
 import { useDismiss } from '../surface/useDismiss';
 import type { VhPencere } from './vh-global';
+import { bolumeKaydir, capaPay, kayanKap } from './kaydir';
 
 export interface SectionRailBolum {
   /** Hedef bölümün id'si. */
@@ -37,7 +38,6 @@ export interface SectionRailProps {
   metin?: Record<string, string | null>;
   style?: React.CSSProperties;
 }
-interface BolumeKaydirEk { pay?: number; ani?: boolean; odak?: boolean | HTMLElement }
 
 /* SectionRail — yapışkan: kabuğun altında durur (top = --kabuk-ust; header gizlenince 0). Takip kararı bileşenin içinde (prop yok). Şablon onu başka bir kutuya sarmaz: yapışkan öğe yalnız kendi kabının içinde kayar.
  * SectionRail — bölüm şeridi (depo components/ui/ScrollObserver.tsx davranışı · S5 6c-6, 6c-10 · Alternatifler 6a · kararlar 14, 16, 19, 38, 42).
@@ -48,24 +48,8 @@ interface BolumeKaydirEk { pay?: number; ani?: boolean; odak?: boolean | HTMLEle
  * seriler (masaüstü): konumun sağında seri seçimi (Chip grubu, ayraçla). Seri değişince sayfa içeriği o seriye geçer. Mobilde çizilmez: seri geçişi FloatingNav ‹ › (bileşen kararı 10-26).
  * Mobil: tek satır 44 px "‹ geri · Bölüm ⌄ n/m"; basınca şeridin altından liste (dolgu 2 18 10, köşe 0 0 8 8): üstte ‹ geri + sayfa adı, bölüm satırı 44 px 14/400 petrol;
  * bulunulan 48 px 16/700, solda 2 px petrol çizgi. Kaydırma izleme (ScrollObserver) çağıranın: etkin + onSec. */
-/* Bölüme kaydır (11-28 TSR-84 · TSR-86): sitede ve panelde tek kaydırma yardımcısı. Kayan kap: en yakın kayan ata, yoksa pencere (mobil önizlemede iç çerçeve; window.scrollTo orada işlemiyordu). Pay: --capa-pay (başlığın tam boyu + şerit + 16): yukarı giderken dönen başlık hedefi örtmez. Bölüm kimliği 'vh-bolum-git' olayıyla şeride bildirilir; şerit o sekmeyi hemen ve kalıcı işaretler. Şablonlar window.VHKatalog.kaydir ile çağırır. */
-const kayanKap = (el: Element | null): HTMLElement | null => { let k: HTMLElement | null = el && el.parentElement; while (k && k !== document.body && k !== document.documentElement && !(/(auto|scroll)/.test(getComputedStyle(k).overflowY) && k.scrollHeight > k.clientHeight)) k = k.parentElement; return k && k !== document.body && k !== document.documentElement ? k : null; };
-const capaPay = (el: Element) => { const p = document.createElement('div'); p.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:0;height:var(--capa-pay)'; (el.parentElement || document.body).appendChild(p); const h = p.offsetHeight; p.remove(); return h; };
-export const bolumeKaydir = (hedef: string | Element, ek: BolumeKaydirEk = {}): boolean => {
-  if (typeof document === 'undefined') return false;
-  const el: Element | null = typeof hedef !== 'string' ? hedef : (document.getElementById(hedef) || (() => { try { return document.querySelector(hedef); } catch { return null; } })());
-  if (!el) return false;
-  const k = kayanKap(el), ust = k ? k.getBoundingClientRect().top : 0, pay = ek.pay != null ? ek.pay : capaPay(el), dy = el.getBoundingClientRect().top - ust - pay, az = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (Math.abs(dy) > 1) (k || window).scrollBy({ top: dy, behavior: az || ek.ani ? 'auto' : 'smooth' });
-  /* 11-28 OPS zip 32 6-7 (kök neden): pay token'dan (--capa-pay) tahmin ediliyordu; yukarı giderken geri dönen başlık + sekme çubuğu gerçekte daha uzun (1604'te 205 px) → başlık 141 px altta kalıyordu. Kaydırma durunca üstte gerçekten sabit duran öğelerin (fixed/sticky, üst kenara yapışık) alt kenarı ölçülür; bölüm başlığı onun 16 px altına düzeltilir. Başlık çubuğu dönerken (geçiş) ikinci ölçüm. */
-  const duzelt = () => { try { const W = window.innerWidth, H = window.innerHeight; let alt = k ? k.getBoundingClientRect().top : 0; for (const x of [W * 0.25, W * 0.5, W * 0.75]) { let y = alt + 1; for (let n = 0; n < 6 && y < H / 2; n++) { const L = document.elementsFromPoint(x, y); let b: number | null = null; for (const e of L) { if (e === el || el.contains(e)) break; let p: Element | null = e; while (p && p !== document.body) { const cs = getComputedStyle(p); if ((cs.position === 'fixed' || cs.position === 'sticky') && cs.visibility !== 'hidden') { const r = p.getBoundingClientRect(); if (r.top <= y && r.bottom > y && r.height < H / 2) { b = Math.max(b || 0, r.bottom); } break; } p = p.parentElement; } } if (b == null) break; y = b + 1; } alt = Math.max(alt, y - 1); } const fark = el.getBoundingClientRect().top - alt - 16; if (Math.abs(fark) > 4) (k || window).scrollBy({ top: fark, behavior: 'auto' }); } catch {} };
-  /* 11-28 OPS zip 33 4: ilk tıkta yukarı doğru düzeltme kaydırması, yukarı kaydırmada geri gelen site başlığını açıyordu (bant 141 px büyüyor) → başlık yine gizli. Düzeltme kararlı olana dek (en çok 4 tur, 160 ms arayla) yinelenir; kaydırma bitince (scrollend) bir tur daha. */
-  let tur = 0; /* Zamanlayıcı geç çalışabilir: bileşen sökülmüş (öğe belgeden çıkmış) ya da test/ortam kapanmış (document yok) ise sessizce biter; yoksa kapanmış ortamda 'document is not defined' fırlar (TSR-193). */ const canli = () => typeof document !== 'undefined' && el.isConnected; const yine = () => { if (!canli()) return; const once = (k || document.scrollingElement || document.documentElement).scrollTop; duzelt(); const sonra = (k || document.scrollingElement || document.documentElement).scrollTop; if (Math.abs(sonra - once) > 1 && ++tur < 4) setTimeout(yine, 160); };
-  setTimeout(yine, az || ek.ani ? 60 : 520); setTimeout(yine, az || ek.ani ? 380 : 900); try { (k || window).addEventListener('scrollend', () => setTimeout(yine, 60), { once: true }); } catch {}
-  if (el.id) try { window.dispatchEvent(new CustomEvent('vh-bolum-git', { detail: { id: el.id } })); } catch {}
-  const od = ek.odak; if (od) setTimeout(() => { if (!canli()) return; try { (od === true ? (el as HTMLElement) : od).focus({ preventScroll: true }); } catch {} }, 0);
-  return true;
-};
+/* Bölüme kaydır: tek yardımcı kaydir.ts'te (TSR-324); eski adresten dışa verilir, imza değişmedi. */
+export { bolumeKaydir };
 if (typeof window !== 'undefined') (window as VhPencere).VHBolumeKaydir = bolumeKaydir;
 export function SectionRail({ konum, geri, seriler, bolumler = [], etkin: etkinProp, onSec, sigan, mobil = false, metin, style }: SectionRailProps) {
   const [acik, setAcik] = React.useState(false);
