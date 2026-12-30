@@ -290,3 +290,50 @@ describe('teklifDisaAktar: ekrandaki süzgeçle dışa aktarma', () => {
     expect(iz?.govde).toMatchObject({ after: { satir: 100, kesildi: true, suzgec: { kaynak: 'site' } } })
   })
 })
+
+// STS-156: CSV, ekranla AYNI görünen durumu taşır (gönderilmiş + geçerliliği geçmiş = "Süresi doldu"); kayıtlı durum değişmez, yalnız dosyadaki ad türer.
+describe('teklifDisaAktar: türetilmiş "Süresi doldu" (STS-156)', () => {
+  const ISTEK = { oturumRolu: 'super_admin', kiraciId: KIRACI, aktorId: AKTOR, metin: METIN, dil: 'tr' } as const
+  const BUGUN_SABAH = new Date('2026-12-27T09:00:00Z') // İstanbul 27 Aralık
+  const VERI = {
+    venthub_quotes: [
+      SATIR(1, { contact_name: 'Dün Doldu', status: 'quoted', valid_until: '2026-12-26' }),
+      SATIR(2, { contact_name: 'Bugün Doluyor', status: 'quoted', valid_until: '2026-12-27' }),
+      SATIR(3, { contact_name: 'Taslak Geçmiş', status: 'draft', valid_until: '2026-12-01' }),
+      SATIR(4, { contact_name: 'Gerçek Expired', status: 'expired', valid_until: '2026-12-01' }),
+    ],
+  }
+  const calistir = async (ek: Record<string, unknown> = {}, simdi: Date = BUGUN_SABAH) => {
+    const istekler: KayitliIstek[] = []
+    const sonuc = await teklifDisaAktar(sahteIstemci(VERI, istekler), { ...ISTEK, simdi, ...ek })
+    if (!sonuc.ok) throw new Error('dosya beklenirdi')
+    const satirlar = sonuc.icerik.split('\r\n')
+    const durumOf = (ad: string): string | undefined => satirlar.find((s) => s.includes(ad))?.split(';')[3]
+    return { sonuc, durumOf, istekler }
+  }
+
+  it('durum sütunu: dün biten gönderilmiş teklif D:suresi_doldu, bugün biten D:gonderildi, taslak ve gerçek expired kendi durumunda (kayıt yazılmaz: yalnız GET ve iz POST)', async () => {
+    const { durumOf, istekler } = await calistir()
+    expect([durumOf('Dün Doldu'), durumOf('Bugün Doluyor'), durumOf('Taslak Geçmiş'), durumOf('Gerçek Expired')]).toEqual(['"D:suresi_doldu"', '"D:gonderildi"', '"D:taslak"', '"D:suresi_doldu"'])
+    expect(istekler.map((i) => `${i.yontem} ${i.yol}`)).toEqual(['GET venthub_quotes', 'POST admin_audit_log'])
+  })
+
+  it('durum süzgeci ve hızlı görünümler türetilmiş durumdan okur: durum=suresi_doldu 2 satır (türetilmiş + gerçek), durum=gonderildi yalnız bugün biten, kaybedilen 2', async () => {
+    const dolan = await calistir({ suzgec: { durum: 'suresi_doldu' } })
+    expect(dolan.sonuc.satir).toBe(2)
+    expect(dolan.sonuc.icerik).toContain('Dün Doldu')
+    expect(dolan.sonuc.icerik).not.toContain('Bugün Doluyor')
+    const gonderilen = await calistir({ suzgec: { durum: 'gonderildi' } })
+    expect(gonderilen.sonuc.satir).toBe(1)
+    expect(gonderilen.sonuc.icerik).toContain('Bugün Doluyor')
+    const kaybedilen = await calistir({ suzgec: { hizli: 'kaybedilen' } })
+    expect(kaybedilen.sonuc.satir).toBe(2)
+  })
+
+  it('gün sınırı Europe/Istanbul: geçerlilik 26 Ara, an UTC 26 Ara 20:30 (İstanbul 23:30) dolmamış; UTC 26 Ara 21:30 (İstanbul 27 Ara 00:30) dolmuş', async () => {
+    const once = await calistir({}, new Date('2026-12-26T20:30:00Z'))
+    expect(once.durumOf('Dün Doldu')).toBe('"D:gonderildi"')
+    const sonra = await calistir({}, new Date('2026-12-26T21:30:00Z'))
+    expect(sonra.durumOf('Dün Doldu')).toBe('"D:suresi_doldu"')
+  })
+})

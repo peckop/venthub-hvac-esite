@@ -6,7 +6,7 @@ import type { ListeDili } from '@/lib/panel/liste/sayi'
 import { PANEL_ROLLERI, type Rol } from '@/lib/yetki/roller'
 
 import { type TeklifCsvMetni, teklifCsv } from './csv'
-import { bugunGunu } from './gorunum'
+import { bugunGunu, gorunenTeklifler } from './gorunum'
 import { teklifleriOku } from './okuma'
 import { suzgecCoz, suzgecIzi, suzgecUygula } from './suzgec'
 
@@ -57,7 +57,9 @@ export async function teklifDisaAktar(supabase: SupabaseClient<Database>, istek:
   // "Benim" süzgecinde sorumlu okuması düştüyse dosya boş ya da eksik çıkardı ("0 satır" yalanı): iz yazılmadan okunamadi döner.
   if (suzgec.hizli === 'benim' && okuma.sorumluOkunamadi === true) return hata('okunamadi')
   // Dışa aktarılan küme süzgeçle daralır; iz satırındaki sayı DOSYADAKİ (süzülmüş) satır sayısıdır. İze yalnız kapalı kümeden kodlar yazılır (arama metni, müşteri adı yok).
-  const teklifler = suzgecUygula(okuma.teklifler, suzgec, bugunGunu(istek.simdi ?? new Date()), istek.metin.durumAdi)
+  // Ekranla AYNI görünen durum (STS-156): gönderilmiş ve geçerliliği geçmiş teklif CSV'de de "Süresi doldu"; süzgeç, arama ve durum sütunu türetilmiş durumdan okur.
+  const bugun = bugunGunu(istek.simdi ?? new Date())
+  const teklifler = suzgecUygula(gorunenTeklifler(okuma.teklifler, bugun), suzgec, bugun, istek.metin.durumAdi)
   const satir = teklifler.length
   const suzgecIz = suzgecIzi(suzgec)
   try {
