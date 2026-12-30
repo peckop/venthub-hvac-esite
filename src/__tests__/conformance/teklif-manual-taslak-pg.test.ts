@@ -107,7 +107,10 @@ const U = {
 const P_A1 = 'a1300000-0000-4000-8000-000000000001'
 const P_A2 = 'a1300000-0000-4000-8000-000000000002'
 const P_B1 = 'a1300000-0000-4000-8000-0000000000b1'
-const P_YOK = 'a1300000-0000-4000-8000-0000000000ff'
+const P_ARS = 'a1300000-0000-4000-8000-0000000000a5'
+const P_SIL = 'a1300000-0000-4000-8000-0000000000d1'
+const P_TAS = 'a1300000-0000-4000-8000-0000000000d2'
+const P_YOK ='a1300000-0000-4000-8000-0000000000ff'
 
 const TOHUM = `
 set session_replication_role = replica;
@@ -144,6 +147,10 @@ insert into public.products (id, name, brand, sku, tenant_id) values
   ('${P_A1}', 'Gercek Urun Adi A1', 'Marka', 'SKU-A1', '${T_A}'),
   ('${P_A2}', 'Gercek Urun Adi A2', 'Marka', 'SKU-A2', '${T_A}'),
   ('${P_B1}', 'Baska Kiraci Urunu', 'Marka', 'SKU-B1', '${T_B}');
+insert into public.products (id, name, brand, sku, tenant_id, status, deleted_at) values
+  ('${P_ARS}', 'Arsivli Urun', 'Marka', 'SKU-ARS', '${T_A}', 'archived', null),
+  ('${P_SIL}', 'Silinmis Urun', 'Marka', 'SKU-SIL', '${T_A}', 'active', now()),
+  ('${P_TAS}', 'Taslak Urun', 'Marka', 'SKU-TAS', '${T_A}', 'draft', null);
 set session_replication_role = origin;
 `
 
@@ -323,21 +330,21 @@ describe.skipIf(!URL_)("INV-TEKLIF-MANUAL-TASLAK-PG-1 · elle teklif taslağı g
 
   it('yönetici açar: manual + draft + numarasız + user_id NULL; kiracı profilden; kalem adı ürünün CANLI adı (istemci adı yok sayılır); line_total NULL; para birimi belge ve kalemde aynı', async () => {
     const id = await ac(U.yoneticiA, T_A, BASLIK({ currency: 'EUR' }), [
-      KALEM({ product_name: 'Istemcinin Uydurdugu Ad', qty: 3, unit_price: 12.5, tax_rate: 10, discount_rate: 5, note: '  sahada teslim  ' }),
+      KALEM({ product_name: 'Istemcinin Uydurdugu Ad', qty: 3, unit_price: 12.5, tax_rate: 10, discount_rate: 0, note: '  sahada teslim  ' }),
       KALEM({ product_id: P_A2, qty: 1 }),
     ])
     const q = (await c.query('select source, status, quote_no, user_id, tenant_id, currency, contact_name, contact_email, contact_phone, revision_no, total_amount, sent_at, request_email_sent_at, published_email_sent_at from public.venthub_quotes where id = $1', [id])).rows[0]
     expect(q).toMatchObject({ source: 'manual', status: 'draft', quote_no: null, user_id: null, tenant_id: T_A, currency: 'EUR', contact_name: 'Ayse Musteri', contact_email: 'ayse@example.invalid', contact_phone: '0532 000 00 00', revision_no: 1, total_amount: null, sent_at: null, request_email_sent_at: null, published_email_sent_at: null })
     const k = (await c.query('select product_id, product_name, qty, unit_price, tax_rate, discount_rate, note, currency, line_total, line_no, tenant_id from public.venthub_quote_items where quote_id = $1 order by line_no', [id])).rows
     expect(k).toHaveLength(2)
-    expect(k[0]).toMatchObject({ product_id: P_A1, product_name: 'Gercek Urun Adi A1', qty: 3, unit_price: '12.50', tax_rate: '10.00', discount_rate: '5.00', note: 'sahada teslim', currency: 'EUR', line_total: null, line_no: 1, tenant_id: T_A })
+    expect(k[0]).toMatchObject({ product_id: P_A1, product_name: 'Gercek Urun Adi A1', qty: 3, unit_price: '12.50', tax_rate: '10.00', discount_rate: '0.00', note: 'sahada teslim', currency: 'EUR', line_total: null, line_no: 1, tenant_id: T_A })
     expect(k[1]).toMatchObject({ product_id: P_A2, product_name: 'Gercek Urun Adi A2', qty: 1, unit_price: '100.00', line_no: 2, tenant_id: T_A })
   })
 
-  it('varsayılanlar: para birimi TRY, e-posta ve telefon yoksa boş metin; ad kırpılır; sınır değerleri geçer (qty 1 ve 9999, oran 0 ve 100, ad 200, e-posta 254, telefon 40, not 500, 50 kalem)', async () => {
-    const id = await ac(U.yoneticiA, T_A, { contact_name: '  Ad Soyad  ' }, [KALEM({ unit_price: undefined, tax_rate: undefined })])
+  it('varsayılanlar: para birimi TRY, ad kırpılır, fiyatsız kalem geçer; sınır değerleri geçer (qty 1 ve 9999, KDV 0 ve 100, ad 200, e-posta 254, telefon 40, not 500, 50 kalem, toplam sınırın tam altında)', async () => {
+    const id = await ac(U.yoneticiA, T_A, { contact_name: '  Ad Soyad  ', contact_email: 'a@b.co', contact_phone: ' 0532 ' }, [KALEM({ unit_price: undefined, tax_rate: undefined })])
     const q = (await c.query('select currency, contact_name, contact_email, contact_phone from public.venthub_quotes where id = $1', [id])).rows[0]
-    expect(q).toEqual({ currency: 'TRY', contact_name: 'Ad Soyad', contact_email: '', contact_phone: '' })
+    expect(q).toEqual({ currency: 'TRY', contact_name: 'Ad Soyad', contact_email: 'a@b.co', contact_phone: '0532' })
     const k = (await c.query('select unit_price, tax_rate, discount_rate, note, currency from public.venthub_quote_items where quote_id = $1', [id])).rows[0]
     expect(k).toEqual({ unit_price: null, tax_rate: null, discount_rate: null, note: null, currency: 'TRY' })
 
@@ -345,8 +352,10 @@ describe.skipIf(!URL_)("INV-TEKLIF-MANUAL-TASLAK-PG-1 · elle teklif taslağı g
     expect(eposta254).toHaveLength(254)
     const uc = await ac(U.yoneticiA, T_A, BASLIK({ contact_name: 'n'.repeat(200), contact_email: eposta254, contact_phone: '5'.repeat(40) }), [
       KALEM({ qty: 1, unit_price: 0, tax_rate: 0, discount_rate: 0 }),
-      KALEM({ qty: 9999, unit_price: 9999999999.99, tax_rate: 100, discount_rate: 100, note: 'x'.repeat(500) }),
+      KALEM({ qty: 9999, unit_price: 1000000, tax_rate: 100, discount_rate: 0, note: 'x'.repeat(500) }),
     ])
+    // Toplam tam sınırda: tek kalem qty 1 × 9999999999.99 geçer.
+    await ac(U.yoneticiA, T_A, BASLIK(), [KALEM({ qty: 1, unit_price: 9999999999.99 })])
     expect(await say('venthub_quote_items')).toBeGreaterThan(0)
     expect((await c.query('select count(*)::int as n from public.venthub_quote_items where quote_id = $1', [uc])).rows[0]?.n).toBe(2)
     const elli = await ac(U.yoneticiA, T_A, BASLIK(), Array.from({ length: 50 }, () => KALEM()))
@@ -407,6 +416,13 @@ describe.skipIf(!URL_)("INV-TEKLIF-MANUAL-TASLAK-PG-1 · elle teklif taslağı g
     expect(await say('venthub_quotes')).toBe(once)
   })
 
+  it('ürün durumu: arşivli ve silinmiş ürün başka kiracı/olmayan ürünle AYNI hatayı verir; draft ürün KABUL edilir ve adı canlıdan gelir', async () => {
+    const yok = await hata(() => ac(U.yoneticiA, T_A, BASLIK(), [KALEM({ product_id: P_YOK })]))
+    for (const p of [P_ARS, P_SIL]) expect(await hata(() => ac(U.yoneticiA, T_A, BASLIK(), [KALEM({ product_id: p })]))).toEqual(yok)
+    const id = await ac(U.yoneticiA, T_A, BASLIK(), [KALEM({ product_id: P_TAS })])
+    expect((await c.query('select product_name from public.venthub_quote_items where quote_id = $1', [id])).rows[0]?.product_name).toBe('Taslak Urun')
+  })
+
   it('ürün kiracı denetimi: başka kiracının ürünü ile olmayan ürün AYNI hatayı verir (sızıntı yok); başlık dahil hiçbir satır kalmaz', async () => {
     const once = [await say('venthub_quotes'), await say('venthub_quote_items'), await say('admin_audit_log')]
     const baska = await hata(() => ac(U.yoneticiA, T_A, BASLIK(), [KALEM(), KALEM({ product_id: P_B1 })]))
@@ -442,6 +458,15 @@ describe.skipIf(!URL_)("INV-TEKLIF-MANUAL-TASLAK-PG-1 · elle teklif taslağı g
     ['tax negatif', [KALEM({ tax_rate: -1 })]],
     ['indirim 101', [KALEM({ discount_rate: 101 })]],
     ['indirim negatif', [KALEM({ discount_rate: -5 })]],
+    ['indirim 5 (yayim iskontoyu reddeder)', [KALEM({ discount_rate: 5 })]],
+    ['indirim 0.01', [KALEM({ discount_rate: 0.01 })]],
+    ['toplam sinirini asar (iki kalem)', [KALEM({ qty: 9999, unit_price: 1000000 }), KALEM({ qty: 9999, unit_price: 1000000 })]],
+    ['tek kalem toplam tasar', [KALEM({ qty: 2, unit_price: 9999999999.99 })]],
+    ['not yalniz bosluk', [KALEM({ note: '   ' })]],
+    ['not yalniz satir sonu', [KALEM({ note: '\n' })]],
+    ['not yalniz sekme ve satir sonu', [KALEM({ note: ' \t\n ' })]],
+    ['urun arsivli', [KALEM({ product_id: P_ARS })]],
+    ['urun silinmis (deleted_at dolu)', [KALEM({ product_id: P_SIL })]],
     ['not 501', [KALEM({ note: 'x'.repeat(501) })]],
     ['not sayi', [KALEM({ note: 5 })]],
   ]
@@ -455,6 +480,21 @@ describe.skipIf(!URL_)("INV-TEKLIF-MANUAL-TASLAK-PG-1 · elle teklif taslağı g
     ['contact_name yok', { contact_email: 'a@b.co' }],
     ['contact_name bos', BASLIK({ contact_name: '' })],
     ['contact_name bosluk', BASLIK({ contact_name: '   ' })],
+    ['contact_name satir sonu', BASLIK({ contact_name: '\n' })],
+    ['contact_name sekme', BASLIK({ contact_name: '\t' })],
+    ['contact_name icinde satir sonu', BASLIK({ contact_name: 'Ayse\nMusteri' })],
+    ['contact_name bosluk ve satir sonu', BASLIK({ contact_name: ' \n\t ' })],
+    ['e-posta yok', { contact_name: 'A', contact_phone: '0532' }],
+    ['e-posta null', BASLIK({ contact_email: null })],
+    ['e-posta bos', BASLIK({ contact_email: '' })],
+    ['e-posta bosluk', BASLIK({ contact_email: '   ' })],
+    ['telefon yok', { contact_name: 'A', contact_email: 'a@b.co' }],
+    ['telefon null', BASLIK({ contact_phone: null })],
+    ['telefon bos', BASLIK({ contact_phone: '' })],
+    ['telefon bosluk', BASLIK({ contact_phone: '   ' })],
+    ['telefon satir sonu', BASLIK({ contact_phone: '\n' })],
+    ['telefon sekme', BASLIK({ contact_phone: '\t' })],
+    ['telefon icinde satir sonu', BASLIK({ contact_phone: '0532\n000' })],
     ['contact_name 201', BASLIK({ contact_name: 'n'.repeat(201) })],
     ['contact_name sayi', BASLIK({ contact_name: 5 })],
     ['contact_name null', BASLIK({ contact_name: null })],

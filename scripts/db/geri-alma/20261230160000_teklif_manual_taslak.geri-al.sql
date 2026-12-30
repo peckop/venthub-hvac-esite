@@ -2,7 +2,8 @@
 -- gövdesi 'manual' süzgecinden ÖNCEKİ hâline döner. Açılmış source = 'manual' taslaklara DOKUNMAZ (silinmez, kaynağı değişmez): onlar #4144'ün quote_toplu_sil işleviyle silinir ya da kalır.
 -- ⚠ SIRA: önce PR-C (ekran bağlantısı) geri alınır; sonra bu betik; sonra (gerekirse) #4144'ün geri alması (source kısıtı 'manual' satır barındırdıkça düşmez).
 -- ⚠ Bu betik koşunca 'manual' kaynaklı YENİ bir satır eklenirse (başka bir yoldan) talep bildirimi yeniden tetiklenir ve ileti denenir; bu yüzden işlev önce düşer ve yazan yol kapanmış olmalıdır.
--- ⚠ Edge süzgeci (supabase/functions/quote-notification-webhook/index.ts) bu betikle gitmez: yalnız git revert ile ve Recep kapısı olan dağıtımla döner. Süzgeç kalsa da zararsızdır.
+-- ⚠ Edge süzgeci (supabase/functions/quote-notification-webhook/index.ts) bu betikle gitmez: yalnız git revert ile döner; revert master'a girince deploy-functions kendiliğinden tetiklenir. Süzgeç kalsa da zararsızdır.
+-- ⚠ Süzgeç, 'manual' satırlar ve yazma yolu (işlev, PR-C ekranı) DURDUKÇA bu betik ÇALIŞTIRILMAZ: tetik süzgeçsiz kurulur, kalan 'manual' satır ya da yazan yol ileti ürettirir.
 -- ⚠ public._migration_ledger satırı silinmez: CI migration'ı kendiliğinden yeniden uygulamaz; yeniden uygulama elle ve onayla yapılır.
 -- Elle koşulur (CI uygulamaz).
 set lock_timeout = '5s';

@@ -4,10 +4,13 @@
 --   'manual' değerini source kısıtına ve quotes_insert politikasını (müşteri kolu 'manual' yazamaz) o migration kurar; burada YALNIZ yeni işlev ve tetik süzgeci vardır, onlara dokunulmaz.
 -- İŞLEV public.quote_manual_taslak_olustur(p_baslik jsonb, p_kalemler jsonb) → uuid: SECURITY DEFINER, search_path boş, yalnız authenticated; kapı İÇİNDE:
 --   Yetki: erp_yetki_alan_k('teklif', 'ekle') (ALAN düzeyi). Kiracı erp_kiracim() ile CANLI profilden; kiracı parametresi YOK; ham user_metadata okunmaz. Oturumsuz / yetkisiz / paketsiz kiracı 42501.
---   Başlık (jsonb nesne): contact_name ZORUNLU (kırpılır, 1..200); contact_email opsiyonel (en çok 254, gevşek biçim x@y.z; yoksa boş metin: kolon NOT NULL); contact_phone opsiyonel (en çok 40; yoksa boş metin);
+--   Başlık (jsonb nesne): contact_name, contact_email ve contact_phone ZORUNLU (quote-standard §2.5 / R16: kimliksiz teklif olmaz; boş ya da yalnız boşluk 22023).
+--     contact_name kırpılır, 1..200, denetim karakteri (satır sonu, sekme) yok; contact_email en çok 254, gevşek biçim x@y.z; contact_phone en çok 40, denetim karakteri yok;
 --     currency 3 büyük harf (varsayılan TRY; kalemler belge para birimini taşır).
---   Kalemler (jsonb dizi, 1..50): product_id ZORUNLU (uuid; ürün AYNI kiracıda ve var olmalı: başka kiracının ya da olmayan ürün AYNI hatayı verir, sızıntı yok), product_name ürünün CANLI adıdır (DB'den; istemciden alınmaz),
---     qty tamsayı 1..9999, unit_price >= 0 (opsiyonel; en çok iki ondalık), tax_rate 0..100 (opsiyonel; en çok iki ondalık), discount_rate 0..100 (opsiyonel), note (opsiyonel, en çok 500). Hatalı girdi 22023.
+--   Kalemler (jsonb dizi, 1..50): product_id ZORUNLU (uuid; ürün AYNI kiracıda, var, silinmemiş (deleted_at boş) ve arşivde olmayan (status archived değil) olmalı; draft ürün KABUL edilir; başka kiracının, olmayan, silinmiş ya da arşivli ürün AYNI hatayı verir, sızıntı yok), product_name ürünün CANLI adıdır (DB'den; istemciden alınmaz),
+--     qty tamsayı 1..9999, unit_price >= 0 (opsiyonel; en çok iki ondalık), tax_rate 0..100 (opsiyonel; en çok iki ondalık), discount_rate (opsiyonel; yalnız 0 kabul, 0'dan büyük REDDEDİLİR: yayım şimdilik iskontolu kalemi reddediyor (20260925082744_quote_yayim_sunucu.sql), yayımlanamayacak taslak açılmasın; yayım iskontoyu destekleyince bu sınır kalkar),
+--     note (opsiyonel, en çok 500, yalnız boşluk/satır sonu/sekme olamaz). Toplam sınırı: fiyatlı kalemlerin qty * unit_price toplamı venthub_quotes.total_amount (numeric(12,2)) sınırına sığmalıdır (9999999999.99), taşarsa 22023
+--     (yoksa yayımda total_amount taşması). Hatalı girdi 22023.
 --   line_total: NULL BIRAKILIR. Şemada kalem tutarını yazan bir DB işlevi YOKTUR (ölçüldü: baseline + migrations; stamp_quote_published yalnız total_amount'u round(sum(qty * unit_price), 2) ile yayımda türetir);
 --     belge hesabı yalnız istemci tarafındadır (apps/site lib/alan/belge.ts). İkinci bir formül buraya yazılmadı; line_total belge hesabı bağlanınca (PR-C ya da ayrı kayıt) doldurulur.
 --   Yazılan teklif: source = 'manual', status = 'draft' (kolon varsayılanı değil, açıkça), user_id NULL, quote_no ve yayım alanlarına DOKUNULMAZ (numarasız; numara yayımda tetikte üretilir), revision_no kolon varsayılanı.
@@ -20,10 +23,14 @@
 --   (3) supabase/functions/quote-notification-webhook/index.ts kaydı okuduktan sonra source = 'manual' ise 200 ile atlar (ileti ve damga yazmaz).
 --   pdp, cart ve project kaynaklı talepte davranış DEĞİŞMEDİ (tetik hâlâ çağrılır).
 -- STS-130 ŞARTI (bu PR'da DEĞİŞMEYENLER; sonraki PR-C'de ele alınır): 'manual' kaynağını OKUYAN site ve eski admin yerleri bu PR'da dokunulmamıştır: QuoteSource tipi, tkl.kaynak-* etiket anahtarları,
---   eski admin sözlüğü. 'manual' kaynaklı satır oluşabileceğinden o yerler PR-C'de 'manual' dalını öğrenir; o zamana kadar işlev panele BAĞLI DEĞİLDİR (kimse çağırmaz), yani bu migration tek başına görünür davranış değiştirmez.
+--   eski admin sözlüğü. 'manual' kaynaklı satır oluşabileceğinden o yerler PR-C'de 'manual' dalını öğrenir; o zamana kadar işlev panele BAĞLI DEĞİLDİR; bu bir GÜVENLİK SINIRI DEĞİL, yalnız ekran bağlantısının yokluğudur: yetkili oturum işlevi doğrudan RPC ile çağırabilir (kapı işlev içindedir).
+--   ⚠ B7 (PR-C ÖN KOŞULU): sales rolü 'ekle' kapısından geçer ve işlev fiyat (unit_price) YAZAR; sales'in o fiyatı/tutarı okuma yolu (maliyet/fiyat görünürlüğü) PR-C'de sales ekranı açılmadan ÖNCE çözülmelidir.
+--   ⚠ B3 (Edge süzgeci, ileride): quote-notification-webhook'taki manual süzgeci bugün yalnız talep olayını bekler; yayım olayı (published) aynı uca gelirse süzgeç onu da YUTAR. Yayım dalı yazılırken
+--     olay ayrımı (talep / yayım) manual süzgecinden ÖNCE gelmelidir.
 -- GERİ ALMA SIRASI: (a) PR-C varsa ÖNCE o geri alınır (ekran işlevi çağırmasın), (b) sonra bu migration: hazır betik scripts/db/geri-alma/20261230160000_teklif_manual_taslak.geri-al.sql
 --   (işlevi düşürür, tetiği WHEN'siz eski tanımına ve işlev gövdesini süzgeçsiz eski hâline döndürür; açılmış 'manual' taslaklara DOKUNMAZ: onlar #4144'ün quote_toplu_sil işleviyle silinir ya da kalır),
---   (c) Edge süzgeci yalnız git revert ile geri alınır (dağıtım Recep kapısı). #4144'ün kendi geri alması bu migration'dan SONRA yapılır (source kısıtı 'manual' satırı barındırdıkça düşmez).
+--   (c) Edge süzgeci yalnız git revert ile geri alınır; revert master'a girince deploy-functions KENDİLİĞİNDEN tetiklenir (ayrı bir dağıtım kapısı yoktur).
+--   ⚠ Süzgeç, 'manual' satırlar ve yazma yolu (işlev, PR-C ekranı) DURDUKÇA geri alma betiği çalıştırılmaz: betik tetiği süzgeçsiz kurar ve kalan 'manual' satır ya da yazan yol ileti ürettirir. #4144'ün kendi geri alması bu migration'dan SONRA yapılır (source kısıtı 'manual' satırı barındırdıkça düşmez).
 -- TİP/TABAN: yeni işlev tipe girer (pnpm supabase:gen, ALTYAPI); şema tabanı yenilenir (INV-TABAN-TAZE-1). src/types/database.types.ts bu dalda ELLE değiştirilmedi.
 -- ⚠ MIGRATION İÇERİR (kural 13): master'a birleşince prod'a OTOMATİK uygulanır; yalnız Recep onayıyla birleşir. security-reviewer okuması zorunlu.
 set lock_timeout = '5s';
@@ -131,6 +138,7 @@ declare
   v_kdv      numeric;
   v_isk      numeric;
   v_not      text;
+  v_toplam   numeric := 0;
 begin
   -- Kapı ERP yetki sistemindedir: ALAN düzeyi: 'teklif' alanında 'ekle'. Kiracı canlı profilden; çözülemezse ya da yetki NULL/false ise KAPALI.
   if v_aktor is null or v_kiraci is null or not coalesce(public.erp_yetki_alan_k('teklif', 'ekle'), false) then
@@ -150,32 +158,27 @@ begin
     raise exception 'quote_manual_taslak_olustur: contact_name zorunlu' using errcode = '22023';
   end if;
   v_ad := btrim(v_ham #>> '{}');
-  if char_length(v_ad) < 1 or char_length(v_ad) > 200 then
-    raise exception 'quote_manual_taslak_olustur: contact_name 1..200 karakter olmali' using errcode = '22023';
+  if char_length(v_ad) < 1 or char_length(v_ad) > 200 or v_ad !~ '[^[:space:]]' or v_ad ~ '[[:cntrl:]]' then
+    raise exception 'quote_manual_taslak_olustur: contact_name 1..200 karakter olmali (bosluk ve denetim karakteri disinda)' using errcode = '22023';
   end if;
 
+  -- E-posta ve telefon ZORUNLUDUR (quote-standard §2.5 / R16: kimliksiz teklif olmaz).
   v_ham := p_baslik -> 'contact_email';
-  if v_ham is null or jsonb_typeof(v_ham) = 'null' then
-    v_eposta := '';
-  elsif jsonb_typeof(v_ham) <> 'string' then
-    raise exception 'quote_manual_taslak_olustur: contact_email metin olmali' using errcode = '22023';
-  else
-    v_eposta := btrim(v_ham #>> '{}');
-    if v_eposta <> '' and (char_length(v_eposta) > 254 or v_eposta !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$') then
-      raise exception 'quote_manual_taslak_olustur: contact_email gecersiz' using errcode = '22023';
-    end if;
+  if v_ham is null or jsonb_typeof(v_ham) <> 'string' then
+    raise exception 'quote_manual_taslak_olustur: contact_email zorunlu' using errcode = '22023';
+  end if;
+  v_eposta := btrim(v_ham #>> '{}');
+  if char_length(v_eposta) > 254 or v_eposta !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+    raise exception 'quote_manual_taslak_olustur: contact_email gecersiz' using errcode = '22023';
   end if;
 
   v_ham := p_baslik -> 'contact_phone';
-  if v_ham is null or jsonb_typeof(v_ham) = 'null' then
-    v_tel := '';
-  elsif jsonb_typeof(v_ham) <> 'string' then
-    raise exception 'quote_manual_taslak_olustur: contact_phone metin olmali' using errcode = '22023';
-  else
-    v_tel := btrim(v_ham #>> '{}');
-    if char_length(v_tel) > 40 then
-      raise exception 'quote_manual_taslak_olustur: contact_phone en cok 40 karakter' using errcode = '22023';
-    end if;
+  if v_ham is null or jsonb_typeof(v_ham) <> 'string' then
+    raise exception 'quote_manual_taslak_olustur: contact_phone zorunlu' using errcode = '22023';
+  end if;
+  v_tel := btrim(v_ham #>> '{}');
+  if char_length(v_tel) < 1 or char_length(v_tel) > 40 or v_tel !~ '[^[:space:]]' or v_tel ~ '[[:cntrl:]]' then
+    raise exception 'quote_manual_taslak_olustur: contact_phone 1..40 karakter olmali (bosluk ve denetim karakteri disinda)' using errcode = '22023';
   end if;
 
   v_ham := p_baslik -> 'currency';
@@ -224,6 +227,13 @@ begin
     elsif k -> 'unit_price' is not null and jsonb_typeof(k -> 'unit_price') <> 'null' then
       raise exception 'quote_manual_taslak_olustur: unit_price sayi olmali' using errcode = '22023';
     end if;
+    -- Toplam sınırı: yayımda total_amount = round(sum(qty * unit_price), 2) numeric(12,2)'ye yazılır; sığmayan taslak yayımlanamaz.
+    if v_fiyat is not null then
+      v_toplam := v_toplam + v_qty * v_fiyat;
+      if v_toplam > 9999999999.99 then
+        raise exception 'quote_manual_taslak_olustur: kalem toplami 9999999999.99 sinirini asiyor' using errcode = '22023';
+      end if;
+    end if;
 
     v_kdv := null;
     if jsonb_typeof(k -> 'tax_rate') = 'number' then
@@ -241,12 +251,19 @@ begin
       if v_isk < 0 or v_isk > 100 or v_isk <> round(v_isk, 2) then
         raise exception 'quote_manual_taslak_olustur: discount_rate 0..100 olmali' using errcode = '22023';
       end if;
+      -- Yayım iskontolu kalemi şimdilik reddeder (quote_yayim_sunucu): yayımlanamayacak taslak açılmasın. Yalnız 0 kabul.
+      if v_isk > 0 then
+        raise exception 'quote_manual_taslak_olustur: discount_rate simdilik yalniz 0 (iskontolu kalem yayimlanamaz)' using errcode = '22023';
+      end if;
     elsif k -> 'discount_rate' is not null and jsonb_typeof(k -> 'discount_rate') <> 'null' then
       raise exception 'quote_manual_taslak_olustur: discount_rate sayi olmali' using errcode = '22023';
     end if;
 
     v_not := null;
     if jsonb_typeof(k -> 'note') = 'string' then
+      if (k ->> 'note') <> '' and (k ->> 'note') !~ '[^[:space:]]' then
+        raise exception 'quote_manual_taslak_olustur: note yalniz bosluk olamaz' using errcode = '22023';
+      end if;
       v_not := nullif(btrim(k ->> 'note'), '');
       if char_length(v_not) > 500 then
         raise exception 'quote_manual_taslak_olustur: note en cok 500 karakter' using errcode = '22023';
@@ -255,8 +272,8 @@ begin
       raise exception 'quote_manual_taslak_olustur: note metin olmali' using errcode = '22023';
     end if;
 
-    -- Ürün AYNI kiracıda ve var olmalı; başka kiracının ya da olmayan ürün AYNI hatayı alır (kiracı sızıntısı yok). Ad canlı üründen gelir.
-    select p.name into v_urun from public.products p where p.id = v_pid and p.tenant_id = v_kiraci;
+    -- Ürün AYNI kiracıda, var, silinmemiş ve arşivde olmayan olmalı (draft KABUL); başka kiracının, olmayan, silinmiş ya da arşivli ürün AYNI hatayı alır (sızıntı yok). Ad canlı üründen gelir.
+    select p.name into v_urun from public.products p where p.id = v_pid and p.tenant_id = v_kiraci and p.deleted_at is null and p.status <> 'archived';
     if not found then
       raise exception 'quote_manual_taslak_olustur: urun bulunamadi' using errcode = '22023';
     end if;
@@ -275,7 +292,7 @@ end
 $f$;
 
 comment on function public.quote_manual_taslak_olustur(jsonb, jsonb) is
-  'STS-130: panelden elle teklif taslagi acar (source manual, status draft, numarasiz, user_id NULL). Kapi icerde: erp_yetki_alan_k(teklif, ekle), kiraci canli profilden. Baslik: contact_name zorunlu (1..200), contact_email/phone opsiyonel, currency (varsayilan TRY). Kalemler 1..50: product_id ayni kiracida var olmali, ad canli urunden, qty 1..9999, unit_price/tax_rate/discount_rate opsiyonel; line_total NULL. Tek islem; hatada 22023, yetkisizde 42501. Denetim satiri kisisel veri icermez. Talep bildirimi (ileti) manual kaynakta tetiklenmez.';
+  'STS-130: panelden elle teklif taslagi acar (source manual, status draft, numarasiz, user_id NULL). Kapi icerde: erp_yetki_alan_k(teklif, ekle), kiraci canli profilden. Baslik: contact_name, contact_email ve contact_phone zorunlu, currency (varsayilan TRY). Kalemler 1..50: product_id ayni kiracida var, silinmemis ve arsivde olmayan urun olmali, ad canli urunden, qty 1..9999, unit_price/tax_rate opsiyonel, discount_rate yalniz 0; kalem toplami numeric(12,2) sinirina sigmali; line_total NULL. Tek islem; hatada 22023, yetkisizde 42501. Denetim satiri kisisel veri icermez. Talep bildirimi (ileti) manual kaynakta tetiklenmez. UYARI: sales rolu ekle kapisindan gecer ve fiyat yazar; sales okuma yolu PR-C oncesi cozulmeli.';
 
 revoke all on function public.quote_manual_taslak_olustur(jsonb, jsonb) from public, anon, service_role;
 grant execute on function public.quote_manual_taslak_olustur(jsonb, jsonb) to authenticated;
