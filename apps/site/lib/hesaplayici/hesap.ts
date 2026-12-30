@@ -6,6 +6,7 @@
  */
 import { ELEMAN_PA, hatKaybi, type HatParca } from '@/components/ds/data/basinc'
 import { KAYNAK, type KaynakAnahtar } from './kaynak'
+import { SINIR, sinirAsti } from './hesapla-sinir'
 
 /* ——— Ortak yardımcılar (HS-108, HA:56-57, 61-62) ——— */
 const k = (a: KaynakAnahtar): number => KAYNAK[a].deger ?? Number.NaN
@@ -78,7 +79,7 @@ export const zeminHiz = (v0: number, x: number, h: number): number => Math.min(v
 
 export const perde = (g: PerdeGirdi): PerdeSonuc | PerdeHata => {
   const W = sayi(g.en), H = sayi(g.boy)
-  if (W === null || H === null || !(W >= 0.5 && W <= 10 && H >= 1.5 && H <= 6)) return { hata: 'hp.hata-olcu' } /* canlıdaki sınır: en 0,5–10 m, boy 1,5–6 m */
+  if (W === null || H === null || !(W >= 0.5 && W <= SINIR.hpEn && H >= 1.5 && H <= SINIR.hpBoy)) return { hata: 'hp.hata-olcu' } /* canlıdaki sınır: en 0,5–10 m, boy 1,5–6 m (üst uçlar hesapla-sinir.ts) */
   const hf = Math.max(1, 1 + (H - 2.5) * k('hpYukseklikKatsayi'))
   const hedefler: Record<string, number> = { konfor: k('hpHedefKonfor'), bocek: k('hpHedefBocek'), soguk: k('hpHedefSoguk') }
   const hedef = hedefler[g.uygulama] || k('hpHedefKonfor')
@@ -124,7 +125,7 @@ export const perdeOner = (s: PerdeSonuc | PerdeHata | null, veri: HesapVeri | nu
 
 /* ——— Jet fan (HS-113, HA:113-152) ——— */
 export interface JetGirdi { tip: string; mod: string; boy: unknown; en: unknown; yukseklik: unknown; kapasite: unknown; trafik: unknown }
-export interface JetHata { hata: 'jf.hata-olcu' | 'jf.hata-arac' }
+export interface JetHata { hata: 'jf.hata-olcu' | 'jf.hata-arac' | 'ha.hata-sinir' }
 export interface JetSonuc {
   hata?: undefined
   hacim: number; alan: number; kesit: number; debi: number; debiAlan: number; debiCo: number; debiDuman: number
@@ -139,6 +140,8 @@ export interface JetSonuc {
 export const jet = (g: JetGirdi): JetSonuc | JetHata => {
   const L = sayi(g.boy), W = sayi(g.en), H = sayi(g.yukseklik), C = sayi(g.kapasite), T = sayi(g.trafik)
   if (L === null || W === null || H === null || !(L > 0 && W > 0 && H > 0)) return { hata: 'jf.hata-olcu' }
+  /* TSR-330: üst sınırı aşan girdi kırpılmaz, hesaba girmez (kutu yanında "En çok …" çıkar) */
+  if (sinirAsti('jfBoy', L) || sinirAsti('jfEn', W) || sinirAsti('jfYuk', H) || sinirAsti('jfKap', C) || sinirAsti('jfTra', T)) return { hata: 'ha.hata-sinir' }
   /* prototip: `null >= 0` doğru çıkar, boş ya da sayı olmayan kapasite/trafik 0 sayılır (HS-94); yalnız negatif hata verir */
   const Cn = C ?? 0, Tn = T ?? 0
   if (!(Cn >= 0 && Tn >= 0)) return { hata: 'jf.hata-arac' }

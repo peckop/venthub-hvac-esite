@@ -13,7 +13,8 @@
 import { egriAra, type CalismaNoktasi, type FanKademe } from '@/components/ds/data/fanEgrisi'
 import type { HatParca, PressureLoss } from '@/components/ds/data/basinc'
 import { HAT_CAPLARI, HAT_ELEMANLARI, kanalMi, pozitif, sifirdanBuyuk, type HatSatiri } from './hesap'
-import { MEKAN, mekanBul, type MekanAnahtari, type MekanKaydi } from './fan-metin'
+import { sinirAsti } from './hesapla-sinir'
+import { MEKAN, mekanBul,type MekanAnahtari, type MekanKaydi } from './fan-metin'
 import type { FanAday, FanCikis, FanSecimVeri } from './fan-tipler'
 
 /** Girdi ayrıştırma (HS2-102): `n` > 0 ya da null, `sy` ≥ 0 ya da 0; virgül ondalık. Tek kopya: hesap.ts `pozitif` / `sifirdanBuyuk`. */
@@ -47,7 +48,8 @@ export interface Ihtiyac {
   M: MekanKaydi
 }
 export function ihtiyac(s: IhtiyacGirdi): Ihtiyac {
-  const a = n(s.alan), h = n(s.yuk), d = n(s.deg), V = a && h ? a * h : null
+  /* TSR-330: üst sınırı aşan alan, yükseklik ve değişim kırpılmaz, hesaba girmez (null; sonuç boş hâlde kalır) */
+  const a = sinirAsti('alan', s.alan) ? null : n(s.alan), h = sinirAsti('yuk', s.yuk) ? null : n(s.yuk), d = sinirAsti('deg', s.deg) ? null : n(s.deg), V = a && h ? a * h : null
   const M = mekanBul(s.mekan), kay = s.yontem === 'kaynak' && !!M.debi
   const Qo = V && d ? Math.ceil(V * d / 5) * 5 : null /* prototip: hacim × saatlik değişim, 5'in üst katı */
   const Qh = kay ? (M.debi ?? null) : Qo, HQ = n(s.hDebi) || Qh
