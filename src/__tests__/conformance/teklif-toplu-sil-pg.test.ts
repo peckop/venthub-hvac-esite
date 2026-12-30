@@ -83,6 +83,7 @@ const U = {
   viewerA: 'c1660000-0000-4000-8000-00000000a007',
   firmaSilA: 'c1660000-0000-4000-8000-00000000a008', // profil viewer + firma rolü teklif g+s: siler
   firmaDegA: 'c1660000-0000-4000-8000-00000000a009', // profil sales + firma rolü teklif g+d: silemez
+  adminFirmaA: 'c1660000-0000-4000-8000-00000000a010', // profil ADMIN + firma rolü teklif g+d (s yok): firma rolü sistem rolünü ezer, silemez
   yoneticiB: 'c1660000-0000-4000-8000-00000000b001', // admin B
   yoneticiC: 'c1660000-0000-4000-8000-0000000000c1', // admin C (paketsiz)
   profilsiz: 'c1660000-0000-4000-8000-00000000f001', // auth.users var, profil yok
@@ -99,7 +100,7 @@ insert into public.user_profiles (id, tenant_id, role, full_name) values
   ('${U.yoneticiA}', '${T_A}', 'admin', 'Yonetici A'), ('${U.superA}', '${T_A}', 'super_admin', 'Super A'),
   ('${U.satisA}', '${T_A}', 'sales', 'Satis A'), ('${U.depoA}', '${T_A}', 'warehouse', 'Depo A'), ('${U.musteriA}', '${T_A}', 'user', 'Musteri A'),
   ('${U.moderatorA}', '${T_A}', 'moderator', 'Moderator A'), ('${U.viewerA}', '${T_A}', 'viewer', 'Viewer A'),
-  ('${U.firmaSilA}', '${T_A}', 'viewer', 'Firma S A'), ('${U.firmaDegA}', '${T_A}', 'sales', 'Firma D A'),
+  ('${U.firmaSilA}', '${T_A}', 'viewer', 'Firma S A'), ('${U.firmaDegA}', '${T_A}', 'sales', 'Firma D A'), ('${U.adminFirmaA}', '${T_A}', 'admin', 'Admin Firma A'),
   ('${U.yoneticiB}', '${T_B}', 'admin', 'Yonetici B'), ('${U.yoneticiC}', '${T_C}', 'admin', 'Yonetici C');
 -- ERP yetki sistemi (20261214083243_erp1a_yetki_ayar.sql tohumunun aynısı): paket (satis; C kiracısında YOK) ve 7 sistem rolü.
 insert into public.tenant_modules (tenant_id, modul) values ('${T_A}', 'satis'), ('${T_B}', 'satis');
@@ -122,7 +123,7 @@ insert into public.role_permissions (tenant_id, rol_id, rol_sistem, alan, g, e, 
   ('${T_A}', '${R_SIL}', false, 'teklif', true, false, false, true),
   ('${T_A}', '${R_DEG}', false, 'teklif', true, false, true, false);
 insert into public.kullanici_rol (tenant_id, kullanici_id, rol_id) values
-  ('${T_A}', '${U.firmaSilA}', '${R_SIL}'), ('${T_A}', '${U.firmaDegA}', '${R_DEG}');
+  ('${T_A}', '${U.firmaSilA}', '${R_SIL}'), ('${T_A}', '${U.firmaDegA}', '${R_DEG}'), ('${T_A}', '${U.adminFirmaA}', '${R_DEG}');
 set session_replication_role = origin;
 `
 
@@ -132,7 +133,7 @@ const claims = (sub: string, tenant: string): string => JSON.stringify({ sub, ro
 
 type PgHata = { kod: string; mesaj: string }
 type Sonuc = { silinen: number; silinemeyen: number; silinen_idler: string[]; silinemeyenler: Array<{ id: string; sebep: string }> }
-type Tohum = { id: string; tenant?: string; status?: string; no?: string | null; amended?: string; root?: string; superseded?: string; order?: string; source?: string }
+type Tohum = { id: string; tenant?: string; status?: string; no?: string | null; amended?: string; root?: string; superseded?: string; order?: string; source?: string; reqSent?: boolean; pubSent?: boolean; userId?: string }
 
 describe('INV-TEKLIF-TOPLU-SIL-PG-1 · koşum koşulu', () => {
   it('ZORUNLU kipte veritabanı adresi VAR (yokluk "temiz" değil, "ölçülemedi"dir)', () => {
@@ -206,9 +207,9 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
     try {
       for (const t of satirlar) {
         await c.query(
-          `insert into public.venthub_quotes (id, source, status, tenant_id, contact_name, contact_email, contact_phone, created_at, updated_at, quote_no, amended_from, root_quote_id, superseded_by, converted_order_id)
-           values ($1, $10, $2, $3, 'Musteri Adi', 'musteri@example.invalid', '0532', $4, $4, $5, $6, $7, $8, $9)`,
-          [t.id, t.status ?? 'draft', t.tenant ?? T_A, ESKI_ZAMAN, t.no ?? null, t.amended ?? null, t.root ?? null, t.superseded ?? null, t.order ?? null, t.source ?? 'manual'],
+          `insert into public.venthub_quotes (id, source, status, tenant_id, contact_name, contact_email, contact_phone, created_at, updated_at, quote_no, amended_from, root_quote_id, superseded_by, converted_order_id, user_id, request_email_sent_at, published_email_sent_at)
+           values ($1, $10, $2, $3, 'Musteri Adi', 'musteri@example.invalid', '0532', $4, $4, $5, $6, $7, $8, $9, $11, $12, $13)`,
+          [t.id, t.status ?? 'draft', t.tenant ?? T_A, ESKI_ZAMAN, t.no ?? null, t.amended ?? null, t.root ?? null, t.superseded ?? null, t.order ?? null, t.source ?? 'manual', t.userId ?? null, t.reqSent ? ESKI_ZAMAN : null, t.pubSent ? ESKI_ZAMAN : null],
         )
       }
     } finally {
@@ -265,6 +266,8 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
     await c.query(lf(YOL.sorumlu))
     await c.query(lf(YOL.mig))
     await c.query('reset statement_timeout; reset lock_timeout')
+    // Golge'de vault/net yok: talep bildirim tetiği (webhook) kapatılır; RLS INSERT sınamaları gerçek tetik zincirinde koşabilsin.
+    await c.query('alter table public.venthub_quotes disable trigger trg_notify_quote_request_created')
   }, 240_000)
 
   afterAll(async () => {
@@ -312,7 +315,8 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
     expect((await c.query('select 1 from public.venthub_quote_assignments where quote_id = $1', [id])).rowCount).toBe(0)
     const d = await denetimler(id)
     expect(d).toHaveLength(1)
-    expect(d[0]).toMatchObject({ table_name: 'venthub_quotes', action: 'quote_delete', before: { status: 'draft' }, after: null, comment: 'teklif toplu silme', tenant_id: T_A, actor: U.yoneticiA, cagiran_kaynak: null })
+    expect(d[0]?.before).toEqual({ status: 'draft', source: 'manual', user_id_dolu: false })
+    expect(d[0]).toMatchObject({ table_name: 'venthub_quotes', action: 'quote_delete', after: null, comment: 'teklif toplu silme', tenant_id: T_A, actor: U.yoneticiA, cagiran_kaynak: null })
     const ham = JSON.stringify(d[0])
     for (const yasak of ['Musteri Adi', 'musteri@example.invalid', '0532']) expect(ham, `denetim satirinda kisisel veri: ${yasak}`).not.toContain(yasak)
     expect(await toplamDenetim()).toBe(once + 1)
@@ -337,6 +341,7 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
       ['musteri', U.musteriA, T_A],
       ['profilsiz', U.profilsiz, T_A],
       ['firma g+d (sil yok)', U.firmaDegA, T_A],
+      ['profil admin ama firma rolu s yok (firma rolu sistem rolunu ezer)', U.adminFirmaA, T_A],
       ['paketsiz kiraci admin', U.yoneticiC, T_C],
     ]
     for (const [ad, sub, tenant] of kimlikler) {
@@ -456,6 +461,92 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
     expect((await hata(() => ekle(uid(4, '5'), null)))?.kod).toBe('23502')
     await c.query('delete from public.venthub_quotes where id = $1', [ok])
   })
+
+  it("RLS: müşteri 'manual' kaynağı DOĞRUDAN INSERT ile de create_quote_with_items ile de yazamaz (42501); pdp, cart, project yazar; yönetici manual taslağı yazabilir", async () => {
+    const urun = 'a1660000-0000-4000-8000-0000000000aa'
+    const dogrudan = (kaynak: string): Promise<unknown> =>
+      c.query("insert into public.venthub_quotes (tenant_id, user_id, contact_name, contact_email, contact_phone, source) values ($1, $2, 'x', 'x@example.invalid', '0', $3)", [T_A, U.musteriA, kaynak])
+    const rpc = (kaynak: string): Promise<unknown> =>
+      c.query('select public.create_quote_with_items($1::jsonb, $2::jsonb)', [
+        JSON.stringify({ contact_name: 'x', contact_email: 'x@example.invalid', contact_phone: '0', source: kaynak }),
+        JSON.stringify([{ product_id: urun, product_name: 'u', qty: 1 }]),
+      ])
+    // Müşteri: manual reddedilir.
+    expect((await hata(() => olarak(U.musteriA, T_A, () => dogrudan('manual'))))?.kod).toBe('42501')
+    expect((await hata(() => olarak(U.musteriA, T_A, () => rpc('manual'))))?.kod, 'create_quote_with_items manual kabul etti').toBe('42501')
+    // Müşteri: site kaynakları başlık satırında RLS'yi GEÇER (RPC'de sonraki hata ürün FK'sıdır, RLS değil).
+    for (const kaynak of ['pdp', 'cart', 'project']) {
+      expect(await hata(() => olarak(U.musteriA, T_A, () => dogrudan(kaynak))), `${kaynak} dogrudan reddedildi`).toBeNull()
+      const h = await hata(() => olarak(U.musteriA, T_A, () => rpc(kaynak)))
+      expect(h?.kod, `${kaynak} rpc: RLS reddi degil, urun FK hatasi beklenirdi (${h?.mesaj})`).toBe('23503')
+    }
+    // Yönetici: draft + manual yazabilir (admin kolu aynen).
+    const yonetici = (kaynak: string): Promise<unknown> =>
+      c.query("insert into public.venthub_quotes (tenant_id, status, contact_name, contact_email, contact_phone, source) values ($1, 'draft', 'x', 'x@example.invalid', '0', $2)", [T_A, kaynak])
+    expect(await hata(() => olarak(U.yoneticiA, T_A, () => yonetici('manual')))).toBeNull()
+    expect(await hata(() => olarak(U.yoneticiA, T_A, () => yonetici('pdp')))).toBeNull()
+    // Yönetici başka kiracıya yazamaz (kiracı kapısı aynen).
+    expect((await hata(() => olarak(U.yoneticiA, T_B, () => yonetici('manual'))))?.kod).toBe('42501')
+  })
+
+  it('ileti damgası (request_email_sent_at / published_email_sent_at) dolu manual taslak "bagli" sayılır; defter satırı olmasa da', async () => {
+    const a = uid(1, '3')
+    const b = uid(2, '3')
+    await tohumla([{ id: a, reqSent: true }, { id: b, pubSent: true }])
+    const s = await sil(U.yoneticiA, T_A, [a, b])
+    expect(s.silinen).toBe(0)
+    expect(sebepler(s)).toEqual({ [a]: 'bagli', [b]: 'bagli' })
+  })
+
+  it('denetim: hesaba bağlı elle taslakta before.user_id_dolu = true (kimlik değil, yalnız boolean)', async () => {
+    const id = uid(1, '2')
+    await tohumla([{ id, userId: U.musteriA }])
+    expect((await sil(U.yoneticiA, T_A, [id])).silinen_idler).toEqual([id])
+    const d = await denetimler(id)
+    expect(d[0]?.before).toEqual({ status: 'draft', source: 'manual', user_id_dolu: true })
+    expect(JSON.stringify(d[0])).not.toContain(U.musteriA)
+  })
+
+  it('sıra: silinen_idler ve silinemeyenler id sırasındadır (tohum ve çağrı sırası ters olsa da)', async () => {
+    const x1 = uid(1, '4')
+    const x2 = uid(2, '4')
+    const x3 = uid(3, '4')
+    await tohumla([{ id: x3 }, { id: x2 }, { id: x1 }]) // yığın sırası ters
+    // Dizin taraması id sırasında sonuç verip ORDER BY eksikliğini örter: sıralı tarama zorlanır (yığın sırası = ters).
+    await c.query('set enable_indexscan = off; set enable_bitmapscan = off; set enable_indexonlyscan = off')
+    try {
+      const s = await sil(U.yoneticiA, T_A, [x2, x3, x1])
+      expect(s.silinen_idler).toEqual([x1, x2, x3])
+    } finally {
+      await c.query('reset enable_indexscan; reset enable_bitmapscan; reset enable_indexonlyscan')
+    }
+  })
+
+  it('girdi sınırı HAM eleman sayısına uygulanır: aynı kimlik 101 kez 54000 verir (tekilleştirilmiş sayıya değil)', async () => {
+    const id = await taslak()
+    const h = await hata(() => sil(U.yoneticiA, T_A, Array.from({ length: 101 }, () => id)))
+    expect(h?.kod).toBe('54000')
+    expect(await var_(id)).toBe(true)
+  })
+
+  it('kilit gücü: eşzamanlı bağlantı bu taslağı gösteren bir revizyon eklerken silme BEKLER ve commit sonrası "bagli" der (FOR NO KEY UPDATE olsaydı FK ihlaliyle çağrı düşerdi)', async () => {
+    const hedef = await taslak()
+    const cocuk = uid(1, '1')
+    await c2.query('begin')
+    await c2.query("insert into public.venthub_quotes (id, source, status, tenant_id, contact_name, contact_email, contact_phone, amended_from) values ($1, 'manual', 'draft', $2, 'x', 'x@example.invalid', '0', $3)", [cocuk, T_A, hedef])
+    let bitti = false
+    const silme = sil(U.yoneticiA, T_A, [hedef]).then((s) => {
+      bitti = true
+      return s
+    })
+    await new Promise((r) => setTimeout(r, 700))
+    expect(bitti, 'silme eszamanli FK eklemeyi beklemedi').toBe(false)
+    await c2.query('commit')
+    const s = await silme
+    expect(s.silinen).toBe(0)
+    expect(sebepler(s)[hedef]).toBe('bagli')
+    expect(await var_(hedef)).toBe(true)
+  }, 30_000)
 
   it('durum: requested (müşteri talebi) ve quoted silinmez ("durum_uygun_degil"); numaralı taslak "numarali"; durum numaradan önce raporlanır', async () => {
     const talep = uid(10, 'd')
@@ -650,6 +741,8 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
     await c.query('reset statement_timeout; reset lock_timeout')
     const eskiKisit = await hata(() => hamEkle('d1660000-0000-4000-8000-0000000d0002', 'manual'))
     expect(eskiKisit?.kod, 'geri alma kisiti eski kumeye dondurmedi').toBe('23514')
+    const politika = async (): Promise<string> => (await c.query<{ w: string }>("select with_check as w from pg_policies where tablename = 'venthub_quotes' and policyname = 'quotes_insert'")).rows[0]?.w ?? ''
+    expect(await politika(), 'geri alma quotes_insert politikasini eski hale dondurmedi').not.toContain("'project'")
     expect((await c.query<{ f: string | null }>("select to_regprocedure('public.quote_toplu_sil(uuid[])')::text as f")).rows[0]).toEqual({ f: null })
     expect((await c.query<{ n: number }>('select count(*)::int as n from public.venthub_quotes')).rows[0]).toEqual(teklifOnce)
     expect(await toplamDenetim()).toBe(denetimOnce)
@@ -657,6 +750,7 @@ describe.skipIf(!URL_)("INV-TEKLIF-TOPLU-SIL-PG-1 · toplu teklif silme gerçek 
     await c.query('reset statement_timeout; reset lock_timeout')
     await c.query(lf(YOL.mig))
     await c.query('reset statement_timeout; reset lock_timeout')
+    expect(await politika(), 'migration politikayi yeniden kurmadi').toContain("'project'")
     const id = await taslak()
     expect((await sil(U.yoneticiA, T_A, [id])).silinen).toBe(1)
   })
