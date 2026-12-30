@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import type { KarsilastirVerisi } from '@/lib/katalog/sayfa/karsilastir'
 import { altYigin } from './alt-yigin'
 import { KiyasPayi, KiyasTepsisi } from '../ds/shell/KiyasTepsisi'
@@ -10,7 +10,7 @@ import { bolumeKaydir } from '../ds/shell/SectionRail'
 import { BaslikGizliBaglam } from './baslik-gizleme'
 import { bantAdresi, bantMetni, type BantAyari } from './bant-menu'
 import { KiyasPaneli } from './kiyas-paneli'
-import { KabukKiyasBaglam } from './kiyas-saglayici'
+import { KIYAS_PANELI_AC, KabukKiyasBaglam, type KiyasPaneliAcDetay } from './kiyas-saglayici'
 import { KabukListeBaglam, ListePaneliBaglam } from './liste-saglayici'
 import { useMobil } from './mobil-mi'
 import { useSatinAlKaydi } from './satin-al-kaydi'
@@ -77,6 +77,19 @@ export function BantTepsileri({ bant }: { bant: BantAyari }) {
     if (kiyas?.onKiyasla) kiyas.onKiyasla(skular)
     else setPanelDurum({ acik: true, yol: `${sayfaYolu}${window.location.search}` })
   }
+  // Model sayfası "Kıyasla (n)" kartı (URN-434): sayfa gövdesi paneli bu olayla açar; kıyas listesi o anda bir tık geride olabileceğinden sayı denetlenmez (kart yalnız 2+ modelde yollar).
+  const panelOlayi = useEffectEvent((ev: Event) => {
+    const detay = (ev as CustomEvent<KiyasPaneliAcDetay>).detail
+    if (!kiyas || kiyasSayfasi) return
+    detay.ustlenildi = true
+    if (kiyas.onKiyasla) kiyas.onKiyasla(detay.skular)
+    else setPanelDurum({ acik: true, yol: `${sayfaYolu}${window.location.search}` })
+  })
+  useEffect(() => {
+    const dinle = (ev: Event) => panelOlayi(ev)
+    window.addEventListener(KIYAS_PANELI_AC, dinle)
+    return () => window.removeEventListener(KIYAS_PANELI_AC, dinle)
+  }, [])
   // Kabuğun alt yığını kökte CSS değişkeni olur (sayfaların sabit alt öğeleri bunun üstünde durur; bkz. alt-yigin.ts).
   const yigin = altYigin({ mobil, gizli, satinAlVar: satinAl.var, satinAlYukseklik: satinAl.yukseklik, kiyasAdet: tepsiAdedi })
   useEffect(() => {

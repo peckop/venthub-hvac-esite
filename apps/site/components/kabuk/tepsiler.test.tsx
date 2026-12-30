@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useContext, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sozluk } from '@/i18n'
@@ -9,6 +9,7 @@ import type { QuotePanelUrun } from '../ds/shell/QuotePanel'
 import { BANT_ANAHTARLARI } from './bant-menu'
 import { bantAyariDilden } from './dilden-metin'
 import { KabukKiyasSaglayici, KabukListesiSaglayici, SiteShell, type KabukKiyasi, type KabukListesi } from './index'
+import { KIYAS_PANELI_AC, type KiyasPaneliAcDetay } from './kiyas-saglayici'
 
 /** Kabuğun iki alt tepsisi (prototip): kıyas tepsisi ve masaüstü ana sayfada liste tepsisi. */
 const yol = vi.hoisted(() => ({ deger: '/tr' }))
@@ -132,6 +133,29 @@ describe('kabuk: kıyas tepsisi', () => {
   it('onKiyasla ve panelAdres olmadan da 2 modelde "Kıyasla" çizilir: panel kabuğun kendisindedir (URN-327)', () => {
     render(<Kiyasli />)
     expect(within(kiyasTepsi()!).getByRole('button', { name: s['ds.kaydir-kiyasla'] })).toBeTruthy()
+  })
+
+  it('URN-434: sayfa gövdesinin "kıyas paneli aç" olayını kabuk üstlenir ve paneli açar; adres değişmez', () => {
+    render(<Kiyasli />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const detay: KiyasPaneliAcDetay = { skular: ['A-1', 'B-2'], ustlenildi: false }
+    act(() => {
+      window.dispatchEvent(new CustomEvent<KiyasPaneliAcDetay>(KIYAS_PANELI_AC, { detail: detay }))
+    })
+    expect(detay.ustlenildi).toBe(true)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('URN-434: kendi kıyas yüzeyi olan kabuk (onKiyasla) olayda sku listesini alır, panel açılmaz', () => {
+    const onKiyasla = vi.fn()
+    render(<Kiyasli ek={{ onKiyasla }} />)
+    const detay: KiyasPaneliAcDetay = { skular: ['A-1', 'B-2'], ustlenildi: false }
+    act(() => {
+      window.dispatchEvent(new CustomEvent<KiyasPaneliAcDetay>(KIYAS_PANELI_AC, { detail: detay }))
+    })
+    expect(detay.ustlenildi).toBe(true)
+    expect(onKiyasla).toHaveBeenCalledWith(['A-1', 'B-2'])
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('onKiyasla verilince 2 modelde ana düğme sku listesini verir', () => {
