@@ -94,7 +94,7 @@ describe('perde ve jet: sınır (TSR-330)', () => {
   })
 
   it.each([
-    ['boy', 2000], ['en', 200], ['yukseklik', 100], ['kapasite', 100000], ['trafik', 6000],
+    ['boy', 15000], ['en', 200], ['yukseklik', 100], ['kapasite', 100000], ['trafik', 6000],
   ] as const)('jet %s: %d geçerli, hemen üstü "ha.hata-sinir" (hesap yok)', (alan, sinir) => {
     expect(jet({ ...J, [alan]: String(sinir) }).hata).toBeUndefined()
     expect(jet({ ...J, [alan]: String(sinir + 1) }).hata).toBe('ha.hata-sinir')

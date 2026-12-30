@@ -7,6 +7,7 @@ import { SelectField } from '@/components/ds/form/SelectField'
 import { TextField } from '@/components/ds/form/TextField'
 import { CAPLAR, n } from '@/lib/hesaplayici/fan-secim'
 import { SINIR, sinirAsti, type SinirAlani } from '@/lib/hesaplayici/hesapla-sinir'
+import { girdiYaz } from '@/lib/hesaplayici/hesap'
 import { alanYaz, mekanDegistir, MEKANLAR, dakikaOndalik, type MetinAlani } from './hesapla-durum'
 import { IK, Yol } from './hesapla-ikon'
 import { mekanAdi } from './hesapla-yazi'
@@ -38,7 +39,7 @@ export function Alan({ h, k, et, birim, kay, sifir }: { h: HesapBaglam; k: Metin
   /* TSR-330: üst sınırı aşan değer kırpılmaz; "En çok …" yazılır, hesap o girdiyle yapılmaz (hesapla-sinir.ts) */
   const asti = k in SINIR && sinirAsti(k as SinirAlani, v)
   const hata = asti ? h.A('ha.sinir', { sinir: h.f0(SINIR[k as SinirAlani]), birim }) : v.trim() !== '' && !n(v) && !sifir ? h.A('ds.hesapla-sifir', { alan: et.replace(/[?:]\s*$/, '') }) : false
-  return <TextField etiket={et} birim={birim} sayisal deger={v.replace('.', ',')} onDeger={(x) => h.koy((o) => alanYaz(o, k, x))} {...(kay ? { kaydirici: kay } : {})} hata={hata} />
+  return <TextField etiket={et} birim={birim} sayisal deger={girdiYaz(v, h.dil)} onDeger={(x) => h.koy((o) => alanYaz(o, k, x))} {...(kay ? { kaydirici: kay } : {})} hata={hata} />
 }
 
 /** Seçici: değer değişince seçili model sıfırlanır. */

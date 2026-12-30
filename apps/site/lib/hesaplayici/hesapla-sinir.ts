@@ -6,7 +6,7 @@
  * Dayanak (alan başına):
  *  - alan, yuk, deg: OPS kararı (alan ≤ 100.000 m², yükseklik ≤ 100 m, saatlik hava değişimi ≤ 1.000).
  *  - hpEn, hpBoy: `perde()`'nin eski sınırı (canlıdaki kapı eni 10 m, boyu 6 m); değişmedi, buraya taşındı.
- *  - jfBoy, jfEn, jfTra: kutunun kaydırıcı üst ucu (hesapla-adim: 2000 m, 200 m, 6000 araç/saat).
+ *  - jfBoy: OPS kararı (15.000 m; kaydırıcı üst ucu 2000 m kalır, büyüğü kutuya yazılır). jfEn, jfTra: kutunun kaydırıcı üst ucu (200 m, 6000 araç/saat).
  *  - jfYuk: OPS yükseklik kuralı (≤ 100 m).
  *  - jfKap: ÖNERİ, dayanak yok (kaydırıcısı yok); OPS'un üç sınırı gibi geniş bir tavan (100.000 araç).
  */
@@ -16,7 +16,7 @@ export const SINIR = {
   deg: 1_000,
   hpEn: 10,
   hpBoy: 6,
-  jfBoy: 2_000,
+  jfBoy: 15_000,
   jfEn: 200,
   jfYuk: 100,
   jfKap: 100_000,

@@ -23,6 +23,7 @@ import type { AdayOkumasi, SorumluSonucu } from '@/lib/panel/teklifler/sorumlu-y
 
 import { type GorunumKipi, gorunumDeposuKur, TeklifAracSag } from './arac-sag'
 import { useBaslikOzetiYuvasi } from './baslik-ozeti'
+import { type CsvEylemi, csvIndir } from './csv-indir'
 import { useEkranSuzgeciYuvasi } from './ekran-suzgeci'
 import { useIcGenislik } from './ic-genislik'
 import { OnizlemePaneli } from './onizleme-paneli'
@@ -74,6 +75,8 @@ export interface TeklifListesiProps {
   maliyetYetkisi?: boolean
   /** Sorumlu okuması düştü (STS-154): "Benim" sayısı "–" ve kapalıdır ("0" yalanı yok); liste ve öteki ray öğeleri çalışır. */
   sorumluOkunamadi?: boolean
+  /** Toplu "Dışa aktar" (STS-162): sunucu eylemi (önce denetim izi). Verilmezse (ölçüm yolu) düğme basılınca "Henüz açık değil" yazar ve hiçbir çağrı yapılmaz. */
+  csvEylemi?: CsvEylemi
   /** Ölçüm yolunun ayarı; üretimde verilmez. */
   olcum?: OlcumAyari
   /**
@@ -153,7 +156,7 @@ function grupluSorguYap(sorgu: string | undefined): string | undefined {
   return (sorgu ?? '').split('&').some((p) => p.startsWith('lk-g=')) ? sorgu : ['lk-g=durum', ...(sorgu === undefined || sorgu === '' ? [] : [sorgu])].join('&')
 }
 
-export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, ilk, sorgu, maliyetYetkisi = false, sorumluOkunamadi = false, olcum, sorumluEylemi, gorunumSimgeleri }: TeklifListesiProps) {
+export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, ilk, sorgu, maliyetYetkisi = false, sorumluOkunamadi = false, csvEylemi, olcum, sorumluEylemi, gorunumSimgeleri }: TeklifListesiProps) {
   const M = (a: string): string => metin[a] ?? ''
   const yonlendirici = useRouter()
   // Sorumlu paneli: açıldığı andaki seçim (kimlikler); null = kapalı. Seçim kalıpta kalır, panel kendi kopyasını taşır.
@@ -672,17 +675,18 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         onSatir={panelAktif ? (t) => setSecilen(t.id) : undefined}
         numaraMenusu
         satirDurumu={(t) => ({ soluk: t.durum === 'kayip' || t.durum === 'suresi_doldu' || t.durum === 'iptal', vurgu: gecikmeYazisi(t, baglam) === null ? undefined : 'gecikti' })}
-        // Toplu işler (prototip 166: Dışa aktar · PDF / Yazdır · Sorumlu değiştir · Sil). Sorumlu değiştir canlıdır (STS-154): yetkisiz kullanıcıda prototipteki gibi HİÇ çizilmez; yazma eylemi verilmeyen
-        // yolda (ölçüm) kapalı çizilir. Dışa aktar, PDF ve Sil bu dilimde kapalıdır (dosya üretme ve silme yok).
+        // Toplu işler (prototip 166: Dışa aktar · PDF / Yazdır · Sorumlu değiştir · Sil). STS-162: "Dışa aktar" yalnız SEÇİLİ kayıtları CSV indirir (sunucu eylemi, önce denetim izi).
+        // Sorumlu değiştir canlıdır (STS-154): yetkisiz kullanıcıda prototipteki gibi HİÇ çizilmez; yazma eylemi verilmeyen yolda (ölçüm) kapalı çizilir.
+        // Henüz bağlı olmayanlar (PDF, Sil) sessiz kalmaz: basınca "Henüz açık değil" yazar.
         topluEylemler={[
-          { ad: M('dt.disa-aktar'), onClick: () => undefined, disabled: true },
-          { ad: M('tk.toplu-pdf'), onClick: () => undefined, disabled: true },
+          { ad: M('dt.disa-aktar'), onClick: async (secili) => setKopyaIletisi(await csvIndir({ eylem: csvEylemi, dil, yuva, M, secili: secili.map((k) => k.id) })) },
+          { ad: M('tk.toplu-pdf'), onClick: () => setKopyaIletisi(acikDegil) },
           ...(sorumluEylemi === undefined
             ? [{ ad: M('tk.sorumlu-degistir'), onClick: () => undefined, disabled: true }]
             : sorumluEylemi.degistirebilir
               ? [{ ad: M('tk.sorumlu-degistir'), onClick: (secilenler: TeklifKaydi[]) => setSorumluPanel(secilenler.map((t) => t.id)) }]
               : []),
-          { ad: M('tk.sil'), onClick: () => undefined, disabled: true, tehlike: true },
+          { ad: M('tk.sil'), onClick: () => setKopyaIletisi(acikDegil), tehlike: true },
         ]}
         kapat={panelAktif ? { disaAktar: KAPAT_GEREKCESI, ozet: KAPAT_OZET, bakis: KAPAT_BAKIS } : { disaAktar: KAPAT_GEREKCESI, ozet: KAPAT_OZET }}
         // Alt toplam satırı kalıp tablo düzeniyle (içeriğe göre sütun, toplam satırı) birlikte gelir.

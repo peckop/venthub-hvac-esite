@@ -257,7 +257,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     ) : undefined
   const sayfaBoyutu = SAYFA_BOYUTU
   const tumunuSec =
-    secimAcik && p.tumKayitlar !== undefined && p.toplam > satirlar.length
+    secimAcik && p.tumKayitlar !== undefined
       ? { n: p.toplam, onClick: () => seciliSecimi((p.tumKayitlar ?? []).map(kimlik)) }
       : undefined
   // TSR-304b: `panelYerlesimi="rail-yanda"` (prototip Kullanıcılar): araç satırı DataTable'ın tablo sütununa, tablonun hemen üstüne ve süzgeç rayıyla aynı ızgara satırına girer (araç → tablo aralığı 0).

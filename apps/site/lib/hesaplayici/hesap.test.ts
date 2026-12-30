@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aralik, havaDebisi, hatHesapla, jet, jetOner, kaynaksiz, perde, perdeOner, sayiYaz, turDegistir, VARSAYILAN_HAT, yeniKanalSatiri, yaklasikYaz, type JetSonuc, type PerdeSonuc } from './hesap'
+import { aralik, havaDebisi, hatHesapla, jet, jetOner, kaynaksiz, perde, perdeOner, girdiYaz, pozitif, sayiYaz, turDegistir, VARSAYILAN_HAT, yeniKanalSatiri, yaklasikYaz, type JetSonuc, type PerdeSonuc } from './hesap'
 import { JET_KAYNAK_SIRASI, KAYNAK, PERDE_KAYNAK_SIRASI } from './kaynak'
 import { HESAP_VERISI } from './veri'
 
@@ -194,6 +194,21 @@ describe('biçim (HS-7)', () => {
     expect(sayiYaz(9.4, 'en-GB', 1)).toBe('9.4')
     expect(sayiYaz(null, 'tr-TR')).toBe('–')
     expect(sayiYaz(Number.NaN, 'tr-TR')).toBe('–')
+  })
+  it('girdi kutusu yazımı: TR ondalık virgül, EN ondalık nokta (TSR-328)', () => {
+    expect(girdiYaz('2.7', 'TR')).toBe('2,7')
+    expect(girdiYaz('2,7', 'TR')).toBe('2,7')
+    expect(girdiYaz('2,7', 'EN')).toBe('2.7')
+    expect(girdiYaz('2.7', 'EN')).toBe('2.7')
+    expect(girdiYaz('30,5', 'EN')).toBe('30.5')
+    expect(girdiYaz('', 'EN')).toBe('')
+    expect(girdiYaz(undefined, 'TR')).toBe('')
+    expect(girdiYaz('2.', 'TR')).toBe('2,')
+  })
+  it('iki yazım da aynı sayıyı verir', () => {
+    for (const [a, b] of [['2.7', '2,7'], ['30.5', '30,5'], ['1.5', '1,5']] as const) expect(pozitif(a)).toBe(pozitif(b))
+    expect(pozitif(girdiYaz('2,7', 'EN'))).toBe(2.7)
+    expect(pozitif(girdiYaz('2.7', 'TR'))).toBe(2.7)
   })
   it('yaklaşık işareti', () => {
     expect(yaklasikYaz(true, '5 W')).toBe('≈ 5 W')

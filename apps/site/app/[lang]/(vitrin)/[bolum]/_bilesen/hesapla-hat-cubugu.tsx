@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { TextField } from '@/components/ds/form/TextField'
+import { girdiYaz } from '@/lib/hesaplayici/hesap'
 import { alanYaz } from './hesapla-durum'
 import { DetayDugme } from './hesapla-detay'
 import { Formul } from './hesapla-formul'
@@ -42,7 +43,7 @@ export function HatCubugu({ h }: { h: HesapBaglam }) {
           <div className="ha-hat-ic">
             <div className="ha-hat-debi">
               <TextField
-                etiket={A('ds.bk-hat-debi')} birim="m³/h" sayisal deger={s.hDebi} onDeger={(x) => koy((o) => alanYaz(o, 'hDebi', x))}
+                etiket={A('ds.bk-hat-debi')} birim="m³/h" sayisal deger={girdiYaz(s.hDebi, h.dil)} onDeger={(x) => koy((o) => alanYaz(o, 'hDebi', x))}
                 yerTutucu={I.Qh ? f0(I.Qh) : ''} {...(I.Qh ? { aciklama: A('ha.hat-debi-ust', { q: f0(I.Qh) }) } : {})}
               />
             </div>
