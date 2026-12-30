@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
+import { surecArasiOku } from './derleme-paylasim'
 import { YAYINDA, listeOku, secim } from './sorgu'
 import {
   EGRI_KADEME_KOLONLARI,
@@ -60,20 +61,26 @@ const KADEME_SAYFA_BOYUTU = 200
  */
 export async function tumModelKademeleri(supabase: SupabaseClient<Database>): Promise<Map<string, KatalogModelKademe[]>> {
   const harita = new Map<string, KatalogModelKademe[]>()
-  for (let bas = 0; ; bas += KADEME_SAYFA_BOYUTU) {
-    const sayfa = await listeOku(
-      'katalog_model_kademe',
-      supabase
-        .from('katalog_model_kademe')
-        .select(secim(KADEME_KOLONLARI))
-        .eq('durum', YAYINDA)
-        .order('model_id')
-        .order('kademe_no')
-        .range(bas, bas + KADEME_SAYFA_BOYUTU - 1),
-    )
-    for (const kademe of sayfa) harita.set(kademe.model_id, [...(harita.get(kademe.model_id) ?? []), kademe])
-    if (sayfa.length < KADEME_SAYFA_BOYUTU) break
-  }
+  // ALT-490: derlemede (paylaşım açık) tüm kademe satırları işçi süreçler arası BİR kez okunur (her işçi ~0,72 MB'ı yeniden okuyordu); kapalıyken doğrudan okur.
+  const satirlar = await surecArasiOku('kademe-tum', async () => {
+    const hepsi: KatalogModelKademe[] = []
+    for (let bas = 0; ; bas += KADEME_SAYFA_BOYUTU) {
+      const sayfa = await listeOku(
+        'katalog_model_kademe',
+        supabase
+          .from('katalog_model_kademe')
+          .select(secim(KADEME_KOLONLARI))
+          .eq('durum', YAYINDA)
+          .order('model_id')
+          .order('kademe_no')
+          .range(bas, bas + KADEME_SAYFA_BOYUTU - 1),
+      )
+      hepsi.push(...sayfa)
+      if (sayfa.length < KADEME_SAYFA_BOYUTU) break
+    }
+    return hepsi
+  })
+  for (const kademe of satirlar) harita.set(kademe.model_id, [...(harita.get(kademe.model_id) ?? []), kademe])
   return harita
 }
 
