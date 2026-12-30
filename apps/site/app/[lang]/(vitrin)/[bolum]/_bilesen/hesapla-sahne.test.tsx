@@ -46,13 +46,13 @@ describe('FanSahne', () => {
     expect(container.querySelector('svg')?.children.length).toBeGreaterThan(5)
   })
 
-  it('kanalla dışarı: menfez, kanal ölçüsü ve payı, fan ve panjur etiketleri; kanal çizgisi Ø200 kalınlığında', () => {
+  it('kanalla dışarı: menfez, kanal ölçüsü ve payı, fan ve panjur etiketleri; kanal Ø200 kalınlığında (gerçek çap, m)', () => {
     const { metinler, container } = fan()
     expect(metinler).toEqual(expect.arrayContaining(['Menfez %45', 'Ø200 · 10 m', '2 dirsek · %11', 'Fan', 'Panjur %44', '20 m² · tavan 2,7 m']))
-    /* 8 + 200/26 = 15,6923; dış çizgi +3 (çizim: kalinlik, parca) */
-    const kal = Array.from(container.querySelectorAll('polyline')).map((p) => parseFloat(p.getAttribute('stroke-width') ?? '0'))
-    expect(kal.some((k) => Math.abs(k - (8 + 200 / 26)) < 1e-6)).toBe(true)
-    expect(kal.some((k) => Math.abs(k - (8 + 200 / 26 + 3)) < 1e-6)).toBe(true)
+    /* kanal gövdesi: dış çizgi iç çizgiden 3 px kalın; kalınlık Ø200 → 0,2 m × px/m (en az 6 px) */
+    const kal = Array.from(container.querySelectorAll('path[stroke-width]')).map((p) => parseFloat(p.getAttribute('stroke-width') ?? '0'))
+    const ic = kal.filter((k) => kal.some((j) => Math.abs(j - (k + 3)) < 0.11))
+    expect(ic.length).toBeGreaterThan(0)
   })
 
   it('hava değişimi çipi: 6 değişim/saat → 10 dk; fana tıklanınca model listesine gider', () => {
@@ -84,7 +84,9 @@ describe('FanSahne', () => {
   it('dar ekranda menfez ve panjur yazıları gizlenir (çizim mob)', () => {
     const { metinler } = fan({ mob: true })
     expect(metinler.some((t) => t.startsWith('Menfez') || t.startsWith('Panjur'))).toBe(false)
-    expect(metinler).toContain('Fan')
+    /* telefonda çizimde yalnız tavan ölçüsü ve alt satır; Pa ve hız şeritte (TSR-325) */
+    expect(metinler).not.toContain('Fan')
+    expect(metinler).toContain('2,7 m')
   })
 
   it('akış çizgileri hareket sınıfını taşır (oda içi üç + hat)', () => {

@@ -2,14 +2,18 @@
 
 import React from 'react'
 import type { HatSatiri } from '@/lib/hesaplayici/hesap'
-import { kanalMi, n, sy, type Ihtiyac, type HatSonucu, type HatSatirSonucu } from '@/lib/hesaplayici/fan-secim'
-import type { FanCikis } from '@/lib/hesaplayici/fan-tipler'
-import { Akis, C, Esya, Insan, Ok, Pervane, T, doldur, kis, type SahneBicim } from './hesapla-sahne-ortak'
+import { type Ihtiyac, type HatSonucu, type HatSatirSonucu } from '@/lib/hesaplayici/fan-secim'
+import type { FanCikis, FanTipi } from '@/lib/hesaplayici/fan-tipler'
+import { Akis, doldur, kis, type SahneBicim } from './hesapla-sahne-ortak'
+import { DP, MUT, ON, Pervane3, SOL, SahneTanim, T, T_, cizici, type Cizici } from './hesapla-sahne-3b'
+import { esyaCiz, type Esya } from './hesapla-sahne-esya'
+import { hatPlani, type HatHucre, type HatPlani } from './hesapla-sahne-hat'
+import { kameraSec, odaOlcusu, yaziGenisligi, type Nokta3 } from './hesapla-sahne-olcu'
 
 /**
- * Hesapla aracı: fan canlı kesiti (bina kesiti: oda, kanal, fan, dış cephe). TSR-311 dilim 2a; şartname HS2-35…HS2-50.
- * Kaynak: çizim `sahne.jsx` `FanSahne` ve `Cerceve` (satır 36-95); gövde, ölçek, `kis` ve akış süreleri çizimle aynıdır.
- * Hesap yapmaz: oda ölçüsü (`ihtiyac`) ve hat sonucu (`hatHesap`) props olarak gelir. Yazılar `metin` nesnesindedir.
+ * Hesapla aracı: fan canlı kesiti, derinlikli oda (3/4 perspektif, kutu oda: oda, tavan arası, kanal, fan, dış cephe). TSR-326; şartname HS2-35…HS2-50.
+ * Görünüm kaynağı: NK cizim-3b (onaylı dördüncü tur). Hesap yapmaz: oda ölçüsü (`ihtiyac`) ve hat sonucu (`hatHesap`) props olarak gelir.
+ * Girdi → çizim tablosu: docs/plans/hesapla-cizim-3b-girdi-tablosu-2026-12-30.md. Yazılar `metin` nesnesindedir.
  */
 
 /** Fan sahnesi yazıları (sözlükten; `{ad}` yer tutucuları `doldur` ile). */
@@ -56,8 +60,10 @@ export interface FanSahneProps {
   fmt: SahneBicim
   /** Dar ekran (telefon) */
   mob?: boolean
-  /** Çatı fanı */
+  /** Çatı fanı (`fanTip` 'cati' ile aynı) */
   cati?: boolean
+  /** Seçili modelin montaj tipi; yoksa ya da bilinmiyorsa kanal tipi çizilir */
+  fanTip?: FanTipi | null
   /** Parçanın yüzdesine Pa, kanalın üstüne hava hızı yazılır (masaüstü; telefonda bunlar şeridin alt satırındadır, TSR-325) */
   paHiz?: boolean
   /** Fana tıklanınca (model listesine git) */
@@ -65,206 +71,347 @@ export interface FanSahneProps {
   metin: FanSahneMetin
 }
 
-interface Hucre { r?: HatSatiri; i?: number; kanal: boolean; boy: number; fan?: boolean; mx?: number; my?: number }
-type Nokta = [number, number]
+interface Etk { hx: number; hy: number; satir: Array<{ t: string; kalin?: boolean; soluk?: boolean }> }
+type XZ = readonly [number, number]
 
-/** Bina kesiti: kanalla dışarı (menfez → kanal → fan → panjur) ya da duvardan dışarı. */
-export function FanSahne({ W, H, I, hat, hs, cikis, fmt, mob, cati, paHiz, git, metin }: FanSahneProps) {
-  const yer = H - 34, xF = W - (mob ? 46 : 58), tavan = cati ? 56 : 30
-  const yz = (x: HatSatirSonucu | undefined): string => (I.HQ && x ? ' ' + doldur(metin.yuzde, { n: x.yuz }) + (paHiz ? ' · ' + fmt(x.pay * hs.P) + ' Pa' : '') : '')
-  const A0 = I.kay ? 8 : I.a || 20, h0 = I.kay ? 2.5 : I.h || 2.7, duvar = cikis === 'duvar', M = I.M
-  const maxW = (xF - 34) * (duvar ? 0.62 : mob ? 0.5 : hat.length > 4 ? 0.52 : 0.64), maxH = (yer - tavan) * (duvar ? 0.74 : 0.56), kok = Math.sqrt(A0)
-  const olc = Math.min(maxW / kok, maxH / h0, 100), rw = kis(kok * olc, mob ? 104 : 150, maxW), rh = kis(h0 * olc, 62, maxH)
-  const x0 = duvar ? xF - rw : 26, x1 = x0 + rw, yT = yer - rh, xF2 = xF + 8
-  const v = Math.max(0.5, ...hs.satir.map((x) => x.hiz || 0)), sure = kis(1.9 / v, 0.16, 2.2), odaSure = kis(5 / ((I.HQ && I.V ? I.HQ / I.V : 4)), 0.5, 5)
-  const etk: React.ReactNode[] = [], g: React.ReactNode[] = []
-  /* oda içi akış */
-  const top = hat.reduce((t, r) => t + (kanalMi(r) ? sy(r.dirsek) : 0), 0)
-  const riser = !duvar && top >= 1, xs = duvar ? x1 : riser ? x0 + rw * 0.66 : x1, ys = riser ? yT : yT + Math.min(30, rh * 0.28)
-  const odaAkis = [0.2, 0.5, 0.82].map((_k, i) => riser
-    ? `M${x0 + 6} ${yer - 9 - i * 5}C${x0 + rw * (0.3 + 0.15 * i)} ${yer - 8 - rh * 0.1 * i} ${xs - (i - 1) * 16} ${yer - rh * 0.35} ${xs + (i - 1) * 6} ${yT + 12}`
-    : `M${x0 + 6} ${yer - 9 - i * 5}C${x0 + rw * (0.4 + 0.1 * i)} ${yer - 8} ${x1 - 50} ${ys + (i - 0.5) * 16} ${x1 - 24} ${ys + (i - 1) * 6}`)
-  const cerceve = { W, H, yer, xF, tavan, x0, x1, yT, rw, rh, I, fmt, M, olc, mob, odaAkis, odaSure, metin }
-  if (!duvar) {
-    const roof = !!cati || (top >= 2 && top % 2 === 0), jog = Math.max(0, Math.floor((top - (riser ? 1 : 0) - (roof ? 1 : 0)) / 2))
-    const yD = riser ? kis((tavan + yT) / 2 + 6, 62, yT - 26) : ys, xA = riser ? xs : x1, xE = roof ? xF - 26 : xF
-    const bas = hat.length > 0 && hat[0]?.tip === 'menfez', son = hat.length > 1 && hat[hat.length - 1]?.tip === 'panjur'
-    const hucre: Hucre[] = []
-    hat.forEach((r, i) => {
-      if ((i === 0 && bas) || (i === hat.length - 1 && son)) return
-      hucre.push({ r, i, kanal: kanalMi(r), boy: kanalMi(r) ? Math.max(1, sy(r.boy)) : 0 })
-    })
-    if (!cati) hucre.push({ fan: true, kanal: false, boy: 0 })
-    const span = xE - xA - 16, sabit = Math.min(44, span / (hucre.length + 1)), nS = hucre.filter((c) => !c.kanal).length, nK = hucre.length - nS, bT = hucre.reduce((t, c) => t + c.boy, 0) || 1
-    const esnek = Math.max(0, span - nS * sabit), enAz = Math.min(46, esnek / Math.max(1, nK)), kalan = esnek - enAz * nK
-    let x = xA + 8, y = yD, yon = 1
-    const dT = hucre.reduce((t, c) => t + (c.kanal && c.r ? sy(c.r.dirsek) : 0), 0) || 1
-    let jK = Math.min(jog, 6)
-    const pts: Nokta[] = riser ? [[xs, yT], [xs, yD]] : [[x1, ys]]
-    const kalinlik = (r: HatSatiri): number => {
-      const c = r.tip === 'yuvarlak' ? n(r.cap) : Math.sqrt((n(r.a) || 1) * (n(r.b) || 1) * 1.273)
-      return kis(8 + (c || 100) / 26, 10, 26)
+const f1 = (v: number): string => (Math.round(v * 10) / 10).toString()
+const say = (v: string | undefined): number => { const x = Number(v); return isFinite(x) && x > 0 ? x : 0 }
+
+/** Çizim ölçüleri: oda sıkıştırması ve hat planı (testte doğrudan okunur). */
+export function fanGeometri(girdi: { I: Ihtiyac; hat: readonly HatSatiri[]; cikis: FanCikis; fanTip?: FanTipi | null; cati?: boolean }) {
+  const { I, hat, cikis, fanTip, cati } = girdi
+  const A0 = I.kay ? 8 : I.a || 20, h0 = I.kay ? 2.5 : I.h || 2.7
+  const oda = odaOlcusu(A0, h0)
+  const tip: FanTipi | null = cati ? 'cati' : cikis === 'duvar' ? null : fanTip ?? null
+  const plan = cikis === 'duvar' ? null : hatPlani({ hat, cikis, tip, a: oda.a, b: oda.b, h: oda.h })
+  return { oda, tip, plan, h0 }
+}
+
+/** Kamerayı sığdırmak için görünür 3B noktalar (kabuk, ölçü çizgisi, dış çıkış). */
+export function fanSinirNoktalari(oda: { a: number; b: number; h: number }, plan: HatPlani | null, duvar: boolean): Nokta3[] {
+  const { a, b, h } = oda
+  const zr = plan ? plan.zr : h + 0.3
+  const p: Nokta3[] = [[-0.55, 0, 0], [a + 0.2, 0, -0.22], [-0.2, 0, zr], [a + 0.2, 0, zr], [-0.2, b + 0.2, zr], [a + 0.2, b + 0.2, zr], [0, b, 0], [a, b, 0]]
+  if (plan) {
+    p.push([plan.xE + 0.45, plan.yd, plan.z0])
+    if (plan.roof) p.push([plan.xr, plan.yd, plan.zr + 0.95])
+  }
+  if (duvar) p.push([a + 1.7, b * 0.55, h * 0.62])
+  return p
+}
+
+export function FanSahne(props: FanSahneProps) {
+  const { W, H, mob, I, hat, hs, cikis, metin, git } = props
+  /* Uç değer: 99.999 üstü sayı yazıda taşmasın (alan 1e9 gibi girdi); kullanıcı yazısı da kısalır */
+  const fmt = (x: number | null | undefined, k?: number): string => (x != null && Number.isFinite(x) && Math.abs(x) > 99999 ? "> 99.999" : props.fmt(x, k))
+  const kisa = (v: string | undefined): string | undefined => (v !== undefined && v.length > 8 ? v.slice(0, 8) + "…" : v)
+  const duvar = cikis === 'duvar'
+  const { oda, tip, plan, h0 } = fanGeometri({ I, hat, cikis, fanTip: props.fanTip, cati: props.cati })
+  const m = mob ? 6 : 14, band = mob ? 0 : 54, alt = mob ? 18 : 24
+  const { kamera } = kameraSec(fanSinirNoktalari(oda, plan, duvar), oda.a, oda.h, { kx0: m + (mob ? 14 : 20), kx1: W - m, ky0: m + band, ky1: H - m - alt })
+  const c = cizici(kamera)
+  const etk: Etk[] = []
+  const yz = (x: HatSatirSonucu | undefined): string => (I.HQ && x ? ' ' + doldur(metin.yuzde, { n: x.yuz }) + (props.paHiz ? ' · ' + fmt(x.pay * hs.P) + ' Pa' : '') : '')
+  const v = Math.max(0.5, ...hs.satir.map((x) => (Number.isFinite(x.hiz) ? x.hiz || 0 : 0)))
+  const dur = !I.HQ
+  const kanalSure = kis(1.2 / v, 0.12, 1.6), odaSure = kis(7 / (I.HQ && I.V ? I.HQ / I.V : 4), 0.6, 6), donSure = kis(260 / (I.HQ || 260), 0.35, 2.5)
+  const { a, b, h } = oda
+  const minPx = mob ? 18 : 26
+  const yd = b * 0.55
+  const kanalAd = (r: HatSatiri): string => {
+    const boyM = say(r.boy)
+    return r.tip === 'yuvarlak'
+      ? doldur(metin.kanalYuvarlak, { cap: kisa(r.cap) || metin.yok, boy: fmt(boyM, boyM % 1 ? 1 : 0) })
+      : doldur(metin.kanalDikdortgen, { a: kisa(r.a) || metin.yok, b: kisa(r.b) || metin.yok, boy: fmt(boyM, boyM % 1 ? 1 : 0) })
+  }
+  const zr = plan ? plan.zr : h + 0.3
+  kabuk(c, a, b, h, zr, plan)
+  esyaCiz(c, (I.M.esya ?? null) as Esya, oda, minPx)
+  const hedef: Nokta3 = plan ? (plan.riser ? [plan.xm, yd, h - 0.1] : [a - 0.15, yd, plan.z0 - 0.1]) : [a - 0.2, yd, h * 0.62]
+  odaAkisi(c, a, b, h, hedef, odaSure, dur, mob)
+  c.poly([[0, 0, h], [a, 0, h], [a, b, h], [0, b, h]], ON + ' / .075)', ON + ' / .55)', 1.2)
+  c.kesit(c.R3(0, a, h, h + 0.04, 0))
+  let fanTik: React.ReactNode = null
+  const hizAd = (hc: HatHucre): string => (props.paHiz && hc.i != null && hs.satir[hc.i]?.hiz ? ' · ' + fmt(hs.satir[hc.i]?.hiz ?? 0, 1) + ' m/s' : '')
+  if (plan) {
+    const kw = (kal: number): number => Math.max(kal * c.k(yd), mob ? 5 : 6)
+    const men = plan.bas ? hs.satir[0] : undefined
+    if (plan.riser) {
+      if (plan.bas) {
+        c.box(plan.xm - 0.3, yd - 0.3, h - 0.07, 0.6, 0.6, 0.07, SOL)
+        for (let i = 0; i < 5; i++) c.ln3([plan.xm - 0.24 + i * 0.12, yd - 0.3, h - 0.035], [plan.xm - 0.24 + i * 0.12, yd - 0.3, h - 0.01], DP + ' / .6)', 1.2)
+      } else c.poly(c.daire(plan.xm, yd, h, Math.max(0.1, plan.maxKal / 2), 'z'), DP + ' / .7)', MUT + ' / .9)', 1.2)
+    } else if (plan.bas) c.box(a - 0.07, yd - 0.3, plan.z0 - 0.3, 0.07, 0.6, 0.6, SOL)
+    else c.poly(c.daire(a, yd, plan.z0, Math.max(0.1, plan.maxKal / 2), 'x'), DP + ' / .7)', MUT + ' / .9)', 1.2)
+    if (plan.bas && !mob) {
+      const P = c.q(plan.riser ? plan.xm - 0.27 : a - 0.05, yd, plan.riser ? h : plan.z0)
+      etk.push({ hx: P[0], hy: P[1], satir: [{ t: metin.menfez + yz(men), kalin: true }] })
     }
-    const ilkK = hucre.find((c) => c.kanal)
-    const kal0 = ilkK?.r ? kalinlik(ilkK.r) : 14
-    const tum: Nokta[] = pts.map((p): Nokta => [p[0], p[1]])
-    const parca = (P: Nokta[], k: number) => (
-      <g key={'p' + g.length}>
-        <polyline points={P.map((p) => p.join(',')).join(' ')} fill="none" stroke={C.soluk} strokeWidth={k + 3} strokeLinejoin="round" />
-        <polyline points={P.map((p) => p.join(',')).join(' ')} fill="none" stroke={C.koyu} strokeWidth={k} strokeLinejoin="round" />
+    if (!plan.roof) c.poly(c.daire(a, yd, plan.zSon, Math.max(0.12, plan.maxKal * 0.8), 'x'), DP + ' / .7)', MUT + ' / .6)', 1)
+    const cizKanal = (yol: readonly XZ[], kal: number, gen: number, dik: boolean): void => {
+      if (yol.length < 2) return
+      if (dik) {
+        for (let i = 1; i < yol.length; i++) {
+          const p0 = yol[i - 1] as XZ, p1 = yol[i] as XZ
+          if (Math.abs(p1[1] - p0[1]) < 1e-6) c.box(Math.min(p0[0], p1[0]), yd - gen / 2, p0[1] - kal / 2, Math.abs(p1[0] - p0[0]), gen, kal, T(1))
+          else c.box(p0[0] - gen / 2, yd - gen / 2, Math.min(p0[1], p1[1]), gen, gen, Math.abs(p1[1] - p0[1]), T(1))
+        }
+        return
+      }
+      const d = 'M' + yol.map((p) => { const P = c.q(p[0], yd, p[1]); return f1(P[0]) + ' ' + f1(P[1]) }).join('L')
+      const w = kw(kal)
+      c.ek(
+        <g fill="none" strokeLinejoin="round">
+          <path d={d} stroke={DP + ')'} strokeWidth={f1(w + 3)} />
+          <path d={d} stroke={T(1)} strokeWidth={f1(w)} />
+          <path d={d} stroke={T(3)} strokeWidth={f1(w * 0.34)} transform={`translate(${f1(w * 0.27)} ${f1(w * 0.27)})`} opacity=".85" />
+          <path d={d} stroke={SOL} strokeWidth={f1(w * 0.44)} transform={`translate(${f1(-w * 0.12)} ${f1(-w * 0.16)})`} opacity=".9" />
+        </g>,
+      )
+    }
+    const ilkK = plan.hucre.find((x) => x.kanal)
+    const kal0 = ilkK?.kal ?? 0.2, gen0 = ilkK?.gen ?? 0.2, dik0 = ilkK?.dik ?? false
+    cizKanal(plan.basYol, kal0, gen0, dik0)
+    const sonK = [...plan.hucre].reverse().find((x) => x.kanal)
+    plan.hucre.forEach((hc, ci) => {
+      const zc = (hc.yol[0] as XZ)[1]
+      if (hc.kanal) {
+        cizKanal(hc.yol, hc.kal, hc.gen, hc.dik)
+        if (plan.kesinti === ci) {
+          const P = c.q((hc.x0 + hc.x1) / 2, yd, zc), w = kw(hc.kal)
+          c.ek(<path d={`M${f1(P[0] - 3)} ${f1(P[1] - w * 0.75)}L${f1(P[0] + 3)} ${f1(P[1] - w * 0.1)}L${f1(P[0] - 3)} ${f1(P[1] + w * 0.1)}L${f1(P[0] + 3)} ${f1(P[1] + w * 0.75)}`} fill="none" stroke={DP + ')'} strokeWidth="2.2" strokeLinecap="round" />)
+        }
+        if (!mob && hc.r) {
+          const P = c.q((hc.x0 + hc.x1) / 2, yd, Math.min(...hc.yol.map((p) => p[1])) + hc.kal / 2)
+          const iki = (hc.dirsek ? doldur(metin.dirsek, { n: hc.dirsek }) : '') + (hc.dirsek && I.HQ ? ' ·' : '') + yz(hs.satir[hc.i ?? -1])
+          etk.push({ hx: P[0], hy: P[1], satir: [{ t: kanalAd(hc.r) + hizAd(hc), kalin: true }, ...(iki.trim() ? [{ t: iki, soluk: true }] : [])] })
+        }
+      } else if (hc.fan) {
+        const fl = Math.max(0.5, hc.x1 - hc.x0), mx = (hc.x0 + hc.x1) / 2
+        const rf = kis((sonK?.kal ?? ilkK?.kal ?? 0.2) * 0.85, 0.17, 0.4), kf = c.k(yd)
+        const rect = (x0: number, z0: number, x1: number, z1: number, fill: string, st: string, sw: number, rx: number): void => {
+          const p = c.q(x0, yd, z1), r2 = c.q(x1, yd, z0)
+          c.ek(<rect x={f1(p[0])} y={f1(p[1])} width={f1(r2[0] - p[0])} height={f1(r2[1] - p[1])} rx={f1(rx)} fill={fill} stroke={st} strokeWidth={sw} />)
+        }
+        const fx0 = mx - fl / 2 + 0.05, fx1 = mx + fl / 2 - 0.05
+        rect(fx0 - 0.045, zc - rf - 0.05, fx0, zc + rf + 0.05, T(3), DP + ')', 1, 2)
+        rect(fx1, zc - rf - 0.05, fx1 + 0.045, zc + rf + 0.05, T(3), DP + ')', 1, 2)
+        rect(fx0, zc - rf, fx1, zc + rf, 'url(#ha-fan)', DP + ')', 1.2, rf * kf * 0.45)
+        c.ln3([fx0 + 0.07, yd, zc + rf * 0.58], [fx1 - 0.07, yd, zc + rf * 0.58], 'hsl(var(--surface-card) / .7)', 1.3)
+        c.box(mx - 0.1, yd - 0.09, zc + rf - 0.01, 0.2, 0.18, 0.1, T(2))
+        const wz = rf * 0.62
+        rect(mx - 0.15, zc - wz, mx + 0.15, zc + wz * 0.55, DP + ')', ON + ' / .8)', 1, 3)
+        const P = c.q(mx, yd, zc + rf + 0.1)
+        fanTik = (
+          <g onClick={() => git('model')} style={{ cursor: 'pointer' }}>
+            <rect x={f1(P[0] - 26)} y={f1(P[1] - 4)} width="52" height={f1(rf * kf * 2 + 20)} fill="transparent" />
+            <Pervane3 c={c} x={mx} y={yd} z={zc - wz * 0.22} r={wz * 0.95 * kf} sx={0.5} sure={donSure} dur={dur} />
+          </g>
+        )
+        if (!mob) etk.push({ hx: P[0], hy: P[1], satir: [{ t: metin.fan, kalin: true }] })
+      } else {
+        const P = c.q((hc.x0 + hc.x1) / 2, yd, zc)
+        const ew = Math.max(0.3, hc.x1 - hc.x0 - 0.1), cx = (hc.x0 + hc.x1) / 2
+        c.box(hc.x0 + 0.05, yd - 0.25, zc - 0.25, ew, 0.5, 0.5, T(2))
+        for (const d of [-0.3, 0, 0.3]) c.ln3([cx + d * ew * 0.5, yd - 0.25, zc - 0.17], [cx + d * ew * 0.5, yd - 0.25, zc + 0.17], SOL, 1.4)
+        const e = yz(hs.satir[hc.i ?? -1]).trim()
+        if (!mob && e) etk.push({ hx: P[0], hy: P[1], satir: [{ t: e, soluk: true }] })
+      }
+    })
+    cizKanal(plan.sonYol, sonK?.kal ?? kal0, sonK?.gen ?? gen0, sonK?.dik ?? dik0)
+    const tum: XZ[] = [...plan.basYol, ...plan.hucre.flatMap((x) => x.yol), ...plan.sonYol]
+    if (tum.length > 1) c.ek(<Akis d={'M' + tum.map((p) => { const P = c.q(p[0], yd, p[1]); return f1(P[0]) + ' ' + f1(P[1]) }).join('L')} sure={kanalSure} kalin={mob ? 2 : 2.6} renk={T(4)} ara="8 12" dur={dur} />)
+    const pan = plan.son ? hs.satir[hat.length - 1] : undefined
+    if (plan.roof) {
+      const kc = Math.max(0.17, (sonK?.gen ?? 0.2) / 2)
+      c.poly([[0, 0, zr], [a, 0, zr], [a, b, zr], [0, b, zr]], 'hsl(var(--pq-soluk) / .17)', 'hsl(var(--pq-soluk) / .6)', 1.2)
+      c.poly(c.daire(plan.xr, yd, zr, kc, 'z'), SOL, DP + ')', 1.2)
+      const pz0 = zr + 0.3, pz1 = pz0 + 0.3
+      if (tip === 'cati') {
+        c.box(plan.xr - 0.3, yd - 0.3, zr + 0.02, 0.6, 0.6, 0.28, T(2))
+        c.box(plan.xr - 0.36, yd - 0.36, zr + 0.3, 0.72, 0.72, 0.07, SOL)
+        c.poly(c.daire(plan.xr, yd - 0.31, zr + 0.17, 0.12, 'y'), DP + ' / .8)', SOL, 1)
+        const P = c.q(plan.xr, yd - 0.31, zr + 0.17)
+        fanTik = (
+          <g onClick={() => git('model')} style={{ cursor: 'pointer' }}>
+            <rect x={f1(P[0] - 22)} y={f1(P[1] - 30)} width="44" height="60" fill="transparent" />
+            <Pervane3 c={c} x={plan.xr} y={yd - 0.31} z={zr + 0.17} r={0.12 * c.k(yd)} sx={1} sure={donSure} dur={dur} />
+          </g>
+        )
+        const Q = c.q(plan.xr, yd, zr + 0.4)
+        if (!mob) etk.push({ hx: Q[0], hy: Q[1], satir: [{ t: metin.catiFan, kalin: true }] })
+        if (!mob && pan) { const R = c.q(plan.xr + 0.4, yd, zr + 0.1); etk.push({ hx: R[0], hy: R[1], satir: [{ t: metin.panjur + yz(pan), kalin: true }] }) }
+        for (const yon of [-1, 1]) c.ln3([plan.xr + yon * 0.5, yd, zr + 0.5], [plan.xr + yon * 0.5, yd, zr + 0.9], ON + ' / .85)', 1.8)
+      } else {
+        c.box(plan.xr - 0.19, yd - 0.19, pz0, 0.38, 0.38, 0.3, T(2))
+        for (let i = 1; i <= 4; i++) { const z = pz0 + (0.3 * i) / 5; c.ln3([plan.xr - 0.16, yd - 0.19, z - 0.03], [plan.xr + 0.16, yd - 0.19, z], SOL, 1.7) }
+        c.poly([[plan.xr - 0.26, yd, pz1], [plan.xr + 0.26, yd, pz1], [plan.xr + 0.21, yd, pz1 + 0.09], [plan.xr - 0.21, yd, pz1 + 0.09]], SOL, DP + ')', 1.2)
+        const Q = c.q(plan.xr, yd, pz1 + 0.09)
+        if (!mob && pan) etk.push({ hx: Q[0], hy: Q[1], satir: [{ t: metin.panjur + yz(pan), kalin: true }] })
+        ;[0, 1].forEach((i) => {
+          const A = c.q(plan.xr + 0.23, yd, pz0 + 0.1 + i * 0.1), C = c.q(plan.xr + 0.5, yd, pz0 + 0.12 + i * 0.1), E = c.q(plan.xr + 0.75, yd, pz0 + 0.02 + i * 0.12)
+          c.ek(<Akis d={`M${f1(A[0])} ${f1(A[1])}Q${f1(C[0])} ${f1(C[1])} ${f1(E[0])} ${f1(E[1])}`} sure={kanalSure * (1 + i * 0.12)} kalin={mob ? 1.4 : 1.8} renk={ON + ' / .85)'} ara="6 9" dur={dur} />)
+        })
+      }
+    } else {
+      const zx = plan.zSon, kc = Math.max(0.15, plan.maxKal * 0.9)
+      if (tip === 'duvar') {
+        c.poly(c.daire(plan.xE, yd, zx, kc, 'x'), T(3), SOL, 1.6)
+        const P = c.q(plan.xE, yd, zx)
+        fanTik = (
+          <g onClick={() => git('model')} style={{ cursor: 'pointer' }}>
+            <rect x={f1(P[0] - 22)} y={f1(P[1] - 22)} width="44" height="44" fill="transparent" />
+            <Pervane3 c={c} x={plan.xE} y={yd} z={zx} r={kc * c.k(yd) * 0.85} sx={0.45} sure={donSure} dur={dur} />
+          </g>
+        )
+        if (!mob) etk.push({ hx: P[0], hy: P[1], satir: [{ t: metin.fan, kalin: true }] })
+      } else if (plan.son) {
+        c.box(plan.xE, yd - kc, zx - kc, 0.08, kc * 2, kc * 2, SOL)
+        for (const k of [-0.6, -0.2, 0.2, 0.6]) c.ln3([plan.xE + 0.08, yd - kc * 0.9, zx + kc * k], [plan.xE + 0.08, yd + kc * 0.9, zx + kc * k], DP + ' / .6)', 1.6)
+      }
+      if (!mob && pan && tip !== 'duvar') { const Q = c.q(plan.xE + 0.08, yd, zx + kc); etk.push({ hx: Q[0], hy: Q[1], satir: [{ t: metin.panjur + yz(pan), kalin: true }] }) }
+      ;[0, 1].forEach((i) => {
+        const A = c.q(plan.xE + 0.3, yd, zx - 0.1 + i * 0.2), E = c.q(plan.xE + 0.95, yd, zx - 0.1 + i * 0.2)
+        c.ek(<Akis d={`M${f1(A[0])} ${f1(A[1])}L${f1(E[0])} ${f1(E[1])}`} sure={kanalSure * (1 + i * 0.12)} kalin={mob ? 1.4 : 1.8} renk={ON + ' / .85)'} ara="6 9" dur={dur} />)
+      })
+    }
+  } else {
+    const r0 = hat[0], zf = h * 0.62, kc = 0.34
+    c.poly(c.daire(a, yd, zf, kc + 0.05, 'x'), DP + ' / .9)', MUT + ' / .8)', 1.4)
+    c.box(a, yd - kc, zf - kc, 0.25, kc * 2, kc * 2, T(3))
+    const P = c.q(a, yd, zf)
+    fanTik = (
+      <g onClick={() => git('model')} style={{ cursor: 'pointer' }}>
+        <rect x={f1(P[0] - 24)} y={f1(P[1] - 24)} width="48" height="48" fill="transparent" />
+        <Pervane3 c={c} x={a - 0.02} y={yd} z={zf} r={kc * c.k(yd) * 0.9} sx={0.45} sure={donSure} dur={dur} />
       </g>
     )
-    let cur: Nokta[] = pts.slice(), kalS = kal0
-    const sonKanal = hucre.map((q) => q.kanal).lastIndexOf(true)
-    hucre.forEach((c, ci) => {
-      const w = c.kanal ? enAz + kalan * c.boy / bT : sabit
-      if (c.kanal && c.r) {
-        const kk = kalinlik(c.r), nj = ci === sonKanal ? jK : Math.min(jK, Math.round(jog * sy(c.r.dirsek) / dT))
-        jK -= nj
-        if (!cur.length) cur = [[x, y]]
-        else cur.push([x, y])
-        tum.push([x, y])
-        for (let j = 1; j <= nj; j++) {
-          const xj = x + w * j / (nj + 1)
-          cur.push([xj, y]); tum.push([xj, y])
-          y += yon * 24; yon = -yon
-          cur.push([xj, y]); tum.push([xj, y])
-        }
-        cur.push([x + w, y]); tum.push([x + w, y])
-        g.push(parca(cur, kk))
-        cur = [[x + w, y]]
-        kalS = kk
-        const dr = sy(c.r.dirsek), boyM = sy(c.r.boy)
-        const kanalAd = (c.r.tip === 'yuvarlak'
-          ? doldur(metin.kanalYuvarlak, { cap: c.r.cap || metin.yok, boy: fmt(boyM, boyM % 1 ? 1 : 0) })
-          : doldur(metin.kanalDikdortgen, { a: c.r.a || metin.yok, b: c.r.b || metin.yok, boy: fmt(boyM, boyM % 1 ? 1 : 0) }))
-        if (w > 70) {
-          etk.push(
-            <g key={'e' + ci}>
-              {paHiz && hs.satir[c.i ?? -1]?.hiz ? <T x={x + w / 2} y={Math.min(yD, y) - kk / 2 - 39} orta soluk>{fmt(hs.satir[c.i ?? -1]?.hiz ?? 0, 1) + ' m/s'}</T> : null}
-              <T x={x + w / 2} y={Math.min(yD, y) - kk / 2 - 24} orta kalin>{kanalAd}</T>
-              <T x={x + w / 2} y={Math.min(yD, y) - kk / 2 - 9} orta soluk>{(dr ? doldur(metin.dirsek, { n: dr }) : '') + (dr && I.HQ ? ' ·' : '') + yz(hs.satir[c.i ?? -1])}</T>
-            </g>,
-          )
-        }
-      } else {
-        cur.push([x + w, y]); tum.push([x + w, y])
-        g.push(parca(cur, kalS))
-        cur = [[x + w, y]]
-        const mx = x + w / 2
-        if (c.fan) { c.mx = mx; c.my = y }
-        else {
-          g.push(
-            <g key={'el' + ci}>
-              <rect x={mx - 13} y={y - 17} width="26" height="34" rx="5" fill={C.petrol} stroke={C.soluk} strokeWidth="1.8" />
-              {[-7, 0, 7].map((d) => <line key={d} x1={mx + d} x2={mx + d} y1={y - 11} y2={y + 11} stroke={C.soluk} strokeWidth="1.6" />)}
-            </g>,
-          )
-          if (w > 34 && hucre.length < 6) etk.push(<g key={'ee' + ci}><T x={mx} y={y + 34} orta soluk>{yz(hs.satir[c.i ?? -1]).trim()}</T></g>)
-        }
-      }
-      x += w
+    ;[0, 1].forEach((i) => {
+      const A = c.q(a + 0.3, yd, zf - 0.12 + i * 0.24), E = c.q(a + 1.5, yd, zf - 0.12 + i * 0.24)
+      c.ek(<Akis d={`M${f1(A[0])} ${f1(A[1])}L${f1(E[0])} ${f1(E[1])}`} sure={kanalSure * (1 + i * 0.12)} kalin={mob ? 1.4 : 2} renk={ON + ' / .85)'} ara="6 9" dur={dur} />)
     })
-    cur.push([xE, y]); tum.push([xE, y])
-    const yU = 14
-    if (roof) { const yS = cati ? tavan - 8 : yU + 10; cur.push([xE, yS]); tum.push([xE, yS]) }
-    else { cur.push([xF2 + 2, y]); tum.push([xF2 + 2, y]) }
-    g.push(parca(cur, kalS))
-    const F: Hucre | undefined = cati ? undefined : hucre[hucre.length - 1]
-    const d = 'M' + tum.map((p) => p.map((q) => q.toFixed(1)).join(' ')).join('L')
-    const pan = son ? hs.satir[hat.length - 1] : undefined, men = bas ? hs.satir[0] : undefined
-    return (
-      <Cerceve {...cerceve}>
-        {g}
-        <Akis d={d} sure={sure} kalin={3} />
-        {bas ? (
-          <g>
-            <rect x={xs - 17} y={riser ? yT - 3 : ys - 15} width={riser ? 34 : 6} height={riser ? 7 : 30} rx="2" fill={C.kart} />
-            {!mob ? <T x={riser ? xs + 23 : x1 - 10} y={riser ? yT - 11 : ys + 28} son={!riser}>{metin.menfez + yz(men)}</T> : null}
-          </g>
-        ) : null}
-        {F?.mx != null && F.my != null ? (
-          <g onClick={() => git('model')} style={{ cursor: 'pointer' }}>
-            <Pervane x={F.mx} y={F.my} sure={kis(sure * 1.6, 0.5, 2.5)} r={kis(sabit * 0.4, 12, 17)} />
-            <T x={F.mx} y={F.my + 40} orta kalin>{metin.fan}</T>
-          </g>
-        ) : null}
-        {cati ? (
-          <g onClick={() => git('model')} style={{ cursor: 'pointer' }}>
-            <path d={`M${xE - 24} ${tavan}V${tavan - 6}H${xE + 24}V${tavan}Z`} fill={C.soluk} />
-            <Pervane x={xE} y={tavan - 24} sure={kis(sure * 1.6, 0.5, 2.5)} r={14} />
-            <Ok x={xE - 34} y={tavan - 24} yon={180} />
-            <Ok x={xE + 34} y={tavan - 24} />
-            <T x={xE - 46} y={tavan - 20} son kalin>{metin.catiFan}</T>
-            {pan && !mob ? <T x={xE - 24} y={tavan + 24} son>{metin.panjur + yz(pan)}</T> : null}
-          </g>
-        ) : roof ? (
-          <g>
-            <path d={`M${xE - 17} ${yU + 6}H${xE + 17}L${xE + 9} ${yU - 3}H${xE - 9}Z`} fill={C.kart} />
-            <Ok x={xE - 24} y={yU + 2} yon={205} />
-            <Ok x={xE + 26} y={yU + 2} yon={-25} />
-            {pan && !mob ? <T x={xE - 24} y={tavan + 24} son>{metin.panjur + yz(pan)}</T> : null}
-          </g>
-        ) : (
-          <g>
-            {son ? <g>{[-12, -4, 4, 12].map((k) => <line key={k} x1={xF2 - 1} x2={xF2 + 7} y1={y + k - 2} y2={y + k + 3} stroke={C.kart} strokeWidth="3" strokeLinecap="round" />)}</g> : null}
-            <Ok x={xF2 + 21} y={y - 7} />
-            <Ok x={xF2 + 28} y={y + 5} />
-            {pan && !mob ? <T x={xF - 8} y={y + 40} son>{metin.panjur + yz(pan)}</T> : null}
-          </g>
-        )}
-        {etk}
-      </Cerceve>
-    )
+    if (!mob) etk.push({ hx: P[0], hy: P[1], satir: [{ t: doldur(metin.fanDuvarda, { cap: kisa(r0?.cap) || metin.yok }), kalin: true }] })
   }
-  const r = hat[0], yy = ys + 4
-  return (
-    <Cerceve {...cerceve} duvar>
-      <rect x={xF - 6} y={yy - 14} width="16" height="28" fill={C.koyu} stroke={C.soluk} strokeWidth="1.5" />
-      <Akis d={`M${xF - 20} ${yy}H${W - 6}`} sure={sure} kalin={3} />
-      <g onClick={() => git('model')} style={{ cursor: 'pointer' }}><Pervane x={xF - 10} y={yy} sure={kis(sure * 1.6, 0.5, 2.5)} r={mob ? 14 : 18} /></g>
-      <Ok x={xF + 26} y={yy - 7} />
-      <Ok x={xF + 33} y={yy + 5} />
-      <T x={x1 - 4} y={yT - 11} son kalin>{doldur(metin.fanDuvarda, { cap: r?.cap || metin.yok })}</T>
-    </Cerceve>
-  )
-}
-
-interface CerceveProps {
-  W: number; H: number; yer: number; xF: number; tavan: number; x0: number; x1: number; yT: number; rw: number; rh: number
-  I: Ihtiyac; fmt: SahneBicim; M: Ihtiyac['M']; olc: number; mob: boolean | undefined; odaAkis: string[]; odaSure: number
-  duvar?: boolean; metin: FanSahneMetin; children?: React.ReactNode
-}
-
-/** Bina kesitinin çerçevesi: zemin, dış cephe, oda, eşya, insan, oda içi akış, alt etiket, hava değişimi çipi. */
-function Cerceve({ W, H, yer, xF, tavan, x0, x1, yT, rw, rh, I, fmt, M, olc, mob, odaAkis, odaSure, duvar, metin, children }: CerceveProps) {
-  const bx = 14, dk = I.kay || !I.V ? null : I.d ? 60 / I.d : null
-  const etiket = I.kay
-    ? doldur(metin.kaynakEtiket, { ad: M.ad, debi: fmt(I.Qh) })
-    : !I.a || !I.h
-      ? metin.olcuGirin
-      : doldur(metin.olcuEtiket, { a: fmt(I.a, I.a % 1 ? 1 : 0), h: fmt(I.h, 1) })
+  const d0 = c.q(-0.55, 0, 0), d1 = c.q(-0.55, 0, h)
+  const tavanYazi = fmt(h0, 1) + ' m', tw = yaziGenisligi(tavanYazi), mid = (d0[1] + d1[1]) / 2
+  const dk0 = I.kay || !I.V ? null : I.d ? 60 / I.d : null
+  const dk = dk0 !== null && Number.isFinite(dk0) && dk0 >= 0.1 ? dk0 : null
+  const altEtiket = I.kay ? doldur(metin.kaynakEtiket, { ad: I.M.ad, debi: fmt(I.Qh) }) : !I.a || !I.h ? metin.olcuGirin : doldur(metin.olcuEtiket, { a: fmt(I.a, I.a % 1 ? 1 : 0), h: fmt(I.h, 1) })
+  const dkYazi = dk ? doldur(metin.dkdaBir, { n: fmt(dk, dk < 10 && dk % 1 ? 1 : 0) }) : null
+  const altP = c.q(a / 2, 0, -0.22)
+  const dkP = c.q(0.15, b, h * 0.62)
+  const bantlar = bantYerlesim(etk, W, m)
+  const yazi = { fontSize: 'var(--size-caption)', paintOrder: 'stroke', stroke: DP + ')', strokeWidth: 3, strokeLinejoin: 'round' } as const
   return (
     <>
-      <rect x="0" y={yer} width={W} height={H - yer} fill={C.koyu} />
-      <line x1="0" x2={W} y1={yer} y2={yer} stroke={C.soluk} strokeWidth="1.5" />
-      {duvar
-        ? <path d={`M${xF + 5} ${yer}V${tavan}H${bx}`} fill="none" stroke={C.soluk} strokeWidth="2.5" strokeLinejoin="round" />
-        : <path d={`M${bx} ${yer}V${tavan}H${xF + 5}V${yer}`} fill="none" stroke={C.soluk} strokeWidth="2.5" strokeLinejoin="round" />}
-      <rect x={x0} y={yT} width={rw} height={rh} fill={C.oda} stroke={C.yazi} strokeWidth="2" />
-      <Esya tur={M.esya} x0={x0} x1={x1} y={yer - 1} h={rh} />
-      <Insan x={x0 + rw * (duvar ? 0.6 : M.esya === 'oda' || M.esya === 'depo' || M.esya === 'mutfak' ? 0.86 : 0.7)} y={yer - 1} s={olc} />
-      {odaAkis.map((d, i) => <Akis key={i} d={d} sure={odaSure} kalin={2.4} ara="1 13" />)}
-      <Ok x={x0 + 4} y={yer - 14} />
-      <line x1={x0} x2={x0} y1={yer - 26} y2={yer - 3} stroke={C.oda} strokeWidth="3" />
-      <T x={Math.max(x0 + rw / 2, 12 + etiket.length * 3.4)} y={yer + 22} orta kalin>{etiket}</T>
-      {dk ? (
-        <g>
-          <rect x={x0 + 8} y={yT + 8} width={mob ? 108 : 114} height="24" rx="12" fill={C.koyu} />
-          <T x={x0 + (mob ? 62 : 65)} y={yT + 25} orta kalin>{doldur(metin.dkdaBir, { n: fmt(dk, dk < 10 && dk % 1 ? 1 : 0) })}</T>
+      <SahneTanim />
+      {c.out}
+      {fanTik}
+      <g aria-hidden="true">
+        <path d={`M${f1(d0[0])} ${f1(d0[1])}L${f1(d1[0])} ${f1(d1[1])}M${f1(d0[0] - 4)} ${f1(d0[1])}H${f1(d0[0] + 4)}M${f1(d1[0] - 4)} ${f1(d1[1])}H${f1(d1[0] + 4)}`} stroke={MUT + ' / .8)'} strokeWidth="1" fill="none" />
+        <text transform={`translate(${f1(d0[0] - 6)} ${f1(mid + tw / 2)}) rotate(-90)`} x="0" y="0" style={{ ...yazi, fontWeight: 500, fill: MUT + ')' }}>{tavanYazi}</text>
+      </g>
+      {bantlar.map((l, i) => (
+        <g key={i}>
+          <path d={`M${f1(l.bx)} ${f1(l.ys - 2)}V${f1(l.ys)}H${f1(l.hx)}V${f1(l.hy)}`} fill="none" stroke={ON + ' / .7)'} strokeWidth="1" />
+          <circle cx={f1(l.hx)} cy={f1(l.hy)} r="2.4" fill={ON + ' / .9)'} />
+          {l.satir.map((s, j) => (
+            <text key={j} x={f1(l.x0)} y={f1(l.y[j] ?? l.ys)} style={{ ...yazi, fontWeight: s.kalin ? 700 : 500, fill: s.soluk ? MUT + ')' : ON + ')' }}>{s.t}</text>
+          ))}
         </g>
-      ) : null}
-      {children}
+      ))}
+      {mob ? (
+        <g>
+          <text x={dkYazi ? m : W / 2} y={H - m - 3} textAnchor={dkYazi ? 'start' : 'middle'} style={{ ...yazi, fontWeight: 700, fill: ON + ')' }}>{altEtiket}</text>
+          {dkYazi ? <text x={W - m} y={H - m - 3} textAnchor="end" style={{ ...yazi, fontWeight: 700, fill: ON + ')' }}>{dkYazi}</text> : null}
+        </g>
+      ) : (
+        <g>
+          <text x={f1(Math.max(altP[0], 12 + altEtiket.length * 3.4))} y={f1(altP[1] + 22)} textAnchor="middle" style={{ fontSize: 'var(--size-caption)', fontWeight: 700, fill: ON + ')' }}>{altEtiket}</text>
+          {dkYazi ? (
+            <g>
+              <rect x={f1(dkP[0])} y={f1(dkP[1] + 8)} width="114" height="24" rx="12" fill={DP + ')'} />
+              <text x={f1(dkP[0] + 57)} y={f1(dkP[1] + 25)} textAnchor="middle" style={{ fontSize: 'var(--size-caption)', fontWeight: 700, fill: ON + ')' }}>{dkYazi}</text>
+            </g>
+          ) : null}
+        </g>
+      )}
     </>
   )
+}
+
+/** Üst bant yerleşimi: etiketler hedef x'e göre soldan sağa dizilir, 12 px aralık; ikinci satır varsa üst satır yukarı çıkar. */
+export function bantYerlesim(etk: readonly Etk[], W: number, m: number): Array<Etk & { x0: number; bx: number; ys: number; y: number[] }> {
+  const y2 = m + 29
+  const sirali = [...etk].sort((p, q) => p.hx - q.hx)
+  const gen = sirali.map((e) => Math.max(...e.satir.map((s) => yaziGenisligi(s.t, s.kalin))))
+  const toplam = gen.reduce((t, w) => t + w, 0)
+  /* Aralık: sığıyorsa 16, sığmıyorsa sığdıran en küçük (en az 4); etiketler asla üst üste binmez */
+  const GAP = Math.max(4, Math.min(16, (W - 2 * m - toplam) / Math.max(1, sirali.length - 1)))
+  const x0s: number[] = []
+  let imle = m
+  sirali.forEach((e, i) => {
+    const w = gen[i] ?? 0
+    const x0 = Math.max(imle, e.hx - w + 8)
+    x0s.push(x0)
+    imle = x0 + w + GAP
+  })
+  /* sağdan sola: sağ kenarı aşan etiketler geri çekilir, komşusunu da iter */
+  let sinir = W - m
+  for (let i = sirali.length - 1; i >= 0; i--) {
+    const w = gen[i] ?? 0
+    const x0 = Math.min(x0s[i] ?? m, sinir - w)
+    x0s[i] = Math.max(m, x0)
+    sinir = (x0s[i] ?? m) - GAP
+  }
+  return sirali.map((e, i) => {
+    const w = gen[i] ?? 0, x0 = x0s[i] ?? m
+    const y = e.satir.length === 2 ? [y2 - 16, y2] : [y2]
+    return { ...e, x0, bx: Math.max(x0 + 6, Math.min(x0 + w - 6, e.hx)), ys: y2 + 8, y }
+  })
+}
+
+/** Oda içi hava akışı: derinlikten gelip çıkışa toplanan yumuşak çizgiler. */
+function odaAkisi(c: Cizici, a: number, b: number, h: number, hd: Nokta3, sure: number, dur: boolean, mob: boolean | undefined): void {
+  const baslar: Nokta3[] = [[a * 0.85, b * 0.13, h * 0.33], [a * 0.75, b * 0.16, h * 0.48], [a * 0.57, b * 0.13, h * 0.37], [a * 0.43, b * 0.13, h * 0.55], [a * 0.7, b * 0.37, h * 0.33]]
+  const ofs: Array<readonly [number, number]> = [[0.25, -0.1], [0.12, -0.2], [0, -0.25], [-0.12, -0.12], [0.2, 0]]
+  baslar.slice(0, mob ? 4 : 5).forEach((s, i) => {
+    const o = ofs[i] ?? [0, 0]
+    const e: Nokta3 = [hd[0] + o[0], Math.max(0.2, hd[1] + o[1]), hd[2]]
+    const p1: Nokta3 = [s[0], s[1] + b * 0.15, h * 0.85], p2: Nokta3 = [(s[0] + e[0]) / 2, e[1] + b * 0.3, h - 0.15]
+    const pts: XZ[] = []
+    for (let j = 0; j <= 24; j++) {
+      const t = j / 24, u = 1 - t
+      const P = (k: 0 | 1 | 2): number => u * u * u * s[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * e[k]
+      pts.push(c.q(P(0), P(1), P(2)))
+    }
+    const A = pts[22] as XZ, B = pts[24] as XZ
+    const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, d = mob ? 4 : 5.5
+    c.ek(
+      <g>
+        <Akis d={'M' + pts.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L')} sure={sure * (1 + i * 0.06)} kalin={mob ? 1.8 : 2.4} renk={SOL} ara="11 13" dur={dur} />
+        <path d={`M${f1(B[0])} ${f1(B[1])}L${f1(B[0] - ux * d * 1.5 - uy * d)} ${f1(B[1] - uy * d * 1.5 + ux * d)}L${f1(B[0] - ux * d * 1.5 + uy * d)} ${f1(B[1] - uy * d * 1.5 - ux * d)}Z`} fill={SOL} />
+      </g>,
+    )
+  })
+}
+
+/** Oda kabuğu: zemin, ızgara, arka ve yan duvarlar, kesit çerçeveleri, tavan arası ve çatı döşemesi. */
+function kabuk(c: Cizici, a: number, b: number, h: number, zr: number, plan: HatPlani | null): void {
+  const { poly, ln3, R3, kesit } = c
+  poly([[0, 0, 0], [a, 0, 0], [a, b, 0], [0, b, 0]], 'url(#ha-zem)', MUT + ' / .35)', 1)
+  for (let i = 1; i < Math.min(Math.floor(a), 40); i++) ln3([i, 0, 0], [i, b, 0], ON + ' / .07)', 1)
+  for (let j = 1; j < Math.min(Math.floor(b), 40); j++) ln3([0, j, 0], [a, j, 0], ON + ' / .07)', 1)
+  poly(R3(0, a, 0, h, b), 'url(#ha-arka)')
+  poly(R3(0, a, h, zr, b), T_(4, '.96'))
+  poly([[0, 0, 0], [0, b, 0], [0, b, h], [0, 0, h]], 'url(#ha-yan)')
+  poly([[0, 0, h], [0, b, h], [0, b, zr], [0, 0, zr]], T_(4, '.96'))
+  poly([[a, 0, 0], [a, b, 0], [a, b, h], [a, 0, h]], 'url(#ha-yan2)')
+  poly([[a, 0, h], [a, b, h], [a, b, zr], [a, 0, zr]], T_(4, '.96'))
+  ln3([0, b, 0], [0, b, zr], MUT + ' / .35)', 1); ln3([a, b, 0], [a, b, zr], MUT + ' / .35)', 1)
+  ln3([0, 0, 0.07], [0, b, 0.07], MUT + ' / .22)', 1); ln3([0, b, 0.07], [a, b, 0.07], MUT + ' / .22)', 1)
+  kesit(R3(-0.2, a + 0.2, -0.22, 0, 0)); kesit(R3(-0.2, 0, -0.22, zr, 0)); kesit(R3(a, a + 0.2, 0, zr, 0))
+  kesit([[-0.2, 0, zr], [0, 0, zr], [0, b + 0.2, zr], [-0.2, b + 0.2, zr]]); kesit([[a, 0, zr], [a + 0.2, 0, zr], [a + 0.2, b + 0.2, zr], [a, b + 0.2, zr]]); kesit([[0, b, zr], [a, b, zr], [a, b + 0.2, zr], [0, b + 0.2, zr]])
+  if (plan) kesit(R3(0, a, plan.zr - 0.2, plan.zr, 0))
+  else kesit(R3(0, a, h + 0.04, zr, 0))
 }
