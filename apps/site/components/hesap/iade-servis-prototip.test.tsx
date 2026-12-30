@@ -223,6 +223,10 @@ describe('liste: prototip `.pt-talep-tablo` yapısı', () => {
     expect(kural("[data-isv-satir][data-secili='true'] td")).toMatch(/--primary-navy\) \/ 0\.1\)/)
   })
 
+  it('Talep No düğmesi her genişlikte hücresinde sarılır (STS-160): uzun gerçek numara komşu sütuna bitişmez, kısa numara aynı kalır', () => {
+    expect(css).toMatch(/\n\[data-isv-hedef\] \{\n\s*max-width: 100%;\n\s*white-space: normal;\n\s*overflow-wrap: anywhere;\n\}/)
+  })
+
   it('kaynak: liste ve detay bileşeninde satır içi stil (style=) yok; görünüm yalnız hesap.css [data-isv-*] kuralları', () => {
     expect(liste).not.toMatch(/style=\{/)
     expect(detay).not.toMatch(/style=\{/)

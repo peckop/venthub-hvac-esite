@@ -1,3 +1,4 @@
+import { HESAP_SEKMELERI } from '@/components/hesap/sekmeler'
 import { adresCoz, rotaAdresi } from '@/lib/rota'
 import { siteKoku } from '@/lib/rota/site-koku'
 
@@ -55,13 +56,23 @@ const DENETIM_KARAKTERI = /[\u0000-\u001f\u007f]/
 
 /**
  * `next` parametresini güvenli site içi yola çevirir. Geçersizse `varsayilan` (verilmezse dilin hesap sayfası).
- * Dil öneki `dil` ile aynı olmalıdır; yol sorgu/parça taşımaz.
+ * Dil öneki `dil` ile aynı olmalıdır; yol sorgu/parça taşımaz (tek istisna: Hesabım'da `?sekme=<izinli sekme kodu>`, STS-160).
  */
 export function guvenliHedef(ham: string | null | undefined, dil: 'tr' | 'en', varsayilan?: string): string {
   const yedek = varsayilan ?? rotaAdresi('sabit', 'hesap', dil) ?? `/${dil}`
   if (typeof ham !== 'string' || ham === '' || ham.length > 200) return yedek
   if (DENETIM_KARAKTERI.test(ham) || ham.includes('\\') || ham.includes('%')) return yedek
-  if (!ham.startsWith(`/${dil}/`) || ham.startsWith('//') || ham.includes('?') || ham.includes('#')) return yedek
+  if (!ham.startsWith(`/${dil}/`) || ham.startsWith('//') || ham.includes('#')) return yedek
+  const soruIndeksi = ham.indexOf('?')
+  if (soruIndeksi !== -1) {
+    // STS-160: tek istisna Hesabım'ın sekmesi (`?sekme=<izinli kod>`); girişten sonra istenen sekmeye dönülür. Başka sorgu, ikinci parametre, çoklu `?` varsayılana düşer.
+    const yol = ham.slice(0, soruIndeksi)
+    const sorgu = ham.slice(soruIndeksi + 1)
+    const sekme = /^sekme=([a-z-]+)$/.exec(sorgu)?.[1]
+    const hesapYolu = rotaAdresi('sabit', 'hesap', dil)
+    if (sekme === undefined || hesapYolu === null || yol !== hesapYolu || !(HESAP_SEKMELERI as readonly string[]).includes(sekme)) return yedek
+    return ham
+  }
   const hedef = adresCoz(ham)
   if (hedef === null || hedef.tur !== 'sabit' || hedef.dil !== dil || !IZINLI_HEDEF_KIMLIKLERI.has(hedef.kimlik)) return yedek
   return ham
