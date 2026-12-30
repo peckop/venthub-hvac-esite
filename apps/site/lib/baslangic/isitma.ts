@@ -25,7 +25,7 @@ export interface IsitmaBagimliliklari {
   bekle: (ms: number) => Promise<void>
 }
 
-const gercek: IsitmaBagimliliklari = {
+export const gercek: IsitmaBagimliliklari = {
   getir: (adres, ayar) => fetch(adres, ayar),
   bekle: (ms) => new Promise<void>((coz) => { setTimeout(coz, ms).unref() }),
 }
@@ -46,9 +46,9 @@ export async function sorguyuIsit(kok: string, sorgu: string, b: IsitmaBagimlili
 }
 
 /** Diller sırayla (veritabanına aynı anda iki tam okuma binmesin). Hata fırlatmaz. */
-export async function hesaplaIsit(port: string, b: IsitmaBagimliliklari = gercek): Promise<void> {
+export async function hesaplaIsit(port: string, b: IsitmaBagimliliklari = gercek, ilkBeklemeMs: number = ILK_BEKLEME_MS): Promise<void> {
   try {
-    await b.bekle(ILK_BEKLEME_MS)
+    if (ilkBeklemeMs > 0) await b.bekle(ilkBeklemeMs)
     const kok = `http://127.0.0.1:${port}`
     for (const sorgu of ISITMA_SORGULARI) {
       const tamam = await sorguyuIsit(kok, sorgu, b)

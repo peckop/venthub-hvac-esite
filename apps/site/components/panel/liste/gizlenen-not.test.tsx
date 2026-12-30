@@ -84,11 +84,19 @@ describe('gizlenen sütun notu durum çubuğunda (TSR-315)', () => {
     expect(r.container.querySelector('[data-dt-gizlenen]')).toBeNull()
   })
 
-  it('kabuk yoksa tabloya bağlam verilmez ve not eskisi gibi tablonun altında kalır; şerit not taşımaz', () => {
+  it('kabuk bağlamı SAĞLANMASA da liste şeridi çizildiği sürece not şeritte özetin devamıdır; tablo altında not yok', () => {
     const r = render(<IstemciListe {...ortak} />)
+    expect(alinan.deger).not.toBeNull()
+    expect(r.container.querySelector('[data-dt-gizlenen]')).toBeNull()
+    expect(r.container.querySelector('[data-liste-durum]')?.textContent).toBe(`4 kayıt · ${NOT}`)
+    expect(r.container.querySelector('[data-liste-durum-ek]')?.textContent).toBe(NOT)
+  })
+
+  it('şerit yoksa (altDurum=false) ve kabuk da yoksa bağlam verilmez; not eskisi gibi tablonun altında kalır', () => {
+    const r = render(<IstemciListe {...ortak} altDurum={false} />)
     expect(alinan.deger).toBeNull()
     expect(r.container.querySelector('[data-dt-gizlenen]')?.textContent).toBe(NOT)
-    expect(r.container.querySelector('[data-liste-durum]')?.textContent).toBe('4 kayıt')
+    expect(r.container.querySelector('[data-liste-durum]')).toBeNull()
   })
 
   it('gizlenenNotu=false yalnız tablo altındaki notu kapatır; çubuktaki not kapanmaz (not tek yerde)', () => {
