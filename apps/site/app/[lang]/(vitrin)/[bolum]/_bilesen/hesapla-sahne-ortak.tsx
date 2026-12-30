@@ -26,7 +26,7 @@ export const C = {
 } as const
 
 /** Değeri [a, b] aralığına sıkıştırır. */
-export const kis = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x))
+export const kis = (x: number, a: number, b: number): number => (Number.isFinite(x) ? Math.max(a, Math.min(b, x)) : a)
 
 /** Metin şablonunda `{ad}` yer tutucularını doldurur (sözlükten gelen şablon). */
 export const doldur = (sablon: string, v: Readonly<Record<string, string | number>>): string => {

@@ -20,7 +20,14 @@ export interface OdaOlcu {
 }
 
 /** Alan (m²) ve tavandan (m) çizilen oda ölçüsü. */
-export function odaOlcusu(alan: number, tavan: number): OdaOlcu {
+/** Sonlu üst sınır: adresten gelen aşırı değer çizim döngüsünü şişirmesin (güvenlik, TSR-326). */
+export const ALAN_ENFAZLA = 10000
+export const TAVAN_ENFAZLA = 50
+const sonlu = (x: number, varsayilan: number, enfazla: number): number => (Number.isFinite(x) && x > 0 ? Math.min(x, enfazla) : varsayilan)
+
+export function odaOlcusu(alanGirdi: number, tavanGirdi: number): OdaOlcu {
+  const alan = sonlu(alanGirdi, 20, ALAN_ENFAZLA)
+  const tavan = sonlu(tavanGirdi, 2.7, TAVAN_ENFAZLA)
   const Ad = sik(alan, ALAN_SINIR.lo, ALAN_SINIR.hi, ALAN_SINIR.p)
   const h = sik(tavan, YUKSEKLIK_SINIR.lo, YUKSEKLIK_SINIR.hi, YUKSEKLIK_SINIR.p)
   const a = Math.sqrt(Ad * 1.4)

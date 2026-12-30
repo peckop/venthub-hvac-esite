@@ -28,6 +28,38 @@ function ciz(girdi: IhtiyacGirdi, o: { hat?: readonly HatSatiri[]; cikis?: 'kana
   return render(<svg><FanSahne W={o.W ?? 696} H={o.H ?? 540} I={I} hat={hat} hs={hs} cikis={o.cikis ?? 'kanal'} fmt={fmt} mob={o.mob} fanTip={o.fanTip} git={vi.fn()} metin={FM} /></svg>)
 }
 
+describe('girdi koruması (güvenlik)', () => {
+  const KOTU = ['1e9', '-5', 'NaN', 'Infinity', 'abc', '1e308'] as const
+  it('oda ölçüsü her kötü değerde sonlu ve sınırlı', () => {
+    for (const v of [1e9, -5, NaN, Infinity, -Infinity, 0]) {
+      const o = odaOlcusu(v, v)
+      expect(Number.isFinite(o.a) && Number.isFinite(o.b) && Number.isFinite(o.h)).toBe(true)
+      expect(o.a).toBeLessThan(100)
+      expect(o.h).toBeLessThan(10)
+    }
+  })
+  it('alan, tavan, değişim kötü değerinde çizim hızlı biter, ızgara çizgisi ≤ sınır', () => {
+    for (const v of KOTU) {
+      const t0 = Date.now()
+      const { container } = ciz({ mekan: 'oda', alan: v, yuk: v, deg: v })
+      expect(Date.now() - t0).toBeLessThan(5000)
+      expect(container.querySelectorAll('line,polyline,path').length).toBeLessThan(2500)
+      cleanup()
+    }
+  })
+  it('hat boy, dirsek, çap, en, yükseklik kötü değerinde çizim hızlı biter', () => {
+    for (const v of KOTU) {
+      const hat: HatSatiri[] = [{ id: 1, tip: 'menfez' }, { id: 2, tip: 'dikdortgen', cap: v, a: v, b: v, boy: v, dirsek: v, te: v, damper: v, gc: v }, { id: 3, tip: 'panjur' }]
+      const t0 = Date.now()
+      const { container } = ciz({ mekan: 'oda', alan: '20', yuk: '2.7', deg: '6' }, { hat })
+      expect(Date.now() - t0).toBeLessThan(5000)
+      // Yazıda kullanıcının yazdığı metin aynen görünebilir; geometri özniteliklerinde NaN olmaz
+      expect(container.innerHTML).not.toMatch(/ (?:points|d|x|y|cx|cy|r|rx|ry|width|height|transform|x1|y1|x2|y2|stroke-width)="[^"]*(?:NaN|Infinity)/)
+      cleanup()
+    }
+  })
+})
+
 describe('oran sınırı', () => {
   it('aralık içinde gerçek ölçü, dışında sıkıştırılmış', () => {
     const r = odaOlcusu(20, 2.7)

@@ -8,7 +8,12 @@ import type { FanTipi } from '@/lib/hesaplayici/fan-tipler'
  * Saf: React, DOM, sözlük yok. x genişlik, y derinlik, z yükseklik; hat tavan arasında x boyunca uzanır.
  */
 
-const kis = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x))
+const kis = (x: number, a: number, b: number): number => (Number.isFinite(x) ? Math.max(a, Math.min(b, x)) : a)
+/** Adresten gelen boy ve dirsek: sonlu üst sınır (güvenlik, TSR-326); NaN, Infinity, negatif sıfıra düşer. */
+export const BOY_ENFAZLA = 1000
+export const DIRSEK_ENFAZLA = 50
+const sinirli = (v: number): number => (Number.isFinite(v) ? v : 0)
+export const hatGuvenli = (hat: readonly HatSatiri[]): HatSatiri[] => hat.map((r) => (kanalMi(r) ? { ...r, boy: String(Math.min(sinirli(sy(r.boy)), BOY_ENFAZLA)), dirsek: String(Math.min(sinirli(sy(r.dirsek)), DIRSEK_ENFAZLA)) } : r))
 
 export type XZ = readonly [number, number]
 
@@ -70,7 +75,8 @@ export function kanalOlcusu(r: HatSatiri): { kal: number; gen: number; dik: bool
 
 interface Girdi { hat: readonly HatSatiri[]; cikis: 'kanal' | 'duvar'; tip: FanTipi | null; a: number; b: number; h: number }
 
-export function hatPlani({ hat, cikis, tip, a, b, h }: Girdi): HatPlani {
+export function hatPlani({ hat: hamHat, cikis, tip, a, b, h }: Girdi): HatPlani {
+  const hat = hatGuvenli(hamHat)
   const duvar = cikis === 'duvar'
   const top = hat.reduce((t, r) => t + (kanalMi(r) ? sy(r.dirsek) : 0), 0)
   const riser = !duvar && top >= 1

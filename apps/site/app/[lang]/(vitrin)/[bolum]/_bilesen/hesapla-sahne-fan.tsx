@@ -109,7 +109,7 @@ export function FanSahne(props: FanSahneProps) {
   const c = cizici(kamera)
   const etk: Etk[] = []
   const yz = (x: HatSatirSonucu | undefined): string => (I.HQ && x ? ' ' + doldur(metin.yuzde, { n: x.yuz }) + (props.paHiz ? ' · ' + fmt(x.pay * hs.P) + ' Pa' : '') : '')
-  const v = Math.max(0.5, ...hs.satir.map((x) => x.hiz || 0))
+  const v = Math.max(0.5, ...hs.satir.map((x) => (Number.isFinite(x.hiz) ? x.hiz || 0 : 0)))
   const dur = !I.HQ
   const kanalSure = kis(1.2 / v, 0.12, 1.6), odaSure = kis(7 / (I.HQ && I.V ? I.HQ / I.V : 4), 0.6, 6), donSure = kis(260 / (I.HQ || 260), 0.35, 2.5)
   const { a, b, h } = oda
@@ -380,8 +380,8 @@ function odaAkisi(c: Cizici, a: number, b: number, h: number, hd: Nokta3, sure: 
 function kabuk(c: Cizici, a: number, b: number, h: number, zr: number, plan: HatPlani | null): void {
   const { poly, ln3, R3, kesit } = c
   poly([[0, 0, 0], [a, 0, 0], [a, b, 0], [0, b, 0]], 'url(#ha-zem)', MUT + ' / .35)', 1)
-  for (let i = 1; i < Math.floor(a); i++) ln3([i, 0, 0], [i, b, 0], ON + ' / .07)', 1)
-  for (let j = 1; j < Math.floor(b); j++) ln3([0, j, 0], [a, j, 0], ON + ' / .07)', 1)
+  for (let i = 1; i < Math.min(Math.floor(a), 40); i++) ln3([i, 0, 0], [i, b, 0], ON + ' / .07)', 1)
+  for (let j = 1; j < Math.min(Math.floor(b), 40); j++) ln3([0, j, 0], [a, j, 0], ON + ' / .07)', 1)
   poly(R3(0, a, 0, h, b), 'url(#ha-arka)')
   poly(R3(0, a, h, zr, b), T_(4, '.96'))
   poly([[0, 0, 0], [0, b, 0], [0, b, h], [0, 0, h]], 'url(#ha-yan)')
