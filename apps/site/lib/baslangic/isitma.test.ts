@@ -1,0 +1,63 @@
+import { describe, expect, it, vi } from 'vitest'
+import { secGirdisiOku } from '@/lib/hesaplayici/hesapla-sec'
+import { hesaplaIsit, ISITMA_SORGULARI, isitmaGerekli, sorguyuIsit, type IsitmaBagimliliklari } from './isitma'
+
+const bagimlilik = (durumlar: Array<number | Error>): IsitmaBagimliliklari & { adresler: string[] } => {
+  const adresler: string[] = []
+  let i = 0
+  return {
+    adresler,
+    getir: vi.fn(async (adres: string) => {
+      adresler.push(adres)
+      const d = durumlar[Math.min(i++, durumlar.length - 1)]!
+      if (d instanceof Error) throw d
+      return { status: d }
+    }),
+    bekle: vi.fn(async () => undefined),
+  }
+}
+
+describe('hesapla ısıtması (URN-436)', () => {
+  it('ısıtma sorguları ucun kendi doğrulamasından geçer ve iki dili kapsar', () => {
+    for (const s of ISITMA_SORGULARI) {
+      const sp = new URL(`http://x${s}`).searchParams
+      expect(secGirdisiOku(sp).tamam).toBe(true)
+    }
+    expect(ISITMA_SORGULARI.map((s) => /lang=(\w+)/.exec(s)?.[1])).toEqual(['tr', 'en'])
+  })
+
+  it('sunucu henüz dinlemiyorsa bağlantı hatasında yeniden dener, sonra ısınır', async () => {
+    const b = bagimlilik([new Error('ECONNREFUSED'), new Error('ECONNREFUSED'), 200])
+    expect(await sorguyuIsit('http://127.0.0.1:3000', '/api/x', b)).toBe(true)
+    expect(b.getir).toHaveBeenCalledTimes(3)
+  })
+
+  it('400 de ısınma sayılır (yükleyici seçimden önce koşar); 429 ve 503 yeniden denenir', async () => {
+    expect(await sorguyuIsit('http://k', '/x', bagimlilik([400]))).toBe(true)
+    const b = bagimlilik([429, 503, 200])
+    expect(await sorguyuIsit('http://k', '/x', b)).toBe(true)
+    expect(b.getir).toHaveBeenCalledTimes(3)
+  })
+
+  it('hiç ısınmazsa deneme sayısı sınırlıdır ve false döner (sonsuz döngü yok)', async () => {
+    const b = bagimlilik([503])
+    expect(await sorguyuIsit('http://k', '/x', b)).toBe(false)
+    expect(b.getir).toHaveBeenCalledTimes(6)
+  })
+
+  it('hesaplaIsit yalnız yerel adrese, her dil için sırayla gider ve hata fırlatmaz', async () => {
+    const b = bagimlilik([200])
+    await expect(hesaplaIsit('4321', b)).resolves.toBeUndefined()
+    expect(b.adresler).toHaveLength(2)
+    expect(b.adresler.every((a) => a.startsWith('http://127.0.0.1:4321/api/hesapla-sec?'))).toBe(true)
+    const bozuk: IsitmaBagimliliklari = { getir: async () => ({ status: 200 }), bekle: async () => { throw new Error('zamanlayıcı') } }
+    await expect(hesaplaIsit('3000', bozuk)).resolves.toBeUndefined()
+  })
+
+  it('yalnız üretim sunucusunda koşar: derleme, geliştirme ve kapatma anahtarı dışarıda', () => {
+    expect(isitmaGerekli({ NODE_ENV: 'production' })).toBe(true)
+    expect(isitmaGerekli({ NODE_ENV: 'production', NEXT_PHASE: 'phase-production-build' })).toBe(false)
+    expect(isitmaGerekli({ NODE_ENV: 'development' })).toBe(false)
+    expect(isitmaGerekli({ NODE_ENV: 'production', VENTHUB_ISITMA: '0' })).toBe(false)
+  })
+})
