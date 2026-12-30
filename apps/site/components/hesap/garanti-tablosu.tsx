@@ -1,3 +1,4 @@
+import { Button } from '@/components/ds/button'
 import type { Dil } from '@/lib/dil'
 
 import type { HesapAnahtari } from './metin'
@@ -129,9 +130,9 @@ export function GarantiTablosu({
                   {kalan === null ? '–' : kalan >= 0 ? m('isv.gr-gun').replace('{n}', String(kalan)) : m('isv.gr-doldu')}
                 </td>
                 <td>
-                  <button type="button" data-isv-servis-btn="" onClick={() => onServis(s)}>
+                  <Button tur="sade" data-isv-servis-btn="" onClick={() => onServis(s)}>
                     {m('isv.gr-servis')}
-                  </button>
+                  </Button>
                 </td>
               </tr>
             )

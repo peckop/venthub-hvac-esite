@@ -121,8 +121,11 @@ describe('IadeServis · ekran (IS-1..IS-5)', () => {
     render(<IadeServis {...props()} />)
     const cubuk = screen.getByRole('tablist')
     const sekmeler = within(cubuk).getAllByRole('tab')
-    expect(sekmeler.map((d) => d.textContent)).toEqual([T('isv.s-hepsi'), T('isv.s-servis'), T('isv.s-iade'), T('isv.s-garanti')])
+    // DS çip: seçili çipin başında görsel ✓ işareti (aria-hidden) vardır; adı etkilemez.
+    expect(sekmeler.map((d) => d.textContent?.replace(/^✓/, ''))).toEqual([T('isv.s-hepsi'), T('isv.s-servis'), T('isv.s-iade'), T('isv.s-garanti')])
     expect(sekmeler.map((d) => d.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false'])
+    // Sekme anlamı korunur: çipin düğme kipi `aria-pressed` sekmede geçersizdir, bu yüzden hiçbirinde yoktur.
+    expect(sekmeler.every((d) => !d.hasAttribute('aria-pressed') && d.getAttribute('data-etkin') === 'cip')).toBe(true)
     fireEvent.click(sekmeler[2] as HTMLElement)
     expect(within(cubuk).getAllByRole('tab').map((d) => d.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true', 'false'])
   })
@@ -237,11 +240,12 @@ describe('IadeServis · boş hâl (IS-14, hâl "Boş")', () => {
 })
 
 describe('IadeServis · dolu hâl: gruplu liste (IS-6..IS-8)', () => {
-  it('7 sütun başlığı; "5 kayıt"; üç grup başlığı sayılarıyla ve sırayla: Açık talepler (2), Çözüldü (1), Kapandı (2)', () => {
+  it('6 sütun başlığı ("Gör." yalnız fotoğraf varsa); "5 kayıt"; üç grup başlığı sayılarıyla ve sırayla: Açık talepler (2), Çözüldü (1), Kapandı (2)', () => {
     const { container } = render(<IadeServis {...props({ iadeler: IADELER })} />)
     expect(within(screen.getByRole('table')).getAllByRole('columnheader').filter((h) => h.getAttribute('scope') === 'col').map((h) => h.textContent)).toEqual(
-      ['isv.c-gor', 'isv.c-no', 'isv.c-urun', 'isv.c-tur', 'isv.c-acilis', 'isv.c-asama', 'isv.c-durum'].map(T),
+      ['isv.c-no', 'isv.c-urun', 'isv.c-tur', 'isv.c-acilis', 'isv.c-asama', 'isv.c-durum'].map(T),
     )
+    expect(container.querySelector('[data-isv-gorsel]')).toBeNull()
     expect(screen.getByText(T('isv.kayit-n').replace('{n}', '5'))).toBeTruthy()
     const gruplar = [...container.querySelectorAll('tbody')].map((g) => g.querySelector('th')?.textContent)
     expect(gruplar).toEqual(['Açık talepler (2)', 'Çözüldü (1)', 'Kapandı (2)'])
@@ -353,7 +357,10 @@ describe('IadeServis · seçili talep paneli (IS-9..IS-12)', () => {
     expect(dugme.hasAttribute('data-isv-hedef')).toBe(true)
     expect(dugme.parentElement?.hasAttribute('data-isv-hucre-hedef')).toBe(true)
     expect(dugme.style.minHeight).toBe('')
-    expect(within(panel()).getByRole('textbox', { name: T('isv.yanit-yaz') }).hasAttribute('data-isv-yanit-girdi')).toBe(true)
+    // Yanıt alanı DS TextField (kendi sarmalayıcısı `data-vh-metin-girisi`), Gönder DS Button (`data-vh-` ortak düğme, köşe ve ölçü bileşende).
+    const alan = within(panel()).getByRole('textbox', { name: T('isv.yanit-yaz') })
+    expect(alan.closest('[data-isv-yanit-satir]')?.querySelector('[data-vh-metin-girisi]')).not.toBeNull()
+    expect(alan.getAttribute('placeholder')).toBe(T('isv.yanit-yaz'))
     expect(within(panel()).getByRole('button', { name: T('isv.gonder') }).hasAttribute('data-isv-yanit-btn')).toBe(true)
   })
 })
