@@ -286,6 +286,7 @@ describe('kaynak bekçisi', () => {
       'aile:tumAileler',
       'kategori:tumKategoriler',
       'model-ozet:tumModellerOzet',
+      'model-sira:tumModelSiralari',
       'model-tam:tumModellerTam',
       'ust-aile:tumUstAileler',
     ])

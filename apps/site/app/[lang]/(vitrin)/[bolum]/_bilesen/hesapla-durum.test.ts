@@ -59,13 +59,22 @@ describe('adresDurumu (HS2-12)', () => {
   })
 
   it('bilinen parametreleri okur; okunan ölçüler "elle girildi" sayılır', () => {
-    const o = adresDurumu('?arac=jet&gor=muh&mekan=banyo&cikis=duvar&alan=8&yuk=2.5&deg=10&adim=2&formul=1')
-    expect(o).toMatchObject({ arac: 'jet', gor: 'muh', mekan: 'banyo', cikis: 'duvar', alan: '8', yuk: '2.5', deg: '10', adim: 2, formul: true, yontem: 'kaynak' })
+    const o = adresDurumu('?arac=jet&detay=1&mekan=banyo&cikis=duvar&alan=8&yuk=2.5&deg=10&adim=2&formul=1')
+    expect(o).toMatchObject({ arac: 'jet', detay: true, mekan: 'banyo', cikis: 'duvar', alan: '8', yuk: '2.5', deg: '10', adim: 2, formul: true, yontem: 'kaynak' })
     expect(o.elle).toMatchObject({ alan: true, yuk: true, deg: true })
   })
 
+  it('detay=1 ve eski gor=muh "Detaylı seçim"i açık getirir; detay=0, gor=sade ve bozuk değer açmaz (TSR-325)', () => {
+    expect(adresDurumu('?detay=1').detay).toBe(true)
+    expect(adresDurumu('?gor=muh').detay).toBe(true)
+    expect(adresDurumu('?detay=0').detay).toBe(false)
+    expect(adresDurumu('?gor=sade').detay).toBe(false)
+    expect(adresDurumu('?detay=evet').detay).toBe(false)
+    expect(BAS.detay).toBe(false)
+  })
+
   it('bilinmeyen ya da bozuk değer yok sayılır (adres çubuğundan gelir)', () => {
-    const o = adresDurumu('?arac=kazan&gor=x&mekan=uzay&cikis=tavan&adim=7&cap=abc')
+    const o = adresDurumu('?arac=kazan&gor=x&detay=2&mekan=uzay&cikis=tavan&adim=7&cap=abc')
     expect(o).toEqual(BAS)
     expect(adresDurumu('?adim=1.5')).toEqual(BAS)
     expect(adresDurumu('?adim=-1')).toEqual(BAS)

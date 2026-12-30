@@ -57,7 +57,7 @@ export function HizUyarisi({ h }: { h: HesapBaglam }) {
 
 /** Adım 1: mekân, ihtiyaç (HS2-20, 24, 25, 27, 28). */
 export function Adim1({ h }: { h: HesapBaglam }) {
-  const { A, s, I, Q, sade, f0, koy } = h
+  const { A, s, I, Q, f0, koy } = h
   const dk = !I.kay && I.d ? 60 / I.d : null
   const alanEt = s.mekan === 'ev' ? A('ha.alan-ev') : s.mekan === 'depo' ? A('ha.alan-depo') : A('ds.hesapla-alan')
   const kaynakli = I.M.debi !== undefined && s.yontem === 'kaynak'
@@ -93,28 +93,18 @@ export function Adim1({ h }: { h: HesapBaglam }) {
           </p>
         </>
       )}
-      {sade ? null : (
-        <TextField
-          etiket={A('ds.bk-hat-debi')} birim="m³/h" sayisal deger={s.hDebi} onDeger={(x) => koy((o) => alanYaz(o, 'hDebi', x))}
-          yerTutucu={I.Qh ? f0(I.Qh) : ''} {...(I.Qh ? { aciklama: A('ha.hat-debi-ust', { q: f0(I.Qh) }) } : {})}
-        />
-      )}
     </>
   )
 }
 
 /** Adım 2: çıkış, kanal alanları (HS2-29…HS2-32). */
 export function Adim2({ h }: { h: HesapBaglam }) {
-  const { A, s, sade, kan, kanI, hs, f0, koy, koyR } = h
+  const { A, s, kan, koy, koyR, detayGit } = h
   const kanalAd = s.cikis === 'kanal' ? A('ha.kanal-cap') : A('ds.bk-cap')
   const capSec = kan && kan.tip === 'yuvarlak'
     ? <SelectField etiket={kanalAd} baslik={kanalAd} secenekler={CAPLAR.map((c) => ({ deger: String(c), ad: 'Ø' + c + ' mm' }))} secili={kan.cap ?? ''} onSec={(v) => koyR(kan.id, { cap: v })} aranir={false} />
     : null
-  const alanR = (k: 'boy' | 'dirsek', et: string, birim: string, kd: { min: number; max: number; adim: number }) => (
-    <TextField etiket={et} birim={birim} sayisal deger={(kan?.[k] ?? '').replace('.', ',')} onDeger={(v) => { if (kan) koyR(kan.id, { [k]: v }) }} kaydirici={kd} />
-  )
   const cikislar: ReadonlyArray<readonly ['kanal' | 'duvar', string, string]> = [['kanal', 'ha.cikis-kanal', 'ha.cikis-kanal-alt'], ['duvar', 'ha.cikis-duvar', 'ha.cikis-duvar-alt']]
-  const kanHiz = hs.satir[kanI]?.hiz
   return (
     <>
       <div className="ha-cikis" role="radiogroup" aria-label={A('ha.cikis-soru')}>
@@ -131,16 +121,7 @@ export function Adim2({ h }: { h: HesapBaglam }) {
           <p className="ha-not">{A('ha.duvar-not')}</p>
         </>
       ) : (
-        <>
-          <div className="ha-iki">
-            {alanR('boy', A('ha.kanal-boy'), 'm', { min: 0, max: 60, adim: 0.5 })}
-            {alanR('dirsek', A('ha.kanal-dirsek'), A('ha.birim-adet'), { min: 0, max: 12, adim: 1 })}
-          </div>
-          <div className="ha-iki">
-            {capSec}
-            {sade ? null : <div className="ha-olc"><span>{A('ha.kanal-hiz')}</span><b>{kanHiz ? f0(kanHiz, 1) + ' m/s' : '–'}</b></div>}
-          </div>
-        </>
+        <p className="ha-not">{A('ha.adim2-detay')}{' '}<button type="button" className="ha-bag" onClick={(e) => detayGit(e.detail === 0)}>{A('ha.detay-secim')}</button></p>
       )}
       <HizUyarisi h={h} />
     </>
@@ -149,11 +130,11 @@ export function Adim2({ h }: { h: HesapBaglam }) {
 
 /** Hava perdesi girdisi (HS2-85). */
 export function PerdeGirdi({ h }: { h: HesapBaglam }) {
-  const { A, sade } = h
+  const { A } = h
   return (
     <>
       <h2 className="ha-h2">{A('hp.baslik')}</h2>
-      <p className="ha-not">{sade ? A('ha.perde-not') : A('hp.alt')}</p>
+      <p className="ha-not">{A('ha.perde-not')}</p>
       <div className="ha-iki">
         <Alan h={h} k="hpEn" et={A('hp.en')} birim="m" kay={{ min: 0.5, max: 10, adim: 0.1 }} />
         <Alan h={h} k="hpBoy" et={A('hp.boy')} birim="m" kay={{ min: 1.5, max: 6, adim: 0.1 }} />
@@ -167,11 +148,11 @@ export function PerdeGirdi({ h }: { h: HesapBaglam }) {
 
 /** Jet fan girdisi (HS2-89): kapasite ve trafik alanlarında 0 ve boş "hata" değildir. */
 export function JetGirdi({ h }: { h: HesapBaglam }) {
-  const { A, sade, s } = h
+  const { A, s } = h
   return (
     <>
       <h2 className="ha-h2">{A('jf.baslik')}</h2>
-      <p className="ha-not">{sade ? A('ha.jet-not') : A('jf.alt')}</p>
+      <p className="ha-not">{A('ha.jet-not')}</p>
       <div className="ha-ust-uste">
         <Secici h={h} k="jfTip" et={A('jf.tip')} secenekler={[['otopark', 'jf.t-otopark'], ['tunel', 'jf.t-tunel']]} />
         <Secici h={h} k="jfMod" et={A('jf.mod')} secenekler={[['normal', 'jf.m-normal'], ['duman', 'jf.m-duman']]} />

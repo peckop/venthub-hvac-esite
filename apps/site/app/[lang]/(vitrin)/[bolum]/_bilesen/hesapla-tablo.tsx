@@ -12,14 +12,15 @@ import type { HesapBaglam } from './hesapla-tipler'
 import { yuzdeYaz } from './hesapla-yazi'
 
 /**
- * Hesapla aracı Mühendis kanal hattı tablosu (TSR-311 dilim 2b; şartname HS2-60…HS2-67). Kaynak: çizim `app.jsx` satır 116-123.
+ * Hesapla aracı kanal hattı tablosu, "Detaylı seçim" içinde (TSR-311 dilim 2b, TSR-325; şartname HS2-60…HS2-67). Kaynak: çizim `app.jsx` satır 116-123.
  * "+ Satır ekle" ÇALIŞIR: yeni yuvarlak kanal satırı son satırdan (panjur) ÖNCE eklenir (HS2-60).
  */
 const TIPLER: readonly HatTip[] = ['yuvarlak', 'dikdortgen', ...ELT]
 const SAYI_ALANLARI = ['boy', 'dirsek', 'te', 'damper', 'gc'] as const
 type SayiAlani = (typeof SAYI_ALANLARI)[number]
 
-export function HatTablosu({ h }: { h: HesapBaglam }) {
+export function HatTablosu({ h, kartsiz = false }: { h: HesapBaglam; kartsiz?: boolean }) {
+  const Kap: React.ElementType = kartsiz ? 'div' : Card
   const { A, f0, hat, hs, kan, koy, koyR } = h
   const tipSec = TIPLER.map((k) => ({ deger: k, ad: A(k === 'yuvarlak' ? 'ds.bk-kanal-yuvarlak' : k === 'dikdortgen' ? 'ds.bk-kanal-dik' : 'ds.bk-el-' + k) }))
   const basliklar = ['', A('ds.bk-k-parca'), A('ds.bk-k-olcu'), A('ds.bk-k-boy'), A('ds.bk-k-dirsek'), A('ds.bk-k-te'), A('ds.bk-k-damper'), A('ds.bk-k-gc'), A('ha.tablo-hiz'), A('ha.tablo-pay'), '']
@@ -35,7 +36,7 @@ export function HatTablosu({ h }: { h: HesapBaglam }) {
     </label>
   )
   return (
-    <Card>
+    <Kap>
       <div className="ha-tablo-bas">
         <h2 className="ha-h2">{A('ha.tablo-baslik')}</h2>
         <Button tur="sade" onClick={ekle}>{A('ds.bk-satir-ekle')}</Button>
@@ -81,6 +82,6 @@ export function HatTablosu({ h }: { h: HesapBaglam }) {
         })}
       </div>
       {hs.satir.some((x) => x.hizli) ? <p className="ha-uyari">{A('ds.bk-hiz-uyari')}</p> : null}
-    </Card>
+    </Kap>
   )
 }
