@@ -130,8 +130,8 @@ export async function generateMetadata({ params }: KokParametreleri): Promise<Me
   // KS-1: arama sonucu olmayan, sorguya bağlı sayfa; dizine girmez, bağlantılar izlenir.
   // URN-356 (OPS kararı 24 Aralık): noindex sayfada canonical ve hreflang yazılmaz.
   if (dilMi(lang) && bolum === KARS_BOLUMU) return { title: sozluk(lang)['t.karsilastirma'], robots: { index: false, follow: true } }
-  // TSR-331: giriş ekranının üst verisi şimdilik aynı (HS3-15 açıklaması `ha.giris-ust-veri` panel dosyası `lib/panel/site-seo/sabit.ts` ile birlikte değişir, rapora bakın). Her araç kendi adresinde kendi üst verisini taşır (`hesapla/[arac]/page.tsx`).
-  if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return sabitUstVerisi('hesapla', lang, sozluk(lang)['t.hesapla'], sozluk(lang)['ds.hesapla-alt'])
+  // TSR-331 (HS3-15): giriş açıklaması `ha.giris-ust-veri`; `lib/panel/site-seo/sabit.ts` bu satırı metinsel arar, birlikte değişir. Her araç kendi adresinde kendi üst verisini taşır (`hesapla/[arac]/page.tsx`).
+  if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return sabitUstVerisi('hesapla', lang, sozluk(lang)['t.hesapla'], sozluk(lang)['ha.giris-ust-veri'])
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) return {}
   // Adresler rota tablosundan (kural 7: elle adres yazılmaz). Kök kaydı iki dilde de tabloda var (`kok.urunler`).
   return { title: sozluk(lang)[BASLIK_ANAHTARLARI.urunler], alternates: dilAlternatifleriKur((dil) => rotaAdresi('kok', 'urunler', dil), lang) }

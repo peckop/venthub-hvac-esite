@@ -91,7 +91,7 @@ describe('hesapla sayfası: statik üretim ve üst veri', () => {
   it('üst veri: başlık ve açıklama sözlükten, canonical sorgusuz ve karşılıklı hreflang, noindex değil', async () => {
     const tr = await generateMetadata(ozellik('tr'))
     expect(tr.title).toBe('Hesapla')
-    expect(tr.description).toBe(sozluk('tr')['ds.hesapla-alt'])
+    expect(tr.description).toBe(sozluk('tr')['ha.giris-ust-veri'])
     expect(tr.alternates?.canonical).toBe('/tr/hesapla')
     expect(tr.alternates?.languages).toEqual({ tr: '/tr/hesapla', en: '/en/calculate', 'x-default': '/tr/hesapla' })
     expect(tr.robots).toBeUndefined()

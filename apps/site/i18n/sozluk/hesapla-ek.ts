@@ -197,6 +197,7 @@ export const trHesapla = {
   // Giriş ekranı "Neyi çözmek istiyorsunuz?" (TSR-331, şartname HS3-57…HS3-69) ve araç sayfası üst verisi (HS3-15)
   'ha.giris-baslik': 'Neyi çözmek istiyorsunuz?',
   'ha.giris-alt': 'İhtiyacınızı seçin. Birkaç ölçü yazın, çizimde görün, uygun modeli bulun.',
+  'ha.giris-ust-veri': 'Oda, otopark ve kapı için hava hesabı: ölçüyü yazın, çizimde görün, uygun modeli bulun.',
   'ha.giris-oda': 'Oda ve mekân',
   'ha.giris-oda-c': 'Banyo, mutfak, ofis ya da depo havasını yenileyin.',
   'ha.giris-otopark': 'Otopark ve tünel',
@@ -403,6 +404,7 @@ export const enHesapla = {
   'ha.f-s-not': 'A fan is suitable if the airflow it gives is between 100% and 130% of the requirement; the model page also calls anything above 130% “oversized”. Order: first the product group that fits your chosen outlet (out through a duct: duct type; out through a wall: bathroom and toilet fans and wall type; roof, smoke-exhaust and centrifugal groups do not come first), then the connection diameter that fits the run, last closeness to the requirement. Models that work at the low end of their curve (below 25% of their highest airflow) go after those that fit the type and connection equally well; this limit is not from a catalogue or standard, it is an ordering preference and it does not exclude a model. One model per series is shown.',
   'ha.giris-baslik': 'What do you want to solve?',
   'ha.giris-alt': 'Choose your need. Enter a few dimensions, see them in the drawing and find a suitable model.',
+  'ha.giris-ust-veri': 'Air calculations for rooms, car parks and doorways: enter the size, see the drawing, find a suitable model.',
   'ha.giris-oda': 'Rooms and spaces',
   'ha.giris-oda-c': 'Refresh the air in a bathroom, kitchen, office or warehouse.',
   'ha.giris-otopark': 'Car parks and tunnels',
