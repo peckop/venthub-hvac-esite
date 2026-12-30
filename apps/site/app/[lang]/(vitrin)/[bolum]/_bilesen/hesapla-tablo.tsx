@@ -6,7 +6,7 @@ import { SelectField } from '@/components/ds/form/SelectField'
 import { TextField } from '@/components/ds/form/TextField'
 import { Card } from '@/components/ds/surface/Card'
 import { CAPLAR, ELT } from '@/lib/hesaplayici/fan-secim'
-import { kanalMi, turDegistir, yeniKanalSatiri, type HatSatiri, type HatTip } from '@/lib/hesaplayici/hesap'
+import { girdiYaz, kanalMi, turDegistir, yeniKanalSatiri, type HatSatiri, type HatTip } from '@/lib/hesaplayici/hesap'
 import { hatGuncelle } from './hesapla-durum'
 import type { HesapBaglam } from './hesapla-tipler'
 import { yuzdeYaz } from './hesapla-yazi'
@@ -32,7 +32,7 @@ export function HatTablosu({ h, kartsiz = false }: { h: HesapBaglam; kartsiz?: b
   const sil = (id: number) => koy((x) => ({ hatlar: hatGuncelle(x, (L) => L.filter((z) => z.id !== id)) }))
   const tc = (r: HatSatiri, k: SayiAlani) => (
     <label className="ha-h" data-et={sayiAd[k]}>
-      <TextField hucre etiket={sayiAd[k]} sayisal deger={r[k] ?? ''} onDeger={(v) => { const o: Partial<HatSatiri> = {}; o[k] = v; koyR(r.id, o) }} />
+      <TextField hucre etiket={sayiAd[k]} sayisal deger={girdiYaz(r[k], h.dil)} onDeger={(v) => { const o: Partial<HatSatiri> = {}; o[k] = v; koyR(r.id, o) }} />
     </label>
   )
   return (
@@ -63,9 +63,9 @@ export function HatTablosu({ h, kartsiz = false }: { h: HesapBaglam; kartsiz?: b
                     </span>
                   ) : (
                     <span className="ha-ol ha-ab">
-                      <TextField hucre etiket={A('ds.bk-genislik')} sayisal deger={r.a ?? ''} onDeger={(v) => koyR(r.id, { a: v })} yerTutucu="a" />
+                      <TextField hucre etiket={A('ds.bk-genislik')} sayisal deger={girdiYaz(r.a, h.dil)} onDeger={(v) => koyR(r.id, { a: v })} yerTutucu="a" />
                       <i>×</i>
-                      <TextField hucre etiket={A('ds.bk-yukseklik')} sayisal deger={r.b ?? ''} onDeger={(v) => koyR(r.id, { b: v })} yerTutucu="b" />
+                      <TextField hucre etiket={A('ds.bk-yukseklik')} sayisal deger={girdiYaz(r.b, h.dil)} onDeger={(v) => koyR(r.id, { b: v })} yerTutucu="b" />
                     </span>
                   )}
                   {SAYI_ALANLARI.map((k) => <React.Fragment key={k}>{tc(r, k)}</React.Fragment>)}

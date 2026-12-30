@@ -6,6 +6,7 @@ import { Button } from '@/components/ds/button/Button'
 import { SelectField } from '@/components/ds/form/SelectField'
 import { TextField } from '@/components/ds/form/TextField'
 import { CAPLAR, n } from '@/lib/hesaplayici/fan-secim'
+import { girdiYaz } from '@/lib/hesaplayici/hesap'
 import { alanYaz, mekanDegistir, MEKANLAR, dakikaOndalik, type MetinAlani } from './hesapla-durum'
 import { IK, Yol } from './hesapla-ikon'
 import { mekanAdi } from './hesapla-yazi'
@@ -35,7 +36,7 @@ export function Adim({ no, ad, deger, acik, onAc, son, children }: { no: string;
 export function Alan({ h, k, et, birim, kay, sifir }: { h: HesapBaglam; k: MetinAlani; et: string; birim: string; kay?: { min: number; max: number; adim?: number }; sifir?: boolean }) {
   const v = h.s[k]
   const hata = v.trim() !== '' && !n(v) && !sifir ? h.A('ds.hesapla-sifir', { alan: et.replace(/[?:]\s*$/, '') }) : false
-  return <TextField etiket={et} birim={birim} sayisal deger={v.replace('.', ',')} onDeger={(x) => h.koy((o) => alanYaz(o, k, x))} {...(kay ? { kaydirici: kay } : {})} hata={hata} />
+  return <TextField etiket={et} birim={birim} sayisal deger={girdiYaz(v, h.dil)} onDeger={(x) => h.koy((o) => alanYaz(o, k, x))} {...(kay ? { kaydirici: kay } : {})} hata={hata} />
 }
 
 /** Seçici: değer değişince seçili model sıfırlanır. */
