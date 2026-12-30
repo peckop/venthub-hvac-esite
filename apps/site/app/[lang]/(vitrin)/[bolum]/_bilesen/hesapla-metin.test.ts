@@ -122,10 +122,10 @@ describe('EN tekil/çoğul ve sahne metni (TSR-320)', () => {
       expect(s, k).not.toMatch(/\b1 (models|units|jet fans|bends|curtains)\b|1 more models/)
       expect(s, k).not.toContain('{?n')
     }
-    expect(E('ha.seriden-daha', { n: 1 })).toBe('1 more model in this series')
-    expect(E('ha.seriden-daha', { n: 3 })).toBe('3 more models in this series')
-    expect(E('ha.m-ozet', { n: 1, s: 1 })).toBe('1 model, 1 series.')
-    expect(E('ha.kayitsiz', { n: 1 })).toMatch(/^1 model has no manufacturer record .* it was not excluded/)
+    expect(E('ha.seriden-daha', { n: 1 }).replace(/\u00A0/g, ' ')).toBe('1 more model in this series')
+    expect(E('ha.seriden-daha', { n: 3 }).replace(/\u00A0/g, ' ')).toBe('3 more models in this series')
+    expect(E('ha.m-ozet', { n: 1, s: 1 }).replace(/\u00A0/g, ' ')).toBe('1 model, 1 series.')
+    expect(E('ha.kayitsiz', { n: 1 }).replace(/\u00A0/g, ' ')).toMatch(/^1 model has no manufacturer record .* it was not excluded/)
     expect(E('ha.perde-satir', { n: 1, q: 100, v: 2 })).toMatch(/^1 unit, total 100/)
   })
 

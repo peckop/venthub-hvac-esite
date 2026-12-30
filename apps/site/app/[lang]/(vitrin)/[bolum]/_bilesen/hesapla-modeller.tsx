@@ -92,7 +92,7 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
   ].filter((x): x is string => x !== null).join(' ')
   const kan = h.kan
   const dahaDar = yanit?.dahaDar ?? null
-  const baslikYazi = A(uygun ? (sade ? 'ha.m-baslik-sade' : 'ha.m-baslik-muh') : 'ha.adim-fan')
+  const baslikYazi = A(uygun ? 'ha.m-baslik-sade' : 'ha.adim-fan')
   const ozet = !Q ? h.ihtMetin : uygun && yanit ? <>{A('ha.m-ozet', { n: f0(nUy), s: turOk ? yanit.nSeri : satirlar.length })} <span>{A('ha.m-ozet-alt')}</span></> : A('ha.m-yok')
   return (
     <section className="ha-modeller" id="ha-modeller">

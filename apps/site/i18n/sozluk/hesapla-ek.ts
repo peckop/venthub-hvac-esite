@@ -8,7 +8,6 @@
 export const trHesapla = {
   // Araç sekmeleri ve anlatım
   'ha.arac-fan-sade': 'Oda için fan',
-  'ha.arac-fan-muh': 'Debi, kanal ve fan',
   'ha.arac-fan-alt': 'banyo, mutfak, ofis, depo',
   'ha.arac-perde-alt': 'kapı girişi',
   'ha.arac-jet-alt': 'otopark, tünel',
@@ -17,7 +16,6 @@ export const trHesapla = {
   // Adımlar
   'ha.adim-nerede': 'Nerede?',
   'ha.adim-cikis': 'Hava nasıl çıkacak?',
-  'ha.adim-hat': 'Kanal hattı',
   'ha.adim-fan': 'Uygun fan',
   // Mekân
   'ha.mekan-banyo': 'Banyo, WC',
@@ -37,7 +35,6 @@ export const trHesapla = {
   // Kaynaklı debi kutusu ve ölçü alanları
   'ha.kay-baslik': '{ad} için en az {debi} m³/h',
   'ha.kay-sade': 'Bu değer kaynağı belli bir standarttan gelir; oda ölçüsü girmeniz gerekmez.',
-  'ha.kay-muh': 'İstendiğinde çalışan egzoz için; oda hacminden bağımsız.',
   'ha.kay-kaynak': 'Kaynak: {kaynak}',
   'ha.kay-kendim': 'Odama göre kendim hesaplayayım',
   'ha.alan-ev': 'Evin toplam alanı',
@@ -66,7 +63,6 @@ export const trHesapla = {
   'ha.dar-ipucu': 'Ø{mevcut} kanal bu debi için geniş: ağzı uyan fanlar eğrisinin küçük ucunda çalışır. Ø{cap} kanala daha küçük bir fan uyar.',
   // Basınç payı
   'ha.pay-baslik-sade': 'Basınç kaybı hangi parçadan geliyor?',
-  'ha.pay-baslik-muh': 'Basınç payı, parça parça',
   'ha.pay-bos': '{iht} Basınç kaybı parça parça burada görünür.',
   'ha.pay-kanal': 'Kanal Ø{cap}',
   'ha.pay-duvar': 'Duvar geçişi Ø{cap}',
@@ -146,7 +142,6 @@ export const trHesapla = {
   'ha.tablo-sabit': 'Sabit kayıp, tipik değer',
   // Model bölümü
   'ha.m-baslik-sade': 'Size uygun fanlar',
-  'ha.m-baslik-muh': 'Uygun fanlar',
   'ha.m-ozet': '{n} model, {s} seri.',
   'ha.m-ozet-alt': 'Önce seçtiğiniz çıkışa uyan tip ve hattın çapına uyan ağız; her seriden bir model.',
   'ha.m-yok': 'Bu aralıkta model yok.',
@@ -196,7 +191,6 @@ export const trHesapla = {
 
 export const enHesapla = {
   'ha.arac-fan-sade': 'Fan for a room',
-  'ha.arac-fan-muh': 'Airflow, duct and fan',
   'ha.arac-fan-alt': 'bathroom, kitchen, office, warehouse',
   'ha.arac-perde-alt': 'door entrance',
   'ha.arac-jet-alt': 'car park, tunnel',
@@ -204,7 +198,6 @@ export const enHesapla = {
   'ha.gor-muh': 'Engineer',
   'ha.adim-nerede': 'Where?',
   'ha.adim-cikis': 'How will the air get out?',
-  'ha.adim-hat': 'Duct run',
   'ha.adim-fan': 'Suitable fan',
   'ha.mekan-banyo': 'Bathroom, WC',
   'ha.mekan-oda': 'Room, office',
@@ -222,7 +215,6 @@ export const enHesapla = {
   'ha.icin-endustriyel-havalandirma': 'industrial ventilation',
   'ha.kay-baslik': 'At least {debi} m³/h for {ad}',
   'ha.kay-sade': 'This figure comes from a named standard; you do not need to enter a room size.',
-  'ha.kay-muh': 'For an exhaust that runs on demand; independent of room volume.',
   'ha.kay-kaynak': 'Source: {kaynak}',
   'ha.kay-kendim': 'Let me calculate it for my room',
   'ha.alan-ev': 'Total floor area of the home',
@@ -249,7 +241,6 @@ export const enHesapla = {
   'ha.cap-yap': 'Make it Ø{cap}',
   'ha.dar-ipucu': 'A Ø{mevcut} duct is wide for this airflow: fans that fit it work at the low end of their curve. A smaller fan suits a Ø{cap} duct.',
   'ha.pay-baslik-sade': 'Which part causes the pressure loss?',
-  'ha.pay-baslik-muh': 'Pressure share, part by part',
   'ha.pay-bos': '{iht} The pressure loss, part by part, appears here.',
   'ha.pay-kanal': 'Duct Ø{cap}',
   'ha.pay-duvar': 'Wall opening Ø{cap}',
@@ -324,7 +315,6 @@ export const enHesapla = {
   'ha.tablo-baslik': 'Duct run, row by row',
   'ha.tablo-sabit': 'Fixed loss, typical value',
   'ha.m-baslik-sade': 'Fans that suit you',
-  'ha.m-baslik-muh': 'Suitable fans',
   'ha.m-ozet': '{n} {?n|model|models}, {s} series.',
   'ha.m-ozet-alt': 'First the type that fits your chosen outlet and the connection that fits the run’s diameter; one model per series.',
   'ha.m-yok': 'No model in this range.',

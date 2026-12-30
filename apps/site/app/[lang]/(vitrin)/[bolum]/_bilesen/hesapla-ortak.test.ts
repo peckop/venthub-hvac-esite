@@ -25,7 +25,8 @@ describe('modelAdresi', () => {
 
 describe('cogulCoz ve metinKur (TSR-320: EN tekil/çoğul)', () => {
   it('{?n|tekil|çoğul}: n=1 tekil, başka sayı çoğul; metinKur n değerinden çözer', () => {
-    const A = metinKur({ 'k.model': '{n} {?n|model|models}', 'k.var': '{n} {?n|model has|models have} no curve; {?n|it|they} {?n|was|were} skipped' })
+    const A0 = metinKur({ 'k.model': '{n} {?n|model|models}', 'k.var': '{n} {?n|model has|models have} no curve; {?n|it|they} {?n|was|were} skipped' })
+    const A: typeof A0 = (k, d) => A0(k, d).replace(/\u00A0/g, ' ') /* bölünmeyen boşluk (TSR-323) normal boşluk sayılır */
     expect(A('k.model', { n: 1 })).toBe('1 model')
     expect(A('k.model', { n: 0 })).toBe('0 models')
     expect(A('k.model', { n: 2 })).toBe('2 models')
@@ -44,5 +45,26 @@ describe('cogulCoz ve metinKur (TSR-320: EN tekil/çoğul)', () => {
   it('sayısal olmayan ya da eksik n işareti bozmaz', () => {
     expect(cogulCoz('{?n|a|b}', undefined)).toBe('{?n|a|b}')
     expect(cogulCoz('{?n|a|b}', 'x')).toBe('{?n|a|b}')
+  })
+})
+
+describe('metinKur: bölünmeyen boşluk (TSR-323, 375 px)', () => {
+  const NB = '\u00A0'
+  const TR = metinKur({
+    'k.neden': 'saatte {q} m³ hava verir', 'k.hiz': '{ad} hız', 'k.perde': 'çıkışta {v} m/s.', 'k.daha': 'bu seriden {n} model daha', 'k.az': 'en düşük hız',
+  })
+  const EN = metinKur({ 'k.daha': '{n} more {?n|model|models} in this series', 'k.dusuk': 'at the lowest speed' })
+
+  it('sayı-birim ve "1 model daha" bölünmez', () => {
+    expect(TR('k.neden', { q: 92 })).toBe(`saatte 92${NB}m³ hava verir`)
+    expect(TR('k.perde', { v: '2,25' })).toBe(`çıkışta 2,25${NB}m/s.`)
+    expect(TR('k.daha', { n: 1 })).toBe(`bu seriden 1${NB}model${NB}daha`)
+    expect(TR('k.az')).toBe(`en${NB}düşük hız`)
+  })
+
+  it('EN: "1 more model" ve "lowest speed" bölünmez', () => {
+    expect(EN('k.daha', { n: 1 })).toBe(`1${NB}more model in this series`)
+    expect(EN('k.daha', { n: 3 })).toBe(`3${NB}more models in this series`)
+    expect(EN('k.dusuk')).toBe(`at the lowest${NB}speed`)
   })
 })

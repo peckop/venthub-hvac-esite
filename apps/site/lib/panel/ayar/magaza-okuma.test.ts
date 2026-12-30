@@ -38,6 +38,7 @@ const doluKayit = {
   kisa_tanitim: 'Kısa tanıtım yazısı',
   site_basligi: 'Site başlığı',
   arama_aciklamasi: 'Arama açıklaması',
+  seri_marka_zorunlu: false,
 }
 
 describe('magazaAyariniCoz: kayıt yok ve eşleme', () => {
@@ -79,6 +80,7 @@ describe('magazaAyariniCoz: kayıt yok ve eşleme', () => {
       kisaTanitim: 'Kısa tanıtım yazısı',
       siteBasligi: 'Site başlığı',
       aramaAciklamasi: 'Arama açıklaması',
+      seriMarkaZorunlu: false,
     })
   })
 
@@ -173,7 +175,7 @@ describe('magazaAyariniOku: durumlar', () => {
     const { istemci, fromFn, selectFn, eqFn, inFn } = sahteIstemci(async () => ({ data: [{ alan: 'magaza', deger: { montaj: 'var' } }], error: null }))
     const sonuc = await magazaAyariniOku(istemci, KIRACI)
     expect(fromFn).toHaveBeenCalledWith('firma_ayar')
-    expect(selectFn).toHaveBeenCalledWith('alan, deger')
+    expect(selectFn).toHaveBeenCalledWith('alan, deger, updated_at')
     expect(eqFn).toHaveBeenCalledWith('tenant_id', KIRACI)
     expect(inFn).toHaveBeenCalledWith('alan', ['magaza'])
     expect(sonuc).toMatchObject({ durum: 'tamam', kayitVar: true })
@@ -182,7 +184,7 @@ describe('magazaAyariniOku: durumlar', () => {
 
   it('boş küme hata değildir: tamam, kayıt yok', async () => {
     const { istemci } = sahteIstemci(async () => ({ data: [], error: null }))
-    expect(await magazaAyariniOku(istemci, KIRACI)).toEqual({ durum: 'tamam', ayar: MAGAZA_BOS, kayitVar: false })
+    expect(await magazaAyariniOku(istemci, KIRACI)).toEqual({ durum: 'tamam', ayar: MAGAZA_BOS, kayitVar: false, damga: null })
   })
 
   it('42501 yetkisiz', async () => {
