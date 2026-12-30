@@ -138,11 +138,12 @@ export function SorumluPaneli({ acik, teklifler, mobil, M, adaylariGetir, ata, o
         ikincil: { ad: M('tkl.sorumlu-vazgec'), onClick: onKapat },
       }}
     >
-      <p style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{doldur(M('tkl.sorumlu-not'), { n: kalan.length })}</p>
+      {/* Açıklama: prototip ölçüsü p 19,5 px (satır yüksekliği 1,5) + altında 12 px boşluk (Tasarım ölçümü, STS-154). */}
+      <p style={{ margin: '0 0 var(--bosluk-12)', fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{doldur(M('tkl.sorumlu-not'), { n: kalan.length })}</p>
       {adaylar === null && !okunamadi ? (
-        <p role="status" style={{ margin: 'var(--bosluk-12) 0 0', fontSize: 'var(--size-body-small)' }}>{M('pu.yukleniyor')}</p>
+        <p role="status" style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>{M('pu.yukleniyor')}</p>
       ) : bos ? (
-        <p role="status" style={{ margin: 'var(--bosluk-12) 0 0', fontSize: 'var(--size-body-small)' }}>{M('tkl.sorumlu-aday-yok')}</p>
+        <p role="status" style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>{M('tkl.sorumlu-aday-yok')}</p>
       ) : okunamadi ? null : (
         <SelectField
           baslik={M('tkl.sorumlu-alan')}

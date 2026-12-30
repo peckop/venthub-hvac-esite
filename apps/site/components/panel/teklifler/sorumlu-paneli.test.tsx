@@ -28,7 +28,11 @@ describe('Sorumlu değiştir paneli', () => {
   it('not seçili sayıyı söyler; Ata sorumlu seçilmeden KAPALI, seçince açılır ve seçili kimliklerle çağrılır', async () => {
     const ata = vi.fn(async (): Promise<SorumluSonucu> => ({ ok: true, atanan: 2 }))
     const { onBitti } = ac(ata)
-    expect(screen.getByText('Seçili 2 teklife aynı sorumlu atanır.')).toBeTruthy()
+    const not = screen.getByText('Seçili 2 teklife aynı sorumlu atanır.')
+    expect(not).toBeTruthy()
+    // Prototip ölçüsü (Tasarım ölçümü): açıklama p 19,5 px (satır yüksekliği 1,5 × 13) ve altında 12 px boşluk.
+    expect(not.style.lineHeight).toBe('1.5')
+    expect(not.style.margin).toBe('0 0 var(--bosluk-12)')
     const secici = (await screen.findByRole('combobox')) as HTMLSelectElement
     expect(ataDugmesi().disabled).toBe(true)
     fireEvent.change(secici, { target: { value: K2 } })
