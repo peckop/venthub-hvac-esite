@@ -631,10 +631,6 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         ad="teklifler"
         // Prototip Teklifler (TSR-307): araç satırı → tablo 8, Grupla · Önizleme görünüm anahtarından hemen sonra, Sütunlar yalnız Tablo'da, telefonda arama kabı tam genişlik.
         aracAraligi="siki"
-        // "Sığmayan sütun gizlendi" notu KAPALI kalır (STS-159 F1, OPS 30 Aralık): prototipte not kabuk durum çubuğuna yazılır (DS bundle.js 26566-26579, `ek` kanalı), sitede kalıp onu
-        // tablo altına düşürür (yanlış yer). Gizlenen küme 1366 (önizleme açık: Kâr · Sorumlu), 1351 ve 1604'te prototiple AYNIDIR; çubuğa yazdırma Tasarım'ın kalıp işi (TSR-315):
-        // o gelince bu satır tek satırla (`gizlenenNotu` kapatması kalkar) açılır.
-        gizlenenNotu={false}
         aracSagYeri="gorunumden-sonra"
         sutunYalnizTabloda
         // Telefon (prototip 375, TSR-307): araç satırının ÜSTÜNDE hızlı görünüm hap şeridi; kartların üstünde durum sekmeleri + özet (yalnız "Açık teklif" ve "Ort. kâr"). Arama kabı sarmaz (prototipte sarmıyor).
