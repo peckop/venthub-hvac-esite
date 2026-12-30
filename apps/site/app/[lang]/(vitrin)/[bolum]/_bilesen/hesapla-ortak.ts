@@ -69,7 +69,6 @@ const KAYNAKLI_ANAHTAR = (sira: readonly (keyof typeof KAYNAK)[]): string[] =>
  */
 export const HA_TAKMA_AD: Readonly<Record<string, string>> = {
   'ha.gor-sade': 'ms.hz2',
-  'ha.adim-ihtiyac': 'ds.teklif-b-adim-1',
   'ha.adim-model-n': 'ds.n-model',
   'ha.mekan-soru': 'ds.secici-uygulama',
   'ha.mekan-mutfak': 't.mutfak',
