@@ -1,6 +1,8 @@
 import { revalidateTag } from 'next/cache'
-import { NextResponse, type NextRequest } from 'next/server'
+import { after, NextResponse, type NextRequest } from 'next/server'
 
+import { isitmaGerekli } from '@/lib/baslangic/isitma'
+import { hesapEtkilendiMi, webhookSonrasiIsit } from '@/lib/baslangic/isitma-tetik'
 import { nextProfili } from '@/lib/tazeleme/etiket'
 import { GOVDE_SINIRI_BAYT, sinirliGovdeOku } from '@/lib/tazeleme/govde'
 import { gunluk } from '@/lib/tazeleme/gunluk'
@@ -43,6 +45,7 @@ export async function POST(request: NextRequest) {
     const secrets = [process.env.SUPABASE_WEBHOOK_SECRET, process.env.SUPABASE_WEBHOOK_SECRET_NEXT].filter(
       (s): s is string => typeof s === 'string' && s.length > 0,
     )
+    const tazelenenler: string[] = []
     const sonuc = await webhookIsle(
       {
         hamGovde,
@@ -60,9 +63,17 @@ export async function POST(request: NextRequest) {
           }
           return olayTuket(istemci, a)
         },
-        tazele: (etiket, profil) => revalidateTag(etiket, nextProfili(profil)),
+        tazele: (etiket, profil) => {
+          revalidateTag(etiket, nextProfili(profil))
+          tazelenenler.push(etiket)
+        },
       },
     )
+    // URN-436: hesapla veri setini düşüren etiket tazelendiyse ilk müşteri soğuk okumayı beklemesin; yanıttan SONRA,
+    // tek uçuşlu (ardışık webhook'lar en çok 2 tur eder). Yalnız üretim sunucusunda; hata yanıtı etkilemez.
+    if (hesapEtkilendiMi(tazelenenler) && isitmaGerekli(process.env)) {
+      after(() => webhookSonrasiIsit(process.env.PORT ?? '3000'))
+    }
     return NextResponse.json(sonuc.govde, { status: sonuc.durum })
   } catch (error: unknown) {
     gunluk('hata', 'webhook-istek-hatasi', { ileti: error instanceof Error ? error.message : String(error) })
