@@ -237,7 +237,7 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
             <p style={NOT}>{s['ds.arama-yok-teklif']}</p>
           ) : (
             <p style={{ ...NOT, maxWidth: '100%' }}>
-              <Button tur="cerceveli" href={teklifAdresi} data-arama-teklif="" style={{ whiteSpace: 'normal', textAlign: 'center', overflowWrap: 'anywhere', maxWidth: '100%', padding: 'var(--bosluk-6) var(--dugme-yan)' }}>
+              <Button tur="cerceveli" href={teklifAdresi} data-arama-teklif="" style={{ whiteSpace: 'normal', textAlign: 'center', overflowWrap: 'anywhere', maxWidth: '100%', padding: 'var(--bosluk-10) var(--dugme-yan)' }}>
                 {s['ds.arama-yok-teklif']} <span aria-hidden="true">→</span>
               </Button>
             </p>
