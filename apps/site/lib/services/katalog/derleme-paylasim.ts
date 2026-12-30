@@ -60,6 +60,14 @@ export function paylasimAyari(env: Ortam = process.env, kiraci: string = VITRIN_
   return { dizin, kimlik, kiraci, kaynak: veritabaniKaynagi(env) }
 }
 
+/**
+ * Süreçler arası paylaşım bu süreçte açık mı (`next build` ana süreci kimlik ve dizin kurduysa)? ALT-490: bir okuyucu, paylaşım AÇIKKEN kendi dar sorgusu yerine
+ * paylaşılan tablo satırlarından bellekte türetilebilir (çıktı aynı, canlı okuma bir kez); KAPALIYKEN (çalışma anı, dev, test) kendi sorgusunu AYNEN yapar.
+ */
+export function paylasimAcikMi(env?: Ortam): boolean {
+  return paylasimAyari(env) !== null
+}
+
 /** Dosya adı ve zarf için güvenli ad: yalnız `[a-z0-9-]` (yol ayırıcı, nokta ve boşluk içeremez). */
 const GECERLI_AD = /^[a-z0-9-]+$/
 const GECERLI_KIMLIK = /^[A-Za-z0-9-]+$/

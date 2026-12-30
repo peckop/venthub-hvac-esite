@@ -73,7 +73,7 @@ const IN_FLIGHT_RETRY_AFTER_S = 30
 // Yine de iki işlem üst üste binerse iade yazımı okunan duruma bağlı (monoton) olduğu için çift yazım zarar vermez.
 const DEVRALMA_S = 90
 
-// "Açık" iade durumları: public.iade_durumu_acik(status) (supabase/migrations/20261229120000_iade_kalem_ve_sinirlar.sql) ile AYNI küme.
+// "Açık" iade durumları: public.iade_durumu_acik(status) (supabase/migrations/20261229190000_iade_kalem_ve_sinirlar.sql) ile AYNI küme.
 // Kimliksiz olayın sipariş eşleştirmesi yalnız bunlara bakar (ALT-482); iki yer birlikte değişir.
 const ACIK_IADE_DURUMLARI = ['requested', 'approved', 'in_transit', 'received']
 
@@ -199,7 +199,7 @@ async function isle(req: Request, sahiplik: Sahiplik): Promise<Response> {
     }
 
     // İADE KİMLİĞİ ÇÖZÜMÜ (ALT-482, kural 11). Kimlik (return_id) geldiyse doğrudan o satır. Gelmediyse yalnız SİPARİŞİN AÇIK
-    // talepleri aranır (ACIK_IADE_DURUMLARI; migration 20261229120000 iade_durumu_acik ile AYNI dört durum) ve TAM BİR eşleşme
+    // talepleri aranır (ACIK_IADE_DURUMLARI; migration 20261229190000 iade_durumu_acik ile AYNI dört durum) ve TAM BİR eşleşme
     // varsa o işlenir. Eskiden "siparişin en yeni iadesi" seçiliyordu: kalem başına talep açılabilir olduğundan (ALT-410) aynı
     // siparişte birden çok açık talep bulunur ve kargo olayı yanlış talebi `received` yapabilirdi.
     let returnId = (p.return_id || '').trim()

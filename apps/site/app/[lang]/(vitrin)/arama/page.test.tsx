@@ -574,6 +574,12 @@ describe('sonuçsuz ekran (AR-28)', () => {
     expect(cta.getAttribute('style') ?? '').not.toContain('--bosluk-20')
   })
 
+  it('URN-428: 375 sarılan teklif bağlantısı prototipteki dikey boşluğu taşır (--bosluk-10, Tasarım 30 Aralık ölçümü: 6 → 10)', async () => {
+    await ciz('tr', { q: 'xqzvwk' })
+    const cta = document.querySelector('a[data-arama-teklif]') as HTMLElement
+    expect(cta.style.padding).toBe('var(--bosluk-10) var(--dugme-yan)')
+  })
+
   it('URN-429: boş aramada (H1 "Ne arıyorsunuz?") başlık bloğu da yalnız md+ üst kenar taşır', async () => {
     await ciz('tr', { q: '' })
     const blok = document.querySelector('main [class~="md:-mt-bosluk-10"]') as HTMLElement

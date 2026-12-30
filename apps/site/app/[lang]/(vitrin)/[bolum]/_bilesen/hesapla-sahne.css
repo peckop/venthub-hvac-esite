@@ -1,0 +1,14 @@
+/*
+ * Hesapla aracı canlı kesit (TSR-311 dilim 2a; şartname HS2-35…HS2-50, hareket HS2-36/37).
+ * Kaynak: çizim `hesapla.css` satır 61-71 (sahne kabı, akış ve pervane hareketi). Renk ve boyut yalnız jeton.
+ * Hareket CSS'te: `.ha-akis` (çizgi akışı) ve `.ha-don` (pervane). `prefers-reduced-motion` ikisini de durdurur (HS2-37).
+ */
+.ha-sahne{display:flex;flex-direction:column;justify-content:space-between;min-width:0;background:linear-gradient(180deg,hsl(var(--surface-deep)),hsl(var(--primary-navy)));color:hsl(var(--text-on-dark))}
+.ha-sahne-ic{position:relative;flex:1 1 400px;min-width:0;overflow:hidden}
+.ha-sahne-ic>svg{position:absolute;inset:0}
+.ha-sahne svg{display:block;font-family:var(--font-sans);font-variant-numeric:tabular-nums}
+.ha-akis{animation:ha-akis 1s linear infinite}
+.ha-don{animation:ha-don 1.4s linear infinite;transform-origin:0 0;transform-box:view-box}
+@keyframes ha-akis{to{stroke-dashoffset:-48}}
+@keyframes ha-don{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ha-akis,.ha-don{animation:none}}
