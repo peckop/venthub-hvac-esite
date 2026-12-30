@@ -29,7 +29,7 @@ async function coz(dugum: ReactNode): Promise<ReactNode> {
 }
 
 const TAMAM: DisaAktarSonucu = { ok: true, dosyaAdi: 'teklifler.csv', icerik: 'x', satir: 4, kesildi: false }
-const csvEylem = vi.fn<(dil: string, suzgec?: unknown) => Promise<DisaAktarSonucu>>()
+const csvEylem = vi.fn<(dil: string, suzgec?: unknown, secili?: readonly string[]) => Promise<DisaAktarSonucu>>()
 
 const ac = async (csv: boolean) => render(await coz(TekliflerGovdesi({ okuma: Promise.resolve(olcumOkumasi(false)), lang: 'tr', sorgu: teklifSorgusu(undefined), ...(csv ? { csvEylemi: csvEylem } : {}), simdi: OLCUM_SIMDI })))
 const BOS = { hizli: '', tarih: '', site: false, durum: '', q: '' }
