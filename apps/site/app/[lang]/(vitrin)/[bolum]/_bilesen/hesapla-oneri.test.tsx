@@ -5,7 +5,7 @@ import { FAN_FIKSTUR } from '@/lib/hesaplayici/fan-secim.fikstur'
 import { HESAP_VERISI } from '@/lib/hesaplayici/veri'
 import { secHesapla, type SecSorgu, type SecYaniti } from '@/lib/hesaplayici/hesapla-sec'
 import { BAS, fanSorgusu } from './hesapla-durum'
-import { HesaplaGovdesi, type HesaplaGovdesiProps } from './hesapla-govdesi'
+import { HesaplaGovdesi, type GovdeProps } from './hesapla-govdesi.fikstur'
 import { ONERI_BEKLEME_MS, useFanOneri, type OneriYaniti } from './hesapla-oneri'
 import { haMetinSuz } from './hesapla-ortak'
 
@@ -119,7 +119,7 @@ describe('Hesapla gövdesi: öneri yenilenirken bekleme hâli (TSR-333)', () => 
   const ilkSorgu = fanSorgusu(BAS, 'tr')
   const ilkY = ilkSorgu ? secHesapla(FAN_FIKSTUR, ilkSorgu) : null
   const ILK: OneriYaniti | null = ilkSorgu && ilkY ? { sorgu: ilkSorgu, yanit: ilkY } : null
-  const taban: HesaplaGovdesiProps = {
+  const taban: GovdeProps = {
     dil: 'TR', mobil: false, anasayfaHref: '/tr', metin: metinOku('tr'),
     serit: { 'tx.e_konumN': 'Konum', 'ds.konum-gizli-seviyeler': 'Gizli seviyeler', 'ds.bolumler': 'Bölümler', 'ds.diger-n': 'Diğer ({n})' },
     urunler: {}, veri: HESAP_VERISI, teklifHref: '/tr/teklif-iste', ilkOneri: ILK,

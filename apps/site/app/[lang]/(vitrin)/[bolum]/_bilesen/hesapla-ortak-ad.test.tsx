@@ -5,7 +5,7 @@ import { FAN_FIKSTUR } from '@/lib/hesaplayici/fan-secim.fikstur'
 import { secHesapla } from '@/lib/hesaplayici/hesapla-sec'
 import { HESAP_VERISI } from '@/lib/hesaplayici/veri'
 import { BAS, adresDurumu, fanSorgusu } from './hesapla-durum'
-import { HesaplaGovdesi, type HesaplaGovdesiProps } from './hesapla-govdesi'
+import { HesaplaGovdesi, type GovdeProps } from './hesapla-govdesi.fikstur'
 import { haMetinSuz } from './hesapla-ortak'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -16,7 +16,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
  */
 const SERIT = { 'tx.e_konumN': 'Konum', 'ds.konum-gizli-seviyeler': 'Gizli seviyeler', 'ds.bolumler': 'Bölümler', 'ds.diger-n': 'Diğer ({n})' }
 
-function govde(arama: string, dil: 'tr' | 'en'): HesaplaGovdesiProps {
+function govde(arama: string, dil: 'tr' | 'en'): GovdeProps {
   const durum = adresDurumu(arama, BAS)
   const sorgu = fanSorgusu(durum, dil)
   const yanit = sorgu ? secHesapla(FAN_FIKSTUR, sorgu) : null
@@ -40,7 +40,7 @@ const metinler = (kok: ParentNode, secici: string): string[] => Array.from(kok.q
 
 /** Ad taşıyan ortak öğeler: iki hâlde aynı sırayla aynı metin. */
 const ADLAR: ReadonlyArray<readonly [string, string]> = [
-  ['araç sekmesi adı', '.ha-arac button b'],
+  ['araç sekmesi adı', '.ha-arac a b'],
   ['adım başlığı', '.ha-adim-ad'],
   ['şerit başlığı', '.ha-pay-bas > span'],
   ['model listesi başlığı', '.ha-mod-bas h2'],
@@ -52,9 +52,11 @@ const ADLAR: ReadonlyArray<readonly [string, string]> = [
 
 function iki(arama: string, dil: 'tr' | 'en') {
   const ciz = (detay: boolean) => {
-    const a = arama + (detay ? '&detay=1' : '')
+    /* Araç yoldan gelir (HS3-7): kaynak tablodaki "?arac=jet" yazımı prop'a çevrilir, adreste yazılmaz. */
+    const arac = /arac=(perde|jet)/.exec(arama)?.[1] as 'perde' | 'jet' | undefined
+    const a = arama.replace(/[?&]?arac=\w+/, '').replace(/^&/, '?') + (detay ? '&detay=1' : '')
     window.history.replaceState({}, '', '/' + dil + '/hesapla' + a)
-    const r = render(<HesaplaGovdesi {...govde(a, dil)} />)
+    const r = render(<HesaplaGovdesi {...govde(a, dil)} arac={arac} />)
     const gelen = { kok: document.body.cloneNode(true) as HTMLElement }
     r.unmount()
     return gelen.kok
@@ -75,7 +77,7 @@ describe.each(['tr', 'en'] as const)('ortak öğe adları Detaylı seçim kapal�
     const { kapali, acik } = iki(arama, dil)
     for (const [ad, secici] of ADLAR) {
       const a = metinler(kapali, secici)
-      if (secici === '.ha-arac button b') expect(a.length, ad + ' kapalıyken bulunmalı').toBe(3)
+      if (secici === '.ha-arac a b') expect(a.length, ad + ' kapalıyken bulunmalı').toBe(3)
       expect(metinler(acik, secici), ad).toEqual(a)
     }
   })

@@ -155,6 +155,9 @@ describe('site haritası: kaynaklar, şirket, yasal', () => {
         ['Markalar', '/tr/markalar'],
         ['Bilgi Merkezi', '/tr/bilgi-merkezi'],
         ['Hesapla', '/tr/hesapla'],
+        ['Oda için fan', '/tr/hesapla/oda-icin-fan'],
+        ['Hava perdesi', '/tr/hesapla/hava-perdesi'],
+        ['Jet fan', '/tr/hesapla/jet-fan'],
         ['İndirme Merkezi', '/tr/belgeler'],
       ]],
       ['Şirket', [

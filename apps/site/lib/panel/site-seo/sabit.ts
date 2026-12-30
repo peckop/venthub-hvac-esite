@@ -1,5 +1,6 @@
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
+import { ACIK_ARACLAR } from '@/lib/hesaplayici/araclar'
 import { BASLIK_ANAHTARLARI } from '@/lib/katalog/sayfa/metin'
 import { rotaAdresi } from '@/lib/rota'
 import { DESTEK_SAYFALARI, YASAL_SAYFALARI, yasalIcerigi, type YasalSayfa } from '@/lib/yasal/metin'
@@ -27,6 +28,11 @@ interface SabitTanim {
   kaynak: { dosya: string; parca: string }
 }
 
+/** Araç sayfası başlığı: `ha.arac-ust-baslik` içindeki {ad} yerine araç adı (`hesaplaAracMetinleri` ile aynı kural). */
+const aracBasligi = (dil: Dil, adAnahtari: string): string => {
+  const s: Readonly<Record<string, string>> = sozluk(dil)
+  return (s['ha.arac-ust-baslik'] ?? '').split('{ad}').join(s[adAnahtari] ?? '')
+}
 const anahtarla = (anahtar: SozlukAnahtari) => (dil: Dil): string => sozluk(dil)[anahtar]
 const sabitAdres = (kimlik: string) => (dil: Dil): string | null => rotaAdresi('sabit', kimlik, dil)
 const kokAdres = (kimlik: string) => (dil: Dil): string | null => rotaAdresi('kok', kimlik, dil)
@@ -79,9 +85,18 @@ export const SABIT_TANIMLAR: readonly SabitTanim[] = [
     tur: 'sabit',
     adres: sabitAdres('hesapla'),
     baslik: anahtarla('t.hesapla'),
-    aciklama: anahtarla('ds.hesapla-alt'),
-    kaynak: { dosya: KOK_SAYFASI, parca: "sabitUstVerisi('hesapla', lang, sozluk(lang)['t.hesapla'], sozluk(lang)['ds.hesapla-alt'])" },
+    aciklama: anahtarla('ha.giris-ust-veri'),
+    kaynak: { dosya: KOK_SAYFASI, parca: "sabitUstVerisi('hesapla', lang, sozluk(lang)['t.hesapla'], sozluk(lang)['ha.giris-ust-veri'])" },
   },
+  // TSR-331 (HS3-28): açık Hesapla araçları, her biri kendi adresinde; başlık ve açıklama `hesaplaAracMetinleri` ile aynı anahtarlardan.
+  ...ACIK_ARACLAR.map((arac): SabitTanim => ({
+    kimlik: arac.adresKimligi,
+    tur: 'sabit',
+    adres: sabitAdres(arac.adresKimligi),
+    baslik: (dil) => aracBasligi(dil, arac.ad),
+    aciklama: anahtarla('ds.hesapla-alt'),
+    kaynak: { dosya: 'app/[lang]/(vitrin)/hesapla/[arac]/page.tsx', parca: 'hesaplaAracMetinleri(lang, arac)' },
+  })),
   {
     kimlik: 'destek',
     tur: 'sabit',

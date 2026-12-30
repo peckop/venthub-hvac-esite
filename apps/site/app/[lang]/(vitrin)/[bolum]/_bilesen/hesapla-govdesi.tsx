@@ -1,14 +1,17 @@
 'use client'
 
+import Link from 'next/link'
 import React from 'react'
 import { PressureLoss } from '@/components/ds/data/basinc'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/kaydir'
 import { SectionRail } from '@/components/ds/shell/SectionRail'
+import type { HesaplaAraci } from '@/lib/hesaplayici/araclar'
 import { hatHesap, ihtiyac, kanalMi } from '@/lib/hesaplayici/fan-secim'
 import { jet, jetOner, perde, perdeOner, sayiYaz, yaklasikYaz, yerSecimi, type HatSatiri, type HesapVeri } from '@/lib/hesaplayici/hesap'
 import { Adim, Adim1, Adim2, JetGirdi, oneriCapBul, PerdeGirdi } from './hesapla-adim'
 import { adresDurumu, BAS, fanSorgusu, hatGuncelle, type Arac, type Durum } from './hesapla-durum'
+import { useHesaplaDurumu } from './hesapla-durum-kabi'
 import { useEylemler } from './hesapla-eylem'
 import { Formul } from './hesapla-formul'
 import { IK, Yol } from './hesapla-ikon'
@@ -37,6 +40,12 @@ import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
  */
 export interface HesaplaGovdesiProps {
   dil: 'TR' | 'EN'
+  /** Sayfanın aracı (TSR-331, HS3-7): yoldan gelir; adresteki `?arac=` okunmaz (eski sorgulu adres sunucuda araca 308 ile gider, HS3-6). */
+  arac: HesaplaAraci
+  /** Araç sekmelerinin adresleri (HS3-9; `rotaAdresi('sabit', adresKimligi, dil)`): her sekme gerçek bağlantıdır. */
+  sekmeler: Readonly<Record<HesaplaAraci, string>>
+  /** Giriş ekranı adresi: yol satırındaki "Hesapla" bağlantısı (HS3-12). */
+  girisHref: string
   /** Verilmezse kabuğun ölçü bağlamı (OlcuBaglam) kullanılır. */
   mobil?: boolean
   anasayfaHref: string
@@ -77,7 +86,7 @@ const kaydir = (el: HTMLElement | null, mob: boolean): void => {
   window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (mob ? 72 : 116), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 }
 
-export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, serit, urunler, teklifHref, veri, ilkOneri = null, sonraki }: HesaplaGovdesiProps) {
+export function HesaplaGovdesi({ dil, arac, sekmeler, girisHref, mobil: mobilProp, anasayfaHref, metin, serit, urunler, teklifHref, veri, ilkOneri = null, sonraki }: HesaplaGovdesiProps) {
   const baglamMobil = React.useContext(OlcuBaglam)
   const mob = mobilProp ?? baglamMobil
   const A = React.useMemo(() => metinKur(metin), [metin])
@@ -86,14 +95,17 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
 
   /* Durum: ilk yükleme adres parametrelerinden (HS2-12), sonra kullanıcı değişiklikleri. Sunucu çıktısı ve ilk istemci çizimi `BAS`. */
   const arama = React.useSyncExternalStore(abone, aramaOku, aramaSunucu)
-  const [elle, setElle] = React.useState<Durum | null>(null)
-  const s = elle ?? (arama ? adresDurumu(arama) : BAS)
+  /* HS3-9: durum üst kapta (`hesapla/layout.tsx`) durur, araç değişince yaşar; araç HER ZAMAN yoldan gelir (HS3-7). */
+  const { elle, setElle } = useHesaplaDurumu()
+  const tabanDurum = React.useMemo<Durum>(() => ({ ...BAS, arac }), [arac])
+  const durumCoz = React.useCallback((x: Durum | null): Durum => (x === null ? (arama ? adresDurumu(arama, tabanDurum) : tabanDurum) : { ...x, arac }), [arama, tabanDurum, arac])
+  const s = durumCoz(elle)
   const koy: Koy = React.useCallback((o) => {
     setElle((x) => {
-      const c = x ?? (arama ? adresDurumu(arama) : BAS)
+      const c = durumCoz(x)
       return { ...c, ...(typeof o === 'function' ? o(c) : o) }
     })
-  }, [arama])
+  }, [setElle, durumCoz])
   const koyR = React.useCallback((id: number, o: Partial<HatSatiri>) => {
     koy((x) => ({ sec: null, ...(o.cap !== undefined && x.cikis === 'kanal' ? { elle: { ...x.elle, cap: true } } : {}), hatlar: hatGuncelle(x, (L) => L.map((r) => (r.id === id ? { ...r, ...o } : r))) }))
   }, [koy])
@@ -245,7 +257,9 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
     ['perde', A('hp.baslik'), A('ha.arac-perde-alt')],
     ['jet', A('jf.baslik'), A('ha.arac-jet-alt')],
   ]
-  const konum = [{ ad: A('tx.e_anasayfa'), href: anasayfaHref }, { ad: A('t.hesapla') }]
+  /* HS3-12: "Anasayfa › Hesapla › {araç adı}"; "Hesapla" girişe bağlantıdır, son parça bağlantısız. h1 = araç adı. */
+  const aracAdi = araclar.find(([id]) => id === st)?.[1] ?? A('t.hesapla')
+  const konum = [{ ad: A('tx.e_anasayfa'), href: anasayfaHref }, { ad: A('t.hesapla'), href: girisHref }, { ad: aracAdi }]
   return (
     <main id="icerik" data-tur="hesapla" className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)' }}>
@@ -254,15 +268,16 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
         </div>
         <div data-vh-hesapla="" data-screen-label="Hesapla" lang={dil.toLowerCase()} className={'ha' + (mob ? ' mob' : '')} style={{ ...KAP_STILI, color: 'hsl(var(--text-strong))' }}>
           <header className="ha-ust">
-            <h1>{A('t.hesapla')}</h1>
-            <div className="ha-arac" role="tablist" aria-label={A('ha.arac-etiket')}>
+            <h1>{aracAdi}</h1>
+            {/* HS3-9: sekmeler gerçek bağlantıdır (`nav` + `a[aria-current=page]`); geçiş ayrı geçmiş kaydıdır (HS3-10), girilen değerler üst kapta kalır. */}
+            <nav className="ha-arac" aria-label={A('ha.arac-nav')}>
               {araclar.map(([id, ad, alt]) => (
-                <button key={id} type="button" role="tab" aria-selected={st === id} onClick={() => koy({ arac: id, sec: null, formul: false })}>
+                <Link key={id} href={sekmeler[id]} aria-current={st === id ? 'page' : undefined} onClick={() => koy({ sec: null, formul: false })}>
                   <Yol d={IK[id]} b={mob ? 22 : 26} />
                   <span><b>{ad}</b><small>{alt}</small></span>
-                </button>
+                </Link>
               ))}
-            </div>
+            </nav>
           </header>
           <div className="ha-izgara">
             <div className="ha-sol">

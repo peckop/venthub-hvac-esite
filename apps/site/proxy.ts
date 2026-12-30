@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 import { MOBIL_ISARET_BASLIGI, mobilIstekMi, varyantAcikMi, varyantKapsamindaMi } from '@/lib/mobil-istek'
 import { BILINMEYEN_ISARET_BASLIGI } from '@/lib/bilinmeyen-adres'
+import { hesaplaYonlendirmeHedefi } from '@/lib/hesaplayici/hesapla-hedefi'
 import { dilYaniti } from '@/lib/proxy-dil'
 import { GECICI_YENILEME_BASLIGI, YENIDEN_DENEME_PARAMETRESI } from '@/lib/yetki/gecici-yenileme'
 import { oturumuYenile } from '@/lib/yetki/oturum-yenile'
@@ -74,6 +75,17 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     for (const c of yenileme.yazilacaklar) yonlendirme.cookies.set(c.name, c.value, c.options)
     yonlendirme.headers.set('Cache-Control', 'private, no-store')
     return yonlendirme
+  }
+  // TSR-331 (HS3-6): eski sorgulu Hesapla adresi (`/tr/hesapla?arac=jet&detay=1`, `?mekan=mutfak`) sunucuda 308 ile aracın kendi adresine gider; `arac` düşer, kalan sorgu aynen taşınır.
+  // İstemcide ayrım YAPILMAZ (sayfa statik: ilk HTML giriş olurdu). Karar saf işlevde (`lib/hesaplayici/hesapla-hedefi.ts`), veritabanı sorgusu yok (kural 12). Yenilenen oturum çerezleri bu yanıtta taşınır.
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const hesaplaHedefi = hesaplaYonlendirmeHedefi(request.nextUrl.pathname, request.nextUrl.search)
+    if (hesaplaHedefi !== null) {
+      const yonlendirme = NextResponse.redirect(new URL(hesaplaHedefi, request.nextUrl.origin), 308)
+      for (const c of yenileme.yazilacaklar) yonlendirme.cookies.set(c.name, c.value, c.options)
+      yonlendirme.headers.set('Cache-Control', yenileme.yazilacaklar.length > 0 ? 'private, no-store' : 'max-age=0, must-revalidate')
+      return yonlendirme
+    }
   }
   if (yenileme.yazilacaklar.length === 0 && dusurulecek.length === 0) return dilYaniti(request, varyantGecisi(request, request.headers.has(GECICI_YENILEME_BASLIGI))) // sahte işaret başlığı varsa istek yeniden yazılır, başlık silinir
 

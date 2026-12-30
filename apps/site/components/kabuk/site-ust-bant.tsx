@@ -199,7 +199,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           },
         ]
       : []),
-    ...yol('ds.kisa-uygun-urun', 'ds.mega-hesap-alt', bantAdresi(bant, 'hesapla')),
+    ...yol('ds.kisa-uygun-urun', 'ds.mega-hesap-alt', bantAdresi(bant, 'hesapla-fan')),
     ...yol('ds.kisa-alanlar', 'ds.mega-alan-alt', bantAdresi(bant, 'uygulama-alanlari')),
   ]
 

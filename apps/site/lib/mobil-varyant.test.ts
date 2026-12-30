@@ -66,7 +66,7 @@ describe('kapsam ve kapatma bayrağı', () => {
       '/tr/urunler/vortice-vort-quadro-p-12345', '/en/products/x/y',
       '/tr/markalar', '/en/brands', '/tr/markalar/vortice', '/en/brands/vortice',
       '/tr/arama', '/en/search', '/tr/hesap', '/en/account',
-      '/tr/hesapla', '/en/calculate', '/tr/uygulama-alanlari', '/en/applications', '/tr/uygulama-alanlari/konut-havalandirmasi', '/en/applications/x',
+      '/tr/hesapla', '/en/calculate', '/tr/hesapla/oda-icin-fan', '/en/calculate/air-curtain', '/tr/uygulama-alanlari', '/en/applications', '/tr/uygulama-alanlari/konut-havalandirmasi', '/en/applications/x',
     ]) {
       expect(varyantKapsamindaMi(yol), yol).toBe(true)
     }
@@ -212,6 +212,12 @@ describe('next.config telefon varyantı kuralları', () => {
       { source: '/en/account', has, destination: '/enm/hesap' },
       { source: '/tr/hesapla', has, destination: '/trm/hesapla' },
       { source: '/en/calculate', has, destination: '/enm/hesapla' },
+      { source: '/tr/hesapla/oda-icin-fan', has, destination: '/trm/hesapla/oda-icin-fan' },
+      { source: '/en/calculate/room-fan', has, destination: '/enm/hesapla/oda-icin-fan' },
+      { source: '/tr/hesapla/hava-perdesi', has, destination: '/trm/hesapla/hava-perdesi' },
+      { source: '/en/calculate/air-curtain', has, destination: '/enm/hesapla/hava-perdesi' },
+      { source: '/tr/hesapla/jet-fan', has, destination: '/trm/hesapla/jet-fan' },
+      { source: '/en/calculate/jet-fan', has, destination: '/enm/hesapla/jet-fan' },
     ])
   })
   it('kapsam kararı ve yazım kuralları aynı kayıttan: her kuralın kaynağı kapsamda, hedefi dışarıdan 404 (varyant parçası)', () => {

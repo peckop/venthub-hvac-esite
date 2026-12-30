@@ -62,6 +62,8 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
   // URN-203 arama sonuç sayfası: sorgusuz adres "en az 2 karakter" durumunu çizer ve veritabanı OKUMAZ (aramaYap kısa sorguda yükleyiciyi çağırmaz),
   // bu yüzden DB'siz tarayıcı kapısı tarar. EN adresi dışarıda `search`; proxy içeride `arama` klasörüne yazar (lib/rota/ic-yazim, ALT-320).
   '[lang]/arama': ['/tr/arama', '/en/search'],
+  // TSR-331 Hesapla araç sayfaları (HS3-3): sunucuda yalnız sabit varsayılan ekran; ilk öneri ve ürün adları katalogdan okunur, DB'siz kapıda taranmaz (VERI_ISTEYEN_SABLONLAR). EN adresi dışarıda `calculate/<araç>`; içeride `hesapla/[arac]`.
+  '[lang]/hesapla/[arac]': ['/tr/hesapla/oda-icin-fan', '/en/calculate/room-fan'],
   // STS-45 teklif iste formu: sunucuda yalnız sabit metin ve il/sektör listesi çizilir, veritabanı OKUMAZ (ürün arama yalnız yazınca istemciden çağrılır).
   '[lang]/teklif-iste': ['/tr/teklif-iste', '/en/request-quote'],
   // URN-353 talep alındı sayfası (B11; eşlik testi satırı rotayla aynı PR'da ister). EN adresi dışarıda `request-quote/thank-you`.
@@ -120,7 +122,7 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
  * VERI_ISTEYEN_SABLONLAR'dan çıkarılır. `VITRIN_SAYFALARI['[lang]/[bolum]/[slug]']` altındaki 4 adres rota tablosundan seçilmiş
  * gerçek kayıtlardır; veri geldiğinde ilk taranacak adresler bunlardır.
  */
-export const VERI_ISTEYEN_SABLONLAR: readonly string[] = ['[lang]/[bolum]', '[lang]/[bolum]/[slug]', '[lang]/teklif/[no]', '[lang]/auth/hesap-sec']
+export const VERI_ISTEYEN_SABLONLAR: readonly string[] = ['[lang]/[bolum]', '[lang]/[bolum]/[slug]', '[lang]/hesapla/[arac]', '[lang]/teklif/[no]', '[lang]/auth/hesap-sec']
 
 /**
  * Her zaman 404 veren yakalayıcı şablonlar (TSR-157, OPS izni 22 Aralık): sayfası `notFound()` çağırır, taranacak 200 yanıtı yoktur

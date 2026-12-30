@@ -1,4 +1,5 @@
 import { sozluk, type SozlukAnahtari } from '@/i18n'
+import { ACIK_ARACLAR } from '@/lib/hesaplayici/araclar'
 import type { Dil } from '@/lib/dil'
 import { GRUP_KADEMELERI } from '@/lib/katalog/sayfa/grup-kademe-tohum'
 import { MEKAN_SERI_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
@@ -190,6 +191,8 @@ const BOLUM_SATIRLARI: ReadonlyArray<{ id: string; baslik: SozlukAnahtari; satir
       { anahtar: 'f.markalar', tur: 'kok', kimlik: 'markalar' },
       { anahtar: 'ds.rehberler', tur: 'kok', kimlik: 'bilgi-merkezi' },
       { anahtar: 't.hesapla', tur: 'sabit', kimlik: 'hesapla' },
+      // TSR-331 (HS3-16, HS3-27): giriş + AÇIK araçlar, araç kaydından; kapalı araç satır olmaz.
+      ...ACIK_ARACLAR.map((a): Satir => ({ anahtar: a.ad as SozlukAnahtari, tur: 'sabit', kimlik: a.adresKimligi })),
       { anahtar: 'ds.belgeler', tur: 'sabit', kimlik: 'belgeler' },
     ],
   },

@@ -92,6 +92,7 @@ export function bantAdresleriDilden(dil: Dil): Partial<Record<BantKimligi, strin
     markalar: rotaAdresi('kok', 'markalar', dil),
     'bilgi-merkezi': rotaAdresi('kok', 'bilgi-merkezi', dil),
     hesapla: rotaAdresi('sabit', 'hesapla', dil),
+    'hesapla-fan': rotaAdresi('sabit', 'hesapla-fan', dil),
     belgeler: rotaAdresi('sabit', 'belgeler', dil),
     soru: destek,
     // DS-46: çapa dile göre (TR #sss, EN #faq; destek.tsx bölüm kimliği ve adres şemasıyla aynı: /en/faq → /en/support#faq).

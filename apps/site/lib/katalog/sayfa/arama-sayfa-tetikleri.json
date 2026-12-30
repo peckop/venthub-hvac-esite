@@ -34,8 +34,29 @@
       "kimlik": "hesapla",
       "anahtar": "t.hesapla",
       "hedef": { "tur": "sabit", "kimlik": "hesapla" },
-      "tr": ["hesap", "hesaplama", "debi hesabi", "kanal hesabi"],
-      "en": ["calculator", "airflow calculation"]
+      "tr": ["hesap", "hesaplama"],
+      "en": ["calculator"]
+    },
+    {
+      "kimlik": "hesapla-fan",
+      "anahtar": "ha.arac-fan-sade",
+      "hedef": { "tur": "sabit", "kimlik": "hesapla-fan" },
+      "tr": ["debi hesabi", "kanal hesabi"],
+      "en": ["airflow calculation"]
+    },
+    {
+      "kimlik": "hesapla-jet",
+      "anahtar": "jf.baslik",
+      "hedef": { "tur": "sabit", "kimlik": "hesapla-jet" },
+      "tr": ["jet fan hesabi"],
+      "en": ["jet fan calculation"]
+    },
+    {
+      "kimlik": "hesapla-perde",
+      "anahtar": "hp.baslik",
+      "hedef": { "tur": "sabit", "kimlik": "hesapla-perde" },
+      "tr": ["hava perdesi hesabi"],
+      "en": ["air curtain calculation"]
     },
     {
       "kimlik": "sss",

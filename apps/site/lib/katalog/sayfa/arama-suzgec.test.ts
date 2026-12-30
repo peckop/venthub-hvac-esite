@@ -106,7 +106,9 @@ describe('Sayfalar grubu: prototipin sekiz sayfası (AR-27)', () => {
     ['steps', 't.nasil-teklif-alinir=/en/support'],
     ['contact', 't.iletisim=/en/contact'],
     ['guide', 't.bilgi-merkezi=/en/knowledge-hub'],
-    ['airflow calculation', 't.hesapla=/en/calculate'],
+    ['airflow calculation', 'ha.arac-fan-sade=/en/calculate/room-fan'],
+    ['jet fan calculation', 'jf.baslik=/en/calculate/jet-fan'],
+    ['air curtain calculation', 'hp.baslik=/en/calculate/air-curtain'],
     ['faq', 't.sss=/en/support#faq'],
     ['help', 't.destek=/en/support'],
     ['brands', 't.markalar=/en/brands'],
@@ -120,8 +122,11 @@ describe('Sayfalar grubu: prototipin sekiz sayfası (AR-27)', () => {
     expect(await sayfalar('sık sorulan')).toContain('t.sss=/tr/destek#sss')
   })
 
-  it('Hesapla tetikleri prototipteki gibi: hesap, hesaplama, debi/kanal sözcük başından; "basınç kaybı", "seçim" Hesapla çıkarmaz', async () => {
-    for (const q of ['hesap', 'hesaplama', 'debi hesabi', 'kanal hesabi', 'debi', 'kanal']) expect(await sayfalar(q), q).toContain('t.hesapla=/tr/hesapla')
+  it('Hesapla tetikleri (TSR-331, HS3-25): hesap ve hesaplama girişe; debi/kanal hesabı Oda için fan aracına, jet fan ve hava perdesi hesabı kendi araçlarına; "basınç kaybı", "seçim" Hesapla çıkarmaz', async () => {
+    for (const q of ['hesap', 'hesaplama']) expect(await sayfalar(q), q).toContain('t.hesapla=/tr/hesapla')
+    for (const q of ['debi hesabi', 'kanal hesabi', 'debi', 'kanal']) expect(await sayfalar(q), q).toContain('ha.arac-fan-sade=/tr/hesapla/oda-icin-fan')
+    expect(await sayfalar('jet fan hesabi')).toContain('jf.baslik=/tr/hesapla/jet-fan')
+    expect(await sayfalar('hava perdesi hesabi')).toContain('hp.baslik=/tr/hesapla/hava-perdesi')
     for (const q of ['basinc kaybi', 'basınç kaybı', 'secim', 'seçim']) expect(await sayfalar(q), q).not.toContain('t.hesapla=/tr/hesapla')
     expect(await sayfalar('pressure drop', 'en')).toEqual([])
     // "calculator" TR sorgusunda boş (TR listesinde yok).
@@ -131,9 +136,9 @@ describe('Sayfalar grubu: prototipin sekiz sayfası (AR-27)', () => {
 })
 
 describe('sayfa tetik dosyası', () => {
-  it('sekiz sayfa; her anahtar iki dilde dolu çözülür; her hedef iki dilde adres verir', async () => {
+  it('on bir sayfa; her anahtar iki dilde dolu çözülür; her hedef iki dilde adres verir', async () => {
     const dosya = (await import('./arama-sayfa-tetikleri.json')).default
-    expect(dosya.sayfalar.map((s) => s.kimlik)).toEqual(['teklif-iste', 'nasil-teklif-alinir', 'iletisim', 'bilgi-merkezi', 'hesapla', 'sss', 'destek', 'markalar'])
+    expect(dosya.sayfalar.map((s) => s.kimlik)).toEqual(['teklif-iste', 'nasil-teklif-alinir', 'iletisim', 'bilgi-merkezi', 'hesapla', 'hesapla-fan', 'hesapla-jet', 'hesapla-perde', 'sss', 'destek', 'markalar'])
     const { sozluk } = await import('@/i18n')
     for (const k of dosya.sayfalar) {
       for (const dil of ['tr', 'en'] as const) {

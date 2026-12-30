@@ -23,7 +23,7 @@ const YOLLAR = [
   { kimlik: 'teklif', rota: 'teklif-iste', ikon: dosyaAdresi(teklifDosyasi), eylem: 'liste' },
   { kimlik: 'ara', rota: 'arama', ikon: dosyaAdresi(aramaDosyasi), eylem: 'arama' },
   { kimlik: 'belgeler', rota: 'belgeler', ikon: dosyaAdresi(belgelerDosyasi) },
-  { kimlik: 'hesapla', rota: 'hesapla', ikon: dosyaAdresi(hesaplaDosyasi) },
+  { kimlik: 'hesapla', rota: 'hesapla-fan', ikon: dosyaAdresi(hesaplaDosyasi) },
 ] as const satisfies ReadonlyArray<{ kimlik: KisaYolKimligi; rota: string; ikon: string; eylem?: KisaYolEylemi }>
 
 /** Adresi rota tablosunda olmayan yol çizilmez ("#" yer tutucu yazılmaz). */
