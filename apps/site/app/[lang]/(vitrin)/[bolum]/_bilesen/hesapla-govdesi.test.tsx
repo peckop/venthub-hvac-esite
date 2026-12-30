@@ -516,6 +516,23 @@ describe('Hesapla gövdesi: EN (sayı biçimi, "duct" terimi)', () => {
     }
     expect(metin()).not.toContain('⟦')
   })
+  it('TSR-328: giriş kutuları EN ondalık nokta, TR ondalık virgül gösterir; "2.7" ve "2,7" aynı sonucu verir', () => {
+    render(<HesaplaGovdesi {...en} />)
+    const yuk = (): HTMLInputElement => screen.getByLabelText(/^Ceiling height/, sayiKutusu) as HTMLInputElement
+    expect(yuk().value).toBe('2.7')
+    fireEvent.change(yuk(), { target: { value: '2,7' } })
+    expect(yuk().value).toBe('2.7')
+    const a = aside().textContent
+    fireEvent.change(yuk(), { target: { value: '2.7' } })
+    expect(yuk().value).toBe('2.7')
+    expect(aside().textContent).toBe(a)
+    fireEvent.click(screen.getByRole('tab', { name: /Air curtain/ }))
+    for (const k of [screen.getByLabelText(/^Door width/, sayiKutusu), screen.getByLabelText(/^Door height/, sayiKutusu)]) expect((k as HTMLInputElement).value).toMatch(/^\d+\.\d$/)
+    cleanup()
+    render(<HesaplaGovdesi {...taban} ilkOneri={null} />)
+    fireEvent.change(screen.getByLabelText(/^Tavan yüksekliği/, sayiKutusu), { target: { value: '2.7' } })
+    expect((screen.getByLabelText(/^Tavan yüksekliği/, sayiKutusu) as HTMLInputElement).value).toBe('2,7')
+  })
   it('fan: "duct" kullanılır, "boru" ve eksik anahtar yok', () => {
     render(<HesaplaGovdesi {...en} />)
     fireEvent.click(screen.getByRole('button', { name: /How will the air leave|exit|Step 2|^2/i }))

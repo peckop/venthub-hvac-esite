@@ -35,6 +35,11 @@ export const sayiYaz = (x: number | null | undefined, yer: string, n = 0): strin
 /** `yk(y, t)`: kaynaksız katsayıya dayanan sonuç "≈ " ile başlar (H:72). */
 export const yaklasikYaz = (y: boolean | undefined, t: string): string => (y === true ? '≈ ' : '') + t
 export const yerSecimi = (dil: 'TR' | 'EN'): string => (dil === 'EN' ? 'en-GB' : 'tr-TR')
+/**
+ * Giriş kutusunda görünen sayı yazısı (TSR-328): TR ondalık virgül, EN ondalık nokta. Durumdaki ham yazı değişmez; "2.7" ve "2,7" ikisi de
+ * `pozitif`/`sifirdanBuyuk` ile aynı sayıya çözülür. Hesapla kutularının hepsi (Alan, hat tablosu, hat debisi) bu işlevden geçer.
+ */
+export const girdiYaz = (v: string | null | undefined, dil: 'TR' | 'EN'): string => (v == null ? '' : dil === 'EN' ? v.replace(',', '.') : v.replace('.', ','))
 
 /* ——— Üretici verisi (HV) ——— */
 export interface PerdeModel { sku: string; seri: string; kapiM: number; debi: number; cikisHiz: number; isitici?: boolean }
