@@ -17,6 +17,11 @@ export function tarayiciDepolamasi(): Depolama | null {
 export interface DepoHucresi {
   oku: () => string | null
   yaz: (deger: string | null) => void
+  /**
+   * Kalıcı yazım KATI (STS-168, HS3-188): depo yazılamıyorsa (kapalı, engelli, kota dolu) `false` döner; bellek ve dinleyicilere DOKUNULMAZ.
+   * Yazılabildiyse bellek güncellenir, dinleyiciler bir kez haberdar olur ve `true` döner. `yaz` gibi belleğe sessizce düşmez.
+   */
+  yazKati: (deger: string) => boolean
   /** Dönüş: aboneliği kaldırır. Aynı sekmedeki yazımları da, başka sekmenin yazımını da bildirir. */
   abone: (dinleyen: () => void) => () => void
 }
@@ -51,6 +56,19 @@ export function depoHucresi(anahtar: string, depolama: () => Depolama | null): D
         yazilamadi = true
       }
       dinleyenler.forEach((dinleyen) => dinleyen())
+    },
+    yazKati(deger) {
+      try {
+        const depo = depolama()
+        if (!depo) return false
+        depo.setItem(anahtar, deger)
+      } catch {
+        return false
+      }
+      bellek = deger
+      yazilamadi = false
+      dinleyenler.forEach((dinleyen) => dinleyen())
+      return true
     },
     abone(dinleyen) {
       dinleyenler.add(dinleyen)
