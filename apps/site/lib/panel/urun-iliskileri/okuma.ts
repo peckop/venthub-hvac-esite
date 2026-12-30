@@ -1,7 +1,10 @@
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import { type IliskiOkuma, iliskiTuruMu, type IliskiSatiri } from './tipler'
+import type { KimlikSonucu, ListeDurumu } from '@/lib/panel/liste/tipler'
+
+import { iliskiKimlikleri } from './sorgu'
+import { type IliskiOkuma, iliskiTuruMu, type IliskiSatiri, type IliskiTuru } from './tipler'
 
 /**
  * Panel › Ürün ilişkileri okuma katmanı (URN-383; IM-2, IM-3). Servis kalıbı: ilk parametre oturumlu istemci (kural 2), yönetici anahtarı yok, YALNIZ GET (select).
@@ -122,4 +125,16 @@ export async function iliskileriOku(supabase: SupabaseClient<Database>, kiraciId
   } catch {
     return { durum: 'olculemedi' }
   }
+}
+
+/**
+ * "Süzgece uyan N ilişkinin hepsini seç" (URN-435): liste sayfasıyla AYNI okuma (`iliskileriOku`, kiracı süzgeçli) ve AYNI süzgeç işlevi (`iliskiSuz` üzerinden `iliskiKimlikleri`);
+ * yalnız kimlik döner. Kiracı yoksa sorgu atılmaz (`yetkisiz`); "kayıt yok" boş kimlik listesidir.
+ */
+export async function iliskiKimlikleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, durum: ListeDurumu, turAdi: (t: IliskiTuru) => string): Promise<KimlikSonucu> {
+  const okuma = await iliskileriOku(supabase, kiraciId)
+  if (okuma.durum === 'yetkisiz') return { ok: false, hata: 'yetkisiz' }
+  if (okuma.durum === 'olculemedi') return { ok: false, hata: 'okunamadi' }
+  if (okuma.durum === 'bos') return { ok: true, kimlikler: [] }
+  return { ok: true, kimlikler: iliskiKimlikleri(okuma.satirlar, durum, turAdi) }
 }

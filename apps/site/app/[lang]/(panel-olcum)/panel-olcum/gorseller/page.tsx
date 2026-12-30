@@ -17,5 +17,7 @@ export default async function PanelOlcumGorsellerSayfasi({ params, searchParams 
   const supabase = await panelOlcumIstemcisi()
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return GorsellerGovdesi({ supabase, lang, sorgu: gorselSorgusuUret(await searchParams) })
+  // URN-435: ölçüm yolunda da "Süzgece uyan N satırın hepsini seç" çıksın diye SALT OKUNUR ölçüm kimlik eylemi (örnek veri; üretim yolu `kimlik-eylemi.ts` kullanır).
+  const { olcumGorselKimlikleri } = await import('@/lib/panel-olcum/kimlik-eylem')
+  return GorsellerGovdesi({ supabase, lang, sorgu: gorselSorgusuUret(await searchParams), kimlikleriOku: olcumGorselKimlikleri })
 }

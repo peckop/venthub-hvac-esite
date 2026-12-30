@@ -12,6 +12,10 @@ import { SeriListe, type SeriListeDurumu } from '@/components/panel/urunler/seri
 import { UrunlerListe, type UrunListeDurumu } from '@/components/panel/urunler/urunler-liste'
 import { fiyatlarAdresi, yeniUrunAdresi } from '@/components/panel/urunler/yeni-urun'
 import type { Dil } from '@/lib/dil'
+import type { SunucuSeciliDisaAktar } from '@/components/panel/liste'
+import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
+import type { SeriSatiri } from '@/lib/panel/urunler/seri-tipler'
+import type { UrunSatiri } from '@/lib/panel/urunler/tipler'
 import { KURULU_SAYFALAR, PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { adresiOku } from '@/lib/panel/liste/adres'
 import { URUN_BOYUT, urunSorgusu } from '@/lib/panel/urunler/esleme'
@@ -30,7 +34,7 @@ import { iceAktarMetniDilden, urunMetniDilden } from './metin-dilden'
  * İstemci ve temiz `sorgu` (sayfanın `urunSorgusuUret`ten geçirdiği adres sorgusu) PARAMETREDİR; seri adresinin yönlendirmesi çağıran sayfadadır.
  * Bu dosya kapı çağırmaz, istemci kurmaz ve ortam bayrağı okumaz.
  */
-export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU, iceAktar }: { supabase: SupabaseClient<Database>; lang: Dil; sorgu: string; taban?: string; iceAktar?: IceAktarSaglayiciEylemleri }) {
+export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU, iceAktar, kimlikler }: { supabase: SupabaseClient<Database>; lang: Dil; sorgu: string; taban?: string; iceAktar?: IceAktarSaglayiciEylemleri; kimlikler?: KimlikEylemleri }) {
   const seviye = seviyeOku(sorgu)
   const metin = urunMetniDilden(lang)
   const HAD = metin['pu.henuz-acik-degil'] ?? ''
@@ -86,9 +90,9 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU, iceA
       {/* Yükleniyor (UL-85): yalnız veri bölümü akar; başlık ve eylemler hemen gelir (kural 5: sınır uç bileşeni sarar, sayfa kökünü değil). */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={6} etiket={metin['pu.yukleniyor']} />}>
         {seviye === 'seri' ? (
-          <SerilerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} seviyeAdresleri={seviyeAdresleri} />
+          <SerilerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} seviyeAdresleri={seviyeAdresleri} kimlikler={kimlikler} />
         ) : (
-          <UrunlerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} seviyeAdresleri={seviyeAdresleri} taban={taban} />
+          <UrunlerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} seviyeAdresleri={seviyeAdresleri} taban={taban} kimlikler={kimlikler} />
         )}
       </Suspense>
     </ListeSayfasi>
@@ -102,7 +106,17 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU, iceA
   )
 }
 
+/** "Süzgece uyan N satırın hepsini seç" sunucu eylemleri (URN-435; `kimlik-eylemi.ts`). Verilmediyse (ölçüm yolu) düğme çıkmaz. */
+export interface KimlikEylemleri {
+  urun: (sorgu: string) => Promise<KimlikSonucu>
+  seri: (sorgu: string, dil: string) => Promise<KimlikSonucu>
+  /** SEÇİLİ satırların iz yazan dışa aktarması (kimlikle, sunucudan; süzgeçle kesişmez). */
+  urunSecili?: (kimlikler: readonly string[], dil: 'tr' | 'en') => ReturnType<SunucuSeciliDisaAktar<UrunSatiri>>
+  seriSecili?: SunucuSeciliDisaAktar<SeriSatiri>
+}
+
 interface UrunlerVerisiProps {
+  kimlikler?: KimlikEylemleri
   supabase: SupabaseClient<Database>
   sorgu: string
   dil: Dil
@@ -113,7 +127,7 @@ interface UrunlerVerisiProps {
 }
 
 /** Seri seviyesinin veri bileşeni (Suspense içinde): `katalog_aile` sayfa başına okunur; hatalar durum olarak döner, fırlatmaz. */
-async function SerilerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri }: UrunlerVerisiProps) {
+async function SerilerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri, kimlikler }: UrunlerVerisiProps) {
   const kiraci = await kiraciKimligiOku(supabase)
   const okuma = await serileriListele(supabase, kiraci, seriSorgusu(adresiOku(sorgu), dil))
   const durum: SeriListeDurumu = okuma.durum
@@ -128,12 +142,14 @@ async function SerilerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri }: U
       dil={dil}
       metin={metin}
       seviyeAdresleri={seviyeAdresleri}
+      kimlikleriOku={kimlikler?.seri}
+      seciliDisaAktar={kimlikler?.seriSecili}
     />
   )
 }
 
 /** Veriyi okuyan sunucu bileşeni (Suspense içinde). Okuma hataları durum olarak döner, fırlatmaz. */
-async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri, taban = PANEL_KOKU }: UrunlerVerisiProps) {
+async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri, taban = PANEL_KOKU, kimlikler }: UrunlerVerisiProps) {
   const rpc = urunSorgusu(adresiOku(sorgu))
   // Kiracı önce: seri okuması da kiracı süzgeciyle gider (URN-382); kiracı yoksa hiçbir okuma sorgu atmaz.
   const kiraci = await kiraciKimligiOku(supabase)
@@ -170,6 +186,8 @@ async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri, tab
       turAdlari={turler !== null && turler.durum === 'tamam' ? turler.adlar : undefined}
       aileKodlari={turler !== null && turler.durum === 'tamam' ? turler.kodlar : undefined}
       durumMetni={durumMetni}
+      kimlikleriOku={kimlikler?.urun}
+      seciliDisaAktar={kimlikler?.urunSecili}
       kartTaban={taban}
       baslangicHedefleri={{ yeniAdres: yeniUrunAdresi(dil), fiyatlarAdresi: fiyatlarAdresi(dil) }}
       gorunumSimgeleri={{ tablo: panelSimgeleri().gorunumTablo ?? '', kart: panelSimgeleri().gorunumKart ?? '' }}

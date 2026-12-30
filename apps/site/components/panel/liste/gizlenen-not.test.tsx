@@ -42,7 +42,7 @@ interface Satir {
 }
 const sutunlar: ListeSutunu<Satir>[] = [{ id: 'ad', ad: 'Ad', metin: (k) => k.ad, hucre: (k) => k.ad, esnek: true }]
 const kayitlar: Satir[] = [0, 1, 2, 3].map((i) => ({ id: `id${i}`, ad: `Kayıt ${i}` }))
-const ortak = { ad: 'deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, metin, dil: 'tr' as const, bos: 'Kayıt yok', kayitlar }
+const ortak = { ad: 'deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, secimKurali: 'kal' as const, metin, dil: 'tr' as const, bos: 'Kayıt yok', kayitlar }
 
 const kabuk = (ic: React.ReactNode, dc: DurumCubuguDeger) => render(<DurumCubuguBaglam.Provider value={dc}>{ic}</DurumCubuguBaglam.Provider>)
 
@@ -65,6 +65,16 @@ describe('gizlenen sütun notu durum çubuğunda (TSR-315)', () => {
     expect(serit.textContent).toBe(`4 kayıt · ${NOT}`)
     expect(r.container.querySelector('[data-dt-gizlenen]')).toBeNull()
     expect(ek).not.toHaveBeenCalled()
+  })
+
+  it('şerit flex olduğundan özet, ayraç ve not TEK blok metin akışındadır (ayraç boşlukları düşmez: "1 · Sığmayan"); kesme yalnız notta', () => {
+    const r = kabuk(<IstemciListe {...ortak} />, { yaz: vi.fn(), ek: vi.fn() })
+    const serit = r.container.querySelector('[data-liste-durum]') as HTMLElement
+    expect(serit.children).toHaveLength(1)
+    const akis = serit.children[0] as HTMLElement
+    expect(akis.textContent).toBe(`4 kayıt · ${NOT}`)
+    expect(akis.style.textOverflow).toBe('ellipsis')
+    expect(akis.querySelector('[data-liste-durum-ek]')?.textContent).toBe(NOT)
   })
 
   it('not kalkınca (pencere genişledi) şerit yalnız özete döner', () => {

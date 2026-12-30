@@ -241,6 +241,8 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
   return (
     <>
       <IstemciListe<KullaniciSatiri>
+        // Prototip kaynağı ölçülemedi (Kullanıcılar için urunler-mantik benzeri bir `yaz` bulunamadı); liste-kalip.js ortak kuralı varsayıldı: OPS karar verene dek 'kal'.
+        secimKurali="kal"
         ad="kullanicilar"
         etiket={metin.listeEtiketi}
         sutunAnahtar="ku-liste"

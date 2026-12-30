@@ -5,7 +5,7 @@ import type { PanelEylem } from '@/components/ds/surface/Panel'
 import type { PanoOzetOge } from '@/components/ds/data/PanoOzet'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListeDili } from '@/lib/panel/liste/sayi'
-import type { TopluSonuc } from '@/lib/panel/liste/secim'
+import type { SecimKurali, TopluSonuc } from '@/lib/panel/liste/secim'
 import type { MotorSutunu, Sira } from '@/lib/panel/liste/tipler'
 
 import type { ListeMetni } from './metin'
@@ -115,7 +115,14 @@ export type ListeYuklenme = 'hazir' | 'yukleniyor' | 'hata' | 'yetkisiz'
  */
 export type SunucuDisaAktarSonucu<T> =
   | { readonly ok: true; readonly iz: 'yazildi'; readonly kayitlar: readonly T[] }
-  | { readonly ok: false; readonly hata: 'yetkisiz' | 'okunamadi' | 'iz-yazilamadi' }
+  | { readonly ok: false; readonly hata: 'yetkisiz' | 'okunamadi' | 'iz-yazilamadi' | 'gecersiz-secim' | 'cok-secim' }
+
+/**
+ * SEÇİLİ satırların dışa aktarma yuvası (URN-435, sunucu kipi): ekranda seçili KİMLİKLER (başka sayfadaki ve süzgeç dışında kalanlar dahil) sunucuya gider; sunucu eylemi
+ * kimlik biçimini ve üst sınırı doğrular, kayıtları yalnız çağıranın kiracısından kimlikle okur, İZ YAZAR ve ancak iz yazıldıysa kayıtları döner (`SunucuDisaAktarSonucu`:
+ * iz yazılamazsa dosya yok). Dosyayı kalıp listenin MEVCUT sütunlarıyla üretir. Yuva yoksa kayıtları elde olmayan seçili satırlarda dışa aktarma çalışmaz (fail-closed).
+ */
+export type SunucuSeciliDisaAktar<T> = (kimlikler: readonly string[]) => Promise<SunucuDisaAktarSonucu<T>>
 
 /** Sunucu kipinin süzgeç rayındaki Görünüm, Grupla ve İndir blokları (prototip PanelUrunler/PanelUrunIliski rayı); `SunucuListe` `ray` ile ister. */
 export interface SunucuRayi<T> {
@@ -137,6 +144,11 @@ export interface ListeOrtak<T> {
   etiket: string
   sutunlar: readonly ListeSutunu<T>[]
   kimlik: (kayit: T) => string
+  /**
+   * ZORUNLU, varsayılanı YOK (URN-435): seçim arama, süzgeç, sayfa değişince düşer mi (`'dusur'`: prototip urunler-mantik, teklifler-mantik, cariler-mantik, panel-fiyatlar `yaz` → `secili: []`)
+   * yoksa kalır mı (`'kal'`: prototip ortak liste-kalip.js). Sıralama iki kuralda da seçimi düşürmez. Her liste kendi prototip kaynağına göre seçer (`lib/panel/liste/secim.ts`).
+   */
+  secimKurali: SecimKurali
   metin: ListeMetni
   dil: ListeDili
   varsayilanSira?: Sira

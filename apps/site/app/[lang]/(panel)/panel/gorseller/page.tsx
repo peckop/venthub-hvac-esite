@@ -6,6 +6,7 @@ import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 
 import { GorsellerGovdesi } from './govde'
+import { gorselKimlikleriniOku, gorselSecilileriDisaAktar } from './kimlik-eylemi'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,5 +25,5 @@ export default async function GorsellerSayfasi({ params, searchParams }: { param
   if (!dilMi(lang)) notFound()
   const sorgu = gorselSorgusuUret(await searchParams)
   const supabase = await supabaseSunucuIstemcisi()
-  return GorsellerGovdesi({ supabase, lang, sorgu })
+  return GorsellerGovdesi({ supabase, lang, sorgu, kimlikleriOku: gorselKimlikleriniOku, seciliDisaAktar: gorselSecilileriDisaAktar })
 }
