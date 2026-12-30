@@ -28,7 +28,12 @@ describe('derleme okuma ölçümü (ALT-426)', () => {
     expect(olcumOzeti().istek).toBe(0)
   })
 
-  it('yazma (POST) ve hatalı yanıt sayılmaz', async () => {
+  it('RPC okumaları (POST /rest/v1/rpc/...) sayılır, tablo adı rpc/<ad>', async () => {
+    await kur(() => new Response('[1,2]'))('https://x.supabase.co/rest/v1/rpc/get_family_detail', { method: 'POST' })
+    expect(olcumOzeti().tablolar['rpc/get_family_detail']).toEqual({ istek: 1, bayt: 5 })
+  })
+
+  it('yazma (RPC dışı POST) ve hatalı yanıt sayılmaz', async () => {
     await kur(() => new Response('{}'))(URL_AILE, { method: 'POST' })
     await kur(() => new Response('{"code":"42501"}', { status: 403 }))(URL_AILE)
     expect(olcumOzeti().istek).toBe(0)

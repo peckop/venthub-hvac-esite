@@ -33,7 +33,9 @@ export function derlemeYenidenDeneyenFetch(
       if (!derlemede()) return yanit
       if (yanit.ok) {
         // ALT-426: derlemenin canlıdan okuduğu bayt sayılır (yanıtın kopyası; gövdeye ve davranışa dokunmaz).
-        if (okumaMi(girdi, secenek)) await yanitiOlc(typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url, yanit)
+        // Okuma sayılır: GET/HEAD ve /rest/v1/rpc/ (PostgREST RPC okumaları POST gider; yeniden deneme koşulu AYRI kalır, burada değişmez).
+        const adres = typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url
+        if (okumaMi(girdi, secenek) || adres.includes('/rest/v1/rpc/')) await yanitiOlc(adres, yanit)
         return yanit
       }
       let ms: number | undefined
