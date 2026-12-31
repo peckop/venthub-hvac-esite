@@ -65,6 +65,7 @@ describe('başlangıç ekranı (HS3-104…HS3-107, HS3-172…HS3-175)', () => {
     expect(olcu('ana')).toContain('Egzoz 1250 · EGZ-1250')
     expect(document.body.textContent).toContain('Fan, yangın debisine %50 pay eklenerek seçilir: 129.600')
     expect(screen.getByRole('link', { name: 'Hesapla' }).getAttribute('href')).toBe('/giris')
+    expect(screen.getByRole('link', { name: 'Bütün hesaplar' }).getAttribute('href')).toBe('/giris')
     const sira = ['.ha-ot-girdi', '.ha-ot-sahne', '.ha-ot-sonuc', '.ha-ot-modeller', '.ha-ot-detay'].map((s) => document.querySelector(s))
     for (let i = 1; i < sira.length; i++) expect((sira[i - 1] as Element).compareDocumentPosition(sira[i] as Element) & Node.DOCUMENT_POSITION_FOLLOWING, String(i)).toBeTruthy()
   })

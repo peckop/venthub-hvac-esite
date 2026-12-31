@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { rotaAdresi } from '@/lib/rota/cozucu'
-import { ACIK_ARACLAR, ARAC_KAYITLARI, IHTIYAC_SIRASI, SEKME_SIRASI, aracKaydi, ihtiyacSatirlari, type HesaplaAraci } from './araclar'
+import { ACIK_ARACLAR, ARAC_KAYITLARI, IHTIYAC_SIRASI, aracKaydi, ihtiyacSatirlari, type HesaplaAraci } from './araclar'
 
 /** TSR-331, HS3-2, HS3-48, HS3-49, HS3-80: tek araç kaydı; kapalı araç hiçbir yerde bağlantı olamaz. */
 describe('araç kaydı', () => {
@@ -45,8 +45,8 @@ describe('araç kaydı', () => {
     expect(ARAC_KAYITLARI.filter((a) => a.acik)).toHaveLength(4)
   })
 
-  it('sekme sırası bugünkü gibi; kayıtsız araçta aracKaydi fırlatır', () => {
-    expect(SEKME_SIRASI).toEqual(['fan', 'perde', 'jet'])
+  it('açık araçların sırası sabit; kayıtsız araçta aracKaydi fırlatır', () => {
+    expect(ACIK_ARACLAR.map((a) => a.kimlik)).toEqual(['fan', 'perde', 'jet', 'otopark'])
     expect(aracKaydi('jet').ad).toBe('jf.baslik')
     expect(() => aracKaydi('hrv' as HesaplaAraci)).toThrow()
   })

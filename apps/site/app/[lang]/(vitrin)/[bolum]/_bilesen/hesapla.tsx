@@ -3,7 +3,7 @@ import './hesapla-arac.css'
 import './hesapla-sahne.css'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
-import { SEKME_SIRASI, aracKaydi, type FormAraci, type HesaplaAraci } from '@/lib/hesaplayici/araclar'
+import { aracKaydi, type FormAraci, type HesaplaAraci } from '@/lib/hesaplayici/araclar'
 import { satirlariZenginlestir, urunKartBilgileri } from '@/lib/hesaplayici/fan-urun-bilgi'
 import { fanUrunBilgisiYukle, fanVeriSetiYukle } from '@/lib/hesaplayici/fan-veri-yukle'
 import { secHesapla } from '@/lib/hesaplayici/hesapla-sec'
@@ -19,7 +19,7 @@ import { haMetinSuz, seritMetni, type HesaplaUrun } from './hesapla-ortak'
 
 /**
  * Hesapla araç sayfaları (URN-206, TSR-166, TSR-311, TSR-331): `/tr/hesapla/oda-icin-fan` vb. (giriş ekranı `hesapla-giris.tsx`). SUNUCU bileşeni; statik/ISR (çerez, başlık ve `searchParams` okunmaz). Tek araç
- * (fan, hava perdesi, jet fan; sekmeli, canlı kesitli) `HesaplaGovdesi`'nin istemci ucudur ve `useSearchParams` kullanmaz: adres parametrelerini ilk
+ * (fan, hava perdesi ya da jet fan; canlı kesitli) `HesaplaGovdesi`'nin istemci ucudur ve `useSearchParams` kullanmaz: adres parametrelerini ilk
  * yüklemede `window.location.search`'ten okur (şartname HS2-12). Fan önerisi `/api/hesapla-sec` ucundan gelir (1.238 modelin listesi tarayıcıya gitmez);
  * varsayılan girdi için sunucu aynı hesabı burada yapar ve ilk HTML'e koyar (HS2-5). HRV hesaplayıcısı yoktur (OPS-701). Metin yalnız çizilen anahtarlar
  * (`HESAPLA_ANAHTARLARI`, `ha.*`) sözlükten süzülerek gider; sözlük modülü istemci kapanışına girmez (INV-YENI-SITE-SOZLUK-3).
@@ -77,7 +77,7 @@ async function ilkOneri(dil: Dil): Promise<OneriYaniti | null> {
 /**
  * Araç sayfası gövdesi (TSR-331, HS3-4): `/tr/hesapla/oda-icin-fan`, `/tr/hesapla/hava-perdesi`, `/tr/hesapla/jet-fan` ve EN eşleri. Araç yoldan gelir (HS3-7);
  * perde ve jet de artık ilk HTML'de kendi varsayılan ekranını taşır. Ürün adı, fotoğraf ve adres yalnız perde ve jet için okunur; ilk fan önerisi yalnız fan için hesaplanır.
- * Sekme, giriş ve yol adresleri rota kaydından (kural 7).
+ * Giriş ("Bütün hesaplar") ve yol adresleri rota kaydından (kural 7).
  */
 export async function hesaplaAracGovdesi(dil: Dil, arac: FormAraci) {
   const s: Readonly<Record<string, string>> = sozluk(dil)
@@ -89,12 +89,10 @@ export async function hesaplaAracGovdesi(dil: Dil, arac: FormAraci) {
   const urunlerKoku = rotaAdresi('kok', 'urunler', dil) ?? anasayfa
   const teklifFormu = rotaAdresi('sabit', 'teklif-iste', dil) ?? anasayfa
   const girisHref = rotaAdresi('sabit', 'hesapla', dil) ?? anasayfa
-  const sekmeler = Object.fromEntries(SEKME_SIRASI.map((k) => [k, rotaAdresi('sabit', aracKaydi(k).adresKimligi, dil) ?? girisHref])) as Record<FormAraci, string>
   return (
     <HesaplaGovdesi
       dil={dil === 'en' ? 'EN' : 'TR'}
       arac={arac}
-      sekmeler={sekmeler}
       girisHref={girisHref}
       anasayfaHref={anasayfa}
       metin={metin}

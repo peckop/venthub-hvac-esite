@@ -19,6 +19,7 @@ import { OtoparkModelleri } from './hesapla-otopark-modeller'
 import { hataYazisi, Ikili, Kutu, type OtoparkBagi } from './hesapla-otopark-ortak'
 import { donukMu, EgzozSimgesi, OtoparkPlani, TazeSimgesi, useKap, type Nesne } from './hesapla-otopark-plan'
 import { OtoparkSonucu } from './hesapla-otopark-sonuc'
+import { AracUstu } from './hesapla-tum-bag'
 import { yuzdeYaz } from './hesapla-yazi'
 
 /**
@@ -159,7 +160,7 @@ export function OtoparkGovdesi({ dil, metin, serit, anasayfaHref, girisHref, jet
           <SectionRail mobil={mob} metin={serit} konum={konum} bolumler={[]} />
         </div>
         <div data-vh-hesapla="" data-screen-label="Hesapla otopark" lang={dil.toLowerCase()} className={'ha ha-ot' + (mob ? ' mob' : '')} style={{ ...KAP_STILI, color: 'hsl(var(--text-strong))' }}>
-          <header className="ha-ust"><h1>{A('ha.ot-baslik')}</h1></header>
+          <AracUstu baslik={A('ha.ot-baslik')} tumAd={A('ha.tum-hesaplar')} girisHref={girisHref} />
           <p className="ha-not ha-ot-alt">{A('ha.ot-alt')}</p>
 
           <div className="ha-ot-izgara">

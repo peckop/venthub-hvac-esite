@@ -1,5 +1,5 @@
 /**
- * Hesapla araç kaydı (TSR-331, şartname HS3-2, HS3-48, HS3-49): TEK liste. Giriş kartları, araç sekmeleri, site haritası ve testler buradan okur;
+ * Hesapla araç kaydı (TSR-331, şartname HS3-2, HS3-48, HS3-49): TEK liste. Giriş kartları, site haritası ve testler buradan okur;
  * `acik:false` olan satır hiçbir yerde bağlantı olamaz (adres de yazılmaz). Adres metni burada DEĞİL `lib/rota/site-eki.ts` kayıtlarındadır
  * (`adresKimligi` ile okunur, kural 7); bu dosya saf veridir (sözlüğe, rotaya, ağa ulaşmaz).
  *
@@ -41,13 +41,10 @@ export const ARAC_KAYITLARI: readonly AracKaydi[] = [
   { kimlik: 'davlumbaz', ihtiyac: 'end', ad: 'ha.hz-davlumbaz', adresKimligi: null, acik: false },
 ]
 
-/** Sekme sırası bugünkü gibidir: Oda için fan, Hava perdesi, Jet fan (HS3-9). Otopark kat planında sekme yoktur (HS3-105). */
-export const SEKME_SIRASI: readonly FormAraci[] = ['fan', 'perde', 'jet']
-
 type AcikArac = AracKaydi & { readonly kimlik: HesaplaAraci; readonly adresKimligi: string }
 
 /** Sayfası olan araçlar, sabit sırayla (site haritası, `generateStaticParams`). */
-export const ACIK_ARACLAR: readonly AcikArac[] = ([...SEKME_SIRASI, 'otopark'] as const).flatMap((k) =>
+export const ACIK_ARACLAR: readonly AcikArac[] = (['fan', 'perde', 'jet', 'otopark'] as const).flatMap((k) =>
   ARAC_KAYITLARI.filter((a): a is AcikArac => a.kimlik === k && a.acik && a.adresKimligi !== null),
 )
 

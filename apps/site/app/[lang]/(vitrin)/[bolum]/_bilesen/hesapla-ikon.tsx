@@ -15,6 +15,7 @@ export const IK = {
   duvar: ['M6 3v18M11 3v18', 'M6 8h5M6 14h5', 'M14 12h7M18 9l3 3-3 3'],
   asagi: ['M6 9l6 6 6-6'],
   yukari: ['M6 15l6-6 6 6'],
+  sol: ['M15 6l-6 6 6 6'],
 } as const satisfies Readonly<Record<string, readonly string[]>>
 
 export type IkonAdi = keyof typeof IK

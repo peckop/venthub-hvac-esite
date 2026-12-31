@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Sayfa, { generateMetadata, generateStaticParams } from '@/app/[lang]/(vitrin)/[bolum]/page'
@@ -196,17 +196,19 @@ describe('hesapla sayfası: sunucu HTML ve içerik', () => {
     expect(html).not.toContain('NaN')
   })
 
-  it('Türkçe: başlık = araç adı, yol şeridi, üç sekme bağlantısı; İngilizce: sözlük İngilizce; HRV yok', async () => {
+  it('Türkçe: başlık = araç adı, yol şeridi, "Bütün hesaplar" bağlantısı, başka araca bağlantı yok; İngilizce: sözlük İngilizce; HRV yok', async () => {
     render(await AracSayfasi(aracOzellik('tr')))
     expect(screen.getByRole('heading', { level: 1, name: 'Oda için fan' })).toBeTruthy()
-    expect(within(screen.getByRole('navigation', { name: 'Hesaplama araçları' })).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/tr/hesapla/oda-icin-fan', '/tr/hesapla/hava-perdesi', '/tr/hesapla/jet-fan'])
+    expect(screen.getByRole('link', { name: 'Bütün hesaplar' }).getAttribute('href')).toBe('/tr/hesapla')
+    expect(document.querySelectorAll('a[href^="/tr/hesapla/"]')).toHaveLength(0)
     expect(screen.getByRole('link', { name: 'Hesapla' }).getAttribute('href')).toBe('/tr/hesapla')
     expect(document.body.textContent).not.toMatch(/HRV/)
     expect(screen.getByRole('link', { name: 'Anasayfa' }).getAttribute('href')).toBe('/tr')
     cleanup()
     render(await AracSayfasi(aracOzellik('en')))
     expect(screen.getByRole('heading', { level: 1, name: 'Fan for a room' })).toBeTruthy()
-    expect(within(screen.getByRole('navigation', { name: 'Calculation tools' })).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/en/calculate/room-fan', '/en/calculate/air-curtain', '/en/calculate/jet-fan'])
+    expect(screen.getByRole('link', { name: 'All calculators' }).getAttribute('href')).toBe('/en/calculate')
+    expect(document.querySelectorAll('a[href^="/en/calculate/"]')).toHaveLength(0)
     expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/en')
     expect(document.body.textContent).not.toContain('⟦')
   })

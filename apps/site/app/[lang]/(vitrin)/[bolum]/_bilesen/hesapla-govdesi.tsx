@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import React from 'react'
 import { PressureLoss } from '@/components/ds/data/basinc'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
@@ -15,7 +14,6 @@ import { adresDurumu, BAS, fanSorgusu, hatGuncelle, type Arac, type Durum } from
 import { useHesaplaDurumu } from './hesapla-durum-kabi'
 import { useEylemler } from './hesapla-eylem'
 import { Formul } from './hesapla-formul'
-import { IK, Yol } from './hesapla-ikon'
 import { AracModelleri, FanModelleri } from './hesapla-modeller'
 import { useFanOneri, type OneriYaniti } from './hesapla-oneri'
 import { metinKur, type HesaplaUrun } from './hesapla-ortak'
@@ -27,10 +25,11 @@ import { Foto, FanSonuc, JetSonucu, kisaAd, PerdeSonucu, urunBilgisi } from './h
 import { DETAY_BASLIK_KIMLIGI, DETAY_KART_KIMLIGI, HatCubugu } from './hesapla-hat-cubugu'
 import type { HesapBaglam, Koy } from './hesapla-tipler'
 import { fanSahneMetni, jetSahneMetni, mekanAdi, parcaAdi, payCumlesi, perdeSahneMetni, yuzdeYaz } from './hesapla-yazi'
+import { AracUstu } from './hesapla-tum-bag'
 import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
 
 /**
- * Hesapla sayfası gövdesi: tek araç, sekmeli (TSR-311 dilim 2b; şartname HS2-1…HS2-122; çizim `app.jsx`). Yeni araç eski dört kartın yerine geçer (HS2-122).
+ * Hesapla sayfası gövdesi: yoldan gelen tek araç, araçlar arası geçiş şeridi yok (TSR-332; TSR-311 dilim 2b; şartname HS2-1…HS2-122; çizim `app.jsx`). Yeni araç eski dört kartın yerine geçer (HS2-122).
  * Tek `'use client'` ucu (kural 4); sayfa kökü ve ilk HTML sunucudan gelir (varsayılan sonuçlar ve ilk öneriler, HS2-5). Veri okuma, ürün adı ve görseli,
  * adres ve rota bağlama çağıranın (ÜRÜN). Hesap `lib/hesaplayici/` (saf); fan önerisi `/api/hesapla-sec` ucundan (sınırlı özet).
  *
@@ -43,9 +42,7 @@ export interface HesaplaGovdesiProps {
   dil: 'TR' | 'EN'
   /** Sayfanın aracı (TSR-331, HS3-7): yoldan gelir; adresteki `?arac=` okunmaz (eski sorgulu adres sunucuda araca 308 ile gider, HS3-6). */
   arac: FormAraci
-  /** Araç sekmelerinin adresleri (HS3-9; `rotaAdresi('sabit', adresKimligi, dil)`): her sekme gerçek bağlantıdır. */
-  sekmeler: Readonly<Record<FormAraci, string>>
-  /** Giriş ekranı adresi: yol satırındaki "Hesapla" bağlantısı (HS3-12). */
+  /** Giriş ekranı adresi: yol satırındaki "Hesapla" (HS3-12) ve başlığın yanındaki "Bütün hesaplar" bağlantısı (TSR-332). */
   girisHref: string
   /** Verilmezse kabuğun ölçü bağlamı (OlcuBaglam) kullanılır. */
   mobil?: boolean
@@ -78,7 +75,7 @@ const kaydir = (el: HTMLElement | null, mob: boolean): void => {
   window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (mob ? 72 : 116), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 }
 
-export function HesaplaGovdesi({ dil, arac, sekmeler, girisHref, mobil: mobilProp, anasayfaHref, metin, serit, urunler, teklifHref, veri, ilkOneri = null, sonraki }: HesaplaGovdesiProps) {
+export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayfaHref, metin, serit, urunler, teklifHref, veri, ilkOneri = null, sonraki }: HesaplaGovdesiProps) {
   const baglamMobil = React.useContext(OlcuBaglam)
   const mob = mobilProp ?? baglamMobil
   const A = React.useMemo(() => metinKur(metin), [metin])
@@ -87,10 +84,10 @@ export function HesaplaGovdesi({ dil, arac, sekmeler, girisHref, mobil: mobilPro
 
   /* Durum: ilk yükleme adres parametrelerinden (HS2-12), sonra kullanıcı değişiklikleri. Sunucu çıktısı ve ilk istemci çizimi `BAS`. */
   const arama = React.useSyncExternalStore(abone, aramaOku, aramaSunucu)
-  /* HS3-9: durum üst kapta (`hesapla/layout.tsx`) durur, araç değişince yaşar; araç HER ZAMAN yoldan gelir (HS3-7). */
+  /* HS3-9: durum üst kapta (`hesapla/layout.tsx`) durur, araç değişince yaşar; araç HER ZAMAN yoldan gelir (HS3-7). Başka araçtan gelen durumda model seçimi ve formül kapanır (HS2-8). */
   const { elle, setElle } = useHesaplaDurumu()
   const tabanDurum = React.useMemo<Durum>(() => ({ ...BAS, arac }), [arac])
-  const durumCoz = React.useCallback((x: Durum | null): Durum => (x === null ? (arama ? adresDurumu(arama, tabanDurum) : tabanDurum) : { ...x, arac }), [arama, tabanDurum, arac])
+  const durumCoz = React.useCallback((x: Durum | null): Durum => (x === null ? (arama ? adresDurumu(arama, tabanDurum) : tabanDurum) : x.arac === arac ? x : { ...x, arac, sec: null, formul: false }), [arama, tabanDurum, arac])
   const s = durumCoz(elle)
   const koy: Koy = React.useCallback((o) => {
     setElle((x) => {
@@ -244,13 +241,8 @@ export function HesaplaGovdesi({ dil, arac, sekmeler, girisHref, mobil: mobilPro
     return () => io.disconnect()
   }, [])
 
-  const araclar: ReadonlyArray<readonly [Arac, string, string]> = [
-    ['fan', A('ha.arac-fan-sade'), A('ha.arac-fan-alt')],
-    ['perde', A('hp.baslik'), A('ha.arac-perde-alt')],
-    ['jet', A('jf.baslik'), A('ha.arac-jet-alt')],
-  ]
   /* HS3-12: "Anasayfa › Hesapla › {araç adı}"; "Hesapla" girişe bağlantıdır, son parça bağlantısız. h1 = araç adı. */
-  const aracAdi = araclar.find(([id]) => id === st)?.[1] ?? A('t.hesapla')
+  const aracAdi = st === 'fan' ? A('ha.arac-fan-sade') : st === 'perde' ? A('hp.baslik') : A('jf.baslik')
   const konum = [{ ad: A('tx.e_anasayfa'), href: anasayfaHref }, { ad: A('t.hesapla'), href: girisHref }, { ad: aracAdi }]
   return (
     <main id="icerik" data-tur="hesapla" className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
@@ -259,18 +251,7 @@ export function HesaplaGovdesi({ dil, arac, sekmeler, girisHref, mobil: mobilPro
           <SectionRail mobil={mob} metin={serit} konum={konum} bolumler={[]} />
         </div>
         <div data-vh-hesapla="" data-screen-label="Hesapla" lang={dil.toLowerCase()} className={'ha' + (mob ? ' mob' : '')} style={{ ...KAP_STILI, color: 'hsl(var(--text-strong))' }}>
-          <header className="ha-ust">
-            <h1>{aracAdi}</h1>
-            {/* HS3-9: sekmeler gerçek bağlantıdır (`nav` + `a[aria-current=page]`); geçiş ayrı geçmiş kaydıdır (HS3-10), girilen değerler üst kapta kalır. */}
-            <nav className="ha-arac" aria-label={A('ha.arac-nav')}>
-              {araclar.map(([id, ad, alt]) => (
-                <Link key={id} href={sekmeler[id]} aria-current={st === id ? 'page' : undefined} onClick={() => koy({ sec: null, formul: false })}>
-                  <Yol d={IK[id]} b={mob ? 22 : 26} />
-                  <span><b>{ad}</b><small>{alt}</small></span>
-                </Link>
-              ))}
-            </nav>
-          </header>
+          <AracUstu baslik={aracAdi} tumAd={A('ha.tum-hesaplar')} girisHref={girisHref} />
           <div className="ha-izgara">
             <div className="ha-sol">
               <div className="ha-tezgah">
