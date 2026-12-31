@@ -9,6 +9,8 @@
  *  - jfBoy: OPS kararı (15.000 m; kaydırıcı üst ucu 2000 m kalır, büyüğü kutuya yazılır). jfEn, jfTra: kutunun kaydırıcı üst ucu (200 m, 6000 araç/saat).
  *  - jfYuk: OPS yükseklik kuralı (≤ 100 m).
  *  - jfKap: ÖNERİ, dayanak yok (kaydırıcısı yok); OPS'un üç sınırı gibi geniş bir tavan (100.000 araç).
+ *  - otBoy, otEn, otYuk: OPS kararı (TSR-332: kat 150 × 100 × 8 m). otToplam: ÖNERİ, dayanak yok (yalnız yönetmelik cümlesini etkiler).
+ *  - otKolon, otKanal, otHat, otDirsek: onaylı örneğin kutu aralıkları (HS3-114, HS3-200).
  */
 export const SINIR = {
   alan: 100_000,
@@ -21,6 +23,14 @@ export const SINIR = {
   jfYuk: 100,
   jfKap: 100_000,
   jfTra: 6_000,
+  otBoy: 150,
+  otEn: 100,
+  otYuk: 8,
+  otKolon: 20,
+  otToplam: 1_000_000,
+  otKanal: 6,
+  otHat: 200,
+  otDirsek: 20,
 } as const
 
 export type SinirAlani = keyof typeof SINIR

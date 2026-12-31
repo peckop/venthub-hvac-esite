@@ -1,3 +1,5 @@
+import { enOtopark, trOtopark } from './hesapla-otopark-ek'
+
 /**
  * Hesapla aracının (TSR-311 dilim 2b, şartname HS2-117) yeni metinleri: `ha.*` ön eki. `site-ek.ts` bunu `trEk`/`enEk` içine yayar; kurallar
  * (üretilmiş sözlükle çakışmaz, TR ve EN anahtar kümeleri eşit, üretilmiş sözlükteki bir değer yinelenmez) `site-ek.test.ts` ile ölçülür.
@@ -6,6 +8,8 @@
  * Kullanım yeri: `app/[lang]/(vitrin)/[bolum]/_bilesen/hesapla-*.tsx` (öksüz anahtar `hesapla-metin.test.ts` ile ölçülür).
  */
 export const trHesapla = {
+  // Otopark kat planı (TSR-332)
+  ...trOtopark,
   // Araç sekmeleri ve anlatım
   'ha.arac-fan-sade': 'Oda için fan',
   'ha.arac-fan-alt': 'banyo, mutfak, ofis, depo',
@@ -227,6 +231,7 @@ export const trHesapla = {
 } as const satisfies Readonly<Record<string, string>>
 
 export const enHesapla = {
+  ...enOtopark,
   'ha.arac-fan-sade': 'Fan for a room',
   'ha.arac-fan-alt': 'bathroom, kitchen, office, warehouse',
   'ha.arac-perde-alt': 'door entrance',

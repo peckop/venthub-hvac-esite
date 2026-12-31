@@ -165,8 +165,9 @@ describe('jet fan (HS-98, HS-94, HS-96)', () => {
 })
 
 describe('sabitler ve veri (HS-116…HS-127)', () => {
-  it('43 sabit; perde listesi 21, jet listesi 23 satır, hepsi KAYNAK içinde', () => {
-    expect(Object.keys(KAYNAK)).toHaveLength(43)
+  it('43 sabit + otopark kat planının 6 sabiti (TSR-332); perde listesi 21, jet listesi 23 satır, hepsi KAYNAK içinde', () => {
+    expect(Object.keys(KAYNAK).filter((a) => !a.startsWith('ot'))).toHaveLength(43)
+    expect(Object.keys(KAYNAK).filter((a) => a.startsWith('ot'))).toHaveLength(6)
     expect(PERDE_KAYNAK_SIRASI).toHaveLength(21)
     expect(JET_KAYNAK_SIRASI).toHaveLength(23)
     for (const a of [...PERDE_KAYNAK_SIRASI, ...JET_KAYNAK_SIRASI]) expect(KAYNAK).toHaveProperty(a)
