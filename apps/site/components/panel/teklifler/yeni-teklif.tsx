@@ -465,7 +465,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
             </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', alignItems: 'start', gap: 'var(--bosluk-20) var(--bosluk-24)' }}>
-            <div className="vh-belge" data-gf="0" data-ms="kalemler" data-alt={telSekme === 'kalemler' ? 'kalemler' : ''} style={{ minWidth: 0, gap: '7px' /* prototip telefon kartı: bölümler arası 7 (belge.css:126); `[data-vh-panel-teklif]` kartta olsa panel.css:182 8'e zorlar */ }}>
+            <div className="vh-belge" data-gf="0" data-ms="kalemler" data-alt={telSekme === 'kalemler' ? 'kalemler' : ''} style={{ minWidth: 0, gap: 'calc(var(--bosluk-14) / 2)' /* prototip telefon kartı: bölümler arası 7 (belge.css:126; token 7 yok: 14/2); `[data-vh-panel-teklif]` kartta olsa panel.css:182 8'e zorlar */ }}>
               <nav role="tablist" aria-label={M('tk.alt-sekme')} style={{ display: 'flex', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-4) 0 var(--bosluk-8)', overflowX: 'auto' }}>
                 {telefonSekmeleri.map((s) => (
                   <button key={s.id} type="button" role="tab" aria-selected={telSekme === s.id} onClick={() => setTelSekme(s.id)} style={{ flex: 'none', minHeight: 'var(--hedef-dokunma, 44px)', padding: '0 var(--bosluk-10)', border: 0, borderRadius: 'var(--bosluk-6)', background: telSekme === s.id ? 'hsl(var(--surface-inset))' : 'transparent', color: telSekme === s.id ? 'hsl(var(--text-strong))' : 'hsl(var(--text-body))', fontFamily: 'inherit', fontSize: 'var(--size-body)', fontWeight: telSekme === s.id ? 700 : 500, cursor: 'pointer' }}>
