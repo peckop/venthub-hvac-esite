@@ -649,6 +649,14 @@ gösterir):
 - **Tazelik AYNEN:** parça girdisi `aileModelleriYukle` ile AYNI `liste(urun)` etiketini (iki dil) taşır; bir model olayı parçayı düşürür, 24 saat emniyeti geçerlidir (kapı: `yukleyici.tazeleme.test.ts`). Parça en çok 50 seri (`SERI_TOPLU_AZAMI`); parça kimliği sıralı seri kimlik kümesidir.
 - **Kapı:** `model.test.ts` (`topluAileModelleri`), `yukleyici.tazeleme.test.ts` (parça etiketi ve olayı), `yukleyici.test.ts` (sarmal sayımı), `guvenlik.test.ts` (from() zincir sayısı 61), `index.test.ts`.
 
+### 5.9 Hesapla fan veri seti: süreç içi son-iyi-değer katmanı (URN-436, 31 Aralık 2026)
+
+- **Sorun (ölçüm, OPS günlüğü 31 Aralık):** `hesapla-fan-veri-seti` Next veri önbelleği girdisi, tazeleme çağrısı olmadan ısıtmadan 4 dk sonra tr ve en için bulunamadı (tr 5,8 sn soğuk okuma, ziyaretçi bekledi). Elenen: webhook (günlükte satır yok), boyut (362 KB), yeniden başlama (uptime 237 sn), bellekten atım (yerel deney: Next `FileSystemCache` atılan girdiyi diskten geri okur; Dockerfile `.next/cache` yazılabilir). Asıl sebep ayrışmadı (kalan: etiket bayatlığı, soft etiketler).
+- **Kural:** değer ayrıca süreç içinde (`globalThis`, `lib/katalog/sayfa/fan-veri-bellegi.ts`, anahtar kiracı+dil, en çok 8 girdi) tutulur; ziyaretçi soğuk okumayı yalnız süreçte hiç değer yokken bekler. Tazelik **zaman damgasıyla** ölçülür: değer, veritabanından okunduğu anı taşır (Next girdisinin içinde); webhook anından önce okunmuş değer bayattır. Bu yüzden `max` profilde Next'in sunduğu eski girdi "taze" diye saklanmaz.
+- **Profil kuralı:** `max` (içerik): eski değer sunulur, yenileme arkada tek uçuşla (eski kalma süresi = yenileme süresi, ~2-6 sn; Next eskiyi sunarsa 1 sn aralıkla yeniden dener). `anlik` (yayın durumu): eski değer ASLA sunulmaz, okuma taze değeri bekler (§ profil tablosu: ilk ziyaretçi eskiyi görmez); en çok 3 deneme. Isıtma isteği bayat değeri beklemeden dönmez.
+- **Eski kalma sınırı:** veri setinde FİYAT YOKTUR. Veritabanı kesintisinde `max` profilde en çok 24 saat (Next emniyet kemeriyle aynı); `anlik` profilde eski sunulmaz, ziyaretçi 503 görür.
+- **Kapı:** `fan-veri-bellegi.test.ts` (ilk okuma, tek uçuş, max eski sunma + SWR eski girdi, düşürme-okuma yarışı, anlik bekleme, uçuştaki eski okumanın saklanmaması, ısıtma bekleme, kiracı anahtarı, girdi sınırı), `app/api/webhook/supabase/route.test.ts` (profile göre düşürme).
+
 ---
 
 > v1.0 · 2026-08-15 · Bu cetvelin doğuş sebebi ölçülmüş bir olaydır, teorik bir tercih değil:
