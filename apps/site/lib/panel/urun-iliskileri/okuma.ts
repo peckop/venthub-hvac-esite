@@ -1,6 +1,7 @@
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { sinyalle } from '@/lib/panel/liste/sinyal'
 import type { KimlikSonucu, ListeDurumu } from '@/lib/panel/liste/tipler'
 
 import { iliskiKimlikleri } from './sorgu'
@@ -105,16 +106,16 @@ async function sayfaliTara(cagri: (bas: number, son: number) => PromiseLike<Tara
  * Kiracının BÜTÜN ürün ilişkileri (ad ve kodlarla). `kiraciId` null ise (belirteçte kiracı yok) hiçbir sorgu atılmaz, `yetkisiz` döner.
  * Hata ayrıntısı hiçbir yere yazılmaz; "kayıt yok" (`bos`), "okunamadı" (`olculemedi`) ve "yetkisiz" ayrıdır.
  */
-export async function iliskileriOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<IliskiOkuma> {
+export async function iliskileriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, sinyal?: AbortSignal): Promise<IliskiOkuma> {
   if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const iliskiler = await sayfaliTara((bas, son) =>
-      supabase.from('katalog_model_iliski').select(ILISKI_SECIM, { count: 'exact' }).eq('tenant_id', kiraciId).order('created_at', { ascending: true }).order('id', { ascending: true }).range(bas, son),
+      sinyalle(supabase.from('katalog_model_iliski').select(ILISKI_SECIM, { count: 'exact' }).eq('tenant_id', kiraciId).order('created_at', { ascending: true }).order('id', { ascending: true }).range(bas, son), sinyal),
     )
     if (iliskiler.durum !== 'tamam') return iliskiler
     if (iliskiler.ham.length === 0) return { durum: 'bos' }
     const modeller = await sayfaliTara((bas, son) =>
-      supabase.from('katalog_model').select(MODEL_SECIM, { count: 'exact' }).eq('tenant_id', kiraciId).order('id', { ascending: true }).range(bas, son),
+      sinyalle(supabase.from('katalog_model').select(MODEL_SECIM, { count: 'exact' }).eq('tenant_id', kiraciId).order('id', { ascending: true }).range(bas, son), sinyal),
     )
     if (modeller.durum !== 'tamam') return modeller
     const satirlar = iliskiSatirlariniCoz(iliskiler.ham, modeller.ham)
@@ -131,8 +132,8 @@ export async function iliskileriOku(supabase: SupabaseClient<Database>, kiraciId
  * "Süzgece uyan N ilişkinin hepsini seç" (URN-435): liste sayfasıyla AYNI okuma (`iliskileriOku`, kiracı süzgeçli) ve AYNI süzgeç işlevi (`iliskiSuz` üzerinden `iliskiKimlikleri`);
  * yalnız kimlik döner. Kiracı yoksa sorgu atılmaz (`yetkisiz`); "kayıt yok" boş kimlik listesidir.
  */
-export async function iliskiKimlikleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, durum: ListeDurumu, turAdi: (t: IliskiTuru) => string): Promise<KimlikSonucu> {
-  const okuma = await iliskileriOku(supabase, kiraciId)
+export async function iliskiKimlikleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, durum: ListeDurumu, turAdi: (t: IliskiTuru) => string, sinyal?: AbortSignal): Promise<KimlikSonucu> {
+  const okuma = await iliskileriOku(supabase, kiraciId, sinyal)
   if (okuma.durum === 'yetkisiz') return { ok: false, hata: 'yetkisiz' }
   if (okuma.durum === 'olculemedi') return { ok: false, hata: 'okunamadi' }
   if (okuma.durum === 'bos') return { ok: true, kimlikler: [] }

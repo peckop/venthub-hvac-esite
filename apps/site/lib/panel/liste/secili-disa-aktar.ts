@@ -5,6 +5,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { PANEL_ROLLERI, type Rol } from '@/lib/yetki/roller'
 
+import { sinyalle } from './sinyal'
+
 /**
  * Sunucu kipi SEÇİLİ satırların dışa aktarması (URN-435; ALT-476 iz yazan yuva kalıbı). Saf karar katmanı (DI'lı, çerezsiz testli); sunucu eylemleri ince kabuktur.
  *  - Yalnız panel rolleri (`PANEL_ROLLERI`, belirteçten); başka rolde, oturumsuzda ya da kiracısız çağrıda HİÇBİR sorgu ve iz atılmaz.
@@ -57,7 +59,7 @@ export interface SeciliDisaAktarIstegi<T> {
   readonly tablo: string
   readonly liste: string
   /** Kayıtları yalnız `kiraciId` kapsamında ve kimlikle okur; bulunamayan kimlik kayıt vermez. */
-  readonly oku: (supabase: SupabaseClient<Database>, kiraciId: string, kimlikler: readonly string[]) => Promise<SeciliOkuma<T>>
+  readonly oku: (supabase: SupabaseClient<Database>, kiraciId: string, kimlikler: readonly string[], sinyal?: AbortSignal) => Promise<SeciliOkuma<T>>
 }
 
 export type SeciliHata = 'yetkisiz' | 'okunamadi' | 'iz-yazilamadi' | 'gecersiz-secim' | 'cok-secim' | 'cok-istek'
@@ -78,7 +80,7 @@ export function seciliOnKontrol(istek: Pick<SeciliDisaAktarIstegi<unknown>, 'otu
   return null
 }
 
-export async function seciliDisaAktar<T>(supabase: SupabaseClient<Database>, istek: SeciliDisaAktarIstegi<T>): Promise<SeciliDisaAktarSonucu<T>> {
+export async function seciliDisaAktar<T>(supabase: SupabaseClient<Database>, istek: SeciliDisaAktarIstegi<T>, sinyal?: AbortSignal): Promise<SeciliDisaAktarSonucu<T>> {
   const { kiraciId, aktorId } = istek
   // Yetki ve kimlikler ilk sorgudan önce doğrulanır: geçersiz ya da çok = ret, ne okuma ne iz.
   const ret = seciliOnKontrol(istek)
@@ -88,7 +90,7 @@ export async function seciliDisaAktar<T>(supabase: SupabaseClient<Database>, ist
   if (kimlikler === null || kimlikler === 'cok') return hata('gecersiz-secim')
   let okuma: SeciliOkuma<T>
   try {
-    okuma = await istek.oku(supabase, kiraciId, kimlikler)
+    okuma = await istek.oku(supabase, kiraciId, kimlikler, sinyal)
   } catch {
     return hata('okunamadi')
   }
@@ -97,8 +99,10 @@ export async function seciliDisaAktar<T>(supabase: SupabaseClient<Database>, ist
   // Hiçbir seçili kimlik bu kiracıda bulunmadıysa "0 satırlık dosya" verilmez (kimlikler eski ya da başka kiracıya ait).
   if (okuma.kayitlar.length === 0) return hata('okunamadi')
   const satir = okuma.kayitlar.length
+  // Süre dolduysa (URN-439) iz YAZILMAZ: geç dönen okuma yan etki bırakmaz.
+  if (sinyal?.aborted === true) return hata('okunamadi')
   try {
-    const iz = await supabase.from('admin_audit_log').insert({
+    const iz = await sinyalle(supabase.from('admin_audit_log').insert({
       actor: aktorId,
       tenant_id: kiraciId,
       table_name: istek.tablo,
@@ -106,7 +110,7 @@ export async function seciliDisaAktar<T>(supabase: SupabaseClient<Database>, ist
       action: 'CUSTOM',
       after: { satir, secili: kimlikler.length, ozet: seciliOzeti(kimlikler) },
       comment: `${istek.liste} secili satirlar disa aktarimi: ${satir} satir`,
-    })
+    }), sinyal)
     if (iz.error) return hata('iz-yazilamadi')
   } catch {
     return hata('iz-yazilamadi')

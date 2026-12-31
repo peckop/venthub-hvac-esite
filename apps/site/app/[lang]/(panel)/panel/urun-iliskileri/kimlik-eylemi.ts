@@ -26,8 +26,8 @@ export async function iliskiKimlikleriniOku(sorgu: string, dil: string): Promise
     const metin = iliskiMetniDilden(gercekDil)
     const supabase = await supabaseSunucuIstemcisi()
     const kim = await cagiranBilgisi(supabase)
-    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'kimlik', (k) =>
-      iliskiKimlikleriOku(supabase, k.kiraciId, adresiOku(typeof sorgu === 'string' ? sorgu : ''), (t) => metin[TUR_AD_ANAHTARI[t]] ?? ''),
+    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'kimlik', (k, sinyal) =>
+      iliskiKimlikleriOku(supabase, k.kiraciId, adresiOku(typeof sorgu === 'string' ? sorgu : ''), (t) => metin[TUR_AD_ANAHTARI[t]] ?? '', sinyal),
     )
     return sonuc.durum === 'tamam' ? sonuc.deger : pahaliRet(sonuc)
   } catch {

@@ -15,5 +15,9 @@ export type SayfaOkumaSonucu<T> = { readonly durum: 'tamam'; readonly deger: T }
 export type SayfaOkumaSiniri = <T>(is: (kiraciId: string) => Promise<T>) => Promise<SayfaOkumaSonucu<T>>
 
 export function sayfaOkumaSiniri(kimlikOku: () => Promise<CagiranAnahtari>, siniri: PahaliEylemSiniri = pahaliEylemSiniri): SayfaOkumaSiniri {
-  return async <T>(is: (kiraciId: string) => Promise<T>): Promise<SayfaOkumaSonucu<T>> => siniri.calistir(await kimlikOku(), 'sayfa-oku', (k) => is(k.kiraciId))
+  return async <T>(is: (kiraciId: string) => Promise<T>): Promise<SayfaOkumaSonucu<T>> => {
+    const sonuc = await siniri.calistir(await kimlikOku(), 'sayfa-oku', (k) => is(k.kiraciId))
+    // `sayfa-oku` kilitsizdir ve süre sınırı yoktur (URN-439): `zaman-asimi` bu sınıfta üretilmez. Tip gereği muhafazakâr eşlenir (okuma yapılmadı sayılır).
+    return sonuc.durum === 'zaman-asimi' ? { durum: 'cok-istek' } : sonuc
+  }
 }

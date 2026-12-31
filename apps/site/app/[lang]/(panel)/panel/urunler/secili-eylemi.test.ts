@@ -26,6 +26,11 @@ const BEN = '22222222-2222-4222-8222-222222222222'
 const uuid = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const sira: string[] = []
 const izEkle = vi.fn<(satir: Record<string, unknown>) => Promise<{ error: { code: string } | null }>>()
+/** Gerçek sorgu kurucusu gibi `.abortSignal(...)` kabul eder (URN-439): kendisini döndürür. */
+const izSinyalli = (satir: Record<string, unknown>) => {
+  const sonuc = izEkle(satir)
+  return Object.assign(sonuc, { abortSignal: () => sonuc })
+}
 
 beforeEach(() => {
   pahaliEylemSiniri.sifirla()
@@ -37,7 +42,7 @@ beforeEach(() => {
   fabrika.mockReset()
   fabrika.mockImplementation(async () => {
     sira.push('istemci')
-    return { from: (tablo: string) => ({ insert: (satir: Record<string, unknown>) => (tablo === 'admin_audit_log' ? izEkle(satir) : Promise.reject(new Error('beklenmeyen tablo'))) }) }
+    return { from: (tablo: string) => ({ insert: (satir: Record<string, unknown>) => (tablo === 'admin_audit_log' ? izSinyalli(satir) : Promise.reject(new Error('beklenmeyen tablo'))) }) }
   })
   cagiran.mockReset()
   cagiran.mockResolvedValue({ oturumRolu: 'super_admin', kiraciId: KIRACI, benimId: BEN })
@@ -61,7 +66,7 @@ describe('urunSecilileriDisaAktar', () => {
     const s = await urunSecilileriDisaAktar([uuid(1), uuid(2)], 'en')
     expect(s).toEqual({ ok: true, iz: 'yazildi', kayitlar: [{ id: uuid(1) }, { id: uuid(2) }] })
     expect(sira.slice(0, 2)).toEqual(['kapi', 'istemci'])
-    expect(urunOku).toHaveBeenCalledWith(expect.anything(), KIRACI, [uuid(1), uuid(2)], 'en')
+    expect(urunOku).toHaveBeenCalledWith(expect.anything(), KIRACI, [uuid(1), uuid(2)], 'en', expect.any(AbortSignal))
     expect(izEkle).toHaveBeenCalledTimes(1)
     expect(izEkle.mock.calls[0]?.[0]).toMatchObject({ actor: BEN, tenant_id: KIRACI, table_name: 'katalog_model', action: 'CUSTOM', after: { satir: 2, secili: 2 } })
   })
@@ -113,7 +118,7 @@ describe('seriSecilileriDisaAktar', () => {
     const s = await seriSecilileriDisaAktar([uuid(5), uuid(6)])
     expect(s).toEqual({ ok: true, iz: 'yazildi', kayitlar: [{ id: uuid(5) }] })
     expect(sira.slice(0, 2)).toEqual(['kapi', 'istemci'])
-    expect(seriOku).toHaveBeenCalledWith(expect.anything(), KIRACI, [uuid(5), uuid(6)])
+    expect(seriOku).toHaveBeenCalledWith(expect.anything(), KIRACI, [uuid(5), uuid(6)], expect.any(AbortSignal))
     expect(izEkle.mock.calls[0]?.[0]).toMatchObject({ table_name: 'katalog_aile', tenant_id: KIRACI, after: { satir: 1, secili: 2 } })
   })
 

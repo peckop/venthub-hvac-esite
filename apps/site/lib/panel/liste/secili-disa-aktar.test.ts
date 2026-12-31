@@ -64,13 +64,37 @@ describe('parcala', () => {
   })
 })
 
+describe('seciliDisaAktar: iptal sinyali (URN-439)', () => {
+  it('sinyal okuyucuya iletilir; iz INSERT isteği de aynı sinyalle atılır', async () => {
+    const kayit: IzKaydi[] = []
+    const oku = okuyucu([{ id: uuid(1) }])
+    const sinyal = new AbortController().signal
+    const s = await seciliDisaAktar(izIstemcisi('tamam', kayit), { ...temel, secili: [uuid(1)], oku }, sinyal)
+    expect(s.ok).toBe(true)
+    expect(oku).toHaveBeenCalledWith(expect.anything(), KIRACI, [uuid(1)], sinyal)
+    expect(kayit).toHaveLength(1)
+  })
+
+  it('okuma sürerken süre dolduysa (sinyal iptal) iz YAZILMAZ ve kayıt verilmez: okunamadi', async () => {
+    const kayit: IzKaydi[] = []
+    const denetci = new AbortController()
+    const oku = vi.fn(async (): Promise<SeciliOkuma<{ id: string }>> => {
+      denetci.abort()
+      return { durum: 'tamam', kayitlar: [{ id: uuid(1) }] }
+    })
+    const s = await seciliDisaAktar(izIstemcisi('tamam', kayit), { ...temel, secili: [uuid(1)], oku }, denetci.signal)
+    expect(s).toEqual({ ok: false, hata: 'okunamadi' })
+    expect(kayit).toHaveLength(0)
+  })
+})
+
 describe('seciliDisaAktar', () => {
   it('mutlu yol: önce iz yazılır, sonra kayıtlar döner; iz satırı kim/kaç satır/kaç kimlik taşır, satır içeriği yok', async () => {
     const kayit: IzKaydi[] = []
     const oku = okuyucu([{ id: uuid(1) }, { id: uuid(2) }])
     const s = await seciliDisaAktar(izIstemcisi('tamam', kayit), { ...temel, secili: [uuid(1), uuid(2), uuid(3)], oku })
     expect(s).toEqual({ ok: true, iz: 'yazildi', kayitlar: [{ id: uuid(1) }, { id: uuid(2) }] })
-    expect(oku).toHaveBeenCalledWith(expect.anything(), KIRACI, [uuid(1), uuid(2), uuid(3)])
+    expect(oku).toHaveBeenCalledWith(expect.anything(), KIRACI, [uuid(1), uuid(2), uuid(3)], undefined)
     expect(kayit).toHaveLength(1)
     expect(kayit[0]?.yol).toContain('/admin_audit_log')
     expect(kayit[0]?.govde).toMatchObject({ actor: BEN, tenant_id: KIRACI, table_name: 'katalog_model', action: 'CUSTOM', after: { satir: 2, secili: 3 } })

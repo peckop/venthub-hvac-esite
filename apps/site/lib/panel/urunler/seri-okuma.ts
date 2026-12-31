@@ -1,6 +1,7 @@
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { sinyalle } from '@/lib/panel/liste/sinyal'
 import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
 
 import { urunDurumuMu } from './esleme'
@@ -50,8 +51,8 @@ export function aramaMetni(ara: string): string {
   return ara.replace(/[%_*\\,()"]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-async function markaFiltresi(supabase: SupabaseClient<Database>, kiraciId: string, metin: string): Promise<{ durum: 'tamam'; kimlikler: string[] } | Hata> {
-  const { data, error } = await supabase.from('katalog_marka').select('id').eq('tenant_id', kiraciId).ilike('ad', `%${metin}%`).limit(MARKA_ARAMA_SINIRI)
+async function markaFiltresi(supabase: SupabaseClient<Database>, kiraciId: string, metin: string, sinyal?: AbortSignal): Promise<{ durum: 'tamam'; kimlikler: string[] } | Hata> {
+  const { data, error } = await sinyalle(supabase.from('katalog_marka').select('id').eq('tenant_id', kiraciId).ilike('ad', `%${metin}%`).limit(MARKA_ARAMA_SINIRI), sinyal)
   if (error) return hataDurumu(error)
   if (!Array.isArray(data) || data.length >= MARKA_ARAMA_SINIRI) return OLCULEMEDI
   const dizi: unknown[] = data
@@ -64,13 +65,13 @@ async function markaFiltresi(supabase: SupabaseClient<Database>, kiraciId: strin
 }
 
 /** `or` süzgeci: seri adı (TR/EN), kod, seri kodu ve MARKA ADI. Arama metni boşsa süzgeç yok. */
-async function aramaFiltresi(supabase: SupabaseClient<Database>, kiraciId: string, ara: string | null): Promise<{ durum: 'tamam'; filtre: string | null } | Hata> {
+async function aramaFiltresi(supabase: SupabaseClient<Database>, kiraciId: string, ara: string | null, sinyal?: AbortSignal): Promise<{ durum: 'tamam'; filtre: string | null } | Hata> {
   const metin = ara === null ? '' : aramaMetni(ara)
   if (metin === '') {
     // Yalnız özel karakterden oluşan arama listeyi süzgeçsiz bırakmaz: hiçbir satırla eşleşmeyen süzgeç (id hiçbir zaman null değildir).
     return { durum: 'tamam', filtre: ara !== null && ara.trim() !== '' ? 'id.is.null' : null }
   }
-  const marka = await markaFiltresi(supabase, kiraciId, metin)
+  const marka = await markaFiltresi(supabase, kiraciId, metin, sinyal)
   if (marka.durum !== 'tamam') return marka
   const parcalar = ['ad_tr', 'ad_en', 'kod', 'seri_kodu'].map((kolon) => `${kolon}.ilike."%${metin}%"`)
   if (marka.kimlikler.length > 0) parcalar.push(`marka_id.in.(${marka.kimlikler.join(',')})`)
@@ -107,16 +108,16 @@ export const KIMLIK_SAYFA_TAVANI = 10
  * "Süzgece uyan N seriyi seç" (URN-435): listenin kendi arama ve durum süzgeci (`aramaFiltresi` + `seriSorgusuKur`) ile yalnız kimlikler, liste sırasıyla.
  * Kiracı yoksa sorgu atılmaz (`yetkisiz`); hata ayrıntısı sızmaz.
  */
-export async function seriKimlikleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, p: SeriSorgusu): Promise<KimlikSonucu> {
+export async function seriKimlikleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, p: SeriSorgusu, sinyal?: AbortSignal): Promise<KimlikSonucu> {
   if (kiraciId === null) return { ok: false, hata: 'yetkisiz' }
   try {
-    const arama = await aramaFiltresi(supabase, kiraciId, p.ara)
+    const arama = await aramaFiltresi(supabase, kiraciId, p.ara, sinyal)
     if (arama.durum === 'yetkisiz') return { ok: false, hata: 'yetkisiz' }
     if (arama.durum !== 'tamam') return { ok: false, hata: 'okunamadi' }
     const kimlikler: string[] = []
     for (let s = 0; s < KIMLIK_SAYFA_TAVANI; s += 1) {
       const bas = s * KIMLIK_SAYFA_BOYU
-      const { data, error, count } = await seriSorgusuKur(supabase, kiraciId, p, arama.filtre, 'id').range(bas, bas + KIMLIK_SAYFA_BOYU - 1)
+      const { data, error, count } = await sinyalle(seriSorgusuKur(supabase, kiraciId, p, arama.filtre, 'id').range(bas, bas + KIMLIK_SAYFA_BOYU - 1), sinyal)
       if (error) return hataDurumu(error) === YETKISIZ ? { ok: false, hata: 'yetkisiz' } : { ok: false, hata: 'okunamadi' }
       if (!Array.isArray(data) || typeof count !== 'number') return { ok: false, hata: 'okunamadi' }
       const dizi: unknown[] = data
@@ -142,17 +143,20 @@ function satirCoz(ham: unknown): HamSatir | null {
 }
 
 /** Sayfadaki seri kimlikleri için model sayıları: tek akış, kimliğe göre sıralı sayfalar. Tavan aşılırsa `olculemedi`. */
-async function modelSayilari(supabase: SupabaseClient<Database>, kiraciId: string, kimlikler: readonly string[]): Promise<{ durum: 'tamam'; sayilar: Map<string, number> } | Hata> {
+async function modelSayilari(supabase: SupabaseClient<Database>, kiraciId: string, kimlikler: readonly string[], sinyal?: AbortSignal): Promise<{ durum: 'tamam'; sayilar: Map<string, number> } | Hata> {
   const sayilar = new Map<string, number>(kimlikler.map((k) => [k, 0]))
   for (let s = 0; s < MODEL_SAYFA_TAVANI; s += 1) {
     const bas = s * MODEL_SAYFA_BOYU
-    const { data, error } = await supabase
-      .from('katalog_model')
-      .select('aile_id')
-      .eq('tenant_id', kiraciId)
-      .in('aile_id', [...kimlikler])
-      .order('id', { ascending: true })
-      .range(bas, bas + MODEL_SAYFA_BOYU - 1)
+    const { data, error } = await sinyalle(
+      supabase
+        .from('katalog_model')
+        .select('aile_id')
+        .eq('tenant_id', kiraciId)
+        .in('aile_id', [...kimlikler])
+        .order('id', { ascending: true })
+        .range(bas, bas + MODEL_SAYFA_BOYU - 1),
+      sinyal,
+    )
     if (error) return hataDurumu(error)
     if (!Array.isArray(data)) return OLCULEMEDI
     const dizi: unknown[] = data
@@ -167,10 +171,10 @@ async function modelSayilari(supabase: SupabaseClient<Database>, kiraciId: strin
   return OLCULEMEDI
 }
 
-async function markaAdlari(supabase: SupabaseClient<Database>, kiraciId: string, kimlikler: readonly string[]): Promise<{ durum: 'tamam'; adlar: Map<string, string> } | Hata> {
+async function markaAdlari(supabase: SupabaseClient<Database>, kiraciId: string, kimlikler: readonly string[], sinyal?: AbortSignal): Promise<{ durum: 'tamam'; adlar: Map<string, string> } | Hata> {
   const adlar = new Map<string, string>()
   if (kimlikler.length === 0) return { durum: 'tamam', adlar }
-  const { data, error } = await supabase.from('katalog_marka').select('id, ad').eq('tenant_id', kiraciId).in('id', [...kimlikler])
+  const { data, error } = await sinyalle(supabase.from('katalog_marka').select('id, ad').eq('tenant_id', kiraciId).in('id', [...kimlikler]), sinyal)
   if (error) return hataDurumu(error)
   if (!Array.isArray(data)) return OLCULEMEDI
   const dizi: unknown[] = data
@@ -181,10 +185,10 @@ async function markaAdlari(supabase: SupabaseClient<Database>, kiraciId: string,
   return { durum: 'tamam', adlar }
 }
 
-async function turAdlari(supabase: SupabaseClient<Database>, kiraciId: string, kimlikler: readonly string[]): Promise<{ durum: 'tamam'; adlar: Map<string, { tr: string; en: string | null }> } | Hata> {
+async function turAdlari(supabase: SupabaseClient<Database>, kiraciId: string, kimlikler: readonly string[], sinyal?: AbortSignal): Promise<{ durum: 'tamam'; adlar: Map<string, { tr: string; en: string | null }> } | Hata> {
   const adlar = new Map<string, { tr: string; en: string | null }>()
   if (kimlikler.length === 0) return { durum: 'tamam', adlar }
-  const { data, error } = await supabase.from('katalog_kategori').select('id, ad_tr, ad_en').eq('tenant_id', kiraciId).in('id', [...kimlikler])
+  const { data, error } = await sinyalle(supabase.from('katalog_kategori').select('id, ad_tr, ad_en').eq('tenant_id', kiraciId).in('id', [...kimlikler]), sinyal)
   if (error) return hataDurumu(error)
   if (!Array.isArray(data)) return OLCULEMEDI
   const dizi: unknown[] = data
@@ -243,11 +247,11 @@ export async function serileriListele(supabase: SupabaseClient<Database>, kiraci
 }
 
 /** Ham seri satırlarına marka adı, tür adı ve model sayısını ekler (liste sayfası ve seçili dışa aktarma AYNI işlevi kullanır). */
-async function satirlariZenginlestir(supabase: SupabaseClient<Database>, kiraciId: string, satirlar: readonly HamSatir[]): Promise<{ durum: 'tamam'; satirlar: SeriSatiri[] } | Hata> {
+async function satirlariZenginlestir(supabase: SupabaseClient<Database>, kiraciId: string, satirlar: readonly HamSatir[], sinyal?: AbortSignal): Promise<{ durum: 'tamam'; satirlar: SeriSatiri[] } | Hata> {
   const [modeller, markalar, turler] = await Promise.all([
-    modelSayilari(supabase, kiraciId, satirlar.map((s) => s.id)),
-    markaAdlari(supabase, kiraciId, benzersiz(satirlar.map((s) => s.markaId))),
-    turAdlari(supabase, kiraciId, benzersiz(satirlar.map((s) => s.kategoriId))),
+    modelSayilari(supabase, kiraciId, satirlar.map((s) => s.id), sinyal),
+    markaAdlari(supabase, kiraciId, benzersiz(satirlar.map((s) => s.markaId)), sinyal),
+    turAdlari(supabase, kiraciId, benzersiz(satirlar.map((s) => s.kategoriId)), sinyal),
   ])
   if (modeller.durum !== 'tamam') return modeller
   if (markalar.durum !== 'tamam') return markalar
@@ -267,18 +271,18 @@ const SECILI_PARCA = 100
  * Seçili serilerin satırları (URN-435): `katalog_aile` kimlikle, KİRACI süzgeçli (`tenant_id`) ve 100'lük parçalarla okunur; süzgeçle kesişmez. Marka, tür ve model sayısı liste sayfasıyla
  * AYNI işlevden (`satirlariZenginlestir`) gelir. Bulunamayan kimlik (başka kiracının, silinmiş) sessizce düşer. Bozuk satır, hata ya da tavan aşımı `olculemedi` (eksik dosya verilmez).
  */
-export async function seciliSerileriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, kimlikler: readonly string[]): Promise<{ durum: 'tamam'; kayitlar: readonly SeriSatiri[] } | Hata> {
+export async function seciliSerileriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, kimlikler: readonly string[], sinyal?: AbortSignal): Promise<{ durum: 'tamam'; kayitlar: readonly SeriSatiri[] } | Hata> {
   if (kiraciId === null) return YETKISIZ
   try {
     // Ucuz erken ret (pahalı eylem): tek başlık sorgusuyla kiracının seri sayısı alınır; seçili (tekil) kimlik sayısı bunu aşıyorsa kimliklerin bir kısmı bu kiracıda YOKTUR
     // (uydurma, silinmiş ya da başka kiracının) ve 100'lük parça taramasına girilmez. Sayı okunamazsa ön kontrol atlanır, tarama kendi hata yollarıyla sürer.
-    const sayim = await supabase.from('katalog_aile').select('id', { count: 'exact', head: true }).eq('tenant_id', kiraciId)
+    const sayim = await sinyalle(supabase.from('katalog_aile').select('id', { count: 'exact', head: true }).eq('tenant_id', kiraciId), sinyal)
     if (sayim.error) return hataDurumu(sayim.error)
     if (typeof sayim.count === 'number' && new Set(kimlikler).size > sayim.count) return OLCULEMEDI
     const sonuc: SeriSatiri[] = []
     for (let bas = 0; bas < kimlikler.length; bas += SECILI_PARCA) {
       const parca = kimlikler.slice(bas, bas + SECILI_PARCA)
-      const { data, error } = await supabase.from('katalog_aile').select(SERI_SECIM).eq('tenant_id', kiraciId).in('id', [...parca]).order('id', { ascending: true })
+      const { data, error } = await sinyalle(supabase.from('katalog_aile').select(SERI_SECIM).eq('tenant_id', kiraciId).in('id', [...parca]).order('id', { ascending: true }), sinyal)
       if (error) return hataDurumu(error)
       if (!Array.isArray(data)) return OLCULEMEDI
       const satirlar: HamSatir[] = []
@@ -288,7 +292,7 @@ export async function seciliSerileriOku(supabase: SupabaseClient<Database>, kira
         satirlar.push(s)
       }
       if (satirlar.length === 0) continue
-      const zengin = await satirlariZenginlestir(supabase, kiraciId, satirlar)
+      const zengin = await satirlariZenginlestir(supabase, kiraciId, satirlar, sinyal)
       if (zengin.durum !== 'tamam') return zengin
       sonuc.push(...zengin.satirlar)
     }

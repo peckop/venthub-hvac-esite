@@ -62,6 +62,9 @@ async function disaAktar(dil: string, bicim: 'csv' | 'xlsx', suzgec?: string): P
   // sonra kullanıcı anahtarlı oran sınırı ve tek eşzamanlı eylem kilidi. Ret = `cok-istek` (okuma ve iz yok); fırlatma yolu eskisi gibi yukarı çıkar.
   const on = kullaniciOnKontrol(istek)
   if (on !== null) return on
-  const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'disa-aktar', () => kullaniciDisaAktar(supabase, istek))
-  return sonuc.durum === 'tamam' ? sonuc.deger : sonuc.durum === 'cok-istek' ? { ok: false, hata: { kod: 'cok-istek' } } : { ok: false, hata: { kod: 'yetkisiz' } }
+  const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'disa-aktar', (_k, sinyal) => kullaniciDisaAktar(supabase, istek, sinyal))
+  if (sonuc.durum === 'tamam') return sonuc.deger
+  // Süre aşımı (URN-439) yeni kod AÇMAZ: mevcut `okunamadi` (iz yazılmadan ya da dosya verilmeden).
+  if (sonuc.durum === 'cok-istek') return { ok: false, hata: { kod: 'cok-istek' } }
+  return { ok: false, hata: { kod: sonuc.durum === 'zaman-asimi' ? 'okunamadi' : 'yetkisiz' } }
 }

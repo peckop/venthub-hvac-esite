@@ -36,8 +36,8 @@ export async function urunKimlikleriniOku(sorgu: string): Promise<KimlikSonucu> 
   try {
     const supabase = await supabaseSunucuIstemcisi()
     const kim = await cagiranBilgisi(supabase)
-    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'kimlik', (k) =>
-      urunKimlikleriOku(supabase, k.kiraciId, urunSorgusu(adresiOku(typeof sorgu === 'string' ? sorgu : ''))),
+    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'kimlik', (k, sinyal) =>
+      urunKimlikleriOku(supabase, k.kiraciId, urunSorgusu(adresiOku(typeof sorgu === 'string' ? sorgu : '')), sinyal),
     )
     return sonuc.durum === 'tamam' ? sonuc.deger : pahaliRet(sonuc)
   } catch {
@@ -52,8 +52,8 @@ export async function seriKimlikleriniOku(sorgu: string, dil: string): Promise<K
     const gercekDil = dilMi(dil) ? dil : VARSAYILAN_DIL
     const supabase = await supabaseSunucuIstemcisi()
     const kim = await cagiranBilgisi(supabase)
-    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'kimlik', (k) =>
-      seriKimlikleriOku(supabase, k.kiraciId, seriSorgusu(adresiOku(typeof sorgu === 'string' ? sorgu : ''), gercekDil === 'en' ? 'en' : 'tr')),
+    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'kimlik', (k, sinyal) =>
+      seriKimlikleriOku(supabase, k.kiraciId, seriSorgusu(adresiOku(typeof sorgu === 'string' ? sorgu : ''), gercekDil === 'en' ? 'en' : 'tr'), sinyal),
     )
     return sonuc.durum === 'tamam' ? sonuc.deger : pahaliRet(sonuc)
   } catch {
@@ -79,12 +79,12 @@ export async function urunSecilileriDisaAktar(kimlikler: unknown, dil: string): 
       secili: kimlikler,
       tablo: 'katalog_model',
       liste: 'Urunler',
-      oku: (s, kiraci, ids) => seciliUrunDosyaSatirlari(s, kiraci, ids, gercekDil),
+      oku: (s, kiraci, ids, sinyal) => seciliUrunDosyaSatirlari(s, kiraci, ids, gercekDil, sinyal),
     }
     // Ucuz ön kontrol (yetki, biçim, 10.000 sınırı) SINIRDAN önce: geçersiz istek kotadan yemez ve kilit almaz.
     const on = seciliOnKontrol(istek)
     if (on !== null) return on
-    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'disa-aktar', () => seciliDisaAktar(supabase, istek))
+    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'disa-aktar', (_k, sinyal) => seciliDisaAktar(supabase, istek, sinyal))
     return sonuc.durum === 'tamam' ? sonuc.deger : pahaliRet(sonuc)
   } catch {
     return { ok: false, hata: 'okunamadi' }
@@ -100,7 +100,7 @@ export async function seriSecilileriDisaAktar(kimlikler: unknown): Promise<Secil
     const istek: SeciliDisaAktarIstegi<SeriSatiri> = { oturumRolu: kim.oturumRolu, kiraciId: kim.kiraciId, aktorId: kim.benimId, secili: kimlikler, tablo: 'katalog_aile', liste: 'Seriler', oku: seciliSerileriOku }
     const on = seciliOnKontrol(istek)
     if (on !== null) return on
-    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'disa-aktar', () => seciliDisaAktar(supabase, istek))
+    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'disa-aktar', (_k, sinyal) => seciliDisaAktar(supabase, istek, sinyal))
     return sonuc.durum === 'tamam' ? sonuc.deger : pahaliRet(sonuc)
   } catch {
     return { ok: false, hata: 'okunamadi' }
