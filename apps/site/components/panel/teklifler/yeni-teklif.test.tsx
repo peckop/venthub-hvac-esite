@@ -1,22 +1,43 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { Okuma, YerOzeti, YetkiliOzeti } from '@/lib/panel/teklifler/musteri-okuma'
+import type { TaslakSonucu } from '@/lib/panel/teklifler/taslak-yazma'
 import { yeniTeklifMetniDilden } from '@/lib/panel/teklifler/yeni-metin'
+import type { YeniTeklifVerisi } from '@/lib/panel/teklifler/yeni-veri'
 
 import { YeniTeklif, type YeniTeklifEylemleri } from './yeni-teklif'
 
 /**
- * "Yeni teklif" ekranı (STS-169, TB-6/7/8): alan hataları, ürün ekleme, toplam dökümü, Kaydet → taslak. Ağ yok; sunucu eylemleri sahte.
- * Hesap `lib/alan/belge.ts`'ten gelir (burada yalnız ekrana bağlanması sınanır).
+ * "Yeni teklif" belge ekranı (STS-169 parça A, TB-1..TB-8): kayıtlı cari, bağlı seçiciler, ürün ekleme, toplam, Kaydet → gerçek taslak isteği,
+ * hata yolları (cari yok, iskonto, sunucu hatası, çift tıklama), yetkiye göre alanlar. Ağ yok; sunucu eylemleri sahte.
  */
 const T = yeniTeklifMetniDilden('tr')
-const URUN = '22222222-2222-4222-8222-222222222222'
-const ID = '33333333-3333-4333-8333-333333333333'
+const M = (a: string): string => T[a] ?? ''
+const CARI = '11111111-1111-4111-8111-111111111111'
+const YETKILI = '22222222-2222-4222-8222-222222222222'
+const URUN = '33333333-3333-4333-8333-333333333333'
+const ID = '44444444-4444-4444-8444-444444444444'
+const BEN = '55555555-5555-4555-8555-555555555555'
 
-function eylemler(): { e: YeniTeklifEylemleri; ara: ReturnType<typeof vi.fn>; ac: ReturnType<typeof vi.fn> } {
-  const ara = vi.fn(async () => ({ ok: true as const, urunler: [{ id: URUN, ad: 'Lineo 60', kod: 'LN-60', marka: 'Venthub', fiyat: 100, kdv: 20, stok: 3 }] }))
-  const ac = vi.fn(async () => ({ ok: true as const, id: ID }))
-  return { e: { urunAra: ara, taslakAc: ac }, ara, ac }
+function veri(yama: Partial<YeniTeklifVerisi> = {}): YeniTeklifVerisi {
+  return {
+    cariler: { durum: 'tamam', veri: [{ id: CARI, kod: 'C-1', unvan: 'Deneme Mekanik', para: 'TRY', uyari: null }] },
+    projeler: { durum: 'tamam', veri: [] },
+    kurlar: { durum: 'tamam', veri: { USD: 40, EUR: null } },
+    adaylar: { durum: 'tamam', adaylar: [{ id: BEN, ad: 'Ben' }] },
+    kullanici: { id: BEN, ad: 'Ben', yonetici: false, maliyetYetkisi: false },
+    bugun: '2026-12-31',
+    ...yama,
+  }
+}
+
+function eylemler(taslak?: (g: unknown) => Promise<TaslakSonucu>): { e: YeniTeklifEylemleri; ac: ReturnType<typeof vi.fn> } {
+  const ac = vi.fn(taslak ?? (async () => ({ ok: true as const, id: ID })))
+  const yetkililer = async (): Promise<Okuma<readonly YetkiliOzeti[]>> => ({ durum: 'tamam', veri: [{ id: YETKILI, ad: 'Ayşe', unvan: '', birincil: true }] })
+  const yerleri = async (): Promise<Okuma<readonly YerOzeti[]>> => ({ durum: 'tamam', veri: [] })
+  const urunAra: YeniTeklifEylemleri['urunAra'] = async () => ({ ok: true, urunler: [{ id: URUN, ad: 'Lineo 60', kod: 'LN-60', marka: 'V', fiyat: 100, kdv: 20, stok: 3 }] })
+  return { e: { urunAra, taslakAc: ac, yetkilileri: yetkililer, yerleri }, ac }
 }
 
 beforeEach(() => {
@@ -26,83 +47,119 @@ afterEach(() => {
   cleanup()
 })
 
+function cariSec(): void {
+  const kutu = screen.getAllByRole('combobox').find((k) => k.tagName === 'INPUT') as HTMLElement
+  fireEvent.click(kutu)
+  fireEvent.keyDown(kutu, { key: 'ArrowDown' })
+  fireEvent.keyDown(kutu, { key: 'Enter' })
+}
+
 async function urunEkle(): Promise<void> {
-  const kutu = screen.getByLabelText(T['tk.hizli'] ?? '')
-  fireEvent.change(kutu, { target: { value: 'lineo' } })
+  fireEvent.change(screen.getByLabelText(M('tk.hizli')), { target: { value: 'lineo' } })
   const secenek = await screen.findByText('Lineo 60', {}, { timeout: 3000 })
   fireEvent.mouseDown(secenek)
   fireEvent.click(secenek)
 }
 
-function alanDoldur(): void {
-  fireEvent.change(screen.getByLabelText(new RegExp(T['yen.musteri-ad'] ?? '')), { target: { value: 'Ayşe Yılmaz' } })
-  fireEvent.change(screen.getByLabelText(new RegExp(T['yen.musteri-eposta'] ?? '')), { target: { value: 'ayse@ornek.com' } })
-  fireEvent.change(screen.getByLabelText(new RegExp(T['yen.musteri-telefon'] ?? '')), { target: { value: '0532 000 00 00' } })
-}
-
 describe('YeniTeklif', () => {
-  it('eylem verilmezse (ölçüm yolu) Kaydet devre dışıdır ve bölümler çizilir', () => {
-    const { container } = render(<YeniTeklif metin={T} listeAdresi="/tr/panel/teklifler" />)
-    expect((screen.getByRole('button', { name: T['yen.kaydet'] ?? '' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(container.querySelector('[data-yeni-musteri]')).not.toBeNull()
-    expect(container.querySelector('[data-yeni-kalemler]')).not.toBeNull()
-    expect(screen.getByText(T['yen.kalem-bos'] ?? '')).toBeTruthy()
+  it('eylem verilmezse Kaydet devre dışıdır; boş belge, toplam ve alt şerit çizilir', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    const kaydet = await screen.findByRole('button', { name: M('yen.kaydet') })
+    expect(kaydet.getAttribute('aria-disabled')).toBe('true')
+    expect(container.querySelector('[data-yeni-toplam]')).not.toBeNull()
+    expect(screen.getByText(M('tk.bos'))).toBeTruthy()
   })
 
-  it('boş formda Kaydet RPC çağırmaz, alan ve kalem hatalarını gösterir', async () => {
+  it('cari seçmeden Kaydet çağrı yapmaz ve alan hatasını gösterir; cari seçilince yetkili gelir', async () => {
     const { e, ac } = eylemler()
-    render(<YeniTeklif metin={T} eylemler={e} listeAdresi="/x" />)
-    fireEvent.click(screen.getByRole('button', { name: T['yen.kaydet'] ?? '' }))
-    await waitFor(() => expect(screen.getAllByText(T['yen.zorunlu'] ?? '').length).toBeGreaterThanOrEqual(3))
-    expect(screen.getByText(T['yen.hata-kalem-yok'] ?? '')).toBeTruthy()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    fireEvent.change(screen.getByLabelText(M('ttr.baslik')), { target: { value: 'servis' } })
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
     expect(ac).not.toHaveBeenCalled()
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0)
+    cariSec()
+    await waitFor(() => expect((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).value).toBe(YETKILI))
   })
 
-  it('ürün ekler, toplamı hesaplar (2 × 100 + %20 KDV = 240) ve Kaydet taslağı yazar', async () => {
-    const { e, ara, ac } = eylemler()
-    const { container } = render(<YeniTeklif metin={T} eylemler={e} listeAdresi="/x" />)
-    alanDoldur()
-    fireEvent.change(screen.getByLabelText(T['tk.hizli'] ?? ''), { target: { value: 'lineo × 2' } })
-    const secenek = await screen.findByText('Lineo 60', {}, { timeout: 3000 })
-    expect(ara).toHaveBeenCalledWith('lineo')
-    fireEvent.mouseDown(secenek)
-    fireEvent.click(secenek)
-    await waitFor(() => expect(container.querySelector('[data-yeni-toplam]')?.textContent).toMatch(/240,00/))
-    fireEvent.click(screen.getByRole('button', { name: T['yen.kaydet'] ?? '' }))
-    await waitFor(() => expect(ac).toHaveBeenCalledTimes(1))
-    expect(ac).toHaveBeenCalledWith({ contact_name: 'Ayşe Yılmaz', contact_email: 'ayse@ornek.com', contact_phone: '0532 000 00 00', currency: 'TRY', kalemler: [{ product_id: URUN, qty: 2, unit_price: 100, tax_rate: 20 }] })
-    expect(await screen.findByText(new RegExp(T['yen.kaydedildi'] ?? ''))).toBeTruthy()
-  })
-
-  it('sunucu hatasında girdi korunur ve koda göre ileti çıkar; çift tıklama tek çağrıdır', async () => {
-    const ara = vi.fn(async () => ({ ok: true as const, urunler: [{ id: URUN, ad: 'Lineo 60', kod: 'LN-60', marka: '', fiyat: 100, kdv: 20, stok: null }] }))
-    let bitir: (v: { ok: false; kod: 'dogrulama' }) => void = () => undefined
-    const ac = vi.fn(() => new Promise<{ ok: false; kod: 'dogrulama' }>((coz) => { bitir = coz }))
-    render(<YeniTeklif metin={T} eylemler={{ urunAra: ara, taslakAc: ac }} listeAdresi="/x" />)
-    alanDoldur()
+  it('cari ve ürünle Kaydet gerçek taslak isteğini yollar (contact_* yok, iskonto 0 iletilmez)', async () => {
+    const { e, ac } = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    cariSec()
     await urunEkle()
-    const dugme = screen.getByRole('button', { name: T['yen.kaydet'] ?? '' })
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    expect(screen.queryAllByRole('alert').map((a) => a.textContent)).toEqual([])
+    await waitFor(() => expect(ac).toHaveBeenCalledTimes(1))
+    const istek = ac.mock.calls[0]?.[0] as Record<string, unknown>
+    expect(istek.cari_id).toBe(CARI)
+    expect(istek.currency).toBe('TRY')
+    expect(Object.keys(istek).some((k) => k.startsWith('contact_'))).toBe(false)
+    const kalem = (istek.kalemler as Record<string, unknown>[])[0] ?? {}
+    expect(kalem.product_id).toBe(URUN)
+    expect('discount_rate' in kalem).toBe(false)
+    expect(await screen.findByText(new RegExp(M('yen.kaydedildi')))).toBeTruthy()
+  })
+
+  it('sunucu hatasında girdi korunur, koda göre ileti çıkar; çift tıklama tek çağrıdır', async () => {
+    let bitir: (s: TaslakSonucu) => void = () => undefined
+    const { e, ac } = eylemler(() => new Promise<TaslakSonucu>((coz) => { bitir = coz }))
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    cariSec()
+    await urunEkle()
+    const dugme = await screen.findByRole('button', { name: M('yen.kaydet') })
     fireEvent.click(dugme)
     fireEvent.click(dugme)
     await waitFor(() => expect(ac).toHaveBeenCalledTimes(1))
     bitir({ ok: false, kod: 'dogrulama' })
-    expect(await screen.findByText(T['yen.hata-dogrulama'] ?? '')).toBeTruthy()
-    expect((screen.getByLabelText(new RegExp(T['yen.musteri-ad'] ?? '')) as HTMLInputElement).value).toBe('Ayşe Yılmaz')
+    expect(await screen.findByText(M('yen.hata-dogrulama'))).toBeTruthy()
+    expect(screen.getByText('Lineo 60')).toBeTruthy()
   })
 
-  it('ürün araması başarısızsa hata satırı çıkar, öneri çıkmaz', async () => {
-    const ara = vi.fn(async () => ({ ok: false as const, kod: 'okunamadi' as const }))
-    render(<YeniTeklif metin={T} eylemler={{ urunAra: ara, taslakAc: vi.fn() }} listeAdresi="/x" />)
-    fireEvent.change(screen.getByLabelText(T['tk.hizli'] ?? ''), { target: { value: 'lineo' } })
-    expect(await screen.findByText(T['yen.urun-hata'] ?? '', {}, { timeout: 3000 })).toBeTruthy()
+  it('iskonto 0 dışı girilirse kaydetmeye çalışmaz (veri tarafı eksik)', async () => {
+    const { e, ac } = eylemler()
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    cariSec()
+    await urunEkle()
+    const iskonto = container.querySelector('input[aria-label*="%"]')
+    const alanlar = within(container).getAllByRole('textbox')
+    const hedef = (iskonto ?? alanlar.find((a) => (a as HTMLInputElement).value === '0')) as HTMLInputElement
+    fireEvent.change(hedef, { target: { value: '5' } })
+    expect(hedef.value).toBe('5')
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    expect(ac).not.toHaveBeenCalled()
+    expect(screen.queryAllByRole('alert').length).toBeGreaterThan(0)
   })
 
-  it('Teslim sekmesi henüz açık değil notunu gösterir, Kalemler geri getirir', () => {
-    const { container } = render(<YeniTeklif metin={T} listeAdresi="/x" />)
-    fireEvent.click(screen.getByRole('tab', { name: T['yen.sekme-teslim'] ?? '' }))
+  it('ürün araması başarısızsa hata satırı çıkar', async () => {
+    const { e } = eylemler()
+    const urunAra: YeniTeklifEylemleri['urunAra'] = async () => ({ ok: false, kod: 'okunamadi' })
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={{ ...e, urunAra }} listeAdresi="/x" />)
+    fireEvent.change(screen.getByLabelText(M('tk.hizli')), { target: { value: 'lineo' } })
+    expect(await screen.findByText(M('yen.urun-hata'), {}, { timeout: 3000 })).toBeTruthy()
+  })
+
+  it('kuru olmayan para birimi seçenek olarak çıkmaz; yönetici olmayan yalnız kendini sorumlu seçer', () => {
+    render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    const para = screen.getByLabelText(M('tk.a-para')) as HTMLSelectElement
+    const degerler = Array.from(para.options).map((o) => o.value)
+    expect(degerler).toContain('TRY')
+    expect(degerler).toContain('USD')
+    expect(degerler).not.toContain('EUR')
+    const sorumlu = screen.getByLabelText(M('pj.sorumlu')) as HTMLSelectElement
+    expect(Array.from(sorumlu.options).map((o) => o.value).filter((d) => d !== '')).toEqual([BEN])
+  })
+
+  it('Kâr özeti yalnız maliyet yetkisi olana çizilir', () => {
+    const { container, rerender } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    expect(container.textContent).not.toContain(M('tk.k-kar'))
+    rerender(<YeniTeklif metin={T} veri={veri({ kullanici: { id: BEN, ad: 'Ben', yonetici: false, maliyetYetkisi: true } })} listeAdresi="/x" />)
+    expect(container.textContent).toContain(M('tk.k-kar'))
+  })
+
+  it('Teslim sekmesi taslak işlevinde olmayan alan notunu gösterir, Kalemler geri getirir', () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    fireEvent.click(screen.getByRole('tab', { name: M('tk.oz-teslim') }))
     expect(container.querySelector('[data-yeni-sekme-kapali]')).not.toBeNull()
-    expect(container.querySelector('[data-yeni-kalemler]')).toBeNull()
-    fireEvent.click(screen.getByRole('tab', { name: new RegExp(T['tk.kalemler'] ?? '') }))
-    expect(container.querySelector('[data-yeni-kalemler]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: new RegExp(M('tk.kalemler')) }))
+    expect(container.querySelector('[data-kalemler]')).not.toBeNull()
   })
 })

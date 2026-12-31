@@ -1,237 +1,435 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
 
+import { CommandRibbon } from '@/components/ds/erp/CommandRibbon'
+import { Timeline } from '@/components/ds/erp/Timeline'
 import { Button } from '@/components/ds/button/Button'
-import { SectionHeading } from '@/components/ds/content/SectionHeading'
-import { ProductQuickAdd } from '@/components/ds/erp/ProductQuickAdd'
-import { type QuoteLine, QuoteLineTable } from '@/components/ds/erp/QuoteLineTable'
 import { Segmented } from '@/components/ds/form/Segmented'
-import { SelectField } from '@/components/ds/form/SelectField'
-import { TextField } from '@/components/ds/form/TextField'
-import { type AlanHatasi, BOS_MUSTERI, type EkranKalemi, type EkranMusterisi, ekranHatalari, ekranHesabi, hataVar, paraBicimle, taslakIstegi } from '@/lib/panel/teklifler/belge-taslagi'
-import { TASLAK_EN_COK_KALEM, type TaslakSonucu } from '@/lib/panel/teklifler/taslak-yazma'
-import type { UrunAramaSonucu, UrunOnerisi } from '@/lib/panel/teklifler/urun-arama'
+import { useDarEkran } from '@/components/panel/liste/dar-ekran'
+import {
+  bosBaslik,
+  type EkranBasligi,
+  type EkranKalemi,
+  ekranHatalari,
+  ekranHesabi,
+  fiyatYazisi,
+  hataVar,
+  kalemleriParaylaCevir,
+  listeFiyatiBelgeParasinda,
+  paraBicimle,
+  taslakIstegi,
+} from '@/lib/panel/teklifler/belge-taslagi'
+import { tarihGoster } from '@/lib/panel/teklifler/belge-tarih'
+import type { KurTablosu, YerOzeti, YetkiliOzeti } from '@/lib/panel/teklifler/musteri-okuma'
+import { sorumluSecenekleri } from '@/lib/panel/teklifler/sorumlu-kurali'
+import type { UrunOnerisi } from '@/lib/panel/teklifler/urun-arama'
+
+import { type BagliListe, bagliListeyeCevir, YeniTeklifAlanlari } from './yeni-teklif-alanlar'
+import { YeniTeklifKalemleri } from './yeni-teklif-kalemler'
+import { IstemciSonra, YeniTeklifAltSerit, YeniTeklifKutusu } from './yeni-teklif-kutu'
+import { type Metinler, type YeniTeklifEylemleri, type YeniTeklifVerisi } from './yeni-teklif-tipler'
+
+export type { YeniTeklifEylemleri, YeniTeklifVerisi } from './yeni-teklif-tipler'
 
 /**
- * Panel › Teklifler › Yeni teklif belge ekranı, İLK DİLİM (STS-169; şartname STS-130 TB-6 Müşteri/Genel, TB-7 Kalemler, TB-8 alt sekmeler; hesap EK-3 `lib/alan/belge.ts`).
- * Boş PanelTeklif (tur=teklif): müşteri alanları, hızlı ürün ekleme, kalem tablosu, toplam dökümü, Kaydet → GERÇEK taslak (`quote_manual_taslak_olustur`).
- * Eylemler DI ile gelir (sayfa sunucu eylemlerini verir, test sahtesini verir); VERİLMEZSE (ölçüm yolu) Kaydet devre dışıdır ve hiçbir çağrı yapılmaz.
- * Hatada girdi KORUNUR; alan hatası alanın altında, genel hata Kaydet'in yanında yazılır. Çift tıklama TEK çağrıdır. Bu dosya `i18n` içe almaz: metin prop olarak gelir.
- * Bu dilimde OLMAYANLAR (PR gövdesinde "fark" olarak yazılı): TB-1 kurucu kabuk ve TB-2 kayıt başlığı kartı, TB-3..5, TB-9..13; iskonto sütunu gizli (işlev 0'dan büyük iskontoyu reddeder).
+ * Panel › Teklifler › Yeni teklif BELGE EKRANI (STS-169 parça A; şartname STS-130 TB-1..TB-8, TB-14, EK-3, EK-14, EK-15; prototip `PanelTeklif.dc.html` tur=teklif, boş yeni belge).
+ * Kabuk (ERP üst menü, kırıntı) sitenin panel düzenindedir; bu bileşen belge gövdesini kurar: komut satırı (Gönder, Kaydet, Kaydet ve yazdır, Önizle, Diğer işlemler) + aşama oku,
+ * Genel alanlar, alt sekmeler, Kalemler, sağ Bilgi/Akış sütunu, alt durum şeridi; 375'te prototipin telefon düzeni (‹ başlık ⋮, rozet, aşama oku, sekmeler, müşteri kartı, alt çubuk).
+ * Müşteri KAYITLI CARİDİR; Yetkili/Proje/Yer canlı veriyle bağlı seçicilerdir; Kaydet GERÇEK taslak yazar (`quote_manual_taslak_olustur`). Eylemler DI ile gelir; VERİLMEZSE (eylemsiz çizim)
+ * okuma zincirleri çalışmaz ve Kaydet devre dışıdır, hiçbir çağrı yapılmaz. Hatada girdi KORUNUR; çift tıklama TEK çağrıdır. Bu dosya `i18n` içe almaz: metin prop olarak gelir.
+ * Görünür ama işlevi olmayanlar (PR gövdesinde "veri tarafı eksik"): Gönder / Kaydet ve yazdır / Önizle (kayıttan önce), yeni cari "+", teklif tarihi (işlev kendisi koyar),
+ * Teslim ve ödeme · Koşullar · Diğer bilgiler · Not alanları (taslak işlevinde yok), Müşteri/Kâr özeti sayıları (okuma yolu yok), iskonto (yalnız 0).
  */
-export type YeniTeklifEylemleri = {
-  readonly urunAra: (yazi: string) => Promise<UrunAramaSonucu>
-  readonly taslakAc: (girdi: unknown) => Promise<TaslakSonucu>
+
+const ASAMA = ['taslak', 'gonderildi', 'kabul', 'siparise_dondu'] as const
+const ALT_SEKMELER = ['kalemler', 'teslim', 'kosul', 'diger', 'not'] as const
+type AltSekme = (typeof ALT_SEKMELER)[number]
+const TELEFON_SEKMELERI = ['kalemler', 'teslimat', 'odeme', 'kosullar', 'akis'] as const
+type TelefonSekme = (typeof TELEFON_SEKMELERI)[number]
+
+type Sonuc = { readonly ok: true } | { readonly ok: false; readonly ileti: string }
+const BOS_KUR: KurTablosu = { USD: null, EUR: null }
+const kaydir = (id: string): void => {
+  document.getElementById(id)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
 }
 
-const PARALAR = ['TRY', 'USD', 'EUR'] as const
-const ARAMA_GECIKMESI_MS = 250
-
-function doldur(s: string, o: Record<string, string | number>): string {
-  return Object.entries(o).reduce((t, [k, v]) => t.split(`{${k}}`).join(String(v)), s)
-}
-
-const kart = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--surface-card))' } as const
-
-export function YeniTeklif({ metin, eylemler, listeAdresi, yerel = 'tr-TR' }: { metin: Readonly<Record<string, string>>; eylemler?: YeniTeklifEylemleri; listeAdresi: string; yerel?: string }) {
+export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR' }: { metin: Metinler; veri: YeniTeklifVerisi; eylemler?: YeniTeklifEylemleri; listeAdresi: string; yerel?: string }): ReactNode {
   const M = (a: string): string => metin[a] ?? ''
-  const [musteri, setMusteri] = useState<EkranMusterisi>(BOS_MUSTERI)
+  const dar = useDarEkran()
+  const { kullanici, bugun } = veri
+  const kurlar = veri.kurlar.durum === 'tamam' ? veri.kurlar.veri : BOS_KUR
+  const sorumlular = useMemo(
+    () => sorumluSecenekleri(veri.adaylar.durum === 'tamam' ? veri.adaylar.adaylar : [], kullanici.yonetici, kullanici.id, kullanici.ad),
+    [veri.adaylar, kullanici.yonetici, kullanici.id, kullanici.ad],
+  )
+  const cariler = veri.cariler.durum === 'tamam' ? veri.cariler.veri : []
+
+  const [baslik, setBaslik] = useState<EkranBasligi>(() => bosBaslik(bugun, kullanici.id ?? ''))
   const [kalemler, setKalemler] = useState<readonly EkranKalemi[]>([])
-  const [yazi, setYazi] = useState('')
-  const [oneriler, setOneriler] = useState<readonly UrunOnerisi[]>([])
-  const [aramaHatasi, setAramaHatasi] = useState<string | null>(null)
-  const [sekme, setSekme] = useState('kalemler')
+  const [yetkililer, setYetkililer] = useState<BagliListe<YetkiliOzeti>>({ durum: 'bekliyor' })
+  const [yerler, setYerler] = useState<BagliListe<YerOzeti>>({ durum: 'bekliyor' })
+  const [altSekme, setAltSekme] = useState<AltSekme>('kalemler')
+  const [telSekme, setTelSekme] = useState<TelefonSekme>('kalemler')
+  const [tumAlan, setTumAlan] = useState(false)
+  const [musteriAcik, setMusteriAcik] = useState(false)
+  const [yeniCariNotu, setYeniCariNotu] = useState(false)
+  const [degisti, setDegisti] = useState(false)
   const [denendi, setDenendi] = useState(false)
   const [bekliyor, setBekliyor] = useState(false)
-  const [sonuc, setSonuc] = useState<{ ok: true } | { ok: false; ileti: string } | null>(null)
+  const [sonuc, setSonuc] = useState<Sonuc | null>(null)
   const sayac = useRef(0)
-  const aramaNo = useRef(0)
+  const yetkiliNo = useRef(0)
+  const yerNo = useRef(0)
+  const bekleyenKayit = useRef(false)
 
-  // Hızlı ürün ekleme: yazı değişince gecikmeli arama; eski yanıt yeni yazıyı ezmez (sıra numarası).
-  useEffect(() => {
-    if (eylemler === undefined) return undefined
-    const q = yazi.replace(/\s*[×xX*]\s*\d+\s*$/, '').trim()
-    const no = ++aramaNo.current
-    if (q.length < 2) {
-      setOneriler([])
-      setAramaHatasi(null)
-      return undefined
-    }
-    const t = setTimeout(() => {
-      void eylemler.urunAra(q).catch(() => ({ ok: false as const, kod: 'okunamadi' as const })).then((s) => {
-        if (no !== aramaNo.current) return
-        if (s.ok) {
-          setOneriler(s.urunler)
-          setAramaHatasi(null)
-        } else {
-          setOneriler([])
-          setAramaHatasi((s.kod === 'yetkisiz' ? metin['yen.urun-yetkisiz'] : metin['yen.urun-hata']) ?? '')
+  const hatalar = useMemo(() => ekranHatalari(baslik, kalemler, bugun), [baslik, kalemler, bugun])
+  const hesap = useMemo(() => ekranHesabi(kalemler), [kalemler])
+  const cari = cariler.find((c) => c.id === baslik.cariId) ?? null
+  const para = baslik.para
+
+  const yerleriYukle = (projeId: string | null) => {
+    if (eylemler === undefined) return
+    const no = ++yerNo.current
+    setYerler({ durum: 'yukleniyor' })
+    void eylemler
+      .yerleri(projeId)
+      .catch(() => ({ durum: 'olculemedi' as const }))
+      .then((o) => {
+        if (no === yerNo.current) setYerler(bagliListeyeCevir(o))
+      })
+  }
+
+  const degis = <A extends keyof EkranBasligi>(alan: A, deger: EkranBasligi[A]) => {
+    setBaslik((b) => ({ ...b, [alan]: deger }))
+    setDegisti(true)
+    setSonuc(null)
+  }
+
+  const cariSec = (id: string) => {
+    setBaslik((b) => ({ ...b, cariId: id, yetkiliId: '', projeId: '', yerId: '' }))
+    setDegisti(true)
+    setSonuc(null)
+    setYeniCariNotu(false)
+    yerleriYukle(null)
+    if (eylemler === undefined) return
+    const no = ++yetkiliNo.current
+    setYetkililer({ durum: 'yukleniyor' })
+    void eylemler
+      .yetkilileri(id)
+      .catch(() => ({ durum: 'olculemedi' as const }))
+      .then((o) => {
+        if (no !== yetkiliNo.current) return
+        setYetkililer(bagliListeyeCevir(o))
+        // Birincil yetkili kendiliğinden seçilir (prototip müşteri kartı: birincil, yoksa ilk).
+        if (o.durum === 'tamam') {
+          const ilk = o.veri.find((y) => y.birincil) ?? o.veri[0]
+          if (ilk !== undefined) setBaslik((b) => (b.cariId === id ? { ...b, yetkiliId: ilk.id } : b))
         }
       })
-    }, ARAMA_GECIKMESI_MS)
-    return () => clearTimeout(t)
-  }, [yazi, eylemler, metin])
-
-  const hatalar = useMemo(() => ekranHatalari(musteri, kalemler), [musteri, kalemler])
-  const hesap = useMemo(() => ekranHesabi(kalemler), [kalemler])
-  const para = musteri.para
-
-  const hataMetni = (h: AlanHatasi | undefined): string | false => (h === undefined || !denendi ? false : h === 'zorunlu' ? M('yen.zorunlu') : M('yen.gecersiz'))
-  const musteriYaz = (alan: keyof EkranMusterisi) => (deger: string) => {
-    setMusteri((m) => ({ ...m, [alan]: deger }))
-    // Ürün fiyatı kayıtta TRY'dir; para birimi değişince önceden dolan fiyatlar yanlış para koduyla kalmasın (kullanıcı yeniden yazar).
-    if (alan === 'para') setKalemler((onceki) => onceki.map((k) => ({ ...k, fiyat: '' })))
-    setSonuc(null)
   }
 
-  const urunEkle = (id: string, adet: number) => {
-    const u = oneriler.find((x) => x.id === id)
-    if (u === undefined) return
+  const projeSec = (id: string) => {
+    setBaslik((b) => ({ ...b, projeId: id, yerId: '' }))
+    setDegisti(true)
+    setSonuc(null)
+    yerleriYukle(id === '' ? null : id)
+  }
+
+  const paraSec = (yeni: string) => {
+    if (yeni === baslik.para) return
+    setKalemler((onceki) => kalemleriParaylaCevir(onceki, baslik.para, yeni, kurlar))
+    degis('para', yeni)
+  }
+
+  const urunEkle = (u: UrunOnerisi, adet: number) => {
     setKalemler((onceki) => {
-      const mevcut = onceki.find((k) => k.urunId === id)
+      const mevcut = onceki.find((k) => k.urunId === u.id)
       if (mevcut !== undefined) return onceki.map((k) => (k.id === mevcut.id ? { ...k, miktar: String((Number(k.miktar) || 0) + adet) } : k))
       sayac.current += 1
-      return [...onceki, { id: `k${sayac.current}`, urunId: u.id, kod: u.kod, ad: u.ad, miktar: String(adet), fiyat: u.fiyat === null || musteri.para !== 'TRY' ? '' : String(u.fiyat), kdv: String(u.kdv) }]
+      const fiyat = fiyatYazisi(listeFiyatiBelgeParasinda(u.fiyat, para, kurlar))
+      return [...onceki, { id: `k${sayac.current}`, urunId: u.id, kod: u.kod, ad: u.ad, stok: u.stok, miktar: String(adet), fiyat, isk: '0', kdv: String(u.kdv), listeTL: u.fiyat }]
     })
-    setYazi('')
-    setOneriler([])
+    setDegisti(true)
     setSonuc(null)
   }
-
-  const satirlar: QuoteLine[] = kalemler.map((k) => ({
-    id: k.id,
-    kod: k.kod,
-    ad: k.ad,
-    miktar: k.miktar,
-    fiyat: k.fiyat,
-    kdv: k.kdv,
-    isk: [0, 0, 0],
-    tutar: paraBicimle(hesap.satirlar[k.id] ?? 0, para, yerel),
-  }))
-
-  const degis = (id: string, yama: Partial<QuoteLine>) => {
-    setKalemler((onceki) => onceki.map((k) => (k.id === id ? { ...k, ...(yama.miktar !== undefined ? { miktar: String(yama.miktar) } : {}), ...(yama.fiyat !== undefined ? { fiyat: String(yama.fiyat) } : {}), ...(yama.kdv !== undefined ? { kdv: String(yama.kdv) } : {}) } : k)))
+  const kalemDegis = (id: string, yama: Partial<Pick<EkranKalemi, 'miktar' | 'fiyat' | 'kdv' | 'isk'>>) => {
+    setKalemler((onceki) => onceki.map((k) => (k.id === id ? { ...k, ...yama } : k)))
+    setDegisti(true)
     setSonuc(null)
   }
-  const sil = (id: string) => setKalemler((onceki) => onceki.filter((k) => k.id !== id))
+  const kalemSil = (idler: readonly string[]) => {
+    setKalemler((onceki) => onceki.filter((k) => !idler.includes(k.id)))
+    setDegisti(true)
+  }
 
   const kaydet = async () => {
-    if (bekliyor || eylemler === undefined) return
+    if (bekleyenKayit.current || eylemler?.taslakAc === undefined) return
     setDenendi(true)
-    const istek = taslakIstegi(musteri, kalemler)
+    const istek = taslakIstegi(baslik, kalemler, bugun)
     if (istek === null || hataVar(hatalar)) {
       setSonuc({ ok: false, ileti: M('yen.hata-sayi') })
       return
     }
+    bekleyenKayit.current = true
     setBekliyor(true)
     try {
       const s = await eylemler.taslakAc(istek)
       if (s.ok) {
         setSonuc({ ok: true })
-        setMusteri(BOS_MUSTERI)
+        setBaslik(bosBaslik(bugun, kullanici.id ?? ''))
         setKalemler([])
+        setYetkililer({ durum: 'bekliyor' })
+        setYerler({ durum: 'bekliyor' })
         setDenendi(false)
+        setDegisti(false)
       } else {
         setSonuc({ ok: false, ileti: s.kod === 'yetkisiz' ? M('yen.hata-yetkisiz') : s.kod === 'dogrulama' ? M('yen.hata-dogrulama') : s.kod === 'ag' ? M('yen.hata-ag') : M('yen.hata-kayit') })
       }
     } catch {
       setSonuc({ ok: false, ileti: M('yen.hata-ag') })
     } finally {
+      bekleyenKayit.current = false
       setBekliyor(false)
     }
   }
 
-  const kalemHatasi = hatalar.kalemSayisi === 'bos' ? M('yen.hata-kalem-yok') : hatalar.kalemSayisi === 'cok' ? doldur(M('yen.hata-kalem-cok'), { n: TASLAK_EN_COK_KALEM }) : null
-  const satirYok = eylemler !== undefined && yazi.trim().length >= 2 && oneriler.length === 0 && aramaHatasi === null
+  const kalemHatasi = hatalar.kalemSayisi
+  const gonderIpucu = baslik.cariId === '' ? M('tk.gonder-once-musteri') : kalemler.length === 0 ? M('tk.gonder-once-urun') : M('tk.ad-once-kaydet')
+  const adimlar = ASAMA.map((a, i) => ({ id: a, ad: M(`bl.d-${a}`), durum: i === 0 ? ('sirada' as const) : ('bos' as const), ...(i === 0 ? { durumKod: a } : {}) }))
+  const kaydetKapali = eylemler?.taslakAc === undefined || bekliyor || !degisti
+
+  const asamaOku = (
+    <IstemciSonra>
+      <Timeline kip="sik" baslik={M('tk.asama')} adimlar={adimlar} mobil={dar} />
+    </IstemciSonra>
+  )
+
+  const alanlar = (
+    <YeniTeklifAlanlari
+      metin={metin}
+      baslik={baslik}
+      bugun={bugun}
+      yerel={yerel}
+      cariler={veri.cariler}
+      projeler={veri.projeler}
+      yetkililer={yetkililer}
+      yerler={yerler}
+      kurlar={veri.kurlar}
+      sorumlular={sorumlular}
+      sorumluOkundu={veri.adaylar.durum === 'tamam' || !kullanici.yonetici}
+      hatalar={hatalar.baslik}
+      denendi={denendi}
+      yeniCariNotu={yeniCariNotu}
+      onYeniCari={() => setYeniCariNotu((x) => !x)}
+      onDegis={degis}
+      onCari={cariSec}
+      onProje={projeSec}
+      onPara={paraSec}
+    />
+  )
+
+  const kalemBolumu = (
+    <YeniTeklifKalemleri
+      metin={metin}
+      para={para}
+      yerel={yerel}
+      dar={dar}
+      kalemler={kalemler}
+      hatalar={hatalar.kalemler}
+      kalemSayisiHatasi={kalemHatasi}
+      denendi={denendi}
+      urunAra={eylemler?.urunAra}
+      onEkle={urunEkle}
+      onDegis={kalemDegis}
+      onSil={kalemSil}
+    />
+  )
+
+  const sonucSatiri =
+    sonuc === null ? null : (
+      <span role={sonuc.ok ? 'status' : 'alert'} data-yeni-sonuc="" style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, color: sonuc.ok ? 'hsl(var(--text-strong))' : 'hsl(var(--status-danger))' }}>
+        {sonuc.ok ? M('yen.kaydedildi') : sonuc.ileti}
+        {sonuc.ok ? (
+          <>
+            {' '}
+            <a href={listeAdresi}>{M('yen.listeye-don')}</a>
+          </>
+        ) : null}
+      </span>
+    )
+
+  const altDigerSekme = (
+    <section id="adim-kosullar" data-adim="kosullar" data-m="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+      <p role="status" data-yeni-sekme-kapali="" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
+        {M('yen.sekme-kapali')}
+      </p>
+    </section>
+  )
+
+  if (dar) {
+    const musteriAd = cari === null ? M('tk.ad-musteri-yok') : cari.unvan
+    const yetkili = yetkililer.durum === 'tamam' ? yetkililer.veri.find((y) => y.id === baslik.yetkiliId) : undefined
+    const musteriAlt = [yetkili?.ad ?? '', tarihGoster(bugun), para].filter((x) => x !== '').join(' · ')
+    return (
+      <main id="icerik" data-gf-kabuk="" data-yeni-teklif="" data-yeni-telefon="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: '0 var(--bosluk-16) var(--bosluk-80, 80px)' }}>
+        <header data-yeni-ust="" style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', minHeight: 'var(--hedef-min)' }}>
+          <a href={listeAdresi} aria-label={M('pn.geri')} style={{ display: 'inline-flex', alignItems: 'center', minWidth: 'var(--hedef-min)', minHeight: 'var(--hedef-min)', color: 'hsl(var(--primary-navy))', textDecoration: 'none', fontSize: 'var(--size-h2)' }}>
+            ‹
+          </a>
+          <h1 style={{ margin: 0, flex: 1, fontSize: 'var(--size-h1)', lineHeight: 1.3 }}>{M('tk.yeni')}</h1>
+          <span data-yeni-rozet="" style={{ padding: '0 var(--bosluk-8)', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-inset))', fontSize: 'var(--size-caption)', fontWeight: 600 }}>
+            {cari === null ? M('tk.ad-musteri-yok') : M('bl.d-taslak')}
+          </span>
+          <details data-yeni-diger="" style={{ position: 'relative' }}>
+            <summary aria-label={M('pn.diger-islemler')} style={{ listStyle: 'none', cursor: 'pointer', minWidth: 'var(--hedef-min)', minHeight: 'var(--hedef-min)', display: 'grid', placeItems: 'center', fontSize: 'var(--size-h2)' }}>
+              ⋮
+            </summary>
+            <div style={{ position: 'absolute', right: 0, zIndex: 5, padding: 'var(--bosluk-8) var(--bosluk-12)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kucuk)', whiteSpace: 'nowrap' }}>
+              <a href={listeAdresi}>{M('yen.listeye-don')}</a>
+            </div>
+          </details>
+        </header>
+        <div data-yeni-asama="" style={{ overflowX: 'auto' }}>
+          {asamaOku}
+        </div>
+        <nav aria-label={M('tk.alt-sekme')}>
+          <Segmented
+            tur="sekme"
+            etiket={M('tk.alt-sekme')}
+            secili={telSekme}
+            onSec={(id) => setTelSekme((TELEFON_SEKMELERI.find((x) => x === id) ?? 'kalemler') as TelefonSekme)}
+            secenekler={[
+              { id: 'kalemler', ad: M('tk.kalemler') },
+              { id: 'teslimat', ad: M('ds.teklif-adim-teslimat') },
+              { id: 'odeme', ad: M('ta.kt-odeme') },
+              { id: 'kosullar', ad: M('tk.kosullar') },
+              { id: 'akis', ad: M('ak.baslik') },
+            ]}
+          />
+        </nav>
+        <button type="button" data-yeni-musteri-karti="" onClick={() => setMusteriAcik(true)} style={{ all: 'unset', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', minHeight: 'var(--hedef-min)', padding: 'var(--bosluk-8) var(--bosluk-12)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--surface-card))', cursor: 'pointer' }}>
+          <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+            <small style={{ color: 'hsl(var(--text-body))' }}>{M('tk.ad-musteri')}</small>
+            <b>{musteriAd}</b>
+            <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{musteriAlt}</span>
+          </span>
+          <span style={{ color: 'hsl(var(--primary-navy))', fontWeight: 600 }}>{M('tk.degistir')} ›</span>
+        </button>
+        {musteriAcik ? (
+          <div data-yeni-musteri-penceresi="" role="dialog" aria-modal="true" aria-label={M('tk.ad-musteri')} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 67, maxHeight: '85vh', overflowY: 'auto', padding: 'var(--bosluk-16)', background: 'hsl(var(--surface-card))', borderRadius: '12px 12px 0 0', boxShadow: '0 -4px 16px hsl(var(--text-strong) / .2)' }}>
+            <div className="vh-belge" data-gf="0" data-mus="1" data-ms="kalemler">
+              {alanlar}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 'var(--bosluk-12)' }}>
+              <Button tur="ana" onClick={() => setMusteriAcik(false)}>
+                {M('tk.tamam')}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+        {telSekme === 'kalemler' ? (
+          <div className="vh-belge" data-gf="0" data-ms="kalemler" data-alt="kalemler" data-vh-panel-teklif="">
+            {tumAlan ? alanlar : null}
+            {kalemBolumu}
+            <button type="button" data-yeni-tum-alanlar="" onClick={() => setTumAlan((x) => !x)} style={{ all: 'unset', cursor: 'pointer', color: 'hsl(var(--primary-navy))', fontWeight: 600, minHeight: 'var(--hedef-min)' }}>
+              {tumAlan ? M('tk.sade-gorunum') : M('tk.tum-alanlar')}
+            </button>
+          </div>
+        ) : telSekme === 'akis' ? (
+          <p role="status" data-yeni-akis-bos="" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
+            {M('yen.akis-bos')}
+          </p>
+        ) : (
+          altDigerSekme
+        )}
+        <p data-yeni-kayit-durumu="" style={{ margin: 0, textAlign: 'center', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
+          {M('tk.yeni-durum')}
+        </p>
+        {sonucSatiri}
+        <div data-yeni-alt-cubuk="" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-8) var(--bosluk-16)', background: 'hsl(var(--surface-card))', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
+          <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+            <small style={{ color: 'hsl(var(--text-body))' }}>{M('tk.genel')}</small>
+            <b data-yeni-genel="">{paraBicimle(hesap.toplam.genel, para, yerel)}</b>
+          </span>
+          <Button tur="cerceveli" disabled title={gonderIpucu}>
+            {M('tk.ad-gonder')}
+          </Button>
+          <Button tur="ana" disabled={kaydetKapali} onClick={() => void kaydet()}>
+            {bekliyor ? M('yen.kaydediliyor') : M('yen.kaydet')}
+          </Button>
+        </div>
+      </main>
+    )
+  }
 
   return (
-    <div data-yeni-teklif="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
-      <section data-yeni-musteri="" style={kart}>
-        <SectionHeading seviye={3} baslik={M('tk.oz-genel')} />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-dar, 240px), 1fr))', gap: 'var(--bosluk-12)' }}>
-          <TextField etiket={M('yen.musteri-ad')} deger={musteri.ad} onDeger={musteriYaz('ad')} zorunlu hata={hataMetni(hatalar.musteri.ad)} otomatik="name" />
-          <TextField etiket={M('yen.musteri-eposta')} tip="email" deger={musteri.eposta} onDeger={musteriYaz('eposta')} zorunlu hata={hataMetni(hatalar.musteri.eposta)} otomatik="email" />
-          <TextField etiket={M('yen.musteri-telefon')} tip="tel" deger={musteri.telefon} onDeger={musteriYaz('telefon')} zorunlu hata={hataMetni(hatalar.musteri.telefon)} otomatik="tel" />
-          <SelectField etiket={M('yen.para')} secenekler={PARALAR.map((p) => ({ deger: p, ad: p }))} secili={musteri.para} onSec={musteriYaz('para')} />
-        </div>
-      </section>
-
-      <Segmented
-        tur="sekme"
-        etiket={M('yen.sekmeler')}
-        secili={sekme}
-        onSec={setSekme}
-        secenekler={[
-          { id: 'kalemler', ad: `${M('tk.kalemler')} (${kalemler.length})` },
-          { id: 'teslim', ad: M('yen.sekme-teslim') },
-          { id: 'kosullar', ad: M('tk.kosullar') },
-          { id: 'diger', ad: M('pn.sekme-diger') },
-          { id: 'not', ad: M('tk.not') },
-        ]}
-      />
-
-      {sekme !== 'kalemler' ? (
-        <p role="status" data-yeni-sekme-kapali="" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
-          {M('yen.sekme-kapali')}
-        </p>
-      ) : (
-        <section data-yeni-kalemler="" style={kart}>
-          <ProductQuickAdd
-            etiket={M('tk.hizli')}
-            yerTutucu={M('tk.hizli-ipucu')}
-            deger={yazi}
-            onDeger={setYazi}
-            oneriler={oneriler.map((u) => ({ id: u.id, ad: u.ad, alt: [u.kod, u.marka].filter((x) => x !== '').join(' · '), ...(u.fiyat === null ? {} : { sag: paraBicimle(Math.round(u.fiyat * 100), para, yerel) }) }))}
-            onSec={urunEkle}
-            hata={kalemHatasi !== null && denendi}
-            aciklama={aramaHatasi ?? (satirYok ? M('yen.urun-yok') : undefined)}
+    <main id="icerik" data-gf-kabuk="" data-yeni-teklif="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: '0 var(--bosluk-24) var(--bosluk-40)' }}>
+      <h1 style={{ position: 'absolute', width: 1, height: 1, margin: 0, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}>{M('tk.yeni')}</h1>
+      <IstemciSonra>
+        <div data-yeni-komut="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+          <CommandRibbon
+            kayitSatir
+            cizgisiz
+            etiket={M('tk.yeni')}
+            digerAd={M('pn.diger-islemler')}
+            gruplar={[
+              {
+                komutlar: [
+                  { id: 'gonder', ad: M('tk.ad-gonder'), tur: 'ana', disabled: true, ipucu: gonderIpucu },
+                  { id: 'kaydet', ad: M('yen.kaydet'), disabled: kaydetKapali, ...(kaydetKapali ? {} : { onClick: () => void kaydet() }) },
+                  { id: 'kaydet-yazdir', ad: M('tk.kaydet-yazdir'), one: true, disabled: true, ipucu: M('yen.once-kaydet') },
+                  { id: 'onizle', ad: M('tk.onizle'), one: true, disabled: true, ipucu: M('yen.once-kaydet') },
+                  { id: 'liste', ad: M('yen.listeye-don'), onClick: () => window.location.assign(listeAdresi) },
+                ],
+              },
+            ]}
+            sag={<Timeline kip="sik" baslik={M('tk.asama')} adimlar={adimlar} />}
           />
-          <QuoteLineTable satirlar={satirlar} para={para} gizli={['isk']} kademe={1} yerel={yerel} bos={M('yen.kalem-bos')} onDegis={degis} eylemler={(id) => [{ ad: M('yen.sil'), tehlike: true, onClick: () => sil(id) }]} />
-          {kalemHatasi !== null && denendi ? (
-            <p role="alert" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--status-danger))' }}>
-              {kalemHatasi}
-            </p>
-          ) : null}
-          <dl data-yeni-toplam="" style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 'var(--bosluk-4) var(--bosluk-24)', margin: 0, marginLeft: 'auto', minWidth: 'var(--kolon-dar, 240px)', fontSize: 'var(--size-body-small)' }}>
-            <dt>{M('yen.ara-toplam')}</dt>
-            <dd style={{ margin: 0, textAlign: 'right' }}>{paraBicimle(hesap.toplam.brut, para, yerel)}</dd>
-            <dt>{M('tk.iskonto')}</dt>
-            <dd style={{ margin: 0, textAlign: 'right' }}>{paraBicimle(hesap.toplam.iskonto, para, yerel)}</dd>
-            <dt>{M('tk.net')}</dt>
-            <dd style={{ margin: 0, textAlign: 'right' }}>{paraBicimle(hesap.toplam.net, para, yerel)}</dd>
-            {Object.entries(hesap.toplam.kdvOran).map(([oran, tutar]) => (
-              <div key={oran} style={{ display: 'contents' }}>
-                <dt>{doldur(M('yen.kdv'), { oran })}</dt>
-                <dd style={{ margin: 0, textAlign: 'right' }}>{paraBicimle(tutar, para, yerel)}</dd>
-              </div>
-            ))}
-            <dt style={{ fontWeight: 700 }}>{M('tk.genel')}</dt>
-            <dd style={{ margin: 0, textAlign: 'right', fontWeight: 700 }}>{paraBicimle(hesap.toplam.genel, para, yerel)}</dd>
-          </dl>
-          <p style={{ margin: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{M('yen.iskonto-yok')}</p>
-        </section>
-      )}
-
-      <div data-yeni-alt="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12)' }}>
-        <Button tur="ana" disabled={eylemler === undefined || bekliyor} onClick={() => void kaydet()}>
-          {bekliyor ? M('yen.kaydediliyor') : M('yen.kaydet')}
-        </Button>
-        <Button tur="sade" href={listeAdresi}>
-          {M('tk.vazgec')}
-        </Button>
-        {sonuc !== null ? (
-          <span role={sonuc.ok ? 'status' : 'alert'} data-yeni-sonuc="" style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, color: sonuc.ok ? 'hsl(var(--text-strong))' : 'hsl(var(--status-danger))' }}>
-            {sonuc.ok ? M('yen.kaydedildi') : sonuc.ileti}
-            {sonuc.ok ? (
-              <>
-                {' '}
-                <a href={listeAdresi}>{M('yen.listeye-don')}</a>
-              </>
-            ) : null}
-          </span>
-        ) : null}
+        </div>
+      </IstemciSonra>
+      <div data-yeni-govde="" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) var(--panel-sag-sutun, 280px)', gap: 'var(--bosluk-12)', alignItems: 'start' }}>
+        <div data-vh-panel-teklif="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', minWidth: 0 }}>
+          <div data-gf="2" data-alt={altSekme} data-ms="" data-mus="" className="vh-belge">
+            <div data-kayit-bas="" className="vh-belge-bas" />
+            <div id="adim-musteri" data-m="" data-adim="musteri" data-ozellik-sutun="" data-teklif-kime="">
+              <details open data-oz="genel">
+                <summary style={{ display: 'none' }}>{M('tk.oz-genel')}</summary>
+                {alanlar}
+              </details>
+            </div>
+            <div data-m="" data-alt-sekmeler="" className="vh-belge-sekmeler">
+              <Segmented
+                tur="sekme"
+                kutulu
+                etiket={M('tk.alt-sekme')}
+                secili={altSekme}
+                onSec={(id) => setAltSekme(ALT_SEKMELER.find((x) => x === id) ?? 'kalemler')}
+                secenekler={[
+                  { id: 'kalemler', ad: M('tk.kalemler') },
+                  { id: 'teslim', ad: M('tk.oz-teslim') },
+                  { id: 'kosul', ad: M('tk.kosullar') },
+                  { id: 'diger', ad: M('tk.diger') },
+                  { id: 'not', ad: M('tk.not') },
+                ]}
+              />
+            </div>
+            {altSekme === 'kalemler' ? kalemBolumu : altDigerSekme}
+          </div>
+          <div data-yeni-alt="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12)' }}>
+            {sonucSatiri}
+          </div>
+        </div>
+        <YeniTeklifKutusu
+          metin={metin}
+          cari={cari}
+          kalemSayisi={kalemler.length}
+          maliyetYetkisi={kullanici.maliyetYetkisi}
+          onCariGit={() => kaydir('adim-musteri')}
+          onKalemGit={() => kaydir('adim-kalemler')}
+        />
       </div>
-    </div>
+      <YeniTeklifAltSerit metin={metin} kdv={hesap.toplam.kdv} genel={hesap.toplam.genel} para={para} yerel={yerel} />
+    </main>
   )
 }
