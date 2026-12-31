@@ -13,7 +13,7 @@ import { etiket } from '@/lib/tazeleme/etiket'
 import { gunluk } from '@/lib/tazeleme/gunluk'
 import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
 import { modelElenirMi } from './anasayfa'
-import { fanVeriBellegindenOku } from './fan-veri-bellegi'
+import { fanVeriBellegiAnahtari, fanVeriBellegindenOku } from './fan-veri-bellegi'
 import { HESAPLA_GRUPLARI, adayKur, type KategoriBilgisi } from './hesapla-adaylar'
 import {
   BOYUT_SINIRI_BAYT,
@@ -231,7 +231,7 @@ const fanVeriSetiOnbellektenYukle = async (dil: Dil): Promise<FanVeriSeti> => {
  */
 export const fanVeriSetiYukle = cache(
   (dil: Dil): Promise<FanVeriSeti> =>
-    fanVeriBellegindenOku(dil, () => fanVeriSetiOnbellektenYukle(dil), {
+    fanVeriBellegindenOku(fanVeriBellegiAnahtari(VITRIN_KIRACI_ID, dil), () => fanVeriSetiOnbellektenYukle(dil), {
       yenile: async () => (await sogukAsamalariTopla(() => fanVeriSetiOnbellektenYukle(dil), 'yenileme')).sonuc,
     }),
 )

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FAN_FIKSTUR } from '@/lib/hesaplayici/fan-secim.fikstur'
 import type { FanVeriSeti } from '@/lib/hesaplayici/fan-tipler'
-import { BELLEK_OMRU_MS, YENILEME_HATA_BEKLEMESI_MS, fanVeriBellegindenOku, fanVeriBellegiSifirla, fanVeriBelleginiDusur } from './fan-veri-bellegi'
+import { BELLEK_OMRU_MS, EN_COK_GIRDI, YENILEME_HATA_BEKLEMESI_MS, fanVeriBellegiAnahtari, fanVeriBellegindenOku, fanVeriBellegiSifirla, fanVeriBelleginiDusur } from './fan-veri-bellegi'
 
 const surum = (ad: string): FanVeriSeti => ({ ...FAN_FIKSTUR, dal: { ...FAN_FIKSTUR.dal, surum: ad } })
 const bekle = (): Promise<void> => new Promise((coz) => setTimeout(coz, 0))
@@ -108,6 +108,25 @@ describe('fan veri belleği (URN-436: süreç içi son-iyi-değer)', () => {
     expect((await fanVeriBellegindenOku('tr', yukle, { simdi })).dal.surum).toBe('s1')
     await bekle()
     expect((await fanVeriBellegindenOku('tr', yukle, { simdi })).dal.surum).toBe('s2')
+  })
+
+  it('anahtar kiracı + dil: başka kiracının ya da dilin değeri sızmaz', async () => {
+    const a = vi.fn(async () => surum('kiraci-a'))
+    const b = vi.fn(async () => surum('kiraci-b'))
+    expect((await fanVeriBellegindenOku(fanVeriBellegiAnahtari('k1', 'tr'), a, { simdi })).dal.surum).toBe('kiraci-a')
+    expect((await fanVeriBellegindenOku(fanVeriBellegiAnahtari('k2', 'tr'), b, { simdi })).dal.surum).toBe('kiraci-b')
+    expect((await fanVeriBellegindenOku(fanVeriBellegiAnahtari('k1', 'tr'), b, { simdi })).dal.surum).toBe('kiraci-a')
+    expect(fanVeriBellegiAnahtari('k1', 'tr')).not.toBe(fanVeriBellegiAnahtari('k1', 'en'))
+  })
+
+  it('girdi sayısı sınırlı: sınır aşılınca en eski girdi atılır (yeniden okunur)', async () => {
+    const yukle = vi.fn(async () => surum('a'))
+    for (let i = 0; i < EN_COK_GIRDI + 1; i++) await fanVeriBellegindenOku(`k${i}`, yukle, { simdi })
+    expect(yukle).toHaveBeenCalledTimes(EN_COK_GIRDI + 1)
+    await fanVeriBellegindenOku(`k${EN_COK_GIRDI}`, yukle, { simdi })
+    expect(yukle).toHaveBeenCalledTimes(EN_COK_GIRDI + 1)
+    await fanVeriBellegindenOku('k0', yukle, { simdi })
+    expect(yukle).toHaveBeenCalledTimes(EN_COK_GIRDI + 2)
   })
 
   it('durum globalThis\'te: sıfırlanmadıkça başka bir modül kopyası da aynı değeri görür', async () => {
