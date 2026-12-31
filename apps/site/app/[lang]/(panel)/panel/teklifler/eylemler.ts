@@ -8,7 +8,7 @@ import { csvMetniDilden } from '@/lib/panel/teklifler/metin'
 import { type Okuma, type YerOzeti, type YetkiliOzeti, yerleriOku, yetkilileriOku } from '@/lib/panel/teklifler/musteri-okuma'
 import { sorumluyuZorla } from '@/lib/panel/teklifler/sorumlu-kurali'
 import { manuelTaslakAc, type TaslakSonucu } from '@/lib/panel/teklifler/taslak-yazma'
-import { type UrunAramaSonucu, urunAra } from '@/lib/panel/teklifler/urun-arama'
+import { type FiyatYenilemeOkuma, type UrunAramaSonucu, urunAra, urunFiyatlariniOku } from '@/lib/panel/teklifler/urun-arama'
 import { type YetkiliSonucu, yetkiliEkle } from '@/lib/panel/teklifler/yetkili-ekle'
 import { type AdayOkumasi, type SorumluSonucu, sorumluAdaylariOku, sorumluAta } from '@/lib/panel/teklifler/sorumlu-yazma'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
@@ -109,4 +109,15 @@ export async function teklifUrunAra(yazi: unknown): Promise<UrunAramaSonucu> {
   const supabase = await supabaseSunucuIstemcisi()
   const kim = await cagiranBilgisi(supabase)
   return urunAra(supabase, kim.kiraciId, yazi)
+}
+
+/**
+ * "Fiyatları listeden yenile" (STS-172): kalemlerdeki ürünlerin güncel TRY net liste fiyatını OKUR (yazma yok; `urunAra` ile aynı fiyat seçimi). Kapı ilk ifade; kiracı yalnız doğrulanmış belirteçten gelir
+ * (imzada yok); kimlik dizisi HAM gelir, serviste doğrulanır (dizi, UUID, en çok 50). Maliyet sütunları okunmaz. Dönüş sabit şekil: fiyat haritası ya da kod, ham hata metni yok.
+ */
+export async function teklifFiyatlariYenile(urunIdleri: unknown): Promise<FiyatYenilemeOkuma> {
+  await panelKapisi()
+  const supabase = await supabaseSunucuIstemcisi()
+  const kim = await cagiranBilgisi(supabase)
+  return urunFiyatlariniOku(supabase, kim.kiraciId, urunIdleri)
 }

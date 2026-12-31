@@ -112,6 +112,35 @@ export function kalemleriParaylaCevir(kalemler: readonly EkranKalemi[], eskiPara
   })
 }
 
+export interface FiyatYenilemeSonucu {
+  readonly kalemler: readonly EkranKalemi[]
+  /** Fiyatı listeden yenilenen kalem sayısı. */
+  readonly yenilenen: number
+  /** Liste fiyatı (ya da belge parası için kur) bulunamadığı için MEVCUT fiyatı korunan kalem sayısı. */
+  readonly fiyatsiz: number
+}
+
+/**
+ * "Fiyatları listeden yenile": kalemler güncel TRY net liste fiyatıyla (ürün kimliği → fiyat; bulunamayan ürün haritada YOKTUR) BELGE PARASINA yeniden fiyatlanır, tek yuvarlama `listeFiyatiBelgeParasinda`dadır.
+ * Liste fiyatı ya da belge parasının kuru yoksa kalem AYNEN kalır (elle yazılmış fiyat silinmez, 0 yazılmaz) ve `fiyatsiz`a sayılır. Miktar, KDV ve iskonto değişmez.
+ * Aynı ürün birden çok satırdaysa her satır yenilenir.
+ */
+export function fiyatlariListedenYenile(kalemler: readonly EkranKalemi[], fiyatlar: Readonly<Record<string, number>>, para: string, kurlar: KurTablosu): FiyatYenilemeSonucu {
+  let yenilenen = 0
+  let fiyatsiz = 0
+  const yeni = kalemler.map((k) => {
+    const liste = fiyatlar[k.urunId] ?? null
+    const belgeParasinda = listeFiyatiBelgeParasinda(liste, para, kurlar)
+    if (liste === null || belgeParasinda === null) {
+      fiyatsiz += 1
+      return k
+    }
+    yenilenen += 1
+    return { ...k, listeTL: liste, fiyat: fiyatYazisi(belgeParasinda) }
+  })
+  return { kalemler: yeni, yenilenen, fiyatsiz }
+}
+
 /** Geçerlilik yazısı → ISO tarih ya da null; ve teklif tarihinden (bugün) gün sayısı. */
 export function gecerlilikGunu(yazi: string, bugun: string): { readonly iso: string | null; readonly gun: number | null } {
   const iso = tarihCoz(yazi)

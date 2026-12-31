@@ -13,7 +13,10 @@ vi.mock('@/lib/yetki/oturum', () => ({ dogrulanmisKimlik: kimlik }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemci }))
 vi.mock('@/lib/panel/teklifler/yeni-metin', () => ({ yeniTeklifMetniDilden: metinGozcusu }))
 vi.mock('@/lib/panel/teklifler/yeni-veri', () => ({ yeniTeklifVerisiOku: veriOku }))
-vi.mock('../eylemler', () => ({ teklifTaslakAc: vi.fn(), teklifUrunAra: vi.fn(), teklifYerleri: vi.fn(), teklifYetkilileri: vi.fn(), teklifCariOlustur: vi.fn(), teklifYetkiliEkle: vi.fn() }))
+const firmaOku = vi.hoisted(() => vi.fn())
+const fiyatEylemi = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/panel/ayar/firma-okuma', () => ({ firmaAyariniOku: firmaOku }))
+vi.mock('../eylemler', () => ({ teklifTaslakAc: vi.fn(), teklifUrunAra: vi.fn(), teklifYerleri: vi.fn(), teklifYetkilileri: vi.fn(), teklifCariOlustur: vi.fn(), teklifYetkiliEkle: vi.fn(), teklifFiyatlariYenile: fiyatEylemi }))
 vi.mock('@/components/panel/teklifler/yeni-teklif', () => ({ YeniTeklif: () => null }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -22,7 +25,12 @@ vi.mock('next/navigation', () => ({
 }))
 
 function sifirla(): void {
-  for (const f of [kapi, metinGozcusu, veriOku, istemci, kimlik]) f.mockReset()
+  for (const f of [kapi, metinGozcusu, veriOku, istemci, kimlik, firmaOku]) f.mockReset()
+}
+
+interface EkranProps {
+  readonly belge: { readonly adres: string; readonly satici: Record<string, string> }
+  readonly eylemler: { readonly fiyatlariYenile: unknown }
 }
 
 describe('YeniTeklifSayfasi', () => {
@@ -43,11 +51,32 @@ describe('YeniTeklifSayfasi', () => {
     istemci.mockResolvedValue(supabase)
     kimlik.mockResolvedValue({ id: 'u1' })
     veriOku.mockResolvedValue({ bugun: '2026-12-31' })
+    firmaOku.mockResolvedValue({ durum: 'olculemedi' })
     await expect(YeniTeklifSayfasi({ params: Promise.resolve({ lang: 'xx' }) })).rejects.toThrow('NEXT_NOT_FOUND')
     expect(veriOku).not.toHaveBeenCalled()
+    expect(firmaOku).not.toHaveBeenCalled()
     const el = await YeniTeklifSayfasi({ params: Promise.resolve({ lang: 'tr' }) })
     expect(el).toBeTruthy()
     expect(metinGozcusu).toHaveBeenCalledWith('tr')
     expect(veriOku).toHaveBeenCalledWith(supabase, { id: 'u1' })
+  })
+
+  it('belge bağı: gömme sayfası adresi dilli panel yoludur, künye firma ayarından gelir; okunamazsa boş künye (uydurma yok); fiyat yenileme eylemi bağlıdır', async () => {
+    sifirla()
+    kapi.mockResolvedValue(undefined)
+    metinGozcusu.mockReturnValue({})
+    istemci.mockResolvedValue({ tag: 'rls' })
+    kimlik.mockResolvedValue({ id: 'u1', app_metadata: { tenant_id: '11111111-1111-4111-8111-111111111111' } })
+    veriOku.mockResolvedValue({ bugun: '2026-12-31' })
+    firmaOku.mockResolvedValue({ durum: 'tamam', ayar: { firmaAdi: 'Venthub', ticaretUnvani: 'Venthub Ltd.', adres: 'Adres', vergiDairesi: 'VD', firmaTuru: 'sirket', vkn: '1', tckn: '', mersisNo: '2', ticaretSicilNo: '', telefon: '', eposta: '' } })
+    const el = (await YeniTeklifSayfasi({ params: Promise.resolve({ lang: 'tr' }) })) as { props: EkranProps }
+    expect(firmaOku).toHaveBeenCalledWith({ tag: 'rls' }, '11111111-1111-4111-8111-111111111111')
+    expect(el.props.belge.adres).toBe('/tr/panel/belge-onizle')
+    expect(el.props.belge.satici).toMatchObject({ unvan: 'Venthub Ltd.', vkn: '1', adres: 'Adres' })
+    expect(el.props.eylemler.fiyatlariYenile).toBe(fiyatEylemi)
+    firmaOku.mockResolvedValue({ durum: 'yetkisiz' })
+    const el2 = (await YeniTeklifSayfasi({ params: Promise.resolve({ lang: 'en' }) })) as { props: EkranProps }
+    expect(el2.props.belge.satici).toEqual({})
+    expect(el2.props.belge.adres).toBe('/en/panel/belge-onizle')
   })
 })

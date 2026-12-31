@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type FiyatListesi, type FiyatSatiri, listeFiyatiSec, aramaYazisi, urunAra, URUN_ARAMA_SINIRI } from './urun-arama'
+import { FIYAT_YENILEME_EN_COK, type FiyatListesi, type FiyatSatiri, listeFiyatiSec, aramaYazisi, urunAra, urunFiyatlariniOku, URUN_ARAMA_SINIRI } from './urun-arama'
 import { type KayitliIstek, sahteIstemci } from './test-istemcisi'
 
 const KIRACI = '11111111-1111-4111-8111-111111111111'
@@ -42,6 +42,45 @@ describe('listeFiyatiSec: product_prices TRY net liste fiyatı', () => {
     expect(listeFiyatiSec([satir({ priceListId: 'L2', net: 70 }), satir({ priceListId: 'L1', net: 90 })], [L_HERKES, L_BAYI], SIMDI)).toBe(90)
     expect(listeFiyatiSec([satir({ validFrom: '2026-01-01T00:00:00Z', net: 60 }), satir({ validFrom: '2026-06-01T00:00:00Z', net: 65 })], [L_HERKES], SIMDI)).toBe(65)
     expect(listeFiyatiSec([satir({ priceListId: 'L2', net: 70 })], [L_HERKES, L_BAYI], SIMDI)).toBe(70)
+  })
+})
+
+describe('urunFiyatlariniOku (STS-172: fiyatları listeden yenile)', () => {
+  const DIGER = '44444444-4444-4444-8444-444444444444'
+  const fiyatli = { products: [{ id: URUN }, { id: DIGER }], price_lists: [{ id: LISTE, user_type: 'individual' }], product_prices: [{ product_id: URUN, price_list_id: LISTE, net_price: 210.75, valid_from: null, valid_until: null }] }
+
+  it('geçersiz kiracı ya da girdide ağa çıkmaz: kiracısız yetkisiz; dizi olmayan, UUID olmayan ve sınırı aşan girdi okunamadı', async () => {
+    const istekler: KayitliIstek[] = []
+    const s = sahteIstemci({}, istekler)
+    expect(await urunFiyatlariniOku(s, null, [URUN])).toEqual({ ok: false, kod: 'yetkisiz' })
+    expect(await urunFiyatlariniOku(s, 'x', [URUN])).toEqual({ ok: false, kod: 'yetkisiz' })
+    expect(await urunFiyatlariniOku(s, KIRACI, URUN)).toEqual({ ok: false, kod: 'okunamadi' })
+    expect(await urunFiyatlariniOku(s, KIRACI, ['x'])).toEqual({ ok: false, kod: 'okunamadi' })
+    expect(await urunFiyatlariniOku(s, KIRACI, [5])).toEqual({ ok: false, kod: 'okunamadi' })
+    expect(await urunFiyatlariniOku(s, KIRACI, Array.from({ length: FIYAT_YENILEME_EN_COK + 1 }, () => URUN))).toEqual({ ok: false, kod: 'okunamadi' })
+    expect(istekler).toHaveLength(0)
+  })
+
+  it('boş dizi ağa çıkmadan boş harita verir; fiyatı olan ürün haritada, olmayan ürün YOK (0 yazılmaz); tekrarlı kimlik tek sorgu', async () => {
+    const istekler: KayitliIstek[] = []
+    expect(await urunFiyatlariniOku(sahteIstemci({}, istekler), KIRACI, [])).toEqual({ ok: true, fiyatlar: {} })
+    expect(istekler).toHaveLength(0)
+    const s = sahteIstemci(fiyatli, istekler)
+    expect(await urunFiyatlariniOku(s, KIRACI, [URUN, DIGER, URUN], SIMDI)).toEqual({ ok: true, fiyatlar: { [URUN]: 210.75 } })
+    const urun = istekler.find((i) => i.yol === 'products')
+    expect(urun?.sorgu.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
+    expect(urun?.sorgu.searchParams.get('deleted_at')).toBe('is.null')
+    expect(urun?.sorgu.searchParams.get('status')).toBe('neq.archived')
+    expect(urun?.sorgu.searchParams.get('select')).toBe('id')
+    expect(urun?.sorgu.searchParams.get('id')).toBe(`in.(${URUN},${DIGER})`)
+    expect(istekler.every((i) => i.yontem === 'GET')).toBe(true)
+  })
+
+  it('42501 yetkisiz, diğer hata ve ağ kopması okunamadı; ayrıntı sızmaz', async () => {
+    expect(await urunFiyatlariniOku(sahteIstemci({ products: { kod: '42501' } }), KIRACI, [URUN], SIMDI)).toEqual({ ok: false, kod: 'yetkisiz' })
+    expect(await urunFiyatlariniOku(sahteIstemci({ products: { kod: 'XX000', durum: 500 } }), KIRACI, [URUN], SIMDI)).toEqual({ ok: false, kod: 'okunamadi' })
+    expect(await urunFiyatlariniOku(sahteIstemci({}, [], true), KIRACI, [URUN], SIMDI)).toEqual({ ok: false, kod: 'okunamadi' })
+    expect(await urunFiyatlariniOku(sahteIstemci({ ...fiyatli, product_prices: { kod: 'XX000', durum: 500 } }), KIRACI, [URUN], SIMDI)).toEqual({ ok: false, kod: 'okunamadi' })
   })
 })
 

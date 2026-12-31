@@ -6,6 +6,7 @@ import {
   type EkranKalemi,
   ekranHatalari,
   ekranHesabi,
+  fiyatlariListedenYenile,
   gecerlilikGunu,
   hataVar,
   kalemleriParaylaCevir,
@@ -181,5 +182,44 @@ describe('taslakIstegi', () => {
     const istek = taslakIstegi(B(), [K()], BUGUN)
     const rpc = async () => ({ data: '33333333-3333-4333-8333-333333333333', error: null })
     expect(await manuelTaslakAc({ rpc }, istek)).toEqual({ ok: true, id: '33333333-3333-4333-8333-333333333333' })
+  })
+})
+
+describe('fiyatlariListedenYenile (STS-172)', () => {
+  const U2 = '99999999-9999-4999-8999-999999999999'
+  it('TRY belgede kalem güncel liste fiyatıyla yenilenir; miktar, KDV, iskonto korunur; listeTL güncellenir', () => {
+    const r = fiyatlariListedenYenile([K({ id: 'a', fiyat: '1', listeTL: 1, miktar: '3', kdv: '10' })], { [URUN]: 250 }, 'TRY', KURLAR)
+    expect(r.yenilenen).toBe(1)
+    expect(r.fiyatsiz).toBe(0)
+    expect(r.kalemler[0]).toMatchObject({ id: 'a', fiyat: '250', listeTL: 250, miktar: '3', kdv: '10', isk: '0' })
+  })
+
+  it('belge parası USD ise TL fiyat kurla çevrilir (2 ondalık, tek yuvarlama)', () => {
+    const r = fiyatlariListedenYenile([K()], { [URUN]: 1000 }, 'USD', { USD: 40, EUR: null })
+    expect(r.kalemler[0]?.fiyat).toBe('25')
+    const r2 = fiyatlariListedenYenile([K()], { [URUN]: 100 }, 'USD', { USD: 33, EUR: null })
+    expect(r2.kalemler[0]?.fiyat).toBe('3.03')
+  })
+
+  it('liste fiyatı olmayan ürünün mevcut (elle yazılmış) fiyatı KORUNUR, 0 yazılmaz ve fiyatsız sayılır; fiyatı olan yanındaki satır yenilenir', () => {
+    const girdi = [K({ id: 'a', fiyat: '77,5', listeTL: null }), K({ id: 'b', urunId: U2, fiyat: '5', listeTL: 5 }), K({ id: 'c', fiyat: '9' })]
+    const r = fiyatlariListedenYenile(girdi, { [URUN]: 120 }, 'TRY', KURLAR)
+    expect(r.yenilenen).toBe(2)
+    expect(r.fiyatsiz).toBe(1)
+    expect(r.kalemler.map((k) => k.fiyat)).toEqual(['120', '5', '120'])
+    expect(r.kalemler[1]).toBe(girdi[1])
+  })
+
+  it('belge parasının kuru yoksa kalem aynen kalır (fiyatsız sayılır); girdi dizisi değişmez', () => {
+    const girdi = [K()]
+    const r = fiyatlariListedenYenile(girdi, { [URUN]: 100 }, 'EUR', { USD: 40, EUR: null })
+    expect(r.yenilenen).toBe(0)
+    expect(r.fiyatsiz).toBe(1)
+    expect(r.kalemler[0]).toBe(girdi[0])
+  })
+
+  it('boş harita ve boş kalem listesi güvenli', () => {
+    expect(fiyatlariListedenYenile([], { [URUN]: 1 }, 'TRY', KURLAR)).toEqual({ kalemler: [], yenilenen: 0, fiyatsiz: 0 })
+    expect(fiyatlariListedenYenile([K()], {}, 'TRY', KURLAR)).toMatchObject({ yenilenen: 0, fiyatsiz: 1 })
   })
 })

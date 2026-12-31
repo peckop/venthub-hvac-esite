@@ -14,6 +14,7 @@ import {
   type EkranKalemi,
   ekranHatalari,
   ekranHesabi,
+  fiyatlariListedenYenile,
   fiyatYazisi,
   hataVar,
   kalemleriParaylaCevir,
@@ -21,6 +22,7 @@ import {
   paraBicimle,
   taslakIstegi,
 } from '@/lib/panel/teklifler/belge-taslagi'
+import { belgeAdresi, belgePenceresiniAc, onizlemeBelgesi } from '@/lib/panel/teklifler/belge-onizleme'
 import { tarihGoster } from '@/lib/panel/teklifler/belge-tarih'
 import { type CariSonucu, cariGirdisiniDogrula } from '@/lib/panel/teklifler/cari-olustur'
 import type { YetkiliSonucu } from '@/lib/panel/teklifler/yetkili-ekle'
@@ -33,7 +35,7 @@ import { YeniCariFormu } from './yeni-teklif-cari'
 import { YeniYetkiliFormu } from './yeni-teklif-yetkili'
 import { YeniTeklifKalemleri } from './yeni-teklif-kalemler'
 import { IstemciSonra, YeniTeklifAltSerit, YeniTeklifKutusu } from './yeni-teklif-kutu'
-import { type Metinler, type YeniTeklifEylemleri, type YeniTeklifVerisi } from './yeni-teklif-tipler'
+import { doldur, type Metinler, type YeniTeklifBelgeBagi, type YeniTeklifEylemleri, type YeniTeklifVerisi } from './yeni-teklif-tipler'
 
 export type { YeniTeklifEylemleri, YeniTeklifVerisi } from './yeni-teklif-tipler'
 
@@ -43,7 +45,9 @@ export type { YeniTeklifEylemleri, YeniTeklifVerisi } from './yeni-teklif-tipler
  * Genel alanlar, alt sekmeler, Kalemler, sağ Bilgi/Akış sütunu, alt durum şeridi; 375'te prototipin telefon düzeni (‹ başlık ⋮, rozet, aşama oku, sekmeler, müşteri kartı, alt çubuk).
  * Müşteri KAYITLI CARİDİR; Yetkili/Proje/Yer canlı veriyle bağlı seçicilerdir; Kaydet GERÇEK taslak yazar (`quote_manual_taslak_olustur`). Eylemler DI ile gelir; VERİLMEZSE (eylemsiz çizim)
  * okuma zincirleri çalışmaz ve Kaydet devre dışıdır, hiçbir çağrı yapılmaz. Hatada girdi KORUNUR; çift tıklama TEK çağrıdır. Bu dosya `i18n` içe almaz: metin prop olarak gelir.
- * Görünür ama işlevi olmayanlar (PR gövdesinde "veri tarafı eksik"): Gönder / Kaydet ve yazdır / Önizle (kayıttan önce), yeni cari "+", teklif tarihi (işlev kendisi koyar),
+ * STS-172: Önizle (kayıttan ÖNCE de: panel kabuğunun belge penceresine ekrandaki veri gider), Kaydet ve yazdır (kayıt başarısızsa pencere açılmaz) ve Fiyatları listeden yenile (yalnız okur) bağlıdır;
+ * `belge` bağı verilmezse (ölçüm yolu) ilk ikisi pasiftir. "Hizmet / diğer kalem" ve ⋯ menüsünün kalanı pasiftir (kalem ürün kaydı ister: veri tarafı eksik).
+ * Görünür ama işlevi olmayanlar (PR gövdesinde "veri tarafı eksik"): Gönder, yeni cari "+", teklif tarihi (işlev kendisi koyar),
  * Teslim ve ödeme · Koşullar · Diğer bilgiler · Not alanları (taslak işlevinde yok), Müşteri/Kâr özeti sayıları (okuma yolu yok), iskonto (yalnız 0).
  */
 
@@ -68,7 +72,7 @@ const kaydir = (id: string): void => {
   document.getElementById(id)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
 }
 
-export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, yerel = 'tr-TR' }: { metin: Metinler; veri: YeniTeklifVerisi; eylemler?: YeniTeklifEylemleri; listeAdresi: string; simgeler?: Readonly<Record<string, string>>; yerel?: string }): ReactNode {
+export function YeniTeklif({ metin, veri, eylemler, listeAdresi, belge, simgeler = {}, yerel = 'tr-TR' }: { metin: Metinler; veri: YeniTeklifVerisi; eylemler?: YeniTeklifEylemleri; listeAdresi: string; belge?: YeniTeklifBelgeBagi; simgeler?: Readonly<Record<string, string>>; yerel?: string }): ReactNode {
   const M = (a: string): string => metin[a] ?? ''
   const dar = useDarEkran()
   const { kullanici, bugun } = veri
@@ -104,6 +108,10 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
   useEffect(() => {
     baslikRef.current = baslik
   }, [baslik])
+  const kalemlerRef = useRef(kalemler)
+  useEffect(() => {
+    kalemlerRef.current = kalemler
+  }, [kalemler])
   const yetkililerRef = useRef(yetkililer)
   useEffect(() => {
     yetkililerRef.current = yetkililer
@@ -112,6 +120,10 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
   const [denendi, setDenendi] = useState(false)
   const [bekliyor, setBekliyor] = useState(false)
   const [sonuc, setSonuc] = useState<Sonuc | null>(null)
+  // "Fiyatları listeden yenile": tek çağrı (kilit), sonuç iletisi (uyarı: yenilenemeyen kalem ya da okuma hatası var).
+  const [fiyatBekliyor, setFiyatBekliyor] = useState(false)
+  const [fiyatIletisi, setFiyatIletisi] = useState<{ readonly ileti: string; readonly uyari: boolean } | null>(null)
+  const fiyatKilit = useRef(false)
   const sayac = useRef(0)
   const yetkiliNo = useRef(0)
   const yerNo = useRef(0)
@@ -202,9 +214,27 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
     setDegisti(true)
   }
 
-  const kaydet = async () => {
+  // Belge penceresine giden veri o anki ekrandan kurulur (kaydetten ÖNCE: kayıt başarılı olunca ekran sıfırlanır). Eksik/hatalı ekranda null: alan hataları gösterilir, pencere açılmaz.
+  const belgeIstegi = () => {
+    if (belge === undefined) return null
+    const veriBelge = onizlemeBelgesi({ baslik, kalemler, bugun, cariUnvan: cari?.unvan ?? '', sorumluAd: sorumlular.find((s) => s.id === baslik.sorumluId)?.ad ?? '', satici: belge.satici })
+    return veriBelge === null ? null : { ad: M('tk.onizle'), tur: 'teklif' as const, veri: veriBelge }
+  }
+  const onizle = () => {
+    if (belge === undefined || bekleyenKayit.current || yazimKilit.current || fiyatKilit.current) return
+    const istek = belgeIstegi()
+    if (istek === null) {
+      setDenendi(true)
+      setSonuc({ ok: false, ileti: M('yen.hata-sayi') })
+      return
+    }
+    belgePenceresiniAc({ ...istek, href: belgeAdresi(belge.adres, false) })
+  }
+
+  // `basarida`: kayıt BAŞARILI olduktan sonra, ekran sıfırlanmadan hemen önce çağrılır (Kaydet ve yazdır). Hatada çağrılmaz.
+  const kaydet = async (basarida?: () => void) => {
     // Bekleyen cari/yetkili yazması varken taslak açılmaz: yazma bitince seçim (cari, yetkili) değişebilir, yanlış müşteriyle kayıt olmasın.
-    if (bekleyenKayit.current || yazimKilit.current || eylemler?.taslakAc === undefined) return
+    if (bekleyenKayit.current || yazimKilit.current || fiyatKilit.current || eylemler?.taslakAc === undefined) return
     setDenendi(true)
     const istek = taslakIstegi(baslik, kalemler, bugun)
     if (istek === null || hataVar(hatalar)) {
@@ -216,6 +246,8 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
     try {
       const s = await eylemler.taslakAc(istek)
       if (s.ok) {
+        basarida?.()
+        setFiyatIletisi(null)
         setSonuc({ ok: true })
         setBaslik(bosBaslik(bugun, kullanici.id ?? ''))
         setKalemler([])
@@ -234,6 +266,51 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
     }
   }
 
+  const kaydetYazdir = () => {
+    if (belge === undefined || eylemler?.taslakAc === undefined) return
+    const istek = belgeIstegi()
+    if (istek === null) {
+      setDenendi(true)
+      setSonuc({ ok: false, ileti: M('yen.hata-sayi') })
+      return
+    }
+    void kaydet(() => belgePenceresiniAc({ ...istek, href: belgeAdresi(belge.adres, true) }))
+  }
+
+  // "Fiyatları listeden yenile": ürünlerin GÜNCEL liste fiyatı sunucudan okunur (yazma yok), yanıt geldiğinde ekranın o anki kalemlerine ve belge parasına uygulanır (araya giren düzenleme ezilmez: eşleşme kalem kimliğiyledir).
+  // Fiyatı bulunamayan kalemin mevcut fiyatı korunur ve uyarı yazılır. Çift tıklama TEK çağrıdır.
+  const fiyatlariYenile = async () => {
+    const oku = eylemler?.fiyatlariYenile
+    if (oku === undefined || fiyatKilit.current || kalemler.length === 0) return
+    fiyatKilit.current = true
+    setFiyatBekliyor(true)
+    setFiyatIletisi(null)
+    try {
+      const o = await oku([...new Set(kalemler.map((k) => k.urunId))])
+      if (!o.ok) {
+        setFiyatIletisi({ ileti: o.kod === 'yetkisiz' ? M('yen.fiyat-yenile-yetkisiz') : M('yen.fiyat-yenile-hata'), uyari: true })
+        return
+      }
+      const parasi = baslikRef.current.para
+      // Yanıt geldiği andaki kalemler (araya giren düzenleme/silme dahil) yenilenir; sayımlar aynı hesaptan gelir.
+      const r = fiyatlariListedenYenile(kalemlerRef.current, o.fiyatlar, parasi, kurlar)
+      setKalemler(r.kalemler)
+      setDegisti(true)
+      setSonuc(null)
+      setFiyatIletisi(
+        r.fiyatsiz > 0
+          ? { ileti: `${doldur(M('yen.fiyat-yenilendi'), { n: r.yenilenen })} ${doldur(M('yen.fiyat-yenile-yok'), { n: r.fiyatsiz })}`, uyari: true }
+          : { ileti: doldur(M('yen.fiyat-yenilendi'), { n: r.yenilenen }), uyari: false },
+      )
+    } catch {
+      setFiyatIletisi({ ileti: M('yen.fiyat-yenile-hata'), uyari: true })
+    } finally {
+      fiyatKilit.current = false
+      setFiyatBekliyor(false)
+    }
+  }
+  const fiyatYenilemeKapali = eylemler?.fiyatlariYenile === undefined || kalemler.length === 0 || fiyatBekliyor || bekliyor
+
   const kalemHatasi = hatalar.kalemSayisi
   const eksikSayisi = (cari === null ? 1 : 0) + (kalemler.length === 0 ? 1 : 0)
   const gonderIpucu = baslik.cariId === '' ? M('tk.gonder-once-musteri') : kalemler.length === 0 ? M('tk.gonder-once-urun') : M('tk.ad-once-kaydet')
@@ -247,7 +324,8 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
 
   // Yeni cari / yeni yetkili yazması ÜST bileşendedir: kilit ve bekleme formdan bağımsızdır (form kapanıp açılsa da bekleyen çağrı TEKTİR), sunucu iletisi form kapalıyken de görünür.
   const yazimBekliyor = cariYazim.bekliyor || yetkiliYazim.bekliyor
-  const kaydetKapali = eylemler?.taslakAc === undefined || bekliyor || yazimBekliyor || !degisti
+  const kaydetKapali = eylemler?.taslakAc === undefined || bekliyor || yazimBekliyor || fiyatBekliyor || !degisti
+  const belgeKapali = belge === undefined || bekliyor || yazimBekliyor || fiyatBekliyor
   const cariKaydet = (girdi: unknown) => {
     const eylem = eylemler?.cariOlustur
     if (eylem === undefined || yazimKilit.current || bekleyenKayit.current) return
@@ -394,6 +472,13 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
       </span>
     )
 
+  const fiyatSatiri =
+    fiyatIletisi === null ? null : (
+      <span role={fiyatIletisi.uyari ? 'alert' : 'status'} data-yeni-fiyat-sonuc="" style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, color: fiyatIletisi.uyari ? 'hsl(var(--status-danger))' : 'hsl(var(--text-strong))' }}>
+        {fiyatIletisi.ileti}
+      </span>
+    )
+
   const altDigerSekme = (
     <section id="adim-kosullar" data-adim="kosullar" data-m="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
       <p role="status" data-yeni-sekme-kapali="" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
@@ -402,10 +487,10 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
     </section>
   )
 
-  // Telefon "⋯" menüsü (prototip öğeleri ve grupları; yalnız BAĞLI olan etkindir: "Tekliflere dön"; kalanı pasif, kayıttan önce ya da bu ekranda işlevi yok).
+  // Telefon "⋯" menüsü (prototip öğeleri ve grupları; yalnız BAĞLI olanlar etkindir: Kaydet ve yazdır, Tekliflere dön, Fiyatları listeden yenile, Önizle; kalanı pasif: bu ekranda işlevi yok, rapora bakın).
   const pasif = (ad: string, grup: string) => ({ ad: M(ad), grup, disabled: true })
   const telefonMenusu: RowMenuAction[] = [
-    pasif('tk.kaydet-yazdir', M('ak.t-belge')),
+    { ad: M('tk.kaydet-yazdir'), grup: M('ak.t-belge'), disabled: belgeKapali || kaydetKapali, onClick: kaydetYazdir },
     { ad: M('yen.listeye-don'), grup: M('ak.t-belge'), onClick: () => window.location.assign(listeAdresi) },
     pasif('tk.serbest-ekle', M('tk.kalemler')),
     pasif('yns.masraf-ekle', M('tk.kalemler')),
@@ -415,9 +500,9 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
     pasif('tk.kapsam', M('tk.kalemler')),
     pasif('tk.indirim', M('tk.kalemler')),
     pasif('tk.tarihS', M('tk.kalemler')),
-    pasif('tk.fy-hepsi', M('tk.kalemler')),
+    { ad: M('tk.fy-hepsi'), grup: M('tk.kalemler'), disabled: fiyatYenilemeKapali, onClick: () => void fiyatlariYenile() },
     pasif('bl.e-siparise', M('kk.g-olustur')),
-    pasif('tk.onizle', M('kk.g-olustur')),
+    { ad: M('tk.onizle'), grup: M('kk.g-olustur'), disabled: belgeKapali, onClick: onizle },
   ]
 
   if (dar) {
@@ -496,6 +581,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
           {M('tk.yeni-durum')}
         </p>
         {sonucSatiri}
+        {fiyatSatiri}
         {/* Alt gezinmenin ÜSTÜNDE durur (ürün kartı alt çubuğuyla aynı ölçü: gezinme yüksekliği + 32 alt boşluk), düğmeler gezinmenin altında kalmaz. */}
         <div data-yeni-alt-cubuk="" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 48, boxSizing: 'border-box', display: 'flex', alignItems: 'flex-start', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-6) var(--bosluk-16) calc(var(--alt-cubuk) + var(--bosluk-32) + env(safe-area-inset-bottom, 0px))', background: 'hsl(var(--surface-card))', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
           <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
@@ -532,8 +618,9 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
                 komutlar: [
                   { id: 'gonder', ad: M('tk.ad-gonder'), simge: simgeler['ui-ileri'], tur: 'ana', disabled: true, ipucu: gonderIpucu },
                   { id: 'kaydet', ad: M('yen.kaydet'), simge: simgeler.isler, disabled: kaydetKapali, ...(kaydetKapali ? {} : { onClick: () => void kaydet() }) },
-                  { id: 'kaydet-yazdir', ad: M('tk.kaydet-yazdir'), simge: simgeler['ui-indir-pdf'], one: true, disabled: true, ipucu: M('yen.once-kaydet') },
-                  { id: 'onizle', ad: M('tk.onizle'), one: true, disabled: true, ipucu: M('yen.once-kaydet') },
+                  { id: 'kaydet-yazdir', ad: M('tk.kaydet-yazdir'), simge: simgeler['ui-indir-pdf'], one: true, disabled: belgeKapali || kaydetKapali, ...(belgeKapali || kaydetKapali ? {} : { onClick: kaydetYazdir }) },
+                  { id: 'onizle', ad: M('tk.onizle'), one: true, disabled: belgeKapali, ...(belgeKapali ? {} : { onClick: onizle }) },
+                  { id: 'fiyat-yenile', ad: M('tk.fy-hepsi'), disabled: fiyatYenilemeKapali, ...(fiyatYenilemeKapali ? {} : { onClick: () => void fiyatlariYenile() }) },
                   { id: 'liste', ad: M('yen.listeye-don'), onClick: () => window.location.assign(listeAdresi) },
                 ],
               },
@@ -572,6 +659,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
           </div>
           <div data-yeni-alt="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12)' }}>
             {sonucSatiri}
+            {fiyatSatiri}
           </div>
         </div>
         {kutuDar ? (

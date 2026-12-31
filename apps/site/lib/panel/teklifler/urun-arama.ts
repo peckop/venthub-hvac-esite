@@ -111,6 +111,38 @@ export async function urunAra(supabase: SupabaseClient<Database>, kiraciId: stri
   }
 }
 
+export type FiyatYenilemeOkuma = { readonly ok: true; readonly fiyatlar: Readonly<Record<string, number>> } | { readonly ok: false; readonly kod: 'yetkisiz' | 'okunamadi' }
+
+/** Bir tekliften en çok bu kadar farklı ürün sorulur (taslak kalem sınırı; `taslak-yazma.ts` ile aynı sayı, üçüncü kopya değil: sınır aşılırsa RPC de reddeder). */
+export const FIYAT_YENILEME_EN_COK = 50
+
+/**
+ * "Fiyatları listeden yenile" için okuma (STS-172): ürün kimlikleri → güncel TRY net liste fiyatı, `urunAra` ile AYNI seçim kuralıyla (`fiyatlariOku`). YALNIZ okur, yazma yoktur.
+ * Girdi `unknown` gibi doğrulanır: dizi değilse, kimlik UUID değilse ya da sayı sınırı aşılırsa `okunamadi` (sorgu atılmaz). Fiyatı bulunamayan ürün sonuçta YOKTUR (çağıran mevcut fiyatı korur).
+ * Silinmiş/arşivli ürün sorgudan çıkarılır (fiyatları okunmaz). Hata metni ya da SQL istemciye gitmez, yalnız kod.
+ */
+export async function urunFiyatlariniOku(supabase: SupabaseClient<Database>, kiraciId: string | null, ham: unknown, simdi: Date = new Date()): Promise<FiyatYenilemeOkuma> {
+  if (kiraciId === null || !UUID.test(kiraciId)) return { ok: false, kod: 'yetkisiz' }
+  if (!Array.isArray(ham) || ham.length > FIYAT_YENILEME_EN_COK) return { ok: false, kod: 'okunamadi' }
+  const idler: string[] = []
+  for (const x of ham as readonly unknown[]) {
+    if (typeof x !== 'string' || !UUID.test(x)) return { ok: false, kod: 'okunamadi' }
+    if (!idler.includes(x)) idler.push(x)
+  }
+  if (idler.length === 0) return { ok: true, fiyatlar: {} }
+  try {
+    const urun = await supabase.from('products').select('id').eq('tenant_id', kiraciId).is('deleted_at', null).neq('status', 'archived').in('id', idler)
+    if (urun.error) return { ok: false, kod: urun.error.code === '42501' ? 'yetkisiz' : 'okunamadi' }
+    const gecerli = (urun.data ?? []).map((s) => s.id).filter((id): id is string => typeof id === 'string' && UUID.test(id))
+    const fiyatlar = await fiyatlariOku(supabase, kiraciId, gecerli, simdi)
+    if (fiyatlar === 'yetkisiz') return { ok: false, kod: 'yetkisiz' }
+    if (fiyatlar === null) return { ok: false, kod: 'okunamadi' }
+    return { ok: true, fiyatlar: Object.fromEntries(fiyatlar) }
+  } catch {
+    return { ok: false, kod: 'okunamadi' }
+  }
+}
+
 /** Ürün kimliği → TRY net liste fiyatı. Okuma düşerse `null` (arama "okunamadı" der; sahte 0 yazılmaz). */
 async function fiyatlariOku(supabase: SupabaseClient<Database>, kiraciId: string, urunler: readonly string[], simdi: Date): Promise<Map<string, number> | 'yetkisiz' | null> {
   const sonuc = new Map<string, number>()
