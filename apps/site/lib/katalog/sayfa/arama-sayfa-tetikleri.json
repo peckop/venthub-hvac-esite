@@ -59,6 +59,13 @@
       "en": ["air curtain calculation"]
     },
     {
+      "kimlik": "hesapla-otopark",
+      "anahtar": "ha.arac-otopark",
+      "hedef": { "tur": "sabit", "kimlik": "hesapla-otopark" },
+      "tr": ["otopark havalandirmasi", "otopark jet fan", "otopark hesabi"],
+      "en": ["car park ventilation", "car park jet fan", "car park calculation"]
+    },
+    {
       "kimlik": "sss",
       "anahtar": "t.sss",
       "hedef": { "tur": "sabit", "kimlik": "destek", "parca": { "tr": "sss", "en": "faq" } },

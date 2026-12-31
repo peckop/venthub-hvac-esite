@@ -21,7 +21,7 @@ import { hizYaz, kolluMu } from './hesapla-yazi'
 export const DETAY_KART_KIMLIGI = 'ha-detay-karti'
 export const DETAY_BASLIK_KIMLIGI = 'ha-detay-baslik'
 
-/** Hattın dayandığı değerler (TSR-336): menfez, ses, hız sınırı, damper payı. Ses yalnız menfezindir ve öyle yazılır; hedefi kaynaklı olmayan mekânda hedef satırı yoktur. */
+/** Hattın dayandığı değerler (TSR-336, HS2-129): menfez, ses, hız sınırı, damper payı. Ses yalnız menfezindir ve öyle yazılır; hedefi kaynaklı olmayan mekânda hedef satırı yoktur. */
 function HatBilgisi({ h, agac }: { h: HesapBaglam; agac: HatAgaci }) {
   const { A, f0, s } = h, m = agac.menfez, T = MEKAN_TURLERI[s.kullanim], kollu = kolluMu(agac.satirlar)
   const L: Array<readonly [string, string] | null> = [

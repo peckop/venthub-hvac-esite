@@ -7,6 +7,7 @@
 import { ELEMAN_PA, hatKaybi, type HatParca } from '@/components/ds/data/basinc'
 import { KAYNAK, type KaynakAnahtar } from './kaynak'
 import { SINIR, SINIR_ALT, sinirAsti } from './hesapla-sinir'
+import type { Fan } from './otopark-geometri'
 
 /* ——— Ortak yardımcılar (HS-108, HA:56-57, 61-62) ——— */
 const k = (a: KaynakAnahtar): number => KAYNAK[a].deger ?? Number.NaN
@@ -208,28 +209,23 @@ export const aralik = (itki: number, veri: HesapVeri | null): JetAralik | null =
   A.forEach((x) => { if (itki >= hucre(x, 0)) r = x })
   return { itki: hucre(r, 0), yan: hucre(r, 1), seri: hucre(r, 3), altinda: itki < hucre(ilk, 0) }
 }
-export interface JetOneriAday extends JetModel { n: number; nItki: number; nKap: number; etkin: number; aralik: JetAralik | null; toplamItki: number }
+/** `fanlar`: otoparkta sıralı dizimin fan yerleri (m); tünelde yoktur. */
+export interface JetOneriAday extends JetModel { n: number; nItki: number; nKap: number; etkin: number; aralik: JetAralik | null; toplamItki: number; fanlar?: readonly Fan[] }
 export interface JetOneri { yok: 'jf.oner-girdi' | 'jf.oner-veri' | 'jf.oner-yok' | null; liste: JetOneriAday[] }
-export const jetOner = (s: JetSonuc | JetHata | null, veri: HesapVeri | null): JetOneri => {
-  if (!s || s.hata !== undefined) return { yok: 'jf.oner-girdi', liste: [] }
-  const M = veri?.jet?.model ?? []
-  if (!M.length) return { yok: 'jf.oner-veri', liste: [] }
-  const tunel = s.girdi.tip === 'tunel'
+/** En çok önerilen model (seri başına bir). */
+export const JET_ONERI_SAYISI = 3
+/** Tünel adayları: adet yalnız itkiden gelir. Otopark adedi burada DEĞİL, kat planının sıralı dizimindedir; iki tür tek uçtan okunur: `jetOner()` (`otopark.ts`, TSR-335). */
+export const tunelAdaylari = (s: JetSonuc, M: readonly JetModel[]): JetOneriAday[] => {
   const aday: JetOneriAday[] = []
   M.forEach((m) => {
     const azal = 1 - s.hiz / m.jetHiz
     if (azal <= 0) return
-    const etkin = m.itki * s.kurulum * azal, nItki = Math.max(1, Math.ceil(s.itki / etkin - 1e-9))
-    let nKap = 0, ar: JetAralik | null = null
-    if (!tunel) { ar = aralik(m.itki, veri); if (ar) nKap = Math.ceil(s.girdi.W / ar.yan - 1e-9) * Math.ceil(s.girdi.L / ar.seri - 1e-9) }
-    const n = Math.max(nItki, nKap)
-    if (n <= 200) aday.push({ ...m, n, nItki, nKap, etkin: yuv(etkin, 1), aralik: ar, toplamItki: n * m.itki })
+    const etkin = m.itki * s.kurulum * azal, n = Math.max(1, Math.ceil(s.itki / etkin - 1e-9))
+    if (n <= 200) aday.push({ ...m, n, nItki: n, nKap: 0, etkin: yuv(etkin, 1), aralik: null, toplamItki: n * m.itki })
   })
-  if (!aday.length) return { yok: 'jf.oner-yok', liste: [] }
   aday.sort((a, b) => a.n - b.n || a.toplamItki - b.toplamItki || (a.ters ? 1 : 0) - (b.ters ? 1 : 0))
-  const gor = new Set<string>(), liste: JetOneriAday[] = []
-  aday.forEach((a) => { if (liste.length < 3 && !gor.has(a.seri)) { gor.add(a.seri); liste.push(a) } })
-  return { yok: null, liste }
+  const gor = new Set<string>()
+  return aday.filter((a) => !gor.has(a.seri) && gor.add(a.seri)).slice(0, JET_ONERI_SAYISI)
 }
 
 /* ——— Basınç kaybı hattının sayfaya bağlanışı (HS-47…HS-58, H:116-124, 138-139, 155) ——— */

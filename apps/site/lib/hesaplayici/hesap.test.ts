@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { aralik, havaDebisi, hatHesapla, jet, jetOner, kaynaksiz, perde, perdeOner, girdiYaz, pozitif, sayiYaz, turDegistir, VARSAYILAN_HAT, yeniKanalSatiri, yaklasikYaz, type JetSonuc, type PerdeSonuc } from './hesap'
+import { aralik, havaDebisi, hatHesapla, jet, kaynaksiz, perde, perdeOner, girdiYaz, pozitif, sayiYaz, turDegistir, VARSAYILAN_HAT, yeniKanalSatiri, yaklasikYaz, type JetSonuc, type PerdeSonuc } from './hesap'
+import { jetOner } from './otopark'
 import { JET_KAYNAK_SIRASI, KAYNAK, PERDE_KAYNAK_SIRASI } from './kaynak'
 import { HESAP_VERISI } from './veri'
 

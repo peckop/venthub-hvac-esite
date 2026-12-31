@@ -217,7 +217,7 @@ describe('Hesapla gövdesi: mekân ve çıkış kuralları (HS2-20…HS2-34)', (
     }
   })
 
-  it('ticari mutfak (HS2-124): davlumbaz debisi istenir; 1.500 m³/h Ø280, çizimde davlumbaz var, menfez yok', () => {
+  it('ticari mutfak (HS2-126): davlumbaz debisi istenir; 1.500 m³/h Ø280, çizimde davlumbaz var, menfez yok', () => {
     sahneCiz()
     render(<HesaplaGovdesi {...taban} />)
     fireEvent.click(screen.getByRole('radio', { name: /Mutfak/ }))
@@ -569,6 +569,19 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
     expect(dt).toContain(sozluk('tr')['jf.itki'])
     expect(dt).toContain(sozluk('tr')['jf.belirleyen'])
     expect(aside().querySelector('.ha-cumle')?.textContent).not.toContain(sozluk('tr')['jf.belirleyen'])
+  })
+
+  it('jet fan otopark: sonuç kartı, cümle, model satırı, çizim ve çizimin alt satırı aynı adedi yazar (TSR-335; 50 × 20 m, 6000 araç/saat → kat planındaki gibi 4)', () => {
+    const en = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(696), boy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(540)
+    render(<HesaplaGovdesi {...taban} arac="jet" />)
+    for (const [ad, deger] of [['jf.kapasite', '100'], ['jf.trafik', '6000']] as const) fireEvent.change(screen.getByLabelText((t) => t.startsWith(sozluk('tr')[ad] ?? '⟦'), sayiKutusu), { target: { value: deger } })
+    expect(aside().querySelector('.ha-buyuk')?.textContent).toContain('Jet fan4')
+    expect(aside().querySelector('.ha-cumle')?.textContent?.replace(/\u00A0/g, ' ')).toContain('4 jet fan')
+    expect(aside().textContent).toContain('4 × ')
+    expect(metin()).toContain('4 adet; sayıyı itki belirler.')
+    expect(document.querySelectorAll('.ha-sahne [data-fan]')).toHaveLength(4)
+    expect(document.querySelector('.ha-sahne-ic')?.textContent?.replace(/\u00A0/g, ' ')).toContain('50 m × 20 m · 4 jet fan')
+    en.mockRestore(); boy.mockRestore()
   })
 
   it('formül bölümü: perde için kaynak listesi 21 satır, jet için 23 satır', () => {

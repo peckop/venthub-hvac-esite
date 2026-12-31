@@ -9,7 +9,7 @@ import { kanalMi, turDegistir, type HatSatiri } from '@/lib/hesaplayici/hesap'
 import { darCapListesi, P_AZAMI, Q_AZAMI, type SecSorgu } from '@/lib/hesaplayici/hesapla-sec'
 
 /**
- * Hesapla aracı: sayfa durumu ve saf yardımcıları (TSR-311 dilim 2b, TSR-336; şartname HS2-8, HS2-11, HS2-12, HS2-22, HS2-124, HS2-125).
+ * Hesapla aracı: sayfa durumu ve saf yardımcıları (TSR-311 dilim 2b, TSR-336; şartname HS2-8, HS2-11, HS2-12, HS2-22, HS2-125, HS2-126).
  * Kaynak: çizim `app.jsx` satır 54-61 (BAS, olcuBasla) ve 64 (adres okuma). Saf modül: sözlüğe, rotaya, ağa ulaşmaz.
  * Sayı alanları metin tutar (kutuya yazılan haliyle; ondalık nokta ya da virgül), ayrıştırma `n`/`sy` ile (fan-secim).
  */

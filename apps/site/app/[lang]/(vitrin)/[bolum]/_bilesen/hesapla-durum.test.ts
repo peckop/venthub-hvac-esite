@@ -66,7 +66,7 @@ describe('olcuBasla', () => {
   })
 })
 
-describe('kullanimDegistir (HS2-124)', () => {
+describe('kullanimDegistir (HS2-126)', () => {
   it('ticari mutfakta debi davlumbazdan istenir; çıkınca mekânın kendi yöntemine dönülür', () => {
     const mutfak = mekanDegistir(BAS, 'mutfak')
     const t = kullanimDegistir({ ...mutfak, sec: 'SKU-1', hDebi: '90' }, 'ticari-mutfak')

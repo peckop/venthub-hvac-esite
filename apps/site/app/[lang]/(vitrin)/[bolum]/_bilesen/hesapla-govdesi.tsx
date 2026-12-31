@@ -7,7 +7,8 @@ import { SectionRail } from '@/components/ds/shell/SectionRail'
 import type { FormAraci } from '@/lib/hesaplayici/araclar'
 import { kanalMi } from '@/lib/hesaplayici/fan-secim'
 import { anaKanal } from '@/lib/hesaplayici/hat-agaci'
-import { jet, jetOner, perde, perdeOner, sayiYaz, yaklasikYaz, yerSecimi, type HatSatiri, type HesapVeri } from '@/lib/hesaplayici/hesap'
+import { jet, perde, perdeOner, sayiYaz, yaklasikYaz, yerSecimi, type HatSatiri, type HesapVeri } from '@/lib/hesaplayici/hesap'
+import { jetOner } from '@/lib/hesaplayici/otopark'
 import { Adim, Adim1, Adim2, hizliBul, JetGirdi, PerdeGirdi } from './hesapla-adim'
 import { detayAdreseYaz } from './hesapla-detay'
 import { adresDurumu, BAS, fanSorgusu, hatCoz, satirYaz, type Arac, type Durum } from './hesapla-durum'
@@ -206,7 +207,7 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
           ? <FanSahne W={W} H={H} I={Ia} hat={hat} hs={hs} cikis={s.cikis} fmt={f0} mob={mob} cati={false} fanTip={secO?.tip ?? null} paHiz={!mob} git={kayModel} metin={fanSahneMetni(A, dil, etiketFan)} />
           : st === 'perde'
             ? <PerdeSahne W={W} H={H} P={PY} ilk={pS ? { n: pS.n, govde: pS.govdeM } : null} ruzgar={s.hpRuz} fmt={f0} mob={mob} metin={perdeSahneMetni(A, sahneEtiket)} />
-            : <JetSahne W={W} H={H} J={J} ilk={jS ? { n: jS.n, aralik: jS.aralik } : null} fmt={f0} mob={mob} metin={jetSahneMetni(A, sahneEtiket)} />}
+            : <JetSahne W={W} H={H} J={J} ilk={jS ? { n: jS.n, aralik: jS.aralik, fanlar: jS.fanlar } : null} fmt={f0} mob={mob} metin={jetSahneMetni(A, sahneEtiket)} />}
       </Sahne>
       {st === 'fan' ? payBolum : <div className="ha-pay"><p>{st === 'perde' ? A('ha.perde-sahne-not') : jetNot}</p></div>}
     </div>
