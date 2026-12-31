@@ -47,6 +47,7 @@ export async function POST(request: NextRequest) {
       (s): s is string => typeof s === 'string' && s.length > 0,
     )
     const tazelenenler: string[] = []
+    const anlikTazelenenler: string[] = []
     const sonuc = await webhookIsle(
       {
         hamGovde,
@@ -67,13 +68,15 @@ export async function POST(request: NextRequest) {
         tazele: (etiket, profil) => {
           revalidateTag(etiket, nextProfili(profil))
           tazelenenler.push(etiket)
+          if (profil === 'anlik') anlikTazelenenler.push(etiket)
         },
       },
     )
     // URN-436: hesapla veri setini düşüren etiket tazelendiyse ilk müşteri soğuk okumayı beklemesin; yanıttan SONRA,
     // tek uçuşlu (ardışık webhook'lar en çok 2 tur eder). Yalnız üretim sunucusunda; hata yanıtı etkilemez.
-    // Süreç içi son-iyi-değer katmanı (URN-436, `fan-veri-bellegi.ts`): değer bayatlar; sonraki okuma eskiyi sunar ve arkada yeniler.
-    if (hesapEtkilendiMi(tazelenenler)) fanVeriBelleginiDusur()
+    // Süreç içi son-iyi-değer katmanı (URN-436, `fan-veri-bellegi.ts`): zaman damgalı; bu andan önce okunmuş değer bayat olur (etiketler
+    // istek sonunda işlense de damga yeter). `anlik` (yayın durumu) ise eski değer sunulmaz, okuma taze değeri bekler; `max` eskiyi sunar, arkada yeniler.
+    if (hesapEtkilendiMi(tazelenenler)) fanVeriBelleginiDusur({ anlik: hesapEtkilendiMi(anlikTazelenenler) })
     if (hesapEtkilendiMi(tazelenenler) && isitmaGerekli(process.env)) {
       try {
         after(() => webhookSonrasiIsit(process.env.PORT ?? '3000'))
