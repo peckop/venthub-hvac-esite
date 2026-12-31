@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import type { PerdeHata, PerdeSonuc } from '@/lib/hesaplayici/hesap'
+import type { PerdeCephe, PerdeCihaz, PerdeSonuc } from '@/lib/hesaplayici/hesap'
 import { Akis, doldur, kis, type SahneBicim } from './hesapla-sahne-ortak'
 import { DP, KART, MUT, ON, SOL, SahneTanim, T, T_, TER, YAZI_STIL, cizici, kabukKesit, type Cizici } from './hesapla-sahne-3b'
 import { insanAyakta } from './hesapla-sahne-esya'
@@ -10,7 +10,7 @@ import { kameraAdayli, yaziGenisligi, type Kamera, type Nokta3 } from './hesapla
 /**
  * Hesapla aracı: hava perdesi canlı kesiti, derinlikli kapı görünüşü (duvar kesiti, kapı boşluğu, dışarısı, perde birimleri, zemine inen jet, rüzgâr, insan).
  * TSR-326 PR 2; şartname HS2-35…HS2-50. Görünüm kaynağı: NK cizim-perde (1366 ve 375), "Oda için fan" ile aynı çizim dili (perspektif, üç ton, taramalı kesit).
- * Hesap yapmaz: `perde()` sonucu ve ilk önerinin birim sayısı props olarak gelir. Yazılar `metin` nesnesindedir (sözlükten).
+ * Hesap yapmaz: `perde()` sonucu ve `perdeOner()`'nin sınadığı cihaz props olarak gelir. Yazılar `metin` nesnesindedir (sözlükten).
  */
 export interface PerdeSahneMetin {
   etiket: string
@@ -20,7 +20,7 @@ export interface PerdeSahneMetin {
   cikisHiz: string
   /** "m/s zemin" */
   zeminHiz: string
-  /** "≈ {n}" (hız değeri) */
+  /** "≈ {n}" (zemindeki hız; çıkış hızı katalog değeridir, işaretsiz yazılır) */
   yaklasik: string
   /** "{en} m × {boy} m" */
   olcu: string
@@ -32,23 +32,22 @@ export interface PerdeSahneProps {
   W: number
   H: number
   /** `perde()` sonucu; hata ise (ölçü yok) örnek kapı çizilir, jet ve hız yazısı çizilmez */
-  P: PerdeSonuc | PerdeHata
-  /** Seçili öneri: kaç birim ve cihazın gerçek boyu (`govde`, m; TSR-334). Öneri yoksa kapı eninde tek örnek birim çizilir, ölçü etiketinde adet yazılmaz */
-  ilk: { n: number; govde?: number | undefined } | null
-  /** Rüzgâr düzeyi: yok, hafif, orta, siddetli */
-  ruzgar: string
+  P: { hata: string } | { hata?: undefined; girdi: Pick<PerdeSonuc['girdi'], 'W' | 'H'> }
+  /** Kapıda sınanan cihaz (`perdeOner()`): kaç birim, gerçek boyu (TSR-334), katalog çıkış hızı ve zemindeki hızı (TSR-338). Yoksa kapı eninde tek örnek birim çizilir; adet ve hız yazılmaz, jet durur */
+  ilk: Pick<PerdeCihaz, 'n' | 'govdeM' | 'cikisHiz' | 'zeminHiz'> | null
+  /** Cephenin rüzgâra açıklığı; rüzgâr yoksa null */
+  ruzgar: PerdeCephe | null
   fmt: SahneBicim
   /** Dar ekran (telefon): üst yazı bandı yok, hız ve rüzgâr yazıları şeritte */
   mob?: boolean
   metin: PerdeSahneMetin
 }
 
-/** Rüzgâr düzeyine göre akış sayısı, görünürlük, çizgi kalınlığı ve ilk akışın süresi (çizimdeki değerler). */
-const RUZGAR: Readonly<Record<string, { n: number; opa: number; kal: number; sure: number }>> = {
-  yok: { n: 0, opa: 0, kal: 0, sure: 0 },
-  hafif: { n: 3, opa: 0.67, kal: 3.4, sure: 0.98 },
-  orta: { n: 5, opa: 0.83, kal: 4.4, sure: 0.86 },
-  siddetli: { n: 7, opa: 1, kal: 5.4, sure: 0.74 },
+/** Cephe açıklığına göre akış sayısı, görünürlük, çizgi kalınlığı ve ilk akışın süresi (çizimdeki değerler). */
+const RUZGAR: Readonly<Record<PerdeCephe, { n: number; opa: number; kal: number; sure: number }>> = {
+  korunakli: { n: 3, opa: 0.67, kal: 3.4, sure: 0.98 },
+  kismen: { n: 5, opa: 0.83, kal: 4.4, sure: 0.86 },
+  acik: { n: 7, opa: 1, kal: 5.4, sure: 0.74 },
 }
 
 /** Rüzgâr akışı şablonları (kapı boşluğuna göre 0-1): başlangıç, inişin sonu, kıvrım denetim noktası, uç (u yatay, v dikey). */
@@ -129,7 +128,7 @@ export function PerdeSahne({ W, H, P, ilk, ruzgar, fmt, mob = false, metin }: Pe
   const nn = ilk ? Math.max(1, Math.round(ilk.n) || 1) : 1
   const nc = Math.min(nn, BIRIM_ENFAZLA)
   /* TSR-334: cihaz gerçek boyunda; boyu bilinmiyorsa (öneri yok) birimler kapı enini paylaşır */
-  const govde = ilk?.govde !== undefined ? poz(ilk.govde, 0, 5) : 0
+  const govde = ilk ? poz(ilk.govdeM, 0, 5) : 0
   const birimEn = govde > 0 ? nc * govde + (nc - 1) * BIRIM_ARA : 0
   const G = perdeGeometri(S ? S.girdi.W : 1.5, S ? S.girdi.H : 2.5, mob, birimEn)
   const { W0, H0, a, b, h, xd0, xd1 } = G
@@ -138,8 +137,8 @@ export function PerdeSahne({ W, H, P, ilk, ruzgar, fmt, mob = false, metin }: Pe
   const kamera = perdeKamera(G, W, H)
   const c = cizici(kamera)
   const { poly, ln3, R3, q } = c
-  const rz = RUZGAR[ruzgar] ?? { n: 0, opa: 0, kal: 0, sure: 0 }
-  const hiz = S ? S.cikisHiz : 0
+  const rz = ruzgar ? RUZGAR[ruzgar] : { n: 0, opa: 0, kal: 0, sure: 0 }
+  const hiz = S && ilk ? ilk.cikisHiz : 0
   const xc = xd0 + W0 / 2
   const minPx = mob ? 18 : 26
   const k = mob ? 0.79 : 1
@@ -248,12 +247,12 @@ export function PerdeSahne({ W, H, P, ilk, ruzgar, fmt, mob = false, metin }: Pe
         <path d={`M${f1(r0[0] - 4)} ${f1(r0[1])}H${f1(r0[0] + 4)}M${f1(r1[0] - 4)} ${f1(r1[1])}H${f1(r1[0] + 4)}`} stroke={MUT + ' / .9)'} strokeWidth="1.2" fill="none" />
         <text transform={`translate(${f1(r0[0] - 6)} ${f1(mid + yaziUz / 2)}) rotate(-90)`} x="0" y="0" style={{ ...YAZI_STIL, fontWeight: 500, fill: MUT + ')' }}>{yaziH}</text>
       </g>
-      {S && !mob ? (
+      {S && ilk && !mob ? (
         <g>
           <path d={`M${f1(pin[0])} ${f1(pin[1] + 4)}V${f1(pin[1] + 11)}`} stroke={ON + ' / .7)'} strokeWidth="1" fill="none" />
           <circle cx={f1(pin[0])} cy={f1(pin[1])} r="2.4" fill={ON + ' / .9)'} />
-          <text x={f1(pin[0])} y={f1(ust[1] - 17)} textAnchor="middle" style={{ ...YAZI_STIL, fontWeight: 700, fill: ON + ')' }}>{doldur(metin.yaklasik, { n: fmt(S.cikisHiz, 1) }) + ' ' + metin.cikisHiz}</text>
-          <text x={f1(pin[0])} y={f1(pin[1] + 24)} textAnchor="middle" style={{ ...YAZI_STIL, fontWeight: 700, fill: ON + ')' }}>{doldur(metin.yaklasik, { n: fmt(S.zeminHiz, 2) }) + ' ' + metin.zeminHiz}</text>
+          <text x={f1(pin[0])} y={f1(ust[1] - 17)} textAnchor="middle" style={{ ...YAZI_STIL, fontWeight: 700, fill: ON + ')' }}>{fmt(ilk.cikisHiz, 1) + ' ' + metin.cikisHiz}</text>
+          <text x={f1(pin[0])} y={f1(pin[1] + 24)} textAnchor="middle" style={{ ...YAZI_STIL, fontWeight: 700, fill: ON + ')' }}>{doldur(metin.yaklasik, { n: fmt(ilk.zeminHiz, 2) }) + ' ' + metin.zeminHiz}</text>
         </g>
       ) : null}
       {rz.n > 0 && !mob ? <text x={f1(kapi0[0] + 11)} y={f1(kapi0[1] - 0.437 * (kapi0[1] - kapi1[1]))} style={{ ...YAZI_STIL, fontWeight: 500, fill: ON + ')' }}>{metin.ruzgar}</text> : null}
