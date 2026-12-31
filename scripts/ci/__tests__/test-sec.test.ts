@@ -744,6 +744,25 @@ describe('INV-TEST-SEC-1 · 5. CLI (calistir): çıktı sözleşmesi, hata → t
     expect(s.githubCikti).toMatch(/\ntoplam=2\n/)
   })
 
+  it('ARC-467: --vitestsiz listesi kök vitest\'in exclude yollarını (apps/**, tests/smoke/**, tests/e2e/empirical_*) İÇERMEZ; yoksa harita onları ölçemez, hep seçilir ve oran %50\'yi aşar', async () => {
+    const kok = kokKur()
+    haritaYaz(kok)
+    const dis = ['apps/site/lib/a.test.ts', 'tests/smoke/s.test.ts', 'tests/e2e/empirical_db.test.ts']
+    for (const y of dis) {
+      mkdirSync(path.join(kok, path.dirname(y)), { recursive: true })
+      writeFileSync(path.join(kok, y), 'export {}\n')
+    }
+    const git = (args: string[]) => (args.includes('ls-files') ? `${T_BELGE}\0${T_SAF}\0${dis.join('\0')}\0docs/a.md\0` : 'docs/a.md\0')
+    const s = await kos(kok, git, {}, ['--vitestsiz'])
+    expect(s.githubCikti).toMatch(/\ntoplam=2\n/)
+    expect(s.sonuc.secilen).toEqual([T_BELGE])
+    // tests/e2e altındaki empirical_ OLMAYAN test dışlanmaz (kök vitest onu toplar)
+    mkdirSync(path.join(kok, 'tests/e2e'), { recursive: true })
+    writeFileSync(path.join(kok, 'tests/e2e/normal.test.ts'), 'export {}\n')
+    const s2 = await kos(kok, (args: string[]) => (args.includes('ls-files') ? `${T_BELGE}\0${T_SAF}\0tests/e2e/normal.test.ts\0tests/e2e/empirical_db.test.ts\0` : 'docs/a.md\0'), {}, ['--vitestsiz'])
+    expect(s2.githubCikti).toMatch(/\ntoplam=3\n/)
+  })
+
   it('sınıflayıcı yükleme SIRASI: önce SEÇİCİNİN YANINDAKİ kopya, yoksa kök (ci.yml sınıflayıcıyı tabandan seçicinin yanına koyar; PR kopyası kurulumdan önce koşmaz)', () => {
     const kok = kokKur()
     haritaYaz(kok)
