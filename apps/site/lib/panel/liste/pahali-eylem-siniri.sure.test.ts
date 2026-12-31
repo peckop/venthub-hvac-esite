@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { KILIT_SURESI_MS, type PahaliEylemSinifi, pahaliEylemSiniriKur, pahaliRet, SINIF_AYARLARI, type SinifAyari } from './pahali-eylem-siniri'
+import { DISA_AKTAR_SURESI_MS, KILIT_SURESI_MS, type PahaliEylemSinifi, pahaliEylemSiniriKur, pahaliRet, SINIF_AYARLARI, type SinifAyari } from './pahali-eylem-siniri'
 
 /** URN-439: kilit süre sınırı (AbortSignal), sahiplik jetonu ve süreç genelinde tek örnek. Zamanlayıcı enjekte edilir: gerçek bekleme yok. */
 const KIRACI = '11111111-1111-4111-8111-111111111111'
@@ -128,10 +128,11 @@ describe('süre sınırı: yanıtsız kalan işte kilit sonsuza dek tutulmaz', (
     expect(sinyal?.aborted).toBe(false)
   })
 
-  it('varsayılan ayar: kilitli sınıflar 30 sn süreli, sayfa-oku süresiz', () => {
+  it('varsayılan ayar: kimlik 30 sn, dışa aktarma 60 sn süreli, sayfa-oku süresiz', () => {
     expect(KILIT_SURESI_MS).toBe(30_000)
+    expect(DISA_AKTAR_SURESI_MS).toBe(60_000)
     expect(SINIF_AYARLARI.kimlik.sureMs).toBe(30_000)
-    expect(SINIF_AYARLARI['disa-aktar'].sureMs).toBe(30_000)
+    expect(SINIF_AYARLARI['disa-aktar'].sureMs).toBe(60_000)
     expect(SINIF_AYARLARI['sayfa-oku'].sureMs).toBeUndefined()
   })
 

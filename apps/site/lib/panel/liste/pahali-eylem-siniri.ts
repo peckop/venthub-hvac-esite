@@ -36,8 +36,14 @@ export interface SinifAyari {
   readonly sureMs?: number
 }
 
-/** Kilitli sınıfların varsayılan toplam süresi (ms): en kötü okuma ve dosya üretimi bunun çok altında biter. */
+/**
+ * Kilitli sınıfların toplam süresi (ms), ölçüme göre (URN-439, 31 Aralık). Okumalar SIRALI RPC sayfalarıdır (200 satır/sayfa); yerel CPU ihmal edilir (1.306 model 13 ms, 10.000 model 52 ms,
+ * 25.000 model 107 ms, sahte istemciyle) ve süreyi sayfa sayısı × RPC gecikmesi belirler. Sayfa sayıları: bugünkü katalog (1.306 model) 7, 10.000 satır 50 (`kimlik` tavanı), seçili dışa aktarma
+ * tarama tavanı 125. RPC başına gerçek gecikme ölçülemedi (canlıda yetkili çağrı yok); tek RPC'yi `statement_timeout` (8 sn) sınırlar. Bütçe: `kimlik` 30 sn = en kötü durumda sayfa başına 0,6 sn;
+ * `disa-aktar` 60 sn = 125 sayfada sayfa başına 0,48 sn, bugünkü katalogda 7 sayfada 8,5 sn. Kilit en çok bu kadar tutulur; gerçek gecikme ölçülünce ayar sıkılaştırılabilir.
+ */
 export const KILIT_SURESI_MS = 30_000
+export const DISA_AKTAR_SURESI_MS = 60_000
 
 /**
  * Sınıf başına ayarlı sabitler. 60 sn / 10 eylem: bir kişi için bol (elle "hepsini seç" ve indirme tıklamaları), betikli taramaya karşı sıkı;
@@ -45,7 +51,7 @@ export const KILIT_SURESI_MS = 30_000
  */
 export const SINIF_AYARLARI: Readonly<Record<PahaliEylemSinifi, SinifAyari>> = {
   kimlik: { pencereMs: 60_000, azami: 10, sureMs: KILIT_SURESI_MS },
-  'disa-aktar': { pencereMs: 60_000, azami: 10, sureMs: KILIT_SURESI_MS },
+  'disa-aktar': { pencereMs: 60_000, azami: 10, sureMs: DISA_AKTAR_SURESI_MS },
   // Sayfa GET (Görseller, Ürün ilişkileri: her render tam tarama). Gezinti hızlı ve paralel olduğundan KİLİTSİZ; 60 sn / 120 kabul edilen okuma, insan gezintisine bol, betikli taramaya sınırlı.
   'sayfa-oku': { pencereMs: 60_000, azami: 120, kilitli: false },
 }

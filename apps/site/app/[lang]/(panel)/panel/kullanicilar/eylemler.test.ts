@@ -179,7 +179,9 @@ describe('pahalı eylem sınırı (URN-438): dışa aktarma kullanıcı anahtarl
         return new Promise(() => undefined) // hiç yanıt gelmez
       })
       const bekleyen = kullaniciCsvIndir('tr')
-      await vi.advanceTimersByTimeAsync(30_000)
+      await vi.advanceTimersByTimeAsync(59_999)
+      expect(sinyal?.aborted).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
       expect(await bekleyen).toEqual({ ok: false, hata: { kod: 'okunamadi' } })
       expect(sinyal?.aborted).toBe(true)
       // kilit açık: sonraki indirme kabul edilir
