@@ -4,9 +4,8 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PressureLoss } from '@/components/ds/data/basinc'
 import { hatHesap, ihtiyac } from '@/lib/hesaplayici/fan-secim'
-import { jet, perde, VARSAYILAN_HAT, type HatSatiri, type JetSonuc, type PerdeSonuc } from '@/lib/hesaplayici/hesap'
+import { perde, VARSAYILAN_HAT, type HatSatiri, type PerdeSonuc } from '@/lib/hesaplayici/hesap'
 import { FanSahne, type FanSahneMetin } from './hesapla-sahne-fan'
-import { JetSahne, jetDizilim, jetGeometri, jetKamera, type JetSahneMetin } from './hesapla-sahne-jet'
 import { Sahne } from './hesapla-sahne-ortak'
 import { PerdeSahne, perdeGeometri, perdeKamera, type PerdeSahneMetin } from './hesapla-sahne-perde'
 import { izdusum } from './hesapla-sahne-olcu'
@@ -15,7 +14,7 @@ afterEach(cleanup)
 
 /**
  * Hesapla canlı kesit sahneleri (TSR-311 dilim 2a). Sahneler hesap yapmaz; girdi lib sonuçlarıdır. Beklenen sayılar çizimin kuralından elle çıkarıldı
- * (Ø200 kanal kalınlığı = 8 + 200/26; Ø200 yuvarlak kanal etiketi; perde ve jet birim sayıları = ilk önerinin sayısı).
+ * (Ø200 kanal kalınlığı = 8 + 200/26; Ø200 yuvarlak kanal etiketi; perde birim sayısı = ilk önerinin sayısı). Jet fan sahnesi: `hesapla-sahne-jet.test.tsx`.
  * Metinler testte Türkçe verilir: bileşende düz yazı yoktur, hepsi `metin` nesnesinden gelir.
  */
 const fmt = (x: number | null | undefined, k = 0): string => (x == null || !isFinite(x) ? '–' : x.toLocaleString('tr-TR', { maximumFractionDigits: k, minimumFractionDigits: k }))
@@ -26,7 +25,6 @@ const FM: FanSahneMetin = {
   kanalYuvarlak: 'Ø{cap} · {boy} m', kanalDikdortgen: '{a}×{b} · {boy} m', yuzde: '%{n}', yok: '–',
 }
 const PM: PerdeSahneMetin = { etiket: 'Perde kesiti', ruzgar: 'rüzgâr', cikisHiz: 'm/s çıkış', zeminHiz: 'm/s zemin', yaklasik: '≈ {n}', olcu: '{en} m × {boy} m', olcuAdet: '{en} m × {boy} m · {n} perde' }
-const JM: JetSahneMetin = { etiket: 'Jet planı', temizHava: 'temiz hava', cikis: 'çıkış', egzoz: 'egzoz', olcu: '{boy} m × {en} m', olcuAdet: '{boy} m × {en} m · {n} jet fan' }
 
 const HAT_DUVAR: HatSatiri[] = [{ id: 1, tip: 'yuvarlak', cap: '100', a: '300', b: '200', boy: '0', dirsek: '0', te: '0', damper: '0', gc: '2' }]
 const ODA = { mekan: 'oda', alan: '20', yuk: '2.7', deg: '6' }
@@ -98,7 +96,6 @@ describe('FanSahne', () => {
 })
 
 const perdeS = perde({ en: '3', boy: '2.5', uygulama: 'konfor', ruzgar: 'orta', trafik: 'orta' }) as PerdeSonuc
-const jetS = jet({ tip: 'otopark', mod: 'normal', boy: '50', en: '20', yukseklik: '3', kapasite: '40', trafik: '100' }) as JetSonuc
 
 describe('PerdeSahne', () => {
   const ciz = (o: { W?: number; H?: number; P?: PerdeSonuc | { hata: 'hp.hata-olcu' }; n?: number | null; ruzgar?: string; mob?: boolean } = {}) =>
@@ -201,84 +198,6 @@ describe('PerdeSahne', () => {
   it('debi yok (hız 0): jet çizgileri akmaz', () => {
     const { container } = ciz({ P: { ...perdeS, cikisHiz: 0 } })
     expect(container.querySelectorAll('[data-ha="jet"] .ha-akis')).toHaveLength(0)
-  })
-})
-
-describe('JetSahne', () => {
-  const ciz = (o: { J?: JetSonuc | { hata: 'jf.hata-olcu' }; ilk?: { n: number; aralik?: { yan: number } | null } | null; mob?: boolean } = {}) =>
-    render(<svg><JetSahne W={o.mob ? 341 : 696} H={o.mob ? 236 : 540} J={o.J ?? jetS} ilk={o.ilk === undefined ? { n: 6, aralik: { yan: 10 } } : o.ilk} fmt={fmt} mob={o.mob} metin={JM} /></svg>)
-  const yazilar = (c: HTMLElement): (string | null)[] => Array.from(c.querySelectorAll('text')).map((x) => x.textContent)
-  const tunel: JetSonuc = { ...jetS, girdi: { ...jetS.girdi, tip: 'tunel' } }
-
-  it('otopark: fan sayısı = k × m (ilk öneri 6, yan aralık 10 m, en 20 m → 2 × 3); yazılar', () => {
-    expect(jetS.hata).toBeUndefined()
-    expect(jetDizilim(false, 20, { n: 6, aralik: { yan: 10 } })).toEqual({ k: 2, m: 3, adet: 6 })
-    const { container } = ciz()
-    expect(container.querySelectorAll('[data-ha="fan"] > polygon[fill="url(#ha-fan)"]')).toHaveLength(6)
-    expect(yazilar(container)).toEqual(expect.arrayContaining(['temiz hava', 'egzoz', '50 m × 20 m · 6 jet fan']))
-  })
-
-  it('tünel: tek sütun, "çıkış" yazar; çizilen fan en çok 14', () => {
-    expect(jetDizilim(true, 10, { n: 20 })).toEqual({ k: 1, m: 14, adet: 14 })
-    const { container } = ciz({ J: tunel, ilk: { n: 20 } })
-    expect(container.querySelectorAll('[data-ha="fan"] > polygon[fill="url(#ha-fan)"]')).toHaveLength(14)
-    const t = yazilar(container)
-    expect(t).toContain('çıkış')
-    expect(t).not.toContain('egzoz')
-    expect(t).toContain('50 m × 20 m · 20 jet fan')
-  })
-
-  it('uzak ölçek: 100 m × 40 m, 6 fan: fan çizimi 50 m × 20 m ile aynı okunur boyutta kalır', () => {
-    const fanKutu = (c: HTMLElement): number[] => Array.from(c.querySelectorAll('[data-ha="fan"] > polygon[fill="url(#ha-fan)"]')).map((p) => {
-      const xs = (p.getAttribute('points') ?? '').split(' ').map((s) => Number(s.split(',')[0]))
-      return Math.round(Math.max(...xs) - Math.min(...xs))
-    })
-    const kucuk = ciz()
-    const buyuk = ciz({ J: { ...jetS, girdi: { ...jetS.girdi, L: 100, W: 40 } } })
-    expect(fanKutu(buyuk.container)).toHaveLength(6)
-    expect(Math.min(...fanKutu(buyuk.container))).toBeGreaterThanOrEqual(12)
-    expect(Math.min(...fanKutu(kucuk.container))).toBeGreaterThanOrEqual(12)
-  })
-
-  it('akış çizgisinin ucunda ok başı var; debi yokken çizgiler durur', () => {
-    const { container } = ciz()
-    const cizgi = container.querySelectorAll('[data-ha="fan"] .ha-akis').length
-    expect(cizgi).toBeGreaterThan(0)
-    expect(container.querySelectorAll('[data-ha="fan"] .ha-akis + path').length).toBe(cizgi)
-    const yok = ciz({ ilk: null })
-    expect(yok.container.querySelectorAll('.ha-akis')).toHaveLength(0)
-  })
-
-  it('hata ya da öneri yok: fan çizilmez, örnek sahne ve ölçü yazısı kalır', () => {
-    const a = ciz({ J: { hata: 'jf.hata-olcu' }, ilk: null })
-    expect(a.container.querySelector('[data-ha="fan"]')).toBeNull()
-    expect(yazilar(a.container)).toContain('50 m × 20 m')
-  })
-
-  it('telefon: çizim çökmez, yazılar aynı; hareketli çizgiler fanlarla birlikte gelir', () => {
-    const { container } = ciz({ mob: true })
-    expect(yazilar(container)).toContain('50 m × 20 m · 6 jet fan')
-    expect(container.querySelectorAll('[data-ha="fan"] .ha-akis').length).toBeGreaterThan(0)
-  })
-
-  it('uç girdi: çok büyük adet ve ölçüde çizim sonlu ve sınırlı', () => {
-    for (const n of [NaN, 1e9, -3]) {
-      const { container } = ciz({ ilk: { n, aralik: { yan: 0 } }, J: { ...jetS, girdi: { ...jetS.girdi, L: 1e9, W: NaN } } })
-      expect(container.innerHTML).not.toMatch(/(?:points|d|x|y|cx|cy|transform)="[^"]*(?:NaN|Infinity)/)
-      expect(container.querySelectorAll('polygon,path').length).toBeLessThan(3000)
-      cleanup()
-    }
-  })
-
-  it('kamera taşmaz: iki kapta, iki tür için sınır noktaları kabın içinde', () => {
-    for (const mob of [false, true]) for (const tun of [false, true]) {
-      const [W, H] = mob ? [341, 236] : [696, 540], G = jetGeometri(tun), k = jetKamera(G, W, H, mob)
-      for (const [x, y, z] of [[-0.2, 0, -0.22], [G.Wd + 0.2, 0, -0.22], [-0.2, 0, G.hd], [G.Wd + 0.2, 0, G.hd], [0, G.Ld, G.hd]] as const) {
-        const p = izdusum(k, [x, y, z])
-        expect(p[0]).toBeGreaterThanOrEqual(0); expect(p[0]).toBeLessThanOrEqual(W)
-        expect(p[1]).toBeGreaterThanOrEqual(0); expect(p[1]).toBeLessThanOrEqual(H)
-      }
-    }
   })
 })
 

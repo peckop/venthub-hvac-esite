@@ -2,9 +2,9 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { jet, jetOner } from './hesap'
+import { jet } from './hesap'
 import {
-  adaylar, anaFan, debiHesabi, egzozHatti, havaYolu, itkiAdedi, kapasiteSigmaz, kapsama, kapsamaYuzdesi, secimDebisi, yakinSaft, yeniFan, yonetmelikEsigiAsildi, yonler,
+  adaylar, anaFan, debiHesabi, egzozHatti, havaYolu, itkiAdedi, jetOner, kapasiteSigmaz, kapsama, kapsamaYuzdesi, secimDebisi, yakinSaft, yeniFan, yonetmelikEsigiAsildi, yonler,
   EN_COK_FAN, type AnaFanModeli, type KatPlani,
 } from './otopark'
 import { icinde, katAlani, kolonlar, paylaIcinde, parkYerleri, rampaKutusu, tasi, varsayilanSaftlar, yonVektoru, type Fan, type Kat } from './otopark-geometri'
@@ -45,6 +45,27 @@ describe('altın değerler (HS3-141…HS3-147)', () => {
   })
 })
 
+describe('Jet fan aracı ile tek adet (TSR-335, HS2-47)', () => {
+  const jetListesi = (mod: string, W: number, B: number, H: number, C: number, T: number) =>
+    jetOner(jet({ tip: 'otopark', mod, boy: W, en: B, yukseklik: H, kapasite: C, trafik: T }), HESAP_VERISI).liste
+  it('480 girdide iki araç aynı modelleri, aynı adedi ve aynı fan yerlerini verir: fark 0', () => {
+    const fark: string[] = []
+    let say = 0
+    for (const mod of ['normal', 'duman']) for (const W of [15, 30, 50, 72, 100, 150]) for (const B of [12, 20, 40, 60, 100]) for (const H of [2.2, 3, 5, 8]) for (const [C, T] of [[40, 100], [100, 6000]] as const) {
+      const J = jetListesi(mod, W, B, H, C, T), P = adaylar(plan({ W, B, H }, C, T), HESAP_VERISI).slice(0, 3)
+      say++
+      const oz = (L: ReadonlyArray<{ sku: string; n: number; fanlar?: readonly Fan[] }>): string => JSON.stringify(L.map((x) => [x.sku, x.n, x.fanlar]))
+      if (oz(J) !== oz(P.map((x) => ({ sku: x.model.sku, n: x.n, fanlar: x.fanlar })))) fark.push(`${mod} ${W}×${B}×${H} ${C}/${T}`)
+      for (const a of J) expect(a.fanlar).toHaveLength(a.n)
+    }
+    expect(say).toBe(480)
+    expect(fark).toEqual([])
+  })
+  it.each(['normal', 'duman'])('eskiden ayrılan ölçüler (%s): adet sıranın katıdır, 3 yerine 4', (mod) => {
+    for (const W of [15, 30, 50]) expect([jetListesi(mod, W, 20, 3, 100, 6000)[0]].map((x) => [x?.sku, x?.n])).toEqual([['VRT-45718', 4]])
+  })
+})
+
 describe('jet() ile tutarlılık (HS3-224)', () => {
   it.each([[72, 40, 3, 100, 100], [50, 20, 3, 40, 100], [30, 20, 3, 100, 100], [100, 60, 3, 100, 100], [150, 100, 3, 100, 100], [60, 60, 4, 500, 900]])('%d × %d × %d', (W, B, H, C, T) => {
     const p = plan({ W, B, H }, C, T)
@@ -54,10 +75,6 @@ describe('jet() ile tutarlılık (HS3-224)', () => {
       const d = debiHesabi(p, kip)
       expect(yuv(d.Q)).toBe(s.debi)
       expect(d.itki).toBeCloseTo(s.itki, 0)
-      if (kip === 'yangin') for (const a of jetOner(s, HESAP_VERISI).liste.filter((x) => x.ters !== true)) {
-        const b = adaylar(p, HESAP_VERISI).find((x) => x.model.sku === a.sku)
-        if (b !== undefined) expect(b.n).toBeGreaterThanOrEqual(a.n)
-      }
     }
   })
 })

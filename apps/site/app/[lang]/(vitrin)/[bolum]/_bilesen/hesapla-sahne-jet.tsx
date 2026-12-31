@@ -2,14 +2,21 @@
 
 import React from 'react'
 import type { JetHata, JetSonuc } from '@/lib/hesaplayici/hesap'
-import { Akis, doldur, type SahneBicim } from './hesapla-sahne-ortak'
-import { DP, MUT, ON, SOL, SahneTanim, T, T_, TER, YAZI_STIL, cizici, kabukKesit, type Cizici } from './hesapla-sahne-3b'
-import { kameraAdayli, type Kamera, type Nokta2, type Nokta3 } from './hesapla-sahne-olcu'
+import { enKucukAralik, olcekCubugu, simgeBoyu, tunelGorunumu, type TunelGorunumu } from '@/lib/hesaplayici/jet-cizim'
+import { varsayilanSaftlar, type Fan, type Kat } from '@/lib/hesaplayici/otopark-geometri'
+import {
+  CizimTanimi, duvarKalinligi, EgzozSimgesi, EtkiKutulari, f1, FAN_SIMGE_BOYU, FanGovdesi, HavaYollari, JetCizgileri, okBasi, SabitKat, sigdir, TazeSimgesi, yelpaze,
+  type Aralik, type CizimOlcegi,
+} from './hesapla-otopark-cizim'
+import { DP, MUT, ON, T, YAZI_STIL } from './hesapla-sahne-3b'
+import { yaziGenisligi } from './hesapla-sahne-olcu'
+import { doldur, type SahneBicim } from './hesapla-sahne-ortak'
 
 /**
- * Hesapla aracı: jet fan canlı kesiti, derinlikli görünüm (otopark ya da tünel, girişten bakış; asılı jet fanlar, araçlar, temiz hava oku).
- * TSR-326 PR 2; şartname HS2-35…HS2-50. Görünüm kaynağı: NK cizim-jet (1366 ve 375). Çizim ölçekli değildir (oran sabit, sayılar yazıdadır).
- * Hesap yapmaz: `jet()` sonucu ve ilk önerinin sayısı (yan aralık varsa) props olarak gelir. Yazılar `metin` nesnesindedir.
+ * Hesapla aracı: jet fan canlı kesiti, ÖLÇEKLİ üst bakış (TSR-335; şartname HS2-47, HS2-47a, HS2-50). Boy yatay eksendedir, hava soldan sağa akar.
+ * Otopark, kat planı aracının çizim parçalarıyla (`hesapla-otopark-cizim.tsx`) çizilir; burada salt görünümdür: seçme, sürükleme, klavye yoktur.
+ * Boy, en, fan aralığı, fan ve araç boyu aynı ölçektedir; çizilen fan sayısı yazılan adettir. Rampa ve kolon çizilmez: bu araç onları sormaz.
+ * Hesap yapmaz: `jet()` sonucu ve seçili önerinin adedi ile aralığı props olarak gelir. Yazılar `metin` nesnesindedir.
  */
 export interface JetSahneMetin {
   etiket: string
@@ -23,206 +30,172 @@ export interface JetSahneMetin {
   olcu: string
   /** "{boy} m × {en} m · {n} jet fan" */
   olcuAdet: string
+  /** Kısaltılmış tünel: "Tünel kısaltılarak çizildi." */
+  kisa: string
+  /** "Fan aralığı {a} m." */
+  kisaAralik: string
+  /** "Kesik yerde {m} m ve {n} jet fan gösterilmiyor." */
+  kisaFan: string
+  /** "Kesik yerlerde {m} m gösterilmiyor." */
+  kisaBos: string
 }
 
 export interface JetSahneProps {
   W: number
   H: number
-  /** `jet()` sonucu; hata ise örnek plan çizilir, fan çizilmez */
+  /** `jet()` sonucu; hata ise örnek ölçü çizilir, fan çizilmez */
   J: JetSonuc | JetHata
-  /** İlk öneri: toplam adet ve (otoparkta) yan aralık; yoksa fan çizilmez */
-  ilk: { n: number; aralik?: { yan: number } | null } | null
+  /** Seçili öneri: toplam adet ve (otoparkta) tablo aralığı; yoksa fan ve akış çizilmez */
+  ilk: { n: number; aralik?: Aralik | null; /** Otopark: fan yerleri, m (kat planının sıralı dizimi, `jetOner()`) */ fanlar?: readonly Fan[] | undefined } | null
   fmt: SahneBicim
   /** Dar ekran (telefon) */
   mob?: boolean
   metin: JetSahneMetin
 }
 
-const f1 = (v: number): string => (Math.round(v * 10) / 10).toString()
-const MAX_SATIR = 14
-const MAX_SUTUN = 6
-
-export interface JetGeo {
-  tun: boolean
-  /** Çizilen genişlik, yükseklik, uzunluk (m; ölçekli değil) */
-  Wd: number
-  hd: number
-  Ld: number
-  D: number
-  xe: number
-  ze: number
-}
-
-/** Çizilen oda: otopark (10 × 3,2 × 20 m) ve tünel (14 × 5,2 × 14 m) sabit orandadır; gerçek ölçü yazıda kalır. */
-export function jetGeometri(tun: boolean): JetGeo {
-  return tun
-    ? { tun, Wd: 14, hd: 5.2, Ld: 14, D: 7, xe: 7, ze: 5.2 * 2.3 }
-    : { tun, Wd: 10, hd: 3.2, Ld: 20, D: 3.4, xe: 3.5, ze: 3.2 * 2.2 + 0.3 }
-}
-
-export function jetKamera(G: JetGeo, W: number, H: number, mob: boolean): Kamera {
-  const { Wd, hd, Ld, D, xe, ze } = G
-  const pts: Nokta3[] = [[-0.2, 0, -0.22], [Wd + 0.2, 0, -0.22], [-0.2, 0, hd], [Wd + 0.2, 0, hd], [0, Ld, 0], [Wd, Ld, 0], [0, Ld, hd], [Wd, Ld, hd]]
-  const kap = mob ? { kx0: 6, kx1: W - 6, ky0: 26, ky1: H - 24 } : { kx0: 14, kx1: W - 14, ky0: 52, ky1: H - 38 }
-  return kameraAdayli(pts, [{ D, ze, xe }], kap).kamera
-}
-
-/** Fan dizilimi: tünelde tek sütun; otoparkta sütun = ceil(en ÷ yan aralık). Çizilen en çok 14 × 6. */
-export function jetDizilim(tun: boolean, B: number, ilk: JetSahneProps['ilk']): { k: number; m: number; adet: number } {
-  if (!ilk) return { k: 1, m: 0, adet: 0 }
-  const n = Math.max(0, Math.round(ilk.n) || 0)
-  let k = 1, m = n
-  if (!tun && ilk.aralik && ilk.aralik.yan > 0 && Number.isFinite(B)) { k = Math.max(1, Math.ceil(B / ilk.aralik.yan - 1e-9)); m = Math.max(1, Math.ceil(n / k)) }
-  const cizM = Math.min(m, MAX_SATIR), cizK = Math.min(k, MAX_SUTUN)
-  return { k: cizK, m: cizM, adet: Math.min(n, cizK * cizM) }
-}
-
-function grupla(c: Cizici, basla: number, ad: string): void {
-  const ic = c.out.splice(basla)
-  c.ek(<g data-ha={ad}>{ic}</g>)
-}
-
-/** İki noktalı kümelerin dışbükey zarfı (iki halkayı birleştiren silindir gövdesi). */
-function zarf(p: readonly Nokta2[]): Nokta2[] {
-  const s = [...p].sort((a, b) => a[0] - b[0] || a[1] - b[1])
-  const cross = (o: Nokta2, a: Nokta2, b: Nokta2): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-  const alt: Nokta2[] = [], ust: Nokta2[] = []
-  for (const q of s) { while (alt.length >= 2 && cross(alt[alt.length - 2] as Nokta2, alt[alt.length - 1] as Nokta2, q) <= 0) alt.pop(); alt.push(q) }
-  for (const q of [...s].reverse()) { while (ust.length >= 2 && cross(ust[ust.length - 2] as Nokta2, ust[ust.length - 1] as Nokta2, q) <= 0) ust.pop(); ust.push(q) }
-  return [...alt.slice(0, -1), ...ust.slice(0, -1)]
-}
-const nok = (p: readonly Nokta2[]): string => p.map((a) => f1(a[0]) + ',' + f1(a[1])).join(' ')
-
-/** Asılı jet fan: yer gölgesi/izi, iki askı çubuğu ve kelepçe, silindir gövde, ön halka ve göbek. */
-function fanCiz(c: Cizici, G: JetGeo, xc: number, yc: number, len: number, rf: number, mob: boolean): void {
-  const { hd, tun } = G
-  const zf = hd - (tun ? 1.3 : 0.95)
-  if (tun) c.poly([[xc - 0.9, yc - len, 0], [xc + 0.9, yc - len, 0], [xc + 0.6, yc + len, 0], [xc - 0.6, yc + len, 0]], T_(1, '.28'))
-  else c.golge(xc, yc, 1.0, Math.min(0.9, len * 0.55))
-  const y1 = yc - len / 2, y2 = yc + len / 2
-  for (const y of [y1 + len * 0.2, y2 - len * 0.2]) {
-    c.ln3([xc, y, zf + rf + 0.1], [xc, y, hd], ON + ' / .95)', mob ? 2.4 : 3.2)
-    c.box(xc - 0.16, y - 0.1, zf + rf - 0.02, 0.32, 0.2, 0.12, T(4))
-  }
-  const A = c.daire(xc, y1, zf, rf, 'y'), B = c.daire(xc, y2, zf, rf, 'y')
-  c.ek(<polygon points={nok(zarf([...A, ...B].map((p) => c.q(...p))))} fill="url(#ha-fan)" stroke={DP + ' / .6)'} strokeWidth="0.8" strokeLinejoin="round" />)
-  c.poly(A, DP + ' / .9)', TER, 1.6)
-  c.poly(c.daire(xc, y1, zf, rf * 0.72, 'y'), T(2))
-  c.poly(c.daire(xc, y1, zf, rf * 0.34, 'y'), T(1))
-  c.ln3([xc - rf * 0.6, y1, zf + rf * 0.75], [xc - rf * 0.6, y2, zf + rf * 0.75], 'hsl(var(--surface-card) / .6)', 1.1)
-}
-
-function aracCiz(c: Cizici, x0: number, y0: number, boy: number, genislik: number, renk: string): void {
-  c.box(x0, y0, 0, genislik, boy, 0.5, renk)
-  c.box(x0 + genislik * 0.15, y0 + boy * 0.15, 0.5, genislik * 0.7, boy * 0.65, 0.38, T(1))
-}
-
-const RENKLER = [SOL, T(1), T(2), T(3)] as const
+/** Geçersiz ölçüde çizilen örnek, m (aracın başlangıç değeri). */
+const ORNEK = { L: 50, B: 20 } as const
+const olcu = (x: number | undefined, yedek: number): number => (x !== undefined && Number.isFinite(x) && x > 0 ? x : yedek)
+/** En küçük px/m: en uzun kat (15.000 m) da kaba sığar, ölçek tabana takılıp taşmaz. */
+const OLCEK_EN_AZ = 0.001
 
 export function JetSahne({ W, H, J, ilk, fmt, mob = false, metin }: JetSahneProps) {
-  const S = J.hata === undefined ? J : null
-  const L = S ? S.girdi.L : 50, B = S ? S.girdi.W : 20, tun = S ? S.girdi.tip === 'tunel' : false
-  const G = jetGeometri(tun)
-  const { Wd, hd, Ld } = G
-  const c = cizici(jetKamera(G, W, H, mob))
-  const { poly, ln3, R3, q } = c
-  const { k, m, adet } = jetDizilim(tun, B, ilk)
-  const xv = Wd / 2
+  const S = J.hata === undefined ? J.girdi : null
+  const L = olcu(S?.L, ORNEK.L), B = olcu(S?.W, ORNEK.B), tun = S?.tip === 'tunel', n = ilk?.n ?? 0
+  const kimlik = 'jet' + React.useId().replace(/[^a-zA-Z0-9]/g, '')
+  const D = duvarKalinligi(mob), duvar = D.yuz + D.kes
+  /* Üstte uç adları, altta ölçek çubuğu ve ölçü yazısı durur; katın duvarı bunlara değmez. */
+  const pay = mob ? { x: 20, ust: 36, alt: 50 } : { x: 44, ust: 56, alt: 72 }
+  const gen = Math.max(1, W - 2 * pay.x), yuk = Math.max(1, H - pay.ust - pay.alt)
 
-  /* Zemin, şeritler ve park yerleri */
-  poly([[0, 0, 0], [Wd, 0, 0], [Wd, Ld, 0], [0, Ld, 0]], 'url(#ha-zem)', MUT + ' / .35)', 1)
-  if (tun) {
-    poly([[0.5, 0, 0], [Wd - 0.5, 0, 0], [Wd - 0.5, Ld, 0], [0.5, Ld, 0]], DP + ' / .42)', MUT + ' / .25)', 1)
-    for (let i = 0; i < 6; i++) ln3([xv, 0.8 + 2.2 * i, 0], [xv, 1.9 + 2.2 * i, 0], ON + ' / .55)', 1.6)
-    ln3([1.1, 0, 0], [1.1, Ld, 0], ON + ' / .3)', 1.2); ln3([Wd - 1.1, 0, 0], [Wd - 1.1, Ld, 0], ON + ' / .3)', 1.2)
-  } else {
-    for (let i = 0; i < 14; i++) { ln3([0.4, 1.5 * i, 0], [3, 1.5 * i, 0], ON + ' / .22)', 1); ln3([7, 1.5 * i, 0], [9.6, 1.5 * i, 0], ON + ' / .22)', 1) }
-    ln3([3, 0, 0], [3, Ld, 0], ON + ' / .22)', 1); ln3([7, 0, 0], [7, Ld, 0], ON + ' / .22)', 1)
-    for (let i = 0; i < 5; i++) ln3([xv, 1.5 + 4 * i, 0], [xv, 3 + 4 * i, 0], ON + ' / .26)', 1.4)
-  }
+  const tg = tun ? tunelGorunumu(L, B, n, mob ? { gen, yuk, kesik: 20, esik: 12, hedef: 56 } : { gen, yuk, kesik: 28, esik: 16, hedef: 96 }) : null
+  const kat: Kat = { sekil: 'dik', W: L, B, k1: B, k2: L, H: 3, kolon: L, rampa: 'sa' }
+  const sonParca = tg?.parcalar.at(-1)
+  const serit = tg === null || sonParca === undefined ? 0 : sonParca.px + (sonParca.x1 - sonParca.x0) * tg.s
+  const G: CizimOlcegi = { w: W, h: H, dar: mob, ...(tg === null ? sigdir(kat, W, H, pay, OLCEK_EN_AZ) : { s: tg.s, ox: (W - serit) / 2, oy: pay.ust + (yuk - B * tg.s) / 2 }) }
+  const cizilenGen = tg === null ? L * G.s : serit
+  const ustDuvar = G.oy - duvar, altDuvar = G.oy + B * G.s + duvar
 
-  /* Uzak duvar: otoparkta üst havalandırma, tünelde çıkış kapısı */
-  if (tun) {
-    const d = (p: readonly Nokta3[]): string => 'M' + p.map((a) => q(...a)).map((a) => f1(a[0]) + ' ' + f1(a[1])).join('L') + 'Z'
-    c.ek(<path fillRule="evenodd" fill="url(#ha-arka)" d={d([[0, Ld, 0], [Wd, Ld, 0], [Wd, Ld, hd], [0, Ld, hd]]) + d([[1, Ld, 0], [Wd - 1, Ld, 0], [Wd - 1, Ld, 4.4], [1, Ld, 4.4]])} />)
-    poly(R3(1, Wd - 1, 0, 4.4, Ld), DP + ' / .9)', ON + ' / .55)', 1.6)
-  } else {
-    poly(R3(0, Wd, 0, hd, Ld), 'url(#ha-arka)')
-    poly(R3(3, 7, 2, 2.85, Ld), DP + ' / .9)', ON + ' / .55)', 1)
-    for (const z of [2.2, 2.42, 2.62]) ln3([3.15, Ld, z], [6.85, Ld, z], SOL, 1.4)
-  }
-  poly([[0, 0, 0], [0, Ld, 0], [0, Ld, hd], [0, 0, hd]], 'url(#ha-yan)')
-  poly([[Wd, 0, 0], [Wd, Ld, 0], [Wd, Ld, hd], [Wd, 0, hd]], 'url(#ha-yan2)')
-  ln3([0, Ld, 0], [0, Ld, hd], MUT + ' / .35)', 1); ln3([Wd, Ld, 0], [Wd, Ld, hd], MUT + ' / .35)', 1)
-  kabukKesit(c, Wd, Ld - 0, hd)
-
-  /* Araçlar: uzaktan yakına (örtüşme sırası) */
-  const bA = c.out.length
-  if (tun) {
-    ;([[11, 9.6, 1.1, 1.3, 1], [2.6, 8.4, 1.3, 1.2, 2], [2.0, 3.6, 3.2, 1.6, 3], [10.2, 5.2, 1.5, 1.4, 0]] as const).forEach(([x, y, bo, ge, r]) => aracCiz(c, x, y, bo + 1.2, ge, RENKLER[r] ?? SOL))
-  } else {
-    for (let i = 12; i >= 2; i--) for (const sol of [true, false]) {
-      if ((i * 7 + (sol ? 3 : 0)) % 5 === 0) continue
-      aracCiz(c, sol ? 0.6 : 7.2, 1.5 * i + 0.2, 1.1, 2.2, RENKLER[(i + (sol ? 1 : 0)) % 4] ?? SOL)
-    }
-  }
-  grupla(c, bA, 'arac')
-  poly([[0, 0, hd], [Wd, 0, hd], [Wd, Ld, hd], [0, Ld, hd]], ON + ' / .075)', ON + ' / .55)', 1.2)
-  if (tun) c.box(xv - 0.2, 0, hd - 0.15, 0.4, Ld, 0.15, T(2))
-
-  /* Akış çizgileri ve fanlar */
-  const sure = 0.8
-  if (adet > 0) {
-    const bF = c.out.length
-    const zf = hd - (tun ? 1.3 : 0.95)
-    const akis = (p: readonly Nokta3[]): void => {
-      const P = p.map((a) => q(...a)), E = P[P.length - 1] as Nokta2, F = P[P.length - 2] as Nokta2
-      const dx = E[0] - F[0], dy = E[1] - F[1], Ln = Math.hypot(dx, dy) || 1, ux = dx / Ln, uy = dy / Ln, bx = E[0] - ux * 11, by = E[1] - uy * 11, hw = mob ? 4.5 : 6
-      c.ek(
-        <g>
-          <Akis d={'M' + P.map((a) => f1(a[0]) + ' ' + f1(a[1])).join('L')} sure={sure} kalin={mob ? 1.8 : 2.4} renk={SOL} ara="11 13" per={24} dur={!ilk} />
-          <path d={`M${f1(E[0])} ${f1(E[1])}L${f1(bx - uy * hw)} ${f1(by + ux * hw)}L${f1(bx + uy * hw)} ${f1(by - ux * hw)}Z`} fill={SOL} />
-        </g>,
-      )
-    }
-    /* En küçük çizim boyutu: fan silindiri ve halkası adet ve ölçüden bağımsız sabit okunur boyutta (örnekteki gibi); yalnız sıra aralığına sığacak kadar kısalır */
-    const len = Math.min(1.7, (0.95 * Ld) / Math.max(1, m)), rf = tun ? 0.62 : 0.52
-    const olu: Array<[number, number]> = []
-    for (let i = 0; i < m; i++) for (let j = 0; j < k; j++) olu.push([tun ? xv : ((j + 0.5) * Wd) / k, ((i + 0.5) * Ld) / m])
-    const cizilecek = olu.slice(0, adet)
-    if (tun) {
-      const ucu = (x: number): Nokta3[] => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((t) => { const u = t / 8; return [x + (xv - x) * u * u, 0.6 + (Ld - 1.4) * u, 0.05] as Nokta3 })
-      for (const x0 of [xv, 3.4, Wd - 3.4]) akis(ucu(x0))
-    } else {
-      for (let j = 0; j < k; j++) for (const dx of [-0.25, 0.25]) {
-        const x = ((j + 0.5) * Wd) / k + dx
-        akis([0, 1, 2, 3, 4, 5, 6].map((t) => { const u = t / 6; return [x + (xv + (x - xv) * 0.35 - x) * u, 0.6 + (Ld - 1.4) * u, zf + (2.4 - zf) * u] as Nokta3 }))
-      }
-    }
-    for (const [x, y] of [...cizilecek].sort((a, b) => b[1] - a[1])) fanCiz(c, G, x, y, len, rf, mob)
-    grupla(c, bF, 'fan')
-  }
-
-  /* Temiz hava oku (zeminde, giriş yönünde) */
-  poly([[xv, 2.8, 0.02], [xv + 0.9, 1.75, 0.02], [xv + 0.35, 1.75, 0.02], [xv + 0.35, 0.8, 0.02], [xv - 0.35, 0.8, 0.02], [xv - 0.35, 1.75, 0.02], [xv - 0.9, 1.75, 0.02]], ON + ' / .55)', ON + ' / .9)', 1)
-
-  const pinA = q(xv, 1.0, 0.02), pinB = tun ? q(xv, Ld, 4.4) : q(xv, Ld, 2.85)
   const yazi = (b: number): React.CSSProperties => ({ ...YAZI_STIL, fontWeight: b, fill: b > 600 ? ON + ')' : MUT + ')' })
-  const altYazi = doldur(ilk ? metin.olcuAdet : metin.olcu, { boy: fmt(L), en: fmt(B), n: ilk ? ilk.n : 0 })
+  const cikis = tun ? metin.cikis : metin.egzoz, orta = G.ox + cizilenGen / 2
+  const cubuk = olcekCubugu(G.s, mob ? 28 : 44), cx = mob ? 12 : 16, cy = mob ? H - 10 : H - 20
+  const kisa = tg !== null && tg.parcalar.length > 1 ? kisaltmaYazisi(tg, metin, fmt) : []
   return (
     <>
-      <SahneTanim />
-      {c.out}
+      <defs><CizimTanimi kimlik={kimlik} /></defs>
+      {tg === null
+        ? <OtoparkSahnesi kat={kat} G={G} kimlik={kimlik} fanlar={ilk?.fanlar ?? []} ar={ilk?.aralik ?? null} />
+        : <TunelSahnesi B={B} G={G} kimlik={kimlik} tg={tg} />}
       <g aria-hidden="true">
-        <path d={`M${f1(pinA[0] - 14)} ${f1(pinA[1])}H${f1(pinA[0])}`} stroke={ON + ' / .7)'} strokeWidth="1" fill="none" />
-        <circle cx={f1(pinA[0])} cy={f1(pinA[1])} r="2.4" fill={ON + ' / .9)'} />
-        <text x={f1(pinA[0] - 20)} y={f1(pinA[1] + 4)} textAnchor="end" style={yazi(500)}>{metin.temizHava}</text>
-        <path d={`M${f1(pinB[0])} ${f1(pinB[1] - 10)}V${f1(pinB[1] - 3)}`} stroke={ON + ' / .7)'} strokeWidth="1" fill="none" />
-        <circle cx={f1(pinB[0])} cy={f1(pinB[1])} r="2.4" fill={ON + ' / .9)'} />
-        <text x={f1(pinB[0])} y={f1(pinB[1] - 14)} textAnchor="middle" style={yazi(500)}>{tun ? metin.cikis : metin.egzoz}</text>
+        <text x={f1(Math.min(G.ox, orta - 8 - yaziGenisligi(metin.temizHava)))} y={f1(ustDuvar - 8)} style={yazi(500)}>{metin.temizHava}</text>
+        <text x={f1(Math.max(G.ox + cizilenGen, orta + 8 + yaziGenisligi(cikis)))} y={f1(ustDuvar - 8)} textAnchor="end" style={yazi(500)}>{cikis}</text>
+        {kisa.map((y, i) => <text key={i} data-ha="kisa" x={f1(W / 2)} y={f1(altDuvar + (mob ? 17 : 26) * (i + 1))} textAnchor="middle" style={yazi(500)}>{y}</text>)}
+        <g data-ha="olcek" data-m={cubuk.m}>
+          <path d={`M${cx} ${cy - 5}V${cy}H${f1(cx + cubuk.px)}V${cy - 5}`} fill="none" stroke={ON + ')'} strokeWidth="1.6" />
+          <text x={cx} y={cy - 9} style={yazi(500)}>{fmt(cubuk.m) + ' m'}</text>
+        </g>
       </g>
-      <text x={f1(W / 2)} y={f1(mob ? H - 10 : H - 18)} textAnchor="middle" style={yazi(700)}>{altYazi}</text>
+      <text x={f1(W - cx)} y={cy} textAnchor="end" style={yazi(700)}>{doldur(ilk ? metin.olcuAdet : metin.olcu, { boy: fmt(L), en: fmt(B), n })}</text>
     </>
   )
 }
 
+const kisaltmaYazisi = (tg: TunelGorunumu, metin: JetSahneMetin, fmt: SahneBicim): string[] => {
+  const m = fmt(Math.round(tg.gizliBoy))
+  return [
+    metin.kisa + (tg.aralik === null ? '' : ' ' + doldur(metin.kisaAralik, { a: fmt(Math.round(tg.aralik)) })),
+    tg.gizliFan > 0 ? doldur(metin.kisaFan, { m, n: tg.gizliFan }) : doldur(metin.kisaBos, { m }),
+  ]
+}
+
+const Fan1 = ({ x, y, kimlik, olcek, uc, ya }: { x: number; y: number; kimlik: string; olcek: number; uc: number; ya: number }) => (
+  <g data-fan="" transform={`translate(${f1(x)} ${f1(y)}) scale(${olcek.toFixed(3)})`}><FanGovdesi kimlik={kimlik} uc={uc / olcek} ya={ya / olcek} /></g>
+)
+
+function OtoparkSahnesi({ kat, G, kimlik, fanlar, ar }: { kat: Kat; G: CizimOlcegi; kimlik: string; fanlar: readonly Fan[]; ar: Aralik | null }) {
+  const saft = varsayilanSaftlar(kat), olcek = simgeBoyu(G.s, enKucukAralik(fanlar)) / FAN_SIMGE_BOYU
+  const X = (x: number): number => G.ox + x * G.s, Y = (y: number): number => G.oy + y * G.s
+  const akar = fanlar.length > 0 && ar !== null
+  return (
+    <>
+      <clipPath id={kimlik + '-kat'}><rect x={f1(G.ox)} y={f1(G.oy)} width={f1(kat.W * G.s)} height={f1(kat.B * G.s)} /></clipPath>
+      <SabitKat kat={kat} G={G} kimlik={kimlik} rampali={false} />
+      {akar ? (
+        <>
+          <g clipPath={`url(#${kimlik}-kat)`}><EtkiKutulari fanlar={fanlar} ar={ar} G={G} /></g>
+          <g data-ha="akis" fill="none" stroke={MUT + ')'} strokeLinecap="round" strokeLinejoin="round">
+            <JetCizgileri kat={kat} fanlar={fanlar} ar={ar} G={G} bas={22 * olcek} />
+            <HavaYollari kat={kat} saft={saft} fanlar={fanlar} ar={ar} G={G} />
+          </g>
+        </>
+      ) : null}
+      {fanlar.length > 0 ? (
+        <g data-ha="fan">
+          {fanlar.map((q, i) => <Fan1 key={i} x={X(q.x)} y={Y(q.y)} kimlik={kimlik} olcek={olcek} {...(ar === null ? { uc: 24 * olcek, ya: 6 * olcek } : yelpaze(kat, q, ar, G.s, 24 * olcek))} />)}
+        </g>
+      ) : null}
+      {(['taze', 'egzoz'] as const).map((k) => (
+        <g key={k} transform={`translate(${f1(X(saft[k].x))} ${f1(Y(saft[k].y))}) scale(${G.dar ? 0.6 : 0.85})`}>{k === 'taze' ? <TazeSimgesi /> : <EgzozSimgesi don={akar} />}</g>
+      ))}
+    </>
+  )
+}
+
+/** Şeritteki araçların aralığı ve en az tünel eni, m: yalnız çizim, trafik girdisiyle ilgisi yok. */
+const ARAC_ARALIGI = 24
+const ARACLI_EN = 7
+
+/** Tünel: iki duvar arasında ölçekli şerit. Kısaltılmışsa parçaların kesik kenarı zikzaktır (HS2-47a). */
+function TunelSahnesi({ B, G, kimlik, tg }: { B: number; G: CizimOlcegi; kimlik: string; tg: TunelGorunumu }) {
+  const { yuz, kes } = duvarKalinligi(G.dar), D = yuz + kes, h = B * G.s, y0 = G.oy - D, y1 = G.oy + h + D, dis = G.dar ? 3 : 4
+  const olcek = tg.simge / FAN_SIMGE_BOYU, son = tg.parcalar.length - 1
+  const zikzak = (x: number): string[] => Array.from({ length: 9 }, (_, i) => `${f1(x + (i % 2 === 0 ? -dis : dis))} ${f1(y0 + ((y1 - y0) * i) / 8)}`)
+  const parcalar = tg.parcalar.map((p, i) => {
+    const a = G.ox + p.px, b = a + (p.x1 - p.x0) * G.s
+    const sol = i > 0 ? zikzak(a) : [`${f1(a)} ${f1(y0)}`, `${f1(a)} ${f1(y1)}`], sag = i < son ? zikzak(b) : [`${f1(b)} ${f1(y0)}`, `${f1(b)} ${f1(y1)}`]
+    return { ...p, a, b, sol: i > 0 ? sol : null, sag: i < son ? sag : null, cerceve: `M${sol.join('L')}L${[...sag].reverse().join('L')}Z` }
+  })
+  const seritler = [0.1, 0.9], akisY = (o: number): number => G.oy + h * o
+  const aracli = B >= ARACLI_EN && 4.3 * G.s >= 5
+  const araclar = !aracli ? [] : parcalar.flatMap((p) => {
+    const ilk = Math.ceil(p.x0 / ARAC_ARALIGI), ad = Math.max(0, Math.floor(p.x1 / ARAC_ARALIGI) - ilk + 1)
+    return Array.from({ length: ad }, (_, i) => ilk + i).flatMap((k) => [0, 1].flatMap((s) => {
+      const x = k * ARAC_ARALIGI + s * 11 + 4
+      return (k * 7 + s * 3) % 5 < 3 && x > p.x0 + 3 && x < p.x1 - 3 ? [{ x: p.a + (x - p.x0) * G.s, y: akisY(s === 0 ? 0.27 : 0.73) }] : []
+    }))
+  })
+  const cizgi = (o: number): string => parcalar.map((p) => `M${f1(p.a + 10)} ${f1(akisY(o))}H${f1(p.b - 10)}`).join('')
+  const akar = tg.fanlar.length > 0
+  const ucu = (i: number, px: number): number => { const p = parcalar[i]; return Math.max(20 * olcek, Math.min((tg.aralik ?? Infinity) * 0.45 * G.s, p === undefined ? Infinity : p.b - G.ox - px - 8)) }
+  return (
+    <>
+      {parcalar.map((p, i) => (
+        <g key={i} data-ha="parca">
+          <clipPath id={`${kimlik}-p${i}`}><path d={p.cerceve} /></clipPath>
+          <g clipPath={`url(#${kimlik}-p${i})`}>
+            {([[y0, kes, null], [y0 + kes, yuz, T(2)], [G.oy + h, yuz, T(3)], [G.oy + h + yuz, kes, null]] as const).map(([y, boy, renk], j) => (
+              <React.Fragment key={j}>
+                <rect x={f1(p.a - dis)} y={f1(y)} width={f1(p.b - p.a + 2 * dis)} height={boy} fill={renk ?? T(1)} stroke={DP + ' / .7)'} strokeWidth=".8" />
+                {renk === null ? <rect x={f1(p.a - dis)} y={f1(y)} width={f1(p.b - p.a + 2 * dis)} height={boy} fill={`url(#${kimlik}-hat)`} /> : null}
+              </React.Fragment>
+            ))}
+            <rect data-ha="zemin" x={f1(p.a - dis)} y={f1(G.oy)} width={f1(p.b - p.a + 2 * dis)} height={f1(h)} fill={`url(#${kimlik}-zem)`} />
+            {h >= 14 ? <path d={`M${f1(p.a)} ${f1(akisY(0.5))}H${f1(p.b)}`} stroke={MUT + ')'} strokeOpacity=".55" strokeWidth="1.2" strokeDasharray="10 12" /> : null}
+          </g>
+          {[p.sol, p.sag].map((z, j) => (z === null ? null : <path key={j} data-ha="kesik" d={`M${z.join('L')}`} fill="none" stroke={ON + ')'} strokeWidth="2" strokeLinejoin="round" />))}
+        </g>
+      ))}
+      {araclar.map((a, i) => <use key={i} href={`#${kimlik}-oto`} transform={`translate(${f1(a.x)} ${f1(a.y)}) rotate(90) scale(${G.s.toFixed(3)})`} />)}
+      {akar ? (
+        <>
+          <g data-ha="akis" fill="none" stroke={MUT + ')'} strokeLinecap="round" strokeLinejoin="round">
+            {seritler.map((o) => <path key={o} className="ha-akis" strokeWidth="2.5" strokeDasharray="14 10" d={cizgi(o)} />)}
+            <path className="ha-akis" strokeWidth="2" strokeDasharray="14 10" d={tg.fanlar.map((f) => `M${f1(G.ox + f.px + 22 * olcek)} ${f1(akisY(0.5))}h${f1(Math.max(0, ucu(f.parca, f.px) - 22 * olcek))}`).join('')} />
+            <path strokeWidth="2.5" d={parcalar.flatMap((p) => seritler.map((o) => okBasi(p.b - 10, akisY(o), 0))).join('')} />
+          </g>
+          <g data-ha="fan">{tg.fanlar.map((f, i) => <Fan1 key={i} x={G.ox + f.px} y={akisY(0.5)} kimlik={kimlik} olcek={olcek} uc={ucu(f.parca, f.px)} ya={Math.min(h * 0.3, 24)} />)}</g>
+        </>
+      ) : null}
+    </>
+  )
+}
