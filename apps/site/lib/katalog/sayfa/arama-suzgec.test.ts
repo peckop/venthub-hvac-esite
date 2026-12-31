@@ -127,6 +127,8 @@ describe('Sayfalar grubu: prototipin sekiz sayfası (AR-27)', () => {
     for (const q of ['debi hesabi', 'kanal hesabi', 'debi', 'kanal']) expect(await sayfalar(q), q).toContain('ha.arac-fan-sade=/tr/hesapla/oda-icin-fan')
     expect(await sayfalar('jet fan hesabi')).toContain('jf.baslik=/tr/hesapla/jet-fan')
     expect(await sayfalar('hava perdesi hesabi')).toContain('hp.baslik=/tr/hesapla/hava-perdesi')
+    for (const q of ['otopark havalandırması', 'otopark jet fan', 'otopark hesabı']) expect(await sayfalar(q), q).toContain('ha.arac-otopark=/tr/hesapla/otopark')
+    expect(await sayfalar('car park ventilation', 'en')).toContain('ha.arac-otopark=/en/calculate/car-park')
     for (const q of ['basinc kaybi', 'basınç kaybı', 'secim', 'seçim']) expect(await sayfalar(q), q).not.toContain('t.hesapla=/tr/hesapla')
     expect(await sayfalar('pressure drop', 'en')).toEqual([])
     // "calculator" TR sorgusunda boş (TR listesinde yok).
@@ -136,9 +138,9 @@ describe('Sayfalar grubu: prototipin sekiz sayfası (AR-27)', () => {
 })
 
 describe('sayfa tetik dosyası', () => {
-  it('on bir sayfa; her anahtar iki dilde dolu çözülür; her hedef iki dilde adres verir', async () => {
+  it('on iki sayfa; her anahtar iki dilde dolu çözülür; her hedef iki dilde adres verir', async () => {
     const dosya = (await import('./arama-sayfa-tetikleri.json')).default
-    expect(dosya.sayfalar.map((s) => s.kimlik)).toEqual(['teklif-iste', 'nasil-teklif-alinir', 'iletisim', 'bilgi-merkezi', 'hesapla', 'hesapla-fan', 'hesapla-jet', 'hesapla-perde', 'sss', 'destek', 'markalar'])
+    expect(dosya.sayfalar.map((s) => s.kimlik)).toEqual(['teklif-iste', 'nasil-teklif-alinir', 'iletisim', 'bilgi-merkezi', 'hesapla', 'hesapla-fan', 'hesapla-jet', 'hesapla-perde', 'hesapla-otopark', 'sss', 'destek', 'markalar'])
     const { sozluk } = await import('@/i18n')
     for (const k of dosya.sayfalar) {
       for (const dil of ['tr', 'en'] as const) {
