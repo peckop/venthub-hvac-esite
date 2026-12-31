@@ -19,8 +19,8 @@ export interface AsamaSuresi {
 
 export type AsamaOlcer = (ad: string, ms: number) => void
 
-/** İsteğin kaynağı (URN-436): `isitma` = açılış ısıtması (başlıklı iç istek), `ziyaretci` = diğer her istek (başlık dışarıdan da gönderilebilir: yalnız günlük etiketi, karar vermez). */
-export type IstekKaynagi = 'isitma' | 'ziyaretci'
+/** İsteğin kaynağı (URN-436): `isitma` = açılış ısıtması (başlıklı iç istek), `ziyaretci` = diğer her istek (başlık dışarıdan da gönderilebilir: yalnız günlük etiketi, karar vermez), `yenileme` = süreç içi son-iyi-değer katmanının arka plan yenilemesi (`fan-veri-bellegi.ts`; istek kapsamı yok). */
+export type IstekKaynagi = 'isitma' | 'ziyaretci' | 'yenileme'
 
 interface SogukKapsam {
   liste: AsamaSuresi[]

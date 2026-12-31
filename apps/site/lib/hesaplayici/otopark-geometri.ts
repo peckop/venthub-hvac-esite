@@ -121,8 +121,8 @@ export interface ParkYeri extends Nokta {
   /** Çizimde araç var mı (sabit desen; araç kapasitesiyle ilgisi yok) */
   dolu: boolean
 }
-/** Duvar boyunca park yerleri; köşe, rampa önü ve çakışan yer boş bırakılır. */
-export function parkYerleri(k: Kat): ParkYeri[] {
+/** Duvar boyunca park yerleri; köşe, rampa önü ve çakışan yer boş bırakılır. `rampali` değilse (Jet fan aracı rampa sormaz ve çizmez) rampa önü de kullanılır. */
+export function parkYerleri(k: Kat, rampali = true): ParkYeri[] {
   const K = koseler(k), r = rampaKutusu(k), en = KAYNAK.otParkEn.deger, boy = KAYNAK.otParkBoy.deger
   const kutu: Array<readonly [number, number, number, number]> = [], sonuc: ParkYeri[] = []
   K.forEach((a, i) => {
@@ -134,7 +134,7 @@ export function parkYerleri(k: Kat): ParkYeri[] {
     for (let j = 0; j < ad; j++) {
       const s = bas + j * en, m = q(s + en / 2, boy / 2), hx = (Math.abs(ux) * en + Math.abs(ix) * boy) / 2, hy = (Math.abs(uy) * en + Math.abs(iy) * boy) / 2
       const kosede = !icinde(k, m.x - hx, m.y - hy) || !icinde(k, m.x + hx, m.y + hy) || !icinde(k, m.x - hx, m.y + hy) || !icinde(k, m.x + hx, m.y - hy)
-      const rampada = m.x + hx > r.x - 1 && m.x - hx < r.x + r.w + (r.sag ? 0 : 5) && m.x + hx > r.x - (r.sag ? 5 : 0) && m.y + hy > r.y - 0.1 && m.y - hy < r.y + r.h + 0.1
+      const rampada = rampali && m.x + hx > r.x - 1 && m.x - hx < r.x + r.w + (r.sag ? 0 : 5) && m.x + hx > r.x - (r.sag ? 5 : 0) && m.y + hy > r.y - 0.1 && m.y - hy < r.y + r.h + 0.1
       if (kosede || rampada || kutu.some((p) => Math.abs(p[0] - m.x) < p[2] + hx - 0.01 && Math.abs(p[1] - m.y) < p[3] + hy - 0.01)) continue
       kutu.push([m.x, m.y, hx, hy])
       sonuc.push({ ...m, aci: (Math.atan2(iy, ix) * 180) / Math.PI + 90, cizgi: [[q(s, 0), q(s, boy)], [q(s + en, 0), q(s + en, boy)]], dolu: (j * 7 + i * 3) % 5 < 3 })

@@ -13,6 +13,7 @@ import { etiket } from '@/lib/tazeleme/etiket'
 import { gunluk } from '@/lib/tazeleme/gunluk'
 import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
 import { modelElenirMi } from './anasayfa'
+import { fanVeriBellegiAnahtari, fanVeriBellegindenOku, type OkunmusFanVeri } from './fan-veri-bellegi'
 import { HESAPLA_GRUPLARI, adayKur, type KategoriBilgisi } from './hesapla-adaylar'
 import {
   BOYUT_SINIRI_BAYT,
@@ -26,6 +27,7 @@ import {
   kalemSinirla,
   parcaGunlugu,
   sogukAsamaBildir,
+  sogukAsamalariTopla,
   sogukIstekKaynagi,
   type AsamaOlcer,
   type AsamaSuresi,
@@ -194,10 +196,10 @@ export const HESAPLA_ADAY_YUKLEYICILERI: HesaplaAdayYukleyicileri = {
   seriKullanimlari: () => seriKullanimlariOku(supabaseOkumaIstemcisi()),
 }
 
-export const fanVeriSetiYukle = cache(async (dil: Dil): Promise<FanVeriSeti> => {
+const fanVeriSetiOnbellektenYukle = async (dil: Dil): Promise<OkunmusFanVeri> => {
   // Dış girdinin yazımı (URN-436): okuma bitişinden `unstable_cache` dönüşüne kadar geçen süre (yazım + JSON). Yalnız soğuk koşuda dolar; isabette `okuBitis` hiç atanmaz.
   let okuBitis: number | undefined
-  const veri = await katalogOnbellegi({
+  const okunmus = await katalogOnbellegi<OkunmusFanVeri>({
     ad: 'hesapla-fan-veri-seti',
     kiraciId: VITRIN_KIRACI_ID,
     diller: [dil],
@@ -210,9 +212,11 @@ export const fanVeriSetiYukle = cache(async (dil: Dil): Promise<FanVeriSeti> => 
       etiket.kademe(kiraciId, d),
     ],
     oku: async () => {
-      const v = await fanVeriSetiSogukOku(dil)
+      // Okuma BAŞLARKEN alınan an, değerle birlikte Next girdisine yazılır: bellek katmanı tazeliği bununla ölçer (webhook anından eskiyse bayat).
+      const okunduMs = Date.now()
+      const veri = await fanVeriSetiSogukOku(dil)
       okuBitis = performance.now()
-      return v
+      return { veri, okunduMs }
     },
   })
   if (okuBitis !== undefined) {
@@ -220,5 +224,18 @@ export const fanVeriSetiYukle = cache(async (dil: Dil): Promise<FanVeriSeti> => 
     gunluk('bilgi', 'hesapla-fan-veri-seti-yazim', { dil, yazimMs: Math.round(yazimMs) })
     sogukAsamaBildir([{ ad: 'yazim', ms: yazimMs }])
   }
-  return veri
-})
+  return okunmus
+}
+
+/**
+ * Süreç içi son-iyi-değer katmanı (`fan-veri-bellegi.ts`, URN-436): Next önbelleği düşse bile ziyaretçi soğuk okumayı beklemez. Webhook veri setini
+ * düşürünce (`fanVeriBelleginiDusur`) `max` profilde eski değer sunulur ve yenileme arkada koşar (kaynağı `yenileme`), `anlik` profilde taze okuma beklenir.
+ */
+export const fanVeriSetiYukle = cache(
+  (dil: Dil): Promise<FanVeriSeti> =>
+    fanVeriBellegindenOku(fanVeriBellegiAnahtari(VITRIN_KIRACI_ID, dil), () => fanVeriSetiOnbellektenYukle(dil), {
+      yenile: async () => (await sogukAsamalariTopla(() => fanVeriSetiOnbellektenYukle(dil), 'yenileme')).sonuc,
+      // Isıtma isteği (açılış ve webhook sonrası) bayat değeri beklemeden dönmez: yenilemeyi bekler.
+      bekle: sogukIstekKaynagi() === 'isitma',
+    }),
+)

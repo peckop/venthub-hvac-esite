@@ -1,13 +1,15 @@
 'use client'
 
 import React from 'react'
-import { havaYolu, etkiKutusu, type Kapsama, type Kip } from '@/lib/hesaplayici/otopark'
-import { acikMesafe, kolonlar, koseler, parkYerleri, rampaKutusu, tasi, yonVektoru, type Fan, type Kat, type Kose, type Nokta, type Saftlar, type Yon } from '@/lib/hesaplayici/otopark-geometri'
-import { DP, KART, MUT, ON, SOL, T, T_, TER } from './hesapla-sahne-3b'
+import type { Kapsama, Kip } from '@/lib/hesaplayici/otopark'
+import { kolonlar, koseler, rampaKutusu, tasi, type Fan, type Kat, type Nokta, type Saftlar, type Yon } from '@/lib/hesaplayici/otopark-geometri'
+import { ayniDeger, CizimTanimi, EgzozSimgesi, EtkiKutulari, f1, FanGovdesi, HavaYollari, JetCizgileri, SabitKat, sigdir, TazeSimgesi, yelpaze, type CizimOlcegi } from './hesapla-otopark-cizim'
+import { DP, KART, MUT, ON, SOL, T, TER } from './hesapla-sahne-3b'
 import type { HesaplaMetinFn } from './hesapla-ortak'
 
 /**
  * Otopark kat planı çizimi (TSR-332; şartname HS3-149…HS3-171; örnek O:506-647). Saf SVG, renk yalnız jeton (HS3-162).
+ * Burada düzenleme (seçim, sürükleme, klavye), kolonlar ve yazı durur; zemin, fan, etki alanı ve akış `hesapla-otopark-cizim.tsx`tedir (Jet fan aracıyla ortak, TSR-335).
  * Hesap metre koordinatında kalır; dar kapta (< 560 px) enine kat ekranda 90° döner (HS3-153), yön ve uzaklık adları ekrana göre yazılır.
  * Hareket CSS'tedir (`.ha-akis`, `.ha-don`): telefonda 5 hava yolu + 1 jet çizgisi + 1 pervane = 7 öğe, fan sayısından bağımsız (HS3-160).
  */
@@ -51,68 +53,16 @@ export function ekranYeri(kat: Kat, n: Nokta, dik: boolean): { sol: number; ust:
 const YON_ANAHTARI: Readonly<Record<Yon, string>> = { 0: 'ha.ot-yon-sag', 90: 'ha.ot-yon-asagi', 180: 'ha.ot-yon-sol', 270: 'ha.ot-yon-ust' }
 export const yonAdi = (A: HesaplaMetinFn, yon: Yon, dik: boolean): string => A(YON_ANAHTARI[((yon + (dik ? 90 : 0)) % 360) as Yon])
 
-interface Olcek { w: number; h: number; sw: number; sh: number; dar: boolean; dik: boolean; s: number; ox: number; oy: number }
+interface Olcek extends CizimOlcegi { sw: number; sh: number; dik: boolean }
 function olcekBul(kat: Kat, sw: number, sh: number): Olcek {
-  const dar = sw < DAR_ESIK, dik = donukMu(sw, kat), w = dik ? sh : sw, h = dik ? sw : sh, mx = dar ? 34 : 58, my = dar ? 28 : 46
-  const s = Math.max(0.1, Math.min((w - 2 * mx) / kat.W, (h - 2 * my) / kat.B))
-  return { w, h, sw, sh, dar, dik, s, ox: (w - kat.W * s) / 2, oy: (h - kat.B * s) / 2 }
+  const dar = sw < DAR_ESIK, dik = donukMu(sw, kat), w = dik ? sh : sw, h = dik ? sw : sh, my = dar ? 28 : 46
+  return { w, h, sw, sh, dar, dik, ...sigdir(kat, w, h, { x: dar ? 34 : 58, ust: my, alt: my }, 0.1) }
 }
-const f1 = (x: number): string => (Math.round(x * 10) / 10).toString()
 const kis = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x))
 
-const KANAT = 'M0 0C.15 -.35 .1 -.75 .52 -.66C.74 -.5 .45 -.1 0 0Z'
-/** Dört kanatlı ana egzoz fanı simgesi (plan, lejant, sonuç kartı). */
-export function EgzozSimgesi({ don = false }: { don?: boolean }) {
-  return (
-    <>
-      <rect x="-16" y="-16" width="32" height="32" rx="6" fill={KART} stroke={TER} strokeWidth="2" />
-      <g transform="scale(14)"><g className={don ? 'ha-don' : undefined} fill={T(3)}>{[0, 90, 180, 270].map((a) => <path key={a} transform={`rotate(${a})`} d={KANAT} />)}</g></g>
-      <circle r="2.6" fill={TER} />
-    </>
-  )
-}
-export function TazeSimgesi() {
-  return (
-    <>
-      <rect x="-16" y="-16" width="32" height="32" rx="6" fill={KART} stroke={T(1)} strokeWidth="2" />
-      <path d="M-9 -7H9M-9 0H9M-9 7H9" stroke={T(3)} strokeWidth="3" strokeLinecap="round" />
-    </>
-  )
-}
-
-/** Duvar, zemin, park yeri, rampa ve kolonlar: yalnız ölçü ya da kap değişince yeniden çizilir (HS3-154). */
-const SabitKat = React.memo(function SabitKat({ kat, sw, sh, kimlik }: { kat: Kat; sw: number; sh: number; kimlik: string }) {
-  const G = olcekBul(kat, sw, sh), X = (x: number): number => G.ox + x * G.s, Y = (y: number): number => G.oy + y * G.s
-  const K = koseler(kat), yuz = G.dar ? 7 : 12, kes = G.dar ? 5 : 8, r = rampaKutusu(kat)
-  const pt = (k: Kose, t: number): string => `${f1(X(k[0]) + k[2] * t)},${f1(Y(k[1]) + k[3] * t)}`
-  const cok = (t: number): string => K.map((k) => pt(k, t)).join(' ')
-  const yerler = parkYerleri(kat)
-  const cizgi = yerler.map((y) => y.cizgi.map(([a, b]) => `M${f1(X(a.x))} ${f1(Y(a.y))}L${f1(X(b.x))} ${f1(Y(b.y))}`).join('')).join('')
-  const rx = X(r.x), ry = Y(r.y), rw = r.w * G.s, rh = r.h * G.s, d = (r.sag ? 1 : -1) * rh * 0.22
-  const ok = [1, 2, 3, 4].map((i) => { const c = rx + (rw * i) / 5; return `M${f1(c - d)} ${f1(ry + rh * 0.25)}L${f1(c + d)} ${f1(ry + rh / 2)}L${f1(c - d)} ${f1(ry + rh * 0.75)}` }).join('')
-  return (
-    <>
-      <polygon points={cok(yuz + kes)} fill={DP + ' / .5)'} transform="translate(0 6)" />
-      <polygon points={cok(yuz + kes)} fill={T(1)} stroke={DP + ')'} />
-      <polygon points={cok(yuz + kes)} fill={`url(#${kimlik}-hat)`} />
-      {K.map((k, i) => {
-        const n = K[(i + 1) % K.length]
-        if (n === undefined) return null
-        const yatay = k[1] === n[1], ust = yatay && n[0] > k[0], sag = !yatay && n[1] > k[1]
-        return <polygon key={i} points={`${pt(k, 0)} ${pt(n, 0)} ${pt(n, yuz)} ${pt(k, yuz)}`} fill={ust ? T(2) : yatay ? T(4) : sag ? 'hsl(var(--surface-dark-inset))' : T(3)} stroke={DP + ' / .7)'} strokeWidth=".8" />
-      })}
-      <polygon points={cok(0)} fill={`url(#${kimlik}-zem)`} />
-      <path d={cizgi} fill="none" stroke={MUT + ')'} strokeOpacity=".55" strokeWidth="1.2" />
-      {yerler.map((y, i) => (y.dolu ? <use key={i} href={`#${kimlik}-oto`} transform={`translate(${f1(X(y.x))} ${f1(Y(y.y))}) rotate(${y.aci}) scale(${G.s.toFixed(3)})`} /> : null))}
-      <rect x={f1(rx)} y={f1(ry)} width={f1(rw)} height={f1(rh)} fill={T(4)} stroke={MUT + ')'} strokeWidth="1.4" />
-      <path d={ok} fill="none" stroke={MUT + ')'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </>
-  )
-})
-
 /** Kolonlar: gölge, merkeze bakan yan yüz, üst yüz. */
-const Kolonlar = React.memo(function Kolonlar({ kat, sw, sh }: { kat: Kat; sw: number; sh: number }) {
-  const G = olcekBul(kat, sw, sh), a = Math.max(0.5 * G.s, 5) / 2, k2 = f1(2 * a)
+const Kolonlar = React.memo(function Kolonlar({ kat, G }: { kat: Kat; G: CizimOlcegi }) {
+  const a = Math.max(0.5 * G.s, 5) / 2, k2 = f1(2 * a)
   let golge = '', yan = '', ust = ''
   for (const n of kolonlar(kat)) {
     const px = G.ox + n.x * G.s, py = G.oy + n.y * G.s, dx = kis((px - G.w / 2) * 0.022, -9, 9), dy = kis((py - G.h / 2) * 0.03, -9, 9), sx = dx > 0 ? -a : a, sy = dy > 0 ? -a : a
@@ -127,19 +77,7 @@ const Kolonlar = React.memo(function Kolonlar({ kat, sw, sh }: { kat: Kat; sw: n
       <path d={ust} fill={SOL} stroke={DP + ' / .8)'} strokeWidth=".8" />
     </g>
   )
-})
-
-/** Taze havadan egzoza hava yolları: dar kapta 5, genişte 7 (HS3-160). Yön okları durağandır, azaltılmış harekette de yön görünür (HS3-161). */
-const HavaYollari = React.memo(function HavaYollari({ kat, saft, fanlar, ar, sw, sh }: Pick<PlanProps, 'kat' | 'saft' | 'fanlar'> & { ar: { yan: number; seri: number }; sw: number; sh: number }) {
-  const G = olcekBul(kat, sw, sh)
-  const yollar = (G.dar ? [-1.1, -0.55, 0, 0.55, 1.1] : [-1.35, -0.9, -0.45, 0, 0.45, 0.9, 1.35]).map((a) => havaYolu({ kat, saft }, fanlar, ar, a).map((n) => ({ x: G.ox + n.x * G.s, y: G.oy + n.y * G.s })))
-  return (
-    <>
-      {yollar.map((y, i) => <path key={i} className="ha-akis" strokeWidth="2.5" strokeDasharray="14 10" d={y.map((n, j) => `${j === 0 ? 'M' : 'L'}${f1(n.x)} ${f1(n.y)}`).join('')} />)}
-      <path strokeWidth="2.5" d={yollar.map(okUcu).join('')} />
-    </>
-  )
-})
+}, ayniDeger)
 
 /** Kabın gerçek ölçüsü; ilk (sunucu) çizimi masaüstünde 844 × 560, telefon varyantında 343 × 580. Ekran dışında ve sekme gizliyken hareket durur. */
 export function useKap(mob: boolean): { ref: React.RefObject<HTMLDivElement | null>; sw: number; sh: number; dur: boolean } {
@@ -176,7 +114,7 @@ const OK: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1
 export function OtoparkPlani({ kapRef, sw, sh, dur, ...p }: PlanProps & { kapRef: React.RefObject<HTMLDivElement | null>; sw: number; sh: number; dur: boolean }) {
   const { A, f, kat, saft, fanlar, ar, kap, kip, secim } = p
   const G = olcekBul(kat, sw, sh), X = (x: number): number => G.ox + x * G.s, Y = (y: number): number => G.oy + y * G.s
-  const E = (x: number, y: number): readonly [number, number] => (G.dik ? [G.sw - y, x] : [x, y])
+  const E =(x: number, y: number): readonly [number, number] => (G.dik ? [G.sw - y, x] : [x, y])
   const ters = G.dik ? ' rotate(-90)' : ''
   const kimlik = 'ot' + React.useId().replace(/[^a-zA-Z0-9]/g, '')
   const suruk = React.useRef<Suruk | null>(null)
@@ -261,7 +199,6 @@ export function OtoparkPlani({ kapRef, sw, sh, dur, ...p }: PlanProps & { kapRef
   }
 
   const akisRengi = kip === 'yangin' ? TER : MUT + ')'
-  const jet = ar === null ? [] : fanlar.map((q) => { const [c, s] = yonVektoru(q.yon), uc = Math.max(26, (acikMesafe(kat, q, ar.seri / 2 - 1) - 0.5) * G.s); return { x: X(q.x), y: Y(q.y), c, s, uc } })
   const rmp = rampaKutusu(kat), kd = G.dar ? 12 : 20
   const [ax, ay] = E(X(0), Y(0)), [bx, by] = E(X(kat.W), Y(kat.B)), ob = (v: number): string => f(v, v % 1 ? 1 : 0) + '\u00A0m'
   const etiket = (n: Nokta, y: string, dy: number, uzun = y): React.ReactNode => {
@@ -286,33 +223,25 @@ export function OtoparkPlani({ kapRef, sw, sh, dur, ...p }: PlanProps & { kapRef
         onFocus={(e) => { const n = nesneBul(e.target); if (n !== null && suruk.current === null && !ayniMi(secim, n)) p.onSec(n) }}
       >
         <defs>
-          <pattern id={kimlik + '-hat'} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line y2="6" stroke={DP + ' / .5)'} strokeWidth="1.2" /></pattern>
+          <CizimTanimi kimlik={kimlik} />
           <pattern id={kimlik + '-bos'} width="9" height="9" patternUnits="userSpaceOnUse" patternTransform={`scale(${(1 / G.s).toFixed(5)}) rotate(45)`}><rect width="9" height="9" fill="hsl(var(--action-terracotta) / .62)" /><line y2="9" stroke={DP + ' / .75)'} strokeWidth="3" /></pattern>
-          <linearGradient id={kimlik + '-fan'} x2="0" y2="1"><stop stopColor={SOL} /><stop offset=".4" stopColor={T(1)} /><stop offset="1" stopColor={T(3)} /></linearGradient>
-          <linearGradient id={kimlik + '-zem'} x2="0" y2="1"><stop stopColor={T(3)} /><stop offset="1" stopColor="hsl(var(--surface-dark-inset))" /></linearGradient>
           <clipPath id={kimlik + '-kat'}><polygon points={koseler(kat).map((k) => `${f1(X(k[0]))},${f1(Y(k[1]))}`).join(' ')} /></clipPath>
-          <g id={kimlik + '-oto'}>
-            <rect x="-.98" y="-2.12" width="1.96" height="4.4" rx=".5" fill={DP + ' / .35)'} />
-            <rect x="-.9" y="-2.15" width="1.8" height="4.3" rx=".5" fill={T(2)} />
-            <path d="M-.72 -.95Q0 -1.3 .72 -.95L.6 -.35H-.6ZM-.6 1.2H.6L.7 1.65Q0 1.85 -.7 1.65Z" fill={T(4)} />
-            <rect x="-.6" y="-.35" width="1.2" height="1.55" rx=".15" fill={T(1)} />
-          </g>
         </defs>
         <g transform={G.dik ? `translate(${sw} 0) rotate(90)` : undefined}>
-          <SabitKat kat={kat} sw={sw} sh={sh} kimlik={kimlik} />
+          <SabitKat kat={kat} G={G} kimlik={kimlik} />
           <g clipPath={`url(#${kimlik}-kat)`} pointerEvents="none">
-            {ar === null ? null : fanlar.map((q, i) => { const e = etkiKutusu(q.yon, ar); return <rect key={i} data-etki="" x={f1(X(q.x - e.a) + 1.5)} y={f1(Y(q.y - e.b) + 1.5)} width={f1(Math.max(0, 2 * e.a * G.s - 3))} height={f1(Math.max(0, 2 * e.b * G.s - 3))} rx="6" fill={T_(1, '.26')} stroke={MUT + ')'} strokeOpacity=".85" strokeWidth="1.4" strokeDasharray="6 5" /> })}
+            {ar === null ? null : <EtkiKutulari fanlar={fanlar} ar={ar} G={G} />}
             {ar === null || kap.yol === '' ? null : <path data-havasiz="" d={kap.yol} fill={`url(#${kimlik}-bos)`} transform={`translate(${f1(G.ox)} ${f1(G.oy)}) scale(${G.s.toFixed(4)})`} />}
           </g>
           {p.akis && ar !== null ? (
             <g data-akis="" fill="none" stroke={akisRengi} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
-              <path className="ha-akis" strokeWidth="2" strokeDasharray="14 10" d={jet.map((j) => `M${f1(j.x + j.c * 22)} ${f1(j.y + j.s * 22)}L${f1(j.x + j.c * j.uc)} ${f1(j.y + j.s * j.uc)}`).join('')} />
-              <HavaYollari kat={kat} saft={saft} fanlar={fanlar} ar={ar} sw={sw} sh={sh} />
+              <JetCizgileri kat={kat} fanlar={fanlar} ar={ar} G={G} bas={22} />
+              <HavaYollari kat={kat} saft={saft} fanlar={fanlar} ar={ar} G={G} />
             </g>
           ) : null}
-          <Kolonlar kat={kat} sw={sw} sh={sh} />
+          <Kolonlar kat={kat} G={G} />
           {fanlar.map((q, i) => {
-            const e = ekranYeri(kat, q, G.dik), uc = ar === null ? 24 : Math.max(24, acikMesafe(kat, q, ar.seri / 2) * G.s - 4), ya = ar === null ? 6 : Math.min((ar.yan / 4) * G.s, 24)
+            const e = ekranYeri(kat, q, G.dik), { uc, ya } = ar === null ? { uc: 24, ya: 6 } : yelpaze(kat, q, ar, G.s, 24)
             return (
               <g
                 key={i} id={`ot-fan-${i}`} data-nesne={i} tabIndex={0} role="button" aria-pressed={ayniMi(secim, { tur: 'fan', i })} aria-describedby="ot-yardim"
@@ -321,11 +250,7 @@ export function OtoparkPlani({ kapRef, sw, sh, dur, ...p }: PlanProps & { kapRef
                 <rect x="-24" y="-24" width="48" height="48" fill="transparent" />
                 <circle className="ha-ot-halka" r="23" fill="none" stroke={ON + ')'} />
                 <g transform={`rotate(${q.yon})${G.dar ? ' scale(.8)' : ''}`}>
-                  <path d={`M19 0L${f1(G.dar ? uc / 0.8 : uc)} ${f1(-ya)}V${f1(ya)}Z`} fill={T(1)} opacity=".4" pointerEvents="none" />
-                  <rect x="-17" y="-4" width="36" height="14" rx="7" fill={DP + ' / .4)'} />
-                  <rect x="-19" y="-7.5" width="38" height="15" rx="5" fill={`url(#${kimlik}-fan)`} stroke={DP + ' / .7)'} strokeWidth=".8" />
-                  <rect x="-5" y="-9" width="10" height="18" rx="2" fill={SOL} stroke={TER} strokeWidth="2" />
-                  <path d="M12 -7V7M-12 -7V7" stroke={DP + ' / .6)'} strokeWidth="1.2" />
+                  <FanGovdesi kimlik={kimlik} uc={G.dar ? uc / 0.8 : uc} ya={ya} />
                 </g>
                 <g transform={(q.yon % 180 === 0 ? `translate(0 ${G.dar ? -15 : -19})` : `translate(${G.dik ? -16 : G.dar ? 16 : 19} 0)`) + ters}>
                   <circle r="9" fill={KART} />
@@ -357,12 +282,4 @@ export function OtoparkPlani({ kapRef, sw, sh, dur, ...p }: PlanProps & { kapRef
       {p.hatali ? <p className="ha-ot-duzelt" role="status">{A('ha.ot-olcu-duzelt')}</p> : null}
     </div>
   )
-}
-
-/** Yolun ortasına yakın durağan ok ucu. */
-function okUcu(y: readonly Nokta[]): string {
-  const i = Math.floor(y.length * 0.55), a = y[i - 2], b = y[i]
-  if (a === undefined || b === undefined) return ''
-  const w = Math.atan2(b.y - a.y, b.x - a.x), u = (k: number): string => `${f1(b.x - 9 * Math.cos(w + k))} ${f1(b.y - 9 * Math.sin(w + k))}`
-  return `M${u(0.5)}L${f1(b.x)} ${f1(b.y)}L${u(-0.5)}`
 }

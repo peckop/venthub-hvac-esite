@@ -7,7 +7,7 @@ import { kapsamaYuzdesi, yonetmelikEsigiAsildi, type Kip } from '@/lib/hesaplayi
 import type { EylemUrun } from './hesapla-eylem'
 import { useOtoparkListeEylemi } from './hesapla-otopark-eylem'
 import { Ikili, type OtoparkBagi } from './hesapla-otopark-ortak'
-import { EgzozSimgesi } from './hesapla-otopark-plan'
+import { EgzozSimgesi } from './hesapla-otopark-cizim'
 import { kisaAd, urunBilgisi, Zengin } from './hesapla-sonuc'
 import { yuzdeYaz } from './hesapla-yazi'
 
