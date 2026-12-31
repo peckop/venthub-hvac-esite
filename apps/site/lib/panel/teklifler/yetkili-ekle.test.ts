@@ -65,11 +65,18 @@ describe('yetkiliEkle', () => {
     expect(istekler).toHaveLength(0)
   })
 
-  it('hata kodları sabit koda çevrilir (42501 yetkisiz, diğer kayit-yapilamadi); ham ileti sızmaz', async () => {
+  it('hata kodları sabit koda çevrilir (42501 yetkisiz, 23514 dogrulama, diğer kayit-yapilamadi); ham ileti sızmaz', async () => {
     const hata = (code: string) => ({ status: 403, govde: { code, message: 'gizli ayrıntı', details: null, hint: null } })
     expect(await yetkiliEkle(sahte({ ekle: hata('42501') }).istemci, KIRACI, CARI, { ad: 'A' })).toEqual({ ok: false, kod: 'yetkisiz' })
-    expect(await yetkiliEkle(sahte({ ekle: hata('23514') }).istemci, KIRACI, CARI, { ad: 'A' })).toEqual({ ok: false, kod: 'kayit-yapilamadi' })
+    expect(await yetkiliEkle(sahte({ ekle: hata('23514') }).istemci, KIRACI, CARI, { ad: 'A' })).toEqual({ ok: false, kod: 'dogrulama' })
+    expect(await yetkiliEkle(sahte({ ekle: hata('XX000') }).istemci, KIRACI, CARI, { ad: 'A' })).toEqual({ ok: false, kod: 'kayit-yapilamadi' })
     expect(await yetkiliEkle(sahte({ cari: hata('42501') }).istemci, KIRACI, CARI, { ad: 'A' })).toEqual({ ok: false, kod: 'yetkisiz' })
+  })
+
+  it('telefondaki U+00A0 ve benzeri boşluklar normal boşluğa çevrilir; sunucuya yalnız ASCII boşluklu telefon gider', async () => {
+    const { istemci, istekler } = sahte({})
+    await yetkiliEkle(istemci, KIRACI, CARI, { ad: 'A', tel: '0532\u00a0000\u2009 00\u202f00' })
+    expect(istekler.find((i) => i.yontem === 'POST')?.govde).toMatchObject({ tel: '0532 000  00 00' })
   })
 
   it('ağ kopması "ag" döner', async () => {

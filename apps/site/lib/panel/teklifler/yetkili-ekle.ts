@@ -22,6 +22,7 @@ const uuidMi = (v: unknown): v is string => typeof v === 'string' && UUID.test(v
 
 function hatayiEsle(hata: { code?: string | null; message?: string | null } | null): YetkiliHataKodu {
   if (hata?.code === '42501') return 'yetkisiz'
+  if (hata?.code === '23514') return 'dogrulama'
   return rpcHatasiniEsle(hata).kod === 'ag' ? 'ag' : 'kayit-yapilamadi'
 }
 

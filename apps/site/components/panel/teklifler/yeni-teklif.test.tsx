@@ -65,6 +65,8 @@ async function urunEkle(): Promise<void> {
   fireEvent.click(secenek)
 }
 
+const pasifMi = (b: HTMLButtonElement): boolean => b.disabled || b.getAttribute('aria-disabled') === 'true'
+
 describe('YeniTeklif', () => {
   it('eylem verilmezse Kaydet devre dışıdır; boş belge, toplam ve alt şerit çizilir', async () => {
     const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
@@ -267,6 +269,83 @@ describe('YeniTeklif', () => {
     expect((within(form).getByLabelText(new RegExp(M('yen.yetkili-ad'))) as HTMLInputElement).value).toBe('Mehmet')
     fireEvent.click(within(form).getByRole('button', { name: M('tk.vazgec') }))
     expect(screen.getByText(M('yen.yetkili-yetkisiz-yaz'))).toBeTruthy()
+  })
+
+  it('bekleyen yeni yetkili yazması sürerken taslak Kaydet pasiftir ve çağrı yapmaz; yazma bitince açılır', async () => {
+    const { e, ac } = eylemler()
+    let bitir: (s: YetkiliSonucu) => void = () => undefined
+    const yetkiliEkle = vi.fn(() => new Promise<YetkiliSonucu>((coz) => { bitir = coz }))
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={{ ...e, yetkiliEkle }} listeAdresi="/x" />)
+    cariSec()
+    await waitFor(() => expect((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).value).toBe(YETKILI))
+    await urunEkle()
+    const kaydetler = () => screen.getAllByRole('button', { name: M('yen.kaydet') }) as HTMLButtonElement[]
+    await waitFor(() => expect(kaydetler().some((b) => !pasifMi(b))).toBe(true))
+    fireEvent.click(screen.getByRole('button', { name: M('yen.yeni-yetkili-ipucu') }))
+    const form = await screen.findByRole('form', { name: M('yen.yetkili-form-baslik') })
+    fireEvent.change(within(form).getByLabelText(new RegExp(M('yen.yetkili-ad'))), { target: { value: 'Mehmet' } })
+    fireEvent.submit(form)
+    await waitFor(() => expect(yetkiliEkle).toHaveBeenCalledTimes(1))
+    expect(kaydetler().every(pasifMi)).toBe(true)
+    kaydetler().forEach((b) => fireEvent.click(b))
+    expect(ac).not.toHaveBeenCalled()
+    bitir({ ok: true, yetkili: { id: YENI_YETKILI, ad: 'Mehmet', unvan: '', birincil: false } })
+    await waitFor(() => expect(kaydetler().some((b) => !pasifMi(b))).toBe(true))
+  })
+
+  it('bekleyen cari yazması sürerken de taslak Kaydet pasiftir', async () => {
+    const { e, ac } = eylemler()
+    const cariOlustur = vi.fn(() => new Promise<CariSonucu>(() => undefined))
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={{ ...e, cariOlustur }} listeAdresi="/x" />)
+    cariSec()
+    await waitFor(() => expect((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).value).toBe(YETKILI))
+    await urunEkle()
+    fireEvent.click(screen.getByRole('button', { name: M('yen.yeni-cari-ipucu') }))
+    const form = await screen.findByRole('form', { name: M('yen.cari-baslik') })
+    fireEvent.change(within(form).getByLabelText(new RegExp(M('yen.cari-unvan'))), { target: { value: 'Yeni Firma' } })
+    fireEvent.submit(form)
+    await waitFor(() => expect(cariOlustur).toHaveBeenCalledTimes(1))
+    const kaydetler = screen.getAllByRole('button', { name: M('yen.kaydet') }) as HTMLButtonElement[]
+    expect(kaydetler.every(pasifMi)).toBe(true)
+    kaydetler.forEach((b) => fireEvent.click(b))
+    expect(ac).not.toHaveBeenCalled()
+  })
+
+  it('yetkili listesi okunamamışken ekleme sonrası liste yeniden okunur (okuma hatası tek satırlık listeyle gizlenmez); yeni yetkili okunan listedeyse seçilir', async () => {
+    const { e } = eylemler()
+    const okuma = vi.fn<(c: string) => Promise<Okuma<readonly YetkiliOzeti[]>>>()
+    okuma.mockResolvedValueOnce({ durum: 'olculemedi' })
+    okuma.mockResolvedValueOnce({ durum: 'tamam', veri: [{ id: YENI_YETKILI, ad: 'Mehmet', unvan: '', birincil: false }] })
+    const yetkiliEkle = vi.fn(async (): Promise<YetkiliSonucu> => ({ ok: true, yetkili: { id: YENI_YETKILI, ad: 'Mehmet', unvan: '', birincil: false } }))
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={{ ...e, yetkilileri: okuma, yetkiliEkle }} listeAdresi="/x" />)
+    cariSec()
+    await waitFor(() => expect(okuma).toHaveBeenCalledTimes(1))
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.yeni-yetkili-ipucu') }))
+    const form = await screen.findByRole('form', { name: M('yen.yetkili-form-baslik') })
+    fireEvent.change(within(form).getByLabelText(new RegExp(M('yen.yetkili-ad'))), { target: { value: 'Mehmet' } })
+    fireEvent.submit(form)
+    await waitFor(() => expect(okuma).toHaveBeenCalledTimes(2))
+    expect(okuma).toHaveBeenLastCalledWith(CARI)
+    await waitFor(() => expect((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).value).toBe(YENI_YETKILI))
+  })
+
+  it('yetkili ekleme ağ/doğrulanamadı dönerse yetkili listesi aynı cari için yeniden okunur ve ileti görünür; seçime dokunulmaz', async () => {
+    const { e } = eylemler()
+    const okuma = vi.fn<(c: string) => Promise<Okuma<readonly YetkiliOzeti[]>>>(async () => ({ durum: 'tamam', veri: [{ id: YETKILI, ad: 'Ayşe', unvan: '', birincil: true }, { id: YENI_YETKILI, ad: 'Mehmet', unvan: '', birincil: false }] }))
+    const yetkiliEkle = vi.fn(async (): Promise<YetkiliSonucu> => ({ ok: false, kod: 'ag' }))
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={{ ...e, yetkilileri: okuma, yetkiliEkle }} listeAdresi="/x" />)
+    cariSec()
+    await waitFor(() => expect((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).value).toBe(YETKILI))
+    expect(okuma).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: M('yen.yeni-yetkili-ipucu') }))
+    const form = await screen.findByRole('form', { name: M('yen.yetkili-form-baslik') })
+    fireEvent.change(within(form).getByLabelText(new RegExp(M('yen.yetkili-ad'))), { target: { value: 'Mehmet' } })
+    fireEvent.submit(form)
+    expect(await screen.findByText(M('yen.yetkili-ag'))).toBeTruthy()
+    await waitFor(() => expect(okuma).toHaveBeenCalledTimes(2))
+    expect(okuma).toHaveBeenLastCalledWith(CARI)
+    await waitFor(() => expect(Array.from((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).options).some((o) => o.value === YENI_YETKILI)).toBe(true))
+    expect((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).value).toBe(YETKILI)
   })
 
   it('cari kayıt işlevi verilmezse form açılır ama kaydetmez (düğme pasif)', async () => {

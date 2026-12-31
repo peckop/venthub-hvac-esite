@@ -42,6 +42,9 @@ describe('cariGirdisiniDogrula', () => {
     expect(cariGirdisiniDogrula({ unvan: 'A', yetkili: { ad: 'Ayşe', tel: '0532 000 00 00', eposta: 'a@b.co' } })?.p_yetkili).toEqual({ ad: 'Ayşe', tel: '0532 000 00 00', eposta: 'a@b.co' })
     expect(cariGirdisiniDogrula({ unvan: 'A', yetkili: { unvan: 'Müdür' } })).toBeNull()
   })
+  it('yetkili telefonundaki U+00A0 ve benzeri boşluklar normal boşluğa çevrilir', () => {
+    expect(cariGirdisiniDogrula({ unvan: 'A', yetkili: { tel: '0532\u00a0000\u202f00 00' } })?.p_yetkili).toEqual({ tel: '0532 000 00 00' })
+  })
 })
 
 describe('cariOlustur', () => {
@@ -59,6 +62,7 @@ describe('cariOlustur', () => {
   it('hata kodları sabit koda çevrilir; ham ileti sızmaz', async () => {
     expect(await cariOlustur(istemci({ data: null, error: { code: '42501', message: 'gizli ayrıntı' } }).i, { unvan: 'A' })).toEqual({ ok: false, kod: 'yetkisiz' })
     expect(await cariOlustur(istemci({ data: null, error: { code: '22023', message: 'x' } }).i, { unvan: 'A' })).toEqual({ ok: false, kod: 'dogrulama' })
+    expect(await cariOlustur(istemci({ data: null, error: { code: '23514', message: 'x' } }).i, { unvan: 'A' })).toEqual({ ok: false, kod: 'dogrulama' })
     expect(await cariOlustur(istemci({ data: null, error: { code: 'XX000', message: 'x' } }).i, { unvan: 'A' })).toEqual({ ok: false, kod: 'kayit-yapilamadi' })
     expect(await cariOlustur(istemci(new Error('ağ')).i, { unvan: 'A' })).toEqual({ ok: false, kod: 'ag' })
   })

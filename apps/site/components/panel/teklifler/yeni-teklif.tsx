@@ -7,7 +7,6 @@ import { Timeline } from '@/components/ds/erp/Timeline'
 import { Button } from '@/components/ds/button/Button'
 import { RowMenu, type RowMenuAction } from '@/components/ds/data/RowMenu'
 import { Segmented } from '@/components/ds/form/Segmented'
-import { panelSimgeleri } from '@/components/kabuk/panel-simge'
 import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import {
   bosBaslik,
@@ -69,7 +68,7 @@ const kaydir = (id: string): void => {
   document.getElementById(id)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
 }
 
-export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR' }: { metin: Metinler; veri: YeniTeklifVerisi; eylemler?: YeniTeklifEylemleri; listeAdresi: string; yerel?: string }): ReactNode {
+export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, yerel = 'tr-TR' }: { metin: Metinler; veri: YeniTeklifVerisi; eylemler?: YeniTeklifEylemleri; listeAdresi: string; simgeler?: Readonly<Record<string, string>>; yerel?: string }): ReactNode {
   const M = (a: string): string => metin[a] ?? ''
   const dar = useDarEkran()
   const { kullanici, bugun } = veri
@@ -93,7 +92,6 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
   const [kutuElle, setKutuElle] = useState<boolean | null>(null)
   const darMasaustu = useSyncExternalStore(abone, darMasaustuOku, sunucuYok)
   const kutuDar = kutuElle ?? darMasaustu
-  const simgeler = useMemo(() => panelSimgeleri(), [])
   const [musteriAcik, setMusteriAcik] = useState(false)
   const [yeniCariAcik, setYeniCariAcik] = useState(false)
   const [yeniYetkiliAcik, setYeniYetkiliAcik] = useState(false)
@@ -106,6 +104,10 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
   useEffect(() => {
     baslikRef.current = baslik
   }, [baslik])
+  const yetkililerRef = useRef(yetkililer)
+  useEffect(() => {
+    yetkililerRef.current = yetkililer
+  }, [yetkililer])
   const [degisti, setDegisti] = useState(false)
   const [denendi, setDenendi] = useState(false)
   const [bekliyor, setBekliyor] = useState(false)
@@ -132,6 +134,23 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
       })
   }
 
+  // Seçili carinin yetkililerini (yeniden) okur; `sec` okunan listeden seçilecek yetkili kimliğini verir (null: seçime dokunma). Eski yanıt yenisini ezmez (`yetkiliNo`).
+  const yetkilileriOku = (cariId: string, sec: (liste: readonly YetkiliOzeti[]) => string | null) => {
+    if (eylemler === undefined) return
+    const no = ++yetkiliNo.current
+    setYetkililer({ durum: 'yukleniyor' })
+    void eylemler
+      .yetkilileri(cariId)
+      .catch(() => ({ durum: 'olculemedi' as const }))
+      .then((o) => {
+        if (no !== yetkiliNo.current) return
+        setYetkililer(bagliListeyeCevir(o))
+        if (o.durum !== 'tamam') return
+        const secilecek = sec(o.veri)
+        if (secilecek !== null) setBaslik((b) => (b.cariId === cariId ? { ...b, yetkiliId: secilecek } : b))
+      })
+  }
+
   const degis = <A extends keyof EkranBasligi>(alan: A, deger: EkranBasligi[A]) => {
     setBaslik((b) => ({ ...b, [alan]: deger }))
     setDegisti(true)
@@ -145,21 +164,8 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
     setYeniCariAcik(false)
     setYeniYetkiliAcik(false)
     yerleriYukle(null)
-    if (eylemler === undefined) return
-    const no = ++yetkiliNo.current
-    setYetkililer({ durum: 'yukleniyor' })
-    void eylemler
-      .yetkilileri(id)
-      .catch(() => ({ durum: 'olculemedi' as const }))
-      .then((o) => {
-        if (no !== yetkiliNo.current) return
-        setYetkililer(bagliListeyeCevir(o))
-        // Birincil yetkili kendiliğinden seçilir (prototip müşteri kartı: birincil, yoksa ilk).
-        if (o.durum === 'tamam') {
-          const ilk = o.veri.find((y) => y.birincil) ?? o.veri[0]
-          if (ilk !== undefined) setBaslik((b) => (b.cariId === id ? { ...b, yetkiliId: ilk.id } : b))
-        }
-      })
+    // Birincil yetkili kendiliğinden seçilir (prototip müşteri kartı: birincil, yoksa ilk).
+    yetkilileriOku(id, (liste) => (liste.find((y) => y.birincil) ?? liste[0])?.id ?? null)
   }
 
   const projeSec = (id: string) => {
@@ -197,7 +203,8 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
   }
 
   const kaydet = async () => {
-    if (bekleyenKayit.current || eylemler?.taslakAc === undefined) return
+    // Bekleyen cari/yetkili yazması varken taslak açılmaz: yazma bitince seçim (cari, yetkili) değişebilir, yanlış müşteriyle kayıt olmasın.
+    if (bekleyenKayit.current || yazimKilit.current || eylemler?.taslakAc === undefined) return
     setDenendi(true)
     const istek = taslakIstegi(baslik, kalemler, bugun)
     if (istek === null || hataVar(hatalar)) {
@@ -231,7 +238,6 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
   const eksikSayisi = (cari === null ? 1 : 0) + (kalemler.length === 0 ? 1 : 0)
   const gonderIpucu = baslik.cariId === '' ? M('tk.gonder-once-musteri') : kalemler.length === 0 ? M('tk.gonder-once-urun') : M('tk.ad-once-kaydet')
   const adimlar = ASAMA.map((a, i) => ({ id: a, ad: M(`bl.d-${a}`), durum: i === 0 ? ('sirada' as const) : ('bos' as const), ...(i === 0 ? { durumKod: a } : {}) }))
-  const kaydetKapali = eylemler?.taslakAc === undefined || bekliyor || !degisti
 
   const asamaOku = (
     <IstemciSonra>
@@ -241,9 +247,10 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
 
   // Yeni cari / yeni yetkili yazması ÜST bileşendedir: kilit ve bekleme formdan bağımsızdır (form kapanıp açılsa da bekleyen çağrı TEKTİR), sunucu iletisi form kapalıyken de görünür.
   const yazimBekliyor = cariYazim.bekliyor || yetkiliYazim.bekliyor
+  const kaydetKapali = eylemler?.taslakAc === undefined || bekliyor || yazimBekliyor || !degisti
   const cariKaydet = (girdi: unknown) => {
     const eylem = eylemler?.cariOlustur
-    if (eylem === undefined || yazimKilit.current) return
+    if (eylem === undefined || yazimKilit.current || bekleyenKayit.current) return
     yazimKilit.current = true
     setCariYazim({ bekliyor: true, ileti: null })
     const baslangic = baslikRef.current.cariId
@@ -266,7 +273,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
   const yetkiliKaydet = (girdi: unknown) => {
     const eylem = eylemler?.yetkiliEkle
     const hedef = baslikRef.current.cariId
-    if (eylem === undefined || hedef === '' || yazimKilit.current) return
+    if (eylem === undefined || hedef === '' || yazimKilit.current || bekleyenKayit.current) return
     yazimKilit.current = true
     setYetkiliYazim({ bekliyor: true, ileti: null })
     const baslangicYetkili = baslikRef.current.yetkiliId
@@ -276,6 +283,8 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
         yazimKilit.current = false
         if (!s.ok) {
           setYetkiliYazim({ bekliyor: false, ileti: s.kod === 'yetkisiz' ? M('yen.yetkili-yetkisiz-yaz') : s.kod === 'dogrulama' ? M('yen.yetkili-sunucu-dogrulama') : s.kod === 'ag' ? M('yen.yetkili-ag') : M('yen.yetkili-kayit-hata') })
+          // Ağ/biçimsiz yanıtta ekleme yazılmış olabilir ("listeyi kontrol edin"): liste hâlâ aynı cari için yeniden okunur, seçime dokunulmaz.
+          if (s.kod === 'ag' && baslikRef.current.cariId === hedef) yetkilileriOku(hedef, () => null)
           return
         }
         const y = s.yetkili
@@ -283,10 +292,17 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
         setYetkiliYazim({ bekliyor: false, ileti: null })
         // Yetkili listesi yenilenir (yalnız hâlâ aynı cari seçiliyse); seçili yetkili bu arada değiştiyse seçimi ezmez.
         if (baslikRef.current.cariId !== hedef) return
-        setYetkililer((o) => ({ durum: 'tamam', veri: o.durum === 'tamam' ? [...o.veri, y] : [y] }))
-        if (baslikRef.current.yetkiliId === baslangicYetkili) {
-          setBaslik((b) => (b.cariId === hedef ? { ...b, yetkiliId: y.id } : b))
-          setDegisti(true)
+        const secilebilir = baslikRef.current.yetkiliId === baslangicYetkili
+        if (yetkililerRef.current.durum === 'tamam') {
+          setYetkililer((o) => ({ durum: 'tamam', veri: o.durum === 'tamam' ? [...o.veri, y] : [y] }))
+          if (secilebilir) {
+            setBaslik((b) => (b.cariId === hedef ? { ...b, yetkiliId: y.id } : b))
+            setDegisti(true)
+          }
+        } else {
+          // Liste okunamamışken (ya da henüz okunmamışken) tek satırlık liste okuma hatasını gizlerdi: tümü yeniden okunur, yeni yetkili okunan listede varsa seçilir.
+          yetkilileriOku(hedef, (liste) => (secilebilir && liste.some((k) => k.id === y.id) ? y.id : null))
+          if (secilebilir) setDegisti(true)
         }
       })
   }

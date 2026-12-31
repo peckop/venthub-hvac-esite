@@ -79,7 +79,9 @@ export function yetkiliAlanlari(girdi: unknown): YetkiliAlanlari {
   const y = girdi as Record<string, unknown>
   const ad = istegeBagli(y.ad, CARI_SINIRLARI.unvanEnCok)
   const unvan = istegeBagli(y.unvan, CARI_SINIRLARI.unvanEnCok)
-  const tel = istegeBagli(y.tel, CARI_SINIRLARI.telEnCok)
+  const telHam = istegeBagli(y.tel, CARI_SINIRLARI.telEnCok)
+  // Telefonda U+00A0 gibi her tür boşluk (JS `\s`) normal boşluğa çevrilir: veritabanı kısıtı yalnız ASCII boşluğu bilir (23514'e düşmesin).
+  const tel = typeof telHam === 'string' ? telHam.replace(/\s/g, ' ') : telHam
   const eposta = istegeBagli(y.eposta, CARI_SINIRLARI.epostaEnCok)
   if (ad === false || unvan === false || tel === false || eposta === false) return { durum: 'gecersiz' }
   if (tel !== null && (!TEL.test(tel) || tel.replace(/\D/g, '').length < CARI_SINIRLARI.telEnAzRakam)) return { durum: 'gecersiz' }
@@ -95,7 +97,7 @@ export function yetkiliAlanlari(girdi: unknown): YetkiliAlanlari {
 
 export function cariHatasiniEsle(hata: { code?: string | null; message?: string | null } | null): CariHataKodu {
   if (hata?.code === '42501') return 'yetkisiz'
-  if (hata?.code === '22023') return 'dogrulama'
+  if (hata?.code === '22023' || hata?.code === '23514') return 'dogrulama'
   return rpcHatasiniEsle(hata).kod === 'ag' ? 'ag' : 'kayit-yapilamadi'
 }
 

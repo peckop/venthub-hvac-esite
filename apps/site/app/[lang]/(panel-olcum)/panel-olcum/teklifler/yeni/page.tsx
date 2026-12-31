@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 
+import { panelSimgeleri } from '@/components/kabuk/panel-simge'
 import { YeniTeklif } from '@/components/panel/teklifler/yeni-teklif'
 import { dilMi } from '@/lib/dil'
 import { olcumYeniUrunAra, olcumYeniYerleri, olcumYeniYetkilileri } from '@/lib/panel-olcum/teklif-yeni-eylem'
@@ -24,5 +25,5 @@ export default async function PanelOlcumYeniTeklifSayfasi({ params, searchParams
   if (!dilMi(lang)) notFound()
   const arama = await searchParams
   const veri = { ...ORNEK_VERI, kullanici: { ...ORNEK_VERI.kullanici, yonetici: ilk(arama?.satis) !== '1', maliyetYetkisi: ilk(arama?.kar) !== 'yok' } }
-  return <YeniTeklif metin={yeniTeklifMetniDilden(lang)} veri={veri} eylemler={{ urunAra: olcumYeniUrunAra, yetkilileri: olcumYeniYetkilileri, yerleri: olcumYeniYerleri }} listeAdresi={`${tabanAdresi(PANEL_OLCUM_KOKU, lang)}/teklifler`} yerel={lang === 'tr' ? 'tr-TR' : 'en-US'} />
+  return <YeniTeklif metin={yeniTeklifMetniDilden(lang)} veri={veri} eylemler={{ urunAra: olcumYeniUrunAra, yetkilileri: olcumYeniYetkilileri, yerleri: olcumYeniYerleri }} listeAdresi={`${tabanAdresi(PANEL_OLCUM_KOKU, lang)}/teklifler`} simgeler={panelSimgeleri()} yerel={lang === 'tr' ? 'tr-TR' : 'en-US'} />
 }
