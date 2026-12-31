@@ -123,6 +123,8 @@ const yetkisiz = (): IsleSonucu => ({ durum: 401, govde: { error: 'Unauthorized'
 function batchTazele(olaylar: readonly IcOlay[], bag: IsleBagimliligi): IsleSonucu {
   const birlesik = new Map<string, TazelemeProfili>()
   const satirlar: BatchSatiri[] = []
+  // Önbellek neden düştü sorusu için (URN-436): tazelenen olayların tablo dağılımı; yalnız tablo adı ve sayı, kayıt içeriği yok.
+  const tablolar: Record<string, number> = {}
 
   for (const o of olaylar) {
     const karar = tazelemeKarari({
@@ -152,6 +154,7 @@ function batchTazele(olaylar: readonly IcOlay[], bag: IsleBagimliligi): IsleSonu
       })
     }
     satirlar.push({ ref: o.ref, surum: o.surum, sonuc: 'tazelendi', etiket_sayisi: karar.etiketler.length })
+    tablolar[o.table] = (tablolar[o.table] ?? 0) + 1
   }
 
   let basarisiz = 0
@@ -167,7 +170,7 @@ function batchTazele(olaylar: readonly IcOlay[], bag: IsleBagimliligi): IsleSonu
 
   const sayim: Record<string, number> = {}
   for (const s of satirlar) sayim[s.sonuc] = (sayim[s.sonuc] ?? 0) + 1
-  gunluk('bilgi', 'webhook-batch-tazelendi', { olaySayisi: olaylar.length, sonuclar: sayim, etiketSayisi: birlesik.size })
+  gunluk('bilgi', 'webhook-batch-tazelendi', { olaySayisi: olaylar.length, sonuclar: sayim, etiketSayisi: birlesik.size, anlikEtiketSayisi: [...birlesik.values()].filter((p) => p === 'anlik').length, tablolar })
 
   return {
     durum: 200,

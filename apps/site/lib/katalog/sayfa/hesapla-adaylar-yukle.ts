@@ -26,6 +26,7 @@ import {
   kalemSinirla,
   parcaGunlugu,
   sogukAsamaBildir,
+  sogukIstekKaynagi,
   type AsamaOlcer,
   type AsamaSuresi,
 } from './hesapla-soguk-olcum'
@@ -164,6 +165,9 @@ export async function fanVeriSetiSogukOku(dil: Dil, y: HesaplaAdayYukleyicileri 
   const kademe = asamaDokumu(asamaMs('kademe'), olcum.parcalar.filter((p) => p.asama === 'kademe'))
   gunluk('bilgi', 'hesapla-fan-veri-seti-soguk', {
     dil,
+    // Önbellek neden düştü (URN-436): süreç yaşı (yeniden başlama mı) ve soğuk koşuyu başlatan istek (açılış ısıtması mı ziyaretçi mi).
+    uptimeSn: Math.floor(process.uptime()),
+    kaynak: sogukIstekKaynagi(),
     toplamMs: Math.round(toplamMs),
     asamalar: Object.fromEntries(asamalar.map((a) => [a.ad, Math.round(a.ms)])),
     bayt,

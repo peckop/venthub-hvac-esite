@@ -310,6 +310,18 @@ describe('fanVeriSetiSogukOku: soğuk yolun ölçümü, boyut ve günlük (URN-4
     expect(JSON.stringify(k)).not.toContain('SKU-')
   })
 
+  it('günlük satırı süreç yaşını ve isteğin kaynağını taşır (önbellek neden düştü: yeniden başlama mı, ısıtma mı ziyaretçi mi)', async () => {
+    const { y } = kur(1, 2)
+    const yaz = stderrYaz()
+    await sogukAsamalariTopla(() => fanVeriSetiSogukOku('tr', y), 'isitma')
+    await sogukAsamalariTopla(() => fanVeriSetiSogukOku('tr', y))
+    await fanVeriSetiSogukOku('tr', y)
+    const kayit = satirlar(yaz).filter((k) => k.olay === 'hesapla-fan-veri-seti-soguk')
+    yaz.mockRestore()
+    expect(kayit.map((k) => k.kaynak)).toEqual(['isitma', 'ziyaretci', 'bilinmiyor'])
+    for (const k of kayit) expect(Number.isInteger(k.uptimeSn)).toBe(true)
+  })
+
   it('istek kapsamı varsa aşamalar route\'a taşınır (Server-Timing kaynağı); kapsam yoksa hata vermez', async () => {
     const { y } = kur(1, 2)
     const yaz = stderrYaz()

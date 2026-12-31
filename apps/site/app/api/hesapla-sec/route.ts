@@ -1,7 +1,8 @@
 import { satirlariZenginlestir } from '@/lib/hesaplayici/fan-urun-bilgi'
 import { fanUrunBilgisiYukle, fanVeriSetiYukle } from '@/lib/hesaplayici/fan-veri-yukle'
 import { hesaplaSecIsle } from '@/lib/hesaplayici/hesapla-sec'
-import { serverTiming, sogukAsamalariTopla, sogukBaslikAdi } from '@/lib/katalog/sayfa/hesapla-soguk-olcum'
+import { ISITMA_BASLIGI } from '@/lib/baslangic/isitma'
+import { istekKaynagiCoz, serverTiming, sogukAsamalariTopla, sogukBaslikAdi } from '@/lib/katalog/sayfa/hesapla-soguk-olcum'
 import { gunluk } from '@/lib/tazeleme/gunluk'
 import { cokFazlaIstek, oranSiniri } from '@/lib/yetki/oran-siniri'
 
@@ -28,7 +29,10 @@ export async function GET(istek: Request): Promise<Response> {
   const sinir = oranSiniri({ uc: UC, pencereMs: PENCERE_MS, azami: AZAMI }, istek.headers)
   if (!sinir.izin) return cokFazlaIstek(sinir.retryAfterSn)
   const arama = new URL(istek.url).searchParams
-  const { sonuc, asamalar } = await sogukAsamalariTopla(() => hesaplaSecIsle(arama, fanVeriSetiYukle, gunlugeYaz('hesapla-sec-veri-okunamadi')))
+  const { sonuc, asamalar } = await sogukAsamalariTopla(
+    () => hesaplaSecIsle(arama, fanVeriSetiYukle, gunlugeYaz('hesapla-sec-veri-okunamadi')),
+    istekKaynagiCoz(istek.headers.get(ISITMA_BASLIGI)),
+  )
   let govde = sonuc.govde
   let tamam = true
   const zenginBas = performance.now()
