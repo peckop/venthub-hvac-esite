@@ -14,15 +14,19 @@
 --  2) quotes_select_sorumlu ve quote_items_select_sorumlu: aynı kiracıda erp_yetki_alan_k('teklif','gor') olan oturum, YALNIZ sorumlusu kendisi olan
 --     teklifin satırlarını (ve kalemlerini) okur. Politikalar PERMISSIVE'tir: mevcut kollara EKLENİR, hiçbirini daraltmaz; yazma yolları değişmez.
 --     anon hiçbir şey almaz. Kapı fail-closed: oturum yok, kiracı yok, 'satis' paketi yok, rol çözülemedi → false.
+--  3) quote_sorumlu_ata: atama artık OKUMA hakkı verdiği için (STS-154'ün "atama satırı erişim açmaz" varsayımı bu migration ile GEÇERSİZ olur) yönetici olmayan aktör
+--     yalnız sorumlusu KENDİSİ olan teklifi devredebilir ya da bırakabilir; sahipsiz ya da başkasının teklifini üstlenemez (42501). Yönetici (profil admin/super_admin) kısıtsızdır.
+--     Davranış değişikliği: satış rolü sahipsiz bir teklife sorumlu atayamaz (panel bugün yalnız admin/super_admin'e açık; kullanıcıya görünür bir değişiklik yok).
 --  Mağaza ayarı ("hepsini görür") bu PR'da YOK: ayrı iş; ayar yokken varsayılan zaten "yalnız kendi".
 --
 -- GÖRÜNÜRLÜK (bilinçli): teklif tablolarında maliyet kolonu YOK. Politika SATIR düzeyidir; kolon yetkisi daraltılmaz (authenticated tablo düzeyinde SELECT taşır):
 -- sorumlusu olduğu teklifte accept_ip, accept_evidence_ref, cancel_reason ve kalemde serbest not da okunabilir (PostgREST select=...); panel bu kolonları seçmez.
--- accept_ip yalnız site kabulünde dolar (yönetici/sahip yoluyla zaten okunur); satışçıya kolon düzeyinde kapatma ayrı karttır (select('*') çağrılarını da etkiler).
+-- accept_ip hesapsız müşterinin link kodu kabulünde de dolar (yönetici/sahip yoluyla zaten okunur); satışçıya kolon düzeyinde kapatma ayrı karttır (tablo SELECT'i kalkıp kolon listesi verilmeli; select('*') çağrıları önce değişmeli).
 --
 -- BİLİNEN: R4 (quote-machine-ssot) tenant şartını sarmasız `tenant_id = public.jwt_tenant_id()` olarak arar; politikalar bu biçimi taşır (mevcut politikalarla aynı).
 --
--- GERİ ALMA: scripts/db/geri-alma/20261231100000_teklif_okuma_sorumlu.geri-al.sql (iki politikayı düşürür, işlevi #4158 tanımına döndürür; veriye dokunmaz).
+-- GERİ ALMA: scripts/db/geri-alma/20261231100000_teklif_okuma_sorumlu.geri-al.sql (iki politikayı düşürür, iki işlevi önceki tanımlarına döndürür; veriye dokunmaz).
+--   SIRA: önce bu betik, ardından (gerekirse) STS-154 geri almasının tablo düşürmesi; politikalar tabloya bağlıdır, sıra ters olursa düşürme bağımlılık hatasıyla geri sarılır.
 --
 -- DOĞRULAMA (merge sonrası, salt okuma):
 --   select policyname from pg_policies where tablename in ('venthub_quotes','venthub_quote_items') and policyname like '%_sorumlu';  → 2 satır
@@ -250,5 +254,93 @@ create policy quote_items_select_sorumlu on public.venthub_quote_items
          and a.user_id = (select auth.uid())
     )
   );
+
+
+-- ───────── Sorumlu atama işlevi: yönetici olmayan yalnız KENDİ teklifini devreder (B1: atama okuma hakkı verir) ─────────
+create or replace function public.quote_sorumlu_ata(p_quote uuid, p_user uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $f$
+declare
+  v_kiraci uuid := public.erp_kiracim();
+  v_aktor  uuid := (select auth.uid());
+  v_teklif uuid;
+  v_eski   uuid;
+begin
+  -- Kapı ERP yetki sistemindedir: ALAN düzeyi: 'teklif' alanında 'degistir' (sales ve admin geçer; satis modülünde yalnız iade/lojistik alanı olan firma rolü, warehouse, viewer, moderator, müşteri ve paketsiz kiracı geçmez).
+  -- Kiracı JWT'den değil canlı profilden (erp_kiracim); çözülemezse ya da erp_yetki_alan_k NULL/false ise KAPALI.
+  if v_aktor is null or v_kiraci is null or not coalesce(public.erp_yetki_alan_k('teklif', 'degistir'), false) then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  if p_quote is null then
+    raise exception 'quote_sorumlu_ata: teklif zorunlu' using errcode = '22023';
+  end if;
+
+  -- Teklif bu kiracıda mı; satırı yalnız kilitler (güncellemez: updated_at hareket etmez).
+  select q.id into v_teklif
+    from public.venthub_quotes q
+   where q.id = p_quote and q.tenant_id = v_kiraci
+     for no key update;
+  if not found then
+    raise exception 'teklif bulunamadi' using errcode = 'P0002';
+  end if;
+
+  if p_user is not null and not exists (
+    select 1
+      from public.user_profiles up
+     where up.id = p_user
+       and up.tenant_id = v_kiraci
+       and up.role in ('super_admin', 'admin', 'moderator', 'warehouse', 'sales', 'viewer')
+  ) then
+    raise exception 'hedef kullanici bu kiracinin personeli degil' using errcode = 'P0422';
+  end if;
+
+  select a.user_id into v_eski
+    from public.venthub_quote_assignments a
+   where a.quote_id = p_quote and a.tenant_id = v_kiraci;
+
+  -- STS-130: atama artık OKUMA hakkı verir (quotes_select_sorumlu). Yönetici olmayan aktör yalnız SORUMLUSU KENDİSİ olan teklifi devredebilir/bırakabilir;
+  -- sahipsiz ya da başkasının teklifini üstlenemez (aksi hâlde satışçı atama işleviyle başkasının teklifini kendine alıp okurdu). Yönetici (profil: admin, super_admin; canlı profil) kısıtsızdır.
+  if v_eski is distinct from v_aktor and not exists (
+    select 1 from public.user_profiles up
+     where up.id = v_aktor and up.tenant_id = v_kiraci and up.role in ('admin', 'super_admin')
+  ) then
+    raise exception 'yetkisiz: teklif sorumlusu yalniz yonetici ya da mevcut sorumlu tarafindan degistirilir' using errcode = '42501';
+  end if;
+
+  -- Değişiklik yok: yazma ve denetim satırı yok (idempotent).
+  if v_eski is not distinct from p_user then
+    return jsonb_build_object('quote_id', p_quote, 'user_id', p_user, 'degisti', false);
+  end if;
+
+  if p_user is null then
+    delete from public.venthub_quote_assignments a where a.quote_id = p_quote and a.tenant_id = v_kiraci;
+  else
+    insert into public.venthub_quote_assignments (quote_id, tenant_id, user_id, atayan, atandi_at)
+    values (p_quote, v_kiraci, p_user, v_aktor, now())
+    on conflict (quote_id) do update
+      set user_id = excluded.user_id, atayan = excluded.atayan, atandi_at = excluded.atandi_at
+      where public.venthub_quote_assignments.tenant_id = v_kiraci;
+  end if;
+
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
+  values (v_aktor, 'venthub_quote_assignments', p_quote::text,
+          case when p_user is null then 'quote_unassign' else 'quote_assign' end,
+          jsonb_build_object('user_id', v_eski), jsonb_build_object('user_id', p_user),
+          'teklif sorumlusu', v_kiraci);
+
+  return jsonb_build_object('quote_id', p_quote, 'user_id', p_user, 'degisti', true);
+end
+$f$;
+
+comment on function public.quote_sorumlu_ata(uuid, uuid) is
+  'STS-154: teklifin sorumlusunu atar (p_user dolu) ya da kaldirir (NULL). Kapi icerde: erp_yetki_alan_k(teklif, degistir), kiraci canli profilden, kiracida teklif P0002, hedef personel degilse P0422. venthub_quotes updated_at degismez. Denetim satiri ayni islemde.';
+
+revoke all on function public.quote_sorumlu_ata(uuid, uuid) from public, anon, service_role;
+grant execute on function public.quote_sorumlu_ata(uuid, uuid) to authenticated;
+
 
 commit;

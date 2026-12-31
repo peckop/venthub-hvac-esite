@@ -274,6 +274,37 @@ describe.skipIf(!URL_)("INV-TEKLIF-OKUMA-SORUMLU-PG-1 · okuma politikası gerç
     expect((await gorulen(U.satisA2, T_A)).sort()).toEqual([teklifA, teklifA2].sort())
   })
 
+  const ata = (sub: string, teklif: string, hedef: string | null): Promise<void> =>
+    olarak(sub, T_A, async () => { await c.query('select public.quote_sorumlu_ata($1::uuid, $2::uuid)', [teklif, hedef]) }, true)
+  const hataKodu = async (f: () => Promise<unknown>): Promise<string | null> => {
+    try {
+      await f()
+      return null
+    } catch (e) {
+      return (e as { code?: string }).code ?? 'bilinmiyor'
+    }
+  }
+
+  it('B1: satış rolü başkasının (ya da sahipsiz) teklifini atama işleviyle KENDİNE alamaz (42501); okuma da açılmaz', async () => {
+    // durum: teklifA ve teklifA2 sorumlusu satisA2; teklifMusteri sahipsiz.
+    expect(await hataKodu(() => ata(U.satisA, teklifA, U.satisA))).toBe('42501')
+    expect(await hataKodu(() => ata(U.satisA, teklifA2, U.satisA))).toBe('42501')
+    expect(await hataKodu(() => ata(U.satisA, teklifMusteri, U.satisA))).toBe('42501')
+    // başkasının teklifini üçüncü kişiye atamak ya da sorumluyu kaldırmak da aynı sınıra takılır
+    expect(await hataKodu(() => ata(U.satisA, teklifA2, null))).toBe('42501')
+    expect(await gorulen(U.satisA, T_A)).toEqual([])
+  })
+
+  it('mevcut sorumlu teklifini devredebilir; devredilen okur, devreden kaybeder; yönetici sahipsiz teklife atar', async () => {
+    await ata(U.satisA2, teklifA, U.satisA)
+    expect(await gorulen(U.satisA, T_A)).toEqual([teklifA])
+    expect(await gorulen(U.satisA2, T_A)).toEqual([teklifA2])
+    await ata(U.yoneticiA, teklifA, U.satisA2)
+    await ata(U.yoneticiA, teklifMusteri, U.satisA)
+    expect(await gorulen(U.satisA, T_A)).toEqual([teklifMusteri])
+    await ata(U.yoneticiA, teklifMusteri, null)
+  })
+
   it('yetki işlevi satır başına değil bir kez değerlendirilir (plan InitPlan; işlev çağrısı SubPlan içinde satır başına YOK)', async () => {
     const plan = await olarak(U.satisA2, T_A, async () => (await c.query<{ 'QUERY PLAN': string }>('explain select id from public.venthub_quotes')).rows.map((r) => r['QUERY PLAN']).join('\n'))
     expect(plan).toMatch(/InitPlan/)
@@ -289,6 +320,9 @@ describe.skipIf(!URL_)("INV-TEKLIF-OKUMA-SORUMLU-PG-1 · okuma politikası gerç
     const govde = (await c.query<{ d: string }>("select pg_get_functiondef('public.quote_manual_taslak_olustur(jsonb,jsonb)'::regprocedure) as d")).rows[0]?.d ?? ''
     expect(govde).not.toContain('venthub_quote_assignments')
     expect(await gorulen(U.satisA2, T_A)).toEqual([])
+    // geri alınan atama işlevi STS-154 davranışına döner: satış rolü sahipsiz teklife sorumlu atayabilir.
+    await ata(U.satisA, teklifMusteri, U.satisA)
+    await ata(U.yoneticiA, teklifMusteri, null)
     await c.query(lf(YOL.mig))
     expect(await p()).toEqual(['quote_items_select_sorumlu', 'quotes_select_sorumlu'])
   })

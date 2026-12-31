@@ -1,5 +1,5 @@
 -- STS-130 PR-C geri alma: quotes_select_sorumlu ve quote_items_select_sorumlu düşer; quote_manual_taslak_olustur #4158 tanımına (20261230160000_teklif_manual_taslak.sql) döner
--- (açanı sorumlu YAZMAZ). Mevcut "kendi kaydı ya da yönetici" politikaları dokunulmadan kalır.
+-- (açanı sorumlu YAZMAZ); quote_sorumlu_ata STS-154 tanımına döner (yönetici olmayan aktör sahipsiz teklife sorumlu atayabilir). Mevcut "kendi kaydı ya da yönetici" politikaları dokunulmadan kalır.
 -- Veriye dokunmaz: bu migration ile yazılmış sorumlu satırları (venthub_quote_assignments) KALIR (zararsızdır; sorumlu atama ekranı onları gösterir). İstenirse ayrıca elle temizlenir.
 -- Etki: elle teklif açan satışçı kendi taslağını yeniden OKUYAMAZ (yönetici ve kayıt sahibi etkilenmez). Sıra: önce bu betiği çalıştıran ekran (PR-C) geri alınır.
 -- Elle koşulur (CI uygulamaz). public._migration_ledger satırı silinmez: CI migration'ı kendiliğinden yeniden uygulamaz.
@@ -194,5 +194,82 @@ comment on function public.quote_manual_taslak_olustur(jsonb, jsonb) is
 
 revoke all on function public.quote_manual_taslak_olustur(jsonb, jsonb) from public, anon, service_role;
 grant execute on function public.quote_manual_taslak_olustur(jsonb, jsonb) to authenticated;
+
+create or replace function public.quote_sorumlu_ata(p_quote uuid, p_user uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $f$
+declare
+  v_kiraci uuid := public.erp_kiracim();
+  v_aktor  uuid := (select auth.uid());
+  v_teklif uuid;
+  v_eski   uuid;
+begin
+  -- Kapı ERP yetki sistemindedir: ALAN düzeyi: 'teklif' alanında 'degistir' (sales ve admin geçer; satis modülünde yalnız iade/lojistik alanı olan firma rolü, warehouse, viewer, moderator, müşteri ve paketsiz kiracı geçmez).
+  -- Kiracı JWT'den değil canlı profilden (erp_kiracim); çözülemezse ya da erp_yetki_alan_k NULL/false ise KAPALI.
+  if v_aktor is null or v_kiraci is null or not coalesce(public.erp_yetki_alan_k('teklif', 'degistir'), false) then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  if p_quote is null then
+    raise exception 'quote_sorumlu_ata: teklif zorunlu' using errcode = '22023';
+  end if;
+
+  -- Teklif bu kiracıda mı; satırı yalnız kilitler (güncellemez: updated_at hareket etmez).
+  select q.id into v_teklif
+    from public.venthub_quotes q
+   where q.id = p_quote and q.tenant_id = v_kiraci
+     for no key update;
+  if not found then
+    raise exception 'teklif bulunamadi' using errcode = 'P0002';
+  end if;
+
+  if p_user is not null and not exists (
+    select 1
+      from public.user_profiles up
+     where up.id = p_user
+       and up.tenant_id = v_kiraci
+       and up.role in ('super_admin', 'admin', 'moderator', 'warehouse', 'sales', 'viewer')
+  ) then
+    raise exception 'hedef kullanici bu kiracinin personeli degil' using errcode = 'P0422';
+  end if;
+
+  select a.user_id into v_eski
+    from public.venthub_quote_assignments a
+   where a.quote_id = p_quote and a.tenant_id = v_kiraci;
+
+  -- Değişiklik yok: yazma ve denetim satırı yok (idempotent).
+  if v_eski is not distinct from p_user then
+    return jsonb_build_object('quote_id', p_quote, 'user_id', p_user, 'degisti', false);
+  end if;
+
+  if p_user is null then
+    delete from public.venthub_quote_assignments a where a.quote_id = p_quote and a.tenant_id = v_kiraci;
+  else
+    insert into public.venthub_quote_assignments (quote_id, tenant_id, user_id, atayan, atandi_at)
+    values (p_quote, v_kiraci, p_user, v_aktor, now())
+    on conflict (quote_id) do update
+      set user_id = excluded.user_id, atayan = excluded.atayan, atandi_at = excluded.atandi_at
+      where public.venthub_quote_assignments.tenant_id = v_kiraci;
+  end if;
+
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
+  values (v_aktor, 'venthub_quote_assignments', p_quote::text,
+          case when p_user is null then 'quote_unassign' else 'quote_assign' end,
+          jsonb_build_object('user_id', v_eski), jsonb_build_object('user_id', p_user),
+          'teklif sorumlusu', v_kiraci);
+
+  return jsonb_build_object('quote_id', p_quote, 'user_id', p_user, 'degisti', true);
+end
+$f$;
+
+comment on function public.quote_sorumlu_ata(uuid, uuid) is
+  'STS-154: teklifin sorumlusunu atar (p_user dolu) ya da kaldirir (NULL). Kapi icerde: erp_yetki_alan_k(teklif, degistir), kiraci canli profilden, kiracida teklif P0002, hedef personel degilse P0422. venthub_quotes updated_at degismez. Denetim satiri ayni islemde.';
+
+revoke all on function public.quote_sorumlu_ata(uuid, uuid) from public, anon, service_role;
+grant execute on function public.quote_sorumlu_ata(uuid, uuid) to authenticated;
+
 
 commit;
