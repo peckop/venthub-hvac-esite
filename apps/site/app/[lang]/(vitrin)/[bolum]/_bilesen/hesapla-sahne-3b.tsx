@@ -83,9 +83,20 @@ export function SahneTanim() {
       <linearGradient id="ha-yan2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={T_(2, '.42')} /><stop offset="1" stopColor={T_(3, '.96')} /></linearGradient>
       <linearGradient id="ha-fan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={SOL} /><stop offset=".4" stopColor={T(1)} /><stop offset="1" stopColor={T(3)} /></linearGradient>
       <linearGradient id="ha-cam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="hsl(var(--p2-tint) / .40)" /><stop offset="1" stopColor="hsl(var(--p2-tint) / .08)" /></linearGradient>
+      <linearGradient id="ha-gun" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor={T_(1, '.90')} /><stop offset="1" stopColor={T_(1, '.62')} /></linearGradient>
       <linearGradient id="ha-ekran" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={T(1)} /><stop offset="1" stopColor={T(2)} /></linearGradient>
     </defs>
   )
+}
+
+/** Sahne yazısı stili: koyu zemin üstünde çevresi çizgili (okunurluk), boy jetonu. */
+export const YAZI_STIL = { fontSize: 'var(--size-caption)', paintOrder: 'stroke', stroke: DP + ')', strokeWidth: 3, strokeLinejoin: 'round' } as const
+
+/** Kesit çerçeveleri (taramalı): zemin, iki yan, üst üç parça. `zr` üst kesit yüksekliği, `b` kutunun derinliği. */
+export function kabukKesit(c: Cizici, a: number, b: number, zr: number): void {
+  const { R3, kesit } = c
+  kesit(R3(-0.2, a + 0.2, -0.22, 0, 0)); kesit(R3(-0.2, 0, -0.22, zr, 0)); kesit(R3(a, a + 0.2, 0, zr, 0))
+  kesit([[-0.2, 0, zr], [0, 0, zr], [0, b + 0.2, zr], [-0.2, b + 0.2, zr]]); kesit([[a, 0, zr], [a + 0.2, 0, zr], [a + 0.2, b + 0.2, zr], [a, b + 0.2, zr]]); kesit([[0, b, zr], [a, b, zr], [a, b + 0.2, zr], [0, b + 0.2, zr]])
 }
 
 /** Perspektifte yassılmış pervane: dış `scale(sx, sy)`, iç grup `.ha-don` ile döner (HS2-37). */

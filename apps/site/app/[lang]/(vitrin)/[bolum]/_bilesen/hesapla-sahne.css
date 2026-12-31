@@ -11,7 +11,7 @@
 .ha-sahne svg{display:block;font-family:var(--font-sans);font-variant-numeric:tabular-nums}
 .ha-akis{animation:ha-akis 1s linear infinite}
 .ha-don{animation:ha-don 1.4s linear infinite;transform-origin:0 0;transform-box:view-box}
-@keyframes ha-akis{to{stroke-dashoffset:-48}}
+@keyframes ha-akis{to{stroke-dashoffset:calc(var(--ha-per,48)*-1px)}}
 @keyframes ha-don{to{transform:rotate(360deg)}}
 .ha-sahne-ic[data-dur] .ha-akis,.ha-sahne-ic[data-dur] .ha-don{animation-play-state:paused}
 @media (max-width:1279px){.ha-sahne{--ha-sahne-boy:400px}}

@@ -52,12 +52,14 @@ export const izdusum = (k: Kamera, p: Nokta3): Nokta2 => {
   return [k.ox + ((p[0] - k.xe) * k.s * k.D) / d, k.oy - ((p[2] - k.ze) * k.s * k.D) / d]
 }
 
-/** Kapsanan noktaları kabın içine en çok dolduracak şekilde sığdıran kamerayı seçer (taşma yok). */
-export function kameraSec(noktalar: readonly Nokta3[], a: number, h: number, kap: Kap): { kamera: Kamera; sinir: Sinir } {
-  const aw = kap.kx1 - kap.kx0, ah = kap.ky1 - kap.ky0
+/** Kamera adayı: bakış uzaklığı `D`, göz yüksekliği `ze`, göz yatay konumu `xe` (m). */
+export interface KameraAday { D: number; ze: number; xe: number }
+
+/** Aday kümesi: kabı en çok dolduran kamerayı seçer (eşitlikte ilk aday kazanır); kapsanan noktalar kabın dışına taşmaz. */
+export function kameraAdayli(noktalar: readonly Nokta3[], adaylar: readonly KameraAday[], kap: Kap): { kamera: Kamera; sinir: Sinir } {
+  const aw = Math.max(1, kap.kx1 - kap.kx0), ah = Math.max(1, kap.ky1 - kap.ky0)
   let en: { skor: number; D: number; ze: number; xe: number; sc: number; w: number; hh: number; x0: number; y0: number } | null = null
-  for (const D of [2, 2.4, 2.8, 3.4]) for (const zk of [1.15, 1.45, 1.8, 2.2]) for (const fr of [0.35, 0.45, 0.55, 0.7, 0.85]) {
-    const ze = h * zk + 0.3, xe = a * fr
+  for (const { D, ze, xe } of adaylar) {
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9
     for (const [x, y, z] of noktalar) {
       const px = (x - xe) / (y + D), py = -(z - ze) / (y + D)
@@ -73,6 +75,13 @@ export function kameraSec(noktalar: readonly Nokta3[], a: number, h: number, kap
   const oy = kap.ky0 + (ah - e.hh * e.sc) / 2 - e.y0 * e.sc
   const kamera: Kamera = { D: e.D, ze: e.ze, xe: e.xe, s: e.sc, ox, oy }
   return { kamera, sinir: { x0: kap.kx0 + (aw - e.w * e.sc) / 2, y0: kap.ky0 + (ah - e.hh * e.sc) / 2, x1: kap.kx0 + (aw + e.w * e.sc) / 2, y1: kap.ky0 + (ah + e.hh * e.sc) / 2 } }
+}
+
+/** Oda kesiti (fan sahnesi) adayları: göz odanın üstünden bakar (`ze` > tavan). */
+export function kameraSec(noktalar: readonly Nokta3[], a: number, h: number, kap: Kap): { kamera: Kamera; sinir: Sinir } {
+  const adaylar: KameraAday[] = []
+  for (const D of [2, 2.4, 2.8, 3.4]) for (const zk of [1.15, 1.45, 1.8, 2.2]) for (const fr of [0.35, 0.45, 0.55, 0.7, 0.85]) adaylar.push({ D, ze: h * zk + 0.3, xe: a * fr })
+  return kameraAdayli(noktalar, adaylar, kap)
 }
 
 /** Sabit font-metrik tablosuyla yazı genişliği (px, 13 px, yerleşim için; ölçülen değil tahmindir, %4 pay içerir). */

@@ -6,9 +6,10 @@ import { PressureLoss } from '@/components/ds/data/basinc'
 import { hatHesap, ihtiyac } from '@/lib/hesaplayici/fan-secim'
 import { jet, perde, VARSAYILAN_HAT, type HatSatiri, type JetSonuc, type PerdeSonuc } from '@/lib/hesaplayici/hesap'
 import { FanSahne, type FanSahneMetin } from './hesapla-sahne-fan'
-import { JetSahne, type JetSahneMetin } from './hesapla-sahne-jet'
+import { JetSahne, jetDizilim, jetGeometri, jetKamera, type JetSahneMetin } from './hesapla-sahne-jet'
 import { Sahne } from './hesapla-sahne-ortak'
-import { PerdeSahne, type PerdeSahneMetin } from './hesapla-sahne-perde'
+import { PerdeSahne, perdeGeometri, perdeKamera, type PerdeSahneMetin } from './hesapla-sahne-perde'
+import { izdusum } from './hesapla-sahne-olcu'
 
 afterEach(cleanup)
 
@@ -100,58 +101,127 @@ const perdeS = perde({ en: '3', boy: '2.5', uygulama: 'konfor', ruzgar: 'orta', 
 const jetS = jet({ tip: 'otopark', mod: 'normal', boy: '50', en: '20', yukseklik: '3', kapasite: '40', trafik: '100' }) as JetSonuc
 
 describe('PerdeSahne', () => {
-  it('hava perdesi: n birim, rüzgâr oku sayısı, hızlar ve ölçü etiketi', () => {
+  const ciz = (o: { W?: number; H?: number; P?: PerdeSonuc | { hata: 'hp.hata-olcu' }; n?: number | null; ruzgar?: string; mob?: boolean } = {}) =>
+    render(<svg><PerdeSahne W={o.W ?? 696} H={o.H ?? 540} P={o.P ?? perdeS} ilk={o.n === null ? null : { n: o.n ?? 3 }} ruzgar={o.ruzgar ?? 'orta'} fmt={fmt} mob={o.mob} metin={PM} /></svg>)
+  const yazilar = (c: HTMLElement): (string | null)[] => Array.from(c.querySelectorAll('text')).map((x) => x.textContent)
+
+  it('hava perdesi: n birim, rüzgâr akışı sayısı, hızlar ve ölçü etiketi', () => {
     expect(perdeS.hata).toBeUndefined()
-    const { container } = render(<svg><PerdeSahne W={700} H={420} P={perdeS} ilk={{ n: 3 }} ruzgar="orta" fmt={fmt} metin={PM} /></svg>)
-    expect(container.querySelectorAll('rect[rx="6"]')).toHaveLength(3)
-    /* rüzgâr "orta" = 2 ok: soluk renkli çizgi + ok kafası, ikişer kez */
-    expect(Array.from(container.querySelectorAll('path[transform^="translate"]')).filter((p) => p.getAttribute('stroke') === 'hsl(var(--text-on-dark-muted))')).toHaveLength(2)
-    const t = Array.from(container.querySelectorAll('text')).map((x) => x.textContent)
-    expect(t).toEqual(expect.arrayContaining(['rüzgâr', 'm/s çıkış', 'm/s zemin', '3,0 m × 2,5 m · 3 perde']))
-    expect(t).toContain('≈ ' + fmt(perdeS.cikisHiz, 1))
-    expect(t).toContain('≈ ' + fmt(perdeS.zeminHiz, 2))
-    expect(container.querySelectorAll('.ha-akis').length).toBeGreaterThanOrEqual(5)
+    const { container } = ciz()
+    expect(container.querySelectorAll('[data-ha="birim"] > polygon[fill="hsl(var(--surface-card))"]').length).toBeGreaterThanOrEqual(3)
+    /* rüzgâr "orta" = 5 akış, her biri iki ok başıyla */
+    expect(container.querySelectorAll('[data-ha="ruzgar"] > g')).toHaveLength(5)
+    const t = yazilar(container)
+    expect(t).toEqual(expect.arrayContaining(['rüzgâr', '2,5 m', '3,0 m × 2,5 m · 3 perde']))
+    expect(t).toContain('≈ ' + fmt(perdeS.cikisHiz, 1) + ' m/s çıkış')
+    expect(t).toContain('≈ ' + fmt(perdeS.zeminHiz, 2) + ' m/s zemin')
+    expect(container.querySelectorAll('[data-ha="jet"] .ha-akis').length).toBeGreaterThanOrEqual(5)
   })
 
-  it('rüzgâr yok: ok ve "rüzgâr" yazısı yok; öneri yok: tek birim, adet yazılmaz', () => {
-    const { container } = render(<svg><PerdeSahne W={700} H={420} P={perdeS} ilk={null} ruzgar="yok" fmt={fmt} metin={PM} /></svg>)
-    expect(container.querySelectorAll('rect[rx="6"]')).toHaveLength(1)
-    const t = Array.from(container.querySelectorAll('text')).map((x) => x.textContent)
+  it('rüzgâr yok: akış ve "rüzgâr" yazısı yok; öneri yok: tek birim, adet yazılmaz', () => {
+    const { container } = ciz({ ruzgar: 'yok', n: null })
+    expect(container.querySelector('[data-ha="ruzgar"]')).toBeNull()
+    const t = yazilar(container)
     expect(t).not.toContain('rüzgâr')
     expect(t).toContain('3,0 m × 2,5 m')
+    expect(container.querySelectorAll('[data-ha="birim"] > path')).toHaveLength(1)
   })
 
   it('ölçü hatası: örnek kapı çizilir, jet ve hız yazıları çizilmez, çökmez', () => {
-    const { container } = render(<svg><PerdeSahne W={700} H={420} P={{ hata: 'hp.hata-olcu' }} ilk={null} ruzgar="yok" fmt={fmt} metin={PM} /></svg>)
-    expect(container.querySelectorAll('.ha-akis')).toHaveLength(0)
-    const t = Array.from(container.querySelectorAll('text')).map((x) => x.textContent)
-    expect(t).toEqual(['1,5 m × 2,5 m'])
+    const { container } = ciz({ P: { hata: 'hp.hata-olcu' }, n: null, ruzgar: 'yok' })
+    expect(container.querySelector('[data-ha="jet"]')).toBeNull()
+    expect(yazilar(container)).toEqual(['2,5 m', '1,5 m × 2,5 m'])
+  })
+
+  it('telefon: üst bant yok, hız ve rüzgâr yazıları çizimde değil; en üstteki çizim kabın üst boşluğuna 12 px içinde', () => {
+    const { container } = ciz({ W: 341, H: 236, mob: true, ruzgar: 'hafif' })
+    expect(yazilar(container)).toEqual(['2,5 m', '3,0 m × 2,5 m · 3 perde'])
+    const ys = Array.from(container.querySelectorAll('polygon')).filter((p) => !p.closest('[clip-path]')).flatMap((p) => (p.getAttribute('points') ?? '').split(' ').map((q) => parseFloat(q.split(',')[1] ?? 'NaN')))
+    expect(Math.min(...ys)).toBeLessThanOrEqual(12)
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(0)
+  })
+
+  it('kamera taşmaz: 1366 ve 375 kaplarında her sınır noktası kabın içinde', () => {
+    for (const [W, H, mob] of [[696, 540, false], [341, 236, true]] as const) for (const [en, boy] of [[0.5, 1.5], [3, 2.5], [10, 6]] as const) {
+      const G = perdeGeometri(en, boy, mob), k = perdeKamera(G, W, H)
+      for (const [x, y, z] of [[-0.2, 0, -0.22], [G.a + 0.2, 0, -0.22], [-0.2, 0, G.h], [G.a + 0.2, 0, G.h]] as const) {
+        const p = izdusum(k, [x, y, z])
+        expect(p[0]).toBeGreaterThanOrEqual(0); expect(p[0]).toBeLessThanOrEqual(W)
+        expect(p[1]).toBeGreaterThanOrEqual(0); expect(p[1]).toBeLessThanOrEqual(H)
+      }
+    }
+  })
+
+  it('uç girdi: NaN, sonsuz, çok büyük ölçü ve çok büyük birim sayısında çizim sonlu ve sınırlı', () => {
+    for (const v of [NaN, Infinity, -5, 1e9]) {
+      const P = { ...perdeS, girdi: { ...perdeS.girdi, W: v, H: v } }
+      const { container } = ciz({ P, n: v })
+      expect(container.innerHTML).not.toMatch(/(?:points|d|x|y|cx|cy|r|transform|x1|y1|x2|y2)="[^"]*(?:NaN|Infinity)/)
+      expect(container.querySelectorAll('polygon,path').length).toBeLessThan(1200)
+      cleanup()
+    }
+  })
+
+  it('debi yok (hız 0): jet çizgileri akmaz', () => {
+    const { container } = ciz({ P: { ...perdeS, cikisHiz: 0 } })
+    expect(container.querySelectorAll('[data-ha="jet"] .ha-akis')).toHaveLength(0)
   })
 })
 
 describe('JetSahne', () => {
-  it('otopark: fan sayısı = k × m (ilk öneri 6, yan aralık 10 m, en 20 m → 2 × 3)', () => {
+  const ciz = (o: { J?: JetSonuc | { hata: 'jf.hata-olcu' }; ilk?: { n: number; aralik?: { yan: number } | null } | null; mob?: boolean } = {}) =>
+    render(<svg><JetSahne W={o.mob ? 341 : 696} H={o.mob ? 236 : 540} J={o.J ?? jetS} ilk={o.ilk === undefined ? { n: 6, aralik: { yan: 10 } } : o.ilk} fmt={fmt} mob={o.mob} metin={JM} /></svg>)
+  const yazilar = (c: HTMLElement): (string | null)[] => Array.from(c.querySelectorAll('text')).map((x) => x.textContent)
+  const tunel: JetSonuc = { ...jetS, girdi: { ...jetS.girdi, tip: 'tunel' } }
+
+  it('otopark: fan sayısı = k × m (ilk öneri 6, yan aralık 10 m, en 20 m → 2 × 3); yazılar', () => {
     expect(jetS.hata).toBeUndefined()
-    const { container } = render(<svg><JetSahne W={800} H={420} J={jetS} ilk={{ n: 6, aralik: { yan: 10 } }} fmt={fmt} metin={JM} /></svg>)
-    expect(container.querySelectorAll('rect[rx="7"]')).toHaveLength(6)
-    const t = Array.from(container.querySelectorAll('text')).map((x) => x.textContent)
-    expect(t).toEqual(expect.arrayContaining(['temiz hava', 'egzoz', '50 m × 20 m · 6 jet fan']))
+    expect(jetDizilim(false, 20, { n: 6, aralik: { yan: 10 } })).toEqual({ k: 2, m: 3, adet: 6 })
+    const { container } = ciz()
+    expect(container.querySelectorAll('[data-ha="fan"] > polygon[fill="url(#ha-fan)"]')).toHaveLength(6)
+    expect(yazilar(container)).toEqual(expect.arrayContaining(['temiz hava', 'egzoz', '50 m × 20 m · 6 jet fan']))
   })
 
-  it('tünel: tek sıra, "çıkış" yazar; 14 üstü fan çizimde 14 ile sınırlanır', () => {
-    const tunel: JetSonuc = { ...jetS, girdi: { ...jetS.girdi, tip: 'tunel' } }
-    const { container } = render(<svg><JetSahne W={800} H={420} J={tunel} ilk={{ n: 20 }} fmt={fmt} metin={JM} /></svg>)
-    expect(container.querySelectorAll('rect[rx="7"]')).toHaveLength(14)
-    const t = Array.from(container.querySelectorAll('text')).map((x) => x.textContent)
+  it('tünel: tek sütun, "çıkış" yazar; çizilen fan en çok 14', () => {
+    expect(jetDizilim(true, 10, { n: 20 })).toEqual({ k: 1, m: 14, adet: 14 })
+    const { container } = ciz({ J: tunel, ilk: { n: 20 } })
+    expect(container.querySelectorAll('[data-ha="fan"] > polygon[fill="url(#ha-fan)"]')).toHaveLength(14)
+    const t = yazilar(container)
     expect(t).toContain('çıkış')
     expect(t).not.toContain('egzoz')
     expect(t).toContain('50 m × 20 m · 20 jet fan')
   })
 
-  it('hata ya da öneri yok: fan çizilmez, örnek plan ve ölçü yazısı kalır', () => {
-    const a = render(<svg><JetSahne W={800} H={420} J={{ hata: 'jf.hata-olcu' }} ilk={null} fmt={fmt} metin={JM} /></svg>)
-    expect(a.container.querySelectorAll('rect[rx="7"]')).toHaveLength(0)
-    expect(Array.from(a.container.querySelectorAll('text')).map((x) => x.textContent)).toContain('50 m × 20 m')
+  it('hata ya da öneri yok: fan çizilmez, örnek sahne ve ölçü yazısı kalır', () => {
+    const a = ciz({ J: { hata: 'jf.hata-olcu' }, ilk: null })
+    expect(a.container.querySelector('[data-ha="fan"]')).toBeNull()
+    expect(yazilar(a.container)).toContain('50 m × 20 m')
+  })
+
+  it('telefon: çizim çökmez, yazılar aynı; hareketli çizgiler fanlarla birlikte gelir', () => {
+    const { container } = ciz({ mob: true })
+    expect(yazilar(container)).toContain('50 m × 20 m · 6 jet fan')
+    expect(container.querySelectorAll('[data-ha="fan"] .ha-akis').length).toBeGreaterThan(0)
+  })
+
+  it('uç girdi: çok büyük adet ve ölçüde çizim sonlu ve sınırlı', () => {
+    for (const n of [NaN, 1e9, -3]) {
+      const { container } = ciz({ ilk: { n, aralik: { yan: 0 } }, J: { ...jetS, girdi: { ...jetS.girdi, L: 1e9, W: NaN } } })
+      expect(container.innerHTML).not.toMatch(/(?:points|d|x|y|cx|cy|transform)="[^"]*(?:NaN|Infinity)/)
+      expect(container.querySelectorAll('polygon,path').length).toBeLessThan(3000)
+      cleanup()
+    }
+  })
+
+  it('kamera taşmaz: iki kapta, iki tür için sınır noktaları kabın içinde', () => {
+    for (const mob of [false, true]) for (const tun of [false, true]) {
+      const [W, H] = mob ? [341, 236] : [696, 540], G = jetGeometri(tun), k = jetKamera(G, W, H, mob)
+      for (const [x, y, z] of [[-0.2, 0, -0.22], [G.Wd + 0.2, 0, -0.22], [-0.2, 0, G.hd], [G.Wd + 0.2, 0, G.hd], [0, G.Ld, G.hd]] as const) {
+        const p = izdusum(k, [x, y, z])
+        expect(p[0]).toBeGreaterThanOrEqual(0); expect(p[0]).toBeLessThanOrEqual(W)
+        expect(p[1]).toBeGreaterThanOrEqual(0); expect(p[1]).toBeLessThanOrEqual(H)
+      }
+    }
   })
 })
 
