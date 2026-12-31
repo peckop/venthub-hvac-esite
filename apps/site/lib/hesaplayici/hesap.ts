@@ -70,7 +70,7 @@ export const PERDE_CEPHELERI = Object.keys(CEPHE_CP) as readonly PerdeCephe[]
 /** `ic`, `dis` °C; `ruzgar` tasarım rüzgârı m/s; `isitma`: yalnız `true` iken ısıtıcılı modeller aday olur. */
 export interface PerdeGirdi { en: unknown; boy: unknown; ic: unknown; dis: unknown; cephe: string; ruzgar: unknown; isitma?: boolean }
 export interface PerdeHata { hata: 'hp.hata-olcu' }
-/** Rüzgâr sınavı cihazdan bağımsızdır: cephe basıncı (Pa) ya da rüzgâr kendi sınırını geçince perde tek başına yetmez. */
+/** Rüzgâr sınavı cihazdan bağımsızdır: cephe basıncı (Pa) her cephede, rüzgâr hızı yalnız korunaklı dışındaki cephelerde sınırını geçince perde tek başına yetmez. */
 export interface PerdeRuzgar { tur: PerdeCephe; ruzgar: number; basinc: number; yetmez: boolean }
 export interface PerdeSonuc {
   hata?: undefined
@@ -98,7 +98,7 @@ const ruzgarSinavi = (cephe: string, hiz: unknown): PerdeRuzgar | null => {
   const tur = PERDE_CEPHELERI.find((c) => c === cephe), v = aralikta('hpVw', hiz)
   if (!tur || v === null) return null
   const p = k(CEPHE_CP[tur]) * 0.5 * k('rho') * v * v
-  return { tur, ruzgar: v, basinc: yuv(p, 1), yetmez: p > k('hpBasincMax') || v > k('hpRuzgarMax') }
+  return { tur, ruzgar: v, basinc: yuv(p, 1), yetmez: p > k('hpBasincMax') || (tur !== 'korunakli' && v > k('hpRuzgarMax')) }
 }
 
 /** Kapı tarafı: hedef hız ve rüzgâr sınavı. Cihaz tarafı `perdeOner()`'dedir. */

@@ -186,7 +186,7 @@ export function PerdeSonucu({ h, e, PY, PO, sec }: { h: HesapBaglam; e: Eylemler
       ) : PO.yok ? <p className="ha-not">{A(PO.yok)}</p> : null}
       {C ? <p className="ha-not"><Zengin s={A(C.hiz15 >= PY.zeminMin ? 'ha.perde-15-var' : 'ha.perde-15-yok', { v: f0(C.hiz15, 2), min: f0(PY.zeminMin, 1) })} /></p> : null}
       {C ? <p className="ha-not"><Zengin s={C.dm === null ? A('ha.perde-dm-yok') : A('ha.perde-dm', { dm: f0(C.dm, 2) })} /></p> : null}
-      {c ? <p className={c.yetmez ? 'ha-uyari' : 'ha-not'}>{A(c.yetmez ? 'ha.perde-ruzgar-yetmez' : 'ha.perde-ruzgar-uygun', { v: sn(c.ruzgar), p: f0(c.basinc, 1), vs: sn(KAYNAK.hpRuzgarMax.deger), ps: sn(KAYNAK.hpBasincMax.deger) })}</p> : null}
+      {c ? <p className={c.yetmez ? 'ha-uyari' : 'ha-not'}>{A(c.tur === 'korunakli' ? (c.yetmez ? 'ha.perde-korunakli-yetmez' : 'ha.perde-korunakli-uygun') : c.yetmez ? 'ha.perde-ruzgar-yetmez' : 'ha.perde-ruzgar-uygun', { v: sn(c.ruzgar), p: f0(c.basinc, 1), vs: sn(KAYNAK.hpRuzgarMax.deger), ps: sn(KAYNAK.hpBasincMax.deger) })}</p> : null}
       {C ? (
         <DetayKutusu h={h}>
           <Tablo L={[

@@ -661,6 +661,20 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
     expect(aside().querySelector('.ha-uyari')?.textContent?.replace(/\u00A0/g, ' ')).toContain('≈ 3,3 Pa')
   })
 
+  it.each([
+    ['tr', 'Cephe rüzgâra ne kadar açık?', /^Tasarım rüzgârı/, 'Korunaklı cephede sınır yalnız basınçtır (3 Pa)', 'Basınç 3 Pa’yı geçince perde tek başına yetmez'],
+    ['en', 'How exposed is the façade to wind?', /^Design wind speed/, 'On a sheltered façade only the pressure limit applies (3 Pa)', 'Once the pressure passes 3 Pa, a curtain alone is not enough'],
+  ] as const)('perde (%s): korunaklı cephede 5 m/s uyarmaz, 10 m/s uyarır; metin 3 m/s sınırından söz etmez (HS2-134)', (dil, cephe, ruzgar, uygun, yetmez) => {
+    render(<HesaplaGovdesi {...taban} dil={dil === 'en' ? 'EN' : 'TR'} metin={metinOku(dil)} ilkOneri={null} arac="perde" />)
+    sec(cephe, 'korunakli')
+    expect(aside().querySelector('.ha-uyari')).toBeNull()
+    expect(sonuc()).toContain(uygun)
+    yaz(ruzgar, '10')
+    const uyari = (aside().querySelector('.ha-uyari')?.textContent ?? '').replace(/\u00A0/g, ' ')
+    expect(uyari).toContain(yetmez)
+    expect(uyari).not.toContain('3 m/s')
+  })
+
   it('perde: "Isıtıcılı" seçilince yalnız ısıtıcılı modeller (HS2-135)', () => {
     render(<HesaplaGovdesi {...taban} />)
     aracGec('perde')

@@ -113,10 +113,21 @@ describe('rüzgâr (MVZ-43 §3 cephe tablosu)', () => {
     expect([p('korunakli'), p('kismen'), p('acik')]).toEqual([0.9, 6, 10.5])
   })
 
-  it('basınç 3 Pa ya da rüzgâr 3 m/s geçilince perde tek başına yetmez; sınırın kendisi geçmez', () => {
+  it.each([
+    ['korunakli', '5', false], /* 0,9 Pa; rüzgâr sınırı korunaklı cephede sayılmaz */
+    ['korunakli', '10', true], /* 3,6 Pa */
+    ['kismen', '5', true],
+    ['acik', '5', true],
+  ])('uyarı: %s cephe, %s m/s → %s', (cephe, ruzgar, yetmez) => {
+    expect(kapi({ cephe, ruzgar }).cephe?.yetmez).toBe(yetmez)
+  })
+
+  it('basınç sınırı (3 Pa) her cephede, rüzgâr sınırı (3 m/s) korunaklı dışındakilerde; sınırın kendisi geçmez', () => {
     const y = (cephe: string, ruzgar: string) => kapi({ cephe, ruzgar }).cephe?.yetmez
-    expect(y('korunakli', '3')).toBe(false)
-    expect(y('korunakli', '3,1')).toBe(true) /* rüzgâr sınırı */
+    expect(y('korunakli', '9')).toBe(false) /* 2,9 Pa */
+    expect(y('korunakli', '9,2')).toBe(true) /* 3,1 Pa */
+    expect(y('kismen', '3')).toBe(false) /* 2,2 Pa */
+    expect(y('kismen', '3,1')).toBe(true) /* 2,3 Pa, yalnız rüzgâr sınırı */
     expect(y('acik', '2,6')).toBe(false) /* 2,8 Pa */
     expect(y('acik', '2,8')).toBe(true) /* 3,3 Pa, rüzgâr sınırın altında */
     expect(y('kismen', '0')).toBe(false)
