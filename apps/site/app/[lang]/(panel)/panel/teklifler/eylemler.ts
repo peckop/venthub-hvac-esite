@@ -1,7 +1,7 @@
 'use server'
 
 import { dilMi, VARSAYILAN_DIL } from '@/lib/dil'
-import { type CariSonucu, cariIstemcisiMi, cariOlustur } from '@/lib/panel/teklifler/cari-olustur'
+import { type CariSonucu, cariOlustur } from '@/lib/panel/teklifler/cari-olustur'
 import { type DisaAktarSonucu, teklifDisaAktar } from '@/lib/panel/teklifler/disa-aktar'
 import { cagiranBilgisi } from '@/lib/panel/teklifler/kimlik'
 import { csvMetniDilden } from '@/lib/panel/teklifler/metin'
@@ -73,7 +73,6 @@ export async function teklifTaslakAc(girdi: unknown): Promise<TaslakSonucu> {
 export async function teklifCariOlustur(girdi: unknown): Promise<CariSonucu> {
   await panelKapisi()
   const supabase = await supabaseSunucuIstemcisi()
-  if (!cariIstemcisiMi(supabase)) return { ok: false, kod: 'kayit-yapilamadi' }
   return cariOlustur(supabase, girdi)
 }
 

@@ -74,7 +74,7 @@ export function YeniTeklifKutusu(p: KutuProps): ReactNode {
   ]
   return (
     <aside data-yeni-kutu="" aria-label={M('tk.kutu')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', minWidth: 0 }}>
-      <Segmented tur="sekme" esit etiket={M('tk.kutu')} secili={sekme} onSec={(id) => setSekme(id === 'akis' ? 'akis' : 'bilgi')} secenekler={[{ id: 'bilgi', ad: M('pn.kutu') }, { id: 'akis', ad: M('ak.baslik') }]} />
+      <Segmented tur="sekme" esit kutulu etiket={M('tk.kutu')} secili={sekme} onSec={(id) => setSekme(id === 'akis' ? 'akis' : 'bilgi')} secenekler={[{ id: 'bilgi', ad: M('pn.kutu') }, { id: 'akis', ad: M('ak.baslik') }]} />
       {sekme === 'bilgi' ? (
         <>
           <IstemciSonra>

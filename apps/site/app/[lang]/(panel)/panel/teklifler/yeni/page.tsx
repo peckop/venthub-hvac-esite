@@ -9,7 +9,7 @@ import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 import { dogrulanmisKimlik } from '@/lib/yetki/oturum'
 
-import { teklifCariOlustur, teklifTaslakAc, teklifUrunAra, teklifYerleri, teklifYetkilileri } from '../eylemler'
+import { teklifCariOlustur, teklifTaslakAc, teklifUrunAra, teklifYerleri, teklifYetkiliEkle, teklifYetkilileri } from '../eylemler'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,5 +26,5 @@ export default async function YeniTeklifSayfasi({ params }: { params: Promise<{ 
   const supabase = await supabaseSunucuIstemcisi()
   const veri = await yeniTeklifVerisiOku(supabase, await dogrulanmisKimlik(supabase))
   const liste = `${tabanAdresi(PANEL_KOKU, lang)}/teklifler`
-  return <YeniTeklif metin={metin} veri={veri} eylemler={{ urunAra: teklifUrunAra, taslakAc: teklifTaslakAc, cariOlustur: teklifCariOlustur,yetkilileri: teklifYetkilileri, yerleri: teklifYerleri }} listeAdresi={liste} yerel={lang === 'tr' ? 'tr-TR' : 'en-US'} />
+  return <YeniTeklif metin={metin} veri={veri} eylemler={{ urunAra: teklifUrunAra, taslakAc: teklifTaslakAc, cariOlustur: teklifCariOlustur, yetkiliEkle: teklifYetkiliEkle, yetkilileri: teklifYetkilileri, yerleri: teklifYerleri }} listeAdresi={liste} yerel={lang === 'tr' ? 'tr-TR' : 'en-US'} />
 }

@@ -13,7 +13,7 @@ vi.mock('@/lib/yetki/oturum', () => ({ dogrulanmisKimlik: kimlik }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemci }))
 vi.mock('@/lib/panel/teklifler/yeni-metin', () => ({ yeniTeklifMetniDilden: metinGozcusu }))
 vi.mock('@/lib/panel/teklifler/yeni-veri', () => ({ yeniTeklifVerisiOku: veriOku }))
-vi.mock('../eylemler', () => ({ teklifTaslakAc: vi.fn(), teklifUrunAra: vi.fn(), teklifYerleri: vi.fn(), teklifYetkilileri: vi.fn(), teklifCariOlustur: vi.fn() }))
+vi.mock('../eylemler', () => ({ teklifTaslakAc: vi.fn(), teklifUrunAra: vi.fn(), teklifYerleri: vi.fn(), teklifYetkilileri: vi.fn(), teklifCariOlustur: vi.fn(), teklifYetkiliEkle: vi.fn() }))
 vi.mock('@/components/panel/teklifler/yeni-teklif', () => ({ YeniTeklif: () => null }))
 vi.mock('next/navigation', () => ({
   notFound: () => {

@@ -1,16 +1,27 @@
+import type { Database } from '@db/database.types'
+import { createClient } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
 
-import { type CariIstemcisi, cariGirdisiniDogrula, cariIstemcisiMi, cariOlustur } from './cari-olustur'
+import { cariGirdisiniDogrula, cariOlustur } from './cari-olustur'
 
 const CARI = '11111111-1111-4111-8111-111111111111'
 const YETKILI = '22222222-2222-4222-8222-222222222222'
 
-function istemci(yanit: { data: unknown; error: { code?: string | null; message?: string | null } | null } | Error): { i: CariIstemcisi; rpc: ReturnType<typeof vi.fn> } {
-  const rpc = vi.fn(async () => {
+/**
+ * Gerçek `SupabaseClient` (tipli `rpc`) + sahte `fetch`: ağ yerine kayıtlı yanıt döner. `rpc` casusu işlev adını ve gövdeyi (p_cari, p_yetkili) kaydeder.
+ * `yanit.error` → 400 + {code, message}; `data` → 200 + JSON; `Error` → ağ kopması (fetch fırlatır).
+ */
+function istemci(yanit: { data: unknown; error: { code?: string | null; message?: string | null } | null } | Error): { i: ReturnType<typeof createClient<Database>>; rpc: ReturnType<typeof vi.fn> } {
+  const rpc = vi.fn()
+  const fetchSahte: typeof fetch = async (girdi, secenek) => {
+    const adres = new URL(typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url)
+    rpc(adres.pathname.split('/').pop(), typeof secenek?.body === 'string' ? JSON.parse(secenek.body) : null)
     if (yanit instanceof Error) throw yanit
-    return yanit
-  })
-  return { i: { rpc }, rpc }
+    if (yanit.error) return new Response(JSON.stringify({ code: yanit.error.code, message: yanit.error.message, details: null, hint: null }), { status: 400, headers: { 'Content-Type': 'application/json' } })
+    return new Response(JSON.stringify(yanit.data), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }
+  const i = createClient<Database>('http://127.0.0.1:54321', 'anon-anahtar', { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: fetchSahte } })
+  return { i, rpc }
 }
 
 describe('cariGirdisiniDogrula', () => {
@@ -67,10 +78,3 @@ describe('cariOlustur', () => {
   })
 })
 
-describe('cariIstemcisiMi', () => {
-  it('yalnız rpc işlevi taşıyan nesneyi kabul eder', () => {
-    expect(cariIstemcisiMi({ rpc: () => undefined })).toBe(true)
-    expect(cariIstemcisiMi({})).toBe(false)
-    expect(cariIstemcisiMi(null)).toBe(false)
-  })
-})

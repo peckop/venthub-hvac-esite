@@ -1,3 +1,6 @@
+import type { Database } from '@db/database.types'
+import type { SupabaseClient } from '@supabase/supabase-js'
+
 import { rpcHatasiniEsle } from '../yazma-ortak/hata-esle'
 
 /**
@@ -6,7 +9,6 @@ import { rpcHatasiniEsle } from '../yazma-ortak/hata-esle'
  * `erp_yetki_k('cari','ekle')`, kiracı canlı profilden; cari ve isteğe bağlı birincil yetkili TEK işlemde). Doğrudan INSERT YOKTUR.
  * Bu çekirdek girdiyi işlevle AYNI sınırlarda doğrular (geçersiz girdi RPC'ye gitmez) ve yanıtı sabit koda çevirir. DI'lı ve çerezsiz (kural 2).
  *
- * TİP NOTU: işlev canlı tip dosyasına henüz girmedi (ALTYAPI tazelemesi). Bu yüzden eylem oturumlu istemciyi `cariIstemcisiMi` ile DOĞRULAYARAK dar arayüze çevirir (ham `as` yok).
  * SIZINTI KURALI: RPC `message` okunmaz; istemciye yalnız kod gider. 42501 → `yetkisiz`, 22023 → `dogrulama`, ağ → `ag`, başka → `kayit-yapilamadi`.
  */
 
@@ -19,15 +21,6 @@ const KONTROL = /[\u0000-\u001f\u007f]/
 
 export type CariHataKodu = 'yetkisiz' | 'dogrulama' | 'ag' | 'kayit-yapilamadi'
 export type CariSonucu = { readonly ok: true; readonly cariId: string; readonly kod: string; readonly yetkiliId: string | null } | { readonly ok: false; readonly kod: CariHataKodu }
-
-export interface CariIstemcisi {
-  rpc(ad: 'cari_yetkili_ile_olustur', bagimsiz: { p_cari: Record<string, string>; p_yetkili: Record<string, string> | null }): PromiseLike<{ data: unknown; error: { code?: string | null; message?: string | null } | null }>
-}
-
-/** Oturumlu istemcinin `rpc` taşıdığını DOĞRULAR (tip koruyucu, ham `as` yok). */
-export function cariIstemcisiMi(istemci: unknown): istemci is CariIstemcisi {
-  return typeof istemci === 'object' && istemci !== null && 'rpc' in istemci && typeof istemci.rpc === 'function'
-}
 
 const uuidMi = (v: unknown): v is string => typeof v === 'string' && UUID.test(v)
 
@@ -107,7 +100,7 @@ export function cariHatasiniEsle(hata: { code?: string | null; message?: string 
 }
 
 /** Cari (+ isteğe bağlı birincil yetkili) açar. Geçersiz girdi RPC'ye GİTMEZ (`dogrulama`); dönüş sabit şekil. */
-export async function cariOlustur(supabase: CariIstemcisi, girdi: unknown): Promise<CariSonucu> {
+export async function cariOlustur(supabase: SupabaseClient<Database>, girdi: unknown): Promise<CariSonucu> {
   const d = cariGirdisiniDogrula(girdi)
   if (d === null) return { ok: false, kod: 'dogrulama' }
   try {

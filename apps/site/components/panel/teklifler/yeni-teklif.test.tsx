@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { CariSonucu } from '@/lib/panel/teklifler/cari-olustur'
+import type { YetkiliSonucu } from '@/lib/panel/teklifler/yetkili-ekle'
 import type { Okuma, YerOzeti, YetkiliOzeti } from '@/lib/panel/teklifler/musteri-okuma'
 import type { TaslakSonucu } from '@/lib/panel/teklifler/taslak-yazma'
 import { yeniTeklifMetniDilden } from '@/lib/panel/teklifler/yeni-metin'
@@ -20,6 +21,7 @@ const YETKILI = '22222222-2222-4222-8222-222222222222'
 const URUN = '33333333-3333-4333-8333-333333333333'
 const ID = '44444444-4444-4444-8444-444444444444'
 const YENI_CARI = '66666666-6666-4666-8666-666666666666'
+const YENI_YETKILI = '77777777-7777-4777-8777-777777777777'
 const BEN ='55555555-5555-4555-8555-555555555555'
 
 function veri(yama: Partial<YeniTeklifVerisi> = {}): YeniTeklifVerisi {
@@ -163,8 +165,108 @@ describe('YeniTeklif', () => {
     fireEvent.submit(form)
     await waitFor(() => expect(cariOlustur).toHaveBeenCalledTimes(1))
     bitir({ ok: false, kod: 'yetkisiz' })
-    expect(await within(form).findByText(M('yen.cari-yetkisiz-yaz'))).toBeTruthy()
+    expect(await screen.findByText(M('yen.cari-yetkisiz-yaz'))).toBeTruthy()
     expect((within(form).getByLabelText(new RegExp(M('yen.cari-unvan'))) as HTMLInputElement).value).toBe('Yeni Firma')
+  })
+
+  it('cari yazması sürerken: "+", cari seçici ve telefon Tamam pasif; formu kapat-aç-gönder tek çağrıdır; sunucu iletisi form kapalıyken görünür', async () => {
+    const { e } = eylemler()
+    let bitir: (s: CariSonucu) => void = () => undefined
+    const cariOlustur = vi.fn(() => new Promise<CariSonucu>((coz) => { bitir = coz }))
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={{ ...e, cariOlustur }} listeAdresi="/x" />)
+    const arti = screen.getByRole('button', { name: M('yen.yeni-cari-ipucu') })
+    fireEvent.click(arti)
+    const form = await screen.findByRole('form', { name: M('yen.cari-baslik') })
+    fireEvent.change(within(form).getByLabelText(new RegExp(M('yen.cari-unvan'))), { target: { value: 'Yeni Firma' } })
+    fireEvent.submit(form)
+    await waitFor(() => expect(cariOlustur).toHaveBeenCalledTimes(1))
+    // Beklerken: "+" ve cari seçici pasif.
+    await waitFor(() => expect((screen.getByRole('button', { name: M('yen.yeni-cari-ipucu') }) as HTMLButtonElement).disabled).toBe(true))
+    expect((screen.getAllByRole('combobox').find((k) => k.tagName === 'INPUT') as HTMLInputElement).disabled).toBe(true)
+    // Form kapatılsa da (başka yoldan) bekleyen çağrı tektir: yeniden açıp göndermek ikinci çağrı üretmez.
+    fireEvent.click(within(form).getByRole('button', { name: M('tk.vazgec') }))
+    expect(screen.queryByRole('form', { name: M('yen.cari-baslik') })).toBeNull()
+    bitir({ ok: false, kod: 'yetkisiz' })
+    // Form kapalıyken gelen hata kullanıcıya görünür kalır.
+    expect(await screen.findByText(M('yen.cari-yetkisiz-yaz'))).toBeTruthy()
+    expect(cariOlustur).toHaveBeenCalledTimes(1)
+  })
+
+  it('beklerken kapatılıp yeniden açılan formdan gönderim ikinci çağrı üretmez', async () => {
+    const { e } = eylemler()
+    const cariOlustur = vi.fn(() => new Promise<CariSonucu>(() => undefined))
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={{ ...e, cariOlustur }} listeAdresi="/x" />)
+    fireEvent.click(screen.getByRole('button', { name: M('yen.yeni-cari-ipucu') }))
+    let form = await screen.findByRole('form', { name: M('yen.cari-baslik') })
+    fireEvent.change(within(form).getByLabelText(new RegExp(M('yen.cari-unvan'))), { target: { value: 'Yeni Firma' } })
+    fireEvent.submit(form)
+    await waitFor(() => expect(cariOlustur).toHaveBeenCalledTimes(1))
+    fireEvent.click(within(form).getByRole('button', { name: M('tk.vazgec') }))
+    // "+" bekleme sırasında pasiftir; form yine de bir yolla açıldıysa gönderim kilitlidir (olay doğrudan tetiklenir).
+    const arti = screen.getByRole('button', { name: M('yen.yeni-cari-ipucu') }) as HTMLButtonElement
+    expect(arti.disabled).toBe(true)
+    fireEvent.click(arti)
+    form = screen.queryByRole('form', { name: M('yen.cari-baslik') }) as HTMLElement
+    expect(form).toBeNull()
+    expect(cariOlustur).toHaveBeenCalledTimes(1)
+  })
+
+  it('yeni yetkili: "+" yalnız cari seçiliyken var; kayıtla liste yenilenir, yeni yetkili seçiliye düşer, girdi doğrulanır', async () => {
+    const { e } = eylemler()
+    const yetkiliEkle = vi.fn(async (): Promise<YetkiliSonucu> => ({ ok: true, yetkili: { id: YENI_YETKILI, ad: 'Mehmet', unvan: '', birincil: false } }))
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={{ ...e, yetkiliEkle }} listeAdresi="/x" />)
+    expect(screen.queryByRole('button', { name: M('yen.yeni-yetkili-ipucu') })).toBeNull()
+    cariSec()
+    await waitFor(() => expect((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).value).toBe(YETKILI))
+    fireEvent.click(screen.getByRole('button', { name: M('yen.yeni-yetkili-ipucu') }))
+    const form = await screen.findByRole('form', { name: M('yen.yetkili-form-baslik') })
+    fireEvent.click(within(form).getByRole('button', { name: M('yen.yetkili-kaydet') }))
+    expect(yetkiliEkle).not.toHaveBeenCalled()
+    fireEvent.change(within(form).getByLabelText(new RegExp(M('yen.yetkili-ad'))), { target: { value: 'Mehmet' } })
+    fireEvent.submit(form)
+    await waitFor(() => expect(yetkiliEkle).toHaveBeenCalledTimes(1))
+    expect(yetkiliEkle).toHaveBeenCalledWith(CARI, { ad: 'Mehmet', unvan: '', tel: '', eposta: '' })
+    await waitFor(() => expect((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).value).toBe(YENI_YETKILI))
+    expect(Array.from((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).options).some((o) => o.value === YETKILI)).toBe(true)
+    expect(screen.queryByRole('form', { name: M('yen.yetkili-form-baslik') })).toBeNull()
+  })
+
+  it('yeni yetkili beklerken seçim değişirse geç gelen yanıt seçimi ezmez (yalnız listeye eklenir); hata girdiyi korur', async () => {
+    const { e } = eylemler()
+    let bitir: (s: YetkiliSonucu) => void = () => undefined
+    const yetkiliEkle = vi.fn(() => new Promise<YetkiliSonucu>((coz) => { bitir = coz }))
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={{ ...e, yetkiliEkle }} listeAdresi="/x" />)
+    cariSec()
+    await waitFor(() => expect((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).value).toBe(YETKILI))
+    fireEvent.click(screen.getByRole('button', { name: M('yen.yeni-yetkili-ipucu') }))
+    const form = await screen.findByRole('form', { name: M('yen.yetkili-form-baslik') })
+    fireEvent.change(within(form).getByLabelText(new RegExp(M('yen.yetkili-ad'))), { target: { value: 'Mehmet' } })
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+    await waitFor(() => expect(yetkiliEkle).toHaveBeenCalledTimes(1))
+    const secici = screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement
+    expect(secici.disabled).toBe(true)
+    // Seçim bu arada değişti (pasif seçiciye programatik değişiklik): yanıt onu ezmemeli.
+    fireEvent.change(secici, { target: { value: '' } })
+    bitir({ ok: true, yetkili: { id: YENI_YETKILI, ad: 'Mehmet', unvan: '', birincil: false } })
+    await waitFor(() => expect(Array.from((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).options).some((o) => o.value === YENI_YETKILI)).toBe(true))
+    expect((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).value).not.toBe(YENI_YETKILI)
+  })
+
+  it('yeni yetkili hatasında girdi korunur ve ileti form kapalıyken de görünür', async () => {
+    const { e } = eylemler()
+    const yetkiliEkle = vi.fn(async (): Promise<YetkiliSonucu> => ({ ok: false, kod: 'yetkisiz' }))
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={{ ...e, yetkiliEkle }} listeAdresi="/x" />)
+    cariSec()
+    await waitFor(() => expect((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).value).toBe(YETKILI))
+    fireEvent.click(screen.getByRole('button', { name: M('yen.yeni-yetkili-ipucu') }))
+    const form = await screen.findByRole('form', { name: M('yen.yetkili-form-baslik') })
+    fireEvent.change(within(form).getByLabelText(new RegExp(M('yen.yetkili-ad'))), { target: { value: 'Mehmet' } })
+    fireEvent.submit(form)
+    expect(await screen.findByText(M('yen.yetkili-yetkisiz-yaz'))).toBeTruthy()
+    expect((within(form).getByLabelText(new RegExp(M('yen.yetkili-ad'))) as HTMLInputElement).value).toBe('Mehmet')
+    fireEvent.click(within(form).getByRole('button', { name: M('tk.vazgec') }))
+    expect(screen.getByText(M('yen.yetkili-yetkisiz-yaz'))).toBeTruthy()
   })
 
   it('cari kayıt işlevi verilmezse form açılır ama kaydetmez (düğme pasif)', async () => {

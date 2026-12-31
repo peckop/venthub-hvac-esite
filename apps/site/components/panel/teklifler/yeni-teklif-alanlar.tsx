@@ -41,6 +41,9 @@ export interface AlanlarProps {
   readonly hatalar: Readonly<Partial<Record<'cari' | 'gecerlilik' | 'para' | 'sorumlu', AlanHatasi>>>
   readonly denendi: boolean
   readonly onYeniCari: () => void
+  readonly onYeniYetkili: () => void
+  /** Cari ya da yetkili yazması sürerken: cari seçici, yetkili seçici ve ikisinin "+" düğmesi pasif (bekleyen çağrı yanlış cariye bağlanamaz). */
+  readonly yazimBekliyor: boolean
   readonly onDegis: <A extends keyof EkranBasligi>(alan: A, deger: EkranBasligi[A]) => void
   readonly onCari: (id: string) => void
   readonly onProje: (id: string) => void
@@ -87,6 +90,7 @@ export function YeniTeklifAlanlari(p: AlanlarProps): ReactNode {
           secenekler={cariler.map((c) => ({ deger: c.id, ad: c.unvan, ara: c.kod }))}
           secili={baslik.cariId === '' ? null : baslik.cariId}
           onSec={p.onCari}
+          disabled={p.yazimBekliyor}
           hata={hata('cari')}
           yeni={{ ad: M('yen.yeni-cari'), onClick: p.onYeniCari, ipucu: M('yen.yeni-cari-ipucu') }}
         />
@@ -112,7 +116,8 @@ export function YeniTeklifAlanlari(p: AlanlarProps): ReactNode {
           secenekler={bagliSecenek(p.yetkililer, (x) => (x.unvan === '' ? x.ad : `${x.ad} · ${x.unvan}`))}
           secili={baslik.yetkiliId === '' ? null : baslik.yetkiliId}
           onSec={(v) => p.onDegis('yetkiliId', v)}
-          disabled={p.yetkililer.durum === 'yukleniyor'}
+          disabled={p.yetkililer.durum === 'yukleniyor' || p.yazimBekliyor}
+          {...(cariVar ? { yeni: { ad: M('yen.yeni-cari'), onClick: p.onYeniYetkili, ipucu: M('yen.yeni-yetkili-ipucu') } } : {})}
         />
         {cariVar && bagliAciklama(p.yetkililer, M('yen.yetkili-yok'), 'yen.yetkili-hata') !== undefined ? (
           <p role="status" style={{ margin: 'var(--bosluk-4) 0 0', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>

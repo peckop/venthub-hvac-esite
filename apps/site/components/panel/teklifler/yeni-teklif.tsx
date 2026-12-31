@@ -1,10 +1,11 @@
 'use client'
 
-import { type ReactNode, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { CommandRibbon } from '@/components/ds/erp/CommandRibbon'
 import { Timeline } from '@/components/ds/erp/Timeline'
 import { Button } from '@/components/ds/button/Button'
+import { RowMenu, type RowMenuAction } from '@/components/ds/data/RowMenu'
 import { Segmented } from '@/components/ds/form/Segmented'
 import { panelSimgeleri } from '@/components/kabuk/panel-simge'
 import { useDarEkran } from '@/components/panel/liste/dar-ekran'
@@ -22,12 +23,15 @@ import {
   taslakIstegi,
 } from '@/lib/panel/teklifler/belge-taslagi'
 import { tarihGoster } from '@/lib/panel/teklifler/belge-tarih'
+import { type CariSonucu, cariGirdisiniDogrula } from '@/lib/panel/teklifler/cari-olustur'
+import type { YetkiliSonucu } from '@/lib/panel/teklifler/yetkili-ekle'
 import type { CariOzeti, KurTablosu, Okuma, YerOzeti, YetkiliOzeti } from '@/lib/panel/teklifler/musteri-okuma'
 import { sorumluSecenekleri } from '@/lib/panel/teklifler/sorumlu-kurali'
 import type { UrunOnerisi } from '@/lib/panel/teklifler/urun-arama'
 
 import { type BagliListe, bagliListeyeCevir, YeniTeklifAlanlari } from './yeni-teklif-alanlar'
 import { YeniCariFormu } from './yeni-teklif-cari'
+import { YeniYetkiliFormu } from './yeni-teklif-yetkili'
 import { YeniTeklifKalemleri } from './yeni-teklif-kalemler'
 import { IstemciSonra, YeniTeklifAltSerit, YeniTeklifKutusu } from './yeni-teklif-kutu'
 import { type Metinler, type YeniTeklifEylemleri, type YeniTeklifVerisi } from './yeni-teklif-tipler'
@@ -50,7 +54,8 @@ type AltSekme = (typeof ALT_SEKMELER)[number]
 const TELEFON_SEKMELERI = ['kalemler', 'teslimat', 'odeme', 'kosullar', 'akis'] as const
 type TelefonSekme = (typeof TELEFON_SEKMELERI)[number]
 
-type Sonuc = { readonly ok: true } | { readonly ok: false; readonly ileti: string }
+type YazimDurumu = { readonly bekliyor: boolean; readonly ileti: string | null }
+type Sonuc ={ readonly ok: true } | { readonly ok: false; readonly ileti: string }
 const BOS_KUR: KurTablosu = { USD: null, EUR: null }
 /** Prototip ölçümü: pencere 1280'in altında sağ sütun rayına çöker (1211 ve 945'te ray, 1366'da açık). */
 const DAR_MASAUSTU_ESIGI = 1280
@@ -91,6 +96,16 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
   const simgeler = useMemo(() => panelSimgeleri(), [])
   const [musteriAcik, setMusteriAcik] = useState(false)
   const [yeniCariAcik, setYeniCariAcik] = useState(false)
+  const [yeniYetkiliAcik, setYeniYetkiliAcik] = useState(false)
+  const [menuKonum, setMenuKonum] = useState<{ x: number; y: number } | null>(null)
+  const [cariYazim, setCariYazim] = useState<YazimDurumu>({ bekliyor: false, ileti: null })
+  const [yetkiliYazim, setYetkiliYazim] = useState<YazimDurumu>({ bekliyor: false, ileti: null })
+  const yazimKilit = useRef(false)
+  // Yanıt geldiğinde seçimin o anki hâli (geç gelen yanıt kullanıcının yaptığı seçimi ezmez).
+  const baslikRef = useRef(baslik)
+  useEffect(() => {
+    baslikRef.current = baslik
+  }, [baslik])
   const [degisti, setDegisti] = useState(false)
   const [denendi, setDenendi] = useState(false)
   const [bekliyor, setBekliyor] = useState(false)
@@ -128,6 +143,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
     setDegisti(true)
     setSonuc(null)
     setYeniCariAcik(false)
+    setYeniYetkiliAcik(false)
     yerleriYukle(null)
     if (eylemler === undefined) return
     const no = ++yetkiliNo.current
@@ -223,12 +239,73 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
     </IstemciSonra>
   )
 
-  // Yeni cari açıldı: okunmuş listeye eklenir, seçiliye düşer; yetkili ve yer zinciri `cariSec` ile (birincil yetkili kendiliğinden gelir).
-  const cariOlustu = (c: CariOzeti) => {
-    setEklenenCariler((o) => [...o, c])
-    cariSec(c.id)
+  // Yeni cari / yeni yetkili yazması ÜST bileşendedir: kilit ve bekleme formdan bağımsızdır (form kapanıp açılsa da bekleyen çağrı TEKTİR), sunucu iletisi form kapalıyken de görünür.
+  const yazimBekliyor = cariYazim.bekliyor || yetkiliYazim.bekliyor
+  const cariKaydet = (girdi: unknown) => {
+    const eylem = eylemler?.cariOlustur
+    if (eylem === undefined || yazimKilit.current) return
+    yazimKilit.current = true
+    setCariYazim({ bekliyor: true, ileti: null })
+    const baslangic = baslikRef.current.cariId
+    const unvan = cariGirdisiniDogrula(girdi)?.p_cari.unvan ?? ''
+    void eylem(girdi)
+      .catch((): CariSonucu => ({ ok: false, kod: 'ag' }))
+      .then((s) => {
+        yazimKilit.current = false
+        if (!s.ok) {
+          setCariYazim({ bekliyor: false, ileti: s.kod === 'yetkisiz' ? M('yen.cari-yetkisiz-yaz') : s.kod === 'dogrulama' ? M('yen.cari-dogrulama') : s.kod === 'ag' ? M('yen.cari-ag') : M('yen.cari-kayit-hata') })
+          return
+        }
+        // Cari okunmuş listeye girer; seçim bu arada DEĞİŞTİYSE seçimi ezmez (yalnız listeye eklenir). Yetkili ve yer zinciri `cariSec` ile gelir.
+        setEklenenCariler((o) => [...o, { id: s.cariId, kod: s.kod, unvan, para: 'TRY', uyari: null }])
+        setYeniCariAcik(false)
+        setCariYazim({ bekliyor: false, ileti: null })
+        if (baslikRef.current.cariId === baslangic) cariSec(s.cariId)
+      })
   }
-  const cariFormu = yeniCariAcik ? <YeniCariFormu metin={metin} eylem={eylemler?.cariOlustur} onOlustu={cariOlustu} onKapat={() => setYeniCariAcik(false)} /> : null
+  const yetkiliKaydet = (girdi: unknown) => {
+    const eylem = eylemler?.yetkiliEkle
+    const hedef = baslikRef.current.cariId
+    if (eylem === undefined || hedef === '' || yazimKilit.current) return
+    yazimKilit.current = true
+    setYetkiliYazim({ bekliyor: true, ileti: null })
+    const baslangicYetkili = baslikRef.current.yetkiliId
+    void eylem(hedef, girdi)
+      .catch((): YetkiliSonucu => ({ ok: false, kod: 'ag' }))
+      .then((s) => {
+        yazimKilit.current = false
+        if (!s.ok) {
+          setYetkiliYazim({ bekliyor: false, ileti: s.kod === 'yetkisiz' ? M('yen.yetkili-yetkisiz-yaz') : s.kod === 'dogrulama' ? M('yen.yetkili-sunucu-dogrulama') : s.kod === 'ag' ? M('yen.yetkili-ag') : M('yen.yetkili-kayit-hata') })
+          return
+        }
+        const y = s.yetkili
+        setYeniYetkiliAcik(false)
+        setYetkiliYazim({ bekliyor: false, ileti: null })
+        // Yetkili listesi yenilenir (yalnız hâlâ aynı cari seçiliyse); seçili yetkili bu arada değiştiyse seçimi ezmez.
+        if (baslikRef.current.cariId !== hedef) return
+        setYetkililer((o) => ({ durum: 'tamam', veri: o.durum === 'tamam' ? [...o.veri, y] : [y] }))
+        if (baslikRef.current.yetkiliId === baslangicYetkili) {
+          setBaslik((b) => (b.cariId === hedef ? { ...b, yetkiliId: y.id } : b))
+          setDegisti(true)
+        }
+      })
+  }
+  const yazimIletisi = (
+    <>
+      {cariYazim.ileti === null ? null : (
+        <p role="alert" data-yeni-cari-sonuc="" style={{ margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--status-danger))' }}>
+          {cariYazim.ileti}
+        </p>
+      )}
+      {yetkiliYazim.ileti === null ? null : (
+        <p role="alert" data-yeni-yetkili-sonuc="" style={{ margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--status-danger))' }}>
+          {yetkiliYazim.ileti}
+        </p>
+      )}
+    </>
+  )
+  const cariFormu = yeniCariAcik ? <YeniCariFormu metin={metin} yazilabilir={eylemler?.cariOlustur !== undefined} bekliyor={yazimBekliyor} onGonder={cariKaydet} onKapat={() => setYeniCariAcik(false)} /> : null
+  const yetkiliFormu = yeniYetkiliAcik && baslik.cariId !== '' ? <YeniYetkiliFormu metin={metin} yazilabilir={eylemler?.yetkiliEkle !== undefined} bekliyor={yazimBekliyor} onGonder={yetkiliKaydet} onKapat={() => setYeniYetkiliAcik(false)} /> : null
 
   const alanlarSade = (
     <YeniTeklifAlanlari
@@ -245,7 +322,17 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
       sorumluOkundu={veri.adaylar.durum === 'tamam' || !kullanici.yonetici}
       hatalar={hatalar.baslik}
       denendi={denendi}
-      onYeniCari={() => setYeniCariAcik((x) => !x)}
+      yazimBekliyor={yazimBekliyor}
+      onYeniCari={() => {
+        setCariYazim((o) => ({ ...o, ileti: null }))
+        setYeniYetkiliAcik(false)
+        setYeniCariAcik((x) => !x)
+      }}
+      onYeniYetkili={() => {
+        setYetkiliYazim((o) => ({ ...o, ileti: null }))
+        setYeniCariAcik(false)
+        setYeniYetkiliAcik((x) => !x)
+      }}
       onDegis={degis}
       onCari={cariSec}
       onProje={projeSec}
@@ -254,7 +341,9 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
   )
   const alanlar = (
     <>
+      {yazimIletisi}
       {cariFormu}
+      {yetkiliFormu}
       {alanlarSade}
     </>
   )
@@ -296,6 +385,24 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
       </p>
     </section>
   )
+
+  // Telefon "⋯" menüsü (prototip öğeleri ve grupları; yalnız BAĞLI olan etkindir: "Tekliflere dön"; kalanı pasif, kayıttan önce ya da bu ekranda işlevi yok).
+  const pasif = (ad: string, grup: string) => ({ ad: M(ad), grup, disabled: true })
+  const telefonMenusu: RowMenuAction[] = [
+    pasif('tk.kaydet-yazdir', M('ak.t-belge')),
+    { ad: M('yen.listeye-don'), grup: M('ak.t-belge'), onClick: () => window.location.assign(listeAdresi) },
+    pasif('tk.serbest-ekle', M('tk.kalemler')),
+    pasif('yns.masraf-ekle', M('tk.kalemler')),
+    pasif('tk.bolum-ekle', M('tk.kalemler')),
+    pasif('tk.gorsel-gizle', M('tk.kalemler')),
+    pasif('tk.metraj', M('tk.kalemler')),
+    pasif('tk.kapsam', M('tk.kalemler')),
+    pasif('tk.indirim', M('tk.kalemler')),
+    pasif('tk.tarihS', M('tk.kalemler')),
+    pasif('tk.fy-hepsi', M('tk.kalemler')),
+    pasif('bl.e-siparise', M('kk.g-olustur')),
+    pasif('tk.onizle', M('kk.g-olustur')),
+  ]
 
   if (dar) {
     const musteriAd = cari === null ? M('tk.ad-musteri-yok') : cari.unvan
@@ -352,7 +459,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
               {alanlar}
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 'var(--bosluk-12)' }}>
-              <Button tur="ana" onClick={() => setMusteriAcik(false)}>
+              <Button tur="ana" disabled={yazimBekliyor} onClick={() => setMusteriAcik(false)}>
                 {M('tk.tamam')}
               </Button>
             </div>
@@ -379,9 +486,10 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
             <small style={{ color: 'hsl(var(--text-body))' }}>{M('tk.genel')}</small>
             <b data-yeni-genel="">{paraBicimle(hesap.toplam.genel, para, yerel)}</b>
           </span>
-          <a href={listeAdresi} aria-label={M('pn.diger-islemler')} title={M('yen.listeye-don')} style={{ display: 'inline-grid', placeItems: 'center', minWidth: 'var(--hedef-min)', minHeight: 'var(--hedef-min)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-dugme)', color: 'hsl(var(--text-strong))', textDecoration: 'none' }}>
+          <button type="button" data-yeni-diger-menu="" aria-haspopup="menu" aria-expanded={menuKonum !== null} aria-label={M('pn.diger-islemler')} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenuKonum(menuKonum === null ? { x: Math.max(8, r.left - 120), y: r.bottom + 4 } : null) }} style={{ display: 'inline-grid', placeItems: 'center', minWidth: 'var(--hedef-min)', minHeight: 'var(--hedef-min)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-dugme)', background: 'transparent', color: 'hsl(var(--text-strong))', cursor: 'pointer' }}>
             ⋯
-          </a>
+          </button>
+          <RowMenu acik={menuKonum !== null} konum={menuKonum} onKapat={() => setMenuKonum(null)} etiket={M('pn.diger-islemler')} simgeli eylemler={telefonMenusu} />
           <Button tur="cerceveli" disabled title={gonderIpucu}>
             {M('tk.ad-gonder')}
           </Button>
@@ -470,10 +578,15 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
             )}
           </button>
         ) : (
-          <div data-yeni-kutu-sutun="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', minWidth: 0 }}>
-            <button type="button" data-yeni-kutu-daralt="" onClick={() => setKutuElle(true)} aria-label={M('pn.kutu-daralt')} title={M('pn.kutu-daralt')} aria-expanded style={{ alignSelf: 'flex-end', minWidth: 'var(--hedef-min)', minHeight: 'var(--kontrol-36)', border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))', cursor: 'pointer' }}>
-              ›
-            </button>
+          <div data-yeni-kutu-sutun="" style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', minWidth: 0 }}>
+            {/* Prototip (`PanelShell` bilgi sütunu): "›" daraltma düğmesi YALNIZ geniş ekranda (>= 1280) ve sütunun sol kenarında, kenar çizgisine oturan daire; dar ekranda sütun kendiliğinden ray olur. */}
+            {darMasaustu ? null : (
+              <button type="button" data-yeni-kutu-daralt="" onClick={() => setKutuElle(true)} aria-label={M('pn.kutu-daralt')} title={M('pn.kutu-daralt')} aria-expanded style={{ position: 'absolute', top: 0, left: 'calc(var(--hedef-min) / -2)', zIndex: 1, width: 'var(--hedef-min)', height: 'var(--kontrol-36)', padding: 0, border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))', fontSize: 'var(--size-body)', cursor: 'pointer' }}>
+                <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 'var(--bosluk-22)', height: 'var(--bosluk-22)', borderRadius: '50%', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', background: 'hsl(var(--surface-page))', lineHeight: 1 }}>
+                  ›
+                </span>
+              </button>
+            )}
             <YeniTeklifKutusu
               metin={metin}
               cari={cari}
