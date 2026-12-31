@@ -62,15 +62,27 @@ test.describe('URN-249: uydurma adres önbellek girdisi', () => {
       `adresin kendi adıyla yazılan dosya: sayfa ${kendiSayfa.length} (${bayt(kendiSayfa)} bayt), veri ${kendiVeri.length} (${bayt(kendiVeri)} bayt)`)
     if (kendiSayfa.length > 0) yaz(`URN-249 ÖLÇÜM örnek dosyalar: ${kendiSayfa.slice(0, 6).map((y) => y.slice(y.indexOf('.next'))).join(' | ')}`)
 
-    // Kontrol: aynı rota biçiminde (`[bolum]/[slug]`) var olan adres. Sahte veri kaynağında sayfa 200 olmayabilir; durum ve dosya sayısı yine yazılır.
-    const kontrol = ['/tr/urunler', '/tr/hesapla/oda-icin-fan', '/tr/bilgi-merkezi']
-    const k0 = sayimlar()
-    const kontrolDurum: Array<[string, number]> = []
-    for (const a of kontrol) kontrolDurum.push([a, (await request.get(a, { maxRedirects: 0 })).status()])
-    const k1 = sayimlar()
-    yaz(`URN-249 ÖLÇÜM kontrol: ${kontrolDurum.map(([a, d]) => `${a}=${d}`).join(' ')}; sayfa dizini ${k0.sayfa.dosya}→${k1.sayfa.dosya} dosya, ${k0.sayfa.bayt}→${k1.sayfa.bayt} bayt; veri ${k0.veri.dosya}→${k1.veri.dosya}`)
+    // Kontrol (ölçümün YAZMAYI görebildiğinin kanıtı): var olan adresler tek tek istenir, her adres için durum, önbellek başlığı ve dosya farkı yazılır.
+    // En az biri 200 dönüp sayfa dizinine ya da veri önbelleğine dosya EKLEMELİDİR; eklemiyorsa sayım yazmayı göremiyor demektir ve uydurma adres "0" sonucu geçersizdir.
+    const kontrol = ['/tr/urunler', '/tr/hesapla/oda-icin-fan', '/tr/bilgi-merkezi', '/tr/urunler/konut-havalandirma-urunleri', '/tr/uygulama-alanlari/banyo-havalandirmasi', '/tr/yasal/kvkk', '/tr/arama', '/tr/teklif/TK-0000', '/tr/hesapla/otopark', '/en/products']
+    const satirlar: string[] = []
+    let yazanAdres = 0, kontrolSayfa = 0, kontrolVeri = 0
+    for (const a of kontrol) {
+      const k0 = sayimlar()
+      const yanit = await request.get(a, { maxRedirects: 0 })
+      const k1 = sayimlar()
+      const dSayfa = k1.sayfa.dosya - k0.sayfa.dosya, dVeri = k1.veri.dosya - k0.veri.dosya
+      kontrolSayfa += dSayfa
+      kontrolVeri += dVeri
+      if (yanit.status() === 200 && dSayfa + dVeri > 0) yazanAdres += 1
+      satirlar.push(`${a}=${yanit.status()} cache=${yanit.headers()['x-nextjs-cache'] ?? '-'} sayfa+${dSayfa} veri+${dVeri}`)
+    }
+    yaz(`URN-249 ÖLÇÜM kontrol: ${satirlar.join(' | ')}; yazan adres (200 ve dosya eklendi): ${yazanAdres}/${kontrol.length}; toplam sayfa +${kontrolSayfa}, veri +${kontrolVeri}`)
 
-    // Bekçi (taslak kipte gevşek): her uydurma adres en çok 3 dosya (.html/.rsc/.meta) yazabilir; bunun üstü kırmızıdır.
-    expect(kendiSayfa.length, 'uydurma adres başına yazılan sayfa dosyası').toBeLessThanOrEqual(adresler.length * 3)
+    // Bekçi: uydurma adres HİÇ dosya yazmaz (sayfa dizini ve veri önbelleği için eşik 0).
+    expect(kendiSayfa.length, 'uydurma adresin kendi adıyla yazılan sayfa dosyası').toBe(0)
+    expect(kendiVeri.length, 'uydurma adresin kendi adıyla yazılan veri önbelleği dosyası').toBe(0)
+    // Ölçümün geçerliliği: gerçek bir adres dosya yazabiliyorsa sayım bunu görür.
+    expect(yazanAdres, 'istekle üretilen ve dosya yazan en az bir kontrol adresi (yazmayı görebilen ölçüm)').toBeGreaterThan(0)
   })
 })
