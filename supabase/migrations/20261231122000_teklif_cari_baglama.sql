@@ -93,6 +93,8 @@ end
 $d$;
 
 -- 1b) contact_email NULL alabilir (yalnız elle açılan teklifte; ölçüm başlıkta). Talep kaynaklı satırlar CHECK ile e-postalı kalır. DROP NOT NULL meta veri işlemidir (tablo taranmaz).
+-- Bilinçli: yer tutucu adres yerine NULL (STS-171); e-postasız yazan tek taraf bu migration'daki işlevdir.
+-- squawk-ignore ban-drop-not-null
 alter table public.venthub_quotes alter column contact_email drop not null;
 do $d2$
 begin
