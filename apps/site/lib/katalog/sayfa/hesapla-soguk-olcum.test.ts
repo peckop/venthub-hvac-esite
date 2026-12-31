@@ -76,18 +76,18 @@ describe('serverTiming', () => {
 })
 
 const parca = (o: Partial<ParcaOlcumu>): ParcaOlcumu => ({
-  ad: 'p', asama: 'modeller', toplamMs: 0, okuMs: 0, isabet: false, istekMs: 0, bekleMs: 0, istekSayisi: 0, yenidenDeneme: 0, satir: 0, bayt: 0, ...o,
+  ad: 'p', asama: 'modeller', toplamMs: 0, okuMs: 0, isabet: false, istekMs: 0, bekleMs: 0, istekSayisi: 0, yenidenDeneme: 0, yenidenKodlar: [], satir: 0, bayt: 0, ...o,
 })
 
 describe('asamaDokumu (URN-436 süre dökümü)', () => {
   it('istek, dönüştürme ve önbellek kalemleri parça başına ayrışır; en uzun parça ve bekleme aşama süresinden çıkar', () => {
     const d = asamaDokumu(1000, [
-      parca({ toplamMs: 400, okuMs: 300, istekMs: 200, bekleMs: 50, satir: 10, bayt: 1000, istekSayisi: 2, yenidenDeneme: 1 }),
+      parca({ toplamMs: 400, okuMs: 300, istekMs: 200, bekleMs: 50, satir: 10, bayt: 1000, istekSayisi: 2, yenidenDeneme: 1, yenidenKodlar: ['57014'] }),
       parca({ toplamMs: 600, okuMs: 500, istekMs: 100, satir: 5, bayt: 500, istekSayisi: 1 }),
     ])
     expect(d).toEqual({
       parca: 2, isabet: 0, istekMs: 300, jsonMs: 50 + 400, onbellekMs: 100 + 100, enUzunMs: 600, beklemeMs: 400,
-      satir: 15, tahminiBayt: 1500, istekSayisi: 3, yenidenDeneme: 1, yenidenBeklemeMs: 50,
+      satir: 15, tahminiBayt: 1500, istekSayisi: 3, yenidenDeneme: 1, yenidenBeklemeMs: 50, yenidenKodlar: '57014:1',
     })
   })
 
@@ -126,7 +126,7 @@ describe('başlık kalemleri', () => {
 
   it('günlük özeti kişisel veri taşımaz: yalnız ad, aşama, ms, satır, bayt', () => {
     const g = parcaGunlugu(parca({ ad: 'aile-modelleri-parcasi', toplamMs: 12.6, okuMs: 10, istekMs: 4, satir: 3, bayt: 99 }))
-    expect(Object.keys(g).sort()).toEqual(['ad', 'asama', 'isabet', 'istek', 'istekMs', 'jsonMs', 'ms', 'onbellekMs', 'satir', 'tahminiBayt', 'yenidenDeneme'])
+    expect(Object.keys(g).sort()).toEqual(['ad', 'asama', 'isabet', 'istek', 'istekMs', 'jsonMs', 'ms', 'onbellekMs', 'satir', 'tahminiBayt', 'yenidenDeneme', 'yenidenKodlar'])
     expect(g).toMatchObject({ ms: 13, istekMs: 4, jsonMs: 6, onbellekMs: 3 })
     expect(dokumGunlugu(d)).toMatchObject({ parca: 1, istekMs: 200, tahminiBayt: 1000 })
   })

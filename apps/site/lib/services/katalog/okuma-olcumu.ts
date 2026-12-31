@@ -22,6 +22,8 @@ export interface OkumaKaydi {
   istekSayisi: number
   /** İlk denemeden sonraki ek istekler. */
   yenidenDeneme: number
+  /** Yeniden denemeye yol açan hata kodları (sıra: deneme sırası); 57014 mü 25P02 mi ayrışsın (URN-436). */
+  yenidenKodlar: string[]
   /** Dönen satır sayısı (`listeOku` dizi uzunluğu, `tekilOku` 1 ya da 0). */
   satir: number
   /** Tahmini bayt: sonuç satırlarının `JSON.stringify` uzunluğu (UTF-8). Ham ağ gövdesi değildir. */
@@ -51,7 +53,7 @@ interface OlcumKapsami {
 const kapsam = new AsyncLocalStorage<OlcumKapsami>()
 
 function bosKayit(): OkumaKaydi {
-  return { istekMs: 0, bekleMs: 0, istekSayisi: 0, yenidenDeneme: 0, satir: 0, bayt: 0 }
+  return { istekMs: 0, bekleMs: 0, istekSayisi: 0, yenidenDeneme: 0, yenidenKodlar: [], satir: 0, bayt: 0 }
 }
 
 export interface OkumaOlcumu {
@@ -92,11 +94,12 @@ export async function istekOlc<T>(kayit: OkumaKaydi | undefined, is: () => Promi
   }
 }
 
-/** Yeniden deneme beklemesini kayda ekler; `kayit` yoksa `is` aynen çalışır. */
-export async function bekleOlc(kayit: OkumaKaydi | undefined, is: () => Promise<void>): Promise<void> {
+/** Yeniden deneme beklemesini kayda ekler (`kod`: denemeye yol açan hata kodu); `kayit` yoksa `is` aynen çalışır. */
+export async function bekleOlc(kayit: OkumaKaydi | undefined, is: () => Promise<void>, kod?: string): Promise<void> {
   if (kayit === undefined) return is()
   const bas = performance.now()
   kayit.yenidenDeneme += 1
+  kayit.yenidenKodlar.push(kod ?? 'bilinmiyor')
   try {
     await is()
   } finally {

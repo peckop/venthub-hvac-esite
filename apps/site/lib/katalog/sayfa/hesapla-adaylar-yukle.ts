@@ -47,6 +47,29 @@ import { okumaOlcumuKapsaminda } from '@/lib/services/katalog/okuma-olcumu'
 /** Kademe okumalarının tek çağrıdaki en çok model sayısı: yükleyicilerin etiket sınırı (`SES_KADEME_EN_COK_MODEL`, 100) altında kalır. */
 export const KADEME_PARCA_BOYUTU = 100
 
+/** Kademe aşamasında aynı anda uçuşta tutulan en çok istek (URN-436: 24 eşzamanlı istek yayında 2-15 sn sürdü; yayın sonrası günlükle ayarlanır). */
+export const KADEME_ESZAMANLILIGI = 6
+
+/**
+ * Aynı anda en çok `tavan` işi çalıştıran sınırlayıcı (FIFO). Yuva, bekleyene DEVREDİLİR (sayaç düşmeden): araya giren yeni çağrı tavanı aşamaz.
+ * Hata `is`'ten yükselir ve yuvayı serbest bırakır; sıra karışmaz.
+ */
+export function eszamanlilikSiniri(tavan: number): <T>(is: () => Promise<T>) => Promise<T> {
+  let calisan = 0
+  const kuyruk: Array<() => void> = []
+  return async <T>(is: () => Promise<T>): Promise<T> => {
+    if (calisan >= tavan) await new Promise<void>((coz) => kuyruk.push(coz))
+    else calisan += 1
+    try {
+      return await is()
+    } finally {
+      const siradaki = kuyruk.shift()
+      if (siradaki === undefined) calisan -= 1
+      else siradaki()
+    }
+  }
+}
+
 export interface HesaplaAdayYukleyicileri {
   yayindakiSeriler(): Promise<readonly KatalogAile[]>
   kategoriler(): Promise<ReadonlyMap<string, KategoriBilgisi>>
@@ -109,7 +132,13 @@ export async function fanVeriSetiOku(y: HesaplaAdayYukleyicileri, dil: Dil, olc?
   const modelIdleri = [...new Set(seriler.flatMap((s) => (modeller.get(s.id)?.modeller ?? []).filter((m) => !modelElenirMi(m)).map((m) => m.id)))].sort()
   const parcalar = parcala(modelIdleri, KADEME_PARCA_BOYUTU)
   const kademeOku = async () => {
-    const [egriParcalari, sesParcalari] = await Promise.all([Promise.all(parcalar.map((p) => y.egriKademeleri(p))), Promise.all(parcalar.map((p) => y.sesKademeleri(p)))])
+    // Eşzamanlılık tavanı (URN-436): ~24 isteğin hepsi aynı anda atılınca yayında her biri 2-15 sn sürdü (28 ms'lik sorgular, DB'de ortalama 22 ms);
+    // en çok `KADEME_ESZAMANLILIGI` istek uçuşta tutulur. Sıra ve sonuç aynı: önce eğri parçaları, sonra ses parçaları, parça sırasıyla.
+    const sinir = eszamanlilikSiniri(KADEME_ESZAMANLILIGI)
+    const [egriParcalari, sesParcalari] = await Promise.all([
+      Promise.all(parcalar.map((p) => sinir(() => y.egriKademeleri(p)))),
+      Promise.all(parcalar.map((p) => sinir(() => y.sesKademeleri(p)))),
+    ])
     return { egri: egriParcalari.flat(), ses: sesParcalari.flat() }
   }
   const kademeler = parcalar.length === 0 ? { egri: [], ses: [] } : await asamaOlc(olc, 'kademe', kademeOku)
