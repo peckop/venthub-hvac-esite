@@ -26,6 +26,24 @@ describe('hesapla ısıtması (URN-436)', () => {
     expect(ISITMA_SORGULARI.map((s) => /lang=(\w+)/.exec(s)?.[1])).toEqual(['tr', 'en'])
   })
 
+  const uretici = (dil: 'tr' | 'en'): string[] => [`/api/hesapla-sec?lang=${dil}&q=1&p=1`, `/api/hesapla-sec?lang=${dil}&q=2&p=2`]
+
+  it('zengin üretici verilince her dilin veri seti sorgusundan hemen sonra o dilin SKU sorguları koşar (tr, tr-zengin, en, en-zengin); verilmezse yalnız veri seti', async () => {
+    const acik = bagimlilik([200])
+    await hesaplaIsit('4321', acik, 0, uretici)
+    const diller = acik.adresler.map((a) => /lang=(\w+)/.exec(a)?.[1])
+    expect(diller).toEqual(['tr', 'tr', 'tr', 'en', 'en', 'en'])
+    const kapali = bagimlilik([200])
+    await hesaplaIsit('4321', kapali, 0)
+    expect(kapali.adresler).toHaveLength(ISITMA_SORGULARI.length)
+  })
+
+  it('bir zengin sorgu düşerse ötekiler yine koşar', async () => {
+    const b = bagimlilik([200, 503, 503, 503, 503, 503, 503, 200])
+    await expect(hesaplaIsit('4321', b, 0, uretici)).resolves.toBeUndefined()
+    expect(b.adresler.length).toBeGreaterThan(ISITMA_SORGULARI.length + 1)
+  })
+
   it('ısıtma isteği başlıkla işaretlenir (günlükte kaynak: isitma)', async () => {
     const b = bagimlilik([200])
     await sorguyuIsit('http://127.0.0.1:3000', '/api/x', b)

@@ -16,6 +16,13 @@ export const ISITMA_BASLIGI = 'x-venthub-isitma'
  * günlüğe yazılır. Yanıt kodu önemsizdir: yükleyici seçimden ÖNCE koşar, 200 olmasa da önbellek dolar.
  */
 export const ISITMA_SORGULARI: readonly string[] = ['lang=tr', 'lang=en'].map((l) => `/api/hesapla-sec?${l}&q=1000&p=100&cikis=kanal`)
+/**
+ * Zenginleştirme ısıtması (URN-441): veri seti okuması bitince öneri satırlarının (en çok 25 SKU) model + galeri okumaları SKU başına önbelleklenir.
+ * İlk ziyaretçi isteğinde bu okumalar soğuktu (ölçüm 31 Aralık: zenginlestirme 3,7 sn, sonra 4-42 ms). Sorgular BURADA YAZILMAZ: çağıran, sayfanın
+ * kendi varsayılan sorgularını üreten işlevi verir (`app/.../hesapla-isitma-sorgulari.ts`); varsayılan durum değişince ısıtma da değişir.
+ * Yalnız açılışta koşar (webhook sonrası ısıtmada veri seti yeterli; SKU önbellekleri kendi etiketleriyle düşer).
+ */
+export type ZenginSorgular = (dil: 'tr' | 'en') => readonly string[]
 const DENEME_AZAMI = 6
 const ILK_BEKLEME_MS = 2_000
 const ARALIK_MS = 3_000
@@ -49,7 +56,7 @@ export async function sorguyuIsit(kok: string, sorgu: string, b: IsitmaBagimlili
 }
 
 /** Diller sırayla (veritabanına aynı anda iki tam okuma binmesin). Hata fırlatmaz. */
-export async function hesaplaIsit(port: string, b: IsitmaBagimliliklari = gercek, ilkBeklemeMs: number = ILK_BEKLEME_MS): Promise<void> {
+export async function hesaplaIsit(port: string, b: IsitmaBagimliliklari = gercek, ilkBeklemeMs: number = ILK_BEKLEME_MS, zengin?: ZenginSorgular): Promise<void> {
   try {
     if (ilkBeklemeMs > 0) await b.bekle(ilkBeklemeMs)
     const kok = `http://127.0.0.1:${port}`
@@ -58,6 +65,14 @@ export async function hesaplaIsit(port: string, b: IsitmaBagimliliklari = gercek
       const bas = performance.now()
       const tamam = await sorguyuIsit(kok, sorgu, b)
       gunluk(tamam ? 'bilgi' : 'uyari', 'hesapla-isitma', { sorgu: sorgu.split('&')[0], tamam, ms: Math.round(performance.now() - bas), uptimeSn: Math.floor(process.uptime()) })
+      if (zengin === undefined) continue
+      // Aynı dilin SKU okumaları, o dilin veri seti hazır olunca hemen ısınır (tr ziyaretçisi en'i beklemez); sırayla, veritabanına aynı anda çok okuma binmesin.
+      const dil = /lang=en/.test(sorgu) ? 'en' : 'tr'
+      for (const zSorgu of zengin(dil)) {
+        const zBas = performance.now()
+        const zTamam = await sorguyuIsit(kok, zSorgu, b)
+        gunluk(zTamam ? 'bilgi' : 'uyari', 'hesapla-isitma-zengin', { sorgu: zSorgu.split('&').slice(0, 3).join('&'), tamam: zTamam, ms: Math.round(performance.now() - zBas), uptimeSn: Math.floor(process.uptime()) })
+      }
     }
   } catch (hata) {
     gunluk('uyari', 'hesapla-isitma-hata', { neden: hata instanceof Error ? hata.message : 'bilinmiyor' })
