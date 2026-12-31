@@ -202,7 +202,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       // Yanıt beklenirken arama ya da süzgeç değiştiyse bu kimlikler artık o sorgunun değildir: eklenmez.
       if (sonSorguRef.current !== baslangic) return
       if (!sonuc.ok) {
-        setBildirim(sonuc.hata === 'yetkisiz' ? M('liste.yetkisiz') : okunamadi)
+        setBildirim(sonuc.hata === 'yetkisiz' ? M('liste.yetkisiz') : sonuc.hata === 'cok-istek' ? M('liste.cok-istek') || okunamadi : okunamadi)
       } else if (sonuc.kimlikler.length === 0) {
         setBildirim(okunamadi)
       } else {
@@ -242,6 +242,8 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
         setBildirim(M('liste.indir-iz-yazilamadi') || yapilamadi)
       } else if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === false && sonuc.hata === 'cok-secim') {
         setBildirim(M('liste.indir-cok-secim') || yapilamadi)
+      } else if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === false && sonuc.hata === 'cok-istek') {
+        setBildirim(M('liste.cok-istek') || yapilamadi)
       } else {
         setBildirim(yapilamadi)
       }

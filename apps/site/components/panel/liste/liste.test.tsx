@@ -688,6 +688,16 @@ describe('sunucu kipi: "Süzgece uyan N satırın hepsini seç" (URN-435)', () =
     expect(screen.getByText(/1 seçili/)).toBeTruthy()
   })
 
+  it('cok-istek (URN-437): sınır/kilit iletisi görünür, "seçilemedi" değil; seçim değişmez', async () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={async () => ({ ok: false, hata: 'cok-istek' })} />)
+    sec()
+    fireEvent.click(dugme())
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(sozluk('tr')['liste.cok-istek']))
+    expect(sozluk('tr')['liste.cok-istek']).not.toBe(sozluk('tr')['liste.tumu-okunamadi'])
+    expect(sozluk('en')['liste.cok-istek']).toBeTruthy()
+    expect(screen.getByText(/1 seçili/)).toBeTruthy()
+  })
+
   it('okunamadı, fırlatma ve boş sonuç: "seçilemedi" iletisi, seçim değişmez', async () => {
     const durumlar: Array<() => Promise<{ ok: boolean; hata?: string; kimlikler?: string[] }>> = [
       async () => ({ ok: false, hata: 'okunamadi' }),

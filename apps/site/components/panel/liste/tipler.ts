@@ -115,7 +115,7 @@ export type ListeYuklenme = 'hazir' | 'yukleniyor' | 'hata' | 'yetkisiz'
  */
 export type SunucuDisaAktarSonucu<T> =
   | { readonly ok: true; readonly iz: 'yazildi'; readonly kayitlar: readonly T[] }
-  | { readonly ok: false; readonly hata: 'yetkisiz' | 'okunamadi' | 'iz-yazilamadi' | 'gecersiz-secim' | 'cok-secim' }
+  | { readonly ok: false; readonly hata: 'yetkisiz' | 'okunamadi' | 'iz-yazilamadi' | 'gecersiz-secim' | 'cok-secim' | 'cok-istek' }
 
 /**
  * SEÇİLİ satırların dışa aktarma yuvası (URN-435, sunucu kipi): ekranda seçili KİMLİKLER (başka sayfadaki ve süzgeç dışında kalanlar dahil) sunucuya gider; sunucu eylemi

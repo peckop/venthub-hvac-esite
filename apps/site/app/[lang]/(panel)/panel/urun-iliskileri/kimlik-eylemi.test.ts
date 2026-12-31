@@ -9,20 +9,23 @@ vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: fabrika }))
 vi.mock('@/lib/panel/urun-iliskileri/okuma', () => ({ iliskiKimlikleriOku: oku }))
 
+import { pahaliEylemSiniri } from '@/lib/panel/liste/pahali-eylem-siniri'
+
 import { iliskiKimlikleriniOku } from './kimlik-eylemi'
 
 const KIRACI = '11111111-1111-4111-8111-111111111111'
 
-function belirtec(kiraci: string | null): void {
+function belirtec(kiraci: string | null, kullanici = 'u1'): void {
   fabrika.mockResolvedValue({
     auth: {
-      getUser: async () => ({ data: { user: { id: 'u1' } }, error: null }),
-      getClaims: async () => ({ data: { claims: { sub: 'u1', app_metadata: kiraci === null ? {} : { tenant_id: kiraci } } }, error: null }),
+      getUser: async () => ({ data: { user: { id: kullanici } }, error: null }),
+      getClaims: async () => ({ data: { claims: { sub: kullanici, app_metadata: kiraci === null ? {} : { tenant_id: kiraci } } }, error: null }),
     },
   })
 }
 
 beforeEach(() => {
+  pahaliEylemSiniri.sifirla()
   kapi.mockReset()
   kapi.mockResolvedValue(undefined)
   fabrika.mockReset()
@@ -50,12 +53,37 @@ describe('iliskiKimlikleriniOku', () => {
     expect(oku).toHaveBeenCalledTimes(2)
   })
 
-  it('belirteçte kiracı yoksa okumaya null gider; okuma fırlatırsa sabit okunamadi', async () => {
+  it('belirteçte kiracı yoksa okuma HİÇ çağrılmaz (okunamadi); okuma fırlatırsa sabit okunamadi', async () => {
     belirtec(null)
     oku.mockResolvedValue({ ok: false, hata: 'yetkisiz' })
-    expect(await iliskiKimlikleriniOku('', 'tr')).toEqual({ ok: false, hata: 'yetkisiz' })
-    expect(oku.mock.calls[0]?.[1]).toBeNull()
+    expect(await iliskiKimlikleriniOku('', 'tr')).toEqual({ ok: false, hata: 'okunamadi' })
+    expect(oku).not.toHaveBeenCalled()
+    belirtec(KIRACI)
     oku.mockRejectedValue(new Error('gizli'))
     expect(await iliskiKimlikleriniOku('', 'tr')).toEqual({ ok: false, hata: 'okunamadi' })
+  })
+
+  it('URN-437: 11. istek cok-istek (okuma yok, kimlik sızmaz); başka kullanıcı etkilenmez', async () => {
+    oku.mockResolvedValue({ ok: true, kimlikler: ['i'] })
+    for (let i = 0; i < 10; i++) expect(await iliskiKimlikleriniOku('', 'tr')).toEqual({ ok: true, kimlikler: ['i'] })
+    const sonuc = await iliskiKimlikleriniOku('', 'tr')
+    expect(sonuc).toEqual({ ok: false, hata: 'cok-istek' })
+    expect(JSON.stringify(sonuc)).not.toContain(KIRACI)
+    expect(oku).toHaveBeenCalledTimes(10)
+    belirtec(KIRACI, 'u2')
+    expect(await iliskiKimlikleriniOku('', 'tr')).toEqual({ ok: true, kimlikler: ['i'] })
+  })
+
+  it('URN-437: paralel ikinci istek reddedilir; ilk başarıyla bitince kilit açılır', async () => {
+    let bitir: (v: { ok: true; kimlikler: string[] }) => void = () => undefined
+    oku.mockImplementationOnce(() => new Promise((res) => { bitir = res }))
+    const ilk = iliskiKimlikleriniOku('', 'tr')
+    await vi.waitFor(() => expect(oku).toHaveBeenCalledTimes(1))
+    expect(await iliskiKimlikleriniOku('', 'tr')).toEqual({ ok: false, hata: 'cok-istek' })
+    expect(oku).toHaveBeenCalledTimes(1)
+    bitir({ ok: true, kimlikler: ['i'] })
+    expect(await ilk).toEqual({ ok: true, kimlikler: ['i'] })
+    oku.mockResolvedValue({ ok: true, kimlikler: ['j'] })
+    expect(await iliskiKimlikleriniOku('', 'tr')).toEqual({ ok: true, kimlikler: ['j'] })
   })
 })

@@ -115,6 +115,7 @@ describe('sunucu kipi seçili dışa aktarma yuvası (URN-435)', () => {
     ['yetkisiz', M['liste.yetkisiz']],
     ['iz-yazilamadi', M['liste.indir-iz-yazilamadi']],
     ['cok-secim', M['liste.indir-cok-secim']],
+    ['cok-istek', M['liste.cok-istek']],
     ['okunamadi', M['liste.indir-yapilamadi']],
     ['gecersiz-secim', M['liste.indir-yapilamadi']],
   ] as const)('hata %s: görünür ileti, DOSYA YOK, seçim değişmez', async (hata, iletisi) => {

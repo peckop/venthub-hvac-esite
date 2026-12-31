@@ -12,6 +12,8 @@ vi.mock('@/lib/panel/teklifler/kimlik', () => ({ cagiranBilgisi: cagiran }))
 vi.mock('@/lib/panel/gorseller/okuma', () => ({ seciliGorselleriOku: gorselOku, gorselKimlikleriOku: vi.fn() }))
 vi.mock('@/lib/panel/urunler/kiraci', () => ({ kiraciKimligiOku: vi.fn() }))
 
+import { pahaliEylemSiniri } from '@/lib/panel/liste/pahali-eylem-siniri'
+
 import { gorselSecilileriDisaAktar } from './kimlik-eylemi'
 
 const KIRACI = '11111111-1111-4111-8111-111111111111'
@@ -20,6 +22,7 @@ const uuid = (n: number): string => `00000000-0000-4000-8000-${String(n).padStar
 const izEkle = vi.fn<(satir: Record<string, unknown>) => Promise<{ error: { code: string } | null }>>()
 
 beforeEach(() => {
+  pahaliEylemSiniri.sifirla()
   kapi.mockReset()
   kapi.mockResolvedValue(undefined)
   fabrika.mockReset()
@@ -70,5 +73,49 @@ describe('gorselSecilileriDisaAktar', () => {
     expect(izEkle).not.toHaveBeenCalled()
     fabrika.mockRejectedValue(new Error('gizli'))
     expect(await gorselSecilileriDisaAktar([uuid(1)], 'tr')).toEqual({ ok: false, hata: 'okunamadi' })
+  })
+})
+
+/** URN-437: kullanıcı anahtarlı sınır ve tek eşzamanlı eylem. Ret: okuma YOK, iz YOK, ham ayrıntı ve kimlik YOK. */
+describe('pahalı eylem sınırı (URN-437)', () => {
+  it('11. dışa aktarma reddedilir (okuma ve iz çağrılmaz, kimlik sızmaz); başka kullanıcı etkilenmez', async () => {
+    gorselOku.mockResolvedValue({ durum: 'tamam', kayitlar: [{ id: uuid(1) }] })
+    for (let i = 0; i < 10; i++) expect((await gorselSecilileriDisaAktar([uuid(1)], 'tr')).ok).toBe(true)
+    const s = await gorselSecilileriDisaAktar([uuid(1)], 'tr')
+    expect(s).toEqual({ ok: false, hata: 'cok-istek' })
+    expect(JSON.stringify(s)).not.toMatch(new RegExp(`${KIRACI}|${BEN}`))
+    expect(gorselOku).toHaveBeenCalledTimes(10)
+    expect(izEkle).toHaveBeenCalledTimes(10)
+    cagiran.mockResolvedValue({ oturumRolu: 'admin', kiraciId: KIRACI, benimId: uuid(900) })
+    expect((await gorselSecilileriDisaAktar([uuid(1)], 'tr')).ok).toBe(true)
+  })
+
+  it('geçersiz/çok seçim kotadan yemez: 25 geçersiz istek sonrası 10 geçerli istek tam geçer', async () => {
+    gorselOku.mockResolvedValue({ durum: 'tamam', kayitlar: [{ id: uuid(1) }] })
+    for (let i = 0; i < 25; i++) expect(await gorselSecilileriDisaAktar([], 'tr')).toEqual({ ok: false, hata: 'gecersiz-secim' })
+    expect(await gorselSecilileriDisaAktar(Array.from({ length: 10_001 }, (_, i) => uuid(i + 1)), 'tr')).toEqual({ ok: false, hata: 'cok-secim' })
+    for (let i = 0; i < 10; i++) expect((await gorselSecilileriDisaAktar([uuid(1)], 'tr')).ok).toBe(true)
+    expect(await gorselSecilileriDisaAktar([uuid(1)], 'tr')).toEqual({ ok: false, hata: 'cok-istek' })
+  })
+
+  it('paralel ikinci eylem reddedilir; ilk başarı ya da hatayla bitince kilit açılır', async () => {
+    let bitir: (v: { durum: 'tamam'; kayitlar: { id: string }[] }) => void = () => undefined
+    gorselOku.mockImplementationOnce(() => new Promise((res) => { bitir = res }))
+    const ilk = gorselSecilileriDisaAktar([uuid(1)], 'tr')
+    await vi.waitFor(() => expect(gorselOku).toHaveBeenCalledTimes(1))
+    expect(await gorselSecilileriDisaAktar([uuid(1)], 'tr')).toEqual({ ok: false, hata: 'cok-istek' })
+    expect(gorselOku).toHaveBeenCalledTimes(1)
+    expect(izEkle).not.toHaveBeenCalled()
+    bitir({ durum: 'tamam', kayitlar: [{ id: uuid(1) }] })
+    expect((await ilk).ok).toBe(true)
+    let patla: (e: Error) => void = () => undefined
+    gorselOku.mockImplementationOnce(() => new Promise((_res, rej) => { patla = rej }))
+    const ikinci = gorselSecilileriDisaAktar([uuid(1)], 'tr')
+    await vi.waitFor(() => expect(gorselOku).toHaveBeenCalledTimes(2))
+    expect(await gorselSecilileriDisaAktar([uuid(1)], 'tr')).toEqual({ ok: false, hata: 'cok-istek' })
+    patla(new Error('gizli'))
+    expect(await ikinci).toEqual({ ok: false, hata: 'okunamadi' })
+    gorselOku.mockResolvedValue({ durum: 'tamam', kayitlar: [{ id: uuid(1) }] })
+    expect((await gorselSecilileriDisaAktar([uuid(1)], 'tr')).ok).toBe(true)
   })
 })

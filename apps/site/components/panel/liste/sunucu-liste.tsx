@@ -103,6 +103,8 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
         setIndirMesaji(M('liste.yetkisiz'))
       } else if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === false && sonuc.hata === 'iz-yazilamadi') {
         setIndirMesaji(M('liste.indir-iz-yazilamadi') || M('liste.okunamadi'))
+      } else if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === false && sonuc.hata === 'cok-istek') {
+        setIndirMesaji(M('liste.cok-istek') || M('liste.indir-yapilamadi') || M('liste.okunamadi'))
       } else {
         setIndirMesaji(M('liste.indir-yapilamadi') || M('liste.okunamadi'))
       }

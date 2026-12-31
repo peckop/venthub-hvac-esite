@@ -169,6 +169,8 @@ export const trEk = {
   // "Süzgece uyan satırların hepsini seç" (sunucu kipi, URN-435) ve kaydı yüklenmemiş satırlara toplu iş.
   'liste.indir-cok-secim': 'Bir seferde en çok 10.000 satır dışa aktarılabilir; seçimi daraltın.',
   'liste.indir-eksik': 'Seçili satırların {n} tanesi dosyada yok (silinmiş ya da erişilemiyor).',
+  // Pahalı sunucu eylemi (hepsini seç, dışa aktar) kullanıcı başına sınırlandı (URN-437): çok sık ya da aynı anda ikinci istek.
+  'liste.cok-istek': 'Çok sık istek gönderildi ya da önceki işlem sürüyor; birkaç saniye sonra yeniden deneyin.',
   'liste.tumu-okunamadi': 'Süzgece uyan satırlar seçilemedi.',
   'liste.tumu-kesildi': 'Süzgece uyan satır sayısı üst sınırı aştı; ilk {n} satır seçildi.',
   'liste.toplu-eksik': 'Seçili satırların bir kısmı bu ekranda yüklü değil; işlem yapılmadı.',
@@ -536,6 +538,7 @@ export const enEk = {
   'liste.indir-yapilamadi': 'The file could not be prepared.',
   'liste.indir-cok-secim': 'At most 10,000 rows can be exported at a time; narrow the selection.',
   'liste.indir-eksik': '{n} of the selected rows are not in the file (deleted or not accessible).',
+  'liste.cok-istek': 'Too many requests were sent or the previous operation is still running; try again in a few seconds.',
   'liste.tumu-okunamadi': 'The rows matching the filter could not be selected.',
   'liste.tumu-kesildi': 'The number of matching rows exceeds the limit; the first {n} rows were selected.',
   'liste.toplu-eksik': 'Some of the selected rows are not loaded on this screen; no action was taken.',

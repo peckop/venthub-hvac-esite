@@ -60,18 +60,32 @@ export interface SeciliDisaAktarIstegi<T> {
   readonly oku: (supabase: SupabaseClient<Database>, kiraciId: string, kimlikler: readonly string[]) => Promise<SeciliOkuma<T>>
 }
 
-export type SeciliHata = 'yetkisiz' | 'okunamadi' | 'iz-yazilamadi' | 'gecersiz-secim' | 'cok-secim'
+export type SeciliHata = 'yetkisiz' | 'okunamadi' | 'iz-yazilamadi' | 'gecersiz-secim' | 'cok-secim' | 'cok-istek'
 export type SeciliDisaAktarSonucu<T> = { ok: true; iz: 'yazildi'; kayitlar: readonly T[] } | { ok: false; hata: SeciliHata }
 
 const hata = (kod: SeciliHata): { ok: false; hata: SeciliHata } => ({ ok: false, hata: kod })
 
-export async function seciliDisaAktar<T>(supabase: SupabaseClient<Database>, istek: SeciliDisaAktarIstegi<T>): Promise<SeciliDisaAktarSonucu<T>> {
+/**
+ * Ucuz ÖN KONTROL (URN-437): yetki ve seçim biçimi/üst sınırı; hiçbir G/Ç yok. Pahalı eylem sınırından ÖNCE çağrılır ki geçersiz istek kotadan yemesin.
+ * Dönen değer `null` ise istek geçerlidir ve temizlenmiş kimlikler `seciliDisaAktar`ta yeniden (aynı sonuçla) çözülür.
+ */
+export function seciliOnKontrol(istek: Pick<SeciliDisaAktarIstegi<unknown>, 'oturumRolu' | 'kiraciId' | 'aktorId' | 'secili'>): { ok: false; hata: SeciliHata } | null {
   const { oturumRolu, kiraciId, aktorId } = istek
   if (oturumRolu === null || !PANEL_ROLLERI.includes(oturumRolu) || kiraciId === null || aktorId === null) return hata('yetkisiz')
-  // Kimlikler yetkiden sonra, ilk sorgudan önce doğrulanır: geçersiz ya da çok = ret, ne okuma ne iz.
   const kimlikler = seciliKimlikleriCoz(istek.secili)
   if (kimlikler === 'cok') return hata('cok-secim')
   if (kimlikler === null) return hata('gecersiz-secim')
+  return null
+}
+
+export async function seciliDisaAktar<T>(supabase: SupabaseClient<Database>, istek: SeciliDisaAktarIstegi<T>): Promise<SeciliDisaAktarSonucu<T>> {
+  const { kiraciId, aktorId } = istek
+  // Yetki ve kimlikler ilk sorgudan önce doğrulanır: geçersiz ya da çok = ret, ne okuma ne iz.
+  const ret = seciliOnKontrol(istek)
+  if (ret !== null) return ret
+  if (kiraciId === null || aktorId === null) return hata('yetkisiz')
+  const kimlikler = seciliKimlikleriCoz(istek.secili)
+  if (kimlikler === null || kimlikler === 'cok') return hata('gecersiz-secim')
   let okuma: SeciliOkuma<T>
   try {
     okuma = await istek.oku(supabase, kiraciId, kimlikler)
