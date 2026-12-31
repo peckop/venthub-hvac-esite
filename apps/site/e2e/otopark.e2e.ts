@@ -109,8 +109,8 @@ test.describe('Otopark kat planı: yerleşim ve erişilebilirlik (HS3-236)', () 
 test.describe('Otopark kat planı: telefon ölçüsünde dokunma ve hareket (HS3-236)', () => {
   // Masaüstü kullanıcı aracısı + 375 görünüm + dokunma (önceden üretilmiş HTML): telefon varyantı CI'da üretilemediği için.
   test.use({ hasTouch: true, viewport: TELEFON })
-  test.beforeEach(async (_, bilgi) => {
-    test.skip(bilgi.project.name.startsWith('mobil'), "telefon kullanıcı aracısı varyantı CI'da (veritabanı yok) üretilemez; yayında ölçülür")
+  test.beforeEach(() => {
+    test.skip(test.info().project.name.startsWith('mobil'), "telefon kullanıcı aracısı varyantı CI'da (veritabanı yok) üretilemez; yayında ölçülür")
   })
 
   test('375: parmakla fan sürüklemek sayfayı kaydırmaz, fan taşınır; planın boş yerinden aynı hareket sayfayı kaydırır', async ({ page }) => {
