@@ -60,7 +60,8 @@ async function parmakla(page: Page, x: number, y: number, bosluk: number): Promi
   await cdp.detach()
 }
 
-const kaydirma = (page: Page): Promise<number> => page.evaluate(() => Math.round(window.scrollY))
+/** Planın ekrandaki düşey yeri: parmak sayfayı kaydırırsa değişir; seçim satırı gibi plan ÜSTÜNE eklenen öğenin kaydırma bağlantısı (scroll anchoring) scrollY'yi oynatır ama planı yerinden oynatmaz. */
+const kaydirma = (page: Page): Promise<number> => plan(page).evaluate((e) => Math.round(e.getBoundingClientRect().top))
 
 /** Parmağın basacağı yer: ortaya en yakın, üstü örtülü olmayan fan ya da planın nesnesiz bir noktası (ikisi de ekranda gerçekten isabet alır). */
 const basmaYeri = (page: Page, tur: 'fan' | 'bos'): Promise<{ x: number; y: number; kimlik: string } | null> =>
@@ -128,7 +129,8 @@ test.describe('Otopark kat planı: telefon ölçüsünde dokunma ve hareket (HS3
     const bos = await basmaYeri(page, 'bos')
     if (bos === null) throw new Error('planda boş yer yok')
     await parmakla(page, bos.x, bos.y, -120)
-    await expect.poll(() => kaydirma(page), { message: 'planın boş yerinden kaydırma çalışmadı' }).toBeGreaterThan(once)
+    // Parmak yukarı = sayfa aşağı kayar = plan ekranda yukarı çıkar (üst kenar küçülür).
+    await expect.poll(() => kaydirma(page), { message: 'planın boş yerinden kaydırma çalışmadı' }).toBeLessThan(once)
   })
 
   test('azaltılmış harekette hareketli öğe 0', async ({ page }) => {
