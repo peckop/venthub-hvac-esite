@@ -27,7 +27,7 @@ export interface SorumluBaglantisi {
   readonly ata: NonNullable<ComponentProps<typeof TeklifListesi>['sorumluEylemi']>['ata']
 }
 
-export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = false, simdi, taban = PANEL_KOKU, olcum, sorumlu, yeniAdresi }: { yeniAdresi?: string; okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; csvEylemi?: (dil: string, suzgec?: EkranSuzgeci, secili?: readonly string[]) => Promise<DisaAktarSonucu>; csvGoster?: boolean; simdi: Date; taban?: string; olcum?: OlcumAyari; sorumlu?: SorumluBaglantisi }) {
+export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = false, simdi, taban = PANEL_KOKU, olcum, sorumlu }: { okuma: Promise<TeklifOkuma>; lang: Dil; sorgu: TeklifSorgusu; csvEylemi?: (dil: string, suzgec?: EkranSuzgeci, secili?: readonly string[]) => Promise<DisaAktarSonucu>; csvGoster?: boolean; simdi: Date; taban?: string; olcum?: OlcumAyari; sorumlu?: SorumluBaglantisi }) {
   const metin = teklifMetniDilden(lang)
   return (
     // Süzgeç yuvası: liste süzgeçleri bellekte yazar, sayfa başlığındaki CSV düğmesi tıklanırken okur (dosya = ekranda süzülen küme).
@@ -44,7 +44,7 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = fa
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={metin['pn.teklifler'] ?? ''}
       ozetBaslik={<TeklifBaslikOzeti />}
-      baslikEylem={<BaslikEylemleri metin={metin} dil={lang} csvEylemi={csvEylemi} csvGoster={csvGoster} yeniAdresi={yeniAdresi} />}
+      baslikEylem={<BaslikEylemleri metin={metin} dil={lang} csvEylemi={csvEylemi} csvGoster={csvGoster} />}
     >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>

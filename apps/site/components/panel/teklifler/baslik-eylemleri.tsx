@@ -25,13 +25,11 @@ export interface BaslikEylemleriProps {
    * silinmedi (denetim izi, süzgeç taşıma, KVKK); toplu "Dışa aktar" yuvası açılınca oraya bağlanır. Bu bayrak yalnız o akışın testini sürdürür.
    */
   csvGoster?: boolean
-  /** "Yeni teklif" ekranının adresi (STS-169). Verilmezse (ölçüm yolu) düğme eskisi gibi "Henüz açık değil" yazar. */
-  yeniAdresi?: string
 }
 
 const bosAbone = (): (() => void) => () => undefined
 
-export function BaslikEylemleri({ metin, dil, csvEylemi, csvGoster = false, yeniAdresi }: BaslikEylemleriProps) {
+export function BaslikEylemleri({ metin, dil, csvEylemi, csvGoster = false }: BaslikEylemleriProps) {
   const M = (a: string): string => metin[a] ?? ''
   const yuva = useEkranSuzgeciYuvasi()
   // Ekranda uygulanan ama dosyaya geçemeyen süzgeç (durum dışı sütun süzgeci) varken düğme KAPALI kalır; yuva yoksa bu kural işlemez.
@@ -69,8 +67,7 @@ export function BaslikEylemleri({ metin, dil, csvEylemi, csvGoster = false, yeni
         </Button>
       ) : null}
       {/* Prototip 175: turuncu birincil düğme, etkin görünür; yazan işlem bu dilimde kapalı olduğundan basınca "Henüz açık değil" yazar (yeni teklif açılmaz). */}
-      {/* STS-169: adres verilmişse (üretim yolu) düğme "Yeni teklif" ekranına gider; verilmezse (ölçüm yolu) eski davranış sürer. */}
-      <Button tur="ana" {...(yeniAdresi === undefined ? { onClick: () => setIleti(M('pu.henuz-acik-degil')) } : { href: yeniAdresi })}>
+      <Button tur="ana" onClick={() => setIleti(M('pu.henuz-acik-degil'))}>
         {M('tk.yeni')}
       </Button>
     </>
