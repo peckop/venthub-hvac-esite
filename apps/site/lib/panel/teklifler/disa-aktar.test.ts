@@ -345,10 +345,18 @@ describe('teklifDisaAktar: türetilmiş "Süresi doldu" (STS-156)', () => {
     expect(sonuc.icerik).not.toContain('Taslak Geçmiş')
   })
 
-  it('seçili ∩ durum süzgeci türetilmiş durumdan okur: seçili 1 ve 2, durum=suresi_doldu → yalnız dün biten', async () => {
+  it('seçili verildiyse ekran süzgeci UYGULANMAZ (STS-167): seçili 1 ve 2, durum=suresi_doldu süzgeci açık → ikisi de iner, süzgeç dışındaki de', async () => {
     const { sonuc } = await calistir({ secili: ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'], suzgec: { durum: 'suresi_doldu' } })
-    expect(sonuc.satir).toBe(1)
+    expect(sonuc.satir).toBe(2)
     expect(sonuc.icerik).toContain('Dün Doldu')
+    expect(sonuc.icerik).toContain('Bugün Doluyor')
+  })
+
+  it('seçili verildiyse geçersiz ekran süzgeci de reddetmez ve izde süzgeç yoktur (süzgeç yok sayılır)', async () => {
+    const { sonuc, istekler } = await calistir({ secili: ['00000000-0000-4000-8000-000000000001'], suzgec: { durum: 'olmayan-durum' } })
+    expect(sonuc.satir).toBe(1)
+    const iz = istekler.find((i) => i.yontem === 'POST' && i.yol === 'admin_audit_log')
+    expect(JSON.stringify(iz?.govde)).not.toContain('suzgec')
   })
 })
 

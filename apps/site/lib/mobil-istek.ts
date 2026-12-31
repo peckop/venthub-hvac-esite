@@ -1,4 +1,5 @@
 import { DILLER, MOBIL_VARYANT_EKI } from './dil'
+import { ACIK_ARACLAR } from './hesaplayici/araclar'
 import { icYazimKarari } from './rota/ic-yazim'
 import { BOLUMLER, type BolumKimligi } from './rota/kural'
 import { ROTA_TABLOSU } from './rota/tablo'
@@ -37,7 +38,8 @@ export function mobilIstekMi(basliklar: Headers): boolean {
  * Tek kaynak: proxy'nin `varyantKapsamindaMi` kararı ile `next.config` yeniden yazım kuralları aynı kayıtlardan çıkar, ayrışamaz.
  */
 export const VARYANT_KAPSAM_BOLUMLERI: readonly BolumKimligi[] = ['urunler', 'markalar', 'uygulama-alanlari']
-export const VARYANT_KAPSAM_SABITLERI: readonly string[] = ['arama', 'hesap', 'hesapla']
+/* Hesapla araç sayfaları da kapsamdadır (TSR-331, HS3-17): giriş gibi telefon düzeniyle çizilir; kimlikler araç kaydından gelir, kapalı araç girmez. */
+export const VARYANT_KAPSAM_SABITLERI: readonly string[] = ['arama', 'hesap', 'hesapla', ...ACIK_ARACLAR.map((a) => a.adresKimligi)]
 
 export interface VaryantKapsamKaydi {
   /** Dışarıdan görünen yol parçaları (dil öneki dahil). */

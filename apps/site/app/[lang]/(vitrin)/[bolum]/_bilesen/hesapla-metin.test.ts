@@ -14,7 +14,10 @@ import { HA_TAKMA_AD, HA_TAKMA_BICIM, HESAPLA_ANAHTARLARI, haMetinSuz, metinKur 
  */
 const burasi = path.dirname(fileURLToPath(import.meta.url))
 const kok = path.resolve(burasi, '../../../../..')
+/* `ha.giris-ust-veri` (HS3-15) hesapla kodunda değil, giriş sayfasının üst verisinde ve panel SEO listesinde okunur: iki okuyucu da taranır. */
 const KAYNAKLAR = [
+  path.join(burasi, '../page.tsx'),
+  path.join(kok, 'lib/panel/site-seo/sabit.ts'),
   ...readdirSync(burasi).filter((d) => /^hesapla.*\.tsx?$/.test(d) && !/\.test\.tsx?$/.test(d)).map((d) => path.join(burasi, d)),
   ...readdirSync(path.join(kok, 'lib/hesaplayici')).filter((d) => /\.tsx?$/.test(d) && !/\.(test|fikstur)\.tsx?$/.test(d)).map((d) => path.join(kok, 'lib/hesaplayici', d)),
 ]

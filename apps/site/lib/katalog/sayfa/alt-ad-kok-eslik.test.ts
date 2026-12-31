@@ -44,6 +44,8 @@ describe('altAdiBilinirMi (klasör ↔ tablo eşliği)', () => {
       if (ALT_ADI_ACIK_KOKLER.has(kok)) continue
       // teklif-iste/[alt]: sayfa alt adı geçerli adlara karşı doğrular (dile uymazsa 404); geçerli adlar tabloda (tesekkurler / thank-you).
       if (kok === 'teklif-iste') continue
+      // hesapla/[arac] (TSR-331): sayfa yol parçasını araç kaydına çözer, bilinmeyen parça 404 verir; geçerli parçalar tabloda (/tr/hesapla/oda-icin-fan, /en/calculate/room-fan) ve aşağıda ölçülür.
+      if (kok === 'hesapla') continue
       for (const alt of altlar) {
         expect(alt.startsWith('['), `${kok}/${alt}: parametreli alt klasör ALT_ADI_ACIK_KOKLER'e eklenmeli`).toBe(false)
         expect(altAdiBilinirMi('tr', kok, alt), `${kok}/${alt}: sayfa var ama rota tablosunda yok`).toBe(true)
@@ -52,6 +54,9 @@ describe('altAdiBilinirMi (klasör ↔ tablo eşliği)', () => {
   })
 
   it('tersi: sayfası olmayan alt ad (yasal/yok, hesap/yok) bilinmez; açık kökte her ad bilinir', () => {
+    expect(altAdiBilinirMi('tr', 'hesapla', 'yok')).toBe(false)
+    expect(altAdiBilinirMi('tr', 'hesapla', 'otopark')).toBe(false) // kapalı araç (TSR-332 yayına girene dek): adres yok
+    expect(altAdiBilinirMi('en', 'calculate', 'car-park')).toBe(false)
     for (const [kok, ad] of [['yasal', 'yok'], ['hesap', 'yok'], ['sepet', 'yok'], ['odeme', 'yok'], ['auth', 'yok'], ['arama', 'yok']] as const) {
       expect(kokParcasiBilinirMi('tr', kok), kok).toBe(true)
       expect(altAdiBilinirMi('tr', kok, ad), `${kok}/${ad}`).toBe(false)
@@ -63,7 +68,7 @@ describe('altAdiBilinirMi (klasör ↔ tablo eşliği)', () => {
   })
 
   it('gerçek adresler iki dilde bilinir', () => {
-    for (const [dil, kok, ad] of [['tr', 'yasal', 'kvkk'], ['en', 'legal', 'cookies'], ['tr', 'auth', 'login'], ['tr', 'sepet', 'vazgec'], ['tr', 'odeme', 'sonuc']] as const) {
+    for (const [dil, kok, ad] of [['tr', 'yasal', 'kvkk'], ['en', 'legal', 'cookies'], ['tr', 'auth', 'login'], ['tr', 'sepet', 'vazgec'], ['tr', 'odeme', 'sonuc'], ['tr', 'hesapla', 'oda-icin-fan'], ['en', 'calculate', 'room-fan'], ['en', 'calculate', 'air-curtain']] as const) {
       expect(altAdiBilinirMi(dil, kok, ad), `${dil}/${kok}/${ad}`).toBe(true)
     }
   })

@@ -37,7 +37,7 @@ const sutunlar: ListeSutunu<Satir>[] = [
 
 const uret = (n: number): Satir[] => Array.from({ length: n }, (_, i) => ({ id: `id${i}`, ad: `Kayıt ${String(i).padStart(3, '0')}`, tur: i % 2 === 0 ? 'Fan' : 'Klima', tutar: `${i + 1} ₺` }))
 
-const ortak = { ad: 'deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, metin, dil: 'tr' as const, bos: 'Kayıt yok', bosSuzgec: 'Süzgece uyan kayıt yok.' }
+const ortak = { ad: 'deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, secimKurali: 'kal' as const, metin, dil: 'tr' as const, bos: 'Kayıt yok', bosSuzgec: 'Süzgece uyan kayıt yok.' }
 
 beforeEach(() => {
   localStorage.clear()
@@ -176,7 +176,67 @@ describe('istemci kipi', () => {
   })
 })
 
-describe('seçim kuralı (LK-10, D-6) bileşende', () => {
+describe('seçim kuralı DÜŞÜR (prototip urunler/teklifler/cariler-mantik, panel-fiyatlar `yaz`: secili: []) bileşende', () => {
+  const sec = (): void => {
+    fireEvent.click(screen.getAllByRole('checkbox')[1]!)
+  }
+  const seciliYazisi = (): HTMLElement | null => screen.queryByText(/1 seçili/)
+  const goster = () => render(<IstemciListe {...ortak} secimKurali="dusur" kayitlar={uret(120)} />)
+
+  it('sayfa değişince seçim DÜŞER', () => {
+    goster()
+    sec()
+    expect(seciliYazisi()).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Sonraki sayfa/ }))
+    expect(screen.getByText('Kayıt 050')).toBeTruthy()
+    expect(screen.queryByText(/\d+ seçili/)).toBeNull()
+  })
+
+  it('süzgeç değişince seçim DÜŞER', () => {
+    goster()
+    sec()
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+    expect(screen.queryByText('Kayıt 000')).toBeNull()
+    expect(screen.queryByText(/\d+ seçili/)).toBeNull()
+  })
+
+  it('arama değişince seçim DÜŞER', async () => {
+    goster()
+    sec()
+    expect(seciliYazisi()).toBeTruthy()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Kayıt 07' } })
+    await waitFor(() => expect(screen.queryByText('Kayıt 000')).toBeNull())
+    expect(screen.queryByText(/\d+ seçili/)).toBeNull()
+  })
+
+  it('SIRALAMA seçimi düşürmez (sıralama sayfayı 1\'e döndürse bile)', () => {
+    goster()
+    fireEvent.click(screen.getByRole('button', { name: /Sonraki sayfa/ }))
+    sec()
+    expect(seciliYazisi()).toBeTruthy()
+    fireEvent.click(within(screen.getAllByRole('columnheader')[1]!.closest('table') as HTMLElement).getAllByRole('button', { name: /Ad/ })[0]!)
+    expect(screen.getByText(/1 seçili/)).toBeTruthy()
+  })
+
+  it('× temizler; "hepsini seç" çalışır ama sonrasında süzgeç değişirse seçim düşer; toplu iş (başarılı) temizler', async () => {
+    const islem = vi.fn(() => ({ basarili: ['id0', 'id1'], hatali: [] }))
+    render(<IstemciListe {...ortak} secimKurali="dusur" kayitlar={uret(120)} topluEylemler={[{ ad: 'İşle', onClick: islem }]} />)
+    sec()
+    fireEvent.click(screen.getByRole('button', { name: /Seçimi kaldır/ }))
+    expect(screen.queryByText(/\d+ seçili/)).toBeNull()
+    sec()
+    fireEvent.click(screen.getByRole('button', { name: /Süzgece uyan 120 satırın hepsini seç/ }))
+    expect(screen.getByText(/120 seçili/)).toBeTruthy()
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+    expect(screen.queryByText(/\d+ seçili/)).toBeNull()
+    fireEvent.click(screen.getAllByRole('checkbox')[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'İşle' }))
+    await waitFor(() => expect(islem).toHaveBeenCalledTimes(1))
+    expect(screen.queryByText(/\d+ seçili/)).toBeNull()
+  })
+})
+
+describe('seçim kuralı KAL (prototip ortak liste-kalip.js: İlişkiler, Talepler; LK-10, D-6) bileşende', () => {
   const sec = (): void => {
     const kutular = screen.getAllByRole('checkbox')
     fireEvent.click(kutular[1]!)
@@ -192,21 +252,39 @@ describe('seçim kuralı (LK-10, D-6) bileşende', () => {
     expect(seciliYazisi()).toBeTruthy()
   })
 
-  it('süzgeç değişince seçim TEMİZLENİR', () => {
+  it('süzgeç değişince seçim KALIR; gizli (süzgeç dışı) satır da sayılır', () => {
     render(<IstemciListe {...ortak} kayitlar={uret(120)} />)
+    // İlk satır (id0, Fan) seçilir; süzgeç Klima'ya geçince id0 görünmez ama seçili sayılır.
     sec()
     expect(seciliYazisi()).toBeTruthy()
     fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
-    expect(seciliYazisi()).toBeNull()
+    expect(screen.queryByText('Kayıt 000')).toBeNull()
+    expect(seciliYazisi()).toBeTruthy()
   })
 
-  it('arama değişince seçim TEMİZLENİR', async () => {
+  it('arama değişince seçim KALIR', async () => {
     render(<IstemciListe {...ortak} kayitlar={uret(120)} />)
     sec()
     expect(seciliYazisi()).toBeTruthy()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Kayıt 07' } })
     await waitFor(() => expect(screen.queryByText('Kayıt 000')).toBeNull())
+    expect(seciliYazisi()).toBeTruthy()
+  })
+
+  it('× (seçimi kaldır) seçimi temizler', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(120)} />)
+    sec()
+    fireEvent.click(screen.getByRole('button', { name: /Seçimi kaldır/ }))
     expect(seciliYazisi()).toBeNull()
+  })
+
+  it('"hepsini seç" mevcut seçimin üstüne ekler ve süzgeçte gizli seçili satırlar sayıya girer', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(120)} />)
+    sec()
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+    // Klima: 60 satır; id0 (Fan) gizli seçili → 61 seçili.
+    fireEvent.click(screen.getByRole('button', { name: /Süzgece uyan 60 satırın hepsini seç/ }))
+    expect(screen.getByText(/61 seçili/)).toBeTruthy()
   })
 
   it('"Süzgece uyan N satırın hepsini seç" tek sayfaya sığan kümede de çıkar (prototip), hepsi seçilince kaybolur', () => {
@@ -561,5 +639,141 @@ describe('gruplariDuzenle: boş değer her zaman sonda', () => {
     const grupSutunlari: ListeSutunu<Satir>[] = tur === undefined ? [] : [{ ...tur, suzgec: { baslik: 'Türler', degerler: ['klima', 'fan'], etiket: (k: string) => (k === 'klima' ? 'Klima' : 'Fan') } }]
     const sonuc = gruplariDuzenle(['Fan', 'Isıtıcı', ''].map(g), grupSutunlari, 'tur')
     expect(sonuc.map((x) => x.kimlik)).toEqual(['fan', undefined, undefined])
+  })
+})
+
+describe('sunucu kipi: "Süzgece uyan N satırın hepsini seç" (URN-435)', () => {
+  const sayfa = { satirlar: uret(50), toplam: 120, sayfa: 1, boyut: 50 }
+  const hepsi = Array.from({ length: 120 }, (_, i) => `id${i}`)
+  const sec = (): void => {
+    fireEvent.click(screen.getAllByRole('checkbox')[1]!)
+  }
+  const dugme = (): HTMLElement => screen.getByRole('button', { name: /Süzgece uyan 120 satırın hepsini seç/ })
+
+  it('tumKimlikler verilmezse düğme çıkmaz', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" />)
+    sec()
+    expect(screen.queryByRole('button', { name: /hepsini seç/ })).toBeNull()
+  })
+
+  it('tıklayınca o anki sorguyla kimlikler yüklenir, seçime eklenir; çubuk sayısı = kimlik sayısı', async () => {
+    const tumKimlikler = vi.fn(async () => ({ ok: true as const, kimlikler: hepsi }))
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="lk-s-tur=Fan" tumKimlikler={tumKimlikler} />)
+    sec()
+    fireEvent.click(dugme())
+    await waitFor(() => expect(screen.getByText(/120 seçili/)).toBeTruthy())
+    expect(tumKimlikler).toHaveBeenCalledTimes(1)
+    expect(tumKimlikler).toHaveBeenCalledWith({ sorgu: 'lk-s-tur=Fan' })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('çift tıklama ikinci istek açmaz', async () => {
+    let bitir: (v: { ok: true; kimlikler: string[] }) => void = () => undefined
+    const tumKimlikler = vi.fn(() => new Promise<{ ok: true; kimlikler: string[] }>((coz) => { bitir = coz }))
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={tumKimlikler} />)
+    sec()
+    const d = dugme()
+    fireEvent.click(d)
+    fireEvent.click(d)
+    expect(tumKimlikler).toHaveBeenCalledTimes(1)
+    await act(async () => bitir({ ok: true, kimlikler: hepsi }))
+    await waitFor(() => expect(screen.getByText(/120 seçili/)).toBeTruthy())
+  })
+
+  it('yetkisiz: yetki iletisi, seçim değişmez', async () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={async () => ({ ok: false, hata: 'yetkisiz' })} />)
+    sec()
+    fireEvent.click(dugme())
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Bu listeyi görme yetkiniz yok.'))
+    expect(screen.getByText(/1 seçili/)).toBeTruthy()
+  })
+
+  it('okunamadı, fırlatma ve boş sonuç: "seçilemedi" iletisi, seçim değişmez', async () => {
+    const durumlar: Array<() => Promise<{ ok: boolean; hata?: string; kimlikler?: string[] }>> = [
+      async () => ({ ok: false, hata: 'okunamadi' }),
+      async () => { throw new Error('ağ yok') },
+      async () => ({ ok: true, kimlikler: [] }),
+    ]
+    for (const yukle of durumlar) {
+      cleanup()
+      render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={yukle as never} />)
+      sec()
+      fireEvent.click(dugme())
+      await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(sozluk('tr')['liste.tumu-okunamadi']))
+      expect(screen.getByText(/1 seçili/)).toBeTruthy()
+    }
+  })
+
+  it('kesildi: ilk N satır seçilir ve ileti bunu açıkça söyler', async () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={async () => ({ ok: true, kimlikler: hepsi.slice(0, 100), kesildi: true })} />)
+    sec()
+    fireEvent.click(dugme())
+    await waitFor(() => expect(screen.getByText(/100 seçili/)).toBeTruthy())
+    expect(screen.getByRole('alert').textContent).toContain('ilk 100 satır seçildi')
+  })
+
+  it('yanıt beklenirken sorgu değişirse eski sorgunun kimlikleri EKLENMEZ', async () => {
+    let bitir: (v: { ok: true; kimlikler: string[] }) => void = () => undefined
+    const tumKimlikler = vi.fn(() => new Promise<{ ok: true; kimlikler: string[] }>((coz) => { bitir = coz }))
+    const { rerender } = render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={tumKimlikler} />)
+    sec()
+    fireEvent.click(dugme())
+    rerender(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="lk-q=fan" tumKimlikler={tumKimlikler} />)
+    await act(async () => bitir({ ok: true, kimlikler: hepsi }))
+    expect(screen.getByText(/1 seçili/)).toBeTruthy()
+  })
+
+  it('kaydı yüklenmemiş seçili satır varken toplu iş ÇALIŞMAZ (fail-closed) ve ekran söyler', async () => {
+    const islem = vi.fn()
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tumKimlikler={async () => ({ ok: true, kimlikler: hepsi })} topluEylemler={[{ ad: 'İşle', onClick: islem }]} />)
+    sec()
+    fireEvent.click(dugme())
+    await waitFor(() => expect(screen.getByText(/120 seçili/)).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'İşle' }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(sozluk('tr')['liste.toplu-eksik']))
+    expect(islem).not.toHaveBeenCalled()
+    expect(screen.getByText(/120 seçili/)).toBeTruthy()
+  })
+})
+
+describe('sunucu kipi seçim kuralı (URN-435)', () => {
+  const sayfa = { satirlar: uret(50), toplam: 120, sayfa: 1, boyut: 50 }
+  const sec = (): void => {
+    fireEvent.click(screen.getAllByRole('checkbox')[1]!)
+  }
+
+  it("'dusur': adres sorgusu arama, süzgeç ya da sayfa değiştirince seçim düşer; sıralama (sayfa 1'e döner) kalır", () => {
+    const { rerender } = render(<SunucuListe {...ortak} secimKurali="dusur" sayfaVerisi={{ ...sayfa, sayfa: 2 }} sorgu="lk-p=2" />)
+    sec()
+    expect(screen.getByText(/1 seçili/)).toBeTruthy()
+    rerender(<SunucuListe {...ortak} secimKurali="dusur" sayfaVerisi={sayfa} sorgu="lk-o=ad%3Aartan" />)
+    expect(screen.getByText(/1 seçili/)).toBeTruthy()
+    rerender(<SunucuListe {...ortak} secimKurali="dusur" sayfaVerisi={sayfa} sorgu="lk-o=ad%3Aartan&lk-q=fan" />)
+    expect(screen.queryByText(/\d+ seçili/)).toBeNull()
+    sec()
+    rerender(<SunucuListe {...ortak} secimKurali="dusur" sayfaVerisi={sayfa} sorgu="lk-o=ad%3Aartan&lk-q=fan&lk-s-tur=Fan" />)
+    expect(screen.queryByText(/\d+ seçili/)).toBeNull()
+    sec()
+    rerender(<SunucuListe {...ortak} secimKurali="dusur" sayfaVerisi={{ ...sayfa, sayfa: 2 }} sorgu="lk-o=ad%3Aartan&lk-q=fan&lk-s-tur=Fan&lk-p=2" />)
+    expect(screen.queryByText(/\d+ seçili/)).toBeNull()
+  })
+
+  it("'kal': aynı adres değişimlerinde seçim kalır", () => {
+    const { rerender } = render(<SunucuListe {...ortak} secimKurali="kal" sayfaVerisi={sayfa} sorgu="" />)
+    sec()
+    rerender(<SunucuListe {...ortak} secimKurali="kal" sayfaVerisi={{ ...sayfa, sayfa: 2 }} sorgu="lk-q=fan&lk-s-tur=Fan&lk-p=2&lk-o=ad%3Aartan" />)
+    expect(screen.getByText(/1 seçili/)).toBeTruthy()
+  })
+})
+
+describe('istemci kipi: "hepsini seç" sonrası toplu iş bütün süzülmüş kayıtlara gider', () => {
+  it('sayfada görünmeyen kayıtlar da toplu eyleme verilir', async () => {
+    const islem = vi.fn<(kayitlar: Satir[]) => { basarili: string[]; hatali: string[] }>(() => ({ basarili: [], hatali: [] }))
+    render(<IstemciListe {...ortak} kayitlar={uret(120)} topluEylemler={[{ ad: 'İşle', onClick: islem }]} />)
+    fireEvent.click(screen.getAllByRole('checkbox')[1]!)
+    fireEvent.click(screen.getByRole('button', { name: /Süzgece uyan 120 satırın hepsini seç/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'İşle' }))
+    await waitFor(() => expect(islem).toHaveBeenCalledTimes(1))
+    expect(islem.mock.calls[0]?.[0]).toHaveLength(120)
   })
 })

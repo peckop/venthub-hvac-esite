@@ -4,17 +4,18 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sozluk } from '@/i18n'
-import { ListeBaglam, type ListeDeger } from '@/components/ds/shell/KiyasBaglam'
+import { ListeBaglam, ToastBaglam, type ListeDeger } from '@/components/ds/shell/KiyasBaglam'
 import { FAN_FIKSTUR } from '@/lib/hesaplayici/fan-secim.fikstur'
 import { HESAP_VERISI } from '@/lib/hesaplayici/veri'
 import { hesaplaSecIsle, secHesapla } from '@/lib/hesaplayici/hesapla-sec'
 import { BAS, fanSorgusu } from './hesapla-durum'
-import { HesaplaGovdesi, type HesaplaGovdesiProps } from './hesapla-govdesi'
+import { HesaplaGovdesi, type GovdeProps } from './hesapla-govdesi.fikstur'
 import type { OneriYaniti } from './hesapla-oneri'
 import { haMetinSuz } from './hesapla-ortak'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+vi.mock('next/link', async () => ({ default: (await import('./hesapla-link.fikstur')).LinkSahte }))
 
 /**
  * TSR-311 dilim 2b: Hesapla aracı gövdesi (şartname HS2-1…HS2-98). Metin gerçek sözlükten süzülür (yalnız test; gövde sözlük almaz). Fan önerisi ucu
@@ -28,7 +29,7 @@ const ilkSorgu = fanSorgusu(BAS, 'tr')
 const ilkYanit = ilkSorgu ? secHesapla(FAN_FIKSTUR, ilkSorgu) : null
 const ILK: OneriYaniti | null = ilkSorgu && ilkYanit ? { sorgu: ilkSorgu, yanit: ilkYanit } : null
 
-const taban: HesaplaGovdesiProps = {
+const taban: GovdeProps = {
   dil: 'TR',
   mobil: false,
   anasayfaHref: '/tr',
@@ -67,7 +68,7 @@ const aside = (): HTMLElement => {
   if (!e) throw new Error('sonuç kartı yok')
   return e
 }
-const sekme = (ad: RegExp): HTMLElement => screen.getByRole('tab', { name: ad })
+const sekme = (ad: RegExp): HTMLElement => screen.getByRole('link', { name: ad })
 /* Bölünmeyen boşluk (U+00A0, TSR-323) karşılaştırmada normal boşluk sayılır. */
 const metin = (): string => (document.body.textContent ?? '').replace(/\u00A0/g, ' ')
 const sayiKutusu = { selector: 'input:not([type="range"])' }
@@ -76,11 +77,19 @@ describe('Hesapla gövdesi: ilk çizim (HS2-3, 6, 7, 9, 11, 13, 14)', () => {
   it('başlık, üç sekme, anlatım anahtarı, test kancaları; varsayılan sonuçlar ve ilk öneriler ağa çıkmadan gelir', () => {
     render(<HesaplaGovdesi {...taban} />)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Hesapla')
+    /* HS3-12: h1 = araç adı (eskiden "Hesapla"); "Hesapla" girişe bağlantıdır. */
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Oda için fan')
+    expect(screen.getByRole('link', { name: 'Hesapla' }).getAttribute('href')).toBe('/tr/hesapla')
     expect(document.querySelector('[data-vh-hesapla]')?.className).toBe('ha')
     expect(document.querySelector('[data-vh-hesapla]')?.getAttribute('lang')).toBe('tr')
-    expect(within(screen.getByRole('tablist', { name: 'Hesaplayıcı' })).getAllByRole('tab').map((s) => s.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false'])
-    expect(screen.getByRole('tablist', { name: 'Hesaplayıcı' })).toBeTruthy()
+    /* HS3-9: sekmeler gerçek bağlantıdır (nav + a[aria-current=page]); sıra Oda için fan, Hava perdesi, Jet fan; adresler rota tablosundan. */
+    const gezinme = within(screen.getByRole('navigation', { name: 'Hesaplama araçları' }))
+    expect(gezinme.getAllByRole('link').map((a) => [a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
+      ['/tr/hesapla/oda-icin-fan', 'page'],
+      ['/tr/hesapla/hava-perdesi', null],
+      ['/tr/hesapla/jet-fan', null],
+    ])
+    expect(screen.queryByRole('tablist')).toBeNull()
     /* TSR-325: Sade/Mühendis anahtarı yok; tek görünüm, ayrıntı "Detaylı seçim" düğmesinde */
     expect(screen.queryByRole('tab', { name: 'Sade' })).toBeNull()
     expect(screen.queryByRole('tab', { name: 'Mühendis' })).toBeNull()
@@ -412,6 +421,38 @@ describe('Hesapla gövdesi: model bölümü ve seçim (HS2-68…HS2-84)', () => 
     fireEvent.click(within(aside()).getByRole('button', { name: /Teklif listesinde/ }))
     expect(push).toHaveBeenCalledWith('/tr/teklif-iste')
   })
+
+  /* STS-168: üzerine yazma yalnız otopark eyleminde (hesapla-otopark-eylem.ts). Üç mevcut araç HS2-58 aynen: ikinci basış adedi DEĞİŞTİRMEZ, tost yok, teklif sayfasına gider. */
+  it.each([
+    ['oda için fan', null],
+    ['hava perdesi', /Hava perdesi/],
+    ['jet fan', /Jet fan/],
+  ] as const)('%s: listedeyken ikinci basış adedi değiştirmez (ekle/onAdet yok), tost yok, teklif sayfasına gider', (_ad, sekmeAdi) => {
+    const goster = vi.fn()
+    const liste: ListeDeger = { adet: () => 4, onAdet: vi.fn(), ekle: vi.fn() }
+    render(<ToastBaglam.Provider value={{ goster }}><ListeBaglam.Provider value={liste}><HesaplaGovdesi {...taban} /></ListeBaglam.Provider></ToastBaglam.Provider>)
+    if (sekmeAdi) fireEvent.click(sekme(sekmeAdi))
+    fireEvent.click(within(aside()).getAllByRole('button', { name: /Teklif listesinde/ })[0] as HTMLElement)
+    expect(push).toHaveBeenCalledWith('/tr/teklif-iste')
+    expect(liste.onAdet).not.toHaveBeenCalled()
+    expect(liste.ekle).not.toHaveBeenCalled()
+    expect(goster).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['oda için fan', null],
+    ['hava perdesi', /Hava perdesi/],
+    ['jet fan', /Jet fan/],
+  ] as const)('%s: listede yokken ekler, tost yok, sayfaya gitmez', (_ad, sekmeAdi) => {
+    const goster = vi.fn()
+    const liste: ListeDeger = { adet: () => 0, onAdet: vi.fn(), ekle: vi.fn() }
+    render(<ToastBaglam.Provider value={{ goster }}><ListeBaglam.Provider value={liste}><HesaplaGovdesi {...taban} /></ListeBaglam.Provider></ToastBaglam.Provider>)
+    if (sekmeAdi) fireEvent.click(sekme(sekmeAdi))
+    fireEvent.click(within(aside()).getAllByRole('button', { name: /teklif listesine ekle/i })[0] as HTMLElement)
+    expect(liste.ekle).toHaveBeenCalledTimes(1)
+    expect(goster).not.toHaveBeenCalled()
+    expect(push).not.toHaveBeenCalled()
+  })
 })
 
 describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
@@ -467,16 +508,21 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
 })
 
 describe('Hesapla gövdesi: adres parametreleri (HS2-12)', () => {
-  it('?arac=perde&detay=1 ve eski ?arac=perde&gor=muh ilk yüklemede okunur: perde seçili, Detaylı seçim açık', () => {
-    window.history.replaceState({}, '', '/tr/hesapla?arac=perde&detay=1')
-    const a = render(<HesaplaGovdesi {...taban} />)
-    expect(sekme(/Hava perdesi/).getAttribute('aria-selected')).toBe('true')
+  it('araç yoldan gelir (HS3-7): ?detay=1 ve eski ?gor=muh Detaylı seçimi açık getirir; adresteki ?arac= okunmaz', () => {
+    window.history.replaceState({}, '', '/tr/hesapla/hava-perdesi?detay=1')
+    const a = render(<HesaplaGovdesi {...taban} arac="perde" />)
+    expect(sekme(/Hava perdesi/).getAttribute('aria-current')).toBe('page')
     expect(aside().querySelector('dl.ha-dl')).not.toBeNull()
     a.unmount()
-    window.history.replaceState({}, '', '/tr/hesapla?arac=jet&gor=muh')
-    render(<HesaplaGovdesi {...taban} />)
-    expect(sekme(/Jet fan/).getAttribute('aria-selected')).toBe('true')
+    window.history.replaceState({}, '', '/tr/hesapla/jet-fan?gor=muh')
+    const b = render(<HesaplaGovdesi {...taban} arac="jet" />)
+    expect(sekme(/Jet fan/).getAttribute('aria-current')).toBe('page')
     expect(aside().querySelector('dl.ha-dl')).not.toBeNull()
+    b.unmount()
+    window.history.replaceState({}, '', '/tr/hesapla/oda-icin-fan?arac=jet')
+    render(<HesaplaGovdesi {...taban} />)
+    expect(sekme(/Oda için fan/).getAttribute('aria-current')).toBe('page')
+    expect(sekme(/Jet fan/).getAttribute('aria-current')).toBeNull()
   })
 
   it('?mekan=ev&alan=100 elle girildi sayılır', () => {
@@ -490,7 +536,7 @@ describe('Hesapla gövdesi: EN (sayı biçimi, "duct" terimi)', () => {
   const en = { ...taban, dil: 'EN' as const, metin: metinOku('en'), ilkOneri: null }
   it('perde sayıları en-GB: 2,121 ve 9.4; eksik anahtar yok', () => {
     render(<HesaplaGovdesi {...en} />)
-    fireEvent.click(screen.getByRole('tab', { name: /Air curtain/ }))
+    fireEvent.click(screen.getByRole('link', { name: /Air curtain/ }))
     expect(aside().textContent).toContain('≈ 2,121')
     expect(aside().textContent).toContain('≈ 9.4')
     expect(document.querySelector('[data-vh-hesapla]')?.getAttribute('lang')).toBe('en')
@@ -498,7 +544,7 @@ describe('Hesapla gövdesi: EN (sayı biçimi, "duct" terimi)', () => {
   })
   it('Detaylı seçim EN: "Selection details" / "Close" (üretilmiş sözlükteki "Detailed selection" yinelenmez, INV-YENI-SITE-SOZLUK-2), özet "Duct run", aria-expanded; perde ve jet aynı davranır', () => {
     render(<HesaplaGovdesi {...en} />)
-    expect(screen.queryByRole('tab', { name: /Engineer|Compact/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Engineer|Compact/ })).toBeNull()
     expect((document.querySelector('.ha-hat-bas > span')?.textContent ?? '').replace(/\u00A0/g, ' ')).toBe('Duct run: Ø200, 10 m, 2 bends')
     const d = screen.getByRole('button', { name: 'Selection details' })
     expect(d.getAttribute('aria-expanded')).toBe('false')
@@ -510,7 +556,7 @@ describe('Hesapla gövdesi: EN (sayı biçimi, "duct" terimi)', () => {
     expect((document.querySelector('.ha-hat-bas > span')?.textContent ?? '').replace(/\u00A0/g, ' ')).toBe('Duct run: Ø200, 10 m, 2 bends · run flow 500 m³/h (manual)')
     fireEvent.click(screen.getByRole('button', { name: 'Selection details' }))
     for (const ad of [/Air curtain/, /Jet fan/]) {
-      fireEvent.click(screen.getByRole('tab', { name: ad }))
+      fireEvent.click(screen.getByRole('link', { name: ad }))
       expect(within(aside()).getByRole('button', { name: 'Close' }).getAttribute('aria-expanded')).toBe('true')
       expect(aside().querySelector('dl.ha-dl')).not.toBeNull()
     }
@@ -526,7 +572,7 @@ describe('Hesapla gövdesi: EN (sayı biçimi, "duct" terimi)', () => {
     fireEvent.change(yuk(), { target: { value: '2.7' } })
     expect(yuk().value).toBe('2.7')
     expect(aside().textContent).toBe(a)
-    fireEvent.click(screen.getByRole('tab', { name: /Air curtain/ }))
+    fireEvent.click(screen.getByRole('link', { name: /Air curtain/ }))
     for (const k of [screen.getByLabelText(/^Door width/, sayiKutusu), screen.getByLabelText(/^Door height/, sayiKutusu)]) expect((k as HTMLInputElement).value).toMatch(/^\d+\.\d$/)
     cleanup()
     render(<HesaplaGovdesi {...taban} ilkOneri={null} />)

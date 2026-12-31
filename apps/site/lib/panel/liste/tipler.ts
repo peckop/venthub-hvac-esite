@@ -57,6 +57,14 @@ export interface MotorSutunu<T> {
   siraAnahtar?: (kayit: T) => number | string | null
 }
 
+/**
+ * Sunucu kipinde "Süzgece uyan N satırın hepsini seç" (URN-435): sunucu eylemi yalnız KİMLİK döner (satır verisi çekilmez). Kiracı ve yetki sunucuda çözülür;
+ * istemci kiracı vermez. `kesildi`: süzgece uyan satır sayısı üst sınırı aştı, dönen kimlikler yalnız ilk `kimlikler.length` satırdır (ekran bunu açıkça söyler).
+ */
+export type KimlikSonucu =
+  | { readonly ok: true; readonly kimlikler: readonly string[]; readonly kesildi?: boolean }
+  | { readonly ok: false; readonly hata: 'yetkisiz' | 'okunamadi' }
+
 /** Sunucu kipinde sayfa verisi: çağıran (sunucu bileşeni) verir; `katalog_panel_model_liste` dönüşüyle aynı şekil (M0b). */
 export interface SunucuSayfasi<T> {
   satirlar: readonly T[]

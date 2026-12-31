@@ -12,6 +12,8 @@ import { dakikaOndalik, zenginParcala } from './hesapla-durum'
 import type { EylemUrun, Eylemler } from './hesapla-eylem'
 import { IK, Yol } from './hesapla-ikon'
 import { modelAdresi, sorguluAdres } from './hesapla-ortak'
+import type { OneriDurumu } from './hesapla-oneri'
+import { useSabitBoy } from './hesapla-sabit-boy'
 import type { HesapBaglam } from './hesapla-tipler'
 import { ayirtParcalari, egriIsaretMetni, nedenCumle, odaAdi, tipAdi } from './hesapla-yazi'
 import { DetayKutusu } from './hesapla-detay'
@@ -100,8 +102,12 @@ function Secili({ foto, etiket, ad, ince, ek }: { foto?: string | undefined; eti
 }
 
 /** Fan aracı sonucu (HS2-52…HS2-59). */
-export function FanSonuc({ h, e, secO, ilkMi }: { h: HesapBaglam; e: Eylemler; secO: SecSatir | null; ilkMi: boolean }) {
+export function FanSonuc({ h, e, secO, ilkMi, oneriDurum }: { h: HesapBaglam; e: Eylemler; secO: SecSatir | null; ilkMi: boolean; oneriDurum: OneriDurumu }) {
   const { A, f0, Q, P, I, s } = h
+  /* TSR-333: yeni öneri gelene dek (ve hatada) eski model, yargı cümlesi, eğri ve "Teklif listesine ekle" gösterilmez; yerinde sabit boylu bekleme hâli durur. */
+  const bekliyor = !!Q && oneriDurum === 'yukleniyor'
+  const hatali = !!Q && oneriDurum === 'hata'
+  const { ref: altRef, boy } = useSabitBoy<HTMLDivElement>(!bekliyor && !hatali)
   const dk = !I.kay && I.d ? 60 / I.d : null
   const dkYazi = dk !== null && !s.hDebi ? A('ha.cumle-dk', { x: f0(dk, dakikaOndalik(dk)) }) : ''
   const cumle = !Q
@@ -116,7 +122,9 @@ export function FanSonuc({ h, e, secO, ilkMi }: { h: HesapBaglam; e: Eylemler; s
     <>
       <Buyuk h={h} L={[[A('t.debi'), Q ? f0(Q) : '–', 'm³/h'], [A('ha.sonuc-basinc'), Q ? f0(P) : '–', 'Pa']]} />
       <p className="ha-cumle" aria-live="polite">{cumle}</p>
-      {secO && u ? (
+      {Q ? (
+        <div ref={altRef} className="ha-sonuc-alt" {...(boy === undefined ? {} : { style: { minHeight: boy } })}>
+      {bekliyor ? <p className="ha-not ha-bekle" role="status">{A('ha.araniyor')}</p> : hatali ? <p className="ha-not ha-bekle" role="status">{A('ha.yuklenemedi')}</p> : secO && u ? (
         <>
           <Secili
             foto={secO.gorsel} etiket={A(secO.r > UST ? 'ha.sec-yakin-buyuk' : ilkMi ? 'ha.sec-onerilen' : 'ha.sec-sectiginiz')} ad={u.ad}
@@ -134,11 +142,13 @@ export function FanSonuc({ h, e, secO, ilkMi }: { h: HesapBaglam; e: Eylemler; s
           <Eylem h={h} e={e} u={u} />
           <AltBag h={h} u={u} teklif />
         </>
-      ) : Q ? (
+      ) : (
         <>
           <p className="ha-not">{A('ha.sec-egri-yok')}</p>
           <QuoteRequestButton boyut="etiket" tam metin={h.metin} etiket={A('ds.bk-teklif-iste')} eklendiGoster={false} onClick={() => e.ac(teklifAdres)} />
         </>
+      )}
+        </div>
       ) : null}
     </>
   )

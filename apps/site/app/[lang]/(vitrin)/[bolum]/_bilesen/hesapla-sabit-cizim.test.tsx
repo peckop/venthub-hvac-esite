@@ -7,7 +7,7 @@ import { FAN_FIKSTUR } from '@/lib/hesaplayici/fan-secim.fikstur'
 import { secHesapla } from '@/lib/hesaplayici/hesapla-sec'
 import { HESAP_VERISI } from '@/lib/hesaplayici/veri'
 import { BAS, fanSorgusu } from './hesapla-durum'
-import { HesaplaGovdesi, type HesaplaGovdesiProps } from './hesapla-govdesi'
+import { HesaplaGovdesi, type GovdeProps } from './hesapla-govdesi.fikstur'
 import { haMetinSuz } from './hesapla-ortak'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -62,7 +62,7 @@ describe('tek görünüm (DOM sözleşmesi, TSR-325)', () => {
   const SERIT = { 'tx.e_konumN': 'Konum', 'ds.konum-gizli-seviyeler': 'Gizli seviyeler', 'ds.bolumler': 'Bölümler', 'ds.diger-n': 'Diğer ({n})' }
   const sorgu = fanSorgusu(BAS, 'tr')
   const yanit = sorgu ? secHesapla(FAN_FIKSTUR, sorgu) : null
-  const taban: HesaplaGovdesiProps = {
+  const taban: GovdeProps = {
     dil: 'TR', mobil: false, anasayfaHref: '/tr', metin: haMetinSuz(sozluk('tr'), 'tr'), serit: SERIT, urunler: {}, veri: HESAP_VERISI, teklifHref: '/tr/teklif-iste',
     ilkOneri: sorgu && yanit ? { sorgu, yanit } : null,
   }

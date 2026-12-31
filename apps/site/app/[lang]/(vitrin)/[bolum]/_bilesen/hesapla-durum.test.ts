@@ -60,9 +60,13 @@ describe('adresDurumu (HS2-12)', () => {
   })
 
   it('bilinen parametreleri okur; okunan ölçüler "elle girildi" sayılır', () => {
-    const o = adresDurumu('?arac=jet&detay=1&mekan=banyo&cikis=duvar&alan=8&yuk=2.5&deg=10&adim=2&formul=1')
-    expect(o).toMatchObject({ arac: 'jet', detay: true, mekan: 'banyo', cikis: 'duvar', alan: '8', yuk: '2.5', deg: '10', adim: 2, formul: true, yontem: 'kaynak' })
+    const o = adresDurumu('?detay=1&mekan=banyo&cikis=duvar&alan=8&yuk=2.5&deg=10&adim=2&formul=1')
+    expect(o).toMatchObject({ arac: 'fan', detay: true, mekan: 'banyo', cikis: 'duvar', alan: '8', yuk: '2.5', deg: '10', adim: 2, formul: true, yontem: 'kaynak' })
     expect(o.elle).toMatchObject({ alan: true, yuk: true, deg: true })
+  })
+
+  it('araç adresten OKUNMAZ (TSR-331, HS3-3): ?arac=jet durumu değiştirmez, araç yoldan gelir', () => {
+    expect(adresDurumu('?arac=jet&detay=1')).toMatchObject({ arac: 'fan', detay: true })
   })
 
   it('TSR-330: sınırdaki adres değeri (100.000 m²) geçerli; aşan değer KIRPILMAZ, durumda aynen kalır ve ihtiyaç hesabına girmez', () => {

@@ -118,8 +118,11 @@ function karsilastir(a: GorselSatiri, b: GorselSatiri, sira: Sira, dil: Dil): nu
   return ad(a).localeCompare(ad(b), yerel, { numeric: true }) || a.sira - b.sira || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 }
 
-/** Adres durumunu (arama, süzgeçler, sıra, sayfa) bütün satırlara uygular ve istenen sayfayı döndürür. Sayfa toplamı aşarsa son sayfa verilir. */
-export function gorselSayfasi(satirlar: readonly GorselSatiri[], durum: ListeDurumu, dil: Dil, boyut: number = GORSEL_BOYUT): GorselSayfasi {
+/**
+ * Adres durumunun arama ve süzgeçlerini (tür, alt metin, durum) uygular; sıralama ve sayfalama YOK. Sayfa (`gorselSayfasi`) ve "süzgece uyan hepsini seç" kimlik okuması
+ * (`gorselKimlikleri`) AYNI işlevi kullanır (URN-435: süzgeç koşulu kopyalanmaz).
+ */
+export function gorselSuz(satirlar: readonly GorselSatiri[], durum: ListeDurumu): GorselSatiri[] {
   const ara = kucult(durum.arama.trim().slice(0, GORSEL_ARAMA_SINIRI))
   const tur = durum.suzgec[SUZGEC_TUR]
   const alt = durum.suzgec[SUZGEC_ALT]
@@ -128,13 +131,23 @@ export function gorselSayfasi(satirlar: readonly GorselSatiri[], durum: ListeDur
   const altGecerli = alt === ALT_EKSIK || alt === ALT_VAR ? alt : null
   const durumGecerli = durumSuz !== undefined && (URUN_DURUMLARI as readonly string[]).includes(durumSuz) ? durumSuz : null
 
-  const suzulen = satirlar.filter((s) => {
+  return satirlar.filter((s) => {
     if (turGecerli !== null && s.fotoTuru !== turGecerli) return false
     if (durumGecerli !== null && s.durum !== durumGecerli) return false
     if (altGecerli !== null && altMetniEksikMi(s.altTr, s.altEn) !== (altGecerli === ALT_EKSIK)) return false
     return ara === '' || gorselAramaMetni(s).includes(ara)
   })
-  const sira: Sira = durum.sira !== null && SIRALAR.includes(durum.sira.id) ? durum.sira : VARSAYILAN_SIRA
+}
+
+/** Süzgece uyan bütün görsel satırlarının kimlikleri (yalnız kimlik; sıra ve sayfa yok). */
+export function gorselKimlikleri(satirlar: readonly GorselSatiri[], durum: ListeDurumu): string[] {
+  return gorselSuz(satirlar, durum).map((s) => s.id)
+}
+
+/** Adres durumunu (arama, süzgeçler, sıra, sayfa) bütün satırlara uygular ve istenen sayfayı döndürür. Sayfa toplamı aşarsa son sayfa verilir. */
+export function gorselSayfasi(satirlar: readonly GorselSatiri[], durum: ListeDurumu, dil: Dil, boyut: number = GORSEL_BOYUT): GorselSayfasi {
+  const suzulen = gorselSuz(satirlar, durum)
+  const sira: Sira =durum.sira !== null && SIRALAR.includes(durum.sira.id) ? durum.sira : VARSAYILAN_SIRA
   const sirali = [...suzulen].sort((a, b) => karsilastir(a, b, sira, dil))
 
   const b = Math.max(1, boyut)

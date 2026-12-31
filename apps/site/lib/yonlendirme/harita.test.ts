@@ -13,6 +13,7 @@ import {
   haritaKur,
   KARAR_GIRDILERI,
   kararHedefiCoz,
+  SITE_EKI_HEDEFLERI,
   VITRIN_DISI_KOKLER as URETICI_VITRIN_DISI_KOKLER,
 } from '../../scripts/yonlendirme-uret.mjs'
 import { HEDEFSIZ, KARAR_BEKLIYOR } from './bekleyenler'
@@ -41,7 +42,7 @@ const TOHUM_YOLU = path.join(import.meta.dirname, '../rota/tohum/adres.json')
 
 /** Haritanın üretildiği sayılar (kaynak-ozeti.json ile eşit olmalı). Değişirse üretici yeniden koşulur, sayı bilerek güncellenir. */
 const BEKLENEN_SATIR = 444
-const BEKLENEN_KAYNAK = { karar: 43, adres: 6, alt263: 72, urn157: 323 } as const
+const BEKLENEN_KAYNAK = { karar: 53, adres: 6, alt263: 62, urn157: 323 } as const
 /** Gerçekten 410 olan satır: URN-157'nin 9 adet 410'unun hepsi jet-fan, hepsi 308'e gitti (OPS 2878); sahibinin açık 410 kararı yok. */
 const BEKLENEN_GONE = 0
 
@@ -359,7 +360,7 @@ describe('INV-ADRES-HARITA-1 · gerçek harita', () => {
     expect(haritaIhlalleri(HARITA_SATIRLARI)).toEqual([])
   })
 
-  it('karar girdileri (kaynak "karar"): Lineo 2, hesap 26, jet-fan 7, hesaplayıcı konuları 8; özetle birebir', () => {
+  it('karar girdileri (kaynak "karar"): Lineo 2, hesap 26, jet-fan 7, hesaplayıcı konuları ve eski hesaplayıcı sayfaları 18 (TSR-331); özetle birebir', () => {
     const kararSatirlari = HARITA_SATIRLARI.filter((s) => s[2] === 'karar').map(([eski, yeni]) => ({ eski, hedef: yeni }))
     expect(kararSatirlari).toEqual(ozet.kararGirdileri.map(({ eski, hedef }) => ({ eski, hedef })))
     expect(kararSatirlari.length).toBe(BEKLENEN_KAYNAK.karar)
@@ -395,10 +396,14 @@ describe('INV-ADRES-HARITA-1 · gerçek harita', () => {
       '/en/category/parking-jet-fan',
     ])
 
-    // Hesaplayıcı konuları (madde 5): iki dilde hesaplayıcı merkezi; TR/EN asimetrisi yok.
-    const konular = ['air-curtain', 'hava-perdesi', 'hrv', 'jet-fan']
-    expect(hedefe('/tr/hesapla')).toEqual(konular.map((k) => `/tr/destek/konular/${k}`).sort())
-    expect(hedefe('/en/calculate')).toEqual(konular.map((k) => `/en/destek/konular/${k}`).sort())
+    // Hesaplayıcı konuları ve eski hesaplayıcı sayfaları (TSR-331, HS3-26; OPS-1001): her biri kastettiği aracın kendi adresine, tek 308 (zincir yok); hrv araçsız, girişe.
+    const dil = { tr: { giris: '/tr/hesapla', fan: '/tr/hesapla/oda-icin-fan', perde: '/tr/hesapla/hava-perdesi', jet: '/tr/hesapla/jet-fan' }, en: { giris: '/en/calculate', fan: '/en/calculate/room-fan', perde: '/en/calculate/air-curtain', jet: '/en/calculate/jet-fan' } } as const
+    for (const d of ['tr', 'en'] as const) {
+      expect(hedefe(dil[d].giris), d).toEqual(['hesaplayicilar', 'hesaplayicilar/hrv', 'konular/hrv'].map((k) => `/${d}/destek/${k}`).sort())
+      expect(hedefe(dil[d].fan), d).toEqual([`/${d}/destek/hesaplayicilar/kanal`])
+      expect(hedefe(dil[d].perde), d).toEqual(['hesaplayicilar/hava-perdesi', 'konular/air-curtain', 'konular/hava-perdesi'].map((k) => `/${d}/destek/${k}`).sort())
+      expect(hedefe(dil[d].jet), d).toEqual(['hesaplayicilar/jet-fan', 'konular/jet-fan'].map((k) => `/${d}/destek/${k}`).sort())
+    }
   })
 
   it('karar hedefleri rota tablosunda GERÇEKTEN var (ölçüm: kayıt türü ve adres, çözücüden bağımsız ham tohum)', () => {
@@ -1064,6 +1069,15 @@ describe('INV-ADRES-HARITA-1 · sabotaj: bozuk GONE satırı kapıyı kırmızı
   it('geçerli bir GONE satırı temiz (negatif kontrol: kapı her satırı reddetmiyor)', () => {
     expect(goneIhlalleri([['/tr/category/zz-gone-gecerli', 'urn157']], HARITA_SATIRLARI)).toEqual([])
     expect(goneIhlalleri([], HARITA_SATIRLARI)).toEqual([])
+  })
+})
+
+describe('üretici site eki hedefleri (TSR-331)', () => {
+  it('SITE_EKI_HEDEFLERI, rota tablosundaki hesapla araç kayıtlarıyla birebir aynı (üretici TypeScript okumaz); hedef olabilir, anahtar olamaz', () => {
+    const tablo = ROTA_TABLOSU.filter((k) => k.tur === 'sabit' && k.kimlik.startsWith('hesapla-')).map((k) => ({ tr: k.adres.tr, en: k.adres.en }))
+    expect(tablo.length).toBeGreaterThan(0)
+    expect([...SITE_EKI_HEDEFLERI]).toEqual(tablo)
+    for (const uc of SITE_EKI_HEDEFLERI) for (const a of [uc.tr, uc.en]) expect(ESKI_ADRES_HARITASI.has(a), a).toBe(false)
   })
 })
 

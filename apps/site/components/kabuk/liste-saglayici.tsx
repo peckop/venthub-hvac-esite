@@ -3,6 +3,7 @@
 import { createContext, type ReactNode } from 'react'
 import { ListeBaglam, type ListeDeger, type ListeyeEklenecek } from '../ds/shell/KiyasBaglam'
 import type { QuotePanelProps, QuotePanelUrun } from '../ds/shell/QuotePanel'
+import type { UzerineSonuc } from '@/lib/teklif/liste-deposu'
 
 export type { ListeyeEklenecek, QuotePanelUrun }
 
@@ -16,6 +17,11 @@ export type { ListeyeEklenecek, QuotePanelUrun }
 export interface KabukListesi {
   urunler: QuotePanelUrun[]
   ekle: (urun: ListeyeEklenecek) => void
+  /**
+   * Hesapla OTOPARK aracının eylemi (STS-168): birden çok ürünün adedini TOPLAMADAN üzerine yazar (yoksa ekler); ATOMİK, tek depo yazımı, 999 aşımında
+   * kırpmaz hata döner. Üç eski araç (oda, perde, jet fan) bunu kullanmaz. Kartlar `ekle` ile +1 toplar.
+   */
+  uzerineYaz?: (ogeler: readonly (ListeyeEklenecek & { adet: number })[]) => UzerineSonuc
   onAdet: NonNullable<QuotePanelProps['onAdet']>
   onSil: NonNullable<QuotePanelProps['onSil']>
   onGeriKoy: NonNullable<QuotePanelProps['onGeriKoy']>

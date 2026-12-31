@@ -7,9 +7,10 @@ import { Button } from '@/components/ds/button/Button'
 import type { DataTableHucre } from '@/components/ds/data/DataTable'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
-import { type ListeBakisi, type ListeEylemi, type ListeSutunu,SunucuListe } from '@/components/panel/liste'
+import { type ListeBakisi, type ListeEylemi, type ListeSutunu,SunucuListe, type SunucuSeciliDisaAktar } from '@/components/panel/liste'
 import { modelListeAdlari } from '@/lib/katalog/sayfa/marka-on-eki'
 import { KURULU_SAYFALAR, PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
+import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
 import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
 import { type KategoriAgaci, suzgecDegistir, type SuzgecAlani } from '@/lib/panel/urunler/agac'
 import { fiyatYaz, kdvYaz, stokYaz } from '@/lib/panel/urunler/bicim'
@@ -68,6 +69,10 @@ export interface UrunlerListeProps {
   aileKodlari?: Readonly<Record<string, string>>
   /** Alt yapışkan şeridin yazısı ("N model · N gizli · süzgeçte N"); sayılar okunamadıysa verilmez, şerit `{n} kayıt` yazar. */
   durumMetni?: string
+  /** "Süzgece uyan N satırın hepsini seç" (URN-435): sunucu eylemi (kimlik eylemi; kiracı sunucuda çözülür). Verilmezse (ölçüm yolu) düğme çıkmaz. */
+  kimlikleriOku?: (sorgu: string) => Promise<KimlikSonucu>
+  /** SEÇİLİ modellerin iz yazan dışa aktarma eylemi (URN-435; dil sütun metinleri için gider). Verilmezse (ölçüm yolu) seçili dışa aktarma kayıtsız satırda çalışmaz. */
+  seciliDisaAktar?: (kimlikler: readonly string[], dil: 'tr' | 'en') => ReturnType<SunucuSeciliDisaAktar<UrunSatiri>>
   /**
    * Boş katalog başlangıç kartlarının hedefleri (URN-407; prototip baslangic.js: kart düğmesi var olan sayfaya gider). `yeniAdres`: kurulu ürün kartının yeni ürün kabuğu;
    * `fiyatlarAdresi`: kurulu Fiyatlar sayfası. `null` ya da verilmedi: o kartın düğmesi devre dışı "Henüz açık değil" kalır. "İçe aktar" kartı arka uç gelene dek hep devre dışıdır.
@@ -104,6 +109,8 @@ const BASLANGIC_KARTLARI = [
 
 export function UrunlerListe(p: UrunlerListeProps) {
   const router = useRouter()
+  const kimlikleriOku = p.kimlikleriOku
+  const seciliDisaAktar = p.seciliDisaAktar
   const kartTaban = p.kartTaban ?? PANEL_KOKU
   const kartAdresi = (sku: string): string => tabanAdresi(kartTaban, p.dil, KURULU_SAYFALAR.urunler ?? 'urunler', encodeURIComponent(sku))
   const yol = usePathname()
@@ -167,18 +174,16 @@ export function UrunlerListe(p: UrunlerListeProps) {
     { id: 'seri', ad: M('pu.seri'), siralanir: false, siralamaKapali: true, genislik: 'var(--sutun-orta)', metin: (k) => k.aileAdTr ?? '', hucre: (k) => k.aileAdTr },
     // UL-12: tür adı gerçek ad; alan hiç okunamıyorsa "Henüz açık değil", alan var ama boşsa "—".
     { id: 'tur', ad: M('pu.tur'), siralanir: false, genislik: 'var(--sutun-orta)', kartGizle: !turVar, metin: (k) => turuYaz(k) ?? '', hucre: (k) => alanHucresi(turuYaz(k)) },
-    ...(durumSutunuVar
-      ? [
-          {
-            id: URUN_SUZGEC_DURUM,
-            ad: M('pu.durum'),
-            siralanir: false,
-            genislik: 'var(--sutun-rozet)',
-            metin: (k: UrunSatiri) => rozetler(k).map((r) => r.ad).join(', '),
-            hucre: (k: UrunSatiri): DataTableHucre => ({ rozetler: rozetler(k) }),
-          },
-        ]
-      : []),
+    // Durum sütunu DOSYADA her zaman vardır (URN-435): seçili satırlar başka sayfalardan gelir, sayfadaki rozet varlığına bağlı kalamaz. Sayfada rozet yoksa ekranda çizilmez (`yalnizSuzgec`), dışa aktarmada yazılır.
+    {
+      id: URUN_SUZGEC_DURUM,
+      ad: M('pu.durum'),
+      yalnizSuzgec: !durumSutunuVar,
+      siralanir: false,
+      genislik: 'var(--sutun-rozet)',
+      metin: (k) => rozetler(k).map((r) => r.ad).join(', '),
+      hucre: (k): DataTableHucre => ({ rozetler: rozetler(k) }),
+    },
     { id: 'marka', ad: M('pu.c-marka'), siralanir: false, genislik: 'var(--sutun-orta)', varsayilanGizli: true, oncelik: 9, metin: (k) => k.markaAd ?? '', hucre: (k) => k.markaAd },
     {
       id: 'fiyat',
@@ -338,6 +343,8 @@ export function UrunlerListe(p: UrunlerListeProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: '1 0 auto', gap: 'var(--bosluk-12)' }}>
       <SunucuListe<UrunSatiri>
+        // Prototip urunler-mantik `yaz`: arama, süzgeç, sayfa ve seviye değişince `secili: []`, sıralama düşürmez (satır no ölçülemedi).
+        secimKurali="dusur"
         ad="urunler"
         etiket={M('pn.urunler')}
         sutunAnahtar="urunler-model"
@@ -347,6 +354,8 @@ export function UrunlerListe(p: UrunlerListeProps) {
         dil={dil}
         sayfaVerisi={{ satirlar: p.satirlar, toplam: p.toplam, sayfa: p.sayfa, boyut: p.boyut }}
         sorgu={p.sorgu}
+        seciliDisaAktar={seciliDisaAktar === undefined ? undefined : (kimlikler) => seciliDisaAktar(kimlikler, dil)}
+        tumKimlikler={kimlikleriOku === undefined ? undefined : (istek) => kimlikleriOku(istek.sorgu)}
         secilemezDegerler={[URUN_SERI_OKUNAMADI]}
         varsayilanSira={{ id: URUN_SIRA_AD, yon: 'artan' }}
         ilkYon="artan"

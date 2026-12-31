@@ -148,3 +148,45 @@ describe('proxy · yenilenen oturum çerezi', () => {
     expect(y.headers.get('cache-control')).toBeNull()
   })
 })
+
+describe('proxy · eski sorgulu Hesapla adresi (TSR-331, HS3-6, HS3-78)', () => {
+  it.each([
+    ['/tr/hesapla?arac=jet&detay=1&utm_source=a', '/tr/hesapla/jet-fan?detay=1&utm_source=a'],
+    ['/en/calculate?arac=jet&detay=1&utm_source=a', '/en/calculate/jet-fan?detay=1&utm_source=a'],
+    ['/tr/hesapla?arac=perde', '/tr/hesapla/hava-perdesi'],
+    ['/en/calculate?mekan=mutfak&alan=12', '/en/calculate/room-fan?mekan=mutfak&alan=12'],
+    ['/tr/hesapla?gor=muh', '/tr/hesapla/oda-icin-fan?gor=muh'],
+  ])('%s → 308 %s (arac düşer, kalan sorgu aynen)', async (yol, hedef) => {
+    const y = await proxy(istek(yol))
+    expect(y.status).toBe(308)
+    expect(y.headers.get('location')).toBe(`https://ornek.test${hedef}`)
+  })
+
+  it('giriş yönlenmez: sorgusuz, yalnız tanınmayan sorgu (utm, fbclid) ve tanınmayan araç', async () => {
+    for (const yol of ['/tr/hesapla', '/en/calculate', '/tr/hesapla?utm_source=x&fbclid=y', '/tr/hesapla?arac=xyz']) {
+      const y = await proxy(istek(yol))
+      expect(y.status, yol).toBe(200)
+      expect(y.headers.get('location'), yol).toBeNull()
+    }
+  })
+
+  it('araç adresi sorguluyken yönlenmez (kendi adresinde açılır)', async () => {
+    const y = await proxy(istek('/tr/hesapla/jet-fan?detay=1&mekan=mutfak'))
+    expect(y.status).toBe(200)
+    expect(y.headers.get('location')).toBeNull()
+  })
+
+  it('yenilenen oturum çerezi 308 yanıtında kalır ve yanıt ortak önbelleğe girmez', async () => {
+    yenile.sonuc = YENI
+    const y = await proxy(istek('/tr/hesapla?arac=jet'))
+    expect(y.status).toBe(308)
+    expect(y.headers.get('set-cookie')).toContain('sb-abcdefgh-auth-token=base64-YENI')
+    expect(y.headers.get('cache-control')).toBe('private, no-store')
+  })
+
+  it('çerezsiz 308 önbelleği sürekli doğrulatır (yönlendirme bayatlayınca ziyaretçi kilitlenmez)', async () => {
+    const y = await proxy(istek('/tr/hesapla?arac=perde'))
+    expect(y.status).toBe(308)
+    expect(y.headers.get('cache-control')).toBe('max-age=0, must-revalidate')
+  })
+})

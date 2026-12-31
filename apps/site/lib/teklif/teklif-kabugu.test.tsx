@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ListeBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { KabukKiyasBaglam } from '@/components/kabuk/kiyas-saglayici'
 import { KabukListeBaglam } from '@/components/kabuk/liste-saglayici'
+import type { UzerineSonuc } from '@/lib/teklif/liste-deposu'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 
 const yonlendir = vi.fn()
@@ -232,5 +233,37 @@ describe('TeklifKabugu', () => {
     act(() => screen.getByRole('button', { name: 'proje-genel' }).click())
     expect(screen.getByTestId('projeler').textContent).toBe('Okul|genel')
     expect(cizilen()).toBe('Kanal Fanı:1')
+  })
+
+  it('uzerineYaz (STS-168, otopark): depoya bağlı; iki ürün TEK yazımla, adet toplanmaz üzerine yazılır; 999 aşımında liste aynı kalır; kart yolu (ekle) toplamaya devam eder', () => {
+    const donusler: UzerineSonuc[] = []
+    function Tut() {
+      const kabuk = useContext(KabukListeBaglam)
+      const yaz = (ogeler: { sku: string; adet: number }[]) =>
+        donusler.push(kabuk?.uzerineYaz?.(ogeler.map((o) => ({ ...o, adlar: { tr: null, en: null } }))) ?? { tamam: false, hata: 'depo-kapali' })
+      return (
+        <>
+          <button type="button" onClick={() => yaz([{ sku: 'VRT-1', adet: 5 }, { sku: 'EGZ-1', adet: 2 }])}>uzerine-yaz</button>
+          <button type="button" onClick={() => yaz([{ sku: 'VRT-1', adet: 9 }, { sku: 'EGZ-1', adet: 1000 }])}>asim</button>
+        </>
+      )
+    }
+    render(<Kabuk dil="tr"><Tut /><Gozlem /></Kabuk>)
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    expect(cizilen()).toBe('Kanal Fanı:2')
+    const yaz = vi.spyOn(Storage.prototype, 'setItem')
+    act(() => screen.getByRole('button', { name: 'uzerine-yaz' }).click())
+    expect(donusler[0]).toEqual({ tamam: true, satirlar: [{ sku: 'VRT-1', sonuc: 'guncellendi', adet: 5 }, { sku: 'EGZ-1', sonuc: 'eklendi', adet: 2 }] })
+    expect(yaz).toHaveBeenCalledTimes(1)
+    yaz.mockClear()
+    expect(cizilen()).toBe('Kanal Fanı:5,EGZ-1:2')
+    act(() => screen.getByRole('button', { name: 'asim' }).click())
+    expect(donusler[1]).toEqual({ tamam: false, hata: 'adet-siniri', sku: 'EGZ-1' })
+    expect(yaz).not.toHaveBeenCalled()
+    yaz.mockRestore()
+    expect(cizilen()).toBe('Kanal Fanı:5,EGZ-1:2')
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    expect(cizilen()).toBe('Kanal Fanı:6,EGZ-1:2')
   })
 })

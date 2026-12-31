@@ -86,18 +86,16 @@ export function mekanDegistir(x: Durum, id: MekanAnahtari): Durum {
   return { ...x, ...olcuBasla({ ...x, mekan: id }), ...capBasla({ ...x, mekan: id }), mekan: id, sec: null, tur: null, hDebi: '', yontem: M.debi ? 'kaynak' : 'degisim', deg: M.deg || (eski.deg && x.deg === eski.deg ? '6' : x.deg) }
 }
 
-const ARAC: readonly string[] = ['fan', 'perde', 'jet']
 const CIKIS: readonly string[] = ['kanal', 'duvar']
 
 /**
- * HS2-12: adres parametrelerini okur (test ve paylaşım): `arac, mekan, cikis, alan, yuk, deg, cap, adim, formul, detay`; eski `gor=muh` `detay=1` ile aynı (bölüm açık).
- * Yalnız ilk yüklemede okunur; "Detaylı seçim" aç/kapat dışında etkileşimde adres güncellenmez (`detay` `history.replaceState` ile yazılır, HS2-10). Okunan `alan/yuk/deg/cap` "elle girildi" sayılır. Bilinmeyen değer yok sayılır (çizim doğrulamazdı; adres çubuğundan gelir).
+ * HS2-12, HS3-7: adres parametrelerini okur (test ve paylaşım): `mekan, cikis, alan, yuk, deg, cap, adim, formul, detay`; eski `gor=muh` `detay=1` ile aynı (bölüm açık).
+ * Araç YOLDAN gelir (`taban.arac`); `?arac=` okunmaz, eski sorgulu adres sunucuda araca 308 ile gider (HS3-6). Yalnız ilk yüklemede okunur; "Detaylı seçim" aç/kapat dışında etkileşimde adres güncellenmez (`detay` `history.replaceState` ile yazılır, HS2-10). Okunan `alan/yuk/deg/cap` "elle girildi" sayılır. Bilinmeyen değer yok sayılır (çizim doğrulamazdı; adres çubuğundan gelir).
  */
 export function adresDurumu(arama: string, taban: Durum = BAS): Durum {
   const q = new URLSearchParams(arama)
   const o: Durum = { ...taban }
-  const arac = q.get('arac'), mekan = q.get('mekan'), cikis = q.get('cikis')
-  if (arac && ARAC.includes(arac)) o.arac = arac as Arac
+  const mekan = q.get('mekan'), cikis = q.get('cikis')
   if (q.get('detay') === '1' || q.get('gor') === 'muh') o.detay = true
   if (cikis && CIKIS.includes(cikis)) o.cikis = cikis as FanCikis
   if (mekan && MEKANLAR.includes(mekan as MekanAnahtari) && mekan !== 'oda') {

@@ -268,7 +268,7 @@ const ZINCIR = [
 
 describe('ZincirNoktalari', () => {
   it('belgeli zincir tek düğme olarak çizilir, basınca belge menüsü açılır; axe 0', async () => {
-    const { container } = render(<ZincirNoktalari zincir={ZINCIR} />)
+    const { container } = render(<ZincirNoktalari zincir={ZINCIR} belgeleriGosterAd="belgeleri göster" />)
     fireEvent.click(screen.getByRole('button', { name: /belgeleri göster/ }))
     expect(screen.getByRole('menu')).toBeTruthy()
     expect(screen.getAllByRole('menuitem').length).toBeGreaterThanOrEqual(3)
@@ -804,5 +804,42 @@ describe('FiyatNot', () => {
     expect(container.firstChild).toBeNull()
     rerender(<FiyatNot />)
     expect(container.firstChild).toBeNull()
+  })
+})
+
+describe('DataTable · toplu çubuk G2 (OPS-1002, 375)', () => {
+  const kur = (genislik: number) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: genislik })
+    document.documentElement.dataset.gorsel = '2'
+    const toplu = [{ ad: 'Dışa aktar', onClick: () => {} }, { ad: 'Sil', onClick: () => {}, tehlike: true }]
+    const secili = SATIRLAR_DT.map((s) => s.id)
+    return render(<DataTable etiket="T" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} secili={secili} onSecili={() => {}} toplu={toplu} tumunuSec={{ n: 1306, onClick: () => {} }} metin={{ ...METIN_DT, 'dt.tumunu-sec': 'Süzgece uyan {n} satırın hepsini seç' }} />)
+  }
+  afterEach(() => {
+    delete document.documentElement.dataset.gorsel
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
+    cleanup()
+  })
+
+  it('telefonda dört öğe (sayaç, hepsini seç, ilk iş, İşlemler) satıra kırılır, tabloyu iter; hiçbir düğme küçülmez ve yazısı tek satır kalır', () => {
+    const { container } = kur(375)
+    const bar = container.querySelector('[data-dt-toplu2]') as HTMLElement
+    expect(bar.style.position).toBe('static')
+    expect(bar.style.flexWrap).toBe('wrap')
+    expect(bar.style.overflowX).toBe('')
+    const dugmeler = [...bar.querySelectorAll('button')].filter((b) => b.getAttribute('aria-label') !== 'Seçimi kaldır')
+    expect(dugmeler.map((b) => b.textContent)).toEqual(['Süzgece uyan 1.306 satırın hepsini seç', 'Dışa aktar', 'İşlemler ▾'])
+    for (const b of dugmeler) {
+      expect(b.style.flex).toMatch(/^(0 0 auto|none)$/)
+      expect(b.style.whiteSpace).toBe('nowrap')
+    }
+  })
+
+  it('masaüstünde (1366) çubuk eskisi gibi: başlığın üstüne biner, yatay kayar, düğmeler küçülmez', () => {
+    const { container } = kur(1366)
+    const bar = container.querySelector('[data-dt-toplu2]') as HTMLElement
+    expect(bar.style.position).toBe('absolute')
+    expect(bar.style.flexWrap).toBe('')
+    expect(bar.style.overflowX).toBe('auto')
   })
 })

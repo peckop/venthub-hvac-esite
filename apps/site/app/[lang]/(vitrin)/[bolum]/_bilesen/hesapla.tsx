@@ -3,6 +3,7 @@ import './hesapla-arac.css'
 import './hesapla-sahne.css'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
+import { SEKME_SIRASI, aracKaydi, type HesaplaAraci } from '@/lib/hesaplayici/araclar'
 import { satirlariZenginlestir, urunKartBilgileri } from '@/lib/hesaplayici/fan-urun-bilgi'
 import { fanUrunBilgisiYukle, fanVeriSetiYukle } from '@/lib/hesaplayici/fan-veri-yukle'
 import { secHesapla } from '@/lib/hesaplayici/hesapla-sec'
@@ -14,10 +15,10 @@ import { rotaAdresi } from '@/lib/rota'
 import { BAS, fanSorgusu } from './hesapla-durum'
 import { HesaplaGovdesi } from './hesapla-govdesi'
 import type { OneriYaniti } from './hesapla-oneri'
-import { haMetinSuz, type HesaplaUrun } from './hesapla-ortak'
+import { haMetinSuz, seritMetni, type HesaplaUrun } from './hesapla-ortak'
 
 /**
- * Hesapla (URN-206, TSR-166, TSR-311): `/tr/hesapla`, `/en/calculate`. SUNUCU bileşeni; statik/ISR (çerez, başlık ve `searchParams` okunmaz). Tek araç
+ * Hesapla araç sayfaları (URN-206, TSR-166, TSR-311, TSR-331): `/tr/hesapla/oda-icin-fan` vb. (giriş ekranı `hesapla-giris.tsx`). SUNUCU bileşeni; statik/ISR (çerez, başlık ve `searchParams` okunmaz). Tek araç
  * (fan, hava perdesi, jet fan; sekmeli, canlı kesitli) `HesaplaGovdesi`'nin istemci ucudur ve `useSearchParams` kullanmaz: adres parametrelerini ilk
  * yüklemede `window.location.search`'ten okur (şartname HS2-12). Fan önerisi `/api/hesapla-sec` ucundan gelir (1.238 modelin listesi tarayıcıya gitmez);
  * varsayılan girdi için sunucu aynı hesabı burada yapar ve ilk HTML'e koyar (HS2-5). HRV hesaplayıcısı yoktur (OPS-701). Metin yalnız çizilen anahtarlar
@@ -29,8 +30,6 @@ import { haMetinSuz, type HesaplaUrun } from './hesapla-ortak'
  *
  * "Sırada ne var" bandında teklif listesine git eylemi YOKTUR: sayı tarayıcıdaki liste deposundandır (HS-101, HS-146) ve statik sayfa bunu bilemez.
  */
-
-const SERIT_ANAHTARLARI = ['tx.e_konumN', 'ds.konum-gizli-seviyeler', 'ds.bolumler', 'ds.diger-n'] as const
 
 /** Sözlükteki sondaki ok düşer: oku kart kendisi çizer. */
 const okSuz = (ad: string): string => ad.replace(/\s*→\s*$/, '')
@@ -75,22 +74,30 @@ async function ilkOneri(dil: Dil): Promise<OneriYaniti | null> {
   }
 }
 
-export async function hesaplaGovdesi(dil: Dil) {
+/**
+ * Araç sayfası gövdesi (TSR-331, HS3-4): `/tr/hesapla/oda-icin-fan`, `/tr/hesapla/hava-perdesi`, `/tr/hesapla/jet-fan` ve EN eşleri. Araç yoldan gelir (HS3-7);
+ * perde ve jet de artık ilk HTML'de kendi varsayılan ekranını taşır. Ürün adı, fotoğraf ve adres yalnız perde ve jet için okunur; ilk fan önerisi yalnız fan için hesaplanır.
+ * Sekme, giriş ve yol adresleri rota kaydından (kural 7).
+ */
+export async function hesaplaAracGovdesi(dil: Dil, arac: HesaplaAraci) {
   const s: Readonly<Record<string, string>> = sozluk(dil)
   const metin = haMetinSuz(s, dil)
-  const serit: Record<string, string> = {}
-  for (const anahtar of SERIT_ANAHTARLARI) serit[anahtar] = s[anahtar] ?? ''
-  const [urunler, ilk] = await Promise.all([urunBilgileri(dil), ilkOneri(dil)])
+  const [urunler, ilk] = await Promise.all([arac === 'fan' ? Promise.resolve({}) : urunBilgileri(dil), arac === 'fan' ? ilkOneri(dil) : Promise.resolve(null)])
   // Adresler rota tablosundan (kural 7); tablo çözmezse yedek yalnız burada (kaynak bekçisi `lib/katalog/sayfa` içinde elle adres istemez).
   const anasayfa = `/${dil}`
   const urunlerKoku = rotaAdresi('kok', 'urunler', dil) ?? anasayfa
   const teklifFormu = rotaAdresi('sabit', 'teklif-iste', dil) ?? anasayfa
+  const girisHref = rotaAdresi('sabit', 'hesapla', dil) ?? anasayfa
+  const sekmeler = Object.fromEntries(SEKME_SIRASI.map((k) => [k, rotaAdresi('sabit', aracKaydi(k).adresKimligi, dil) ?? girisHref])) as Record<HesaplaAraci, string>
   return (
     <HesaplaGovdesi
       dil={dil === 'en' ? 'EN' : 'TR'}
+      arac={arac}
+      sekmeler={sekmeler}
+      girisHref={girisHref}
       anasayfaHref={anasayfa}
       metin={metin}
-      serit={serit}
+      serit={seritMetni(s)}
       urunler={urunler}
       teklifHref={teklifFormu}
       veri={HESAP_VERISI}
@@ -107,4 +114,11 @@ export async function hesaplaGovdesi(dil: Dil) {
       }}
     />
   )
+}
+
+/** Araç sayfasının üst verisi (HS3-15): başlık = araç adı + " hesabı" (`ha.arac-ust-baslik`), açıklama aracın bugünkü giriş cümlesi (`ds.hesapla-alt`). */
+export function hesaplaAracMetinleri(dil: Dil, arac: HesaplaAraci): { baslik: string; aciklama: string } {
+  const s: Readonly<Record<string, string>> = sozluk(dil)
+  const ad = s[aracKaydi(arac).ad] ?? ''
+  return { baslik: (s['ha.arac-ust-baslik'] ?? '').split('{ad}').join(ad), aciklama: s['ds.hesapla-alt'] ?? '' }
 }

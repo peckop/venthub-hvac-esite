@@ -21,5 +21,7 @@ export default async function PanelOlcumUrunIliskileriSayfasi({ params, searchPa
   const supabase = await panelOlcumIstemcisi(bos)
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return UrunIliskileriGovdesi({ supabase, lang, arama, taban: PANEL_OLCUM_KOKU })
+  // URN-435: ölçüm yolunda da "Süzgece uyan N satırın hepsini seç" çıksın diye SALT OKUNUR ölçüm kimlik eylemi (örnek veri; üretim yolu `kimlik-eylemi.ts` kullanır).
+  const { olcumIliskiKimlikleri } = await import('@/lib/panel-olcum/kimlik-eylem')
+  return UrunIliskileriGovdesi({ supabase, lang, arama, taban: PANEL_OLCUM_KOKU, kimlikleriOku: olcumIliskiKimlikleri })
 }

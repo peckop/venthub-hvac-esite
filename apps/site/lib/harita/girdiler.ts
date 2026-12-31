@@ -1,4 +1,5 @@
 import { DILLER, type Dil } from '@/lib/dil'
+import { ACIK_ARACLAR } from '@/lib/hesaplayici/araclar'
 import { ROTA_TABLOSU, adresParcala, kayitAdresi, type RotaKaydi } from '@/lib/rota'
 import { yaziAdresi } from '@/lib/yazi/adres'
 import type { YayinKumeleri } from './kumeler'
@@ -38,6 +39,12 @@ export const SABIT_SAYFALAR: readonly string[] = [
   'yasal-teslimat',
 ]
 
+/**
+ * Açık Hesapla araçlarının sabit kayıtları (TSR-331, HS3-16): kimlikler araç kaydından okunur (`lib/hesaplayici/araclar.ts`); kapalı araç (`acik:false`) buraya girmez,
+ * yani adresi haritaya çıkmaz. Kayıtlar tohumda değil site ekindedir (`lib/rota/site-eki.ts`), bu yüzden `SABIT_SAYFALAR` ile (tohum bayrağı kapısı) ayrı tutulur.
+ */
+export const HESAPLA_ARAC_SAYFALARI: readonly string[] = ACIK_ARACLAR.map((a) => a.adresKimligi)
+
 export interface HaritaGirdisi {
   /** İlk (kanonik) adres: tam URL. */
   readonly url: string
@@ -57,7 +64,7 @@ function dilGirer(kayit: RotaKaydi, dil: Dil, adres: string, k: YayinKumeleri): 
     case 'kok':
       return true
     case 'sabit':
-      return SABIT_SAYFALAR.includes(kayit.kimlik) && !adres.includes('{')
+      return (SABIT_SAYFALAR.includes(kayit.kimlik) || HESAPLA_ARAC_SAYFALARI.includes(kayit.kimlik)) && !adres.includes('{')
     case 'kategori':
     case 'aile':
     case 'aileSayfa':

@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 
 import { type ListeBakisi, type ListeEylemi, type ListeSutunu, SunucuListe } from '@/components/panel/liste'
+import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
 import { type IliskiMetni, TUR_AD_ANAHTARI } from '@/lib/panel/urun-iliskileri/metin'
 import { gorunenAd, type IliskiListeSatiri, type IliskiSayimlari, SIRA_ILISKI, SIRA_ILISKILI, SIRA_URUN, SUZGEC_ILISKI, SUZGEC_URUN } from '@/lib/panel/urun-iliskileri/sorgu'
 import { ILISKI_TURLERI, type IliskiTuru } from '@/lib/panel/urun-iliskileri/tipler'
@@ -31,13 +32,15 @@ export interface IliskiListeProps {
   metin: IliskiMetni
   /** Alt durum şeridi metni ("{n} ilişki · {u} ürün", prototipte PanelShell `durum` alanı); verilmezse kalıp "{n} kayıt" yazar. */
   durumMetni?: string
+  /** "Süzgece uyan N satırın hepsini seç" (URN-435): sunucu eylemi (kimlik eylemi). Verilmezse (ölçüm yolu) düğme çıkmaz. */
+  kimlikleriOku?: (sorgu: string, dil: string) => Promise<KimlikSonucu>
 }
 
 const KOK_STILI = { display: "flex", flexDirection: "column", flex: "1 0 auto" } as const
 
 export function IliskiListe(p: IliskiListeProps) {
   const router = useRouter()
-  const { metin, dil } = p
+  const { metin, dil, kimlikleriOku } = p
   const M = (k: string): string => metin[k] ?? ''
   const turAdi = (t: IliskiTuru): string => M(TUR_AD_ANAHTARI[t])
   const kaynakAdi = (s: IliskiListeSatiri): string => gorunenAd(s.kaynakKodu, s.kaynakAdTr, s.kaynakAdEn, dil)
@@ -81,6 +84,8 @@ export function IliskiListe(p: IliskiListeProps) {
   return (
     <div data-liste-kalip="urun-iliski" style={KOK_STILI}>
       <SunucuListe<IliskiListeSatiri>
+      // Prototip ortak liste-kalip.js (PanelUrunIliski): seçim arama, süzgeç, sayfa değişince kalır (satır no ölçülemedi).
+      secimKurali="kal"
       ad="urun-iliskileri"
       etiket={M('pn.k-iliski')}
       sutunAnahtar="urun-iliskileri"
@@ -90,6 +95,7 @@ export function IliskiListe(p: IliskiListeProps) {
       dil={dil}
       sayfaVerisi={{ satirlar: p.satirlar, toplam: p.toplam, sayfa: p.sayfa, boyut: p.boyut }}
       sorgu={p.sorgu}
+      tumKimlikler={kimlikleriOku === undefined ? undefined : (istek) => kimlikleriOku(istek.sorgu, dil)}
       // Açılışta sıralı sütun oku YOK (prototip liste-kalip.js: siraIlk verilmez; 27 Aralık yan yana ölçüm). Sunucu yine Ürün artan sıralar; ok yalnız adresteki/seçilen sırada çizilir.
       ilkYon="artan"
       aramaYerTutucu={M('pi.ara-ipucu')}

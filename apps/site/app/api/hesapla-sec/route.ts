@@ -1,6 +1,7 @@
 import { satirlariZenginlestir } from '@/lib/hesaplayici/fan-urun-bilgi'
 import { fanUrunBilgisiYukle, fanVeriSetiYukle } from '@/lib/hesaplayici/fan-veri-yukle'
 import { hesaplaSecIsle } from '@/lib/hesaplayici/hesapla-sec'
+import { serverTiming, sogukAsamalariTopla, sogukBaslikAdi } from '@/lib/katalog/sayfa/hesapla-soguk-olcum'
 import { gunluk } from '@/lib/tazeleme/gunluk'
 import { cokFazlaIstek, oranSiniri } from '@/lib/yetki/oran-siniri'
 
@@ -27,14 +28,19 @@ export async function GET(istek: Request): Promise<Response> {
   const sinir = oranSiniri({ uc: UC, pencereMs: PENCERE_MS, azami: AZAMI }, istek.headers)
   if (!sinir.izin) return cokFazlaIstek(sinir.retryAfterSn)
   const arama = new URL(istek.url).searchParams
-  const sonuc = await hesaplaSecIsle(arama, fanVeriSetiYukle, gunlugeYaz('hesapla-sec-veri-okunamadi'))
+  const { sonuc, asamalar } = await sogukAsamalariTopla(() => hesaplaSecIsle(arama, fanVeriSetiYukle, gunlugeYaz('hesapla-sec-veri-okunamadi')))
   let govde = sonuc.govde
   let tamam = true
+  const zenginBas = performance.now()
   if (sonuc.durum === 200 && govde.durum === 'ok') {
     const z = await satirlariZenginlestir(govde, arama.get('lang') === 'en' ? 'en' : 'tr', fanUrunBilgisiYukle, gunlugeYaz('hesapla-sec-urun-okunamadi'))
     govde = z.yanit
     tamam = z.tamam
   }
-  const basliklar = sonuc.durum === 200 && tamam ? { 'Cache-Control': 'public, s-maxage=300' } : { 'Cache-Control': 'no-store' }
+  const zenginMs = performance.now() - zenginBas
+  const basliklar: Record<string, string> = sonuc.durum === 200 && tamam ? { 'Cache-Control': 'public, s-maxage=300' } : { 'Cache-Control': 'no-store' }
+  // Server-Timing (URN-436): önbellek kaçırılırsa veri setinin aşama süreleri; zenginleştirme her yanıtta. CDN'de önbelleğe girmiş yanıt, onu üreten
+  // isteğin süresini taşır (`Age` başlığı ayırır). Süreler gizli değildir: yalnız aşama adı ve ms.
+  basliklar['Server-Timing'] = serverTiming([...asamalar.map(sogukBaslikAdi), { ad: 'zenginlestirme', ms: zenginMs }])
   return Response.json(govde, { status: sonuc.durum, headers: basliklar })
 }

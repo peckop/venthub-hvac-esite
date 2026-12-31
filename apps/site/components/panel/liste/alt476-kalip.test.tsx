@@ -32,7 +32,7 @@ const sutunlar: ListeSutunu<Satir>[] = [
   { id: 'tur', ad: 'Tür', metin: (k) => k.tur, hucre: (k) => k.tur, suzgec: { baslik: 'Türler' } },
 ]
 const uret = (n: number): Satir[] => Array.from({ length: n }, (_, i) => ({ id: `id${i}`, ad: `Kayıt ${i}`, tur: i % 2 === 0 ? 'Fan' : 'Klima' }))
-const ortak = { ad: 'deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, metin, dil: 'tr' as const, bos: 'Kayıt yok' }
+const ortak = { ad: 'deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, secimKurali: 'kal' as const, metin, dil: 'tr' as const, bos: 'Kayıt yok' }
 const sayfa = (n: number) => ({ satirlar: uret(n), toplam: n, sayfa: 1, boyut: 50 })
 
 /** Yuvanın sözleşme dışı yanıtlarını (eksik iz, yanlış tür) tipli sonuca çevirmeden sınamak için tek dar dönüşüm. */

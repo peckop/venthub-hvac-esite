@@ -16,7 +16,7 @@ import { BOS_DURUM, type ListeDurumu } from '@/lib/panel/liste/tipler'
 import { sayfaAdresi } from '@/lib/panel/adres'
 import { ACIK_DURUMLAR, durumAnahtari, LISTE_DURUMLARI } from '@/lib/panel/teklifler/durum'
 import { acikSayisi, CEVAP_GUN, durumPayi, HIZLI_KAPALI, hizliCoz, type HizliKimlik, hizliSayilari, hizliUyar, kazanmaOrani, ortalamaKar, panoSutunlari, paraToplami, siteKaynagiMi, tarihUyar as tarihUyarKaydi, tutarYazisi } from '@/lib/panel/teklifler/gorunum'
-import { doldur } from '@/lib/panel/teklifler/doldur'
+import { doldur, doldurSayili } from '@/lib/panel/teklifler/doldur'
 import { karOrani, type TeklifKaydi } from '@/lib/panel/teklifler/okuma'
 import type { TarihAraligi } from '@/lib/panel/teklifler/suzgec'
 import type { AdayOkumasi, SorumluSonucu } from '@/lib/panel/teklifler/sorumlu-yazma'
@@ -30,7 +30,7 @@ import { OnizlemePaneli } from './onizleme-paneli'
 import { SorumluPaneli } from './sorumlu-paneli'
 import { teklifPanoKarti } from './pano-kart'
 import { onizlemeAcikMi, onizlemeTercihiAbone, onizlemeTercihiEtkin, onizlemeTercihiOku, onizlemeTercihiYaz } from './onizleme-tercihi'
-import { aramaAlanlari, aramaAlanMetni, aramaMetni, gecikmeYazisi, karYazisi, numaraEylemleri, panoyaKopyala, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
+import { aramaAlanlari, aramaAlanMetni, aramaMetni, gecikmeYazisi, karYazisi, yuzdeYazisi, numaraEylemleri, panoyaKopyala, satirEylemleri, teklifBakisi, teklifSutunlari } from './tablo'
 import { TeklifPanosu } from './teklif-panosu'
 
 /**
@@ -142,8 +142,6 @@ function adresDegistiBildir(): void {
     // Olay gönderilemiyorsa liste yeni adresi bir sonraki gezinmede okur.
   }
 }
-
-const yuzdeYazisi = (v: number, yerel: string): string => `%${v.toLocaleString(yerel, { maximumFractionDigits: 1 })}`
 
 /** Kayıtlı görünüm deposu (DS `ListToolbar.gorunumKayit`): aynı depoyu araç çubuğundaki "Görünümü kaydet" yazar; değişince `vh-gorunum` olayı gelir. */
 const kayitliAbone = (f: () => void): (() => void) => {
@@ -328,7 +326,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   const acikToplamYazisi = acikToplam === null ? '' : tutarYazisi(acikToplam.toplam, acikToplam.para, yerel)
   const ozetOgeleri = (): PanoOzetOge[] => [
     { ad: M('tk.hz-acik'), deger: `${acikSayisi(gorunenler)}${acikToplamYazisi === '' ? '' : ` · ${acikToplamYazisi}`}`, onClick: () => hizliSec('acik'), secili: hizli === 'acik' },
-    { ad: M('so.s-kazanma'), deger: kazanma === null ? '—' : yuzdeYazisi(kazanma, yerel), ipucu: M('so.kisi-alt') },
+    { ad: M('so.s-kazanma'), deger: kazanma === null ? '—' : yuzdeYazisi(kazanma, dil), ipucu: M('so.kisi-alt') },
     ...(ortKar === null ? [] : [{ ad: M('tk.pano-o-kar'), deger: karYazisi(ortKar, dil), ipucu: M('tk.k-oran') }]),
     { ad: M('tk.hz-dolacak'), deger: String(ozetSayilari.dolacak), uyari: ozetSayilari.dolacak > 0, onClick: () => hizliSec('dolacak'), secili: hizli === 'dolacak' },
     { ad: M('tk.hz-cevapsiz'), deger: String(ozetSayilari.cevapsiz), uyari: ozetSayilari.cevapsiz > 0, onClick: () => hizliSec('cevapsiz'), secili: hizli === 'cevapsiz', ipucu: doldur(M('tk.pano-cevapsiz-ipucu'), { n: CEVAP_GUN }) },
@@ -361,7 +359,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
   const paralar = new Set(gorunenler.map((t) => t.para ?? ''))
   const gorunenToplam = paraToplami(gorunenler)
   const toplamSatiri: Record<string, string | number | null> = {
-    no: doldur(M('tk.tt-gosterilen'), { n: teklifler.length, m: gorunenler.length }),
+    no: doldurSayili(M, 'tk.tt-gosterilen', 'tkl.gosterilen-tek', teklifler.length, { m: gorunenler.length }),
     ...(gorunenler.length === 0 ? {} : paralar.size > 1 ? { tutar: doldur(M('dt.toplam-para'), { n: paralar.size }) } : gorunenToplam === null ? {} : { tutar: tutarYazisi(gorunenToplam.toplam, gorunenToplam.para, yerel) }),
   }
 
@@ -535,7 +533,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
           onKapat={() => setSorumluPanel(null)}
           onBitti={(atanan, ad) => {
             setSorumluPanel(null)
-            setKopyaIletisi(doldur(M('tkl.sorumlu-yapildi'), { n: atanan, a: ad }))
+            setKopyaIletisi(doldurSayili(M, 'tkl.sorumlu-yapildi', 'tkl.sorumlu-yapildi-tek', atanan, { a: ad }))
             yonlendirici.refresh()
           }}
         />
@@ -627,14 +625,12 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
       ) : null}
 
       <IstemciListe<TeklifKaydi>
+        // Prototip teklifler-mantik `yaz`: arama, süzgeç ve sayfa değişince `secili: []`, sıralama düşürmez (satır no ölçülemedi).
+        secimKurali="dusur"
         key={listeAnahtari}
         ad="teklifler"
         // Prototip Teklifler (TSR-307): araç satırı → tablo 8, Grupla · Önizleme görünüm anahtarından hemen sonra, Sütunlar yalnız Tablo'da, telefonda arama kabı tam genişlik.
         aracAraligi="siki"
-        // "Sığmayan sütun gizlendi" notu KAPALI kalır (STS-159 F1, OPS 30 Aralık): prototipte not kabuk durum çubuğuna yazılır (DS bundle.js 26566-26579, `ek` kanalı), sitede kalıp onu
-        // tablo altına düşürür (yanlış yer). Gizlenen küme 1366 (önizleme açık: Kâr · Sorumlu), 1351 ve 1604'te prototiple AYNIDIR; çubuğa yazdırma Tasarım'ın kalıp işi (TSR-315):
-        // o gelince bu satır tek satırla (`gizlenenNotu` kapatması kalkar) açılır.
-        gizlenenNotu={false}
         aracSagYeri="gorunumden-sonra"
         sutunYalnizTabloda
         // Telefon (prototip 375, TSR-307): araç satırının ÜSTÜNDE hızlı görünüm hap şeridi; kartların üstünde durum sekmeleri + özet (yalnız "Açık teklif" ve "Ort. kâr"). Arama kabı sarmaz (prototipte sarmıyor).
@@ -699,7 +695,7 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         panoKart={(t) => teklifPanoKarti(t, baglam)}
         suzgecBlokDuzeni={rayDuzeni}
         // Özet yazısı durum şeridindedir (prototip `sayi-metin`: PanelShell durum çubuğu); telefonda sayfa başlığının altında (prototip PanelShell `durum`).
-        durumMetni={doldur(M('tk.ozet'), { n: teklifler.length, a: acikSayisi(teklifler), b: gorunenler.length })}
+        durumMetni={doldurSayili(M, 'tk.ozet', 'tkl.ozet-tek', teklifler.length, { a: acikSayisi(teklifler), b: gorunenler.length })}
         durumYeri="baslik"
         // Telefonda başlık altında özet yazısı yok (prototip 375: başlık 342,8×40 tek satır; +29 pano-pay, +17 sayaç kayması); masaüstü durum çubuğu etkilenmez.
         telefonSayi="yok"
