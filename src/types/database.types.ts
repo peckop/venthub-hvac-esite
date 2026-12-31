@@ -7105,7 +7105,8 @@ export type Database = {
           buyer_kind: string | null
           cancel_reason: string | null
           cancelled_at: string | null
-          contact_email: string
+          cari_id: string | null
+          contact_email: string | null
           contact_name: string
           contact_phone: string
           converted_order_id: string | null
@@ -7124,11 +7125,14 @@ export type Database = {
           source_project_id: string | null
           status: string
           superseded_by: string | null
+          teklif_turu: string | null
           tenant_id: string
           total_amount: number | null
           updated_at: string
           user_id: string | null
           valid_until: string | null
+          yer_id: string | null
+          yetkili_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -7145,7 +7149,8 @@ export type Database = {
           buyer_kind?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
-          contact_email: string
+          cari_id?: string | null
+          contact_email?: string | null
           contact_name: string
           contact_phone: string
           converted_order_id?: string | null
@@ -7164,11 +7169,14 @@ export type Database = {
           source_project_id?: string | null
           status?: string
           superseded_by?: string | null
+          teklif_turu?: string | null
           tenant_id?: string
           total_amount?: number | null
           updated_at?: string
           user_id?: string | null
           valid_until?: string | null
+          yer_id?: string | null
+          yetkili_id?: string | null
         }
         Update: {
           accept_channel?: string | null
@@ -7184,7 +7192,8 @@ export type Database = {
           buyer_kind?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
-          contact_email?: string
+          cari_id?: string | null
+          contact_email?: string | null
           contact_name?: string
           contact_phone?: string
           converted_order_id?: string | null
@@ -7203,11 +7212,14 @@ export type Database = {
           source_project_id?: string | null
           status?: string
           superseded_by?: string | null
+          teklif_turu?: string | null
           tenant_id?: string
           total_amount?: number | null
           updated_at?: string
           user_id?: string | null
           valid_until?: string | null
+          yer_id?: string | null
+          yetkili_id?: string | null
         }
         Relationships: [
           {
@@ -7230,6 +7242,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "venthub_quotes"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venthub_quotes_cari_fk"
+            columns: ["tenant_id", "cari_id"]
+            isOneToOne: false
+            referencedRelation: "cari"
+            referencedColumns: ["tenant_id", "id"]
           },
           {
             foreignKeyName: "venthub_quotes_converted_order_id_fkey"
@@ -7293,6 +7312,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "admin_users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venthub_quotes_yer_fk"
+            columns: ["tenant_id", "yer_id"]
+            isOneToOne: false
+            referencedRelation: "yer"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "venthub_quotes_yetkili_fk"
+            columns: ["tenant_id", "yetkili_id"]
+            isOneToOne: false
+            referencedRelation: "cari_yetkili"
+            referencedColumns: ["tenant_id", "id"]
           },
         ]
       }
@@ -8261,6 +8294,10 @@ export type Database = {
           updated_at: string
           vade: string
         }[]
+      }
+      cari_yetkili_ile_olustur: {
+        Args: { p_cari: Json; p_yetkili: Json }
+        Returns: Json
       }
       create_quote_with_items: {
         Args: { p_items: Json; p_quote: Json }
