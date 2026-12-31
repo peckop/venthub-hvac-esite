@@ -175,10 +175,20 @@ export function JetSahne({ W, H, J, ilk, fmt, mob = false, metin }: JetSahneProp
   if (adet > 0) {
     const bF = c.out.length
     const zf = hd - (tun ? 1.3 : 0.95)
-    const akis = (p: readonly Nokta3[]): void => c.ek(<Akis d={'M' + p.map((a) => q(...a)).map((a) => f1(a[0]) + ' ' + f1(a[1])).join('L')} sure={sure} kalin={mob ? 1.6 : 2} renk={T(4)} ara="8 12" per={20} />)
-    const len = Math.min(1.6, (0.7 * Ld) / Math.max(1, m)), rf = Math.min(tun ? 0.55 : 0.45, len * 0.35)
+    const akis = (p: readonly Nokta3[]): void => {
+      const P = p.map((a) => q(...a)), E = P[P.length - 1] as Nokta2, F = P[P.length - 2] as Nokta2
+      const dx = E[0] - F[0], dy = E[1] - F[1], Ln = Math.hypot(dx, dy) || 1, ux = dx / Ln, uy = dy / Ln, bx = E[0] - ux * 11, by = E[1] - uy * 11, hw = mob ? 4.5 : 6
+      c.ek(
+        <g>
+          <Akis d={'M' + P.map((a) => f1(a[0]) + ' ' + f1(a[1])).join('L')} sure={sure} kalin={mob ? 1.8 : 2.4} renk={SOL} ara="11 13" per={24} dur={!ilk} />
+          <path d={`M${f1(E[0])} ${f1(E[1])}L${f1(bx - uy * hw)} ${f1(by + ux * hw)}L${f1(bx + uy * hw)} ${f1(by - ux * hw)}Z`} fill={SOL} />
+        </g>,
+      )
+    }
+    /* En küçük çizim boyutu: fan silindiri ve halkası adet ve ölçüden bağımsız sabit okunur boyutta (örnekteki gibi); yalnız sıra aralığına sığacak kadar kısalır */
+    const len = Math.min(1.7, (0.95 * Ld) / Math.max(1, m)), rf = tun ? 0.62 : 0.52
     const olu: Array<[number, number]> = []
-    for (let j = 0; j < k; j++) for (let i = 0; i < m; i++) olu.push([tun ? xv : ((j + 0.5) * Wd) / k, ((i + 0.5) * Ld) / m])
+    for (let i = 0; i < m; i++) for (let j = 0; j < k; j++) olu.push([tun ? xv : ((j + 0.5) * Wd) / k, ((i + 0.5) * Ld) / m])
     const cizilecek = olu.slice(0, adet)
     if (tun) {
       const ucu = (x: number): Nokta3[] => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((t) => { const u = t / 8; return [x + (xv - x) * u * u, 0.6 + (Ld - 1.4) * u, 0.05] as Nokta3 })

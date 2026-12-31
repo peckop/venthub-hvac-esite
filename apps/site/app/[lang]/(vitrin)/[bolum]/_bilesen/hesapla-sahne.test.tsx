@@ -192,6 +192,27 @@ describe('JetSahne', () => {
     expect(t).toContain('50 m × 20 m · 20 jet fan')
   })
 
+  it('uzak ölçek: 100 m × 40 m, 6 fan: fan çizimi 50 m × 20 m ile aynı okunur boyutta kalır', () => {
+    const fanKutu = (c: HTMLElement): number[] => Array.from(c.querySelectorAll('[data-ha="fan"] > polygon[fill="url(#ha-fan)"]')).map((p) => {
+      const xs = (p.getAttribute('points') ?? '').split(' ').map((s) => Number(s.split(',')[0]))
+      return Math.round(Math.max(...xs) - Math.min(...xs))
+    })
+    const kucuk = ciz()
+    const buyuk = ciz({ J: { ...jetS, girdi: { ...jetS.girdi, L: 100, W: 40 } } })
+    expect(fanKutu(buyuk.container)).toHaveLength(6)
+    expect(Math.min(...fanKutu(buyuk.container))).toBeGreaterThanOrEqual(12)
+    expect(Math.min(...fanKutu(kucuk.container))).toBeGreaterThanOrEqual(12)
+  })
+
+  it('akış çizgisinin ucunda ok başı var; debi yokken çizgiler durur', () => {
+    const { container } = ciz()
+    const cizgi = container.querySelectorAll('[data-ha="fan"] .ha-akis').length
+    expect(cizgi).toBeGreaterThan(0)
+    expect(container.querySelectorAll('[data-ha="fan"] .ha-akis + path').length).toBe(cizgi)
+    const yok = ciz({ ilk: null })
+    expect(yok.container.querySelectorAll('.ha-akis')).toHaveLength(0)
+  })
+
   it('hata ya da öneri yok: fan çizilmez, örnek sahne ve ölçü yazısı kalır', () => {
     const a = ciz({ J: { hata: 'jf.hata-olcu' }, ilk: null })
     expect(a.container.querySelector('[data-ha="fan"]')).toBeNull()
