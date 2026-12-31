@@ -5,7 +5,7 @@ import { EPOSTA_RPC } from '@/lib/panel/kullanicilar/okuma'
 import { sahteIstemci } from '@/lib/panel/kullanicilar/test-istemcisi'
 import { KullanicilarGovdesi } from './govde'
 import KullanicilarSayfasi from './page'
-import { durumSatiri, kullaniciMetniDilden } from './metin-dilden'
+import { durumSatiri, kullaniciMetniDilden, tabloMetniDilden } from './metin-dilden'
 
 /**
  * Kullanıcılar ekranının ortak liste kalıbı yuvaları (STS-135, kalıp #3972): kırıntı, rayın Durum, Görünüm, Grupla, İndir ve Kayıtlı görünümler blokları, alt durum şeridi
@@ -228,6 +228,8 @@ describe('rayda İndir bloğu: "Listeyi Excel\'e indir" SUNUCU eylemiyle (izli);
       [{ ok: false as const, hata: { kod: 'iz-yazilamadi' } }, T['sy.ku-csv-hata-iz']],
       [{ ok: false as const, hata: { kod: 'yetkisiz' } }, T['sy.hata-yetkisiz']],
       [{ ok: false as const, hata: { kod: 'okunamadi' } }, T['sy.ku-csv-hata']],
+      // URN-438: oran sınırı / eşzamanlı eylem reddi sözlükteki liste.cok-istek iletisine çevrilir (ham kod değil).
+      [{ ok: false as const, hata: { kod: 'cok-istek' } }, tabloMetniDilden('tr')['liste.cok-istek']],
     ] as const) {
       excelEylem.mockResolvedValueOnce(sonuc)
       fireEvent.click(excelDugmesi())

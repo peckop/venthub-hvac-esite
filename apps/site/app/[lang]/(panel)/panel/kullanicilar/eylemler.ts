@@ -2,7 +2,8 @@
 
 import { dilMi, VARSAYILAN_DIL } from '@/lib/dil'
 import { cagiranBilgisi } from '@/lib/panel/kullanicilar/kimlik'
-import { type DisaAktarSonucu, kullaniciDisaAktar } from '@/lib/panel/kullanicilar/disa-aktar'
+import { type DisaAktarIstegi, type DisaAktarSonucu, kullaniciDisaAktar, kullaniciOnKontrol } from '@/lib/panel/kullanicilar/disa-aktar'
+import { pahaliEylemSiniri } from '@/lib/panel/liste/pahali-eylem-siniri'
 import { type KullaniciSonucu, type TopluSonucu, kullaniciRolKaydet, kullaniciTopluRolKaydet } from '@/lib/panel/kullanicilar/yazma'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
@@ -56,5 +57,11 @@ async function disaAktar(dil: string, bicim: 'csv' | 'xlsx', suzgec?: string): P
   const gercekDil = dilMi(dil) ? dil : VARSAYILAN_DIL
   const supabase = await supabaseSunucuIstemcisi()
   const kim = await cagiranBilgisi(supabase)
-  return kullaniciDisaAktar(supabase, { oturumRolu: kim.oturumRolu, kiraciId: kim.kiraciId, aktorId: kim.benimId, metin: csvMetniDilden(gercekDil), dil: gercekDil, bicim, suzgec })
+  const istek: DisaAktarIstegi = { oturumRolu: kim.oturumRolu, kiraciId: kim.kiraciId, aktorId: kim.benimId, metin: csvMetniDilden(gercekDil), dil: gercekDil, bicim, suzgec }
+  // PAHALI EYLEM SINIRI (URN-438): dar yetki ve süzgeç ön kontrolü SINIRDAN önce (yetkisiz ya da geçersiz istek kotadan yemez, kilit almaz);
+  // sonra kullanıcı anahtarlı oran sınırı ve tek eşzamanlı eylem kilidi. Ret = `cok-istek` (okuma ve iz yok); fırlatma yolu eskisi gibi yukarı çıkar.
+  const on = kullaniciOnKontrol(istek)
+  if (on !== null) return on
+  const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'disa-aktar', () => kullaniciDisaAktar(supabase, istek))
+  return sonuc.durum === 'tamam' ? sonuc.deger : sonuc.durum === 'cok-istek' ? { ok: false, hata: { kod: 'cok-istek' } } : { ok: false, hata: { kod: 'yetkisiz' } }
 }

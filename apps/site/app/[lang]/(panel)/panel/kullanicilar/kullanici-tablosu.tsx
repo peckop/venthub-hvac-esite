@@ -139,7 +139,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
       // Prototip: İndir ekrandaki SÜZÜLMÜŞ listeyi verir. Süzgeç yoksa ikinci argüman hiç gitmez (sunucu tüm listeyi verir); varsa yalnız KOD gider, sunucu doğrular.
       const sonuc = suzgec === null ? await excelEylemi(dil) : await excelEylemi(dil, suzgec)
       if (!sonuc.ok) {
-        setIndirIleti({ tur: 'uyari', metin: sonuc.hata.kod === 'iz-yazilamadi' ? metin.csvHataIz : sonuc.hata.kod === 'yetkisiz' ? metin.hata.yetkisiz : metin.csvHata })
+        setIndirIleti({ tur: 'uyari', metin: sonuc.hata.kod === 'iz-yazilamadi' ? metin.csvHataIz : sonuc.hata.kod === 'yetkisiz' ? metin.hata.yetkisiz : sonuc.hata.kod === 'cok-istek' ? (tabloMetni['liste.cok-istek'] ?? metin.csvHata) : metin.csvHata })
         return
       }
       dosyaIndir(sonuc.dosyaAdi, Uint8Array.from(atob(sonuc.icerik), (k) => k.charCodeAt(0)), EXCEL_TURU)

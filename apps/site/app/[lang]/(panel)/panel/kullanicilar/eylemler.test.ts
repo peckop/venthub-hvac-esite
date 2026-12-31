@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { pahaliEylemSiniri } from '@/lib/panel/liste/pahali-eylem-siniri'
+
 import { kaydetKullaniciRol, kullaniciCsvIndir, kullaniciExcelIndir, topluKullaniciRol } from './eylemler'
 
 /** Sunucu eylemleri ince kabuktur: kapı ilk ifade, kimlik YALNIZ belirteçten, dönüş sabit şekil. Kararların kendisi lib/panel/kullanicilar testlerindedir. */
@@ -11,17 +13,20 @@ const cagiran = vi.hoisted(() => vi.fn())
 const rolKaydet = vi.hoisted(() => vi.fn())
 const topluKaydet = vi.hoisted(() => vi.fn())
 const disaAktar = vi.hoisted(() => vi.fn())
+const onKontrol = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: fabrika }))
 vi.mock('@/lib/panel/kullanicilar/kimlik', () => ({ cagiranBilgisi: cagiran }))
 vi.mock('@/lib/panel/kullanicilar/yazma', () => ({ kullaniciRolKaydet: rolKaydet, kullaniciTopluRolKaydet: topluKaydet }))
-vi.mock('@/lib/panel/kullanicilar/disa-aktar', () => ({ kullaniciDisaAktar: disaAktar }))
+vi.mock('@/lib/panel/kullanicilar/disa-aktar', () => ({ kullaniciDisaAktar: disaAktar, kullaniciOnKontrol: onKontrol }))
 
 const KIM = { oturumRolu: 'super_admin', kiraciId: 'k-1', benimId: 'ben-1' }
 
 beforeEach(() => {
   sira.length = 0
-  for (const f of [kapi, fabrika, cagiran, rolKaydet, topluKaydet, disaAktar]) f.mockReset()
+  pahaliEylemSiniri.sifirla()
+  for (const f of [kapi, fabrika, cagiran, rolKaydet, topluKaydet, disaAktar, onKontrol]) f.mockReset()
+  onKontrol.mockReturnValue(null)
   kapi.mockImplementation(async () => {
     sira.push('kapi')
   })
@@ -109,5 +114,59 @@ describe('kimlik belirteçten gelir, istemci parametresinden değil', () => {
     const m = (disaAktar.mock.calls[0]?.[1] as { metin: { eposta: string; rolAdi: (k: string) => string } }).metin
     expect(m.eposta).toBe('Email')
     expect(m.rolAdi('sales')).toBe('Sales')
+  })
+})
+
+describe('pahalı eylem sınırı (URN-438): dışa aktarma kullanıcı anahtarlı oran sınırı ve tek eşzamanlı eylem kilidi', () => {
+  const YETKISIZ = { ok: false, hata: { kod: 'yetkisiz' } }
+  const COK_ISTEK = { ok: false, hata: { kod: 'cok-istek' } }
+
+  it('pencerede 10 kabul; 11. istek cok-istek döner ve iş (okuma, iz) çağrılmaz; CSV ve Excel aynı sayacı paylaşır', async () => {
+    for (let i = 0; i < 5; i++) expect(await kullaniciCsvIndir('tr')).toMatchObject({ ok: true })
+    for (let i = 0; i < 5; i++) expect(await kullaniciExcelIndir('tr')).toMatchObject({ ok: true })
+    expect(disaAktar).toHaveBeenCalledTimes(10)
+    expect(await kullaniciCsvIndir('tr')).toEqual(COK_ISTEK)
+    expect(await kullaniciExcelIndir('tr')).toEqual(COK_ISTEK)
+    expect(disaAktar).toHaveBeenCalledTimes(10)
+  })
+
+  it('başka kullanıcının kotası ayrıdır (kullanıcı anahtarı)', async () => {
+    for (let i = 0; i < 10; i++) await kullaniciCsvIndir('tr')
+    expect(await kullaniciCsvIndir('tr')).toEqual(COK_ISTEK)
+    cagiran.mockResolvedValue({ ...KIM, benimId: 'ben-2' })
+    expect(await kullaniciCsvIndir('tr')).toMatchObject({ ok: true })
+  })
+
+  it('yetkisiz ya da geçersiz süzgeçli istek kotadan YEMEZ ve kilit almaz (ön kontrol sınırdan önce)', async () => {
+    onKontrol.mockReturnValue(YETKISIZ)
+    for (let i = 0; i < 15; i++) expect(await kullaniciExcelIndir('tr')).toEqual(YETKISIZ)
+    expect(disaAktar).not.toHaveBeenCalled()
+    onKontrol.mockReturnValue(null)
+    for (let i = 0; i < 10; i++) expect(await kullaniciExcelIndir('tr')).toMatchObject({ ok: true })
+    expect(await kullaniciExcelIndir('tr')).toEqual(COK_ISTEK)
+  })
+
+  it('kilit meşgulken ikinci eş zamanlı çağrı reddedilir ve iş çağrılmaz; ilk bitince kilit açılır', async () => {
+    let bitir: (v: unknown) => void = () => undefined
+    disaAktar.mockImplementationOnce(() => new Promise((coz) => { bitir = coz }))
+    const birinci = kullaniciCsvIndir('tr')
+    await vi.waitFor(() => expect(disaAktar).toHaveBeenCalledTimes(1))
+    expect(await kullaniciExcelIndir('tr')).toEqual(COK_ISTEK)
+    expect(disaAktar).toHaveBeenCalledTimes(1)
+    bitir({ ok: true, dosyaAdi: 'k.csv', icerik: 'x', satir: 1, kesildi: false })
+    expect(await birinci).toMatchObject({ ok: true })
+    expect(await kullaniciCsvIndir('tr')).toMatchObject({ ok: true })
+  })
+
+  it('iş fırlatırsa mevcut davranış korunur (hata yukarı çıkar) ve kilit bırakılır', async () => {
+    disaAktar.mockRejectedValueOnce(new Error('gizli'))
+    await expect(kullaniciCsvIndir('tr')).rejects.toThrow('gizli')
+    expect(await kullaniciCsvIndir('tr')).toMatchObject({ ok: true })
+  })
+
+  it('kimlik çözülemezse (belirteçsiz) sınır iş çağırmaz: sabit yetkisiz', async () => {
+    cagiran.mockResolvedValue({ oturumRolu: null, kiraciId: null, benimId: null })
+    expect(await kullaniciCsvIndir('tr')).toEqual(YETKISIZ)
+    expect(disaAktar).not.toHaveBeenCalled()
   })
 })

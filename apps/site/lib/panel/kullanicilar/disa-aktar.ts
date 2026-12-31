@@ -22,7 +22,7 @@ export type { DisaAktarMetni } from './csv'
  *    döner (kapalı karar, dosya yok).
  * Kolonlar ve biçim `csv.ts`'dedir (Ad, E-posta, Rol, Kayıt tarihi; telefon ve kimlik yok).
  */
-export type DisaAktarHatasi = { kod: 'yetkisiz' } | { kod: 'okunamadi' } | { kod: 'iz-yazilamadi' } | { kod: 'gecersiz-suzgec' }
+export type DisaAktarHatasi = { kod: 'yetkisiz' } | { kod: 'okunamadi' } | { kod: 'iz-yazilamadi' } | { kod: 'gecersiz-suzgec' } | { kod: 'cok-istek' }
 
 /**
  * Ekrandaki süzgeçle dışa aktarma (prototip `liste-kalip.js`: İndir ekrandaki SÜZÜLMÜŞ listeyi verir). İstemci YALNIZ bir süzgeç KODU gönderir; kod burada, sunucuda, bu
@@ -55,12 +55,27 @@ export interface DisaAktarIstegi {
 
 const hata = (kod: DisaAktarHatasi['kod']): DisaAktarSonucu => ({ ok: false, hata: { kod } })
 
-export async function kullaniciDisaAktar(supabase: SupabaseClient<Database>, istek: DisaAktarIstegi): Promise<DisaAktarSonucu> {
+/**
+ * UCUZ ön kontrol (URN-438): yetki ve süzgeç kodu. Sorgu ve iz atmaz; oran sınırından ÖNCE çağrılır ki yetkisiz ya da geçersiz istek kotadan yemesin ve kilit almasın.
+ * Ret yoksa `null`. `kullaniciDisaAktar` aynı kontrolü yineler (savunma: işlev tek başına çağrılırsa da kapı açık kalmaz).
+ */
+export function kullaniciOnKontrol(istek: Pick<DisaAktarIstegi, 'oturumRolu' | 'kiraciId' | 'aktorId' | 'suzgec'>): DisaAktarSonucu | null {
   const { oturumRolu, kiraciId, aktorId } = istek
   if (oturumRolu !== ROL_YAZAN || kiraciId === null || aktorId === null) return hata('yetkisiz')
   // Süzgeç kodu yetki kararından SONRA, ilk sorgudan ÖNCE doğrulanır: bilinmeyen kod = ret (süzgeçsiz tüm liste DEĞİL), ne sorgu ne iz.
   const suzgec = istek.suzgec ?? null
   if (suzgec !== null && !suzgecKodu(suzgec)) return hata('gecersiz-suzgec')
+  return null
+}
+
+export async function kullaniciDisaAktar(supabase: SupabaseClient<Database>, istek: DisaAktarIstegi): Promise<DisaAktarSonucu> {
+  const { kiraciId } = istek
+  const on = kullaniciOnKontrol(istek)
+  if (on !== null) return on
+  if (kiraciId === null) return hata('yetkisiz')
+  const suzgec = suzgecKodu(istek.suzgec) ? istek.suzgec : null
+  const aktorId = istek.aktorId
+  if (aktorId === null) return hata('yetkisiz')
   const okuma = await kullanicilariOku(supabase, kiraciId)
   if (okuma.durum === 'yetkisiz') return hata('yetkisiz')
   // E-postası okunamayan liste eksik dosya olurdu: iz de dosya da yok.
