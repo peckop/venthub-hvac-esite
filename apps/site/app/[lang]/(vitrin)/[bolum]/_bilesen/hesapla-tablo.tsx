@@ -89,14 +89,29 @@ export function HatTablosu({ h, kartsiz = false }: { h: HesapBaglam; kartsiz?: b
   )
 }
 
+/**
+ * Hesaplanan değeri de sunan seçici. Kutuda yalnız ölçü yazar ("Ø400"); "hesaplanan" etiketi kutunun ALTINDADIR, çünkü dar sütunda "Ø400 (hesap)" kırpılıyordu.
+ * Hesaplanan ölçü seçiliyken aynı ölçü listede ikinci kez yazılmaz.
+ */
+function OtoSecici({ h, etiket, oto, ad, deger, secenekler, onSec }: { h: HesapBaglam; etiket: string; oto: boolean; ad: string; deger: string; secenekler: Array<{ deger: string; ad: string }>; onSec: (v: string) => void }) {
+  return (
+    <span className="ha-secim">
+      <SelectField
+        hucre etiket={etiket} secili={oto ? CAP_OTO : deger} onSec={onSec}
+        secenekler={[...(h.agac ? [{ deger: CAP_OTO, ad: oto ? ad : h.A('ha.oto') }] : []), ...secenekler.filter((x) => !(oto && x.ad === ad))]}
+      />
+      {oto ? <small>{h.A('ha.hesaplanan')}</small> : null}
+    </span>
+  )
+}
+
 /** Çap seçici: kanalla dışarı hattında ilk seçenek hesaplanan çaptır; başka çap seçilince hesap onu değiştirmez (HS2-125). */
 function CapHucresi({ h, r }: { h: HesapBaglam; r: HatSatiri }) {
-  const { A, koyR } = h, oto = r.oto?.includes('cap') === true
   return (
     <span className="ha-ol">
-      <SelectField
-        hucre etiket={A('ds.bk-cap')} secili={oto ? CAP_OTO : r.cap ?? ''} onSec={(v) => koyR(r.id, { cap: v })}
-        secenekler={[...(h.agac ? [{ deger: CAP_OTO, ad: oto ? A('ha.cap-oto', { cap: r.cap ?? '–' }) : A('ha.oto') }] : []), ...CAPLAR.map((c) => ({ deger: String(c), ad: 'Ø' + c }))]}
+      <OtoSecici
+        h={h} etiket={h.A('ds.bk-cap')} oto={r.oto?.includes('cap') === true} ad={'Ø' + (r.cap ?? '–')} deger={String(r.cap ?? '')} onSec={(v) => h.koyR(r.id, { cap: v })}
+        secenekler={CAPLAR.map((c) => ({ deger: String(c), ad: 'Ø' + c }))}
       />
     </span>
   )
@@ -106,12 +121,12 @@ function CapHucresi({ h, r }: { h: HesapBaglam; r: HatSatiri }) {
 function MenfezHucresi({ h }: { h: HesapBaglam }) {
   const { A, s, agac, koy } = h, m = agac?.menfez
   if (!m) return null
-  const olcu = { en: m.boy.en, boy: m.boy.boy }, adet = s.menfez.adet.trim()
+  const olcu = (b: { en: number; boy: number }): string => `${b.en} × ${b.boy} mm`, adet = s.menfez.adet.trim()
   return (
     <span className="ha-el ha-mf" role="cell">
-      <SelectField
-        hucre etiket={A('ha.menfez-boy')} secili={s.menfez.boy || CAP_OTO} onSec={(v) => koy((x) => ({ sec: null, menfez: { ...x.menfez, boy: v === CAP_OTO ? '' : v } }))}
-        secenekler={[{ deger: CAP_OTO, ad: s.menfez.boy ? A('ha.oto') : A('ha.boy-oto', olcu) }, ...MENFEZ_BOYLARI.map((b) => ({ deger: b.id, ad: `${b.en} × ${b.boy} mm` }))]}
+      <OtoSecici
+        h={h} etiket={A('ha.menfez-boy')} oto={!s.menfez.boy} ad={olcu(m.boy)} deger={s.menfez.boy} onSec={(v) => koy((x) => ({ sec: null, menfez: { ...x.menfez, boy: v === CAP_OTO ? '' : v } }))}
+        secenekler={MENFEZ_BOYLARI.map((b) => ({ deger: b.id, ad: olcu(b) }))}
       />
       <TextField
         hucre etiket={A('ha.menfez-adet')} sayisal deger={s.menfez.adet} yerTutucu={String(m.n)} hata={adet !== '' && adet !== String(m.n)}

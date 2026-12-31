@@ -68,6 +68,56 @@ describe('çizim kabı sabit boy (CSS sözleşmesi)', () => {
   })
 })
 
+/** WCAG 2.x bağıl parlaklık ve kontrast oranı; girdi token kanalı ("199 36% 64%"). */
+const parlaklik = (kanal: string): number => {
+  const [h = 0, s = 0, l = 0] = kanal.split(/\s+/).map((x) => parseFloat(x)), S = s / 100, L = l / 100, a = S * Math.min(L, 1 - L)
+  const f = (n: number): number => {
+    const k = (n + h / 30) % 12, c = L - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * f(0) + 0.7152 * f(8) + 0.0722 * f(4)
+}
+const kontrast = (a: string, b: string): number => {
+  const x = parlaklik(a), y = parlaklik(b)
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+}
+
+describe('basınç payı renkleri (TSR-336)', () => {
+  const tokenlar = ['renk', 'yuzey', 'kenar', 'metin'].map((d) => readFileSync(path.join(process.cwd(), 'styles/tokens', d + '.css'), 'utf8')).join('\n')
+  const deger = (ad: string): string => {
+    const m = tokenlar.match(new RegExp('--' + ad + ':\\s*([^;]+);'))?.[1]?.trim() ?? '', takma = m.match(/^var\(--([\w-]+)\)$/)?.[1]
+    if (takma) return deger(takma)
+    if (!/^[\d.]+ [\d.]+% [\d.]+%$/.test(m)) throw new Error('kanal değeri okunamadı: ' + ad + ' = ' + m)
+    return m
+  }
+  const renkler = (secici: string, kaynak = 'hesapla-arac.css'): string[] => [...kural(css(kaynak), secici).matchAll(/hsl\(var\(--([\w-]+)\)\)/g)].map((m) => deger(m[1] ?? ''))
+  /** sahnenin gradyanının iki ucu; kural başka renk de taşıdığından yalnız `background` okunur */
+  const zemin = [...(kural(css('hesapla-sahne.css'), '.ha-sahne').match(/background:([^;]+)/)?.[1] ?? '').matchAll(/--([\w-]+)/g)].map((m) => deger(m[1] ?? ''))
+  const PAY = { ana: '.ha-pay [data-renk]', kol: '.ha-pay [data-renk=kol]', ara: '.ha-pay [data-renk=ara]', mf: '.ha-pay [data-renk=mf]', el: '.ha-pay [data-renk=el]' }
+  const tek = (s: string): string => renkler(s)[0] ?? ''
+
+  it('kontrast işlevi: siyah-beyaz 21, aynı renk 1', () => {
+    expect(kontrast('0 0% 0%', '0 0% 100%')).toBeCloseTo(21, 5)
+    expect(kontrast('199 36% 64%', '199 36% 64%')).toBe(1)
+  })
+
+  it.each(Object.entries(PAY))('%s: her rengi (çizgililerde iki çizgi de) zeminin iki ucunda en az 3:1', (_ad, secici) => {
+    const L = renkler(secici)
+    expect(zemin).toHaveLength(2)
+    expect(L.length).toBeGreaterThan(0)
+    for (const r of L) for (const z of zemin) expect(kontrast(r, z)).toBeGreaterThanOrEqual(3)
+  })
+
+  it('yan yana gelen düz dilimler birbirine en az 1,5:1; ara kanal ve öteki eleman çizgili', () => {
+    for (const [a, b] of [[PAY.mf, PAY.kol], [PAY.kol, PAY.ana], [PAY.mf, PAY.ana]] as const) expect(kontrast(tek(a), tek(b))).toBeGreaterThanOrEqual(1.5)
+    for (const s of [PAY.ara, PAY.el]) {
+      const [a = '', b = ''] = renkler(s)
+      expect(kural(css('hesapla-arac.css'), s)).toMatch(/repeating-linear-gradient/)
+      expect(kontrast(a, b)).toBeGreaterThanOrEqual(1.5)
+    }
+  })
+})
+
 describe('tek görünüm (DOM sözleşmesi, TSR-325)', () => {
   const SERIT = { 'tx.e_konumN': 'Konum', 'ds.konum-gizli-seviyeler': 'Gizli seviyeler', 'ds.bolumler': 'Bölümler', 'ds.diger-n': 'Diğer ({n})' }
   const sorgu = fanSorgusu(BAS, 'tr')

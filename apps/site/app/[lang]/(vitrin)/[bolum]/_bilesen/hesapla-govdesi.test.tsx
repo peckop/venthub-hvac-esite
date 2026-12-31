@@ -252,6 +252,27 @@ describe('Hesapla gövdesi: kollu hat tablosu (HS2-125, HS2-128)', () => {
     expect(document.querySelectorAll('[data-menfez]')).toHaveLength(2)
   })
 
+  it('çap ve menfez boyutu kutusunda yalnız ölçü yazar, "hesaplanan" etiketi kutunun altındadır; elle seçilince etiket kalkar (HS2-125)', () => {
+    ac()
+    const secili = (el: HTMLElement): string => (el as HTMLSelectElement).selectedOptions[0]?.textContent ?? ''
+    const kaplar = [...document.querySelectorAll<HTMLElement>('.ha-secim')]
+    expect(kaplar).toHaveLength(3)
+    for (const k of kaplar) {
+      const s = k.querySelector('select') as HTMLSelectElement, adlar = [...s.options].map((o) => o.textContent)
+      expect(secili(s)).toMatch(/^(Ø\d+|\d+ × \d+ mm)$/)
+      expect(new Set(adlar).size).toBe(adlar.length)
+      expect(k.querySelector('small')?.textContent).toBe('hesaplanan')
+    }
+    const boy = screen.getByLabelText('Menfez boyutu')
+    fireEvent.change(boy, { target: { value: '500x300' } })
+    expect(secili(boy)).toBe('500 × 300 mm')
+    const cap = within(document.querySelector('[data-hat-satir="yuvarlak"]') as HTMLElement).getByLabelText('Çap')
+    fireEvent.change(cap, { target: { value: '1120' } })
+    expect(secili(cap)).toBe('Ø1120')
+    expect(document.querySelectorAll('.ha-secim small')).toHaveLength(1)
+    expect([...(cap as HTMLSelectElement).options][0]?.textContent).toBe('Hesaplanan değer')
+  })
+
   it('yetmeyen elle adet gizlenmez: uyarı yazılır; ses satırı "fan hariç" der, parçalar "teklifte belirlenir"', () => {
     ac()
     expect(metin()).toContain('Odada menfez sesi, fan hariç')
