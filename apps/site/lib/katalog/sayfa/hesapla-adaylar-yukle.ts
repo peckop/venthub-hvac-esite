@@ -235,6 +235,11 @@ export const fanVeriSetiYukle = cache(
   (dil: Dil): Promise<FanVeriSeti> =>
     fanVeriBellegindenOku(fanVeriBellegiAnahtari(VITRIN_KIRACI_ID, dil), () => fanVeriSetiOnbellektenYukle(dil), {
       yenile: async () => (await sogukAsamalariTopla(() => fanVeriSetiOnbellektenYukle(dil), 'yenileme')).sonuc,
+      // `anlik` düşürmeden sonra Next önbelleği eski dönerse son deneme önbelleği atlar, doğrudan veritabanından okur.
+      dogrudan: async () => {
+        const okunduMs = Date.now()
+        return { veri: await fanVeriSetiSogukOku(dil), okunduMs }
+      },
       // Isıtma isteği (açılış ve webhook sonrası) bayat değeri beklemeden dönmez: yenilemeyi bekler.
       bekle: sogukIstekKaynagi() === 'isitma',
     }),

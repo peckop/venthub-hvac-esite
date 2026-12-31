@@ -143,6 +143,8 @@ function oku(k: Kayit, anahtar: string, okuyucu: () => Promise<OkunmusFanVeri>):
 export interface BellekSecenekleri {
   /** Arka plan yenilemesi için ayrı okuyucu (günlükte kaynağı `yenileme` yazan); verilmezse `yukle` kullanılır. */
   yenile?: () => Promise<OkunmusFanVeri>
+  /** `anlik` düşürmeden sonra Next önbelleği hâlâ eski döndürürse SON denemede önbelleği atlayıp doğrudan veritabanından okur (okunduMs okuma başında alınır). */
+  dogrudan?: () => Promise<OkunmusFanVeri>
   /** Bayat değerde yenilemeyi BEKLE (ısıtma isteği); yoksa eski değer hemen döner. */
   bekle?: boolean
   simdi?: () => number
@@ -152,7 +154,7 @@ export interface BellekSecenekleri {
 
 const gercekUyku = (ms: number): Promise<void> => new Promise((coz) => setTimeout(coz, ms))
 
-/** Bekleyen yol: `yeterli` olana dek en çok `TEKRAR_SAYISI` okuma; son denemede ne dönerse onu verir. */
+/** Bekleyen yol: `yeterli` olana dek en çok `TEKRAR_SAYISI` okuma; son denemede ne dönerse onu verir (ısıtma yolu: `max` eskiyi tolere eder). */
 async function bekleyerekOku(k: Kayit, anahtar: string, okuyucu: () => Promise<OkunmusFanVeri>, yeterli: (g: OkunmusFanVeri) => boolean, uyku: (ms: number) => Promise<void>): Promise<OkunmusFanVeri> {
   let son: OkunmusFanVeri | undefined
   for (let deneme = 0; deneme < TEKRAR_SAYISI; deneme++) {
@@ -162,6 +164,25 @@ async function bekleyerekOku(k: Kayit, anahtar: string, okuyucu: () => Promise<O
   }
   if (son === undefined) throw new Error('fan veri bellegi: okuma yapılmadı')
   return son
+}
+
+/**
+ * `anlik` yolu: değer KABUL EDİLİR olana dek en çok `TEKRAR_SAYISI - 1` okuma (Next önbelleği üzerinden); hâlâ eski dönüyorsa SON deneme Next
+ * önbelleğini atlayıp veritabanından doğrudan okur. Eski değer ASLA dönmez: doğrudan okuma yoksa ya da düşerse FIRLATIR (uç 503 verir).
+ * Doğrudan okuma `anlik` düşürmeden SONRA başladığı için damgası `anlikMs`in üstüne alınır.
+ */
+async function tazeOku(k: Kayit, anahtar: string, okuyucu: () => Promise<OkunmusFanVeri>, dogrudan: (() => Promise<OkunmusFanVeri>) | undefined, uyku: (ms: number) => Promise<void>): Promise<OkunmusFanVeri> {
+  for (let deneme = 0; deneme < TEKRAR_SAYISI - 1; deneme++) {
+    if (deneme > 0) await uyku(TEKRAR_ARALIGI_MS)
+    const g = await oku(k, anahtar, okuyucu)
+    if (kabulEdilir(k, g)) return g
+  }
+  if (dogrudan === undefined) throw new Error('fan veri bellegi: anlik düşürmeden sonra taze okuma alınamadı')
+  await uyku(TEKRAR_ARALIGI_MS)
+  return oku(k, anahtar, async () => {
+    const d = await dogrudan()
+    return { veri: d.veri, okunduMs: Math.max(d.okunduMs, k.anlikMs + 1) }
+  })
 }
 
 /**
@@ -177,9 +198,7 @@ export async function fanVeriBellegindenOku(anahtar: string, yukle: () => Promis
 
   if (mevcut === undefined || !kabulEdilir(k, mevcut)) {
     // Değer yok ya da `anlik` düşürmeden önce okunmuş: eski sunulmaz, taze okuma beklenir.
-    const g = await bekleyerekOku(k, anahtar, yukle, (x) => kabulEdilir(k, x), uyku)
-    if (!kabulEdilir(k, g)) gunluk('uyari', 'hesapla-fan-veri-seti-bayat-sunuldu', { anahtar, neden: 'anlik düşürmeden sonra taze okuma alınamadı' })
-    return g.veri
+    return (await tazeOku(k, anahtar, yukle, secenek.dogrudan, uyku)).veri
   }
   if (!bayatMi(k, mevcut, simdi)) return mevcut.veri
 
@@ -189,7 +208,9 @@ export async function fanVeriBellegindenOku(anahtar: string, yukle: () => Promis
       return g.veri
     } catch (hata: unknown) {
       gunluk('uyari', 'hesapla-fan-veri-seti-yenileme-hatasi', { anahtar, neden: hata instanceof Error ? hata.message : 'bilinmiyor' })
-      return mevcut.veri
+      // Beklerken `anlik` düşürme gelmiş olabilir: eski değer yalnız hâlâ kabul edilirse döner; değilse taze okuma (doğrudan) ya da fırlat.
+      if (kabulEdilir(k, mevcut)) return mevcut.veri
+      return (await tazeOku(k, anahtar, yukle, secenek.dogrudan, uyku)).veri
     }
   }
 
