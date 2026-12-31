@@ -1,4 +1,5 @@
 import { gunluk } from '@/lib/tazeleme/gunluk'
+import { hazirIsaretle } from './hazirlik'
 
 /** Açılış ısıtması isteğini ayıran başlık (URN-436; yalnız günlük etiketi, karar vermez). */
 export const ISITMA_BASLIGI = 'x-venthub-isitma'
@@ -55,8 +56,15 @@ export async function sorguyuIsit(kok: string, sorgu: string, b: IsitmaBagimlili
   return false
 }
 
-/** Diller sırayla (veritabanına aynı anda iki tam okuma binmesin). Hata fırlatmaz. */
+/**
+ * Diller sırayla (veritabanına aynı anda iki tam okuma binmesin). Hata fırlatmaz.
+ *
+ * İki aşama (ALT-494): 1) her dilin veri seti + varsayılan sorgusu (zengin listenin ilki: sayfanın ilk HTML için hesapladığı durum);
+ * bu aşama bitince açılış hazır bayrağı kalkar (`hazirlik.ts`, /api/health 200 verir). 2) kalan mekân sorguları bayrağı BEKLETMEZ:
+ * ilk ziyaretçinin en olası isteği 1. aşamada ısınmıştır, ötekiler arka planda sürer.
+ */
 export async function hesaplaIsit(port: string, b: IsitmaBagimliliklari = gercek, ilkBeklemeMs: number = ILK_BEKLEME_MS, zengin?: ZenginSorgular): Promise<void> {
+  const kalanlar: string[][] = []
   try {
     if (ilkBeklemeMs > 0) await b.bekle(ilkBeklemeMs)
     const kok = `http://127.0.0.1:${port}`
@@ -66,17 +74,28 @@ export async function hesaplaIsit(port: string, b: IsitmaBagimliliklari = gercek
       const tamam = await sorguyuIsit(kok, sorgu, b)
       gunluk(tamam ? 'bilgi' : 'uyari', 'hesapla-isitma', { sorgu: sorgu.split('&')[0], tamam, ms: Math.round(performance.now() - bas), uptimeSn: Math.floor(process.uptime()) })
       if (zengin === undefined) continue
-      // Aynı dilin SKU okumaları, o dilin veri seti hazır olunca hemen ısınır (tr ziyaretçisi en'i beklemez); sırayla, veritabanına aynı anda çok okuma binmesin.
+      // Aynı dilin varsayılan SKU okuması, o dilin veri seti hazır olunca hemen ısınır (tr ziyaretçisi en'i beklemez); sırayla, veritabanına aynı anda çok okuma binmesin.
       const dil = /lang=en/.test(sorgu) ? 'en' : 'tr'
-      for (const zSorgu of zengin(dil)) {
-        const zBas = performance.now()
-        const zTamam = await sorguyuIsit(kok, zSorgu, b)
-        gunluk(zTamam ? 'bilgi' : 'uyari', 'hesapla-isitma-zengin', { sorgu: zSorgu.split('&').slice(0, 3).join('&'), tamam: zTamam, ms: Math.round(performance.now() - zBas), uptimeSn: Math.floor(process.uptime()) })
-      }
+      const [varsayilan, ...geri] = zengin(dil)
+      if (varsayilan !== undefined) await zenginIsit(kok, varsayilan, b)
+      kalanlar.push(geri)
     }
   } catch (hata) {
     gunluk('uyari', 'hesapla-isitma-hata', { neden: hata instanceof Error ? hata.message : 'bilinmiyor' })
   }
+  // Başarılı, başarısız ya da hatalı: ısıtma denendi, bayrak kalkar (veritabanı kapalıyken yayın takılmasın; tavan ayrıca korur).
+  hazirIsaretle('isitma-bitti')
+  try {
+    for (const sorgular of kalanlar) for (const zSorgu of sorgular) await zenginIsit(`http://127.0.0.1:${port}`, zSorgu, b)
+  } catch (hata) {
+    gunluk('uyari', 'hesapla-isitma-hata', { neden: hata instanceof Error ? hata.message : 'bilinmiyor' })
+  }
+}
+
+async function zenginIsit(kok: string, zSorgu: string, b: IsitmaBagimliliklari): Promise<void> {
+  const zBas = performance.now()
+  const zTamam = await sorguyuIsit(kok, zSorgu, b)
+  gunluk(zTamam ? 'bilgi' : 'uyari', 'hesapla-isitma-zengin', { sorgu: zSorgu.split('&').slice(0, 3).join('&'), tamam: zTamam, ms: Math.round(performance.now() - zBas), uptimeSn: Math.floor(process.uptime()) })
 }
 
 /** Isıtma yalnız üretim sunucusunda koşar (derleme aşamasında ve geliştirmede değil). */

@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { hazirIsaretle, hazirlikiSifirla } from '@/lib/baslangic/hazirlik'
 import { GET, dynamic } from './route'
 
 /**
@@ -59,6 +60,50 @@ describe('GET /api/health', () => {
     const { yanit, govde } = await oku()
     expect(yanit.status).toBe(200)
     expect(govde).toEqual({ durum: 'ok', surum: null })
+  })
+
+  describe('açılış hazırlığı (ALT-494)', () => {
+    beforeEach(() => {
+      hazirlikiSifirla()
+      vi.stubEnv('NODE_ENV', 'production')
+      vi.stubEnv('NEXT_PHASE', '')
+      vi.stubEnv('VENTHUB_ISITMA', '')
+      vi.stubEnv('GIT_SHA', SHA)
+      vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+    })
+    afterEach(() => {
+      hazirlikiSifirla()
+      vi.restoreAllMocks()
+    })
+
+    it('ısıtma koşuyor ve bitmediyse 503 isiniyor döner (sürüm yine görünür, önbelleksiz)', async () => {
+      vi.spyOn(process, 'uptime').mockReturnValue(5)
+      const { yanit, govde } = await oku()
+      expect(yanit.status).toBe(503)
+      expect(govde).toEqual({ durum: 'isiniyor', surum: SHA })
+      expect(yanit.headers.get('Cache-Control')).toBe('no-store')
+    })
+
+    it('ısıtma bitince 200 ok döner ve sonradan bir daha 503 dönmez', async () => {
+      vi.spyOn(process, 'uptime').mockReturnValue(5)
+      expect((await oku()).yanit.status).toBe(503)
+      hazirIsaretle('isitma-bitti')
+      expect((await oku()).yanit.status).toBe(200)
+      expect((await oku()).yanit.status).toBe(200)
+    })
+
+    it('tavan (40 sn) dolunca ısıtma bitmese de 200 döner', async () => {
+      vi.spyOn(process, 'uptime').mockReturnValue(41)
+      const { yanit, govde } = await oku()
+      expect(yanit.status).toBe(200)
+      expect(govde.durum).toBe('ok')
+    })
+
+    it('ısıtma kapalıyken (VENTHUB_ISITMA=0) açılışta bile hemen 200', async () => {
+      vi.stubEnv('VENTHUB_ISITMA', '0')
+      vi.spyOn(process, 'uptime').mockReturnValue(1)
+      expect((await oku()).yanit.status).toBe(200)
+    })
   })
 
   it('her durumda önbelleğe alınmaz ve rota dinamik işaretlidir', () => {
