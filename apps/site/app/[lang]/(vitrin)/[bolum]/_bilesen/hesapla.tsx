@@ -3,7 +3,7 @@ import './hesapla-arac.css'
 import './hesapla-sahne.css'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
-import { SEKME_SIRASI, aracKaydi, type HesaplaAraci } from '@/lib/hesaplayici/araclar'
+import { SEKME_SIRASI, aracKaydi, type FormAraci, type HesaplaAraci } from '@/lib/hesaplayici/araclar'
 import { satirlariZenginlestir, urunKartBilgileri } from '@/lib/hesaplayici/fan-urun-bilgi'
 import { fanUrunBilgisiYukle, fanVeriSetiYukle } from '@/lib/hesaplayici/fan-veri-yukle'
 import { secHesapla } from '@/lib/hesaplayici/hesapla-sec'
@@ -79,16 +79,17 @@ async function ilkOneri(dil: Dil): Promise<OneriYaniti | null> {
  * perde ve jet de artık ilk HTML'de kendi varsayılan ekranını taşır. Ürün adı, fotoğraf ve adres yalnız perde ve jet için okunur; ilk fan önerisi yalnız fan için hesaplanır.
  * Sekme, giriş ve yol adresleri rota kaydından (kural 7).
  */
-export async function hesaplaAracGovdesi(dil: Dil, arac: HesaplaAraci) {
+export async function hesaplaAracGovdesi(dil: Dil, arac: FormAraci) {
   const s: Readonly<Record<string, string>> = sozluk(dil)
-  const metin = haMetinSuz(s, dil)
+  // Otopark kat planının metinleri (`ha.ot-*`) bu üç sayfaya inmez.
+  const metin = Object.fromEntries(Object.entries(haMetinSuz(s, dil)).filter(([k]) => !k.startsWith('ha.ot-')))
   const [urunler, ilk] = await Promise.all([arac === 'fan' ? Promise.resolve({}) : urunBilgileri(dil), arac === 'fan' ? ilkOneri(dil) : Promise.resolve(null)])
   // Adresler rota tablosundan (kural 7); tablo çözmezse yedek yalnız burada (kaynak bekçisi `lib/katalog/sayfa` içinde elle adres istemez).
   const anasayfa = `/${dil}`
   const urunlerKoku = rotaAdresi('kok', 'urunler', dil) ?? anasayfa
   const teklifFormu = rotaAdresi('sabit', 'teklif-iste', dil) ?? anasayfa
   const girisHref = rotaAdresi('sabit', 'hesapla', dil) ?? anasayfa
-  const sekmeler = Object.fromEntries(SEKME_SIRASI.map((k) => [k, rotaAdresi('sabit', aracKaydi(k).adresKimligi, dil) ?? girisHref])) as Record<HesaplaAraci, string>
+  const sekmeler = Object.fromEntries(SEKME_SIRASI.map((k) => [k, rotaAdresi('sabit', aracKaydi(k).adresKimligi, dil) ?? girisHref])) as Record<FormAraci, string>
   return (
     <HesaplaGovdesi
       dil={dil === 'en' ? 'EN' : 'TR'}
@@ -116,9 +117,10 @@ export async function hesaplaAracGovdesi(dil: Dil, arac: HesaplaAraci) {
   )
 }
 
-/** Araç sayfasının üst verisi (HS3-15): başlık = araç adı + " hesabı" (`ha.arac-ust-baslik`), açıklama aracın bugünkü giriş cümlesi (`ds.hesapla-alt`). */
+/** Araç sayfasının üst verisi (HS3-15): başlık = araç adı + " hesabı" (`ha.arac-ust-baslik`), açıklama aracın bugünkü giriş cümlesi (`ds.hesapla-alt`). Otopark kat planının kendi başlığı ve açıklaması vardır (HS3-103). */
 export function hesaplaAracMetinleri(dil: Dil, arac: HesaplaAraci): { baslik: string; aciklama: string } {
   const s: Readonly<Record<string, string>> = sozluk(dil)
+  if (arac === 'otopark') return { baslik: s['ha.ot-baslik'] ?? '', aciklama: s['ha.ot-ust-veri'] ?? '' }
   const ad = s[aracKaydi(arac).ad] ?? ''
   return { baslik: (s['ha.arac-ust-baslik'] ?? '').split('{ad}').join(ad), aciklama: s['ds.hesapla-alt'] ?? '' }
 }

@@ -21,10 +21,11 @@ import type { RotaKaydi } from './tipler'
 export const SITE_EKI_KAYITLARI: readonly RotaKaydi[] = [
   /* Hesapla araçları (TSR-331, şartname HS3-3, HS3-91; Recep kararı OPS-1001, 30 Aralık): her aracın kendi adresi. Klasör `(vitrin)/hesapla/[arac]` ve TR yol parçası
    * araç kimliğidir (`/en/calculate/room-fan` içeride `/en/hesapla/oda-icin-fan`). `/tr/hesapla` ve `/en/calculate` ihtiyaç girişi olarak tohumdadır. Otopark kat planı
-   * (`hesapla-otopark`, `/tr/hesapla/otopark` ↔ `/en/calculate/car-park`) TSR-332 yayına girene dek KAYITSIZDIR: adres, bağlantı ve site haritası çıkmaz (`lib/hesaplayici/araclar.ts`). */
+   * (`hesapla-otopark`) TSR-332 ile eklendi (HS3-101). */
   { tur: 'sabit', kimlik: 'hesapla-fan', adres: { tr: '/tr/hesapla/oda-icin-fan', en: '/en/calculate/room-fan' } },
   { tur: 'sabit', kimlik: 'hesapla-perde', adres: { tr: '/tr/hesapla/hava-perdesi', en: '/en/calculate/air-curtain' } },
   { tur: 'sabit', kimlik: 'hesapla-jet', adres: { tr: '/tr/hesapla/jet-fan', en: '/en/calculate/jet-fan' } },
+  { tur: 'sabit', kimlik: 'hesapla-otopark', adres: { tr: '/tr/hesapla/otopark', en: '/en/calculate/car-park' } },
   { tur: 'sabit', kimlik: 'hesap-sec', adres: { tr: '/tr/auth/hesap-sec', en: '/en/auth/hesap-sec' } },
   { tur: 'sabit', kimlik: 'sepet-vazgec', adres: { tr: '/tr/sepet/vazgec', en: '/en/cart/unsubscribe' } },
   { tur: 'sabit', kimlik: 'teklif-iste-tesekkur', adres: { tr: '/tr/teklif-iste/tesekkurler', en: '/en/request-quote/thank-you' } },

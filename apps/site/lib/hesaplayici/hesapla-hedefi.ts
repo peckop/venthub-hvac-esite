@@ -1,13 +1,13 @@
 import { dilMi } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota/cozucu'
-import { ACIK_ARACLAR, aracKaydi, type HesaplaAraci } from './araclar'
+import { ACIK_ARACLAR, aracKaydi, type FormAraci, type HesaplaAraci } from './araclar'
 
 /**
  * Eski Hesapla bağlantısının hedef aracı (TSR-331, şartname HS3-5, HS3-6). Saf; ağ, çerez, veritabanı yok (kural 12: proxy'den çağrılır).
  * Eskiden her araç `/tr/hesapla?arac=jet` gibi aynı adreste durdu; artık her aracın kendi adresi var, sorgulu eski adres sunucuda araca 308 ile gider.
  *
  * Sıra: 1) `arac=fan|perde|jet` → o araç; 2) `arac` yok ya da tanınmıyor ama fan hesabının eski parametrelerinden biri var → fan; 3) hiçbiri → `null` (giriş).
- * `utm_*`, `fbclid` gibi tanınmayan sorgu girişi bozmaz.
+ * `utm_*`, `fbclid` gibi tanınmayan sorgu girişi bozmaz. Otopark kat planının eski sorgulu adresi hiç olmadı; `arac=otopark` tanınmaz.
  */
 const ARAC_DEGERLERI: readonly string[] = ['fan', 'perde', 'jet']
 
@@ -23,10 +23,10 @@ function anahtarOku(parca: string): string {
   }
 }
 
-export function hesaplaHedefi(sorgu: string | URLSearchParams): HesaplaAraci | null {
+export function hesaplaHedefi(sorgu: string | URLSearchParams): FormAraci | null {
   const q = typeof sorgu === 'string' ? new URLSearchParams(sorgu) : sorgu
   const arac = q.get('arac')
-  if (arac !== null && ARAC_DEGERLERI.includes(arac)) return arac as HesaplaAraci
+  if (arac !== null && ARAC_DEGERLERI.includes(arac)) return arac as FormAraci
   for (const anahtar of q.keys()) if (FAN_PARAMETRELERI.has(anahtar)) return 'fan'
   return null
 }

@@ -22,6 +22,7 @@ const sahte = vi.hoisted(() => ({
   modelGorselleri: vi.fn(),
   yayindakiSeriler: vi.fn(),
   markaListesi: vi.fn(),
+  seriModelleri: vi.fn(),
 }))
 vi.mock('@/lib/katalog/sayfa/hazirlik', () => ({ katalogHazirMi: sahte.katalogHazirMi }))
 vi.mock('@/lib/katalog/sayfa/hesapla-yukleyiciler', () => ({
@@ -32,6 +33,7 @@ vi.mock('@/lib/katalog/sayfa/hesapla-yukleyiciler', () => ({
     markaListesi: sahte.markaListesi,
   },
 }))
+vi.mock('@/lib/services/katalog/yukleyici', async (asil) => ({ ...(await asil<object>()), yayindakiSerilerYukle: sahte.yayindakiSeriler, seriModelleriTopluYukle: sahte.seriModelleri }))
 /* Öneri satırlarının ürün bilgisi ayrı okuyucudan gelir (perde ve jet okuma sayımları bozulmasın diye `sahte.model` kullanılmaz). */
 vi.mock('@/lib/hesaplayici/fan-veri-yukle', () => ({
   fanVeriSetiYukle: async () => FAN_FIKSTUR,
@@ -72,6 +74,7 @@ beforeEach(() => {
   sahte.modelGorselleri.mockResolvedValue([])
   sahte.yayindakiSeriler.mockResolvedValue([AILE])
   sahte.markaListesi.mockResolvedValue([MARKA])
+  sahte.seriModelleri.mockResolvedValue(new Map())
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }))
 })
 afterEach(() => {
@@ -108,8 +111,8 @@ describe('hesapla sayfası: statik üretim ve üst veri', () => {
 })
 
 describe('hesapla araç sayfası: adres, üst veri, 404 (TSR-331, HS3-4, 13, 14)', () => {
-  it('statik parametreler açık araçlardır; otopark yok', () => {
-    expect(aracStatik()).toEqual([{ arac: 'oda-icin-fan' }, { arac: 'hava-perdesi' }, { arac: 'jet-fan' }])
+  it('statik parametreler açık araçlardır (otopark dahil, TSR-332)', () => {
+    expect(aracStatik()).toEqual([{ arac: 'oda-icin-fan' }, { arac: 'hava-perdesi' }, { arac: 'jet-fan' }, { arac: 'otopark' }])
   })
 
   it('her araç kendi canonical ve karşılıklı hreflang adresini taşır, sorgusuz', async () => {
@@ -122,22 +125,63 @@ describe('hesapla araç sayfası: adres, üst veri, 404 (TSR-331, HS3-4, 13, 14)
     expect(en.alternates?.languages).toEqual({ tr: '/tr/hesapla/jet-fan', en: '/en/calculate/jet-fan', 'x-default': '/tr/hesapla/jet-fan' })
   })
 
-  it('tanınmayan ve kapalı araç (otopark) ya da yanlış dil 404 verir; üst veri boş', async () => {
-    for (const parca of ['otopark', 'car-park', 'xyz']) await expect(AracSayfasi(aracOzellik('tr', parca))).rejects.toThrow('NEXT_NOT_FOUND')
+  it('tanınmayan araç ya da yanlış dil 404 verir; üst veri boş', async () => {
+    for (const parca of ['car-park', 'hrv', 'xyz']) await expect(AracSayfasi(aracOzellik('tr', parca))).rejects.toThrow('NEXT_NOT_FOUND')
     await expect(AracSayfasi(aracOzellik('de'))).rejects.toThrow('NEXT_NOT_FOUND')
-    expect(await aracUstVeri(aracOzellik('tr', 'otopark'))).toEqual({})
+    expect(await aracUstVeri(aracOzellik('tr', 'hrv'))).toEqual({})
+  })
+})
+
+describe('otopark kat planı sayfası (TSR-332, HS3-101…HS3-104, HS3-190…HS3-197)', () => {
+  const TEK_YONLU = (HESAP_VERISI.jet?.model ?? []).filter((m) => m.ters !== true).map((m) => m.sku)
+
+  it('üst veri: kendi başlığı ve açıklaması, sorgusuz canonical, karşılıklı hreflang', async () => {
+    const tr = await aracUstVeri(aracOzellik('tr', 'otopark')), en = await aracUstVeri(aracOzellik('en', 'otopark'))
+    expect(tr.title).toBe('Otopark havalandırması')
+    expect(tr.description).toBe(sozluk('tr')['ha.ot-ust-veri'])
+    expect(tr.alternates?.canonical).toBe('/tr/hesapla/otopark')
+    expect(en.alternates?.canonical).toBe('/en/calculate/car-park')
+    expect(en.alternates?.languages).toEqual({ tr: '/tr/hesapla/otopark', en: '/en/calculate/car-park', 'x-default': '/tr/hesapla/otopark' })
+  })
+
+  it('ilk HTML katı ve sonucu taşır; yalnız tek yönlü jet fanlar okunur; ana egzoz listesi katalogdan gelir', async () => {
+    sahte.seriModelleri.mockResolvedValue(new Map([['a-1', { modeller: [{ sku: 'EGZ-1', teknik: { max_delivery_m3h: 200000, max_static_pressure_pa: 1200 } }] }]]))
+    sahte.yayindakiSeriler.mockResolvedValue([{ ...AILE, kod: 'vortice-mpc-ed-f400' }])
+    const html = renderToStaticMarkup(await AracSayfasi(aracOzellik('tr', 'otopark')))
+    expect(html).toContain('51.840')
+    expect(html).toContain('EGZ-1')
+    expect(html).not.toMatch(/⟦|NaN/)
+    expect(new Set(sahte.model.mock.calls.map((c) => c[0] as string))).toEqual(new Set([...TEK_YONLU, 'EGZ-1']))
+  })
+
+  it('yayında olmayan jet fan önerilmez (HS3-191)', async () => {
+    sahte.model.mockImplementation(async (sku: string) => (sku === 'VRT-45653' ? null : modelOlustur(sku)))
+    expect(renderToStaticMarkup(await AracSayfasi(aracOzellik('tr', 'otopark')))).not.toContain('VRT-45653')
+  })
+
+  it('derleme anında katalog yoksa okuma yapılmaz, sayfa yine sonuçla üretilir; ana egzoz "teklifte belirlenir"', async () => {
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+    sahte.katalogHazirMi.mockResolvedValue(false)
+    const html = renderToStaticMarkup(await AracSayfasi(aracOzellik('tr', 'otopark')))
+    expect(sahte.model).not.toHaveBeenCalled()
+    expect(html).toContain('51.840')
+    expect(html).toContain('Model teklifte belirlenir.')
+  })
+
+  it('otopark metinleri öteki araç sayfalarına inmez', async () => {
+    const govde = await AracSayfasi(aracOzellik('tr', 'jet-fan'))
+    expect(Object.keys((govde.props as { metin: Record<string, string> }).metin).filter((k) => k.startsWith('ha.ot-'))).toEqual([])
   })
 })
 
 describe('hesapla giriş sayfası (HS3-31…76 ana noktalar)', () => {
-  it('giriş: ürün okuması yok, tek h1, açık 3 bağlantı, otopark "Hazırlanıyor"', async () => {
+  it('giriş: ürün okuması yok, tek h1, açık 4 bağlantı', async () => {
     render(await Sayfa(ozellik('tr')))
     expect(sahte.model).not.toHaveBeenCalled()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(document.body.textContent).not.toContain('⟦')
     const hedefler = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
-    for (const h of ['/tr/hesapla/oda-icin-fan', '/tr/hesapla/hava-perdesi', '/tr/hesapla/jet-fan']) expect(hedefler).toContain(h)
-    expect(hedefler.some((h) => /otopark|car-park/.test(h ?? ''))).toBe(false)
+    for (const h of ['/tr/hesapla/oda-icin-fan', '/tr/hesapla/hava-perdesi', '/tr/hesapla/jet-fan', '/tr/hesapla/otopark']) expect(hedefler).toContain(h)
   })
 })
 

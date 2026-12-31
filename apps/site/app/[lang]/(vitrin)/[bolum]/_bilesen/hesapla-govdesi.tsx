@@ -6,10 +6,11 @@ import { PressureLoss } from '@/components/ds/data/basinc'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/kaydir'
 import { SectionRail } from '@/components/ds/shell/SectionRail'
-import type { HesaplaAraci } from '@/lib/hesaplayici/araclar'
+import type { FormAraci } from '@/lib/hesaplayici/araclar'
 import { hatHesap, ihtiyac, kanalMi } from '@/lib/hesaplayici/fan-secim'
 import { jet, jetOner, perde, perdeOner, sayiYaz, yaklasikYaz, yerSecimi, type HatSatiri, type HesapVeri } from '@/lib/hesaplayici/hesap'
 import { Adim, Adim1, Adim2, JetGirdi, oneriCapBul, PerdeGirdi } from './hesapla-adim'
+import { detayAdreseYaz } from './hesapla-detay'
 import { adresDurumu, BAS, fanSorgusu, hatGuncelle, type Arac, type Durum } from './hesapla-durum'
 import { useHesaplaDurumu } from './hesapla-durum-kabi'
 import { useEylemler } from './hesapla-eylem'
@@ -41,9 +42,9 @@ import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
 export interface HesaplaGovdesiProps {
   dil: 'TR' | 'EN'
   /** Sayfanın aracı (TSR-331, HS3-7): yoldan gelir; adresteki `?arac=` okunmaz (eski sorgulu adres sunucuda araca 308 ile gider, HS3-6). */
-  arac: HesaplaAraci
+  arac: FormAraci
   /** Araç sekmelerinin adresleri (HS3-9; `rotaAdresi('sabit', adresKimligi, dil)`): her sekme gerçek bağlantıdır. */
-  sekmeler: Readonly<Record<HesaplaAraci, string>>
+  sekmeler: Readonly<Record<FormAraci, string>>
   /** Giriş ekranı adresi: yol satırındaki "Hesapla" bağlantısı (HS3-12). */
   girisHref: string
   /** Verilmezse kabuğun ölçü bağlamı (OlcuBaglam) kullanılır. */
@@ -71,15 +72,6 @@ const KAP_STILI: React.CSSProperties = { width: '100%', maxWidth: 'var(--icerik-
 const abone = (): (() => void) => () => undefined
 const aramaOku = (): string => window.location.search
 const aramaSunucu = (): string => ''
-
-/** "Detaylı seçim" açık/kapalı hâlini adrese yazar (`detay=1`; kapalıyken parametre yok; eski `gor=muh` da kalkar). Geçmişe kayıt eklenmez. */
-const detayAdreseYaz = (acik: boolean): void => {
-  const u = new URL(window.location.href)
-  if (acik) u.searchParams.set('detay', '1')
-  else u.searchParams.delete('detay')
-  if (u.searchParams.get('gor') === 'muh') u.searchParams.delete('gor')
-  window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash)
-}
 
 const kaydir = (el: HTMLElement | null, mob: boolean): void => {
   if (!el) return

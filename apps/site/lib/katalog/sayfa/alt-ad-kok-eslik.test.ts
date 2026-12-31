@@ -55,8 +55,8 @@ describe('altAdiBilinirMi (klasör ↔ tablo eşliği)', () => {
 
   it('tersi: sayfası olmayan alt ad (yasal/yok, hesap/yok) bilinmez; açık kökte her ad bilinir', () => {
     expect(altAdiBilinirMi('tr', 'hesapla', 'yok')).toBe(false)
-    expect(altAdiBilinirMi('tr', 'hesapla', 'otopark')).toBe(false) // kapalı araç (TSR-332 yayına girene dek): adres yok
-    expect(altAdiBilinirMi('en', 'calculate', 'car-park')).toBe(false)
+    expect(altAdiBilinirMi('tr', 'hesapla', 'otopark')).toBe(true) // TSR-332
+    expect(altAdiBilinirMi('en', 'calculate', 'car-park')).toBe(true)
     for (const [kok, ad] of [['yasal', 'yok'], ['hesap', 'yok'], ['sepet', 'yok'], ['odeme', 'yok'], ['auth', 'yok'], ['arama', 'yok']] as const) {
       expect(kokParcasiBilinirMi('tr', kok), kok).toBe(true)
       expect(altAdiBilinirMi('tr', kok, ad), `${kok}/${ad}`).toBe(false)
