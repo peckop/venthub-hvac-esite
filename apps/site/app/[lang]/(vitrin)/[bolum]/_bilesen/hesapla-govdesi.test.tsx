@@ -508,6 +508,10 @@ describe('Hesapla gövdesi: model bölümü ve seçim (HS2-68…HS2-84)', () => 
 
   it('tür çipi: tıklanınca uç tür parametresiyle sorulur', async () => {
     render(<HesaplaGovdesi {...taban} />)
+    /* URN-443: varsayılan odada duman egzoz ve özel amaçlı seriler artık listede yok, tek grup kalır; çip için iki gruplu çıkış (duvardan dışarı: kanal tipi + aksiyel) seçilir */
+    fireEvent.click(screen.getByRole('button', { name: /Hava nasıl çıkacak/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /Duvardan dışarı/ }))
+    await waitFor(() => expect(document.querySelectorAll('.ha-cip button').length).toBeGreaterThan(1))
     const cipler = document.querySelectorAll('.ha-cip button')
     expect(cipler.length).toBeGreaterThan(1)
     fireEvent.click(cipler[1] as HTMLElement)
