@@ -14,8 +14,11 @@ import { rpcHatasiniEsle } from '../yazma-ortak/hata-esle'
  */
 
 export const TASLAK_EN_COK_KALEM = 50
+/** İşlevin sınırları TEK yerde: ekran formu da (alan hataları) buradan okur, ikinci kopya yazılmaz. */
+export const TASLAK_SINIRLARI = { adEnCok: 200, epostaEnCok: 254, telefonEnCok: 40, adetEnCok: 9999, fiyatEnCok: 9999999999.99, kdvEnCok: 100, notEnCok: 500 } as const
+export const TASLAK_EPOSTA = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const EPOSTA = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+const EPOSTA = TASLAK_EPOSTA
 
 export type TaslakHataKodu = 'yetkisiz' | 'dogrulama' | 'ag' | 'kayit-yapilamadi'
 export type TaslakSonucu = { readonly ok: true; readonly id: string } | { readonly ok: false; readonly kod: TaslakHataKodu }
@@ -65,7 +68,7 @@ const denetimVar = (s: string): boolean => {
 }
 const metin = (v: unknown, en: number): v is string => typeof v === 'string' && v.trim().length >= 1 && v.trim().length <= en && !denetimVar(v.trim())
 const sayi = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
-const ikiOndalik = (v: number): boolean => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6
+export const ikiOndalik = (v: number): boolean => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6
 
 type Dogrulanmis = { p_baslik: Baslik; p_kalemler: Kalem[] }
 
@@ -73,8 +76,8 @@ type Dogrulanmis = { p_baslik: Baslik; p_kalemler: Kalem[] }
 export function taslakIsteginiDogrula(girdi: unknown): Dogrulanmis | null {
   if (typeof girdi !== 'object' || girdi === null) return null
   const g = girdi as Record<string, unknown>
-  if (!metin(g.contact_name, 200) || !metin(g.contact_phone, 40)) return null
-  if (typeof g.contact_email !== 'string' || g.contact_email.trim().length > 254 || !EPOSTA.test(g.contact_email.trim())) return null
+  if (!metin(g.contact_name, TASLAK_SINIRLARI.adEnCok) || !metin(g.contact_phone, TASLAK_SINIRLARI.telefonEnCok)) return null
+  if (typeof g.contact_email !== 'string' || g.contact_email.trim().length > TASLAK_SINIRLARI.epostaEnCok || !EPOSTA.test(g.contact_email.trim())) return null
   const baslik: Baslik = { contact_name: g.contact_name.trim(), contact_email: g.contact_email.trim(), contact_phone: g.contact_phone.trim() }
   if (g.currency !== undefined && g.currency !== null) {
     if (typeof g.currency !== 'string' || !/^[A-Z]{3}$/.test(g.currency)) return null
@@ -86,18 +89,18 @@ export function taslakIsteginiDogrula(girdi: unknown): Dogrulanmis | null {
     if (typeof k !== 'object' || k === null) return null
     const x = k as Record<string, unknown>
     if (typeof x.product_id !== 'string' || !UUID.test(x.product_id)) return null
-    if (!sayi(x.qty) || !Number.isInteger(x.qty) || x.qty < 1 || x.qty > 9999) return null
+    if (!sayi(x.qty) || !Number.isInteger(x.qty) || x.qty < 1 || x.qty > TASLAK_SINIRLARI.adetEnCok) return null
     const kalem: Kalem = { product_id: x.product_id, qty: x.qty }
     if (x.unit_price !== undefined && x.unit_price !== null) {
-      if (!sayi(x.unit_price) || x.unit_price < 0 || x.unit_price > 9999999999.99 || !ikiOndalik(x.unit_price)) return null
+      if (!sayi(x.unit_price) || x.unit_price < 0 || x.unit_price > TASLAK_SINIRLARI.fiyatEnCok || !ikiOndalik(x.unit_price)) return null
       kalem.unit_price = x.unit_price
     }
     if (x.tax_rate !== undefined && x.tax_rate !== null) {
-      if (!sayi(x.tax_rate) || x.tax_rate < 0 || x.tax_rate > 100 || !ikiOndalik(x.tax_rate)) return null
+      if (!sayi(x.tax_rate) || x.tax_rate < 0 || x.tax_rate > TASLAK_SINIRLARI.kdvEnCok || !ikiOndalik(x.tax_rate)) return null
       kalem.tax_rate = x.tax_rate
     }
     if (x.note !== undefined && x.note !== null) {
-      if (typeof x.note !== 'string' || x.note.length > 500) return null
+      if (typeof x.note !== 'string' || x.note.length > TASLAK_SINIRLARI.notEnCok) return null
       const n = x.note.trim()
       if (n !== '') kalem.note = n
     }

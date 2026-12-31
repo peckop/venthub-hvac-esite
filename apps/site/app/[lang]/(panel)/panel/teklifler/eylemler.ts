@@ -4,6 +4,8 @@ import { dilMi, VARSAYILAN_DIL } from '@/lib/dil'
 import { type DisaAktarSonucu, teklifDisaAktar } from '@/lib/panel/teklifler/disa-aktar'
 import { cagiranBilgisi } from '@/lib/panel/teklifler/kimlik'
 import { csvMetniDilden } from '@/lib/panel/teklifler/metin'
+import { manuelTaslakAc, type TaslakSonucu } from '@/lib/panel/teklifler/taslak-yazma'
+import { type UrunAramaSonucu, urunAra } from '@/lib/panel/teklifler/urun-arama'
 import { type AdayOkumasi, type SorumluSonucu, sorumluAdaylariOku, sorumluAta } from '@/lib/panel/teklifler/sorumlu-yazma'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
@@ -16,7 +18,7 @@ import { panelKapisi } from '@/lib/yetki'
  *  - kiracı ve kimlik imzada YOKTUR (istemci veremez); dil istemciden gelir ama doğrulanır; süzgeç (hızlı görünüm, tarih, kaynak, durum, arama) istemciden gelir ve
  *    `teklifDisaAktar`ta doğrulanır (geçersizse ret); arama metni yalnız bu çağrının gövdesindedir, sunucuda uygulanır, izde ve adreste YOKTUR;
  *  - dönüş SABİT şekildir: ham hata metni ve SQL istemciye gitmez, yalnız kod.
- * Tek yazma eylemi `teklifSorumluAta`dır (STS-154): YALNIZ `quote_sorumlu_ata` işlevi; kapı (yetki, kiracı, hedef personel, denetim) işlevin içindedir. Gönder, Kabul, Siparişe, Revize,
+ * Yazma eylemleri: `teklifSorumluAta` (STS-154; YALNIZ `quote_sorumlu_ata`) ve `teklifTaslakAc` (STS-169; YALNIZ `quote_manual_taslak_olustur`); kapı (yetki, kiracı, hedef personel, denetim) işlevlerin içindedir. Gönder, Kabul, Siparişe, Revize,
  * Kayıp, İptal, Sil bu dilimde kapalıdır. Dosya `'use server'` olduğundan yalnız async işlev dışa açılır.
  */
 export async function teklifCsvIndir(dil: string, suzgec?: unknown, secili?: unknown): Promise<DisaAktarSonucu> {
@@ -45,4 +47,22 @@ export async function teklifSorumluAdaylari(): Promise<AdayOkumasi> {
   const supabase = await supabaseSunucuIstemcisi()
   const kim = await cagiranBilgisi(supabase)
   return sorumluAdaylariOku(supabase, kim.kiraciId)
+}
+
+/**
+ * "Yeni teklif" Kaydet (STS-169): elle teklif TASLAĞI açar. YALNIZ `quote_manual_taslak_olustur` (kapı işlevin içinde: `erp_yetki_alan_k('teklif','ekle')`, kiracı canlı profilden).
+ * Girdi HAM değerdir: `manuelTaslakAc` işlevle aynı sınırlarda doğrular, geçersiz girdi RPC'ye gitmez. Kiracı, kimlik ve sorumlu imzada YOKTUR (istemci veremez). Dönüş sabit şekil: kimlik ya da kod.
+ */
+export async function teklifTaslakAc(girdi: unknown): Promise<TaslakSonucu> {
+  await panelKapisi()
+  const supabase = await supabaseSunucuIstemcisi()
+  return manuelTaslakAc(supabase, girdi)
+}
+
+/** "Yeni teklif" hızlı ürün ekleme (prototip TB-7): kiracıdaki ürünlerde ara. Kiracı yalnız doğrulanmış belirteçten gelir; maliyet sütunları okunmaz. */
+export async function teklifUrunAra(yazi: unknown): Promise<UrunAramaSonucu> {
+  await panelKapisi()
+  const supabase = await supabaseSunucuIstemcisi()
+  const kim = await cagiranBilgisi(supabase)
+  return urunAra(supabase, kim.kiraciId, yazi)
 }

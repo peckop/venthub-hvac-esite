@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { teklifCsvIndir, teklifSorumluAdaylari, teklifSorumluAta } from './eylemler'
+import { teklifCsvIndir, teklifSorumluAdaylari, teklifSorumluAta, teklifTaslakAc, teklifUrunAra } from './eylemler'
 
 /** Sunucu eylemi ince kabuktur: kapı ilk ifade, kimlik YALNIZ belirteçten, süzgeç HAM olarak servise gider (doğrulama `disa-aktar.ts`'tedir). */
 const sira = vi.hoisted(() => [] as string[])
@@ -13,12 +13,16 @@ vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: fabrika }))
 vi.mock('@/lib/panel/teklifler/kimlik', () => ({ cagiranBilgisi: cagiran }))
 vi.mock('@/lib/panel/teklifler/disa-aktar', () => ({ teklifDisaAktar: disaAktar }))
+const taslak = vi.hoisted(() => vi.fn())
+const arama = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/panel/teklifler/taslak-yazma', () => ({ manuelTaslakAc: taslak }))
+vi.mock('@/lib/panel/teklifler/urun-arama', () => ({ urunAra: arama }))
 
 const KIM = { oturumRolu: 'super_admin', kiraciId: 'k-1', benimId: 'ben-1' }
 
 beforeEach(() => {
   sira.length = 0
-  for (const f of [kapi, fabrika, cagiran, disaAktar]) f.mockReset()
+  for (const f of [kapi, fabrika, cagiran, disaAktar, taslak, arama]) f.mockReset()
   kapi.mockImplementation(async () => {
     sira.push('kapi')
   })
@@ -78,5 +82,37 @@ describe('teklifSorumluAta / teklifSorumluAdaylari', () => {
   it('kiracı belirteçte yoksa aday okuması sorgu atmadan olculemedi döner', async () => {
     cagiran.mockResolvedValue({ oturumRolu: 'admin', kiraciId: null, benimId: 'ben-1' })
     expect(await teklifSorumluAdaylari()).toEqual({ durum: 'olculemedi' })
+  })
+})
+
+describe('teklifTaslakAc (STS-169)', () => {
+  it('kapı geçmezse hiçbir şey çalışmaz', async () => {
+    kapi.mockRejectedValue(new Error('NEXT_NOT_FOUND'))
+    await expect(teklifTaslakAc({})).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(fabrika).not.toHaveBeenCalled()
+    expect(taslak).not.toHaveBeenCalled()
+  })
+
+  it('kapı önce, istemci sonra; ham girdi çekirdeğe AYNEN gider ve dönüş aynen döner', async () => {
+    taslak.mockResolvedValue({ ok: true, id: '33333333-3333-4333-8333-333333333333' })
+    const ham = { contact_name: 'x', kiraci: 'saldirgan', sorumlu: 'baskasi' }
+    expect(await teklifTaslakAc(ham)).toEqual({ ok: true, id: '33333333-3333-4333-8333-333333333333' })
+    expect(sira).toEqual(['kapi', 'istemci'])
+    expect(taslak).toHaveBeenCalledWith(istemci, ham)
+    expect(cagiran).not.toHaveBeenCalled()
+  })
+})
+
+describe('teklifUrunAra (STS-169)', () => {
+  it('kapı geçmezse hiçbir şey çalışmaz', async () => {
+    kapi.mockRejectedValue(new Error('NEXT_NOT_FOUND'))
+    await expect(teklifUrunAra('lineo')).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(arama).not.toHaveBeenCalled()
+  })
+
+  it('kiracı yalnız belirteçten gelir; yazı ham gider', async () => {
+    arama.mockResolvedValue({ ok: true, urunler: [] })
+    expect(await teklifUrunAra('lineo')).toEqual({ ok: true, urunler: [] })
+    expect(arama).toHaveBeenCalledWith(istemci, 'k-1', 'lineo')
   })
 })
