@@ -1,6 +1,6 @@
 /**
  * Hesapla sayfası saf hesabı (TSR-166, şartname HS-108…HS-115; prototip `templates/hesapla/Hesapla.dc.html` satır 112-124, 138-139 ve
- * `templates/_kart/hesap-arac.js` satır 56-175). Formül gövdesi, sabit, yuvarlama ve birim prototipten AYNEN taşındı; yalnız tip eklendi.
+ * `templates/_kart/hesap-arac.js` satır 56-175). Formül gövdesi, sabit, yuvarlama ve birim prototipten AYNEN taşındı; yalnız tip eklendi. İstisna: hava perdesi (TSR-338, MVZ-43 yöntemi).
  * Basınç kaybı formülü (kanal, hat) `components/ds/data/basinc.ts`'te tek kopya; burada yalnız sayfaya bağlanışı var (H:116-124).
  * Saf modül: sözlüğe, rotaya, ağa ulaşmaz; sunucuda ve istemcide koşar. Üretici verisi parametre gelir (yoksa öneri "model verisi okunamadı").
  */
@@ -44,8 +44,8 @@ export const yerSecimi = (dil: 'TR' | 'EN'): string => (dil === 'EN' ? 'en-GB' :
 export const girdiYaz = (v: string | null | undefined, dil: 'TR' | 'EN'): string => (v == null ? '' : dil === 'EN' ? v.replace(',', '.') : v.replace('.', ','))
 
 /* ——— Üretici verisi (HV) ——— */
-/** `kapiM`: katalogdaki kapı genişliği (örttüğü en geniş kapı); `govdeM`: cihazın gerçek boyu (TSR-334, çizim ve en küçük kapı eni). */
-export interface PerdeModel { sku: string; seri: string; kapiM: number; govdeM?: number | undefined; debi: number; cikisHiz: number; isitici?: boolean }
+/** `govdeM`: cihazın gerçek boyu (TSR-334; adet, ağız genişliği, çizim, en küçük kapı eni); `motorW`: fan motorunun gücü, en yüksek hızda (TSR-338). */
+export interface PerdeModel { sku: string; seri: string; govdeM?: number | undefined; motorW?: number | undefined; debi: number; cikisHiz: number; isitici?: boolean }
 export interface JetModel { sku: string; seri: string; itki: number; jetHiz: number; debi: number; sinif: string; ters?: boolean }
 export interface HesapVeri {
   perde?: { model?: readonly PerdeModel[] }
@@ -62,67 +62,85 @@ export function havaDebisi(alan: unknown, yukseklik: unknown, degisim: unknown):
   return { V, Q }
 }
 
-/* ——— Hava perdesi (HS-111, HA:64-91) ——— */
-export type PerdeUygulama = 'konfor' | 'bocek' | 'soguk'
-export type PerdeRuzgar = 'yok' | 'hafif' | 'orta' | 'siddetli'
-export type PerdeTrafik = 'dusuk' | 'orta' | 'yuksek'
-export interface PerdeGirdi { en: unknown; boy: unknown; uygulama: string; ruzgar: string; trafik: string }
+/* ——— Hava perdesi (TSR-338, HS2-131…HS2-135; yöntem MVZ-43: her cihaz kendi debisi ve hızıyla sınanır, kapıya çarpan uygulanmaz) ——— */
+/** Cephenin rüzgâra açıklığı (basınç katsayısı Cp). */
+export type PerdeCephe = 'korunakli' | 'kismen' | 'acik'
+const CEPHE_CP: Readonly<Record<PerdeCephe, KaynakAnahtar>> = { korunakli: 'hpCpKorunakli', kismen: 'hpCpKismen', acik: 'hpCpAcik' }
+export const PERDE_CEPHELERI = Object.keys(CEPHE_CP) as readonly PerdeCephe[]
+/** `ic`, `dis` °C; `ruzgar` tasarım rüzgârı m/s; `isitma`: yalnız `true` iken ısıtıcılı modeller aday olur. */
+export interface PerdeGirdi { en: unknown; boy: unknown; ic: unknown; dis: unknown; cephe: string; ruzgar: unknown; isitma?: boolean }
 export interface PerdeHata { hata: 'hp.hata-olcu' }
+/** Rüzgâr sınavı cihazdan bağımsızdır: cephe basıncı (Pa) her cephede, rüzgâr hızı yalnız korunaklı dışındaki cephelerde sınırını geçince perde tek başına yetmez. */
+export interface PerdeRuzgar { tur: PerdeCephe; ruzgar: number; basinc: number; yetmez: boolean }
 export interface PerdeSonuc {
   hata?: undefined
-  debi: number; cikisHiz: number; zeminHiz: number; zeminHedef: number; zeminMin: number; guc: number; nozulEn: number; nozulDerinlik: number
-  yeterlilik: 'yetersiz' | 'kabul' | 'iyi'
-  uyari: Array<'hp.uy-yuksek' | 'hp.uy-ruzgar' | 'hp.uy-genis'>
-  yaklasik: { debi: boolean; cikisHiz: boolean; zeminHiz: boolean; guc: boolean; nozulDerinlik: boolean; yeterlilik: boolean }
-  girdi: { W: number; H: number; uygulama: string; ruzgar: string; trafik: string }
+  /** Zemindeki hedef hız ve payı (±), zeminden 15 cm yukarıda en az hız, m/s */
+  hedef: number; pay: number; zeminMin: number
+  /** Rüzgâr ya da cephe geçersizse null */
+  cephe: PerdeRuzgar | null
+  /** `ic`, `dis`: geçersiz ya da sınır dışıysa null */
+  girdi: { W: number; H: number; ic: number | null; dis: number | null; isitma: boolean }
 }
 
-export const zeminHiz = (v0: number, x: number, h: number): number => Math.min(v0, v0 * k('hpJetKp') * Math.sqrt(h / x))
+/** Montaj yüksekliğine göre zemindeki hedef hız, m/s. */
+export const zeminHedefi = (H: number): number => k(H < 2.5 ? 'hpHedefAlcak' : H <= 4.2 ? 'hpHedefOrta' : 'hpHedefYuksek')
+/** Kuru havanın yoğunluğu, kg/m³ (`t` °C, deniz seviyesi). */
+export const havaYogunlugu = (t: number): number => k('hpHavaSabit') / (273.15 + t)
+/** Ağızdan `x` m uzakta jet hızı, m/s; ağza çok yakında çıkış hızını aşmaz. */
+const jetHizi = (u0: number, b0: number, x: number): number => Math.min(u0, k('hpJetKp') * u0 * Math.sqrt(b0 / x))
+/** Kutunun kendi aralığındaki sayı; boş, harf ya da sınır dışı → null. */
+const aralikta = (a: 'hpIc' | 'hpDis' | 'hpVw', v: unknown): number | null => {
+  const x = sayi(v)
+  return x !== null && x >= SINIR_ALT[a] && x <= SINIR[a] ? x : null
+}
 
+const ruzgarSinavi = (cephe: string, hiz: unknown): PerdeRuzgar | null => {
+  const tur = PERDE_CEPHELERI.find((c) => c === cephe), v = aralikta('hpVw', hiz)
+  if (!tur || v === null) return null
+  const p = k(CEPHE_CP[tur]) * 0.5 * k('rho') * v * v
+  return { tur, ruzgar: v, basinc: yuv(p, 1), yetmez: p > k('hpBasincMax') || (tur !== 'korunakli' && v > k('hpRuzgarMax')) }
+}
+
+/** Kapı tarafı: hedef hız ve rüzgâr sınavı. Cihaz tarafı `perdeOner()`'dedir. */
 export const perde = (g: PerdeGirdi): PerdeSonuc | PerdeHata => {
   const W = sayi(g.en), H = sayi(g.boy)
   if (W === null || H === null || !(W >= SINIR_ALT.hpEn && W <= SINIR.hpEn && H >= SINIR_ALT.hpBoy && H <= SINIR.hpBoy)) return { hata: 'hp.hata-olcu' } /* sınırlar hesapla-sinir.ts'te; en alt ucu en kısa cihazın boyu (TSR-334) */
-  const hf = Math.max(1, 1 + (H - 2.5) * k('hpYukseklikKatsayi'))
-  const hedefler: Record<string, number> = { konfor: k('hpHedefKonfor'), bocek: k('hpHedefBocek'), soguk: k('hpHedefSoguk') }
-  const hedef = hedefler[g.uygulama] || k('hpHedefKonfor')
-  const ruzgarlar: Record<string, number> = { yok: 1, hafif: k('hpRuzgarHafif'), orta: k('hpRuzgarOrta'), siddetli: k('hpRuzgarSiddetli') }
-  const fR = ruzgarlar[g.ruzgar] || 1
-  const trafikler: Record<string, number> = { dusuk: 1, orta: k('hpTrafikOrta'), yuksek: k('hpTrafikYuksek') }
-  const fT = trafikler[g.trafik] || 1
-  const d = k('hpNozulDerinlik'), v0 = hedef * hf * fR * fT, Qs = v0 * W * d, Q = Math.round(Qs * 3600)
-  const vz = zeminHiz(v0, H, d)
-  const zeminler: Record<string, number> = { konfor: k('hpZeminKonfor'), bocek: k('hpZeminBocek'), soguk: k('hpZeminSoguk') }
-  const zh = zeminler[g.uygulama] || k('hpZeminKonfor')
-  const P = Math.round(0.5 * k('rho') * v0 * v0 * Qs / k('hpVerim'))
-  const yeterlilik = vz < k('hpZeminMin') ? 'yetersiz' : vz < zh * k('hpEsikKabul') ? 'kabul' : 'iyi'
-  const uyari: PerdeSonuc['uyari'] = []
-  if (H > 3) uyari.push('hp.uy-yuksek')
-  if (g.ruzgar === 'siddetli') uyari.push('hp.uy-ruzgar')
-  if (W > 2.5) uyari.push('hp.uy-genis')
-  const ortak: KaynakAnahtar[] = ['hpHedefKonfor', 'hpYukseklikKatsayi', 'hpNozulDerinlik']
   return {
-    debi: Q, cikisHiz: yuv(v0, 1), zeminHiz: yuv(vz, 2), zeminHedef: zh, zeminMin: k('hpZeminMin'), guc: P, nozulEn: W, nozulDerinlik: d * 1000, yeterlilik, uyari,
-    yaklasik: { debi: kaynaksiz(ortak), cikisHiz: kaynaksiz(ortak), zeminHiz: kaynaksiz(ortak.concat('hpJetKp')), guc: kaynaksiz(ortak.concat('hpVerim')), nozulDerinlik: kaynaksiz(['hpNozulDerinlik']), yeterlilik: true },
-    girdi: { W, H, uygulama: g.uygulama, ruzgar: g.ruzgar, trafik: g.trafik },
+    hedef: zeminHedefi(H), pay: k('hpHedefPay'), zeminMin: k('hpZeminMin'), cephe: ruzgarSinavi(g.cephe, g.ruzgar),
+    girdi: { W, H, ic: aralikta('hpIc', g.ic), dis: aralikta('hpDis', g.dis), isitma: g.isitma === true },
   }
 }
 
-/* ——— Hava perdesi önerisi (HS-112, HA:95-104) ——— */
-export interface PerdeOneriAday extends PerdeModel { n: number; toplamDebi: number; artik: number }
-export interface PerdeOneri { yok: 'hp.oner-girdi' | 'hp.oner-veri' | 'hp.oner-yuksek' | 'hp.oner-hiz' | null; liste: PerdeOneriAday[] }
+export type PerdeHukum = 'yeter' | 'sinirda' | 'yetmez'
+/** Kapıda sınanmış cihaz. `agizM`: katalogdan türetilmiş ağız genişliği b0; `hiz15`: zeminden 15 cm yukarıdaki hız; `dm`: sapma modülü (gösterge); `guc`: toplam motor gücü. */
+export interface PerdeCihaz extends PerdeModel {
+  govdeM: number; n: number; toplamDebi: number; agizM: number; zeminHiz: number; hiz15: number; hukum: PerdeHukum; dm: number | null; guc: number | null
+}
+/** `liste`: yeten ve sınırdaki cihazlar, öneri sırasıyla. `enYakin`: listenin ilki; liste boşsa zemine en hızlı ulaşan ("yetmez" hükmüyle gösterilir, önerilmez). */
+export interface PerdeOneri { yok: 'hp.oner-girdi' | 'hp.oner-veri' | 'hp.oner-yuksek' | 'ha.perde-yok' | null; liste: PerdeCihaz[]; enYakin: PerdeCihaz | null }
+
+/** Sapma modülü Dm = ρ0·b0·u0² / (g·H²·Δρ); ρ0 sıcak tarafın havasıdır (cihaz orada durur). Sıcaklık eksikse ya da fark yoksa null. */
+const sapmaModulu = (u0: number, b0: number, { H, ic, dis }: PerdeSonuc['girdi']): number | null => {
+  if (ic === null || dis === null || ic === dis) return null
+  const sicak = havaYogunlugu(Math.max(ic, dis)), soguk = havaYogunlugu(Math.min(ic, dis))
+  return yuv(sicak * b0 * u0 * u0 / (9.81 * H * H * (soguk - sicak)), 2)
+}
+
 export const perdeOner = (s: PerdeSonuc | PerdeHata | null, veri: HesapVeri | null): PerdeOneri => {
-  if (!s || s.hata !== undefined) return { yok: 'hp.oner-girdi', liste: [] }
-  const M = veri?.perde?.model ?? []
-  if (!M.length) return { yok: 'hp.oner-veri', liste: [] }
-  if (s.girdi.H > k('hpMontajMax')) return { yok: 'hp.oner-yuksek', liste: [] }
-  const aday: PerdeOneriAday[] = M.filter((m) => m.cikisHiz >= s.cikisHiz).map((m) => {
-    const n = Math.max(Math.ceil(s.girdi.W / m.kapiM - 1e-9), Math.ceil(s.debi / m.debi - 1e-9))
-    return { ...m, n, toplamDebi: n * m.debi, artik: n * m.debi - s.debi }
+  if (!s || s.hata !== undefined) return { yok: 'hp.oner-girdi', liste: [], enYakin: null }
+  const { W, H, isitma } = s.girdi, yuksek = H > k('hpMontajMax')
+  const aday = (veri?.perde?.model ?? []).flatMap((m): PerdeCihaz[] => {
+    if (!m.govdeM || (m.isitici === true) !== isitma) return []
+    const n = Math.ceil(W / m.govdeM - 1e-9), b0 = m.debi / 3600 / (m.cikisHiz * m.govdeM)
+    const v = yuv(jetHizi(m.cikisHiz, b0, H), 2) /* hüküm ekranda görünen sayıyla verilir */
+    const hukum: PerdeHukum = yuksek || v < s.hedef - s.pay ? 'yetmez' : v >= s.hedef + s.pay ? 'yeter' : 'sinirda'
+    return [{ ...m, govdeM: m.govdeM, n, toplamDebi: n * m.debi, agizM: b0, zeminHiz: v, hiz15: yuv(jetHizi(m.cikisHiz, b0, H - 0.15), 2), hukum, dm: sapmaModulu(m.cikisHiz, b0, s.girdi), guc: m.motorW ? n * m.motorW : null }]
   })
-  if (!aday.length) return { yok: 'hp.oner-hiz', liste: [] }
-  const seri: Record<string, PerdeOneriAday> = {}
-  aday.forEach((a) => { const o = seri[a.seri]; if (!o || a.n < o.n || (a.n === o.n && a.artik < o.artik)) seri[a.seri] = a })
-  return { yok: null, liste: Object.values(seri).sort((a, b) => a.n - b.n || a.artik - b.artik) }
+  const enHizli = [...aday].sort((a, b) => b.zeminHiz - a.zeminHiz || a.n - b.n)[0]
+  if (!enHizli) return { yok: 'hp.oner-veri', liste: [], enYakin: null }
+  const sira = (c: PerdeCihaz): number => (c.hukum === 'yeter' ? 0 : 1)
+  const liste = aday.filter((c) => c.hukum !== 'yetmez').sort((a, b) => sira(a) - sira(b) || a.n - b.n || a.n * a.govdeM - b.n * b.govdeM)
+  return { yok: yuksek ? 'hp.oner-yuksek' : liste.length ? null : 'ha.perde-yok', liste, enYakin: liste[0] ?? enHizli }
 }
 
 /* ——— Jet fan (HS-113, HA:113-152) ——— */
@@ -231,8 +249,27 @@ export const tunelAdaylari = (s: JetSonuc, M: readonly JetModel[]): JetOneriAday
 /* ——— Basınç kaybı hattının sayfaya bağlanışı (HS-47…HS-58, H:116-124, 138-139, 155) ——— */
 export type HatTip = 'yuvarlak' | 'dikdortgen' | 'menfez' | 'panjur' | 'bdd' | 'g4Filtre' | 'aktifKarbon' | 'elektrikliIsitici' | 'davlumbaz'
 export const HAT_ELEMANLARI: readonly HatTip[] = ['menfez', 'panjur', 'bdd', 'g4Filtre', 'aktifKarbon', 'elektrikliIsitici', 'davlumbaz']
-export const HAT_CAPLARI: readonly number[] = [100, 125, 150, 160, 200, 250, 315, 355, 400, 450, 500, 560, 630, 710, 800]
-export interface HatSatiri { id: number; tip: HatTip; cap?: string; a?: string; b?: string; boy?: string; dirsek?: string; te?: string; damper?: string; gc?: string }
+export const HAT_CAPLARI: readonly number[] = [100, 125, 150, 160, 200, 250, 280, 315, 355, 400, 450, 500, 560, 630, 710, 800, 900, 1000, 1120, 1250]
+/** Kullanıcı yazmadıkça hesaplanan satır alanları (TSR-336). */
+export type OtoAlan = 'cap' | 'boy' | 'damper'
+export interface HatSatiri {
+  id: number; tip: HatTip; cap?: string; a?: string; b?: string; boy?: string; dirsek?: string; te?: string; damper?: string; gc?: string
+  /** Bu alanlar hesaplanır; kullanıcı yazınca listeden çıkar. Yoksa satırın tamamı elle girilmiştir. */
+  oto?: readonly OtoAlan[]
+  /* Aşağısı durumda tutulmaz, `hat-agaci.ts` hesaplar (TSR-336) */
+  /** Kollu hatta parçanın yeri: menfeze giden kol ya da kavşaklar arası ara kanal; yoksa ana hat */
+  parca?: 'kol' | 'ara'
+  /** Parçanın kendi debisi, m³/h; yoksa hat debisi */
+  debi?: number
+  /** Hesaplanmış kayıp, Pa (menfez tablosu, ara kanalların toplamı); verilirse satırın ölçüsü hesaba girmez */
+  pa?: number
+  /** `pa` verilen kanal satırının en yüksek hızı, m/s */
+  hiz?: number
+  /** Hız sınırı, m/s (mekân türünden) */
+  hizSinir?: number
+  /** Bu satırın temsil ettiği parça sayısı */
+  adet?: number
+}
 export const kanalMi = (r: { tip: string }): boolean => r.tip === 'yuvarlak' || r.tip === 'dikdortgen'
 /** Prototip başlangıç hattı (H:58): menfez, Ø200 kanal 10 m 2 dirsek 1 giriş/çıkış, panjur. */
 export const VARSAYILAN_HAT: readonly HatSatiri[] = [
@@ -265,7 +302,7 @@ export function hatHesapla(hat: readonly HatSatiri[], hatDebisi: unknown, Q: num
   const HQ = pozitif(hatDebisi) || Q
   const emn = 0.15 /* şirket kuralı; kullanıcıya gösterilmez (Recep 10-28) */
   const ham = hat.map((r): HatParca => kanalMi(r)
-    ? { tur: 'kanal', debi: HQ || 0, ...(r.tip === 'yuvarlak' ? { cap: pozitif(r.cap) ?? undefined } : {}), ...(r.tip === 'dikdortgen' ? { a: pozitif(r.a) ?? undefined, b: pozitif(r.b) ?? undefined } : {}), boy: sifirdanBuyuk(r.boy), dirsek: sifirdanBuyuk(r.dirsek), te: sifirdanBuyuk(r.te), damper: sifirdanBuyuk(r.damper), girisCikis: sifirdanBuyuk(r.gc) }
+    ? { tur: 'kanal', surtunme: 'altshul', debi: HQ || 0, ...(r.tip === 'yuvarlak' ? { cap: pozitif(r.cap) ?? undefined } : {}), ...(r.tip === 'dikdortgen' ? { a: pozitif(r.a) ?? undefined, b: pozitif(r.b) ?? undefined } : {}), boy: sifirdanBuyuk(r.boy), dirsek: sifirdanBuyuk(r.dirsek), te: sifirdanBuyuk(r.te), damper: sifirdanBuyuk(r.damper), girisCikis: sifirdanBuyuk(r.gc) }
     : { tur: 'eleman', ad: r.tip, pa: (ELEMAN_PA as Record<string, number>)[r.tip] || 0 } /* eleman kaybı veriden */)
   const gecerli = ham.map((h) => h.tur === 'eleman' || (h.debi > 0 && Boolean(h.cap || (h.a && h.b))))
   const HK = hatKaybi(ham.map((h, i): HatParca => (gecerli[i] ? h : { tur: 'eleman', ad: '', pa: 0 })), { emniyet: emn })

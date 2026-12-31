@@ -1104,11 +1104,18 @@ function ilgiliGerekliMi(sonuc) {
   return sonuc.tam === true && sonuc.neden.some((n) => n.includes(ILGILI_GEREKLI));
 }
 
+/**
+ * ARC-467: kök vitest'in `exclude`unda SABİT olan yollar (vitest.config.ts: `apps/**` kendi Vitest'i ve yeni-site.yml'de koşar, `tests/smoke/**` ayrı yapılandırma,
+ * `tests/e2e/empirical_*` canlı DB). Bunlar vitest'siz listeye girince harita onları ölçemediği için "her zaman koşan" sayılıyor (apps/site tek başına 800+ dosya)
+ * ve seçim oranı büyüyen apps/site yüzünden %50'yi aşıyordu (#4165: 1024/2029). Kök paket koşusunda zaten hiç koşmazlar; listeden çıkarmak seçimi gevşetmez.
+ */
+const KOK_VITEST_DISI = /^(?:apps\/|tests\/smoke\/|tests\/e2e\/empirical_[^/]*\.test\.[cm]?[jt]sx?$)/;
+
 /** `git ls-files` ile test dosyaları (vitest'siz kip): vitest listesinin ÜST KÜMESİ (dışlanan testler de olabilir; dağıtıcı kendi listesiyle kesiştirir). */
 function gitTestListesi(gitCalistir, kok) {
   const ham = gitCalistir(['-C', kok, 'ls-files', '-z']);
   return yollariAyir(ham.endsWith('\0') || ham === '' ? ham : `${ham}\0`)
-    .filter((y) => TEST_DESENI.test(y) && fs.existsSync(path.join(kok, y)))
+    .filter((y) => TEST_DESENI.test(y) && !KOK_VITEST_DISI.test(y) && fs.existsSync(path.join(kok, y)))
     .sort();
 }
 

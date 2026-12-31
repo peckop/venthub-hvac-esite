@@ -1,4 +1,5 @@
 import type { Ihtiyac, HatSonucu } from '@/lib/hesaplayici/fan-secim'
+import type { HatAgaci } from '@/lib/hesaplayici/hat-agaci'
 import type { HatSatiri, HesapVeri } from '@/lib/hesaplayici/hesap'
 import type { Durum } from './hesapla-durum'
 import type { HesaplaMetinFn, HesaplaUrun } from './hesapla-ortak'
@@ -18,7 +19,7 @@ export interface HesapBaglam {
   mob: boolean
   s: Durum
   koy: Koy
-  /** Hat satırını günceller; çapı değiştirmek 'elle' sayılır (HS2-23, HS2-66) */
+  /** Hat satırını günceller (`satirYaz`): yazılan alan artık hesaplanmaz (HS2-66, HS2-125) */
   koyR: (id: number, o: Partial<HatSatiri>) => void
   /** Model bölümüne / sonuç kartına kaydırır */
   kayModel: () => void
@@ -33,14 +34,15 @@ export interface HesapBaglam {
   /** Hat debisi (m³/h) ve hat direnci (Pa); debi yoksa null */
   Q: number | null
   P: number
-  /** Hattaki ilk kanal satırı (yoksa tanımsız) ve sırası */
+  /** Kollu hat ağacı (menfez, kollar, çizim yerleri); duvardan çıkışta null (TSR-336) */
+  agac: HatAgaci | null
+  /** Ana hattın ilk kanal satırı (yoksa tanımsız) ve sırası */
   kan: HatSatiri | undefined
   kanI: number
-  /** Kanal çapı (yuvarlak ilk satır), metin; yoksa null */
+  /** Kanal çapı (ana kanal yuvarlaksa), metin; yoksa null */
   hatCap: string | null
-  hizli: boolean
-  /** Hızı ≤ 8 m/s yapan ilk daha büyük çap */
-  oneriCap: number | null
+  /** Hızı sınırını aşan ilk satır; yoksa null. `cap`: hızı sınıra indiren ilk daha büyük çap */
+  hizli: { satir: HatSatiri; hiz: number; sinir: number; cap: number | null } | null
   /** İhtiyaç girilmediyse gösterilecek metin (HS2-34) */
   ihtMetin: string
   /** Sözlük nesnesi (DS düğmeleri `metin` ister) */

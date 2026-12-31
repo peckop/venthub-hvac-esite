@@ -102,6 +102,11 @@ export interface KapakDegeri {
   /** Yalnız İngilizce `debi` ve `basinc`: ABD birimi, parantezli ("(453 CFM)"); prototip `ekBirim`. Türkçede yok. */
   ek?: string
   /**
+   * Yalnız `debi` ve `basinc` (URN-442): değer kaydın EN YÜKSEK değeridir (`max_*` anahtarı); kapak etiketi "Debi · en yüksek" / "Statik basınç · en yüksek" olur.
+   * Nominal kayıtta alan yoktur, etiket bugünkü gibi "Debi" / "Statik basınç" kalır. Karışık kayıtta (en yüksek debi, nominal basınç) her değer kendi türünü söyler.
+   */
+  enYuksek?: true
+  /**
    * Yalnız `ses`: değer katalog Lp (kademe kayıtlarından) ise `true`; kapak etiketi "Ses · Lp" (+ mesafe bilinirse " 2 m") olur (prototip Karar 7'den BİLİNÇLİ sapma:
    * prototip her modele "3 m" yazar, vitrin kademe satırındaki mesafeyi okur, URN-341). Tek `noise_level_db_a` değeri Lp değildir, etiket yalnız "Ses" kalır.
    */
@@ -309,13 +314,21 @@ export function sayiYaz(n: number, dil: Dil): string {
 }
 
 function teknikSayi(teknik: Json, anahtarlar: readonly string[]): number | null {
+  return teknikSayiAnahtarli(teknik, anahtarlar)?.n ?? null
+}
+
+/** `teknikSayi` ile aynı öncelik; değerin hangi anahtardan geldiğini de verir (kapak etiketi kaydın türünden gelir, URN-442). */
+function teknikSayiAnahtarli(teknik: Json, anahtarlar: readonly string[]): { n: number; anahtar: string } | null {
   if (typeof teknik !== 'object' || teknik === null || Array.isArray(teknik)) return null
   for (const a of anahtarlar) {
     const d = teknik[a]
-    if (typeof d === 'number' && Number.isFinite(d)) return d
+    if (typeof d === 'number' && Number.isFinite(d)) return { n: d, anahtar: a }
   }
   return null
 }
+
+/** Kapak debisi ve basıncında kaydın "en yüksek" türü (`max_*`); `nominal_*` bu listede değildir. */
+const EN_YUKSEK_ANAHTARLARI: ReadonlySet<string> = new Set(['max_delivery_m3h', 'max_static_pressure_pa', 'max_pressure_pa'])
 
 /** `[[q, p], ...]` dizisi ya da onun JSON dizgisi; en az iki sonlu nokta yoksa `null`. */
 export function egriNoktalari(ham: Json | undefined): Array<[number, number]> | null {
@@ -777,13 +790,17 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   // Kapak değerleri: değeri olmayan kart çizilmez. Ses (MD-15, OPS 22 Aralık): kademe kayıtları (katalog Lp) varsa en düşük–en yüksek aralık;
   // kademesiz modelde kapakta kart YOK (URN-399, aşağıda). Teknik'in ses satırı AYNI değeri yazar, aynı sayfada iki farklı Lp görünmez.
   const kapakDegerleri: KapakDegeri[] = []
-  const debi = teknikSayi(model.teknik, DEBI_ANAHTARLARI)
-  const basinc = teknikSayi(model.teknik, BASINC_ANAHTARLARI)
+  const debiKaydi = teknikSayiAnahtarli(model.teknik, DEBI_ANAHTARLARI)
+  const basincKaydi = teknikSayiAnahtarli(model.teknik, BASINC_ANAHTARLARI)
+  const debi = debiKaydi?.n ?? null
+  const basinc = basincKaydi?.n ?? null
   const guc = teknikSayi(model.teknik, GUC_ANAHTARLARI)
   const debiEk = ekBirimYaz('debi', debi, dil)
   const basincEk = ekBirimYaz('basinc', basinc, dil)
-  if (debi !== null) kapakDegerleri.push({ kod: 'debi', v: sayiYaz(debi, dil), birim: 'm³/h', ...(debiEk === null ? {} : { ek: debiEk }) })
-  if (basinc !== null) kapakDegerleri.push({ kod: 'basinc', v: sayiYaz(basinc, dil), birim: 'Pa', ...(basincEk === null ? {} : { ek: basincEk }) })
+  const enYuksekDebi = debiKaydi !== null && EN_YUKSEK_ANAHTARLARI.has(debiKaydi.anahtar)
+  const enYuksekBasinc = basincKaydi !== null && EN_YUKSEK_ANAHTARLARI.has(basincKaydi.anahtar)
+  if (debi !== null) kapakDegerleri.push({ kod: 'debi', v: sayiYaz(debi, dil), birim: 'm³/h', ...(debiEk === null ? {} : { ek: debiEk }), ...(enYuksekDebi ? { enYuksek: true as const } : {}) })
+  if (basinc !== null) kapakDegerleri.push({ kod: 'basinc', v: sayiYaz(basinc, dil), birim: 'Pa', ...(basincEk === null ? {} : { ek: basincEk }), ...(enYuksekBasinc ? { enYuksek: true as const } : {}) })
   if (guc !== null) kapakDegerleri.push({ kod: 'guc', v: sayiYaz(guc, dil), birim: 'W' })
   // Lp'nin ölçüm mesafesi kademe satırından gelir (URN-341; sabit "3 m" yazılmaz). Aynı model içinde mesafe karışıksa (2 m ve 3 m, ya da bilinen ve bilinmeyen)
   // min–max tek aralık OLMAZ: farklı mesafeler kıyaslanmaz, her mesafe kendi aralığını ve mesafesini yazar.

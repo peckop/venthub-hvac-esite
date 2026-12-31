@@ -5,12 +5,13 @@ import { PressureLoss } from '@/components/ds/data/basinc'
 import { Button } from '@/components/ds/button/Button'
 import { SelectField } from '@/components/ds/form/SelectField'
 import { TextField } from '@/components/ds/form/TextField'
-import { CAPLAR, n } from '@/lib/hesaplayici/fan-secim'
+import { CAPLAR, n, type HatSonucu } from '@/lib/hesaplayici/fan-secim'
+import { GRES, MEKAN_TURLERI } from '@/lib/hesaplayici/hat-veri'
 import { ondalikHane, SINIR, SINIR_ALT, sinirAltinda, sinirAsti, type SinirAlani, type SinirAltAlani } from '@/lib/hesaplayici/hesapla-sinir'
-import { girdiYaz } from '@/lib/hesaplayici/hesap'
-import { alanYaz, mekanDegistir, MEKANLAR, dakikaOndalik, type MetinAlani } from './hesapla-durum'
+import { girdiYaz, PERDE_CEPHELERI, type HatSatiri } from '@/lib/hesaplayici/hesap'
+import { alanYaz, KULLANIMLAR, kullanimDegistir, mekanDegistir, MEKANLAR, dakikaOndalik, type MetinAlani } from './hesapla-durum'
 import { IK, Yol } from './hesapla-ikon'
-import { mekanAdi } from './hesapla-yazi'
+import { hatOzeti, hizYaz, mekanAdi } from './hesapla-yazi'
 import type { HesapBaglam } from './hesapla-tipler'
 
 /**
@@ -38,7 +39,7 @@ export function Alan({ h, k, et, birim, kay, sifir }: { h: HesapBaglam; k: Metin
   const v = h.s[k]
   /* TSR-330: üst sınırı aşan değer kırpılmaz; "En çok …" yazılır, hesap o girdiyle yapılmaz (hesapla-sinir.ts) */
   const asti = k in SINIR && sinirAsti(k as SinirAlani, v)
-  /* TSR-334: alt sınır (yalnız perde ölçüleri) aynı kuralla "En az …" yazar */
+  /* TSR-334: alt sınır (yalnız perde girdileri) aynı kuralla "En az …" yazar */
   const alt = k in SINIR_ALT && sinirAltinda(k as SinirAltAlani, v) ? SINIR_ALT[k as SinirAltAlani] : null
   const hata = asti ? h.A('ha.sinir', { sinir: h.f0(SINIR[k as SinirAlani]), birim }) : alt !== null ? h.A('ha.sinir-alt', { sinir: h.f0(alt, ondalikHane(alt)), birim }) : v.trim() !== '' && !n(v) && !sifir ? h.A('ds.hesapla-sifir', { alan: et.replace(/[?:]\s*$/, '') }) : false
   return <TextField etiket={et} birim={birim} sayisal deger={girdiYaz(v, h.dil)} onDeger={(x) => h.koy((o) => alanYaz(o, k, x))} {...(kay ? { kaydirici: kay } : {})} hata={hata} />
@@ -49,16 +50,26 @@ export function Secici({ h, k, et, secenekler }: { h: HesapBaglam; k: MetinAlani
   return <SelectField etiket={et} baslik={et} secenekler={secenekler.map(([d, a]) => ({ deger: d, ad: h.A(a) }))} secili={h.s[k]} onSec={(v) => h.koy((o) => alanYaz(o, k, v))} />
 }
 
-/** Hız uyarısı (HS2-32): hız > 8 m/s ise; yuvarlak kanalda "Ø{c} yap" bağlantısı. */
+/** Hız uyarısı (HS2-32, HS2-127): hız satırın sınırını aşıyorsa; yuvarlak kanalda "Ø{c} yap" bağlantısı. */
 export function HizUyarisi({ h }: { h: HesapBaglam }) {
-  if (!h.hizli) return null
-  const { kan, oneriCap } = h
+  if (h.hizli === null) return null
+  const { satir, hiz, sinir, cap } = h.hizli
   return (
     <p className="ha-uyari">
-      {h.A('ds.bk-hiz-uyari')}
-      {oneriCap !== null && kan ? <> <button type="button" className="ha-bag" onClick={() => h.koyR(kan.id, { cap: String(oneriCap) })}>{h.A('ha.cap-yap', { cap: oneriCap })}</button></> : null}
+      {h.A('ha.pay-hiz-asim', { v: h.f0(hiz, 1), s: hizYaz(h.f0, sinir) })}
+      {cap !== null ? <> <button type="button" className="ha-bag" onClick={() => h.koyR(satir.id, { cap: String(cap) })}>{h.A('ha.cap-yap', { cap })}</button></> : null}
     </p>
   )
+}
+
+/** Hattın uyarıları (TSR-336): hız, yetmeyen çap, gres kanalında yağ birikimi. Menfezin ses ve tablo uyarısı her zaman görünen menfez sonucundadır (`hesapla-hat-cubugu.tsx`). */
+export function HatUyarilari({ h }: { h: HesapBaglam }) {
+  const { A, agac, kanI, hs, s } = h, hiz = hs.satir[kanI]?.hiz ?? null
+  const L = [
+    agac && !agac.yeter ? A('ha.uy-cap') : null,
+    s.cikis === 'kanal' && MEKAN_TURLERI[s.kullanim].gres && hiz !== null && hiz < GRES.enAz ? A('ha.uy-gres', { s: hizYaz(h.f0, GRES.enAz) }) : null,
+  ].filter((x): x is string => x !== null)
+  return <><HizUyarisi h={h} />{L.map((x) => <p key={x} className="ha-uyari">{x}</p>)}</>
 }
 
 /** Adım 1: mekân, ihtiyaç (HS2-20, 24, 25, 27, 28). */
@@ -66,7 +77,7 @@ export function Adim1({ h }: { h: HesapBaglam }) {
   const { A, s, I, Q, f0, koy } = h
   const dk = !I.kay && I.d ? 60 / I.d : null
   const alanEt = s.mekan === 'ev' ? A('ha.alan-ev') : s.mekan === 'depo' ? A('ha.alan-depo') : A('ds.hesapla-alan')
-  const kaynakli = I.M.debi !== undefined && s.yontem === 'kaynak'
+  const kaynakli = I.M.debi !== undefined && s.yontem === 'kaynak', kullanimlar = KULLANIMLAR[s.mekan]
   return (
     <>
       <div className="ha-mekan" role="radiogroup" aria-label={A('ha.mekan-soru')}>
@@ -77,7 +88,19 @@ export function Adim1({ h }: { h: HesapBaglam }) {
           </button>
         ))}
       </div>
-      {kaynakli ? (
+      {kullanimlar.length > 1 ? (
+        <SelectField
+          etiket={A('ha.kullanim')} baslik={A('ha.kullanim')} secili={s.kullanim}
+          secenekler={kullanimlar.map((k) => ({ deger: k, ad: A(s.mekan === 'mutfak' && k === 'konut' ? 'ha.kul-ev-mutfagi' : 'ha.kul-' + k) }))}
+          onSec={(v) => { const k = kullanimlar.find((x) => x === v); if (k) koy((x) => kullanimDegistir(x, k)) }}
+        />
+      ) : null}
+      {s.yontem === 'davlumbaz' ? (
+        <>
+          <Alan h={h} k="hDebi" et={A('ha.dav-debi')} birim="m³/h" kay={{ min: 100, max: 10000, adim: 50 }} />
+          <p className="ha-not">{A('ha.dav-not', { a: hizYaz(f0, GRES.alt), b: hizYaz(f0, GRES.ust) })}</p>
+        </>
+      ) : kaynakli ? (
         <div className="ha-kaynak">
           <b>{A('ha.kay-baslik', { ad: mekanAdi(A, s.mekan), debi: f0(I.M.debi) })}</b>
           <span>{A('ha.kay-sade')}</span>
@@ -105,10 +128,9 @@ export function Adim1({ h }: { h: HesapBaglam }) {
 
 /** Adım 2: çıkış, kanal alanları (HS2-29…HS2-32). */
 export function Adim2({ h }: { h: HesapBaglam }) {
-  const { A, s, kan, koy, koyR, detayGit } = h
-  const kanalAd = s.cikis === 'kanal' ? A('ha.kanal-cap') : A('ds.bk-cap')
+  const { A, s, kan, agac, koy, koyR, detayGit } = h
   const capSec = kan && kan.tip === 'yuvarlak'
-    ? <SelectField etiket={kanalAd} baslik={kanalAd} secenekler={CAPLAR.map((c) => ({ deger: String(c), ad: 'Ø' + c + ' mm' }))} secili={kan.cap ?? ''} onSec={(v) => koyR(kan.id, { cap: v })} aranir={false} />
+    ? <SelectField etiket={A('ds.bk-cap')} baslik={A('ds.bk-cap')}secenekler={CAPLAR.map((c) => ({ deger: String(c), ad: 'Ø' + c + ' mm' }))} secili={kan.cap ?? ''} onSec={(v) => koyR(kan.id, { cap: v })} aranir={false} />
     : null
   const cikislar: ReadonlyArray<readonly ['kanal' | 'duvar', string, string]> = [['kanal', 'ha.cikis-kanal', 'ha.cikis-kanal-alt'], ['duvar', 'ha.cikis-duvar', 'ha.cikis-duvar-alt']]
   return (
@@ -127,14 +149,14 @@ export function Adim2({ h }: { h: HesapBaglam }) {
           <p className="ha-not">{A('ha.duvar-not')}</p>
         </>
       ) : (
-        <p className="ha-not">{A('ha.adim2-detay')}{' '}<button type="button" className="ha-bag" onClick={(e) => detayGit(e.detail === 0)}>{A('ha.detay-secim')}</button></p>
+        <p className="ha-not">{agac && h.Q ? <><b data-ha="hat-ozeti">{hatOzeti(A, agac, kan).join(' · ')}.</b>{' '}</> : null}{A('ha.adim2-detay')}{' '}<button type="button" className="ha-bag" onClick={(e) => detayGit(e.detail === 0)}>{A('ha.detay-secim')}</button></p>
       )}
-      <HizUyarisi h={h} />
+      <HatUyarilari h={h} />
     </>
   )
 }
 
-/** Hava perdesi girdisi (HS2-85). */
+/** Hava perdesi girdisi (HS2-85, TSR-338): ölçü, iki sıcaklık, cephenin rüzgâra açıklığı, tasarım rüzgârı, ısıtma. Sıcaklıkta 0 ve eksi değer hata değildir. */
 export function PerdeGirdi({ h }: { h: HesapBaglam }) {
   const { A } = h
   return (
@@ -145,9 +167,14 @@ export function PerdeGirdi({ h }: { h: HesapBaglam }) {
         <Alan h={h} k="hpEn" et={A('hp.en')} birim="m" kay={{ min: SINIR_ALT.hpEn, max: SINIR.hpEn, adim: 0.1 }} />
         <Alan h={h} k="hpBoy" et={A('hp.boy')} birim="m" kay={{ min: SINIR_ALT.hpBoy, max: SINIR.hpBoy, adim: 0.1 }} />
       </div>
-      <Secici h={h} k="hpUyg" et={A('ha.perde-uyg')} secenekler={[['konfor', 'hp.u-konfor'], ['bocek', 'hp.u-bocek'], ['soguk', 'hp.u-soguk']]} />
-      <Secici h={h} k="hpRuz" et={A('hp.ruzgar')} secenekler={[['yok', 'hp.r-yok'], ['hafif', 'hp.r-hafif'], ['orta', 'hp.r-orta'], ['siddetli', 'hp.r-siddetli']]} />
-      <Secici h={h} k="hpTra" et={A('hp.trafik')} secenekler={[['dusuk', 'hp.t-dusuk'], ['orta', 'hp.t-orta'], ['yuksek', 'hp.t-yuksek']]} />
+      <div className="ha-iki">
+        <Alan h={h} k="hpIc" et={A('ha.perde-ic')} birim="°C" kay={{ min: SINIR_ALT.hpIc, max: SINIR.hpIc, adim: 1 }} sifir />
+        <Alan h={h} k="hpDis" et={A('ha.perde-dis')} birim="°C" kay={{ min: SINIR_ALT.hpDis, max: SINIR.hpDis, adim: 1 }} sifir />
+      </div>
+      <p className="ha-not">{A('ha.perde-sicaklik-not')}</p>
+      <Secici h={h} k="hpCep" et={A('ha.perde-cephe')} secenekler={PERDE_CEPHELERI.map((c) => [c, 'ha.perde-c-' + c] as const)} />
+      <Alan h={h} k="hpVw" et={A('ha.perde-vw')} birim="m/s" kay={{ min: SINIR_ALT.hpVw, max: SINIR.hpVw, adim: 0.5 }} sifir />
+      <Secici h={h} k="hpIsi" et={A('ha.perde-isitma')} secenekler={[['yok', 'ha.perde-isitmasiz'], ['var', 'ha.perde-isitmali']]} />
     </>
   )
 }
@@ -176,9 +203,10 @@ export function JetGirdi({ h }: { h: HesapBaglam }) {
   )
 }
 
-/** Hız uyarısı için yardımcı: hızı ≤ 8 yapan ilk daha büyük çap (HS2-32). Gövde `hizli` durumunda hesaplar. */
-export function oneriCapBul(Q: number | null, kan: { tip: string; cap?: string | undefined } | undefined): number | null {
-  if (!kan || kan.tip !== 'yuvarlak' || !Q) return null
-  const mevcut = Number(kan.cap)
-  return CAPLAR.find((c) => c > mevcut && PressureLoss.kanalKaybi({ debi: Q, cap: c }).hiz <= 8) ?? null
+/** Sınırını aşan ilk hat satırı ve hızı sınıra indiren ilk daha büyük çap (HS2-32, HS2-127). Çapı elle verilmeyen ara kanala çap önerilmez. */
+export function hizliBul(hat: readonly HatSatiri[], hs: HatSonucu, Q: number | null): HesapBaglam['hizli'] {
+  const i = hs.satir.findIndex((x) => x.hizli), satir = hat[i], x = hs.satir[i]
+  if (!satir || !x || x.hiz === null || !Q) return null
+  const cap = satir.tip === 'yuvarlak' && satir.pa === undefined ? CAPLAR.find((c) => c > Number(satir.cap) && PressureLoss.kanalKaybi({ debi: satir.debi ?? Q, cap: c }).hiz <= x.sinir) ?? null : null
+  return { satir, hiz: x.hiz, sinir: x.sinir, cap }
 }

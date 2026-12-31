@@ -2,27 +2,27 @@ import { describe, expect, it } from 'vitest'
 import { PressureLoss } from '@/components/ds/data/basinc'
 import { FanEgrisi } from '@/components/ds/data/fanEgrisi'
 import { MEKAN as MEKAN_METIN } from './fan-metin'
-import { adaylar, basCap, capSira, CAPLAR, ELT, fanGucu, hatHesap, ihtiyac, kanalMi, MEKAN, mekanBul, n, sy, tipSira, UC, UST, yuzdeler, type FanAdaylari } from './fan-secim'
+import { adaylar, capSira, CAPLAR, ELT, fanGucu, hatHesap, ihtiyac, kanalMi, MEKAN, mekanBul, n, sy, tipSira, UC, UST, yuzdeler, type FanAdaylari } from './fan-secim'
 import { FAN_FIKSTUR } from './fan-secim.fikstur'
 import type { FanCikis, FanSecimVeri } from './fan-tipler'
 import { hatHesapla, VARSAYILAN_HAT, type HatSatiri } from './hesap'
 
 /* Altın vektörler: şartname HS2-103; beklenen değerler çizimin kendi mantığıyla (`mantik.js` + DS formülleri, 29 Aralık)
  * ve `TASARIM-hesapla-arac-duzeltme-2026-12-29.md` §2 tablosuyla üretildi, tabloya birebir: SKU sırası ve çalışma noktası (q m³/h, p Pa). */
-type Vektor = { ad: string; cikis: FanCikis; mekan: string; girdi: Record<string, string>; cap: string; HQ: number; P: number; yuz: number[]; kul: string | null; ilk: ReadonlyArray<readonly [sku: string, ad: string, q: number, p: number]> }
+type Vektor = { ad: string; cikis: FanCikis; mekan: string; girdi: Record<string, string>; cap: string; HQ: number; P: number; kul: string | null; ilk: ReadonlyArray<readonly [sku: string, ad: string, q: number, p: number]> }
 const VEKTOR: readonly Vektor[] = [
-  { ad: 'banyo Ø125', cikis: 'kanal', mekan: 'banyo', girdi: {}, cap: '125', HQ: 85, P: 125, yuz: [46, 8, 46], kul: 'banyo-tuvalet', ilk: [['VRT-16018', 'Vortice CA 125 V0 D', 92, 147], ['VRT-17171', 'Vortice Lineo 125 Quiet ES', 98, 167], ['VRT-17178', 'Vortice Lineo 125 ES', 104, 186]] },
-  { ad: 'mutfak Ø125', cikis: 'kanal', mekan: 'mutfak', girdi: {}, cap: '125', HQ: 170, P: 150, yuz: [39, 23, 38], kul: 'mutfak', ilk: [['VRT-16018', 'Vortice CA 125 V0 D', 171, 151], ['VRT-16108', 'Vortice CA 125 MD', 206, 220], ['VRT-17183', 'Vortice Lineo 160 ES', 171, 151]] },
-  { ad: 'oda Ø200', cikis: 'kanal', mekan: 'oda', girdi: { alan: '20', yuk: '2.7', deg: '6' }, cap: '200', HQ: 325, P: 130, yuz: [45, 11, 44], kul: 'yasam-calisma-alani', ilk: [['VRT-17164', 'Vortice Lineo 200 Quiet', 336, 139], ['VRT-17180', 'Vortice Lineo 200', 341, 143], ['VRT-16276', 'Vortice CA-IL 200 QUIET ES', 352, 153]] },
-  { ad: 'ev Ø160 (100 m², 2,7 m)', cikis: 'kanal', mekan: 'ev', girdi: { alan: '100', yuk: '2.7', deg: '0.5' }, cap: '160', HQ: 135, P: 125, yuz: [47, 6, 47], kul: 'yasam-calisma-alani', ilk: [['VRT-17173', 'Vortice LINEO 160 QUIET ES', 146, 147], ['VRT-16275', 'Vortice CA-IL 160 QUIET ES', 147, 148], ['VRT-17163', 'Vortice LINEO 160 QUIET', 149, 153]] },
-  { ad: 'depo Ø560 (200 m², 5 m)', cikis: 'kanal', mekan: 'depo', girdi: { alan: '200', yuk: '5', deg: '6' }, cap: '560', HQ: 6000, P: 165, yuz: [36, 29, 35], kul: 'endustriyel-havalandirma', ilk: [['VRT-41227', 'Vortice VORTICEL A-E 500 T ES', 6000, 165], ['VRT-40616', 'Vortice VORTICEL EHP 564 M', 6008, 165], ['VRT-42110', 'Vortice VORTICEL MHP 564 T', 6155, 174]] },
-  { ad: 'başka yer Ø200', cikis: 'kanal', mekan: 'baska', girdi: { alan: '20', yuk: '2.7', deg: '6' }, cap: '200', HQ: 325, P: 130, yuz: [45, 11, 44], kul: null, ilk: [['VRT-17164', 'Vortice Lineo 200 Quiet', 336, 139], ['VRT-17180', 'Vortice Lineo 200', 341, 143], ['VRT-16276', 'Vortice CA-IL 200 QUIET ES', 352, 153]] },
-  { ad: 'duvardan banyo', cikis: 'duvar', mekan: 'banyo', girdi: {}, cap: '100', HQ: 85, P: 10, yuz: [100], kul: 'banyo-tuvalet', ilk: [['VRT-11211', 'Vortice PUNTO M 100/4” T', 87, 10], ['VRT-10941', 'Vortice MEX 100/4” LL 1S T HCS', 87, 10], ['VRT-11264', 'Vortice PUNTO EVO ME 100/4” LL T', 92, 12]] },
-  { ad: 'duvardan mutfak', cikis: 'duvar', mekan: 'mutfak', girdi: {}, cap: '100', HQ: 170, P: 25, yuz: [100], kul: 'mutfak', ilk: [['VRT-11411', 'Vortice PUNTO M 150/6” T', 188, 30], ['VRT-16121', 'Vortice CA 125 MD E W', 215, 40], ['VRT-11952', 'Vortice VORT QUADRO SUPER', 173, 26]] },
-  { ad: 'duvardan oda', cikis: 'duvar', mekan: 'oda', girdi: { alan: '20', yuk: '2.7', deg: '6' }, cap: '100', HQ: 325, P: 95, yuz: [100], kul: 'yasam-calisma-alani', ilk: [['VRT-16121', 'Vortice CA 125 MD E W', 332, 99], ['VRT-42207', 'Vortice VORTICEL A-E 252M', 409, 150], ['VRT-16200', 'Vortice CA 100 ES', 325, 95]] },
-  { ad: 'duvardan ev', cikis: 'duvar', mekan: 'ev', girdi: { alan: '100', yuk: '2.7', deg: '0.5' }, cap: '100', HQ: 135, P: 20, yuz: [100], kul: 'yasam-calisma-alani', ilk: [['VRT-12004', 'Vortice VORT PRESS HABITAT LL 45/135', 139, 21], ['VRT-11411', 'Vortice PUNTO M 150/6” T', 171, 32], ['VRT-11952', 'Vortice VORT QUADRO SUPER', 171, 32]] },
-  { ad: 'duvardan depo (Ø100\'de uygun model yok)', cikis: 'duvar', mekan: 'depo', girdi: { alan: '200', yuk: '5', deg: '6' }, cap: '100', HQ: 6000, P: 31075, yuz: [100], kul: 'endustriyel-havalandirma', ilk: [] },
-  { ad: 'duvardan başka yer', cikis: 'duvar', mekan: 'baska', girdi: { alan: '20', yuk: '2.7', deg: '6' }, cap: '100', HQ: 325, P: 95, yuz: [100], kul: null, ilk: [['VRT-16121', 'Vortice CA 125 MD E W', 332, 99], ['VRT-42207', 'Vortice VORTICEL A-E 252M', 409, 150], ['VRT-16200', 'Vortice CA 100 ES', 325, 95]] },
+  { ad: 'banyo Ø125', cikis: 'kanal', mekan: 'banyo', girdi: {}, cap: '125', HQ: 85, P: 125, kul: 'banyo-tuvalet', ilk: [['VRT-16018', 'Vortice CA 125 V0 D', 92, 147], ['VRT-17171', 'Vortice Lineo 125 Quiet ES', 98, 167], ['VRT-17178', 'Vortice Lineo 125 ES', 104, 186]] },
+  { ad: 'mutfak Ø125', cikis: 'kanal', mekan: 'mutfak', girdi: {}, cap: '125', HQ: 170, P: 150, kul: 'mutfak', ilk: [['VRT-16018', 'Vortice CA 125 V0 D', 171, 151], ['VRT-16108', 'Vortice CA 125 MD', 206, 220], ['VRT-17183', 'Vortice Lineo 160 ES', 171, 151]] },
+  { ad: 'oda Ø200', cikis: 'kanal', mekan: 'oda', girdi: { alan: '20', yuk: '2.7', deg: '6' }, cap: '200', HQ: 325, P: 130, kul: 'yasam-calisma-alani', ilk: [['VRT-17164', 'Vortice Lineo 200 Quiet', 336, 139], ['VRT-17180', 'Vortice Lineo 200', 341, 143], ['VRT-16276', 'Vortice CA-IL 200 QUIET ES', 352, 153]] },
+  { ad: 'ev Ø160 (100 m², 2,7 m)', cikis: 'kanal', mekan: 'ev', girdi: { alan: '100', yuk: '2.7', deg: '0.5' }, cap: '160', HQ: 135, P: 125, kul: 'yasam-calisma-alani', ilk: [['VRT-17173', 'Vortice LINEO 160 QUIET ES', 146, 147], ['VRT-16275', 'Vortice CA-IL 160 QUIET ES', 147, 148], ['VRT-17163', 'Vortice LINEO 160 QUIET', 149, 153]] },
+  { ad: 'depo Ø560 (200 m², 5 m)', cikis: 'kanal', mekan: 'depo', girdi: { alan: '200', yuk: '5', deg: '6' }, cap: '560', HQ: 6000, P: 165, kul: 'endustriyel-havalandirma', ilk: [['VRT-41227', 'Vortice VORTICEL A-E 500 T ES', 6000, 165], ['VRT-40616', 'Vortice VORTICEL EHP 564 M', 6008, 165], ['VRT-42110', 'Vortice VORTICEL MHP 564 T', 6155, 174]] },
+  { ad: 'başka yer Ø200', cikis: 'kanal', mekan: 'baska', girdi: { alan: '20', yuk: '2.7', deg: '6' }, cap: '200', HQ: 325, P: 130, kul: null, ilk: [['VRT-17164', 'Vortice Lineo 200 Quiet', 336, 139], ['VRT-17180', 'Vortice Lineo 200', 341, 143], ['VRT-16276', 'Vortice CA-IL 200 QUIET ES', 352, 153]] },
+  { ad: 'duvardan banyo', cikis: 'duvar', mekan: 'banyo', girdi: {}, cap: '100', HQ: 85, P: 10, kul: 'banyo-tuvalet', ilk: [['VRT-11211', 'Vortice PUNTO M 100/4” T', 87, 10], ['VRT-10941', 'Vortice MEX 100/4” LL 1S T HCS', 87, 10], ['VRT-11264', 'Vortice PUNTO EVO ME 100/4” LL T', 92, 12]] },
+  { ad: 'duvardan mutfak', cikis: 'duvar', mekan: 'mutfak', girdi: {}, cap: '100', HQ: 170, P: 25, kul: 'mutfak', ilk: [['VRT-11411', 'Vortice PUNTO M 150/6” T', 188, 30], ['VRT-16121', 'Vortice CA 125 MD E W', 215, 40], ['VRT-11952', 'Vortice VORT QUADRO SUPER', 173, 26]] },
+  { ad: 'duvardan oda', cikis: 'duvar', mekan: 'oda', girdi: { alan: '20', yuk: '2.7', deg: '6' }, cap: '100', HQ: 325, P: 95, kul: 'yasam-calisma-alani', ilk: [['VRT-16121', 'Vortice CA 125 MD E W', 332, 99], ['VRT-42207', 'Vortice VORTICEL A-E 252M', 409, 150], ['VRT-16200', 'Vortice CA 100 ES', 325, 95]] },
+  { ad: 'duvardan ev', cikis: 'duvar', mekan: 'ev', girdi: { alan: '100', yuk: '2.7', deg: '0.5' }, cap: '100', HQ: 135, P: 20, kul: 'yasam-calisma-alani', ilk: [['VRT-12004', 'Vortice VORT PRESS HABITAT LL 45/135', 139, 21], ['VRT-11411', 'Vortice PUNTO M 150/6” T', 171, 32], ['VRT-11952', 'Vortice VORT QUADRO SUPER', 171, 32]] },
+  { ad: 'duvardan depo (Ø100\'de uygun model yok)', cikis: 'duvar', mekan: 'depo', girdi: { alan: '200', yuk: '5', deg: '6' }, cap: '100', HQ: 6000, P: 31075, kul: 'endustriyel-havalandirma', ilk: [] },
+  { ad: 'duvardan başka yer', cikis: 'duvar', mekan: 'baska', girdi: { alan: '20', yuk: '2.7', deg: '6' }, cap: '100', HQ: 325, P: 95, kul: null, ilk: [['VRT-16121', 'Vortice CA 125 MD E W', 332, 99], ['VRT-42207', 'Vortice VORTICEL A-E 252M', 409, 150], ['VRT-16200', 'Vortice CA 100 ES', 325, 95]] },
 ]
 
 /** Çizimin hattı (`tablo.cjs`): kanalla dışarı = menfez, 10 m yuvarlak kanal (2 dirsek, 1 giriş/çıkış), panjur; duvardan dışarı = 0 m kanal (2 giriş/çıkış). */
@@ -30,10 +30,21 @@ const hatKur = (cikis: FanCikis, cap: string): HatSatiri[] => (cikis === 'kanal'
   ? [{ id: 1, tip: 'menfez' }, { id: 2, tip: 'yuvarlak', cap, boy: '10', dirsek: '2', te: '0', damper: '0', gc: '1' }, { id: 3, tip: 'panjur' }]
   : [{ id: 1, tip: 'yuvarlak', cap, boy: '0', dirsek: '0', te: '0', damper: '0', gc: '2' }])
 
+/**
+ * TSR-336: aynı hatların yeni kaybı (serbest çıkış ζ 1,0; sürtünme MVZ-42 §1.4). Yöntem formülü ayrı bir betikte elle çözüldü (kodun çıktısı değil).
+ * Vektörün `P`si fan SEÇİMİNİN girdisidir (çizimin tablosu); o tablo değişmez, bu yüzden seçim o basınçla sınanır.
+ */
+const HAT_SONUC: Readonly<Record<string, readonly [P: number, yuz: readonly number[]]>> = {
+  'banyo Ø125': [130, [46, 8, 46]], 'mutfak Ø125': [155, [38, 25, 37]], 'oda Ø200': [135, [44, 12, 44]], 'ev Ø160 (100 m², 2,7 m)': [125, [47, 7, 46]],
+  'depo Ø560 (200 m², 5 m)': [180, [32, 36, 32]], 'başka yer Ø200': [135, [44, 12, 44]],
+  'duvardan banyo': [10, [100]], 'duvardan mutfak': [40, [100]], 'duvardan oda': [140, [100]], 'duvardan ev': [25, [100]],
+  'duvardan depo (Ø100\'de uygun model yok)': [46610, [100]], 'duvardan başka yer': [140, [100]],
+}
+
 const hesapla = (v: Vektor, veri: FanSecimVeri = FAN_FIKSTUR): { HQ: number | null; P: number; yuz: number[]; A: FanAdaylari | null } => {
   const I = ihtiyac({ mekan: v.mekan, yontem: MEKAN[v.mekan as keyof typeof MEKAN].debi ? 'kaynak' : 'degisim', ...v.girdi })
   const h = hatHesap(PressureLoss, hatKur(v.cikis, v.cap), I.HQ)
-  return { HQ: I.HQ, P: h.P, yuz: h.satir.map((x) => x.yuz), A: I.HQ ? adaylar(FanEgrisi, veri, I.HQ, h.P, I.M.kul, v.cikis, v.cap) : null }
+  return { HQ: I.HQ, P: h.P, yuz: h.satir.map((x) => x.yuz), A: I.HQ ? adaylar(FanEgrisi, veri, I.HQ, v.P, I.M.kul, v.cikis, v.cap) : null }
 }
 /** Fikstürden yalnız verilen SKU'lu modellerle veri seti (eğri ve uygunluk kaydı aynen). */
 const altVeri = (...sku: string[]): FanSecimVeri => ({ ...FAN_FIKSTUR, model: FAN_FIKSTUR.model.filter((m) => sku.includes(m.s)) })
@@ -56,8 +67,8 @@ describe('girdi ayrıştırma ve sabitler (HS2-102)', () => {
     expect(sy(null)).toBe(0)
     expect(sy('x')).toBe(0)
   })
-  it('çap listesi 100…800, hat elemanları yedi tür, kanalMi yalnız yuvarlak ve dikdörtgen', () => {
-    expect([...CAPLAR]).toEqual([100, 125, 150, 160, 200, 250, 315, 355, 400, 450, 500, 560, 630, 710, 800])
+  it('çap listesi 100…1250 (TSR-336: 280 ve 900 üstü eklendi), hat elemanları yedi tür, kanalMi yalnız yuvarlak ve dikdörtgen', () => {
+    expect([...CAPLAR]).toEqual([100, 125, 150, 160, 200, 250, 280, 315, 355, 400, 450, 500, 560, 630, 710, 800, 900, 1000, 1120, 1250])
     expect([...ELT]).toEqual(['menfez', 'panjur', 'bdd', 'g4Filtre', 'aktifKarbon', 'elektrikliIsitici', 'davlumbaz'])
     expect(kanalMi({ tip: 'yuvarlak' })).toBe(true)
     expect(kanalMi({ tip: 'dikdortgen' })).toBe(true)
@@ -80,13 +91,10 @@ describe('mekân tablosu ve başlangıç çapı (HS2-21, HS2-23)', () => {
     expect(MEKAN.banyo.kul).toBe('banyo-tuvalet')
     expect(MEKAN).toBe(MEKAN_METIN)
   })
-  it('basCap: banyo ve mutfak Ø125, evin tamamı Ø160, ötekiler Ø200', () => {
-    expect(basCap('banyo')).toBe('125')
-    expect(basCap('mutfak')).toBe('125')
-    expect(basCap('ev')).toBe('160')
-    expect(basCap('oda')).toBe('200')
-    expect(basCap('depo')).toBe('200')
-    expect(basCap('baska')).toBe('200')
+  it('davlumbaz yönteminde debi yalnız kutudan gelir, hacimden hesaplanmaz (TSR-336)', () => {
+    const s = { mekan: 'mutfak', yontem: 'davlumbaz', alan: '20', yuk: '2.7', deg: '6' }
+    expect(ihtiyac(s)).toMatchObject({ Qh: null, HQ: null, kay: false })
+    expect(ihtiyac({ ...s, hDebi: '1500' })).toMatchObject({ Qh: null, HQ: 1500 })
   })
   it('bilinmeyen ve prototip adlı mekân "Başka yer" olur', () => {
     expect(mekanBul('banyo').ad).toBe('Banyo, WC')
@@ -144,11 +152,10 @@ describe('yüzdeler: en büyük kalan yöntemi (HS2-52 / düzeltme kalemi 3)', (
 })
 
 describe('hatHesap: altın hatlar ve sitedeki hatHesapla ile karşılaştırma (HS2-99)', () => {
-  VEKTOR.forEach((v) => it(`${v.ad}: debi ${v.HQ} m³/h, hat ${v.P} Pa, yüzdeler ${v.yuz.join('+')}`, () => {
+  VEKTOR.forEach((v) => it(`${v.ad}: debi, hat kaybı ve yüzdeler`, () => {
     const s = hesapla(v)
     expect(s.HQ).toBe(v.HQ)
-    expect(s.P).toBe(v.P)
-    expect(s.yuz).toEqual(v.yuz)
+    expect([s.P, s.yuz]).toEqual(HAT_SONUC[v.ad])
   }))
   const HATLAR: ReadonlyArray<readonly [string, HatSatiri[], number | null]> = [
     ['varsayılan hat, 325 m³/h', [...VARSAYILAN_HAT], 325],
@@ -170,7 +177,7 @@ describe('hatHesap: altın hatlar ve sitedeki hatHesapla ile karşılaştırma (
     const s = hatHesap(PressureLoss, [{ id: 1, tip: 'yuvarlak', boy: '5' }], 325)
     expect(s.TOP).toBe(0)
     expect(s.P).toBe(0)
-    expect(s.satir[0]).toEqual({ yuz: 0, pay: 0, hiz: null, hizli: false })
+    expect(s.satir[0]).toEqual({ yuz: 0, pay: 0, hiz: null, sinir: 8, hizli: false })
   })
   it('hız 8 m/s üstündeyse satır işaretlenir', () => {
     const s = hatHesap(PressureLoss, hatKur('kanal', '200'), 6000)
@@ -318,11 +325,11 @@ describe('adaylar: sıra kuralları (HS2-73, HS2-74, HS2-75)', () => {
 
 describe('adaylar: eğri hataları ve sayaçlar (HS2-71, HS2-79, HS2-104)', () => {
   const DEPO200 = (): { Q: number; P: number } => {
-    const h = hatHesap(PressureLoss, hatKur('kanal', '200'), 6000)
-    return { Q: 6000, P: h.P }
+    /* Çizimin tablosundaki basınç: eğri hata yolları bu noktada tanımlıdır (hattın bugünkü kaybı 5.080 Pa, aşağıda) */
+    return { Q: 6000, P: 4295 }
   }
-  it('depo Ø200: hat 4.295 Pa', () => {
-    expect(DEPO200().P).toBe(4295)
+  it('depo Ø200: hat 5.080 Pa', () => {
+    expect(hatHesap(PressureLoss, hatKur('kanal', '200'), 6000).P).toBe(5080)
   })
   it('eğrisi hattı son noktada hâlâ kesmeyen model (SEAT 15 · 950 d/dk, hat 4.295 Pa) önerilmez ve "kısa" sayısına girer', () => {
     const { Q, P } = DEPO200()

@@ -963,8 +963,9 @@ const FINANS_SON_HAL: Record<string, { fonk: string; arg: string[] }> = {
   cari_finans: { fonk: 'denetim_izi_maskeli_yaz', arg: FINANS_ACIK },
   cari_teminat: { fonk: 'denetim_izi_maskeli_yaz', arg: FINANS_ACIK },
   cari_banka: { fonk: 'denetim_izi_maskeli_yaz', arg: [...FINANS_ACIK, 'maske:iban=ilk4_son4'] },
-  // Kapsam dışı: cari tetiği DEĞİŞMEZ (açık kip: acik: yok), ALT-311 ona dokunmaz.
-  cari: { fonk: 'denetim_izi_maskeli_yaz', arg: ['maske:vergi_no=son4'] },
+  // ALT-311 cari'ye dokunmadı. ALT-496 (20261231150000): cari açık kipte kalır, fatura_eposta da maskelenir; cari_yetkili gizli kipe geçer (ad, unvan, tel, eposta değeri yazılmaz).
+  cari: { fonk: 'denetim_izi_maskeli_yaz', arg: ['maske:vergi_no=son4', 'maske:fatura_eposta=son4'] },
+  cari_yetkili: { fonk: 'denetim_izi_maskeli_yaz', arg: ['acik:id', 'acik:tenant_id', 'acik:cari_id', 'acik:birincil', 'acik:created_at', 'acik:updated_at'] },
 }
 /** ALT-311 gövde özetleri: md5(prosrc), `$f$` iki işaret arası aynen (guard'daki pin ile aynı; migration'dan DEĞİL ölçümden). */
 const M3_YAZ_MD5 = '751cba04882c31515056963973f89138'
@@ -1125,7 +1126,7 @@ describe('INV-ERP1B-1 · ALT-311 denetim tetikleri: migration metni ve ZİNCİR�
   })
 
   // ⭐BİLİNÇLİ SONUÇ: bu test iki denetim fonksiyonunun SON gövdesini md5 ile pinler (GOVDE_PINLERI). Gövdeyi değiştiren her migration/PR pinleri güncellemek zorundadır.
-  it('⭐ZİNCİR SON HÂLİ: üç finans tablosunda tek denetim tetiği, gizli kipte; cari değişmedi; iki denetim fonksiyonunun SON gövdesi izinli pinde (gövdeyi değiştiren her PR pinleri bilinçle günceller)', () => {
+  it('⭐ZİNCİR SON HÂLİ: üç finans tablosunda ve cari_yetkili tablosunda tek denetim tetiği, gizli kipte; cari yalnız vergi_no ve fatura_eposta maskeli; iki denetim fonksiyonunun SON gövdesi izinli pinde (gövdeyi değiştiren her PR pinleri bilinçle günceller)', () => {
     expect(ihlallerZincir(tumMigrasyonlar())).toEqual([])
   })
 
@@ -1142,6 +1143,21 @@ describe('AYIRT EDİCİLİK — ALT-311 zinciri: her sabotaj beklenen sebepten k
   const sonraki = (sql: string): { ad: string; sql: string }[] => [...zincir(), { ad: '99990101000000_sabotaj.sql', sql }]
 
   const SABOTAJLAR: [string, () => { ad: string; sql: string }[], string][] = [
+    [
+      'ALT-496 dosyası zincirde yok (cari_yetkili değeri açık yazılır)',
+      () => zincir().filter((d) => !d.ad.includes('denetim_izi_yetkili_eposta_gizli')),
+      'cari_yetkili: zincir sonunda denetim tetiği denetim_izi_yaz()',
+    ],
+    [
+      'sonradan gelen migration cari_yetkili tetiğini düz denetim_izi_yaz ile yeniden kurar',
+      () => sonraki('drop trigger if exists denetim_izi_cari_yetkili on public.cari_yetkili;\ncreate trigger denetim_izi_cari_yetkili after insert or update or delete on public.cari_yetkili\n  for each row execute function public.denetim_izi_yaz();\n'),
+      'cari_yetkili: zincir sonunda denetim tetiği denetim_izi_yaz()',
+    ],
+    [
+      'sonradan gelen migration cari_yetkili telefonunu açık yazar (acik:tel)',
+      () => sonraki("drop trigger if exists denetim_izi_cari_yetkili on public.cari_yetkili;\ncreate trigger denetim_izi_cari_yetkili after insert or update or delete on public.cari_yetkili\n  for each row execute function public.denetim_izi_maskeli_yaz('acik:id', 'acik:tenant_id', 'acik:cari_id', 'acik:birincil', 'acik:created_at', 'acik:updated_at', 'acik:tel');\n"),
+      'cari_yetkili: zincir sonunda bağımsız değişkenler',
+    ],
     ['ALT-311 dosyası zincirde yok (cari_finans açık kipte kalır)', () => zincir().filter((d) => d.ad !== M3.ad), 'cari_finans: zincir sonunda denetim tetiği denetim_izi_yaz()'],
     [
       'sonradan gelen migration cari_teminat tetiğini yeniden kurar (denetim_izi_yaz)',
@@ -1183,7 +1199,7 @@ describe('AYIRT EDİCİLİK — ALT-311 zinciri: her sabotaj beklenen sebepten k
       'cari_banka: zincir sonunda bağımsız değişkenler',
     ],
     [
-      'sonradan gelen migration cari tetiğini gizli kipe çevirir (kapsam dışı: cari değişmez)',
+      'sonradan gelen migration cari tetiğini gizli kipe çevirir (cari beklenen kümeden farklı)',
       () => sonraki("drop trigger if exists denetim_izi_cari on public.cari;\ncreate trigger denetim_izi_cari after insert or update or delete on public.cari\n  for each row execute function public.denetim_izi_maskeli_yaz('maske:vergi_no=son4', 'acik:id');\n"),
       'cari: zincir sonunda bağımsız değişkenler',
     ],

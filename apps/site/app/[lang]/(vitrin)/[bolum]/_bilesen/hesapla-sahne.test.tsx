@@ -4,7 +4,7 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PressureLoss } from '@/components/ds/data/basinc'
 import { hatHesap, ihtiyac } from '@/lib/hesaplayici/fan-secim'
-import { perde, VARSAYILAN_HAT, type HatSatiri, type PerdeSonuc } from '@/lib/hesaplayici/hesap'
+import { perde, VARSAYILAN_HAT, type HatSatiri, type PerdeCephe, type PerdeSonuc } from '@/lib/hesaplayici/hesap'
 import { FanSahne, type FanSahneMetin } from './hesapla-sahne-fan'
 import { Sahne } from './hesapla-sahne-ortak'
 import { PerdeSahne, perdeGeometri, perdeKamera, type PerdeSahneMetin } from './hesapla-sahne-perde'
@@ -47,7 +47,7 @@ describe('FanSahne', () => {
 
   it('kanalla dışarı: menfez, kanal ölçüsü ve payı, fan ve panjur etiketleri; kanal Ø200 kalınlığında (gerçek çap, m)', () => {
     const { metinler, container } = fan()
-    expect(metinler).toEqual(expect.arrayContaining(['Menfez %45', 'Ø200 · 10 m', '2 dirsek · %11', 'Fan', 'Panjur %44', '20 m² · tavan 2,7 m']))
+    expect(metinler).toEqual(expect.arrayContaining(['Menfez %44', 'Ø200 · 10 m', '2 dirsek · %12', 'Fan', 'Panjur %44', '20 m² · tavan 2,7 m']))
     /* kanal gövdesi: dış çizgi iç çizgiden 3 px kalın; kalınlık Ø200 → 0,2 m × px/m (en az 6 px) */
     const kal = Array.from(container.querySelectorAll('path[stroke-width]')).map((p) => parseFloat(p.getAttribute('stroke-width') ?? '0'))
     const ic = kal.filter((k) => kal.some((j) => Math.abs(j - (k + 3)) < 0.11))
@@ -95,29 +95,41 @@ describe('FanSahne', () => {
   })
 })
 
-const perdeS = perde({ en: '3', boy: '2.5', uygulama: 'konfor', ruzgar: 'orta', trafik: 'orta' }) as PerdeSonuc
+const perdeS = perde({ en: '3', boy: '2.5', ic: '20', dis: '0', cephe: 'kismen', ruzgar: '5' }) as PerdeSonuc
+/** Sahneye verilen cihaz: boyu, katalog çıkış hızı ve zemindeki hızı (örnek değerler; sahne hesap yapmaz). */
+const CIHAZ = { govdeM: 0.95, cikisHiz: 11, zeminHiz: 3.31 }
 
 describe('PerdeSahne', () => {
-  const ciz = (o: { W?: number; H?: number; P?: PerdeSonuc | { hata: 'hp.hata-olcu' }; n?: number | null; ruzgar?: string; mob?: boolean } = {}) =>
-    render(<svg><PerdeSahne W={o.W ?? 696} H={o.H ?? 540} P={o.P ?? perdeS} ilk={o.n === null ? null : { n: o.n ?? 3 }} ruzgar={o.ruzgar ?? 'orta'} fmt={fmt} mob={o.mob} metin={PM} /></svg>)
+  const ciz = (o: { W?: number; H?: number; P?: PerdeSonuc | { hata: 'hp.hata-olcu' }; n?: number | null; cihaz?: typeof CIHAZ; ruzgar?: PerdeCephe | null; mob?: boolean } = {}) =>
+    render(<svg><PerdeSahne W={o.W ?? 696} H={o.H ?? 540} P={o.P ?? perdeS} ilk={o.n === null ? null : { ...(o.cihaz ?? CIHAZ), n: o.n ?? 3 }} ruzgar={o.ruzgar === undefined ? 'kismen' : o.ruzgar} fmt={fmt} mob={o.mob} metin={PM} /></svg>)
   const yazilar = (c: HTMLElement): (string | null)[] => Array.from(c.querySelectorAll('text')).map((x) => x.textContent)
 
   it('hava perdesi: n birim, rüzgâr akışı sayısı, hızlar ve ölçü etiketi', () => {
     expect(perdeS.hata).toBeUndefined()
     const { container } = ciz()
     expect(container.querySelectorAll('[data-ha="birim"] > polygon[fill="hsl(var(--surface-card))"]').length).toBeGreaterThanOrEqual(3)
-    /* rüzgâr "orta" = 5 akış, her biri iki ok başıyla */
+    /* rüzgâr "kısmen korunaklı" = 5 akış, her biri iki ok başıyla */
     expect(container.querySelectorAll('[data-ha="ruzgar"] > g')).toHaveLength(5)
     const t = yazilar(container)
     expect(t).toEqual(expect.arrayContaining(['rüzgâr', '2,5 m', '3,0 m × 2,5 m · 3 perde']))
-    expect(t).toContain('≈ ' + fmt(perdeS.cikisHiz, 1) + ' m/s çıkış')
-    expect(t).toContain('≈ ' + fmt(perdeS.zeminHiz, 2) + ' m/s zemin')
+    /* çıkış hızı katalog değeridir (işaretsiz), zemindeki hız türetilmiştir (≈) */
+    expect(t).toContain('11,0 m/s çıkış')
+    expect(t).toContain('≈ 3,31 m/s zemin')
     expect(container.querySelectorAll('[data-ha="jet"] .ha-akis').length).toBeGreaterThanOrEqual(5)
   })
 
-  it('rüzgâr yok: akış ve "rüzgâr" yazısı yok; öneri yok: tek birim, adet yazılmaz', () => {
-    const { container } = ciz({ ruzgar: 'yok', n: null })
+  it('cephe açıldıkça rüzgâr akışı artar: korunaklı 3, kısmen 5, açık 7', () => {
+    for (const [cephe, n] of [['korunakli', 3], ['kismen', 5], ['acik', 7]] as const) {
+      expect(ciz({ ruzgar: cephe }).container.querySelectorAll('[data-ha="ruzgar"] > g'), cephe).toHaveLength(n)
+      cleanup()
+    }
+  })
+
+  it('rüzgâr yok: akış ve "rüzgâr" yazısı yok; öneri yok: tek birim, adet ve hız yazılmaz, jet durur', () => {
+    const { container } = ciz({ ruzgar: null, n: null })
     expect(container.querySelector('[data-ha="ruzgar"]')).toBeNull()
+    expect(yazilar(container).some((x) => x?.includes('m/s'))).toBe(false)
+    expect(container.querySelectorAll('[data-ha="jet"] .ha-akis')).toHaveLength(0)
     const t = yazilar(container)
     expect(t).not.toContain('rüzgâr')
     expect(t).toContain('3,0 m × 2,5 m')
@@ -125,13 +137,13 @@ describe('PerdeSahne', () => {
   })
 
   it('ölçü hatası: örnek kapı çizilir, jet ve hız yazıları çizilmez, çökmez', () => {
-    const { container } = ciz({ P: { hata: 'hp.hata-olcu' }, n: null, ruzgar: 'yok' })
+    const { container } = ciz({ P: { hata: 'hp.hata-olcu' }, n: null, ruzgar: null })
     expect(container.querySelector('[data-ha="jet"]')).toBeNull()
     expect(yazilar(container)).toEqual(['2,5 m', '1,5 m × 2,5 m'])
   })
 
   it('telefon: üst bant yok, hız ve rüzgâr yazıları çizimde değil; en üstteki çizim kabın üst boşluğuna 12 px içinde', () => {
-    const { container } = ciz({ W: 341, H: 236, mob: true, ruzgar: 'hafif' })
+    const { container } = ciz({ W: 341, H: 236, mob: true, ruzgar: 'korunakli' })
     expect(yazilar(container)).toEqual(['2,5 m', '3,0 m × 2,5 m · 3 perde'])
     const ys = Array.from(container.querySelectorAll('polygon')).filter((p) => !p.closest('[clip-path]')).flatMap((p) => (p.getAttribute('points') ?? '').split(' ').map((q) => parseFloat(q.split(',')[1] ?? 'NaN')))
     expect(Math.min(...ys)).toBeLessThanOrEqual(12)
@@ -152,7 +164,7 @@ describe('PerdeSahne', () => {
   it('uç girdi: NaN, sonsuz, çok büyük ölçü ve çok büyük birim sayısında çizim sonlu ve sınırlı', () => {
     for (const v of [NaN, Infinity, -5, 1e9]) {
       const P = { ...perdeS, girdi: { ...perdeS.girdi, W: v, H: v } }
-      const { container } = ciz({ P, n: v })
+      const { container } = ciz({ P, n: v, cihaz: { govdeM: v, cikisHiz: v, zeminHiz: v } })
       expect(container.innerHTML).not.toMatch(/(?:points|d|x|y|cx|cy|r|transform|x1|y1|x2|y2)="[^"]*(?:NaN|Infinity)/)
       expect(container.querySelectorAll('polygon,path').length).toBeLessThan(1200)
       cleanup()
@@ -163,7 +175,7 @@ describe('PerdeSahne', () => {
   const birimler = (W0: number, n: number, govde: number, mob = false): { x0: number; en: number }[] => {
     const [W, H] = mob ? [341, 236] : [696, 540]
     const P = { ...perdeS, girdi: { ...perdeS.girdi, W: W0, H: 2.5 } }
-    const { container } = render(<svg><PerdeSahne W={W} H={H} P={P} ilk={{ n, govde }} ruzgar="yok" fmt={fmt} mob={mob} metin={PM} /></svg>)
+    const { container } = render(<svg><PerdeSahne W={W} H={H} P={P} ilk={{ ...CIHAZ, n, govdeM: govde }} ruzgar={null}fmt={fmt} mob={mob} metin={PM} /></svg>)
     const k = perdeKamera(perdeGeometri(W0, 2.5, mob, n * govde + (n - 1) * 0.06), W, H)
     const o = izdusum(k, [0, 0.5, 0])[0], m = izdusum(k, [1, 0.5, 0])[0] - o
     return Array.from(container.querySelectorAll('[data-ha="birim"] > path')).map((p) => {
@@ -196,7 +208,7 @@ describe('PerdeSahne', () => {
   })
 
   it('debi yok (hız 0): jet çizgileri akmaz', () => {
-    const { container } = ciz({ P: { ...perdeS, cikisHiz: 0 } })
+    const { container } = ciz({ cihaz: { ...CIHAZ, cikisHiz: 0 } })
     expect(container.querySelectorAll('[data-ha="jet"] .ha-akis')).toHaveLength(0)
   })
 })

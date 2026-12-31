@@ -1,26 +1,31 @@
 import { PressureLoss } from '@/components/ds/data/basinc'
 import type { Dil } from '@/lib/dil'
-import { CAPLAR, MEKAN, basCap, hatHesap, ihtiyac, mekanBul, type MekanAnahtari } from '@/lib/hesaplayici/fan-secim'
+import { CAPLAR, MEKAN, hatHesap, ihtiyac, mekanBul, type HatSonucu, type Ihtiyac, type MekanAnahtari } from '@/lib/hesaplayici/fan-secim'
 import type { FanCikis } from '@/lib/hesaplayici/fan-tipler'
-import type { HatSatiri } from '@/lib/hesaplayici/hesap'
+import { anaKanal, CAP_OTO, hatAgaci, KOL_KIMLIGI, type HatAgaci } from '@/lib/hesaplayici/hat-agaci'
+import type { MekanTuru } from '@/lib/hesaplayici/hat-veri'
+import { capSec } from '@/lib/hesaplayici/hat-yontemi'
+import { kanalMi, turDegistir, type HatSatiri } from '@/lib/hesaplayici/hesap'
 import { darCapListesi, P_AZAMI, Q_AZAMI, type SecSorgu } from '@/lib/hesaplayici/hesapla-sec'
 
 /**
- * Hesapla aracı: sayfa durumu ve saf yardımcıları (TSR-311 dilim 2b; şartname HS2-8, HS2-11, HS2-12, HS2-22, HS2-23).
- * Kaynak: çizim `app.jsx` satır 54-61 (BAS, olcuBasla, capBasla) ve 64 (adres okuma). Saf modül: sözlüğe, rotaya, ağa ulaşmaz.
+ * Hesapla aracı: sayfa durumu ve saf yardımcıları (TSR-311 dilim 2b, TSR-336; şartname HS2-8, HS2-11, HS2-12, HS2-22, HS2-125, HS2-126).
+ * Kaynak: çizim `app.jsx` satır 54-61 (BAS, olcuBasla) ve 64 (adres okuma). Saf modül: sözlüğe, rotaya, ağa ulaşmaz.
  * Sayı alanları metin tutar (kutuya yazılan haliyle; ondalık nokta ya da virgül), ayrıştırma `n`/`sy` ile (fan-secim).
  */
 export type Arac = 'fan' | 'perde' | 'jet'
-export type Yontem = 'degisim' | 'kaynak'
+export type Yontem = 'degisim' | 'kaynak' | 'davlumbaz'
 
 /** Elle girilen (mekân değişince korunan) alanlar. */
-export interface Elle { alan?: boolean; yuk?: boolean; deg?: boolean; cap?: boolean }
+export interface Elle { alan?: boolean; yuk?: boolean; deg?: boolean }
 
 export interface Durum {
   arac: Arac
   /** "Detaylı seçim" bölümü açık mı (TSR-325): adreste `detay=1`; eski `gor=muh` bağlantısı da bölümü açık getirir. */
   detay: boolean
   mekan: MekanAnahtari
+  /** Mekânın kullanımı (TSR-336): ses hedefini ve kanal hız sınırını seçer */
+  kullanim: MekanTuru
   yontem: Yontem
   alan: string
   yuk: string
@@ -37,13 +42,22 @@ export interface Durum {
   formul: boolean
   hepsi: boolean
   hatlar: { kanal: HatSatiri[]; duvar: HatSatiri[] }
+  /** Kullanıcının verdiği menfez adedi ve boyutu; boşsa hesaplanır (TSR-336) */
+  menfez: { adet: string; boy: string }
+  /** Kol satırında kullanıcının değiştirdiği alanlar */
+  kol: Partial<HatSatiri>
   /** Son satır kimliği sayacı */
   sira: number
   hpEn: string
   hpBoy: string
-  hpUyg: string
-  hpRuz: string
-  hpTra: string
+  /** İç ve dış sıcaklık, °C */
+  hpIc: string
+  hpDis: string
+  /** Cephenin rüzgâra açıklığı (`PerdeCephe`) ve tasarım rüzgârı, m/s */
+  hpCep: string
+  hpVw: string
+  /** "var" iken yalnız ısıtıcılı modeller önerilir */
+  hpIsi: string
   jfTip: string
   jfMod: string
   jfBoy: string
@@ -53,15 +67,15 @@ export interface Durum {
   jfTra: string
 }
 
-/** HS2-11: başlangıç durumu. İlk hat: menfez · yuvarlak Ø200 10 m 2 dirsek 1 giriş/çıkış · panjur; duvar için tek Ø100 satır. */
+/** HS2-11: başlangıç durumu. İlk hat: menfez · yuvarlak kanal, 2 dirsek, 1 giriş/çıkış (çap, boy ve damper hesaplanır) · panjur; duvar için tek Ø100 satır. */
 export const BAS: Durum = {
-  arac: 'fan', detay: false, mekan: 'oda', yontem: 'degisim', alan: '20', yuk: '2.7', elle: {}, deg: '6', hDebi: '', cikis: 'kanal', adim: 1, sec: null, tur: null, formul: false, hepsi: false,
+  arac: 'fan', detay: false, mekan: 'oda', kullanim: 'ozel-ofis', yontem: 'degisim', alan: '20', yuk: '2.7', elle: {}, deg: '6', hDebi: '', cikis: 'kanal', adim: 1, sec: null, tur: null, formul: false, hepsi: false,
   hatlar: {
-    kanal: [{ id: 1, tip: 'menfez' }, { id: 2, tip: 'yuvarlak', cap: '200', a: '300', b: '200', boy: '10', dirsek: '2', te: '0', damper: '0', gc: '1' }, { id: 3, tip: 'panjur' }],
+    kanal: [{ id: 1, tip: 'menfez' }, { id: 2, tip: 'yuvarlak', cap: '200', a: '300', b: '200', boy: '10', dirsek: '2', te: '0', damper: '0', gc: '1', oto: ['cap', 'boy', 'damper'] }, { id: 3, tip: 'panjur' }],
     duvar: [{ id: 1, tip: 'yuvarlak', cap: '100', a: '300', b: '200', boy: '0', dirsek: '0', te: '0', damper: '0', gc: '2' }],
   },
-  sira: 3,
-  hpEn: '1.5', hpBoy: '2.5', hpUyg: 'konfor', hpRuz: 'yok', hpTra: 'orta',
+  menfez: { adet: '', boy: '' }, kol: {}, sira: 3,
+  hpEn: '1.5', hpBoy: '2.5', hpIc: '20', hpDis: '0', hpCep: 'kismen', hpVw: '5', hpIsi: 'yok',
   jfTip: 'otopark', jfMod: 'normal', jfBoy: '50', jfEn: '20', jfYuk: '3', jfKap: '40', jfTra: '100',
 }
 
@@ -76,14 +90,58 @@ export const olcuBasla = (x: Pick<Durum, 'elle' | 'mekan'>): Partial<Pick<Durum,
   return o
 }
 
-/** HS2-23: kanal çapı elle değiştirilmediyse mekâna göre başlar (yalnız yuvarlak kanal satırına). */
-export const capBasla = (x: Pick<Durum, 'elle' | 'mekan' | 'hatlar'>): Partial<Pick<Durum, 'hatlar'>> =>
-  x.elle.cap ? {} : { hatlar: { ...x.hatlar, kanal: x.hatlar.kanal.map((r) => (r.tip === 'yuvarlak' ? { ...r, cap: basCap(x.mekan) } : r)) } }
+/** Mekânda seçilebilen kullanımlar; ilki başlangıçtır, tek seçenekli mekânda sorulmaz (TSR-336). Ses ve hız değerleri `hat-veri.ts`te. */
+export const KULLANIMLAR: Readonly<Record<MekanAnahtari, readonly [MekanTuru, ...MekanTuru[]]>> = {
+  banyo: ['konut'],
+  mutfak: ['konut', 'ticari-mutfak'],
+  oda: ['ozel-ofis', 'acik-ofis', 'toplanti', 'derslik', 'yatak', 'lokanta'],
+  ev: ['yatak'],
+  depo: ['atolye'],
+  baska: ['genel', 'ozel-ofis', 'acik-ofis', 'toplanti', 'derslik', 'yatak', 'konut', 'lokanta', 'atolye', 'ticari-mutfak'],
+}
 
-/** HS2-22: mekân değişimi; seçili model, tür süzgeci ve hat debisi sıfırlanır; yöntem kaynaklı debisi olan mekânda `kaynak`. */
+/** Kullanım değişimi: ticari mutfakta debi davlumbazdan gelir (elle girilir); oradan çıkınca mekânın kendi yöntemine dönülür. */
+export function kullanimDegistir(x: Durum, kullanim: MekanTuru): Durum {
+  const dav = kullanim === 'ticari-mutfak', o: Durum = { ...x, kullanim, sec: null }
+  return dav === (x.yontem === 'davlumbaz') ? o : { ...o, hDebi: '', yontem: dav ? 'davlumbaz' : mekanBul(x.mekan).debi ? 'kaynak' : 'degisim' }
+}
+
+/** HS2-22: mekân değişimi; seçili model, tür süzgeci, hat debisi, menfez ve kol girdileri sıfırlanır (elle verilen ana kanal korunur); yöntem kaynaklı debisi olan mekânda `kaynak`. */
 export function mekanDegistir(x: Durum, id: MekanAnahtari): Durum {
   const M = mekanBul(id), eski = mekanBul(x.mekan)
-  return { ...x, ...olcuBasla({ ...x, mekan: id }), ...capBasla({ ...x, mekan: id }), mekan: id, sec: null, tur: null, hDebi: '', yontem: M.debi ? 'kaynak' : 'degisim', deg: M.deg || (eski.deg && x.deg === eski.deg ? '6' : x.deg) }
+  return {
+    ...x, ...olcuBasla({ ...x, mekan: id }), mekan: id, kullanim: KULLANIMLAR[id][0], menfez: BAS.menfez, kol: {}, sec: null, tur: null, hDebi: '',
+    yontem: M.debi ? 'kaynak' : 'degisim', deg: M.deg || (eski.deg && x.deg === eski.deg ? '6' : x.deg),
+  }
+}
+
+/**
+ * Hat satırına yazar (TSR-336). Yazılan alan artık hesaplanmaz; çapta `CAP_OTO` seçilince yeniden hesaplanır. Kol satırı durumda tutulmaz, değişikliği
+ * `kol`a yazılır ve bütün kollara uygulanır.
+ */
+export function satirYaz(x: Pick<Durum, 'cikis' | 'hatlar' | 'kol'>, id: number, o: Partial<HatSatiri>): Partial<Durum> {
+  const capOto = o.cap === CAP_OTO
+  if (id === KOL_KIMLIGI) {
+    const { cap, ...kalan } = { ...x.kol, ...o }
+    return { sec: null, kol: capOto || cap === undefined ? kalan : { ...kalan, cap } }
+  }
+  const yaz = (r: HatSatiri): HatSatiri => {
+    if (capOto) return { ...r, oto: [...(r.oto ?? []).filter((a) => a !== 'cap'), 'cap'] }
+    if (o.tip !== undefined) return { ...turDegistir(r, o.tip), ...(kanalMi(r) || o.tip !== 'yuvarlak' ? {} : { oto: ['cap'] as const }) }
+    return { ...r, ...o, ...(r.oto ? { oto: r.oto.filter((a) => !(a in o)) } : {}) }
+  }
+  return { sec: null, hatlar: hatGuncelle(x, (L) => L.map((r) => (r.id === id ? yaz(r) : r))) }
+}
+
+/** Durumdan hat (TSR-336): kanalla dışarı çıkışta kritik yolun satırları ve ağacı (`hat-agaci.ts`), duvardan çıkışta yalnız kullanıcının satırı. */
+export interface HatDurumu { I: Ihtiyac; agac: HatAgaci | null; hat: readonly HatSatiri[]; hs: HatSonucu }
+export function hatCoz(s: Durum): HatDurumu {
+  const I = ihtiyac(s), oda = s.yontem === 'degisim'
+  const agac = s.cikis === 'kanal'
+    ? hatAgaci({ hat: s.hatlar.kanal, Q: I.HQ, alan: oda ? I.a : null, tavan: oda ? I.h : null, V: oda ? I.V : null, tur: s.kullanim, menfez: s.menfez, kol: s.kol })
+    : null
+  const hat = agac?.satirlar ?? s.hatlar.duvar
+  return { I, agac, hat, hs: hatHesap(PressureLoss, hat, I.HQ) }
 }
 
 const CIKIS: readonly string[] = ['kanal', 'duvar']
@@ -101,18 +159,18 @@ export function adresDurumu(arama: string, taban: Durum = BAS): Durum {
   if (mekan && MEKANLAR.includes(mekan as MekanAnahtari) && mekan !== 'oda') {
     const M = mekanBul(mekan)
     o.mekan = mekan as MekanAnahtari
+    o.kullanim = KULLANIMLAR[o.mekan][0]
     if (M.debi) o.yontem = 'kaynak'
     if (M.deg) o.deg = M.deg
   }
-  Object.assign(o, olcuBasla(o), capBasla(o))
+  Object.assign(o, olcuBasla(o))
   for (const k of ['alan', 'yuk', 'deg'] as const) {
     const v = q.get(k)
     if (v) { o[k] = v; o.elle = { ...o.elle, [k]: true } }
   }
   const cap = q.get('cap')
   if (cap && CAPLAR.includes(Number(cap))) {
-    o.elle = { ...o.elle, cap: true }
-    o.hatlar = { ...o.hatlar, [o.cikis]: o.hatlar[o.cikis].map((r) => (r.tip === 'yuvarlak' ? { ...r, cap } : r)) }
+    for (const r of o.hatlar[o.cikis]) if (r.tip === 'yuvarlak') Object.assign(o, satirYaz(o, r.id, { cap }))
   }
   const adim = Number(q.get('adim'))
   if (q.get('adim') && Number.isInteger(adim) && adim >= 0 && adim <= 2) o.adim = adim
@@ -131,7 +189,7 @@ export const hatGuncelle = (x: Pick<Durum, 'cikis' | 'hatlar'>, f: (L: HatSatiri
   x.cikis === 'kanal' ? { ...x.hatlar, kanal: f(x.hatlar.kanal) } : { ...x.hatlar, duvar: f(x.hatlar.duvar) }
 
 /** Yazı tutan (kutuya yazılan ya da seçilen) durum alanları. */
-export type MetinAlani = 'alan' | 'yuk' | 'deg' | 'hDebi' | 'hpEn' | 'hpBoy' | 'hpUyg' | 'hpRuz' | 'hpTra' | 'jfTip' | 'jfMod' | 'jfBoy' | 'jfEn' | 'jfYuk' | 'jfKap' | 'jfTra'
+export type MetinAlani = 'alan' | 'yuk' | 'deg' | 'hDebi' | 'hpEn' | 'hpBoy' | 'hpIc' | 'hpDis' | 'hpCep' | 'hpVw' | 'hpIsi' | 'jfTip' | 'jfMod' | 'jfBoy' | 'jfEn' | 'jfYuk' | 'jfKap' | 'jfTra'
 
 /** Tek yazı alanını yazar; seçili model sıfırlanır; ölçü alanları "elle girildi" sayılır (HS2-22). */
 export function alanYaz(x: Pick<Durum, 'elle'>, k: MetinAlani, v: string): Partial<Durum> {
@@ -148,18 +206,16 @@ export function alanYaz(x: Pick<Durum, 'elle'>, k: MetinAlani, v: string): Parti
  */
 export function fanSorgusu(s: Durum, dil: Dil): SecSorgu | null {
   if (s.arac !== 'fan') return null
-  const I = ihtiyac(s)
+  const { I, hat, hs: hesap } = hatCoz(s)
   const Q = I.HQ
   if (!Q) return null
-  const hat = s.hatlar[s.cikis]
-  const hesap = hatHesap(PressureLoss, hat, Q)
   /* Uç en çok üç ondalık kabul eder (hat debisine 123,4567 yazılabilir): istemci yuvarlar. Uç sınırını aşan değer sorulmaz (`fanSinirAsimi` uyarıyı gösterir). */
   const q = yuvarla3(Q), p = yuvarla3(hesap.P)
   if (!(q > 0) || q > Q_AZAMI || p > P_AZAMI) return null
-  const yuvarlak = hat.find((r) => r.tip === 'yuvarlak')
-  const cap = yuvarlak?.cap ? yuvarlak.cap : null
-  const alt = s.cikis === 'kanal' && cap !== null
-    ? darCapListesi(hat, Number(cap), Q, (L, qq) => { const r = hatHesap(PressureLoss, L, qq); return { P: yuvarla3(r.P), hizli: r.satir.some((x) => x.hizli) } })
+  const kan = anaKanal(hat), cap = kan?.tip === 'yuvarlak' && kan.cap ? kan.cap : null
+  /* Hesaplanan çapa ve gres hız bandına göre seçilen ticari mutfak kanalına dar çap önerilmez (TSR-336) */
+  const alt = s.cikis === 'kanal' && cap !== null && kan?.oto?.includes('cap') !== true && s.kullanim !== 'ticari-mutfak'
+    ? darCapListesi(hat, Number(cap), Q, (L, qq) => { const r = hatHesap(PressureLoss, L, qq); return { P: yuvarla3(r.P), hizli: r.satir.some((x) => x.hizli) } }, capSec(Q, kan?.hizSinir ?? Infinity).cap)
     : []
   return { dil, q, p, kul: I.M.kul, cikis: s.cikis, cap: cap === null ? null : Number(cap), tur: s.tur, alt }
 }
@@ -172,7 +228,6 @@ const yuvarla3 = (x: number): number => Math.round(x * 1000) / 1000
  */
 export function fanSinirAsimi(s: Durum): boolean {
   if (s.arac !== 'fan') return false
-  const Q = ihtiyac(s).HQ
-  if (!Q) return false
-  return yuvarla3(Q) > Q_AZAMI || yuvarla3(hatHesap(PressureLoss, s.hatlar[s.cikis], Q).P) > P_AZAMI
+  const { I, hs } = hatCoz(s)
+  return I.HQ !== null && (yuvarla3(I.HQ) > Q_AZAMI || yuvarla3(hs.P) > P_AZAMI)
 }

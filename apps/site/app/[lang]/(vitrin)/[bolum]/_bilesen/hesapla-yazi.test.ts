@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { SecSatir } from '@/lib/hesaplayici/hesapla-sec'
 import type { HatSatiri } from '@/lib/hesaplayici/hesap'
+import { anaKanal } from '@/lib/hesaplayici/hat-agaci'
+import { BAS, hatCoz, type Durum } from './hesapla-durum'
 import { metinKur } from './hesapla-ortak'
-import { ayirtParcalari, bagla, buyukHarf, hizSade, kartCumle, kosulluYazi, mekanKaydiYok, nedenCumle, parcaAdi, payCumlesi, tipAdi, yuzdeYaz, type Bicim } from './hesapla-yazi'
+import { ayirtParcalari, bagla, buyukHarf, hatOzeti, hizSade, kartCumle, kolluMu, kosulluYazi, mekanKaydiYok, nedenCumle, parcaAdi, payCumlesi, tipAdi, yuzdeYaz, type Bicim } from './hesapla-yazi'
 
 /** Hesapla yazı yardımcıları (TSR-311 dilim 2b; HS2-28, 49, 76, 77, 79). Küçük sahte sözlük: cümle kalıbı değil, birleştirme mantığı sınanır. */
 const A = metinKur({
@@ -87,6 +89,24 @@ describe('hat payı (HS2-49, HS2-79)', () => {
     expect(parcaAdi(A, kanal, 'duvar')).toBe('Duvar Ø200')
     expect(parcaAdi(A, { id: 5, tip: 'yuvarlak' }, 'kanal')).toBe('Kanal Ø–')
     expect(parcaAdi(A, { id: 6, tip: 'dikdortgen', a: '300', b: '200' }, 'kanal')).toBe('Kanal 300×200')
+  })
+
+  it('kollu hatta ana kanal, kol ve ara kanal ayrı adlanır; özet menfezi ve kol çapını da yazar (TSR-336)', () => {
+    const K = metinKur({
+      'ha.pay-kanal': 'Kanal Ø{cap}', 'ha.pay-ana': 'Ana Ø{cap}', 'ha.pay-kol': 'Kol Ø{cap}', 'ha.pay-ara': 'Ara Ø{cap}',
+      'ha.oz-menfez': '{n} menfez {en}×{boy}', 'ha.oz-kol': 'kollar Ø{cap}', 'ds.bk-el-davlumbaz': 'Davlumbaz',
+    })
+    expect(parcaAdi(K, kanal, 'kanal', true)).toBe('Ana Ø200')
+    expect(parcaAdi(K, { ...kanal, parca: 'kol' }, 'kanal', true)).toBe('Kol Ø200')
+    expect(parcaAdi(K, { ...kanal, parca: 'ara', cap: '400–560' }, 'kanal', true)).toBe('Ara Ø400–560')
+    const ozet = (hDebi: string, kullanim: Durum['kullanim'], yontem: Durum['yontem'] = 'degisim') => {
+      const { agac, hat } = hatCoz({ ...BAS, alan: '200', yuk: '4', hDebi, kullanim, yontem })
+      if (!agac) throw new Error('ağaç yok')
+      return { kollu: kolluMu(hat), yazi: hatOzeti(K, agac, anaKanal(hat)) }
+    }
+    expect(ozet('', 'ozel-ofis')).toEqual({ kollu: true, yazi: ['2 menfez 595×595', 'Ana Ø560 · kollar Ø400'] })
+    expect(ozet('325', 'ozel-ofis')).toEqual({ kollu: false, yazi: ['1 menfez 500×300', 'Kanal Ø200'] })
+    expect(ozet('1500', 'ticari-mutfak', 'davlumbaz')).toEqual({ kollu: false, yazi: ['Davlumbaz', 'Kanal Ø280'] })
   })
 
   it('basınç kaybı yoksa cümle yok', () => {

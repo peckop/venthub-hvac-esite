@@ -56,7 +56,7 @@ export function secGirdisiOku(sp: URLSearchParams): SecDogrulama {
   const capHam = sp.get('cap')
   let cap: number | null = null
   if (capHam !== null && capHam !== '') {
-    const c = /^\d{3}$/.test(capHam) ? parseInt(capHam, 10) : NaN
+    const c = /^\d{3,4}$/.test(capHam) ? parseInt(capHam, 10) : NaN
     if (!CAPLAR.includes(c)) return { tamam: false }
     cap = c
   }
@@ -70,7 +70,7 @@ export function secGirdisiOku(sp: URLSearchParams): SecDogrulama {
     if (parcalar.length > ALT_AZAMI) return { tamam: false }
     for (const x of parcalar) {
       const [c, pp, fazla] = x.split(':')
-      const cc = c !== undefined && /^\d{3}$/.test(c) ? parseInt(c, 10) : NaN
+      const cc = c !== undefined && /^\d{3,4}$/.test(c) ? parseInt(c, 10) : NaN
       const pv = sayiOku(pp ?? null)
       if (fazla !== undefined || !CAPLAR.includes(cc) || pv === null || pv > P_AZAMI) return { tamam: false }
       alt.push({ cap: cc, p: pv })
@@ -253,12 +253,15 @@ export const secSorguDizgisi = (s: SecSorgu): string => {
   return sp.toString()
 }
 
-/** İstemcinin "daha dar çap" listesi: hattaki çapın altındaki çaplar büyükten küçüğe; hızı >8 olan ilk çapta durur (çizim `dahaDar`). */
-export function darCapListesi(hat: readonly HatSatiri[], hatCap: number, Q: number, hatDirenci: (hat: readonly HatSatiri[], Q: number) => { P: number; hizli: boolean }): Array<{ cap: number; p: number }> {
-  const kan = hat.find((r) => r.tip === 'yuvarlak')
+/**
+ * İstemcinin "daha dar çap" listesi: ana kanalın çapının altındaki çaplar büyükten küçüğe, en çok ucun kabul ettiği kadar; hızı sınırı aşan ilk çapta durur
+ * (çizim `dahaDar`). `enDar`: yöntemin hesapladığı çap; ondan darı önerilmez (TSR-336).
+ */
+export function darCapListesi(hat: readonly HatSatiri[], hatCap: number, Q: number, hatDirenci: (hat: readonly HatSatiri[], Q: number) => { P: number; hizli: boolean }, enDar = 0): Array<{ cap: number; p: number }> {
+  const kan = hat.find((r) => r.tip === 'yuvarlak' && r.parca === undefined)
   if (!kan) return []
   const cikti: Array<{ cap: number; p: number }> = []
-  for (const c of CAPLAR.filter((x) => x < hatCap).reverse()) {
+  for (const c of CAPLAR.filter((x) => x < hatCap && x >= enDar).reverse().slice(0, ALT_AZAMI)) {
     const h2 = hatDirenci(hat.map((r) => (r === kan ? { ...r, cap: String(c) } : r)), Q)
     if (h2.hizli) break
     cikti.push({ cap: c, p: h2.P })

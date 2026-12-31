@@ -41,7 +41,7 @@ afterEach(cleanup)
 
 describe('hesap dışa aktarımları', () => {
   it('PARCA_ZETA ve ELEMAN_PA Recep tablosunun değerlerini taşır', () => {
-    expect(PARCA_ZETA).toEqual({ dirsek: 0.35, te: 0.7, damper: 0.6, girisCikis: 0.5 })
+    expect(PARCA_ZETA).toEqual({ dirsek: 0.35, te: 0.7, damper: 0.6, giris: 0.5, cikis: 1 })
     expect(ELEMAN_PA.davlumbaz).toBe(200)
     expect(ELEMAN_PA.f9Filtre).toBe(200)
     expect(Object.keys(ELEMAN_PA)).toHaveLength(15)
@@ -61,6 +61,11 @@ describe('hesap dışa aktarımları', () => {
     expect(k.zeta).toBeCloseTo(0.7, 10)
     expect(k.Pv).toBeCloseTo(98.79, 1)
     expect(k.parca).toBeCloseTo(69.15, 1)
+  })
+
+  it('serbest çıkış bir hız basıncıdır, ikinci geçiş giriştir (ζ 1,0 ve 1,5; TSR-336)', () => {
+    const zeta = (girisCikis: number) => PressureLoss.kanalKaybi({ debi: 325, cap: 200, girisCikis }).zeta
+    expect([zeta(0), zeta(1), zeta(2)]).toEqual([0, 1, 1.5])
   })
 
   it('fan eğrisi: doğrusal eğri 200 → 0 Pa, ihtiyaç 500 m³/h · 50 Pa → kesişim ≈ 618 m³/h, hüküm yeter', () => {

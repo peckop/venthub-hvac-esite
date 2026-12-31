@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OlcuBaglam, ToastBaglam } from '@/components/ds/shell/KiyasBaglam'
@@ -359,6 +360,27 @@ describe('hareket ve kaynak sözleşmesi (HS3-160, HS3-161, HS3-234, HS3-249)', 
     expect(say()).toBeLessThanOrEqual(12)
     fireEvent.click(screen.getByRole('switch', { name: 'Hava akışı' }))
     expect(say()).toBe(0)
+  })
+  it('sunucu HTML\'i (844 px, 9 öğe) 341 px kapta canlanırken hareketli öğe eklenmez: 9 → 7, eski ve yeni yollar hiçbir anda birlikte durmaz (TSR-336)', async () => {
+    const SINIF = '.ha-akis, .ha-don'
+    const [en, boy] = [vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(341), vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(580)]
+    const kap = document.createElement('div')
+    kap.innerHTML = renderToString(<OtoparkGovdesi {...props()} />)
+    document.body.append(kap)
+    const ilk = kap.querySelectorAll(SINIF).length
+    window.history.replaceState(null, '', '/?w=150&b=100')
+    let eklenen = 0
+    const goz = new MutationObserver((k) => k.forEach((x) => x.addedNodes.forEach((n) => { if (n instanceof Element) eklenen += n.querySelectorAll(SINIF).length + (n.matches(SINIF) ? 1 : 0) })))
+    goz.observe(kap, { childList: true, subtree: true })
+    let kok: ReturnType<typeof hydrateRoot> | undefined
+    await act(async () => { kok = hydrateRoot(kap, <OtoparkGovdesi {...props()} />) })
+    const son = [fanlar().length, kap.querySelectorAll(SINIF).length]
+    goz.disconnect()
+    act(() => kok?.unmount())
+    kap.remove(); en.mockRestore(); boy.mockRestore()
+    expect(ilk).toBe(9)
+    expect(eklenen).toBe(0)
+    expect(son).toEqual([21, 7])
   })
   it('azaltılmış harekette iki animasyon da durur (CSS kuralı)', () => {
     expect(oku(BILESEN, 'hesapla-sahne.css')).toContain('@media (prefers-reduced-motion:reduce){.ha-akis,.ha-don{animation:none}}')

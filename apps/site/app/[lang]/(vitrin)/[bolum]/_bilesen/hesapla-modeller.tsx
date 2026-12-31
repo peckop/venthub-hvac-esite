@@ -124,7 +124,7 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
           <b>{yanit.say.bak ? (icin ? A('ha.bos-aralik', { q1: f0(Q), q2: f0(Q * UST), icin }) : A('ha.bos-aralik-kisa', { q1: f0(Q), q2: f0(Q * UST) })) : A('ha.bos-isaretli')}</b>
           <span>{A(yedek.length ? 'ha.bos-yedek' : 'ha.bos-oneri')}</span>
           <HizUyarisi h={h} />
-          {I.M.kul ? <Button tur="sade" onClick={() => koy({ mekan: 'baska', yontem: 'degisim', hDebi: s.yontem === 'kaynak' ? String(I.M.debi ?? '') : s.hDebi })}>{A('ha.bos-hepsi')}</Button> : null}
+          {I.M.kul ? <Button tur="sade" onClick={() => koy({ mekan: 'baska', yontem: s.yontem === 'davlumbaz' ? s.yontem : 'degisim', hDebi: s.yontem === 'kaynak' ? String(I.M.debi ?? '') : s.hDebi })}>{A('ha.bos-hepsi')}</Button> : null}
         </div>
       ) : null}
       {satirlar.length > 0 && icin && !kayitsizVar ? <p className="ha-not">{A('ha.liste-yalniz', { icin }) + (hepsiKos ? ' ' + A('ha.liste-kosullu') : '')}</p> : null}
@@ -186,9 +186,9 @@ export function AracModelleri({ h, e, PO, JO, sec, onSec }: { h: HesapBaglam; e:
           const acik = (sec ?? ilk?.sku) === m.sku
           const jetAralik = 'aralik' in m && m.aralik ? buyukHarf(A('jf.oner-aralik', { y: f0(m.aralik.yan), a: f0(m.aralik.seri) }), dil) + '.' : null
           const alt = 'toplamDebi' in m
-            ? A('ha.perde-satir', { n: m.n, q: f0(m.toplamDebi), v: f0(m.cikisHiz, 1) })
+            ? A('ha.perde-satir', { n: m.n, z: f0(m.zeminHiz, 2), sonuc: A('ha.perde-h-' + m.hukum) })
             : A('nKap' in m && m.nKap > m.nItki ? 'ha.jet-satir-aralik' : 'ha.jet-satir-itki', { n: m.n, t: A('jf.oner-n', { t: f0(m.itki), s: m.sinif }) })
-          const not = 'toplamDebi' in m ? A('ha.perde-satir-not') : jetAralik
+          const not = 'toplamDebi' in m ? A('ha.perde-satir-not', { q: f0(m.toplamDebi), v: f0(m.cikisHiz, 1) }) : jetAralik
           return (
             <ModelSatiri
               key={m.sku} h={h} e={e} u={u} marka={h.urunler[m.sku]?.marka} seri={h.urunler[m.sku]?.seri} on={acik} onSec={() => onSec(m.sku)} adet={m.n} alt={alt} {...(not ? { not } : {})}

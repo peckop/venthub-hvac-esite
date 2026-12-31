@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { secGirdisiOku } from '@/lib/hesaplayici/hesapla-sec'
+import { hazirMi, hazirlikiSifirla } from './hazirlik'
 import { hesaplaIsit, ISITMA_BASLIGI, ISITMA_SORGULARI, isitmaGerekli, sorguyuIsit, type IsitmaBagimliliklari } from './isitma'
 
 const bagimlilik = (durumlar: Array<number | Error>): IsitmaBagimliliklari & { adresler: string[] } => {
@@ -18,12 +19,62 @@ const bagimlilik = (durumlar: Array<number | Error>): IsitmaBagimliliklari & { a
 }
 
 describe('hesapla ısıtması (URN-436)', () => {
+  beforeEach(() => {
+    hazirlikiSifirla()
+  })
+
   it('ısıtma sorguları ucun kendi doğrulamasından geçer ve iki dili kapsar', () => {
     for (const s of ISITMA_SORGULARI) {
       const sp = new URL(`http://x${s}`).searchParams
       expect(secGirdisiOku(sp).tamam).toBe(true)
     }
     expect(ISITMA_SORGULARI.map((s) => /lang=(\w+)/.exec(s)?.[1])).toEqual(['tr', 'en'])
+  })
+
+  const uretici = (dil: 'tr' | 'en'): string[] => [`/api/hesapla-sec?lang=${dil}&q=1&p=1`, `/api/hesapla-sec?lang=${dil}&q=2&p=2`]
+
+  it('zengin üretici verilince her dilin veri seti ve varsayılan SKU sorgusu önce koşar (tr, tr-varsayılan, en, en-varsayılan), kalan mekân sorguları sonra; verilmezse yalnız veri seti', async () => {
+    const acik = bagimlilik([200])
+    await hesaplaIsit('4321', acik, 0, uretici)
+    const diller = acik.adresler.map((a) => /lang=(\w+)/.exec(a)?.[1])
+    expect(diller).toEqual(['tr', 'tr', 'en', 'en', 'tr', 'en'])
+    // varsayılan sorgu (üreticinin ilki, q=1) ikinci aşamadakinden (q=2) önce gider
+    expect(acik.adresler.filter((a) => a.includes('q=1&p=1'))).toHaveLength(2)
+    expect(acik.adresler.slice(-2).every((a) => a.includes('q=2&p=2'))).toBe(true)
+    const kapali = bagimlilik([200])
+    await hesaplaIsit('4321', kapali, 0)
+    expect(kapali.adresler).toHaveLength(ISITMA_SORGULARI.length)
+  })
+
+  it('bir zengin sorgu düşerse ötekiler yine koşar', async () => {
+    const b = bagimlilik([200, 503, 503, 503, 503, 503, 503, 200])
+    await expect(hesaplaIsit('4321', b, 0, uretici)).resolves.toBeUndefined()
+    expect(b.adresler.length).toBeGreaterThan(ISITMA_SORGULARI.length + 1)
+  })
+
+  it('hazır bayrağı: veri setleri + varsayılan sorgular bitince kalkar, kalan mekân sorgularını BEKLEMEZ (ALT-494)', async () => {
+    const gorulen: boolean[] = []
+    const b = bagimlilik([200])
+    const getir = b.getir
+    b.getir = vi.fn(async (adres, ayar) => {
+      gorulen.push(hazirMi(true, 1))
+      return getir(adres, ayar)
+    })
+    await hesaplaIsit('4321', b, 0, uretici)
+    // 6 istek: tr, tr-varsayılan, en, en-varsayılan (bayrak kapalı), sonra tr-kalan, en-kalan (bayrak açık)
+    expect(gorulen).toEqual([false, false, false, false, true, true])
+  })
+
+  it('ısıtma tümüyle düşse de (veritabanı kapalı, tüm denemeler 503) bayrak kalkar ve hata fırlatılmaz', async () => {
+    expect(hazirMi(true, 1)).toBe(false)
+    await expect(hesaplaIsit('4321', bagimlilik([503]), 0)).resolves.toBeUndefined()
+    expect(hazirMi(true, 1)).toBe(true)
+  })
+
+  it('ısıtma sırasında beklenmedik hata olsa da bayrak kalkar', async () => {
+    const bozuk: IsitmaBagimliliklari = { getir: async () => ({ status: 200 }), bekle: async () => { throw new Error('zamanlayıcı') } }
+    await hesaplaIsit('3000', bozuk)
+    expect(hazirMi(true, 1)).toBe(true)
   })
 
   it('ısıtma isteği başlıkla işaretlenir (günlükte kaynak: isitma)', async () => {

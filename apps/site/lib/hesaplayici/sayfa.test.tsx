@@ -190,7 +190,7 @@ describe('hesapla sayfası: sunucu HTML ve içerik', () => {
     const html = renderToStaticMarkup(await AracSayfasi(aracOzellik('tr')))
     expect(html).toContain('data-vh-hesapla')
     expect(html).toContain('325 m³/h')
-    expect(html).toContain('130 Pa')
+    expect(html).toContain('85 Pa')
     expect(html).toContain('Lineo 200 Quiet')
     expect(html).not.toContain('⟦')
     expect(html).not.toContain('NaN')
@@ -215,10 +215,10 @@ describe('hesapla sayfası: sunucu HTML ve içerik', () => {
 
   it('"Bu hatla teklif iste" bağlantısı rota tablosundan, ihtD ve ihtP taşır; perde sekmesinde ürün adları katalogdan gelir', async () => {
     render(await AracSayfasi(aracOzellik('tr')))
-    expect(screen.getByRole('link', { name: 'Bu hatla teklif iste' }).getAttribute('href')).toBe('/tr/teklif-iste?ihtD=325&ihtP=130')
+    expect(screen.getByRole('link', { name: 'Bu hatla teklif iste' }).getAttribute('href')).toBe('/tr/teklif-iste?ihtD=325&ihtP=85')
     cleanup()
     render(await AracSayfasi(aracOzellik('tr', 'hava-perdesi')))
-    expect(document.body.textContent).toContain('VRT-65158')
+    expect(document.body.textContent).toContain('Ad VRT-65198')
   })
 
   it('"Sırada ne var" bandı: Ürünler eylemi ürünler köküne gider, Başa dön var; teklif listesi eylemi yok (HS-101 istemci deposu)', async () => {
@@ -246,8 +246,8 @@ describe('hesapla sayfası: ürün okuması (HS-145)', () => {
   it('katalogda olmayan SKU: sayfa açılır ve perde sekmesinde SKU ad olarak yazılır', async () => {
     sahte.model.mockResolvedValue(null)
     render(await AracSayfasi(aracOzellik('tr', 'hava-perdesi')))
-    expect(document.body.textContent).toContain('VRT-65158')
-    expect(document.body.textContent).not.toContain('Ad VRT-65158')
+    expect(document.body.textContent).toContain('VRT-65198')
+    expect(document.body.textContent).not.toContain('Ad VRT-65198')
   })
 
   it('derleme anında katalog okunamıyorsa sayfa katalogsuz üretilir (okuma yok, ilk öneri yok); çalışma zamanında hata yükselir', async () => {

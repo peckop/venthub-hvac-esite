@@ -1,3 +1,4 @@
+import type { HatAgaci } from '@/lib/hesaplayici/hat-agaci'
 import type { HatSatiri } from '@/lib/hesaplayici/hesap'
 import { kanalMi, type MekanAnahtari } from '@/lib/hesaplayici/fan-secim'
 import type { SecSatir } from '@/lib/hesaplayici/hesapla-sec'
@@ -20,8 +21,8 @@ export const mekanAdi = (A: HesaplaMetinFn, m: MekanAnahtari): string => A('ha.m
 export const odaAdi = (A: HesaplaMetinFn, m: MekanAnahtari): string => A('ha.oda-' + m)
 export const icinMetni = (A: HesaplaMetinFn, kul: string | null): string => (kul ? A('ha.icin-' + kul) : '')
 
-/** HS2-34: ihtiyaç girilmediyse metin. */
-export const ihtiyacMetni = (A: HesaplaMetinFn, m: MekanAnahtari): string => A(m === 'ev' ? 'ha.iht-ev' : m === 'depo' ? 'ha.iht-depo' : 'ha.iht-diger')
+/** HS2-34: ihtiyaç girilmediyse metin; ticari mutfakta davlumbaz debisi istenir (TSR-336). */
+export const ihtiyacMetni = (A: HesaplaMetinFn, m: MekanAnahtari, davlumbaz = false): string => A(davlumbaz ? 'ha.iht-davlumbaz' : m === 'ev' ? 'ha.iht-ev' : m === 'depo' ? 'ha.iht-depo' : 'ha.iht-diger')
 
 /**
  * Bölünmeyen boşluk (U+00A0): sayı ile birimi ("10 V", "39,7 dB(A), 3 m") ve "en düşük/yüksek", "lowest/highest speed" ikilisini satır sonunda ayırmaz
@@ -67,12 +68,26 @@ export function ayirtParcalari(A: HesaplaMetinFn, f0: Bicim, s: SecSatir): strin
 export const kosulluYazi = (A: HesaplaMetinFn, s: SecSatir, icin: string): string | null => (s.uyg === 'kosullu' && icin ? A('ha.kosullu') : null)
 export const mekanKaydiYok = (A: HesaplaMetinFn, s: SecSatir, icin: string): string | null => (s.kayitYok && icin ? A('ha.mekan-kaydi-yok') : null)
 
-/** Hat satırının payı etiketi (çizim `el`). */
-export function parcaAdi(A: HesaplaMetinFn, r: HatSatiri, cikis: 'kanal' | 'duvar'): string {
+/** Hat satırının payı etiketi (çizim `el`). Kollu hatta (`kollu`) ana kanal, kol ve ara kanal ayrı adlanır (TSR-336). */
+export function parcaAdi(A: HesaplaMetinFn, r: HatSatiri, cikis: 'kanal' | 'duvar', kollu = false): string {
   if (!kanalMi(r)) return A('ds.bk-el-' + r.tip).replace(' (BDD)', '')
-  if (r.tip === 'yuvarlak') return A(cikis === 'duvar' ? 'ha.pay-duvar' : 'ha.pay-kanal', { cap: r.cap || '–' })
+  if (r.tip === 'yuvarlak') return A(cikis === 'duvar' ? 'ha.pay-duvar' : r.parca === 'kol' ? 'ha.pay-kol' : r.parca === 'ara' ? 'ha.pay-ara' : kollu ? 'ha.pay-ana' : 'ha.pay-kanal', { cap: r.cap || '–' })
   return A('ha.pay-dik', { a: r.a || '–', b: r.b || '–' })
 }
+
+export const kolluMu = (hat: readonly HatSatiri[]): boolean => hat.some((r) => r.parca === 'kol')
+
+/** Hattın iki satırlık özeti (adım 2 ve çizim): menfez ya da davlumbaz · kanal çapları. */
+export function hatOzeti(A: HesaplaMetinFn, agac: HatAgaci, kan: HatSatiri | undefined): string[] {
+  const { menfez: m, satirlar } = agac, kol = satirlar.find((r) => r.parca === 'kol')
+  return [
+    m ? A('ha.oz-menfez', { n: m.n, en: m.boy.en, boy: m.boy.boy }) : agac.davlumbaz ? A('ds.bk-el-davlumbaz') : null,
+    kan ? parcaAdi(A, kan, 'kanal', kol !== undefined) + (kol ? ' · ' + A('ha.oz-kol', { cap: kol.cap || '–' }) : '') : null,
+  ].filter((x): x is string => x !== null)
+}
+
+/** Hız yazımı: tam sayıysa ondalıksız. */
+export const hizYaz = (f0: Bicim, v: number): string => f0(v, v % 1 ? 1 : 0)
 
 /** HS2-49: pay cümlesi. */
 export function payCumlesi(A: HesaplaMetinFn, f0: Bicim, hat: readonly HatSatiri[], yuzler: readonly number[], P: number, cikis: 'kanal' | 'duvar'): string | null {
