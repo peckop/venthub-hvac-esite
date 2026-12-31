@@ -8,6 +8,9 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return
   const { yukGunluguBaslat, yukGunluguGerekli } = await import('./lib/baslangic/yuk-gunlugu')
   if (yukGunluguGerekli(process.env)) yukGunluguBaslat()
+  // Kapanış drain'i (ALT-497): SIGTERM'de sunucu DRAIN_MS açık kalır, sağlık 503 `kapaniyor` döner; Next'in kendi kapanışı sonra çalışır.
+  const { kapanisGerekli, kapanisiKur } = await import('./lib/baslangic/kapanis')
+  if (kapanisGerekli(process.env)) kapanisiKur()
   const { hesaplaIsit, isitmaGerekli } = await import('./lib/baslangic/isitma')
   if (!isitmaGerekli(process.env)) return
   try {
