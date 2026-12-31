@@ -100,6 +100,7 @@ export const perdeSahneMetni = (A: HesaplaMetinFn, etiket: string): PerdeSahneMe
 export const jetSahneMetni = (A: HesaplaMetinFn, etiket: string): JetSahneMetin => ({
   etiket, temizHava: A('ha.s-temiz'), cikis: A('ha.s-cikis'), egzoz: A('ha.s-egzoz'), olcu: '{boy} m × {en} m',
   olcuAdet: A('ha.s-jet-adet', { boy: '{boy}', en: '{en}', n: '{n}' }),
+  kisa: A('ha.s-jet-kisa'), kisaAralik: A('ha.s-jet-kisa-aralik', { a: '{a}' }), kisaFan: A('ha.s-jet-kisa-fan', { m: '{m}', n: '{n}' }), kisaBos: A('ha.s-jet-kisa-bos', { m: '{m}' }),
 })
 
 export const egriIsaretMetni = (A: HesaplaMetinFn): FanEgriIsaretMetin => ({ ihtiyac: A('ha.egri-ihtiyac'), calisma: A('ha.egri-calisma'), hatDirenci: A('ha.egri-hat'), uygunAralik: A('ha.egri-aralik') })

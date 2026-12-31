@@ -195,7 +195,7 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
       })()}
     </div>
   )
-  const jetNot = A('ha.jet-sahne-not') + (jS?.aralik ? ' ' + A('ha.jet-sahne-aralik', { yan: f0(jS.aralik.yan), seri: f0(jS.aralik.seri) }) : '')
+  const jetNot = A('ha.jet-sahne-ust') + (jS?.aralik ? ' ' + A('ha.jet-sahne-aralik', { yan: f0(jS.aralik.yan), seri: f0(jS.aralik.seri) }) : '')
   const sahne = (
     <div className="ha-sahne" data-koyu="">
       <Sahne boy={mob ? 236 : 372} etiket={sahneEtiket}>
