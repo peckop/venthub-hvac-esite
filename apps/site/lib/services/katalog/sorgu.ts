@@ -1,5 +1,6 @@
 import type { Dil } from '@/lib/dil'
 import { KatalogOkumaHatasi, type KatalogHataKaynagi } from './hata'
+import { bekleOlc, gecerliOkumaKaydi, istekOlc, sonucuKaydet } from './okuma-olcumu'
 
 /**
  * Servislerin ortak sorgu yardımcıları (URN-188 D2).
@@ -120,11 +121,13 @@ export async function dayanikliOku<T extends { error: KatalogHataKaynagi | null 
   sorgu: PromiseLike<T> & SinyalAlabilir,
   bekle: Bekle = gercekBekle,
 ): Promise<T> {
-  let yanit = await tazeSinyalle(sorgu)
+  // Soğuk yol ölçümü (URN-436): kapsam yoksa `kayit` undefined'dır ve iki yardımcı işi aynen çalıştırır (ölçüm yok).
+  const kayit = gecerliOkumaKaydi()
+  let yanit = await istekOlc(kayit, () => tazeSinyalle(sorgu))
   for (const ms of YENIDEN_DENEME_BEKLEMELERI_MS) {
     if (yanit.error === null || !gecicidirMi(yanit.error)) return yanit
-    await bekle(ms)
-    yanit = await tazeSinyalle(sorgu)
+    await bekleOlc(kayit, () => bekle(ms))
+    yanit = await istekOlc(kayit, () => tazeSinyalle(sorgu))
   }
   return yanit
 }
@@ -145,12 +148,16 @@ function tazeSinyalle<T>(sorgu: PromiseLike<T> & SinyalAlabilir): PromiseLike<T>
 
 /** Liste okuması: sınırlı yeniden dener, sonra `listeSonucu` gibi davranır (hata `KatalogOkumaHatasi`, veri yoksa boş dizi). */
 export async function listeOku<T>(tablo: string, sorgu: PromiseLike<Yanit<T[]>> & SinyalAlabilir, bekle?: Bekle): Promise<T[]> {
-  return listeSonucu(tablo, await dayanikliOku(sorgu, bekle))
+  const liste = listeSonucu(tablo, await dayanikliOku(sorgu, bekle))
+  sonucuKaydet(gecerliOkumaKaydi(), liste)
+  return liste
 }
 
 /** Tekil okuma: sınırlı yeniden dener, sonra `tekilSonucu` gibi davranır (hata `KatalogOkumaHatasi`, satır yoksa null). */
 export async function tekilOku<T>(tablo: string, sorgu: PromiseLike<Yanit<T>> & SinyalAlabilir, bekle?: Bekle): Promise<T | null> {
-  return tekilSonucu(tablo, await dayanikliOku(sorgu, bekle))
+  const satir = tekilSonucu(tablo, await dayanikliOku(sorgu, bekle))
+  sonucuKaydet(gecerliOkumaKaydi(), satir)
+  return satir
 }
 
 /**

@@ -14,7 +14,22 @@ import { gunluk } from '@/lib/tazeleme/gunluk'
 import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
 import { modelElenirMi } from './anasayfa'
 import { HESAPLA_GRUPLARI, adayKur, type KategoriBilgisi } from './hesapla-adaylar'
-import { BOYUT_SINIRI_BAYT, BOYUT_UYARI_BAYT, asamaOlc, boyutDurumu, sogukAsamaBildir, type AsamaOlcer, type AsamaSuresi } from './hesapla-soguk-olcum'
+import {
+  BOYUT_SINIRI_BAYT,
+  BOYUT_UYARI_BAYT,
+  EK_KALEM_EN_COK,
+  asamaDokumu,
+  asamaOlc,
+  boyutDurumu,
+  dokumGunlugu,
+  dokumKalemleri,
+  kalemSinirla,
+  parcaGunlugu,
+  sogukAsamaBildir,
+  type AsamaOlcer,
+  type AsamaSuresi,
+} from './hesapla-soguk-olcum'
+import { okumaOlcumuKapsaminda } from '@/lib/services/katalog/okuma-olcumu'
 
 /**
  * Hesapla fan veri setinin TOPLU ve ÖNBELLEKLİ okuması (URN-432, HS2-105..113). Yayındaki seriler -> modeller -> eğri ve ses kademeleri: her adım TOPLU
@@ -110,19 +125,27 @@ export async function fanVeriSetiOku(y: HesaplaAdayYukleyicileri, dil: Dil, olc?
 export async function fanVeriSetiSogukOku(dil: Dil, y: HesaplaAdayYukleyicileri = HESAPLA_ADAY_YUKLEYICILERI): Promise<FanVeriSeti> {
   const asamalar: AsamaSuresi[] = []
   const bas = performance.now()
-  const veri = await fanVeriSetiOku(y, dil, (ad, ms) => void asamalar.push({ ad, ms }))
+  // Parça ölçümü (URN-436): aynı soğuk koşuda önbellek parçalarının istek / dönüştürme / önbellek süreleri toplanır.
+  const { sonuc: veri, olcum } = await okumaOlcumuKapsaminda(() => fanVeriSetiOku(y, dil, (ad, ms) => void asamalar.push({ ad, ms })))
   const toplamMs = performance.now() - bas
   const bayt = Buffer.byteLength(JSON.stringify(veri))
   const durum = boyutDurumu(bayt)
+  const asamaMs = (ad: string): number => asamalar.find((a) => a.ad === ad)?.ms ?? 0
+  const modeller = asamaDokumu(asamaMs('modeller'), olcum.parcalar.filter((p) => p.asama === 'modeller'))
+  const kademe = asamaDokumu(asamaMs('kademe'), olcum.parcalar.filter((p) => p.asama === 'kademe'))
   gunluk('bilgi', 'hesapla-fan-veri-seti-soguk', {
     dil,
     toplamMs: Math.round(toplamMs),
     asamalar: Object.fromEntries(asamalar.map((a) => [a.ad, Math.round(a.ms)])),
     bayt,
     modelSayisi: veri.model.length,
+    modeller: dokumGunlugu(modeller),
+    kademe: dokumGunlugu(kademe),
+    parcalar: olcum.parcalar.map(parcaGunlugu),
+    parcasiz: { istekMs: Math.round(olcum.parcasiz.istekMs), istekSayisi: olcum.parcasiz.istekSayisi, satir: olcum.parcasiz.satir, tahminiBayt: olcum.parcasiz.bayt },
   })
   if (durum !== 'tamam') gunluk('uyari', 'hesapla-fan-veri-seti-buyuk', { dil, bayt, durum, esikBayt: BOYUT_UYARI_BAYT, sinirBayt: BOYUT_SINIRI_BAYT })
-  sogukAsamaBildir([...asamalar, { ad: 'toplam', ms: toplamMs }])
+  sogukAsamaBildir([...asamalar, { ad: 'toplam', ms: toplamMs }, ...kalemSinirla([...dokumKalemleri('m', modeller), ...dokumKalemleri('k', kademe)], EK_KALEM_EN_COK - 1)])
   return veri
 }
 
@@ -138,8 +161,10 @@ export const HESAPLA_ADAY_YUKLEYICILERI: HesaplaAdayYukleyicileri = {
   seriKullanimlari: () => seriKullanimlariOku(supabaseOkumaIstemcisi()),
 }
 
-export const fanVeriSetiYukle = cache(async (dil: Dil): Promise<FanVeriSeti> =>
-  katalogOnbellegi({
+export const fanVeriSetiYukle = cache(async (dil: Dil): Promise<FanVeriSeti> => {
+  // Dış girdinin yazımı (URN-436): okuma bitişinden `unstable_cache` dönüşüne kadar geçen süre (yazım + JSON). Yalnız soğuk koşuda dolar; isabette `okuBitis` hiç atanmaz.
+  let okuBitis: number | undefined
+  const veri = await katalogOnbellegi({
     ad: 'hesapla-fan-veri-seti',
     kiraciId: VITRIN_KIRACI_ID,
     diller: [dil],
@@ -151,6 +176,16 @@ export const fanVeriSetiYukle = cache(async (dil: Dil): Promise<FanVeriSeti> =>
       etiket.liste(kiraciId, d, 'marka'),
       etiket.kademe(kiraciId, d),
     ],
-    oku: () => fanVeriSetiSogukOku(dil),
-  }),
-)
+    oku: async () => {
+      const v = await fanVeriSetiSogukOku(dil)
+      okuBitis = performance.now()
+      return v
+    },
+  })
+  if (okuBitis !== undefined) {
+    const yazimMs = performance.now() - okuBitis
+    gunluk('bilgi', 'hesapla-fan-veri-seti-yazim', { dil, yazimMs: Math.round(yazimMs) })
+    sogukAsamaBildir([{ ad: 'yazim', ms: yazimMs }])
+  }
+  return veri
+})

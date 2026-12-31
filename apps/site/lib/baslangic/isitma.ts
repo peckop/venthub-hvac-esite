@@ -51,8 +51,10 @@ export async function hesaplaIsit(port: string, b: IsitmaBagimliliklari = gercek
     if (ilkBeklemeMs > 0) await b.bekle(ilkBeklemeMs)
     const kok = `http://127.0.0.1:${port}`
     for (const sorgu of ISITMA_SORGULARI) {
+      // Dil başına süre (URN-436): yalnız ms ve süreç yaşı; sorgu adresi zaten `lang=..` parçasıyla sınırlı.
+      const bas = performance.now()
       const tamam = await sorguyuIsit(kok, sorgu, b)
-      gunluk(tamam ? 'bilgi' : 'uyari', 'hesapla-isitma', { sorgu: sorgu.split('&')[0], tamam })
+      gunluk(tamam ? 'bilgi' : 'uyari', 'hesapla-isitma', { sorgu: sorgu.split('&')[0], tamam, ms: Math.round(performance.now() - bas), uptimeSn: Math.floor(process.uptime()) })
     }
   } catch (hata) {
     gunluk('uyari', 'hesapla-isitma-hata', { neden: hata instanceof Error ? hata.message : 'bilinmiyor' })
