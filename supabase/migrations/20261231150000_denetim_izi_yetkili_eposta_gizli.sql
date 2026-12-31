@@ -17,8 +17,7 @@
 --   2) denetim_izi_cari: maske:vergi_no=son4 korunur, maske:fatura_eposta=son4 eklenir (açık kip: diğer kolonlar eskisi gibi). Maske biçimi mevcuttur
 --      (gövde ve md5 değişmez); son 4 karakter ve uzunluk görünür, kalan karakterler yıldız. Gizli kip DEĞİL: ~30 kolon adına bağlamak, kolon düşen ya da
 --      adı değişen migration'da cari yazımını (ve cari_yetkili_ile_olustur'u) 22023 ile durdururdu.
--- KAPSAM DIŞI (bilinçli): cari_adres ve yer posta adresi alanları ALT-312'dedir; şahıs cari adı (unvan, kisa_ad, fatura_unvan) ve serbest metin alanları
---   (aciklama, uyari) cari tetiğinde AÇIK kalır: sınır cetvelde yazılıdır.
+-- KAPSAM DIŞI (bilinçli): kalan alanlar ALT-312 kartındadır; liste herkese açık depoda tutulmaz. Sınır cetvelde (§10) yazılıdır.
 --
 -- KAYIP (ALT-311 ile aynı kabul): gizli kolonun eski ve yeni değeri hiçbir yerde saklanmaz; denetim izi yalnız alan adı, değişti mi ve dolu mu bilgisini
 -- taşır; kim, ne zaman, hangi satır korunur. Değer gerekirse yetkili RPC'den okunur. fatura_eposta için fark HAM değerde hesaplanır; yazılan maskelidir.

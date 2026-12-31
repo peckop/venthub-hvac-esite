@@ -284,6 +284,6 @@ Zincirin SON hâli ölçülür (`erp1b-cari-proje.test.ts`, "ALT-311 zincir son 
 | `cari_yetkili` | `ad`, `unvan`, `tel`, `eposta` | gizli kip: `acik:` yalnız `id`, `tenant_id`, `cari_id`, `birincil`, `created_at`, `updated_at`; kalan `{"dolu": bool}` ve UPDATE'te `<kolon>_degisti` |
 | `cari` | `fatura_eposta` | açık kipte `maske:fatura_eposta=son4` (gövde değişmez); gizli kip seçilmedi: ~30 kolon adına bağlamak kolon düşen migration'da `cari` yazımını 22023 ile durdururdu |
 
-**Bilinen sınır (açık, sahibi OPS):** `cari.unvan`, `kisa_ad`, `fatura_unvan` (şahıs carisinde kişi adı olabilir) ve serbest metin `aciklama`, `uyari` açık kalır; posta adresi alanları (`cari_adres`, `yer`) ALT-312'dedir.
+**Bilinen sınır (açık, sahibi OPS):** kalan alanlar ALT-312 kartındadır; liste herkese açık depoda tutulmaz.
 
 **Kapı.** Zincirin SON hâli `erp1b-cari-proje.test.ts` içinde (`FINANS_SON_HAL`; ad tarihsel: artık `cari_yetkili` ve `cari` de içeride) ve davranış `denetim-izi-kisisel-pg.test.ts` içinde (ham değer denetim satırında aranır, geri alınmış tetikte ham değerin GÖRÜNDÜĞÜ ölçülerek test duyarlılığı kanıtlanır). Yeni kişisel kolon eklenirken tetik gizli kipte tutulur ya da bilinçli `acik:` satırı yazılır.
