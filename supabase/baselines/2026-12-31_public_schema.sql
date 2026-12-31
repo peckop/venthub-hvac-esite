@@ -17163,7 +17163,7 @@ CREATE OR REPLACE TRIGGER "denetim_izi_brands" AFTER INSERT OR DELETE OR UPDATE 
 
 
 
-CREATE OR REPLACE TRIGGER "denetim_izi_cari" AFTER INSERT OR DELETE OR UPDATE ON "public"."cari" FOR EACH ROW EXECUTE FUNCTION "public"."denetim_izi_maskeli_yaz"('maske:vergi_no=son4');
+CREATE OR REPLACE TRIGGER "denetim_izi_cari" AFTER INSERT OR DELETE OR UPDATE ON "public"."cari" FOR EACH ROW EXECUTE FUNCTION "public"."denetim_izi_maskeli_yaz"('maske:vergi_no=son4', 'maske:fatura_eposta=son4');
 
 
 
@@ -17183,7 +17183,7 @@ CREATE OR REPLACE TRIGGER "denetim_izi_cari_teminat" AFTER INSERT OR DELETE OR U
 
 
 
-CREATE OR REPLACE TRIGGER "denetim_izi_cari_yetkili" AFTER INSERT OR DELETE OR UPDATE ON "public"."cari_yetkili" FOR EACH ROW EXECUTE FUNCTION "public"."denetim_izi_yaz"();
+CREATE OR REPLACE TRIGGER "denetim_izi_cari_yetkili" AFTER INSERT OR DELETE OR UPDATE ON "public"."cari_yetkili" FOR EACH ROW EXECUTE FUNCTION "public"."denetim_izi_maskeli_yaz"('acik:id', 'acik:tenant_id', 'acik:cari_id', 'acik:birincil', 'acik:created_at', 'acik:updated_at');
 
 
 

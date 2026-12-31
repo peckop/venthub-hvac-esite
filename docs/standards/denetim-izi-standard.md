@@ -274,3 +274,16 @@ Finans sınıfı tablo `denetim_izi_maskeli_yaz()` ile, **gizli kipte** denetlen
 ### 9.4 Kapı
 
 Zincirin SON hâli ölçülür (`erp1b-cari-proje.test.ts`, "ALT-311 zincir son hâli"): tüm migration dosyaları sırayla taranır; üç finans tablosunda ve `cari`'de zincir sonunda YALNIZ BİR denetim tetiği, beklenen fonksiyon ve bağımsız değişken kümesiyle durmalıdır (uygulanmış migration değişmez; sonradan gelen bir migration tetiği yeniden kurarsa sızıntı sessizce geri gelirdi). Canlı kapının (`denetim-izi-tetik-kapisi.mjs`, `KAPSAM` 11 tablo) cari tabloları görmesi ALT-310'dadır ve `tgargs`'taki `acik:` listesini de sorgulamalıdır. Bu sınıfa yeni tablo eklenirken tetik `acik:` listesiyle yazılır, zincir testinin beklenen kümesine ve gölge betiğine (K17) satır eklenir.
+
+## 10. Kişisel iletişim alanları (ad, telefon, e-posta) — kişisel veri sınıfı (ALT-496, 2026-12-31)
+
+**Kural.** Denetim izine bir kişinin telefonu, e-postası ya da adı DEĞER olarak yazılmaz. `admin_audit_log` okuyucusu `is_admin_user()` ile, ilgili tabloyu okuyan ise `erp_yetki_k()` ile belirlenir: iki rol modeli, yani denetim izi okuyucusu tablo okuyucusunun alt kümesi değildir (§9 ile aynı gerekçe); ek olarak denetim izi veri minimizasyonuna tabidir. Bu sınıf §9.1'in finans ölçütüyle TANIMLANMAZ: `cari` ve `cari_yetkili` tablolarında `authenticated` grant'i vardır. Sınıf, kolonun kişiyi tanımlayan iletişim bilgisi taşımasıdır.
+
+| Tablo | Kolon | Kip |
+|---|---|---|
+| `cari_yetkili` | `ad`, `unvan`, `tel`, `eposta` | gizli kip: `acik:` yalnız `id`, `tenant_id`, `cari_id`, `birincil`, `created_at`, `updated_at`; kalan `{"dolu": bool}` ve UPDATE'te `<kolon>_degisti` |
+| `cari` | `fatura_eposta` | açık kipte `maske:fatura_eposta=son4` (gövde değişmez); gizli kip seçilmedi: ~30 kolon adına bağlamak kolon düşen migration'da `cari` yazımını 22023 ile durdururdu |
+
+**Bilinen sınır (açık, sahibi OPS):** `cari.unvan`, `kisa_ad`, `fatura_unvan` (şahıs carisinde kişi adı olabilir) ve serbest metin `aciklama`, `uyari` açık kalır; posta adresi alanları (`cari_adres`, `yer`) ALT-312'dedir.
+
+**Kapı.** Zincirin SON hâli `erp1b-cari-proje.test.ts` içinde (`FINANS_SON_HAL`; ad tarihsel: artık `cari_yetkili` ve `cari` de içeride) ve davranış `denetim-izi-kisisel-pg.test.ts` içinde (ham değer denetim satırında aranır, geri alınmış tetikte ham değerin GÖRÜNDÜĞÜ ölçülerek test duyarlılığı kanıtlanır). Yeni kişisel kolon eklenirken tetik gizli kipte tutulur ya da bilinçli `acik:` satırı yazılır.
