@@ -7,5 +7,6 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return
   const { hesaplaIsit, isitmaGerekli } = await import('./lib/baslangic/isitma')
   if (!isitmaGerekli(process.env)) return
-  void hesaplaIsit(process.env.PORT ?? '3000')
+  // Açılışta SKU (model + galeri) okumaları da ısınır (URN-441); webhook sonrası ısıtma yalnız veri setini tazeler.
+  void hesaplaIsit(process.env.PORT ?? '3000', undefined, undefined, true)
 }

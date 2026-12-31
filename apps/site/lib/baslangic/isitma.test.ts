@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { secGirdisiOku } from '@/lib/hesaplayici/hesapla-sec'
-import { hesaplaIsit, ISITMA_BASLIGI, ISITMA_SORGULARI, isitmaGerekli, sorguyuIsit, type IsitmaBagimliliklari } from './isitma'
+import { hesaplaIsit, ISITMA_BASLIGI, ISITMA_SORGULARI, ZENGIN_ISITMA_SORGULARI, isitmaGerekli, sorguyuIsit, type IsitmaBagimliliklari } from './isitma'
 
 const bagimlilik = (durumlar: Array<number | Error>): IsitmaBagimliliklari & { adresler: string[] } => {
   const adresler: string[] = []
@@ -24,6 +24,33 @@ describe('hesapla ısıtması (URN-436)', () => {
       expect(secGirdisiOku(sp).tamam).toBe(true)
     }
     expect(ISITMA_SORGULARI.map((s) => /lang=(\w+)/.exec(s)?.[1])).toEqual(['tr', 'en'])
+  })
+
+  it('zenginleştirme ısıtma sorguları ucun doğrulamasından geçer ve her dili kapsar', () => {
+    for (const s of ZENGIN_ISITMA_SORGULARI) {
+      expect(secGirdisiOku(new URL(`http://x${s}`).searchParams).tamam).toBe(true)
+    }
+    const diller = new Set(ZENGIN_ISITMA_SORGULARI.map((s) => /lang=(\w+)/.exec(s)?.[1]))
+    expect([...diller].sort()).toEqual(['en', 'tr'])
+  })
+
+  it('zengin=true: her dilin veri seti sorgusundan hemen sonra o dilin SKU sorguları koşar (tr, tr-zengin, en, en-zengin); zengin=false yalnız veri seti', async () => {
+    const acik = bagimlilik([200])
+    await hesaplaIsit('4321', acik, 0, true)
+    const diller = acik.adresler.map((a) => /lang=(\w+)/.exec(a)?.[1])
+    expect(acik.adresler).toHaveLength(ISITMA_SORGULARI.length + ZENGIN_ISITMA_SORGULARI.length)
+    const ilkEn = diller.indexOf('en')
+    expect(diller.slice(0, ilkEn).every((d) => d === 'tr')).toBe(true)
+    expect(diller.slice(ilkEn).every((d) => d === 'en')).toBe(true)
+    const kapali = bagimlilik([200])
+    await hesaplaIsit('4321', kapali, 0, false)
+    expect(kapali.adresler).toHaveLength(ISITMA_SORGULARI.length)
+  })
+
+  it('bir zengin sorgu düşerse ötekiler yine koşar', async () => {
+    const b = bagimlilik([200, 503, 503, 503, 503, 503, 503, 200])
+    await expect(hesaplaIsit('4321', b, 0, true)).resolves.toBeUndefined()
+    expect(b.adresler.length).toBeGreaterThan(ISITMA_SORGULARI.length + 1)
   })
 
   it('ısıtma isteği başlıkla işaretlenir (günlükte kaynak: isitma)', async () => {
