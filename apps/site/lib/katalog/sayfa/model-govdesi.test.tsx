@@ -177,6 +177,21 @@ describe('ModelGovdesi', () => {
     expect(screen.getAllByText('(0.59 in. wg)').length).toBeGreaterThan(0)
   })
 
+  it('URN-442: kapak etiketi kaydın türünden gelir: en yüksek kayıtta "en yüksek" (TR ve EN), nominal kayıtta bugünkü etiket', () => {
+    const enYuksek = [{ kod: 'debi' as const, v: '260', birim: 'm³/h', enYuksek: true as const }, { kod: 'basinc' as const, v: '147,1', birim: 'Pa', enYuksek: true as const }]
+    const { unmount } = ciz({ ...VERI, kapakDegerleri: enYuksek })
+    expect(screen.getAllByText('Debi · en yüksek').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Statik basınç · en yüksek').length).toBeGreaterThan(0)
+    unmount()
+    const { unmount: u2 } = ciz({ ...VERI, kapakDegerleri: enYuksek }, 'en')
+    expect(screen.getAllByText('Airflow · highest').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Static pressure · highest').length).toBeGreaterThan(0)
+    u2()
+    ciz({ ...VERI, kapakDegerleri: [{ kod: 'debi', v: '100', birim: 'm³/h' }, { kod: 'basinc', v: '353', birim: 'Pa' }] })
+    expect(screen.queryByText('Debi · en yüksek')).toBeNull()
+    expect(screen.queryByText('Statik basınç · en yüksek')).toBeNull()
+  })
+
   it('değeri olmayan kart çizilmez: ses yoksa yalnız üç kart, uydurma ses aralığı yok', () => {
     ciz({ ...VERI, ses: null, kapakDegerleri: VERI.kapakDegerleri.filter((d) => d.kod !== 'ses'), komsular: SESSIZ_KOMSULAR })
     expect(screen.queryByText('22,8–35,3')).toBeNull()

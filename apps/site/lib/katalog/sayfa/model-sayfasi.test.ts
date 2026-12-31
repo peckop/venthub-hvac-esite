@@ -189,9 +189,32 @@ describe('modelSayfaVerisi', () => {
     expect(v?.cap).toBe(100)
     expect(v?.marka).toMatchObject({ ad: 'Vortice', logo: 'https://medya.example/vortice.svg', href: '/tr/markalar/vortice' })
     expect(v?.kapakDegerleri).toEqual([
-      { kod: 'debi', v: '260', birim: 'm³/h' },
-      { kod: 'basinc', v: '147,1', birim: 'Pa' },
+      { kod: 'debi', v: '260', birim: 'm³/h', enYuksek: true },
+      { kod: 'basinc', v: '147,1', birim: 'Pa', enYuksek: true },
       { kod: 'guc', v: '27', birim: 'W' },
+    ])
+  })
+
+  it('URN-442: kapak etiket türü kaydın anahtarından gelir: max_* en yüksek, nominal_* işaretsiz, karışık kayıtta her değer kendi türünü söyler; değer değişmez', async () => {
+    const turOf = async (teknik: Record<string, unknown>) => {
+      const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ model: async () => ({ ...MODEL, teknik: { rated_power_w: 27, ...teknik } as KatalogModel['teknik'] }) }), ETIKET)
+      return v?.kapakDegerleri.filter((d) => d.kod === 'debi' || d.kod === 'basinc').map((d) => ({ kod: d.kod, v: d.v, enYuksek: d.enYuksek === true }))
+    }
+    expect(await turOf({ max_delivery_m3h: 1145, max_static_pressure_pa: 329.5 })).toEqual([
+      { kod: 'debi', v: '1.145', enYuksek: true },
+      { kod: 'basinc', v: '329,5', enYuksek: true },
+    ])
+    expect(await turOf({ nominal_delivery_m3h: 100, nominal_static_pressure_pa: 353 })).toEqual([
+      { kod: 'debi', v: '100', enYuksek: false },
+      { kod: 'basinc', v: '353', enYuksek: false },
+    ])
+    expect(await turOf({ max_delivery_m3h: 260, nominal_static_pressure_pa: 120 })).toEqual([
+      { kod: 'debi', v: '260', enYuksek: true },
+      { kod: 'basinc', v: '120', enYuksek: false },
+    ])
+    expect(await turOf({ nominal_delivery_m3h: 260, max_pressure_pa: 120 })).toEqual([
+      { kod: 'debi', v: '260', enYuksek: false },
+      { kod: 'basinc', v: '120', enYuksek: true },
     ])
   })
 
