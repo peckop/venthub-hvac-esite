@@ -13,6 +13,7 @@ import { etiket } from '@/lib/tazeleme/etiket'
 import { gunluk } from '@/lib/tazeleme/gunluk'
 import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
 import { modelElenirMi } from './anasayfa'
+import { fanVeriBellegindenOku } from './fan-veri-bellegi'
 import { HESAPLA_GRUPLARI, adayKur, type KategoriBilgisi } from './hesapla-adaylar'
 import {
   BOYUT_SINIRI_BAYT,
@@ -26,6 +27,7 @@ import {
   kalemSinirla,
   parcaGunlugu,
   sogukAsamaBildir,
+  sogukAsamalariTopla,
   sogukIstekKaynagi,
   type AsamaOlcer,
   type AsamaSuresi,
@@ -194,7 +196,7 @@ export const HESAPLA_ADAY_YUKLEYICILERI: HesaplaAdayYukleyicileri = {
   seriKullanimlari: () => seriKullanimlariOku(supabaseOkumaIstemcisi()),
 }
 
-export const fanVeriSetiYukle = cache(async (dil: Dil): Promise<FanVeriSeti> => {
+const fanVeriSetiOnbellektenYukle = async (dil: Dil): Promise<FanVeriSeti> => {
   // Dış girdinin yazımı (URN-436): okuma bitişinden `unstable_cache` dönüşüne kadar geçen süre (yazım + JSON). Yalnız soğuk koşuda dolar; isabette `okuBitis` hiç atanmaz.
   let okuBitis: number | undefined
   const veri = await katalogOnbellegi({
@@ -221,4 +223,15 @@ export const fanVeriSetiYukle = cache(async (dil: Dil): Promise<FanVeriSeti> => 
     sogukAsamaBildir([{ ad: 'yazim', ms: yazimMs }])
   }
   return veri
-})
+}
+
+/**
+ * Süreç içi son-iyi-değer katmanı (`fan-veri-bellegi.ts`, URN-436): Next önbelleği düşse bile ziyaretçi soğuk okumayı beklemez. Webhook veri setini
+ * düşürünce (`fanVeriBelleginiDusur`) eski değer sunulur, yenileme arkada koşar (kaynağı `yenileme` günlüğe yazılır, istek kapsamı yoktur).
+ */
+export const fanVeriSetiYukle = cache(
+  (dil: Dil): Promise<FanVeriSeti> =>
+    fanVeriBellegindenOku(dil, () => fanVeriSetiOnbellektenYukle(dil), {
+      yenile: async () => (await sogukAsamalariTopla(() => fanVeriSetiOnbellektenYukle(dil), 'yenileme')).sonuc,
+    }),
+)

@@ -3,6 +3,7 @@ import { after, NextResponse, type NextRequest } from 'next/server'
 
 import { isitmaGerekli } from '@/lib/baslangic/isitma'
 import { hesapEtkilendiMi, webhookSonrasiIsit } from '@/lib/baslangic/isitma-tetik'
+import { fanVeriBelleginiDusur } from '@/lib/katalog/sayfa/fan-veri-bellegi'
 import { nextProfili } from '@/lib/tazeleme/etiket'
 import { GOVDE_SINIRI_BAYT, sinirliGovdeOku } from '@/lib/tazeleme/govde'
 import { gunluk } from '@/lib/tazeleme/gunluk'
@@ -71,6 +72,8 @@ export async function POST(request: NextRequest) {
     )
     // URN-436: hesapla veri setini düşüren etiket tazelendiyse ilk müşteri soğuk okumayı beklemesin; yanıttan SONRA,
     // tek uçuşlu (ardışık webhook'lar en çok 2 tur eder). Yalnız üretim sunucusunda; hata yanıtı etkilemez.
+    // Süreç içi son-iyi-değer katmanı (URN-436, `fan-veri-bellegi.ts`): değer bayatlar; sonraki okuma eskiyi sunar ve arkada yeniler.
+    if (hesapEtkilendiMi(tazelenenler)) fanVeriBelleginiDusur()
     if (hesapEtkilendiMi(tazelenenler) && isitmaGerekli(process.env)) {
       try {
         after(() => webhookSonrasiIsit(process.env.PORT ?? '3000'))
