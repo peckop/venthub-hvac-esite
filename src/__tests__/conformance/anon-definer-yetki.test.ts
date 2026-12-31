@@ -463,6 +463,25 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
+  // STS-169 (31 Aralık 2026): "+ yeni cari" işlevi (cari + isteğe bağlı yetkili tek işlemde). Yalnız authenticated'a açıktır; kapı İÇİNDEDİR (erp_kiracim + erp_yetki_k('cari','ekle'), canlı profil;
+  // cari paketi olmayan kiracı, depo, müşteri ve oturumsuz 42501). anon, PUBLIC ve service_role kapalı. Gövde davranışı teklif-cari-baglama-pg.test.ts'tedir.
+  describe('STS-169 · cari + yetkili tek işlemde oluşturma işlevi', () => {
+    const IMZA = ['jsonb', 'jsonb']
+
+    it('BOŞLUK MUHAFIZI — cari_yetkili_ile_olustur tanımı zincirde okunuyor', () => {
+      expect(sonKip(zincir, 'cari_yetkili_ile_olustur'), 'cari_yetkili_ile_olustur tanimi zincirde yok — okuyucu kor').not.toBeNull()
+      expect(olaylar(zincir, 'cari_yetkili_ile_olustur', 'anon', IMZA).length, 'cari_yetkili_ile_olustur icin revoke/grant olayi yok — okuyucu kor').toBeGreaterThan(0)
+    })
+
+    it('⭐cari_yetkili_ile_olustur: SECURITY DEFINER; public + anon + service_role KAPALI; authenticated AÇIK (kapı fonksiyon içinde: ERP cari ekle, canlı profil)', () => {
+      expect(sonKip(zincir, 'cari_yetkili_ile_olustur'), 'cari_yetkili_ile_olustur DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'cari_yetkili_ile_olustur', rol, IMZA), `cari_yetkili_ile_olustur ${rol} icin ACIK — ziyaretci cari acabilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'cari_yetkili_ile_olustur', 'authenticated', IMZA), 'cari_yetkili_ile_olustur authenticated icin KAPANMIS — panel cari acamaz').toBe(false)
+    })
+  })
+
   // ALT-307 ERP-1b (15 Aralık 2026): cari, yer ve proje şeması. On iki istemci RPC'si YALNIZ authenticated'a açıktır (finans, banka ve teminat tabloları
   // sıfır grant'lidir: tek yol bu DEFINER fonksiyonlardır; kapı her birinin içindedir: kiracı, sonra cari.onayla ya da muhasebe.gor). Dokuzu hiçbir istemci
   // rolüne açık değildir: yedi tetik/yardımcı fonksiyon (tetik fonksiyonuna EXECUTE tetik kurulurken gerekir, ateşlenirken değil; açık kalması yüzey olurdu),
