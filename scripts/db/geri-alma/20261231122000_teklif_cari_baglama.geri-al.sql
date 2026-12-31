@@ -1,11 +1,26 @@
 -- STS-169 parça B geri alma: quote_manual_taslak_olustur 20261231100000 tanımına döner (cari yolu YOK, açanı sorumlu yazar); cari_yetkili_ile_olustur düşer; venthub_quotes'tan dört kolon (cari_id, yetkili_id, yer_id, teklif_turu) düşer.
 -- ⚠ VERİ KAYBI: kolon düşürme, bu migration ile bağlanmış cari/yetkili/yer/tür BİLGİSİNİ siler (teklif satırları, kalemler, sorumlu satırları ve valid_until/sales_project_id KALIR). Gerekirse önce
 --   select id, cari_id, yetkili_id, yer_id, teklif_turu from public.venthub_quotes where cari_id is not null;  ile yedeklenir. Önce bu kolonları OKUYAN ekran (parça A) geri alınır.
+-- ⚠ Geri alma sonrası, cari yolundan açılmış taslaklar KİMLİKSİZ kalır: cari_id düşer, geriye yalnız sunucunun doldurduğu iletişim kopyası kalır. valid_until ve sales_project_id KORUNUR.
 -- Önceki işlev gövdesi 20261231100000_teklif_okuma_sorumlu.sql'den ÇIKARILDI (elle yazılmadı); geri alma sınavı gövde eşitliğini ölçer.
 -- Elle koşulur (CI uygulamaz). public._migration_ledger satırı silinmez: CI migration'ı kendiliğinden yeniden uygulamaz.
 set lock_timeout = '5s';
 set statement_timeout = '60s';
 begin;
+
+-- contact_email NOT NULL geri konacak: e-postasız (NULL) teklif varsa geri alma DURUR (tüm betik tek işlem, hiçbir şey değişmez). Önce yedek:
+--   select id, quote_no, status, created_at from public.venthub_quotes where contact_email is null;
+-- sonra o satırlara gerçek adres yazılır ya da (yalnız taslak/test ise) silinir; ardından betik yeniden koşulur. Adres UYDURULMAZ.
+do $g$
+declare
+  v_n bigint;
+begin
+  select count(*) into v_n from public.venthub_quotes where contact_email is null;
+  if v_n > 0 then
+    raise exception 'geri alma durdu: % teklifte contact_email NULL; once yedekleyin ve duzeltin (betik basligi)', v_n using errcode = 'P0001';
+  end if;
+end
+$g$;
 
 drop function if exists public.cari_yetkili_ile_olustur(jsonb, jsonb);
 
@@ -198,6 +213,9 @@ comment on function public.quote_manual_taslak_olustur(jsonb, jsonb) is
 revoke all on function public.quote_manual_taslak_olustur(jsonb, jsonb) from public, anon, service_role;
 grant execute on function public.quote_manual_taslak_olustur(jsonb, jsonb) to authenticated;
 
+alter table public.venthub_quotes drop constraint if exists venthub_quotes_contact_email_ck;
+alter table public.venthub_quotes alter column contact_email set not null;
+alter table public.venthub_quotes drop constraint if exists venthub_quotes_yetkili_cari_ck;
 alter table public.venthub_quotes drop constraint if exists venthub_quotes_teklif_turu_ck;
 alter table public.venthub_quotes drop constraint if exists venthub_quotes_yer_fk;
 alter table public.venthub_quotes drop constraint if exists venthub_quotes_yetkili_fk;

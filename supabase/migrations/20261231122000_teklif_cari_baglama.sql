@@ -30,12 +30,15 @@
 --                                           Seçilen kişi aynı kiracının personeli olmalı (22023). Her durumda assignments satırı yazılır (atayan = açan).
 --       contact_name / contact_email / contact_phone İSTEMCİDEN ALINMAZ (gelirse YOK SAYILIR); sunucuda doldurulur:
 --         contact_name  = yetkilinin adı (boşsa carinin unvanı)
---         contact_email = yetkilinin e-postası; yoksa carinin fatura_eposta'sı (biçimi geçerliyse); ikisi de yoksa SABİT 'belirtilmedi@belirtilmedi.invalid'
+--         contact_email = yetkilinin e-postası; yoksa carinin fatura_eposta'sı (biçimi geçerliyse); ikisi de yoksa NULL (YER TUTUCU YOK)
 --         contact_phone = yetkilinin telefonu; yoksa SABİT 'Belirtilmedi'
---       SABİT GEREKÇESİ: üç kolon NOT NULL ve quote-standard §2.5 / R16 "kimliksiz teklif olmaz"; kimlik artık cari_id'dir, üç kolon yalnız görüntü/yayım kopyasıdır. '.invalid' RFC 2606 gereği
---       hiçbir yere teslim edilmez ve gerçek bir adresle karışmaz; yayım e-postası o adrese gitmez (yayım öncesi yetkiliye e-posta girilmesi gerekir: açık risk, raporda). Kimlik doğrulaması yok.
---       B dalında yeni bir yetki kapısı vardır: erp_yetki_k('cari','gor') (cari modülü okuma). Sebep: işlev DEFINER'dır ve cari unvanı/yetkili e-posta-telefonunu teklife kopyalar; cari modülü
---       olmayan bir teklif-ekle rolü bu yolla cari verisi okuyamasın (42501).
+--       NULL GEREKÇESİ (STS-171 ölçümü): venthub_quotes.contact_email NOT NULL'dan çıkarılır (aşağıda 1b). Okuyucular ölçüldü: Edge quote-notification-webhook boş adrese 422 verir (yalnız talep olayını işler, manual'ı zaten atlar);
+--       teklif_kabul_kod_ver boş/NULL adreste 'adres_yok' döner ve gönderim sayacına dokunmadan çıkar (sayaç güncellemesinden ÖNCE); admin_publish_quote contact_email'e BAKMAZ (yayım e-postasız çalışır, dönüş sözleşmesi büyümez:
+--       ekran e-postanın gitmediğini contact_email IS NULL'dan anlar); yönetim ekranı '||' ile boş değeri tire gösterir; hiçbir CHECK/tetik kolona bakmaz. Yer tutucu adres kullanılmadığı için sabit/TS kaynağı yoktur.
+--       Veri bütünlüğü: NOT NULL yerine CHECK (contact_email is not null or source = 'manual') NOT VALID + VALIDATE: talep kaynaklı (pdp/cart/project) satırlar e-postasız yazılamaz (müşteri INSERT grant'ı korunur), yalnız elle açılan teklif e-postasız olabilir.
+--       B dalında yeni bir yetki kapısı vardır: erp_yetki_k('cari','gor') (cari modülü okuma). Sebep: işlev DEFINER'dır ve cari unvanı/yetkili e-posta-telefonunu teklife kopyalar.
+--       Kapının DURDURDUKLARI: cari paketi (tenant_modules 'cari') olmayan kiracı; sistem rolünde 'cari' modülü olmayan rol; teklif alanında yalnız 'e' (ekle) işaretli, 'g' (gör) olmayan firma rolü.
+--       Kapının DURDURMADIĞI: teklif alanında gör işaretli firma rolü; teklif alanı hem satis hem cari modülüne eşlidir (erp_alan_modul_mu), cari okuma yetkisi alandan gelir.
 --    Kalem kuralları, toplam sınırı, ürün doğrulaması, line_total NULL, denetim satırının biçimi AYNEN korunur. Denetime yalnız 'cari_baglandi' (bool), 'teklif_turu' eklenir; ad/e-posta/telefon/tutar/uuid yazılmaz (KVKK).
 --    KALEM LİSTE FİYATI: venthub_quote_items'ta liste fiyatı için KOLON YOKTUR (unit_price tek fiyat); istemcinin unit_price'ı kullanıcının elle yazdığı fiyattır. Bu migration liste fiyatı YAZMAZ (ayrı kolon kararı).
 --
@@ -46,7 +49,8 @@
 --    Panelde Cariler için bugün cari YAZAN bir eylem/servis YOKTUR (apps/site ve src taraması): ikinci bir yol açılmadı.
 --
 -- GERİ ALMA: scripts/db/geri-alma/20261231122000_teklif_cari_baglama.geri-al.sql (işlevi 20261231100000 tanımına döndürür, yeni işlevi düşürür, dört kolonu düşürür).
---   ⚠ Kolon düşürme bu migration ile bağlanmış cari/yetkili/yer/tür/geçerlilik BİLGİSİNİ siler (teklif satırları kalır). Önce bu kolonları OKUYAN ekran (parça A) geri alınır.
+--   ⚠ Kolon düşürme bu migration ile bağlanmış cari/yetkili/yer/tür BİLGİSİNİ siler (teklif satırları, valid_until ve sales_project_id KALIR). Önce bu kolonları OKUYAN ekran (parça A) geri alınır.
+--   ⚠ Geri alma sonrası, cari yolundan açılmış taslaklar KİMLİKSİZ kalır: cari_id düşer, geriye yalnız sunucunun doldurduğu iletişim kopyası kalır.
 -- DOĞRULAMA (merge sonrası, salt okuma):
 --   select column_name from information_schema.columns where table_schema='public' and table_name='venthub_quotes' and column_name in ('cari_id','yetkili_id','yer_id','teklif_turu');  → 4 satır
 --   select to_regprocedure('public.cari_yetkili_ile_olustur(jsonb, jsonb)');  → dolu
@@ -80,14 +84,32 @@ begin
     alter table public.venthub_quotes
       add constraint venthub_quotes_teklif_turu_ck check (teklif_turu is null or teklif_turu in ('satis', 'servis', 'bakim', 'kesif')) not valid;
   end if;
+  -- Yetkili carisiz olamaz (yetkilinin O cariye ait olması işlevde doğrulanır; bu kısıt "yetkili varsa cari de vardır" değişmezini veri düzeyinde tutar).
+  if not exists (select 1 from pg_constraint where conname = 'venthub_quotes_yetkili_cari_ck' and conrelid = 'public.venthub_quotes'::regclass) then
+    alter table public.venthub_quotes
+      add constraint venthub_quotes_yetkili_cari_ck check (yetkili_id is null or cari_id is not null) not valid;
+  end if;
 end
 $d$;
+
+-- 1b) contact_email NULL alabilir (yalnız elle açılan teklifte; ölçüm başlıkta). Talep kaynaklı satırlar CHECK ile e-postalı kalır. DROP NOT NULL meta veri işlemidir (tablo taranmaz).
+alter table public.venthub_quotes alter column contact_email drop not null;
+do $d2$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'venthub_quotes_contact_email_ck' and conrelid = 'public.venthub_quotes'::regclass) then
+    alter table public.venthub_quotes
+      add constraint venthub_quotes_contact_email_ck check (contact_email is not null or source = 'manual') not valid;
+  end if;
+end
+$d2$;
+alter table public.venthub_quotes validate constraint venthub_quotes_contact_email_ck;
 
 -- VALIDATE aynı işlemde (squawk: işlem dışı VALIDATE 'Missing transaction' verir); bağlı satır yok, tarama ucuzdur.
 alter table public.venthub_quotes validate constraint venthub_quotes_cari_fk;
 alter table public.venthub_quotes validate constraint venthub_quotes_yetkili_fk;
 alter table public.venthub_quotes validate constraint venthub_quotes_yer_fk;
 alter table public.venthub_quotes validate constraint venthub_quotes_teklif_turu_ck;
+alter table public.venthub_quotes validate constraint venthub_quotes_yetkili_cari_ck;
 
 -- İNDEKS YOK (bilinçli): işlem içinde CREATE INDEX squawk require-concurrent-index-creation kuralına takılır, CONCURRENTLY ise bu dosyanın tek işlemini böler. FK kolonları
 -- bu aşamada yalnız cari/yer SİLME denetiminde (ikisi de silinmez: cari pasiflenir, yer bağlıyken RESTRICT) ve cari bazlı teklif listesinde okunur; cari bazlı liste ekranı gelince ayrı indeks migration'ı açılır (açık risk).
@@ -286,14 +308,19 @@ begin
     end if;
 
     -- İletişim kopyası SUNUCUDA doldurulur (istemcinin contact_* değerleri YOK SAYILIR). Gerekçe: başlık yorumu.
-    v_ad := coalesce(nullif(btrim(v_yad), ''), v_cunvan);
-    v_eposta := nullif(btrim(v_yposta), '');
+    -- Denetim karakterleri (C0, DEL, C1) boşluğa çevrilir (22023 değil: kaynak değer istemciden gelmez, cari/yetkili kaydındadır; satır sonu bir teklifi engellemesin). Ad en çok 200, telefon en çok 40 karakter.
+    v_ad := coalesce(
+      nullif(btrim(regexp_replace(coalesce(v_yad, ''), '[\u0001-\u001f\u007f-\u009f]', ' ', 'g')), ''),
+      nullif(btrim(regexp_replace(coalesce(v_cunvan, ''), '[\u0001-\u001f\u007f-\u009f]', ' ', 'g')), ''),
+      'Belirtilmedi');
+    v_ad := left(v_ad, 200);
+    v_eposta := nullif(btrim(regexp_replace(coalesce(v_yposta, ''), '[\u0001-\u001f\u007f-\u009f]', ' ', 'g')), '');
     if v_eposta is null and v_cposta is not null
        and char_length(btrim(v_cposta)) <= 254 and btrim(v_cposta) ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
       v_eposta := btrim(v_cposta);
     end if;
-    v_eposta := coalesce(v_eposta, 'belirtilmedi@belirtilmedi.invalid');
-    v_tel := coalesce(nullif(btrim(v_ytel), ''), 'Belirtilmedi');
+    -- v_eposta boş kalabilir: kolon NULL alır (yer tutucu adres yok; STS-171).
+    v_tel := left(coalesce(nullif(btrim(regexp_replace(coalesce(v_ytel, ''), '[\u0001-\u001f\u007f-\u009f]', ' ', 'g')), ''), 'Belirtilmedi'), 40);
   else
     -- ── A) ESKİ YOL (20261231100000 ile birebir) ───────────────────────────
     -- Başlık: tip denetimi sıkıdır (metin olmayan değer sessizce metne çevrilmez).

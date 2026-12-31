@@ -85,7 +85,7 @@ insert into vault.secrets (name, secret) values ('quote_webhook_secret', 'taklit
 const T_A = 'e1690000-0000-4000-8000-0000000000a1'
 const T_B = 'e1690000-0000-4000-8000-0000000000b1'
 const T_C = 'e1690000-0000-4000-8000-0000000000c1' // satis paketi YOK
-const R_EKLE = 'f1690000-0000-4000-8000-00000000a001' // firma rolü: teklif g+e, cari modülü YOK
+const R_EKLE = 'f1690000-0000-4000-8000-00000000a001' // firma rolü: teklif g+e (teklif alanı hem satis hem cari modülüne eşlidir: cari okuma alandan gelir)
 const U = {
   yoneticiA: 'c1690000-0000-4000-8000-00000000a001',
   satisA: 'c1690000-0000-4000-8000-00000000a003',
@@ -106,6 +106,9 @@ const CARI_EUR = '71690000-0000-4000-8000-0000000000a2' // EUR, fatura_eposta yo
 const CARI_PASIF = '71690000-0000-4000-8000-0000000000a3'
 const CARI_BOS = '71690000-0000-4000-8000-0000000000a4' // yetkilisi ve e-postası yok
 const CARI_B = '71690000-0000-4000-8000-0000000000b1'
+const CARI_CTRL = '71690000-0000-4000-8000-0000000000a5' // unvanında satır sonu (denetim karakteri) var
+const Y_CTRL = '81690000-0000-4000-8000-0000000000a5' // adında satır sonu, C1 (U+0085) ve DEL var
+const Y_CTRL2 = '81690000-0000-4000-8000-0000000000a6' // adı yalnız denetim karakteri
 const Y1 = '81690000-0000-4000-8000-0000000000a1'
 const Y2 = '81690000-0000-4000-8000-0000000000a2' // CARI_A, birincil değil, tel/eposta yok
 const Y_EUR = '81690000-0000-4000-8000-0000000000a3'
@@ -147,14 +150,17 @@ insert into public.cari (id, tenant_id, kod, unvan, para, fatura_eposta, pasif) 
   ('${CARI_EUR}', '${T_A}', 'C-0002', 'Beta Export Ltd', 'EUR', null, false),
   ('${CARI_PASIF}', '${T_A}', 'C-0003', 'Pasif Cari', 'TRY', null, true),
   ('${CARI_BOS}', '${T_A}', 'C-0004', 'Bos Cari', 'TRY', null, false),
-  ('${CARI_B}', '${T_B}', 'C-0001', 'Baska Kiraci Cari', 'TRY', null, false);
+  ('${CARI_B}', '${T_B}', 'C-0001', 'Baska Kiraci Cari', 'TRY', null, false),
+  ('${CARI_CTRL}', '${T_A}', 'C-0005', 'Kontrol' || chr(10) || 'Cari', 'TRY', null, false);
 insert into public.cari_yetkili (id, tenant_id, cari_id, ad, unvan, tel, eposta, birincil) values
   ('${Y1}', '${T_A}', '${CARI_A}', 'Ayse Yetkili', 'Satinalma', '0532 111 22 33', 'ayse.yetkili@example.invalid', true),
   ('${Y2}', '${T_A}', '${CARI_A}', 'Veli Yetkili', null, null, null, false),
   ('${Y_EUR}', '${T_A}', '${CARI_EUR}', null, 'Satinalma Muduru', null, 'satinalma@example.invalid', true),
   ('${Y_BOSDOLU}', '${T_A}', '${CARI_BOS}', 'Yalniz Ad', null, null, null, false),
-  ('${Y_B}', '${T_B}', '${CARI_B}', 'Baska Yetkili', null, '0532 999 88 77', 'b@example.invalid', true);
-insert into public.erp_sayac (tenant_id, tur, son) values ('${T_A}', 'cari', 4), ('${T_B}', 'cari', 1);
+  ('${Y_B}', '${T_B}', '${CARI_B}', 'Baska Yetkili', null, '0532 999 88 77', 'b@example.invalid', true),
+  ('${Y_CTRL}', '${T_A}', '${CARI_CTRL}', 'Ali' || chr(10) || 'Veli' || chr(133) || chr(127), null, null, null, false),
+  ('${Y_CTRL2}', '${T_A}', '${CARI_CTRL}', chr(10) || chr(133), null, null, null, false);
+insert into public.erp_sayac (tenant_id, tur, son) values ('${T_A}', 'cari', 5), ('${T_B}', 'cari', 1);
 insert into public.proje (id, tenant_id, kod, ad) values ('${PRJ_A}', '${T_A}', 'P-0001', 'Proje A'), ('${PRJ_B}', '${T_B}', 'P-0001', 'Proje B');
 insert into public.yer (id, tenant_id, kod, ad) values ('${YER_A1}', '${T_A}', 'Y-0001', 'Yer A1'), ('${YER_A2}', '${T_A}', 'Y-0002', 'Yer A2'), ('${YER_B}', '${T_B}', 'Y-0001', 'Yer B');
 insert into public.proje_yer (tenant_id, proje_id, yer_id) values ('${T_A}', '${PRJ_A}', '${YER_A1}');
@@ -310,9 +316,11 @@ describe.skipIf(!URL_)("INV-TEKLIF-CARI-BAGLAMA-PG-1 · cari bağlama gerçek Po
       { column_name: 'yetkili_id', is_nullable: 'YES' },
     ])
     const kis = await c.query<{ conname: string; convalidated: boolean }>(
-      "select conname, convalidated from pg_constraint where conrelid = 'public.venthub_quotes'::regclass and conname in ('venthub_quotes_cari_fk', 'venthub_quotes_yetkili_fk', 'venthub_quotes_yer_fk', 'venthub_quotes_teklif_turu_ck') order by conname",
+      "select conname, convalidated from pg_constraint where conrelid = 'public.venthub_quotes'::regclass and conname in ('venthub_quotes_cari_fk', 'venthub_quotes_yetkili_fk', 'venthub_quotes_yer_fk', 'venthub_quotes_teklif_turu_ck', 'venthub_quotes_yetkili_cari_ck', 'venthub_quotes_contact_email_ck') order by conname",
     )
-    expect(kis.rows.map((r) => r.conname)).toEqual(['venthub_quotes_cari_fk', 'venthub_quotes_teklif_turu_ck', 'venthub_quotes_yer_fk', 'venthub_quotes_yetkili_fk'])
+    expect(kis.rows.map((r) => r.conname)).toEqual(['venthub_quotes_cari_fk', 'venthub_quotes_contact_email_ck', 'venthub_quotes_teklif_turu_ck', 'venthub_quotes_yer_fk', 'venthub_quotes_yetkili_cari_ck', 'venthub_quotes_yetkili_fk'])
+    const eposta = await c.query<{ is_nullable: string }>("select is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'venthub_quotes' and column_name = 'contact_email'")
+    expect(eposta.rows[0]?.is_nullable).toBe('YES')
     expect(kis.rows.every((r) => r.convalidated)).toBe(true)
     const v = await teklif(Q_VITRIN)
     expect([v.cari_id, v.yetkili_id, v.yer_id]).toEqual([null, null, null])
@@ -384,10 +392,10 @@ describe.skipIf(!URL_)("INV-TEKLIF-CARI-BAGLAMA-PG-1 · cari bağlama gerçek Po
     expect([b.contact_name, b.contact_email, b.contact_phone]).toEqual(['Beta Export Ltd', 'satinalma@example.invalid', 'Belirtilmedi'])
     // CARI_BOS: yetkili verilmedi ve birincil yok → cari unvanı + sabitler
     const d = await teklif(await ac(U.satisA, T_A, CARI_BASLIK({ cari_id: CARI_BOS })))
-    expect([d.contact_name, d.contact_email, d.contact_phone, d.yetkili_id]).toEqual(['Bos Cari', 'belirtilmedi@belirtilmedi.invalid', 'Belirtilmedi', null])
+    expect([d.contact_name, d.contact_email, d.contact_phone, d.yetkili_id]).toEqual(['Bos Cari', null, 'Belirtilmedi', null])
     // Y_BOSDOLU: yalnız ad; cari e-postası da yok → sabit e-posta
     const e = await teklif(await ac(U.satisA, T_A, CARI_BASLIK({ cari_id: CARI_BOS, yetkili_id: Y_BOSDOLU })))
-    expect([e.contact_name, e.contact_email]).toEqual(['Yalniz Ad', 'belirtilmedi@belirtilmedi.invalid'])
+    expect([e.contact_name, e.contact_email]).toEqual(['Yalniz Ad', null])
   })
 
   it('sorumlu kuralı (OPS-1005): yönetici başkasını seçer; yönetici olmayan yalnız kendini; başka kiracının/personel olmayanın seçimi 22023', async () => {
@@ -571,6 +579,56 @@ describe.skipIf(!URL_)("INV-TEKLIF-CARI-BAGLAMA-PG-1 · cari bağlama gerçek Po
     expect(await say('cari_yetkili')).toBe(yetkiliOnce)
   })
 
+  it('denetim karakterleri (C0, DEL, C1) iletişim adında boşluğa çevrilir; yalnız denetim karakterinden oluşan yetkili adı cari unvanına düşer', async () => {
+    const a = await teklif(await ac(U.yoneticiA, T_A, CARI_BASLIK({ cari_id: CARI_CTRL, yetkili_id: Y_CTRL })))
+    expect(a.contact_name).toBe('Ali Veli')
+    const b = await teklif(await ac(U.yoneticiA, T_A, CARI_BASLIK({ cari_id: CARI_CTRL, yetkili_id: Y_CTRL2 })))
+    expect(b.contact_name).toBe('Kontrol Cari')
+    for (const q of [a, b]) {
+      const kodlar = Array.from(String(q.contact_name), (ch) => ch.charCodeAt(0))
+      expect(kodlar.some((k) => k < 32 || (k >= 127 && k <= 159))).toBe(false)
+    }
+  })
+
+  it('e-posta NULL güvenliği: elle teklif e-postasız yazılır; talep kaynaklı satır e-postasız YAZILAMAZ (23514); yetkili carisiz YAZILAMAZ (23514)', async () => {
+    const id = await ac(U.yoneticiA, T_A, CARI_BASLIK({ cari_id: CARI_BOS }))
+    expect((await teklif(id)).contact_email).toBeNull()
+    for (const kaynak of ['pdp', 'cart', 'project']) {
+      const h = await hata(() => c.query("insert into public.venthub_quotes (source, status, tenant_id, contact_name, contact_email, contact_phone) values ($1, 'requested', $2, 'x', null, '0')", [kaynak, T_A]))
+      expect(h?.kod, kaynak).toBe('23514')
+    }
+    const eski = await ac(U.satisA, T_A, ESKI_BASLIK())
+    expect((await hata(() => c.query('update public.venthub_quotes set yetkili_id = $1 where id = $2', [Y1, eski])))?.kod).toBe('23514')
+    // eski yol e-postayı ZORUNLU tutmaya devam eder
+    expect((await hata(() => ac(U.satisA, T_A, { contact_name: 'Ad', contact_phone: '0532 000 00 00' })))?.kod).toBe('22023')
+  })
+
+  it('e-postasız teklif: yayım ÇALIŞIR (dönüş sözleşmesi aynı), kabul kodu istemi adres_yok ile reddedilir ve gönderim sayacı DEĞİŞMEZ; e-postalı teklifte aynı istem tamam döner', async () => {
+    const OZET_BOS = 'a'.repeat(64)
+    const OZET_DOLU = 'b'.repeat(64)
+    const KOD = 'c'.repeat(64)
+    const bos = await ac(U.yoneticiA, T_A, CARI_BASLIK({ cari_id: CARI_BOS }))
+    const dolu = await ac(U.yoneticiA, T_A, CARI_BASLIK({ cari_id: CARI_A }))
+    for (const id of [bos, dolu]) {
+      await olarak(U.yoneticiA, T_A, () => c.query("select public.admin_publish_quote($1::uuid, now() + interval '30 days', 'TRY')", [id]))
+      const q = await teklif(id)
+      expect(q.status).toBe('quoted')
+      expect(q.quote_no).toMatch(/\S/)
+    }
+    expect((await teklif(bos)).contact_email).toBeNull()
+    await c.query('set session_replication_role = replica')
+    await c.query("insert into public.teklif_kabul_belirteci (tenant_id, quote_id, revision_no, belirtec_ozeti, son_kullanma) values ($1, $2, 1, $3, now() + interval '1 day'), ($1, $4, 1, $5, now() + interval '1 day')", [T_A, bos, OZET_BOS, dolu, OZET_DOLU])
+    await c.query('set session_replication_role = origin')
+    const sayac = async (ozet: string): Promise<Nesne> => (await c.query<Nesne>('select gonderim_sayisi, son_gonderim from public.teklif_kabul_belirteci where belirtec_ozeti = $1', [ozet])).rows[0] as Nesne
+    const r1 = await c.query<{ sonuc: string; adres: string | null }>("select * from public.teklif_kabul_kod_ver($1::uuid, $2, 'kabul', $3, 'eposta')", [T_A, OZET_BOS, KOD])
+    expect(r1.rows[0]).toEqual({ sonuc: 'adres_yok', adres: null })
+    expect(await sayac(OZET_BOS)).toEqual({ gonderim_sayisi: 0, son_gonderim: null })
+    expect((await c.query<{ n: number }>('select count(*)::int as n from public.teklif_kabul_kod where belirtec_id in (select id from public.teklif_kabul_belirteci where belirtec_ozeti = $1)', [OZET_BOS])).rows[0]?.n).toBe(0)
+    const r2 = await c.query<{ sonuc: string; adres: string | null }>("select * from public.teklif_kabul_kod_ver($1::uuid, $2, 'kabul', $3, 'eposta')", [T_A, OZET_DOLU, KOD])
+    expect(r2.rows[0]?.sonuc).toBe('tamam')
+    expect((await sayac(OZET_DOLU)).gonderim_sayisi).toBe(1)
+  })
+
   it('migration ikinci kez hatasız uygulanır (veri ve davranış değişmez)', async () => {
     const once = await tabloSayilari()
     await c.query(lf(YOL.mig))
@@ -579,9 +637,20 @@ describe.skipIf(!URL_)("INV-TEKLIF-CARI-BAGLAMA-PG-1 · cari bağlama gerçek Po
     expect((await teklif(await ac(U.yoneticiA, T_A, CARI_BASLIK()))).cari_id).toBe(CARI_A)
   })
 
-  it('geri alma: yeni işlev ve dört kolon düşer; elle teklif işlevi önceki gövdeye döner (cari yolu kapanır, eski yol açık); migration yeniden uygulanır', async () => {
+  it('geri alma: e-postasız teklif varken DURUR (hiçbir şey değişmez); sonra yeni işlev, dört kolon ve kısıtlar düşer, NOT NULL döner; elle teklif işlevi önceki gövdeye döner; migration yeniden uygulanır', async () => {
+    const bos = (await c.query<{ n: number }>('select count(*)::int as n from public.venthub_quotes where contact_email is null')).rows[0]?.n ?? 0
+    expect(bos).toBeGreaterThan(0)
+    const durdu = await hata(() => c.query(lf(YOL.geri)))
+    await c.query('rollback').catch(() => undefined)
+    await c.query('reset statement_timeout; reset lock_timeout')
+    expect(durdu?.kod).toBe('P0001')
+    expect((await c.query<{ n: number }>("select count(*)::int as n from information_schema.columns where table_schema = 'public' and table_name = 'venthub_quotes' and column_name = 'cari_id'")).rows[0]?.n).toBe(1)
+    // e-postasız satırlar (işletme kararıyla) kaldırılır; sonra geri alma geçer
+    await c.query('delete from public.venthub_quotes where contact_email is null')
     await c.query(lf(YOL.geri))
     await c.query('reset statement_timeout; reset lock_timeout')
+    expect((await c.query<{ is_nullable: string }>("select is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'venthub_quotes' and column_name = 'contact_email'")).rows[0]?.is_nullable).toBe('NO')
+    expect((await c.query<{ n: number }>("select count(*)::int as n from pg_constraint where conrelid = 'public.venthub_quotes'::regclass and conname in ('venthub_quotes_yetkili_cari_ck', 'venthub_quotes_contact_email_ck')")).rows[0]?.n).toBe(0)
     const kol = await c.query<{ n: number }>("select count(*)::int as n from information_schema.columns where table_schema = 'public' and table_name = 'venthub_quotes' and column_name in ('cari_id', 'yetkili_id', 'yer_id', 'teklif_turu')")
     expect(kol.rows[0]?.n).toBe(0)
     expect((await c.query<{ r: string | null }>("select to_regprocedure('public.cari_yetkili_ile_olustur(jsonb, jsonb)')::text as r")).rows[0]?.r).toBeNull()
