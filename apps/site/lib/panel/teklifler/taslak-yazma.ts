@@ -3,7 +3,7 @@ import { rpcHatasiniEsle } from '../yazma-ortak/hata-esle'
 /**
  * Panel › Satış › Teklifler "Yeni teklif" yazma çekirdeği (STS-130 PR-C, SAYFADAN BAĞIMSIZ KISIM; ekran ve rota TASARIM şartnamesi + kabulü ile).
  * DI'lı ve çerezsiz: ilk parametre oturumlu istemci (kural 2), yönetici anahtarı yok. Yazma YALNIZ canlı işlevledir: `quote_manual_taslak_olustur(p_baslik jsonb, p_kalemler jsonb) returns uuid`
- * (kapı işlevin içinde: `erp_yetki_alan_k('teklif','ekle')`, kiracı canlı profilden, ürün aynı kiracıda ve silinmemiş, açanı sorumlu yazar, denetim aynı işlemde). Burada ek yetki KARARI yoktur;
+ * (kapı işlevin içinde: `erp_yetki_alan_k('teklif','ekle')`, kiracı canlı profilden, ürün aynı kiracıda ve silinmemiş, açan YALNIZ denetim satırında aktör olarak durur (sorumlu ataması yazılmaz; atamayı yalnız quote_sorumlu_ata yapar), denetim aynı işlemde). Burada ek yetki KARARI yoktur;
  * bu çekirdek girdiyi işlevle AYNI sınırlarda doğrular (geçersiz girdi RPC'ye gitmez) ve yanıtı sabit koda çevirir.
  *
  * SIZINTI KURALI: istemciye yalnız `kod` (ve başarıda teklif kimliği) gider; RPC iletisi ve SQL ayrıntısı gitmez. Hata eşlemesi:

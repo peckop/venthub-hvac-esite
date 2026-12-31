@@ -59,7 +59,7 @@ export function YeniTeklif({ metin, eylemler, listeAdresi, yerel = 'tr-TR' }: { 
       return undefined
     }
     const t = setTimeout(() => {
-      void eylemler.urunAra(q).then((s) => {
+      void eylemler.urunAra(q).catch(() => ({ ok: false as const, kod: 'okunamadi' as const })).then((s) => {
         if (no !== aramaNo.current) return
         if (s.ok) {
           setOneriler(s.urunler)
@@ -80,6 +80,8 @@ export function YeniTeklif({ metin, eylemler, listeAdresi, yerel = 'tr-TR' }: { 
   const hataMetni = (h: AlanHatasi | undefined): string | false => (h === undefined || !denendi ? false : h === 'zorunlu' ? M('yen.zorunlu') : M('yen.gecersiz'))
   const musteriYaz = (alan: keyof EkranMusterisi) => (deger: string) => {
     setMusteri((m) => ({ ...m, [alan]: deger }))
+    // Ürün fiyatı kayıtta TRY'dir; para birimi değişince önceden dolan fiyatlar yanlış para koduyla kalmasın (kullanıcı yeniden yazar).
+    if (alan === 'para') setKalemler((onceki) => onceki.map((k) => ({ ...k, fiyat: '' })))
     setSonuc(null)
   }
 
@@ -90,7 +92,7 @@ export function YeniTeklif({ metin, eylemler, listeAdresi, yerel = 'tr-TR' }: { 
       const mevcut = onceki.find((k) => k.urunId === id)
       if (mevcut !== undefined) return onceki.map((k) => (k.id === mevcut.id ? { ...k, miktar: String((Number(k.miktar) || 0) + adet) } : k))
       sayac.current += 1
-      return [...onceki, { id: `k${sayac.current}`, urunId: u.id, kod: u.kod, ad: u.ad, miktar: String(adet), fiyat: u.fiyat === null ? '' : String(u.fiyat), kdv: String(u.kdv) }]
+      return [...onceki, { id: `k${sayac.current}`, urunId: u.id, kod: u.kod, ad: u.ad, miktar: String(adet), fiyat: u.fiyat === null || musteri.para !== 'TRY' ? '' : String(u.fiyat), kdv: String(u.kdv) }]
     })
     setYazi('')
     setOneriler([])

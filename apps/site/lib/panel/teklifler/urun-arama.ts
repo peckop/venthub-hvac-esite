@@ -51,7 +51,7 @@ export async function urunAra(supabase: SupabaseClient<Database>, kiraciId: stri
     const urunler: UrunOnerisi[] = []
     for (const s of data ?? []) {
       if (typeof s.id !== 'string' || !UUID.test(s.id) || typeof s.name !== 'string') continue
-      urunler.push({ id: s.id, ad: s.name, kod: typeof s.sku === 'string' ? s.sku : '', marka: typeof s.brand === 'string' ? s.brand : '', fiyat: sayiMi(s.price) ? s.price : null, kdv: sayiMi(s.tax_rate) ? s.tax_rate : 20, stok: sayiMi(s.stock_qty) ? s.stock_qty : null })
+      urunler.push({ id: s.id, ad: s.name, kod: typeof s.sku === 'string' ? s.sku : '', marka: typeof s.brand === 'string' ? s.brand : '', fiyat: sayiMi(s.price) && s.price > 0 ? s.price : null, kdv: sayiMi(s.tax_rate) ? s.tax_rate : 20, stok: sayiMi(s.stock_qty) ? s.stock_qty : null })
     }
     return { ok: true, urunler }
   } catch {

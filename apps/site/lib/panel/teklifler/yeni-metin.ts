@@ -39,7 +39,7 @@ const YEREL = {
     'yen.hata-kalem-cok': 'En çok {n} kalem eklenebilir.',
     'yen.hata-yetkisiz': 'Teklif açma yetkiniz yok.',
     'yen.hata-dogrulama': 'Girdi kabul edilmedi: bir ürün bu firmada bulunmuyor ya da arşivlenmiş olabilir. Kalemleri kontrol edin.',
-    'yen.hata-ag': 'Bağlantı kesildi; taslak açılmadı. Biraz sonra yeniden deneyin.',
+    'yen.hata-ag': 'Bağlantı kesildi; taslağın açılıp açılmadığı doğrulanamadı. Tekrar Kaydet demeden önce Teklifler listesini kontrol edin.',
     'yen.hata-kayit': 'Taslak açılamadı. Biraz sonra yeniden deneyin.',
   },
   en: {
@@ -71,7 +71,7 @@ const YEREL = {
     'yen.hata-kalem-cok': 'At most {n} lines can be added.',
     'yen.hata-yetkisiz': 'You are not allowed to open quotes.',
     'yen.hata-dogrulama': 'The input was not accepted: a product may not exist in this company or may be archived. Check the lines.',
-    'yen.hata-ag': 'Connection lost; the draft was not opened. Try again shortly.',
+    'yen.hata-ag': 'Connection lost; it could not be confirmed whether the draft was opened. Check the quotes list before saving again.',
     'yen.hata-kayit': 'The draft could not be opened. Try again shortly.',
   },
 } as const
