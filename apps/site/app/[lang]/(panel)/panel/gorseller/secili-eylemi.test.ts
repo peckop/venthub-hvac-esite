@@ -26,7 +26,7 @@ beforeEach(() => {
   kapi.mockReset()
   kapi.mockResolvedValue(undefined)
   fabrika.mockReset()
-  fabrika.mockImplementation(async () => ({ from: () => ({ insert: izEkle }) }))
+  fabrika.mockImplementation(async () => ({ from: () => ({ insert: (satir: Record<string, unknown>) => { const sonuc = izEkle(satir); return Object.assign(sonuc, { abortSignal: () => sonuc }) } }) }))
   cagiran.mockReset()
   cagiran.mockResolvedValue({ oturumRolu: 'admin', kiraciId: KIRACI, benimId: BEN })
   izEkle.mockReset()
@@ -47,7 +47,7 @@ describe('gorselSecilileriDisaAktar', () => {
     gorselOku.mockResolvedValue({ durum: 'tamam', kayitlar: [{ id: uuid(1) }, { id: uuid(2) }, { id: uuid(3) }] })
     const s = await gorselSecilileriDisaAktar([uuid(1), uuid(2), uuid(3)], 'en')
     expect(s).toEqual({ ok: true, iz: 'yazildi', kayitlar: [{ id: uuid(1) }, { id: uuid(2) }, { id: uuid(3) }] })
-    expect(gorselOku).toHaveBeenCalledWith(expect.anything(), KIRACI, [uuid(1), uuid(2), uuid(3)], 'en')
+    expect(gorselOku).toHaveBeenCalledWith(expect.anything(), KIRACI, [uuid(1), uuid(2), uuid(3)], 'en', expect.any(AbortSignal))
     expect(izEkle.mock.calls[0]?.[0]).toMatchObject({ actor: BEN, tenant_id: KIRACI, table_name: 'katalog_model_gorsel', action: 'CUSTOM', after: { satir: 3, secili: 3 } })
   })
 

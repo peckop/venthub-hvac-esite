@@ -2,6 +2,7 @@ import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { dosyaAdi } from '@/lib/panel/liste/disa-aktar'
+import { sinyalle } from '@/lib/panel/liste/sinyal'
 import type { ListeDili } from '@/lib/panel/liste/sayi'
 import { ROL_YAZAN } from '@/lib/panel/uyeler/rol-yazma'
 import type { Rol } from '@/lib/yetki/roller'
@@ -68,7 +69,7 @@ export function kullaniciOnKontrol(istek: Pick<DisaAktarIstegi, 'oturumRolu' | '
   return null
 }
 
-export async function kullaniciDisaAktar(supabase: SupabaseClient<Database>, istek: DisaAktarIstegi): Promise<DisaAktarSonucu> {
+export async function kullaniciDisaAktar(supabase: SupabaseClient<Database>, istek: DisaAktarIstegi, sinyal?: AbortSignal): Promise<DisaAktarSonucu> {
   const { kiraciId } = istek
   const on = kullaniciOnKontrol(istek)
   if (on !== null) return on
@@ -76,7 +77,7 @@ export async function kullaniciDisaAktar(supabase: SupabaseClient<Database>, ist
   const suzgec = suzgecKodu(istek.suzgec) ? istek.suzgec : null
   const aktorId = istek.aktorId
   if (aktorId === null) return hata('yetkisiz')
-  const okuma = await kullanicilariOku(supabase, kiraciId)
+  const okuma = await kullanicilariOku(supabase, kiraciId, sinyal)
   if (okuma.durum === 'yetkisiz') return hata('yetkisiz')
   // E-postası okunamayan liste eksik dosya olurdu: iz de dosya da yok.
   if (okuma.durum !== 'tamam' || okuma.epostaOkunamadi) return hata('okunamadi')
@@ -85,8 +86,10 @@ export async function kullaniciDisaAktar(supabase: SupabaseClient<Database>, ist
   const satir = kullanicilar.length
   const excel = istek.bicim === 'xlsx'
   const sonEk = suzgec === null ? {} : { suzgec }
+  // Süre dolduysa (URN-439) iz YAZILMAZ: geç dönen okuma yan etki bırakmaz.
+  if (sinyal?.aborted === true) return hata('okunamadi')
   try {
-    const iz = await supabase.from('admin_audit_log').insert({
+    const iz = await sinyalle(supabase.from('admin_audit_log').insert({
       actor: aktorId,
       tenant_id: kiraciId,
       table_name: 'user_profiles',
@@ -94,7 +97,7 @@ export async function kullaniciDisaAktar(supabase: SupabaseClient<Database>, ist
       action: 'CUSTOM',
       after: excel ? { satir, bicim: 'xlsx', ...sonEk } : { satir, ...sonEk },
       comment: `Kullanici listesi ${excel ? 'Excel' : 'CSV'} disa aktarimi: ${satir} satir`,
-    })
+    }), sinyal)
     if (iz.error) return hata('iz-yazilamadi')
   } catch {
     return hata('iz-yazilamadi')

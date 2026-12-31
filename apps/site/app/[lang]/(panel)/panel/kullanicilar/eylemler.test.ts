@@ -169,4 +169,23 @@ describe('pahalı eylem sınırı (URN-438): dışa aktarma kullanıcı anahtarl
     expect(await kullaniciCsvIndir('tr')).toEqual(YETKISIZ)
     expect(disaAktar).not.toHaveBeenCalled()
   })
+
+  it('URN-439: yanıtsız kalan dışa aktarma süre dolunca okunamadi döner (yeni kod yok), iş sinyal alır ve kilit açılır', async () => {
+    vi.useFakeTimers()
+    try {
+      let sinyal: AbortSignal | undefined
+      disaAktar.mockImplementationOnce((_s: unknown, _i: unknown, s: AbortSignal) => {
+        sinyal = s
+        return new Promise(() => undefined) // hiç yanıt gelmez
+      })
+      const bekleyen = kullaniciCsvIndir('tr')
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(await bekleyen).toEqual({ ok: false, hata: { kod: 'okunamadi' } })
+      expect(sinyal?.aborted).toBe(true)
+      // kilit açık: sonraki indirme kabul edilir
+      expect((await kullaniciCsvIndir('tr')).ok).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

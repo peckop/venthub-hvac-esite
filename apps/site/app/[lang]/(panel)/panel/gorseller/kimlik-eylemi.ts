@@ -23,8 +23,8 @@ export async function gorselKimlikleriniOku(sorgu: string): Promise<KimlikSonucu
   try {
     const supabase = await supabaseSunucuIstemcisi()
     const kim = await cagiranBilgisi(supabase)
-    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'kimlik', (k) =>
-      gorselKimlikleriOku(supabase, k.kiraciId, adresiOku(typeof sorgu === 'string' ? sorgu : '')),
+    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'kimlik', (k, sinyal) =>
+      gorselKimlikleriOku(supabase, k.kiraciId, adresiOku(typeof sorgu === 'string' ? sorgu : ''), sinyal),
     )
     return sonuc.durum === 'tamam' ? sonuc.deger : pahaliRet(sonuc)
   } catch {
@@ -49,12 +49,12 @@ export async function gorselSecilileriDisaAktar(kimlikler: unknown, dil: string)
       secili: kimlikler,
       tablo: 'katalog_model_gorsel',
       liste: 'Gorseller',
-      oku: (s, kiraci, ids) => seciliGorselleriOku(s, kiraci, ids, gercekDil),
+      oku: (s, kiraci, ids, sinyal) => seciliGorselleriOku(s, kiraci, ids, gercekDil, sinyal),
     }
     // Ucuz ön kontrol (yetki, biçim, 10.000 sınırı) SINIRDAN önce: geçersiz istek kotadan yemez ve kilit almaz.
     const on = seciliOnKontrol(istek)
     if (on !== null) return on
-    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'disa-aktar', () => seciliDisaAktar(supabase, istek))
+    const sonuc = await pahaliEylemSiniri.calistir({ kiraciId: kim.kiraciId, aktorId: kim.benimId }, 'disa-aktar', (_k, sinyal) => seciliDisaAktar(supabase, istek, sinyal))
     return sonuc.durum === 'tamam' ? sonuc.deger : pahaliRet(sonuc)
   } catch {
     return { ok: false, hata: 'okunamadi' }

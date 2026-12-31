@@ -1,6 +1,8 @@
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { sinyalle } from '@/lib/panel/liste/sinyal'
+
 import { PERSONEL_ROLLERI, personelRoluMu } from './gorunum'
 
 /**
@@ -71,14 +73,14 @@ export function epostalariCoz(ham: unknown): ReadonlyMap<string, string> | null 
  * Kiracı kimliği doğrulanmış belirteçten gelir (`kiraciKimligiOku`) ve sorguda AÇIKÇA `.eq('tenant_id', kiraciId)` ile süzülür.
  * Kiracı yoksa sorgu ATILMAZ ve `yetkisiz` döner.
  */
-export async function kullanicilariOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<KullaniciOkuma> {
+export async function kullanicilariOku(supabase: SupabaseClient<Database>, kiraciId: string | null, sinyal?: AbortSignal): Promise<KullaniciOkuma> {
   if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const [profil, eposta] = await Promise.all([
-      supabase.from('user_profiles').select(PROFIL_KOLONLARI).eq('tenant_id', kiraciId).in('role', [...PERSONEL_ROLLERI]).order('created_at', { ascending: false }).limit(KULLANICI_SAYFA_SINIRI + 1),
+      sinyalle(supabase.from('user_profiles').select(PROFIL_KOLONLARI).eq('tenant_id', kiraciId).in('role', [...PERSONEL_ROLLERI]).order('created_at', { ascending: false }).limit(KULLANICI_SAYFA_SINIRI + 1), sinyal),
       // İşlev tablo döndürür: PostgREST süzgeci ve kolon seçimi çalışır. Yalnız personel rolleri ve yalnız id/e-posta istenir: satır tavanı müşterilerle
       // dolmaz (eski personel sessizce kesilmez) ve müşteri e-postası/telefonu site sunucusuna hiç gelmez.
-      supabase.rpc(EPOSTA_RPC).select('id, email').in('role', [...PERSONEL_ROLLERI]),
+      sinyalle(supabase.rpc(EPOSTA_RPC).select('id, email').in('role', [...PERSONEL_ROLLERI]), sinyal),
     ])
     if (yetkisizMi(profil.error)) return { durum: 'yetkisiz' }
     if (profil.error) return { durum: 'olculemedi' }

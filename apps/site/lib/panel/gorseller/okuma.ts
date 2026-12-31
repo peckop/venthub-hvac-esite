@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { urunDurumuMu } from '@/lib/panel/urunler/esleme'
 
 import type { Dil } from '@/lib/dil'
+import { sinyalle } from '@/lib/panel/liste/sinyal'
 import type { KimlikSonucu, ListeDurumu } from '@/lib/panel/liste/tipler'
 
 import { gorselKimlikleri, satirlariKur } from './sorgu'
@@ -88,11 +89,11 @@ function modelCoz(ham: unknown): GorselModeli | null {
  * Kiracının bütün model görselleri ve bağ kurulan modelleri. `kiraciId` null ise (belirteçte kiracı yok) hiçbir sorgu atılmaz, `yetkisiz` döner.
  * Kayıt yoksa `tamam` ve boş liste döner (ikinci tarama atılmaz). Çözülemeyen satır okumayı `olculemedi` yapar (sessiz atlama yok).
  */
-export async function gorselleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<GorselOkuma> {
+export async function gorselleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, sinyal?: AbortSignal): Promise<GorselOkuma> {
   if (kiraciId === null) return YETKISIZ
   try {
     const gorseller = await sayfaliTara((bas, son) =>
-      supabase.from('katalog_model_gorsel').select(GORSEL_SECIM, { count: 'exact' }).eq('tenant_id', kiraciId).order('id', { ascending: true }).range(bas, son),
+      sinyalle(supabase.from('katalog_model_gorsel').select(GORSEL_SECIM, { count: 'exact' }).eq('tenant_id', kiraciId).order('id', { ascending: true }).range(bas, son), sinyal),
     )
     if (gorseller.durum !== 'tamam') return gorseller
     const kayitlar: GorselKaydi[] = []
@@ -104,7 +105,7 @@ export async function gorselleriOku(supabase: SupabaseClient<Database>, kiraciId
     if (kayitlar.length === 0) return { durum: 'tamam', kayitlar, modeller: new Map() }
 
     const modelTarama = await sayfaliTara((bas, son) =>
-      supabase.from('katalog_model').select(MODEL_SECIM, { count: 'exact' }).eq('tenant_id', kiraciId).order('id', { ascending: true }).range(bas, son),
+      sinyalle(supabase.from('katalog_model').select(MODEL_SECIM, { count: 'exact' }).eq('tenant_id', kiraciId).order('id', { ascending: true }).range(bas, son), sinyal),
     )
     if (modelTarama.durum !== 'tamam') return modelTarama
     const modeller = new Map<string, GorselModeli>()
@@ -123,8 +124,8 @@ export async function gorselleriOku(supabase: SupabaseClient<Database>, kiraciId
  * "Süzgece uyan N görselin hepsini seç" (URN-435): liste sayfasıyla AYNI okuma (`gorselleriOku`, kiracı süzgeçli) ve AYNI süzgeç işlevi (`gorselSuz` üzerinden `gorselKimlikleri`);
  * yalnız kimlik döner. Arama alanları (model adı/kodu, dosya adı, alt metin) dilden bağımsızdır; dil yalnız kart adresi içindir ve süzgeci etkilemez. Kiracı yoksa sorgu atılmaz (`yetkisiz`).
  */
-export async function gorselKimlikleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, durum: ListeDurumu): Promise<KimlikSonucu> {
-  const okuma = await gorselleriOku(supabase, kiraciId)
+export async function gorselKimlikleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, durum: ListeDurumu, sinyal?: AbortSignal): Promise<KimlikSonucu> {
+  const okuma = await gorselleriOku(supabase, kiraciId, sinyal)
   if (okuma.durum === 'yetkisiz') return { ok: false, hata: 'yetkisiz' }
   if (okuma.durum === 'olculemedi') return { ok: false, hata: 'okunamadi' }
   return { ok: true, kimlikler: gorselKimlikleri(satirlariKur(okuma.kayitlar, okuma.modeller, 'tr'), durum) }
@@ -134,8 +135,8 @@ export async function gorselKimlikleriOku(supabase: SupabaseClient<Database>, ki
  * Seçili görsellerin satırları (URN-435, seçili dışa aktarma). Listenin KENDİ okuması (`gorselleriOku`: kiracı süzgeçli, sayfalı tam tarama) kullanılır ve satırlar kimlikle seçilir;
  * seçim süzgeçle kesişmez, başka kiracının kimliği bu taramada yoktur. Tarama okunamadıysa (tavan, hata) eksik dosya verilmez (`olculemedi`).
  */
-export async function seciliGorselleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, kimlikler: readonly string[], dil: Dil): Promise<{ durum: 'tamam'; kayitlar: readonly GorselSatiri[] } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }> {
-  const okuma = await gorselleriOku(supabase, kiraciId)
+export async function seciliGorselleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, kimlikler: readonly string[], dil: Dil, sinyal?: AbortSignal): Promise<{ durum: 'tamam'; kayitlar: readonly GorselSatiri[] } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }> {
+  const okuma = await gorselleriOku(supabase, kiraciId, sinyal)
   if (okuma.durum !== 'tamam') return okuma
   const aranan = new Set(kimlikler.map((k) => k.toLowerCase()))
   return { durum: 'tamam', kayitlar: satirlariKur(okuma.kayitlar.filter((k) => aranan.has(k.id.toLowerCase())), okuma.modeller, dil) }

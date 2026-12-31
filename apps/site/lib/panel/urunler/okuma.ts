@@ -1,6 +1,7 @@
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { sinyalle } from '@/lib/panel/liste/sinyal'
 import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
 
 import { agacCoz, type KategoriAgaci } from './agac'
@@ -145,9 +146,9 @@ function sayfaCoz(ham: unknown): CozulenSayfa | null {
 
 type Cagri = { durum: 'tamam'; sayfa: CozulenSayfa } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }
 
-async function sayfaOku(supabase: SupabaseClient<Database>, kiraciId: string, p: UrunRpcParametreleri, sayfa: number): Promise<Cagri> {
+async function sayfaOku(supabase: SupabaseClient<Database>, kiraciId: string, p: UrunRpcParametreleri, sayfa: number, sinyal?: AbortSignal): Promise<Cagri> {
   try {
-    const { data, error } = await supabase.rpc('katalog_panel_model_liste', rpcArgumanlari(kiraciId, p, sayfa))
+    const { data, error } = await sinyalle(supabase.rpc('katalog_panel_model_liste', rpcArgumanlari(kiraciId, p, sayfa)), sinyal)
     if (error !== null) return error.code === '42501' ? { durum: 'yetkisiz' } : { durum: 'olculemedi' }
     const cozulen = sayfaCoz(data)
     return cozulen === null ? { durum: 'olculemedi' } : { durum: 'tamam', sayfa: cozulen }
@@ -187,13 +188,13 @@ export const KIMLIK_SAYFA_TAVANI = 50
  * "Süzgece uyan N satırın hepsini seç" (URN-435): LİSTENİN KENDİ süzgeci (`rpcArgumanlari`, aynı `p`) ile yalnız model kimlikleri toplanır; satır verisi kullanılmaz.
  * Kiracı yoksa RPC çağrılmaz (`yetkisiz`). Yetki RPC içindedir (`katalog_yetki_coz`). Sıra ve süzgeç `p`'den gelir; kimlikler tekilleştirilir (okuma sırasında satır kayarsa yinelenen sayılmaz).
  */
-export async function urunKimlikleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, p: UrunRpcParametreleri): Promise<KimlikSonucu> {
+export async function urunKimlikleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, p: UrunRpcParametreleri, sinyal?: AbortSignal): Promise<KimlikSonucu> {
   if (kiraciId === null) return { ok: false, hata: 'yetkisiz' }
   const sorgu: UrunRpcParametreleri = { ...p, p_boyut: KIMLIK_SAYFA_BOYU }
   const kimlikler = new Set<string>()
   let toplam = 0
   for (let sayfa = 1; sayfa <= KIMLIK_SAYFA_TAVANI; sayfa += 1) {
-    const sonuc = await sayfaOku(supabase, kiraciId, sorgu, sayfa)
+    const sonuc = await sayfaOku(supabase, kiraciId, sorgu, sayfa, sinyal)
     if (sonuc.durum === 'yetkisiz') return { ok: false, hata: 'yetkisiz' }
     if (sonuc.durum !== 'tamam') return { ok: false, hata: 'okunamadi' }
     toplam = sonuc.sayfa.toplam
@@ -214,13 +215,13 @@ export const SECILI_TARAMA_TAVANI = 125
  * sütunlar listeyle aynı veriden gelir, yetki RPC içindedir (`katalog_yetki_coz`), kiracı `p_tenant` + belirteç denetimidir (başka kiracının satırı RPC'den çıkmaz).
  * Seçilen kimliklerin hepsi bulununca tarama erken biter. Sayfa tavanına varılır ama kimlikler bulunamadıysa, sayfa hatası olursa ya da toplam tavanı aşarsa `olculemedi`.
  */
-export async function seciliUrunleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, kimlikler: readonly string[]): Promise<{ durum: 'tamam'; kayitlar: readonly UrunSatiri[] } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }> {
+export async function seciliUrunleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, kimlikler: readonly string[], sinyal?: AbortSignal): Promise<{ durum: 'tamam'; kayitlar: readonly UrunSatiri[] } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }> {
   if (kiraciId === null) return { durum: 'yetkisiz' }
   const aranan = new Set(kimlikler.map((k) => k.toLowerCase()))
   const bulunan = new Map<string, UrunSatiri>()
   const p: UrunRpcParametreleri = { p_ara: null, p_durum: null, p_kaynak: null, p_aile_id: null, p_fotosuz: null, p_teklif_modu: null, p_sirala: 'sku', p_yon: 'asc', p_sayfa: 1, p_boyut: KIMLIK_SAYFA_BOYU }
   for (let sayfa = 1; sayfa <= SECILI_TARAMA_TAVANI; sayfa += 1) {
-    const sonuc = await sayfaOku(supabase, kiraciId, p, sayfa)
+    const sonuc = await sayfaOku(supabase, kiraciId, p, sayfa, sinyal)
     if (sonuc.durum === 'yetkisiz') return { durum: 'yetkisiz' }
     if (sonuc.durum !== 'tamam') return { durum: 'olculemedi' }
     // Ucuz erken ret (pahalı eylem): küme tarama tavanından büyükse (ilk sayfa toplamı) tarama başlamaz; uydurma kimlikle 125 sayfa gezdirilemez.

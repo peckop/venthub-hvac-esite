@@ -1,6 +1,8 @@
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { sinyalle } from '@/lib/panel/liste/sinyal'
+
 /**
  * Ürünler model listesinin Tür sütunu (URN-392; prototip: gerçek tür adı). Model listesinin RPC yanıtında tür alanı bugün YOKTUR (ALT-442 A2); bu okuma sayfadaki
  * serilerin türünü seri kaydından çözer, tıpkı Seri seviyesi gibi (`katalog_aile.kategori_id` → `katalog_kategori`): iki küçük GET, yalnız SAYFADAKİ seri kimlikleri
@@ -24,12 +26,12 @@ const dolu = (x: unknown): x is string => metinMi(x) && x !== ''
 const benzersiz = (dizi: readonly string[]): string[] => [...new Set(dizi)]
 
 /** Seri kimliği → tür adı. Sözlükte olmayan seri: türü yok (ya da kategorisi görünmüyor). */
-export async function turAdlariOku(supabase: SupabaseClient<Database>, kiraciId: string | null, seriKimlikleri: ReadonlyArray<string | null>): Promise<TurOkuma> {
+export async function turAdlariOku(supabase: SupabaseClient<Database>, kiraciId: string | null, seriKimlikleri: ReadonlyArray<string | null>, sinyal?: AbortSignal): Promise<TurOkuma> {
   if (kiraciId === null) return OLCULEMEDI
   const seriler = benzersiz(seriKimlikleri.filter(dolu))
   if (seriler.length === 0) return { durum: 'tamam', adlar: {}, kodlar: {} }
   try {
-    const aile = await supabase.from('katalog_aile').select('id, kategori_id, kod').eq('tenant_id', kiraciId).in('id', seriler)
+    const aile = await sinyalle(supabase.from('katalog_aile').select('id, kategori_id, kod').eq('tenant_id', kiraciId).in('id', seriler), sinyal)
     if (aile.error !== null || !Array.isArray(aile.data)) return OLCULEMEDI
     const kategoriOf = new Map<string, string>()
     const kodlar: Record<string, string> = {}
@@ -41,7 +43,7 @@ export async function turAdlariOku(supabase: SupabaseClient<Database>, kiraciId:
     }
     const kategoriler = benzersiz([...kategoriOf.values()])
     if (kategoriler.length === 0) return { durum: 'tamam', adlar: {}, kodlar }
-    const kategori = await supabase.from('katalog_kategori').select('id, ad_tr, ad_en').eq('tenant_id', kiraciId).in('id', kategoriler)
+    const kategori = await sinyalle(supabase.from('katalog_kategori').select('id, ad_tr, ad_en').eq('tenant_id', kiraciId).in('id', kategoriler), sinyal)
     if (kategori.error !== null || !Array.isArray(kategori.data)) return OLCULEMEDI
     const adOf = new Map<string, TurAdi>()
     const kategoriSatirlari: unknown[] = kategori.data
