@@ -33,8 +33,8 @@ export interface PerdeSahneProps {
   H: number
   /** `perde()` sonucu; hata ise (ölçü yok) örnek kapı çizilir, jet ve hız yazısı çizilmez */
   P: PerdeSonuc | PerdeHata
-  /** İlk öneri (kaç birim): yoksa tek birim çizilir, ölçü etiketinde adet yazılmaz */
-  ilk: { n: number } | null
+  /** Seçili öneri: kaç birim ve cihazın gerçek boyu (`govde`, m; TSR-334). Öneri yoksa kapı eninde tek örnek birim çizilir, ölçü etiketinde adet yazılmaz */
+  ilk: { n: number; govde?: number | undefined } | null
   /** Rüzgâr düzeyi: yok, hafif, orta, siddetli */
   ruzgar: string
   fmt: SahneBicim
@@ -87,12 +87,21 @@ export interface PerdeGeo {
   xe: number
 }
 
-/** Çizilen ölçüler: kapı gerçek ölçüsünde (insanla aynı ölçek), çevresi sabit paylarla. Testte doğrudan okunur. */
-export function perdeGeometri(W0g: number, H0g: number, mob: boolean): PerdeGeo {
+/** Yan yana birimlerin arası, m; en çok çizilen birim sayısı. */
+const BIRIM_ARA = 0.06
+const BIRIM_ENFAZLA = 16
+
+/**
+ * Çizilen ölçüler: kapı gerçek ölçüsünde (insanla aynı ölçek), çevresi sabit paylarla. Testte doğrudan okunur.
+ * `birimEn` (TSR-334): yan yana birimlerin gerçek toplam boyu, m. Birimler kapıya ortalanır; kapıdan taşıyorsa cihaz küçülmez, duvar genişler.
+ */
+export function perdeGeometri(W0g: number, H0g: number, mob: boolean, birimEn = 0): PerdeGeo {
   const g = mob ? GEO.tel : GEO.masa
   const W0 = poz(W0g, 1.5, 20), H0 = poz(H0g, 2.5, 20)
-  const a = W0 + g.sag
-  return { W0, H0, mob, a, b: g.b, h: H0 + g.ust, xd0: 0.3, xd1: 0.3 + W0, D: g.kD * kis(W0, 2.5, 12), xe: g.xe * a }
+  const tasma = Math.max(0, (birimEn - W0) / 2) + 0.1
+  const sol = Math.max(0.3, tasma)
+  const a = sol + W0 + Math.max(g.sag - 0.3, tasma)
+  return { W0, H0, mob, a, b: g.b, h: H0 + g.ust, xd0: sol, xd1: sol + W0, D: g.kD * kis(W0, 2.5, 12), xe: g.xe * a }
 }
 
 /** Kamera: kabuk köşeleri kaba en çok doldurarak sığar (taşma yok); göz yüksekliği aday kümesinden seçilir. */
@@ -117,12 +126,18 @@ function okBasi(bx: number, by: number, dx: number, dy: number, w: number): stri
 
 export function PerdeSahne({ W, H, P, ilk, ruzgar, fmt, mob = false, metin }: PerdeSahneProps) {
   const S = P.hata === undefined ? P : null
-  const G = perdeGeometri(S ? S.girdi.W : 1.5, S ? S.girdi.H : 2.5, mob)
+  const nn = ilk ? Math.max(1, Math.round(ilk.n) || 1) : 1
+  const nc = Math.min(nn, BIRIM_ENFAZLA)
+  /* TSR-334: cihaz gerçek boyunda; boyu bilinmiyorsa (öneri yok) birimler kapı enini paylaşır */
+  const govde = ilk?.govde !== undefined ? poz(ilk.govde, 0, 5) : 0
+  const birimEn = govde > 0 ? nc * govde + (nc - 1) * BIRIM_ARA : 0
+  const G = perdeGeometri(S ? S.girdi.W : 1.5, S ? S.girdi.H : 2.5, mob, birimEn)
   const { W0, H0, a, b, h, xd0, xd1 } = G
+  const cw = govde > 0 ? govde : (W0 - (nc - 1) * BIRIM_ARA) / nc
+  const bx0 = xd0 + (W0 - (birimEn || W0)) / 2
   const kamera = perdeKamera(G, W, H)
   const c = cizici(kamera)
   const { poly, ln3, R3, q } = c
-  const nn = ilk ? Math.max(1, Math.round(ilk.n) || 1) : 1
   const rz = RUZGAR[ruzgar] ?? { n: 0, opa: 0, kal: 0, sure: 0 }
   const hiz = S ? S.cikisHiz : 0
   const xc = xd0 + W0 / 2
@@ -190,13 +205,15 @@ export function PerdeSahne({ W, H, P, ilk, ruzgar, fmt, mob = false, metin }: Pe
   const yT = 0.515, yB = 0.635
   const pin = q(xc, yB, 0.04)
   if (S) {
-    const perUst = [q(xd0, yT, H0), q(xd1, yT, H0), q(xd1, yB, 0.04), q(xd0, yB, 0.04)]
+    /* Üst uç cihazın altından başlar (cihaz kapıdan kısaysa kapı kenarına dek açılır), alt uç kapı enini örter */
+    const jx0 = Math.max(xd0, bx0), jx1 = Math.min(xd1, bx0 + (birimEn || W0))
+    const perUst = [q(jx0, yT, H0), q(jx1, yT, H0), q(xd1, yB, 0.04), q(xd0, yB, 0.04)]
     c.ek(<polygon points={perUst.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ')} fill={ON + ' / .16)'} />)
     const bJ = c.out.length
     const n = Math.round(kis(W0 / 0.36, 5, 24))
     const sure0 = kis(3.3 / Math.max(hiz, 0.1), 0.12, 1.6)
     for (let i = 0; i < n; i++) {
-      const x = xd0 + ((i + 0.5) * W0) / n, A = q(x, yT, H0 - 0.02), B = q(x, yB, 0.04)
+      const u = (i + 0.5) / n, x = xd0 + u * W0, A = q(jx0 + u * (jx1 - jx0), yT, H0 - 0.02), B = q(x, yB, 0.04)
       c.ek(<Akis d={`M${f1(A[0])} ${f1(A[1])}L${f1(B[0])} ${f1(B[1])}`} sure={sure0 * (i % 3 === 0 ? 1 : i % 3 === 1 ? 1.09 : 1.17)} kalin={mob ? 1.8 : 2.2} renk={ON + ' / .92)'} ara="15 11" per={26} dur={hiz <= 0} />)
     }
     grupla(c, bJ, { 'data-ha': 'jet' } as React.SVGProps<SVGGElement>)
@@ -208,10 +225,9 @@ export function PerdeSahne({ W, H, P, ilk, ruzgar, fmt, mob = false, metin }: Pe
   }
 
   /* Perde birimleri: kapı üstünde, jetin hemen önünde (kart dolgulu kutular, kiremit alt çizgi) */
-  const gap = 0.06, nc = Math.min(nn, 16), cw = (W0 - (nc - 1) * gap) / nc
   const bB = c.out.length
   for (let i = 0; i < nc; i++) {
-    const x0 = xd0 + i * (cw + gap)
+    const x0 = bx0 + i * (cw + BIRIM_ARA)
     c.box(x0, 0.5, H0 + 0.075, cw, 0.25, 0.31, KART)
     ln3([x0 + 0.08, 0.5, H0 + 0.145], [x0 + cw - 0.08, 0.5, H0 + 0.145], TER, 2.6)
   }

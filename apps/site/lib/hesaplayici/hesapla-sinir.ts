@@ -1,5 +1,7 @@
+import { enKucukGovde, PERDE_GOVDE_M } from './perde-govde'
+
 /**
- * Hesapla girdi üst sınırları (TSR-330). Saf modül: sözlüğe, rotaya, ağa ulaşmaz; sunucuda ve istemcide koşar.
+ * Hesapla girdi üst sınırları (TSR-330) ve hava perdesinin alt sınırları (TSR-334, `SINIR_ALT`). Saf modül: sözlüğe, rotaya, ağa ulaşmaz; sunucuda ve istemcide koşar.
  * Sınırı aşan değer KIRPILMAZ ve hesaba girmez: `ihtiyac`, `perde` ve `jet` o girdiyi geçersiz sayar (sonuç alanı boş hâlde kalır),
  * kutu yanında "En çok …" iletisi `Alan` bileşeninden çıkar. Kutuya yazılan ve adresten gelen değer aynı denetimden geçer.
  *
@@ -36,3 +38,24 @@ export function sinirAsti(k: SinirAlani, v: unknown): boolean {
   const x = oku(v)
   return x !== null && x > SINIR[k]
 }
+
+/**
+ * Alt sınırlar (TSR-334); kural üst sınırla aynı: altındaki değer kırpılmaz, hesaba girmez, kutu yanında "En az …" yazar. Kaydırıcının alt ucu da buradan gelir.
+ *  - hpEn: en kısa hava perdesinin gövde boyu (`PERDE_GOVDE_M`, üretici ölçü tablosu); elle sayı yazılmaz, ürün değişince sınır değişir.
+ *  - hpBoy: `perde()`'nin eski alt sınırı (canlıdaki 1,5 m); değişmedi, buraya taşındı.
+ */
+export const SINIR_ALT = {
+  hpEn: enKucukGovde(PERDE_GOVDE_M),
+  hpBoy: 1.5,
+} as const
+
+export type SinirAltAlani = keyof typeof SINIR_ALT
+
+/** Değer sayı ve alanın alt sınırından küçük mü (sınırın kendisi geçerli). Boş ya da sayı olmayan değer sayılmaz. */
+export function sinirAltinda(k: SinirAltAlani, v: unknown): boolean {
+  const x = oku(v)
+  return x !== null && x < SINIR_ALT[k]
+}
+
+/** Sınır yazısının ondalık hanesi: 0,9 → 1, 0,95 → 2, 10 → 0 (sınır iletide yuvarlanmaz). */
+export const ondalikHane = (x: number): number => String(x).split('.')[1]?.length ?? 0

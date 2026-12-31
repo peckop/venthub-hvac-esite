@@ -703,4 +703,30 @@ describe('Hesapla gövdesi: girdi üst sınırı (TSR-330)', () => {
     expect(en10.getAttribute('aria-invalid')).toBe('true')
     expect(metin()).toContain('En çok 10 m')
   })
+
+  it('hava perdesi alt sınırı (TSR-334): 0,5 m kırpılmaz, "En az 0,9 m" yazar, hesap ve öneri yok; 0,9 m hesaplanır; kaydırıcı aynı sınırdan başlar', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(sekme(/Hava perdesi/))
+    const kutu = screen.getByLabelText(/^Kapı eni/, sayiKutusu) as HTMLInputElement
+    expect(kutu.closest('[data-vh-metin-girisi]')?.querySelector('input[type="range"]')?.getAttribute('min')).toBe('0.9')
+    fireEvent.change(kutu, { target: { value: '0,5' } })
+    expect(kutu.value).toBe('0,5')
+    expect(kutu.getAttribute('aria-invalid')).toBe('true')
+    expect(metin()).toContain('En az 0,9 m')
+    expect(aside().textContent?.replace(/\u00A0/g, ' ')).toBe('Kapı eni 0,9–10 m, yüksekliği 1,5–6 m arasında olmalı.')
+    expect(metin()).not.toContain('⟦')
+    fireEvent.change(kutu, { target: { value: '0,9' } })
+    expect(kutu.getAttribute('aria-invalid')).toBeNull()
+    expect(metin()).not.toContain('En az 0,9 m')
+    expect(aside().textContent).toContain('m³/h')
+  })
+
+  it('hava perdesi alt sınırı EN: "At least 0.9 m" (ondalık nokta)', () => {
+    render(<HesaplaGovdesi {...en} arac="perde" />)
+    const kutu = screen.getByLabelText(/^Door width/, sayiKutusu) as HTMLInputElement
+    fireEvent.change(kutu, { target: { value: '0.5' } })
+    expect(kutu.value).toBe('0.5')
+    expect(metin()).toContain('At least 0.9 m')
+    expect(aside().textContent?.replace(/\u00A0/g, ' ')).toBe('Door width must be 0.9–10 m and height 1.5–6 m.')
+  })
 })

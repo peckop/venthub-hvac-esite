@@ -6,7 +6,7 @@
  */
 import { ELEMAN_PA, hatKaybi, type HatParca } from '@/components/ds/data/basinc'
 import { KAYNAK, type KaynakAnahtar } from './kaynak'
-import { SINIR, sinirAsti } from './hesapla-sinir'
+import { SINIR, SINIR_ALT, sinirAsti } from './hesapla-sinir'
 
 /* ——— Ortak yardımcılar (HS-108, HA:56-57, 61-62) ——— */
 const k = (a: KaynakAnahtar): number => KAYNAK[a].deger ?? Number.NaN
@@ -43,7 +43,8 @@ export const yerSecimi = (dil: 'TR' | 'EN'): string => (dil === 'EN' ? 'en-GB' :
 export const girdiYaz = (v: string | null | undefined, dil: 'TR' | 'EN'): string => (v == null ? '' : dil === 'EN' ? v.replace(',', '.') : v.replace('.', ','))
 
 /* ——— Üretici verisi (HV) ——— */
-export interface PerdeModel { sku: string; seri: string; kapiM: number; debi: number; cikisHiz: number; isitici?: boolean }
+/** `kapiM`: katalogdaki kapı genişliği (örttüğü en geniş kapı); `govdeM`: cihazın gerçek boyu (TSR-334, çizim ve en küçük kapı eni). */
+export interface PerdeModel { sku: string; seri: string; kapiM: number; govdeM?: number | undefined; debi: number; cikisHiz: number; isitici?: boolean }
 export interface JetModel { sku: string; seri: string; itki: number; jetHiz: number; debi: number; sinif: string; ters?: boolean }
 export interface HesapVeri {
   perde?: { model?: readonly PerdeModel[] }
@@ -79,7 +80,7 @@ export const zeminHiz = (v0: number, x: number, h: number): number => Math.min(v
 
 export const perde = (g: PerdeGirdi): PerdeSonuc | PerdeHata => {
   const W = sayi(g.en), H = sayi(g.boy)
-  if (W === null || H === null || !(W >= 0.5 && W <= SINIR.hpEn && H >= 1.5 && H <= SINIR.hpBoy)) return { hata: 'hp.hata-olcu' } /* canlıdaki sınır: en 0,5–10 m, boy 1,5–6 m (üst uçlar hesapla-sinir.ts) */
+  if (W === null || H === null || !(W >= SINIR_ALT.hpEn && W <= SINIR.hpEn && H >= SINIR_ALT.hpBoy && H <= SINIR.hpBoy)) return { hata: 'hp.hata-olcu' } /* sınırlar hesapla-sinir.ts'te; en alt ucu en kısa cihazın boyu (TSR-334) */
   const hf = Math.max(1, 1 + (H - 2.5) * k('hpYukseklikKatsayi'))
   const hedefler: Record<string, number> = { konfor: k('hpHedefKonfor'), bocek: k('hpHedefBocek'), soguk: k('hpHedefSoguk') }
   const hedef = hedefler[g.uygulama] || k('hpHedefKonfor')

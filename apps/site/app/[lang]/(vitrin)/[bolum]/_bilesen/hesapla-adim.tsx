@@ -6,7 +6,7 @@ import { Button } from '@/components/ds/button/Button'
 import { SelectField } from '@/components/ds/form/SelectField'
 import { TextField } from '@/components/ds/form/TextField'
 import { CAPLAR, n } from '@/lib/hesaplayici/fan-secim'
-import { SINIR, sinirAsti, type SinirAlani } from '@/lib/hesaplayici/hesapla-sinir'
+import { ondalikHane, SINIR, SINIR_ALT, sinirAltinda, sinirAsti, type SinirAlani, type SinirAltAlani } from '@/lib/hesaplayici/hesapla-sinir'
 import { girdiYaz } from '@/lib/hesaplayici/hesap'
 import { alanYaz, mekanDegistir, MEKANLAR, dakikaOndalik, type MetinAlani } from './hesapla-durum'
 import { IK, Yol } from './hesapla-ikon'
@@ -38,7 +38,9 @@ export function Alan({ h, k, et, birim, kay, sifir }: { h: HesapBaglam; k: Metin
   const v = h.s[k]
   /* TSR-330: üst sınırı aşan değer kırpılmaz; "En çok …" yazılır, hesap o girdiyle yapılmaz (hesapla-sinir.ts) */
   const asti = k in SINIR && sinirAsti(k as SinirAlani, v)
-  const hata = asti ? h.A('ha.sinir', { sinir: h.f0(SINIR[k as SinirAlani]), birim }) : v.trim() !== '' && !n(v) && !sifir ? h.A('ds.hesapla-sifir', { alan: et.replace(/[?:]\s*$/, '') }) : false
+  /* TSR-334: alt sınır (yalnız perde ölçüleri) aynı kuralla "En az …" yazar */
+  const alt = k in SINIR_ALT && sinirAltinda(k as SinirAltAlani, v) ? SINIR_ALT[k as SinirAltAlani] : null
+  const hata = asti ? h.A('ha.sinir', { sinir: h.f0(SINIR[k as SinirAlani]), birim }) : alt !== null ? h.A('ha.sinir-alt', { sinir: h.f0(alt, ondalikHane(alt)), birim }) : v.trim() !== '' && !n(v) && !sifir ? h.A('ds.hesapla-sifir', { alan: et.replace(/[?:]\s*$/, '') }) : false
   return <TextField etiket={et} birim={birim} sayisal deger={girdiYaz(v, h.dil)} onDeger={(x) => h.koy((o) => alanYaz(o, k, x))} {...(kay ? { kaydirici: kay } : {})} hata={hata} />
 }
 
@@ -140,8 +142,8 @@ export function PerdeGirdi({ h }: { h: HesapBaglam }) {
       <h2 className="ha-h2">{A('hp.baslik')}</h2>
       <p className="ha-not">{A('ha.perde-not')}</p>
       <div className="ha-iki">
-        <Alan h={h} k="hpEn" et={A('hp.en')} birim="m" kay={{ min: 0.5, max: 10, adim: 0.1 }} />
-        <Alan h={h} k="hpBoy" et={A('hp.boy')} birim="m" kay={{ min: 1.5, max: 6, adim: 0.1 }} />
+        <Alan h={h} k="hpEn" et={A('hp.en')} birim="m" kay={{ min: SINIR_ALT.hpEn, max: SINIR.hpEn, adim: 0.1 }} />
+        <Alan h={h} k="hpBoy" et={A('hp.boy')} birim="m" kay={{ min: SINIR_ALT.hpBoy, max: SINIR.hpBoy, adim: 0.1 }} />
       </div>
       <Secici h={h} k="hpUyg" et={A('ha.perde-uyg')} secenekler={[['konfor', 'hp.u-konfor'], ['bocek', 'hp.u-bocek'], ['soguk', 'hp.u-soguk']]} />
       <Secici h={h} k="hpRuz" et={A('hp.ruzgar')} secenekler={[['yok', 'hp.r-yok'], ['hafif', 'hp.r-hafif'], ['orta', 'hp.r-orta'], ['siddetli', 'hp.r-siddetli']]} />
