@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache'
 import type { Dil } from '@/lib/dil'
 import { adresUret } from '@/lib/rota'
 import type { RotaTuru } from '@/lib/rota/tipler'
+import { parcaOlcuruBaslat } from './okuma-olcumu'
 
 /**
  * Katalog okumalarının KALICI veri önbelleği (URN-193; plan §2.11, rendering-cache-standard.md satır ~141). Webhook'un
@@ -69,7 +70,15 @@ export async function katalogOnbellegi<T>(g: KatalogOnbellekGirdisi<T>): Promise
   // Girdiler `encodeURIComponent` ile kodlanır: Next anahtar parçalarını ',' ile birleştirir, kodlanmayan virgül iki
   // farklı girdi çiftini aynı anahtara indirirdi.
   const anahtar = [ANAHTAR_ONEKI, g.ad, g.kiraciId, g.diller.join('+'), ...g.girdiler.map(encodeURIComponent)]
-  return unstable_cache(g.oku, anahtar, { tags: etiketler, revalidate: ONBELLEK_EMNIYET_SN })()
+  // Soğuk yol ölçümü (URN-436): kapsam yoksa `olcer` undefined'dır ve çağrı eskisiyle aynıdır (tek `getStore()` aramasından başka iş yok).
+  const olcer = parcaOlcuruBaslat(g.ad)
+  const onbellekli = unstable_cache(olcer === undefined ? g.oku : olcer.sar(g.oku), anahtar, { tags: etiketler, revalidate: ONBELLEK_EMNIYET_SN })
+  if (olcer === undefined) return onbellekli()
+  try {
+    return await onbellekli()
+  } finally {
+    olcer.bitir()
+  }
 }
 
 /**

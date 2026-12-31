@@ -54,6 +54,26 @@ describe('hesapla ısıtması (URN-436)', () => {
     await expect(hesaplaIsit('3000', bozuk)).resolves.toBeUndefined()
   })
 
+  it('her dil için günlük satırı {sorgu, tamam} ile birlikte ms ve uptimeSn (tamsayı) taşır', async () => {
+    const yazilan: string[] = []
+    const yaz = vi.spyOn(process.stderr, 'write').mockImplementation((parca: string | Uint8Array) => {
+      yazilan.push(String(parca))
+      return true
+    })
+    try {
+      await hesaplaIsit('4321', bagimlilik([200]), 0)
+    } finally {
+      yaz.mockRestore()
+    }
+    const satirlar = yazilan.map((s) => JSON.parse(s) as Record<string, unknown>).filter((s) => s.olay === 'hesapla-isitma')
+    expect(satirlar.map((s) => s.sorgu)).toEqual(['/api/hesapla-sec?lang=tr', '/api/hesapla-sec?lang=en'])
+    for (const s of satirlar) {
+      expect(s.tamam).toBe(true)
+      expect(Number.isInteger(s.ms) && (s.ms as number) >= 0).toBe(true)
+      expect(Number.isInteger(s.uptimeSn) && (s.uptimeSn as number) >= 0).toBe(true)
+    }
+  })
+
   it('yalnız üretim sunucusunda koşar: derleme, geliştirme ve kapatma anahtarı dışarıda', () => {
     expect(isitmaGerekli({ NODE_ENV: 'production' })).toBe(true)
     expect(isitmaGerekli({ NODE_ENV: 'production', NEXT_PHASE: 'phase-production-build' })).toBe(false)
