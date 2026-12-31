@@ -1921,6 +1921,168 @@ COMMENT ON FUNCTION "public"."cari_teminat_yaz"("p_cari_id" "uuid", "p_id" "uuid
 
 
 
+CREATE OR REPLACE FUNCTION "public"."cari_yetkili_ile_olustur"("p_cari" "jsonb", "p_yetkili" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_kiraci  uuid := public.erp_kiracim();
+  v_aktor   uuid := (select auth.uid());
+  v_ham     jsonb;
+  v_unvan   text;
+  v_tur     text := 'tuzel';
+  v_vd      text;
+  v_vno     text;
+  v_feposta text;
+  v_para    text := 'TRY';
+  v_cari    uuid;
+  v_kod     text;
+  v_yetkili uuid;
+  v_yad     text;
+  v_yunvan  text;
+  v_ytel    text;
+  v_yposta  text;
+begin
+  -- Kapı: cari_ekle politikasının AYNI kapısı (modül düzeyi; 'cari' bir ALAN adı değildir). Kiracı canlı profilden; fail-closed.
+  if v_aktor is null or v_kiraci is null or not coalesce(public.erp_yetki_k('cari', 'ekle'), false) then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  if p_cari is null or jsonb_typeof(p_cari) <> 'object' then
+    raise exception 'cari_yetkili_ile_olustur: cari nesne olmali' using errcode = '22023';
+  end if;
+  if p_yetkili is not null and jsonb_typeof(p_yetkili) not in ('object', 'null') then
+    raise exception 'cari_yetkili_ile_olustur: yetkili nesne ya da bos olmali' using errcode = '22023';
+  end if;
+
+  -- Cari alanları (cari tablosu CHECK kısıtlarının önceden doğrulanması).
+  v_ham := p_cari -> 'unvan';
+  if v_ham is null or jsonb_typeof(v_ham) <> 'string' then
+    raise exception 'cari_yetkili_ile_olustur: unvan zorunlu' using errcode = '22023';
+  end if;
+  v_unvan := btrim(v_ham #>> '{}');
+  if char_length(v_unvan) < 1 or char_length(v_unvan) > 200 or v_unvan ~ '[[:cntrl:]]' then
+    raise exception 'cari_yetkili_ile_olustur: unvan 1..200 karakter olmali' using errcode = '22023';
+  end if;
+
+  v_ham := p_cari -> 'tur';
+  if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+    if jsonb_typeof(v_ham) <> 'string' or (v_ham #>> '{}') not in ('tuzel', 'sahis') then
+      raise exception 'cari_yetkili_ile_olustur: tur tuzel ya da sahis olmali' using errcode = '22023';
+    end if;
+    v_tur := v_ham #>> '{}';
+  end if;
+
+  v_ham := p_cari -> 'vergi_dairesi';
+  if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+    if jsonb_typeof(v_ham) <> 'string' then
+      raise exception 'cari_yetkili_ile_olustur: vergi_dairesi metin olmali' using errcode = '22023';
+    end if;
+    v_vd := nullif(btrim(v_ham #>> '{}'), '');
+    if v_vd is not null and (char_length(v_vd) > 200 or v_vd ~ '[[:cntrl:]]') then
+      raise exception 'cari_yetkili_ile_olustur: vergi_dairesi en cok 200 karakter olmali' using errcode = '22023';
+    end if;
+  end if;
+
+  v_ham := p_cari -> 'vergi_no';
+  if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+    if jsonb_typeof(v_ham) <> 'string' then
+      raise exception 'cari_yetkili_ile_olustur: vergi_no metin olmali' using errcode = '22023';
+    end if;
+    v_vno := nullif(btrim(v_ham #>> '{}'), '');
+    if v_vno is not null and v_vno !~ '^[0-9]{10,11}$' then
+      raise exception 'cari_yetkili_ile_olustur: vergi_no 10 ya da 11 rakam olmali' using errcode = '22023';
+    end if;
+  end if;
+
+  v_ham := p_cari -> 'fatura_eposta';
+  if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+    if jsonb_typeof(v_ham) <> 'string' then
+      raise exception 'cari_yetkili_ile_olustur: fatura_eposta metin olmali' using errcode = '22023';
+    end if;
+    v_feposta := nullif(btrim(v_ham #>> '{}'), '');
+    if v_feposta is not null and (char_length(v_feposta) > 254 or v_feposta !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$') then
+      raise exception 'cari_yetkili_ile_olustur: fatura_eposta gecersiz' using errcode = '22023';
+    end if;
+  end if;
+
+  v_ham := p_cari -> 'para';
+  if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+    if jsonb_typeof(v_ham) <> 'string' or (v_ham #>> '{}') not in ('TRY', 'USD', 'EUR') then
+      raise exception 'cari_yetkili_ile_olustur: para TRY, USD ya da EUR olmali' using errcode = '22023';
+    end if;
+    v_para := v_ham #>> '{}';
+  end if;
+
+  -- Yetkili alanları (yalnız verilmişse): en az biri dolu olmalı; cari_yetkili CHECK kısıtlarının önceden doğrulanması.
+  if p_yetkili is not null and jsonb_typeof(p_yetkili) = 'object' then
+    v_ham := p_yetkili -> 'ad';
+    if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+      if jsonb_typeof(v_ham) <> 'string' then
+        raise exception 'cari_yetkili_ile_olustur: yetkili ad metin olmali' using errcode = '22023';
+      end if;
+      v_yad := nullif(btrim(v_ham #>> '{}'), '');
+      if v_yad is not null and (char_length(v_yad) > 200 or v_yad ~ '[[:cntrl:]]') then
+        raise exception 'cari_yetkili_ile_olustur: yetkili ad en cok 200 karakter olmali' using errcode = '22023';
+      end if;
+    end if;
+    v_ham := p_yetkili -> 'unvan';
+    if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+      if jsonb_typeof(v_ham) <> 'string' then
+        raise exception 'cari_yetkili_ile_olustur: yetkili unvan metin olmali' using errcode = '22023';
+      end if;
+      v_yunvan := nullif(btrim(v_ham #>> '{}'), '');
+      if v_yunvan is not null and (char_length(v_yunvan) > 200 or v_yunvan ~ '[[:cntrl:]]') then
+        raise exception 'cari_yetkili_ile_olustur: yetkili unvan en cok 200 karakter olmali' using errcode = '22023';
+      end if;
+    end if;
+    v_ham := p_yetkili -> 'tel';
+    if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+      if jsonb_typeof(v_ham) <> 'string' then
+        raise exception 'cari_yetkili_ile_olustur: yetkili tel metin olmali' using errcode = '22023';
+      end if;
+      v_ytel := nullif(btrim(v_ham #>> '{}'), '');
+      if v_ytel is not null and (char_length(v_ytel) > 40 or v_ytel !~ '^[0-9[:space:]()+-]+$' or length(regexp_replace(v_ytel, '[^0-9]', '', 'g')) < 10) then
+        raise exception 'cari_yetkili_ile_olustur: yetkili tel gecersiz (en az 10 rakam, en cok 40 karakter)' using errcode = '22023';
+      end if;
+    end if;
+    v_ham := p_yetkili -> 'eposta';
+    if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+      if jsonb_typeof(v_ham) <> 'string' then
+        raise exception 'cari_yetkili_ile_olustur: yetkili eposta metin olmali' using errcode = '22023';
+      end if;
+      v_yposta := nullif(btrim(v_ham #>> '{}'), '');
+      if v_yposta is not null and (char_length(v_yposta) > 254 or v_yposta !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$') then
+        raise exception 'cari_yetkili_ile_olustur: yetkili eposta gecersiz' using errcode = '22023';
+      end if;
+    end if;
+    if v_yad is null and v_ytel is null and v_yposta is null then
+      raise exception 'cari_yetkili_ile_olustur: yetkili icin ad, tel ya da eposta gerekli' using errcode = '22023';
+    end if;
+  end if;
+
+  -- Tek işlem (işlev tek ifadedir): kod erp_kod_tetigi ile üretilir; cari_finans tohumu ve denetim tetikleri normal çalışır.
+  insert into public.cari (tenant_id, unvan, tur, vergi_dairesi, vergi_no, fatura_eposta, para)
+  values (v_kiraci, v_unvan, v_tur, v_vd, v_vno, v_feposta, v_para)
+  returning id, kod into v_cari, v_kod;
+
+  if p_yetkili is not null and jsonb_typeof(p_yetkili) = 'object' then
+    insert into public.cari_yetkili (tenant_id, cari_id, ad, unvan, tel, eposta, birincil)
+    values (v_kiraci, v_cari, v_yad, v_yunvan, v_ytel, v_yposta, true)
+    returning id into v_yetkili;
+  end if;
+
+  return jsonb_build_object('cari_id', v_cari, 'kod', v_kod, 'yetkili_id', v_yetkili);
+end
+$_$;
+
+
+ALTER FUNCTION "public"."cari_yetkili_ile_olustur"("p_cari" "jsonb", "p_yetkili" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."cari_yetkili_ile_olustur"("p_cari" "jsonb", "p_yetkili" "jsonb") IS 'STS-169: "+ yeni cari": cari ve (istege bagli) birincil yetkili TEK islemde yazilir; yarim kayit kalmaz. Kapi icerde: erp_yetki_k(cari, ekle), kiraci canli profilden. Kod erp_kod_tetigi ile uretilir (C-0001). p_cari: unvan zorunlu, tur, vergi_dairesi, vergi_no, fatura_eposta, para; p_yetkili: ad, unvan, tel, eposta (en az biri). Hatali girdi 22023, yetkisiz 42501. Doner: {cari_id, kod, yetkili_id}.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."create_quote_with_items"("p_quote" "jsonb", "p_items" "jsonb") RETURNS "uuid"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'pg_catalog', 'public', 'pg_temp'
@@ -8593,6 +8755,24 @@ declare
   v_isk      numeric;
   v_not      text;
   v_toplam   numeric := 0;
+  -- cari yolu
+  v_yeni     boolean;
+  v_cari     uuid;
+  v_cunvan   text;
+  v_cpara    text;
+  v_cposta   text;
+  v_cpasif   boolean;
+  v_yetkili  uuid;
+  v_yad      text;
+  v_ytel     text;
+  v_yposta   text;
+  v_proje    uuid;
+  v_yer      uuid;
+  v_tur      text := 'satis';
+  v_gun      int;
+  v_gecerli  timestamptz;
+  v_sorumlu  uuid := v_aktor;
+  v_yonetici boolean;
 begin
   -- Kapı ERP yetki sistemindedir: ALAN düzeyi: 'teklif' alanında 'ekle'. Kiracı canlı profilden; çözülemezse ya da yetki NULL/false ise KAPALI.
   if v_aktor is null or v_kiraci is null or not coalesce(public.erp_yetki_alan_k('teklif', 'ekle'), false) then
@@ -8606,42 +8786,188 @@ begin
     raise exception 'quote_manual_taslak_olustur: kalemler dizi olmali' using errcode = '22023';
   end if;
 
-  -- Başlık: tip denetimi sıkıdır (metin olmayan değer sessizce metne çevrilmez).
-  v_ham := p_baslik -> 'contact_name';
-  if v_ham is null or jsonb_typeof(v_ham) <> 'string' then
-    raise exception 'quote_manual_taslak_olustur: contact_name zorunlu' using errcode = '22023';
-  end if;
-  v_ad := btrim(v_ham #>> '{}');
-  if char_length(v_ad) < 1 or char_length(v_ad) > 200 or v_ad !~ '[^[:space:]]' or v_ad ~ '[[:cntrl:]]' then
-    raise exception 'quote_manual_taslak_olustur: contact_name 1..200 karakter olmali (bosluk ve denetim karakteri disinda)' using errcode = '22023';
-  end if;
+  -- Dal seçimi: cari_id (null olmayan) varlığı. Varsa YENİ yol; yoksa ESKİ yol aynen.
+  v_ham := p_baslik -> 'cari_id';
+  v_yeni := v_ham is not null and jsonb_typeof(v_ham) <> 'null';
 
-  -- E-posta ve telefon ZORUNLUDUR (quote-standard §2.5 / R16: kimliksiz teklif olmaz).
-  v_ham := p_baslik -> 'contact_email';
-  if v_ham is null or jsonb_typeof(v_ham) <> 'string' then
-    raise exception 'quote_manual_taslak_olustur: contact_email zorunlu' using errcode = '22023';
-  end if;
-  v_eposta := btrim(v_ham #>> '{}');
-  if char_length(v_eposta) > 254 or v_eposta !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
-    raise exception 'quote_manual_taslak_olustur: contact_email gecersiz' using errcode = '22023';
-  end if;
+  if v_yeni then
+    -- ── B) CARİ YOLU ────────────────────────────────────────────────────────
+    -- Ek kapı: cari modülü okuma (işlev cari verisini teklife kopyalar; cari modülü olmayan rol bu yolla cari okuyamasın).
+    if not coalesce(public.erp_yetki_k('cari', 'gor'), false) then
+      raise exception 'yetkisiz' using errcode = '42501';
+    end if;
 
-  v_ham := p_baslik -> 'contact_phone';
-  if v_ham is null or jsonb_typeof(v_ham) <> 'string' then
-    raise exception 'quote_manual_taslak_olustur: contact_phone zorunlu' using errcode = '22023';
-  end if;
-  v_tel := btrim(v_ham #>> '{}');
-  if char_length(v_tel) < 1 or char_length(v_tel) > 40 or v_tel !~ '[^[:space:]]' or v_tel ~ '[[:cntrl:]]' then
-    raise exception 'quote_manual_taslak_olustur: contact_phone 1..40 karakter olmali (bosluk ve denetim karakteri disinda)' using errcode = '22023';
-  end if;
+    if jsonb_typeof(v_ham) <> 'string' or (v_ham #>> '{}') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+      raise exception 'quote_manual_taslak_olustur: cari_id uuid olmali' using errcode = '22023';
+    end if;
+    v_cari := (v_ham #>> '{}')::uuid;
 
-  v_ham := p_baslik -> 'currency';
-  if v_ham is null or jsonb_typeof(v_ham) = 'null' then
-    v_para := 'TRY';
-  elsif jsonb_typeof(v_ham) <> 'string' or (v_ham #>> '{}') !~ '^[A-Z]{3}$' then
-    raise exception 'quote_manual_taslak_olustur: currency 3 buyuk harf olmali' using errcode = '22023';
+    -- Cari: aynı kiracıda ve pasif değil. Başka kiracının / olmayan cari AYNI hatayı verir.
+    select c.unvan, c.para, c.fatura_eposta, c.pasif into v_cunvan, v_cpara, v_cposta, v_cpasif
+      from public.cari c where c.id = v_cari and c.tenant_id = v_kiraci;
+    if not found then
+      raise exception 'quote_manual_taslak_olustur: cari bulunamadi' using errcode = '22023';
+    end if;
+    if v_cpasif then
+      raise exception 'quote_manual_taslak_olustur: cari pasif' using errcode = '22023';
+    end if;
+
+    -- Yetkili: verilmişse o cariye ait olmalı; verilmezse carinin birincil yetkilisi (varsa).
+    v_ham := p_baslik -> 'yetkili_id';
+    if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+      if jsonb_typeof(v_ham) <> 'string' or (v_ham #>> '{}') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+        raise exception 'quote_manual_taslak_olustur: yetkili_id uuid olmali' using errcode = '22023';
+      end if;
+      v_yetkili := (v_ham #>> '{}')::uuid;
+      select y.ad, y.tel, y.eposta into v_yad, v_ytel, v_yposta
+        from public.cari_yetkili y where y.id = v_yetkili and y.tenant_id = v_kiraci and y.cari_id = v_cari;
+      if not found then
+        raise exception 'quote_manual_taslak_olustur: yetkili bulunamadi' using errcode = '22023';
+      end if;
+    else
+      select y.id, y.ad, y.tel, y.eposta into v_yetkili, v_yad, v_ytel, v_yposta
+        from public.cari_yetkili y where y.cari_id = v_cari and y.tenant_id = v_kiraci and y.birincil limit 1;
+      if not found then
+        v_yetkili := null; v_yad := null; v_ytel := null; v_yposta := null;
+      end if;
+    end if;
+
+    -- Proje (opsiyonel): aynı kiracıda. sales_project_id'de FK yoktur; doğrulama burada.
+    v_ham := p_baslik -> 'proje_id';
+    if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+      if jsonb_typeof(v_ham) <> 'string' or (v_ham #>> '{}') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+        raise exception 'quote_manual_taslak_olustur: proje_id uuid olmali' using errcode = '22023';
+      end if;
+      v_proje := (v_ham #>> '{}')::uuid;
+      if not exists (select 1 from public.proje p where p.id = v_proje and p.tenant_id = v_kiraci) then
+        raise exception 'quote_manual_taslak_olustur: proje bulunamadi' using errcode = '22023';
+      end if;
+    end if;
+
+    -- Yer (opsiyonel): aynı kiracıda; proje de verilmişse o projenin yeri (proje_yer).
+    v_ham := p_baslik -> 'yer_id';
+    if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+      if jsonb_typeof(v_ham) <> 'string' or (v_ham #>> '{}') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+        raise exception 'quote_manual_taslak_olustur: yer_id uuid olmali' using errcode = '22023';
+      end if;
+      v_yer := (v_ham #>> '{}')::uuid;
+      if not exists (select 1 from public.yer y where y.id = v_yer and y.tenant_id = v_kiraci) then
+        raise exception 'quote_manual_taslak_olustur: yer bulunamadi' using errcode = '22023';
+      end if;
+      if v_proje is not null and not exists (
+        select 1 from public.proje_yer py where py.tenant_id = v_kiraci and py.proje_id = v_proje and py.yer_id = v_yer
+      ) then
+        raise exception 'quote_manual_taslak_olustur: yer bu projeye ait degil' using errcode = '22023';
+      end if;
+    end if;
+
+    -- Tür: satis | servis | bakim | kesif (varsayılan satis).
+    v_ham := p_baslik -> 'teklif_turu';
+    if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+      if jsonb_typeof(v_ham) <> 'string' or (v_ham #>> '{}') not in ('satis', 'servis', 'bakim', 'kesif') then
+        raise exception 'quote_manual_taslak_olustur: teklif_turu satis, servis, bakim ya da kesif olmali' using errcode = '22023';
+      end if;
+      v_tur := v_ham #>> '{}';
+    end if;
+
+    -- Geçerlilik: gün sayısı 1..365 (varsayılan 30); valid_until = şimdi + gün.
+    v_gun := 30;
+    v_ham := p_baslik -> 'gecerlilik_gun';
+    if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+      if jsonb_typeof(v_ham) <> 'number' or (v_ham #>> '{}')::numeric <> trunc((v_ham #>> '{}')::numeric) or (v_ham #>> '{}')::numeric < 1 or (v_ham #>> '{}')::numeric > 365 then
+        raise exception 'quote_manual_taslak_olustur: gecerlilik_gun 1..365 tamsayi olmali' using errcode = '22023';
+      end if;
+      v_gun := (v_ham #>> '{}')::int;
+    end if;
+    v_gecerli := now() + make_interval(days => v_gun);
+
+    -- Para birimi: TRY | USD | EUR (varsayılan carinin para birimi).
+    v_ham := p_baslik -> 'currency';
+    if v_ham is null or jsonb_typeof(v_ham) = 'null' then
+      v_para := v_cpara;
+    elsif jsonb_typeof(v_ham) <> 'string' or (v_ham #>> '{}') not in ('TRY', 'USD', 'EUR') then
+      raise exception 'quote_manual_taslak_olustur: currency TRY, USD ya da EUR olmali' using errcode = '22023';
+    else
+      v_para := v_ham #>> '{}';
+    end if;
+
+    -- Sorumlu (OPS-1005): yönetici başkasını seçebilir; yönetici olmayan yalnız kendini; verilmezse açan.
+    v_ham := p_baslik -> 'sorumlu_id';
+    if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
+      if jsonb_typeof(v_ham) <> 'string' or (v_ham #>> '{}') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+        raise exception 'quote_manual_taslak_olustur: sorumlu_id uuid olmali' using errcode = '22023';
+      end if;
+      v_sorumlu := (v_ham #>> '{}')::uuid;
+      if v_sorumlu is distinct from v_aktor then
+        select exists (
+          select 1 from public.user_profiles up where up.id = v_aktor and up.tenant_id = v_kiraci and up.role in ('admin', 'super_admin')
+        ) into v_yonetici;
+        if not coalesce(v_yonetici, false) then
+          raise exception 'yetkisiz: sorumlu yalniz yonetici tarafindan baskasina verilir' using errcode = '42501';
+        end if;
+        if not exists (
+          select 1 from public.user_profiles up
+           where up.id = v_sorumlu and up.tenant_id = v_kiraci
+             and up.role in ('super_admin', 'admin', 'moderator', 'warehouse', 'sales', 'viewer')
+        ) then
+          raise exception 'quote_manual_taslak_olustur: sorumlu bu kiracinin personeli degil' using errcode = '22023';
+        end if;
+      end if;
+    end if;
+
+    -- İletişim kopyası SUNUCUDA doldurulur (istemcinin contact_* değerleri YOK SAYILIR). Gerekçe: başlık yorumu.
+    -- Denetim karakterleri (C0, DEL, C1) boşluğa çevrilir (22023 değil: kaynak değer istemciden gelmez, cari/yetkili kaydındadır; satır sonu bir teklifi engellemesin). Ad en çok 200, telefon en çok 40 karakter.
+    v_ad := coalesce(
+      nullif(btrim(regexp_replace(coalesce(v_yad, ''), '[\u0001-\u001f\u007f-\u009f]', ' ', 'g')), ''),
+      nullif(btrim(regexp_replace(coalesce(v_cunvan, ''), '[\u0001-\u001f\u007f-\u009f]', ' ', 'g')), ''),
+      'Belirtilmedi');
+    v_ad := left(v_ad, 200);
+    v_eposta := nullif(btrim(regexp_replace(coalesce(v_yposta, ''), '[\u0001-\u001f\u007f-\u009f]', ' ', 'g')), '');
+    if v_eposta is null and v_cposta is not null
+       and char_length(btrim(v_cposta)) <= 254 and btrim(v_cposta) ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+      v_eposta := btrim(v_cposta);
+    end if;
+    -- v_eposta boş kalabilir: kolon NULL alır (yer tutucu adres yok; STS-171).
+    v_tel := left(coalesce(nullif(btrim(regexp_replace(coalesce(v_ytel, ''), '[\u0001-\u001f\u007f-\u009f]', ' ', 'g')), ''), 'Belirtilmedi'), 40);
   else
-    v_para := v_ham #>> '{}';
+    -- ── A) ESKİ YOL (20261231100000 ile birebir) ───────────────────────────
+    -- Başlık: tip denetimi sıkıdır (metin olmayan değer sessizce metne çevrilmez).
+    v_ham := p_baslik -> 'contact_name';
+    if v_ham is null or jsonb_typeof(v_ham) <> 'string' then
+      raise exception 'quote_manual_taslak_olustur: contact_name zorunlu' using errcode = '22023';
+    end if;
+    v_ad := btrim(v_ham #>> '{}');
+    if char_length(v_ad) < 1 or char_length(v_ad) > 200 or v_ad !~ '[^[:space:]]' or v_ad ~ '[[:cntrl:]]' then
+      raise exception 'quote_manual_taslak_olustur: contact_name 1..200 karakter olmali (bosluk ve denetim karakteri disinda)' using errcode = '22023';
+    end if;
+
+    -- E-posta ve telefon ZORUNLUDUR (quote-standard §2.5 / R16: kimliksiz teklif olmaz).
+    v_ham := p_baslik -> 'contact_email';
+    if v_ham is null or jsonb_typeof(v_ham) <> 'string' then
+      raise exception 'quote_manual_taslak_olustur: contact_email zorunlu' using errcode = '22023';
+    end if;
+    v_eposta := btrim(v_ham #>> '{}');
+    if char_length(v_eposta) > 254 or v_eposta !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+      raise exception 'quote_manual_taslak_olustur: contact_email gecersiz' using errcode = '22023';
+    end if;
+
+    v_ham := p_baslik -> 'contact_phone';
+    if v_ham is null or jsonb_typeof(v_ham) <> 'string' then
+      raise exception 'quote_manual_taslak_olustur: contact_phone zorunlu' using errcode = '22023';
+    end if;
+    v_tel := btrim(v_ham #>> '{}');
+    if char_length(v_tel) < 1 or char_length(v_tel) > 40 or v_tel !~ '[^[:space:]]' or v_tel ~ '[[:cntrl:]]' then
+      raise exception 'quote_manual_taslak_olustur: contact_phone 1..40 karakter olmali (bosluk ve denetim karakteri disinda)' using errcode = '22023';
+    end if;
+
+    v_ham := p_baslik -> 'currency';
+    if v_ham is null or jsonb_typeof(v_ham) = 'null' then
+      v_para := 'TRY';
+    elsif jsonb_typeof(v_ham) <> 'string' or (v_ham #>> '{}') !~ '^[A-Z]{3}$' then
+      raise exception 'quote_manual_taslak_olustur: currency 3 buyuk harf olmali' using errcode = '22023';
+    else
+      v_para := v_ham #>> '{}';
+    end if;
   end if;
 
   v_adet := jsonb_array_length(p_kalemler);
@@ -8649,14 +8975,16 @@ begin
     raise exception 'quote_manual_taslak_olustur: kalem sayisi 1..50 olmali' using errcode = '22023';
   end if;
 
-  -- Başlık: numarasız taslak. quote_no, sent_at ve yayım alanlarına DOKUNULMAZ.
-  insert into public.venthub_quotes (tenant_id, source, status, user_id, contact_name, contact_email, contact_phone, currency)
-  values (v_kiraci, 'manual', 'draft', null, v_ad, v_eposta, v_tel, v_para)
+  -- Başlık: numarasız taslak. quote_no, sent_at ve yayım alanlarına DOKUNULMAZ. Eski yolda yeni kolonlar NULL/varsayılan kalır (cari yok, tür satis, geçerlilik NULL).
+  insert into public.venthub_quotes (tenant_id, source, status, user_id, contact_name, contact_email, contact_phone, currency,
+                                     cari_id, yetkili_id, yer_id, teklif_turu, valid_until, sales_project_id)
+  values (v_kiraci, 'manual', 'draft', null, v_ad, v_eposta, v_tel, v_para,
+          v_cari, v_yetkili, v_yer, v_tur, v_gecerli, v_proje)
   returning id into v_teklif;
 
-  -- STS-130: taslağı açan kişi SORUMLU yazılır (okuma politikası "kendi" kuralını buradan okur). Atayan = kendisi; aynı işlem, kiracı canlı profilden.
+  -- Sorumlu yazılır (okuma politikası "kendi" kuralını buradan okur). Atayan = açan; aynı işlem, kiracı canlı profilden. Eski yolda sorumlu = açan.
   insert into public.venthub_quote_assignments (quote_id, tenant_id, user_id, atayan)
-  values (v_teklif, v_kiraci, v_aktor, v_aktor);
+  values (v_teklif, v_kiraci, v_sorumlu, v_aktor);
 
   for k, s in select e.value, e.ordinality from jsonb_array_elements(p_kalemler) with ordinality as e(value, ordinality) loop
     if jsonb_typeof(k) <> 'object' then
@@ -8736,14 +9064,16 @@ begin
       raise exception 'quote_manual_taslak_olustur: urun bulunamadi' using errcode = '22023';
     end if;
 
-    -- line_total bilerek NULL (başlık yorumuna bak: şemada kalem tutarı yazan DB işlevi yok).
+    -- line_total bilerek NULL (şemada kalem tutarı yazan DB işlevi yok; belge hesabı istemcidedir).
     insert into public.venthub_quote_items (quote_id, tenant_id, product_id, product_name, qty, note, unit_price, currency, discount_rate, tax_rate, line_no)
     values (v_teklif, v_kiraci, v_pid, v_urun, v_qty::int, v_not, v_fiyat, v_para, v_isk, v_kdv, s::int);
   end loop;
 
   insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
   values (v_aktor, 'venthub_quotes', v_teklif::text, 'quote_manual_create', null,
-          jsonb_build_object('kalem_sayisi', v_adet, 'source', 'manual', 'para', v_para, 'sorumlu_yazildi', true), 'elle teklif taslagi', v_kiraci);
+          jsonb_build_object('kalem_sayisi', v_adet, 'source', 'manual', 'para', v_para, 'sorumlu_yazildi', true,
+                             'cari_baglandi', v_yeni, 'teklif_turu', v_tur),
+          'elle teklif taslagi', v_kiraci);
 
   return v_teklif;
 end
@@ -8753,7 +9083,7 @@ $_$;
 ALTER FUNCTION "public"."quote_manual_taslak_olustur"("p_baslik" "jsonb", "p_kalemler" "jsonb") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."quote_manual_taslak_olustur"("p_baslik" "jsonb", "p_kalemler" "jsonb") IS 'STS-130: panelden elle teklif taslagi acar (source manual, status draft, numarasiz, user_id NULL) ve acani SORUMLU yazar (venthub_quote_assignments). Kapi icerde: erp_yetki_alan_k(teklif, ekle), kiraci canli profilden. Baslik: contact_name, contact_email ve contact_phone zorunlu, currency (varsayilan TRY). Kalemler 1..50: product_id ayni kiracida var, silinmemis ve arsivde olmayan urun olmali, ad canli urunden, qty 1..9999, unit_price/tax_rate opsiyonel, discount_rate yalniz 0; kalem toplami numeric(12,2) sinirina sigmali; line_total NULL. Tek islem; hatada 22023, yetkisizde 42501. Denetim satiri kisisel veri icermez. Talep bildirimi (ileti) manual kaynakta tetiklenmez.';
+COMMENT ON FUNCTION "public"."quote_manual_taslak_olustur"("p_baslik" "jsonb", "p_kalemler" "jsonb") IS 'STS-130/STS-169: panelden elle teklif taslagi acar (source manual, status draft, numarasiz, user_id NULL) ve sorumlu yazar (venthub_quote_assignments). Kapi icerde: erp_yetki_alan_k(teklif, ekle), kiraci canli profilden. p_baslik: cari_id VARSA cari yolu (cari_id zorunlu, yetkili_id, proje_id, yer_id, teklif_turu, gecerlilik_gun 1..365, currency TRY|USD|EUR, sorumlu_id opsiyonel; iletisim bilgisi sunucuda cariden/yetkiliden doldurulur, istemcinin contact_* degeri yok sayilir; ek kapi erp_yetki_k(cari, gor)); cari_id YOKSA eski yol (contact_name, contact_email, contact_phone zorunlu, currency 3 buyuk harf). Kalemler 1..50: product_id ayni kiracida, ad canli urunden, qty 1..9999, unit_price/tax_rate opsiyonel, discount_rate yalniz 0; line_total NULL. Tek islem; hatada 22023, yetkisizde 42501. Denetim satiri kisisel veri icermez.';
 
 
 
@@ -14336,7 +14666,7 @@ CREATE TABLE IF NOT EXISTS "public"."venthub_quotes" (
     "currency" character(3),
     "total_amount" numeric(12,2),
     "contact_name" "text" NOT NULL,
-    "contact_email" "text" NOT NULL,
+    "contact_email" "text",
     "contact_phone" "text" NOT NULL,
     "sales_project_id" "uuid",
     "party_role" "text",
@@ -14355,11 +14685,18 @@ CREATE TABLE IF NOT EXISTS "public"."venthub_quotes" (
     "converted_order_id" "uuid",
     "published_email_sent_at" timestamp with time zone,
     "buyer_kind" "text",
+    "cari_id" "uuid",
+    "yetkili_id" "uuid",
+    "yer_id" "uuid",
+    "teklif_turu" "text" DEFAULT 'satis'::"text",
     CONSTRAINT "venthub_quotes_accept_channel_check" CHECK ((("accept_channel" IS NULL) OR ("accept_channel" = ANY (ARRAY['site'::"text", 'email'::"text", 'phone'::"text", 'link_code'::"text"])))),
     CONSTRAINT "venthub_quotes_buyer_kind_ck" CHECK ((("buyer_kind" IS NULL) OR ("buyer_kind" = ANY (ARRAY['tuketici'::"text", 'ticari'::"text"])))),
+    CONSTRAINT "venthub_quotes_contact_email_ck" CHECK ((("contact_email" IS NOT NULL) OR ("source" = 'manual'::"text"))),
     CONSTRAINT "venthub_quotes_currency_check" CHECK ((("currency" IS NULL) OR ("currency" ~ '^[A-Z]{3}$'::"text"))),
     CONSTRAINT "venthub_quotes_source_check" CHECK (("source" = ANY (ARRAY['pdp'::"text", 'cart'::"text", 'project'::"text", 'manual'::"text"]))),
-    CONSTRAINT "venthub_quotes_status_check" CHECK (("status" = ANY (ARRAY['draft'::"text", 'requested'::"text", 'quoted'::"text", 'accepted'::"text", 'rejected'::"text", 'expired'::"text", 'cancelled'::"text", 'superseded'::"text", 'converted'::"text"])))
+    CONSTRAINT "venthub_quotes_status_check" CHECK (("status" = ANY (ARRAY['draft'::"text", 'requested'::"text", 'quoted'::"text", 'accepted'::"text", 'rejected'::"text", 'expired'::"text", 'cancelled'::"text", 'superseded'::"text", 'converted'::"text"]))),
+    CONSTRAINT "venthub_quotes_teklif_turu_ck" CHECK ((("teklif_turu" IS NULL) OR ("teklif_turu" = ANY (ARRAY['satis'::"text", 'servis'::"text", 'bakim'::"text", 'kesif'::"text"])))),
+    CONSTRAINT "venthub_quotes_yetkili_cari_ck" CHECK ((("yetkili_id" IS NULL) OR ("cari_id" IS NOT NULL)))
 );
 
 
@@ -14379,6 +14716,22 @@ COMMENT ON COLUMN "public"."venthub_quotes"."published_email_sent_at" IS 'REC-38
 
 
 COMMENT ON COLUMN "public"."venthub_quotes"."buyer_kind" IS 'STS-61: alıcı türü (tuketici/ticari). NULLABLE: şart yayıma DEĞİL hesapsız kabule konur (NULL ise kabul reddedilir); yayım şartı ayrı migration.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_quotes"."cari_id" IS 'STS-169: teklifin carisi (elle teklifte zorunlu, vitrin teklifinde NULL). Bileşik FK kiracıyı zorlar; yalnız quote_manual_taslak_olustur yazar.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_quotes"."yetkili_id" IS 'STS-169: carinin yetkilisi (aynı cariye ait olması işlevde doğrulanır). Yetkili silinirse NULL olur.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_quotes"."yer_id" IS 'STS-169: teklifin yeri (proje verilmişse o projenin yeri olması işlevde doğrulanır).';
+
+
+
+COMMENT ON COLUMN "public"."venthub_quotes"."teklif_turu" IS 'STS-169: satis | servis | bakim | kesif (varsayılan satis; kolon varsayılanla eklendiği için eski satırlar da satis okunur, satırlara yazma yapılmaz).';
 
 
 
@@ -18898,6 +19251,11 @@ ALTER TABLE ONLY "public"."venthub_quotes"
 
 
 ALTER TABLE ONLY "public"."venthub_quotes"
+    ADD CONSTRAINT "venthub_quotes_cari_fk" FOREIGN KEY ("tenant_id", "cari_id") REFERENCES "public"."cari"("tenant_id", "id") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."venthub_quotes"
     ADD CONSTRAINT "venthub_quotes_converted_order_id_fkey" FOREIGN KEY ("converted_order_id") REFERENCES "public"."venthub_orders"("id");
 
 
@@ -18924,6 +19282,16 @@ ALTER TABLE ONLY "public"."venthub_quotes"
 
 ALTER TABLE ONLY "public"."venthub_quotes"
     ADD CONSTRAINT "venthub_quotes_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."venthub_quotes"
+    ADD CONSTRAINT "venthub_quotes_yer_fk" FOREIGN KEY ("tenant_id", "yer_id") REFERENCES "public"."yer"("tenant_id", "id") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."venthub_quotes"
+    ADD CONSTRAINT "venthub_quotes_yetkili_fk" FOREIGN KEY ("tenant_id", "yetkili_id") REFERENCES "public"."cari_yetkili"("tenant_id", "id") ON DELETE SET NULL ("yetkili_id");
 
 
 
@@ -21610,6 +21978,11 @@ GRANT ALL ON FUNCTION "public"."cari_teminat_sil"("p_id" "uuid") TO "authenticat
 
 REVOKE ALL ON FUNCTION "public"."cari_teminat_yaz"("p_cari_id" "uuid", "p_id" "uuid", "p_beklenen" timestamp with time zone, "p_tur" "text", "p_tutar" numeric, "p_para" "text", "p_vade" "date", "p_aciklama" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."cari_teminat_yaz"("p_cari_id" "uuid", "p_id" "uuid", "p_beklenen" timestamp with time zone, "p_tur" "text", "p_tutar" numeric, "p_para" "text", "p_vade" "date", "p_aciklama" "text") TO "authenticated";
+
+
+
+REVOKE ALL ON FUNCTION "public"."cari_yetkili_ile_olustur"("p_cari" "jsonb", "p_yetkili" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."cari_yetkili_ile_olustur"("p_cari" "jsonb", "p_yetkili" "jsonb") TO "authenticated";
 
 
 
