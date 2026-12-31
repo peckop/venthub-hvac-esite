@@ -5,7 +5,6 @@ import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/kaydir'
 import { SectionRail } from '@/components/ds/shell/SectionRail'
 import type { FormAraci } from '@/lib/hesaplayici/araclar'
-import { kanalMi } from '@/lib/hesaplayici/fan-secim'
 import { anaKanal } from '@/lib/hesaplayici/hat-agaci'
 import { jet, perde, perdeOner, sayiYaz, yaklasikYaz, yerSecimi, type HatSatiri, type HesapVeri } from '@/lib/hesaplayici/hesap'
 import { jetOner } from '@/lib/hesaplayici/otopark'
@@ -18,6 +17,7 @@ import { Formul } from './hesapla-formul'
 import { AracModelleri, FanModelleri } from './hesapla-modeller'
 import { useFanOneri, type OneriYaniti } from './hesapla-oneri'
 import { metinKur, type HesaplaUrun } from './hesapla-ortak'
+import { PaySeridi } from './hesapla-pay'
 import { FanSahne } from './hesapla-sahne-fan'
 import { JetSahne } from './hesapla-sahne-jet'
 import { OdaSahne } from './hesapla-sahne-oda'
@@ -26,7 +26,7 @@ import { PerdeSahne } from './hesapla-sahne-perde'
 import { Foto, FanSonuc, JetSonucu, kisaAd, PerdeSonucu, urunBilgisi } from './hesapla-sonuc'
 import { DETAY_BASLIK_KIMLIGI, DETAY_KART_KIMLIGI, HatCubugu } from './hesapla-hat-cubugu'
 import type { HesapBaglam, Koy } from './hesapla-tipler'
-import { fanSahneMetni, hatOzeti, hizYaz, ihtiyacMetni, jetSahneMetni, kolluMu, mekanAdi, parcaAdi, payCumlesi, perdeSahneMetni, yuzdeYaz } from './hesapla-yazi'
+import { fanSahneMetni, hatOzeti, hizYaz, ihtiyacMetni, jetSahneMetni, mekanAdi, payCumlesi, perdeSahneMetni } from './hesapla-yazi'
 import { AracUstu } from './hesapla-tum-bag'
 import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
 
@@ -163,7 +163,6 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
     : Q ? A('ha.s-fan-etiket', { mekan: mekanAdi(A, s.mekan), q: f0(Q), p: f0(P) }) : A('ha.s-fan-etiket-bos', { mekan: mekanAdi(A, s.mekan) })
   const sahneEtiket = st === 'fan' ? etiketFan : A(st === 'perde' ? 'ha.s-perde-etiket' : 'ha.s-jet-etiket')
   const Ia = { ...I, M: { ...I.M, ad: mekanAdi(A, s.mekan) } }
-  const kollu = kolluMu(hat)
   const payBolum = Q === null ? (
     <div className="ha-pay"><p>{A('ha.pay-bos', { iht: ihtMetin })}</p></div>
   ) : (
@@ -172,19 +171,7 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
         <span>{A('ha.pay-baslik-sade')}</span>
         <b>{f0(P) + ' Pa'}</b>
       </div>
-      <div className="ha-pay-bar">
-        {hs.satir.map((x, i) => {
-          const r = hat[i]
-          if (!r || !(x.pay > 0)) return null
-          const k = kanalMi(r)
-          const ad = parcaAdi(A, r, s.cikis, kollu)
-          return (
-            <button type="button" key={r.id} style={{ flexGrow: x.pay }} className={k ? 'kn' : 'el'} onClick={() => koy({ adim: 2 })} aria-label={A('ha.pay-aria', { ad, yuz: x.yuz })}>
-              {x.pay > (k ? (mob ? 0.36 : 0.23) : 0.16) ? <span>{ad + ' ' + yuzdeYaz(dil, x.yuz)}</span> : <span>{x.pay > 0.07 ? yuzdeYaz(dil, x.yuz) : ''}</span>}
-            </button>
-          )
-        })}
-      </div>
+      <PaySeridi h={h} />
       {(() => {
         const c = payCumlesi(A, f0, hat, hs.satir.map((x) => x.yuz), P, s.cikis)
         const ks = s.cikis === 'kanal' ? hs.satir[kanI] : undefined, kh = ks?.hiz

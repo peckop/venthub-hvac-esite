@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ihtiyac } from '@/lib/hesaplayici/fan-secim'
-import { secGirdisiOku, secSorguDizgisi } from '@/lib/hesaplayici/hesapla-sec'
+import { FAN_FIKSTUR } from '@/lib/hesaplayici/fan-secim.fikstur'
+import { secGirdisiOku, secHesapla, secSorguDizgisi } from '@/lib/hesaplayici/hesapla-sec'
 import { anaKanal, CAP_OTO, KOL_KIMLIGI } from '@/lib/hesaplayici/hat-agaci'
 import { alanYaz, adresDurumu, BAS, dakikaOndalik, fanSinirAsimi, fanSorgusu, hatCoz, hatGuncelle, KULLANIMLAR, kullanimDegistir, mekanDegistir, MEKANLAR, olcuBasla, satirYaz, zenginParcala, type Durum } from './hesapla-durum'
 
@@ -200,6 +201,19 @@ describe('adresDurumu (HS2-12)', () => {
 describe('fanSorgusu (HS2-5, HS2-33)', () => {
   it('varsayılan oda: 325 m³/h, 85 Pa, hesaplanan kanal Ø200; hesaplanan çapa dar çap önerilmez', () => {
     expect(fanSorgusu(BAS, 'tr')).toEqual({ dil: 'tr', q: 325, p: 85, cikis: 'kanal', cap: 200, tur: null, kul: 'yasam-calisma-alani', alt: [] })
+  })
+
+  it('yeni basınçla model seçilir (oda 85 Pa, depo 6.000 m³/h 155 Pa); katalog boşsa (sahte sunucu) aynı sorgu hiç model vermez', () => {
+    const oda = fanSorgusu(BAS, 'tr'), depo = fanSorgusu({ ...mekanDegistir(BAS, 'depo'), alan: '200', yuk: '5' }, 'tr')
+    if (!oda || !depo) throw new Error('sorgu yok')
+    expect(depo).toMatchObject({ q: 6000, p: 155, cap: 560 })
+    for (const [s, sku] of [[oda, 'VRT-17164'], [depo, 'VRT-41227']] as const) {
+      const y = secHesapla(FAN_FIKSTUR, s)
+      expect(y?.yedek).toBe(false)
+      expect(y?.satirlar[0]?.sku).toBe(sku)
+      expect(y?.satirlar[0]?.q).toBeGreaterThanOrEqual(s.q)
+      expect(secHesapla({ model: [], egri: [], kullanim: {}, dal: {} }, s)).toMatchObject({ nModel: 0, satirlar: [] })
+    }
   })
 
   it('elle geniş çap: dar çaplar büyükten küçüğe, basınç artarak; hesabın çapından darı yok (TSR-336)', () => {

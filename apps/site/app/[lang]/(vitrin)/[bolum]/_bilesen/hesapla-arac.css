@@ -54,9 +54,20 @@
 .ha-pay-bas{display:flex;justify-content:space-between;gap:var(--bosluk-12)}
 .ha-pay-bas b{color:hsl(var(--text-on-dark));font-variant-numeric:tabular-nums;white-space:nowrap}
 .ha-pay-bar{display:flex;gap:var(--bosluk-2);height:var(--kontrol-36);border-radius:var(--radius-kucuk);overflow:hidden}
-.ha-pay-bar button{flex:1 1 0;min-width:3px;padding:0 var(--bosluk-4);border:0;overflow:hidden;font-size:var(--size-caption);font-weight:600;white-space:nowrap;color:hsl(var(--text-strong));cursor:pointer;transition:flex-grow var(--hareket-normal) var(--hareket-egri)}
-.ha-pay-bar .el{background:hsl(var(--p2-tint))}
-.ha-pay-bar .kn{background:hsl(var(--pq-ton-1))}
+/* TSR-336: dilimde yazı yok (dar dilimde kırpılıyordu); ad, yüzde ve Pa alttaki listede, liste sığmayınca satıra sarar */
+.ha-pay-bar i{flex:1 1 0;min-width:3px;transition:flex-grow var(--hareket-normal) var(--hareket-egri)}
+.ha-pay [data-renk]{background:hsl(var(--pq-ton-1))}
+.ha-pay [data-renk=kol]{background:hsl(var(--border-control))}
+.ha-pay [data-renk=ara]{background:hsl(var(--pq-ton-2));box-shadow:inset 0 0 0 var(--cizgi-ince) hsl(var(--text-on-dark-muted))}
+.ha-pay [data-renk=mf]{background:hsl(var(--p2-tint))}
+.ha-pay [data-renk=el]{background:repeating-linear-gradient(135deg,hsl(var(--p2-tint)) 0 3px,hsl(var(--pq-ton-2)) 3px 6px)}
+.ha-pay-liste{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:0 var(--bosluk-20)}
+.ha-pay-liste li{min-width:0}
+.ha-pay-liste button{display:flex;align-items:center;gap:var(--bosluk-8);min-height:var(--kontrol-36);padding:0;border:0;background:none;text-align:left;font:inherit;color:hsl(var(--text-on-dark-muted));cursor:pointer}
+.ha-pay-liste button:hover span{text-decoration:underline}
+.ha-pay-liste i{flex:none;width:12px;height:12px;border-radius:3px}
+.ha-pay-liste span{min-width:0;overflow-wrap:anywhere}
+.ha-pay-liste b{flex:none;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;color:hsl(var(--text-on-dark))}
 
 /* sonuç: sağda yapışkan */
 .ha-sonuc{position:sticky;top:calc(var(--kabuk-ust,0px) + var(--bosluk-52));display:flex;flex-direction:column;gap:var(--bosluk-10);min-width:0;padding:var(--bosluk-16) var(--bosluk-18);background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart-buyuk);transition:top var(--hareket-normal) var(--hareket-egri)}
@@ -207,6 +218,13 @@
 .ha-hat{display:flex;flex-direction:column;gap:var(--bosluk-14)}
 .ha-hat-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-12);min-height:var(--kontrol-52);padding:0 var(--bosluk-18);background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);font-size:var(--size-body-small);font-weight:600;color:hsl(var(--text-strong))}
 .ha-hat-bas>span{min-width:0}
+/* "Detaylı seçim" düğmesi daralmaz: uzun özette ok düğmenin dışına taşıp kartta kırpılıyordu; daralan ve saran özet yazısıdır */
+.ha-hat-bas button{flex:none}
+/* TSR-336: menfez sonucu, "Detaylı seçim" kapalıyken de görünür */
+.ha-menfez{display:flex;flex-direction:column;gap:var(--bosluk-8);padding:0 var(--bosluk-18) var(--bosluk-12)}
+.ha-menfez .ha-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--bosluk-28)}
+.ha-menfez .ha-dl dd{white-space:normal;text-align:right}
+@media (max-width:767px){.ha-menfez{padding:0 var(--bosluk-14) var(--bosluk-12)}.ha-menfez .ha-dl{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:767px){.ha-hat-bas{padding:var(--bosluk-8) var(--bosluk-14)}}
 /* TSR-325 (OPS-996): tek görünüm; açık "Detaylı seçim" içinde hat debisi alanı */
 .ha-hat-debi{max-width:360px}
@@ -218,7 +236,8 @@
 .ha-mf>:first-child{flex:0 1 220px;min-width:0}
 .ha-mf>:nth-child(2){flex:0 1 72px;min-width:0}
 .ha-parca{font-size:var(--size-body-small);font-weight:600;color:hsl(var(--text-strong))}
-@media (max-width:767px){.ha-hat-ust{grid-template-columns:minmax(0,1fr)}}
+/* telefonda menfez kutuları satırın tamamını alır: boyut yazısı ("595 × 595 mm (hesap)") üçte iki sütuna sığmaz */
+@media (max-width:767px){.ha-hat-ust{grid-template-columns:minmax(0,1fr)}.ha-tr .ha-mf{grid-column:1/-1}.ha-mf>:first-child{flex:1 1 0}}
 /* TSR-325: "Detaylı seçim" tek kart; açılan her şey çubukla aynı kartın içinde */
 .ha-hat{gap:0;background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);overflow:hidden}
 .ha-hat-bas{background:none;border:0;border-radius:0}

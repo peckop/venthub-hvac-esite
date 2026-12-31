@@ -100,12 +100,14 @@ describe('Detaylı seçim ekleri', () => {
     expect(metinler(acik, '.ha-dl dt')).toContain(sozluk('tr')['jf.itki'])
   })
 
-  it('şerit düğmeleri iki hâlde de yalnız yüzde yazar; Pa ve hız şeridin alt satırındadır (masaüstünde çizimde de)', () => {
+  it('şeritte yazı yok; altındaki liste her parçayı ad, yüzde ve Pa ile yazar (HS2-48, TSR-336); hız alt satırda', () => {
     const { kapali, acik } = iki('?adim=2&cikis=kanal', 'tr')
     for (const k of [kapali, acik]) {
-      const parca = metinler(k, '.ha-pay-bar button')
+      expect(k.querySelector('.ha-pay-bar')?.textContent).toBe('')
+      const parca = metinler(k, '.ha-pay-liste button')
+      expect(parca).toHaveLength(k.querySelectorAll('.ha-pay-bar > i').length)
       expect(parca.length).toBeGreaterThan(0)
-      expect(parca.some((t) => /Pa$/.test(t))).toBe(false)
+      for (const t of parca) expect(t.replace(/\u00A0/g, ' ')).toMatch(/^\D.*%\d+ · \d+ Pa$/)
       expect((k.querySelector('.ha-pay > p')?.textContent ?? '').replace(/\u00A0/g, ' ')).toMatch(/^Kanal ve 2 dirsek \d+ Pa\. Kanal hızı [\d,]+ m\/s/)
     }
   })

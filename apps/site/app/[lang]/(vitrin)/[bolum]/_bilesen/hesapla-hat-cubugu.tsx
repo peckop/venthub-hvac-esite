@@ -4,13 +4,14 @@ import React from 'react'
 import { TextField } from '@/components/ds/form/TextField'
 import type { HatAgaci } from '@/lib/hesaplayici/hat-agaci'
 import { GRES, MEKAN_TURLERI } from '@/lib/hesaplayici/hat-veri'
+import type { MenfezSonucu } from '@/lib/hesaplayici/hat-yontemi'
 import { girdiYaz } from '@/lib/hesaplayici/hesap'
 import { alanYaz } from './hesapla-durum'
 import { DetayDugme } from './hesapla-detay'
 import { Formul } from './hesapla-formul'
 import { HatTablosu } from './hesapla-tablo'
 import type { HesapBaglam } from './hesapla-tipler'
-import { hizYaz, kolluMu } from './hesapla-yazi'
+import { hizYaz, kolluMu, type Bicim } from './hesapla-yazi'
 
 /**
  * "Detaylı seçim" (TSR-325, OPS-996): çizimin altında TEK kart. Kapalıyken kanal hattı özeti; açılınca aynı kartın içinde hat debisi, kanal parçaları tablosu ve hesap ayrıntısı
@@ -21,19 +22,42 @@ import { hizYaz, kolluMu } from './hesapla-yazi'
 export const DETAY_KART_KIMLIGI = 'ha-detay-karti'
 export const DETAY_BASLIK_KIMLIGI = 'ha-detay-baslik'
 
-/** Hattın dayandığı değerler (TSR-336, HS2-129): menfez, ses, hız sınırı, damper payı. Ses yalnız menfezindir ve öyle yazılır; hedefi kaynaklı olmayan mekânda hedef satırı yoktur. */
+type Satir = readonly [string, string]
+const Liste = ({ L }: { L: ReadonlyArray<Satir | null> }) => <dl className="ha-dl">{L.map((x) => (x ? <div key={x[0]}><dt>{x[0]}</dt><dd>{x[1]}</dd></div> : null))}</dl>
+
+/** Katalog menfez sesini 20 dB(A) altında ölçmez ("<20"): bundan küçük hesap değeri sayı olarak yazılmaz. */
+const SES_TABANI = 20
+const sesYaz = (f0: Bicim, x: number): string => (x < SES_TABANI ? '< ' + f0(SES_TABANI) : '≈ ' + f0(x)) + ' dB(A)'
+
+/**
+ * Menfez sonucu (TSR-336, HS2-129): adet, boyut, debi, basınç kaybı ve ses. Hat hesabından gelir, fan önerisine bağlı değildir; "Detaylı seçim" kapalıyken
+ * de görünür. Oda hacmi bilinmiyorsa (kaynaklı debi) odadaki ses hesaplanamaz, bir menfezin ses gücü yazılır.
+ */
+function MenfezSonuc({ h, m }: { h: HesapBaglam; m: MenfezSonucu }) {
+  const { A, f0 } = h
+  return (
+    <div className="ha-menfez" data-ha="menfez-sonucu">
+      <Liste L={[
+        [A('ha.s-menfez'), A('ha.mb-menfez', { n: m.n, en: m.boy.en, boy: m.boy.boy })],
+        [A('ha.mb-debi'), f0(m.q) + ' m³/h'],
+        [A('ha.mb-dp'), '≈ ' + f0(m.dp, m.dp < 10 ? 1 : 0) + ' Pa'],
+        m.oda === null ? [A('ha.mb-guc'), sesYaz(f0, m.lw)] : [A('ha.mb-ses'), sesYaz(f0, m.oda)],
+      ]} />
+      {m.uygun ? null : <p className="ha-uyari">{A('ha.uy-menfez')}</p>}
+    </div>
+  )
+}
+
+/** Hattın dayandığı öteki değerler (TSR-336, HS2-129): ses hedefi, hız sınırı, damper payı. Hedefi kaynaklı olmayan mekânda hedef satırı yoktur. */
 function HatBilgisi({ h, agac }: { h: HesapBaglam; agac: HatAgaci }) {
-  const { A, f0, s } = h, m = agac.menfez, T = MEKAN_TURLERI[s.kullanim], kollu = kolluMu(agac.satirlar)
-  const L: Array<readonly [string, string] | null> = [
-    m && [A('ha.s-menfez'), A('ha.mb-menfez', { n: m.n, en: m.boy.en, boy: m.boy.boy })],
-    m && [A('ha.mb-debi'), f0(m.q) + ' m³/h'],
-    m && m.oda !== null ? [A('ha.mb-ses'), '≈ ' + f0(m.oda) + ' dB(A)'] : null,
-    m && T.hedef !== null ? [A('ha.mb-hedef'), f0(T.hedef) + ' dB(A)'] : null,
+  const { A, f0, s } = h, T = MEKAN_TURLERI[s.kullanim], kollu = kolluMu(agac.satirlar)
+  const L: Array<Satir | null> = [
+    agac.menfez && T.hedef !== null ? [A('ha.mb-hedef'), f0(T.hedef) + ' dB(A)'] : null,
     [A('ha.mb-hiz'), kollu ? A('ha.mb-hiz-iki', { a: hizYaz(f0, T.ana), k: hizYaz(f0, T.kol) }) : (T.gres ? hizYaz(f0, GRES.alt) + '–' : '') + hizYaz(f0, T.kol) + ' m/s'],
     agac.denge > 0 ? [A('ha.mb-damper'), '≈ ' + f0(agac.denge) + ' Pa'] : null,
     [A('ha.mb-parca'), A('ha.mb-teklif')],
   ]
-  return <dl className="ha-dl">{L.map((x) => (x ? <div key={x[0]}><dt>{x[0]}</dt><dd>{x[1]}</dd></div> : null))}</dl>
+  return <Liste L={L} />
 }
 
 export function HatCubugu({ h }: { h: HesapBaglam }) {
@@ -57,6 +81,7 @@ export function HatCubugu({ h }: { h: HesapBaglam }) {
         <span id={DETAY_BASLIK_KIMLIGI} tabIndex={-1}>{ozetTam}</span>
         <DetayDugme h={h} kimlik={kimlik} />
       </div>
+      {m ? <MenfezSonuc h={h} m={m} /> : null}
       <div id={kimlik}>
         {s.detay ? (
           <div className="ha-hat-ic">

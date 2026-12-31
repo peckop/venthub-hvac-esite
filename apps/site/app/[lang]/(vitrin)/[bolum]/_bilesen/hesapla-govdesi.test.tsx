@@ -261,6 +261,41 @@ describe('Hesapla gövdesi: kollu hat tablosu (HS2-125, HS2-128)', () => {
     expect(metin()).toContain('Bu menfezler ses hedefini')
   })
 
+  const menfezSonucu = (): string => (document.querySelector('[data-ha="menfez-sonucu"]')?.textContent ?? '').replace(/\u00A0/g, ' ')
+
+  it('menfez sonucu "Detaylı seçim" kapalıyken ve fan önerisi hiç gelmese de görünür (HS2-129)', async () => {
+    fetchKur('hata')
+    window.history.replaceState({}, '', '/?alan=200&yuk=4')
+    render(<HesaplaGovdesi {...taban} ilkOneri={null} />)
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Öneri yüklenemedi'))
+    expect(document.querySelectorAll('.ha-model')).toHaveLength(0)
+    /* MVZ-42 örnek 2: 2 menfez 595×595, 2.400 m³/h, 4 Pa; oturan kişide 14,8 dB(A), katalog tabanının altında */
+    expect(menfezSonucu()).toBe('Menfez2 adet, 595 × 595 mm (yaygın boyut)Menfez başına debi2.400 m³/hMenfezin basınç kaybı≈ 4,0 PaOdada menfez sesi, fan hariç< 20 dB(A)')
+  })
+
+  it('oda hacmi bilinmiyorsa (banyo, kaynaklı debi) odadaki ses yerine menfezin ses gücü; debi yokken ve duvardan çıkışta satır yok', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(screen.getByRole('radio', { name: /Banyo/ }))
+    expect(menfezSonucu()).toContain('Bir menfezin ses gücü, fan hariç< 20 dB(A)')
+    fireEvent.click(screen.getByRole('radio', { name: /Depo, atölye/ }))
+    expect(menfezSonucu()).toBe('')
+    cleanup()
+    window.history.replaceState({}, '', '/?cikis=duvar')
+    render(<HesaplaGovdesi {...taban} />)
+    expect(menfezSonucu()).toBe('')
+  })
+
+  it('tablo role=table, her satır role=row; menfez satırında boyut ve adet kutusu aynı kapta yan yana, sayı hücreleri telefon etiketi taşır (HS2-65)', () => {
+    ac()
+    const tablo = screen.getByRole('table')
+    expect(within(tablo).getAllByRole('row')).toHaveLength(5)
+    const kap = tablo.querySelector('[data-hat-satir="menfez"] .ha-mf') as HTMLElement
+    expect(kap.children).toHaveLength(3)
+    expect(kap.children[0]?.contains(within(kap).getByLabelText('Menfez boyutu'))).toBe(true)
+    expect(kap.children[1]?.contains(within(kap).getByLabelText('Menfez adedi'))).toBe(true)
+    for (const s of tablo.querySelectorAll('[data-hat-satir="kol"], [data-hat-satir="yuvarlak"]')) expect(s.querySelectorAll('[data-et]')).toHaveLength(7)
+  })
+
   it('EN: aynı satırlar İngilizce, eksik anahtar yok; ekranda marka ve "zorunlu/yürürlükte" iddiası yok', () => {
     ac({ ...taban, dil: 'EN', metin: metinOku('en') })
     expect(metin()).toContain('2 equal branches')

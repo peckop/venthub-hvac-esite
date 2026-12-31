@@ -56,6 +56,16 @@ describe('çizim kabı sabit boy (CSS sözleşmesi)', () => {
     expect(kural(arac, '.ha-pay')).toMatch(/flex:\s*none/)
     expect(arac).not.toMatch(/\.ha-yuva|\.ha-yer\b/)
   })
+
+  it('375 px kırpılmaları (TSR-336): "Detaylı seçim" düğmesi daralmaz, özet daralır; pay listesi sarar; telefonda menfez kutuları satırın tamamında', () => {
+    const arac = css('hesapla-arac.css')
+    expect(kural(arac, '.ha-hat-bas button')).toMatch(/flex:\s*none/)
+    expect(kural(arac, '.ha-hat-bas>span')).toMatch(/min-width:\s*0/)
+    expect(kural(arac, '.ha-pay-liste')).toMatch(/flex-wrap:\s*wrap/)
+    expect(kural(arac, '.ha-pay-liste span')).not.toMatch(/nowrap|overflow:\s*hidden/)
+    expect(kural(arac, '.ha-mf')).toMatch(/display:\s*flex/)
+    expect(kural(arac, '.ha-tr .ha-mf')).toMatch(/grid-column:\s*1\/-1/)
+  })
 })
 
 describe('tek görünüm (DOM sözleşmesi, TSR-325)', () => {

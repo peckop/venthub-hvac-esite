@@ -62,11 +62,10 @@ export function HizUyarisi({ h }: { h: HesapBaglam }) {
   )
 }
 
-/** Hattın bütün uyarıları (TSR-336): hız, menfezin ses ya da tablo sınırı, yetmeyen çap, gres kanalında yağ birikimi. */
+/** Hattın uyarıları (TSR-336): hız, yetmeyen çap, gres kanalında yağ birikimi. Menfezin ses ve tablo uyarısı her zaman görünen menfez sonucundadır (`hesapla-hat-cubugu.tsx`). */
 export function HatUyarilari({ h }: { h: HesapBaglam }) {
   const { A, agac, kanI, hs, s } = h, hiz = hs.satir[kanI]?.hiz ?? null
   const L = [
-    agac?.menfez && !agac.menfez.uygun ? A('ha.uy-menfez') : null,
     agac && !agac.yeter ? A('ha.uy-cap') : null,
     s.cikis === 'kanal' && MEKAN_TURLERI[s.kullanim].gres && hiz !== null && hiz < GRES.enAz ? A('ha.uy-gres', { s: hizYaz(h.f0, GRES.enAz) }) : null,
   ].filter((x): x is string => x !== null)
