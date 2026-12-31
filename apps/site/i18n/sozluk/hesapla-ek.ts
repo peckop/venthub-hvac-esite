@@ -1,3 +1,5 @@
+import { enOtopark, trOtopark } from './hesapla-otopark-ek'
+
 /**
  * Hesapla aracının (TSR-311 dilim 2b, şartname HS2-117) yeni metinleri: `ha.*` ön eki. `site-ek.ts` bunu `trEk`/`enEk` içine yayar; kurallar
  * (üretilmiş sözlükle çakışmaz, TR ve EN anahtar kümeleri eşit, üretilmiş sözlükteki bir değer yinelenmez) `site-ek.test.ts` ile ölçülür.
@@ -6,11 +8,11 @@
  * Kullanım yeri: `app/[lang]/(vitrin)/[bolum]/_bilesen/hesapla-*.tsx` (öksüz anahtar `hesapla-metin.test.ts` ile ölçülür).
  */
 export const trHesapla = {
-  // Araç sekmeleri ve anlatım
+  // Otopark kat planı (TSR-332)
+  ...trOtopark,
+  // Araç adı ve girişe dönüş
   'ha.arac-fan-sade': 'Oda için fan',
-  'ha.arac-fan-alt': 'banyo, mutfak, ofis, depo',
-  'ha.arac-perde-alt': 'kapı girişi',
-  'ha.arac-jet-alt': 'otopark, tünel',
+  'ha.tum-hesaplar': 'Bütün hesaplar',
   // Adımlar
   'ha.adim-nerede': 'Nerede?',
   'ha.adim-cikis': 'Hava nasıl çıkacak?',
@@ -169,6 +171,9 @@ export const trHesapla = {
   'ha.tost-adet': 'Listedeki adet {n} olarak güncellendi.',
   // Girdi üst sınırı (TSR-330): kutu yanında ileti; sınırı aşan değerle hesap yapılmaz
   'ha.sinir': 'En çok {sinir} {birim}',
+  // Hava perdesi alt sınırı (TSR-334): kapı eni en kısa cihazın boyundan dar olamaz; sayılar koddan gelir
+  'ha.sinir-alt': 'En az {sinir} {birim}',
+  'ha.perde-olcu': 'Kapı eni {enaz}–{encok} m, yüksekliği {boyaz}–{boycok} m arasında olmalı.',
   'ha.hata-sinir': 'Girdilerden biri izin verilen üst sınırı aşıyor; kutunun altındaki uyarıya bakın.',
   'ha.debi-sinir': 'Bu değerler öneri için çok büyük (debi en çok {q} m³/h, basınç en çok {p} Pa). Ölçüleri ve hat debisini kontrol edin.',
   // Perde ve jet fan girdi ve öneri
@@ -222,15 +227,13 @@ export const trHesapla = {
   'ha.giris-adim-4-c': 'Modeli seçip teklif listesine ekleyin.',
   'ha.giris-adim-5-c': 'Kanal kaybı ve basınç, isteyen için.',
   'ha.arac-ust-baslik': '{ad} hesabı',
-  'ha.arac-nav': 'Hesaplama araçları',
   'ha.giris-bag-oku': '{ad}, {alt}',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enHesapla = {
+  ...enOtopark,
   'ha.arac-fan-sade': 'Fan for a room',
-  'ha.arac-fan-alt': 'bathroom, kitchen, office, warehouse',
-  'ha.arac-perde-alt': 'door entrance',
-  'ha.arac-jet-alt': 'car park, tunnel',
+  'ha.tum-hesaplar': 'All calculators',
   'ha.adim-nerede': 'Where?',
   'ha.adim-cikis': 'How will the air get out?',
   'ha.adim-fan': 'Suitable fan',
@@ -379,6 +382,8 @@ export const enHesapla = {
   'ha.tost-adet': 'Quantity in the list updated to {n}.',
   // Input upper limit (TSR-330): message next to the box; no calculation runs with a value over the limit
   'ha.sinir': 'At most {sinir} {birim}',
+  'ha.sinir-alt': 'At least {sinir} {birim}',
+  'ha.perde-olcu': 'Door width must be {enaz}–{encok} m and height {boyaz}–{boycok} m.',
   'ha.hata-sinir': 'One of the inputs is over the allowed maximum; see the message under the box.',
   'ha.debi-sinir': 'These values are too large for a suggestion (airflow up to {q} m³/h, pressure up to {p} Pa). Check the dimensions and the run airflow.',
   'ha.perde-not': 'Enter your door’s size and we will find the curtain that holds the indoor air.',
@@ -429,6 +434,5 @@ export const enHesapla = {
   'ha.giris-adim-4-c': 'Pick a model and add it to the quote list.',
   'ha.giris-adim-5-c': 'Duct loss and pressure, if you want them.',
   'ha.arac-ust-baslik': '{ad} calculator',
-  'ha.arac-nav': 'Calculation tools',
   'ha.giris-bag-oku': '{ad}, {alt}',
 } as const satisfies Readonly<Record<keyof typeof trHesapla, string>>

@@ -5,12 +5,21 @@ import { Button } from '@/components/ds/button/Button'
 import { IK, Yol } from './hesapla-ikon'
 import type { HesapBaglam } from './hesapla-tipler'
 
+/** "Detaylı seçim" açık/kapalı hâlini adrese yazar (`detay=1`; kapalıyken parametre yok; eski `gor=muh` da kalkar). Geçmişe kayıt eklenmez. */
+export const detayAdreseYaz = (acik: boolean): void => {
+  const u = new URL(window.location.href)
+  if (acik) u.searchParams.set('detay', '1')
+  else u.searchParams.delete('detay')
+  if (u.searchParams.get('gor') === 'muh') u.searchParams.delete('gor')
+  window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash)
+}
+
 /**
  * "Detaylı seçim" düğmesi ve bölümü (TSR-325, OPS-996; şartname HS2-10): Sade/Mühendis anahtarı yok, tek görünüm. Ayrıntı (fan: hat debisi, kanal tablosu, formül ve kaynak;
  * perde ve jet fan: teknik satırlar) bu düğmeyle açılır. Düğme açılınca yerinde kalır (yalnız yazısı "Kapat" olur), böylece klavye odağı kaybolmaz; `aria-expanded` ve
  * `aria-controls` bölüme bağlıdır. Açık/kapalı hâl tek yerde (`Durum.detay`, adreste `detay=1`) durur; fan, perde ve jet aynı davranır.
  */
-export function DetayDugme({ h, kimlik }: { h: HesapBaglam; kimlik: string }) {
+export function DetayDugme({ h, kimlik }: { h: Pick<HesapBaglam, 'A' | 'detayAc'> & { s: Pick<HesapBaglam['s'], 'detay'> }; kimlik: string }) {
   const acik = h.s.detay
   /* Aç/kapatta sayfa ZIPLAMASIN: düğmenin ekrandaki yeri korunur (kapanınca alttaki içerik yukarı kayar, çizim görünür kalır). */
   const dugme = React.useRef<HTMLSpanElement>(null)

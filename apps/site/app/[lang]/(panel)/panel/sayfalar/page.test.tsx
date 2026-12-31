@@ -36,17 +36,18 @@ describe('Panel › Sayfalar', () => {
     await expect(SayfalarSayfasi({ params: Promise.resolve({ lang: 'xx' }) })).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
-  it('16 sayfa satırı (13 sabit + Hesapla araçları: oda için fan, hava perdesi, jet fan; HS3-28), ad ve etkin dilin adresiyle; veri tabanına istek yok', async () => {
+  it('17 sayfa satırı (13 sabit + Hesapla araçları: oda için fan, hava perdesi, jet fan, otopark kat planı; HS3-28), ad ve etkin dilin adresiyle; veri tabanına istek yok', async () => {
     await ac('tr')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sayfalar')
     const satirlar = [...document.querySelectorAll('li[data-sayfa]')]
-    expect(satirlar).toHaveLength(16)
-    expect(satirlar.map((s) => s.getAttribute('data-sayfa')).sort()).toEqual([...SABIT_SAYFALAR, 'hesapla-fan', 'hesapla-jet', 'hesapla-perde'].sort())
+    expect(satirlar).toHaveLength(17)
+    expect(satirlar.map((s) => s.getAttribute('data-sayfa')).sort()).toEqual([...SABIT_SAYFALAR, 'hesapla-fan', 'hesapla-jet', 'hesapla-otopark', 'hesapla-perde'].sort())
     for (const [kod, ad, adres] of [
       ['hesapla', 'Hesapla', '/tr/hesapla'],
       ['hesapla-fan', 'Oda için fan', '/tr/hesapla/oda-icin-fan'],
       ['hesapla-perde', 'Hava perdesi', '/tr/hesapla/hava-perdesi'],
       ['hesapla-jet', 'Jet fan', '/tr/hesapla/jet-fan'],
+      ['hesapla-otopark', 'Otopark kat planı', '/tr/hesapla/otopark'],
     ] as const) {
       const satir = document.querySelector(`li[data-sayfa="${kod}"]`)
       expect(satir?.textContent, kod).toContain(ad)
@@ -66,6 +67,7 @@ describe('Panel › Sayfalar', () => {
       ['hesapla-fan', '/en/calculate/room-fan'],
       ['hesapla-perde', '/en/calculate/air-curtain'],
       ['hesapla-jet', '/en/calculate/jet-fan'],
+      ['hesapla-otopark', '/en/calculate/car-park'],
     ] as const) expect(document.querySelector(`li[data-sayfa="${kod}"] a`)?.getAttribute('href'), kod).toBe(adres)
     const hak = document.querySelector('li[data-sayfa="hakkimizda"]')
     expect(hak?.textContent).toContain('About')

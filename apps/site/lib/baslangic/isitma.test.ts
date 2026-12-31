@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { secGirdisiOku } from '@/lib/hesaplayici/hesapla-sec'
-import { hesaplaIsit, ISITMA_SORGULARI, isitmaGerekli, sorguyuIsit, type IsitmaBagimliliklari } from './isitma'
+import { hesaplaIsit, ISITMA_BASLIGI, ISITMA_SORGULARI, isitmaGerekli, sorguyuIsit, type IsitmaBagimliliklari } from './isitma'
 
 const bagimlilik = (durumlar: Array<number | Error>): IsitmaBagimliliklari & { adresler: string[] } => {
   const adresler: string[] = []
@@ -24,6 +24,12 @@ describe('hesapla ısıtması (URN-436)', () => {
       expect(secGirdisiOku(sp).tamam).toBe(true)
     }
     expect(ISITMA_SORGULARI.map((s) => /lang=(\w+)/.exec(s)?.[1])).toEqual(['tr', 'en'])
+  })
+
+  it('ısıtma isteği başlıkla işaretlenir (günlükte kaynak: isitma)', async () => {
+    const b = bagimlilik([200])
+    await sorguyuIsit('http://127.0.0.1:3000', '/api/x', b)
+    expect(b.getir).toHaveBeenCalledWith('http://127.0.0.1:3000/api/x', expect.objectContaining({ headers: { [ISITMA_BASLIGI]: '1' } }))
   })
 
   it('sunucu henüz dinlemiyorsa bağlantı hatasında yeniden dener, sonra ısınır', async () => {
@@ -52,6 +58,26 @@ describe('hesapla ısıtması (URN-436)', () => {
     expect(b.adresler.every((a) => a.startsWith('http://127.0.0.1:4321/api/hesapla-sec?'))).toBe(true)
     const bozuk: IsitmaBagimliliklari = { getir: async () => ({ status: 200 }), bekle: async () => { throw new Error('zamanlayıcı') } }
     await expect(hesaplaIsit('3000', bozuk)).resolves.toBeUndefined()
+  })
+
+  it('her dil için günlük satırı {sorgu, tamam} ile birlikte ms ve uptimeSn (tamsayı) taşır', async () => {
+    const yazilan: string[] = []
+    const yaz = vi.spyOn(process.stderr, 'write').mockImplementation((parca: string | Uint8Array) => {
+      yazilan.push(String(parca))
+      return true
+    })
+    try {
+      await hesaplaIsit('4321', bagimlilik([200]), 0)
+    } finally {
+      yaz.mockRestore()
+    }
+    const satirlar = yazilan.map((s) => JSON.parse(s) as Record<string, unknown>).filter((s) => s.olay === 'hesapla-isitma')
+    expect(satirlar.map((s) => s.sorgu)).toEqual(['/api/hesapla-sec?lang=tr', '/api/hesapla-sec?lang=en'])
+    for (const s of satirlar) {
+      expect(s.tamam).toBe(true)
+      expect(Number.isInteger(s.ms) && (s.ms as number) >= 0).toBe(true)
+      expect(Number.isInteger(s.uptimeSn) && (s.uptimeSn as number) >= 0).toBe(true)
+    }
   })
 
   it('yalnız üretim sunucusunda koşar: derleme, geliştirme ve kapatma anahtarı dışarıda', () => {

@@ -30,15 +30,16 @@ describe('sabit sayfa tanımları', () => {
     for (const kimlik of SABIT_SAYFALAR) expect(kapsanan.has(kimlik), `${kimlik} panel listesinde yok`).toBe(true)
   })
 
-  it('Hesapla: giriş kendi açıklamasıyla, açık üç araç kendi adresiyle listelenir; kapalı otopark yok (TSR-331, HS3-15, HS3-28)', () => {
+  it('Hesapla: giriş kendi açıklamasıyla, açık dört araç kendi adresiyle listelenir (TSR-331, TSR-332, HS3-15, HS3-28)', () => {
     const satirlar = sabitSayfalar()
     const hesapla = satirlar.filter((s) => s.id.startsWith('sb:hesapla'))
-    expect(hesapla.map((s) => s.id)).toEqual(['sb:hesapla', 'sb:hesapla-fan', 'sb:hesapla-perde', 'sb:hesapla-jet'])
-    expect(hesapla.map((s) => s.adres.tr)).toEqual(['/tr/hesapla', '/tr/hesapla/oda-icin-fan', '/tr/hesapla/hava-perdesi', '/tr/hesapla/jet-fan'])
-    expect(hesapla.map((s) => s.adres.en)).toEqual(['/en/calculate', '/en/calculate/room-fan', '/en/calculate/air-curtain', '/en/calculate/jet-fan'])
+    expect(hesapla.map((s) => s.id)).toEqual(['sb:hesapla', 'sb:hesapla-fan', 'sb:hesapla-perde', 'sb:hesapla-jet', 'sb:hesapla-otopark'])
+    expect(hesapla.map((s) => s.adres.tr)).toEqual(['/tr/hesapla', '/tr/hesapla/oda-icin-fan', '/tr/hesapla/hava-perdesi', '/tr/hesapla/jet-fan', '/tr/hesapla/otopark'])
+    expect(hesapla.map((s) => s.adres.en)).toEqual(['/en/calculate', '/en/calculate/room-fan', '/en/calculate/air-curtain', '/en/calculate/jet-fan', '/en/calculate/car-park'])
     expect(hesapla[0]?.aciklama.tr).toBe(sozluk('tr')['ha.giris-ust-veri'])
     expect(hesapla[1]?.baslik.tr).toBe('Oda için fan hesabı | ' + sozluk('tr')['ds.genel-kapak-ust'])
-    expect(satirlar.some((s) => s.id.includes('otopark'))).toBe(false)
+    // Otopark: sayfanın kendi başlığı (HS3-103), "{ad} hesabı" kalıbı değil.
+    expect(hesapla[4]?.baslik).toEqual({ tr: 'Otopark havalandırması | ' + sozluk('tr')['ds.genel-kapak-ust'], en: 'Car park ventilation | ' + sozluk('en')['ds.genel-kapak-ust'] })
   })
 
   it('kimlikler benzersiz; her satırın en az bir dilde adresi ve o dilde başlığı var; başlık marka ekiyle biter', () => {

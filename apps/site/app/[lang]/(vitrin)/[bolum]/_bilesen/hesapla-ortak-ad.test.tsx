@@ -40,7 +40,7 @@ const metinler = (kok: ParentNode, secici: string): string[] => Array.from(kok.q
 
 /** Ad taşıyan ortak öğeler: iki hâlde aynı sırayla aynı metin. */
 const ADLAR: ReadonlyArray<readonly [string, string]> = [
-  ['araç sekmesi adı', '.ha-arac a b'],
+  ['araç adı ve girişe dönüş', '.ha-ust h1, .ha-ust a'],
   ['adım başlığı', '.ha-adim-ad'],
   ['şerit başlığı', '.ha-pay-bas > span'],
   ['model listesi başlığı', '.ha-mod-bas h2'],
@@ -77,7 +77,7 @@ describe.each(['tr', 'en'] as const)('ortak öğe adları Detaylı seçim kapal�
     const { kapali, acik } = iki(arama, dil)
     for (const [ad, secici] of ADLAR) {
       const a = metinler(kapali, secici)
-      if (secici === '.ha-arac a b') expect(a.length, ad + ' kapalıyken bulunmalı').toBe(3)
+      if (secici === '.ha-ust h1, .ha-ust a') expect(a.length, ad + ' kapalıyken bulunmalı').toBe(2)
       expect(metinler(acik, secici), ad).toEqual(a)
     }
   })

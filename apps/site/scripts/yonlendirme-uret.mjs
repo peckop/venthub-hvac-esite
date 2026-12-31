@@ -253,6 +253,7 @@ export const SITE_EKI_HEDEFLERI = Object.freeze([
   { tr: '/tr/hesapla/oda-icin-fan', en: '/en/calculate/room-fan' },
   { tr: '/tr/hesapla/hava-perdesi', en: '/en/calculate/air-curtain' },
   { tr: '/tr/hesapla/jet-fan', en: '/en/calculate/jet-fan' },
+  { tr: '/tr/hesapla/otopark', en: '/en/calculate/car-park' },
 ])
 
 /**

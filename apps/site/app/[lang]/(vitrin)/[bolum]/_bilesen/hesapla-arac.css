@@ -10,20 +10,11 @@
 .ha-uyari{font-size:var(--size-caption);line-height:1.5;padding:var(--bosluk-8) var(--bosluk-12);border-radius:var(--radius-kucuk);background:hsl(var(--action-terracotta-deep) / .08);color:hsl(var(--action-terracotta-ink));font-weight:500}
 .ha-bag{padding:0;border:0;background:none;font:inherit;font-weight:600;color:hsl(var(--primary-navy));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 
-/* üst satır: başlık · araç seçimi · anlatım */
-.ha-ust{display:flex;align-items:center;gap:var(--bosluk-24);min-width:0;margin-top:calc(-1 * var(--bosluk-6))}
-.ha-ust h1{margin:0;font-family:var(--font-baslik);font-size:var(--size-h1);font-weight:800;line-height:1.1;letter-spacing:-.01em}
-.ha-ust>nav:last-child{flex:none}
-.ha-arac{flex:1;min-width:0;display:grid;grid-template-columns:1.25fr 1fr 1fr;padding:var(--bosluk-4);background:hsl(var(--surface-card));border-radius:var(--radius-dugme);box-shadow:var(--shadow-ince)}
-.ha-arac a{display:flex;text-decoration:none;align-items:center;gap:var(--bosluk-12);min-width:0;min-height:var(--kontrol-52);padding:0 var(--bosluk-20);border:0;border-radius:var(--radius-dugme);background:transparent;color:hsl(var(--primary-navy));text-align:left;cursor:pointer;transition:background var(--hareket-hizli)}
-.ha-arac span{display:flex;flex-direction:column;gap:var(--bosluk-2);min-width:0}
-.ha-arac b{font-size:var(--size-body-small);font-weight:600;color:hsl(var(--text-strong));white-space:nowrap}
-.ha-arac small{color:hsl(var(--text-body));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ha-arac svg{flex:none}
-.ha-arac a:hover{background:hsl(var(--surface-page))}
-.ha-arac [aria-current=page],.ha-arac [aria-current=page]:hover{background:hsl(var(--primary-navy));color:hsl(var(--text-on-dark))}
-.ha-arac [aria-current=page] b{color:hsl(var(--text-on-dark))}
-.ha-arac [aria-current=page] small{color:hsl(var(--text-on-dark-muted))}
+/* üst satır: başlık solda, "Bütün hesaplar" sağda (TSR-332). Başlık yanına sığmazsa bağlantı alt satıra, sola iner; boş satır kalmaz. */
+.ha-ust{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--bosluk-24);min-width:0;margin-top:calc(-1 * var(--bosluk-6))}
+.ha-ust h1{flex:1 1 auto;min-width:0;margin:0;font-family:var(--font-baslik);font-size:var(--size-h1);font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.ha-tum{flex:none;display:inline-flex;align-items:center;gap:var(--bosluk-4);min-height:var(--hedef-min);font-size:var(--size-body-small);font-weight:600;color:hsl(var(--primary-navy));white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.ha-tum svg{flex:none}
 
 .ha-izgara{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:var(--bosluk-14);align-items:start}
 .ha-sol{display:flex;flex-direction:column;gap:var(--bosluk-14);min-width:0}
@@ -172,14 +163,11 @@
 .ha-ozet small{color:hsl(var(--text-on-dark-muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ha-ozet em{font-style:normal;font-size:var(--size-caption);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
-@media (max-width:1279px){.ha-ust{flex-wrap:wrap}.ha-arac{order:3;flex-basis:100%}.ha-ust h1{flex:1}.ha-izgara{grid-template-columns:minmax(0,1fr) 340px}.ha-tezgah{grid-template-columns:minmax(0,1fr)}.ha-sahne{order:-1}.ha-model-sec .ha-egri-k{display:none}.ha-tablo{overflow-x:auto}.ha-tr{min-width:760px}}
+@media (max-width:1279px){.ha-izgara{grid-template-columns:minmax(0,1fr) 340px}.ha-tezgah{grid-template-columns:minmax(0,1fr)}.ha-sahne{order:-1}.ha-model-sec .ha-egri-k{display:none}.ha-tablo{overflow-x:auto}.ha-tr{min-width:760px}}
 @media (max-width:900px){.ha:not(.mob) .ha-ozet{bottom:var(--bosluk-12)}.ha-izgara{grid-template-columns:minmax(0,1fr)}.ha-sonuc{position:static}}
 @media (max-width:767px){
 .ha{gap:var(--bosluk-12)}
-.ha-ust{gap:var(--bosluk-10);margin-top:0}.ha-ust h1{font-size:var(--size-h1-mobil)}
-.ha-arac{border-radius:var(--radius-kart);grid-template-columns:1.2fr 1.15fr .8fr}
-.ha-arac a{flex-direction:column;justify-content:center;gap:var(--bosluk-4);padding:var(--bosluk-6) var(--bosluk-2);border-radius:var(--radius-kucuk);text-align:center}
-.ha-arac small{display:none}.ha-arac b{font-size:var(--size-caption)}
+.ha-ust{gap:0 var(--bosluk-12);margin-top:0}.ha-ust h1{font-size:var(--size-h1-mobil)}
 .ha-izgara{gap:var(--bosluk-12)}
 .ha-tezgah{min-height:0;border-radius:var(--radius-kart)}
 .ha-girdi{padding:var(--bosluk-4) var(--bosluk-14) var(--bosluk-12)}
@@ -220,10 +208,7 @@
 .ha-hat-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-12);min-height:var(--kontrol-52);padding:0 var(--bosluk-18);background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);font-size:var(--size-body-small);font-weight:600;color:hsl(var(--text-strong))}
 .ha-hat-bas>span{min-width:0}
 @media (max-width:767px){.ha-hat-bas{padding:var(--bosluk-8) var(--bosluk-14)}}
-/* TSR-325 (OPS-996): tek görünüm; araç sekmeleri satırı doldurur, açık "Detaylı seçim" içinde hat debisi alanı */
-.ha-ust>.ha-arac:last-child{flex:1}
-/* TSR-328: 375 ve 360 genişlikte sekme şeridi başlığın altında kendi satırına iner; adlar tam görünür (gerekirse iki satıra sarar), yazı küçülmez */
-@media (max-width:767px){.ha-ust>.ha-arac:last-child{flex:1 1 100%}.ha-arac b{white-space:normal;text-wrap:balance;overflow-wrap:break-word}}
+/* TSR-325 (OPS-996): tek görünüm; açık "Detaylı seçim" içinde hat debisi alanı */
 .ha-hat-debi{max-width:360px}
 /* TSR-325: "Detaylı seçim" tek kart; açılan her şey çubukla aynı kartın içinde */
 .ha-hat{gap:0;background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);overflow:hidden}

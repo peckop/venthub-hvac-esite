@@ -8,6 +8,7 @@ import { FanEgri, FanEgriIsaret } from '@/components/ds/data/FanEgri'
 import { UST } from '@/lib/hesaplayici/fan-secim'
 import { yaklasikYaz, type JetHata, type JetOneri, type JetSonuc, type PerdeHata, type PerdeOneri, type PerdeSonuc } from '@/lib/hesaplayici/hesap'
 import type { SecSatir } from '@/lib/hesaplayici/hesapla-sec'
+import { ondalikHane, SINIR, SINIR_ALT } from '@/lib/hesaplayici/hesapla-sinir'
 import { dakikaOndalik, zenginParcala } from './hesapla-durum'
 import type { EylemUrun, Eylemler } from './hesapla-eylem'
 import { IK, Yol } from './hesapla-ikon'
@@ -163,7 +164,9 @@ export function urunBilgisi(urunler: HesapBaglam['urunler'], sku: string): Eylem
 /** Hava perdesi sonucu (HS2-86…HS2-88). */
 export function PerdeSonucu({ h, e, PY, PO, sec }: { h: HesapBaglam; e: Eylemler; PY: PerdeSonuc | PerdeHata; PO: PerdeOneri; sec: string | null }) {
   const { A, f0, dil } = h
-  if (PY.hata !== undefined) return <p className="ha-cumle">{A(PY.hata)}</p>
+  /* TSR-334: aralık sayıları sınırlardan gelir (üretilmiş `hp.hata-olcu` 0,5 m yazıyordu) */
+  const sn = (x: number): string => f0(x, ondalikHane(x))
+  if (PY.hata !== undefined) return <p className="ha-cumle">{A('ha.perde-olcu', { enaz: sn(SINIR_ALT.hpEn), encok: sn(SINIR.hpEn), boyaz: sn(SINIR_ALT.hpBoy), boycok: sn(SINIR.hpBoy) })}</p>
   const y = PY.yaklasik
   const L = PO.liste
   const pS = L.find((m) => m.sku === sec) ?? L[0]

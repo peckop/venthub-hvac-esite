@@ -158,6 +158,7 @@ describe('site haritası: kaynaklar, şirket, yasal', () => {
         ['Oda için fan', '/tr/hesapla/oda-icin-fan'],
         ['Hava perdesi', '/tr/hesapla/hava-perdesi'],
         ['Jet fan', '/tr/hesapla/jet-fan'],
+        ['Otopark kat planı', '/tr/hesapla/otopark'],
         ['İndirme Merkezi', '/tr/belgeler'],
       ]],
       ['Şirket', [

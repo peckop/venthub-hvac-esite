@@ -1,7 +1,7 @@
 /**
  * Hesapla sayfası sabitleri (TSR-166, şartname HS-116…HS-123; prototip `templates/_kart/hesap-arac.js` satır 13-55, aynen).
  * Kural (HA:3-5): kaynağı `null` olan sabit "kaynaksız"dır; ona dayanan sonuç sayfada "≈" ile gösterilir (`kaynaksiz`).
- * `ornek: true` kaynağı yalnız örnek girdi olduğu için sonucu yine yaklaşık yapar. 43 anahtar.
+ * `ornek: true` kaynağı yalnız örnek girdi olduğu için sonucu yine yaklaşık yapar. 43 anahtar + otopark kat planının 6 `ot*` anahtarı (TSR-332).
  * Saf modül: sözlüğe, rotaya ya da ağa ulaşmaz (istemci gövdesi içe alabilir; INV-YENI-SITE-SOZLUK-3).
  */
 export interface Kaynak {
@@ -59,9 +59,19 @@ export const KAYNAK = {
   jfTazeHizMax: { deger: 2, birim: 'm/s', kaynak: 'Vortice VORT JET FAN SYSTEM s.12 (taze hava hızı 2 m/s’yi geçmez)' },
   jfParkYeri: { deger: 12.5, birim: 'm²', kaynak: null, not: 'yalnız girdi denetimi: 2,5 × 5 m park yeri; doğrulanmadı' },
   jfAnaFanPay: { deger: 1.5, birim: '×', kaynak: 'Vortice VORT JET FAN SYSTEM s.12 (ana fan debisi tasarım değerinin en az %50 üstünde)' },
+  /* — otopark kat planı (TSR-332); ekranda "örnek" yazan değerlerin kaynağı yoktur (HS3-138, HS3-139, HS3-204) — */
+  otYonetmelikEsik: { deger: 2000, birim: 'm²', kaynak: 'Binaların Yangından Korunması Hakkında Yönetmelik madde 60(2): toplam alanı 2.000 m²’yi aşan kapalı otopark' },
+  otYakinOran: { deger: 0.5, birim: '×', kaynak: null, not: 'taze hava ile egzoz yakın uyarısı: iki şaft arası, uzun kenarın yarısından kısaysa; örnek eşik' },
+  otParkEn: { deger: 2.5, birim: 'm', kaynak: null, not: 'yalnız çizim: örnek park yeri eni' },
+  otParkBoy: { deger: 5, birim: 'm', kaynak: null, not: 'yalnız çizim: örnek park yeri boyu' },
+  otRampaEn: { deger: 5, birim: 'm', kaynak: null, not: 'yalnız çizim: örnek rampa eni, en çok (kısa kenarın %30’u)' },
+  otRampaBoy: { deger: 14, birim: 'm', kaynak: null, not: 'yalnız çizim: örnek rampa boyu, en çok (kenarın %40’ı)' },
 } as const satisfies Record<string, Kaynak>
 
 export type KaynakAnahtar = keyof typeof KAYNAK
+
+/** Yangın yönetmeliğinin güncel metni (TSR-332, HS3-182; örnek O:284). */
+export const YANGIN_YONETMELIGI_ADRESI = 'https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=200712937&MevzuatTur=21&MevzuatTertip=5'
 
 /** Hava perdesi kaynak listesi (HS-78, 21 satır; prototip H:91, sırası aynen). */
 export const PERDE_KAYNAK_SIRASI: readonly KaynakAnahtar[] = ['rho', 'hpHedefKonfor', 'hpHedefBocek', 'hpHedefSoguk', 'hpYukseklikKatsayi', 'hpRuzgarHafif', 'hpRuzgarOrta', 'hpRuzgarSiddetli', 'hpTrafikOrta', 'hpTrafikYuksek', 'hpNozulDerinlik', 'hpJetKp', 'hpVerim', 'hpZeminKonfor', 'hpZeminBocek', 'hpZeminSoguk', 'hpZeminMin', 'hpEsikKabul', 'hpMontajMax', 'hpKapiGenislik', 'hpModelDebiHiz']

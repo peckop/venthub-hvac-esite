@@ -162,6 +162,42 @@ describe('PerdeSahne', () => {
     }
   })
 
+  /** Çizilen cihazların ön yüz genişliği ve konumu, m: kiremit çizgi cihazın iki ucundan 0,08 m içeridedir; px → m aynı derinlikteki (y 0,5) kamera ölçeğiyle. */
+  const birimler = (W0: number, n: number, govde: number, mob = false): { x0: number; en: number }[] => {
+    const [W, H] = mob ? [341, 236] : [696, 540]
+    const P = { ...perdeS, girdi: { ...perdeS.girdi, W: W0, H: 2.5 } }
+    const { container } = render(<svg><PerdeSahne W={W} H={H} P={P} ilk={{ n, govde }} ruzgar="yok" fmt={fmt} mob={mob} metin={PM} /></svg>)
+    const k = perdeKamera(perdeGeometri(W0, 2.5, mob, n * govde + (n - 1) * 0.06), W, H)
+    const o = izdusum(k, [0, 0.5, 0])[0], m = izdusum(k, [1, 0.5, 0])[0] - o
+    return Array.from(container.querySelectorAll('[data-ha="birim"] > path')).map((p) => {
+      const [a = NaN, , b = NaN] = (p.getAttribute('d') ?? '').match(/-?[\d.]+/g)?.map(Number) ?? []
+      return { x0: (Math.min(a, b) - o) / m - 0.08, en: Math.abs(b - a) / m + 0.16 }
+    })
+  }
+
+  it('TSR-334: cihaz gerçek boyunda çizilir, kapıya göre esnemez (sınır 0,9 · 1,0 · 2,2 m; masaüstü ve telefon)', () => {
+    for (const mob of [false, true]) for (const [W0, n, govde] of [[0.9, 1, 0.9], [0.9, 1, 0.95], [1, 1, 0.95], [2.2, 2, 1.23], [1.5, 1, 2]] as const) {
+      const b = birimler(W0, n, govde, mob)
+      expect(b).toHaveLength(n)
+      for (const x of b) { expect(Math.abs(x.en - govde)).toBeLessThan(0.02); expect(x.x0).toBeGreaterThan(0) }
+      cleanup()
+    }
+  })
+
+  it('TSR-334: cihaz kapıya ortalanır; en küçük kapıda en kısa cihaz kapıyı tam örter', () => {
+    const G = perdeGeometri(0.9, 2.5, false, 0.9)
+    const [b] = birimler(0.9, 1, 0.9)
+    expect(b?.x0).toBeCloseTo(G.xd0, 1)
+    expect(G.xd1 - G.xd0).toBeCloseTo(0.9, 6)
+  })
+
+  it('TSR-334: birimler kapıdan taşınca duvar genişler, normalde çevre payı değişmez', () => {
+    expect(perdeGeometri(1.5, 2.5, false, 1.51)).toEqual(perdeGeometri(1.5, 2.5, false))
+    const G = perdeGeometri(1, 2.5, false, 4)
+    expect(G.xd0 - 1.5).toBeGreaterThan(0)
+    expect(G.a - G.xd1 - 1.5).toBeGreaterThan(0)
+  })
+
   it('debi yok (hız 0): jet çizgileri akmaz', () => {
     const { container } = ciz({ P: { ...perdeS, cikisHiz: 0 } })
     expect(container.querySelectorAll('[data-ha="jet"] .ha-akis')).toHaveLength(0)

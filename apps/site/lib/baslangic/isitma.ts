@@ -1,5 +1,8 @@
 import { gunluk } from '@/lib/tazeleme/gunluk'
 
+/** Açılış ısıtması isteğini ayıran başlık (URN-436; yalnız günlük etiketi, karar vermez). */
+export const ISITMA_BASLIGI = 'x-venthub-isitma'
+
 /**
  * Sunucu açılışı ısıtması (ALT-xxx, URN-436): yayın sonrası ilk `/api/hesapla-sec` isteği ~5,8 sn sürüyordu, çünkü
  * `fanVeriSetiYukle` önbelleği (unstable_cache, tr ve en ayrı anahtar) yeni kapsayıcıda boştur ve ilk istek 4 aşamalı
@@ -18,7 +21,7 @@ const ILK_BEKLEME_MS = 2_000
 const ARALIK_MS = 3_000
 const ISTEK_ZAMAN_ASIMI_MS = 30_000
 
-type Getir = (adres: string, ayar: { signal: AbortSignal }) => Promise<{ status: number }>
+type Getir = (adres: string, ayar: { signal: AbortSignal; headers: Record<string, string> }) => Promise<{ status: number }>
 
 export interface IsitmaBagimliliklari {
   getir: Getir
@@ -34,7 +37,7 @@ export const gercek: IsitmaBagimliliklari = {
 export async function sorguyuIsit(kok: string, sorgu: string, b: IsitmaBagimliliklari = gercek): Promise<boolean> {
   for (let deneme = 1; deneme <= DENEME_AZAMI; deneme++) {
     try {
-      const yanit = await b.getir(`${kok}${sorgu}`, { signal: AbortSignal.timeout(ISTEK_ZAMAN_ASIMI_MS) })
+      const yanit = await b.getir(`${kok}${sorgu}`, { signal: AbortSignal.timeout(ISTEK_ZAMAN_ASIMI_MS), headers: { [ISITMA_BASLIGI]: '1' } })
       // 429 (oran sınırı) ve 5xx yeniden denenir; 200 ve 400 yükleyiciyi koşturmuştur.
       if (yanit.status === 200 || yanit.status === 400) return true
     } catch {
@@ -51,8 +54,10 @@ export async function hesaplaIsit(port: string, b: IsitmaBagimliliklari = gercek
     if (ilkBeklemeMs > 0) await b.bekle(ilkBeklemeMs)
     const kok = `http://127.0.0.1:${port}`
     for (const sorgu of ISITMA_SORGULARI) {
+      // Dil başına süre (URN-436): yalnız ms ve süreç yaşı; sorgu adresi zaten `lang=..` parçasıyla sınırlı.
+      const bas = performance.now()
       const tamam = await sorguyuIsit(kok, sorgu, b)
-      gunluk(tamam ? 'bilgi' : 'uyari', 'hesapla-isitma', { sorgu: sorgu.split('&')[0], tamam })
+      gunluk(tamam ? 'bilgi' : 'uyari', 'hesapla-isitma', { sorgu: sorgu.split('&')[0], tamam, ms: Math.round(performance.now() - bas), uptimeSn: Math.floor(process.uptime()) })
     }
   } catch (hata) {
     gunluk('uyari', 'hesapla-isitma-hata', { neden: hata instanceof Error ? hata.message : 'bilinmiyor' })

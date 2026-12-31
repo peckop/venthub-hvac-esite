@@ -108,11 +108,25 @@ export const HA_TAKMA_AD: Readonly<Record<string, string>> = {
   'ha.s-fan': 'ds.sahne-kelime-fanlar',
   'ha.s-ruzgar': 'hp.ruzgar',
   'ha.tip-kanal': 't.kanal-tipi',
+  // Otopark kat planı (TSR-332)
+  'ha.ot-dikd': 'ds.bk-dikdortgen',
+  'ha.ot-olculer': 'ds.olculer',
+  'ha.ot-w': 'jf.boy',
+  'ha.ot-b': 'pk.lj-en',
+  'ha.ot-h': 't.tavan-yuksekligi',
+  'ha.ot-hacim': 'jf.hacim',
+  'ha.ot-kolon-n': 'hs.adet',
+  'ha.ot-taze': 'ds.bul-ihtiyac-taze',
+  'ha.ot-yeni-sekme': 'ds.yeni-sekme',
+  'ha.ot-liste-ac': 'ds.liste-ac',
+  'ha.ot-ornek': 'tz.ornek',
+  'ha.ot-d-yalniz': 't.yalniz-yanginda',
 }
 
 /** Takma adın yazı biçimi: mevcut anahtarın harf büyüklüğü bu yerde farklıdır (\`kucuk\`: tümü küçük; \`ilk\`: küçük, ilk harf büyük). Boşluklar kırpılır. */
 export const HA_TAKMA_BICIM: Readonly<Record<string, 'kucuk' | 'ilk' | 'tekil'>> = {
   'ha.arac-etiket': 'ilk', 'ha.egri-calisma': 'kucuk', 'ha.egri-hat': 'kucuk', 'ha.icin-mutfak': 'kucuk', 'ha.s-egzoz': 'kucuk', 'ha.s-ruzgar': 'kucuk', 'ha.s-fan': 'ilk', 'ha.tip-kanal': 'ilk', 'ha.birim-adet-tek': 'tekil',
+  'ha.ot-ornek': 'kucuk', 'ha.ot-d-yalniz': 'kucuk',
 }
 
 /** Sayfanın çizdiği mevcut sözlük anahtarları (şartname HS2-117: eski `hp.*`, `jf.*`, `hk.*`, `hs.*`, `ds.bk-*` korunur). `ha.*` ön ekli olanlar sunucuda ön ekle süzülür. */
@@ -129,7 +143,7 @@ export const HESAPLA_ANAHTARLARI: readonly string[] = [
   'ds.teklif-listesinde', 't.teklif-listesine-ekle', 'ds.sepette', 't.sepete-ekle', 'qr.listeye-eklendi', 'qr.sepete-eklendi', 'ds.karsilastirmadan-cikar', 't.karsilastir-2',
   'hp.baslik', 'hp.uygulama', 'hp.u-konfor', 'hp.u-bocek', 'hp.u-soguk', 'hp.ruzgar', 'hp.r-yok', 'hp.r-hafif', 'hp.r-orta', 'hp.r-siddetli', 'hp.trafik', 'hp.t-dusuk', 'hp.t-orta', 'hp.t-yuksek',
   'hp.en', 'hp.boy', 'hp.cikis', 'hp.zemin', 'hp.guc', 'hp.nozul-en', 'hp.nozul-der', 'hp.yeterlilik', 'hp.y-iyi', 'hp.y-kabul', 'hp.y-yetersiz',
-  'hp.hata-olcu', 'hp.uy-genis', 'hp.uy-ruzgar', 'hp.uy-yuksek', 'hp.oner', 'hp.oner-girdi', 'hp.oner-veri', 'hp.oner-yuksek', 'hp.oner-hiz',
+  'hp.uy-genis', 'hp.uy-ruzgar', 'hp.uy-yuksek', 'hp.oner', 'hp.oner-girdi', 'hp.oner-veri', 'hp.oner-yuksek', 'hp.oner-hiz',
   'jf.baslik', 'jf.tip', 'jf.t-otopark', 'jf.t-tunel', 'jf.mod', 'jf.m-normal', 'jf.m-duman', 'jf.boy', 'jf.en', 'jf.yukseklik', 'jf.kapasite', 'jf.kapasite-tunel', 'jf.birim-arac', 'jf.trafik', 'jf.birim-trafik',
   'jf.hacim', 'jf.debi', 'jf.belirleyen', 'jf.b-alan', 'jf.b-co', 'jf.b-duman', 'jf.debi-co', 'jf.arac', 'jf.ach', 'jf.hiz', 'jf.itki', 'jf.ana-fan', 'jf.uy-hiz', 'jf.uy-kritik', 'jf.uy-kapasite', 'jf.cfd',
   'jf.hata-olcu', 'jf.hata-arac', 'jf.oner', 'jf.oner-n', 'jf.oner-aralik', 'jf.oner-girdi', 'jf.oner-veri', 'jf.oner-yok',

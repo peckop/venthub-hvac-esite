@@ -7,9 +7,10 @@ vi.mock('@/lib/services/katalog/yukleyici', () => ({}))
 vi.mock('@/lib/services/katalog/onbellek', () => ({ katalogOnbellegi: async (g: { oku: () => Promise<unknown> }) => g.oku() }))
 vi.mock('@/lib/supabase/okuma', () => ({ supabaseOkumaIstemcisi: () => ({}) }))
 
-import { KADEME_PARCA_BOYUTU, fanVeriSetiOku, fanVeriSetiSogukOku, kategoriHaritasi, seriKullanimlariOku, type HesaplaAdayYukleyicileri } from './hesapla-adaylar-yukle'
+import { KADEME_ESZAMANLILIGI, KADEME_PARCA_BOYUTU, eszamanlilikSiniri, fanVeriSetiOku, fanVeriSetiSogukOku, kategoriHaritasi, seriKullanimlariOku, type HesaplaAdayYukleyicileri } from './hesapla-adaylar-yukle'
 import { adayKur } from './hesapla-adaylar'
-import { BOYUT_UYARI_BAYT, sogukAsamalariTopla } from './hesapla-soguk-olcum'
+import { EK_KALEM_EN_COK, BOYUT_UYARI_BAYT, sogukAsamalariTopla } from './hesapla-soguk-olcum'
+import { gecerliOkumaKaydi, istekOlc, parcaOlcuruBaslat, sonucuKaydet } from '@/lib/services/katalog/okuma-olcumu'
 
 /** URN-432: toplu okuma sözleşmesi: seri ya da model sayısı çağrı sayısını ARTIRMAZ (N+1 yok). Yalnız fikstür. */
 
@@ -68,6 +69,30 @@ describe('fanVeriSetiOku: toplu okuma (N+1 yok)', () => {
     expect(cagrilar.ses.flat().sort()).toEqual([...hepsi].sort())
   })
 
+  it('kademe istekleri en çok KADEME_ESZAMANLILIGI kadar aynı anda uçar (URN-436); 1.200 model = 24 istek, sonuç tavansız yolla aynı', async () => {
+    const { y, cagrilar } = kur(120, 10)
+    let ucusta = 0
+    let enCok = 0
+    const sarmala = <T,>(oku: (ids: readonly string[]) => Promise<T>) => async (ids: readonly string[]): Promise<T> => {
+      ucusta += 1
+      enCok = Math.max(enCok, ucusta)
+      try {
+        await new Promise<void>((coz) => setTimeout(coz, 1))
+        return await oku(ids)
+      } finally {
+        ucusta -= 1
+      }
+    }
+    const sinirli: HesaplaAdayYukleyicileri = { ...y, egriKademeleri: sarmala(y.egriKademeleri), sesKademeleri: sarmala(y.sesKademeleri) }
+    const veri = await fanVeriSetiOku(sinirli, 'tr')
+    expect(cagrilar.egri).toHaveLength(12)
+    expect(cagrilar.ses).toHaveLength(12)
+    expect(enCok).toBeLessThanOrEqual(KADEME_ESZAMANLILIGI)
+    expect(enCok).toBeGreaterThan(1)
+    const { y: y2 } = kur(120, 10)
+    expect(veri).toEqual(await fanVeriSetiOku(y2, 'tr'))
+  })
+
   it('aracın bilmediği kategorinin serisi için model ve kademe okunmaz', async () => {
     const { y, cagrilar } = kur(2, 3, [{ kategori: 'k-baska' }, { kategori: 'k-baska' }])
     const veri = await fanVeriSetiOku(y, 'tr')
@@ -93,6 +118,29 @@ describe('fanVeriSetiOku: toplu okuma (N+1 yok)', () => {
     const veri = await fanVeriSetiOku(y, 'tr')
     expect(veri.egri).toHaveLength(1)
     expect(new Set(veri.model.map((m) => m.e))).toEqual(new Set([0]))
+  })
+})
+
+describe('eszamanlilikSiniri', () => {
+  it('tavanı aşmaz, FIFO sırayla yürür, sonuçları kendi işine döner; hata yuvayı serbest bırakır', async () => {
+    const sinir = eszamanlilikSiniri(2)
+    let ucusta = 0
+    let enCok = 0
+    const sira: number[] = []
+    const is = (n: number, hata = false) => async (): Promise<number> => {
+      ucusta += 1
+      enCok = Math.max(enCok, ucusta)
+      sira.push(n)
+      await new Promise<void>((coz) => setTimeout(coz, 1))
+      ucusta -= 1
+      if (hata) throw new Error('x')
+      return n
+    }
+    const sonuc = await Promise.allSettled([1, 2, 3, 4, 5].map((n) => sinir(is(n, n === 2))))
+    expect(enCok).toBe(2)
+    expect(sira).toEqual([1, 2, 3, 4, 5])
+    expect(sonuc.map((s) => (s.status === 'fulfilled' ? s.value : 'ret'))).toEqual([1, 'ret', 3, 4, 5])
+    expect(await sinir(is(9))).toBe(9)
   })
 })
 
@@ -262,14 +310,67 @@ describe('fanVeriSetiSogukOku: soğuk yolun ölçümü, boyut ve günlük (URN-4
     expect(JSON.stringify(k)).not.toContain('SKU-')
   })
 
+  it('günlük satırı süreç yaşını ve isteğin kaynağını taşır (önbellek neden düştü: yeniden başlama mı, ısıtma mı ziyaretçi mi)', async () => {
+    const { y } = kur(1, 2)
+    const yaz = stderrYaz()
+    await sogukAsamalariTopla(() => fanVeriSetiSogukOku('tr', y), 'isitma')
+    await sogukAsamalariTopla(() => fanVeriSetiSogukOku('tr', y))
+    await fanVeriSetiSogukOku('tr', y)
+    const kayit = satirlar(yaz).filter((k) => k.olay === 'hesapla-fan-veri-seti-soguk')
+    yaz.mockRestore()
+    expect(kayit.map((k) => k.kaynak)).toEqual(['isitma', 'ziyaretci', 'bilinmiyor'])
+    for (const k of kayit) expect(Number.isInteger(k.uptimeSn)).toBe(true)
+  })
+
   it('istek kapsamı varsa aşamalar route\'a taşınır (Server-Timing kaynağı); kapsam yoksa hata vermez', async () => {
     const { y } = kur(1, 2)
     const yaz = stderrYaz()
     const { asamalar } = await sogukAsamalariTopla(() => fanVeriSetiSogukOku('en', y))
     await fanVeriSetiSogukOku('en', y)
     yaz.mockRestore()
-    expect(asamalar.map((a) => a.ad).sort()).toEqual(['hesap', 'kademe', 'kategoriler', 'kullanimlar', 'marka-listesi', 'modeller', 'seriler', 'toplam'])
+    // Aşama kalemleri aynen; süre dökümü ek kalemleri (`m-*`, `k-*`) ayrı sayılır (aşağıdaki sınav).
+    expect(asamalar.map((a) => a.ad).filter((ad) => !/^[mk]-/.test(ad)).sort()).toEqual(['hesap', 'kademe', 'kategoriler', 'kullanimlar', 'marka-listesi', 'modeller', 'seriler', 'toplam'])
     expect(asamalar.every((a) => Number.isFinite(a.ms) && a.ms >= 0)).toBe(true)
+  })
+
+  it('süre dökümü: parça ölçümü aşamaya bağlanır, günlük alanları ve başlık kalemleri (en çok 12) yazılır, veri seti sıcak yolla bayt bayt aynıdır', async () => {
+    const { y } = kur(2, 3)
+    const olcurlu: HesaplaAdayYukleyicileri = {
+      ...y,
+      seriModelleri: async (ids) => {
+        const o = parcaOlcuruBaslat('aile-modelleri-parcasi')
+        if (o === undefined) return y.seriModelleri(ids)
+        try {
+          return await o.sar(async () => {
+            const kayit = gecerliOkumaKaydi()
+            await istekOlc(kayit, async () => 1)
+            sonucuKaydet(kayit, [{ a: 1 }, { a: 2 }])
+            return y.seriModelleri(ids)
+          })()
+        } finally {
+          o.bitir()
+        }
+      },
+    }
+    const yaz = stderrYaz()
+    const { sonuc: veri, asamalar } = await sogukAsamalariTopla(() => fanVeriSetiSogukOku('tr', olcurlu))
+    const k = satirlar(yaz).find((s) => s.olay === 'hesapla-fan-veri-seti-soguk')!
+    yaz.mockRestore()
+    expect(JSON.stringify(veri)).toBe(JSON.stringify(await fanVeriSetiOku(y, 'tr')))
+    expect(k.modeller).toMatchObject({ parca: 1, satir: 2, istekSayisi: 1, isabet: 0 })
+    expect(k.kademe).toMatchObject({ parca: 0, satir: 0 })
+    expect(k.parcalar).toHaveLength(1)
+    expect(k.parcalar).toMatchObject([{ ad: 'aile-modelleri-parcasi', asama: 'modeller', satir: 2, isabet: false }])
+    const ek = asamalar.filter((a) => /^[mk]-/.test(a.ad))
+    expect(ek.map((a) => a.ad)).toEqual(['m-istek', 'm-json', 'm-onb', 'm-uzun', 'm-bekle', 'k-istek', 'k-json', 'k-onb', 'k-uzun', 'k-bekle'])
+    expect(ek.length).toBeLessThanOrEqual(EK_KALEM_EN_COK - 1)
+    expect(ek[0]?.not).toMatch(/^p=1 s=2 B=\d+ d=0$/)
+    expect(JSON.stringify(k)).not.toContain('SKU-')
+  })
+
+  it('ölçüm kapsamı dışında (sıcak yol) parça ölçer yoktur ve veri seti aynıdır', async () => {
+    expect(parcaOlcuruBaslat('x')).toBeUndefined()
+    expect(gecerliOkumaKaydi()).toBeUndefined()
   })
 
   it('JSON boyutu 1,5 MB eşiğini aşınca ayrı UYARI satırı yazılır; altındaysa yazılmaz', async () => {

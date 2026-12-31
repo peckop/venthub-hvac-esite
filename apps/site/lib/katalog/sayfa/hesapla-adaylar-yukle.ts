@@ -14,7 +14,23 @@ import { gunluk } from '@/lib/tazeleme/gunluk'
 import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
 import { modelElenirMi } from './anasayfa'
 import { HESAPLA_GRUPLARI, adayKur, type KategoriBilgisi } from './hesapla-adaylar'
-import { BOYUT_SINIRI_BAYT, BOYUT_UYARI_BAYT, asamaOlc, boyutDurumu, sogukAsamaBildir, type AsamaOlcer, type AsamaSuresi } from './hesapla-soguk-olcum'
+import {
+  BOYUT_SINIRI_BAYT,
+  BOYUT_UYARI_BAYT,
+  EK_KALEM_EN_COK,
+  asamaDokumu,
+  asamaOlc,
+  boyutDurumu,
+  dokumGunlugu,
+  dokumKalemleri,
+  kalemSinirla,
+  parcaGunlugu,
+  sogukAsamaBildir,
+  sogukIstekKaynagi,
+  type AsamaOlcer,
+  type AsamaSuresi,
+} from './hesapla-soguk-olcum'
+import { okumaOlcumuKapsaminda } from '@/lib/services/katalog/okuma-olcumu'
 
 /**
  * Hesapla fan veri setinin TOPLU ve ÖNBELLEKLİ okuması (URN-432, HS2-105..113). Yayındaki seriler -> modeller -> eğri ve ses kademeleri: her adım TOPLU
@@ -31,6 +47,29 @@ import { BOYUT_SINIRI_BAYT, BOYUT_UYARI_BAYT, asamaOlc, boyutDurumu, sogukAsamaB
 
 /** Kademe okumalarının tek çağrıdaki en çok model sayısı: yükleyicilerin etiket sınırı (`SES_KADEME_EN_COK_MODEL`, 100) altında kalır. */
 export const KADEME_PARCA_BOYUTU = 100
+
+/** Kademe aşamasında aynı anda uçuşta tutulan en çok istek (URN-436: 24 eşzamanlı istek yayında 2-15 sn sürdü; yayın sonrası günlükle ayarlanır). */
+export const KADEME_ESZAMANLILIGI = 6
+
+/**
+ * Aynı anda en çok `tavan` işi çalıştıran sınırlayıcı (FIFO). Yuva, bekleyene DEVREDİLİR (sayaç düşmeden): araya giren yeni çağrı tavanı aşamaz.
+ * Hata `is`'ten yükselir ve yuvayı serbest bırakır; sıra karışmaz.
+ */
+export function eszamanlilikSiniri(tavan: number): <T>(is: () => Promise<T>) => Promise<T> {
+  let calisan = 0
+  const kuyruk: Array<() => void> = []
+  return async <T>(is: () => Promise<T>): Promise<T> => {
+    if (calisan >= tavan) await new Promise<void>((coz) => kuyruk.push(coz))
+    else calisan += 1
+    try {
+      return await is()
+    } finally {
+      const siradaki = kuyruk.shift()
+      if (siradaki === undefined) calisan -= 1
+      else siradaki()
+    }
+  }
+}
 
 export interface HesaplaAdayYukleyicileri {
   yayindakiSeriler(): Promise<readonly KatalogAile[]>
@@ -94,7 +133,13 @@ export async function fanVeriSetiOku(y: HesaplaAdayYukleyicileri, dil: Dil, olc?
   const modelIdleri = [...new Set(seriler.flatMap((s) => (modeller.get(s.id)?.modeller ?? []).filter((m) => !modelElenirMi(m)).map((m) => m.id)))].sort()
   const parcalar = parcala(modelIdleri, KADEME_PARCA_BOYUTU)
   const kademeOku = async () => {
-    const [egriParcalari, sesParcalari] = await Promise.all([Promise.all(parcalar.map((p) => y.egriKademeleri(p))), Promise.all(parcalar.map((p) => y.sesKademeleri(p)))])
+    // Eşzamanlılık tavanı (URN-436): ~24 isteğin hepsi aynı anda atılınca yayında her biri 2-15 sn sürdü (28 ms'lik sorgular, DB'de ortalama 22 ms);
+    // en çok `KADEME_ESZAMANLILIGI` istek uçuşta tutulur. Sıra ve sonuç aynı: önce eğri parçaları, sonra ses parçaları, parça sırasıyla.
+    const sinir = eszamanlilikSiniri(KADEME_ESZAMANLILIGI)
+    const [egriParcalari, sesParcalari] = await Promise.all([
+      Promise.all(parcalar.map((p) => sinir(() => y.egriKademeleri(p)))),
+      Promise.all(parcalar.map((p) => sinir(() => y.sesKademeleri(p)))),
+    ])
     return { egri: egriParcalari.flat(), ses: sesParcalari.flat() }
   }
   const kademeler = parcalar.length === 0 ? { egri: [], ses: [] } : await asamaOlc(olc, 'kademe', kademeOku)
@@ -110,19 +155,30 @@ export async function fanVeriSetiOku(y: HesaplaAdayYukleyicileri, dil: Dil, olc?
 export async function fanVeriSetiSogukOku(dil: Dil, y: HesaplaAdayYukleyicileri = HESAPLA_ADAY_YUKLEYICILERI): Promise<FanVeriSeti> {
   const asamalar: AsamaSuresi[] = []
   const bas = performance.now()
-  const veri = await fanVeriSetiOku(y, dil, (ad, ms) => void asamalar.push({ ad, ms }))
+  // Parça ölçümü (URN-436): aynı soğuk koşuda önbellek parçalarının istek / dönüştürme / önbellek süreleri toplanır.
+  const { sonuc: veri, olcum } = await okumaOlcumuKapsaminda(() => fanVeriSetiOku(y, dil, (ad, ms) => void asamalar.push({ ad, ms })))
   const toplamMs = performance.now() - bas
   const bayt = Buffer.byteLength(JSON.stringify(veri))
   const durum = boyutDurumu(bayt)
+  const asamaMs = (ad: string): number => asamalar.find((a) => a.ad === ad)?.ms ?? 0
+  const modeller = asamaDokumu(asamaMs('modeller'), olcum.parcalar.filter((p) => p.asama === 'modeller'))
+  const kademe = asamaDokumu(asamaMs('kademe'), olcum.parcalar.filter((p) => p.asama === 'kademe'))
   gunluk('bilgi', 'hesapla-fan-veri-seti-soguk', {
     dil,
+    // Önbellek neden düştü (URN-436): süreç yaşı (yeniden başlama mı) ve soğuk koşuyu başlatan istek (açılış ısıtması mı ziyaretçi mi).
+    uptimeSn: Math.floor(process.uptime()),
+    kaynak: sogukIstekKaynagi(),
     toplamMs: Math.round(toplamMs),
     asamalar: Object.fromEntries(asamalar.map((a) => [a.ad, Math.round(a.ms)])),
     bayt,
     modelSayisi: veri.model.length,
+    modeller: dokumGunlugu(modeller),
+    kademe: dokumGunlugu(kademe),
+    parcalar: olcum.parcalar.map(parcaGunlugu),
+    parcasiz: { istekMs: Math.round(olcum.parcasiz.istekMs), istekSayisi: olcum.parcasiz.istekSayisi, satir: olcum.parcasiz.satir, tahminiBayt: olcum.parcasiz.bayt },
   })
   if (durum !== 'tamam') gunluk('uyari', 'hesapla-fan-veri-seti-buyuk', { dil, bayt, durum, esikBayt: BOYUT_UYARI_BAYT, sinirBayt: BOYUT_SINIRI_BAYT })
-  sogukAsamaBildir([...asamalar, { ad: 'toplam', ms: toplamMs }])
+  sogukAsamaBildir([...asamalar, { ad: 'toplam', ms: toplamMs }, ...kalemSinirla([...dokumKalemleri('m', modeller), ...dokumKalemleri('k', kademe)], EK_KALEM_EN_COK - 1)])
   return veri
 }
 
@@ -138,8 +194,10 @@ export const HESAPLA_ADAY_YUKLEYICILERI: HesaplaAdayYukleyicileri = {
   seriKullanimlari: () => seriKullanimlariOku(supabaseOkumaIstemcisi()),
 }
 
-export const fanVeriSetiYukle = cache(async (dil: Dil): Promise<FanVeriSeti> =>
-  katalogOnbellegi({
+export const fanVeriSetiYukle = cache(async (dil: Dil): Promise<FanVeriSeti> => {
+  // Dış girdinin yazımı (URN-436): okuma bitişinden `unstable_cache` dönüşüne kadar geçen süre (yazım + JSON). Yalnız soğuk koşuda dolar; isabette `okuBitis` hiç atanmaz.
+  let okuBitis: number | undefined
+  const veri = await katalogOnbellegi({
     ad: 'hesapla-fan-veri-seti',
     kiraciId: VITRIN_KIRACI_ID,
     diller: [dil],
@@ -151,6 +209,16 @@ export const fanVeriSetiYukle = cache(async (dil: Dil): Promise<FanVeriSeti> =>
       etiket.liste(kiraciId, d, 'marka'),
       etiket.kademe(kiraciId, d),
     ],
-    oku: () => fanVeriSetiSogukOku(dil),
-  }),
-)
+    oku: async () => {
+      const v = await fanVeriSetiSogukOku(dil)
+      okuBitis = performance.now()
+      return v
+    },
+  })
+  if (okuBitis !== undefined) {
+    const yazimMs = performance.now() - okuBitis
+    gunluk('bilgi', 'hesapla-fan-veri-seti-yazim', { dil, yazimMs: Math.round(yazimMs) })
+    sogukAsamaBildir([{ ad: 'yazim', ms: yazimMs }])
+  }
+  return veri
+})

@@ -227,6 +227,8 @@ const TUR_TEKIL_TR_YINELEMESI = { 'tur.tekil.frequency-converters': ['ds.bul-cih
 const RAF_EN_YINELEMESI = { 'ds.raf-verimlilik': ['t.verim'] }
 /** Kullanıcılar işlem günlüğü (STS-135): EN "Deleted" üretilmiş `ez.is-sil` ile aynı kelime; TR karşılığı farklıdır ("Sildi" ≠ "Silindi"), anahtar ikisi için tek olmak zorunda. */
 const KULLANICI_G_SILDI_EN_YINELEMESI = { 'sy.ku-g-sildi': ['ez.is-sil'] }
+/** TSR-332: TR eş sesli. "Bütün hesaplar" `tz.her-hesap`ta para hesaplarıdır (EN "All accounts"), `ha.tum-hesaplar`da hesap araçları (EN "All calculators"); takma ad EN'de yanlış metin verirdi. */
+const TUM_HESAPLAR_TR_YINELEMESI = { 'ha.tum-hesaplar': ['tz.her-hesap'] }
 const SES_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
 const GERI_ARAMA_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/geri-arama.tsx')
 const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
@@ -315,11 +317,12 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
   })
 
   it('prototipte karşılığı olan metin YİNELENMEZ: ek değerler üretilmiş sözlükte aynı dilde başka anahtarın değeri değil', () => {
-    expect(yinelenenler(trEk, tr, 'tr')).toEqual({ ...BM_TR_YINELEMESI, ...ALT479_TR_YINELEMESI, ...TUR_TEKIL_TR_YINELEMESI })
+    expect(yinelenenler(trEk, tr, 'tr')).toEqual({ ...BM_TR_YINELEMESI, ...ALT479_TR_YINELEMESI, ...TUR_TEKIL_TR_YINELEMESI, ...TUM_HESAPLAR_TR_YINELEMESI })
     expect(yinelenenler(enEk, en, 'en')).toEqual({ ...ALT479_EN_YINELEMESI, ...RAF_EN_YINELEMESI, ...KULLANICI_G_SILDI_EN_YINELEMESI, ...TUR_TEKIL_EN_YINELEMESI })
     // İstisna listesi büyümez: yeni bir istisna bu satırı bilerek değiştirmeyi gerektirir (kuralın kendisi gevşetilmez).
     expect(Object.keys(RAF_EN_YINELEMESI)).toEqual(['ds.raf-verimlilik'])
     expect(Object.keys(KULLANICI_G_SILDI_EN_YINELEMESI)).toEqual(['sy.ku-g-sildi'])
+    expect(Object.keys(TUM_HESAPLAR_TR_YINELEMESI)).toEqual(['ha.tum-hesaplar'])
     expect(Object.keys(ALT479_TR_YINELEMESI)).toHaveLength(5)
     expect(Object.keys(ALT479_EN_YINELEMESI)).toHaveLength(2)
     expect(Object.keys(BM_TR_YINELEMESI)).toHaveLength(2)
