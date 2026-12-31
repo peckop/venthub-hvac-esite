@@ -7,7 +7,7 @@ vi.mock('@/lib/services/katalog/yukleyici', () => ({}))
 vi.mock('@/lib/services/katalog/onbellek', () => ({ katalogOnbellegi: async (g: { oku: () => Promise<unknown> }) => g.oku() }))
 vi.mock('@/lib/supabase/okuma', () => ({ supabaseOkumaIstemcisi: () => ({}) }))
 
-import { KADEME_PARCA_BOYUTU, fanVeriSetiOku, fanVeriSetiSogukOku, kategoriHaritasi, seriKullanimlariOku, type HesaplaAdayYukleyicileri } from './hesapla-adaylar-yukle'
+import { KADEME_ESZAMANLILIGI, KADEME_PARCA_BOYUTU, eszamanlilikSiniri, fanVeriSetiOku, fanVeriSetiSogukOku, kategoriHaritasi, seriKullanimlariOku, type HesaplaAdayYukleyicileri } from './hesapla-adaylar-yukle'
 import { adayKur } from './hesapla-adaylar'
 import { EK_KALEM_EN_COK, BOYUT_UYARI_BAYT, sogukAsamalariTopla } from './hesapla-soguk-olcum'
 import { gecerliOkumaKaydi, istekOlc, parcaOlcuruBaslat, sonucuKaydet } from '@/lib/services/katalog/okuma-olcumu'
@@ -69,6 +69,30 @@ describe('fanVeriSetiOku: toplu okuma (N+1 yok)', () => {
     expect(cagrilar.ses.flat().sort()).toEqual([...hepsi].sort())
   })
 
+  it('kademe istekleri en çok KADEME_ESZAMANLILIGI kadar aynı anda uçar (URN-436); 1.200 model = 24 istek, sonuç tavansız yolla aynı', async () => {
+    const { y, cagrilar } = kur(120, 10)
+    let ucusta = 0
+    let enCok = 0
+    const sarmala = <T,>(oku: (ids: readonly string[]) => Promise<T>) => async (ids: readonly string[]): Promise<T> => {
+      ucusta += 1
+      enCok = Math.max(enCok, ucusta)
+      try {
+        await new Promise<void>((coz) => setTimeout(coz, 1))
+        return await oku(ids)
+      } finally {
+        ucusta -= 1
+      }
+    }
+    const sinirli: HesaplaAdayYukleyicileri = { ...y, egriKademeleri: sarmala(y.egriKademeleri), sesKademeleri: sarmala(y.sesKademeleri) }
+    const veri = await fanVeriSetiOku(sinirli, 'tr')
+    expect(cagrilar.egri).toHaveLength(12)
+    expect(cagrilar.ses).toHaveLength(12)
+    expect(enCok).toBeLessThanOrEqual(KADEME_ESZAMANLILIGI)
+    expect(enCok).toBeGreaterThan(1)
+    const { y: y2 } = kur(120, 10)
+    expect(veri).toEqual(await fanVeriSetiOku(y2, 'tr'))
+  })
+
   it('aracın bilmediği kategorinin serisi için model ve kademe okunmaz', async () => {
     const { y, cagrilar } = kur(2, 3, [{ kategori: 'k-baska' }, { kategori: 'k-baska' }])
     const veri = await fanVeriSetiOku(y, 'tr')
@@ -94,6 +118,29 @@ describe('fanVeriSetiOku: toplu okuma (N+1 yok)', () => {
     const veri = await fanVeriSetiOku(y, 'tr')
     expect(veri.egri).toHaveLength(1)
     expect(new Set(veri.model.map((m) => m.e))).toEqual(new Set([0]))
+  })
+})
+
+describe('eszamanlilikSiniri', () => {
+  it('tavanı aşmaz, FIFO sırayla yürür, sonuçları kendi işine döner; hata yuvayı serbest bırakır', async () => {
+    const sinir = eszamanlilikSiniri(2)
+    let ucusta = 0
+    let enCok = 0
+    const sira: number[] = []
+    const is = (n: number, hata = false) => async (): Promise<number> => {
+      ucusta += 1
+      enCok = Math.max(enCok, ucusta)
+      sira.push(n)
+      await new Promise<void>((coz) => setTimeout(coz, 1))
+      ucusta -= 1
+      if (hata) throw new Error('x')
+      return n
+    }
+    const sonuc = await Promise.allSettled([1, 2, 3, 4, 5].map((n) => sinir(is(n, n === 2))))
+    expect(enCok).toBe(2)
+    expect(sira).toEqual([1, 2, 3, 4, 5])
+    expect(sonuc.map((s) => (s.status === 'fulfilled' ? s.value : 'ret'))).toEqual([1, 'ret', 3, 4, 5])
+    expect(await sinir(is(9))).toBe(9)
   })
 })
 

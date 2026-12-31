@@ -126,7 +126,7 @@ export async function dayanikliOku<T extends { error: KatalogHataKaynagi | null 
   let yanit = await istekOlc(kayit, () => tazeSinyalle(sorgu))
   for (const ms of YENIDEN_DENEME_BEKLEMELERI_MS) {
     if (yanit.error === null || !gecicidirMi(yanit.error)) return yanit
-    await bekleOlc(kayit, () => bekle(ms))
+    await bekleOlc(kayit, () => bekle(ms), yanit.error.code ?? undefined)
     yanit = await istekOlc(kayit, () => tazeSinyalle(sorgu))
   }
   return yanit

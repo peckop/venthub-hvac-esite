@@ -43,7 +43,7 @@ describe('kapsam içinde', () => {
     const { olcum, sonuc } = await okumaOlcumuKapsaminda(() => listeOku('t', sorguYap([{ data: null, error: { code: '57014', message: 'iptal' } }, { data: satirlar, error: null }]), bekle))
     expect(sonuc).toEqual(satirlar)
     expect(bekle).toHaveBeenCalledTimes(1)
-    expect(olcum.parcasiz).toMatchObject({ istekSayisi: 2, yenidenDeneme: 1, satir: 2 })
+    expect(olcum.parcasiz).toMatchObject({ istekSayisi: 2, yenidenDeneme: 1, yenidenKodlar: ['57014'], satir: 2 })
     expect(olcum.parcasiz.bayt).toBe(Buffer.byteLength(JSON.stringify(satirlar)))
     expect(olcum.parcasiz.istekMs).toBeGreaterThanOrEqual(0)
   })

@@ -82,6 +82,15 @@ export interface AsamaDokumu {
   yenidenDeneme: number
   /** Yeniden deneme beklemesi (ms) toplamı. */
   yenidenBeklemeMs: number
+  /** Yeniden denemeye yol açan hata kodları, kod başına sayı ("57014:4,25P02:2"); yeniden deneme yoksa boş. */
+  yenidenKodlar: string
+}
+
+/** Hata kodu listesini "kod:sayı" özetine çevirir (kod adına göre sıralı, deterministik). */
+export function kodOzeti(kodlar: readonly string[]): string {
+  const sayac = new Map<string, number>()
+  for (const k of kodlar) sayac.set(k, (sayac.get(k) ?? 0) + 1)
+  return [...sayac].sort(([a], [b]) => a.localeCompare(b)).map(([k, n]) => `${k}:${n}`).join(',')
 }
 
 const enAz0 = (n: number): number => (n > 0 ? n : 0)
@@ -101,6 +110,7 @@ export function asamaDokumu(asamaMs: number, parcalar: readonly ParcaOlcumu[]): 
     istekSayisi: parcalar.reduce((t, p) => t + p.istekSayisi, 0),
     yenidenDeneme: parcalar.reduce((t, p) => t + p.yenidenDeneme, 0),
     yenidenBeklemeMs: parcalar.reduce((t, p) => t + p.bekleMs, 0),
+    yenidenKodlar: kodOzeti(parcalar.flatMap((p) => p.yenidenKodlar)),
   }
 }
 
@@ -128,12 +138,13 @@ export function parcaGunlugu(p: ParcaOlcumu): Record<string, string | number | b
     tahminiBayt: p.bayt,
     istek: p.istekSayisi,
     yenidenDeneme: p.yenidenDeneme,
+    yenidenKodlar: kodOzeti(p.yenidenKodlar),
     isabet: p.isabet,
   }
 }
 
 /** Günlük için dökümü yuvarlar (ms tamsayı). */
-export function dokumGunlugu(d: AsamaDokumu): Record<string, number> {
+export function dokumGunlugu(d: AsamaDokumu): Record<string, number | string> {
   return {
     parca: d.parca,
     isabet: d.isabet,
@@ -147,6 +158,7 @@ export function dokumGunlugu(d: AsamaDokumu): Record<string, number> {
     istekSayisi: d.istekSayisi,
     yenidenDeneme: d.yenidenDeneme,
     yenidenBeklemeMs: Math.round(d.yenidenBeklemeMs),
+    yenidenKodlar: d.yenidenKodlar,
   }
 }
 
