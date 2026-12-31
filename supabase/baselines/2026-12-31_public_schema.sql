@@ -8654,6 +8654,10 @@ begin
   values (v_kiraci, 'manual', 'draft', null, v_ad, v_eposta, v_tel, v_para)
   returning id into v_teklif;
 
+  -- STS-130: taslağı açan kişi SORUMLU yazılır (okuma politikası "kendi" kuralını buradan okur). Atayan = kendisi; aynı işlem, kiracı canlı profilden.
+  insert into public.venthub_quote_assignments (quote_id, tenant_id, user_id, atayan)
+  values (v_teklif, v_kiraci, v_aktor, v_aktor);
+
   for k, s in select e.value, e.ordinality from jsonb_array_elements(p_kalemler) with ordinality as e(value, ordinality) loop
     if jsonb_typeof(k) <> 'object' then
       raise exception 'quote_manual_taslak_olustur: kalem nesne olmali' using errcode = '22023';
@@ -8739,7 +8743,7 @@ begin
 
   insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
   values (v_aktor, 'venthub_quotes', v_teklif::text, 'quote_manual_create', null,
-          jsonb_build_object('kalem_sayisi', v_adet, 'source', 'manual', 'para', v_para), 'elle teklif taslagi', v_kiraci);
+          jsonb_build_object('kalem_sayisi', v_adet, 'source', 'manual', 'para', v_para, 'sorumlu_yazildi', true), 'elle teklif taslagi', v_kiraci);
 
   return v_teklif;
 end
@@ -8749,7 +8753,7 @@ $_$;
 ALTER FUNCTION "public"."quote_manual_taslak_olustur"("p_baslik" "jsonb", "p_kalemler" "jsonb") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."quote_manual_taslak_olustur"("p_baslik" "jsonb", "p_kalemler" "jsonb") IS 'STS-130: panelden elle teklif taslagi acar (source manual, status draft, numarasiz, user_id NULL). Kapi icerde: erp_yetki_alan_k(teklif, ekle), kiraci canli profilden. Baslik: contact_name, contact_email ve contact_phone zorunlu, currency (varsayilan TRY). Kalemler 1..50: product_id ayni kiracida var, silinmemis ve arsivde olmayan urun olmali, ad canli urunden, qty 1..9999, unit_price/tax_rate opsiyonel, discount_rate yalniz 0; kalem toplami numeric(12,2) sinirina sigmali; line_total NULL. Tek islem; hatada 22023, yetkisizde 42501. Denetim satiri kisisel veri icermez. Talep bildirimi (ileti) manual kaynakta tetiklenmez. UYARI: sales rolu ekle kapisindan gecer ve fiyat yazar; sales okuma yolu PR-C oncesi cozulmeli.';
+COMMENT ON FUNCTION "public"."quote_manual_taslak_olustur"("p_baslik" "jsonb", "p_kalemler" "jsonb") IS 'STS-130: panelden elle teklif taslagi acar (source manual, status draft, numarasiz, user_id NULL) ve acani SORUMLU yazar (venthub_quote_assignments). Kapi icerde: erp_yetki_alan_k(teklif, ekle), kiraci canli profilden. Baslik: contact_name, contact_email ve contact_phone zorunlu, currency (varsayilan TRY). Kalemler 1..50: product_id ayni kiracida var, silinmemis ve arsivde olmayan urun olmali, ad canli urunden, qty 1..9999, unit_price/tax_rate opsiyonel, discount_rate yalniz 0; kalem toplami numeric(12,2) sinirina sigmali; line_total NULL. Tek islem; hatada 22023, yetkisizde 42501. Denetim satiri kisisel veri icermez. Talep bildirimi (ileti) manual kaynakta tetiklenmez.';
 
 
 
@@ -8794,6 +8798,15 @@ begin
   select a.user_id into v_eski
     from public.venthub_quote_assignments a
    where a.quote_id = p_quote and a.tenant_id = v_kiraci;
+
+  -- STS-130: atama artık OKUMA hakkı verir (quotes_select_sorumlu). Yönetici olmayan aktör yalnız SORUMLUSU KENDİSİ olan teklifi devredebilir/bırakabilir;
+  -- sahipsiz ya da başkasının teklifini üstlenemez (aksi hâlde satışçı atama işleviyle başkasının teklifini kendine alıp okurdu). Yönetici (profil: admin, super_admin; canlı profil) kısıtsızdır.
+  if v_eski is distinct from v_aktor and not exists (
+    select 1 from public.user_profiles up
+     where up.id = v_aktor and up.tenant_id = v_kiraci and up.role in ('admin', 'super_admin')
+  ) then
+    raise exception 'yetkisiz: teklif sorumlusu yalniz yonetici ya da mevcut sorumlu tarafindan degistirilir' using errcode = '42501';
+  end if;
 
   -- Değişiklik yok: yazma ve denetim satırı yok (idempotent).
   if v_eski is not distinct from p_user then
@@ -20074,6 +20087,12 @@ CREATE POLICY "quote_items_select_own_or_admin" ON "public"."venthub_quote_items
 
 
 
+CREATE POLICY "quote_items_select_sorumlu" ON "public"."venthub_quote_items" FOR SELECT TO "authenticated" USING ((("tenant_id" = "public"."jwt_tenant_id"()) AND ("tenant_id" = ( SELECT "public"."erp_kiracim"() AS "erp_kiracim")) AND ( SELECT "public"."erp_yetki_alan_k"('teklif'::"text", 'gor'::"text") AS "erp_yetki_alan_k") AND (EXISTS ( SELECT 1
+   FROM "public"."venthub_quote_assignments" "a"
+  WHERE (("a"."quote_id" = "venthub_quote_items"."quote_id") AND ("a"."tenant_id" = "venthub_quote_items"."tenant_id") AND ("a"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))));
+
+
+
 CREATE POLICY "quote_items_update_admin" ON "public"."venthub_quote_items" FOR UPDATE TO "authenticated" USING ((("tenant_id" = "public"."jwt_tenant_id"()) AND ( SELECT "public"."is_admin_user"() AS "is_admin_user"))) WITH CHECK ((("tenant_id" = "public"."jwt_tenant_id"()) AND ( SELECT "public"."is_admin_user"() AS "is_admin_user")));
 
 
@@ -20090,6 +20109,12 @@ CREATE POLICY "quotes_insert" ON "public"."venthub_quotes" FOR INSERT TO "authen
 
 
 CREATE POLICY "quotes_select_own_or_admin" ON "public"."venthub_quotes" FOR SELECT TO "authenticated" USING ((("tenant_id" = "public"."jwt_tenant_id"()) AND (("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ( SELECT "public"."is_admin_user"() AS "is_admin_user"))));
+
+
+
+CREATE POLICY "quotes_select_sorumlu" ON "public"."venthub_quotes" FOR SELECT TO "authenticated" USING ((("tenant_id" = "public"."jwt_tenant_id"()) AND ("tenant_id" = ( SELECT "public"."erp_kiracim"() AS "erp_kiracim")) AND ( SELECT "public"."erp_yetki_alan_k"('teklif'::"text", 'gor'::"text") AS "erp_yetki_alan_k") AND (EXISTS ( SELECT 1
+   FROM "public"."venthub_quote_assignments" "a"
+  WHERE (("a"."quote_id" = "venthub_quotes"."id") AND ("a"."tenant_id" = "venthub_quotes"."tenant_id") AND ("a"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))));
 
 
 
