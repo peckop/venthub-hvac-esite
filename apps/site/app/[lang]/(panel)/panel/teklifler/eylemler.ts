@@ -9,6 +9,7 @@ import { type Okuma, type YerOzeti, type YetkiliOzeti, yerleriOku, yetkilileriOk
 import { sorumluyuZorla } from '@/lib/panel/teklifler/sorumlu-kurali'
 import { manuelTaslakAc, type TaslakSonucu } from '@/lib/panel/teklifler/taslak-yazma'
 import { type UrunAramaSonucu, urunAra } from '@/lib/panel/teklifler/urun-arama'
+import { type YetkiliSonucu, yetkiliEkle } from '@/lib/panel/teklifler/yetkili-ekle'
 import { type AdayOkumasi, type SorumluSonucu, sorumluAdaylariOku, sorumluAta } from '@/lib/panel/teklifler/sorumlu-yazma'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
@@ -74,6 +75,17 @@ export async function teklifCariOlustur(girdi: unknown): Promise<CariSonucu> {
   const supabase = await supabaseSunucuIstemcisi()
   if (!cariIstemcisiMi(supabase)) return { ok: false, kod: 'kayit-yapilamadi' }
   return cariOlustur(supabase, girdi)
+}
+
+/**
+ * "Yeni teklif" › Yetkili "+" (STS-169): mevcut cariye yetkili ekler (servis katmanından doğrudan `cari_yetkili` ekleme; yetki ve kiracı kapısı veritabanı politikasındadır).
+ * `panelKapisi` ilk ifade. Kiracı YALNIZ doğrulanmış belirteçten çözülür (imzada yok); `cari_id` serviste kiracıda ve okunabilir cariler arasında doğrulanır. Dönüş sabit şekil.
+ */
+export async function teklifYetkiliEkle(cariId: unknown, girdi: unknown): Promise<YetkiliSonucu> {
+  await panelKapisi()
+  const supabase = await supabaseSunucuIstemcisi()
+  const kim = await cagiranBilgisi(supabase)
+  return yetkiliEkle(supabase, kim.kiraciId, cariId, girdi)
 }
 
 /** Cari seçilince yetkilileri okur (prototip "Yetkili"). Kiracı yalnız belirteçten; yazı ham gider, doğrulama serviste (geçersiz kimlik ağa çıkmaz). */

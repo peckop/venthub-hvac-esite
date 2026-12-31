@@ -51,9 +51,15 @@ describe('cariOlustur', () => {
     expect(await cariOlustur(istemci({ data: null, error: { code: 'XX000', message: 'x' } }).i, { unvan: 'A' })).toEqual({ ok: false, kod: 'kayit-yapilamadi' })
     expect(await cariOlustur(istemci(new Error('ağ')).i, { unvan: 'A' })).toEqual({ ok: false, kod: 'ag' })
   })
-  it('biçimsiz yanıt başarı sayılmaz', async () => {
-    expect(await cariOlustur(istemci({ data: { cari_id: 'x', kod: 'C' }, error: null }).i, { unvan: 'A' })).toEqual({ ok: false, kod: 'kayit-yapilamadi' })
-    expect(await cariOlustur(istemci({ data: null, error: null }).i, { unvan: 'A' })).toEqual({ ok: false, kod: 'kayit-yapilamadi' })
+  it('biçimsiz başarı yanıtı "kaydedilemedi" demez: doğrulanamadı (ag) anlamı döner', async () => {
+    expect(await cariOlustur(istemci({ data: { cari_id: 'x', kod: 'C' }, error: null }).i, { unvan: 'A' })).toEqual({ ok: false, kod: 'ag' })
+    expect(await cariOlustur(istemci({ data: null, error: null }).i, { unvan: 'A' })).toEqual({ ok: false, kod: 'ag' })
+    expect(await cariOlustur(istemci({ data: [], error: null }).i, { unvan: 'A' })).toEqual({ ok: false, kod: 'ag' })
+  })
+  it('p_cari yalnız beyaz listedeki alanları taşır (tenant_id, kod, pasif gibi fazlalıklar gitmez)', async () => {
+    const { i, rpc } = istemci({ data: { cari_id: CARI, kod: 'C-1', yetkili_id: null }, error: null })
+    await cariOlustur(i, { unvan: 'A', tenant_id: '99999999-9999-4999-8999-999999999999', kod: 'C-777', pasif: true })
+    expect(rpc).toHaveBeenCalledWith('cari_yetkili_ile_olustur', { p_cari: { unvan: 'A' }, p_yetkili: null })
   })
   it('yetkili kimliği yoksa null döner', async () => {
     const s = await cariOlustur(istemci({ data: { cari_id: CARI, kod: 'C-1', yetkili_id: null }, error: null }).i, { unvan: 'A' })

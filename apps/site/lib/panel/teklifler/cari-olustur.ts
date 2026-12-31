@@ -68,27 +68,36 @@ export function cariGirdisiniDogrula(girdi: unknown): Hazir | null {
   }
   let yetkili: Record<string, string> | null = null
   if (g.yetkili !== undefined && g.yetkili !== null) {
-    if (typeof g.yetkili !== 'object') return null
-    const y = g.yetkili as Record<string, unknown>
-    const ad = istegeBagli(y.ad, CARI_SINIRLARI.unvanEnCok)
-    const yunvan = istegeBagli(y.unvan, CARI_SINIRLARI.unvanEnCok)
-    const tel = istegeBagli(y.tel, CARI_SINIRLARI.telEnCok)
-    const eposta = istegeBagli(y.eposta, CARI_SINIRLARI.epostaEnCok)
-    if (ad === false || yunvan === false || tel === false || eposta === false) return null
-    if (tel !== null && (!TEL.test(tel) || tel.replace(/\D/g, '').length < CARI_SINIRLARI.telEnAzRakam)) return null
-    if (eposta !== null && !EPOSTA.test(eposta)) return null
-    if (ad !== null || tel !== null || eposta !== null) {
-      yetkili = {}
-      if (ad !== null) yetkili.ad = ad
-      if (yunvan !== null) yetkili.unvan = yunvan
-      if (tel !== null) yetkili.tel = tel
-      if (eposta !== null) yetkili.eposta = eposta
-    } else if (yunvan !== null) {
-      // Yalnız unvan yetkili kaydı için yetmez (işlev: ad, tel ya da e-postadan biri gerekir).
-      return null
-    }
+    const y = yetkiliAlanlari(g.yetkili)
+    if (y.durum === 'gecersiz') return null
+    if (y.durum === 'tamam') yetkili = y.alan
   }
   return { p_cari: cari, p_yetkili: yetkili }
+}
+
+export type YetkiliAlanlari = { readonly durum: 'gecersiz' } | { readonly durum: 'bos' } | { readonly durum: 'tamam'; readonly alan: Record<string, string> }
+
+/**
+ * Yetkili alanlarının TEK doğrulayıcısı (cari + ilk yetkili ve mevcut cariye yetkili ekleme AYNI kuralı kullanır): ad, unvan, tel, e-posta; hepsi isteğe bağlı ama
+ * ad/tel/e-postadan en az biri dolu olmalı. Hepsi boşsa `bos` (cari formunda "yetkili yok" demektir, yetkili ekleme formunda geçersizdir). Yalnız unvan yetmez: `gecersiz`.
+ */
+export function yetkiliAlanlari(girdi: unknown): YetkiliAlanlari {
+  if (typeof girdi !== 'object' || girdi === null) return { durum: 'gecersiz' }
+  const y = girdi as Record<string, unknown>
+  const ad = istegeBagli(y.ad, CARI_SINIRLARI.unvanEnCok)
+  const unvan = istegeBagli(y.unvan, CARI_SINIRLARI.unvanEnCok)
+  const tel = istegeBagli(y.tel, CARI_SINIRLARI.telEnCok)
+  const eposta = istegeBagli(y.eposta, CARI_SINIRLARI.epostaEnCok)
+  if (ad === false || unvan === false || tel === false || eposta === false) return { durum: 'gecersiz' }
+  if (tel !== null && (!TEL.test(tel) || tel.replace(/\D/g, '').length < CARI_SINIRLARI.telEnAzRakam)) return { durum: 'gecersiz' }
+  if (eposta !== null && !EPOSTA.test(eposta)) return { durum: 'gecersiz' }
+  if (ad === null && tel === null && eposta === null) return unvan === null ? { durum: 'bos' } : { durum: 'gecersiz' }
+  const alan: Record<string, string> = {}
+  if (ad !== null) alan.ad = ad
+  if (unvan !== null) alan.unvan = unvan
+  if (tel !== null) alan.tel = tel
+  if (eposta !== null) alan.eposta = eposta
+  return { durum: 'tamam', alan }
 }
 
 export function cariHatasiniEsle(hata: { code?: string | null; message?: string | null } | null): CariHataKodu {
@@ -105,11 +114,12 @@ export async function cariOlustur(supabase: CariIstemcisi, girdi: unknown): Prom
     const yanit = await supabase.rpc('cari_yetkili_ile_olustur', d)
     if (yanit.error) return { ok: false, kod: cariHatasiniEsle(yanit.error) }
     const v = yanit.data
-    if (typeof v !== 'object' || v === null || Array.isArray(v)) return { ok: false, kod: 'kayit-yapilamadi' }
+    // Biçimsiz BAŞARI yanıtı: yazma kesinleşmiş olabilir; "kaydedilemedi" denmez, "doğrulanamadı, listeyi kontrol edin" (ag) anlamı döner.
+    if (typeof v !== 'object' || v === null || Array.isArray(v)) return { ok: false, kod: 'ag' }
     const cariId = 'cari_id' in v ? v.cari_id : undefined
     const kod = 'kod' in v ? v.kod : undefined
     const yetkiliId = 'yetkili_id' in v ? v.yetkili_id : null
-    if (!uuidMi(cariId) || typeof kod !== 'string') return { ok: false, kod: 'kayit-yapilamadi' }
+    if (!uuidMi(cariId) || typeof kod !== 'string') return { ok: false, kod: 'ag' }
     return { ok: true, cariId, kod, yetkiliId: uuidMi(yetkiliId) ? yetkiliId : null }
   } catch {
     return { ok: false, kod: 'ag' }
