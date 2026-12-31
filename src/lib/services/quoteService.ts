@@ -183,13 +183,27 @@ export async function createGuestQuoteRequest(
   return { quoteId: data.quoteId }
 }
 
-/** Oturum sahibinin teklifleri, kalemleriyle — en yeni önce. RLS zaten sahiplik süzer. */
+/**
+ * Oturum kullanıcısının kimliği (yerel oturumdan; ağ çağrısı yok). Oturum yoksa fırlatır: "benim tekliflerim" sorgusu kimliksiz atılmaz.
+ * STS-130: okuma yolu firma rollerine (ERP teklif alanı) genişleyince RLS tek başına sahiplik süzmez; sahiplik süzgeci açıkça yazılır.
+ */
+async function oturumKullanicisi(supabase: SupabaseClient<Database>): Promise<string> {
+  const { data, error } = await supabase.auth.getSession()
+  if (error) throw error
+  const kimlik = data.session?.user.id
+  if (!kimlik) throw new Error('not_authenticated')
+  return kimlik
+}
+
+/** Oturum sahibinin teklifleri, kalemleriyle — en yeni önce. Sahiplik süzgeci AÇIKTIR (RLS'e güvenilmez: firma rolleri başka teklifleri de okuyabilir). */
 export async function listMyQuotes(
   supabase: SupabaseClient<Database>,
 ): Promise<QuoteWithItems[]> {
+  const kullanici = await oturumKullanicisi(supabase)
   const { data: quotes, error } = await supabase
     .from('venthub_quotes')
     .select()
+    .eq('user_id', kullanici)
     .order('created_at', { ascending: false })
   if (error) throw error
   if (!quotes || quotes.length === 0) return []
@@ -213,15 +227,17 @@ export async function listMyQuotes(
   return quotes.map((q) => ({ ...q, items: byQuote.get(q.id) ?? [] }))
 }
 
-/** Tek teklif + kalemleri. Bulunamadıysa (ya da RLS süzdüyse) null. */
+/** Tek teklif + kalemleri. Bulunamadıysa, başkasınınsa (açık sahiplik süzgeci) ya da RLS süzdüyse null. */
 export async function getQuoteDetail(
   supabase: SupabaseClient<Database>,
   quoteId: string,
 ): Promise<QuoteWithItems | null> {
+  const kullanici = await oturumKullanicisi(supabase)
   const { data: quote, error } = await supabase
     .from('venthub_quotes')
     .select()
     .eq('id', quoteId)
+    .eq('user_id', kullanici)
     .maybeSingle()
   if (error) throw error
   if (!quote) return null
