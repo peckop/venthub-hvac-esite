@@ -177,7 +177,8 @@ export interface AnaFanModeli {
   /** Düşük devir debisi; ürün verisinde yoksa null */
   dusukDebi: number | null
 }
-export type AnaFanNedeni = 'tek-veri-yok' | 'tek-yetmez' | 'iki-devir'
+/** İki devirli modelden söz etme gerekçesi; düşük devir debisi katalogda yoksa null (ekranda hiç söz edilmez). */
+export type AnaFanNedeni = 'tek-yetmez' | 'iki-devir'
 export interface AnaFanSecimi<M extends AnaFanModeli = AnaFanModeli> { model: M; n: number; neden: AnaFanNedeni | null }
 
 /** Yangın debisi + pay (HS3-175): iki kipte AYNI sayı. */
@@ -193,7 +194,7 @@ export function anaFan<M extends AnaFanModeli>({ yangin, gunluk, hatBasinci, mod
     const model = aday[0]
     if (model === undefined) continue
     const kardes = yeten.filter((m) => m.ikiDevir && m.debi === model.debi)
-    const neden = model.ikiDevir ? 'iki-devir' : kardes.length === 0 ? null : kardes.some((m) => m.dusukDebi !== null) ? 'tek-yetmez' : 'tek-veri-yok'
+    const neden = model.ikiDevir ? 'iki-devir' : kardes.some((m) => m.dusukDebi !== null) ? 'tek-yetmez' : null
     return { model, n, neden }
   }
   return null

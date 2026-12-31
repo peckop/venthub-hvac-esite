@@ -76,7 +76,7 @@ export function OtoparkSonucu({ b, listeHref, teklifHref }: { b: OtoparkBagi; li
           <p className="ha-not" data-olcu="ana">
             <b>{`${ana.n > 1 ? ana.n + ' × ' : ''}${kisaAd(ana.model.ad)}${ana.model.ad === ana.model.sku ? '' : ' · ' + ana.model.sku}`}</b><br />
             {A(ana.n > 1 ? 'ha.ot-ana-cok-n' : 'ha.ot-ana-cok', { x: f(ana.model.debi) })}. {A('ha.ot-ana-on')}
-            {ana.neden === null ? null : <> {ana.neden === 'iki-devir' ? A('ha.ot-iki-devir', { x: f(g.Q) }) : A(ana.neden === 'tek-yetmez' ? 'ha.ot-tek-yetmez' : 'ha.ot-tek-veri-yok')}</>}
+            {ana.neden === null ? null : <> {ana.neden === 'iki-devir' ? A('ha.ot-iki-devir', { x: f(g.Q) }) : A('ha.ot-tek-yetmez')}</>}
           </p>
         )}
       </div>

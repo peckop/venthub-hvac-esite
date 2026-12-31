@@ -157,9 +157,9 @@ describe('ana egzoz fanı (HS3-228, HS3-243, HS3-250)', () => {
     expect(sec(9000, L, 100, 80)?.model.sku).toBe('T-c')
     expect(sec(9000, L, 100, 40)?.model.sku).toBe('T-a')
   })
-  it('Dahlander: düşük devir verisi yoksa tek devirli, yetiyorsa iki devirli, yetmiyorsa tek devirli; neden döner', () => {
+  it('Dahlander: düşük devir verisi yoksa tek devirli ve neden yok, yetiyorsa iki devirli, yetmiyorsa tek devirli; neden döner', () => {
     const tek = fan('x', 10000), D = (dusukDebi: number | null) => fan('x-D', 10000, { ikiDevir: true, dusukDebi })
-    expect(sec(9000, [D(null), tek], 4000)).toMatchObject({ model: { sku: 'T-x' }, neden: 'tek-veri-yok' })
+    expect(sec(9000, [D(null), tek], 4000)).toMatchObject({ model: { sku: 'T-x' }, neden: null })
     expect(sec(9000, [tek, D(5000)], 4000)).toMatchObject({ model: { sku: 'T-x-D' }, neden: 'iki-devir' })
     expect(sec(9000, [D(3000), tek], 4000)).toMatchObject({ model: { sku: 'T-x' }, neden: 'tek-yetmez' })
     expect(sec(9000, [tek], 4000)?.neden).toBeNull()

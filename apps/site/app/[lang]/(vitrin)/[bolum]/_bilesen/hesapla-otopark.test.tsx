@@ -58,6 +58,20 @@ describe('başlangıç ekranı (HS3-104…HS3-107, HS3-172…HS3-175)', () => {
       expect(html.match(/id="ot-fan-/g)).toHaveLength(6)
     }
   })
+  it('ana egzoz: iki devirli modelin düşük devir debisi katalogda yoksa iki devirden hiç söz edilmez; veri gelince neden yazılır (HS3-243)', () => {
+    const iki = (dusukDebi: number | null): AnaFanKarti => ({ sku: 'EGZ-1250-D', debi: 141010, basinc: 1282, ikiDevir: true, kisa: false, dusukDebi, ad: 'Vortice Egzoz 1250 D' })
+    for (const [dil, devir] of [['tr', /devir/i], ['en', /speed model|low speed|low-speed/i]] as const) {
+      const ilk = kur({ dil, ek: { anaFanlar: [...ANA, iki(null)] } })
+      expect(olcu('ana')).toContain('EGZ-1250')
+      expect(olcu('ana')).not.toContain('EGZ-1250-D')
+      expect(document.body.textContent).not.toMatch(devir)
+      ilk.unmount()
+      const dolu = kur({ dil, ek: { anaFanlar: [...ANA, iki(60000)] } })
+      expect(olcu('ana')).toContain('EGZ-1250-D')
+      expect(olcu('ana')).toMatch(devir)
+      dolu.unmount()
+    }
+  })
   it('72 × 40 × 3: 6 fan, %100, ana egzoz 1250; yol satırı ve DOM sırası', () => {
     kur()
     expect(olcu('adet')).toBe('6')

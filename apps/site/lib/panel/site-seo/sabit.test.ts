@@ -38,6 +38,8 @@ describe('sabit sayfa tanımları', () => {
     expect(hesapla.map((s) => s.adres.en)).toEqual(['/en/calculate', '/en/calculate/room-fan', '/en/calculate/air-curtain', '/en/calculate/jet-fan', '/en/calculate/car-park'])
     expect(hesapla[0]?.aciklama.tr).toBe(sozluk('tr')['ha.giris-ust-veri'])
     expect(hesapla[1]?.baslik.tr).toBe('Oda için fan hesabı | ' + sozluk('tr')['ds.genel-kapak-ust'])
+    // Otopark: sayfanın kendi başlığı (HS3-103), "{ad} hesabı" kalıbı değil.
+    expect(hesapla[4]?.baslik).toEqual({ tr: 'Otopark havalandırması | ' + sozluk('tr')['ds.genel-kapak-ust'], en: 'Car park ventilation | ' + sozluk('en')['ds.genel-kapak-ust'] })
   })
 
   it('kimlikler benzersiz; her satırın en az bir dilde adresi ve o dilde başlığı var; başlık marka ekiyle biter', () => {

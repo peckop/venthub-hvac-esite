@@ -93,7 +93,7 @@ export const SABIT_TANIMLAR: readonly SabitTanim[] = [
     kimlik: arac.adresKimligi,
     tur: 'sabit',
     adres: sabitAdres(arac.adresKimligi),
-    baslik: (dil) => aracBasligi(dil, arac.ad),
+    baslik: arac.kimlik === 'otopark' ? anahtarla('ha.ot-baslik') : (dil) => aracBasligi(dil, arac.ad),
     aciklama: anahtarla('ds.hesapla-alt'),
     kaynak: { dosya: 'app/[lang]/(vitrin)/hesapla/[arac]/page.tsx', parca: 'hesaplaAracMetinleri(lang, arac)' },
   })),
