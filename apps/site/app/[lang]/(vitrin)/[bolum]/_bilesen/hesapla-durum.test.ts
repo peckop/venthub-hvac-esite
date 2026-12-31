@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { ihtiyac } from '@/lib/hesaplayici/fan-secim'
 import { secGirdisiOku, secSorguDizgisi } from '@/lib/hesaplayici/hesapla-sec'
-import { alanYaz, adresDurumu, BAS, capBasla, dakikaOndalik, fanSinirAsimi, fanSorgusu, hatGuncelle, mekanDegistir, olcuBasla, zenginParcala } from './hesapla-durum'
+import { anaKanal, CAP_OTO, KOL_KIMLIGI } from '@/lib/hesaplayici/hat-agaci'
+import { alanYaz, adresDurumu, BAS, dakikaOndalik, fanSinirAsimi, fanSorgusu, hatCoz, hatGuncelle, KULLANIMLAR, kullanimDegistir, mekanDegistir, MEKANLAR, olcuBasla, satirYaz, zenginParcala, type Durum } from './hesapla-durum'
+
+const anaSatir = (x: Durum) => {
+  const r = anaKanal(hatCoz(x).hat)
+  if (!r) throw new Error('ana kanal yok')
+  return r
+}
 
 /**
  * Hesapla durum modülü (TSR-311 dilim 2b; HS2-11, HS2-12, HS2-22, HS2-23). Beklenen değerler şartnameden ve elle hesaptan gelir:
@@ -33,11 +40,17 @@ describe('mekanDegistir (HS2-22)', () => {
     expect(mekanDegistir({ ...ev, deg: '4' }, 'oda').deg).toBe('4')
   })
 
-  it('kanal çapı elle değişmediyse mekâna göre başlar, değiştiyse korunur', () => {
-    const cap = (x: typeof BAS) => x.hatlar.kanal.find((r) => r.tip === 'yuvarlak')?.cap
-    const elle = { ...BAS, elle: { cap: true } }
-    expect(cap(mekanDegistir(elle, 'banyo'))).toBe(cap(elle))
-    expect(cap(mekanDegistir(BAS, 'banyo'))).toBe(capBasla({ ...BAS, mekan: 'banyo' }).hatlar?.kanal.find((r) => r.tip === 'yuvarlak')?.cap)
+  it('kanal çapı elle verilmediyse yeni mekânın debisinden hesaplanır, verildiyse korunur (HS2-125)', () => {
+    /* 85 m³/h, konut kolu en çok 3 m/s: Ø100 eşit sürtünmeye (0,8 Pa/m) sığmaz, Ø125 1,92 m/s */
+    expect(anaSatir(mekanDegistir(BAS, 'banyo')).cap).toBe('125')
+    const elle = { ...BAS, ...satirYaz(BAS, 2, { cap: '250' }) }
+    expect(anaSatir(mekanDegistir(elle, 'banyo')).cap).toBe('250')
+  })
+
+  it('kullanım yeni mekânın ilkine döner; menfez ve kol girdileri sıfırlanır', () => {
+    const x: Durum = { ...BAS, kullanim: 'derslik', menfez: { adet: '4', boy: '595x595' }, kol: { cap: '250' } }
+    expect(mekanDegistir(x, 'depo')).toMatchObject({ kullanim: 'atolye', menfez: { adet: '', boy: '' }, kol: {} })
+    for (const m of MEKANLAR) expect(mekanDegistir(x, m).kullanim).toBe(KULLANIMLAR[m][0])
   })
 
   it('girdiyi değiştirmez', () => {
@@ -47,10 +60,73 @@ describe('mekanDegistir (HS2-22)', () => {
   })
 })
 
-describe('olcuBasla ve capBasla', () => {
+describe('olcuBasla', () => {
   it('elle işaretli alana dokunmaz', () => {
     expect(olcuBasla({ mekan: 'depo', elle: { alan: true, yuk: true } })).toEqual({})
-    expect(capBasla({ ...BAS, elle: { cap: true } })).toEqual({})
+  })
+})
+
+describe('kullanimDegistir (HS2-124)', () => {
+  it('ticari mutfakta debi davlumbazdan istenir; çıkınca mekânın kendi yöntemine dönülür', () => {
+    const mutfak = mekanDegistir(BAS, 'mutfak')
+    const t = kullanimDegistir({ ...mutfak, sec: 'SKU-1', hDebi: '90' }, 'ticari-mutfak')
+    expect(t).toMatchObject({ kullanim: 'ticari-mutfak', yontem: 'davlumbaz', hDebi: '', sec: null })
+    expect(hatCoz(t).I.HQ).toBeNull()
+    expect(fanSorgusu(t, 'tr')).toBeNull()
+    expect(kullanimDegistir({ ...t, hDebi: '1500' }, 'konut')).toMatchObject({ yontem: 'kaynak', hDebi: '' })
+    const baska = kullanimDegistir(mekanDegistir(BAS, 'baska'), 'ticari-mutfak')
+    expect(kullanimDegistir(baska, 'genel').yontem).toBe('degisim')
+  })
+
+  it('davlumbaz 1.500 m³/h: Ø280, menfez yerine davlumbaz satırı, dar çap önerilmez', () => {
+    const t = { ...kullanimDegistir(mekanDegistir(BAS, 'mutfak'), 'ticari-mutfak'), hDebi: '1500' }
+    const { hat, agac } = hatCoz(t)
+    expect(hat.map((r) => r.tip)).toEqual(['davlumbaz', 'yuvarlak', 'panjur'])
+    expect(agac).toMatchObject({ davlumbaz: true, menfez: null })
+    expect(fanSorgusu(t, 'tr')).toMatchObject({ q: 1500, cap: 280, alt: [] })
+  })
+
+  it('öteki kullanımlar debiyi korur, yalnız ses ve hız sınırını değiştirir', () => {
+    const o = kullanimDegistir({ ...BAS, hDebi: '900' }, 'yatak')
+    expect(o).toMatchObject({ kullanim: 'yatak', yontem: 'degisim', hDebi: '900' })
+    /* 900 m³/h: ofiste eşit sürtünmeden Ø280 (4,06 m/s; Ø250 0,8 Pa/m'yi aşar), yatakta kol sınırı 3 m/s olduğundan Ø355 (2,53 m/s) */
+    expect(anaSatir({ ...BAS, hDebi: '900' }).cap).toBe('280')
+    expect(anaSatir(o)).toMatchObject({ cap: '355', hizSinir: 3 })
+  })
+})
+
+describe('satirYaz ve hatCoz (HS2-125)', () => {
+  const kollu: Durum = { ...BAS, alan: '200', yuk: '4' }
+
+  it('yazılan alan hesaplanan listesinden çıkar, öteki alanlar hesaplanmayı sürdürür', () => {
+    const o = { ...BAS, ...satirYaz(BAS, 2, { boy: '25' }) }
+    expect(o.hatlar.kanal[1]).toMatchObject({ boy: '25', oto: ['cap', 'damper'] })
+    expect(anaSatir(o)).toMatchObject({ boy: '25', cap: '200', damper: '1' })
+    expect(o.sec).toBeNull()
+  })
+
+  it('"Hesaplanan" seçilince çap yeniden hesaplanır', () => {
+    const elle = { ...BAS, ...satirYaz(BAS, 2, { cap: '400' }) }
+    expect(anaSatir(elle).cap).toBe('400')
+    expect(anaSatir({ ...elle, ...satirYaz(elle, 2, { cap: CAP_OTO }) }).cap).toBe('200')
+  })
+
+  it('200 m² × 4 m: 2 menfez, ana Ø560, kollar Ø400; kol değişikliği bütün kollara yazılır ve geri alınır', () => {
+    const kol = (x: Durum) => hatCoz(x).hat.find((r) => r.parca === 'kol')
+    expect(anaSatir(kollu).cap).toBe('560')
+    expect(kol(kollu)).toMatchObject({ cap: '400', adet: 2, debi: 2400 })
+    const dar = { ...kollu, ...satirYaz(kollu, KOL_KIMLIGI, { cap: '315' }) }
+    expect(kol(dar)).toMatchObject({ cap: '315', adet: 2 })
+    expect(hatCoz(dar).hs.P).toBeGreaterThan(hatCoz(kollu).hs.P)
+    const geri = { ...dar, ...satirYaz({ ...dar, ...satirYaz(dar, KOL_KIMLIGI, { dirsek: '3' }) }, KOL_KIMLIGI, { cap: CAP_OTO }) }
+    expect(geri.kol).toEqual({ dirsek: '3' })
+    expect(kol(geri)).toMatchObject({ cap: '400', dirsek: '3' })
+  })
+
+  it('duvardan çıkışta ağaç yoktur, kullanıcının satırı aynen kalır', () => {
+    const d = hatCoz({ ...BAS, cikis: 'duvar' })
+    expect(d.agac).toBeNull()
+    expect(d.hat).toBe(BAS.hatlar.duvar)
   })
 })
 
@@ -109,10 +185,9 @@ describe('adresDurumu (HS2-12)', () => {
   it('cap yalnız katalog çaplarını kabul eder ve seçili çıkışın yuvarlak satırına yazılır', () => {
     const o = adresDurumu('?cap=160')
     expect(o.hatlar.kanal.find((r) => r.tip === 'yuvarlak')?.cap).toBe('160')
-    expect(o.elle.cap).toBe(true)
-    const dar = adresDurumu('?cap=161')
-    expect(dar.hatlar.kanal.find((r) => r.tip === 'yuvarlak')?.cap).toBe('200')
-    expect(dar.elle.cap).toBeUndefined()
+    /* Adresten gelen çap elle verilmiş sayılır: hesap değiştirmez */
+    expect(anaSatir(o)).toMatchObject({ cap: '160', oto: ['boy', 'damper'] })
+    expect(adresDurumu('?cap=161')).toEqual(BAS)
   })
 
   it('verilen tabanı değiştirmez', () => {
@@ -123,17 +198,20 @@ describe('adresDurumu (HS2-12)', () => {
 })
 
 describe('fanSorgusu (HS2-5, HS2-33)', () => {
-  it('varsayılan oda: 325 m³/h, kanal Ø200, daha dar çaplar büyükten küçüğe ve basınç artarak', () => {
-    const s = fanSorgusu(BAS, 'tr')
-    expect(s).not.toBeNull()
-    if (!s) return
-    expect(s).toMatchObject({ dil: 'tr', q: 325, cikis: 'kanal', cap: 200, tur: null, kul: 'yasam-calisma-alani' })
-    expect(s.p).toBeGreaterThan(0)
-    expect(s.alt.length).toBeGreaterThan(0)
-    let onceki = { cap: 200, p: s.p }
+  it('varsayılan oda: 325 m³/h, 85 Pa, hesaplanan kanal Ø200; hesaplanan çapa dar çap önerilmez', () => {
+    expect(fanSorgusu(BAS, 'tr')).toEqual({ dil: 'tr', q: 325, p: 85, cikis: 'kanal', cap: 200, tur: null, kul: 'yasam-calisma-alani', alt: [] })
+  })
+
+  it('elle geniş çap: dar çaplar büyükten küçüğe, basınç artarak; hesabın çapından darı yok (TSR-336)', () => {
+    const s = fanSorgusu({ ...BAS, ...satirYaz(BAS, 2, { cap: '315' }) }, 'tr')
+    if (!s) throw new Error('sorgu yok')
+    expect(s.cap).toBe(315)
+    expect(s.alt.map((a) => a.cap)).toEqual([280, 250, 200])
+    expect(s.alt.at(-1)?.p).toBeGreaterThan(s.p)
+    let onceki = { cap: 315, p: s.p }
     for (const a of s.alt) {
       expect(a.cap).toBeLessThan(onceki.cap)
-      expect(a.p).toBeGreaterThan(onceki.p)
+      expect(a.p).toBeGreaterThanOrEqual(onceki.p)
       onceki = a
     }
   })

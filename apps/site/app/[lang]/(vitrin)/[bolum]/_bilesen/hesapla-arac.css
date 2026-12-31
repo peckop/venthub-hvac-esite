@@ -210,6 +210,15 @@
 @media (max-width:767px){.ha-hat-bas{padding:var(--bosluk-8) var(--bosluk-14)}}
 /* TSR-325 (OPS-996): tek görünüm; açık "Detaylı seçim" içinde hat debisi alanı */
 .ha-hat-debi{max-width:360px}
+/* TSR-336: hattın dayandığı değerler debi kutusunun yanında, telefonda altında; menfez satırında boyut ve adet; kol ve ara kanal adı */
+.ha-hat-ust{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--bosluk-12) var(--bosluk-28);align-items:start}
+.ha-hat-ust .ha-dl div:first-child{border-top:0}
+.ha-hat-ust .ha-dl dd{white-space:normal;text-align:right}
+.ha-mf{display:flex;gap:var(--bosluk-8);align-items:center}
+.ha-mf>:first-child{flex:0 1 220px;min-width:0}
+.ha-mf>:nth-child(2){flex:0 1 72px;min-width:0}
+.ha-parca{font-size:var(--size-body-small);font-weight:600;color:hsl(var(--text-strong))}
+@media (max-width:767px){.ha-hat-ust{grid-template-columns:minmax(0,1fr)}}
 /* TSR-325: "Detaylı seçim" tek kart; açılan her şey çubukla aynı kartın içinde */
 .ha-hat{gap:0;background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);overflow:hidden}
 .ha-hat-bas{background:none;border:0;border-radius:0}

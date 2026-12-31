@@ -1,16 +1,16 @@
 'use client'
 
 import React from 'react'
-import { PressureLoss } from '@/components/ds/data/basinc'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/kaydir'
 import { SectionRail } from '@/components/ds/shell/SectionRail'
 import type { FormAraci } from '@/lib/hesaplayici/araclar'
-import { hatHesap, ihtiyac, kanalMi } from '@/lib/hesaplayici/fan-secim'
+import { kanalMi } from '@/lib/hesaplayici/fan-secim'
+import { anaKanal } from '@/lib/hesaplayici/hat-agaci'
 import { jet, jetOner, perde, perdeOner, sayiYaz, yaklasikYaz, yerSecimi, type HatSatiri, type HesapVeri } from '@/lib/hesaplayici/hesap'
-import { Adim, Adim1, Adim2, JetGirdi, oneriCapBul, PerdeGirdi } from './hesapla-adim'
+import { Adim, Adim1, Adim2, hizliBul, JetGirdi, PerdeGirdi } from './hesapla-adim'
 import { detayAdreseYaz } from './hesapla-detay'
-import { adresDurumu, BAS, fanSorgusu, hatGuncelle, type Arac, type Durum } from './hesapla-durum'
+import { adresDurumu, BAS, fanSorgusu, hatCoz, satirYaz, type Arac, type Durum } from './hesapla-durum'
 import { useHesaplaDurumu } from './hesapla-durum-kabi'
 import { useEylemler } from './hesapla-eylem'
 import { Formul } from './hesapla-formul'
@@ -19,12 +19,13 @@ import { useFanOneri, type OneriYaniti } from './hesapla-oneri'
 import { metinKur, type HesaplaUrun } from './hesapla-ortak'
 import { FanSahne } from './hesapla-sahne-fan'
 import { JetSahne } from './hesapla-sahne-jet'
+import { OdaSahne } from './hesapla-sahne-oda'
 import { Sahne } from './hesapla-sahne-ortak'
 import { PerdeSahne } from './hesapla-sahne-perde'
 import { Foto, FanSonuc, JetSonucu, kisaAd, PerdeSonucu, urunBilgisi } from './hesapla-sonuc'
 import { DETAY_BASLIK_KIMLIGI, DETAY_KART_KIMLIGI, HatCubugu } from './hesapla-hat-cubugu'
 import type { HesapBaglam, Koy } from './hesapla-tipler'
-import { fanSahneMetni, jetSahneMetni, mekanAdi, parcaAdi, payCumlesi, perdeSahneMetni, yuzdeYaz } from './hesapla-yazi'
+import { fanSahneMetni, hatOzeti, hizYaz, ihtiyacMetni, jetSahneMetni, kolluMu, mekanAdi, parcaAdi, payCumlesi, perdeSahneMetni, yuzdeYaz } from './hesapla-yazi'
 import { AracUstu } from './hesapla-tum-bag'
 import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
 
@@ -96,7 +97,7 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
     })
   }, [setElle, durumCoz])
   const koyR = React.useCallback((id: number, o: Partial<HatSatiri>) => {
-    koy((x) => ({ sec: null, ...(o.cap !== undefined && x.cikis === 'kanal' ? { elle: { ...x.elle, cap: true } } : {}), hatlar: hatGuncelle(x, (L) => L.map((r) => (r.id === id ? { ...r, ...o } : r))) }))
+    koy((x) => satirYaz(x, id, o))
   }, [koy])
 
   /* TSR-325 (OPS-996): tek görünüm; Sade/Mühendis anahtarı yok, ayrıntı "Detaylı seçim" bölümünde. Açık/kapalı hâl durumda ve adreste (`detay=1`) saklanır. */
@@ -126,18 +127,14 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
   }, [koy, kaySonuc])
 
   /* —— Fan hesabı (saf) —— */
-  const I = ihtiyac(s)
-  const hat = s.hatlar[s.cikis]
-  const hs = hatHesap(PressureLoss, hat, I.HQ)
+  const { I, agac, hat, hs } = hatCoz(s)
   const Q = I.HQ
   const P = hs.P
-  const kan = hat.find(kanalMi)
+  const kan = anaKanal(hat)
   const kanI = kan ? hat.indexOf(kan) : -1
-  const yuvarlak = hat.find((r) => r.tip === 'yuvarlak')
-  const hatCap = yuvarlak?.cap ? yuvarlak.cap : null
-  const hizli = hs.satir.some((x) => x.hizli)
-  const oneriCap = oneriCapBul(Q, kan)
-  const ihtMetin = A(s.mekan === 'ev' ? 'ha.iht-ev' : s.mekan === 'depo' ? 'ha.iht-depo' : 'ha.iht-diger')
+  const hatCap = kan?.tip === 'yuvarlak' && kan.cap ? kan.cap : null
+  const hizli = hizliBul(hat, hs, Q)
+  const ihtMetin = ihtiyacMetni(A, s.mekan, s.yontem === 'davlumbaz')
 
   /* —— Fan önerisi (uç) —— */
   const sorgu = fanSorgusu(s, dil === 'EN' ? 'en' : 'tr')
@@ -154,14 +151,18 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
   const jS = JO.liste.find((m) => m.sku === s.sec) ?? JO.liste[0]
 
   const e = useEylemler(teklifHref)
-  const h: HesapBaglam = { A, dil, f0, mob, s, koy, koyR, kayModel, kaySonuc, detayAc, detayGit, I, hat, hs, Q, P, kan, kanI, hatCap, hizli, oneriCap, ihtMetin, metin, veri, urunler, teklifHref }
+  const h: HesapBaglam = { A, dil, f0, mob, s, koy, koyR, kayModel, kaySonuc, detayAc, detayGit, I, hat, hs, Q, P, agac, kan, kanI, hatCap, hizli, ihtMetin, metin, veri, urunler, teklifHref }
 
   /* —— Canlı kesit (HS2-35…HS2-50) —— */
   const st: Arac = s.arac
-  const etiketFan = Q ? A('ha.s-fan-etiket', { mekan: mekanAdi(A, s.mekan), q: f0(Q), p: f0(P) }) : A('ha.s-fan-etiket-bos', { mekan: mekanAdi(A, s.mekan) })
+  const ozet = agac && Q ? hatOzeti(A, agac, kan) : []
+  const olcuAdi = !Q ? A('ha.s-olcu-girin') : s.yontem === 'degisim' && I.a && I.h ? A('ha.s-olcu', { a: hizYaz(f0, I.a), h: hizYaz(f0, I.h) }) : A('ha.s-ornek')
+  const etiketFan = agac
+    ? A(Q ? 'ha.s-plan-etiket' : 'ha.s-plan-etiket-bos', { mekan: mekanAdi(A, s.mekan), q: f0(Q), p: f0(P), hat: ozet.join(', ') })
+    : Q ? A('ha.s-fan-etiket', { mekan: mekanAdi(A, s.mekan), q: f0(Q), p: f0(P) }) : A('ha.s-fan-etiket-bos', { mekan: mekanAdi(A, s.mekan) })
   const sahneEtiket = st === 'fan' ? etiketFan : A(st === 'perde' ? 'ha.s-perde-etiket' : 'ha.s-jet-etiket')
   const Ia = { ...I, M: { ...I.M, ad: mekanAdi(A, s.mekan) } }
-  const cati = s.cikis === 'kanal' && secO !== null && secO.tip === 'cati'
+  const kollu = kolluMu(hat)
   const payBolum = Q === null ? (
     <div className="ha-pay"><p>{A('ha.pay-bos', { iht: ihtMetin })}</p></div>
   ) : (
@@ -175,7 +176,7 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
           const r = hat[i]
           if (!r || !(x.pay > 0)) return null
           const k = kanalMi(r)
-          const ad = parcaAdi(A, r, s.cikis)
+          const ad = parcaAdi(A, r, s.cikis, kollu)
           return (
             <button type="button" key={r.id} style={{ flexGrow: x.pay }} className={k ? 'kn' : 'el'} onClick={() => koy({ adim: 2 })} aria-label={A('ha.pay-aria', { ad, yuz: x.yuz })}>
               {x.pay > (k ? (mob ? 0.36 : 0.23) : 0.16) ? <span>{ad + ' ' + yuzdeYaz(dil, x.yuz)}</span> : <span>{x.pay > 0.07 ? yuzdeYaz(dil, x.yuz) : ''}</span>}
@@ -185,8 +186,8 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
       </div>
       {(() => {
         const c = payCumlesi(A, f0, hat, hs.satir.map((x) => x.yuz), P, s.cikis)
-        const kh = s.cikis === 'kanal' ? hs.satir[kanI]?.hiz : null
-        const hizT = kh ? A(hizli ? 'ha.pay-hiz-asim' : 'ha.pay-hiz', { v: f0(kh, 1), s: 8 }) : null
+        const ks = s.cikis === 'kanal' ? hs.satir[kanI] : undefined, kh = ks?.hiz
+        const hizT = ks && kh ? A(ks.hizli ? 'ha.pay-hiz-asim' : 'ha.pay-hiz', { v: f0(kh, 1), s: hizYaz(f0, ks.sinir) }) : null
         /* Telefonda çizim yazıları Sade ile aynı kalır; kanalın Pa'sı ve hızı şeridin alt satırında birlikte yazılır. */
         const kPay = kh && kan ? A('ha.pay-kanal-pa', { n: Number(kan.dirsek ?? 0) || 0, p: f0((hs.satir[kanI]?.pay ?? 0) * P) }) : null
         const yazi = kPay ? [kPay, hizT] : [c]
@@ -199,8 +200,10 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
   const sahne = (
     <div className="ha-sahne" data-koyu="">
       <Sahne boy={mob ? 236 : 372} etiket={sahneEtiket}>
-        {(W, H) => st === 'fan'
-          ? <FanSahne W={W} H={H} I={Ia} hat={hat} hs={hs} cikis={s.cikis} fmt={f0} mob={mob} cati={cati} fanTip={secO?.tip ?? null} paHiz={!mob} git={kayModel} metin={fanSahneMetni(A, dil, etiketFan)} />
+        {(W, H) => st === 'fan' && agac
+          ? <OdaSahne W={W} H={H} mob={mob} agac={agac} kan={kan} akar={Q !== null} fanTip={secO?.tip ?? null} fmt={f0} ozet={ozet} olcu={olcuAdi} cikis={A('ha.s-cikis')} git={kayModel} />
+          : st === 'fan'
+          ? <FanSahne W={W} H={H} I={Ia} hat={hat} hs={hs} cikis={s.cikis} fmt={f0} mob={mob} cati={false} fanTip={secO?.tip ?? null} paHiz={!mob} git={kayModel} metin={fanSahneMetni(A, dil, etiketFan)} />
           : st === 'perde'
             ? <PerdeSahne W={W} H={H} P={PY} ilk={pS ? { n: pS.n, govde: pS.govdeM } : null} ruzgar={s.hpRuz} fmt={f0} mob={mob} metin={perdeSahneMetni(A, sahneEtiket)} />
             : <JetSahne W={W} H={H} J={J} ilk={jS ? { n: jS.n, aralik: jS.aralik } : null} fmt={f0} mob={mob} metin={jetSahneMetni(A, sahneEtiket)} />}

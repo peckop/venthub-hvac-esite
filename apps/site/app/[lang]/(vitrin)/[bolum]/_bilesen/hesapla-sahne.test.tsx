@@ -47,7 +47,7 @@ describe('FanSahne', () => {
 
   it('kanalla dışarı: menfez, kanal ölçüsü ve payı, fan ve panjur etiketleri; kanal Ø200 kalınlığında (gerçek çap, m)', () => {
     const { metinler, container } = fan()
-    expect(metinler).toEqual(expect.arrayContaining(['Menfez %45', 'Ø200 · 10 m', '2 dirsek · %11', 'Fan', 'Panjur %44', '20 m² · tavan 2,7 m']))
+    expect(metinler).toEqual(expect.arrayContaining(['Menfez %44', 'Ø200 · 10 m', '2 dirsek · %12', 'Fan', 'Panjur %44', '20 m² · tavan 2,7 m']))
     /* kanal gövdesi: dış çizgi iç çizgiden 3 px kalın; kalınlık Ø200 → 0,2 m × px/m (en az 6 px) */
     const kal = Array.from(container.querySelectorAll('path[stroke-width]')).map((p) => parseFloat(p.getAttribute('stroke-width') ?? '0'))
     const ic = kal.filter((k) => kal.some((j) => Math.abs(j - (k + 3)) < 0.11))

@@ -235,8 +235,27 @@ export const jetOner = (s: JetSonuc | JetHata | null, veri: HesapVeri | null): J
 /* ——— Basınç kaybı hattının sayfaya bağlanışı (HS-47…HS-58, H:116-124, 138-139, 155) ——— */
 export type HatTip = 'yuvarlak' | 'dikdortgen' | 'menfez' | 'panjur' | 'bdd' | 'g4Filtre' | 'aktifKarbon' | 'elektrikliIsitici' | 'davlumbaz'
 export const HAT_ELEMANLARI: readonly HatTip[] = ['menfez', 'panjur', 'bdd', 'g4Filtre', 'aktifKarbon', 'elektrikliIsitici', 'davlumbaz']
-export const HAT_CAPLARI: readonly number[] = [100, 125, 150, 160, 200, 250, 315, 355, 400, 450, 500, 560, 630, 710, 800]
-export interface HatSatiri { id: number; tip: HatTip; cap?: string; a?: string; b?: string; boy?: string; dirsek?: string; te?: string; damper?: string; gc?: string }
+export const HAT_CAPLARI: readonly number[] = [100, 125, 150, 160, 200, 250, 280, 315, 355, 400, 450, 500, 560, 630, 710, 800, 900, 1000, 1120, 1250]
+/** Kullanıcı yazmadıkça hesaplanan satır alanları (TSR-336). */
+export type OtoAlan = 'cap' | 'boy' | 'damper'
+export interface HatSatiri {
+  id: number; tip: HatTip; cap?: string; a?: string; b?: string; boy?: string; dirsek?: string; te?: string; damper?: string; gc?: string
+  /** Bu alanlar hesaplanır; kullanıcı yazınca listeden çıkar. Yoksa satırın tamamı elle girilmiştir. */
+  oto?: readonly OtoAlan[]
+  /* Aşağısı durumda tutulmaz, `hat-agaci.ts` hesaplar (TSR-336) */
+  /** Kollu hatta parçanın yeri: menfeze giden kol ya da kavşaklar arası ara kanal; yoksa ana hat */
+  parca?: 'kol' | 'ara'
+  /** Parçanın kendi debisi, m³/h; yoksa hat debisi */
+  debi?: number
+  /** Hesaplanmış kayıp, Pa (menfez tablosu, ara kanalların toplamı); verilirse satırın ölçüsü hesaba girmez */
+  pa?: number
+  /** `pa` verilen kanal satırının en yüksek hızı, m/s */
+  hiz?: number
+  /** Hız sınırı, m/s (mekân türünden) */
+  hizSinir?: number
+  /** Bu satırın temsil ettiği parça sayısı */
+  adet?: number
+}
 export const kanalMi = (r: { tip: string }): boolean => r.tip === 'yuvarlak' || r.tip === 'dikdortgen'
 /** Prototip başlangıç hattı (H:58): menfez, Ø200 kanal 10 m 2 dirsek 1 giriş/çıkış, panjur. */
 export const VARSAYILAN_HAT: readonly HatSatiri[] = [
@@ -269,7 +288,7 @@ export function hatHesapla(hat: readonly HatSatiri[], hatDebisi: unknown, Q: num
   const HQ = pozitif(hatDebisi) || Q
   const emn = 0.15 /* şirket kuralı; kullanıcıya gösterilmez (Recep 10-28) */
   const ham = hat.map((r): HatParca => kanalMi(r)
-    ? { tur: 'kanal', debi: HQ || 0, ...(r.tip === 'yuvarlak' ? { cap: pozitif(r.cap) ?? undefined } : {}), ...(r.tip === 'dikdortgen' ? { a: pozitif(r.a) ?? undefined, b: pozitif(r.b) ?? undefined } : {}), boy: sifirdanBuyuk(r.boy), dirsek: sifirdanBuyuk(r.dirsek), te: sifirdanBuyuk(r.te), damper: sifirdanBuyuk(r.damper), girisCikis: sifirdanBuyuk(r.gc) }
+    ? { tur: 'kanal', surtunme: 'altshul', debi: HQ || 0, ...(r.tip === 'yuvarlak' ? { cap: pozitif(r.cap) ?? undefined } : {}), ...(r.tip === 'dikdortgen' ? { a: pozitif(r.a) ?? undefined, b: pozitif(r.b) ?? undefined } : {}), boy: sifirdanBuyuk(r.boy), dirsek: sifirdanBuyuk(r.dirsek), te: sifirdanBuyuk(r.te), damper: sifirdanBuyuk(r.damper), girisCikis: sifirdanBuyuk(r.gc) }
     : { tur: 'eleman', ad: r.tip, pa: (ELEMAN_PA as Record<string, number>)[r.tip] || 0 } /* eleman kaybı veriden */)
   const gecerli = ham.map((h) => h.tur === 'eleman' || (h.debi > 0 && Boolean(h.cap || (h.a && h.b))))
   const HK = hatKaybi(ham.map((h, i): HatParca => (gecerli[i] ? h : { tur: 'eleman', ad: '', pa: 0 })), { emniyet: emn })
