@@ -1,11 +1,12 @@
 'use client'
 
-import { type ReactNode, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { CommandRibbon } from '@/components/ds/erp/CommandRibbon'
 import { Timeline } from '@/components/ds/erp/Timeline'
 import { Button } from '@/components/ds/button/Button'
 import { Segmented } from '@/components/ds/form/Segmented'
+import { panelSimgeleri } from '@/components/kabuk/panel-simge'
 import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import {
   bosBaslik,
@@ -21,11 +22,12 @@ import {
   taslakIstegi,
 } from '@/lib/panel/teklifler/belge-taslagi'
 import { tarihGoster } from '@/lib/panel/teklifler/belge-tarih'
-import type { KurTablosu, YerOzeti, YetkiliOzeti } from '@/lib/panel/teklifler/musteri-okuma'
+import type { CariOzeti, KurTablosu, Okuma, YerOzeti, YetkiliOzeti } from '@/lib/panel/teklifler/musteri-okuma'
 import { sorumluSecenekleri } from '@/lib/panel/teklifler/sorumlu-kurali'
 import type { UrunOnerisi } from '@/lib/panel/teklifler/urun-arama'
 
 import { type BagliListe, bagliListeyeCevir, YeniTeklifAlanlari } from './yeni-teklif-alanlar'
+import { YeniCariFormu } from './yeni-teklif-cari'
 import { YeniTeklifKalemleri } from './yeni-teklif-kalemler'
 import { IstemciSonra, YeniTeklifAltSerit, YeniTeklifKutusu } from './yeni-teklif-kutu'
 import { type Metinler, type YeniTeklifEylemleri, type YeniTeklifVerisi } from './yeni-teklif-tipler'
@@ -50,6 +52,14 @@ type TelefonSekme = (typeof TELEFON_SEKMELERI)[number]
 
 type Sonuc = { readonly ok: true } | { readonly ok: false; readonly ileti: string }
 const BOS_KUR: KurTablosu = { USD: null, EUR: null }
+/** Prototip ölçümü: pencere 1280'in altında sağ sütun rayına çöker (1211 ve 945'te ray, 1366'da açık). */
+const DAR_MASAUSTU_ESIGI = 1280
+const abone = (f: () => void): (() => void) => {
+  window.addEventListener('resize', f)
+  return () => window.removeEventListener('resize', f)
+}
+const darMasaustuOku = (): boolean => window.innerWidth < DAR_MASAUSTU_ESIGI
+const sunucuYok = (): boolean => false
 const kaydir = (id: string): void => {
   document.getElementById(id)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
 }
@@ -63,7 +73,10 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
     () => sorumluSecenekleri(veri.adaylar.durum === 'tamam' ? veri.adaylar.adaylar : [], kullanici.yonetici, kullanici.id, kullanici.ad),
     [veri.adaylar, kullanici.yonetici, kullanici.id, kullanici.ad],
   )
-  const cariler = veri.cariler.durum === 'tamam' ? veri.cariler.veri : []
+  // Bu ekrandan açılan cariler okunmuş listeye eklenir (liste yeniden okunana kadar; sunucu yenilemesi gerekmez).
+  const [eklenenCariler, setEklenenCariler] = useState<readonly CariOzeti[]>([])
+  const cariOkuma = useMemo<Okuma<readonly CariOzeti[]>>(() => (veri.cariler.durum === 'tamam' ? { durum: 'tamam', veri: [...veri.cariler.veri, ...eklenenCariler] } : veri.cariler), [veri.cariler, eklenenCariler])
+  const cariler = cariOkuma.durum === 'tamam' ? cariOkuma.veri : []
 
   const [baslik, setBaslik] = useState<EkranBasligi>(() => bosBaslik(bugun, kullanici.id ?? ''))
   const [kalemler, setKalemler] = useState<readonly EkranKalemi[]>([])
@@ -71,9 +84,13 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
   const [yerler, setYerler] = useState<BagliListe<YerOzeti>>({ durum: 'bekliyor' })
   const [altSekme, setAltSekme] = useState<AltSekme>('kalemler')
   const [telSekme, setTelSekme] = useState<TelefonSekme>('kalemler')
-  const [tumAlan, setTumAlan] = useState(false)
+  // Sağ bilgi sütunu: kullanıcı basmadıkça genişliğe göre (dar masaüstünde "Bilgi kutusu" rayına çöker, prototip gibi); basınca kalıcı seçim.
+  const [kutuElle, setKutuElle] = useState<boolean | null>(null)
+  const darMasaustu = useSyncExternalStore(abone, darMasaustuOku, sunucuYok)
+  const kutuDar = kutuElle ?? darMasaustu
+  const simgeler = useMemo(() => panelSimgeleri(), [])
   const [musteriAcik, setMusteriAcik] = useState(false)
-  const [yeniCariNotu, setYeniCariNotu] = useState(false)
+  const [yeniCariAcik, setYeniCariAcik] = useState(false)
   const [degisti, setDegisti] = useState(false)
   const [denendi, setDenendi] = useState(false)
   const [bekliyor, setBekliyor] = useState(false)
@@ -110,7 +127,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
     setBaslik((b) => ({ ...b, cariId: id, yetkiliId: '', projeId: '', yerId: '' }))
     setDegisti(true)
     setSonuc(null)
-    setYeniCariNotu(false)
+    setYeniCariAcik(false)
     yerleriYukle(null)
     if (eylemler === undefined) return
     const no = ++yetkiliNo.current
@@ -195,6 +212,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
   }
 
   const kalemHatasi = hatalar.kalemSayisi
+  const eksikSayisi = (cari === null ? 1 : 0) + (kalemler.length === 0 ? 1 : 0)
   const gonderIpucu = baslik.cariId === '' ? M('tk.gonder-once-musteri') : kalemler.length === 0 ? M('tk.gonder-once-urun') : M('tk.ad-once-kaydet')
   const adimlar = ASAMA.map((a, i) => ({ id: a, ad: M(`bl.d-${a}`), durum: i === 0 ? ('sirada' as const) : ('bos' as const), ...(i === 0 ? { durumKod: a } : {}) }))
   const kaydetKapali = eylemler?.taslakAc === undefined || bekliyor || !degisti
@@ -205,13 +223,20 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
     </IstemciSonra>
   )
 
-  const alanlar = (
+  // Yeni cari açıldı: okunmuş listeye eklenir, seçiliye düşer; yetkili ve yer zinciri `cariSec` ile (birincil yetkili kendiliğinden gelir).
+  const cariOlustu = (c: CariOzeti) => {
+    setEklenenCariler((o) => [...o, c])
+    cariSec(c.id)
+  }
+  const cariFormu = yeniCariAcik ? <YeniCariFormu metin={metin} eylem={eylemler?.cariOlustur} onOlustu={cariOlustu} onKapat={() => setYeniCariAcik(false)} /> : null
+
+  const alanlarSade = (
     <YeniTeklifAlanlari
       metin={metin}
       baslik={baslik}
       bugun={bugun}
       yerel={yerel}
-      cariler={veri.cariler}
+      cariler={cariOkuma}
       projeler={veri.projeler}
       yetkililer={yetkililer}
       yerler={yerler}
@@ -220,13 +245,18 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
       sorumluOkundu={veri.adaylar.durum === 'tamam' || !kullanici.yonetici}
       hatalar={hatalar.baslik}
       denendi={denendi}
-      yeniCariNotu={yeniCariNotu}
-      onYeniCari={() => setYeniCariNotu((x) => !x)}
+      onYeniCari={() => setYeniCariAcik((x) => !x)}
       onDegis={degis}
       onCari={cariSec}
       onProje={projeSec}
       onPara={paraSec}
     />
+  )
+  const alanlar = (
+    <>
+      {cariFormu}
+      {alanlarSade}
+    </>
   )
 
   const kalemBolumu = (
@@ -273,23 +303,23 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
     const musteriAlt = [yetkili?.ad ?? '', tarihGoster(bugun), para].filter((x) => x !== '').join(' · ')
     return (
       <main id="icerik" data-gf-kabuk="" data-yeni-teklif="" data-yeni-telefon="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: '0 var(--bosluk-16) var(--bosluk-80, 80px)' }}>
-        <header data-yeni-ust="" style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', minHeight: 'var(--hedef-min)' }}>
-          <a href={listeAdresi} aria-label={M('pn.geri')} style={{ display: 'inline-flex', alignItems: 'center', minWidth: 'var(--hedef-min)', minHeight: 'var(--hedef-min)', color: 'hsl(var(--primary-navy))', textDecoration: 'none', fontSize: 'var(--size-h2)' }}>
+        <header data-yeni-ust="" style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', minHeight: 'var(--hedef-min)', margin: '0 calc(-1 * var(--bosluk-16))', padding: '0 var(--bosluk-8)', background: 'hsl(var(--primary-navy))', color: 'hsl(var(--text-on-dark))' }}>
+          <a href={listeAdresi} aria-label={M('pn.geri')} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 'var(--hedef-min)', minHeight: 'var(--hedef-min)', color: 'inherit', textDecoration: 'none', fontSize: 'var(--size-h2)' }}>
             ‹
           </a>
-          <h1 style={{ margin: 0, flex: 1, fontSize: 'var(--size-h1)', lineHeight: 1.3 }}>{M('tk.yeni')}</h1>
-          <span data-yeni-rozet="" style={{ padding: '0 var(--bosluk-8)', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-inset))', fontSize: 'var(--size-caption)', fontWeight: 600 }}>
-            {cari === null ? M('tk.ad-musteri-yok') : M('bl.d-taslak')}
-          </span>
+          <h1 style={{ margin: 0, flex: 1, fontSize: 'var(--size-body)', fontWeight: 600, lineHeight: 1.3 }}>{M('tk.yeni')}</h1>
           <details data-yeni-diger="" style={{ position: 'relative' }}>
             <summary aria-label={M('pn.diger-islemler')} style={{ listStyle: 'none', cursor: 'pointer', minWidth: 'var(--hedef-min)', minHeight: 'var(--hedef-min)', display: 'grid', placeItems: 'center', fontSize: 'var(--size-h2)' }}>
               ⋮
             </summary>
-            <div style={{ position: 'absolute', right: 0, zIndex: 5, padding: 'var(--bosluk-8) var(--bosluk-12)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kucuk)', whiteSpace: 'nowrap' }}>
+            <div style={{ position: 'absolute', right: 0, zIndex: 5, padding: 'var(--bosluk-8) var(--bosluk-12)', background: 'hsl(var(--surface-card))', color: 'hsl(var(--text-strong))', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kucuk)', whiteSpace: 'nowrap' }}>
               <a href={listeAdresi}>{M('yen.listeye-don')}</a>
             </div>
           </details>
         </header>
+        <p data-yeni-rozet="" style={{ margin: 'var(--bosluk-8) 0 0', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
+          {cari === null ? M('tk.ad-musteri-yok') : M('bl.d-taslak')}
+        </p>
         <div data-yeni-asama="" style={{ overflowX: 'auto' }}>
           {asamaOku}
         </div>
@@ -330,11 +360,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
         ) : null}
         {telSekme === 'kalemler' ? (
           <div className="vh-belge" data-gf="0" data-ms="kalemler" data-alt="kalemler" data-vh-panel-teklif="">
-            {tumAlan ? alanlar : null}
             {kalemBolumu}
-            <button type="button" data-yeni-tum-alanlar="" onClick={() => setTumAlan((x) => !x)} style={{ all: 'unset', cursor: 'pointer', color: 'hsl(var(--primary-navy))', fontWeight: 600, minHeight: 'var(--hedef-min)' }}>
-              {tumAlan ? M('tk.sade-gorunum') : M('tk.tum-alanlar')}
-            </button>
           </div>
         ) : telSekme === 'akis' ? (
           <p role="status" data-yeni-akis-bos="" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
@@ -347,11 +373,15 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
           {M('tk.yeni-durum')}
         </p>
         {sonucSatiri}
-        <div data-yeni-alt-cubuk="" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-8) var(--bosluk-16)', background: 'hsl(var(--surface-card))', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
+        {/* Alt gezinmenin ÜSTÜNDE durur (ürün kartı alt çubuğuyla aynı ölçü: gezinme yüksekliği + 32 alt boşluk), düğmeler gezinmenin altında kalmaz. */}
+        <div data-yeni-alt-cubuk="" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 48, boxSizing: 'border-box', display: 'flex', alignItems: 'flex-start', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-6) var(--bosluk-16) calc(var(--alt-cubuk) + var(--bosluk-32) + env(safe-area-inset-bottom, 0px))', background: 'hsl(var(--surface-card))', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
           <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
             <small style={{ color: 'hsl(var(--text-body))' }}>{M('tk.genel')}</small>
             <b data-yeni-genel="">{paraBicimle(hesap.toplam.genel, para, yerel)}</b>
           </span>
+          <a href={listeAdresi} aria-label={M('pn.diger-islemler')} title={M('yen.listeye-don')} style={{ display: 'inline-grid', placeItems: 'center', minWidth: 'var(--hedef-min)', minHeight: 'var(--hedef-min)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-dugme)', color: 'hsl(var(--text-strong))', textDecoration: 'none' }}>
+            ⋯
+          </a>
           <Button tur="cerceveli" disabled title={gonderIpucu}>
             {M('tk.ad-gonder')}
           </Button>
@@ -367,7 +397,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
     <main id="icerik" data-gf-kabuk="" data-yeni-teklif="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: '0 var(--bosluk-24) var(--bosluk-40)' }}>
       <h1 style={{ position: 'absolute', width: 1, height: 1, margin: 0, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}>{M('tk.yeni')}</h1>
       <IstemciSonra>
-        <div data-yeni-komut="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+        <div data-yeni-komut="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-8) var(--bosluk-12)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--surface-page))' }}>
           <CommandRibbon
             kayitSatir
             cizgisiz
@@ -376,9 +406,9 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
             gruplar={[
               {
                 komutlar: [
-                  { id: 'gonder', ad: M('tk.ad-gonder'), tur: 'ana', disabled: true, ipucu: gonderIpucu },
-                  { id: 'kaydet', ad: M('yen.kaydet'), disabled: kaydetKapali, ...(kaydetKapali ? {} : { onClick: () => void kaydet() }) },
-                  { id: 'kaydet-yazdir', ad: M('tk.kaydet-yazdir'), one: true, disabled: true, ipucu: M('yen.once-kaydet') },
+                  { id: 'gonder', ad: M('tk.ad-gonder'), simge: simgeler['ui-ileri'], tur: 'ana', disabled: true, ipucu: gonderIpucu },
+                  { id: 'kaydet', ad: M('yen.kaydet'), simge: simgeler.isler, disabled: kaydetKapali, ...(kaydetKapali ? {} : { onClick: () => void kaydet() }) },
+                  { id: 'kaydet-yazdir', ad: M('tk.kaydet-yazdir'), simge: simgeler['ui-indir-pdf'], one: true, disabled: true, ipucu: M('yen.once-kaydet') },
                   { id: 'onizle', ad: M('tk.onizle'), one: true, disabled: true, ipucu: M('yen.once-kaydet') },
                   { id: 'liste', ad: M('yen.listeye-don'), onClick: () => window.location.assign(listeAdresi) },
                 ],
@@ -388,7 +418,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
           />
         </div>
       </IstemciSonra>
-      <div data-yeni-govde="" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) var(--panel-sag-sutun, 280px)', gap: 'var(--bosluk-12)', alignItems: 'start' }}>
+      <div data-yeni-govde="" style={{ display: 'grid', gridTemplateColumns: `minmax(0, 1fr) ${kutuDar ? 'var(--hedef-min)' : 'var(--panel-sag-sutun, 280px)'}`, gap: 'var(--bosluk-12)', alignItems: 'start' }}>
         <div data-vh-panel-teklif="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', minWidth: 0 }}>
           <div data-gf="2" data-alt={altSekme} data-ms="" data-mus="" className="vh-belge">
             <div data-kayit-bas="" className="vh-belge-bas" />
@@ -420,14 +450,40 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, yerel = 'tr-TR'
             {sonucSatiri}
           </div>
         </div>
-        <YeniTeklifKutusu
-          metin={metin}
-          cari={cari}
-          kalemSayisi={kalemler.length}
-          maliyetYetkisi={kullanici.maliyetYetkisi}
-          onCariGit={() => kaydir('adim-musteri')}
-          onKalemGit={() => kaydir('adim-kalemler')}
-        />
+        {kutuDar ? (
+          // Daraltılmış hâl (prototip "Bilgi kutusu" rayı): dar şerit, dikey etiket ve eksik sayısı; basınca sütun açılır.
+          <button
+            type="button"
+            data-yeni-kutu-dar=""
+            onClick={() => setKutuElle(false)}
+            aria-label={M('pn.kutu-ac')}
+            title={M('pn.kutu-ac')}
+            aria-expanded={false}
+            style={{ alignSelf: 'stretch', width: 'var(--hedef-min)', minHeight: 'var(--sutun-orta)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-8) 0', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--surface-card))', color: 'hsl(var(--primary-navy))', fontFamily: 'inherit', cursor: 'pointer' }}
+          >
+            <span aria-hidden="true">‹</span>
+            <span style={{ writingMode: 'vertical-rl', fontSize: 'var(--size-caption)', fontWeight: 600 }}>{M('tk.kutu')}</span>
+            {eksikSayisi === 0 ? null : (
+              <span data-uyari-sayisi="" style={{ minWidth: 'var(--bosluk-20)', height: 'var(--bosluk-20)', borderRadius: 'var(--bosluk-10)', background: 'hsl(var(--uyari-renk, var(--action-terracotta-deep)))', color: 'hsl(var(--text-on-dark))', fontSize: 'var(--size-overline)', fontWeight: 700, lineHeight: 'var(--bosluk-20)', textAlign: 'center' }}>
+                {eksikSayisi}
+              </span>
+            )}
+          </button>
+        ) : (
+          <div data-yeni-kutu-sutun="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', minWidth: 0 }}>
+            <button type="button" data-yeni-kutu-daralt="" onClick={() => setKutuElle(true)} aria-label={M('pn.kutu-daralt')} title={M('pn.kutu-daralt')} aria-expanded style={{ alignSelf: 'flex-end', minWidth: 'var(--hedef-min)', minHeight: 'var(--kontrol-36)', border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))', cursor: 'pointer' }}>
+              ›
+            </button>
+            <YeniTeklifKutusu
+              metin={metin}
+              cari={cari}
+              kalemSayisi={kalemler.length}
+              maliyetYetkisi={kullanici.maliyetYetkisi}
+              onCariGit={() => kaydir('adim-musteri')}
+              onKalemGit={() => kaydir('adim-kalemler')}
+            />
+          </div>
+        )}
       </div>
       <YeniTeklifAltSerit metin={metin} kdv={hesap.toplam.kdv} genel={hesap.toplam.genel} para={para} yerel={yerel} />
     </main>

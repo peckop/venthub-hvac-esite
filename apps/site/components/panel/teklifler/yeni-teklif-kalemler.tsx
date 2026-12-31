@@ -125,7 +125,6 @@ export function YeniTeklifKalemleri(p: KalemlerProps): ReactNode {
       <div data-teklif-ekle="" data-urun-ekle-ust="" className="vh-belge-ekle">
         <div className="vh-belge-ekle-ara">
           <ProductQuickAdd
-            etiket={M('tk.hizli')}
             yerTutucu={M('tk.hizli-ipucu')}
             deger={yazi}
             onDeger={setYazi}

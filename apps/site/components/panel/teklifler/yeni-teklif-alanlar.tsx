@@ -40,7 +40,6 @@ export interface AlanlarProps {
   readonly sorumluOkundu: boolean
   readonly hatalar: Readonly<Partial<Record<'cari' | 'gecerlilik' | 'para' | 'sorumlu', AlanHatasi>>>
   readonly denendi: boolean
-  readonly yeniCariNotu: boolean
   readonly onYeniCari: () => void
   readonly onDegis: <A extends keyof EkranBasligi>(alan: A, deger: EkranBasligi[A]) => void
   readonly onCari: (id: string) => void
@@ -89,16 +88,11 @@ export function YeniTeklifAlanlari(p: AlanlarProps): ReactNode {
           secili={baslik.cariId === '' ? null : baslik.cariId}
           onSec={p.onCari}
           hata={hata('cari')}
-          yeni={{ ad: M('yen.yeni-cari'), onClick: p.onYeniCari, ipucu: M('yen.yeni-cari-kapali') }}
+          yeni={{ ad: M('yen.yeni-cari'), onClick: p.onYeniCari, ipucu: M('yen.yeni-cari-ipucu') }}
         />
         {p.cariler.durum !== 'tamam' ? (
           <p role="alert" data-cari-hata="" style={{ margin: 'var(--bosluk-4) 0 0', fontSize: 'var(--size-caption)', color: 'hsl(var(--status-danger))' }}>
             {p.cariler.durum === 'yetkisiz' ? M('yen.cari-yetkisiz') : M('yen.cari-hata')}
-          </p>
-        ) : null}
-        {p.yeniCariNotu ? (
-          <p role="status" data-yeni-cari-notu="" style={{ margin: 'var(--bosluk-4) 0 0', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
-            {M('yen.yeni-cari-kapali')}
           </p>
         ) : null}
       </div>

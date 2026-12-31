@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { CariSonucu } from '@/lib/panel/teklifler/cari-olustur'
 import type { Okuma, YerOzeti, YetkiliOzeti } from '@/lib/panel/teklifler/musteri-okuma'
 import type { TaslakSonucu } from '@/lib/panel/teklifler/taslak-yazma'
 import { yeniTeklifMetniDilden } from '@/lib/panel/teklifler/yeni-metin'
@@ -18,7 +19,8 @@ const CARI = '11111111-1111-4111-8111-111111111111'
 const YETKILI = '22222222-2222-4222-8222-222222222222'
 const URUN = '33333333-3333-4333-8333-333333333333'
 const ID = '44444444-4444-4444-8444-444444444444'
-const BEN = '55555555-5555-4555-8555-555555555555'
+const YENI_CARI = '66666666-6666-4666-8666-666666666666'
+const BEN ='55555555-5555-4555-8555-555555555555'
 
 function veri(yama: Partial<YeniTeklifVerisi> = {}): YeniTeklifVerisi {
   return {
@@ -55,7 +57,7 @@ function cariSec(): void {
 }
 
 async function urunEkle(): Promise<void> {
-  fireEvent.change(screen.getByLabelText(M('tk.hizli')), { target: { value: 'lineo' } })
+  fireEvent.change(screen.getByLabelText(M('tk.hizli-ipucu')), { target: { value: 'lineo' } })
   const secenek = await screen.findByText('Lineo 60', {}, { timeout: 3000 })
   fireEvent.mouseDown(secenek)
   fireEvent.click(secenek)
@@ -129,11 +131,54 @@ describe('YeniTeklif', () => {
     expect(screen.queryAllByRole('alert').length).toBeGreaterThan(0)
   })
 
+  it('"+" yeni cari formunu açar; kayıtta yeni cari seçiliye düşer, listeye girer, yetkilisi gelir', async () => {
+    const { e } = eylemler()
+    const cariOlustur = vi.fn(async (): Promise<CariSonucu> => ({ ok: true, cariId: YENI_CARI, kod: 'C-9', yetkiliId: YETKILI }))
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={{ ...e, cariOlustur }} listeAdresi="/x" />)
+    fireEvent.click(screen.getByRole('button', { name: M('yen.yeni-cari-ipucu') }))
+    const form = await screen.findByRole('form', { name: M('yen.cari-baslik') })
+    fireEvent.change(within(form).getByLabelText(new RegExp(M('yen.cari-unvan'))), { target: { value: 'Yeni Firma' } })
+    fireEvent.change(within(form).getByLabelText(new RegExp(M('yen.yetkili-ad'))), { target: { value: 'Ayşe' } })
+    fireEvent.click(within(form).getByRole('button', { name: M('yen.cari-kaydet') }))
+    await waitFor(() => expect(cariOlustur).toHaveBeenCalledTimes(1))
+    expect(cariOlustur).toHaveBeenCalledWith({ unvan: 'Yeni Firma', vergi_dairesi: '', vergi_no: '', fatura_eposta: '', yetkili: { ad: 'Ayşe', tel: '', eposta: '' } })
+    await waitFor(() => expect(screen.queryByRole('form', { name: M('yen.cari-baslik') })).toBeNull())
+    await waitFor(() => expect((screen.getByLabelText(M('tk.a-yetkili')) as HTMLSelectElement).value).toBe(YETKILI))
+    expect(screen.getAllByRole('combobox').find((k) => k.tagName === 'INPUT')?.getAttribute('value')).toBe('Yeni Firma')
+  })
+
+  it('yeni cari hatasında girdi korunur, ileti çıkar; çift tıklama tek çağrıdır; geçersiz girdi gönderilmez', async () => {
+    const { e } = eylemler()
+    let bitir: (s: CariSonucu) => void = () => undefined
+    const cariOlustur = vi.fn(() => new Promise<CariSonucu>((coz) => { bitir = coz }))
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={{ ...e, cariOlustur }} listeAdresi="/x" />)
+    fireEvent.click(screen.getByRole('button', { name: M('yen.yeni-cari-ipucu') }))
+    const form = await screen.findByRole('form', { name: M('yen.cari-baslik') })
+    const kaydet = within(form).getByRole('button', { name: M('yen.cari-kaydet') })
+    fireEvent.click(kaydet)
+    expect(cariOlustur).not.toHaveBeenCalled()
+    expect(within(form).getByText(M('yen.cari-dogrulama'))).toBeTruthy()
+    fireEvent.change(within(form).getByLabelText(new RegExp(M('yen.cari-unvan'))), { target: { value: 'Yeni Firma' } })
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+    await waitFor(() => expect(cariOlustur).toHaveBeenCalledTimes(1))
+    bitir({ ok: false, kod: 'yetkisiz' })
+    expect(await within(form).findByText(M('yen.cari-yetkisiz-yaz'))).toBeTruthy()
+    expect((within(form).getByLabelText(new RegExp(M('yen.cari-unvan'))) as HTMLInputElement).value).toBe('Yeni Firma')
+  })
+
+  it('cari kayıt işlevi verilmezse form açılır ama kaydetmez (düğme pasif)', async () => {
+    render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    fireEvent.click(screen.getByRole('button', { name: M('yen.yeni-cari-ipucu') }))
+    const form = await screen.findByRole('form', { name: M('yen.cari-baslik') })
+    expect((within(form).getByRole('button', { name: M('yen.cari-kaydet') }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('ürün araması başarısızsa hata satırı çıkar', async () => {
     const { e } = eylemler()
     const urunAra: YeniTeklifEylemleri['urunAra'] = async () => ({ ok: false, kod: 'okunamadi' })
     render(<YeniTeklif metin={T} veri={veri()} eylemler={{ ...e, urunAra }} listeAdresi="/x" />)
-    fireEvent.change(screen.getByLabelText(M('tk.hizli')), { target: { value: 'lineo' } })
+    fireEvent.change(screen.getByLabelText(M('tk.hizli-ipucu')), { target: { value: 'lineo' } })
     expect(await screen.findByText(M('yen.urun-hata'), {}, { timeout: 3000 })).toBeTruthy()
   })
 

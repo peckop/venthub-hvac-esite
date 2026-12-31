@@ -1,6 +1,7 @@
 'use server'
 
 import { dilMi, VARSAYILAN_DIL } from '@/lib/dil'
+import { type CariSonucu, cariIstemcisiMi, cariOlustur } from '@/lib/panel/teklifler/cari-olustur'
 import { type DisaAktarSonucu, teklifDisaAktar } from '@/lib/panel/teklifler/disa-aktar'
 import { cagiranBilgisi } from '@/lib/panel/teklifler/kimlik'
 import { csvMetniDilden } from '@/lib/panel/teklifler/metin'
@@ -62,6 +63,17 @@ export async function teklifTaslakAc(girdi: unknown): Promise<TaslakSonucu> {
   const supabase = await supabaseSunucuIstemcisi()
   const kim = await cagiranBilgisi(supabase)
   return manuelTaslakAc(supabase, sorumluyuZorla(girdi, kim))
+}
+
+/**
+ * "Yeni teklif" › "+ yeni cari" (STS-169): YALNIZ `cari_yetkili_ile_olustur` (kapı işlevin içinde: `erp_yetki_k('cari','ekle')`; doğrudan INSERT yok). Girdi HAM değerdir, çekirdek işlevle aynı
+ * sınırlarda doğrular. Kiracı imzada YOKTUR. Dönüş sabit şekil: kimlikler ya da kod.
+ */
+export async function teklifCariOlustur(girdi: unknown): Promise<CariSonucu> {
+  await panelKapisi()
+  const supabase = await supabaseSunucuIstemcisi()
+  if (!cariIstemcisiMi(supabase)) return { ok: false, kod: 'kayit-yapilamadi' }
+  return cariOlustur(supabase, girdi)
 }
 
 /** Cari seçilince yetkilileri okur (prototip "Yetkili"). Kiracı yalnız belirteçten; yazı ham gider, doğrulama serviste (geçersiz kimlik ağa çıkmaz). */

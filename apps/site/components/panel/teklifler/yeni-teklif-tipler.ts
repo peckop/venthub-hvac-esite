@@ -1,3 +1,4 @@
+import type { CariSonucu } from '@/lib/panel/teklifler/cari-olustur'
 import type { YerOzeti, YetkiliOzeti, Okuma } from '@/lib/panel/teklifler/musteri-okuma'
 import type { TaslakSonucu } from '@/lib/panel/teklifler/taslak-yazma'
 import type { UrunAramaSonucu } from '@/lib/panel/teklifler/urun-arama'
@@ -12,6 +13,8 @@ export interface YeniTeklifEylemleri {
   readonly urunAra: (yazi: string) => Promise<UrunAramaSonucu>
   /** Verilmezse (ölçüm yolu) Kaydet devre dışıdır ve hiçbir yazma çağrısı yapılmaz. */
   readonly taslakAc?: (girdi: unknown) => Promise<TaslakSonucu>
+  /** Verilmezse (ölçüm yolu) "+ yeni cari" formu açılır ama kaydetmez (düğme pasif); hiçbir yazma çağrısı yapılmaz. */
+  readonly cariOlustur?: (girdi: unknown) => Promise<CariSonucu>
   readonly yetkilileri: (cariId: string) => Promise<Okuma<readonly YetkiliOzeti[]>>
   readonly yerleri: (projeId: string | null) => Promise<Okuma<readonly YerOzeti[]>>
 }
