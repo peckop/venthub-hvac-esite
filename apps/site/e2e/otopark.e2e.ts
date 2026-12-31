@@ -84,27 +84,33 @@ const basmaYeri = (page: Page, tur: 'fan' | 'bos'): Promise<{ x: number; y: numb
   }, tur)
 
 test.describe('Otopark kat planı: yerleşim ve erişilebilirlik (HS3-236)', () => {
+  // Telefon KULLANICI ARACISI varyantı (mobil-390 projesi) istek anında üretilir ve katalog okur; CI'da veritabanı yok, o varyant 500 verir
+  // (KatalogOkumaHatasi; e2e/sayfalar.ts VERI_ISTEYEN_SABLONLAR ile aynı sebep). O varyantın taşma ve axe ölçümü CI'da YAPILMAZ, yayında OPS bakar.
+  // Telefon ÖLÇÜSÜ masaüstü kullanıcı aracısıyla 375 görünümde (önceden üretilmiş HTML) ölçülür.
   for (const yol of SAYFALAR) {
-    test(`${yol}: yatay taşma 0, axe ciddi ve kritik bulgu 0`, async ({ page }, bilgi) => {
-      if (bilgi.project.name.startsWith('mobil')) await page.setViewportSize(TELEFON)
-      await ac(page, yol, KAT + '&detay=1')
-      const en = await page.evaluate(() => ({ icerik: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), ekran: document.documentElement.clientWidth }))
-      expect(en.icerik, `${yol} yatay taşma`).toBeLessThanOrEqual(en.ekran)
+    for (const genislik of [1440, TELEFON.width]) {
+      test(`${yol}: ${genislik} px yatay taşma 0, axe ciddi ve kritik bulgu 0`, async ({ page }, bilgi) => {
+        test.skip(bilgi.project.name.startsWith('mobil'), "telefon kullanıcı aracısı varyantı CI'da (veritabanı yok) üretilemez; yayında ölçülür")
+        await page.setViewportSize({ width: genislik, height: genislik === 1440 ? 900 : TELEFON.height })
+        await ac(page, yol, KAT + '&detay=1')
+        const en = await page.evaluate(() => ({ icerik: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), ekran: document.documentElement.clientWidth }))
+        expect(en.icerik, `${yol} ${genislik} yatay taşma`).toBeLessThanOrEqual(en.ekran)
 
-      const sonuc = await new AxeBuilder({ page }).withTags(ETIKETLER).analyze()
-      const agir = sonuc.violations
-        .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-        .map((v) => `${v.id} [${v.impact}]: ${v.nodes.slice(0, 5).map((n) => n.target.join(' ')).join(' ; ')}`)
-      expect(agir, `${yol} axe:\n${agir.join('\n')}`).toEqual([])
-    })
+        const sonuc = await new AxeBuilder({ page }).withTags(ETIKETLER).analyze()
+        const agir = sonuc.violations
+          .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+          .map((v) => `${v.id} [${v.impact}]: ${v.nodes.slice(0, 5).map((n) => n.target.join(' ')).join(' ; ')}`)
+        expect(agir, `${yol} ${genislik} axe:\n${agir.join('\n')}`).toEqual([])
+      })
+    }
   }
 })
 
-test.describe('Otopark kat planı: telefonda dokunma ve hareket (HS3-236)', () => {
-  test.beforeEach(async ({ page }, bilgi) => {
-    // Dokunma ve telefon kullanıcı aracısı yalnız mobil projededir; masaüstünde aynı ölçüm yapılamaz.
-    test.skip(!bilgi.project.name.startsWith('mobil'), 'yalnız telefon projesinde')
-    await page.setViewportSize(TELEFON)
+test.describe('Otopark kat planı: telefon ölçüsünde dokunma ve hareket (HS3-236)', () => {
+  // Masaüstü kullanıcı aracısı + 375 görünüm + dokunma (önceden üretilmiş HTML): telefon varyantı CI'da üretilemediği için.
+  test.use({ hasTouch: true, viewport: TELEFON })
+  test.beforeEach(async (_, bilgi) => {
+    test.skip(bilgi.project.name.startsWith('mobil'), "telefon kullanıcı aracısı varyantı CI'da (veritabanı yok) üretilemez; yayında ölçülür")
   })
 
   test('375: parmakla fan sürüklemek sayfayı kaydırmaz, fan taşınır; planın boş yerinden aynı hareket sayfayı kaydırır', async ({ page }) => {
