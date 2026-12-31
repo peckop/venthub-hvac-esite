@@ -37,11 +37,11 @@ describe('hava debisi (HS-24, HS-109)', () => {
 })
 
 describe('basınç kaybı hattı (HS-58, HS-56, HS-57)', () => {
-  it('varsayılan hat, debi 325 → 128,95 Pa, ekranda 130 Pa, uyarı yok', () => {
+  it('varsayılan hat, debi 325 → 131,50 Pa, ekranda 135 Pa, uyarı yok', () => {
     const s = hatHesapla(VARSAYILAN_HAT, '', 325)
     expect(s.HQ).toBe(325)
-    expect(s.TOP).toBeCloseTo(128.946, 2)
-    expect(s.topPa).toBe(130)
+    expect(s.TOP).toBeCloseTo(131.501, 2) /* elle: (50 + 50 + 10 × 0,593 + (2 × 0,35 + 1,0) × 4,95) × 1,15 */
+    expect(s.topPa).toBe(135)
     expect(s.hizUyarisi).toEqual([false, false, false])
   })
   it('hat debisi kutusu doluysa Q yerine o kullanılır', () => {

@@ -124,7 +124,7 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
           <b>{yanit.say.bak ? (icin ? A('ha.bos-aralik', { q1: f0(Q), q2: f0(Q * UST), icin }) : A('ha.bos-aralik-kisa', { q1: f0(Q), q2: f0(Q * UST) })) : A('ha.bos-isaretli')}</b>
           <span>{A(yedek.length ? 'ha.bos-yedek' : 'ha.bos-oneri')}</span>
           <HizUyarisi h={h} />
-          {I.M.kul ? <Button tur="sade" onClick={() => koy({ mekan: 'baska', yontem: 'degisim', hDebi: s.yontem === 'kaynak' ? String(I.M.debi ?? '') : s.hDebi })}>{A('ha.bos-hepsi')}</Button> : null}
+          {I.M.kul ? <Button tur="sade" onClick={() => koy({ mekan: 'baska', yontem: s.yontem === 'davlumbaz' ? s.yontem : 'degisim', hDebi: s.yontem === 'kaynak' ? String(I.M.debi ?? '') : s.hDebi })}>{A('ha.bos-hepsi')}</Button> : null}
         </div>
       ) : null}
       {satirlar.length > 0 && icin && !kayitsizVar ? <p className="ha-not">{A('ha.liste-yalniz', { icin }) + (hepsiKos ? ' ' + A('ha.liste-kosullu') : '')}</p> : null}

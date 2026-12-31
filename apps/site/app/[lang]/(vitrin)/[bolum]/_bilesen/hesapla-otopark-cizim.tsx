@@ -8,7 +8,7 @@ import { DP, KART, MUT, SOL, T, T_, TER } from './hesapla-sahne-3b'
 
 /**
  * Otopark üst bakış çiziminin ORTAK parçaları (TSR-332'de yazıldı, TSR-335'te ayrıldı): zemin, duvar, park yeri, fan, etki alanı, hava akışı.
- * İki kullanan var: düzenlenebilir kat planı (`hesapla-otopark-plan.tsx`) ve Jet fan aracının salt görünüm sahnesi (`hesapla-sahne-jet.tsx`).
+ * Üç kullanan var: düzenlenebilir kat planı (`hesapla-otopark-plan.tsx`), Jet fan aracının (`hesapla-sahne-jet.tsx`) ve oda fanı aracının (`hesapla-sahne-oda.tsx`) salt görünüm sahneleri.
  * Seçim, sürükleme, klavye ve yazı burada YOKTUR. Saf SVG, renk yalnız jeton (HS3-162).
  */
 export interface Aralik { yan: number; seri: number }
@@ -75,13 +75,13 @@ export function CizimTanimi({ kimlik }: { kimlik: string }) {
   )
 }
 
-/** Duvar, zemin, park yeri ve (kat planında) rampa: yalnız ölçü ya da kap değişince yeniden çizilir (HS3-154). `rampali` değilse rampa çizilmez ve yeri park yerlerine kalır. */
-export const SabitKat = React.memo(function SabitKat({ kat, G, kimlik, rampali = true }: { kat: Kat; G: CizimOlcegi; kimlik: string; rampali?: boolean }) {
+/** Duvar, zemin, park yeri ve (kat planında) rampa: yalnız ölçü ya da kap değişince yeniden çizilir (HS3-154). `rampali` değilse rampa çizilmez ve yeri park yerlerine kalır; `parkli` değilse park yeri de çizilmez (oda planı, TSR-336). */
+export const SabitKat = React.memo(function SabitKat({ kat, G, kimlik, rampali = true, parkli = true }: { kat: Kat; G: CizimOlcegi; kimlik: string; rampali?: boolean; parkli?: boolean }) {
   const X = (x: number): number => G.ox + x * G.s, Y = (y: number): number => G.oy + y * G.s
   const K = koseler(kat), { yuz, kes } = duvarKalinligi(G.dar), r = rampaKutusu(kat)
   const pt = (k: Kose, t: number): string => `${f1(X(k[0]) + k[2] * t)},${f1(Y(k[1]) + k[3] * t)}`
   const cok = (t: number): string => K.map((k) => pt(k, t)).join(' ')
-  const yerler = KAYNAK.otParkEn.deger * G.s < PARK_EN_AZ ? [] : parkYerleri(kat, rampali)
+  const yerler = !parkli || KAYNAK.otParkEn.deger * G.s < PARK_EN_AZ ? [] : parkYerleri(kat, rampali)
   const cizgi = yerler.map((y) => y.cizgi.map(([a, b]) => `M${f1(X(a.x))} ${f1(Y(a.y))}L${f1(X(b.x))} ${f1(Y(b.y))}`).join('')).join('')
   const rx = X(r.x), ry = Y(r.y), rw = r.w * G.s, rh = r.h * G.s, d = (r.sag ? 1 : -1) * rh * 0.22
   const ok = [1, 2, 3, 4].map((i) => { const c = rx + (rw * i) / 5; return `M${f1(c - d)} ${f1(ry + rh * 0.25)}L${f1(c + d)} ${f1(ry + rh / 2)}L${f1(c - d)} ${f1(ry + rh * 0.75)}` }).join('')

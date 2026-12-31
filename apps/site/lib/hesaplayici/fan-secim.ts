@@ -27,10 +27,7 @@ export const ELT = HAT_ELEMANLARI
 export { kanalMi, MEKAN, mekanBul }
 export type { MekanAnahtari, MekanKaydi }
 
-/* Başlangıç kanal çapı (yalnız kanalla dışarı). Kaynaklı değer değil, OPS kararıyla başlangıç tercihi; kullanıcı değiştirir (HS2-23). */
-export const basCap = (mekan: string | null | undefined): string => (mekan === 'banyo' || mekan === 'mutfak' ? '125' : mekan === 'ev' ? '160' : '200')
-
-/** `ihtiyac` girdisi: kutular metin olabilir (virgüllü ondalık); yöntem `kaynak` ise mekânın kaynaklı debisi kullanılır. */
+/** `ihtiyac` girdisi: kutular metin olabilir (virgüllü ondalık); yöntem `kaynak` ise mekânın kaynaklı debisi kullanılır, `davlumbaz` ise debi yalnız kutudan gelir (TSR-336). */
 export interface IhtiyacGirdi { alan?: unknown; yuk?: unknown; deg?: unknown; mekan?: string; yontem?: string; hDebi?: unknown }
 export interface Ihtiyac {
   a: number | null
@@ -52,7 +49,7 @@ export function ihtiyac(s: IhtiyacGirdi): Ihtiyac {
   const a = sinirAsti('alan', s.alan) ? null : n(s.alan), h = sinirAsti('yuk', s.yuk) ? null : n(s.yuk), d = sinirAsti('deg', s.deg) ? null : n(s.deg), V = a && h ? a * h : null
   const M = mekanBul(s.mekan), kay = s.yontem === 'kaynak' && !!M.debi
   const Qo = V && d ? Math.ceil(V * d / 5) * 5 : null /* prototip: hacim × saatlik değişim, 5'in üst katı */
-  const Qh = kay ? (M.debi ?? null) : Qo, HQ = n(s.hDebi) || Qh
+  const Qh = kay ? (M.debi ?? null) : s.yontem === 'davlumbaz' ? null : Qo, HQ = n(s.hDebi) || Qh
   return { a, h, d, V, Qo, Qh, HQ, kay, M }
 }
 
@@ -65,9 +62,13 @@ export interface HatSatirSonucu {
   pay: number
   /** Gerçek hız, m/s; yalnız geçerli kanal satırında */
   hiz: number | null
-  /** Hız 8 m/s üstünde (HS2-44) */
+  /** Hız sınırı, m/s: satırın mekân türünden gelen sınırı, yoksa `HIZ_TAVANI` */
+  sinir: number
+  /** Hız sınırın üstünde (HS2-44) */
   hizli: boolean
 }
+/** Mekân sınırı taşımayan satırın hız sınırı, m/s: alçak basınç kanalında azami (VA HVAC DM 3.7.1.11; MVZ-42 §1.5). */
+export const HIZ_TAVANI = 8
 export interface HatSonucu {
   /** Emniyet payı dahil toplam, Pa (yuvarlanmamış) */
   TOP: number
@@ -75,19 +76,21 @@ export interface HatSonucu {
   P: number
   satir: HatSatirSonucu[]
 }
-/* Prototip renderValsAna 116-124 ile aynı: emniyet 0,15 (şirket kuralı, oranı ekranda yazılmaz), geçersiz kanal 0 Pa. */
+/* Prototip renderValsAna 116-124 ile aynı: emniyet 0,15 (şirket kuralı, oranı ekranda yazılmaz), geçersiz kanal 0 Pa.
+ * TSR-336: satır kendi debisini (`debi`), hesaplanmış kaybını (`pa`) ve hız sınırını taşıyabilir; kollu hatta liste KRİTİK YOLDUR (`hat-agaci.ts`), paralel kollar toplanmaz. */
 export function hatHesap(PL: HatKaybiHesabi, hat: readonly HatSatiri[], HQ: number | null): HatSonucu {
   const ELP: Readonly<Record<string, number>> = PL.ELEMAN_PA
-  const ham = hat.map((r): HatParca => (kanalMi(r)
-    ? { tur: 'kanal', debi: HQ || 0, cap: r.tip === 'yuvarlak' ? n(r.cap) ?? undefined : undefined, a: r.tip === 'dikdortgen' ? n(r.a) ?? undefined : undefined, b: r.tip === 'dikdortgen' ? n(r.b) ?? undefined : undefined, boy: sy(r.boy), dirsek: sy(r.dirsek), te: sy(r.te), damper: sy(r.damper), girisCikis: sy(r.gc) }
-    : { tur: 'eleman', ad: r.tip, pa: ELP[r.tip] || 0 }))
+  const ham = hat.map((r): HatParca => (kanalMi(r) && r.pa === undefined
+    ? { tur: 'kanal', surtunme: 'altshul', debi: (HQ && r.debi) || HQ || 0, cap: r.tip === 'yuvarlak' ? n(r.cap) ?? undefined : undefined, a: r.tip === 'dikdortgen' ? n(r.a) ?? undefined : undefined, b: r.tip === 'dikdortgen' ? n(r.b) ?? undefined : undefined, boy: sy(r.boy), dirsek: sy(r.dirsek), te: sy(r.te), damper: sy(r.damper), girisCikis: sy(r.gc) }
+    : { tur: 'eleman', ad: r.tip, pa: r.pa ?? (ELP[r.tip] || 0) }))
   const gec = ham.map((h) => h.tur === 'eleman' || (h.debi > 0 && !!(h.cap || (h.a && h.b))))
   const HK = PL.hatKaybi(ham.map((h, i): HatParca => (gec[i] ? h : { tur: 'eleman', ad: '', pa: 0 })), { emniyet: 0.15 })
   const TOP = HK.toplam, P = Math.ceil(TOP / 5) * 5
   const yuz = yuzdeler(HK.satir.map((x) => x.toplam))
   return { TOP, P, satir: HK.satir.map((x, i) => {
-    const kanalGec = ham[i]?.tur === 'kanal' && !!gec[i], hiz = kanalGec && 'hiz' in x ? x.hiz : null
-    return { yuz: yuz[i] ?? 0, pay: HK.ara > 0 ? x.toplam / HK.ara : 0, hiz, hizli: hiz != null && hiz > 8 }
+    const kanalGec = ham[i]?.tur === 'kanal' && !!gec[i], hiz = kanalGec && 'hiz' in x ? x.hiz : hat[i]?.hiz ?? null
+    const sinir = hat[i]?.hizSinir ?? HIZ_TAVANI
+    return { yuz: yuz[i] ?? 0, pay: HK.ara > 0 ? x.toplam / HK.ara : 0, hiz, sinir, hizli: hiz != null && hiz > sinir }
   }) }
 }
 

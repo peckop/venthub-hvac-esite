@@ -59,7 +59,7 @@ describe('fan kartı: fotoğraf, marka ve seri, model bağlantısı (HS2-113, HS
       expect(k.querySelector('img')?.getAttribute('src')).toMatch(/^https:\/\/medya\.test\/.+\.webp$/)
       expect(k.textContent).toContain('Vortice · Kanal fanları')
       const bag = within(k).getByRole('link', { name: 'Modeli aç' })
-      expect(bag.getAttribute('href')).toMatch(/^\/tr\/urunler\/[A-Za-z0-9-]+\?ihtD=325&ihtP=130$/)
+      expect(bag.getAttribute('href')).toMatch(/^\/tr\/urunler\/[A-Za-z0-9-]+\?ihtD=325&ihtP=85$/)
     }
     expect(cagrilar).toHaveLength(0)
   })
@@ -71,7 +71,7 @@ describe('fan kartı: fotoğraf, marka ve seri, model bağlantısı (HS2-113, HS
     expect(kartlar()[0]?.querySelector('img')?.getAttribute('src')).toBe(fotoAdresi(sku))
     const yan = document.querySelector<HTMLElement>('aside.ha-sonuc')
     expect(yan?.querySelector('img')?.getAttribute('src')).toBe(fotoAdresi(sku))
-    expect(within(yan as HTMLElement).getByRole('link', { name: 'Modeli aç' }).getAttribute('href')).toBe('/tr/urunler/' + sku + '?ihtD=325&ihtP=130')
+    expect(within(yan as HTMLElement).getByRole('link', { name: 'Modeli aç' }).getAttribute('href')).toBe('/tr/urunler/' + sku + '?ihtD=325&ihtP=85')
   })
 
   it('zenginleşmemiş satırda (okuma düşmüş) kart yine çizilir: fotoğraf yerine yer tutucu, bağlantı yok, kırık adres yok', async () => {
