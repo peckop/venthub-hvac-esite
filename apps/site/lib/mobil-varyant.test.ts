@@ -218,6 +218,8 @@ describe('next.config telefon varyantı kuralları', () => {
       { source: '/en/calculate/air-curtain', has, destination: '/enm/hesapla/hava-perdesi' },
       { source: '/tr/hesapla/jet-fan', has, destination: '/trm/hesapla/jet-fan' },
       { source: '/en/calculate/jet-fan', has, destination: '/enm/hesapla/jet-fan' },
+      { source: '/tr/hesapla/otopark', has, destination: '/trm/hesapla/otopark' },
+      { source: '/en/calculate/car-park', has, destination: '/enm/hesapla/otopark' },
     ])
   })
   it('kapsam kararı ve yazım kuralları aynı kayıttan: her kuralın kaynağı kapsamda, hedefi dışarıdan 404 (varyant parçası)', () => {

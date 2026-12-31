@@ -6,9 +6,10 @@ import { aracYolParcalari, aracYolParcasindan } from '@/lib/hesaplayici/hesapla-
 import { dilAlternatifleriKur } from '@/lib/katalog/sayfa/dil-alternatifleri'
 import { rotaAdresi } from '@/lib/rota'
 import { hesaplaAracGovdesi, hesaplaAracMetinleri } from '../../[bolum]/_bilesen/hesapla'
+import { hesaplaOtoparkGovdesi } from '../../[bolum]/_bilesen/hesapla-otopark'
 
 /**
- * Hesapla araç sayfası (TSR-331; şartname HS3-3, HS3-4, HS3-13…HS3-15): `/tr/hesapla/oda-icin-fan`, `/tr/hesapla/hava-perdesi`, `/tr/hesapla/jet-fan` ve EN eşleri
+ * Hesapla araç sayfası (TSR-331; şartname HS3-3, HS3-4, HS3-13…HS3-15): `/tr/hesapla/oda-icin-fan`, `/tr/hesapla/hava-perdesi`, `/tr/hesapla/jet-fan`, `/tr/hesapla/otopark` (TSR-332) ve EN eşleri
  * (`/en/calculate/room-fan` …; içeride bu klasöre yazılır, `lib/rota/ic-yazim.ts`). Yol parçası araç kimliğine rota tablosundan çözülür; bilinmeyen araç 404.
  * Statik/ISR: çerez, başlık ve `searchParams` okunmaz; adres parametreleri (`mekan`, `alan`, `detay` …) istemcide ilk yüklemede okunur (HS3-7).
  * Canonical ve hreflang her aracın KENDİ adresidir, sorgusuz (HS3-13, HS3-14). Giriş ekranı `[bolum]/page.tsx` içindedir.
@@ -34,5 +35,5 @@ export default async function HesaplaAracSayfasi({ params }: AracParametreleri) 
   const { lang, arac: parca } = await dilParams(params)
   const arac = aracYolParcasindan(parca)
   if (!dilMi(lang) || arac === null) notFound()
-  return hesaplaAracGovdesi(lang, arac)
+  return arac === 'otopark' ? hesaplaOtoparkGovdesi(lang) : hesaplaAracGovdesi(lang, arac)
 }

@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), useSea
 afterEach(() => cleanup())
 
 describe('Hesapla giriş ekranı', () => {
-  it('TR: tek h1, beş kart başlığı + adım başlığı (6 h2), 3 bağlantı, 7 "Hazırlanıyor" ve bağlantısız', () => {
+  it('TR: tek h1, beş kart başlığı + adım başlığı (6 h2), 4 bağlantı, 6 "Hazırlanıyor" ve bağlantısız', () => {
     render(hesaplaGirisGovdesi('tr'))
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Neyi çözmek istiyorsunuz?')
@@ -20,9 +20,9 @@ describe('Hesapla giriş ekranı', () => {
     const kartlar = document.querySelector<HTMLElement>('.ha-giris-kartlar')
     expect(kartlar).not.toBeNull()
     const baglantilar = within(kartlar as HTMLElement).getAllByRole('link')
-    expect(baglantilar.map((a) => a.getAttribute('href'))).toEqual(['/tr/hesapla/oda-icin-fan', '/tr/hesapla/jet-fan', '/tr/hesapla/hava-perdesi'])
+    expect(baglantilar.map((a) => a.getAttribute('href'))).toEqual(['/tr/hesapla/oda-icin-fan', '/tr/hesapla/otopark', '/tr/hesapla/jet-fan', '/tr/hesapla/hava-perdesi'])
     const bekleyen = (kartlar as HTMLElement).querySelectorAll('.ha-giris-bekle')
-    expect(bekleyen).toHaveLength(7)
+    expect(bekleyen).toHaveLength(6)
     for (const b of Array.from(bekleyen)) {
       expect(b.closest('a, button')).toBeNull()
       expect(b.textContent).toContain('Hazırlanıyor')
@@ -38,14 +38,14 @@ describe('Hesapla giriş ekranı', () => {
       const html = renderToStaticMarkup(hesaplaGirisGovdesi(dil))
       expect(html).not.toContain('⟦')
       expect(html).not.toContain('NaN')
-      expect(html).not.toMatch(/\/(?:tr|en)\/hesapla\/otopark|car-park/)
     }
+    expect(screen.getByRole('link', { name: 'Otopark kat planı, Fanları plan üstünde yerleştirin' }).getAttribute('href')).toBe('/tr/hesapla/otopark')
   })
 
   it('EN: adresler İngilizce, adım başlığı büyük harfle başlar', () => {
     render(hesaplaGirisGovdesi('en'))
     const adresler = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
-    for (const h of ['/en/calculate/room-fan', '/en/calculate/jet-fan', '/en/calculate/air-curtain']) expect(adresler).toContain(h)
+    for (const h of ['/en/calculate/room-fan', '/en/calculate/jet-fan', '/en/calculate/air-curtain', '/en/calculate/car-park']) expect(adresler).toContain(h)
     expect(screen.getByRole('heading', { level: 3, name: /^2\. Drawing$/ })).toBeTruthy()
   })
 })

@@ -20,7 +20,7 @@ import type { YayinKumeleri } from './kumeler'
 const DIL_ADI: Readonly<Record<Dil, string>> = { tr: 'Turkish', en: 'English' }
 
 /** Açık Hesapla araçlarının llms.txt'teki adı (metin İngilizcedir; sözlük okunmaz, bu dosya saftır). */
-const ARAC_ADLARI_EN: Readonly<Record<HesaplaAraci, string>> = { fan: 'Calculator: room fan', perde: 'Calculator: air curtain', jet: 'Calculator: jet fan' }
+const ARAC_ADLARI_EN: Readonly<Record<HesaplaAraci, string>> = { fan: 'Calculator: room fan', perde: 'Calculator: air curtain', jet: 'Calculator: jet fan', otopark: 'Calculator: car park floor plan' }
 
 function sayi(n: number): string {
   return String(n)

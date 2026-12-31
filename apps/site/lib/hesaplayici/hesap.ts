@@ -137,6 +137,24 @@ export interface JetSonuc {
   girdi: { tip: 'tunel' | 'otopark'; mod: 'duman' | 'normal'; L: number; W: number; H: number; C: number; T: number }
 }
 
+/** CO üretiminden (g/saat) sınır derişimi aşmayan temiz hava debisi, m³/saat. */
+const coDebisi = (gco: number): number => gco * 1000 / ((k('jfCoSinir') - k('jfCoDis')) * k('jfPpmMg'))
+
+/**
+ * Otopark çekirdeği (TSR-332, HS3-127, HS3-128): alan ve hava kesiti dışarıdan verilir, sonuç YUVARLANMAZ. `jet()` (boy × en) ve kat planı (`otopark.ts`, L kat)
+ * aynı çekirdeği okur; formül tek yerdedir. `jet()`'in kendi yuvarlaması değişmez (`jet-donmus.test.ts`).
+ */
+export interface OtoparkCekirdekGirdi { alan: number; yukseklik: number; kesit: number; kapasite: number; trafik: number; duman: boolean }
+export interface OtoparkCekirdek { hacim: number; Qalan: number; Qco: number; Qduman: number; Q: number; belirleyen: 'duman' | 'alan' | 'co'; u: number; ach: number; itki: number; nArac: number }
+export const otoparkCekirdegi = ({ alan, yukseklik, kesit, kapasite, trafik, duman }: OtoparkCekirdekGirdi): OtoparkCekirdek => {
+  const hacim = alan * yukseklik
+  const giris = trafik * (1 - k('jfCikisPay')), cikis = Math.min(trafik * k('jfCikisPay'), kapasite)
+  const Qalan = alan * k('jfAlanDebi'), Qduman = duman ? hacim * k('jfDumanAch') : 0
+  const Qco = coDebisi((giris * k('jfEmisyonSicak') + cikis * k('jfEmisyonSoguk')) * k('jfIsletmeSure'))
+  const Q = Math.max(Qalan, Qco, Qduman), u = Q / 3600 / kesit
+  return { hacim, Qalan, Qco, Qduman, Q, belirleyen: Q === Qduman && duman ? 'duman' : Q === Qalan ? 'alan' : 'co', u, ach: Q / hacim, itki: k('rho') * (Q / 3600) * u, nArac: giris + cikis }
+}
+
 export const jet = (g: JetGirdi): JetSonuc | JetHata => {
   const L = sayi(g.boy), W = sayi(g.en), H = sayi(g.yukseklik), C = sayi(g.kapasite), T = sayi(g.trafik)
   if (L === null || W === null || H === null || !(L > 0 && W > 0 && H > 0)) return { hata: 'jf.hata-olcu' }
@@ -147,27 +165,23 @@ export const jet = (g: JetGirdi): JetSonuc | JetHata => {
   if (!(Cn >= 0 && Tn >= 0)) return { hata: 'jf.hata-arac' }
   const tunel = g.tip === 'tunel', duman = g.mod === 'duman', rho = k('rho')
   const V = L * W * H, Af = L * W, Ak = W * H, Dh = 2 * W * H / (W + H)
-  const dC = (k('jfCoSinir') - k('jfCoDis')) * k('jfPpmMg') /* mg/m³ */
   const kul: KaynakAnahtar[] = ['jfCoSinir', 'jfPpmMg', 'jfCoDis', 'jfEmisyonSicak']
-  let Gco: number, nArac: number, Qalan = 0, Qduman = 0
+  let Qalan = 0, Qduman = 0, nArac: number, Qco: number, Q: number, u: number, ach: number, itki: number, kurulum: KaynakAnahtar, belirleyen: JetSonuc['belirleyen']
   if (!tunel) {
-    const giris = Tn * (1 - k('jfCikisPay')), cikis = Math.min(Tn * k('jfCikisPay'), Cn)
-    nArac = giris + cikis; Gco = (giris * k('jfEmisyonSicak') + cikis * k('jfEmisyonSoguk')) * k('jfIsletmeSure') /* g/h */
+    ({ nArac, Qalan, Qduman, Qco, Q, u, ach, itki, belirleyen } = otoparkCekirdegi({ alan: Af, yukseklik: H, kesit: Ak, kapasite: Cn, trafik: Tn, duman }))
     kul.push('jfEmisyonSoguk', 'jfIsletmeSure', 'jfCikisPay', 'jfAlanDebi')
-    Qalan = Af * k('jfAlanDebi')
-    if (duman) { Qduman = V * k('jfDumanAch'); kul.push('jfDumanAch') }
+    if (duman) kul.push('jfDumanAch')
+    kurulum = 'jfKurulumOtopark'
   } else {
-    const akan = Tn * (L / 1000) / k('jfTrafikHiz'); nArac = Math.max(akan, Cn); Gco = nArac * k('jfEmisyonSicak') * 60
+    const akan = Tn * (L / 1000) / k('jfTrafikHiz'); nArac = Math.max(akan, Cn)
     kul.push('jfTrafikHiz')
     if (duman) { Qduman = k('jfKritikHiz') * Ak * 3600; kul.push('jfKritikHiz') }
+    Qco = coDebisi(nArac * k('jfEmisyonSicak') * 60)
+    Q = Math.max(Qco, Qduman)
+    belirleyen = Q === Qduman && duman ? 'duman' : 'co'
+    u = Q / 3600 / Ak; ach = Q / V
+    const zeta = k('jfSurtunme') * L / Dh + k('jfGirisKayip') + k('jfCikisKayip'); itki = zeta * 0.5 * rho * u * u * Ak; kurulum = 'jfKurulumTunel'; kul.push('jfSurtunme', 'jfGirisKayip', 'jfCikisKayip')
   }
-  const Qco = Gco * 1000 / dC /* m³/h */
-  const Qnormal = Math.max(Qalan, Qco), Q = Math.max(Qnormal, Qduman)
-  const belirleyen = Q === Qduman && duman ? 'duman' : Q === Qalan && !tunel ? 'alan' : 'co'
-  const u = Q / 3600 / Ak, ach = Q / V
-  let itki: number, kurulum: KaynakAnahtar
-  if (!tunel) { itki = rho * (Q / 3600) * u; kurulum = 'jfKurulumOtopark' }
-  else { const zeta = k('jfSurtunme') * L / Dh + k('jfGirisKayip') + k('jfCikisKayip'); itki = zeta * 0.5 * rho * u * u * Ak; kurulum = 'jfKurulumTunel'; kul.push('jfSurtunme', 'jfGirisKayip', 'jfCikisKayip') }
   kul.push(kurulum)
   const uyari: JetSonuc['uyari'] = []
   if (!tunel && u > k('jfTazeHizMax')) uyari.push('jf.uy-hiz')

@@ -63,7 +63,7 @@ describe('hesaplaYonlendirmeHedefi (HS3-6)', () => {
     ] as const) expect(hesaplaYonlendirmeHedefi(yol, sorgu), `${yol}${sorgu}`).toBeNull()
   })
 
-  it('otopark adresi çıkmaz: arac=otopark tanınmayan araçtır (kayıt kapalı, HS3-91)', () => {
+  it('arac=otopark tanınmayan değerdir: bu araç hiç sorgulu adreste durmadı (HS3-5)', () => {
     expect(hesaplaHedefi('arac=otopark')).toBeNull()
     expect(hesaplaYonlendirmeHedefi('/tr/hesapla', '?arac=otopark')).toBeNull()
   })
@@ -79,10 +79,11 @@ describe('aracYolParcasindan (HS3-4)', () => {
     expect(aracYolParcasindan('oda-icin-fan')).toBe('fan')
     expect(aracYolParcasindan('hava-perdesi')).toBe('perde')
     expect(aracYolParcasindan('jet-fan')).toBe('jet')
-    for (const p of ['otopark', 'room-fan', '', 'hesapla', 'fan']) expect(aracYolParcasindan(p), p).toBeNull()
+    expect(aracYolParcasindan('otopark')).toBe('otopark')
+    for (const p of ['car-park', 'room-fan', '', 'hesapla', 'fan']) expect(aracYolParcasindan(p), p).toBeNull()
   })
 
   it('generateStaticParams listesi açık araçlarla aynı sayıda ve sıradadır', () => {
-    expect(aracYolParcalari()).toEqual(['oda-icin-fan', 'hava-perdesi', 'jet-fan'])
+    expect(aracYolParcalari()).toEqual(['oda-icin-fan', 'hava-perdesi', 'jet-fan', 'otopark'])
   })
 })

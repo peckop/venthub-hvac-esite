@@ -108,11 +108,25 @@ export const HA_TAKMA_AD: Readonly<Record<string, string>> = {
   'ha.s-fan': 'ds.sahne-kelime-fanlar',
   'ha.s-ruzgar': 'hp.ruzgar',
   'ha.tip-kanal': 't.kanal-tipi',
+  // Otopark kat planı (TSR-332)
+  'ha.ot-dikd': 'ds.bk-dikdortgen',
+  'ha.ot-olculer': 'ds.olculer',
+  'ha.ot-w': 'jf.boy',
+  'ha.ot-b': 'pk.lj-en',
+  'ha.ot-h': 't.tavan-yuksekligi',
+  'ha.ot-hacim': 'jf.hacim',
+  'ha.ot-kolon-n': 'hs.adet',
+  'ha.ot-taze': 'ds.bul-ihtiyac-taze',
+  'ha.ot-yeni-sekme': 'ds.yeni-sekme',
+  'ha.ot-liste-ac': 'ds.liste-ac',
+  'ha.ot-ornek': 'tz.ornek',
+  'ha.ot-d-yalniz': 't.yalniz-yanginda',
 }
 
 /** Takma adın yazı biçimi: mevcut anahtarın harf büyüklüğü bu yerde farklıdır (\`kucuk\`: tümü küçük; \`ilk\`: küçük, ilk harf büyük). Boşluklar kırpılır. */
 export const HA_TAKMA_BICIM: Readonly<Record<string, 'kucuk' | 'ilk' | 'tekil'>> = {
   'ha.arac-etiket': 'ilk', 'ha.egri-calisma': 'kucuk', 'ha.egri-hat': 'kucuk', 'ha.icin-mutfak': 'kucuk', 'ha.s-egzoz': 'kucuk', 'ha.s-ruzgar': 'kucuk', 'ha.s-fan': 'ilk', 'ha.tip-kanal': 'ilk', 'ha.birim-adet-tek': 'tekil',
+  'ha.ot-ornek': 'kucuk', 'ha.ot-d-yalniz': 'kucuk',
 }
 
 /** Sayfanın çizdiği mevcut sözlük anahtarları (şartname HS2-117: eski `hp.*`, `jf.*`, `hk.*`, `hs.*`, `ds.bk-*` korunur). `ha.*` ön ekli olanlar sunucuda ön ekle süzülür. */

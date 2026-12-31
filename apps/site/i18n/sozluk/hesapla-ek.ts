@@ -1,3 +1,5 @@
+import { enOtopark, trOtopark } from './hesapla-otopark-ek'
+
 /**
  * Hesapla aracının (TSR-311 dilim 2b, şartname HS2-117) yeni metinleri: `ha.*` ön eki. `site-ek.ts` bunu `trEk`/`enEk` içine yayar; kurallar
  * (üretilmiş sözlükle çakışmaz, TR ve EN anahtar kümeleri eşit, üretilmiş sözlükteki bir değer yinelenmez) `site-ek.test.ts` ile ölçülür.
@@ -6,11 +8,11 @@
  * Kullanım yeri: `app/[lang]/(vitrin)/[bolum]/_bilesen/hesapla-*.tsx` (öksüz anahtar `hesapla-metin.test.ts` ile ölçülür).
  */
 export const trHesapla = {
-  // Araç sekmeleri ve anlatım
+  // Otopark kat planı (TSR-332)
+  ...trOtopark,
+  // Araç adı ve girişe dönüş
   'ha.arac-fan-sade': 'Oda için fan',
-  'ha.arac-fan-alt': 'banyo, mutfak, ofis, depo',
-  'ha.arac-perde-alt': 'kapı girişi',
-  'ha.arac-jet-alt': 'otopark, tünel',
+  'ha.tum-hesaplar': 'Bütün hesaplar',
   // Adımlar
   'ha.adim-nerede': 'Nerede?',
   'ha.adim-cikis': 'Hava nasıl çıkacak?',
@@ -222,15 +224,13 @@ export const trHesapla = {
   'ha.giris-adim-4-c': 'Modeli seçip teklif listesine ekleyin.',
   'ha.giris-adim-5-c': 'Kanal kaybı ve basınç, isteyen için.',
   'ha.arac-ust-baslik': '{ad} hesabı',
-  'ha.arac-nav': 'Hesaplama araçları',
   'ha.giris-bag-oku': '{ad}, {alt}',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enHesapla = {
+  ...enOtopark,
   'ha.arac-fan-sade': 'Fan for a room',
-  'ha.arac-fan-alt': 'bathroom, kitchen, office, warehouse',
-  'ha.arac-perde-alt': 'door entrance',
-  'ha.arac-jet-alt': 'car park, tunnel',
+  'ha.tum-hesaplar': 'All calculators',
   'ha.adim-nerede': 'Where?',
   'ha.adim-cikis': 'How will the air get out?',
   'ha.adim-fan': 'Suitable fan',
@@ -429,6 +429,5 @@ export const enHesapla = {
   'ha.giris-adim-4-c': 'Pick a model and add it to the quote list.',
   'ha.giris-adim-5-c': 'Duct loss and pressure, if you want them.',
   'ha.arac-ust-baslik': '{ad} calculator',
-  'ha.arac-nav': 'Calculation tools',
   'ha.giris-bag-oku': '{ad}, {alt}',
 } as const satisfies Readonly<Record<keyof typeof trHesapla, string>>
