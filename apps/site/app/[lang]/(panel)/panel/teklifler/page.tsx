@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { dilMi } from '@/lib/dil'
+import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { teklifleriOku } from '@/lib/panel/teklifler/okuma'
 import { teklifSorgusu } from '@/lib/panel/teklifler/sorgu'
 import { sorumluDegistirebilirMi } from '@/lib/panel/teklifler/sorumlu-yazma'
@@ -36,5 +37,5 @@ export default async function TekliflerSayfasi({
   const okuma = dogrulanmisKimlik(supabase).then((kimlik) => teklifleriOku(supabase, kimlik === null ? null : kiraciKimligiBelirtecten(kimlik.app_metadata), maliyetGorurMu(kimlik), kimlik === null ? null : kimlik.id))
   // "Sorumlu değiştir" görünürlüğü: teklif alanında 'degistir' yetkisi (düşerse kapalı). Yalnız görünürlüktür; yazmanın kapısı `quote_sorumlu_ata`nın içindedir.
   const sorumlu = { degistirebilir: sorumluDegistirebilirMi(supabase), adaylariGetir: teklifSorumluAdaylari, ata: teklifSorumluAta }
-  return TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi: teklifCsvIndir, simdi: new Date(), sorumlu })
+  return TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi: teklifCsvIndir, simdi: new Date(), sorumlu, yeniAdresi: tabanAdresi(PANEL_KOKU, lang, 'teklifler', 'yeni') })
 }
