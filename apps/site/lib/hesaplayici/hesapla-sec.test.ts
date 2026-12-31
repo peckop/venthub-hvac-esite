@@ -30,10 +30,10 @@ describe('hesaplaSecIsle: altın vektörler (HS2-103)', () => {
     const y = ok(await hesaplaSecIsle(sorgu({ cikis: 'duvar', q: '325', p: '95', kul: 'yasam-calisma-alani', cap: '100' }), yukle))
     expect(ilk3(y)).toEqual([['VRT-16121', 332, 99], ['VRT-42207', 409, 150], ['VRT-16200', 325, 95]])
   })
-  it('URN-443: kul=ticari-mutfak geçerli sorgudur (400 değil), kayıtsız seriyi elemez ve yedek duman egzoz satırı dönmez', async () => {
+  it('URN-443: kul=ticari-mutfak geçerli sorgudur (400 değil); belgesi olmayan seri önerilmez (fikstürde QBK SAL KC EVO yok → boş), duman egzoz satırı dönmez', async () => {
     const y = ok(await hesaplaSecIsle(sorgu({ q: '1500', p: '365', kul: 'ticari-mutfak', cap: '280' }), yukle))
-    expect(y.say.kayitsiz).toBeGreaterThan(0)
-    expect(y.satirlar.some((s) => s.sku === 'VRT-15160')).toBe(false)
+    expect(y.satirlar).toEqual([])
+    expect(y.say.kayitsiz).toBe(0)
   })
   it('başka yer (kul yok): mekân süzgeci uygulanmaz, oda ile aynı sıra', async () => {
     const y = ok(await hesaplaSecIsle(sorgu({ q: '325', p: '130', cap: '200' }), yukle))

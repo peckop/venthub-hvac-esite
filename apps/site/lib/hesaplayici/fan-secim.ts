@@ -111,6 +111,23 @@ export type TipSirasi = 0 | 1 | 2
 const KANALLI_UYGUN_GRUPLAR: ReadonlySet<string> = new Set(['cabinet-fans', 'plug-fans', 'centrifugal-fans'])
 /** Genel öneriden çıkan özel amaçlı grup: 400 °C / 2 saat duman tahliye fanı. */
 export const OZEL_AMACLI_GRUPLAR: ReadonlySet<string> = new Set(['smoke-exhaust-fans'])
+/**
+ * Genel havalandırma önerisinden çıkan özel amaçlı SERİLER (seri kimliği = `FanAday.f`): duman tahliyesi (Heatmaster F400, Torrette TR-ED ve TR-ED-V, MPC-ED, MPC-ED F400),
+ * korozif ortam (Vorticent CRC-A ve CRC-R) ve radon tahliyesi (Radon çatı). Kaynak: KATALOG KTL-397 belge uygunluk tablosu §2 (31 Aralık 2026, üretici belgeleri).
+ * Ürün kaydında seri uygunluğu alanı YOK; alan gelince buradaki liste oradan okunur ve bu sabit kalkar.
+ */
+export const OZEL_AMACLI_SERILER: ReadonlySet<string> = new Set([
+  'vortice-heatmaster-f400', 'vortice-torrette-tr-ed', 'vortice-torrette-tr-ed-v', 'vortice-mpc-ed', 'vortice-mpc-ed-f400',
+  'vortice-vorticent-crc-a', 'vortice-vorticent-crc-r', 'vortice-radon-range-roof',
+])
+/**
+ * Ticari mutfak (davlumbaz) seçiminde önerilen tek seri: üretici belgesinde yağlı havaya uygunluğu ve motorun hava akımının dışında olduğu AÇIKÇA yazan seri
+ * (VORT QBK SAL KC EVO; KTL-397 §1). Öteki seriler "belgede yok" olduğu için önerilmez; sonuç kalmazsa liste boş döner (ekranda "teklif isteyin" hâli ayrı iş).
+ * 120 °C yalnız üç fazlı modellerde yazılıdır; tek fazlı modele sıcaklık bilgisi yazılmaz. Alan gelince bu sabit ürün kaydından okunur.
+ */
+export const DAVLUMBAZ_UYGUN_SERILER: ReadonlySet<string> = new Set(['vortice-vort-qbk-sal-kc-evo'])
+/** Ağız (bağlantı) çapı kaydı tutulan gruplar (`hesapla-adaylar.ts` AGIZ_GRUPLARI ile aynı): kanalla çıkışta öteki gruplarda (radyal, plug, kutulu) ağız çapı sırada nötrdür (`cs` 0); yoksa kanal tipiyle aynı `ts` grubunda olsalar da hep arkada kalırlardı. Duvardan çıkışta eski kural. */
+const AGIZ_KAYITLI_GRUPLAR: ReadonlySet<string> = new Set(['duct-fans', 'bathroom-toilet-fans', 'ducted-central-hrv'])
 export const tipSira = (m: Pick<FanAday, 'y' | 'd'>, cikis: FanCikis): TipSirasi => {
   if (cikis === 'duvar') return m.y === 'duvar' ? 0 : m.y === 'cati' || m.d === 'roof-fans' || m.d === 'smoke-exhaust-fans' || m.d === 'centrifugal-fans' ? 2 : 1
   if (m.y === 'kanal' || KANALLI_UYGUN_GRUPLAR.has(m.d)) return 0
@@ -166,12 +183,14 @@ export function adaylar(FE: FanEgrisiHesabi, VR: FanSecimVeri, Q: number, P: num
   const nok: Record<number, CalismaNoktasi | null | undefined> = {}, say: FanSayac = { yetmez: 0, buyuk: 0, egrisiz: 0, kisa: 0, bak: 0, kayitsiz: 0 }
   const uygun: FanAdayiSonucu[] = [], sinir: FanAdayiSonucu[] = [], buyuk: FanAdayiSonucu[] = []
   for (const m of VR.model) {
-    if (OZEL_AMACLI_GRUPLAR.has(m.d)) continue /* URN-443: duman egzoz fanı genel öneride yok; sayaçlara da girmez */
+    if (OZEL_AMACLI_GRUPLAR.has(m.d) || OZEL_AMACLI_SERILER.has(m.f)) continue /* URN-443: duman egzoz fanı ve özel amaçlı seriler genel öneride yok; sayaçlara da girmez */
+    const davlumbaz = kul === 'ticari-mutfak'
+    if (davlumbaz && !DAVLUMBAZ_UYGUN_SERILER.has(m.f)) continue /* URN-443: ticari davlumbazda yalnız belgesi olan seri; öteki seriler sayaçlara girmez */
     let uyg: readonly [string, string] | null = null
     /* OPS kararı (29 Aralık): mekân kullanım kaydı canlıda henüz çoğu seride yok. Kayıt YOKSA seri elenmez, listelenir ve "kaydı yok" diye işaretlenir;
      * kaydı olup evet/koşullu olmayan (hayır, teyit) seri ELENİR; evet/koşullu eskisi gibi girer. */
     let kayitYok = false
-    if (kul) { const kk = VR.kullanim[m.f]; uyg = (kk ? kk[kul] : undefined) || null; if (!uyg) kayitYok = true; else if (uyg[0] !== 'evet' && uyg[0] !== 'kosullu') continue }
+    if (kul && !davlumbaz) { const kk = VR.kullanim[m.f]; uyg = (kk ? kk[kul] : undefined) || null; if (!uyg) kayitYok = true; else if (uyg[0] !== 'evet' && uyg[0] !== 'kosullu') continue }
     say.bak++
     if (kayitYok) say.kayitsiz++
     if (m.e == null) { say.egrisiz++; continue }
@@ -185,7 +204,7 @@ export function adaylar(FE: FanEgrisiHesabi, VR: FanSecimVeri, Q: number, P: num
     /* kesisim, eğri hattı kesmeden biterse eğrinin son noktasını döndürür; o nokta çalışma noktası DEĞİLDİR (eğri hattın ötesinde başlıyorsa ilk nokta için de aynı) → önerilmez, sayılır */
     const pSis = P * (k.x.q / Q) * (k.x.q / Q), kp = k.x.p ?? 0; if (kp > pSis * 1.02 + 1 || kp < pSis * 0.98 - 1) { say.kisa++; continue }
     const enQ = Math.max(...eg.map((x) => Math.max(...x[0].map((p) => p[0]))))
-    const o: FanAdayiSonucu = { m, k, r: k.r, uyg, pay: k.x.q / enQ, ts: tipSira(m, cikis), cs: capSira(m, cap), us: k.x.q / enQ < UC ? 1 : 0, ks: kayitYok ? 1 : 0 }
+    const o: FanAdayiSonucu = { m, k, r: k.r, uyg, pay: k.x.q / enQ, ts: tipSira(m, cikis), cs: cikis === 'kanal' && !AGIZ_KAYITLI_GRUPLAR.has(m.d) ? 0 : capSira(m, cap), us: k.x.q / enQ < UC ? 1 : 0, ks: kayitYok ? 1 : 0 }
     if (k.r >= 1 && k.r <= UST) uygun.push(o); else if (k.r > UST) { say.buyuk++; buyuk.push(o) } else { say.yetmez++; if (k.r >= 0.9) sinir.push(o) }
   }
   const sirala = (L: FanAdayiSonucu[]): FanAdayiSonucu[] => L.sort((x, y) => x.ts - y.ts || x.cs - y.cs || x.us - y.us || x.r - y.r || x.ks - y.ks || String(x.m.a).length - String(y.m.a).length || String(x.m.s).localeCompare(String(y.m.s)))

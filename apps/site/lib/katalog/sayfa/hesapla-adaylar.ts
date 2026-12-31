@@ -49,7 +49,7 @@ const AGIZ_GRUPLARI: ReadonlySet<string> = new Set(['duct-fans', 'bathroom-toile
 /**
  * Montaj tipi tablosu: TEK YER (HS2-109). Önce seri kodu (ürün grubunun söylemediği serilerde seri kaydındaki "Kullanım yeri" cümlesi), sonra ürün grubu.
  * Neden `grup-bulucu-veri.ts` `TUR_KOSULLARI` değil: oradaki `montaj` listesi bulucunun ortam/montaj süzgecidir ve çok değerlidir (`centrifugal-fans: ['kanal']`);
- * ondan türetmek radyal fanı tip sırasında öne alırdı, oysa HS2-73 radyal ve çatı gruplarını öne geçirmez. Tutarlılık testi: üç grubun değeri `TUR_KOSULLARI` ile çelişmez.
+ * ondan türetmek radyal fanı tip sırasında öne alırdı, oysa duvardan çıkışta HS2-73 radyal ve çatı gruplarını öne geçirmez (kanalla çıkışta radyal kanal tipiyle birlikte öne geçer, URN-443). Tutarlılık testi: üç grubun değeri `TUR_KOSULLARI` ile çelişmez.
  * Tabloda olmayan seri (ör. Vorticel MHP, MPC-E) `null` kalır: tip sırasında öne alınmaz.
  */
 export const MONTAJ_SERI: Readonly<Record<string, FanTipi>> = {

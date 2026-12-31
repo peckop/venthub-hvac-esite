@@ -286,6 +286,32 @@ describe('adaylar: sıra kuralları (HS2-73, HS2-74, HS2-75)', () => {
     expect(FAN_FIKSTUR.model.find((m) => m.s === 'VRT-15160')?.d).toBe('smoke-exhaust-fans')
     expect(A?.say.bak).toBe(2)
   })
+  it('URN-443: ticari davlumbazda yalnız belgesi olan seri (QBK SAL KC EVO) önerilir, kayıtsız notu üretilmez; öteki seriler ve özel amaçlı seriler genel öneride yok', () => {
+    const m = (s: string, f: string, d: string, e: number) => ({ s, a: s, f, d, c: null, y: null, e, k: null, lp: null })
+    const veri: FanSecimVeri = {
+      model: [m('QBK', 'vortice-vort-qbk-sal-kc-evo', 'centrifugal-fans', 0), m('DIGER', 'baska-seri', 'centrifugal-fans', 0), m('HEAT', 'vortice-heatmaster-f400', 'roof-fans', 0), m('CRC', 'vortice-vorticent-crc-a', 'centrifugal-fans', 0)],
+      egri: [[[[[0, 200], [400, 0]], null]]],
+      kullanim: {},
+    }
+    const dav = adaylar(FanEgrisi, veri, 170, 100, 'ticari-mutfak', 'kanal', '280')
+    expect((dav?.uygun ?? []).map((o) => o.m.s)).toEqual(['QBK'])
+    expect(dav?.say.kayitsiz).toBe(0)
+    expect(dav?.say.bak).toBe(1)
+    const genel = adaylar(FanEgrisi, veri, 170, 100, null, 'kanal', '280')
+    expect((genel?.uygun ?? []).map((o) => o.m.s).sort()).toEqual(['DIGER', 'QBK'])
+  })
+  it('URN-443: kanalla çıkışta ağzı kayıtlı olmayan grup (radyal) çap sırasında geri itilmez; duvardan çıkışta eski kural', () => {
+    const kanal = { s: 'KANAL', a: 'KANAL', f: 'seri-k', d: 'duct-fans', c: 100, y: 'kanal' as const, e: 0, k: null, lp: null }
+    const radyal = { s: 'RADYAL', a: 'RADYAL', f: 'seri-r', d: 'centrifugal-fans', c: null, y: null, e: 1, k: null, lp: null }
+    const veri: FanSecimVeri = { model: [kanal, radyal], egri: [[[[[0, 200], [400, 0]], null]], [[[[0, 300], [500, 0]], null]]], kullanim: {} }
+    const A = adaylar(FanEgrisi, veri, 170, 100, null, 'kanal', '280')
+    const sira = (A?.uygun ?? []).map((o) => [o.m.s, o.ts, o.cs])
+    expect(sira.find((x) => x[0] === 'RADYAL')).toEqual(['RADYAL', 0, 0])
+    expect(sira.find((x) => x[0] === 'KANAL')).toEqual(['KANAL', 0, 1])
+    expect(sira[0]?.[0]).toBe(A?.uygun.slice().sort((a, b) => a.cs - b.cs || a.r - b.r)[0]?.m.s)
+    const duvar = adaylar(FanEgrisi, veri, 170, 100, null, 'duvar', '280')
+    expect((duvar?.uygun ?? []).find((o) => o.m.s === 'RADYAL')?.cs).toBe(2)
+  })
   it('URN-443: duman egzoz fanı hiçbir kümede önerilmez; mekân kaydı eksikliği modeli geri itmez (r önce, kayıt yalnız eşit r\'de)', () => {
     const tumu = (A: FanAdaylari | null) => [...(A?.uygun ?? []), ...(A?.sinir ?? []), ...(A?.buyuk ?? [])].flatMap((o) => [o, ...o.oteki])
     for (const v of VEKTOR) expect(tumu(hesapla(v).A).some((o) => o.m.d === 'smoke-exhaust-fans'), v.ad).toBe(false)
