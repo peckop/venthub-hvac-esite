@@ -37,6 +37,14 @@ begin
   if v_md5 is distinct from '523c4c829e1035ef9f5ee0c341de94e5' then
     raise exception 'ALT-311 geri alma: denetim_izi_maskeli_yaz govdesi ALT-311 tanimi degil (md5 %); once 20261215150000_alt311_finans_denetim_gizle.sql uygulanmali', v_md5 using errcode = 'P0001';
   end if;
+  -- ALT-496: cari_yetkili tetiği gizli kipteyse (acik: taşır) bu dosya gövdeyi acik: tanımayan eski hâle çevirince cari_yetkili yazımı 22023 ile durur.
+  if exists (
+       select 1 from pg_trigger t
+        where t.tgrelid = 'public.cari_yetkili'::regclass and not t.tgisinternal
+          and t.tgfoid = to_regprocedure('public.denetim_izi_maskeli_yaz()')
+     ) then
+    raise exception 'ALT-311 geri alma: cari_yetkili denetim tetigi gizli kipte (ALT-496); once 20261231150000_denetim_izi_yetkili_eposta_gizli.geri-al.sql koşulmali' using errcode = 'P0001';
+  end if;
 end
 $geri_on$;
 

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { unstable_cache } from 'next/cache'
 import type { Dil } from '@/lib/dil'
 import { adresUret } from '@/lib/rota'
@@ -58,7 +59,19 @@ export interface KatalogOnbellekGirdisi<T> {
   oku: () => Promise<T>
 }
 
+const ATLA = new AsyncLocalStorage<true>()
+
+/**
+ * `fn` kapsamında HİÇBİR `katalogOnbellegi` parçası önbellekten okumaz ve yazmaz: okuma doğrudan veritabanına gider (URN-436: `anlik` düşürmeden
+ * sonra Next önbelleği eski dönerse son çare). Dış `unstable_cache` içinde iç parçalar zaten önbellek okumaz; dış önbellek DIŞINDAKİ doğrudan okumada
+ * iç parçalar eski girdi sunabilirdi, bu kapsam onu kapatır.
+ */
+export function onbellegiAtlayarak<T>(fn: () => Promise<T>): Promise<T> {
+  return ATLA.run(true, fn)
+}
+
 export async function katalogOnbellegi<T>(g: KatalogOnbellekGirdisi<T>): Promise<T> {
+  if (ATLA.getStore() === true) return g.oku()
   let etiketler: string[]
   try {
     etiketler = [...new Set(g.diller.flatMap((dil) => g.etiketler(g.kiraciId, dil)))]
