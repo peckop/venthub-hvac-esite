@@ -8,6 +8,7 @@ import { enKucukGovde, PERDE_GOVDE_M } from './perde-govde'
  * Dayanak (alan başına):
  *  - alan, yuk, deg: OPS kararı (alan ≤ 100.000 m², yükseklik ≤ 100 m, saatlik hava değişimi ≤ 1.000).
  *  - hpEn, hpBoy: `perde()`'nin eski sınırı (canlıdaki kapı eni 10 m, boyu 6 m); değişmedi, buraya taşındı.
+ *  - hpIc, hpDis (°C), hpVw (m/s): ÖNERİ, dayanak yok (TSR-338): yazım hatasını yakalayan geniş kutu aralığı; aşan değer yalnız kendi satırını (Dm ya da rüzgâr) boş bırakır.
  *  - jfBoy: OPS kararı (15.000 m; kaydırıcı üst ucu 2000 m kalır, büyüğü kutuya yazılır). jfEn, jfTra: kutunun kaydırıcı üst ucu (200 m, 6000 araç/saat).
  *  - jfYuk: OPS yükseklik kuralı (≤ 100 m).
  *  - jfKap: ÖNERİ, dayanak yok (kaydırıcısı yok); OPS'un üç sınırı gibi geniş bir tavan (100.000 araç).
@@ -20,6 +21,9 @@ export const SINIR = {
   deg: 1_000,
   hpEn: 10,
   hpBoy: 6,
+  hpIc: 50,
+  hpDis: 50,
+  hpVw: 30,
   jfBoy: 15_000,
   jfEn: 200,
   jfYuk: 100,
@@ -53,10 +57,14 @@ export function sinirAsti(k: SinirAlani, v: unknown): boolean {
  * Alt sınırlar (TSR-334); kural üst sınırla aynı: altındaki değer kırpılmaz, hesaba girmez, kutu yanında "En az …" yazar. Kaydırıcının alt ucu da buradan gelir.
  *  - hpEn: en kısa hava perdesinin gövde boyu (`PERDE_GOVDE_M`, üretici ölçü tablosu); elle sayı yazılmaz, ürün değişince sınır değişir.
  *  - hpBoy: `perde()`'nin eski alt sınırı (canlıdaki 1,5 m); değişmedi, buraya taşındı.
+ *  - hpIc, hpDis (°C), hpVw (m/s): üst sınırdaki gibi ÖNERİ, kutu aralığı (TSR-338).
  */
 export const SINIR_ALT = {
   hpEn: enKucukGovde(PERDE_GOVDE_M),
   hpBoy: 1.5,
+  hpIc: -40,
+  hpDis: -40,
+  hpVw: 0,
 } as const
 
 export type SinirAltAlani = keyof typeof SINIR_ALT

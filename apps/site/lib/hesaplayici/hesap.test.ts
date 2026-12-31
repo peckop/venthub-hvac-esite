@@ -1,18 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { aralik, havaDebisi, hatHesapla, jet, kaynaksiz, perde, perdeOner, girdiYaz, pozitif, sayiYaz, turDegistir, VARSAYILAN_HAT, yeniKanalSatiri, yaklasikYaz, type JetSonuc, type PerdeSonuc } from './hesap'
+import { aralik, havaDebisi, hatHesapla, jet, kaynaksiz, perde, girdiYaz, pozitif, sayiYaz, turDegistir, VARSAYILAN_HAT, yeniKanalSatiri, yaklasikYaz, type JetSonuc } from './hesap'
 import { jetOner } from './otopark'
 import { JET_KAYNAK_SIRASI, KAYNAK, PERDE_KAYNAK_SIRASI } from './kaynak'
 import { HESAP_VERISI } from './veri'
 
 /* Altın değerler: şartname HS-24, HS-58, HS-79, HS-98 (prototip hesabı node ile koşuldu, 22 Aralık). */
-const PERDE_VARSAYILAN = { en: '1.5', boy: '2.5', uygulama: 'konfor', ruzgar: 'yok', trafik: 'orta' }
+const PERDE_VARSAYILAN = { en: '1.5', boy: '2.5', ic: '20', dis: '0', cephe: 'kismen', ruzgar: '5' }
 const JET_VARSAYILAN = { tip: 'otopark', mod: 'normal', boy: '50', en: '20', yukseklik: '3', kapasite: '40', trafik: '100' }
 
-function perdeTam(g = PERDE_VARSAYILAN): PerdeSonuc {
-  const s = perde(g)
-  if (s.hata !== undefined) throw new Error('perde hata verdi')
-  return s
-}
 function jetTam(g = JET_VARSAYILAN): JetSonuc {
   const s = jet(g)
   if (s.hata !== undefined) throw new Error('jet hata verdi')
@@ -71,46 +66,13 @@ describe('basınç kaybı hattı (HS-58, HS-56, HS-57)', () => {
   })
 })
 
-describe('hava perdesi (HS-79, HS-71, HS-72)', () => {
-  it('varsayılan: 2121 m³/h, 9,4 m/s, zemin 2,91 m/s, 56 W, nozul 1,5 m · 42 mm, yeterlilik iyi', () => {
-    const s = perdeTam()
-    expect(s.debi).toBe(2121)
-    expect(s.cikisHiz).toBe(9.4)
-    expect(s.zeminHiz).toBe(2.91)
-    expect(s.zeminHedef).toBe(2.25)
-    expect(s.zeminMin).toBe(2)
-    expect(s.guc).toBe(56)
-    expect(s.nozulEn).toBe(1.5)
-    expect(s.nozulDerinlik).toBeCloseTo(42, 6)
-    expect(s.yeterlilik).toBe('iyi')
-    expect(s.uyari).toEqual([])
-  })
-  it('kaynaksız katsayıya dayanan satırlar bayraklı, nozul eni bayraksız (HS-70)', () => {
-    const s = perdeTam()
-    expect(s.yaklasik).toEqual({ debi: true, cikisHiz: true, zeminHiz: true, guc: true, nozulDerinlik: true, yeterlilik: true })
-  })
+describe('hava perdesi girdi ölçüsü (HS-79; yöntemin sınaması `perde-yontem.test.ts`)', () => {
   it('sınır dışı ya da boş ölçü hata verir', () => {
     expect(perde({ ...PERDE_VARSAYILAN, en: '0.4' })).toEqual({ hata: 'hp.hata-olcu' })
     expect(perde({ ...PERDE_VARSAYILAN, en: '10.1' })).toEqual({ hata: 'hp.hata-olcu' })
     expect(perde({ ...PERDE_VARSAYILAN, boy: '6.1' })).toEqual({ hata: 'hp.hata-olcu' })
     expect(perde({ ...PERDE_VARSAYILAN, boy: '' })).toEqual({ hata: 'hp.hata-olcu' })
     expect(perde({ ...PERDE_VARSAYILAN, en: 'x' })).toEqual({ hata: 'hp.hata-olcu' })
-  })
-  it('uyarılar: yükseklik > 3, şiddetli rüzgâr, en > 2,5', () => {
-    const s = perdeTam({ ...PERDE_VARSAYILAN, en: '3', boy: '3.5', ruzgar: 'siddetli' })
-    expect(s.uyari).toEqual(['hp.uy-yuksek', 'hp.uy-ruzgar', 'hp.uy-genis'])
-  })
-  it('öneri: varsayılanda iki seri, VRT-65158 ×1 (2200) ve VRT-65197 ×1 (2500)', () => {
-    const o = perdeOner(perdeTam(), HESAP_VERISI)
-    expect(o.yok).toBeNull()
-    expect(o.liste.map((m) => [m.sku, m.n, m.toplamDebi])).toEqual([['VRT-65158', 1, 2200], ['VRT-65197', 1, 2500]])
-  })
-  it('öneri boş durumları: girdi hatası, veri okunamadı, yükseklik > 4, hız yetmiyor', () => {
-    expect(perdeOner(perde({ ...PERDE_VARSAYILAN, en: '' }), HESAP_VERISI).yok).toBe('hp.oner-girdi')
-    expect(perdeOner(perdeTam(), null).yok).toBe('hp.oner-veri')
-    expect(perdeOner(perdeTam(), { perde: { model: [] } }).yok).toBe('hp.oner-veri')
-    expect(perdeOner(perdeTam({ ...PERDE_VARSAYILAN, boy: '4.5' }), HESAP_VERISI).yok).toBe('hp.oner-yuksek')
-    expect(perdeOner(perdeTam({ ...PERDE_VARSAYILAN, uygulama: 'soguk', ruzgar: 'siddetli', trafik: 'yuksek' }), HESAP_VERISI).yok).toBe('hp.oner-hiz')
   })
 })
 
@@ -166,15 +128,15 @@ describe('jet fan (HS-98, HS-94, HS-96)', () => {
 })
 
 describe('sabitler ve veri (HS-116…HS-127)', () => {
-  it('43 sabit + otopark kat planının 6 sabiti (TSR-332); perde listesi 21, jet listesi 23 satır, hepsi KAYNAK içinde', () => {
-    expect(Object.keys(KAYNAK).filter((a) => !a.startsWith('ot'))).toHaveLength(43)
+  it('42 sabit + otopark kat planının 6 sabiti (TSR-332); perde listesi 20 (TSR-338), jet listesi 23 satır, hepsi KAYNAK içinde', () => {
+    expect(Object.keys(KAYNAK).filter((a) => !a.startsWith('ot'))).toHaveLength(42)
     expect(Object.keys(KAYNAK).filter((a) => a.startsWith('ot'))).toHaveLength(6)
-    expect(PERDE_KAYNAK_SIRASI).toHaveLength(21)
+    expect(PERDE_KAYNAK_SIRASI).toHaveLength(20)
     expect(JET_KAYNAK_SIRASI).toHaveLength(23)
     for (const a of [...PERDE_KAYNAK_SIRASI, ...JET_KAYNAK_SIRASI]) expect(KAYNAK).toHaveProperty(a)
   })
   it('kaynaksız ve örnek sabit yaklaşık sayılır, kaynaklı sayılmaz', () => {
-    expect(kaynaksiz(['hpHedefKonfor'])).toBe(true)
+    expect(kaynaksiz(['jfEmisyonSicak'])).toBe(true)
     expect(kaynaksiz(['jfSurtunme'])).toBe(true)
     expect(kaynaksiz(['rho', 'jfAlanDebi'])).toBe(false)
   })

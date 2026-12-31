@@ -81,7 +81,7 @@ describe('ihtiyac: sınırı aşan girdi hesaba girmez, kırpılmaz (TSR-330)', 
 })
 
 describe('perde ve jet: sınır (TSR-330)', () => {
-  const P = { uygulama: 'konfor', ruzgar: 'yok', trafik: 'orta' }
+  const P = { ic: '20', dis: '0', cephe: 'kismen', ruzgar: '5' }
   it('perde: en 10 ve boy 6 geçerli; 10,01 ve 6,01 hata (eski canlı sınır korunur)', () => {
     expect(perde({ ...P, en: '10', boy: '6' }).hata).toBeUndefined()
     expect(perde({ ...P, en: '10,01', boy: '6' }).hata).toBe('hp.hata-olcu')

@@ -8,7 +8,7 @@ import { TextField } from '@/components/ds/form/TextField'
 import { CAPLAR, n, type HatSonucu } from '@/lib/hesaplayici/fan-secim'
 import { GRES, MEKAN_TURLERI } from '@/lib/hesaplayici/hat-veri'
 import { ondalikHane, SINIR, SINIR_ALT, sinirAltinda, sinirAsti, type SinirAlani, type SinirAltAlani } from '@/lib/hesaplayici/hesapla-sinir'
-import { girdiYaz, type HatSatiri } from '@/lib/hesaplayici/hesap'
+import { girdiYaz, PERDE_CEPHELERI, type HatSatiri } from '@/lib/hesaplayici/hesap'
 import { alanYaz, KULLANIMLAR, kullanimDegistir, mekanDegistir, MEKANLAR, dakikaOndalik, type MetinAlani } from './hesapla-durum'
 import { IK, Yol } from './hesapla-ikon'
 import { hatOzeti, hizYaz, mekanAdi } from './hesapla-yazi'
@@ -39,7 +39,7 @@ export function Alan({ h, k, et, birim, kay, sifir }: { h: HesapBaglam; k: Metin
   const v = h.s[k]
   /* TSR-330: üst sınırı aşan değer kırpılmaz; "En çok …" yazılır, hesap o girdiyle yapılmaz (hesapla-sinir.ts) */
   const asti = k in SINIR && sinirAsti(k as SinirAlani, v)
-  /* TSR-334: alt sınır (yalnız perde ölçüleri) aynı kuralla "En az …" yazar */
+  /* TSR-334: alt sınır (yalnız perde girdileri) aynı kuralla "En az …" yazar */
   const alt = k in SINIR_ALT && sinirAltinda(k as SinirAltAlani, v) ? SINIR_ALT[k as SinirAltAlani] : null
   const hata = asti ? h.A('ha.sinir', { sinir: h.f0(SINIR[k as SinirAlani]), birim }) : alt !== null ? h.A('ha.sinir-alt', { sinir: h.f0(alt, ondalikHane(alt)), birim }) : v.trim() !== '' && !n(v) && !sifir ? h.A('ds.hesapla-sifir', { alan: et.replace(/[?:]\s*$/, '') }) : false
   return <TextField etiket={et} birim={birim} sayisal deger={girdiYaz(v, h.dil)} onDeger={(x) => h.koy((o) => alanYaz(o, k, x))} {...(kay ? { kaydirici: kay } : {})} hata={hata} />
@@ -156,7 +156,7 @@ export function Adim2({ h }: { h: HesapBaglam }) {
   )
 }
 
-/** Hava perdesi girdisi (HS2-85). */
+/** Hava perdesi girdisi (HS2-85, TSR-338): ölçü, iki sıcaklık, cephenin rüzgâra açıklığı, tasarım rüzgârı, ısıtma. Sıcaklıkta 0 ve eksi değer hata değildir. */
 export function PerdeGirdi({ h }: { h: HesapBaglam }) {
   const { A } = h
   return (
@@ -167,9 +167,14 @@ export function PerdeGirdi({ h }: { h: HesapBaglam }) {
         <Alan h={h} k="hpEn" et={A('hp.en')} birim="m" kay={{ min: SINIR_ALT.hpEn, max: SINIR.hpEn, adim: 0.1 }} />
         <Alan h={h} k="hpBoy" et={A('hp.boy')} birim="m" kay={{ min: SINIR_ALT.hpBoy, max: SINIR.hpBoy, adim: 0.1 }} />
       </div>
-      <Secici h={h} k="hpUyg" et={A('ha.perde-uyg')} secenekler={[['konfor', 'hp.u-konfor'], ['bocek', 'hp.u-bocek'], ['soguk', 'hp.u-soguk']]} />
-      <Secici h={h} k="hpRuz" et={A('hp.ruzgar')} secenekler={[['yok', 'hp.r-yok'], ['hafif', 'hp.r-hafif'], ['orta', 'hp.r-orta'], ['siddetli', 'hp.r-siddetli']]} />
-      <Secici h={h} k="hpTra" et={A('hp.trafik')} secenekler={[['dusuk', 'hp.t-dusuk'], ['orta', 'hp.t-orta'], ['yuksek', 'hp.t-yuksek']]} />
+      <div className="ha-iki">
+        <Alan h={h} k="hpIc" et={A('ha.perde-ic')} birim="°C" kay={{ min: SINIR_ALT.hpIc, max: SINIR.hpIc, adim: 1 }} sifir />
+        <Alan h={h} k="hpDis" et={A('ha.perde-dis')} birim="°C" kay={{ min: SINIR_ALT.hpDis, max: SINIR.hpDis, adim: 1 }} sifir />
+      </div>
+      <p className="ha-not">{A('ha.perde-sicaklik-not')}</p>
+      <Secici h={h} k="hpCep" et={A('ha.perde-cephe')} secenekler={PERDE_CEPHELERI.map((c) => [c, 'ha.perde-c-' + c] as const)} />
+      <Alan h={h} k="hpVw" et={A('ha.perde-vw')} birim="m/s" kay={{ min: SINIR_ALT.hpVw, max: SINIR.hpVw, adim: 0.5 }} sifir />
+      <Secici h={h} k="hpIsi" et={A('ha.perde-isitma')} secenekler={[['yok', 'ha.perde-isitmasiz'], ['var', 'ha.perde-isitmali']]} />
     </>
   )
 }

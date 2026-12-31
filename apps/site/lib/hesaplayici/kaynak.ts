@@ -1,7 +1,7 @@
 /**
  * Hesapla sayfası sabitleri (TSR-166, şartname HS-116…HS-123; prototip `templates/_kart/hesap-arac.js` satır 13-55, aynen).
  * Kural (HA:3-5): kaynağı `null` olan sabit "kaynaksız"dır; ona dayanan sonuç sayfada "≈" ile gösterilir (`kaynaksiz`).
- * `ornek: true` kaynağı yalnız örnek girdi olduğu için sonucu yine yaklaşık yapar. 43 anahtar + otopark kat planının 6 `ot*` anahtarı (TSR-332).
+ * `ornek: true` kaynağı yalnız örnek girdi olduğu için sonucu yine yaklaşık yapar. 42 anahtar + otopark kat planının 6 `ot*` anahtarı (TSR-332).
  * Saf modül: sözlüğe, rotaya ya da ağa ulaşmaz (istemci gövdesi içe alabilir; INV-YENI-SITE-SOZLUK-3).
  */
 export interface Kaynak {
@@ -11,31 +11,33 @@ export interface Kaynak {
   readonly not?: string
   readonly varsayim?: boolean
   readonly ornek?: boolean
+  /** Adı ve kaynak yazısı üretilmiş sözlükte değil `hesapla-ek.ts`'tedir: `ha.hk-<anahtar>` ve `ha.hk-<anahtar>-k` (TSR-338). */
+  readonly ek?: boolean
 }
 
 export const KAYNAK = {
   rho: { deger: 1.2, birim: 'kg/m³', kaynak: 'ISO 5801 standart hava yoğunluğu (20 °C, deniz seviyesi)' },
   /* — hava perdesi — */
-  hpHedefKonfor: { deger: 8.5, birim: 'm/s', kaynak: null, not: 'canlı kod yorumu klimaglobal.com ve airtecnics.com sitelerini anıyor; standart değil, değer orada doğrulanamadı' },
-  hpHedefBocek: { deger: 12, birim: 'm/s', kaynak: null, not: 'canlı koddaki sabit' },
-  hpHedefSoguk: { deger: 13, birim: 'm/s', kaynak: null, not: 'canlı koddaki sabit' },
-  hpYukseklikKatsayi: { deger: 0.2, birim: '1/m', kaynak: null, not: 'canlı koddaki sabit' },
-  hpRuzgarHafif: { deger: 1.1, birim: '×', kaynak: null },
-  hpRuzgarOrta: { deger: 1.2, birim: '×', kaynak: null },
-  hpRuzgarSiddetli: { deger: 1.35, birim: '×', kaynak: null },
-  hpTrafikOrta: { deger: 1.1, birim: '×', kaynak: null },
-  hpTrafikYuksek: { deger: 1.25, birim: '×', kaynak: null },
-  hpNozulDerinlik: { deger: 0.042, birim: 'm', kaynak: null, not: 'canlı kod "42 mm sabit fiziksel parametre" diyor; kaynak yok' },
-  hpJetKp: { deger: 2.4, birim: '—', kaynak: 'Heiselberg ve Nielsen, Flow Element Models (Aalborg Üniversitesi, 1996), Denklem 2.2.3: düzlem serbest jet u = u0 · Kp · √(h / x), tipik Kp 2–4; 2,4 değeri Vortice AIR DOOR RANGE s.5 atış profiline (0–3 m) göre seçildi', not: 'VRP-40: canlı koddaki kaynaksız 1 / (1 + 0,12 · H / d) sönümlemesinin yerine' },
-  hpVerim: { deger: 0.55, birim: '—', kaynak: null, not: 'fan verimi, canlı kod' },
-  hpZeminKonfor: { deger: 2.25, birim: 'm/s', kaynak: null, not: 'canlı kod klimaglobal.com anıyor; doğrulanamadı' },
-  hpZeminBocek: { deger: 2.75, birim: 'm/s', kaynak: null },
-  hpZeminSoguk: { deger: 2.5, birim: 'm/s', kaynak: null },
-  hpEsikKabul: { deger: 0.9, birim: '×', kaynak: null },
-  hpZeminMin: { deger: 2.0, birim: 'm/s', kaynak: 'ANSI/ASHRAE/IES 90.1-2019 Md. 10.4.5 ve IECC 2021 C402.5.9: zeminin 15 cm üstünde en az 2,0 m/s (deney ANSI/AMCA 220 / ISO 27327-1)', not: 'VRP-41 (MVZ-25): eski 2,25 × 0,75 = 1,69 m/s sınır eşiğinin yerine' },
-  hpMontajMax: { deger: 4, birim: 'm', kaynak: 'Vortice AIR DOOR RANGE s.5 (en çok önerilen montaj yüksekliği)' },
-  hpKapiGenislik: { deger: null, birim: 'm', kaynak: 'AVenS Ürün Fiyat Kataloğu 2026 s.64 (model başına kapı genişliği)' },
+  /* TSR-338: yöntem MVZ-43. `ek`: satırın adı ve kaynak yazısı `hesapla-ek.ts`'te (`ha.hk-*`) */
+  hpGovde: { deger: null, birim: 'm', ek: true, kaynak: 'Vortice AIR DOOR RANGE s.7, A ölçüsü (`perde-govde.ts`); kapı eninin tamamı örtülür: Frico Poradnik techniczny 2026 s.189' },
   hpModelDebiHiz: { deger: null, birim: 'm³/h · m/s', kaynak: 'Vortice AIR DOOR RANGE s.7 (debi, hava hızı)' },
+  hpAgiz: { deger: null, birim: 'm', ek: true, kaynak: 'Katalogdan türetilmiş: b0 = debi / (çıkış hızı · gövde boyu); süreklilik' },
+  hpJetKp: { deger: 2.4, birim: '—', ek: true, kaynak: 'Eurovent 16/5-2025 s.10: v = 2,4 · u0 · √(b0 / x) (sanayi birliği tavsiyesi)', not: 'Heiselberg ve Nielsen 1996 Denklem 2.2.3 √2 bölenlidir (serbest jet, Kp 2–4); 2,4 orada Kp ≈ 3,4 demektir' },
+  hpHedefAlcak: { deger: 2.5, birim: 'm/s', ek: true, kaynak: 'Frico 2026 s.197: montaj yüksekliği 2,5 m altı' },
+  hpHedefOrta: { deger: 3, birim: 'm/s', ek: true, kaynak: 'Frico 2026 s.197: 2,5–4,2 m' },
+  hpHedefYuksek: { deger: 4, birim: 'm/s', ek: true, kaynak: 'Frico 2026 s.197: 4,2 m üstü', not: 'grafikte üçüncü bant "<4,2" basılmış, ">4,2" okundu (MVZ-43)' },
+  hpHedefPay: { deger: 0.5, birim: 'm/s', ek: true, kaynak: 'Frico 2026 s.197: hedefin payı ±0,5 m/s' },
+  hpZeminMin: { deger: 2.0, birim: 'm/s', kaynak: 'ANSI/ASHRAE/IES 90.1-2019 Md. 10.4.5 ve IECC 2021 C402.5.9: zeminin 15 cm üstünde en az 2,0 m/s (deney ANSI/AMCA 220 / ISO 27327-1)', not: 'VRP-41 (MVZ-25)' },
+  hpMontajMax: { deger: 4, birim: 'm', kaynak: 'Vortice AIR DOOR RANGE s.5 (en çok önerilen montaj yüksekliği)' },
+  hpSapma: { deger: null, birim: '—', ek: true, kaynak: 'Hayes–Stoecker sapma modülü Dm = ρ0 · b0 · u0² / (g · H² · Δρ); Khayrullina vd., Building Simulation 13(4) 2020 s.946 Denklem 3', not: 'gösterge: en küçük değer eğrisinin özgün metni okunamadı, geçti/kaldı hükmü verilmez (MVZ-43)' },
+  hpHavaSabit: { deger: 353, birim: 'kg·K/m³', ek: true, kaynak: 'Fizik: ideal gaz, 101.325 Pa; ρ = 353 / (273,15 + t)' },
+  hpCpKorunakli: { deger: 0.06, birim: '—', ek: true, kaynak: 'Eurovent 16/5-2025 Tablo 8' },
+  hpCpKismen: { deger: 0.4, birim: '—', ek: true, kaynak: 'AIVC, Liddament 1996 Tablo A2.1–A2.3: önünde bina yüksekliğinin yarısı kadar engel' },
+  hpCpAcik: { deger: 0.7, birim: '—', ek: true, kaynak: 'AIVC, Liddament 1996 Tablo A2.1–A2.3: önü açık cephe' },
+  hpBasincMax: { deger: 3, birim: 'Pa', ek: true, kaynak: 'Eurovent 16/5-2025 s.8 Tablo 1' },
+  hpRuzgarMax: { deger: 3, birim: 'm/s', ek: true, kaynak: 'Frico 2026 s.188–189' },
+  hpRuzgarTasarim: { deger: 5, birim: 'm/s', ek: true, kaynak: 'Eurovent 16/5-2025 s.33, s.41: yerel değer yoksa' },
+  hpMotorGuc: { deger: null, birim: 'W', ek: true, kaynak: 'Vortice AIR DOOR RANGE, 2025 baskısı s.6 (motor gücü, en yüksek hız; `perde-govde.ts`)' },
   /* — jet fan — */
   jfDumanAch: { deger: 10, birim: '1/h', kaynak: 'BS 7346-7:2013 — yangında mekanik havalandırmalı otoparkta en az 10 hava değişimi (Vortice VORT JET FAN SYSTEM s.6)' },
   jfAlanDebi: { deger: 18, birim: 'm³/(h·m²)', kaynak: 'NFPA 88A:2019/2023 §6.3.1 — kapalı otoparkta normal işletmede taban alanı başına en az 1 cfm/ft² (300 L/dk·m² = 18 m³/h·m²)' },
@@ -73,8 +75,8 @@ export type KaynakAnahtar = keyof typeof KAYNAK
 /** Yangın yönetmeliğinin güncel metni (TSR-332, HS3-182; örnek O:284). */
 export const YANGIN_YONETMELIGI_ADRESI = 'https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=200712937&MevzuatTur=21&MevzuatTertip=5'
 
-/** Hava perdesi kaynak listesi (HS-78, 21 satır; prototip H:91, sırası aynen). */
-export const PERDE_KAYNAK_SIRASI: readonly KaynakAnahtar[] = ['rho', 'hpHedefKonfor', 'hpHedefBocek', 'hpHedefSoguk', 'hpYukseklikKatsayi', 'hpRuzgarHafif', 'hpRuzgarOrta', 'hpRuzgarSiddetli', 'hpTrafikOrta', 'hpTrafikYuksek', 'hpNozulDerinlik', 'hpJetKp', 'hpVerim', 'hpZeminKonfor', 'hpZeminBocek', 'hpZeminSoguk', 'hpZeminMin', 'hpEsikKabul', 'hpMontajMax', 'hpKapiGenislik', 'hpModelDebiHiz']
+/** Hava perdesi kaynak listesi (HS2-94; TSR-338: 20 satır, MVZ-43 yönteminin sırası; kaynaksız satır yok). */
+export const PERDE_KAYNAK_SIRASI: readonly KaynakAnahtar[] = ['hpGovde', 'hpModelDebiHiz', 'hpAgiz', 'hpJetKp', 'hpHedefAlcak', 'hpHedefOrta', 'hpHedefYuksek', 'hpHedefPay', 'hpZeminMin', 'hpMontajMax', 'hpSapma', 'hpHavaSabit', 'rho', 'hpCpKorunakli', 'hpCpKismen', 'hpCpAcik', 'hpBasincMax', 'hpRuzgarMax', 'hpRuzgarTasarim', 'hpMotorGuc']
 
 /** Jet fan kaynak listesi (HS-97, 23 satır; prototip H:105, sırası aynen). */
 export const JET_KAYNAK_SIRASI: readonly KaynakAnahtar[] = ['rho', 'jfAlanDebi', 'jfDumanAch', 'jfCoSinir', 'jfPpmMg', 'jfCoDis', 'jfEmisyonSicak', 'jfEmisyonSoguk', 'jfIsletmeSure', 'jfCikisPay', 'jfTrafikHiz', 'jfKritikHiz', 'jfSurtunme', 'jfGirisKayip', 'jfCikisKayip', 'jfKurulumOtopark', 'jfKurulumTunel', 'jfItkiAzalma', 'jfModelItki', 'jfAralik', 'jfTazeHizMax', 'jfAnaFanPay', 'jfParkYeri']

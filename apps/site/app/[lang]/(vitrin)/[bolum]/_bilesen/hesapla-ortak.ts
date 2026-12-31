@@ -1,4 +1,4 @@
-import { JET_KAYNAK_SIRASI, KAYNAK, PERDE_KAYNAK_SIRASI } from '@/lib/hesaplayici/kaynak'
+import { JET_KAYNAK_SIRASI, KAYNAK, PERDE_KAYNAK_SIRASI, type KaynakAnahtar } from '@/lib/hesaplayici/kaynak'
 
 /**
  * Hesapla sayfası ortak parçaları (TSR-166, TSR-311 dilim 2b). Saf modül: sözlüğe ulaşmaz (INV-YENI-SITE-SOZLUK-3); metin sunucudan
@@ -74,8 +74,12 @@ export function modelAdresi(href: string | undefined, Q: number | null | undefin
 
 const EL = ['menfez', 'panjur', 'bdd', 'g4Filtre', 'aktifKarbon', 'elektrikliIsitici', 'davlumbaz'] as const
 
-const KAYNAKLI_ANAHTAR = (sira: readonly (keyof typeof KAYNAK)[]): string[] =>
-  sira.flatMap((x) => (KAYNAK[x].kaynak ? ['hk.' + x, 'hk.' + x + '-k'] : ['hk.' + x]))
+/** Kaynak satırının ad anahtarı (kaynak yazısı aynı anahtar + `-k`): üretilmiş sözlükte `hk.*`, `ek` satırlarında `ha.hk-*` (TSR-338). */
+export const kaynakAnahtari = (x: KaynakAnahtar): string => ('ek' in KAYNAK[x] ? 'ha.hk-' + x : 'hk.' + x)
+
+/** Üretilmiş sözlükten istenecek kaynak anahtarları (`ha.*` satırları zaten ön ekle süzülür). */
+const KAYNAKLI_ANAHTAR = (sira: readonly KaynakAnahtar[]): string[] =>
+  sira.map((x) => [kaynakAnahtari(x), KAYNAK[x].kaynak] as const).filter(([a]) => a.startsWith('hk.')).flatMap(([a, kaynak]) => (kaynak ? [a, a + '-k'] : [a]))
 
 /**
  * Üretilmiş sözlükte aynı yazıyla bulunan metinler (`site-ek.test.ts` yinelemeyi kırmızı sayar): `ha.*` anahtarı bu mevcut anahtarın değerini taşır.
@@ -102,7 +106,10 @@ export const HA_TAKMA_AD: Readonly<Record<string, string>> = {
   'ha.tablo-pay': 'kk.c-pay',
   'ha.tumu': 'kt.hepsi',
   'ha.tekrar': 'tx.tekrar',
-  'ha.perde-uyg': 't.ne-icin',
+  'ha.perde-isitma': 't.isitma',
+  'ha.perde-isitmasiz': 't.isiticisiz',
+  'ha.perde-isitmali': 'ds.bul-isitici-var',
+  'ha.perde-h-yeter': 't.yeter-2',
   'ha.adim-model-1': 'ds.n-model-1',
   'ha.arac-etiket': 't.hesaplayici',
   'ha.egri-calisma': 't.calisma-noktasi',
@@ -131,6 +138,7 @@ export const HA_TAKMA_AD: Readonly<Record<string, string>> = {
 /** Takma adın yazı biçimi: mevcut anahtarın harf büyüklüğü bu yerde farklıdır (\`kucuk\`: tümü küçük; \`ilk\`: küçük, ilk harf büyük). Boşluklar kırpılır. */
 export const HA_TAKMA_BICIM: Readonly<Record<string, 'kucuk' | 'ilk' | 'tekil'>> = {
   'ha.arac-etiket': 'ilk', 'ha.egri-calisma': 'kucuk', 'ha.egri-hat': 'kucuk', 'ha.icin-mutfak': 'kucuk', 'ha.s-egzoz': 'kucuk', 'ha.s-ruzgar': 'kucuk', 'ha.s-fan': 'ilk', 'ha.tip-kanal': 'ilk', 'ha.birim-adet-tek': 'tekil',
+  'ha.perde-isitmali': 'ilk', 'ha.perde-h-yeter': 'kucuk',
   'ha.ot-ornek': 'kucuk', 'ha.ot-d-yalniz': 'kucuk',
 }
 
@@ -146,9 +154,7 @@ export const HESAPLA_ANAHTARLARI: readonly string[] = [
   'ds.bk-sil-l', 'ds.bk-satir-ekle', 'ds.bk-hat-debi', 'ds.bk-teklif-iste', 'ds.egri-grafikten',
   // Teklif ve karşılaştırma düğmelerinin sözcükleri (DS `QuoteRequestButton`, `CompareButton` `metin` sözlüğü)
   'ds.teklif-listesinde', 't.teklif-listesine-ekle', 'ds.sepette', 't.sepete-ekle', 'qr.listeye-eklendi', 'qr.sepete-eklendi', 'ds.karsilastirmadan-cikar', 't.karsilastir-2',
-  'hp.baslik', 'hp.uygulama', 'hp.u-konfor', 'hp.u-bocek', 'hp.u-soguk', 'hp.ruzgar', 'hp.r-yok', 'hp.r-hafif', 'hp.r-orta', 'hp.r-siddetli', 'hp.trafik', 'hp.t-dusuk', 'hp.t-orta', 'hp.t-yuksek',
-  'hp.en', 'hp.boy', 'hp.cikis', 'hp.zemin', 'hp.guc', 'hp.nozul-en', 'hp.nozul-der', 'hp.yeterlilik', 'hp.y-iyi', 'hp.y-kabul', 'hp.y-yetersiz',
-  'hp.uy-genis', 'hp.uy-ruzgar', 'hp.uy-yuksek', 'hp.oner', 'hp.oner-girdi', 'hp.oner-veri', 'hp.oner-yuksek', 'hp.oner-hiz',
+  'hp.baslik', 'hp.en', 'hp.boy', 'hp.oner', 'hp.oner-girdi', 'hp.oner-veri', 'hp.oner-yuksek',
   'jf.baslik', 'jf.tip', 'jf.t-otopark', 'jf.t-tunel', 'jf.mod', 'jf.m-normal', 'jf.m-duman', 'jf.boy', 'jf.en', 'jf.yukseklik', 'jf.kapasite', 'jf.kapasite-tunel', 'jf.birim-arac', 'jf.trafik', 'jf.birim-trafik',
   'jf.hacim', 'jf.debi', 'jf.belirleyen', 'jf.b-alan', 'jf.b-co', 'jf.b-duman', 'jf.debi-co', 'jf.arac', 'jf.ach', 'jf.hiz', 'jf.itki', 'jf.ana-fan', 'jf.uy-hiz', 'jf.uy-kritik', 'jf.uy-kapasite', 'jf.cfd',
   'jf.hata-olcu', 'jf.hata-arac', 'jf.oner', 'jf.oner-n', 'jf.oner-aralik', 'jf.oner-girdi', 'jf.oner-veri', 'jf.oner-yok',

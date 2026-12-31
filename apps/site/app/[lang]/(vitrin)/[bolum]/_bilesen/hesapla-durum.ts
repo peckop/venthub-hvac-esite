@@ -50,9 +50,14 @@ export interface Durum {
   sira: number
   hpEn: string
   hpBoy: string
-  hpUyg: string
-  hpRuz: string
-  hpTra: string
+  /** İç ve dış sıcaklık, °C */
+  hpIc: string
+  hpDis: string
+  /** Cephenin rüzgâra açıklığı (`PerdeCephe`) ve tasarım rüzgârı, m/s */
+  hpCep: string
+  hpVw: string
+  /** "var" iken yalnız ısıtıcılı modeller önerilir */
+  hpIsi: string
   jfTip: string
   jfMod: string
   jfBoy: string
@@ -70,7 +75,7 @@ export const BAS: Durum = {
     duvar: [{ id: 1, tip: 'yuvarlak', cap: '100', a: '300', b: '200', boy: '0', dirsek: '0', te: '0', damper: '0', gc: '2' }],
   },
   menfez: { adet: '', boy: '' }, kol: {}, sira: 3,
-  hpEn: '1.5', hpBoy: '2.5', hpUyg: 'konfor', hpRuz: 'yok', hpTra: 'orta',
+  hpEn: '1.5', hpBoy: '2.5', hpIc: '20', hpDis: '0', hpCep: 'kismen', hpVw: '5', hpIsi: 'yok',
   jfTip: 'otopark', jfMod: 'normal', jfBoy: '50', jfEn: '20', jfYuk: '3', jfKap: '40', jfTra: '100',
 }
 
@@ -184,7 +189,7 @@ export const hatGuncelle = (x: Pick<Durum, 'cikis' | 'hatlar'>, f: (L: HatSatiri
   x.cikis === 'kanal' ? { ...x.hatlar, kanal: f(x.hatlar.kanal) } : { ...x.hatlar, duvar: f(x.hatlar.duvar) }
 
 /** Yazı tutan (kutuya yazılan ya da seçilen) durum alanları. */
-export type MetinAlani = 'alan' | 'yuk' | 'deg' | 'hDebi' | 'hpEn' | 'hpBoy' | 'hpUyg' | 'hpRuz' | 'hpTra' | 'jfTip' | 'jfMod' | 'jfBoy' | 'jfEn' | 'jfYuk' | 'jfKap' | 'jfTra'
+export type MetinAlani = 'alan' | 'yuk' | 'deg' | 'hDebi' | 'hpEn' | 'hpBoy' | 'hpIc' | 'hpDis' | 'hpCep' | 'hpVw' | 'hpIsi' | 'jfTip' | 'jfMod' | 'jfBoy' | 'jfEn' | 'jfYuk' | 'jfKap' | 'jfTra'
 
 /** Tek yazı alanını yazar; seçili model sıfırlanır; ölçü alanları "elle girildi" sayılır (HS2-22). */
 export function alanYaz(x: Pick<Durum, 'elle'>, k: MetinAlani, v: string): Partial<Durum> {

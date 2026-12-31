@@ -8,7 +8,7 @@ import { HESAP_VERISI } from './veri'
  * TSR-334: perde kapı eninin alt sınırı üründen türer. Beklenen boylar Vortice AIR DOOR RANGE s.7 ölçü tablosunun A sütunudur (mm),
  * ürün kaydındaki `size_a_mm` ile aynıdır; en kısa cihaz AIR DOOR AD 900 = 900 mm.
  */
-const P = { boy: '2.5', uygulama: 'konfor', ruzgar: 'yok', trafik: 'orta' }
+const P = { boy: '2.5', ic: '20', dis: '0', cephe: 'kismen', ruzgar: '5' }
 
 describe('perde gövde boyu (TSR-334)', () => {
   it('sekiz modelin hepsinde gövde boyu var ve üretici tablosuyla aynı', () => {
@@ -18,6 +18,13 @@ describe('perde gövde boyu (TSR-334)', () => {
       'VRT-65155': 0.95, 'VRT-65156': 0.95, 'VRT-65157': 1.23, 'VRT-65158': 1.51,
     })
     expect(Object.keys(PERDE_GOVDE_M)).toHaveLength(8)
+  })
+
+  it('sekiz modelin hepsinde motor gücü var ve üretici tablosuyla aynı (TSR-338; AIR DOOR RANGE 2025 s.6, 2015 s.7, en yüksek hız)', () => {
+    expect(Object.fromEntries((HESAP_VERISI.perde?.model ?? []).map((m) => [m.sku, m.motorW]))).toEqual({
+      'VRT-65195': 160, 'VRT-65196': 200, 'VRT-65197': 230, 'VRT-65198': 350,
+      'VRT-65155': 160, 'VRT-65156': 160, 'VRT-65157': 200, 'VRT-65158': 230,
+    })
   })
 
   it('sınır tablodan türer: en kısa cihaz değişince sınır değişir', () => {

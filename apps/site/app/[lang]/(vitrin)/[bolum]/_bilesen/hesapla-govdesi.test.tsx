@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 /**
  * TSR-311 dilim 2b: Hesapla aracı gövdesi (şartname HS2-1…HS2-98). Metin gerçek sözlükten süzülür (yalnız test; gövde sözlük almaz). Fan önerisi ucu
  * çekirdek işleviyle (`hesaplaSecIsle`) ve 35 modellik fikstürle sahte `fetch` üzerinden yanıtlanır; ilk öneri, sunucunun yaptığı gibi `ilkOneri` ile gelir.
- * Beklenen sayılar altın vektörlerdendir (oda 325 m³/h 85 Pa; perde 2.121 m³/h 9,4 m/s; jet 18.000 m³/h).
+ * Beklenen sayılar altın vektörlerdendir (oda 325 m³/h 85 Pa; perde 3.600 m³/h, zeminde 3,56 m/s; jet 18.000 m³/h).
  */
 const metinOku = (dil: 'tr' | 'en'): Record<string, string> => haMetinSuz(sozluk(dil), dil)
 const SERIT = { 'tx.e_konumN': 'Konum', 'ds.konum-gizli-seviyeler': 'Gizli seviyeler', 'ds.bolumler': 'Bölümler', 'ds.diger-n': 'Diğer ({n})' }
@@ -34,7 +34,7 @@ const taban: GovdeProps = {
   anasayfaHref: '/tr',
   metin: metinOku('tr'),
   serit: SERIT,
-  urunler: { 'VRT-65158': { ad: 'Perde 158', href: '/tr/urunler/vrt-65158' }, 'VRT-65197': { ad: 'Perde 197', href: '/tr/urunler/vrt-65197' } },
+  urunler: { 'VRT-65198': { ad: 'Perde 198', href: '/tr/urunler/vrt-65198' }, 'VRT-65158': { ad: 'Perde 158', href: '/tr/urunler/vrt-65158' }, 'VRT-65197': { ad: 'Perde 197', href: '/tr/urunler/vrt-65197' } },
   veri: HESAP_VERISI,
   teklifHref: '/tr/teklif-iste',
   ilkOneri: ILK,
@@ -590,11 +590,14 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
   it('perde: altın değerler, model adları, cümle; kendi "Detaylı seçim"inde teknik tablo', () => {
     render(<HesaplaGovdesi {...taban} />)
     aracGec('perde')
-    expect(aside().textContent).toContain('≈ 2.121')
-    expect(aside().textContent).toContain('≈ 9,4')
-    expect(aside().querySelector('.ha-cumle')?.textContent).toContain('Kapınızdan inen hava zemine')
-    expect(metin()).toContain('Perde 158')
+    /* hazır girdi 1,5 × 2,5 m: 1 × VRT-65198, 3.600 m³/h; v = 2,4 · 11 · √(0,0455 / 2,5) = 3,56 m/s; hedef 3 m/s */
+    expect(aside().querySelector('.ha-buyuk')?.textContent).toContain('3.600')
+    expect(aside().querySelector('.ha-buyuk')?.textContent).toContain('≈ 3,56')
+    expect(aside().querySelector('.ha-cumle')?.textContent?.replace(/\u00A0/g, ' ')).toBe('Kapınızdan inen hava zemine ≈ 3,56 m/s ile ulaşır; bu kapı yüksekliğinde hedef 3 m/s. Sonuç: yeter.')
+    expect(metin()).toContain('Perde 198')
     expect(metin()).toContain('Perde 197')
+    /* ısıtıcılı model yalnız "ısıtıcılı" seçilince listelenir */
+    expect(metin()).not.toContain('Perde 158')
     expect(aside().textContent).toContain('En yakın uygun model')
     expect(aside().querySelector('dl.ha-dl')).toBeNull()
     const d = within(aside()).getByRole('button', { name: 'Detaylı seçim' })
@@ -602,9 +605,76 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
     fireEvent.click(d)
     expect(within(aside()).getByRole('button', { name: 'Kapat' }).getAttribute('aria-expanded')).toBe('true')
     expect(aside().querySelector('dl.ha-dl')).not.toBeNull()
-    expect(aside().textContent).toContain('≈ 56 W')
-    expect(aside().querySelector('.ha-cumle')?.textContent).toContain('Kapınızdan inen hava zemine')
+    const duz = (e: Element | null): string => (e?.textContent ?? '').replace(/\u00A0/g, ' ')
+    const satir = Object.fromEntries(Array.from(aside().querySelectorAll('dl.ha-dl dt')).map((e) => [duz(e), duz(e.nextElementSibling)]))
+    expect(satir).toEqual({
+      'Zeminde hedef hız': '3 ± 0,5 m/s', 'Çıkış hızı (katalog)': '11 m/s', 'Cihaz boyu': '2 m', 'Ağız genişliği (katalogdan türetilmiş)': '≈ 45 mm',
+      'Motor gücü (en yüksek hızda)': '350 W', 'Cephedeki rüzgâr basıncı': '≈ 6,0 Pa',
+    })
     expect(new URLSearchParams(window.location.search).get('detay')).toBe('1')
+  })
+
+  const yaz = (ad: RegExp, deger: string): void => { fireEvent.change(screen.getByLabelText(ad, sayiKutusu), { target: { value: deger } }) }
+  const sec = (ad: string, deger: string): void => { fireEvent.change(screen.getByRole('combobox', { name: ad }), { target: { value: deger } }) }
+  const sonuc = (): string => (aside().textContent ?? '').replace(/\u00A0/g, ' ')
+
+  it.each([
+    ['1', '2.2', '3,56', '2,5', 'yeter'],
+    ['2', '3', '3,25', '3', 'sınırda, teklifte kesinleşir'],
+    ['3', '3.5', '2,89', '3', 'sınırda, teklifte kesinleşir'],
+  ])('perde, MVZ-43 örneği %s × %s m ekranda: ≈ %s m/s, hedef %s, %s (HS2-131, HS2-132)', (en, boy, z, hedef, hukum) => {
+    render(<HesaplaGovdesi {...taban} />)
+    aracGec('perde')
+    yaz(/^Kapı eni/, en); yaz(/^Kapı yüksekliği/, boy)
+    expect(sonuc()).toContain(`≈ ${z} m/s ile ulaşır; bu kapı yüksekliğinde hedef ${hedef} m/s. Sonuç: ${hukum}.`)
+  })
+
+  it('perde: hiçbir cihaz yetmiyorsa öneri ve teklif düğmesi yok, sebep yazar; en hızlı cihazın sayıları kalır', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    aracGec('perde')
+    yaz(/^Kapı yüksekliği/, '5')
+    expect(sonuc()).toContain('bu cihazlar yetmez')
+    expect(within(aside()).queryByRole('button', { name: /teklif listesine ekle/i })).toBeNull()
+    expect(aside().querySelector('.ha-buyuk')?.textContent).toContain('≈')
+  })
+
+  it('perde: sıcaklık eşitse Dm sayısı yerine yönlendirme; soğuk oda (eksi derece) hesaplanır; Dm hüküm vermez (HS2-133)', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    aracGec('perde')
+    expect(sonuc()).toContain('Sıcak-soğuk direnci (Dm): ≈ 1,23.')
+    yaz(/^Dış sıcaklık/, '-20')
+    expect(sonuc()).toMatch(/Sıcak-soğuk direnci \(Dm\): ≈ 0,\d\d\./)
+    expect(sonuc()).toContain('Sonuç: yeter.')
+    yaz(/^Dış sıcaklık/, '20')
+    expect(sonuc()).toContain('birbirinden farklı iki sıcaklık girin')
+  })
+
+  it('perde: rüzgâr ya da basınç sınırı geçilince uyarır, içindeyse uyarmaz (HS2-134)', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    aracGec('perde')
+    expect(aside().querySelector('.ha-uyari')?.textContent).toContain('hava kilidi ya da döner kapı')
+    yaz(/^Tasarım rüzgârı/, '2')
+    expect(aside().querySelector('.ha-uyari')).toBeNull()
+    expect(sonuc()).toContain('sınırın (3 m/s, 3 Pa) içinde')
+    /* açık cephe: 0,7 · 0,5 · 1,204 · 2,8² = 3,3 Pa > 3 Pa (rüzgâr 3 m/s altında) */
+    yaz(/^Tasarım rüzgârı/, '2.8'); sec('Cephe rüzgâra ne kadar açık?', 'acik')
+    expect(aside().querySelector('.ha-uyari')?.textContent?.replace(/\u00A0/g, ' ')).toContain('≈ 3,3 Pa')
+  })
+
+  it('perde: "Isıtıcılı" seçilince yalnız ısıtıcılı modeller (HS2-135)', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    aracGec('perde')
+    sec('Isıtma', 'var')
+    expect(metin()).toContain('Perde 158')
+    expect(metin()).not.toContain('Perde 197')
+  })
+
+  it.each(['tr', 'en'] as const)('perde metni (%s): kaynaksız sayı, yürürlük ya da zorunluluk iddiası yok; eksik anahtar yok', (dil) => {
+    render(<HesaplaGovdesi {...taban} dil={dil === 'en' ? 'EN' : 'TR'} metin={metinOku(dil)} ilkOneri={null} arac="perde" />)
+    fireEvent.click(screen.getByRole('button', { name: dil === 'en' ? /source/i : /kaynak/i }))
+    expect(document.querySelectorAll('.ha-kay > div')).toHaveLength(20)
+    expect(metin()).not.toMatch(/zorunlu|yürürlük|kaynaksız|mandatory|in force|no source|unsourced/i)
+    expect(metin()).not.toMatch(/⟦|undefined|NaN/)
   })
 
   it('perde: ölçü sınır dışıysa büyük sayılar çizilmez', () => {
@@ -640,11 +710,11 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
     en.mockRestore(); boy.mockRestore()
   })
 
-  it('formül bölümü: perde için kaynak listesi 21 satır, jet için 23 satır', () => {
+  it('formül bölümü: perde için kaynak listesi 20 satır, jet için 23 satır', () => {
     render(<HesaplaGovdesi {...taban} />)
     aracGec('perde')
     fireEvent.click(screen.getByRole('button', { name: /kaynak/i }))
-    expect(document.querySelectorAll('.ha-kay > div')).toHaveLength(21)
+    expect(document.querySelectorAll('.ha-kay > div')).toHaveLength(20)
     aracGec('jet')
     fireEvent.click(screen.getByRole('button', { name: /kaynak/i }))
     expect(document.querySelectorAll('.ha-kay > div')).toHaveLength(23)
@@ -677,11 +747,11 @@ describe('Hesapla gövdesi: adres parametreleri (HS2-12)', () => {
 
 describe('Hesapla gövdesi: EN (sayı biçimi, "duct" terimi)', () => {
   const en = { ...taban, dil: 'EN' as const, metin: metinOku('en'), ilkOneri: null }
-  it('perde sayıları en-GB: 2,121 ve 9.4; eksik anahtar yok', () => {
+  it('perde sayıları en-GB: 3,600 ve 3.56; eksik anahtar yok', () => {
     render(<HesaplaGovdesi {...en} />)
     aracGec('perde')
-    expect(aside().textContent).toContain('≈ 2,121')
-    expect(aside().textContent).toContain('≈ 9.4')
+    expect(aside().textContent).toContain('3,600')
+    expect(aside().querySelector('.ha-cumle')?.textContent?.replace(/\u00A0/g, ' ')).toContain('≈ 3.56 m/s; the target for this door height is 3 m/s. Result: enough.')
     expect(document.querySelector('[data-vh-hesapla]')?.getAttribute('lang')).toBe('en')
     expect(metin()).not.toContain('⟦')
   })

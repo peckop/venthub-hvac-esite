@@ -144,11 +144,13 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
   const secO = satirlar.find((o) => o.sku === s.sec) ?? satirlar[0] ?? null
 
   /* —— Perde ve jet fan (saf) —— */
-  const PY = perde({ en: s.hpEn, boy: s.hpBoy, uygulama: s.hpUyg, ruzgar: s.hpRuz, trafik: s.hpTra })
+  const PY = perde({ en: s.hpEn, boy: s.hpBoy, ic: s.hpIc, dis: s.hpDis, cephe: s.hpCep, ruzgar: s.hpVw, isitma: s.hpIsi === 'var' })
   const PO = perdeOner(PY, veri)
   const J = jet({ tip: s.jfTip, mod: s.jfMod, boy: s.jfBoy, en: s.jfEn, yukseklik: s.jfYuk, kapasite: s.jfKap, trafik: s.jfTra })
   const JO = jetOner(J, veri)
   const pS = PO.liste.find((m) => m.sku === s.sec) ?? PO.liste[0]
+  /* Çizim ve sayılar seçili cihazdan; hiçbiri yetmiyorsa zemine en hızlı ulaşandan (TSR-338) */
+  const pC = pS ?? PO.enYakin
   const jS = JO.liste.find((m) => m.sku === s.sec) ?? JO.liste[0]
 
   const e = useEylemler(teklifHref)
@@ -193,7 +195,7 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
           : st === 'fan'
           ? <FanSahne W={W} H={H} I={Ia} hat={hat} hs={hs} cikis={s.cikis} fmt={f0} mob={mob} cati={false} fanTip={secO?.tip ?? null} paHiz={!mob} git={kayModel} metin={fanSahneMetni(A, dil, etiketFan)} />
           : st === 'perde'
-            ? <PerdeSahne W={W} H={H} P={PY} ilk={pS ? { n: pS.n, govde: pS.govdeM } : null} ruzgar={s.hpRuz} fmt={f0} mob={mob} metin={perdeSahneMetni(A, sahneEtiket)} />
+            ? <PerdeSahne W={W} H={H} P={PY} ilk={pC} ruzgar={PY.hata === undefined && PY.cephe && PY.cephe.ruzgar > 0 ? PY.cephe.tur : null} fmt={f0} mob={mob} metin={perdeSahneMetni(A, sahneEtiket)} />
             : <JetSahne W={W} H={H} J={J} ilk={jS ? { n: jS.n, aralik: jS.aralik, fanlar: jS.fanlar } : null} fmt={f0} mob={mob} metin={jetSahneMetni(A, sahneEtiket)} />}
       </Sahne>
       {st === 'fan' ? payBolum : <div className="ha-pay"><p>{st === 'perde' ? A('ha.perde-sahne-not') : jetNot}</p></div>}
@@ -218,7 +220,7 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
   const ozD = st === 'fan'
     ? (Q ? `${f0(Q)} m³/h · ${f0(P)} Pa` : '–')
     : st === 'perde'
-      ? (PY.hata !== undefined ? '–' : `≈ ${f0(PY.debi)} m³/h · ≈ ${f0(PY.cikisHiz, 1)} m/s`)
+      ? (pC === null ? '–' : `${f0(pC.toplamDebi)} m³/h · ≈ ${f0(pC.zeminHiz, 2)} m/s`)
       : (J.hata !== undefined ? '–' : `${yaklasikYaz(J.yaklasik.debi, f0(J.debi))} m³/h` + (jS ? ` · ${A('ha.jet-adet-kisa', { n: jS.n })}` : ''))
   const ozM = st === 'fan'
     ? (secO ? kisaAd(secO.ad) : A(Q ? (oneri.durum === 'yukleniyor' ? 'ha.araniyor' : oneri.durum === 'hata' ? 'ha.yuklenemedi-kisa' : 'ha.sec-yok') : 'ha.sec-once-olcu'))

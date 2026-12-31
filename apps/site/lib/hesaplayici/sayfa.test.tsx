@@ -218,7 +218,7 @@ describe('hesapla sayfası: sunucu HTML ve içerik', () => {
     expect(screen.getByRole('link', { name: 'Bu hatla teklif iste' }).getAttribute('href')).toBe('/tr/teklif-iste?ihtD=325&ihtP=85')
     cleanup()
     render(await AracSayfasi(aracOzellik('tr', 'hava-perdesi')))
-    expect(document.body.textContent).toContain('VRT-65158')
+    expect(document.body.textContent).toContain('Ad VRT-65198')
   })
 
   it('"Sırada ne var" bandı: Ürünler eylemi ürünler köküne gider, Başa dön var; teklif listesi eylemi yok (HS-101 istemci deposu)', async () => {
@@ -246,8 +246,8 @@ describe('hesapla sayfası: ürün okuması (HS-145)', () => {
   it('katalogda olmayan SKU: sayfa açılır ve perde sekmesinde SKU ad olarak yazılır', async () => {
     sahte.model.mockResolvedValue(null)
     render(await AracSayfasi(aracOzellik('tr', 'hava-perdesi')))
-    expect(document.body.textContent).toContain('VRT-65158')
-    expect(document.body.textContent).not.toContain('Ad VRT-65158')
+    expect(document.body.textContent).toContain('VRT-65198')
+    expect(document.body.textContent).not.toContain('Ad VRT-65198')
   })
 
   it('derleme anında katalog okunamıyorsa sayfa katalogsuz üretilir (okuma yok, ilk öneri yok); çalışma zamanında hata yükselir', async () => {
