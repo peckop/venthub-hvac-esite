@@ -23,5 +23,7 @@ export default async function PanelOlcumUrunIliskileriSayfasi({ params, searchPa
   if (!dilMi(lang)) notFound()
   // URN-435: ölçüm yolunda da "Süzgece uyan N satırın hepsini seç" çıksın diye SALT OKUNUR ölçüm kimlik eylemi (örnek veri; üretim yolu `kimlik-eylemi.ts` kullanır).
   const { olcumIliskiKimlikleri } = await import('@/lib/panel-olcum/kimlik-eylem')
-  return UrunIliskileriGovdesi({ supabase, lang, arama, taban: PANEL_OLCUM_KOKU, kimlikleriOku: olcumIliskiKimlikleri })
+  // URN-438: `?cokistek=1` oran sınırı reddi iletisini ölçtürür (sahte sınır, okuma yok); verilmezse sınır yok (ölçüm yolu eski yol).
+  const { olcumCokIstek, olcumCokIstekSiniri } = await import('@/lib/panel-olcum/cok-istek')
+  return UrunIliskileriGovdesi({ supabase, lang, arama, taban: PANEL_OLCUM_KOKU, kimlikleriOku: olcumIliskiKimlikleri, sinir: olcumCokIstek(arama) ? olcumCokIstekSiniri : undefined })
 }

@@ -48,5 +48,9 @@ export default async function PanelOlcumKullanicilarSayfasi({ params, searchPara
   })
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return KullanicilarGovdesi({ supabase, lang, suzgec: suzgecCoz(suzgec), taban: PANEL_OLCUM_KOKU, kim: OLCUM_FIRMA_SAHIBI_OTURUMU, matrisOrnegi: bos ? undefined : KULLANICILAR_MATRIS_ORNEGI, davetOrnegi: kullanicilarOrnekDavet(bos) })
+  // URN-438: `?cokistek=1` İndir (Excel) düğmesini açar ve oran sınırı reddini döndürür (sahte eylem; dosya ve iz yok), böylece uyarı iletisi ölçülür.
+  const { olcumCokIstek } = await import('@/lib/panel-olcum/cok-istek')
+  const { olcumCokIstekDisaAktar } = await import('@/lib/panel-olcum/cok-istek-eylem')
+  const eylemler = olcumCokIstek(arama) ? { excelEylemi: olcumCokIstekDisaAktar } : undefined
+  return KullanicilarGovdesi({ supabase, lang, suzgec: suzgecCoz(suzgec), eylemler, taban: PANEL_OLCUM_KOKU, kim: OLCUM_FIRMA_SAHIBI_OTURUMU, matrisOrnegi: bos ? undefined : KULLANICILAR_MATRIS_ORNEGI, davetOrnegi: kullanicilarOrnekDavet(bos) })
 }

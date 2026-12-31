@@ -7,6 +7,8 @@
  * Kurallar:
  *  - Eylem SINIFI başına kayan pencere (`pencereMs` içinde en çok `azami` KABUL EDİLEN eylem). REDDEDİLEN istek sayaç TÜKETMEZ (saldırgan kendi kotasını değil, yalnız kendini kilitler).
  *  - EŞZAMANLILIK: aynı anahtardan (sınıf farkı gözetmeden) aynı anda en çok 1 pahalı eylem; ikincisi reddedilir. Kilit `finally` ile HER yolda (başarı, hata, fırlatma) bırakılır.
+ *    İSTİSNA (URN-438): `kilitli: false` sınıf (`sayfa-oku`) kilidi NE bekler NE alır: sayfa gezintisi (sıralama, süzgeç, sayfa tıklaması; Suspense ve ön yükleme paralel GET) birbirini
+ *    ve kilitli eylemleri engellemez; yalnız pencere sayacı vardır. Kilit kümesi ile pencere deposu sınıf başına ayrı anahtarlıdır (`anahtar|sinif`).
  *  - Sıra: kilit meşgul mü → pencere dolu mu → (kabul) sayaç + kilit → iş. Ret durumunda iş HİÇ çağrılmaz (okuma yok, iz yok).
  *  - Bellek üst sınırı: pencere deposu en çok `anahtarTavani` kayıt tutar; dolunca önce süresi dolanlar süpürülür, hâlâ doluysa en az yakın zamanda kabul edilen kayıt atılır (LRU; kilit kümesi etkilenmez).
  *
@@ -14,13 +16,15 @@
  * sayacını tutar (etkin sınır kopya sayısı kadar gevşer) ve kilit kopyalar arası geçerli olmaz. Çok kopyaya geçildiğinde bu modülün deposu paylaşımlı depoya taşınmalıdır.
  */
 
-export type PahaliEylemSinifi = 'kimlik' | 'disa-aktar'
+export type PahaliEylemSinifi = 'kimlik' | 'disa-aktar' | 'sayfa-oku'
 
 export interface SinifAyari {
   /** Pencere uzunluğu (ms). */
   readonly pencereMs: number
   /** Pencere içinde kabul edilen en çok eylem. */
   readonly azami: number
+  /** Tek eşzamanlı eylem kilidi uygulanır mı (varsayılan `true`). `false`: kilidi ne bekler ne alır; yalnız pencere sayacı (URN-438). */
+  readonly kilitli?: boolean
 }
 
 /**
@@ -30,6 +34,8 @@ export interface SinifAyari {
 export const SINIF_AYARLARI: Readonly<Record<PahaliEylemSinifi, SinifAyari>> = {
   kimlik: { pencereMs: 60_000, azami: 10 },
   'disa-aktar': { pencereMs: 60_000, azami: 10 },
+  // Sayfa GET (Görseller, Ürün ilişkileri: her render tam tarama). Gezinti hızlı ve paralel olduğundan KİLİTSİZ; 60 sn / 120 kabul edilen okuma, insan gezintisine bol, betikli taramaya sınırlı.
+  'sayfa-oku': { pencereMs: 60_000, azami: 120, kilitli: false },
 }
 
 /** Pencere deposundaki en çok kayıt (kullanıcı × sınıf). */
@@ -93,8 +99,8 @@ export function pahaliEylemSiniriKur(ayar: PahaliEylemSiniriAyari = {}): PahaliE
       if (kim.kiraciId === null || kim.aktorId === null) return { durum: 'kimlik-yok' }
       const kimlik = { kiraciId: kim.kiraciId, aktorId: kim.aktorId }
       const anahtar = `${kimlik.kiraciId}:${kimlik.aktorId}`
-      if (devam.has(anahtar)) return { durum: 'cok-istek' }
-      const { pencereMs, azami } = siniflar[sinif]
+      const { pencereMs, azami, kilitli = true } = siniflar[sinif]
+      if (kilitli && devam.has(anahtar)) return { durum: 'cok-istek' }
       const simdi = saat()
       const depoAnahtari = `${anahtar}|${sinif}`
       const gecerli = suz(pencereler.get(depoAnahtari)?.zamanlar ?? [], simdi, pencereMs)
@@ -103,6 +109,7 @@ export function pahaliEylemSiniriKur(ayar: PahaliEylemSiniriAyari = {}): PahaliE
       // delete + set: kayıt Map sırasının SONUNA geçer; tahliye (`yerAc`) baştan atar = gerçek LRU (en az yakın zamanda KABUL edilen).
       pencereler.delete(depoAnahtari)
       pencereler.set(depoAnahtari, { pencereMs, zamanlar: [...gecerli, simdi] })
+      if (!kilitli) return { durum: 'tamam', deger: await is(kimlik) }
       devam.add(anahtar)
       try {
         return { durum: 'tamam', deger: await is(kimlik) }

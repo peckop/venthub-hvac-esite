@@ -4,6 +4,7 @@ import path from 'node:path'
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode, Suspense } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { pahaliEylemSiniri } from '@/lib/panel/liste/pahali-eylem-siniri'
 import { diziyiKes, GIZLI_AYRINTI, gorselSatiri, type KayitliIstek, modelSatiri, sahteIstemci, type YanitSaglayici } from '@/lib/panel/gorseller/test-destek'
 import GorsellerSayfasi from './page'
 
@@ -11,10 +12,12 @@ import GorsellerSayfasi from './page'
 const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const istemciFabrikasi = vi.hoisted(() => vi.fn())
 const kiraciOku = vi.hoisted(() => vi.fn<() => Promise<string | null>>())
+const cagiran = vi.hoisted(() => vi.fn<() => Promise<{ oturumRolu: string | null; kiraciId: string | null; benimId: string | null }>>())
 const yonlendir = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }))
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
 vi.mock('@/lib/panel/urunler/kiraci', () => ({ kiraciKimligiOku: kiraciOku }))
+vi.mock('@/lib/panel/teklifler/kimlik', () => ({ cagiranBilgisi: cagiran }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -65,6 +68,9 @@ beforeEach(() => {
   kapi.mockResolvedValue(undefined)
   istemciFabrikasi.mockReset()
   kiraciOku.mockReset()
+  cagiran.mockReset()
+  cagiran.mockResolvedValue({ oturumRolu: null, kiraciId: null, benimId: null }) // belirteç çözülmedi: mevcut yol (kiraciOku)
+  pahaliEylemSiniri.sifirla()
   yonlendir.replace.mockReset()
   yonlendir.refresh.mockReset()
   yonlendir.push.mockReset()
@@ -211,5 +217,64 @@ describe('Görseller sayfası: devre dışı eylemler', () => {
     cleanup()
     await ac(saglayici([gorselSatiri(1)]), { gorsel: 'uuid-degil' })
     expect(document.querySelector('[data-secili-gorsel]')).toBeNull()
+  })
+})
+
+describe('Görseller sayfası: oran sınırı (URN-438, sınıf sayfa-oku)', () => {
+  const KIM = { kiraciId: KIRACI, aktorId: 'u1' }
+  const doldur = async (n: number): Promise<void> => {
+    for (let i = 0; i < n; i++) await pahaliEylemSiniri.calistir(KIM, 'sayfa-oku', async () => 0)
+  }
+  const belirteclenmis = (): void => {
+    cagiran.mockResolvedValue({ oturumRolu: 'super_admin', kiraciId: KIRACI, benimId: 'u1' })
+  }
+
+  it('belirteç çözülüyorsa kiracı sınırdan gelir; art arda gezinti (sıralama, süzgeç, sayfa) geçer', async () => {
+    belirteclenmis()
+    for (let i = 0; i < 5; i++) {
+      const istekler = await ac(saglayici([gorselSatiri(1)]), i % 2 === 0 ? {} : { 'lk-s-alt': 'eksik' }, 'tr', null)
+      expect(istekler.length).toBeGreaterThan(0)
+      expect(screen.queryByText('Bu listeyi görme yetkiniz yok.')).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('sınır dolunca okuma HİÇ yapılmaz ve görünür ileti liste.cok-istek olur', async () => {
+    belirteclenmis()
+    await doldur(120)
+    const istekler = await ac(saglayici([gorselSatiri(1)]))
+    expect(istekler).toHaveLength(0)
+    expect(screen.getByRole('alert').textContent).toBe('Çok sık istek gönderildi ya da önceki işlem sürüyor; birkaç saniye sonra yeniden deneyin.')
+    expect(screen.queryByText('Liste okunamadı.')).toBeNull()
+  })
+
+  it('ret sayaç tüketmez; başka kullanıcının kotası ayrıdır', async () => {
+    belirteclenmis()
+    await doldur(120)
+    for (let i = 0; i < 3; i++) {
+      await ac(saglayici([gorselSatiri(1)]))
+      cleanup()
+    }
+    cagiran.mockResolvedValue({ oturumRolu: 'super_admin', kiraciId: KIRACI, benimId: 'u2' })
+    const istekler = await ac(saglayici([gorselSatiri(1)]))
+    expect(istekler.length).toBeGreaterThan(0)
+  })
+
+  it('kilitli eylem (kimlik) sürerken sayfa okuması engellenmez (kilitsiz sınıf)', async () => {
+    belirteclenmis()
+    let coz: (v: number) => void = () => undefined
+    const kilitli = pahaliEylemSiniri.calistir(KIM, 'kimlik', () => new Promise<number>((r) => { coz = r }))
+    const istekler = await ac(saglayici([gorselSatiri(1)]))
+    expect(istekler.length).toBeGreaterThan(0)
+    expect(screen.queryByText('Çok sık istek gönderildi ya da önceki işlem sürüyor; birkaç saniye sonra yeniden deneyin.')).toBeNull()
+    coz(1)
+    await kilitli
+  })
+
+  it('kimlik çözülemezse sınır uygulanmaz ve mevcut yetkisiz yolu bozulmaz (sorgu yok)', async () => {
+    await doldur(120)
+    const istekler = await ac(saglayici([gorselSatiri(1)]), {}, 'tr', null)
+    expect(istekler).toHaveLength(0)
+    expect(screen.getByText('Bu listeyi görme yetkiniz yok.')).toBeTruthy()
   })
 })
