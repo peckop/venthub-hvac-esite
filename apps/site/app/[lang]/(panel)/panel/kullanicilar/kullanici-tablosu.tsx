@@ -240,6 +240,13 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
 
   return (
     <>
+      {/* İndirme iletisi LİSTENİN ÜSTÜNDE: listenin yapışkan durum şeridi (`durumYeri="baslik"`) altındaki içeriğin üstüne biner ve iletiyi yarım keserdi (URN-438 ölçümü, 1366). */}
+      {indirIleti === null ? null : (
+        <p data-indir-ileti="" role={indirIleti.tur === 'uyari' ? 'alert' : 'status'} style={{ margin: 0 }}>
+          {indirIleti.metin}
+        </p>
+      )}
+
       <IstemciListe<KullaniciSatiri>
         // Prototip kaynağı ölçülemedi (Kullanıcılar için urunler-mantik benzeri bir `yaz` bulunamadı); liste-kalip.js ortak kuralı varsayıldı: OPS karar verene dek 'kal'.
         secimKurali="kal"
@@ -329,12 +336,6 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
 
       {rolSatiri === undefined ? null : (
         <RolPaneli key={`${rolSatiri.id}:${rolSatiri.rol}`} uyeId={rolSatiri.id} mevcutRol={rolSatiri.rol} kisi={rolSatiri.ad !== null && rolSatiri.eposta !== null ? `${rolSatiri.ad} · ${rolSatiri.eposta}` : kim(rolSatiri)} secenekler={secenekler} metin={metin.rolPaneli} panelMetni={tabloMetni} eylem={rolEylemi} onKapat={() => setRolHedefi(null)} />
-      )}
-
-      {indirIleti === null ? null : (
-        <p data-indir-ileti="" role={indirIleti.tur === 'uyari' ? 'alert' : 'status'} style={{ margin: 0 }}>
-          {indirIleti.metin}
-        </p>
       )}
 
       {ozet === null ? null : (
