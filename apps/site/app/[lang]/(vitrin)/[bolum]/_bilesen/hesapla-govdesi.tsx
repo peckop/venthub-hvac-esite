@@ -202,7 +202,7 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
         {(W, H) => st === 'fan'
           ? <FanSahne W={W} H={H} I={Ia} hat={hat} hs={hs} cikis={s.cikis} fmt={f0} mob={mob} cati={cati} fanTip={secO?.tip ?? null} paHiz={!mob} git={kayModel} metin={fanSahneMetni(A, dil, etiketFan)} />
           : st === 'perde'
-            ? <PerdeSahne W={W} H={H} P={PY} ilk={pS ? { n: pS.n } : null} ruzgar={s.hpRuz} fmt={f0} mob={mob} metin={perdeSahneMetni(A, sahneEtiket)} />
+            ? <PerdeSahne W={W} H={H} P={PY} ilk={pS ? { n: pS.n, govde: pS.govdeM } : null} ruzgar={s.hpRuz} fmt={f0} mob={mob} metin={perdeSahneMetni(A, sahneEtiket)} />
             : <JetSahne W={W} H={H} J={J} ilk={jS ? { n: jS.n, aralik: jS.aralik } : null} fmt={f0} mob={mob} metin={jetSahneMetni(A, sahneEtiket)} />}
       </Sahne>
       {st === 'fan' ? payBolum : <div className="ha-pay"><p>{st === 'perde' ? A('ha.perde-sahne-not') : jetNot}</p></div>}

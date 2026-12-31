@@ -171,6 +171,9 @@ export const trHesapla = {
   'ha.tost-adet': 'Listedeki adet {n} olarak güncellendi.',
   // Girdi üst sınırı (TSR-330): kutu yanında ileti; sınırı aşan değerle hesap yapılmaz
   'ha.sinir': 'En çok {sinir} {birim}',
+  // Hava perdesi alt sınırı (TSR-334): kapı eni en kısa cihazın boyundan dar olamaz; sayılar koddan gelir
+  'ha.sinir-alt': 'En az {sinir} {birim}',
+  'ha.perde-olcu': 'Kapı eni {enaz}–{encok} m, yüksekliği {boyaz}–{boycok} m arasında olmalı.',
   'ha.hata-sinir': 'Girdilerden biri izin verilen üst sınırı aşıyor; kutunun altındaki uyarıya bakın.',
   'ha.debi-sinir': 'Bu değerler öneri için çok büyük (debi en çok {q} m³/h, basınç en çok {p} Pa). Ölçüleri ve hat debisini kontrol edin.',
   // Perde ve jet fan girdi ve öneri
@@ -379,6 +382,8 @@ export const enHesapla = {
   'ha.tost-adet': 'Quantity in the list updated to {n}.',
   // Input upper limit (TSR-330): message next to the box; no calculation runs with a value over the limit
   'ha.sinir': 'At most {sinir} {birim}',
+  'ha.sinir-alt': 'At least {sinir} {birim}',
+  'ha.perde-olcu': 'Door width must be {enaz}–{encok} m and height {boyaz}–{boycok} m.',
   'ha.hata-sinir': 'One of the inputs is over the allowed maximum; see the message under the box.',
   'ha.debi-sinir': 'These values are too large for a suggestion (airflow up to {q} m³/h, pressure up to {p} Pa). Check the dimensions and the run airflow.',
   'ha.perde-not': 'Enter your door’s size and we will find the curtain that holds the indoor air.',

@@ -143,7 +143,7 @@ export const HESAPLA_ANAHTARLARI: readonly string[] = [
   'ds.teklif-listesinde', 't.teklif-listesine-ekle', 'ds.sepette', 't.sepete-ekle', 'qr.listeye-eklendi', 'qr.sepete-eklendi', 'ds.karsilastirmadan-cikar', 't.karsilastir-2',
   'hp.baslik', 'hp.uygulama', 'hp.u-konfor', 'hp.u-bocek', 'hp.u-soguk', 'hp.ruzgar', 'hp.r-yok', 'hp.r-hafif', 'hp.r-orta', 'hp.r-siddetli', 'hp.trafik', 'hp.t-dusuk', 'hp.t-orta', 'hp.t-yuksek',
   'hp.en', 'hp.boy', 'hp.cikis', 'hp.zemin', 'hp.guc', 'hp.nozul-en', 'hp.nozul-der', 'hp.yeterlilik', 'hp.y-iyi', 'hp.y-kabul', 'hp.y-yetersiz',
-  'hp.hata-olcu', 'hp.uy-genis', 'hp.uy-ruzgar', 'hp.uy-yuksek', 'hp.oner', 'hp.oner-girdi', 'hp.oner-veri', 'hp.oner-yuksek', 'hp.oner-hiz',
+  'hp.uy-genis', 'hp.uy-ruzgar', 'hp.uy-yuksek', 'hp.oner', 'hp.oner-girdi', 'hp.oner-veri', 'hp.oner-yuksek', 'hp.oner-hiz',
   'jf.baslik', 'jf.tip', 'jf.t-otopark', 'jf.t-tunel', 'jf.mod', 'jf.m-normal', 'jf.m-duman', 'jf.boy', 'jf.en', 'jf.yukseklik', 'jf.kapasite', 'jf.kapasite-tunel', 'jf.birim-arac', 'jf.trafik', 'jf.birim-trafik',
   'jf.hacim', 'jf.debi', 'jf.belirleyen', 'jf.b-alan', 'jf.b-co', 'jf.b-duman', 'jf.debi-co', 'jf.arac', 'jf.ach', 'jf.hiz', 'jf.itki', 'jf.ana-fan', 'jf.uy-hiz', 'jf.uy-kritik', 'jf.uy-kapasite', 'jf.cfd',
   'jf.hata-olcu', 'jf.hata-arac', 'jf.oner', 'jf.oner-n', 'jf.oner-aralik', 'jf.oner-girdi', 'jf.oner-veri', 'jf.oner-yok',
