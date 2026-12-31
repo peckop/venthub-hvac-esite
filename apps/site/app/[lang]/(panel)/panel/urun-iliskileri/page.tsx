@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation'
 
 import { dilMi } from '@/lib/dil'
+import { sayfaOkumaSiniri } from '@/lib/panel/liste/sayfa-oku-siniri'
+import { cagiranBilgisi } from '@/lib/panel/teklifler/kimlik'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 
@@ -20,5 +22,10 @@ export default async function UrunIliskileriSayfasi({ params, searchParams }: { 
   if (!dilMi(lang)) notFound()
   const arama = await searchParams
   const supabase = await supabaseSunucuIstemcisi()
-  return UrunIliskileriGovdesi({ supabase, lang, arama, kimlikleriOku: iliskiKimlikleriniOku })
+  // URN-438: tam tarama okumasına kullanıcı anahtarlı oran sınırı (sınıf `sayfa-oku`, kilitsiz); kimlik yalnız doğrulanmış belirteçten. Ölçüm yolu sınır VERMEZ.
+  const sinir = sayfaOkumaSiniri(async () => {
+    const kim = await cagiranBilgisi(supabase)
+    return { kiraciId: kim.kiraciId, aktorId: kim.benimId }
+  })
+  return UrunIliskileriGovdesi({ supabase, lang, arama, kimlikleriOku: iliskiKimlikleriniOku, sinir })
 }

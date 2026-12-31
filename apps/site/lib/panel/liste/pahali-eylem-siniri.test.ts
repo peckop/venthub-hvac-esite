@@ -1,14 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 
-import { COK_ISTEK, pahaliEylemSiniriKur, type SinifAyari } from './pahali-eylem-siniri'
+import { COK_ISTEK, type PahaliEylemSinifi, pahaliEylemSiniriKur, SINIF_AYARLARI, type SinifAyari } from './pahali-eylem-siniri'
 
 /** URN-437: kullanıcı anahtarlı kayan pencere + tek eşzamanlı pahalı eylem. Saat sahte, ağ ve depo yok. */
 const KIRACI_A = '11111111-1111-4111-8111-111111111111'
 const KIRACI_B = '22222222-2222-4222-8222-222222222222'
-const AYAR: Readonly<Record<'kimlik' | 'disa-aktar', SinifAyari>> = {
+const AYAR: Readonly<Record<PahaliEylemSinifi, SinifAyari>> = {
   kimlik: { pencereMs: 1000, azami: 3 },
   'disa-aktar': { pencereMs: 1000, azami: 2 },
+  'sayfa-oku': { pencereMs: 1000, azami: 4, kilitli: false },
 }
 
 function kur(anahtarTavani?: number) {
@@ -184,5 +185,83 @@ describe('istemciye giden ret', () => {
   it('COK_ISTEK sabit şekildir ve ham ayrıntı ya da kimlik taşımaz', () => {
     expect(COK_ISTEK).toEqual({ ok: false, hata: 'cok-istek' })
     expect(JSON.stringify(COK_ISTEK)).not.toMatch(/[0-9a-f]{8}-/)
+  })
+})
+
+describe('kilitsiz sınıf (sayfa-oku, URN-438): yalnız pencere sayacı, eşzamanlılık kilidi yok', () => {
+  it('varsayılan ayar: kilitsiz, 60 sn pencerede 120 kabul; mevcut iki sınıf kilitli kalır', () => {
+    expect(SINIF_AYARLARI['sayfa-oku']).toEqual({ pencereMs: 60_000, azami: 120, kilitli: false })
+    expect(SINIF_AYARLARI.kimlik.kilitli).toBeUndefined()
+    expect(SINIF_AYARLARI['disa-aktar'].kilitli).toBeUndefined()
+  })
+
+  it('azami dolunca ret ve iş ÇAĞRILMAZ; pencere geçince yeniden izin', async () => {
+    const { sinir, zaman } = kur()
+    const is = vi.fn(hemen('x'))
+    for (let i = 0; i < 4; i++) expect(await sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', is)).toEqual({ durum: 'tamam', deger: 'x' })
+    expect(await sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', is)).toEqual({ durum: 'cok-istek' })
+    expect(is).toHaveBeenCalledTimes(4)
+    zaman.t += 1000
+    expect((await sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', is)).durum).toBe('tamam')
+  })
+
+  it('REDDEDİLEN istek sayaç tüketmez: ret yağmuru pencereyi uzatmaz', async () => {
+    const { sinir, zaman } = kur()
+    const is = hemen(1)
+    for (let i = 0; i < 4; i++) await sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', is)
+    for (let i = 0; i < 50; i++) {
+      zaman.t += 10
+      expect((await sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', is)).durum).toBe('cok-istek')
+    }
+    zaman.t += 500 // ilk dört kabul 1000 ms'yi doldurdu; 50 ret pencereyi uzatmadı
+    expect((await sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', is)).durum).toBe('tamam')
+  })
+
+  it('EŞ ZAMANLI iki çağrı ikisi de geçer (kilit yok); ikisi de sürerken bile', async () => {
+    const { sinir } = kur()
+    const a = askida<number>()
+    const b = askida<number>()
+    const p1 = sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', () => a.soz)
+    const p2 = sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', () => b.soz)
+    a.coz(1)
+    b.coz(2)
+    expect(await p1).toEqual({ durum: 'tamam', deger: 1 })
+    expect(await p2).toEqual({ durum: 'tamam', deger: 2 })
+  })
+
+  it('kilitli sınıfla ÇAKIŞMAZ: kimlik kilidi tutulurken sayfa-oku geçer, sayfa-oku sürerken kimlik eylemi geçer (ayrı anahtar kümesi)', async () => {
+    const { sinir } = kur()
+    const kilitli = askida<number>()
+    const sayfa = askida<number>()
+    const k = sinir.calistir(kim(KIRACI_A, 'u1'), 'kimlik', () => kilitli.soz)
+    expect(await sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', hemen('okundu'))).toEqual({ durum: 'tamam', deger: 'okundu' })
+    kilitli.coz(1)
+    await k
+    const s = sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', () => sayfa.soz)
+    expect(await sinir.calistir(kim(KIRACI_A, 'u1'), 'kimlik', hemen('kimlik'))).toEqual({ durum: 'tamam', deger: 'kimlik' })
+    sayfa.coz(2)
+    await s
+  })
+
+  it('kilitsiz okumalar kilitli sınıfın SAYACINI ve kilitli sınıf kilitsizin sayacını yemez', async () => {
+    const { sinir } = kur()
+    for (let i = 0; i < 4; i++) await sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', hemen(0))
+    expect((await sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', hemen(0))).durum).toBe('cok-istek')
+    for (let i = 0; i < 3; i++) expect((await sinir.calistir(kim(KIRACI_A, 'u1'), 'kimlik', hemen(0))).durum).toBe('tamam')
+  })
+
+  it('kullanıcı anahtarlıdır: başka kullanıcının sayfa kotası ayrıdır; kimlik çözülemezse iş çağrılmaz', async () => {
+    const { sinir } = kur()
+    for (let i = 0; i < 4; i++) await sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', hemen(0))
+    expect((await sinir.calistir(kim(KIRACI_A, 'u2'), 'sayfa-oku', hemen(0))).durum).toBe('tamam')
+    const is = vi.fn(hemen(0))
+    expect(await sinir.calistir(kim(null, 'u1'), 'sayfa-oku', is)).toEqual({ durum: 'kimlik-yok' })
+    expect(is).not.toHaveBeenCalled()
+  })
+
+  it('iş fırlatırsa hata iletilir ve sonraki çağrı engellenmez', async () => {
+    const { sinir } = kur()
+    await expect(sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', () => Promise.reject(new Error('x')))).rejects.toThrow('x')
+    expect((await sinir.calistir(kim(KIRACI_A, 'u1'), 'sayfa-oku', hemen(0))).durum).toBe('tamam')
   })
 })

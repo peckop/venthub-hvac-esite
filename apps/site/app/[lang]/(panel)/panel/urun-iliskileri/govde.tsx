@@ -12,10 +12,11 @@ import type { Dil } from '@/lib/dil'
 import type { KimlikSonucu } from '@/lib/panel/liste/tipler'
 import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { adresiOku } from '@/lib/panel/liste/adres'
+import type { SayfaOkumaSiniri } from '@/lib/panel/liste/sayfa-oku-siniri'
 import { type IliskiMetni, TUR_AD_ANAHTARI } from '@/lib/panel/urun-iliskileri/metin'
 import { iliskileriOku } from '@/lib/panel/urun-iliskileri/okuma'
 import { adresliSatirlar, iliskiSayfasi, iliskiSayimlari, iliskiSorgusuUret, urunSecenekleri } from '@/lib/panel/urun-iliskileri/sorgu'
-import type { IliskiSatiri, IliskiTuru } from '@/lib/panel/urun-iliskileri/tipler'
+import type { IliskiOkuma, IliskiSatiri, IliskiTuru } from '@/lib/panel/urun-iliskileri/tipler'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 
 import { iliskiMetniDilden } from './metin-dilden'
@@ -28,7 +29,7 @@ import { iliskiMetniDilden } from './metin-dilden'
  * durumlardır; hata ayrıntısı ekrana yazılmaz. Arama, süzgeç, sıralama ve sayfa adrestedir (`lk-` parametreleri) ve sunucuda uygulanır (`lib/panel/urun-iliskileri/sorgu.ts`).
  * Tür kartı sayıları tablo okunabildiğinde (tamam ya da kayıt yok) gerçek sayıdır, kayıt yokken 0; okunamayan ya da yetkisiz durumda sayı yerine "Henüz açık değil" yazılır.
  */
-export function UrunIliskileriGovdesi({ supabase, lang, arama, taban = PANEL_KOKU, kimlikleriOku }: { supabase: SupabaseClient<Database>; lang: Dil; arama?: Record<string, string | string[] | undefined>; taban?: string; kimlikleriOku?: (sorgu: string, dil: string) => Promise<KimlikSonucu> }) {
+export function UrunIliskileriGovdesi({ supabase, lang, arama, taban = PANEL_KOKU, kimlikleriOku, sinir }: { supabase: SupabaseClient<Database>; lang: Dil; arama?: Record<string, string | string[] | undefined>; taban?: string; kimlikleriOku?: (sorgu: string, dil: string) => Promise<KimlikSonucu>; sinir?: SayfaOkumaSiniri }) {
   const sorgu = iliskiSorgusuUret(arama)
   const metin = iliskiMetniDilden(lang)
 
@@ -43,7 +44,7 @@ export function UrunIliskileriGovdesi({ supabase, lang, arama, taban = PANEL_KOK
     >
       {/* Yükleniyor: yalnız veri bölümü akar; başlık hemen gelir (kural 5: sınır uç bileşeni sarar, sayfa kökünü değil). */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={6} etiket={metin['liste.yukleniyor']} />}>
-        <IliskiVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} kimlikleriOku={kimlikleriOku} />
+        <IliskiVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} kimlikleriOku={kimlikleriOku} sinir={sinir} />
       </Suspense>
     </ListeSayfasi>
   )
@@ -55,12 +56,28 @@ interface VeriProps {
   dil: Dil
   metin: IliskiMetni
   kimlikleriOku?: (sorgu: string, dil: string) => Promise<KimlikSonucu>
+  /** Tam tarama okumasının oran sınırı (URN-438). Üretim sayfası verir; ölçüm yolu VERMEZ (sahte istemci sınıra takılmaz). */
+  sinir?: SayfaOkumaSiniri
+}
+
+/**
+ * Okuma: üretimde (`sinir` verilmiş) oran sınırından geçer ve kiracı sınırın doğruladığı belirteçten gelir; ölçüm yolunda (`sinir` yok) ya da kimlik çözülemediyse
+ * MEVCUT yol (`kiraciKimligiOku`; kiracı yoksa `iliskileriOku` sorgu atmadan yetkisiz döner).
+ */
+async function iliskiOkumasi(supabase: SupabaseClient<Database>, sinir: SayfaOkumaSiniri | undefined): Promise<IliskiOkuma | { readonly durum: 'cok-istek' }> {
+  if (sinir !== undefined) {
+    const sonuc = await sinir((kiraci) => iliskileriOku(supabase, kiraci))
+    if (sonuc.durum === 'tamam') return sonuc.deger
+    if (sonuc.durum === 'cok-istek') return { durum: 'cok-istek' }
+  }
+  return iliskileriOku(supabase, await kiraciKimligiOku(supabase))
 }
 
 /** Veriyi hazırlayan sunucu bileşeni (Suspense içinde). Okuma durumları fırlatmaz; ayrıntı kullanıcıya sızmaz. */
-async function IliskiVerisi({ supabase, sorgu, dil, metin, kimlikleriOku }: VeriProps) {
-  const kiraci = await kiraciKimligiOku(supabase)
-  const okuma = await iliskileriOku(supabase, kiraci)
+async function IliskiVerisi({ supabase, sorgu, dil, metin, kimlikleriOku, sinir }: VeriProps) {
+  const okuma = await iliskiOkumasi(supabase, sinir)
+  // Sınır doldu: okuma yapılmadı; tek uyarı satırı, görünür ileti sözlükteki `liste.cok-istek`.
+  if (okuma.durum === 'cok-istek') return <p role="alert" data-cok-istek="">{metin['liste.cok-istek']}</p>
   return <IliskiGorunumu durum={okuma.durum} satirlar={okuma.durum === 'tamam' ? okuma.satirlar : []} sorgu={sorgu} dil={dil} metin={metin} kimlikleriOku={kimlikleriOku} />
 }
 
