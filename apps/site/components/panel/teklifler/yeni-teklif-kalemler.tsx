@@ -23,6 +23,8 @@ export interface KalemlerProps {
   readonly para: string
   readonly yerel: string
   readonly dar: boolean
+  /** Telefon düzeninde seçili müşterinin adı (şerit için); müşteri yoksa null. */
+  readonly musteriAdi?: string | null
   readonly kalemler: readonly EkranKalemi[]
   readonly hatalar: Readonly<Record<string, Readonly<Partial<Record<'miktar' | 'fiyat' | 'kdv' | 'isk', AlanHatasi>>>>>
   readonly kalemSayisiHatasi: 'bos' | 'cok' | null
@@ -162,6 +164,14 @@ export function YeniTeklifKalemleri(p: KalemlerProps): ReactNode {
         <p role="alert" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--status-danger))' }}>
           {kalemHatasi}
         </p>
+      ) : null}
+      {p.dar && p.musteriAdi !== undefined && p.musteriAdi !== null ? (
+        // Prototip telefon düzeni: satırlarla toplam kutusu arasında seçili müşterinin şeridi (ad; "ara/WhatsApp" düğmeleri telefon verisi olmadan çizilmez).
+        <div data-yeni-tel-musteri="" className="vh-tel-musteri">
+          <div className="vh-tel-musteri-ad">
+            <b>{p.musteriAdi}</b>
+          </div>
+        </div>
       ) : null}
       <div data-teklif-alt="" className="vh-belge-alt">
         <div data-teklif-alt-sol="" className="vh-belge-alt-sol" />

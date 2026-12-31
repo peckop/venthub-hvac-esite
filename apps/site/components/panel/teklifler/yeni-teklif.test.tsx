@@ -388,4 +388,63 @@ describe('YeniTeklif', () => {
     fireEvent.click(screen.getByRole('tab', { name: new RegExp(M('tk.kalemler')) }))
     expect(container.querySelector('[data-kalemler]')).not.toBeNull()
   })
+
+  it('masaüstü: alan düzeni prototipe eşit (tarih salt okunur alan, Sorumlu/Proje/Yer "+", daralt düğmesi yok, tam genişlik alt şerit)', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    expect(container.querySelector('[data-teklif-tarihi] input')?.hasAttribute('disabled')).toBe(true)
+    const davet = screen.getByRole('button', { name: M('tk.yeni-davet') })
+    fireEvent.click(davet)
+    expect(container.querySelector('[data-davet-notu]')?.textContent).toBe(M('yen.davet-yok'))
+    expect(container.querySelector('[data-yeni-notu]')).toBeNull()
+    expect(screen.queryByRole('button', { name: M('yen.yeni-proje-ipucu') })).toBeNull()
+    cariSec()
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.yeni-yer-ipucu') }))
+    expect(container.querySelector('[data-yeni-notu]')?.textContent).toBe(M('yen.yeni-ekran-yok'))
+    expect(screen.getByRole('button', { name: M('yen.yeni-proje-ipucu') })).toBeTruthy()
+    expect(container.querySelector('[data-yeni-kutu-daralt]')).toBeNull()
+  })
+
+  it('masaüstü: Kalemler sekmesi kalem sayısını taşır', async () => {
+    const { e } = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    expect(screen.getByRole('tab', { name: /^Kalemler$|^Kalemler \(0\)$/ })).toBeTruthy()
+    cariSec()
+    await urunEkle()
+    expect(await screen.findByRole('tab', { name: /\(1\)/ })).toBeTruthy()
+  })
+})
+
+describe('YeniTeklif 375 (telefon şablonu)', () => {
+  beforeEach(() => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 })
+  })
+
+  it('belge başlığı, Tüm alanlar, akordeonlar ve alt çubuk prototip düzenindedir; "Yeni kayıt" ve ayrı "Tekliflere dön" yok', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    await waitFor(() => expect(container.querySelector('[data-yeni-telefon]')).not.toBeNull())
+    expect(container.querySelector('.vh-tel-ust [data-yeni-diger]')).not.toBeNull()
+    expect(container.querySelector('[data-yeni-tum-alanlar]')).not.toBeNull()
+    expect(container.querySelector('[data-yeni-kayit-durumu]')).toBeNull()
+    expect(screen.queryByText(M('yen.listeye-don'))).toBeNull()
+    const alt = container.querySelector('[data-yeni-alt-cubuk]') as HTMLElement
+    expect(alt).not.toBeNull()
+    const gonder = within(alt).getByRole('button', { name: M('tk.ad-gonder') }) as HTMLButtonElement
+    expect(pasifMi(gonder)).toBe(true)
+    expect(within(alt).getByRole('button', { name: M('yen.kaydet') })).toBeTruthy()
+    expect(container.textContent).not.toContain(M('tk.k-kar'))
+  })
+
+  it('Tüm alanlar müşteri sayfasını açar; sekmeler beyaz kartın içinde', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    await waitFor(() => expect(container.querySelector('[data-yeni-tum-alanlar]')).not.toBeNull())
+    expect(container.querySelector('.vh-belge [role="tablist"]')).not.toBeNull()
+    fireEvent.click(within(container.querySelector('[data-yeni-tum-alanlar]') as HTMLElement).getByRole('button'))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
+  it('Kâr özeti yalnız maliyet yetkisi olana akışta çizilir', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri({ kullanici: { id: BEN, ad: 'Ben', yonetici: false, maliyetYetkisi: true } })} listeAdresi="/x" />)
+    await waitFor(() => expect(container.querySelector('[data-yeni-telefon]')).not.toBeNull())
+    expect(container.textContent).toContain(M('tk.k-kar'))
+  })
 })

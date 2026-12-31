@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { Segmented } from '@/components/ds/form/Segmented'
 import { SelectField } from '@/components/ds/form/SelectField'
@@ -56,6 +56,10 @@ function kurYazisi(kur: number | null, M: (a: string) => string, yerel: string):
 
 export function YeniTeklifAlanlari(p: AlanlarProps): ReactNode {
   const { metin, baslik, bugun, yerel, hatalar, denendi } = p
+  // Sorumlu yanındaki "+ Davet et": davet işlevi bu ekranda yok; basınca nedenini yazar (yeni cari "+" gibi).
+  const [davetNotu, setDavetNotu] = useState(false)
+  // Proje ve Yer yanındaki "+": yeni proje/yer ekleme bu ekranda yok (prototip düğmeyi çizer); basınca nedenini yazar.
+  const [yeniNotu, setYeniNotu] = useState(false)
   const M = (a: string): string => metin[a] ?? ''
   const hata = (alan: 'cari' | 'gecerlilik' | 'para' | 'sorumlu'): string | false => {
     const h = hatalar[alan]
@@ -76,7 +80,8 @@ export function YeniTeklifAlanlari(p: AlanlarProps): ReactNode {
   const projeAciklama = p.projeler.durum === 'tamam' ? (projeler.length === 0 ? M('yen.proje-yok') : undefined) : p.projeler.durum === 'yetkisiz' ? M('yen.cari-yetkisiz') : M('yen.proje-hata')
 
   return (
-    <div data-teklif-baslik="" data-cari={cariVar ? 'var' : 'yok'} className="vh-belge-alanlar">
+    // Prototip 1366 ölçümü: iki sütun arası 32 px (kalıp CSS'i 24 verir; satır içi değer kalıbı geçer, kalıp dosyasına dokunulmaz).
+    <div data-teklif-baslik="" data-cari={cariVar ? 'var' : 'yok'} className="vh-belge-alanlar" style={{ columnGap: 'var(--bosluk-32)' }}>
       <div data-tk-tur="" style={{ maxWidth: 'var(--ayar-kontrol)' }}>
         <SelectField baslik={M('ttr.baslik')} secenekler={TEKLIF_TURLERI.map((t) => ({ deger: t, ad: M(`ttr.${t}`) }))} secili={baslik.tur} onSec={(v) => p.onDegis('tur', v as EkranBasligi['tur'])} />
       </div>
@@ -101,11 +106,9 @@ export function YeniTeklifAlanlari(p: AlanlarProps): ReactNode {
         ) : null}
       </div>
       <div className="vh-belge-a" data-kol="sag">
-        <div className="vh-belge-salt">
-          <span className="vh-belge-salt-et">{M('tk.tarih')}</span>
-          <span className="vh-belge-salt-d" data-teklif-tarihi="">
-            {tarihGoster(bugun)}
-          </span>
+        {/* Prototip: tarih alan kutusudur (etiket + normal ağırlıklı değer). İşlev tarihi kendisi koyar: kutu PASİF çizilir, değer bugündür. */}
+        <div data-teklif-tarihi="">
+          <TextField etiket={M('tk.tarih')} deger={tarihGoster(bugun)} disabled />
         </div>
       </div>
       <div className="vh-belge-a" data-kol="sol">
@@ -156,6 +159,7 @@ export function YeniTeklifAlanlari(p: AlanlarProps): ReactNode {
           secenekler={projeler.map((x) => ({ deger: x.id, ad: x.kod === '' ? x.ad : `${x.kod} · ${x.ad}`, ara: x.kod }))}
           secili={baslik.projeId === '' ? null : baslik.projeId}
           onSec={p.onProje}
+          {...(cariVar ? { yeni: { ad: M('yen.yeni-cari'), onClick: () => setYeniNotu(true), ipucu: M('yen.yeni-proje-ipucu') } } : {})}
         />
         {cariVar && projeAciklama !== undefined ? (
           <p role="status" style={{ margin: 'var(--bosluk-4) 0 0', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
@@ -183,7 +187,13 @@ export function YeniTeklifAlanlari(p: AlanlarProps): ReactNode {
           secili={baslik.yerId === '' ? null : baslik.yerId}
           onSec={(v) => p.onDegis('yerId', v)}
           disabled={p.yerler.durum === 'yukleniyor'}
+          {...(cariVar ? { yeni: { ad: M('yen.yeni-cari'), onClick: () => setYeniNotu(true), ipucu: M('yen.yeni-yer-ipucu') } } : {})}
         />
+        {yeniNotu && cariVar ? (
+          <p role="status" data-yeni-notu="" style={{ margin: 'var(--bosluk-4) 0 0', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
+            {M('yen.yeni-ekran-yok')}
+          </p>
+        ) : null}
         {cariVar && bagliAciklama(p.yerler, M('yen.yer-yok'), 'yen.yer-hata') !== undefined ? (
           <p role="status" style={{ margin: 'var(--bosluk-4) 0 0', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
             {bagliAciklama(p.yerler, M('yen.yer-yok'), 'yen.yer-hata')}
@@ -191,7 +201,12 @@ export function YeniTeklifAlanlari(p: AlanlarProps): ReactNode {
         ) : null}
       </div>
       <div className="vh-belge-a" data-kol="sag" data-alan-sorumlu="">
-        <SelectField baslik={M('pj.sorumlu')} aranir={p.sorumlular.length > 8} secenekler={p.sorumlular.map((s) => ({ deger: s.id, ad: s.ad }))} secili={baslik.sorumluId === '' ? null : baslik.sorumluId} onSec={(v) => p.onDegis('sorumluId', v)} hata={hata('sorumlu')} />
+        <SelectField baslik={M('pj.sorumlu')} aranir={p.sorumlular.length > 8} secenekler={p.sorumlular.map((s) => ({ deger: s.id, ad: s.ad }))} secili={baslik.sorumluId === '' ? null : baslik.sorumluId} onSec={(v) => p.onDegis('sorumluId', v)} hata={hata('sorumlu')} yeni={{ ad: M('tk.yeni-davet'), onClick: () => setDavetNotu(true), ipucu: M('tk.yeni-davet') }} />
+        {davetNotu ? (
+          <p role="status" data-davet-notu="" style={{ margin: 'var(--bosluk-4) 0 0', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
+            {M('yen.davet-yok')}
+          </p>
+        ) : null}
         {!p.sorumluOkundu ? (
           <p role="status" style={{ margin: 'var(--bosluk-4) 0 0', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
             {M('yen.sorumlu-hata')}

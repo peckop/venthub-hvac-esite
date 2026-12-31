@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useState, useSyncExternalStore } from 'react'
+import { type CSSProperties, type ReactNode, useState, useSyncExternalStore } from 'react'
 
 import { InfoBox, type InfoCard } from '@/components/ds/erp/InfoBox'
 import { Segmented } from '@/components/ds/form/Segmented'
@@ -33,6 +33,8 @@ export interface KutuProps {
   readonly maliyetYetkisi: boolean
   readonly onCariGit: () => void
   readonly onKalemGit: () => void
+  /** false: yalnız bilgi kartları (telefon düzeni, sekmesiz ve kayıt durumu satırsız). Varsayılan true. */
+  readonly sekmeli?: boolean
 }
 
 export function YeniTeklifKutusu(p: KutuProps): ReactNode {
@@ -68,21 +70,36 @@ export function YeniTeklifKutusu(p: KutuProps): ReactNode {
               { ad: M('tk.k-kar'), deger: yok },
               { ad: M('tk.k-oran'), deger: yok },
             ],
+            // Prototip kâr kartı marj çubuğunu çizer; okuma yolu yok → oran 0 (sayı uydurulmaz, çubuk boş).
+            cubuk: { oran: 0, etiket: M('tk.k-oran') },
           },
         ]
       : []),
   ]
+  // Prototip ölçümü: Bilgi satırı 36,8 px (kalıp 32 + dolgu 4 + çizgi; prototipte kutu modeli içerik-kutusu). DS satırı `--kontrol-32` min yüksekliğini sınır-kutusu sayar:
+  // değişken yalnız bu sarmalayıcıda yükseltilir (DS dosyasına dokunulmaz).
+  const satirYuksekligi = { ['--kontrol-32']: 'calc(var(--bosluk-32) + var(--bosluk-4) + var(--cizgi-ince))' } as CSSProperties
+  const bilgi = (
+    <IstemciSonra>
+      <div data-yeni-bilgi="" style={satirYuksekligi}>
+        <InfoBox kartlar={kartlar} etiket={M('tk.kutu')} katlanir="yeni-teklif" />
+      </div>
+    </IstemciSonra>
+  )
+  // 375: prototip akışta yalnız üç akordeonu çizer (sekme satırı ve kayıt durumu satırı yok).
+  if (p.sekmeli === false) return bilgi
   return (
-    <aside data-yeni-kutu="" aria-label={M('tk.kutu')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', minWidth: 0 }}>
-      <Segmented tur="sekme" esit kutulu etiket={M('tk.kutu')} secili={sekme} onSec={(id) => setSekme(id === 'akis' ? 'akis' : 'bilgi')} secenekler={[{ id: 'bilgi', ad: M('pn.kutu') }, { id: 'akis', ad: M('ak.baslik') }]} />
+    <aside data-yeni-kutu="" aria-label={M('tk.kutu')} style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', gap: 'var(--bosluk-8)', minWidth: 0 }}>
+      {/* Prototip: sekmeler kendi kartında (yan dolgu 12, kart zemini, ince kenar halkası); Bilgi/Akış 116 + 116. */}
+      <div data-yeni-kutu-sekmeler="" style={{ padding: '0 var(--bosluk-12)', background: 'hsl(var(--surface-card))', borderRadius: 'var(--radius-kart)', boxShadow: '0 0 0 var(--cizgi-ince) hsl(var(--border-hairline))' }}>
+        <Segmented tur="sekme" esit kutulu etiket={M('tk.kutu')} secili={sekme} onSec={(id) => setSekme(id === 'akis' ? 'akis' : 'bilgi')} secenekler={[{ id: 'bilgi', ad: M('pn.kutu') }, { id: 'akis', ad: M('ak.baslik') }]} />
+      </div>
       {sekme === 'bilgi' ? (
         <>
-          <IstemciSonra>
-            <InfoBox kartlar={kartlar} etiket={M('tk.kutu')} katlanir="yeni-teklif" />
-          </IstemciSonra>
-          <p data-yeni-kayit-durumu="" style={{ margin: 0, textAlign: 'center', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
+          <div style={{ flex: '1 1 auto', minWidth: 0 }}>{bilgi}</div>
+          <span data-yeni-kayit-durumu="" style={{ flex: '0 0 auto', alignSelf: 'center', whiteSpace: 'nowrap', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
             {M('tk.yeni-durum')}
-          </p>
+          </span>
         </>
       ) : (
         <p role="status" data-yeni-akis-bos="" style={{ margin: 0, padding: 'var(--bosluk-12)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
@@ -93,11 +110,11 @@ export function YeniTeklifKutusu(p: KutuProps): ReactNode {
   )
 }
 
-/** Alt durum şeridi (prototip `durumSatir`): sağda "KDV: ₺0,00 · Genel toplam: ₺0,00". */
+/** Alt durum şeridi (prototip `durumSatir`, 1366 ölçümü): tam genişlik (ana alanın yan dolgusunu aşar), 32 px, dipte yapışık; sağda "KDV: ₺0,00 · Genel toplam: ₺0,00". */
 export function YeniTeklifAltSerit({ metin, kdv, genel, para, yerel }: { metin: Metinler; kdv: number; genel: number; para: string; yerel: string }): ReactNode {
   const M = (a: string): string => metin[a] ?? ''
   return (
-    <div data-yeni-alt-serit="" role="status" style={{ position: 'sticky', bottom: 0, zIndex: 2, display: 'flex', justifyContent: 'flex-end', gap: 'var(--bosluk-16)', padding: 'var(--bosluk-8) var(--bosluk-16)', background: 'hsl(var(--surface-card))', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))' }}>
+    <div data-yeni-alt-serit="" role="status" style={{ position: 'sticky', bottom: 0, zIndex: 2, marginTop: 'auto', marginLeft: 'calc(var(--bosluk-10) * -1)', marginRight: 'calc(var(--bosluk-10) * -1)', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--bosluk-16)', minHeight: 'var(--kontrol-32)', padding: '0 var(--bosluk-10)', background: 'hsl(var(--surface-card))', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', fontSize: 'var(--size-body-small)', fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-strong))' }}>
       <span>
         {M('tk.ds-kdv')}: <b>{paraBicimle(kdv, para, yerel)}</b>
       </span>
