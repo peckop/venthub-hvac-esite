@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
+import { type HareketOlcumu, hareketleriOku, kararli } from './hareket'
 
 /**
  * Otopark kat planı (TSR-332, şartname HS3-236) derlenmiş uygulamada, gerçek tarayıcıda. jsdom'un ölçemediği beş söz:
@@ -35,13 +36,8 @@ async function ac(page: Page, adres: string, kat: string): Promise<void> {
   })
 }
 
-/** Sayfa gövdesinde şu an oynayan hareketler (duraklatılmış ve bitmiş olanlar sayılmaz). */
-const hareketliSayisi = (page: Page): Promise<number> =>
-  page.evaluate(
-    () =>
-      document.getAnimations().filter((a) => a.playState === 'running' && a.effect instanceof KeyframeEffect && a.effect.target?.closest('#icerik') != null)
-        .length,
-  )
+/** Sayfa gövdesinde şu an oynayan bütün hareketler, geçişler dahil (azaltılmış harekette hiçbiri olmamalı). */
+const hareketliSayisi = async (page: Page): Promise<number> => (await page.evaluate(hareketleriOku)).dokum.length
 
 const plan = (page: Page) => page.locator('[data-vh-hesapla] .ha-ot-ic svg').first()
 
@@ -146,7 +142,17 @@ test.describe('Otopark kat planı: telefon ölçüsünde dokunma ve hareket (HS3
     await ac(page, SAYFALAR[0], BUYUK_KAT)
     await expect.poll(() => page.locator(FAN).count(), { message: '150 × 100 m katta fan sayısı' }).toBeGreaterThanOrEqual(21)
     await planiOrtala(page)
-    await expect.poll(() => hareketliSayisi(page), { message: 'plan görünürken hareket yok: ölçüm geçersiz' }).toBeGreaterThan(0)
-    expect(await hareketliSayisi(page)).toBeLessThanOrEqual(12)
+    // Canlanma ve kaydırma anında kısa CSS geçişleri de oynar (hareket.ts): sayım, geçişler bitip iki ölçüm eşitlenince yapılır.
+    let son: HareketOlcumu | null = null
+    await expect
+      .poll(async () => {
+        const once = son
+        son = await page.evaluate(hareketleriOku)
+        return kararli(once, son) ? 'kararlı' : son
+      }, { message: 'hareket kararlı hâle gelmedi (hiç hareket yok ya da geçişler bitmiyor): ölçüm geçersiz' })
+      .toBe('kararlı')
+    const oynayan = (son as HareketOlcumu | null)?.dokum ?? []
+    expect(oynayan.length, `oynayan hareketler:\n${oynayan.join('\n')}`).toBeGreaterThan(0)
+    expect(oynayan.length, `oynayan hareketler:\n${oynayan.join('\n')}`).toBeLessThanOrEqual(12)
   })
 })
