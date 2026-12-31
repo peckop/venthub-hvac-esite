@@ -225,7 +225,9 @@ describe('Görseller sayfası: oran sınırı (URN-438, sınıf sayfa-oku)', () 
   const doldur = async (n: number): Promise<void> => {
     for (let i = 0; i < n; i++) await pahaliEylemSiniri.calistir(KIM, 'sayfa-oku', async () => 0)
   }
-  const belirteclenmis = (): void => cagiran.mockResolvedValue({ oturumRolu: 'super_admin', kiraciId: KIRACI, benimId: 'u1' })
+  const belirteclenmis = (): void => {
+    cagiran.mockResolvedValue({ oturumRolu: 'super_admin', kiraciId: KIRACI, benimId: 'u1' })
+  }
 
   it('belirteç çözülüyorsa kiracı sınırdan gelir; art arda gezinti (sıralama, süzgeç, sayfa) geçer', async () => {
     belirteclenmis()
