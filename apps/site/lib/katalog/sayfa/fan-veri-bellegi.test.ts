@@ -252,6 +252,42 @@ describe('fan veri belleği (URN-436: süreç içi son-iyi-değer, zaman damgal�
       expect(dogrudan).toHaveBeenCalledTimes(1)
     })
 
+    it('doğrudan okuma sürerken yeni anlik gelirse sonuç kabul edilmez: fırlatır, saklanmaz', async () => {
+      const okunma = saat
+      const yukle = vi.fn<() => Promise<OkunmusFanVeri>>()
+        .mockImplementationOnce(async () => taze('a'))
+        .mockImplementation(async () => eski('hep-eski', okunma))
+      await oku('tr', yukle)
+      saat += 10
+      fanVeriBelleginiDusur({ anlik: true, simdi })
+      saat += 10
+      const dogrudan = vi.fn(async (): Promise<OkunmusFanVeri> => {
+        const g = taze('dogrudan')
+        saat += 5
+        fanVeriBelleginiDusur({ anlik: true, simdi })
+        return g
+      })
+      await expect(oku('tr', yukle, { dogrudan })).rejects.toThrow('yeni anlik')
+    })
+
+    it('doğrudan okuma Next yolundaki uçuşa katılmaz (ayrı uçuş anahtarı)', async () => {
+      const okunma = saat
+      let eskiBitir: (g: OkunmusFanVeri) => void = () => undefined
+      const yukle = vi.fn<() => Promise<OkunmusFanVeri>>()
+        .mockImplementationOnce(async () => taze('a'))
+        .mockImplementationOnce(() => new Promise((coz) => (eskiBitir = coz)))
+        .mockImplementation(async () => eski('hep-eski', okunma))
+      await oku('tr', yukle)
+      saat += 10
+      fanVeriBelleginiDusur({ anlik: true, simdi })
+      saat += 10
+      const dogrudan = vi.fn(async () => taze('dogrudan'))
+      const sonuc = oku('tr', yukle, { dogrudan })
+      await bekle()
+      eskiBitir(eski('eski-ucus', okunma))
+      expect((await sonuc).dal.surum).toBe('dogrudan')
+    })
+
     it('doğrudan okuma da düşerse fırlatır: eski değer ASLA dönmez (uç 503 verir)', async () => {
       const okunma = saat
       const yukle = vi.fn<() => Promise<OkunmusFanVeri>>()

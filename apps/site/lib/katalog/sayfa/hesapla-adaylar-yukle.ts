@@ -5,7 +5,7 @@ import type { Dil } from '@/lib/dil'
 import type { FanVeriSeti } from '@/lib/hesaplayici/fan-tipler'
 import { kategoriAgaciYukle, markaListesiYukle, seriEgriKademeleriYukle, seriModelleriTopluYukle, seriSesKademeleriYukle, yayindakiSerilerYukle } from '@/lib/services/katalog/yukleyici'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import { katalogOnbellegi } from '@/lib/services/katalog/onbellek'
+import { katalogOnbellegi, onbellegiAtlayarak } from '@/lib/services/katalog/onbellek'
 import { YAYINDA, listeOku, secim, tumSatirlariOku } from '@/lib/services/katalog/sorgu'
 import type { KatalogAile, KatalogEgriKademesi, KatalogMarka, KatalogModelOzet, KatalogSesKademesi } from '@/lib/services/katalog/tipler'
 import { supabaseOkumaIstemcisi } from '@/lib/supabase/okuma'
@@ -238,7 +238,7 @@ export const fanVeriSetiYukle = cache(
       // `anlik` düşürmeden sonra Next önbelleği eski dönerse son deneme önbelleği atlar, doğrudan veritabanından okur.
       dogrudan: async () => {
         const okunduMs = Date.now()
-        return { veri: await fanVeriSetiSogukOku(dil), okunduMs }
+        return { veri: await onbellegiAtlayarak(() => fanVeriSetiSogukOku(dil)), okunduMs }
       },
       // Isıtma isteği (açılış ve webhook sonrası) bayat değeri beklemeden dönmez: yenilemeyi bekler.
       bekle: sogukIstekKaynagi() === 'isitma',

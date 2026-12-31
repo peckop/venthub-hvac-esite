@@ -179,10 +179,31 @@ async function tazeOku(k: Kayit, anahtar: string, okuyucu: () => Promise<Okunmus
   }
   if (dogrudan === undefined) throw new Error('fan veri bellegi: anlik düşürmeden sonra taze okuma alınamadı')
   await uyku(TEKRAR_ARALIGI_MS)
-  return oku(k, anahtar, async () => {
-    const d = await dogrudan()
-    return { veri: d.veri, okunduMs: Math.max(d.okunduMs, k.anlikMs + 1) }
-  })
+  return dogrudanOku(k, anahtar, dogrudan)
+}
+
+/**
+ * Doğrudan okuma AYRI uçuş anahtarıyla koşar (`anahtar|dogrudan`): Next yolunda uçuşta olan eski bir okumaya katılmaz. Damga, okuma BAŞLARKEN görülen
+ * `anlikMs`in üstüne alınır (okuma sürerken yeni bir `anlik` gelirse damga onu geçmez); dönüşte sonuç yine `kabulEdilir` ile doğrulanır, kabul
+ * edilmezse FIRLATIR (eski/yarışta kalmış değer ne saklanır ne verilir).
+ */
+async function dogrudanOku(k: Kayit, anahtar: string, dogrudan: () => Promise<OkunmusFanVeri>): Promise<OkunmusFanVeri> {
+  const uAnahtar = `${anahtar}|dogrudan`
+  let ucus = k.ucuslar.get(uAnahtar)
+  if (ucus === undefined) {
+    const baslangicAnlik = k.anlikMs
+    const yeni: Promise<OkunmusFanVeri> = dogrudan()
+      .then((d) => ({ veri: d.veri, okunduMs: Math.max(d.okunduMs, baslangicAnlik + 1) }))
+      .finally(() => {
+        if (k.ucuslar.get(uAnahtar) === yeni) k.ucuslar.delete(uAnahtar)
+      })
+    k.ucuslar.set(uAnahtar, yeni)
+    ucus = yeni
+  }
+  const g = await ucus
+  if (!kabulEdilir(k, g)) throw new Error('fan veri bellegi: doğrudan okuma sürerken yeni anlik düşürme geldi')
+  sakla(k, anahtar, g)
+  return g
 }
 
 /**
