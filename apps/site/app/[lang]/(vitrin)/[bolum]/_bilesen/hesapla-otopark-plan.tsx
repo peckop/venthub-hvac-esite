@@ -180,6 +180,28 @@ export function OtoparkPlani({ kapRef, sw, sh, dur, ...p }: PlanProps & { kapRef
   const ters = G.dik ? ' rotate(-90)' : ''
   const kimlik = 'ot' + React.useId().replace(/[^a-zA-Z0-9]/g, '')
   const suruk = React.useRef<Suruk | null>(null)
+
+  /* Parmak bir nesnenin (fan, rampa, egzoz) üstünde başladıysa hareket sayfayı kaydırmaz (HS3-164). CSS `touch-action: none` SVG alt öğelerinde
+     tarayıcıya göre güvenilmez (CI'da gerçek dokunmada sayfa 47 px kaydı); `touchmove`'u pasif olmayan dinleyiciyle iptal etmek her yerde çalışır.
+     Planın boş yerinden başlayan hareket dokunulmaz: sayfa kaydırılabilir kalır. */
+  React.useEffect(() => {
+    const el = kapRef.current
+    if (el === null) return
+    let nesnede = false
+    const basla = (e: TouchEvent): void => { nesnede = e.target instanceof Element && e.target.closest('[data-nesne]') !== null }
+    const tasi = (e: TouchEvent): void => { if (nesnede && e.cancelable) e.preventDefault() }
+    const bitir = (): void => { nesnede = false }
+    el.addEventListener('touchstart', basla, { passive: true })
+    el.addEventListener('touchmove', tasi, { passive: false })
+    el.addEventListener('touchend', bitir, { passive: true })
+    el.addEventListener('touchcancel', bitir, { passive: true })
+    return () => {
+      el.removeEventListener('touchstart', basla)
+      el.removeEventListener('touchmove', tasi)
+      el.removeEventListener('touchend', bitir)
+      el.removeEventListener('touchcancel', bitir)
+    }
+  }, [kapRef])
   const [suruyor, setSuruyor] = React.useState(false)
 
   const nesneBul = (el: Element | null): Nesne | null => {
