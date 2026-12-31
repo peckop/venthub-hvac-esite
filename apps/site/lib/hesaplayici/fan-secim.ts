@@ -102,9 +102,20 @@ export function yuzdeler(L: readonly number[]): number[] {
   return t
 }
 
-/* Tip: üründe kayıtlı grup (dal) + seri kaydındaki "Kullanım yeri" cümlesi (veri-uret.py TIP). Sıra: 0 seçilen çıkışa uyan tip · 1 öteki gruplar · 2 çatı, duman egzoz, radyal (listede kalır, öne geçmez). */
+/* Tip: üründe kayıtlı grup (dal) + seri kaydındaki "Kullanım yeri" cümlesi (veri-uret.py TIP).
+ * Kanalla dışarı (URN-443, OPS-1014, MVZ-45 §2): 0 kanal tipi, kutulu (`cabinet-fans`), plug (`plug-fans`) ve radyal (`centrifugal-fans`) ·
+ * 1 öteki gruplar · 2 duvar tipi aksiyel ve çatı (listede kalır, öne geçmez; kanallı hatta basınç karşılığı kaynakta tipe göre ~125 / ~250 Pa, Aerovent FE-2300).
+ * Duvardan dışarı: 0 duvar tipi · 1 öteki gruplar · 2 çatı ve radyal. Duman egzoz fanı (`smoke-exhaust-fans`) özel amaçlıdır, genel öneriden `adaylar`da çıkarılır. */
 export type TipSirasi = 0 | 1 | 2
-export const tipSira = (m: Pick<FanAday, 'y' | 'd'>, cikis: FanCikis): TipSirasi => (m.y === (cikis === 'duvar' ? 'duvar' : 'kanal') ? 0 : m.y === 'cati' || m.d === 'roof-fans' || m.d === 'smoke-exhaust-fans' || m.d === 'centrifugal-fans' ? 2 : 1)
+/** Kanallı hatta kanal tipiyle birlikte öne geçen gruplar: kutulu, plug ve radyal (dirence karşı uygun, DW/172 §15.1-15.4). */
+const KANALLI_UYGUN_GRUPLAR: ReadonlySet<string> = new Set(['cabinet-fans', 'plug-fans', 'centrifugal-fans'])
+/** Genel öneriden çıkan özel amaçlı grup: 400 °C / 2 saat duman tahliye fanı. */
+export const OZEL_AMACLI_GRUPLAR: ReadonlySet<string> = new Set(['smoke-exhaust-fans'])
+export const tipSira = (m: Pick<FanAday, 'y' | 'd'>, cikis: FanCikis): TipSirasi => {
+  if (cikis === 'duvar') return m.y === 'duvar' ? 0 : m.y === 'cati' || m.d === 'roof-fans' || m.d === 'smoke-exhaust-fans' || m.d === 'centrifugal-fans' ? 2 : 1
+  if (m.y === 'kanal' || KANALLI_UYGUN_GRUPLAR.has(m.d)) return 0
+  return m.y === 'duvar' || m.y === 'cati' || m.d === 'roof-fans' ? 2 : 1
+}
 /* Ağız çapı hattın çapına uyuyor mu: 0 uyar · 1 kayıtlı ama başka çap · 2 kayıt yok */
 export const capSira = (m: Pick<FanAday, 'c'>, cap: string | number | null | undefined): TipSirasi => (!m.c || !cap ? 2 : +m.c === +cap ? 0 : 1)
 /* Eğrisinin küçük ucunda çalışan fan: çalışma noktası, modelin en yüksek devirdeki serbest debisinin dörtte birinden az */
@@ -129,7 +140,7 @@ export interface FanAdayiSonucu {
   cs: TipSirasi
   /** 1 = küçük uçta çalışır (sıralama tercihi, model ELENMEZ) */
   us: 0 | 1
-  /** 1 = mekân süzgeci açık ve serinin o mekân için kaydı YOK (elenmedi; satırda işaretlenir). Sıra: ts → cs → us → ks → r: kayıtlı seri, aynı tip/ağız/uç düzeyindeki kayıtsızdan önce gelir; kayıt durumu (evet/koşullu) kendi içinde sıralanmaz, çizimin r sırası korunur. */
+  /** 1 = mekân süzgeci açık ve serinin o mekân için kaydı YOK (elenmedi; satırda işaretlenir). Sıra: ts → cs → us → r → ks (URN-443): kayıt durumu yalnız eşit r'de belirler; kayıt durumu (evet/koşullu) kendi içinde sıralanmaz. */
   ks: 0 | 1
 }
 /** Seri başına ilk model + o serideki kalan modeller. */
@@ -147,13 +158,15 @@ export interface FanAdaylari {
   say: FanSayac
 }
 
-/* Seçim: r = q₀ / Q (q₀: hat direnciyle fan eğrisinin kesiştiği debi). Uygun = 1 ≤ r ≤ 1,3. Sıra: tip → ağız çapı → küçük uçta çalışmayan → r (ihtiyaca yakınlık); her seriden sıradaki ilk model. */
+/* Seçim: r = q₀ / Q (q₀: hat direnciyle fan eğrisinin kesiştiği debi). Uygun = 1 ≤ r ≤ 1,3. Sıra: tip → ağız çapı → küçük uçta çalışmayan → r (ihtiyaca yakınlık) → mekân kaydı (yalnız eşit r'de);
+ * her seriden sıradaki ilk model. URN-443: mekân kaydı eksikliği modeli geri itmez (1.196 modelin 741'inde kayıt yok, MVZ-45 §3); fazlalık için yeni sınır sayısı tanımlanmaz. */
 export const UST = 1.3
 export function adaylar(FE: FanEgrisiHesabi, VR: FanSecimVeri, Q: number, P: number, kul: string | null, cikis: FanCikis, cap: string | number | null | undefined): FanAdaylari | null {
   if (!(Q > 0) || !(P >= 0)) return null
   const nok: Record<number, CalismaNoktasi | null | undefined> = {}, say: FanSayac = { yetmez: 0, buyuk: 0, egrisiz: 0, kisa: 0, bak: 0, kayitsiz: 0 }
   const uygun: FanAdayiSonucu[] = [], sinir: FanAdayiSonucu[] = [], buyuk: FanAdayiSonucu[] = []
   for (const m of VR.model) {
+    if (OZEL_AMACLI_GRUPLAR.has(m.d)) continue /* URN-443: duman egzoz fanı genel öneride yok; sayaçlara da girmez */
     let uyg: readonly [string, string] | null = null
     /* OPS kararı (29 Aralık): mekân kullanım kaydı canlıda henüz çoğu seride yok. Kayıt YOKSA seri elenmez, listelenir ve "kaydı yok" diye işaretlenir;
      * kaydı olup evet/koşullu olmayan (hayır, teyit) seri ELENİR; evet/koşullu eskisi gibi girer. */
@@ -175,7 +188,7 @@ export function adaylar(FE: FanEgrisiHesabi, VR: FanSecimVeri, Q: number, P: num
     const o: FanAdayiSonucu = { m, k, r: k.r, uyg, pay: k.x.q / enQ, ts: tipSira(m, cikis), cs: capSira(m, cap), us: k.x.q / enQ < UC ? 1 : 0, ks: kayitYok ? 1 : 0 }
     if (k.r >= 1 && k.r <= UST) uygun.push(o); else if (k.r > UST) { say.buyuk++; buyuk.push(o) } else { say.yetmez++; if (k.r >= 0.9) sinir.push(o) }
   }
-  const sirala = (L: FanAdayiSonucu[]): FanAdayiSonucu[] => L.sort((x, y) => x.ts - y.ts || x.cs - y.cs || x.us - y.us || x.ks - y.ks || x.r - y.r || String(x.m.a).length - String(y.m.a).length || String(x.m.s).localeCompare(String(y.m.s)))
+  const sirala = (L: FanAdayiSonucu[]): FanAdayiSonucu[] => L.sort((x, y) => x.ts - y.ts || x.cs - y.cs || x.us - y.us || x.r - y.r || x.ks - y.ks || String(x.m.a).length - String(y.m.a).length || String(x.m.s).localeCompare(String(y.m.s)))
   const seri = (L: FanAdayiSonucu[]): FanSeriSonucu[] => { const g = new Map<string, FanSeriSonucu>(); sirala(L).forEach((o) => { const v = g.get(o.m.f); if (v) v.oteki.push(o); else g.set(o.m.f, { ...o, oteki: [] }) }); return [...g.values()] }
   return { uygun: seri(uygun), nUygun: uygun.length, sinir: seri(sinir.sort((x, y) => y.r - x.r)), nSinir: sinir.length, buyuk: seri(buyuk), say }
 }
