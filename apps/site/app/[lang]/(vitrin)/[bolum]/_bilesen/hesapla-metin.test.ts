@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { enHesapla, trHesapla } from '@/i18n/sozluk/hesapla-ek'
 import { en } from '@/i18n/sozluk/en'
 import { tr } from '@/i18n/sozluk/tr'
+import { KAYNAK } from '@/lib/hesaplayici/kaynak'
 import { doldur } from './hesapla-sahne-ortak'
 import { HA_TAKMA_AD, HA_TAKMA_BICIM, HESAPLA_ANAHTARLARI, haMetinSuz, metinKur } from './hesapla-ortak'
 
@@ -105,6 +106,11 @@ describe('HA_TAKMA_AD (üretilmiş sözlüğe bağlama)', () => {
     expect(m).toEqual({ 'ha.x': 'a', 't.hesapla': 'H' })
   })
 
+  it('ha.hk-* satırları KAYNAK\'taki `ek` kayıtlarla birebir (ad ve kaynak yazısı, TR ve EN); öksüz yok (TSR-338)', () => {
+    const beklenen = Object.entries(KAYNAK as Record<string, { ek?: boolean }>).filter(([, k]) => k.ek).flatMap(([a]) => ['ha.hk-' + a, 'ha.hk-' + a + '-k']).sort()
+    for (const S of [trHesapla, enHesapla]) expect(Object.keys(S).filter((k) => k.startsWith('ha.hk-')).sort()).toEqual(beklenen)
+  })
+
   it('HESAPLA_ANAHTARLARI yinelenmez', () => {
     expect(new Set(HESAPLA_ANAHTARLARI).size).toBe(HESAPLA_ANAHTARLARI.length)
   })
@@ -129,7 +135,8 @@ describe('EN tekil/çoğul ve sahne metni (TSR-320)', () => {
     expect(E('ha.seriden-daha', { n: 3 }).replace(/\u00A0/g, ' ')).toBe('3 more models in this series')
     expect(E('ha.m-ozet', { n: 1, s: 1 }).replace(/\u00A0/g, ' ')).toBe('1 model, 1 series.')
     expect(E('ha.kayitsiz', { n: 1 }).replace(/\u00A0/g, ' ')).toMatch(/^1 model has no manufacturer record .* it was not excluded/)
-    expect(E('ha.perde-satir', { n: 1, q: 100, v: 2 })).toMatch(/^1 unit, total device airflow 100/)
+    expect(E('ha.perde-satir', { n: 1, z: '3.56', sonuc: 'enough' }).replace(/\u00A0/g, ' ')).toBe('1 unit covers the whole door; the air reaches the floor at ≈ 3.56 m/s: enough.')
+    expect(E('ha.perde-satir', { n: 2, z: '3.31', sonuc: 'enough' })).toMatch(/^2 units cover the whole door/)
   })
 
   it('sahne şablonları: EN "1 curtain", "1 jet fan", çoğulda "n curtains"; TR değişmez', () => {

@@ -9,6 +9,7 @@ import { UST } from '@/lib/hesaplayici/fan-secim'
 import { yaklasikYaz, type JetHata, type JetOneri, type JetSonuc, type PerdeHata, type PerdeOneri, type PerdeSonuc } from '@/lib/hesaplayici/hesap'
 import type { SecSatir } from '@/lib/hesaplayici/hesapla-sec'
 import { ondalikHane, SINIR, SINIR_ALT } from '@/lib/hesaplayici/hesapla-sinir'
+import { KAYNAK } from '@/lib/hesaplayici/kaynak'
 import { dakikaOndalik, zenginParcala } from './hesapla-durum'
 import type { EylemUrun, Eylemler } from './hesapla-eylem'
 import { IK, Yol } from './hesapla-ikon'
@@ -161,38 +162,44 @@ export function urunBilgisi(urunler: HesapBaglam['urunler'], sku: string): Eylem
   return { sku, ad: kisaAd(b?.ad ?? sku), foto: b?.foto, href: b?.href }
 }
 
-/** Hava perdesi sonucu (HS2-86…HS2-88). */
+/** Hava perdesi sonucu (HS2-86…HS2-88, HS2-131…HS2-135): hüküm, zeminden 15 cm, sıcak-soğuk göstergesi ve rüzgâr ayrı satırlardır. */
 export function PerdeSonucu({ h, e, PY, PO, sec }: { h: HesapBaglam; e: Eylemler; PY: PerdeSonuc | PerdeHata; PO: PerdeOneri; sec: string | null }) {
-  const { A, f0, dil } = h
+  const { A, f0 } = h
   /* TSR-334: aralık sayıları sınırlardan gelir (üretilmiş `hp.hata-olcu` 0,5 m yazıyordu) */
   const sn = (x: number): string => f0(x, ondalikHane(x))
   if (PY.hata !== undefined) return <p className="ha-cumle">{A('ha.perde-olcu', { enaz: sn(SINIR_ALT.hpEn), encok: sn(SINIR.hpEn), boyaz: sn(SINIR_ALT.hpBoy), boycok: sn(SINIR.hpBoy) })}</p>
-  const y = PY.yaklasik
-  const L = PO.liste
+  const L = PO.liste, c = PY.cephe
   const pS = L.find((m) => m.sku === sec) ?? L[0]
-  const yeter = A('hp.y-' + PY.yeterlilik)
+  /* Sayılar seçili cihazındır; hiçbiri yetmiyorsa zemine en hızlı ulaşanın (önerilmez, listeye eklenmez) */
+  const C = pS ?? PO.enYakin
   const u = pS ? urunBilgisi(h.urunler, pS.sku) : null
-  const loc = dil === 'EN' ? 'en-GB' : 'tr-TR'
   return (
     <>
-      <Buyuk h={h} L={[[A('t.debi'), yaklasikYaz(y.debi, f0(PY.debi)), 'm³/h'], [A('hp.cikis'), yaklasikYaz(y.cikisHiz, f0(PY.cikisHiz, 1)), 'm/s']]} />
-      <p className="ha-cumle" aria-live="polite">
-        <Zengin s={A('ha.perde-cumle', { zemin: f0(PY.zeminHiz, 2), min: f0(PY.zeminMin, 1), sonuc: yeter.toLocaleLowerCase(loc) })} />
-      </p>
+      <Buyuk h={h} L={[[A('t.debi'), C ? f0(C.toplamDebi) : '–', 'm³/h'], [A('ha.perde-zemin'), C ? '≈ ' + f0(C.zeminHiz, 2) : '–', 'm/s']]} />
+      {C ? (
+        <p className="ha-cumle" aria-live="polite">
+          <Zengin s={A('ha.perde-cumle', { zemin: f0(C.zeminHiz, 2), hedef: sn(PY.hedef), sonuc: A('ha.perde-h-' + C.hukum) })} />
+        </p>
+      ) : null}
       {pS && u ? (
         <Secili foto={u.foto} etiket={A(pS === L[0] ? 'ha.sec-yakin-uygun' : 'ha.sec-sectiginiz')} ad={(pS.n > 1 ? pS.n + ' × ' : '') + u.ad} ek={A('ha.perde-secili', { q: f0(pS.toplamDebi), v: f0(pS.cikisHiz, 1) })} />
-      ) : <p className="ha-not">{A(PO.yok ?? 'hp.oner-hiz')}</p>}
-      <DetayKutusu h={h}>
-        <Tablo L={[
-          [A('hp.zemin', { h: f0(PY.zeminHedef, 2), m: f0(PY.zeminMin, 1) }), yaklasikYaz(y.zeminHiz, f0(PY.zeminHiz, 2) + ' m/s')],
-          [A('hp.guc'), yaklasikYaz(y.guc, f0(PY.guc) + ' W')],
-          [A('hp.nozul-en'), f0(PY.nozulEn * 1000) + ' mm'],
-          [A('hp.nozul-der'), yaklasikYaz(y.nozulDerinlik, f0(PY.nozulDerinlik) + ' mm')],
-          [A('hp.yeterlilik'), yaklasikYaz(y.yeterlilik, yeter)],
-        ]} />
-      </DetayKutusu>
-      {PY.uyari.map((k) => <p key={k} className="ha-uyari">{A(k)}</p>)}
-      <p className="ha-not">{A('hs.yaklasik-not')}</p>
+      ) : PO.yok ? <p className="ha-not">{A(PO.yok)}</p> : null}
+      {C ? <p className="ha-not"><Zengin s={A(C.hiz15 >= PY.zeminMin ? 'ha.perde-15-var' : 'ha.perde-15-yok', { v: f0(C.hiz15, 2), min: f0(PY.zeminMin, 1) })} /></p> : null}
+      {C ? <p className="ha-not"><Zengin s={C.dm === null ? A('ha.perde-dm-yok') : A('ha.perde-dm', { dm: f0(C.dm, 2) })} /></p> : null}
+      {c ? <p className={c.yetmez ? 'ha-uyari' : 'ha-not'}>{A(c.tur === 'korunakli' ? (c.yetmez ? 'ha.perde-korunakli-yetmez' : 'ha.perde-korunakli-uygun') : c.yetmez ? 'ha.perde-ruzgar-yetmez' : 'ha.perde-ruzgar-uygun', { v: sn(c.ruzgar), p: f0(c.basinc, 1), vs: sn(KAYNAK.hpRuzgarMax.deger), ps: sn(KAYNAK.hpBasincMax.deger) })}</p> : null}
+      {C ? (
+        <DetayKutusu h={h}>
+          <Tablo L={[
+            [A('ha.perde-hedef'), `${sn(PY.hedef)} ± ${sn(PY.pay)} m/s`],
+            [A('ha.perde-cikis'), sn(C.cikisHiz) + ' m/s'],
+            [A('ha.perde-govde'), (C.n > 1 ? C.n + ' × ' : '') + sn(C.govdeM) + ' m'],
+            [A('ha.perde-agiz'), '≈ ' + f0(C.agizM * 1000) + ' mm'],
+            ...(C.guc === null ? [] : [[A(C.isitici ? 'ha.perde-guc-isitici' : 'ha.perde-guc'), f0(C.guc) + ' W'] as const]),
+            ...(c ? [[A('ha.perde-basinc'), '≈ ' + f0(c.basinc, 1) + ' Pa'] as const] : []),
+          ]} />
+        </DetayKutusu>
+      ) : null}
+      <p className="ha-not">{A('ha.perde-yaklasik')}</p>
       {pS && u ? (
         <>
           <Eylem h={h} e={e} u={u} adet={pS.n} />

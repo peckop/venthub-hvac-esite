@@ -186,9 +186,9 @@ export function AracModelleri({ h, e, PO, JO, sec, onSec }: { h: HesapBaglam; e:
           const acik = (sec ?? ilk?.sku) === m.sku
           const jetAralik = 'aralik' in m && m.aralik ? buyukHarf(A('jf.oner-aralik', { y: f0(m.aralik.yan), a: f0(m.aralik.seri) }), dil) + '.' : null
           const alt = 'toplamDebi' in m
-            ? A('ha.perde-satir', { n: m.n, q: f0(m.toplamDebi), v: f0(m.cikisHiz, 1) })
+            ? A('ha.perde-satir', { n: m.n, z: f0(m.zeminHiz, 2), sonuc: A('ha.perde-h-' + m.hukum) })
             : A('nKap' in m && m.nKap > m.nItki ? 'ha.jet-satir-aralik' : 'ha.jet-satir-itki', { n: m.n, t: A('jf.oner-n', { t: f0(m.itki), s: m.sinif }) })
-          const not = 'toplamDebi' in m ? A('ha.perde-satir-not') : jetAralik
+          const not = 'toplamDebi' in m ? A('ha.perde-satir-not', { q: f0(m.toplamDebi), v: f0(m.cikisHiz, 1) }) : jetAralik
           return (
             <ModelSatiri
               key={m.sku} h={h} e={e} u={u} marka={h.urunler[m.sku]?.marka} seri={h.urunler[m.sku]?.seri} on={acik} onSec={() => onSec(m.sku)} adet={m.n} alt={alt} {...(not ? { not } : {})}

@@ -5,11 +5,12 @@ import { UST } from '@/lib/hesaplayici/fan-secim'
 import { sayiYaz, yerSecimi } from '@/lib/hesaplayici/hesap'
 import { JET_KAYNAK_SIRASI, KAYNAK, PERDE_KAYNAK_SIRASI, type KaynakAnahtar } from '@/lib/hesaplayici/kaynak'
 import { IK, Yol } from './hesapla-ikon'
+import { kaynakAnahtari } from './hesapla-ortak'
 import type { HesapBaglam } from './hesapla-tipler'
 
 /**
  * Hesapla aracı formül bölümü, "Nasıl hesapladık?" (TSR-311 dilim 2b; şartname HS2-92…HS2-94). Kaynak: çizim `app.jsx` satır 179-185.
- * Fan: dört adımlı açıklama; perde ve jet: kaynak listesi (`kaynak.ts`, 21 ve 23 satır). Formül sembolleri kodda, cümleler sözlükte.
+ * Fan: dört adımlı açıklama; perde ve jet: kaynak listesi (`kaynak.ts`, 20 ve 23 satır). Formül sembolleri kodda, cümleler sözlükte.
  */
 export function Formul({ h }: { h: HesapBaglam }) {
   const { A, s, I, Q, P, dil, koy } = h
@@ -57,8 +58,9 @@ function KaynakListesi({ h, yer, sira }: { h: HesapBaglam; yer: string; sira: re
       {sira.map((x) => {
         const K: { deger: number | null; birim: string; kaynak: string | null; varsayim?: boolean; ornek?: boolean } = KAYNAK[x]
         const on = K.deger == null ? '' : sayiYaz(K.deger, yer, String(K.deger).includes('.') ? (String(K.deger).split('.')[1] ?? '').length : 0) + ' ' + K.birim + ' · '
-        const son = K.kaynak ? A('hk.' + x + '-k') + (K.ornek === true ? ' · ' + A('hs.ornek') : '') : A(K.varsayim === true ? 'hs.varsayim' : 'hs.kaynaksiz')
-        return <div key={x}><dt>{A('hk.' + x)}</dt><dd>{on + son}</dd></div>
+        const ad = kaynakAnahtari(x)
+        const son = K.kaynak ? A(ad + '-k') + (K.ornek === true ? ' · ' + A('hs.ornek') : '') : A(K.varsayim === true ? 'hs.varsayim' : 'hs.kaynaksiz')
+        return <div key={x}><dt>{A(ad)}</dt><dd>{on + son}</dd></div>
       })}
     </dl>
   )
