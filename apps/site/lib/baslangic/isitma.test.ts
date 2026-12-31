@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { secGirdisiOku } from '@/lib/hesaplayici/hesapla-sec'
-import { hesaplaIsit, ISITMA_SORGULARI, isitmaGerekli, sorguyuIsit, type IsitmaBagimliliklari } from './isitma'
+import { hesaplaIsit, ISITMA_BASLIGI, ISITMA_SORGULARI, isitmaGerekli, sorguyuIsit, type IsitmaBagimliliklari } from './isitma'
 
 const bagimlilik = (durumlar: Array<number | Error>): IsitmaBagimliliklari & { adresler: string[] } => {
   const adresler: string[] = []
@@ -24,6 +24,12 @@ describe('hesapla ısıtması (URN-436)', () => {
       expect(secGirdisiOku(sp).tamam).toBe(true)
     }
     expect(ISITMA_SORGULARI.map((s) => /lang=(\w+)/.exec(s)?.[1])).toEqual(['tr', 'en'])
+  })
+
+  it('ısıtma isteği başlıkla işaretlenir (günlükte kaynak: isitma)', async () => {
+    const b = bagimlilik([200])
+    await sorguyuIsit('http://127.0.0.1:3000', '/api/x', b)
+    expect(b.getir).toHaveBeenCalledWith('http://127.0.0.1:3000/api/x', expect.objectContaining({ headers: { [ISITMA_BASLIGI]: '1' } }))
   })
 
   it('sunucu henüz dinlemiyorsa bağlantı hatasında yeniden dener, sonra ısınır', async () => {

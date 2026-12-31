@@ -19,7 +19,15 @@ export interface AsamaSuresi {
 
 export type AsamaOlcer = (ad: string, ms: number) => void
 
-const kapsam = new AsyncLocalStorage<AsamaSuresi[]>()
+/** İsteğin kaynağı (URN-436): `isitma` = açılış ısıtması (başlıklı iç istek), `ziyaretci` = diğer her istek (başlık dışarıdan da gönderilebilir: yalnız günlük etiketi, karar vermez). */
+export type IstekKaynagi = 'isitma' | 'ziyaretci'
+
+interface SogukKapsam {
+  liste: AsamaSuresi[]
+  kaynak: IstekKaynagi
+}
+
+const kapsam = new AsyncLocalStorage<SogukKapsam>()
 
 /** `is`i süreyle çalıştırır; `olcer` yoksa (sıcak yol, ölçüm istenmedi) hiçbir şey eklemez. Hata düşse de süre bildirilir, hata yutulmaz. İçindeki önbellek parçaları bu aşamaya yazılır (`okumaAsamasinda`). */
 export async function asamaOlc<T>(olcer: AsamaOlcer | undefined, ad: string, is: () => Promise<T>): Promise<T> {
@@ -33,15 +41,25 @@ export async function asamaOlc<T>(olcer: AsamaOlcer | undefined, ad: string, is:
 }
 
 /** Route: `is` içinde (önbellek kaçırılırsa) bildirilen soğuk aşamaları isteğe özel toplar. Önbellek isabetinde liste boştur. */
-export async function sogukAsamalariTopla<T>(is: () => Promise<T>): Promise<{ sonuc: T; asamalar: readonly AsamaSuresi[] }> {
+export async function sogukAsamalariTopla<T>(is: () => Promise<T>, kaynak: IstekKaynagi = 'ziyaretci'): Promise<{ sonuc: T; asamalar: readonly AsamaSuresi[] }> {
   const liste: AsamaSuresi[] = []
-  const sonuc = await kapsam.run(liste, is)
+  const sonuc = await kapsam.run({ liste, kaynak }, is)
   return { sonuc, asamalar: liste }
 }
 
 /** Soğuk okumanın sonunda çağrılır; istek kapsamı yoksa (arka plan yenilemesi, başka çağıran) sessizce atılır. */
 export function sogukAsamaBildir(asamalar: readonly AsamaSuresi[]): void {
-  kapsam.getStore()?.push(...asamalar)
+  kapsam.getStore()?.liste.push(...asamalar)
+}
+
+/** Soğuk koşuyu başlatan isteğin kaynağı; istek kapsamı yoksa (arka plan yenilemesi) `bilinmiyor`. */
+export function sogukIstekKaynagi(): IstekKaynagi | 'bilinmiyor' {
+  return kapsam.getStore()?.kaynak ?? 'bilinmiyor'
+}
+
+/** Başlık değerinden istek kaynağı: yalnız `1` ısıtmadır. */
+export function istekKaynagiCoz(baslik: string | null): IstekKaynagi {
+  return baslik === '1' ? 'isitma' : 'ziyaretci'
 }
 
 /** `Server-Timing` başlık değeri: `<ad>;dur=<ms>`. Jetona uymayan karakter tire olur; sonlu olmayan süre atılır. */

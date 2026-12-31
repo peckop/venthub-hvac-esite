@@ -169,6 +169,19 @@ describe('BATCH mutlu yol: iki tablo, etiket tekilleştirme, güçlü profil', (
     expect([...etiketler].sort()).toEqual([...beklenen].sort())
   })
 
+  it('başarılı tazeleme günlüğe tek satır: tablo dağılımı ve anlık etiket sayısı (URN-436: önbellek neden düştü); kayıt içeriği yok', async () => {
+    const d = duzenek()
+    const ham = batchGovde([fiyatOlayi(M1, { ref: 1 }), fiyatOlayi(M1, { ref: 2, type: 'UPDATE' }), gorselEkle(M2, { ref: 4 })])
+    await webhookIsle(girdi(ham), d.bag)
+    const satirlar = (stderr.mock.calls as unknown[][]).map((c): Record<string, unknown> => JSON.parse(String(c[0])) as Record<string, unknown>)
+    const satir = satirlar.find((k) => k.olay === 'webhook-batch-tazelendi')
+    expect(satir).toBeDefined()
+    expect(satir?.tablolar).toEqual({ katalog_model_fiyat: 2, katalog_model_gorsel: 1 })
+    expect(satir?.etiketSayisi).toBe(cagrilar(d).length)
+    expect(typeof satir?.anlikEtiketSayisi).toBe('number')
+    expect(JSON.stringify(satir)).not.toContain(M1)
+  })
+
   it('yanıt: olay başına kendi etiket sayısı, toplam TEKİL etiket sayısı (revalidateTag çağrı sayısı)', async () => {
     const d = duzenek()
     const ham = batchGovde([
