@@ -54,6 +54,7 @@ type Girdi = {
 }
 type Sonuc = { tam: boolean; secilen: string[]; neden: string[]; cikisKodu?: number }
 type Modul = {
+  KOK_VITEST_DISI: RegExp
   KURESEL_GIRDILER: readonly string[]
   SINIFLAYICIDAN_ALINMAYAN: readonly string[]
   DOSYA_SINIRI: number
@@ -761,6 +762,23 @@ describe('INV-TEST-SEC-1 · 5. CLI (calistir): çıktı sözleşmesi, hata → t
     writeFileSync(path.join(kok, 'tests/e2e/normal.test.ts'), 'export {}\n')
     const s2 = await kos(kok, (args: string[]) => (args.includes('ls-files') ? `${T_BELGE}\0${T_SAF}\0tests/e2e/normal.test.ts\0tests/e2e/empirical_db.test.ts\0` : 'docs/a.md\0'), {}, ['--vitestsiz'])
     expect(s2.githubCikti).toMatch(/\ntoplam=3\n/)
+  })
+
+  it('ARC-467: KOK_VITEST_DISI, vitest.config.ts exclude listesinin sabit yol girdileriyle AYNI kümeyi dışlar (iki liste ayrışırsa kırmızı)', () => {
+    const yapilandirma = readFileSync(path.join(KOK, 'vitest.config.ts'), 'utf8')
+    const govde = /exclude:\s*\[([^\]]*)\]/.exec(yapilandirma)
+    expect(govde, 'vitest.config.ts exclude dizisi okunamadı').not.toBeNull()
+    // Sabit dize girdileri; `...dunyaDurumu.exclude` dinamik (listeyle ayrı yönetilir), node_modules/dist bağımsız yollardır.
+    const sabit = [...(govde as RegExpExecArray)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).filter((g) => !g.startsWith('**/'))
+    expect(sabit.length).toBeGreaterThan(0)
+    // glob → örnek yol: `**` bir iç yol, `*` bir ad parçası
+    const ornek = (g: string) => g.replace(/\*\*/g, 'x/y.test.ts').replace(/\*/g, 'a')
+    for (const g of sabit) expect(M.KOK_VITEST_DISI.test(ornek(g)), `config exclude '${g}' KOK_VITEST_DISI'de yok`).toBe(true)
+    // ters yön: KOK_VITEST_DISI'nin üç kolunun her biri config'de bir girdiye karşılık gelmeli
+    for (const kol of ['apps/', 'tests/smoke/', 'tests/e2e/empirical_']) {
+      expect(sabit.some((g) => g.startsWith(kol)), `KOK_VITEST_DISI kolu '${kol}' config exclude'unda yok`).toBe(true)
+      expect(M.KOK_VITEST_DISI.test(`${kol}z.test.ts`), kol).toBe(true)
+    }
   })
 
   it('sınıflayıcı yükleme SIRASI: önce SEÇİCİNİN YANINDAKİ kopya, yoksa kök (ci.yml sınıflayıcıyı tabandan seçicinin yanına koyar; PR kopyası kurulumdan önce koşmaz)', () => {
