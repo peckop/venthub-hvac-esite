@@ -1,0 +1,2 @@
+20261230160000
+Bu taban en son 20261230160000_teklif_manual_taslak.sql migration'ını içerir (STS-130, #4158, birleşme afc3974dd; öncesi STS-166 20261230150000 #4144 ve ALT-410 20261229190000 #4064); golge-kur bunun SONRAKİ damgalı migration'ları uygular; dosya adındaki 2026-12-31 yalnız addır.

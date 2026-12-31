@@ -8795,10 +8795,15 @@ export type Database = {
             Args: { p_batch_id: string; p_max_minutes?: number }
             Returns: number
           }
+      quote_manual_taslak_olustur: {
+        Args: { p_baslik: Json; p_kalemler: Json }
+        Returns: string
+      }
       quote_sorumlu_ata: {
         Args: { p_quote: string; p_user: string | null }
         Returns: Json
       }
+      quote_toplu_sil: { Args: { p_ids: string[] }; Returns: Json }
       riza_durumum: {
         Args: Record<PropertyKey, never>
         Returns: {
