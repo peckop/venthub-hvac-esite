@@ -1,11 +1,36 @@
 import { describe, expect, it } from 'vitest'
 
-import { BOS_MUSTERI, type EkranKalemi, type EkranMusterisi, ekranHatalari, ekranHesabi, hataVar, paraBicimle, sayiOku, taslakIstegi } from './belge-taslagi'
+import {
+  bosBaslik,
+  type EkranBasligi,
+  type EkranKalemi,
+  ekranHatalari,
+  ekranHesabi,
+  gecerlilikGunu,
+  hataVar,
+  kalemleriParaylaCevir,
+  kurBul,
+  listeFiyatiBelgeParasinda,
+  paraBicimle,
+  sayiOku,
+  taslakIstegi,
+} from './belge-taslagi'
 import { manuelTaslakAc, TASLAK_EN_COK_KALEM, taslakIsteginiDogrula } from './taslak-yazma'
 
 const URUN = '22222222-2222-4222-8222-222222222222'
-const M: EkranMusterisi = { ad: 'Ayşe Yılmaz', eposta: 'ayse@ornek.com', telefon: '0532 000 00 00', para: 'TRY' }
-const K = (o: Partial<EkranKalemi> = {}): EkranKalemi => ({ id: 'k1', urunId: URUN, kod: 'LN-60', ad: 'Lineo 60', miktar: '2', fiyat: '100,50', kdv: '20', ...o })
+const CARI = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+const SOR = 'abababab-abab-4bab-8bab-abababababab'
+const BUGUN = '2026-12-31'
+const KURLAR = { USD: 40, EUR: 50 } as const
+
+const B = (o: Partial<EkranBasligi> = {}): EkranBasligi => ({ ...bosBaslik(BUGUN, SOR), cariId: CARI, ...o })
+const K = (o: Partial<EkranKalemi> = {}): EkranKalemi => ({ id: 'k1', urunId: URUN, kod: 'LN-60', ad: 'Lineo 60', stok: 4, miktar: '2', fiyat: '100,50', isk: '0', kdv: '20', listeTL: 100.5, ...o })
+
+describe('bosBaslik', () => {
+  it('prototip boş hâli: satış, 30 gün sonrası geçerlilik, TL, sorumlu çağıran; cari ve bağlı seçiciler boş', () => {
+    expect(bosBaslik(BUGUN, SOR)).toEqual({ cariId: '', yetkiliId: '', projeId: '', yerId: '', tur: 'satis', gecerlilik: '30.01.2027', para: 'TRY', sorumluId: SOR })
+  })
+})
 
 describe('sayiOku', () => {
   it('nokta ve virgülü ondalık sayar; belirsiz yazıyı reddeder', () => {
@@ -29,6 +54,11 @@ describe('ekranHesabi (EK-3: hesap lib/alan/belge.ts’ten)', () => {
     expect(h.toplam.genel).toBe(21100 + 4120)
     expect(h.toplam.iskonto).toBe(0)
   })
+  it('iskonto sütunu hesaba girer (görüntü): %10 iskonto satır netini düşürür', () => {
+    const h = ekranHesabi([K({ miktar: '1', fiyat: '200', isk: '10' })])
+    expect(h.satirlar).toEqual({ k1: 18000 })
+    expect(h.toplam.iskonto).toBe(2000)
+  })
   it('geçersiz sayı 0 sayılır, çökmez', () => {
     expect(ekranHesabi([K({ miktar: 'x', fiyat: '' })]).toplam.genel).toBe(0)
     expect(ekranHesabi([]).toplam.genel).toBe(0)
@@ -42,45 +72,113 @@ describe('paraBicimle', () => {
   })
 })
 
+describe('kur ve para çevirimi', () => {
+  it('kurBul: TRY 1, USD/EUR tablodan, kuru olmayan ya da bilinmeyen null', () => {
+    expect(kurBul('TRY', KURLAR)).toBe(1)
+    expect(kurBul('USD', KURLAR)).toBe(40)
+    expect(kurBul('USD', { USD: null, EUR: 50 })).toBeNull()
+    expect(kurBul('GBP', KURLAR)).toBeNull()
+  })
+  it('liste fiyatı TL → belge parası: 2 ondalık; fiyat ya da kur yoksa null', () => {
+    expect(listeFiyatiBelgeParasinda(1000, 'TRY', KURLAR)).toBe(1000)
+    expect(listeFiyatiBelgeParasinda(1000, 'USD', KURLAR)).toBe(25)
+    expect(listeFiyatiBelgeParasinda(100, 'EUR', KURLAR)).toBe(2)
+    expect(listeFiyatiBelgeParasinda(100, 'USD', { USD: 43.33, EUR: 50 })).toBe(2.31)
+    expect(listeFiyatiBelgeParasinda(null, 'USD', KURLAR)).toBeNull()
+    expect(listeFiyatiBelgeParasinda(100, 'USD', { USD: null, EUR: null })).toBeNull()
+  })
+  it('para değişince fiyatlar TL değeri korunarak çevrilir; boş ve bozuk fiyat dokunulmaz; kuru olmayan paraya geçilmez', () => {
+    const k = [K({ fiyat: '1000' }), K({ id: 'k2', fiyat: '' }), K({ id: 'k3', fiyat: 'abc' })]
+    const usd = kalemleriParaylaCevir(k, 'TRY', 'USD', KURLAR)
+    expect(usd.map((x) => x.fiyat)).toEqual(['25', '', 'abc'])
+    expect(kalemleriParaylaCevir(usd, 'USD', 'EUR', KURLAR)[0]?.fiyat).toBe('20')
+    expect(kalemleriParaylaCevir(usd, 'USD', 'TRY', KURLAR)[0]?.fiyat).toBe('1000')
+    expect(kalemleriParaylaCevir(k, 'TRY', 'GBP', KURLAR)).toBe(k)
+  })
+})
+
+describe('gecerlilikGunu', () => {
+  it('yazıyı ISO ve teklif tarihinden gün sayısına çevirir; bozuk yazı null', () => {
+    expect(gecerlilikGunu('30.01.2027', BUGUN)).toEqual({ iso: '2027-01-30', gun: 30 })
+    expect(gecerlilikGunu('31.12.2026', BUGUN)).toEqual({ iso: '2026-12-31', gun: 0 })
+    expect(gecerlilikGunu('abc', BUGUN)).toEqual({ iso: null, gun: null })
+  })
+})
+
 describe('ekranHatalari', () => {
   it('geçerli ekranda hata yoktur', () => {
-    expect(hataVar(ekranHatalari(M, [K()]))).toBe(false)
+    expect(hataVar(ekranHatalari(B(), [K()], BUGUN))).toBe(false)
   })
-  it('boş müşteri alanları zorunlu, biçimsiz e-posta geçersiz', () => {
-    const h = ekranHatalari({ ...BOS_MUSTERI, eposta: 'x' }, [K()])
-    expect(h.musteri).toEqual({ ad: 'zorunlu', eposta: 'gecersiz', telefon: 'zorunlu' })
+  it('cari seçilmemişse zorunlu; sorumlu boşsa zorunlu', () => {
+    expect(ekranHatalari(B({ cariId: '', sorumluId: '' }), [K()], BUGUN).baslik).toEqual({ cari: 'zorunlu', sorumlu: 'zorunlu' })
+  })
+  it('geçerlilik: boş zorunlu; bozuk, geçmiş (0 ve eksi gün) ve 365 üstü geçersiz; sınır günler (1 ve 365) geçerli', () => {
+    expect(ekranHatalari(B({ gecerlilik: '' }), [K()], BUGUN).baslik.gecerlilik).toBe('zorunlu')
+    for (const kotu of ['abc', '31.12.2026', '30.12.2026', '01.01.2028']) expect(ekranHatalari(B({ gecerlilik: kotu }), [K()], BUGUN).baslik.gecerlilik, kotu).toBe('gecersiz')
+    for (const iyi of ['01.01.2027', '31.12.2027']) expect(ekranHatalari(B({ gecerlilik: iyi }), [K()], BUGUN).baslik.gecerlilik, iyi).toBeUndefined()
+  })
+  it('para kapalı kümede', () => {
+    expect(ekranHatalari(B({ para: 'GBP' }), [K()], BUGUN).baslik.para).toBe('gecersiz')
   })
   it('kalem sınırları işlevle aynı: adet tamsayı 1..9999, fiyat ≤2 ondalık, KDV 0..100', () => {
-    expect(ekranHatalari(M, [K({ miktar: '0' })]).kalemler.k1).toEqual({ miktar: 'gecersiz' })
-    expect(ekranHatalari(M, [K({ miktar: '1,5' })]).kalemler.k1).toEqual({ miktar: 'gecersiz' })
-    expect(ekranHatalari(M, [K({ miktar: '10000' })]).kalemler.k1).toEqual({ miktar: 'gecersiz' })
-    expect(ekranHatalari(M, [K({ fiyat: '1,005' })]).kalemler.k1).toEqual({ fiyat: 'gecersiz' })
-    expect(ekranHatalari(M, [K({ fiyat: '' })]).kalemler.k1).toEqual({ fiyat: 'zorunlu' })
-    expect(ekranHatalari(M, [K({ kdv: '101' })]).kalemler.k1).toEqual({ kdv: 'gecersiz' })
+    const h = (o: Partial<EkranKalemi>) => ekranHatalari(B(), [K(o)], BUGUN).kalemler.k1
+    expect(h({ miktar: '0' })).toEqual({ miktar: 'gecersiz' })
+    expect(h({ miktar: '1,5' })).toEqual({ miktar: 'gecersiz' })
+    expect(h({ miktar: '10000' })).toEqual({ miktar: 'gecersiz' })
+    expect(h({ fiyat: '1,005' })).toEqual({ fiyat: 'gecersiz' })
+    expect(h({ fiyat: '' })).toEqual({ fiyat: 'zorunlu' })
+    expect(h({ kdv: '101' })).toEqual({ kdv: 'gecersiz' })
+  })
+  it('iskonto: 0 ve boş geçerli; 0\'dan büyük "iskonto" (taslağa yazılamaz); 100 üstü ve bozuk "gecersiz"', () => {
+    const h = (isk: string) => ekranHatalari(B(), [K({ isk })], BUGUN).kalemler.k1
+    expect(h('0')).toBeUndefined()
+    expect(h('')).toBeUndefined()
+    expect(h('10')).toEqual({ isk: 'iskonto' })
+    expect(h('0,5')).toEqual({ isk: 'iskonto' })
+    expect(h('101')).toEqual({ isk: 'gecersiz' })
+    expect(h('abc')).toEqual({ isk: 'gecersiz' })
   })
   it('kalemsiz ve çok kalemli ekran ayrı işaretlenir', () => {
-    expect(ekranHatalari(M, []).kalemSayisi).toBe('bos')
+    expect(ekranHatalari(B(), [], BUGUN).kalemSayisi).toBe('bos')
     const cok = Array.from({ length: TASLAK_EN_COK_KALEM + 1 }, (_, i) => K({ id: `k${i}` }))
-    expect(ekranHatalari(M, cok).kalemSayisi).toBe('cok')
+    expect(ekranHatalari(B(), cok, BUGUN).kalemSayisi).toBe('cok')
   })
 })
 
 describe('taslakIstegi', () => {
-  it('hatalı ekranda null verir; geçerli ekranda çekirdeğin doğruladığı istek çıkar', () => {
-    expect(taslakIstegi(BOS_MUSTERI, [K()])).toBeNull()
-    const istek = taslakIstegi(M, [K()])
-    expect(istek).toEqual({ contact_name: 'Ayşe Yılmaz', contact_email: 'ayse@ornek.com', contact_phone: '0532 000 00 00', currency: 'TRY', kalemler: [{ product_id: URUN, qty: 2, unit_price: 100.5, tax_rate: 20 }] })
+  it('hatalı ekranda null verir; iskontolu ekranda da null (0\'dan büyük iskonto kaydedilmeye çalışılmaz)', () => {
+    expect(taslakIstegi(B({ cariId: '' }), [K()], BUGUN)).toBeNull()
+    expect(taslakIstegi(B(), [K({ isk: '5' })], BUGUN)).toBeNull()
+  })
+  it('geçerli ekranda çekirdeğin doğruladığı istek çıkar (bağlı seçiciler yalnız doluysa; contact_* yok)', () => {
+    const istek = taslakIstegi(B({ tur: 'bakim', para: 'USD', gecerlilik: '07.01.2027', yetkiliId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', projeId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' }), [K()], BUGUN)
+    expect(istek).toEqual({
+      cari_id: CARI, yetkili_id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', proje_id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', teklif_turu: 'bakim', gecerlilik_gun: 7, currency: 'USD', sorumlu_id: SOR,
+      kalemler: [{ product_id: URUN, qty: 2, unit_price: 100.5, tax_rate: 20 }],
+    })
     expect(taslakIsteginiDogrula(istek)).not.toBeNull()
+    const yalin = taslakIstegi(B(), [K()], BUGUN)
+    expect(yalin).not.toHaveProperty('yetkili_id')
+    expect(yalin).not.toHaveProperty('yer_id')
+    expect(JSON.stringify(yalin)).not.toMatch(/contact_/)
   })
   it('ekranın kabul ettiği her girdiyi çekirdek de kabul eder (iki taraf sınırda ayrışmaz)', () => {
-    for (const k of [K({ miktar: '9999' }), K({ fiyat: '0' }), K({ fiyat: '9999999999,99' }), K({ kdv: '0' }), K({ kdv: '100' })]) {
-      const istek = taslakIstegi(M, [k])
+    for (const k of [K({ miktar: '9999' }), K({ fiyat: '0' }), K({ fiyat: '9999999999,99' }), K({ kdv: '0' }), K({ kdv: '100' }), K({ isk: '0' }), K({ isk: '' })]) {
+      const istek = taslakIstegi(B(), [k], BUGUN)
       expect(istek).not.toBeNull()
       expect(taslakIsteginiDogrula(istek)).not.toBeNull()
     }
+    for (const g of ['01.01.2027', '31.12.2027']) {
+      const istek = taslakIstegi(B({ gecerlilik: g }), [K()], BUGUN)
+      expect(taslakIsteginiDogrula(istek), g).not.toBeNull()
+    }
+  })
+  it('ekranın reddettiği geçerlilik sınırları çekirdekte de reddedilir (aynı sabit)', () => {
+    expect(taslakIsteginiDogrula({ ...taslakIstegi(B(), [K()], BUGUN), gecerlilik_gun: 366 })).toBeNull()
+    expect(taslakIsteginiDogrula({ ...taslakIstegi(B(), [K()], BUGUN), gecerlilik_gun: 0 })).toBeNull()
   })
   it('çekirdek RPC’yi çağırır ve kimliği döner', async () => {
-    const istek = taslakIstegi(M, [K()])
+    const istek = taslakIstegi(B(), [K()], BUGUN)
     const rpc = async () => ({ data: '33333333-3333-4333-8333-333333333333', error: null })
     expect(await manuelTaslakAc({ rpc }, istek)).toEqual({ ok: true, id: '33333333-3333-4333-8333-333333333333' })
   })

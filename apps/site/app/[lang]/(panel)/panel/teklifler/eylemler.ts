@@ -4,6 +4,8 @@ import { dilMi, VARSAYILAN_DIL } from '@/lib/dil'
 import { type DisaAktarSonucu, teklifDisaAktar } from '@/lib/panel/teklifler/disa-aktar'
 import { cagiranBilgisi } from '@/lib/panel/teklifler/kimlik'
 import { csvMetniDilden } from '@/lib/panel/teklifler/metin'
+import { type Okuma, type YerOzeti, type YetkiliOzeti, yerleriOku, yetkilileriOku } from '@/lib/panel/teklifler/musteri-okuma'
+import { sorumluyuZorla } from '@/lib/panel/teklifler/sorumlu-kurali'
 import { manuelTaslakAc, type TaslakSonucu } from '@/lib/panel/teklifler/taslak-yazma'
 import { type UrunAramaSonucu, urunAra } from '@/lib/panel/teklifler/urun-arama'
 import { type AdayOkumasi, type SorumluSonucu, sorumluAdaylariOku, sorumluAta } from '@/lib/panel/teklifler/sorumlu-yazma'
@@ -51,12 +53,31 @@ export async function teklifSorumluAdaylari(): Promise<AdayOkumasi> {
 
 /**
  * "Yeni teklif" Kaydet (STS-169): elle teklif TASLAĞI açar. YALNIZ `quote_manual_taslak_olustur` (kapı işlevin içinde: `erp_yetki_alan_k('teklif','ekle')`, kiracı canlı profilden).
- * Girdi HAM değerdir: `manuelTaslakAc` işlevle aynı sınırlarda doğrular, geçersiz girdi RPC'ye gitmez. Kiracı, kimlik ve sorumlu imzada YOKTUR (istemci veremez). Dönüş sabit şekil: kimlik ya da kod.
+ * Girdi HAM değerdir: `manuelTaslakAc` işlevle aynı sınırlarda doğrular, geçersiz girdi RPC'ye gitmez. Kiracı ve açan kimlik imzada YOKTUR (istemci veremez).
+ * SORUMLU kuralı sunucudadır: oturum rolü yönetici (`super_admin`/`admin`) değilse istekteki `sorumlu_id` çağıranın kendi kimliğiyle DEĞİŞTİRİLİR (rol yalnız belirteçten, kural 12).
+ * Dönüş sabit şekil: kimlik ya da kod.
  */
 export async function teklifTaslakAc(girdi: unknown): Promise<TaslakSonucu> {
   await panelKapisi()
   const supabase = await supabaseSunucuIstemcisi()
-  return manuelTaslakAc(supabase, girdi)
+  const kim = await cagiranBilgisi(supabase)
+  return manuelTaslakAc(supabase, sorumluyuZorla(girdi, kim))
+}
+
+/** Cari seçilince yetkilileri okur (prototip "Yetkili"). Kiracı yalnız belirteçten; yazı ham gider, doğrulama serviste (geçersiz kimlik ağa çıkmaz). */
+export async function teklifYetkilileri(cariId: unknown): Promise<Okuma<readonly YetkiliOzeti[]>> {
+  await panelKapisi()
+  const supabase = await supabaseSunucuIstemcisi()
+  const kim = await cagiranBilgisi(supabase)
+  return yetkilileriOku(supabase, kim.kiraciId, cariId)
+}
+
+/** Proje seçilince (ya da temizlenince) yerleri okur (prototip "Yer"). Kiracı yalnız belirteçten. */
+export async function teklifYerleri(projeId: unknown): Promise<Okuma<readonly YerOzeti[]>> {
+  await panelKapisi()
+  const supabase = await supabaseSunucuIstemcisi()
+  const kim = await cagiranBilgisi(supabase)
+  return yerleriOku(supabase, kim.kiraciId, projeId)
 }
 
 /** "Yeni teklif" hızlı ürün ekleme (prototip TB-7): kiracıdaki ürünlerde ara. Kiracı yalnız doğrulanmış belirteçten gelir; maliyet sütunları okunmaz. */

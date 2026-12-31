@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { teklifCsvIndir, teklifSorumluAdaylari, teklifSorumluAta, teklifTaslakAc, teklifUrunAra } from './eylemler'
+import { teklifCsvIndir, teklifSorumluAdaylari, teklifSorumluAta, teklifTaslakAc, teklifUrunAra, teklifYerleri, teklifYetkilileri } from './eylemler'
 
 /** Sunucu eylemi ince kabuktur: kapı ilk ifade, kimlik YALNIZ belirteçten, süzgeç HAM olarak servise gider (doğrulama `disa-aktar.ts`'tedir). */
 const sira = vi.hoisted(() => [] as string[])
@@ -17,12 +17,15 @@ const taslak = vi.hoisted(() => vi.fn())
 const arama = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/panel/teklifler/taslak-yazma', () => ({ manuelTaslakAc: taslak }))
 vi.mock('@/lib/panel/teklifler/urun-arama', () => ({ urunAra: arama }))
+const yetkililer = vi.hoisted(() => vi.fn())
+const yerler = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/panel/teklifler/musteri-okuma', () => ({ yetkilileriOku: yetkililer, yerleriOku: yerler }))
 
 const KIM = { oturumRolu: 'super_admin', kiraciId: 'k-1', benimId: 'ben-1' }
 
 beforeEach(() => {
   sira.length = 0
-  for (const f of [kapi, fabrika, cagiran, disaAktar, taslak, arama]) f.mockReset()
+  for (const f of [kapi, fabrika, cagiran, disaAktar, taslak, arama, yetkililer, yerler]) f.mockReset()
   kapi.mockImplementation(async () => {
     sira.push('kapi')
   })
@@ -93,13 +96,38 @@ describe('teklifTaslakAc (STS-169)', () => {
     expect(taslak).not.toHaveBeenCalled()
   })
 
-  it('kapı önce, istemci sonra; ham girdi çekirdeğe AYNEN gider ve dönüş aynen döner', async () => {
+  it('kapı önce, istemci sonra; yönetici için ham girdi çekirdeğe AYNEN gider (seçtiği sorumlu korunur) ve dönüş aynen döner', async () => {
     taslak.mockResolvedValue({ ok: true, id: '33333333-3333-4333-8333-333333333333' })
-    const ham = { contact_name: 'x', kiraci: 'saldirgan', sorumlu: 'baskasi' }
+    const ham = { cari_id: 'x', kiraci: 'saldirgan', sorumlu_id: 'baskasi' }
     expect(await teklifTaslakAc(ham)).toEqual({ ok: true, id: '33333333-3333-4333-8333-333333333333' })
     expect(sira).toEqual(['kapi', 'istemci'])
     expect(taslak).toHaveBeenCalledWith(istemci, ham)
-    expect(cagiran).not.toHaveBeenCalled()
+  })
+
+  it('yönetici olmayan rolde istekteki sorumlu çağıranın kendi kimliğiyle DEĞİŞTİRİLİR (rol belirteçten)', async () => {
+    cagiran.mockResolvedValue({ ...KIM, oturumRolu: 'sales' })
+    taslak.mockResolvedValue({ ok: true, id: '33333333-3333-4333-8333-333333333333' })
+    await teklifTaslakAc({ cari_id: 'x', sorumlu_id: 'baskasi' })
+    expect(taslak).toHaveBeenCalledWith(istemci, { cari_id: 'x', sorumlu_id: 'ben-1' })
+  })
+})
+
+describe('teklifYetkilileri / teklifYerleri (STS-169)', () => {
+  it('kapı geçmezse hiçbir şey çalışmaz', async () => {
+    kapi.mockRejectedValue(new Error('NEXT_NOT_FOUND'))
+    await expect(teklifYetkilileri('c')).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(teklifYerleri('p')).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(yetkililer).not.toHaveBeenCalled()
+    expect(yerler).not.toHaveBeenCalled()
+  })
+
+  it('kiracı yalnız belirteçten gelir; kimlik ham gider (doğrulama serviste)', async () => {
+    yetkililer.mockResolvedValue({ durum: 'tamam', veri: [] })
+    yerler.mockResolvedValue({ durum: 'tamam', veri: [] })
+    expect(await teklifYetkilileri('cari-x')).toEqual({ durum: 'tamam', veri: [] })
+    expect(await teklifYerleri('proje-x')).toEqual({ durum: 'tamam', veri: [] })
+    expect(yetkililer).toHaveBeenCalledWith(istemci, 'k-1', 'cari-x')
+    expect(yerler).toHaveBeenCalledWith(istemci, 'k-1', 'proje-x')
   })
 })
 

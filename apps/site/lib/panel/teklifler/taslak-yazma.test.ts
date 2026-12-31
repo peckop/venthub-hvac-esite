@@ -5,6 +5,11 @@ import { manuelTaslakAc, TASLAK_EN_COK_KALEM, taslakHatasiniEsle, taslakIstegini
 const P1 = '11111111-1111-4111-8111-111111111111'
 const P2 = '22222222-2222-4222-8222-222222222222'
 const Q = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+const CARI = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+const YET = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+const PRJ = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+const YER = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
+const SOR = 'abababab-abab-4bab-8bab-abababababab'
 
 type Yanit = { data: unknown; error: { code?: string | null; message?: string | null } | null }
 
@@ -16,31 +21,37 @@ function istemci(yanit: Yanit | 'firlat'): { c: TaslakIstemcisi; rpc: Mock<Tasla
   return { c: { rpc }, rpc }
 }
 
-const GECERLI = { contact_name: 'Ayşe Müşteri', contact_email: 'ayse@example.invalid', contact_phone: '0532 000 00 00', kalemler: [{ product_id: P1, qty: 2, unit_price: 100, tax_rate: 20 }] }
+const GECERLI = { cari_id: CARI, teklif_turu: 'satis', gecerlilik_gun: 30, currency: 'TRY', kalemler: [{ product_id: P1, qty: 2, unit_price: 100, tax_rate: 20 }] }
 
 describe('taslakIsteginiDogrula: işlevle aynı sınırlar', () => {
-  it('geçerli istek RPC biçimine çevrilir (kırpılmış metin, yalnız verilen alanlar)', () => {
-    expect(taslakIsteginiDogrula({ ...GECERLI, contact_name: '  Ayşe  ', currency: 'EUR', kalemler: [{ product_id: P1, qty: 3, note: ' not ' }, { product_id: P2, qty: 1, note: '   ' }] })).toEqual({
-      p_baslik: { contact_name: 'Ayşe', contact_email: 'ayse@example.invalid', contact_phone: '0532 000 00 00', currency: 'EUR' },
+  it('geçerli istek RPC biçimine çevrilir (yalnız verilen alanlar, contact_* HİÇ yok)', () => {
+    const d = taslakIsteginiDogrula({ ...GECERLI, yetkili_id: YET, proje_id: PRJ, yer_id: YER, sorumlu_id: SOR, currency: 'EUR', teklif_turu: 'bakim', gecerlilik_gun: 7, kalemler: [{ product_id: P1, qty: 3, note: ' not ' }, { product_id: P2, qty: 1, note: '   ' }] })
+    expect(d).toEqual({
+      p_baslik: { cari_id: CARI, yetkili_id: YET, proje_id: PRJ, yer_id: YER, sorumlu_id: SOR, teklif_turu: 'bakim', gecerlilik_gun: 7, currency: 'EUR' },
       p_kalemler: [{ product_id: P1, qty: 3, note: 'not' }, { product_id: P2, qty: 1 }],
     })
+    expect(JSON.stringify(d)).not.toMatch(/contact_/)
   })
 
-  it('kimlik üçlüsü zorunlu: eksik/boşluk/denetim karakteri/geçersiz e-posta/uzun değer reddedilir', () => {
-    for (const kotu of [
-      { contact_name: '' }, { contact_name: '   ' }, { contact_name: 'a\u0007b' }, { contact_name: 'a'.repeat(201) },
-      { contact_email: 'yok' }, { contact_email: 'a@b' }, { contact_email: `${'a'.repeat(250)}@b.cc` },
-      { contact_phone: '' }, { contact_phone: '1'.repeat(41) }, { contact_phone: '1\u007f2' },
-    ]) {
+  it('isteğe bağlı kimlikler yok/null/boş yazıyken atlanır', () => {
+    expect(taslakIsteginiDogrula({ ...GECERLI, yetkili_id: null, proje_id: '', yer_id: undefined })?.p_baslik).toEqual({ cari_id: CARI, teklif_turu: 'satis', gecerlilik_gun: 30, currency: 'TRY' })
+  })
+
+  it('cari zorunlu ve UUID; yetkili/proje/yer/sorumlu doluysa UUID; tür, gün, para kapalı kümede', () => {
+    for (const kotu of [{ cari_id: undefined }, { cari_id: '' }, { cari_id: 'x' }, { cari_id: 5 }, { yetkili_id: 'x' }, { proje_id: 7 }, { yer_id: 'abc' }, { sorumlu_id: 'x' },
+      { teklif_turu: 'baska' }, { teklif_turu: undefined }, { gecerlilik_gun: 0 }, { gecerlilik_gun: 366 }, { gecerlilik_gun: 1.5 }, { gecerlilik_gun: '30' }, { gecerlilik_gun: Number.NaN },
+      { currency: 'try' }, { currency: 'GBP' }, { currency: undefined }]) {
       expect(taslakIsteginiDogrula({ ...GECERLI, ...kotu }), JSON.stringify(kotu)).toBeNull()
+    }
+    for (const iyi of [{ gecerlilik_gun: 1 }, { gecerlilik_gun: 365 }, { teklif_turu: 'servis' }, { teklif_turu: 'kesif' }, { currency: 'USD' }]) {
+      expect(taslakIsteginiDogrula({ ...GECERLI, ...iyi }), JSON.stringify(iyi)).not.toBeNull()
     }
     expect(taslakIsteginiDogrula(null)).toBeNull()
     expect(taslakIsteginiDogrula('x')).toBeNull()
   })
 
-  it('para birimi 3 büyük harf; kalem sayısı 1..50; qty 1..9999 tamsayı; fiyat/KDV sınırları ve ondalık; not ≤500; UUID olmayan ürün', () => {
+  it('kalem sayısı 1..50; qty 1..9999 tamsayı; fiyat/KDV sınırları ve ondalık; not ≤500; UUID olmayan ürün', () => {
     const k = (ek: Record<string, unknown>) => ({ ...GECERLI, kalemler: [{ product_id: P1, qty: 1, ...ek }] })
-    expect(taslakIsteginiDogrula({ ...GECERLI, currency: 'try' })).toBeNull()
     expect(taslakIsteginiDogrula({ ...GECERLI, kalemler: [] })).toBeNull()
     expect(taslakIsteginiDogrula({ ...GECERLI, kalemler: Array.from({ length: TASLAK_EN_COK_KALEM + 1 }, () => ({ product_id: P1, qty: 1 })) })).toBeNull()
     expect(taslakIsteginiDogrula({ ...GECERLI, kalemler: Array.from({ length: TASLAK_EN_COK_KALEM }, () => ({ product_id: P1, qty: 1 })) })).not.toBeNull()
@@ -52,9 +63,11 @@ describe('taslakIsteginiDogrula: işlevle aynı sınırlar', () => {
     }
   })
 
-  it('iskonto alanı iletilmez (işlev yalnız 0 kabul eder; çekirdek hiç yollamaz)', () => {
-    const d = taslakIsteginiDogrula({ ...GECERLI, kalemler: [{ product_id: P1, qty: 1, discount_rate: 10 }] })
-    expect(d?.p_kalemler[0]).toEqual({ product_id: P1, qty: 1 })
+  it('iskonto yalnız 0: 0\'dan büyük (ya da sayı olmayan) iskonto REDDEDİLİR, 0 hiç iletilmez', () => {
+    const k = (discount_rate: unknown) => ({ ...GECERLI, kalemler: [{ product_id: P1, qty: 1, discount_rate }] })
+    for (const kotu of [10, 0.01, -1, '0', Number.NaN]) expect(taslakIsteginiDogrula(k(kotu)), String(kotu)).toBeNull()
+    expect(taslakIsteginiDogrula(k(0))?.p_kalemler[0]).toEqual({ product_id: P1, qty: 1 })
+    expect(taslakIsteginiDogrula(k(null))?.p_kalemler[0]).toEqual({ product_id: P1, qty: 1 })
   })
 })
 
@@ -62,6 +75,7 @@ describe('manuelTaslakAc', () => {
   it('geçersiz girdi RPC çağırmaz (dogrulama)', async () => {
     const { c, rpc } = istemci({ data: Q, error: null })
     expect(await manuelTaslakAc(c, { ...GECERLI, kalemler: [] })).toEqual({ ok: false, kod: 'dogrulama' })
+    expect(await manuelTaslakAc(c, { ...GECERLI, cari_id: undefined })).toEqual({ ok: false, kod: 'dogrulama' })
     expect(rpc).not.toHaveBeenCalled()
   })
 
@@ -69,15 +83,15 @@ describe('manuelTaslakAc', () => {
     const { c, rpc } = istemci({ data: Q, error: null })
     expect(await manuelTaslakAc(c, GECERLI)).toEqual({ ok: true, id: Q })
     expect(rpc).toHaveBeenCalledTimes(1)
-    expect(rpc).toHaveBeenCalledWith('quote_manual_taslak_olustur', { p_baslik: { contact_name: 'Ayşe Müşteri', contact_email: 'ayse@example.invalid', contact_phone: '0532 000 00 00' }, p_kalemler: [{ product_id: P1, qty: 2, unit_price: 100, tax_rate: 20 }] })
+    expect(rpc).toHaveBeenCalledWith('quote_manual_taslak_olustur', { p_baslik: { cari_id: CARI, teklif_turu: 'satis', gecerlilik_gun: 30, currency: 'TRY' }, p_kalemler: [{ product_id: P1, qty: 2, unit_price: 100, tax_rate: 20 }] })
   })
 
   it('bozuk yanıt (kimlik değil) kayit-yapilamadi; fırlatan istemci ag; hata iletisi sızmaz', async () => {
     expect(await manuelTaslakAc(istemci({ data: null, error: null }).c, GECERLI)).toEqual({ ok: false, kod: 'kayit-yapilamadi' })
     expect(await manuelTaslakAc(istemci({ data: 'x', error: null }).c, GECERLI)).toEqual({ ok: false, kod: 'kayit-yapilamadi' })
     expect(await manuelTaslakAc(istemci('firlat').c, GECERLI)).toEqual({ ok: false, kod: 'ag' })
-    const s = await manuelTaslakAc(istemci({ data: null, error: { code: '22023', message: 'quote_manual_taslak_olustur: urun bulunamadi SELECT gizli' } }).c, GECERLI)
-    expect(JSON.stringify(s)).not.toMatch(/urun bulunamadi|SELECT|gizli/)
+    const s = await manuelTaslakAc(istemci({ data: null, error: { code: '22023', message: 'quote_manual_taslak_olustur: cari bulunamadi SELECT gizli' } }).c, GECERLI)
+    expect(JSON.stringify(s)).not.toMatch(/cari bulunamadi|SELECT|gizli/)
   })
 })
 
