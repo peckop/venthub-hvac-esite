@@ -2,7 +2,7 @@
 
 import React from 'react'
 import type { JetHata, JetSonuc } from '@/lib/hesaplayici/hesap'
-import { enKucukAralik, olcekCubugu, otoparkFanlari, simgeBoyu, tunelGorunumu, type TunelGorunumu } from '@/lib/hesaplayici/jet-cizim'
+import { enKucukAralik, olcekCubugu, simgeBoyu, tunelGorunumu, type TunelGorunumu } from '@/lib/hesaplayici/jet-cizim'
 import { varsayilanSaftlar, type Fan, type Kat } from '@/lib/hesaplayici/otopark-geometri'
 import {
   CizimTanimi, duvarKalinligi, EgzozSimgesi, EtkiKutulari, f1, FAN_SIMGE_BOYU, FanGovdesi, HavaYollari, JetCizgileri, okBasi, SabitKat, sigdir, TazeSimgesi, yelpaze,
@@ -46,7 +46,7 @@ export interface JetSahneProps {
   /** `jet()` sonucu; hata ise örnek ölçü çizilir, fan çizilmez */
   J: JetSonuc | JetHata
   /** Seçili öneri: toplam adet ve (otoparkta) tablo aralığı; yoksa fan ve akış çizilmez */
-  ilk: { n: number; aralik?: Aralik | null } | null
+  ilk: { n: number; aralik?: Aralik | null; /** Otopark: fan yerleri, m (kat planının sıralı dizimi, `jetOner()`) */ fanlar?: readonly Fan[] | undefined } | null
   fmt: SahneBicim
   /** Dar ekran (telefon) */
   mob?: boolean
@@ -84,7 +84,7 @@ export function JetSahne({ W, H, J, ilk, fmt, mob = false, metin }: JetSahneProp
     <>
       <defs><CizimTanimi kimlik={kimlik} /></defs>
       {tg === null
-        ? <OtoparkSahnesi kat={kat} G={G} kimlik={kimlik} fanlar={otoparkFanlari(L, B, n, ilk?.aralik?.yan ?? null)} ar={ilk?.aralik ?? null} />
+        ? <OtoparkSahnesi kat={kat} G={G} kimlik={kimlik} fanlar={ilk?.fanlar ?? []} ar={ilk?.aralik ?? null} />
         : <TunelSahnesi B={B} G={G} kimlik={kimlik} tg={tg} />}
       <g aria-hidden="true">
         <text x={f1(Math.min(G.ox, orta - 8 - yaziGenisligi(metin.temizHava)))} y={f1(ustDuvar - 8)} style={yazi(500)}>{metin.temizHava}</text>

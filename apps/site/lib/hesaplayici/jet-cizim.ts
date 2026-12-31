@@ -2,7 +2,7 @@ import type { Fan } from './otopark-geometri'
 
 /**
  * Jet fan aracının ölçekli üst bakış çizimi (TSR-335; şartname HS2-47, HS2-47a, HS2-50). Saf modül: React, DOM, sözlük yok. Birim metre, `px` adlılar piksel.
- * Hesap yapmaz: adet `jetOner()`den gelir, burada yalnız yere dağıtılır. Yatay eksen boydur; hava soldan sağa akar.
+ * Hesap yapmaz: adet ve otoparktaki fan yerleri `jetOner()`den gelir, burada yalnız tünelin fanları boya dağıtılır. Yatay eksen boydur; hava soldan sağa akar.
  */
 
 /** Çizilen jet fanın boyu, m: VORT JET-A 400 ölçü tablosu, A sütunu 2087 mm (Vortice Industrial Ventilation s.40); öteki modeller 1,23-2,68 m (s.40, 47, 48, 51, 55). Yalnız çizim. */
@@ -15,15 +15,8 @@ const EN_COK = 200
 const KISALTMA_ESIGI = 0.85
 
 const tamSayi = (n: number): number => Math.min(EN_COK, Math.max(0, Math.round(n) || 0))
-const esit = (L: number, y: number, n: number): Fan[] => Array.from({ length: n }, (_, i): Fan => ({ x: ((i + 0.5) * L) / n, y, yon: 0 }))
-
-/** Otopark: sıra sayısı `ceil(en ÷ yan aralık)`; adet sıralara eşit dağılır (artan fanlar ilk sıralara), her sırada fanlar eşit aralıklıdır. Toplam her zaman `n`dir. */
-export function otoparkFanlari(L: number, B: number, n: number, yan: number | null): Fan[] {
-  const ad = tamSayi(n)
-  if (ad === 0) return []
-  const sira = Math.min(ad, yan !== null && yan > 0 ? Math.max(1, Math.ceil(B / yan - 1e-9)) : 1)
-  return Array.from({ length: sira }, (_, j) => esit(L, ((j + 0.5) * B) / sira, Math.floor(ad / sira) + (j < ad % sira ? 1 : 0))).flat()
-}
+/** Boy boyunca eşit gözlerin ortaları, m. */
+const ortalar = (L: number, n: number): number[] => Array.from({ length: n }, (_, i) => ((i + 0.5) * L) / n)
 
 /** Aynı sıradaki ve komşu sıradaki en küçük aralık, m; tek fanda sonsuz. */
 export function enKucukAralik(fanlar: readonly Fan[]): { seri: number; yan: number } {
@@ -81,7 +74,7 @@ export interface TunelKabi {
  *  - Az fan (aralık tünelin büyük bölümü kadar): iki uç ve her fanın çevresi çizilir, kesikler fanların arasındadır; bütün fanlar görünür.
  */
 export function tunelGorunumu(L: number, B: number, n: number, kap: TunelKabi): TunelGorunumu {
-  const ad = tamSayi(n), yerler = esit(L, B / 2, ad).map((f) => f.x), adim = ad > 0 ? L / ad : Infinity
+  const ad = tamSayi(n), yerler = ortalar(L, ad), adim = ad > 0 ? L / ad : Infinity
   const kur = (s: number, aralar: ReadonlyArray<readonly [number, number]>): TunelGorunumu => {
     let px = 0
     const parcalar = aralar.map(([x0, x1]): TunelParcasi => { const p = { x0, x1, px }; px += (x1 - x0) * s + kap.kesik; return p })

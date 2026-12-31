@@ -1,8 +1,8 @@
 import { hatKaybi } from '@/components/ds/data/basinc'
-import { aralik, otoparkCekirdegi, type HesapVeri, type JetModel, type OtoparkCekirdek } from './hesap'
+import { aralik, JET_ONERI_SAYISI, otoparkCekirdegi, tunelAdaylari, type HesapVeri, type JetAralik, type JetHata, type JetModel, type JetOneri, type JetOneriAday, type JetSonuc, type OtoparkCekirdek } from './hesap'
 import { KAYNAK } from './kaynak'
 import {
-  DUVAR_PAYI, gorur, icinde, katAlani, paylaIcinde, parcada, parcalar, parcaSirasi, yonVektoru,
+  DUVAR_PAYI, gorur, icinde, katAlani, paylaIcinde, parcada, parcalar, parcaSirasi, varsayilanSaftlar, yonVektoru,
   type Fan, type Kat, type Nokta, type Saftlar, type Yon,
 } from './otopark-geometri'
 
@@ -41,14 +41,20 @@ export function itkiAdedi(m: Pick<JetModel, 'itki' | 'jetHiz'>, h: Pick<OtoparkC
   return azalma <= 0 ? Infinity : Math.max(1, Math.ceil(h.itki / (m.itki * KAYNAK.jfKurulumOtopark.deger * azalma) - 1e-9))
 }
 
-/** Otomatik dizim (HS3-130): her parça tablo mesafesini aşmayan eşit gözlere bölünür; yangın itkisi yetmiyorsa ilk parçaya sıra eklenir. Uymuyorsa null. */
-export function dizim(p: KatPlani, m: JetModel, veri: HesapVeri): Fan[] | null {
-  const ar = aralik(m.itki, veri), en = itkiAdedi(m, debiHesabi(p, 'yangin')), yon = yonler(p)
-  if (ar === null || en > EN_COK_FAN) return null
-  const goz = parcalar(p.kat).map((q, i) => {
+/** Her parçanın gözleri: tablo mesafesini aşmayan en az sıra (hava yönüne dik) ve sıradaki en az fan. */
+function gozler(p: KatPlani, ar: JetAralik) {
+  const yon = yonler(p)
+  return parcalar(p.kat).map((q, i) => {
     const y = yon[i] ?? 0, yatay = y % 180 === 0
     return { q, yon: y, yatay, sira: Math.ceil((yatay ? q.h : q.w) / ar.yan - 1e-9), boy: Math.ceil((yatay ? q.w : q.h) / ar.seri - 1e-9) }
   })
+}
+
+/** Otomatik dizim (HS3-130): her parça tablo mesafesini aşmayan eşit gözlere bölünür; yangın itkisi yetmiyorsa ilk parçaya sıra eklenir. Uymuyorsa null. */
+export function dizim(p: KatPlani, m: JetModel, veri: HesapVeri): Fan[] | null {
+  const ar = aralik(m.itki, veri), en = itkiAdedi(m, debiHesabi(p, 'yangin'))
+  if (ar === null || en > EN_COK_FAN) return null
+  const goz = gozler(p, ar)
   const ilk = goz[0]
   if (ilk === undefined) return null
   const oteki = goz.slice(1).reduce((t, g) => t + g.sira * g.boy, 0)
@@ -71,6 +77,30 @@ export function adaylar(p: KatPlani, veri: HesapVeri): OtoparkAday[] {
   L.sort((a, b) => a.n - b.n || a.n * a.model.itki - b.n * b.model.itki)
   const gor = new Set<string>()
   return L.filter((a) => !gor.has(a.model.seri) && gor.add(a.model.seri))
+}
+
+/**
+ * Jet fan aracının önerisi, TEK UÇ (TSR-335). Otoparkta model, adet ve fan yerleri kat planının aynısıdır (`adaylar()`): iki sayfa aynı katta farklı sayı yazamaz.
+ * Bu yüzden adet, seçili moddan bağımsız olarak yangın itkisini karşılar ve sıraların katıdır (HS3-130, HS3-134). Hava boy yönünde akar (şaftlar başlangıç yerinde).
+ * Tünelde adet yalnız itkiden gelir (`tunelAdaylari()`).
+ */
+export function jetOner(s: JetSonuc | JetHata | null, veri: HesapVeri | null): JetOneri {
+  if (s === null || s.hata !== undefined) return { yok: 'jf.oner-girdi', liste: [] }
+  const modeller = veri?.jet?.model ?? []
+  if (veri === null || modeller.length === 0) return { yok: 'jf.oner-veri', liste: [] }
+  const liste = s.girdi.tip === 'tunel' ? tunelAdaylari(s, modeller) : otoparkOnerisi(s, veri)
+  return { yok: liste.length === 0 ? 'jf.oner-yok' : null, liste }
+}
+function otoparkOnerisi({ girdi: g, kurulum }: JetSonuc, veri: HesapVeri): JetOneriAday[] {
+  const kat: Kat = { sekil: 'dik', W: g.L, B: g.W, k1: g.W, k2: g.L, H: g.H, kolon: g.L, rampa: 'sa' }
+  const p: KatPlani = { kat, saft: varsayilanSaftlar(kat), trafik: { kapasite: g.C, trafik: g.T } }, h = debiHesabi(p, 'yangin')
+  return adaylar(p, veri).slice(0, JET_ONERI_SAYISI).map(({ model: m, n, fanlar }): JetOneriAday => {
+    const ar = aralik(m.itki, veri)
+    return {
+      ...m, n, fanlar, aralik: ar, toplamItki: n * m.itki, nItki: itkiAdedi(m, h), nKap: ar === null ? 0 : gozler(p, ar).reduce((t, q) => t + q.sira * q.boy, 0),
+      etkin: Math.round(m.itki * kurulum * (1 - h.u / m.jetHiz) * 10) / 10,
+    }
+  })
 }
 
 /** Fanın payı (HS3-129): tablo mesafesinin yarısı, her yönde. `a` x, `b` y yarı boyu. */

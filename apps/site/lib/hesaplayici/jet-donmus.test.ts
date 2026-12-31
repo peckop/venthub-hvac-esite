@@ -1,14 +1,16 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { jet, jetOner, type JetGirdi } from './hesap'
+import { jet, type JetGirdi } from './hesap'
 import donmus from './jet-donmus.fikstur.json'
+import { jetOner } from './otopark'
 import { HESAP_VERISI } from './veri'
 
 /**
  * HS3-127, HS3-245 (TSR-332): `jet()` çekirdeği ayrılırken Jet fan aracının sonucu değişmez. `jet-donmus.fikstur.json`, çekirdek ayrılmadan ÖNCEKİ kodla
  * (master 3861baea3) üretildi: ızgaranın her girdisi için `jet()` ve `jetOner()` çıktısının tamamının özeti (sha256) ve okunur üç sayı (debi, itki, adet).
- * Fikstür formül BİLEREK değişirse yeniden üretilir; bu PR'da değişmedi.
+ * Fikstür formül BİLEREK değişirse yeniden üretilir. TSR-335'te üretildi: otopark önerisi kat planının sıralı adedine geçti (`otopark.ts` `jetOner()`). Eskisiyle kıyas:
+ * `jet()` özeti 216 satırın hepsinde, tünel satırlarının tamamı birebir aynı; adet yalnız 72 × 40 × 3 m, 5000/6000'de değişti (11 → 12, iki mod).
  */
 const TABAN: ReadonlyArray<readonly [number, number, number, number, number]> = [
   // boy, en, yükseklik, kapasite, trafik: HS3-141…HS3-146

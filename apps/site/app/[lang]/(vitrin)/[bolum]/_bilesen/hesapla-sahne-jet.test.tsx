@@ -2,8 +2,9 @@ import { cleanup, render } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sozluk } from '@/i18n'
-import { jet, jetOner, type JetHata, type JetSonuc } from '@/lib/hesaplayici/hesap'
+import { jet, type JetHata, type JetSonuc } from '@/lib/hesaplayici/hesap'
 import { JET_FAN_BOYU, SIMGE_EN_AZ } from '@/lib/hesaplayici/jet-cizim'
+import { jetOner } from '@/lib/hesaplayici/otopark'
 import { HESAP_VERISI } from '@/lib/hesaplayici/veri'
 import { HesaplaGovdesi } from './hesapla-govdesi.fikstur'
 import { haMetinSuz, metinKur } from './hesapla-ortak'
@@ -25,7 +26,7 @@ const hesap = (tip: 'otopark' | 'tunel', boy: number, en: number, mod: 'normal' 
 interface Secenek { J: JetSonuc | JetHata; ilk?: JetSahneProps['ilk']; mob?: boolean; dil?: 'tr' | 'en' }
 function ciz({ J, ilk, mob = false, dil = 'tr' }: Secenek) {
   const o = jetOner(J, HESAP_VERISI).liste[0]
-  const oneri = ilk === undefined ? (o ? { n: o.n, aralik: o.aralik } : null) : ilk
+  const oneri = ilk === undefined ? (o ? { n: o.n, aralik: o.aralik, fanlar: o.fanlar } : null) : ilk
   const { container } = render(<svg><JetSahne W={mob ? 341 : 696} H={mob ? 236 : 540} J={J} ilk={oneri} fmt={fmt} mob={mob} metin={metinler(dil)} /></svg>)
   const say = (g: Element | null | undefined): number[] => (/translate\(([-\d.]+) ([-\d.]+)\) scale\(([\d.]+)\)/.exec(g?.getAttribute('transform') ?? '') ?? []).slice(1).map(Number)
   const fanlar = Array.from(container.querySelectorAll('[data-ha="fan"] > [data-fan]')).map((g) => { const [x = NaN, y = NaN, k = NaN] = say(g); return { x, y, boy: 38 * k } })
@@ -93,8 +94,10 @@ describe('otopark: çizilen = yazılan, oran ve aralık ölçekli', () => {
     }
   })
 
-  it('adet sıra sayısına bölünmüyorsa da tam çizilir (3 fan, 2 sıra)', () => {
-    expect(ciz({ J: hesap('otopark', 50, 20), ilk: { n: 3, aralik: { yan: 15, seri: 55 } } }).fanlar).toHaveLength(3)
+  it('adedi itki belirleyince de sıralar eşittir: 50 × 20 m, 6000 araç/saat → 2 sırada 4 fan', () => {
+    const { fanlar, yazilar } = ciz({ J: jet({ tip: 'otopark', mod: 'normal', boy: 50, en: 20, yukseklik: 3, kapasite: 100, trafik: 6000 }) })
+    expect([...new Set(fanlar.map((f) => f.y))].map((y) => fanlar.filter((f) => f.y === y).length)).toEqual([2, 2])
+    expect(yazilar).toContain('50 m × 20 m · 4 jet fan')
   })
 })
 
@@ -183,7 +186,7 @@ describe('salt görünüm ve hata yolları', () => {
   it('uç girdi: NaN, çok büyük adet ve ölçüde çizim sonlu ve sınırlı', () => {
     const J0 = hesap('otopark', 50, 20) as JetSonuc
     for (const tip of ['otopark', 'tunel'] as const) for (const n of [NaN, 1e9, -3]) for (const [L, W] of [[1e9, NaN], [15000, 200], [0.01, 200]] as const) {
-      const { container } = ciz({ J: { ...J0, girdi: { ...J0.girdi, tip, L, W } }, ilk: { n, aralik: { yan: 0, seri: 0 } } })
+      const { container } = ciz({ J: { ...J0, girdi: { ...J0.girdi, tip, L, W } }, ilk: { n, aralik: { yan: 0, seri: 0 }, fanlar: [{ x: 1, y: 1, yon: 0 }, { x: 1, y: 1, yon: 0 }] } })
       expect(container.innerHTML).not.toMatch(/="[^"]*(?:NaN|Infinity)/)
       expect(container.querySelectorAll('polygon,path,rect,use').length).toBeLessThan(3000)
       cleanup()
