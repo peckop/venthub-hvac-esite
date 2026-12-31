@@ -699,8 +699,7 @@ describe('Hesapla gövdesi: girdi üst sınırı (TSR-330)', () => {
   })
 
   it('hava perdesi alt sınırı (TSR-334): 0,5 m kırpılmaz, "En az 0,9 m" yazar, hesap ve öneri yok; 0,9 m hesaplanır; kaydırıcı aynı sınırdan başlar', () => {
-    render(<HesaplaGovdesi {...taban} />)
-    fireEvent.click(sekme(/Hava perdesi/))
+    render(<HesaplaGovdesi {...taban} arac="perde" />)
     const kutu = screen.getByLabelText(/^Kapı eni/, sayiKutusu) as HTMLInputElement
     expect(kutu.closest('[data-vh-metin-girisi]')?.querySelector('input[type="range"]')?.getAttribute('min')).toBe('0.9')
     fireEvent.change(kutu, { target: { value: '0,5' } })
