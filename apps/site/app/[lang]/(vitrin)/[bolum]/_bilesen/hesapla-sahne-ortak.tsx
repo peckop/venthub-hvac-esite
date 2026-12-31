@@ -66,11 +66,14 @@ export interface AkisProps {
   ara?: string
   /** true: akmaz (debi yok); çizgi statik kalır */
   dur?: boolean
+  /** Kesik çizgi dizisinin periyodu (px; `ara` sayılarının toplamı): verilirse döngü tam bir periyot kayar, sıçrama olmaz */
+  per?: number
 }
 
 /** Akan hava çizgisi: kesikli çizgi, hareket `.ha-akis` ile. */
-export function Akis({ d, sure, kalin = 2.5, renk = C.hava, ara, dur }: AkisProps) {
-  return <path className={dur ? undefined : "ha-akis"} d={d} fill="none" stroke={renk} strokeWidth={kalin} strokeLinecap="round" strokeDasharray={ara || '1 11'} style={{ animationDuration: sure + 's' }} />
+export function Akis({ d, sure, kalin = 2.5, renk = C.hava, ara, dur, per }: AkisProps) {
+  const stil = (per ? { animationDuration: sure + 's', '--ha-per': per } : { animationDuration: sure + 's' }) as React.CSSProperties
+  return <path className={dur ? undefined : "ha-akis"} d={d} fill="none" stroke={renk} strokeWidth={kalin} strokeLinecap="round" strokeDasharray={ara || '1 11'} style={stil} />
 }
 
 export interface OkProps { x: number; y: number; yon?: number; renk?: string; b?: number }

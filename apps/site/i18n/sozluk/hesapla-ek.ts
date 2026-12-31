@@ -84,7 +84,7 @@ export const trHesapla = {
   'ha.s-perde-adet': '{en} m × {boy} m · {n} perde',
   'ha.s-jet-adet': '{boy} m × {en} m · {n} jet fan',
   'ha.perde-sahne-not': 'Kapı ve insan aynı ölçektedir. Jet çizgilerinin hızı hesaplanan çıkış hızını izler.',
-  'ha.jet-sahne-not': 'Üstten görünüş, ölçekli değildir.',
+  'ha.jet-sahne-not': 'Çizim ölçekli değildir.',
   'ha.jet-sahne-aralik': 'Sıralar {yan} m, arka arkaya {seri} m aralıkla.',
   // Sonuç kartı
   'ha.acik-debi': 'saatte taşınan hava',
@@ -298,7 +298,7 @@ export const enHesapla = {
   'ha.s-perde-adet': '{en} m × {boy} m · {n} {?n|curtain|curtains}',
   'ha.s-jet-adet': '{boy} m × {en} m · {n} {?n|jet fan|jet fans}',
   'ha.perde-sahne-not': 'The door and the person are to the same scale. The speed of the jet lines follows the calculated outlet speed.',
-  'ha.jet-sahne-not': 'Top view, not to scale.',
+  'ha.jet-sahne-not': 'The drawing is not to scale.',
   'ha.jet-sahne-aralik': 'Rows are {yan} m apart, {seri} m apart in line.',
   'ha.acik-debi': 'air moved per hour',
   'ha.acik-basinc': 'resistance of the duct run',
