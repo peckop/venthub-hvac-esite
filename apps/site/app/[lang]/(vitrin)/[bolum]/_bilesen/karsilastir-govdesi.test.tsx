@@ -1,11 +1,15 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { egriGeometrisi } from './karsilastir-egri'
+import { sozluk } from '@/i18n'
+import { BOS_IHTIYAC } from './karsilastir-egri-bolumu'
 import { KarsilastirGovdesi, type KarsilastirGovdesiProps, type KarsilastirMetin } from './karsilastir-govdesi'
+import { karsilastirTabloMetni } from './karsilastir-metin'
+import type { KarsilastirKolonu } from './karsilastir-tablo'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
-/** TSR-165: KS-2…KS-17 ve KS-23 sunum gövdesi. Metinler sözlükten değil prop'tan gelir; burada sahte metin kullanılır. */
+const s: Readonly<Record<string, string>> = sozluk('tr')
+/** TSR-165: KS-2…KS-17 ve KS-23 sunum gövdesi. Metinler prop'tan gelir; kabuk metni sahte, tablo metni gerçek sözlüktendir. */
 const metin: KarsilastirMetin = {
   baslikN: '{n} model karşılaştırılıyor',
   baslik: 'Karşılaştırma',
@@ -18,10 +22,7 @@ const metin: KarsilastirMetin = {
   birModelDahaSecin: 'Bir model daha seçin',
   modelSecilmedi: 'Karşılaştırılacak model seçilmedi',
   bosMetin: 'Model satırlarındaki kutuyu işaretleyin',
-  egriBaslik: 'Debi–basınç eğrileri',
-  egriNot: 'Eğriler üretici verisidir',
-  egriXAd: 'Debi (m³/h)',
-  egriYAd: 'Basınç (Pa)',
+  tablo: karsilastirTabloMetni((k) => s[k] ?? `⟦${k}⟧`),
   anasayfa: 'Ana sayfa',
   serit: { 'tx.e_konumN': 'Konum', 'ds.konum-gizli-seviyeler': 'Gizli seviyeler', 'ds.bolumler': 'Bölümler', 'ds.diger-n': 'Diğer ({n})' },
 }
@@ -36,12 +37,10 @@ const taban: KarsilastirGovdesiProps = {
   urunlereGit: { etiket: 'Ürün gruplarına göz atın →', href: '/tr/urunler' },
 }
 
+const kolon = (sku: string, ad: string): KarsilastirKolonu => ({ sku, ad, kisa: ad, marka: 'Vortice', egrisiz: false, onKaldir: () => {} })
 const tablo = {
-  kolonlar: [
-    { marka: 'Vortice', kisa: 'Lineo A', kod: 'A-1' },
-    { marka: 'Vortice', kisa: 'Lineo B', kod: 'B-1' },
-  ],
-  satirlar: [{ ad: 'Debi', birim: 'm³/h', degerler: ['260', '310'] }],
+  kolonlar: [kolon('A-1', 'Lineo A'), kolon('B-1', 'Lineo B')],
+  satirlar: [{ grup: 'Performans', ad: 'Debi', birim: 'm³/h', degerler: ['260', '310'] }],
 }
 
 afterEach(cleanup)
@@ -50,9 +49,9 @@ describe('karşılaştır gövdesi: Yalnız farklar / Tüm satırlar seçicisi (
   const karisik = {
     kolonlar: tablo.kolonlar,
     satirlar: [
-      { ad: 'Debi', birim: 'm³/h', degerler: ['260', '310'] },
-      { ad: 'Faz', degerler: ['Mono', 'Mono'] },
-      { ad: 'Ses', birim: 'dB(A)', degerler: ['30', '34'] },
+      { grup: 'Performans', ad: 'Debi', birim: 'm³/h', degerler: ['260', '310'] },
+      { grup: 'Elektrik', ad: 'Faz', degerler: ['Mono', 'Mono'] },
+      { grup: 'Performans', ad: 'Ses', birim: 'dB(A)', degerler: ['30', '34'] },
     ],
   }
 
@@ -73,7 +72,7 @@ describe('karşılaştır gövdesi: Yalnız farklar / Tüm satırlar seçicisi (
     render(<KarsilastirGovdesi {...taban} modelSayisi={2} tablo={tablo} />)
     expect(screen.queryByText(/Yalnız farklar/)).toBeNull()
     cleanup()
-    render(<KarsilastirGovdesi {...taban} modelSayisi={2} tablo={{ kolonlar: tablo.kolonlar, satirlar: [{ ad: 'Faz', degerler: ['Mono', 'Mono'] }] }} farkYok />)
+    render(<KarsilastirGovdesi {...taban} modelSayisi={2} tablo={{ kolonlar: tablo.kolonlar, satirlar: [{ grup: 'Elektrik', ad: 'Faz', degerler: ['Mono', 'Mono'] }] }} farkYok />)
     expect(screen.queryByText(/Yalnız farklar/)).toBeNull()
     expect(document.body.textContent).toContain('Faz')
   })
@@ -164,53 +163,40 @@ describe('karşılaştır gövdesi: durumlar', () => {
   })
 })
 
-describe('karşılaştır gövdesi: eğri bölümü (KS-16)', () => {
-  const egri = (ad: string, ...n: Array<[number, number]>) => ({ ad, noktalar: n })
-  it('2 modelde 2+ noktalı eğri varsa bölüm, 2 polyline ve 2 ad çizilir', () => {
-    render(
-      <KarsilastirGovdesi
-        {...taban}
-        modelSayisi={2}
-        tablo={tablo}
-        egriler={[egri('Lineo A', [0, 200], [100, 100]), egri('Lineo B', [0, 250], [120, 90])]}
-      />,
-    )
-    expect(screen.getByRole('img', { name: 'Debi–basınç eğrileri' }).querySelectorAll('polyline')).toHaveLength(2)
-    expect(screen.getAllByText('Lineo A').length).toBeGreaterThan(1)
-    expect(screen.getAllByText('Lineo B').length).toBeGreaterThan(1)
+describe('karşılaştır gövdesi: eğri bölümü (KS-16, URN-447)', () => {
+  it('2+ modelde tablonun altında çizilir; 1 modelde ve eğri verilmeyince çizilmez', () => {
+    const egri = { durum: { durum: 'yukleniyor' as const }, onTekrar: () => {}, ihtiyac: BOS_IHTIYAC, onIhtiyac: () => {} }
+    const { container, rerender } = render(<KarsilastirGovdesi {...taban} modelSayisi={2} tablo={tablo} egri={egri} />)
+    const bolum = container.querySelector('[data-karsilastir="egri"]')
+    expect(bolum).not.toBeNull()
+    expect(screen.getByRole('table').compareDocumentPosition(bolum!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    rerender(<KarsilastirGovdesi {...taban} modelSayisi={1} tablo={tablo} egri={egri} />)
+    expect(container.querySelector('[data-karsilastir="egri"]')).toBeNull()
+    rerender(<KarsilastirGovdesi {...taban} modelSayisi={2} tablo={tablo} />)
+    expect(container.querySelector('[data-karsilastir="egri"]')).toBeNull()
   })
 
-  it('tek modelin eğrisi varsa bölüm çizilmez (uydurma eğri yok)', () => {
-    render(<KarsilastirGovdesi {...taban} modelSayisi={2} tablo={tablo} egriler={[egri('Lineo A', [0, 200], [100, 100]), egri('Lineo B', [5, 5])]} />)
-    expect(screen.queryByRole('img', { name: 'Debi–basınç eğrileri' })).toBeNull()
-  })
-})
-
-describe('eğri geometrisi', () => {
-  const sayi = (n: number) => String(n)
-  it('en az iki eğri ister; 2 noktadan az olanı sayılmaz', () => {
-    expect(egriGeometrisi([{ ad: 'A', noktalar: [[0, 1]] }, { ad: 'B', noktalar: [[0, 1], [1, 2]] }], sayi)).toBeNull()
-    expect(egriGeometrisi([], sayi)).toBeNull()
-  })
-
-  it('x ekseni 56-502, ilk nokta sol kenarda, son nokta sağ kenarda; y üstü 14 + 1/1,08 oranı', () => {
-    const g = egriGeometrisi(
-      [
-        { ad: 'A', noktalar: [[0, 100], [200, 0]] },
-        { ad: 'B', noktalar: [[0, 54], [200, 27]] },
+  it('ortak çizimin farklı ölçüleri de sayılır: seçici tablo satırı + ölçü satırı toplamını yazar', () => {
+    const olcu = {
+      grup: 'Boyut ve ağırlık',
+      sira: 1,
+      cizimsiz: [],
+      bolumler: [
+        {
+          cizimler: [{ src: 'https://medya.venthub.com.tr/olcu/a.png', konum: { A: [0.1, 0.2] as [number, number] }, ek: {} }],
+          seriAdi: 'Lineo',
+          birim: 'mm',
+          uye: [0, 1],
+          satirlar: [
+            { harf: 'A', degerler: ['210', '230'] },
+            { harf: 'B', degerler: ['5', '5'] },
+          ],
+        },
       ],
-      sayi,
-    )
-    expect(g).not.toBeNull()
-    const a = g!.seriler[0]!
-    expect(a.nokta.split(' ')[0]!.split(',')[0]).toBe('56.0')
-    expect(a.nokta.split(' ')[1]!.split(',')[0]).toBe('502.0')
-    // y1 = 100 * 1,08 = 108; Y(100) = 14 + (1 - 100/108) * 194 = 28.4
-    expect(a.nokta.split(' ')[0]!.split(',')[1]).toBe('28.4')
-    expect(g!.xIsaretleri.map((t) => t.yazi)).toEqual(['0', '50', '100', '150', '200'])
-    expect(g!.yIsaretleri.map((t) => t.yazi)).toEqual(['0', '54', '108'])
-    expect(g!.seriler.map((s) => s.cizgi)).toEqual([3, 2])
-    expect(g!.seriler.map((s) => s.kesik)).toEqual([undefined, '7 4'])
+    }
+    render(<KarsilastirGovdesi {...taban} modelSayisi={2} tablo={{ ...tablo, olcu }} />)
+    expect(screen.getByText('Yalnız farklar (2)')).toBeTruthy()
+    expect(screen.getByText('Tüm satırlar (3)')).toBeTruthy()
   })
 })
 
@@ -265,8 +251,8 @@ describe('karşılaştır gövdesi: panel (katman) kipi (URN-327, KP-8, KP-9, KP
   const karisik = {
     kolonlar: tablo.kolonlar,
     satirlar: [
-      { ad: 'Debi', birim: 'm³/h', degerler: ['260', '310'] },
-      { ad: 'Faz', degerler: ['Mono', 'Mono'] },
+      { grup: 'Performans', ad: 'Debi', birim: 'm³/h', degerler: ['260', '310'] },
+      { grup: 'Elektrik', ad: 'Faz', degerler: ['Mono', 'Mono'] },
     ],
   }
 

@@ -48,16 +48,29 @@ function yanit(url: string): KarsilastirVerisi {
     grup: { ad: en ? 'Residential' : 'Konut Havalandırma', href: '/tr/urunler/konut' },
     satirlar: modeller.length >= 2 ? [{ grup: en ? 'Electrical' : 'Elektrik', ad: en ? 'Airflow' : 'Debi', degerler: skuler.map((s) => MODELLER[s]?.deger ?? null) }] : [],
     farkYok: false,
-    egriler: [],
     oneri: modeller.length === 1 ? [{ sku: 'VRT-2', ad: 'Lineo B', ozet: '320 m³/h', adlar: { tr: 'Lineo B', en: 'Lineo B EN' } }] : [],
     ...(modeller.length === 1 ? { seri: { ad: 'Lineo Quiet', href: '/tr/urunler/lineo' } } : {}),
   }
 }
 
 const cekilen: string[] = []
-function agKur(tepki: (url: string) => Response | Promise<Response> = (url) => Response.json({ durum: 'ok', veri: yanit(url) })) {
+/** Fan eğrisi istekleri (`&parca=egri`, URN-447): tablodan SONRA gider, ana isteklerden ayrı sayılır. */
+const cekilenEgri: string[] = []
+/** VRT-4'ün eğrisi kayıtlı değil. */
+const egriYaniti = (url: string): Response =>
+  Response.json({
+    durum: 'ok',
+    egriler: (new URL(url, 'http://yerel.test').searchParams.get('skuler') ?? '')
+      .split(',')
+      .map((sku, i) => ({ sku, kademeler: sku === 'VRT-4' ? [] : [{ ad: 'en yüksek hız', pq: [[0, 300], [300 * (i + 1), 200], [500 * (i + 1), 0]] }] })),
+  })
+function agKur(tepki: (url: string) => Response | Promise<Response> = (url) => Response.json({ durum: 'ok', veri: yanit(url) }), egriTepki: (url: string) => Response | Promise<Response> = egriYaniti) {
   const f = vi.fn(async (girdi: RequestInfo | URL) => {
     const url = String(girdi)
+    if (url.includes('parca=egri')) {
+      cekilenEgri.push(url)
+      return egriTepki(url)
+    }
     cekilen.push(url)
     return tepki(url)
   })
@@ -76,6 +89,7 @@ beforeEach(() => {
   sahte.katalogHazirMi.mockResolvedValue(false)
   sahte.sorgu.deger = ''
   cekilen.length = 0
+  cekilenEgri.length = 0
   window.localStorage.clear()
   Object.defineProperty(window.history, 'length', { value: 2, configurable: true })
 })
@@ -188,7 +202,7 @@ describe('karşılaştır sayfası: kaldır ve temizle (KS-18, KS-19, KS-20)', (
     agKur()
     render(await Sayfa(ozellik('tr')))
     await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
-    fireEvent.click(screen.getAllByRole('button', { name: 'Kaldır' })[1] as HTMLElement)
+    fireEvent.click(screen.getAllByRole('button', { name: /^Kaldır: / })[1] as HTMLElement)
     expect(depodakiler()).toEqual(['VRT-1', 'VRT-3'])
     expect(sahte.replace).not.toHaveBeenCalled()
     await waitFor(() => expect(cekilen.at(-1)).toBe('/api/karsilastir?skuler=VRT-1%2CVRT-3&lang=tr'))
@@ -199,7 +213,7 @@ describe('karşılaştır sayfası: kaldır ve temizle (KS-18, KS-19, KS-20)', (
     agKur()
     render(await Sayfa(ozellik('tr')))
     await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
-    fireEvent.click(screen.getAllByRole('button', { name: 'Kaldır' })[0] as HTMLElement)
+    fireEvent.click(screen.getAllByRole('button', { name: /^Kaldır: / })[0] as HTMLElement)
     expect(depodakiler()).toEqual(['VRT-2'])
     expect(sahte.replace).toHaveBeenCalledWith('/tr/karsilastir?skuler=VRT-2', { scroll: false })
   })
@@ -287,6 +301,72 @@ describe('karşılaştır sayfası: hata yolları', () => {
     render(await Sayfa(ozellik('tr')))
     await waitFor(() => expect(screen.getByText('Bir model daha seçin')).toBeTruthy())
     expect(screen.queryByRole('table')).toBeNull()
+  })
+})
+
+describe('karşılaştır sayfası: fan eğrileri (URN-447)', () => {
+  const debi = () => screen.findByRole('textbox', { name: 'Debi' })
+  const basinc = () => screen.getByRole('textbox', { name: 'Statik basınç' })
+
+  it('eğriler tablo çizildikten SONRA ayrı istenir; tablo eğriyi beklemez', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    let ver: () => void = () => {}
+    const bekle = new Promise<void>((coz) => { ver = coz })
+    agKur(undefined, async (url) => { await bekle; return egriYaniti(url) })
+    render(await Sayfa(ozellik('tr')))
+    expect(cekilenEgri).toEqual([])
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    await waitFor(() => expect(cekilenEgri).toEqual(['/api/karsilastir?skuler=VRT-1%2CVRT-2&lang=tr&parca=egri']))
+    expect(screen.getByText('Fan eğrileri yükleniyor…')).toBeTruthy()
+    ver()
+    expect(await debi()).toBeTruthy()
+  })
+
+  it('debi ve basınç BOŞ açılır, hüküm verilmez; girilince model başına hüküm yazılır', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2,VRT-4'
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    expect(((await debi()) as HTMLInputElement).value).toBe('')
+    expect((basinc() as HTMLInputElement).value).toBe('')
+    expect(screen.queryByText('YETER')).toBeNull()
+    fireEvent.change(await debi(), { target: { value: '500' } })
+    fireEvent.change(basinc(), { target: { value: '200' } })
+    expect([...document.querySelectorAll('.kars-hk')].map((e) => e.getAttribute('data-h'))).toEqual(['yetmez', 'yeter', 'egriyok'])
+    expect(screen.getByText('500 m³/h ve 200 Pa için yeten: Lineo B.')).toBeTruthy()
+  })
+
+  it('model kaldırılınca yazılan debi ve basınç kalır; okunmuş eğri yeniden istenmez', async () => {
+    depoyaYaz(['VRT-1', 'VRT-2', 'VRT-3'])
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    fireEvent.change(await debi(), { target: { value: '400' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Kaldır: Lineo B' }))
+    await waitFor(() => expect(document.querySelectorAll('.kars-hk')).toHaveLength(2))
+    expect(((await debi()) as HTMLInputElement).value).toBe('400')
+    expect(cekilenEgri).toHaveLength(1)
+  })
+
+  it('eğri isteği düşerse tablo ve kıyas listesi durur; "Yeniden dene" yalnız eğriyi ister', async () => {
+    depoyaYaz(['VRT-1', 'VRT-2'])
+    let dus = true
+    agKur(undefined, (url) => (dus ? new Response('hata', { status: 500 }) : egriYaniti(url)))
+    render(await Sayfa(ozellik('tr')))
+    expect(await screen.findByText(/Fan eğrileri şu anda alınamadı/)).toBeTruthy()
+    expect(screen.getByRole('table')).toBeTruthy()
+    expect(depodakiler()).toEqual(['VRT-1', 'VRT-2'])
+    dus = false
+    fireEvent.click(screen.getByRole('button', { name: 'Yeniden dene' }))
+    expect(await debi()).toBeTruthy()
+    expect(cekilen).toHaveLength(1)
+    expect(cekilenEgri).toHaveLength(2)
+  })
+
+  it('1 modelde eğri istenmez', async () => {
+    depoyaYaz(['VRT-1'])
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByText('Bir model daha seçin')).toBeTruthy())
+    expect(cekilenEgri).toEqual([])
   })
 })
 
@@ -401,7 +481,7 @@ describe('karşılaştır sayfası: tablodaki "Ekle" eylemi (KS-14)', () => {
     render(l.sar(await Sayfa(ozellik('tr'))))
     await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
     const tablo = within(screen.getByRole('table'))
-    expect(tablo.getAllByRole('button', { name: 'Kaldır' })).toHaveLength(2)
+    expect(tablo.getAllByRole('button', { name: /^Kaldır: Lineo [AB]$/ })).toHaveLength(2)
     const eklemeler = tablo.getAllByRole('button', { name: 'Teklif listesine ekle' })
     expect(eklemeler).toHaveLength(2)
     fireEvent.click(eklemeler[1] as HTMLElement)
@@ -431,6 +511,6 @@ describe('karşılaştır sayfası: tablodaki "Ekle" eylemi (KS-14)', () => {
     await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
     const tablo = within(screen.getByRole('table'))
     expect(tablo.queryByRole('button', { name: 'Teklif listesine ekle' })).toBeNull()
-    expect(tablo.getAllByRole('button', { name: 'Kaldır' })).toHaveLength(2)
+    expect(tablo.getAllByRole('button', { name: /^Kaldır: Lineo [AB]$/ })).toHaveLength(2)
   })
 })

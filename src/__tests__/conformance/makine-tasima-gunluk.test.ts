@@ -154,6 +154,24 @@ describe('INV-TASIMA-2 · gunluk-yedek saklama ve git aralığı', () => {
     expect(fs.existsSync(cikis)).toBe(false)
   })
 
+  it('SABOTAJ — gpg ANINDA çıkarsa (tar ilk yazısından önce, EPIPE doğmadan) söz zaman aşımını beklemez (ALT-499)', async () => {
+    // Kök sebep: gpg çıkışı tar'ın ilk yazısından önceyse boru EPIPE'siz kapanır, pipe() tar.stdout'u bırakır, tar tamponda
+    // bloke kalır ve söz zaman aşımına kadar çözülmezdi (Windows'ta 12 denemenin 10'unda ölçüldü). Node başlatmak yavaş olduğu için
+    // yarış ancak kabuğun anında çıkmasıyla tetiklenir; birkaç tur yarışı olasılıktan çıkarır.
+    const [gpg, onArg] = process.platform === 'win32' ? ['cmd.exe', ['/c', 'exit', '2', '&']] : ['sh', ['-c', 'exit 2', '--']]
+    for (let i = 0; i < 6; i++) {
+      const ust = dizin()
+      dosya(path.join(ust, 'paket'), 'buyuk.bin', 0, Buffer.alloc(8 * 1024 * 1024, 1))
+      const cikis = path.join(dizin(), 'cikti.tar.gpg.tmp')
+      const t0 = Date.now()
+      const r = await G.tarGpg({ ust, ad: 'paket', cikis, anahtar: 'A'.repeat(40), gpg, gpgOnArg: onArg, sikistirma: true, zamanAsimiMs: 15_000 })
+      expect(r.gpgKod).toBe(2)
+      expect(r.tarHata).not.toContain('zaman aşımı')
+      expect(Date.now() - t0).toBeLessThan(10_000)
+      expect(fs.existsSync(cikis)).toBe(false)
+    }
+  })
+
   it('çıktı yolu gpg argümanına girmez: kesme işaretli hedef ("Drive\'ım") doğru dosyaya yazılır', async () => {
     const ust = dizin()
     dosya(path.join(ust, 'p'), 'a.txt', 0, 'veri')

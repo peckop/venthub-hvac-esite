@@ -1,3 +1,4 @@
+import { KARSILASTIR_TABLO_ANAHTARLARI, karsilastirTabloMetni } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir-metin'
 import type { KarsilastirUcMetin } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir-ucu'
 
 /**
@@ -20,15 +21,11 @@ export const KIYAS_PANELI_ANAHTARLARI: readonly string[] = [
   't.bir-model-daha-secin',
   't.karsilastirilacak-model-secilmedi',
   't.model-satirlarindaki-kutuyu-isaretleyin-en-cok-4',
-  't.debi-basinc-egrileri',
-  't.egriler-uretici-verisidir-yalniz-kayitli-egrisi-',
-  't.debi-m-h-2',
-  't.basinc-pa',
+  // Tablo, ölçü bölümü ve eğri bölümü (URN-447; "Temizle", "Kapat" ve "Yeniden dene" de buradadır).
+  ...KARSILASTIR_TABLO_ANAHTARLARI,
   'tx.e_anasayfa',
   'js.Yükleniyor',
   'karsilastir.hata',
-  'tx.tekrar',
-  't.kaldir',
   'ss.seri-git',
   'ss.kiyas-oneri',
   't.teklif-listesine-ekle',
@@ -41,9 +38,6 @@ export const KIYAS_PANELI_ANAHTARLARI: readonly string[] = [
   'ss.urunler',
   'ss.alt-urunler',
   't.urun-gruplarina-goz-atin',
-  // Panelin alt çubuğu (telefon, KP-19).
-  'js.Temizle',
-  'js.Kapat',
 ]
 
 export function kiyasPaneliMetni(metin: Readonly<Record<string, string>>): KarsilastirUcMetin {
@@ -61,10 +55,7 @@ export function kiyasPaneliMetni(metin: Readonly<Record<string, string>>): Karsi
       birModelDahaSecin: m('t.bir-model-daha-secin'),
       modelSecilmedi: m('t.karsilastirilacak-model-secilmedi'),
       bosMetin: m('t.model-satirlarindaki-kutuyu-isaretleyin-en-cok-4'),
-      egriBaslik: m('t.debi-basinc-egrileri'),
-      egriNot: m('t.egriler-uretici-verisidir-yalniz-kayitli-egrisi-'),
-      egriXAd: m('t.debi-m-h-2'),
-      egriYAd: m('t.basinc-pa'),
+      tablo: karsilastirTabloMetni(m),
       anasayfa: m('tx.e_anasayfa'),
       // Panelde konum şeridi çizilmez (başlık `Panel`de).
       serit: {},
@@ -72,7 +63,6 @@ export function kiyasPaneliMetni(metin: Readonly<Record<string, string>>): Karsi
     yukleniyor: m('js.Yükleniyor'),
     hata: m('karsilastir.hata'),
     tekrar: m('tx.tekrar'),
-    kaldir: m('t.kaldir'),
     seriGit: m('ss.seri-git'),
     oneriBaslik: m('ss.kiyas-oneri'),
     ekle: m('t.teklif-listesine-ekle'),
