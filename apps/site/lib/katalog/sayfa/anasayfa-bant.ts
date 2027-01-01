@@ -2,6 +2,7 @@ import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { torunlar } from './anasayfa'
 import { kasaSerisiMi } from './kasa-iliskisi'
+import { dosyaAdiSkuMu, modelKartFotosu } from './model-fotosu'
 
 /**
  * Ana sayfa şeritlerinin ortak girdileri (URN-245), SAF. Prototip: `AnaSayfa.dc.html` `one` / `bant` / `seritSec` (`fV`). Sorgu atmaz.
@@ -12,8 +13,7 @@ export type SeriGorseli = Pick<KatalogModelGorsel, 'model_id' | 'yol'>
 
 /** Dosya adı modelin SKU'su mu (`.../VRT-30134.webp`): aktarım modele özel fotoğrafı `seri` türünde yazar ve SKU ile adlandırır. */
 export function skuAdliMi(yol: string, sku: string): boolean {
-  const dosya = yol.trim().split('/').pop() ?? ''
-  return dosya.slice(0, dosya.lastIndexOf('.')) === sku
+  return dosyaAdiSkuMu(yol, sku)
 }
 
 /**
@@ -34,15 +34,18 @@ export function seritFotograflilari(
   return sonuc
 }
 
-/** Modelin kendi fotoğrafı (prototip `k.urun.gorseller[0]`): SKU adlı seri fotoğrafı (prototipin ilk görseli budur), yoksa model türündeki ilk galeri yolu; yoksa `undefined`. */
+/**
+ * Modelin kendi fotoğrafı (prototip `k.urun.gorseller[0]`): ortak kural (`model-fotosu.ts`, URN-448): model türündeki ilk galeri yolu, yoksa SKU adlı
+ * seri fotoğrafı. Serinin başka fotoğrafı ve kapak modelin kendisi değildir: bu durumda `undefined` (şerit kapağı kendi yedeğini seçer).
+ */
 export function modelinFotografi(
   galeri: readonly KatalogModelGorsel[],
   sku: string,
   seriGorselleri: readonly SeriGorseli[],
   modelId: string,
 ): string | undefined {
-  const skuAdli = seriGorselleri.find((g) => g.model_id === modelId && skuAdliMi(g.yol, sku))?.yol.trim()
-  return skuAdli ?? galeri.find((g) => g.foto_turu === 'model' && g.yol.trim() !== '')?.yol.trim()
+  const foto = modelKartFotosu(sku, galeri, seriGorselleri.filter((g) => g.model_id === modelId).map((g) => g.yol), null)
+  return foto.seriGorseli ? undefined : foto.gorseller[0]
 }
 
 /** Prototip `one`: banttan düşen kök gruplar (`/^ak/`) ve kategoriler (yedek, aksesuar). */

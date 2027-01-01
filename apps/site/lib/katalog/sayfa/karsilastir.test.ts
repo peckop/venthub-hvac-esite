@@ -440,10 +440,13 @@ describe('karsilastirVerisi', () => {
     expect(en.satirlar.find((s) => s.ad === 'Supply')?.degerler).toEqual(['230 V', '220\u2013240 V'])
   })
 
-  it('foto: model fotoğrafı, seri türü sayılmaz; hiç yoksa seri kapağı', async () => {
+  it('foto (URN-448, ortak kural): model fotoğrafı, yoksa SKU adlı seri fotoğrafı, hiç yoksa seri kapağı', async () => {
     const g = (ek: Partial<KatalogModelGorsel>): KatalogModelGorsel => ({ id: 'g', model_id: 'm-1', yol: 'https://medya.example/m1.webp', foto_turu: 'model', sira: 1, alt_tr: null, alt_en: null, ...ek })
-    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler({ gorseller: async (id) => (id === 'm-1' ? [g({ foto_turu: 'seri', yol: 'https://medya.example/x.webp' }), g({})] : []) }), ETIKET)
+    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler({ gorseller: async (id) => (id === 'm-1' ? [g({ foto_turu: 'seri', yol: 'https://medya.example/VRT-1.webp' }), g({})] : []) }), ETIKET)
     expect(v.modeller.map((m) => m.foto)).toEqual(['https://medya.example/m1.webp', 'https://medya.example/seri.webp'])
+    const skuAdli = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler({ gorseller: async (id) => (id === 'm-1' ? [g({ foto_turu: 'seri', yol: 'https://medya.example/x.webp' }), g({ foto_turu: 'seri', yol: 'https://medya.example/s/vrt-1.WEBP' })] : [g({ id: 'g2', model_id: 'm-2', foto_turu: 'seri', yol: 'https://medya.example/s/VRT-1.webp' })]) }), ETIKET)
+    // m-1: SKU adlı seri fotoğrafı; m-2: başka modelin SKU adlı dosyası onun değildir, kendi seri satırı (etiket bu tabloda çizilmez).
+    expect(skuAdli.modeller.map((m) => m.foto)).toEqual(['https://medya.example/s/vrt-1.WEBP', 'https://medya.example/s/VRT-1.webp'])
   })
 
   it('tek model: aynı seriden en çok 6 öneri (kendisi hariç), seri bağlantısı; iki modelde öneri yok', async () => {

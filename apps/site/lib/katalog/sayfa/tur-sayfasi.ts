@@ -1,6 +1,6 @@
 import type { Json } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
-import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { markaylaBaslar, modelListeAdlari } from './marka-on-eki'
 import { modelListeKodu } from './model-kodu'
 import { markasizAd, modelSatirAdi } from './grup-istemci'
@@ -56,37 +56,6 @@ function teknikMetni(teknik: Json, anahtarlar: readonly string[]): string | null
     if (typeof v === 'string' && v.trim() !== '') return v.trim()
   }
   return null
-}
-
-/** Galeri satırı: model fotoğrafı seçimi için gereken iki alan. */
-type Galeri = Pick<KatalogModelGorsel, 'foto_turu' | 'yol'>
-
-const dolu = (yol: string | null | undefined): yol is string => typeof yol === 'string' && yol.trim() !== ''
-
-/** Dosya adı (uzantısız, küçük harf): `https://.../VRT-30134.webp` -> `vrt-30134`. */
-function dosyaAdi(yol: string): string {
-  const son = yol.trim().split(/[?#]/)[0]?.split('/').pop() ?? ''
-  const nokta = son.lastIndexOf('.')
-  return (nokta > 0 ? son.slice(0, nokta) : son).toLowerCase()
-}
-
-/**
- * Model kartı/satırı fotoğrafı (TR-78, TR-91). Sıra: modelin kendi fotoğrafı (`foto_turu = model`), SKU adlı seri fotoğrafı (aktarım modele
- * özel fotoğrafı `seri` yazar ve dosyayı SKU ile adlandırır; prototip bunu modelin fotoğrafı sayar), serinin başka fotoğrafı ya da
- * kapağı ("Seri görseli" etiketli). Hiçbiri yoksa boş: kart kayıtlı kararla boş fotoğraf alanı çizer.
- */
-export function modelFotosu(
-  sku: string,
-  galeri: readonly Galeri[],
-  seriYollari: readonly string[],
-  seriKapagi: string | null,
-): { gorseller: string[]; seriGorseli: boolean } {
-  const kendi = galeri.find((g) => g.foto_turu === 'model' && dolu(g.yol))
-  if (kendi !== undefined) return { gorseller: [kendi.yol.trim()], seriGorseli: false }
-  const skuAdli = seriYollari.find((y) => dosyaAdi(y) === sku.toLowerCase())
-  if (skuAdli !== undefined) return { gorseller: [skuAdli.trim()], seriGorseli: false }
-  const seri = seriYollari.find(dolu) ?? (dolu(seriKapagi) ? seriKapagi.trim() : undefined)
-  return seri === undefined ? { gorseller: [], seriGorseli: false } : { gorseller: [seri.trim()], seriGorseli: true }
 }
 
 /** Liste ve kart satırı (DS `ModelListUrun` ve `ProductCardUrun` ortak alanları). */

@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogAileTam, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
 import type { AileIcerik } from './aile-icerik'
-import { seriModelFotosu, seriModelSirala, seriOlcuAraligi, seriOzeti, seriSayfasi, seriSesGruplari, seriSesModelleri, seriSuzgecleri, kategoriYolu, SERI_BELIRTILMEMIS, type SeriYukleyicileri } from './seri-sayfasi'
+import { modelKartFotosu } from './model-fotosu'
+import { seriModelSirala, seriOlcuAraligi, seriOzeti, seriSayfasi, seriSesGruplari, seriSesModelleri, seriSuzgecleri, kategoriYolu, SERI_BELIRTILMEMIS, type SeriYukleyicileri } from './seri-sayfasi'
 
 /**
  * Seri sayfası içeriği (TSR-150 SR): sahte olan yalnız DB satırları; adres çözümü (rota tablosu), ad biçimi ve sayım GERÇEKTİR. Beklenen
@@ -609,13 +610,13 @@ describe('saf yardımcılar', () => {
     expect(kategoriYolu(AGAC, undefined)).toEqual([])
   })
 
-  it('seriModelFotosu: modelin kendi fotoğrafı > SKU adlı seri fotoğrafı > serinin başka fotoğrafı > kapak > boş', () => {
+  it('modelKartFotosu (seri satırı, SR-39; kural model-fotosu.ts): modelin kendi fotoğrafı > SKU adlı seri fotoğrafı > serinin başka fotoğrafı > kapak > boş', () => {
     const kendi = { foto_turu: 'model', yol: 'https://m/kendi.webp' }
-    expect(seriModelFotosu('S-1', [kendi], ['https://m/s-1.webp'], 'https://m/kapak.webp')).toEqual({ gorseller: ['https://m/kendi.webp'], seriGorseli: false })
-    expect(seriModelFotosu('S-1', [], ['https://m/baska.webp', 'https://m/S-1.webp?v=2'], null)).toEqual({ gorseller: ['https://m/S-1.webp?v=2'], seriGorseli: false })
-    expect(seriModelFotosu('S-1', [], ['https://m/baska.webp'], 'https://m/kapak.webp')).toEqual({ gorseller: ['https://m/baska.webp'], seriGorseli: true })
-    expect(seriModelFotosu('S-1', [], [], 'https://m/kapak.webp')).toEqual({ gorseller: ['https://m/kapak.webp'], seriGorseli: true })
-    expect(seriModelFotosu('S-1', [], [], '  ')).toEqual({ gorseller: [], seriGorseli: false })
+    expect(modelKartFotosu('S-1', [kendi], ['https://m/s-1.webp'], 'https://m/kapak.webp')).toEqual({ gorseller: ['https://m/kendi.webp'], seriGorseli: false })
+    expect(modelKartFotosu('S-1', [], ['https://m/baska.webp', 'https://m/S-1.webp?v=2'], null)).toEqual({ gorseller: ['https://m/S-1.webp?v=2'], seriGorseli: false })
+    expect(modelKartFotosu('S-1', [], ['https://m/baska.webp'], 'https://m/kapak.webp')).toEqual({ gorseller: ['https://m/baska.webp'], seriGorseli: true })
+    expect(modelKartFotosu('S-1', [], [], 'https://m/kapak.webp')).toEqual({ gorseller: ['https://m/kapak.webp'], seriGorseli: true })
+    expect(modelKartFotosu('S-1', [], [], '  ')).toEqual({ gorseller: [], seriGorseli: false })
   })
 })
 
