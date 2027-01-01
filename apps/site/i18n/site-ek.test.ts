@@ -98,7 +98,7 @@ const UA_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '.
 /** Geri arama panelinin gönderim kapalı metni (TSR-155, IL-25; `components/kabuk/geri-arama.tsx`). */
 const GERI_ARAMA_EKTE = ['geriarama.kapali'] as const
 /** Karşılaştır sayfasının hata metni (URN-270; `app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx`). */
-const KARS_EKTE = ['karsilastir.hata', 'karsilastir.diger-ozellikler', 'karsilastir.olcu-harf', ...KARSILASTIR_TABLO_ANAHTARLARI.filter((a) => a.startsWith('karsilastir.'))]
+const KARS_EKTE = ['karsilastir.hata', 'karsilastir.diger-ozellikler', 'karsilastir.olcu-harf', ...KARSILASTIR_TABLO_ANAHTARLARI.filter((a) => a.startsWith('karsilastir.'))] as SozlukAnahtari[]
 const KARS_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx')
 /** `karsilastir.diger-ozellikler` (KS-14 "Diğer özellikler" grubu adı) etiket kurucusunda kullanılır, tabloda değil. */
 const KARS_ETIKET_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/karsilastir-etiket.ts')
