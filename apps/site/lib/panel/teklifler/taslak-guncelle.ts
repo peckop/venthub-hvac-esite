@@ -2,7 +2,7 @@ import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { rpcHatasiniEsle } from '../yazma-ortak/hata-esle'
-import { ikiOndalik, TASLAK_EN_COK_KALEM, TASLAK_PARALARI, TASLAK_SINIRLARI, TEKLIF_TURLERI, uuidMi } from './taslak-yazma'
+import { ikiOndalik, metinTemizMi, TASLAK_EN_COK_KALEM, TASLAK_PARALARI, TASLAK_SINIRLARI, TEKLIF_TURLERI, uuidMi } from './taslak-yazma'
 
 /**
  * Panel › Satış › Teklifler "teklif taslağını güncelle" çekirdeği (STS-177 dilim A; SAYFADAN BAĞIMSIZ). DI'lı ve çerezsiz: ilk parametre oturumlu istemci (kural 2), yönetici anahtarı yok.
@@ -20,7 +20,7 @@ import { ikiOndalik, TASLAK_EN_COK_KALEM, TASLAK_PARALARI, TASLAK_SINIRLARI, TEK
  * `discount_rate` YALNIZ 0'dır (hiç yollanmaz), `group_label` ≤100 karakter ve denetim karakteri yok (boş = yollanmaz).
  *
  * HATA EŞLEMESİ (HTTP koduna değil `error.code`'a bakılır):
- *  - 42501 → `yetkisiz` · 22023 → `dogrulama` · P0002 → `bulunamadi` · 55000 (taslak değil ya da teklif_kilitli) → `kilitli` · PT409 → `surum-eski` ("teklif bu arada değişti, yenileyin") · PT422 → `iskonto`
+ *  - 42501 → `yetkisiz` · 22023 ve 22007 (geçersiz tarih metni) → `dogrulama` · P0002 → `bulunamadi` · 55000 (taslak değil ya da teklif_kilitli) → `kilitli` · PT409 → `surum-eski` ("teklif bu arada değişti, yenileyin") · PT422 → `iskonto`
  *  - 40P01 (deadlock; hiçbir şey yazılmadı) → çekirdek AYNI sürümle EN ÇOK BİR KEZ yeniden dener; ikinci deneme PT409 ya da 40P01 verirse `surum-eski` (40P01 ikinci kez ise `ag` DEĞİL)
  *  - ağ, zaman aşımı, kodsuz → `ag`; başka → `kayit-yapilamadi`. PT409'da yeniden DENEME YOKTUR (ekran teklifi yeniden okur).
  */
@@ -132,7 +132,7 @@ function kalemlerDogrula(ham: unknown): Kalem[] | null | 'gecersiz' {
     }
     if (k.discount_rate !== undefined && k.discount_rate !== null && k.discount_rate !== 0) return 'gecersiz'
     if (k.note !== undefined && k.note !== null) {
-      if (typeof k.note !== 'string' || k.note.length > TASLAK_SINIRLARI.notEnCok) return 'gecersiz'
+      if (typeof k.note !== 'string' || k.note.length > TASLAK_SINIRLARI.notEnCok || !metinTemizMi(k.note)) return 'gecersiz'
       const n = k.note.trim()
       if (n !== '') kalem.note = n
     }
@@ -141,7 +141,7 @@ function kalemlerDogrula(ham: unknown): Kalem[] | null | 'gecersiz' {
       kalem.teslim_tarihi = k.teslim_tarihi
     }
     if (k.group_label !== undefined && k.group_label !== null) {
-      if (typeof k.group_label !== 'string' || k.group_label.length > GRUP_ETIKETI_EN_COK || denetimKarakteriVar(k.group_label)) return 'gecersiz'
+      if (typeof k.group_label !== 'string' || k.group_label.length > GRUP_ETIKETI_EN_COK || denetimKarakteriVar(k.group_label) || !metinTemizMi(k.group_label)) return 'gecersiz'
       const e = k.group_label.trim()
       if (e !== '') kalem.group_label = e
     }
@@ -175,6 +175,7 @@ export function taslakGuncelleHatasiniEsle(hata: { code?: string | null; message
     case '42501':
       return 'yetkisiz'
     case '22023':
+    case '22007': // geçersiz tarih metni (ör. teslim_tarihi): kullanıcı girdisi, yeniden deneme anlamsız
       return 'dogrulama'
     case 'P0002':
       return 'bulunamadi'

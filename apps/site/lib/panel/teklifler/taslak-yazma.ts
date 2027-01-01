@@ -27,6 +27,20 @@ export const TASLAK_PARALARI = ['TRY', 'USD', 'EUR'] as const
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const uuidMi = (v: unknown): v is string => typeof v === 'string' && UUID.test(v)
 
+/** Postgres metni NUL kabul etmez, jsonb eşsiz (yarım) vekil kod birimini reddeder: ikisi de RPC'de 22P05/22P02 ile patlardı, burada RPC'den ÖNCE reddedilir. */
+export function metinTemizMi(v: string): boolean {
+  for (let i = 0; i < v.length; i++) {
+    const k = v.charCodeAt(i)
+    if (k === 0) return false
+    if (k >= 0xd800 && k <= 0xdbff) {
+      const s = v.charCodeAt(i + 1)
+      if (!(s >= 0xdc00 && s <= 0xdfff)) return false
+      i += 1
+    } else if (k >= 0xdc00 && k <= 0xdfff) return false
+  }
+  return true
+}
+
 export type TaslakHataKodu = 'yetkisiz' | 'dogrulama' | 'ag' | 'kayit-yapilamadi'
 export type TaslakSonucu = { readonly ok: true; readonly id: string } | { readonly ok: false; readonly kod: TaslakHataKodu }
 
@@ -119,7 +133,7 @@ export function taslakIsteginiDogrula(girdi: unknown): Dogrulanmis | null {
     }
     if (x.discount_rate !== undefined && x.discount_rate !== null && x.discount_rate !== 0) return null
     if (x.note !== undefined && x.note !== null) {
-      if (typeof x.note !== 'string' || x.note.length > TASLAK_SINIRLARI.notEnCok) return null
+      if (typeof x.note !== 'string' || x.note.length > TASLAK_SINIRLARI.notEnCok || !metinTemizMi(x.note)) return null
       const n = x.note.trim()
       if (n !== '') kalem.note = n
     }

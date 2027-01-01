@@ -150,6 +150,16 @@ describe('taslakGuncelle: geçersiz girdi RPC\'ye GİTMEZ', () => {
     expect((await git({ ...GECERLI, kalemler: Array.from({ length: 50 }, () => ({ product_id: P1, qty: 1 })) })).cagri).toBe(1)
   })
 
+  it('not ve group_label: NUL ve eşsiz vekil (yarım emoji) RPC\'ye GİTMEZ; tam emoji geçer', async () => {
+    const k = (ek: Record<string, unknown>) => ({ ...GECERLI, kalemler: [{ product_id: P1, qty: 1, ...ek }] })
+    for (const kotu of [{ note: 'a\u0000b' }, { note: 'a\ud800b' }, { note: 'a\udc00' }, { note: '\ud83d' }, { group_label: 'a\ud800b' }, { group_label: '\udc00' }]) {
+      const { sonuc, cagri } = await git(k(kotu))
+      expect(sonuc, JSON.stringify(kotu)).toEqual({ ok: false, kod: 'dogrulama' })
+      expect(cagri).toBe(0)
+    }
+    expect((await git(k({ note: 'tam \ud83d\ude00 emoji' }))).cagri).toBe(1)
+  })
+
   it('doğrulayıcı geçerli girdide yalnız bilinen alanları çıkarır (kalemde bilinmeyen anahtar düşer)', () => {
     const d = taslakGuncelleGirdisiniDogrula({ ...GECERLI, kalemler: [{ product_id: P1, qty: 1, line_total: 5, cost: 3 }] })
     expect(d?.p_kalemler).toEqual([{ product_id: P1, qty: 1 }])
@@ -160,6 +170,7 @@ describe('taslakGuncelle: hata eşlemesi (yalnız sabit kod, ham ileti sızmaz)'
   const kodlar: ReadonlyArray<readonly [string | null, string]> = [
     ['42501', 'yetkisiz'],
     ['22023', 'dogrulama'],
+    ['22007', 'dogrulama'],
     ['P0002', 'bulunamadi'],
     ['55000', 'kilitli'],
     ['PT409', 'surum-eski'],

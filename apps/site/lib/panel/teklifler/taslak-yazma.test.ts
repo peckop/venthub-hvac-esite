@@ -63,6 +63,12 @@ describe('taslakIsteginiDogrula: işlevle aynı sınırlar', () => {
     }
   })
 
+  it('not: NUL ve eşsiz vekil (yarım emoji) reddedilir; tam emoji geçer', () => {
+    const k = (note: string) => ({ ...GECERLI, kalemler: [{ product_id: P1, qty: 1, note }] })
+    for (const kotu of ['a\u0000b', 'a\ud800b', 'a\udc00', '\ud83d']) expect(taslakIsteginiDogrula(k(kotu)), JSON.stringify(kotu)).toBeNull()
+    expect(taslakIsteginiDogrula(k('tam \ud83d\ude00 emoji'))).not.toBeNull()
+  })
+
   it('iskonto yalnız 0: 0\'dan büyük (ya da sayı olmayan) iskonto REDDEDİLİR, 0 hiç iletilmez', () => {
     const k = (discount_rate: unknown) => ({ ...GECERLI, kalemler: [{ product_id: P1, qty: 1, discount_rate }] })
     for (const kotu of [10, 0.01, -1, '0', Number.NaN]) expect(taslakIsteginiDogrula(k(kotu)), String(kotu)).toBeNull()
