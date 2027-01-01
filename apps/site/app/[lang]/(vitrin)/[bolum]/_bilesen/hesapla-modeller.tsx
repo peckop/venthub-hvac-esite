@@ -76,7 +76,9 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
   const bekliyor = Q !== null && oneri.durum === 'yukleniyor'
   const { ref: govdeRef, boy } = useSabitBoy<HTMLElement>(!bekliyor && oneri.durum !== 'hata')
   const icin = icinMetni(A, I.M.kul)
-  const satirlar = yanit?.satirlar ?? []
+  /* URN-443: ticari davlumbazda uygun model yoksa uç "yedek" (en yakın üç) döndürür; yağlı hava için belgesiz yedek önerilmez: yedek de boş sayılır, "teklif isteyin" ekranı çıkar. */
+  const davlumbazBos = s.kullanim === 'ticari-mutfak' && yanit !== null && (yanit.yedek || yanit.satirlar.length === 0)
+  const satirlar = davlumbazBos ? [] : yanit?.satirlar ?? []
   const uygun = yanit !== null && !yanit.yedek && satirlar.length > 0
   const yedek = yanit !== null && yanit.yedek ? satirlar : []
   const secO: SecSatir | null = satirlar.find((o) => o.sku === sec) ?? satirlar[0] ?? null
@@ -94,8 +96,6 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
     yanit.say.kisa ? A('ha.kisa', { n: yanit.say.kisa }) : null,
     yanit.say.kayitsiz ? A('ha.kayitsiz', { n: yanit.say.kayitsiz }) : null,
   ].filter((x): x is string => x !== null).join(' ')
-  /* URN-443: ticari mutfakta belgesi olan tek seri (QBK SAL KC EVO) bu debide yoksa liste boş döner; "kanalı genişletin" önerisi yanlış olur, teklif yolu gösterilir. */
-  const davlumbazBos = s.kullanim === 'ticari-mutfak' && satirlar.length === 0 && yedek.length === 0
   const kan = h.kan
   const dahaDar = yanit?.dahaDar ?? null
   const baslikYazi = A(uygun ? 'ha.m-baslik-sade' : 'ha.adim-fan')
