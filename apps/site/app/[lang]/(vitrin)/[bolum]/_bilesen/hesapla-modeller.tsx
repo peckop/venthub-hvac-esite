@@ -14,7 +14,7 @@ import { HizUyarisi } from './hesapla-adim'
 import type { EylemUrun, Eylemler } from './hesapla-eylem'
 import { fanSinirAsimi } from './hesapla-durum'
 import type { Oneri } from './hesapla-oneri'
-import { modelAdresi } from './hesapla-ortak'
+import { modelAdresi, sorguluAdres } from './hesapla-ortak'
 import type { HesapBaglam } from './hesapla-tipler'
 import { ayirtParcalari, buyukHarf, icinMetni, kartCumle, kosulluYazi, mekanKaydiYok } from './hesapla-yazi'
 import { Foto, kisaAd, urunBilgisi } from './hesapla-sonuc'
@@ -94,6 +94,8 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
     yanit.say.kisa ? A('ha.kisa', { n: yanit.say.kisa }) : null,
     yanit.say.kayitsiz ? A('ha.kayitsiz', { n: yanit.say.kayitsiz }) : null,
   ].filter((x): x is string => x !== null).join(' ')
+  /* URN-443: ticari mutfakta belgesi olan tek seri (QBK SAL KC EVO) bu debide yoksa liste boş döner; "kanalı genişletin" önerisi yanlış olur, teklif yolu gösterilir. */
+  const davlumbazBos = s.kullanim === 'ticari-mutfak' && satirlar.length === 0 && yedek.length === 0
   const kan = h.kan
   const dahaDar = yanit?.dahaDar ?? null
   const baslikYazi = A(uygun ? 'ha.m-baslik-sade' : 'ha.adim-fan')
@@ -119,7 +121,14 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
           <Button tur="sade" onClick={oneri.tekrar}>{A('ha.tekrar')}</Button>
         </div>
       ) : null}
-      {!uygun && Q && yanit ? (
+      {!uygun && Q && yanit && davlumbazBos ? (
+        <div className="ha-bos" data-teklif-isteyin>
+          <b>{A('ha.bos-davlumbaz')}</b>
+          <span>{A('ha.bos-davlumbaz-alt')}</span>
+          <Button tur="baglanti" href={sorguluAdres(h.teklifHref, { ihtD: String(Q), ihtP: h.P ? String(h.P) : undefined })}>{A('ds.bk-teklif-iste')}</Button>
+        </div>
+      ) : null}
+      {!uygun && Q && yanit && !davlumbazBos ? (
         <div className="ha-bos">
           <b>{yanit.say.bak ? (icin ? A('ha.bos-aralik', { q1: f0(Q), q2: f0(Q * UST), icin }) : A('ha.bos-aralik-kisa', { q1: f0(Q), q2: f0(Q * UST) })) : A('ha.bos-isaretli')}</b>
           <span>{A(yedek.length ? 'ha.bos-yedek' : 'ha.bos-oneri')}</span>

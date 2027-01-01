@@ -217,7 +217,8 @@ export function fanSorgusu(s: Durum, dil: Dil): SecSorgu | null {
   const alt = s.cikis === 'kanal' && cap !== null && kan?.oto?.includes('cap') !== true && s.kullanim !== 'ticari-mutfak'
     ? darCapListesi(hat, Number(cap), Q, (L, qq) => { const r = hatHesap(PressureLoss, L, qq); return { P: yuvarla3(r.P), hizli: r.satir.some((x) => x.hizli) } }, capSec(Q, kan?.hizSinir ?? Infinity).cap)
     : []
-  return { dil, q, p, kul: I.M.kul, cikis: s.cikis, cap: cap === null ? null : Number(cap), tur: s.tur, alt }
+  /* URN-443: ticari mutfak (davlumbaz) seçimi süzgece ulaşır; konut `mutfak` anahtarı ticari davlumbaza gitmez (konut kaydı ticari mutfağı süzmez) */
+  return { dil, q, p, kul: s.kullanim === 'ticari-mutfak' ? 'ticari-mutfak' : I.M.kul, cikis: s.cikis, cap: cap === null ? null : Number(cap), tur: s.tur, alt }
 }
 
 const yuvarla3 = (x: number): number => Math.round(x * 1000) / 1000

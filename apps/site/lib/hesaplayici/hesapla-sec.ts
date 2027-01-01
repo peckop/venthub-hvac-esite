@@ -17,8 +17,8 @@ import type { HatSatiri } from './hesap'
 export const SATIR_AZAMI = 25
 /** Yedek (gereğinden büyük) satır sayısı: uygun model yoksa en yakın üçü. */
 export const YEDEK_AZAMI = 3
-/** `kul` için geçerli mekân anahtarları (`fan-metin.ts` MEKAN.kul). */
-export const KUL_ANAHTARLARI: readonly string[] = ['banyo-tuvalet', 'mutfak', 'yasam-calisma-alani', 'endustriyel-havalandirma']
+/** `kul` için geçerli mekân anahtarları (`fan-metin.ts` MEKAN.kul; `ticari-mutfak` ticari davlumbaz seçimidir, URN-443: konut `mutfak` kaydı ticari mutfağı süzmez). */
+export const KUL_ANAHTARLARI: readonly string[] = ['banyo-tuvalet', 'mutfak', 'ticari-mutfak', 'yasam-calisma-alani', 'endustriyel-havalandirma']
 export const Q_AZAMI = 1_000_000
 export const P_AZAMI = 1_000_000
 const ALT_AZAMI = 15
