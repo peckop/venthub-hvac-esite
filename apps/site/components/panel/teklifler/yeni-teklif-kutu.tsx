@@ -33,6 +33,8 @@ export interface KutuProps {
   readonly maliyetYetkisi: boolean
   readonly onCariGit: () => void
   readonly onKalemGit: () => void
+  /** Prototip: dolu müşteri kartında "Cari kartı →" bağlantısı; hedef cari sayfası iskelet olsa da çizilir (STS-169 F6). */
+  readonly onCariKarti?: () => void
   /** false: yalnız bilgi kartları (telefon düzeni, sekmesiz ve kayıt durumu satırsız). Varsayılan true. */
   readonly sekmeli?: boolean
 }
@@ -57,6 +59,7 @@ export function YeniTeklifKutusu(p: KutuProps): ReactNode {
       // Prototip: kayıtlı cari seçiliyse kart başlığı firma adıdır; seçilmemişse "Müşteri özeti" (STS-169 kabul F6).
       baslik: p.cari === null ? M('tk.km-baslik') : p.cari.unvan,
       ...(p.cari?.uyari ? { metin: p.cari.uyari } : {}),
+      ...(p.cari !== null && p.onCariKarti !== undefined ? { eylem: { ad: M('tk.g-cari'), onClick: p.onCariKarti } } : {}),
       satirlar: [
         { ad: M('tk.km-risk'), deger: yok },
         { ad: M('tk.km-acik'), deger: yok },

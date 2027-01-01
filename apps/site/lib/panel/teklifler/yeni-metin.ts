@@ -21,7 +21,7 @@ export const YENI_SOZLUK_ANAHTARLARI = [
   // Telefon
   'tk.yeni-davet', 'pn.geri', 'ds.teklif-adim-teslimat', 'ta.kt-odeme', 'tk.degistir', 'tk.tum-alanlar', 'tk.sade-gorunum', 'tk.ad-musteri-yok',
   // DS bileşenlerinin okuduğu anahtarlar (QuoteLineTable, ProductQuickAdd)
-  'dt.eylemler', 'ql.aciklama', 'ql.aciklama-bu', 'ql.aciklama-ekle', 'ql.aciklama-farkli', 'ql.aciklama-don', 'ql.aciklama-ipucu', 'ql.ad', 'ql.ad-ipucu', 'ql.adet', 'ql.alis', 'ql.alternatif', 'ql.ara-toplam', 'ql.bolum-eylem', 'ql.bolum-gizli', 'ql.bolum-n',
+  'dt.eylemler', 'tk.g-cari', 'ql.aciklama', 'ql.aciklama-bu', 'ql.aciklama-ekle', 'ql.aciklama-farkli', 'ql.aciklama-don', 'ql.aciklama-ipucu', 'ql.ad', 'ql.ad-ipucu', 'ql.adet', 'ql.alis', 'ql.alternatif', 'ql.ara-toplam', 'ql.bolum-eylem', 'ql.bolum-gizli', 'ql.bolum-n',
   'ql.bolum-ops', 'ql.elle', 'ql.fiyat', 'ql.gorsel-buyut', 'ql.hepsini-sec', 'ql.isk', 'ql.isk-asim', 'ql.iz-gelen', 'ql.iz-kalan', 'ql.iz-siparis', 'ql.kapat', 'ql.kar-oran', 'ql.kdv', 'ql.opsiyonel', 'ql.sec', 'ql.secili-n',
   'ql.secimi-kaldir', 'ql.set', 'ql.stok', 'ql.surukle', 'ql.teslim', 'ql.toplu', 'ql.urun', 'ql.yeni', 'ql.tutar', 'pq.coklu', 'pq.hizli-urun', 'pq.katalogda-ara', 'pq.yok',
 ] as const

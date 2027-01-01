@@ -67,7 +67,7 @@ const kaydir = (id: string): void => {
   document.getElementById(id)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
 }
 
-export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, yerel = 'tr-TR' }: { metin: Metinler; veri: YeniTeklifVerisi; eylemler?: YeniTeklifEylemleri; listeAdresi: string; simgeler?: Readonly<Record<string, string>>; yerel?: string }): ReactNode {
+export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, simgeler = {}, yerel = 'tr-TR' }: { metin: Metinler; veri: YeniTeklifVerisi; eylemler?: YeniTeklifEylemleri; listeAdresi: string; cariAdresi?: string; simgeler?: Readonly<Record<string, string>>; yerel?: string }): ReactNode {
   const M = (a: string): string => metin[a] ?? ''
   const dar = useDarEkran()
   const { kullanici, bugun } = veri
@@ -510,7 +510,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
                 </button>
               </div>
             </div>
-            <YeniTeklifKutusu metin={metin} sekmeli={false} cari={cari} kalemSayisi={kalemler.length} maliyetYetkisi={kullanici.maliyetYetkisi} onCariGit={() => setMusteriAcik(true)} onKalemGit={() => setTelSekme('kalemler')} />
+            <YeniTeklifKutusu metin={metin} sekmeli={false} cari={cari} kalemSayisi={kalemler.length} maliyetYetkisi={kullanici.maliyetYetkisi} onCariGit={() => setMusteriAcik(true)} onKalemGit={() => setTelSekme('kalemler')} onCariKarti={cariAdresi === undefined ? undefined : () => window.location.assign(cariAdresi)} />
           </div>
         </div>
         {sonucSatiri}
@@ -642,6 +642,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
               maliyetYetkisi={kullanici.maliyetYetkisi}
               onCariGit={() => kaydir('adim-musteri')}
               onKalemGit={() => kaydir('adim-kalemler')}
+              onCariKarti={cariAdresi === undefined ? undefined : () => window.location.assign(cariAdresi)}
             />
           </div>
         )}

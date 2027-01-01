@@ -71,6 +71,29 @@ describe('yeni teklif kabul farkları: masaüstü', () => {
     expect(within(dolu).queryByText(M('tk.km-baslik'))).toBeNull()
     expect(dolu.querySelector('[data-bilgi-baslik]')?.textContent ?? '').toContain('Deneme Mekanik')
   })
+
+  it('F6: dolu müşteri kartında "Cari kartı →" bağlantısı çizilir, cari adresi verilmemişse çizilmez', async () => {
+    const sec = (container: HTMLElement): void => {
+      const kutu = screen.getAllByRole('combobox').find((k) => k.tagName === 'INPUT')
+      expect(kutu).toBeDefined()
+      if (kutu === undefined) return
+      fireEvent.click(kutu)
+      fireEvent.keyDown(kutu, { key: 'ArrowDown' })
+      fireEvent.keyDown(kutu, { key: 'Enter' })
+      expect(container).toBeTruthy()
+    }
+    const ilk = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" cariAdresi="/tr/panel/cariler" />)
+    await waitForKart(ilk.container, 'musteri')
+    sec(ilk.container)
+    const dolu = await waitForKart(ilk.container, 'musteri')
+    expect(within(dolu).getByText(`${M('tk.g-cari')} \u2192`)).toBeTruthy()
+    ilk.unmount()
+    const ikinci = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    await waitForKart(ikinci.container, 'musteri')
+    sec(ikinci.container)
+    const yok = await waitForKart(ikinci.container, 'musteri')
+    expect(within(yok).queryByText(`${M('tk.g-cari')} \u2192`)).toBeNull()
+  })
 })
 
 describe('yeni teklif kabul farkları: 375', () => {
