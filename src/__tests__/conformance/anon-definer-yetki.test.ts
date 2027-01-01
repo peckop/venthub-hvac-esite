@@ -27,7 +27,7 @@ const KOK = process.cwd()
 const MIG_DIZIN = path.join(KOK, 'supabase', 'migrations')
 
 type Mig = { ad: string; sql: string }
-type Olay = 'grant' | 'revoke' | 'yeniden-dogum'
+type Olay = 'grant' | 'revoke' | 'yeniden-dogum' | 'dusur'
 
 /** Yorumları siler, tırnaklı tanımlayıcıları açar, küçük harfe indirir, boşlukları tekler. */
 function normalize(sql: string): string {
@@ -63,9 +63,27 @@ function argTipleri(args: string): string[] {
 
 const ad = (f: string) => `(?:public\\.)?${f}(?![a-z0-9_])`
 
-/** Bir fonksiyon × rol için zincir boyunca olayları sırayla toplar. `imza` = kanonik tip listesi. */
-function olaylar(zincir: Mig[], fonk: string, rol: string, imza: string[]): Olay[] {
+/** Normalize edilmiş ifadeler (zincir × migration başına bir kez; iç içe aşırı yükleme sorguları yeniden hesaplamasın). */
+const IFADE_ONBELLEK = new WeakMap<Mig, string[]>()
+function ifadeler(m: Mig): string[] {
+  let k = IFADE_ONBELLEK.get(m)
+  if (!k) {
+    k = normalize(m.sql).split(';')
+    IFADE_ONBELLEK.set(m, k)
+  }
+  return k
+}
+
+/**
+ * Bir fonksiyon × rol için zincir boyunca olayları sırayla toplar. `imza` = kanonik tip listesi.
+ * İMZA DUYARLIDIR (STS-175): argüman listesi AÇIKÇA yazılmış grant/revoke/drop/rename yalnız o imzayı etkiler (başka aşırı yükleme sayılmaz;
+ * Dosya 2 eski imzayı düşürünce yeni imzanın durumu kırılmaz). Argümansız yazım (parantezsiz / `all functions in schema`) eskisi gibi her imzayı etkiler.
+ * Farklı imzalı CREATE: o aşırı yükleme zincirin sonunda kapalıysa (son olay revoke ya da düştü) yok sayılır, değilse YENİ AŞIRI YÜKLEME AÇIK sayılır (varsayılan ACL PUBLIC'e açıktır).
+ */
+function olaylar(zincir: Mig[], fonk: string, rol: string, imza: string[], derinlik = 0): Olay[] {
   const sonuc: Olay[] = []
+  // Çağıranın yazdığı tip adları da kanonikleştirilir ('boolean' → 'bool'); yalnız ifade tarafı kanonik olsaydı eşleşme sessizce kaçardı.
+  const imzaAnahtari = imza.map((t) => TIP_ESI[t] ?? t).join(',')
   const rolDes = new RegExp(`\\b(?:to|from) (?:[a-z_]+ ?, ?)*${rol}\\b`)
   const hedef = `(?:function|routine|procedure) ${ad(fonk)}`
   const grantDes = new RegExp(`\\bgrant (?:execute|all(?: privileges)?) on (?:${hedef}|all (?:functions|routines) in schema public)\\b`)
@@ -73,15 +91,34 @@ function olaylar(zincir: Mig[], fonk: string, rol: string, imza: string[]): Olay
   const dropDes = new RegExp(`\\bdrop (?:function|routine) (?:if exists )?${ad(fonk)}`)
   const renameDes = new RegExp(`\\balter (?:function|routine) ${ad(fonk)}\\s*(?:\\([^)]*\\))? rename to`)
   const createDes = new RegExp(`\\bcreate (or replace )?function ${ad(fonk)}\\s*\\(([^)]*)\\)`)
+  const argDes = new RegExp(`(?:function|routine|procedure) (?:if exists )?${ad(fonk)}\\s*\\(([^)]*)\\)`)
+  /** Argüman listesi AÇIKÇA yazılmış ve bu imza DEĞİLSE: başka aşırı yükleme. */
+  const baskaImza = (ifade: string): boolean => {
+    const a = argDes.exec(ifade)
+    return a !== null && argTipleri(a[1]).join(',') !== imzaAnahtari
+  }
   for (const m of zincir) {
-    for (const ifade of normalize(m.sql).split(';')) {
+    for (const ifade of ifadeler(m)) {
       // ^ çapası YOK: DO bloğu içindeki `execute 'grant ...'` de ifade içinde yakalanır.
-      if (grantDes.test(ifade) && rolDes.test(ifade)) sonuc.push('grant')
-      else if (revokeDes.test(ifade) && rolDes.test(ifade)) sonuc.push('revoke')
-      else if (dropDes.test(ifade) || renameDes.test(ifade)) sonuc.push('yeniden-dogum')
-      else {
+      if (grantDes.test(ifade) && rolDes.test(ifade)) {
+        if (!baskaImza(ifade)) sonuc.push('grant')
+      } else if (revokeDes.test(ifade) && rolDes.test(ifade)) {
+        if (!baskaImza(ifade)) sonuc.push('revoke')
+      } else if (dropDes.test(ifade) || renameDes.test(ifade)) {
+        if (!baskaImza(ifade)) sonuc.push('dusur')
+      } else {
         const c = createDes.exec(ifade)
-        if (c && (!c[1] || argTipleri(c[2]).join(',') !== imza.join(','))) sonuc.push('yeniden-dogum')
+        if (c) {
+          if (argTipleri(c[2]).join(',') === imzaAnahtari) {
+            // Düz CREATE ya da düşürülmüş imzanın yeniden yaratılması: yeni işlev, varsayılan ACL (PUBLIC'e açık).
+            if (!c[1] || sonuc[sonuc.length - 1] === 'dusur') sonuc.push('yeniden-dogum')
+          } else if (derinlik === 0) {
+            const diger = olaylar(zincir, fonk, rol, argTipleri(c[2]), 1)
+            // Yeni aşırı yükleme varsayılan ACL ile AÇIK doğar; bu rol için hiç kapatılmadıysa (revoke) ya da düşürülmediyse ad açık sayılır.
+            // (Sonradan açılması o imzanın KENDİ kolunda okunur; başka imzanın durumunu bozmaz.)
+            if (!diger.includes('revoke') && !diger.includes('dusur')) sonuc.push('yeniden-dogum')
+          }
+        }
       }
     }
   }
@@ -90,7 +127,9 @@ function olaylar(zincir: Mig[], fonk: string, rol: string, imza: string[]): Olay
 
 function sonHalKapali(zincir: Mig[], fonk: string, rol: string, imza: string[]): boolean {
   const o = olaylar(zincir, fonk, rol, imza)
-  return o.length > 0 && o[o.length - 1] === 'revoke'
+  // Düşürülmüş imza da kapalıdır (çağrılamaz); yeniden yaratılırsa 'yeniden-dogum' olayı onu ACIK yapar.
+  const son = o[o.length - 1]
+  return o.length > 0 && (son === 'revoke' || son === 'dusur')
 }
 
 /** Fonksiyonun son güvenlik kipi: CREATE gövdesindeki ya da sonradan ALTER FUNCTION ... SECURITY ile. */
@@ -479,6 +518,99 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
         expect(sonHalKapali(zincir, 'cari_yetkili_ile_olustur', rol, IMZA), `cari_yetkili_ile_olustur ${rol} icin ACIK — ziyaretci cari acabilir`).toBe(true)
       }
       expect(sonHalKapali(zincir, 'cari_yetkili_ile_olustur', 'authenticated', IMZA), 'cari_yetkili_ile_olustur authenticated icin KAPANMIS — panel cari acamaz').toBe(false)
+    })
+  })
+
+  // STS-175 (1 Ocak 2027, Dosya 1a): elle teklif taslağının YENİ üç parametreli aşırı yüklemesi ve "taslağı güncelle" işlevi yalnız authenticated'a açıktır (kapı içeride: erp_yetki_alan_k ekle / degistir, canlı profil);
+  // üç iç doğrulayıcı HİÇBİR istemci rolüne açık değildir (açılırsa kiracı ve yetki kapısı olmadan cari/ürün varlığı sorgulanır). Eski iki parametreli imza yukarıdaki STS-130 kolunda sabit kalır.
+  // Gövde ve ACL davranışı teklif-taslak-guncelle-pg.test.ts'tedir (gerçek Postgres: has_function_privilege, PUBLIC dahil).
+  describe('STS-175 · elle teklif taslağı: üç parametreli aşırı yükleme, güncelleme işlevi, iç doğrulayıcılar', () => {
+    const ACIK: Array<[string, string[]]> = [
+      ['quote_manual_taslak_guncelle', ['uuid', 'jsonb', 'jsonb', 'timestamptz', 'uuid']],
+    ]
+    const KAPALI: Array<[string, string[]]> = [
+      ['quote_manual_baslik_dogrula', ['jsonb', 'uuid', 'uuid', 'text', 'bool']],
+      ['quote_manual_kalem_dogrula', ['jsonb', 'uuid', 'text']],
+      ['quote_manual_tarih_coz', ['jsonb', 'text', 'text']],
+      ['quote_items_baslik_surumu', []],
+    ]
+
+    it('BOŞLUK MUHAFIZI — yeni işlevlerin tanımı ve revoke olayı zincirde okunuyor', () => {
+      for (const [f, imza] of [...ACIK, ...KAPALI]) {
+        expect(sonKip(zincir, f), `${f} tanimi zincirde yok — okuyucu kor`).not.toBeNull()
+        expect(olaylar(zincir, f, 'anon', imza).length, `${f} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐quote_manual_taslak_guncelle: SECURITY DEFINER; public + anon + service_role KAPALI; authenticated AÇIK (kapı içeride: ERP teklif alanı degistir, canlı profil)', () => {
+      const imza = ['uuid', 'jsonb', 'jsonb', 'timestamptz', 'uuid']
+      expect(sonKip(zincir, 'quote_manual_taslak_guncelle'), 'quote_manual_taslak_guncelle DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'quote_manual_taslak_guncelle', rol, imza), `quote_manual_taslak_guncelle ${rol} icin ACIK — ziyaretci teklif degistirebilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'quote_manual_taslak_guncelle', 'authenticated', imza), 'quote_manual_taslak_guncelle authenticated icin KAPANMIS — panel taslak guncelleyemez').toBe(false)
+    })
+
+    it('⭐quote_manual_taslak_olustur (üç parametreli yeni imza): public + anon + service_role KAPALI; authenticated AÇIK; iki parametreli eski imza kolu bozulmaz', () => {
+      const imza = ['jsonb', 'jsonb', 'uuid']
+      const eski = ['jsonb', 'jsonb']
+      // Olaylar İMZA DUYARLIDIR: yeni imzanın revoke/grant olayları yeni imzada, eski imzanınkiler eski imzada okunur (ikisi birbirinin olayını saymaz).
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', rol, imza), `yeni imza ${rol} icin ACIK`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', 'authenticated', imza), 'yeni imza authenticated icin KAPALI').toBe(false)
+      // Eski imza kolu (STS-130) yeni aşırı yükleme eklendikten sonra da geçerli: anon için son olay revoke, authenticated için grant.
+      expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', 'anon', eski)).toBe(true)
+      expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', 'authenticated', eski)).toBe(false)
+      // Yeni imzanın kendi olayları var (eski imzanın olayı ödünç alınmıyor).
+      expect(olaylar(zincir, 'quote_manual_taslak_olustur', 'authenticated', imza).length).toBeGreaterThan(0)
+    })
+
+    it('AŞIRI YÜKLEME İMZA AYRIMI: eski imza düşürülünce yeni imzanın durumu kırılmaz; yeni imza açılırsa yakalanır; kapatılmamış yeni aşırı yükleme AÇIK sayılır', () => {
+      const f = 'ornek_asiri_yukleme'
+      const eskiImza = ['jsonb', 'jsonb']
+      const yeniImza = ['jsonb', 'jsonb', 'uuid']
+      const taban: Mig[] = [
+        { ad: '1.sql', sql: `create or replace function public.${f}(p_a jsonb, p_b jsonb) returns uuid language sql security definer as $$ select null::uuid $$; revoke all on function public.${f}(jsonb, jsonb) from public, anon, service_role; grant execute on function public.${f}(jsonb, jsonb) to authenticated;` },
+        { ad: '2.sql', sql: `create or replace function public.${f}(p_a jsonb, p_b jsonb, p_c uuid) returns uuid language sql security definer as $$ select null::uuid $$; revoke all on function public.${f}(jsonb, jsonb, uuid) from public, anon, service_role; grant execute on function public.${f}(jsonb, jsonb, uuid) to authenticated;` },
+      ]
+      // Taban: iki imza da kendi kolunda kapalı/açık doğru okunur.
+      for (const imza of [eskiImza, yeniImza]) {
+        for (const rol of ['public', 'anon', 'service_role']) expect(sonHalKapali(taban, f, rol, imza), `${imza.length} arguman ${rol}`).toBe(true)
+        expect(sonHalKapali(taban, f, 'authenticated', imza)).toBe(false)
+      }
+      // Dosya 2: eski imza düşer → yeni imzanın durumu DEĞİŞMEZ (gereksiz kırmızı yok); eski imza kapalı (yok) sayılır.
+      const dusur = [...taban, { ad: '3.sql', sql: `drop function public.${f}(jsonb, jsonb);` }]
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(dusur, f, rol, yeniImza), `eski imza dusunce yeni imza ${rol}`).toBe(true)
+        expect(sonHalKapali(dusur, f, rol, eskiImza), `dusen eski imza ${rol}`).toBe(true)
+      }
+      expect(sonHalKapali(dusur, f, 'authenticated', yeniImza)).toBe(false)
+      // Yeni imzayı anon'a açan grant YALNIZ yeni imzayı açar; eski imza kapalı kalır (eski imzanın olayı yeni imzaya sayılmaz, tersi de).
+      const ac = [...taban, { ad: '3.sql', sql: `grant execute on function public.${f}(jsonb, jsonb, uuid) to anon;` }]
+      expect(sonHalKapali(ac, f, 'anon', yeniImza)).toBe(false)
+      expect(sonHalKapali(ac, f, 'anon', eskiImza)).toBe(true)
+      // Eski imzayı anon'a açmak yeni imzayı açmaz.
+      const acEski = [...taban, { ad: '3.sql', sql: `grant execute on function public.${f}(jsonb, jsonb) to anon;` }]
+      expect(sonHalKapali(acEski, f, 'anon', eskiImza)).toBe(false)
+      expect(sonHalKapali(acEski, f, 'anon', yeniImza)).toBe(true)
+      // Düşürülen imzanın yeniden yaratılması (varsayılan ACL: PUBLIC'e açık) yakalanır.
+      const yenidenDogum = [...dusur, { ad: '4.sql', sql: `create or replace function public.${f}(p_a jsonb, p_b jsonb) returns uuid language sql as $$ select null::uuid $$;` }]
+      expect(sonHalKapali(yenidenDogum, f, 'anon', eskiImza)).toBe(false)
+      // Kapatılmamış yeni aşırı yükleme (revoke yok) kapalı imzayı da AÇIK gösterir (ad aynı, varsayılan ACL açık).
+      const kapatilmamis = [...taban, { ad: '3.sql', sql: `create or replace function public.${f}(p_a uuid) returns uuid language sql as $$ select null::uuid $$;` }]
+      expect(sonHalKapali(kapatilmamis, f, 'anon', yeniImza)).toBe(false)
+      expect(sonHalKapali(kapatilmamis, f, 'anon', eskiImza)).toBe(false)
+    })
+
+    it('⭐iç doğrulayıcılar (baslik, kalem, tarih): public, anon, authenticated, service_role için son hâl KAPALI', () => {
+      for (const [f, imza] of KAPALI) {
+        for (const rol of ['public', 'anon', 'authenticated', 'service_role']) {
+          expect(sonHalKapali(zincir, f, rol, imza), `${f} ${rol} icin ACIK — istemci kiraci/yetki kapisi olmadan dogrulayiciyi cagirabilir`).toBe(true)
+        }
+      }
+      expect(sonKip(zincir, 'quote_manual_baslik_dogrula')).toBe('definer')
+      expect(sonKip(zincir, 'quote_manual_kalem_dogrula')).toBe('definer')
     })
   })
 
