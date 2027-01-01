@@ -3149,8 +3149,8 @@ export type Database = {
           siparis_id: string | null
           sir_surumu: number
           son_kullanma: string
-          teslim_yontemi: string
           tenant_id: string
+          teslim_yontemi: string
           updated_at: string
         }
         ComputedFields: never
@@ -3173,8 +3173,8 @@ export type Database = {
           siparis_id?: string | null
           sir_surumu: number
           son_kullanma: string
-          teslim_yontemi: string
           tenant_id: string
+          teslim_yontemi: string
           updated_at?: string
         }
         Update: {
@@ -3196,8 +3196,8 @@ export type Database = {
           siparis_id?: string | null
           sir_surumu?: number
           son_kullanma?: string
-          teslim_yontemi?: string
           tenant_id?: string
+          teslim_yontemi?: string
           updated_at?: string
         }
         Relationships: [
@@ -6094,12 +6094,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          address_line: string | null
-          city: string | null
+          address_line?: string | null
+          city?: string | null
           company_name?: string | null
           country?: string
           created_at?: string
-          district: string | null
+          district?: string | null
           first_name?: string | null
           id?: string
           is_default?: boolean
@@ -6982,11 +6982,25 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "venthub_quote_assignments_atayan_fkey"
+            columns: ["atayan"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "venthub_quote_assignments_teklif_fk"
             columns: ["tenant_id", "quote_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "venthub_quotes"
             referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "venthub_quote_assignments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7007,6 +7021,7 @@ export type Database = {
           selection_context: Json | null
           tax_rate: number | null
           tenant_id: string
+          teslim_tarihi: string | null
           unit_price: number | null
           updated_at: string
           valid_until: string | null
@@ -7028,6 +7043,7 @@ export type Database = {
           selection_context?: Json | null
           tax_rate?: number | null
           tenant_id?: string
+          teslim_tarihi?: string | null
           unit_price?: number | null
           updated_at?: string
           valid_until?: string | null
@@ -7048,6 +7064,7 @@ export type Database = {
           selection_context?: Json | null
           tax_rate?: number | null
           tenant_id?: string
+          teslim_tarihi?: string | null
           unit_price?: number | null
           updated_at?: string
           valid_until?: string | null
@@ -7117,6 +7134,7 @@ export type Database = {
           published_email_sent_at: string | null
           quote_no: string | null
           request_email_sent_at: string | null
+          resimleri_gizle: boolean | null
           revision_no: number
           root_quote_id: string | null
           sales_project_id: string | null
@@ -7127,6 +7145,7 @@ export type Database = {
           superseded_by: string | null
           teklif_turu: string | null
           tenant_id: string
+          teslim_tarihi: string | null
           total_amount: number | null
           updated_at: string
           user_id: string | null
@@ -7161,6 +7180,7 @@ export type Database = {
           published_email_sent_at?: string | null
           quote_no?: string | null
           request_email_sent_at?: string | null
+          resimleri_gizle?: boolean | null
           revision_no?: number
           root_quote_id?: string | null
           sales_project_id?: string | null
@@ -7171,6 +7191,7 @@ export type Database = {
           superseded_by?: string | null
           teklif_turu?: string | null
           tenant_id?: string
+          teslim_tarihi?: string | null
           total_amount?: number | null
           updated_at?: string
           user_id?: string | null
@@ -7204,6 +7225,7 @@ export type Database = {
           published_email_sent_at?: string | null
           quote_no?: string | null
           request_email_sent_at?: string | null
+          resimleri_gizle?: boolean | null
           revision_no?: number
           root_quote_id?: string | null
           sales_project_id?: string | null
@@ -7214,6 +7236,7 @@ export type Database = {
           superseded_by?: string | null
           teklif_turu?: string | null
           tenant_id?: string
+          teslim_tarihi?: string | null
           total_amount?: number | null
           updated_at?: string
           user_id?: string | null
@@ -8825,6 +8848,45 @@ export type Database = {
         Args: { p_order_id: string; p_reason: string }
         Returns: Json
       }
+      quote_manual_baslik_dogrula: {
+        Args: {
+          p_aktor: string
+          p_baslik: Json
+          p_iletisim_coz: boolean
+          p_islev: string
+          p_kiraci: string
+        }
+        Returns: Json
+      }
+      quote_manual_kalem_dogrula: {
+        Args: { p_islev: string; p_kalemler: Json; p_kiraci: string }
+        Returns: Json
+      }
+      quote_manual_tarih_coz: {
+        Args: { p_alan: string; p_ham: Json; p_islev: string }
+        Returns: string
+      }
+      quote_manual_taslak_guncelle: {
+        Args: {
+          p_baslik: Json
+          p_beklenen_surum: string
+          p_istek_kimligi?: string
+          p_kalemler: Json
+          p_teklif: string
+        }
+        Returns: Json
+      }
+      quote_manual_taslak_olustur:
+        | { Args: { p_baslik: Json; p_kalemler: Json }; Returns: string }
+        | {
+            Args: { p_baslik: Json; p_istek_kimligi: string; p_kalemler: Json }
+            Returns: string
+          }
+      quote_sorumlu_ata: {
+        Args: { p_quote: string; p_user: string | null }
+        Returns: Json
+      }
+      quote_toplu_sil: { Args: { p_ids: string[] }; Returns: Json }
       rate_limits_temizle: { Args: { p_saklama?: string }; Returns: number }
       reverse_inventory_batch:
         | { Args: { p_batch_id: string }; Returns: undefined }
@@ -8832,15 +8894,6 @@ export type Database = {
             Args: { p_batch_id: string; p_max_minutes?: number }
             Returns: number
           }
-      quote_manual_taslak_olustur: {
-        Args: { p_baslik: Json; p_kalemler: Json }
-        Returns: string
-      }
-      quote_sorumlu_ata: {
-        Args: { p_quote: string; p_user: string | null }
-        Returns: Json
-      }
-      quote_toplu_sil: { Args: { p_ids: string[] }; Returns: Json }
       riza_durumum: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -8878,11 +8931,7 @@ export type Database = {
       }
       satis_kipi_oku: { Args: Record<PropertyKey, never>; Returns: Json }
       satis_talep_imha: {
-        Args: {
-          p_azami_parti?: number
-          p_butce_sn?: number
-          p_parti?: number
-        }
+        Args: { p_azami_parti?: number; p_butce_sn?: number; p_parti?: number }
         Returns: Json
       }
       satis_talep_sil_iletisim: {
@@ -8915,6 +8964,10 @@ export type Database = {
         Args: { new_role: string; user_id: string }
         Returns: boolean
       }
+      set_user_role: {
+        Args: { new_role: string; user_id: string }
+        Returns: boolean
+      }
       siparis_hazirlaniyor: {
         Args: {
           p_beklenen_guncelleme: string
@@ -8938,10 +8991,6 @@ export type Database = {
           p_order_id: string
         }
         Returns: Json
-      }
-      set_user_role: {
-        Args: { new_role: string; user_id: string }
-        Returns: boolean
       }
       submit_contact_message: {
         Args: {
