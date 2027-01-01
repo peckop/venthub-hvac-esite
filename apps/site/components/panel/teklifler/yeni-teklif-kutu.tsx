@@ -40,19 +40,22 @@ export interface KutuProps {
 export function YeniTeklifKutusu(p: KutuProps): ReactNode {
   const M = (a: string): string => p.metin[a] ?? ''
   const [sekme, setSekme] = useState<'bilgi' | 'akis'>('bilgi')
-  const eksikler: { ad: string; onClick: () => void }[] = []
-  if (p.cari === null) eksikler.push({ ad: M('bl.taraf-yok').split('{t}').join(M('bl.taraf-musteri')), onClick: p.onCariGit })
-  if (p.kalemSayisi === 0) eksikler.push({ ad: M('tk.kt-satir'), onClick: p.onKalemGit })
+  const eksikler: { ad: string; onClick: (() => void) | undefined }[] = []
+  // Masaüstü prototip ölçümü (STS-169 kabul F5): "Sıradaki adım" satırları düz metindir, düğme değildir. Telefon düzeni (sekmeli=false) satırı düğme tutar.
+  const satirDugme = p.sekmeli === false
+  if (p.cari === null) eksikler.push({ ad: M('bl.taraf-yok').split('{t}').join(M('bl.taraf-musteri')), onClick: satirDugme ? p.onCariGit : undefined })
+  if (p.kalemSayisi === 0) eksikler.push({ ad: M('tk.kt-satir'), onClick: satirDugme ? p.onKalemGit : undefined })
   const yok = '–'
   const kartlar: InfoCard[] = [
     {
       id: 'siradaki',
       baslik: M('tk.kk-baslik'),
-      ...(eksikler.length === 0 ? { metin: M('tk.ad-once-kaydet') } : { sag: M('tk.kk-eksik').split('{n}').join(String(eksikler.length)), uyari: true, satirlar: eksikler.map((e) => ({ ad: e.ad, onClick: e.onClick })) }),
+      ...(eksikler.length === 0 ? { metin: M('tk.ad-once-kaydet') } : { sag: M('tk.kk-eksik').split('{n}').join(String(eksikler.length)), uyari: true, satirlar: eksikler.map((e) => (e.onClick === undefined ? { ad: e.ad } : { ad: e.ad, onClick: e.onClick })) }),
     },
     {
       id: 'musteri',
-      baslik: M('tk.km-baslik'),
+      // Prototip: kayıtlı cari seçiliyse kart başlığı firma adıdır; seçilmemişse "Müşteri özeti" (STS-169 kabul F6).
+      baslik: p.cari === null ? M('tk.km-baslik') : p.cari.unvan,
       ...(p.cari?.uyari ? { metin: p.cari.uyari } : {}),
       satirlar: [
         { ad: M('tk.km-risk'), deger: yok },
@@ -77,8 +80,9 @@ export function YeniTeklifKutusu(p: KutuProps): ReactNode {
       : []),
   ]
   // Prototip ölçümü: Bilgi satırı 36,8 px (kalıp 32 + dolgu 4 + çizgi; prototipte kutu modeli içerik-kutusu). DS satırı `--kontrol-32` min yüksekliğini sınır-kutusu sayar:
-  // değişken yalnız bu sarmalayıcıda yükseltilir (DS dosyasına dokunulmaz).
-  const satirYuksekligi = { ['--kontrol-32']: 'calc(var(--bosluk-32) + var(--bosluk-4) + var(--cizgi-ince))' } as CSSProperties
+  // değişken yalnız bu sarmalayıcıda yükseltilir (DS dosyasına dokunulmaz). Satır aralığı: prototipte belge kabuğu `[data-belge-kabuk] [data-bilgi-kart]{line-height:18px}` verir (başlık 18, STS-169 kabul F4);
+  // bu ekranın kabuğu o öznitelikle kurulmadığı için aynı değer sarmalayıcıdan kalıtılır.
+  const satirYuksekligi = { ['--kontrol-32']: 'calc(var(--bosluk-32) + var(--bosluk-4) + var(--cizgi-ince))', lineHeight: 'var(--bosluk-18)' } as CSSProperties
   const bilgi = (
     <IstemciSonra>
       <div data-yeni-bilgi="" style={satirYuksekligi}>

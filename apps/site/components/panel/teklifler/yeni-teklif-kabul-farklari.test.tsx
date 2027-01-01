@@ -1,0 +1,107 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import type { YeniTeklifVerisi } from '@/lib/panel/teklifler/yeni-veri'
+import { yeniTeklifMetniDilden } from '@/lib/panel/teklifler/yeni-metin'
+
+import { YeniTeklif } from './yeni-teklif'
+
+/** Yeni teklif tasarım kabul ölçümü farkları (STS-169, prototip `PanelTeklif.dc.html` tur=teklif): F3, F4, F5, F6, F15, F16. */
+const T = yeniTeklifMetniDilden('tr')
+const M = (a: string): string => T[a] ?? ''
+const CARI = '11111111-1111-4111-8111-111111111111'
+const BEN = '55555555-5555-4555-8555-555555555555'
+
+function veri(): YeniTeklifVerisi {
+  return {
+    cariler: { durum: 'tamam', veri: [{ id: CARI, kod: 'C-1', unvan: 'Deneme Mekanik', para: 'TRY', uyari: null }] },
+    projeler: { durum: 'tamam', veri: [] },
+    kurlar: { durum: 'tamam', veri: { USD: 40, EUR: null } },
+    adaylar: { durum: 'tamam', adaylar: [{ id: BEN, ad: 'Ben' }] },
+    kullanici: { id: BEN, ad: 'Ben', yonetici: false, maliyetYetkisi: false },
+    bugun: '2026-12-31',
+  }
+}
+
+const genislik = (g: number): void => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: g })
+}
+
+afterEach(() => {
+  cleanup()
+})
+
+describe('yeni teklif kabul farkları: masaüstü', () => {
+  beforeEach(() => genislik(1366))
+
+  it('F3: Geçerlilik etiketinde zorunlu işareti (kırmızı *) yoktur', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    await screen.findByText(M('ta.gecerlilik'))
+    const alan = container.querySelector('[data-gec-tarih]')
+    expect(alan).not.toBeNull()
+    expect(alan?.textContent ?? '').not.toContain('*')
+  })
+
+  it('F4: Bilgi kutusu satır aralığı 18 birimlik token ile gelir (prototip belge kabuğu kuralı)', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    await screen.findByText(M('tk.kk-baslik'))
+    const sarmal = container.querySelector<HTMLElement>('[data-yeni-bilgi]')
+    expect(sarmal?.style.lineHeight).toBe('var(--bosluk-18)')
+  })
+
+  it('F5: "Müşteri seçilmedi" ve "Belgede satır yok" düz metindir, düğme değildir', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    const kart = await waitForKart(container, 'siradaki')
+    expect(within(kart).getByText(M('tk.kt-satir'))).toBeTruthy()
+    expect(within(kart).queryByRole('button', { name: new RegExp(M('tk.kt-satir')) })).toBeNull()
+    expect(within(kart).queryByRole('button', { name: /seçilmedi|eklenmedi|yok/i })).toBeNull()
+  })
+
+  it('F6: cari seçilmemişken kart başlığı "Müşteri özeti", seçilince firma adıdır', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    const kart = await waitForKart(container, 'musteri')
+    expect(within(kart).getByText(M('tk.km-baslik'))).toBeTruthy()
+    const kutu = screen.getAllByRole('combobox').find((k) => k.tagName === 'INPUT')
+    expect(kutu).toBeDefined()
+    if (kutu === undefined) return
+    fireEvent.click(kutu)
+    fireEvent.keyDown(kutu, { key: 'ArrowDown' })
+    fireEvent.keyDown(kutu, { key: 'Enter' })
+    const dolu = await waitForKart(container, 'musteri')
+    expect(within(dolu).queryByText(M('tk.km-baslik'))).toBeNull()
+    expect(dolu.querySelector('[data-bilgi-baslik]')?.textContent ?? '').toContain('Deneme Mekanik')
+  })
+})
+
+describe('yeni teklif kabul farkları: 375', () => {
+  beforeEach(() => genislik(375))
+
+  it('F15: müşteri kartı etiketi 600, F16: etkin sekme dolgusu --p2-tint', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    const kart = await waitFor(() => container.querySelector<HTMLElement>('[data-yeni-musteri-karti]'))
+    const etiket = kart.querySelector('small')
+    expect(etiket?.style.fontWeight).toBe('600')
+    const sekme = screen.getAllByRole('tab').find((s) => s.getAttribute('aria-selected') === 'true')
+    expect(sekme?.style.background).toContain('--p2-tint')
+    expect(sekme?.style.background).not.toContain('--surface-inset')
+  })
+
+  it('F5 telefon: eksik satırları düğme kalır (telefon düzeni değişmedi)', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    const kart = await waitForKart(container, 'siradaki')
+    expect(within(kart).getAllByRole('button').length).toBeGreaterThan(0)
+  })
+})
+
+async function waitFor<T>(oku: () => T | null): Promise<T> {
+  for (let i = 0; i < 60; i += 1) {
+    const d = oku()
+    if (d !== null) return d
+    await new Promise((r) => setTimeout(r, 25))
+  }
+  throw new Error('öğe çizilmedi')
+}
+
+async function waitForKart(container: HTMLElement, id: string): Promise<HTMLElement> {
+  return waitFor(() => container.querySelector<HTMLElement>(`[data-bilgi-kart="${id}"]`))
+}

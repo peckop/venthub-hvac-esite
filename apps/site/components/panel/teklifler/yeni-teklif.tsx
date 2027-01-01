@@ -468,14 +468,14 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
             <div className="vh-belge" data-gf="0" data-ms="kalemler" data-alt={telSekme === 'kalemler' ? 'kalemler' : ''} style={{ minWidth: 0, gap: 'calc(var(--bosluk-14) / 2)' /* prototip telefon kartı: bölümler arası 7 (belge.css:126; token 7 yok: 14/2); `[data-vh-panel-teklif]` kartta olsa panel.css:182 8'e zorlar */ }}>
               <nav role="tablist" aria-label={M('tk.alt-sekme')} style={{ display: 'flex', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-4) 0 var(--bosluk-8)', overflowX: 'auto' }}>
                 {telefonSekmeleri.map((s) => (
-                  <button key={s.id} type="button" role="tab" aria-selected={telSekme === s.id} onClick={() => setTelSekme(s.id)} style={{ flex: 'none', minHeight: 'var(--hedef-dokunma, 44px)', padding: '0 var(--bosluk-10)', border: 0, borderRadius: 'var(--bosluk-6)', background: telSekme === s.id ? 'hsl(var(--surface-inset))' : 'transparent', color: telSekme === s.id ? 'hsl(var(--text-strong))' : 'hsl(var(--text-body))', fontFamily: 'inherit', fontSize: 'var(--size-body)', fontWeight: telSekme === s.id ? 700 : 500, cursor: 'pointer' }}>
+                  <button key={s.id} type="button" role="tab" aria-selected={telSekme === s.id} onClick={() => setTelSekme(s.id)} style={{ flex: 'none', minHeight: 'var(--hedef-dokunma, 44px)', padding: '0 var(--bosluk-10)', border: 0, borderRadius: 'var(--bosluk-6)', background: telSekme === s.id ? 'hsl(var(--p2-tint))' : 'transparent', color: telSekme === s.id ? 'hsl(var(--text-strong))' : 'hsl(var(--text-body))', fontFamily: 'inherit', fontSize: 'var(--size-body)', fontWeight: telSekme === s.id ? 700 : 500, cursor: 'pointer' }}>
                     {s.ad}
                   </button>
                 ))}
               </nav>
               <button type="button" data-yeni-musteri-karti="" onClick={() => setMusteriAcik(true)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)', boxSizing: 'border-box', width: '100%', marginBottom: 'var(--bosluk-12)', padding: 'var(--bosluk-12)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-subtle))', color: 'hsl(var(--text-strong))', fontFamily: 'inherit', fontSize: 'var(--size-body)', textAlign: 'left', cursor: 'pointer' }}>
                 <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', flex: 1, minWidth: 0 }}>
-                  <small style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-muted))' }}>{M('tk.ad-musteri')}</small>
+                  <small style={{ fontSize: 'var(--size-caption)', fontWeight: 600, color: 'hsl(var(--text-muted))' }}>{M('tk.ad-musteri')}</small>
                   <b style={{ fontWeight: 700 }}>{musteriAd}</b>
                   <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-muted))' }}>{musteriAlt}</span>
                 </span>
@@ -545,7 +545,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, simgeler = {}, 
 
   return (
     // Prototip ölçümü (1366): sayfa yan boşluğu 10 (`--space-page`), komut kutusu 4/8 dolgulu, ana bloklar arası 12; ana alan kabuğun kalan yüksekliğini doldurur (alt şerit dipte).
-    <main id="icerik" data-gf-kabuk="" data-yeni-teklif="" style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', gap: 'var(--bosluk-12)', padding: '0 var(--bosluk-10)' }}>
+    <main id="icerik" data-gf-kabuk="" data-yeni-teklif="" style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-12) var(--bosluk-10) 0' }}>
       <h1 style={{ position: 'absolute', width: 1, height: 1, margin: 0, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}>{M('tk.yeni')}</h1>
       <IstemciSonra>
         <div data-yeni-komut="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-4) var(--bosluk-8)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-page))' }}>

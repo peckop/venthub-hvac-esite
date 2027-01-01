@@ -131,7 +131,7 @@ export function YeniTeklifAlanlari(p: AlanlarProps): ReactNode {
       <div className="vh-belge-a" data-kol="sag" data-ust-kap="sag">
         <div className="vh-belge-gec">
           <div data-gec-tarih="" data-ozel={cipSecili === undefined ? '1' : '0'}>
-            <TextField etiket={M('ta.gecerlilik')} deger={baslik.gecerlilik} onDeger={(v) => p.onDegis('gecerlilik', v)} yerTutucu="GG.AA.YYYY" hata={hata('gecerlilik')} zorunlu />
+            <TextField etiket={M('ta.gecerlilik')} deger={baslik.gecerlilik} onDeger={(v) => p.onDegis('gecerlilik', v)} yerTutucu="GG.AA.YYYY" hata={hata('gecerlilik')} />
           </div>
           <span className="vh-belge-gec-kalan" data-gecti={kalan !== null && kalan < 0 ? 'evet' : ''}>
             {kalan === null ? '' : `(${doldur(M('tk.gun-kaldi'), { n: kalan })})`}
