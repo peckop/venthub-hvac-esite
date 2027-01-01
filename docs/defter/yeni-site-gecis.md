@@ -174,6 +174,7 @@ durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11
 | ALT-374 | global-error.tsx gerçek hatayla doğrulansın | Backlog | ALTYAPI |
 | ALT-427 | Geçiş günü: yeni site imaj derlemesine VENTHUB_YAYIN=canli verilsin; duman testi… | Backlog | ALTYAPI |
 | ALT-465 | Yayın geçişinde eski kapsayıcı kaldırılırken tek istek ~4 sn donuyor (502 seyrek): müşteriye açılıştan önce Traefik yeniden deneme etiketi belgeden doğrulanıp ayrıca onaya gelir | Backlog | ALTYAPI |
+| ALT-497 | Açılış öncesi (müşteriye açılmadan): kapanış günlük satırları (`kapanis-*`) kapsayıcı silinince gidiyor; günlük sürücüsünün kalıcı yere bağlanması (barındırma ayarı) OPS kararıyla bekliyor. 1 Ocak ölçümü: iki yayın geçişinde 1 ve 0 hatalı istek (geçiş başına tek 504 beklenir), drain etkisi kanıtlanamadı | Backlog | ALTYAPI |
 | EDG-8 | order-housekeeping ve admin-iyzico-reconcile | Backlog | EDGE |
 | KTL-159 | Sonradan açılan 142 ürün + 3 görselsiz | Backlog | KATALOG |
 | OPS-180 | Yeni vitrin geçişi | To Do | OPS |
