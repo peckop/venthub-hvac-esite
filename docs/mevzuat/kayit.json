@@ -151,7 +151,7 @@
       "konu": [
         "erp"
       ],
-      "kapsam": "Sanayi ve Teknoloji Bakanlığı tarafından, 2010/643 sayılı Bakanlar Kurulu Kararı ile yürürlüğe konulan 'Enerji ile İlgili Ürünlerin Çevreye Duyarlı Tasarımına İlişkin Yönetmelik'in uygulanması amacıyla çıkarılmıştır. Kendi metninde açıkça hem (AB) 2019/1781 hem de onu değiştiren (AB) 2021/341 esas alınarak hazırlandığı belirtilmiştir; yani AB'nin iki ayrı tüzüğünü tek TR tebliğinde birleştirmiştir. Kapsam/eşikler AB metniyle aynıdır (motor ve VSD tanımları, IE2/IE3/IE4 eşikleri, muafiyetler).",
+      "kapsam": "Sanayi ve Teknoloji Bakanlığı tarafından, 2010/643 sayılı Bakanlar Kurulu Kararı ile yürürlüğe konulan 'Enerji ile İlgili Ürünlerin Çevreye Duyarlı Tasarımına İlişkin Yönetmelik'in uygulanması amacıyla çıkarılmıştır (o yönetmelik kalktı; 5187 sayılı CK ile yürürlüğe konan yönetmeliğin Md.23(2) hükmü gereği atıf yeni yönetmeliğe sayılır, bkz. TR-YON-ERP-2009/125). Kendi metninde açıkça hem (AB) 2019/1781 hem de onu değiştiren (AB) 2021/341 esas alınarak hazırlandığı belirtilmiştir; yani AB'nin iki ayrı tüzüğünü tek TR tebliğinde birleştirmiştir. Kapsam/eşikler AB metniyle aynıdır (motor ve VSD tanımları, IE2/IE3/IE4 eşikleri, muafiyetler).",
       "tarihler": {
         "kabul": "BULUNAMADI (tebliğ imza/kabul tarihi ayrıca belirtilmemiş, yalnız Resmî Gazete yayım tarihi var)",
         "yayim": "2021-04-28 (Resmî Gazete Sayı 31468)",
@@ -1908,7 +1908,7 @@
         "erp",
         "enerji-etiketi"
       ],
-      "kapsam": "Havalandırma ünitelerinin (VU) piyasaya arzı/hizmete sunulması için çevreye duyarlı tasarım (ecodesign) şartlarını belirler. Kapsam dışı: tek yönlü ünitelerde hava akımı başına <30W elektrik giriş gücü (bilgi şartları hariç); çift yönlü (BVU) ünitelerde fan başına <30W toplam elektrik giriş gücü (bilgi şartları hariç); sadece gövdeye sahip aksiyel/santrifüj fanlar (327/2011 kapsamı); patlayıcı ortamda çalışanlar; acil/yangın güvenliği amaçlı kısa süreli çalışanlar (305/2011 temel şartlarına uygun); yalnız taşınan hava 100°C üzerinde, motor ortamı 65°C üzerinde ya da -40°C altında çalışmak üzere belirtilenler; yalnız zehirli, çok aşındırıcı, yanıcı ya da aşındırıcı maddeli ortam için belirtilenler; ısı pompalı üniteler; mutfak davlumbazları (66/2014 kapsamı). RVU (konut tipi, azami debi ≤250 m3/h veya 250-1000 m3/h arası ve konut kullanımı beyanlı) / NRVU (konut dışı) ayrımı yapılır. Çift yönlü ünitelerde (BVU) ısı geri kazanım sistemi (HRS) ve termal bypass tesisatı zorunludur; filtreli ünitelerde görsel filtre değişim uyarı sinyali şarttır.",
+      "kapsam": "Havalandırma ünitelerinin (VU) piyasaya arzı/hizmete sunulması için çevreye duyarlı tasarım (ecodesign) şartlarını belirler. Kapsam dışı: elektrik giriş gücü <30 W olan tek yönlü üniteler (bilgi şartları hariç); fanların toplam elektrik giriş gücü hava akımı başına <30 W olan çift yönlü (BVU) üniteler (bilgi şartları hariç); sadece gövdeye sahip aksiyel/santrifüj fanlar (327/2011 kapsamı); patlayıcı ortamda çalışanlar; acil/yangın güvenliği amaçlı kısa süreli çalışanlar (305/2011 temel şartlarına uygun); yalnız taşınan hava 100°C üzerinde, motor ortamı 65°C üzerinde ya da -40°C altında çalışmak üzere belirtilenler; yalnız zehirli, çok aşındırıcı, yanıcı ya da aşındırıcı maddeli ortam için belirtilenler; ısı pompalı üniteler; mutfak davlumbazları (66/2014 kapsamı). RVU (konut tipi, azami debi ≤250 m3/h veya 250-1000 m3/h arası ve konut kullanımı beyanlı) / NRVU (konut dışı) ayrımı yapılır. Çift yönlü ünitelerde (BVU) ısı geri kazanım sistemi (HRS) ve termal bypass tesisatı zorunludur; filtreli ünitelerde görsel filtre değişim uyarı sinyali şarttır.",
       "tarihler": {
         "kabul": "2014-07-07",
         "yayim": "2014-11-25 (OJ L 337/8)",
@@ -1931,12 +1931,13 @@
       ],
       "iliski_notlari": [
         "Directive 2009/125/EC çerçevesinde ilk kez havalandırma üniteleri için uygulama tüzüğü — önceki ayrı bir ecodesign tüzüğünün yerini almıyor, yeni bir ürün grubu düzenliyor.",
-        "(EU) 2016/2282 — 30 Kasım 2016, yalnız Ek VI (piyasa gözetimi doğrulama toleransları) değiştirildi"
+        "(EU) 2016/2282 — 30 Kasım 2016, yalnız Ek VI (piyasa gözetimi doğrulama toleransları) değiştirildi",
+        "(EU) 2020/1000 — 9 Temmuz 2020 (OJ L 221/105, 10.7.2020): bazı dil sürümlerinde Md.1(2)(g)/(h) ve Ek I/IV/V terim düzeltmesi; İngilizce metnin içeriği değişmez (MVZ-47)."
       ],
       "durum": "gecis-doneminde",
       "durum_notu": "yururlukte (ESPR (EU) 2024/1781 çerçevesinde havalandırma üniteleri özelinde eski Ecodesign Direktifi hükümleri 31 Aralık 2026'ya kadar geçiş rejimiyle uygulanmaya devam ediyor — bkz. EU-2024/1781 kalemi)",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-1253_2014.json",
-      "resmi_kaynak_sayisi": 8,
+      "resmi_kaynak_sayisi": 9,
       "etkilenen_aileler": [
         {
           "slug": "vortice-isi-geri-kazanim",
@@ -1998,7 +1999,7 @@
         "6 Kasım 2026 ölçümü: 2020/1000 değişikliği Yayın Ofisi'nde var, kayıtta yalnız 2016/2282 yazılı; metni okunmadı. Komisyon revizyon sayfası gövdesi hâlâ \"May 2025\" diyor (dateModified 2026-03-09): sapma şüphesi sürüyor.",
         "7 Kasım 2026 (MVZ-5): 2020/1000 yalnızca bazı dil sürümlerinde Md 1(2)(g) hatasını düzeltiyor (metin okundu); esaslı değişiklik değil."
       ],
-      "son_kontrol": "2026-12-04",
+      "son_kontrol": "2027-01-01",
       "eksen": "E"
     },
     {
@@ -2094,7 +2095,7 @@
         "erp",
         "enerji-etiketi"
       ],
-      "kapsam": "1253/2014/AB'nin doğrudan TR karşılığı; aynı tanımlar (KTHÜ/HÜ, ÇYHÜ/TYHÜ), aynı 30 W eşiği ve aynı istisnalar Türkçeleştirilerek aktarılmış. Sanayi ve Teknoloji Bakanlığı tarafından yürütülür. Dayanağı: 7223 sayılı Ürün Güvenliği ve Teknik Düzenlemeler Kanunu ve 2010/643 sayılı BKK ile yürürlüğe konan çerçeve yönetmelik.",
+      "kapsam": "1253/2014/AB'nin doğrudan TR karşılığı; aynı tanımlar (KTHÜ/HÜ, ÇYHÜ/TYHÜ), aynı 30 W eşiği ve aynı istisnalar Türkçeleştirilerek aktarılmış. Sanayi ve Teknoloji Bakanlığı tarafından yürütülür. Dayanağı: 7223 sayılı Ürün Güvenliği ve Teknik Düzenlemeler Kanunu ve çerçeve yönetmelik (tebliğ Md.3 2010/643 BKK'li yönetmeliği anar; o yönetmelik kalktı, 5187 sayılı Cumhurbaşkanı Kararı ile yürürlüğe konan yönetmeliğin Md.23(2) hükmü gereği atıf yeni yönetmeliğe sayılır, bkz. TR-YON-ERP-2009/125).",
       "tarihler": {
         "kabul": "",
         "yayim": "2021-05-25 (RG Sayı 31491)",
@@ -2252,29 +2253,32 @@
     },
     {
       "kimlik": "TR-YON-ERP-2009/125",
-      "ad": "Enerji ile İlgili Ürünlerin Çevreye Duyarlı Tasarımına İlişkin Yönetmelik (2009/125/AT çerçeve direktifinin TR karşılığı)",
+      "ad": "Enerji ile İlgili Ürünlerin Çevreye Duyarlı Tasarımına İlişkin Yönetmelik (Cumhurbaşkanı Kararı 5187, RG 5/2/2022-31741; 2009/125/AT çerçeve direktifinin TR karşılığı)",
       "tur": "yonetmelik",
       "yetki": "TR",
       "konu": [
         "cerceve",
         "erp"
       ],
-      "kapsam": "TR'nin ecodesign çerçeve yönetmeliği; 23/6/2010 tarihli ve 2010/643 sayılı Bakanlar Kurulu Kararı ile yürürlüğe konmuştur. SGM tebliğleri (2021/18 dahil) bu yönetmeliğe dayanılarak çıkarılır.",
+      "kapsam": "TR'nin ecodesign çerçeve yönetmeliği; 4/2/2022 tarihli ve 5187 sayılı Cumhurbaşkanı Kararı ile yürürlüğe konmuştur (RG 5/2/2022-31741, Md.24 yayımı tarihinde yürürlük). Md.23(1) ile 23/6/2010 tarihli ve 2010/643 sayılı BKK ile yürürlüğe konan önceki aynı adlı yönetmelik kaldırılmış; Md.23(2) gereği eski yönetmeliğe yapılan atıflar bu yönetmeliğe sayılır. SGM tebliğleri (2021/18 dahil) bu çerçeveye dayanır; uygunluk, CE, imalatçı/ithalatçı/dağıtıcı yükümlülükleri Md.5-8'de. Kimlik eski adıyla korunur (bağımlı kalemler bu kimliğe bağlı).",
       "tarihler": {
-        "kabul": "2010-06-23 (BKK 2010/643)",
-        "yayim": "BULUNAMADI (bu eksende RG tarih/sayısı ayrıca doğrulanmadı, yalnız SGM-2021/18 tebliğinin dayanak maddesinden BKK tarih/no teyit edildi)",
-        "yururluk": "BULUNAMADI",
+        "kabul": "2022-02-04 (Cumhurbaşkanı Kararı 5187)",
+        "yayim": "2022-02-05 (RG 31741)",
+        "yururluk": "2022-02-05 (Md.24, yayımı tarihinde)",
         "uygulama_asamalari": []
       },
-      "yerini_aldigi": [],
+      "yerini_aldigi": [
+        "2010/643 sayılı BKK ile yürürlüğe konan Enerji ile İlgili Ürünlerin Çevreye Duyarlı Tasarımına İlişkin Yönetmelik (5187 Md.23(1))"
+      ],
       "degistirenler": [],
       "karsilik": [],
       "iliski_notlari": [
-        "EU-2009/125/EC (çerçeve direktif)"
+        "EU-2009/125/EC (çerçeve direktif)",
+        "Yürürlükteki metin 5187 sayılı Cumhurbaşkanı Kararı ile yürürlüğe konan yönetmeliktir (RG 5/2/2022-31741). 2010/643 BKK ile yürürlüğe konan önceki aynı adlı yönetmelik 5187 Md.23(1) ile kaldırıldı; Md.23(2) gereği SGM tebliğlerindeki 2010/643 atıfları bu yönetmeliğe sayılır (MVZ-47)."
       ],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/TR-YON-ERP-2009_125.json",
-      "resmi_kaynak_sayisi": 2,
+      "resmi_kaynak_sayisi": 3,
       "etkilenen_aileler": [],
       "urun_sayfasi_sartlari": [],
       "acik_sorular": [
@@ -2282,7 +2286,7 @@
         "6 Kasım 2026: Resmî Gazete ve mevzuat.gov.tr ağ düzeyinde yanıt vermedi (zaman aşımı); ham çekim ve son altı hafta değişiklik taraması yapılamadı, son_kontrol yenilenmedi.",
         "8 Kasım 2026 keşif okuması (okuyucu aracı/WebFetch; M3.3 gereği kanıt değil, sha256 yok, bu makineden Resmî Gazete ve mevzuat.gov.tr HTTPS zaman aşımı veriyor): Dayanak alıntısı (RG 25.05.2021/31491 Havalandırma Üniteleri tebliği Md 3) birebir; yönetmeliğin kendi RG künyesi resmî kaynakta yine bulunamadı."
       ],
-      "son_kontrol": "2026-11-08",
+      "son_kontrol": "2027-01-01",
       "eksen": "E"
     },
     {
@@ -4197,5 +4201,5 @@
       "etki": "EN 12101-3'ün CPR altındaki resmi uyumlaştırılmış-standart statüsü ve F200/F300/F400/F600 sınıflarının tam tanımı CEN'in kendi kataloğundan doğrulanamadı; yalnız ikincil sanayi kataloğu siteleri (standards.iteh.ai, genorma.com — resmi değil) kullanıldı."
     }
   ],
-  "guncellendi": "2026-12-30"
+  "guncellendi": "2027-01-01"
 }

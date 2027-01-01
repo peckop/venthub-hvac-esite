@@ -30,6 +30,22 @@
       "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: windows-1254 (mevzuat.gov.tr için utf-8) çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
       "alinti": "2010/643 sayılı Bakanlar Kurulu Kararı ile yürürlüğe konulan",
       "alinti_dogrulandi": true
+    },
+    {
+      "url": "https://www.mevzuat.gov.tr/MevzuatMetin/21.5.5187.pdf",
+      "son_url": "https://www.mevzuat.gov.tr/MevzuatMetin/21.5.5187.pdf",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2027-01-01",
+      "yayinci": "www.mevzuat.gov.tr",
+      "resmi": true,
+      "yontem": "ham çekim (ham-cekim.cjs --kaydet) + yerleşik tarayıcı aynı köken fetch/crypto.subtle SHA-256 ile çapraz ölçüm (iki ölçüm aynı sha); metin pdftotext -layout ile ham bayttan çıkarıldı (gömülü yazı tipi Türkçe harfleri bozuyor; madde yapısı ve Md.23 satırı birebir)",
+      "bayt": 344755,
+      "sha256_ilk12": "ed0b69a2d6de",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü PDF baytı; PDF olduğu için metin sha'sı kanıt olarak kullanılmaz",
+      "durum_satiri": "5187 sayılı Cumhurbaşkanı Kararı ile yürürlüğe konan yönetmelik (Karar 4/2/2022, RG 5/2/2022-31741); Md.24 yayımı tarihinde yürürlük. Md.23(1) 2010/643 BKK'li önceki yönetmeliği kaldırır; Md.23(2) eski atıfları bu yönetmeliğe sayar.",
+      "alinti": "MADDE 23- (1) 23/6/2010 tarihli ve 2010/643 sayılı Bakanlar Kurulu Kararı ile yürürlüğe konulan Enerji ile İlgili Ürünlerin Çevreye Duyarlı Tasarımına İlişkin Yönetmelik yürürlükten kaldırılmıştır. (2) Mevzuatta, birinci fıkra ile yürürlükten kaldırılan Enerji ile İlgili Ürünlerin Çevreye Duyarlı Tasarımına İlişkin Yönetmeliğe yapılan atıflar bu Yönetmeliğe yapılmış sayılır.",
+      "alinti_dogrulandi": true
     }
   ]
 }
