@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { teklifCsvIndir, teklifSorumluAdaylari, teklifSorumluAta, teklifTaslakAc, teklifUrunAra, teklifYerleri, teklifYetkiliEkle, teklifYetkilileri } from './eylemler'
+import { teklifCsvIndir, teklifSorumluAdaylari, teklifSorumluAta, teklifTaslakAc, teklifTaslakGuncelle, teklifTaslakSurumu, teklifUrunAra, teklifYerleri, teklifYetkiliEkle, teklifYetkilileri } from './eylemler'
 
 /** Sunucu eylemi ince kabuktur: kapı ilk ifade, kimlik YALNIZ belirteçten, süzgeç HAM olarak servise gider (doğrulama `disa-aktar.ts`'tedir). */
 const sira = vi.hoisted(() => [] as string[])
@@ -17,6 +17,9 @@ const taslak = vi.hoisted(() => vi.fn())
 const arama = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/panel/teklifler/taslak-yazma', () => ({ manuelTaslakAc: taslak }))
 vi.mock('@/lib/panel/teklifler/urun-arama', () => ({ urunAra: arama }))
+const guncelle = vi.hoisted(() => vi.fn())
+const surumOku = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/panel/teklifler/taslak-guncelle', () => ({ taslakGuncelle: guncelle, taslakSurumuOku: surumOku }))
 const yetkililer = vi.hoisted(() => vi.fn())
 const yerler = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/panel/teklifler/musteri-okuma', () => ({ yetkilileriOku: yetkililer, yerleriOku: yerler }))
@@ -28,7 +31,7 @@ const KIM = { oturumRolu: 'super_admin', kiraciId: 'k-1', benimId: 'ben-1' }
 
 beforeEach(() => {
   sira.length = 0
-  for (const f of [kapi, fabrika, cagiran, disaAktar, taslak, arama, yetkililer, yerler, yetkiliEkleServis]) f.mockReset()
+  for (const f of [kapi, fabrika, cagiran, disaAktar, taslak, arama, guncelle, surumOku, yetkililer, yerler, yetkiliEkleServis]) f.mockReset()
   kapi.mockImplementation(async () => {
     sira.push('kapi')
   })
@@ -112,6 +115,47 @@ describe('teklifTaslakAc (STS-169)', () => {
     taslak.mockResolvedValue({ ok: true, id: '33333333-3333-4333-8333-333333333333' })
     await teklifTaslakAc({ cari_id: 'x', sorumlu_id: 'baskasi' })
     expect(taslak).toHaveBeenCalledWith(istemci, { cari_id: 'x', sorumlu_id: 'ben-1' })
+  })
+})
+
+describe('teklifTaslakGuncelle / teklifTaslakSurumu (STS-177)', () => {
+  const SURUM = '2027-01-01T12:00:00.123456+00:00'
+
+  it('kapı geçmezse hiçbir şey çalışmaz', async () => {
+    kapi.mockRejectedValue(new Error('NEXT_NOT_FOUND'))
+    await expect(teklifTaslakGuncelle({})).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(teklifTaslakSurumu('t')).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(fabrika).not.toHaveBeenCalled()
+    expect(guncelle).not.toHaveBeenCalled()
+    expect(surumOku).not.toHaveBeenCalled()
+  })
+
+  it('güncelle: kapı önce, istemci sonra; HAM girdi çekirdeğe AYNEN gider (sürüm metni dokunulmadan) ve dönüş aynen döner', async () => {
+    guncelle.mockResolvedValue({ ok: true, id: 't-1', surum: SURUM })
+    const ham = { teklif_id: 't-1', beklenen_surum: SURUM, baslik: { cari_id: 'saldirgan' }, kiraci: 'baska' }
+    expect(await teklifTaslakGuncelle(ham)).toEqual({ ok: true, id: 't-1', surum: SURUM })
+    expect(sira).toEqual(['kapi', 'istemci'])
+    expect(guncelle).toHaveBeenCalledWith(istemci, ham)
+    expect(cagiran).not.toHaveBeenCalled()
+  })
+
+  it('güncelle: çekirdeğin hata kodu sabit şekille aynen döner', async () => {
+    guncelle.mockResolvedValue({ ok: false, kod: 'surum-eski' })
+    expect(await teklifTaslakGuncelle({})).toEqual({ ok: false, kod: 'surum-eski' })
+  })
+
+  it('sürüm: kapı önce, kiracı YALNIZ belirteçten (imzada yok); teklif kimliği ham gider, sürüm metni aynen döner', async () => {
+    surumOku.mockResolvedValue({ ok: true, surum: SURUM })
+    expect(await teklifTaslakSurumu('t-1')).toEqual({ ok: true, surum: SURUM })
+    expect(sira).toEqual(['kapi', 'istemci'])
+    expect(surumOku).toHaveBeenCalledWith(istemci, 'k-1', 't-1')
+  })
+
+  it('sürüm: oturum ya da kiracı yoksa kiracı null gider (çekirdek yetkisiz döner)', async () => {
+    cagiran.mockResolvedValue({ oturumRolu: null, kiraciId: null, benimId: null })
+    surumOku.mockResolvedValue({ ok: false, kod: 'yetkisiz' })
+    expect(await teklifTaslakSurumu('t-1')).toEqual({ ok: false, kod: 'yetkisiz' })
+    expect(surumOku).toHaveBeenCalledWith(istemci, null, 't-1')
   })
 })
 

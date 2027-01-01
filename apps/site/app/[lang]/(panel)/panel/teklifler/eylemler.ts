@@ -7,6 +7,7 @@ import { cagiranBilgisi } from '@/lib/panel/teklifler/kimlik'
 import { csvMetniDilden } from '@/lib/panel/teklifler/metin'
 import { type Okuma, type YerOzeti, type YetkiliOzeti, yerleriOku, yetkilileriOku } from '@/lib/panel/teklifler/musteri-okuma'
 import { sorumluyuZorla } from '@/lib/panel/teklifler/sorumlu-kurali'
+import { type TaslakGuncelleSonucu, type TaslakSurumSonucu, taslakGuncelle, taslakSurumuOku } from '@/lib/panel/teklifler/taslak-guncelle'
 import { manuelTaslakAc, type TaslakSonucu } from '@/lib/panel/teklifler/taslak-yazma'
 import { type UrunAramaSonucu, urunAra } from '@/lib/panel/teklifler/urun-arama'
 import { type YetkiliSonucu, yetkiliEkle } from '@/lib/panel/teklifler/yetkili-ekle'
@@ -22,7 +23,8 @@ import { panelKapisi } from '@/lib/yetki'
  *  - kiracı ve kimlik imzada YOKTUR (istemci veremez); dil istemciden gelir ama doğrulanır; süzgeç (hızlı görünüm, tarih, kaynak, durum, arama) istemciden gelir ve
  *    `teklifDisaAktar`ta doğrulanır (geçersizse ret); arama metni yalnız bu çağrının gövdesindedir, sunucuda uygulanır, izde ve adreste YOKTUR;
  *  - dönüş SABİT şekildir: ham hata metni ve SQL istemciye gitmez, yalnız kod.
- * Yazma eylemleri: `teklifSorumluAta` (STS-154; YALNIZ `quote_sorumlu_ata`) ve `teklifTaslakAc` (STS-169; YALNIZ `quote_manual_taslak_olustur`); kapı (yetki, kiracı, hedef personel, denetim) işlevlerin içindedir. Gönder, Kabul, Siparişe, Revize,
+ * Yazma eylemleri: `teklifSorumluAta` (STS-154; YALNIZ `quote_sorumlu_ata`), `teklifTaslakAc` (STS-169; YALNIZ `quote_manual_taslak_olustur`) ve `teklifTaslakGuncelle` (STS-177; YALNIZ `quote_manual_taslak_guncelle`);
+ * kapı (yetki, kiracı, hedef personel, denetim) işlevlerin içindedir. `teklifTaslakSurumu` yalnız okur (teklifin `updated_at` sürümü, metin). Gönder, Kabul, Siparişe, Revize,
  * Kayıp, İptal, Sil bu dilimde kapalıdır. Dosya `'use server'` olduğundan yalnız async işlev dışa açılır.
  */
 export async function teklifCsvIndir(dil: string, suzgec?: unknown, secili?: unknown): Promise<DisaAktarSonucu> {
@@ -64,6 +66,25 @@ export async function teklifTaslakAc(girdi: unknown): Promise<TaslakSonucu> {
   const supabase = await supabaseSunucuIstemcisi()
   const kim = await cagiranBilgisi(supabase)
   return manuelTaslakAc(supabase, sorumluyuZorla(girdi, kim))
+}
+
+/**
+ * Mevcut elle teklif TASLAĞINI günceller (STS-177). YALNIZ `quote_manual_taslak_guncelle` (kapı işlevin içinde: `erp_yetki_alan_k('teklif','degistir')`, kiracı canlı profilden, yalnız taslak,
+ * yönetici ya da sorumlu). Girdi HAM değerdir: `taslakGuncelle` işlevle aynı sınırlarda doğrular (sürüm METİN, başlıkta açık liste, `cari_id`/`sorumlu_id`/`contact_*` reddedilir); geçersiz girdi RPC'ye gitmez.
+ * Kiracı ve kimlik imzada YOKTUR (işlev oturumdan çözer, kural 12). Dönüş sabit şekil: kimlik + yeni sürüm metni ya da kod (ham hata metni yok).
+ */
+export async function teklifTaslakGuncelle(girdi: unknown): Promise<TaslakGuncelleSonucu> {
+  await panelKapisi()
+  const supabase = await supabaseSunucuIstemcisi()
+  return taslakGuncelle(supabase, girdi)
+}
+
+/** Kayıt ekranının `beklenen_surum` kaynağı: teklifin güncel `updated_at` değeri METİN olarak (Date'e çevrilmez). Kiracı yalnız doğrulanmış belirteçten; başka kiracının teklifi `bulunamadi`. */
+export async function teklifTaslakSurumu(teklifId: unknown): Promise<TaslakSurumSonucu> {
+  await panelKapisi()
+  const supabase = await supabaseSunucuIstemcisi()
+  const kim = await cagiranBilgisi(supabase)
+  return taslakSurumuOku(supabase, kim.kiraciId, teklifId)
 }
 
 /**
