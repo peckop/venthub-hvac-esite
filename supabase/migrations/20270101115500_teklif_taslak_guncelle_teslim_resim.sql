@@ -58,6 +58,7 @@
 --   P0001  beklenmeyen: başlık satırı yazılamadı (olmamalı)
 --   55000  (kalem tetiği) 'teklif_kilitli': kalem yazımı sırasında başlık yayımlandı/kilitlendi (yayım yarışı); işlem geri alınır, hiçbir şey yazılmaz (doğrudan kalem yazan yollar alır)
 --   40P01  deadlock_detected (HTTP 500): aynı teklifin kalemi aynı anda başka yoldan yazılıyordu; bu çağrıdan hiçbir şey yazılmadı.
+--   NOT: doğrudan kalem yazan istemci (kolon grant'lı UPDATE/INSERT) 55000 'teklif_kilitli' için HTTP 500 görebilir (PostgREST'in 55000 eşlemesi ÖLÇÜLMEDİ); ekran 55000'i de tanımalı.
 --
 -- İSTEMCİ SÖZLEŞMESİ (sürüm): sürüm METİN olarak okunur ve AYNEN geri yollanır (PostgREST'in ISO metni ya da dönen jsonb 'surum'). JS Date'e ÇEVİRME: updated_at mikrosaniyelidir,
 --   Date milisaniyede keser ve sahte PT409 üretir. Ekran PT409 alınca "teklif bu arada değişti, yenileyin" der, teklifi yeniden okuyup yeni sürümle dener.
@@ -616,7 +617,10 @@ revoke all on function public.quote_manual_kalem_dogrula(jsonb, uuid, text) from
 --     YAYIM YARIŞI: admin_publish_quote açıkken (başlık kilitli, toplam kalemlerden damgalanıyor) başka oturumun doğrudan kalem yazımı kilitsiz durum okuyup geçer; bu tetikteki başlık UPDATE'i bekler,
 --     yayım commit olunca başlık quoted'dır ve UPDATE 0 satır yazar. Bu yüzden UPDATE'ten SONRA (yeni ifade anlık görüntüsüyle) etkilenen başlıklardan durumu draft/requested OLMAYAN varsa 55000
 --     'teklif_kilitli' ile işlem GERİ ALINIR (kalem yazımı commit olmaz, toplam kalemlerle tutarlı kalır). Başlık yoksa (CASCADE silme) geçer.
---     Join tenant_id ile de eşleşir (kalem satırının tenant_id'si başlığınkiyle aynı olmak zorunda; başka kiracının başlığına dokunulmasın diye savunma katmanı).
+--     tenant_id eşleşmesi YALNIZ damga UPDATE'indedir (başka kiracının başlığına dokunulmasın; kalem ile başlık arasında bileşik FK YOKTUR, yani kiracısı uyuşmayan kalem satırı mümkündür).
+--     55000 kilit sayımı ise yalnız `q.id = d.quote_id` ile yapılır (FAIL-CLOSED: kiracısı uyuşmayan kalem kontrolü atlatamaz).
+--     requested PENCERESİ (kabul edilen risk): requested başlıkta kontrol KİLİTSİZ okumadır; requested→draft→quoted iki commit boyunca açık kalan bir kalem yazımı için dar pencere açık kalır
+--     (tek ifadelik yazımda milisaniyeler). Kalıcı çözüm: fiyat yazımını başlığı kilitleyen bir RPC'ye taşımak (ayrı kart).
 --     UPDATE tetiği ESKİ geçiş tablosunu da okur (quote_id değişirse eski başlığın da damgası).
 create or replace function public.quote_items_baslik_surumu()
 returns trigger
@@ -635,7 +639,7 @@ begin
      where q.id = d.quote_id and q.tenant_id = d.tenant_id and q.status = 'draft';
     select count(*)::int into v_kilitli
       from public.venthub_quotes q
-      join (select x.quote_id, x.tenant_id from degisen x union select y.quote_id, y.tenant_id from eski y) d on q.id = d.quote_id and q.tenant_id = d.tenant_id
+      join (select x.quote_id, x.tenant_id from degisen x union select y.quote_id, y.tenant_id from eski y) d on q.id = d.quote_id
      where q.status not in ('draft', 'requested');
   else
     update public.venthub_quotes q
@@ -644,7 +648,7 @@ begin
      where q.id = d.quote_id and q.tenant_id = d.tenant_id and q.status = 'draft';
     select count(*)::int into v_kilitli
       from public.venthub_quotes q
-      join (select distinct x.quote_id, x.tenant_id from degisen x) d on q.id = d.quote_id and q.tenant_id = d.tenant_id
+      join (select distinct x.quote_id, x.tenant_id from degisen x) d on q.id = d.quote_id
      where q.status not in ('draft', 'requested');
   end if;
   if v_kilitli > 0 then

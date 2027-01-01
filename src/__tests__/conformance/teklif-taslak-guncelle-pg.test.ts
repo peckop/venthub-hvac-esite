@@ -990,23 +990,30 @@ describe.skipIf(!URL_)("INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · teklif taslak güncel
    * YAYIM YARIŞI ölçümü (kalem tetiği): admin_publish_quote AÇIKKEN başka oturumun doğrudan kalem UPDATE'i kilitsiz durum okuyup geçer; tetikteki başlık UPDATE'i bekler.
    * Yayım commit olunca kalem yazımı 55000 'teklif_kilitli' ile geri alınmalı: kalem DEĞİŞMEMİŞ, toplam kalemlerle tutarlı olmalı. İhlal listesi döner.
    */
-  async function yayimYarisiOlc(dbAd: string, k: Client): Promise<string[]> {
+  async function yayimYarisiOlc(dbAd: string, k: Client, tur: 'update' | 'insert' | 'delete' = 'update'): Promise<string[]> {
     const ihlal: string[] = []
     const Hk = arac(k)
     const bekle = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
-    const oturum = async (sub: string): Promise<Client> => {
+    const oturum = async (sub: string, rolsuz = false): Promise<Client> => {
       const o = await baglan(dbAd)
       await o.query('begin')
-      await o.query('set local role authenticated')
-      await o.query("select set_config('request.jwt.claims', $1, true)", [claims(sub, T_A)])
+      // rolsuz: service_role temsili (tablo sahibi süper kullanıcı); authenticated'ın DELETE grant'ı yoktur
+      if (!rolsuz) {
+        await o.query('set local role authenticated')
+        await o.query("select set_config('request.jwt.claims', $1, true)", [claims(sub, T_A)])
+      }
       return o
     }
     const id = await Hk.yeni(U.satisA, T_A, CARI_BASLIK(), [KALEM({ qty: 2, unit_price: 100 })])
     const yay = await oturum(U.yoneticiA)
     await yay.query("select public.admin_publish_quote($1::uuid, now() + interval '30 days', 'TRY')", [id])
-    const b = await oturum(U.yoneticiA)
+    const b = await oturum(U.yoneticiA, tur === 'delete')
     let bitti = false
-    const bSonuc = b.query('update public.venthub_quote_items set unit_price = 500 where quote_id = $1', [id]).then(
+    const sorgu =
+      tur === 'update' ? b.query('update public.venthub_quote_items set unit_price = 500 where quote_id = $1', [id])
+      : tur === 'insert' ? b.query("insert into public.venthub_quote_items (quote_id, tenant_id, product_id, product_name, qty) values ($1, $2, $3, 'Eklenen', 1)", [id, T_A, P_A2])
+      : b.query('delete from public.venthub_quote_items where quote_id = $1', [id])
+    const bSonuc = sorgu.then(
       async () => { bitti = true; await b.query('commit'); return null },
       async (e: unknown) => { bitti = true; await b.query('rollback').catch(() => undefined); return hataSonucu(e) },
     )
@@ -1019,17 +1026,33 @@ describe.skipIf(!URL_)("INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · teklif taslak güncel
     const t = await Hk.teklif(id)
     const kal = await Hk.kalemler(id)
     if (t.status !== 'quoted') ihlal.push(`yayim tamamlanmadi: ${String(t.status)}`)
+    if (kal.length !== 1) ihlal.push(`yayim yarisi (${tur}): kalem sayisi ${kal.length} (beklenen 1)`)
     if (kal[0]?.unit_price !== '100.00') ihlal.push(`yayim yarisi: kalem fiyati degisti (${String(kal[0]?.unit_price)})`)
     if (Number(t.total_amount) !== 200) ihlal.push(`yayim yarisi: toplam ${String(t.total_amount)} kalemlerle (200) uyusmuyor`)
     return ihlal
   }
 
-  it('güncelle YAYIM YARIŞI: yayım açıkken doğrudan kalem UPDATE bekler, yayım commit olunca 55000 teklif_kilitli ile geri alınır; toplam kalemlerle tutarlı kalır', async () => {
+  it('güncelle YAYIM YARIŞI: yayım açıkken doğrudan kalem UPDATE / INSERT / DELETE bekler, yayım commit olunca 55000 teklif_kilitli ile geri alınır; toplam kalemlerle tutarlı kalır', async () => {
     const { k, ad } = await klon('yayimyaris')
     await k.query(lf(YOL.mig))
     await sifirla(k)
-    expect(await yayimYarisiOlc(ad, k)).toEqual([])
-  }, 60_000)
+    for (const tur of ['update', 'insert', 'delete'] as const) expect(await yayimYarisiOlc(ad, k, tur), tur).toEqual([])
+  }, 90_000)
+
+  it('güncelle: kalemi başka teklife TAŞIMAK (quote_id değişir) iki başlığın da sürümünü ilerletir; yayımlanmış (quoted) başlığın doğrudan silinmesi (CASCADE) hata vermez', async () => {
+    const a = await H.yeni(U.satisA, T_A, CARI_BASLIK(), [KALEM()])
+    const b = await H.yeni(U.satisA, T_A, CARI_BASLIK(), [KALEM()])
+    const sa = await H.surum(a)
+    const sb = await H.surum(b)
+    // service_role temsili (süper kullanıcı): kalemi a'dan b'ye taşı
+    await c.query('update public.venthub_quote_items set quote_id = $2 where quote_id = $1', [a, b])
+    expect(await H.surum(a), 'eski baslik damgasi ilerlemedi').not.toBe(sa)
+    expect(await H.surum(b), 'yeni baslik damgasi ilerlemedi').not.toBe(sb)
+    const q = await H.yeni(U.satisA, T_A, CARI_BASLIK(), [KALEM()])
+    await H.olarak(U.yoneticiA, T_A, () => c.query("select public.admin_publish_quote($1::uuid, now() + interval '30 days', 'TRY')", [q]))
+    expect(await H.hata(() => c.query('delete from public.venthub_quotes where id = $1', [q]))).toBeNull()
+    expect((await c.query<{ n: number }>('select count(*)::int as n from public.venthub_quote_items where quote_id = $1', [q])).rows[0]?.n).toBe(0)
+  })
 
   it('güncelle REQUESTED başlık: müşteri ve service_role talebi açar; requested teklifte yönetici fiyat UPDATE i başlık updated_at ı, durumu ve bildirim sayısını DEĞİŞTİRMEZ; taslak dışı başlığa dokunulmaz; toplu silme (CASCADE) hata vermez', async () => {
     const govde = { contact_name: 'Musteri Talep', contact_email: 'talep@example.invalid', contact_phone: '0500 000 00 00', source: 'pdp' }
@@ -1415,6 +1438,34 @@ describe.skipIf(!URL_)("INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · teklif taslak güncel
     expect(ihlal.length, 'teklif_kilitli kontrolu yokken yayim yarisi sinavi kirmizi vermedi: kapi kor').toBeGreaterThan(0)
     expect(ihlal.join(' | ')).toMatch(/yayim yarisi/)
   }, 90_000)
+
+  it("BOZMA 13 (kilit kontrolü yalnız UPDATE'te bırakılır): INSERT ve DELETE yayım yarışı kolları KIRMIZI, UPDATE kolu yeşil kalır", async () => {
+    const m = lf(YOL.mig)
+    const bozuk = boz(m, 'if v_kilitli > 0 then', "if v_kilitli > 0 and tg_op = 'UPDATE' then")
+    const { k, ad } = await klon('bozkilitud')
+    await k.query(bozuk)
+    await sifirla(k)
+    expect(await yayimYarisiOlc(ad, k, 'update'), 'UPDATE kolu bu mutantta yesil kalmali').toEqual([])
+    for (const tur of ['insert', 'delete'] as const) {
+      const ihlal = await yayimYarisiOlc(ad, k, tur)
+      expect(ihlal.length, `${tur}: kontrol yalniz UPDATE te iken yayim yarisi kolu kirmizi vermedi: kapi kor`).toBeGreaterThan(0)
+      expect(ihlal.join(' | '), tur).toMatch(/yayim yarisi/)
+    }
+  }, 120_000)
+
+  it('BOZMA 14 (UPDATE tetiği eski geçiş tablosunu okumaz): kalem taşıma kolu KIRMIZI verir (eski başlığın damgası ilerlemez)', async () => {
+    const m = lf(YOL.mig)
+    const bozuk = boz(m, / union select y\.quote_id, y\.tenant_id from eski y/g, '')
+    const { k } = await klon('bozeski')
+    await k.query(bozuk)
+    await sifirla(k)
+    const Hk = arac(k)
+    const a = await Hk.yeni(U.satisA, T_A, CARI_BASLIK(), [KALEM()])
+    const b = await Hk.yeni(U.satisA, T_A, CARI_BASLIK(), [KALEM()])
+    const sa = await Hk.surum(a)
+    await k.query('update public.venthub_quote_items set quote_id = $2 where quote_id = $1', [a, b])
+    expect(await Hk.surum(a), 'eski tablo okunmuyorken eski baslik damgasi ilerledi: kapi kor').toBe(sa)
+  }, 60_000)
 
   it('BOZMA 11 (üç sürüm tetiği kaldırılır): kalem yolları sınavı KIRMIZI verir', async () => {
     const m = lf(YOL.mig)

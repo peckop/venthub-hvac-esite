@@ -323,9 +323,10 @@ describe('INV-SECIM-BAGLAMI-1 · migration dosyası ve damga', () => {
    * yorum) şemaya dokunmaz ve serbesttir (STS-175: ürün değişen kalemde bağlamı sıfırlar). İfade düzeyinde aranır: yorumsuz metin `;` ile bölünür, ifade selection_context
    * içeriyorsa VE şema deyimi (alter table, create table/index, grant, revoke, comment on) ise bulunur.
    */
-  const SEMA_DEYIMI = /\b(?:alter\s+table|create\s+(?:unique\s+)?index|create\s+table|grant|revoke|comment\s+on\s+column)\b/i
+  // Niyet: ŞEMA ve ERİŞİM (tablo, dizin, kısıt, politika, tetik, yetki, açıklama). Dolar-tırnaklı gövde İÇİ de taranır (DO/execute ile gizlenen şema deyimi kaçmasın): düz UPDATE şema deyimi sayılmaz.
+  const SEMA_DEYIMI = /\b(?:alter\s+table|create\s+(?:unique\s+)?index|create\s+table|(?:create|alter|drop)\s+policy|create\s+(?:or\s+replace\s+)?(?:constraint\s+)?trigger|grant|revoke|comment\s+on\s+(?:column|constraint))\b/i
   const kolonaDokunanIfadeler = (sql: string): string[] =>
-    yorumsuz(sql).split(';').filter((i) => /selection_context/i.test(i) && SEMA_DEYIMI.test(i.replace(/\$[a-z_]*\$[\s\S]*?\$[a-z_]*\$/gi, ' ')))
+    yorumsuz(sql).split(';').filter((i) => /selection_context/i.test(i) && SEMA_DEYIMI.test(i))
 
   it('kolon başka bir migration tarafından da eklenmiyor/değiştirilmiyor (selection_context şeması yalnız bu dosyada)', () => {
     const gecenler = dosyalar.filter((a) => kolonaDokunanIfadeler(fs.readFileSync(path.join(MIG_DIZIN, a), 'utf8')).length > 0)
@@ -340,6 +341,11 @@ describe('INV-SECIM-BAGLAMI-1 · migration dosyası ve damga', () => {
       'grant update (selection_context) on table public.venthub_quote_items to authenticated;',
       'create index i on public.venthub_quote_items ((selection_context ->> $$a$$));',
       "comment on column public.venthub_quote_items.selection_context is 'x';",
+      "comment on constraint venthub_quote_items_selection_context_check on public.venthub_quote_items is 'x';",
+      'create policy p on public.venthub_quote_items for update using (selection_context is null);',
+      'create trigger t before update of selection_context on public.venthub_quote_items for each row execute function public.f();',
+      // dolar-tırnak içine gizlenmiş şema deyimi (DO + execute): ifade bölünse de deyim ve kolon aynı parçada kalır
+      'do $a$ begin perform 1; execute $q$alter table public.venthub_quote_items alter column selection_context type text$q$; end $a$;',
     ]
     for (const b of bozuk) expect(kolonaDokunanIfadeler(b).length, b).toBeGreaterThan(0)
     // STS-175 kalıbı: ürün değişen satırda değeri sıfırlayan UPDATE ve plpgsql gövdesi
