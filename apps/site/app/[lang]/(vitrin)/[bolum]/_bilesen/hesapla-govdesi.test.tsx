@@ -64,9 +64,10 @@ afterEach(() => {
   window.history.replaceState({}, '', '/')
 })
 
-/* jsdom'da kap ölçüsü 0'dır ve sahne çizilmez; çizimi okuyan testler ölçü verir. */
+/* jsdom'da kap ölçüsü 0'dır ve sahne çizilmez; çizimi okuyan testler ölçü verir. Azaltılmış hareket: çizim hedefine geçişsiz, anında gelir (OPS-1016). */
 let sahneKabi: Array<{ mockRestore: () => void }> = []
 const sahneCiz = (): void => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion'), media: q, addEventListener: () => undefined, removeEventListener: () => undefined }))
   sahneKabi = [
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(640),
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(372),

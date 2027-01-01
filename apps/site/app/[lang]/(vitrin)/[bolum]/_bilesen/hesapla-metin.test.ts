@@ -124,7 +124,7 @@ describe('EN tekil/çoğul ve sahne metni (TSR-320)', () => {
     const kontrol: Array<[string, Record<string, number>]> = [
       ['ha.m-ozet', { n: 1, s: 1 }], ['ha.seriden-daha', { n: 1 }], ['ha.kayitsiz', { n: 1 }], ['ha.sinirda', { n: 1 }], ['ha.buyuk', { n: 1 }],
       ['ha.egrisiz', { n: 1 }], ['ha.kisa', { n: 1 }], ['ha.perde-satir', { n: 1, q: 1, v: 1 }], ['ha.jet-satir-aralik', { n: 1 }], ['ha.jet-satir-itki', { n: 1 }],
-      ['ha.jet-adet-kisa', { n: 1 }], ['ha.s-dirsek', { n: 1 }],
+      ['ha.jet-adet-kisa', { n: 1 }],
     ]
     for (const [k, d] of kontrol) {
       const s = E(k, d)

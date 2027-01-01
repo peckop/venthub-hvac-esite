@@ -1,37 +1,16 @@
 /**
- * Hesapla aracı derinlikli kesit: saf sayısal parçalar (oran sıkıştırması, kamera seçimi, izdüşüm). TSR-326; şartname HS2-39.
+ * Hesapla aracı derinlikli kesit: saf sayısal parçalar (kamera seçimi, izdüşüm, yazı genişliği). TSR-326. Oda çiziminin verisi ve bakışları: `hesapla-oda-veri.ts` (OPS-1016).
  * React, DOM, sözlük yok: yalnız sayı. Plan: docs/plans/hesapla-cizim-3b-girdi-tablosu-2026-12-30.md §3.
  */
 
 export type Nokta3 = readonly [number, number, number]
 export type Nokta2 = readonly [number, number]
 
-/** Aralıkta x aynen; dışında lo·(x/lo)^p ya da hi·(x/hi)^p (görünür oran, gerçek ölçü yazıda kalır). */
-export const sik = (x: number, lo: number, hi: number, p: number): number => (x < lo ? lo * Math.pow(x / lo, p) : x > hi ? hi * Math.pow(x / hi, p) : x)
-
-export const ALAN_SINIR = { lo: 8, hi: 60, p: 0.5 } as const
-export const YUKSEKLIK_SINIR = { lo: 2.4, hi: 3.4, p: 0.35 } as const
-
 export interface OdaOlcu {
   /** Genişlik (x), derinlik (y), tavan (z), m: çizilen ölçü */
   a: number
   b: number
   h: number
-}
-
-/** Alan (m²) ve tavandan (m) çizilen oda ölçüsü. */
-/** Sonlu üst sınır: adresten gelen aşırı değer çizim döngüsünü şişirmesin (güvenlik, TSR-326). */
-export const ALAN_ENFAZLA = 10000
-export const TAVAN_ENFAZLA = 50
-const sonlu = (x: number, varsayilan: number, enfazla: number): number => (Number.isFinite(x) && x > 0 ? Math.min(x, enfazla) : varsayilan)
-
-export function odaOlcusu(alanGirdi: number, tavanGirdi: number): OdaOlcu {
-  const alan = sonlu(alanGirdi, 20, ALAN_ENFAZLA)
-  const tavan = sonlu(tavanGirdi, 2.7, TAVAN_ENFAZLA)
-  const Ad = sik(alan, ALAN_SINIR.lo, ALAN_SINIR.hi, ALAN_SINIR.p)
-  const h = sik(tavan, YUKSEKLIK_SINIR.lo, YUKSEKLIK_SINIR.hi, YUKSEKLIK_SINIR.p)
-  const a = Math.sqrt(Ad * 1.4)
-  return { a, b: Ad / a, h }
 }
 
 export interface Kamera {
@@ -75,13 +54,6 @@ export function kameraAdayli(noktalar: readonly Nokta3[], adaylar: readonly Kame
   const oy = kap.ky0 + (ah - e.hh * e.sc) / 2 - e.y0 * e.sc
   const kamera: Kamera = { D: e.D, ze: e.ze, xe: e.xe, s: e.sc, ox, oy }
   return { kamera, sinir: { x0: kap.kx0 + (aw - e.w * e.sc) / 2, y0: kap.ky0 + (ah - e.hh * e.sc) / 2, x1: kap.kx0 + (aw + e.w * e.sc) / 2, y1: kap.ky0 + (ah + e.hh * e.sc) / 2 } }
-}
-
-/** Oda kesiti (fan sahnesi) adayları: göz odanın üstünden bakar (`ze` > tavan). */
-export function kameraSec(noktalar: readonly Nokta3[], a: number, h: number, kap: Kap): { kamera: Kamera; sinir: Sinir } {
-  const adaylar: KameraAday[] = []
-  for (const D of [2, 2.4, 2.8, 3.4]) for (const zk of [1.15, 1.45, 1.8, 2.2]) for (const fr of [0.35, 0.45, 0.55, 0.7, 0.85]) adaylar.push({ D, ze: h * zk + 0.3, xe: a * fr })
-  return kameraAdayli(noktalar, adaylar, kap)
 }
 
 /** Sabit font-metrik tablosuyla yazı genişliği (px, 13 px, yerleşim için; ölçülen değil tahmindir, %4 pay içerir). */
