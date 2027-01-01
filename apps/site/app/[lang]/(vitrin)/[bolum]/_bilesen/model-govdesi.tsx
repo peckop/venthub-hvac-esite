@@ -163,7 +163,8 @@ export function ModelGovdesi({ dil, veri, grupOtekiTurleri = null }: { dil: Dil;
   const modelleriGoster = seriListesi.length > 1
 
   const adaylar: Array<{ id: string; ad: string } | null> = [
-    { id: bolumKimligi.hakkinda, ad: s['t.urun-hakkinda'] },
+    // Şerit girişi prototip koşuluna bağlı (URN-446): seri özeti varken girer; bölüm gövdesi açıklama ya da sınır varken yine çizilir.
+    veri.hakkindaSeritte ? { id: bolumKimligi.hakkinda, ad: s['t.urun-hakkinda'] } : null,
     veri.teknik.length > 0 || kademeSatirlari.length > 0 ? { id: bolumKimligi.teknik, ad: s['t.teknik-ozellikler'] } : null,
     { id: bolumKimligi.olculer, ad: s['ds.olculer'] },
     veri.egri.length > 0 ? { id: bolumKimligi.egri, ad: s['t.performans'] } : null,

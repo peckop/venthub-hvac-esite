@@ -60,6 +60,7 @@ const VERI: ModelSayfaVerisi = {
   adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' },
   adresler: { tr: '/tr/urunler/vrt-17160', en: '/en/products/vrt-17160' },
   aciklama: 'Sessiz çalışan karışık akışlı kanal fanı.',
+  hakkindaSeritte: true,
   sinir: null,
   aksesuarlar: [],
   teknik: [{ kod: 'elektrik', ad: 'Elektrik', satirlar: [{ ad: 'Güç', v: '27 W' }, { ad: 'Akım', v: '0,13 A' }] }],
@@ -212,6 +213,15 @@ describe('ModelGovdesi', () => {
     expect([...document.querySelectorAll('section[data-bolum]')].map((b) => b.id)).toEqual(['k-aksesuar', 'k-belge'])
     expect(document.querySelector('#k-olculer, #k-hakkinda, #k-sss')).toBeNull()
     expect(screen.queryByRole('heading', { level: 2, name: 'Fan eğrisi' })).toBeNull()
+  })
+
+  it('URN-446: şeritteki "Ürün hakkında" girişi seri özetine bağlı (prototip Urun.dc.html:86); bölüm gövdesi açıklama varken yine çizilir', () => {
+    ciz({ ...VERI, hakkindaSeritte: false })
+    expect(document.querySelector('#k-hakkinda')).not.toBeNull()
+    expect(screen.getAllByText('Ürün hakkında')).toHaveLength(1)
+    cleanup()
+    ciz({ ...VERI, hakkindaSeritte: true })
+    expect(screen.getAllByText('Ürün hakkında').length).toBeGreaterThanOrEqual(2)
   })
 
   it('MD-27/29/30/31/35/45/52: bölüm başlıkları, kademe tablosu ve ölçü değerleri çizilir', () => {
