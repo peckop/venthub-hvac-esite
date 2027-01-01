@@ -774,7 +774,8 @@ describe('çerez bilgi şeridi (ALT-488)', () => {
     expect(kutular.map((k) => k.checked)).toEqual([true, true])
   })
 
-  it.each(DILLER)('%s: telefonda kutu işaretleyip pencereyi aşağı çekince onay ham anahtar göstermez', (dil) => {
+  /* TSR-346: çerez penceresi `sorma` ile açılır; aşağı çekerek kapatma da Esc ve ✕ gibi sormaz (prototip Panel: kapat() sorma'ya bakar, bundle.js:31693; sürükleme kolu bakmıyordu, :31795: bilinçli tutarlılık düzeltmesi). */
+  it.each(DILLER)('%s: telefonda kutu işaretleyip pencereyi aşağı çekince soru çıkmaz, pencere kapanır', async (dil) => {
     ekran(true)
     render(bandi(dil))
     act(() => cerezBandiniAc())
@@ -786,10 +787,8 @@ describe('çerez bilgi şeridi (ALT-488)', () => {
     fireEvent.touchStart(baslik, { touches: [{ clientY: 0 }] })
     fireEvent.touchMove(baslik, { touches: [{ clientY: 200 }] })
     fireEvent.touchEnd(baslik)
-    const onay = screen.getByRole('alertdialog')
-    expect(onay.textContent).not.toContain('⟦')
-    expect(onay.textContent).toContain(T(dil, 'pnl.kirli'))
-    expect(within(onay).getByRole('button', { name: T(dil, 'pnl.kirli-kal') })).toBeTruthy()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it.each([
