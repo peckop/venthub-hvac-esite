@@ -137,6 +137,19 @@
       "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
       "alinti": "COMMISSION REGULATION (EU) 2020/1000 of 9 July 2020 correcting certain language versions of Regulation (EU) No 1253/2014",
       "alinti_dogrulandi": true
+    },
+    {
+      "url": "http://publications.europa.eu/webapi/rdf/sparql",
+      "son_url": "http://publications.europa.eu/webapi/rdf/sparql",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2027-01-01",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi SPARQL sorgusu (CELEX 32014R1253: cdm:resource_legal_in-force, cdm:resource_legal_date_end-of-validity, amends/corrects/repeal ilişkileri)",
+      "durum_satiri": "in-force=1, end-of-validity 9999-12-31; değiştiren 32016R2282 ve 32020R1000, düzeltme R(01) 2015-10-10, R(02) 2016-05-21, R(03) 2019-04-03; kaldıran ilişki yok.",
+      "alinti": "\"v\",\"e\" 1,9999-12-31",
+      "alinti_dogrulandi": true
     }
   ]
 }
