@@ -94,6 +94,14 @@ export function teknikGruplariProtokol(degerler: ReadonlyMap<string, string>, tu
           if (ortam !== enYuksek) v = `${ortam} (${dil === 'tr' ? 'en yüksek' : 'max'} ${enYuksek})`
         }
       }
+      // URN-447 (bağımsız okuma): kıyasta yalnız biri kayıtlıysa ("en yüksek çalışma" ya da "ortam") iki ayrı büyüklük tek satırda niteliksiz yan yana durmaz;
+      // değer hangi büyüklük olduğunu söyler, nitelik metni ikisi de doluyken kullanılanla aynıdır.
+      if (aralik === undefined && tumAlanlar && (id === 'sicaklik' || id === 'enyuksek_calisma_sicakligi')) {
+        const ortam = sicaklikDegeri(degerler, 'sicaklik')
+        const enYuksek = sicaklikDegeri(degerler, 'enyuksek_calisma_sicakligi')
+        if (ortam !== undefined && enYuksek === undefined && id === 'sicaklik') v = `${ortam} (${dil === 'tr' ? 'ortam' : 'ambient'})`
+        if (ortam === undefined && enYuksek !== undefined && id === 'enyuksek_calisma_sicakligi') v = `${enYuksek} (${dil === 'tr' ? 'en yüksek' : 'max'})`
+      }
       if (v === undefined || v === '') continue
       // URN-447: kıyasta iki sıcaklık alanı tek satırdır ("Çalışma sıcaklığı"); biri ortam, öteki en yüksek çalışma değeri kayıtlı modeller iki ayrı satıra bölünüp boş hücre bırakmaz.
       const ad = aralikSatiri || (tumAlanlar && id === 'enyuksek_calisma_sicakligi') ? (ALANLAR.sicaklik ?? alan) : alan

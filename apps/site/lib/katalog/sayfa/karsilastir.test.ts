@@ -307,8 +307,9 @@ describe('karsilastirVerisi', () => {
     const y = yukleyiciler({ kategoriAgaci: async () => agac, model: async (s) => (s === 'VRT-1' ? m1 : m2) })
     for (const [dil, ad] of [['tr', 'Çalışma sıcaklığı'], ['en', 'Operating temperature']] as const) {
       const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], dil, y, ETIKET)
-      const sicaklik = v.satirlar.filter((s) => s.birim === '°C')
-      expect(sicaklik.map((s) => [s.ad, s.degerler])).toEqual([[ad, ['40', '50']]])
+      // Bağımsız okuma: iki ayrı büyüklük niteliksiz yan yana durmaz; her hücre kendi büyüklüğünü söyler.
+      const sicaklik = v.satirlar.filter((s) => s.ad === ad)
+      expect(sicaklik.map((s) => s.degerler)).toEqual([dil === 'tr' ? ['40 °C (en yüksek)', '50 °C (ortam)'] : ['40 °C (max)', '50 °C (ambient)']])
     }
   })
 

@@ -8,6 +8,8 @@ import { dilMi, dilParams } from '@/lib/dil'
 import { menuGruplariYukle } from '@/lib/katalog/menu'
 import { rotaAdresi } from '@/lib/rota/cozucu'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
+// Kıyas paneli bu kabuktan da açılır (URN-447); istemci dosyası CSS içe alamaz, stil düzenden gelir: /tr/teklif/{no} doğrudan açılıp "Kıyasla"ya basılınca pencere stilsiz kalmaz.
+import '../(vitrin)/[bolum]/_bilesen/karsilastir.css'
 
 /**
  * Müşteri teklif onay rota grubu (`/tr/teklif/{no}`, `/en/quote/{no}`). v3 (STS-148, TO3-3, OPS kararı 6): sayfa VİTRİN KABUĞUNUN içindedir:

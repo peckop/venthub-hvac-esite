@@ -44,6 +44,7 @@ export function girdiOku(yazi: string, dil: 'TR' | 'EN', sifirOlur: boolean): { 
   const sade = binlik.test(ham) ? ham.replace(dil === 'TR' ? /\./g : /,/g, '') : ham
   if (!/^\d+([.,]\d*)?$/.test(sade)) return { deger: null, gecersiz: true }
   const n = Number(sade.replace(',', '.'))
+  if (!Number.isFinite(n)) return { deger: null, gecersiz: true } // yüzlerce haneli yazı Infinity olup grafiği NaN yapmasın
   return { deger: n > 0 || sifirOlur ? n : null, gecersiz: false }
 }
 

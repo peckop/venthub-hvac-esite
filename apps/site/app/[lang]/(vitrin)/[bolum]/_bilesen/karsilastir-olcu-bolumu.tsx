@@ -229,7 +229,7 @@ export function OlcuBolumu({ olcu, modeller, metin, mobil, yalnizFark, rozet, li
           const { b, bi } = z
           const satirlar = gorunenOlculer(b, yalnizFark)
           return (
-            <section key={b.cizimler[0]?.src ?? bi} className="kars-pano" style={{ gridColumn: `span ${b.uye.length}` }} aria-label={`${metin.olculer}: ${listele(b.uye.map((i) => modeller[i]?.ad ?? ''))}`}>
+            <section key={`${bi}-${b.uye[0] ?? 0}`} className="kars-pano" style={{ gridColumn: `span ${b.uye.length}` }} aria-label={`${metin.olculer}: ${listele(b.uye.map((i) => modeller[i]?.ad ?? ''))}`}>
               <div className="kars-pbas">
                 {b.uye.map((i) => (
                   <div key={i}>

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -14,6 +14,16 @@ const kaynak = readdirSync(KLASOR)
 describe('karsilastir.css', () => {
   it('vitrin düzeninden yüklenir: panel her sayfada açılır', () => {
     expect(readFileSync(path.join(KLASOR, '../../layout.tsx'), 'utf8')).toContain("import './[bolum]/_bilesen/karsilastir.css'")
+  })
+
+  it('kıyas sağlayıcısını (TeklifKabugu) kuran her düzen stili de yükler', () => {
+    const kok = path.join(process.cwd(), 'app/[lang]')
+    const duzenler = readdirSync(kok, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && d.name.startsWith('('))
+      .map((d) => path.join(kok, d.name, 'layout.tsx'))
+      .filter((f) => existsSync(f) && readFileSync(f, 'utf8').includes('<TeklifKabugu'))
+    expect(duzenler.length).toBeGreaterThanOrEqual(2)
+    for (const f of duzenler) expect(readFileSync(f, 'utf8'), f).toMatch(/import '[^']*_bilesen\/karsilastir\.css'/)
   })
 
   it('bileşenlerdeki her kars- sınıfının kuralı vardır, kullanılmayan kural yoktur', () => {

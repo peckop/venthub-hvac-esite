@@ -37,6 +37,7 @@ describe('modelSonucu', () => {
 
 describe('girdiOku', () => {
   it('boş ve sıfır debi girilmemiştir, sıfır basınç geçerlidir; okunamayan yazı hatadır', () => {
+    expect(girdiOku('9'.repeat(400), 'TR', false)).toEqual({ deger: null, gecersiz: true })
     expect(girdiOku('', 'TR', false)).toEqual({ deger: null, gecersiz: false })
     expect(girdiOku('0', 'TR', false)).toEqual({ deger: null, gecersiz: false })
     expect(girdiOku('0', 'TR', true)).toEqual({ deger: 0, gecersiz: false })

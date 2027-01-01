@@ -184,6 +184,25 @@ describe('hâl 1: tam harfli, tek çizim', () => {
     act(() => void pencere.dispatchEvent(new Event('close')))
     expect(document.querySelector('dialog')).toBeNull()
   })
+
+  it('büyük çizimde boş alana tıklayıp Esc ya da Tab basmak olayı belgeye taşımaz (kıyas paneli kapanmaz)', () => {
+    const belgede = vi.fn()
+    document.addEventListener('keydown', belgede)
+    try {
+      ciz(IKI, o)
+      ac()
+      fireEvent.click(screen.getByRole('button', { name: 'Çizimi büyük aç' }))
+      const pencere = document.querySelector('dialog')!
+      const baslik = pencere.querySelector('h2')!
+      fireEvent.click(baslik)
+      fireEvent.keyDown(baslik, { key: 'Escape' })
+      fireEvent.keyDown(pencere, { key: 'Escape' })
+      fireEvent.keyDown(pencere, { key: 'Tab' })
+      expect(belgede).not.toHaveBeenCalled()
+    } finally {
+      document.removeEventListener('keydown', belgede)
+    }
+  })
 })
 
 describe('hâl 2: eksik harfli', () => {

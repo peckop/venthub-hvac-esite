@@ -139,7 +139,8 @@ function bolumKur(g: Grup): KarsilastirOlcuBolumu {
  * çizimi. Çizimi olmayan model `cizimsiz` listesine, kayıtlı ölçüleriyle girer.
  */
 export function olcuBolumleri(girdiler: readonly OlcuBolumGirdisi[], dil: Dil): { bolumler: KarsilastirOlcuBolumu[]; cizimsiz: CizimsizOlculer[] } {
-  const gruplar = new Map<string, Grup>()
+  const gruplar: Grup[] = []
+  const sonGrup = new Map<string, Grup>()
   const cizimsiz: CizimsizOlculer[] = []
   girdiler.forEach((g, i) => {
     const o = olcuCizimiOku(g.olcuCizimi, dil)
@@ -150,14 +151,16 @@ export function olcuBolumleri(girdiler: readonly OlcuBolumGirdisi[], dil: Dil): 
       return
     }
     const anahtar = cizimler.map((c) => c.src).join('|')
-    let grup = gruplar.get(anahtar)
-    if (grup === undefined) {
+    // Pano tablo sütunlarına oturur: aynı çizimi paylaşan modeller yalnız YAN YANA ise tek bölümdür (1 ve 3 aynı, 2 başka çizimdeyse 1,3,2 dizilip sütunlardan kayılmaz).
+    let grup = sonGrup.get(anahtar)
+    if (grup === undefined || grup.uye[grup.uye.length - 1] !== i - 1) {
       grup = { o, seriAdi: g.seriAdi, harfler: [], cizimler, uye: [], olcu: [] }
-      gruplar.set(anahtar, grup)
+      gruplar.push(grup)
+      sonGrup.set(anahtar, grup)
     }
     for (const h of [...o.harf, ...olcu.keys()]) if (!grup.harfler.includes(h)) grup.harfler.push(h)
     grup.uye.push(i)
     grup.olcu.push(olcu)
   })
-  return { bolumler: [...gruplar.values()].map(bolumKur), cizimsiz }
+  return { bolumler: gruplar.map(bolumKur), cizimsiz }
 }

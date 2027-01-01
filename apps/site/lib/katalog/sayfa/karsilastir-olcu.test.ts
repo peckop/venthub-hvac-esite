@@ -67,6 +67,14 @@ describe('olcuBolumleri', () => {
     ])
   })
 
+  it('aynı çizimi paylaşan modeller yalnız yan yana ise tek bölümdür: 1 ve 3 ortak, 2 başka çizimde ise üç bölüm, sütun sırası korunur', () => {
+    const baska = { ...ORTAK, cizim: [{ ...ORTAK.cizim[0], gorsel: `${K}baska.png` }] }
+    const o = olcuBolumleri([girdi({ sku: 'VRT-1', olcuCizimi: ORTAK }), girdi({ sku: 'VRT-2', olcuCizimi: baska }), girdi({ sku: 'VRT-1', olcuCizimi: ORTAK })], 'tr')
+    expect(o.bolumler.map((b) => b.uye)).toEqual([[0], [1], [2]])
+    const yanyana = olcuBolumleri([girdi({ sku: 'VRT-1', olcuCizimi: ORTAK }), girdi({ sku: 'VRT-2', olcuCizimi: ORTAK }), girdi({ sku: 'VRT-1', olcuCizimi: baska })], 'tr')
+    expect(yanyana.bolumler.map((b) => b.uye)).toEqual([[0, 1], [2]])
+  })
+
   it('değeri çizimin üstünde yazılı seri (olcuYeri cizim): bölüm çizilir, liste boş, işaretli; bozuk kayıt sayfayı düşürmez', () => {
     const yazili = { olcuYeri: 'cizim', harf: ['A'], olcu: { 'VRT-1': { A: 1 } }, cizim: [{ gorsel: `${K}y.png`, modeller: [] }] }
     const o = olcuBolumleri([girdi({ sku: 'VRT-1', olcuCizimi: yazili }), girdi({ sku: 'VRT-2', olcuCizimi: 'bozuk' })], 'tr')
