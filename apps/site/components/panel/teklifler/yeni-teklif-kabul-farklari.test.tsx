@@ -42,11 +42,28 @@ describe('yeni teklif kabul farkları: masaüstü', () => {
     expect(alan?.textContent ?? '').not.toContain('*')
   })
 
-  it('F4: Bilgi kutusu satır aralığı 18 birimlik token ile gelir (prototip belge kabuğu kuralı)', async () => {
+  it('F4/F6: Bilgi kutusu sarmalayıcısı satır aralığı vermez (başlık 18 InfoBox kalıbından gelir; "Cari kartı" düğmesine sızmaz)', async () => {
     const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
     await screen.findByText(M('tk.kk-baslik'))
     const sarmal = container.querySelector<HTMLElement>('[data-yeni-bilgi]')
-    expect(sarmal?.style.lineHeight).toBe('var(--bosluk-18)')
+    expect(sarmal).not.toBeNull()
+    expect(sarmal?.style.lineHeight).toBe('')
+    expect(sarmal?.style.getPropertyValue('--kontrol-32')).not.toBe('')
+  })
+
+  it('F24: "Yeni kayıt · kaydedilmedi" satırı içeriğin hemen altındadır (içerik sarmalayıcısı büyümez)', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    await screen.findByText(M('tk.kk-baslik'))
+    const durum = container.querySelector<HTMLElement>('[data-yeni-kayit-durumu]')
+    const onceki = durum?.previousElementSibling as HTMLElement | null
+    expect(onceki?.querySelector('[data-yeni-bilgi]')).not.toBeNull()
+    expect(onceki?.style.flexGrow).toBe('0')
+  })
+
+  it('F12: para birimi seçeneği prototipteki gibi "TL (₺) · Kur …" yazar', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    await screen.findByText(M('tk.a-para'))
+    expect(container.textContent).toContain('TL (₺)')
   })
 
   it('F5: "Müşteri seçilmedi" ve "Belgede satır yok" düz metindir, düğme değildir', async () => {
@@ -95,11 +112,10 @@ describe('yeni teklif kabul farkları: masaüstü', () => {
     expect(within(yok).queryByText(`${M('tk.g-cari')} \u2192`)).toBeNull()
   })
 
-  it('F22: cari seçiliyken Müşteri kartı satırları Risk · Açık teklif · Kazanma oranı (Vadesi geçen yok); seçilmemişken Vadesi geçen yer tutucudur', async () => {
+  it('F22: cari seçiliyken Müşteri kartında yalnız Risk · Açık teklif (Kazanma oranı ve Vadesi geçen çizilmez); seçilmemişken Vadesi geçen yer tutucudur', async () => {
     const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
     const bos = await waitForKart(container, 'musteri')
     expect(within(bos).getByText(M('tk.km-gecen'))).toBeTruthy()
-    expect(within(bos).queryByText(M('tk.km-kazanma'))).toBeNull()
     const kutu = screen.getAllByRole('combobox').find((k) => k.tagName === 'INPUT')
     expect(kutu).toBeDefined()
     if (kutu === undefined) return
@@ -107,7 +123,7 @@ describe('yeni teklif kabul farkları: masaüstü', () => {
     fireEvent.keyDown(kutu, { key: 'ArrowDown' })
     fireEvent.keyDown(kutu, { key: 'Enter' })
     const dolu = await waitForKart(container, 'musteri')
-    expect(within(dolu).getByText(M('tk.km-kazanma'))).toBeTruthy()
+    expect(within(dolu).queryByText(/Kazanma/)).toBeNull()
     expect(within(dolu).queryByText(M('tk.km-gecen'))).toBeNull()
     expect(within(dolu).getByText(M('tk.km-risk'))).toBeTruthy()
     expect(within(dolu).getByText(M('tk.km-acik'))).toBeTruthy()

@@ -60,11 +60,11 @@ export function YeniTeklifKutusu(p: KutuProps): ReactNode {
       baslik: p.cari === null ? M('tk.km-baslik') : p.cari.unvan,
       ...(p.cari?.uyari ? { metin: p.cari.uyari } : {}),
       ...(p.cari !== null && p.onCariKarti !== undefined ? { eylem: { ad: M('tk.g-cari'), onClick: p.onCariKarti } } : {}),
-      // Prototip (`teklif-mantik.js` kartMusteri): teklifte cari seçiliyse satırlar Risk · Açık teklif · Kazanma oranı; "Vadesi geçen" yalnız cari seçilmemişken (yer tutucu) çizilir.
+      // Prototip (çalışan, kabul ölçümü 3): cari seçiliyse YALNIZ Risk kullanımı ve Açık teklif (Kazanma oranı ve Vadesi geçen çizilmez); cari seçilmemişken kaynak yer tutucu üç satırdır (Risk · Açık teklif · Vadesi geçen).
       satirlar: [
         { ad: M('tk.km-risk'), deger: yok },
         { ad: M('tk.km-acik'), deger: yok },
-        p.cari === null ? { ad: M('tk.km-gecen'), deger: yok } : { ad: M('tk.km-kazanma'), deger: yok },
+        ...(p.cari === null ? [{ ad: M('tk.km-gecen'), deger: yok }] : []),
       ],
     },
     ...(p.maliyetYetkisi
@@ -84,9 +84,8 @@ export function YeniTeklifKutusu(p: KutuProps): ReactNode {
       : []),
   ]
   // Prototip ölçümü: Bilgi satırı 36,8 px (kalıp 32 + dolgu 4 + çizgi; prototipte kutu modeli içerik-kutusu). DS satırı `--kontrol-32` min yüksekliğini sınır-kutusu sayar:
-  // değişken yalnız bu sarmalayıcıda yükseltilir (DS dosyasına dokunulmaz). Satır aralığı: prototipte belge kabuğu `[data-belge-kabuk] [data-bilgi-kart]{line-height:18px}` verir (başlık 18, STS-169 kabul F4);
-  // bu ekranın kabuğu o öznitelikle kurulmadığı için aynı değer sarmalayıcıdan kalıtılır.
-  const satirYuksekligi = { ['--kontrol-32']: 'calc(var(--bosluk-32) + var(--bosluk-4) + var(--cizgi-ince))', lineHeight: 'var(--bosluk-18)' } as CSSProperties
+  // değişken yalnız bu sarmalayıcıda yükseltilir (DS dosyasına dokunulmaz). Satır aralığı sarmalayıcıdan VERİLMEZ (kabul ölçümü 3: InfoBox başlığı iki yanda 18; sarmalayıcı lineHeight'ı "Cari kartı →" düğmesine sızıp 63 px veriyordu, prototip 61,12);
+  const satirYuksekligi = { ['--kontrol-32']: 'calc(var(--bosluk-32) + var(--bosluk-4) + var(--cizgi-ince))' } as CSSProperties
   const bilgi = (
     <IstemciSonra>
       <div data-yeni-bilgi="" style={satirYuksekligi}>
@@ -104,7 +103,8 @@ export function YeniTeklifKutusu(p: KutuProps): ReactNode {
       </div>
       {sekme === 'bilgi' ? (
         <>
-          <div style={{ flex: '1 1 auto', minWidth: 0 }}>{bilgi}</div>
+          {/* Kayıt durumu satırı içeriğin hemen altındadır, alta yapışmaz (kabul ölçümü 3 F24: geniş pencerede prototip içerik bitince satırı koyar); bu yüzden sarmalayıcı büyümez. */}
+          <div style={{ flex: '0 0 auto', minWidth: 0 }}>{bilgi}</div>
           <span data-yeni-kayit-durumu="" style={{ flex: '0 0 auto', alignSelf: 'center', whiteSpace: 'nowrap', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
             {M('tk.yeni-durum')}
           </span>

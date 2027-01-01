@@ -50,6 +50,9 @@ export interface AlanlarProps {
   readonly onPara: (para: string) => void
 }
 
+/** Prototip `paraSel`: "TL (₺) · Kur …" (para adı, simge parantezde, kur). Simgeler evrensel para işaretleridir, metin değil. */
+const PARA_SIMGESI: Readonly<Record<string, string>> = { TRY: '₺', USD: '$', EUR: '€' }
+
 function kurYazisi(kur: number | null, M: (a: string) => string, yerel: string): string {
   return kur === null ? '' : ` · ${doldur(M('tk.kur-n'), { k: new Intl.NumberFormat(yerel, { minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(kur) })}`
 }
@@ -71,7 +74,7 @@ export function YeniTeklifAlanlari(p: AlanlarProps): ReactNode {
   const cariVar = baslik.cariId !== ''
   const cariler = p.cariler.durum === 'tamam' ? p.cariler.veri : []
   const kurlar: KurTablosu = p.kurlar.durum === 'tamam' ? p.kurlar.veri : { USD: null, EUR: null }
-  const paraSecenekleri = TASLAK_PARALARI.filter((x) => kurBul(x, kurlar) !== null).map((x) => ({ deger: x, ad: `${M(`pf.p-${x}`)}${kurYazisi(kurBul(x, kurlar), M, yerel)}` }))
+  const paraSecenekleri = TASLAK_PARALARI.filter((x) => kurBul(x, kurlar) !== null).map((x) => ({ deger: x, ad: `${M(`pf.p-${x}`)}${PARA_SIMGESI[x] === undefined ? '' : ` (${PARA_SIMGESI[x]})`}${kurYazisi(kurBul(x, kurlar), M, yerel)}` }))
   const kalan = gecerlilikGunu(baslik.gecerlilik, bugun).gun
   const cipSecili = GECERLILIK_CIPLERI.find((n) => gunEkle(bugun, n) !== null && tarihGoster(gunEkle(bugun, n) ?? '') === baslik.gecerlilik.trim())
   const bagliSecenek = <T extends { id: string }>(l: BagliListe<T>, ad: (x: T) => string) => (l.durum === 'tamam' ? l.veri.map((x) => ({ deger: x.id, ad: ad(x) })) : [])

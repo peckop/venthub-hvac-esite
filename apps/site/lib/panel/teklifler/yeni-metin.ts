@@ -17,7 +17,7 @@ export const YENI_SOZLUK_ANAHTARLARI = [
   // Sağ kutu
   // Telefon "⋯" menüsü (prototip: Belge · Kalemler · Oluştur grupları)
   'ak.t-belge', 'kk.g-olustur', 'tk.serbest-ekle', 'yns.masraf-ekle', 'tk.bolum-ekle', 'tk.gorsel-gizle', 'tk.metraj', 'tk.kapsam', 'tk.indirim', 'tk.tarihS', 'tk.fy-hepsi', 'bl.e-siparise',
-  'tk.kutu', 'pn.kutu', 'pn.kutu-ac', 'pn.kutu-daralt','ak.baslik', 'tk.kk-baslik', 'tk.kk-eksik', 'bl.taraf-yok', 'bl.taraf-musteri', 'tk.km-baslik', 'tk.km-risk', 'tk.km-acik', 'tk.km-gecen', 'tk.km-kazanma', 'tk.k-baslik', 'tk.k-alis', 'tk.k-kar', 'tk.k-oran', 'tk.yeni-durum',
+  'tk.kutu', 'pn.kutu', 'pn.kutu-ac', 'pn.kutu-daralt','ak.baslik', 'tk.kk-baslik', 'tk.kk-eksik', 'bl.taraf-yok', 'bl.taraf-musteri', 'tk.km-baslik', 'tk.km-risk', 'tk.km-acik', 'tk.km-gecen', 'tk.k-baslik', 'tk.k-alis', 'tk.k-kar', 'tk.k-oran', 'tk.yeni-durum',
   // Telefon
   'tk.yeni-davet', 'pn.geri', 'ds.teklif-adim-teslimat', 'ta.kt-odeme', 'tk.degistir', 'tk.tum-alanlar', 'tk.sade-gorunum', 'tk.ad-musteri-yok',
   // DS bileşenlerinin okuduğu anahtarlar (QuoteLineTable, ProductQuickAdd)
