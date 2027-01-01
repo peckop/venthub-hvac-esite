@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { KARSILASTIR_TABLO_ANAHTARLARI } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir-metin'
 import { KABUK_ANAHTARLARI } from '@/components/kabuk'
 import { SEO_ANAHTARLARI, YEDEK_METIN } from '@/components/panel/site-seo/metin'
 import { SECIM_KAYDI_ANAHTARLARI } from '@/components/ds/product/SecimKaydi'
@@ -97,7 +98,7 @@ const UA_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '.
 /** Geri arama panelinin gönderim kapalı metni (TSR-155, IL-25; `components/kabuk/geri-arama.tsx`). */
 const GERI_ARAMA_EKTE = ['geriarama.kapali'] as const
 /** Karşılaştır sayfasının hata metni (URN-270; `app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx`). */
-const KARS_EKTE = ['karsilastir.hata', 'karsilastir.diger-ozellikler'] as const
+const KARS_EKTE = ['karsilastir.hata', 'karsilastir.diger-ozellikler', 'karsilastir.olcu-harf', ...KARSILASTIR_TABLO_ANAHTARLARI.filter((a) => a.startsWith('karsilastir.'))] as SozlukAnahtari[]
 const KARS_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx')
 /** `karsilastir.diger-ozellikler` (KS-14 "Diğer özellikler" grubu adı) etiket kurucusunda kullanılır, tabloda değil. */
 const KARS_ETIKET_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/karsilastir-etiket.ts')
@@ -446,7 +447,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
   })
 
   it('karşılaştır hata anahtarı karsilastir.tsx içinde kullanılır ve iki dilde dolu', () => {
-    const kaynak = readFileSync(KARS_YOLU, 'utf8') + readFileSync(KARS_ETIKET_YOLU, 'utf8')
+    const kaynak = readFileSync(KARS_YOLU, 'utf8') + readFileSync(KARS_ETIKET_YOLU, 'utf8') + readFileSync(KARS_YOLU.replace('karsilastir.tsx', 'karsilastir-metin.ts'), 'utf8')
     for (const anahtar of KARS_EKTE) {
       expect(kaynak.includes(`'${anahtar}'`), `karsilastir ${anahtar}`).toBe(true)
       expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()

@@ -8,10 +8,13 @@ import { ListeBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { KabukKiyasBaglam } from '@/components/kabuk/kiyas-saglayici'
 import { ListePaneliBaglam } from '@/components/kabuk/liste-saglayici'
-import type { KarsilastirModeli, KarsilastirVerisi } from '@/lib/katalog/sayfa/karsilastir'
+import type { KarsilastirEgrisi, KarsilastirModeli, KarsilastirVerisi } from '@/lib/katalog/sayfa/karsilastir'
 import { KARSILASTIR_ADAY_EN_COK, skulerAyikla } from '@/lib/katalog/sayfa/karsilastir-sku'
 import { kiyasDeposu } from '@/lib/teklif/kiyas-deposu'
+import { egriHazirla } from './karsilastir-egri'
+import { BOS_IHTIYAC, type EgriDurumu } from './karsilastir-egri-bolumu'
 import { KarsilastirGovdesi, type KarsilastirMetin } from './karsilastir-govdesi'
+import { doldur } from './karsilastir-metin'
 import type { SeriSiradaProps } from './seri-sirada'
 
 /**
@@ -21,7 +24,7 @@ import type { SeriSiradaProps } from './seri-sirada'
  * Model seçimi: adreste `?skuler=A,B` (tepsinin "Kıyasla" bağlantısı `?m=` yazar; ikisi de okunur) varsa o, yoksa tarayıcıdaki kıyas listesi
  * (`vh-kiyas`, `lib/teklif/kiyas-deposu.ts`). Kaldır, Temizle ve öneriden ekleme kıyas deposunu GÜNCELLER (depo = ekranda görünen liste,
  * prototip `bildir`) ve liste adresten gelmişse adresi de yeniden yazar. Depo sunucuda ve ilk istemci çiziminde okunmadığı için o zamana
- * kadar "yükleniyor" çizilir (boş durum yanıp sönmez).
+ * kadar "yükleniyor" çizilir (boş durum yanıp sönmez). Fan eğrileri (URN-447) tablo geldikten sonra ayrı istenir; düşerse tablo etkilenmez ve kıyas listesine dokunulmaz.
  */
 
 export interface KarsilastirUcMetin {
@@ -29,7 +32,6 @@ export interface KarsilastirUcMetin {
   yukleniyor: string
   hata: string
   tekrar: string
-  kaldir: string
   /** `ss.seri-git` ("{seri} serisi →"). */
   seriGit: string
   /** `ss.kiyas-oneri` ("{ad} ile aynı seriden bir model seçin:"). */
@@ -73,7 +75,33 @@ export interface KarsilastirKatmani {
 type Sonuc = { anahtar: string; durum: 'ok'; veri: KarsilastirVerisi } | { anahtar: string; durum: 'hata' }
 type DepoYaz = (yeni: readonly string[], bilgi: Record<string, { tr: string | null; en: string | null; foto?: string }>) => void
 
-const doldur = (sablon: string, deger: Record<string, string>): string => Object.entries(deger).reduce((m, [a, d]) => m.split(`{${a}}`).join(d), sablon)
+/**
+ * Modellerin fan eğrileri: yalnız henüz okunmamış modeller istenir (model kaldırınca yeniden istek atılmaz). Sonuç SKU'ya göre saklanır; yanıtta dönmeyen model
+ * eğrisiz sayılır, aynı istek yinelenmez.
+ */
+function useEgriler(skuler: readonly string[], dil: 'tr' | 'en'): { durum: EgriDurumu; tekrar: () => void } {
+  const [okunan, setOkunan] = useState<ReadonlyMap<string, KarsilastirEgrisi['kademeler']>>(() => new Map())
+  const [dusen, setDusen] = useState<string | null>(null)
+  const eksik = skuler.filter((sku) => !okunan.has(sku)).join(',')
+  const hata = eksik !== '' && dusen === eksik
+  useEffect(() => {
+    if (eksik === '' || hata) return
+    const iptal = new AbortController()
+    fetch(`/api/karsilastir?skuler=${encodeURIComponent(eksik)}&lang=${dil}&parca=egri`, { signal: iptal.signal })
+      .then(async (yanit) => {
+        if (!yanit.ok) throw new Error(`durum ${yanit.status}`)
+        const govde = (await yanit.json()) as { durum: string; egriler?: KarsilastirEgrisi[] }
+        const egriler = govde.egriler
+        if (govde.durum !== 'ok' || egriler === undefined) throw new Error('beklenmeyen yanıt')
+        setOkunan((o) => new Map([...o, ...eksik.split(',').map((sku) => [sku, egriler.find((e) => e.sku === sku)?.kademeler ?? []] as const)]))
+      })
+      .catch(() => {
+        if (!iptal.signal.aborted) setDusen(eksik)
+      })
+    return () => iptal.abort()
+  }, [eksik, hata, dil])
+  return { durum: hata ? { durum: 'hata' } : eksik === '' ? { durum: 'ok', kademeler: okunan } : { durum: 'yukleniyor' }, tekrar: () => setDusen(null) }
+}
 
 export function KarsilastirDurumu({ dil, metin, yukleniyor, onTekrar, katman = false }: { dil: 'TR' | 'EN'; metin: KarsilastirUcMetin; yukleniyor: boolean; onTekrar?: () => void; katman?: boolean }) {
   const icerik = yukleniyor ? (
@@ -171,6 +199,10 @@ function KarsilastirCekirdegi({ dil, metin, adres, anasayfaHref, urunlereGit, li
   const [deneme, setDeneme] = useState(0)
   const anahtar = liste === null ? null : liste.join(',')
   const kat = katman !== undefined
+  // Debi ve basınç burada tutulur: model kaldırılınca gövde yeniden kurulur, yazılan ihtiyaç kaybolmaz.
+  const [ihtiyac, setIhtiyac] = useState(BOS_IHTIYAC)
+  const kiyaslanan = sonuc !== null && sonuc.anahtar === anahtar && sonuc.durum === 'ok' && sonuc.veri.modeller.length >= 2 ? sonuc.veri.modeller.map((m) => m.sku) : []
+  const egriler = useEgriler(kiyaslanan, dil)
 
   useEffect(() => {
     if (anahtar === null || anahtar === '') return
@@ -218,7 +250,9 @@ function KarsilastirCekirdegi({ dil, metin, adres, anasayfaHref, urunlereGit, li
   const bilgiler = Object.fromEntries(modeller.map((m) => [m.sku, { tr: m.adlar.tr, en: m.adlar.en, ...(m.foto === undefined ? {} : { foto: m.foto }) }]))
   const gorunen = modeller.map((m) => m.sku)
 
-  /* Teklif listesi (KS-14, KS-17): kabuğun liste bağlamı yoksa ekleme eylemleri çizilmez (ölü düğme olmaz). */
+  const kademeler = egriler.durum.durum === 'ok' ? egriler.durum.kademeler : undefined
+
+  /* Teklif listesi (KS-14, KS-17):kabuğun liste bağlamı yoksa ekleme eylemleri çizilmez (ölü düğme olmaz). */
   const listeyeEkle = kabukListe?.ekle
   const listede = (m: KarsilastirModeli): boolean => (kabukListe?.adet(m.sku) ?? 0) > 0
   const modeliEkle = (m: KarsilastirModeli): void => {
@@ -287,26 +321,34 @@ function KarsilastirCekirdegi({ dil, metin, adres, anasayfaHref, urunlereGit, li
               kolonlar: modeller.map((m) => {
                 const href = m.href
                 return {
+                  sku: m.sku,
+                  ad: m.ad,
                   kisa: m.ad.split(' · ')[0] ?? m.ad,
-                  tam: `${m.ad} · ${m.sku}`,
-                  kod: m.sku,
                   ...(m.marka === undefined ? {} : { marka: m.marka }),
                   ...(m.foto === undefined ? {} : { foto: m.foto }),
                   ...(href === undefined ? {} : { onAc: () => router.push(href) }),
-                  eylemler: [
-                    ...(listeyeEkle === undefined ? [] : [{ ad: listede(m) ? metin.listede : metin.ekle, onClick: () => {
-                      if (!listede(m)) return modeliEkle(m)
-                      panel.ayarla(true)
-                      katman?.onKapat()
-                    } }]),
-                    { ad: metin.kaldir, tur: 'kaldir' as const, onClick: () => yaz(gorunen.filter((s) => s !== m.sku), bilgiler) },
-                  ],
+                  egrisiz: kademeler !== undefined && egriHazirla(kademeler.get(m.sku) ?? []).length === 0,
+                  ...(listeyeEkle === undefined
+                    ? {}
+                    : {
+                        liste: {
+                          ad: listede(m) ? metin.listede : metin.ekle,
+                          listede: listede(m),
+                          onClick: () => {
+                            if (!listede(m)) return modeliEkle(m)
+                            panel.ayarla(true)
+                            katman?.onKapat()
+                          },
+                        },
+                      }),
+                  onKaldir: () => yaz(gorunen.filter((s) => s !== m.sku), bilgiler),
                 }
               }),
-              satirlar: veri.satirlar.map((s) => ({ grup: s.grup, ad: s.ad, ...(s.birim === undefined ? {} : { birim: s.birim }), degerler: s.degerler })),
+              satirlar: veri.satirlar,
+              ...(veri.olcu === undefined ? {} : { olcu: veri.olcu }),
             },
             farkYok: veri.farkYok,
-            egriler: veri.egriler.map((e) => ({ ad: e.ad, noktalar: e.noktalar })),
+            egri: { durum: egriler.durum, onTekrar: egriler.tekrar, ihtiyac, onIhtiyac: setIhtiyac },
           }
         : {})}
     />

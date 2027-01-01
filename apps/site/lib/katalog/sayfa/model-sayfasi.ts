@@ -84,8 +84,8 @@ export interface ModelEtiketleri {
   /** Karşılaştır tablosu değer biçimi (KS-14, prototip `fv`): faz 1 → `mono`, 3 → `tri` ("Monofaze"/"Trifaze"); çap `Ø100 mm`. Verilmezse ham değer yazılır. */
   fazAdlari?: { mono: string; tri: string }
   capOnEki?: string
-  /** Karşılaştır tablosunun prototip satır ve grup adları (KS-14, `t.genel`, `js.Marka`, `t.seri`, `ds.urun-turu`, `ds.olculer`, `karsilastir.diger-ozellikler`); verilmezse Genel ve Diğer satırları çizilmez. */
-  karsilastirAdlari?: { genel: string; marka: string; urun: string; tur: string; olculer: string; diger: string; sensorler?: string }
+  /** Karşılaştır tablosunun prototip satır ve grup adları (KS-14, `t.genel`, `js.Marka`, `t.seri`, `ds.urun-turu`, `ds.olculer`, `karsilastir.diger-ozellikler`, `karsilastir.olcu-harf`); verilmezse Genel, Diğer ve ölçü satırları çizilmez. */
+  karsilastirAdlari?: { genel: string; marka: string; urun: string; tur: string; olcuHarf: string; diger: string; sensorler?: string }
 }
 
 export interface KonumOgesi {

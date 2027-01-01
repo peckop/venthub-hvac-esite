@@ -13,6 +13,7 @@
 import { egriAra, type CalismaNoktasi, type FanKademe } from '@/components/ds/data/fanEgrisi'
 import type { HatParca, PressureLoss } from '@/components/ds/data/basinc'
 import { HAT_CAPLARI, HAT_ELEMANLARI, kanalMi, pozitif, sifirdanBuyuk, type HatSatiri } from './hesap'
+import { hattiKeser } from './fan-hatti'
 import { sinirAsti } from './hesapla-sinir'
 import { MEKAN, mekanBul,type MekanAnahtari, type MekanKaydi } from './fan-metin'
 import type { FanAday, FanCikis, FanSecimVeri } from './fan-tipler'
@@ -204,7 +205,7 @@ export function adaylar(FE: FanEgrisiHesabi, VR: FanSecimVeri, Q: number, P: num
      * Çizimde ilk durum ilk noktayı döndürüp aşağıdaki denetimle "kısa" sayılırdı; burada eğri noktası varsa yine "kısa" (HS2-104, HS2-79). */
     if (!k) { if (eg.some((x) => x[0].length >= 2)) say.kisa++; else say.egrisiz++; continue }
     /* kesisim, eğri hattı kesmeden biterse eğrinin son noktasını döndürür; o nokta çalışma noktası DEĞİLDİR (eğri hattın ötesinde başlıyorsa ilk nokta için de aynı) → önerilmez, sayılır */
-    const pSis = P * (k.x.q / Q) * (k.x.q / Q), kp = k.x.p ?? 0; if (kp > pSis * 1.02 + 1 || kp < pSis * 0.98 - 1) { say.kisa++; continue }
+    if (!hattiKeser(k.x, Q, P)) { say.kisa++; continue }
     const enQ = Math.max(...eg.map((x) => Math.max(...x[0].map((p) => p[0]))))
     const o: FanAdayiSonucu = { m, k, r: k.r, uyg, pay: k.x.q / enQ, ts: tipSira(m, cikis), cs: cikis === 'kanal' && !AGIZ_KAYITLI_GRUPLAR.has(m.d) ? 0 : capSira(m, cap), us: k.x.q / enQ < UC ? 1 : 0, ks: kayitYok ? 1 : 0 }
     if (k.r >= 1 && k.r <= UST) uygun.push(o); else if (k.r > UST) { say.buyuk++; buyuk.push(o) } else { say.yetmez++; if (k.r >= 0.9) sinir.push(o) }

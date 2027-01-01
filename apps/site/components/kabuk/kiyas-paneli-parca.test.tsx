@@ -46,7 +46,6 @@ describe('panel parçası yüklenemezse', () => {
             modeller: ['VRT-1', 'VRT-2'].map((sku) => ({ sku, ad: sku, adlar: { tr: sku, en: null }, adresler: { tr: `/tr/urunler/${sku}`, en: null } })),
             satirlar: [{ grup: 'Elektrik', ad: 'Debi', degerler: ['1', '2'] }],
             farkYok: false,
-            egriler: [],
             oneri: [],
           },
         }),
@@ -72,7 +71,7 @@ describe('panel parçası yüklenemezse', () => {
       sahte.hata.var = false
       fireEvent.click(within(pencere).getByRole('button', { name: s['tx.tekrar'] }))
       await waitFor(() => expect(within(pencere).queryByText(s['karsilastir.hata'])).toBeNull())
-      expect(await within(pencere).findByText('Debi')).toBeTruthy()
+      expect(await within(pencere).findByText('Debi', { selector: 'th' })).toBeTruthy()
     } finally {
       konsol.mockRestore()
     }
