@@ -1,6 +1,6 @@
 -- STS-175 (Dosya 1a) geri alma — 20270101115500_teklif_taslak_guncelle_teslim_resim.sql. ELLE, tek işlem. CI uygulamaz; public._migration_ledger satırı silinmez (elle yönetilir).
 --
--- NE GERİ ALINIR: yeni aşırı yükleme quote_manual_taslak_olustur(jsonb, jsonb, uuid), quote_manual_taslak_guncelle(uuid, jsonb, jsonb, timestamptz, uuid) ve üç iç yardımcı (quote_manual_baslik_dogrula,
+-- NE GERİ ALINIR: yeni aşırı yükleme quote_manual_taslak_olustur(jsonb, jsonb, uuid), quote_manual_taslak_guncelle(uuid, jsonb, jsonb, timestamptz, uuid) , üç kalem sürüm tetiği (trg_quote_items_surum_ekle/guncelle/sil) ve tetik işlevi quote_items_baslik_surumu() ve üç iç yardımcı (quote_manual_baslik_dogrula,
 -- quote_manual_kalem_dogrula, quote_manual_tarih_coz) düşer; iki kısıt ve üç kolon (venthub_quotes.teslim_tarihi, venthub_quotes.resimleri_gizle, venthub_quote_items.teslim_tarihi) düşer.
 -- ESKİ İKİ PARAMETRELİ quote_manual_taslak_olustur(jsonb, jsonb) bu dosyada hiç değişmediği için DOKUNULMAZ; yerinde değilse betik DURUR (yoksa elle teklif açan hiçbir işlev kalmazdı).
 -- group_label kolonu bu migration'a ait değildir (20260826233000): DÜŞMEZ; yalnız yazım yolu (yeni aşırı yükleme) gider.

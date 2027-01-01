@@ -56,9 +56,15 @@
 --   PT409  sürüm uyuşmadı (teklif bu arada değişti; HTTP 409)            'teklif_degisti'
 --   PT422  iskonto henüz yok / iskontolu kalem var (HTTP 422)            'iskonto_henuz_yok' | 'iskonto_mevcut_kalem'
 --   P0001  beklenmeyen: başlık satırı yazılamadı (olmamalı)
+--   55000  (kalem tetiği) 'teklif_kilitli': kalem yazımı sırasında başlık yayımlandı/kilitlendi (yayım yarışı); işlem geri alınır, hiçbir şey yazılmaz (doğrudan kalem yazan yollar alır)
+--   40P01  deadlock_detected (HTTP 500): aynı teklifin kalemi aynı anda başka yoldan yazılıyordu; bu çağrıdan hiçbir şey yazılmadı.
 --
 -- İSTEMCİ SÖZLEŞMESİ (sürüm): sürüm METİN olarak okunur ve AYNEN geri yollanır (PostgREST'in ISO metni ya da dönen jsonb 'surum'). JS Date'e ÇEVİRME: updated_at mikrosaniyelidir,
 --   Date milisaniyede keser ve sahte PT409 üretir. Ekran PT409 alınca "teklif bu arada değişti, yenileyin" der, teklifi yeniden okuyup yeni sürümle dener.
+--   40P01 (deadlock_detected, HTTP 500): aynı teklifin kalemi aynı anda başka yoldan yazılıyordu; bu çağrıdan hiçbir şey yazılmadı. İstemci HTTP koduna değil code alanına bakar,
+--   aynı sürümle en çok bir kez yeniden dener; ikinci deneme PT409 verirse 'teklif bu arada değişti, yenileyin' der.
+--   SINIR (bilinçli): doğrudan kalem yazan yollar (kolon grant'lı UPDATE/INSERT) önce kalem satırını, sonra tetikte başlığı kilitler; quote_manual_taslak_guncelle önce başlığı, sonra kalemi kilitler.
+--   Ters sıra aynı teklifte deadlock üretebilir (PostgreSQL birini 40P01 ile geri alır). Kalıcı çözüm: doğrudan fiyat yazımını başlığı ÖNCE kilitleyen bir RPC'ye taşımak (ayrı kart, bu dosyada yok).
 --
 -- SÜRÜM KAYNAĞI: venthub_quotes.updated_at (BEFORE UPDATE tetiği set_updated_at: now() = İŞLEM BAŞLANGICI). Kalemi değiştiren her yol başlık damgasını şu şekilde ilerletir
 -- (ölçüm 2027-01-01: 2026-12-31 şema tabanı + migrations/** + supabase/functions/** + src/ + apps/site; venthub_quote_items yazanlar):
@@ -66,14 +72,15 @@
 --   quote_manual_taslak_guncelle                          authenticated (degistir)  evet        açık UPDATE → aynı (tetik aynı değeri yazar)
 --   quote_manual_taslak_olustur (2 ve 3 parametreli)      authenticated (ekle)      yeni teklif sürüm okunmadan önce yok; INSERT başlığı
 --   create_quote_with_items / quote-request-guest (Edge)  musteri, service_role     requested   yeni teklif; n/a
---   doğrudan INSERT (kolon grant + quote_items_insert)    admin (draft), sahip (requested)  evet  İLERLETMİYORDU → tetik ilerletir
+--   (damga YALNIZ status='draft' başlıkta ilerler; requested başlıkta DEĞİŞMEZ; draft/requested dışı başlıkta kalem yazımı 55000 teklif_kilitli ile geri alınır)
+--   doğrudan INSERT (kolon grant + quote_items_insert)    admin (draft), sahip (requested)  evet  İLERLETMİYORDU → tetik ilerletir (draft); requested'de değişmez
 --   doğrudan UPDATE (unit_price, currency, valid_until, line_no, discount_rate, tax_rate, line_total, group_label;
 --     politika quote_items_update_admin; QuotesTableBody.tsx fiyat kaydı)  admin            evet        İLERLETMİYORDU → tetik ilerletir
 --   doğrudan DELETE                                       authenticated: DELETE grant'ı YOK (yalnız SELECT + kolon INSERT/UPDATE), service_role: GRANT ALL   evet (service_role)  İLERLETMİYORDU → tetik ilerletir
 --   FK products ON DELETE SET NULL                        sistem                    KAPALI      product_id NOT NULL: kullanılan ürünün silinmesi 23502 ile reddedilir (ölçüldü), kalem değişmez
 --   FK venthub_quotes ON DELETE CASCADE / teklif_toplu_sil                sistem/admin              başlık da gider; damga anlamsız
 --   admin_publish_quote ve durum işlevleri                authenticated/admin       kalem yazmaz; başlığı yazar (status değişir): damga zaten ilerler
--- Çözüm: 3d bölümü, venthub_quote_items üzerinde ifade düzeyinde üç AFTER tetik (yalnız draft/requested başlıklar). Sınav: teklif-taslak-guncelle-pg.test.ts "kalem öteki yoldan".
+-- Çözüm: 3d bölümü, venthub_quote_items üzerinde ifade düzeyinde üç AFTER tetik (damga yalnız draft başlık; draft/requested dışı başlıkta 55000). Sınav: teklif-taslak-guncelle-pg.test.ts "kalem öteki yoldan".
 --       Denetim: admin_audit_log 'quote_manual_update' (yalnız alan ADLARI ve sayılar; ad, e-posta, telefon, tutar, uuid YAZILMAZ). Hatada 22023, yetkisizde 42501, taslak dışında 55000, bulunamazsa P0002.
 --    c) İÇ DOĞRULAYICILAR (hiçbir role açık DEĞİL): quote_manual_baslik_dogrula, quote_manual_kalem_dogrula, quote_manual_tarih_coz. Yeni aşırı yükleme ve güncelleme işlevi AYNI doğrulayıcıyı çağırır (~350 satır kopya olmaz).
 --
@@ -601,9 +608,16 @@ revoke all on function public.quote_manual_kalem_dogrula(jsonb, uuid, text) from
 
 -- 3d) KALEM DEĞİŞİMİ → BAŞLIK SÜRÜMÜ. quote_manual_taslak_guncelle'nin sürüm kaynağı venthub_quotes.updated_at'tir; kalemi başlığa dokunmadan değiştiren her yol sürümü
 --     ilerletmezse ekran bayat kalemle kayıt yapabilirdi (yol tablosu: docs/plans değil, bu dosyanın sonundaki "SÜRÜM KAYNAĞI" notu).
---     Çözüm: venthub_quote_items üzerinde İFADE düzeyinde (statement-level) üç AFTER tetik; her biri etkilenen başlıkların updated_at'ini ilerletir, yalnız draft/requested
---     (kalem zaten yalnız bu iki durumda değişebilir: trg_quote_items_durum_kilidi). Başlıkta başka tetik ateşlenmez: durum değişmez, yayım/bildirim tetikleri `draft -> quoted` koşulludur.
+--     Çözüm: venthub_quote_items üzerinde İFADE düzeyinde (statement-level) üç AFTER tetik; her biri etkilenen başlıkların updated_at'ini ilerletir, YALNIZ status='draft' başlıklarda
+--     (müşterinin requested teklifinde bekleme sayacı sıfırlanmaz; quote_sorumlu_ata da bu saati bilerek oynatmaz). Kalem zaten yalnız draft/requested'de değişebilir (trg_quote_items_durum_kilidi).
+--     Başlık UPDATE'i iki tetik ateşler (zararsız): trg_enforce_quote_status_transition (durum değişmez, geçer) ve trg_venthub_quotes_updated_at; yayım/bildirim tetikleri `draft -> quoted` koşulludur, ateşlenmez.
 --     Özyineleme yok (başlık UPDATE'i kalemi değiştirmez). quote_manual_taslak_guncelle başlığı zaten aynı işlemde yazar: now() işlem başlangıcıdır, değer aynı kalır, sürüm dönüşü bozulmaz.
+--     Sürüm EŞİTLİKLE karşılaştırılır (büyük/küçük diye değil): now() işlem başlangıcı olduğundan uzun işlem daha eski bir damga yazabilir, yine de farklı değerdir.
+--     YAYIM YARIŞI: admin_publish_quote açıkken (başlık kilitli, toplam kalemlerden damgalanıyor) başka oturumun doğrudan kalem yazımı kilitsiz durum okuyup geçer; bu tetikteki başlık UPDATE'i bekler,
+--     yayım commit olunca başlık quoted'dır ve UPDATE 0 satır yazar. Bu yüzden UPDATE'ten SONRA (yeni ifade anlık görüntüsüyle) etkilenen başlıklardan durumu draft/requested OLMAYAN varsa 55000
+--     'teklif_kilitli' ile işlem GERİ ALINIR (kalem yazımı commit olmaz, toplam kalemlerle tutarlı kalır). Başlık yoksa (CASCADE silme) geçer.
+--     Join tenant_id ile de eşleşir (kalem satırının tenant_id'si başlığınkiyle aynı olmak zorunda; başka kiracının başlığına dokunulmasın diye savunma katmanı).
+--     UPDATE tetiği ESKİ geçiş tablosunu da okur (quote_id değişirse eski başlığın da damgası).
 create or replace function public.quote_items_baslik_surumu()
 returns trigger
 language plpgsql
@@ -611,16 +625,36 @@ volatile
 security definer
 set search_path = ''
 as $f$
+declare
+  v_kilitli int;
 begin
-  update public.venthub_quotes q
-     set updated_at = now()
-   where q.id in (select d.quote_id from degisen d)
-     and q.status in ('draft', 'requested');
+  if tg_op = 'UPDATE' then
+    update public.venthub_quotes q
+       set updated_at = now()
+      from (select x.quote_id, x.tenant_id from degisen x union select y.quote_id, y.tenant_id from eski y) d
+     where q.id = d.quote_id and q.tenant_id = d.tenant_id and q.status = 'draft';
+    select count(*)::int into v_kilitli
+      from public.venthub_quotes q
+      join (select x.quote_id, x.tenant_id from degisen x union select y.quote_id, y.tenant_id from eski y) d on q.id = d.quote_id and q.tenant_id = d.tenant_id
+     where q.status not in ('draft', 'requested');
+  else
+    update public.venthub_quotes q
+       set updated_at = now()
+      from (select distinct x.quote_id, x.tenant_id from degisen x) d
+     where q.id = d.quote_id and q.tenant_id = d.tenant_id and q.status = 'draft';
+    select count(*)::int into v_kilitli
+      from public.venthub_quotes q
+      join (select distinct x.quote_id, x.tenant_id from degisen x) d on q.id = d.quote_id and q.tenant_id = d.tenant_id
+     where q.status not in ('draft', 'requested');
+  end if;
+  if v_kilitli > 0 then
+    raise exception 'teklif_kilitli' using errcode = '55000';
+  end if;
   return null;
 end
 $f$;
 
-comment on function public.quote_items_baslik_surumu() is 'STS-175: TETIK FONKSIYONU (hicbir role acik degil). venthub_quote_items degisince etkilenen draft/requested basliklarin updated_at degerini ilerletir (quote_manual_taslak_guncelle surum kapisi icin).';
+comment on function public.quote_items_baslik_surumu() is 'STS-175: TETIK FONKSIYONU (hicbir role acik degil). venthub_quote_items degisince etkilenen DRAFT basligin updated_at degerini ilerletir (quote_manual_taslak_guncelle surum kapisi icin); etkilenen baslik draft/requested disindaysa (yayim yarisi) 55000 teklif_kilitli ile islemi geri alir.';
 revoke all on function public.quote_items_baslik_surumu() from public, anon, authenticated, service_role;
 
 create or replace trigger trg_quote_items_surum_ekle
@@ -629,7 +663,7 @@ create or replace trigger trg_quote_items_surum_ekle
   for each statement execute function public.quote_items_baslik_surumu();
 create or replace trigger trg_quote_items_surum_guncelle
   after update on public.venthub_quote_items
-  referencing new table as degisen
+  referencing old table as eski new table as degisen
   for each statement execute function public.quote_items_baslik_surumu();
 create or replace trigger trg_quote_items_surum_sil
   after delete on public.venthub_quote_items
@@ -792,7 +826,7 @@ begin
 
   -- Başlık satırı KİLİTLENİR. Gerekçe (ölçüldü 2027-01-01, testte "yarış" kolları): yayım sonrası toplamın kalemlerden sapmasını başlık UPDATE'inin
   -- `status = 'draft'` koşulu önler (for update olmadan da veri korunur). for update'in sağladığı: yayımlayan önce kilitlediyse güncelleme
-  -- erken ve anlaşılır bir hata kodu (55000) ile döner; kalem kilidi de yalnız başlık kilidinden SONRA alınır (kilit sırası sabit). Var olmayan ve başka kiracının teklifi AYNI hatayı verir.
+  -- erken ve anlaşılır bir hata kodu (55000) ile döner; kalem kilidi de bu işlevde yalnız başlık kilidinden SONRA alınır (doğrudan kalem yazan yollar ters sırada kilitler: ayrı kart; bkz. İSTEMCİ SÖZLEŞMESİ, 40P01). Var olmayan ve başka kiracının teklifi AYNI hatayı verir.
   select * into v_q from public.venthub_quotes q where q.id = p_teklif and q.tenant_id = v_kiraci for update;
   if not found then
     raise exception 'quote_manual_taslak_guncelle: teklif bulunamadi' using errcode = 'P0002';
@@ -1037,7 +1071,11 @@ begin
   -- Üç sürüm tetiği yerinde (kalem değişimi başlık sürümünü ilerletir).
   select count(*)::int into v_say from pg_trigger t
    where t.tgrelid = 'public.venthub_quote_items'::regclass and not t.tgisinternal
-     and t.tgname in ('trg_quote_items_surum_ekle', 'trg_quote_items_surum_guncelle', 'trg_quote_items_surum_sil');
+     and t.tgfoid = 'public.quote_items_baslik_surumu()'::regprocedure and t.tgenabled = 'O'
+     and (t.tgtype & 3) = 0  -- ifade düzeyi (ROW biti yok) ve AFTER (BEFORE biti yok)
+     and ((t.tgname = 'trg_quote_items_surum_ekle'     and (t.tgtype & 28) = 4  and t.tgnewtable = 'degisen' and t.tgoldtable is null)
+       or (t.tgname = 'trg_quote_items_surum_guncelle' and (t.tgtype & 28) = 16 and t.tgnewtable = 'degisen' and t.tgoldtable = 'eski')
+       or (t.tgname = 'trg_quote_items_surum_sil'      and (t.tgtype & 28) = 8  and t.tgoldtable = 'degisen' and t.tgnewtable is null));
   if v_say <> 3 then
     raise exception 'sts175 son-guard: surum tetigi sayisi % (beklenen 3)', v_say using errcode = 'P0001';
   end if;

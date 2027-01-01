@@ -318,9 +318,37 @@ describe('INV-SECIM-BAGLAMI-1 · migration dosyası ve damga', () => {
     expect(ayniDamga, 'ayni damgali baska migration').toEqual([DOSYA])
   })
 
-  it('kolon başka bir migration tarafından da eklenmiyor/değiştirilmiyor (selection_context yalnız bu dosyada geçer)', () => {
-    const gecenler = dosyalar.filter((a) => fs.readFileSync(path.join(MIG_DIZIN, a), 'utf8').includes('selection_context'))
+  /**
+   * Niyet: kolonun ŞEMASI (ekleme, değiştirme, kısıt, dizin, yetki, açıklama) başka migration'da değişmesin. Düz DEĞER yazımı (UPDATE ... SET selection_context, plpgsql gövdesi,
+   * yorum) şemaya dokunmaz ve serbesttir (STS-175: ürün değişen kalemde bağlamı sıfırlar). İfade düzeyinde aranır: yorumsuz metin `;` ile bölünür, ifade selection_context
+   * içeriyorsa VE şema deyimi (alter table, create table/index, grant, revoke, comment on) ise bulunur.
+   */
+  const SEMA_DEYIMI = /\b(?:alter\s+table|create\s+(?:unique\s+)?index|create\s+table|grant|revoke|comment\s+on\s+column)\b/i
+  const kolonaDokunanIfadeler = (sql: string): string[] =>
+    yorumsuz(sql).split(';').filter((i) => /selection_context/i.test(i) && SEMA_DEYIMI.test(i.replace(/\$[a-z_]*\$[\s\S]*?\$[a-z_]*\$/gi, ' ')))
+
+  it('kolon başka bir migration tarafından da eklenmiyor/değiştirilmiyor (selection_context şeması yalnız bu dosyada)', () => {
+    const gecenler = dosyalar.filter((a) => kolonaDokunanIfadeler(fs.readFileSync(path.join(MIG_DIZIN, a), 'utf8')).length > 0)
     expect(gecenler).toEqual([DOSYA])
+  })
+
+  it('dedektörün AYIRT EDİCİLİĞİ: şema değişikliği KIRMIZI, düz değer yazımı ve plpgsql gövdesi YEŞİL (muaf listesi yok)', () => {
+    const bozuk = [
+      'alter table public.venthub_quote_items add column selection_context jsonb;',
+      'alter table public.venthub_quote_items alter column selection_context type text;',
+      'alter table public.venthub_quote_items add constraint x check (selection_context is null);',
+      'grant update (selection_context) on table public.venthub_quote_items to authenticated;',
+      'create index i on public.venthub_quote_items ((selection_context ->> $$a$$));',
+      "comment on column public.venthub_quote_items.selection_context is 'x';",
+    ]
+    for (const b of bozuk) expect(kolonaDokunanIfadeler(b).length, b).toBeGreaterThan(0)
+    // STS-175 kalıbı: ürün değişen satırda değeri sıfırlayan UPDATE ve plpgsql gövdesi
+    const iyi = [
+      "update public.venthub_quote_items i set selection_context = case when i.product_id = (e ->> 'product_id')::uuid then i.selection_context else null end where i.id = 1;",
+      'create or replace function public.f() returns void language plpgsql as $f$ begin update public.venthub_quote_items set selection_context = null; end $f$;',
+      '-- alter table public.venthub_quote_items add column selection_context jsonb;',
+    ]
+    for (const i of iyi) expect(kolonaDokunanIfadeler(i), i).toEqual([])
   })
 })
 
