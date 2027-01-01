@@ -74,12 +74,6 @@ export function suzDegerleri(m: SuzKaynagi): Record<string, string | number> {
 }
 
 /**
- * Koruma sınıfı açılırının seçenek sınırı (URN-391 G1, OPS kararı): prototip serbest metin alanlarında 8 (katalog.js:550); canlı ticari grupta 9 farklı IP değeri
- * (IPX5 dahil) olduğundan yalnız koruma sınıfı için 10. Motor ve öteki serbest metin alanları prototipin 8 sınırında kalır.
- */
-const KORUMA_SECENEK_SINIRI = 10
-
-/**
  * Teknik süzgeç grupları (prototip `turSuzgec`, GR-61), ürün türü ve marka grubundan sonra gelenler: faz, motor, kanal çapı, koruma sınıfı.
  * Seçeneği 2'den az olan grup çizilmez. Motor ve koruma serbest metindir: 8'den çok seçenekliyse grup yok, değeri olmayan modeller
  * "Belirtilmedi" seçeneğine düşer (yalnız en az iki gerçek seçenek varken; sayılar toplamda tutar). Kanal çapı sayıdır: en çok modeli
@@ -119,7 +113,7 @@ export function ekSuzgecGruplari(modeller: readonly SuzKaynagi[], etiket: GrupSu
     baslik: etiket.faz,
     secenekler: (['1', '3'] as const).flatMap((d) => ((fazlar.get(d) ?? 0) > 0 ? [{ deger: d, ad: d === '1' ? etiket.tekFaz : etiket.ucFaz, n: fazlar.get(d) ?? 0 }] : [])),
   }
-  return [faz, metinGrubu(GRUP_SUZGEC.motor, etiket.motor, (m) => m.motor), cap, metinGrubu(GRUP_SUZGEC.koruma, etiket.koruma, (m) => m.koruma, KORUMA_SECENEK_SINIRI)].filter(
+  return [faz, metinGrubu(GRUP_SUZGEC.motor, etiket.motor, (m) => m.motor), cap, metinGrubu(GRUP_SUZGEC.koruma, etiket.koruma, (m) => m.koruma)].filter(
     (g) => g.secenekler.length > 1,
   )
 }

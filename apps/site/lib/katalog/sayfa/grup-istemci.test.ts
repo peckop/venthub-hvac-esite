@@ -84,11 +84,11 @@ describe('ekSuzgecGruplari (GR-61)', () => {
     expect(ekSuzgecGruplari(cok, ETIKET).find((x) => x.id === 'motor')).toBeUndefined()
   })
 
-  it('URN-391 G1: koruma sınıfı sınırı 10 (canlı ticari grup 9 değer: IPX5 dahil açılır çizilir); motor sınırı 8 kalır; 11 değerde koruma da çizilmez', () => {
+  it('URN-445: koruma sınıfı da prototipin serbest metin sınırında (8, katalog.js turSuzgec): 8 değerde çizilir, 9 değerde çizilmez (canlı ticari grupta 9 değer: açılır yok); motor sınırı 8', () => {
     const koruma = (n: number) => Array.from({ length: n }, (_, i) => m({ koruma: `IP${i}` }))
-    expect(ekSuzgecGruplari(koruma(9), ETIKET).find((x) => x.id === 'koruma')?.secenekler).toHaveLength(9)
-    expect(ekSuzgecGruplari(koruma(10), ETIKET).find((x) => x.id === 'koruma')?.secenekler).toHaveLength(10)
-    expect(ekSuzgecGruplari(koruma(11), ETIKET).find((x) => x.id === 'koruma')).toBeUndefined()
+    expect(ekSuzgecGruplari(koruma(8), ETIKET).find((x) => x.id === 'koruma')?.secenekler).toHaveLength(8)
+    expect(ekSuzgecGruplari(koruma(9), ETIKET).find((x) => x.id === 'koruma')).toBeUndefined()
+    expect(ekSuzgecGruplari(koruma(10), ETIKET).find((x) => x.id === 'koruma')).toBeUndefined()
     const motor9 = Array.from({ length: 9 }, (_, i) => m({ motor: `M${i}` }))
     expect(ekSuzgecGruplari(motor9, ETIKET).find((x) => x.id === 'motor')).toBeUndefined()
   })
