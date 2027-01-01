@@ -99,7 +99,6 @@ export const HA_TAKMA_AD: Readonly<Record<string, string>> = {
   'ha.birim-adet': 't.adet',
   'ha.birim-adet-tek': 't.adet',
   'ha.s-menfez': 'ds.bk-el-menfez',
-  'ha.s-panjur': 'ds.bk-el-panjur',
   'ha.s-cikis': 'ez.st-cikis',
   'ha.sonuc-basinc': 't.statik-basinc',
   'ha.tablo-hiz': 't.hiz-m-s',

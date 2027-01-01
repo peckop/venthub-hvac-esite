@@ -18,15 +18,15 @@ import { AracModelleri, FanModelleri } from './hesapla-modeller'
 import { useFanOneri, type OneriYaniti } from './hesapla-oneri'
 import { metinKur, type HesaplaUrun } from './hesapla-ortak'
 import { PaySeridi } from './hesapla-pay'
-import { FanSahne } from './hesapla-sahne-fan'
+import { GorunusSecici, OdaCizimi, type Gorunus } from './hesapla-oda-gorunus'
+import { odaVerisi } from './hesapla-oda-veri'
 import { JetSahne } from './hesapla-sahne-jet'
-import { OdaSahne } from './hesapla-sahne-oda'
 import { Sahne } from './hesapla-sahne-ortak'
 import { PerdeSahne } from './hesapla-sahne-perde'
 import { Foto, FanSonuc, JetSonucu, kisaAd, PerdeSonucu, urunBilgisi } from './hesapla-sonuc'
 import { DETAY_BASLIK_KIMLIGI, DETAY_KART_KIMLIGI, HatCubugu } from './hesapla-hat-cubugu'
 import type { HesapBaglam, Koy } from './hesapla-tipler'
-import { fanSahneMetni, hatOzeti, hizYaz, ihtiyacMetni, jetSahneMetni, mekanAdi, payCumlesi, perdeSahneMetni } from './hesapla-yazi'
+import { duvarOzeti, hatOzeti, hizYaz, ihtiyacMetni, jetSahneMetni, mekanAdi, payCumlesi, perdeSahneMetni } from './hesapla-yazi'
 import { AracUstu } from './hesapla-tum-bag'
 import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
 
@@ -158,13 +158,13 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
 
   /* —— Canlı kesit (HS2-35…HS2-50) —— */
   const st: Arac = s.arac
-  const ozet = agac && Q ? hatOzeti(A, agac, kan) : []
+  /* İki görünüşün tek verisi (OPS-1016): 3 boyutlu ve üstten çizim aynı `cizim` nesnesini okur */
+  const [gorunus, setGorunus] = React.useState<Gorunus>('3b')
+  const cizim = odaVerisi({ I, agac, hat, cikis: s.cikis, olculu: s.yontem === 'degisim', esya: I.M.esya, kullanim: s.kullanim, fanTip: secO?.tip ?? null, hiz: hs.satir[kanI]?.hiz ?? null })
+  const ozet = !Q ? [] : agac ? hatOzeti(A, agac, kan) : duvarOzeti(A, kan)
   const olcuAdi = !Q ? A('ha.s-olcu-girin') : s.yontem === 'degisim' && I.a && I.h ? A('ha.s-olcu', { a: hizYaz(f0, I.a), h: hizYaz(f0, I.h) }) : A('ha.s-ornek')
-  const etiketFan = agac
-    ? A(Q ? 'ha.s-plan-etiket' : 'ha.s-plan-etiket-bos', { mekan: mekanAdi(A, s.mekan), q: f0(Q), p: f0(P), hat: ozet.join(', ') })
-    : Q ? A('ha.s-fan-etiket', { mekan: mekanAdi(A, s.mekan), q: f0(Q), p: f0(P) }) : A('ha.s-fan-etiket-bos', { mekan: mekanAdi(A, s.mekan) })
-  const sahneEtiket = st === 'fan' ? etiketFan : A(st === 'perde' ? 'ha.s-perde-etiket' : 'ha.s-jet-etiket')
-  const Ia = { ...I, M: { ...I.M, ad: mekanAdi(A, s.mekan) } }
+  const etiketFan = gorunus === 'ust' ? (Q ? 'ha.s-plan-etiket' : 'ha.s-plan-etiket-bos') : Q ? 'ha.s-fan-etiket' : 'ha.s-fan-etiket-bos'
+  const sahneEtiket = st === 'fan' ? A(etiketFan, { mekan: mekanAdi(A, s.mekan), q: f0(Q), p: f0(P), hat: ozet.join(', ') }) : A(st === 'perde' ? 'ha.s-perde-etiket' : 'ha.s-jet-etiket')
   const payBolum = Q === null ? (
     <div className="ha-pay"><p>{A('ha.pay-bos', { iht: ihtMetin })}</p></div>
   ) : (
@@ -188,12 +188,12 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
   )
   const jetNot = A('ha.jet-sahne-ust') + (jS?.aralik ? ' ' + A('ha.jet-sahne-aralik', { yan: f0(jS.aralik.yan), seri: f0(jS.aralik.seri) }) : '')
   const sahne = (
-    <div className="ha-sahne" data-koyu="">
-      <Sahne boy={mob ? 236 : 372} etiket={sahneEtiket}>
-        {(W, H) => st === 'fan' && agac
-          ? <OdaSahne W={W} H={H} mob={mob} agac={agac} kan={kan} akar={Q !== null} fanTip={secO?.tip ?? null} fmt={f0} ozet={ozet} olcu={olcuAdi} cikis={A('ha.s-cikis')} git={kayModel} />
-          : st === 'fan'
-          ? <FanSahne W={W} H={H} I={Ia} hat={hat} hs={hs} cikis={s.cikis} fmt={f0} mob={mob} cati={false} fanTip={secO?.tip ?? null} paHiz={!mob} git={kayModel} metin={fanSahneMetni(A, dil, etiketFan)} />
+    <div className={'ha-sahne' + (st === 'fan' ? ' ha-sahne-oda' : '')} data-koyu="">
+      {st === 'fan' ? <GorunusSecici secili={gorunus} onSec={setGorunus} etiket={A('ha.gorunus')} adlar={{ '3b': A('ha.gorunus-3b'), ust: A('ha.gorunus-ust') }} /> : null}
+      {/* Oda çiziminin boyu yalnız genişliğinden gelir (`.ha-sahne-oda`, sabit en-boy); ötekilerinki sabit px */}
+      <Sahne boy={st === 'fan' ? 0 : mob ? 236 : 372} etiket={sahneEtiket}>
+        {(W, H) => st === 'fan'
+          ? <OdaCizimi W={W} H={H} veri={cizim} gorunus={gorunus} fmt={f0} ozet={ozet} olcu={olcuAdi} cikis={A('ha.s-cikis')} git={kayModel} />
           : st === 'perde'
             ? <PerdeSahne W={W} H={H} P={PY} ilk={pC} ruzgar={PY.hata === undefined && PY.cephe && PY.cephe.ruzgar > 0 ? PY.cephe.tur : null} fmt={f0} mob={mob} metin={perdeSahneMetni(A, sahneEtiket)} />
             : <JetSahne W={W} H={H} J={J} ilk={jS ? { n: jS.n, aralik: jS.aralik, fanlar: jS.fanlar } : null} fmt={f0} mob={mob} metin={jetSahneMetni(A, sahneEtiket)} />}

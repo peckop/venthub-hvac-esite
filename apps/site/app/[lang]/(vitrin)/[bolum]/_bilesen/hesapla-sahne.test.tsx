@@ -2,10 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PressureLoss } from '@/components/ds/data/basinc'
-import { hatHesap, ihtiyac } from '@/lib/hesaplayici/fan-secim'
-import { perde, VARSAYILAN_HAT, type HatSatiri, type PerdeCephe, type PerdeSonuc } from '@/lib/hesaplayici/hesap'
-import { FanSahne, type FanSahneMetin } from './hesapla-sahne-fan'
+import { perde, type PerdeCephe, type PerdeSonuc } from '@/lib/hesaplayici/hesap'
 import { Sahne } from './hesapla-sahne-ortak'
 import { PerdeSahne, perdeGeometri, perdeKamera, type PerdeSahneMetin } from './hesapla-sahne-perde'
 import { izdusum } from './hesapla-sahne-olcu'
@@ -13,87 +10,13 @@ import { izdusum } from './hesapla-sahne-olcu'
 afterEach(cleanup)
 
 /**
- * Hesapla canlı kesit sahneleri (TSR-311 dilim 2a). Sahneler hesap yapmaz; girdi lib sonuçlarıdır. Beklenen sayılar çizimin kuralından elle çıkarıldı
- * (Ø200 kanal kalınlığı = 8 + 200/26; Ø200 yuvarlak kanal etiketi; perde birim sayısı = ilk önerinin sayısı). Jet fan sahnesi: `hesapla-sahne-jet.test.tsx`.
+ * Hesapla canlı kesit sahneleri (TSR-311 dilim 2a): perde ve ortak kap. Oda çizimi: `hesapla-sahne-3b.test.tsx`, `hesapla-sahne-oda.test.tsx`, `hesapla-oda-gorunus.test.tsx`. Sahneler hesap yapmaz; girdi lib sonuçlarıdır. Beklenen sayılar çizimin kuralından elle çıkarıldı
+ * (perde birim sayısı = ilk önerinin sayısı). Jet fan sahnesi: `hesapla-sahne-jet.test.tsx`.
  * Metinler testte Türkçe verilir: bileşende düz yazı yoktur, hepsi `metin` nesnesinden gelir.
  */
 const fmt = (x: number | null | undefined, k = 0): string => (x == null || !isFinite(x) ? '–' : x.toLocaleString('tr-TR', { maximumFractionDigits: k, minimumFractionDigits: k }))
 
-const FM: FanSahneMetin = {
-  etiket: 'Bina kesiti', menfez: 'Menfez', panjur: 'Panjur', fan: 'Fan', catiFan: 'Çatı fanı', fanDuvarda: 'Fan duvarda · Ø{cap}', olcuGirin: 'ölçüyü girin',
-  kaynakEtiket: '{ad} · saatte {debi} m³', olcuEtiket: '{a} m² · tavan {h} m', dkdaBir: '↻ {n} dk’da bir', dirsek: '{n} dirsek',
-  kanalYuvarlak: 'Ø{cap} · {boy} m', kanalDikdortgen: '{a}×{b} · {boy} m', yuzde: '%{n}', yok: '–',
-}
 const PM: PerdeSahneMetin = { etiket: 'Perde kesiti', ruzgar: 'rüzgâr', cikisHiz: 'm/s çıkış', zeminHiz: 'm/s zemin', yaklasik: '≈ {n}', olcu: '{en} m × {boy} m', olcuAdet: '{en} m × {boy} m · {n} perde' }
-
-const HAT_DUVAR: HatSatiri[] = [{ id: 1, tip: 'yuvarlak', cap: '100', a: '300', b: '200', boy: '0', dirsek: '0', te: '0', damper: '0', gc: '2' }]
-const ODA = { mekan: 'oda', alan: '20', yuk: '2.7', deg: '6' }
-
-function fan(kisim: { girdi?: Parameters<typeof ihtiyac>[0]; hat?: readonly HatSatiri[]; cikis?: 'kanal' | 'duvar'; cati?: boolean; mob?: boolean } = {}) {
-  const I = ihtiyac(kisim.girdi ?? ODA)
-  const hat = kisim.hat ?? VARSAYILAN_HAT
-  const hs = hatHesap(PressureLoss, hat, I.HQ)
-  const git = vi.fn()
-  const r = render(<svg><FanSahne W={720} H={420} I={I} hat={hat} hs={hs} cikis={kisim.cikis ?? 'kanal'} fmt={fmt} mob={kisim.mob} cati={kisim.cati} git={git} metin={FM} /></svg>)
-  return { ...r, git, metinler: Array.from(r.container.querySelectorAll('text')).map((t) => t.textContent ?? '') }
-}
-
-describe('FanSahne', () => {
-  it('ölçü yok (boş girdi) çökmez, "ölçüyü girin" yazar', () => {
-    const { metinler, container } = fan({ girdi: { mekan: 'oda', alan: '', yuk: '', deg: '' } })
-    expect(metinler).toContain('ölçüyü girin')
-    expect(container.querySelector('svg')?.children.length).toBeGreaterThan(5)
-  })
-
-  it('kanalla dışarı: menfez, kanal ölçüsü ve payı, fan ve panjur etiketleri; kanal Ø200 kalınlığında (gerçek çap, m)', () => {
-    const { metinler, container } = fan()
-    expect(metinler).toEqual(expect.arrayContaining(['Menfez %44', 'Ø200 · 10 m', '2 dirsek · %12', 'Fan', 'Panjur %44', '20 m² · tavan 2,7 m']))
-    /* kanal gövdesi: dış çizgi iç çizgiden 3 px kalın; kalınlık Ø200 → 0,2 m × px/m (en az 6 px) */
-    const kal = Array.from(container.querySelectorAll('path[stroke-width]')).map((p) => parseFloat(p.getAttribute('stroke-width') ?? '0'))
-    const ic = kal.filter((k) => kal.some((j) => Math.abs(j - (k + 3)) < 0.11))
-    expect(ic.length).toBeGreaterThan(0)
-  })
-
-  it('hava değişimi çipi: 6 değişim/saat → 10 dk; fana tıklanınca model listesine gider', () => {
-    const { metinler, container, git } = fan()
-    expect(metinler).toContain('↻ 10 dk’da bir')
-    ;(container.querySelector('g[style*="cursor"]') as SVGGElement).dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    expect(git).toHaveBeenCalledWith('model')
-  })
-
-  it('kaynaklı debi yönteminde alt etiket mekân adı ve saatlik debiyi yazar, hava değişimi çipi çizilmez', () => {
-    const { metinler } = fan({ girdi: { mekan: 'banyo', yontem: 'kaynak' } })
-    expect(metinler).toContain('Banyo, WC · saatte 85 m³')
-    expect(metinler.some((t) => t.startsWith('↻'))).toBe(false)
-  })
-
-  it('duvardan dışarı: "Fan duvarda" yazısı hattın ilk çapıyla, menfez ve panjur yok', () => {
-    const { metinler } = fan({ cikis: 'duvar', hat: HAT_DUVAR })
-    expect(metinler).toContain('Fan duvarda · Ø100')
-    expect(metinler).not.toContain('Fan')
-    expect(metinler.some((t) => t.startsWith('Menfez') || t.startsWith('Panjur'))).toBe(false)
-  })
-
-  it('çatı fanı: "Çatı fanı" yazar, kanal ucundaki "Fan" etiketi yoktur', () => {
-    const { metinler } = fan({ cati: true })
-    expect(metinler).toContain('Çatı fanı')
-    expect(metinler).not.toContain('Fan')
-  })
-
-  it('dar ekranda menfez ve panjur yazıları gizlenir (çizim mob)', () => {
-    const { metinler } = fan({ mob: true })
-    expect(metinler.some((t) => t.startsWith('Menfez') || t.startsWith('Panjur'))).toBe(false)
-    /* telefonda çizimde yalnız tavan ölçüsü ve alt satır; Pa ve hız şeritte (TSR-325) */
-    expect(metinler).not.toContain('Fan')
-    expect(metinler).toContain('2,7 m')
-  })
-
-  it('akış çizgileri hareket sınıfını taşır (oda içi üç + hat)', () => {
-    const { container } = fan()
-    expect(container.querySelectorAll('.ha-akis').length).toBeGreaterThanOrEqual(4)
-    expect(container.querySelectorAll('.ha-don').length).toBeGreaterThanOrEqual(1)
-  })
-})
 
 const perdeS = perde({ en: '3', boy: '2.5', ic: '20', dis: '0', cephe: 'kismen', ruzgar: '5' }) as PerdeSonuc
 /** Sahneye verilen cihaz: boyu, katalog çıkış hızı ve zemindeki hızı (örnek değerler; sahne hesap yapmaz). */
@@ -236,7 +159,7 @@ describe('Sahne kabı ve hareket', () => {
   })
 
   it('sahne dosyalarında HEX renk ve keyfi Tailwind değeri yok; renkler jeton', () => {
-    for (const ad of ['ortak', 'fan', 'perde', 'jet']) {
+    for (const ad of ['ortak', 'fan', 'oda', 'esya', '3b', 'perde', 'jet']) {
       const kaynak = readFileSync(path.join(__dirname, `hesapla-sahne-${ad}.tsx`), 'utf8')
       expect(kaynak, ad).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
       expect(kaynak, ad).not.toMatch(/className="[^"]*\[[^\]]+\]/)
