@@ -175,17 +175,26 @@ function calistir() {
   // ARC-469: iki uyarı (GEÇMİŞ eksik, kartsız emir) TEK additionalContext'te birleşir; biri diğerini susturmaz.
   const uyarilar = []
   const metin = String(mesaj).trim().slice(0, 600)
-  const bir = (ad, uyari) => {
+  // Süzme bozulursa (catch) uyarı basılır. `basilsin('<ad>'` biçimi kanca-kartsiz-uyari.test.ts tarafından kaynakta aranır: sabit kalmalı.
+  if (process.env.VENTHUB_GECMIS_UYARISI_KAPAT !== '1' && gecmisEksik(mesaj)) {
+    let yeni = true
     try {
-      if (!require('./bir-kez.cjs').basilsin(ad, girdi.session_id, uyari + '\n' + metin)) return
+      yeni = require('./bir-kez.cjs').basilsin('gecmis-eksik-uyarisi', girdi.session_id, GECMIS_UYARISI + '\n' + metin)
     } catch {
       /* süzme bozuldu: uyarı basılır */
     }
-    uyarilar.push(uyari)
+    if (yeni) uyarilar.push(GECMIS_UYARISI)
   }
-  if (process.env.VENTHUB_GECMIS_UYARISI_KAPAT !== '1' && gecmisEksik(mesaj)) bir('gecmis-eksik-uyarisi', GECMIS_UYARISI)
   // ARC-328: aynı mesaj (yeniden deneme) oturumda ikinci kez uyarılmaz; farklı mesaj yeniden uyarılır.
-  if (siniflandir(mesaj) === 'emir') bir('kartsiz-emir-uyarisi', UYARI)
+  if (siniflandir(mesaj) === 'emir') {
+    let yeni = true
+    try {
+      yeni = require('./bir-kez.cjs').basilsin('kartsiz-emir-uyarisi', girdi.session_id, UYARI + '\n' + metin)
+    } catch {
+      /* süzme bozuldu: uyarı basılır */
+    }
+    if (yeni) uyarilar.push(UYARI)
+  }
   if (uyarilar.length === 0) return
   try {
     fs.writeSync(1, JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: uyarilar.join('\n') } }) + '\n')
