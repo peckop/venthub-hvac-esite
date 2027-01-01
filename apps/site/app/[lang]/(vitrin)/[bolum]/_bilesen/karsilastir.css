@@ -23,7 +23,7 @@
 .kars-no[data-c="yok"] { background: hsl(var(--surface-inset)); color: hsl(var(--text-body)); }
 
 /* Fark işareti: simge, yazı ve zemin; renk tek başına değil */
-.kars-fark { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border: var(--cizgi-ince) solid hsl(var(--primary-navy)); border-radius: var(--radius-dugme); background: hsl(var(--p2-tint)); color: hsl(var(--primary-navy)); font-size: var(--size-caption); font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.kars-fark { display: inline-flex; align-items: center; gap: var(--bosluk-4); padding: var(--cizgi-ince) var(--bosluk-8); border: var(--cizgi-ince) solid hsl(var(--primary-navy)); border-radius: var(--radius-dugme); background: hsl(var(--p2-tint)); color: hsl(var(--primary-navy)); font-size: var(--size-caption); font-weight: 600; line-height: 1.3; white-space: nowrap; }
 
 /* ——— Tablo ——— */
 .kars-kart { border: var(--cizgi-ince) solid hsl(var(--border-hairline)); border-radius: var(--radius-kart); background: hsl(var(--surface-card)); }
@@ -74,7 +74,7 @@
 .kars-ciz[data-hal="yedek"] { background: repeating-linear-gradient(0deg, hsl(var(--border-row)) 0 1px, transparent 1px 32px), repeating-linear-gradient(90deg, hsl(var(--border-row)) 0 1px, transparent 1px 32px); }
 .kars-ciz[data-hal="yedek"] > img { display: none; }
 .kars-ciz > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: hsl(var(--primary-navy)); }
-.kars-hr { position: absolute; transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))); display: flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 5px; border: var(--cizgi-orta) solid hsl(var(--primary-navy)); border-radius: var(--radius-dugme); background: hsl(var(--surface-card)); color: hsl(var(--primary-navy)); font-size: var(--size-caption); font-weight: 600; line-height: 1; cursor: pointer; }
+.kars-hr { position: absolute; transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))); display: flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 var(--bosluk-6); border: var(--cizgi-orta) solid hsl(var(--primary-navy)); border-radius: var(--radius-dugme); background: hsl(var(--surface-card)); color: hsl(var(--primary-navy)); font-size: var(--size-caption); font-weight: 600; line-height: 1; cursor: pointer; }
 .kars-hr:hover,
 .kars-hr[data-on] { background: hsl(var(--primary-navy)); color: hsl(var(--text-on-dark)); z-index: 1; }
 .kars-ciz[data-dar] .kars-hr:not([data-on]) { display: none; }
@@ -114,7 +114,7 @@
 .kars-buyuk { width: min(1040px, calc(100vw - var(--bosluk-24))); max-width: none; max-height: calc(100dvh - var(--bosluk-24)); margin: auto; padding: var(--bosluk-20); border: 0; border-radius: var(--radius-kart-buyuk); background: hsl(var(--surface-card)); color: hsl(var(--text-strong)); text-align: left; box-shadow: var(--shadow-overlay); overflow: auto; }
 .kars-buyuk::backdrop { background: hsl(var(--text-strong) / 0.55); }
 .kars-buyuk-bas { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--bosluk-12); margin-bottom: var(--bosluk-8); }
-.kars-buyuk-bas h2 { padding-top: var(--bosluk-8); font-family: var(--font-baslik); font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+.kars-buyuk-bas h2 { padding-top: var(--bosluk-8); font-family: var(--font-baslik); font-size: var(--size-h2-mobil); font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
 .kars-buyuk .kars-sec { margin-bottom: var(--bosluk-8); }
 
 /* ——— Tablo, telefon: yapışkan model şeridi, ad üstte, değerler altta ——— */
