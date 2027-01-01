@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-// @ts-expect-error .mjs betik
 import { HEDEF, YENI_TARIH, argumanlar, baglantiyiCikar, guncelSatir } from '../yazi-baglanti-cikar.mjs'
 
 const GOVDE = [
