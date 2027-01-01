@@ -148,7 +148,8 @@ export function ModelGovdesi({ dil, veri, grupOtekiTurleri = null }: { dil: Dil;
   // mesafesini yazar) mesafe iddiası yok. Tek `noise_level_db_a` değeri Lp değildir: yalnız "Ses".
   const kapakAdi = (d: ModelSayfaVerisi['kapakDegerleri'][number]): string => {
     // Debi ve basınç etiketi kaydın türünden gelir (URN-442): `max_*` kayıt "en yüksek" der, nominal kayıt bugünkü gibi kalır.
-    if (d.enYuksek === true) return d.kod === 'debi' ? s['t.debi-en-yuksek'] : s['t.statik-basinc-en-yuksek']
+    // Etiket iki satıra iner ("Statik basınç" / "en yüksek"; kapak etiketi `pre-line`): 375'te üç kutu (debi, basınç, güç) tek şeritte birlikte görünür.
+    if (d.enYuksek === true) return (d.kod === 'debi' ? s['t.debi-en-yuksek'] : s['t.statik-basinc-en-yuksek']).replace(' · ', '\n')
     if (d.kod !== 'ses' || d.lp !== true) return etiketOf[d.kod]
     return d.mesafe === undefined ? doldur(s['ses.etiket-lp'], { ad: etiketOf.ses }) : doldur(s['ses.etiket-lp-mesafe'], { ad: etiketOf.ses, m: mesafeYaz(d.mesafe, dil) })
   }
