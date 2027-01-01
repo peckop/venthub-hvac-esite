@@ -526,7 +526,7 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
   // Gövde ve ACL davranışı teklif-taslak-guncelle-pg.test.ts'tedir (gerçek Postgres: has_function_privilege, PUBLIC dahil).
   describe('STS-175 · elle teklif taslağı: üç parametreli aşırı yükleme, güncelleme işlevi, iç doğrulayıcılar', () => {
     const ACIK: Array<[string, string[]]> = [
-      ['quote_manual_taslak_guncelle', ['uuid', 'jsonb', 'jsonb', 'uuid']],
+      ['quote_manual_taslak_guncelle', ['uuid', 'jsonb', 'jsonb', 'timestamptz', 'uuid']],
     ]
     const KAPALI: Array<[string, string[]]> = [
       ['quote_manual_baslik_dogrula', ['jsonb', 'uuid', 'uuid', 'text', 'bool']],
@@ -542,7 +542,7 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
 
     it('⭐quote_manual_taslak_guncelle: SECURITY DEFINER; public + anon + service_role KAPALI; authenticated AÇIK (kapı içeride: ERP teklif alanı degistir, canlı profil)', () => {
-      const imza = ['uuid', 'jsonb', 'jsonb', 'uuid']
+      const imza = ['uuid', 'jsonb', 'jsonb', 'timestamptz', 'uuid']
       expect(sonKip(zincir, 'quote_manual_taslak_guncelle'), 'quote_manual_taslak_guncelle DEFINER degil').toBe('definer')
       for (const rol of ['public', 'anon', 'service_role']) {
         expect(sonHalKapali(zincir, 'quote_manual_taslak_guncelle', rol, imza), `quote_manual_taslak_guncelle ${rol} icin ACIK — ziyaretci teklif degistirebilir`).toBe(true)

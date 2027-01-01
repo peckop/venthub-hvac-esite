@@ -21,7 +21,7 @@
 --       hatası verirdi, yani genişlet-daralt ilk saniyede kırılırdı. Bu yüzden üçüncü parametrenin varsayılanı YOKTUR: iki anahtarlı çağrı eski imzaya, üç anahtarlı çağrı (p_istek_kimligi null olabilir) yeni imzaya gider.
 --       p_istek_kimligi bu dosyada YER TUTUCUDUR: hiçbir şey yapmaz (istek kimliği tablosu, saklama süresi, hız sınırı STS-173 / Dosya 2'nin işidir). Kimlik opsiyonel olduğu için korumanın atlatılabilmesi BİLİNÇLİ karardır.
 --       Davranış: eski imzayla BİREBİR (aynı doğrulamalar, aynı hata kodları ve iletileri, aynı denetim satırı) + p_baslik'te teslim_tarihi ve resimleri_gizle, kalemde teslim_tarihi ve group_label.
---    b) quote_manual_taslak_guncelle(p_teklif uuid, p_baslik jsonb, p_kalemler jsonb, p_istek_kimligi uuid default null)  YENİ. Kapı: erp_yetki_alan_k('teklif','degistir') ('ekle' DEĞİL: yalnız ekle yetkili rol güncelleyemez);
+--    b) quote_manual_taslak_guncelle(p_teklif uuid, p_baslik jsonb, p_kalemler jsonb, p_beklenen_surum timestamptz, p_istek_kimligi uuid default null) RETURNS jsonb {teklif_id, surum}  YENİ. Kapı: erp_yetki_alan_k('teklif','degistir') ('ekle' DEĞİL: yalnız ekle yetkili rol güncelleyemez);
 --       kiracı canlı profilden; başlık satırı SELECT ... FOR UPDATE (erken ret ve 55000 hata kodu; yayım sonrası toplam sapmasını başlık UPDATE'inin status='draft' koşulu önler); yalnız source=manual ve status=draft; yönetici (profil admin/super_admin) ya da teklifin SORUMLUSU güncelleyebilir
 --       (quote_sorumlu_ata ile aynı kural); var olmayan ve başka kiracının teklifi AYNI hatayı verir (P0002).
 --       DEĞİŞEBİLİR BAŞLIK ALANLARI (açık liste; başka anahtar 22023):
@@ -35,13 +35,34 @@
 --       DEĞİŞİKLİK YOKSA (başlık ve kalem mevcutla aynı) hiçbir şey yazılmaz: updated_at ilerlemez, denetim satırı düşmez.
 --       KALEMLER: p_kalemler null = kalemler değişmez; dizi = TAM liste (1..50), sıraya göre YERİNDE güncellenir (aynı sıradaki satırın kimliği korunur; fazla satır silinir, eksik satır eklenir: sil-yeniden-ekle DEĞİL);
 --       ürün değişen satırda selection_context ve kalem valid_until, değişen fiyat/adetli satırda line_total sıfırlanır. Başlık para birimi değişirse kalemlerin para birimi aynı işlemde eşitlenir.
+--       SÜRÜM (p_beklenen_surum, ZORUNLU, varsayılansız): istemcinin okuduğu venthub_quotes.updated_at; for update'ten SONRA, kilit altında karşılaştırılır; uyuşmazsa hiçbir şey yazılmaz (PT409).
+--       Dönüş jsonb {teklif_id, surum}: surum başarılı yazımdan sonraki updated_at (istemci sonraki kayıtta kullanır); değişiklik-yok erken dönüşünde mevcut sürüm (değişmez). Sürüm kontrolü erken dönüşten ÖNCE yapılır.
+--
+-- KURAL TABLOSU (quote_manual_taslak_guncelle; hatalı girdide hiçbir iz kalmaz):
+--   kural                                                              ihlalde
+--   cari değişmez (cari_id başka değerle gönderilemez)                   22023
+--   group_label en çok 100 karakter, denetim karakteri yok               22023 (kalem doğrulayıcı)
+--   kalem listesi 1..50 satır                                            22023 (kalem doğrulayıcı)
+--   iskonto yalnız 0 (STS-172 indirim dilimine kadar): gelen kalemde 0 olmayan    PT422 iskonto_henuz_yok
+--   iskonto yalnız 0: taslakta iskontolu kalem var + kalem listesi gönderildi       PT422 iskonto_mevcut_kalem   (kalem göndermeyen güncelleme GEÇER)
+--   iskonto aralık dışı / sayı değil                                     22023 (kalem doğrulayıcı)
+--
+-- HATA KODLARI (quote_manual_taslak_guncelle):
+--   kod    anlam                                                        ileti anahtarı / not
+--   42501  yetkisiz (kapı, sahiplik)                                     'yetkisiz...'
+--   22023  geçersiz girdi (tip, alan, aralık, sürüm NULL, cari_id değişti, elle açılmamış teklif)
+--   P0002  teklif yok ya da başka kiracının                              'teklif bulunamadi'
+--   55000  taslak değil (yayımlanmış)                                    'yalniz taslak guncellenir'
+--   PT409  sürüm uyuşmadı (teklif bu arada değişti; HTTP 409)            'teklif_degisti'
+--   PT422  iskonto henüz yok / iskontolu kalem var (HTTP 422)            'iskonto_henuz_yok' | 'iskonto_mevcut_kalem'
+--   P0001  beklenmeyen: başlık satırı yazılamadı (olmamalı)
 --       Denetim: admin_audit_log 'quote_manual_update' (yalnız alan ADLARI ve sayılar; ad, e-posta, telefon, tutar, uuid YAZILMAZ). Hatada 22023, yetkisizde 42501, taslak dışında 55000, bulunamazsa P0002.
 --    c) İÇ DOĞRULAYICILAR (hiçbir role açık DEĞİL): quote_manual_baslik_dogrula, quote_manual_kalem_dogrula, quote_manual_tarih_coz. Yeni aşırı yükleme ve güncelleme işlevi AYNI doğrulayıcıyı çağırır (~350 satır kopya olmaz).
 --
 -- GRANT MATRİSİ (işlev × rol; hepsinde `revoke all ... from public, anon` AÇIK yazıldı; INV-AUTH-DEFINER-ANON-1):
 --   işlev                                               kip        public  anon  authenticated  service_role
 --   quote_manual_taslak_olustur(jsonb,jsonb,uuid)       DEFINER    -       -     EXECUTE        -
---   quote_manual_taslak_guncelle(uuid,jsonb,jsonb,uuid) DEFINER    -       -     EXECUTE        -
+--   quote_manual_taslak_guncelle(uuid,jsonb,jsonb,timestamptz,uuid) DEFINER    -       -     EXECUTE        -
 --   quote_manual_baslik_dogrula(jsonb,uuid,uuid,text,boolean) DEFINER   -       -     -              -      (yalnız yukarıdaki iki DEFINER çağırır)
 --   quote_manual_kalem_dogrula(jsonb,uuid,text)         DEFINER    -       -     -              -
 --   quote_manual_tarih_coz(jsonb,text,text)             INVOKER    -       -     -              -      (saf, tablo okumaz)
@@ -60,7 +81,7 @@
 --   Geri alma SIRASI (ters): Dosya 2 → 1b-2 → 1b-1 → 1a. Önce yeni imzaları ve güncelleme işlevini çağıran site kodu geri alınır.
 -- DOĞRULAMA (birleşme sonrası, salt okuma):
 --   select column_name from information_schema.columns where table_schema='public' and ((table_name='venthub_quotes' and column_name in ('teslim_tarihi','resimleri_gizle')) or (table_name='venthub_quote_items' and column_name='teslim_tarihi'));  → 3 satır
---   select to_regprocedure('public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, uuid)'), to_regprocedure('public.quote_manual_taslak_olustur(jsonb, jsonb, uuid)');  → ikisi dolu
+--   select to_regprocedure('public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, timestamptz, uuid)'), to_regprocedure('public.quote_manual_taslak_olustur(jsonb, jsonb, uuid)');  → ikisi dolu
 --   select count(*) from pg_constraint where conname in ('venthub_quotes_teslim_tarihi_ck','venthub_quote_items_teslim_tarihi_ck') and convalidated;  → 2
 set lock_timeout = '5s';
 set statement_timeout = '60s';
@@ -641,8 +662,8 @@ grant execute on function public.quote_manual_taslak_olustur(jsonb, jsonb, uuid)
 -- ═════════════════════════════════════════════════════════════════
 -- 5) quote_manual_taslak_guncelle: MEVCUT taslağı günceller
 -- ═════════════════════════════════════════════════════════════════
-create or replace function public.quote_manual_taslak_guncelle(p_teklif uuid, p_baslik jsonb, p_kalemler jsonb, p_istek_kimligi uuid default null)
-returns uuid
+create or replace function public.quote_manual_taslak_guncelle(p_teklif uuid, p_baslik jsonb, p_kalemler jsonb, p_beklenen_surum timestamptz, p_istek_kimligi uuid default null)
+returns jsonb
 language plpgsql
 volatile
 security definer
@@ -678,6 +699,7 @@ declare
   v_tel       text;
   v_yetkili   uuid;
   v_mevcut    jsonb;
+  v_surum     timestamptz;
 begin
   -- Kapı ERP yetki sistemindedir: ALAN düzeyi: 'teklif' alanında 'degistir' ('ekle' DEĞİL). Kiracı canlı profilden; çözülemezse ya da yetki NULL/false ise KAPALI.
   -- p_istek_kimligi: bu dosyada YER TUTUCU (hiçbir şey yapmaz; istek kimliği ve hız sınırı STS-173 / Dosya 2).
@@ -687,6 +709,10 @@ begin
 
   if p_teklif is null then
     raise exception 'quote_manual_taslak_guncelle: teklif zorunlu' using errcode = '22023';
+  end if;
+  -- Sürüm ZORUNLU (ekran, okuduğu updated_at değerini geri yollar; boş gelirse kör yazım olurdu): NULL reddedilir, hiçbir şey yazılmaz.
+  if p_beklenen_surum is null then
+    raise exception 'quote_manual_taslak_guncelle: beklenen_surum zorunlu (teklifin okunan updated_at degeri)' using errcode = '22023';
   end if;
   if p_baslik is not null and jsonb_typeof(p_baslik) not in ('object', 'null') then
     raise exception 'quote_manual_taslak_guncelle: baslik nesne olmali' using errcode = '22023';
@@ -731,6 +757,26 @@ begin
   end if;
   if v_q.status <> 'draft' then
     raise exception 'quote_manual_taslak_guncelle: yalniz taslak guncellenir (mevcut durum: %)', v_q.status using errcode = '55000';
+  end if;
+
+  -- SÜRÜM KONTROLÜ (kilit ALTINDA, for update'ten sonra): okunandan sonra başkası yazdıysa HİÇBİR ŞEY yazılmaz; ayrı tanınır hata PT409 (PostgREST: HTTP 409),
+  -- ileti sabit anahtar 'teklif_degisti' (ekran "teklif bu arada degisti, yenileyin" der). Değişiklik-yok erken dönüşünden ÖNCE yapılır.
+  if v_q.updated_at is distinct from p_beklenen_surum then
+    raise exception 'teklif_degisti' using errcode = 'PT409';
+  end if;
+
+  -- İSKONTO (STS-172 indirim dilimine kadar yalnız 0): sessiz olmaz, AYRI kodlu hata (PT422, PostgREST: HTTP 422), sabit ileti anahtarı.
+  --   iskonto_henuz_yok   : gelen kalemlerden biri 0 olmayan (0..100 aralığında) iskonto taşıyor (aralık dışı / tip hatası yine 22023: kalem doğrulayıcı).
+  --   iskonto_mevcut_kalem: taslakta iskontolu kalem var ve kalem listesi gönderildi (yerinde yazım iskontoyu sessizce sıfırlardı). Kalem göndermeyen güncelleme GEÇER.
+  if v_kalem_var then
+    if exists (select 1 from jsonb_array_elements(p_kalemler) x(value)
+                where jsonb_typeof(x.value) = 'object' and jsonb_typeof(x.value -> 'discount_rate') = 'number'
+                  and (x.value ->> 'discount_rate')::numeric <> 0 and (x.value ->> 'discount_rate')::numeric between 0 and 100) then
+      raise exception 'iskonto_henuz_yok' using errcode = 'PT422';
+    end if;
+    if exists (select 1 from public.venthub_quote_items i where i.quote_id = p_teklif and i.tenant_id = v_kiraci and coalesce(i.discount_rate, 0) <> 0) then
+      raise exception 'iskonto_mevcut_kalem' using errcode = 'PT422';
+    end if;
   end if;
 
   -- ── BAŞLIK: mevcut değerler + istemcinin gönderdikleri = etkin başlık; oluşturmadaki AYNI doğrulayıcıdan geçer ──
@@ -800,7 +846,7 @@ begin
   -- updated_at ilerlemez, denetim satırı düşmez (quote_sorumlu_ata ile aynı erken dönüş). gecerlilik_gun gönderilirse now()+N her zaman "değişiklik" sayılır.
   if coalesce(array_length(v_degisen, 1), 0) = 0 then
     if not v_kalem_var then
-      return p_teklif;
+      return jsonb_build_object('teklif_id', p_teklif, 'surum', v_q.updated_at);
     end if;
     select coalesce(jsonb_agg(jsonb_build_object('product_id', i.product_id, 'product_name', i.product_name, 'qty', i.qty, 'unit_price', i.unit_price,
                                                  'tax_rate', i.tax_rate, 'discount_rate', i.discount_rate, 'note', i.note, 'group_label', i.group_label,
@@ -810,7 +856,7 @@ begin
       from public.venthub_quote_items i where i.quote_id = p_teklif and i.tenant_id = v_kiraci;
     if v_mevcut = v_kalemler
        and not exists (select 1 from public.venthub_quote_items i where i.quote_id = p_teklif and i.tenant_id = v_kiraci and i.currency is distinct from v_para) then
-      return p_teklif;
+      return jsonb_build_object('teklif_id', p_teklif, 'surum', v_q.updated_at);
     end if;
   end if;
 
@@ -871,15 +917,17 @@ begin
           jsonb_build_object('degisen_alanlar', to_jsonb(v_degisen), 'kalem_sayisi', v_yeni_adet, 'kalem_gonderildi', v_kalem_var, 'currency', v_para),
           'elle teklif taslagi guncelleme', v_kiraci);
 
-  return p_teklif;
+  -- Yeni sürüm (başlık UPDATE'i tetikle updated_at'i ilerletti): istemci sonraki kayıtta bunu p_beklenen_surum olarak yollar.
+  select q.updated_at into v_surum from public.venthub_quotes q where q.id = p_teklif and q.tenant_id = v_kiraci;
+  return jsonb_build_object('teklif_id', p_teklif, 'surum', v_surum);
 end
 $f$;
 
-comment on function public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, uuid) is
+comment on function public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, timestamptz, uuid) is
   'STS-175: mevcut elle teklif taslagini gunceller. Kapi icerde: erp_yetki_alan_k(teklif, degistir) (ekle degil), kiraci canli profilden, baslik satiri FOR UPDATE; yalniz source manual ve status draft (baska durumda 55000); yonetici ya da teklifin sorumlusu. p_baslik: yalniz currency, teslim_tarihi, resimleri_gizle; cari yolunda yetkili_id, proje_id, yer_id, teklif_turu, gecerlilik_gun; eski yolda contact_name, contact_email, contact_phone (cari ve sorumlu degismez: sorumlu icin quote_sorumlu_ata). p_kalemler null = degismez, dizi = tam liste (yerinde). Denetim satiri yalniz alan adlari. p_istek_kimligi YER TUTUCU (STS-173). Hatada 22023, yetkisizde 42501, bulunamazsa P0002.';
 
-revoke all on function public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, uuid) from public, anon, service_role;
-grant execute on function public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, uuid) to authenticated;
+revoke all on function public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, timestamptz, uuid) from public, anon, service_role;
+grant execute on function public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, timestamptz, uuid) to authenticated;
 
 -- ═════════════════════════════════════════════════════════════════
 -- 6) SON-GUARD (işlem içinde; düşerse yukarıdaki her şey geri sarılır)
@@ -889,7 +937,7 @@ declare
   v_say int;
   v_md5 text;
   v_imza text;
-  v_acik text[] := array['public.quote_manual_taslak_olustur(jsonb, jsonb, uuid)', 'public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, uuid)'];
+  v_acik text[] := array['public.quote_manual_taslak_olustur(jsonb, jsonb, uuid)', 'public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, timestamptz, uuid)'];
   v_kapali text[] := array['public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text, boolean)', 'public.quote_manual_kalem_dogrula(jsonb, uuid, text)', 'public.quote_manual_tarih_coz(jsonb, text, text)'];
 begin
   -- Eski imza yerinde ve gövdesi DEĞİŞMEDİ (beklenen karma ön-guard ile aynı).
