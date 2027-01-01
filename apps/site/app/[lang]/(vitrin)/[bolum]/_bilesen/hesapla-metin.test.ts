@@ -124,7 +124,7 @@ describe('EN tekil/çoğul ve sahne metni (TSR-320)', () => {
     const kontrol: Array<[string, Record<string, number>]> = [
       ['ha.m-ozet', { n: 1, s: 1 }], ['ha.seriden-daha', { n: 1 }], ['ha.kayitsiz', { n: 1 }], ['ha.sinirda', { n: 1 }], ['ha.buyuk', { n: 1 }],
       ['ha.egrisiz', { n: 1 }], ['ha.kisa', { n: 1 }], ['ha.perde-satir', { n: 1, q: 1, v: 1 }], ['ha.jet-satir-aralik', { n: 1 }], ['ha.jet-satir-itki', { n: 1 }],
-      ['ha.jet-adet-kisa', { n: 1 }], ['ha.s-dirsek', { n: 1 }],
+      ['ha.jet-adet-kisa', { n: 1 }],
     ]
     for (const [k, d] of kontrol) {
       const s = E(k, d)
@@ -135,7 +135,7 @@ describe('EN tekil/çoğul ve sahne metni (TSR-320)', () => {
     expect(E('ha.seriden-daha', { n: 3 }).replace(/\u00A0/g, ' ')).toBe('3 more models in this series')
     expect(E('ha.m-ozet', { n: 1, s: 1 }).replace(/\u00A0/g, ' ')).toBe('1 model, 1 series.')
     expect(E('ha.kayitsiz', { n: 1 }).replace(/\u00A0/g, ' ')).toMatch(/^1 model has no manufacturer record .* it was not excluded/)
-    expect(E('ha.perde-satir', { n: 1, z: '3.56', sonuc: 'enough' }).replace(/\u00A0/g, ' ')).toBe('1 unit covers the whole door; the air reaches the floor at ≈ 3.56 m/s: enough.')
+    expect(E('ha.perde-satir', { n: 1, z: '3.56', sonuc: 'enough' }).replace(/\u00A0/g, ' ')).toBe('1 unit covers the whole door; the air reaches the floor at ≈ 3.56 m/s; speed: enough.')
     expect(E('ha.perde-satir', { n: 2, z: '3.31', sonuc: 'enough' })).toMatch(/^2 units cover the whole door/)
   })
 

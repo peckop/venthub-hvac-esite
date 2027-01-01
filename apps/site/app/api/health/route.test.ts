@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hazirIsaretle, hazirlikiSifirla } from '@/lib/baslangic/hazirlik'
+import { kapanisiKur, kapanisiSifirla } from '@/lib/baslangic/kapanis'
 import { GET, dynamic } from './route'
 
 /**
@@ -73,6 +74,7 @@ describe('GET /api/health', () => {
     })
     afterEach(() => {
       hazirlikiSifirla()
+      kapanisiSifirla()
       vi.restoreAllMocks()
     })
 
@@ -97,6 +99,27 @@ describe('GET /api/health', () => {
       const { yanit, govde } = await oku()
       expect(yanit.status).toBe(200)
       expect(govde.durum).toBe('ok')
+    })
+
+    it('kapanış (SIGTERM alındı) başlayınca 503 kapaniyor döner, hazır olsa bile (ALT-497)', async () => {
+      hazirIsaretle('isitma-bitti')
+      expect((await oku()).yanit.status).toBe(200)
+      const k = {
+        listeners: () => [],
+        removeAllListeners: () => undefined,
+        on: (is: (s: NodeJS.Signals) => void) => {
+          isleyici = is
+        },
+        exit: () => undefined,
+        uptime: () => 1,
+      }
+      let isleyici: ((s: NodeJS.Signals) => void) | undefined
+      kapanisiKur({ surec: k, zamanla: () => undefined })
+      isleyici?.('SIGTERM')
+      const { yanit, govde } = await oku()
+      expect(yanit.status).toBe(503)
+      expect(govde.durum).toBe('kapaniyor')
+      expect(yanit.headers.get('Cache-Control')).toBe('no-store')
     })
 
     it('ısıtma kapalıyken (VENTHUB_ISITMA=0) açılışta bile hemen 200', async () => {

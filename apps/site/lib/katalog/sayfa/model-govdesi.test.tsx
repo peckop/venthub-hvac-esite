@@ -60,6 +60,7 @@ const VERI: ModelSayfaVerisi = {
   adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' },
   adresler: { tr: '/tr/urunler/vrt-17160', en: '/en/products/vrt-17160' },
   aciklama: 'Sessiz çalışan karışık akışlı kanal fanı.',
+  hakkindaSeritte: true,
   sinir: null,
   aksesuarlar: [],
   teknik: [{ kod: 'elektrik', ad: 'Elektrik', satirlar: [{ ad: 'Güç', v: '27 W' }, { ad: 'Akım', v: '0,13 A' }] }],
@@ -179,17 +180,19 @@ describe('ModelGovdesi', () => {
 
   it('URN-442: kapak etiketi kaydın türünden gelir: en yüksek kayıtta "en yüksek" (TR ve EN), nominal kayıtta bugünkü etiket', () => {
     const enYuksek = [{ kod: 'debi' as const, v: '260', birim: 'm³/h', enYuksek: true as const }, { kod: 'basinc' as const, v: '147,1', birim: 'Pa', enYuksek: true as const }]
+    /* Etiket iki satıra iner (URN-442 telefon düzeltmesi): satır sonu metinde "\n", kapak etiketi `pre-line`; getByText boşlukları birleştirdiği için ham metinle aranır. */
+    const etiket = (m: string): HTMLElement[] => screen.queryAllByText((_, el) => el?.tagName === 'SPAN' && el.textContent === m && el.getAttribute('style')?.includes('pre-line') === true)
     const { unmount } = ciz({ ...VERI, kapakDegerleri: enYuksek })
-    expect(screen.getAllByText('Debi · en yüksek').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Statik basınç · en yüksek').length).toBeGreaterThan(0)
+    expect(etiket('Debi\nen yüksek').length).toBeGreaterThan(0)
+    expect(etiket('Statik basınç\nen yüksek').length).toBeGreaterThan(0)
     unmount()
     const { unmount: u2 } = ciz({ ...VERI, kapakDegerleri: enYuksek }, 'en')
-    expect(screen.getAllByText('Airflow · highest').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Static pressure · highest').length).toBeGreaterThan(0)
+    expect(etiket('Airflow\nhighest').length).toBeGreaterThan(0)
+    expect(etiket('Static pressure\nhighest').length).toBeGreaterThan(0)
     u2()
     ciz({ ...VERI, kapakDegerleri: [{ kod: 'debi', v: '100', birim: 'm³/h' }, { kod: 'basinc', v: '353', birim: 'Pa' }] })
-    expect(screen.queryByText('Debi · en yüksek')).toBeNull()
-    expect(screen.queryByText('Statik basınç · en yüksek')).toBeNull()
+    expect(etiket('Debi\nen yüksek')).toHaveLength(0)
+    expect(etiket('Statik basınç\nen yüksek')).toHaveLength(0)
   })
 
   it('değeri olmayan kart çizilmez: ses yoksa yalnız üç kart, uydurma ses aralığı yok', () => {
@@ -210,6 +213,15 @@ describe('ModelGovdesi', () => {
     expect([...document.querySelectorAll('section[data-bolum]')].map((b) => b.id)).toEqual(['k-aksesuar', 'k-belge'])
     expect(document.querySelector('#k-olculer, #k-hakkinda, #k-sss')).toBeNull()
     expect(screen.queryByRole('heading', { level: 2, name: 'Fan eğrisi' })).toBeNull()
+  })
+
+  it('URN-446: şeritteki "Ürün hakkında" girişi seri özetine bağlı (prototip Urun.dc.html:86); bölüm gövdesi açıklama varken yine çizilir', () => {
+    ciz({ ...VERI, hakkindaSeritte: false })
+    expect(document.querySelector('#k-hakkinda')).not.toBeNull()
+    expect(screen.getAllByText('Ürün hakkında')).toHaveLength(1)
+    cleanup()
+    ciz({ ...VERI, hakkindaSeritte: true })
+    expect(screen.getAllByText('Ürün hakkında').length).toBeGreaterThanOrEqual(2)
   })
 
   it('MD-27/29/30/31/35/45/52: bölüm başlıkları, kademe tablosu ve ölçü değerleri çizilir', () => {

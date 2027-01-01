@@ -83,9 +83,9 @@ Kap yüksekliği 236 (HS2-35 aynen). Üstte yazı bandı YOK; `ky0 = m` (m = 6).
 ## 7. Kodlama planı
 
 PR 1 (Oda için fan), dal `tasarim/tsr326-cizim`, TSR-325 ucunun üstünde:
-- `hesapla-sahne-3b.ts` (saf TS: kamera, izdüşüm, kutu/çokgen/daire üretimi, `sik`, `odaOlcusu`); `hesapla-sahne-hat.ts` (hat → parça listesi: mevcut `riser/roof/jog` kuralının metre uzayında portu); `hesapla-sahne-esya.tsx` (altı mekân bileşeni); `hesapla-sahne-fan.tsx` (kompozisyon); `hesapla-sahne-ortak.tsx` (`Sahne`'ye görünürlük); `hesapla-sahne.css` (duraklatma, kesit taraması).
+- Güncel yapı (OPS-1016 ve TSR-341 sonrası, 1 Ocak 2027): `hesapla-oda-veri.ts` (hesap sonucu → iki görünüşün ortak çizim verisi; oda kenarları `lib/hesaplayici/hat-agaci.ts` `odaKenarlari`, örnek alan aynı dosyadaki `ORNEK_ALAN`); `hesapla-sahne-olcu.ts` (kamera, izdüşüm, yazı eni); `hesapla-sahne-3b.tsx` (çizim ilkelleri, çap yazısı); `hesapla-sahne-fan.tsx` (3 boyutlu görünüş); `hesapla-sahne-oda.tsx` (üstten ölçekli görünüş); `hesapla-oda-gorunus.tsx` (görünüş düğmesi ve geçiş); `hesapla-sahne-esya.tsx` (mekân eşyası); `hesapla-sahne-ortak.tsx` (`Sahne`, görünürlük); `hesapla-sahne.css`. İlk planda ayrı duran hat dosyası ve oda ölçüsü işlevi kaldırıldı: hat `hat-agaci.ts`te hesaplanır.
 - `hesapla-govdesi.tsx`'e tek satır: `fanTip={secO?.tip ?? null}` (paylaşılan dosya, ÜRÜN/TASARIM ortak; TSR-325 ile çakışma yoksa).
-- Testler (jsdom, dar): `hesapla-sahne-3b.test.ts` (oran, taşma, 5/200 m², 2,2/8 m), `hesapla-sahne-hat.test.ts`, `hesapla-sahne.test.tsx` güncellenir (etiket metinleri aynı, geometri doğrulamaları yeni), hareket (süre ∝ 1/debi, durma sınıfı).
+- Testler (jsdom, dar): `hesapla-sahne-3b.test.tsx` (iki görünüş aynı hesabı çizer, taşma, uç girdi), `hesapla-sahne-oda.test.tsx` (ölçek, çap yazısı), `hesapla-oda-gorunus.test.tsx` (görünüş düğmesi, geçiş, duvardan çıkış), `hesapla-sahne.test.tsx` (perde ve ortak kap), `lib/hesaplayici/hat-agaci.test.ts`.
 - Şartname (aynı PR): HS2-35 (kap boyu aynı), HS2-38 (oda akışı 7), HS2-39 (ölçek → oran formülü), HS2-40 (eşya), HS2-41 (rozet yeri), HS2-42/43/44/45 (3B yol), HS2-37 (durma).
 PR 2: `hesapla-sahne-perde.tsx`, `hesapla-sahne-jet.tsx` aynı ilkellerle; HS2-46/47/50 güncellenir (HS2-50 jet notu: "Çizim ölçekli değildir." çünkü artık üstten görünüş değil; sözlük `ha.jet-sahne-not`).
 

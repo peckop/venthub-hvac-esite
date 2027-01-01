@@ -58,6 +58,19 @@ describe('FanEgri', () => {
     expect(container.querySelectorAll('line').length).toBeGreaterThan(6)
   })
 
+  it.each([[200, 20000], [248, 12000], [300, 10000], [320, 6000], [330, 450], [500, 15000]])('alt eksen yazıları %s px kapta, %s m³/h eğride birbirine ve "m³/h" birimine değmez (TSR-341)', (en, qEn) => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(en)
+    const { container } = render(<FanEgri kademeler={[[[0, 300], [qEn, 0]]]} secili={0} Q={qEn / 2} P={80} calisma={null} fmt={fmt} metin={metin} />)
+    const birim = screen.getByText('m³/h'), satir = birim.getAttribute('y')
+    /* 13 px yazıda rakam en çok 7,8 px, "m³/h" en çok 29 px */
+    const yari = (t: string): number => ((t.replace('.', '').length * 7.8) + (t.includes('.') ? 3.6 : 0)) / 2
+    const L = [...container.querySelectorAll('text')].filter((t) => (t as Element) !== (birim as Element) && t.getAttribute('y') === satir).map((t) => ({ x: Number(t.getAttribute('x')), y: yari(t.textContent ?? '') })).sort((a, b) => a.x - b.x)
+    expect(L.length).toBeGreaterThan(1)
+    L.slice(1).forEach((t, i) => expect(t.x - t.y - ((L[i]?.x ?? 0) + (L[i]?.y ?? 0))).toBeGreaterThan(4))
+    const son = L[L.length - 1]
+    expect((son?.x ?? 0) + (son?.y ?? 0)).toBeLessThan(Number(birim.getAttribute('x')) - 29)
+  })
+
   it('çalışma noktası yoksa kiremit nokta çizilmez; ihtiyaç halkası kalır', () => {
     const { container } = render(<FanEgri kucuk kademeler={[EGRI]} secili={0} Q={100} P={40} calisma={null} fmt={fmt} metin={metin} />)
     expect(container.querySelectorAll('circle[fill="hsl(var(--action-terracotta))"]')).toHaveLength(0)

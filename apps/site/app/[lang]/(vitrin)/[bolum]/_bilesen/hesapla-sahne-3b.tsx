@@ -1,5 +1,5 @@
 import React from 'react'
-import { izdusum, type Kamera, type Nokta2, type Nokta3 } from './hesapla-sahne-olcu'
+import { izdusum, yaziGenisligi, type Kamera, type Nokta2, type Nokta3 } from './hesapla-sahne-olcu'
 
 /**
  * Hesapla aracı derinlikli kesit: çizim ilkelleri (tek kaçış noktalı perspektif, saf SVG). TSR-326.
@@ -21,6 +21,10 @@ const f = (v: number): string => (Math.round(v * 10) / 10).toString()
 export const pts2 = (p: readonly Nokta2[]): string => p.map((a) => f(a[0]) + ',' + f(a[1])).join(' ')
 
 export interface Cizici {
+  /** Üstten çizen çizici mi (`ciziciUst`) */
+  readonly plan: boolean
+  /** Çok eşyalı sahnede küçük parçalar ve katmanlı gölge atlanır */
+  hafif: boolean
   readonly kam: Kamera
   readonly out: React.ReactNode[]
   q: (x: number, y: number, z: number) => Nokta2
@@ -67,9 +71,49 @@ export function cizici(kam: Kamera): Cizici {
     return p
   }
   const golge = (cx: number, cy: number, rx: number, ry: number): void => {
-    for (const [c, o] of [[1, '.16'], [0.78, '.18'], [0.56, '.22']] as const) poly(daire(cx, cy, 0, 1, 'z').map((a): Nokta3 => [cx + (a[0] - cx) * rx * c, cy + (a[1] - cy) * ry * c, 0]), DP + ` / ${o})`)
+    for (const [c, o] of ci.hafif ? [[0.8, '.3'] as const] : [[1, '.16'], [0.78, '.18'], [0.56, '.22']] as const) poly(daire(cx, cy, 0, 1, 'z', ci.hafif ? 10 : 20).map((a): Nokta3 => [cx + (a[0] - cx) * rx * c, cy + (a[1] - cy) * ry * c, 0]), DP + ` / ${o})`)
   }
-  return { kam, out, q, k, poly, ln3, R3, kesit, box, golge, daire, ek: (n) => { out.push(<React.Fragment key={key()}>{n}</React.Fragment>) } }
+  const ci: Cizici = { plan: false, hafif: false, kam, out, q, k, poly, ln3, R3, kesit, box, golge, daire, ek: (n) => { out.push(<React.Fragment key={key()}>{n}</React.Fragment>) } }
+  return ci
+}
+
+/** Aynı eşyayı üstten çizen çizici (OPS-1016): kutunun üst yüzü ve yatay yüzeyler; dik yüzeyler üstten çizgi kalacağı için atlanır. `X`, `Y` metreden piksele, `s` px/m. */
+export function ciziciUst(X: (x: number) => number, Y: (y: number) => number, s: number): Cizici {
+  const c = cizici({ D: 1, ze: 99, xe: 0, s, ox: 0, oy: 0 }), q = (x: number, y: number): Nokta2 => [X(x), Y(y)], bos = (): void => undefined
+  return {
+    ...c, plan: true, q, k: () => s, ln3: bos, golge: bos, kesit: bos,
+    poly: (p, fill, stroke, sw = 1) => {
+      const z = p[0]?.[2] ?? 0
+      if (p.every((a) => Math.abs(a[2] - z) < 1e-6)) c.ek(<polygon points={pts2(p.map((a) => q(a[0], a[1])))} fill={fill} stroke={stroke} strokeWidth={stroke ? sw : undefined} />)
+    },
+    box: (x0, y0, _z0, dx, dy, _dz, base, st = DP + ' / .6)') => c.ek(<rect x={f(X(x0))} y={f(Y(y0 + dy))} width={f(Math.max(0, dx * s))} height={f(Math.max(0, dy * s))} fill={base} stroke={st} strokeWidth=".8" />),
+  }
+}
+
+/** Çiziciyi odanın bir bölmesine taşır (büyük odada eşya tekrarı). */
+export function tasi(c: Cizici, dx: number, dy: number): Cizici {
+  const K = (p: Nokta3): Nokta3 => [p[0] + dx, p[1] + dy, p[2]]
+  return {
+    ...c, kam: { ...c.kam, xe: c.kam.xe - dx }, q: (x, y, z) => c.q(x + dx, y + dy, z), k: (y) => c.k(y + dy),
+    poly: (p, ...r) => c.poly(p.map(K), ...r), ln3: (p, r, ...k) => c.ln3(K(p), K(r), ...k), kesit: (p) => c.kesit(p.map(K)),
+    box: (x, y, ...r) => c.box(x + dx, y + dy, ...r), golge: (x, y, ...r) => c.golge(x + dx, y + dy, ...r),
+  }
+}
+
+/** Yuvarlak kanal: iki ucu kendi derinliğindeki kalınlıkta; kenar, gövde, gölge, ışık. `yr` yarıçap (m), `enAz` en ince çizim (px). */
+export function boru(c: Cizici, p: Nokta3, r: Nokta3, yr: number, enAz: number): void {
+  const A = c.q(...p), B = c.q(...r), wa = Math.max(enAz / 2, yr * c.k(p[1])), wb = Math.max(enAz / 2, yr * c.k(r[1]))
+  const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L
+  const parca = (k: number, ka: number, pay: number, renk: string): React.ReactNode => {
+    const a = wa * k + pay, b = wb * k + pay, ax = A[0] + ka * wa, ay = A[1] + ka * wa, bx = B[0] + ka * wb, by = B[1] + ka * wb
+    return (
+      <g fill={renk}>
+        <circle cx={f(ax)} cy={f(ay)} r={f(a)} /><circle cx={f(bx)} cy={f(by)} r={f(b)} />
+        <polygon points={pts2([[ax + nx * a, ay + ny * a], [bx + nx * b, by + ny * b], [bx - nx * b, by - ny * b], [ax - nx * a, ay - ny * a]])} />
+      </g>
+    )
+  }
+  c.ek(<>{parca(1, 0, 1.5, DP + ')')}{parca(1, 0, 0, T(1))}{parca(0.34, 0.5, 0, T(3))}{parca(0.42, -0.26, 0, SOL)}</>)
 }
 
 /** Ortak tanımlar: kesit taraması ve yüzey gradyanları (kimlikler tek sahnede tektir). */
@@ -91,6 +135,23 @@ export function SahneTanim() {
 
 /** Sahne yazısı stili: koyu zemin üstünde çevresi çizgili (okunurluk), boy jetonu. */
 export const YAZI_STIL = { fontSize: 'var(--size-caption)', paintOrder: 'stroke', stroke: DP + ')', strokeWidth: 3, strokeLinejoin: 'round' } as const
+
+/** Çap yazısının zemini: iki yanda boşluk ve boy, px. */
+const CAP_PAY = 6
+const CAP_BOY = 19
+/** Çap yazısının zeminiyle birlikte eni, px. */
+export const capEni = (t: string): number => yaziGenisligi(t, true) + CAP_PAY * 2
+
+/** Çap yazısı (Ø…), iki görünüşte de aynı biçim (TSR-341): yarı saydam koyu zemin ve çevre çizgisi, kanalın üstüne binse de okunur. `son`: yazı `x`te biter. */
+export function CapYazi({ x, y, t, son = false }: { x: number; y: number; t: string; son?: boolean }) {
+  const w = capEni(t)
+  return (
+    <g data-ha="cap-etiket">
+      <rect data-ha="cap-zemin" x={f(son ? x + CAP_PAY - w : x - w / 2)} y={f(y - 14)} width={f(w)} height={CAP_BOY} rx="4" fill={DP + ' / .78)'} />
+      <text data-ha="cap" x={f(x)} y={f(y)} textAnchor={son ? 'end' : 'middle'} style={{ ...YAZI_STIL, fontWeight: 700, fill: ON + ')' }}>{t}</text>
+    </g>
+  )
+}
 
 /** Kesit çerçeveleri (taramalı): zemin, iki yan, üst üç parça. `zr` üst kesit yüksekliği, `b` kutunun derinliği. */
 export function kabukKesit(c: Cizici, a: number, b: number, zr: number): void {

@@ -1,0 +1,704 @@
+{
+ "surum": 1,
+ "tarih": "2027-01-01",
+ "kaynak": "KTL-397 tek paket; KTL-398",
+ "sozluk": {
+  "motorKonumu": [
+   "hava_akimi_disinda",
+   "belgede_yok"
+  ],
+  "yagMutfak": [
+   "belgede_beyan_var",
+   "yalniz_kullanim_listesinde",
+   "belgede_yok"
+  ],
+  "ozelAmac": [
+   "duman_F300_120",
+   "duman_F400_120",
+   "duman_F400",
+   "atex",
+   "atex_talep_uzerine",
+   "korozif",
+   "radon"
+  ]
+ },
+ "seri": {
+  "vortice-vort-qbk-sal-kc-evo": {
+   "motorKonumu": "hava_akimi_disinda",
+   "yagMutfak": "belgede_beyan_var",
+   "ozelAmac": [],
+   "kaynak": "Doc_Pubblicita_Vort_QBK_SAL-KC_EVO_190829.pdf ve qbk-sal-kc-evo-en-yeni-2025.pdf: s.4, 5, 6 (21 kod), 7"
+  },
+  "vortice-qbk-he-sal": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "Doc_Pubblicita_Vort_QBK_HE_Range_177688.pdf s.4-6"
+  },
+  "vortice-qbk-he-comfort": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "aynı belge s.16-18"
+  },
+  "vortice-vorticent-c-e": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "industrial_Ventilation.pdf s.86, 87"
+  },
+  "vortice-vorticent-cms": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "Doc_Pubblicita_VORTICENT_CMS_RANGE_193646.pdf s.4, 5, 18"
+  },
+  "vortice-torrette-rf-eu": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "industrial_Ventilation.pdf s.110-119"
+  },
+  "vortice-torrette-tr-e": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "s.120-127"
+  },
+  "vortice-torrette-tr-e-v": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "s.128-135"
+  },
+  "vortice-slimroof-es": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "Doc_Pubblicita_Torrette_2026_194503.pdf s.30-32; Roof_Fans_189882.pdf s.26-28"
+  },
+  "avens-plug-fanlar": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "82f7f-cata-logo-plug-fans_casals.pdf s.18-23"
+  },
+  "avens-enkelfan-ec-plug": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "aynı belge s.16-18"
+  },
+  "avens-nimus": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "77854-ns-nx-casals-en.pdf s.2; AF-Catalogo-tecnico-2024 s.13, 40-42"
+  },
+  "avens-nimax": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "AF s.21, 13; 77854 s.2"
+  },
+  "nicotra-gebhardt-dd": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "493-series-dd.pdf s.5, 6, 66, 67; Katalog-DDMB-DDM-DD-eng.pdf s.5, 6, 80, 81"
+  },
+  "vortice-vorticent-crc-a": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "korozif"
+   ],
+   "kaynak": "Doc_Pubblicita_Ventilazione_Industriale_novita_164034.pdf s.30, 31, 36"
+  },
+  "vortice-vorticent-crc-r": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "korozif"
+   ],
+   "kaynak": "aynı belge s.38, 39, 44 (s.38 çap 200-350 / 200-450 mm çelişkisi)"
+  },
+  "vortice-torrette-tr-ed": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "duman_F400_120"
+   ],
+   "kaynak": "s.136-145"
+  },
+  "vortice-torrette-tr-ed-v": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "duman_F400_120"
+   ],
+   "kaynak": "s.146-155"
+  },
+  "vortice-heatmaster-f400": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "duman_F400"
+   ],
+   "kaynak": "Torrette_2026 s.4-7, 10, 16 (Torrette \"42 model\", Roof \"21 model\" çelişkisi)"
+  },
+  "vortice-mpc-ed": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "duman_F300_120"
+   ],
+   "kaynak": "industrial_Ventilation.pdf s.58-63 (çatı fanı değil, kutulu aksiyel)"
+  },
+  "vortice-mpc-hp": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "s.64-72 (kutulu aksiyel)"
+  },
+  "vortice-mpc-ed-f400": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "duman_F400_120"
+   ],
+   "kaynak": "s.76-85"
+  },
+  "nicotra-gebhardt-adh": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "atex_talep_uzerine"
+   ],
+   "kaynak": "479-series-adh.pdf s.58-78, 90; adh-page.txt; avensair-ADH-.pdf s.1"
+  },
+  "nicotra-gebhardt-at": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "atex_talep_uzerine"
+   ],
+   "kaynak": "480-series-at.pdf s.5, 7, 64, 67, 102"
+  },
+  "nicotra-gebhardt-rdh": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "atex_talep_uzerine"
+   ],
+   "kaynak": "481-series-rdh.pdf s.4, 7, 42, 48"
+  },
+  "vortice-radon-range-roof": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "radon"
+   ],
+   "kaynak": "Doc_Pubblicita_Serie_RADON_193591.pdf ve CA_RADON_178112.pdf s.8-13, 25"
+  },
+  "vortice-lineo": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "LB s.4, 5, 9, 24-28; LK s.5, 28"
+  },
+  "vortice-lineo-es": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "LB s.34-36"
+  },
+  "vortice-lineo-quiet": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "LB s.6, 9, 10, 18-21; LK aynı sayfalar"
+  },
+  "vortice-lineo-quiet-es": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "LB s.6, 10, 12-15"
+  },
+  "vortice-ca-in-line": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "DIL s.90-97"
+  },
+  "vortice-ca-in-line-quiet": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "DIL s.98-103"
+  },
+  "vortice-ca-in-line-quiet-es": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "DIL s.104-109"
+  },
+  "vortice-ca-md-e-rf": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "DIL s.84-89"
+  },
+  "vortice-ca-md-e-w": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "DIL s.78-83"
+  },
+  "vortice-ca-es": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "yalniz_kullanim_listesinde",
+   "ozelAmac": [],
+   "kaynak": "DIL s.50-55"
+  },
+  "vortice-radon-range-circular": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "radon"
+   ],
+   "kaynak": "DIL s.56-61; CA_RADON_178112 s.8-11; 2022-11 s.23"
+  },
+  "vortice-punto": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "yalniz_kullanim_listesinde",
+   "ozelAmac": [],
+   "not": "mutfak ifadesi RV baskısında var, V24 baskısında yok",
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.6-11"
+  },
+  "vortice-punto-filo": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "yalniz_kullanim_listesinde",
+   "ozelAmac": [],
+   "not": "mutfak ifadesi RV baskısında var, V24 baskısında yok",
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.12-15"
+  },
+  "vortice-punto-four": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "yalniz_kullanim_listesinde",
+   "ozelAmac": [],
+   "not": "mutfak ifadesi RV baskısında var, V24 baskısında yok",
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.16-19"
+  },
+  "vortice-punto-evo-flexo": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "yalniz_kullanim_listesinde",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.24-27 ve Punto Evo Flexo belgesi s.1-3"
+  },
+  "vortice-vort-press": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "yalniz_kullanim_listesinde",
+   "ozelAmac": [],
+   "not": "mutfak ifadesi RV baskısında var, V24 baskısında yok",
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.76-83 (Press I: RV s.80 mutfak; V24 s.78 yok)"
+  },
+  "vortice-vort-quadro": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "yalniz_kullanim_listesinde",
+   "ozelAmac": [],
+   "not": "mutfak ifadesi RV baskısında var, V24 baskısında yok",
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.96-99"
+  },
+  "vortice-vort-quadro-i": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "yalniz_kullanim_listesinde",
+   "ozelAmac": [],
+   "not": "mutfak ifadesi RV baskısında var, V24 baskısında yok",
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.100-103"
+  },
+  "vortice-k-range": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.52-55 (\"kitchen cabinet\": konut mutfak dolabı)",
+   "not": "RV s.52 \"kitchen cabinet\" ürün tanımıdır (konut mutfak dolabı içi kanal fanı), kullanım listesi ya da yağlı egzoz beyanı değil"
+  },
+  "vortice-vortice-bravo-s": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) BRAVO 185540 s.12 (İtalyanca; BRAVO Q bölümü, S için belirsiz)",
+   "not": "BRAVO 185540 s.12 mutfak ifadesi BRAVO Q bölümünde; S için doğrulanmadı"
+  },
+  "vortice-punto-evo": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.28-33"
+  },
+  "vortice-punto-evo-es": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.34-37"
+  },
+  "vortice-punto-evo-gold": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.38-41"
+  },
+  "vortice-punto-ghost": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.20-23"
+  },
+  "vortice-vario": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.42-45"
+  },
+  "vortice-vario-i": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.46-49"
+  },
+  "vortice-ariett": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.64-75"
+  },
+  "vortice-vort-quadro-evo": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.88-95"
+  },
+  "vortice-notus": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.104-107"
+  },
+  "vortice-platt": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.108-111"
+  },
+  "vortice-penta": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) s.112-115"
+  },
+  "vortice-vort-mono": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "ResidentialVentilation.pdf (RV) ve Residential_Ventilation2024_186926.pdf (V24) Serie_Vort_Mono_193054 s.4"
+  },
+  "vortice-vorticel-e": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "industrial_Ventilation.pdf (IV) s.4-11"
+  },
+  "vortice-vorticel-a-e": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "industrial_Ventilation.pdf (IV) s.14-22"
+  },
+  "vortice-vorticel-mp": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "industrial_Ventilation.pdf (IV) s.24-30"
+  },
+  "vortice-vorticel-mpc-e": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "industrial_Ventilation.pdf (IV) s.32-37"
+  },
+  "vortice-vorticel-a-e-es": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "Doc_Pubblicita_VORTICEL_AE_ES_Range_194607.pdf s.3-6"
+  },
+  "vortice-vorticel-elp": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "Doc_Pubblicita_Ventilazione_Industriale_novita_164034.pdf (NOV) s.3-7"
+  },
+  "vortice-vorticel-ehp": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "Doc_Pubblicita_Ventilazione_Industriale_novita_164034.pdf (NOV) s.8-17"
+  },
+  "vortice-vorticel-ehp-es": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "Doc_Pubblicita_Ventilazione_Industriale_novita_164034.pdf (NOV) s.18-21"
+  },
+  "vortice-vorticel-mhp": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "Doc_Pubblicita_Ventilazione_Industriale_novita_164034.pdf (NOV) s.22-27"
+  },
+  "vortice-e-atex": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "atex"
+   ],
+   "kaynak": "industrial_Ventilation.pdf (IV) s.98-103; E_ATEX_Range_yeni_2025.pdf s.4-8 (iki baskı çelişiyor)"
+  },
+  "vortice-c-atex": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "atex"
+   ],
+   "kaynak": "industrial_Ventilation.pdf (IV) s.104-109"
+  },
+  "vortice-vorticent-cms-atex": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "atex"
+   ],
+   "kaynak": "1103261147*VORTICENT-CMS-ATEX-*.pdf (10 adet) s.1-4"
+  },
+  "vortice-jet-a": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "duman_F300_120"
+   ],
+   "kaynak": "industrial_Ventilation.pdf (IV) s.38-47; Doc_Pubblicita_Industrial_ventilation_vort_jet_fan_system_1.pdf s.10"
+  },
+  "vortice-jet-a-f400": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "duman_F400_120"
+   ],
+   "kaynak": "industrial_Ventilation.pdf (IV) s.44-47; Doc_Pubblicita_Industrial_ventilation_vort_jet_fan_system_1.pdf s.10"
+  },
+  "vortice-jet-r": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "duman_F300_120"
+   ],
+   "kaynak": "industrial_Ventilation.pdf (IV) s.50-53"
+  },
+  "vortice-jet-r-f400": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "duman_F400_120"
+   ],
+   "kaynak": "industrial_Ventilation.pdf (IV) s.54-57"
+  },
+  "vortice-vort-nordik-hvls": {
+   "motorKonumu": "belgede_yok",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [],
+   "kaynak": "Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.1-6, 18-21"
+  },
+  "seat-serisi": {
+   "motorKonumu": "hava_akimi_disinda",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "atex",
+    "korozif"
+   ],
+   "kaynak": "SEAT katalog s.6; FXQ s.1; SEAT.pdf s.1; SEAT50-ATEX s.3, 7"
+  },
+  "storm-serisi": {
+   "motorKonumu": "hava_akimi_disinda",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "korozif"
+   ],
+   "kaynak": "SEAT katalog s.28; broşür s.23"
+  },
+  "jet-serisi": {
+   "motorKonumu": "hava_akimi_disinda",
+   "yagMutfak": "belgede_yok",
+   "ozelAmac": [
+    "korozif"
+   ],
+   "kaynak": "SEAT katalog s.20"
+  }
+ },
+ "bekletilen": {
+  "neden": "Mevzuat cevabına kadar veri ya da yayın değişikliği yok (OPS, 1 Ocak 2027)",
+  "aileler": [
+   "vortice-vort-commercial-in-line-circular",
+   "vortice-ca-v0"
+  ]
+ },
+ "seriKaydiBos": {
+  "neden": "seri_kaydi canlıda null: tek anahtarlı kayıt oluşturmak okuyucuyu bozabilir; Ürün onayı gerekir",
+  "aileler": {
+   "avens-dikdortgen-kanal-radyal": {
+    "motorKonumu": "belgede_yok",
+    "yagMutfak": "belgede_yok",
+    "ozelAmac": [],
+    "kaynak": "teknik belge yok; yalnız avens_fiyat_listesi_2026_HQ.pdf s.27"
+   },
+   "avens-hucreli-aspiratorler": {
+    "motorKonumu": "belgede_yok",
+    "yagMutfak": "belgede_yok",
+    "ozelAmac": [],
+    "kaynak": "teknik belge yok; yalnız fiyat listesi s.28"
+   },
+   "avens-hucreli-hf-s": {
+    "motorKonumu": "belgede_yok",
+    "yagMutfak": "belgede_yok",
+    "ozelAmac": [],
+    "kaynak": "teknik belge yok; yalnız fiyat listesi"
+   },
+   "vortice-ca-we-d": {
+    "motorKonumu": "belgede_yok",
+    "yagMutfak": "yalniz_kullanim_listesinde",
+    "ozelAmac": [],
+    "kaynak": "DIL s.74-77"
+   },
+   "vortice-vort-commercial-in-line-rectangular": {
+    "motorKonumu": "belgede_yok",
+    "yagMutfak": "belgede_yok",
+    "ozelAmac": [],
+    "kaynak": "Casals AF-Catalogo-tecnico-2024 s.7, 8, 9 (kod CV092024)"
+   },
+   "vortice-vort-industrial-ventilation-roof": {
+    "motorKonumu": "belgede_yok",
+    "yagMutfak": "belgede_yok",
+    "ozelAmac": [],
+    "kaynak": "kaynak dizininde belge yok (TIRACAMINO)"
+   }
+  }
+ },
+ "arastirilmadi": [
+  "vortice-phantom"
+ ],
+ "kapsamDisi": [
+  "avens-bvu-ls",
+  "avens-elektrikli-isiticilar",
+  "avens-hiz-anahtarlari",
+  "avens-isi-geri-kazanim",
+  "avens-qe-b-kasa",
+  "avens-siginak-havalandirma-uniteleri",
+  "avens-sulu-batarya",
+  "danfoss-fc101",
+  "danfoss-fc102",
+  "danfoss-fc51",
+  "seat-atex-ptc-sensor",
+  "vortice-deumido-range",
+  "vortice-h-ad-elektrikli",
+  "vortice-hava-perdesi",
+  "vortice-hri-dh",
+  "vortice-hri-flat",
+  "vortice-isi-geri-kazanim",
+  "vortice-sanikit"
+ ],
+ "model": {
+  "alan": "max_conveyed_air_temp_c",
+  "aciklama": "Taşınan hava sıcaklığı üst sınırı (°C); yalnız belgenin taşınan havayı açıkça yazdığı modeller. Mevcut max_operating_temperature_c ve max_ambient_temp_c DEĞİŞMEZ.",
+  "kurallar": [
+   {
+    "aile": "vortice-vort-qbk-sal-kc-evo",
+    "secim": {
+     "ad_tr_eslesme": " T"
+    },
+    "deger": 120,
+    "kaynak": "QBK SAL KC EVO EN s.4-7: 120 °C yalnız üç fazlı (T) modeller; tek faz (M4) için sayı yok",
+    "beklenen": 18
+   },
+   {
+    "aile": "vortice-heatmaster-f400",
+    "secim": {
+     "hepsi": true
+    },
+    "deger": "teknik.max_operating_temperature_c",
+    "kaynak": "Torrette 2026 (194503) s.4-7: taşınan hava sürekli 80 ya da 120 °C (model adındaki değer)",
+    "beklenen": 42
+   },
+   {
+    "aile": "vortice-vorticent-cms",
+    "secim": {
+     "haric_sku": [
+      "VRT-30185",
+      "VRT-30186",
+      "VRT-30187",
+      "VRT-30188",
+      "VRT-30189",
+      "VRT-30190"
+     ]
+    },
+    "deger": 130,
+    "kaynak": "VORTICENT CMS 193646 s.4-5: taşınan hava +130 °C sürekli (VRT-30185 ve P/R satırları 30186-30190 bu belgede doğrulanmadı, hariç)",
+    "beklenen": 33
+   },
+   {
+    "aile": "vortice-vorticent-crc-a",
+    "secim": {
+     "hepsi": true
+    },
+    "deger": 70,
+    "kaynak": "NOV s.30-31: taşınan hava 70 °C",
+    "beklenen": 18
+   },
+   {
+    "aile": "vortice-vorticent-crc-r",
+    "secim": {
+     "hepsi": true
+    },
+    "deger": 70,
+    "kaynak": "NOV s.38-39: taşınan hava 70 °C",
+    "beklenen": 16
+   },
+   {
+    "aile": "avens-nimus",
+    "secim": {
+     "hepsi": true
+    },
+    "deger": 130,
+    "kaynak": "77854-ns-nx-casals-en.pdf s.2; AF-Catalogo-tecnico-2024 s.13: taşınan hava 130 °C",
+    "beklenen": 29
+   },
+   {
+    "aile": "avens-nimax",
+    "secim": {
+     "hepsi": true
+    },
+    "deger": 130,
+    "kaynak": "aynı belgeler",
+    "beklenen": 23
+   },
+   {
+    "aile": "nicotra-gebhardt-dd",
+    "secim": {
+     "hepsi": true
+    },
+    "deger": 40,
+    "kaynak": "493-series-dd.pdf s.67: taşınan hava -20/+40 °C (s.5-6: REM/TEM motor hava akımı dışında)",
+    "beklenen": 61
+   }
+  ]
+ }
+}

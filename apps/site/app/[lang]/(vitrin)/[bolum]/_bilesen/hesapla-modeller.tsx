@@ -14,7 +14,7 @@ import { HizUyarisi } from './hesapla-adim'
 import type { EylemUrun, Eylemler } from './hesapla-eylem'
 import { fanSinirAsimi } from './hesapla-durum'
 import type { Oneri } from './hesapla-oneri'
-import { modelAdresi } from './hesapla-ortak'
+import { modelAdresi, sorguluAdres } from './hesapla-ortak'
 import type { HesapBaglam } from './hesapla-tipler'
 import { ayirtParcalari, buyukHarf, icinMetni, kartCumle, kosulluYazi, mekanKaydiYok } from './hesapla-yazi'
 import { Foto, kisaAd, urunBilgisi } from './hesapla-sonuc'
@@ -76,7 +76,9 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
   const bekliyor = Q !== null && oneri.durum === 'yukleniyor'
   const { ref: govdeRef, boy } = useSabitBoy<HTMLElement>(!bekliyor && oneri.durum !== 'hata')
   const icin = icinMetni(A, I.M.kul)
-  const satirlar = yanit?.satirlar ?? []
+  /* URN-443: ticari davlumbazda uygun model yoksa uç "yedek" (en yakın üç) döndürür; yağlı hava için belgesiz yedek önerilmez: yedek de boş sayılır, "teklif isteyin" ekranı çıkar. */
+  const davlumbazBos = s.kullanim === 'ticari-mutfak' && yanit !== null && (yanit.yedek || yanit.satirlar.length === 0)
+  const satirlar = davlumbazBos ? [] : yanit?.satirlar ?? []
   const uygun = yanit !== null && !yanit.yedek && satirlar.length > 0
   const yedek = yanit !== null && yanit.yedek ? satirlar : []
   const secO: SecSatir | null = satirlar.find((o) => o.sku === sec) ?? satirlar[0] ?? null
@@ -119,7 +121,14 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
           <Button tur="sade" onClick={oneri.tekrar}>{A('ha.tekrar')}</Button>
         </div>
       ) : null}
-      {!uygun && Q && yanit ? (
+      {!uygun && Q && yanit && davlumbazBos ? (
+        <div className="ha-bos" data-teklif-isteyin>
+          <b>{A('ha.bos-davlumbaz')}</b>
+          <span>{A('ha.bos-davlumbaz-alt')}</span>
+          <Button tur="baglanti" href={sorguluAdres(h.teklifHref, { ihtD: String(Q), ihtP: h.P ? String(h.P) : undefined })}>{A('ds.bk-teklif-iste')}</Button>
+        </div>
+      ) : null}
+      {!uygun && Q && yanit && !davlumbazBos ? (
         <div className="ha-bos">
           <b>{yanit.say.bak ? (icin ? A('ha.bos-aralik', { q1: f0(Q), q2: f0(Q * UST), icin }) : A('ha.bos-aralik-kisa', { q1: f0(Q), q2: f0(Q * UST) })) : A('ha.bos-isaretli')}</b>
           <span>{A(yedek.length ? 'ha.bos-yedek' : 'ha.bos-oneri')}</span>

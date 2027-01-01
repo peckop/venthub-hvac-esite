@@ -2,7 +2,6 @@ import type { HatAgaci } from '@/lib/hesaplayici/hat-agaci'
 import type { HatSatiri } from '@/lib/hesaplayici/hesap'
 import { kanalMi, type MekanAnahtari } from '@/lib/hesaplayici/fan-secim'
 import type { SecSatir } from '@/lib/hesaplayici/hesapla-sec'
-import type { FanSahneMetin } from './hesapla-sahne-fan'
 import type { JetSahneMetin } from './hesapla-sahne-jet'
 import type { PerdeSahneMetin } from './hesapla-sahne-perde'
 import type { FanEgriIsaretMetin } from '@/components/ds/data/FanEgri'
@@ -86,6 +85,9 @@ export function hatOzeti(A: HesaplaMetinFn, agac: HatAgaci, kan: HatSatiri | und
   ].filter((x): x is string => x !== null)
 }
 
+/** Duvardan çıkışta çizimin iki satırlık özeti: fan duvarda; geçişin çapı ve debisi (TSR-341, onaylı örnek). */
+export const duvarOzeti = (A: HesaplaMetinFn, f0: Bicim, kan: HatSatiri | undefined, Q: number): string[] => (!kan ? [] : [A('ha.s-fan-duvarda'), `${parcaAdi(A, kan, 'duvar')} · ${f0(Q)} m³/h`])
+
 /** Hız yazımı: tam sayıysa ondalıksız. */
 export const hizYaz = (f0: Bicim, v: number): string => f0(v, v % 1 ? 1 : 0)
 
@@ -100,12 +102,6 @@ export function payCumlesi(A: HesaplaMetinFn, f0: Bicim, hat: readonly HatSatiri
   }
   return A('ha.pay-c-kanal', { x: f0((1 - elPay) * 100) })
 }
-
-export const fanSahneMetni = (A: HesaplaMetinFn, dil: 'TR' | 'EN', etiket: string): FanSahneMetin => ({
-  etiket, menfez: A('ha.s-menfez'), panjur: A('ha.s-panjur'), fan: A('ha.s-fan'), catiFan: A('ha.s-cati-fan'), fanDuvarda: A('ha.s-fan-duvarda', { cap: '{cap}' }),
-  olcuGirin: A('ha.s-olcu-girin'), kaynakEtiket: A('ha.s-kaynak', { ad: '{ad}', debi: '{debi}' }), olcuEtiket: A('ha.s-olcu', { a: '{a}', h: '{h}' }), dkdaBir: A('ha.s-dk', { n: '{n}' }),
-  dirsek: A('ha.s-dirsek', { n: '{n}' }), kanalYuvarlak: 'Ø{cap} · {boy} m', kanalDikdortgen: '{a}×{b} · {boy} m', yuzde: dil === 'EN' ? '{n}%' : '%{n}', yok: '–',
-})
 
 export const perdeSahneMetni = (A: HesaplaMetinFn, etiket: string): PerdeSahneMetin => ({
   etiket, ruzgar: A('ha.s-ruzgar'), cikisHiz: A('ha.s-cikis-hiz'), zeminHiz: A('ha.s-zemin-hiz'), yaklasik: '≈ {n}', olcu: '{en} m × {boy} m',

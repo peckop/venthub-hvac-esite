@@ -275,6 +275,8 @@ export interface ModelSayfaVerisi {
   aciklama: string | null
   /** "Ne zaman uygun değil" metni (MD-28); kayıtta yoksa `null` ve kart çizilmez. */
   sinir: string | null
+  /** Bölüm şeridinde "Ürün hakkında" girişi: prototip koşulu (Urun.dc.html:86) seri özeti varken girer; bölüm gövdesi açıklama varken de çizilir (URN-446, OPS hükmü 1 Ocak). */
+  hakkindaSeritte: boolean
   /** Seri aksesuarları (MD-50; seri kaydının aksesuar bölümü); kayıt yoksa boş (bölüm yine çizilir, "kayıt yok" metniyle). */
   aksesuarlar: ModelAksesuari[]
   /** Seri kaydında aksesuar listesi var ama bu modele ait satır yok ("bu model için ürün yok" metni); seride hiç liste yoksa `false`. */
@@ -491,6 +493,18 @@ export interface TeknikSesi {
 
 type CozulenOzellik = ReturnType<typeof ozellikleriCoz>[number]['ozellikler'][number]
 
+const NOKTALI_ONDALIK = /^-?\d+\.\d+$/
+
+/**
+ * Metin olarak tutulan sayısal alan (UnoPIM'de dizgi: "88.9") Türkçede ondalık virgülle yazılır ("88,9"; KTL-400, URN-446). Yalnız birimli alanda
+ * (`birimli`) ve tek başına ondalık sayı olan dizgide çalışır: kod, belge numarası ("1.2.3"), ölçü aralığı ("3.5-4.2") ve birimsiz metin olduğu gibi kalır.
+ * İngilizcede nokta kalır. Basamaklar ve sıfırlar yazıldığı gibi korunur ("88.90" → "88,90").
+ */
+export function metinSayisiniYerelle(metin: string, yerel: string, birimli: boolean): string {
+  if (!birimli || !yerel.startsWith('tr') || !NOKTALI_ONDALIK.test(metin)) return metin
+  return metin.replace('.', ',')
+}
+
 /** Tek özelliğin tablo satırı (ad + biçimli değer + birim); değeri yoksa `null`. Teknik gruplarının ve prototip gruplamasının ORTAK biçimlemesi. */
 function teknikSatiri(o: CozulenOzellik, yerel: string, etiketler: ModelEtiketleri, ses: TeknikSesi | null): TeknikSatir | null {
   if (!tabloyaGirer(o.anahtar, o.deger)) return null
@@ -498,7 +512,7 @@ function teknikSatiri(o: CozulenOzellik, yerel: string, etiketler: ModelEtiketle
   if (o.degerEtiketi !== null) v = o.degerEtiketi
   else if (typeof o.deger === 'number') v = new Intl.NumberFormat(yerel, { maximumFractionDigits: 2 }).format(o.deger)
   else if (typeof o.deger === 'boolean') v = o.deger ? etiketler.evet : etiketler.hayir
-  else if (typeof o.deger === 'string') v = o.deger.trim()
+  else if (typeof o.deger === 'string') v = metinSayisiniYerelle(o.deger.trim(), yerel, (o.birim?.trim() ?? '') !== '' || sonektenBirim(o.anahtar) !== '')
   const sesAlani = typeof o.deger === 'number' && SES_ANAHTARLARI.some((k) => k === o.anahtar)
   let sesMesafesi: number | null = null
   if (ses !== null && sesAlani) {
@@ -895,6 +909,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     adlar: modelListeAdlari(model, marka?.ad.trim(), seri?.kod ?? ''),
     adresler,
     aciklama,
+    hakkindaSeritte: ozet !== null,
     sinir: ozet?.sinir === undefined ? null : ozetMetniniCapaGore(sayfaAtfiniAyikla(ozet.sinir), modelCapi),
     aksesuarlar: modelAksesuarlari(seriKaydi?.aksesuar?.ogeler ?? [], model.sku),
     ...((seriKaydi?.aksesuar?.ogeler.length ?? 0) > 0 ? { aksesuarSeriDolu: true } : {}),

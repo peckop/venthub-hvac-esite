@@ -64,9 +64,10 @@ afterEach(() => {
   window.history.replaceState({}, '', '/')
 })
 
-/* jsdom'da kap ölçüsü 0'dır ve sahne çizilmez; çizimi okuyan testler ölçü verir. */
+/* jsdom'da kap ölçüsü 0'dır ve sahne çizilmez; çizimi okuyan testler ölçü verir. Azaltılmış hareket: çizim hedefine geçişsiz, anında gelir (OPS-1016). */
 let sahneKabi: Array<{ mockRestore: () => void }> = []
 const sahneCiz = (): void => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion'), media: q, addEventListener: () => undefined, removeEventListener: () => undefined }))
   sahneKabi = [
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(640),
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(372),
@@ -230,6 +231,40 @@ describe('Hesapla gövdesi: mekân ve çıkış kuralları (HS2-20…HS2-34)', (
     expect(document.querySelectorAll('[data-menfez]')).toHaveLength(0)
     expect(metin()).not.toContain('⟦')
   })
+
+  it('URN-443: uç "yedek" (en yakın üç) döndürse de ticari davlumbazda yedek listesi çıkmaz, "teklif isteyin" ekranı gelir', async () => {
+    sahneCiz()
+    vi.stubGlobal('fetch', vi.fn(async (adres: string) => {
+      const g = await hesaplaSecIsle(new URL(adres, 'http://x').searchParams, async () => FAN_FIKSTUR)
+      const y = g.govde as { satirlar: unknown[]; yedek: boolean }
+      const ornek = y.satirlar[0] ?? (await hesaplaSecIsle(new URLSearchParams('lang=tr&q=170&p=100&cikis=kanal'), async () => FAN_FIKSTUR).then((r) => (r.govde as { satirlar: unknown[] }).satirlar[0]))
+      return { ok: true, status: 200, json: async () => ({ ...y, yedek: true, satirlar: [ornek] }) }
+    }))
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(screen.getByRole('radio', { name: /Mutfak/ }))
+    fireEvent.change(screen.getByLabelText('Kullanım'), { target: { value: 'ticari-mutfak' } })
+    fireEvent.change(screen.getByLabelText(/^Davlumbaz debisi/, sayiKutusu), { target: { value: '1500' } })
+    await waitFor(() => { if (!document.querySelector('[data-teklif-isteyin]')) throw new Error('teklif ekranı henüz yok') })
+    expect(document.querySelectorAll('article.ha-model')).toHaveLength(0)
+  })
+
+  it('URN-443: ticari davlumbazda belgesi olan model çıkmazsa boş liste değil "teklif isteyin" ekranı gelir; ihtiyaç bağlantıda taşınır, kanal önerisi yazmaz', async () => {
+    sahneCiz()
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(screen.getByRole('radio', { name: /Mutfak/ }))
+    fireEvent.change(screen.getByLabelText('Kullanım'), { target: { value: 'ticari-mutfak' } })
+    fireEvent.change(screen.getByLabelText(/^Davlumbaz debisi/, sayiKutusu), { target: { value: '1500' } })
+    const kutu = await waitFor(() => {
+      const e = document.querySelector<HTMLElement>('[data-teklif-isteyin]')
+      if (!e) throw new Error('teklif ekranı henüz yok')
+      return e
+    })
+    expect(kutu.textContent).toContain('davlumbaz egzozuna uygun, belgesi olan bir model yok')
+    const bag = within(kutu).getByRole('link', { name: 'Bu hatla teklif iste' })
+    expect(bag.getAttribute('href')).toMatch(/^\/tr\/teklif-iste\?ihtD=1500(&ihtP=\d+)?$/)
+    expect(kutu.textContent).not.toContain('basınç kaybını düşürün')
+    expect(document.querySelectorAll('article.ha-model')).toHaveLength(0)
+  })
 })
 
 describe('Hesapla gövdesi: kollu hat tablosu (HS2-125, HS2-128)', () => {
@@ -315,6 +350,23 @@ describe('Hesapla gövdesi: kollu hat tablosu (HS2-125, HS2-128)', () => {
     expect(kap.children[0]?.contains(within(kap).getByLabelText('Menfez boyutu'))).toBe(true)
     expect(kap.children[1]?.contains(within(kap).getByLabelText('Menfez adedi'))).toBe(true)
     for (const s of tablo.querySelectorAll('[data-hat-satir="kol"], [data-hat-satir="yuvarlak"]')) expect(s.querySelectorAll('[data-et]')).toHaveLength(7)
+  })
+
+  it.each([['tr', 'Satır', 'Sil'], ['en', 'Row', 'Remove']] as const)('tablo (%s): 11 sütun adı dolu; her satırın çocukları hücre, sütun toplamı 11, girdiler hücrenin içinde (TSR-341)', (dil, ilk, son) => {
+    ac({ ...taban, dil: dil === 'en' ? 'EN' : 'TR', metin: metinOku(dil) })
+    fireEvent.click(screen.getByRole('button', { name: dil === 'en' ? /Add row/i : /Satır ekle/ }))
+    const tablo = screen.getByRole('table')
+    const basliklar = within(tablo).getAllByRole('columnheader').map((b) => b.textContent?.trim() ?? '')
+    expect(basliklar).toHaveLength(11)
+    expect(basliklar.filter((b) => b === '')).toEqual([])
+    expect([basliklar[0], basliklar[10]]).toEqual([ilk, son])
+    const satirlar = [...tablo.querySelectorAll('[data-hat-satir]')]
+    expect(satirlar.length).toBeGreaterThan(4)
+    for (const s of satirlar) {
+      const cocuk = [...s.children]
+      expect(cocuk.map((c) => c.getAttribute('role')).filter((r) => r !== 'cell'), s.getAttribute('data-hat-satir') ?? '').toEqual([])
+      expect(cocuk.reduce((n, c) => n + Number(c.getAttribute('aria-colspan') ?? 1), 0)).toBe(11)
+    }
   })
 
   it('EN: aynı satırlar İngilizce, eksik anahtar yok; ekranda marka ve "zorunlu/yürürlükte" iddiası yok', () => {
@@ -508,6 +560,10 @@ describe('Hesapla gövdesi: model bölümü ve seçim (HS2-68…HS2-84)', () => 
 
   it('tür çipi: tıklanınca uç tür parametresiyle sorulur', async () => {
     render(<HesaplaGovdesi {...taban} />)
+    /* URN-443: varsayılan odada duman egzoz ve özel amaçlı seriler artık listede yok, tek grup kalır; çip için iki gruplu çıkış (duvardan dışarı: kanal tipi + aksiyel) seçilir */
+    fireEvent.click(screen.getByRole('button', { name: /Hava nasıl çıkacak/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /Duvardan dışarı/ }))
+    await waitFor(() => expect(document.querySelectorAll('.ha-cip button').length).toBeGreaterThan(1))
     const cipler = document.querySelectorAll('.ha-cip button')
     expect(cipler.length).toBeGreaterThan(1)
     fireEvent.click(cipler[1] as HTMLElement)
@@ -593,7 +649,7 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
     /* hazır girdi 1,5 × 2,5 m: 1 × VRT-65198, 3.600 m³/h; v = 2,4 · 11 · √(0,0455 / 2,5) = 3,56 m/s; hedef 3 m/s */
     expect(aside().querySelector('.ha-buyuk')?.textContent).toContain('3.600')
     expect(aside().querySelector('.ha-buyuk')?.textContent).toContain('≈ 3,56')
-    expect(aside().querySelector('.ha-cumle')?.textContent?.replace(/\u00A0/g, ' ')).toBe('Kapınızdan inen hava zemine ≈ 3,56 m/s ile ulaşır; bu kapı yüksekliğinde hedef 3 m/s. Sonuç: yeter.')
+    expect(aside().querySelector('.ha-cumle')?.textContent?.replace(/\u00A0/g, ' ')).toBe('Kapınızdan inen hava zemine ≈ 3,56 m/s ile ulaşır; bu kapı yüksekliğinde hedef 3 m/s. Sonuç: hava zemine yeterli hızda iniyor, ama rüzgâr için perde tek başına yetmez.')
     expect(metin()).toContain('Perde 198')
     expect(metin()).toContain('Perde 197')
     /* ısıtıcılı model yalnız "ısıtıcılı" seçilince listelenir */
@@ -625,15 +681,42 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
   ])('perde, MVZ-43 örneği %s × %s m ekranda: ≈ %s m/s, hedef %s, %s (HS2-131, HS2-132)', (en, boy, z, hedef, hukum) => {
     render(<HesaplaGovdesi {...taban} />)
     aracGec('perde')
-    yaz(/^Kapı eni/, en); yaz(/^Kapı yüksekliği/, boy)
+    yaz(/^Kapı eni/, en); yaz(/^Kapı yüksekliği/, boy); yaz(/^Tasarım rüzgârı/, '2')
     expect(sonuc()).toContain(`≈ ${z} m/s ile ulaşır; bu kapı yüksekliğinde hedef ${hedef} m/s. Sonuç: ${hukum}.`)
   })
 
-  it('perde: hiçbir cihaz yetmiyorsa öneri ve teklif düğmesi yok, sebep yazar; en hızlı cihazın sayıları kalır', () => {
+  it.each([
+    ['tr', /^Kapı eni/, /^Kapı yüksekliği/, /^Tasarım rüzgârı/, 'Sonuç: yeter.', 'Sonuç: sınırda, teklifte kesinleşir.', 'hava zemine yeterli hızda iniyor, ama rüzgâr için perde tek başına yetmez', 'zemindeki hız sınırda, teklifte kesinleşir; rüzgâr için perde tek başına yetmez'],
+    ['en', /^Door width/, /^Door height/, /^Design wind speed/, 'Result: enough.', 'Result: borderline, settled in the quote.', 'the air reaches the floor fast enough, but a curtain alone is not enough against the wind', 'the speed at the floor is borderline, settled in the quote; a curtain alone is not enough against the wind'],
+  ] as const)('perde (%s): ana cümle zemin hızı, hedef ve rüzgârın birlikte hükmüdür (TSR-341)', (dil, enAd, boyAd, ruzgarAd, yeter, sinirda, yeterRuzgar, sinirdaRuzgar) => {
+    render(<HesaplaGovdesi {...taban} dil={dil === 'en' ? 'EN' : 'TR'} metin={metinOku(dil)} ilkOneri={null} arac="perde" />)
+    const cumle = (): string => (aside().querySelector('.ha-cumle')?.textContent ?? '').replace(/\u00A0/g, ' ')
+    expect(cumle()).toContain(yeterRuzgar)
+    expect(cumle()).not.toContain(yeter)
+    yaz(ruzgarAd, '2')
+    expect(cumle()).toContain(yeter)
+    yaz(enAd, '2'); yaz(boyAd, '3')
+    expect(cumle()).toContain(sinirda)
+    yaz(ruzgarAd, '5')
+    expect(cumle()).toContain(sinirdaRuzgar)
+    expect(metin()).not.toContain('⟦')
+  })
+
+  it.each([
+    ['tr', /^Kapı yüksekliği/, 'Bu yükseklik için katalogda model yok: üretici en çok 4 m montaj yüksekliği öneriyor.'],
+    ['en', /^Door height/, 'No model in the catalogue for this height: the manufacturer recommends mounting at 4 m at most.'],
+  ] as const)('perde (%s): 4 m üstünde hız cümlesi yerine tek hüküm, model yok (TSR-341)', (dil, boyAd, hukum) => {
+    render(<HesaplaGovdesi {...taban} dil={dil === 'en' ? 'EN' : 'TR'} metin={metinOku(dil)} ilkOneri={null} arac="perde" />)
+    yaz(boyAd, '5')
+    expect((aside().querySelector('.ha-cumle')?.textContent ?? '').replace(/\u00A0/g, ' ')).toBe(hukum)
+    expect(sonuc().split(hukum)).toHaveLength(2)
+    expect(sonuc()).not.toMatch(/bu cihazlar yetmez|these units are not enough/)
+  })
+
+  it('perde: 4 m üstünde öneri ve teklif düğmesi yok; en hızlı cihazın sayıları kalır', () => {
     render(<HesaplaGovdesi {...taban} />)
     aracGec('perde')
     yaz(/^Kapı yüksekliği/, '5')
-    expect(sonuc()).toContain('bu cihazlar yetmez')
     expect(within(aside()).queryByRole('button', { name: /teklif listesine ekle/i })).toBeNull()
     expect(aside().querySelector('.ha-buyuk')?.textContent).toContain('≈')
   })
@@ -644,7 +727,7 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
     expect(sonuc()).toContain('Sıcak-soğuk direnci (Dm): ≈ 1,23.')
     yaz(/^Dış sıcaklık/, '-20')
     expect(sonuc()).toMatch(/Sıcak-soğuk direnci \(Dm\): ≈ 0,\d\d\./)
-    expect(sonuc()).toContain('Sonuç: yeter.')
+    expect(sonuc()).toContain('hava zemine yeterli hızda iniyor')
     yaz(/^Dış sıcaklık/, '20')
     expect(sonuc()).toContain('birbirinden farklı iki sıcaklık girin')
   })
@@ -765,7 +848,7 @@ describe('Hesapla gövdesi: EN (sayı biçimi, "duct" terimi)', () => {
     render(<HesaplaGovdesi {...en} />)
     aracGec('perde')
     expect(aside().textContent).toContain('3,600')
-    expect(aside().querySelector('.ha-cumle')?.textContent?.replace(/\u00A0/g, ' ')).toContain('≈ 3.56 m/s; the target for this door height is 3 m/s. Result: enough.')
+    expect(aside().querySelector('.ha-cumle')?.textContent?.replace(/\u00A0/g, ' ')).toContain('≈ 3.56 m/s; the target for this door height is 3 m/s. Result: the air reaches the floor fast enough, but a curtain alone is not enough against the wind.')
     expect(document.querySelector('[data-vh-hesapla]')?.getAttribute('lang')).toBe('en')
     expect(metin()).not.toContain('⟦')
   })

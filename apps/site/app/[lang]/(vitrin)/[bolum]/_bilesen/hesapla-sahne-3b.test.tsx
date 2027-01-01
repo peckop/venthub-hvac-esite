@@ -1,206 +1,189 @@
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PressureLoss } from '@/components/ds/data/basinc'
-import { hatHesap, ihtiyac, type IhtiyacGirdi } from '@/lib/hesaplayici/fan-secim'
-import { VARSAYILAN_HAT, type HatSatiri } from '@/lib/hesaplayici/hesap'
-import { FanSahne, bantYerlesim, fanGeometri, fanSinirNoktalari, type FanSahneMetin } from './hesapla-sahne-fan'
-import { hatPlani } from './hesapla-sahne-hat'
-import { izdusum, kameraSec, odaOlcusu, yaziGenisligi } from './hesapla-sahne-olcu'
+import type { FanTipi } from '@/lib/hesaplayici/fan-tipler'
+import type { HatSatiri } from '@/lib/hesaplayici/hesap'
+import { BAS, mekanDegistir, MEKANLAR, type Durum } from './hesapla-durum'
+import { fmtSade, odaDurumu } from './hesapla-oda.fikstur'
+import { araVeri, cizimHedefi, kameraKur, kap3b, sinirNoktalari, ustOpakligi } from './hesapla-oda-veri'
+import { FanSahne } from './hesapla-sahne-fan'
+import { OdaSahne } from './hesapla-sahne-oda'
+import { izdusum } from './hesapla-sahne-olcu'
 
 afterEach(cleanup)
 
 /**
- * Hesapla derinlikli kesit (TSR-326): oran sınırı, kameranın taşmaması, hat durum makinesi, altı mekân, hareket hızı.
- * Beklenen sayılar bağımsız hesaptan (elle): sik(x, lo, hi, p) = lo·(x/lo)^p; örn. 5 m²: 8·(5/8)^0,5 = 6,3246 m².
+ * Oda için fan, 3 boyutlu görünüş ve iki görünüşün ortak verisi (TSR-326, OPS-1016): aynı hesap iki çizimde, kameranın taşmaması, mekânlar, iki çıkış, hareket hızı, uç girdi.
  */
-const fmt = (x: number | null | undefined, k = 0): string => (x == null || !isFinite(x) ? '–' : x.toLocaleString('tr-TR', { maximumFractionDigits: k, minimumFractionDigits: k }))
-const FM: FanSahneMetin = {
-  etiket: 'Bina kesiti', menfez: 'Menfez', panjur: 'Panjur', fan: 'Fan', catiFan: 'Çatı fanı', fanDuvarda: 'Fan duvarda · Ø{cap}', olcuGirin: 'ölçüyü girin',
-  kaynakEtiket: '{ad} · saatte {debi} m³', olcuEtiket: '{a} m² · tavan {h} m', dkdaBir: '↻ {n} dk’da bir', dirsek: '{n} dirsek',
-  kanalYuvarlak: 'Ø{cap} · {boy} m', kanalDikdortgen: '{a}×{b} · {boy} m', yuzde: '%{n}', yok: '–',
-}
-const KAPLAR = [[696, 540, false], [341, 236, true]] as const
+const KAPLAR = [[584, 438, false], [341, 341, true]] as const
+const TICARI: Partial<Durum> = { mekan: 'mutfak', kullanim: 'ticari-mutfak', yontem: 'davlumbaz', hDebi: '1500' }
 
-function ciz(girdi: IhtiyacGirdi, o: { hat?: readonly HatSatiri[]; cikis?: 'kanal' | 'duvar'; fanTip?: 'kanal' | 'duvar' | 'cati' | null; W?: number; H?: number; mob?: boolean } = {}) {
-  const I = ihtiyac(girdi)
-  const hat = o.hat ?? VARSAYILAN_HAT
-  const hs = hatHesap(PressureLoss, hat, I.HQ)
-  return render(<svg><FanSahne W={o.W ?? 696} H={o.H ?? 540} I={I} hat={hat} hs={hs} cikis={o.cikis ?? 'kanal'} fmt={fmt} mob={o.mob} fanTip={o.fanTip} git={vi.fn()} metin={FM} /></svg>)
+function ciz(o: Partial<Durum> = {}, ek: { dar?: boolean; fanTip?: FanTipi | null; p?: number } = {}) {
+  const [W, H, dar] = KAPLAR[ek.dar ? 1 : 0], { veri, cozum } = odaDurumu(o, ek.fanTip ?? null), v = cizimHedefi(veri, W, H, dar), git = vi.fn()
+  const { container } = render(<svg><FanSahne W={W} H={H} dar={dar} v={v} p={ek.p ?? 0} fmt={fmtSade} git={git} /></svg>)
+  const ust = render(<svg><OdaSahne W={W} H={H} dar={dar} v={v} kimlik="t" fmt={fmtSade} cikis="çıkış" git={git} /></svg>).container
+  const sec = (s: string, k: Element = container): Element[] => [...k.querySelectorAll(s)]
+  return { container, ust, sec, git, v, cozum, W, H }
 }
+const capler = (k: Element, tur: string): (string | null)[] => [...k.querySelectorAll(`[data-kanal="${tur}"]`)].map((e) => e.getAttribute('data-cap')).sort()
+const yazilar = (k: Element): (string | null)[] => [...k.querySelectorAll('[data-ha="cap"]')].map((t) => t.textContent)
 
-describe('girdi koruması (güvenlik)', () => {
-  const KOTU = ['1e9', '-5', 'NaN', 'Infinity', 'abc', '1e308'] as const
-  it('oda ölçüsü her kötü değerde sonlu ve sınırlı', () => {
-    for (const v of [1e9, -5, NaN, Infinity, -Infinity, 0]) {
-      const o = odaOlcusu(v, v)
-      expect(Number.isFinite(o.a) && Number.isFinite(o.b) && Number.isFinite(o.h)).toBe(true)
-      expect(o.a).toBeLessThan(100)
-      expect(o.h).toBeLessThan(10)
-    }
-  })
-  it('alan, tavan, değişim kötü değerinde çizim hızlı biter, ızgara çizgisi ≤ sınır', () => {
-    for (const v of KOTU) {
-      const t0 = Date.now()
-      const { container } = ciz({ mekan: 'oda', alan: v, yuk: v, deg: v })
-      expect(Date.now() - t0).toBeLessThan(5000)
-      expect(container.querySelectorAll('line,polyline,path').length).toBeLessThan(2500)
+describe('iki görünüş aynı hesabı çizer', () => {
+  it.each([[{}], [{ alan: '60', yuk: '4' }], [{ alan: '200', yuk: '4' }], [{ alan: '200', yuk: '4', menfez: { adet: '5', boy: '500x300' } }], [{ alan: '792', yuk: '5', kullanim: 'lokanta' as const }], [TICARI]])('%j: menfez adedi, kol, ara ve ana kanal çapları eşit ve hesabınkidir', (o) => {
+    for (const dar of [false, true]) {
+      const { container, ust, sec, cozum } = ciz(o, { dar }), agac = cozum.agac
+      expect(sec('[data-menfez]')).toHaveLength(agac?.menfez?.n ?? 0)
+      expect(sec('[data-menfez]', ust)).toHaveLength(agac?.menfez?.n ?? 0)
+      for (const tur of ['kol', 'ara', 'ana']) expect(capler(container, tur), tur).toEqual(capler(ust, tur))
+      const kol = agac?.satirlar.find((r) => r.parca === 'kol')?.cap
+      expect(capler(container, 'kol')).toEqual(kol ? Array.from({ length: agac?.menfez?.n ?? 0 }, () => kol) : [])
+      expect(capler(container, 'ara')).toEqual((agac?.aralar ?? []).map((k) => String(k.cap)).sort())
+      expect(capler(container, 'ana')).toEqual([cozum.hat.find((r) => r.tip === 'yuvarlak' && r.parca === undefined)?.cap])
       cleanup()
     }
   })
-  it('hat boy, dirsek, çap, en, yükseklik kötü değerinde çizim hızlı biter', () => {
-    for (const v of KOTU) {
-      const hat: HatSatiri[] = [{ id: 1, tip: 'menfez' }, { id: 2, tip: 'dikdortgen', cap: v, a: v, b: v, boy: v, dirsek: v, te: v, damper: v, gc: v }, { id: 3, tip: 'panjur' }]
-      const t0 = Date.now()
-      const { container } = ciz({ mekan: 'oda', alan: '20', yuk: '2.7', deg: '6' }, { hat })
-      expect(Date.now() - t0).toBeLessThan(5000)
-      // Yazıda kullanıcının yazdığı metin aynen görünebilir; geometri özniteliklerinde NaN olmaz
-      expect(container.innerHTML).not.toMatch(/ (?:points|d|x|y|cx|cy|r|rx|ry|width|height|transform|x1|y1|x2|y2|stroke-width)="[^"]*(?:NaN|Infinity)/)
-      cleanup()
-    }
-  })
-})
 
-describe('oran sınırı', () => {
-  it('aralık içinde gerçek ölçü, dışında sıkıştırılmış', () => {
-    const r = odaOlcusu(20, 2.7)
-    expect(r.a).toBeCloseTo(Math.sqrt(28), 6)
-    expect(r.a * r.b).toBeCloseTo(20, 6)
-    expect(r.h).toBeCloseTo(2.7, 6)
-    const k = odaOlcusu(5, 2.2)
-    expect(k.a * k.b).toBeCloseTo(6.3246, 3)
-    expect(k.h).toBeCloseTo(2.329, 2)
-    const g = odaOlcusu(200, 8)
-    expect(g.a * g.b).toBeCloseTo(109.54, 1)
-    expect(g.h).toBeCloseTo(4.58, 1)
-  })
-
-  it('5 ve 200 m² ile 2,2 ve 8 m: kamera tüm görünür noktaları kabın içine sığdırır (taşma 0), hem 1366 hem 375', () => {
-    for (const [W, H, mob] of KAPLAR) for (const A of [5, 200]) for (const h of [2.2, 8]) {
-      const girdi = { mekan: 'oda', alan: String(A), yuk: String(h), deg: '6' }
-      const g = fanGeometri({ I: ihtiyac(girdi), hat: VARSAYILAN_HAT, cikis: 'kanal' })
-      const m = mob ? 6 : 14, kap = { kx0: m, kx1: W - m, ky0: m + (mob ? 0 : 54), ky1: H - m - (mob ? 18 : 24) }
-      const nok = fanSinirNoktalari(g.oda, g.plan, false)
-      const { kamera } = kameraSec(nok, g.oda.a, g.oda.h, kap)
-      for (const p of nok) {
-        const [x, y] = izdusum(kamera, p)
-        expect(x, `A=${A} h=${h} x`).toBeGreaterThanOrEqual(kap.kx0 - 0.01)
-        expect(x).toBeLessThanOrEqual(kap.kx1 + 0.01)
-        expect(y, `A=${A} h=${h} y`).toBeGreaterThanOrEqual(kap.ky0 - 0.01)
-        expect(y).toBeLessThanOrEqual(kap.ky1 + 0.01)
-      }
-    }
-  })
-
-  it('375: tipik odalarda (8-40 m², 2,5-3,5 m) çizim kabın üstünden en çok 12 px boş bırakır ve genişliğin en az %60 doldurur', () => {
-    for (const [A, h] of [[20, 2.7], [8, 2.5], [40, 3.5], [12, 3]] as const) {
-      const g = fanGeometri({ I: ihtiyac({ mekan: 'oda', alan: String(A), yuk: String(h), deg: '6' }), hat: VARSAYILAN_HAT, cikis: 'kanal' })
-      const kap = { kx0: 6, kx1: 335, ky0: 6, ky1: 212 }
-      const { sinir } = kameraSec(fanSinirNoktalari(g.oda, g.plan, false), g.oda.a, g.oda.h, kap)
-      expect(sinir.y0 - 0, `üst ${A}`).toBeLessThanOrEqual(12)
-      expect(sinir.x1 - sinir.x0, `genişlik ${A}`).toBeGreaterThanOrEqual(0.6 * 329)
-    }
-  })
-})
-
-describe('hat durum makinesi (yan kesitle aynı kural)', () => {
-  const hatD = (d: string): HatSatiri[] => [{ id: 1, tip: 'menfez' }, { id: 2, tip: 'yuvarlak', cap: '200', a: '300', b: '200', boy: '10', dirsek: d, te: '0', damper: '0', gc: '1' }, { id: 3, tip: 'panjur' }]
-  const p = (d: string, tip: 'kanal' | 'duvar' | 'cati' | null = null) => hatPlani({ hat: hatD(d), cikis: 'kanal', tip, a: 5.3, b: 3.8, h: 2.7 })
-  it('dirsek 0: yükselen kanal yok; 1: yükselir, cepheden çıkar; 2: çatıdan çıkar; 3: yükselir + 1 kıvrım; 4: çatı + 1 kıvrım', () => {
-    expect([p('0').riser, p('0').roof, p('0').jog]).toEqual([false, false, 0])
-    expect([p('1').riser, p('1').roof, p('1').jog]).toEqual([true, false, 0])
-    expect([p('2').riser, p('2').roof, p('2').jog]).toEqual([true, true, 0])
-    expect([p('3').riser, p('3').roof, p('3').jog]).toEqual([true, false, 1])
-    expect([p('4').riser, p('4').roof, p('4').jog]).toEqual([true, true, 1])
-  })
-  it('çatı tipi fan dirsek 1 iken de çatıdan çıkar; hat tavan arasına sığar (z kıvrımı kanalı taşırmaz)', () => {
-    const pl = p('1', 'cati')
-    expect(pl.roof).toBe(true)
-    for (const hc of pl.hucre) for (const [, z] of hc.yol) { expect(z).toBeLessThanOrEqual(pl.zr); expect(z).toBeGreaterThanOrEqual(2.7) }
-  })
-  it('menfez ve panjur satırı silinmiş hat: plaka/panjur yok işareti, ilk parça kanal', () => {
-    const pl = hatPlani({ hat: [hatD('2')[1] as HatSatiri], cikis: 'kanal', tip: null, a: 5.3, b: 3.8, h: 2.7 })
-    expect([pl.bas, pl.son]).toEqual([false, false])
-    expect(pl.hucre[0]?.kanal).toBe(true)
-  })
-  it('dikdörtgen kanal: a×b kıskaçlı ölçü; çok uzun boy kesinti işareti verir', () => {
-    const pl = hatPlani({ hat: [{ id: 1, tip: 'dikdortgen', cap: '', a: '400', b: '250', boy: '60', dirsek: '0', te: '0', damper: '0', gc: '0' }], cikis: 'kanal', tip: null, a: 5.3, b: 3.8, h: 2.7 })
-    const k = pl.hucre.find((x) => x.kanal)
-    expect([k?.dik, k?.gen, k?.kal]).toEqual([true, 0.4, 0.25])
-    expect(pl.kesinti).toBeGreaterThanOrEqual(0)
-  })
-})
-
-describe('altı mekân, iki çıkış, iki kap', () => {
-  const MEKANLAR = ['banyo', 'mutfak', 'oda', 'ev', 'depo', 'baska'] as const
-  it('her mekân kendi eşyasını çizer (çokgen sayıları farklı), başka yerde eşya yok; hiçbiri çökmez', () => {
-    const say: Record<string, number> = {}
-    for (const mk of MEKANLAR) say[mk] = ciz({ mekan: mk, alan: '20', yuk: '2.7', deg: '6' }).container.querySelectorAll('polygon').length
-    const dev = Object.values(say)
-    expect(new Set(dev).size).toBe(dev.length)
-    expect(say.baska).toBe(Math.min(...dev))
-  })
-  it.each(MEKANLAR)('%s: kanal ve duvar çıkışı, 1366 ve 375, çizim üretir ve etiket taşımaz', (mk) => {
-    for (const [W, H, mob] of KAPLAR) for (const cikis of ['kanal', 'duvar'] as const) {
-      const r = ciz({ mekan: mk, alan: '20', yuk: '2.7', deg: '6' }, { W, H, mob, cikis, hat: cikis === 'duvar' ? [{ id: 1, tip: 'yuvarlak', cap: '100', a: '300', b: '200', boy: '0', dirsek: '0', te: '0', damper: '0', gc: '2' }] : VARSAYILAN_HAT })
-      expect(r.container.querySelectorAll('polygon').length).toBeGreaterThan(20)
-      for (const t of Array.from(r.container.querySelectorAll('text'))) {
-        const x = parseFloat(t.getAttribute('x') ?? '0')
-        if (!t.getAttribute('transform')) { expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThanOrEqual(W) }
+  it('çap yazısı iki görünüşte aynı biçimdedir: her yazının altında onu saran koyu, yarı saydam zemin; zemin kabın içinde (TSR-341)', () => {
+    for (const o of [{ alan: '400', yuk: '6', mekan: 'depo' }, { cikis: 'duvar' }] as const) for (const dar of [false, true]) {
+      const { container, ust, sec, W } = ciz(o, { dar })
+      for (const k of [container, ust]) {
+        const L = sec('[data-ha="cap"]', k)
+        expect(L.length).toBeGreaterThan(0)
+        expect(sec('[data-ha="cap-etiket"]', k)).toHaveLength(L.length)
+        const Z = sec('[data-ha="cap-zemin"]', k).map((z) => ['x', 'y', 'width', 'height'].map((d) => Number(z.getAttribute(d))) as [number, number, number, number])
+        Z.forEach(([x, y, w, h], i) => Z.slice(i + 1).forEach(([x2, y2, w2, h2]) => expect(x + w <= x2 || x2 + w2 <= x || y + h <= y2 || y2 + h2 <= y, `${JSON.stringify(o)} ${dar} ${k === ust}`).toBe(true)))
+        for (const t of L) {
+          const z = t.previousElementSibling, x = Number(z?.getAttribute('x')), en = Number(z?.getAttribute('width')), tx = Number(t.getAttribute('x')), y = Number(t.getAttribute('y'))
+          expect(z?.getAttribute('fill')).toBe('hsl(var(--surface-deep) / .78)')
+          expect(x + en).toBeLessThanOrEqual(W)
+          expect(tx).toBeGreaterThan(x)
+          expect(tx).toBeLessThan(x + en)
+          expect(y).toBeGreaterThan(Number(z?.getAttribute('y')))
+          expect(y).toBeLessThan(Number(z?.getAttribute('y')) + Number(z?.getAttribute('height')))
+        }
       }
       cleanup()
     }
   })
-  it('fan tipine göre gövde: çatı tipi "Çatı fanı", duvar tipi "Fan" (cephede), kanal tipi "Fan" (hat içinde)', () => {
-    const ad = (tip: 'kanal' | 'duvar' | 'cati') => Array.from(ciz({ mekan: 'oda', alan: '20', yuk: '2.7', deg: '6' }, { fanTip: tip, hat: [{ id: 1, tip: 'menfez' }, { id: 2, tip: 'yuvarlak', cap: '200', a: '300', b: '200', boy: '10', dirsek: '1', te: '0', damper: '0', gc: '1' }, { id: 3, tip: 'panjur' }] }).container.querySelectorAll('text')).map((t) => t.textContent)
-    expect(ad('cati')).toContain('Çatı fanı')
-    expect(ad('duvar')).toContain('Fan')
-    expect(ad('duvar')).not.toContain('Çatı fanı')
-    expect(ad('kanal')).toContain('Fan')
+
+  it('yazılan çaplar da aynı: 200 m² odada kol Ø400, ana Ø560', () => {
+    const { container, ust } = ciz({ alan: '200', yuk: '4' })
+    expect(yazilar(container).sort()).toEqual(['Ø400', 'Ø560'])
+    expect(yazilar(ust).sort()).toEqual(['Ø400', 'Ø560'])
+  })
+
+  it('duvardan dışarı: ikisinde de menfez ve kanal yok, fan duvarda ve çap aynı', () => {
+    const { container, ust, sec } = ciz({ cikis: 'duvar' })
+    for (const k of [container, ust]) {
+      expect(sec('[data-menfez], [data-kanal="kol"], [data-kanal="ana"]', k)).toHaveLength(0)
+      expect(sec('[data-ha="duvar-fan"] [data-ha="fan"]', k)).toHaveLength(1)
+      expect(yazilar(k)).toEqual(['Ø100'])
+    }
+  })
+
+  it('ticari mutfak: ikisinde de davlumbaz, menfez yok', () => {
+    const { container, ust, sec } = ciz(TICARI)
+    for (const k of [container, ust]) { expect(sec('[data-ha="davlumbaz"]', k)).toHaveLength(1); expect(sec('[data-menfez]', k)).toHaveLength(0) }
+  })
+
+  it('dikdörtgen ana kanal: ikisinde de ölçüsü yazılır', () => {
+    const hat: HatSatiri[] = [{ id: 1, tip: 'menfez' }, { id: 2, tip: 'dikdortgen', a: '400', b: '250', boy: '10', dirsek: '2', te: '0', damper: '0', gc: '1' }, { id: 3, tip: 'panjur' }]
+    const { container, ust } = ciz({ hatlar: { ...BAS.hatlar, kanal: hat } })
+    for (const k of [container, ust]) { expect(yazilar(k)).toEqual(['400×250']); expect(capler(k, 'ana')).toEqual(['400']) }
   })
 })
 
-describe('hareket', () => {
-  const sureler = (q: string) => {
-    const r = ciz({ mekan: 'oda', alan: '20', yuk: '2.7', deg: '6', yontem: 'degisim', hDebi: q })
-    const kanal = r.container.querySelector('path.ha-akis[stroke="hsl(var(--pq-ton-4))"]') as SVGPathElement
-    const don = r.container.querySelector('.ha-don') as SVGGElement
-    return { kanal: parseFloat(kanal.style.animationDuration), don: parseFloat(don.style.animationDuration), akis: r.container.querySelectorAll('.ha-akis').length }
-  }
-  it('hız debiyle orantılı: debi 2 katına çıkınca kanal akışı ve pervane süresi yarıya iner', () => {
-    const a = sureler('325'), b = sureler('650')
-    expect(a.kanal / b.kanal).toBeCloseTo(2, 1)
-    expect(a.don / b.don).toBeCloseTo(2, 1)
-    expect(a.don).toBeCloseTo(260 / 325, 6)
+describe('mekânlar ve fan', () => {
+  it('her mekân iki çıkışta ve iki kapta çizilir; sayı bozulmaz, yazı kabın içinde kalır', () => {
+    for (const mekan of MEKANLAR) for (const cikis of ['kanal', 'duvar'] as const) for (const dar of [false, true]) {
+      const { container, ust, W } = ciz({ ...mekanDegistir(BAS, mekan), alan: '20', yuk: '2.7', cikis }, { dar })
+      expect(container.querySelectorAll('polygon').length, mekan).toBeGreaterThan(20)
+      for (const k of [container, ust]) {
+        expect(k.innerHTML).not.toMatch(/NaN|undefined|Infinity/)
+        for (const t of k.querySelectorAll('text[x]')) { expect(Number(t.getAttribute('x'))).toBeGreaterThanOrEqual(0); expect(Number(t.getAttribute('x'))).toBeLessThanOrEqual(W) }
+      }
+      cleanup()
+    }
   })
-  it('debi yokken akış çizgileri ve pervane akmaz/dönmez (animasyon sınıfı yok)', () => {
-    const r = ciz({ mekan: 'oda', alan: '', yuk: '', deg: '' })
-    expect(r.container.querySelectorAll('.ha-akis').length).toBe(0)
-    expect(r.container.querySelectorAll('.ha-don').length).toBe(0)
-    expect(r.container.querySelectorAll('polygon').length).toBeGreaterThan(20)
+
+  it('eşya mekâna göre değişir; lokanta masaları, ticari mutfak pişirme hattını alır; büyük odada eşya tekrarlanır', () => {
+    const tur = (o: Partial<Durum>) => odaDurumu(o).veri.esya
+    expect(MEKANLAR.map((mekan) => tur(mekanDegistir(BAS, mekan)))).toEqual(['banyo', 'mutfak', 'oda', 'ev', 'depo', null])
+    expect([tur({ kullanim: 'lokanta' }), tur(TICARI)]).toEqual(['salon', 'ticari'])
+    const n = (alan: string) => { const k = ciz({ alan }).ust.querySelectorAll('[data-ha="esya"] rect').length; cleanup(); return k }
+    expect(n('200')).toBeGreaterThan(3 * n('20'))
   })
-  it('telefonda hareketli öğe sayısı en çok 12', () => {
-    const r = ciz({ mekan: 'oda', alan: '20', yuk: '2.7', deg: '6' }, { W: 341, H: 236, mob: true })
-    expect(r.container.querySelectorAll('.ha-akis, .ha-don').length).toBeLessThanOrEqual(12)
+
+  it('fanın yeri tipine göre: kanal tipi odanın içinde, duvar tipi cephede, çatı tipi dışarıdaki uçta; fana tıklanınca modele gider', () => {
+    const x = (fanTip: FanTipi | null): number => { const v = Number(ciz({}, { fanTip }).container.querySelector('[data-ha="fan"] circle')?.getAttribute('cx')); cleanup(); return v }
+    expect(x('kanal')).toBeLessThan(x('duvar'))
+    expect(x('duvar')).toBeLessThan(x('cati'))
+    const { git, sec } = ciz()
+    fireEvent.click(sec('[data-ha="fan"]')[0] as Element)
+    expect(git).toHaveBeenCalledTimes(1)
   })
-  it('çizimde bulanıklık süzgeci yok (telefonda yeniden boyama maliyeti)', () => {
-    const r = ciz({ mekan: 'oda', alan: '20', yuk: '2.7', deg: '6' })
-    expect(r.container.querySelectorAll('filter, feGaussianBlur').length).toBe(0)
+
+  it('debi yoksa yalnız eşyalı oda; kaynaklı debide tavan sorulmadığı için ölçüsü yazılmaz', () => {
+    const { sec } = ciz({ alan: '' })
+    expect(sec('[data-kanal], [data-menfez], [data-ha="fan"], .ha-akis, .ha-don')).toHaveLength(0)
+    expect(sec('polygon').length).toBeGreaterThan(20)
+    cleanup()
+    expect(ciz().container.querySelector('[data-ha="tavan"]')?.textContent).toBe('2.7 m')
+    cleanup()
+    expect(ciz(mekanDegistir(BAS, 'banyo')).container.querySelector('[data-ha="tavan"]')).toBeNull()
   })
 })
 
-describe('üst bant etiket yerleşimi', () => {
-  const etk = (hx: number, ...t: string[]) => ({ hx, hy: 100, satir: t.map((x) => ({ t: x, kalin: true })) })
-  it('1366 kabı (527 px): dört etiket üst üste binmez ve kap içinde kalır', () => {
-    const L = bantYerlesim([etk(120, 'Menfez %50 · 59 Pa'), etk(300, 'Ø200 · 10 m · 0,8 m/s', '2 dirsek · %1 · 1 Pa'), etk(470, 'Fan'), etk(495, 'Panjur %49 · 59 Pa')], 527, 14)
-    L.forEach((l) => {
-      const w = Math.max(...l.satir.map((s) => yaziGenisligi(s.t, s.kalin)))
-      expect(l.x0).toBeGreaterThanOrEqual(14)
-      expect(l.x0 + w).toBeLessThanOrEqual(527 - 14 + 0.5)
-    })
-    for (let i = 1; i < L.length; i++) {
-      const p = L[i - 1], q = L[i]
-      const wp = Math.max(...(p?.satir ?? []).map((s) => yaziGenisligi(s.t, s.kalin)))
-      expect((q?.x0 ?? 0) - ((p?.x0 ?? 0) + wp)).toBeGreaterThanOrEqual(4 - 0.01)
+describe('bakış', () => {
+  it('küçük ve çok büyük odada, geçişin her anında görünür noktalar kabın içindedir', () => {
+    for (const [W, H, dar] of KAPLAR) for (const alan of ['2', '20', '792', '100000']) for (const yuk of ['2.2', '8']) {
+      const v = cizimHedefi(odaDurumu({ alan, yuk }).veri, W, H, dar), K = kap3b(W, H, dar)
+      for (const p of [0, 0.5, 1]) for (const n of sinirNoktalari(v)) {
+        const [x, y] = izdusum(kameraKur(v, W, H, dar, p), n)
+        expect(x).toBeGreaterThanOrEqual(K.kx0 - 0.01); expect(x).toBeLessThanOrEqual(K.kx1 + 0.01)
+        expect(y).toBeGreaterThanOrEqual(K.ky0 - 0.01); expect(y).toBeLessThanOrEqual(K.ky1 + 0.01)
+      }
+    }
+  })
+
+  it('telefonda büyük salon ortada küçük kalmaz: 3 boyutlu çizim genişliği doldurur ve boyun en az %62’sini tutar', () => {
+    const [W, H, dar] = KAPLAR[1], v = cizimHedefi(odaDurumu({ alan: '792', yuk: '5', kullanim: 'lokanta' }).veri, W, H, dar), K = kap3b(W, H, dar), kam = kameraKur(v, W, H, dar, 0)
+    const P = sinirNoktalari(v).map((n) => izdusum(kam, n)), xs = P.map((n) => n[0]), ys = P.map((n) => n[1])
+    expect((Math.max(...xs) - Math.min(...xs)) / (K.kx1 - K.kx0)).toBeGreaterThan(0.95)
+    expect((Math.max(...ys) - Math.min(...ys)) / (K.ky1 - K.ky0)).toBeGreaterThan(0.62)
+  })
+
+  it('ara hâl: sayılar akar, fazla menfez kendi yerinde belirir; sonda hedefin kendisi', () => {
+    const k = (o: Partial<Durum>) => cizimHedefi(odaDurumu(o).veri, 584, 438, false), p = k({}), n = k({ alan: '200', yuk: '4' }), o = araVeri(p, n, 0.5)
+    expect(o.a).toBeCloseTo((p.a + n.a) / 2, 6)
+    expect(o.men.map((m) => m.o)).toEqual([1, 0.5])
+    expect(araVeri(n, p, 0.5).men.map((m) => m.o)).toEqual([1, 0.5])
+    expect(araVeri(p, n, 1)).toBe(n)
+    expect([ustOpakligi(0), ustOpakligi(0.5), ustOpakligi(1)]).toEqual([0, 0, 1])
+  })
+})
+
+describe('hareket ve uç girdi', () => {
+  it('hız debiyle orantılı: debi 2 katına çıkınca pervane süresi yarıya iner', () => {
+    const don = (q: string) => { const s = parseFloat((ciz({ hDebi: q }).container.querySelector('.ha-don') as SVGGElement).style.animationDuration); cleanup(); return s }
+    expect(don('325') / don('650')).toBeCloseTo(2, 1)
+    expect(don('325')).toBeCloseTo(260 / 325, 6)
+  })
+
+  it('bulanıklık süzgeci yok; en büyük lokantada bile çizim öğesi sınırlı', () => {
+    const { container } = ciz({ alan: '100000', yuk: '5', kullanim: 'lokanta' }, { dar: true })
+    expect(container.querySelectorAll('filter, feGaussianBlur')).toHaveLength(0)
+    expect(container.querySelectorAll('*').length).toBeLessThan(4000)
+  })
+
+  it('kötü hat ve oda değerinde geometri bozulmaz', () => {
+    for (const w of ['1e9', '-5', 'NaN', 'Infinity', 'abc', '1e308', '0.0001']) {
+      const hat: HatSatiri[] = [{ id: 1, tip: 'menfez' }, { id: 2, tip: 'dikdortgen', cap: w, a: w, b: w, boy: w, dirsek: w, te: w, damper: w, gc: w }, { id: 3, tip: 'panjur' }]
+      for (const o of [{ hatlar: { ...BAS.hatlar, kanal: hat } }, { alan: w, yuk: w, deg: w }]) {
+        const { container, ust } = ciz(o)
+        for (const k of [container, ust]) expect(k.innerHTML).not.toMatch(/ (?:points|d|x|y|cx|cy|r|rx|ry|width|height|transform|stroke-width)="[^"]*(?:NaN|Infinity)/)
+        for (const k of [container, ust]) expect(k.innerHTML).not.toMatch(/ (?:r|width|height)="-/)
+        cleanup()
+      }
     }
   })
 })

@@ -87,6 +87,12 @@ describe('kullanimDegistir (HS2-126)', () => {
     expect(fanSorgusu(t, 'tr')).toMatchObject({ q: 1500, cap: 280, alt: [] })
   })
 
+  it('URN-443: ticari mutfak seçimi süzgece ulaşır (kul ticari-mutfak); konut mutfağı bugünkü mutfak anahtarıyla gider', () => {
+    const mutfak = mekanDegistir(BAS, 'mutfak')
+    expect(fanSorgusu({ ...kullanimDegistir(mutfak, 'ticari-mutfak'), hDebi: '1500' }, 'tr')).toMatchObject({ kul: 'ticari-mutfak' })
+    expect(fanSorgusu(mutfak, 'tr')).toMatchObject({ kul: 'mutfak' })
+  })
+
   it('öteki kullanımlar debiyi korur, yalnız ses ve hız sınırını değiştirir', () => {
     const o = kullanimDegistir({ ...BAS, hDebi: '900' }, 'yatak')
     expect(o).toMatchObject({ kullanim: 'yatak', yontem: 'degisim', hDebi: '900' })
@@ -207,7 +213,7 @@ describe('fanSorgusu (HS2-5, HS2-33)', () => {
     const oda = fanSorgusu(BAS, 'tr'), depo = fanSorgusu({ ...mekanDegistir(BAS, 'depo'), alan: '200', yuk: '5' }, 'tr')
     if (!oda || !depo) throw new Error('sorgu yok')
     expect(depo).toMatchObject({ q: 6000, p: 155, cap: 560 })
-    for (const [s, sku] of [[oda, 'VRT-17164'], [depo, 'VRT-41227']] as const) {
+    for (const [s, sku] of [[oda, 'VRT-17164'], [depo, 'VRT-42110']] as const) {
       const y = secHesapla(FAN_FIKSTUR, s)
       expect(y?.yedek).toBe(false)
       expect(y?.satirlar[0]?.sku).toBe(sku)
