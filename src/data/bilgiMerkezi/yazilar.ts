@@ -758,7 +758,8 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
     // Güncelleme tarihi 2026-11-16 (BLG-78): yazıdan yazıya bağlantı metinleri hedef yazının başlığıyla birebir yapıldı.
     // BLG-79: R3.4 üslup düzeltmesi; yalnız silme, daraltma ve özne değişikliği, yeni iddia yok.
     // BLG-82: okur gözüyle yeniden düzenleme (R3.5); yeni iddia yok; [3] için baskı yılı kaydı (BLG-84)
-    guncellemeTarihi: '2026-11-29',
+    // OPS-1018: şu aileler listesinden yuvarlak kanal fanları satırı çıkarıldı (yalnız silme; yeni iddia yok)
+    guncellemeTarihi: '2027-01-01',
     tarihGizli: true,
     urunler: [
       'vh:aile/vortice-lineo-kanal-fanlari',
@@ -878,7 +879,6 @@ VentHub'un [kanal tipi fanlar kategorisinde](vh:kategori/duct-fans) şu aileler 
 - [LINEO Quiet sessiz kanal fanları](vh:aile/vortice-lineo-quiet-sessiz-kanal-fanlari)
 - [Radon serisi kanal fanları](vh:aile/vortice-radon-serisi-kanal-fanlari)
 - [VORT Commercial In-Line dikdörtgen kanal fanları](vh:aile/vortice-vort-commercial-in-line-dikdortgen-kanal-fanlari)
-- [VORT Commercial In-Line yuvarlak kanal fanları](vh:aile/vortice-vort-commercial-in-line-yuvarlak-kanal-fanlari)
 
 ## Teklif için hangi bilgiler gerekir?
 
