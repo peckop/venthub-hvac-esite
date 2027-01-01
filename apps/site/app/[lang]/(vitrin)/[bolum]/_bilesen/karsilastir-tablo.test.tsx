@@ -179,6 +179,8 @@ describe('hâl 1: tam harfli, tek çizim', () => {
     expect(pencere.hasAttribute('open')).toBe(true)
     expect(pencere.getAttribute('aria-label')).toBe('Ölçü çizimi: Lineo 100 ve Lineo 125')
     expect(pencere.querySelectorAll('.kars-hr')).toHaveLength(2)
+    // taban.css mobil basma alanı kuralı sınıfla verilen konumu ezer (relative !important); yalnız SATIR İÇİ position:absolute muaftır (Tasarım ölçümü F1).
+    for (const hr of pencere.querySelectorAll<HTMLElement>('.kars-hr')) expect(hr.style.position).toBe('absolute')
     expect(within(pencere).getByText('Yalnız görseli yeni sekmede aç').getAttribute('target')).toBe('_blank')
     fireEvent.click(within(pencere).getByRole('button', { name: 'Kapat' }))
     act(() => void pencere.dispatchEvent(new Event('close')))

@@ -99,7 +99,8 @@ export function HarfliCizim({ cizim, harfler, alt, metin, tekil = false, secili,
         )}
         {yerler.map(({ harf, oran }, i) => {
           const k = kayma(i)
-          const stil: CSSProperties & Record<'--dx' | '--dy', string> = { left: yuzde(oran[0]), top: yuzde(oran[1]), '--dx': `${(k?.dx ?? 0).toFixed(1)}px`, '--dy': `${(k?.dy ?? 0).toFixed(1)}px` }
+          /* `position: absolute` SATIR İÇİ verilir: taban.css'in mobil basma alanı kuralı (`position: relative !important`) yalnız satır içi konumlu öğeyi muaf tutar; sınıfla verilen kaybeder ve yuvarlaklar akışta yığılır. */
+          const stil: CSSProperties & Record<'--dx' | '--dy', string> = { position: 'absolute', left: yuzde(oran[0]), top: yuzde(oran[1]), '--dx': `${(k?.dx ?? 0).toFixed(1)}px`, '--dy': `${(k?.dy ?? 0).toFixed(1)}px` }
           return (
             <button
               key={harf}
