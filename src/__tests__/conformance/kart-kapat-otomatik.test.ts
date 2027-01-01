@@ -191,7 +191,7 @@ describe('INV-KART-KAPAT-OTOMATIK-1 · birleşen PR kartı kapatır', () => {
     expect(bolum).toMatch(/kart-kapat-otomatik\.cjs/)
     expect(bolum).toMatch(/execFileSync\(process\.execPath[\s\S]*?timeout:\s*150000/)
     expect(bolum).toMatch(/catch \{ otomatik = '' \}/)
-    expect(bolum).toMatch(/kartKapatSatirlari\(pr, govde, depo\)/)
+    expect(bolum).toMatch(/kartKapatSatirlari\(pr, (?:govde|pv\.body), depo(?:, pv\.title)?\)/)
     expect(bolum.indexOf('kart-kapat-otomatik.cjs')).toBeLessThan(bolum.indexOf('kartKapatSatirlari'))
   })
 

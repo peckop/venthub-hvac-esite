@@ -35,6 +35,31 @@ describe('ARC-469 madde 1 · prototip farkı emri GEÇMİŞ taşımalı', () => 
     expect(k.gecmisEksik('OPS: prototipte yok, görüyorum, not aldım.')).toBe(false)
   })
 
+  it('düzeltme (denetçi): kartsız mesajda İKİ uyarı TEK additionalContext\'te birleşir; GEÇMİŞ dalı kartsız uyarıyı susturmaz', () => {
+    const r = spawnSync(process.execPath, [path.join(KOK, '.claude', 'hooks', 'kartsiz-emir-uyarisi.cjs')], {
+      input: JSON.stringify({
+        tool_name: 'SendMessage',
+        session_id: 'arc469-iki-' + Date.now(),
+        tool_input: { to: 'TASARIM', message: 'OPS: prototipteki gibi düzelt.' },
+      }),
+      encoding: 'utf8',
+    })
+    expect(r.status).toBe(0)
+    const cikti = JSON.parse(r.stdout.trim().split('\n').filter(Boolean).join('')) as { hookSpecificOutput: { additionalContext: string } }
+    expect(cikti.hookSpecificOutput.additionalContext).toContain('GEÇMİŞ EKSİK')
+    expect(cikti.hookSpecificOutput.additionalContext).toContain('KARTSIZ EMİR')
+    expect(r.stdout.trim().split('\n')).toHaveLength(1)
+  })
+
+  it('sınır (denetçi): büyük harf ve "olmayan" kaçmaz; olumsuz emir ve bitmiş iş yanlış alarm vermez', () => {
+    // KAÇIRMA: Türkçe küçültme I→ı yüzünden "PROTOTIPTE YOK" kaçıyordu
+    expect(k.gecmisEksik('OPS: PROTOTIPTE YOK, KALDIR')).toBe(true)
+    expect(k.gecmisEksik('OPS: prototipte olmayan şeridi sil')).toBe(true)
+    // YANLIŞ ALARM
+    expect(k.gecmisEksik('OPS: fark kalmadı, düzeltildi (prototipte yok diye bakmıştım).')).toBe(false)
+    expect(k.gecmisEksik('OPS: prototipte yok ama KALDIRMA, bilinçli.')).toBe(false)
+  })
+
   it('UYARI metni GEÇMİŞ satırını ve üç geri alınan vakayı söyler; yalnız uyarı (deny yok)', () => {
     expect(k.GECMIS_UYARISI).toContain('GEÇMİŞ:')
     const r = spawnSync(process.execPath, [path.join(KOK, '.claude', 'hooks', 'kartsiz-emir-uyarisi.cjs')], {
@@ -77,6 +102,20 @@ describe('ARC-469 madde 2 · OPS-nnnn işareti ve tutarsızlık listeleri', () =
     expect(kk.kartKapatSatirlari(5, 'Kanban: ARC-469', undefined, 'ARC-469: x').join('\n')).not.toContain('KART ISARETI')
     // geriye uyum: 3 argümanlı eski çağrı değişmez
     expect(kk.kartKapatSatirlari(5, 'Kanban: ARC-469')).toHaveLength(2)
+  })
+
+  it('düzeltme (denetçi): ritüelin ASIL yolu (kart-kapat-otomatik CLI) ve yedek yolu başlığı okur, işareti yinelemeden basar', () => {
+    const ot = fs.readFileSync(path.join(KOK, 'scripts', 'board', 'kart-kapat-otomatik.cjs'), 'utf8')
+    expect(ot).toContain("'body,title'")
+    expect(ot).toContain('ekIsaretSatirlari(pr, pv.title, govde)')
+    expect(ot).toContain("startsWith('KART ISARETI')")
+    const mr = fs.readFileSync(path.join(KOK, 'scripts', 'hijyen', 'merge-ritueli.cjs'), 'utf8')
+    expect(mr).toContain('kartKapatSatirlari(pr, pv.body, depo, pv.title)')
+    const k2 = gerek(path.join(KOK, 'scripts', 'board', 'kart-kapat.cjs')) as {
+      ekIsaretSatirlari: (pr: number, b: string, g: string) => string[]
+    }
+    expect(k2.ekIsaretSatirlari(9, 'ARC-5: x (OPS-77)', 'Kanban: ARC-5')).toHaveLength(1)
+    expect(k2.ekIsaretSatirlari(9, 'ARC-5: x', 'Kanban: ARC-5')).toHaveLength(0)
   })
 
   it('tutarsizlar: karar-verildi etiketli açık kart ile aynı numaralı kartlar bulunur; kapalı ve tekil kart sayılmaz', () => {
@@ -138,6 +177,23 @@ describe('ARC-469 madde 3 · commit öncesi envanter uyarısı: skill ve yeniden
       fs.writeFileSync(path.join(tmp, '.agent', 'skills', 'ilanli-yetenek', 'SKILL.md'), '# x\n')
       g('add', '.agent/skills/ilanli-yetenek/SKILL.md')
       expect(kos(tmp)).toContain('.agent/skills/ilanli-yetenek/SKILL.md')
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+
+  it('düzeltme (denetçi): skill adındaki nokta kaçışlıdır ("a.b" ilanlıysa "axb" ilan SAYILMAZ)', () => {
+    const { tmp, g } = depo()
+    try {
+      fs.appendFileSync(path.join(tmp, 'docs', 'audits', 'arac-envanteri-2026-01-01.md'), '| 2 | a.b | .claude | x |\n')
+      for (const ad of ['a.b', 'axb']) {
+        fs.mkdirSync(path.join(tmp, '.claude', 'skills', ad), { recursive: true })
+        fs.writeFileSync(path.join(tmp, '.claude', 'skills', ad, 'SKILL.md'), '# x\n')
+        g('add', `.claude/skills/${ad}/SKILL.md`)
+      }
+      const c = kos(tmp)
+      expect(c, 'ilanlı a.b için yanlış alarm').not.toContain('skills/a.b/')
+      expect(c, '"a.b" satırı "axb" yi ilan etmiş sayıldı (nokta kaçışı bozuk)').toContain('skills/axb/')
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true })
     }

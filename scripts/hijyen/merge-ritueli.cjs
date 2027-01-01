@@ -1400,8 +1400,8 @@ if (require.main === module) {
         if (otomatik.trim()) {
           for (const s of otomatik.trim().split('\n')) yaz(s)
         } else {
-          const govde = JSON.parse(gh(['pr', 'view', pr, '--repo', depo, '--json', 'body'])).body
-          for (const s of require(path.join(__dirname, '..', 'board', 'kart-kapat.cjs')).kartKapatSatirlari(pr, govde, depo)) yaz(s)
+          const pv = JSON.parse(gh(['pr', 'view', pr, '--repo', depo, '--json', 'body,title']))
+          for (const s of require(path.join(__dirname, '..', 'board', 'kart-kapat.cjs')).kartKapatSatirlari(pr, pv.body, depo, pv.title)) yaz(s)
         }
       } catch (e) {
         yaz('KART KAPAT: OLCEMEDI — ' + String(e.message).split('\n')[0].slice(0, 120) + ' (PR govdesindeki Kanban: satirina elle bak)')

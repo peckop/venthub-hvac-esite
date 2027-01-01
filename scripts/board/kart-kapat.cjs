@@ -42,11 +42,17 @@ function ekOpsNumaralari(baslik, govde, kanbanNolari = []) {
   return sonuc
 }
 
+/** ARC-469: `KART ISARETI` satırı (boş dizi = işaret yok). Her birleşme yolu (ritüel, kanca, otomatik kapatma) AYNI işlevi çağırır. */
+function ekIsaretSatirlari(pr, baslik, govde) {
+  const ek = ekOpsNumaralari(baslik, govde, kanbanNumaralari(govde))
+  if (ek.length === 0) return []
+  return [`KART ISARETI: PR #${pr} baslik/govdesinde ${ek.join(', ')} geciyor ama "Kanban:" satirinda yok; bagli kart varsa BITIS maddesini ayri degerlendir (Kanban: satirina yazilmadigi icin kendiliginden hatirlanmaz).`]
+}
+
 /** Birleşme anında pencereye basılacak satırlar. `depo` = "sahip/ad" (kanıt komutu için). `baslik` (ARC-469) verilirse OPS-nnnn işareti de aranır. */
 function kartKapatSatirlari(pr, govde, depo = 'peckop/venthub-hvac-esite', baslik = '') {
   const nolar = kanbanNumaralari(govde)
-  const ek = ekOpsNumaralari(baslik, govde, nolar)
-  const ekSatir = ek.length === 0 ? [] : [`KART ISARETI: PR #${pr} baslik/govdesinde ${ek.join(', ')} geciyor ama "Kanban:" satirinda yok; bagli kart varsa BITIS maddesini ayri degerlendir (Kanban: satirina yazilmadigi icin kendiliginden hatirlanmaz).`]
+  const ekSatir = ekIsaretSatirlari(pr, baslik, govde)
   return [...kartKapatSatirlariAna(pr, nolar, depo), ...ekSatir]
 }
 
@@ -93,4 +99,4 @@ function birlesmisPrliAcikKartlar(kartlar, prler) {
   return { tek, cok }
 }
 
-module.exports = { kanbanNumaralari, kartKapatSatirlari, ekOpsNumaralari, birlesmisPrliAcikKartlar }
+module.exports = { kanbanNumaralari, kartKapatSatirlari, ekOpsNumaralari, ekIsaretSatirlari, birlesmisPrliAcikKartlar }

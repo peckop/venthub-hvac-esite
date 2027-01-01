@@ -119,17 +119,21 @@ function oncekiCalismaEksik(metin) {
 // ARC-469 (OPS haftalık öz-değerlendirme, 1 Ocak 2027): prototip farkı düzeltme emri GEÇMİŞ taşımıyorsa UYARI (engel değil).
 // NİÇİN: bu hafta #4062, #4202 ve duyuru şeridi "prototipte yok" emriyle yapıldı, sonra geri alındı; üçü de o farkın neden
 // bilerek bırakıldığına (karar/geçmiş) bakılmadan verilmişti. Emir: prototip göstergesi + düzelt/kaldır fiili; GEÇMİŞ: satırı yoksa.
-const PROTOTIP_GOSTERGE = /prototipte\s+yok|prototipteki\s+gibi|prototip(?:ten|le)?\s+fark|(?<![a-zçğıöşüâîû])fark(?![a-zçğıöşüâîû])/i
-const PROTOTIP_FIIL = /(?<![a-zçğıöşüâîû])(?:düzelt|duzelt|kaldır|kaldir)/i
+const HRF = 'a-zçğıöşüâîû'
+// Türkçe küçültme `I`'yı `ı` yapar ("PROTOTIPTE" → "prototıpte"): karşılaştırma için ı→i de düzleştirilir.
+const kucult = (m) => m.toLocaleLowerCase('tr').replace(/ı/g, 'i')
+const PROTOTIP_GOSTERGE = /prototipte\s+(?:yok|olmayan)|prototipteki\s+gibi|prototip(?:ten|le)?\s+fark/
+// Yalnız EMİR kipi (tam sözcük): "düzeltildi" / "kaldırma" emir değildir.
+const PROTOTIP_FIIL = new RegExp(`(?<![${HRF}])(?:düzelt|duzelt|kaldır|kaldir|sil)(?:in)?(?![${HRF}])`)
+// Olumsuz emir ya da bitmiş iş: "KALDIRMA, bilinçli", "fark kalmadı, düzeltildi" → uyarı yok.
+const OLUMSUZ = new RegExp(`(?<![${HRF}])(?:kaldırma|kaldirma|düzeltme|duzeltme|silme)(?![${HRF}])|kalmad[ıi]`)
 const GECMIS = /^[ \t>*-]*GE[ÇC][Mm][İIiı][ŞSşs][ \t]*:[ \t]*\S/im
 
 /** "OPS" ile başlayan, prototip farkı düzeltme/kaldırma emri; dolu bir `GEÇMİŞ:` satırı yoksa true. */
 function gecmisEksik(metin) {
   if (typeof metin !== 'string' || !OPS_BASI.test(metin)) return false
-  const k = metin.toLocaleLowerCase('tr')
-  // 'fark' tek başına yetmez (her mesajda geçer): 'prototip' sözü de şart.
-  if (!/prototip/.test(k) || !PROTOTIP_GOSTERGE.test(k)) return false
-  if (!PROTOTIP_FIIL.test(k)) return false
+  const k = kucult(metin)
+  if (!PROTOTIP_GOSTERGE.test(k) || !PROTOTIP_FIIL.test(k) || OLUMSUZ.test(k)) return false
   return !GECMIS.test(metin)
 }
 
@@ -168,25 +172,23 @@ function calistir() {
     )
     return
   }
-  if (process.env.VENTHUB_GECMIS_UYARISI_KAPAT !== '1' && gecmisEksik(mesaj)) {
+  // ARC-469: iki uyarı (GEÇMİŞ eksik, kartsız emir) TEK additionalContext'te birleşir; biri diğerini susturmaz.
+  const uyarilar = []
+  const metin = String(mesaj).trim().slice(0, 600)
+  const bir = (ad, uyari) => {
     try {
-      if (require('./bir-kez.cjs').basilsin('gecmis-eksik-uyarisi', girdi.session_id, GECMIS_UYARISI + '\n' + String(mesaj).trim().slice(0, 600))) {
-        fs.writeSync(1, JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: GECMIS_UYARISI } }) + '\n')
-        return
-      }
+      if (!require('./bir-kez.cjs').basilsin(ad, girdi.session_id, uyari + '\n' + metin)) return
     } catch {
-      /* süzme bozuldu: uyarı basılmaz, mesaj gider */
+      /* süzme bozuldu: uyarı basılır */
     }
+    uyarilar.push(uyari)
   }
-  if (siniflandir(mesaj) !== 'emir') return
-  // ARC-328: aynı mesaj (yeniden deneme) oturumda ikinci kez uyarılmaz; farklı mesaj yeniden uyarılır. Süzme bozulursa uyarı basılır.
+  if (process.env.VENTHUB_GECMIS_UYARISI_KAPAT !== '1' && gecmisEksik(mesaj)) bir('gecmis-eksik-uyarisi', GECMIS_UYARISI)
+  // ARC-328: aynı mesaj (yeniden deneme) oturumda ikinci kez uyarılmaz; farklı mesaj yeniden uyarılır.
+  if (siniflandir(mesaj) === 'emir') bir('kartsiz-emir-uyarisi', UYARI)
+  if (uyarilar.length === 0) return
   try {
-    if (!require('./bir-kez.cjs').basilsin('kartsiz-emir-uyarisi', girdi.session_id, UYARI + '\n' + String(mesaj).trim().slice(0, 600))) return
-  } catch {
-    /* süzme bozuldu: uyarı basılır */
-  }
-  try {
-    fs.writeSync(1, JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: UYARI } }) + '\n')
+    fs.writeSync(1, JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: uyarilar.join('\n') } }) + '\n')
   } catch {
     // stdout kapalı: uyarı verilemedi, mesaj yine gider
   }

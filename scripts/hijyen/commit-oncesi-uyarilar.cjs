@@ -109,7 +109,7 @@ function kol1IlanEdilmemisBetik(kok, eklenen) {
     // §3.3 skill kimliği (Ad × Ağaç): satır `| <no> | <ad> | <ağaç> |` (yol geçmez; yol ölçütü hep yanlış alarm verirdi).
     const sk = /^\.(claude|agent)\/skills\/([^/]+)\/SKILL\.md$/.exec(y)
     if (sk) {
-      const ad = sk[2].replace(/[.*+?^${}()|[\]\\]/g, '\\    if (/^docs\/standards\/.+\.md$/.test(y)) {')
+      const ad = sk[2].replace(/[.*+?^${}()|[\]\\]/g, (c) => '\\' + c)
       return !new RegExp(`^\\|[^|\\n]*\\|\\s*${ad}\\s*\\|\\s*\\.${sk[1]}\\s*\\|`, 'm').test(envanter)
     }
     if (/^docs\/standards\/.+\.md$/.test(y)) {
