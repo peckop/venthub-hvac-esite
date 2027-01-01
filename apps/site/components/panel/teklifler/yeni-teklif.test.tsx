@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CariSonucu } from '@/lib/panel/teklifler/cari-olustur'
 import type { YetkiliSonucu } from '@/lib/panel/teklifler/yetkili-ekle'
 import type { Okuma, YerOzeti, YetkiliOzeti } from '@/lib/panel/teklifler/musteri-okuma'
+import type { TaslakGuncelleSonucu, TaslakSurumSonucu } from '@/lib/panel/teklifler/taslak-guncelle'
 import type { TaslakSonucu } from '@/lib/panel/teklifler/taslak-yazma'
 import { yeniTeklifMetniDilden } from '@/lib/panel/teklifler/yeni-metin'
 import type { YeniTeklifVerisi } from '@/lib/panel/teklifler/yeni-veri'
@@ -36,12 +37,23 @@ function veri(yama: Partial<YeniTeklifVerisi> = {}): YeniTeklifVerisi {
   }
 }
 
-function eylemler(taslak?: (g: unknown) => Promise<TaslakSonucu>): { e: YeniTeklifEylemleri; ac: ReturnType<typeof vi.fn> } {
+/** Mikrosaniyeli sürümler: JS Date bunları milisaniyede keserdi (sürüm METİN olarak aynen geri gitmeli). */
+const SURUM1 = '2027-01-01T12:00:00.123456+00:00'
+const SURUM2 = '2027-01-01T12:00:05.654321+00:00'
+const SURUM3 = '2027-01-01T12:00:09.000007+00:00'
+
+function eylemler(
+  taslak?: (g: unknown) => Promise<TaslakSonucu>,
+  guncelle?: (g: unknown) => Promise<TaslakGuncelleSonucu>,
+  surum?: (id: string) => Promise<TaslakSurumSonucu>,
+): { e: YeniTeklifEylemleri; ac: ReturnType<typeof vi.fn>; gun: ReturnType<typeof vi.fn>; sur: ReturnType<typeof vi.fn> } {
   const ac = vi.fn(taslak ?? (async () => ({ ok: true as const, id: ID })))
+  const gun = vi.fn(guncelle ?? (async (): Promise<TaslakGuncelleSonucu> => ({ ok: true, id: ID, surum: SURUM2 })))
+  const sur = vi.fn(surum ?? (async (): Promise<TaslakSurumSonucu> => ({ ok: true, surum: SURUM1 })))
   const yetkililer = async (): Promise<Okuma<readonly YetkiliOzeti[]>> => ({ durum: 'tamam', veri: [{ id: YETKILI, ad: 'Ayşe', unvan: '', birincil: true }] })
   const yerleri = async (): Promise<Okuma<readonly YerOzeti[]>> => ({ durum: 'tamam', veri: [] })
   const urunAra: YeniTeklifEylemleri['urunAra'] = async () => ({ ok: true, urunler: [{ id: URUN, ad: 'Lineo 60', kod: 'LN-60', marka: 'V', fiyat: 100, kdv: 20, stok: 3 }] })
-  return { e: { urunAra, taslakAc: ac, yetkilileri: yetkililer, yerleri }, ac }
+  return { e: { urunAra, taslakAc: ac, taslakGuncelle: gun, taslakSurumu: sur, yetkilileri: yetkililer, yerleri }, ac, gun, sur }
 }
 
 beforeEach(() => {
@@ -103,6 +115,9 @@ describe('YeniTeklif', () => {
     expect(kalem.product_id).toBe(URUN)
     expect('discount_rate' in kalem).toBe(false)
     expect(await screen.findByText(new RegExp(M('yen.kaydedildi')))).toBeTruthy()
+    // STS-177: kayıttan sonra form BOŞALMAZ (eskiden sıfırlanırdı): kalem ve cari yerinde, Kaydet pasif.
+    expect(screen.getByText('Lineo 60')).toBeTruthy()
+    expect(pasifMi(screen.getByRole('button', { name: M('yen.kaydet') }))).toBe(true)
   })
 
   it('sunucu hatasında girdi korunur, koda göre ileti çıkar; çift tıklama tek çağrıdır', async () => {
@@ -446,5 +461,206 @@ describe('YeniTeklif 375 (telefon şablonu)', () => {
     const { container } = render(<YeniTeklif metin={T} veri={veri({ kullanici: { id: BEN, ad: 'Ben', yonetici: false, maliyetYetkisi: true } })} listeAdresi="/x" />)
     await waitFor(() => expect(container.querySelector('[data-yeni-telefon]')).not.toBeNull())
     expect(container.textContent).toContain(M('tk.k-kar'))
+  })
+})
+
+/**
+ * STS-177 dilim B: ilk Kaydet'ten sonra teklif açık kalır, sürüm METİN olarak okunur ve ikinci Kaydet aynı taslağı günceller. Ağ yok; sunucu eylemleri sahte.
+ */
+describe('YeniTeklif: Kaydet sonrası durum ve güncelleme', () => {
+  const kaydetDugmesi = (): HTMLButtonElement => screen.getByRole('button', { name: M('yen.kaydet') })
+  const turDegistir = (tur: string): void => {
+    fireEvent.change(screen.getByLabelText(M('ttr.baslik')), { target: { value: tur } })
+  }
+  const kayitDurumu = (container: HTMLElement): string => container.querySelector('[data-yeni-kayit-durumu]')?.textContent ?? ''
+
+  async function ilkKayit(e: YeniTeklifEylemleri, ac: ReturnType<typeof vi.fn>, yama: Partial<YeniTeklifVerisi> = {}): Promise<HTMLElement> {
+    const { container } = render(<YeniTeklif metin={T} veri={veri(yama)} eylemler={e} listeAdresi="/x" />)
+    cariSec()
+    await urunEkle()
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    await waitFor(() => expect(ac).toHaveBeenCalledTimes(1))
+    await screen.findByText(new RegExp(M('yen.kaydedildi')))
+    return container
+  }
+
+  it('ilk Kaydet: form dolu kalır, Kaydet pasif, sürüm bir kez okunur; başlık "Taslak · cari", durum "Kaydedildi"', async () => {
+    const { e, ac, sur, gun } = eylemler()
+    const container = await ilkKayit(e, ac)
+    expect(sur).toHaveBeenCalledTimes(1)
+    expect(sur).toHaveBeenCalledWith(ID)
+    expect(gun).not.toHaveBeenCalled()
+    expect(screen.getByText('Lineo 60')).toBeTruthy()
+    expect(screen.getAllByRole('combobox').find((k) => k.tagName === 'INPUT')?.getAttribute('value')).toBe('Deneme Mekanik')
+    expect(pasifMi(kaydetDugmesi())).toBe(true)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Taslak · Deneme Mekanik')
+    await waitFor(() => expect(kayitDurumu(container)).toBe(M('yen.durum-kaydedildi')))
+  })
+
+  it('kaydedilmemiş yeni kayıtta başlık "Yeni teklif" ve durum "Yeni kayıt · kaydedilmedi" kalır', async () => {
+    const { e } = eylemler()
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(M('tk.yeni'))
+    await waitFor(() => expect(kayitDurumu(container)).toBe(M('tk.yeni-durum')))
+  })
+
+  it('ikinci Kaydet güncellemedir: aynı teklif, sürüm önceki METİNLE aynen gider, cari/sorumlu gitmez, yeni kayıt açılmaz; sonraki sürüm yalnız güncelleme yanıtından gelir', async () => {
+    const { e, ac, gun, sur } = eylemler(undefined, async (): Promise<TaslakGuncelleSonucu> => ({ ok: true, id: ID, surum: SURUM2 }))
+    const container = await ilkKayit(e, ac)
+    turDegistir('servis')
+    expect(pasifMi(kaydetDugmesi())).toBe(false)
+    await waitFor(() => expect(kayitDurumu(container)).toBe(M('yen.durum-degisti')))
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(gun).toHaveBeenCalledTimes(1))
+    const g = gun.mock.calls[0]?.[0] as { teklif_id: string; beklenen_surum: string; baslik: Record<string, unknown>; kalemler: Record<string, unknown>[] }
+    expect(g.teklif_id).toBe(ID)
+    expect(g.beklenen_surum).toBe(SURUM1)
+    expect(g.baslik.teklif_turu).toBe('servis')
+    expect(Object.keys(g.baslik).sort()).toEqual(['currency', 'gecerlilik_gun', 'proje_id', 'teklif_turu', 'yer_id', 'yetkili_id'])
+    expect(g.baslik.yetkili_id).toBe(YETKILI)
+    expect(g.kalemler).toHaveLength(1)
+    expect(g.kalemler[0]?.product_id).toBe(URUN)
+    expect(await screen.findByText(new RegExp(M('yen.guncellendi')))).toBeTruthy()
+    expect(ac).toHaveBeenCalledTimes(1)
+    expect(sur).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(pasifMi(kaydetDugmesi())).toBe(true))
+    await waitFor(() => expect(kayitDurumu(container)).toBe(M('yen.durum-kaydedildi')))
+    // Üçüncü Kaydet: beklenen sürüm güncelleme yanıtındaki METİNDİR (ayrı okuma yok).
+    turDegistir('bakim')
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(gun).toHaveBeenCalledTimes(2))
+    expect((gun.mock.calls[1]?.[0] as { beklenen_surum: string }).beklenen_surum).toBe(SURUM2)
+    expect(sur).toHaveBeenCalledTimes(1)
+  })
+
+  it('bayat kayıt (surum-eski): uyarı çıkar, form ve girdi silinmez, yazma tek çağrı, Kaydet pasifleşmez', async () => {
+    const { e, ac, gun } = eylemler(undefined, async (): Promise<TaslakGuncelleSonucu> => ({ ok: false, kod: 'surum-eski' }))
+    await ilkKayit(e, ac)
+    turDegistir('servis')
+    fireEvent.click(kaydetDugmesi())
+    expect(await screen.findByText(M('yen.hata-surum-eski'))).toBeTruthy()
+    expect(M('yen.hata-surum-eski')).toBe('Bu kayıt siz açtıktan sonra başka biri tarafından değiştirildi; sizinki yazılmadı. Sayfayı yenileyip teklifi yeniden açın.')
+    expect(gun).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Lineo 60')).toBeTruthy()
+    expect((screen.getByLabelText(M('ttr.baslik')) as HTMLSelectElement).value).toBe('servis')
+    expect(pasifMi(kaydetDugmesi())).toBe(false)
+  })
+
+  it.each([
+    ['kilitli', 'yen.hata-kilitli'],
+    ['iskonto', 'yen.iskonto-yok'],
+    ['yetkisiz', 'yen.hata-yetkisiz'],
+    ['dogrulama', 'yen.hata-dogrulama'],
+    ['ag', 'yen.hata-ag'],
+    ['kayit-yapilamadi', 'yen.hata-kayit'],
+    ['bulunamadi', 'yen.hata-bulunamadi'],
+  ] as const)('güncelleme sonucu %s → %s; girdi korunur', async (kod, anahtar) => {
+    const { e, ac } = eylemler(undefined, async (): Promise<TaslakGuncelleSonucu> => ({ ok: false, kod }))
+    await ilkKayit(e, ac)
+    turDegistir('servis')
+    fireEvent.click(kaydetDugmesi())
+    expect(await screen.findByText(M(anahtar))).toBeTruthy()
+    expect(screen.getByText('Lineo 60')).toBeTruthy()
+  })
+
+  it('güncelleme eylemi fırlatırsa ağ iletisi çıkar, girdi korunur', async () => {
+    const { e, ac } = eylemler(undefined, async (): Promise<TaslakGuncelleSonucu> => {
+      throw new Error('ag')
+    })
+    await ilkKayit(e, ac)
+    turDegistir('servis')
+    fireEvent.click(kaydetDugmesi())
+    expect(await screen.findByText(M('yen.hata-ag'))).toBeTruthy()
+    expect(screen.getByText('Lineo 60')).toBeTruthy()
+  })
+
+  it.each([
+    ['okunamadi sonucu', async (): Promise<TaslakSurumSonucu> => ({ ok: false, kod: 'okunamadi' })],
+    ['eylem fırlatır', async (): Promise<TaslakSurumSonucu> => {
+      throw new Error('ag')
+    }],
+  ] as const)('sürüm okunamazsa (%s): teklif kaydedilmiştir, uyarı kalır, ikinci Kaydet pasif kalır ve güncelleme çağrılmaz (kör yazma yok)', async (_ad, surum) => {
+    const { e, ac, gun } = eylemler(undefined, undefined, surum)
+    await ilkKayit(e, ac)
+    expect(await screen.findByText(M('yen.surum-okunamadi'))).toBeTruthy()
+    expect(pasifMi(kaydetDugmesi())).toBe(true)
+    turDegistir('servis')
+    expect(pasifMi(kaydetDugmesi())).toBe(true)
+    fireEvent.click(kaydetDugmesi())
+    expect(gun).not.toHaveBeenCalled()
+    expect(screen.getByText(M('yen.surum-okunamadi'))).toBeTruthy()
+    expect(screen.getByText('Lineo 60')).toBeTruthy()
+  })
+
+  it('güncelleme eylemi ya da sürüm eylemi hiç verilmemişse ikinci Kaydet kapalıdır (sürüm uydurulmaz)', async () => {
+    const { e, ac } = eylemler()
+    const eksik: YeniTeklifEylemleri = { urunAra: e.urunAra, taslakAc: e.taslakAc, taslakSurumu: e.taslakSurumu, yetkilileri: e.yetkilileri, yerleri: e.yerleri }
+    await ilkKayit(eksik, ac)
+    turDegistir('servis')
+    expect(pasifMi(kaydetDugmesi())).toBe(true)
+  })
+
+  it('güncelleme sürerken çift tıklama TEK çağrıdır', async () => {
+    let bitir: (s: TaslakGuncelleSonucu) => void = () => undefined
+    const { e, ac, gun } = eylemler(undefined, () => new Promise<TaslakGuncelleSonucu>((coz) => { bitir = coz }))
+    await ilkKayit(e, ac)
+    turDegistir('servis')
+    const dugme = kaydetDugmesi()
+    fireEvent.click(dugme)
+    fireEvent.click(dugme)
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(gun).toHaveBeenCalledTimes(1))
+    bitir({ ok: true, id: ID, surum: SURUM3 })
+    expect(await screen.findByText(new RegExp(M('yen.guncellendi')))).toBeTruthy()
+    expect(gun).toHaveBeenCalledTimes(1)
+  })
+
+  it('ilk kayıt yanıtı beklenirken yapılan düzenleme "değişti" işaretini söndürmez; sonraki Kaydet güncellemedir', async () => {
+    let bitir: (s: TaslakSonucu) => void = () => undefined
+    const { e, ac, gun } = eylemler(() => new Promise<TaslakSonucu>((coz) => { bitir = coz }))
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    cariSec()
+    await urunEkle()
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    await waitFor(() => expect(ac).toHaveBeenCalledTimes(1))
+    turDegistir('servis')
+    bitir({ ok: true, id: ID })
+    await screen.findByText(new RegExp(M('yen.kaydedildi')))
+    await waitFor(() => expect(pasifMi(kaydetDugmesi())).toBe(false))
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(gun).toHaveBeenCalledTimes(1))
+    expect((gun.mock.calls[0]?.[0] as { baslik: Record<string, unknown> }).baslik.teklif_turu).toBe('servis')
+  })
+
+  it('güncellemede de ön koşullar geçerlidir: kalem hatası varsa çağrı yapılmaz', async () => {
+    const { e, ac, gun } = eylemler()
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    cariSec()
+    await urunEkle()
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    await waitFor(() => expect(ac).toHaveBeenCalledTimes(1))
+    await screen.findByText(new RegExp(M('yen.kaydedildi')))
+    const iskonto = container.querySelector('input[aria-label*="%"]')
+    const alanlar = within(container).getAllByRole('textbox')
+    const hedef = (iskonto ?? alanlar.find((a) => (a as HTMLInputElement).value === '0')) as HTMLInputElement
+    fireEvent.change(hedef, { target: { value: '5' } })
+    fireEvent.click(kaydetDugmesi())
+    expect(gun).not.toHaveBeenCalled()
+    expect(screen.queryAllByRole('alert').length).toBeGreaterThan(0)
+  })
+
+  it('kayıttan sonra cari değiştirilirse güncelleme çağrılmaz ve açık ileti çıkar (cari kayıttan sonra değişmez)', async () => {
+    const { e, ac, gun } = eylemler()
+    const ikinci = '88888888-8888-4888-8888-888888888888'
+    await ilkKayit(e, ac, { cariler: { durum: 'tamam', veri: [{ id: CARI, kod: 'C-1', unvan: 'Deneme Mekanik', para: 'TRY', uyari: null }, { id: ikinci, kod: 'C-2', unvan: 'Ikinci Firma', para: 'TRY', uyari: null }] } })
+    const kutu = screen.getAllByRole('combobox').find((k) => k.tagName === 'INPUT') as HTMLElement
+    fireEvent.click(kutu)
+    fireEvent.change(kutu, { target: { value: 'Ikinci' } })
+    fireEvent.keyDown(kutu, { key: 'ArrowDown' })
+    fireEvent.keyDown(kutu, { key: 'Enter' })
+    await waitFor(() => expect(pasifMi(kaydetDugmesi())).toBe(false))
+    fireEvent.click(kaydetDugmesi())
+    expect(await screen.findByText(M('yen.hata-kayitli-degismez'))).toBeTruthy()
+    expect(gun).not.toHaveBeenCalled()
   })
 })

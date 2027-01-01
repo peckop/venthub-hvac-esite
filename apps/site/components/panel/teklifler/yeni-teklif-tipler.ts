@@ -1,6 +1,7 @@
 import type { CariSonucu } from '@/lib/panel/teklifler/cari-olustur'
 import type { YetkiliSonucu } from '@/lib/panel/teklifler/yetkili-ekle'
 import type { YerOzeti, YetkiliOzeti, Okuma } from '@/lib/panel/teklifler/musteri-okuma'
+import type { TaslakGuncelleSonucu, TaslakSurumSonucu } from '@/lib/panel/teklifler/taslak-guncelle'
 import type { TaslakSonucu } from '@/lib/panel/teklifler/taslak-yazma'
 import type { UrunAramaSonucu } from '@/lib/panel/teklifler/urun-arama'
 
@@ -14,6 +15,10 @@ export interface YeniTeklifEylemleri {
   readonly urunAra: (yazi: string) => Promise<UrunAramaSonucu>
   /** Verilmezse (ölçüm yolu) Kaydet devre dışıdır ve hiçbir yazma çağrısı yapılmaz. */
   readonly taslakAc?: (girdi: unknown) => Promise<TaslakSonucu>
+  /** İlk Kaydet'ten sonraki Kaydet'ler aynı taslağı günceller (STS-177). Verilmezse güncelleme yapılamaz: Kaydet ilk kayıttan sonra pasif kalır. */
+  readonly taslakGuncelle?: (girdi: unknown) => Promise<TaslakGuncelleSonucu>
+  /** İlk Kaydet'ten hemen sonra teklifin sürümünü (`updated_at`, METİN) okur; sonraki sürümler yalnız `taslakGuncelle` yanıtından gelir. Verilmezse sürüm bilinmez, güncelleme kör yazılmaz. */
+  readonly taslakSurumu?: (teklifId: string) => Promise<TaslakSurumSonucu>
   /** Verilmezse (ölçüm yolu) "+ yeni cari" formu açılır ama kaydetmez (düğme pasif); hiçbir yazma çağrısı yapılmaz. */
   readonly cariOlustur?: (girdi: unknown) => Promise<CariSonucu>
   /** Mevcut cariye yetkili ekler (servis katmanından doğrudan ekleme). Verilmezse "+" formu açılır ama kaydetmez. */

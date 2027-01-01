@@ -13,7 +13,7 @@ vi.mock('@/lib/yetki/oturum', () => ({ dogrulanmisKimlik: kimlik }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemci }))
 vi.mock('@/lib/panel/teklifler/yeni-metin', () => ({ yeniTeklifMetniDilden: metinGozcusu }))
 vi.mock('@/lib/panel/teklifler/yeni-veri', () => ({ yeniTeklifVerisiOku: veriOku }))
-vi.mock('../eylemler', () => ({ teklifTaslakAc: vi.fn(), teklifUrunAra: vi.fn(), teklifYerleri: vi.fn(), teklifYetkilileri: vi.fn(), teklifCariOlustur: vi.fn(), teklifYetkiliEkle: vi.fn() }))
+vi.mock('../eylemler', () => ({ teklifTaslakAc: vi.fn(), teklifTaslakGuncelle: vi.fn(), teklifTaslakSurumu: vi.fn(), teklifUrunAra: vi.fn(), teklifYerleri: vi.fn(), teklifYetkilileri: vi.fn(), teklifCariOlustur: vi.fn(), teklifYetkiliEkle: vi.fn() }))
 vi.mock('@/components/panel/teklifler/yeni-teklif', () => ({ YeniTeklif: () => null }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -47,6 +47,10 @@ describe('YeniTeklifSayfasi', () => {
     expect(veriOku).not.toHaveBeenCalled()
     const el = await YeniTeklifSayfasi({ params: Promise.resolve({ lang: 'tr' }) })
     expect(el).toBeTruthy()
+    // STS-177: ikinci Kaydet güncelleme eylemine, sürüm okuması sürüm eylemine bağlıdır (biri eksikse ekran ilk kayıttan sonra Kaydet'i kapalı tutar).
+    const eylemler = (el.props as { eylemler: Record<string, unknown> }).eylemler
+    expect(typeof eylemler.taslakGuncelle).toBe('function')
+    expect(typeof eylemler.taslakSurumu).toBe('function')
     expect(metinGozcusu).toHaveBeenCalledWith('tr')
     expect(veriOku).toHaveBeenCalledWith(supabase, { id: 'u1' })
   })

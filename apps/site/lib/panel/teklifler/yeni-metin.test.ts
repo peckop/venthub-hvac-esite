@@ -13,6 +13,13 @@ describe('yeni teklif sözlüğü', () => {
       for (const a of YENI_SOZLUK_ANAHTARLARI) expect(m[a], `${d}:${a}`).toBeTruthy()
     }
   })
+  it('STS-177 kayıt sonrası anahtarları iki dilde var; bayat kayıt uyarısı ve başlık yer tutucusu', () => {
+    const anahtarlar = ['yen.guncellendi', 'yen.durum-kaydedildi', 'yen.durum-degisti', 'yen.baslik-taslak', 'yen.baslik-taslak-adsiz', 'yen.hata-surum-eski', 'yen.hata-kilitli', 'yen.hata-bulunamadi', 'yen.hata-kayitli-degismez', 'yen.surum-okunamadi']
+    for (const d of ['tr', 'en'] as const) for (const a of anahtarlar) expect((YENI_YEREL_METINLER[d] as Record<string, string>)[a], `${d}:${a}`).toBeTruthy()
+    expect(YENI_YEREL_METINLER.tr['yen.hata-surum-eski']).toBe('Bu kayıt siz açtıktan sonra başka biri tarafından değiştirildi; sizinki yazılmadı. Sayfayı yenileyip teklifi yeniden açın.')
+    expect(YENI_YEREL_METINLER.tr['yen.baslik-taslak']).toContain('{cari}')
+    expect(YENI_YEREL_METINLER.en['yen.baslik-taslak']).toContain('{cari}')
+  })
   it('yer tutucular iki dilde aynıdır', () => {
     const yer = (s: string) => (s.match(/\{[a-z]+\}/g) ?? []).sort().join()
     for (const [a, v] of Object.entries(YENI_YEREL_METINLER.tr)) expect(yer((YENI_YEREL_METINLER.en as Record<string, string>)[a] ?? ''), a).toBe(yer(v))

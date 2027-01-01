@@ -2,6 +2,7 @@ import { type BelgeToplami, satirTutar, toplam } from '@/lib/alan/belge'
 
 import { gunEkle, gunFarki, tarihCoz, tarihGoster } from './belge-tarih'
 import type { KurTablosu } from './musteri-okuma'
+import type { TaslakGuncelleGirdisi } from './taslak-guncelle'
 import { ikiOndalik, TASLAK_EN_COK_KALEM, TASLAK_PARALARI, TASLAK_SINIRLARI, type TaslakIstegi, type TaslakKalemi, type TeklifTuru } from './taslak-yazma'
 
 /**
@@ -175,5 +176,27 @@ export function taslakIstegi(b: EkranBasligi, kalemler: readonly EkranKalemi[], 
     currency: b.para,
     sorumlu_id: b.sorumluId,
     kalemler: k,
+  }
+}
+
+/**
+ * Kayıtlı taslağın GÜNCELLEME girdisi (STS-177): aynı ekran doğrulaması (`taslakIstegi`), sonra güncelleme çekirdeğinin açık başlık listesi.
+ * `cari_id` ve `sorumlu_id` GİTMEZ (kayıttan sonra değişmez). Boş yetkili/proje/yer `null` gider (temizle); kalemler TAM listedir. `surum` METİN olarak aynen geçer (ayrıştırılmaz).
+ */
+export function taslakGuncelleGirdisi(teklifId: string, surum: string, b: EkranBasligi, kalemler: readonly EkranKalemi[], bugun: string): TaslakGuncelleGirdisi | null {
+  const istek = taslakIstegi(b, kalemler, bugun)
+  if (istek === null) return null
+  return {
+    teklif_id: teklifId,
+    beklenen_surum: surum,
+    baslik: {
+      currency: istek.currency,
+      yetkili_id: istek.yetkili_id ?? null,
+      proje_id: istek.proje_id ?? null,
+      yer_id: istek.yer_id ?? null,
+      teklif_turu: istek.teklif_turu,
+      gecerlilik_gun: istek.gecerlilik_gun,
+    },
+    kalemler: istek.kalemler.map((x) => ({ product_id: x.product_id, qty: x.qty, unit_price: x.unit_price, tax_rate: x.tax_rate })),
   }
 }

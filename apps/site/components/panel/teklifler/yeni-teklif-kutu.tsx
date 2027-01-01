@@ -37,6 +37,8 @@ export interface KutuProps {
   readonly onCariKarti?: () => void
   /** false: yalnız bilgi kartları (telefon düzeni, sekmesiz ve kayıt durumu satırsız). Varsayılan true. */
   readonly sekmeli?: boolean
+  /** Kayıt durumu satırının metni (yeni kayıt / kaydedildi / kaydedilmemiş değişiklik); verilmezse "Yeni kayıt · kaydedilmedi". */
+  readonly durumYazisi?: string
 }
 
 export function YeniTeklifKutusu(p: KutuProps): ReactNode {
@@ -106,7 +108,7 @@ export function YeniTeklifKutusu(p: KutuProps): ReactNode {
           {/* Kayıt durumu satırı içeriğin hemen altındadır, alta yapışmaz (kabul ölçümü 3 F24: geniş pencerede prototip içerik bitince satırı koyar); bu yüzden sarmalayıcı büyümez. */}
           <div style={{ flex: '0 0 auto', minWidth: 0 }}>{bilgi}</div>
           <span data-yeni-kayit-durumu="" style={{ flex: '0 0 auto', alignSelf: 'center', whiteSpace: 'nowrap', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
-            {M('tk.yeni-durum')}
+            {p.durumYazisi ?? M('tk.yeni-durum')}
           </span>
         </>
       ) : (

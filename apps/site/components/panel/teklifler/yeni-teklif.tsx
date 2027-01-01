@@ -19,6 +19,7 @@ import {
   kalemleriParaylaCevir,
   listeFiyatiBelgeParasinda,
   paraBicimle,
+  taslakGuncelleGirdisi,
   taslakIstegi,
 } from '@/lib/panel/teklifler/belge-taslagi'
 import { tarihGoster } from '@/lib/panel/teklifler/belge-tarih'
@@ -26,6 +27,7 @@ import { type CariSonucu, cariGirdisiniDogrula } from '@/lib/panel/teklifler/car
 import type { YetkiliSonucu } from '@/lib/panel/teklifler/yetkili-ekle'
 import type { CariOzeti, KurTablosu, Okuma, YerOzeti, YetkiliOzeti } from '@/lib/panel/teklifler/musteri-okuma'
 import { sorumluSecenekleri } from '@/lib/panel/teklifler/sorumlu-kurali'
+import type { TaslakGuncelleHataKodu } from '@/lib/panel/teklifler/taslak-guncelle'
 import type { UrunOnerisi } from '@/lib/panel/teklifler/urun-arama'
 
 import { type BagliListe, bagliListeyeCevir, YeniTeklifAlanlari } from './yeni-teklif-alanlar'
@@ -33,7 +35,7 @@ import { YeniCariFormu } from './yeni-teklif-cari'
 import { YeniYetkiliFormu } from './yeni-teklif-yetkili'
 import { YeniTeklifKalemleri } from './yeni-teklif-kalemler'
 import { IstemciSonra, YeniTeklifAltSerit, YeniTeklifKutusu } from './yeni-teklif-kutu'
-import { type Metinler, type YeniTeklifEylemleri, type YeniTeklifVerisi } from './yeni-teklif-tipler'
+import { doldur, type Metinler, type YeniTeklifEylemleri, type YeniTeklifVerisi } from './yeni-teklif-tipler'
 
 export type { YeniTeklifEylemleri, YeniTeklifVerisi } from './yeni-teklif-tipler'
 
@@ -43,6 +45,9 @@ export type { YeniTeklifEylemleri, YeniTeklifVerisi } from './yeni-teklif-tipler
  * Genel alanlar, alt sekmeler, Kalemler, sağ Bilgi/Akış sütunu, alt durum şeridi; 375'te prototipin telefon düzeni (‹ başlık ⋮, rozet, aşama oku, sekmeler, müşteri kartı, alt çubuk).
  * Müşteri KAYITLI CARİDİR; Yetkili/Proje/Yer canlı veriyle bağlı seçicilerdir; Kaydet GERÇEK taslak yazar (`quote_manual_taslak_olustur`). Eylemler DI ile gelir; VERİLMEZSE (eylemsiz çizim)
  * okuma zincirleri çalışmaz ve Kaydet devre dışıdır, hiçbir çağrı yapılmaz. Hatada girdi KORUNUR; çift tıklama TEK çağrıdır. Bu dosya `i18n` içe almaz: metin prop olarak gelir.
+ * KAYIT SONRASI (STS-177): ilk Kaydet'ten sonra form BOŞALMAZ, kaydedilen teklif açık kalır; sürüm (`updated_at` METİN) ilk kayıttan hemen sonra TEK kez `taslakSurumu` ile okunur, sonraki her sürüm yalnız
+ * `taslakGuncelle` yanıtından gelir. İkinci ve sonraki Kaydet aynı taslağı günceller (cari ve sorumlu gönderilmez; kayıttan sonra değiştirilmiş görünürse açıkça reddedilir). Sürüm okunamazsa Kaydet kapalı kalır (kör yazma yok).
+ * Bayat kayıtta (`surum-eski`) hiçbir şey yazılmamıştır, girdi silinmez. Sayfa adresi değişmez (id adresine geçiş bu dilimde yok).
  * Görünür ama işlevi olmayanlar (PR gövdesinde "veri tarafı eksik"): Gönder / Kaydet ve yazdır / Önizle (kayıttan önce), yeni cari "+", teklif tarihi (işlev kendisi koyar),
  * Teslim ve ödeme · Koşullar · Diğer bilgiler · Not alanları (taslak işlevinde yok), Müşteri/Kâr özeti sayıları (okuma yolu yok), iskonto (yalnız 0).
  */
@@ -53,7 +58,34 @@ type AltSekme = (typeof ALT_SEKMELER)[number]
 type TelefonSekme = 'kalemler' | 'teslimat' | 'odeme' | 'kosullar' | 'akis'
 
 type YazimDurumu = { readonly bekliyor: boolean; readonly ileti: string | null }
-type Sonuc ={ readonly ok: true } | { readonly ok: false; readonly ileti: string }
+type Sonuc = { readonly ok: true; readonly kip: 'kaydedildi' | 'guncellendi' } | { readonly ok: false; readonly ileti: string }
+/** Ekranda açık taslak (STS-177): kimlik ve sürüm (METİN). `surum === null` sürümün okunamadığını söyler: kör yazma olmasın diye güncelleme kapalıdır. `cariId`/`sorumluId` kayıt anındaki değerdir (kayıttan sonra değişmez). */
+type AcikTaslak = { readonly id: string; readonly surum: string | null; readonly cariId: string; readonly sorumluId: string }
+const KISA_AD_EN_COK = 28
+const kisaAd = (ad: string): string => {
+  const harfler = [...ad]
+  return harfler.length > KISA_AD_EN_COK ? `${harfler.slice(0, KISA_AD_EN_COK - 1).join('').trimEnd()}…` : ad
+}
+const guncelleHatasi = (kod: TaslakGuncelleHataKodu, M: (a: string) => string): string => {
+  switch (kod) {
+    case 'yetkisiz':
+      return M('yen.hata-yetkisiz')
+    case 'dogrulama':
+      return M('yen.hata-dogrulama')
+    case 'bulunamadi':
+      return M('yen.hata-bulunamadi')
+    case 'kilitli':
+      return M('yen.hata-kilitli')
+    case 'surum-eski':
+      return M('yen.hata-surum-eski')
+    case 'iskonto':
+      return M('yen.iskonto-yok')
+    case 'ag':
+      return M('yen.hata-ag')
+    case 'kayit-yapilamadi':
+      return M('yen.hata-kayit')
+  }
+}
 const BOS_KUR: KurTablosu = { USD: null, EUR: null }
 /** Prototip ölçümü: pencere 1280'in altında sağ sütun rayına çöker (1211 ve 945'te ray, 1366'da açık). */
 const DAR_MASAUSTU_ESIGI = 1280
@@ -111,6 +143,12 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
   const [denendi, setDenendi] = useState(false)
   const [bekliyor, setBekliyor] = useState(false)
   const [sonuc, setSonuc] = useState<Sonuc | null>(null)
+  const [acik, setAcik] = useState<AcikTaslak | null>(null)
+  // Kayıt yanıtı geldiğinde kullanıcı bu arada düzenlediyse "değişti" işareti silinmez (yalnız gönderilen hâl kaydedilmiştir).
+  const kalemlerRef = useRef(kalemler)
+  useEffect(() => {
+    kalemlerRef.current = kalemler
+  }, [kalemler])
   const sayac = useRef(0)
   const yetkiliNo = useRef(0)
   const yerNo = useRef(0)
@@ -204,26 +242,55 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
   const kaydet = async () => {
     // Bekleyen cari/yetkili yazması varken taslak açılmaz: yazma bitince seçim (cari, yetkili) değişebilir, yanlış müşteriyle kayıt olmasın.
     if (bekleyenKayit.current || yazimKilit.current || eylemler?.taslakAc === undefined) return
+    const mevcut = acik
+    // Açık taslakta sürüm yoksa ya da güncelleme eylemi verilmemişse yazılmaz (kör yazma yok).
+    if (mevcut !== null && (mevcut.surum === null || eylemler.taslakGuncelle === undefined)) return
     setDenendi(true)
-    const istek = taslakIstegi(baslik, kalemler, bugun)
-    if (istek === null || hataVar(hatalar)) {
+    // Kayıttan sonra cari ve sorumlu değişmez (güncelleme girdisine GİTMEZ): sessiz fark olmasın diye açıkça reddedilir.
+    if (mevcut !== null && (mevcut.cariId !== baslik.cariId || mevcut.sorumluId !== baslik.sorumluId)) {
+      setSonuc({ ok: false, ileti: M('yen.hata-kayitli-degismez') })
+      return
+    }
+    const istekBaslik = baslik
+    const istekKalemler = kalemler
+    const girdi = mevcut === null || mevcut.surum === null ? taslakIstegi(istekBaslik, istekKalemler, bugun) : taslakGuncelleGirdisi(mevcut.id, mevcut.surum, istekBaslik, istekKalemler, bugun)
+    if (girdi === null || hataVar(hatalar)) {
       setSonuc({ ok: false, ileti: M('yen.hata-sayi') })
       return
     }
+    // Gönderilen hâl hâlâ ekrandaki hâlse "değişti" söner; yanıt beklenirken düzenleme yapıldıysa açık kalır.
+    const gonderilenTemiz = (): boolean => baslikRef.current === istekBaslik && kalemlerRef.current === istekKalemler
     bekleyenKayit.current = true
     setBekliyor(true)
     try {
-      const s = await eylemler.taslakAc(istek)
-      if (s.ok) {
-        setSonuc({ ok: true })
-        setBaslik(bosBaslik(bugun, kullanici.id ?? ''))
-        setKalemler([])
-        setYetkililer({ durum: 'bekliyor' })
-        setYerler({ durum: 'bekliyor' })
+      if (mevcut === null || eylemler.taslakGuncelle === undefined) {
+        const s = await eylemler.taslakAc(girdi)
+        if (!s.ok) {
+          setSonuc({ ok: false, ileti: s.kod === 'yetkisiz' ? M('yen.hata-yetkisiz') : s.kod === 'dogrulama' ? M('yen.hata-dogrulama') : s.kod === 'ag' ? M('yen.hata-ag') : M('yen.hata-kayit') })
+          return
+        }
+        // Sürümün TEK ayrı okuması: kullanıcının az önce yazdığı içerik. Sonraki her sürüm yalnız güncelleme yanıtından gelir. Okunamazsa kayıt vardır ama ikinci Kaydet kapalı kalır.
+        let surum: string | null = null
+        try {
+          const o = await eylemler.taslakSurumu?.(s.id)
+          if (o?.ok === true) surum = o.surum
+        } catch {
+          surum = null
+        }
+        setAcik({ id: s.id, surum, cariId: istekBaslik.cariId, sorumluId: istekBaslik.sorumluId })
+        setSonuc({ ok: true, kip: 'kaydedildi' })
         setDenendi(false)
-        setDegisti(false)
+        if (gonderilenTemiz()) setDegisti(false)
+        return
+      }
+      const s = await eylemler.taslakGuncelle(girdi)
+      if (s.ok) {
+        setAcik((o) => (o === null ? o : { ...o, surum: s.surum }))
+        setSonuc({ ok: true, kip: 'guncellendi' })
+        setDenendi(false)
+        if (gonderilenTemiz()) setDegisti(false)
       } else {
-        setSonuc({ ok: false, ileti: s.kod === 'yetkisiz' ? M('yen.hata-yetkisiz') : s.kod === 'dogrulama' ? M('yen.hata-dogrulama') : s.kod === 'ag' ? M('yen.hata-ag') : M('yen.hata-kayit') })
+        setSonuc({ ok: false, ileti: guncelleHatasi(s.kod, M) })
       }
     } catch {
       setSonuc({ ok: false, ileti: M('yen.hata-ag') })
@@ -248,7 +315,12 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
 
   // Yeni cari / yeni yetkili yazması ÜST bileşendedir: kilit ve bekleme formdan bağımsızdır (form kapanıp açılsa da bekleyen çağrı TEKTİR), sunucu iletisi form kapalıyken de görünür.
   const yazimBekliyor = cariYazim.bekliyor || yetkiliYazim.bekliyor
-  const kaydetKapali = eylemler?.taslakAc === undefined || bekliyor || yazimBekliyor || !degisti
+  const guncellenemez = acik !== null && (acik.surum === null || eylemler?.taslakGuncelle === undefined)
+  const kaydetKapali = eylemler?.taslakAc === undefined || bekliyor || yazimBekliyor || !degisti || guncellenemez
+  // Belge başlığı (yalnız içerik; yerleşim aynı): kayıtsız "Yeni teklif", kayıtlı "Taslak · <kısa cari adı>" (cari okunamadıysa "Taslak teklif").
+  const acikCari = acik === null ? null : (cariler.find((c) => c.id === acik.cariId) ?? null)
+  const belgeBasligi = acik === null ? M('tk.yeni') : acikCari === null ? M('yen.baslik-taslak-adsiz') : doldur(M('yen.baslik-taslak'), { cari: kisaAd(acikCari.unvan) })
+  const kayitDurumu = acik === null ? undefined : degisti ? M('yen.durum-degisti') : M('yen.durum-kaydedildi')
   const cariKaydet = (girdi: unknown) => {
     const eylem = eylemler?.cariOlustur
     if (eylem === undefined || yazimKilit.current || bekleyenKayit.current) return
@@ -383,10 +455,10 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
     />
   )
 
-  const sonucSatiri =
+  const sonucYazisi =
     sonuc === null ? null : (
       <span role={sonuc.ok ? 'status' : 'alert'} data-yeni-sonuc="" style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, color: sonuc.ok ? 'hsl(var(--text-strong))' : 'hsl(var(--status-danger))' }}>
-        {sonuc.ok ? M('yen.kaydedildi') : sonuc.ileti}
+        {sonuc.ok ? M(sonuc.kip === 'guncellendi' ? 'yen.guncellendi' : 'yen.kaydedildi') : sonuc.ileti}
         {sonuc.ok ? (
           <>
             {' '}
@@ -394,6 +466,20 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
           </>
         ) : null}
       </span>
+    )
+  // Sürüm okunamadıysa kayıt vardır ama ikinci Kaydet kapalıdır; bu ileti düzenlemeyle kaybolmaz (kapalılık da kalkmaz).
+  const surumHatasi =
+    acik !== null && acik.surum === null ? (
+      <span role="alert" data-yeni-surum-hatasi="" style={{ display: 'block', fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--status-danger))' }}>
+        {M('yen.surum-okunamadi')}
+      </span>
+    ) : null
+  const sonucSatiri =
+    sonucYazisi === null && surumHatasi === null ? null : (
+      <>
+        {sonucYazisi}
+        {surumHatasi}
+      </>
     )
 
   const altDigerSekme = (
@@ -449,7 +535,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
                 ‹
               </a>
               <h1 className="vh-tel-no" style={{ margin: 0, flex: '0 1 auto' }}>
-                {M('tk.yeni')}
+                {belgeBasligi}
               </h1>
               <button type="button" data-yeni-diger="" className="vh-tel-geri vh-tel-uc" aria-haspopup="menu" aria-expanded={menuKonum !== null} aria-label={M('pn.diger-islemler')} onClick={menuAc} style={{ marginLeft: 'auto' }}>
                 ⋮
@@ -546,7 +632,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
   return (
     // Prototip ölçümü (1366): sayfa yan boşluğu 10 (`--space-page`), komut kutusu 4/8 dolgulu, ana bloklar arası 12; ana alan kabuğun kalan yüksekliğini doldurur (alt şerit dipte).
     <main id="icerik" data-gf-kabuk="" data-yeni-teklif="" style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-12) var(--bosluk-10) 0' }}>
-      <h1 style={{ position: 'absolute', width: 1, height: 1, margin: 0, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}>{M('tk.yeni')}</h1>
+      <h1 style={{ position: 'absolute', width: 1, height: 1, margin: 0, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}>{belgeBasligi}</h1>
       <IstemciSonra>
         <div data-yeni-komut="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-4) var(--bosluk-8)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-page))' }}>
           <CommandRibbon
@@ -640,6 +726,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
               cari={cari}
               kalemSayisi={kalemler.length}
               maliyetYetkisi={kullanici.maliyetYetkisi}
+              {...(kayitDurumu === undefined ? {} : { durumYazisi: kayitDurumu })}
               onCariGit={() => kaydir('adim-musteri')}
               onKalemGit={() => kaydir('adim-kalemler')}
               onCariKarti={cariAdresi === undefined ? undefined : () => window.location.assign(cariAdresi)}

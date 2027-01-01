@@ -13,8 +13,10 @@ import {
   listeFiyatiBelgeParasinda,
   paraBicimle,
   sayiOku,
+  taslakGuncelleGirdisi,
   taslakIstegi,
 } from './belge-taslagi'
+import { taslakGuncelleGirdisiniDogrula } from './taslak-guncelle'
 import { manuelTaslakAc, TASLAK_EN_COK_KALEM, taslakIsteginiDogrula } from './taslak-yazma'
 
 const URUN = '22222222-2222-4222-8222-222222222222'
@@ -181,5 +183,38 @@ describe('taslakIstegi', () => {
     const istek = taslakIstegi(B(), [K()], BUGUN)
     const rpc = async () => ({ data: '33333333-3333-4333-8333-333333333333', error: null })
     expect(await manuelTaslakAc({ rpc }, istek)).toEqual({ ok: true, id: '33333333-3333-4333-8333-333333333333' })
+  })
+})
+
+describe('taslakGuncelleGirdisi', () => {
+  const TEKLIF = '44444444-4444-4444-8444-444444444444'
+  const SURUM = '2027-01-01T12:00:00.123456+00:00'
+
+  it('hatalı ekran durumunda null (cari yok, iskonto, kalem yok); RPC girdisi kurulmaz', () => {
+    expect(taslakGuncelleGirdisi(TEKLIF, SURUM, B({ cariId: '' }), [K()], BUGUN)).toBeNull()
+    expect(taslakGuncelleGirdisi(TEKLIF, SURUM, B(), [K({ isk: '5' })], BUGUN)).toBeNull()
+    expect(taslakGuncelleGirdisi(TEKLIF, SURUM, B(), [], BUGUN)).toBeNull()
+  })
+
+  it('sürüm METİN olarak aynen gider; başlıkta yalnız açık liste (cari_id, sorumlu_id yok); boş yetkili/proje/yer null (temizle)', () => {
+    const g = taslakGuncelleGirdisi(TEKLIF, SURUM, B({ para: 'USD', tur: 'servis' }), [K()], BUGUN)
+    expect(g).toEqual({
+      teklif_id: TEKLIF,
+      beklenen_surum: SURUM,
+      baslik: { currency: 'USD', yetkili_id: null, proje_id: null, yer_id: null, teklif_turu: 'servis', gecerlilik_gun: 30 },
+      kalemler: [{ product_id: URUN, qty: 2, unit_price: 100.5, tax_rate: 20 }],
+    })
+    expect(Object.keys(g?.baslik ?? {})).not.toContain('cari_id')
+    expect(Object.keys(g?.baslik ?? {})).not.toContain('sorumlu_id')
+  })
+
+  it('dolu yetkili/proje/yer kimlikleri gider; çıktı güncelleme çekirdeğinin doğrulayıcısından geçer; kalemler TAM liste', () => {
+    const y = '55555555-5555-4555-8555-555555555555'
+    const p = '66666666-6666-4666-8666-666666666666'
+    const yer = '77777777-7777-4777-8777-777777777777'
+    const g = taslakGuncelleGirdisi(TEKLIF, SURUM, B({ yetkiliId: y, projeId: p, yerId: yer }), [K({ id: 'a' }), K({ id: 'b', miktar: '7' })], BUGUN)
+    expect(g?.baslik).toMatchObject({ yetkili_id: y, proje_id: p, yer_id: yer })
+    expect(g?.kalemler).toHaveLength(2)
+    expect(taslakGuncelleGirdisiniDogrula(g)).not.toBeNull()
   })
 })
