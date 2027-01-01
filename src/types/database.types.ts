@@ -8883,7 +8883,7 @@ export type Database = {
             Returns: string
           }
       quote_sorumlu_ata: {
-        Args: { p_quote: string; p_user: string }
+        Args: { p_quote: string; p_user: string | null }
         Returns: Json
       }
       quote_toplu_sil: { Args: { p_ids: string[] }; Returns: Json }
