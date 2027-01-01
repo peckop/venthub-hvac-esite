@@ -18,7 +18,7 @@ export const CAP_OTO = 'oto'
 
 export interface Yer { x: number; y: number }
 export interface OdaKenarlari { a: number; b: number }
-/** Oda biçimi sorulmaz: gerçek alanda, eni boyuna 1,4 oranlı dikdörtgen çizilir (`odaOlcusu` ile aynı oran). */
+/** Oda biçimi sorulmaz: gerçek alanda, eni boyuna 1,4 oranlı dikdörtgen çizilir. Oranın tek yeri burasıdır: iki görünüş de bu kenarları okur. */
 export function odaKenarlari(alan: number): OdaKenarlari {
   const a = Math.sqrt(alan * 1.4)
   return { a, b: alan / a }
@@ -64,7 +64,7 @@ export interface HatAgaci {
 }
 
 /** Oda bilinmiyorken çizilen örnek alan, m². */
-const ORNEK_ALAN = 20
+export const ORNEK_ALAN = 20
 /** Ana kanalın başlangıç boyu, m (HS2-11). */
 const ANA_BOY = 10
 
