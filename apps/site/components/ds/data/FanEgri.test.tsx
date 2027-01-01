@@ -64,7 +64,7 @@ describe('FanEgri', () => {
     const birim = screen.getByText('m³/h'), satir = birim.getAttribute('y')
     /* 13 px yazıda rakam en çok 7,8 px, "m³/h" en çok 29 px */
     const yari = (t: string): number => ((t.replace('.', '').length * 7.8) + (t.includes('.') ? 3.6 : 0)) / 2
-    const L = [...container.querySelectorAll('text')].filter((t) => t !== birim && t.getAttribute('y') === satir).map((t) => ({ x: Number(t.getAttribute('x')), y: yari(t.textContent ?? '') })).sort((a, b) => a.x - b.x)
+    const L = [...container.querySelectorAll('text')].filter((t) => (t as Element) !== (birim as Element) && t.getAttribute('y') === satir).map((t) => ({ x: Number(t.getAttribute('x')), y: yari(t.textContent ?? '') })).sort((a, b) => a.x - b.x)
     expect(L.length).toBeGreaterThan(1)
     L.slice(1).forEach((t, i) => expect(t.x - t.y - ((L[i]?.x ?? 0) + (L[i]?.y ?? 0))).toBeGreaterThan(4))
     const son = L[L.length - 1]
