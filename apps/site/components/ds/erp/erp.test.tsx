@@ -167,6 +167,15 @@ describe('InfoBox', () => {
     expect(screen.getByRole('button', { name: /Eksikler/ }).getAttribute('aria-expanded')).toBe('false')
   })
 
+  it('katlanır başlık düğmesi harf aralığını h3\'ten devralmaz; eylem düğmesi satır yüksekliği geçersiz kılmasından etkilenmez (TSR-344)', () => {
+    localStorage.clear()
+    render(<InfoBox katlanir="deneme-ekrani-2" kartlar={KARTLAR} />)
+    expect(screen.getByRole('button', { name: /Eksikler/ }).style.letterSpacing).toBe('normal')
+    const eylem = screen.getByRole('button', { name: /Düzelt/ })
+    expect(eylem.style.minHeight).toBe('var(--bosluk-32, 32px)')
+    expect(eylem.style.minHeight).not.toContain('--kontrol-32')
+  })
+
   it('kartsız çağrılınca boş kutu çizer', () => {
     const { container } = render(<InfoBox kartlar={[]} />)
     expect(container.querySelectorAll('section')).toHaveLength(0)
