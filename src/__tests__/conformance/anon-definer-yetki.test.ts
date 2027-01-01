@@ -532,6 +532,7 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
       ['quote_manual_baslik_dogrula', ['jsonb', 'uuid', 'uuid', 'text', 'bool']],
       ['quote_manual_kalem_dogrula', ['jsonb', 'uuid', 'text']],
       ['quote_manual_tarih_coz', ['jsonb', 'text', 'text']],
+      ['quote_items_baslik_surumu', []],
     ]
 
     it('BOŞLUK MUHAFIZI — yeni işlevlerin tanımı ve revoke olayı zincirde okunuyor', () => {

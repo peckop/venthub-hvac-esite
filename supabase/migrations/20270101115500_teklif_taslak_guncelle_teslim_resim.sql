@@ -56,6 +56,24 @@
 --   PT409  sürüm uyuşmadı (teklif bu arada değişti; HTTP 409)            'teklif_degisti'
 --   PT422  iskonto henüz yok / iskontolu kalem var (HTTP 422)            'iskonto_henuz_yok' | 'iskonto_mevcut_kalem'
 --   P0001  beklenmeyen: başlık satırı yazılamadı (olmamalı)
+--
+-- İSTEMCİ SÖZLEŞMESİ (sürüm): sürüm METİN olarak okunur ve AYNEN geri yollanır (PostgREST'in ISO metni ya da dönen jsonb 'surum'). JS Date'e ÇEVİRME: updated_at mikrosaniyelidir,
+--   Date milisaniyede keser ve sahte PT409 üretir. Ekran PT409 alınca "teklif bu arada değişti, yenileyin" der, teklifi yeniden okuyup yeni sürümle dener.
+--
+-- SÜRÜM KAYNAĞI: venthub_quotes.updated_at (BEFORE UPDATE tetiği set_updated_at: now() = İŞLEM BAŞLANGICI). Kalemi değiştiren her yol başlık damgasını şu şekilde ilerletir
+-- (ölçüm 2027-01-01: 2026-12-31 şema tabanı + migrations/** + supabase/functions/** + src/ + apps/site; venthub_quote_items yazanlar):
+--   yol                                                   kim                       taslakta    başlık damgası (bu dosyadan ÖNCE → SONRA)
+--   quote_manual_taslak_guncelle                          authenticated (degistir)  evet        açık UPDATE → aynı (tetik aynı değeri yazar)
+--   quote_manual_taslak_olustur (2 ve 3 parametreli)      authenticated (ekle)      yeni teklif sürüm okunmadan önce yok; INSERT başlığı
+--   create_quote_with_items / quote-request-guest (Edge)  musteri, service_role     requested   yeni teklif; n/a
+--   doğrudan INSERT (kolon grant + quote_items_insert)    admin (draft), sahip (requested)  evet  İLERLETMİYORDU → tetik ilerletir
+--   doğrudan UPDATE (unit_price, currency, valid_until, line_no, discount_rate, tax_rate, line_total, group_label;
+--     politika quote_items_update_admin; QuotesTableBody.tsx fiyat kaydı)  admin            evet        İLERLETMİYORDU → tetik ilerletir
+--   doğrudan DELETE                                       authenticated: DELETE grant'ı YOK (yalnız SELECT + kolon INSERT/UPDATE), service_role: GRANT ALL   evet (service_role)  İLERLETMİYORDU → tetik ilerletir
+--   FK products ON DELETE SET NULL                        sistem                    KAPALI      product_id NOT NULL: kullanılan ürünün silinmesi 23502 ile reddedilir (ölçüldü), kalem değişmez
+--   FK venthub_quotes ON DELETE CASCADE / teklif_toplu_sil                sistem/admin              başlık da gider; damga anlamsız
+--   admin_publish_quote ve durum işlevleri                authenticated/admin       kalem yazmaz; başlığı yazar (status değişir): damga zaten ilerler
+-- Çözüm: 3d bölümü, venthub_quote_items üzerinde ifade düzeyinde üç AFTER tetik (yalnız draft/requested başlıklar). Sınav: teklif-taslak-guncelle-pg.test.ts "kalem öteki yoldan".
 --       Denetim: admin_audit_log 'quote_manual_update' (yalnız alan ADLARI ve sayılar; ad, e-posta, telefon, tutar, uuid YAZILMAZ). Hatada 22023, yetkisizde 42501, taslak dışında 55000, bulunamazsa P0002.
 --    c) İÇ DOĞRULAYICILAR (hiçbir role açık DEĞİL): quote_manual_baslik_dogrula, quote_manual_kalem_dogrula, quote_manual_tarih_coz. Yeni aşırı yükleme ve güncelleme işlevi AYNI doğrulayıcıyı çağırır (~350 satır kopya olmaz).
 --
@@ -581,6 +599,43 @@ revoke all on function public.quote_manual_tarih_coz(jsonb, text, text) from pub
 revoke all on function public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text, boolean) from public, anon, authenticated, service_role;
 revoke all on function public.quote_manual_kalem_dogrula(jsonb, uuid, text) from public, anon, authenticated, service_role;
 
+-- 3d) KALEM DEĞİŞİMİ → BAŞLIK SÜRÜMÜ. quote_manual_taslak_guncelle'nin sürüm kaynağı venthub_quotes.updated_at'tir; kalemi başlığa dokunmadan değiştiren her yol sürümü
+--     ilerletmezse ekran bayat kalemle kayıt yapabilirdi (yol tablosu: docs/plans değil, bu dosyanın sonundaki "SÜRÜM KAYNAĞI" notu).
+--     Çözüm: venthub_quote_items üzerinde İFADE düzeyinde (statement-level) üç AFTER tetik; her biri etkilenen başlıkların updated_at'ini ilerletir, yalnız draft/requested
+--     (kalem zaten yalnız bu iki durumda değişebilir: trg_quote_items_durum_kilidi). Başlıkta başka tetik ateşlenmez: durum değişmez, yayım/bildirim tetikleri `draft -> quoted` koşulludur.
+--     Özyineleme yok (başlık UPDATE'i kalemi değiştirmez). quote_manual_taslak_guncelle başlığı zaten aynı işlemde yazar: now() işlem başlangıcıdır, değer aynı kalır, sürüm dönüşü bozulmaz.
+create or replace function public.quote_items_baslik_surumu()
+returns trigger
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $f$
+begin
+  update public.venthub_quotes q
+     set updated_at = now()
+   where q.id in (select d.quote_id from degisen d)
+     and q.status in ('draft', 'requested');
+  return null;
+end
+$f$;
+
+comment on function public.quote_items_baslik_surumu() is 'STS-175: TETIK FONKSIYONU (hicbir role acik degil). venthub_quote_items degisince etkilenen draft/requested basliklarin updated_at degerini ilerletir (quote_manual_taslak_guncelle surum kapisi icin).';
+revoke all on function public.quote_items_baslik_surumu() from public, anon, authenticated, service_role;
+
+create or replace trigger trg_quote_items_surum_ekle
+  after insert on public.venthub_quote_items
+  referencing new table as degisen
+  for each statement execute function public.quote_items_baslik_surumu();
+create or replace trigger trg_quote_items_surum_guncelle
+  after update on public.venthub_quote_items
+  referencing new table as degisen
+  for each statement execute function public.quote_items_baslik_surumu();
+create or replace trigger trg_quote_items_surum_sil
+  after delete on public.venthub_quote_items
+  referencing old table as degisen
+  for each statement execute function public.quote_items_baslik_surumu();
+
 -- ═════════════════════════════════════════════════════════════════
 -- 4) quote_manual_taslak_olustur(jsonb, jsonb, uuid): YENİ AŞIRI YÜKLEME (eski iki parametreli imza DÜŞMEZ)
 -- ═════════════════════════════════════════════════════════════════
@@ -771,7 +826,9 @@ begin
   if v_kalem_var then
     if exists (select 1 from jsonb_array_elements(p_kalemler) x(value)
                 where jsonb_typeof(x.value) = 'object' and jsonb_typeof(x.value -> 'discount_rate') = 'number'
-                  and (x.value ->> 'discount_rate')::numeric <> 0 and (x.value ->> 'discount_rate')::numeric between 0 and 100) then
+                  -- sayı olmayan değer numeric'e çevrilmesin: çevirme CASE içinde (planlayıcı sırası garantisi yok)
+                  and (case when jsonb_typeof(x.value -> 'discount_rate') = 'number' then (x.value ->> 'discount_rate')::numeric end) <> 0
+                  and (case when jsonb_typeof(x.value -> 'discount_rate') = 'number' then (x.value ->> 'discount_rate')::numeric end) between 0 and 100) then
       raise exception 'iskonto_henuz_yok' using errcode = 'PT422';
     end if;
     if exists (select 1 from public.venthub_quote_items i where i.quote_id = p_teklif and i.tenant_id = v_kiraci and coalesce(i.discount_rate, 0) <> 0) then
@@ -924,7 +981,7 @@ end
 $f$;
 
 comment on function public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, timestamptz, uuid) is
-  'STS-175: mevcut elle teklif taslagini gunceller. Kapi icerde: erp_yetki_alan_k(teklif, degistir) (ekle degil), kiraci canli profilden, baslik satiri FOR UPDATE; yalniz source manual ve status draft (baska durumda 55000); yonetici ya da teklifin sorumlusu. p_baslik: yalniz currency, teslim_tarihi, resimleri_gizle; cari yolunda yetkili_id, proje_id, yer_id, teklif_turu, gecerlilik_gun; eski yolda contact_name, contact_email, contact_phone (cari ve sorumlu degismez: sorumlu icin quote_sorumlu_ata). p_kalemler null = degismez, dizi = tam liste (yerinde). Denetim satiri yalniz alan adlari. p_istek_kimligi YER TUTUCU (STS-173). Hatada 22023, yetkisizde 42501, bulunamazsa P0002.';
+  'STS-175: mevcut elle teklif taslagini gunceller. Kapi icerde: erp_yetki_alan_k(teklif, degistir) (ekle degil), kiraci canli profilden, baslik satiri FOR UPDATE; yalniz source manual ve status draft (baska durumda 55000); yonetici ya da teklifin sorumlusu. p_baslik: yalniz currency, teslim_tarihi, resimleri_gizle; cari yolunda yetkili_id, proje_id, yer_id, teklif_turu, gecerlilik_gun; eski yolda contact_name, contact_email, contact_phone (cari ve sorumlu degismez: sorumlu icin quote_sorumlu_ata). p_kalemler null = degismez, dizi = tam liste (yerinde). Denetim satiri yalniz alan adlari. p_istek_kimligi YER TUTUCU (STS-173). SURUM: p_beklenen_surum ZORUNLU (teklifin okunan updated_at degeri; NULL 22023); uyusmazsa hicbir sey yazilmaz, PT409 ileti teklif_degisti. Donus jsonb {teklif_id, surum}: surum yeni updated_at. ISTEMCI SOZLESMESI: surumu METIN olarak geri yolla; JS Date a cevirme (updated_at mikrosaniyelidir, Date milisaniyede keser: sahte PT409). Iskonto: 0 olmayan gelen kalem PT422 iskonto_henuz_yok; iskontolu mevcut kalem + kalem listesi PT422 iskonto_mevcut_kalem. Hatada 22023, yetkisizde 42501, bulunamazsa P0002, taslak degilse 55000.';
 
 revoke all on function public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, timestamptz, uuid) from public, anon, service_role;
 grant execute on function public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, timestamptz, uuid) to authenticated;
@@ -938,7 +995,7 @@ declare
   v_md5 text;
   v_imza text;
   v_acik text[] := array['public.quote_manual_taslak_olustur(jsonb, jsonb, uuid)', 'public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, timestamptz, uuid)'];
-  v_kapali text[] := array['public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text, boolean)', 'public.quote_manual_kalem_dogrula(jsonb, uuid, text)', 'public.quote_manual_tarih_coz(jsonb, text, text)'];
+  v_kapali text[] := array['public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text, boolean)', 'public.quote_manual_kalem_dogrula(jsonb, uuid, text)', 'public.quote_manual_tarih_coz(jsonb, text, text)', 'public.quote_items_baslik_surumu()'];
 begin
   -- Eski imza yerinde ve gövdesi DEĞİŞMEDİ (beklenen karma ön-guard ile aynı).
   select md5(replace(p.prosrc, E'\r', '')) into v_md5 from pg_proc p where p.oid = to_regprocedure('public.quote_manual_taslak_olustur(jsonb, jsonb)');
@@ -971,6 +1028,18 @@ begin
    where table_schema = 'public' and ((table_name = 'venthub_quotes' and column_name in ('teslim_tarihi', 'resimleri_gizle')) or (table_name = 'venthub_quote_items' and column_name = 'teslim_tarihi'));
   if v_say <> 3 then
     raise exception 'sts175 son-guard: kolon sayisi % (beklenen 3)', v_say using errcode = 'P0001';
+  end if;
+  -- quote_manual_taslak_guncelle adlı işlev TAM 1 tane (eski 4 parametreli imza bir ortamda kalmışsa sürümsüz kör yazım yolu olurdu).
+  select count(*)::int into v_say from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'quote_manual_taslak_guncelle';
+  if v_say <> 1 then
+    raise exception 'sts175 son-guard: quote_manual_taslak_guncelle sayisi % (beklenen 1)', v_say using errcode = 'P0001';
+  end if;
+  -- Üç sürüm tetiği yerinde (kalem değişimi başlık sürümünü ilerletir).
+  select count(*)::int into v_say from pg_trigger t
+   where t.tgrelid = 'public.venthub_quote_items'::regclass and not t.tgisinternal
+     and t.tgname in ('trg_quote_items_surum_ekle', 'trg_quote_items_surum_guncelle', 'trg_quote_items_surum_sil');
+  if v_say <> 3 then
+    raise exception 'sts175 son-guard: surum tetigi sayisi % (beklenen 3)', v_say using errcode = 'P0001';
   end if;
 end
 $son$;

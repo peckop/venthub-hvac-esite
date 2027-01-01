@@ -46,6 +46,10 @@ begin
 end
 $geri_on$;
 
+drop trigger if exists trg_quote_items_surum_ekle on public.venthub_quote_items;
+drop trigger if exists trg_quote_items_surum_guncelle on public.venthub_quote_items;
+drop trigger if exists trg_quote_items_surum_sil on public.venthub_quote_items;
+drop function if exists public.quote_items_baslik_surumu();
 drop function if exists public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, timestamptz, uuid);
 drop function if exists public.quote_manual_taslak_olustur(jsonb, jsonb, uuid);
 drop function if exists public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text, boolean);
@@ -63,7 +67,7 @@ declare
   v_say int;
 begin
   select count(*)::int into v_say from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'public' and p.proname in ('quote_manual_taslak_guncelle', 'quote_manual_baslik_dogrula', 'quote_manual_kalem_dogrula', 'quote_manual_tarih_coz');
+   where n.nspname = 'public' and p.proname in ('quote_items_baslik_surumu', 'quote_manual_taslak_guncelle', 'quote_manual_baslik_dogrula', 'quote_manual_kalem_dogrula', 'quote_manual_tarih_coz');
   if v_say <> 0 then
     raise exception 'STS-175 geri alma son-guard: % islev hala duruyor', v_say using errcode = 'P0001';
   end if;

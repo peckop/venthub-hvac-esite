@@ -866,8 +866,10 @@ describe.skipIf(!URL_)("INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · teklif taslak güncel
     const s0 = await Hk.surum(id)
     // doğru sürüm geçer ve YENİ sürümü döner (DB'deki updated_at ile birebir)
     const r1 = await Hk.gunSonuc(U.satisA, T_A, id, { teslim_tarihi: '2027-02-02' }, null, s0)
-    const esit = (await k.query<{ e: boolean }>('select updated_at = $2::timestamptz as e from public.venthub_quotes where id = $1', [id, r1.surum])).rows[0]?.e
-    if (r1.teklif_id !== id || esit !== true || r1.surum === undefined) ihlal.push('dogru surum: donus teklif_id/surum hatali')
+    /** Dönen sürüm DB'deki updated_at ile mikrosaniyesine kadar EŞİT mi (SQL karşılaştırması; undefined/null da false). */
+    const surumEsit = async (teklifId: string, donen: string | null | undefined): Promise<boolean> =>
+      (await k.query<{ e: boolean | null }>('select updated_at = $2::timestamptz as e from public.venthub_quotes where id = $1', [teklifId, donen ?? null])).rows[0]?.e === true
+    if (r1.teklif_id !== id || !(await surumEsit(id, r1.surum))) ihlal.push('dogru surum: donus teklif_id/surum hatali')
     const s1 = await Hk.surum(id)
     if (s1 === s0) ihlal.push('basarili yazim sonrasi surum ilerlemedi')
 
@@ -876,13 +878,19 @@ describe.skipIf(!URL_)("INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · teklif taslak güncel
     const h1 = await Hk.hata(() => Hk.gun(U.satisA, T_A, id, { teslim_tarihi: '2027-03-03' }, [KALEM({ qty: 9 })], s0))
     if (h1?.kod !== 'PT409' || h1.mesaj !== 'teklif_degisti') ihlal.push(`bayat surum: beklenen PT409 teklif_degisti, gelen ${h1?.kod ?? 'basarili'} ${h1?.mesaj ?? ''}`)
     if (JSON.stringify(await durum(id)) !== JSON.stringify(once)) ihlal.push('bayat surum: veri degisti')
+    // 1 MİKROSANİYE bayat/ileri sürüm de PT409 (karşılaştırma tam hassasiyetli; saniyeye/milisaniyeye kırpılmaz)
+    for (const isaret of ['+', '-']) {
+      const yakin = (await k.query<{ s: string }>(`select (updated_at ${isaret} interval '1 microsecond')::text as s from public.venthub_quotes where id = $1`, [id])).rows[0]?.s as string
+      const hm = await Hk.hata(() => Hk.gun(U.satisA, T_A, id, { teslim_tarihi: '2027-03-04' }, null, yakin))
+      if (hm?.kod !== 'PT409') ihlal.push(`1 mikrosaniye ${isaret}: beklenen PT409, gelen ${hm?.kod ?? 'basarili'} (bayat surum kirpiliyor)`)
+    }
     // değişiklik-yok çağrısı da sürümü ÖNCE kontrol eder (bayat sürümle no-op bile PT409)
     const h2 = await Hk.hata(() => Hk.gun(U.satisA, T_A, id, { teslim_tarihi: '2027-02-02' }, null, s0))
     if (h2?.kod !== 'PT409') ihlal.push(`bayat surum + degisiklik yok: beklenen PT409, gelen ${h2?.kod ?? 'basarili'}`)
     // değişiklik-yok + doğru sürüm: geçer, sürüm DEĞİŞMEZ ve aynı sürümü döner
     const r2 = await Hk.gunSonuc(U.satisA, T_A, id, { teslim_tarihi: '2027-02-02' })
     if ((await Hk.surum(id)) !== s1) ihlal.push('degisiklik yok: surum ilerledi')
-    if (r2.surum === undefined) ihlal.push('degisiklik yok: donus surum tasimiyor')
+    if (!(await surumEsit(id, r2.surum))) ihlal.push('degisiklik yok: donen surum DB updated_at ile esit degil')
 
     // NULL sürüm reddedilir (22023), hiçbir şey yazılmaz
     const once2 = await durum(id)
@@ -929,6 +937,61 @@ describe.skipIf(!URL_)("INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · teklif taslak güncel
     expect(iso).toContain('T')
     await H.gun(U.satisA, T_A, id, { teslim_tarihi: '2027-07-04' }, null, iso)
     expect((await H.teklif(id)).teslim_tarihi).toBe('2027-07-04')
+  })
+
+  /**
+   * KALEM YOLLARI ölçümü (OPS sorusu): kalemi başlığa dokunmadan değiştiren her yol başlık sürümünü (updated_at) ilerletmeli; eski sürümle güncelleme PT409 vermeli.
+   * Yollar: (a) admin'in kolon grant'lı doğrudan UPDATE'i (QuotesTableBody fiyat kaydı), (b) admin'in doğrudan INSERT'i, (c) service_role DELETE (süper kullanıcı temsili),
+   * (d) ürün silme: product_id NOT NULL olduğundan FK SET NULL yolu KAPALI (23502). İhlal listesi döner; gerçek migration ve tetiksiz kopya aynı ölçümle sınanır.
+   */
+  async function kalemYollariOlc(k: Client): Promise<string[]> {
+    const ihlal: string[] = []
+    const Hk = arac(k)
+    const dene = async (ad: string, hazirla: () => Promise<{ kalemler: Nesne[] }>, degistir: (id: string, urun: string) => Promise<unknown>): Promise<void> => {
+      const urun = (await k.query<{ id: string }>("insert into public.products (id, name, brand, sku, tenant_id, status) values (gen_random_uuid(), 'Gecici Urun', 'Marka', 'SKU-' || upper(substr(md5(random()::text), 1, 8)), $1, 'active') returning id", [T_A])).rows[0]?.id as string
+      const { kalemler } = await hazirla()
+      const id = await Hk.yeni(U.satisA, T_A, CARI_BASLIK(), [KALEM({ product_id: urun }), ...kalemler])
+      const s0 = await Hk.surum(id)
+      await degistir(id, urun)
+      const s1 = await Hk.surum(id)
+      if (s1 === s0) ihlal.push(`${ad}: kalem degisti ama baslik surumu ilerlemedi`)
+      const h = await Hk.hata(() => Hk.gun(U.satisA, T_A, id, { teslim_tarihi: '2027-09-09' }, null, s0))
+      if (h?.kod !== 'PT409') ihlal.push(`${ad}: eski surumle guncelle PT409 yerine ${h?.kod ?? 'basarili'} verdi`)
+      // güncel sürümle geçer (tetik sürüm zincirini bozmadı)
+      const g = await Hk.hata(() => Hk.gun(U.satisA, T_A, id, { teslim_tarihi: '2027-09-09' }))
+      if (g !== null) ihlal.push(`${ad}: guncel surumle guncelle reddedildi: ${g.kod}`)
+    }
+    const ikinci = { kalemler: [KALEM({ product_id: P_A2, qty: 1, unit_price: 50 })] }
+    await dene('admin UPDATE', async () => ikinci, (id) => Hk.olarak(U.yoneticiA, T_A, () => k.query('update public.venthub_quote_items set unit_price = 77 where quote_id = $1 and line_no = 2', [id])))
+    await dene('admin INSERT', async () => ikinci, (id) =>
+      Hk.olarak(U.yoneticiA, T_A, () => k.query("insert into public.venthub_quote_items (quote_id, tenant_id, product_id, product_name, qty) values ($1, $2, $3, 'Eklenen', 1)", [id, T_A, P_A2])))
+    await dene('DELETE (service_role temsili)', async () => ikinci, (id) => k.query('delete from public.venthub_quote_items where quote_id = $1 and line_no = 2', [id]))
+    // Ürün silme yolu KAPALI (ölçüldü 2027-01-01): FK ON DELETE SET NULL, ama product_id NOT NULL → kullanılan ürünün silinmesi 23502 ile reddedilir, kalem değişmez.
+    const kullanilan = (await k.query<{ id: string }>("insert into public.products (id, name, brand, sku, tenant_id, status) values (gen_random_uuid(), 'Gecici Urun 2', 'Marka', 'SKU-' || upper(substr(md5(random()::text), 1, 8)), $1, 'active') returning id", [T_A])).rows[0]?.id as string
+    await Hk.yeni(U.satisA, T_A, CARI_BASLIK(), [KALEM({ product_id: kullanilan })])
+    const hu = await Hk.hata(() => k.query('delete from public.products where id = $1', [kullanilan]))
+    if (hu?.kod !== '23502') ihlal.push(`urun silme: beklenen 23502 (product_id NOT NULL), gelen ${hu?.kod ?? 'basarili'}`)
+    // başlık silinince (cascade) tetik hata vermez
+    const silinen = await Hk.yeni(U.satisA, T_A, CARI_BASLIK(), [KALEM()])
+    const hs = await Hk.hata(() => k.query('delete from public.venthub_quotes where id = $1', [silinen]))
+    if (hs !== null) ihlal.push(`baslik silme (cascade) hata verdi: ${hs.kod}`)
+    return ihlal
+  }
+
+  it('güncelle KALEM YOLLARI: kalem öteki yoldan (doğrudan UPDATE/INSERT/DELETE, ürün silme) değişince başlık sürümü ilerler ve eski sürümle güncelle PT409 verir; başlık silme (cascade) hata vermez; tetik fonksiyonu hiçbir role açık değil', async () => {
+    expect(await kalemYollariOlc(c)).toEqual([])
+    const acl = await c.query<{ n: number }>("select count(*)::int as n from pg_proc p, lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where p.proname = 'quote_items_baslik_surumu' and a.privilege_type = 'EXECUTE' and a.grantee <> p.proowner")
+    expect(acl.rows[0]?.n).toBe(0)
+    const sayi = await c.query<{ n: number }>("select count(*)::int as n from pg_proc where pronamespace = 'public'::regnamespace and proname = 'quote_manual_taslak_guncelle'")
+    expect(sayi.rows[0]?.n).toBe(1)
+  }, 60_000)
+
+  it('güncelle SÜRÜM sırası: yayımlanmış teklif + bayat sürüm → 55000 (durum kapısı sürüm kapısından ÖNCE); güncel sürümle de 55000', async () => {
+    const id = await H.yeni(U.satisA, T_A, CARI_BASLIK(), [KALEM()])
+    const bayat = await H.surum(id)
+    await H.olarak(U.yoneticiA, T_A, () => c.query("select public.admin_publish_quote($1::uuid, now() + interval '30 days', 'TRY')", [id]))
+    expect((await H.hata(() => H.gun(U.satisA, T_A, id, { teslim_tarihi: '2027-01-11' }, null, bayat)))?.kod).toBe('55000')
+    expect((await H.hata(() => H.gun(U.satisA, T_A, id, { teslim_tarihi: '2027-01-11' })))?.kod).toBe('55000')
   })
 
   it('güncelle İSKONTO: gelen kalemde 0 olmayan iskonto PT422 iskonto_henuz_yok; iskontolu mevcut taslak + kalem listesi PT422 iskonto_mevcut_kalem; kalem göndermeyen güncelleme GEÇER; aralık dışı hâlâ 22023', async () => {
@@ -1232,6 +1295,51 @@ describe.skipIf(!URL_)("INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · teklif taslak güncel
     const ihlal = await veriKoluOlc(ad, k)
     expect(ihlal.length, 'for update ve status kosulu birlikte kalkinca veri kolu kirmizi vermedi: kapi kor').toBeGreaterThan(0)
     expect(ihlal.join(' | ')).toMatch(/basligi degisti/)
+  }, 90_000)
+
+  it('BOZMA 8 (for update kaldırılır): sürüm sınavının iki oturum kolu KIRMIZI verir (B, A commit olunca PT409 yerine A yı ezer)', async () => {
+    const m = lf(YOL.mig)
+    const bozuk = boz(m, 'from public.venthub_quotes q where q.id = p_teklif and q.tenant_id = v_kiraci for update;', 'from public.venthub_quotes q where q.id = p_teklif and q.tenant_id = v_kiraci;')
+    const { k, ad } = await klon('bozsurumfu')
+    await k.query(bozuk)
+    await sifirla(k)
+    const ihlal = await surumOlc(ad, k)
+    expect(ihlal.length, 'for update yokken iki oturum kolu kirmizi vermedi: kapi kor').toBeGreaterThan(0)
+    expect(ihlal.join(' | ')).toMatch(/iki oturum/)
+  }, 90_000)
+
+  it("BOZMA 9 (değişiklik-yok dönüşü 'surum', null): DB updated_at ile eşitlik ölçümü KIRMIZI verir", async () => {
+    const m = lf(YOL.mig)
+    const bozuk = boz(m, /'surum', v_q\.updated_at\)/g, "'surum', null)")
+    const { k, ad } = await klon('bozsurumnull')
+    await k.query(bozuk)
+    await sifirla(k)
+    const ihlal = await surumOlc(ad, k)
+    expect(ihlal.length, 'no-op donusunde surum null iken sinav kirmizi vermedi: kapi kor').toBeGreaterThan(0)
+    expect(ihlal.join(' | ')).toMatch(/degisiklik yok: donen surum/)
+  }, 90_000)
+
+  it('BOZMA 10 (sürüm karşılaştırması saniyeye kırpılır): 1 mikrosaniyelik bayat sürüm kolu KIRMIZI verir', async () => {
+    const m = lf(YOL.mig)
+    const bozuk = boz(m, 'if v_q.updated_at is distinct from p_beklenen_surum then', "if date_trunc('second', v_q.updated_at) is distinct from date_trunc('second', p_beklenen_surum) then")
+    const { k, ad } = await klon('bozkirp')
+    await k.query(bozuk)
+    await sifirla(k)
+    const ihlal = await surumOlc(ad, k)
+    expect(ihlal.length, 'kirpilmis karsilastirmada mikrosaniye kolu kirmizi vermedi: kapi kor').toBeGreaterThan(0)
+    expect(ihlal.join(' | ')).toMatch(/1 mikrosaniye/)
+  }, 90_000)
+
+  it('BOZMA 11 (üç sürüm tetiği kaldırılır): kalem yolları sınavı KIRMIZI verir', async () => {
+    const m = lf(YOL.mig)
+    const bozuk = boz(boz(m, /create or replace trigger trg_quote_items_surum_[a-z]+[\s\S]*?for each statement execute function public\.quote_items_baslik_surumu\(\);/g, ''), /if v_say <> 3 then\n    raise exception 'sts175 son-guard: surum tetigi[^;]*;\n  end if;/, '')
+    const { k } = await klon('boztetik')
+    await k.query(bozuk)
+    await sifirla(k)
+    const ihlal = await kalemYollariOlc(k)
+    expect(ihlal.length, 'tetiksiz kopyada kalem yollari sinavi kirmizi vermedi: kapi kor').toBeGreaterThan(0)
+    const s = ihlal.join(' | ')
+    for (const yol of ['admin UPDATE', 'admin INSERT', 'DELETE']) expect(s, yol).toContain(yol)
   }, 90_000)
 
   it('BOZMA 5 (değişiklik-yok erken dönüşü kaldırılır): aynı değerle çağrı updated_at ilerletir ve denetim satırı yazar (kırmızı); gerçek migration yeşil (yukarıdaki kol)', async () => {
