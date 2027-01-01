@@ -55,7 +55,7 @@ function ModelBasligi({ k, i, metin, mobil }: { k: KarsilastirKolonu; i: number;
   const kaldir = doldur(metin.kaldirAd, { ad: k.ad })
   return (
     <th className="kars-ust" scope="col" title={mobil ? k.ad : `${k.ad} · ${k.sku}`}>
-      <Button tur="kapat" aria-label={kaldir} title={kaldir} onClick={k.onKaldir} style={mobil ? { display: 'flex', margin: '-6px -6px -4px auto' } : { position: 'absolute', top: 'var(--bosluk-4)', right: 'var(--bosluk-4)' }}>
+      <Button tur="kapat" aria-label={kaldir} title={kaldir} onClick={k.onKaldir} style={mobil ? { display: 'flex', margin: 'calc(-1 * var(--bosluk-6)) calc(-1 * var(--bosluk-6)) calc(-1 * var(--bosluk-4)) auto' } : { position: 'absolute', top: 'var(--bosluk-4)', right: 'var(--bosluk-4)' }}>
         ✕
       </Button>
       {mobil ? <ModelNo i={i} egrisiz={k.egrisiz} /> : <Foto src={k.foto} />}
