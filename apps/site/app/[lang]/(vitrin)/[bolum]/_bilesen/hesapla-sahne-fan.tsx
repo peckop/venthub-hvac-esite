@@ -1,8 +1,8 @@
 import React from 'react'
 import { catiZ, kameraKur, kesitEt, kis, olcekBuyuk, type CizimMenfez, type CizimVerisi } from './hesapla-oda-veri'
-import { boru, cizici, DP, KART, MUT, ON, Pervane3, SahneTanim, SOL, T, T_, TER, YAZI_STIL, type Cizici } from './hesapla-sahne-3b'
+import { boru, capEni, CapYazi, cizici, DP, KART, MUT, ON, Pervane3, SahneTanim, SOL, T, T_, TER, YAZI_STIL, type Cizici } from './hesapla-sahne-3b'
 import { esyaCiz } from './hesapla-sahne-esya'
-import { yaziGenisligi, type Nokta2, type Nokta3 } from './hesapla-sahne-olcu'
+import { type Nokta2, type Nokta3 } from './hesapla-sahne-olcu'
 import { Akis, type SahneBicim } from './hesapla-sahne-ortak'
 
 /**
@@ -55,7 +55,7 @@ export function FanSahne({ W, H, dar, v, p, fmt, git }: FanSahneProps) {
         </g>
       )}
       <g aria-hidden="true">
-        {etiket.map((y, i) => <text key={i} data-ha="cap" x={f1(y.x)} y={f1(y.y)} textAnchor={y.son ? 'end' : 'middle'} style={{ ...YAZI_STIL, fontWeight: 700, fill: ON + ')' }}>{y.t}</text>)}
+        {etiket.map((y, i) => <CapYazi key={i} {...y} />)}
       </g>
     </>
   )
@@ -132,12 +132,12 @@ function kanalHatti(ana: Cizici, v: CizimVerisi, { W, dar, git, etiket }: Ek & {
 
   if (v.kanalO <= YAZI_ESIGI) return
   const ust = (x: number, yr: number): Nokta2 => { const P = q(x, ym, zd); return [P[0], P[1] - Math.max(ince / 2, yr * c.k(ym)) - 7] }
-  if (v.anaYazi !== '') { const P = ust(a + v.dis * 0.45, v.fanTip === 'kanal' || v.fanTip === null ? r : fr); etiket.push({ x: Math.min(P[0], W - yaziGenisligi(v.anaYazi, true) / 2 - 4), y: P[1], t: v.anaYazi }) }
+  if (v.anaYazi !== '') { const P = ust(a + v.dis * 0.45, v.fanTip === 'kanal' || v.fanTip === null ? r : fr); etiket.push({ x: Math.min(P[0], W - capEni(v.anaYazi) / 2 - 2), y: P[1], t: v.anaYazi }) }
   const on = enOndeki(v)
-  if (on) { const P = q(on.x, (b - on.y + ym) / 2, zd); etiket.push({ x: P[0] - Math.max(3, (on.capMm / 2000) * c.k(0)) - 5, y: P[1] + 5, t: on.yazi, son: true }) }
+  if (on) { const P = q(on.x, (b - on.y + ym) / 2, zd); etiket.push({ x: P[0] - Math.max(3, (on.capMm / 2000) * c.k(0)) - 8, y: P[1] + 5, t: on.yazi, son: true }) }
   for (const k of v.ara) {
     const E = q(k.x0, ym, zd), F = q(k.x1, ym, zd)
-    if (k.yazi !== '' && F[0] - E[0] > 48) { const P = ust((k.x0 + k.x1) / 2, k.capMm / 2000); etiket.push({ x: P[0], y: P[1], t: k.yazi }) }
+    if (k.yazi !== '' && F[0] - E[0] > capEni(k.yazi)) { const P = ust((k.x0 + k.x1) / 2, k.capMm / 2000); etiket.push({ x: P[0], y: P[1], t: k.yazi }) }
   }
 }
 

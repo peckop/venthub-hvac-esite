@@ -3,7 +3,7 @@ import { olcekCubugu } from '@/lib/hesaplayici/jet-cizim'
 import type { Kat } from '@/lib/hesaplayici/otopark-geometri'
 import { kis, type CizimVerisi } from './hesapla-oda-veri'
 import { CizimTanimi, duvarKalinligi, EgzozSimgesi, f1, okBasi, SabitKat, type CizimOlcegi } from './hesapla-otopark-cizim'
-import { ciziciUst, DP, KART, MUT, ON, T, YAZI_STIL } from './hesapla-sahne-3b'
+import { capEni, CapYazi, ciziciUst, DP, KART, MUT, ON, T, YAZI_STIL } from './hesapla-sahne-3b'
 import { esyaCiz } from './hesapla-sahne-esya'
 import { enOndeki } from './hesapla-sahne-fan'
 import { yaziGenisligi } from './hesapla-sahne-olcu'
@@ -62,7 +62,7 @@ export function OdaSahne({ W, H, dar, v, kimlik, fmt, cikis, git }: OdaSahneProp
   const cubuk = olcekCubugu(G.s, dar ? 28 : 44), cx = dar ? 12 : 16, cy = H - (dar ? 8 : 12), kol = enOndeki(v), acik = v.kanalO > 0.9 || v.duvarO > 0.9
   const yazi = (w: number): React.CSSProperties => ({ ...YAZI_STIL, fontWeight: w, fill: w > 600 ? ON + ')' : MUT + ')' })
   /** Duvarın dışındaki yazı: çıkışın üstünde ve altında ortalı, kabın dışına taşmaz. */
-  const disX = (t: string): string => f1(Math.min((duvarX + W - 4) / 2, W - 4 - yaziGenisligi(t, true) / 2))
+  const disX = (en: number): number => Math.min((duvarX + W - 4) / 2, W - 2 - en / 2)
   return (
     <>
       <defs><CizimTanimi kimlik={kimlik} /></defs>
@@ -105,10 +105,10 @@ export function OdaSahne({ W, H, dar, v, kimlik, fmt, cikis, git }: OdaSahneProp
       <g aria-hidden="true">
         {acik ? (
           <>
-            {v.anaYazi === '' ? null : <text data-ha="cap" x={disX(v.anaYazi)} y={f1(eksen - (v.duvarO > 0.9 ? 22 : Math.max(kesikY, v.fanTip === 'cati' ? 16 : 10) + 6))} textAnchor="middle" style={yazi(700)}>{v.anaYazi}</text>}
-            <text x={disX(cikis)} y={f1(eksen + (v.duvarO > 0.9 ? 30 : Math.max(kesikY, v.fanTip === 'cati' ? 16 : 10) + 16))} textAnchor="middle" style={yazi(500)}>{cikis}</text>
-            {kol ? <text data-ha="cap" x={f1(X(kol.x))} y={f1(Y(kol.y) + Math.max(4, kol.boy * G.s) / 2 + 17)} textAnchor="middle" style={yazi(700)}>{kol.yazi}</text> : null}
-            {v.ara.map((k, i) => (k.yazi !== '' && (k.x1 - k.x0) * G.s > 48 ? <text key={i} data-ha="cap" x={f1(X((k.x0 + k.x1) / 2))} y={f1(eksen - kalin(k.capMm) / 2 - 7)} textAnchor="middle" style={yazi(700)}>{k.yazi}</text> : null))}
+            {v.anaYazi === '' ? null : <CapYazi x={disX(capEni(v.anaYazi))} y={eksen - (v.duvarO > 0.9 ? 24 : Math.max(kesikY, v.fanTip === 'cati' ? 16 : 10) + 6)} t={v.anaYazi} />}
+            <text x={f1(disX(yaziGenisligi(cikis, true) + 4))} y={f1(eksen + (v.duvarO > 0.9 ? 30 : Math.max(kesikY, v.fanTip === 'cati' ? 16 : 10) + 16))} textAnchor="middle" style={yazi(500)}>{cikis}</text>
+            {kol ? <CapYazi x={X(kol.x)} y={Y(kol.y) + Math.max(4, kol.boy * G.s) / 2 + 17} t={kol.yazi} /> : null}
+            {v.ara.map((k, i) => (k.yazi !== '' && (k.x1 - k.x0) * G.s > capEni(k.yazi) ? <CapYazi key={i} x={X((k.x0 + k.x1) / 2)} y={eksen - kalin(k.capMm) / 2 - 7} t={k.yazi} /> : null))}
           </>
         ) : null}
         <g data-ha="olcek" data-m={cubuk.m}>

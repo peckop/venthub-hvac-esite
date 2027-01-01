@@ -42,6 +42,29 @@ describe('iki görünüş aynı hesabı çizer', () => {
     }
   })
 
+  it('çap yazısı iki görünüşte aynı biçimdedir: her yazının altında onu saran koyu, yarı saydam zemin; zemin kabın içinde (TSR-341)', () => {
+    for (const o of [{ alan: '400', yuk: '6', mekan: 'depo' }, { cikis: 'duvar' }] as const) for (const dar of [false, true]) {
+      const { container, ust, sec, W } = ciz(o, { dar })
+      for (const k of [container, ust]) {
+        const L = sec('[data-ha="cap"]', k)
+        expect(L.length).toBeGreaterThan(0)
+        expect(sec('[data-ha="cap-etiket"]', k)).toHaveLength(L.length)
+        const Z = sec('[data-ha="cap-zemin"]', k).map((z) => ['x', 'y', 'width', 'height'].map((d) => Number(z.getAttribute(d))) as [number, number, number, number])
+        Z.forEach(([x, y, w, h], i) => Z.slice(i + 1).forEach(([x2, y2, w2, h2]) => expect(x + w <= x2 || x2 + w2 <= x || y + h <= y2 || y2 + h2 <= y, `${JSON.stringify(o)} ${dar} ${k === ust}`).toBe(true)))
+        for (const t of L) {
+          const z = t.previousElementSibling, x = Number(z?.getAttribute('x')), en = Number(z?.getAttribute('width')), tx = Number(t.getAttribute('x')), y = Number(t.getAttribute('y'))
+          expect(z?.getAttribute('fill')).toBe('hsl(var(--surface-deep) / .78)')
+          expect(x + en).toBeLessThanOrEqual(W)
+          expect(tx).toBeGreaterThan(x)
+          expect(tx).toBeLessThan(x + en)
+          expect(y).toBeGreaterThan(Number(z?.getAttribute('y')))
+          expect(y).toBeLessThan(Number(z?.getAttribute('y')) + Number(z?.getAttribute('height')))
+        }
+      }
+      cleanup()
+    }
+  })
+
   it('yazılan çaplar da aynı: 200 m² odada kol Ø400, ana Ø560', () => {
     const { container, ust } = ciz({ alan: '200', yuk: '4' })
     expect(yazilar(container).sort()).toEqual(['Ø400', 'Ø560'])

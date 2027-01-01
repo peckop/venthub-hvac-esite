@@ -162,7 +162,10 @@ export function urunBilgisi(urunler: HesapBaglam['urunler'], sku: string): Eylem
   return { sku, ad: kisaAd(b?.ad ?? sku), foto: b?.foto, href: b?.href }
 }
 
-/** Hava perdesi sonucu (HS2-86…HS2-88, HS2-131…HS2-135): hüküm, zeminden 15 cm, sıcak-soğuk göstergesi ve rüzgâr ayrı satırlardır. */
+/**
+ * Hava perdesi sonucu (HS2-86…HS2-88, HS2-131…HS2-135). Ana cümlenin hükmü zemin hızı, hedef ve rüzgâr sınavını BİRLİKTE söyler (TSR-341); zeminden 15 cm,
+ * sıcak-soğuk göstergesi ve rüzgârın sayıları ayrı satırlardır. Önerilecek model yoksa cümlenin yerine tek hüküm olarak nedeni (`PO.yok`) yazılır.
+ */
 export function PerdeSonucu({ h, e, PY, PO, sec }: { h: HesapBaglam; e: Eylemler; PY: PerdeSonuc | PerdeHata; PO: PerdeOneri; sec: string | null }) {
   const { A, f0 } = h
   /* TSR-334: aralık sayıları sınırlardan gelir (üretilmiş `hp.hata-olcu` 0,5 m yazıyordu) */
@@ -176,14 +179,12 @@ export function PerdeSonucu({ h, e, PY, PO, sec }: { h: HesapBaglam; e: Eylemler
   return (
     <>
       <Buyuk h={h} L={[[A('t.debi'), C ? f0(C.toplamDebi) : '–', 'm³/h'], [A('ha.perde-zemin'), C ? '≈ ' + f0(C.zeminHiz, 2) : '–', 'm/s']]} />
-      {C ? (
-        <p className="ha-cumle" aria-live="polite">
-          <Zengin s={A('ha.perde-cumle', { zemin: f0(C.zeminHiz, 2), hedef: sn(PY.hedef), sonuc: A('ha.perde-h-' + C.hukum) })} />
-        </p>
-      ) : null}
+      <p className="ha-cumle" aria-live="polite">
+        {pS ? <Zengin s={A('ha.perde-cumle', { zemin: f0(pS.zeminHiz, 2), hedef: sn(PY.hedef), sonuc: A('ha.perde-h-' + pS.hukum + (c?.yetmez ? '-ruzgar' : '')) })} /> : PO.yok ? <b>{A(PO.yok)}</b> : null}
+      </p>
       {pS && u ? (
         <Secili foto={u.foto} etiket={A(pS === L[0] ? 'ha.sec-yakin-uygun' : 'ha.sec-sectiginiz')} ad={(pS.n > 1 ? pS.n + ' × ' : '') + u.ad} ek={A('ha.perde-secili', { q: f0(pS.toplamDebi), v: f0(pS.cikisHiz, 1) })} />
-      ) : PO.yok ? <p className="ha-not">{A(PO.yok)}</p> : null}
+      ) : null}
       {C ? <p className="ha-not"><Zengin s={A(C.hiz15 >= PY.zeminMin ? 'ha.perde-15-var' : 'ha.perde-15-yok', { v: f0(C.hiz15, 2), min: f0(PY.zeminMin, 1) })} /></p> : null}
       {C ? <p className="ha-not"><Zengin s={C.dm === null ? A('ha.perde-dm-yok') : A('ha.perde-dm', { dm: f0(C.dm, 2) })} /></p> : null}
       {c ? <p className={c.yetmez ? 'ha-uyari' : 'ha-not'}>{A(c.tur === 'korunakli' ? (c.yetmez ? 'ha.perde-korunakli-yetmez' : 'ha.perde-korunakli-uygun') : c.yetmez ? 'ha.perde-ruzgar-yetmez' : 'ha.perde-ruzgar-uygun', { v: sn(c.ruzgar), p: f0(c.basinc, 1), vs: sn(KAYNAK.hpRuzgarMax.deger), ps: sn(KAYNAK.hpBasincMax.deger) })}</p> : null}

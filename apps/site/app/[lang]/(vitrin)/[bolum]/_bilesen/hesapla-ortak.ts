@@ -103,6 +103,8 @@ export const HA_TAKMA_AD: Readonly<Record<string, string>> = {
   'ha.sonuc-basinc': 't.statik-basinc',
   'ha.tablo-hiz': 't.hiz-m-s',
   'ha.tablo-pay': 'kk.c-pay',
+  'ha.tablo-sira': 'ia.hl-satir',
+  'ha.tablo-sil': 'ds.bk-sil',
   'ha.tumu': 'kt.hepsi',
   'ha.tekrar': 'tx.tekrar',
   'ha.perde-isitma': 't.isitma',

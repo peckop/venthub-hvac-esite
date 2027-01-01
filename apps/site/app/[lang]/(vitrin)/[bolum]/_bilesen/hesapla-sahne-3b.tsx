@@ -1,5 +1,5 @@
 import React from 'react'
-import { izdusum, type Kamera, type Nokta2, type Nokta3 } from './hesapla-sahne-olcu'
+import { izdusum, yaziGenisligi, type Kamera, type Nokta2, type Nokta3 } from './hesapla-sahne-olcu'
 
 /**
  * Hesapla aracı derinlikli kesit: çizim ilkelleri (tek kaçış noktalı perspektif, saf SVG). TSR-326.
@@ -135,6 +135,23 @@ export function SahneTanim() {
 
 /** Sahne yazısı stili: koyu zemin üstünde çevresi çizgili (okunurluk), boy jetonu. */
 export const YAZI_STIL = { fontSize: 'var(--size-caption)', paintOrder: 'stroke', stroke: DP + ')', strokeWidth: 3, strokeLinejoin: 'round' } as const
+
+/** Çap yazısının zemini: iki yanda boşluk ve boy, px. */
+const CAP_PAY = 6
+const CAP_BOY = 19
+/** Çap yazısının zeminiyle birlikte eni, px. */
+export const capEni = (t: string): number => yaziGenisligi(t, true) + CAP_PAY * 2
+
+/** Çap yazısı (Ø…), iki görünüşte de aynı biçim (TSR-341): yarı saydam koyu zemin ve çevre çizgisi, kanalın üstüne binse de okunur. `son`: yazı `x`te biter. */
+export function CapYazi({ x, y, t, son = false }: { x: number; y: number; t: string; son?: boolean }) {
+  const w = capEni(t)
+  return (
+    <g data-ha="cap-etiket">
+      <rect data-ha="cap-zemin" x={f(son ? x + CAP_PAY - w : x - w / 2)} y={f(y - 14)} width={f(w)} height={CAP_BOY} rx="4" fill={DP + ' / .78)'} />
+      <text data-ha="cap" x={f(x)} y={f(y)} textAnchor={son ? 'end' : 'middle'} style={{ ...YAZI_STIL, fontWeight: 700, fill: ON + ')' }}>{t}</text>
+    </g>
+  )
+}
 
 /** Kesit çerçeveleri (taramalı): zemin, iki yan, üst üç parça. `zr` üst kesit yüksekliği, `b` kutunun derinliği. */
 export function kabukKesit(c: Cizici, a: number, b: number, zr: number): void {
