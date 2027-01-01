@@ -473,10 +473,10 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
                   </button>
                 ))}
               </nav>
-              <button type="button" data-yeni-musteri-karti="" onClick={() => setMusteriAcik(true)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)', boxSizing: 'border-box', width: '100%', marginBottom: 'var(--bosluk-12)', padding: 'var(--bosluk-12)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-subtle))', color: 'hsl(var(--text-strong))', fontFamily: 'inherit', fontSize: 'var(--size-body)', textAlign: 'left', cursor: 'pointer' }}>
+              <button type="button" data-yeni-musteri-karti="" onClick={() => setMusteriAcik(true)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)', boxSizing: 'border-box', width: '100%', marginBottom: 'var(--bosluk-12)', padding: 'var(--bosluk-12)', border: 'var(--cizgi-ince) solid hsl(var(--border-row))' /* prototip [data-ms-mus-kart]: --border-row (F21) */, borderRadius: 'calc(var(--bosluk-10) / 2)' /* prototip 5: token yok, 10/2 (F21) */, background: 'hsl(var(--surface-subtle))', color: 'hsl(var(--text-strong))', fontFamily: 'inherit', fontSize: 'var(--size-body)', textAlign: 'left', cursor: 'pointer' }}>
                 <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', flex: 1, minWidth: 0 }}>
                   <small style={{ fontSize: 'var(--size-caption)', fontWeight: 600, color: 'hsl(var(--text-muted))' }}>{M('tk.ad-musteri')}</small>
-                  <b style={{ fontWeight: 700 }}>{musteriAd}</b>
+                  <b style={{ fontSize: 'var(--size-caption)', fontWeight: 700, color: 'hsl(var(--text-muted))' }}>{musteriAd}</b>
                   <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-muted))' }}>{musteriAlt}</span>
                 </span>
                 <span style={{ flex: 'none', fontWeight: 700, color: 'hsl(var(--primary-navy))' }}>{M('tk.degistir')} ›</span>

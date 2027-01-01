@@ -94,6 +94,24 @@ describe('yeni teklif kabul farkları: masaüstü', () => {
     const yok = await waitForKart(ikinci.container, 'musteri')
     expect(within(yok).queryByText(`${M('tk.g-cari')} \u2192`)).toBeNull()
   })
+
+  it('F22: cari seçiliyken Müşteri kartı satırları Risk · Açık teklif · Kazanma oranı (Vadesi geçen yok); seçilmemişken Vadesi geçen yer tutucudur', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    const bos = await waitForKart(container, 'musteri')
+    expect(within(bos).getByText(M('tk.km-gecen'))).toBeTruthy()
+    expect(within(bos).queryByText(M('tk.km-kazanma'))).toBeNull()
+    const kutu = screen.getAllByRole('combobox').find((k) => k.tagName === 'INPUT')
+    expect(kutu).toBeDefined()
+    if (kutu === undefined) return
+    fireEvent.click(kutu)
+    fireEvent.keyDown(kutu, { key: 'ArrowDown' })
+    fireEvent.keyDown(kutu, { key: 'Enter' })
+    const dolu = await waitForKart(container, 'musteri')
+    expect(within(dolu).getByText(M('tk.km-kazanma'))).toBeTruthy()
+    expect(within(dolu).queryByText(M('tk.km-gecen'))).toBeNull()
+    expect(within(dolu).getByText(M('tk.km-risk'))).toBeTruthy()
+    expect(within(dolu).getByText(M('tk.km-acik'))).toBeTruthy()
+  })
 })
 
 describe('yeni teklif kabul farkları: 375', () => {
@@ -107,6 +125,17 @@ describe('yeni teklif kabul farkları: 375', () => {
     const sekme = screen.getAllByRole('tab').find((s) => s.getAttribute('aria-selected') === 'true')
     expect(sekme?.style.background).toContain('--p2-tint')
     expect(sekme?.style.background).not.toContain('--surface-inset')
+  })
+
+  it('F21: müşteri kartı kenarı --border-row, köşe 5 (10/2), kart adı --size-caption ve --text-muted', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    const kart = await waitFor(() => container.querySelector<HTMLElement>('[data-yeni-musteri-karti]'))
+    expect(kart.style.border).toContain('--border-row')
+    expect(kart.style.border).not.toContain('--border-hairline')
+    expect(kart.style.borderRadius).toBe('calc(var(--bosluk-10) / 2)')
+    const ad = kart.querySelector('b')
+    expect(ad?.style.fontSize).toBe('var(--size-caption)')
+    expect(ad?.style.color).toContain('--text-muted')
   })
 
   it('F5 telefon: eksik satırları düğme kalır (telefon düzeni değişmedi)', async () => {

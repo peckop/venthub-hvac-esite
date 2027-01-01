@@ -60,10 +60,11 @@ export function YeniTeklifKutusu(p: KutuProps): ReactNode {
       baslik: p.cari === null ? M('tk.km-baslik') : p.cari.unvan,
       ...(p.cari?.uyari ? { metin: p.cari.uyari } : {}),
       ...(p.cari !== null && p.onCariKarti !== undefined ? { eylem: { ad: M('tk.g-cari'), onClick: p.onCariKarti } } : {}),
+      // Prototip (`teklif-mantik.js` kartMusteri): teklifte cari seçiliyse satırlar Risk · Açık teklif · Kazanma oranı; "Vadesi geçen" yalnız cari seçilmemişken (yer tutucu) çizilir.
       satirlar: [
         { ad: M('tk.km-risk'), deger: yok },
         { ad: M('tk.km-acik'), deger: yok },
-        { ad: M('tk.km-gecen'), deger: yok },
+        p.cari === null ? { ad: M('tk.km-gecen'), deger: yok } : { ad: M('tk.km-kazanma'), deger: yok },
       ],
     },
     ...(p.maliyetYetkisi
