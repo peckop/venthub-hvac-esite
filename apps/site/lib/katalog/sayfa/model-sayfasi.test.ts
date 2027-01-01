@@ -11,7 +11,7 @@ import type {
   KatalogVitrinAyari,
 } from '@/lib/services/katalog/tipler'
 import { seriKaydiOku } from './seri-kaydi'
-import { GARANTI_KAYNAGI_DOGRULANDI, egriNoktalari, modelSayfaVerisi, sonektenBirim, tabloyaGirer, type ModelEtiketleri, type ModelYukleyicileri, modelAksesuarlari } from './model-sayfasi'
+import { GARANTI_KAYNAGI_DOGRULANDI, egriNoktalari, metinSayisiniYerelle, modelSayfaVerisi, sonektenBirim, tabloyaGirer, type ModelEtiketleri, type ModelYukleyicileri, modelAksesuarlari } from './model-sayfasi'
 
 /**
  * Model sayfası verisi (TSR-150 MD): sahte olan yalnız okumalar; kural, rota tablosu ve sözlük sütunları GERÇEKTİR. Beklenen değerler
@@ -925,5 +925,22 @@ describe('modelSayfaVerisi: ses ölçüm mesafesi (URN-341)', () => {
     expect(v?.komsular.map((k) => k.tablo.sesMesafe)).toEqual([3, 3])
     const yedek = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ ozellikSozlugu: SOZLUK }), ETIKET_M)
     expect(yedek?.komsular.map((k) => k.tablo.sesMesafe)).toEqual([null, null])
+  })
+})
+
+describe('URN-446 / KTL-400: metin tutulan sayısal alan Türkçede virgüllü', () => {
+  it('birimli alanda noktalı ondalık dizgi TR\'de virgül olur, EN\'de nokta kalır', () => {
+    expect(metinSayisiniYerelle('88.9', 'tr-TR', true)).toBe('88,9')
+    expect(metinSayisiniYerelle('88.90', 'tr-TR', true)).toBe('88,90')
+    expect(metinSayisiniYerelle('-3.5', 'tr-TR', true)).toBe('-3,5')
+    expect(metinSayisiniYerelle('88.9', 'en-GB', true)).toBe('88.9')
+  })
+  it('kod, belge numarası, ölçü aralığı, birimsiz alan ve zaten virgüllü değer bozulmaz', () => {
+    expect(metinSayisiniYerelle('1.2.3', 'tr-TR', true)).toBe('1.2.3')
+    expect(metinSayisiniYerelle('3.5-4.2', 'tr-TR', true)).toBe('3.5-4.2')
+    expect(metinSayisiniYerelle('2.5', 'tr-TR', false)).toBe('2.5')
+    expect(metinSayisiniYerelle('VRT-16153', 'tr-TR', true)).toBe('VRT-16153')
+    expect(metinSayisiniYerelle('M5/G3', 'tr-TR', true)).toBe('M5/G3')
+    expect(metinSayisiniYerelle('88,9', 'tr-TR', true)).toBe('88,9')
   })
 })
