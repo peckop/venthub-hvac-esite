@@ -83,11 +83,15 @@ export function KiyasPaneli({ bant, mobil, adet, onKapat, onTemizle }: KiyasPane
   // Panel içi bağlantıya basmak HER durumda paneli kapatır (adres bulunulan sayfa olsa da yol değişmez); yeni sekme/pencere istekleri hariç.
   const baglantiTiki = (e: MouseEvent<HTMLElement>) => {
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
-    if (e.target instanceof Element && e.target.closest('a[href]') !== null) onKapat()
+    const baglanti = e.target instanceof Element ? e.target.closest('a[href]') : null
+    // Büyük çizimin "yeni sekmede aç" bağlantısı sayfadan ayrılmaz: panel açık kalır.
+    if (baglanti !== null && baglanti.getAttribute('target') !== '_blank') onKapat()
   }
   return (
     <Panel
       acik
+      // Paneldeki debi ve basınç kutusu kaydedilen bir form değildir: kapatırken "yazdıklarınız silinir" sorusu sorulmaz (URN-447).
+      sorma
       mobil={mobil}
       genislik={kiyasPaneliGenisligi(adet)}
       baslik={baslik}

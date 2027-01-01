@@ -32,6 +32,8 @@ vi.mock('./kiyas-paneli-icerik', async (orijinal) => {
 })
 
 const s = sozluk('tr')
+/** Kaldır düğmesinin adı modelle birlikte yazılır ("Kaldır: Lineo A"). */
+const KALDIR = new RegExp(`^${s['karsilastir.kaldir-ad'].replace('{ad}', '')}`)
 // Panel gövdesinin ağır bağımlılık ağacı (kıyas sayfası gövdesi, veri ucu, tablo, eğri) ilk açılışta dönüştürülür; yüklü koşuda bu tek içe aktarma waitFor ve findBy'ın 1 sn sınırını aşıp
 // "cekilen [] kaldı" kırmızısı veriyordu (URN-424). Isıtma, panel gövdesi modülünü (KP-8 sayacı) içe aktarmaz; süre yükseltilmedi, beklenti gevşetilmedi.
 beforeAll(async () => {
@@ -67,7 +69,6 @@ function yanit(url: string): KarsilastirVerisi {
           ]
         : [],
     farkYok: false,
-    egriler: [],
     oneri:
       modeller.length === 1
         ? Object.keys(MODELLER)
@@ -83,6 +84,11 @@ const cekilen: string[] = []
 function agKur(tepki: (url: string) => Response | Promise<Response> = (url) => Response.json({ durum: 'ok', veri: yanit(url) })) {
   const f = vi.fn(async (girdi: RequestInfo | URL) => {
     const url = String(girdi)
+    // Fan eğrileri tablodan sonra ayrı istekle gelir (URN-447); ana istek sayımına girmez.
+    if (url.includes('parca=egri')) {
+      const skuler = (new URL(url, 'http://yerel.test').searchParams.get('skuler') ?? '').split(',')
+      return Response.json({ durum: 'ok', egriler: skuler.map((sku) => ({ sku, kademeler: [{ ad: 'en yüksek hız', pq: [[0, 300], [500, 0]] }] })) })
+    }
     cekilen.push(url)
     return tepki(url)
   })
@@ -225,8 +231,8 @@ describe('KP-8: panel yalnız açılınca yüklenir, adres değişmez', () => {
     const { pencere } = await paneliAc()
     expect(pencere.getAttribute('aria-label')).toBe(s['ds.kars-n-model'].replace('{n}', '3'))
     expect(within(pencere).getByText(s['t.en-cok-4-model-ayni-kategoriden'])).toBeTruthy()
-    expect(await within(pencere).findByText('Debi')).toBeTruthy()
-    expect(within(pencere).getAllByRole('button', { name: s['t.kaldir'] })).toHaveLength(3)
+    expect(await within(pencere).findByText('Debi', { selector: 'th' })).toBeTruthy()
+    expect(within(pencere).getAllByRole('button', { name: KALDIR })).toHaveLength(3)
     // Panelde sayfa başlığı, konum şeridi, "Geri dön" ve ikinci <main> yok.
     expect(pencere.querySelector('main')).toBeNull()
     expect(within(pencere).queryByRole('button', { name: s['t.geri-don'] })).toBeNull()
@@ -242,7 +248,7 @@ describe('KP-10: açılış sekmesi', () => {
     const { pencere } = await paneliAc()
     const fark = await within(pencere).findByRole('tab', { name: s['ds.kars-yalniz-fark'].replace('{n}', '1') })
     expect(fark.getAttribute('aria-selected')).toBe('true')
-    expect(within(pencere).getByText('Debi')).toBeTruthy()
+    expect(within(pencere).getByText('Debi', { selector: 'th' })).toBeTruthy()
     expect(within(pencere).queryByText('Gerilim')).toBeNull()
     fireEvent.click(within(pencere).getByRole('tab', { name: s['ds.kars-tum-satir'].replace('{n}', '2') }))
     expect(within(pencere).getByText('Gerilim')).toBeTruthy()
@@ -320,7 +326,7 @@ describe('KP-15, KP-16, KP-17: kapatma ve odak', () => {
     render(<GercekKabuk />)
     await waitFor(() => expect(tepsi()).not.toBeNull())
     const { pencere } = await paneliAc()
-    await within(pencere).findByText('Debi')
+    await within(pencere).findByText('Debi', { selector: 'th' })
     const odaklanabilir = [...pencere.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
     const ilk = odaklanabilir[0]!
     const son = odaklanabilir[odaklanabilir.length - 1]!
@@ -334,6 +340,56 @@ describe('KP-15, KP-16, KP-17: kapatma ve odak', () => {
   })
 })
 
+describe('URN-447: panelde fan eğrisi girdisi', () => {
+  it('debi yazılıyken Esc ve ✕ sormadan kapatır (kaydedilen form değil); kıyas listesi kalır', async () => {
+    agKur()
+    depoyaYaz(['VRT-1', 'VRT-2'])
+    render(<GercekKabuk />)
+    await waitFor(() => expect(tepsi()).not.toBeNull())
+    const { pencere } = await paneliAc()
+    const debi = await within(pencere).findByRole('textbox', { name: s['t.debi'] })
+    act(() => debi.focus())
+    fireEvent.change(debi, { target: { value: '400' } })
+    fireEvent.click(within(pencere).getByRole('button', { name: s['t.kapat'] }))
+    await waitFor(() => expect(panel()).toBeNull())
+    expect(depoListesi()).toEqual(['VRT-1', 'VRT-2'])
+  })
+
+  it('ölçü çizimi büyük açılıyken Esc yalnız çizimi ilgilendirir, panel açık kalır; yeni sekme bağlantısı paneli kapatmaz', async () => {
+    agKur((url) =>
+      Response.json({
+        durum: 'ok',
+        veri: {
+          ...yanit(url),
+          olcu: {
+            grup: 'Boyut ve ağırlık',
+            sira: 1,
+            cizimsiz: [],
+            bolumler: [{ cizimler: [{ src: 'https://medya.venthub.com.tr/olcu/a.png', konum: { A: [0.1, 0.2] }, ek: {} }], seriAdi: 'Lineo', birim: 'mm', uye: [0, 1], satirlar: [{ harf: 'A', degerler: ['210', '230'] }] }],
+          },
+        },
+      }),
+    )
+    depoyaYaz(['VRT-1', 'VRT-2'])
+    const gezinme = (e: Event) => e.preventDefault()
+    document.addEventListener('click', gezinme)
+    try {
+      render(<GercekKabuk />)
+      await waitFor(() => expect(tepsi()).not.toBeNull())
+      const { pencere } = await paneliAc()
+      fireEvent.click(await within(pencere).findByRole('button', { name: new RegExp(`^${s['ds.olculer']}`) }))
+      fireEvent.click(within(pencere).getByRole('button', { name: s['karsilastir.buyuk-ac'] }))
+      const buyuk = pencere.querySelector('dialog')!
+      fireEvent.keyDown(buyuk, { key: 'Escape' })
+      fireEvent.click(within(buyuk).getByText(s['karsilastir.yeni-sekme']))
+      expect(pencere.isConnected).toBe(true)
+      expect(document.querySelector('[data-panel-govde]')).not.toBeNull()
+    } finally {
+      document.removeEventListener('click', gezinme)
+    }
+  })
+})
+
 describe('KP-13: panelde kaldırma tepsiyle eşzamanlı', () => {
   it('2 modelden biri kaldırılınca tepsi 1 modele iner; panel "Bir model daha seçin", aynı seriden öneri ve seriye dön gösterir; öneri 2. modeli ekler', async () => {
     agKur()
@@ -341,8 +397,8 @@ describe('KP-13: panelde kaldırma tepsiyle eşzamanlı', () => {
     render(<GercekKabuk />)
     await waitFor(() => expect(tepsi()).not.toBeNull())
     const { pencere } = await paneliAc()
-    await within(pencere).findByText('Debi')
-    fireEvent.click(within(pencere).getAllByRole('button', { name: s['t.kaldir'] })[0]!)
+    await within(pencere).findByText('Debi', { selector: 'th' })
+    fireEvent.click(within(pencere).getAllByRole('button', { name: KALDIR })[0]!)
     // Panel ve tepsi aynı depodan: kaldırılan model ikisinde de yok.
     await within(pencere).findByText(s['t.bir-model-daha-secin'])
     expect(depoListesi()).toEqual(['VRT-2'])
@@ -353,7 +409,7 @@ describe('KP-13: panelde kaldırma tepsiyle eşzamanlı', () => {
     expect(within(pencere).getByRole('link', { name: /Lineo Quiet/ }).getAttribute('href')).toBe('/tr/urunler/lineo')
     // Öneri ikinci modeli ekler: tablo geri gelir.
     fireEvent.click(oneri)
-    await within(pencere).findByText('Debi')
+    await within(pencere).findByText('Debi', { selector: 'th' })
     expect(depoListesi()).toEqual(['VRT-2', 'VRT-1'])
   })
 
@@ -377,7 +433,7 @@ describe('KP-14: panelin sonundaki "Sırada ne var?" bandı', () => {
     render(<GercekKabuk />)
     await waitFor(() => expect(tepsi()).not.toBeNull())
     const { pencere } = await paneliAc()
-    await within(pencere).findByText('Debi')
+    await within(pencere).findByText('Debi', { selector: 'th' })
     expect(within(pencere).getByText(s['ss.sirada'])).toBeTruthy()
     expect(within(pencere).getByRole('button', { name: new RegExp(s['ss.urunler'].replace(/\s*[→↑]\s*$/, '')) })).toBeTruthy()
     expect(pencere.querySelector('a[href*="karsilastir"], a[href*="compare"]')).toBeNull()
@@ -422,8 +478,8 @@ describe('KP-14: panelin sonundaki "Sırada ne var?" bandı', () => {
       render(<GercekKabuk />)
       await waitFor(() => expect(tepsi()).not.toBeNull())
       const { pencere } = await paneliAc()
-      await within(pencere).findByText('Debi')
-      fireEvent.click(within(pencere).getAllByRole('button', { name: s['t.kaldir'] })[0]!)
+      await within(pencere).findByText('Debi', { selector: 'th' })
+      fireEvent.click(within(pencere).getAllByRole('button', { name: KALDIR })[0]!)
       const baglanti = await within(pencere).findByRole('link', { name: /Lineo Quiet/ })
       fireEvent.click(baglanti, { ctrlKey: true })
       fireEvent.click(baglanti, { metaKey: true })
@@ -447,7 +503,7 @@ describe('KP-19: telefon', () => {
     render(<GercekKabuk />)
     await waitFor(() => expect(tepsi()).not.toBeNull())
     const { pencere } = await paneliAc()
-    await within(pencere).findByText('Debi')
+    await within(pencere).findByText('Debi', { selector: 'th' })
     const cubukKab = pencere.querySelector<HTMLElement>('[data-kiyas-alt-cubuk]')!
     // Panelin alt bölümünde TAM iki düğme: "Temizle" ve "Kapat" (Panel.eylemler'in eklediği "Vazgeç" yok).
     // K-L3 (URN-387 ek): prototipte iki düğme ALT ALTA, tam genişlik (343x48 @375): Kapat üstte, Temizle altta.
@@ -477,7 +533,7 @@ describe('KP-19: telefon', () => {
     render(<GercekKabuk />)
     await waitFor(() => expect(tepsi()).not.toBeNull())
     const { pencere } = await paneliAc()
-    await within(pencere).findByText('Debi')
+    await within(pencere).findByText('Debi', { selector: 'th' })
     fireEvent.click(within(pencere.querySelector<HTMLElement>('[data-kiyas-alt-cubuk]')!).getByRole('button', { name: s['js.Temizle'] }))
     await waitFor(() => expect(panel()).toBeNull())
     expect(depoListesi()).toEqual([])

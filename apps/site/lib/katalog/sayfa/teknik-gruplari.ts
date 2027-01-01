@@ -95,7 +95,8 @@ export function teknikGruplariProtokol(degerler: ReadonlyMap<string, string>, tu
         }
       }
       if (v === undefined || v === '') continue
-      const ad = aralikSatiri ? (ALANLAR.sicaklik ?? alan) : alan
+      // URN-447: kıyasta iki sıcaklık alanı tek satırdır ("Çalışma sıcaklığı"); biri ortam, öteki en yüksek çalışma değeri kayıtlı modeller iki ayrı satıra bölünüp boş hücre bırakmaz.
+      const ad = aralikSatiri || (tumAlanlar && id === 'enyuksek_calisma_sicakligi') ? (ALANLAR.sicaklik ?? alan) : alan
       satirlar.push({ ad: dil === 'tr' ? ad.tr : ad.en, v })
     }
     if (satirlar.length > 0) gruplar.push({ kod, ad: (dil === 'tr' ? adlar[0] : adlar[1]) ?? kod, satirlar })
@@ -107,6 +108,12 @@ export function teknikGruplariProtokol(degerler: ReadonlyMap<string, string>, tu
 export function alanAdi(id: string, dil: Dil): string | null {
   const alan = ALANLAR[id]
   return alan === undefined ? null : dil === 'tr' ? alan.tr : alan.en
+}
+
+/** Teknik grubun dildeki adı ("Boyut ve ağırlık"); o grupta tablo satırı olmasa da bölüm başlığı yazılabilsin (URN-447). */
+export function grupAdi(kod: string, dil: Dil): string {
+  const adlar = GRUPLAR[kod]
+  return (dil === 'tr' ? adlar?.[0] : adlar?.[1]) ?? kod
 }
 
 /** Bu türün sözlüğünde yeri olmayan (tabloya girmeyecek) anahtarlar; ölçü anahtarları (`size_*_mm`) ayrı Ölçüler bölümündedir. */

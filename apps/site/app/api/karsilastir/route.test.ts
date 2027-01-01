@@ -13,7 +13,7 @@ const modelOku = vi.fn(async (sku: string): Promise<KatalogModel | null> => {
   if (sku === 'YOK-9') return null
   return {
     id: `m-${sku}`, aile_id: 'a1', sku, model_kodu: null, ad_tr: `Model ${sku}`, ad_en: `Model ${sku} EN`, kisa_aciklama_tr: null, kisa_aciklama_en: null,
-    slug_tr: 'model', slug_en: 'model-en', teknik: {}, teklif_modu: true, ekstra: null, kontrol: null, hiz_profili: null, isi_egrisi: null,
+    slug_tr: 'model', slug_en: 'model-en', teknik: { pq_curve: '[[0,100],[200,1]]' }, teklif_modu: true, ekstra: null, kontrol: null, hiz_profili: null, isi_egrisi: null,
   } as KatalogModel
 })
 
@@ -67,6 +67,17 @@ describe('GET /api/karsilastir', () => {
     expect(govde.veri.modeller.map((m: { sku: string }) => m.sku)).toEqual(['VRT-1', 'VRT-2', 'VRT-3', 'VRT-4'])
     expect(modelOku.mock.calls.map((c) => c[0])).toEqual(['VRT-1', 'VRT-2', 'YOK-9', 'VRT-3', 'VRT-4', 'VRT-5'])
     expect(govde.veri.modeller[0].ad).toBe('Model VRT-1 EN')
+  })
+
+  it('URN-447: parca=egri yalnız fan eğrilerini döner (tablo okunmaz); SKU yoksa boş; bilinmeyen parça 400', async () => {
+    const yanit = await GET(istek('lang=tr&skuler=VRT-1,YOK-9&parca=egri'))
+    expect(yanit.status).toBe(200)
+    expect(yanit.headers.get('Cache-Control')).toBe('public, max-age=60, s-maxage=300')
+    expect(await yanit.json()).toEqual({ durum: 'ok', egriler: [{ sku: 'VRT-1', kademeler: [{ ad: '1. hız', pq: [[0, 100], [200, 1]] }] }] })
+    expect(await (await GET(istek('lang=tr&parca=egri'))).json()).toEqual({ durum: 'ok', egriler: [] })
+    modelOku.mockClear()
+    expect((await GET(istek('lang=tr&skuler=VRT-1&parca=baska'))).status).toBe(400)
+    expect(modelOku).not.toHaveBeenCalled()
   })
 
   it('okuma düşerse 500 ve yalnız { durum: "hata" }: ayrıntı sızmaz, önbelleğe girmez', async () => {
