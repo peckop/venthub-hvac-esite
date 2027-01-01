@@ -179,17 +179,19 @@ describe('ModelGovdesi', () => {
 
   it('URN-442: kapak etiketi kaydın türünden gelir: en yüksek kayıtta "en yüksek" (TR ve EN), nominal kayıtta bugünkü etiket', () => {
     const enYuksek = [{ kod: 'debi' as const, v: '260', birim: 'm³/h', enYuksek: true as const }, { kod: 'basinc' as const, v: '147,1', birim: 'Pa', enYuksek: true as const }]
+    /* Etiket iki satıra iner (URN-442 telefon düzeltmesi): satır sonu metinde "\n", kapak etiketi `pre-line`; getByText boşlukları birleştirdiği için ham metinle aranır. */
+    const etiket = (m: string): HTMLElement[] => screen.queryAllByText((_, el) => el?.tagName === 'SPAN' && el.textContent === m && el.getAttribute('style')?.includes('pre-line') === true)
     const { unmount } = ciz({ ...VERI, kapakDegerleri: enYuksek })
-    expect(screen.getAllByText('Debi · en yüksek').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Statik basınç · en yüksek').length).toBeGreaterThan(0)
+    expect(etiket('Debi\nen yüksek').length).toBeGreaterThan(0)
+    expect(etiket('Statik basınç\nen yüksek').length).toBeGreaterThan(0)
     unmount()
     const { unmount: u2 } = ciz({ ...VERI, kapakDegerleri: enYuksek }, 'en')
-    expect(screen.getAllByText('Airflow · highest').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Static pressure · highest').length).toBeGreaterThan(0)
+    expect(etiket('Airflow\nhighest').length).toBeGreaterThan(0)
+    expect(etiket('Static pressure\nhighest').length).toBeGreaterThan(0)
     u2()
     ciz({ ...VERI, kapakDegerleri: [{ kod: 'debi', v: '100', birim: 'm³/h' }, { kod: 'basinc', v: '353', birim: 'Pa' }] })
-    expect(screen.queryByText('Debi · en yüksek')).toBeNull()
-    expect(screen.queryByText('Statik basınç · en yüksek')).toBeNull()
+    expect(etiket('Debi\nen yüksek')).toHaveLength(0)
+    expect(etiket('Statik basınç\nen yüksek')).toHaveLength(0)
   })
 
   it('değeri olmayan kart çizilmez: ses yoksa yalnız üç kart, uydurma ses aralığı yok', () => {
