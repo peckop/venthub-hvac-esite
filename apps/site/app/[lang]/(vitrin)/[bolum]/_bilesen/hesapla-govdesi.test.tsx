@@ -231,6 +231,22 @@ describe('Hesapla gövdesi: mekân ve çıkış kuralları (HS2-20…HS2-34)', (
     expect(metin()).not.toContain('⟦')
   })
 
+  it('URN-443: uç "yedek" (en yakın üç) döndürse de ticari davlumbazda yedek listesi çıkmaz, "teklif isteyin" ekranı gelir', async () => {
+    sahneCiz()
+    vi.stubGlobal('fetch', vi.fn(async (adres: string) => {
+      const g = await hesaplaSecIsle(new URL(adres, 'http://x').searchParams, async () => FAN_FIKSTUR)
+      const y = g.govde as { satirlar: unknown[]; yedek: boolean }
+      const ornek = y.satirlar[0] ?? (await hesaplaSecIsle(new URLSearchParams('lang=tr&q=170&p=100&cikis=kanal'), async () => FAN_FIKSTUR).then((r) => (r.govde as { satirlar: unknown[] }).satirlar[0]))
+      return { ok: true, status: 200, json: async () => ({ ...y, yedek: true, satirlar: [ornek] }) }
+    }))
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(screen.getByRole('radio', { name: /Mutfak/ }))
+    fireEvent.change(screen.getByLabelText('Kullanım'), { target: { value: 'ticari-mutfak' } })
+    fireEvent.change(screen.getByLabelText(/^Davlumbaz debisi/, sayiKutusu), { target: { value: '1500' } })
+    await waitFor(() => { if (!document.querySelector('[data-teklif-isteyin]')) throw new Error('teklif ekranı henüz yok') })
+    expect(document.querySelectorAll('article.ha-model')).toHaveLength(0)
+  })
+
   it('URN-443: ticari davlumbazda belgesi olan model çıkmazsa boş liste değil "teklif isteyin" ekranı gelir; ihtiyaç bağlantıda taşınır, kanal önerisi yazmaz', async () => {
     sahneCiz()
     render(<HesaplaGovdesi {...taban} />)
