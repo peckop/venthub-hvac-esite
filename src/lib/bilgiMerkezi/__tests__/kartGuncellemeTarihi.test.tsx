@@ -63,7 +63,8 @@ describe('liste kartı — güncelleme tarihi', () => {
       // BLG-91 (26 Kasım): çatı yazısının yeni başlığına giden bağlantı metni.
       ['fan-cesitleri', '2026-11-29', '29 Kasım 2026'],
       ['radyal-aksiyel-fan-secimi', '2026-11-29', '29 Kasım 2026'],
-      ['kanal-tipi-fan-nedir', '2026-11-29', '29 Kasım 2026'],
+      // OPS-1018 (1 Ocak 2027): yuvarlak kanal fanı serisi bağı listeden çıkarıldı.
+      ['kanal-tipi-fan-nedir', '2027-01-01', '1 Ocak 2027'],
       // BLG-81 R5.5 (26 Kasım): sayfa altı kategori kartı kanal tipi fanlara döndü.
       ['sessiz-fan-secimi', '2026-11-26', '26 Kasım 2026'],
     ]
