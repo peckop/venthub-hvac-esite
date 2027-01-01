@@ -12,8 +12,8 @@ export const kesisim = (pq: EgriNokta[] | null | undefined, Q: number, P: number
   const N = 200; for (let i = 1; i <= N; i++) { const b = pq[0]![0] + (qMax - pq[0]![0]) * i / N, fb = f(b); if (fb <= 0) { let lo = a, hi = b; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (f(m) > 0) lo = m; else hi = m; } const q = (lo + hi) / 2; return { q, p: egriAra(pq, q) }; } a = b; }
   return { q: qMax, p: egriAra(pq, qMax) };
 };
-/** Yeter eşiği 1 değil 1 − 1e-3: kesişim ikili aramayla bulunur ve hep çizginin hemen altından döner (0,99999); nokta tam eğri üzerindeyken "sınırda" çıkıyordu (URN-447). Binde bir, ölçüm belirsizliğinin çok altında. */
-export const YETER_ESIK = 1 - 1e-3;
+/** Yeter eşiği 1 değil 1 − 1e-6: kesişim ikili aramayla bulunur ve çizginin hemen altından döner; nokta tam eğri üzerindeyken r = 1 − ε çıkıp "sınırda" diyordu. ε ölçüldü: 6 eğri biçimi, her birinde 999 nokta, en çok 1,4e-9. Eşik yalnız bu sayısal hatayı karşılar; hüküm toleransı DEĞİLDİR (girilen değerin yuvarlanması gibi gerçek sapmalar "sınırda" kalır). */
+export const YETER_ESIK = 1 - 1e-6;
 export const hukum = (r: number | null | undefined) => r == null ? 'yok' : r >= YETER_ESIK ? (r > 1.3 ? 'buyuk' : 'yeter') : r >= 0.9 ? 'sinirda' : 'yetmez';
 /* Bir modelin bütün kademeleri için: ihtiyaca yeten ilk (en düşük) kademe; yoksa en yüksek kademenin hükmü. */
 export const calismaNoktasi = (kademeler: ReadonlyArray<FanKademe> | null | undefined, Q: number, P: number): CalismaNoktasi | null => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PressureLoss } from '@/components/ds/data/basinc'
-import { FanEgrisi, YETER_ESIK } from '@/components/ds/data/fanEgrisi'
+import { FanEgrisi } from '@/components/ds/data/fanEgrisi'
 import { MEKAN as MEKAN_METIN } from './fan-metin'
 import { adaylar, capSira, CAPLAR, ELT, fanGucu, hatHesap, ihtiyac, kanalMi, MEKAN, mekanBul, n, OZEL_AMACLI_SERILER, sy, tipSira, UC, UST, yuzdeler, type FanAdaylari } from './fan-secim'
 import { FAN_FIKSTUR } from './fan-secim.fikstur'
@@ -228,7 +228,7 @@ describe('adaylar: altın vektörler, ilk üç öneri (HS2-103)', () => {
       const A = hesapla(v).A
       if (!A) throw new Error('aday yok: ' + v.ad)
       const duz = (L: FanAdaylari['uygun']) => L.flatMap((o) => [o, ...o.oteki])
-      duz(A.uygun).forEach((o) => { expect(o.r).toBeGreaterThanOrEqual(YETER_ESIK); expect(o.r).toBeLessThanOrEqual(1.3) })
+      duz(A.uygun).forEach((o) => { expect(o.r).toBeGreaterThanOrEqual(1); expect(o.r).toBeLessThanOrEqual(1.3) })
       duz(A.sinir).forEach((o) => { expect(o.r).toBeGreaterThanOrEqual(0.9); expect(o.r).toBeLessThan(1) })
       duz(A.buyuk).forEach((o) => expect(o.r).toBeGreaterThan(1.3))
       expect(duz(A.uygun).length).toBe(A.nUygun)
