@@ -47,6 +47,11 @@ const nice = (m: number): number => {
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p
 }
 
+/** Eksen yazısının tahmini eni, px (`--size-overline` 13 px, eş genişlikli rakam; biraz geniş tutulur). */
+const yaziEni = (t: string): number => [...t].reduce((w, c) => w + ('.,/ \u00A0'.includes(c) ? 4 : c === 'm' ? 12 : c === '³' ? 5.5 : 8), 0)
+/** İki eksen yazısı arasında en az boşluk, px. */
+const YAZI_ARASI = 8
+
 const YAZI = { fontSize: 'var(--size-overline)', fill: 'hsl(var(--text-body))' } as const
 
 export function FanEgri({ kademeler, secili, Q, P, calisma, ust = 1.3, kucuk, boy = 190, fmt, metin }: FanEgriProps) {
@@ -77,6 +82,9 @@ export function FanEgri({ kademeler, secili, Q, P, calisma, ust = 1.3, kucuk, bo
   for (let i = 0; i <= 40; i++) { const q = qM * i / 40, p = P * (q / Q) * (q / Q); if (p > pM) break; sis.push([q, p]) }
   const iz = (M: number, a: number): number[] => { const L: number[] = []; for (let v = 0; v <= M + 1e-9; v += a) L.push(v); return L }
   const xi = iz(qM, sx), yi = iz(pM, sp)
+  /* Alt eksen (TSR-341): sayı, aynı satırın sağ ucundaki birime de komşu sayıya da değmez; dar kapta büyük sayılar seyrelir. */
+  const birimSol = W - mR - yaziEni(metin.birimDebi) - YAZI_ARASI, enGenis = Math.max(...xi.map((v) => yaziEni(fmt(v)))) + YAZI_ARASI
+  const xAdim = Math.max(xi.length < 6 ? 1 : 2, Math.ceil(enGenis / (X(sx) - X(0))))
   const nok = calisma && calisma.p != null ? { q: calisma.q, p: calisma.p } : null
   const etiketler = (
     <>
@@ -89,7 +97,7 @@ export function FanEgri({ kademeler, secili, Q, P, calisma, ust = 1.3, kucuk, bo
       {xi.map((v, i) => (
         <g key={'x' + v}>
           <line x1={X(v)} x2={X(v)} y1={mT} y2={H - mB} stroke="hsl(var(--border-row))" />
-          {(xi.length < 6 || i % 2 === 0) && X(v) < W - 44 ? <text x={X(v)} y={H - mB + 16} textAnchor="middle" style={YAZI}>{fmt(v)}</text> : null}
+          {i % xAdim === 0 && X(v) + yaziEni(fmt(v)) / 2 <= birimSol ? <text x={X(v)} y={H - mB + 16} textAnchor="middle" style={YAZI}>{fmt(v)}</text> : null}
         </g>
       ))}
       <text x={W - mR} y={H - 8} textAnchor="end" style={{ ...YAZI, fontWeight: 600 }}>{metin.birimDebi}</text>

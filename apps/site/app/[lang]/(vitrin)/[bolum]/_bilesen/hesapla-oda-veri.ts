@@ -1,6 +1,6 @@
 import type { Ihtiyac } from '@/lib/hesaplayici/fan-secim'
 import type { FanCikis, FanTipi } from '@/lib/hesaplayici/fan-tipler'
-import { anaKanal, odaKenarlari, type HatAgaci } from '@/lib/hesaplayici/hat-agaci'
+import { anaKanal, odaKenarlari, ORNEK_ALAN, type HatAgaci } from '@/lib/hesaplayici/hat-agaci'
 import type { MekanTuru } from '@/lib/hesaplayici/hat-veri'
 import { pozitif, type HatSatiri } from '@/lib/hesaplayici/hesap'
 import type { Esya } from './hesapla-sahne-esya'
@@ -61,8 +61,8 @@ export interface OdaVeriGirdisi {
   hiz: number | null
 }
 
-/** Ölçü bilinmiyorken çizilen örnek oda: alan m² (`hat-agaci.ts` ile aynı), tavan m. */
-const ORNEK = { alan: 20, tavan: 2.7 } as const
+/** Ölçü bilinmiyorken çizilen örnek oda: alan `hat-agaci.ts`ten (`ORNEK_ALAN`), tavan m. */
+const ORNEK_TAVAN = 2.7
 /** Davlumbazın çizildiği örnek ölçü, m. */
 const DAVLUMBAZ = { en: 2, boy: 1.2 } as const
 /** Elle yazılan dikdörtgen kanalın çizilen en büyük kenarı, mm: aşırı değer çizimi bozmasın; yazıda gerçek ölçü durur. */
@@ -76,7 +76,7 @@ const esyaSec = (esya: string | null, kullanim: MekanTuru, davlumbaz: boolean): 
   davlumbaz || kullanim === 'ticari-mutfak' ? 'ticari' : kullanim === 'lokanta' ? 'salon' : esya !== null && ESYALAR.includes(esya) ? (esya as Esya) : null
 
 export function odaVerisi({ I, agac, hat, cikis, olculu, esya, kullanim, fanTip, hiz }: OdaVeriGirdisi): OdaVeri {
-  const { a, b } = agac?.oda ?? odaKenarlari((olculu ? I.a : null) ?? ORNEK.alan), tavan = olculu ? I.h : null, h = Math.max(1, tavan ?? ORNEK.tavan)
+  const { a, b } = agac?.oda ?? odaKenarlari((olculu ? I.a : null) ?? ORNEK_ALAN), tavan = olculu ? I.h : null, h = Math.max(1, tavan ?? ORNEK_TAVAN)
   const akar = I.HQ !== null, kan = anaKanal(hat), dik = kan !== undefined && kan.tip !== 'yuvarlak'
   const mm = (v: string | undefined): number => Math.min(KENAR_ENFAZLA, pozitif(v) ?? 0)
   const anaEnMm = kan ? mm(dik ? kan.a : kan.cap) : 0, anaBoyMm = kan ? mm(dik ? kan.b : kan.cap) : 0

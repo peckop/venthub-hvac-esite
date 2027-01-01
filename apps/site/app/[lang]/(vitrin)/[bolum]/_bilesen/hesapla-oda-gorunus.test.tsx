@@ -132,15 +132,18 @@ describe('sayfada', () => {
     expect(document.body.textContent).not.toContain('⟦')
   })
 
-  it('duvardan dışarı iki görünüşte de çizilir, özet "Fan duvarda"', () => {
+  it.each([
+    ['tr', /Hava nasıl çıkacak/, /Duvardan dışarı/, ['3 boyutlu', 'Üstten, ölçekli'], ['Fan duvarda', 'Duvar geçişi Ø100 · 325 m³/h']],
+    ['en', /How will the air/, /wall/i, ['3D', 'Top view, to scale'], ['Fan in wall', 'Wall opening Ø100 · 325 m³/h']],
+  ] as const)('duvardan dışarı (%s) iki görünüşte de çizilir; özet iki satır: fan duvarda, geçişin çapı ve debisi (TSR-341)', (dil, adim, cikis, gorunusler, ozet) => {
     olc(); azalt = true
-    render(<HesaplaGovdesi {...taban('tr')} />)
-    fireEvent.click(screen.getByRole('button', { name: /Hava nasıl çıkacak/ }))
-    fireEvent.click(screen.getByRole('radio', { name: /Duvardan dışarı/ }))
-    for (const g of ['3 boyutlu', 'Üstten, ölçekli']) {
+    render(<HesaplaGovdesi {...taban(dil)} />)
+    fireEvent.click(screen.getByRole('button', { name: adim }))
+    fireEvent.click(screen.getByRole('radio', { name: cikis }))
+    for (const g of gorunusler) {
       fireEvent.click(screen.getByRole('radio', { name: g }))
       expect(document.querySelectorAll('[data-ha="duvar-fan"]'), g).toHaveLength(1)
-      expect(document.querySelector('[data-ha="ozet"]')?.textContent).toBe('Fan duvarda · Ø100')
+      expect([...document.querySelectorAll('[data-ha="ozet"]')].map((t) => t.textContent?.replace(/\u00A0/g, ' '))).toEqual(ozet)
     }
   })
 

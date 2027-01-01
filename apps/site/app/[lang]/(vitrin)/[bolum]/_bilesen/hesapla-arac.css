@@ -142,6 +142,9 @@
 
 /* hat tablosu (mühendis) */
 .ha-tablo-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-12)}
+.ha-tablo{position:relative} /* gizli sütun adı (sr-only) tablonun kaydırma kabında kalsın */
+.ha-h>label{display:block}
+.ha-sil{display:grid}
 .ha-tr{display:grid;grid-template-columns:20px minmax(150px,1.5fr) minmax(104px,1fr) 62px repeat(4,54px) 58px 74px 36px;gap:var(--bosluk-8);align-items:center;min-height:var(--kontrol-52);border-bottom:var(--cizgi-ince) solid hsl(var(--border-row))}
 .ha-th{min-height:var(--kontrol-36);border:0;border-radius:var(--radius-kucuk);background:hsl(var(--p2-tint));font-size:var(--size-overline);font-weight:600;color:hsl(var(--text-body))}
 .ha-th span:nth-child(n+4){text-align:right}
@@ -198,7 +201,7 @@
 .ha-tr [data-et]{display:flex;flex-direction:column;align-items:stretch;gap:var(--bosluk-2);text-align:left}
 .ha-tr [data-et]::before{content:attr(data-et);font-size:var(--size-overline);font-weight:600;color:hsl(var(--text-body))}
 .ha-pp b{order:0}.ha-pp i{order:3}
-.ha-tr>button{grid-column:3;justify-self:end}
+.ha-sil{grid-column:3;justify-self:end}.ha-sil:empty{display:none}
 .ha-tr:has(.ha-el) .ha-pp{grid-row:1;grid-column:3}
 .ha-kay{padding:0 var(--bosluk-14) var(--bosluk-12)}
 .ha-kay div{flex-direction:column;gap:var(--bosluk-2)}

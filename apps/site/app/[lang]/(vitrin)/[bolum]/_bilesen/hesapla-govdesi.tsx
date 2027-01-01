@@ -161,7 +161,7 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
   /* İki görünüşün tek verisi (OPS-1016): 3 boyutlu ve üstten çizim aynı `cizim` nesnesini okur */
   const [gorunus, setGorunus] = React.useState<Gorunus>('3b')
   const cizim = odaVerisi({ I, agac, hat, cikis: s.cikis, olculu: s.yontem === 'degisim', esya: I.M.esya, kullanim: s.kullanim, fanTip: secO?.tip ?? null, hiz: hs.satir[kanI]?.hiz ?? null })
-  const ozet = !Q ? [] : agac ? hatOzeti(A, agac, kan) : duvarOzeti(A, kan)
+  const ozet = !Q ? [] : agac ? hatOzeti(A, agac, kan) : duvarOzeti(A, f0, kan, Q)
   const olcuAdi = !Q ? A('ha.s-olcu-girin') : s.yontem === 'degisim' && I.a && I.h ? A('ha.s-olcu', { a: hizYaz(f0, I.a), h: hizYaz(f0, I.h) }) : A('ha.s-ornek')
   const etiketFan = gorunus === 'ust' ? (Q ? 'ha.s-plan-etiket' : 'ha.s-plan-etiket-bos') : Q ? 'ha.s-fan-etiket' : 'ha.s-fan-etiket-bos'
   const sahneEtiket = st === 'fan' ? A(etiketFan, { mekan: mekanAdi(A, s.mekan), q: f0(Q), p: f0(P), hat: ozet.join(', ') }) : A(st === 'perde' ? 'ha.s-perde-etiket' : 'ha.s-jet-etiket')

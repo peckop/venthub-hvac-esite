@@ -85,8 +85,8 @@ export function hatOzeti(A: HesaplaMetinFn, agac: HatAgaci, kan: HatSatiri | und
   ].filter((x): x is string => x !== null)
 }
 
-/** Duvardan çıkışta çizimin özeti: fan duvarda, geçişin çapı. */
-export const duvarOzeti = (A: HesaplaMetinFn, kan: HatSatiri | undefined): string[] => (!kan ? [] : [kan.tip === 'yuvarlak' ? A('ha.s-fan-duvarda', { cap: kan.cap || '–' }) : parcaAdi(A, kan, 'duvar')])
+/** Duvardan çıkışta çizimin iki satırlık özeti: fan duvarda; geçişin çapı ve debisi (TSR-341, onaylı örnek). */
+export const duvarOzeti = (A: HesaplaMetinFn, f0: Bicim, kan: HatSatiri | undefined, Q: number): string[] => (!kan ? [] : [A('ha.s-fan-duvarda'), `${parcaAdi(A, kan, 'duvar')} · ${f0(Q)} m³/h`])
 
 /** Hız yazımı: tam sayıysa ondalıksız. */
 export const hizYaz = (f0: Bicim, v: number): string => f0(v, v % 1 ? 1 : 0)
