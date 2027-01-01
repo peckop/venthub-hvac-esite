@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PressureLoss } from '@/components/ds/data/basinc'
 import { FanEgrisi } from '@/components/ds/data/fanEgrisi'
 import { MEKAN as MEKAN_METIN } from './fan-metin'
-import { adaylar, capSira, CAPLAR, ELT, fanGucu, hatHesap, ihtiyac, kanalMi, MEKAN, mekanBul, n, sy, tipSira, UC, UST, yuzdeler, type FanAdaylari } from './fan-secim'
+import { adaylar, capSira, CAPLAR, ELT, fanGucu, hatHesap, ihtiyac, kanalMi, MEKAN, mekanBul, n, OZEL_AMACLI_SERILER, sy, tipSira, UC, UST, yuzdeler, type FanAdaylari } from './fan-secim'
 import { FAN_FIKSTUR } from './fan-secim.fikstur'
 import type { FanCikis, FanSecimVeri } from './fan-tipler'
 import { hatHesapla, VARSAYILAN_HAT, type HatSatiri } from './hesap'
@@ -300,6 +300,24 @@ describe('adaylar: sıra kuralları (HS2-73, HS2-74, HS2-75)', () => {
     const genel = adaylar(FanEgrisi, veri, 170, 100, null, 'kanal', '280')
     expect((genel?.uygun ?? []).map((o) => o.m.s).sort()).toEqual(['DIGER', 'QBK'])
   })
+  it('URN-443 (OPS sınavı): özel amaçlı seriler (duman, radon kanal, sığınak ünitesi) genel öneriden çıkar; 18.000 m³/h 160 Pa kanallı hatta radyal NIMUS 501 plug KENTALFAN 630 T4\'ün önünde kalır (ikisi de tip 0, r küçük olan önce)', () => {
+    const m = (s: string, f: string, d: string, e: number) => ({ s, a: s, f, d, c: null, y: null, e, k: null, lp: null })
+    const veri: FanSecimVeri = {
+      model: [
+        m('KENTAL', 'avens-plug-fanlar', 'plug-fans', 0), m('NIMUS501', 'avens-nimus', 'centrifugal-fans', 1),
+        m('RADON', 'vortice-radon-range-circular', 'duct-fans', 2), m('BVU', 'avens-siginak-havalandirma-uniteleri', 'plug-fans', 2), m('HEAT', 'vortice-heatmaster-f400', 'roof-fans', 2),
+      ],
+      egri: [[[[[0, 1378], [21183, 235], [22538, 4]], null]], [[[[0, 3279], [15054, 1427], [18817, 29]], null]], [[[[0, 3279], [15054, 1427], [18817, 29]], null]]],
+      kullanim: {},
+    }
+    const A = adaylar(FanEgrisi, veri, 18000, 160, null, 'kanal', null)
+    const sira = (A?.uygun ?? []).map((o) => o.m.s)
+    expect(sira).not.toContain('RADON')
+    expect(sira).not.toContain('BVU')
+    expect(sira).not.toContain('HEAT')
+    expect(sira.slice(0, 2)).toEqual(['NIMUS501', 'KENTAL'])
+    expect((A?.uygun ?? []).slice(0, 2).map((o) => o.ts)).toEqual([0, 0])
+  })
   it('URN-443: kanalla çıkışta ağzı kayıtlı olmayan grup (radyal) çap sırasında geri itilmez; duvardan çıkışta eski kural', () => {
     const kanal = { s: 'KANAL', a: 'KANAL', f: 'seri-k', d: 'duct-fans', c: 100, y: 'kanal' as const, e: 0, k: null, lp: null }
     const radyal = { s: 'RADYAL', a: 'RADYAL', f: 'seri-r', d: 'centrifugal-fans', c: null, y: null, e: 1, k: null, lp: null }
@@ -323,9 +341,10 @@ describe('adaylar: sıra kuralları (HS2-73, HS2-74, HS2-75)', () => {
   })
   it('mekân süzgeci (OPS kararı 29 Aralık): kaydı YOK seri elenmez, işaretlenir; kaydı olup evet/koşullu değilse (teyit, hayır) ELENİR; "Başka yer"de süzgeç yok', () => {
     const duz = (A: FanAdaylari | null) => (A?.uygun ?? []).flatMap((o) => [o, ...o.oteki])
-    /* CA-RM 100 ES (radon serisi) hiçbir mekân kaydı taşımaz → banyoda listelenir ve işaretlidir */
+    /* URN-443: CA-RM 100 ES (radon kanal) özel amaçlıdır, banyo önerisinde yoktur; kaydı olmayan başka bir seri listelenir ve işaretlidir */
     const banyo = hesapla(VEKTOR[0] as Vektor).A
-    const kayitsiz = duz(banyo).find((o) => o.m.s === 'VRT-16277')
+    expect(duz(banyo).map((o) => o.m.s)).not.toContain('VRT-16277')
+    const kayitsiz = duz(banyo).find((o) => o.ks === 1)
     expect(kayitsiz?.ks).toBe(1)
     expect(kayitsiz?.uyg).toBeNull()
     expect(banyo?.say.kayitsiz).toBeGreaterThan(0)
@@ -337,7 +356,7 @@ describe('adaylar: sıra kuralları (HS2-73, HS2-74, HS2-75)', () => {
     /* süzgeç yoksa her model değerlendirilir ve kayıtsız sayacı sıfırdır */
     const suzsuz = adaylar(FanEgrisi, FAN_FIKSTUR, 85, 125, null, 'kanal', '125')
     expect(duz(suzsuz)).toContainEqual(expect.objectContaining({ ks: 0 }))
-    expect(suzsuz?.say.bak).toBe(FAN_FIKSTUR.model.filter((m) => m.d !== 'smoke-exhaust-fans').length)
+    expect(suzsuz?.say.bak).toBe(FAN_FIKSTUR.model.filter((m) => m.d !== 'smoke-exhaust-fans' && !OZEL_AMACLI_SERILER.has(m.f)).length)
     expect(suzsuz?.say.kayitsiz).toBe(0)
     expect(banyo?.say.bak).toBeLessThanOrEqual(FAN_FIKSTUR.model.length)
   })

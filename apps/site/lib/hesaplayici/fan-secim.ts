@@ -119,10 +119,12 @@ export const OZEL_AMACLI_GRUPLAR: ReadonlySet<string> = new Set(['smoke-exhaust-
 export const OZEL_AMACLI_SERILER: ReadonlySet<string> = new Set([
   'vortice-heatmaster-f400', 'vortice-torrette-tr-ed', 'vortice-torrette-tr-ed-v', 'vortice-mpc-ed', 'vortice-mpc-ed-f400',
   'vortice-vorticent-crc-a', 'vortice-vorticent-crc-r', 'vortice-radon-range-roof',
+  /* Radon kanal (CA-RM ES) ve sığınak havalandırma üniteleri (BVU; H13 serpinti filtreli): KTL-397 dilim 2 "Özel amaç" sütunu */
+  'vortice-radon-range-circular', 'avens-siginak-havalandirma-uniteleri',
 ])
 /**
  * Ticari mutfak (davlumbaz) seçiminde önerilen tek seri: üretici belgesinde yağlı havaya uygunluğu ve motorun hava akımının dışında olduğu AÇIKÇA yazan seri
- * (VORT QBK SAL KC EVO; KTL-397 §1). Öteki seriler "belgede yok" olduğu için önerilmez; sonuç kalmazsa liste boş döner (ekranda "teklif isteyin" hâli ayrı iş).
+ * (VORT QBK SAL KC EVO; KTL-397 §1). Öteki seriler "belgede yok" olduğu için önerilmez; sonuç kalmazsa liste boş döner; ekranda "teklif isteyin" hâli çıkar (`hesapla-modeller.tsx`, `davlumbazBos`).
  * 120 °C yalnız üç fazlı modellerde yazılıdır; tek fazlı modele sıcaklık bilgisi yazılmaz. Alan gelince bu sabit ürün kaydından okunur.
  */
 export const DAVLUMBAZ_UYGUN_SERILER: ReadonlySet<string> = new Set(['vortice-vort-qbk-sal-kc-evo'])

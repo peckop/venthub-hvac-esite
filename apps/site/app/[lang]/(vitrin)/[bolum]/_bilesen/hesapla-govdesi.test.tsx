@@ -230,6 +230,24 @@ describe('Hesapla gövdesi: mekân ve çıkış kuralları (HS2-20…HS2-34)', (
     expect(document.querySelectorAll('[data-menfez]')).toHaveLength(0)
     expect(metin()).not.toContain('⟦')
   })
+
+  it('URN-443: ticari davlumbazda belgesi olan model çıkmazsa boş liste değil "teklif isteyin" ekranı gelir; ihtiyaç bağlantıda taşınır, kanal önerisi yazmaz', async () => {
+    sahneCiz()
+    render(<HesaplaGovdesi {...taban} />)
+    fireEvent.click(screen.getByRole('radio', { name: /Mutfak/ }))
+    fireEvent.change(screen.getByLabelText('Kullanım'), { target: { value: 'ticari-mutfak' } })
+    fireEvent.change(screen.getByLabelText(/^Davlumbaz debisi/, sayiKutusu), { target: { value: '1500' } })
+    const kutu = await waitFor(() => {
+      const e = document.querySelector<HTMLElement>('[data-teklif-isteyin]')
+      if (!e) throw new Error('teklif ekranı henüz yok')
+      return e
+    })
+    expect(kutu.textContent).toContain('davlumbaz egzozuna uygun, belgesi olan bir model yok')
+    const bag = within(kutu).getByRole('link', { name: 'Bu hatla teklif iste' })
+    expect(bag.getAttribute('href')).toMatch(/^\/tr\/teklif-iste\?ihtD=1500(&ihtP=\d+)?$/)
+    expect(kutu.textContent).not.toContain('basınç kaybını düşürün')
+    expect(document.querySelectorAll('article.ha-model')).toHaveLength(0)
+  })
 })
 
 describe('Hesapla gövdesi: kollu hat tablosu (HS2-125, HS2-128)', () => {
