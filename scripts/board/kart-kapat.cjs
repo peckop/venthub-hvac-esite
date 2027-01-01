@@ -29,9 +29,28 @@ function kanbanNumaralari(govde) {
   return sonuc
 }
 
-/** Birleşme anında pencereye basılacak satırlar. `depo` = "sahip/ad" (kanıt komutu için). */
-function kartKapatSatirlari(pr, govde, depo = 'peckop/venthub-hvac-esite') {
+/**
+ * ARC-469: PR başlığında ya da gövdesinde geçen `OPS-nnnn` numaraları (`Kanban:` satırındakiler hariç). Bu numaralar kapanış
+ * kanıtı değil İŞARETTİR: OPS kartı PR'la bağlanmış ama `Kanban:` satırına yazılmamış olabilir (bu hafta böyle açık kalan kartlar vardı).
+ */
+function ekOpsNumaralari(baslik, govde, kanbanNolari = []) {
+  const sonuc = []
+  for (const m of `${baslik || ''}\n${govde || ''}`.matchAll(/(?<![A-Za-z0-9-])OPS-(\d{1,5})(?!\d)/gi)) {
+    const no = 'OPS-' + m[1]
+    if (!kanbanNolari.includes(no) && !sonuc.includes(no)) sonuc.push(no)
+  }
+  return sonuc
+}
+
+/** Birleşme anında pencereye basılacak satırlar. `depo` = "sahip/ad" (kanıt komutu için). `baslik` (ARC-469) verilirse OPS-nnnn işareti de aranır. */
+function kartKapatSatirlari(pr, govde, depo = 'peckop/venthub-hvac-esite', baslik = '') {
   const nolar = kanbanNumaralari(govde)
+  const ek = ekOpsNumaralari(baslik, govde, nolar)
+  const ekSatir = ek.length === 0 ? [] : [`KART ISARETI: PR #${pr} baslik/govdesinde ${ek.join(', ')} geciyor ama "Kanban:" satirinda yok; bagli kart varsa BITIS maddesini ayri degerlendir (Kanban: satirina yazilmadigi icin kendiliginden hatirlanmaz).`]
+  return [...kartKapatSatirlariAna(pr, nolar, depo), ...ekSatir]
+}
+
+function kartKapatSatirlariAna(pr, nolar, depo) {
   if (nolar.length === 0) {
     return [`KART KAPAT: bulunamadi — PR #${pr} govdesinde "Kanban: <no>" satiri yok; kart varsa elle kapat (kanit: gh api repos/${depo}/pulls/${pr}/merge).`]
   }
@@ -74,4 +93,4 @@ function birlesmisPrliAcikKartlar(kartlar, prler) {
   return { tek, cok }
 }
 
-module.exports = { kanbanNumaralari, kartKapatSatirlari, birlesmisPrliAcikKartlar }
+module.exports = { kanbanNumaralari, kartKapatSatirlari, ekOpsNumaralari, birlesmisPrliAcikKartlar }

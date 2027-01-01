@@ -57,6 +57,7 @@ const ILAN_BEKLEYEN = [
   /^\.githooks\/(?!.*\.md$).+$/, // §3.4 git kancaları (md hariç)
   /^\.github\/workflows\/.+\.yml$/, // §3.5 iş akışları
   /^docs\/standards\/.+\.md$/, // §3.6 cetveller — BEŞİNCİ vakanın evreni
+  /^\.(?:claude|agent)\/skills\/[^/]+\/SKILL\.md$/, // §3.3 yetenekler (ARC-469: evren listede yoktu, CI'da kırmızı veriyordu)
 ]
 
 function git(args, opts = {}) {
@@ -105,6 +106,12 @@ function kol1IlanEdilmemisBetik(kok, eklenen) {
   // görüldüğünde hepsi görmezden gelinir. Kimliği envanterin KENDİ biçiminden okuyoruz.
   return adaylar.filter((y) => {
     if (envanter.includes(y)) return false
+    // §3.3 skill kimliği (Ad × Ağaç): satır `| <no> | <ad> | <ağaç> |` (yol geçmez; yol ölçütü hep yanlış alarm verirdi).
+    const sk = /^\.(claude|agent)\/skills\/([^/]+)\/SKILL\.md$/.exec(y)
+    if (sk) {
+      const ad = sk[2].replace(/[.*+?^${}()|[\]\\]/g, '\\    if (/^docs\/standards\/.+\.md$/.test(y)) {')
+      return !new RegExp(`^\\|[^|\\n]*\\|\\s*${ad}\\s*\\|\\s*\\.${sk[1]}\\s*\\|`, 'm').test(envanter)
+    }
     if (/^docs\/standards\/.+\.md$/.test(y)) {
       const ad = path.basename(y, '.md').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       return !new RegExp(`^\\|\\s*${ad}\\s*\\|`, 'm').test(envanter)
@@ -157,7 +164,7 @@ function main() {
 
   let eklenen = []
   try {
-    eklenen = git(['diff', '--cached', '--name-only', '--diff-filter=A'])
+    eklenen = git(['diff', '--cached', '--name-only', '--diff-filter=ACR'])
       .split('\n')
       .map((s) => s.trim())
       .filter(Boolean)

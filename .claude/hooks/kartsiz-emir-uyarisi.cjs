@@ -116,6 +116,28 @@ function oncekiCalismaEksik(metin) {
   return !m || ICERIKSIZ.test(m[1].trim())
 }
 
+// ARC-469 (OPS haftalık öz-değerlendirme, 1 Ocak 2027): prototip farkı düzeltme emri GEÇMİŞ taşımıyorsa UYARI (engel değil).
+// NİÇİN: bu hafta #4062, #4202 ve duyuru şeridi "prototipte yok" emriyle yapıldı, sonra geri alındı; üçü de o farkın neden
+// bilerek bırakıldığına (karar/geçmiş) bakılmadan verilmişti. Emir: prototip göstergesi + düzelt/kaldır fiili; GEÇMİŞ: satırı yoksa.
+const PROTOTIP_GOSTERGE = /prototipte\s+yok|prototipteki\s+gibi|prototip(?:ten|le)?\s+fark|(?<![a-zçğıöşüâîû])fark(?![a-zçğıöşüâîû])/i
+const PROTOTIP_FIIL = /(?<![a-zçğıöşüâîû])(?:düzelt|duzelt|kaldır|kaldir)/i
+const GECMIS = /^[ \t>*-]*GE[ÇC][Mm][İIiı][ŞSşs][ \t]*:[ \t]*\S/im
+
+/** "OPS" ile başlayan, prototip farkı düzeltme/kaldırma emri; dolu bir `GEÇMİŞ:` satırı yoksa true. */
+function gecmisEksik(metin) {
+  if (typeof metin !== 'string' || !OPS_BASI.test(metin)) return false
+  const k = metin.toLocaleLowerCase('tr')
+  // 'fark' tek başına yetmez (her mesajda geçer): 'prototip' sözü de şart.
+  if (!/prototip/.test(k) || !PROTOTIP_GOSTERGE.test(k)) return false
+  if (!PROTOTIP_FIIL.test(k)) return false
+  return !GECMIS.test(metin)
+}
+
+const GECMIS_UYARISI =
+  'GEÇMİŞ EKSİK (ARC-469): bu mesaj prototip farkı düzeltme/kaldırma emri ama `GEÇMİŞ:` satırı yok. Farkı düzeltmeden önce ' +
+  'o öğenin neden bu halde olduğuna bak (PR, Kanban, tasarım kararı); bulguyu ya da "baktım, bilinçli fark yok" sonucunu ' +
+  '`GEÇMİŞ: ...` satırına yaz. Bu hafta #4062, #4202 ve duyuru şeridi geçmişe bakılmadan verilip geri alındı. Bu bir UYARI, mesaj gider.'
+
 const DUR_MESAJI =
   'ÖNCEKİ ÇALIŞMA EKSİK (ARC-443): bu mesaj YÖNTEM/KAYNAK satırlı bir iş emri ama dolu bir `ÖNCEKİ ÇALIŞMA:` satırı yok. ' +
   'Beş yeri ara (Kanban, git geçmişi, docs/plans ve docs/audits, sage, Linear arşivi), bulguyu ya da aranan yerleri ' +
@@ -146,6 +168,16 @@ function calistir() {
     )
     return
   }
+  if (process.env.VENTHUB_GECMIS_UYARISI_KAPAT !== '1' && gecmisEksik(mesaj)) {
+    try {
+      if (require('./bir-kez.cjs').basilsin('gecmis-eksik-uyarisi', girdi.session_id, GECMIS_UYARISI + '\n' + String(mesaj).trim().slice(0, 600))) {
+        fs.writeSync(1, JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: GECMIS_UYARISI } }) + '\n')
+        return
+      }
+    } catch {
+      /* süzme bozuldu: uyarı basılmaz, mesaj gider */
+    }
+  }
   if (siniflandir(mesaj) !== 'emir') return
   // ARC-328: aynı mesaj (yeniden deneme) oturumda ikinci kez uyarılmaz; farklı mesaj yeniden uyarılır. Süzme bozulursa uyarı basılır.
   try {
@@ -169,4 +201,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { siniflandir, emirMi, emirFiiliVar, oncekiCalismaEksik, KART_NO, UYARI }
+module.exports = { siniflandir, emirMi, emirFiiliVar, oncekiCalismaEksik, gecmisEksik, KART_NO, UYARI, GECMIS_UYARISI }

@@ -33,7 +33,7 @@ function satir(girdi, oku = prOku) {
   const p = oku(pr)
   if (!p || p.state !== 'MERGED') return null
   const { kartKapatSatirlari } = require(path.join(__dirname, '..', '..', 'scripts', 'board', 'kart-kapat.cjs'))
-  return kartKapatSatirlari(pr, p.body).join('\n').slice(0, TAVAN)
+  return kartKapatSatirlari(pr, p.body, undefined, p.title).join('\n').slice(0, TAVAN)
 }
 
 // ARC-454 (OPS 25 Aralık): AÇILIŞ UYARISI. `gh pr create` ve `gh pr edit --body` sonrası gövdede kart işareti ("Kanban: <no> (sürüyor|kapatır)")
@@ -105,7 +105,7 @@ function acilisOku(pr) {
 }
 
 function prOku(pr) {
-  const cikti = execFileSync('gh', ['pr', 'view', pr, '--json', 'state,body'], {
+  const cikti = execFileSync('gh', ['pr', 'view', pr, '--json', 'state,body,title'], {
     encoding: 'utf8',
     timeout: 15_000,
     windowsHide: true,
