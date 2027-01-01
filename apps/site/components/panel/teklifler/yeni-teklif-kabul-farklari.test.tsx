@@ -143,6 +143,13 @@ describe('yeni teklif kabul farkları: 375', () => {
     expect(sekme?.style.background).not.toContain('--surface-inset')
   })
 
+  it('F17: alt çubuktaki ⋯ düğmesi gövde metni rengindedir (prototip rgb(51,51,51), güçlü metin değil)', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    const dugme = await waitFor(() => container.querySelector<HTMLElement>('[data-yeni-diger-menu]'))
+    expect(dugme.style.color).toContain('--text-body')
+    expect(dugme.style.color).not.toContain('--text-strong')
+  })
+
   it('F21: müşteri kartı kenarı --border-row, köşe 5 (10/2), kart adı --size-caption ve --text-muted', async () => {
     const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
     const kart = await waitFor(() => container.querySelector<HTMLElement>('[data-yeni-musteri-karti]'))
