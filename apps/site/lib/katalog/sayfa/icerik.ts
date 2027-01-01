@@ -7,6 +7,7 @@ import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } 
 import { sayfaYolu } from './cozum'
 import { kasaSerisiMi } from './kasa-iliskisi'
 import { seriKaydiOku, seriKisaAdMetni } from './seri-kaydi'
+import { eslenmisSeriAdi } from './seri-adi-esleme'
 
 /**
  * Ürünler kökü, kategori ve seri sayfalarının liste içeriği (URN-189 kök + D1 + D2, OPS-754). SAF: DB satırlarını alır,
@@ -35,6 +36,15 @@ export function dilAdi(tr: string | null, en: string | null, dil: Dil): string |
  * `null` (çağıran tam ada düşer). Her seri kısa adı bu işlevden okunur ki kart, başlık ve kırıntı aynı adı göstersin.
  */
 export function aileKisaAdi(
+  aile: Pick<KatalogAile, 'kisa_ad_tr' | 'kisa_ad_en' | 'kisa_ad_kayit'> & { seri_kaydi?: unknown; kod?: string | null },
+  dil: Dil,
+): string | null {
+  // Seri adı eşlemesi (URN-363 ayrımı): kod eşlemede varsa prototip yazımı kazanır; yoksa veri adı aynen (genel dönüşüm yok).
+  return eslenmisSeriAdi(aile.kod) ?? aileKisaAdiVeri(aile, dil)
+}
+
+/** Eşlemeden ÖNCE, veri adı (UnoPIM yazımı): arama eski yazımla da bulsun diye ayrıca açık (URN-363 ayrımı). Görünen ad için `aileKisaAdi` kullanılır. */
+export function aileKisaAdiVeri(
   aile: Pick<KatalogAile, 'kisa_ad_tr' | 'kisa_ad_en' | 'kisa_ad_kayit'> & { seri_kaydi?: unknown },
   dil: Dil,
 ): string | null {
@@ -47,11 +57,11 @@ export function aileKisaAdi(
  * `seri_kaydi.kisaAd` (`kisaAdKaydi`: `{ tr, en }`, tüm kayıt okunmadan), sonra `ad_*`. Hiçbiri yoksa `null` (seri o dilde listeye girmez).
  */
 export function seriGorunenAdi(
-  seri: { kisa_ad_tr: string | null; kisa_ad_en: string | null; ad_tr: string | null; ad_en: string | null },
+  seri: { kisa_ad_tr: string | null; kisa_ad_en: string | null; ad_tr: string | null; ad_en: string | null; kod?: string | null },
   kisaAdKaydi: unknown,
   dil: Dil,
 ): string | null {
-  return dilAdi(seri.kisa_ad_tr, seri.kisa_ad_en, dil) ?? seriKisaAdMetni(kisaAdKaydi, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)
+  return eslenmisSeriAdi(seri.kod) ?? dilAdi(seri.kisa_ad_tr, seri.kisa_ad_en, dil) ?? seriKisaAdMetni(kisaAdKaydi, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)
 }
 
 /**

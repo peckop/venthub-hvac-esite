@@ -709,7 +709,7 @@ export async function seriSayfasi(
   const kapakYedegi = sirali.find((m) => m.gorseller[0] !== undefined && m.seriGorseli !== true)?.gorseller[0] ?? sirali.find((m) => m.gorseller[0] !== undefined)?.gorseller[0]
   if (kapak !== null) sonuc.kapakFoto = kapak
   else if (kapakYedegi !== undefined) sonuc.kapakFoto = kapakYedegi
-  const kisaAd = aileKisaAdi({ kisa_ad_tr: aile.kisa_ad_tr, kisa_ad_en: aile.kisa_ad_en, kisa_ad_kayit: seriKaydindanKisaAd(aile.seri_kaydi) }, dil)
+  const kisaAd = aileKisaAdi({ kod: aile.kod, kisa_ad_tr: aile.kisa_ad_tr, kisa_ad_en: aile.kisa_ad_en, kisa_ad_kayit: seriKaydindanKisaAd(aile.seri_kaydi) }, dil)
   if (kisaAd !== null && kisaAd !== ad) sonuc.kisaAd = kisaAd
   return sonuc
 }

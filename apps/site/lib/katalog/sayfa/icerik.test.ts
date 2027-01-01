@@ -213,7 +213,8 @@ describe('kart görseli (foto)', () => {
     const once = JSON.stringify(seriler)
     const [g] = kokGruplari(agac, 'tr', new Map(), seriler, [])
     const adlar = g?.turler[0]?.seriler.map((x) => x.ad)
-    expect(adlar).toEqual(['Ariett', 'Punto Serisi', 'Punto Evo / Flexo', 'Notus Serisi', 'Sırasız'])
+    // Seri adı eşlemesi (URN-363 ayrımı): `vortice-punto` ve `vortice-notus` eşlemede olduğundan prototip yazımıyla ("Punto", "Notus"); eşlemede olmayanlar veri adıyla kalır.
+    expect(adlar).toEqual(['Ariett', 'Punto', 'Punto Evo / Flexo', 'Notus', 'Sırasız'])
     expect(JSON.stringify(seriler)).toBe(once)
   })
 

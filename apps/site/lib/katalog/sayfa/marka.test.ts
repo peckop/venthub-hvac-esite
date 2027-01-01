@@ -467,7 +467,8 @@ describe('markaSayfasi: ürün grubuna göre seriler ve kapak dalları (MRK-12, 
     const esit = [e('s-press', 'vortice-vort-press', 'Press'), e('s-vario', 'vortice-vario', 'Vario'), e('s-punto', 'vortice-punto-evo', 'Punto Evo')]
     const sayfa = markaSayfasi(VORTICE, esit, 'tr', agac4)
     expect(sayfa.gruplar[0]?.seriler.map((s) => s.ad)).toEqual(['Punto Evo', 'Vario', 'Press'])
-    expect(sayfa.dallar.map((d) => d.ad)).toEqual(['Punto Evo', 'Vario', 'Press'])
+    // Dal adı seri kısa adıdır ve eşlemeden gelir (URN-363 ayrımı): `vortice-vort-press` prototipte "Vort Press"; gruptaki kart adı (`s.ad`) uzun ad kolonudur, değişmedi.
+    expect(sayfa.dallar.map((d) => d.ad)).toEqual(['Punto Evo', 'Vario', 'Vort Press'])
   })
 
   it('URN-417: marka sayfası GENEL sırayı kullanır: AVenS BVU-LS hız anahtarlarından, Vortice Punto Evo Flexo Punto Four\'dan önce (MEKAN sırasında tersi)', () => {

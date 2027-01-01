@@ -13,7 +13,7 @@ import { teknikMetni } from './grup'
 import { markasizAd, modelSatirAdi } from './grup-istemci'
 import { seriSatiri } from '@/lib/katalog/tur-sozcukleri'
 import { kartDegerleri, kategoriSutunlari, type SutunKodu } from './kart-ozellikleri'
-import { aileKisaAdi, dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
+import { aileKisaAdi, aileKisaAdiVeri, dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 
 /**
  * Arama sonuç sayfasının verisi (URN-203 D1). Veritabanına sorgu atılmaz: önbellekli katalog okumalarından (kategori ağacı, yayındaki
@@ -381,7 +381,8 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
       aile,
       ad: kart.ad,
       kart,
-      metinler: [kart.ad, kisaAd ?? '', aile.seri_kodu ?? ''],
+      // Eski yazım (veri adı) da aranır: seri adı eşlemesi görünen adı değiştirir, aramada "VORT PHANTOM" yazan yine bulur (URN-363 ayrımı).
+      metinler: [kart.ad, kisaAd ?? '', aileKisaAdiVeri(aile, dil) ?? '', aile.seri_kodu ?? ''],
       modelSayisi: seriModelleri.length,
       ...(turAdi(kategoriler, aile.kategori_id) === undefined ? {} : { turAd: turAdi(kategoriler, aile.kategori_id) as string }),
     })
