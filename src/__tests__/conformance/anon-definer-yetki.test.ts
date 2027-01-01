@@ -482,6 +482,56 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
+  // STS-175 (1 Ocak 2027, Dosya 1a): elle teklif taslağının YENİ üç parametreli aşırı yüklemesi ve "taslağı güncelle" işlevi yalnız authenticated'a açıktır (kapı içeride: erp_yetki_alan_k ekle / degistir, canlı profil);
+  // üç iç doğrulayıcı HİÇBİR istemci rolüne açık değildir (açılırsa kiracı ve yetki kapısı olmadan cari/ürün varlığı sorgulanır). Eski iki parametreli imza yukarıdaki STS-130 kolunda sabit kalır.
+  // Gövde ve ACL davranışı teklif-taslak-guncelle-pg.test.ts'tedir (gerçek Postgres: has_function_privilege, PUBLIC dahil).
+  describe('STS-175 · elle teklif taslağı: üç parametreli aşırı yükleme, güncelleme işlevi, iç doğrulayıcılar', () => {
+    const ACIK: Array<[string, string[]]> = [
+      ['quote_manual_taslak_guncelle', ['uuid', 'jsonb', 'jsonb', 'uuid']],
+    ]
+    const KAPALI: Array<[string, string[]]> = [
+      ['quote_manual_baslik_dogrula', ['jsonb', 'uuid', 'uuid', 'text']],
+      ['quote_manual_kalem_dogrula', ['jsonb', 'uuid', 'text']],
+      ['quote_manual_tarih_coz', ['jsonb', 'text', 'text']],
+    ]
+
+    it('BOŞLUK MUHAFIZI — yeni işlevlerin tanımı ve revoke olayı zincirde okunuyor', () => {
+      for (const [f, imza] of [...ACIK, ...KAPALI]) {
+        expect(sonKip(zincir, f), `${f} tanimi zincirde yok — okuyucu kor`).not.toBeNull()
+        expect(olaylar(zincir, f, 'anon', imza).length, `${f} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐quote_manual_taslak_guncelle: SECURITY DEFINER; public + anon + service_role KAPALI; authenticated AÇIK (kapı içeride: ERP teklif alanı degistir, canlı profil)', () => {
+      const imza = ['uuid', 'jsonb', 'jsonb', 'uuid']
+      expect(sonKip(zincir, 'quote_manual_taslak_guncelle'), 'quote_manual_taslak_guncelle DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'quote_manual_taslak_guncelle', rol, imza), `quote_manual_taslak_guncelle ${rol} icin ACIK — ziyaretci teklif degistirebilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'quote_manual_taslak_guncelle', 'authenticated', imza), 'quote_manual_taslak_guncelle authenticated icin KAPANMIS — panel taslak guncelleyemez').toBe(false)
+    })
+
+    it('⭐quote_manual_taslak_olustur (üç parametreli yeni imza): public + anon + service_role KAPALI; authenticated AÇIK; iki parametreli eski imza kolu bozulmaz', () => {
+      const imza = ['jsonb', 'jsonb', 'uuid']
+      const son = normalize(zincir.filter((m) => m.ad >= '20270101000000').map((m) => m.sql).join(';'))
+      expect(son, 'yeni imza revoke satiri yok').toMatch(/revoke all on function public\.quote_manual_taslak_olustur\(jsonb, jsonb, uuid\) from public, anon, service_role/)
+      expect(son, 'yeni imza authenticated grant satiri yok').toMatch(/grant execute on function public\.quote_manual_taslak_olustur\(jsonb, jsonb, uuid\) to authenticated/)
+      // Eski imza kolu (STS-130) yeni aşırı yükleme eklendikten sonra da geçerli: anon için son olay revoke, authenticated için grant.
+      expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', 'anon', imza)).toBe(true)
+      expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', 'authenticated', imza)).toBe(false)
+    })
+
+    it('⭐iç doğrulayıcılar (baslik, kalem, tarih): public, anon, authenticated, service_role için son hâl KAPALI', () => {
+      for (const [f, imza] of KAPALI) {
+        for (const rol of ['public', 'anon', 'authenticated', 'service_role']) {
+          expect(sonHalKapali(zincir, f, rol, imza), `${f} ${rol} icin ACIK — istemci kiraci/yetki kapisi olmadan dogrulayiciyi cagirabilir`).toBe(true)
+        }
+      }
+      expect(sonKip(zincir, 'quote_manual_baslik_dogrula')).toBe('definer')
+      expect(sonKip(zincir, 'quote_manual_kalem_dogrula')).toBe('definer')
+    })
+  })
+
   // ALT-307 ERP-1b (15 Aralık 2026): cari, yer ve proje şeması. On iki istemci RPC'si YALNIZ authenticated'a açıktır (finans, banka ve teminat tabloları
   // sıfır grant'lidir: tek yol bu DEFINER fonksiyonlardır; kapı her birinin içindedir: kiracı, sonra cari.onayla ya da muhasebe.gor). Dokuzu hiçbir istemci
   // rolüne açık değildir: yedi tetik/yardımcı fonksiyon (tetik fonksiyonuna EXECUTE tetik kurulurken gerekir, ateşlenirken değil; açık kalması yüzey olurdu),
