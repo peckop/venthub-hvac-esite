@@ -17,6 +17,9 @@ set statement_timeout = '60s';
 
 begin;
 
+-- Sayım ile kolon düşürme arasında yeni yazım girmesin: iki tablo sayımdan ÖNCE kilitlenir (kilit işlem sonuna kadar; lock_timeout 5 sn aşılırsa betik düşer).
+lock table public.venthub_quotes, public.venthub_quote_items in access exclusive mode;
+
 do $geri_on$
 declare
   v_say bigint := 0;
@@ -45,7 +48,7 @@ $geri_on$;
 
 drop function if exists public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, uuid);
 drop function if exists public.quote_manual_taslak_olustur(jsonb, jsonb, uuid);
-drop function if exists public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text);
+drop function if exists public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text, boolean);
 drop function if exists public.quote_manual_kalem_dogrula(jsonb, uuid, text);
 drop function if exists public.quote_manual_tarih_coz(jsonb, text, text);
 

@@ -17,7 +17,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
  *     hata hâlinde HİÇBİR iz kalmaz, başlık satırı kilidi (iki oturumlu yayım yarışı);
  *   - ön-guard: beklenen md5 bozuksa migration durur ve hiçbir şey değişmez; gövdeye boşluk / satır sonu eklenirse durur; CRLF'e çevrilmiş gövde geçer (CR karmaya girmez); ikinci uygulama hatasız;
  *   - geri alma: dolu satırda durur, boşta geri alır, ikinci koşu hatasız, migration yeniden uygulanır;
- *   - BOZMA KOLLARI (kapı kör mü): FOR UPDATE kaldırılırsa yarış sınavı, 'degistir' yerine 'ekle' konursa yetki sınavı, ön-guard kaldırılırsa guard sınavı KIRMIZI verir.
+ *   - koşullu çözümleme: iletişim/yetkili/cari YALNIZ ilgili anahtar gönderilince yeniden çözülür; değişiklik yoksa updated_at ilerlemez ve denetim satırı düşmez;
+ *   - BOZMA KOLLARI (kapı kör mü): FOR UPDATE kaldırılırsa yarış sınavı, for update + status koşulu birlikte kaldırılırsa veri kolu, 'degistir' yerine 'ekle' konursa yetki sınavı,
+ *     ön-guard kaldırılırsa guard sınavı, yeniden türetme koşulsuz yapılırsa koşullu çözümleme sınavı KIRMIZI verir.
  * KOŞUM: `VENTHUB_TEST_PG_URL` (CREATEDB + süper kullanıcı); adres yoksa DB kolları ATLANIR ve atlanmış kol YEŞİL DEĞİLDİR (`VENTHUB_TEST_PG_ZORUNLU=1`).
  * ⚠SINIRLAR: Supabase taklidi (PostgREST ve jeton kancası yok; auth.uid() taklit); net.http_post/vault sahte; tablo sahibi süper kullanıcı (FORCE RLS ölçülemez); PostgREST'in aşırı yükleme çözümü ÖLÇÜLEMEZ (yalnız SQL çözümü).
  */
@@ -194,7 +196,7 @@ describe('INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · koşum koşulu ve dosya biçimi', (
 
   it('her yeni işlev için revoke ... from public, anon AÇIK yazılı; iç yardımcılar authenticated ve service_role için de kapatılır; iki RPC yalnız authenticated a açılır', () => {
     const m = lf(YOL.mig)
-    for (const imza of ['quote_manual_tarih_coz(jsonb, text, text)', 'quote_manual_baslik_dogrula(jsonb, uuid, uuid, text)', 'quote_manual_kalem_dogrula(jsonb, uuid, text)']) {
+    for (const imza of ['quote_manual_tarih_coz(jsonb, text, text)', 'quote_manual_baslik_dogrula(jsonb, uuid, uuid, text, boolean)', 'quote_manual_kalem_dogrula(jsonb, uuid, text)']) {
       expect(m, imza).toContain(`revoke all on function public.${imza} from public, anon, authenticated, service_role;`)
     }
     for (const imza of ['quote_manual_taslak_olustur(jsonb, jsonb, uuid)', 'quote_manual_taslak_guncelle(uuid, jsonb, jsonb, uuid)']) {
@@ -398,7 +400,7 @@ describe.skipIf(!URL_)("INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · teklif taslak güncel
 
   it('GRANT MATRİSİ: iki RPC yalnız authenticated a açık; iç yardımcılar HİÇBİR role açık değil; PUBLIC, anon, service_role hiçbirinde EXECUTE almaz; eski imza yetkileri değişmedi', async () => {
     const acik = ['public.quote_manual_taslak_olustur(jsonb, jsonb, uuid)', 'public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, uuid)']
-    const kapali = ['public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text)', 'public.quote_manual_kalem_dogrula(jsonb, uuid, text)', 'public.quote_manual_tarih_coz(jsonb, text, text)']
+    const kapali = ['public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text, boolean)', 'public.quote_manual_kalem_dogrula(jsonb, uuid, text)', 'public.quote_manual_tarih_coz(jsonb, text, text)']
     const eski = 'public.quote_manual_taslak_olustur(jsonb, jsonb)'
     const oku = async (imza: string): Promise<{ anon: boolean; auth: boolean; servis: boolean; pub: boolean }> =>
       (await c.query<{ anon: boolean; auth: boolean; servis: boolean; pub: boolean }>(
@@ -424,7 +426,7 @@ describe.skipIf(!URL_)("INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · teklif taslak güncel
       ['anon guncelle', () => H.rolOlarak('anon', () => c.query("select public.quote_manual_taslak_guncelle($1::uuid, '{}'::jsonb, null::jsonb)", [YOK]))],
       ['servis olustur3', () => H.rolOlarak('service_role', () => c.query("select public.quote_manual_taslak_olustur('{}'::jsonb, '[]'::jsonb, null::uuid)"))],
       ['servis guncelle', () => H.rolOlarak('service_role', () => c.query("select public.quote_manual_taslak_guncelle($1::uuid, '{}'::jsonb, null::jsonb)", [YOK]))],
-      ['auth baslik', () => H.olarak(U.yoneticiA, T_A, () => c.query("select public.quote_manual_baslik_dogrula('{}'::jsonb, $1::uuid, $2::uuid, 'x')", [T_A, U.yoneticiA]))],
+      ['auth baslik', () => H.olarak(U.yoneticiA, T_A, () => c.query("select public.quote_manual_baslik_dogrula('{}'::jsonb, $1::uuid, $2::uuid, 'x', true)", [T_A, U.yoneticiA]))],
       ['auth kalem', () => H.olarak(U.yoneticiA, T_A, () => c.query("select public.quote_manual_kalem_dogrula('[]'::jsonb, $1::uuid, 'x')", [T_A]))],
       ['auth tarih', () => H.olarak(U.yoneticiA, T_A, () => c.query("select public.quote_manual_tarih_coz('\"2027-01-01\"'::jsonb, 'a', 'x')"))],
     ]
@@ -640,7 +642,7 @@ describe.skipIf(!URL_)("INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · teklif taslak güncel
     for (const x of [...KISISEL, 'Veli Yetkili', '55.5', '2027-03-01', id]) expect(JSON.stringify(a.map((y) => [y.before, y.after]))).not.toContain(x)
   })
 
-  it('güncelle: yalnız başlık (kalemler null) kalemleri değiştirmez; yalnız kalemler başlığı değiştirmez; null değer alanı temizler; yetkili_id null birincil yetkiliyi çözer', async () => {
+  it('güncelle: yalnız başlık (kalemler null) kalemleri değiştirmez; yalnız kalemler başlığı değiştirmez; null değer alanı temizler; yetkili_id ANAHTARI gönderilince (null dahil) birincil yetkili yeniden çözülür, gönderilmezse dokunulmaz', async () => {
     const id = await H.yeni(U.satisA, T_A, CARI_BASLIK({ yetkili_id: Y2, teslim_tarihi: '2027-05-05', resimleri_gizle: true }), [KALEM({ group_label: 'G' })])
     const k0 = await H.kalemler(id)
     await H.gun(U.satisA, T_A, id, { teslim_tarihi: null, resimleri_gizle: null })
@@ -651,6 +653,109 @@ describe.skipIf(!URL_)("INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · teklif taslak güncel
     expect(await H.teklif(id)).toMatchObject({ teslim_tarihi: '2027-08-08', yetkili_id: Y2 })
     await H.gun(U.satisA, T_A, id, { yetkili_id: null })
     expect((await H.teklif(id)).yetkili_id).toBe(Y1)
+  })
+
+  /**
+   * Koşullu çözümleme ölçümü (müdür B2 / güvenlik 1): başlık iletişimi ve yetkili YALNIZ cari_id / yetkili_id (eski yolda contact_*) gönderilince yeniden çözülür.
+   * İhlal listesi döner (boşsa davranış doğru); gerçek migration ve BOZULMUŞ kopya aynı ölçümle sınanır.
+   */
+  async function kosulluOlc(k: Client): Promise<string[]> {
+    const ihlal: string[] = []
+    const Hk = arac(k)
+    const yetkiliEkle = async (ad: string, eposta: string): Promise<string> =>
+      (await k.query<{ id: string }>("insert into public.cari_yetkili (id, tenant_id, cari_id, ad, unvan, tel, eposta, birincil) values (gen_random_uuid(), $1, $2, $3, null, '0533 000 00 01', $4, false) returning id", [T_A, CARI_A, ad, eposta])).rows[0]?.id as string
+
+    // (a) yetkili silindi (FK set null: yetkili_id NULL) + yalnız kalem güncelle → contact_* ve yetkili_id DEĞİŞMEZ (birincil yetkiliye sessizce kaymaz)
+    const ya = await yetkiliEkle('Gecici Yetkili A', 'gecici-a@example.invalid')
+    const a = await Hk.yeni(U.satisA, T_A, CARI_BASLIK({ yetkili_id: ya }), [KALEM()])
+    const a0 = await Hk.teklif(a)
+    await k.query('delete from public.cari_yetkili where id = $1', [ya])
+    const ha = await Hk.hata(() => Hk.gun(U.satisA, T_A, a, null, [KALEM({ qty: 4 })]))
+    const a1 = await Hk.teklif(a)
+    if (ha !== null) ihlal.push(`(a) yetkili silindi + yalniz kalem: hata ${ha.kod}`)
+    if (a1.yetkili_id !== null) ihlal.push(`(a) yetkili_id degisti: ${String(a1.yetkili_id)}`)
+    if (a1.contact_name !== a0.contact_name || a1.contact_email !== a0.contact_email || a1.contact_phone !== a0.contact_phone) ihlal.push('(a) contact_* yeniden turetildi')
+
+    // (b) yetkilinin e-postası değişti + yalnız kalem → contact_email DEĞİŞMEZ
+    const yb = await yetkiliEkle('Gecici Yetkili B', 'gecici-b@example.invalid')
+    const b = await Hk.yeni(U.satisA, T_A, CARI_BASLIK({ yetkili_id: yb }), [KALEM()])
+    await k.query("update public.cari_yetkili set eposta = 'degisti-b@example.invalid' where id = $1", [yb])
+    const hb = await Hk.hata(() => Hk.gun(U.satisA, T_A, b, null, [KALEM({ qty: 4 })]))
+    const b1 = await Hk.teklif(b)
+    if (hb !== null) ihlal.push(`(b) hata ${hb.kod}`)
+    if (b1.contact_email !== 'gecici-b@example.invalid') ihlal.push(`(b) contact_email yeniden turetildi: ${String(b1.contact_email)}`)
+    // pozitif kontrol: yetkili_id GÖNDERİLİNCE çözüm yenilenir (koşul hep-kapalı olmasın)
+    await Hk.gun(U.satisA, T_A, b, { yetkili_id: yb })
+    if ((await Hk.teklif(b)).contact_email !== 'degisti-b@example.invalid') ihlal.push('(b) pozitif kontrol: yetkili_id gonderilince iletisim yenilenmedi')
+
+    // (c) cari pasif + yalnız teslim_tarihi (ve para birimi) → geçer; (d) cari pasif + yetkili_id / cari_id gönder → 22023 "cari pasif"
+    const c0 = await Hk.yeni(U.satisA, T_A, CARI_BASLIK({ cari_id: CARI_A2 }), [KALEM()])
+    await k.query('update public.cari set pasif = true where id = $1', [CARI_A2])
+    try {
+      const hc = await Hk.hata(() => Hk.gun(U.satisA, T_A, c0, { teslim_tarihi: '2027-06-01', currency: 'USD' }))
+      if (hc !== null) ihlal.push(`(c) pasif cari + yalniz teslim_tarihi/currency reddedildi: ${hc.kod}`)
+      else if ((await Hk.teklif(c0)).teslim_tarihi !== '2027-06-01') ihlal.push('(c) teslim_tarihi yazilmadi')
+      for (const govde of [{ yetkili_id: Y_A2 }, { cari_id: CARI_A2 }]) {
+        const hd = await Hk.hata(() => Hk.gun(U.satisA, T_A, c0, govde))
+        if (hd?.kod !== '22023' || !/cari pasif/.test(hd.mesaj)) ihlal.push(`(d) pasif cari + ${Object.keys(govde)[0] ?? '?'}: beklenen 22023 'cari pasif', gelen ${hd?.kod ?? 'basarili'}`)
+      }
+    } finally {
+      await k.query('update public.cari set pasif = false where id = $1', [CARI_A2])
+    }
+
+    // (e) eski yol: contact_* yalnız gönderilince doğrulanır; gönderilmezse (yalnız teslim) mevcut iletişim aynen kalır
+    const e = await Hk.ac(U.satisA, T_A, ESKI_BASLIK())
+    const e0 = await Hk.teklif(e)
+    await Hk.gun(U.satisA, T_A, e, { teslim_tarihi: '2027-06-02' })
+    const e1 = await Hk.teklif(e)
+    if (e1.contact_name !== e0.contact_name || e1.contact_email !== e0.contact_email || e1.contact_phone !== e0.contact_phone) ihlal.push('(e) eski yol: yalniz teslim_tarihi iletisimi degistirdi')
+    return ihlal
+  }
+
+  it('güncelle KOŞULLU ÇÖZÜMLEME: (a) silinen yetkili + yalnız kalem → contact_* ve yetkili_id değişmez; (b) değişen yetkili e-postası yalnız kalemde yansımaz; (c) pasif cari + yalnız teslim geçer; (d) pasif cari + yetkili_id/cari_id 22023', async () => {
+    expect(await kosulluOlc(c)).toEqual([])
+  })
+
+  it('güncelle DEĞİŞİKLİK YOK: aynı başlık ya da aynı kalem listesi updated_at ilerletmez ve denetim satırı yazmaz; gerçek değişiklik ikisini de yapar; currency/gecerlilik_gun null = dokunma', async () => {
+    const id = await H.yeni(U.satisA, T_A, CARI_BASLIK({ currency: 'USD', teslim_tarihi: '2027-06-06' }), [KALEM({ qty: 2 }), KALEM({ product_id: P_A2, qty: 1, unit_price: 50 })])
+    const denetim = async (): Promise<number> => (await iz(c, id)).filter((x) => x.action === 'quote_manual_update').length
+    const once = await H.teklif(id)
+    const kal0 = await H.kalemler(id)
+    const sayi0 = await denetim()
+    expect(sayi0).toBe(0)
+    // aynı başlık değeri; aynı kalem listesi; ikisi birden; null = dokunma (currency, gecerlilik_gun)
+    for (const [ad, b, k] of [
+      ['ayni teslim', { teslim_tarihi: '2027-06-06' }, null],
+      ['ayni kalemler', null, [KALEM({ qty: 2 }), KALEM({ product_id: P_A2, qty: 1, unit_price: 50 })]],
+      ['ayni ikisi', { teslim_tarihi: '2027-06-06', currency: 'USD' }, [KALEM({ qty: 2 }), KALEM({ product_id: P_A2, qty: 1, unit_price: 50 })]],
+      ['null para/gecerlilik', { currency: null, gecerlilik_gun: null }, null],
+      ['ayni cari ve yetkili anahtari', { cari_id: CARI_A }, null],
+    ] as const) {
+      expect(await H.gun(U.satisA, T_A, id, b, k), ad).toBe(id)
+      expect(await H.teklif(id), ad).toEqual(once)
+      expect(await H.kalemler(id), ad).toEqual(kal0)
+      expect(await denetim(), ad).toBe(sayi0)
+    }
+    // gerçek değişiklik: updated_at ilerler, denetim satırı düşer (currency alanı tutarsız: yalnız para birimi adı)
+    await H.gun(U.satisA, T_A, id, { currency: 'EUR' })
+    const sonra = await H.teklif(id)
+    expect(sonra.updated_at).not.toEqual(once.updated_at)
+    const a = (await iz(c, id)).filter((x) => x.action === 'quote_manual_update')
+    expect(a).toHaveLength(1)
+    expect(a[0]).toMatchObject({ before: { kalem_sayisi: 2, currency: 'USD' }, after: { kalem_sayisi: 2, kalem_gonderildi: false, currency: 'EUR', degisen_alanlar: ['currency'] } })
+    // tek kalemde adet değişir → değişiklik sayılır
+    await H.gun(U.satisA, T_A, id, null, [KALEM({ qty: 3 }), KALEM({ product_id: P_A2, qty: 1, unit_price: 50 })])
+    expect(await denetim()).toBe(2)
+  })
+
+  it('güncelle: kalem satırında ÜRÜN değişirse kalem valid_until da sıfırlanır (selection_context ile aynı kural); ürün aynıysa korunur; denetim satırı tutar taşımaz', async () => {
+    const id = await H.yeni(U.satisA, T_A, CARI_BASLIK(), [KALEM(), KALEM({ product_id: P_A2, qty: 1, unit_price: 50 })])
+    await c.query("update public.venthub_quote_items set valid_until = now() + interval '10 days' where quote_id = $1", [id])
+    await H.gun(U.satisA, T_A, id, null, [KALEM({ qty: 5 }), KALEM({ product_id: P_A1, qty: 1, unit_price: 50 })])
+    const r = await c.query<{ line_no: number; gecerli: boolean }>('select line_no, valid_until is not null as gecerli from public.venthub_quote_items where quote_id = $1 order by line_no', [id])
+    expect(r.rows).toEqual([{ line_no: 1, gecerli: true }, { line_no: 2, gecerli: false }])
+    const a = (await iz(c, id)).filter((x) => x.action === 'quote_manual_update')
+    expect(JSON.stringify(a.map((x) => [x.before, x.after]))).not.toMatch(/unit_price|tutar|total/i)
   })
 
   it('güncelle: para birimi değişince kalemlerin para birimi AYNI işlemde eşitlenir (kalem gönderilmese de); sonradan yayım para birimi farkı nedeniyle reddedilmez', async () => {
@@ -926,7 +1031,7 @@ describe.skipIf(!URL_)("INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · teklif taslak güncel
     await k.query(lf(YOL.geri))
     await sifirla(k)
     expect(await kolonSayisi(k)).toBe(0)
-    for (const f of ['public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, uuid)', 'public.quote_manual_taslak_olustur(jsonb, jsonb, uuid)', 'public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text)', 'public.quote_manual_kalem_dogrula(jsonb, uuid, text)', 'public.quote_manual_tarih_coz(jsonb, text, text)']) expect(await islevVar(k, f), f).toBe(false)
+    for (const f of ['public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, uuid)', 'public.quote_manual_taslak_olustur(jsonb, jsonb, uuid)', 'public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text, boolean)', 'public.quote_manual_kalem_dogrula(jsonb, uuid, text)', 'public.quote_manual_tarih_coz(jsonb, text, text)']) expect(await islevVar(k, f), f).toBe(false)
     expect((await k.query<{ n: number }>("select count(*)::int as n from pg_constraint where conname in ('venthub_quotes_teslim_tarihi_ck', 'venthub_quote_items_teslim_tarihi_ck')")).rows[0]?.n).toBe(0)
     // eski imza yerinde ve gövdesi aynı; eski yolla teklif açılır; verilerimiz silinmedi
     expect(await md5Govde(k, 'public.quote_manual_taslak_olustur(jsonb, jsonb)')).toBe(sablonMd5['public.quote_manual_taslak_olustur(jsonb, jsonb)'])
@@ -966,6 +1071,80 @@ describe.skipIf(!URL_)("INV-TEKLIF-TASLAK-GUNCELLE-PG-1 · teklif taslak güncel
     expect(ihlal.length, 'FOR UPDATE yokken yaris sinavi kirmizi vermedi: kapi kor').toBeGreaterThan(0)
     expect(ihlal.join(' | ')).toMatch(/55000/)
   }, 60_000)
+
+  /**
+   * VERİ kolu (BOZMA 1 eki): for update KALKINCA yalnız hata kodu değişir (yukarıdaki kol); veri, başlık UPDATE'inin `status = 'draft'` koşuluyla da korunur.
+   * Bu ölçüm İKİSİ BİRDEN kalkınca yayım sonrası yazımın geçip geçmediğine bakar: yayımcı önce (açık işlem) → başlık-yalnız güncelleme bekler → yayım commit olur → güncelleme geçerse
+   * YAYIMLANMIŞ teklifin başlığı değişmiştir. İhlal listesi döner (boşsa veri korunuyor).
+   * ÖLÇÜLMEDİ: kalem yazımında toplam sapması; yayım sonrası kalem yazımını ayrıca quote_items_durum_kilidi engeller (üçüncü hat), bu kolda ayrı mutant kurulmadı.
+   */
+  async function veriKoluOlc(dbAd: string, k: Client): Promise<string[]> {
+    const ihlal: string[] = []
+    const Hk = arac(k)
+    const bekle = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+    const q = await Hk.yeni(U.satisA, T_A, CARI_BASLIK({ teslim_tarihi: '2027-01-10' }), [KALEM({ qty: 2, unit_price: 100 })])
+    const yay = await baglan(dbAd)
+    await yay.query('begin')
+    await yay.query('set local role authenticated')
+    await yay.query("select set_config('request.jwt.claims', $1, true)", [claims(U.yoneticiA, T_A)])
+    await yay.query("select public.admin_publish_quote($1::uuid, now() + interval '30 days', 'TRY')", [q])
+    const g = Hk.hata(() => Hk.gun(U.satisA, T_A, q, { teslim_tarihi: '2027-12-12' }))
+    await bekle(700)
+    await yay.query('commit')
+    const h = await g
+    const t = await Hk.teklif(q)
+    if (t.status !== 'quoted') ihlal.push(`yayim tamamlanmadi: ${String(t.status)}`)
+    if (t.teslim_tarihi !== '2027-01-10') ihlal.push(`yayimlanmis teklifin basligi degisti (teslim_tarihi ${String(t.teslim_tarihi)}); guncelle sonucu: ${h?.kod ?? 'basarili'}`)
+    if (h?.kod !== '55000') ihlal.push(`yayim once: guncelle 55000 yerine ${h?.kod ?? 'basarili'} verdi`)
+    return ihlal
+  }
+
+  it('güncelle VERİ kolu: gerçek migration yayım sonrası başlığı korur (55000); for update VE status koşulu BİRLİKTE kalkınca yayımlanmış teklifin başlığı değişir (kırmızı)', async () => {
+    const m = lf(YOL.mig)
+    const gercek = await klon('verigercek')
+    await gercek.k.query(m)
+    await sifirla(gercek.k)
+    expect(await veriKoluOlc(gercek.ad, gercek.k)).toEqual([])
+    const fu = boz(m, 'from public.venthub_quotes q where q.id = p_teklif and q.tenant_id = v_kiraci for update;', 'from public.venthub_quotes q where q.id = p_teklif and q.tenant_id = v_kiraci;')
+    const ikisiz = boz(fu, "where id = p_teklif and tenant_id = v_kiraci and status = 'draft' and source = 'manual';", 'where id = p_teklif and tenant_id = v_kiraci;')
+    const { k, ad } = await klon('boziki')
+    await k.query(ikisiz)
+    await sifirla(k)
+    const ihlal = await veriKoluOlc(ad, k)
+    expect(ihlal.length, 'for update ve status kosulu birlikte kalkinca veri kolu kirmizi vermedi: kapi kor').toBeGreaterThan(0)
+    expect(ihlal.join(' | ')).toMatch(/basligi degisti/)
+  }, 90_000)
+
+  it('BOZMA 5 (değişiklik-yok erken dönüşü kaldırılır): aynı değerle çağrı updated_at ilerletir ve denetim satırı yazar (kırmızı); gerçek migration yeşil (yukarıdaki kol)', async () => {
+    const m = lf(YOL.mig)
+    const bozuk = boz(m, 'if coalesce(array_length(v_degisen, 1), 0) = 0 then', 'if false then')
+    const { k } = await klon('bozerken')
+    await k.query(bozuk)
+    await sifirla(k)
+    const Hk = arac(k)
+    const id = await Hk.yeni(U.satisA, T_A, CARI_BASLIK({ teslim_tarihi: '2027-06-06' }), [KALEM()])
+    const once = await Hk.teklif(id)
+    await Hk.gun(U.satisA, T_A, id, { teslim_tarihi: '2027-06-06' })
+    const sonra = await Hk.teklif(id)
+    const denetim = (await k.query<{ n: number }>("select count(*)::int as n from public.admin_audit_log where row_pk = $1 and action = 'quote_manual_update'", [id])).rows[0]?.n
+    expect(sonra.updated_at, 'erken donus kalkinca updated_at ilerlemedi: kapi kor').not.toEqual(once.updated_at)
+    expect(denetim).toBe(1)
+  }, 60_000)
+
+  it('BOZMA 4 (yeniden türetme KOŞULSUZ yapılır): koşullu çözümleme sınavı KIRMIZI verir ((a) yetkili kayar, (b) e-posta yenilenir, (c) pasif cari kilitler); gerçek migration yeşildir', async () => {
+    const m = lf(YOL.mig)
+    const bozuk = boz(m, /v_coz := v_baslik_var and \([^;]*\);/g, 'v_coz := true;')
+    expect((bozuk.match(/v_coz := true;/g) ?? []).length, 'iki dalda da kosul kaldirilmali').toBe(2)
+    const { k } = await klon('bozkosul')
+    await k.query(bozuk)
+    await sifirla(k)
+    const ihlal = await kosulluOlc(k)
+    expect(ihlal.length, 'koşulsuz yeniden türetme koşullu çözümleme sınavında kırmızı vermedi: kapı kör').toBeGreaterThan(0)
+    const s = ihlal.join(' | ')
+    expect(s).toMatch(/\(a\)/)
+    expect(s).toMatch(/\(b\)/)
+    expect(s).toMatch(/\(c\)/)
+  }, 90_000)
 
   /** Yetki ölçümü: ihlal listesi döner (boşsa kapı sağlam). */
   async function yetkiOlc(k: Client): Promise<string[]> {

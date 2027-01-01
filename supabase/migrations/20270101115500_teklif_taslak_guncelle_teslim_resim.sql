@@ -22,16 +22,19 @@
 --       p_istek_kimligi bu dosyada YER TUTUCUDUR: hiçbir şey yapmaz (istek kimliği tablosu, saklama süresi, hız sınırı STS-173 / Dosya 2'nin işidir). Kimlik opsiyonel olduğu için korumanın atlatılabilmesi BİLİNÇLİ karardır.
 --       Davranış: eski imzayla BİREBİR (aynı doğrulamalar, aynı hata kodları ve iletileri, aynı denetim satırı) + p_baslik'te teslim_tarihi ve resimleri_gizle, kalemde teslim_tarihi ve group_label.
 --    b) quote_manual_taslak_guncelle(p_teklif uuid, p_baslik jsonb, p_kalemler jsonb, p_istek_kimligi uuid default null)  YENİ. Kapı: erp_yetki_alan_k('teklif','degistir') ('ekle' DEĞİL: yalnız ekle yetkili rol güncelleyemez);
---       kiracı canlı profilden; başlık satırı SELECT ... FOR UPDATE (yayımla yarışta toplam kalemlerden sapmaz); yalnız source=manual ve status=draft; yönetici (profil admin/super_admin) ya da teklifin SORUMLUSU güncelleyebilir
+--       kiracı canlı profilden; başlık satırı SELECT ... FOR UPDATE (erken ret ve 55000 hata kodu; yayım sonrası toplam sapmasını başlık UPDATE'inin status='draft' koşulu önler); yalnız source=manual ve status=draft; yönetici (profil admin/super_admin) ya da teklifin SORUMLUSU güncelleyebilir
 --       (quote_sorumlu_ata ile aynı kural); var olmayan ve başka kiracının teklifi AYNI hatayı verir (P0002).
 --       DEĞİŞEBİLİR BAŞLIK ALANLARI (açık liste; başka anahtar 22023):
 --         her teklifte: currency, teslim_tarihi, resimleri_gizle
 --         cari yolundaki teklifte (cari_id dolu): yetkili_id, proje_id, yer_id, teklif_turu, gecerlilik_gun (+ cari_id yalnız AYNI değerle kabul edilir)
 --         cari yolunda olmayan (eski yol) teklifte: contact_name, contact_email, contact_phone
 --       DEĞİŞMEYENLER: cari_id (cari değiştirilemez), sorumlu (sorumlu_id BU İŞLEVDE YOK: quote_sorumlu_ata yolu, yönetici ya da mevcut sorumlu), status/numara/toplam/kaynak. Cari yolunda contact_* sunucuda yetkiliden/cariden
---       doldurulur; istemci contact_* gönderirse 22023 (oluştururken YOK SAYILIR, güncellerken açıkça reddedilir). Bir alanın JSON null gönderilmesi onu temizler (yetkili_id null = carinin birincil yetkilisi çözülür).
+--       doldurulur; istemci contact_* gönderirse 22023 (oluştururken YOK SAYILIR, güncellerken açıkça reddedilir). Bir alanın JSON null gönderilmesi onu temizler (yetkili_id null = carinin birincil yetkilisi çözülür); İSTİSNA: currency ve gecerlilik_gun için null = "değişmez" (dokunma).
+--       KOŞULLU ÇÖZÜMLEME: cari yolunda yetkili_id/iletişim ve cari (pasif mi) YALNIZ istemci cari_id ya da yetkili_id gönderdiyse yeniden çözülür; eski yolda contact_* yalnız contact_* gönderildiyse doğrulanır. Yalnız
+--       teslim_tarihi/resimleri_gizle/currency/kalemler gelirse başlığın kalanı dokunulmadan kalır (silinmiş yetkili, değişen yetkili e-postası ya da pasif cari bu düzeltmeyi bozmaz).
+--       DEĞİŞİKLİK YOKSA (başlık ve kalem mevcutla aynı) hiçbir şey yazılmaz: updated_at ilerlemez, denetim satırı düşmez.
 --       KALEMLER: p_kalemler null = kalemler değişmez; dizi = TAM liste (1..50), sıraya göre YERİNDE güncellenir (aynı sıradaki satırın kimliği korunur; fazla satır silinir, eksik satır eklenir: sil-yeniden-ekle DEĞİL);
---       ürün değişen satırda selection_context ve değişen fiyat/adetli satırda line_total sıfırlanır. Başlık para birimi değişirse kalemlerin para birimi aynı işlemde eşitlenir.
+--       ürün değişen satırda selection_context ve kalem valid_until, değişen fiyat/adetli satırda line_total sıfırlanır. Başlık para birimi değişirse kalemlerin para birimi aynı işlemde eşitlenir.
 --       Denetim: admin_audit_log 'quote_manual_update' (yalnız alan ADLARI ve sayılar; ad, e-posta, telefon, tutar, uuid YAZILMAZ). Hatada 22023, yetkisizde 42501, taslak dışında 55000, bulunamazsa P0002.
 --    c) İÇ DOĞRULAYICILAR (hiçbir role açık DEĞİL): quote_manual_baslik_dogrula, quote_manual_kalem_dogrula, quote_manual_tarih_coz. Yeni aşırı yükleme ve güncelleme işlevi AYNI doğrulayıcıyı çağırır (~350 satır kopya olmaz).
 --
@@ -39,7 +42,7 @@
 --   işlev                                               kip        public  anon  authenticated  service_role
 --   quote_manual_taslak_olustur(jsonb,jsonb,uuid)       DEFINER    -       -     EXECUTE        -
 --   quote_manual_taslak_guncelle(uuid,jsonb,jsonb,uuid) DEFINER    -       -     EXECUTE        -
---   quote_manual_baslik_dogrula(jsonb,uuid,uuid,text)   DEFINER    -       -     -              -      (yalnız yukarıdaki iki DEFINER çağırır)
+--   quote_manual_baslik_dogrula(jsonb,uuid,uuid,text,boolean) DEFINER   -       -     -              -      (yalnız yukarıdaki iki DEFINER çağırır)
 --   quote_manual_kalem_dogrula(jsonb,uuid,text)         DEFINER    -       -     -              -
 --   quote_manual_tarih_coz(jsonb,text,text)             INVOKER    -       -     -              -      (saf, tablo okumaz)
 --   quote_manual_taslak_olustur(jsonb,jsonb)  ESKİ      DEĞİŞMEDİ (yetkileri ve gövdesi 20261231122000 ile aynı)
@@ -169,7 +172,9 @@ $f$;
 comment on function public.quote_manual_tarih_coz(jsonb, text, text) is 'STS-175: IC YARDIMCI (hicbir role acik degil). JSON tarih metnini date yapar; gecersiz 22023.';
 
 -- 3b) Başlık doğrulayıcı: quote_manual_taslak_olustur(jsonb,jsonb) gövdesinin başlık bölümü (iki dal: cari yolu / eski yol) + teslim_tarihi ve resimleri_gizle. Normalleştirilmiş değerleri jsonb döner.
-create or replace function public.quote_manual_baslik_dogrula(p_baslik jsonb, p_kiraci uuid, p_aktor uuid, p_islev text)
+-- p_iletisim_coz: true = cari/yetkili/iletişim ÇÖZÜLÜR (oluşturma; güncellemede cari ilişkili anahtar gönderildiyse). false = yalnız öteki alanlar (proje, yer, tür, gün, para, teslim, resim) doğrulanır; cari (pasif mi),
+--   yetkili ve iletişim kopyasına DOKUNULMAZ (güncelleme yalnız teslim/resim/para/kalem gönderiyorsa sunucudaki mevcut iletişim ve yetkili aynen kalır; pasif cari bu düzeltmeyi kilitlemez). Dönüşte o alanlar NULL'dur.
+create or replace function public.quote_manual_baslik_dogrula(p_baslik jsonb, p_kiraci uuid, p_aktor uuid, p_islev text, p_iletisim_coz boolean)
 returns jsonb
 language plpgsql
 volatile
@@ -212,7 +217,7 @@ begin
   if v_yeni then
     -- ── B) CARİ YOLU ────────────────────────────────────────────────────────
     -- Ek kapı: cari modülü okuma (işlev cari verisini teklife kopyalar; cari modülü olmayan rol bu yolla cari okuyamasın).
-    if not coalesce(public.erp_yetki_k('cari', 'gor'), false) then
+    if p_iletisim_coz and not coalesce(public.erp_yetki_k('cari', 'gor'), false) then
       raise exception 'yetkisiz' using errcode = '42501';
     end if;
 
@@ -221,18 +226,21 @@ begin
     end if;
     v_cari := (v_ham #>> '{}')::uuid;
 
-    -- Cari: aynı kiracıda ve pasif değil. Başka kiracının / olmayan cari AYNI hatayı verir.
-    select c.unvan, c.para, c.fatura_eposta, c.pasif into v_cunvan, v_cpara, v_cposta, v_cpasif
-      from public.cari c where c.id = v_cari and c.tenant_id = p_kiraci;
-    if not found then
-      raise exception '%: cari bulunamadi', p_islev using errcode = '22023';
-    end if;
-    if v_cpasif then
-      raise exception '%: cari pasif', p_islev using errcode = '22023';
+    -- Cari: aynı kiracıda ve pasif değil. Başka kiracının / olmayan cari AYNI hatayı verir. (p_iletisim_coz = false: cari çözülmez.)
+    if p_iletisim_coz then
+      select c.unvan, c.para, c.fatura_eposta, c.pasif into v_cunvan, v_cpara, v_cposta, v_cpasif
+        from public.cari c where c.id = v_cari and c.tenant_id = p_kiraci;
+      if not found then
+        raise exception '%: cari bulunamadi', p_islev using errcode = '22023';
+      end if;
+      if v_cpasif then
+        raise exception '%: cari pasif', p_islev using errcode = '22023';
+      end if;
     end if;
 
-    -- Yetkili: verilmişse o cariye ait olmalı; verilmezse carinin birincil yetkilisi (varsa).
+    -- Yetkili: verilmişse o cariye ait olmalı; verilmezse carinin birincil yetkilisi (varsa). (p_iletisim_coz = false: atlanır.)
     v_ham := p_baslik -> 'yetkili_id';
+    if p_iletisim_coz then
     if v_ham is not null and jsonb_typeof(v_ham) <> 'null' then
       if jsonb_typeof(v_ham) <> 'string' or (v_ham #>> '{}') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
         raise exception '%: yetkili_id uuid olmali', p_islev using errcode = '22023';
@@ -249,6 +257,7 @@ begin
       if not found then
         v_yetkili := null; v_yad := null; v_ytel := null; v_yposta := null;
       end if;
+    end if;
     end if;
 
     -- Proje (opsiyonel): aynı kiracıda. sales_project_id'de FK yoktur; doğrulama burada.
@@ -332,7 +341,8 @@ begin
       end if;
     end if;
 
-    -- İletişim kopyası SUNUCUDA doldurulur (istemcinin contact_* değerleri YOK SAYILIR). Denetim karakterleri (C0, DEL, C1) boşluğa çevrilir. Ad en çok 200, telefon en çok 40 karakter.
+    -- İletişim kopyası SUNUCUDA doldurulur (istemcinin contact_* değerleri YOK SAYILIR). Denetim karakterleri (C0, DEL, C1) boşluğa çevrilir. Ad en çok 200, telefon en çok 40 karakter. (p_iletisim_coz = false: atlanır.)
+    if p_iletisim_coz then
     v_ad := coalesce(
       nullif(btrim(regexp_replace(coalesce(v_yad, ''), '[\u0001-\u001f\u007f-\u009f]', ' ', 'g')), ''),
       nullif(btrim(regexp_replace(coalesce(v_cunvan, ''), '[\u0001-\u001f\u007f-\u009f]', ' ', 'g')), ''),
@@ -345,9 +355,11 @@ begin
     end if;
     -- v_eposta boş kalabilir: kolon NULL alır (yer tutucu adres yok; STS-171).
     v_tel := left(coalesce(nullif(btrim(regexp_replace(coalesce(v_ytel, ''), '[\u0001-\u001f\u007f-\u009f]', ' ', 'g')), ''), 'Belirtilmedi'), 40);
+    end if;
   else
     -- ── A) ESKİ YOL (20261231100000 ile birebir) ───────────────────────────
-    -- Başlık: tip denetimi sıkıdır (metin olmayan değer sessizce metne çevrilmez).
+    -- Başlık: tip denetimi sıkıdır (metin olmayan değer sessizce metne çevrilmez). (p_iletisim_coz = false: iletişim alanları doğrulanmaz, mevcutlar aynen kalır.)
+    if p_iletisim_coz then
     v_ham := p_baslik -> 'contact_name';
     if v_ham is null or jsonb_typeof(v_ham) <> 'string' then
       raise exception '%: contact_name zorunlu', p_islev using errcode = '22023';
@@ -374,6 +386,7 @@ begin
     v_tel := btrim(v_ham #>> '{}');
     if char_length(v_tel) < 1 or char_length(v_tel) > 40 or v_tel !~ '[^[:space:]]' or v_tel ~ '[[:cntrl:]]' then
       raise exception '%: contact_phone 1..40 karakter olmali (bosluk ve denetim karakteri disinda)', p_islev using errcode = '22023';
+    end if;
     end if;
 
     v_ham := p_baslik -> 'currency';
@@ -406,7 +419,7 @@ begin
 end
 $f$;
 
-comment on function public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text) is 'STS-175: IC YARDIMCI (hicbir role acik degil). Elle teklif basligini dogrular ve normallestirir (cari yolu / eski yol, teslim_tarihi, resimleri_gizle); quote_manual_taslak_olustur(jsonb,jsonb) basligiyla ayni kurallar. Yalniz olustur ve guncelle cagirir.';
+comment on function public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text, boolean) is 'STS-175: IC YARDIMCI (hicbir role acik degil). Elle teklif basligini dogrular ve normallestirir (cari yolu / eski yol, teslim_tarihi, resimleri_gizle); quote_manual_taslak_olustur(jsonb,jsonb) basligiyla ayni kurallar. p_iletisim_coz=false: cari/yetkili/iletisim cozulmez (donuste NULL). Yalniz olustur ve guncelle cagirir.';
 
 -- 3c) Kalem doğrulayıcı: quote_manual_taslak_olustur(jsonb,jsonb) gövdesinin kalem döngüsü + kalemde teslim_tarihi ve group_label. Normalleştirilmiş kalem dizisini (line_no sırasıyla) jsonb döner.
 create or replace function public.quote_manual_kalem_dogrula(p_kalemler jsonb, p_kiraci uuid, p_islev text)
@@ -544,7 +557,7 @@ $f$;
 comment on function public.quote_manual_kalem_dogrula(jsonb, uuid, text) is 'STS-175: IC YARDIMCI (hicbir role acik degil). Elle teklif kalemlerini dogrular ve normallestirir (1..50 kalem, urun kiracida, qty, fiyat, KDV, iskonto 0, not, group_label, teslim_tarihi); quote_manual_taslak_olustur(jsonb,jsonb) kalem dongusuyle ayni kurallar.';
 
 revoke all on function public.quote_manual_tarih_coz(jsonb, text, text) from public, anon, authenticated, service_role;
-revoke all on function public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text) from public, anon, authenticated, service_role;
+revoke all on function public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text, boolean) from public, anon, authenticated, service_role;
 revoke all on function public.quote_manual_kalem_dogrula(jsonb, uuid, text) from public, anon, authenticated, service_role;
 
 -- ═════════════════════════════════════════════════════════════════
@@ -582,7 +595,7 @@ begin
     raise exception 'quote_manual_taslak_olustur: kalemler dizi olmali' using errcode = '22023';
   end if;
 
-  v_b := public.quote_manual_baslik_dogrula(p_baslik, v_kiraci, v_aktor, 'quote_manual_taslak_olustur');
+  v_b := public.quote_manual_baslik_dogrula(p_baslik, v_kiraci, v_aktor, 'quote_manual_taslak_olustur', true);
   v_kalemler := public.quote_manual_kalem_dogrula(p_kalemler, v_kiraci, 'quote_manual_taslak_olustur');
   v_adet := jsonb_array_length(v_kalemler);
   v_yeni := (v_b ->> 'dal') = 'cari';
@@ -658,6 +671,13 @@ declare
   e           jsonb;
   s           bigint;
   v_degisen   text[] := '{}';
+  v_coz       boolean := false;
+  v_ek        jsonb;
+  v_ad        text;
+  v_eposta    text;
+  v_tel       text;
+  v_yetkili   uuid;
+  v_mevcut    jsonb;
 begin
   -- Kapı ERP yetki sistemindedir: ALAN düzeyi: 'teklif' alanında 'degistir' ('ekle' DEĞİL). Kiracı canlı profilden; çözülemezse ya da yetki NULL/false ise KAPALI.
   -- p_istek_kimligi: bu dosyada YER TUTUCU (hiçbir şey yapmaz; istek kimliği ve hız sınırı STS-173 / Dosya 2).
@@ -689,7 +709,9 @@ begin
     end loop;
   end if;
 
-  -- Başlık satırı KİLİTLENİR (yayımla yarışta toplam kalemlerden sapmasın). Var olmayan ve başka kiracının teklifi AYNI hatayı verir.
+  -- Başlık satırı KİLİTLENİR. Gerekçe (ölçüldü 2027-01-01, testte "yarış" kolları): yayım sonrası toplamın kalemlerden sapmasını başlık UPDATE'inin
+  -- `status = 'draft'` koşulu önler (for update olmadan da veri korunur). for update'in sağladığı: yayımlayan önce kilitlediyse güncelleme
+  -- erken ve anlaşılır bir hata kodu (55000) ile döner; kalem kilidi de yalnız başlık kilidinden SONRA alınır (kilit sırası sabit). Var olmayan ve başka kiracının teklifi AYNI hatayı verir.
   select * into v_q from public.venthub_quotes q where q.id = p_teklif and q.tenant_id = v_kiraci for update;
   if not found then
     raise exception 'quote_manual_taslak_guncelle: teklif bulunamadi' using errcode = 'P0002';
@@ -712,9 +734,12 @@ begin
   end if;
 
   -- ── BAŞLIK: mevcut değerler + istemcinin gönderdikleri = etkin başlık; oluşturmadaki AYNI doğrulayıcıdan geçer ──
+  -- İletişim/yetkili/cari YALNIZ ilgili anahtar gönderildiyse yeniden çözülür (v_coz). Yalnız teslim/resim/para/kalem gelirse başlığın kalanı
+  -- (contact_*, yetkili_id) dokunulmadan kalır; pasif cari ya da silinmiş yetkili bu düzeltmeyi kilitlemez.
   v_para := v_q.currency::text;
   v_dal := case when v_q.cari_id is not null then 'cari' else 'eski' end;
   if v_dal = 'cari' then
+    v_coz := v_baslik_var and (p_baslik ? 'cari_id' or p_baslik ? 'yetkili_id');
     if v_baslik_var and (p_baslik ? 'contact_name' or p_baslik ? 'contact_email' or p_baslik ? 'contact_phone') then
       raise exception 'quote_manual_taslak_guncelle: cari yolundaki teklifte iletisim bilgisi sunucuda cariden/yetkiliden doldurulur, gonderilemez' using errcode = '22023';
     end if;
@@ -724,6 +749,7 @@ begin
     v_etkin := jsonb_build_object('cari_id', v_q.cari_id, 'yetkili_id', v_q.yetkili_id, 'proje_id', v_q.sales_project_id, 'yer_id', v_q.yer_id,
                                   'teklif_turu', v_q.teklif_turu, 'currency', v_q.currency, 'teslim_tarihi', v_q.teslim_tarihi, 'resimleri_gizle', v_q.resimleri_gizle);
   else
+    v_coz := v_baslik_var and (p_baslik ? 'contact_name' or p_baslik ? 'contact_email' or p_baslik ? 'contact_phone');
     if v_baslik_var and (p_baslik ? 'cari_id' or p_baslik ? 'yetkili_id' or p_baslik ? 'proje_id' or p_baslik ? 'yer_id' or p_baslik ? 'teklif_turu' or p_baslik ? 'gecerlilik_gun') then
       raise exception 'quote_manual_taslak_guncelle: cari yolunda olmayan teklifte cari, yetkili, proje, yer, tur ve gecerlilik alani degistirilemez' using errcode = '22023';
     end if;
@@ -731,10 +757,20 @@ begin
                                   'currency', v_q.currency, 'teslim_tarihi', v_q.teslim_tarihi, 'resimleri_gizle', v_q.resimleri_gizle);
   end if;
   if v_baslik_var then
-    v_etkin := v_etkin || (p_baslik - 'cari_id');
+    v_ek := p_baslik - 'cari_id';
+    -- currency ve gecerlilik_gun için JSON null = "değişmez" (alanı temizlemez; mevcut para birimi korunur, geçerlilik yeniden hesaplanmaz).
+    if jsonb_typeof(v_ek -> 'currency') = 'null' then
+      v_ek := v_ek - 'currency';
+    end if;
+    v_etkin := v_etkin || v_ek;
   end if;
-  v_b := public.quote_manual_baslik_dogrula(v_etkin, v_kiraci, v_aktor, 'quote_manual_taslak_guncelle');
+  v_b := public.quote_manual_baslik_dogrula(v_etkin, v_kiraci, v_aktor, 'quote_manual_taslak_guncelle', v_coz);
   v_para := v_b ->> 'currency';
+  -- v_coz = false: iletişim ve yetkili çözülmedi; sunucudaki mevcut değerler aynen kalır.
+  v_ad := case when v_coz then v_b ->> 'contact_name' else v_q.contact_name end;
+  v_eposta := case when v_coz then v_b ->> 'contact_email' else v_q.contact_email end;
+  v_tel := case when v_coz then v_b ->> 'contact_phone' else v_q.contact_phone end;
+  v_yetkili := case when v_coz then (v_b ->> 'yetkili_id')::uuid else v_q.yetkili_id end;
 
   v_gecerli := v_q.valid_until;
   if v_dal = 'cari' and v_baslik_var and p_baslik ? 'gecerlilik_gun' and jsonb_typeof(p_baslik -> 'gecerlilik_gun') <> 'null' then
@@ -749,20 +785,38 @@ begin
   -- Değişen başlık alanlarının ADLARI (değerler denetime yazılmaz).
   -- (dizi eklemede array_append: `text[] || 'metin'` sabiti DİZİ sabiti sanılır ve "malformed array literal" verir; 2027-01-01 ölçümü)
   if (v_b ->> 'currency') is distinct from v_q.currency::text then v_degisen := array_append(v_degisen, 'currency'); end if;
-  if (v_b ->> 'yetkili_id') is distinct from v_q.yetkili_id::text then v_degisen := array_append(v_degisen, 'yetkili_id'); end if;
+  if v_yetkili is distinct from v_q.yetkili_id then v_degisen := array_append(v_degisen, 'yetkili_id'); end if;
   if (v_b ->> 'proje_id') is distinct from v_q.sales_project_id::text then v_degisen := array_append(v_degisen, 'proje_id'); end if;
   if (v_b ->> 'yer_id') is distinct from v_q.yer_id::text then v_degisen := array_append(v_degisen, 'yer_id'); end if;
   if (v_b ->> 'teklif_turu') is distinct from coalesce(v_q.teklif_turu, 'satis') then v_degisen := array_append(v_degisen, 'teklif_turu'); end if;
   if v_gecerli is distinct from v_q.valid_until then v_degisen := array_append(v_degisen, 'gecerlilik'); end if;
   if (v_b ->> 'teslim_tarihi') is distinct from v_q.teslim_tarihi::text then v_degisen := array_append(v_degisen, 'teslim_tarihi'); end if;
   if (v_b ->> 'resimleri_gizle')::boolean is distinct from v_q.resimleri_gizle then v_degisen := array_append(v_degisen, 'resimleri_gizle'); end if;
-  if (v_b ->> 'contact_name') is distinct from v_q.contact_name or (v_b ->> 'contact_email') is distinct from v_q.contact_email or (v_b ->> 'contact_phone') is distinct from v_q.contact_phone then
+  if v_ad is distinct from v_q.contact_name or v_eposta is distinct from v_q.contact_email or v_tel is distinct from v_q.contact_phone then
     v_degisen := array_append(v_degisen, 'iletisim');
   end if;
 
+  -- DEĞİŞİKLİK YOKSA (başlıkta fark yok; kalem gönderilmediyse ya da gönderilen liste mevcutla birebir ve para birimi aynıysa) hiçbir şey yazılmaz:
+  -- updated_at ilerlemez, denetim satırı düşmez (quote_sorumlu_ata ile aynı erken dönüş). gecerlilik_gun gönderilirse now()+N her zaman "değişiklik" sayılır.
+  if coalesce(array_length(v_degisen, 1), 0) = 0 then
+    if not v_kalem_var then
+      return p_teklif;
+    end if;
+    select coalesce(jsonb_agg(jsonb_build_object('product_id', i.product_id, 'product_name', i.product_name, 'qty', i.qty, 'unit_price', i.unit_price,
+                                                 'tax_rate', i.tax_rate, 'discount_rate', i.discount_rate, 'note', i.note, 'group_label', i.group_label,
+                                                 'teslim_tarihi', i.teslim_tarihi, 'line_no', i.line_no)
+                                order by i.line_no nulls last, i.created_at, i.id), '[]'::jsonb)
+      into v_mevcut
+      from public.venthub_quote_items i where i.quote_id = p_teklif and i.tenant_id = v_kiraci;
+    if v_mevcut = v_kalemler
+       and not exists (select 1 from public.venthub_quote_items i where i.quote_id = p_teklif and i.tenant_id = v_kiraci and i.currency is distinct from v_para) then
+      return p_teklif;
+    end if;
+  end if;
+
   update public.venthub_quotes
-     set contact_name = v_b ->> 'contact_name', contact_email = v_b ->> 'contact_email', contact_phone = v_b ->> 'contact_phone',
-         currency = v_b ->> 'currency', yetkili_id = (v_b ->> 'yetkili_id')::uuid, yer_id = (v_b ->> 'yer_id')::uuid,
+     set contact_name = v_ad, contact_email = v_eposta, contact_phone = v_tel,
+         currency = v_b ->> 'currency', yetkili_id = v_yetkili, yer_id = (v_b ->> 'yer_id')::uuid,
          teklif_turu = v_b ->> 'teklif_turu', valid_until = v_gecerli, sales_project_id = (v_b ->> 'proje_id')::uuid,
          teslim_tarihi = (v_b ->> 'teslim_tarihi')::date, resimleri_gizle = (v_b ->> 'resimleri_gizle')::boolean
    where id = p_teklif and tenant_id = v_kiraci and status = 'draft' and source = 'manual';
@@ -784,6 +838,8 @@ begin
       if s <= coalesce(array_length(v_idler, 1), 0) then
         update public.venthub_quote_items i
            set selection_context = case when i.product_id = (e ->> 'product_id')::uuid then i.selection_context else null end,
+               -- Ürün değişen satırda önceki ürünün kalem geçerliliği de taşınmaz (selection_context ile aynı kural).
+               valid_until = case when i.product_id = (e ->> 'product_id')::uuid then i.valid_until else null end,
                line_total = case when i.qty = (e ->> 'qty')::int and i.unit_price is not distinct from (e ->> 'unit_price')::numeric
                                       and i.discount_rate is not distinct from (e ->> 'discount_rate')::numeric then i.line_total else null end,
                product_id = (e ->> 'product_id')::uuid, product_name = e ->> 'product_name', qty = (e ->> 'qty')::int, note = e ->> 'note',
@@ -811,8 +867,8 @@ begin
 
   insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
   values (v_aktor, 'venthub_quotes', p_teklif::text, 'quote_manual_update',
-          jsonb_build_object('kalem_sayisi', v_eski_adet),
-          jsonb_build_object('degisen_alanlar', to_jsonb(v_degisen), 'kalem_sayisi', v_yeni_adet, 'kalem_gonderildi', v_kalem_var),
+          jsonb_build_object('kalem_sayisi', v_eski_adet, 'currency', v_q.currency::text),
+          jsonb_build_object('degisen_alanlar', to_jsonb(v_degisen), 'kalem_sayisi', v_yeni_adet, 'kalem_gonderildi', v_kalem_var, 'currency', v_para),
           'elle teklif taslagi guncelleme', v_kiraci);
 
   return p_teklif;
@@ -834,7 +890,7 @@ declare
   v_md5 text;
   v_imza text;
   v_acik text[] := array['public.quote_manual_taslak_olustur(jsonb, jsonb, uuid)', 'public.quote_manual_taslak_guncelle(uuid, jsonb, jsonb, uuid)'];
-  v_kapali text[] := array['public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text)', 'public.quote_manual_kalem_dogrula(jsonb, uuid, text)', 'public.quote_manual_tarih_coz(jsonb, text, text)'];
+  v_kapali text[] := array['public.quote_manual_baslik_dogrula(jsonb, uuid, uuid, text, boolean)', 'public.quote_manual_kalem_dogrula(jsonb, uuid, text)', 'public.quote_manual_tarih_coz(jsonb, text, text)'];
 begin
   -- Eski imza yerinde ve gövdesi DEĞİŞMEDİ (beklenen karma ön-guard ile aynı).
   select md5(replace(p.prosrc, E'\r', '')) into v_md5 from pg_proc p where p.oid = to_regprocedure('public.quote_manual_taslak_olustur(jsonb, jsonb)');
