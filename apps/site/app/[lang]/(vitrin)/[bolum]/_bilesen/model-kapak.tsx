@@ -29,8 +29,8 @@ export interface ModelKapagiProps {
   ad: string
   seriAdi?: string
   marka?: { ad: string; logo?: string; href?: string }
+  /** Kapakta "Seri görseli" etiketi ÇİZİLMEZ (URN-448, OPS hükmü: prototipte model sayfası kapağı etiketi çizmez; etiket kart ve satırlarda kalır). */
   gorseller: string[]
-  seriGorseli: boolean
   /** `ek`: yalnız EN debi/basınç, ABD birimi parantezli ("(153 CFM)"; URN-396 (2), prototip Urun.dc.html `kapak.degerler` ekBirim). */
   degerler: Array<{ ad: string; v: string; birim: string; ek?: string }>
   adlar: { tr: string | null; en: string | null }
@@ -60,7 +60,7 @@ export interface ModelKapagiProps {
   capMotorEtiketi: string
 }
 
-export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorseli, degerler, adlar, adresler, komsular, capCipi, egriBolumu, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi, motorEtiketi, capMotorEtiketi }: ModelKapagiProps) {
+export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, degerler, adlar, adresler, komsular, capCipi, egriBolumu, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi, motorEtiketi, capMotorEtiketi }: ModelKapagiProps) {
   const mobil = React.useContext(OlcuBaglam)
   const liste = React.useContext(ListeBaglam)
   const kiyas = React.useContext(KiyasBaglam)
@@ -150,7 +150,6 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         {...(marka?.logo === undefined ? {} : { markaLogo: marka.logo })}
         {...(marka?.href === undefined ? {} : { markaHref: marka.href })}
         gorseller={gorseller}
-        seriGorseli={seriGorseli}
         degerler={degerler.map((d) => ({ ad: d.ad, v: d.v, birim: d.birim, ...(d.ek === undefined ? {} : { ek: d.ek }) }))}
         {...(capCipi === undefined ? {} : { ozellikler: [capCipi] })}
         {...(egriBolumu === undefined ? {} : { onSecimKarsiliyor: () => bolumeKaydir(egriBolumu) })}
