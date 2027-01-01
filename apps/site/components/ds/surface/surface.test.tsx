@@ -414,6 +414,35 @@ describe('Panel', () => {
     expect(kapat).toHaveBeenCalledTimes(2)
   })
 
+  it('mobilde aşağı çekerek kapatma da Esc gibi davranır: yazı varsa sorar, sorma verilen panel sormaz (TSR-346)', async () => {
+    /* jsdom TouchEvent'e dokunma noktalarını vermez; olay elle üretilir. */
+    const dokun = (hedef: Element, tur: 'touchstart' | 'touchmove' | 'touchend', y = 0) => {
+      const olay = new Event(tur, { bubbles: true, cancelable: true })
+      Object.defineProperty(olay, 'touches', { value: tur === 'touchend' ? [] : [{ clientX: 0, clientY: y }] })
+      act(() => { hedef.dispatchEvent(olay) })
+    }
+    const asagiCek = () => { const baslik = screen.getByText('Form'); dokun(baslik, 'touchstart', 0); dokun(baslik, 'touchmove', 200); dokun(baslik, 'touchend') }
+    const yaz = () => { const alan = screen.getByRole('textbox', { name: 'Not' }); act(() => alan.focus()); fireEvent.input(alan, { target: { value: 'yeni yazı' } }) }
+    const kapat = vi.fn()
+    const { rerender } = render(
+      <Panel acik mobil baslik="Form" onKapat={kapat} metin={PANEL_METIN}>
+        <label>Not<textarea defaultValue="" /></label>
+      </Panel>,
+    )
+    yaz(); asagiCek()
+    expect(screen.getByRole('alertdialog').textContent).toContain('Kaydedilmemiş değişiklik var')
+    expect(kapat).not.toHaveBeenCalled()
+    rerender(
+      <Panel acik mobil sorma baslik="Form" onKapat={kapat} metin={PANEL_METIN}>
+        <label>Not<textarea defaultValue="" /></label>
+      </Panel>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Düzenlemeye dön' }))
+    yaz(); asagiCek()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    await waitFor(() => expect(kapat).toHaveBeenCalledTimes(1))
+  })
+
   it('Tab odağı pencerede döndürür (son öğeden ilk öğeye)', () => {
     render(
       <Panel acik baslik="Odak" metin={PANEL_METIN}>

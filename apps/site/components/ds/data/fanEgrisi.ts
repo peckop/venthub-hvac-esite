@@ -12,13 +12,15 @@ export const kesisim = (pq: EgriNokta[] | null | undefined, Q: number, P: number
   const N = 200; for (let i = 1; i <= N; i++) { const b = pq[0]![0] + (qMax - pq[0]![0]) * i / N, fb = f(b); if (fb <= 0) { let lo = a, hi = b; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (f(m) > 0) lo = m; else hi = m; } const q = (lo + hi) / 2; return { q, p: egriAra(pq, q) }; } a = b; }
   return { q: qMax, p: egriAra(pq, qMax) };
 };
-export const hukum = (r: number | null | undefined) => r == null ? 'yok' : r >= 1 ? (r > 1.3 ? 'buyuk' : 'yeter') : r >= 0.9 ? 'sinirda' : 'yetmez';
+/** Yeter eşiği 1 değil 1 − 1e-3: kesişim ikili aramayla bulunur ve hep çizginin hemen altından döner (0,99999); nokta tam eğri üzerindeyken "sınırda" çıkıyordu (URN-447). Binde bir, ölçüm belirsizliğinin çok altında. */
+export const YETER_ESIK = 1 - 1e-3;
+export const hukum = (r: number | null | undefined) => r == null ? 'yok' : r >= YETER_ESIK ? (r > 1.3 ? 'buyuk' : 'yeter') : r >= 0.9 ? 'sinirda' : 'yetmez';
 /* Bir modelin bütün kademeleri için: ihtiyaca yeten ilk (en düşük) kademe; yoksa en yüksek kademenin hükmü. */
 export const calismaNoktasi = (kademeler: ReadonlyArray<FanKademe> | null | undefined, Q: number, P: number): CalismaNoktasi | null => {
   if (!(Q > 0) || !(P >= 0) || !kademeler || !kademeler.length) return null;
   const K = kademeler.map((k, i) => { const pq = (k.pq || []).slice().sort((a, b) => a[0] - b[0]); const x = pq.length >= 2 ? kesisim(pq, Q, P) : null, r = x ? x.q / Q : null; return { i, ad: k.ad, x, r, h: hukum(r) }; }).filter((k): k is CalismaNoktasi => !!k.x);
   if (!K.length) return null;
-  return K.find((k) => k.r >= 1) || K[K.length - 1]!;
+  return K.find((k) => k.r >= YETER_ESIK) || K[K.length - 1]!;
 };
 /* Şablonlar için (DesignSystem.FanEgrisi): aynı hesap, kopya yok. */
 export const FanEgrisi = { calismaNoktasi, kesisim, hukum };
