@@ -88,11 +88,13 @@ describe('modelin kendi fotoğrafı (prototip fV)', () => {
     expect([...foto]).toEqual(['buyuk-1'])
   })
 
-  it('kapak yolu: SKU adlı seri fotoğrafı önce, yoksa model türü, yoksa yok', () => {
+  it('kapak yolu: model türü önce (OPS hükmü A, URN-448), yoksa SKU adlı seri fotoğrafı, yoksa yok', () => {
     const seri = [{ model_id: 'm', yol: 'https://m/s/A-1.webp' }]
     const galeri = [galeriSatiri('model', 'https://m/u/model.webp')]
-    expect(modelinFotografi(galeri, 'A-1', seri, 'm')).toBe('https://m/s/A-1.webp')
+    expect(modelinFotografi(galeri, 'A-1', seri, 'm')).toBe('https://m/u/model.webp')
+    expect(modelinFotografi([], 'A-1', seri, 'm')).toBe('https://m/s/A-1.webp')
     expect(modelinFotografi(galeri, 'B-1', seri, 'm')).toBe('https://m/u/model.webp')
     expect(modelinFotografi([], 'B-1', seri, 'm')).toBeUndefined()
+    expect(modelinFotografi([], 'A-1', seri, 'baska-model')).toBeUndefined()
   })
 })

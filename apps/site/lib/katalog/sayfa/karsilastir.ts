@@ -10,6 +10,7 @@ import { kasaBolumAdresi } from './kasa-iliskisi'
 import { kartDegerleri } from './kart-ozellikleri'
 import { KARSILASTIR_ADAY_EN_COK, KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
 import { olcuBolumleri, TEKNIK_OLCU, type CizimsizOlculer, type KarsilastirOlcuBolumu } from './karsilastir-olcu'
+import { modelKartFotosu } from './model-fotosu'
 import { digerOzellikSatirlari, egriKademeleri, kategoriZinciri, sensorOzeti, teknikDegerleri, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
 import { alanAdi, grupAdi } from './teknik-gruplari'
 
@@ -197,8 +198,9 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
     const seri = seriOf(m)
     const marka = seri === null ? undefined : markalar.find((k) => k.id === seri.marka_id)
     const ad = adBicim(dilAdi(m.ad_tr, m.ad_en, dil) ?? dilAdi(m.ad_tr, m.ad_en, 'tr') ?? m.sku, dil) // KS-7: ad dildeki, yoksa TR, o da yoksa SKU; model listeden düşmez
-    const modelFotosu = (gorseller[i] ?? []).find((g) => g.foto_turu !== 'seri' && bos(g.yol) !== '')
-    const foto = modelFotosu !== undefined ? bos(modelFotosu.yol) : seri === null ? '' : bos(seri.kapak_gorsel_yol)
+    // Fotoğraf: ortak kural (`model-fotosu.ts`, URN-448): model fotoğrafı, yoksa SKU adlı seri fotoğrafı, yoksa modelin başka seri fotoğrafı ya da serinin kapağı.
+    const galeri = gorseller[i] ?? []
+    const foto = modelKartFotosu(m.sku, galeri, galeri.filter((g) => g.foto_turu === 'seri').map((g) => g.yol), seri === null ? null : bos(seri.kapak_gorsel_yol)).gorseller[0] ?? ''
     const href = modelBaglantilari([m], dil)[0]?.href
     const adresler = { tr: modelBaglantilari([m], 'tr')[0]?.href ?? null, en: modelBaglantilari([m], 'en')[0]?.href ?? null }
     const kayit: KarsilastirModeli = { sku: m.sku, ad, adlar: modelListeAdlari(m, marka?.ad.trim(), seri?.kod ?? ''), adresler }

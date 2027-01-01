@@ -459,6 +459,15 @@ describe('urunKarti', () => {
     expect(kart.urun.seriGorseli).toBeFalsy()
   })
 
+  it('model fotoğrafı yoksa dosya adı SKU olan seri fotoğrafı (URN-448), başka seri fotoğrafından önce gelir; rozet yok', () => {
+    const kart = urunKarti(
+      { aile: AILE, model: MODEL },
+      { dil: 'tr', gorseller: [gorsel({ id: 'g1', foto_turu: 'seri', yol: 'https://medya.venthub.com.tr/seri-ilk.webp' }), gorsel({ id: 'g2', foto_turu: 'seri', yol: 'https://medya.venthub.com.tr/avens/ave-01801.WEBP?v=1' })] },
+    )
+    expect(kart.urun.gorseller).toEqual(['https://medya.venthub.com.tr/avens/ave-01801.WEBP?v=1'])
+    expect(kart.urun.seriGorseli).toBeFalsy()
+  })
+
   it('model fotoğrafı yoksa seri fotoğrafı; "seri görseli" rozeti yazılmaz (prototipte yok)', () => {
     const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', gorseller: [gorsel({ foto_turu: 'seri', yol: 'https://medya.venthub.com.tr/seri.webp' })] })
     expect(kart.urun.gorseller).toEqual(['https://medya.venthub.com.tr/seri.webp'])

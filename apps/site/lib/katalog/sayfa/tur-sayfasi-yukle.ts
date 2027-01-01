@@ -7,8 +7,9 @@ import { onGecer, type BulucuModeli } from './grup-bulucu'
 import { TASLAK_BULUCU_VERISI } from './grup-bulucu-veri'
 import { seriKartlari } from './icerik'
 import { kategoriSutunlari, sutunSec } from './kart-ozellikleri'
+import { modelKartFotosu } from './model-fotosu'
 import { seriModelSirala } from './seri-sayfasi'
-import { farkTablosu, markaAdi, modelFotosu, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurSayfasi, type TurUstAilesi } from './tur-sayfasi'
+import { farkTablosu, markaAdi, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurSayfasi, type TurUstAilesi } from './tur-sayfasi'
 
 /**
  * URN-317: bu türü hedefleyen her iş için, işin ön süzgecine uyan modellerin SKU'ları (prototip `isUyan(bS, {[türId]:true})`). Hedefi bu tür olmayan iş
@@ -106,7 +107,7 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
     const marka = markaAdi(markalar, aile.marka_id)
     const seriSatirlari: TurModeli[] = []
     for (const m of modeller) {
-      const foto = modelFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kart.foto ?? null)
+      const foto = modelKartFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kart.foto ?? null)
       const satir = turModeli(m, seri, sutunlar, dil, marka, foto)
       if (satir === null) continue
       seriSatirlari.push(satir)

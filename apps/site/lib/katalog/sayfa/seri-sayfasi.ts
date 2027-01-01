@@ -14,6 +14,7 @@ import type {
 import { galerileriOku } from './galeri-oku'
 import { modelListeAdlari } from './marka-on-eki'
 import { modelListeKodu } from './model-kodu'
+import { modelKartFotosu } from './model-fotosu'
 import { aileMetni, katalogDosyasiAdi, seriKaydiKatalogModu, type AileIcerik } from './aile-icerik'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
@@ -368,27 +369,8 @@ export function ozetiYaz(s: SeriOzetiSayi, dil: Dil): SeriOzeti {
 
 // ---- model fotoğrafı ----------------------------------------------------------------------------------------------------------------
 
-type Galeri = Pick<KatalogModelGorsel, 'foto_turu' | 'yol'>
+// Model satırı fotoğrafı (SR-39): `model-fotosu.ts` (URN-448, tek ortak kural; model sayfası ve öteki yüzeylerle aynı).
 const dolu = (yol: string | null | undefined): yol is string => typeof yol === 'string' && yol.trim() !== ''
-
-function dosyaAdi(yol: string): string {
-  const son = yol.trim().split(/[?#]/)[0]?.split('/').pop() ?? ''
-  const nokta = son.lastIndexOf('.')
-  return (nokta > 0 ? son.slice(0, nokta) : son).toLowerCase()
-}
-
-/**
- * Model satırı fotoğrafı (SR-39): modelin kendi fotoğrafı, yoksa SKU adlı seri fotoğrafı (aktarım modele özel fotoğrafı `seri` yazar ve
- * dosyayı SKU ile adlandırır), yoksa serinin başka fotoğrafı ya da kapağı ("Seri görseli" etiketli). Hiçbiri yoksa boş.
- */
-export function seriModelFotosu(sku: string, galeri: readonly Galeri[], seriYollari: readonly string[], seriKapagi: string | null): { gorseller: string[]; seriGorseli: boolean } {
-  const kendi = galeri.find((g) => g.foto_turu === 'model' && dolu(g.yol))
-  if (kendi !== undefined) return { gorseller: [kendi.yol.trim()], seriGorseli: false }
-  const skuAdli = seriYollari.find((y) => dosyaAdi(y) === sku.toLowerCase())
-  if (skuAdli !== undefined) return { gorseller: [skuAdli.trim()], seriGorseli: false }
-  const seri = seriYollari.find(dolu) ?? (dolu(seriKapagi) ? seriKapagi.trim() : undefined)
-  return seri === undefined ? { gorseller: [], seriGorseli: false } : { gorseller: [seri.trim()], seriGorseli: true }
-}
 
 // ---- model satırı -------------------------------------------------------------------------------------------------------------------
 
@@ -609,7 +591,7 @@ export async function seriSayfasi(
 
   const cifter: OlculuModel[] = []
   for (const m of modeller) {
-    const satir = modelSatiri(m, sutunlar, dil, seriModelFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kapak), markalar.find((k) => k.id === aile.marka_id)?.ad.trim(), aile.kod)
+    const satir = modelSatiri(m, sutunlar, dil, modelKartFotosu(m.sku,galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kapak), markalar.find((k) => k.id === aile.marka_id)?.ad.trim(), aile.kod)
     if (satir !== null) cifter.push(satir)
   }
   // Ses ve eğri kademeleri: seri başına ikişer TEK toplu okuma (model başına değil), birlikte.

@@ -333,14 +333,24 @@ describe('modelSayfaVerisi', () => {
     expect(etiketsiz?.konum.map((k) => k.ad)).toEqual(['Konut Havalandırma', 'Kanal Tipi Fanlar', 'Lineo Quiet', 'Lineo 100 Quiet'])
   })
 
-  it('galeri: model fotoğrafları; seri türü model fotoğrafı sayılmaz, hiç yoksa seri kapağı "seri görseli" işaretiyle', async () => {
+  it('galeri (URN-448, OPS hükmü A): model fotoğrafları önce; yoksa dosya adı SKU olan seri fotoğrafı etiketsiz; hiçbiri yoksa seri görseli etiketli', async () => {
     const g = (ek: Partial<KatalogModelGorsel>): KatalogModelGorsel => ({ id: 'g', model_id: 'm-1', yol: 'https://medya.example/m1.webp', foto_turu: 'model', sira: 1, alt_tr: null, alt_en: null, ...ek })
-    const model = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ gorseller: async () => [g({}), g({ yol: 'https://medya.example/seri.webp', foto_turu: 'seri' }), g({ yol: '  ' })] }), ETIKET)
+    // Model fotoğrafı her zaman önce: SKU adlı seri fotoğrafı galeriye karışmaz.
+    const model = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ gorseller: async () => [g({}), g({ yol: 'https://medya.example/vortice/VRT-17160.webp', foto_turu: 'seri' }), g({ yol: '  ' })] }), ETIKET)
     expect(model?.gorseller).toEqual(['https://medya.example/m1.webp'])
     expect(model?.seriGorseli).toBe(false)
-    const seri = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ gorseller: async () => [g({ foto_turu: 'seri' })] }), ETIKET)
-    expect(seri?.gorseller).toEqual(['https://medya.example/seri.webp'])
-    expect(seri?.seriGorseli).toBe(true)
+    // Model fotoğrafı yok, SKU adlı seri fotoğrafı var (büyük/küçük harf ve ?query önemsiz): modelin kendi fotoğrafı, etiketsiz.
+    const skuAdli = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ gorseller: async () => [g({ foto_turu: 'seri', yol: 'https://medya.example/s/baska.webp' }), g({ foto_turu: 'seri', yol: 'https://medya.example/s/vrt-17160.WEBP?v=2' })] }), ETIKET)
+    expect(skuAdli?.gorseller).toEqual(['https://medya.example/s/vrt-17160.WEBP?v=2'])
+    expect(skuAdli?.seriGorseli).toBe(false)
+    // Başka bir modelin SKU'su adlı seri fotoğrafı bu modelin değildir: modelin kendi seri satırı, o da SKU adlı değil, "Seri görseli".
+    const baskasi = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ gorseller: async () => [g({ foto_turu: 'seri', yol: 'https://medya.example/s/VRT-17161.webp' })] }), ETIKET)
+    expect(baskasi?.gorseller).toEqual(['https://medya.example/s/VRT-17161.webp'])
+    expect(baskasi?.seriGorseli).toBe(true)
+    // Modelin hiç satırı yok: serinin kapağı "Seri görseli" etiketiyle.
+    const kapak = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ gorseller: async () => [] }), ETIKET)
+    expect(kapak?.gorseller).toEqual(['https://medya.example/seri.webp'])
+    expect(kapak?.seriGorseli).toBe(true)
   })
 
   it('eğri: kademe satırında yoksa modelin katalog eğrisi (JSON dizgisi); bozuk eğri bölüm açmaz', async () => {

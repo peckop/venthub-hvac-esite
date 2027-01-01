@@ -10,6 +10,7 @@ import type { KatalogAile, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } 
 import { kokAdresi, MARKALAR_BOLUMU } from './anasayfa-adres'
 import { aileKisaAdi, dilAdi, urunlerAdresi } from './icerik'
 import { markaOnEkli } from './marka-on-eki'
+import { modelKartFotosu } from './model-fotosu'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
 
 /**
@@ -123,7 +124,8 @@ export interface SeritSecenegi {
  * Sonra her seriden sırayla bir model, seri azsa ikinci, üçüncü model; en çok 10. Fotoğrafsız seri ve model atılmaz, sıranın
  * sonunda boş alanı doldurur. Üçten az kart çıkıyorsa `null` (şerit çizilmez).
  *
- * `fotografli`: model fotoğrafı (`foto_turu = 'model'`) olan model kimlikleri (`fotografliModeller` servisi). Fotoğraf ölçütü
+ * `fotografli`: modelin KENDİ fotoğrafı olan model kimlikleri: model türü fotoğraf (`fotografliModeller`) ya da dosya adı SKU olan seri fotoğrafı
+ * (`seritFotograflilari`, prototip `fV`; URN-448 ortak kuralıyla aynı ölçüt). Fotoğraf ölçütü
  * ELENMİŞ modellere uygulanmaz: kasa, yedek ya da aksesuar adlı fotoğraflı model seriyi öne almaz. Girdiler değişmez.
  */
 export function seritUrunleri(
@@ -188,15 +190,14 @@ export interface UrunKartiVerisi {
 const doluMu = (yol: string | null): yol is string => yol !== null && yol.trim() !== ''
 
 /**
- * Kartta TEK fotoğraf: modelin ilk fotoğrafı (`foto_turu = 'model'`); yoksa seri fotoğrafı ya da serinin kapağı. Hiçbiri yoksa boş liste.
+ * Kartta TEK fotoğraf: modelin ilk fotoğrafı (`foto_turu = 'model'`); yoksa dosya adı SKU olan seri fotoğrafı; yoksa başka seri fotoğrafı ya da serinin kapağı. Hiçbiri yoksa boş liste.
  * "Seri görseli" rozeti ana sayfa kartında ÇİZİLMEZ (OPS hükmü 24 Aralık, Tasarım ölçümü: prototipte yok, AnaSayfa.dc.html kart), bu yüzden `seriGorseli` işareti yazılmaz. Prototipte ana sayfa
  * kartında galeri yoktur (model başına tek görsel: nokta ve üstüne gelince değişme çizilmez).
  */
-function kartGorselleri(aile: KatalogAile, gorseller: readonly KatalogModelGorsel[]): { gorseller: string[] } {
-  const modelFotosu = gorseller.find((g) => g.foto_turu === 'model' && doluMu(g.yol))?.yol.trim()
-  if (modelFotosu !== undefined) return { gorseller: [modelFotosu] }
-  const seriFotosu = gorseller.find((g) => g.foto_turu === 'seri' && doluMu(g.yol))?.yol.trim() ?? (doluMu(aile.kapak_gorsel_yol) ? aile.kapak_gorsel_yol.trim() : null)
-  return seriFotosu === null ? { gorseller: [] } : { gorseller: [seriFotosu] }
+function kartGorselleri(aile: KatalogAile, sku: string, gorseller: readonly KatalogModelGorsel[]): { gorseller: string[] } {
+  // URN-448: ortak kural (`model-fotosu.ts`): model fotoğrafı, yoksa SKU adlı seri fotoğrafı, yoksa başka seri fotoğrafı ya da kapak. Etiket bu kartta çizilmez.
+  const { gorseller: fotolar } = modelKartFotosu(sku, gorseller, gorseller.filter((g) => g.foto_turu === 'seri').map((g) => g.yol), doluMu(aile.kapak_gorsel_yol) ? aile.kapak_gorsel_yol : null)
+  return { gorseller: fotolar }
 }
 
 export interface UrunKartiBaglami {
@@ -251,7 +252,7 @@ function modelYolu(model: SecilenUrun['model'], dil: Dil): string | null {
 
 /** Seçilen modelden kart verisi (prototip `KT.kart`'ın ProductCard'a verdiği alanlar, fiyatsız). */
 export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, turAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
-  const { gorseller: fotolar } = kartGorselleri(aile, gorseller)
+  const { gorseller: fotolar } = kartGorselleri(aile, model.sku, gorseller)
   const urunAdi = kartAdi(model, dil, markaAdi, aile.kod) ?? adBicim(markaOnEkli(model.sku, markaAdi, aile.kod), dil)
   // Seri satırı "<seri kısa adı> · <kısa tekil tür>" (URN-403, OPS hükmü 25 Ara): marka ürün adında varsa satırda yazılmaz. Uzun ad seri sayfasında aynen kalır.
   const seriAdi = seriSatiri({ seriAdi: aileKisaAdi(aile, dil) ?? dilAdi(aile.ad_tr, aile.ad_en, dil), urunAdi, turAdi, markaAdi, dil })

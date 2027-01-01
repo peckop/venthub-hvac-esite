@@ -29,6 +29,7 @@ import { baslikMesafesi, mesafeKumesi, mesafeOku, mesafeyeGoreAyir, type MesafeK
 import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { kullanimYeriMetni, ozetMetniniCapaGore, seriKaydiOku } from './seri-kaydi'
 import { gerilimAraligi } from './gerilim-araligi'
+import { modelFotograflari } from './model-fotosu'
 import { eslesmeyenAnahtarlar, teknikGruplariProtokol, teknikTuru } from './teknik-gruplari'
 import { bulucuDegerleri } from './tur-bulucu'
 import { turOzeti, type TurOzeti } from './tur-ozeti'
@@ -796,10 +797,14 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   if (seriAdiHam !== null && komsular.length > 1) konum.push(seriHref === undefined ? { ad: seriAdiHam } : { ad: seriAdiHam, href: seriHref })
   konum.push({ ad })
 
-  // Galeri: model fotoğrafları; `seri` türü model fotoğrafı gibi sunulmaz (M1). Yoksa seri kapağı, "Seri görseli" etiketiyle.
-  const modelFotolari = gorseller.filter((g) => g.foto_turu !== 'seri' && bos(g.yol) !== '').map((g) => bos(g.yol))
-  const gorselListe = modelFotolari.length > 0 ? modelFotolari : seriKapagi === '' ? [] : [seriKapagi]
-  const seriGorseli = modelFotolari.length === 0 && seriKapagi !== ''
+  // Galeri (URN-448, OPS hükmü A): ortak kural `model-fotosu.ts`. Model fotoğrafları önce; yoksa dosya adı SKU olan `seri` fotoğrafı modelin kendisidir
+  // (etiketsiz); hiçbiri yoksa serinin başka fotoğrafı ya da kapağı "Seri görseli" etiketiyle.
+  const { gorseller: gorselListe, seriGorseli } = modelFotograflari(
+    model.sku,
+    gorseller,
+    gorseller.filter((g) => g.foto_turu === 'seri').map((g) => g.yol),
+    seriKapagi === '' ? null : seriKapagi,
+  )
 
   // Kapak değerleri: değeri olmayan kart çizilmez. Ses (MD-15, OPS 22 Aralık): kademe kayıtları (katalog Lp) varsa en düşük–en yüksek aralık;
   // kademesiz modelde kapakta kart YOK (URN-399, aşağıda). Teknik'in ses satırı AYNI değeri yazar, aynı sayfada iki farklı Lp görünmez.

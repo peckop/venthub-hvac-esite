@@ -307,7 +307,6 @@ export function ModelGovdesi({ dil, veri, grupOtekiTurleri = null }: { dil: Dil;
           {...(veri.seriAdi === undefined ? {} : { seriAdi: veri.seriAdi })}
           {...(veri.marka === undefined ? {} : { marka: veri.marka })}
           gorseller={veri.gorseller}
-          seriGorseli={veri.seriGorseli}
           degerler={veri.kapakDegerleri.map((d) => ({ ad: kapakAdi(d), v: d.v, birim: d.birim, ...(d.ek === undefined ? {} : { ek: d.ek }) }))}
           adlar={veri.adlar}
           adresler={veri.adresler}
