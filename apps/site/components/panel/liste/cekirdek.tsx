@@ -325,8 +325,11 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   const acik = bakilan === null ? undefined : kayitBul(bakilan)
   const bakisVerisi: ListeBakisi | null = acik === undefined || !bakisAcik ? null : (p.bakis?.(acik) ?? varsayilanBakis(acik, gorunurSutunlar))
 
-  const onBak = bakisAcik ? (id: string): void => setBakilan(id) : p.onSatir === undefined ? undefined : (id: string): void => { const k = kayitBul(id); if (k !== undefined) p.onSatir?.(k) }
-  const onSatir = p.onSatir === undefined ? undefined : (id: string): void => { const k = kayitBul(id); if (k !== undefined) p.onSatir?.(k) }
+  const kayitIsle = (f: ((k: T) => void) | undefined): ((id: string) => void) | undefined => (f === undefined ? undefined : (id: string): void => { const k = kayitBul(id); if (k !== undefined) f(k) })
+  // onAc verilmediyse (diğer panel listeleri) davranış eskisiyle birebir aynıdır. Verilirse: çift tık/Enter/numara bağlantısı açar; Kart ve Pano görünümünde tek tık da açar (prototip).
+  const tekTikAcar = p.onAc !== undefined && (gorunum === 'kart' || ekGorunum === 'pano')
+  const onBak = tekTikAcar ? kayitIsle(p.onAc) : bakisAcik ? (id: string): void => setBakilan(id) : kayitIsle(p.onSatir)
+  const onSatir = kayitIsle(p.onAc ?? p.onSatir)
 
   const gorunumSec = (kip: GorunumKipi): void => {
     setGorunumSecim(kip)

@@ -192,6 +192,11 @@ export interface ListeOrtak<T> {
   panoKart?: (kayit: T) => DataTablePanoKart | undefined
   satirDurumu?: (kayit: T) => { soluk?: boolean; vurgu?: 'uyari' | 'gecikti' }
   onSatir?: (kayit: T) => void
+  /**
+   * Kaydı AÇAR (STS-178; prototip `teklifler-kalip.js` 115-116): satır çift tıkı, Enter ve numara bağlantısı `onAc`'ı çağırır; tek tık bugünkü önizleme/seçimde (`onSatir`/bakış) kalır.
+   * Kart ve Pano görünümünde tek tık da açar. `onAc` VERİLMEYEN listede davranış birebir öncekiyle aynıdır (`onSatir` hem tek tık hem açma).
+   */
+  onAc?: (kayit: T) => void
   /** LK-21 belge listesi tablo kalıbı: içeriğe göre genişlik ve toplam satırı (satır varsa). */
   tabloKalip?: { toplam?: Record<string, string | number | null> }
   kapat?: ListeKapat

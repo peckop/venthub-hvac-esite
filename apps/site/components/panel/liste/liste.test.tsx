@@ -787,3 +787,41 @@ describe('istemci kipi: "hepsini seç" sonrası toplu iş bütün süzülmüş k
     expect(islem.mock.calls[0]?.[0]).toHaveLength(120)
   })
 })
+
+describe('onAc: satırı açma (STS-178; prototip teklifler-kalip.js 115-116)', () => {
+  const sayfa = { satirlar: uret(5), toplam: 5, sayfa: 1, boyut: 50 }
+  const satir0 = (): HTMLElement => within(screen.getByRole('table')).getAllByRole('row').find((r) => /Kayıt/.test(r.textContent ?? '')) as HTMLElement
+
+  it('onAc VERİLMEYEN listede davranış eskisiyle aynı: çift tık ve Enter onSatir çağırır, tek tık çağırmaz (bakış açılır)', () => {
+    const onSatir = vi.fn()
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" onSatir={onSatir} />)
+    fireEvent.click(satir0())
+    expect(onSatir).not.toHaveBeenCalled()
+    fireEvent.doubleClick(satir0())
+    expect(onSatir).toHaveBeenCalledTimes(1)
+    expect(onSatir.mock.calls[0]?.[0]).toMatchObject({ id: 'id0' })
+    fireEvent.keyDown(satir0(), { key: 'Enter' })
+    expect(onSatir).toHaveBeenCalledTimes(2)
+  })
+
+  it('onAc VERİLİRSE: çift tık ve Enter onAc çağırır (onSatir çağrılmaz), tek tık hiçbirini çağırmaz', () => {
+    const onSatir = vi.fn()
+    const onAc = vi.fn()
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" onSatir={onSatir} onAc={onAc} />)
+    fireEvent.click(satir0())
+    expect(onAc).not.toHaveBeenCalled()
+    fireEvent.doubleClick(satir0())
+    expect(onAc).toHaveBeenCalledTimes(1)
+    expect(onAc.mock.calls[0]?.[0]).toMatchObject({ id: 'id0' })
+    fireEvent.keyDown(satir0(), { key: 'Enter' })
+    expect(onAc).toHaveBeenCalledTimes(2)
+    expect(onSatir).not.toHaveBeenCalled()
+  })
+
+  it('onAc yalnız (onSatir yok) çalışır: çift tık açar', () => {
+    const onAc = vi.fn()
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" onAc={onAc} />)
+    fireEvent.doubleClick(satir0())
+    expect(onAc).toHaveBeenCalledTimes(1)
+  })
+})
