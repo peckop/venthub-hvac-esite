@@ -247,6 +247,21 @@ describe('grupIcerigi', () => {
     expect(g?.modeller[2]).toMatchObject({ tur: 'k-konut', marka: 'AVenS', marka_suz: 'AVenS' })
   })
 
+  it('URN-449: model fotoğrafı tek ortak kuraldan: kendi fotoğrafı etiketsiz, SKU adlı seri fotoğrafı etiketsiz, başka model seri kapağı etiketli', async () => {
+    const y: GrupYukleyicileri = {
+      ...yukleyiciler({ seriler: SERILER, modeller: MODELLER }),
+      fotografliModeller: async () => ['m-1'],
+      seriGorselYollari: async () => [{ model_id: 'm-2', yol: 'https://medya/x-2.webp' }, { model_id: 'm-3', yol: 'https://medya/baska-model.webp' }],
+      modelGorselleri: async () => [],
+      modelGalerileri: async () => new Map([['m-1', [{ foto_turu: 'model', yol: '/g/kendi.png' }]]]) as never,
+    }
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', y)
+    const bySku = new Map(g?.modeller.map((m) => [m.sku, m]))
+    expect(bySku.get('AVE-01801')).toMatchObject({ gorsel: '/g/kendi.png', seriGorseli: false })
+    expect(bySku.get('X-2')).toMatchObject({ gorsel: 'https://medya/x-2.webp', seriGorseli: false })
+    expect(bySku.get('X-3')).toMatchObject({ gorsel: 'https://medya/baska-model.webp', seriGorseli: true })
+  })
+
   it('URN-372/G2 (prototip katalog.js modeller()): varsayılan sıra değerleri tam olan modeller önce; eşitte veri sırası korunur', async () => {
     const eksikli = { 's-banyo': [
       model({ id: 'a', sku: 'A-1', ad_tr: 'A', ad_en: 'A', teknik: {} }),

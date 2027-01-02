@@ -5,9 +5,13 @@ import {
   kategoriAgaciYukle,
   kategoriModelSayilariYukle,
   kategoriSssYukle,
+  fotografliModellerYukle,
   kategoriYukle,
   markaListesiYukle,
   markaSerileriYukle,
+  modelGalerileriYukle,
+  modelGorselleriYukle,
+  seriGorselYollariYukle,
   uygulamaAlanlariYukle,
   uygulamaBolumleriYukle,
 } from '@/lib/services/katalog/yukleyici'
@@ -29,6 +33,11 @@ export const GRUP_YUKLEYICILERI: GrupYukleyicileri = {
   seriler: () => markaSerileriYukle(),
   markalar: () => markaListesiYukle(),
   aileModelleri: (aileId) => aileModelleriYukle(aileId),
+  // URN-449: model fotoğrafı tek ortak kuraldan (tür sayfasıyla aynı okumalar).
+  fotografliModeller: () => fotografliModellerYukle(),
+  seriGorselYollari: () => seriGorselYollariYukle(),
+  modelGorselleri: (id) => modelGorselleriYukle(id),
+  modelGalerileri: (idler) => modelGalerileriYukle(idler),
   sss: (kategoriId) => kategoriSssYukle(kategoriId),
   // GR-41: seri ↔ uygulama alanı bağı VE alan+bölüm kümesi (prototip `alan: { alan, bolum }`, katalog.js V2.isler). Anahtarlar: "<alan kodu>" ve "<alan kodu>/<bölüm kodu>";
   // bölüm kümesi ana sayfa ve uygulama alanları sayfasıyla AYNI kuraldan gelir (`bolumSeriKumeleri`). Alan satırı yayında değilse bağ sayılmaz.
