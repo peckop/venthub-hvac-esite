@@ -535,12 +535,37 @@ function opsTranskriptleri(projeler, sonra) {
   return out
 }
 
+/**
+ * ARC-472: 4 MB üstü satır JSON'a ayrıştırılamaz (çoğu base64 görsel). Sıkı yön korunur, yalnız iki kesin yanlış alarm elenir:
+ * (1) satırın zaman damgası okunur ve onaydan önceyse geri alma olamaz; (2) numara yalnız iki yanı da base64 harfi olan
+ * konumlarda geçiyorsa rastlantıdır. Damga okunamaz ya da numara metin bağlamında (boşluk, noktalama) geçerse geri alma sayılır.
+ * @param {string} satir
+ * @param {string} isNo
+ * @param {number} onayTs
+ * @returns {string | null} geri alma nedeni (içeriksiz) ya da null
+ */
+function buyukSatirGeriAlmaMi(satir, isNo, onayTs) {
+  if (!satir.includes(isNo)) return null
+  const m = /"timestamp":"([^"]+)"/.exec(satir) // içerik JSON kaçışlıdır (\"), yapısal anahtarla karışmaz
+  const t = m ? Date.parse(m[1]) : NaN
+  if (!Number.isFinite(t)) return 'büyük satır, damga okunamadı' // sıkı yön
+  if (t <= onayTs + 1000) return null
+  const b64 = /[A-Za-z0-9+/=]/
+  for (let i = satir.indexOf(isNo); i !== -1; i = satir.indexOf(isNo, i + 1)) {
+    const once = i > 0 ? satir[i - 1] : ''
+    const sonra = satir[i + isNo.length] ?? ''
+    if (!(b64.test(once) && b64.test(sonra))) return `büyük satır, metin bağlamında numara, damga ${new Date(t).toISOString()}`
+  }
+  return null
+}
+
 /** Bir transkripti tarar: onay mesajı bulundu mu, onaydan sonra geri alma var mı. Tarama sona kadar sürer. */
 function transkriptTara(dosya, isNo, a) {
   let bulundu = false
   let iptal = false
+  let neden = null
   sonBaytlariOku(dosya, TRANSKRIPT_TARAMA_BAYT, (satir) => {
-    if (satir.length > 4_000_000) { if (satir.includes(isNo)) iptal = true; return false } // değerlendirilemeyen büyük satır: sıkı yön
+    if (satir.length > 4_000_000) { const n = buyukSatirGeriAlmaMi(satir, isNo, a.ts); if (n) { iptal = true; neden = n }; return false } // değerlendirilemeyen büyük satır: sıkı yön (ARC-472: yalnız onaydan sonraki, metin bağlamında numara)
     if (!satir.includes(isNo) && !satir.includes('"human"')) return false
     let o
     try { o = JSON.parse(satir) } catch { return false }
@@ -548,7 +573,7 @@ function transkriptTara(dosya, isNo, a) {
     if (!Number.isFinite(t)) return false
     const ham = insanGirdisi(o)
     if (ham === null) return false
-    if (t > a.ts + 1000 && (geriAlmaMi(ham, isNo) || numarasizGeriAlma(ham))) iptal = true
+    if (t > a.ts + 1000 && (geriAlmaMi(ham, isNo) || numarasizGeriAlma(ham))) { iptal = true; neden = `mesaj girdisi, damga ${new Date(t).toISOString()}` }
     if (Math.abs(t - a.ts) <= ZAMAN_PAYI_MS) {
       const son = insanMetniSonParca(o) // ARC-464: yalnız onay kolu; null ise eski yol, false ise bu girdi onay SAYILMAZ (sesli başlık)
       const norm = (x) => x.replace(/\s+/g, ' ').trim()
@@ -556,7 +581,7 @@ function transkriptTara(dosya, isNo, a) {
     }
     return false
   })
-  return { bulundu, iptal }
+  return { bulundu, iptal, neden }
 }
 
 function transkriptBul(sid, projeler) {
@@ -591,11 +616,12 @@ export function yaziliOnayVar(isNo, s = {}) {
     try { r = transkriptTara(dosya, isNo, a) } catch { continue }
     if (!r.bulundu) continue
     let iptal = r.iptal || d.olumsuz.some((t) => t > a.ts + 1000)
+    let kaynak = r.iptal ? `aynı OPS transkripti (${path.basename(dosya).slice(0, 8)}…), ${r.neden}` : d.olumsuz.some((t) => t > a.ts + 1000) ? 'söz defteri kaydı' : ''
     // onaydan sonra başka oturumda (/clear, yeniden başlatma) yazılan geri almalar da sayılır; okunamayan dosya = geri alma varsayılır (sıkı yön)
     try {
-      for (const diger of opsTranskriptleri(projeler, a.ts - ZAMAN_PAYI_MS)) if (diger !== dosya && transkriptTara(diger, isNo, a).iptal) iptal = true
-    } catch { iptal = true }
-    if (iptal) return { izin: false, sebep: `${isNo} onayı sonradan geri alındı (onaydan sonra bu numarayı anan, temiz onay olmayan bir mesaj ya da defter kaydı var)` }
+      for (const diger of opsTranskriptleri(projeler, a.ts - ZAMAN_PAYI_MS)) if (diger !== dosya) { const x = transkriptTara(diger, isNo, a); if (x.iptal) { iptal = true; kaynak ||= `başka OPS transkripti (${path.basename(diger).slice(0, 8)}…), ${x.neden}` } }
+    } catch { iptal = true; kaynak ||= 'transkript okunamadı' }
+    if (iptal) return { izin: false, sebep: `${isNo} onayı sonradan geri alındı (onaydan sonra bu numarayı anan, temiz onay olmayan bir mesaj ya da defter kaydı var; kaynak: ${kaynak || 'bilinmiyor'})` }
     return { izin: true, sebep: `yazılı onay OPS transkriptinde doğrulandı (${isNo})` }
   }
   return { izin: false, sebep: `${isNo} için defter kaydı var ama OPS transkriptinde Recep'in yazdığı bir mesajla doğrulanamadı (sesli, başka oturum ya da gözcü mesajı onay sayılmaz)` }

@@ -252,6 +252,28 @@ describe('OPS-804 · ikinci denetim + güvenlik taraması: izinli biçim, numara
     kur([satirDefter({})], [insan('803 evet'), insan('803 ' + 'x'.repeat(4_100_000), sonra)])
     expect(sor().izin).toBe(false)
   })
+  // ARC-472: 4 MB üstü satır (base64 görsel) numarayı RASTLANTIYLA içerebilir; onaydan önceki ya da base64 içindeki eşleşme geri alma değildir
+  const b64 = (n: number) => 'QUJD'.repeat(n / 4)
+  it('ARC-472: onaydan ÖNCEKİ dev satır (numara base64 içinde) geri alma sayılmaz', () => {
+    kur([satirDefter({})], [insan('iş ' + b64(2_100_000) + '803' + b64(2_100_000), '2026-12-22T08:00:00.000Z'), insan('803 evet')])
+    expect(sor().izin).toBe(true)
+  })
+  it('ARC-472: onaydan SONRAKİ dev satırda numara yalnız base64 içindeyse geri alma sayılmaz', () => {
+    kur([satirDefter({})], [insan('803 evet'), insan(b64(2_100_000) + '803' + b64(2_100_000), sonra)])
+    expect(sor().izin).toBe(true)
+  })
+  it('ARC-472: onaydan sonra dev satırda numara metin bağlamındaysa geri alma kalır (kapı gevşemez)', () => {
+    kur([satirDefter({})], [insan('803 evet'), insan(b64(2_100_000) + ' 803 yazma ' + b64(2_100_000), sonra)])
+    const k = sor()
+    expect(k.izin).toBe(false)
+    expect(k.sebep).toMatch(/kaynak: aynı OPS transkripti \(11111111…\), büyük satır, metin bağlamında numara, damga 20\d\d-/) // içeriksiz kaynak + zaman damgası
+  })
+  it('ARC-472: damga okunamayan dev satır numarayı içeriyorsa kapalı düşer', () => {
+    const govde = JSON.stringify({ type: 'user', origin: { kind: 'human' }, message: { role: 'user', content: b64(2_100_000) + '803' + b64(2_100_000) } })
+    kur([satirDefter({})], [insan('803 evet')])
+    fs.appendFileSync(path.join(projeler, 'C--proje--claude-worktrees-ops-pencere', `${SID}.jsonl`), govde + '\n')
+    expect(sor().izin).toBe(false)
+  })
   it('onayDurumu yapılandırılmış YOL döner (mock\'suz): yazılı onay → yazili, anahtar → anahtar; sebep metnine bağlı değil', () => {
     kur([satirDefter({})], [insan('803 evet')])
     const yok = path.join(kok, 'yok.txt')
