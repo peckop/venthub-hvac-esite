@@ -5,7 +5,7 @@
  "aciklama": "KTL-403: Vorticel A-E serisinde altı T modelinin ölçü hücreleri bitişik M satırından alınmıştı (14 hücre). Kaynak: Vortice Industrial Ventilation (163043) s.17-18 \"Dimensions (mm)\" tablosunun T satırları (metin katmanı; 354 T ØB ve 454 T / 504 T C hücreleri 260 dpi görüntüyle de doğrulandı). Düzeltilen: VRT-42259 (354 T) ØB 361→366; VRT-42261 (404 T) C 200→207, D 12→15, E 108→67, F 88→30; VRT-42308 (454 T) C 206→207, E 100→67, F 85→30; VRT-42327 (504 T) C 218→198, E 72→52; VRT-42346 (506 T) C 218→198, E 134→114; VRT-42366 (566 T) C 248→218, E 161→131. Yalnız bu hücreler değişir; M satırları, 564 T, 636 T, çizim konumları ve kaynak aynen kalır. Canlı olcu_cizimi beklenen_eski ile birebir aynı değilse hiçbir şey yazılmaz. Onay numarası OPS-1026 (yazım onayı OPS penceresinde).",
  "kaynak_dosyalar": [
   {
-   "yol": "C:/Users/alize/venthub-pdf-ingestor/venthub/markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf",
+   "yol": "../venthub-pdf-ingestor/venthub/markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf",
    "sha256": "44fd6cdd97c6418a730391f1c74948b4367e3a773bcce5e3cfb44d76b6c2b416"
   }
  ],
