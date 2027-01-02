@@ -252,27 +252,30 @@ describe('OPS-804 · ikinci denetim + güvenlik taraması: izinli biçim, numara
     kur([satirDefter({})], [insan('803 evet'), insan('803 ' + 'x'.repeat(4_100_000), sonra)])
     expect(sor().izin).toBe(false)
   })
-  // ARC-472: 4 MB üstü satır (base64 görsel) numarayı RASTLANTIYLA içerebilir; onaydan önceki ya da base64 içindeki eşleşme geri alma değildir
+  // ARC-472: 4 MB üstü satırlar (base64 görsel) ayrıştırılır; numara görsel verisinde RASTLANTIYLA geçebilir, metin kısımları normal yoldan denetlenir
   const b64 = (n: number) => 'QUJD'.repeat(n / 4)
-  it('ARC-472: onaydan ÖNCEKİ dev satır (numara base64 içinde) geri alma sayılmaz', () => {
-    kur([satirDefter({})], [insan('iş ' + b64(2_100_000) + '803' + b64(2_100_000), '2026-12-22T08:00:00.000Z'), insan('803 evet')])
+  const gorselli = (metin: string, ts: string) => insan('', ts, { message: { role: 'user', content: [{ type: 'image', source: { type: 'base64', data: b64(2_100_000) + '803' + b64(2_100_000) } }, { type: 'text', text: metin }] } })
+  it('ARC-472: onaydan ÖNCEKİ görselli dev satır (numara görsel verisinde) geri alma sayılmaz', () => {
+    kur([satirDefter({})], [gorselli('bak', '2026-12-22T08:00:00.000Z'), insan('803 evet')])
     expect(sor().izin).toBe(true)
   })
-  it('ARC-472: onaydan SONRAKİ dev satırda numara yalnız base64 içindeyse geri alma sayılmaz', () => {
-    kur([satirDefter({})], [insan('803 evet'), insan(b64(2_100_000) + '803' + b64(2_100_000), sonra)])
+  it('ARC-472: onaydan SONRAKİ görselli dev satırda numara yalnız görsel verisindeyse geri alma sayılmaz', () => {
+    kur([satirDefter({})], [insan('803 evet'), gorselli('bak', sonra)])
     expect(sor().izin).toBe(true)
   })
-  it('ARC-472: onaydan sonra dev satırda numara metin bağlamındaysa geri alma kalır (kapı gevşemez)', () => {
-    kur([satirDefter({})], [insan('803 evet'), insan(b64(2_100_000) + ' 803 yazma ' + b64(2_100_000), sonra)])
+  it('ARC-472: onaydan sonra görselli dev satırın METNİ geri alma ise kapalı düşer, kaynak içeriksiz yazılır (kapı gevşemez)', () => {
+    kur([satirDefter({})], [insan('803 evet'), gorselli('803 yazma', sonra)])
     const k = sor()
     expect(k.izin).toBe(false)
-    expect(k.sebep).toMatch(/kaynak: aynı OPS transkripti \(11111111…\), büyük satır, metin bağlamında numara, damga 20\d\d-/) // içeriksiz kaynak + zaman damgası
+    expect(k.sebep).toMatch(/kaynak: aynı OPS transkripti \(11111111…\), mesaj girdisi, damga 20\d\d-/)
   })
-  it('ARC-472: damga okunamayan dev satır numarayı içeriyorsa kapalı düşer', () => {
-    const govde = JSON.stringify({ type: 'user', origin: { kind: 'human' }, message: { role: 'user', content: b64(2_100_000) + '803' + b64(2_100_000) } })
+  it('ARC-472: ayrıştırılamayan dev satır numarayı içeriyorsa kapalı düşer', () => {
     kur([satirDefter({})], [insan('803 evet')])
-    fs.appendFileSync(path.join(projeler, 'C--proje--claude-worktrees-ops-pencere', `${SID}.jsonl`), govde + '\n')
-    expect(sor().izin).toBe(false)
+    const govde = JSON.stringify({ type: 'user', timestamp: sonra, message: { content: b64(2_100_000) + '803' + b64(2_100_000) } })
+    fs.appendFileSync(path.join(projeler, 'C--proje--claude-worktrees-ops-pencere', `${SID}.jsonl`), govde.slice(0, -5) + '\n')
+    const k = sor()
+    expect(k.izin).toBe(false)
+    expect(k.sebep).toMatch(/büyük satır, ayrıştırılamadı/)
   })
   it('onayDurumu yapılandırılmış YOL döner (mock\'suz): yazılı onay → yazili, anahtar → anahtar; sebep metnine bağlı değil', () => {
     kur([satirDefter({})], [insan('803 evet')])

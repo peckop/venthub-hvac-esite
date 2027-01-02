@@ -535,40 +535,19 @@ function opsTranskriptleri(projeler, sonra) {
   return out
 }
 
-/**
- * ARC-472: 4 MB üstü satır JSON'a ayrıştırılamaz (çoğu base64 görsel). Sıkı yön korunur, yalnız iki kesin yanlış alarm elenir:
- * (1) satırın zaman damgası okunur ve onaydan önceyse geri alma olamaz; (2) numara yalnız iki yanı da base64 harfi olan
- * konumlarda geçiyorsa rastlantıdır. Damga okunamaz ya da numara metin bağlamında (boşluk, noktalama) geçerse geri alma sayılır.
- * @param {string} satir
- * @param {string} isNo
- * @param {number} onayTs
- * @returns {string | null} geri alma nedeni (içeriksiz) ya da null
- */
-function buyukSatirGeriAlmaMi(satir, isNo, onayTs) {
-  if (!satir.includes(isNo)) return null
-  const m = /"timestamp":"([^"]+)"/.exec(satir) // içerik JSON kaçışlıdır (\"), yapısal anahtarla karışmaz
-  const t = m ? Date.parse(m[1]) : NaN
-  if (!Number.isFinite(t)) return 'büyük satır, damga okunamadı' // sıkı yön
-  if (t <= onayTs + 1000) return null
-  const b64 = /[A-Za-z0-9+/=]/
-  for (let i = satir.indexOf(isNo); i !== -1; i = satir.indexOf(isNo, i + 1)) {
-    const once = i > 0 ? satir[i - 1] : ''
-    const sonra = satir[i + isNo.length] ?? ''
-    if (!(b64.test(once) && b64.test(sonra))) return `büyük satır, metin bağlamında numara, damga ${new Date(t).toISOString()}`
-  }
-  return null
-}
-
 /** Bir transkripti tarar: onay mesajı bulundu mu, onaydan sonra geri alma var mı. Tarama sona kadar sürer. */
 function transkriptTara(dosya, isNo, a) {
   let bulundu = false
   let iptal = false
   let neden = null
   sonBaytlariOku(dosya, TRANSKRIPT_TARAMA_BAYT, (satir) => {
-    if (satir.length > 4_000_000) { const n = buyukSatirGeriAlmaMi(satir, isNo, a.ts); if (n) { iptal = true; neden = n }; return false } // değerlendirilemeyen büyük satır: sıkı yön (ARC-472: yalnız onaydan sonraki, metin bağlamında numara)
     if (!satir.includes(isNo) && !satir.includes('"human"')) return false
     let o
-    try { o = JSON.parse(satir) } catch { return false }
+    try { o = JSON.parse(satir) } catch {
+      // ARC-472: dev satır artık ayrıştırılır (zaman damgası ve metin kısımları normal yoldan denetlenir); ayrıştırılamayan dev satır numarayı içeriyorsa sıkı yön
+      if (satir.length > 4_000_000 && satir.includes(isNo)) { iptal = true; neden = 'büyük satır, ayrıştırılamadı' }
+      return false
+    }
     const t = Date.parse(o && o.timestamp)
     if (!Number.isFinite(t)) return false
     const ham = insanGirdisi(o)
