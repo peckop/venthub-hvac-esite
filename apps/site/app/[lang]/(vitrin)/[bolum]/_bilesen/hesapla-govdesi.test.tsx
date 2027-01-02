@@ -810,7 +810,7 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
   it('jet fan tüneli (TSR-340): dumanda yangın gücü ve karşı basınç sorulur; kritik hız, yan değer ve kayıplar yazılır; adet alt sınırdır; sabit 3 m/s metni yok', () => {
     render(<HesaplaGovdesi {...taban} arac="jet" />)
     const kutu = (ad: RegExp) => screen.queryByLabelText(ad, sayiKutusu), sec = (ad: RegExp, v: string) => fireEvent.change(screen.getByRole('combobox', { name: ad }), { target: { value: v } })
-    expect(kutu(/^Pik saatte hareket eden araç/)).not.toBeNull()
+    expect(kutu(/^Hareket eden araç/)).not.toBeNull()
     expect(metin()).toContain('1996 filosu')
     expect(metin()).toContain('İtki boyutlandırma ölçütü değildir')
     sec(/^Uygulama/, 'tunel')

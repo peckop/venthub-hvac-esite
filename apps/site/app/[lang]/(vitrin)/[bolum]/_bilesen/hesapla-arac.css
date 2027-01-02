@@ -75,7 +75,7 @@
 .ha-buyuk{display:grid;grid-template-columns:1.12fr 1fr;gap:var(--bosluk-8)}
 .ha-buyuk div{display:flex;flex-direction:column;gap:var(--bosluk-2);min-width:0;padding:var(--bosluk-8) var(--bosluk-12);border-radius:var(--radius-kucuk);background:hsl(var(--surface-page))}
 .ha-buyuk span{font-size:var(--size-caption);font-weight:600;color:hsl(var(--text-body))}
-.ha-buyuk b{font-family:var(--font-baslik);font-size:var(--size-bul-baslik);font-weight:800;line-height:1.15;white-space:nowrap}
+.ha-buyuk b{font-family:var(--font-baslik);font-size:var(--size-bul-baslik);font-weight:800;line-height:1.15;display:flex;flex-wrap:wrap;align-items:baseline;white-space:nowrap}
 .ha-buyuk b small{margin-left:var(--bosluk-4);font-family:var(--font-sans);color:hsl(var(--text-body))}
 .ha-cumle{font-size:var(--size-body-small);line-height:1.5;color:hsl(var(--text-body));text-wrap:pretty}
 .ha-cumle b{color:hsl(var(--text-strong));font-weight:700}

@@ -167,6 +167,10 @@ export const HESAPLA_ANAHTARLARI: readonly string[] = [
  * Sunucu tarafı: sözlükten istemciye gidecek metin nesnesini kurar (yalnız çizilen anahtarlar): `HESAPLA_ANAHTARLARI`, bütün `ha.*` ve
  * `HA_TAKMA_AD` bağlantıları (mevcut anahtarın değeri `ha.*` adıyla). Sözlük modülü istemci kapanışına girmez (INV-YENI-SITE-SOZLUK-3).
  */
+/** Jet fan sayfasının (tünel ve kapalı otopark kipi) `ha.ot-*` olarak çizdiği anahtarlar (TSR-340): kat planı metinleriyle birlikte süzülürse ham ⟦⟧ görünür. */
+export const JET_SAYFASI_OT_ANAHTARLARI: ReadonlySet<string> = new Set(['ha.ot-pay', 'ha.ot-pay-not', 'ha.ot-mevsim', 'ha.ot-m-yaz', 'ha.ot-m-kis', 'ha.ot-salim-not', 'ha.ot-itki-not', 'ha.ot-uretici-not'])
+/** Araç sayfalarına (oda, perde, jet) otopark kat planının metinleri inmez; jet sayfasının kendi kullandıkları kalır. */
+export const aracSayfasiMetni = (m: Readonly<Record<string, string>>): Record<string, string> => Object.fromEntries(Object.entries(m).filter(([k]) => !k.startsWith('ha.ot-') || JET_SAYFASI_OT_ANAHTARLARI.has(k)))
 export function haMetinSuz(s: Readonly<Record<string, string>>, dil: 'tr' | 'en' = 'tr'): Record<string, string> {
   const metin: Record<string, string> = {}
   for (const k of HESAPLA_ANAHTARLARI) { const v = s[k]; if (v !== undefined) metin[k] = v }

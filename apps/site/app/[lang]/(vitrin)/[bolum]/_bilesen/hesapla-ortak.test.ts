@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cogulCoz, metinKur, modelAdresi, sorguluAdres } from './hesapla-ortak'
+import { sozluk } from '@/i18n'
+import { aracSayfasiMetni, cogulCoz, haMetinSuz, JET_SAYFASI_OT_ANAHTARLARI, metinKur, modelAdresi, sorguluAdres } from './hesapla-ortak'
 
 /** "Modeli aç" adresi (HS2-114): hattın ihtiyacı model sayfasına taşınır. */
 describe('modelAdresi', () => {
@@ -66,5 +67,13 @@ describe('metinKur: bölünmeyen boşluk (TSR-323, 375 px)', () => {
     expect(EN('k.daha', { n: 1 })).toBe(`1${NB}more model in this series`)
     expect(EN('k.daha', { n: 3 })).toBe(`3${NB}more models in this series`)
     expect(EN('k.dusuk')).toBe(`at the lowest${NB}speed`)
+  })
+})
+
+describe('araç sayfası metin süzgeci (TSR-340)', () => {
+  it.each(['tr', 'en'] as const)('%s: jet sayfasının çizdiği ha.ot-* anahtarları süzülmez, kat planı metinleri süzülür', (dil) => {
+    const m = aracSayfasiMetni(haMetinSuz(sozluk(dil), dil))
+    for (const k of JET_SAYFASI_OT_ANAHTARLARI) expect(m[k], k).toBeTruthy()
+    expect(Object.keys(m).filter((k) => k.startsWith('ha.ot-') && !JET_SAYFASI_OT_ANAHTARLARI.has(k))).toEqual([])
   })
 })
