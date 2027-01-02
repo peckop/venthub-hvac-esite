@@ -112,7 +112,9 @@ async function yukle(index: string): Promise<Cikarici> {
   expect(Number.isFinite(bas), 'çıkarıcı bölümünün başlangıç işareti yok').toBe(true)
   expect(son, 'çıkarıcı bölümünün bitiş işareti yok').toBeGreaterThan(bas)
   const dosya = path.join(path.dirname(index), 'cikarici.mjs')
-  fs.writeFileSync(dosya, `${kaynak.slice(bas, son)}\nexport { SageDomainTermExtractor, normalizeTerm };\n`)
+  // ARC-471: 1.8.34'te bölüm `@wrongstack/core/security` içe aktarır (restrictFilePermissions, yalnız dosya yazan yolda kullanılır); çıkarıcı bu yolu çağırmaz → boş işlevle değiştirilir
+  const bolum = kaynak.slice(bas, son).replace(/^import \{([^}]*)\} from "@wrongstack\/[^"]+";?$/gm, (_m, adlar: string) => adlar.split(',').map((a) => `const ${a.trim().split(/\s+as\s+/).pop()} = () => undefined;`).join('\n'))
+  fs.writeFileSync(dosya, `${bolum}\nexport { SageDomainTermExtractor, normalizeTerm };\n`)
   return (await import(pathToFileURL(dosya).href)) as Cikarici
 }
 
@@ -232,11 +234,12 @@ describe('INV-WRONGSTACK-SAGE-YAMA-1 · sage alan-terimi çıkarıcısı Türkç
     const yamasiz = await yukle(kopya(false).index)
     const yamali = await yukle(kopya(true).index)
     const cift: [string, string, string][] = [
-      ['Şerit', 'erit', 'şerit'],
-      ['çıktı', 'kt', 'çıktı'],
+      // ARC-471: 1.8.34'te yukarı akım normalizeTerm Türkçe harfi artık korur; kalan bozukluk yalnız İ (birleşik nokta → "i stanbul") ve NFD girdidir
+      ['Şerit', 'şerit', 'şerit'],
+      ['çıktı', 'çıktı', 'çıktı'],
       ['İstanbul', 'i stanbul', 'istanbul'],
-      ['ığış', '', 'ığış'],
-      ['ÖĞLE', 'le', 'öğle'],
+      ['ığış', 'ığış', 'ığış'],
+      ['ÖĞLE', 'öğle', 'öğle'],
     ]
     for (const [girdi, once, sonra] of cift) {
       expect(yamasiz.normalizeTerm(girdi), `yamasız beklenen bozuk anahtar (${girdi})`).toBe(once)

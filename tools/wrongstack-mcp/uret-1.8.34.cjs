@@ -39,6 +39,7 @@ const { execFileSync } = require('node:child_process')
 const ARAC = __dirname
 const SURUM = '1.8.34'
 const ETIKET = 'v1.8.34'
+const COMMIT = 'b6786a77581c5b0652f4813279f26a85e496f600' // v1.8.34 etiketinin çıkardığı commit
 const DEPO = 'https://github.com/wrongstack/wrongstack.git'
 const KAYNAK = 'C:/tmp/ws-src-1.8.34'
 const PAKET_DIZINI = path.join(os.homedir(), '.claude', 'venthub-wrongstack-1834').replace(/\\/g, '/')
@@ -90,6 +91,9 @@ function kapanis() {
 function uret() {
   fs.rmSync(KAYNAK, { recursive: true, force: true })
   calistir('git', ['clone', '--depth', '1', '--branch', ETIKET, DEPO, KAYNAK])
+  // Etiket taşınabilir (mutable); derlemeden ÖNCE çıkan commit sabitlenen commit mi diye doğrulanır.
+  const cikan = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: KAYNAK, encoding: 'utf8' }).trim()
+  if (cikan !== COMMIT) throw new Error(`etiket ${ETIKET} beklenen commit'i göstermiyor: ${cikan} (beklenen ${COMMIT})`)
   const filtre = SUNUCULAR.flatMap((s) => ['--filter', '@wrongstack/' + s + '...'])
   calistir('pnpm', ['install', ...PNPM, ...filtre, '--ignore-scripts'], { cwd: KAYNAK })
   calistir('pnpm', [...PNPM, ...filtre, 'run', 'build'], { cwd: KAYNAK })
