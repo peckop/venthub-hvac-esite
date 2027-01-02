@@ -108,9 +108,9 @@ kurulur**; ondan sonra yalnız azalır. Bu bir gevşetme değil, ilk sayımın d
 Bu tablo kök `package.json`'u okur (kapı: `bagimlilik-karar-kaydi.test.ts`); `apps/site/package.json`'daki sabitler
 burada madde olarak kayıtlıdır, kapı onları henüz okumaz (açık iş, Dalga 0 parça I).
 
-- `next` 16.5.1 (KARAR): yeni sitenin ana çerçevesi; ara sürüm App Router ve derleme davranışını değiştirir, kökteki
-  15.5 kararıyla aynı gerekçe. 16.5.1 = 2026-12-10 npm kaydında en son kararlı; `@sentry/nextjs` 11.12 peer `next ^16`.
-- `@next/eslint-plugin-next` 16.5.1 (KARAR): `next` ile aynı sürümde, kökteki `eslint-config-next` kuralı.
+- `next` 16.5.3 (KARAR): yeni sitenin ana çerçevesi; ara sürüm App Router ve derleme davranışını değiştirir, kökteki
+  15.5 kararıyla aynı gerekçe. 16.5.3 = 2027-01-02 yama (16.5.1 2026-12-10 kararıydı); npm kaydında 16.5.x hattı; `@sentry/nextjs` 11.12 peer `next ^16`.
+- `@next/eslint-plugin-next` 16.5.3 (KARAR): `next` ile aynı sürümde, kökteki `eslint-config-next` kuralı.
 - `babel-plugin-react-compiler` 1.0.0 (KARAR): `next.config.ts` `reactCompiler: true` bu eklentiyi ister; 1.0.0 ilk
   kararlı sürüm, derleyici çıktısı sürümle değiştiği için sabit.
 - `react` / `react-dom` ~19.2.9, `@types/react*` ~19.2: kökle aynı satır ve aynı sınır (fiber peer, 19.3 denenmez).
