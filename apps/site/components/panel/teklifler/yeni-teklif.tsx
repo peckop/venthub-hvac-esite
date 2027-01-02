@@ -526,7 +526,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
             </b>
           </span>
           <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexWrap: 'nowrap', justifyContent: 'flex-end', alignItems: 'center', gap: 'var(--bosluk-8)', marginLeft: 'auto' }}>
-            <button type="button" data-yeni-diger-menu="" aria-haspopup="menu" aria-expanded={menuKonum !== null} aria-label={M('pn.diger-islemler')} onClick={menuAc} style={{ display: 'inline-grid', placeItems: 'center', minWidth: 'var(--hedef-min)', minHeight: 'var(--hedef-min)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-dugme)', background: 'transparent', color: 'hsl(var(--text-body))', fontFamily: 'inherit', fontSize: 'var(--size-caption)', fontWeight: 500, cursor: 'pointer' }}>
+            <button type="button" data-yeni-diger-menu="" aria-haspopup="menu" aria-expanded={menuKonum !== null} aria-label={M('pn.diger-islemler')} onClick={menuAc} style={{ display: 'inline-grid', placeItems: 'center', minWidth: 'var(--hedef-min)', minHeight: 'var(--hedef-min)', border: 'var(--cizgi-ince) solid hsl(var(--border-control))', borderRadius: 'var(--radius-dugme)', background: 'transparent', color: 'hsl(var(--text-body))', fontFamily: 'inherit', fontSize: 'var(--size-caption)', fontWeight: 500, cursor: 'pointer' }}>
               ⋯
             </button>
             {/* Prototip görünümü: Gönder dolgulu-pasif (gri), Kaydet çerçeveli. */}
