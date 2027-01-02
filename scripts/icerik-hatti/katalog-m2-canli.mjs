@@ -29,6 +29,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { slugSonekHatalari } from './katalog-m2-paket-kurallar.mjs'
+import { slugCakismaMetni, slugCakismalari } from '../db/product-data/atlandi-denetimi.mjs'
 
 export const KIMLIK_ALANI = {
   katalog_ozellik_grup: 'kod', katalog_ozellik: 'anahtar', katalog_marka: 'kod', katalog_kategori: 'kod', katalog_ust_aile: 'kod', katalog_aile: 'kod',
@@ -152,9 +153,9 @@ export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0, ka
   const hatalar = []
   const paketteki = new Map() // tablo → paketin önceki adımlarında hatasız geçen iş anahtarları
   for (const { tablo, satirlar } of paket) {
-    const oz = { tablo, gelen: satirlar.length, sinanmadi: 0, atif_yok: 0, hata: 0, ekle: 0, guncelle: 0, degismez: 0 }
+    const oz = { tablo, gelen: satirlar.length, sinanmadi: 0, atif_yok: 0, hata: 0, ekle: 0, guncelle: 0, degismez: 0, atlandi: 0 }
     rapor.push(oz)
-    const say = (r) => { oz.ekle += r.ozet?.ekle ?? 0; oz.guncelle += r.ozet?.guncelle ?? 0; oz.degismez += r.ozet?.degismez ?? 0 }
+    const say = (r) => { oz.ekle += r.ozet?.ekle ?? 0; oz.guncelle += r.ozet?.guncelle ?? 0; oz.degismez += r.ozet?.degismez ?? 0; oz.atlandi += r.ozet?.atlandi ?? 0 }
     try {
       const gerekli = new Set(satirlar.flatMap((s) => Object.values(s).filter((v) => v?.$ref).map((v) => v.$ref)))
       const haritalar = new Map()
@@ -164,7 +165,16 @@ export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0, ka
       const temiz = []
       const ham = new Map()
       const gecerli = []
+      // KTL-402: panel satırıyla aynı slug'ı farklı kodla gönderen satır partiyi slug tekillik hatasıyla düşürür; veritabanına gitmeden adıyla elenir.
+      const cakisan = new Set()
+      if (kapi.slugKayitlari && (tablo === 'katalog_aile' || tablo === 'katalog_model')) {
+        const c = slugCakismalari(satirlar, await kapi.slugKayitlari(tablo))
+        for (const x of c) cakisan.add(x.anahtar)
+        if (c.length) hatalar.push({ tablo, hatalar: c.map(slugCakismaMetni) })
+        oz.hata += cakisan.size
+      }
       for (const satir of satirlar) {
+        if (cakisan.has(isAnahtari(tablo, satir))) continue
         const { yeni, eksik, eksikAtif } = atifCoz(satir, (t) => haritalar.get(t))
         const grupBekliyor = canliGrup && !canliGrup.has(satir.grup) && paketteki.get('katalog_ozellik_grup')?.has(satir.grup)
         if (grupBekliyor) { oz.sinanmadi++; gecerli.push(satir) }
@@ -242,6 +252,11 @@ function restKapisi(adres, anahtar, kiraci) {
       const satirlar = await hepsi(`${tablo}?select=${sec}&tenant_id=eq.${kiraci}&order=id`)
       return new Map(satirlar.map((s) => [tablo === 'uygulama_bolumu' ? `${s.uygulama_alani.kod}/${s.kod}` : String(s[alan]), s.id]))
     },
+    slugKayitlari: async (tablo) => {
+      const alan = tablo === 'katalog_model' ? 'sku' : 'kod'
+      const satirlar = await hepsi(`${tablo}?select=${alan},slug_tr,slug_en,kaynak&tenant_id=eq.${kiraci}&order=id`)
+      return satirlar.map((s) => ({ anahtar: String(s[alan]), slug_tr: s.slug_tr, slug_en: s.slug_en, kaynak: s.kaynak }))
+    },
     modeller: () => hepsi(`katalog_model?select=sku,durum&tenant_id=eq.${kiraci}&order=sku`),
   }
 }
@@ -274,6 +289,8 @@ async function main() {
   const bitir = (ad, sonuc, dosya, sinanmadiYaz) => {
     for (const r of sonuc.rapor) console.log(JSON.stringify(r))
     const sinanmadi = sonuc.rapor.reduce((t, r) => t + r.sinanmadi, 0)
+    const atlandi = sonuc.rapor.reduce((t, r) => t + (r.atlandi ?? 0), 0)
+    if (atlandi) { console.log(`ATLANDI ${atlandi} satır: panel kaynaklı satır paketle ezilmedi (KTL-402); paket eksik uygulandı`); basarisiz = true }
     if (sinanmadiYaz && sinanmadi) console.log(`SINANMADI ${sinanmadi} satır: üst kaydı yalnız pakette, canlıda önizlenemedi (tam doğrulama gölge koşusunda)`)
     const hatali = sonuc.hatalar.length > izinliHata
     console.log(`${ad} · hata ${sonuc.hatalar.length} · ${sonuc.durdu ? `DURDU: ${sonuc.durdu}` : hatali ? 'HATALI SATIR VAR' : 'tamamlandı'} · günlük ${dosya}`)
