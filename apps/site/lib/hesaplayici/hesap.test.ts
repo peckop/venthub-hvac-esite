@@ -6,7 +6,7 @@ import { HESAP_VERISI } from './veri'
 
 /* Altın değerler: şartname HS-24, HS-58, HS-79, HS-98 (prototip hesabı node ile koşuldu, 22 Aralık). */
 const PERDE_VARSAYILAN = { en: '1.5', boy: '2.5', ic: '20', dis: '0', cephe: 'kismen', ruzgar: '5' }
-const JET_VARSAYILAN = { tip: 'otopark', mod: 'normal', boy: '50', en: '20', yukseklik: '3', kapasite: '40', trafik: '100' }
+const JET_VARSAYILAN = { tip: 'otopark', mod: 'normal', boy: '50', en: '20', yukseklik: '3', kapasite: '40', trafik: '100', pay: '20', mevsim: 'yaz', guc: '30', karsi: '0' }
 
 function jetTam(g = JET_VARSAYILAN): JetSonuc {
   const s = jet(g)
@@ -77,13 +77,13 @@ describe('hava perdesi girdi ölçüsü (HS-79; yöntemin sınaması `perde-yont
 })
 
 describe('jet fan (HS-98, HS-94, HS-96)', () => {
-  it('otopark 50×20×3 m, kapasite 40, trafik 100 → 18000 m³/h taban alanı belirler', () => {
+  it('otopark 50×20×3 m, kapasite 40, hareket payı %20 → 18000 m³/h taban alanı belirler', () => {
     const s = jetTam()
     expect(s.hacim).toBe(3000)
     expect(s.debi).toBe(18000)
     expect(s.belirleyen).toBe('alan')
-    expect(s.debiCo).toBe(14026)
-    expect(s.aracSayisi).toBe(90)
+    expect(s.debiCo).toBe(1293) /* 8 araç: (4 × 1,89 + 4 × 3,66) × 2 = 44,4 g/saat ÷ (30 × 1,145) */
+    expect(s.aracSayisi).toBe(8)
     expect(s.ach).toBe(6)
     expect(s.hiz).toBe(0.08)
     expect(s.itki).toBe(0.5)
@@ -94,14 +94,15 @@ describe('jet fan (HS-98, HS-94, HS-96)', () => {
     expect(jet({ ...JET_VARSAYILAN, boy: '0' })).toEqual({ hata: 'jf.hata-olcu' })
     expect(jet({ ...JET_VARSAYILAN, en: '' })).toEqual({ hata: 'jf.hata-olcu' })
     expect(jet({ ...JET_VARSAYILAN, kapasite: '-1' })).toEqual({ hata: 'jf.hata-arac' })
-    expect(jet({ ...JET_VARSAYILAN, trafik: '-5' })).toEqual({ hata: 'jf.hata-arac' })
+    expect(jet({ ...JET_VARSAYILAN, tip: 'tunel', trafik: '-5' })).toEqual({ hata: 'jf.hata-arac' })
     expect(jet({ ...JET_VARSAYILAN, kapasite: '' }).hata).toBeUndefined()
   })
-  it('tünel + duman: kritik hız uyarısı, ana fan satırı yok olsa da hesap çalışır', () => {
+  it('tünel + duman: alt sınır uyarısı; debi kritik hız × kesit (H 6 m, 30 MW: 0,43 · √(9,81 · 6) = 3,30 m/s)', () => {
     const s = jetTam({ ...JET_VARSAYILAN, tip: 'tunel', mod: 'duman', boy: '500', en: '10', yukseklik: '6' })
-    expect(s.uyari).toEqual(['jf.uy-kritik'])
+    expect(s.uyari).toEqual(['ha.jet-uy-alt'])
     expect(s.belirleyen).toBe('duman')
-    expect(s.debi).toBe(Math.round(3 * 10 * 6 * 3600))
+    expect(s.hiz).toBe(3.3)
+    expect(Math.abs(s.debi - 712534)).toBeLessThan(50)
   })
   it('kapasite taban alanına sığmıyorsa uyarı', () => {
     expect(jetTam({ ...JET_VARSAYILAN, kapasite: '200' }).uyari).toContain('jf.uy-kapasite')
@@ -118,7 +119,7 @@ describe('jet fan (HS-98, HS-94, HS-96)', () => {
   it('öneri boş durumları', () => {
     expect(jetOner(jet({ ...JET_VARSAYILAN, boy: '' }), HESAP_VERISI).yok).toBe('jf.oner-girdi')
     expect(jetOner(jetTam(), null).yok).toBe('jf.oner-veri')
-    expect(jetOner(jetTam({ ...JET_VARSAYILAN, boy: '10', en: '3', yukseklik: '2', trafik: '6000', kapasite: '2000' }), HESAP_VERISI).yok).toBe('jf.oner-yok')
+    expect(jetOner(jetTam({ ...JET_VARSAYILAN, boy: '10', en: '3', yukseklik: '2', pay: '100', kapasite: '5000' }), HESAP_VERISI).yok).toBe('jf.oner-yok')
   })
   it('aralık tablosu: itki tablodaki en büyük uygun satır; 30 N altı ilk satır ve altinda', () => {
     expect(aralik(85, HESAP_VERISI)).toMatchObject({ itki: 80, yan: 15, seri: 55, altinda: false })
@@ -128,15 +129,16 @@ describe('jet fan (HS-98, HS-94, HS-96)', () => {
 })
 
 describe('sabitler ve veri (HS-116…HS-127)', () => {
-  it('42 sabit + otopark kat planının 6 sabiti (TSR-332); perde listesi 20 (TSR-338), jet listesi 23 satır, hepsi KAYNAK içinde', () => {
-    expect(Object.keys(KAYNAK).filter((a) => !a.startsWith('ot'))).toHaveLength(42)
+  it('50 sabit + otopark kat planının 6 sabiti (TSR-332); perde listesi 20 (TSR-338), jet listesi 31 satır (TSR-340), hepsi KAYNAK içinde', () => {
+    expect(Object.keys(KAYNAK).filter((a) => !a.startsWith('ot'))).toHaveLength(50)
     expect(Object.keys(KAYNAK).filter((a) => a.startsWith('ot'))).toHaveLength(6)
     expect(PERDE_KAYNAK_SIRASI).toHaveLength(20)
-    expect(JET_KAYNAK_SIRASI).toHaveLength(23)
+    expect(JET_KAYNAK_SIRASI).toHaveLength(31)
     for (const a of [...PERDE_KAYNAK_SIRASI, ...JET_KAYNAK_SIRASI]) expect(KAYNAK).toHaveProperty(a)
   })
   it('kaynaksız ve örnek sabit yaklaşık sayılır, kaynaklı sayılmaz', () => {
-    expect(kaynaksiz(['jfEmisyonSicak'])).toBe(true)
+    expect(kaynaksiz(['jfCikisPay'])).toBe(true)
+    expect(kaynaksiz(['jfEmisyonSicak'])).toBe(false)
     expect(kaynaksiz(['jfSurtunme'])).toBe(true)
     expect(kaynaksiz(['rho', 'jfAlanDebi'])).toBe(false)
   })

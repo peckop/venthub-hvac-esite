@@ -15,7 +15,7 @@ import { rotaAdresi } from '@/lib/rota'
 import { BAS, fanSorgusu } from './hesapla-durum'
 import { HesaplaGovdesi } from './hesapla-govdesi'
 import type { OneriYaniti } from './hesapla-oneri'
-import { haMetinSuz, seritMetni, type HesaplaUrun } from './hesapla-ortak'
+import { aracSayfasiMetni, haMetinSuz, seritMetni, type HesaplaUrun } from './hesapla-ortak'
 
 /**
  * Hesapla araç sayfaları (URN-206, TSR-166, TSR-311, TSR-331): `/tr/hesapla/oda-icin-fan` vb. (giriş ekranı `hesapla-giris.tsx`). SUNUCU bileşeni; statik/ISR (çerez, başlık ve `searchParams` okunmaz). Tek araç
@@ -82,7 +82,7 @@ async function ilkOneri(dil: Dil): Promise<OneriYaniti | null> {
 export async function hesaplaAracGovdesi(dil: Dil, arac: FormAraci) {
   const s: Readonly<Record<string, string>> = sozluk(dil)
   // Otopark kat planının metinleri (`ha.ot-*`) bu üç sayfaya inmez.
-  const metin = Object.fromEntries(Object.entries(haMetinSuz(s, dil)).filter(([k]) => !k.startsWith('ha.ot-')))
+  const metin = aracSayfasiMetni(haMetinSuz(s, dil), arac)
   const [urunler, ilk] = await Promise.all([arac === 'fan' ? Promise.resolve({}) : urunBilgileri(dil), arac === 'fan' ? ilkOneri(dil) : Promise.resolve(null)])
   // Adresler rota tablosundan (kural 7); tablo çözmezse yedek yalnız burada (kaynak bekçisi `lib/katalog/sayfa` içinde elle adres istemez).
   const anasayfa = `/${dil}`

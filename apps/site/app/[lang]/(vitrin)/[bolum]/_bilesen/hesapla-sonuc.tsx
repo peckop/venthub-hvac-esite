@@ -211,20 +211,20 @@ export function PerdeSonucu({ h, e, PY, PO, sec }: { h: HesapBaglam; e: Eylemler
   )
 }
 
-/** Jet fan sonucu (HS2-90). */
+/** Jet fan sonucu (HS2-90, TSR-340). Tünelde duman adedi alt sınırdır ve öyle yazılır; otoparkta adedi fan aralığının belirlediği, itkinin ölçüt olmadığı yazılır. */
 export function JetSonucu({ h, e, J, JO, sec }: { h: HesapBaglam; e: Eylemler; J: JetSonuc | JetHata; JO: JetOneri; sec: string | null }) {
   const { A, f0 } = h
   if (J.hata !== undefined) return <p className="ha-cumle">{A(J.hata)}</p>
   const y = J.yaklasik
   const L = JO.liste
   const jS = L.find((m) => m.sku === sec) ?? L[0]
-  const tun = J.girdi.tip === 'tunel'
+  const tun = J.girdi.tip === 'tunel', K = J.kritik, D = J.kayip
   const u = jS ? urunBilgisi(h.urunler, jS.sku) : null
   return (
     <>
-      <Buyuk h={h} L={[[A('jf.debi'), yaklasikYaz(y.debi, f0(J.debi)), 'm³/h'], [A('jf.baslik'), jS ? f0(jS.n) : '–', A(jS && jS.n === 1 ? 'ha.birim-adet-tek' : 'ha.birim-adet')]]} />
+      <Buyuk h={h} L={[[A('jf.debi'), yaklasikYaz(y.debi, f0(J.debi)), 'm³/h'], [A('jf.baslik'), jS ? f0(jS.n) : '–', A(jS && K ? 'ha.jet-n-alt' : jS && jS.n === 1 ? 'ha.birim-adet-tek' : 'ha.birim-adet')]]} />
       <p className="ha-cumle" aria-live="polite">
-        <Zengin s={A(tun ? 'ha.jet-cumle-tunel' : 'ha.jet-cumle-otopark', { debi: yaklasikYaz(y.debi, f0(J.debi)), n: jS ? jS.n : '–' })} />
+        <Zengin s={A(K ? 'ha.jet-cumle-duman' : tun ? 'ha.jet-cumle-tunel' : 'ha.jet-cumle-otopark', { debi: yaklasikYaz(y.debi, f0(J.debi)), n: jS ? jS.n : '–', ...(K ? { mw: f0(J.girdi.MW) } : {}) })} />
       </p>
       {jS && u ? (
         <Secili foto={u.foto} etiket={A(jS === L[0] ? 'ha.sec-en-az' : 'ha.sec-sectiginiz')} ad={jS.n + ' × ' + u.ad} ek={A('jf.oner-n', { t: f0(jS.itki), s: jS.sinif })} />
@@ -233,6 +233,12 @@ export function JetSonucu({ h, e, J, JO, sec }: { h: HesapBaglam; e: Eylemler; J
         <Tablo L={[
           [A('jf.belirleyen'), A('jf.b-' + J.belirleyen)],
           [A('jf.itki'), yaklasikYaz(y.itki, f0(J.itki, 1) + ' N')],
+          ...(K ? [[A('ha.jet-kritik'), '≈ ' + f0(K.li, 2) + ' m/s'], [A('ha.jet-kritik-yan'), '≈ ' + f0(K.kennedy, 2) + ' m/s']] as const : []),
+          ...(D ? [
+            [A('ha.jet-k-tunel'), '≈ ' + f0(D.tunel, 1) + ' Pa'],
+            ...(K ? [[A('ha.jet-k-yangin'), f0(D.yangin) + ' Pa'] as const] : []),
+            [A('ha.jet-karsi'), f0(D.karsi, D.karsi % 1 ? 1 : 0) + ' Pa'], [A('ha.jet-k-toplam'), '≈ ' + f0(D.toplam, 1) + ' Pa'],
+          ] as const : []),
           [A('jf.hacim'), f0(J.hacim) + ' m³'],
           [A('jf.debi-co'), yaklasikYaz(y.debiCo, f0(J.debiCo) + ' m³/h')],
           [A('jf.arac'), yaklasikYaz(y.aracSayisi, f0(J.aracSayisi, 1))],
@@ -243,6 +249,7 @@ export function JetSonucu({ h, e, J, JO, sec }: { h: HesapBaglam; e: Eylemler; J
         <p className="ha-not">{A('hs.yaklasik-not')}</p>
       </DetayKutusu>
       {J.uyari.map((k) => <p key={k} className="ha-uyari">{A(k)}</p>)}
+      <p className="ha-not">{tun ? A('ha.jet-tunel-not') : A('ha.ot-itki-not') + ' ' + A('ha.ot-uretici-not')}</p>
       <p className="ha-not">{A('jf.cfd')}</p>
       {jS && u ? (
         <>

@@ -79,6 +79,15 @@ export function OtoparkGovdesi({ dil, metin, serit, anasayfaHref, girisHref, jet
     if (e.t === 'yaz' || e.t === 'sekil' || e.t === 'diz' || e.t === 'geri') setSecim(null)
   }, [ilk])
 
+  /* Adreste `mevsim` varsa ve kullanıcı seçimi değiştirdiyse adres bayat kalmaz (TSR-340): paylaşılan adres görünen durumu söyler. Adres yoksa yazılmaz (parametreler yalnız ilk yüklemede okunur, HS3-205). */
+  React.useEffect(() => {
+    if (yerel === null) return
+    const u = new URL(window.location.href), m = u.searchParams.get('mevsim')
+    if (m === null || m === yerel.trafik.mevsim) return
+    u.searchParams.set('mevsim', yerel.trafik.mevsim)
+    window.history.replaceState(window.history.state, '', u)
+  }, [yerel])
+
   /* —— Hesap (saf) —— */
   const H = hatalar(d), durur = hesapDurur(H), olcuBozuk = olcuHatali(H)
   const { kat, saft, trafik } = d

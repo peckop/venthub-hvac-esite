@@ -11,7 +11,7 @@ import { hesaplaSecIsle, secHesapla } from '@/lib/hesaplayici/hesapla-sec'
 import { BAS, fanSorgusu } from './hesapla-durum'
 import { aracGec, HesaplaGovdesi, type GovdeProps } from './hesapla-govdesi.fikstur'
 import type { OneriYaniti } from './hesapla-oneri'
-import { haMetinSuz } from './hesapla-ortak'
+import { aracSayfasiMetni, haMetinSuz } from './hesapla-ortak'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
@@ -21,7 +21,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
  * çekirdek işleviyle (`hesaplaSecIsle`) ve 35 modellik fikstürle sahte `fetch` üzerinden yanıtlanır; ilk öneri, sunucunun yaptığı gibi `ilkOneri` ile gelir.
  * Beklenen sayılar altın vektörlerdendir (oda 325 m³/h 85 Pa; perde 3.600 m³/h, zeminde 3,56 m/s; jet 18.000 m³/h).
  */
-const metinOku = (dil: 'tr' | 'en'): Record<string, string> => haMetinSuz(sozluk(dil), dil)
+const metinOku = (dil: 'tr' | 'en'): Record<string, string> => aracSayfasiMetni(haMetinSuz(sozluk(dil), dil), 'jet') /* üretimle aynı süzgeç (TSR-340): tam sözlükle denemek ham ⟦⟧'yi gizlemişti */
 const SERIT = { 'tx.e_konumN': 'Konum', 'ds.konum-gizli-seviyeler': 'Gizli seviyeler', 'ds.bolumler': 'Bölümler', 'ds.diger-n': 'Diğer ({n})' }
 
 const ilkSorgu = fanSorgusu(BAS, 'tr')
@@ -794,10 +794,10 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
     expect(aside().querySelector('.ha-cumle')?.textContent).not.toContain(sozluk('tr')['jf.belirleyen'])
   })
 
-  it('jet fan otopark: sonuç kartı, cümle, model satırı, çizim ve çizimin alt satırı aynı adedi yazar (TSR-335; 50 × 20 m, 6000 araç/saat → kat planındaki gibi 4)', () => {
+  it('jet fan otopark: sonuç kartı, cümle, model satırı, çizim ve çizimin alt satırı aynı adedi yazar (TSR-335; 50 × 20 m, 2.175 araç, hepsi hareketli → kat planındaki gibi 4)', () => {
     const en = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(696), boy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(540)
     render(<HesaplaGovdesi {...taban} arac="jet" />)
-    for (const [ad, deger] of [['jf.kapasite', '100'], ['jf.trafik', '6000']] as const) fireEvent.change(screen.getByLabelText((t) => t.startsWith(sozluk('tr')[ad] ?? '⟦'), sayiKutusu), { target: { value: deger } })
+    for (const [ad, deger] of [['jf.kapasite', '2175'], ['ha.ot-pay', '100']] as const) fireEvent.change(screen.getByLabelText((t) => t.startsWith(sozluk('tr')[ad] ?? '⟦'), sayiKutusu), { target: { value: deger } })
     expect(aside().querySelector('.ha-buyuk')?.textContent).toContain('Jet fan4')
     expect(aside().querySelector('.ha-cumle')?.textContent?.replace(/\u00A0/g, ' ')).toContain('4 jet fan')
     expect(aside().textContent).toContain('4 × ')
@@ -807,14 +807,41 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
     en.mockRestore(); boy.mockRestore()
   })
 
-  it('formül bölümü: perde için kaynak listesi 20 satır, jet için 23 satır', () => {
+  it('jet fan tüneli (TSR-340): dumanda yangın gücü ve karşı basınç sorulur; kritik hız, yan değer ve kayıplar yazılır; adet alt sınırdır; sabit 3 m/s metni yok', () => {
+    render(<HesaplaGovdesi {...taban} arac="jet" />)
+    const kutu = (ad: RegExp) => screen.queryByLabelText(ad, sayiKutusu), sec = (ad: RegExp, v: string) => fireEvent.change(screen.getByRole('combobox', { name: ad }), { target: { value: v } })
+    expect(kutu(/^Hareket eden araç/)).not.toBeNull()
+    expect(metin()).toContain('1996 filosu')
+    expect(metin()).toContain('İtki boyutlandırma ölçütü değildir')
+    sec(/^Uygulama/, 'tunel')
+    expect([kutu(/^Pik saatte/), kutu(/^Saatlik trafik/) === null, screen.queryByRole('combobox', { name: /^Yangın gücü/ })]).toEqual([null, false, null])
+    sec(/^Çalışma/, 'duman')
+    for (const [ad, v] of [[/^Uzunluk/, '200'], [/^Genişlik/, '10'], [/^Yükseklik/, '5']] as const) fireEvent.change(kutu(ad) as HTMLElement, { target: { value: v } })
+    const yazi = () => (aside().textContent ?? '').replace(/\u00A0/g, ' ')
+    expect(Array.from((screen.getByRole('combobox', { name: /^Yangın gücü/ }) as HTMLSelectElement).options).map((o) => o.textContent).filter(Boolean)).toEqual(['30 MW', '200 MW'])
+    expect(yazi()).toContain('30 MW yangının dumanını')
+    expect(yazi()).toMatch(/en az \d+ jet fan/)
+    expect(yazi()).toContain('Bu adet alt sınırdır')
+    expect(yazi()).not.toContain('sabit 3 m/s')
+    fireEvent.click(within(aside()).getByRole('button', { name: 'Detaylı seçim' }))
+    for (const t of ['≈ 3,01 m/s', '≈ 2,52 m/s', '≈ 10,9 Pa', '20 Pa', '≈ 30,9 Pa']) expect(yazi()).toContain(t)
+    expect(yazi()).not.toContain('kaynaklı bir basınç kaybı bulunamadı')
+    sec(/^Yangın gücü/, '200')
+    expect(yazi()).toContain('100 Pa')
+    expect(yazi()).not.toContain('kaynaklı bir basınç kaybı bulunamadı') /* 5 ve 50 MW seçenekleri kaldırıldı (kaynaksız sayı yok) */
+    fireEvent.change(kutu(/^Rüzgârın karşı basıncı/) as HTMLElement, { target: { value: '-5' } })
+    expect(yazi()).toContain('Karşı basınç 0 ya da daha büyük')
+    expect(metin()).not.toContain('⟦')
+  })
+
+  it('formül bölümü: perde için kaynak listesi 20 satır, jet için 31 satır', () => {
     render(<HesaplaGovdesi {...taban} />)
     aracGec('perde')
     fireEvent.click(screen.getByRole('button', { name: /kaynak/i }))
     expect(document.querySelectorAll('.ha-kay > div')).toHaveLength(20)
     aracGec('jet')
     fireEvent.click(screen.getByRole('button', { name: /kaynak/i }))
-    expect(document.querySelectorAll('.ha-kay > div')).toHaveLength(23)
+    expect(document.querySelectorAll('.ha-kay > div')).toHaveLength(31)
   })
 })
 
@@ -1037,5 +1064,21 @@ describe('Hesapla gövdesi: girdi üst sınırı (TSR-330)', () => {
     expect(kutu.value).toBe('0.5')
     expect(metin()).toContain('At least 0.9 m')
     expect(aside().textContent?.replace(/\u00A0/g, ' ')).toBe('Door width must be 0.9–10 m and height 1.5–6 m.')
+  })
+})
+
+describe('ham anahtar yok: her araç sayfası, TR ve EN (TSR-340)', () => {
+  const ARACLAR = ['fan', 'perde', 'jet'] as const
+  it.each(ARACLAR.flatMap((a) => (['tr', 'en'] as const).map((dil) => [a, dil] as const)))('%s · %s: açılış ekranında ⟦ yok', (arac, dil) => {
+    render(<HesaplaGovdesi {...taban} dil={dil === 'en' ? 'EN' : 'TR'} metin={metinOku(dil)} ilkOneri={null} arac={arac} />)
+    expect(metin()).not.toContain('⟦')
+  })
+  it.each(['tr', 'en'] as const)('jet · %s: tünel normal ve duman kipinde de ⟦ yok', (dil) => {
+    render(<HesaplaGovdesi {...taban} dil={dil === 'en' ? 'EN' : 'TR'} metin={metinOku(dil)} ilkOneri={null} arac="jet" />)
+    const sec = (ad: RegExp, v: string) => fireEvent.change(screen.getByRole('combobox', { name: ad }), { target: { value: v } })
+    sec(/^(Uygulama|Application)/, 'tunel')
+    expect(metin()).not.toContain('⟦')
+    sec(/^(Çalışma|Operation|Mode)/, 'duman')
+    expect(metin()).not.toContain('⟦')
   })
 })

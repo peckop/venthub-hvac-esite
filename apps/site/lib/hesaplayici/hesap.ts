@@ -6,8 +6,9 @@
  */
 import { ELEMAN_PA, hatKaybi, type HatParca } from '@/components/ds/data/basinc'
 import { KAYNAK, type KaynakAnahtar } from './kaynak'
-import { SINIR, SINIR_ALT, sinirAsti } from './hesapla-sinir'
+import { SINIR, SINIR_ALT, sinirAsti, type SinirAlani } from './hesapla-sinir'
 import type { Fan } from './otopark-geometri'
+import { kritikHizKennedy, kritikHizLi, tunelKaybi, yanginGucuBul, type TunelKaybi } from './tunel'
 
 /* ——— Ortak yardımcılar (HS-108, HA:56-57, 61-62) ——— */
 const k = (a: KaynakAnahtar): number => KAYNAK[a].deger ?? Number.NaN
@@ -144,17 +145,35 @@ export const perdeOner = (s: PerdeSonuc | PerdeHata | null, veri: HesapVeri | nu
 }
 
 /* ——— Jet fan (HS-113, HA:113-152) ——— */
-export interface JetGirdi { tip: string; mod: string; boy: unknown; en: unknown; yukseklik: unknown; kapasite: unknown; trafik: unknown }
-export interface JetHata { hata: 'jf.hata-olcu' | 'jf.hata-arac' | 'ha.hata-sinir' }
+export interface JetGirdi { tip: string; mod: string; boy: unknown; en: unknown; yukseklik: unknown; kapasite: unknown
+  /** Yalnız tünel: saatlik trafik */
+  trafik: unknown
+  /** Yalnız otopark: pik saatte hareket eden araç, kapasitenin yüzdesi; mevsim salım satırını seçer */
+  pay: unknown; mevsim: string
+  /** Yalnız tünel: yangın gücü, MW (duman; `YANGIN_GUCLERI`) ve dışarıdan karşı basınç, Pa (boş = 0) */
+  guc: unknown; karsi: unknown
+}
+export interface JetHata { hata: 'jf.hata-olcu' | 'jf.hata-arac' | 'ha.hata-sinir' | 'ha.jet-hata-pay' | 'ha.jet-hata-guc' | 'ha.jet-hata-karsi' }
+/** Salım tablosunun iki satırı: yaz 32 °C, kış 0 °C (TSR-340). */
+export type Mevsim = 'yaz' | 'kis'
+export const MEVSIMLER: readonly Mevsim[] = ['yaz', 'kis']
+export const mevsimBul = (v: unknown): Mevsim => (v === 'kis' ? 'kis' : 'yaz')
+const SALIM: Readonly<Record<Mevsim, { sicak: KaynakAnahtar; soguk: KaynakAnahtar }>> = {
+  yaz: { sicak: 'jfEmisyonSicak', soguk: 'jfEmisyonSoguk' }, kis: { sicak: 'jfEmisyonSicakKis', soguk: 'jfEmisyonSogukKis' },
+}
 export interface JetSonuc {
   hata?: undefined
   hacim: number; alan: number; kesit: number; debi: number; debiAlan: number; debiCo: number; debiDuman: number
   belirleyen: 'duman' | 'alan' | 'co'
   ach: number; hiz: number; itki: number; aracSayisi: number; anaFanDebi: number
-  uyari: Array<'jf.uy-hiz' | 'jf.uy-kritik' | 'jf.uy-kapasite'>
+  uyari: Array<'jf.uy-hiz' | 'ha.jet-uy-alt' | 'jf.uy-kapasite'>
   kurulum: number
   yaklasik: { debi: boolean; debiCo: boolean; ach: boolean; hiz: boolean; itki: boolean; aracSayisi: boolean }
-  girdi: { tip: 'tunel' | 'otopark'; mod: 'duman' | 'normal'; L: number; W: number; H: number; C: number; T: number }
+  girdi: { tip: 'tunel' | 'otopark'; mod: 'duman' | 'normal'; L: number; W: number; H: number; C: number; T: number; pay: number; mevsim: Mevsim; MW: number; karsi: number }
+  /** Tünelde duman: kritik hızın ana (Li) ve yan (Kennedy) değeri, m/s; öbür durumlarda null */
+  kritik: { li: number; kennedy: number } | null
+  /** Tünelde fanların yendiği basınç, Pa. Otoparkta null */
+  kayip: TunelKaybi | null
 }
 
 /** CO üretiminden (g/saat) sınır derişimi aşmayan temiz hava debisi, m³/saat. */
@@ -162,58 +181,74 @@ const coDebisi = (gco: number): number => gco * 1000 / ((k('jfCoSinir') - k('jfC
 
 /**
  * Otopark çekirdeği (TSR-332, HS3-127, HS3-128): alan ve hava kesiti dışarıdan verilir, sonuç YUVARLANMAZ. `jet()` (boy × en) ve kat planı (`otopark.ts`, L kat)
- * aynı çekirdeği okur; formül tek yerdedir. `jet()`'in kendi yuvarlaması değişmez (`jet-donmus.test.ts`).
+ * aynı çekirdeği okur; formül tek yerdedir. `jet()`'in kendi yuvarlaması değişmez (`jet-donmus.test.ts`). Çalışan araç N = pay × kapasite (TSR-340, MVZ-44).
  */
-export interface OtoparkCekirdekGirdi { alan: number; yukseklik: number; kesit: number; kapasite: number; trafik: number; duman: boolean }
+export interface OtoparkCekirdekGirdi { alan: number; yukseklik: number; kesit: number; kapasite: number; pay: number; mevsim: Mevsim; duman: boolean }
 export interface OtoparkCekirdek { hacim: number; Qalan: number; Qco: number; Qduman: number; Q: number; belirleyen: 'duman' | 'alan' | 'co'; u: number; ach: number; itki: number; nArac: number }
-export const otoparkCekirdegi = ({ alan, yukseklik, kesit, kapasite, trafik, duman }: OtoparkCekirdekGirdi): OtoparkCekirdek => {
+export const otoparkCekirdegi = ({ alan, yukseklik, kesit, kapasite, pay, mevsim, duman }: OtoparkCekirdekGirdi): OtoparkCekirdek => {
   const hacim = alan * yukseklik
-  const giris = trafik * (1 - k('jfCikisPay')), cikis = Math.min(trafik * k('jfCikisPay'), kapasite)
+  const nArac = (kapasite * pay) / 100, cikis = nArac * k('jfCikisPay'), giris = nArac - cikis, salim = SALIM[mevsim]
   const Qalan = alan * k('jfAlanDebi'), Qduman = duman ? hacim * k('jfDumanAch') : 0
-  const Qco = coDebisi((giris * k('jfEmisyonSicak') + cikis * k('jfEmisyonSoguk')) * k('jfIsletmeSure'))
+  const Qco = coDebisi((giris * k(salim.sicak) + cikis * k(salim.soguk)) * k('jfIsletmeSure'))
   const Q = Math.max(Qalan, Qco, Qduman), u = Q / 3600 / kesit
-  return { hacim, Qalan, Qco, Qduman, Q, belirleyen: Q === Qduman && duman ? 'duman' : Q === Qalan ? 'alan' : 'co', u, ach: Q / hacim, itki: k('rho') * (Q / 3600) * u, nArac: giris + cikis }
+  return { hacim, Qalan, Qco, Qduman, Q, belirleyen: Q === Qduman && duman ? 'duman' : Q === Qalan ? 'alan' : 'co', u, ach: Q / hacim, itki: k('rho') * (Q / 3600) * u, nArac }
 }
 
 export const jet = (g: JetGirdi): JetSonuc | JetHata => {
-  const L = sayi(g.boy), W = sayi(g.en), H = sayi(g.yukseklik), C = sayi(g.kapasite), T = sayi(g.trafik)
+  const L = sayi(g.boy), W = sayi(g.en), H = sayi(g.yukseklik), C = sayi(g.kapasite), tunel = g.tip === 'tunel', duman = g.mod === 'duman'
+  /* Öbür uygulamanın kutusu ekranda yoktur: değeri okunmaz, hesabı durdurmaz */
+  const T = tunel ? sayi(g.trafik) : null, pay = tunel ? null : sayi(g.pay), karsi = tunel && String(g.karsi ?? '').trim() !== '' ? sayi(g.karsi) : 0
   if (L === null || W === null || H === null || !(L > 0 && W > 0 && H > 0)) return { hata: 'jf.hata-olcu' }
   /* TSR-330: üst sınırı aşan girdi kırpılmaz, hesaba girmez (kutu yanında "En çok …" çıkar) */
-  if (sinirAsti('jfBoy', L) || sinirAsti('jfEn', W) || sinirAsti('jfYuk', H) || sinirAsti('jfKap', C) || sinirAsti('jfTra', T)) return { hata: 'ha.hata-sinir' }
+  const sinirli: ReadonlyArray<readonly [SinirAlani, number | null]> = [['jfBoy', L], ['jfEn', W], ['jfYuk', H], ['jfKap', C], ['jfTra', T], ['jfPay', pay], ['jfKarsi', karsi]]
+  if (sinirli.some(([a, x]) => sinirAsti(a, x))) return { hata: 'ha.hata-sinir' }
   /* prototip: `null >= 0` doğru çıkar, boş ya da sayı olmayan kapasite/trafik 0 sayılır (HS-94); yalnız negatif hata verir */
   const Cn = C ?? 0, Tn = T ?? 0
   if (!(Cn >= 0 && Tn >= 0)) return { hata: 'jf.hata-arac' }
-  const tunel = g.tip === 'tunel', duman = g.mod === 'duman', rho = k('rho')
-  const V = L * W * H, Af = L * W, Ak = W * H, Dh = 2 * W * H / (W + H)
-  const kul: KaynakAnahtar[] = ['jfCoSinir', 'jfPpmMg', 'jfCoDis', 'jfEmisyonSicak']
+  if (!tunel && (pay === null || pay < SINIR_ALT.jfPay)) return { hata: 'ha.jet-hata-pay' }
+  if (karsi === null || karsi < SINIR_ALT.jfKarsi) return { hata: 'ha.jet-hata-karsi' }
+  const yangin = tunel && duman ? yanginGucuBul(g.guc) : null
+  if (tunel && duman && yangin === null) return { hata: 'ha.jet-hata-guc' }
+  const mevsim = mevsimBul(g.mevsim), payi = pay ?? 0
+  const V = L * W * H, Af = L * W, Ak = W * H
+  let kritik: JetSonuc['kritik'] = null, kayip: JetSonuc['kayip'] = null
+  const kul: KaynakAnahtar[] = ['jfCoSinir', 'jfPpmMg', 'jfCoDis', tunel ? 'jfEmisyonSicak' : SALIM[mevsim].sicak]
   let Qalan = 0, Qduman = 0, nArac: number, Qco: number, Q: number, u: number, ach: number, itki: number, kurulum: KaynakAnahtar, belirleyen: JetSonuc['belirleyen']
   if (!tunel) {
-    ({ nArac, Qalan, Qduman, Qco, Q, u, ach, itki, belirleyen } = otoparkCekirdegi({ alan: Af, yukseklik: H, kesit: Ak, kapasite: Cn, trafik: Tn, duman }))
-    kul.push('jfEmisyonSoguk', 'jfIsletmeSure', 'jfCikisPay', 'jfAlanDebi')
+    ({ nArac, Qalan, Qduman, Qco, Q, u, ach, itki, belirleyen } = otoparkCekirdegi({ alan: Af, yukseklik: H, kesit: Ak, kapasite: Cn, pay: payi, mevsim, duman }))
+    kul.push(SALIM[mevsim].soguk, 'jfIsletmeSure', 'jfCikisPay', 'jfAlanDebi')
     if (duman) kul.push('jfDumanAch')
     kurulum = 'jfKurulumOtopark'
   } else {
     const akan = Tn * (L / 1000) / k('jfTrafikHiz'); nArac = Math.max(akan, Cn)
     kul.push('jfTrafikHiz')
-    if (duman) { Qduman = k('jfKritikHiz') * Ak * 3600; kul.push('jfKritikHiz') }
+    if (yangin !== null) {
+      const li = kritikHizLi(yangin.MW, H)
+      Qduman = li * Ak * 3600
+      kritik = { li: yuv(li, 2), kennedy: yuv(kritikHizKennedy(yangin.MW, H, Ak, yangin.K1), 2) }
+      kul.push('jfKritikLi', 'jfOrtamT')
+    }
     Qco = coDebisi(nArac * k('jfEmisyonSicak') * 60)
     Q = Math.max(Qco, Qduman)
     belirleyen = Q === Qduman && duman ? 'duman' : 'co'
     u = Q / 3600 / Ak; ach = Q / V
-    const zeta = k('jfSurtunme') * L / Dh + k('jfGirisKayip') + k('jfCikisKayip'); itki = zeta * 0.5 * rho * u * u * Ak; kurulum = 'jfKurulumTunel'; kul.push('jfSurtunme', 'jfGirisKayip', 'jfCikisKayip')
+    const D = tunelKaybi({ u, L, W, H, yangin: yangin?.kayip ?? 0, karsi })
+    kayip = { tunel: yuv(D.tunel, 1), yangin: D.yangin, karsi: D.karsi, toplam: yuv(D.toplam, 1) }
+    itki = D.toplam * Ak; kurulum = 'jfKurulumTunel'; kul.push('jfSurtunme', 'jfGirisKayip', 'jfCikisKayip')
   }
   kul.push(kurulum)
   const uyari: JetSonuc['uyari'] = []
   if (!tunel && u > k('jfTazeHizMax')) uyari.push('jf.uy-hiz')
-  if (tunel && duman) uyari.push('jf.uy-kritik')
+  if (tunel && duman) uyari.push('ha.jet-uy-alt') /* sıcakta itki düşer, yangına yakın fan arızalanabilir: adet alt sınırdır */
   if (!tunel && Cn > 0 && Af / Cn < k('jfParkYeri')) uyari.push('jf.uy-kapasite') /* girdi denetimi: araç başına park yeri bile sığmıyor */
   const yak = kaynaksiz(kul)
   const alanBelirler = belirleyen === 'alan' || (belirleyen === 'duman' && !tunel)
   return {
     hacim: Math.round(V), alan: Math.round(Af), kesit: yuv(Ak, 1), debi: Math.round(Q), debiAlan: Math.round(Qalan), debiCo: Math.round(Qco), debiDuman: Math.round(Qduman), belirleyen,
     ach: yuv(ach, 1), hiz: yuv(u, 2), itki: yuv(itki, 1), aracSayisi: yuv(nArac, 1), anaFanDebi: Math.round(Q * k('jfAnaFanPay')), uyari, kurulum: k(kurulum),
-    yaklasik: { debi: alanBelirler ? false : yak, debiCo: true, ach: alanBelirler ? false : yak, hiz: alanBelirler ? false : yak, itki: true, aracSayisi: kaynaksiz(tunel ? ['jfTrafikHiz'] : ['jfCikisPay']) },
-    girdi: { tip: tunel ? 'tunel' : 'otopark', mod: duman ? 'duman' : 'normal', L, W, H, C: Cn, T: Tn },
+    yaklasik: { debi: alanBelirler ? false : yak, debiCo: true, ach: alanBelirler ? false : yak, hiz: alanBelirler ? false : yak, itki: true, aracSayisi: kaynaksiz([tunel ? 'jfTrafikHiz' : 'jfPay']) },
+    girdi: { tip: tunel ? 'tunel' : 'otopark', mod: duman ? 'duman' : 'normal', L, W, H, C: Cn, T: Tn, pay: payi, mevsim, MW: yangin?.MW ?? 0, karsi },
+    kritik, kayip,
   }
 }
 

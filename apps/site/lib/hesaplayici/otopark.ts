@@ -1,5 +1,5 @@
 import { hatKaybi } from '@/components/ds/data/basinc'
-import { aralik, JET_ONERI_SAYISI, otoparkCekirdegi, tunelAdaylari, type HesapVeri, type JetAralik, type JetHata, type JetModel, type JetOneri, type JetOneriAday, type JetSonuc, type OtoparkCekirdek } from './hesap'
+import { aralik, JET_ONERI_SAYISI, otoparkCekirdegi, tunelAdaylari, type HesapVeri, type JetAralik, type JetHata, type JetModel, type JetOneri, type JetOneriAday, type JetSonuc, type Mevsim, type OtoparkCekirdek } from './hesap'
 import { KAYNAK } from './kaynak'
 import {
   DUVAR_PAYI, gorur, icinde, katAlani, paylaIcinde, parcada, parcalar, parcaSirasi, varsayilanSaftlar, yonVektoru,
@@ -11,7 +11,8 @@ import {
  * Debi, hız ve itki `hesap.ts` çekirdeğinden, aralık `aralik()`tan, kanal kaybı `components/ds/data/basinc.ts`ten OKUNUR; burada ikinci formül yoktur (HS3-249).
  */
 export type Kip = 'gunluk' | 'yangin'
-export interface Trafik { kapasite: number; trafik: number }
+/** `pay`: pik saatte hareket eden araç, kapasitenin yüzdesi; `mevsim` salım satırını seçer (TSR-340). */
+export interface Trafik { kapasite: number; pay: number; mevsim: Mevsim }
 export interface KatPlani { kat: Kat; saft: Saftlar; trafik: Trafik }
 
 /** Bir modelin otomatik diziminde en çok fan; aşan model önerilmez (HS3-130). */
@@ -93,7 +94,7 @@ export function jetOner(s: JetSonuc | JetHata | null, veri: HesapVeri | null): J
 }
 function otoparkOnerisi({ girdi: g, kurulum }: JetSonuc, veri: HesapVeri): JetOneriAday[] {
   const kat: Kat = { sekil: 'dik', W: g.L, B: g.W, k1: g.W, k2: g.L, H: g.H, kolon: g.L, rampa: 'sa' }
-  const p: KatPlani = { kat, saft: varsayilanSaftlar(kat), trafik: { kapasite: g.C, trafik: g.T } }, h = debiHesabi(p, 'yangin')
+  const p: KatPlani = { kat, saft: varsayilanSaftlar(kat), trafik: { kapasite: g.C, pay: g.pay, mevsim: g.mevsim } }, h = debiHesabi(p, 'yangin')
   return adaylar(p, veri).slice(0, JET_ONERI_SAYISI).map(({ model: m, n, fanlar }): JetOneriAday => {
     const ar = aralik(m.itki, veri)
     return {

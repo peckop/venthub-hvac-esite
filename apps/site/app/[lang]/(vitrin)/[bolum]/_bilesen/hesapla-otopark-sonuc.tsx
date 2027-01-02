@@ -61,6 +61,8 @@ export function OtoparkSonucu({ b, listeHref, teklifHref }: { b: OtoparkBagi; li
       )}
       {sayiVar && d.elle === null && n > b.ni ? <p className="ha-not">{A('ha.ot-oneri-neden', { n: b.ni })}</p> : null}
 
+      {sayiVar ? <p className="ha-not">{A('ha.ot-itki-not')}</p> : null}
+
       <div className="ha-ot-olcer">
         <p className="ha-ot-oku"><span>{A('ha.ot-kapsam')}</span><b data-olcu="kapsama">{sayiVar ? yuzdeYaz(b.dil, yuzde) : BOS}</b></p>
         <div className="ha-ot-bar" data-bos={sayiVar ? undefined : ''} aria-hidden="true"><i style={{ width: (sayiVar ? b.kap.oran * 100 : 0) + '%' }} /></div>
@@ -71,7 +73,7 @@ export function OtoparkSonucu({ b, listeHref, teklifHref }: { b: OtoparkBagi; li
         <svg width="36" height="36" viewBox="-18 -18 36 36" aria-hidden="true"><EgzozSimgesi /></svg>
         <h3><Ikili kip={d.kip} gunluk={A('ha.ot-ana-gunluk')} yangin={A('ha.ot-ana')} /></h3>
         <p className="ha-ot-sayi"><Ikili kip={d.kip} gunluk={durur ? BOS : A('ha.ot-q', { q: Q('gunluk') })} yangin={durur ? BOS : A('ha.ot-q', { q: Q('yangin') })} /></p>
-        <p className="ha-not">{A('ha.ot-ana-not')}{durur ? null : ' ' + A('ha.ot-secim-debisi', { x: yak('yangin') + f(b.pay) })}</p>
+        <p className="ha-not">{A('ha.ot-ana-not')}{durur ? null : ' ' + A('ha.ot-secim-debisi', { x: yak('yangin') + f(b.pay) })} {A('ha.ot-uretici-not')}</p>
         {durur ? <p className="ha-not">{BOS}</p> : ana === null ? <p className="ha-not"><b>{A('ha.ot-ana-yok')}</b></p> : (
           <p className="ha-not" data-olcu="ana">
             <b>{`${ana.n > 1 ? ana.n + ' × ' : ''}${kisaAd(ana.model.ad)}${ana.model.ad === ana.model.sku ? '' : ' · ' + ana.model.sku}`}</b><br />
@@ -98,14 +100,14 @@ export function OtoparkSonucu({ b, listeHref, teklifHref }: { b: OtoparkBagi; li
           <span className="ha-ot-notlar">
             <b>{A('ha.ot-g-baslik')}</b>
             <span>{A('ha.ot-g-hesap')}</span>
-            <span><Zengin s={A('ha.ot-g-ach', { x: durur ? BOS : f(g.ach, 1) })} /></span>
-            <span><Zengin s={A(g.belirleyen === 'co' && !durur ? 'ha.ot-g-gerek' : 'ha.ot-g-yeter', { x: durur ? BOS : f(g.Qco) })} /></span>
+            {durur ? null : <span><Zengin s={A('ha.ot-g-ach', { x: f(g.ach, 1) })} /></span>}
+            {durur ? null : <span><Zengin s={A(g.belirleyen === 'co' ? 'ha.ot-g-gerek' : 'ha.ot-g-yeter', { x: f(g.Qco) })} /></span>}
           </span>
         )}
         yangin={(
           <span className="ha-ot-notlar">
             <b>{A('ha.ot-y-baslik')}</b>
-            <span><Zengin s={A('ha.ot-y-hesap', { x: durur ? BOS : f(hesap.yangin.ach, 1) })} /></span>
+            {durur ? null : <span><Zengin s={A('ha.ot-y-hesap', { x: f(hesap.yangin.ach, 1) })} /></span>}
             <span data-olcu="yonetmelik">{b.toplam === null || durur ? BOS : A(yonetmelikEsigiAsildi(b.toplam) ? 'ha.ot-yon-60-2' : 'ha.ot-yon-alt')}</span>
             <span><a href={YANGIN_YONETMELIGI_ADRESI} target="_blank" rel="noopener noreferrer" tabIndex={d.kip === 'yangin' ? undefined : -1}>{A('ha.ot-yon-bag')}<span className="ha-ot-so"> ({A('ha.ot-yeni-sekme')})</span></a></span>
           </span>

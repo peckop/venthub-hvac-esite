@@ -8,7 +8,8 @@ import { TextField } from '@/components/ds/form/TextField'
 import { CAPLAR, n, type HatSonucu } from '@/lib/hesaplayici/fan-secim'
 import { GRES, MEKAN_TURLERI } from '@/lib/hesaplayici/hat-veri'
 import { ondalikHane, SINIR, SINIR_ALT, sinirAltinda, sinirAsti, type SinirAlani, type SinirAltAlani } from '@/lib/hesaplayici/hesapla-sinir'
-import { girdiYaz, PERDE_CEPHELERI, type HatSatiri } from '@/lib/hesaplayici/hesap'
+import { girdiYaz, MEVSIMLER, PERDE_CEPHELERI, type HatSatiri } from '@/lib/hesaplayici/hesap'
+import { YANGIN_GUCLERI } from '@/lib/hesaplayici/tunel'
 import { alanYaz, KULLANIMLAR, kullanimDegistir, mekanDegistir, MEKANLAR, dakikaOndalik, type MetinAlani } from './hesapla-durum'
 import { IK, Yol } from './hesapla-ikon'
 import { hatOzeti, hizYaz, mekanAdi } from './hesapla-yazi'
@@ -179,9 +180,9 @@ export function PerdeGirdi({ h }: { h: HesapBaglam }) {
   )
 }
 
-/** Jet fan girdisi (HS2-89): kapasite ve trafik alanlarında 0 ve boş "hata" değildir. */
+/** Jet fan girdisi (HS2-89, TSR-340): kapasite, trafik ve karşı basınçta 0 ve boş "hata" değildir. Otoparkta hareket payı ve mevsim, tünelde trafik, karşı basınç ve (dumanda) yangın gücü sorulur. */
 export function JetGirdi({ h }: { h: HesapBaglam }) {
-  const { A, s } = h
+  const { A, s } = h, tunel = s.jfTip === 'tunel'
   return (
     <>
       <h2 className="ha-h2">{A('jf.baslik')}</h2>
@@ -196,9 +197,31 @@ export function JetGirdi({ h }: { h: HesapBaglam }) {
       </div>
       <div className="ha-iki">
         <Alan h={h} k="jfYuk" et={A('jf.yukseklik')} birim="m" />
-        <Alan h={h} k="jfKap" et={A(s.jfTip === 'tunel' ? 'jf.kapasite-tunel' : 'jf.kapasite')} birim={A('jf.birim-arac')} sifir />
+        <Alan h={h} k="jfKap" et={A(tunel ? 'jf.kapasite-tunel' : 'jf.kapasite')} birim={A('jf.birim-arac')} sifir />
       </div>
-      <Alan h={h} k="jfTra" et={A('jf.trafik')} birim={A('jf.birim-trafik')} kay={{ min: 0, max: 6000, adim: 10 }} sifir />
+      {tunel ? (
+        <>
+          <Alan h={h} k="jfTra" et={A('jf.trafik')} birim={A('jf.birim-trafik')} kay={{ min: 0, max: SINIR.jfTra, adim: 10 }} sifir />
+          {s.jfMod === 'duman' ? (
+            <>
+              <SelectField
+                etiket={A('ha.jet-guc')} baslik={A('ha.jet-guc')} secili={s.jfGuc} secenekler={YANGIN_GUCLERI.map((g) => ({ deger: String(g.MW), ad: h.f0(g.MW) + ' MW' }))}
+                onSec={(v) => h.koy((o) => alanYaz(o, 'jfGuc', v))}
+              />
+              <p className="ha-not">{A('ha.jet-guc-not')}</p>
+            </>
+          ) : null}
+          <Alan h={h} k="jfKarsi" et={A('ha.jet-karsi')} birim="Pa" sifir />
+          <p className="ha-not">{A('ha.jet-karsi-not')}</p>
+        </>
+      ) : (
+        <>
+          <Alan h={h} k="jfPay" et={A('ha.ot-pay')} birim="%" kay={{ min: SINIR_ALT.jfPay, max: SINIR.jfPay, adim: 1 }} />
+          <p className="ha-not">{A('ha.ot-pay-not')}</p>
+          <Secici h={h} k="jfMev" et={A('ha.ot-mevsim')} secenekler={MEVSIMLER.map((m) => [m, 'ha.ot-m-' + m] as const)} />
+          <p className="ha-not">{A('ha.ot-salim-not')}</p>
+        </>
+      )}
     </>
   )
 }

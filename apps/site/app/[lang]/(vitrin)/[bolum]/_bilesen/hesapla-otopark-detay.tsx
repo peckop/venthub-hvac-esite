@@ -1,6 +1,8 @@
 'use client'
 
 import React from 'react'
+import { SelectField } from '@/components/ds/form/SelectField'
+import { mevsimBul, MEVSIMLER } from '@/lib/hesaplayici/hesap'
 import { DetayDugme } from './hesapla-detay'
 import { Kutu, type OtoparkBagi } from './hesapla-otopark-ortak'
 import { ekranYeri, yonAdi } from './hesapla-otopark-plan'
@@ -42,10 +44,15 @@ export function OtoparkDetayi({ b, detayAc }: { b: OtoparkBagi; detayAc: (acik: 
               <h3>{A('ha.ot-trafik-b')}</h3>
               <div className="ha-iki">
                 <Kutu b={b} alan="c" ad={A('jf.kapasite') + ornek} birim={A('jf.birim-arac')} />
-                <Kutu b={b} alan="t" ad={A('ha.ot-t') + ornek} birim={A('jf.birim-arac')} />
+                <Kutu b={b} alan="pay" ad={A('ha.ot-pay')} birim="%" />
               </div>
               {b.sigmaz && H.c === undefined ? <p className="ha-uyari" role="status">{A('jf.uy-kapasite')} {A('ha.ot-sigmaz-ornek')}</p> : null}
-              <p className="ha-not">{d.trafikElle ? null : A('ha.ot-trafik-ornek') + ' '}{A('ha.ot-trafik-not')}</p>
+              <p className="ha-not">{d.trafikElle ? null : A('ha.ot-trafik-ornek') + ' '}{A('ha.ot-pay-not')} {A('ha.ot-trafik-not')}</p>
+              <SelectField
+                baslik={A('ha.ot-mevsim')} secili={d.trafik.mevsim} secenekler={MEVSIMLER.map((m) => ({ deger: m, ad: A('ha.ot-m-' + m) }))}
+                onSec={(v) => b.yap({ t: 'mevsim', mevsim: mevsimBul(v) })}
+              />
+              <p className="ha-not">{A('ha.ot-salim-not')}</p>
               <h3>{A('ha.ot-kanal-b')}</h3>
               <div className="ha-iki">
                 <Kutu b={b} alan="kanalEn" ad={A('ha.ot-kanal-en')} birim="m" />
