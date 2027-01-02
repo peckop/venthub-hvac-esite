@@ -11,7 +11,7 @@ import { hesaplaSecIsle, secHesapla } from '@/lib/hesaplayici/hesapla-sec'
 import { BAS, fanSorgusu } from './hesapla-durum'
 import { aracGec, HesaplaGovdesi, type GovdeProps } from './hesapla-govdesi.fikstur'
 import type { OneriYaniti } from './hesapla-oneri'
-import { haMetinSuz } from './hesapla-ortak'
+import { aracSayfasiMetni, haMetinSuz } from './hesapla-ortak'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
@@ -21,7 +21,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
  * çekirdek işleviyle (`hesaplaSecIsle`) ve 35 modellik fikstürle sahte `fetch` üzerinden yanıtlanır; ilk öneri, sunucunun yaptığı gibi `ilkOneri` ile gelir.
  * Beklenen sayılar altın vektörlerdendir (oda 325 m³/h 85 Pa; perde 3.600 m³/h, zeminde 3,56 m/s; jet 18.000 m³/h).
  */
-const metinOku = (dil: 'tr' | 'en'): Record<string, string> => haMetinSuz(sozluk(dil), dil)
+const metinOku = (dil: 'tr' | 'en'): Record<string, string> => aracSayfasiMetni(haMetinSuz(sozluk(dil), dil)) /* üretimle aynı süzgeç (TSR-340): tam sözlükle denemek ham ⟦⟧'yi gizlemişti */
 const SERIT = { 'tx.e_konumN': 'Konum', 'ds.konum-gizli-seviyeler': 'Gizli seviyeler', 'ds.bolumler': 'Bölümler', 'ds.diger-n': 'Diğer ({n})' }
 
 const ilkSorgu = fanSorgusu(BAS, 'tr')
@@ -1064,5 +1064,21 @@ describe('Hesapla gövdesi: girdi üst sınırı (TSR-330)', () => {
     expect(kutu.value).toBe('0.5')
     expect(metin()).toContain('At least 0.9 m')
     expect(aside().textContent?.replace(/\u00A0/g, ' ')).toBe('Door width must be 0.9–10 m and height 1.5–6 m.')
+  })
+})
+
+describe('ham anahtar yok: her araç sayfası, TR ve EN (TSR-340)', () => {
+  const ARACLAR = ['fan', 'perde', 'jet'] as const
+  it.each(ARACLAR.flatMap((a) => (['tr', 'en'] as const).map((dil) => [a, dil] as const)))('%s · %s: açılış ekranında ⟦ yok', (arac, dil) => {
+    render(<HesaplaGovdesi {...taban} dil={dil === 'en' ? 'EN' : 'TR'} metin={metinOku(dil)} ilkOneri={null} arac={arac} />)
+    expect(metin()).not.toContain('⟦')
+  })
+  it.each(['tr', 'en'] as const)('jet · %s: tünel normal ve duman kipinde de ⟦ yok', (dil) => {
+    render(<HesaplaGovdesi {...taban} dil={dil === 'en' ? 'EN' : 'TR'} metin={metinOku(dil)} ilkOneri={null} arac="jet" />)
+    const sec = (ad: RegExp, v: string) => fireEvent.change(screen.getByRole('combobox', { name: ad }), { target: { value: v } })
+    sec(/^(Uygulama|Application)/, 'tunel')
+    expect(metin()).not.toContain('⟦')
+    sec(/^(Çalışma|Operation|Mode)/, 'duman')
+    expect(metin()).not.toContain('⟦')
   })
 })

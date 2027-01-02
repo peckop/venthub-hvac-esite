@@ -100,14 +100,14 @@ export function OtoparkSonucu({ b, listeHref, teklifHref }: { b: OtoparkBagi; li
           <span className="ha-ot-notlar">
             <b>{A('ha.ot-g-baslik')}</b>
             <span>{A('ha.ot-g-hesap')}</span>
-            <span><Zengin s={A('ha.ot-g-ach', { x: durur ? BOS : f(g.ach, 1) })} /></span>
-            <span><Zengin s={A(g.belirleyen === 'co' && !durur ? 'ha.ot-g-gerek' : 'ha.ot-g-yeter', { x: durur ? BOS : f(g.Qco) })} /></span>
+            {durur ? null : <span><Zengin s={A('ha.ot-g-ach', { x: f(g.ach, 1) })} /></span>}
+            {durur ? null : <span><Zengin s={A(g.belirleyen === 'co' ? 'ha.ot-g-gerek' : 'ha.ot-g-yeter', { x: f(g.Qco) })} /></span>}
           </span>
         )}
         yangin={(
           <span className="ha-ot-notlar">
             <b>{A('ha.ot-y-baslik')}</b>
-            <span><Zengin s={A('ha.ot-y-hesap', { x: durur ? BOS : f(hesap.yangin.ach, 1) })} /></span>
+            {durur ? null : <span><Zengin s={A('ha.ot-y-hesap', { x: f(hesap.yangin.ach, 1) })} /></span>}
             <span data-olcu="yonetmelik">{b.toplam === null || durur ? BOS : A(yonetmelikEsigiAsildi(b.toplam) ? 'ha.ot-yon-60-2' : 'ha.ot-yon-alt')}</span>
             <span><a href={YANGIN_YONETMELIGI_ADRESI} target="_blank" rel="noopener noreferrer" tabIndex={d.kip === 'yangin' ? undefined : -1}>{A('ha.ot-yon-bag')}<span className="ha-ot-so"> ({A('ha.ot-yeni-sekme')})</span></a></span>
           </span>
