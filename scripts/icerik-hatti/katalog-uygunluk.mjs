@@ -18,6 +18,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { jsonbEsit } from './jsonb-esit.mjs'
+import { atlandiDurdur, atlandiHatalari } from '../db/product-data/atlandi-denetimi.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 export const MODEL_ALANI = 'max_conveyed_air_temp_c'
@@ -92,6 +93,7 @@ export function raporDenetle(rapor, adet, kolon) {
     if (!h.length) h.push(`rapor başarısız: ${JSON.stringify(o)}`)
   }
   if (o.toplam !== adet) h.push(`satır sayısı ${o.toplam}, beklenen ${adet}`)
+  h.push(...atlandiHatalari(o))
   if (o.sil) h.push(`${o.sil} satır siliniyor`)
   if (o.ekle) h.push(`${o.ekle} satır ekleniyor (yalnız güncelleme beklenir)`)
   for (const s of rapor.satirlar ?? []) {
@@ -185,6 +187,8 @@ async function main() {
   const sonraM = model.length ? await istek(`katalog_model?select=sku,teknik&tenant_id=eq.${encodeURIComponent(kiraci)}&sku=in.(${model.map((m) => m.sku).join(',')})`) : []
   const yanlisM = model.filter((m) => !jsonbEsit(sonraM.find((x) => x.sku === m.sku)?.teknik, m.teknik))
   if (yanlisA.length || yanlisM.length) throw new Error(`YAZILDI ama ${yanlisA.length} aile, ${yanlisM.length} model istenen değerde değil (yedek: ${yedek})`)
+  atlandiDurdur(r1?.ozet)
+  atlandiDurdur(r2?.ozet)
   console.log(`YAZILDI ve doğrulandı: seri ${JSON.stringify(r1?.ozet)} · model ${JSON.stringify(r2?.ozet)}`)
 }
 

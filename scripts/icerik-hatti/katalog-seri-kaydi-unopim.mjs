@@ -24,6 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { betikIsNo, onayDurumu } from '../db/product-data/_ops-onay.mjs'
 import { geriAlmaKarari, yedekBasligiDenetle, yedekSatirlariDenetle } from '../db/product-data/yedek-denetim-kurallari.mjs'
 import { bosMu, paketOzeti, seriKaydiPlani } from './katalog-seri-kaydi-unopim-kurallar.mjs'
+import { atlandiDurdur, atlandiHatalari } from '../db/product-data/atlandi-denetimi.mjs'
 
 const BETIK = fileURLToPath(import.meta.url)
 const KOLON = ['seri_kaydi']
@@ -86,6 +87,7 @@ export function raporDenetle(rapor, adet) {
     if (!h.length) h.push(`rapor başarısız: ${JSON.stringify(o)}`)
   }
   if (o.toplam !== adet) h.push(`satır sayısı ${o.toplam}, beklenen ${adet}`)
+  h.push(...atlandiHatalari(o))
   if (o.ekle) h.push(`${o.ekle} satır EKLENİYOR (yalnız güncelleme beklenir)`)
   if (o.sil) h.push(`${o.sil} satır siliniyor`)
   for (const s of rapor.satirlar ?? []) {
@@ -214,6 +216,7 @@ async function main() {
     throw new Error(`${e.message}\nDİKKAT: satırlar YAZILMIŞ OLABİLİR. Önce yazım bayrağı olmadan yeniden koşup mevcut değerleri okuyun. Geri alma yedeği: ${yedekDosyasi}`)
   }
   if (son.length) throw new Error(`YAZILDI ama son denetim uyarıyor (yedek: ${yedekDosyasi})\n  ${son.join('\n  ')}`)
+  atlandiDurdur(r.ozet)
   console.log(`YAZILDI ve doğrulandı: ${JSON.stringify(r.ozet)} · yalnız seri_kaydi (ve updated_at) değişti.`)
 }
 
