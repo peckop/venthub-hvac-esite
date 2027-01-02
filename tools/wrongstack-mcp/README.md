@@ -95,6 +95,23 @@ sürümü kur. **Sınır:** kapı yalnız sarmalayıcıdan açılan sunucuları 
 `node tools/wrongstack-mcp/kurulum.cjs --denetle` (eksiği söyler) ve ardından ana ağaçta `kurulum.cjs` yolunu gösterir.
 Eskiden sunucu "Cannot find module" ile ölür, istemci yalnız "Connection closed" görürdü.
 
+### 1.7.0 → 1.8.34 geçişi HAZIRLIĞI (ARC-471, 2 Ocak 2027): taslak; kurulum bu PR'da YOK, ayrı onay ister
+
+**Durum:** (a) aşaması (OPS onaylı): yalıtılmış deneme + paket/kilit/yama hazırlığı. (b) kurulum ayrı OPS/Recep onayıyla, ARAÇ ve OPS penceresi açıkken, tüm
+diğer pencereler kapalıyken, önce sage yedeğiyle yapılır. **Yol ARC-307 ile aynı:** 1.8.34 npm'de yok (yalnız GitHub); `node tools/wrongstack-mcp/uret-1.8.34.cjs`
+v1.8.34'ü (commit `b6786a77581c5b0652f4813279f26a85e496f600`; betik klondan sonra commit'i doğrular, etiket taşınsa düşer) `C:/tmp/ws-src-1.8.34`'e klonlar,
+derler, `~/.claude/venthub-wrongstack-1834/` altına tarball yapar; depoda `wrongstack-1834.sha256` ve `package-lock.json` durur. Kapanış **19 paket** (1.7.0'da 16;
+`PAKETLER` listesi `kapanis()` ile doğrulanır). `uret-1.7.0.cjs` ve `wrongstack-170.sha256` silinir (eski tarball'lar diskte durur).
+**Ölçülen kazanç (kopya üstünde, canlı dosyaya yazılmadı):** kod dizini tam koşum 1.299 sn → 83 sn (8.467 dosya, hata 0), değişiklik yokken 4 sn, tek dosya
+değişince 8 sn (1.8.3+ içerik özeti + git blob damgasıyla değişmemiş dosyayı atlar); zirve bellek ≈112 MB. 240 sn bekçi (#4224) artımlı dizinle kendiliğinden gerekmez.
+**Şema/DB:** `sage.db` ve kanban sqlite biçimi aynı (sage SQLITE_SCHEMA_VERSION 5, kanban 10 CREATE birebir). 1.8.34 ile yazılmış kopya 1.7.0 ile açıldı, okundu, yazıldı
+(geri dönüş kanıtlı); sage her sürümde 1 deneme kaydı ekler (645 → 647), kanban kart sayısı sabit.
+**Yamalar (ikisi de gerekli, yeniden üretildi):** `kanban-mcp-1.8.34-ozet-donus.patch` (yamasız 1.8.34 yazma dönüşü 2,3 MB tam pano; 1.7.0 yamalısı 571 bayt) ve
+`sage-1.8.34-domain-terms-turkce.patch` (yamasız Türkçe terim sorgusu BOŞ; yukarı akım normalizeTerm'de harfleri düzeltti, `İ` ve NFD ile aday çıkarma hâlâ bozuk,
+test buna göre güncellendi). `tools-1.7.0-tam-dizin-bekci-env` yaması (#4224) bu yükseltmeyle gereksizleşir.
+**Kurulum adımları (b):** pencereler kapalıyken `node tools/wrongstack-mcp/kurulum.cjs` (kapat → durdur → `npm ci --ignore-scripts` → yamala → doğrula); tahmini kesinti
+≈10 dk (ölçülmedi; `npm ci` bu worktree'de 10 sn sürdü). **Geri dönüş:** PR'ı `git revert` + `kurulum.cjs` (1.7.0 tarball'ları `~/.claude/venthub-wrongstack-170/`), gerekirse `sage-yedek.cjs --geri`.
+
 ### 1.3.0 → 1.7.0 geçişi (ARC-307, 14 Kasım 2026): aynı yol, ölçülen, kesinti ve geri dönüş
 
 **Karar:** Recep 14 Kasım 19:17 "1.7 ile başlatalım" (OPS penceresi; MCP değişikliği onayı). **Yol ARC-199 ile aynı:** 1.7.0 npm'de yok

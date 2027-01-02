@@ -1,6 +1,8 @@
+diff --git a/tools/wrongstack-mcp/node_modules/@wrongstack/kanban-mcp/dist/cli.js b/tools/wrongstack-mcp/node_modules/@wrongstack/kanban-mcp/dist/cli.js
+index 9a0ca40..f1118b5 100644
 --- a/tools/wrongstack-mcp/node_modules/@wrongstack/kanban-mcp/dist/cli.js
 +++ b/tools/wrongstack-mcp/node_modules/@wrongstack/kanban-mcp/dist/cli.js
-@@ -357,7 +357,7 @@
+@@ -381,7 +381,7 @@ function createKanbanMcpToolHost(projectRoot, opts = {}) {
          const result = await executeKanban(withListDefaults(action, checked.args), context, signal);
          signal.throwIfAborted();
          const failed = !!result && typeof result === "object" && !Array.isArray(result) && result["ok"] === false;
@@ -9,9 +11,11 @@
        } catch (error) {
          return { content: mcpErrorContent(error), isError: true };
        }
+diff --git a/tools/wrongstack-mcp/node_modules/@wrongstack/kanban-mcp/dist/index.js b/tools/wrongstack-mcp/node_modules/@wrongstack/kanban-mcp/dist/index.js
+index bd78231..a7c1d6b 100644
 --- a/tools/wrongstack-mcp/node_modules/@wrongstack/kanban-mcp/dist/index.js
 +++ b/tools/wrongstack-mcp/node_modules/@wrongstack/kanban-mcp/dist/index.js
-@@ -344,7 +344,7 @@
+@@ -368,7 +368,7 @@ function createKanbanMcpToolHost(projectRoot, opts = {}) {
          const result = await executeKanban(withListDefaults(action, checked.args), context, signal);
          signal.throwIfAborted();
          const failed = !!result && typeof result === "object" && !Array.isArray(result) && result["ok"] === false;

@@ -1,33 +1,33 @@
 #!/usr/bin/env node
 'use strict'
 /**
- * WRONGSTACK 1.7.0 — KAYNAKTAN PAKET ÜRETİMİ (ARC-307, Recep 14 Kasım "1.7 ile başlatalım"; yöntem ARC-199 ile aynı).
+ * WRONGSTACK 1.8.34 — KAYNAKTAN PAKET ÜRETİMİ (ARC-471 değerlendirmesi, 2 Ocak 2027; yöntem ARC-307 ve ARC-199 ile aynı).
  *
  * ── NİÇİN VAR ──
- * 1.7.0 npm'de YOK (npm `latest` 1.1.11; 1.7.0 yalnız GitHub'da, 14 Kasım 2026, yalnız tek dosyalık program
+ * 1.8.34 npm'de YOK (npm `latest` 1.1.11; 1.8.34 yalnız GitHub'da, 1 Ocak 2027, yalnız tek dosyalık program
  * olarak yayınlı). Bizim dört sunucumuz (sage-mcp, kanban-mcp, mailbox-mcp, codebase-index-mcp) npm paketi
- * olarak çalışır. Bu betik GitHub'daki v1.7.0 etiketinden o dört paketi ve iç bağımlılıklarını (16 paket) kendi
+ * olarak çalışır. Bu betik GitHub'daki v1.8.34 etiketinden o dört paketi ve iç bağımlılıklarını (19 paket; 1.7.0 kapanışı 16 idi, yeni: browser-tools, codebase, toolflow) kendi
  * makinemizde derler, `npm pack` ile tarball yapar. `kurulum.cjs` sonra bu tarball'lardan `npm ci` koşar.
- * Tarball'lar (≈9 MB) DEPOYA GİRMEZ (OPS onayı 1 Kasım): `~/.claude/venthub-wrongstack-170/` altında durur;
- * depoda yalnız bu tarif, `wrongstack-170.sha256` ve `package-lock.json` bulunur.
+ * Tarball'lar (≈9 MB) DEPOYA GİRMEZ (OPS onayı 1 Kasım): `~/.claude/venthub-wrongstack-1834/` altında durur;
+ * depoda yalnız bu tarif, `wrongstack-1834.sha256` ve `package-lock.json` bulunur.
  *
  * ── AYARLAR (aynı komutla yeniden üretilebilsin diye AÇIKÇA yazılı) ──
- *  - Kaynak: `git clone --depth 1 --branch v1.7.0 https://github.com/wrongstack/wrongstack.git C:/tmp/ws-src-1.7.0`
- *    (etiket ek açıklamalı; çıkan commit c52219246ef19591b1527ad1e06928c6b1aa1ce2).
+ *  - Kaynak: `git clone --depth 1 --branch v1.8.34 https://github.com/wrongstack/wrongstack.git C:/tmp/ws-src-1.8.34`
+ *    (etiket ek açıklamalı; çıkan commit b6786a77581c5b0652f4813279f26a85e496f600).
  *  - Proje `packageManager: bun@1.4.3` der; pnpm bunu reddeder ("This project is configured to use bun").
  *    Bu yüzden her pnpm çağrısı `--config.package-manager-strict=false` ile koşar. Derleme betikleri Bun ister
  *    (`bun ../../scripts/build-package.mjs`): ölçülen Bun 1.4.2 yetti (proje 1.4.3 ister), Bun PATH'te olmalı.
  *  - Bağımlılık kurulumu `--ignore-scripts` (kurulum betikleri koşmaz). Projenin kilit dosyası `bun.lock`'tur,
  *    pnpm onu kullanmaz: dış (npm kaydı) bağımlılık sürümleri kurulum günündeki çözüme göre gelir. Bu yüzden
  *    TARBALL'LAR kayıt belgesidir; yeniden üretim aynı bayt sonucu vermeyebilir (ölçülmedi) → yeniden üretince
- *    `--kilit` ile kilit yenilenir ve `wrongstack-170.sha256` güncellenir.
- *  - `npm pack` öncesi `workspace:*` bağımlılık metinleri `1.7.0`a çevrilir (npm pack çevirmez; çevrilmezse
+ *    `--kilit` ile kilit yenilenir ve `wrongstack-1834.sha256` güncellenir.
+ *  - `npm pack` öncesi `workspace:*` bağımlılık metinleri `1.8.34`a çevrilir (npm pack çevirmez; çevrilmezse
  *    tarball kurulamaz).
  *
  * ── KULLANIM ──
- *   node tools/wrongstack-mcp/uret-1.7.0.cjs           → klonla, kur, derle, paketle (≈3 dk), sağlama toplamı yaz
- *   node tools/wrongstack-mcp/uret-1.7.0.cjs --kilit   → paket kümesinden package.json bağımlılıkları + kilit üret
- *   node tools/wrongstack-mcp/uret-1.7.0.cjs --denetle → tarball'ların sağlama toplamı depodaki listeyle aynı mı
+ *   node tools/wrongstack-mcp/uret-1.8.34.cjs           → klonla, kur, derle, paketle (≈3 dk), sağlama toplamı yaz
+ *   node tools/wrongstack-mcp/uret-1.8.34.cjs --kilit   → paket kümesinden package.json bağımlılıkları + kilit üret
+ *   node tools/wrongstack-mcp/uret-1.8.34.cjs --denetle → tarball'ların sağlama toplamı depodaki listeyle aynı mı
  * Çıktının son satırı `HAZIR` ya da `HATA: <neden>`.
  */
 const fs = require('node:fs')
@@ -37,16 +37,17 @@ const crypto = require('node:crypto')
 const { execFileSync } = require('node:child_process')
 
 const ARAC = __dirname
-const SURUM = '1.7.0'
-const ETIKET = 'v1.7.0'
+const SURUM = '1.8.34'
+const ETIKET = 'v1.8.34'
+const COMMIT = 'b6786a77581c5b0652f4813279f26a85e496f600' // v1.8.34 etiketinin çıkardığı commit
 const DEPO = 'https://github.com/wrongstack/wrongstack.git'
-const KAYNAK = 'C:/tmp/ws-src-1.7.0'
-const PAKET_DIZINI = path.join(os.homedir(), '.claude', 'venthub-wrongstack-170').replace(/\\/g, '/')
-const SAGLAMA = path.join(ARAC, 'wrongstack-170.sha256')
+const KAYNAK = 'C:/tmp/ws-src-1.8.34'
+const PAKET_DIZINI = path.join(os.homedir(), '.claude', 'venthub-wrongstack-1834').replace(/\\/g, '/')
+const SAGLAMA = path.join(ARAC, 'wrongstack-1834.sha256')
 /** Dört sunucumuz. */
 const SUNUCULAR = ['sage-mcp', 'kanban-mcp', 'mailbox-mcp', 'codebase-index-mcp']
 /** Sunucuların iç bağımlılık kapanışı (16 paket; 1 Kasım ölçüldü, `kapanis()` aynısını yeniden hesaplar). */
-const PAKETLER = ['agent-catalog', 'codebase-index-mcp', 'contracts', 'coordination', 'core', 'hq', 'kanban', 'kanban-mcp', 'mailbox-mcp', 'mcp', 'persistence', 'primitives', 'sage', 'sage-mcp', 'tools', 'wrongmemory-client']
+const PAKETLER = ['agent-catalog', 'browser-tools', 'codebase', 'codebase-index-mcp', 'contracts', 'coordination', 'core', 'hq', 'kanban', 'kanban-mcp', 'mailbox-mcp', 'mcp', 'persistence', 'primitives', 'sage', 'sage-mcp', 'toolflow', 'tools', 'wrongmemory-client']
 const PNPM = ['--config.package-manager-strict=false']
 
 function calistir(komut, args, ek = {}) {
@@ -90,6 +91,10 @@ function kapanis() {
 function uret() {
   fs.rmSync(KAYNAK, { recursive: true, force: true })
   calistir('git', ['clone', '--depth', '1', '--branch', ETIKET, DEPO, KAYNAK])
+  // Etiket taşınabilir (mutable); derlemeden ÖNCE çıkan commit sabitlenen commit mi diye doğrulanır.
+  // cwd güvenilmeyen klon OLMAZ (Windows'ta çalıştırılabilir dosya aramasında klon kökü taranabilir): `-C` ile bakılır, cwd bu dizindir.
+  const cikan = execFileSync('git', ['-C', KAYNAK, 'rev-parse', 'HEAD'], { cwd: ARAC, encoding: 'utf8' }).trim()
+  if (cikan !== COMMIT) throw new Error(`etiket ${ETIKET} beklenen commit'i göstermiyor: ${cikan} (beklenen ${COMMIT})`)
   const filtre = SUNUCULAR.flatMap((s) => ['--filter', '@wrongstack/' + s + '...'])
   calistir('pnpm', ['install', ...PNPM, ...filtre, '--ignore-scripts'], { cwd: KAYNAK })
   calistir('pnpm', [...PNPM, ...filtre, 'run', 'build'], { cwd: KAYNAK })
@@ -137,13 +142,13 @@ function denetle() {
 }
 
 /**
- * package.json bağımlılıkları (sabit "1.7.0") + package-lock.json. Önce geçici klasörde `file:` bağımlılıkla
- * kurulur (kayıt 1.7.0'ı bilmez), sonra package.json sabit sürüme, kilitteki `resolved` ise tarball'ın mutlak
+ * package.json bağımlılıkları (sabit "1.8.34") + package-lock.json. Önce geçici klasörde `file:` bağımlılıkla
+ * kurulur (kayıt 1.8.34'ı bilmez), sonra package.json sabit sürüme, kilitteki `resolved` ise tarball'ın mutlak
  * `file:` adresine yazılır: `npm ci` kilitteki adresten çeker; `INV-WRONGSTACK-MCP-1` (sabit sürüm + kilit
  * sürümü) aynen geçerli kalır.
  */
 function kilitUret() {
-  const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'wrongstack-170-kilit-'))
+  const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'wrongstack-1834-kilit-'))
   const dosya = (d) => 'file:' + PAKET_DIZINI + '/' + tarballAdi(d)
   const overrides = Object.fromEntries(PAKETLER.map((d) => ['@wrongstack/' + d, dosya(d)]))
   const dependencies = Object.fromEntries(SUNUCULAR.map((s) => ['@wrongstack/' + s, overrides['@wrongstack/' + s]]))

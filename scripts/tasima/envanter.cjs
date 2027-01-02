@@ -62,6 +62,7 @@ const ENVANTER = [
   o({ id: 'cl-venthub-pano', parca: 'ayar', kok: 'ev', yol: '.claude/venthub-pano' }),
   o({ id: 'cl-wrongstack-130', parca: 'ayar', kok: 'ev', yol: '.claude/venthub-wrongstack-130' }),
   o({ id: 'cl-wrongstack-170', parca: 'ayar', kok: 'ev', yol: '.claude/venthub-wrongstack-170' }),
+  o({ id: 'cl-wrongstack-1834', parca: 'ayar', kok: 'ev', yol: '.claude/venthub-wrongstack-1834' }),
   o({ id: 'cl-skills-arsiv', parca: 'ayar', kok: 'ev', yol: '.claude/skills-arsiv' }),
   o({ id: 'cl-mod-durum', parca: 'ayar', kok: 'ev', yol: '.claude/mod-durum' }),
   o({ id: 'cl-dev-mods', parca: 'ayar', kok: 'ev', yol: '.claude/dev-mods' }),
