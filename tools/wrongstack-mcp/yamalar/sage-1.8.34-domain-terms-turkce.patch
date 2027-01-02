@@ -1,6 +1,8 @@
+diff --git a/tools/wrongstack-mcp/node_modules/@wrongstack/sage/dist/index.js b/tools/wrongstack-mcp/node_modules/@wrongstack/sage/dist/index.js
+index 4046f90..719d0d5 100644
 --- a/tools/wrongstack-mcp/node_modules/@wrongstack/sage/dist/index.js
 +++ b/tools/wrongstack-mcp/node_modules/@wrongstack/sage/dist/index.js
-@@ -628,7 +628,7 @@
+@@ -700,7 +700,7 @@ var COMMON_WORD_STOPLIST = /* @__PURE__ */ new Set([
  function extractCandidatesFromMessage(text, role) {
    const out = [];
    const source = role;
@@ -9,7 +11,7 @@
    if (!cleaned) return out;
    const claimed = [];
    const claim = (match, term) => {
-@@ -641,7 +641,7 @@
+@@ -713,7 +713,7 @@ function extractCandidatesFromMessage(text, role) {
      const key2 = normalizeTerm(term);
      return claimed.some((c) => c.key === key2 && start < c.end && end > c.start);
    };
@@ -18,7 +20,7 @@
      const term = match[1];
      if (isStoplisted(term)) continue;
      claim(match, term);
-@@ -669,7 +669,7 @@
+@@ -741,7 +741,7 @@ function extractCandidatesFromMessage(text, role) {
        sources: [source]
      });
    }
@@ -27,7 +29,7 @@
      const term = match[1];
      if (!hasCamelBoundary(term)) continue;
      if (isStoplisted(term)) continue;
-@@ -684,7 +684,7 @@
+@@ -756,7 +756,7 @@ function extractCandidatesFromMessage(text, role) {
      });
    }
    for (const match of cleaned.matchAll(
@@ -36,7 +38,7 @@
    )) {
      const raw = match[0];
      const term = raw.replace(/^(?:the|a|an)\s+/i, "").trim();
-@@ -704,7 +704,7 @@
+@@ -776,7 +776,7 @@ function extractCandidatesFromMessage(text, role) {
    for (const cand of out) {
      if (cand.definition) continue;
      const sentenceRegex = new RegExp(
@@ -45,7 +47,7 @@
        "i"
      );
      const m = stream.match(sentenceRegex);
-@@ -741,9 +741,8 @@
+@@ -815,9 +815,8 @@ function isStoplisted(term) {
    return false;
  }
  function hasCamelBoundary(identifier) {
@@ -57,12 +59,12 @@
    return false;
  }
  function cleanBoldedCandidate(raw) {
-@@ -779,7 +778,7 @@
+@@ -854,7 +853,7 @@ function pickBetter(a, b) {
    return a.length >= b.length ? a : b;
  }
  function normalizeTerm(term) {
 -  return term.toLowerCase().replace(/[^\p{L}\p{N}\s\-_]+/gu, " ").replace(/\s+/g, " ").trim();
 +  return term.normalize("NFC").toLowerCase().replace(/\u0307/g, "").replace(/[^\p{L}\p{N}\s\-_]+/gu, " ").replace(/\s+/g, " ").trim();
  }
- async function renderDomainTermsMarkdown(projectRoot, terms) {
-   const dir = path2.join(projectRoot, ".wrongstack");
+ var TIMESTAMP_LINE = /^Last regenerated: .*$/m;
+ var hardenedMirrors = /* @__PURE__ */ new Map();
