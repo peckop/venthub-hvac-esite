@@ -103,7 +103,16 @@ test.describe('telefon (375 px): kapsamdaki sayfalarda ilk çizim', () => {
 
   // Hesap oturumsuz: alt bilgi ilk çizimde gerçek yüksekliğiyle gelmeli (eskiden 26 → 304 px geç doluyor, CLS 0,343).
   // Hesapla (23 Aralık: varyant kapsamına girdi; 375'te CLS 0,1207 idi). Uygulama alanları katalog okur, CI'ın sahte veritabanında çizilmez: orada ölçülmez.
-  for (const yol of ['/tr/arama', '/en/search', '/tr/hesapla', '/en/calculate']) {
+  // Karşılaştır (URN-451): kapsam dışıyken ilk çizim masaüstü düzeniydi, hidrasyonda telefona geçerken kabuk kayıyordu (yayında 0,0744, CI'da 0,3453, aralıklı).
+  for (const yol of ['/tr/karsilastir', '/en/compare']) {
+    test(`${yol}: telefon isteğinin sunucu HTML'i zaten telefon düzeninde (data-olcu="mobil"), masaüstü isteğinde değil`, async ({ request }) => {
+      const tel = await (await request.get(yol, { headers: { 'user-agent': IPHONE } })).text()
+      expect(tel, 'telefon isteği: kabuk ilk çizimde telefon ölçüsünde gelmeli').toContain('data-olcu="mobil"')
+      const masa = await (await request.get(yol, { headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36' } })).text()
+      expect(masa, 'masaüstü isteği telefon düzeni almaz').not.toContain('data-olcu="mobil"')
+    })
+  }
+  for (const yol of ['/tr/arama', '/en/search', '/tr/hesapla', '/en/calculate', '/tr/karsilastir', '/en/compare']) {
     test(`${yol}: hidrasyon uyarısı yok, CLS < 0,1, adres değişmez`, async ({ page }) => {
       const uyarilar: string[] = []
       page.on('console', (m) => {

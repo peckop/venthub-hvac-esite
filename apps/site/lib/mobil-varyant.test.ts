@@ -66,7 +66,7 @@ describe('kapsam ve kapatma bayrağı', () => {
       '/tr/urunler/vortice-vort-quadro-p-12345', '/en/products/x/y',
       '/tr/markalar', '/en/brands', '/tr/markalar/vortice', '/en/brands/vortice',
       '/tr/arama', '/en/search', '/tr/hesap', '/en/account',
-      '/tr/hesapla', '/en/calculate', '/tr/hesapla/oda-icin-fan', '/en/calculate/air-curtain', '/tr/uygulama-alanlari', '/en/applications', '/tr/uygulama-alanlari/konut-havalandirmasi', '/en/applications/x',
+      '/tr/hesapla', '/en/calculate', '/tr/karsilastir', '/en/compare', '/tr/hesapla/oda-icin-fan', '/en/calculate/air-curtain', '/tr/uygulama-alanlari', '/en/applications', '/tr/uygulama-alanlari/konut-havalandirmasi', '/en/applications/x',
     ]) {
       expect(varyantKapsamindaMi(yol), yol).toBe(true)
     }
@@ -75,7 +75,7 @@ describe('kapsam ve kapatma bayrağı', () => {
     for (const yol of [
       '/tr/yasal/kvkk', '/en/legal/privacy-notice', '/tr/teklif/ABC', '/en/quote/ABC', '/tr/teklif-iste', '/tr/auth/login', '/en/auth/login',
       '/tr/panel', '/tr/bilgi-merkezi', '/en/knowledge-hub/x',
-      '/tr/iletisim', '/tr/sepet', '/tr/odeme/sonuc', '/tr/karsilastir', '/tr/site-haritasi', '/tr/destek', '/tr/belgeler', '/tr/hakkimizda',
+      '/tr/iletisim', '/tr/sepet', '/tr/odeme/sonuc', '/tr/site-haritasi', '/tr/destek', '/tr/belgeler', '/tr/hakkimizda',
     ]) {
       expect(varyantKapsamindaMi(yol), yol).toBe(false)
     }
@@ -178,7 +178,7 @@ describe('proxy telefon varyantı', () => {
     }
   })
   it('kapsamdaki sayfalarda (ürünler, marka, arama, hesap; iki dil) telefon işaretlenir, masaüstü işaretlenmez', async () => {
-    for (const yol of ['/tr/urunler', '/en/products', '/tr/urunler/hava-perdeleri', '/en/products/air-curtains', '/tr/markalar/vortice', '/en/brands', '/tr/arama', '/en/search', '/tr/hesap', '/en/account']) {
+    for (const yol of ['/tr/urunler', '/en/products', '/tr/urunler/hava-perdeleri', '/en/products/air-curtains', '/tr/markalar/vortice', '/en/brands', '/tr/arama', '/en/search', '/tr/hesap', '/en/account', '/tr/karsilastir', '/en/compare']) {
       const tel = await proxy(istek(yol, { 'user-agent': IPHONE }))
       expect(tel.headers.get(ISARET), yol).toBe('1')
       expect(tel.headers.get('vary'), yol).toContain('User-Agent')
@@ -212,6 +212,8 @@ describe('next.config telefon varyantı kuralları', () => {
       { source: '/en/account', has, destination: '/enm/hesap' },
       { source: '/tr/hesapla', has, destination: '/trm/hesapla' },
       { source: '/en/calculate', has, destination: '/enm/hesapla' },
+      { source: '/tr/karsilastir', has, destination: '/trm/karsilastir' },
+      { source: '/en/compare', has, destination: '/enm/karsilastir' },
       { source: '/tr/hesapla/oda-icin-fan', has, destination: '/trm/hesapla/oda-icin-fan' },
       { source: '/en/calculate/room-fan', has, destination: '/enm/hesapla/oda-icin-fan' },
       { source: '/tr/hesapla/hava-perdesi', has, destination: '/trm/hesapla/hava-perdesi' },
