@@ -16,13 +16,21 @@
  *   node tools/wrongstack-mcp/kod-dizini-yenile.cjs           → yenile
  *   node tools/wrongstack-mcp/kod-dizini-yenile.cjs --kuru    → ne yapacağını yaz, hiçbir süreç açma
  *
- * Çıkış: 0 yenilendi · 1 hata/zaman aşımı · 2 kullanım. Ortam: VENTHUB_KOD_DIZINI_SURE_DK (varsayılan 20).
+ * Çıkış: 0 yenilendi · 1 hata/zaman aşımı · 2 kullanım. Ortam: VENTHUB_KOD_DIZINI_SURE_DK (varsayılan 45).
  * ⚠md/yaml/json da dizinleniyor (ARC-196 ölçümü: 56.779 sembolün 31.259'u md başlığı); gürültü ölçümü ARC-208 (bir hafta).
  */
 const path = require('node:path')
 const { spawn } = require('node:child_process')
 
-const SURE_DK = 20
+const SURE_DK = 45
+/**
+ * Sunucunun tam-dizin bekçisi (ARC-457, ölçüldü 2 Ocak 2027): 1.7.0 her çağrıda seçilen dildeki TÜM dosyaları yeniden ayrıştırır
+ * (artımlı değil, dosya başına ~170 ms); ts 2.760 dosya = 482 sn, md 2.474 dosya = 277 sn, yani tek dil 240 sn sabit bekçiyi aşar ve
+ * dilleri bölmek çare değildir (sunucu klasör süzgeci almaz). Bekçi yamalı pakette (yamalar/tools-1.7.0-tam-dizin-bekci-env.patch)
+ * WRONGSTACK_FULL_INDEX_TIMEOUT_MS ortam değişkeninden okunur; yama yoksa değişken yok sayılır ve eski 240 sn davranışı sürer.
+ * Değer en ağır dilin (ts 482 sn) iki katından fazla; toplam koşu SURE_DK ile ayrıca sınırlıdır.
+ */
+const BEKCI_MS = 20 * 60_000
 /** Sunucunun kendi bekçisi: "Index index exceeded its 240000ms watchdog timeout". Başka hata yeniden denenmez. */
 const BEKCI = /watchdog timeout/i
 // 2: sunucu her çağrıyı TEK işlemde (BEGIN IMMEDIATE..COMMIT) yazar, kesilen grupta kısmi ilerleme YOK; yeniden deneme yalnız geçici
@@ -73,6 +81,7 @@ function yenile({ cli, kok, sureMs = SURE_DK * 60_000, calistir }) {
       : spawn(process.execPath, [path.join(kok, 'tools/wrongstack-mcp/kanonik-kok.cjs'), cli, '--project-root', kok, '--stdio', '--writable'], {
           cwd: kok,
           stdio: ['pipe', 'pipe', 'pipe'],
+          env: { ...process.env, WRONGSTACK_FULL_INDEX_TIMEOUT_MS: process.env.WRONGSTACK_FULL_INDEX_TIMEOUT_MS || String(BEKCI_MS) },
         })
     let tampon = ''
     let n = 0
@@ -207,4 +216,4 @@ if (require.main === module) {
   main(process.argv.slice(2)).then((k) => process.exit(k))
 }
 
-module.exports = { yenile, ozet, govde, main, DIL_GRUPLARI }
+module.exports = { yenile, ozet, govde, main, DIL_GRUPLARI, BEKCI_MS, SURE_DK }

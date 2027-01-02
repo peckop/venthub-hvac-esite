@@ -1,0 +1,11 @@
+--- a/tools/wrongstack-mcp/node_modules/@wrongstack/tools/dist/chunk-OIGIUQ2Y.js
++++ b/tools/wrongstack-mcp/node_modules/@wrongstack/tools/dist/chunk-OIGIUQ2Y.js
+@@ -46,7 +46,7 @@
+ } from "./chunk-BTSFTGIL.js";
+
+ // src/codebase-index/background-indexer-policy.ts
+-var DEFAULT_FULL_INDEX_TIMEOUT_MS = 24e4;
++var DEFAULT_FULL_INDEX_TIMEOUT_MS = Number(process.env.WRONGSTACK_FULL_INDEX_TIMEOUT_MS) || 24e4;
+ var DEFAULT_INCREMENTAL_TIMEOUT_MS = 6e4;
+ var DEFAULT_QUERY_TIMEOUT_MS = 3e4;
+ function resolveLastError(remote, local, localAt) {

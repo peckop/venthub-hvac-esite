@@ -19,7 +19,8 @@ interface Modul {
   karar: (p: { dizin: string; simdi?: number }) => Karar
   kilitAl: (dizin: string, simdi?: number) => boolean
   bitir: (p: { dizin: string; basari: boolean; simdi?: number; kilidiBirak?: boolean; sebep?: string; sonDizinleme?: number }) => void
-  kancaKos: (p: { dizin: string; simdi?: number; env?: Record<string, string>; baslatici?: () => void; bosBellekMB?: number }) => string
+  kancaKos: (p: { dizin: string; simdi?: number; env?: Record<string, string>; baslatici?: () => void; bosBellekMB?: number; saat?: number; agirDolu?: number }) => string
+  geceMi: (saat: number) => boolean
   KILIT_OMRU_MS: number
   HATA_BEKLEME_MS: number
 }
@@ -44,14 +45,14 @@ describe('INV-KOD-DIZINI-TAZELIK-1 · karar', () => {
   it('taze (2 gün) → sessiz ve başlatıcı çağrılmaz', () => {
     son(SIMDI - 2 * GUN)
     let n = 0
-    expect(M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => n++, bosBellekMB: 8000 })).toBe('')
+    expect(M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => n++, bosBellekMB: 8000, saat: 23, agirDolu: 0 })).toBe('')
     expect(n).toBe(0)
   })
 
   it('bayat (5 gün) → satır yaşı söyler ve başlatıcı TAM BİR kez çağrılır', () => {
     son(SIMDI - 5 * GUN)
     let n = 0
-    const satir = M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => n++, bosBellekMB: 8000 })
+    const satir = M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => n++, bosBellekMB: 8000, saat: 23, agirDolu: 0 })
     expect(n).toBe(1)
     expect(satir).toContain('5 gün bayat')
     expect(satir).toContain('arka planda başlatıldı')
@@ -60,7 +61,7 @@ describe('INV-KOD-DIZINI-TAZELIK-1 · karar', () => {
 
   it('kayıt yok (ilk açılış) → bayat sayılır, başlatır, "yenileme kaydı yok" der', () => {
     let n = 0
-    const satir = M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => n++, bosBellekMB: 8000 })
+    const satir = M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => n++, bosBellekMB: 8000, saat: 23, agirDolu: 0 })
     expect(n).toBe(1)
     expect(satir).toContain('yenileme kaydı yok')
   })
@@ -69,7 +70,7 @@ describe('INV-KOD-DIZINI-TAZELIK-1 · karar', () => {
     son(SIMDI - 9 * GUN)
     expect(M.kilitAl(dizin, SIMDI)).toBe(true)
     let n = 0
-    const satir = M.kancaKos({ dizin, simdi: SIMDI + 60_000, baslatici: () => n++, bosBellekMB: 8000 })
+    const satir = M.kancaKos({ dizin, simdi: SIMDI + 60_000, baslatici: () => n++, bosBellekMB: 8000, saat: 23, agirDolu: 0 })
     expect(n).toBe(0)
     expect(satir).toContain('sürüyor')
   })
@@ -78,7 +79,7 @@ describe('INV-KOD-DIZINI-TAZELIK-1 · karar', () => {
     son(SIMDI - 9 * GUN)
     M.kilitAl(dizin, SIMDI - M.KILIT_OMRU_MS - 60_000)
     let n = 0
-    M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => n++, bosBellekMB: 8000 })
+    M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => n++, bosBellekMB: 8000, saat: 23, agirDolu: 0 })
     expect(n).toBe(1)
   })
 
@@ -86,32 +87,32 @@ describe('INV-KOD-DIZINI-TAZELIK-1 · karar', () => {
     son(SIMDI - 9 * GUN)
     M.bitir({ dizin, basari: false, simdi: SIMDI - 3600_000 })
     let n = 0
-    const satir = M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => n++, bosBellekMB: 8000 })
+    const satir = M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => n++, bosBellekMB: 8000, saat: 23, agirDolu: 0 })
     expect(n).toBe(0)
     expect(satir).toContain('başarısız')
     expect(satir).toContain('kod-dizini-yenile.cjs')
-    M.kancaKos({ dizin, simdi: SIMDI + M.HATA_BEKLEME_MS, baslatici: () => n++, bosBellekMB: 8000 })
+    M.kancaKos({ dizin, simdi: SIMDI + M.HATA_BEKLEME_MS, baslatici: () => n++, bosBellekMB: 8000, saat: 23, agirDolu: 0 })
     expect(n).toBe(1)
   })
 
   it('ARC-457: başarısızlık SEBEBİ hata.json\'a yazılır ve açılış satırında görünür (arka plan stderr\'i kaybolur); sebep yoksa eski satır', () => {
     son(SIMDI - 9 * GUN)
     M.bitir({ dizin, basari: false, simdi: SIMDI - 3600_000, sebep: 'codebase_index (md), deneme 3/3: Index exceeded its 240000ms watchdog timeout' })
-    const satir = M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => {}, bosBellekMB: 8000 })
+    const satir = M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => {}, bosBellekMB: 8000, saat: 23, agirDolu: 0 })
     expect(satir).toContain('(codebase_index (md), deneme 3/3')
     expect(satir).toContain('watchdog timeout')
     expect(JSON.parse(fs.readFileSync(path.join(dizin, 'hata.json'), 'utf8')).sebep).toContain('md')
     M.bitir({ dizin, basari: false, simdi: SIMDI - 3600_000 })
-    expect(M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => {}, bosBellekMB: 8000 })).not.toContain('(')
+    expect(M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => {}, bosBellekMB: 8000, saat: 23, agirDolu: 0 })).not.toContain('(')
     // uzun sebep kırpılır (satır şişmesin)
     M.bitir({ dizin, basari: false, simdi: SIMDI - 3600_000, sebep: 'x'.repeat(500) })
     expect(JSON.parse(fs.readFileSync(path.join(dizin, 'hata.json'), 'utf8')).sebep.length).toBeLessThanOrEqual(200)
-    expect(M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => {}, bosBellekMB: 8000 }).length).toBeLessThan(400)
+    expect(M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => {}, bosBellekMB: 8000, saat: 23, agirDolu: 0 }).length).toBeLessThan(400)
   })
 
   it('ARC-457: açılış satırı GERÇEK son dizinlemeyi gösterir (son.json 5 gün, dizin 2,2 gün); dizinleme kaydı yoksa ya da eskiyse satır değişmez', () => {
     son(SIMDI - 5 * GUN)
-    const sat = () => M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => {}, bosBellekMB: 8000 })
+    const sat = () => M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => {}, bosBellekMB: 8000, saat: 23, agirDolu: 0 })
     expect(sat()).not.toContain('gerçek son dizinleme')
     M.bitir({ dizin, basari: false, simdi: SIMDI - 3600_000, sebep: 'x', sonDizinleme: SIMDI - 2.2 * GUN })
     expect(JSON.parse(fs.readFileSync(path.join(dizin, 'dizinleme.json'), 'utf8')).tarih).toBe(SIMDI - 2.2 * GUN)
@@ -139,6 +140,8 @@ describe('INV-KOD-DIZINI-TAZELIK-1 · karar', () => {
         throw new Error('spawn EACCES')
       },
       bosBellekMB: 8000,
+      saat: 23,
+      agirDolu: 0,
     })
     expect(satir).toContain('başlatılamadı')
     expect(fs.existsSync(path.join(dizin, 'kilit'))).toBe(false)
@@ -147,7 +150,7 @@ describe('INV-KOD-DIZINI-TAZELIK-1 · karar', () => {
   it('vana VENTHUB_KOD_DIZINI_TAZELIK_KAPAT=1 → sessiz, başlatmaz', () => {
     son(SIMDI - 9 * GUN)
     let n = 0
-    expect(M.kancaKos({ dizin, simdi: SIMDI, env: { VENTHUB_KOD_DIZINI_TAZELIK_KAPAT: '1' }, baslatici: () => n++, bosBellekMB: 8000 })).toBe('')
+    expect(M.kancaKos({ dizin, simdi: SIMDI, env: { VENTHUB_KOD_DIZINI_TAZELIK_KAPAT: '1' }, baslatici: () => n++, bosBellekMB: 8000, saat: 23, agirDolu: 0 })).toBe('')
     expect(n).toBe(0)
   })
 
@@ -168,7 +171,7 @@ describe('INV-KOD-DIZINI-TAZELIK-1 · eşzamanlı pencereler ve sabotaj', () => 
   it('10 pencere ARDIŞIK açılırsa başlatıcı TAM BİR kez çalışır (karar() taze kilidi görür; atomiklik aşağıdaki testlerde)', () => {
     son(SIMDI - 9 * GUN)
     let n = 0
-    for (let i = 0; i < 10; i++) M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => n++, bosBellekMB: 8000 })
+    for (let i = 0; i < 10; i++) M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => n++, bosBellekMB: 8000, saat: 23, agirDolu: 0 })
     expect(n).toBe(1)
   })
 
@@ -242,5 +245,46 @@ describe('INV-KOD-DIZINI-TAZELIK-1 · eşzamanlı pencereler ve sabotaj', () => 
     })
     expect(r.status).toBe(0)
     expect(r.stdout).toBe('')
+  })
+})
+
+describe('INV-KOD-DIZINI-TAZELIK-2 · ~22 dk işlemci: çalışma saatinde ve ağır yuva doluyken başlamaz (ARC-457)', () => {
+  const bayat = () => fs.writeFileSync(path.join(dizin, 'son.json'), JSON.stringify({ tarih: SIMDI - 5 * GUN }))
+  const kos = (ek: { saat: number; agirDolu: number; env?: Record<string, string> }) => {
+    let n = 0
+    const satir = M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => n++, bosBellekMB: 8000, ...ek })
+    return { n, satir }
+  }
+
+  it('gece penceresi sınırları: 22:00-07:59 gece, 08:00-21:59 gündüz', () => {
+    expect([0, 3, 7, 22, 23].map((h) => M.geceMi(h))).toEqual([true, true, true, true, true])
+    expect([8, 9, 13, 18, 21].map((h) => M.geceMi(h))).toEqual([false, false, false, false, false])
+  })
+
+  it('gündüz (14:00) bayat dizin: BAŞLATMAZ, nedenini ve elle komutu söyler, kilit yazılmaz', () => {
+    bayat()
+    const { n, satir } = kos({ saat: 14, agirDolu: 0 })
+    expect(n).toBe(0)
+    expect(satir).toContain('çalışma saatinde')
+    expect(satir).toContain('kod-dizini-yenile.cjs')
+    expect(fs.existsSync(path.join(dizin, 'kilit'))).toBe(false)
+  })
+
+  it('gece (23:00) ve yuva boş: başlatır (kırmızının yeşil karşılığı)', () => {
+    bayat()
+    expect(kos({ saat: 23, agirDolu: 0 }).n).toBe(1)
+  })
+
+  it('gece ama ağır komut yuvası dolu: BAŞLATMAZ, kilit yazılmaz', () => {
+    bayat()
+    const { n, satir } = kos({ saat: 23, agirDolu: 1 })
+    expect(n).toBe(0)
+    expect(satir).toContain('ağır komut yuvası dolu')
+    expect(fs.existsSync(path.join(dizin, 'kilit'))).toBe(false)
+  })
+
+  it('vana VENTHUB_KOD_DIZINI_SAAT_KAPAT=1 gündüz kısıtını kaldırır (yuva kısıtı kalır)', () => {
+    bayat()
+    expect(kos({ saat: 14, agirDolu: 0, env: { VENTHUB_KOD_DIZINI_SAAT_KAPAT: '1' } }).n).toBe(1)
   })
 })
