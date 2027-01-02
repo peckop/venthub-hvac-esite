@@ -49,4 +49,9 @@ describe('CompareTable ölçü (GR-54…56)', () => {
     expect(dugme.style.background).toContain('--surface-inset')
     expect(baslik.style.background).toBe('')
   })
+
+  it('mobil (≤4 sütun) satır adı: yatay 6 px dolgu, ad sarmal kenarında (TSR-318, prototip x=16)', () => {
+    const { container } = render(<CompareTable kartIci mobil kolonlar={KOLONLAR} satirlar={SATIRLAR} />)
+    expect(container.innerHTML).toContain('padding: var(--bosluk-10) var(--bosluk-6) var(--bosluk-4)')
+  })
 })
