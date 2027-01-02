@@ -24,6 +24,11 @@ const sahte = vi.hoisted(() => ({
   ustAileSerileriYukle: vi.fn(),
   ustAileYukle: vi.fn(),
   uygulamaAlanlariYukle: vi.fn(),
+  // URN-449: model fotoğrafı okumaları (tek ortak kural).
+  fotografliModellerYukle: vi.fn(),
+  seriGorselYollariYukle: vi.fn(),
+  modelGorselleriYukle: vi.fn(),
+  modelGalerileriYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
 const git = vi.hoisted(() => ({ push: vi.fn() }))
@@ -89,6 +94,10 @@ beforeEach(() => {
   sahte.aileModelleriYukle.mockResolvedValue(MODELLER)
   sahte.kategoriModelSayilariYukle.mockResolvedValue([{ kategori_id: 'k-konut', model_sayisi: 5, kapak_gorsel_yol: null }])
   sahte.markaListesiYukle.mockResolvedValue([])
+  sahte.fotografliModellerYukle.mockResolvedValue([])
+  sahte.seriGorselYollariYukle.mockResolvedValue([])
+  sahte.modelGorselleriYukle.mockResolvedValue([])
+  sahte.modelGalerileriYukle.mockResolvedValue(new Map())
 })
 afterEach(cleanup)
 

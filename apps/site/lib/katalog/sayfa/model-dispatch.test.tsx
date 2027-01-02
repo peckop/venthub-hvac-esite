@@ -29,6 +29,10 @@ const sahte = vi.hoisted(() => ({
   kategoriModelSayilariYukle: vi.fn(),
   kategoriSerileriYukle: vi.fn(),
   ustAileSerileriYukle: vi.fn(),
+  // URN-449: komşu satırların fotoğrafı (tek ortak kural).
+  fotografliModellerYukle: vi.fn(),
+  seriGorselYollariYukle: vi.fn(),
+  modelGalerileriYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }), useSearchParams: () => new URLSearchParams('') }))
@@ -43,6 +47,9 @@ beforeEach(() => {
   sahte.kategoriAgaciYukle.mockResolvedValue([])
   sahte.modelGorselleriYukle.mockResolvedValue([])
   sahte.modelKademeleriYukle.mockResolvedValue([])
+  sahte.fotografliModellerYukle.mockResolvedValue([])
+  sahte.seriGorselYollariYukle.mockResolvedValue([])
+  sahte.modelGalerileriYukle.mockResolvedValue(new Map())
   sahte.ozellikSozlugunuYukle.mockResolvedValue({ gruplar: [], ozellikler: [], degerler: [] })
   sahte.aileModelleriYukle.mockResolvedValue([])
   sahte.kategoriSssYukle.mockResolvedValue([])
