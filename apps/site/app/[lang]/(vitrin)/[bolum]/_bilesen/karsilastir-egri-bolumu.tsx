@@ -6,6 +6,7 @@ import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { useKutuOlcusu } from './karsilastir-cizim'
 import { EGRI_KALIN, EGRI_KESIK, EGRI_RENK, egridenOku, egriHazirla, egriSinirlari, girdiOku, grafikKur, modelSonucu, type EgriKademe, type Hukum, type ModelSonucu } from './karsilastir-egri'
+import { oranYuzde } from '@/components/ds/data/fanEgrisi'
 import { doldur, type KarsilastirTabloMetni } from './karsilastir-metin'
 import { ModelNo } from './karsilastir-olcu-bolumu'
 
@@ -277,7 +278,7 @@ function Grafikli({ dil, mobil, metin, hazir, ihtiyac, onIhtiyac, listele }: Pro
           </div>
           <ul className="kars-hkl">
             {hazir.map((m) => (
-              <HukumSatiri key={m.sku} m={m} sonuc={sonuclar[m.i] ?? { hukum: 'egriyok' }} metin={metin} tam={tam} vurgulu={vurgu === m.i} onVurgu={setVurgu} />
+              <HukumSatiri key={m.sku} m={m} sonuc={sonuclar[m.i] ?? { hukum: 'egriyok' }} metin={metin} tam={tam} bir={girdiYaz} vurgulu={vurgu === m.i} onVurgu={setVurgu} />
             ))}
           </ul>
         </div>
@@ -332,7 +333,7 @@ function Sonuc({
   )
 }
 
-function HukumSatiri({ m, sonuc, metin, tam, vurgulu, onVurgu }: { m: HazirModel; sonuc: ModelSonucu; metin: KarsilastirTabloMetni; tam: (x: number) => string; vurgulu: boolean; onVurgu: (i: number | null) => void }) {
+function HukumSatiri({ m, sonuc, metin, tam, bir, vurgulu, onVurgu }: { m: HazirModel; sonuc: ModelSonucu; metin: KarsilastirTabloMetni; tam: (x: number) => string; bir: (x: number) => string; vurgulu: boolean; onVurgu: (i: number | null) => void }) {
   const { hukum, nokta } = sonuc
   const egrisiz = hukum === 'egriyok'
   const etiket: Record<Hukum, readonly [simge: string, yazi: string] | null> = {
@@ -349,7 +350,7 @@ function HukumSatiri({ m, sonuc, metin, tam, vurgulu, onVurgu }: { m: HazirModel
     if (hukum === 'bekle') return m.kademeler.length > 1 ? doldur(metin.hkKademe, { n: String(m.kademeler.length) }) : metin.girin
     if (nokta === undefined) return metin.hkAralik
     return [
-      doldur(metin.hkSonuc, { q: tam(nokta.x.q), p: tam(nokta.x.p ?? 0), oran: tam(Math.floor(nokta.r * 100)) }),
+      doldur(metin.hkSonuc, { q: bir(nokta.x.q), p: tam(nokta.x.p ?? 0), oran: bir(oranYuzde(nokta.r)) }),
       ...(m.kademeler.length > 1 ? [doldur(metin.hkHiz, { ad: nokta.ad })] : []),
       ...(hukum === 'buyuk' ? [metin.hkBuyuk] : []),
       ...(hukum === 'sinirda' ? [metin.hkSinir] : []),

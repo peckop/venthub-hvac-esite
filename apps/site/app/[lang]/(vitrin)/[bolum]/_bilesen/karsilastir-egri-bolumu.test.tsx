@@ -21,7 +21,7 @@ const MODELLER = [
 const duz = (q: number): EgriKademe[] => [{ ad: 'en yüksek hız', pq: [[0, 400], [q, 0]] }]
 const KADEMELER = new Map<string, readonly EgriKademe[]>([
   ['A', duz(300)],
-  ['B', duz(560)],
+  ['B', duz(540)],
   ['C', [{ ad: '1. hız', pq: [[0, 390], [800, 0]] }, { ad: '2. hız', pq: [[0, 600], [1600, 0]] }]],
   ['D', []],
 ])
@@ -64,6 +64,16 @@ describe('hüküm', () => {
     expect(document.querySelectorAll('path[data-dusuk]')).toHaveLength(1)
     expect(document.querySelectorAll('[data-nokta]')).toHaveLength(3)
     expect(document.querySelector('[data-hat]')).not.toBeNull()
+  })
+
+  it('TSR-349 (OPS-1024): istenen debinin %2 altı hâlâ YETER; gerçek debi ve oran yuvarlanıp gizlenmez (395,6 m³/h, %98,9)', () => {
+    const egri: EgriDurumu = { durum: 'ok', kademeler: new Map<string, readonly EgriKademe[]>([['A', duz(560)], ['B', []], ['C', []], ['D', []]]) }
+    render(<Ornek egri={egri} />)
+    yaz('400', '120')
+    expect(hukumler()[0]).toBe('yeter')
+    const satir = document.querySelector('.kars-hk[data-h="yeter"]')?.textContent ?? ''
+    expect(satir).toContain('395,6 m³/h')
+    expect(satir).toContain('%98,9')
   })
 
   it('hüküm yalnız renkle verilmez: YETER ve YETMEZ simgeli ve yazılıdır', () => {
