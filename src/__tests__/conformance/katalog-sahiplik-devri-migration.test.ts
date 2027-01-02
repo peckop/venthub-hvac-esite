@@ -116,6 +116,25 @@ describe('INV-KATALOG-DEVIR-1 · katalog_sahiplik_devret', () => {
     expect(d).toContain("jsonb_build_object('kaynak', v_yeni)")
   })
 
+  it('kiracı kilidi satır kilidinden önce alınır; yeni kaynak kapalı listeden gelir; panele devirde değer yok', () => {
+    const kilit = d.indexOf('pg_advisory_xact_lock')
+    expect(kilit, 'kiracı kilidi yok').toBeGreaterThan(0)
+    expect(kilit).toBeLessThan(d.indexOf('for update'))
+    for (const k of ['design-katalog', 'design-marka-bilgi', 'unopim']) expect(d).toContain(`'${k}'`)
+    expect(d).toContain('22023')
+    expect(d).toContain('çağıran:')
+  })
+
+  it('tetik: paket etiketiyle panel serisi altına INSERT / seri değiştiren UPDATE 42501, geri alma tetiği düşürür', () => {
+    expect(MIG).toContain('zzz_katalog_model_panel_seri_tg')
+    expect(MIG).toMatch(/before insert or update of aile_id on public\.katalog_model/i)
+    expect(MIG).toContain('katalog_model_panel_seri_kapisi')
+    expect(MIG).toMatch(/revoke all on function public\.katalog_model_panel_seri_kapisi/i)
+    expect(MIG).toContain('42501')
+    expect(GERI).toContain('zzz_katalog_model_panel_seri_tg')
+    expect(GERI).toContain('katalog_model_panel_seri_kapisi')
+  })
+
   it('migration başlığı karar, kapsam dışı, geri alma, tip dosyası ve kural 13 uyarısını taşır', () => {
     expect(MIG).toContain('varsayılan panel kazanır')
     expect(MIG).toContain('KAPSAM DIŞI')

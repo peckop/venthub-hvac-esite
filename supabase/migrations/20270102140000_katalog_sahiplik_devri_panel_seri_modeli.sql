@@ -4,9 +4,9 @@
 --   paket modeli EKLENEBİLİYORDU (yeni model atlanmıyor, hata da vermiyordu; seri sahibi panel, alt satırlar paket karışık kalırdı), (2) sahipliği geçirecek
 --   açık bir yol yoktu (slug çakışmasında çözüm "devir ya da kod eşleme"; kod eşleme yalnız önkontrolü kapatır, PR-A).
 -- KARAR (OPS, 2 Ocak 2027): çakışmada VARSAYILAN panel kazanır; devir yalnız açık bayrakla (bu fonksiyonu çağırmak) ve denetim kaydıyla olur.
--- NE DEĞİŞİR: (a) katalog_isle create or replace (imza ve ACL aynı; 20270101160000 gövdesinden TEK ekleme bloğu: paket sınıfında yeni model, aile kaynağı panel ise
+-- NE DEĞİŞİR: (0) yeni tetik zzz_katalog_model_panel_seri_tg (kural kilit altında da işler); (a) katalog_isle create or replace (imza ve ACL aynı; 20270101160000 gövdesinden TEK ekleme bloğu: paket sınıfında yeni model, aile kaynağı panel ise
 --   satır hatası "önce devredin"); (b) yeni katalog_sahiplik_devret(uuid,text,text,text,text,text) SECURITY DEFINER, yalnız service_role (katalog_yetki_coz kapısı).
---   Hiçbir veri, tetik, politika değişmez. Canlı ölçüm (2 Ocak, salt okuma): katalog_aile 105 satır hepsi design-katalog, panel 0 → bugün etkilenen kayıt yok.
+--   Hiçbir veri, politika ve var olan tetik değişmez. Canlı ölçüm (2 Ocak, salt okuma): katalog_aile 105 satır hepsi design-katalog, panel 0 → bugün etkilenen kayıt yok.
 -- KAPSAM DIŞI (karar bekler): aile_uygulama ve kategori_aile_baglanti alt satırlarında aynı soru; burada yalnız model.
 -- GERİ ALMA: scripts/db/geri-alma/20270102140000_katalog_sahiplik_devri_panel_seri_modeli.geri-al.sql (katalog_isle 20270101160000 gövdesine döner, devir fonksiyonunu düşürür; yapılmış devirler geri alınmaz, veri).
 -- TİP DOSYASI: yeni RPC imzası → src/types/database.types.ts (URUN) merge ile aynı saatte; şema tabanı aynı gün.
@@ -197,12 +197,13 @@ begin
         end if;
 
         -- KTL-402: panel kaynaklı serinin altına paket modeli EKLENEMEZ (yeni model; satır hatası, sessiz devralma yok). Çakışmada varsayılan panel kazanır;
-        -- sahiplik yalnız katalog_sahiplik_devret ile, açık gerekçe ve denetim kaydıyla geçer. Var olan modele dokunulmaz (v_eski dolu: KTL-392 atlaması geçerli).
-        if cardinality(v_h) = 0 and p_sinif = 'p' and p_tablo = 'katalog_model' and v_eski is null
+        -- sahiplik yalnız katalog_sahiplik_devret ile, açık gerekçe ve denetim kaydıyla geçer. Var olan modelin seriyi DEĞİŞTİRİP panel serisine taşınması da aynı hatadır (aile_id değişimi); seri aynı kalıyorsa KTL-392 atlaması geçerli. Aynı kural tetikte de var (yarış ve doğrudan yol).
+        if cardinality(v_h) = 0 and p_sinif = 'p' and p_tablo = 'katalog_model'
+           and (v_eski is null or (v_eski ->> 'aile_id') is distinct from (v_satir ->> 'aile_id'))
            and pg_input_is_valid(v_satir ->> 'aile_id', 'uuid')
            and exists (select 1 from public.katalog_aile a
                         where a.tenant_id = p_tenant_id and a.id = (v_satir ->> 'aile_id')::uuid and a.kaynak = 'panel') then
-          v_h := v_h || 'panel kaynaklı serinin altına paket modeli eklenemez: önce serinin sahipliğini devredin (katalog_sahiplik_devret)'::text;
+          v_h := v_h || 'panel kaynaklı serinin altına paket modeli eklenemez ya da taşınamaz: önce serinin sahipliğini devredin (katalog_sahiplik_devret)'::text;
         end if;
 
         -- Alt satırlar sahibini izler (güvenlik okuması Ö2): paket, panel kaynaklı modelin görsel ve kademe satırını yazmaz (yeni ya da var olan; atlanır).
@@ -378,6 +379,8 @@ declare
   v_yeni text;
 begin
   perform public.katalog_yetki_coz(p_tenant_id, 'katalog_betigi');   -- service_role değilse 42501
+  -- Kilit sırası katalog_yukle ile aynı: ÖNCE kiracı kilidi, sonra satır kilidi (tersi kilitlenme doğurur, güvenlik incelemesi bulgu 3).
+  perform pg_advisory_xact_lock(hashtextextended('katalog:' || p_tenant_id::text, 0));
   if p_tablo is null or p_tablo <> all (array['katalog_marka', 'katalog_aile']) then
     raise exception 'katalog_sahiplik_devret: yalnız katalog_marka ve katalog_aile' using errcode = '22023';
   end if;
@@ -389,6 +392,12 @@ begin
   end if;
   if p_gerekce is null or length(btrim(p_gerekce)) < 10 or length(p_gerekce) > 500 then
     raise exception 'katalog_sahiplik_devret: p_gerekce 10-500 karakter olmalı' using errcode = '22023';
+  end if;
+  if p_yon = 'panele' and p_yeni_kaynak is not null then
+    raise exception 'katalog_sahiplik_devret: panele devirde p_yeni_kaynak boş olmalı' using errcode = '22023';
+  end if;
+  if p_yon = 'pakete' and (p_yeni_kaynak is null or p_yeni_kaynak <> all (array['design-katalog', 'design-marka-bilgi', 'unopim'])) then
+    raise exception 'katalog_sahiplik_devret: yeni kaynak kapalı listede değil (design-katalog, design-marka-bilgi, unopim)' using errcode = '22023';
   end if;
   v_yeni := case p_yon when 'panele' then 'panel' else p_yeni_kaynak end;
   if v_yeni is null or v_yeni !~ '^[a-z0-9]+(-[a-z0-9]+)*$' then
@@ -415,13 +424,34 @@ begin
 
   insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
   values (null, p_tablo, v_id::text, 'sahiplik_devri', jsonb_build_object('kaynak', v_eski), jsonb_build_object('kaynak', v_yeni),
-          'KTL-402: ' || p_yon || ': ' || btrim(p_gerekce), p_tenant_id);
+          'KTL-402: ' || p_yon || ': ' || btrim(p_gerekce) || ' [çağıran: ' || coalesce(auth.role(), '?') || '/' || session_user || '; aynı işlemdeki otomatik denetim satırında cagiran_kaynak=panel bu devrin işlem etiketidir]', p_tenant_id);
   return jsonb_build_object('tablo', p_tablo, 'kod', p_kod, 'yon', p_yon, 'eski_kaynak', v_eski, 'yeni_kaynak', v_yeni);
 end
 $f$;
 
 revoke all on function public.katalog_sahiplik_devret(uuid, text, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.katalog_sahiplik_devret(uuid, text, text, text, text, text) to service_role;
+-- ─── Tetik karşılığı (güvenlik incelemesi bulgu 1 ve 2): kural yalnız motorda kalırsa denetim-yazım arası yarışta ve doğrudan yolda açık kalır. ───
+-- 'zzz_' öneki: zz_katalog_model_dogrula_tg (kiracı kilidini alır) SONRA koşar; yani kilit altında denetlenir.
+create or replace function public.katalog_model_panel_seri_kapisi()
+returns trigger
+language plpgsql
+set search_path = ''
+as $f$
+begin
+  if coalesce(nullif(current_setting('katalog.cagiran', true), ''), '') in ('katalog_betigi', 'unopim_paketi')
+     and (tg_op = 'INSERT' or new.aile_id is distinct from old.aile_id)
+     and exists (select 1 from public.katalog_aile a where a.tenant_id = new.tenant_id and a.id = new.aile_id and a.kaynak = 'panel') then
+    raise exception 'katalog: panel kaynaklı serinin altına paket modeli eklenemez ya da taşınamaz (sku %)', new.sku using errcode = '42501';
+  end if;
+  return new;
+end
+$f$;
+revoke all on function public.katalog_model_panel_seri_kapisi() from public, anon, authenticated, service_role;
+drop trigger if exists zzz_katalog_model_panel_seri_tg on public.katalog_model;
+create trigger zzz_katalog_model_panel_seri_tg before insert or update of aile_id on public.katalog_model
+  for each row execute function public.katalog_model_panel_seri_kapisi();
+
 comment on function public.katalog_sahiplik_devret(uuid, text, text, text, text, text) is 'KTL-402: marka/seri sahiplik devri (panel <-> paket). Yalnız service_role; tek satır, açık yön ve gerekçe; denetim satırı yazar. Canlı çağrı OPS penceresinde, Recep onayıyla.';
 
 commit;

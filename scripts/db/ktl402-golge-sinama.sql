@@ -74,7 +74,30 @@ begin
   update public.katalog_aile set ad_tr = 'Doğrudan' where tenant_id = 'aaaaaaaa-0000-0000-0000-000000000402' and kod = 's402-p';
   return 'guncellendi';
 end $$;
-grant execute on function public.zz_ktl402_model(uuid, text, boolean), public.zz_ktl402_devir(text, text, text, text, text), public.zz_ktl402_dogrudan() to service_role, anon, authenticated;
+create or replace function public.zz_ktl402_dogrudan_model(p_tur text) returns text language plpgsql security definer as $$
+begin
+  perform set_config('katalog.cagiran', 'katalog_betigi', true);
+  if p_tur = 'insert' or p_tur = 'serbest' then
+    insert into public.katalog_model (tenant_id, aile_id, sku, model_kodu, ad_tr, ad_en, slug_tr, slug_en, teknik, durum, kaynak)
+    values ('aaaaaaaa-0000-0000-0000-000000000402', case p_tur when 'insert' then 'e4020000-0000-0000-0000-0000000000a2'::uuid else 'e4020000-0000-0000-0000-0000000000a1'::uuid end,
+            'K402-DIR-' || upper(p_tur), 'MD-DIR-' || p_tur, 'Doğrudan', 'Direct', 'k402-dir-' || p_tur, 'k402-dir-' || p_tur || '-en', '{}', 'taslak', 'unopim');
+    return 'eklendi';
+  end if;
+  update public.katalog_model set aile_id = 'e4020000-0000-0000-0000-0000000000a2' where tenant_id = 'aaaaaaaa-0000-0000-0000-000000000402' and sku = 'K402-T';
+  return 'tasindi';
+end $$;
+-- Bulgu 4: devir ve ardından doğrudan UPDATE AYNI işlemde (etiket sızarsa doğrudan UPDATE geçerdi)
+create or replace function public.zz_ktl402_devir_sonra_dogrudan() returns text language plpgsql security definer as $$
+begin
+  perform public.katalog_sahiplik_devret('aaaaaaaa-0000-0000-0000-000000000402'::uuid, 'katalog_aile', 's402-p2', 'pakete', 'design-katalog', 'KTL-402 sınama: etiket sızıntısı denemesi');
+  begin
+    update public.katalog_aile set ad_tr = 'Sızıntı' where tenant_id = 'aaaaaaaa-0000-0000-0000-000000000402' and kod = 's402-p2';
+    return 'guncellendi';
+  exception when others then
+    return 'ERR:' || sqlstate;
+  end;
+end $$;
+grant execute on function public.zz_ktl402_model(uuid, text, boolean), public.zz_ktl402_devir(text, text, text, text, text), public.zz_ktl402_dogrudan(), public.zz_ktl402_dogrudan_model(text), public.zz_ktl402_devir_sonra_dogrudan() to service_role, anon, authenticated;
 
 -- ═══ PANEL SERİSİ ALTINA PAKET MODELİ ════════════════════════════════════════
 select pg_temp.dene('D1 kuru koşu: panel serisi altına paket modeli → hata=1, ekle=0',
@@ -85,6 +108,19 @@ select pg_temp.dene('D3 paket serisi altına paket modeli SERBEST (ekle=1, hata=
   $$select (r -> 'ozet' ->> 'ekle') || '|' || (r -> 'ozet' ->> 'hata') from (select public.zz_ktl402_model('e4020000-0000-0000-0000-0000000000a1', 'K402-D3', false) r) s$$, '1|0');
 select pg_temp.dene('D4 hata iletisi devri gösterir',
   $$select (r -> 'satirlar' -> 0 -> 'hatalar' ->> 0) like '%katalog_sahiplik_devret%' from (select public.zz_ktl402_model('e4020000-0000-0000-0000-0000000000a2', 'K402-D1', false) r) s$$, 'true');
+
+-- Güvenlik incelemesi bulgu 1: var olan paket modelinin panel serisine TAŞINMASI da engellenir (aile_id değişimi)
+select pg_temp.dene('D5 paket modeli gerçek yazılır (paket serisi altında, ekle=1)',
+  $$select (r -> 'ozet' ->> 'ekle') || '|' || (r -> 'ozet' ->> 'hata') from (select public.zz_ktl402_model('e4020000-0000-0000-0000-0000000000a1', 'K402-T', true) r) s$$, '1|0');
+select pg_temp.dene('D6 var olan paket modelini panel serisine taşımak → hata=1, guncelle=0',
+  $$select (r -> 'ozet' ->> 'hata') || '|' || (r -> 'ozet' ->> 'guncelle') from (select public.zz_ktl402_model('e4020000-0000-0000-0000-0000000000a2', 'K402-T', false) r) s$$, '1|0');
+-- Bulgu 2: tetik karşılığı (motoru atlayan doğrudan yol ve yarış): paket etiketiyle panel serisi altına INSERT / taşıma UPDATE'i 42501
+select pg_temp.dene('D7 tetik: paket etiketiyle panel serisi altına doğrudan INSERT → 42501',
+  $$select public.zz_ktl402_dogrudan_model('insert')$$, 'ERR:42501');
+select pg_temp.dene('D8 tetik: paket etiketiyle var olan modeli panel serisine doğrudan UPDATE → 42501',
+  $$select public.zz_ktl402_dogrudan_model('tasi')$$, 'ERR:42501');
+select pg_temp.dene('D9 tetik paket serisi altında engel değil: doğrudan INSERT başarılı',
+  $$select public.zz_ktl402_dogrudan_model('serbest')$$, 'eklendi');
 
 -- ═══ DEVİR: kapılar ══════════════════════════════════════════════════════════
 select pg_temp.dene('V1 anon çağıramaz', $$select public.zz_ktl402_devir('katalog_aile', 's402-p', 'pakete', 'design-katalog', 'gerekce yeterince uzun')::text$$, 'ERR:42501', 'anon');
@@ -112,9 +148,11 @@ select pg_temp.dene('V14 panele geçen seri paketle ezilmez (KTL-392 atlaması: 
 select pg_temp.dene('V15 marka devri: panel markası pakete',
   $$select (r ->> 'eski_kaynak') || '>' || (r ->> 'yeni_kaynak') from (select public.zz_ktl402_devir('katalog_marka', 'k402-pm', 'pakete', 'design-marka-bilgi', 'KTL-402 sınama: marka pakete') r) s$$, 'panel>design-marka-bilgi');
 select pg_temp.dene('V16 denetim satırları: 3 devir, gerekçe ve önce/sonra kaynak yazılı',
-  $$select count(*)::text from public.admin_audit_log where tenant_id = 'aaaaaaaa-0000-0000-0000-000000000402' and action = 'sahiplik_devri' and comment like 'KTL-402: %' and before ? 'kaynak' and after ? 'kaynak'$$, '3');
-select pg_temp.dene('V17 devir sonrası etiket sızmadı: doğrudan UPDATE (etiketsiz) hâlâ reddedilir (42501)',
-  $$select (public.zz_ktl402_dogrudan())$$, 'ERR:42501');
+  $$select count(*)::text from public.admin_audit_log where tenant_id = 'aaaaaaaa-0000-0000-0000-000000000402' and action = 'sahiplik_devri' and comment like 'KTL-402: %' and before ? 'kaynak' and after ? 'kaynak' and comment like '%çağıran: service_role%'$$, '3');
+select pg_temp.dene('V17 devir sonrası etiket sızmadı: AYNI işlemde doğrudan UPDATE (etiketsiz) reddedilir (42501)',
+  $$select public.zz_ktl402_devir_sonra_dogrudan()$$, 'ERR:42501');
+select pg_temp.dene('V18 panele devirde p_yeni_kaynak dolu olamaz → 22023', $$select public.zz_ktl402_devir('katalog_aile', 's402-p', 'panele', 'design-katalog', 'gerekce yeterince uzun')::text$$, 'ERR:22023');
+select pg_temp.dene('V19 kapalı listede olmayan kaynak (yazım hatası) → 22023', $$select public.zz_ktl402_devir('katalog_aile', 's402-p', 'pakete', 'design-katalogg', 'gerekce yeterince uzun')::text$$, 'ERR:22023');
 
 -- ═══ Temizlik ve sonuç ═══════════════════════════════════════════════════════
 begin;
@@ -129,6 +167,8 @@ commit;
 drop function public.zz_ktl402_model(uuid, text, boolean);
 drop function public.zz_ktl402_devir(text, text, text, text, text);
 drop function public.zz_ktl402_dogrudan();
+drop function public.zz_ktl402_dogrudan_model(text);
+drop function public.zz_ktl402_devir_sonra_dogrudan();
 
 select sira, durum, ad, 'beklenen=' || coalesce(beklenen, 'NULL') || ' gercek=' || coalesce(gercek, 'NULL') as ayrinti from pg_temp.sonuc order by sira;
 select count(*) filter (where durum = 'PASS') as gecen, count(*) filter (where durum = 'FAIL') as kalan from pg_temp.sonuc;
