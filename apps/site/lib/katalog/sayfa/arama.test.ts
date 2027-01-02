@@ -230,7 +230,7 @@ describe('eşleme ve sıralama', () => {
     // Tür adıyla eşleşen tür bloğu satırı (`KT.modeller`): modelin fotoğrafı yoksa serinin kapağı, "Seri görseli" etiketiyle.
     const blok = await aramaYap({ q: 'kanal fanları', sayfa: 1, dil: 'tr' }, y)
     const blokSatiri = (sku: string) => blok.modeller.find((m) => m.sku === sku)
-    expect(blokSatiri('LQ-003')).toMatchObject({ foto: 'https://medya.venthub.com.tr/LQ-003.webp', seriGorseli: false })
+    expect(blokSatiri('LQ-003')).toMatchObject({ foto: 'https://medya.venthub.com.tr/LQ-003.webp', seriGorseli: true })
     expect(blokSatiri('LQ-001')).toMatchObject({ foto: 'https://medya.venthub.com.tr/kendi.webp', seriGorseli: false })
     expect(blokSatiri('LQ-002')).toMatchObject({ foto: 'https://medya.venthub.com.tr/lineo.webp', seriGorseli: true })
   })

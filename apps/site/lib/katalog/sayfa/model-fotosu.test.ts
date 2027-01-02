@@ -75,4 +75,10 @@ describe('modelKartFotosu: kart ve satır tek fotoğraf', () => {
     expect(modelKartFotosu('S-1', [], ['https://m/baska.webp'], KAPAK)).toEqual({ gorseller: ['https://m/baska.webp'], seriGorseli: true })
     expect(modelKartFotosu('S-1', [], [], '  ')).toEqual({ gorseller: [], seriGorseli: false })
   })
+
+  it('liste yüzeyleri (panel, grup listesi, arama tür bloğu): SKU adlı seri fotoğrafı prototipte etiketli (KT.modeller seriGorseli); ana görsel etiketsiz kalır', () => {
+    expect(modelKartFotosu('S-1', [], ['https://m/S-1.webp'], KAPAK, true)).toEqual({ gorseller: ['https://m/S-1.webp'], seriGorseli: true })
+    expect(modelKartFotosu('S-1', [model('https://m/a.webp')], ['https://m/S-1.webp'], KAPAK, true)).toEqual({ gorseller: ['https://m/a.webp'], seriGorseli: false })
+    expect(modelFotograflari('S-1', [], ['https://m/S-1.webp'], KAPAK)).toEqual({ gorseller: ['https://m/S-1.webp'], seriGorseli: false })
+  })
 })
