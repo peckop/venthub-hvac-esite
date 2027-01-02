@@ -258,7 +258,7 @@ describe('grupIcerigi', () => {
     const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', y)
     const bySku = new Map(g?.modeller.map((m) => [m.sku, m]))
     expect(bySku.get('AVE-01801')).toMatchObject({ gorsel: '/g/kendi.png', seriGorseli: false })
-    expect(bySku.get('X-2')).toMatchObject({ gorsel: 'https://medya/x-2.webp', seriGorseli: false })
+    expect(bySku.get('X-2')).toMatchObject({ gorsel: 'https://medya/x-2.webp', seriGorseli: true })
     expect(bySku.get('X-3')).toMatchObject({ gorsel: 'https://medya/baska-model.webp', seriGorseli: true })
   })
 
