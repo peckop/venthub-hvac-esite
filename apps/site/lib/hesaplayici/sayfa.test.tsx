@@ -7,6 +7,7 @@ import Sayfa, { generateMetadata, generateStaticParams } from '@/app/[lang]/(vit
 import AracSayfasi, { generateMetadata as aracUstVeri, generateStaticParams as aracStatik } from '@/app/[lang]/(vitrin)/hesapla/[arac]/page'
 import { sozluk } from '@/i18n'
 import type { KatalogAile, KatalogMarka, KatalogModel } from '@/lib/services/katalog/tipler'
+import { JET_SAYFASI_OT_ANAHTARLARI } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/hesapla-ortak'
 import { FAN_FIKSTUR } from './fan-secim.fikstur'
 import { HESAP_VERISI } from './veri'
 
@@ -168,9 +169,18 @@ describe('otopark kat planı sayfası (TSR-332, HS3-101…HS3-104, HS3-190…HS3
     expect(html).toContain('Model teklifte belirlenir.')
   })
 
-  it('otopark metinleri öteki araç sayfalarına inmez', async () => {
-    const govde = await AracSayfasi(aracOzellik('tr', 'jet-fan'))
-    expect(Object.keys((govde.props as { metin: Record<string, string> }).metin).filter((k) => k.startsWith('ha.ot-'))).toEqual([])
+  it('kat planı metinleri öteki araç sayfalarına inmez; jet sayfası yalnız kendi çizdiği ha.ot-* anahtarlarını alır (TSR-340, ham ⟦⟧ kusuru)', async () => {
+    const otAnahtar = async (dil: 'tr' | 'en', arac: string) => {
+      const govde = await AracSayfasi(aracOzellik(dil, arac))
+      const m = (govde.props as { metin: Record<string, string> }).metin
+      return Object.keys(m).filter((k) => k.startsWith('ha.ot-')).sort()
+    }
+    const jet = [...JET_SAYFASI_OT_ANAHTARLARI].sort()
+    for (const dil of ['tr', 'en'] as const) {
+      expect(await otAnahtar(dil, 'jet-fan')).toEqual(jet)
+      expect(await otAnahtar(dil, 'oda-icin-fan')).toEqual([])
+      expect(await otAnahtar(dil, 'hava-perdesi')).toEqual([])
+    }
   })
 })
 

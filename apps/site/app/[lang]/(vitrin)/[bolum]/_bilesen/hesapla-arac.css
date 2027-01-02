@@ -256,3 +256,5 @@
 .ha-detay{display:flex;flex-direction:column;gap:var(--bosluk-8)}
 .ha-detay-bas{display:flex;justify-content:flex-end}
 .ha-detay-ic{display:flex;flex-direction:column;gap:var(--bosluk-10)}
+/* TSR-340 ölçümü: DS TextField, hata yazısı varken sütun kipinde flex-wrap: wrap kurar; hata (flex-basis 100%) ikinci sütuna kaçıp 375'te ekran dışında kesiliyordu. Hesapla'da sarma kapalı, hata alanın altına iner. DS genelindeki kalıcı düzeltme (TextField.tsx width: 100%) panel ekranlarını da etkileyeceğinden ayrı ölçümle. */
+.ha-tezgah [data-vh-metin-girisi]{flex-wrap:nowrap !important}

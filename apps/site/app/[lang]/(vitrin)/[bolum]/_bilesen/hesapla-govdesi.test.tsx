@@ -21,7 +21,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
  * çekirdek işleviyle (`hesaplaSecIsle`) ve 35 modellik fikstürle sahte `fetch` üzerinden yanıtlanır; ilk öneri, sunucunun yaptığı gibi `ilkOneri` ile gelir.
  * Beklenen sayılar altın vektörlerdendir (oda 325 m³/h 85 Pa; perde 3.600 m³/h, zeminde 3,56 m/s; jet 18.000 m³/h).
  */
-const metinOku = (dil: 'tr' | 'en'): Record<string, string> => aracSayfasiMetni(haMetinSuz(sozluk(dil), dil)) /* üretimle aynı süzgeç (TSR-340): tam sözlükle denemek ham ⟦⟧'yi gizlemişti */
+const metinOku = (dil: 'tr' | 'en'): Record<string, string> => aracSayfasiMetni(haMetinSuz(sozluk(dil), dil), 'jet') /* üretimle aynı süzgeç (TSR-340): tam sözlükle denemek ham ⟦⟧'yi gizlemişti */
 const SERIT = { 'tx.e_konumN': 'Konum', 'ds.konum-gizli-seviyeler': 'Gizli seviyeler', 'ds.bolumler': 'Bölümler', 'ds.diger-n': 'Diğer ({n})' }
 
 const ilkSorgu = fanSorgusu(BAS, 'tr')

@@ -72,7 +72,7 @@ describe('metinKur: bölünmeyen boşluk (TSR-323, 375 px)', () => {
 
 describe('araç sayfası metin süzgeci (TSR-340)', () => {
   it.each(['tr', 'en'] as const)('%s: jet sayfasının çizdiği ha.ot-* anahtarları süzülmez, kat planı metinleri süzülür', (dil) => {
-    const m = aracSayfasiMetni(haMetinSuz(sozluk(dil), dil))
+    const m = aracSayfasiMetni(haMetinSuz(sozluk(dil), dil), 'jet')
     for (const k of JET_SAYFASI_OT_ANAHTARLARI) expect(m[k], k).toBeTruthy()
     expect(Object.keys(m).filter((k) => k.startsWith('ha.ot-') && !JET_SAYFASI_OT_ANAHTARLARI.has(k))).toEqual([])
   })
