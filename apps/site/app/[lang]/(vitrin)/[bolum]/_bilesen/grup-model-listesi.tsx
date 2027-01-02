@@ -123,7 +123,7 @@ function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turKod
     ...(m.marka === undefined ? {} : { marka: m.marka }),
     ...(m.kod === undefined ? {} : { kod: m.kod }),
     ...(m.egri === undefined ? {} : { kademeler: [{ ad: metin['ds.en-yuksek'] ?? '', pq: m.egri }] }),
-    ...(m.gorsel === undefined ? {} : { gorseller: [m.gorsel], seriGorseli: true }),
+    ...(m.gorsel === undefined ? {} : { gorseller: [m.gorsel], seriGorseli: m.seriGorseli ?? true }),
   }))
   const gruplar: FiltreGrubu[] = [
     { id: 'tur', baslik: turBasligi, secenekler: secenekler(modeller.map((m) => m.tur), (d) => turAdlari[d] ?? d, (d) => turKodlari?.[d] ?? d) },

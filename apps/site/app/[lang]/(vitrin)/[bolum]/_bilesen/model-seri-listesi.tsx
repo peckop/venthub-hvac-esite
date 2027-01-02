@@ -85,7 +85,7 @@ export function ModelSeriListesi({ dil, baslik, altBaslik, cekmeceAlt, tumu, ser
     ...(seriAdi === undefined ? {} : { seri: seriAdi }),
     degerler: m.degerler.map((d) => ({ v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }) })),
     ...(m.href === undefined ? {} : { href: m.href }),
-    ...(m.gorsel === undefined ? {} : { gorseller: [m.gorsel] }),
+    ...(m.gorsel === undefined ? {} : { gorseller: [m.gorsel], ...(m.seriGorseli === true ? { seriGorseli: true } : {}) }),
   }))
   const yerelDil = dil === 'tr' ? 'TR' : 'EN'
   // URN-410 ek: prototip `k-seri` başlık ile gövde arası `--bolum-ic` (masaüstü 16, telefon 10); sabit 16 telefonda +6 veriyordu.

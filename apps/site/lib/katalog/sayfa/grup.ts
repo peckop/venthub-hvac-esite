@@ -4,7 +4,7 @@ import { MEKAN_SERI_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
 import { GRUP_KADEMELERI } from './grup-kademe-tohum'
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogKategori, KatalogKategoriSayimi, KatalogKategoriSss, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogKategori, KatalogKategoriSayimi, KatalogKategoriSss, KatalogMarka, KatalogMarkaSerisi, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import type { Json } from '@db/database.types'
 import { modelListeAdlari } from './marka-on-eki'
 import { modelListeKodu } from './model-kodu'
@@ -15,6 +15,8 @@ import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartla
 import { kasaSerisiMi } from './kasa-iliskisi'
 import { kartDegerleri, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriNoktalari } from './model-sayfasi'
+import { galerileriOku } from './galeri-oku'
+import { modelKartFotosu } from './model-fotosu'
 import { SES_ANAHTARLARI } from './ses-alani'
 import { teknikSayi } from './tur-sayfasi'
 
@@ -42,6 +44,14 @@ export interface GrupYukleyicileri {
   bulucuVerisi(): Promise<GrupBulucuVerisi | null>
   /** Seri kimliği → bağlı uygulama alanı kodları (`katalog_aile_uygulama`, GR-41 Ev/Ofis süzgeci). Verilmezse ya da bağ yoksa alan süzgeçli iş çizilmez. */
   aileAlanKodlari?(): Promise<ReadonlyMap<string, ReadonlySet<string>>>
+  /**
+   * URN-449: model fotoğrafı (tek ortak kural, `model-fotosu.ts`; tür sayfasıyla AYNI okumalar). Hepsi verilirse satırın görseli modelin kendi
+   * fotoğrafı, dosya adı SKU olan seri fotoğrafı (etiketsiz) ya da serinin kapağıdır (etiketli); verilmezse satır yalnız seri kapağını taşır (etiketli).
+   */
+  fotografliModeller?(): Promise<readonly string[]>
+  seriGorselYollari?(): Promise<readonly { model_id: string; yol: string }[]>
+  modelGorselleri?(modelId: string): Promise<readonly KatalogModelGorsel[]>
+  modelGalerileri?(modelIdleri: readonly string[]): Promise<ReadonlyMap<string, readonly KatalogModelGorsel[]>>
   /** Grup kodunun "ilgili ürün türleri" bağlantıları (başka grubun altındaki tür kodları, GR-52/53); bağlantısı yoksa boş. */
   baglantilar(grupKodu: string): Promise<readonly string[]>
 }
@@ -77,6 +87,8 @@ export interface GrupTuru {
 export interface GrupModeli {
   sku: string
   ad: string
+  /** Görsel serinin fotoğrafıdır (modelin kendi fotoğrafı yok): satır "Seri görseli" etiketini çizer (URN-449). Verilmemişse `gorsel` etiketli sayılır. */
+  seriGorseli?: boolean
   href?: string
   marka?: string
   /** Markanın adres anahtarları (kod ve slug, küçük harf): `#marka=<kod>` süzgeci ad yerine koduyla da eşleşir (UK-26). */
@@ -298,6 +310,20 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   const sirali = [...new Set([...turler.map((t) => t.id), dugum.id])].flatMap((turId) => uyeler.filter((s) => seriTuru(s.kategori_id) === turId).map((aile) => ({ aile, turId })))
   const okunan = await gruplaOku(sirali, OKUMA_GRUBU, (u) => y.aileModelleri(u.aile.id))
   const alanBaglari = y.aileAlanKodlari === undefined ? new Map<string, ReadonlySet<string>>() : await y.aileAlanKodlari()
+  // URN-449: model fotoğrafı tür sayfasıyla aynı okumadan (yalnız kendi `model` fotoğrafı olan modelin galerisi okunur; kalanı tek taramalı seri galerisinden).
+  const fotoOkumasi =
+    y.fotografliModeller !== undefined && y.seriGorselYollari !== undefined && (y.modelGalerileri !== undefined || y.modelGorselleri !== undefined)
+      ? { fotolu: new Set(await y.fotografliModeller()), seriGorselleri: await y.seriGorselYollari() }
+      : null
+  const galeriler =
+    fotoOkumasi === null
+      ? new Map<string, readonly KatalogModelGorsel[]>()
+      : await galerileriOku(
+          { modelGorselleri: y.modelGorselleri ?? (async () => []), ...(y.modelGalerileri === undefined ? {} : { modelGalerileri: y.modelGalerileri }) },
+          okunan.flat().filter((m) => fotoOkumasi.fotolu.has(m.id)),
+        )
+  const seriYollari = new Map<string, string[]>()
+  for (const g of fotoOkumasi?.seriGorselleri ?? []) seriYollari.set(g.model_id, [...(seriYollari.get(g.model_id) ?? []), g.yol])
   const modeller: GrupModeli[] = []
   sirali.forEach(({ aile, turId }, i) => {
     const [seriKarti] = seriKartlari([aile], dil)
@@ -334,7 +360,16 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       if (cap !== null) satir.cap = cap
       const koruma = teknikMetni(model.teknik, 'ip_rating')
       if (koruma !== null) satir.koruma = koruma
-      if (seriKarti?.foto !== undefined) satir.gorsel = seriKarti.foto
+      if (fotoOkumasi === null) {
+        if (seriKarti?.foto !== undefined) satir.gorsel = seriKarti.foto
+      } else {
+        const foto = modelKartFotosu(model.sku, galeriler.get(model.id) ?? [], seriYollari.get(model.id) ?? [], seriKarti?.foto ?? null)
+        const ilk = foto.gorseller[0]
+        if (ilk !== undefined) {
+          satir.gorsel = ilk
+          satir.seriGorseli = foto.seriGorseli
+        }
+      }
       const seriMetni = `${seriKarti?.slug ?? ''} ${seriKarti?.ad ?? ''}`.toLocaleLowerCase('en-US')
       if (teknikMetni(model.teknik, 'atex_zone') !== null || teknikMetni(model.teknik, 'atex_marking') !== null || seriMetni.includes('atex')) satir.atex = true
       if (seriMetni.includes('radon')) satir.radon = true

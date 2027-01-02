@@ -4,7 +4,9 @@ import { serileriSirala, turModelleriniSirala } from './model-sirasi'
 import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
+import { galerileriOku } from './galeri-oku'
+import { modelKartFotosu } from './model-fotosu'
 import { modelListeAdlari } from './marka-on-eki'
 import esAnlamDosyasi from './arama-es-anlam.json'
 import kokDalDosyasi from './arama-kok-dal.json'
@@ -53,6 +55,14 @@ export interface AramaYukleyicileri {
    * okuma (`ustAileKimlikleYukle`), yeni sorgu değil. Verilmezse üst aile doğrudanı çıkmaz, davranış değişmez.
    */
   ustAile?(ustAileId: string): Promise<KatalogUstAile | null>
+  /**
+   * URN-449: model fotoğrafı (tek ortak kural, tür sayfasıyla AYNI okumalar). Hepsi verilirse satırın fotoğrafı modelin kendi fotoğrafı, dosya adı SKU olan
+   * seri fotoğrafı (etiketsiz) ya da serinin kapağıdır (etiketli); verilmezse satır yalnız seri kapağını taşır (etiketli, önceki davranış).
+   */
+  fotografliModeller?(): Promise<readonly string[]>
+  seriGorselYollari?(): Promise<readonly { model_id: string; yol: string }[]>
+  modelGorselleri?(modelId: string): Promise<readonly KatalogModelGorsel[]>
+  modelGalerileri?(modelIdleri: readonly string[]): Promise<ReadonlyMap<string, readonly KatalogModelGorsel[]>>
 }
 
 /** Süzgeç çipi (AR-12, AR-13): `deger` adres parametresidir (tür = kategori kodu, marka = marka slug'ı), `sayi` çapraz sayımdır. */
@@ -93,8 +103,10 @@ export interface AramaModeli {
   motor?: string
   /** Değer sütunları (AR-22): kategorinin sütunlarından debi + ses (ikisi yoksa ilk ikisi); değeri olmayanın `v`si `null` (satır "—" yazar). */
   degerler: { v: string | null; birim?: string; ek?: string }[]
-  /** Serinin kapak fotoğrafı: modelin kendi görseli bu okumada yok, satır "Seri görseli" olarak yazar (AR-20). */
+  /** Modelin fotoğrafı (URN-449, tek ortak kural: `model-fotosu.ts`): kendi fotoğrafı, dosya adı SKU olan seri fotoğrafı ya da serinin kapağı. */
   foto?: string
+  /** `foto` serinin fotoğrafıdır: satır "Seri görseli" rozetini çizer (AR-20). Verilmemişse `foto` etiketli sayılır (fotoğraf okumaları bağlı değilse). */
+  seriGorseli?: boolean
   /** Teklif listesine ekleme (AR-24): iki dilin adı ve adresi; dil değişince liste doğru adrese gider. */
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
@@ -233,6 +245,7 @@ interface Model {
   kategoriId: string
   markaId: string | null
   foto?: string
+  seriGorseli?: boolean
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
   seriKodu: string
@@ -332,6 +345,20 @@ async function ustAileleriKur(seriler: readonly Seri[], markalar: readonly Katal
 async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
   const [agac, aileler, markalar] = await Promise.all([y.kategoriAgaci(), y.yayindakiSeriler(), y.markalar?.() ?? Promise.resolve<readonly KatalogMarka[]>([])])
   const modelSatirlari = await Promise.all(aileler.map((a) => y.aileModelleri(a.id)))
+  // URN-449: model fotoğrafı tür sayfasıyla aynı okumadan (yalnız kendi `model` fotoğrafı olan modelin galerisi okunur; kalanı tek taramalı seri galerisinden).
+  const fotoOkumasi =
+    y.fotografliModeller !== undefined && y.seriGorselYollari !== undefined && (y.modelGalerileri !== undefined || y.modelGorselleri !== undefined)
+      ? { fotolu: new Set(await y.fotografliModeller()), seriGorselleri: await y.seriGorselYollari() }
+      : null
+  const galeriler =
+    fotoOkumasi === null
+      ? new Map<string, readonly KatalogModelGorsel[]>()
+      : await galerileriOku(
+          { modelGorselleri: y.modelGorselleri ?? (async () => []), ...(y.modelGalerileri === undefined ? {} : { modelGalerileri: y.modelGalerileri }) },
+          modelSatirlari.flat().filter((m) => fotoOkumasi.fotolu.has(m.id)),
+        )
+  const seriYollari = new Map<string, string[]>()
+  for (const g of fotoOkumasi?.seriGorselleri ?? []) seriYollari.set(g.model_id, [...(seriYollari.get(g.model_id) ?? []), g.yol])
   const kategoriler: Kategori[] = []
   kategorileriDuzlestir(agac, dil, kategoriler)
   const kategoriSutun = kategoriSutunlari(agac)
@@ -370,7 +397,16 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
       }
       const motor = teknikMetni(satir.teknik, 'motor_type')
       if (motor !== null) model.motor = motor
-      if (kart.foto !== undefined) model.foto = kart.foto
+      if (fotoOkumasi === null) {
+        if (kart.foto !== undefined) model.foto = kart.foto
+      } else {
+        const foto = modelKartFotosu(satir.sku, galeriler.get(satir.id) ?? [], seriYollari.get(satir.id) ?? [], kart.foto ?? null)
+        const ilk = foto.gorseller[0]
+        if (ilk !== undefined) {
+          model.foto = ilk
+          model.seriGorseli = foto.seriGorseli
+        }
+      }
       if (baglanti.href !== undefined) model.href = baglanti.href
       seriModelleri.push(model)
     }
@@ -858,6 +894,8 @@ function turSatiri<T extends { ad: string; seriAd: string }>(m: T, marka: string
 function isabetSatiri(m: Model): Model {
   const satir: Model = { ...m, ad: m.isabetAd, seriAd: m.isabetSeriAd, degerler: [] }
   delete satir.motor
+  // Prototip isabet satırı (Arama.dc.html:71): `gorseller` yalnız fotoğraf, `seriGorseli` VERİLMEZ, satırda "Seri görseli" etiketi çizilmez (tür bloğu satırları `KT.modeller` ile çizer).
+  if (satir.foto !== undefined) satir.seriGorseli = false
   return satir
 }
 
@@ -875,6 +913,7 @@ function sonucKur(bulguHam: Bulgu, q: string, sayfaIstegi: number, g?: SuzgecGir
     if (m.motor !== undefined) satir.motor = m.motor
     if (m.href !== undefined) satir.href = m.href
     if (m.foto !== undefined) satir.foto = m.foto
+    if (m.seriGorseli !== undefined) satir.seriGorseli = m.seriGorseli
     return satir
   })
   // AR-7 (prototip Arama.dc.html: toplam = (d ? 1 : 0) + seriler + model + sayfa bağlantısı): doğrudan git kartı da sayılır.

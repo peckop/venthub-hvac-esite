@@ -295,6 +295,25 @@ describe('modelSayfaVerisi', () => {
     expect(v?.tur?.otekiler.map((o) => [o.slug, o.modelSayisi])).toEqual([['vortice-lineo-es-kanal-tipi-fanlar', 5]])
   })
 
+  it('URN-449: komşu satırların fotoğrafı tek ortak kuraldan (SKU adlı seri fotoğrafı etiketsiz, serinin kapağı etiketli); okumalar bağlı değilse kapak etiketsiz', async () => {
+    const v = await modelSayfaVerisi(
+      PARCA,
+      'tr',
+      yukleyiciler({
+        fotografliModeller: async () => [],
+        seriGorselYollari: async () => [{ model_id: 'm-2', yol: 'https://medya.example/VRT-17161.webp' }],
+        modelGalerileri: async () => new Map(),
+      }),
+      ETIKET,
+    )
+    const komsu = (sku: string) => v?.komsular.find((k) => k.sku === sku)
+    expect(komsu('VRT-17161')).toMatchObject({ gorsel: 'https://medya.example/VRT-17161.webp' })
+    expect(komsu('VRT-17161')?.seriGorseli).toBeUndefined()
+    expect(komsu(MODEL.sku)).toMatchObject({ gorsel: 'https://medya.example/seri.webp', seriGorseli: true })
+    const eski = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
+    expect(eski?.komsular.every((k) => k.gorsel === 'https://medya.example/seri.webp' && k.seriGorseli === undefined)).toBe(true)
+  })
+
   it('tur: seri tek başınaysa öteki seri yok (satır çizilmez), seri bilinmiyorsa null', async () => {
     const tek = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
     expect(tek?.tur?.otekiler).toEqual([])
