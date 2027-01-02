@@ -663,4 +663,15 @@ describe('YeniTeklif: Kaydet sonrası durum ve güncelleme', () => {
     expect(await screen.findByText(M('yen.hata-kayitli-degismez'))).toBeTruthy()
     expect(gun).not.toHaveBeenCalled()
   })
+
+  it('yetkili listesi okunamadıysa ve yetkili boşsa açık taslakta güncelleme kapalıdır (boş yetkili gönderilip birincile döndürülmez)', async () => {
+    const { e, ac, gun } = eylemler()
+    const okunamayan: YeniTeklifEylemleri = { ...e, yetkilileri: async () => ({ durum: 'olculemedi' }) }
+    const container = await ilkKayit(okunamayan, ac)
+    turDegistir('servis')
+    await waitFor(() => expect(kayitDurumu(container)).toBe(M('yen.durum-degisti')))
+    expect(pasifMi(kaydetDugmesi())).toBe(true)
+    fireEvent.click(kaydetDugmesi())
+    expect(gun).not.toHaveBeenCalled()
+  })
 })

@@ -237,6 +237,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
   const kalemSil = (idler: readonly string[]) => {
     setKalemler((onceki) => onceki.filter((k) => !idler.includes(k.id)))
     setDegisti(true)
+    setSonuc(null)
   }
 
   const kaydet = async () => {
@@ -315,7 +316,8 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
 
   // Yeni cari / yeni yetkili yazması ÜST bileşendedir: kilit ve bekleme formdan bağımsızdır (form kapanıp açılsa da bekleyen çağrı TEKTİR), sunucu iletisi form kapalıyken de görünür.
   const yazimBekliyor = cariYazim.bekliyor || yetkiliYazim.bekliyor
-  const guncellenemez = acik !== null && (acik.surum === null || eylemler?.taslakGuncelle === undefined)
+  // Yetkili seçimi henüz gelmemişken güncelleme boş yetkili gönderirdi (veritabanı birincil yetkiliyi çözer, ekranla ayrışır): liste gelene kadar kapalı.
+  const guncellenemez = acik !== null && (acik.surum === null || eylemler?.taslakGuncelle === undefined || (baslik.yetkiliId === '' && yetkililer.durum !== 'tamam'))
   const kaydetKapali = eylemler?.taslakAc === undefined || bekliyor || yazimBekliyor || !degisti || guncellenemez
   // Belge başlığı (yalnız içerik; yerleşim aynı): kayıtsız "Yeni teklif", kayıtlı "Taslak · <kısa cari adı>" (cari okunamadıysa "Taslak teklif").
   const acikCari = acik === null ? null : (cariler.find((c) => c.id === acik.cariId) ?? null)
