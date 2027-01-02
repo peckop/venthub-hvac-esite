@@ -1113,7 +1113,9 @@ describe('INV-TEST-SEC-1 · 5. CLI (calistir): çıktı sözleşmesi, hata → t
           return 5
         },
       })
-      expect(s.yazilan).toMatch(/^TAM: /)
+      // ALT-503/ALT-303: bu geçici kökte apps/site/vitest.config.* YOK; uygulama kolu uyarı yazar, ama bekçi yine de koşar (ölçülen kısım: siteKosulan).
+      expect(s.yazilan).toContain('apps/site/vitest.config.* YOK')
+      expect(s.yazilan).toMatch(/(^|\n)TAM: /)
       expect(s.kosulan).toEqual([])
       expect(siteKosulan).toEqual([['lib/katalog/sayfa/kaynak-bekcisi.test.ts']])
       expect(s.sonuc.cikisKodu).toBe(5)

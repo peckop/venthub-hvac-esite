@@ -1605,7 +1605,10 @@ async function calistir(argv, secenekler = {}) {
       degisen = uygulamaPlani.geriKalan;
     }
     const uygulamaVar = uygulamaPlani !== null && uygulamaPlani.uygulamalar.size > 0;
-    if (arg.yerel && degisen.length === 0 && !uygulamaVar) {
+    // ARC-423: vitest.config.* olmayan apps/site'ta bile kaynak bekçisi koşar (siteEk): erken çıkış onu öldürürdü; o durumda aşağıdaki TAM + siteEk yoluna düşülür.
+    const yalnizSiteEk = arg.yerel && degisen.length === 0 && !uygulamaVar && hamDegisenSayisi > 0 && siteEkTestleri(yerelDegisen).length > 0;
+    if (yalnizSiteEk) sonuc = tamSonuc(['apps/site/vitest.config.* yok: yalnız site kaynak bekçisi koşar'], testler);
+    if (arg.yerel && degisen.length === 0 && !uygulamaVar && !yalnizSiteEk) {
       if (hamDegisenSayisi > 0) {
         yaz('Koşacak test yok: değişen dosyaların hepsi vitest.config.* olmayan uygulama dizinlerinde (yukarıdaki uyarı).\n');
         return { tam: false, secilen: [], neden: ['uygulama dizinlerinde vitest.config.* yok'], cikisKodu: 0 };
