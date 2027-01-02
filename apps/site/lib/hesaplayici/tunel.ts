@@ -12,13 +12,11 @@ const G = 9.81
 /** `kayipVarsayim`: PIARC bu güç için değer vermez, bir üst noktanın değeri alınır (ara değer üretilmez). */
 export interface YanginGucu { MW: number; K1: number; kayip: number; kayipVarsayim: boolean }
 /**
- * Seçilebilen yangın güçleri: Kennedy K1 tablosunun (2017) dört basamağı; <10 MW basamağı raporun 5 MW örneğiyle, >100 MW basamağı PIARC'ın 200 MW noktasıyla temsil edilir.
+ * Seçilebilen yangın güçleri yalnız PIARC'ın yangın kaybı verdiği iki noktadır (30 ve 200 MW); Kennedy K1 tablosunun (2017) karşılık basamakları 0,74 ve 0,606. 5 ve 50 MW için PIARC kayıp vermez, varsayımla sayı üretilmedi (TSR-340, kaynaksız sayı yok).
  * Yangın kaybı PIARC s.269 aralığının güvenli ucudur: 30 MW 10–20 Pa → 20, 200 MW 40–100 Pa → 100.
  */
 export const YANGIN_GUCLERI: readonly YanginGucu[] = [
-  { MW: 5, K1: 0.87, kayip: 20, kayipVarsayim: true },
   { MW: 30, K1: 0.74, kayip: 20, kayipVarsayim: false },
-  { MW: 50, K1: 0.68, kayip: 100, kayipVarsayim: true },
   { MW: 200, K1: 0.606, kayip: 100, kayipVarsayim: false },
 ]
 export const yanginGucuBul = (v: unknown): YanginGucu | null => YANGIN_GUCLERI.find((g) => String(g.MW) === String(v)) ?? null

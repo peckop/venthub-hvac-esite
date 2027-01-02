@@ -26,7 +26,7 @@ describe('kritik hız (MVZ-44 §6 örnek 3)', () => {
     expect(kritikHizKennedy(MW, H, 50, K1)).toBeCloseTo(v, 2)
   })
   it('seçenekler yalnız kaynaklı noktalardır; K1 ve yangın kaybı tablodan, ara değer yok', () => {
-    expect(YANGIN_GUCLERI.map((g) => [g.MW, g.K1, g.kayip, g.kayipVarsayim])).toEqual([[5, 0.87, 20, true], [30, 0.74, 20, false], [50, 0.68, 100, true], [200, 0.606, 100, false]])
+    expect(YANGIN_GUCLERI.map((g) => [g.MW, g.K1, g.kayip, g.kayipVarsayim])).toEqual([[30, 0.74, 20, false], [200, 0.606, 100, false]])
     expect(yanginGucuBul('30')?.MW).toBe(30)
     for (const v of ['', '0', '40', 'abc', null]) expect(yanginGucuBul(v)).toBeNull()
   })
@@ -61,7 +61,7 @@ describe('jet() tünelde (TSR-340)', () => {
   })
   it('hız yangın gücüne ve yüksekliğe bağlıdır; sabit 3 m/s yok', () => {
     expect(Object.keys(KAYNAK)).not.toContain('jfKritikHiz')
-    expect(tam({ guc: '5' }).hiz).toBe(2.45)
+    expect(kritikHizLi(5, 5)).toBeCloseTo(2.45, 2) /* rapor tablosu, 5 MW; seçenek değil, yalnız formül */
     expect(tam({ yukseklik: '7' }).hiz).toBe(3.56)
   })
   it('normal işletmede kritik hız ve yangın kaybı yoktur, karşı basınç yine eklenir', () => {
