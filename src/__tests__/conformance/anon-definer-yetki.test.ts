@@ -290,6 +290,16 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
       }
     })
 
+    // KTL-402 PR-B: katalog_sahiplik_devret DEFINER'dır; kapı (katalog_yetki_coz = yalnız service_role) içeridedir; dış yüz yalnız service_role AÇIK.
+    it('⭐katalog_sahiplik_devret: DEFINER; public + anon + authenticated KAPALI; service_role AÇIK', () => {
+      const IMZA = ['uuid', 'text', 'text', 'text', 'text', 'text']
+      expect(sonKip(zincir, 'katalog_sahiplik_devret'), 'katalog_sahiplik_devret tanimi zincirde yok ya da DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'authenticated']) {
+        expect(sonHalKapali(zincir, 'katalog_sahiplik_devret', rol, IMZA), `katalog_sahiplik_devret ${rol} icin ACIK`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'katalog_sahiplik_devret', 'service_role', IMZA), 'katalog_sahiplik_devret service_role icin KAPANMIS').toBe(false)
+    })
+
     // ALT-435 M2: panel ürün yazma sarmalayıcıları DEFINER'dır; kapı (katalog_yetki_coz) içeridedir, dış yüz public + anon KAPALI.
     it('⭐katalog_urun_ekle / katalog_urun_guncelle: DEFINER; public + anon + service_role KAPALI; authenticated AÇIK', () => {
       const M2: Array<[string, string[]]> = [
