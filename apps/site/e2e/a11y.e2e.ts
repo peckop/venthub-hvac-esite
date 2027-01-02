@@ -28,9 +28,49 @@ import { SAYFALAR } from './sayfalar'
 /** WCAG 2.x A ve AA etiketli axe kuralları; `color-contrast` (wcag2aa) içeridedir. */
 const ETIKETLER = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
+/** Stil dosyası yükleme denemesi sayısı: yalnız SAYFA YÜKÜ yinelenir (ölçüm ve iddia değil); sürekli başarısızlık kırmızı kalır. */
+const STIL_YUKLEME_DENEMESI = 3
+
+/**
+ * Stil dosyaları eksiksiz yüklenmiş bir sayfa açar (ALT-506). Stil dosyası yüklenmeyen sayfa ölçümü GEÇERSİZDİR: canlıda (koşu 53292445624,
+ * deneme 1) `/en/auth/register` tek koşuda 14 düğümde `target-size` verdi (181.1 × 17 px); aynı ihlal `**\/*.css` istekleri düşürülünce
+ * birebir üretildi (`.auth-baglanti` min-height 0), stil dosyaları yüklenince 0 ihlal (8/8). Yani sayfa değil, ölçüm anının ağ hatası: stilsiz sayfa
+ * taranıp "erişilebilirlik hatası" diye kırmızı olmasın. Bu koruma ihlali GİZLEMEZ: yalnız yükleme başarısız olan sayfa yeniden açılır, taranan
+ * sayfa her zaman tam stilli olmalıdır; üç denemede de stil yüklenmezse açık nedenle kırmızı kalır.
+ */
+async function stilliAc(page: Page, yol: string): Promise<Awaited<ReturnType<Page['goto']>>> {
+  let son: string[] = []
+  for (let deneme = 1; deneme <= STIL_YUKLEME_DENEMESI; deneme++) {
+    const basarisiz: string[] = []
+    const izle = (url: string, neden: string) => basarisiz.push(`${neden} ${url.slice(-70)}`)
+    const istekHatasi = (r: { resourceType(): string; url(): string }) => {
+      if (r.resourceType() === 'stylesheet') izle(r.url(), 'istek düştü')
+    }
+    const yanitIzle = (r: { status(): number; url(): string; request(): { resourceType(): string } }) => {
+      if (r.request().resourceType() === 'stylesheet' && r.status() >= 400) izle(r.url(), `HTTP ${r.status()}`)
+    }
+    page.on('requestfailed', istekHatasi)
+    page.on('response', yanitIzle)
+    let yanit: Awaited<ReturnType<Page['goto']>> = null
+    try {
+      yanit = await page.goto(yol, { waitUntil: 'networkidle' })
+      const yuklenmeyen = await page.evaluate(
+        () => [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => !(l as HTMLLinkElement).sheet).map((l) => (l as HTMLLinkElement).href.slice(-70)),
+      )
+      for (const u of yuklenmeyen) izle(u, 'stil uygulanmadı')
+    } finally {
+      page.off('requestfailed', istekHatasi)
+      page.off('response', yanitIzle)
+    }
+    if (basarisiz.length === 0) return yanit
+    son = basarisiz
+  }
+  throw new Error(`[${yol}] ölçüm GEÇERSİZ: stil dosyaları ${STIL_YUKLEME_DENEMESI} açılışta da yüklenemedi (stilsiz sayfa taranmaz): ${son.join('; ')}`)
+}
+
 /** Sayfayı açar ve bizim uygulamamızın sayfası olduğunu doğrular (hata ya da koruma sayfası taranıp yeşil sayılmasın). */
 async function ac(page: Page, yol: string): Promise<void> {
-  const yanit = await page.goto(yol, { waitUntil: 'networkidle' })
+  const yanit = await stilliAc(page, yol)
   expect(yanit?.status(), `${yol} HTTP durumu`).toBe(200)
   await expect(page.locator('html')).toHaveAttribute('lang', yol.split('/')[1] ?? '')
   await expect(page.locator('[data-kabuk="vitrin"]')).toBeAttached()
