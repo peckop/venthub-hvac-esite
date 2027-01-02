@@ -3,6 +3,7 @@ import { type BelgeToplami, satirTutar, toplam } from '@/lib/alan/belge'
 import { gunEkle, gunFarki, tarihCoz, tarihGoster } from './belge-tarih'
 import type { KurTablosu } from './musteri-okuma'
 import type { TaslakGuncelleGirdisi } from './taslak-guncelle'
+import type { AcilanTaslak } from './taslak-oku'
 import { ikiOndalik, TASLAK_EN_COK_KALEM, TASLAK_PARALARI, TASLAK_SINIRLARI, type TaslakIstegi, type TaslakKalemi, type TeklifTuru } from './taslak-yazma'
 
 /**
@@ -198,5 +199,16 @@ export function taslakGuncelleGirdisi(teklifId: string, surum: string, b: EkranB
       gecerlilik_gun: istek.gecerlilik_gun,
     },
     kalemler: istek.kalemler.map((x) => ({ product_id: x.product_id, qty: x.qty, unit_price: x.unit_price, tax_rate: x.tax_rate })),
+  }
+}
+
+/**
+ * Kimlikle yeniden açılan kayıtlı taslağı (`taslak-oku.ts`) ekran durumuna çevirir (STS-178). Sayılar ekranın yazı biçimine döner (fiyat nokta biçimi); geçerlilik bitişi GG.AA.YYYY yazılır
+ * (bitiş okunamadıysa boş: ekran zorunlu alan hatası gösterir, uydurma tarih yazılmaz). Yetkili/proje/yer boşsa '' (ekranın boş seçimi). Kalem ekran kimlikleri `k1..kn`.
+ */
+export function acilanTaslaktanEkran(t: AcilanTaslak): { readonly baslik: EkranBasligi; readonly kalemler: readonly EkranKalemi[] } {
+  return {
+    baslik: { cariId: t.cariId, yetkiliId: t.yetkiliId ?? '', projeId: t.projeId ?? '', yerId: t.yerId ?? '', tur: t.tur, gecerlilik: t.gecerlilikIso === null ? '' : tarihGoster(t.gecerlilikIso), para: t.para, sorumluId: t.sorumluId },
+    kalemler: t.kalemler.map((k, i) => ({ id: `k${i + 1}`, urunId: k.urunId, kod: k.kod, ad: k.ad, stok: k.stok, miktar: String(k.miktar), fiyat: fiyatYazisi(k.fiyat), isk: String(k.iskonto), kdv: String(k.kdv), listeTL: k.listeTL })),
   }
 }

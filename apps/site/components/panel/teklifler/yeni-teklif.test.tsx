@@ -5,6 +5,7 @@ import type { CariSonucu } from '@/lib/panel/teklifler/cari-olustur'
 import type { YetkiliSonucu } from '@/lib/panel/teklifler/yetkili-ekle'
 import type { Okuma, YerOzeti, YetkiliOzeti } from '@/lib/panel/teklifler/musteri-okuma'
 import type { TaslakGuncelleSonucu, TaslakSurumSonucu } from '@/lib/panel/teklifler/taslak-guncelle'
+import type { AcilanTaslak } from '@/lib/panel/teklifler/taslak-oku'
 import type { TaslakSonucu } from '@/lib/panel/teklifler/taslak-yazma'
 import { yeniTeklifMetniDilden } from '@/lib/panel/teklifler/yeni-metin'
 import type { YeniTeklifVerisi } from '@/lib/panel/teklifler/yeni-veri'
@@ -549,9 +550,9 @@ describe('YeniTeklif: Kaydet sonrası durum ve güncelleme', () => {
   it.each([
     ['kilitli', 'yen.hata-kilitli'],
     ['iskonto', 'yen.iskonto-yok'],
-    ['yetkisiz', 'yen.hata-yetkisiz'],
+    ['yetkisiz', 'yen.guncelle-hata-yetkisiz'],
     ['dogrulama', 'yen.hata-dogrulama'],
-    ['ag', 'yen.hata-ag'],
+    ['ag', 'yen.guncelle-hata-ag'],
     ['kayit-yapilamadi', 'yen.hata-kayit'],
     ['bulunamadi', 'yen.hata-bulunamadi'],
   ] as const)('güncelleme sonucu %s → %s; girdi korunur', async (kod, anahtar) => {
@@ -570,7 +571,7 @@ describe('YeniTeklif: Kaydet sonrası durum ve güncelleme', () => {
     await ilkKayit(e, ac)
     turDegistir('servis')
     fireEvent.click(kaydetDugmesi())
-    expect(await screen.findByText(M('yen.hata-ag'))).toBeTruthy()
+    expect(await screen.findByText(M('yen.guncelle-hata-ag'))).toBeTruthy()
     expect(screen.getByText('Lineo 60')).toBeTruthy()
   })
 
@@ -673,5 +674,76 @@ describe('YeniTeklif: Kaydet sonrası durum ve güncelleme', () => {
     expect(pasifMi(kaydetDugmesi())).toBe(true)
     fireEvent.click(kaydetDugmesi())
     expect(gun).not.toHaveBeenCalled()
+  })
+})
+
+describe('YeniTeklif: kayıtlı taslağı kimlikle açma (STS-178)', () => {
+  const kaydetDugmesi = (): HTMLButtonElement => screen.getByRole('button', { name: M('yen.kaydet') })
+  const ACILAN: AcilanTaslak = {
+    id: ID,
+    surum: SURUM1,
+    cariId: CARI,
+    yetkiliId: YETKILI,
+    projeId: null,
+    yerId: null,
+    tur: 'servis',
+    para: 'TRY',
+    gecerlilikIso: '2027-01-31',
+    sorumluId: BEN,
+    kalemler: [{ urunId: URUN, ad: 'Lineo 60', kod: 'LN-60', stok: 3, miktar: 2, fiyat: 100, iskonto: 0, kdv: 20, listeTL: 100 }],
+  }
+
+  it('dolu açılır: cari, kalem, tür, geçerlilik; başlık "Taslak · cari", durum "Kaydedildi", Kaydet pasif; yetkili okunan listede olduğu için korunur; yeni kayıt açılmaz', async () => {
+    const { e, ac, sur } = eylemler()
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" acilis={ACILAN} />)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Taslak · Deneme Mekanik')
+    expect(screen.getByText('Lineo 60')).toBeTruthy()
+    expect(screen.getByLabelText(M('ttr.baslik'))).toHaveProperty('value', 'servis')
+    expect(screen.getByDisplayValue('31.01.2027')).toBeTruthy()
+    await waitFor(() => expect(container.querySelector('[data-yeni-kayit-durumu]')?.textContent).toBe(M('yen.durum-kaydedildi')))
+    expect(pasifMi(kaydetDugmesi())).toBe(true)
+    expect(ac).not.toHaveBeenCalled()
+    expect(sur).not.toHaveBeenCalled()
+  })
+
+  it('değiştirip Kaydet güncellemedir: sürüm sunucudan gelen açılış sürümüdür (METİN aynen), yetkili korunur, ilk kayıt (taslakAc) çağrılmaz', async () => {
+    const { e, ac, gun } = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" acilis={ACILAN} />)
+    fireEvent.change(screen.getByLabelText(M('ttr.baslik')), { target: { value: 'bakim' } })
+    await waitFor(() => expect(pasifMi(kaydetDugmesi())).toBe(false))
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(gun).toHaveBeenCalledTimes(1))
+    const g = gun.mock.calls[0]?.[0] as { teklif_id: string; beklenen_surum: string; baslik: Record<string, unknown> }
+    expect(g.teklif_id).toBe(ID)
+    expect(g.beklenen_surum).toBe(SURUM1)
+    expect(g.baslik.yetkili_id).toBe(YETKILI)
+    expect(g.baslik.teklif_turu).toBe('bakim')
+    expect(ac).not.toHaveBeenCalled()
+  })
+
+  it('ilk kayıttan sonra adres kaydedilen teklifin kimliğine geçer (?id=), yol ve diğer parametreler korunur', async () => {
+    window.history.replaceState(null, '', '/tr/panel/teklifler/yeni?x=1')
+    const { e, ac } = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    cariSec()
+    await urunEkle()
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    await waitFor(() => expect(ac).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/tr/panel/teklifler/yeni?x=1&id=${ID}`))
+  })
+
+  it('güncelleme yanıtı kaybolduktan sonra gelen sürüm çakışması başkasını suçlamaz ("önceki kaydınız yazılmış olabilir")', async () => {
+    let n = 0
+    const { e } = eylemler(undefined, async (): Promise<TaslakGuncelleSonucu> => {
+      n += 1
+      return n === 1 ? { ok: false, kod: 'ag' } : { ok: false, kod: 'surum-eski' }
+    })
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" acilis={ACILAN} />)
+    fireEvent.change(screen.getByLabelText(M('ttr.baslik')), { target: { value: 'bakim' } })
+    fireEvent.click(kaydetDugmesi())
+    expect(await screen.findByText(M('yen.guncelle-hata-ag'))).toBeTruthy()
+    fireEvent.click(kaydetDugmesi())
+    expect(await screen.findByText(M('yen.hata-surum-eski-ag-sonrasi'))).toBeTruthy()
+    expect(screen.queryByText(M('yen.hata-surum-eski'))).toBeNull()
   })
 })

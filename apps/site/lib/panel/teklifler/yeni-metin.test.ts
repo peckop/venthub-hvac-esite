@@ -14,7 +14,7 @@ describe('yeni teklif sözlüğü', () => {
     }
   })
   it('STS-177 kayıt sonrası anahtarları iki dilde var; bayat kayıt uyarısı ve başlık yer tutucusu', () => {
-    const anahtarlar = ['yen.guncellendi', 'yen.durum-kaydedildi', 'yen.durum-degisti', 'yen.baslik-taslak', 'yen.baslik-taslak-adsiz', 'yen.hata-surum-eski', 'yen.hata-kilitli', 'yen.hata-bulunamadi', 'yen.hata-kayitli-degismez', 'yen.surum-okunamadi']
+    const anahtarlar = ['yen.guncellendi', 'yen.durum-kaydedildi', 'yen.durum-degisti', 'yen.baslik-taslak', 'yen.baslik-taslak-adsiz', 'yen.hata-surum-eski', 'yen.hata-kilitli', 'yen.hata-bulunamadi', 'yen.hata-kayitli-degismez', 'yen.surum-okunamadi', 'yen.guncelle-hata-ag', 'yen.guncelle-hata-yetkisiz', 'yen.hata-surum-eski-ag-sonrasi', 'yen.ac-bulunamadi', 'yen.ac-taslak-degil', 'yen.ac-okunamadi', 'yen.ac-yetkisiz']
     for (const d of ['tr', 'en'] as const) for (const a of anahtarlar) expect((YENI_YEREL_METINLER[d] as Record<string, string>)[a], `${d}:${a}`).toBeTruthy()
     expect(YENI_YEREL_METINLER.tr['yen.hata-surum-eski']).toBe('Bu kayıt siz açtıktan sonra başka biri tarafından değiştirildi; sizinki yazılmadı. Sayfayı yenileyip teklifi yeniden açın.')
     expect(YENI_YEREL_METINLER.tr['yen.baslik-taslak']).toContain('{cari}')

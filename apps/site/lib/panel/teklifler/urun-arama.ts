@@ -111,6 +111,29 @@ export async function urunAra(supabase: SupabaseClient<Database>, kiraciId: stri
   }
 }
 
+/**
+ * Kayıtlı taslağı yeniden açarken kalemlerin ürün bilgisi (kod, stok, liste fiyatı; STS-178): KİMLİĞE göre okur, aramayla AYNI sütunlar ve fiyat kuralı. Bulunamayan (silinmiş/arşivli) ürün haritada yoktur
+ * (ekran kalemi kayıtlı ad ve fiyatla yine de çizer). Okuma düşerse `null`, yetkisizse `'yetkisiz'`.
+ */
+export async function urunleriKimligeGoreOku(supabase: SupabaseClient<Database>, kiraciId: string | null, idler: readonly string[], simdi: Date = new Date()): Promise<Map<string, UrunOnerisi> | 'yetkisiz' | null> {
+  if (kiraciId === null || !UUID.test(kiraciId)) return 'yetkisiz'
+  const sonuc = new Map<string, UrunOnerisi>()
+  const temiz = [...new Set(idler.filter((i) => UUID.test(i)))]
+  if (temiz.length === 0) return sonuc
+  try {
+    const { data, error } = await supabase.from('products').select('id, name, sku, brand, tax_rate, stock_qty').eq('tenant_id', kiraciId).in('id', temiz)
+    if (error) return error.code === '42501' ? 'yetkisiz' : null
+    const ham0 = (data ?? []).filter((s) => typeof s.id === 'string' && UUID.test(s.id) && typeof s.name === 'string')
+    const fiyatlar = await fiyatlariOku(supabase, kiraciId, ham0.map((s) => s.id), simdi)
+    if (fiyatlar === 'yetkisiz') return 'yetkisiz'
+    if (fiyatlar === null) return null
+    for (const s of ham0) sonuc.set(s.id, { id: s.id, ad: s.name, kod: typeof s.sku === 'string' ? s.sku : '', marka: typeof s.brand === 'string' ? s.brand : '', fiyat: fiyatlar.get(s.id) ?? null, kdv: sayiMi(s.tax_rate) ? s.tax_rate : 20, stok: sayiMi(s.stock_qty) ? s.stock_qty : null })
+    return sonuc
+  } catch {
+    return null
+  }
+}
+
 /** Ürün kimliği → TRY net liste fiyatı. Okuma düşerse `null` (arama "okunamadı" der; sahte 0 yazılmaz). */
 async function fiyatlariOku(supabase: SupabaseClient<Database>, kiraciId: string, urunler: readonly string[], simdi: Date): Promise<Map<string, number> | 'yetkisiz' | null> {
   const sonuc = new Map<string, number>()

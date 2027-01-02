@@ -20,10 +20,10 @@ export default async function PanelOlcumYeniTeklifSayfasi({ params, searchParams
   if (process.env.NODE_ENV === 'production') notFound()
   const { panelOlcumKapisi } = await import('@/lib/panel-olcum/ortam')
   await panelOlcumKapisi()
-  const { ORNEK_VERI } = await import('@/lib/panel-olcum/teklif-yeni-ornek')
+  const { ORNEK_ACILAN_TASLAK, ORNEK_VERI } = await import('@/lib/panel-olcum/teklif-yeni-ornek')
   const { lang } = await params
   if (!dilMi(lang)) notFound()
   const arama = await searchParams
   const veri = { ...ORNEK_VERI, kullanici: { ...ORNEK_VERI.kullanici, yonetici: ilk(arama?.satis) !== '1', maliyetYetkisi: ilk(arama?.kar) !== 'yok' } }
-  return <YeniTeklif metin={yeniTeklifMetniDilden(lang)} veri={veri} eylemler={{ urunAra: olcumYeniUrunAra, yetkilileri: olcumYeniYetkilileri, yerleri: olcumYeniYerleri, ...(ilk(arama?.kayit) === '1' ? { taslakAc: olcumYeniTaslakAc, taslakGuncelle: olcumYeniTaslakGuncelle, taslakSurumu: olcumYeniTaslakSurumu } : {}) }} listeAdresi={`${tabanAdresi(PANEL_OLCUM_KOKU, lang)}/teklifler`} cariAdresi={sayfaAdresi(lang, 'cariler', PANEL_OLCUM_KOKU)} simgeler={panelSimgeleri()} yerel={lang === 'tr' ? 'tr-TR' : 'en-US'} />
+  return <YeniTeklif metin={yeniTeklifMetniDilden(lang)} veri={veri} {...(ilk(arama?.id) === undefined ? {} : { acilis: ORNEK_ACILAN_TASLAK })} eylemler={{ urunAra: olcumYeniUrunAra, yetkilileri: olcumYeniYetkilileri, yerleri: olcumYeniYerleri, ...(ilk(arama?.kayit) === '1' ? { taslakAc: olcumYeniTaslakAc, taslakGuncelle: olcumYeniTaslakGuncelle, taslakSurumu: olcumYeniTaslakSurumu } : {}) }} listeAdresi={`${tabanAdresi(PANEL_OLCUM_KOKU, lang)}/teklifler`} cariAdresi={sayfaAdresi(lang, 'cariler', PANEL_OLCUM_KOKU)} simgeler={panelSimgeleri()} yerel={lang === 'tr' ? 'tr-TR' : 'en-US'} />
 }

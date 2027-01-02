@@ -9,6 +9,7 @@ import { RowMenu, type RowMenuAction } from '@/components/ds/data/RowMenu'
 import { Segmented } from '@/components/ds/form/Segmented'
 import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import {
+  acilanTaslaktanEkran,
   bosBaslik,
   type EkranBasligi,
   type EkranKalemi,
@@ -28,6 +29,7 @@ import type { YetkiliSonucu } from '@/lib/panel/teklifler/yetkili-ekle'
 import type { CariOzeti, KurTablosu, Okuma, YerOzeti, YetkiliOzeti } from '@/lib/panel/teklifler/musteri-okuma'
 import { sorumluSecenekleri } from '@/lib/panel/teklifler/sorumlu-kurali'
 import type { TaslakGuncelleHataKodu } from '@/lib/panel/teklifler/taslak-guncelle'
+import type { AcilanTaslak } from '@/lib/panel/teklifler/taslak-oku'
 import type { UrunOnerisi } from '@/lib/panel/teklifler/urun-arama'
 
 import { type BagliListe, bagliListeyeCevir, YeniTeklifAlanlari } from './yeni-teklif-alanlar'
@@ -66,10 +68,11 @@ const kisaAd = (ad: string): string => {
   const harfler = [...ad]
   return harfler.length > KISA_AD_EN_COK ? `${harfler.slice(0, KISA_AD_EN_COK - 1).join('').trimEnd()}…` : ad
 }
-const guncelleHatasi = (kod: TaslakGuncelleHataKodu, M: (a: string) => string): string => {
+/** `agSonrasi`: önceki güncelleme yanıtı kayboldu; bu yüzden sürüm çakışması büyük olasılıkla kendi yazımızın sonucudur (ileti başkasını suçlamaz). */
+const guncelleHatasi = (kod: TaslakGuncelleHataKodu, M: (a: string) => string, agSonrasi: boolean): string => {
   switch (kod) {
     case 'yetkisiz':
-      return M('yen.hata-yetkisiz')
+      return M('yen.guncelle-hata-yetkisiz')
     case 'dogrulama':
       return M('yen.hata-dogrulama')
     case 'bulunamadi':
@@ -77,11 +80,11 @@ const guncelleHatasi = (kod: TaslakGuncelleHataKodu, M: (a: string) => string): 
     case 'kilitli':
       return M('yen.hata-kilitli')
     case 'surum-eski':
-      return M('yen.hata-surum-eski')
+      return M(agSonrasi ? 'yen.hata-surum-eski-ag-sonrasi' : 'yen.hata-surum-eski')
     case 'iskonto':
       return M('yen.iskonto-yok')
     case 'ag':
-      return M('yen.hata-ag')
+      return M('yen.guncelle-hata-ag')
     case 'kayit-yapilamadi':
       return M('yen.hata-kayit')
   }
@@ -99,7 +102,7 @@ const kaydir = (id: string): void => {
   document.getElementById(id)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
 }
 
-export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, simgeler = {}, yerel = 'tr-TR' }: { metin: Metinler; veri: YeniTeklifVerisi; eylemler?: YeniTeklifEylemleri; listeAdresi: string; cariAdresi?: string; simgeler?: Readonly<Record<string, string>>; yerel?: string }): ReactNode {
+export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, simgeler = {}, yerel = 'tr-TR', acilis }: { metin: Metinler; veri: YeniTeklifVerisi; eylemler?: YeniTeklifEylemleri; /** Kimlikle yeniden açılan kayıtlı taslak (STS-178); verilmezse boş yeni teklif. */ acilis?: AcilanTaslak; listeAdresi: string; cariAdresi?: string; simgeler?: Readonly<Record<string, string>>; yerel?: string }): ReactNode {
   const M = (a: string): string => metin[a] ?? ''
   const dar = useDarEkran()
   const { kullanici, bugun } = veri
@@ -113,8 +116,9 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
   const cariOkuma = useMemo<Okuma<readonly CariOzeti[]>>(() => (veri.cariler.durum === 'tamam' ? { durum: 'tamam', veri: [...veri.cariler.veri, ...eklenenCariler] } : veri.cariler), [veri.cariler, eklenenCariler])
   const cariler = cariOkuma.durum === 'tamam' ? cariOkuma.veri : []
 
-  const [baslik, setBaslik] = useState<EkranBasligi>(() => bosBaslik(bugun, kullanici.id ?? ''))
-  const [kalemler, setKalemler] = useState<readonly EkranKalemi[]>([])
+  const ilkEkran = useMemo(() => (acilis === undefined ? null : acilanTaslaktanEkran(acilis)), [acilis])
+  const [baslik, setBaslik] = useState<EkranBasligi>(() => ilkEkran?.baslik ?? bosBaslik(bugun, kullanici.id ?? ''))
+  const [kalemler, setKalemler] = useState<readonly EkranKalemi[]>(() => ilkEkran?.kalemler ?? [])
   const [yetkililer, setYetkililer] = useState<BagliListe<YetkiliOzeti>>({ durum: 'bekliyor' })
   const [yerler, setYerler] = useState<BagliListe<YerOzeti>>({ durum: 'bekliyor' })
   const [altSekme, setAltSekme] = useState<AltSekme>('kalemler')
@@ -143,13 +147,15 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
   const [denendi, setDenendi] = useState(false)
   const [bekliyor, setBekliyor] = useState(false)
   const [sonuc, setSonuc] = useState<Sonuc | null>(null)
-  const [acik, setAcik] = useState<AcikTaslak | null>(null)
+  const [acik, setAcik] = useState<AcikTaslak | null>(() => (acilis === undefined ? null : { id: acilis.id, surum: acilis.surum, cariId: acilis.cariId, sorumluId: acilis.sorumluId }))
   // Kayıt yanıtı geldiğinde kullanıcı bu arada düzenlediyse "değişti" işareti silinmez (yalnız gönderilen hâl kaydedilmiştir).
   const kalemlerRef = useRef(kalemler)
   useEffect(() => {
     kalemlerRef.current = kalemler
   }, [kalemler])
-  const sayac = useRef(0)
+  const sayac = useRef(acilis === undefined ? 0 : acilis.kalemler.length)
+  // Güncelleme yanıtı kaybolduysa (ağ) sonraki sürüm çakışması büyük olasılıkla kendi yazımızın sonucudur: ileti ona göre seçilir.
+  const agKoptu = useRef(false)
   const yetkiliNo = useRef(0)
   const yerNo = useRef(0)
   const bekleyenKayit = useRef(false)
@@ -187,6 +193,15 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
         if (secilecek !== null) setBaslik((b) => (b.cariId === cariId ? { ...b, yetkiliId: secilecek } : b))
       })
   }
+
+  // Kimlikle açılan taslakta bağlı listeler (yetkili, yer) açılışta BİR kez okunur; kayıtlı yetkili okunan listedeyse korunur (yoksa seçime dokunulmaz, otomatik seçim yapılmaz).
+  const acilisYuklendi = useRef(false)
+  useEffect(() => {
+    if (acilis === undefined || acilisYuklendi.current) return
+    acilisYuklendi.current = true
+    yetkilileriOku(acilis.cariId, (liste) => (liste.some((y) => y.id === acilis.yetkiliId) ? acilis.yetkiliId : null))
+    yerleriYukle(acilis.projeId)
+  })
 
   const degis = <A extends keyof EkranBasligi>(alan: A, deger: EkranBasligi[A]) => {
     setBaslik((b) => ({ ...b, [alan]: deger }))
@@ -279,6 +294,14 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
           surum = null
         }
         setAcik({ id: s.id, surum, cariId: istekBaslik.cariId, sorumluId: istekBaslik.sorumluId })
+        // Adres kaydedilen teklifin kimliğine geçer (prototip `teklif-mantik.js` 232/238: `?id=` replaceState); sayfa yenilenirse ya da adres paylaşılırsa aynı taslak açılır.
+        try {
+          const adres = new URL(window.location.href)
+          adres.searchParams.set('id', s.id)
+          window.history.replaceState(window.history.state, '', `${adres.pathname}${adres.search}${adres.hash}`)
+        } catch {
+          // Adres yazılamazsa kayıt yine geçerlidir; yalnız yenileyince taslak geri açılmaz.
+        }
         setSonuc({ ok: true, kip: 'kaydedildi' })
         setDenendi(false)
         if (gonderilenTemiz()) setDegisti(false)
@@ -286,15 +309,18 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
       }
       const s = await eylemler.taslakGuncelle(girdi)
       if (s.ok) {
+        agKoptu.current = false
         setAcik((o) => (o === null ? o : { ...o, surum: s.surum }))
         setSonuc({ ok: true, kip: 'guncellendi' })
         setDenendi(false)
         if (gonderilenTemiz()) setDegisti(false)
       } else {
-        setSonuc({ ok: false, ileti: guncelleHatasi(s.kod, M) })
+        setSonuc({ ok: false, ileti: guncelleHatasi(s.kod, M, agKoptu.current) })
+        agKoptu.current = s.kod === 'ag'
       }
     } catch {
-      setSonuc({ ok: false, ileti: M('yen.hata-ag') })
+      setSonuc({ ok: false, ileti: M(mevcut === null ? 'yen.hata-ag' : 'yen.guncelle-hata-ag') })
+      if (mevcut !== null) agKoptu.current = true
     } finally {
       bekleyenKayit.current = false
       setBekliyor(false)

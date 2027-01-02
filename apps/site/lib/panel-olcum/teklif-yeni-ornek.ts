@@ -1,4 +1,5 @@
 import type { Okuma, YerOzeti, YetkiliOzeti } from '@/lib/panel/teklifler/musteri-okuma'
+import type { AcilanTaslak } from '@/lib/panel/teklifler/taslak-oku'
 import type { UrunOnerisi } from '@/lib/panel/teklifler/urun-arama'
 import type { YeniTeklifVerisi } from '@/lib/panel/teklifler/yeni-veri'
 
@@ -15,6 +16,24 @@ const ORNEK_YER_1 = K(31)
 const ORNEK_YER_2 = K(32)
 
 export const ORNEK_BUGUN = '2026-12-31'
+
+/** Kimlikle açılmış kayıtlı taslak ÖRNEĞİ (STS-178; yalnız `?id=` ile bağlanır): açılışın dolu hâlini ölçmek için. Sürüm METİN (mikrosaniyeli). */
+export const ORNEK_ACILAN_TASLAK: AcilanTaslak = {
+  id: K(90),
+  surum: '2027-01-02T09:00:00.123456+00:00',
+  cariId: ORNEK_CARI_1,
+  yetkiliId: null,
+  projeId: null,
+  yerId: null,
+  tur: 'satis',
+  para: 'TRY',
+  gecerlilikIso: '2027-01-30',
+  sorumluId: K(1),
+  kalemler: [
+    { urunId: K(51), ad: 'Örnek ürün A', kod: 'ORN-0001', stok: 12, miktar: 2, fiyat: 1250, iskonto: 0, kdv: 20, listeTL: 1250 },
+    { urunId: K(52), ad: 'Örnek ürün B', kod: 'ORN-0002', stok: 0, miktar: 1, fiyat: 480.5, iskonto: 0, kdv: 20, listeTL: 480.5 },
+  ],
+}
 
 export const ORNEK_VERI: YeniTeklifVerisi = {
   cariler: {
