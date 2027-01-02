@@ -2,9 +2,11 @@ import { cleanup, render, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PanelDuzeni from '@/app/[lang]/(panel)/panel/layout'
+import { PanelGezinmeKabugu } from '@/components/panel/panel-gezinme-kabugu'
 import VitrinDuzeni from '@/app/[lang]/(vitrin)/layout'
 import { kabukMetniDilden, kabukMetniParametreden } from './dilden-metin'
 import { KABUK_ANAHTARLARI, PanelShell, SiteShell, type KabukMetni } from './index'
+import { PANEL_MODUL_ANAHTARLARI } from './metin'
 
 /**
  * Kabuk metni sözlükten gelir (ALT-261 Dalga 0, TSR-104). Önceki hâl: düzenler kabuğa `metin` vermiyordu, ekranda
@@ -17,6 +19,15 @@ import { KABUK_ANAHTARLARI, PanelShell, SiteShell, type KabukMetni } from './ind
  */
 const kapi = vi.hoisted(() => ({ panelKapisi: vi.fn(async (): Promise<void> => undefined) }))
 vi.mock('@/lib/yetki', () => kapi)
+/** Panel düzeni avatar için oturumdaki kullanıcıyı da okur (TSR-268); testte oturum ve sunucu istemcisi yok. */
+vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: async () => ({}) }))
+vi.mock('@/lib/panel/kullanici', () => ({ panelKullanicisi: async () => ({ harf: 'OR', ad: 'ornek.kisi@venthub.test' }) }))
+/** Panel düzeni artık istemci gezinme kabuğunu (usePathname, useRouter) çizer; testte uygulama yönlendiricisi yok. */
+vi.mock('next/navigation', async (gercek) => ({
+  ...(await gercek<Record<string, unknown>>()),
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/tr/panel',
+}))
 
 /** Olay sırası kaydı: kapı çağrısı ve `params`'ın beklenmesi. */
 const sira: string[] = []
@@ -89,14 +100,22 @@ describe('düzenler: kabuk metni sözlükten gelir', () => {
   })
 
   it('kabuğa YALNIZ kabuk anahtarları gider: yedi dizgi, tam sözlük değil (kural 4)', async () => {
-    const vitrin = (await VitrinDuzeni({ children: SAYFA, params: parametre('tr') })) as ReactElement<{ metin: KabukMetni }>
-    const panel = (await PanelDuzeni({ children: SAYFA, params: parametre('en') })) as ReactElement<{ metin: KabukMetni }>
+    // Vitrin düzeni kabuğu istemci sağlayıcılarıyla sarabilir (STS-40 teklif listesi); SiteShell'e kadar soyulur.
+    let vitrin = (await VitrinDuzeni({ children: SAYFA, params: parametre('tr') })) as ReactElement<{ metin?: KabukMetni; children?: ReactElement }>
+    while (vitrin.type !== SiteShell && vitrin.props.children) vitrin = vitrin.props.children as typeof vitrin
+    const panel = (await PanelDuzeni({ children: SAYFA, params: parametre('en') })) as ReactElement<{
+      metin: KabukMetni
+      modul: { moduller: unknown; metin: Record<string, string> }
+    }>
     for (const eleman of [vitrin, panel]) {
-      expect(Object.keys(eleman.props.metin).sort()).toEqual([...ANAHTAR_DEGERLERI].sort())
-      expect(Object.values(eleman.props.metin).every((deger) => typeof deger === 'string' && deger !== '')).toBe(true)
+      expect(Object.keys(eleman.props.metin ?? {}).sort()).toEqual([...ANAHTAR_DEGERLERI].sort())
+      expect(Object.values(eleman.props.metin ?? {}).every((deger) => typeof deger === 'string' && deger !== '')).toBe(true)
     }
     expect(vitrin.type).toBe(SiteShell)
-    expect(panel.type).toBe(PanelShell)
+    expect(panel.type).toBe(PanelGezinmeKabugu)
+    // Modül menüsü yuvası menü verisi, modül metni ve avatar/hesap menüsü alanları (kullaniciHarf, kullaniciAd, siteHref; TSR-268) ve simge adresleri (simgeler; sunucuda kurulur, istemci SVG içe almaz) taşır; modül metni tam sözlük değil, PANEL_MODUL_ANAHTARLARI (+ pn.kapat) kadardır.
+    expect(Object.keys(panel.props.modul).sort()).toEqual(['kullaniciAd', 'kullaniciHarf', 'metin', 'moduller', 'simgeler', 'siteHref', 'yardimGetir'])
+    expect(Object.keys(panel.props.modul.metin).sort()).toEqual([...new Set([...PANEL_MODUL_ANAHTARLARI, 'pn.kapat'])].sort())
   })
 })
 

@@ -35,6 +35,8 @@ const KAPISIZ_UCLAR = [
   'admin-iyzico-reconcile',
   'refund-order-mock',
   'quote-request-guest',
+  // STS-46 PR-B: siteden talep kaydı (satis_talep); sipariş yazmaz, ödeme oturumu açmaz → satış kipi kapısı konmaz.
+  'satis-talep-guest',
 ]
 
 function ucKaynaklari(): Record<string, string> {

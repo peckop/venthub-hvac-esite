@@ -1,6 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import { ROTA_TABLOSU, adresCoz, kayitAdresi, type RotaKaydi } from '@/lib/rota'
 import { sayfaBolumu } from './bolum'
+import { kasaBolumCapasi, kasaUstSerisi } from './kasa-iliskisi'
 import { sayfaTuruMu, type SayfaTuru } from './tur'
 
 /** Adı olan her katalog satırı (kategori, seri, model); `KatalogKategori`, `KatalogAile` ve `KatalogModel` bunu karşılar. */
@@ -9,10 +10,13 @@ export interface AdliSatir {
   readonly ad_en: string | null
 }
 
-/** Uygulama alanı satırı: adı ve site içi adresi (`/tr/...`, `/en/...`; boş olabilir, sayfası olmayan dil). */
+/**
+ * Uygulama alanı sayfası satırı (bina türü ya da mekân; URN-233): `uygulama_mahal` kaydı. Rota tablosundaki `uygulama` kaydının kimliği mahal koddur
+ * (`banyo-tuvalet`, `konut`); eşleme KOD iledir. Eski eşleme `uygulama_alani.adres_*` kolonuyla yapılıyordu, o kolon eski öneri adreslerini (`/tr/uygulama-alani/...`)
+ * taşıyabilir ve sayfa kümesiyle (15 mahal) örtüşmez (UA-143). Adres yine yalnız rota tablosundan gelir.
+ */
 export interface UygulamaSatiri extends AdliSatir {
-  readonly adres_tr: string | null
-  readonly adres_en: string | null
+  readonly kod: string
 }
 
 /**
@@ -24,7 +28,14 @@ export interface UstAileSatiri {
 }
 
 /**
- * Sayfanın DB'den okuduğu beş yükleyici (URN-188 D3, `React.cache` sarmalı). Çözüm mantığı bunlara DI ile bağlanır:
+ * Marka satırı (URN-202): adı TEK kolondur (`katalog_marka.ad`, marka adı; dile göre çevrilen ad yoktur). Boşsa sayfa yoktur.
+ */
+export interface MarkaSatiri {
+  readonly ad: string
+}
+
+/**
+ * Sayfanın DB'den okuduğu altı yükleyici (URN-188 D3, `React.cache` sarmalı). Çözüm mantığı bunlara DI ile bağlanır:
  * saf ve sahtelenebilir kalır; gerçek bağlama `yukleyiciler.ts`'te. Hepsi hatayı aynen yükseltir (yutulmaz).
  */
 export interface SayfaYukleyicileri {
@@ -34,6 +45,8 @@ export interface SayfaYukleyicileri {
   /** Modelde `slug` değil adresin TAM son parçası (`<slug>-p-<sku>`) verilir; ayırmayı yükleyici yapar. */
   model(parca: string, dil: Dil): Promise<AdliSatir | null>
   uygulamalar(): Promise<readonly UygulamaSatiri[]>
+  /** Marka adres parçası (slug; markada dil ayrımı yok). */
+  marka(slug: string): Promise<MarkaSatiri | null>
 }
 
 export type SayfaCozumu =
@@ -64,7 +77,7 @@ const KAYIT_DIZINI: ReadonlyMap<string, RotaKaydi> = new Map(ROTA_TABLOSU.map((k
  * sonuç, rota modülünün ürettiği kanonik adresle TAM eşit değilse sayfa 404'tür (`sayfaCoz`). `lib/rota` birleştirme
  * yönünü de sunarsa (`adresBirlestir` gibi) bu işlev ona devredilir ve kaynak bekçisindeki "tek birleştirme" satırı kalkar.
  */
-function sayfaYolu(dil: Dil, bolum: string, slug: string): string {
+export function sayfaYolu(dil: Dil, bolum: string, slug: string): string {
   return `/${dil}/${bolum}/${slug}`
 }
 
@@ -76,7 +89,7 @@ function dilAdi(satir: AdliSatir, dil: Dil): string | null {
 }
 
 /** Türe göre ilgili yükleyici ve satır seçimi. Adres, çözülen kaydın bu dildeki kanonik adresidir. */
-async function satiriYukle(tur: SayfaTuru, dil: Dil, slug: string, adres: string, yukleyiciler: SayfaYukleyicileri): Promise<AdliSatir | null> {
+async function satiriYukle(tur: SayfaTuru, dil: Dil, slug: string, kimlik: string, yukleyiciler: SayfaYukleyicileri): Promise<AdliSatir | null> {
   switch (tur) {
     case 'kategori':
       return yukleyiciler.kategori(slug, dil)
@@ -89,9 +102,14 @@ async function satiriYukle(tur: SayfaTuru, dil: Dil, slug: string, adres: string
     }
     case 'urun':
       return yukleyiciler.model(slug, dil)
+    case 'marka': {
+      // Marka adı dil bağımsızdır (tek kolon): iki dilin adı aynıdır. Boşluk ve boş ad `dilAdi`de elenir (404).
+      const marka = await yukleyiciler.marka(slug)
+      return marka === null ? null : { ad_tr: marka.ad, ad_en: marka.ad }
+    }
     case 'uygulama': {
       const alanlar = await yukleyiciler.uygulamalar()
-      return alanlar.find((alan) => (dil === 'tr' ? alan.adres_tr : alan.adres_en) === adres) ?? null
+      return alanlar.find((alan) => alan.kod === kimlik) ?? null
     }
   }
 }
@@ -118,7 +136,17 @@ export async function sayfaCoz(dil: Dil, bolum: string, slug: string, yukleyicil
     return adres === null ? { durum: 'yok' } : { durum: 'yonlen', adres }
   }
 
-  const satir = await satiriYukle(hedef.tur, dil, slug, yol, yukleyiciler)
+  // Kasa serisi (SR-101, prototip `kart:false` + `ustSeri`): ayrı sayfası yok, adres üst serinin kasalar bölümüne kalıcı yönlenir (DB'ye gidilmez).
+  if (hedef.tur === 'aile') {
+    const ust = kasaUstSerisi(hedef.kimlik)
+    if (ust !== null) {
+      const ustKayit = KAYIT_DIZINI.get(kayitAnahtari('aile', ust.ustKod))
+      const ustAdres = ustKayit === undefined ? null : kayitAdresi(ustKayit, dil)
+      return ustAdres === null ? { durum: 'yok' } : { durum: 'yonlen', adres: `${ustAdres}#${kasaBolumCapasi(ust.bolumId)}` }
+    }
+  }
+
+  const satir = await satiriYukle(hedef.tur, dil, slug, hedef.kimlik, yukleyiciler)
   if (satir === null) return { durum: 'yok' }
   const ad = dilAdi(satir, dil)
   if (ad === null) return { durum: 'yok' }

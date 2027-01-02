@@ -1,0 +1,425 @@
+{
+ "vortice-vort-commercial-in-line-circular": {
+  "kaynak": {
+   "tr": "Kaynak: Vortice Commercial Ventilation In-Line Fans kataloğu (191875)",
+   "en": "Source: Vortice Commercial Ventilation In-Line Fans catalogue (191875)"
+  },
+  "kisaAd": {
+   "tr": "CA MD",
+   "en": "CA MD"
+  },
+  "ozet": [
+   {
+    "b": {
+     "tr": "Debi (en çok)",
+     "en": "Airflow (max)"
+    },
+    "d": {
+     "tr": "340 – 1800 m³/h",
+     "en": "340 – 1800 m³/h"
+    }
+   },
+   {
+    "b": {
+     "tr": "Basınç (en çok)",
+     "en": "Pressure (max)"
+    },
+    "d": {
+     "tr": "343 – 706 Pa",
+     "en": "343 – 706 Pa"
+    }
+   },
+   {
+    "b": {
+     "tr": "Ses basıncı · en düşük hız, 3 m",
+     "en": "Sound pressure · minimum speed, 3 m"
+    },
+    "d": {
+     "tr": "30,8 – 52,4 dB(A)",
+     "en": "30.8 – 52.4 dB(A)"
+    }
+   },
+   {
+    "b": {
+     "tr": "Kanal çapı",
+     "en": "Duct diameter"
+    },
+    "d": {
+     "tr": "Ø100 – Ø315 mm",
+     "en": "Ø100 – Ø315 mm"
+    }
+   }
+  ],
+  "hangisi": [
+   {
+    "ad": {
+     "tr": "Küçük çap · Ø100–Ø150 Q",
+     "en": "Small diameter · Ø100–Ø150 Q"
+    },
+    "ne": {
+     "tr": "CA 100 MD (16107), CA 125 MD (16108), CA 150 Q MD (16109): 60/85 W, en yüksek hızda 340–500 m³/h ve 343–383 Pa.",
+     "en": "CA 100 MD (16107), CA 125 MD (16108), CA 150 Q MD (16109): 60/85 W, 340–500 m³/h and 343–383 Pa at maximum speed.",
+     "kaynakSayfa": 43
+    }
+   },
+   {
+    "ad": {
+     "tr": "Orta çap · Ø150–Ø200",
+     "en": "Medium diameter · Ø150–Ø200"
+    },
+    "ne": {
+     "tr": "CA 150 MD (16153), CA 200 MD (16155): 110/155 W, en yüksek hızda 770–1050 m³/h ve 471–530 Pa.",
+     "en": "CA 150 MD (16153), CA 200 MD (16155): 110/155 W, 770–1050 m³/h and 471–530 Pa at maximum speed.",
+     "kaynakSayfa": 43
+    }
+   },
+   {
+    "ad": {
+     "tr": "Büyük çap · Ø250–Ø315",
+     "en": "Large diameter · Ø250–Ø315"
+    },
+    "ne": {
+     "tr": "CA 250 MD (16156), CA 315 MD (16157): 200 ve 280 W, en yüksek hızda 1300–1800 m³/h ve 549–706 Pa.",
+     "en": "CA 250 MD (16156), CA 315 MD (16157): 200 and 280 W, 1300–1800 m³/h and 549–706 Pa at maximum speed.",
+     "kaynakSayfa": 43
+    }
+   }
+  ],
+  "bloklar": [
+   {
+    "baslik": {
+     "tr": "Kullanım yeri ve sınırlar",
+     "en": "Where it is used and limits"
+    },
+    "kaynak": {
+     "tr": "Vortice In-Line Fans kataloğu · s.42–43",
+     "en": "Vortice In-Line Fans catalogue · p.42–43"
+    },
+    "ogeler": [
+     {
+      "b": {
+       "tr": "Kullanım yeri",
+       "en": "Where it is used"
+      },
+      "t": {
+       "tr": "Asma tavan ya da çatı arasına kurulan, boyalı sac gövdeli kanal tipi santrifüj fan. Mutfak, WC, laboratuvar, bar, restoran, çamaşırhane ve mağaza gibi konut, ticari ve endüstriyel mekânlarda kullanılır.",
+       "en": "Painted sheet steel in-line centrifugal fan installed in a false ceiling or attic. It is used in residential, commercial and industrial premises such as kitchens, toilets, laboratories, bars, restaurants, laundries and shops.",
+       "kaynakSayfa": 42
+      }
+     },
+     {
+      "b": {
+       "tr": "Kurulum yönü ve sıcaklık",
+       "en": "Orientation and temperature"
+      },
+      "t": {
+       "tr": "Yatay, dikey ya da eğimli kurulur; sürekli çalışma sıcaklığı -25 °C ile +50 °C arasıdır. Sıcak ya da soğuk çatı arasında kullanım bu aralıkla sınırlıdır.",
+       "en": "Installed horizontally, vertically or sloping; continuous operating temperature is -25 °C to +50 °C. Use in a hot or cold attic is limited to this range.",
+       "kaynakSayfa": 42
+      }
+     },
+     {
+      "b": {
+       "tr": "Basınç payı",
+       "en": "Pressure margin"
+      },
+      "t": {
+       "tr": "Geriye eğik pervane yüksek basınç verir: en yüksek hızda 343–706 Pa. Seçim, kanal hattının basınç kaybı gereken debide eğrinin verdiği basınçla karşılaştırılarak yapılır; tablodaki azami basınç sıfır debidedir.",
+       "en": "The backward-curved impeller delivers high pressure: 343–706 Pa at maximum speed. Select by comparing the pressure loss of the duct run with the pressure the curve gives at the required airflow; the maximum pressure in the table is at zero airflow.",
+       "kaynakSayfa": 43
+      }
+     },
+     {
+      "b": {
+       "tr": "Ses",
+       "en": "Noise"
+      },
+      "t": {
+       "tr": "3 m’de ses basıncı en düşük hızda 30,8–52,4 dB(A), en yüksek hızda 43,2–57,7 dB(A). Sesin önemli olduğu hatta ses emici kaplamalı Lineo Quiet ürününe bakın.",
+       "en": "Sound pressure at 3 m is 30.8–52.4 dB(A) at minimum speed and 43.2–57.7 dB(A) at maximum speed. Where noise matters, see the Lineo Quiet product with sound-absorbing casing.",
+       "kaynakSayfa": 43
+      }
+     },
+     {
+      "b": {
+       "tr": "Pazar notu",
+       "en": "Market note"
+      },
+      "t": {
+       "tr": "Bu yedi kod yalnız AB dışı pazar içindir ve AB ErP 2018 gereklerine uymaz. Aynı çapların AB sürümleri ayrı kodludur (16150–16152, 16163–16167).",
+       "en": "These seven codes are for extra-EU markets only and do not meet the EU ErP 2018 requirements. The EU versions of the same diameters have separate codes (16150–16152, 16163–16167).",
+       "kaynakSayfa": "43–44"
+      }
+     }
+    ]
+   },
+   {
+    "baslik": {
+     "tr": "Aksesuarlar",
+     "en": "Accessories"
+    },
+    "kaynak": {
+     "tr": "Vortice In-Line Fans kataloğu · s.49",
+     "en": "Vortice In-Line Fans catalogue · p.49"
+    },
+    "ogeler": [
+     {
+      "b": {
+       "tr": "CA-MU · 22674",
+       "en": "CA-MU · 22674"
+      },
+      "t": {
+       "tr": "Montaj braketi. Tüm modeller.",
+       "en": "Mounting brackets. All models."
+      }
+     },
+     {
+      "b": {
+       "tr": "CA-G · koruma ızgarası",
+       "en": "CA-G · protection grille"
+      },
+      "t": {
+       "tr": "Ø100 22750 (16107) · Ø125 22755 (16108) · Ø150 22760 (16109, 16153) · Ø200 22765 (16155) · Ø250 22770 (16156) · Ø315 22775 (16157).",
+       "en": "Ø100 22750 (16107) · Ø125 22755 (16108) · Ø150 22760 (16109, 16153) · Ø200 22765 (16155) · Ø250 22770 (16156) · Ø315 22775 (16157)."
+      }
+     },
+     {
+      "b": {
+       "tr": "C 1.5 · 12966 / C 2.5 · 12967 / SCNRB · 12971",
+       "en": "C 1.5 · 12966 / C 2.5 · 12967 / SCNRB · 12971"
+      },
+      "t": {
+       "tr": "Elektronik hız ayarlayıcı (1,5 A, 2,5 A, gömme tip). Tüm modeller; KIT SCB 22481 C 1.5 ve C 2.5’i gömme tipe çevirir.",
+       "en": "Electronic speed controllers (1.5 A, 2.5 A, built-in type). All models; KIT SCB 22481 converts C 1.5 and C 2.5 to built-in."
+      }
+     }
+    ]
+   },
+   {
+    "baslik": {
+     "tr": "Yapı ve bileşenler",
+     "en": "Structure and components"
+    },
+    "kaynak": {
+     "tr": "Vortice In-Line Fans kataloğu · s.42",
+     "en": "Vortice In-Line Fans catalogue · p.42"
+    },
+    "ogeler": [
+     {
+      "b": {
+       "tr": "Gövde",
+       "en": "Casing"
+      },
+      "t": {
+       "tr": "Asitle temizlenmiş, fosfatlanmış ve dış etkilere karşı polyester boyalı sac.",
+       "en": "Pickled, phosphate-coated sheet steel painted with polyester paint against weathering.",
+       "kaynakSayfa": 42
+      }
+     },
+     {
+      "b": {
+       "tr": "Motor taşıyıcı",
+       "en": "Motor holder"
+      },
+      "t": {
+       "tr": "Bağlantı klemenslerini ve akış düzenleyici kanatları taşıyan kutulara bütünleşik, kendi kendine sönen (V0) plastik reçine.",
+       "en": "Built into the boxes housing the terminals and flow conditioner fins, made of self-extinguishing (V0) plastic resin.",
+       "kaynakSayfa": 42
+      }
+     },
+     {
+      "b": {
+       "tr": "Motor ve pervane",
+       "en": "Motor and impeller"
+      },
+      "t": {
+       "tr": "Isıl korumalı, bilyalı yataklı AC motor; Vortice’e göre en yüksek plaka sıcaklığında en az 30.000 saat. Cam elyaf katkılı, ısıya dayanıklı plastik geriye eğik pervane.",
+       "en": "AC motor with thermal overload cut-out on ball bearings; according to Vortice at least 30,000 hours at the maximum rated temperature. Heat-resistant glass-fibre-filled plastic backward-curved impeller.",
+       "kaynakSayfa": "42–43"
+      }
+     }
+    ]
+   },
+   {
+    "baslik": {
+     "tr": "Montaj ve bakım",
+     "en": "Installation and maintenance"
+    },
+    "kaynak": {
+     "tr": "Vortice In-Line Fans kataloğu · s.42, 49",
+     "en": "Vortice In-Line Fans catalogue · p.42, 49"
+    },
+    "stil": "kart",
+    "ogeler": [
+     {
+      "b": {
+       "tr": "Montaj",
+       "en": "Installation"
+      },
+      "t": {
+       "tr": "Duvar, tavan ve asma tavan için galvanizli sac braketler standarttır; yatay, dikey ya da eğimli kurulur.",
+       "en": "Galvanised sheet steel brackets for wall, ceiling and false ceiling are standard; installed horizontally, vertically or sloping.",
+       "kaynakSayfa": 42
+      }
+     },
+     {
+      "b": {
+       "tr": "Sensörler",
+       "en": "Sensors"
+      },
+      "t": {
+       "tr": "Uzaktan sıcaklık, nem, duman ve varlık sensörlerine bağlanabilir (opsiyonel).",
+       "en": "Can be connected to remote temperature, humidity, smoke and presence sensors (optional).",
+       "kaynakSayfa": 42
+      }
+     },
+     {
+      "b": {
+       "tr": "Hız",
+       "en": "Speed"
+      },
+      "t": {
+       "tr": "Bu sürümler 2 hızlıdır; hız Vortice hız ayarlayıcılarıyla ayarlanır.",
+       "en": "These versions have 2 speeds; the speed is adjusted with Vortice speed controllers.",
+       "kaynakSayfa": "43, 49"
+      }
+     }
+    ]
+   },
+   {
+    "baslik": {
+     "tr": "Belgeler ve uyum",
+     "en": "Documents and compliance"
+    },
+    "kaynak": {
+     "tr": "Vortice In-Line Fans kataloğu · s.3, 42–43",
+     "en": "Vortice In-Line Fans catalogue · p.3, 42–43"
+    },
+    "ogeler": [
+     {
+      "b": {
+       "tr": "Koruma ve yalıtım",
+       "en": "Protection and insulation"
+      },
+      "t": {
+       "tr": "IP44 (emiş ve basmada kanallı kurulum); yalıtım sınıfı II.",
+       "en": "IP44 (ducted on intake and delivery); insulation class II.",
+       "kaynakSayfa": 42
+      }
+     },
+     {
+      "b": {
+       "tr": "Standartlar",
+       "en": "Standards"
+      },
+      "t": {
+       "tr": "Güvenlik: EN 60335-1, EN 60335-2-80, EN 62233. EMC: EN 55014-1, EN 55014-2, EN 61000-3-2, EN 61000-3-3.",
+       "en": "Safety: EN 60335-1, EN 60335-2-80, EN 62233. EMC: EN 55014-1, EN 55014-2, EN 61000-3-2, EN 61000-3-3.",
+       "kaynakSayfa": 3
+      }
+     }
+    ]
+   }
+  ],
+  "sss": [
+   {
+    "s": {
+     "tr": "Bu fan hangi mekânlar için uygun?",
+     "en": "Which premises does this fan suit?"
+    },
+    "c": {
+     "tr": "Mutfak, WC, laboratuvar, bar, restoran, çamaşırhane ve mağaza gibi konut, ticari ve endüstriyel mekânlarda kullanılır. Fan asma tavan ya da çatı arasında kanal hattına kurulur.",
+     "en": "It is used in residential, commercial and industrial premises such as kitchens, toilets, laboratories, bars, restaurants, laundries and shops. The fan is installed in the duct run in a false ceiling or attic."
+    },
+    "k": {
+     "tr": "Vortice In-Line Fans kataloğu · s.42",
+     "en": "Vortice In-Line Fans catalogue · p.42"
+    }
+   },
+   {
+    "s": {
+     "tr": "Ne kadar ses yapar?",
+     "en": "How much noise does it make?"
+    },
+    "c": {
+     "tr": "3 m’de ses basıncı modele göre en düşük hızda 30,8–52,4 dB(A), en yüksek hızda 43,2–57,7 dB(A). Örnek: CA 125 MD 30,8 dB(A) · en düşük hız · 3 m. Sesin önemli olduğu yerde Lineo Quiet ürününe bakın.",
+     "en": "30.8–52.4 dB(A) at minimum speed and 43.2–57.7 dB(A) at maximum speed: sound pressure at 3 m, depending on the model. Example: CA 125 MD 30.8 dB(A) at minimum speed, 3 m."
+    },
+    "k": {
+     "tr": "Vortice In-Line Fans kataloğu · s.43",
+     "en": "Vortice In-Line Fans catalogue · p.43"
+    }
+   },
+   {
+    "s": {
+     "tr": "Kaç hız var, nasıl ayarlanır?",
+     "en": "How many speeds, and how are they set?"
+    },
+    "c": {
+     "tr": "2 hız: hız C 1.5, C 2.5 ya da gömme SCNRB elektronik hız ayarlayıcıyla ayarlanır.",
+     "en": "2 speeds. The speed is set with the C 1.5, C 2.5 or built-in SCNRB electronic speed controller."
+    },
+    "k": {
+     "tr": "Vortice In-Line Fans kataloğu · s.43, 49",
+     "en": "Vortice In-Line Fans catalogue · p.43, 49"
+    }
+   },
+   {
+    "s": {
+     "tr": "Çatı arasında kullanılabilir mi?",
+     "en": "Can it be used in an attic?"
+    },
+    "c": {
+     "tr": "Evet. Asma tavana ve çatı arasına kurulur. Sürekli çalışma sıcaklığı -25 °C ile +50 °C arasıdır, gövde polyester boyalı saçtır.",
+     "en": "Yes. It is installed in false ceilings and attics. The continuous operating temperature is -25 °C to +50 °C and the casing is polyester-painted sheet steel."
+    },
+    "k": {
+     "tr": "Vortice In-Line Fans kataloğu · s.42",
+     "en": "Vortice In-Line Fans catalogue · p.42"
+    }
+   }
+  ],
+  "kullanim": [
+   {
+    "mekan": "mutfak",
+    "bina": "konut",
+    "uygun": "kosullu",
+    "kosul": {
+     "tr": "Sürekli çalışma sıcaklığı −25 / +50 °C. Yağlı hava (davlumbaz egzozu) için katalogda ayrı izin ya da sınır yoktur.",
+     "en": "Continuous operating temperature −25 / +50 °C. There is no separate approval or limit for greasy air in the catalogue."
+    },
+    "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.42 (mekân listesinde mutfak) · s.42 (sıcaklık)"
+   },
+   {
+    "mekan": "banyo-tuvalet",
+    "uygun": "evet",
+    "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.42 (mekân listesinde tuvalet)",
+    "binalar": [
+     "konut",
+     "ofis-ticari"
+    ]
+   },
+   {
+    "mekan": "yasam-calisma-alani",
+    "is": "kanal-havalandirmasi",
+    "uygun": "evet",
+    "kaynak": "Vortice In-Line Fans kataloğu (191875) · s.42 (ticari mekânlar)",
+    "binalar": [
+     "ofis-ticari"
+    ]
+   }
+  ],
+  "kullanimNot": {
+   "tr": "2 Kasım: yerleştirme katalogdaki mekân listesine dayanır (mutfak, WC). Katalog laboratuvarı da sayar, ama kimyasal ya da korozif ortama dayanım belirtmez → kimya laboratuvarı, galvaniz ve havuz alanlarına konmadı. ATEX için dayanak yok.",
+   "en": "2 November: placements rest on the catalogue’s list of premises. The catalogue also lists laboratories but states no resistance to chemical or corrosive atmospheres → not placed in chemistry lab, plating or pool. No ATEX basis."
+  },
+  "kullanimBicim": "mekan (11-02 GÜNCELLEME): mekan · bina (yalnız koşul binaya göre değişiyorsa) · binalar (katalogun saydığı bina türleri, bilgi) · is (iş/çözüm) · uygun · kosul · kaynak",
+  "olcuCizimi": [
+   {
+    "dosya": "gorsel/olcu/in-line-yuvarlak-s45.png",
+    "kaynakSayfa": 45,
+    "kaynak": "Vortice In-Line Fans (191875) · s.45"
+   }
+  ]
+ }
+}

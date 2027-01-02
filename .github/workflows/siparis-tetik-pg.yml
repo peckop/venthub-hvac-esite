@@ -28,6 +28,26 @@ name: Gercek Postgres davranis testleri — siparis monoton tetigi + yetki (Y4/Y
 # ikinci uygulamasini ve bilerek bozulmus kopyalarin kirmizi verdigini olcer. Test: src/__tests__/conformance/erp1a-yetki-pg.test.ts
 # Test kendi gecici veritabanlarini acar ("golge" adli; betik bunu ister) ve siler; servisin ana veritabanina yazmaz.
 #
+# INV-K19-STOK-PG-1 (ALT-301 · K19 Adim A): dorduncu adim ayni servisi kullanir. M1 ve M2'yi, ardindan K19 migration'ini
+# (katalog_model_stok.stok_adedi panel/paket yolundan kapali, dorduncu etiket stok_hareket, denetimde atla, service_role TRUNCATE yok)
+# OLDUGU GIBI uygular, scripts/db/checks/k19_stok_adedi.sql golge betigini kosar ("IHLAL 0"), K19 oncesi durumda betigin kirmizi
+# verdigini (before-proof), migration'in ikinci uygulamasini, M2 disi govdeyi ezmeyen suruklenme kapisini ve bilerek bozulmus
+# kopyalarin kirmizi verdigini olcer. Test: src/__tests__/conformance/k19-stok-adedi-pg.test.ts
+#
+# INV-ERP1B-PG-1 (ALT-307 · ERP-1b): besinci adim ayni servisi kullanir. M1a (ERP-1a) uzerine ERP-1b'nin iki migration'ini (cari, cari_finans, cari_yetkili,
+# cari_adres, cari_banka, cari_teminat, yer, proje, proje_yer + 21 fonksiyon; anonymize_user_personal_data govde eki) OLDUGU GIBI uygular,
+# scripts/db/checks/erp1b_cari_proje.sql golge betigini kosar ("IHLAL 0"), migration'larin ikinci uygulamasini, geri alma dosyalarini,
+# iki baglantili kollari (advisory kilit, kiraci kapisi, iyimser kilit) ve bilerek bozulmus kopyalarin kirmizi verdigini olcer.
+# ALT-311 (finans tablolarinda denetim izi gizli kip): ayni test ucuncu migration'i (20261215150000_alt311_finans_denetim_gizle.sql), onun geri
+# alma dosyasini (geri3), gizli kip davranisini (K17 kollari), denetim_izi_yaz'in eski govdeyle diferansiyel esligini ve on-guard reddini de olcer.
+# Test: src/__tests__/conformance/erp1b-cari-proje-pg.test.ts
+#
+# INV-KATALOG-TAZELEME-PG-1 (ALT-313 P3): altinci adim ayni servisi kullanir. Katalog tazeleme kuyrugu migration'ini
+# (20261216110000_katalog_tazeleme_kuyrugu.sql: kuyruk tablosu, 24 tablo tetigi, bosaltici, durum islevi, pg_cron isi) taban + onsoz
+# ustune OLDUGU GIBI uygular; test ici net/vault/cron taklidiyle birlesme, surum sayaci, parcalama, olay basi sonuc sinifi,
+# uctaki satira yazma (kayip guncelleme yok), zehirli tavan, skip locked (iki baglanti), REVOKE'lar, geri alma dosyasi ve
+# bilerek bozulmus kopyalarin kirmizi verdigini olcer. Test: src/__tests__/conformance/katalog-tazeleme-kuyrugu-pg.test.ts
+#
 # Sir YOK: servis yalniz bu isin icinde yasar, prod'a baglanmaz. Parola koşucuya ozel ve gecicidir.
 # ---------------------------------------------------------------------------
 
@@ -40,9 +60,46 @@ on:
       - 'src/__tests__/conformance/yetki-davranis-pg.test.ts'
       - 'src/__tests__/conformance/erp1a-yetki-pg.test.ts'
       - 'scripts/db/checks/erp1a_yetki.sql'
+      - 'src/__tests__/conformance/k19-stok-adedi-pg.test.ts'
+      - 'scripts/db/checks/k19_stok_adedi.sql'
+      - 'src/__tests__/conformance/erp1b-cari-proje-pg.test.ts'
+      - 'scripts/db/checks/erp1b_cari_proje.sql'
+      - 'src/__tests__/conformance/sts46-satis-talep-pg.test.ts'
+      - 'scripts/db/geri-alma/20261222100000_sts46_satis_talep.geri-al.sql'
+      - 'src/__tests__/conformance/sts81-satis-talep-pazarlama-izni-pg.test.ts'
+      - 'scripts/db/geri-alma/20261224150000_sts81_satis_talep_pazarlama_izni.geri-al.sql'
+      - 'src/__tests__/conformance/sts48-satis-talep-imha-pg.test.ts'
+      - 'scripts/db/geri-alma/20261222140000_sts48_satis_talep_imha.geri-al.sql'
+      - 'src/__tests__/conformance/sts61-teklif-kabul-pg.test.ts'
+      - 'scripts/db/geri-alma/20261223200000_sts61_teklif_kabul_belirtec_kanit.geri-al.sql'
+      - 'supabase/baselines/2026-12-23_public_schema.sql'
+      - 'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql'
+      - 'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql'
+      - 'scripts/db/geri-alma/20261215150000_alt311_finans_denetim_gizle.geri-al.sql'
+      - 'src/__tests__/conformance/katalog-tazeleme-kuyrugu-pg.test.ts'
+      - 'scripts/db/geri-alma/20261216110000_katalog_tazeleme_kuyrugu.geri-al.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
       - 'supabase/baselines/2026-12-09_public_schema.sql'
+      - 'src/__tests__/conformance/rol-yazma-pg.test.ts'
+      - 'scripts/db/geri-alma/20261225170000_rol_yazma_sertlestirme.geri-al.sql'
+      - 'scripts/db/alt445-golge-sinama.sql'
+      - 'src/__tests__/conformance/iade-numarasi-pg.test.ts'
+      - 'src/__tests__/conformance/guvenlik-m2-pg.test.ts'
+      - 'scripts/db/geri-alma/20261226120000_guvenlik_m2_satinalma_kiraci.geri-al.sql'
+      - 'supabase/baselines/2026-12-27_public_schema.sql'
+      - 'scripts/db/geri-alma/20261225190000_iade_numarasi.geri-al.sql'
+      - 'scripts/db/alt458-golge-sinama.sql'
+      - 'supabase/baselines/2026-12-25_public_schema.sql'
+      - 'supabase/baselines/2026-12-26_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
+      # ALT-485: ortak desenler; yeni gercek-PG sinavi/geri alma/taban bu satirlarla kendiliginden kapsanir (tek tek satir eklemek unutulurdu).
+      - 'src/__tests__/conformance/*-pg.test.ts'
+      - 'src/__tests__/conformance/sts56-tablo-yetki-daraltma.test.ts'
+      - 'src/__tests__/conformance/sts67-tablo-yetki-daraltma-teklif.test.ts'
+      - 'src/__tests__/conformance/sts67-tablo-yetki-daraltma-toplu.test.ts'
+      - 'src/__tests__/conformance/vitrin-ayari-sosyal-migration.test.ts'
+      - 'scripts/db/**'
+      - 'supabase/baselines/**'
   push:
     branches: [master]
     paths:
@@ -52,9 +109,45 @@ on:
       - 'src/__tests__/conformance/yetki-davranis-pg.test.ts'
       - 'src/__tests__/conformance/erp1a-yetki-pg.test.ts'
       - 'scripts/db/checks/erp1a_yetki.sql'
+      - 'src/__tests__/conformance/k19-stok-adedi-pg.test.ts'
+      - 'scripts/db/checks/k19_stok_adedi.sql'
+      - 'src/__tests__/conformance/erp1b-cari-proje-pg.test.ts'
+      - 'scripts/db/checks/erp1b_cari_proje.sql'
+      - 'src/__tests__/conformance/sts46-satis-talep-pg.test.ts'
+      - 'scripts/db/geri-alma/20261222100000_sts46_satis_talep.geri-al.sql'
+      - 'src/__tests__/conformance/sts81-satis-talep-pazarlama-izni-pg.test.ts'
+      - 'scripts/db/geri-alma/20261224150000_sts81_satis_talep_pazarlama_izni.geri-al.sql'
+      - 'src/__tests__/conformance/sts48-satis-talep-imha-pg.test.ts'
+      - 'scripts/db/geri-alma/20261222140000_sts48_satis_talep_imha.geri-al.sql'
+      - 'src/__tests__/conformance/sts61-teklif-kabul-pg.test.ts'
+      - 'scripts/db/geri-alma/20261223200000_sts61_teklif_kabul_belirtec_kanit.geri-al.sql'
+      - 'supabase/baselines/2026-12-23_public_schema.sql'
+      - 'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql'
+      - 'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql'
+      - 'scripts/db/geri-alma/20261215150000_alt311_finans_denetim_gizle.geri-al.sql'
+      - 'src/__tests__/conformance/katalog-tazeleme-kuyrugu-pg.test.ts'
+      - 'scripts/db/geri-alma/20261216110000_katalog_tazeleme_kuyrugu.geri-al.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
       - 'supabase/baselines/2026-12-09_public_schema.sql'
+      - 'src/__tests__/conformance/rol-yazma-pg.test.ts'
+      - 'scripts/db/geri-alma/20261225170000_rol_yazma_sertlestirme.geri-al.sql'
+      - 'scripts/db/alt445-golge-sinama.sql'
+      - 'src/__tests__/conformance/iade-numarasi-pg.test.ts'
+      - 'src/__tests__/conformance/guvenlik-m2-pg.test.ts'
+      - 'scripts/db/geri-alma/20261226120000_guvenlik_m2_satinalma_kiraci.geri-al.sql'
+      - 'supabase/baselines/2026-12-27_public_schema.sql'
+      - 'scripts/db/geri-alma/20261225190000_iade_numarasi.geri-al.sql'
+      - 'scripts/db/alt458-golge-sinama.sql'
+      - 'supabase/baselines/2026-12-25_public_schema.sql'
+      - 'supabase/baselines/2026-12-26_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
+      - 'src/__tests__/conformance/*-pg.test.ts'
+      - 'src/__tests__/conformance/sts56-tablo-yetki-daraltma.test.ts'
+      - 'src/__tests__/conformance/sts67-tablo-yetki-daraltma-teklif.test.ts'
+      - 'src/__tests__/conformance/sts67-tablo-yetki-daraltma-toplu.test.ts'
+      - 'src/__tests__/conformance/vitrin-ayari-sosyal-migration.test.ts'
+      - 'scripts/db/**'
+      - 'supabase/baselines/**'
   workflow_dispatch:
 
 concurrency:
@@ -70,14 +163,16 @@ jobs:
     name: Davranis testleri (postgres:16)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Uc adim da zorunlu kipte kosar; adres tek yerde durur (ikinci test bu adresi yalniz
+    # Alti adim da zorunlu kipte kosar; adres tek yerde durur (ikinci test bu adresi yalniz
     # "gercek veritabani degil" korumasi ve create database icin kullanir, icine yazmaz).
     env:
       VENTHUB_TEST_PG_URL: postgres://postgres:postgres@localhost:5432/vh_tetik_test
       VENTHUB_TEST_PG_ZORUNLU: '1'
     services:
       postgres:
-        image: postgres:16
+        # ALT-485: 17. STS-56/STS-67 sinavlari MAINTAIN yetkisini (PostgreSQL 17) olcer ve zorunlu kipte 17'den eski sunucuda KIRMIZI verir; 16'da bu kollar
+        # hic kosmuyordu. Is adi ("postgres:16") dallanmis kural kontrolu (required check) adi oldugu icin DEGISTIRILMEDI.
+        image: postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -119,3 +214,77 @@ jobs:
       - name: ERP-1a yetki ve ayar davranisi testi (zorunlu kip)
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run src/__tests__/conformance/erp1a-yetki-pg.test.ts
+
+      # K19 (ALT-301): onceki adimlar kirmizi olsa da kosar; M1 + M2 + K19 migration'i + golge betigi + before-proof + suruklenme kapisi + sabotajlar.
+      - name: K19 stok adedi davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/k19-stok-adedi-pg.test.ts
+
+      # ERP-1b (ALT-307): onceki adimlar kirmizi olsa da kosar; M1a + iki ERP-1b migration'i + golge betigi + ikinci uygulama + geri alma dosyalari
+      # + iki baglantili kollar + bilerek bozulmus kopya sabotajlari. Test her sabotaj icin gecici veritabani acar ve hemen birakir (max_connections).
+      - name: ERP-1b cari, yer ve proje davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/erp1b-cari-proje-pg.test.ts
+
+      # Katalog tazeleme kuyrugu (ALT-313 P3): onceki adimlar kirmizi olsa da kosar; migration + gercek PG davranis kollari (birlesme, parcalama,
+      # uctaki satir, zehirli tavan, skip locked iki baglanti) + geri alma + bilerek bozulmus kopya sabotajlari. Her sabotaj gecici veritabani acar ve hemen birakir.
+      - name: Katalog tazeleme kuyrugu davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/katalog-tazeleme-kuyrugu-pg.test.ts
+
+      # STS-46 PR-A: satis_talep ve erp_yetki_alan_k davranisi (depo/servis gormez, teklif gor yetkisi gorur, baska kiraci gormez, anonim yazamaz, CHECK dallari, geri alma).
+      - name: STS-46 satis talep davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/sts46-satis-talep-pg.test.ts
+
+      # STS-81: satis_talep pazarlama izni kolonlari (mevcut satir default false, izin-kanit CHECK, surum bicimi, yazma yasagi bozulmadi, geri alma onay kapisi).
+      - name: STS-81 satis talep pazarlama izni davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/sts81-satis-talep-pazarlama-izni-pg.test.ts
+
+
+      # STS-48: satis_talep saklama imhasi, iletisimle silme ve imha gunlugu (parti sinirlari, skip locked iki baglanti, kiraci siniri, AND eslesme, kuru kip,
+      # ACL, pg_cron guard'i, idempotens, geri alma).
+      - name: STS-48 satis talep imha davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/sts48-satis-talep-imha-pg.test.ts
+
+      # STS-61: hesapsiz teklif kabulu (belirtec + kod + degismez kanit; muhatap kilidi kanita bagli; sayac devri; kilit sirasi; maskeleme).
+      - name: STS-61 teklif kabul davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/sts61-teklif-kabul-pg.test.ts
+
+      # ALT-445: rol yazma sertlestirmesi (yonetici karari canli profilden, yazma yuzeyi, silme korumasi; 2026-12-25 tabani + migration + 30 sinama + geri alma).
+      - name: Rol yazma sertlestirmesi davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/rol-yazma-pg.test.ts
+
+      # ALT-458: iade numarasi (IA00001, kiraci basina sira; geriye donuk numaralama, damga tetigi, tasma, kisitlar, yonetici okuma; 2026-12-26 tabani + tohum + migration + 32 sinama + geri alma).
+      - name: Iade numarasi davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/iade-numarasi-pg.test.ts
+
+      # ALT-469 (M2): satinalma kiraci denetimi (gecerli kalem ekleme, yasak kolon 42501, UPDATE kapali, capraz kiracı kabul reddi + before-proof + geri alma; 2026-12-27 tabani).
+      - name: Satinalma kiraci denetimi (M2) davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/guvenlik-m2-pg.test.ts
+
+      # ALT-485: ICERIKLE KESFEDILEN kalan gercek-PG sinavlari. Yukaridaki adimlarda adiyla gecmeyen, ama veritabani adresini okuyan (VENTHUB_TEST_PG_URL)
+      # her sinav burada kosar: yeni sinav eklenince bu dosyaya satir eklemek GEREKMEZ ve unutulamaz. Her sinav AYRI vitest sureci (roller/sabit adli nesneler
+      # birbirine karismasin), biri kirmizi olsa da digerleri kosar, herhangi biri kirmizi ise adim kirmizi biter (|| true YOK, cikis kodu birikir).
+      # "Adiyla kosuyor" sayilmak icin dosyada tam bir kosu satiri olmali (run: pnpm exec ... dosya adiyla biten): yorum satiri, sonuna ek eklenmis satir ya da yazim farki sayilmaz.
+      # Kapsam kontrolu: src/__tests__/conformance/pg-sinav-kapsami.test.ts (adimin varligi + her kesfedilen sinavin yol suzgecinde olmasi).
+      - name: Kalan gercek-PG sinavlari (icerikle kesfedilir, zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: |
+          sonuc=0
+          dosyalar=$(grep -rlE 'process\.env\.VENTHUB_TEST_PG_URL' src/__tests__ --include='*.test.ts' | sort)
+          if [ -z "$dosyalar" ]; then echo 'kesif bos: hicbir gercek-PG sinavi bulunamadi'; exit 1; fi
+          for f in $dosyalar; do
+            case "$f" in *pg-sinav-kapsami.test.ts|*siparis-tetik-pg-is-akisi.test.ts) continue;; esac
+            if sed 's/^[[:space:]]*//; s/[[:space:]]*$//' .github/workflows/siparis-tetik-pg.yml | grep -vE '^#' | grep -qxF "run: pnpm exec vitest run $f"; then continue; fi
+            echo "::group::$f"
+            pnpm exec vitest run "$f" || sonuc=1
+            echo '::endgroup::'
+          done
+          exit $sonuc

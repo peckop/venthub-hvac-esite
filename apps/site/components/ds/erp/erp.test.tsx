@@ -167,6 +167,15 @@ describe('InfoBox', () => {
     expect(screen.getByRole('button', { name: /Eksikler/ }).getAttribute('aria-expanded')).toBe('false')
   })
 
+  it('katlanır başlık düğmesi harf aralığını h3\'ten devralmaz; eylem düğmesi satır yüksekliği geçersiz kılmasından etkilenmez (TSR-344)', () => {
+    localStorage.clear()
+    render(<InfoBox katlanir="deneme-ekrani-2" kartlar={KARTLAR} />)
+    expect(screen.getByRole('button', { name: /Eksikler/ }).style.letterSpacing).toBe('normal')
+    const eylem = screen.getByRole('button', { name: /Düzelt/ })
+    expect(eylem.style.minHeight).toBe('var(--bosluk-32, 32px)')
+    expect(eylem.style.minHeight).not.toContain('--kontrol-32')
+  })
+
   it('kartsız çağrılınca boş kutu çizer', () => {
     const { container } = render(<InfoBox kartlar={[]} />)
     expect(container.querySelectorAll('section')).toHaveLength(0)
@@ -299,6 +308,21 @@ describe('ModuleShell', () => {
   ]
   const SHELL_METIN: Record<string, string> = { ...METIN, 'pn.moduller': 'Modüller', 'pn.belgeler': 'Açık belgeler', 'pn.sekme-yok': 'Açık kayıt yok', 'pn.menu-katla': 'Menüyü katla', 'pn.menu-ac': 'Menüyü aç', 'pn.menu-kisa': 'Menü', 'pn.yakinda': 'Yakında', 'pn.daralt': 'Daralt', 'pn.serit-daralt': 'Şeridi daralt', 'pn.serit-ac': 'Şeridi aç', 'cp.kutu': 'Ara', 'pn.hesap-menu': 'Hesap' }
 
+  it('VE-151: 1280 → 390 → 1280 geçişinde kanca sırası bozulmaz (React #310 yok), içerik korunur', () => {
+    const hata = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const ciz = (mobil: boolean) => <ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} mobil={mobil}><main><h1>Teklifler</h1></main></ModuleShell>
+      const { rerender } = render(ciz(false))
+      rerender(ciz(true))
+      expect(screen.getByRole('heading', { level: 1, name: 'Teklifler' })).toBeTruthy()
+      rerender(ciz(false))
+      expect(screen.getByRole('heading', { level: 1, name: 'Teklifler' })).toBeTruthy()
+      expect(hata).not.toHaveBeenCalled()
+    } finally {
+      hata.mockRestore()
+    }
+  })
+
   it('masaüstü: şerit, seçili modülün menüsü ve içerik çizilir; aria-current seçili sayfayı işaretler; axe ihlali yok', async () => {
     const { container } = render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN}><main><h1>Teklifler</h1></main></ModuleShell>)
     expect(screen.getByRole('navigation', { name: 'Modüller' })).toBeTruthy()
@@ -309,10 +333,74 @@ describe('ModuleShell', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('masaüstü yan şerit "Siteyi gör" aynı sekmede açılır: target ve rel yok, ↗ yok, ad ve açıklamada "yeni sekme" geçmez (STS-142)', () => {
+    const { container } = render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} siteHref="/tr"><main><h1>Teklifler</h1></main></ModuleShell>)
+    const bag = container.querySelector('a[data-erp-site-gor]')
+    expect(bag?.getAttribute('href')).toBe('/tr')
+    expect(bag?.hasAttribute('target')).toBe(false)
+    expect(bag?.hasAttribute('rel')).toBe(false)
+    expect(bag?.textContent ?? '').not.toContain('\u2197')
+    expect(bag?.textContent ?? '').not.toContain('\u2302')
+    expect(bag?.querySelector('[data-erp-mod-ad]')).not.toBeNull()
+    expect(`${bag?.getAttribute('title') ?? ''} ${bag?.getAttribute('aria-label') ?? ''}`.toLowerCase()).not.toContain('yeni sekme')
+  })
+
+  it('daralmış şeritte "Siteyi gör" yalnız ⌂ taşır, adı aria-label\'dadır (prototip, STS-142)', () => {
+    localStorage.setItem('vh-serit-dar', '1')
+    try {
+      const { container } = render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} siteHref="/tr"><main><h1>Teklifler</h1></main></ModuleShell>)
+      const bag = container.querySelector('a[data-erp-site-gor]')
+      expect(bag?.textContent).toBe('\u2302')
+      expect(bag?.getAttribute('aria-label')).toBeTruthy()
+      expect(bag?.hasAttribute('target')).toBe(false)
+    } finally {
+      localStorage.removeItem('vh-serit-dar')
+    }
+  })
+
+  it('mobil üst çubuk "Vitrin" aynı sekmede açılır: target ve rel yok, ↗ yok (STS-142)', () => {
+    const { container } = render(<ModuleShell mobil tekKutu={{ bos: [] }} moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} siteHref="/tr"><main><h1>Teklifler</h1></main></ModuleShell>)
+    const bag = container.querySelector('a[data-erp-vitrin]')
+    expect(bag?.getAttribute('href')).toBe('/tr')
+    expect(bag?.hasAttribute('target')).toBe(false)
+    expect(bag?.hasAttribute('rel')).toBe(false)
+    expect(bag?.textContent ?? '').not.toContain('\u2197')
+  })
+
+  it('belge sekmeleri liste olarak çizilir (kapat düğmesiyle tablist olmaz), açık olan aria-current; kaydedilmemiş nokta adlı simge; axe 0', async () => {
+    const { container } = render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={{ ...SHELL_METIN, 'pn.sekme-degisti': 'Kaydedilmemiş değişiklik' }} tekKutu={{ bos: [] }} belgeler={[{ id: 'b1', ad: 'TK-0141' }, { id: 'b2', ad: 'TK-0142', nokta: true }]} belgeSecili="b1" onBelgeKapat={() => {}}><main><h1>Teklifler</h1></main></ModuleShell>)
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.getByRole('list', { name: 'Açık belgeler' }).querySelectorAll('[role="listitem"]')).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'TK-0141' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: /TK-0142/ }).getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('img', { name: 'Kaydedilmemiş değişiklik' }).textContent).toBe('')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('hesap ve tek kutu düğmelerinin erişilebilir adı görünen yazıyı içerir', () => {
+    render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={{ ...SHELL_METIN, 'cp.kutu': 'Ara ya da yaz', 'pn.hesap-menu': 'Hesap ve firma' }} tekKutu={{ bos: [] }} kullaniciHarf="RV" kullaniciAd="Örnek">{null}</ModuleShell>)
+    expect(screen.getByRole('button', { name: 'RV · Örnek · Hesap ve firma' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ara ya da yaz' }).getAttribute('aria-keyshortcuts')).toBe('Control+K')
+  })
+
+  it('hesap çekmecesi satırları verilen sırayla çizer; ham ⟦…⟧ anahtar ve önizleme görünüş seçicisi yok; sözlükte olmayan satır adı yazılmaz', () => {
+    const tikla = vi.fn()
+    const satirlar = [{ id: 'a', ad: 'Ayarlar', href: '/ayar' }, { id: 'b', ad: 'Abonelik', onClick: tikla }, { id: 'c', ad: 'Çıkış yap', yakinda: true }]
+    render(<ModuleShell yeniGorunum moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} kullaniciHarf="RV" kullaniciAd="Örnek" hesap={{ baslik: 'Hesap', satirlar }}>{null}</ModuleShell>)
+    fireEvent.click(screen.getByRole('button', { name: /RV/ }))
+    const cekmece = screen.getByRole('dialog')
+    expect([...cekmece.querySelectorAll('a')].map((a) => a.textContent?.replace('Yakında', ''))).toEqual(['Ayarlar', 'Abonelik', 'Çıkış yap'])
+    expect(cekmece.textContent).not.toContain('\u27E6')
+    expect(cekmece.querySelector('[data-hesap-onizleme]')).toBeNull()
+    expect(cekmece.querySelectorAll('button[aria-pressed]')).toHaveLength(0)
+    fireEvent.click(screen.getByText('Abonelik'))
+    expect(tikla).toHaveBeenCalledTimes(1)
+  })
+
   it('belge sekmeleri çizilir, kapatma çağırana gider; sekme yokken açık kayıt yok yazılır', () => {
     const kapat = vi.fn()
     const { container, rerender } = render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} tekKutu={{ bos: [] }} belgeler={[{ id: 'b1', ad: 'TK-0141' }, { id: 'b2', ad: 'TK-0142', nokta: true }]} belgeSecili="b1" onBelgeKapat={kapat}>{null}</ModuleShell>)
-    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(2)
+    expect(container.querySelectorAll('[data-erp-sekme]')).toHaveLength(2)
     fireEvent.click(container.querySelector('[data-vh-kapat]') as HTMLElement)
     expect(kapat).toHaveBeenCalledWith('b1')
     rerender(<ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} tekKutu={{ bos: [] }} belgeler={[]}>{null}</ModuleShell>)

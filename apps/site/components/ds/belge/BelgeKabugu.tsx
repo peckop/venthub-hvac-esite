@@ -56,7 +56,18 @@ export function BelgeBaslik({ satici: st, baslik, altBaslik, kapali = false, kar
           ) : null}
         </div>
         <div className="vh-bc-baslik-sag">
-          <h1>{baslik.replace(/-/g, '‑')}</h1>
+          <h1>
+            {/* Tireli sözcük bölünmez; U+2011 başlık yazı tipinde yok, yedek yazı tipine düşürür (TSR-121). */}
+            {baslik.split(/(\s+)/).map((p, i) =>
+              p.includes('-') ? (
+                <span key={i} className="vh-bc-bolunmez">
+                  {p}
+                </span>
+              ) : (
+                p
+              ),
+            )}
+          </h1>
           {altBaslik ? <div className="vh-bc-alt-baslik">{altBaslik}</div> : null}
           {kareKod}
         </div>

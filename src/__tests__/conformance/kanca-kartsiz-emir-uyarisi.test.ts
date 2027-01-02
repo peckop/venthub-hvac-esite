@@ -91,3 +91,77 @@ describe('INV-KANCA-KARTSIZ-EMIR-1 · gerçek süreç', () => {
     expect(tanimayan, 'kartsiz-emir-uyarisi KART_NO tanımıyor: ' + tanimayan.join(', ')).toEqual([])
   })
 })
+
+// ARC-443 madde 3: YÖNTEM/KAYNAK satırlı OPS iş emri dolu `ÖNCEKİ ÇALIŞMA:` satırı olmadan gönderilemez (deny).
+describe('INV-KANCA-ONCEKI-CALISMA-1 · iş emrinde ÖNCEKİ ÇALIŞMA satırı', () => {
+  const kos = (stdin: string, env: Record<string, string> = {}) =>
+    spawnSync(process.execPath, [KANCA], {
+      input: stdin,
+      encoding: 'utf8',
+      timeout: 15_000,
+      windowsHide: true,
+      env: { ...process.env, ...env },
+    })
+  const mesaj = (message: unknown) => JSON.stringify({ tool_name: 'SendMessage', tool_input: { to: 'ARAÇ', message, summary: 's' } })
+  const eksik = (k as unknown as { oncekiCalismaEksik: (m: unknown) => boolean }).oncekiCalismaEksik
+
+  const EMIR_ETIKETLI = 'OPS → ARAÇ: ARC-500 başla.\nYÖNTEM: TDD, çünkü kapı.\nKAYNAK/CETVEL: arac-envanteri-standard.md'
+  const EMIR_DOLU = EMIR_ETIKETLI + '\nÖNCEKİ ÇALIŞMA: ARC-25 (Kanban), git log -S taradı, sage boş.'
+
+  it('YÖNTEM/KAYNAK satırlı emir, ÖNCEKİ ÇALIŞMA yoksa eksik; doluysa eksik değil', () => {
+    expect(eksik(EMIR_ETIKETLI)).toBe(true)
+    expect(eksik(EMIR_DOLU)).toBe(false)
+    expect(eksik('OPS → ARAÇ: ARC-500 başla.\nKAYNAK/CETVEL: x.md')).toBe(true)
+    expect(eksik('OPS → ARAÇ: ARC-500.\nyöntem: tdd')).toBe(true)
+  })
+
+  it('ÖNCEKİ ÇALIŞMA başlığı boş ya da yalnız başlıksa eksik; ASCII, küçük harf ve madde imli yazım kabul', () => {
+    expect(eksik(EMIR_ETIKETLI + '\nÖNCEKİ ÇALIŞMA:')).toBe(true)
+    expect(eksik(EMIR_ETIKETLI + '\nÖNCEKİ ÇALIŞMA:   \n')).toBe(true)
+    expect(eksik(EMIR_ETIKETLI + '\nONCEKI CALISMA: yok, 5 yer arandı')).toBe(false)
+    expect(eksik(EMIR_ETIKETLI + '\nönceki çalışma: ARC-9')).toBe(false)
+    expect(eksik(EMIR_ETIKETLI + '\n- ÖNCEKİ ÇALIŞMA: ARC-9')).toBe(false)
+  })
+
+  it('içeriksiz değer ("yok", "bulunamadı", "bakmadım", "-") eksik sayılır; içerikli "yok, 5 yer arandı" geçer', () => {
+    for (const v of ['yok', 'Yok.', 'YOK', 'bulunamadı', 'bulunamadi!', 'bakmadım', 'bakmadim', '-', '—', '...', 'n/a', 'none']) {
+      expect(eksik(EMIR_ETIKETLI + '\nÖNCEKİ ÇALIŞMA: ' + v), v).toBe(true)
+    }
+    for (const v of ['yok, 5 yer arandı: Kanban, git, docs, sage, arşiv', 'ARC-25 (Kanban)', 'bulunamadı; aranan: Kanban ve git log -S', 'bakmadım değil, 5 yer arandı']) {
+      expect(eksik(EMIR_ETIKETLI + '\nÖNCEKİ ÇALIŞMA: ' + v), v).toBe(false)
+    }
+    // ReDoS: uzun nokta/boşluk dizisi + eşleşmeyen son karakter doğrusal sürede biter (eski kalıp n=10000'de ~1 sn, n=100000'de 72 sn)
+    const t0 = Date.now()
+    expect(eksik(EMIR_ETIKETLI + '\nÖNCEKİ ÇALIŞMA: ' + '. '.repeat(100_000) + 'x')).toBe(false)
+    expect(Date.now() - t0, 'ICERIKSIZ geri izleme patladı').toBeLessThan(2000)
+    // CRLF satır sonu değeri bozmaz
+    expect(eksik(EMIR_ETIKETLI + '\r\nÖNCEKİ ÇALIŞMA: yok\r\n')).toBe(true)
+    expect(eksik(EMIR_ETIKETLI + '\r\nÖNCEKİ ÇALIŞMA: yok, 5 yer arandı\r\n')).toBe(false)
+  })
+
+  it('cevap, onay, hüküm ve emir işaretsiz mesajlar etkilenmez; OPS dışı gönderen etkilenmez', () => {
+    expect(eksik(ONAY)).toBe(false)
+    expect(eksik('OPS → ARAÇ: ARC-444 planı onay; kırmızı yalnız ritüelde olsun.')).toBe(false)
+    expect(eksik(KARTLI)).toBe(false)
+    expect(eksik('ALTYAPI → OPS: YÖNTEM: x\nKAYNAK/CETVEL: y')).toBe(false)
+    expect(eksik('OPS → ARAÇ: metin içinde YÖNTEM: geçiyor ama satır başında değil')).toBe(false)
+    expect(eksik(undefined)).toBe(false)
+    expect(eksik({ a: 1 })).toBe(false)
+  })
+
+  it('gerçek süreç: eksikse deny + sebep, çıkış 0; doluysa deny yok; vana kapatır', () => {
+    const r = kos(mesaj(EMIR_ETIKETLI))
+    expect(r.status).toBe(0)
+    const c = JSON.parse(r.stdout) as {
+      hookSpecificOutput: { hookEventName: string; permissionDecision: string; permissionDecisionReason: string }
+    }
+    expect(c.hookSpecificOutput).toMatchObject({ hookEventName: 'PreToolUse', permissionDecision: 'deny' })
+    expect(c.hookSpecificOutput.permissionDecisionReason).toContain('ÖNCEKİ ÇALIŞMA')
+    expect(kos(mesaj(EMIR_DOLU))).toMatchObject({ status: 0, stdout: '' })
+    expect(kos(mesaj(EMIR_ETIKETLI), { VENTHUB_ONCEKI_CALISMA_KAPISI_KAPAT: '1' }).stdout).not.toContain('deny')
+  })
+
+  it('FAIL-OPEN: bozuk stdin ve nesne mesaj sessiz, çıkış 0', () => {
+    for (const s of ['{bozuk', '', mesaj({ a: 1 })]) expect(kos(s)).toMatchObject({ status: 0, stdout: '' })
+  })
+})

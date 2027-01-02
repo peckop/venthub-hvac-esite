@@ -1,0 +1,697 @@
+{
+ "kaynak": {
+  "belge": "Vortice LINEO range kataloğu (Doc_Pubblicita_Lineo_Range_193047.pdf), s.34",
+  "pdf_hash": "0ab5054fcaefa15c73dbe9b15b8fbf53095585a1943c79350b85d814c25aca74"
+ },
+ "modeller": {
+  "VRT-17158": {
+   "ad": "LINEO 100 Q ES",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "guc_w": 5,
+     "akim_a": 0.05,
+     "devir_dk": 1090,
+     "debi_m3h": 70,
+     "basinc_pa": 11.8,
+     "ses_lw": {
+      "emis": 57.8,
+      "ufleme": 54.9,
+      "govde": 35.1
+     },
+     "ses_lp": {
+      "emis": 40.2,
+      "ufleme": 37.3,
+      "govde": 14.6
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "guc_w": 6.2,
+     "akim_a": 0.06,
+     "devir_dk": 1450,
+     "debi_m3h": 105,
+     "basinc_pa": 22.6,
+     "ses_lw": {
+      "emis": 64.9,
+      "ufleme": 64.9,
+      "govde": 37.4
+     },
+     "ses_lp": {
+      "emis": 47.3,
+      "ufleme": 47.4,
+      "govde": 16.9
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "guc_w": 10.5,
+     "akim_a": 0.1,
+     "devir_dk": 2300,
+     "debi_m3h": 165,
+     "basinc_pa": 51,
+     "ses_lw": {
+      "emis": 75.1,
+      "ufleme": 73.5,
+      "govde": 47.5
+     },
+     "ses_lp": {
+      "emis": 57.6,
+      "ufleme": 56,
+      "govde": 27
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "guc_w": 20,
+     "akim_a": 0.2,
+     "devir_dk": 3435,
+     "debi_m3h": 260,
+     "basinc_pa": 154,
+     "ses_lw": {
+      "emis": 85.7,
+      "ufleme": 85.7,
+      "govde": 56.6
+     },
+     "ses_lp": {
+      "emis": 68.2,
+      "ufleme": 68.1,
+      "govde": 36.1
+     }
+    }
+   ]
+  },
+  "VRT-17159": {
+   "ad": "LINEO 100 ES",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "guc_w": 6.5,
+     "akim_a": 0.07,
+     "devir_dk": 1070,
+     "debi_m3h": 140,
+     "basinc_pa": 36.3,
+     "ses_lw": {
+      "emis": 63.3,
+      "ufleme": 62.1,
+      "govde": 35.5
+     },
+     "ses_lp": {
+      "emis": 45.8,
+      "ufleme": 44.6,
+      "govde": 15
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "guc_w": 8.7,
+     "akim_a": 0.09,
+     "devir_dk": 1345,
+     "debi_m3h": 175,
+     "basinc_pa": 59.8,
+     "ses_lw": {
+      "emis": 69.4,
+      "ufleme": 68.4,
+      "govde": 39.5
+     },
+     "ses_lp": {
+      "emis": 51.9,
+      "ufleme": 50.9,
+      "govde": 18.9
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "guc_w": 16,
+     "akim_a": 0.15,
+     "devir_dk": 1900,
+     "debi_m3h": 250,
+     "basinc_pa": 111.8,
+     "ses_lw": {
+      "emis": 78.2,
+      "ufleme": 77.5,
+      "govde": 47.8
+     },
+     "ses_lp": {
+      "emis": 60.7,
+      "ufleme": 59.9,
+      "govde": 27.2
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "guc_w": 20,
+     "akim_a": 0.2,
+     "devir_dk": 2220,
+     "debi_m3h": 305,
+     "basinc_pa": 258.9,
+     "ses_lw": {
+      "emis": 82.6,
+      "ufleme": 82,
+      "govde": 52.3
+     },
+     "ses_lp": {
+      "emis": 65.1,
+      "ufleme": 64.4,
+      "govde": 31.8
+     }
+    }
+   ]
+  },
+  "VRT-17167": {
+   "ad": "LINEO 200 ES",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "guc_w": 15.8,
+     "akim_a": 0.19,
+     "devir_dk": 1380,
+     "debi_m3h": 560,
+     "basinc_pa": 90.2,
+     "ses_lw": {
+      "emis": 78.5,
+      "ufleme": 77.5,
+      "govde": 55.6
+     },
+     "ses_lp": {
+      "emis": 60.9,
+      "ufleme": 60,
+      "govde": 35.1
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "guc_w": 25.7,
+     "akim_a": 0.28,
+     "devir_dk": 1700,
+     "debi_m3h": 700,
+     "basinc_pa": 141.2,
+     "ses_lw": {
+      "emis": 83.9,
+      "ufleme": 82.9,
+      "govde": 60.4
+     },
+     "ses_lp": {
+      "emis": 66.4,
+      "ufleme": 65.3,
+      "govde": 39.9
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "guc_w": 52.8,
+     "akim_a": 0.53,
+     "devir_dk": 2220,
+     "debi_m3h": 920,
+     "basinc_pa": 235.4,
+     "ses_lw": {
+      "emis": 86.9,
+      "ufleme": 85.4,
+      "govde": 62.8
+     },
+     "ses_lp": {
+      "emis": 69.4,
+      "ufleme": 67.9,
+      "govde": 42.3
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "guc_w": 90,
+     "akim_a": 0.8,
+     "devir_dk": 2680,
+     "debi_m3h": 1100,
+     "basinc_pa": 342.4,
+     "ses_lw": {
+      "emis": 89.4,
+      "ufleme": 88.4,
+      "govde": 65
+     },
+     "ses_lp": {
+      "emis": 71.9,
+      "ufleme": 70.8,
+      "govde": 44.5
+     }
+    }
+   ]
+  },
+  "VRT-17168": {
+   "ad": "LINEO 250 ES",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "guc_w": 20,
+     "akim_a": 0.2,
+     "devir_dk": null,
+     "debi_m3h": 750,
+     "basinc_pa": 102,
+     "ses_lw": {
+      "emis": 74.2,
+      "ufleme": 74.4,
+      "govde": 49.5
+     },
+     "ses_lp": {
+      "emis": 56.7,
+      "ufleme": 56.9,
+      "govde": 29
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "guc_w": 35,
+     "akim_a": 0.3,
+     "devir_dk": null,
+     "debi_m3h": 995,
+     "basinc_pa": 159.9,
+     "ses_lw": {
+      "emis": 79.1,
+      "ufleme": 79.2,
+      "govde": 54.3
+     },
+     "ses_lp": {
+      "emis": 61.5,
+      "ufleme": 61.6,
+      "govde": 33.7
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "guc_w": 80,
+     "akim_a": 0.7,
+     "devir_dk": null,
+     "debi_m3h": 1245,
+     "basinc_pa": 272.6,
+     "ses_lw": {
+      "emis": 85.1,
+      "ufleme": 84.9,
+      "govde": 61.4
+     },
+     "ses_lp": {
+      "emis": 67.6,
+      "ufleme": 67.3,
+      "govde": 40.9
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "guc_w": 125,
+     "akim_a": 1,
+     "devir_dk": null,
+     "debi_m3h": 1500,
+     "basinc_pa": 397.2,
+     "ses_lw": {
+      "emis": 88.9,
+      "ufleme": 88.5,
+      "govde": 64
+     },
+     "ses_lp": {
+      "emis": 71.3,
+      "ufleme": 71,
+      "govde": 43.4
+     }
+    }
+   ]
+  },
+  "VRT-17169": {
+   "ad": "LINEO 315 ES",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "guc_w": 45,
+     "akim_a": 0.38,
+     "devir_dk": 1310,
+     "debi_m3h": 1385,
+     "basinc_pa": 139.3,
+     "ses_lw": {
+      "emis": 83.1,
+      "ufleme": 80.8,
+      "govde": 63
+     },
+     "ses_lp": {
+      "emis": 65.6,
+      "ufleme": 63.3,
+      "govde": 42.5
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "guc_w": 75,
+     "akim_a": 0.64,
+     "devir_dk": 1580,
+     "debi_m3h": 1720,
+     "basinc_pa": 208.9,
+     "ses_lw": {
+      "emis": 88,
+      "ufleme": 88.2,
+      "govde": 64.6
+     },
+     "ses_lp": {
+      "emis": 70.4,
+      "ufleme": 70.6,
+      "govde": 44
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "guc_w": 165,
+     "akim_a": 1.35,
+     "devir_dk": 2130,
+     "debi_m3h": 2300,
+     "basinc_pa": 369.7,
+     "ses_lw": {
+      "emis": 90.7,
+      "ufleme": 88.8,
+      "govde": 65.3
+     },
+     "ses_lp": {
+      "emis": 73.2,
+      "ufleme": 71.2,
+      "govde": 44.8
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "guc_w": 220,
+     "akim_a": 1.75,
+     "devir_dk": 2360,
+     "debi_m3h": 2560,
+     "basinc_pa": 414.8,
+     "ses_lw": {
+      "emis": 92.8,
+      "ufleme": 90,
+      "govde": 68.1
+     },
+     "ses_lp": {
+      "emis": 75.3,
+      "ufleme": 72.4,
+      "govde": 47.5
+     }
+    }
+   ]
+  },
+  "VRT-17178": {
+   "ad": "LINEO 125 ES",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "guc_w": 7,
+     "akim_a": 0.07,
+     "devir_dk": 1090,
+     "debi_m3h": 170,
+     "basinc_pa": 37.3,
+     "ses_lw": {
+      "emis": 64.1,
+      "ufleme": 63.6,
+      "govde": 36.8
+     },
+     "ses_lp": {
+      "emis": 46.6,
+      "ufleme": 46,
+      "govde": 16.2
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "guc_w": 10,
+     "akim_a": 0.1,
+     "devir_dk": 1395,
+     "debi_m3h": 220,
+     "basinc_pa": 63.7,
+     "ses_lw": {
+      "emis": 68.2,
+      "ufleme": 68.6,
+      "govde": 40.5
+     },
+     "ses_lp": {
+      "emis": 50.6,
+      "ufleme": 51.1,
+      "govde": 20
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "guc_w": 18,
+     "akim_a": 0.17,
+     "devir_dk": 1940,
+     "debi_m3h": 315,
+     "basinc_pa": 115.7,
+     "ses_lw": {
+      "emis": 76.7,
+      "ufleme": 77.5,
+      "govde": 48.8
+     },
+     "ses_lp": {
+      "emis": 59.1,
+      "ufleme": 60,
+      "govde": 28.3
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "guc_w": 25,
+     "akim_a": 0.25,
+     "devir_dk": 2270,
+     "debi_m3h": 370,
+     "basinc_pa": 296.2,
+     "ses_lw": {
+      "emis": 81.4,
+      "ufleme": 81.5,
+      "govde": 52.2
+     },
+     "ses_lp": {
+      "emis": 63.9,
+      "ufleme": 64,
+      "govde": 31.6
+     }
+    }
+   ]
+  },
+  "VRT-17179": {
+   "ad": "LINEO 150 ES",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "guc_w": 11,
+     "akim_a": 0.1,
+     "devir_dk": null,
+     "debi_m3h": null,
+     "basinc_pa": 83.4,
+     "ses_lw": {
+      "emis": 67.9,
+      "ufleme": 69.6,
+      "govde": 41.5
+     },
+     "ses_lp": {
+      "emis": 50.4,
+      "ufleme": 52.1,
+      "govde": 21
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "guc_w": 17,
+     "akim_a": 0.16,
+     "devir_dk": null,
+     "debi_m3h": null,
+     "basinc_pa": 135.3,
+     "ses_lw": {
+      "emis": 74.6,
+      "ufleme": 75.2,
+      "govde": 47.8
+     },
+     "ses_lp": {
+      "emis": 57.1,
+      "ufleme": 57.7,
+      "govde": 27.2
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "guc_w": 34,
+     "akim_a": 0.3,
+     "devir_dk": null,
+     "debi_m3h": null,
+     "basinc_pa": 222.6,
+     "ses_lw": {
+      "emis": 82.1,
+      "ufleme": 82.1,
+      "govde": 56.1
+     },
+     "ses_lp": {
+      "emis": 64.6,
+      "ufleme": 64.5,
+      "govde": 35.5
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "guc_w": 55,
+     "akim_a": 0.5,
+     "devir_dk": null,
+     "debi_m3h": null,
+     "basinc_pa": 433.5,
+     "ses_lw": {
+      "emis": 87.9,
+      "ufleme": 86.4,
+      "govde": 62.5
+     },
+     "ses_lp": {
+      "emis": 70.3,
+      "ufleme": 68.9,
+      "govde": 41.9
+     }
+    }
+   ]
+  },
+  "VRT-17183": {
+   "ad": "LINEO 160 ES",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "guc_w": 12,
+     "akim_a": 0.11,
+     "devir_dk": 1305,
+     "debi_m3h": 300,
+     "basinc_pa": null,
+     "ses_lw": {
+      "emis": 68.4,
+      "ufleme": 69.1,
+      "govde": 42.4
+     },
+     "ses_lp": {
+      "emis": 50.9,
+      "ufleme": 51.5,
+      "govde": 21.9
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "guc_w": 19,
+     "akim_a": 0.17,
+     "devir_dk": 1645,
+     "debi_m3h": 385,
+     "basinc_pa": 145.1,
+     "ses_lw": {
+      "emis": 76.4,
+      "ufleme": 76,
+      "govde": 49.4
+     },
+     "ses_lp": {
+      "emis": 58.9,
+      "ufleme": 58.5,
+      "govde": 28.9
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "guc_w": 37,
+     "akim_a": 0.33,
+     "devir_dk": 2165,
+     "debi_m3h": 510,
+     "basinc_pa": 230.5,
+     "ses_lw": {
+      "emis": 83.1,
+      "ufleme": 82.8,
+      "govde": 57
+     },
+     "ses_lp": {
+      "emis": 65.6,
+      "ufleme": 65.6,
+      "govde": 36.5
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "guc_w": 60,
+     "akim_a": 0.55,
+     "devir_dk": 2625,
+     "debi_m3h": 630,
+     "basinc_pa": 462.9,
+     "ses_lw": {
+      "emis": 87.5,
+      "ufleme": 86.9,
+      "govde": 62.3
+     },
+     "ses_lp": {
+      "emis": 70,
+      "ufleme": 69.3,
+      "govde": 41.8
+     }
+    }
+   ]
+  }
+ },
+ "kaynakHatalari": [
+  {
+   "sku": "VRT-17168",
+   "alan": "devir_dk",
+   "basili": [
+    2270,
+    1695,
+    1370,
+    2680
+   ],
+   "neden": "hız arttıkça artmıyor (basılı tablonun kendi içinde tutarsız)"
+  },
+  {
+   "sku": "VRT-17179",
+   "alan": "devir_dk",
+   "basili": [
+    2125,
+    1595,
+    1260,
+    2480
+   ],
+   "neden": "hız arttıkça artmıyor (basılı tablonun kendi içinde tutarsız)"
+  },
+  {
+   "sku": "VRT-17179",
+   "alan": "debi_m3h",
+   "basili": [
+    500,
+    370,
+    290,
+    590
+   ],
+   "neden": "hız arttıkça artmıyor (basılı tablonun kendi içinde tutarsız)"
+  },
+  {
+   "sku": "VRT-17183",
+   "alan": "basinc_pa[1. hız]",
+   "basili": 9,
+   "neden": "mmH2O 9 ≈ 88.3 Pa ile uyuşmuyor"
+  }
+ ]
+}

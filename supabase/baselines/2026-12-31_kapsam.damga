@@ -1,0 +1,2 @@
+20261231150000
+Bu taban en son 20261231150000_denetim_izi_yetkili_eposta_gizli.sql migration'ını içerir (ALT-496; yalnız iki denetim tetiği tanımı, şema yüzeyi değişmez; öncesi ALT-495 20261231122000 #4171, OPS-1005 20261231100000 #4163); golge-kur bunun SONRAKİ damgalı migration'ları uygular; dosya adındaki 2026-12-31 yalnız addır.

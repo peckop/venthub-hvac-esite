@@ -1183,15 +1183,139 @@ function yerelDegisenler(gitCalistir, kok, taban, kokler = null) {
   return yerelDegisenlerAyrintili(gitCalistir, kok, taban, kokler).degisen;
 }
 
+// ARC-455 (OPS 25 Aralık): her yerel koşu JSON raporu depo DIŞI sabit bir yere yazar ve konsola sınıflama özeti basar; böylece kırmızıların
+// ortam/zaman aşımı mı gerçek mi olduğu sonradan çıktı aramadan okunur. Vana: VENTHUB_TEST_RAPOR=0. Rapor yazılamazsa koşu etkilenmez (fail-open).
+// shortcut: sınıflama yalnız hata metnindeki zaman aşımı/bellek/çıkış kalıplarına bakar (sezgisel); belirsiz = gerçek sayılır, özet "kesin değil" der.
+const ORTAM_KALIBI = /timed out|ETIMEDOUT|ENOMEM|out of memory|heap out of memory|EMFILE|ENOSPC|EBUSY|spawnSync .* ETIMEDOUT|worker .* (?:exited|terminated)|Channel closed/i;
+
+/** Depo dışı sabit rapor yolu (LOCALAPPDATA ya da tmp); ortam değişkeni VENTHUB_TEST_RAPOR_YOLU ile değişir. */
+function raporYolu(ortam = process.env) {
+  if (ortam.VENTHUB_TEST_RAPOR_YOLU) return ortam.VENTHUB_TEST_RAPOR_YOLU;
+  return path.join(ortam.LOCALAPPDATA || os.tmpdir(), 'venthub-test-ilgili', 'son-kosum.json');
+}
+
+/** SAF: vitest JSON metninden dosya başına kırmızı özeti. Dönüş: { kirmizi:[{dosya,sure,hata,sinif}], ortam, gercek } ya da null (okunamadı). */
+function kosuOzeti(jsonMetin, kok = '') {
+  let j;
+  try {
+    j = JSON.parse(jsonMetin);
+  } catch {
+    return null;
+  }
+  if (!j || !Array.isArray(j.testResults)) return null;
+  const kirmizi = [];
+  for (const d of j.testResults) {
+    if (!d || d.status !== 'failed') continue;
+    const ilk = (Array.isArray(d.assertionResults) ? d.assertionResults : []).find((a) => a && a.status === 'failed');
+    const hata = String((ilk && Array.isArray(ilk.failureMessages) && ilk.failureMessages[0]) || d.message || 'hata metni yok').split('\n')[0].replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 200);
+    const ad = posix(path.isAbsolute(String(d.name)) && kok ? path.relative(kok, d.name) : String(d.name));
+    kirmizi.push({ dosya: ad, sure: Math.round(Number(d.endTime) - Number(d.startTime)) || 0, hata, sinif: ORTAM_KALIBI.test(hata) ? 'ortam' : 'gercek' });
+  }
+  return { kirmizi, ortam: kirmizi.filter((k) => k.sinif === 'ortam').length, gercek: kirmizi.filter((k) => k.sinif === 'gercek').length };
+}
+
+/** Raporu okur, sınıflama özetini yazar ve `bosBellekMB` ile birlikte aynı dosyaya özet ekler. Hata yutulur (fail-open). */
+function raporuBitir(yol, kok, bosBellekMB, yaz) {
+  try {
+    const ozet = kosuOzeti(fs.readFileSync(yol, 'utf8'), kok);
+    if (!ozet) return;
+    fs.writeFileSync(yol.replace(/\.json$/, '') + '-ozet.json', JSON.stringify({ zaman: new Date().toISOString(), bosBellekMB, ...ozet }, null, 1));
+    if (ozet.kirmizi.length === 0) return;
+    yaz(`${ozet.kirmizi.length} dosya kırmızı: ortam/zaman aşımı ${ozet.ortam}, gerçek ${ozet.gercek} (sezgisel; koşu başında boş bellek ${bosBellekMB} MB). Ayrıntı: ${yol.replace(/\.json$/, '')}-ozet.json\n`);
+    for (const k of ozet.kirmizi.slice(0, 40)) yaz(`  [${k.sinif}] ${k.dosya} (${k.sure} ms): ${k.hata}\n`);
+  } catch {
+    /* rapor okunamadı: koşu sonucu değişmez */
+  }
+}
+
 /** Seçilen test dosyalarını vitest ile koşar (yerel tam paket DEĞİL). Dönüş: vitest çıkış kodu. */
-function vitestiKos(kok, dosyalar) {
+function vitestiKos(kok, dosyalar, ortam = process.env, yaz = (m) => process.stdout.write(m)) {
   const vitestBin = path.join(kok, 'node_modules', 'vitest', 'vitest.mjs');
-  const sonuc = childProcess.spawnSync(process.execPath, [vitestBin, 'run', '--passWithNoTests', ...dosyalar], {
+  const rapor = ortam.VENTHUB_TEST_RAPOR === '0' ? null : raporYolu(ortam);
+  const bos = Math.round(os.freemem() / 1048576);
+  if (rapor) {
+    try {
+      fs.mkdirSync(path.dirname(rapor), { recursive: true });
+    } catch {
+      /* rapor dizini açılamadı: koşu raporsuz sürer */
+    }
+  }
+  // Bayat rapor önlemi (denetçi B1): önceki koşunun dosyası silinir; vitest bu koşuda yazamazsa özet eski kırmızıyı basmaz.
+  if (rapor) {
+    try {
+      fs.rmSync(rapor, { force: true });
+    } catch {
+      /* silinemedi: eski rapor okunabilir, özet yine de yalnız bu koşuda üretilmiş sayılmaz diye rapor yolu koşu başına değişebilir */
+    }
+  }
+  const raporArg = rapor ? ['--reporter=default', '--reporter=json', `--outputFile.json=${rapor}`] : [];
+  const sonuc = childProcess.spawnSync(process.execPath, [vitestBin, 'run', '--passWithNoTests', ...raporArg, ...dosyalar], {
     cwd: kok,
     stdio: 'inherit',
     env: { ...process.env, VENTHUB_DUNYA_DURUMU: process.env.VENTHUB_DUNYA_DURUMU || 'dislan' },
     windowsHide: true,
   });
+  if (rapor) raporuBitir(rapor, kok, bos, yaz);
+  return typeof sonuc.status === 'number' ? sonuc.status : 1;
+}
+
+/**
+ * ARC-423: `apps/**` yeni sitedir, kök vitest onu dışlar ve harita o kökü bilmez; bu yüzden apps/site değişikliği yerelde "TAM" deyip HİÇ test koşturmuyordu
+ * ve kaynak bekçisi iki kez CI'da kırmızı çıktı (#3057, #3123). Aşağıdaki desenlerden biri değişirse ilgili apps/site testi (kendi dizininden) ayrıca koşar.
+ * shortcut: yalnız yerel kol ve elle listelenen testler; apps/site için tam harita, apps/site seçimi büyürse.
+ */
+const SITE_EK_TESTLER = Object.freeze([
+  Object.freeze({
+    test: 'lib/katalog/sayfa/kaynak-bekcisi.test.ts',
+    desenler: Object.freeze([/^apps\/site\/lib\/katalog\/sayfa\//, /^apps\/site\/app\/\[lang\]\/\(vitrin\)\//]),
+  }),
+]);
+
+/** SAF: değişen yollara (apps/site köküne göre göreli) koşması gereken apps/site testleri. */
+function siteEkTestleri(degisen) {
+  const yollar = (degisen || []).map((d) => String(d).replace(/\\/g, '/'));
+  return SITE_EK_TESTLER.filter((k) => yollar.some((y) => k.desenler.some((d) => d.test(y)))).map((k) => k.test);
+}
+
+/** apps/site testlerini kendi dizininden koşar (kök vitest apps/** dışlar). Önce apps/site'ın vitest'i, yoksa kökünki. Dönüş: çıkış kodu. */
+function siteVitestiKos(kok, dosyalar) {
+  const site = path.join(kok, 'apps', 'site');
+  const ikili = [path.join(site, 'node_modules', 'vitest', 'vitest.mjs'), path.join(kok, 'node_modules', 'vitest', 'vitest.mjs')].find((p) => fs.existsSync(p));
+  if (!ikili) return 1;
+  const sonuc = childProcess.spawnSync(process.execPath, [ikili, 'run', '--passWithNoTests', ...dosyalar], { cwd: site, stdio: 'inherit', windowsHide: true });
+  return typeof sonuc.status === 'number' ? sonuc.status : 1;
+}
+
+/**
+ * ARC-449 (OPS onayı 25 Aralık, Satış haftalık önerisi): yerel koşu değişen dosyalarda ESLint'i de çalıştırır (bu hafta üç kez lint yalnız CI'da çıktı).
+ * SAF: değişen yollardan lint edilecek mevcut kod dosyaları (silinmiş dosya yok). ESLint yapılandırması yoksayılanları (scripts/, apps/, tests/...)
+ * `--no-warn-ignored` ile sessizce atlar. Tavanı aşarsa liste kesilmez, lint atlanır (`kes: true`): yüzlerce dosyada yerel lint dakikalar sürer, CI koşar.
+ * shortcut: yalnız yerel kol; CI zaten tüm depoyu lint eder.
+ */
+const LINT_UZANTI = /\.(?:[cm]?[jt]sx?)$/;
+const LINT_TAVAN = 60;
+// Kök eslint.config.cjs bu kökleri yoksayar: "ESLint koştu" izlenimi vermemek için süzülür ve sayılır.
+const LINT_YOKSAYILAN = /^(?:apps|scripts|tests|supabase)\//;
+// ARC-450: apps/site kendi yapılandırmasıyla lint edilir (CI: .github/workflows/yeni-site.yml `eslint --config apps/site/eslint.config.mjs --max-warnings 0`).
+const SITE_LINT = /^apps\/site\/(?!(?:.*\/)?(?:node_modules|\.next)\/)/;
+const SITE_LINT_AYAR = Object.freeze(['--config', 'apps/site/eslint.config.mjs', '--max-warnings', '0']);
+function lintDosyalari(degisen, varMi) {
+  const mevcut = [...new Set((degisen || []).map((d) => String(d).replace(/\\/g, '/')))].filter((y) => LINT_UZANTI.test(y) && !y.startsWith('-') && varMi(y));
+  const site = mevcut.filter((y) => SITE_LINT.test(y));
+  const tum = mevcut.filter((y) => !LINT_YOKSAYILAN.test(y));
+  const yoksayilan = mevcut.length - tum.length - site.length;
+  const sayi = tum.length + site.length;
+  return sayi > LINT_TAVAN ? { dosyalar: [], site: [], kes: true, sayi, yoksayilan } : { dosyalar: tum, site, kes: false, sayi, yoksayilan };
+}
+
+/** ESLint'i yalnız verilen dosyalarda koşar. Bulunamazsa 0 döner ve ölçülemediğini yazar (kırmızı değil: kapı yerelde bilgi amaçlıdır). Dönüş: çıkış kodu. */
+function eslintiKos(kok, dosyalar, yaz, ayar = []) {
+  const ikili = path.join(kok, 'node_modules', 'eslint', 'bin', 'eslint.js');
+  if (!fs.existsSync(ikili)) {
+    yaz('ESLint ÖLÇÜLEMEDİ: node_modules/eslint yok (pnpm install çalışmamış); lint CI\'da koşar.\n');
+    return 0;
+  }
+  const sonuc = childProcess.spawnSync(process.execPath, [ikili, ...ayar, '--no-warn-ignored', ...dosyalar], { cwd: kok, stdio: 'inherit', windowsHide: true });
   return typeof sonuc.status === 'number' ? sonuc.status : 1;
 }
 
@@ -1308,11 +1432,18 @@ function ilgiliGerekliMi(sonuc) {
   return sonuc.tam === true && sonuc.neden.some((n) => n.includes(ILGILI_GEREKLI));
 }
 
+/**
+ * ARC-467: kök vitest'in `exclude`unda SABİT olan yollar (vitest.config.ts: `apps/**` kendi Vitest'i ve yeni-site.yml'de koşar, `tests/smoke/**` ayrı yapılandırma,
+ * `tests/e2e/empirical_*` canlı DB). Bunlar vitest'siz listeye girince harita onları ölçemediği için "her zaman koşan" sayılıyor (apps/site tek başına 800+ dosya)
+ * ve seçim oranı büyüyen apps/site yüzünden %50'yi aşıyordu (#4165: 1024/2029). Kök paket koşusunda zaten hiç koşmazlar; listeden çıkarmak seçimi gevşetmez.
+ */
+const KOK_VITEST_DISI = /^(?:apps\/|tests\/smoke\/|tests\/e2e\/empirical_[^/]*\.test\.[cm]?[jt]sx?$)/;
+
 /** `git ls-files` ile test dosyaları (vitest'siz kip): vitest listesinin ÜST KÜMESİ (dışlanan testler de olabilir; dağıtıcı kendi listesiyle kesiştirir). */
 function gitTestListesi(gitCalistir, kok) {
   const ham = gitCalistir(['-C', kok, 'ls-files', '-z']);
   return yollariAyir(ham.endsWith('\0') || ham === '' ? ham : `${ham}\0`)
-    .filter((y) => TEST_DESENI.test(y) && fs.existsSync(path.join(kok, y)))
+    .filter((y) => TEST_DESENI.test(y) && !KOK_VITEST_DISI.test(y) && fs.existsSync(path.join(kok, y)))
     .sort();
 }
 
@@ -1330,6 +1461,7 @@ async function calistir(argv, secenekler = {}) {
     kok: kokVarsayilan = kokDizini(),
     yaz = (m) => process.stdout.write(m),
     vitestKos = vitestiKos,
+    siteVitestKos = siteVitestiKos,
     uygulamaKos = uygulamaVitestiKos,
     uygulamaAyari = null,
   } = secenekler;
@@ -1340,6 +1472,7 @@ async function calistir(argv, secenekler = {}) {
   let uygulamaPlani = null;
   const argGuvenli = argumanlarGuvenli(argv);
   let kokKullanilan = kokVarsayilan;
+  let yerelDegisen = [];
   try {
     const arg = argumanlariCoz(argv);
     const kok = arg.kok ? path.resolve(arg.kok) : kokVarsayilan;
@@ -1369,6 +1502,8 @@ async function calistir(argv, secenekler = {}) {
         );
       }
     } else degisen = yollariAyir(gitCalistir(['-C', kok, ...GIT_ARGUMANLARI]));
+    // ARC-423/449: site bekçisi ve ESLint ham değişen listeyle çalışır (uygulama ayrımından ÖNCE).
+    if (arg.yerel) yerelDegisen = degisen;
     // ALT-303: `--yerel`de `apps/<ad>/` yolları kök seçimden ayrılır (kök harita `apps`'i bilmez ve kök vitest onu dışlar: eskiden hepsi TAM'a düşüp HİÇ test koşmuyordu).
     const hamDegisenSayisi = Array.isArray(degisen) ? degisen.length : 0;
     if (arg.yerel) {
@@ -1431,13 +1566,45 @@ async function calistir(argv, secenekler = {}) {
   if (argGuvenli.yerel) {
     // Uygulamaların seçimi kök oturumu KAPANDIKTAN sonra (aynı anda iki vitest oturumu açık kalmaz) ve kök kolu hata verse de koşar.
     const uygulamalar = uygulamaPlani && uygulamaPlani.uygulamalar.size > 0 ? await uygulamaSecimleri(uygulamaPlani, kokKullanilan, oturumAc) : [];
+    let cikisKodu;
+    let donus;
     if (uygulamalar.length === 0) {
       if (!sonuc) sonuc = tamSonuc(['seçim sonucu üretilemedi: güvenli tarafta tam'], testler);
-      return { ...sonuc, cikisKodu: yerelBitir(sonuc, testler.length, argGuvenli, vitestKos, kokKullanilan, yaz) };
+      cikisKodu = yerelBitir(sonuc, testler.length, argGuvenli, vitestKos, kokKullanilan, yaz);
+      donus = sonuc;
+    } else {
+      cikisKodu = yerelUygulamaliBitir(sonuc, testler.length, uygulamalar, argGuvenli, { vitestKos, uygulamaKos }, kokKullanilan, yaz);
+      const ozet = uygulamalar.map((u) => ({ ad: u.ad, paket: u.paket, tam: u.sonuc.tam, secilen: u.sonuc.secilen, neden: u.sonuc.neden }));
+      donus = { ...(sonuc || { tam: false, secilen: [], neden: ['kökte değişiklik yok: kök seçimi atlandı'] }), uygulamalar: ozet };
     }
-    const cikisKodu = yerelUygulamaliBitir(sonuc, testler.length, uygulamalar, argGuvenli, { vitestKos, uygulamaKos }, kokKullanilan, yaz);
-    const ozet = uygulamalar.map((u) => ({ ad: u.ad, paket: u.paket, tam: u.sonuc.tam, secilen: u.sonuc.secilen, neden: u.sonuc.neden }));
-    return { ...(sonuc || { tam: false, secilen: [], neden: ['kökte değişiklik yok: kök seçimi atlandı'] }), uygulamalar: ozet, cikisKodu };
+    // ARC-423: TAM'a düşse de apps/site bekçisi koşar (kök vitest apps/** dışlar). ALT-303: site uygulaması zaten seçildiyse (fs okuyan testler hep koşar) tekrar koşmaz.
+    const siteEk = uygulamalar.some((u) => u.ad === 'site') ? [] : siteEkTestleri(yerelDegisen);
+    if (siteEk.length > 0) {
+      if (argGuvenli.kuru) siteEk.forEach((t) => yaz(`  apps/site/${t}\n`));
+      else {
+        const k = siteVitestKos(kokKullanilan, siteEk);
+        if (cikisKodu === 0) cikisKodu = k;
+      }
+    }
+    // ARC-449: değişen dosyalarda ESLint (TAM'a düşse de koşar; vana: VENTHUB_TEST_ILGILI_LINT=0).
+    if (process.env.VENTHUB_TEST_ILGILI_LINT !== '0') {
+      const lint = lintDosyalari(yerelDegisen, (y) => fs.existsSync(path.join(kokKullanilan, y)));
+      if (lint.yoksayilan > 0) yaz(`ESLint: ${lint.yoksayilan} değişen dosya yapılandırmada yoksayılı (apps/ (site dışı), scripts/, tests/, supabase/); lint edilmedi.\n`);
+      if (lint.kes) yaz(`ESLint atlandı: ${lint.sayi} değişen kod dosyası (tavan ${LINT_TAVAN}); lint CI'da koşar.\n`);
+      else {
+        // Kök yapılandırması ve apps/site yapılandırması ayrı koşar (CI'daki gibi); biri kırmızıysa çıkış kodu kırmızı.
+        for (const [dosyalar, ayar, ad] of [[lint.dosyalar, [], 'ESLint'], [lint.site, SITE_LINT_AYAR, 'ESLint (apps/site)']]) {
+          if (dosyalar.length === 0) continue;
+          if (argGuvenli.kuru) dosyalar.forEach((d) => yaz(`  eslint ${d}${ayar.length > 0 ? ' [apps/site yapılandırması]' : ''}\n`));
+          else {
+            yaz(`${ad}: ${dosyalar.length} değişen kod dosyası\n`);
+            const l = eslintiKos(kokKullanilan, dosyalar, yaz, ayar);
+            if (cikisKodu === 0) cikisKodu = l;
+          }
+        }
+      }
+    }
+    return { ...donus, cikisKodu };
   }
   yazCikti(sonuc, argGuvenli, ortam, yaz, testler.length);
   return sonuc;
@@ -1506,6 +1673,7 @@ module.exports = {
   FS_OKUMA_DESENI,
   HARITA_SURUMU,
   ICE_AKTARILABILIR,
+  KOK_VITEST_DISI,
   KURESEL_GIRDILER,
   SINIFLAYICIDAN_ALINMAYAN,
   TEST_DESENI,
@@ -1527,7 +1695,12 @@ module.exports = {
   parcala,
   sabitOnek,
   satirTemizle,
+  SITE_EK_TESTLER,
   sec,
+  siteEkTestleri,
+  lintDosyalari,
+  LINT_TAVAN,
+  SITE_LINT_AYAR,
   suslerleAc,
   tabanBul,
   tazelikHesapla,
@@ -1536,6 +1709,9 @@ module.exports = {
   uygulamaKomutu,
   uygulamaSec,
   vitestOturumuAc,
+  kosuOzeti,
+  raporuBitir,
+  raporYolu,
   yerelDegisenler,
   yerelDegisenlerAyrintili,
   yoluNormalle,

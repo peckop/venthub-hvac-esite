@@ -75,14 +75,26 @@ const OZELLIK_GRUP: SatirVerisi = { id: 'og', kod: 'performans', etiket_tr: 'Per
 const OZELLIK: SatirVerisi = { id: 'oz', anahtar: 'debi_m3h', etiket_tr: 'Debi', etiket_en: 'Airflow', grup: 'performans', birim: 'm³/h', bicim: null, sira: 1, ...ICLER }
 const ALAN: SatirVerisi = { id: 'u-1', kume_id: null, kod: 'mutfak', sira: 1, ad_tr: 'Mutfak', ad_en: 'Kitchen', adres_tr: null, adres_en: null, onay: 'x', ...ICLER }
 const BAGLANTI: SatirVerisi = { id: 'b-1', aile_id: 'a-l', alan_id: 'u-1', ...ICLER }
+const MAHAL: SatirVerisi = { id: 'h-1', kod: 'konut', tip: 'bina', ad_tr: 'Konut', ad_en: 'Residential', mekanlar: [], baslik_tr: null, baslik_en: null, alt_tr: null, alt_en: null, hikaye_metin_tr: null, hikaye_metin_en: null, ...ICLER }
+const PARCA: SatirVerisi = { id: 'p-1', mahal_id: 'h-1', bolum_id: 'bo-1', sira: 0, ...ICLER }
+const BOLUM: SatirVerisi = { id: 'bo-1', alan_id: 'u-1', kod: 'banyo', sira: 0, ad_tr: 'Banyo', ad_en: 'Bath', kural_etiket: null, kural_tur: [], ...ICLER }
+const KALEM: SatirVerisi = { id: 'kl-1', bolum_id: 'bo-1', aile_id: 'a-l', sira: 0, haric: false, ...ICLER }
 const KADEME: SatirVerisi = {
   id: 'kd-1', model_id: 'mo-1', kademe_no: 1, etiket_tr: 'En düşük', etiket_en: 'Lowest', guc_w: 12, akim_a: null, devir_dk: null, debi_m3h: 180, basinc_pa: null,
-  ses_lp_dba: 28, egri_pq: null, egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: 'statik', kalite: 'B', ...ICLER,
+  ses_lp_dba: 28, ses_lp_mesafe_m: 2, egri_pq: null, egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: 'statik', kalite: 'B', ...ICLER,
 }
+/** `React.cache` argümanları kimlikle karşılaştırır: aynı render'da aynı dizi örneği tek okuma sayılır (liste testi bunu ölçer). */
+const SERI_MODEL_KIMLIKLERI: readonly string[] = ['mo-1']
 const SSS: SatirVerisi = { id: 's-1', kategori_id: 'k-fan', sira: 1, soru_tr: 'Soru', soru_en: 'Question', cevap_tr: 'Cevap', cevap_en: 'Answer', ...ICLER }
 const AYAR: SatirVerisi = {
-  id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle', sirket: { unvan: 'ic' }, yasal_deger: {}, satis_kipi: 'ic', ...ICLER,
+  id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle', sosyal: [], sirket: { unvan: 'ic' }, yasal_deger: {}, satis_kipi: 'ic', ...ICLER,
 }
+
+const YASAL: SatirVerisi = {
+  id: 'y-1', kod: 'kvkk', baslik_tr: 'KVKK', baslik_en: 'Privacy', govde_tr: 'Gövde', govde_en: 'Body', surum: '1.0', yururluk: '2026-01-01', ...ICLER,
+}
+/** Yasal metin okumalarının sabit günü (sürüm kuralının "bugün"ü; yükleyici anahtarında gün vardır). */
+const BUGUN = '2026-12-14'
 
 const TABLOLAR = {
   katalog_kategori: [KATEGORI],
@@ -96,9 +108,16 @@ const TABLOLAR = {
   katalog_ozellik_deger: [],
   uygulama_alani: [ALAN],
   katalog_aile_uygulama: [BAGLANTI],
+  uygulama_mahal: [MAHAL],
+  uygulama_mahal_parca: [PARCA],
+  uygulama_bolumu: [BOLUM],
+  uygulama_bolum_kalemi: [KALEM],
   katalog_model_kademe: [KADEME],
   katalog_kategori_sss: [SSS],
   vitrin_ayari: [AYAR],
+  icerik_yasal: [YASAL, { ...YASAL, id: 'y-2', surum: '2.0', yururluk: '2027-01-01' }],
+  icerik_yazi: [{ id: 'yz-1', kod: 'fan', tur: 'rehber', slug_tr: 'fan', slug_en: null, baslik_tr: 'Fan', baslik_en: null, kart_ozeti_tr: 'Özet', kart_ozeti_en: null, raf: 'konfor', ...ICLER }],
+  icerik_yazi_aile: [{ id: 'ya-1', yazi_id: 'yz-1', aile_id: 'a-l', sira: 10, ...ICLER }],
 }
 
 let sahte: SahteVeritabani
@@ -106,8 +125,8 @@ const kalici = sahteNextOnbellegi()
 afterAll(() => kalici.sok())
 
 /**
- * Bellekli (React.cache) 17 katalog yükleyicisi (URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
- * kategoriSssYukle ve vitrinAyariYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
+ * Bellekli (React.cache) 34 katalog yükleyicisi (URN-202: markaSerileriYukle; URN-212 D4: rehberListesiYukle ve rehberAileBaglariYukle;URN-212 D3: mahalListesiYukle, mahalParcalariYukle, uygulamaBolumleriYukle, bolumKalemleriYukle, aileUygulamaEtiketleriYukle ve yayindakiSerilerYukle; URN-212: fotografliModellerYukle; URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
+ * kategoriSssYukle ve vitrinAyariYukle; URN-197: yasalMetniYukle ve yasalMetinleriYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
  * buradan beslenir: yeni yükleyici eklenince iki test birden kapsar, listede unutulması "sarmal sayısı" testini düşürür.
  * Fiyat yükleyicileri (vitrinFiyatlariYukle, modelFiyatiYukle) bu listede DEĞİLDİR: çerezli sunucu istemcisi kullanırlar.
  */
@@ -116,19 +135,48 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['kategoriYukle', () => yukleyici.kategoriYukle('fanlar', 'tr')],
   ['markaListesiYukle', () => yukleyici.markaListesiYukle()],
   ['markaYukle', () => yukleyici.markaYukle('vortice')],
+  ['markaSerileriYukle', () => yukleyici.markaSerileriYukle()],
   ['aileYukle', () => yukleyici.aileYukle('lineo-tr', 'tr')],
+  ['aileAgirYukle', () => yukleyici.aileAgirYukle('a-l')],
   ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
+  ['aileModelSiralariYukle', () => yukleyici.aileModelSiralariYukle('a-l')],
+  ['seriModelleriTopluYukle', () => yukleyici.seriModelleriTopluYukle(['a-l'])],
+  ['yayindakiSkularYukle', () => yukleyici.yayindakiSkularYukle(SERI_MODEL_KIMLIKLERI)],
+  ['yayindakiModelAdlariYukle', () => yukleyici.yayindakiModelAdlariYukle(SERI_MODEL_KIMLIKLERI)],
   ['ustAileYukle', () => yukleyici.ustAileYukle('lineo-serisi', 'tr')],
+  ['ustAileKimlikleYukle', () => yukleyici.ustAileKimlikleYukle('ua-l')],
+  ['ustAileIcerikYukle', () => yukleyici.ustAileIcerikYukle('ua-l')],
   ['ustAileSerileriYukle', () => yukleyici.ustAileSerileriYukle('ua-l')],
+  ['kategoriSerileriYukle', () => yukleyici.kategoriSerileriYukle('k-fan')],
+  ['kategoriModelSayilariYukle', () => yukleyici.kategoriModelSayilariYukle()],
+  ['menuKategoriAgaciYukle', () => yukleyici.menuKategoriAgaciYukle()],
   ['modelYukle', () => yukleyici.modelYukle('VRT-1')],
   ['modelAdresiyleYukle', () => yukleyici.modelAdresiyleYukle('m1-tr-p-vrt-1', 'tr')],
   ['modelGorselleriYukle', () => yukleyici.modelGorselleriYukle('mo-1')],
+  ['modelGalerileriYukle', () => yukleyici.modelGalerileriYukle(['mo-1'])],
+  ['fotografliModellerYukle', () => yukleyici.fotografliModellerYukle()],
+  ['seriGorselYollariYukle', () => yukleyici.seriGorselYollariYukle()],
   ['ozellikSozlugunuYukle', () => yukleyici.ozellikSozlugunuYukle()],
   ['uygulamaAlanlariYukle', () => yukleyici.uygulamaAlanlariYukle()],
   ['aileUygulamaAlanlariYukle', () => yukleyici.aileUygulamaAlanlariYukle('a-l')],
+  ['mahalListesiYukle', () => yukleyici.mahalListesiYukle()],
+  ['mahalParcalariYukle', () => yukleyici.mahalParcalariYukle()],
+  ['uygulamaBolumleriYukle', () => yukleyici.uygulamaBolumleriYukle()],
+  ['bolumKalemleriYukle', () => yukleyici.bolumKalemleriYukle()],
+  ['aileUygulamaEtiketleriYukle', () => yukleyici.aileUygulamaEtiketleriYukle()],
+  ['yayindakiSerilerYukle', () => yukleyici.yayindakiSerilerYukle()],
   ['modelKademeleriYukle', () => yukleyici.modelKademeleriYukle('mo-1')],
+  ['seriSesKademeleriYukle', () => yukleyici.seriSesKademeleriYukle(SERI_MODEL_KIMLIKLERI, 'tr')],
+  ['seriEgriKademeleriYukle', () => yukleyici.seriEgriKademeleriYukle(SERI_MODEL_KIMLIKLERI, 'tr')],
   ['kategoriSssYukle', () => yukleyici.kategoriSssYukle('k-fan')],
+  ['tumSssYukle', () => yukleyici.tumSssYukle()],
   ['vitrinAyariYukle', () => yukleyici.vitrinAyariYukle()],
+  ['yasalMetniYukle', () => yukleyici.yasalMetniYukle('kvkk', BUGUN)],
+  ['yasalMetinleriYukle', () => yukleyici.yasalMetinleriYukle(BUGUN)],
+  ['rehberListesiYukle', () => yukleyici.rehberListesiYukle()],
+  ['rehberAileBaglariYukle', () => yukleyici.rehberAileBaglariYukle()],
+  ['yaziOzetleriYukle', () => yukleyici.yaziOzetleriYukle()],
+  ['yaziYukle', () => yukleyici.yaziYukle('a-yazi')],
 ]
 
 beforeEach(() => {
@@ -185,12 +233,90 @@ describe('yükleyici sarmalı', () => {
     expect(sahte.cagrilar.every((c) => c.tablo === 'katalog_ust_aile')).toBe(true)
   })
 
+  it('ustAileKimlikleYukle (URN-260): kimlikle okur, yayında olmayan ya da olmayan kimlik null verir; kimlik başına ayrı sorgudur', async () => {
+    expect(await yukleyici.ustAileKimlikleYukle('ua-l')).toMatchObject({ id: 'ua-l', ad: 'Lineo', slug_tr: 'lineo-serisi', slug_en: 'lineo-range' })
+    expect(await yukleyici.ustAileKimlikleYukle('ua-yok')).toBeNull()
+    expect(sahte.cagrilar).toHaveLength(2)
+    expect(sahte.cagrilar.every((c) => c.tablo === 'katalog_ust_aile' && c.suzgecler.some((s) => s.kolon === 'id'))).toBe(true)
+  })
+
   it('ustAileSerileriYukle: üst aile kimliğine bağlı serileri verir; farklı kimlik ayrı sorgudur', async () => {
     const seriler = await yukleyici.ustAileSerileriYukle('ua-l')
     expect(seriler.map((s) => s.id)).toEqual(['a-l-ust'])
     expect(await yukleyici.ustAileSerileriYukle('ua-yok')).toEqual([])
     expect(sahte.cagrilar).toHaveLength(2)
     expect(sahte.cagrilar.every((c) => c.tablo === 'katalog_aile')).toBe(true)
+  })
+
+  it('kategoriSerileriYukle: kategori kimliğine bağlı serileri verir; farklı kimlik ayrı sorgudur (URN-189 D1)', async () => {
+    const seriler = await yukleyici.kategoriSerileriYukle('k-fan')
+    expect(seriler.map((s) => s.id).sort()).toEqual(['a-l', 'a-l-ust'])
+    expect(await yukleyici.kategoriSerileriYukle('k-yok')).toEqual([])
+    expect(sahte.cagrilar).toHaveLength(2)
+    expect(sahte.cagrilar.every((c) => c.tablo === 'katalog_aile')).toBe(true)
+    expect(sahte.cagrilar[0]?.suzgecler).toContainEqual({ tur: 'eq', kolon: 'kategori_id', deger: 'k-fan' })
+  })
+
+  it('kategoriModelSayilariYukle: kategori başına yayındaki model sayısı, TEK sorgu (katalog_aile + gömülü model sayımı); argümansız tekrarda sorgu atmaz (URN-213)', async () => {
+    const ilk = await yukleyici.kategoriModelSayilariYukle()
+    expect(ilk).toMatchObject([{ kategori_id: 'k-fan', model_sayisi: 1, kapak_gorsel_yol: null }])
+    // URN-244: aynı tek sorgudan kategorinin seri listesi de gelir (yeni sorgu yok).
+    expect(ilk[0]?.seriler).toHaveLength(1)
+    expect(await yukleyici.kategoriModelSayilariYukle()).toBe(ilk)
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_aile'])
+    expect(sahte.cagrilar[0]?.gomulu).toEqual(['katalog_model'])
+    expect(sunucuIstemcisi).not.toHaveBeenCalled()
+  })
+
+  it('fotografliModellerYukle: model fotoğrafı olan model kimlikleri, argümansız (tüm şeritler tek okuma); tekrarda sorgu atmaz (URN-212)', async () => {
+    const ilk = await yukleyici.fotografliModellerYukle()
+    expect(ilk).toEqual(['mo-1'])
+    expect(await yukleyici.fotografliModellerYukle()).toBe(ilk)
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_model_gorsel'])
+    expect(sunucuIstemcisi).not.toHaveBeenCalled()
+  })
+
+  it('menuKategoriAgaciYukle: sayfaların ağacıyla AYNI servis ve AYNI veri, ama AYRI önbellek girdisi (menü etiketi sayfa etiketinden ayrıdır, URN-213)', async () => {
+    const sayfaAgaci = await yukleyici.kategoriAgaciYukle()
+    const menuAgaci = await yukleyici.menuKategoriAgaciYukle()
+    expect(menuAgaci).toEqual(sayfaAgaci)
+    expect(await yukleyici.menuKategoriAgaciYukle()).toBe(menuAgaci)
+    // Ayrı girdi: iki okuma da veritabanına gider (tek girdi olsaydı ikincisi önbellekten gelir ve 1 sorgu olurdu).
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_kategori', 'katalog_kategori'])
+    expect(sunucuIstemcisi).not.toHaveBeenCalled()
+  })
+
+  it('seriSesKademeleriYukle (URN-260, URN-341): TEK sorgu, yalnız model_id/kademe_no/etiketler/ses_lp_dba/ses_lp_mesafe_m; Lp boş satır ve başka model gelmez; boş liste sorgu atmaz', async () => {
+    const bos = { ...KADEME, id: 'kd-2', kademe_no: 2, ses_lp_dba: null }
+    const baska = { ...KADEME, id: 'kd-3', model_id: 'mo-2', kademe_no: 1, ses_lp_dba: 31, ses_lp_mesafe_m: null }
+    const dis = { ...KADEME, id: 'kd-4', model_id: 'mo-9', kademe_no: 1, ses_lp_dba: 40 }
+    sahte = sahteVeritabani({ tablolar: { ...TABLOLAR, katalog_model_kademe: [KADEME, bos, baska, dis] } })
+    okumaIstemcisi.mockImplementation(() => sahte.istemci)
+    const satirlar = await yukleyici.seriSesKademeleriYukle(['mo-2', 'mo-1'], 'tr')
+    // Ölçüm mesafesi kademe satırından okunur (URN-341): 2 m ve bilinmeyen (null) ayrı gelir, sabit 3 m yok.
+    expect(satirlar.map((s) => [s.model_id, s.kademe_no, s.ses_lp_dba, s.ses_lp_mesafe_m])).toEqual([['mo-1', 1, 28, 2], ['mo-2', 1, 31, null]])
+    expect(Object.keys(satirlar[0] ?? {}).sort()).toEqual(['etiket_en', 'etiket_tr', 'kademe_no', 'model_id', 'ses_lp', 'ses_lp_dba', 'ses_lp_mesafe_m'])
+    // İki model, TEK sorgu (model başına değil).
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_model_kademe'])
+    sahte.cagrilar.length = 0
+    expect(await yukleyici.seriSesKademeleriYukle([], 'tr')).toEqual([])
+    expect(sahte.cagrilar).toHaveLength(0)
+  })
+
+  it('seriEgriKademeleriYukle (URN-278): TEK sorgu, yalnız model_id/kademe_no/etiketler/egri_pq; eğrisi boş satır ve başka model gelmez; boş liste sorgu atmaz', async () => {
+    const egrili = { ...KADEME, egri_pq: [[0, 60], [180, 0]] }
+    const bos = { ...KADEME, id: 'kd-2', kademe_no: 2, egri_pq: null }
+    const baska = { ...KADEME, id: 'kd-3', model_id: 'mo-2', kademe_no: 1, egri_pq: [[0, 40], [90, 0]] }
+    const dis = { ...KADEME, id: 'kd-4', model_id: 'mo-9', kademe_no: 1, egri_pq: [[0, 40], [90, 0]] }
+    sahte = sahteVeritabani({ tablolar: { ...TABLOLAR, katalog_model_kademe: [egrili, bos, baska, dis] } })
+    okumaIstemcisi.mockImplementation(() => sahte.istemci)
+    const satirlar = await yukleyici.seriEgriKademeleriYukle(['mo-2', 'mo-1'], 'tr')
+    expect(satirlar.map((s) => [s.model_id, s.kademe_no])).toEqual([['mo-1', 1], ['mo-2', 1]])
+    expect(Object.keys(satirlar[0] ?? {}).sort()).toEqual(['egri_pq', 'etiket_en', 'etiket_tr', 'kademe_no', 'model_id'])
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_model_kademe'])
+    sahte.cagrilar.length = 0
+    expect(await yukleyici.seriEgriKademeleriYukle([], 'tr')).toEqual([])
+    expect(sahte.cagrilar).toHaveLength(0)
   })
 
   it('modelKademeleriYukle ve kategoriSssYukle: ebeveyn kimliğine bağlıdır, farklı kimlik ayrı sorgudur, kendi tablosunu okur (URN-195)', async () => {
@@ -209,9 +335,50 @@ describe('yükleyici sarmalı', () => {
 
   it('vitrinAyariYukle: tek sorgu, iç kolon sızmaz (şirket, yasal değer, satış kipi); argümansız tekrarda sorgu atmaz (URN-195)', async () => {
     const ilk = await yukleyici.vitrinAyariYukle()
-    expect(ilk).toEqual({ id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle' })
+    expect(ilk).toEqual({ id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle', sosyal: [] })
     expect(await yukleyici.vitrinAyariYukle()).toBe(ilk)
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['vitrin_ayari'])
+  })
+
+  it('yasalMetniYukle: yürürlükteki sürümü verir (gelecek tarihli gelmez), iç kolon sızmaz; aynı gün tek sorgu, başka gün ayrı sorgu; kod ayrı sorgudur (URN-197)', async () => {
+    const ilk = await yukleyici.yasalMetniYukle('kvkk', BUGUN)
+    expect(ilk).toEqual({ id: 'y-1', kod: 'kvkk', baslik_tr: 'KVKK', baslik_en: 'Privacy', govde_tr: 'Gövde', govde_en: 'Body', surum: '1.0', yururluk: '2026-01-01' })
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toBe(ilk)
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['icerik_yasal'])
+
+    // Yürürlük günü: 2027-01-01'de 2.0 görünür; bu ayrı bir gün anahtarıdır, dünkü girdi onu yanıtlamaz.
+    expect((await yukleyici.yasalMetniYukle('kvkk', '2027-01-01'))?.surum).toBe('2.0')
+    expect(sahte.cagrilar).toHaveLength(2)
+    expect(await yukleyici.yasalMetniYukle('cerez', BUGUN)).toBeNull()
+    expect(sahte.cagrilar).toHaveLength(3)
+    expect(sahte.cagrilar.map((c) => c.suzgecler[0])).toEqual([
+      { tur: 'eq', kolon: 'kod', deger: 'kvkk' },
+      { tur: 'eq', kolon: 'kod', deger: 'kvkk' },
+      { tur: 'eq', kolon: 'kod', deger: 'cerez' },
+    ])
+  })
+
+  it('yürürlük tarihi null olan sürüm hiç gösterilmez: metin yükleyicisi null verir, liste yükleyicisi o kodu dışarıda bırakır (OPS kararı c, URN-197)', async () => {
+    const tarihsizYeni = { ...YASAL, id: 'y-n9', surum: '9.0', yururluk: null }
+    const yalnizTarihsiz = { ...YASAL, id: 'y-t1', kod: 'tarihsiz-metin', yururluk: null }
+    sahte = sahteVeritabani({ tablolar: { ...TABLOLAR, icerik_yasal: [tarihsizYeni, YASAL, yalnizTarihsiz] } })
+    expect((await yukleyici.yasalMetniYukle('kvkk', BUGUN))?.id).toBe('y-1')
+    expect(await yukleyici.yasalMetniYukle('tarihsiz-metin', BUGUN)).toBeNull()
+    expect((await yukleyici.yasalMetinleriYukle(BUGUN)).map((m) => [m.kod, m.surum])).toEqual([['kvkk', '1.0']])
+  })
+
+  it('yasalMetniYukle: bugün verilmezse gerçek tarih kullanılır ve aynı gün içinde tekrar sorgu atmaz', async () => {
+    await yukleyici.yasalMetniYukle('kvkk')
+    await yukleyici.yasalMetniYukle('kvkk')
+    expect(sahte.cagrilar).toHaveLength(1)
+  })
+
+  it('yasalMetinleriYukle: gövdesiz özet verir, aynı gün tek sorgu; sürümü gelecekte olan kod yok (URN-197)', async () => {
+    const liste = await yukleyici.yasalMetinleriYukle(BUGUN)
+    expect(liste).toEqual([{ id: 'y-1', kod: 'kvkk', baslik_tr: 'KVKK', baslik_en: 'Privacy', surum: '1.0', yururluk: '2026-01-01' }])
+    expect(await yukleyici.yasalMetinleriYukle(BUGUN)).toBe(liste)
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['icerik_yasal'])
+    expect((await yukleyici.yasalMetinleriYukle('2027-01-01')).map((m) => m.surum)).toEqual(['2.0'])
   })
 
   it('dil bağımsız yükleyiciler argümansız çağrılıp tekrarlandığında tek sorgu atar', async () => {
@@ -234,8 +401,9 @@ describe('yükleyici sarmalı', () => {
   })
 
   it('her yükleyici React.cache ile sarılıdır (sarmal sayısı = bellekli yükleyici sayısı)', () => {
-    // 14 bellekli yükleyici + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
-    // modelOzellikleriYukle sözlüğü bellekli yükleyiciden alan düz işlevdir.
+    // 30 bellekli yükleyici (`YUKLEYICILER.length`) + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
+    // modelOzellikleriYukle sözlüğü bellekli yükleyiciden alan düz işlevdir; yasalMetniYukle ve yasalMetinleriYukle "bugün" varsayılanını
+    // sarmalın DIŞINDA çözüp günü argüman olarak bellekli sarmala verir (URN-197), yani her biri tek sarmaldır.
     expect(bellekleyici.depoSayisi()).toBe(YUKLEYICILER.length + 1)
   })
 
@@ -324,13 +492,27 @@ describe('fiyat yükleyicileri (D4)', () => {
       yukleyici.aileModelleriYukle('a-l'),
       yukleyici.ustAileYukle('lineo-serisi', 'tr'),
       yukleyici.ustAileSerileriYukle('ua-l'),
+      yukleyici.kategoriSerileriYukle('k-fan'),
+      yukleyici.kategoriModelSayilariYukle(),
       yukleyici.modelYukle('VRT-1'),
       yukleyici.modelGorselleriYukle('mo-1'),
+      yukleyici.fotografliModellerYukle(),
+      yukleyici.seriGorselYollariYukle(),
       yukleyici.ozellikSozlugunuYukle(),
       yukleyici.uygulamaAlanlariYukle(),
       yukleyici.aileUygulamaAlanlariYukle('a-l'),
+      yukleyici.mahalListesiYukle(),
+      yukleyici.mahalParcalariYukle(),
+      yukleyici.uygulamaBolumleriYukle(),
+      yukleyici.bolumKalemleriYukle(),
+      yukleyici.aileUygulamaEtiketleriYukle(),
+      yukleyici.yayindakiSerilerYukle(),
+      yukleyici.yasalMetniYukle('kvkk', BUGUN),
+      yukleyici.yasalMetinleriYukle(BUGUN),
+      yukleyici.rehberListesiYukle(),
+      yukleyici.rehberAileBaglariYukle(),
     ])
-    expect(okumaIstemcisi).toHaveBeenCalledTimes(13)
+    expect(okumaIstemcisi).toHaveBeenCalledTimes(27)
     expect(sunucuIstemcisi).not.toHaveBeenCalled()
   })
 
@@ -341,7 +523,7 @@ describe('fiyat yükleyicileri (D4)', () => {
 })
 
 describe('yükleyici hata yolları', () => {
-  // 17 yükleyicinin HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
+  // 31 yükleyicinin (`YUKLEYICILER.length`) HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
   // değilse atış eşzamanlı olur (`cagir()` satırı testi düşürür): `.then/.catch` ile ya da `await` olmadan kullanan çağıranlar
   // reddedilen söz yerine istisna alır, hata yolu çağırana göre ayrışır.
   it.each(YUKLEYICILER)('%s: okuma istemcisi kurulamazsa (ortam eksik) hata aynen yükselir (reddedilen söz)', async (_ad, cagir) => {
@@ -363,12 +545,16 @@ describe('yükleyici hata yolları', () => {
   it('veri boşken yükleyiciler boş dizi ya da null verir (hata değil)', async () => {
     sahte = sahteVeritabani({ tablolar: {} })
     expect(await yukleyici.kategoriAgaciYukle()).toEqual([])
+    expect(await yukleyici.kategoriModelSayilariYukle()).toEqual([])
     expect(await yukleyici.kategoriYukle('yok', 'tr')).toBeNull()
     expect(await yukleyici.modelAdresiyleYukle('yok-p-x-1', 'tr')).toBeNull()
     // URN-195: kademe ve SSS boş dizi, ayar satırı yoksa null (hata değil).
     expect(await yukleyici.modelKademeleriYukle('mo-1')).toEqual([])
     expect(await yukleyici.kategoriSssYukle('k-fan')).toEqual([])
     expect(await yukleyici.vitrinAyariYukle()).toBeNull()
+    // URN-197: yürürlükte sürüm yoksa metin null (boş metin değil), liste boş dizi.
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toBeNull()
+    expect(await yukleyici.yasalMetinleriYukle(BUGUN)).toEqual([])
   })
 })
 
@@ -397,7 +583,8 @@ describe('yukleyici.ts kaynağı', () => {
   })
 
   it('kalıcı önbellekteki her okuma çerezsiz istemciyi kullanır; çerezli fabrika yalnız fiyat sarmalındadır', () => {
-    const okumalar = kod.match(/oku: \(\) => \w+\((\w+)\(\)/g) ?? []
+    // İki biçim: doğrudan `oku: () => servis(vitrinOkumaIstemcisi()…` ve Map sonucunu diziye çeviren `oku: async () => [...(await servis(vitrinOkumaIstemcisi()…` (aileModelSiralariYukle).
+    const okumalar = kod.match(/oku: (?:async )?\(\) => (?:\[\.\.\.\(await )?\w+\((\w+)\(\)/g) ?? []
     expect(okumalar).toHaveLength(YUKLEYICILER.length)
     for (const okuma of okumalar) expect(okuma).toContain('(vitrinOkumaIstemcisi()')
     expect(kod.match(/fiyatOkumaIstemcisi/g) ?? []).toHaveLength(2)

@@ -1,0 +1,4 @@
+{
+  "aciklama": "ARC-444 yasak kural satırları (benzerlikten bağımsız). Her satır: dizin (regex, depo-göreli yol), yazimBayragi (regex, dosya içeriğinde aranır), muaf (var olan betiklerin yolları), neden. Satırı kural sahibi ekler (Katalog D1d: scripts/db/product-data altına yeni canlı yazıcı yasağı; 68 eski betik muaf). Bozuk satır kapıyı çökertmez, atlanır.",
+  "yasakYazici": []
+}

@@ -1,6 +1,6 @@
 # RLS Yetki Kararı Cetveli — bir politika "bu kullanıcı yönetici mi" sorusunu nereden okur
 
-**Sürüm 1.0 · 2026-09-14 · Şerit: ALTYAPI · Kaynak: REC-322 (REC-321 adım 1 ölçümünden çıktı)**
+**Sürüm 1.1 · 2026-09-14 (§10 eklendi 2026-12-15; §1.1 ve §9 güncellendi 2026-12-25) · Şerit: ALTYAPI · Kaynak: REC-322 (REC-321 adım 1 ölçümünden çıktı); §10: ALT-307; §1.1/§9: ALT-445**
 
 Bu cetvel tek bir soruya cevap verir: **bir RLS politikası ya da yetki yardımcısı,
 uygulama rolünü (admin / moderator / user) hangi JWT talebinden okur.** Cetvel
@@ -9,8 +9,8 @@ yerden okuyordu ve hangisinin doğru olduğu yalnız birinin kod yorumunda yazı
 
 ## 1 · KURAL (tek satır)
 
-> **Uygulama rolü kararı yalnız `public.is_admin_user()` üzerinden verilir** — tek istisna
-> `public.user_profiles` politikalarıdır; onlar **`public.is_admin_claim()`** kullanır.
+> **Uygulama rolü kararı yalnız `public.is_admin_user()` üzerinden verilir** — `user_profiles`
+> politikalarının `public.is_admin_claim()` istisnası ALT-445 ile kalkar (§1.1: artık aynı canlı karar).
 > `request.jwt.claims ->> 'role'` **Postgres rolüdür** (`anon` / `authenticated` /
 > `service_role`) ve **yetki kararı için okunmaz.**
 
@@ -45,6 +45,14 @@ dalının okuduğu politika artık onu çağırmadığı için o dal da döngüs
 `user_profiles` üzerinde artık yönetici sayılmaz — yalnız kendi satırını görür, silme reddedilir.
 Karşılığında claim'siz normal kullanıcı hata almaz. Hook biçimli jetonlarda (bugünkü normal akış)
 davranış birebir aynıdır.
+
+**ALT-445 güncellemesi (25 Aralık 2026, migration `20261225170000_rol_yazma_sertlestirme.sql`, Recep onayıyla birleşince geçerli):** yukarıdaki
+takas ve `is_admin_claim()` ayrımı **kalkar.** `is_admin_user()` jeton claim'ine bakmaz; karar canlı profilden verilir
+(`panel_yonetici_kiracisi() = jwt_tenant_id()`, service_role TRUE, oturumsuz FALSE). Okuma `SECURITY DEFINER` olan
+`panel_yonetici_kiracisi()` ile yapıldığı için `user_profiles` politikaları da aynı kararı çağırır ve özyineleme (54001) doğmaz;
+`is_admin_claim()` bu kararın takma adıdır (ikinci karar mercii kalmaz). Hook biçimli ve claim'siz jetonlar artık aynı sonucu verir.
+Davranış kanıtı: `scripts/db/alt445-golge-sinama.sql` (30 sınama) `src/__tests__/conformance/rol-yazma-pg.test.ts` içinde, CI'da
+`siparis-tetik-pg.yml` zorunlu kipinde koşar.
 
 **Kapılar:** `INV-AUTH-YETKI-DONGUSU-1` (migration metni + bu cetvel) · migration içindeki
 `DO $guard$` bloğu · `scripts/db/checks/arama-davranisi.mjs` `authenticated-iddiasiz` kolu.
@@ -263,6 +271,50 @@ bir `GRANT` ya da `CREATE OR REPLACE` ile ACL sıfırlanırsa kapı gövdede yok
 - `anonymize_user_personal_data`: kapısı `is_admin_user()` (bu bölümün bayat pencereli kaynağı), `p_user_id` için
   kiracı denetimi yok; silme/anonimleştirme geri alınamaz. Tek kiracıda yönetici zaten tüm veriyi yönetir; ikinci kiracı
   geldiği gün kiracılar arası silme riski doğar → Faz 2 (çok kiracı) işi, `ilk satıştan önce` değil.
+  **ALT-355 (22 Aralık 2026, migration `20261222160000_alt355_anonymize_kiraci_kapisi.sql`, Recep onayıyla birleşince geçerli):**
+  kiracı kapısı eklendi (hedef kullanıcının profili ya da herhangi bir tenant_id taşıyan verisi başka kiracıdaysa `forbidden`; profilsiz kullanıcının
+  projesi varsa kiracısı bilinemez, `forbidden`), talep eşleşme kapısı ve satır süzgeçleri eklendi; gölge sınaması (17 kol + 7 mutant) PR yorumunda; sınama betiği depoda değildir, depo döküm kapısı R2 kişisel alanlı INSERT içeren .sql'i reddeder (OPS kararı bekliyor).
+  Kalan sınır: `service_role` çağrısında kiracı her zaman varsayılan kiracıdır (claim yok); çok kiracılı service_role için çağıran sunucu kodu kiracıyı
+  açıkça doğrulamalıdır (Faz 2, ayrı kayıt). `user_projects`'te `tenant_id` kolonu yok.
 
-⚠Bu bölüm **ölçüm ve hüküm**dür; hiçbir fonksiyon değiştirilmedi. Değişiklik gerektiren seçenekler (C ve üç fonksiyonun
+**ALT-445 (25 Aralık 2026, `20261225170000_rol_yazma_sertlestirme.sql`, Recep onayıyla birleşince geçerli):** yukarıdaki bayat pencere
+seçenek C ile kapanır: `is_admin_user()` token claim'i yerine canlı profili okur, rol düşürülen hesap bir sonraki sorguda yönetici sayılmaz
+(oturum iptali gerekmez). Aynı migration `user_profiles` doğrudan yazma yetkisini `anon` ve `authenticated`'dan alır (yazma yalnız
+`SECURITY DEFINER` işlevler ve service_role), `enforce_role_change` aktörün canlı rolünü denetler, son super_admin'in silinmesini
+engelleyen tetik ekler ve `set_user_admin_role`'u tek denetim satırına indirir. Geri alma: `scripts/db/geri-alma/20261225170000_rol_yazma_sertlestirme.geri-al.sql`.
+
+⚠Bu bölüm **ölçüm ve hüküm**dür; 12 Ekim ölçümü sırasında hiçbir fonksiyon değiştirilmedi (değişiklik ALT-445'te, yukarıda). Değişiklik gerektiren seçenekler (C ve üç fonksiyonun
 rol listesi/kiracı süzgeci) migration olduğundan kural 13 ve karar sahibi Recep/ADMIN'dir.
+
+## 10 · RPC HATA KODLARI — istemcinin ayırt edebileceği yedi SQLSTATE (ALT-307 ERP-1b, 2026-12-15)
+
+**Cetvel sahibi: ALTYAPI.** Yetki kapısı olan DEFINER RPC'ler (ERP-1b: `cari_finans_*`, `cari_banka_*`, `cari_teminat_*`, `cari_blokaj_mi`,
+`cari_risk_ozet_oku`, `cari_kimlik_oku`; kaynak: `supabase/migrations/20261215130000_erp1b_cari_proje_yer.sql`) hata iletisini değil
+**SQLSTATE'i** sözleşme sayar: istemci kodu iletiye bakmaz, kodla dallanır. Yeni bir ERP RPC'si bu tablodaki anlamların dışında bir
+anlam yüklemeden önce tabloya satır eklenir (aynı SQLSTATE'e ikinci bir anlam yüklemek aşağıdaki 40001 çakışmasının sebebidir).
+
+**RPC içindeki denetim sırası (her RPC aynı sırayı izler):** kiracı çözülür (42501) → kapı (42501) → argüman, önce zorunlu NULL (22004)
+sonra değer (22023) → veri (P0002 ya da 40001). Kapı argümandan ÖNCE olduğu için yetkisiz çağıran, argüman hatasından kuralın
+varlığını öğrenemez.
+
+| SQLSTATE | Anlam | Kim fırlatır | İstemcinin yapması gereken |
+|---|---|---|---|
+| `42501` | Yetki yok ya da kiracı çözülemedi (oturumsuz, kiracısız, modül/eylem yetkisi eksik, yabancı kiracı) | Her RPC'nin ilk iki adımı; ağaç tetiği kiracı kapısı | "Yetkiniz yok" iletisi; yeniden denemez, yetki kararı değişmeden sonuç değişmez |
+| `22023` | Geçersiz argüman DEĞERİ (negatif vade, tanımsız ödeme türü, aralık dışı limit, boş ya da çok uzun metin, geçersiz IBAN) | RPC içi doğrulama (CHECK'in aynası; ihlal veritabanı günlüğüne satır dökmeden bu kodla döner) | Alan hatası olarak gösterir; kullanıcı değeri düzeltir |
+| `22004` | Zorunlu argüman NULL (`p_beklenen`, `p_blokaj`, `p_cari_id`...) | RPC içi doğrulama | Programlama hatasıdır (form zorunlu alanı vermemiş): kullanıcıya genel hata gösterilir, hata günlüğüne yazılır |
+| `P0002` | Yazma ya da silme hedefi bu kiracıda YOK (olmayan kimlik ile başka kiracının kimliği AYNI kodu alır; varlık sızdırılmaz) | Yazma ve silme RPC'leri | "Kayıt bulunamadı"; listeyi yeniler. **Okuma RPC'leri bu kodu fırlatmaz:** yabancı ya da olmayan kimlik okumada 0 satır, `cari_blokaj_mi`'de NULL döner |
+| `40001` | İyimser kilit: `p_beklenen` (milisaniyeye kırpılmış `updated_at`) satırın güncel değeriyle uyuşmuyor, yani aynı kayıt arada değişti | Finans, banka ve teminat yazma RPC'leri (`for update` satır kilidiyle) | Kaydı **yeniden okur**, kullanıcıya "başkası değiştirdi" der; otomatik tekrar YOK (tekrar, başkasının yazısını ezerdi) |
+| `23505` | Tekillik ihlali: kayıt kodu kopyası, `cari.kullanici_id` kiracıda ikinci cari, birincil banka ya da yetkili yarışı | Tablo kısıtı (RPC çevirmez) | Yeniden okuyup dener (RPC çevirmez) |
+| `23514` | CHECK ya da tetik kuralı: kod değiştirilemez, kod 9 haneyi aştı, cari/yer ağacında döngü, proje `kazanildi` durumundan çıkış, bağlı kullanıcı bu kiracıda değil | Tetikler (`erp_kod_tetigi`, `erp_agac_dongu_kapisi`, `erp_proje_durum_tetigi`, `erp_kullanici_kiraci_kapisi`) ve CHECK'ler | Kuralı ileti metnine bakmadan kullanıcıya "bu işlem kurala aykırı" olarak gösterir; ileti yalnız Sentry içindir |
+
+**⚠40001 ÇAKIŞMASI (açık yazılır):** `maliyet_yenile` (`denetim-izi-standard.md` "Yarım yenileme yok" satırı) AYNI SQLSTATE'i başka anlamda
+kullanır: "yazılan satır sayısı beklenenden az, TÜM parti geri alındı". İki anlam bugün **hangi RPC çağrıldığına göre** ayrışır, ileti metnine
+göre değil: `maliyet_yenile`'de 40001 = parti geri alındı (hiçbir satır yazılmadı); cari yazmalarında 40001 = belirteç bayat, önce yeniden
+oku, aynı yükü körlemesine tekrarlama. İki anlam tek bir ortak yakalayıcıda birleştirilmez; istemci hata ayıklayıcısı RPC adıyla dallanır.
+Üçüncü bir 40001 anlamı gerekirse önce bu çakışma çözülür (ör. cari yazmalarına özel bir kod, yeni bir kod yükleme = bu tablonun güncellenmesi).
+
+**Kapsam dışı (adıyla):** (1) `P0001` migration zamanı nöbetçisinin kodudur (`erp1b guard: ...`); istemci hiç görmez. (2) Tablo yolundaki
+`23503` (bileşik FK) ve `23502` (NOT NULL) istemci yazma yolunun hatalarıdır, RPC sözleşmesi değil. (3) Bu tablo yalnız ERP-1b RPC'lerini
+ve `maliyet_yenile` çakışmasını ölçer; diğer RPC'lerin (`katalog_yukle`, `submit_contact_message` vb.) kod kümesi bu cetvele KARIŞTIRILMADI.
+(4) Tablonun doğruluk ölçüsü gölge betiğidir (`scripts/db/checks/erp1b_cari_proje.sql`, "HATA <sqlstate>" kolları); bu bölüm metindir, çalıştırılan
+şey betiktir.

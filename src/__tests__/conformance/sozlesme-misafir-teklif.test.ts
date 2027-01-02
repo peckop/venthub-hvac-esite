@@ -9,6 +9,7 @@ import {
   anahtarFarki,
   MISAFIR_TEKLIF_GOVDE_ALANLARI,
   MISAFIR_TEKLIF_ILETISIM_ALANLARI,
+  MISAFIR_TEKLIF_ISTEGE_BAGLI_KALEM_ALANLARI,
   MISAFIR_TEKLIF_KALEM_ALANLARI,
   MISAFIR_TEKLIF_YOK_SAYILAN_KALEM_ALANLARI,
   TEKLIF_KAYNAKLARI,
@@ -78,16 +79,32 @@ function edgeKaynaklari(kaynak: string): string[] {
   return [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1])
 }
 
+const ISTEGE_BAGLI: readonly string[] = MISAFIR_TEKLIF_ISTEGE_BAGLI_KALEM_ALANLARI
+/** İstemcinin HER kalemde gönderdiği alanlar (isteğe bağlılar bağlam yoksa gövdede hiç bulunmaz). */
+const ZORUNLU_KALEM_ALANLARI = MISAFIR_TEKLIF_KALEM_ALANLARI.filter((a) => !ISTEGE_BAGLI.includes(a))
+
+/**
+ * Edge'in isteğe bağlı kalem alanlarıyla ilişkisi (STS-3: `selectionContext`). Dağıtım sırası gereği Edge PR'ı (PR-2) migration
+ * prod'a inmeden birleşmez; o güne dek Edge bu alana HİÇ dokunmaz ve beklenen küme yalnız zorunlu alanlardır. Edge alana BİR KEZ
+ * dokunduğunda (tip ya da okuma) HEPSİ tam bağlanmak zorundadır: yarım bağ (tipte var, okunmuyor ya da tersi) KIRMIZIDIR.
+ */
+function edgeIstegeBagliyaDokundu(kaynak: string): boolean {
+  const tip = tipAlanlari(kaynak, 'GelenKalem')
+  const okunanlar = okunan(kaynak, 'ham')
+  return ISTEGE_BAGLI.some((a) => tip.includes(a) || okunanlar.includes(a))
+}
+
 function edgeFarklari(kaynak: string) {
   const kalemOkunan = okunan(kaynak, 'ham')
+  const beklenenKalem: readonly string[] = edgeIstegeBagliyaDokundu(kaynak) ? MISAFIR_TEKLIF_KALEM_ALANLARI : ZORUNLU_KALEM_ALANLARI
   return {
     govdeTipi: anahtarFarki(tipAlanlari(kaynak, 'GelenGovde'), MISAFIR_TEKLIF_GOVDE_ALANLARI),
-    kalemTipi: anahtarFarki(tipAlanlari(kaynak, 'GelenKalem'), MISAFIR_TEKLIF_KALEM_ALANLARI),
+    kalemTipi: anahtarFarki(tipAlanlari(kaynak, 'GelenKalem'), beklenenKalem),
     govdeOkunan: anahtarFarki(okunan(kaynak, 'govde'), MISAFIR_TEKLIF_GOVDE_ALANLARI),
     iletisimOkunan: anahtarFarki(okunan(kaynak, 'govde\\.contact'), MISAFIR_TEKLIF_ILETISIM_ALANLARI),
     kalemOkunan: anahtarFarki(
       kalemOkunan,
-      MISAFIR_TEKLIF_KALEM_ALANLARI.filter((a) => !(MISAFIR_TEKLIF_YOK_SAYILAN_KALEM_ALANLARI as readonly string[]).includes(a)),
+      beklenenKalem.filter((a) => !(MISAFIR_TEKLIF_YOK_SAYILAN_KALEM_ALANLARI as readonly string[]).includes(a)),
     ),
     kaynaklar: anahtarFarki(edgeKaynaklari(kaynak), TEKLIF_KAYNAKLARI),
   }
@@ -101,7 +118,8 @@ describe('INV-SOZLESME-TEKLIF-1 · createGuestQuoteRequest ↔ quote-request-gue
     expect(ad).toBe('quote-request-guest')
     expect(anahtarFarki(Object.keys(govde), MISAFIR_TEKLIF_GOVDE_ALANLARI)).toEqual(TEMIZ)
     expect(anahtarFarki(Object.keys(govde.contact as object), MISAFIR_TEKLIF_ILETISIM_ALANLARI)).toEqual(TEMIZ)
-    expect(anahtarFarki(Object.keys((govde.items as object[])[0]), MISAFIR_TEKLIF_KALEM_ALANLARI)).toEqual(TEMIZ)
+    // Eski istemci seçim bağlamı göndermez: kalemde YALNIZ zorunlu alanlar bulunur (isteğe bağlı `selectionContext` hiç yok).
+    expect(anahtarFarki(Object.keys((govde.items as object[])[0]), ZORUNLU_KALEM_ALANLARI)).toEqual(TEMIZ)
     // Honeypot gönderilmezse boş dize gider (Edge yalnız DOLU dizeyi bot sayar); KVKK beyanı aynen taşınır.
     expect(govde.website).toBe('')
     expect(govde.kvkkOnay).toBe(true)
@@ -158,5 +176,52 @@ describe('INV-SOZLESME-TEKLIF-1 · sabotaj: bağ kopunca ölçüt KIRMIZI', () =
     const { govde } = await istemciGovdesi()
     const { website: _d, ...eksik } = govde
     expect(anahtarFarki(Object.keys(eksik), MISAFIR_TEKLIF_GOVDE_ALANLARI).eksik).toEqual(['website'])
+  })
+})
+
+describe('INV-SOZLESME-TEKLIF-1 · seçim bağlamı: `selectionContext` isteğe bağlı kalem alanı (STS-3)', () => {
+  const boz = (eski: string | RegExp, yeni: string) => {
+    const b = EDGE.replace(eski, yeni)
+    if (b === EDGE) throw new Error(`sabotaj hedefi bulunamadı: ${String(eski)}`)
+    return b
+  }
+  const EDGE_TIP = 'qty?: unknown; note?: unknown }'
+  const EDGE_OKUMA = 'const productId = metin(ham?.productId, 64)'
+
+  it('ortak şema `selectionContext` kalem alanını taşır ve onu isteğe bağlı olarak işaretler (tel adı camelCase, DB kolonu selection_context)', () => {
+    expect(MISAFIR_TEKLIF_KALEM_ALANLARI).toContain('selectionContext')
+    expect([...MISAFIR_TEKLIF_ISTEGE_BAGLI_KALEM_ALANLARI]).toEqual(['selectionContext'])
+    // Zorunlu alanlar eski dörtlüdür (istemciler bağlamsız gövdeyi bozulmadan göndermeye devam eder).
+    expect([...ZORUNLU_KALEM_ALANLARI].sort()).toEqual(['note', 'productId', 'productName', 'qty'])
+  })
+
+  it('Edge isteğe bağlı alana ya hiç dokunmaz (PR-2 öncesi) ya da tip VE okumayla tam bağlanır: şimdiki kaynak temiz', () => {
+    expect(edgeFarklari(EDGE)).toEqual({ govdeTipi: TEMIZ, kalemTipi: TEMIZ, govdeOkunan: TEMIZ, iletisimOkunan: TEMIZ, kalemOkunan: TEMIZ, kaynaklar: TEMIZ })
+  })
+
+  it('sabotaj: Edge tipe ekler ama OKUMAZ (yarım bağ) → okunan eksik görünür', () => {
+    const f = edgeFarklari(boz(EDGE_TIP, 'qty?: unknown; note?: unknown; selectionContext?: unknown }'))
+    expect(edgeIstegeBagliyaDokundu(boz(EDGE_TIP, 'qty?: unknown; note?: unknown; selectionContext?: unknown }'))).toBe(true)
+    expect(f.kalemOkunan.eksik).toEqual(['selectionContext'])
+    expect(f.kalemTipi).toEqual(TEMIZ)
+  })
+
+  it('sabotaj: Edge OKUR ama tipte yok (yarım bağ) → tip eksik görünür', () => {
+    const f = edgeFarklari(boz(EDGE_OKUMA, `${EDGE_OKUMA}; const _sc = ham?.selectionContext`))
+    expect(f.kalemTipi.eksik).toEqual(['selectionContext'])
+    expect(f.kalemOkunan).toEqual(TEMIZ)
+  })
+
+  it('tam bağ (tipte var ve okunuyor) temizdir: PR-2 bu durumda yeşil kalır', () => {
+    const tipli = boz(EDGE_TIP, 'qty?: unknown; note?: unknown; selectionContext?: unknown }')
+    const tam = tipli.replace(EDGE_OKUMA, `${EDGE_OKUMA}; const _sc = ham?.selectionContext`)
+    expect(tam).not.toBe(tipli)
+    expect(edgeFarklari(tam).kalemTipi).toEqual(TEMIZ)
+    expect(edgeFarklari(tam).kalemOkunan).toEqual(TEMIZ)
+  })
+
+  it('sabotaj: şemadan `selectionContext` silinirse, bağlanmış Edge kaynağı fazla alan olarak görünür', () => {
+    const tipli = boz(EDGE_TIP, 'qty?: unknown; note?: unknown; selectionContext?: unknown }')
+    expect(anahtarFarki(tipAlanlari(tipli, 'GelenKalem'), ZORUNLU_KALEM_ALANLARI).fazla).toEqual(['selectionContext'])
   })
 })

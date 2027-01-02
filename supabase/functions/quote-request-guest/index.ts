@@ -17,6 +17,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4'
 
 import { getCorsHeaders } from '../_shared/cors.ts'
+import { istemciIpKova } from '../_shared/istemci_ip.ts'
+import { metniMaskele } from '../_shared/maske.ts'
 import { checkRateLimit, rateLimitHeaders } from '../_shared/rate_limit.ts'
 
 /**
@@ -74,6 +76,17 @@ function json(body: unknown, status: number, ek: Record<string, string> = {}): R
     status,
     headers: { 'Content-Type': 'application/json', ...ek },
   })
+}
+
+/**
+ * Günlüğe HAM hata nesnesi yazılmaz (STS-19 madde 6): PostgREST hatasının `details`/`hint` alanları ve
+ * yığın izi girdi değeri (e-posta, kimlik) taşıyabilir. Yalnız `code` + maskelenmiş `message` gider.
+ */
+function hataOzeti(e: unknown): { code: string | null; message: string } {
+  const nesne = (typeof e === 'object' && e !== null ? e : {}) as { code?: unknown; message?: unknown }
+  const code = typeof nesne.code === 'string' ? nesne.code : null
+  const message = metniMaskele(typeof e === 'string' ? e : (nesne.message ?? ''), 300)
+  return { code, message }
 }
 
 function metin(v: unknown, maks: number): string | null {
@@ -193,20 +206,9 @@ Deno.serve(async (req: Request) => {
   // ── HIZ LİMİTİ + IDEMPOTENCY ───────────────────────────────────────────────
   // İkisi de PAYLAŞILAN sayaç üzerinden (`bump_rate_limit`). Bellek-içi bir sayaç
   // Deno izolatları arasında paylaşılmadığı için koruma DEĞİLDİR — ölçülmüş bir sınır.
-  // ⭐IP KAYNAĞI SIRASI DÜZELTİLDİ (güvenlik incelemesi, YÜKSEK bulgu 2).
-  //
-  // İlk yazışta `x-forwarded-for`'un İLK öğesi alınıyordu. O öğe İSTEMCİ TARAFINDAN
-  // YAZILABİLİR: her istekte farklı bir XFF göndermek, saatte 10 sınırını YOK HÜKMÜNDE
-  // bırakırdı — yani hız limiti VAR GİBİ görünüp hiçbir şey ölçmezdi (fail-open sınıfı).
-  // Doğru sıra, depodaki emsalle aynı (`iyzico-payment`): kenar sunucusunun YAZDIĞI
-  // başlıklar önce; XFF'e düşülürse SON öğe alınır (zinciri kenar ekler, o güvenilir).
-  const xff = (req.headers.get('x-forwarded-for') || '').split(',').map((p) => p.trim()).filter(Boolean)
-  const ip = (
-    req.headers.get('cf-connecting-ip') ||
-    req.headers.get('x-real-ip') ||
-    (xff.length > 0 ? xff[xff.length - 1] : '') ||
-    'bilinmeyen'
-  ).slice(0, 64) // anahtar uzunluğu sınırlı: uzun başlık sayaç tablosunu şişirmesin
+  // IP kaynağı ortak yardımcıdan (`_shared/istemci_ip.ts`): istemcinin yazabildiği başlıklara
+  // güvenilmez; sıra ve gerekçe orada. Sonuç 64 karakterle sınırlıdır (sayaç tablosu şişmesin).
+  const ip = istemciIpKova(req.headers)
 
   try {
     const { result: ipSonuc, limit } = await checkRateLimit(
@@ -237,7 +239,7 @@ Deno.serve(async (req: Request) => {
     }
   } catch (e) {
     // Sayaç düştüyse SUSMAK yasak: korumasız yazmaktansa isteği reddetmek doğrudur.
-    console.error('quote-request-guest: hiz limiti olculemedi', e)
+    console.error('quote-request-guest: hiz limiti olculemedi', hataOzeti(e))
     return json({ error: 'rate_limit_unavailable' }, 503, cors)
   }
 
@@ -262,7 +264,7 @@ Deno.serve(async (req: Request) => {
   const imzaAnahtari = `quote-idem:${await kisaHash(sepetImzasi(eposta, istenenler))}`
   const damgayiGeriAl = async (): Promise<void> => {
     const { error } = await supabase.from('rate_limits').delete().eq('key', imzaAnahtari)
-    if (error) console.error('quote-request-guest: idempotency damgasi geri alinamadi', error)
+    if (error) console.error('quote-request-guest: idempotency damgasi geri alinamadi', hataOzeti(error))
   }
 
   try {
@@ -276,7 +278,9 @@ Deno.serve(async (req: Request) => {
       return json({ error: 'ayni_talep_yeni_gonderildi' }, 409, cors)
     }
   } catch (e) {
-    console.error('quote-request-guest: idempotency olculemedi', e)
+    // BİLİNEN SINIR: damga RPC içinde yazılıp yanıt bozuk/boş gelirse (`rate_limit_rpc_empty`) damga GERİ ALINMAZ, çünkü eşzamanlı
+    // ilk isteğe ait olabilir; kullanıcı pencere (IDEM_PENCERE_SN) boyunca aynı talepte 409 görebilir. Yanlış silmek çift gönderimi açar.
+    console.error('quote-request-guest: idempotency olculemedi', hataOzeti(e))
     return json({ error: 'rate_limit_unavailable' }, 503, cors)
   }
 
@@ -292,7 +296,7 @@ Deno.serve(async (req: Request) => {
 
   if (urunHatasi) {
     // "Bakamadım" ile "yok" ayrı: ölçemediğimizde reddediyoruz, uydurmuyoruz.
-    console.error('quote-request-guest: urun dogrulamasi olculemedi', urunHatasi)
+    console.error('quote-request-guest: urun dogrulamasi olculemedi', hataOzeti(urunHatasi))
     await damgayiGeriAl()
     return json({ error: 'product_lookup_failed' }, 503, cors)
   }
@@ -340,7 +344,7 @@ Deno.serve(async (req: Request) => {
     .single()
 
   if (teklifHatasi || !teklif) {
-    console.error('quote-request-guest: baslik yazilamadi', teklifHatasi)
+    console.error('quote-request-guest: baslik yazilamadi', hataOzeti(teklifHatasi))
     await damgayiGeriAl()
     return json({ error: 'quote_insert_failed' }, 500, cors)
   }
@@ -370,7 +374,7 @@ Deno.serve(async (req: Request) => {
     // migration yazmıyor. Risk daraltıldı: artık ürünler yazımdan ÖNCE doğrulanıyor,
     // yani FK'ya takılma yolu kapandı. Kalan pencere (ağ/zaman aşımı) ayrı kayda
     // yazıldı ve oturumlu `createQuoteRequest` de aynı deseni taşıyor.
-    console.error('quote-request-guest: kalemler yazilamadi', kalemHatasi, teklif.id)
+    console.error('quote-request-guest: kalemler yazilamadi', hataOzeti(kalemHatasi), teklif.id)
     await damgayiGeriAl()
     return json({ error: 'quote_items_insert_failed' }, 500, cors)
   }

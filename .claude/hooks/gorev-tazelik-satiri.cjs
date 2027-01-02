@@ -45,13 +45,13 @@ function calistir() {
 
 /**
  * ARC-288 (OPS-258): ⚠DEFTER (ROL) — rolün defterlerinden en kötüsü, yalnız bayat/ölçülemedi iken, tek satır.
- * Mantık scripts/hijyen/defter-tazelik.cjs; manifest docs/defter/manifest.json (yoksa sessiz). Pencere başına yalnız durum
+ * Mantık scripts/hijyen/defter-uret.cjs (tazelik bölümü); manifest docs/defter/manifest.json (yoksa sessiz). Pencere başına yalnız durum
  * değişince basılır (uyari-susturma, ARC-220). Vana: VENTHUB_DEFTER_SATIRI_KAPAT=1. Fail-open.
  */
 function defterSatiri(rol, girdi) {
   if (process.env.VENTHUB_DEFTER_SATIRI_KAPAT === '1') return
   try {
-    let satir = require(path.join(KOK, 'scripts', 'hijyen', 'defter-tazelik.cjs')).rolSatiri(rol, KOK)
+    let satir = require(path.join(KOK, 'scripts', 'hijyen', 'defter-uret.cjs')).tazelik.rolSatiri(rol, KOK)
     if (!satir) return
     satir += '\n'
     try {

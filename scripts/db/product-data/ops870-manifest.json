@@ -1,0 +1,1047 @@
+{
+ "is": "ops870",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "dizin_sayimi": {
+  "birebir": 86
+ },
+ "yalniz_prototipte": [
+  {
+   "sku": "VRT-40320",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-40321",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-40322",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-40323",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-40324",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-40325",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-40326",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-40327",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-40328",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-40329",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-40330",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-40331",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-40332",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-40333",
+   "alan": "min_operating_temperature_c",
+   "deger": -20,
+   "neden": "baskıda (industrial_Ventilation.pdf s.99) minimum sıcaklık yok"
+  },
+  {
+   "sku": "VRT-12101",
+   "alan": "max_operating_temperature_c",
+   "deger": 40,
+   "neden": "baskıda (188510 s.49) VORT HR 450 AVEL D satırı yok"
+  }
+ ],
+ "satirlar": [
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS10014225",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS10014225].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 1001 T4 45kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS311280",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS311280].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 311 T2 1,1kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS351290",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS351290].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 351 T2 2,2kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS351471",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS351471].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 351 T4 0,37kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS4012100",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS4012100].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 401 T2 4kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS401480",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS401480].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 401 T4 0,55kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS4512132",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS4512132].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 451 T2 7,5kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS451480",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS451480].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 451 T4 0,75kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS5012160",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS5012160].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 501 T2 11kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS501490",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS501490].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 501 T4 1,5kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS5624100",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS5624100].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 561 T4 2,2kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS6314112",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS6314112].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 631 T4 4kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS7114132",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS7114132].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 711 T4 7,5kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS8014160",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS8014160].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 801 T4 15kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NS9014200",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NS9014200].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMUS 901 T4 30kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX10034250",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX10034250].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 1004 T4 55kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX313290",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX313290].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 314 T2 1,5kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX353290",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX353290].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 354 T2 3kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX353471",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX353471].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 354 T4 0,37kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX4032112",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX4032112].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 404 T2 5,5kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX403480",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX403480].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 404 T4 0,55kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX4532132",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX4532132].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 454 T2 11kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX453490",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX453490].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 454 T4 1,1kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX5032160",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX5032160].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 504 T2 15kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX503490",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX503490].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 504 T4 2,2kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX5634100",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX5634100].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 564 T4 3kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX6334132",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX6334132].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 634 T4 5,5kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX7144160",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX7144160].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 714 T4 11kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX8034180",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX8034180].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 804 T4 18,5kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-NX9034200",
+   "alan": "max_ambient_temp_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-NX9034200].t.max_ambient_temp_c · baskı: 77854-ns-nx-casals-en.pdf s.2 · dizin: markalar/avens/santrifuj-nimus-nimax/01-input/77854-ns-nx-casals-en.pdf s.2",
+   "alinti": "baskı: \"NIMUS & NIMAX ... Maximum working temperature in continuous: air transported: 130ºC, Environment: 60ºC\" (seri geneli, bizim ad: NIMAX 904 T4 37kW); max_ambient_temp_c yalnız Environment değeri",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15271",
+   "alan": "min_operating_temperature_c",
+   "eski": null,
+   "yeni": -25,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15271].t.min_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 155 M ES 15271 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 155 M ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15272",
+   "alan": "min_operating_temperature_c",
+   "eski": null,
+   "yeni": -25,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15272].t.min_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 190 M ES 15272 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 190 M ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15273",
+   "alan": "min_operating_temperature_c",
+   "eski": null,
+   "yeni": -25,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15273].t.min_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 220 M ES 15273 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 220 M ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15274",
+   "alan": "min_operating_temperature_c",
+   "eski": null,
+   "yeni": -25,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15274].t.min_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 250 M ES 15274 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 250 M ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15275",
+   "alan": "min_operating_temperature_c",
+   "eski": null,
+   "yeni": -25,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15275].t.min_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 310 M ES 15275 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 310 M ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15276",
+   "alan": "min_operating_temperature_c",
+   "eski": null,
+   "yeni": -25,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15276].t.min_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 355 T ES 15276 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 355 T ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15277",
+   "alan": "min_operating_temperature_c",
+   "eski": null,
+   "yeni": -25,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15277].t.min_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 450 T ES 15277 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 450 T ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15278",
+   "alan": "min_operating_temperature_c",
+   "eski": null,
+   "yeni": -25,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15278].t.min_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 500 T ES 15278 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 500 T ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15279",
+   "alan": "min_operating_temperature_c",
+   "eski": null,
+   "yeni": -25,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15279].t.min_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 560 T ES 15279 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 560 T ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15271",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15271].t.max_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 155 M ES 15271 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 155 M ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15272",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15272].t.max_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 190 M ES 15272 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 190 M ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15273",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15273].t.max_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 220 M ES 15273 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 220 M ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15274",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15274].t.max_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 250 M ES 15274 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 250 M ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15275",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15275].t.max_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 310 M ES 15275 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 310 M ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15276",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15276].t.max_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 355 T ES 15276 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 355 T ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15277",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15277].t.max_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 450 T ES 15277 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 450 T ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15278",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15278].t.max_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 500 T ES 15278 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 500 T ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-15279",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-15279].t.max_operating_temperature_c · baskı: Doc_Pubblicita_Torrette_2026_194503.pdf s.32 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-heatmaster-slimroof/01-input/Doc_Pubblicita_Torrette_2026_194503.pdf s.32",
+   "alinti": "baskı: \"SLIMROOF 560 T ES 15279 ... -25°C/+60°C\" (Operating Temperature Range) · bizim ad: Vortice SLIMROOF 560 T ES",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-ENKEC155",
+   "alan": "min_operating_temperature_c",
+   "eski": null,
+   "yeni": -20,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-ENKEC155].t.min_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.16 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.16",
+   "alinti": "baskı: \"Working temperature range from -20ºC to 60ºC for models size 155-310\" · bizim ad: ENKELFAN 155 EEC (boy 155)",
+   "dizin": "birebir",
+   "kapsam": "boy bazlı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-ENKEC190",
+   "alan": "min_operating_temperature_c",
+   "eski": null,
+   "yeni": -20,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-ENKEC190].t.min_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.16 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.16",
+   "alinti": "baskı: \"Working temperature range from -20ºC to 60ºC for models size 155-310\" · bizim ad: ENKELFAN 190 EEC (boy 190)",
+   "dizin": "birebir",
+   "kapsam": "boy bazlı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-ENKEC250",
+   "alan": "min_operating_temperature_c",
+   "eski": null,
+   "yeni": -20,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-ENKEC250].t.min_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.16 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.16",
+   "alinti": "baskı: \"Working temperature range from -20ºC to 60ºC for models size 155-310\" · bizim ad: ENKELFAN 250 EEC (boy 250)",
+   "dizin": "birebir",
+   "kapsam": "boy bazlı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-ENKEC310",
+   "alan": "min_operating_temperature_c",
+   "eski": null,
+   "yeni": -20,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-ENKEC310].t.min_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.16 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.16",
+   "alinti": "baskı: \"Working temperature range from -20ºC to 60ºC for models size 155-310\" · bizim ad: ENKELFAN 310 EEC (boy 310)",
+   "dizin": "birebir",
+   "kapsam": "boy bazlı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-ENKEC155",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-ENKEC155].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.16 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.16",
+   "alinti": "baskı: \"Working temperature range from -20ºC to 60ºC for models size 155-310\" · bizim ad: ENKELFAN 155 EEC (boy 155)",
+   "dizin": "birebir",
+   "kapsam": "boy bazlı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-ENKEC190",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-ENKEC190].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.16 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.16",
+   "alinti": "baskı: \"Working temperature range from -20ºC to 60ºC for models size 155-310\" · bizim ad: ENKELFAN 190 EEC (boy 190)",
+   "dizin": "birebir",
+   "kapsam": "boy bazlı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-ENKEC250",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-ENKEC250].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.16 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.16",
+   "alinti": "baskı: \"Working temperature range from -20ºC to 60ºC for models size 155-310\" · bizim ad: ENKELFAN 250 EEC (boy 250)",
+   "dizin": "birebir",
+   "kapsam": "boy bazlı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-ENKEC310",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-ENKEC310].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.16 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.16",
+   "alinti": "baskı: \"Working temperature range from -20ºC to 60ºC for models size 155-310\" · bizim ad: ENKELFAN 310 EEC (boy 310)",
+   "dizin": "birebir",
+   "kapsam": "boy bazlı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248312106",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248312106].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 315 T2 1,5kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248314103",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248314103].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 315 M4 0,25kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248314106",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248314106].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 315 T4 0,25kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248354103",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248354103].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 355 M4 0,25kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248354106",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248354106].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 355 T4 0,25kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248404103",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248404103].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 400 M4 0,55kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248404106",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248404106].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 400 T4 0,55kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248454106",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248454106].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 450 T4 1,1kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248504106",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248504106].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 500 T4 1,5kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248506106",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248506106].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 500 T6 0,55kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248564106",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248564106].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 560 T4 3kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248566106",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248566106].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 560 T6 1,1kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248634106",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248634106].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 630 T4 5,5kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "AVE-248636106",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 60,
+   "kaynak": "prototip katalog-2026-10-04.json urun[AVE-248636106].t.max_operating_temperature_c · baskı: 82f7f-cata-logo-plug-fans_casals.pdf s.20 · dizin: markalar/avens/plug-fanlar-enkelfan/01-input/82f7f-cata-logo-plug-fans_casals.pdf s.20",
+   "alinti": "baskı: \"KENTALFAN PLUG FAN with IEC motor ... Maximum continuous working temperature: 60ºC\" (aynı metin Casals AF 2024 teknik katalog s.38'de) · bizim ad: KENTALFAN 630 T6 1,5kW",
+   "dizin": "birebir",
+   "kapsam": "seri geneli"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40320",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40320].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 254 M ATEX\" (baskı kodu 40301) ↔ bizim ad: \"Vortice E 254 M ATEX\" (VRT-40320) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40321",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40321].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 304 M ATEX\" (baskı kodu 40302) ↔ bizim ad: \"Vortice E 304 M ATEX\" (VRT-40321) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40322",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40322].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 354 M ATEX\" (baskı kodu 40304) ↔ bizim ad: \"Vortice E 354 M ATEX\" (VRT-40322) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40323",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40323].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 404 M ATEX\" (baskı kodu 40306) ↔ bizim ad: \"Vortice E 404 M ATEX\" (VRT-40323) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40324",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40324].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 454 M ATEX\" (baskı kodu 40308) ↔ bizim ad: \"Vortice E 454 M ATEX\" (VRT-40324) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40325",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40325].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 254 T ATEX\" (baskı kodu 40309) ↔ bizim ad: \"Vortice E 254 T ATEX\" (VRT-40325) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40326",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40326].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 304 T ATEX\" (baskı kodu 40310) ↔ bizim ad: \"Vortice E 304 T ATEX\" (VRT-40326) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40327",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40327].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 354 T ATEX\" (baskı kodu 40313) ↔ bizim ad: \"Vortice E 354 T ATEX\" (VRT-40327) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40328",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40328].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 404 T ATEX\" (baskı kodu 40314) ↔ bizim ad: \"Vortice E 404 T ATEX\" (VRT-40328) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40329",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40329].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 454 T ATEX\" (baskı kodu 40315) ↔ bizim ad: \"Vortice E 454 T ATEX\" (VRT-40329) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40330",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40330].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 504 T ATEX\" (baskı kodu 40316) ↔ bizim ad: \"Vortice E 504 T ATEX\" (VRT-40330) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40331",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40331].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 604 T ATEX\" (baskı kodu 40317) ↔ bizim ad: \"Vortice E 604 T ATEX\" (VRT-40331) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40332",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40332].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 606 T ATEX\" (baskı kodu 40318) ↔ bizim ad: \"Vortice E 606 T ATEX\" (VRT-40332) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-40333",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-40333].t.max_operating_temperature_c · baskı: industrial_Ventilation.pdf s.99 · dizin: markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf s.99",
+   "alinti": "baskı adı: \"E 506 T ATEX\" (baskı kodu 40319) ↔ bizim ad: \"Vortice E 506 T ATEX\" (VRT-40333) · \"MAX °C\" = 40",
+   "dizin": "birebir",
+   "kapsam": "model satırı (ad eşlemesi)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-10911",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-10911].t.max_operating_temperature_c · baskı: vortice-mev-iot-188510.pdf s.49 · dizin: markalar/vortice/isi-geri-kazanim/01-input/vortice-mev-iot-188510.pdf s.49",
+   "alinti": "baskı: \"VORT HR 350 AVEL H 10911 ... MAX °C 40\" · bizim ad: Vortice Vort HR 350 Avel H",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-12106",
+   "alan": "max_operating_temperature_c",
+   "eski": null,
+   "yeni": 40,
+   "kaynak": "prototip katalog-2026-10-04.json urun[VRT-12106].t.max_operating_temperature_c · baskı: vortice-mev-iot-188510.pdf s.49 · dizin: markalar/vortice/isi-geri-kazanim/01-input/vortice-mev-iot-188510.pdf s.49",
+   "alinti": "baskı: \"VORT HR 350 AVEL 12106 ... MAX °C 40\" · bizim ad: Vortice Vort HR 350 Avel",
+   "dizin": "birebir",
+   "kapsam": "model satırı"
+  }
+ ]
+}

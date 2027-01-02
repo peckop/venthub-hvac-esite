@@ -187,9 +187,9 @@
       "dayanak": "alt ajan sınıflandırması (yüksek güven), OPS onaylı"
     },
     "docs/standards/legal-compliance-standard.md": {
-      "sahip": "OPS",
+      "sahip": "MEVZUAT",
       "dogrulanacak": false,
-      "dayanak": "OPS sahipsiz alan kuralı: hukuk (Recep kapısı; ayrı HUKUK rolü açılana kadar OPS)"
+      "dayanak": "görev devri: internet satışı ve kişisel veri mevzuatı MEVZUAT'ta (OPS kararı 24 Aralık 2026, HRT-162; yasal metin değişikliği Recep kapısı, hukukçu görüşü yerine geçmez; fatura bölümü MUHASEBE denetiminde, KVKK veri işleme envanteri OPS'ta)"
     },
     "docs/standards/marka-token-eslemesi-standard.md": {
       "sahip": "TASARIM",

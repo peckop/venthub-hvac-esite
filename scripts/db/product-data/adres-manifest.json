@@ -1,0 +1,144 @@
+{
+ "paket": "adres",
+ "kart": "KTL-209",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "canlı katalog_model.teknik ölçüsü ile uyuşmayan adres sayıları (22 Aralık ölçümü)",
+ "modeller": [
+  {
+   "sku": "AVE-248636106",
+   "durum": "yayinda",
+   "degisiklik": [
+    "max_delivery_m3h: 14280 → 14820"
+   ],
+   "slug_tr": {
+    "eski": "casals-kentalfan-630-t6-1-5kw-plug-fan-14280m3h-600pa",
+    "yeni": "casals-kentalfan-630-t6-1-5kw-plug-fan-14820m3h-600pa"
+   },
+   "slug_en": {
+    "eski": "casals-kentalfan-630-t6-1-5kw-plug-fan-14280m3h-600pa",
+    "yeni": "casals-kentalfan-630-t6-1-5kw-plug-fan-14820m3h-600pa"
+   }
+  },
+  {
+   "sku": "VRT-16257",
+   "durum": "yayinda",
+   "degisiklik": [
+    "max_pressure_pa: 225 → 922",
+    "diameter_mm: 147 → 150"
+   ],
+   "slug_tr": {
+    "eski": "vortice-ca-rm-150-rf-es-cati-tipi-fan-147mm",
+    "yeni": "vortice-ca-rm-150-rf-es-cati-tipi-fan-150mm"
+   },
+   "slug_en": {
+    "eski": "vortice-ca-rm-150-rf-es-roof-fan-147mm-225pa",
+    "yeni": "vortice-ca-rm-150-rf-es-roof-fan-150mm-922pa"
+   }
+  },
+  {
+   "sku": "VRT-16258",
+   "durum": "yayinda",
+   "degisiklik": [
+    "diameter_mm: 157 → 160"
+   ],
+   "slug_tr": {
+    "eski": "vortice-ca-rm-160-rf-es-cati-tipi-fan-157mm",
+    "yeni": "vortice-ca-rm-160-rf-es-cati-tipi-fan-160mm"
+   },
+   "slug_en": {
+    "eski": "vortice-ca-rm-160-rf-es-roof-fan-157mm-1010pa",
+    "yeni": "vortice-ca-rm-160-rf-es-roof-fan-160mm-1010pa"
+   }
+  },
+  {
+   "sku": "VRT-16259",
+   "durum": "yayinda",
+   "degisiklik": [
+    "diameter_mm: 197 → 200"
+   ],
+   "slug_tr": {
+    "eski": "vortice-ca-rm-200-rf-es-cati-tipi-fan-197mm",
+    "yeni": "vortice-ca-rm-200-rf-es-cati-tipi-fan-200mm"
+   },
+   "slug_en": {
+    "eski": "vortice-ca-rm-200-rf-es-roof-fan-197mm-1040pa",
+    "yeni": "vortice-ca-rm-200-rf-es-roof-fan-200mm-1040pa"
+   }
+  },
+  {
+   "sku": "VRT-16277",
+   "durum": "yayinda",
+   "degisiklik": [
+    "diameter_mm: 97 → 100"
+   ],
+   "slug_tr": {
+    "eski": "vortice-ca-rm-100-es-kanal-tipi-fan-97mm-589pa",
+    "yeni": "vortice-ca-rm-100-es-kanal-tipi-fan-100mm-589pa"
+   },
+   "slug_en": {
+    "eski": "vortice-ca-rm-100-es-inline-duct-fan-97mm-589pa",
+    "yeni": "vortice-ca-rm-100-es-inline-duct-fan-100mm-589pa"
+   }
+  },
+  {
+   "sku": "VRT-16278",
+   "durum": "yayinda",
+   "degisiklik": [
+    "diameter_mm: 122 → 125"
+   ],
+   "slug_tr": {
+    "eski": "vortice-ca-rm-125-es-kanal-tipi-fan-122mm-564pa",
+    "yeni": "vortice-ca-rm-125-es-kanal-tipi-fan-125mm-564pa"
+   },
+   "slug_en": {
+    "eski": "vortice-ca-rm-125-es-inline-duct-fan-122mm-564pa",
+    "yeni": "vortice-ca-rm-125-es-inline-duct-fan-125mm-564pa"
+   }
+  },
+  {
+   "sku": "VRT-16279",
+   "durum": "yayinda",
+   "degisiklik": [
+    "diameter_mm: 147 → 150"
+   ],
+   "slug_tr": {
+    "eski": "vortice-ca-rm-150-es-kanal-tipi-fan-147mm-902pa",
+    "yeni": "vortice-ca-rm-150-es-kanal-tipi-fan-150mm-902pa"
+   },
+   "slug_en": {
+    "eski": "vortice-ca-rm-150-es-inline-duct-fan-147mm-902pa",
+    "yeni": "vortice-ca-rm-150-es-inline-duct-fan-150mm-902pa"
+   }
+  },
+  {
+   "sku": "VRT-16280",
+   "durum": "yayinda",
+   "degisiklik": [
+    "diameter_mm: 157 → 160"
+   ],
+   "slug_tr": {
+    "eski": "vortice-ca-rm-160-es-kanal-tipi-fan-157mm-922pa",
+    "yeni": "vortice-ca-rm-160-es-kanal-tipi-fan-160mm-922pa"
+   },
+   "slug_en": {
+    "eski": "vortice-ca-rm-160-es-inline-duct-fan-157mm-922pa",
+    "yeni": "vortice-ca-rm-160-es-inline-duct-fan-160mm-922pa"
+   }
+  },
+  {
+   "sku": "VRT-16281",
+   "durum": "yayinda",
+   "degisiklik": [
+    "diameter_mm: 197 → 200"
+   ],
+   "slug_tr": {
+    "eski": "vortice-ca-rm-200-es-kanal-tipi-fan-197mm-1030pa",
+    "yeni": "vortice-ca-rm-200-es-kanal-tipi-fan-200mm-1030pa"
+   },
+   "slug_en": {
+    "eski": "vortice-ca-rm-200-es-inline-duct-fan-197mm-1030pa",
+    "yeni": "vortice-ca-rm-200-es-inline-duct-fan-200mm-1030pa"
+   }
+  }
+ ]
+}

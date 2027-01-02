@@ -1,30 +1,30 @@
 {
   "aciklama": "apps/site/scripts/sozluk-birlestir.mjs tarafından üretilir; elle düzenlenmez. CI kaynak klasörünü görmez, kapı testi bu özete ve çıktı dosyalarına bakar.",
-  "kural": "Panel sözlüğü esas, yalnız vitrinde olan anahtarlar eklenir, iki tarafta farklı değerde panel değeri kalır (K12). Alt çizgi önekli kaynak damgaları atılır.",
+  "kural": "Panel sözlüğü esas (güncel bölme: servis/; cari, satis, stok, servis kopyaları bayt bayt aynı, ALT-479), yalnız vitrinde olan anahtarlar eklenir, iki tarafta farklı değerde panel değeri kalır; k12-kararlar.json vitrin listesindeki anahtarlarda vitrin değeri kazanır (K12, ALT-328). Alt çizgi önekli kaynak damgaları atılır.",
   "kaynaklar": {
     "panel.tr.s5": {
-      "dosya": "panel/assets/ornek/sozluk-s5.tr.json",
-      "sha256": "6963bd2536df54b3f41f5cfd9343f6bc6917798c5f756efb6f76dac3af4c3274",
-      "ustAnahtar": 2006,
-      "yaprak": 2005,
+      "dosya": "servis/assets/ornek/sozluk-s5.tr.json",
+      "sha256": "82fbcb3cfbc1f13e95e88ae991b7061ccf669e3b14ec0041486258ac8db487c2",
+      "ustAnahtar": 2007,
+      "yaprak": 2006,
       "meta": [
         "_damga"
       ]
     },
     "panel.tr.ek": {
-      "dosya": "panel/assets/ornek/sozluk-ek.tr.json",
-      "sha256": "a6b3140552b862a331375534eff7059b5d9f742960ac896583d077ce872cba95",
-      "ustAnahtar": 7966,
-      "yaprak": 7965,
+      "dosya": "servis/assets/ornek/sozluk-ek.tr.json",
+      "sha256": "1293eb80848c221850906dd25540ebb4a5cddb84c40ea541fb14984de521e752",
+      "ustAnahtar": 10116,
+      "yaprak": 10115,
       "meta": [
         "_not.kat"
       ]
     },
     "panel.en": {
-      "dosya": "panel/assets/ornek/sozluk.en.json",
-      "sha256": "ede8a5f7cb4682a10e5b9303aeedd57a3817a6677a8a7e406fef57ae813e5173",
-      "ustAnahtar": 9960,
-      "yaprak": 9956,
+      "dosya": "servis/assets/ornek/sozluk.en.json",
+      "sha256": "b1922ad07f63d65c0cd8379bfe3422c42f5a3b09b350338aa3da07084414f344",
+      "ustAnahtar": 12111,
+      "yaprak": 12107,
       "meta": [
         "_damga",
         "_eksik",
@@ -43,9 +43,9 @@
     },
     "vitrin.tr.ek": {
       "dosya": "vitrin/assets/ornek/sozluk-ek.tr.json",
-      "sha256": "f6ebfae9df48e3a04f07de9c70ac00fab15ebdd2e64c6a054b6f6505f7ed094e",
-      "ustAnahtar": 7698,
-      "yaprak": 7697,
+      "sha256": "9286b3d6b251cb21924b2a46b4dc1343adbb11eb46f395e608362b7b21fc8bfd",
+      "ustAnahtar": 8785,
+      "yaprak": 8784,
       "meta": [
         "_not.kat"
       ]
@@ -62,188 +62,723 @@
     },
     "vitrin.en.ek": {
       "dosya": "vitrin/assets/ornek/sozluk-ek.en.json",
-      "sha256": "bfff0ba0a256e58035ad4e1e9072d6d8fa1d47b42be101fd4141df56b14e5156",
-      "ustAnahtar": 7698,
-      "yaprak": 7697,
+      "sha256": "825cf522af42baea92e43bcce2ca909c7c4d92b8e92b9b87be444d63c035b652",
+      "ustAnahtar": 8785,
+      "yaprak": 8784,
       "meta": [
         "_not.kat"
       ]
     }
   },
   "sayim": {
-    "panelTr": 9956,
-    "panelEn": 9956,
-    "vitrinTr": 9689,
-    "vitrinEn": 9689,
-    "vitrineOzgu": 66,
-    "cikti": 10022,
-    "cakismaTr": 11,
-    "cakismaEn": 20,
-    "trEsitEn": 127
+    "panelTr": 12107,
+    "panelEn": 12107,
+    "vitrinTr": 10776,
+    "vitrinEn": 10776,
+    "vitrineOzgu": 497,
+    "cikarilan": 12,
+    "cikti": 12592,
+    "cakismaTr": 53,
+    "cakismaEn": 60,
+    "trEsitEn": 149
   },
   "cakisma": {
-    "karar": "panel",
+    "karar": "sinif",
     "tr": [
+      {
+        "anahtar": "bl.e-kabul",
+        "panel": "Müşteri onayını kaydet",
+        "vitrin": "Kabul edildi",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "bl.e-kabul_taslak",
+        "panel": "Müşteri onayını kaydet (göndermeden)",
+        "vitrin": "Kabul edildi (onay alındı)",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "bl.e-kayip",
+        "panel": "Reddedildi olarak işaretle",
+        "vitrin": "Müşteri reddetti",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "bl.e-sure_doldu",
+        "panel": "Süresi doldu olarak işaretle",
+        "vitrin": "Süresi doldu say",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ca.ara-ipucu",
+        "panel": "Unvan, kod, VKN, yetkili, telefon",
+        "vitrin": "Unvan, kod, vergi no, yetkili ya da telefon",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ca.bos",
+        "panel": "Henüz cari yok. \"Yeni cari\" ile başlayın.",
+        "vitrin": "Henüz cari yok. \"Cari ekle\" ile başlayın.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ds.hesapla-alt",
+        "panel": "Ürün seçiciyle uygun ürünü bulun ya da ihtiyacınız olan hava debisini kendiniz hesaplayın.",
+        "vitrin": "Hava debisini, kanal hattının basınç kaybını, hava perdesi ve jet fan ihtiyacını hesaplayın; sonuçla uygun ürünü bulun.",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "ds.hesapla-alt-kisa",
+        "panel": "Ürün seçici ve hava debisi",
+        "vitrin": "Debi, basınç kaybı, hava perdesi, jet fan",
+        "kazanan": "vitrin"
+      },
       {
         "anahtar": "ds.teklif-alindi-3-ne",
         "panel": "Hesap oluşturursanız talebinizi “Tekliflerim”den izlersiniz; oluşturmazsanız e-posta yeterli.",
-        "vitrin": "Hesap oluşturursanız talebinizi “Gönderdiğim talepler”den izlersiniz; oluşturmazsanız e-posta yeterli."
+        "vitrin": "Hesap oluşturursanız talebinizi “Gönderdiğim talepler”den izlersiniz; oluşturmazsanız e-posta yeterli.",
+        "kazanan": "vitrin"
       },
       {
         "anahtar": "ds.teklif-hesap-olustur-not",
         "panel": "Girdiğiniz bilgilerle hesap açılır; talebinizi Tekliflerim’den izlersiniz. İsteğe bağlıdır.",
-        "vitrin": "Girdiğiniz bilgilerle hesap açılır; talebinizi “Gönderdiğim talepler”den izlersiniz. İsteğe bağlıdır."
+        "vitrin": "Girdiğiniz bilgilerle hesap açılır; talebinizi “Gönderdiğim talepler”den izlersiniz. İsteğe bağlıdır.",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "dt.gizlenen",
+        "panel": "Sığmayan sütun gizlendi: {s}. Pencere genişleyince geri gelir.",
+        "vitrin": "Dar pencere: {s} gizlendi. Pencereyi genişletince geri gelir.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ga.n-iade",
+        "panel": "Malı geri gönderen müşteri KDV mükellefiyse iade faturasını o düzenler, siz alış olarak kaydedersiniz; nihai tüketiciyse siz gider pusulası düzenlersiniz (internet satışında e-Arşiv faturasının iade bölümü doldurulmuşsa o belge yeter).",
+        "vitrin": "Kesilmiş e-Belge değiştirilemez; mal iadesi varsa iade faturasını alıcı düzenler, başka bir düzeltme için mali müşavirinize danışın.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "go.e1-not-a",
+        "panel": "A: Masa'dan bir tıkla açılır; her gün bakılan ekran Masa'ya yakın durur (yaygın kullanımda günlük satış raporu satış noktası raporlarında, oturum kapanışıyla birlikte durur).",
+        "vitrin": "A: Masa'dan bir tıkla açılır; her gün bakılan ekran Masa'ya yakın durur (Odoo'da günlük satış raporu Satış Noktası › Raporlama altında, oturum kapanışıyla birlikte).",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "gr.unuttum-oldu",
+        "panel": "{e} adresine şifre yenileme bağlantısı gönderildi.",
+        "vitrin": "Bu adrese kayıtlı bir hesap varsa şifre yenileme bağlantısı gönderildi.",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "hp.kkeg-kdv-ac",
+        "panel": "KKEG'e düşen KDV giderin kendi hesabına eklenir ve KKEG işaretiyle ayrı izlenir.",
+        "vitrin": "KKEG'e düşen KDV giderin kendi hesabına eklenir ve KKEG işaretiyle ayrı izlenir. Mali müşavir onayıyla değiştirilebilir.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "hs.adet",
+        "panel": "{kod} · {n} adet",
+        "vitrin": "{n} adet",
+        "kazanan": "vitrin"
       },
       {
         "anahtar": "hs.be-alt",
         "panel": "Ekstre satırları kayıtlı tahsilat, ödeme ve virmanlarla (aynı tutar, ±{g} gün) ya da açık faturalarla (açıklamada cari adı, VKN ya da IBAN) eşleştirilir.",
-        "vitrin": "Ekstre satırları kayıtlı tahsilat, ödeme ve virmanlarla eşleştirilir (aynı tutar, ±{g} gün)."
+        "vitrin": "Ekstre satırları kayıtlı tahsilat, ödeme ve virmanlarla eşleştirilir (aynı tutar, ±{g} gün).",
+        "kazanan": "panel"
       },
       {
         "anahtar": "hs.be-dosya",
         "panel": "Ekstre dosyası (CSV ya da Excel)",
-        "vitrin": "Ekstre dosyası (CSV)"
+        "vitrin": "Ekstre dosyası (CSV)",
+        "kazanan": "panel"
       },
       {
         "anahtar": "hs.be-dosya-ac",
         "panel": "Sütunlar başlıktan tanınır: tarih, açıklama, tutar ya da borç/alacak, bakiye. Tanınmazsa eşleme penceresi açılır. Aynı satır ikinci kez alınmaz.",
-        "vitrin": "Sütunlar: tarih; açıklama; tutar (giriş +, çıkış −). Aynı satır ikinci kez alınmaz."
+        "vitrin": "Sütunlar: tarih; açıklama; tutar (giriş +, çıkış −). Aynı satır ikinci kez alınmaz.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "hs.h-giris",
+        "panel": "Giriş",
+        "vitrin": "E-posta ya da şifre hatalı.",
+        "kazanan": "vitrin"
       },
       {
         "anahtar": "hs.taleplerim",
         "panel": "Taleplerim",
-        "vitrin": "Gönderdiğim talepler"
+        "vitrin": "Gönderdiğim talepler",
+        "kazanan": "vitrin"
       },
       {
         "anahtar": "hs.tekliflerim",
         "panel": "Tekliflerim ({n})",
-        "vitrin": "Teklif listem ({n})"
+        "vitrin": "Teklif listem ({n})",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "hs.unuttum-oldu",
+        "panel": "{e} adresine şifre sıfırlama bağlantısı gönderildi. Gelen kutunuzu (ve istenmeyen klasörünü) kontrol edin.",
+        "vitrin": "Bu adrese kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderildi. Gelen kutunuzu (ve istenmeyen klasörünü) kontrol edin.",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "ia.adim-aktar",
+        "panel": "Uygula",
+        "vitrin": "Aktar",
+        "kazanan": "panel"
       },
       {
         "anahtar": "js.Hesap oluşturursanız talebinizi “Tekliflerim”den izlersiniz; oluşturmazsanız e-posta yeterli.",
         "panel": "Hesap oluşturursanız talebinizi “Tekliflerim”den izlersiniz; oluşturmazsanız e-posta yeterli.",
-        "vitrin": "Hesap oluşturursanız talebinizi “Gönderdiğim talepler”den izlersiniz; oluşturmazsanız e-posta yeterli."
+        "vitrin": "Hesap oluşturursanız talebinizi “Gönderdiğim talepler”den izlersiniz; oluşturmazsanız e-posta yeterli.",
+        "kazanan": "vitrin"
       },
       {
         "anahtar": "js.Tekliflerim",
         "panel": "Tekliflerim",
-        "vitrin": "Teklif listem"
+        "vitrin": "Teklif listem",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "ku.davetler-n",
+        "panel": "Davetler ({n})",
+        "vitrin": "Bekleyen davetler ({n})",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "mak.h-gider",
+        "panel": "Gider (gider türü seçilmiş alış faturası)",
+        "vitrin": "Gider (alış faturası gider türlü)",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "mak.yol",
+        "panel": "Müşavire iki yol: entegratör bağlantısı (müşavirin programı entegratörle çalışıyorsa ayrı aktarım gerekmez) ya da bu sayfadaki dışa aktarım (fiş, fatura listesi, tahsilat-ödeme, çek-senet, banka ekstresi).",
+        "vitrin": "Müşavire iki yol: entegratör bağlantısı (müşavirin programı entegratörle çalışıyorsa ayrı aktarım gerekmez) ya da bu sayfadaki dışa aktarım (fiş, fatura listesi, tahsilat-ödeme, çek-senet).",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "mua.butce-istisna-ac",
+        "panel": "Bu roldeki kişide Engelle, Uyar olur (istisna onaylayıcı). Boşsa onay yetkisi olanlar.",
+        "vitrin": "Bu roldeki kişide Engelle, Uyar olur (ERPNext istisna onaylayıcı). Boşsa onay yetkisi olanlar.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "pj.silinemez",
+        "panel": "Bu projeye bağlı belge var (eski sürüm teklifler, sipariş ya da fatura dahil); proje silinmez, durumu Kaybedildi ya da İptal yapılır.",
+        "vitrin": "Teklifi olan proje silinmez; durumu Kaybedildi ya da İptal yapılır.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "pj.teklifler-alt",
+        "panel": "Bu projeye bağlı teklifler. Satıra basınca teklif açılır.",
+        "vitrin": "Bu projeye bağlı teklifler. Teklif ekranı kurulunca buradan açılır.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "sk.alt",
+        "panel": "Sevk edilecek siparişler ve irsaliyeler: hazırlama aşaması, taşıyıcı, takip. Aşama ve gönderi bilgisi bu cihazda saklanır.",
+        "vitrin": "Sevk edilecek siparişler ve irsaliyeler; hazırlama, taşıyıcı, takip.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "sk.bos",
+        "panel": "Henüz teknisyen yok. Üstteki «Teknisyen ekle» ile ekleyin.",
+        "vitrin": "Henüz teknisyen yok. Sağ üstten ekleyin.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "so.il",
+        "panel": "İl ve bölgeye göre ciro",
+        "vitrin": "İle göre ciro",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "so.il-alt",
+        "panel": "Kazanılan teklif tutarı (KDV hariç), müşterinin birincil adresindeki ile göre.",
+        "vitrin": "Kazanılan teklif tutarı, müşterinin birincil adresindeki ile göre.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "sy.h-yok",
+        "panel": "Kayıt bulunamadı.",
+        "vitrin": "Sayfa bulunamadı.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "sy.kaydet",
+        "panel": "Kaydet",
+        "vitrin": "Şifreyi kaydet",
+        "kazanan": "vitrin"
       },
       {
         "anahtar": "t.taleplerim",
         "panel": "Taleplerim →",
-        "vitrin": "Gönderdiğim talepler →"
+        "vitrin": "Gönderdiğim talepler →",
+        "kazanan": "vitrin"
       },
       {
-        "anahtar": "tk.h-iptal-sure",
-        "panel": "Fatura alıcıya iletileli 8 günden çok oldu; iptal edilemez. Düzeltme iade faturasıyla yapılır.",
-        "vitrin": "Fatura kesileli 8 günden çok oldu; iptal edilemez. Düzeltme iade faturasıyla yapılır."
+        "anahtar": "ta.alt-kosul",
+        "panel": "Belgeye eklenen hazır koşul metinleri (teklif, müşteri siparişi, satınalma siparişi). Varsayılan işaretli olan, seçili belgelerde yeni belgeye kendiliğinden gelir.",
+        "vitrin": "Teklife eklenen hazır koşul metinleri. Varsayılan işaretli olan yeni teklife kendiliğinden gelir.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ta.hatirlat-ac",
+        "panel": "Gönderdikten bu kadar gün sonra cevap gelmeyen teklif Takip'te hatırlatma olarak görünür. Boşsa 7 gün.",
+        "vitrin": "Gönderdikten bu kadar gün sonra satışçıya hatırlatma düşer. Boşsa satışçı seçer.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ta.kosul-varsayilan-not",
+        "panel": "Her türde ve her belgede tek varsayılan olur.",
+        "vitrin": "Her türde tek varsayılan olur.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ta.kur-fark-metin",
+        "panel": "Not metni",
+        "vitrin": "Not metni ({para} {tutar} {tarih} {kur} yerine konur)",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ta.rev-not",
+        "panel": "revizyonda numara değişmez, sonuna -R eklenir: {n}-R2",
+        "vitrin": "revizyonda numara değişmez, sonuna R eklenir: {n}R2",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ta.su-alt",
+        "panel": "Kapalı sütun ekranda görünmez; hesap ve belge değişmez. Ürün görseli burada kapalıysa tekliflerde görselsiz açılır; her teklifte Resimleri göster / gizle ile ayrıca değişir. Belgede (PDF) ürün görseli PDF ayarlarında.",
+        "vitrin": "Kapalı sütun ekranda görünmez; hesap ve belge değişmez. Belgede ürün bilgisi PDF ayarlarında.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ta.varsayilan-kisa",
+        "panel": "yeni belgeye gelir",
+        "vitrin": "yeni teklife gelir",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "tk.ara-ipucu",
+        "panel": "Teklif no, cari, proje, ürün, durum",
+        "vitrin": "Teklif no, cari, proje, ürün",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "tk.h-satir-hata",
+        "panel": "Satırlarda hatalı değer var ({s}). Miktar 0’dan büyük, iskonto ve KDV oranı 0–100 arasında olmalı; düzeltmeden gönderilemez, kabul edilemez.",
+        "vitrin": "Satırlarda hatalı değer var ({s}). Miktar 0’dan büyük, iskonto 0–100 arasında olmalı; düzeltmeden gönderilemez.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "tk.h-stok-yok",
+        "panel": "Stok yetersiz ({s}); belge kesilmedi (irsaliye ya da stoktan çıkış yapan fatura). Üstteki düğmelerle satınalma önerisine ya da stok girişine geçin; ya da miktarı azaltın.",
+        "vitrin": "Stok yetersiz ({s}); irsaliye kesilmedi. Üstteki düğmelerle satınalma önerisine ya da stok girişine geçin; ya da miktarı azaltın.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "tk.s-gonderim",
+        "panel": "Son gönderim",
+        "vitrin": "Gönderim",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "tk.tt-kar18",
+        "panel": "≥ %18",
+        "vitrin": "%18 ve üzeri",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "tk.tt-kar20",
+        "panel": "≥ %20",
+        "vitrin": "%20 ve üzeri",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "to.pesinat",
+        "panel": "Kapora yüzdesi",
+        "vitrin": "Peşinat",
+        "kazanan": "panel"
       }
     ],
     "en": [
       {
+        "anahtar": "bl.e-kabul",
+        "panel": "Record customer approval",
+        "vitrin": "Accepted",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "bl.e-kabul_taslak",
+        "panel": "Record customer approval (not sent)",
+        "vitrin": "Accepted (approval received)",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "bl.e-kayip",
+        "panel": "Mark as rejected",
+        "vitrin": "Customer rejected",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "bl.e-sure_doldu",
+        "panel": "Mark as expired",
+        "vitrin": "Mark expired",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ca.bos",
+        "panel": "No accounts yet. Start with \"New account\".",
+        "vitrin": "No accounts yet. Start with \"Add account\".",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ds.hesapla-alt",
+        "panel": "Find the right product with the selector, or calculate the airflow you need yourself.",
+        "vitrin": "Calculate airflow, duct pressure loss, air curtain and jet fan needs, then find the right product.",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "ds.hesapla-alt-kisa",
+        "panel": "Product selector and airflow",
+        "vitrin": "Airflow, pressure loss, air curtain, jet fan",
+        "kazanan": "vitrin"
+      },
+      {
         "anahtar": "ds.teklif-alindi-3-ne",
         "panel": "If you create an account you can follow the request under “My quotes”; otherwise e-mail is enough.",
-        "vitrin": "If you create an account you can follow the request under “Requests I sent”; otherwise e-mail is enough."
+        "vitrin": "If you create an account you can follow the request under “Requests I sent”; otherwise e-mail is enough.",
+        "kazanan": "vitrin"
       },
       {
         "anahtar": "ds.teklif-hesap-olustur-not",
         "panel": "An account is created from your details; follow your request under My quotes. Optional.",
-        "vitrin": "An account is created from your details; follow your request under “Requests I sent”. Optional."
+        "vitrin": "An account is created from your details; follow your request under “Requests I sent”. Optional.",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "dt.gizlenen",
+        "panel": "Hidden to fit: {s}. They return when the window is wider.",
+        "vitrin": "Narrow window: {s} hidden. They return when the window is wider.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ga.n-iade",
+        "panel": "If the customer returning the goods is VAT-registered, they issue the return invoice and you record it as a purchase; if they are a final consumer, you issue an expense voucher (for an internet sale, a filled-in return section on the e-Archive invoice is enough).",
+        "vitrin": "An issued e-Document cannot be changed; if goods are returned, the buyer issues the return invoice; for any other correction, consult your accountant.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "go.e1-not-a",
+        "panel": "A: one click from the Desk; the screen checked every day stays close to it (commonly the daily sales report sits with point-of-sale reports, alongside session closing).",
+        "vitrin": "A: one click from the Desk; the screen checked every day stays close to it (Odoo puts its daily sales report under Point of Sale › Reporting, with session closing).",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "gr.unuttum-oldu",
+        "panel": "A password reset link was sent to {e}.",
+        "vitrin": "If an account exists for this address, a password reset link has been sent.",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "hp.kkeg-kdv-ac",
+        "panel": "VAT on non-deductible expenses is added to the expense account and tracked with the non-deductible flag.",
+        "vitrin": "Non-deductible VAT is added to the expense account itself and tracked with the non-deductible flag. Change only with your accountant’s approval.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "hs.adet",
+        "panel": "{kod} · {n} pcs",
+        "vitrin": "{n} pcs",
+        "kazanan": "vitrin"
       },
       {
         "anahtar": "hs.be-alt",
         "panel": "Statement lines are matched to recorded collections, payments and transfers (same amount, ±{g} days) or to open invoices (account name, tax no or IBAN in the description).",
-        "vitrin": "Statement lines are matched to recorded collections, payments and transfers (same amount, ±{g} days)."
+        "vitrin": "Statement lines are matched to recorded collections, payments and transfers (same amount, ±{g} days).",
+        "kazanan": "panel"
       },
       {
         "anahtar": "hs.be-dosya",
         "panel": "Statement file (CSV or Excel)",
-        "vitrin": "Statement file (CSV)"
+        "vitrin": "Statement file (CSV)",
+        "kazanan": "panel"
       },
       {
         "anahtar": "hs.be-dosya-ac",
         "panel": "Columns are recognised from the header: date, description, amount or debit/credit, balance. If not recognised, a mapping window opens. The same line is not imported twice.",
-        "vitrin": "Columns: date; description; amount (in +, out −). The same line is not imported twice."
+        "vitrin": "Columns: date; description; amount (in +, out −). The same line is not imported twice.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "hs.h-giris",
+        "panel": "In",
+        "vitrin": "Email or password is incorrect.",
+        "kazanan": "vitrin"
       },
       {
         "anahtar": "hs.taleplerim",
         "panel": "My requests",
-        "vitrin": "Requests I sent"
+        "vitrin": "Requests I sent",
+        "kazanan": "vitrin"
       },
       {
         "anahtar": "hs.tekliflerim",
         "panel": "My quotes ({n})",
-        "vitrin": "My quote list ({n})"
+        "vitrin": "My quote list ({n})",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "hs.unuttum-oldu",
+        "panel": "A password reset link has been sent to {e}. Check your inbox (and spam folder).",
+        "vitrin": "If an account exists for this address, a password reset link has been sent. Check your inbox (and spam folder).",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "ia.adim-aktar",
+        "panel": "Apply",
+        "vitrin": "Import",
+        "kazanan": "panel"
       },
       {
         "anahtar": "js.Hesap oluşturursanız talebinizi “Tekliflerim”den izlersiniz; oluşturmazsanız e-posta yeterli.",
         "panel": "If you create an account you can follow your request under “My quotes”; if you do not, e-mail is enough.",
-        "vitrin": "If you create an account you can follow your request under “Requests I sent”; if you do not, e-mail is enough."
+        "vitrin": "If you create an account you can follow your request under “Requests I sent”; if you do not, e-mail is enough.",
+        "kazanan": "vitrin"
       },
       {
         "anahtar": "js.Tekliflerim",
         "panel": "My quotes",
-        "vitrin": "My quote list"
+        "vitrin": "My quote list",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "ku.davetler-n",
+        "panel": "Invitations ({n})",
+        "vitrin": "Pending invitations ({n})",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "mak.yol",
+        "panel": "Two routes to the accountant: e-invoice provider connection (no separate transfer if their software works with the provider) or the export on this page (entries, invoice list, receipts-payments, cheques, bank statement).",
+        "vitrin": "Two routes to the accountant: e-invoice provider connection (no separate transfer if their software works with the provider) or the export on this page (entries, invoice list, receipts-payments, cheques).",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "mua.butce-istisna-ac",
+        "panel": "For this role Block becomes Warn (exception approver). Empty = users with approval permission.",
+        "vitrin": "For this role Block becomes Warn (ERPNext exception approver). Empty = users with approval permission.",
+        "kazanan": "panel"
       },
       {
         "anahtar": "mua.kkeg-evet",
         "panel": "Non-deductible ✓",
-        "vitrin": "KKEG ✓"
+        "vitrin": "KKEG ✓",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "pj.silinemez",
+        "panel": "Documents are linked to this project (including superseded quotes, orders or invoices); the project cannot be deleted, set its status to Lost or Cancelled instead.",
+        "vitrin": "A project with quotes cannot be deleted; set its status to Lost or Cancelled.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "pj.teklifler-alt",
+        "panel": "Quotes linked to this project. Click a row to open the quote.",
+        "vitrin": "Quotes linked to this project. They open from here once the quote screen is built.",
+        "kazanan": "panel"
       },
       {
         "anahtar": "pn.mu-banka",
         "panel": "Bank",
-        "vitrin": "Banka"
+        "vitrin": "Banka",
+        "kazanan": "panel"
       },
       {
         "anahtar": "pn.mu-fatura",
         "panel": "Invoices",
-        "vitrin": "Faturalar"
+        "vitrin": "Faturalar",
+        "kazanan": "panel"
       },
       {
         "anahtar": "pn.mu-kasa",
         "panel": "Cash",
-        "vitrin": "Kasa"
+        "vitrin": "Kasa",
+        "kazanan": "panel"
       },
       {
         "anahtar": "pn.mu-raporlar",
         "panel": "Reports",
-        "vitrin": "Raporlar"
+        "vitrin": "Raporlar",
+        "kazanan": "panel"
       },
       {
         "anahtar": "pn.mu-tahsilat",
         "panel": "Collections",
-        "vitrin": "Tahsilat"
+        "vitrin": "Tahsilat",
+        "kazanan": "panel"
       },
       {
         "anahtar": "pn.ur-kabul",
         "panel": "Receipt",
-        "vitrin": "Kabul"
+        "vitrin": "Kabul",
+        "kazanan": "panel"
       },
       {
         "anahtar": "pn.ur-maliyet",
         "panel": "Costing",
-        "vitrin": "Maliyet"
+        "vitrin": "Maliyet",
+        "kazanan": "panel"
       },
       {
         "anahtar": "pn.ur-sevk",
         "panel": "Material dispatch",
-        "vitrin": "Malzeme sevki"
+        "vitrin": "Malzeme sevki",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "sk.alt",
+        "panel": "Orders and delivery notes to ship: preparation stage, carrier, tracking. Stage and shipment details are kept on this device.",
+        "vitrin": "Orders and delivery notes to ship; picking, carrier, tracking.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "sk.bos",
+        "panel": "No technicians yet. Add one with “Add technician” above.",
+        "vitrin": "No technicians yet. Add one from the top right.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "so.il",
+        "panel": "Revenue by province and region",
+        "vitrin": "Revenue by province",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "so.il-alt",
+        "panel": "Won quote amount (excluding VAT) by the customer's primary address province.",
+        "vitrin": "Won quote amount by the customer's primary address province.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "sy.h-yok",
+        "panel": "Record not found.",
+        "vitrin": "Page not found.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "sy.kaydet",
+        "panel": "Save",
+        "vitrin": "Save password",
+        "kazanan": "vitrin"
       },
       {
         "anahtar": "t.taleplerim",
         "panel": "My requests →",
-        "vitrin": "Requests I sent →"
+        "vitrin": "Requests I sent →",
+        "kazanan": "vitrin"
       },
       {
-        "anahtar": "tk.h-iptal-sure",
-        "panel": "More than 8 days since the invoice was delivered to the buyer; it cannot be cancelled. Correct it with a return invoice.",
-        "vitrin": "More than 8 days since the invoice was issued; it cannot be cancelled. Correct it with a return invoice."
+        "anahtar": "ta.alt-kosul",
+        "panel": "Ready-made condition texts added to documents (quote, sales order, purchase order). The one marked default comes automatically to new documents of the selected types.",
+        "vitrin": "Ready-made terms added to quotes. The one marked default comes into new quotes automatically.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ta.hatirlat-ac",
+        "panel": "A sent quotation with no answer after this many days appears in Follow-up as a reminder. If empty, 7 days.",
+        "vitrin": "The salesperson is reminded this many days after sending. If empty, the salesperson chooses.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ta.kosul-varsayilan-not",
+        "panel": "One default per type and per document.",
+        "vitrin": "One default per type.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ta.kur-fark-metin",
+        "panel": "Note text",
+        "vitrin": "Note text ({para} {tutar} {tarih} {kur} are filled in)",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ta.rev-not",
+        "panel": "number stays the same on revision, -R is appended: {n}-R2",
+        "vitrin": "number stays the same on revision, R is appended: {n}R2",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ta.su-alt",
+        "panel": "A hidden column is not shown on screen; totals and documents do not change. If the product image is off here, quotes open without images; each quote can still switch with Show / Hide images. Images on the document (PDF) are set in PDF settings.",
+        "vitrin": "A hidden column is not shown on screen; totals and the document do not change. Product details on the document are in PDF settings.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "ta.varsayilan-kisa",
+        "panel": "added to new documents",
+        "vitrin": "added to new quotes",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "tk.ara-ipucu",
+        "panel": "Quote no, account, project, product, status",
+        "vitrin": "Quote no, account, project, product",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "tk.h-satir-hata",
+        "panel": "Some lines have invalid values ({s}). Quantity must be above 0, and discount and VAT rate between 0 and 100; fix them before sending or accepting.",
+        "vitrin": "Some lines have invalid values ({s}). Quantity must be above 0 and discount between 0 and 100; fix them before sending.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "tk.h-stok-yok",
+        "panel": "Not enough stock ({s}); the document was not issued (delivery note, or an invoice that takes stock out). Use the buttons above to open purchase suggestions or receive stock; or reduce the quantity.",
+        "vitrin": "Not enough stock ({s}); the delivery note was not issued. Use the buttons above to open purchase suggestions or receive stock; or reduce the quantity.",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "tk.s-gonderim",
+        "panel": "Last sent",
+        "vitrin": "Sent",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "tk.tt-kar18",
+        "panel": "≥ 18%",
+        "vitrin": "18% and above",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "tk.tt-kar20",
+        "panel": "≥ 20%",
+        "vitrin": "20% and above",
+        "kazanan": "panel"
+      },
+      {
+        "anahtar": "to.pesinat",
+        "panel": "Deposit percentage",
+        "vitrin": "Down payment",
+        "kazanan": "panel"
       }
     ]
   },
   "vitrineOzgu": [
+    "ck.kupon",
+    "ck.kupon-bos",
+    "ck.kupon-dustu",
+    "ck.kupon-kaldir",
+    "ck.kupon-not_applicable",
+    "ck.kupon-not_found",
+    "ck.kupon-oldu",
+    "ck.kupon-satir",
+    "ck.kupon-uygula",
+    "ck.kupon-var",
+    "ck.kupon-zero_discount",
     "ck.r-alt",
     "ck.r-alt-sade",
     "ck.r-baska",
@@ -255,7 +790,171 @@
     "ck.r-oneri-a",
     "ck.r-tekrar",
     "ck.r-yeniden",
+    "ck.rz-alt",
+    "ck.rz-var",
+    "ck.stok-yetmez",
+    "ck.stok-yetmez-alt",
+    "cz2.aciklama",
+    "cz2.band",
+    "cz2.baslik",
+    "cz2.g-islevsel",
+    "cz2.g-islevsel-ac",
+    "cz2.g-zorunlu",
+    "cz2.g-zorunlu-ac",
+    "cz2.hep-acik",
+    "cz2.kabul",
+    "cz2.kapat",
+    "cz2.kaydet",
+    "cz2.politika",
+    "cz2.reddet",
+    "cz2.tercihler",
+    "ds.model-yok",
+    "ds.model-yok-h1",
+    "ds.olcu-cizimde-yok",
+    "ds.sayfa-yok-b",
+    "ds.seri-yok",
+    "ds.seri-yok-h1",
+    "gk.ad",
+    "gk.alt",
+    "gk.alt-ac",
+    "gk.alt-eksik",
+    "gk.alt-en",
+    "gk.alt-tr",
+    "gk.ara",
+    "gk.bos",
+    "gk.etiket",
+    "gk.etiket-ac",
+    "gk.h-alt-uzun",
+    "gk.h-bicim",
+    "gk.h-buyuk",
+    "gk.h-depo",
+    "gk.h-kota",
+    "gk.h-kullanimda",
+    "gk.h-okuma",
+    "gk.h-tur",
+    "gk.h-yetki",
+    "gk.h-yok",
+    "gk.kullanilmiyor",
+    "gk.kullanim",
+    "gk.kullanim-n",
+    "gk.kullanim-yok",
+    "gk.s-bos",
+    "gk.s-eksik",
+    "gk.s-hepsi",
+    "gk.sil",
+    "gk.sil-kullanimda",
+    "gk.sil-not",
+    "gk.sil-onay-not",
+    "gk.silindi",
+    "gk.sonuc-yok",
+    "gk.suz",
+    "gk.tur-ac",
+    "gk.yer-govde",
+    "gk.yer-kapak",
+    "gk.yukle",
+    "gk.yuklendi",
+    "gk.yukleniyor",
+    "gr.h-hatali",
     "gr.kod-yenilendi",
+    "hk.hpEsikKabul",
+    "hk.hpHedefBocek",
+    "hk.hpHedefKonfor",
+    "hk.hpHedefSoguk",
+    "hk.hpJetKp",
+    "hk.hpJetKp-k",
+    "hk.hpKapiGenislik",
+    "hk.hpKapiGenislik-k",
+    "hk.hpModelDebiHiz",
+    "hk.hpModelDebiHiz-k",
+    "hk.hpMontajMax",
+    "hk.hpMontajMax-k",
+    "hk.hpNozulDerinlik",
+    "hk.hpRuzgarHafif",
+    "hk.hpRuzgarOrta",
+    "hk.hpRuzgarSiddetli",
+    "hk.hpTrafikOrta",
+    "hk.hpTrafikYuksek",
+    "hk.hpVerim",
+    "hk.hpYukseklikKatsayi",
+    "hk.hpZeminBocek",
+    "hk.hpZeminKonfor",
+    "hk.hpZeminMin",
+    "hk.hpZeminMin-k",
+    "hk.hpZeminSoguk",
+    "hk.jfAlanDebi",
+    "hk.jfAlanDebi-k",
+    "hk.jfAnaFanPay",
+    "hk.jfAnaFanPay-k",
+    "hk.jfAralik",
+    "hk.jfAralik-k",
+    "hk.jfCikisKayip",
+    "hk.jfCikisKayip-k",
+    "hk.jfCikisPay",
+    "hk.jfCoDis",
+    "hk.jfCoSinir",
+    "hk.jfCoSinir-k",
+    "hk.jfDumanAch",
+    "hk.jfDumanAch-k",
+    "hk.jfEmisyonSicak",
+    "hk.jfEmisyonSoguk",
+    "hk.jfGirisKayip",
+    "hk.jfIsletmeSure",
+    "hk.jfItkiAzalma",
+    "hk.jfItkiAzalma-k",
+    "hk.jfKritikHiz",
+    "hk.jfKurulumOtopark",
+    "hk.jfKurulumTunel",
+    "hk.jfModelItki",
+    "hk.jfModelItki-k",
+    "hk.jfParkYeri",
+    "hk.jfPpmMg",
+    "hk.jfPpmMg-k",
+    "hk.jfSurtunme",
+    "hk.jfSurtunme-k",
+    "hk.jfTazeHizMax",
+    "hk.jfTazeHizMax-k",
+    "hk.jfTrafikHiz",
+    "hk.rho",
+    "hk.rho-k",
+    "hp.alt",
+    "hp.baslik",
+    "hp.boy",
+    "hp.cikis",
+    "hp.debi",
+    "hp.en",
+    "hp.guc",
+    "hp.hata-olcu",
+    "hp.nozul-der",
+    "hp.nozul-en",
+    "hp.oner",
+    "hp.oner-girdi",
+    "hp.oner-hiz",
+    "hp.oner-n",
+    "hp.oner-veri",
+    "hp.oner-yuksek",
+    "hp.r-hafif",
+    "hp.r-orta",
+    "hp.r-siddetli",
+    "hp.r-yok",
+    "hp.ruzgar",
+    "hp.t-dusuk",
+    "hp.t-orta",
+    "hp.t-yuksek",
+    "hp.trafik",
+    "hp.u-bocek",
+    "hp.u-konfor",
+    "hp.u-soguk",
+    "hp.uy-genis",
+    "hp.uy-ruzgar",
+    "hp.uy-yuksek",
+    "hp.uygulama",
+    "hp.y-iyi",
+    "hp.y-kabul",
+    "hp.y-sinirda",
+    "hp.y-yetersiz",
+    "hp.yeterlilik",
+    "hp.zemin",
+    "hs.h-kvkk",
     "hs.k-adr-ad",
     "hs.k-adr-ad-ph",
     "hs.k-adr-ekle",
@@ -265,22 +964,214 @@
     "hs.k-eski-tekliflerim",
     "hs.k-gonderilen",
     "hs.k-teklif-listem",
+    "hs.kaynak-gizle",
+    "hs.kaynak-goster",
+    "hs.kaynaklar",
+    "hs.kaynaksiz",
+    "hs.kvkk-link",
+    "hs.kvkk-son",
+    "hs.modeli-ac",
+    "hs.on-boyut",
     "hs.on-etiket",
     "hs.on-kapali",
     "hs.on-not",
     "hs.on-ornek",
+    "hs.ornek",
+    "hs.varsayim",
+    "hs.yaklasik-not",
+    "hs.yonetim-paneli",
+    "ic.ac-giris",
+    "ic.ac-liste",
+    "ic.ac-p",
+    "ic.ac-tablo",
+    "ic.adres-ac",
+    "ic.adres-en",
+    "ic.adres-tr",
+    "ic.aktarildi",
+    "ic.alt-duzen",
+    "ic.alt-liste",
+    "ic.alt-var",
+    "ic.alt-yok",
+    "ic.ara",
+    "ic.b-gorsel",
+    "ic.b-h2",
+    "ic.b-h3",
+    "ic.b-ol",
+    "ic.b-p",
+    "ic.b-tablo",
+    "ic.b-ul",
+    "ic.bag",
+    "ic.bag-ac",
+    "ic.bag-adres",
+    "ic.bag-ekle",
+    "ic.bag-yer",
+    "ic.baslik-en",
+    "ic.baslik-tr",
+    "ic.bicim",
+    "ic.bicim-hedef",
+    "ic.bicim-not",
+    "ic.blok-ekle",
+    "ic.blok-no",
+    "ic.blok-tur",
+    "ic.d-taslak",
+    "ic.d-yayinda",
+    "ic.d-zamanli",
+    "ic.dosya-sec",
+    "ic.durum",
+    "ic.durum-not",
+    "ic.en-eksik",
+    "ic.gorsel-sec",
+    "ic.gorsel-yok",
+    "ic.gorsel-yukle",
+    "ic.govde",
+    "ic.govde-alt",
+    "ic.govde-bos",
+    "ic.guncel",
+    "ic.h-ad",
+    "ic.h-ad-uzun",
+    "ic.h-bag-adres",
+    "ic.h-bag-yazi",
+    "ic.h-bicim",
+    "ic.h-blok-bos",
+    "ic.h-blok-tur",
+    "ic.h-depo",
+    "ic.h-durum",
+    "ic.h-gorsel-sec",
+    "ic.h-govde-bos",
+    "ic.h-kalin",
+    "ic.h-kota",
+    "ic.h-odak",
+    "ic.h-ozet",
+    "ic.h-slug",
+    "ic.h-slug-var",
+    "ic.h-tablo-satir",
+    "ic.h-tablo-sutun",
+    "ic.h-yetki",
+    "ic.h-yok",
+    "ic.h-zaman",
+    "ic.h-zaman-gecmis",
+    "ic.kalin",
+    "ic.kalin-yer",
+    "ic.kapak",
+    "ic.kapak-yok",
+    "ic.konu",
+    "ic.konu-yok",
+    "ic.kunye",
+    "ic.kunye-alt",
+    "ic.onizle",
+    "ic.onizle-not",
+    "ic.onizleme-serit",
+    "ic.ozet-ac",
+    "ic.ozet-en",
+    "ic.ozet-tr",
+    "ic.panel-bos",
+    "ic.panelde",
+    "ic.panelde-alt",
+    "ic.panelde-duzenle",
+    "ic.sil",
+    "ic.sil-not",
+    "ic.sil-onay",
+    "ic.sil-onay-not",
+    "ic.silindi",
+    "ic.sitede",
+    "ic.sitede-alt",
+    "ic.siteden",
+    "ic.tum-yazilar",
+    "ic.yeni",
+    "ic.yetki-not",
+    "ic.zaman",
+    "ic.zaman-ac",
+    "jf.ach",
+    "jf.alt",
+    "jf.ana-fan",
+    "jf.arac",
+    "jf.b-alan",
+    "jf.b-co",
+    "jf.b-duman",
+    "jf.baslik",
+    "jf.belirleyen",
+    "jf.birim-arac",
+    "jf.birim-trafik",
+    "jf.boy",
+    "jf.cfd",
+    "jf.debi",
+    "jf.debi-co",
+    "jf.en",
+    "jf.hacim",
+    "jf.hata-arac",
+    "jf.hata-olcu",
+    "jf.hiz",
+    "jf.itki",
+    "jf.kapasite",
+    "jf.kapasite-tunel",
+    "jf.m-duman",
+    "jf.m-normal",
+    "jf.mod",
+    "jf.oner",
+    "jf.oner-aralik",
+    "jf.oner-girdi",
+    "jf.oner-n",
+    "jf.oner-veri",
+    "jf.oner-yok",
+    "jf.t-otopark",
+    "jf.t-tunel",
+    "jf.tip",
+    "jf.trafik",
+    "jf.uy-hiz",
+    "jf.uy-kapasite",
+    "jf.uy-kritik",
+    "jf.yukseklik",
+    "mn.ad-en",
+    "mn.ad-tr",
+    "mn.ad-varsayilan",
+    "mn.alt",
+    "mn.alt-baslik",
+    "mn.alt-ekle",
+    "mn.alt-no",
+    "mn.alt-not",
+    "mn.bos",
+    "mn.dis",
+    "mn.dis-ac",
+    "mn.ekle",
+    "mn.h-ad",
+    "mn.h-ad-uzun",
+    "mn.h-alti-sinir",
+    "mn.h-derinlik",
+    "mn.h-dis",
+    "mn.h-hedef",
+    "mn.h-sinir",
+    "mn.hedef",
+    "mn.hedef-sec",
+    "mn.hedef-tur",
+    "mn.oge-no",
+    "mn.sayac",
+    "mn.sifirla",
+    "mn.sifirla-onay",
+    "mn.sifirlandi",
+    "mn.t-dis",
+    "mn.t-kategori",
+    "mn.t-sayfa",
+    "mn.t-site",
+    "mn.t-yazi",
+    "mn.urun-agaci",
+    "mn.ust",
+    "mn.ust-not",
+    "mn.varsayilanda",
+    "mn.yer",
     "mo.belge-ac",
+    "mo.yeni-surum-ac",
     "nt.s1",
     "nt.s2",
     "nt.s3",
     "nt.s4",
-    "sf.daha-fazla",
-    "sf.olustur",
-    "sf.olustur-duzenle",
+    "sh.alt",
     "sp.alt",
     "sp.baslik",
     "sp.baslik-teklif",
     "sp.bos",
+    "sp.fiyat-sorulur",
+    "sp.fiyatsiz-1",
+    "sp.fiyatsiz-n",
     "sp.kaldir",
     "sp.kargo-not",
     "sp.tamamla",
@@ -291,25 +1182,103 @@
     "sy.a2-b",
     "sy.a3-a",
     "sy.a3-b",
+    "sy.ad-en",
+    "sy.ad-tr",
+    "sy.adres-ac",
+    "sy.adres-bos",
+    "sy.adres-not",
+    "sy.alt-duzen",
+    "sy.alt-liste",
+    "sy.ara",
     "sy.basari-a",
     "sy.basari-b",
     "sy.baslik",
+    "sy.bolum-baslik-en",
+    "sy.bolum-baslik-tr",
+    "sy.bolum-ekle",
+    "sy.bolum-no",
+    "sy.bolumler",
+    "sy.bolumler-alt",
+    "sy.bos",
+    "sy.cagri-hedef",
     "sy.destek",
+    "sy.dugme-en",
+    "sy.dugme-tr",
     "sy.geri",
     "sy.girise-git",
+    "sy.govde-bos",
+    "sy.h-ad-uzun",
+    "sy.h-adres-site",
     "sy.h-ayni",
+    "sy.h-bolum-yok",
+    "sy.h-cagri",
+    "sy.h-kalip",
     "sy.h-kisa",
+    "sy.h-menude",
+    "sy.h-seo-aciklama",
+    "sy.h-seo-baslik",
+    "sy.h-sss-bicim",
+    "sy.h-sss-bos",
+    "sy.h-urun-kaynak",
     "sy.ipucu",
-    "sy.kaydet",
+    "sy.k-cagri",
+    "sy.k-gorsel",
+    "sy.k-gorselMetin",
+    "sy.k-metin",
+    "sy.k-sss",
+    "sy.k-urunler",
+    "sy.kalip-n",
+    "sy.kaynak-sec",
+    "sy.kunye-alt",
     "sy.kural",
+    "sy.metin-ac",
+    "sy.metin-en",
+    "sy.metin-tr",
+    "sy.onizleme-serit",
+    "sy.paylasim",
+    "sy.paylasim-yok",
+    "sy.seo-aciklama-ac",
+    "sy.seo-aciklama-en",
+    "sy.seo-aciklama-tr",
+    "sy.seo-baslik-ac",
+    "sy.seo-baslik-en",
+    "sy.seo-baslik-tr",
+    "sy.sil",
+    "sy.sil-not",
+    "sy.silindi",
+    "sy.sss-ac",
+    "sy.sss-en",
+    "sy.sss-tr",
     "sy.suresi-a",
     "sy.suresi-b",
     "sy.tekrar",
     "sy.tekrar-ph",
+    "sy.tum-sayfalar",
+    "sy.tum-urunler",
+    "sy.urun-kaynak",
     "sy.yeni",
     "sy.yeni-bag",
     "sy.yeni-ph",
-    "t.adet-tam-sayi"
+    "sy.yeni-sayfa",
+    "sy.yok",
+    "sy.yok-alt",
+    "sy.yon",
+    "sy.yon-sag",
+    "sy.yon-sol"
+  ],
+  "cikarilan": [
+    "ck.tut",
+    "ck.tut-bitti",
+    "t.katalog-kaydi",
+    "t.sayilar-katalog-kaydindan-okunur-kayitta-olmayan",
+    "tx.hak1b",
+    "tx.hak1m",
+    "tx.hak2b",
+    "tx.hak2m",
+    "tx.hak3b",
+    "tx.hak3m",
+    "tx.hakLead",
+    "tx.hakNasilB"
   ],
   "bosDeger": {
     "olcumNotu": "Kaynaktaki bilinçli boş yuvalar (cümle öneki/soneki dile göre değişir). Kapı sayıyı sabitler (sozluk.test.ts): artarsa kırmızı.",
@@ -334,12 +1303,12 @@
   },
   "cikti": {
     "tr.ts": {
-      "sha256": "ea065355e4b642bdf5bcbeb90e803c9924bebb1b542e5daf2700314124e7d456",
-      "yaprak": 10022
+      "sha256": "9414d1e25b703779d96ae62bdda2878e9e914d555562f869ec50aa6fc39a0523",
+      "yaprak": 12592
     },
     "en.ts": {
-      "sha256": "0a12e8aaf2d99283cdd8109408e139fadbcc145ec56db15f1ec73ece52c2230b",
-      "yaprak": 10022
+      "sha256": "de1c6bed312c24ffdccedb16aecc46a38fe3372a57c7604c849188b072ce594e",
+      "yaprak": 12592
     }
   }
 }

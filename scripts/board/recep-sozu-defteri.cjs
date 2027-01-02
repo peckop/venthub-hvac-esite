@@ -118,7 +118,79 @@ function siniflandir(prompt) {
   for (const c of CERCEVE_CUMLELERI) m = m.replace(c, ' ')
   m = m.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
   if (m.length < 2) return { recep: false, soz: '', sebep: 'yalniz-dis-blok' }
+  // OPS-804 (22 Aralık, defterde 10:52-10:57 ölçüldü): sesli görüşmede asistanın kendi cümlesi ("Claude (voice): ... 804 evet") istemde
+  // Recep metni gibi gelir ve no/cevap taşıyan karar satırı olarak yazılıyordu. Asistanın sözü Recep'in sözü DEĞİLDİR.
+  // ARC-420 madde 4 (ARC-463 denetçi bulgusu): dökümde asistan satırından SONRA `User (voice):` konuşması varsa o Recep'in sözüdür ve
+  // yazılır (geri alma kaybolmasın); asistan satırları çıkarılır, etiketler kalır (sesli işareti ledger'da görünür kalsın).
+  // ARC-420 (otomatik tarama bulgusu): asistan bölümü dökümün BAŞINDA olmasa da (kullanıcıyla başlayan karışık döküm) atılır; yalnız `User (voice):`
+  // bölümleri karar taşır. Asistan etiketi hiç yoksa (yalnız User ya da etiketsiz) metin eskisi gibi kalır.
+  if (/claude\s*\(\s*voice\s*\)\s*:/i.test(m)) { // ARC-420: bitisik etiketler ("):Claude (voice):") de tetikler
+    const u = kullaniciSesliKismi(m)
+    return u === null ? { recep: false, soz: '', sebep: 'ajan-sesli' } : { recep: true, soz: u.soz, belirsiz: u.belirsiz, karisik: true, sebep: 'recep' }
+  }
   return { recep: true, soz: m, sebep: 'recep' }
+}
+
+const SESLI_ETIKET_HER_YER = /(user|claude)\s*\(\s*voice\s*\)\s*:/gi
+const SESLI_IZI = /\(\s*voice\s*\)/i
+/**
+ * Asistanla başlayan sesli dökümü etiketlere göre böler: `Claude (voice):` bölümü ATILIR (asistan sözü hiçbir koşulda yazılmaz), `User (voice):`
+ * bölümleri etiketiyle kalır. KONUŞMACISI BELİRSİZ kalanlar da yazılır (geri alma kaybolmasın) ama `belirsiz: true` ile: kayıt karar (no/cevap)
+ * TAŞIMAZ ve yetki kapıları (sozVarMi) onu saymaz. Belirsiz: asistan bölümünde tanınmayan başka bir `(voice)` izi; asistanın kendi satırının ORTASINDA
+ * geçen `User (voice):` etiketi (asistan kendi sözüne sahte etiket yazabilir); asistan bölümünden boş satırla ayrılmış etiketsiz metin.
+ * Kullanıcı bölümü de belirsizlik de yoksa null (yalnız asistan konuşmuş). SAF.
+ * @returns {{soz: string, belirsiz: boolean} | null}
+ */
+function kullaniciSesliKismi(m) {
+  // ARC-420: etiket yalniz SATIR BASINDA konusmaci sayilir. Cumle ortasindaki etiket yeni SATIRA alinir ve "Belirsiz (voice):" olur: metin kaybolmaz,
+  // karar tasimaz (sesli iz kalir) ve tuketici (_ops-onay numarasizGeriAlma) satir basi etiketini atip durdurma sozunu ayri cumle olarak gorur.
+  const metin = String(m).replace(/(?<=[^\r\n \t])[ \t]*(?:user|claude)\s*\(\s*voice\s*\)\s*:/gi, "\nBelirsiz (voice):")
+  const parcalar = []
+  let kim = ''
+  let son = 0
+  let e
+  SESLI_ETIKET_HER_YER.lastIndex = 0
+  while ((e = SESLI_ETIKET_HER_YER.exec(metin)) !== null) {
+    // savunma: satir basinda olmayan etiket konusmaci sayilmaz (yukaridaki satira alma kacirirsa bile)
+    if (!/(?:^|\n)[ \t]*$/.test(metin.slice(0, e.index))) continue
+    parcalar.push({ kim, govde: metin.slice(son, e.index), satirBasi: /(?:^|\n)[ \t]*$/.test(metin.slice(0, e.index)) })
+    kim = e[1].toLowerCase()
+    son = e.index + e[0].length
+  }
+  parcalar.push({ kim, govde: metin.slice(son), satirBasi: true })
+  // parcalar[i].satirBasi: p'yi SONLANDIRAN etiketin satır başında olup olmadığı
+  const once = [] // User bölümleri BAŞA: SOZ_TAVAN kırpması geri almayı (sondaki User sözünü) düşürmesin
+  const sonra = []
+  const devamlar = [] // asistan devamı EN SONA: uzunsa SOZ_TAVAN kırpması sonraki belirsiz metni (geri alma) itmesin
+  let kullanici = false
+  let belirsiz = false
+  parcalar.forEach((p) => {
+    if (p.kim === 'claude' && !p.satirBasi) belirsiz = true // asistan satırının ortasında etiket: sahte olabilir
+    // her etiketli bölüm ilk boş satıra kadardır; sonrası etiketsiz = konuşmacısı belirsiz
+    const bos = p.govde.search(/\r?\n[ \t]*\r?\n/)
+    const ilk = bos < 0 ? p.govde : p.govde.slice(0, bos)
+    const kalan = bos < 0 ? '' : p.govde.slice(bos).trim()
+    if (p.kim === 'user') {
+      kullanici = true
+      if (SESLI_IZI.test(ilk)) belirsiz = true
+      once.push('User (voice):' + ilk.replace(/\s+$/, ''))
+    } else if (p.kim === 'claude') {
+      // Yalnız asistan ETİKETLİ satır atılır (geçit `_ops-onay.mjs asistanSesliniAt` ile aynı kural); boş satırsız gelen etiketsiz devam
+      // konuşmacısı belirsiz kalır, KAYITTA durur (geri alma kaybolmasın) ama karar taşımaz.
+      const nl = ilk.search(/\r?\n/)
+      const satir = nl < 0 ? ilk : ilk.slice(0, nl)
+      const devam = nl < 0 ? '' : ilk.slice(nl).trim()
+      if (SESLI_IZI.test(satir)) { belirsiz = true; sonra.push('Claude (voice):' + satir.replace(/\s+$/, '')) }
+      if (devam) { belirsiz = true; devamlar.push('Belirsiz (voice): ' + devam.replace(/^(?:Belirsiz \(voice\):\s*)+/i, '')) }
+    } else if (p.govde.trim()) {
+      belirsiz = true
+      sonra.push('Belirsiz (voice): ' + p.govde.trim()) // sesli izi kalsın: yetki kapıları (SESLI_IZ) onay adayı saymasın
+      return
+    }
+    if (kalan) { belirsiz = true; sonra.push('Belirsiz (voice): ' + kalan) }
+  })
+  if (!kullanici && !belirsiz) return null
+  return { soz: [...once, ...sonra, ...devamlar].join('\n').trim(), belirsiz }
 }
 
 /** `227 evet`, `224 hayır ama ...`: numaralı karar kalıbı. Numara öncesinde rakam/`-`/`:`/`/`/`.` olamaz (tarih, saat, sürüm değil). */
@@ -145,9 +217,12 @@ const SIR_KALIPLARI = [
   /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/g,
   /\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/gi,
   /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s:@/]+:[^\s@/]+@\S+/gi,
+  // Yedek kapısıyla ortak tam değer kalıpları (tek kaynak): yedeği durduran her aile burada da maskelenir.
+  ...require('../hijyen/sir-kaliplari.cjs').TAM_DEGER.map((k) => new RegExp(k, 'g')),
 ]
 /** `parola: xyz`, `token=abc`: ANAHTAR kalır, DEĞER maskelenir. */
-const ANAHTAR_DEGER = /\b(password|passwd|parola|sifre|şifre|secret|token|api[_-]?key|anahtar)\b(\s*[:=]\s*)(\S+)/gi
+// ARC-420: \b yalnız ASCII sınırı bilir ("şifre" Türkçe harfle başlar, "abcşifre" yanlış maskelenirdi): Unicode harf/rakam sınırı.
+const ANAHTAR_DEGER = /(?<![\p{L}\p{N}_])(password|passwd|parola|sifre|ş[iİıI]fre|secret|token|api[_-]?key|anahtar)(?![\p{L}\p{N}_])(\s*[:=]\s*)(\S+)/giu
 /** Uzun, boşluksuz, karışık harf-rakam diziler (anahtar/özet görünümlü). */
 const UZUN_DIZI = /\b(?=[A-Za-z0-9+/_-]*\d)(?=[A-Za-z0-9+/_-]*[A-Za-z])[A-Za-z0-9+/_-]{40,}\b/g
 const MASKE = '[MASKELENDI]'
@@ -213,7 +288,7 @@ function kaydet(girdi, secenek = {}) {
     let soz = maskele(s.soz)
     let kirpildi = false
     if (soz.length > SOZ_TAVAN) { soz = soz.slice(0, SOZ_TAVAN); kirpildi = true }
-    const k = kararlar(soz)
+    const k = s.belirsiz ? [] : kararlar(soz) // konuşmacısı belirsiz sözden karar türetilmez (ARC-420)
     const kayit = {
       ts: new Date(secenek.simdi || Date.now()).toISOString(),
       sid,
@@ -224,6 +299,8 @@ function kaydet(girdi, secenek = {}) {
       nolar: k.length > 1 ? k.map((x) => x.no) : undefined,
       soz,
       ...(kirpildi ? { kirpildi: true } : {}),
+      ...(s.belirsiz ? { belirsiz: true } : {}),
+      ...(s.karisik ? { karisik: true } : {}), // asistanla başlayan döküm: yetki kapıları (sozVarMi) sayılmaz
     }
     // KORUMA 3: aynı sid + aynı söz TEKRAR_MS içinde ikinci kez yazılmaz (aynı mesajı altı kez kaydeden test artığı).
     const simdi = secenek.simdi || Date.now()
@@ -259,6 +336,26 @@ function gecerliKayit(k) {
   return true
 }
 
+/**
+ * OKUMA: geçerli satırı döndürür (yoksa null). Asistan etiketi taşıyan ESKİ satırlar (ARC-420'den önce yazılmış, asistan sözü ve ondan türeyen
+ * no/cevap içerebilir) okumada yeniden sınıflanır: asistan bölümü çıkarılır, karar alanları yeniden hesaplanır, belirsizse karar taşımaz.
+ */
+function temizKayit(o) {
+  if (!gecerliKayit(o)) return null
+  if (o.belirsiz === true) {
+    const { nolar: _n, ...geri } = o
+    return { ...geri, no: null, cevap: null } // belirsiz işaretli satır hiçbir koşulda karar taşımaz
+  }
+  if (!/claude\s*\(\s*voice\s*\)\s*:/i.test(o.soz)) return o
+  const s = siniflandir(o.soz)
+  if (!s.recep) return null
+  const soz = maskele(s.soz)
+  const belirsiz = o.belirsiz === true || s.belirsiz === true // bayrak YAPIŞKAN: yazılmış belirsiz işareti okumada düşmez
+  const k = belirsiz ? [] : kararlar(soz)
+  const { no: _no, cevap: _cevap, nolar: _nolar, belirsiz: _b, ...geri } = o
+  return { ...geri, karisik: true, soz, no: k.length ? k[0].no : null, cevap: k.length ? k[0].cevap : null, ...(k.length > 1 ? { nolar: k.map((x) => x.no) } : {}), ...(belirsiz ? { belirsiz: true } : {}) }
+}
+
 /** Defterin son OKUMA_BAYT baytından kayıtları okur; bozuk ve geçersiz (sahte) satır atlanır. */
 function kayitlariOku() {
   const yol = defterYolu()
@@ -276,7 +373,8 @@ function kayitlariOku() {
       if (!satir.trim()) continue
       try {
         const o = JSON.parse(satir)
-        if (o && typeof o.ts === 'string' && typeof o.soz === 'string' && gecerliKayit(o)) out.push(o)
+        const t = o && typeof o.ts === 'string' && typeof o.soz === 'string' ? temizKayit(o) : null
+        if (t) out.push(t)
       } catch { /* bozuk satır */ }
     }
     return out
@@ -334,11 +432,13 @@ function tumKayitlar() {
       if (!satir.trim()) continue
       try {
         const o = JSON.parse(satir)
-        if (!o || typeof o.ts !== 'string' || typeof o.soz !== 'string' || !gecerliKayit(o)) continue
-        const anahtar = `${o.ts}|${o.sid}|${o.soz}`
+        if (!o || typeof o.ts !== 'string' || typeof o.soz !== 'string') continue
+        const t = temizKayit(o)
+        if (!t) continue
+        const anahtar = `${t.ts}|${t.sid}|${t.soz}`
         if (gorulen.has(anahtar)) continue
         gorulen.add(anahtar)
-        out.push(o)
+        out.push(t)
       } catch { /* bozuk satır */ }
     }
   }
@@ -496,6 +596,7 @@ function gorunur(g) {
       const kim = k.pencere || k.rol || 'bilinmiyor'
       if (rol === 'OPS') {
         const kar = k.no ? ` · karar ${k.no} ${k.cevap || ''}`.trimEnd() : ''
+        if (k.belirsiz) return `KONUŞMACISI BELİRSİZ SESLİ KAYIT (onay sayılmaz, Recep sözü diye okuma): ${kim} ${saat(k.ts)} · "${tekSatir(k.soz)}"`
         return `RECEP SÖZÜ (defter, yeni): ${kim} ${saat(k.ts)}${kar} · "${tekSatir(k.soz)}"`
       }
       return `OPS'TA VERİLEN KARAR (defter): ${saat(k.ts)} · ${k.no} ${k.cevap || ''} · "${tekSatir(k.soz)}"`.replace(/\s+·/g, ' ·')

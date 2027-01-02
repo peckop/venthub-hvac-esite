@@ -1,0 +1,133 @@
+{
+ "paket": "ktl210",
+ "kart": "KTL-210",
+ "onay_karti": "OPS-816",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "SEAT-CATALOGUE.pdf s.3; SEAT.pdf, Storm_series.pdf, JET.pdf s.1; Vortice Torrette kataloğu 194503 (2026); Vortice Residential Ventilation 2024 (186926)",
+ "aile_ad_en": [
+  {
+   "kod": "seat-serisi",
+   "beklenen": "SEAT Storm Jet Acid-Resistant Fans",
+   "deger": "SEAT Series",
+   "kaynak": "SEAT-CATALOGUE.pdf s.3"
+  },
+  {
+   "kod": "storm-serisi",
+   "beklenen": "SEAT STORM Series Acid-Resistant Fans",
+   "deger": "SEAT STORM Series",
+   "kaynak": "Storm_series.pdf s.1"
+  },
+  {
+   "kod": "jet-serisi",
+   "beklenen": "SEAT JET Series Acid-Resistant Fans",
+   "deger": "SEAT JET Series",
+   "kaynak": "JET.pdf s.1"
+  }
+ ],
+ "sss_kaynak_adi": {
+  "kategori": "roof-fans",
+  "eski": "Roof Fans",
+  "yeni": "Torrette",
+  "durumlar": [
+   {
+    "ad": "812",
+    "satirlar": [
+     {
+      "sira": 0,
+      "soru_tr": "Kuş ızgarası var mı?",
+      "soru_en": "Is there an anti-bird grid?",
+      "cevap_tr": "Evet; galvanizli sac yapı kuş ızgarasını içerir ve kuş ile yabani hayvanlardan korur.",
+      "cevap_en": "Yes; the galvanised sheet structure integrates the anti-bird grid and protects from birds and wild animals.",
+      "durum": "yayinda",
+      "kaynak": "Vortice Roof Fans kataloğu 194503 (2026) s.5, s.31"
+     }
+    ]
+   },
+   {
+    "ad": "812+815",
+    "satirlar": [
+     {
+      "sira": 0,
+      "soru_tr": "Kuş ızgarası var mı?",
+      "soru_en": "Is there an anti-bird grid?",
+      "cevap_tr": "Evet; galvanizli sac yapı kuş ızgarasını içerir ve kuş ile yabani hayvanlardan korur.",
+      "cevap_en": "Yes; the galvanised sheet structure integrates the anti-bird grid and protects from birds and wild animals.",
+      "durum": "yayinda",
+      "kaynak": "Vortice Roof Fans kataloğu 194503 (2026) s.5, s.31"
+     },
+     {
+      "sira": 1,
+      "soru_tr": "Debisi ayarlanabilir mi?",
+      "soru_en": "Can the airflow be adjusted?",
+      "cevap_tr": "SLIMROOF ES modellerinde EC motor ve entegre elektronik, katalogun belirttiği gibi sağlanan performansın hassas ayarına olanak verir.",
+      "cevap_en": "On the SLIMROOF ES models the EC motor and integrated electronics allow fine adjustment of the delivered performance, as the catalogue states.",
+      "durum": "yayinda",
+      "kaynak": "Vortice Torrette kataloğu 194503 (2026) s.31"
+     }
+    ]
+   }
+  ]
+ },
+ "model_teknik": [
+  {
+   "sku": "VRT-10941",
+   "alan": "diameter_mm",
+   "deger": 100,
+   "kaynak": "Vortice Residential Ventilation 2024 (186926) s.24"
+  },
+  {
+   "sku": "VRT-10961",
+   "alan": "diameter_mm",
+   "deger": 120,
+   "kaynak": "Vortice Residential Ventilation 2024 (186926) s.24"
+  },
+  {
+   "sku": "VRT-12010",
+   "alan": "diameter_mm",
+   "deger": 100,
+   "kaynak": "Vortice Residential Ventilation 2024 (186926) s.66, s.68"
+  },
+  {
+   "sku": "VRT-12011",
+   "alan": "diameter_mm",
+   "deger": 100,
+   "kaynak": "Vortice Residential Ventilation 2024 (186926) s.66, s.68"
+  },
+  {
+   "sku": "VRT-11967",
+   "alan": "diameter_mm",
+   "deger": 100,
+   "kaynak": "Vortice Residential Ventilation 2024 (186926) s.71, s.73"
+  },
+  {
+   "sku": "VRT-11968",
+   "alan": "diameter_mm",
+   "deger": 100,
+   "kaynak": "Vortice Residential Ventilation 2024 (186926) s.71, s.73"
+  },
+  {
+   "sku": "VRT-11977",
+   "alan": "diameter_mm",
+   "deger": 100,
+   "kaynak": "Vortice Residential Ventilation 2024 (186926) s.71, s.73"
+  },
+  {
+   "sku": "VRT-11978",
+   "alan": "diameter_mm",
+   "deger": 100,
+   "kaynak": "Vortice Residential Ventilation 2024 (186926) s.71, s.73"
+  },
+  {
+   "sku": "VRT-12002",
+   "alan": "diameter_mm",
+   "deger": 100,
+   "kaynak": "Vortice Residential Ventilation 2024 (186926) s.74, s.76"
+  },
+  {
+   "sku": "VRT-12004",
+   "alan": "diameter_mm",
+   "deger": 100,
+   "kaynak": "Vortice Residential Ventilation 2024 (186926) s.74, s.76"
+  }
+ ]
+}

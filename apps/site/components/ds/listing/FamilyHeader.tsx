@@ -17,7 +17,7 @@ export interface FamilyHeaderProps {
 export function FamilyHeader({ ad, seriSayisi, modelSayisi, metin, style }: FamilyHeaderProps) {
   if (!ad || !(seriSayisi >= 2)) return null
   const M = (k: string, v?: Record<string, string | number>): string => { let s = metin && metin[k]; if (s == null) return (metin && Object.keys(metin).length ? '⟦' + k + '⟧' : '') /* sözlük yüklenirken boş */; if (v) for (const x in v) s = s.split('{' + x + '}').join(String(v[x])); return s }
-  const bilgi = [M('ds.n-seri', { n: seriSayisi }), typeof modelSayisi === 'number' ? M('ds.n-model', { n: modelSayisi }) : null].filter(Boolean).join(' · ')
+  const bilgi = [M('ds.n-seri', { n: seriSayisi }), typeof modelSayisi === 'number' ? M(modelSayisi === 1 && metin?.['ds.n-model-1'] ? 'ds.n-model-1' : 'ds.n-model', { n: modelSayisi }) : null].filter(Boolean).join(' · ')
   return (
     <div role="heading" aria-level={3} style={{ gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-6) var(--bosluk-12)', marginTop: 'var(--bosluk-6)', fontFamily: 'var(--font-sans)', ...style }}>
       <LevelIcon seviye="urun-ailesi" boyut={22} />

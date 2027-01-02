@@ -18,6 +18,9 @@
 const KANONIK_ORIGINLER = [
   'https://venthub.com.tr',
   'https://www.venthub.com.tr',
+  // ALT-422 (24 Aralık 2026): yeni site önizlemesi. TAM eşleşme, joker yok (§3.13): `https://yeni.venthub.com.tr.evil.example`
+  // ve `https://x.yeni.venthub.com.tr` kabul edilmez. Yeni site tarayıcıdan Edge'i çağıracaksa (STS-81 uç PR'ı) bu satır şart.
+  'https://yeni.venthub.com.tr',
 ];
 
 /**

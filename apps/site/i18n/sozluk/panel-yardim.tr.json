@@ -1,0 +1,822 @@
+{
+  "katalog-icerik": [
+    {
+      "baslik": "Mağaza içeriği",
+      "adimlar": [
+        "Markalar: sitede görünmesini istemediğiniz markayı gizleyin; ürünleri de sitede görünmez.",
+        "Ana sayfa: öne çıkan serilerin sırasını belirleyin (en çok 10); seri seçimi Ürünler tablosundan yapılır.",
+        "Bilgi Merkezi: hangi rehber yazılarının sitede görüneceğini seçin.",
+        "Ürün tek tek gizlenecekse Ürün › Ürünler tablosunu kullanın."
+      ]
+    }
+  ],
+  "magaza-ayar": [
+    {
+      "baslik": "Firma bilgileri",
+      "adimlar": [
+        "Ad, logo ve iletişim sitede ve belgelerde görünür.",
+        "Yasal bilgiler: ticaret unvanı, VKN (şahısta T.C. kimlik no), vergi dairesi, MERSİS no. Teklif, sipariş ve faturada satıcı künyesi olarak basılır; eksikse sayfanın üstünde kırmızı yazıyla söylenir.",
+        "e-Belge: mükellefiyet türü, entegratör ve e-Fatura etiketleri (urn:mail: ile başlar, GB ve PK farklı). Etiketleri entegratörünüz verir.",
+        "Belgede banka hesapları: Ön muhasebe › Banka’daki hesaplardan belgeye basılacakları seçin.",
+        "Para ve dönem: firma para birimi ve mali yıl başı.",
+        "Değişiklik alttaki şeritte Kaydet ile yazılır; Değişiklikleri geri al son kayda döner."
+      ]
+    },
+    {
+      "baslik": "Ayarlar menüsü",
+      "adimlar": [
+        "Bütün ayarlar şeridin altındaki Ayarlar’da: Firma, alınan modüller, Mağaza.",
+        "Her modülün kendi menüsündeki Ayarlar satırı da aynı sayfayı açar.",
+        "Ctrl K ile ayar adını yazarak da bulunur."
+      ]
+    }
+  ],
+  "panel-aktar": [
+    {
+      "baslik": "İçe aktarma",
+      "adimlar": [
+        "Ne aktaracağınızı seçin: cariler, stok açılışı ya da açık faturalar.",
+        "Şablon indir ile örnek dosyayı alın; Excel ya da CSV kabul edilir.",
+        "Önizleme hatalı satırları gösterir; düzeltmeden aktarım yapılmaz.",
+        "Aynı vergi numaralı cari güncellenir, yeniden açılmaz."
+      ]
+    }
+  ],
+  "panel-aktarim": [
+    {
+      "baslik": "Aktarım",
+      "adimlar": [
+        "Ayı seçin; o ayda kesilmiş faturalar, tahsilat ve ödemeler, çek-senet işlemleri ve virmanlar gelir. İptal edilenler gelmez.",
+        "Muhasebe fişi: her belge bir fiş, borç ve alacak eşit. Logo, Mikro, Luca, Netsis Excel aktarımıyla alınır.",
+        "Hesap kodları Ayarlar › Muhasebe ayarları’nda; mali müşavirinizin alt hesabını orada yazın. Boş üç kodu (iade KDV’si, tevkifat) mali müşaviriniz belirler.",
+        "Hepsini indir dört dosyayı birlikte indirir; indirilenler Aktarım geçmişi’nde kalır.",
+        "Aktarılan ayı Bu ayı kilitle ile kapatın; o tarihe kadar kayıt girilemez, değiştirilemez."
+      ]
+    }
+  ],
+  "panel-bayi-ayar": [
+    {
+      "baslik": "Bayi koşulları",
+      "adimlar": [
+        "Hepsi boş başlar; boş alan o kuralın uygulanmadığı anlamına gelir.",
+        "Sitede bayi başvurusu: Açık iken sitede başvuru bağlantısı görünür, başvurular Cari › Bayi başvuruları’na düşer.",
+        "Peşin iskontosu: bayi kartla öderse bayi fiyatına ek iskonto (%). Genel oran ya da fiyat grubuna göre ayrı oran; grup oranı boşsa genel geçer.",
+        "Bayi vadesi: cari hesaba siparişte vade günü; boşsa carinin kendi vadesi. Risk limiti aşılınca: uyar ya da siparişi onaya düşür. En az sipariş tutarı: boşsa sınır yok.",
+        "Bu sayfa hem Mağaza › Ayarlar’da hem Ayarlar menüsünde aynıdır."
+      ]
+    }
+  ],
+  "panel-bayi-basvuru": [
+    {
+      "baslik": "Bayi başvuruları",
+      "adimlar": [
+        "Sitedeki bayi başvuru formundan gelenler burada; formu açmak için Ayarlar › Mağaza › Bayi koşulları’nda \"Sitede bayi başvurusu\"nu Açık yapın.",
+        "Kartta unvan, vergi dairesi ve VKN, başvuran kişi ve iletişim yazar. Aynı VKN ile cari varsa kartta söylenir; onaylayınca o cariye bağlanır, yoksa yeni cari açılır.",
+        "Onaylamadan önce fiyat grubunu seçin (Ürün › Fiyatlar’daki gruplar). Onayla: cari \"Bayi\" olarak işaretlenir, başvuran kişiye site girişi (Yetkili) verilir.",
+        "Reddet: ret nedeni zorunlu. Göster › Hepsi ile onaylanan ve reddedilenler de görünür; onaylananda \"Cariyi aç\" cari kartına gider."
+      ]
+    }
+  ],
+  "panel-butce": [
+    {
+      "baslik": "Bütçe",
+      "adimlar": [
+        "Yeni bütçe: yıl, kapsam (şirket, şube, departman, proje) ve kalemleri seçin; kalem gider türü ya da hesap kodudur (790–797).",
+        "Yıl toplamını yazın; aylara eşit dağılır. Satır menüsünden geçen yılın oranıyla dağıtabilirsiniz.",
+        "Onaylayınca satınalma, alış faturası ve masraf fişinde kalan bütçe gösterilir; aşımda ayardaki eylem uygulanır.",
+        "Değiştirmek için Revize et; eski sürüm saklanır.",
+        "Bütçe-Gerçekleşen raporunda satıra basınca ay ay döküm açılır."
+      ]
+    }
+  ],
+  "panel-cari": [
+    {
+      "baslik": "Cari kartı",
+      "adimlar": [
+        "e-Fatura mükellefi işaretliyse senaryoyu seçin; faturanın belge tipi buradan gelir.",
+        "Risk limiti: açık faturalar ve faturası kesilmemiş siparişler toplamının üst sınırı.",
+        "Ekstre sekmesi borç, alacak ve bakiyeyi gösterir.",
+        "Yetkililer › Site girişi: kişiye sitede firma adına giriş verir (Yetkili, Satınalma, Muhasebe). Giriş adı e-postadır; aynı e-posta iki firmada olamaz. Bilgiler › Bayi işareti sitede bayi fiyatını ve vadeli siparişi açar."
+      ]
+    }
+  ],
+  "panel-cari-ayar": [
+    {
+      "baslik": "Cari ayarları",
+      "adimlar": [
+        "Yeni carinin varsayılan vadesi, para birimi ve ödeme şekli buradan gelir; hızlı ekleme dahil her yolda.",
+        "Risk limiti kuralı: Yok · Uyar · Engelle. Teklif gönderme, sipariş onayı ve fatura kesiminde denetlenir.",
+        "Zorunlu alanlar: cari kaydedilirken hangi bilgilerin istenmesi gerektiği."
+      ]
+    }
+  ],
+  "panel-cariler": [
+    {
+      "baslik": "Cariler",
+      "adimlar": [
+        "Cari ekle ile hızlı kayıt; vade ve ödeme şekli Cari ayarlarından gelir.",
+        "Arama unvan, kod, vergi no ve telefonda çalışır.",
+        "⚙ Sütunlar ile Bakiye, Vadesi geçen, Risk limiti sütunlarını açabilirsiniz.",
+        "Satıra basınca cari kartı açılır."
+      ]
+    }
+  ],
+  "panel-ceksenet": [
+    {
+      "baslik": "Çek-senet",
+      "adimlar": [
+        "Müşteriden aldığınız çek ya da senedi \"Çek / senet al\" ile girin: tahsilat kaydı açılır, carinin açık faturaları vadesi en eskiden kapanır. Para henüz kasaya ya da bankaya girmez.",
+        "Çekte banka ve seri no zorunlu; aynı banka ve seri no ile ikinci çek girilmez.",
+        "Satırdaki ⋯ ile sıradaki işlemi seçin: Tahsile ver ya da Teminata ver (banka hesabı), Ciro et (tedarikçiye ödeme olur), Tahsil edildi (seçilen hesaba girer).",
+        "Karşılıksız çıktı ya da İade et neden ister; bağlı tahsilat iptal edilir, fatura yeniden açık olur.",
+        "Tedarikçiye verdiğiniz kendi çekinizi ya da senedinizi \"Çek / senet ver\" ile girin; vadesinde Ödendi deyince hesaptan çıkar.",
+        "Tahsilat formunda yöntem Çek ya da Senet seçilirse kayıt bu sayfaya yönlendirir."
+      ]
+    }
+  ],
+  "panel-cihazlar": [
+    {
+      "baslik": "Cihaz parkı",
+      "adimlar": [
+        "Müşterilere irsaliyeyle giden cihazlar tek listede: seri no, sevk tarihi, garanti bitişi.",
+        "Garanti durumu sevk tarihinden hesaplanır.",
+        "Servis iş emrinde Cihaz parkından seç bu listeden gelir; seri no ve garanti kendiliğinden dolar."
+      ]
+    }
+  ],
+  "panel-ekstre": [
+    {
+      "baslik": "Cari ekstresi",
+      "adimlar": [
+        "Cari ve dönemi seçin; devir, faturalar (borç), tahsilatlar (alacak) ve yürüyen bakiye görünür.",
+        "Vadesi geçen tutar ayrıca gösterilir.",
+        "Satıra basınca ilgili fatura ya da tahsilat açılır.",
+        "Yazdır ya da PDF ile cariye gönderin; teyit için Cari › Mutabakat."
+      ]
+    }
+  ],
+  "panel-fiyatlar": [
+    {
+      "baslik": "Fiyatlar",
+      "adimlar": [
+        "Fiyatı düzenle ile elle fiyat ya da yüzde değişim girin; önizleme kaydetmeden gösterir.",
+        "Katalog fiyatına dön elle girilen fiyatı kaldırır.",
+        "Değişiklik geçmişinde her satırı Geri al ile eski hâline döndürebilirsiniz.",
+        "KDV oranı ve döviz kuru Ayarlar › Muhasebe ayarları’nda; sayfanın üstündeki satır güncel değerleri gösterir."
+      ]
+    }
+  ],
+  "panel-gelen-efatura": [
+    {
+      "baslik": "Gelen e-faturalar",
+      "adimlar": [
+        "Ticari faturayı geldiği günden itibaren 8 gün içinde kabul edin ya da nedenini yazıp reddedin.",
+        "Carisi olmayan faturayı kabul edebilirsiniz; Cari aç ile cariyi açınca alış taslağı kendiliğinden oluşur.",
+        "Temel fatura sistemden reddedilmez; itirazı 8 gün içinde noter, taahhütlü mektup, telgraf ya da KEP ile yapıp İtiraz kaydı ile girin.",
+        "İade faturasını Satıştan iade kaydet ile bizim satış faturamıza (ETTN) bağlayın.",
+        "TL dışı faturada önce kuru girin; KDV oranı faturadan alınır, eksik kalem alış kaydını durdurur."
+      ]
+    }
+  ],
+  "panel-hesaplar": [
+    {
+      "baslik": "Kasa ve banka",
+      "adimlar": [
+        "Hesap ekle ile kasa ya da banka hesabı açın; bakiye hareketlerden hesaplanır.",
+        "Banka hesabında banka ve şube adı belgede (teklif, fatura) basılır. Hangi hesabın basılacağı Ayarlar › Firma bilgileri’nde seçilir.",
+        "Virman: iki hesap arasında para aktarımı.",
+        "Yanlış hareket silinmez; İptal et (neden zorunlu) ters kayıt yazar.",
+        "Kilitli döneme tarihli hareket girilmez."
+      ]
+    }
+  ],
+  "panel-iskelet": [
+    {
+      "baslik": "Planlanan sayfa",
+      "adimlar": [
+        "Bu sayfa henüz kurulmadı; kapsamı ve kurulacağı sıra yazılı.",
+        "Bu sayfaları yalnız yönetici görür; öteki rollerde menüde yoktur."
+      ]
+    }
+  ],
+  "panel-kdv-hazirlik": [
+    {
+      "baslik": "KDV ön hazırlığı",
+      "adimlar": [
+        "Dönemi seçin (varsayılan bir önceki ay).",
+        "Oran satırına basınca o oranın belgeleri açılır.",
+        "İndirilecek KDV alışın kayıt tarihine göre toplanır.",
+        "Önceki dönemden devreden KDV'yi elle girip Kaydet'e basın.",
+        "Yazdır ya da CSV indir ile müşavirinizle karşılaştırın; beyanname buradan verilmez."
+      ]
+    }
+  ],
+  "panel-kisiler": [
+    {
+      "baslik": "Kişiler",
+      "adimlar": [
+        "Bütün carilerin yetkilileri tek listede: ad, unvan, cari, telefon, e-posta.",
+        "Arama ad, cari ve telefonda çalışır.",
+        "Satıra basınca kişinin carisi açılır; kişi orada düzenlenir."
+      ]
+    }
+  ],
+  "panel-kullanicilar": [
+    {
+      "baslik": "Kullanıcılar ve roller",
+      "adimlar": [
+        "Davet et ile kullanıcı ekleyin ve rol verin.",
+        "Hazır 7 rol dışında kendi rolünüzü kurabilirsiniz: her bölüm için gör, ekle, değiştir, sil, onayla.",
+        "Rolün ne gördüğünü sol alttaki Şu kullanıcı gibi gör ile deneyin.",
+        "Bu sayfayı yalnız firma sahibi görür."
+      ]
+    }
+  ],
+  "panel-masa": [
+    {
+      "baslik": "Masa · gösterge paneli",
+      "adimlar": [
+        "Üst şerit: gün, canlı saat ve firma kuru (USD · EUR). Kur girilmemişse \"girilmedi\" yazar; Muhasebe ayarından girilir.",
+        "Sayfa yukarıdan aşağı: FİNANS · OPERASYON · BUGÜN · MODÜLLER · çalışma alanı kutuları.",
+        "Yeni kayıt için + Yeni ya da N tuşu; her yerden arama için Ctrl K."
+      ]
+    },
+    {
+      "baslik": "Finans ve Operasyon",
+      "adimlar": [
+        "Finans bu ayın rakamlarıdır: ciro, tahsilat, açık alacak, vadesi geçen, açık borç.",
+        "Operasyon bekleyen işlerdir: sevk bekleyen sipariş, açık servis, kritik stok.",
+        "Kutuya basınca ilgili liste o süzgeçle açılır. Kırmızı kutu dikkat ister."
+      ]
+    },
+    {
+      "baslik": "Bugün",
+      "adimlar": [
+        "Seçilen günün özeti: kesilen faturalar, satılan ürünler, stok hareketleri, tahsilat ve ödemeler.",
+        "Kutuya basınca o günün satırları altta açılır; aynı anda tek bölüm açık kalır.",
+        "Gün alanından başka gün seçilir; \"Bugün\" bugüne döner."
+      ]
+    },
+    {
+      "baslik": "Çalışma alanı",
+      "adimlar": [
+        "Sıradaki işler: onay, talep, süresi dolacak, cevapsız, siparişe çevrilecek işler önem sırasıyla. Satırdaki düğme kaydı açar.",
+        "Kaldığın yerden: son açtığın kayıtlar; tür, durum, tutar ve ne zaman açıldığı yazar.",
+        "Takvim, vadesi gelen tahsilat, son hareketler ve 7 günlük grafik veri oldukça görünür."
+      ]
+    },
+    {
+      "baslik": "Düzenle",
+      "adimlar": [
+        "Kalem simgesi (Düzenle) yerleşimi açar: kutuyu tutamaktan sürükleyin ya da ↑ ↓ ile taşıyın.",
+        "Boy: Dar · Geniş · Tam. Kutuyu gizleyin ya da katlayın; gizlenenler \"Ekle\" satırından geri gelir.",
+        "Hazır şablonlar (Hepsi açık · Sade · İş odaklı) ya da kendi düzeninizi şablon olarak kaydedin. \"Düzenlemeyi bitir\" ile çıkın."
+      ]
+    }
+  ],
+  "panel-masraf": [
+    {
+      "baslik": "Masraf fişi",
+      "adimlar": [
+        "Faturası olmayan gideri girin: maaş, SGK işveren payı, banka masrafı, vergi-harç, amortisman, kredi faizi.",
+        "Gider türünü seçin; hesap kodu (790–797) ve KKEG işareti Muhasebe ayarındaki eşlemeden gelir.",
+        "Kasa ya da banka seçerseniz ödeme hareketi de yazılır.",
+        "Gideri yüzdeyle birden çok şube, departman ya da projeye dağıtabilirsiniz; her tür için toplam %100.",
+        "Fiş silinmez; nedenle iptal edilir. Bütçe gerçekleşeni bu fişleri sayar."
+      ]
+    }
+  ],
+  "panel-mu-ayar": [
+    {
+      "baslik": "Ön muhasebe ayarları",
+      "adimlar": [
+        "Dönem kilidi: bu tarih ve öncesine kayıt girilmez, iptal edilmez. Kilit bugünden ileri olamaz; biçim GG.AA.YYYY.",
+        "Döviz kuru: USD ve EUR için kaynak (TCMB günlük ya da elle), elle değer ve kur farkı payı. Teklif, sipariş, fatura ve sitedeki TL karşılığı bununla hesaplanır.",
+        "Varsayılan KDV oranı: yeni ürün ve serbest satır bu oranla açılır.",
+        "Varsayılan kasa ve banka: tahsilat ve ödeme formunda hesap bununla gelir. Boşsa ilk açık hesap.",
+        "Hesap kodları: Tek Düzen Hesap Planı ana hesapları gelir; mali müşavirinizin alt hesabını yazın (ör. 120.01). Aktarım bu kodları kullanır.",
+        "Bu sayfa hem Ön muhasebe › Ayarlar’da hem Ayarlar menüsünde aynıdır."
+      ]
+    }
+  ],
+  "panel-mu-rapor": [
+    {
+      "baslik": "Ön muhasebe raporları",
+      "adimlar": [
+        "Dönemi seçin.",
+        "Gider türüne göre alışlar, KDV oranına göre satış matrahı ve KDV, tevkifat toplamları.",
+        "Dışa aktar ile mali müşavirinize gönderin."
+      ]
+    }
+  ],
+  "panel-mutabakat": [
+    {
+      "baslik": "Mutabakat",
+      "adimlar": [
+        "Başlat: tarih ve carileri seçin; bakiye ekstreden alınır.",
+        "Gönder ile cariye iletin; cevap gelince Onaylandı ya da Fark var işaretleyin.",
+        "Fark varsa ekstreyi açıp kayıtları karşılaştırın."
+      ]
+    }
+  ],
+  "panel-planlama": [
+    {
+      "baslik": "Servis planlama",
+      "adimlar": [
+        "Haftalık takvimde iş emirleri teknisyen satırlarında.",
+        "Kartı sürükleyerek gün ya da teknisyen değiştirin.",
+        "Kartta durum, ilçe, garanti ve Gecikti işareti görünür.",
+        "Günlük iş sınırı aşılınca hücre uyarır."
+      ]
+    }
+  ],
+  "panel-proje": [
+    {
+      "baslik": "Proje kartı",
+      "adimlar": [
+        "Aşama şeridi projenin nerede olduğunu gösterir; aşamaya basarak değiştirin.",
+        "Projedeki teklifler, siparişler ve açık tutar tek yerde.",
+        "Yeni teklif bu projeye bağlı açılır.",
+        "Proje seçmeden kaydedilen teklif cari adıyla kendiliğinden proje açar."
+      ]
+    }
+  ],
+  "panel-projeler": [
+    {
+      "baslik": "Projeler",
+      "adimlar": [
+        "Projeler listesi: aşama, durum, yer, teklif sayısı, açık tutar.",
+        "Yerler görünümü projeleri yere göre toplar.",
+        "Satıra basınca proje kartı açılır."
+      ]
+    }
+  ],
+  "panel-sa-ayar": [
+    {
+      "baslik": "Satınalma ayarları",
+      "adimlar": [
+        "Sipariş onay tutarı: bunu aşan satınalma siparişi onaylayana düşer; boşsa onay yok.",
+        "Mal kabulün varsayılan deposu.",
+        "Satınalma şablonları listesi; Sil ile kaldırın."
+      ]
+    }
+  ],
+  "panel-sa-oneri": [
+    {
+      "baslik": "Satınalma önerileri",
+      "adimlar": [
+        "Öneri iki kaynaktan: açık satış siparişinin eksiği ve kritik seviyenin altına düşen ürünler.",
+        "Yoldaki (verilmiş) satınalma düşülür.",
+        "Satırları seçip Satınalma siparişi oluştur; tedarikçiye göre ayrı siparişler açılır."
+      ]
+    }
+  ],
+  "panel-sa-teklif": [
+    {
+      "baslik": "Tedarikçi teklifleri",
+      "adimlar": [
+        "Bir satınalma taslağını birden çok tedarikçiye kopyalayın.",
+        "Her tedarikçinin fiyatını kendi taslağına girin.",
+        "Karşılaştır: satır satır en uygun fiyat görünür; seçilen siparişe dönüşür, ötekiler kapanır."
+      ]
+    }
+  ],
+  "panel-satis-ozet": [
+    {
+      "baslik": "Satış özeti",
+      "adimlar": [
+        "Dönemi seçin.",
+        "Sayılar ve huni seçilen dönemde açılan tekliflerden; huni satırına basınca o durumdaki teklifler açılır.",
+        "Teklif hunisi: durum başına adet ve tutar; kazanma oranı.",
+        "Satışçıya göre kırılım; satıra basınca o teklifler süzülerek açılır."
+      ]
+    }
+  ],
+  "panel-servis-ayar": [
+    {
+      "baslik": "Servis ayarları",
+      "adimlar": [
+        "Servis kadrosu: firma kullanıcısı ya da yetkili servis; ekip ve telefon.",
+        "Günlük iş sınırı planlama ekranında uyarı verir.",
+        "Pasif kişi yeni işe atanmaz, eski işleri durur."
+      ]
+    }
+  ],
+  "panel-sevkiyat": [
+    {
+      "baslik": "Sevkiyat",
+      "adimlar": [
+        "Açık müşteri siparişleri ve irsaliyeler sevk sırasına göre tek yerde.",
+        "Aşama: Hazırlanacak › Toplandı › Paketlendi › Yolda › Teslim edildi.",
+        "Satıra basınca sevk yolu, takip no, koli ve nakliye ücreti yazılır. Önizleme: bilgiler kaydedilmez."
+      ]
+    }
+  ],
+  "panel-stok": [
+    {
+      "baslik": "Stok",
+      "adimlar": [
+        "Stok durumu: eldeki, ayrılmış ve kullanılabilir miktar.",
+        "Hareketler: giriş, çıkış ve düzeltme; kayıt silinmez, ters kayıtla düzeltilir.",
+        "Sayım: Stok › Sayım; Sayımı bitir deyince fark stok hareketi olarak yazılır."
+      ]
+    }
+  ],
+  "panel-stok:hareket": [
+    {
+      "baslik": "Stok hareketleri",
+      "adimlar": [
+        "Bütün giriş ve çıkışlar. Hareket silinmez; yanlışsa ters kayıtla düzeltilir.",
+        "Giriş, çıkış, düzeltme ve belgeden gelen hareketler.",
+        "Kayıt silinmez; yanlışsa ters kayıt.",
+        "Elle hareket için + Yeni › Stok girişi / çıkışı."
+      ]
+    }
+  ],
+  "panel-stok:rezervasyon": [
+    {
+      "baslik": "Rezervasyonlar",
+      "adimlar": [
+        "Açık siparişler için ayrılan miktarlar. İrsaliye kesilince kullanılır, sipariş iptal olunca düşer."
+      ]
+    }
+  ],
+  "panel-stok:sayim": [
+    {
+      "baslik": "Sayım",
+      "adimlar": [
+        "Sayım başlatın, sayılan miktarı girin; bitirince fark hareketi kendiliğinden yazılır.",
+        "Sayım başlat: depo ve kapsam seçin (bütün depo, bir ürün türü ya da seçili ürünler). Sayacak kişi ve tarih isteğe bağlı; kişi seçilirse sayım onun Masa'sında görünür.",
+        "Seçili ürünlerle sayım için Stok durumu listesinde ürünleri işaretleyip Sayıma ekle'ye basın.",
+        "Aynı ürün aynı depoda açık iki sayımda olamaz; başka açık sayımdaki ürünler alınmaz.",
+        "Sayımı açınca satırlar listede: Sayılan sütununa yazın; ↓ ya da Enter alttaki satıra geçer. Fark hemen görünür.",
+        "Göster: Yalnız farklılar ya da Sayılmayanlar. Eşleşen satırları işaretleyip Eldekine eşitle.",
+        "Sayımı bitir: fark stok hareketi olarak yazılır. Sayılmayan satır varsa önce uyarır; stokları değişmez."
+      ]
+    }
+  ],
+  "panel-stok:transfer": [
+    {
+      "baslik": "Transfer",
+      "adimlar": [
+        "Depodan depoya aktarımlar.",
+        "Depodan depoya aktarım: çıkış ve giriş birlikte, aynı tarihle yazılır.",
+        "Transfer et düğmesi: ürün, çıkan depo, giren depo ve miktar; çıkan depoda yeterli miktar yoksa uyarır.",
+        "Yapılan transferler Stok › Hareketler’de \"Transfer\" türüyle görünür; yanlış kayıt ters hareketle düzeltilir."
+      ]
+    }
+  ],
+  "panel-stok:urun-stok": [
+    {
+      "baslik": "Stok durumu",
+      "adimlar": [
+        "Depo depo eldeki, rezerve ve kullanılabilir miktar. Miktar hareketlerden hesaplanır.",
+        "Eldeki, ayrılmış ve kullanılabilir miktar ürün başına.",
+        "Kritik seviyenin altındakiler işaretli; Satınalma › Öneriler bunlardan beslenir.",
+        "⚙ Sütunlar ile birim maliyet ve stok değeri (maliyet yetkisi gerekir).",
+        "Satırları işaretleyip Sayıma ekle: seçili ürünlerle sayım başlatılır."
+      ]
+    }
+  ],
+  "panel-tahsilat": [
+    {
+      "baslik": "Tahsilat ve ödeme",
+      "adimlar": [
+        "Tahsilat gir: cari, tutar, hesap; açık faturayı seçerseniz o fatura kapanır.",
+        "Fatura seçilmezse tutar avans olarak kalır, sonraki faturaya kapatılır.",
+        "Yanlış kayıt silinmez; İptal et (neden zorunlu).",
+        "Açık faturalar görünümünde aynı carinin birden çok faturasını seçip tek tahsilat girebilirsiniz."
+      ]
+    }
+  ],
+  "panel-tahsilat:odeme": [
+    {
+      "baslik": "Ödeme",
+      "adimlar": [
+        "Ödeme gir: tedarikçi, tutar, hesap; açık alış faturasını seçerseniz o fatura kapanır.",
+        "Fatura seçilmezse tutar avans olarak kalır.",
+        "Yanlış kayıt silinmez; İptal et (neden zorunlu).",
+        "Açık alış faturalarından aynı tedarikçinin birden çok faturasını seçip tek ödeme girebilirsiniz."
+      ]
+    }
+  ],
+  "panel-takip": [
+    {
+      "baslik": "Takip",
+      "adimlar": [
+        "Onay bekleyen, süresi dolacak, cevapsız teklifler ve görevler tek listede.",
+        "Not ve görüşmeler de burada görünür (son 14 gün).",
+        "Satıra basınca ilgili kayıt açılır."
+      ]
+    }
+  ],
+  "panel-talepler": [
+    {
+      "baslik": "Müşteri talepleri",
+      "adimlar": [
+        "Siteden gelen teklif istekleri, belge talepleri ve destek kayıtları burada.",
+        "Talebe basınca ayrıntı açılır; Teklife dönüştür cariyi eşler ya da aday cari açar.",
+        "Eksik belgeler görünümü en çok istenen belgeleri üstte gösterir."
+      ]
+    }
+  ],
+  "panel-talepler:destek": [
+    {
+      "baslik": "Destek talepleri",
+      "adimlar": [
+        "Siteden ve müşteriden gelen destek kayıtları: arıza, iade, bilgi isteği.",
+        "Talebe basınca ayrıntı açılır; iş emri gerekiyorsa Servis › Yeni iş emri ile açın.",
+        "Durumu (yeni, işlemde, kapandı) satırdaki ⋯ menüsünden değiştirin."
+      ]
+    }
+  ],
+  "panel-teklif-ayar": [
+    {
+      "baslik": "Satış ayarları",
+      "adimlar": [
+        "Teklif: geçerlilik günü, koşul kütüphanesi, teklif ürünleri (nakliye, montaj gibi hizmet kalemleri).",
+        "Numara biçimleri bütün belgeler için ortaktır; Ayarlar › Numara biçimleri’nde. Fatura ve irsaliye GİB kalıbında (16 hane), yalnız 3 karakterlik seri değişir.",
+        "Onay: tutar ve kâr payı eşiği, onayı veren rol, zincirde fiyat değişirse uyar ya da engelle.",
+        "PDF: belge görünüşü (logo, renk, imza); önizleme belge ekranındaki Önizle ile."
+      ]
+    }
+  ],
+  "panel-teklif-ayar:numara": [
+    {
+      "baslik": "Numara biçimleri",
+      "adimlar": [
+        "Bütün belgelerin numarası buradan verilir; satış, satınalma ve muhasebe aynı ayarı kullanır.",
+        "Fatura ve e-İrsaliye GİB kalıbındadır: 3 karakter seri + yıl + 9 hane sıra (ör. FTR2026000000001). Kalıp değişmez, yalnız seri değişir; seride Türkçe harf kullanılmaz.",
+        "İç belgeler kısa ve ayırıcısızdır: yıl + 4 hane (ör. TK20260142).",
+        "Revizyon numaraya bitişik R ile yazılır (TK20260142R2). Faturada revizyon olmaz; iptal ya da iade faturası kesilir.",
+        "Değişiklik yeni belgelerde geçerlidir; var olan kayıtların numarası değişmez."
+      ]
+    }
+  ],
+  "panel-teklif-urunleri": [
+    {
+      "baslik": "Hizmet ve diğer kalemler",
+      "adimlar": [
+        "Katalogda olmayan, teklifte sık geçen kalemler: nakliye, montaj, devreye alma, başka marka ürün.",
+        "Burada tanımlanan kalem teklifte ürün ekle kutusunda çıkar.",
+        "Fiyatı burada saklanır; teklifte değiştirilebilir."
+      ]
+    }
+  ],
+  "panel-teklif:alis": [
+    {
+      "baslik": "Alış faturası",
+      "adimlar": [
+        "Tedarikçinin fatura numarası zorunlu; aynı numara aynı tedarikçiden ikinci kez girilmez.",
+        "Siparişsiz masrafta Gider türü seçin (kira, enerji, nakliye…).",
+        "Kes borca yazar; stok değişmez (stok girişi mal kabulle).",
+        "Ödeme gir faturadan açılır.",
+        "Diğer işlemler › Çoğalt aynı cari ve satırlarla yeni taslak açar; numara, tarih, durum ve bağlar kopyalanmaz.",
+        "Sağdaki bilgi kutusunu kenarındaki › ile daraltın; seçiminiz saklanır, kontrol uyarısı daralmış kutuda sayı olarak kalır.",
+        "İki kaydı yan yana görmek için üst satırdaki sekmeye sağ tıklayıp Yanına aç (geniş ekranda); × ile tek görünüme dönün."
+      ]
+    }
+  ],
+  "panel-teklif:fatura": [
+    {
+      "baslik": "Fatura",
+      "adimlar": [
+        "Belge tipi cari kartından gelir (e-Fatura ticari / temel ya da e-Arşiv).",
+        "KDV oranı 0 olan satırda KDV istisna kodu zorunlu.",
+        "Kes numara verir; fatura tarihi son kesilen faturadan önce olamaz.",
+        "Kesimden sonraki 8 gün içinde Diğer işlemler › İptal edildi olarak işaretle; sonrasında düzeltme iade faturasıyla.",
+        "Tahsilat gir faturadan açılır; kaydedince faturaya dönülür.",
+        "Diğer işlemler › Çoğalt aynı cari ve satırlarla yeni taslak açar; numara, tarih, durum ve bağlar kopyalanmaz.",
+        "Sağdaki bilgi kutusunu kenarındaki › ile daraltın; seçiminiz saklanır, kontrol uyarısı daralmış kutuda sayı olarak kalır.",
+        "İki kaydı yan yana görmek için üst satırdaki sekmeye sağ tıklayıp Yanına aç (geniş ekranda); × ile tek görünüme dönün."
+      ]
+    }
+  ],
+  "panel-teklif:irsaliye": [
+    {
+      "baslik": "İrsaliye",
+      "adimlar": [
+        "Taşıyıcı firma ya da plaka ve şoför doldurun (e-İrsaliye için biri zorunlu).",
+        "Kes stoğu düşer ve fiili sevk tarihini yazar.",
+        "Sıradaki adım Faturala.",
+        "Alıcı malı almadıysa Diğer işlemler › Alıcı reddetti; irsaliye iptal edilmez, stok geri döner.",
+        "Diğer işlemler › Çoğalt aynı cari ve satırlarla yeni taslak açar; numara, tarih, durum ve bağlar kopyalanmaz.",
+        "Sağdaki bilgi kutusunu kenarındaki › ile daraltın; seçiminiz saklanır, kontrol uyarısı daralmış kutuda sayı olarak kalır.",
+        "İki kaydı yan yana görmek için üst satırdaki sekmeye sağ tıklayıp Yanına aç (geniş ekranda); × ile tek görünüme dönün."
+      ]
+    }
+  ],
+  "panel-teklif:satinalma": [
+    {
+      "baslik": "Satınalma siparişi",
+      "adimlar": [
+        "Tedarikçi ve satırları girin; Onaya gönder ya da Ver.",
+        "Mal geldiğinde Mal kabul; kısmi kabulde miktarı azaltın.",
+        "Tedarikçi faturası gelince alış faturası açın.",
+        "Sık verilen siparişi Diğer işlemler › Şablon olarak kaydet.",
+        "Diğer işlemler › Çoğalt aynı cari ve satırlarla yeni taslak açar; numara, tarih, durum ve bağlar kopyalanmaz.",
+        "Sağdaki bilgi kutusunu kenarındaki › ile daraltın; seçiminiz saklanır, kontrol uyarısı daralmış kutuda sayı olarak kalır.",
+        "İki kaydı yan yana görmek için üst satırdaki sekmeye sağ tıklayıp Yanına aç (geniş ekranda); × ile tek görünüme dönün."
+      ]
+    }
+  ],
+  "panel-teklif:servis": [
+    {
+      "baslik": "İş emri",
+      "adimlar": [
+        "Cari, cihaz, seri no ve arızayı yazın; garantiyi seçin (Satıcı garantisi, Üretici garantisi, Garanti dışı).",
+        "Teknisyeni seçin (liste Servis › Servis ayarları › Kadro’dan gelir); plan tarihini yazın.",
+        "Planla iş emrine numara verir; satırdaki parçalar stokta ayrılır.",
+        "Sahaya çıktı ve Tamamla ile ilerletin; tamamlanınca parçalar stoktan düşer. İptal et (neden zorunlu) ayrılan parçaları bırakır.",
+        "Planlama ekranında kartı sürükleyerek gün ya da teknisyen değiştirebilirsiniz.",
+        "Sağdaki bilgi kutusunu kenarındaki › ile daraltın; seçiminiz saklanır, kontrol uyarısı daralmış kutuda sayı olarak kalır.",
+        "İki kaydı yan yana görmek için üst satırdaki sekmeye sağ tıklayıp Yanına aç (geniş ekranda); × ile tek görünüme dönün."
+      ]
+    }
+  ],
+  "panel-teklif:siparis": [
+    {
+      "baslik": "Sipariş",
+      "adimlar": [
+        "Onayla siparişi açar ve stoğu ayırır.",
+        "Sevk et irsaliye taslağı açar; kısmi sevkte miktarı azaltın.",
+        "Faturala fatura taslağı açar; irsaliyeden de faturalanabilir.",
+        "Satır fiyatı kaynak tekliften farklıysa Göndermeden önce kutusu uyarır (Satış ayarları › Onay › Zincirde fiyat değişirse).",
+        "Siparişte montaj ya da devreye alma kalemi varsa Onayla'dan sonra iş emri açılsın mı diye sorar. Şimdi değil derseniz Diğer işlemler › İş emri aç ile sonra açarsınız; açılan iş emri Bağlı belgeler'de görünür.",
+        "Diğer işlemler › Çoğalt aynı cari ve satırlarla yeni taslak açar; numara, tarih, durum ve bağlar kopyalanmaz.",
+        "Sağdaki bilgi kutusunu kenarındaki › ile daraltın; seçiminiz saklanır, kontrol uyarısı daralmış kutuda sayı olarak kalır.",
+        "İki kaydı yan yana görmek için üst satırdaki sekmeye sağ tıklayıp Yanına aç (geniş ekranda); × ile tek görünüme dönün."
+      ]
+    }
+  ],
+  "panel-teklif:teklif": [
+    {
+      "baslik": "Teklif hazırlama",
+      "adimlar": [
+        "{tk.cari} alanına unvanın bir kısmını, cari kodunu ya da vergi numarasını yazın.",
+        "Boş teklifte formun üstündeki {tk.sablon} ile hazır satırları getirebilirsiniz.",
+        "{tk.hizli} kutusuna kod ya da ad yazın; çok satır için {tk.mt-baslik}.",
+        "Satıra basınca sağ kutuda liste fiyatı ve verdiğiniz fiyatın farkı görünür.",
+        "{tu.kaydet}: Ctrl S.",
+        "Sağdaki bilgi kutusunu kenarındaki › ile daraltın; seçiminiz saklanır, kontrol uyarısı daralmış kutuda sayı olarak kalır.",
+        "İki kaydı yan yana görmek için üst satırdaki sekmeye sağ tıklayıp {pn.sekme-yan} (geniş ekranda); × ile tek görünüme dönün."
+      ]
+    },
+    {
+      "baslik": "Gönderme",
+      "adimlar": [
+        "Gönderilmeden önce kontrol kutusu eksikleri sıralar (cari, satır, geçerlilik, maliyet altı satır).",
+        "{bl.e-gonder} teklife numara verir ve kilitler; değiştirmek için {pn.diger-islemler} › {bl.e-revize}.",
+        "Müşteri telefonda ya da yüz yüze kabul ettiyse göndermeden {ms.d-kabul}.",
+        "{tk.onizle} ve {tk.yazdir} müşteriye gidecek belgeyi gösterir."
+      ]
+    },
+    {
+      "baslik": "{pn.diger-islemler}",
+      "adimlar": [
+        "{bl.e-cogalt}: aynı satırlarla yeni taslak; tarih ve kur bugünden.",
+        "{tk.fg-baslik}: taslakta satır fiyatlarını bugünkü liste fiyatına alır; seçtiğiniz satırlar değişir.",
+        "{tk.sablon-kaydet}: satırları sonraki teklifler için saklar."
+      ]
+    }
+  ],
+  "panel-teklifler": [
+    {
+      "baslik": "Süzgeç sütunu (solda)",
+      "adimlar": [
+        "{tk.tt-gorunumler}: Tümü ve duruma göre hazır görünümler; sayı o görünümdeki kayıttır. ★ ile başlayanlar sizin kaydettiğiniz görünümlerdir.",
+        "Altındaki bloklar seçili değere göre listeyi daraltır; aynı değere tekrar basınca kalkar."
+      ]
+    },
+    {
+      "baslik": "Arama",
+      "adimlar": [
+        "{t.ara-2} kutusuna yazarken nerede aranacağı önerilir: rakam yazınca {lt.a-belge-no} ve {lt.a-tutar}, harf yazınca {lt.a-musteri}, {lt.a-proje}, {lt.a-urun}; harf ve rakam karışıksa {lt.a-urun-kodu}.",
+        "Öneriyi seçince alan kutuda çip olur, yalnız o alanda aranır; × ile kalkar. Seçmezseniz {lt.ara-hepsi} aranır.",
+        "Türkçe harf farkı (ş/s, ı/i) ve küçük yazım hataları tolere edilir; bulunan yer satırda işaretlenir."
+      ]
+    },
+    {
+      "baslik": "Görünüm ve sütunlar",
+      "adimlar": [
+        "{tk.gor-etiket}: {tk.gor-tablo} · {tk.gor-kart} · {tk.gor-pano}. Panoda kartı sütundan sütuna sürükleyerek durum değiştirilir (izin verilen geçişlerde).",
+        "{dt.sutunlar} ile sütun açıp kapatın, sırasını değiştirin; {lt.gorunum-kaydet} süzgeci, aramayı ve sütunları adla saklar."
+      ]
+    },
+    {
+      "baslik": "Satır ve toplu iş",
+      "adimlar": [
+        "Satıra basınca kayıt açılır; ⋯ düğmesi ya da sağ tık o kaydın işlerini gösterir ({bl.e-cogalt}, {tk.onizle}).",
+        "Satırları işaretleyince toplu iş şeridi çıkar: {dt.disa-aktar} (CSV), {bl.e-sil} (yalnız taslak)."
+      ]
+    }
+  ],
+  "panel-teklifler:alis": [
+    {
+      "baslik": "Alış faturaları",
+      "adimlar": [
+        "Satıra basınca kayıt açılır; ⋯ düğmesi ya da sağ tık o kaydın işlerini gösterir (Çoğalt, Önizle, not).",
+        "Seçili faturalar için Ödeme gir: faturalar aynı tedarikçinin ve açık olmalı.",
+        "Gider türü seçilen alış faturası Masraflar görünümünde de çıkar.",
+        "⚙ Sütunlar ile sütun açıp kapatın, sırasını değiştirin; + Görünümü kaydet süzgeci ve sütunları saklar."
+      ]
+    }
+  ],
+  "panel-teklifler:fatura": [
+    {
+      "baslik": "Faturalar",
+      "adimlar": [
+        "Satıra basınca kayıt açılır; ⋯ düğmesi ya da sağ tık o kaydın işlerini gösterir (Çoğalt, Önizle, not).",
+        "Seçili faturalar için Tahsilat gir: faturalar aynı carinin ve açık olmalı; tutar seçilenlerin kalanı, vadesi en eskiden kapanır.",
+        "Kesilmiş fatura değiştirilmez; düzeltme iade faturası ya da iptal ile (GİB kuralı).",
+        "⚙ Sütunlar ile sütun açıp kapatın, sırasını değiştirin; + Görünümü kaydet süzgeci ve sütunları saklar."
+      ]
+    }
+  ],
+  "panel-teklifler:mal_kabul": [
+    {
+      "baslik": "Mal kabul",
+      "adimlar": [
+        "Satıra basınca kayıt açılır; ⋯ düğmesi ya da sağ tık o kaydın işlerini gösterir (Önizle, Not ekle).",
+        "Mal kabul satınalma siparişinden açılır; kalan miktar gelir, kısmi kabul yapılabilir.",
+        "Kesilince stok girişi yazılır; alış faturası mal kabulle eşlenir.",
+        "⚙ Sütunlar ile sütun açıp kapatın, sırasını değiştirin; + Görünümü kaydet süzgeci ve sütunları saklar."
+      ]
+    }
+  ],
+  "panel-teklifler:satinalma": [
+    {
+      "baslik": "Satınalma siparişleri",
+      "adimlar": [
+        "Satıra basınca kayıt açılır; ⋯ düğmesi ya da sağ tık o kaydın işlerini gösterir (Çoğalt, Önizle, not).",
+        "Satırları işaretleyince üstte toplu işlem şeridi çıkar: Dışa aktar (CSV), Sil (yalnız taslak).",
+        "Zincir: Satınalma siparişi → Mal kabul → Alış faturası → Ödeme; Sıradaki sütunu hangi adımda olduğunu söyler.",
+        "⚙ Sütunlar ile sütun açıp kapatın, sırasını değiştirin; + Görünümü kaydet süzgeci ve sütunları saklar."
+      ]
+    }
+  ],
+  "panel-teklifler:servis": [
+    {
+      "baslik": "İş emirleri",
+      "adimlar": [
+        "Satıra basınca kayıt açılır; ⋯ düğmesi ya da sağ tık o kaydın işlerini gösterir (Planla, Önizle, Not ekle).",
+        "Satırları işaretleyip Teknisyen ata: seçili açık işlere aynı teknisyen; sahada ya da bitmiş iş değişmez, günlük iş sınırı aşılırsa uyarır.",
+        "Zincir: Talep → İş emri → Planlama → Sahada → Tamamlandı; tamamlanınca parçalar stoktan düşer.",
+        "⚙ Sütunlar ile sütun açıp kapatın, sırasını değiştirin; + Görünümü kaydet süzgeci ve sütunları saklar."
+      ]
+    }
+  ],
+  "panel-teknik": [
+    {
+      "baslik": "Teknik alanlar",
+      "adimlar": [
+        "Ürün türüne göre girilebilen teknik alanlar: grup, birim, tip.",
+        "Salt okunur; alanlar katalog sözlüğünden gelir.",
+        "Ürün kartının Teknik sekmesi bu listeyi kullanır."
+      ]
+    }
+  ],
+  "panel-urun": [
+    {
+      "baslik": "Ürün kartı",
+      "adimlar": [
+        "Temel: seri, marka, ad, kod.",
+        "Teknik: türün alanları; Görseller ve belgeler.",
+        "Satış ve fiyat: liste fiyatı, KDV, para birimi; Tedarik: alış fiyatı ve tedarikçi.",
+        "Başlıktaki kutulara basınca ilgili sekme açılır."
+      ]
+    }
+  ],
+  "panel-urunler": [
+    {
+      "baslik": "Ürünler",
+      "adimlar": [
+        "Seri ya da model görünümü arasında geçin.",
+        "Satıra basınca ürün kartı açılır.",
+        "⚙ Sütunlar ile marka, satış fiyatı, stok sütunlarını açın."
+      ]
+    }
+  ],
+  "tema-sec": [
+    {
+      "baslik": "Mağaza görünümü",
+      "adimlar": [
+        "Hazır temalardan birini seçin; renk tonu ve köşe biçimi ayrıca seçilir.",
+        "Seçim önizleme kutusunda hemen görünür; panelin kendisi değişmez.",
+        "Logo Ayarlar › Firma bilgileri’nde yüklenir; burada önizlemesi görünür."
+      ]
+    }
+  ],
+  "yonetim-sozluk": [
+    {
+      "baslik": "Alan sözlüğü (VentHub yönetimi)",
+      "adimlar": [
+        "Teknik alan ekleyin ya da düzenleyin: ad (TR/EN), kod, grup, tip, birim, seçenekler.",
+        "Alanı türe bağlayın; o türün ürün kartında girilebilir olur.",
+        "Kullanılmayan alanı silmeyin, pasif yapın; eski ürün verisi korunur.",
+        "Mağazalardan gelen alan taleplerini ekleyin ya da reddedin.",
+        "Değişiklik bütün mağazalara yansır."
+      ]
+    }
+  ]
+}

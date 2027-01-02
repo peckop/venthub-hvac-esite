@@ -29,8 +29,8 @@ const { kuyrukSatirlari } = require('./transkript-kuyrugu.cjs')
 
 // Kanban kart ön ekleri (ölçüldü 2026-10-04: panolardaki başlık ön ekleri). Yeni departman ön eki → buraya.
 // TSR/DIL/MRK/MVZ/STS 10-05: docs/standards/is-kayit-duzeni-standard.md §1 tablosu; eksikken bu departmanların kartı «bilinen kart değil» diye bloklanırdı.
-const ONEKLER = ['OPS', 'ARC', 'HRT', 'URN', 'YTN', 'REC', 'ALT', 'ADM', 'KTL', 'SEO', 'EDG', 'BLG', 'TSR', 'DIL', 'MRK', 'MVZ', 'STS', 'TKP', 'MHS', 'I18', '3D']
-const KART_NO = new RegExp('\\b(?:' + ONEKLER.join('|') + ')-\\d{1,5}\\b', 'g')
+const { ONEKLER, bilinenNo } = require('../../scripts/board/kart-no.cjs')
+const KART_NO = bilinenNo('g')
 const KART_UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
 
 // ── ARC-95 (10-12): İKİNCİ DENETİM — Recep'e bağlanan kartın açıklaması "RECEP YETKİSİ: <gerekçe>" satırı taşır ──

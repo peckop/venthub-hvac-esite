@@ -47,6 +47,13 @@ describe('BrandCover', () => {
     expect(screen.getByRole('link', { name: /vortice\.com/ }).getAttribute('rel')).toBe('noopener noreferrer')
     expect((await axe(container)).violations).toEqual([])
   })
+  it('MRK-11: resmî web bağlantısında ad ve ok tek flex öğesindedir ("ad ↗", aradaki boşluk korunur)', () => {
+    render(<BrandCover ad="Vortice" web={{ href: 'https://www.vortice.com' }} />)
+    const baglanti = screen.getByRole('link', { name: /vortice\.com/ })
+    expect(baglanti.children).toHaveLength(1)
+    expect(baglanti.firstElementChild?.tagName).toBe('SPAN')
+    expect(baglanti.textContent).toBe('www.vortice.com ↗')
+  })
   it('mobil kipte künye tanım listesidir', () => {
     const { container } = render(<BrandCover ad="Vortice" mobil kunye={[{ k: 'Kuruluş', v: '1954' }]} />)
     expect(container.querySelector('dt')?.textContent).toBe('Kuruluş')
@@ -79,6 +86,16 @@ describe('PageCover', () => {
     fireEvent.click(screen.getByRole('button', { name: '2. fotoğraf' }))
     expect(onSec).toHaveBeenCalledWith(1)
   })
+  it('çok küçük resimde şerit kendi sütununda satıra kırılır, 72 px düğme ölçüsü korunur (768-1024 taşması, TSR-308)', () => {
+    const gorseller = ['/a.png', '/b.png', '/c.png', '/d.png', '/e.png', '/f.png']
+    render(<PageCover baslik="X" foto={{ src: '/a.png' }} kucukler={{ gorseller, secili: 0 }} metin={METIN} />)
+    const dugmeler = gorseller.map((_, i) => screen.getByRole('button', { name: `${i + 1}. fotoğraf` }))
+    const serit = dugmeler[0]!.parentElement!
+    expect(serit.style.flexWrap).toBe('wrap')
+    expect(serit.style.maxWidth).toBe('100%')
+    expect(serit.style.minWidth).toBe('0px')
+    for (const d of dugmeler) expect(d.style.width).toBe('var(--gorsel-72)')
+  })
   it('sunucu çıktısı başlığı taşır ve hydrate hatasız', async () => {
     const oge = <PageCover baslik="Fanlar" altSatir="12 seri" akis={500} foto={{ src: '/a.png', alt: 'Fan' }} metin={METIN} />
     expect(renderToString(oge)).toContain('Fanlar')
@@ -104,6 +121,12 @@ describe('SeriesHeader', () => {
 
 describe('ProductCover', () => {
   const temel = { marka: 'Vortice', ad: 'Lineo 100', altSatir: 'Kanal fanı · VRT-1', kod: 'VRT-1', metin: METIN, gorseller: ['/a.png'] }
+  it('kapak çipi (Ø) prototipin görünen ölçüsünde: --rozet-boy yazı, büyük harfe dönmez (MD-14)', () => {
+    render(<ProductCover {...temel} ozellikler={['Ø 150 mm']} />)
+    const cip = screen.getByText('Ø 150 mm')
+    expect(cip.style.fontSize).toBe('var(--rozet-boy)')
+    expect(cip.style.textTransform).toBe('none')
+  })
   it('teklif kipinde fiyat yok; ana eylem adetle çağrılır; axe ihlali yok', async () => {
     const ekle = vi.fn()
     const { container } = render(<ProductCover {...temel} fiyat={100} adet={3} onEkle={ekle} degerler={[{ ad: 'Debi', v: 250, birim: 'm³/h' }, { ad: 'Ses', v: '' }]} />)

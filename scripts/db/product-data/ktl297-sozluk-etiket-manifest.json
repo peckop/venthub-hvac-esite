@@ -1,0 +1,258 @@
+{
+ "paket": "ktl297-sozluk-etiket",
+ "kart": "KTL-297",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Venthub New prototip assets/veri/teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü). Yalnız prototipte tek anahtara bağlı alanlar; çok anahtarlı etiketler sözlükte değişmez (birleştirme kuralı Ürün kodunda). Yalnız etiket_tr / etiket_en değişir.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/teknik-alanlar-2026-11-03.json",
+   "sha256": "ba6b58d2ab53cce5d838a4a68fad1559f0042bf253c50ecab61741e3ee5c7182"
+  }
+ ],
+ "beklenen": {
+  "ozellik": 28,
+  "grup": 2
+ },
+ "degisiklikler": [
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "rpm_max",
+   "alan": "etiket_tr",
+   "onceki": "Devir (en çok)",
+   "deger": "Devir",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"devir\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "rpm_max",
+   "alan": "etiket_en",
+   "onceki": "Max. speed",
+   "deger": "Speed",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"devir\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "airflow_speed_max_ms",
+   "alan": "etiket_tr",
+   "onceki": "Hava hızı (en çok)",
+   "deger": "Hava hızı",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"havaHizi\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "airflow_speed_max_ms",
+   "alan": "etiket_en",
+   "onceki": "Air speed (max.)",
+   "deger": "Air velocity",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"havaHizi\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "humidity_removed_l_24h",
+   "alan": "etiket_tr",
+   "onceki": "Nem alma kapasitesi",
+   "deger": "Nem alma",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"nemAlma\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "humidity_removed_l_24h",
+   "alan": "etiket_en",
+   "onceki": "Dehumidification capacity",
+   "deger": "Dehumidification",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"nemAlma\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "thermal_efficiency_pct",
+   "alan": "etiket_tr",
+   "onceki": "Isı geri kazanım verimi",
+   "deger": "Eşanjör verimi",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"esanjor\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "thermal_efficiency_pct",
+   "alan": "etiket_en",
+   "onceki": "Heat recovery efficiency",
+   "deger": "Exchanger efficiency",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"esanjor\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "permissible_motor_power_w",
+   "alan": "etiket_tr",
+   "onceki": "İzin verilen motor gücü",
+   "deger": "Motor gücü",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"motorGucu\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "permissible_motor_power_w",
+   "alan": "etiket_en",
+   "onceki": "Permissible motor power",
+   "deger": "Motor power",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"motorGucu\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "rated_output_current_a",
+   "alan": "etiket_tr",
+   "onceki": "Anma çıkış akımı",
+   "deger": "Sürekli çıkış akımı",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"cikisAkim\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "rated_output_current_a",
+   "alan": "etiket_en",
+   "onceki": "Rated output current",
+   "deger": "Continuous output current",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"cikisAkim\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "motor_type",
+   "alan": "etiket_tr",
+   "onceki": "Motor tipi",
+   "deger": "Motor",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"motor\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "motor_type",
+   "alan": "etiket_en",
+   "onceki": "Motor type",
+   "deger": "Motor",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"motor\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "motor_poles",
+   "alan": "etiket_tr",
+   "onceki": "Motor kutup sayısı",
+   "deger": "Kutup sayısı",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"kutup\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "motor_poles",
+   "alan": "etiket_en",
+   "onceki": "Motor poles",
+   "deger": "Poles",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"kutup\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "diameter_mm",
+   "alan": "etiket_tr",
+   "onceki": "Çap",
+   "deger": "Kanal çapı / ağız",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"cap\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "diameter_mm",
+   "alan": "etiket_en",
+   "onceki": "Diameter",
+   "deger": "Duct diameter / spigot",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"cap\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "blade_diameter_mm",
+   "alan": "etiket_tr",
+   "onceki": "Kanat çapı",
+   "deger": "Pervane çapı",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"pervane\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "blade_diameter_mm",
+   "alan": "etiket_en",
+   "onceki": "Blade diameter",
+   "deger": "Impeller diameter",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"pervane\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "tank_capacity_l",
+   "alan": "etiket_tr",
+   "onceki": "Depo hacmi",
+   "deger": "Su haznesi",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"tank\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "tank_capacity_l",
+   "alan": "etiket_en",
+   "onceki": "Tank capacity",
+   "deger": "Water tank",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"tank\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "ip_rating",
+   "alan": "etiket_tr",
+   "onceki": "Koruma sınıfı (IP)",
+   "deger": "Koruma sınıfı",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"ip\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "ip_rating",
+   "alan": "etiket_en",
+   "onceki": "Ingress protection (IP)",
+   "deger": "Protection class",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"ip\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "filter_classes",
+   "alan": "etiket_tr",
+   "onceki": "Filtre sınıfları",
+   "deger": "Filtre",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"filtre\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "filter_classes",
+   "alan": "etiket_en",
+   "onceki": "Filter classes",
+   "deger": "Filter",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"filtre\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "compatible_model",
+   "alan": "etiket_tr",
+   "onceki": "Uyumlu model",
+   "deger": "Uyumlu seriler",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"uyumlu\""
+  },
+  {
+   "tablo": "katalog_ozellik",
+   "anahtar": "compatible_model",
+   "alan": "etiket_en",
+   "onceki": "Compatible model",
+   "deger": "Compatible series",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), alan \"uyumlu\""
+  },
+  {
+   "tablo": "katalog_ozellik_grup",
+   "anahtar": "olcu",
+   "alan": "etiket_tr",
+   "onceki": "Ölçü ve ağırlık",
+   "deger": "Boyut ve ağırlık",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), grup \"boyut\""
+  },
+  {
+   "tablo": "katalog_ozellik_grup",
+   "anahtar": "olcu",
+   "alan": "etiket_en",
+   "onceki": "Dimensions and weight",
+   "deger": "Size and weight",
+   "kaynak": "prototip teknik-alanlar-2026-11-03.json (Recep 11-03 HVAC teknik alan sözlüğü), grup \"boyut\""
+  }
+ ]
+}

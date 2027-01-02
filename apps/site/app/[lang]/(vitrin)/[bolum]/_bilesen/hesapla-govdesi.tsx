@@ -1,0 +1,275 @@
+'use client'
+
+import React from 'react'
+import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { bolumeKaydir } from '@/components/ds/shell/kaydir'
+import { SectionRail } from '@/components/ds/shell/SectionRail'
+import type { FormAraci } from '@/lib/hesaplayici/araclar'
+import { anaKanal } from '@/lib/hesaplayici/hat-agaci'
+import { jet, perde, perdeOner, sayiYaz, yaklasikYaz, yerSecimi, type HatSatiri, type HesapVeri } from '@/lib/hesaplayici/hesap'
+import { jetOner } from '@/lib/hesaplayici/otopark'
+import { Adim, Adim1, Adim2, hizliBul, JetGirdi, PerdeGirdi } from './hesapla-adim'
+import { detayAdreseYaz } from './hesapla-detay'
+import { adresDurumu, BAS, fanSorgusu, hatCoz, satirYaz, type Arac, type Durum } from './hesapla-durum'
+import { useHesaplaDurumu } from './hesapla-durum-kabi'
+import { useEylemler } from './hesapla-eylem'
+import { Formul } from './hesapla-formul'
+import { AracModelleri, FanModelleri } from './hesapla-modeller'
+import { useFanOneri, type OneriYaniti } from './hesapla-oneri'
+import { metinKur, type HesaplaUrun } from './hesapla-ortak'
+import { PaySeridi } from './hesapla-pay'
+import { GorunusSecici, OdaCizimi, type Gorunus } from './hesapla-oda-gorunus'
+import { odaVerisi } from './hesapla-oda-veri'
+import { JetSahne } from './hesapla-sahne-jet'
+import { Sahne } from './hesapla-sahne-ortak'
+import { PerdeSahne } from './hesapla-sahne-perde'
+import { Foto, FanSonuc, JetSonucu, kisaAd, PerdeSonucu, urunBilgisi } from './hesapla-sonuc'
+import { DETAY_BASLIK_KIMLIGI, DETAY_KART_KIMLIGI, HatCubugu } from './hesapla-hat-cubugu'
+import type { HesapBaglam, Koy } from './hesapla-tipler'
+import { duvarOzeti, hatOzeti, hizYaz, ihtiyacMetni, jetSahneMetni, mekanAdi, payCumlesi, perdeSahneMetni } from './hesapla-yazi'
+import { AracUstu } from './hesapla-tum-bag'
+import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
+
+/**
+ * Hesapla sayfası gövdesi: yoldan gelen tek araç, araçlar arası geçiş şeridi yok (TSR-332; TSR-311 dilim 2b; şartname HS2-1…HS2-122; çizim `app.jsx`). Yeni araç eski dört kartın yerine geçer (HS2-122).
+ * Tek `'use client'` ucu (kural 4); sayfa kökü ve ilk HTML sunucudan gelir (varsayılan sonuçlar ve ilk öneriler, HS2-5). Veri okuma, ürün adı ve görseli,
+ * adres ve rota bağlama çağıranın (ÜRÜN). Hesap `lib/hesaplayici/` (saf); fan önerisi `/api/hesapla-sec` ucundan (sınırlı özet).
+ *
+ * İstemci dosyasıdır: sözlük modülü içe alınmaz (INV-YENI-SITE-SOZLUK-3); her metin `metin` nesnesiyle gelir (`haMetinSuz`, `HESAPLA_ANAHTARLARI`).
+ * Adres parametreleri (`arac, mekan, cikis, alan, yuk, deg, cap, adim, formul, detay`; eski `gor=muh` = `detay=1`) yalnız ilk yüklemede okunur (HS2-12);
+ * "Detaylı seçim" aç/kapat adrese `detay=1` yazar (TSR-325, HS2-10). Sayfa statik kalsın diye
+ * `useSearchParams` yerine `window.location.search` bir dış depo gibi okunur (sunucu çıktısı varsayılan durumdur).
+ */
+export interface HesaplaGovdesiProps {
+  dil: 'TR' | 'EN'
+  /** Sayfanın aracı (TSR-331, HS3-7): yoldan gelir; adresteki `?arac=` okunmaz (eski sorgulu adres sunucuda araca 308 ile gider, HS3-6). */
+  arac: FormAraci
+  /** Giriş ekranı adresi: yol satırındaki "Hesapla" (HS3-12) ve başlığın yanındaki "Bütün hesaplar" bağlantısı (TSR-332). */
+  girisHref: string
+  /** Verilmezse kabuğun ölçü bağlamı (OlcuBaglam) kullanılır. */
+  mobil?: boolean
+  anasayfaHref: string
+  /** Sözlük anahtarı → yazı (`haMetinSuz`); eksik anahtar `⟦anahtar⟧` çizilir. */
+  metin: Readonly<Record<string, string>>
+  /** SectionRail sözcükleri (`tx.e_konumN`, `ds.konum-gizli-seviyeler`, `ds.bolumler`, `ds.diger-n`). */
+  serit: Record<string, string>
+  /** Model adı, fotoğrafı ve adresi, SKU'ya göre (perde ve jet fan kartları; en çok 45 SKU). Bilinmeyen SKU, SKU olarak yazılır. */
+  urunler: Readonly<Record<string, HesaplaUrun>>
+  /** Teklif formu adresi; "Bu hatla teklif iste" adrese `ihtD`, `ihtP` ekler (alıcı taraf Satış). */
+  teklifHref: string
+  /** Üretici verisi (perde ve jet): `HESAP_VERISI`; `null` verilirse öneri kartları "model verisi okunamadı" der. */
+  veri: HesapVeri | null
+  /** Sunucunun varsayılan girdi için hesapladığı fan önerisi (ilk HTML'de öneriler bulunur); yoksa istemci uçtan ister. */
+  ilkOneri?: OneriYaniti | null
+  /** Sayfa sonu "Sırada ne var" bandı; yoksa çizilmez. */
+  sonraki?: SeriSiradaProps
+}
+
+const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page'
+const KAP_STILI: React.CSSProperties = { width: '100%', maxWidth: 'var(--icerik-max)', minWidth: 0, margin: '0 auto' }
+
+const abone = (): (() => void) => () => undefined
+const aramaOku = (): string => window.location.search
+const aramaSunucu = (): string => ''
+
+const kaydir = (el: HTMLElement | null, mob: boolean): void => {
+  if (!el) return
+  window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (mob ? 72 : 116), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+}
+
+export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayfaHref, metin, serit, urunler, teklifHref, veri, ilkOneri = null, sonraki }: HesaplaGovdesiProps) {
+  const baglamMobil = React.useContext(OlcuBaglam)
+  const mob = mobilProp ?? baglamMobil
+  const A = React.useMemo(() => metinKur(metin), [metin])
+  const yer = yerSecimi(dil)
+  const f0 = React.useCallback((x: number | null | undefined, k = 0): string => sayiYaz(x, yer, k), [yer])
+
+  /* Durum: ilk yükleme adres parametrelerinden (HS2-12), sonra kullanıcı değişiklikleri. Sunucu çıktısı ve ilk istemci çizimi `BAS`. */
+  const arama = React.useSyncExternalStore(abone, aramaOku, aramaSunucu)
+  /* HS3-9: durum üst kapta (`hesapla/layout.tsx`) durur, araç değişince yaşar; araç HER ZAMAN yoldan gelir (HS3-7). Başka araçtan gelen durumda model seçimi ve formül kapanır (HS2-8). */
+  const { elle, setElle } = useHesaplaDurumu()
+  const tabanDurum = React.useMemo<Durum>(() => ({ ...BAS, arac }), [arac])
+  const durumCoz = React.useCallback((x: Durum | null): Durum => (x === null ? (arama ? adresDurumu(arama, tabanDurum) : tabanDurum) : x.arac === arac ? x : { ...x, arac, sec: null, formul: false }), [arama, tabanDurum, arac])
+  const s = durumCoz(elle)
+  const koy: Koy = React.useCallback((o) => {
+    setElle((x) => {
+      const c = durumCoz(x)
+      return { ...c, ...(typeof o === 'function' ? o(c) : o) }
+    })
+  }, [setElle, durumCoz])
+  const koyR = React.useCallback((id: number, o: Partial<HatSatiri>) => {
+    koy((x) => satirYaz(x, id, o))
+  }, [koy])
+
+  /* TSR-325 (OPS-996): tek görünüm; Sade/Mühendis anahtarı yok, ayrıntı "Detaylı seçim" bölümünde. Açık/kapalı hâl durumda ve adreste (`detay=1`) saklanır. */
+  const detayAc = React.useCallback((acik: boolean) => {
+    koy({ detay: acik })
+    detayAdreseYaz(acik)
+  }, [koy])
+  /* Adım 2 bağlantısı: kart açılır, sonra (render bitince) tek `bolumeKaydir` ile görünür gelir; klavyeyle basıldıysa odak başlığa geçer. */
+  const [gitIstek, setGitIstek] = React.useState<{ n: number; klavye: boolean }>({ n: 0, klavye: false })
+  const detayGit = React.useCallback((klavye: boolean) => {
+    detayAc(true)
+    setGitIstek((g) => ({ n: g.n + 1, klavye }))
+  }, [detayAc])
+  React.useEffect(() => {
+    if (gitIstek.n === 0) return
+    const kart = document.getElementById(DETAY_KART_KIMLIGI)
+    if (!kart) return
+    const baslik = document.getElementById(DETAY_BASLIK_KIMLIGI)
+    bolumeKaydir(kart, gitIstek.klavye && baslik ? { odak: baslik } : {})
+  }, [gitIstek])
+  const sonR = React.useRef<HTMLElement>(null)
+  const kayModel = React.useCallback(() => kaydir(document.getElementById('ha-modeller'), mob), [mob])
+  const kaySonuc = React.useCallback(() => kaydir(sonR.current, mob), [mob])
+  const secildi = React.useCallback((sku: string) => {
+    koy({ sec: sku })
+    if (window.matchMedia('(max-width: 900px)').matches) kaySonuc()
+  }, [koy, kaySonuc])
+
+  /* —— Fan hesabı (saf) —— */
+  const { I, agac, hat, hs } = hatCoz(s)
+  const Q = I.HQ
+  const P = hs.P
+  const kan = anaKanal(hat)
+  const kanI = kan ? hat.indexOf(kan) : -1
+  const hatCap = kan?.tip === 'yuvarlak' && kan.cap ? kan.cap : null
+  const hizli = hizliBul(hat, hs, Q)
+  const ihtMetin = ihtiyacMetni(A, s.mekan, s.yontem === 'davlumbaz')
+
+  /* —— Fan önerisi (uç) —— */
+  const sorgu = fanSorgusu(s, dil === 'EN' ? 'en' : 'tr')
+  const oneri = useFanOneri(sorgu, ilkOneri)
+  const satirlar = oneri.veri?.yanit.satirlar ?? []
+  const secO = satirlar.find((o) => o.sku === s.sec) ?? satirlar[0] ?? null
+
+  /* —— Perde ve jet fan (saf) —— */
+  const PY = perde({ en: s.hpEn, boy: s.hpBoy, ic: s.hpIc, dis: s.hpDis, cephe: s.hpCep, ruzgar: s.hpVw, isitma: s.hpIsi === 'var' })
+  const PO = perdeOner(PY, veri)
+  const J = jet({ tip: s.jfTip, mod: s.jfMod, boy: s.jfBoy, en: s.jfEn, yukseklik: s.jfYuk, kapasite: s.jfKap, trafik: s.jfTra })
+  const JO = jetOner(J, veri)
+  const pS = PO.liste.find((m) => m.sku === s.sec) ?? PO.liste[0]
+  /* Çizim ve sayılar seçili cihazdan; hiçbiri yetmiyorsa zemine en hızlı ulaşandan (TSR-338) */
+  const pC = pS ?? PO.enYakin
+  const jS = JO.liste.find((m) => m.sku === s.sec) ?? JO.liste[0]
+
+  const e = useEylemler(teklifHref)
+  const h: HesapBaglam = { A, dil, f0, mob, s, koy, koyR, kayModel, kaySonuc, detayAc, detayGit, I, hat, hs, Q, P, agac, kan, kanI, hatCap, hizli, ihtMetin, metin, veri, urunler, teklifHref }
+
+  /* —— Canlı kesit (HS2-35…HS2-50) —— */
+  const st: Arac = s.arac
+  /* İki görünüşün tek verisi (OPS-1016): 3 boyutlu ve üstten çizim aynı `cizim` nesnesini okur */
+  const [gorunus, setGorunus] = React.useState<Gorunus>('3b')
+  const cizim = odaVerisi({ I, agac, hat, cikis: s.cikis, olculu: s.yontem === 'degisim', esya: I.M.esya, kullanim: s.kullanim, fanTip: secO?.tip ?? null, hiz: hs.satir[kanI]?.hiz ?? null })
+  const ozet = !Q ? [] : agac ? hatOzeti(A, agac, kan) : duvarOzeti(A, f0, kan, Q)
+  const olcuAdi = !Q ? A('ha.s-olcu-girin') : s.yontem === 'degisim' && I.a && I.h ? A('ha.s-olcu', { a: hizYaz(f0, I.a), h: hizYaz(f0, I.h) }) : A('ha.s-ornek')
+  const etiketFan = gorunus === 'ust' ? (Q ? 'ha.s-plan-etiket' : 'ha.s-plan-etiket-bos') : Q ? 'ha.s-fan-etiket' : 'ha.s-fan-etiket-bos'
+  const sahneEtiket = st === 'fan' ? A(etiketFan, { mekan: mekanAdi(A, s.mekan), q: f0(Q), p: f0(P), hat: ozet.join(', ') }) : A(st === 'perde' ? 'ha.s-perde-etiket' : 'ha.s-jet-etiket')
+  const payBolum = Q === null ? (
+    <div className="ha-pay"><p>{A('ha.pay-bos', { iht: ihtMetin })}</p></div>
+  ) : (
+    <div className="ha-pay">
+      <div className="ha-pay-bas">
+        <span>{A('ha.pay-baslik-sade')}</span>
+        <b>{f0(P) + ' Pa'}</b>
+      </div>
+      <PaySeridi h={h} />
+      {(() => {
+        const c = payCumlesi(A, f0, hat, hs.satir.map((x) => x.yuz), P, s.cikis)
+        const ks = s.cikis === 'kanal' ? hs.satir[kanI] : undefined, kh = ks?.hiz
+        const hizT = ks && kh ? A(ks.hizli ? 'ha.pay-hiz-asim' : 'ha.pay-hiz', { v: f0(kh, 1), s: hizYaz(f0, ks.sinir) }) : null
+        /* Telefonda çizim yazıları Sade ile aynı kalır; kanalın Pa'sı ve hızı şeridin alt satırında birlikte yazılır. */
+        const kPay = kh && kan ? A('ha.pay-kanal-pa', { n: Number(kan.dirsek ?? 0) || 0, p: f0((hs.satir[kanI]?.pay ?? 0) * P) }) : null
+        const yazi = kPay ? [kPay, hizT] : [c]
+        const metinC = yazi.filter((x) => x).join(' ')
+        return metinC ? <p>{metinC}</p> : null
+      })()}
+    </div>
+  )
+  const jetNot = A('ha.jet-sahne-ust') + (jS?.aralik ? ' ' + A('ha.jet-sahne-aralik', { yan: f0(jS.aralik.yan), seri: f0(jS.aralik.seri) }) : '')
+  const sahne = (
+    <div className={'ha-sahne' + (st === 'fan' ? ' ha-sahne-oda' : '')} data-koyu="">
+      {st === 'fan' ? <GorunusSecici secili={gorunus} onSec={setGorunus} etiket={A('ha.gorunus')} adlar={{ '3b': A('ha.gorunus-3b'), ust: A('ha.gorunus-ust') }} /> : null}
+      {/* Oda çiziminin boyu yalnız genişliğinden gelir (`.ha-sahne-oda`, sabit en-boy); ötekilerinki sabit px */}
+      <Sahne boy={st === 'fan' ? 0 : mob ? 236 : 372} etiket={sahneEtiket}>
+        {(W, H) => st === 'fan'
+          ? <OdaCizimi W={W} H={H} veri={cizim} gorunus={gorunus} fmt={f0} ozet={ozet} olcu={olcuAdi} cikis={A('ha.s-cikis')} git={kayModel} />
+          : st === 'perde'
+            ? <PerdeSahne W={W} H={H} P={PY} ilk={pC} ruzgar={PY.hata === undefined && PY.cephe && PY.cephe.ruzgar > 0 ? PY.cephe.tur : null} fmt={f0} mob={mob} metin={perdeSahneMetni(A, sahneEtiket)} />
+            : <JetSahne W={W} H={H} J={J} ilk={jS ? { n: jS.n, aralik: jS.aralik, fanlar: jS.fanlar } : null} fmt={f0} mob={mob} metin={jetSahneMetni(A, sahneEtiket)} />}
+      </Sahne>
+      {st === 'fan' ? payBolum : <div className="ha-pay"><p>{st === 'perde' ? A('ha.perde-sahne-not') : jetNot}</p></div>}
+    </div>
+  )
+
+  /* —— Girdi bölümü —— */
+  const nUygun = oneri.veri?.yanit.say.nUygun
+  const adimlar = st === 'fan' ? (
+    <>
+      <Adim no="1" ad={A('ha.adim-nerede')} deger={Q ? f0(Q) + ' m³/h' : '–'} acik={s.adim === 1} onAc={() => koy({ adim: s.adim === 1 ? 0 : 1 })}><Adim1 h={h} /></Adim>
+      <Adim no="2" ad={A('ha.adim-cikis')} deger={Q ? f0(P) + ' Pa' : '–'} acik={s.adim === 2} onAc={() => koy({ adim: s.adim === 2 ? 0 : 2 })}><Adim2 h={h} /></Adim>
+      <Adim no="3" ad={A('ha.adim-fan')} deger={nUygun === undefined ? '–' : nUygun === 1 ? A('ha.adim-model-1') : A('ha.adim-model-n', { n: f0(nUygun) })} acik={false} son onAc={kayModel} />
+    </>
+  ) : st === 'perde' ? <PerdeGirdi h={h} /> : <JetGirdi h={h} />
+
+  /* —— Sonuç kartı ve telefon özet çubuğu —— */
+  const pU = pS ? urunBilgisi(urunler, pS.sku) : null
+  const jU = jS ? urunBilgisi(urunler, jS.sku) : null
+  const ozetFoto = st === 'fan' ? secO?.gorsel : st === 'perde' ? pU?.foto : jU?.foto
+  const ozetVar = st === 'fan' ? secO !== null : st === 'perde' ? pS !== undefined : jS !== undefined
+  const ozD = st === 'fan'
+    ? (Q ? `${f0(Q)} m³/h · ${f0(P)} Pa` : '–')
+    : st === 'perde'
+      ? (pC === null ? '–' : `${f0(pC.toplamDebi)} m³/h · ≈ ${f0(pC.zeminHiz, 2)} m/s`)
+      : (J.hata !== undefined ? '–' : `${yaklasikYaz(J.yaklasik.debi, f0(J.debi))} m³/h` + (jS ? ` · ${A('ha.jet-adet-kisa', { n: jS.n })}` : ''))
+  const ozM = st === 'fan'
+    ? (secO ? kisaAd(secO.ad) : A(Q ? (oneri.durum === 'yukleniyor' ? 'ha.araniyor' : oneri.durum === 'hata' ? 'ha.yuklenemedi-kisa' : 'ha.sec-yok') : 'ha.sec-once-olcu'))
+    : st === 'perde' ? (pS && pU ? A('hs.adet', { n: pS.n }) + ' ' + pU.ad : A('ha.sec-yok')) : (jS && jU ? jU.ad : A('ha.sec-yok'))
+  const [gorunur, setGorunur] = React.useState(false)
+  React.useEffect(() => {
+    const el = sonR.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver((k) => setGorunur(k[k.length - 1]?.isIntersecting ?? false), { rootMargin: '-60px 0px -160px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
+  /* HS3-12: "Anasayfa › Hesapla › {araç adı}"; "Hesapla" girişe bağlantıdır, son parça bağlantısız. h1 = araç adı. */
+  const aracAdi = st === 'fan' ? A('ha.arac-fan-sade') : st === 'perde' ? A('hp.baslik') : A('jf.baslik')
+  const konum = [{ ad: A('tx.e_anasayfa'), href: anasayfaHref }, { ad: A('t.hesapla'), href: girisHref }, { ad: aracAdi }]
+  return (
+    <main id="icerik" data-tur="hesapla" className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
+      <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)' }}>
+        <div data-hesapla-serit="" style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--bosluk-20))' }}>
+          <SectionRail mobil={mob} metin={serit} konum={konum} bolumler={[]} />
+        </div>
+        <div data-vh-hesapla="" data-screen-label="Hesapla" lang={dil.toLowerCase()} className={'ha' + (mob ? ' mob' : '')} style={{ ...KAP_STILI, color: 'hsl(var(--text-strong))' }}>
+          <AracUstu baslik={aracAdi} tumAd={A('ha.tum-hesaplar')} girisHref={girisHref} />
+          <div className="ha-izgara">
+            <div className="ha-sol">
+              <div className="ha-tezgah">
+                {mob ? sahne : null}
+                <div className="ha-girdi">{adimlar}</div>
+                {mob ? null : sahne}
+              </div>
+              {st === 'fan' ? <HatCubugu h={h} /> : null}
+            </div>
+            <aside ref={sonR} className="ha-sonuc" aria-label={A('ds.hesapla-sonuc')}>
+              {st === 'fan' ? <FanSonuc h={h} e={e} secO={secO} ilkMi={secO !== null && secO === satirlar[0]} oneriDurum={oneri.durum} />
+                : st === 'perde' ? <PerdeSonucu h={h} e={e} PY={PY} PO={PO} sec={s.sec} />
+                  : <JetSonucu h={h} e={e} J={J} JO={JO} sec={s.sec} />}
+            </aside>
+            {st === 'fan' ? <FanModelleri h={h} e={e} oneri={oneri} sec={s.sec} onSec={secildi} /> : <AracModelleri h={h} e={e} PO={PO} JO={JO} sec={s.sec} onSec={secildi} />}
+            {st === 'fan' ? null : <Formul h={h} />}
+          </div>
+          {sonraki === undefined ? null : <div style={mob ? undefined : { marginTop: 'var(--bosluk-36)' }}><SeriSirada {...sonraki} /></div>}
+          <button type="button" className={'ha-ozet' + (gorunur ? ' gizli' : '')} style={{ position: 'fixed' }} tabIndex={gorunur ? -1 : undefined} aria-hidden={gorunur || undefined} onClick={kaySonuc}>
+            {ozetVar ? <Foto key={ozetFoto ?? ''} foto={ozetFoto} b="kucuk" /> : null}
+            <span><b>{ozD}</b><small>{ozM}</small></span>
+            <em>{A('ds.hesapla-sonuc')}</em>
+          </button>
+        </div>
+      </div>
+    </main>
+  )
+}

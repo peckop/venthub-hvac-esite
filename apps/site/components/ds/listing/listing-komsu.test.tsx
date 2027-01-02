@@ -4,6 +4,7 @@ import { axe } from 'vitest-axe'
 import { AdetHap } from './AdetHap'
 import { MODEL_ROW_COLUMNS, ModelRow, type ModelRowUrun } from './ModelRow'
 import { Pagination } from './Pagination'
+import { ToastBaglam } from '../shell/KiyasBaglam'
 
 /**
  * Listeleme komşuları duman testi (TSR-105, Dalga 1): ModelRow, Pagination, AdetHap ve Performance gerçek hâlleriyle
@@ -25,9 +26,10 @@ const URUN: ModelRowUrun = {
 
 describe('MODEL_ROW_COLUMNS', () => {
   it('sabit ızgara: foto 72 · ad · n değer · fiyat 150 · eylem 96; bilgi kipinde fiyat sütunu yok', () => {
-    expect(MODEL_ROW_COLUMNS(2)).toBe('72px minmax(170px,2fr) repeat(2, minmax(72px,1fr)) 150px 96px')
-    expect(MODEL_ROW_COLUMNS(0)).toBe('72px minmax(170px,2fr) 150px 96px')
-    expect(MODEL_ROW_COLUMNS(3, true)).toBe('72px minmax(170px,2fr) repeat(3, minmax(72px,1fr)) 96px')
+    /* URN-422 (11): ad sütunu 170 px'ten 260 px'e kadar genişler (1366'da ~260; 768'de 170), son satırda "LL" tek kalmasın */
+    expect(MODEL_ROW_COLUMNS(2)).toBe('72px minmax(clamp(170px,22vw,260px),2fr) repeat(2, minmax(72px,1fr)) 150px 96px')
+    expect(MODEL_ROW_COLUMNS(0)).toBe('72px minmax(clamp(170px,22vw,260px),2fr) 150px 96px')
+    expect(MODEL_ROW_COLUMNS(3, true)).toBe('72px minmax(clamp(170px,22vw,260px),2fr) repeat(3, minmax(72px,1fr)) 96px')
   })
 })
 
@@ -50,6 +52,19 @@ describe('ModelRow', () => {
     expect(onAc).toHaveBeenCalledWith('LQ-150')
   })
 
+  it('masaüstü eylem satırında teklife eklemek de "listeye eklendi, Geri al" bildirimini gösterir (TSR-196: AR 1440 ve TR 375)', () => {
+    const goster = vi.fn()
+    const metin = { ...METIN, 'ds.tost-eklendi': '{ad} listeye eklendi' }
+    render(
+      <ToastBaglam.Provider value={{ goster }}>
+        <ModelRow urun={URUN} metin={metin} onEkle={vi.fn()} />
+      </ToastBaglam.Provider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Teklif listesine ekle/ }))
+    expect(goster).toHaveBeenCalledTimes(1)
+    expect(goster.mock.calls[0]?.[0]).toMatchObject({ metin: 'Quiet 150 listeye eklendi' })
+  })
+
   it('teklif kipinde fiyat yazmaz; satış kipinde fiyatsız model "Fiyat için teklif isteyin" der', () => {
     const { container, rerender } = render(<ModelRow urun={URUN} metin={METIN} />)
     expect(container.textContent).not.toContain('₺')
@@ -58,9 +73,36 @@ describe('ModelRow', () => {
     expect(container.textContent).not.toContain('₺')
   })
 
+  it('satırın kendi teklif gerekçesi (teklifNot) üç düzende de varsayılan "fiyat için teklif" metninin yerine yazılır (TSR-128)', () => {
+    const NOT = 'Stokta yok, teklif isteyin'
+    const fiyatsiz = { ...URUN, fiyat: null }
+    const duzenler: Array<[string, { mobil?: boolean; boy?: 'genis' }]> = [['masaüstü', {}], ['mobil sık', { mobil: true }], ['mobil geniş', { mobil: true, boy: 'genis' }]]
+    for (const [ad, ek] of duzenler) {
+      const dolu = render(<ModelRow urun={{ ...fiyatsiz, teklifNot: NOT }} kip="satis" metin={METIN} {...ek} />)
+      expect(dolu.container.textContent, ad).toContain(NOT)
+      expect(dolu.container.textContent, ad).not.toContain('Fiyat için teklif isteyin')
+      const notEl = Array.from(dolu.container.querySelectorAll('span')).find((e) => e.children.length === 0 && e.textContent === NOT) as HTMLElement
+      expect(notEl.style.overflowWrap, ad + ' uzun kırılmaz sözcük satır dışına taşmaz').toBe('anywhere')
+      dolu.unmount()
+      const yok = render(<ModelRow urun={fiyatsiz} kip="satis" metin={METIN} {...ek} />)
+      expect(yok.container.textContent, ad).toContain('Fiyat için teklif isteyin')
+      expect(yok.container.textContent, ad).not.toContain(NOT)
+      yok.unmount()
+      const bos = render(<ModelRow urun={{ ...fiyatsiz, teklifNot: '' }} kip="satis" metin={METIN} {...ek} />)
+      expect(bos.container.textContent, ad + ' boş gerekçe').toContain('Fiyat için teklif isteyin')
+      bos.unmount()
+    }
+  })
+
+  it('fiyatlı satırda teklifNot yok sayılır', () => {
+    const { container } = render(<ModelRow urun={{ ...URUN, teklifNot: 'Stokta yok, teklif isteyin' }} kip="satis" metin={METIN} />)
+    expect(container.textContent).toContain('₺1.234,50')
+    expect(container.textContent).not.toContain('Stokta yok')
+  })
+
   it('sonuç etiketi kademeyi ve durum rozetini yazar', () => {
     const { container } = render(<ModelRow urun={URUN} metin={METIN} sonuc={{ metin: '3. hız · 28,5 dB(A)', durum: 'sinirda' }} />)
-    expect(container.textContent).toContain('3. hız · 28,5 dB(A)')
+    expect((container.textContent ?? '').replace(/\u00a0/g, ' ')).toContain('3. hız · 28,5 dB(A)') /* URN-422: birim ve ayraç bölünmez boşlukla bağlı */
     expect(container.textContent).toContain('Sınırda')
   })
 
@@ -82,7 +124,7 @@ describe('ModelRow', () => {
 
   it('mobil satır çizilir (sık ve geniş)', () => {
     const { container, rerender } = render(<ModelRow urun={URUN} metin={METIN} mobil />)
-    expect(container.textContent).toContain('Quiet 150')
+    expect((container.textContent ?? '').replace(/\u00a0/g, ' ')).toContain('Quiet 150') /* URN-422: ad sonu bölünmez boşlukla bağlı */
     rerender(<ModelRow urun={URUN} kip="satis" metin={METIN} mobil boy="genis" />)
     expect(container.textContent).toContain('₺1.234,50')
   })

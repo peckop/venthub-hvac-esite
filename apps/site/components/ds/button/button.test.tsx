@@ -178,4 +178,26 @@ describe('QuoteRequestButton', () => {
     expect(screen.getByRole('status').textContent).toBe('Listeye eklendi')
     expect((await axe(container)).violations).toEqual([])
   })
+
+  it('eklendiGoster=false (TSR-166): yalnız onClick çağrılır, "eklendi" durumu ve ✓ çıkmaz', () => {
+    const tikla = vi.fn()
+    render(<QuoteRequestButton metin={METIN} boyut="etiket" etiket="Teklif iste" eklendiGoster={false} onClick={tikla} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Teklif iste' }))
+    expect(tikla).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(document.body.textContent).not.toContain('✓')
+  })
+
+  it('tıklanıp hemen kaldırılınca 1,4 sn zamanlayıcı kalmaz (CI "window is not defined", #3499)', () => {
+    vi.useFakeTimers()
+    try {
+      const { unmount } = render(<QuoteRequestButton metin={METIN} boyut="etiket" />)
+      fireEvent.click(screen.getByRole('button', { name: 'Teklif listesine ekle' }))
+      expect(vi.getTimerCount()).toBeGreaterThan(0)
+      unmount()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

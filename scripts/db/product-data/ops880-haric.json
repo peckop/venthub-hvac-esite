@@ -1,0 +1,124 @@
+{
+  "_not": "KTL-261 doğruluk kapısı: aile içeriğinde eklenmeyecek öğe yolları (kaynak, ozet.<seri>.metin|sinir, sss[i], sesNot); yollar kaynak dosya sırasına göredir.",
+  "aile": {
+    "ca-md": {
+      "oge": [
+        "sss[4]",
+        "sss[1]",
+        "sss[2]"
+      ]
+    },
+    "punto": {
+      "oge": [
+        "sss[4]",
+        "sss[15]",
+        "sss[18]",
+        "sss[8]",
+        "sss[9]",
+        "sss[10]",
+        "ozet.vortice-punto-evo-gold.sinir",
+        "ozet.vortice-punto-evo-flexo.sinir",
+        "sss[12]",
+        "sss[13]",
+        "sss[14]",
+        "sss[16]",
+        "sss[17]"
+      ]
+    },
+    "torrette": {
+      "oge": [
+        "ozet.vortice-torrette-rf-eu.metin",
+        "ozet.vortice-torrette-tr-e.metin",
+        "ozet.vortice-torrette-tr-e-v.metin",
+        "sss[0]",
+        "sss[2]",
+        "sss[4]"
+      ]
+    },
+    "vario": {
+      "oge": [
+        "ozet.vortice-vario-i.metin",
+        "sss[2]"
+      ]
+    },
+    "vort-hri": {
+      "oge": [
+        "ozet.vortice-hri-flat.sinir",
+        "sss[0]",
+        "sss[1]",
+        "sss[2]",
+        "sss[4]"
+      ]
+    },
+    "vort-jet": {
+      "oge": [
+        "sss[0]",
+        "sss[2]"
+      ]
+    },
+    "vort-mpc": {
+      "oge": [
+        "ozet.vortice-mpc-ed.metin",
+        "ozet.vortice-mpc-ed-f400.metin",
+        "ozet.vortice-mpc-hp.metin",
+        "sss[0]"
+      ]
+    },
+    "vort-qbk-he": {
+      "oge": [
+        "sss[1]"
+      ]
+    },
+    "vort-quadro": {
+      "oge": [
+        "sss[1]",
+        "sesNot"
+      ]
+    },
+    "vorticel": {
+      "oge": [
+        "sss[0]",
+        "sss[3]",
+        "sss[6]",
+        "sss[1]",
+        "sss[4]",
+        "sss[7]",
+        "sss[8]",
+        "ozet.vortice-vorticel-mp.metin",
+        "sss[5]"
+      ]
+    },
+    "vorticent-c": {
+      "oge": [
+        "ozet.vortice-c-atex.metin",
+        "ozet.vortice-c-atex.sinir",
+        "sss[3]",
+        "sss[2]"
+      ]
+    },
+    "air-door": {
+      "oge": [
+        "sss[4]",
+        "sss[3]"
+      ]
+    },
+    "vorticel-novita": {
+      "oge": [
+        "sss[4]",
+        "sss[0]",
+        "sss[1]",
+        "sss[2]"
+      ]
+    },
+    "ca-in-line": {
+      "oge": [
+        "sss[0]"
+      ]
+    },
+    "vorticent-crc": {
+      "oge": [
+        "ozet.vortice-vorticent-crc-r.metin"
+      ]
+    }
+  }
+}

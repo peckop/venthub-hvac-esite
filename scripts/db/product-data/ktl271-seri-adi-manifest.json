@@ -1,0 +1,802 @@
+{
+ "paket": "ktl271-seri-adi",
+ "kart": "KTL-271",
+ "onay_kalemi": "OPS-885",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Venthub New prototip assets/veri/katalog-2026-10-04.json aile.sAd / sAdEn; OPS notlar klasörü seri-adi-yazimi-tablosu-2026-12-24.md (P≠S 50 satır). Kaynak PDF yok: ad yazımıdır.",
+ "not": "Yalnız katalog_aile.kisa_ad_tr (50 aile) ve kisa_ad_en (49 aile, prototipte sAdEn olan) ve YALNIZ canlıda BOŞ hücreye yazılır; ikisi de 49 ailede canlıda NULL (görünen ad seri_kaydi.kisaAd'dan geliyor; site sırası kisa_ad_tr ?? seri_kaydi ?? ad_tr). Tür adları (categories) kapsam dışı. Eski site (src/, supabase/functions) bu kolonları okumaz (ölçüldü). vortice-ca-we-d: prototip aile kaydı yok, değer Ürün tablosundan ve UnoPIM adından; EN yazılmaz.",
+ "satirlar": [
+  {
+   "kod": "vortice-ariett",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Ariett",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ariett.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Ariett\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-ariett",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Ariett",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ariett.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Ariett\"; sitede şimdi: {\"en\":\"ARIETT\",\"tr\":\"ARIETT\"}"
+  },
+  {
+   "kod": "vortice-ca-in-line-quiet-es",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "CA-IN-LINE Quiet ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-in-line-quiet-es.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"CA-IN-LINE Quiet ES\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-ca-in-line-quiet-es",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "CA-IN-LINE Quiet ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-in-line-quiet-es.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"CA-IN-LINE Quiet ES\"; sitede şimdi: {\"en\":\"CA-IN-LINE QUIET ES\",\"tr\":\"CA-IN-LINE QUIET ES\"}"
+  },
+  {
+   "kod": "vortice-ca-in-line-quiet",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "CA-IN-LINE Quiet",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-in-line-quiet.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"CA-IN-LINE Quiet\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-ca-in-line-quiet",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "CA-IN-LINE Quiet",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-in-line-quiet.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"CA-IN-LINE Quiet\"; sitede şimdi: {\"en\":\"CA-IN-LINE QUIET\",\"tr\":\"CA-IN-LINE QUIET\"}"
+  },
+  {
+   "kod": "vortice-ca-we-d",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "CA WE D",
+   "kaynak": "Ürün seri-adı yazımı tablosu (24 Aralık): prototip sAd 'CA WE D'; UnoPIM s_ca_we_d tr_TR adı 'CA WE D'; katalog-2026-10-04.json aile kaydı bu kod için yok",
+   "alinti": "sitede şimdi: ad_tr 'Vortice CA WE D' (kisa_ad ve seri_kaydi boş)"
+  },
+  {
+   "kod": "vortice-heatmaster-f400",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Heatmaster F400",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-heatmaster-f400.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Heatmaster F400\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-heatmaster-f400",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Heatmaster F400",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-heatmaster-f400.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Heatmaster F400\"; sitede şimdi: {\"en\":\"HEATMASTER F400\",\"tr\":\"HEATMASTER F400\"}"
+  },
+  {
+   "kod": "vortice-hri-dh",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vort HRI DH",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-hri-dh.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vort HRI DH\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-hri-dh",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vort HRI DH",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-hri-dh.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vort HRI DH\"; sitede şimdi: {\"en\":\"VORT HRI DH\",\"tr\":\"VORT HRI DH\"}"
+  },
+  {
+   "kod": "vortice-hri-flat",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vort HRI Flat",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-hri-flat.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vort HRI Flat\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-hri-flat",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vort HRI Flat",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-hri-flat.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vort HRI Flat\"; sitede şimdi: {\"en\":\"VORT HRI FLAT\",\"tr\":\"VORT HRI FLAT\"}"
+  },
+  {
+   "kod": "vortice-jet-a-f400",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vort JET-A F400",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-jet-a-f400.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vort JET-A F400\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-jet-a-f400",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vort JET-A F400",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-jet-a-f400.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vort JET-A F400\"; sitede şimdi: {\"en\":\"VORT JET-A F400\",\"tr\":\"VORT JET-A F400\"}"
+  },
+  {
+   "kod": "vortice-jet-a",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vort JET-A",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-jet-a.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vort JET-A\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-jet-a",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vort JET-A",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-jet-a.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vort JET-A\"; sitede şimdi: {\"en\":\"VORT JET-A\",\"tr\":\"VORT JET-A\"}"
+  },
+  {
+   "kod": "vortice-jet-r-f400",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vort JET-R F400",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-jet-r-f400.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vort JET-R F400\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-jet-r-f400",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vort JET-R F400",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-jet-r-f400.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vort JET-R F400\"; sitede şimdi: {\"en\":\"VORT JET-R F400\",\"tr\":\"VORT JET-R F400\"}"
+  },
+  {
+   "kod": "vortice-jet-r",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vort JET-R",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-jet-r.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vort JET-R\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-jet-r",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vort JET-R",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-jet-r.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vort JET-R\"; sitede şimdi: {\"en\":\"VORT JET-R\",\"tr\":\"VORT JET-R\"}"
+  },
+  {
+   "kod": "vortice-lineo-es",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Lineo ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-lineo-es.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Lineo ES\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-lineo-es",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Lineo ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-lineo-es.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Lineo ES\"; sitede şimdi: {\"en\":\"LINEO ES\",\"tr\":\"LINEO ES\"}"
+  },
+  {
+   "kod": "vortice-notus",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Notus",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-notus.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Notus\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-notus",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Notus",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-notus.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Notus\"; sitede şimdi: {\"en\":\"VORT NOTUS\",\"tr\":\"VORT NOTUS\"}"
+  },
+  {
+   "kod": "vortice-penta",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Penta",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-penta.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Penta\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-penta",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Penta",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-penta.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Penta\"; sitede şimdi: {\"en\":\"VORT PENTA\",\"tr\":\"VORT PENTA\"}"
+  },
+  {
+   "kod": "vortice-phantom",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Phantom",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-phantom.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Phantom\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-phantom",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Phantom",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-phantom.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Phantom\"; sitede şimdi: {\"en\":\"VORT PHANTOM\",\"tr\":\"VORT PHANTOM\"}"
+  },
+  {
+   "kod": "vortice-platt",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Platt",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-platt.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Platt\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-platt",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Platt",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-platt.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Platt\"; sitede şimdi: {\"en\":\"VORT PLATT\",\"tr\":\"VORT PLATT\"}"
+  },
+  {
+   "kod": "vortice-punto-evo-es",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Punto Evo ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto-evo-es.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Punto Evo ES\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-punto-evo-es",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Punto Evo ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto-evo-es.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Punto Evo ES\"; sitede şimdi: {\"en\":\"PUNTO EVO ES\",\"tr\":\"PUNTO EVO ES\"}"
+  },
+  {
+   "kod": "vortice-punto-evo-gold",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Punto Evo Gold",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto-evo-gold.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Punto Evo Gold\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-punto-evo-gold",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Punto Evo Gold",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto-evo-gold.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Punto Evo Gold\"; sitede şimdi: {\"en\":\"PUNTO EVO GOLD\",\"tr\":\"PUNTO EVO GOLD\"}"
+  },
+  {
+   "kod": "vortice-punto-evo",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Punto Evo",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto-evo.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Punto Evo\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-punto-evo",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Punto Evo",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto-evo.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Punto Evo\"; sitede şimdi: {\"en\":\"PUNTO EVO\",\"tr\":\"PUNTO EVO\"}"
+  },
+  {
+   "kod": "vortice-punto-filo",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Punto Filo",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto-filo.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Punto Filo\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-punto-filo",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Punto Filo",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto-filo.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Punto Filo\"; sitede şimdi: {\"en\":\"PUNTO FILO\",\"tr\":\"PUNTO FILO\"}"
+  },
+  {
+   "kod": "vortice-punto-four",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Punto Four",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto-four.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Punto Four\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-punto-four",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Punto Four",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto-four.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Punto Four\"; sitede şimdi: {\"en\":\"PUNTO FOUR\",\"tr\":\"PUNTO FOUR\"}"
+  },
+  {
+   "kod": "vortice-punto-ghost",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Punto Ghost",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto-ghost.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Punto Ghost\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-punto-ghost",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Punto Ghost",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto-ghost.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Punto Ghost\"; sitede şimdi: {\"en\":\"PUNTO GHOST\",\"tr\":\"PUNTO GHOST\"}"
+  },
+  {
+   "kod": "vortice-punto",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Punto",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Punto\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-punto",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Punto",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-punto.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Punto\"; sitede şimdi: {\"en\":\"PUNTO\",\"tr\":\"PUNTO\"}"
+  },
+  {
+   "kod": "vortice-qbk-he-comfort",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vort QBK HE Comfort",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-qbk-he-comfort.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vort QBK HE Comfort\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-qbk-he-comfort",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vort QBK HE Comfort",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-qbk-he-comfort.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vort QBK HE Comfort\"; sitede şimdi: {\"en\":\"VORT QBK HE COMFORT\",\"tr\":\"VORT QBK HE COMFORT\"}"
+  },
+  {
+   "kod": "vortice-qbk-he-sal",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vort QBK HE SAL",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-qbk-he-sal.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vort QBK HE SAL\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-qbk-he-sal",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vort QBK HE SAL",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-qbk-he-sal.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vort QBK HE SAL\"; sitede şimdi: {\"en\":\"VORT QBK HE SAL\",\"tr\":\"VORT QBK HE SAL\"}"
+  },
+  {
+   "kod": "vortice-sanikit",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Sanikit",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-sanikit.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Sanikit\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-sanikit",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Sanikit",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-sanikit.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Sanikit\"; sitede şimdi: {\"en\":\"VORT SANIKIT\",\"tr\":\"VORT SANIKIT\"}"
+  },
+  {
+   "kod": "vortice-slimroof-es",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Slimroof ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-slimroof-es.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Slimroof ES\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-slimroof-es",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Slimroof ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-slimroof-es.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Slimroof ES\"; sitede şimdi: {\"en\":\"SLIMROOF ES\",\"tr\":\"SLIMROOF ES\"}"
+  },
+  {
+   "kod": "vortice-torrette-rf-eu",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Torrette RF-EU",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-torrette-rf-eu.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Torrette RF-EU\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-torrette-rf-eu",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Torrette RF-EU",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-torrette-rf-eu.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Torrette RF-EU\"; sitede şimdi: {\"en\":\"TORRETTE RF-EU\",\"tr\":\"TORRETTE RF-EU\"}"
+  },
+  {
+   "kod": "vortice-torrette-tr-e-v",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Torrette TR-E-V",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-torrette-tr-e-v.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Torrette TR-E-V\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-torrette-tr-e-v",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Torrette TR-E-V",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-torrette-tr-e-v.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Torrette TR-E-V\"; sitede şimdi: {\"en\":\"TORRETTE TR-E-V\",\"tr\":\"TORRETTE TR-E-V\"}"
+  },
+  {
+   "kod": "vortice-torrette-tr-ed-v",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Torrette TR-ED-V",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-torrette-tr-ed-v.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Torrette TR-ED-V\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-torrette-tr-ed-v",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Torrette TR-ED-V",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-torrette-tr-ed-v.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Torrette TR-ED-V\"; sitede şimdi: {\"en\":\"TORRETTE TR-ED-V\",\"tr\":\"TORRETTE TR-ED-V\"}"
+  },
+  {
+   "kod": "vortice-torrette-tr-ed",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Torrette TR-ED",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-torrette-tr-ed.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Torrette TR-ED\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-torrette-tr-ed",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Torrette TR-ED",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-torrette-tr-ed.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Torrette TR-ED\"; sitede şimdi: {\"en\":\"TORRETTE TR-ED\",\"tr\":\"TORRETTE TR-ED\"}"
+  },
+  {
+   "kod": "vortice-torrette-tr-e",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Torrette TR-E",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-torrette-tr-e.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Torrette TR-E\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-torrette-tr-e",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Torrette TR-E",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-torrette-tr-e.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Torrette TR-E\"; sitede şimdi: {\"en\":\"TORRETTE TR-E\",\"tr\":\"TORRETTE TR-E\"}"
+  },
+  {
+   "kod": "vortice-vario-i",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vario I",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vario-i.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vario I\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vario-i",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vario I",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vario-i.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vario I\"; sitede şimdi: {\"en\":\"VARIO I\",\"tr\":\"VARIO I\"}"
+  },
+  {
+   "kod": "vortice-vario",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vario",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vario.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vario\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vario",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vario",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vario.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vario\"; sitede şimdi: {\"en\":\"VARIO\",\"tr\":\"VARIO\"}"
+  },
+  {
+   "kod": "vortice-vort-press",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vort Press",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vort-press.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vort Press\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vort-press",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vort Press",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vort-press.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vort Press\"; sitede şimdi: {\"en\":\"VORT PRESS\",\"tr\":\"VORT PRESS\"}"
+  },
+  {
+   "kod": "vortice-vort-quadro-i",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vort Quadro I",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vort-quadro-i.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vort Quadro I\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vort-quadro-i",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vort Quadro I",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vort-quadro-i.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vort Quadro I\"; sitede şimdi: {\"en\":\"VORT QUADRO I\",\"tr\":\"VORT QUADRO I\"}"
+  },
+  {
+   "kod": "vortice-vort-quadro",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vort Quadro",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vort-quadro.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vort Quadro\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vort-quadro",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vort Quadro",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vort-quadro.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vort Quadro\"; sitede şimdi: {\"en\":\"VORT QUADRO\",\"tr\":\"VORT QUADRO\"}"
+  },
+  {
+   "kod": "vortice-vorticel-a-e-es",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vorticel A-E ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-a-e-es.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vorticel A-E ES\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vorticel-a-e-es",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vorticel A-E ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-a-e-es.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vorticel A-E ES\"; sitede şimdi: {\"en\":\"VORTICEL A-E ES\",\"tr\":\"VORTICEL A-E ES\"}"
+  },
+  {
+   "kod": "vortice-vorticel-a-e",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vorticel A-E",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-a-e.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vorticel A-E\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vorticel-a-e",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vorticel A-E",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-a-e.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vorticel A-E\"; sitede şimdi: {\"en\":\"VORTICEL A-E\",\"tr\":\"VORTICEL A-E\"}"
+  },
+  {
+   "kod": "vortice-vorticel-ehp-es",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vorticel EHP ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-ehp-es.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vorticel EHP ES\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vorticel-ehp-es",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vorticel EHP ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-ehp-es.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vorticel EHP ES\"; sitede şimdi: {\"en\":\"VORTICEL EHP ES\",\"tr\":\"VORTICEL EHP ES\"}"
+  },
+  {
+   "kod": "vortice-vorticel-ehp",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vorticel EHP",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-ehp.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vorticel EHP\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vorticel-ehp",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vorticel EHP",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-ehp.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vorticel EHP\"; sitede şimdi: {\"en\":\"VORTICEL EHP\",\"tr\":\"VORTICEL EHP\"}"
+  },
+  {
+   "kod": "vortice-vorticel-e",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vorticel E",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-e.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vorticel E\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vorticel-e",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vorticel E",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-e.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vorticel E\"; sitede şimdi: {\"en\":\"VORTICEL E\",\"tr\":\"VORTICEL E\"}"
+  },
+  {
+   "kod": "vortice-vorticel-elp",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vorticel ELP",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-elp.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vorticel ELP\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vorticel-elp",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vorticel ELP",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-elp.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vorticel ELP\"; sitede şimdi: {\"en\":\"VORTICEL ELP\",\"tr\":\"VORTICEL ELP\"}"
+  },
+  {
+   "kod": "vortice-vorticel-mhp",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vorticel MHP",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-mhp.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vorticel MHP\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vorticel-mhp",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vorticel MHP",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-mhp.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vorticel MHP\"; sitede şimdi: {\"en\":\"VORTICEL MHP\",\"tr\":\"VORTICEL MHP\"}"
+  },
+  {
+   "kod": "vortice-vorticel-mpc-e",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vorticel MPC-E",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-mpc-e.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vorticel MPC-E\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vorticel-mpc-e",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vorticel MPC-E",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-mpc-e.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vorticel MPC-E\"; sitede şimdi: {\"en\":\"VORTICEL MPC-E\",\"tr\":\"VORTICEL MPC-E\"}"
+  },
+  {
+   "kod": "vortice-vorticel-mp",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vorticel MP",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-mp.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vorticel MP\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vorticel-mp",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vorticel MP",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticel-mp.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vorticel MP\"; sitede şimdi: {\"en\":\"VORTICEL MP\",\"tr\":\"VORTICEL MP\"}"
+  },
+  {
+   "kod": "vortice-vorticent-c-e",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vorticent C E",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticent-c-e.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vorticent C E\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vorticent-c-e",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vorticent C E",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticent-c-e.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vorticent C E\"; sitede şimdi: {\"en\":\"VORTICENT C E\",\"tr\":\"VORTICENT C E\"}"
+  },
+  {
+   "kod": "vortice-vorticent-cms",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vorticent CMS",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticent-cms.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vorticent CMS\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vorticent-cms",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vorticent CMS",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticent-cms.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vorticent CMS\"; sitede şimdi: {\"en\":\"VORTICENT CMS\",\"tr\":\"VORTICENT CMS\"}"
+  },
+  {
+   "kod": "vortice-vorticent-crc-a",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vorticent CRC-A",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticent-crc-a.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vorticent CRC-A\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vorticent-crc-a",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vorticent CRC-A",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticent-crc-a.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vorticent CRC-A\"; sitede şimdi: {\"en\":\"VORTICENT CRC-A\",\"tr\":\"VORTICENT CRC-A\"}"
+  },
+  {
+   "kod": "vortice-vorticent-crc-r",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Vorticent CRC-R",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticent-crc-r.sAdEn (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAdEn: \"Vorticent CRC-R\"; sitede şimdi (seri_kaydi): null"
+  },
+  {
+   "kod": "vortice-vorticent-crc-r",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Vorticent CRC-R",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-vorticent-crc-r.sAd (Ürün seri-adı yazımı tablosu, 24 Aralık)",
+   "alinti": "sAd: \"Vorticent CRC-R\"; sitede şimdi: {\"en\":\"VORTICENT CRC-R\",\"tr\":\"VORTICENT CRC-R\"}"
+  }
+ ]
+}

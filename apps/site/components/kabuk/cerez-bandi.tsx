@@ -1,16 +1,31 @@
 'use client'
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { Button } from '../ds/button/Button'
 import { CheckboxField } from '../ds/form/CheckboxField'
 import { Panel } from '../ds/surface/Panel'
-import { CEREZ_DEGISTI_OLAYI, hamOku, kayitCoz, secimYaz, type CerezSecimi } from './cerez-kayit'
+import { ALT_SEKME_YUKSEKLIGI } from './alt-yigin'
+import {
+  CEREZ_DEGISTI_OLAYI,
+  CEREZ_SERIT_SURESI,
+  hamOku,
+  kayitCoz,
+  secimYaz,
+  seritHamOku,
+  seritKapat,
+  type CerezSecimi,
+  type CerezSeritKaynagi,
+} from './cerez-kayit'
 import { CEREZ_AC_OLAYI } from './cerez-olayi'
 import { useMobil } from './mobil-mi'
 
-/** Sunucu anlık görüntüsü: sunucuda bant çizilmez, ilk istemci çıktısı sunucuyla aynıdır. */
+/**
+ * Sunucu anlık görüntüsü: depo bilinmez, şerit kapanmamış sayılır; şerit sunucu HTML'inde GELİR (ALT-375: ilk ekranında görsel olmayan
+ * sayfada en büyük öğe olduğu için hidrasyona kadar beklemesi LCP'yi 7,1 sn'ye çıkarıyordu). İlk istemci çıktısı sunucuyla aynıdır; şeridi
+ * görmüş ziyaretçide şerit ilk boyamadan önce `cerez-bandi-kok.tsx` betiğiyle gizlenir, hidrasyondan sonra bileşen onu kaldırır.
+ */
 const SUNUCU = ' sunucu'
-const BOS_SECIM: CerezSecimi = { analitik: false, pazarlama: false }
+const VARSAYILAN_SECIM: CerezSecimi = { islevsel: false }
 
 function abone(bildir: () => void): () => void {
   window.addEventListener(CEREZ_DEGISTI_OLAYI, bildir)
@@ -28,47 +43,167 @@ export interface CerezBandiProps {
   politikaHref?: string
 }
 
-/* TSR-106 (OPS Tur 7 ölçüsü): düğme boyu 44, 1180 px ve üstünde her biri 276 (telefonda iki eşit sütun; 1180 altında içerik genişliği, 768-1179 px taşmasın). Eşit ağırlık korunur. */
-const DUGME_BOYU = { minHeight: 'var(--hedef-min)', height: 'var(--hedef-min)' } as const
-const MASAUSTU_DUGME_ENI = '@media (min-width:1180px){[data-cerez-eylem]{grid-template-columns:repeat(2,276px)}}'
+/* Pencere düğmeleri: düğme boyu 44, iki eşit sütun, 1 px koyu kenar. Eşit ağırlık korunur. */
+const DUGME_BOYU = {
+  minHeight: 'var(--hedef-min)',
+  height: 'var(--hedef-min)',
+  border: 'var(--cizgi-ince) solid hsl(var(--text-strong))',
+  color: 'hsl(var(--text-strong))',
+  background: 'hsl(var(--surface-card))',
+  fontSize: 'var(--size-body)',
+  padding: '0 var(--bosluk-16)',
+} as const
+/** Tercihler penceresi grup satırı (prototip katalog.js çerez penceresi): üstte ince çizgi, 12 px dolgu. */
+const GRUP_SATIRI = { borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', padding: 'var(--bosluk-12) 0' } as const
+
+/** Şerit metni: prototip 15 px / 21 px (satır 1,4), ağırlık 400. */
+const SERIT_METNI: CSSProperties = { margin: 0, flex: '1 1 auto', minWidth: 0, lineHeight: 1.4 }
+const POLITIKA_BAGLANTISI: CSSProperties = { color: 'hsl(var(--text-strong))', fontWeight: 600, textDecoration: 'underline', whiteSpace: 'nowrap' }
+
+/** Köşe her genişlikte 16 px (prototip); iç boşluk 8 / 8 / 8 / 16. */
+const SERIT_GOVDESI: CSSProperties = {
+  boxSizing: 'border-box',
+  borderRadius: 'var(--bosluk-16)',
+  paddingTop: 'var(--bosluk-8)',
+  paddingRight: 'var(--bosluk-8)',
+  paddingBottom: 'var(--bosluk-8)',
+  paddingLeft: 'var(--bosluk-16)',
+  maxWidth: '820px',
+}
+const SERIT_MASAUSTU: CSSProperties = { ...SERIT_GOVDESI, left: 'var(--bosluk-24)', bottom: 'var(--bosluk-24)' }
+/**
+ * Telefon: iki yandan 8 px; alt sekme çubuğunun (ve varsa kıyas tepsisinin) üstünde, kabuğun `--alt-yigin` ölçüsü (içinde zaten 10 px nefes var; prototip çubuğun üst kenarı + 8 px koyar, 2 px fark sayılmaz). Değişken kabuk
+ * bağlanınca yazılır; ondan önce (sunucu HTML'i) alt sekme çubuğu yüksekliği varsayılır, yani şerit yerinden oynamaz (CLS 0).
+ */
+const SERIT_TELEFON: CSSProperties = { ...SERIT_GOVDESI, left: 'var(--bosluk-8)', right: 'var(--bosluk-8)', bottom: `var(--alt-yigin, ${ALT_SEKME_YUKSEKLIGI}px)` }
+
+/** Şerit açıkken sayfa sonunda içerik örtülmesin: gövde alt dolgusuna şerit yüksekliği + 16 px eklenir, kapanınca geri alınır. */
+const GOVDE_PAYI = 16
+
+/** Grup adı (yarı kalın) altında kısa açıklama; zorunlu grupta ad yanında "· her zaman açık". */
+function GrupMetni({ ad, ek, aciklama }: { ad: string; ek?: string; aciklama: string }) {
+  return (
+    <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', minWidth: 0 }}>
+      <span style={{ fontWeight: 600, fontSize: 'var(--size-body)', lineHeight: 1.3, color: 'hsl(var(--text-strong))' }}>{ek ? `${ad} · ${ek}` : ad}</span>
+      <span style={{ fontWeight: 400, fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{aciklama}</span>
+    </span>
+  )
+}
 
 /**
- * Çerez bandı + "Tercihler" penceresi. Zorunlu grup kapatılamaz; Analitik ve Pazarlama varsayılan KAPALIdır. "Reddet" ve
- * "Kabul et" eşit ağırlıktadır (aynı tür, yan yana). Kendiliğinden görünen bant odak çalmaz; kullanıcı "Çerez
- * tercihleri" ile açınca odak banda taşınır. Bant akışta `sticky`dir: sayfa sonunda alt bilgiyi örtmez.
+ * Çerez bilgi şeridi + "Tercihler" penceresi (ALT-488, OPS-989). Şerit yalnız bilgi verir: tek cümle + politika bağlantısı + × (kabul, reddet,
+ * tamam düğmesi yok). 15 sn sonra kendiliğinden kapanır; üstüne gelince, odaktayken ve sekme gizliyken sayaç durur. Kapanınca (süre, ×,
+ * politika, tercih) bayrak yazılır ve şerit bir daha çıkmaz; sessizlik İşlevsel'i AÇMAZ. Tercih penceresi (altbilgideki "Çerez tercihleri")
+ * yalnız Zorunlu (kilitli) ve İşlevsel (varsayılan kapalı) gruplarını gösterir; "Reddet" ve "Kabul" eşit ağırlıktadır.
+ * Analitik eklenirse bu şerit yerine izin soran banda geçilir.
  */
 export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
-  const ham = useSyncExternalStore(abone, hamOku, () => SUNUCU)
+  const seritHam = useSyncExternalStore(abone, seritHamOku, () => SUNUCU)
+  /** Bayrak yazılamasa (gizli kip) bile şerit bu sayfa ömrü boyunca bir daha çizilmez. */
   const [kapatildi, setKapatildi] = useState(false)
-  const [yeniden, setYeniden] = useState(false)
-  /** Kullanıcının her "Çerez tercihleri" isteği; 0 = henüz istenmedi. */
-  const [istek, setIstek] = useState(0)
-  const bantRef = useRef<HTMLElement>(null)
   const [taslak, setTaslak] = useState<CerezSecimi | null>(null)
+  const seritRef = useRef<HTMLElement>(null)
   const mobil = useMobil()
   const m = (anahtar: string) => metin[anahtar] ?? anahtar
 
+  const goster = !kapatildi && (seritHam === SUNUCU || seritHam === null)
+
+  function kapat(kaynak: CerezSeritKaynagi) {
+    setKapatildi(true)
+    seritKapat(kaynak)
+  }
+
+  // Altbilgideki "Çerez tercihleri": şerit tamamlanmış sayılır, tercih penceresi açılır (şerit geri GELMEZ).
   useEffect(() => {
     const ac = () => {
-      setYeniden(true)
-      setIstek((n) => n + 1)
+      setKapatildi(true)
+      seritKapat('tercih')
+      setTaslak(kayitCoz(hamOku()) ?? VARSAYILAN_SECIM)
     }
     window.addEventListener(CEREZ_AC_OLAYI, ac)
     return () => window.removeEventListener(CEREZ_AC_OLAYI, ac)
   }, [])
 
-  // Efekt sırası: tam ekran menü kapanırken odağı ☰'ya verir (temizlik), sonra burası banda taşır.
+  // Kendiliğinden kapanma: üstüne gelince, odakta ve sekme gizliyken durur; ayrılınca kalan süreyle (en az 1 sn) sürer.
   useEffect(() => {
-    if (istek > 0) bantRef.current?.focus()
-  }, [istek])
+    const oge = seritRef.current
+    if (!goster || oge === null) return
+    let kalan = CEREZ_SERIT_SURESI
+    let basladi = 0
+    let zaman: number | null = null
+    let ustunde = false
+    let odakta = false
+    const dur = () => {
+      if (zaman === null) return
+      window.clearTimeout(zaman)
+      zaman = null
+      kalan = Math.max(1000, kalan - (Date.now() - basladi))
+    }
+    const basla = () => {
+      if (zaman !== null) return
+      basladi = Date.now()
+      zaman = window.setTimeout(() => {
+        zaman = null
+        setKapatildi(true)
+        seritKapat('sure')
+      }, kalan)
+    }
+    const degerlendir = () => (ustunde || odakta || document.hidden ? dur() : basla())
+    // Dokunmatikte sahte mouseenter (dokunuşun ardından) sayacı sonsuza dek durdurmasın: üstüne gelme yalnız gerçek fare (hover) olan cihazda sayılır.
+    const fareVar = typeof window.matchMedia !== 'function' || window.matchMedia('(hover: hover)').matches
+    const girdi = () => {
+      if (!fareVar) return
+      ustunde = true
+      degerlendir()
+    }
+    const cikti = () => {
+      ustunde = false
+      degerlendir()
+    }
+    const odaga = () => {
+      odakta = true
+      degerlendir()
+    }
+    const odaktan = (olay: FocusEvent) => {
+      odakta = olay.relatedTarget instanceof Node && oge.contains(olay.relatedTarget)
+      degerlendir()
+    }
+    oge.addEventListener('mouseenter', girdi)
+    oge.addEventListener('mouseleave', cikti)
+    oge.addEventListener('focusin', odaga)
+    oge.addEventListener('focusout', odaktan)
+    document.addEventListener('visibilitychange', degerlendir)
+    degerlendir()
+    return () => {
+      if (zaman !== null) window.clearTimeout(zaman)
+      oge.removeEventListener('mouseenter', girdi)
+      oge.removeEventListener('mouseleave', cikti)
+      oge.removeEventListener('focusin', odaga)
+      oge.removeEventListener('focusout', odaktan)
+      document.removeEventListener('visibilitychange', degerlendir)
+    }
+  }, [goster])
 
-  const kayit = ham === SUNUCU ? null : kayitCoz(ham)
-  const goster = ham !== SUNUCU && (yeniden || (!kapatildi && kayit === null))
+  // Sayfa sonunda içerik örtülmesin: şerit açıkken gövde alt dolgusu şerit yüksekliği + 16 px artar, kapanınca özgün değere döner.
+  useEffect(() => {
+    const oge = seritRef.current
+    if (!goster || oge === null) return
+    const govde = document.body
+    const ozgun = govde.style.paddingBottom
+    const ilk = Number.parseFloat(window.getComputedStyle(govde).paddingBottom) || 0
+    const yerlestir = () => {
+      govde.style.paddingBottom = `${ilk + Math.ceil(oge.getBoundingClientRect().height) + GOVDE_PAYI}px`
+    }
+    yerlestir()
+    window.addEventListener('resize', yerlestir)
+    return () => {
+      window.removeEventListener('resize', yerlestir)
+      govde.style.paddingBottom = ozgun
+    }
+  }, [goster, mobil])
 
   function sec(secim: CerezSecimi) {
     secimYaz(secim)
-    setKapatildi(true)
-    setYeniden(false)
     setTaslak(null)
   }
 
@@ -76,39 +211,23 @@ export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
     <>
       {goster ? (
         <section
-          ref={bantRef}
-          tabIndex={-1}
-          aria-label={m('t.cerez-tercihleri')}
+          ref={seritRef}
+          aria-label={m('cz2.baslik')}
           data-kabuk-cerez=""
-          className="sticky bottom-bosluk-96 z-50 border-t border-border-hairline bg-surface-card px-page-mobile py-stack shadow-overlay md:bottom-0 md:px-page"
+          style={mobil ? SERIT_TELEFON : SERIT_MASAUSTU}
+          className="fixed z-50 flex items-center gap-bosluk-12 border border-border-hairline bg-surface-card shadow-overlay"
         >
-          <div className="mx-auto flex w-full max-w-icerik flex-col gap-grid md:flex-row md:items-center md:justify-between">
-            <p className="text-body-small text-text-body">
-              {m('t.site-calismasi-icin-gerekli-kayitlari-tarayicini')}
-              {politikaHref ? (
-                <>
-                  {' '}
-                  <a href={politikaHref} className="text-primary-navy underline">
-                    {m('t.cerez-politikasi')}
-                  </a>
-                </>
-              ) : null}
-            </p>
-            <div className="flex shrink-0 flex-col gap-grid md:flex-row md:items-center">
-              <Button tur="baglanti" onClick={() => setTaslak(kayit ?? BOS_SECIM)}>
-                {m('t.tercihleri-yonet')}
-              </Button>
-              <div data-cerez-eylem="" className="grid grid-cols-2 gap-grid">
-                <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec(BOS_SECIM)}>
-                  {m('bb.reddet')}
-                </Button>
-                <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec({ analitik: true, pazarlama: true })}>
-                  {m('ge.kabul')}
-                </Button>
-              </div>
-            </div>
-            <style>{MASAUSTU_DUGME_ENI}</style>
-          </div>
+          <p className="text-body-small text-text-body" style={SERIT_METNI}>
+            {m('cz2.band')}{' '}
+            {politikaHref ? (
+              <a href={politikaHref} data-cerez-eylem="politika" style={POLITIKA_BAGLANTISI} onClick={() => kapat('politika')}>
+                {m('cz2.politika')}
+              </a>
+            ) : null}
+          </p>
+          <Button tur="kapat" data-cerez-eylem="kapat" onClick={() => kapat('kapat')}>
+            {m('cz2.kapat')}
+          </Button>
         </section>
       ) : null}
       <Panel
@@ -120,21 +239,21 @@ export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
         metin={metin}
         eylemler={{ ana: { ad: m('t.secimi-kaydet'), tur: 'cerceveli', onClick: () => taslak && sec(taslak) } }}
       >
-        <CheckboxField secili disabled>
-          <b>{m('t.zorunlu')}</b> · {m('cerez.taslak-aciklama')}
+        <p className="text-body-small text-text-body" style={{ margin: 0, paddingBottom: 'var(--bosluk-12)' }}>{m('cz2.aciklama')}</p>
+        <CheckboxField secili disabled style={GRUP_SATIRI}>
+          <GrupMetni ad={m('t.zorunlu')} ek={m('cz2.hep-acik')} aciklama={m('cz2.g-zorunlu-ac')} />
         </CheckboxField>
-        <CheckboxField
-          secili={taslak?.analitik ?? false}
-          onDegis={(analitik) => setTaslak((t) => (t ? { ...t, analitik } : t))}
-        >
-          <b>{m('cerez.analitik')}</b> · {m('cerez.taslak-aciklama')}
+        <CheckboxField secili={taslak?.islevsel ?? false} onDegis={(islevsel) => setTaslak((t) => (t ? { ...t, islevsel } : t))} style={GRUP_SATIRI}>
+          <GrupMetni ad={m('cz2.g-islevsel')} aciklama={m('cz2.g-islevsel-ac')} />
         </CheckboxField>
-        <CheckboxField
-          secili={taslak?.pazarlama ?? false}
-          onDegis={(pazarlama) => setTaslak((t) => (t ? { ...t, pazarlama } : t))}
-        >
-          <b>{m('cerez.pazarlama')}</b> · {m('cerez.taslak-aciklama')}
-        </CheckboxField>
+        <div data-cerez-eylem="" className="grid grid-cols-2 gap-grid" style={{ paddingTop: 'var(--bosluk-12)' }}>
+          <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec({ islevsel: false })}>
+            {m('cz2.reddet')}
+          </Button>
+          <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec({ islevsel: true })}>
+            {m('cz2.kabul')}
+          </Button>
+        </div>
       </Panel>
     </>
   )

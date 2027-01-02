@@ -122,9 +122,10 @@ Saha projesi **çok taraflıdır**. `quote-standard.md` Q1 zaten `source_project
 
 ### 4.2 Muhatap rolü
 
-Proje ↔ taraf bağı **rol taşır**: `isveren` · `ana_yuklenici` · `alt_yuklenici` · `kiraci`.
-Rol, tarafın **o işteki konumudur** — hesabın tipi değil. Aynı firma bir projede ana
-yüklenici, başkasında alt yüklenici olabilir.
+Proje ↔ taraf bağı **rol taşır**. Rol listesinin **tek kaynağı** `quote-standard.md` §2
+madde 2'deki beş değerli kapalı listedir (2026-12-15, STS-38); liste burada tekrar yazılmaz.
+Rol, tarafın **o işteki konumudur** — hesabın tipi değil. Aynı firma bir projede müteahhit,
+başkasında mekanik firma olabilir.
 
 > Bu terim VentHub belgelerinde daha önce **hiç geçmiyor** (NLM ikizi ve Orion ikizi
 > bağımsız doğruladı). En yakın emsal `dealer-network-standard.md §7` Account Team /

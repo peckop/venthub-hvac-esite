@@ -10,13 +10,16 @@ export interface FloatingNavProps {
   gizli?: boolean;
   /** true: ekrana sabit. false: akışta (kart önizlemesi). */
   sabit?: boolean;
-  /** Alttan uzaklık px (varsayılan 76). Alt çubuk gizliyken 16. */
+  /** Alttan uzaklık px (varsayılan ALT_CUBUK_USTU = 96). Alt çubuk gizliyken 16. */
   alttan?: number;
   /** Arayüz sözcükleri: sözlük anahtarı → yazı. Eksik anahtar ⟦anahtar⟧ çizilir. */
   metin?: Record<string, string | null>;
   style?: React.CSSProperties;
 }
-export function FloatingNav({ onFiltrele, filtreSayisi = 0, gizli = false, sabit = true, alttan = 76, metin, style }: FloatingNavProps) {
+/* TSR-150 AR-34: alt çubuk 64 px + 12 px kenar boşluğu = 76; ortadaki Teklif düğmesi çubuğun 11 px üstüne taşıyor (58 px, üst kenar alttan 87). 76'da Filtrele Teklif'in
+ * ortasını örtüyordu (375 px ölçümü: Teklif merkezi Filtrele'ye düşüyor). 96 = Teklif'in üst kenarı + 9 px aralık; Filtrele ve Teklif ayrı basılır. */
+export const ALT_CUBUK_USTU = 96;
+export function FloatingNav({ onFiltrele, filtreSayisi = 0, gizli = false, sabit = true, alttan = ALT_CUBUK_USTU, metin, style }: FloatingNavProps) {
   const M = (k: string, v?: Record<string, string | number>): string => { let s = metin && metin[k]; if (s == null) return (metin && Object.keys(metin).length ? '⟦' + k + '⟧' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const x in v) s = s.split('{' + x + '}').join(String(v[x])); return s; };
   if (!onFiltrele) return null; /* Recep 10-30: gezinme alt çubukta (Ürünler → ürün menüsü); yüzen düğme yalnız Filtrele */
   return (

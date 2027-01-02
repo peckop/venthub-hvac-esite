@@ -1,4 +1,4 @@
-import { dilMi, type Dil } from '@/lib/dil'
+import { dilMi, type Dil } from '../dil'
 import type { AdresKaydi, Parametreler, RotaTuru } from './tipler'
 
 /**

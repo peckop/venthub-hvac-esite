@@ -57,6 +57,12 @@ function cozumle(kimden: string, belirtec: string, kaynak: Kaynak): string | nul
   if (belirtec.startsWith('@/')) taban = belirtec.slice(2)
   else if (belirtec === '.' || belirtec === '..' || belirtec.startsWith('./') || belirtec.startsWith('../')) taban = path.posix.join(path.posix.dirname(kimden), belirtec)
   else return null // dış paket (react, next/*) ve @db/* ağaç dışı
+  // JSON veri dosyası kod değildir (URN-324: katalog modu sayfa verisi dinamik içe alınır). Yalnız i18n/ DIŞINDAKİ ve diskte var olan JSON "veri" (null);
+  // i18n/ altındaki JSON yasak hedeftir (ihlal), olmayan JSON çözümsüz kalır.
+  if (taban.endsWith('.json')) {
+    if (!kaynak.var(taban)) return undefined
+    return yasakMi(taban) ? taban : null
+  }
   for (const uzanti of UZANTILAR) {
     const aday = taban + uzanti
     if (KAYNAK_UZANTISI.test(aday) && kaynak.var(aday)) return aday
@@ -104,17 +110,20 @@ function istemciMi(metin: string): boolean {
 
 function diskKaynagi(): { kaynak: Kaynak; dosyalar: string[] } {
   const dosyalar: string[] = []
+  const jsonlar: string[] = []
   const gez = (klasor: string) => {
     for (const girdi of readdirSync(klasor, { withFileTypes: true })) {
       if (girdi.isDirectory()) {
         if (!ATLANAN_KLASORLER.has(girdi.name)) gez(path.join(klasor, girdi.name))
+      } else if (girdi.name.endsWith('.json')) {
+        jsonlar.push(path.relative(SITE, path.join(klasor, girdi.name)).replaceAll('\\', '/'))
       } else if (KAYNAK_UZANTISI.test(girdi.name) && !/\.d\.m?ts$/.test(girdi.name)) {
         dosyalar.push(path.relative(SITE, path.join(klasor, girdi.name)).replaceAll('\\', '/'))
       }
     }
   }
   gez(SITE)
-  const kume = new Set(dosyalar)
+  const kume = new Set([...dosyalar, ...jsonlar]) // JSON yalnız varlık denetimi içindir; kaynak olarak taranmaz
   return { dosyalar, kaynak: { var: (yol) => kume.has(yol), oku: (yol) => readFileSync(path.join(SITE, yol), 'utf8') } }
 }
 
@@ -198,6 +207,15 @@ describe('INV-YENI-SITE-SOZLUK-3: kapının kendisi (sabotaj kolları, sahte dos
     expect(sizmalar('a.tsx', sahte({ 'a.tsx': `${istemci}const m = require('@/i18n')\n`, ...hedef }))).toEqual(['a.tsx -> i18n/index.ts'])
     expect(sizmalar('a.tsx', sahte({ 'a.tsx': `${istemci}import type { Sozluk } from '@/i18n'\n`, ...hedef }))).toEqual([])
     expect(sizmalar('a.tsx', sahte({ 'a.tsx': `${istemci}import { type Sozluk } from '@/i18n'\n`, ...hedef }))).toEqual(['a.tsx -> i18n/index.ts'])
+  })
+
+  it('JSON içe alma: i18n/ dışındaki var olan JSON veri (geçer), i18n/ altındaki JSON ihlal, olmayan JSON çözümsüz', () => {
+    const veri = sahte({ 'a.tsx': `${istemci}const m = import('./veri/x.json')\n`, 'veri/x.json': '{}\n' })
+    expect(sizmalar('a.tsx', veri)).toEqual([])
+    const sozluk = sahte({ 'a.tsx': `${istemci}const m = import('@/i18n/sozluk/tr.json')\n`, 'i18n/sozluk/tr.json': '{}\n' })
+    expect(sizmalar('a.tsx', sozluk)).toEqual(['a.tsx -> i18n/sozluk/tr.json'])
+    const eksik = sahte({ 'a.tsx': `${istemci}const m = import('./veri/yok.json')\n` })
+    expect(sizmalar('a.tsx', eksik)).toEqual(["çözülemeyen içe alma a.tsx: './veri/yok.json'"])
   })
 
   it('yorumdaki içe alma sayılmaz', () => {

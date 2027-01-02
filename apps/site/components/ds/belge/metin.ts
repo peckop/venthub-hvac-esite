@@ -5,7 +5,7 @@
 import type { Sozluk, SozlukAnahtari } from '@/i18n'
 
 export const BELGE_ANAHTARLARI = [
-  'bg.vd', 'bg.vkn', 'bg.tckn', 'bg.mersis', 'bg.sicil', 'bg.sayfa', 'bg.kapali-baslik', 'bg.kapali-not', 'bg.eksik-baslik', 'bg.eksik-not',
+  'bg.vd', 'bg.vkn', 'bg.tckn', 'bg.mersis', 'bg.sicil', 'bg.sayfa', 'bg.sayfa-etiket', 'bg.kapali-baslik', 'bg.kapali-not', 'bg.eksik-baslik', 'bg.eksik-not',
   'bg.alan-unvan', 'bg.alan-adres', 'bg.alan-vkn', 'bg.alan-vergi-dairesi', 'bg.alan-mersis',
   'bg.kalemler', 'bg.kalem-sayisi', 'bg.kalem-sayisi-kdvli', 'bg.kalem-adet', 'bg.sira', 'bg.kod', 'bg.urun', 'bg.mal-hizmet', 'bg.adet', 'bg.birim', 'bg.birim-adet', 'bg.birim-fiyat', 'bg.iskonto-kisa', 'bg.kdv', 'bg.tutar',
   'bg.ara-toplam', 'bg.mal-toplami', 'bg.iskonto', 'bg.net', 'bg.kdv-oran', 'bg.hesaplanan-kdv', 'bg.tevkifat', 'bg.kargo', 'bg.odenecek', 'bg.genel-toplam', 'bg.genel-toplam-buyuk', 'bg.yerel',

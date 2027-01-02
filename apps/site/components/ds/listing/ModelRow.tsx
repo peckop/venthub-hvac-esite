@@ -37,6 +37,8 @@ export interface ModelRowUrun {
   /** Görsel modelin değil serinin (urun.gs): "Seri görseli" yazılır (11-21). */
   seriGorseli?: boolean;
   fiyat?: number | null;
+  /** Satırın kendi teklif gerekçesi, ör. "Stokta yok, teklif isteyin". Fiyatsız satış satırında varsayılan "fiyat için teklif" metninin yerine yazılır; yoksa davranış değişmez. */
+  teklifNot?: string;
 }
 export interface ModelRowSonuc {
   /** "3. hız · 28,5 dB(A)". */
@@ -81,8 +83,10 @@ export interface ModelRowProps extends Omit<React.ComponentPropsWithoutRef<'div'
 /* Masaüstü sütunları sabit (kart-dili 10-24): satırlar ve ModelList başlık satırı aynı ızgarada hizalanır.
  * Ad sütunu önce genişlik alır (en az 170, 2fr; değerler en az 72, 1fr). Ad üstte (sığmazsa en çok 2 satır, sonra …), altında kod · motor · seri ayrı satır (ds-cevap 10-24h madde 3).
  * Alt satır tek satır: kod ve motor kesilmez, yalnız seri adı "…" ile biter; satırın title'ı tam metin. */
-export const MODEL_ROW_COLUMNS = (n: number, bilgi?: boolean): string => '72px minmax(170px,2fr)' + (n ? ' repeat(' + n + ', minmax(72px,1fr))' : '') + (bilgi ? ' 96px' : ' 150px 96px'); /* bilgi kipi: fiyat sütunu yok; eylem sütunu teklif + ⇄ (11-20 Recep: seri sayfasında teklif listesine ekleme) */
+export const MODEL_ROW_COLUMNS = (n: number, bilgi?: boolean): string => '72px minmax(clamp(170px,22vw,260px),2fr)' + (n ? ' repeat(' + n + ', minmax(72px,1fr))' : '') + (bilgi ? ' 96px' : ' 150px 96px'); /* bilgi kipi: fiyat sütunu yok; eylem sütunu teklif + ⇄ (11-20 Recep: seri sayfasında teklif listesine ekleme) */
 import { formatPrice, kdvEtiket } from '../data/bicim'; /* para yazımı tek kaynak */
+import { AdMetni } from '../data/AdMetni'; /* URN-422 */
+import { ayracBagla, olcuBagla } from '../data/olcu'; /* URN-422 */
 const ROZET: Record<string, { bg: string; fg: string; bd: string; k: string }> = {
   yeter: { bg: 'hsl(var(--primary-navy))', fg: 'hsl(var(--text-on-dark))', bd: 'hsl(var(--primary-navy))', k: 't.yeter-2' },
   sinirda: { bg: 'hsl(var(--surface-card))', fg: 'hsl(var(--text-strong))', bd: 'hsl(var(--warn-amber))', k: 't.sinirda-2' },
@@ -93,7 +97,7 @@ export function ModelRow({ urun, kip = 'teklif', listede, karsilastirmada: karsi
   const adetGoster = () => { setAdetAc(true); clearTimeout(adT.current); adT.current = setTimeout(() => setAdetAc(false), 2200); } /* 11-23: kartla aynı (AdetHap) */;
   const ON = React.useContext(OnizlemeBaglam), SB = React.useContext(SecimBaglam), sec = !!(SB && urun && SB.L.includes(urun.sku));
   const KB = React.useContext(KiyasBaglam); /* kıyas kabuktan (Ada 4): çağıran vermezse kabuğun kıyas listesi */
-  const onKarsilastir = onKarsilastirP || (KB && urun ? () => KB.cevir(urun.sku) : undefined), karsilastirmada = karsilastirmadaP ?? (KB && urun ? KB.skular.includes(urun.sku) : undefined);
+  const onKarsilastir = onKarsilastirP || (KB && urun ? () => KB.cevir(urun.sku, { adlar: { tr: urun.ad, en: urun.ad }, foto: urun.gorseller?.[0] }) : undefined), karsilastirmada = karsilastirmadaP ?? (KB && urun ? KB.skular.includes(urun.sku) : undefined);
   const [hv, setHv] = React.useState(false);
   const [icL, setIcL] = React.useState(false);
   const [icK, setIcK] = React.useState(false);
@@ -113,24 +117,24 @@ export function ModelRow({ urun, kip = 'teklif', listede, karsilastirmada: karsi
     <span style={{ display: 'flex', flex: 'none' }}><Button tur={L ? 'sade' : 'cerceveli'} onClick={(e) => { dur(e); if (listede === undefined) setIcL(true); onEkle?.(urun.sku, 'teklif'); }}>{L ? '✓ ' + M('ds.teklif-listede') : '+ ' + M('ds.teklif-ekle')}</Button></span>
   ) : (
     <span style={{ display: 'flex', gap: 'var(--bosluk-6)', flex: 'none' }}>
-      {/* 11-20 Recep "tamam": seri (bilgi) sayfasında da teklif listesine ekleme; fiyat ve sepet yine yalnız ürün sayfasında */}{LB && (adetAc || LB.adet(urun.sku) > 0) ? <AdetHap urun={urun} kip={kip} M={M} LB={LB} acik={adetAc} onGoster={adetGoster} onKapat={() => { if (listede === undefined) setIcL(false); setAdetAc(false); clearTimeout(adT.current); }} /> : <QuoteRequestButton urunAd={urun.ad} kip={bilgi ? 'teklif' : kip} fiyatVar={bilgi ? false : fiyatVar} listede={L} metin={metin} onClick={(e) => { dur(e); if (L && LB && LB.onSil) { LB.onSil(urun.sku); if (listede === undefined) setIcL(false); return; } /* 11-20 OPS ek3 14a: dolu (listede) simgeye basış listeden çıkarır; adet ürün sayfasında ve teklif çekmecesinde değişir */ if (listede === undefined) setIcL(true); onEkle?.(urun.sku, showPrice ? 'sepet' : 'teklif'); }} />}
+      {/* 11-20 Recep "tamam": seri (bilgi) sayfasında da teklif listesine ekleme; fiyat ve sepet yine yalnız ürün sayfasında */}{LB && (adetAc || LB.adet(urun.sku) > 0) ? <AdetHap urun={urun} kip={kip} M={M} LB={LB} acik={adetAc} onGoster={adetGoster} onKapat={() => { if (listede === undefined) setIcL(false); setAdetAc(false); clearTimeout(adT.current); }} /> : <QuoteRequestButton urunAd={urun.ad} kip={bilgi ? 'teklif' : kip} fiyatVar={bilgi ? false : fiyatVar} listede={L} metin={metin} onClick={(e) => { dur(e); const fotoT = (urun.gorseller || [])[0]; if (L && LB && LB.onSil) { LB.onSil(urun.sku); if (listede === undefined) setIcL(false); TB?.goster({ metin: M(showPrice ? 'ds.tost-sepetten-cikarildi' : 'ds.tost-cikarildi', { ad: urun.ad }), foto: fotoT, geri: () => onEkle?.(urun.sku, showPrice ? 'sepet' : 'teklif') }); return; } /* 11-20 OPS ek3 14a: dolu (listede) simgeye basış listeden çıkarır; adet ürün sayfasında ve teklif çekmecesinde değişir */ if (listede === undefined) setIcL(true); onEkle?.(urun.sku, showPrice ? 'sepet' : 'teklif'); TB?.goster({ metin: M(showPrice ? 'ds.tost-sepete-eklendi' : 'ds.tost-eklendi', { ad: urun.ad }), foto: fotoT, geri: LB && LB.onSil ? () => LB.onSil?.(urun.sku) : undefined }); }} />}
       <CompareButton secili={K} metin={metin} urunAd={urun.ad} onClick={(e) => { dur(e); if (karsilastirmada === undefined) setIcK((v) => !v); onKarsilastir?.(urun.sku); }} style={{ border: 0 }} />
     </span>
   );
   const roz = sonuc && sonuc.durum ? ROZET[sonuc.durum] : undefined;
   const adBlok = (
     <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', minWidth: 0 }}>
-      {React.createElement(urun.href && !secim ? 'a' : 'span', { title: urun.ad, href: urun.href && !secim ? urun.href : undefined, tabIndex: urun.href && !secim ? -1 : undefined /* satırın kendisi odaklanır; bağlantı yeni sekme ve kopyalama için */, onClick: urun.href && !secim ? (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) { e.stopPropagation(); return; } e.preventDefault(); } : undefined, style: { fontSize: 'var(--size-body-small)', fontWeight: 'var(--weight-baslik)', lineHeight: 1.3, color: yetmez ? 'hsl(var(--text-muted))' : 'hsl(var(--primary-navy))', textDecoration: urun.href && !secim ? 'underline' : 'none', textDecorationColor: 'hsl(var(--primary-navy) / .35)', textUnderlineOffset: '3px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word', minWidth: 0 } }, urun.ad) /* 11-27 TSR-57 6: model adı gerçek bağlantı (href) ve basılabilirlik göstergesi (petrol + alt çizgi); satıra basış eskisi gibi */}
+      {React.createElement(urun.href && !secim ? 'a' : 'span', { title: urun.ad, href: urun.href && !secim ? urun.href : undefined, tabIndex: urun.href && !secim ? -1 : undefined /* satırın kendisi odaklanır; bağlantı yeni sekme ve kopyalama için */, onClick: urun.href && !secim ? (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) { e.stopPropagation(); return; } e.preventDefault(); } : undefined, style: { fontSize: 'var(--size-body-small)', fontWeight: 'var(--weight-baslik)', lineHeight: 1.3, color: yetmez ? 'hsl(var(--text-muted))' : 'hsl(var(--primary-navy))', textDecoration: urun.href && !secim ? 'underline' : 'none', textDecorationColor: 'hsl(var(--primary-navy) / .35)', textUnderlineOffset: '3px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word', minWidth: 0, textWrap: 'balance' } }, <AdMetni ad={urun.ad} />) /* URN-422: ad sonu bağı + balance (AdMetni) */ /* 11-27 TSR-57 6: model adı gerçek bağlantı (href) ve basılabilirlik göstergesi (petrol + alt çizgi); satıra basış eskisi gibi */}
       {urun.kod || urun.motor || (seriGoster && urun.seri) ? <span title={[urun.kod, urun.motor, seriGoster ? urun.seri : null].filter(Boolean).join(' · ')} style={{ display: 'flex', minWidth: 0, fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}><span style={{ flex: 'none' }}>{urun.kod}{urun.motor ? <>{urun.kod ? ' · ' : ''}<b style={{ fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>{urun.motor}</b></> : null}{seriGoster && urun.seri && (urun.kod || urun.motor) ? '\u00a0·\u00a0' : ''}</span>{seriGoster && urun.seri ? <span style={{ flex: '0 1 auto', minWidth: '4em', overflow: 'hidden', textOverflow: 'ellipsis' }}>{urun.seri}</span> : null}</span> : null}
       {sonuc ? (
         <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', flexWrap: 'wrap', marginTop: 'var(--bosluk-2)' }}>
-          {sonuc.metin ? <span style={{ fontSize: 'var(--size-overline)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-strong))' }}>{sonuc.metin}</span> : null}
+          {sonuc.metin ? <span style={{ fontSize: 'var(--size-overline)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-strong))' }}>{olcuBagla(ayracBagla(sonuc.metin))}</span> : null}
           {roz ? <span style={{ display: 'inline-flex', alignItems: 'center', height: 'var(--simge-22)', padding: '0 9px', boxSizing: 'border-box', borderRadius: 'var(--radius-kucuk)', border: 'var(--cizgi-ince) solid ' + roz.bd, background: roz.bg, color: roz.fg, fontSize: 'var(--size-overline)', fontWeight: 600, whiteSpace: 'nowrap' }}>{M(roz.k)}</span> : null}
         </span>
       ) : null}
     </span>
   );
-  const degerYaz = (d: ModelRowDeger, i: number) => <span key={i} style={{ fontSize: mobil ? 'var(--size-overline)' : 'var(--size-caption)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-strong))' }}>{dolu(d) ? <><b style={{ fontWeight: 600 }}>{d.v}</b>{d.birim ? ' ' + d.birim : ''}{d.ek ? <span title="converted" style={{ display: 'block', fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))' }}>{d.ek}</span> : null}</> : <span aria-label={metin && metin['ds.veri-yok'] || undefined} style={{ color: 'hsl(var(--text-body))' }}>—</span> /* Recep 10-27: veri yoksa boş değil tire (sütun boş görünmesin) */}</span>;
+  const degerYaz = (d: ModelRowDeger, i: number) => <span key={i} style={{ fontSize: mobil ? 'var(--size-overline)' : 'var(--size-caption)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-strong))' }}>{dolu(d) ? <><b style={{ fontWeight: 600 }}>{d.v}</b>{d.birim ? '\u00a0' + d.birim : ''}{d.ek ? <span title="converted" style={{ display: 'block', fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))' }}>{d.ek}</span> : null}</> : <span aria-label={metin && metin['ds.veri-yok'] || undefined} style={{ color: 'hsl(var(--text-body))' }}>—</span> /* Recep 10-27: veri yoksa boş değil tire (sütun boş görünmesin) */}</span>;
   const fiyatEl = (px: number) => showPrice ? <span style={{ fontSize: px + 'px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: 'hsl(var(--text-strong))' }}>{formatPrice(urun.fiyat ?? 0, yerel)}</span> : null;
   const kok = secim ? { 'aria-label': tamAd } : { ...(mobil && SB ? uzunBas(() => SB.cevir(urun.sku)) : mobil && ON ? uzunBas(() => ON.ac({ ...urun, kip, onEkle, onAc })) : {}), 'aria-selected': SB && SB.var ? sec : undefined, role: 'link', tabIndex: 0, 'aria-label': tamAd, onClick: SB && SB.var ? (e: React.MouseEvent) => { e.preventDefault(); SB.cevir(urun.sku); } : ac, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') ac(); }, onMouseEnter: () => setHv(true), onMouseLeave: () => setHv(false) };
   const kutu: React.CSSProperties = { boxSizing: 'border-box', background: sec ? 'hsl(var(--p2-tint))' : 'hsl(var(--surface-card))', outline: sec ? '2px solid hsl(var(--primary-navy))' : 'none', outlineOffset: 'calc(-1 * var(--bosluk-2))', borderRadius: 'var(--radius-kucuk)', border: 'var(--cizgi-ince) solid ' + (hv ? 'hsl(var(--border-control))' : 'hsl(var(--border-hairline))'), cursor: secim ? 'default' : 'pointer', fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))', transition: 'border-color var(--hareket-hizli) var(--hareket-egri)', minWidth: 0 };
@@ -141,7 +145,7 @@ export function ModelRow({ urun, kip = 'teklif', listede, karsilastirmada: karsi
   const altSatir = [urun.kod, urun.motor, seriGoster ? urun.seri : null].filter(Boolean).join(' · ');
   const adBlokMobil = (
     <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', minWidth: 0 }}>
-      <span style={{ fontSize: 'var(--size-body-small)', fontWeight: 'var(--weight-baslik)', lineHeight: 1.25, color: yetmez ? 'hsl(var(--text-muted))' : 'hsl(var(--text-strong))', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>{urun.ad}</span>
+      <span style={{ fontSize: 'var(--size-body-small)', fontWeight: 'var(--weight-baslik)', lineHeight: 1.25, color: yetmez ? 'hsl(var(--text-muted))' : 'hsl(var(--text-strong))', display: '-webkit-box', WebkitLineClamp: 3 /* URN-422 (5): "(renk n)" ayrımı kesilmesin */, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere', textWrap: 'balance' }}><AdMetni ad={urun.ad} /></span>
       {altSatir ? <span title={altSatir} style={{ display: 'flex', minWidth: 0, fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}><span style={{ flex: 'none' }}>{[urun.kod, urun.motor].filter(Boolean).join(' · ')}{seriGoster && urun.seri && (urun.kod || urun.motor) ? '\u00a0·\u00a0' : ''}</span>{seriGoster && urun.seri ? <span style={{ flex: '0 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{urun.seri}</span> : null}</span> : null}
       {sonuc ? adBlok.props.children[2] : null}
     </span>
@@ -161,9 +165,9 @@ export function ModelRow({ urun, kip = 'teklif', listede, karsilastirmada: karsi
           {fotoEl}
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', paddingTop: 'var(--bosluk-2)' }}>
             {adBlokMobil}
-            {ana ? <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 'var(--bosluk-10)', maxHeight: '2.8em', overflow: 'hidden', lineHeight: 1.35, marginTop: 'var(--bosluk-2)' }}><span style={{ fontSize: 'var(--size-body-small)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-strong))' }}><b style={{ fontWeight: 700 }}>{ana.v}</b>{ana.birim ? ' ' + ana.birim : ''}</span>{oteki.map(degerYaz)}</span> : null}
+            {ana ? <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 'var(--bosluk-10)', maxHeight: '2.8em', overflow: 'hidden', lineHeight: 1.35, marginTop: 'var(--bosluk-2)' }}><span style={{ fontSize: 'var(--size-body-small)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-strong))' }}><b style={{ fontWeight: 700 }}>{ana.v}</b>{ana.birim ? '\u00a0' + ana.birim : ''}</span>{oteki.map(degerYaz)}</span> : null}
             <span style={{ marginTop: 'auto', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 'var(--bosluk-8)', paddingTop: 'var(--bosluk-6)' }}>
-              <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>{showPrice ? <>{fiyatEl(17)}<span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{kdvEtiket(M)}</span></> : satis && !secim ? <span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))' }}>{M('ds.fiyat-icin-teklif')}</span> : null}</span>
+              <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>{showPrice ? <>{fiyatEl(17)}<span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{kdvEtiket(M)}</span></> : satis && !secim ? <span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', overflowWrap: 'anywhere' }}>{urun.teklifNot || M('ds.fiyat-icin-teklif')}</span> : null}</span>
               {eylemler}
             </span>
           </span>
@@ -180,7 +184,7 @@ export function ModelRow({ urun, kip = 'teklif', listede, karsilastirmada: karsi
         {ikiKat ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-6) var(--bosluk-10)', paddingLeft: 'var(--bosluk-6)', paddingTop: 'var(--bosluk-6)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))', minWidth: 0 }}>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 'var(--bosluk-6)' }}>
-              {showPrice ? <>{fiyatEl(17)}<span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{kdvEtiket(M)}</span></> : bilgi ? null : <span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))' }}>{M('ds.fiyat-icin-teklif')}</span>}
+              {showPrice ? <>{fiyatEl(17)}<span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{kdvEtiket(M)}</span></> : bilgi ? null : <span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', overflowWrap: 'anywhere' }}>{urun.teklifNot || M('ds.fiyat-icin-teklif')}</span>}
             </span>
             {React.cloneElement(eylemler, { style: { ...eylemler.props.style, flex: '0 1 auto', minWidth: 0, flexWrap: 'wrap', justifyContent: 'flex-end', marginLeft: 'auto' } }) /* 11-28 TSR-85 (Recep: kart yana çekiliyor, Karşılaştır yarım): iki düğme 390'da satırı 422 px'e itiyordu; sığmazsa alt alta */}
           </div>
@@ -193,7 +197,7 @@ export function ModelRow({ urun, kip = 'teklif', listede, karsilastirmada: karsi
       {fotoEl}
       {adBlok}
       {degerler.map(degerYaz)}
-      {secim || bilgi ? null : <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 'var(--cizgi-ince)' }}>{showPrice ? <>{fiyatEl(16)}<span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{kdvEtiket(M)}</span></> : satis ? <span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', textAlign: 'right' }}>{M('ds.fiyat-icin-teklif')}</span> : null}</span>}
+      {secim || bilgi ? null : <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 'var(--cizgi-ince)' }}>{showPrice ? <>{fiyatEl(16)}<span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{kdvEtiket(M)}</span></> : satis ? <span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', textAlign: 'right', overflowWrap: 'anywhere' }}>{urun.teklifNot || M('ds.fiyat-icin-teklif')}</span> : null}</span>}
       <span style={{ display: 'flex', justifyContent: 'flex-end' }}>{eylemler}</span>
     </div>
   );

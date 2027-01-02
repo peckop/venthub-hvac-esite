@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DILLER, type Dil } from '@/lib/dil'
 import { beklenenAdresler, hamTohum, type HamUc } from './ham-tohum'
 import { BOLUMLER, TUR_BOLUMU, adresParcala } from './kural'
+import { SITE_EKI_KAYITLARI } from './site-eki'
 import { ROTA_TABLOSU, adresCakismalari, ortakSonParcalar } from './tablo'
 import { tabloUret, tohumSemasi, tohumdanTablo } from './tohum'
 import type { RotaKaydi, RotaTuru } from './tipler'
@@ -121,8 +122,9 @@ describe('INV-YENI-SITE-ROTA-2: bugünkü tohum', () => {
         sahipler.set(anahtar, `${kayit.tur}:${kayit.kimlik}`)
       }
     }
-    // 11 Aralık 19:37 tohumunda 1391 kayıt x 2 dil - 18 (EN'siz rehber yazısı) = 2764 adres; hiçbiri başka kayıtla aynı üçlüyü paylaşmaz.
-    expect(sahipler.size).toBe(2764)
+    // 15 Aralık tohumunda 1531 kayıt x 2 dil - 18 (EN'siz rehber yazısı) = 3044 adres; hiçbiri başka kayıtla aynı üçlüyü paylaşmaz.
+    // STS-78: site eki kayıtları (iki dilli) tohumun dışında eklenir.
+    expect(sahipler.size).toBe(3044 + SITE_EKI_KAYITLARI.length * 2)
   })
 })
 
@@ -187,8 +189,10 @@ describe('INV-YENI-SITE-ROTA-2: sabotaj (tohum kopyası bellekte bozulur)', () =
     expect(ortakSonParcalar(tablo)).toEqual([{ dil: 'tr', ad: 'destek', bolumler: ['', 'bilgi-merkezi'] }])
   })
 
-  it('bozulmamış tohumda ortak son parça raporu boş (11 Aralık ölçümü: 0; izinli durum, ölçüm sabitidir)', () => {
-    expect(ortakSonParcalar(ROTA_TABLOSU)).toEqual([])
+  it('bozulmamış tohumda ortak son parça raporu: yalnız hava-perdesi (bilgi-merkezi ve hesapla; izinli durum, ölçüm sabitidir)', () => {
+    /* 11 Aralık ölçümü 0 idi; TSR-331 (OPS-1001) /tr/hesapla/hava-perdesi adresini ekledi, rehber /tr/bilgi-merkezi/hava-perdesi ile son parçası aynı.
+       Bölümleri farklı olduğu için adres çakışması yok (üstteki adresCakismalari testleri yeşil); yeni ortak parça eklenirse bu satır bilerek değişir. */
+    expect(ortakSonParcalar(ROTA_TABLOSU)).toEqual([{ dil: 'tr', ad: 'hava-perdesi', bolumler: ['bilgi-merkezi', 'hesapla'] }])
   })
 })
 

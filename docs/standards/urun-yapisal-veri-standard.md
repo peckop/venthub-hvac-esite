@@ -194,6 +194,25 @@ kendi seçer, görünmesi garanti değildir**; bu kural yalnız sayfanın verdi�
 
 ---
 
+## 4b. Yeni site (`apps/site`) kapsam tablosu (URN-349, 23 Aralık 2026)
+
+Yeni sitede yapısal veri tek saf modülden gelir (`apps/site/lib/katalog/sayfa/yapisal-veri.ts`: `koleksiyonVerisi`, `konumYoluVerisi`) ve gövdelerde
+`_bilesen/yapisal-veri.tsx` ile basılır. Değer kaynağı görünür sayfadır: kırıntı dizisi (`konum`) bir kez kurulur, hem görünür şeride hem
+`BreadcrumbList`e gider (A3, ikinci zincir yok); adlar ve adresler sayfa verisinden gelir. Boşta (veri yok, adres yok) alan hiç yazılmaz.
+
+| Sayfa | Düğümler | Not |
+|---|---|---|
+| Ürünler kökü | `CollectionPage` + `ItemList` (gruplar) | konum yolu yok (tek halka, §4a) |
+| Grup (kök kategori) | `CollectionPage` + `ItemList` (türler) + `BreadcrumbList` | açıklama yalnız doluysa |
+| Tür | `CollectionPage` + `ItemList` (seriler) + `BreadcrumbList` | |
+| Seri ailesi | `CollectionPage` + `ItemList` (seriler) + `BreadcrumbList`, `about: Brand` | |
+| Seri | `CollectionPage` + `ItemList` (modeller) + `BreadcrumbList`, `about: Brand` | `ProductGroup` DEĞİL (§2: tüm varyant fiyatlı değil) |
+| Model | yalnız `BreadcrumbList` | `Product` yok: `offers`/`review` olmadan ürün snippet'i geçersiz (URN-138) |
+
+Yazılmayanlar (§2, §3.2, R6): `Product`, `ProductGroup`, `hasVariant`, `Offer`, `price`, `review`, `aggregateRating`, `FAQPage`, `variesBy`/`additionalProperty`.
+Kapı: `lib/katalog/sayfa/yapisal-veri.test.ts` (modül sözleşmesi) ve `_bilesen/yapisal-veri.test.tsx` (bileşen + ürünler kökü gövdesi: ld+json var, yasak tür/alan yok).
+Doğruluk ölçümü (yayın sonrası): her sayfa türünde `application/ld+json` sayısı ve Rich Results Test; Offer/Product bulunursa kırmızı.
+
 ## 5. Bilinen sınırlar
 
 * Bu cetvelin kapıları **builder'ın sözleşmesini** ölçer, canlı sayfayı değil. Fonksiyonun

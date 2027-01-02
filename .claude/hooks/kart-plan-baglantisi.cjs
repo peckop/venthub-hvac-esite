@@ -134,11 +134,13 @@ function kartiOku(dbYolu, taskId) {
     db = new DatabaseSync(dbYolu, { readOnly: true })
     const satir = db
       .prepare(
-        "select json_extract(t.value,'$.title') as baslik, json_extract(t.value,'$.description') as aciklama, json_extract(t.value,'$.createdAt') as olusturuldu, json_extract(t.value,'$.labels') as etiketler " +
-          "from kanban_boards b, json_each(b.payload, '$.tasks') t where json_extract(t.value,'$.id') = ? limit 1",
+        "select json_extract(t.value,'$.title') as baslik, json_extract(t.value,'$.description') as aciklama, json_extract(t.value,'$.createdAt') as olusturuldu, json_extract(t.value,'$.labels') as etiketler, json_array_length(json_extract(t.value,'$.successCriteria')) as kanit, json_extract(t.value,'$.columnId') as kolon, json_extract(t.value,'$.id') as kimlik " +
+          // Tam kimlik, yoksa 8+ haneli öneki TEK karta uyuyorsa (done-kanit-kapisi.cjs kısa kimlik kuralı ile aynı).
+          "from kanban_boards b, json_each(b.payload, '$.tasks') t where json_extract(t.value,'$.id') = ? or (length(?) >= 8 and json_extract(t.value,'$.id') like ? || '%') limit 3",
       )
-      .get(taskId)
-    return satir ? { baslik: String(satir.baslik || ''), aciklama: String(satir.aciklama || ''), olusturuldu: satir.olusturuldu || undefined, etiketler: etiketCoz(satir.etiketler) } : null
+      .all(taskId, taskId, taskId)
+    const aday = satir.find((s) => s.kimlik === taskId) || (satir.length === 1 ? satir[0] : null)
+    return aday ? { baslik: String(aday.baslik || ''), aciklama: String(aday.aciklama || ''), olusturuldu: aday.olusturuldu || undefined, etiketler: etiketCoz(aday.etiketler), kanit: Number(aday.kanit) || 0, kolon: String(aday.kolon || '') } : null
   } catch {
     return null
   } finally {
@@ -148,6 +150,24 @@ function kartiOku(dbYolu, taskId) {
       /* kapanış hatası önemsiz */
     }
   }
+}
+
+const KANIT_YASI_GUN = 14
+const MUAF_ETIKETLER = new Set(['kanit-muaf', 'karar-verildi'])
+
+/**
+ * ARC-429 (ARC-427 öneri a): yakın zamanda açılmış kartta HİÇ kanıt kontrolü (add_check) yoksa uyarır; Done'a geçiş
+ * zaten reddedilir, burada amaç kartı açık dururken yakalamak. Eski kartlar sessiz (gürültü sınırı: ARC-220). SAF.
+ * @param {{kanit?:number, olusturuldu?:string}} kart  @param {string} ad  @param {number} simdi ms
+ * @returns {string[]}
+ */
+function kanitsizSatir(kart, ad, simdi) {
+  if (!kart || kart.kanit > 0) return []
+  // Done kapısı bu kartları zaten muaf tutar (done-kanit-kapisi.cjs): muaf etiket ya da zaten Done'daki kart uyarılmaz.
+  if (String(kart.kolon || '').toLowerCase() === 'done' || (kart.etiketler || []).some((e) => MUAF_ETIKETLER.has(e))) return []
+  const t =Date.parse(String(kart.olusturuldu || ''))
+  if (!Number.isFinite(t) || simdi - t > KANIT_YASI_GUN * 86400000) return []
+  return [`KART KANITSIZ UYARI (ARC-429; ${ad}): kartta kanıt kontrolü yok. add_check ile açılışta ekle (PR için command: gh api repos/peckop/venthub-hvac-esite/pulls/<N>/merge); kanıtsız kart Done'a geçemez.`]
 }
 
 /** Kısa ad: başlığın ilk sözcüğü (ARC-216 …), yoksa taskId. */
@@ -172,15 +192,23 @@ function main() {
   let baslik = ''
   let etiketler = []
   let acilisMi = false
+  let kanitsiz = []
   if (t.action === 'add_task') {
     acilisMi = true
     aciklama = t.description
     baslik = String(t.title || '')
     etiketler = Array.isArray(t.labels) ? t.labels.map(String) : []
     ad = kisaAd(t.title, 'yeni kart')
+  } else if (t.action === 'add_note' && typeof t.taskId === 'string' && t.taskId !== '') {
+    // ARC-429: kartın ilk notu genelde açılıştan hemen sonra gelir; kanıt kontrolü yoksa orada hatırlat (yalnız uyarı).
+    const k = kartiOku(veritabaniYolu(), t.taskId)
+    const s = kanitsizSatir(k, kisaAd(k && k.baslik, t.taskId), Date.now())
+    if (s.length > 0) fs.writeSync(1, JSON.stringify({ hookSpecificOutput: { additionalContext: s.join('\n'), hookEventName: 'PreToolUse' } }) + '\n')
+    return
   } else if (reviewIstegiMi(t)) {
     const k = kartiOku(veritabaniYolu(), t.taskId)
     if (!k) return
+    kanitsiz = kanitsizSatir(k, kisaAd(k.baslik, t.taskId), Date.now())
     aciklama = k.aciklama
     baslik = k.baslik
     etiketler = k.etiketler
@@ -202,6 +230,7 @@ function main() {
   const satir = [
     ...(kirmizi ? [`KART ÖNCEKİ ÇALIŞMA UYARI (ARC-300; ${ad}): ${kirmizi}`] : []),
     ...satirlar(aciklama, ad, kapi, olusturuldu),
+    ...kanitsiz,
     ...olcumSatirlari({ baslik, aciklama: String(aciklama || ''), etiketler }, ad, kapi),
   ]
   if (satir.length === 0) return
@@ -217,4 +246,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { reviewIstegiMi, oncekiKirmizi, satirlar, olcumSatirlari, etiketCoz, kartiOku, kisaAd, veritabaniYolu }
+module.exports = { reviewIstegiMi, kanitsizSatir, oncekiKirmizi, satirlar, olcumSatirlari, etiketCoz, kartiOku, kisaAd, veritabaniYolu }

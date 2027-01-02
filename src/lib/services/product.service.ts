@@ -162,8 +162,12 @@ export async function getProductBySlugOrId(supabase: SupabaseClient<Database>, i
   return fetchProductBy(supabase, isUuid ? 'id' : 'slug', identifier, false)
 }
 
-export async function getProductBySlug(supabase: SupabaseClient<Database>, slug: string): Promise<WithDisplayPrice<Product> | null> {
-  return fetchProductBy(supabase, 'slug', slug, false)
+export async function getProductBySlug(
+  supabase: SupabaseClient<Database>,
+  slug: string,
+  throwOnError = false,
+): Promise<WithDisplayPrice<Product> | null> {
+  return fetchProductBy(supabase, 'slug', slug, throwOnError)
 }
 
 export async function getFeaturedProducts(supabase: SupabaseClient<Database>): Promise<WithDisplayPrice<Product>[]> {

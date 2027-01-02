@@ -119,6 +119,27 @@ const RECEP_MESAJ_KURALLARI = [
 ].join('\n')
 
 /**
+ * RECEP MESAJ KURALLARI TEK KOPYA (HRT-160, OPS denetimi 22 Aralık bulgu 11): blok 19 kurallar dosyasında ~3 KB kopya idi. Artık tek dosyada
+ * (docs/roller/recep-mesaj-kurallari.md, üretilmiş); her rolün kurallar dosyası aynı başlıkla iki satırlık işaretçi taşır (kart satırı
+ * "Recep'e mesaj kuralları" başlığını gösterir). Metin (RECEP_MESAJ_KURALLARI) değişmedi: hiçbir kural düşmedi.
+ */
+const RECEP_MESAJ_DOSYASI = 'recep-mesaj-kurallari.md'
+const RECEP_MESAJ_ISARETI = [
+  '## Recep\'e mesaj kuralları (tek kopya: `docs/roller/' + RECEP_MESAJ_DOSYASI + '`)',
+  '- Recep\'e yazım biçimi (tek tablo, Durum yedi kelime, değişen yoksa tek cümle, karar sorusu OPS\'a, otomatik compact) tek dosyadadır; her rol aynı metni okur. Yöneten metin `~/.claude/output-styles/recep.md`; ortak özet `.claude/rules/filo-ortak.md` "Recep ile iletişim".',
+].join('\n')
+function recepMesajDosyasi() {
+  return [
+    '# Recep\'e mesaj kuralları (tüm roller)',
+    '',
+    '> Üretilmiştir (`scripts/belge/rol-karti-uret.cjs`); elle düzenleme. Her rolün `<ROL>-kurallar.md` dosyası bu dosyayı gösterir (HRT-160).',
+    '',
+    RECEP_MESAJ_KURALLARI,
+    '',
+  ].join('\n')
+}
+
+/**
  * KART PLANI KURALI (HRT-14, karar 241/243, 2026-10-02): kartın bayt payını yemesin diye kurallar dosyasında durur.
  * Yöneten cetvel: `docs/standards/kart-plani-standard.md`; kapı: `scripts/belge/kart-plan-kapisi.cjs` (INV-KART-PLAN-1).
  * Her rolün kurallar dosyasına AYNEN girer.
@@ -256,6 +277,7 @@ const OPS_OKUMA_KURALI_ROLLERI = ['OPS']
 const OPS_OKUMA_KURALI = [
   '## Okuma, kaynak ve defter (HRT-60)',
   '- OPS departman PR\'ını birleştirmez: tam farkı okur, "okundu, uygun" ya da düzeltmeyi yazar, sıra verir; ritüelle yalnız KENDİ PR\'ını birleştirir.',
+  '- Ürün veri paketi PR\'ını (`paketler/*.json` ve `onayli-ozetler.json`) KATALOG hazırlar ve açar, birleştirmez; OPS tam farkı okuyup ritüelle birleştirir, canlı yazımı Recep\'in numaralı evet sözünden sonra OPS koşar (catalog-ingestion-standard §6.10). Bu, "departman PR\'ını birleştirmez" satırının tek istisnasıdır.',
   '- Kanca (kapıyı gevşetmeyen), izin içermeyen ayar, departman iyileştirmesi ve kural metninin onay makamı OPS\'tır (Recep 16 Ekim); deny listesi gevşetilmez. İzin kuralı, izin modu, onay veren kanca, .mcp.json ve hesap Recep sözüyle yapılır; kapıyı, kancayı, izin kuralını ya da Recep kapısı metnini GEVŞETEN öneri OPS onayıyla geçmez, Recep\'e gider. Recep\'te ayrıca canlı veritabanı yazımı ("yaz"), migration\'lı birleştirme, para harcatan her şey, geri alınamaz silme, sır yazımı, geçmişi silen git komutu ve menü yeri, adres, fiyat gibi ürün kararları kalır. Kanca ve ayar PR\'ını (OPS\'unki dahil) bağımsız denetçi alt ajan okur, ARAÇ birleştirir (Recep 4 Kasım); OPS yalnız izin, deny, MCP ya da defaultMode değiştirenleri okur.',
   '- Recep\'e giden her olgu cümlesi (doğru, yanlış, var, yok, kaç) yanında kaynağıyla gider: dosya:satır, canlı adres ya da komut; kaynak yoksa "ölçülmedi" yazılır.',
   '- Kanca, ayar ve MCP PR\'ının tam fark okumasında sabit soru: "bu değişiklik başka bir sürümün ya da ağacın canlı veriye ulaşmasını mümkün kılıyor mu?" (ritüel maddesi ARAÇ\'ta).',
@@ -349,6 +371,15 @@ const YENI_SITE_SINIR_KURALI = [
   '- Eski admin ekranları (sipariş, iade, kupon, kullanıcı) yeni panelde yok; K16 kararına göre eski uygulamada `/admin` yolunda yaşar ve eski düzene aittir. Yeni karşılık yazılırsa sipariş, iade ve kupon SATIS\'a, kullanıcı ADMIN\'e gider; K16 kapanışında ayrı kartla açılır.',
   '- Ortak bileşenler (DataTable ve benzerleri) ve kabuk görünüşü TASARIM\'ındır; kabuk kodu URUN\'da, panel kabuğu kodu ADMIN\'de; ADMIN ve SATIS yalnız kullanır.',
 ].join('\n')
+/**
+ * YENİ SİTE SAYFA ŞARTNAMESİ (HRT-160, OPS denetimi 22 Aralık bulgu 3; cetvel yeni-site-sayfa-yapim-standard S13/S1): TASARIM ve SATIS
+ * kuralı rol-is-kurallari.json'da taşır; OPS emri açar, satır yoktu; ADMIN kuralı rol-is-kurallari.json'dadır. Kapı koşusu (panel yolu) ARAÇ işidir.
+ */
+const YENI_SITE_SARTNAME_ROLLERI = ['OPS']
+const YENI_SITE_SARTNAME_KURALI = [
+  '## Yeni site sayfa şartnamesi (HRT-160)',
+  '- `apps/site` sayfası ya da panel ekranı şartnamesiz kodlanmaz (S13): emir açan OPS kartta `Şartname: <kart>` satırı arar, yoksa önce şartname işi açar; kodlayan PR gövdesine `Şartname: <kart> · satırlar: n-m` yazar, kabul ölçümü fark 0 çıkmadan kart kapanmaz. Cetvel: `docs/standards/yeni-site-sayfa-yapim-standard.md`.',
+].join('\n')
 const ICERIK_KURALI = [
   '## İçerik kuralı (HRT-46)',
   '- Sitede kullanıcıya görünen metinde şirket iddiası (firma, kurum, ekip, kuruluş yılı, referans, "biz" dili) ve reklam dili yazılmaz; tek istisna marka adı VentHub\'dır. Cetveller: `docs/standards/rehber-yazisi-standard.md` R4 madde 10, `docs/standards/i18n-localization-standard.md` §4.',
@@ -376,7 +407,7 @@ const UNVAN_OLCUM_KURALI = [
 const OPS_YANIT_KURALI_ROLLERI = ['OPS']
 const OPS_YANIT_KURALI = [
   '## Design yorumuna yanıt (ARC-51)',
-  '- Design\'a iş veren (yeni istek, sorulan soru, bekleyen karar) OPS yanıtının gövdesine "CEVAP BEKLİYOR" yazılır (büyük/küçük harf fark etmez). Yazılmayan OPS yanıtı, Design\'ın hemen önceki yorumuna verilmiş kapanış sayılır ve `--durum` "OPS N yorum yanıtsız" sayacında yanıtsız sayılmaz.',
+  '- Design\'a iş veren (yeni istek, sorulan soru, bekleyen karar) OPS yanıtının gövdesine "CEVAP BEKLİYOR" yazılır (büyük/küçük harf fark etmez). Yazılmayan OPS yanıtı, Design\'ın hemen önceki yorumuna verilmiş kapanış sayılır ve `--durum` "OPS N yorum yanıtsız" sayacında yanıtsız sayılmaz. Durum (22 Aralık 2026, HRT-160 bulgu 10): gözlenen: Design bu tarihte arşiv ve okunur kaynak (prototip Venthub New), düzeltmeler koda yapılıyor; resmî karar teyidi bekleniyor (OPS ya da sahip). Design kanalı anlatımı Design aktifken yazılmıştır, tarihçe olarak durur.',
   '- Okuyucu ve sınır: `scripts/board/linear-yeni-yorum.cjs`. İşaretsiz yazılan iş veren yanıt için sessizlik uyarısı çalmaz; işaret OPS\'un yazım kuralıdır, kod bunu tahmin etmez.',
 ].join('\n')
 
@@ -499,7 +530,7 @@ function kuralDosyasi(ad) {
     ...isKurallariBolumu(ad),
     ...rolKurallari(ad).map(([no, , kisa, ozet]) => `- K${no} ${kisa}: ${ozet}`),
     '',
-    RECEP_MESAJ_KURALLARI,
+    RECEP_MESAJ_ISARETI,
     '',
     KART_PLAN_KURALI,
     '',
@@ -528,6 +559,7 @@ function kuralDosyasi(ad) {
     ...(ERP_KAYDI_ROLLERI.includes(ad) ? [ERP_KAYDI_KURALI, ''] : []),
     ...(YENI_SITE_SINIR_ROLLERI.includes(ad) ? [YENI_SITE_SINIR_KURALI, ''] : []),
     ...(YENI_SITE_DALGA1_ROLLERI.includes(ad) ? [YENI_SITE_DALGA1_KURALI, ''] : []),
+    ...(YENI_SITE_SARTNAME_ROLLERI.includes(ad) ? [YENI_SITE_SARTNAME_KURALI, ''] : []),
     ...(UNVAN_OLCUM_KURALI_ROLLERI.includes(ad) ? [UNVAN_OLCUM_KURALI, ''] : []),
     ...(OPS_YANIT_KURALI_ROLLERI.includes(ad) ? [OPS_YANIT_KURALI, ''] : []),
   ].join('\n')
@@ -541,7 +573,7 @@ const RECEP_KAPILARI = [
   '4. Canlı veritabanına yazım.',
   '5. Para harcatan her şey (ücretli plan, servis, satın alma).',
   '',
-  'Kapılar 1-5 Recep\'te kalır (söz işi koşan pencerede); kanca tasarımı ve departman iyileştirmesi onayı OPS\'tadır (16 Ekim), kapı gevşetme Recep\'e gider. Aktarım yalnız OPS\'tan (karar 224, §17 Kural 4).',
+  'Kapılar 1-5 Recep\'te kalır (söz işi koşan pencerede, kapı 4\'te OPS penceresinde); kanca tasarımı ve departman iyileştirmesi onayı OPS\'tadır, gevşetme Recep\'e gider. Aktarım yalnız OPS\'tan (§17 Kural 4).',
   'CLAUDE.md OPS kapısıdır, Recep\'e OPS götürür; izin, .mcp.json ve hesap Recep sözüyle, kaydı OPS uygular.',
 ].join('\n')
 
@@ -615,16 +647,16 @@ const ROLLER = {
     dosyalar: 'Kod dosyası sahibi değildir. Durum dosyası: memory/ops-cycle-audit-state.md; plan: memory/tek-plan-v3.md.',
     pencereTetik: "Skill'leri Skill aracıyla adıyla çağır: fikir, 'şunu yapsak mı' → office-hours; kart aç, Done, iş durumu → wrongstack-kanban; görev metni, ajan tanımı, skill açıklaması yazarken → prompt-engineering.",
     yetki: 'Recep oturumlu paneldeki sıradan işi (önbellek, yükleme, dışa aktarma) Chrome ile kendisi yapar. Merge ve iş sırası kararı, ayar/belge/hafıza düzeni kararı (Recep\'e yalnız bütün çözüm onaya gider), karar numarası atama. Karar sorusu açarken her sayısal iddianın kaynağı (betik + çıktı + tarih) kararın Kanban kartına ve Kararlar belgesine yazılır; Recep\'in karar tablosunda kaynak sütunu yoktur (kural: karara giden sayı betikten gelir).',
-    yasak: 'Kod yazmaz; tekil düzen kararını Recep\'e sormaz; Recep kapıları yukarıdaki gibi.',
+    yasak: 'Kod yazmaz; tekil düzen kararını Recep\'e sormaz; Recep kapıları yukarıdaki gibi. Şartnamesiz (kartta `Şartname:` yok) yeni site sayfa emri vermez.',
     yetenek: 'Pano (board.cjs), Kanban (WrongStack), SendMessage, workflow orkestrasyonu, plan-challenger.',
     durum: 'Açık.',
   },
   ARAC: {
     gorev: 'Kanca, WrongStack, claude-mem ve şerit aracı altyapısı; araç envanteri ve araç-atıl-kalmaz kuralı.',
     gorevDegil: 'CI iş akışı ve bağımlılık (ALTYAPI); belge ve rol kartı (HARİTA); site kodu (URUN).',
-    dosyalar: '.claude/hooks/**, scripts/board/**, scripts/hijyen/**, scripts/arac/** ve testleri (arac-envanteri*, kanca-*, kanban-tutarlilik, ops-oturumu*), tools/**, docs/audits/arac-envanteri-*.',
+    dosyalar: '.claude/hooks/**, scripts/board/**, scripts/hijyen/**, scripts/arac/**, scripts/db/product-data/_ops-onay.mjs (canlı yazım onay kapısı) ve testleri (arac-envanteri*, kanca-*, kanban-tutarlilik, ops-oturumu*), tools/**, docs/audits/arac-envanteri-*; apps/site/e2e/** yalnız kapı ve test altyapısı için (ürün davranışı testi URUN\'da).',
     yetki: 'Kanca tasarımı, kurulumu, testi ve settings.json kanca kaydı ARAÇ\'ındır (kanca ve ayar PR\'ını denetçi alt ajan okuduktan sonra ARAÇ birleştirir ve hükmü PR\'a yazar; HARİTA yalnız kural ve belge metnini yazar); araç denemeleri; araç envanterine satır ekleme.',
-    yasak: 'İzin, deny, MCP (.mcp.json) ve defaultMode kararı OPS kapısıdır (Recep\'e OPS götürür); ALTYAPI\'nın CI dosyalarına dokunmaz.',
+    yasak: 'İzin, deny, MCP (.mcp.json) ve defaultMode kararı OPS kapısıdır (Recep\'e OPS götürür); ALTYAPI\'nın CI dosyalarına dokunmaz (ci.yml yalnız kapı ve kanca adımı için, ALTYAPI kapalı ya da bekliyorken OPS emriyle).',
     yetenek: 'wrongstack-kanban, wrongstack-mailbox-mcp, ast-grep, CodeGraph.',
     durum: 'Açık.',
   },
@@ -709,20 +741,20 @@ const ROLLER = {
   // REC-522: kartı olmayan altı departman. İçerik 5 salt-okuma araştırmacı taslağından; işi yapmamış bağımsız
   // doğrulayıcı atıfları yeniden ölçtü (8 düzeltme kalemi, kartlara düzeltilmiş hâliyle yazıldı). Ölçülmeyen "ölçülmedi" der.
   MEVZUAT: {
-    gorev: 'Teknik mevzuat ve standart kaydı: ürünlerimize dokunan AB tüzük/direktif, TR yönetmelik/tebliğ ve EN/ISO/IEC hükümlerini kanıtlı tutmak; KATALOG, BLOG ve SATIS\'a ürün ailesi × hüküm paketi vermek. Ayrıca firma ürünü için CE uygunluk dosyası: beyan taslağı, risk çerçevesi, eksik belge listesi, kurum talebine cevabın ekleri; imza üreticide ya da Recep\'tedir.',
-    gorevDegil: 'ürün sayfası ve veri yazımı (KATALOG); KVKK, mesafeli satış (OPS); fatura (MUHASEBE); dış yazışma göndermek, taslak mail ya da yanıt yazmak (Recep); beyan imzalamak, test raporu ya da risk sonucu uydurmak.',
-    dosyalar: 'docs/standards/mevzuat-kaydi-standard.md (cetvel sahibi MEVZUAT), docs/mevzuat/kayit.json (kalem sayısı kaydın kendisindedir), docs/mevzuat/kanit/**,docs/mevzuat/ce-dosyasi-sablonlari/ (firmasız şablonlar); firma dosyaları depo dışında ~/mevzuat-calisma/<is-adi>/.',
-    yetki: 'Kayda kalem ekler ve günceller; aile bazlı "kapsamda / kapsam dışı / belirsiz" hükmü verir; BLOG yazısındaki mevzuat cümlelerini kontrol eder (R5.1); kayıt değişince ilgili departmana bildirir; "ilk anlatan" konu önerir, sırayı Recep belirler.',
-    yasak: 'Standart gövdesinden cümle/tablo/sayı kopyalamaz; tarih tahmin etmez (null yazar); kanıtsız hüküm vermez; ürün sayfasını KATALOG değiştirir, canlı veriye yazılmaz; "ErP Uyumlu" ifadesi yalnız M6.0 kuralıyla; KVKK, mesafeli satış ve fatura kapsam dışıdır.',
-    yetenek: 'Yayın Ofisi CELEX + SPARQL (EUR-Lex\'e curl kapalı); Resmî Gazete, mevzuat.gov.tr; kaynak dizini; docs/mevzuat/kayit.json. Skill: ce-uygunluk-dosyasi. NotebookLM emekli (karar 419).',
-    durum: 'Açık (pencere 3 Kasım\'da açıldı, OPS-210).',
+    gorev: 'Teknik mevzuat ve standart kaydı: ürünlere dokunan AB tüzük/direktif, TR yönetmelik/tebliğ ve EN/ISO/IEC hükümlerini kanıtlı tutmak; KATALOG, BLOG ve SATIS\'a ürün ailesi × hüküm paketi vermek. Firma ürünü için CE uygunluk dosyası: beyan taslağı, risk çerçevesi, eksik belge listesi, kurum yazısına cevap ekleri; imza üreticide ya da Recep\'tedir. İnternet satışı ve kişisel veri mevzuatı (tüketici kanunu, Mesafeli Sözleşmeler Yönetmeliği: cayma hakkı, süresi, iade süresi; e-ticaret ve ticari ileti izni; KVKK): hükmü maddesiyle verir, yasal metin ve ödeme adımı onaylarını denetler.',
+    gorevDegil: 'ürün sayfası ve veri yazımı (KATALOG); fatura, vergi, defter kaydı (MUHASEBE); dış yazışma, taslak mail ya da yanıt (Recep); beyan imzalamak, test raporu/risk sonucu uydurmak.',
+    dosyalar: 'docs/standards/mevzuat-kaydi-standard.md, docs/mevzuat/{kayit.json,kanit/**,ce-dosyasi-sablonlari/}; firma dosyaları depo dışında ~/mevzuat-calisma/<is-adi>/.',
+    yetki: 'Kayda kalem ekler/günceller; aile bazlı kapsamda/kapsam dışı/belirsiz hükmü verir; BLOG mevzuat cümlelerini kontrol eder; kayıt değişince ilgili departmana bildirir; "ilk anlatan" konu önerir, sırayı Recep belirler.',
+    yasak: 'Standarttan cümle/tablo/sayı kopyalamaz; tarih tahmin etmez (null); kanıtsız hüküm vermez; ürün sayfasını KATALOG değiştirir, canlıya yazılmaz; "ErP Uyumlu" ifadesi yalnız M6.0 kuralıyla; fatura kapsam dışıdır; hukukçu görüşü yerine geçmez, belirsiz hükmü hukukçuya sorulacak diye işaretler, metni siteye kendisi yazmaz.',
+    yetenek: 'Yayın Ofisi CELEX + SPARQL; RG, mevzuat.gov.tr, kvkk.gov.tr, danistay.gov.tr.',
+    durum: 'Açık.',
   },
   MUHASEBE: {
-    gorev: 'ERP panelinin muhasebe kurallarının sahibi: hesap planı (Tek Düzen, 7/A ve 7/B), kayıt mantığı (borç/alacak, fatura, masraf fişi, bordro, dekont), KDV, kanunen kabul edilmeyen giderler, stopaj, dönem sonu, maliyet, e-fatura/e-defter. Design\'ın muhasebeye dokunan her işini teslimden önce kurala karşı denetler, OPS\'a raporlar.',
-    gorevDegil: 'ürün/teknik mevzuat (MEVZUAT); kod yazımı; canlı yazım; Recep\'e doğrudan karar sorusu (OPS üzerinden).',
+    gorev: 'ERP panelinin muhasebe kurallarının sahibi: hesap planı (Tek Düzen, 7/A ve 7/B), kayıt mantığı (borç/alacak, fatura, masraf fişi, bordro, dekont), KDV, kanunen kabul edilmeyen giderler, stopaj, dönem sonu, maliyet, e-fatura/e-defter; internet satışının belge, vergi ve kayıt yönü (e-Arşiv zorunlu alanları, iade sonrası belge, KDV düzeltmesi ve kaydı, fatura alanları, tahsilat ve komisyon kaydı, tacirler arası gecikme faizi; kesişim: defter B-17, B-32, K-13, MD-55). Design\'ın muhasebeye dokunan her işini teslimden önce kurala karşı denetler, OPS\'a raporlar.',
+    gorevDegil: 'ürün/teknik mevzuat ve müşteri hakkı, yasal metin, onay (MEVZUAT); kod yazımı; canlı yazım; Recep\'e doğrudan karar sorusu (OPS üzerinden).',
     dosyalar: 'docs/muhasebe/**; ortak okuma: docs/olcum/e-fatura-muhasebe-erp.md (sahip OPS).',
     yetki: 'Muhasebe kuralını yazar ve hüküm verir; Design işini teslimden önce denetler; vergi ve muhasebe mevzuatını resmî kaynaktan okur.',
-    yasak: 'Resmî kaynakta olmayan oran, tutar ya da hesap kodu yazılmaz; kod yazmaz; canlıya yazmaz; Recep\'e doğrudan karar sormaz.',
+    yasak: 'Resmî kaynakta olmayan oran, tutar ya da hesap kodu yazılmaz; kod yazmaz; canlıya yazmaz; Recep\'e doğrudan karar sormaz. Müşterinin hakkı ve sitenin müşteriye onaylattığı metin MEVZUAT\'tır; ortak metin değişikliğinde sahibi MEVZUAT, belge yönünü MUHASEBE denetler.',
     yetenek: 'Resmî Gazete, GİB, mevzuat.gov.tr, SGK, KGK, Hazine ve Maliye Bakanlığı. Skill: research-web, pdf.',
     durum: 'Yeni (HRT-145, OPS-587; 4 Aralık). İlk iş: defter künyesini tamamlayıp çift okumak, ardından f-134 denetimi.',
     // Yalnız pencere tanımına girer: yol kuralı (docs/muhasebe/**) Design denetiminde kendiliğinden yüklenmeyebilir.
@@ -730,13 +762,13 @@ const ROLLER = {
   },
   SATIS: {
     // HRT-154 (OPS-684, 10 Aralık): yeni sitede teklif, sepet, ödeme ve panelin satış ekranları; bölüşüm yeni-site-ortak-temel §4.
-    gorev: 'Teklif modülü (RFQ, yayım, numara), sipariş numarası ve ödeme yetkileri, müşteri e-postaları, KVKK ve roller; satış kipi şirket kurulana dek kapalı-hazır; yeni sitede bunların ve sepetin ekranları.',
+    gorev: 'Teklif modülü (RFQ, yayım, numara), sipariş numarası ve ödeme yetkileri, müşteri e-postaları, KVKK ve roller (uygulama; hüküm MEVZUAT); satış kipi şirket kurulana dek kapalı-hazır; yeni sitede bunların ve sepet ekranları.',
     gorevDegil: 'vitrin katalog ve e-posta şablonu (URUN); panel cari, stok, servis (ADMIN); bildirim cetveli (ALTYAPI); KVKK cetveli (OPS); canlı ödeme anahtarı (Recep).',
     dosyalar: 'apps/site/lib/odeme/**, teklif, sepet, ödeme ve panel satış rotaları. Eski: migration `*quote*`, `*anon_definer*`; edge `quote-notification-webhook`, `quote-request-guest`; `quoteService.ts`, `adminQuoteService.ts`, `src/views/admin/quotes/**`; INV-QUOTE-YAYIM-1, INV-AUTH-DEFINER-ANON-1. Cetveller: checkout-payment, payment-ledger, satis-kipi-gecis, quote-standard (ADMIN ikincil), document-numbering.',
     yetki: 'Migration planı, gölge veritabanı kanıtı, çürütme; teklif servisini bağlama; konformans kapısı ve cetvel yazımı; birleştirme sonrası canlı salt-okuma ölçüm; migrationsız karar 98 sınıfı PR\'ı ritüelle kendisi birleştirir.',
-    yasak: 'Kırmızı CI\'da birleştirme yok; yeni fonksiyonda anon\'a REVOKE; migration/DEFINER PR\'ında birleştirmeden önce diff-review + security-reviewer; test teklifi alıcısı Recep; birleştirme saati ALTYAPI\'ya yazılır; satış kipi yalnız `scripts/kip/satis-kipine-gec.mjs` ile. Bildirim cetveli (notification-standard) ALTYAPI, e-posta şablonu URUN, KVKK cetveli OPS: sahibi başkasıysa değiştirmeden önce ona yaz.',
-    yetenek: 'plan-challenger (iki tur), create-migration, diff-review ve security-reviewer, gölge veritabanı betiği, Supabase MCP salt-okuma, canlı e2e.',
-    durum: 'Açık (asli görev). Kuyruk: Edge deploy, istemci yayım çağrısını kaldırma, REC-295, canlı doğrulama.',
+    yasak: 'Kırmızı CI\'da birleştirme yok; yeni fonksiyonda anon\'a REVOKE; migration/DEFINER PR\'ında birleştirmeden önce diff-review + security-reviewer; test teklifi alıcısı Recep; birleştirme saati ALTYAPI\'ya yazılır; satış kipi yalnız `scripts/kip/satis-kipine-gec.mjs` ile. Bildirim cetveli ALTYAPI, e-posta şablonu URUN, KVKK cetveli OPS: sahibi başkasıysa değiştirmeden önce ona yaz.',
+    yetenek: 'plan-challenger (iki tur), create-migration, diff-review ve security-reviewer, gölge DB betiği, Supabase MCP salt-okuma, canlı e2e.',
+    durum: 'Açık. Kuyruk: Edge deploy, istemci yayım çağrısı kaldırma, REC-295, canlı doğrulama.',
   },
   TASARIM: {
     gorev: 'Tasarımın sahibi: Claude Design ile site ve kiracı paneli (ERP) arasındaki köprü. Design kararlarını kayda geçirir; tasarım sistemini (token, yazı tipi, temel bileşen) koda taşır; site, ürün sayfaları ve kiracı panelinin deneyimini (yerleşim, kabuk, gezinme, etkileşim, süreç akışı, iş aşaması görünürlüğü, görsel tutarlılık) tarayıcıda kullanıcı gözüyle sınar, raporu Design\'a geri bildirim olarak hazırlar, düzeltince yeniden sınar.',
@@ -1457,6 +1489,14 @@ function main() {
       console.error(`FARK: docs/roller/${gorevDosyaAdi(ad)}`)
     }
   }
+  const recepMesajMetin = recepMesajDosyasi()
+  const recepMesajYol = path.join(dizin, RECEP_MESAJ_DOSYASI)
+  if (yaz) {
+    fs.writeFileSync(recepMesajYol, recepMesajMetin, 'utf8')
+  } else if (!fs.existsSync(recepMesajYol) || fs.readFileSync(recepMesajYol, 'utf8').replace(/\r\n/g, '\n') !== recepMesajMetin) {
+    fark++
+    console.error(`FARK: docs/roller/${RECEP_MESAJ_DOSYASI}`)
+  }
   const yolKurallari = uretYolKurallari(isKurallariOku(kok))
   const kuralDizini = path.join(kok, YOL_KURALI_DIZINI)
   if (yaz) fs.mkdirSync(kuralDizini, { recursive: true })
@@ -1563,6 +1603,10 @@ module.exports = {
   GOREV_CETVELI,
   AMAC_SINIRI,
   uretKurallar,
+  RECEP_MESAJ_DOSYASI,
+  RECEP_MESAJ_ISARETI,
+  RECEP_MESAJ_KURALLARI,
+  recepMesajDosyasi,
   kuralDosyaAdi,
   kuralDosyasi,
   kuralDosyaSorunlari,

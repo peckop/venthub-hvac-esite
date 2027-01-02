@@ -15,6 +15,7 @@
  *   --id <kart>: kart kimliği ya da başlığın başındaki numara (ARC-33); birden çok verilirse herhangi biri.
  *   --acik: Done sütunundaki kartları atlar (Pano sekmesi için).
  *   --pano <metin>: yalnız başlığında bu metin geçen (büyük/küçük harf ayırmaz) ya da kimliği bu olan pano(lar)ın kartları.
+ *   --tutarsiz (ARC-469): kartlar yerine iki tutarsızlık listesi: "karar-verildi etiketli ama açık" ve "aynı numaralı iki (ya da daha çok) kart".
  *   --kisa: açıklama, createdAt, updatedAt çıkar (Pano sekmesi gibi toplu liste için; çıktı ~3 kat küçülür).
  *   --vade-bas YYYY-AA-GG / --vade-son YYYY-AA-GG: vadesi bu aralıkta (uçlar dahil) olan kartlar; vadesizler elenir.
  *   Çıktıda ayrıca `sayac` vardır: {panoKimligi: {baslik, sutunlar: {sutunAdi: kartSayisi}}} (süzgeçlerden BAĞIMSIZ, arşivsiz
@@ -54,12 +55,13 @@ function hata(sebep) {
 
 // --label <x> (tekrarlanabilir), --limit N, --db <yol>
 function argumanlar(argv) {
-  const a = { etiketler: [], kimlikler: [], pano: null, acik: false, detay: false, kisa: false, vadeBas: null, vadeSon: null, limit: Infinity, db: null, notSayisi: DETAY_NOT_SAYISI }
+  const a = { etiketler: [], kimlikler: [], pano: null, acik: false, tutarsiz: false, detay: false, kisa: false, vadeBas: null, vadeSon: null, limit: Infinity, db: null, notSayisi: DETAY_NOT_SAYISI }
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i]
     if (k === '--label') a.etiketler.push(String(argv[++i] ?? '').trim().toLowerCase())
     else if (k === '--id') a.kimlikler.push(String(argv[++i] ?? '').trim().toLowerCase())
     else if (k === '--acik') a.acik = true
+    else if (k === '--tutarsiz') a.tutarsiz = true
     else if (k === '--pano') a.pano = String(argv[++i] ?? '').trim().toLowerCase()
     else if (k === '--kisa') a.kisa = true
     else if (k === '--vade-bas') a.vadeBas = String(argv[++i] ?? '').slice(0, 10)
@@ -93,6 +95,13 @@ function panoDosyasi(db) {
     // git yoksa betiğin deposu kullanılır.
   }
   return path.join(kok, '.wrongstack', 'kanbans', '_kanban.sqlite')
+}
+
+/** ARC-447: bitiş tarihinden `hafta-NN` (kanban-tutarlilik.cjs ile aynı ISO hafta); tarih yok/bozuksa null. */
+function bitisHaftasi(tarih) {
+  const d = typeof tarih === 'string' ? new Date(tarih) : null
+  if (!d || Number.isNaN(d.getTime())) return null
+  return 'hafta-' + String(require('./kanban-tutarlilik.cjs').isoHafta(d)).padStart(2, '0')
 }
 
 function etiketAdi(l) {
@@ -183,6 +192,28 @@ function kartKisalt(t, sutunAdi, detay, panoKartlari, kisa, notSayisi) {
   return k
 }
 
+/**
+ * ARC-469 (OPS haftalık öz-değerlendirme): iki saf tutarsızlık sorgusu. `kartlar`: [{ id, title, labels, columnId, status, pano }] (arşivsiz).
+ *  - kararVerildiAcik: `karar-verildi` etiketli ama Done sütununda olmayan/tamamlanmamış kart (karar verilmiş, iş açık kalmış).
+ *  - ayniNumara: başlık numarası (ARC-33) AYNI olan iki ya da daha çok kart (mükerrer açılış; OPS-228/333/397/417 vakası).
+ */
+function tutarsizlar(kartlar) {
+  const acikKarar = []
+  const gruplar = new Map()
+  for (const t of kartlar) {
+    const etiket = (Array.isArray(t.labels) ? t.labels : []).map(etiketAdi)
+    if (etiket.includes('karar-verildi') && t.columnId !== 'done' && t.status !== 'completed') {
+      acikKarar.push({ no: kartNo(t.title), id: t.id, baslik: kisaMetin(t.title, 100), sutun: t.columnId, status: t.status, pano: t.pano })
+    }
+    const no = kartNo(t.title)
+    if (no === null) continue
+    if (!gruplar.has(no)) gruplar.set(no, [])
+    gruplar.get(no).push({ id: t.id, baslik: kisaMetin(t.title, 100), sutun: t.columnId, status: t.status, pano: t.pano })
+  }
+  const ayniNumara = [...gruplar.entries()].filter(([, l]) => l.length > 1).map(([no, l]) => ({ no, kartlar: l }))
+  return { kararVerildiAcik: acikKarar, ayniNumara }
+}
+
 function oku(a) {
   const yol = panoDosyasi(a.db)
   if (!fs.existsSync(yol)) throw new Error('pano dosyası yok')
@@ -197,6 +228,7 @@ function oku(a) {
   }
   const tasks = []
   const sayac = {}
+  const tumKartlar = []
   for (const s of satirlar) {
     const pano = JSON.parse(s.payload)
     const sutunlar = new Map((pano.columns || []).map(c => [c.id, c.title || c.name || c.id]))
@@ -204,11 +236,15 @@ function oku(a) {
       if (!t || typeof t.id !== 'string' || typeof t.title !== 'string') continue
       if (t.status === 'archived' || t.archived === true) continue
       const sutunAd = sutunlar.get(t.columnId) ?? t.columnId ?? '?'
+      tumKartlar.push({ id: t.id, title: t.title, labels: t.labels, columnId: t.columnId, status: t.status, pano: pano.title })
       const kayit = (sayac[pano.id] ??= { baslik: pano.title, sutunlar: {} })
       kayit.sutunlar[sutunAd] = (kayit.sutunlar[sutunAd] ?? 0) + 1
       if (a.etiketler.length > 0) {
         const var_ = (t.labels || []).map(etiketAdi)
-        if (!a.etiketler.some(e => var_.includes(e))) continue
+        // ARC-447: hafta-NN istenir ve kartın hiç hafta etiketi yoksa hafta bitiş tarihinden hesaplanır (kanban-tutarlilik ile aynı takvim).
+        // Hesap yalnız hafta sorgusunda yapılır: başka sorgular kanban-tutarlilik.cjs'e bağımlı olmaz.
+        const haftasi = a.etiketler.some(e => /^hafta-\d+$/.test(e)) && !var_.some(e => /^hafta-\d+$/.test(e)) ? bitisHaftasi(t.completedAt) : null
+        if (!a.etiketler.some(e => var_.includes(e) || e === haftasi)) continue
       }
       if (a.pano && !(String(pano.title).toLowerCase().includes(a.pano) || String(pano.id).toLowerCase() === a.pano)) continue
       if (!kimlikUyar(t, a.kimlikler)) continue
@@ -218,12 +254,17 @@ function oku(a) {
       tasks.push({ board: { id: pano.id, title: pano.title }, task: kartKisalt(t, sutun, a.detay, pano.tasks, a.kisa, a.notSayisi) })
     }
   }
+  if (a.tutarsiz) return { tasks: [], sayac, tutarsiz: tutarsizlar(tumKartlar) }
   return { tasks: tasks.slice(0, a.limit), sayac }
 }
 
-try {
-  const { tasks, sayac } = oku(argumanlar(process.argv.slice(2)))
-  cikti({ ok: true, tasks, sayac })
-} catch (e) {
-  hata('pano okunamadı: ' + (e instanceof Error ? e.message : e))
+if (require.main === module) {
+  try {
+    const { tasks, sayac, tutarsiz } = oku(argumanlar(process.argv.slice(2)))
+    cikti(tutarsiz ? { ok: true, tutarsiz, sayac } : { ok: true, tasks, sayac })
+  } catch (e) {
+    hata('pano okunamadı: ' + (e instanceof Error ? e.message : e))
+  }
 }
+
+module.exports = { tutarsizlar, kartNo }

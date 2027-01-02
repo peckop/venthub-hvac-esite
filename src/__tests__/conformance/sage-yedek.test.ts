@@ -163,9 +163,11 @@ describe('INV-SAGE-YEDEK-1 · sage yedegi tutarli ve dogrulanmis', () => {
   it('DOGRULAMA ve BUDAMA yazili: uyusmazlikta .DOGRULANMADI, budama .DOGRULANMADI ya DOKUNMAZ', () => {
     const kaynak = fs.readFileSync(MODUL_YOLU, 'utf8')
     // Doğrulama gerçekten karşılaştırma yapıyor mu (sayı + aktif + tablo listesi).
-    expect(kaynak, 'kayit sayisi karsilastirilmiyor').toMatch(/yedekIzi\.sayi === kaynakIzi\.sayi/)
-    expect(kaynak, 'aktif sayisi karsilastirilmiyor').toMatch(/yedekIzi\.aktif === kaynakIzi\.aktif/)
-    expect(kaynak, 'tablo listesi karsilastirilmiyor').toMatch(/tablolar\.join\(','\) === kaynakIzi\.tablolar\.join/)
+    // ARC-452: karşılaştırma izUyusuyor içinde (canlı depoda [önce, sonra] aralığı; canlı olmayanda sıkı eşitlik).
+    expect(kaynak, 'kayit sayisi karsilastirilmiyor').toMatch(/aralikta\(yedek\.sayi, once\.sayi/)
+    expect(kaynak, 'aktif sayisi karsilastirilmiyor').toMatch(/aralikta\(yedek\.aktif, once\.aktif/)
+    expect(kaynak, 'tablo listesi karsilastirilmiyor').toMatch(/yedek\.tablolar\.join\(','\) === once\.tablolar\.join/)
+    expect(kaynak, 'yedek izi kaynakla izUyusuyor uzerinden karsilastirilmiyor').toMatch(/izUyusuyor\(yedekIzi, kaynakIzi/)
     expect(kaynak, 'uyusmazlikta dosya isaretlenmiyor').toContain('.DOGRULANMADI')
     // VACUUM INTO zorunlu: düz kopya (copyFileSync) ile yedek ALINMAZ.
     expect(kaynak, 'VACUUM INTO kullanilmiyor').toMatch(/VACUUM INTO/)
@@ -1059,5 +1061,170 @@ describe('INV-POSTA-YEDEK-1 · posta kutulari WAL dahil yedeklenir, sage ve post
     expect(log, 'posta yedegi loga yazilmadi').toMatch(/\[posta-venthub-hvac-7e017f\] ALINDI/)
     expect(fs.readdirSync(dizin).filter((f) => /^posta-venthub-hvac-7e017f-.*\.sqlite$/.test(f))).toHaveLength(1)
     for (const db of Object.values(k.dbler)) db.close()
+  })
+})
+
+/**
+ * INV-SAGE-YEDEK-2 (ARC-452, 25 Aralık 2026) — canlı Kanban'da kaynak izi kopyadan ÖNCE ve SONRA alınır; ve düşmüş bir
+ * koşumun `.DOGRULANMADI` kanıtı, o deponun sonradan DOĞRULANMIŞ yedeği varken uyarıyı susturur (dosya yine de kalır).
+ * Ölçülen vaka: 12 ve 23 Aralık'ta kaynak 17572 / yedek 17573 ve 21375 / 21376 (araya bir olay yazıldı); sağlam yedek düştü
+ * ve iki dosya iki haftadır her oturumda "⛔DOGRULANMAMIS" dedirtti.
+ */
+const yarisModul = require_(MODUL_YOLU) as {
+  izUyusuyor: (yedek: Iz, once: Iz, sonra?: Iz | null) => boolean
+  aralikta: (y: unknown, a: unknown, b: unknown) => boolean
+  sonDurum: (d?: string, simdi?: number) => { dogrulanmadi: string[] }
+}
+const yarisUcuncu = require_(MODUL_YOLU) as {
+  DEPOLAR: { ad: string; canli?: boolean }[]
+  yedekAl: (
+    simdi?: Date,
+    depo?: string,
+    deneme?: number,
+    aralarda?: ((kaynak: string) => void) | null,
+  ) => { durum: string; sebep?: string }
+}
+type SikModul = {
+  sonDurum: (d?: string, simdi?: number) => { dogrulanmadi: string[]; sikDusen: { depo: string; adet: number }[] }
+}
+const sikModul = require_(MODUL_YOLU) as SikModul
+const iz = (olay: number, kart = 5): Iz => ({
+  tablolar: ['kanban_boards', 'kanban_events'],
+  satirlar: { kanban_boards: kart, kanban_events: olay },
+  sayi: olay,
+  aktif: null,
+})
+
+describe('INV-SAGE-YEDEK-2 · canli depo yarisi ve eski dusus kaniti', () => {
+  it('⭐YARIŞ: yedek, araya düşen olay yüzünden kaynaktan 1 satır ileri ama SONRA izi kapsıyor → UYUŞUR', () => {
+    expect(yarisModul.izUyusuyor(iz(17573), iz(17572), iz(17573))).toBe(true)
+    // Önce ve sonra aynıysa eski sıkı eşitlik: 1 fark hâlâ düşer (canlı olmayan depo).
+    expect(yarisModul.izUyusuyor(iz(17573), iz(17572), null)).toBe(false)
+  })
+
+  it('⛔SABOTAJ: aralık dışı kopya düşer — eksik kopya, fazla kopya, tablo listesi farkı', () => {
+    expect(yarisModul.izUyusuyor(iz(17571), iz(17572), iz(17573)), 'EKSIK kopya kabul edildi').toBe(false)
+    expect(yarisModul.izUyusuyor(iz(17575), iz(17572), iz(17573)), 'sonrasini asan kopya kabul edildi').toBe(false)
+    const tabloFarkli = { ...iz(17572), tablolar: ['kanban_boards'] }
+    expect(yarisModul.izUyusuyor(tabloFarkli, iz(17572), iz(17573)), 'tablo listesi farki kabul edildi').toBe(false)
+    expect(yarisModul.aralikta('SANAL', 'SANAL', 'OLCULEMEDI:x'), 'sayi olmayan iki olcu farkliyken kabul edildi').toBe(false)
+  })
+
+  it('⭐KANBAN VE SAGE CANLI SAYILIR: düzeltme motive eden depoda gerçekten devrede (denetçi bulgusu: yalnız posta canliydi)', () => {
+    for (const ad of ['sage', 'kanban']) {
+      expect(yarisUcuncu.DEPOLAR.find((d) => d.ad === ad)?.canli, `${ad} canli degil — yaris duzeltmesi olu kod`).toBe(true)
+    }
+  })
+
+  it('⭐UÇTAN UCA (12/23 Aralık vakası): ilk iz ile kopya arasında Kanban\'a olay yazılsa da yedek ALINDI sayılır', () => {
+    const { kok, db } = kanbanKur([3, 2])
+    process.env.CLAUDE_PROJECT_DIR = kok
+    process.env.VENTHUB_SAGE_YEDEK_DIZINI = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-yaris-hedef-'))
+    // deneme=2: yeniden deneme KAPALI; yalnız önce/sonra aralığı yedeği kurtarabilir (denetçi bulgusu).
+    const s = yarisUcuncu.yedekAl(new Date(), 'kanban', 2, () => {
+      db.prepare('insert into kanban_events (board_id,payload) values (?,?)').run('b0', '{}')
+    })
+    expect(s.durum, `araya dusen olay saglam yedegi dusurdu: ${s.sebep}`).toBe('alindi')
+    db.close()
+  })
+
+  it('⛔SABOTAJ: kanban canli olmasaydi aynı olay sağlam yedeği DÜŞÜRÜRDÜ (kapı körlüğü yok)', () => {
+    const { kok, db } = kanbanKur([3, 2])
+    process.env.CLAUDE_PROJECT_DIR = kok
+    process.env.VENTHUB_SAGE_YEDEK_DIZINI = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-yaris-sabotaj-'))
+    const kanban = yarisUcuncu.DEPOLAR.find((d) => d.ad === 'kanban')
+    expect(kanban).toBeTruthy()
+    if (!kanban) return
+    kanban.canli = false
+    try {
+      const s = yarisUcuncu.yedekAl(new Date(), 'kanban', 2, () => {
+        db.prepare('insert into kanban_events (board_id,payload) values (?,?)').run('b0', '{}')
+      })
+      // Eski davranış: sonra-izi yok, yeniden deneme yok → yedek (olay dahil) ilk izden 1 ileri → düşer.
+      expect(s.durum, 'canli degilken yaris yedegi dusurmedi — uçtan uca kol yaris uretmiyor').toBe('dogrulanmadi')
+      expect(s.sebep, 'baska sebeple dustu: parmak izi uyusmazligi bekleniyordu').toMatch(/parmak izi uyusmuyor/)
+    } finally {
+      kanban.canli = true
+      db.close()
+    }
+  })
+
+  it('⭐SIK DÜŞEN (ARC-453): son 30 günde 3+ düşüş KONUŞUR (kapanmış olsa da); 2 düşüş, eski düşüş ve vana SUSAR', () => {
+    const gun = 86_400_000
+    const simdi = Date.now()
+    const dosya = (gunOnce: number) => `kanban-${modul.damga(new Date(simdi - gunOnce * gun))}.sqlite.DOGRULANMADI`
+    const kur = (adlar: string[]) => {
+      const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-yedek-arc453-'))
+      for (const a of adlar) fs.writeFileSync(path.join(d, a), 'x', 'utf8')
+      return d
+    }
+    const sik = (adlar: string[]) => sikModul.sonDurum(kur(adlar), simdi).sikDusen
+    // Üç düşüş son 30 günde; hepsi sonradan doğrulanmış yedekle KAPANMIŞ (dogrulanmadi boş) ama sıklık yine görünür.
+    const kapanmis = [dosya(1), dosya(2), dosya(3), 'kanban-2999-01-01T0000Z.sqlite']
+    const d = sikModul.sonDurum(kur(kapanmis), simdi)
+    expect(d.dogrulanmadi, 'kapanmis dusus acik sayildi').toEqual([])
+    expect(d.sikDusen, 'uc dusus sik sayilmadi').toEqual([{ depo: 'kanban', adet: 3 }])
+    expect(sik([dosya(1), dosya(2)]), 'iki dusus sik sayildi (esik 3)').toEqual([])
+    expect(sik([dosya(1), dosya(2), dosya(40)]), '30 gunden eski dusus sayildi').toEqual([])
+    // Hook: satır konuşur, vana susturur.
+    const kos = (kapat: boolean): string => {
+      const dizin = kur([...kapanmis, 'sage-2999-01-01T0000Z.db'])
+      const r = spawnSync(process.execPath, [KANCA_ISTEM], {
+        input: '{"session_id":"t"}',
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          VENTHUB_SAGE_YEDEK_DIZINI: dizin,
+          VENTHUB_RECEP_DEFTER: path.join(dizin, 'yok', 'defter.jsonl'),
+          ...(kapat ? { VENTHUB_SIK_DUSEN_KAPAT: '1' } : {}),
+        },
+        timeout: 60_000,
+      })
+      return `${r.stdout ?? ''}${r.stderr ?? ''}`
+    }
+    expect(kos(false), 'sik dusen depo istem satirinda konusmadi').toContain('3 FARKLI gunde DUSTU')
+    expect(kos(true), 'vana calismadi').not.toContain('FARKLI gunde DUSTU')
+  })
+
+  it('⛔SIK DÜŞEN SINIRLARI (denetçi bulguları): tek günün 3 saati TEK gün; 29 gün sayılır 31 gün sayılmaz; gelecek tarih sayılmaz; depolar toplanmaz', () => {
+    const gun = 86_400_000
+    const simdi = Date.now()
+    // Sabit saatli damga: aynı UTC günde üç farklı saat, gece yarısına taşmaz.
+    const gunde = (gunOnce: number, saat: number, depo = 'kanban', uzanti = 'sqlite') => {
+      const g = new Date(simdi - gunOnce * gun)
+      const an = new Date(Date.UTC(g.getUTCFullYear(), g.getUTCMonth(), g.getUTCDate(), saat, 0))
+      return `${depo}-${modul.damga(an)}.${uzanti}.DOGRULANMADI`
+    }
+    const sik = (adlar: string[]) => {
+      const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-yedek-arc453b-'))
+      for (const a of adlar) fs.writeFileSync(path.join(d, a), 'x', 'utf8')
+      return sikModul.sonDurum(d, simdi).sikDusen
+    }
+    expect(sik([gunde(5, 3), gunde(5, 4), gunde(5, 5)]), 'tek olayin 3 saati 3 gun sayildi').toEqual([])
+    expect(sik([gunde(5, 3), gunde(5, 4), gunde(6, 3)]), 'iki gun sik sayildi').toEqual([])
+    expect(sik([gunde(5, 3), gunde(6, 3), gunde(7, 3)]), '3 farkli gun sayilmadi').toEqual([{ depo: 'kanban', adet: 3 }])
+    expect(sik([gunde(1, 3), gunde(2, 3), gunde(29, 3)]), '29 gunluk dusus sayilmadi').toEqual([{ depo: 'kanban', adet: 3 }])
+    expect(sik([gunde(1, 3), gunde(2, 3), gunde(31, 3)]), '31 gunluk dusus sayildi').toEqual([])
+    const gelecek = (n: number) => `kanban-2999-01-0${n}T0000Z.sqlite.DOGRULANMADI`
+    expect(sik([gelecek(1), gelecek(2), gelecek(3)]), 'gelecek tarihli dusus sayildi').toEqual([])
+    expect(
+      sik([gunde(1, 3), gunde(2, 3), gunde(3, 3, 'sage', 'db')]),
+      'iki depo toplandi: 2 kanban + 1 sage alarm vermemeli',
+    ).toEqual([])
+  })
+
+  it('⭐ESKİ DÜŞÜŞ: sonradan doğrulanmış yedek varsa SUSAR (dosya kalır); daha yeni düşüş ve eşleşmeyen ad KONUŞUR', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-yedek-arc452-'))
+    const yaz = (ad: string) => fs.writeFileSync(path.join(d, ad), 'x', 'utf8')
+    yaz('kanban-2026-12-12T0339Z.sqlite.DOGRULANMADI')
+    yaz('kanban-2026-12-12T1211Z.sqlite')
+    expect(yarisModul.sonDurum(d).dogrulanmadi, 'sonradan dogrulanmis yedege ragmen uyari surdu').toEqual([])
+    expect(fs.existsSync(path.join(d, 'kanban-2026-12-12T0339Z.sqlite.DOGRULANMADI')), 'kanit dosyasi silindi').toBe(true)
+
+    yaz('kanban-2026-12-13T0000Z.sqlite.DOGRULANMADI')
+    expect(yarisModul.sonDurum(d).dogrulanmadi, 'daha YENI dusus susturuldu').toEqual(['kanban-2026-12-13T0000Z.sqlite.DOGRULANMADI'])
+
+    yaz('bilinmeyen-2026-12-12T0000Z.xyz.DOGRULANMADI')
+    expect(yarisModul.sonDurum(d).dogrulanmadi.length, 'depoyla eslesmeyen dusus susturuldu').toBeGreaterThanOrEqual(1)
   })
 })

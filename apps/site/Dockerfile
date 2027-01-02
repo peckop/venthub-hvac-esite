@@ -6,8 +6,9 @@
 #
 # ⚠ DERLEME SUNUCUDA YAPILMAZ: GitHub Actions'ta (.github/workflows/yeni-site-imaj.yml) derlenir, GHCR'a gider,
 #   Coolify hazır imajı çeker.
-# ⚠ SIR YOK: imaja yalnız halka açık NEXT_PUBLIC_* değerleri girer. service_role ve webhook sırrı bu imaja ve bu
-#   uygulamaya verilmez.
+# ⚠ İMAJDA SIR YOK: imaja yalnız halka açık NEXT_PUBLIC_* değerleri girer. Çalışma zamanı sırrı (tazeleme ucunun webhook
+#   sırrı) ve NEXT_PUBLIC_* değerleri Coolify ortamında tutulur, derleme argümanı ve imaj katmanı olmaz (OPS-761, 16 Aralık).
+#   service_role bu imaja ve bu uygulamaya verilmez.
 # ⚠ DİZİNE KAPALI: VENTHUB_YAYIN derleme anında verilmedikçe next.config her yanıta X-Robots-Tag noindex koyar
 #   (başlıklar derlemede sabitlenir). Bu Dockerfile onu vermez; açmak geçiş günü (G) işidir.
 
@@ -27,8 +28,18 @@ RUN --mount=type=cache,id=pnpm-magaza-site,target=/pnpm/store \
 
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
-ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
-    NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
+# Belge PDF deposu kökü: halka açık adres (sır değil); istemci paketine gömülür, bu yüzden derleme argümanıdır.
+ARG NEXT_PUBLIC_BELGE_PDF_KOKU
+# Belge kapak görselleri kökü (BL-24, ALT-367): aynı gerekçe, halka açık medya adresi.
+ARG NEXT_PUBLIC_BELGE_KAPAK_KOKU
+# Sitenin tam adres kökü (ALT-372): canonical/hreflang tam adres olsun diye `metadataBase`. Önizleme https://yeni.venthub.com.tr,
+# alan adı geçişinde yalnız bu değer https://venthub.com.tr olur (kodda alan adı yok). Verilmezse önizleme adresine düşer.
+ARG NEXT_PUBLIC_SITE_KOKU
+ENV NEXT_PUBLIC_SITE_KOKU=$NEXT_PUBLIC_SITE_KOKU \
+    NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
+    NEXT_PUBLIC_BELGE_PDF_KOKU=$NEXT_PUBLIC_BELGE_PDF_KOKU \
+    NEXT_PUBLIC_BELGE_KAPAK_KOKU=$NEXT_PUBLIC_BELGE_KAPAK_KOKU
 RUN pnpm --filter @venthub/site build
 
 # ── 2) Çalıştırma ─────────────────────────────────────────────────────────────
@@ -46,6 +57,11 @@ RUN groupadd --system --gid 1001 venthub && useradd --system --uid 1001 --gid ve
 COPY --from=derleme --chown=venthub:venthub /uygulama/apps/site/.next/standalone ./
 COPY --from=derleme --chown=venthub:venthub /uygulama/apps/site/.next/static ./apps/site/.next/static
 RUN mkdir -p apps/site/.next/cache && chown -R venthub:venthub apps/site/.next
+# Yayındaki commit (ALT-317): /api/health yanıtındaki `surum` buradan okunur. Yalnız ÇALIŞMA katmanında ve katmanların en
+# sonunda tanımlanır: derleme katmanına girmez, bu yüzden her commit'te `next build` önbelleği ve üstündeki katmanlar
+# bozulmaz (değişen yalnız bu üst veri satırıdır). Değer commit özetidir, sır değildir. Verilmezse boş kalır ve uç `surum: null` döner.
+ARG GIT_SHA=""
+ENV GIT_SHA=${GIT_SHA}
 USER venthub
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

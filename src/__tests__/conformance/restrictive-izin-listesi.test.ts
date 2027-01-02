@@ -96,12 +96,19 @@ type Izin = { sinif: Sinif; komutlar: string[]; neden: string }
  */
 const IZIN_LISTESI: Record<string, Izin> = {
   contact_messages: { sinif: 'yasak', komutlar: ['insert', 'delete'], neden: 'ERP-0 (ALT-173): yazma yalnız submit_contact_message (DEFINER). UPDATE bilerek yasaklanmadı (ileride mesaj durumu akışı).' },
+  satis_talep: { sinif: 'yasak', komutlar: ['insert', 'update', 'delete'], neden: 'STS-46: siteden gelen talep yalnız uçtan (service_role) yazılır; istemci yazamaz, okuma yetkisi erp_yetki_alan_k(teklif, gor) ile.' },
+  satis_talep_imha_gunlugu: { sinif: 'yasak', komutlar: ['insert', 'update', 'delete'], neden: 'STS-48: imha koşum özeti yalnız satis_talep_imha (DEFINER) ve service_role yazar; istemci yazamaz, okuma kendi kiracısı ve erp_yetki_alan_k(teklif, gor) ile.' },
+  satis_talep_silme_gunlugu: { sinif: 'yasak', komutlar: ['insert', 'update', 'delete'], neden: 'STS-48: yönetici silme izi (kiracı, sayı, tür; kişisel veri yok) yalnız satis_talep_sil_iletisim (DEFINER) yazar; istemci yazamaz, okuma kendi kiracısı ve erp_yetki_alan_k(teklif, gor) ile.' },
   order_number_counters: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: sipariş sayacı yalnız DEFINER yazar.' },
   quote_number_counters: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: teklif sayacı yalnız DEFINER yazar.' },
+  iade_numara_sayaclari: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-458: iade numarası sayacı yalnız DEFINER tetik yazar.' },
   search_reindex_queue: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: arama yeniden dizinleme kuyruğu yalnız tetik/DEFINER yazar.' },
   url_takma_adlari: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: eski adres tablosuna erişim yalnız url_takma_ad_coz/url_takma_adlari_listele (DEFINER).' },
   _migration_ledger: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: migration defteri istemciden yazılamaz.' },
   erp_sayac: { sinif: 'yasak', komutlar: ['all'], neden: 'ERP-1a (ALT-276): kayıt kodu sayacı yalnız erp_sayac_al (DEFINER) yazar.' },
+  cari_finans: { sinif: 'yasak', komutlar: ['all'], neden: 'ERP-1b (ALT-307): finans özeti (vade, risk limiti, blokaj, tevkifat) yalnız cari_finans_oku/cari_finans_yaz (DEFINER) ile okunur ve yazılır.' },
+  cari_banka: { sinif: 'yasak', komutlar: ['all'], neden: 'ERP-1b (ALT-307): IBAN yalnız cari_banka_oku/cari_banka_yaz (DEFINER) ile okunur ve yazılır; denetim satırında maskelenir.' },
+  cari_teminat: { sinif: 'yasak', komutlar: ['all'], neden: 'ERP-1b (ALT-307): teminat (çek, senet, ipotek) yalnız cari_teminat_oku/cari_teminat_yaz (DEFINER) ile okunur ve yazılır.' },
   site_settings: { sinif: 'kosullu', komutlar: ['insert', 'update'], neden: 'REC-168: satis_kipi satırını authenticated yazamaz (yalnız service_role).' },
 }
 

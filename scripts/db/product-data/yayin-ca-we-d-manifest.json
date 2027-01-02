@@ -1,0 +1,394 @@
+{
+  "paket": "ca-we-d",
+  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+  "kaynak": {
+    "belge": "Vortice In-Line Fans Range (191875)",
+    "baski": "2026-01",
+    "sayfa": "75-77",
+    "not": "Canlıdaki 9 teknik değer katalogla birebir aynı, teknik alana dokunulmaz. 16093 güç dizisi [12,57,50] kaynağın kendi tutarsızlığıdır (orta değer azamidan büyük); yalnız azami 50 W yayınlanır (canlıda zaten 50), dizi yayınlanmaz."
+  },
+  "aile": {
+    "kod": "vortice-ca-we-d",
+    "beklenen": {
+      "kapak_gorsel_yol": null,
+      "aciklama_tr": null,
+      "aciklama_en": null,
+      "olcu_cizimi": {
+        "harf": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "F",
+          "G",
+          "H"
+        ],
+        "olcu": {},
+        "birim": "mm",
+        "cizim": [
+          {
+            "konum": {
+              "A": [
+                0.151,
+                0.074
+              ],
+              "B": [
+                0.315,
+                0.52
+              ],
+              "C": [
+                0.505,
+                0.036
+              ],
+              "D": [
+                0.502,
+                0.957
+              ],
+              "F": [
+                0.96,
+                0.632
+              ],
+              "G": [
+                0.37,
+                0.729
+              ],
+              "H": [
+                0.392,
+                0.783
+              ]
+            },
+            "gorsel": "https://medya.venthub.com.tr/olcu/vortice-ca-we-d-s76.png",
+            "modeller": [],
+            "kaynakSayfa": 76
+          }
+        ],
+        "kaynak": {
+          "belge": "Katalog",
+          "sayfa": "76"
+        }
+      },
+      "durum": "taslak"
+    },
+    "yeni": {
+      "kapak_gorsel_yol": "https://medya.venthub.com.tr/vortice-ca-we-d/ca-we-d-seri.webp",
+      "aciklama_tr": "CA WE D serisi, dış duvara monte edilen, boyalı sac gövdeli karışık akışlı kanal fanlarıdır. Teknik tablo her model için düşük, orta ve yüksek hız değerlerini verir; hız ayarı için elektronik hız kontrol cihazları ve 3 hızlı anahtar aksesuar olarak sunulur.",
+      "aciklama_en": "The CA WE D range consists of painted sheet steel mixed flow duct fans for installation on an external wall. The technical table gives low, medium and high speed values for each model; electronic speed controllers and a 3-speed switch are offered as accessories.",
+      "olcu_cizimi": {
+        "harf": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G",
+          "H"
+        ],
+        "olcu": {
+          "VRT-16091": {
+            "A": 262,
+            "B": 345,
+            "C": 127,
+            "D": 113,
+            "E": 97,
+            "F": 20,
+            "G": 142,
+            "H": 93
+          },
+          "VRT-16092": {
+            "A": 262,
+            "B": 345,
+            "C": 127,
+            "D": 113,
+            "E": 122,
+            "F": 20,
+            "G": 142,
+            "H": 80.5
+          },
+          "VRT-16093": {
+            "A": 262,
+            "B": 345,
+            "C": 127,
+            "D": 113,
+            "E": 147,
+            "F": 20,
+            "G": 142,
+            "H": 68
+          },
+          "VRT-16087": {
+            "A": 360,
+            "B": 430,
+            "C": 173,
+            "D": 155,
+            "E": 147,
+            "F": 20,
+            "G": 180,
+            "H": 106
+          },
+          "VRT-16088": {
+            "A": 360,
+            "B": 430,
+            "C": 173,
+            "D": 155,
+            "E": 157,
+            "F": 20,
+            "G": 180,
+            "H": 101
+          },
+          "VRT-16089": {
+            "A": 360,
+            "B": 430,
+            "C": 173,
+            "D": 155,
+            "E": 197,
+            "F": 20,
+            "G": 180,
+            "H": 81
+          }
+        },
+        "birim": "mm",
+        "cizim": [
+          {
+            "konum": {
+              "A": [
+                0.151,
+                0.074
+              ],
+              "B": [
+                0.315,
+                0.52
+              ],
+              "C": [
+                0.505,
+                0.036
+              ],
+              "D": [
+                0.502,
+                0.957
+              ],
+              "F": [
+                0.96,
+                0.632
+              ],
+              "G": [
+                0.37,
+                0.729
+              ],
+              "H": [
+                0.392,
+                0.783
+              ],
+              "E": "çizimde yok"
+            },
+            "gorsel": "https://medya.venthub.com.tr/olcu/vortice-ca-we-d-s76.png",
+            "modeller": [
+              "VRT-16087",
+              "VRT-16088",
+              "VRT-16089",
+              "VRT-16091",
+              "VRT-16092",
+              "VRT-16093"
+            ],
+            "kaynakSayfa": 76
+          }
+        ],
+        "kaynak": {
+          "belge": "Katalog",
+          "sayfa": "76",
+          "not": "VRT-16089 ØE: katalog s.76 tablosu 157 yazar (CA 160 satırının tekrarı); üretici ürün sayfası (vortice.com kod 16089, Boyutlar sekmesi) Size E ø 197 verir ve tüm satırlarda H + E/2 sabittir (büyük gövde 179,5, küçük gövde 141,5), 197 alındı"
+        },
+        "baginti": [
+          {
+            "ad": "H + E/2 gövde boyu (A) başına sabit",
+            "grup": "A",
+            "terimler": [
+              [
+                "H",
+                1
+              ],
+              [
+                "E",
+                0.5
+              ]
+            ],
+            "tolerans": 0.01
+          }
+        ]
+      }
+    }
+  },
+  "modeller": [
+    {
+      "sku": "VRT-16087",
+      "beklenen": {
+        "kisa_aciklama_tr": null,
+        "kisa_aciklama_en": null,
+        "durum": "taslak"
+      },
+      "yeni": {
+        "kisa_aciklama_tr": "Boyalı sac gövdeli, dış duvara monte edilen karışık akışlı kanal fanı.",
+        "kisa_aciklama_en": "Painted sheet steel mixed flow duct fan for external wall installation."
+      },
+      "gorseller": [
+        {
+          "yol": "https://medya.venthub.com.tr/vortice-ca-we-d/ca-we-d-seri.webp",
+          "foto_turu": "seri",
+          "sira": 1,
+          "alt_tr": "Vortice CA WE D dış duvar kanal fanı",
+          "alt_en": "Vortice CA WE D external wall duct fan"
+        }
+      ]
+    },
+    {
+      "sku": "VRT-16088",
+      "beklenen": {
+        "kisa_aciklama_tr": null,
+        "kisa_aciklama_en": null,
+        "durum": "taslak"
+      },
+      "yeni": {
+        "kisa_aciklama_tr": "Boyalı sac gövdeli, dış duvara monte edilen karışık akışlı kanal fanı.",
+        "kisa_aciklama_en": "Painted sheet steel mixed flow duct fan for external wall installation."
+      },
+      "gorseller": [
+        {
+          "yol": "https://medya.venthub.com.tr/vortice-ca-we-d/ca-we-d-seri.webp",
+          "foto_turu": "seri",
+          "sira": 1,
+          "alt_tr": "Vortice CA WE D dış duvar kanal fanı",
+          "alt_en": "Vortice CA WE D external wall duct fan"
+        }
+      ]
+    },
+    {
+      "sku": "VRT-16089",
+      "beklenen": {
+        "kisa_aciklama_tr": null,
+        "kisa_aciklama_en": null,
+        "durum": "taslak"
+      },
+      "yeni": {
+        "kisa_aciklama_tr": "Boyalı sac gövdeli, dış duvara monte edilen karışık akışlı kanal fanı.",
+        "kisa_aciklama_en": "Painted sheet steel mixed flow duct fan for external wall installation."
+      },
+      "gorseller": [
+        {
+          "yol": "https://medya.venthub.com.tr/vortice-ca-we-d/ca-we-d-seri.webp",
+          "foto_turu": "seri",
+          "sira": 1,
+          "alt_tr": "Vortice CA WE D dış duvar kanal fanı",
+          "alt_en": "Vortice CA WE D external wall duct fan"
+        }
+      ]
+    },
+    {
+      "sku": "VRT-16091",
+      "beklenen": {
+        "kisa_aciklama_tr": null,
+        "kisa_aciklama_en": null,
+        "durum": "taslak"
+      },
+      "yeni": {
+        "kisa_aciklama_tr": "Boyalı sac gövdeli, dış duvara monte edilen karışık akışlı kanal fanı.",
+        "kisa_aciklama_en": "Painted sheet steel mixed flow duct fan for external wall installation."
+      },
+      "gorseller": [
+        {
+          "yol": "https://medya.venthub.com.tr/vortice-ca-we-d/ca-we-d-seri.webp",
+          "foto_turu": "seri",
+          "sira": 1,
+          "alt_tr": "Vortice CA WE D dış duvar kanal fanı",
+          "alt_en": "Vortice CA WE D external wall duct fan"
+        }
+      ]
+    },
+    {
+      "sku": "VRT-16092",
+      "beklenen": {
+        "kisa_aciklama_tr": null,
+        "kisa_aciklama_en": null,
+        "durum": "taslak"
+      },
+      "yeni": {
+        "kisa_aciklama_tr": "Boyalı sac gövdeli, dış duvara monte edilen karışık akışlı kanal fanı.",
+        "kisa_aciklama_en": "Painted sheet steel mixed flow duct fan for external wall installation."
+      },
+      "gorseller": [
+        {
+          "yol": "https://medya.venthub.com.tr/vortice-ca-we-d/ca-we-d-seri.webp",
+          "foto_turu": "seri",
+          "sira": 1,
+          "alt_tr": "Vortice CA WE D dış duvar kanal fanı",
+          "alt_en": "Vortice CA WE D external wall duct fan"
+        }
+      ]
+    },
+    {
+      "sku": "VRT-16093",
+      "beklenen": {
+        "kisa_aciklama_tr": null,
+        "kisa_aciklama_en": null,
+        "durum": "taslak"
+      },
+      "yeni": {
+        "kisa_aciklama_tr": "Boyalı sac gövdeli, dış duvara monte edilen karışık akışlı kanal fanı.",
+        "kisa_aciklama_en": "Painted sheet steel mixed flow duct fan for external wall installation."
+      },
+      "gorseller": [
+        {
+          "yol": "https://medya.venthub.com.tr/vortice-ca-we-d/ca-we-d-seri.webp",
+          "foto_turu": "seri",
+          "sira": 1,
+          "alt_tr": "Vortice CA WE D dış duvar kanal fanı",
+          "alt_en": "Vortice CA WE D external wall duct fan"
+        }
+      ]
+    }
+  ],
+  "yuklenecekGorseller": [
+    {
+      "hedef": "https://medya.venthub.com.tr/vortice-ca-we-d/ca-we-d-seri.webp",
+      "donusum": "png → webp (diğer medya dosyalarıyla aynı biçim)",
+      "kaynaklar": [
+        {
+          "sku": "VRT-16087",
+          "adres": "https://www.vortice.com/media2/Export/Inglese/Foto_WEB/70_EN_16087_Foto_WEB_ca_we_d_e_01_76167.png",
+          "sayfa": "https://www.vortice.com/en/commercial-ventilation/centrifugal-fans/in-line-wall/16087",
+          "model": "CA 150 WE D"
+        },
+        {
+          "sku": "VRT-16088",
+          "adres": "https://www.vortice.com/media2/Export/Inglese/Foto_WEB/70_EN_16088_Foto_WEB_ca_we_d_e_01_76178.png",
+          "sayfa": "https://www.vortice.com/en/commercial-ventilation/centrifugal-fans/in-line-wall/16088",
+          "model": "CA 160 WE D"
+        },
+        {
+          "sku": "VRT-16089",
+          "adres": "https://www.vortice.com/media2/Export/Inglese/Foto_WEB/70_EN_16089_Foto_WEB_ca_we_d_e_01_76181.png",
+          "sayfa": "https://www.vortice.com/en/commercial-ventilation/centrifugal-fans/in-line-wall/16089",
+          "model": "CA 200 WE D"
+        },
+        {
+          "sku": "VRT-16091",
+          "adres": "https://www.vortice.com/media2/Export/Inglese/Foto_WEB/70_EN_16091_Foto_WEB_ca_we_d_e_01_76226.png",
+          "sayfa": "https://www.vortice.com/en/commercial-ventilation/centrifugal-fans/in-line-wall/16091",
+          "model": "CA 100 WE D"
+        },
+        {
+          "sku": "VRT-16092",
+          "adres": "https://www.vortice.com/media2/Export/Inglese/Foto_WEB/70_EN_16092_Foto_WEB_ca_we_d_e_01_76229.png",
+          "sayfa": "https://www.vortice.com/en/commercial-ventilation/centrifugal-fans/in-line-wall/16092",
+          "model": "CA 125 WE D"
+        },
+        {
+          "sku": "VRT-16093",
+          "adres": "https://www.vortice.com/media2/Export/Inglese/Foto_WEB/70_EN_16093_Foto_WEB_ca_we_d_e_01_76273.png",
+          "sayfa": "https://www.vortice.com/en/commercial-ventilation/centrifugal-fans/in-line-wall/16093",
+          "model": "CA 150 Q WE D"
+        }
+      ],
+      "not": "Altı kaynak dosyanın boyutu aynı (170936 bayt, HEAD ölçümü 22 Aralık 2026): aynı seri görseli; bir dosya yüklenir, altı model foto_turu seri olarak ona bağlanır. İndirme ve yükleme bu pakette YOK (Recep onayı)."
+    }
+  ],
+  "eksikGorseller": []
+}

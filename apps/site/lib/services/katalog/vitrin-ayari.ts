@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
-import { YAYINDA, secim, tekilSonucu } from './sorgu'
+import { YAYINDA, secim, tekilOku } from './sorgu'
 import { VITRIN_AYARI_KOLONLARI, type KatalogVitrinAyari } from './tipler'
 
 /**
@@ -15,10 +15,5 @@ import { VITRIN_AYARI_KOLONLARI, type KatalogVitrinAyari } from './tipler'
  * Geniş okumadır: satırın kimliği yoktur, yükleyici onu `etiket.vitrinAyari(…)` ile etiketler (`yukleyici.ts`).
  */
 export async function vitrinAyari(supabase: SupabaseClient<Database>): Promise<KatalogVitrinAyari | null> {
-  const yanit = await supabase
-    .from('vitrin_ayari')
-    .select(secim(VITRIN_AYARI_KOLONLARI))
-    .eq('durum', YAYINDA)
-    .maybeSingle()
-  return tekilSonucu('vitrin_ayari', yanit)
+  return tekilOku('vitrin_ayari', supabase.from('vitrin_ayari').select(secim(VITRIN_AYARI_KOLONLARI)).eq('durum', YAYINDA).maybeSingle())
 }

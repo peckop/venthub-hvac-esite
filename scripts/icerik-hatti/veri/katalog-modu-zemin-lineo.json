@@ -1,0 +1,148 @@
+{
+ "kaynak": {
+  "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+  "pdf_hash": "0ab5054fcaefa15c73dbe9b15b8fbf53095585a1943c79350b85d814c25aca74",
+  "baski": "Mayıs 2026"
+ },
+ "taban_adres": "https://medya.venthub.com.tr/katalog/lineo/",
+ "yayinda_olan": [
+  "z12.jpg"
+ ],
+ "bicim": {
+  "genislik": 1600,
+  "kalite": 80,
+  "altornekleme": "4:2:0",
+  "huffman": "en iyilenmiş",
+  "icc": "yayındaki z12 ile aynı"
+ },
+ "yuklenecek": [
+  {
+   "sayfa": 13,
+   "dosya": "z13.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 172890,
+   "sha256": "a6a4e897f04a229df5fbd21cc70a7c704b9f13694d0165ddb44a59848efa9b4c"
+  },
+  {
+   "sayfa": 14,
+   "dosya": "z14.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 190032,
+   "sha256": "277b62acb6d1569d68922e0fec8ed5e0481d720b6457b0e1f0c087f36dbd1277"
+  },
+  {
+   "sayfa": 15,
+   "dosya": "z15.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 76066,
+   "sha256": "f5b492f6bc4fed4b99494f5a2c4137ffe4260db58ffa97c646cff12196464abe"
+  },
+  {
+   "sayfa": 18,
+   "dosya": "z18.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 79922,
+   "sha256": "6138d952bfbdd507fe96940047703ff54350b8bdfd0ce5509e1b7b9927dc8e8b"
+  },
+  {
+   "sayfa": 19,
+   "dosya": "z19.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 136372,
+   "sha256": "9153957a649ae7a12ff966794a0ed5dbb5e4e40851f1d8518f76c38bc0faffda"
+  },
+  {
+   "sayfa": 20,
+   "dosya": "z20.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 176061,
+   "sha256": "703b1e77bae82c37dcd4de2970cc30e4956569fc72a8ab0739170952dbb3f116"
+  },
+  {
+   "sayfa": 21,
+   "dosya": "z21.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 83712,
+   "sha256": "b3463a86049f73d870dd8b98c8ced9cd6a21bc44d7a695dc11bc23bf7ae61b74"
+  },
+  {
+   "sayfa": 28,
+   "dosya": "z28.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 56908,
+   "sha256": "92983fdfa37a1bd9eaf492545c71d0cd88556c79f5ffa6fc450903b19f9063de"
+  },
+  {
+   "sayfa": 29,
+   "dosya": "z29.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 127088,
+   "sha256": "5f0eb6235c7be5f9cb71f326739dc0a36f1ee954d79ebf76373b3bedd197838f"
+  },
+  {
+   "sayfa": 30,
+   "dosya": "z30.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 157449,
+   "sha256": "97ca0e8c36e2f448c5c9c1d8378351bf91a1589e278936fee72c5546a0bf0321"
+  },
+  {
+   "sayfa": 31,
+   "dosya": "z31.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 158542,
+   "sha256": "63c2df703e49ad035ed6642452617a39f391d3b1f61280c9aa26d7b9bf4de3f0"
+  },
+  {
+   "sayfa": 32,
+   "dosya": "z32.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 92005,
+   "sha256": "9be30bda2032ab954c1e002826e24b94c65a1b5e8fcf1ba4ce92078d0cb58463"
+  },
+  {
+   "sayfa": 34,
+   "dosya": "z34.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 73379,
+   "sha256": "d620e11918349eb44758ab5cfc20ae0cca37f80e5f9d96a4f8f9bfdeabf98fe8"
+  },
+  {
+   "sayfa": 35,
+   "dosya": "z35.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 123298,
+   "sha256": "4fbdae4b8a32cf985e085f5bf914e3884cc9dd6b8823724f3b0ad951d3a96d50"
+  },
+  {
+   "sayfa": 36,
+   "dosya": "z36.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 204641,
+   "sha256": "abc77b31e4ab467affe8b89dfd717e96ff7d57eb777231a0a820de1a6b0744d2"
+  },
+  {
+   "sayfa": 37,
+   "dosya": "z37.jpg",
+   "genislik": 1600,
+   "yukseklik": 2263,
+   "bayt": 84354,
+   "sha256": "ae0a94ad194e334fef7a2255cca7e365b9f28e517fd3f567aeb920f59e58deb0"
+  }
+ ]
+}

@@ -12,7 +12,7 @@ import { en } from '@/i18n/dictionaries/en'
 import { tr } from '@/i18n/dictionaries/tr'
 import { getDictValue } from '@/i18n/getDictValue'
 import { ilgiliRehberler } from '@/lib/bilgiMerkezi/tersDizin'
-import { discoveryTag, PRODUCTS_DISCOVERY_TAG } from '@/lib/cache/tags'
+import { kesifEtiketleri } from '@/lib/cache/tags'
 import { aileKategoriZinciri } from '@/lib/data/kategoriZinciri'
 import { getCachedFamilyDetail, getCachedKategoriUstById, preloadFamily } from '@/lib/data/preload'
 import type { ProductRouteResolution } from '@/lib/data/productRoute'
@@ -225,7 +225,7 @@ export const ILGILI_AILE_GOSTERILEN = 4
 export const getCachedKategoriAileleri = (lang: string, tenantId: string, kategoriId: string) => unstable_cache(
   async () => (await getFamiliesEnriched(supabaseStaticClient, { categoryIds: [kategoriId], limit: ILGILI_AILE_ADAY_AZAMI })).items,
   ['pdp-related-families', lang, tenantId, kategoriId],
-  { tags: [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)], revalidate: 86400 }
+  { tags: kesifEtiketleri(tenantId, ['product_families', 'brands', 'products', 'product_images']), revalidate: 86400 }
 )()
 
 /** Kategorinin vitrin ailelerini okur; okuyamazsa FIRLATIR. Testte enjekte edilir (`AileSayfasi` → `ilgiliAileler`). */
@@ -322,14 +322,15 @@ export async function AileSayfasi({ lang, slug, sunucuSku = null, ilgiliAileler 
   if (resolution.kind === 'not-found') notFound()
 
   // `unavailable` = veri yok DEĞİL, veriye ULAŞILAMADI (ağ/RPC/env). 404 basılmaz —
-  // önbelleğe alınabilen kalıcı bir yokluk beyanı olurdu; mevcut "bulunamadı" görünümü çizilir.
+  // önbelleğe alınabilen kalıcı bir yokluk beyanı olurdu.
   const detail = resolution.kind === 'family' ? resolution.detail : null
 
-  // URN-38: MODEL rotasında (canonical'ı kendi adresi) veri yoksa içi boş 200 çizilmez — o sayfa
-  // önbelleğe girer ve indekslenebilirdi. Hata fırlatılır: sayfa önbelleğe alınmaz, ISR son iyi
-  // sayfayı korur. Aile rotası (`sunucuSku` yok) bugünkü "bulunamadı" görünümünü çizmeye devam eder.
-  if (sunucuSku && !detail) {
-    throw new Error(`model sayfası verisi alınamadı (${slug}, ${sunucuSku}): veriye ulaşılamadı`)
+  // URN-38 + URN-247: veri yoksa içi boş 200 ("Ürün Bulunamadı") çizilmez — o sayfa önbelleğe girer ve
+  // indekslenebilirdi. Hata fırlatılır: sayfa önbelleğe alınmaz, ISR son iyi sayfayı korur.
+  // Yalnız 'generic' prerender tohumu muaf (veri okumaz).
+  if (!detail && (sunucuSku || slug !== 'generic')) {
+    const sayfa = sunucuSku ? 'model' : 'aile'
+    throw new Error(`${sayfa} sayfası verisi alınamadı (${slug}, ${sunucuSku ?? '-'}): veriye ulaşılamadı`)
   }
 
   const family = detail?.family ?? null

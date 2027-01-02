@@ -1,0 +1,351 @@
+{
+  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+  "onay_karti": "OPS-868",
+  "kaynak": {
+    "belge": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+    "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
+    "sayfa": 94,
+    "alinti": "s.94 (CA-IL) ve s.100 (CA-IL QUIET) \"SOUNDS LEVELS\": Breakout sound power LwA dB(A) en yüksek / orta / en düşük hız; Sound pressure Lp3m dB(A) aynı hızlar (canlı kademe ses_lp_dba ile birebir)",
+    "baski": "In-Line Fans Range Ocak 2026 (191875, güncel)"
+  },
+  "not": "ses_lw yalnız boş alana yazılır ve yalnız {govde}: gövde (breakout) ses gücü. \"Sound power on extract/supply\" sütunları baskıda emiş/üfleme diye tanımlanmadığı için pakette YOK (kural 4). Eşleme kilidi: her kademenin canlı ses_lp_dba değeri baskıdaki o hızın Lp3m değerine eşit olmalıdır. Kademe 2 = Min, 3 = Orta, 4 = Maks hız.",
+  "modeller": {
+    "VRT-16250": {
+      "model_adi": "CA-IL 100",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.94, CA-IL \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 13.5,
+          "ses_lw_govde": 34,
+          "alinti": "s.94: CA-IL 100 | 51 | 45 | 34 | 30.5 | 24.5 | 13.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 24.5,
+          "ses_lw_govde": 45,
+          "alinti": "s.94: CA-IL 100 | 51 | 45 | 34 | 30.5 | 24.5 | 13.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 30.5,
+          "ses_lw_govde": 51,
+          "alinti": "s.94: CA-IL 100 | 51 | 45 | 34 | 30.5 | 24.5 | 13.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    },
+    "VRT-16251": {
+      "model_adi": "CA-IL 125",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.94, CA-IL \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 14.5,
+          "ses_lw_govde": 35,
+          "alinti": "s.94: CA-IL 125 | 52 | 46 | 35 | 31.5 | 25.5 | 14.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 25.5,
+          "ses_lw_govde": 46,
+          "alinti": "s.94: CA-IL 125 | 52 | 46 | 35 | 31.5 | 25.5 | 14.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 31.5,
+          "ses_lw_govde": 52,
+          "alinti": "s.94: CA-IL 125 | 52 | 46 | 35 | 31.5 | 25.5 | 14.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    },
+    "VRT-16252": {
+      "model_adi": "CA-IL 150 Q",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.94, CA-IL \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 15.5,
+          "ses_lw_govde": 36,
+          "alinti": "s.94: CA-IL 150 Q | 53 | 48 | 36 | 32.5 | 27.5 | 15.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 27.5,
+          "ses_lw_govde": 48,
+          "alinti": "s.94: CA-IL 150 Q | 53 | 48 | 36 | 32.5 | 27.5 | 15.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 32.5,
+          "ses_lw_govde": 53,
+          "alinti": "s.94: CA-IL 150 Q | 53 | 48 | 36 | 32.5 | 27.5 | 15.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    },
+    "VRT-16254": {
+      "model_adi": "CA-IL 150",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.94, CA-IL \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 21.5,
+          "ses_lw_govde": 42,
+          "alinti": "s.94: CA-IL 150 | 57 | 50 | 42 | 36.5 | 29.5 | 21.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 29.5,
+          "ses_lw_govde": 50,
+          "alinti": "s.94: CA-IL 150 | 57 | 50 | 42 | 36.5 | 29.5 | 21.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 36.5,
+          "ses_lw_govde": 57,
+          "alinti": "s.94: CA-IL 150 | 57 | 50 | 42 | 36.5 | 29.5 | 21.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    },
+    "VRT-16253": {
+      "model_adi": "CA-IL 160 Q",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.94, CA-IL \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 17.4,
+          "ses_lw_govde": 38,
+          "alinti": "s.94: CA-IL 160 Q | 54 | 46 | 38 | 33.7 | 25.6 | 17.4 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 25.6,
+          "ses_lw_govde": 46,
+          "alinti": "s.94: CA-IL 160 Q | 54 | 46 | 38 | 33.7 | 25.6 | 17.4 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 33.7,
+          "ses_lw_govde": 54,
+          "alinti": "s.94: CA-IL 160 Q | 54 | 46 | 38 | 33.7 | 25.6 | 17.4 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    },
+    "VRT-16255": {
+      "model_adi": "CA-IL 160",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.94, CA-IL \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 21.5,
+          "ses_lw_govde": 42,
+          "alinti": "s.94: CA-IL 160 | 57 | 50 | 42 | 36.5 | 29.5 | 21.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 29.5,
+          "ses_lw_govde": 50,
+          "alinti": "s.94: CA-IL 160 | 57 | 50 | 42 | 36.5 | 29.5 | 21.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 36.5,
+          "ses_lw_govde": 57,
+          "alinti": "s.94: CA-IL 160 | 57 | 50 | 42 | 36.5 | 29.5 | 21.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    },
+    "VRT-16256": {
+      "model_adi": "CA-IL 200",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.94, CA-IL \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 19.5,
+          "ses_lw_govde": 40,
+          "alinti": "s.94: CA-IL 200 | 62 | 50 | 40 | 41.5 | 29.5 | 19.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 29.5,
+          "ses_lw_govde": 50,
+          "alinti": "s.94: CA-IL 200 | 62 | 50 | 40 | 41.5 | 29.5 | 19.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 41.5,
+          "ses_lw_govde": 62,
+          "alinti": "s.94: CA-IL 200 | 62 | 50 | 40 | 41.5 | 29.5 | 19.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    },
+    "VRT-16260": {
+      "model_adi": "CA-IL 100 QUIET",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.100, CA-IL Quiet \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 9.5,
+          "ses_lw_govde": 30,
+          "alinti": "s.100: CA-IL 100 QUIET | 51 | 44 | 30 | 30.5 | 23.5 | 9.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 23.5,
+          "ses_lw_govde": 44,
+          "alinti": "s.100: CA-IL 100 QUIET | 51 | 44 | 30 | 30.5 | 23.5 | 9.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 30.5,
+          "ses_lw_govde": 51,
+          "alinti": "s.100: CA-IL 100 QUIET | 51 | 44 | 30 | 30.5 | 23.5 | 9.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    },
+    "VRT-16261": {
+      "model_adi": "CA-IL 125 QUIET",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.100, CA-IL Quiet \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 13.5,
+          "ses_lw_govde": 34,
+          "alinti": "s.100: CA-IL 125 QUIET | 51 | 44 | 34 | 30.5 | 23.5 | 13.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 23.5,
+          "ses_lw_govde": 44,
+          "alinti": "s.100: CA-IL 125 QUIET | 51 | 44 | 34 | 30.5 | 23.5 | 13.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 30.5,
+          "ses_lw_govde": 51,
+          "alinti": "s.100: CA-IL 125 QUIET | 51 | 44 | 34 | 30.5 | 23.5 | 13.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    },
+    "VRT-16262": {
+      "model_adi": "CA-150 Q QUIET",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.100, CA-IL Quiet \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 12.5,
+          "ses_lw_govde": 33,
+          "alinti": "s.100: CA-150 Q QUIET | 51 | 44 | 33 | 30.5 | 23.5 | 12.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 23.5,
+          "ses_lw_govde": 44,
+          "alinti": "s.100: CA-150 Q QUIET | 51 | 44 | 33 | 30.5 | 23.5 | 12.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 30.5,
+          "ses_lw_govde": 51,
+          "alinti": "s.100: CA-150 Q QUIET | 51 | 44 | 33 | 30.5 | 23.5 | 12.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    },
+    "VRT-16264": {
+      "model_adi": "CA-IL 150 QUIET",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.100, CA-IL Quiet \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 19.5,
+          "ses_lw_govde": 40,
+          "alinti": "s.100: CA-IL 150 QUIET | 55 | 47 | 40 | 34.5 | 26.5 | 19.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 26.5,
+          "ses_lw_govde": 47,
+          "alinti": "s.100: CA-IL 150 QUIET | 55 | 47 | 40 | 34.5 | 26.5 | 19.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 34.5,
+          "ses_lw_govde": 55,
+          "alinti": "s.100: CA-IL 150 QUIET | 55 | 47 | 40 | 34.5 | 26.5 | 19.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    },
+    "VRT-16263": {
+      "model_adi": "CA-IL 160 Q QUIET",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.100, CA-IL Quiet \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 12.5,
+          "ses_lw_govde": 33,
+          "alinti": "s.100: CA-IL 160 Q QUIET | 49 | 44 | 33 | 28.5 | 23.5 | 12.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 23.5,
+          "ses_lw_govde": 44,
+          "alinti": "s.100: CA-IL 160 Q QUIET | 49 | 44 | 33 | 28.5 | 23.5 | 12.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 28.5,
+          "ses_lw_govde": 49,
+          "alinti": "s.100: CA-IL 160 Q QUIET | 49 | 44 | 33 | 28.5 | 23.5 | 12.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    },
+    "VRT-16265": {
+      "model_adi": "CA-IL 160 QUIET",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.100, CA-IL Quiet \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 19.5,
+          "ses_lw_govde": 40,
+          "alinti": "s.100: CA-IL 160 QUIET | 55 | 47 | 40 | 34.5 | 26.5 | 19.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 26.5,
+          "ses_lw_govde": 47,
+          "alinti": "s.100: CA-IL 160 QUIET | 55 | 47 | 40 | 34.5 | 26.5 | 19.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 34.5,
+          "ses_lw_govde": 55,
+          "alinti": "s.100: CA-IL 160 QUIET | 55 | 47 | 40 | 34.5 | 26.5 | 19.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    },
+    "VRT-16266": {
+      "model_adi": "CA-IL 200 QUIET",
+      "kaynak": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.100, CA-IL Quiet \"SOUNDS LEVELS\" tablosu",
+      "kademeler": {
+        "2": {
+          "hiz": "Min",
+          "lp3m": 16.5,
+          "ses_lw_govde": 37,
+          "alinti": "s.100: CA-IL 200 QUIET | 59 | 50 | 37 | 38.5 | 29.5 | 16.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "3": {
+          "hiz": "Orta",
+          "lp3m": 29.5,
+          "ses_lw_govde": 50,
+          "alinti": "s.100: CA-IL 200 QUIET | 59 | 50 | 37 | 38.5 | 29.5 | 16.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        },
+        "4": {
+          "hiz": "Maks",
+          "lp3m": 38.5,
+          "ses_lw_govde": 59,
+          "alinti": "s.100: CA-IL 200 QUIET | 59 | 50 | 37 | 38.5 | 29.5 | 16.5 (Breakout LwA max/mid/min | Lp3m max/mid/min)"
+        }
+      }
+    }
+  },
+  "beklenen_satir": 42
+}

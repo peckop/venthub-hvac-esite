@@ -1,0 +1,3786 @@
+{
+ "paket": "ktl278-bos",
+ "kart": "KTL-278",
+ "onay": "OPS-893",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Venthub New prototip güncel kopya C:/tmp/prototip-icerik-2026-12-24/assets/veri/katalog-2026-10-04.json (urun[sku].t teknik değerler; aile[kod].sAd/sAdEn). Kaynak PDF/kaynak dizini bu pakette OKUNMADI (OPS emri: PDF'ten veri çekilmez).",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/katalog-2026-10-04.json",
+   "sha256": "9a3b3624901dfd5175be25254ca58e87f6a988203678c2ed639b88f4c76c3fbc"
+  }
+ ],
+ "not": "Yalnız canlıda BOŞ olan hücreye yazılır; dolu hücre ezilmez. 887 ve 891 paketlerindeki hücreler, başka adla zaten dolu olanlar (max_static_pressure_pa↔max_pressure_pa, rated_power_w↔max_absorbed_power_w), ses (ölçüm mesafesi belirsiz) ve canlı değerle çelişenler pakette değildir; ayrı listededir. Tüm anahtarlar canlı sözlükte vardır. UnoPIM'e yazım yok.",
+ "model_teknik": [
+  {
+   "sku": "AVE-11569",
+   "alan": "motor_type",
+   "deger": "AC",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-11569.t.motor_type (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_type: \"AC\""
+  },
+  {
+   "sku": "AVE-248312106",
+   "alan": "max_delivery_ls",
+   "deger": 1461.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248312106.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1461.11"
+  },
+  {
+   "sku": "AVE-248312106",
+   "alan": "max_static_pressure_pa",
+   "deger": 1000,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248312106.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 1000"
+  },
+  {
+   "sku": "AVE-248314103",
+   "alan": "max_delivery_ls",
+   "deger": 719.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248314103.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 719.44"
+  },
+  {
+   "sku": "AVE-248314103",
+   "alan": "max_static_pressure_pa",
+   "deger": 370,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248314103.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 370"
+  },
+  {
+   "sku": "AVE-248314106",
+   "alan": "max_delivery_ls",
+   "deger": 719.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248314106.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 719.44"
+  },
+  {
+   "sku": "AVE-248314106",
+   "alan": "max_static_pressure_pa",
+   "deger": 370,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248314106.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 370"
+  },
+  {
+   "sku": "AVE-248354103",
+   "alan": "max_delivery_ls",
+   "deger": 1002.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248354103.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1002.78"
+  },
+  {
+   "sku": "AVE-248354103",
+   "alan": "max_static_pressure_pa",
+   "deger": 470,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248354103.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 470"
+  },
+  {
+   "sku": "AVE-248354106",
+   "alan": "max_delivery_ls",
+   "deger": 1002.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248354106.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1002.78"
+  },
+  {
+   "sku": "AVE-248354106",
+   "alan": "max_static_pressure_pa",
+   "deger": 470,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248354106.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 470"
+  },
+  {
+   "sku": "AVE-248404103",
+   "alan": "max_delivery_ls",
+   "deger": 1483.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248404103.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1483.33"
+  },
+  {
+   "sku": "AVE-248404103",
+   "alan": "max_static_pressure_pa",
+   "deger": 570,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248404103.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 570"
+  },
+  {
+   "sku": "AVE-248404106",
+   "alan": "max_delivery_ls",
+   "deger": 1483.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248404106.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1483.33"
+  },
+  {
+   "sku": "AVE-248404106",
+   "alan": "max_static_pressure_pa",
+   "deger": 570,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248404106.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 570"
+  },
+  {
+   "sku": "AVE-248454106",
+   "alan": "max_delivery_ls",
+   "deger": 2186.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248454106.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2186.11"
+  },
+  {
+   "sku": "AVE-248454106",
+   "alan": "max_static_pressure_pa",
+   "deger": 750,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248454106.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 750"
+  },
+  {
+   "sku": "AVE-248504106",
+   "alan": "max_delivery_ls",
+   "deger": 2897.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248504106.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2897.22"
+  },
+  {
+   "sku": "AVE-248504106",
+   "alan": "max_static_pressure_pa",
+   "deger": 850,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248504106.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 850"
+  },
+  {
+   "sku": "AVE-248506106",
+   "alan": "max_delivery_ls",
+   "deger": 1902.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248506106.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1902.78"
+  },
+  {
+   "sku": "AVE-248506106",
+   "alan": "max_static_pressure_pa",
+   "deger": 350,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248506106.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 350"
+  },
+  {
+   "sku": "AVE-248564106",
+   "alan": "max_delivery_ls",
+   "deger": 4177.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248564106.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 4177.78"
+  },
+  {
+   "sku": "AVE-248564106",
+   "alan": "max_static_pressure_pa",
+   "deger": 1150,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248564106.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 1150"
+  },
+  {
+   "sku": "AVE-248566106",
+   "alan": "max_delivery_ls",
+   "deger": 2783.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248566106.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2783.33"
+  },
+  {
+   "sku": "AVE-248566106",
+   "alan": "max_static_pressure_pa",
+   "deger": 500,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248566106.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 500"
+  },
+  {
+   "sku": "AVE-248634106",
+   "alan": "max_delivery_ls",
+   "deger": 6263.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248634106.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 6263.89"
+  },
+  {
+   "sku": "AVE-248634106",
+   "alan": "max_static_pressure_pa",
+   "deger": 1450,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248634106.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 1450"
+  },
+  {
+   "sku": "AVE-248636106",
+   "alan": "max_static_pressure_pa",
+   "deger": 600,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-248636106.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 600"
+  },
+  {
+   "sku": "AVE-ENKEC155",
+   "alan": "motor_efficiency_class",
+   "deger": "IE5",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-ENKEC155.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE5\""
+  },
+  {
+   "sku": "AVE-ENKEC190",
+   "alan": "motor_efficiency_class",
+   "deger": "IE5",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-ENKEC190.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE5\""
+  },
+  {
+   "sku": "AVE-ENKEC250",
+   "alan": "motor_efficiency_class",
+   "deger": "IE5",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-ENKEC250.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE5\""
+  },
+  {
+   "sku": "AVE-ENKEC310",
+   "alan": "motor_efficiency_class",
+   "deger": "IE5",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-ENKEC310.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE5\""
+  },
+  {
+   "sku": "AVE-ENKEC355",
+   "alan": "motor_efficiency_class",
+   "deger": "IE4",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-ENKEC355.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE4\""
+  },
+  {
+   "sku": "AVE-ENKEC450",
+   "alan": "motor_efficiency_class",
+   "deger": "IE4",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-ENKEC450.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE4\""
+  },
+  {
+   "sku": "AVE-ENKEC500",
+   "alan": "motor_efficiency_class",
+   "deger": "IE4",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-ENKEC500.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE4\""
+  },
+  {
+   "sku": "AVE-ENKEC560",
+   "alan": "motor_efficiency_class",
+   "deger": "IE4",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-ENKEC560.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE4\""
+  },
+  {
+   "sku": "AVE-ENKEC630",
+   "alan": "motor_efficiency_class",
+   "deger": "IE4",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-ENKEC630.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE4\""
+  },
+  {
+   "sku": "AVE-NS10014225",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS10014225.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS10016180",
+   "alan": "max_delivery_ls",
+   "deger": 13961.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS10016180.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 13961.11"
+  },
+  {
+   "sku": "AVE-NS311280",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS311280.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS311471",
+   "alan": "max_delivery_ls",
+   "deger": 655.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS311471.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 655.56"
+  },
+  {
+   "sku": "AVE-NS351290",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS351290.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS351471",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS351471.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS4012100",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS4012100.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS401480",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS401480.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS4512132",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS4512132.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS451480",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS451480.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS5012160",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS5012160.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS501490",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS501490.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS501611281",
+   "alan": "max_delivery_ls",
+   "deger": 19000,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS501611281.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 19000"
+  },
+  {
+   "sku": "AVE-NS501611282",
+   "alan": "max_delivery_ls",
+   "deger": 21000,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS501611282.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 21000"
+  },
+  {
+   "sku": "AVE-NS501612586",
+   "alan": "max_delivery_ls",
+   "deger": 27000,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS501612586.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27000"
+  },
+  {
+   "sku": "AVE-NS501612588",
+   "alan": "max_delivery_ls",
+   "deger": 30000,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS501612588.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 30000"
+  },
+  {
+   "sku": "AVE-NS501614106",
+   "alan": "max_delivery_ls",
+   "deger": 34000,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS501614106.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 34000"
+  },
+  {
+   "sku": "AVE-NS501614107",
+   "alan": "max_delivery_ls",
+   "deger": 38888.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS501614107.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 38888.89"
+  },
+  {
+   "sku": "AVE-NS501680",
+   "alan": "max_delivery_ls",
+   "deger": 1744.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS501680.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1744.44"
+  },
+  {
+   "sku": "AVE-NS561690",
+   "alan": "max_delivery_ls",
+   "deger": 2452.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS561690.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2452.78"
+  },
+  {
+   "sku": "AVE-NS5624100",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS5624100.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS6314112",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS6314112.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS6316100",
+   "alan": "max_delivery_ls",
+   "deger": 3491.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS6316100.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 3491.67"
+  },
+  {
+   "sku": "AVE-NS7114132",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS7114132.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS7116112",
+   "alan": "max_delivery_ls",
+   "deger": 4997.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS7116112.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 4997.22"
+  },
+  {
+   "sku": "AVE-NS8014160",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS8014160.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS8016132",
+   "alan": "max_delivery_ls",
+   "deger": 7147.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS8016132.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 7147.22"
+  },
+  {
+   "sku": "AVE-NS9014200",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS9014200.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NS9016160",
+   "alan": "max_delivery_ls",
+   "deger": 10177.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NS9016160.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 10177.78"
+  },
+  {
+   "sku": "AVE-NX10034250",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX10034250.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX313290",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX313290.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX314471",
+   "alan": "max_delivery_ls",
+   "deger": 763.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX314471.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 763.89"
+  },
+  {
+   "sku": "AVE-NX353290",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX353290.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX353471",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX353471.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX4032112",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX4032112.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX403480",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX403480.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX4532132",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX4532132.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX453490",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX453490.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX5032160",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX5032160.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX503490",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX503490.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX5634100",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX5634100.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX6334132",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX6334132.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX7144160",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX7144160.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX7146132",
+   "alan": "max_delivery_ls",
+   "deger": 5833.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX7146132.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 5833.33"
+  },
+  {
+   "sku": "AVE-NX8034180",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX8034180.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "AVE-NX8046132",
+   "alan": "max_delivery_ls",
+   "deger": 8344.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX8046132.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 8344.44"
+  },
+  {
+   "sku": "AVE-NX9034200",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.AVE-NX9034200.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-51152003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51152003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-51152010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51152010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-51153003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51153003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-51153010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51153010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-51201003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51201003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-51202003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51202003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-51202010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51202010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-51203003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51203003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-51203006",
+   "alan": "nominal_delivery_m3h",
+   "deger": 1500,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51203006.t.nominal_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_delivery_m3h: 1500"
+  },
+  {
+   "sku": "SEA-51203006",
+   "alan": "nominal_static_pressure_pa",
+   "deger": 735,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51203006.t.nominal_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_static_pressure_pa: 735"
+  },
+  {
+   "sku": "SEA-51203010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51203010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-51203011",
+   "alan": "nominal_delivery_m3h",
+   "deger": 1500,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51203011.t.nominal_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_delivery_m3h: 1500"
+  },
+  {
+   "sku": "SEA-51203011",
+   "alan": "nominal_static_pressure_pa",
+   "deger": 735,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51203011.t.nominal_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_static_pressure_pa: 735"
+  },
+  {
+   "sku": "SEA-51251003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51251003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-51252003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51252003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-51252010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51252010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-51252055",
+   "alan": "nominal_delivery_m3h",
+   "deger": 1330,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51252055.t.nominal_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_delivery_m3h: 1330"
+  },
+  {
+   "sku": "SEA-51252055",
+   "alan": "nominal_static_pressure_pa",
+   "deger": 322,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51252055.t.nominal_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_static_pressure_pa: 322"
+  },
+  {
+   "sku": "SEA-51253003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51253003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-51253007",
+   "alan": "nominal_delivery_m3h",
+   "deger": 2630,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51253007.t.nominal_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_delivery_m3h: 2630"
+  },
+  {
+   "sku": "SEA-51253007",
+   "alan": "nominal_static_pressure_pa",
+   "deger": 1261,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51253007.t.nominal_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_static_pressure_pa: 1261"
+  },
+  {
+   "sku": "SEA-51301003",
+   "alan": "nominal_delivery_m3h",
+   "deger": 1590,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51301003.t.nominal_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_delivery_m3h: 1590"
+  },
+  {
+   "sku": "SEA-51301003",
+   "alan": "nominal_static_pressure_pa",
+   "deger": 206,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51301003.t.nominal_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_static_pressure_pa: 206"
+  },
+  {
+   "sku": "SEA-51301003",
+   "alan": "weight_kg",
+   "deger": 11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51301003.t.weight_kg (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.weight_kg: 11"
+  },
+  {
+   "sku": "SEA-51302003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51302003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-51302010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51302010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-51351003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51351003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-51352003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51352003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-51352004",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51352004.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-51501000",
+   "alan": "max_delivery_m3h",
+   "deger": 5100,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51501000.t.max_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_m3h: 5100"
+  },
+  {
+   "sku": "SEA-51501000",
+   "alan": "max_static_pressure_pa",
+   "deger": 723,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51501000.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 723"
+  },
+  {
+   "sku": "SEA-51501000",
+   "alan": "min_delivery_m3h",
+   "deger": 3165,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51501000.t.min_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.min_delivery_m3h: 3165"
+  },
+  {
+   "sku": "SEA-51501000",
+   "alan": "min_static_pressure_pa",
+   "deger": 533,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51501000.t.min_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.min_static_pressure_pa: 533"
+  },
+  {
+   "sku": "SEA-51502000",
+   "alan": "max_delivery_m3h",
+   "deger": 7950,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51502000.t.max_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_m3h: 7950"
+  },
+  {
+   "sku": "SEA-51502000",
+   "alan": "max_static_pressure_pa",
+   "deger": 1757,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51502000.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 1757"
+  },
+  {
+   "sku": "SEA-51502000",
+   "alan": "min_delivery_m3h",
+   "deger": 4935,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51502000.t.min_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.min_delivery_m3h: 4935"
+  },
+  {
+   "sku": "SEA-51502000",
+   "alan": "min_static_pressure_pa",
+   "deger": 1300,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51502000.t.min_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.min_static_pressure_pa: 1300"
+  },
+  {
+   "sku": "SEA-51502003",
+   "alan": "max_delivery_m3h",
+   "deger": 7950,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51502003.t.max_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_m3h: 7950"
+  },
+  {
+   "sku": "SEA-51502003",
+   "alan": "max_static_pressure_pa",
+   "deger": 1757,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51502003.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 1757"
+  },
+  {
+   "sku": "SEA-51502003",
+   "alan": "min_delivery_m3h",
+   "deger": 4935,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51502003.t.min_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.min_delivery_m3h: 4935"
+  },
+  {
+   "sku": "SEA-51502003",
+   "alan": "min_static_pressure_pa",
+   "deger": 1300,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51502003.t.min_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.min_static_pressure_pa: 1300"
+  },
+  {
+   "sku": "SEA-51502003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-51502003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-61102003",
+   "alan": "atex_zone",
+   "deger": "Zone 2, Category 3G, Directive 94/9/CE",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61102003.t.atex_zone (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.atex_zone: \"Zone 2, Category 3G, Directive 94/9/CE\""
+  },
+  {
+   "sku": "SEA-61102003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61102003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-61103003",
+   "alan": "atex_zone",
+   "deger": "Zone 2, Category 3G, Directive 94/9/CE",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61103003.t.atex_zone (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.atex_zone: \"Zone 2, Category 3G, Directive 94/9/CE\""
+  },
+  {
+   "sku": "SEA-61103003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61103003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-61103010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61103010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-61122003",
+   "alan": "atex_zone",
+   "deger": "Zone 2, Category 3G, Directive 94/9/CE",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61122003.t.atex_zone (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.atex_zone: \"Zone 2, Category 3G, Directive 94/9/CE\""
+  },
+  {
+   "sku": "SEA-61122003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61122003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-61122010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61122010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-61123003",
+   "alan": "atex_zone",
+   "deger": "Zone 2, Category 3G, Directive 94/9/CE",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61123003.t.atex_zone (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.atex_zone: \"Zone 2, Category 3G, Directive 94/9/CE\""
+  },
+  {
+   "sku": "SEA-61123003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61123003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-61123010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61123010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-61143003",
+   "alan": "atex_zone",
+   "deger": "Zone 2, Category 3G, Directive 94/9/CE",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61143003.t.atex_zone (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.atex_zone: \"Zone 2, Category 3G, Directive 94/9/CE\""
+  },
+  {
+   "sku": "SEA-61143003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61143003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-61143010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61143010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-61163003",
+   "alan": "atex_zone",
+   "deger": "Zone 2, Category 3G, Directive 94/9/CE",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61163003.t.atex_zone (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.atex_zone: \"Zone 2, Category 3G, Directive 94/9/CE\""
+  },
+  {
+   "sku": "SEA-61163003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61163003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-61183003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-61183003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-71201003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71201003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-71202003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71202003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-71202010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71202010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-71203003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71203003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-71203006",
+   "alan": "nominal_delivery_m3h",
+   "deger": 925,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71203006.t.nominal_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_delivery_m3h: 925"
+  },
+  {
+   "sku": "SEA-71203006",
+   "alan": "nominal_static_pressure_pa",
+   "deger": 740,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71203006.t.nominal_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_static_pressure_pa: 740"
+  },
+  {
+   "sku": "SEA-71203006",
+   "alan": "weight_kg",
+   "deger": 12.5,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71203006.t.weight_kg (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.weight_kg: 12.5"
+  },
+  {
+   "sku": "SEA-71203010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71203010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-71203011",
+   "alan": "nominal_delivery_m3h",
+   "deger": 925,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71203011.t.nominal_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_delivery_m3h: 925"
+  },
+  {
+   "sku": "SEA-71203011",
+   "alan": "nominal_static_pressure_pa",
+   "deger": 740,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71203011.t.nominal_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_static_pressure_pa: 740"
+  },
+  {
+   "sku": "SEA-71203011",
+   "alan": "weight_kg",
+   "deger": 11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71203011.t.weight_kg (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.weight_kg: 11"
+  },
+  {
+   "sku": "SEA-71251003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71251003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-71252003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71252003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-71252010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71252010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "SEA-71253003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71253003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-71253300",
+   "alan": "nominal_delivery_m3h",
+   "deger": 1280,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71253300.t.nominal_delivery_m3h (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_delivery_m3h: 1280"
+  },
+  {
+   "sku": "SEA-71253300",
+   "alan": "nominal_static_pressure_pa",
+   "deger": 1273,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71253300.t.nominal_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.nominal_static_pressure_pa: 1273"
+  },
+  {
+   "sku": "SEA-71253300",
+   "alan": "weight_kg",
+   "deger": 32.2,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71253300.t.weight_kg (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.weight_kg: 32.2"
+  },
+  {
+   "sku": "SEA-71302003",
+   "alan": "motor_efficiency_class",
+   "deger": "IE3",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71302003.t.motor_efficiency_class (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_efficiency_class: \"IE3\""
+  },
+  {
+   "sku": "SEA-71302010",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.SEA-71302010.t.frequency_hz (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.frequency_hz: 50"
+  },
+  {
+   "sku": "VRT-10911",
+   "alan": "max_delivery_ls",
+   "deger": 97.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-10911.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 97.22"
+  },
+  {
+   "sku": "VRT-10914",
+   "alan": "motor_type",
+   "deger": "AC",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-10914.t.motor_type (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_type: \"AC\""
+  },
+  {
+   "sku": "VRT-10925",
+   "alan": "motor_type",
+   "deger": "AC",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-10925.t.motor_type (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_type: \"AC\""
+  },
+  {
+   "sku": "VRT-10926",
+   "alan": "motor_type",
+   "deger": "AC",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-10926.t.motor_type (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_type: \"AC\""
+  },
+  {
+   "sku": "VRT-10927",
+   "alan": "motor_type",
+   "deger": "AC",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-10927.t.motor_type (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_type: \"AC\""
+  },
+  {
+   "sku": "VRT-10930",
+   "alan": "max_delivery_ls",
+   "deger": 83.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-10930.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 83.33"
+  },
+  {
+   "sku": "VRT-11177",
+   "alan": "motor_type",
+   "deger": "AC",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11177.t.motor_type (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_type: \"AC\""
+  },
+  {
+   "sku": "VRT-11291",
+   "alan": "motor_type",
+   "deger": "AC",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11291.t.motor_type (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_type: \"AC\""
+  },
+  {
+   "sku": "VRT-11293",
+   "alan": "motor_type",
+   "deger": "AC",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11293.t.motor_type (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_type: \"AC\""
+  },
+  {
+   "sku": "VRT-11313",
+   "alan": "max_delivery_ls",
+   "deger": 25,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11313.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 25"
+  },
+  {
+   "sku": "VRT-11314",
+   "alan": "max_delivery_ls",
+   "deger": 25,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11314.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 25"
+  },
+  {
+   "sku": "VRT-11333",
+   "alan": "max_delivery_ls",
+   "deger": 48.6,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11333.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 48.6"
+  },
+  {
+   "sku": "VRT-11334",
+   "alan": "max_delivery_ls",
+   "deger": 48.6,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11334.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 48.6"
+  },
+  {
+   "sku": "VRT-11521",
+   "alan": "max_delivery_ls",
+   "deger": 16.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11521.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 16.67"
+  },
+  {
+   "sku": "VRT-11522",
+   "alan": "max_delivery_ls",
+   "deger": 27.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11522.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27.78"
+  },
+  {
+   "sku": "VRT-11523",
+   "alan": "max_delivery_ls",
+   "deger": 16.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11523.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 16.67"
+  },
+  {
+   "sku": "VRT-11524",
+   "alan": "max_delivery_ls",
+   "deger": 27.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11524.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27.78"
+  },
+  {
+   "sku": "VRT-11525",
+   "alan": "max_delivery_ls",
+   "deger": 27.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11525.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27.78"
+  },
+  {
+   "sku": "VRT-11526",
+   "alan": "max_delivery_ls",
+   "deger": 16.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11526.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 16.67"
+  },
+  {
+   "sku": "VRT-11527",
+   "alan": "max_delivery_ls",
+   "deger": 27.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11527.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27.78"
+  },
+  {
+   "sku": "VRT-11528",
+   "alan": "max_delivery_ls",
+   "deger": 16.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11528.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 16.67"
+  },
+  {
+   "sku": "VRT-11531",
+   "alan": "max_delivery_ls",
+   "deger": 27.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11531.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27.78"
+  },
+  {
+   "sku": "VRT-11532",
+   "alan": "max_delivery_ls",
+   "deger": 16.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11532.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 16.67"
+  },
+  {
+   "sku": "VRT-11533",
+   "alan": "max_delivery_ls",
+   "deger": 27.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11533.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27.78"
+  },
+  {
+   "sku": "VRT-11534",
+   "alan": "max_delivery_ls",
+   "deger": 16.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11534.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 16.67"
+  },
+  {
+   "sku": "VRT-11535",
+   "alan": "max_delivery_ls",
+   "deger": 27.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11535.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27.78"
+  },
+  {
+   "sku": "VRT-11536",
+   "alan": "max_delivery_ls",
+   "deger": 27.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11536.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27.78"
+  },
+  {
+   "sku": "VRT-11537",
+   "alan": "max_delivery_ls",
+   "deger": 16.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11537.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 16.67"
+  },
+  {
+   "sku": "VRT-11538",
+   "alan": "max_delivery_ls",
+   "deger": 27.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11538.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27.78"
+  },
+  {
+   "sku": "VRT-11541",
+   "alan": "max_delivery_ls",
+   "deger": 16.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11541.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 16.67"
+  },
+  {
+   "sku": "VRT-11542",
+   "alan": "max_delivery_ls",
+   "deger": 27.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11542.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27.78"
+  },
+  {
+   "sku": "VRT-11543",
+   "alan": "max_delivery_ls",
+   "deger": 27.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11543.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27.78"
+  },
+  {
+   "sku": "VRT-11544",
+   "alan": "max_delivery_ls",
+   "deger": 16.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11544.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 16.67"
+  },
+  {
+   "sku": "VRT-11545",
+   "alan": "max_delivery_ls",
+   "deger": 27.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11545.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27.78"
+  },
+  {
+   "sku": "VRT-11546",
+   "alan": "max_delivery_ls",
+   "deger": 16.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11546.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 16.67"
+  },
+  {
+   "sku": "VRT-11547",
+   "alan": "max_delivery_ls",
+   "deger": 27.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11547.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 27.78"
+  },
+  {
+   "sku": "VRT-11903",
+   "alan": "motor_type",
+   "deger": "AC",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-11903.t.motor_type (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_type: \"AC\""
+  },
+  {
+   "sku": "VRT-12101",
+   "alan": "max_delivery_ls",
+   "deger": 111.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-12101.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 111.11"
+  },
+  {
+   "sku": "VRT-12106",
+   "alan": "max_delivery_ls",
+   "deger": 97.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-12106.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 97.22"
+  },
+  {
+   "sku": "VRT-12108",
+   "alan": "motor_type",
+   "deger": "AC",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-12108.t.motor_type (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_type: \"AC\""
+  },
+  {
+   "sku": "VRT-12219",
+   "alan": "max_delivery_ls",
+   "deger": 33.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-12219.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 33.33"
+  },
+  {
+   "sku": "VRT-12431",
+   "alan": "max_delivery_ls",
+   "deger": 16.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-12431.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 16.67"
+  },
+  {
+   "sku": "VRT-12432",
+   "alan": "max_delivery_ls",
+   "deger": 16.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-12432.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 16.67"
+  },
+  {
+   "sku": "VRT-12434",
+   "alan": "max_delivery_ls",
+   "deger": 10.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-12434.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 10.56"
+  },
+  {
+   "sku": "VRT-12435",
+   "alan": "max_delivery_ls",
+   "deger": 11.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-12435.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 11.11"
+  },
+  {
+   "sku": "VRT-12436",
+   "alan": "max_delivery_ls",
+   "deger": 10.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-12436.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 10.56"
+  },
+  {
+   "sku": "VRT-12437",
+   "alan": "max_delivery_ls",
+   "deger": 11.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-12437.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 11.11"
+  },
+  {
+   "sku": "VRT-12443",
+   "alan": "max_delivery_ls",
+   "deger": 10.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-12443.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 10.56"
+  },
+  {
+   "sku": "VRT-12444",
+   "alan": "max_delivery_ls",
+   "deger": 11.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-12444.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 11.11"
+  },
+  {
+   "sku": "VRT-15000",
+   "alan": "max_delivery_ls",
+   "deger": 208.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15000.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 208.33"
+  },
+  {
+   "sku": "VRT-15261",
+   "alan": "max_ambient_temp_c",
+   "deger": 80,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15261.t.max_ambient_temp_c (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_ambient_temp_c: 80"
+  },
+  {
+   "sku": "VRT-15261",
+   "alan": "max_delivery_ls",
+   "deger": 719.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15261.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 719.44"
+  },
+  {
+   "sku": "VRT-15262",
+   "alan": "max_ambient_temp_c",
+   "deger": 80,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15262.t.max_ambient_temp_c (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_ambient_temp_c: 80"
+  },
+  {
+   "sku": "VRT-15262",
+   "alan": "max_delivery_ls",
+   "deger": 1002.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15262.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1002.78"
+  },
+  {
+   "sku": "VRT-15263",
+   "alan": "max_ambient_temp_c",
+   "deger": 80,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15263.t.max_ambient_temp_c (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_ambient_temp_c: 80"
+  },
+  {
+   "sku": "VRT-15263",
+   "alan": "max_delivery_ls",
+   "deger": 1483.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15263.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1483.33"
+  },
+  {
+   "sku": "VRT-15264",
+   "alan": "max_ambient_temp_c",
+   "deger": 80,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15264.t.max_ambient_temp_c (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_ambient_temp_c: 80"
+  },
+  {
+   "sku": "VRT-15264",
+   "alan": "max_delivery_ls",
+   "deger": 2186.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15264.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2186.11"
+  },
+  {
+   "sku": "VRT-15265",
+   "alan": "max_ambient_temp_c",
+   "deger": 80,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15265.t.max_ambient_temp_c (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_ambient_temp_c: 80"
+  },
+  {
+   "sku": "VRT-15265",
+   "alan": "max_delivery_ls",
+   "deger": 2897.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15265.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2897.22"
+  },
+  {
+   "sku": "VRT-15266",
+   "alan": "max_ambient_temp_c",
+   "deger": 80,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15266.t.max_ambient_temp_c (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_ambient_temp_c: 80"
+  },
+  {
+   "sku": "VRT-15266",
+   "alan": "max_delivery_ls",
+   "deger": 4177.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15266.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 4177.78"
+  },
+  {
+   "sku": "VRT-15267",
+   "alan": "max_ambient_temp_c",
+   "deger": 80,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15267.t.max_ambient_temp_c (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_ambient_temp_c: 80"
+  },
+  {
+   "sku": "VRT-15267",
+   "alan": "max_delivery_ls",
+   "deger": 6263.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15267.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 6263.89"
+  },
+  {
+   "sku": "VRT-15271",
+   "alan": "max_delivery_ls",
+   "deger": 127.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15271.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 127.78"
+  },
+  {
+   "sku": "VRT-15272",
+   "alan": "max_delivery_ls",
+   "deger": 211.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15272.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 211.11"
+  },
+  {
+   "sku": "VRT-15273",
+   "alan": "max_delivery_ls",
+   "deger": 241.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15273.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 241.67"
+  },
+  {
+   "sku": "VRT-15274",
+   "alan": "max_delivery_ls",
+   "deger": 455.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15274.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 455.56"
+  },
+  {
+   "sku": "VRT-15275",
+   "alan": "max_delivery_ls",
+   "deger": 877.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15275.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 877.78"
+  },
+  {
+   "sku": "VRT-15276",
+   "alan": "max_delivery_ls",
+   "deger": 1358.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15276.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1358.33"
+  },
+  {
+   "sku": "VRT-15277",
+   "alan": "max_delivery_ls",
+   "deger": 1931.94,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15277.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1931.94"
+  },
+  {
+   "sku": "VRT-15278",
+   "alan": "max_delivery_ls",
+   "deger": 3847.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15278.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 3847.22"
+  },
+  {
+   "sku": "VRT-15279",
+   "alan": "max_delivery_ls",
+   "deger": 4472.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15279.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 4472.22"
+  },
+  {
+   "sku": "VRT-15301",
+   "alan": "max_ambient_temp_c",
+   "deger": 80,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15301.t.max_ambient_temp_c (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_ambient_temp_c: 80"
+  },
+  {
+   "sku": "VRT-15301",
+   "alan": "max_delivery_ls",
+   "deger": 716.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15301.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 716.67"
+  },
+  {
+   "sku": "VRT-15302",
+   "alan": "max_ambient_temp_c",
+   "deger": 80,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15302.t.max_ambient_temp_c (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_ambient_temp_c: 80"
+  },
+  {
+   "sku": "VRT-15302",
+   "alan": "max_delivery_ls",
+   "deger": 1002.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15302.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1002.78"
+  },
+  {
+   "sku": "VRT-15303",
+   "alan": "max_absorbed_power_w",
+   "deger": 620,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15303.t.max_absorbed_power_w (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_absorbed_power_w: 620"
+  },
+  {
+   "sku": "VRT-15303",
+   "alan": "max_ambient_temp_c",
+   "deger": 80,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15303.t.max_ambient_temp_c (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_ambient_temp_c: 80"
+  },
+  {
+   "sku": "VRT-15303",
+   "alan": "max_delivery_ls",
+   "deger": 1483.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15303.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1483.33"
+  },
+  {
+   "sku": "VRT-15305",
+   "alan": "max_absorbed_power_w",
+   "deger": 330,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15305.t.max_absorbed_power_w (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_absorbed_power_w: 330"
+  },
+  {
+   "sku": "VRT-15307",
+   "alan": "max_absorbed_power_w",
+   "deger": 1120,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15307.t.max_absorbed_power_w (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_absorbed_power_w: 1120"
+  },
+  {
+   "sku": "VRT-15308",
+   "alan": "max_absorbed_power_w",
+   "deger": 1840,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15308.t.max_absorbed_power_w (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_absorbed_power_w: 1840"
+  },
+  {
+   "sku": "VRT-15309",
+   "alan": "max_absorbed_power_w",
+   "deger": 3200,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15309.t.max_absorbed_power_w (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_absorbed_power_w: 3200"
+  },
+  {
+   "sku": "VRT-15310",
+   "alan": "max_absorbed_power_w",
+   "deger": 6100,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15310.t.max_absorbed_power_w (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_absorbed_power_w: 6100"
+  },
+  {
+   "sku": "VRT-15311",
+   "alan": "max_delivery_ls",
+   "deger": 5166.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15311.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 5166.67"
+  },
+  {
+   "sku": "VRT-15312",
+   "alan": "max_delivery_ls",
+   "deger": 1461.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15312.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1461.11"
+  },
+  {
+   "sku": "VRT-15312",
+   "alan": "max_static_pressure_pa",
+   "deger": 1452.1,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15312.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 1452.1"
+  },
+  {
+   "sku": "VRT-15313",
+   "alan": "max_delivery_ls",
+   "deger": 719.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15313.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 719.44"
+  },
+  {
+   "sku": "VRT-15313",
+   "alan": "max_static_pressure_pa",
+   "deger": 348.8,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15313.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 348.8"
+  },
+  {
+   "sku": "VRT-15314",
+   "alan": "max_delivery_ls",
+   "deger": 1002.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15314.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1002.78"
+  },
+  {
+   "sku": "VRT-15314",
+   "alan": "max_static_pressure_pa",
+   "deger": 427.6,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15314.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 427.6"
+  },
+  {
+   "sku": "VRT-15315",
+   "alan": "max_static_pressure_pa",
+   "deger": 528.6,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15315.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 528.6"
+  },
+  {
+   "sku": "VRT-15316",
+   "alan": "max_delivery_ls",
+   "deger": 2186.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15316.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2186.11"
+  },
+  {
+   "sku": "VRT-15316",
+   "alan": "max_static_pressure_pa",
+   "deger": 699.6,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15316.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 699.6"
+  },
+  {
+   "sku": "VRT-15317",
+   "alan": "max_delivery_ls",
+   "deger": 2897.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15317.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2897.22"
+  },
+  {
+   "sku": "VRT-15317",
+   "alan": "max_static_pressure_pa",
+   "deger": 863.2,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15317.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 863.2"
+  },
+  {
+   "sku": "VRT-15318",
+   "alan": "max_delivery_ls",
+   "deger": 4177.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15318.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 4177.78"
+  },
+  {
+   "sku": "VRT-15318",
+   "alan": "max_static_pressure_pa",
+   "deger": 1055.2,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15318.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 1055.2"
+  },
+  {
+   "sku": "VRT-15319",
+   "alan": "max_delivery_ls",
+   "deger": 6263.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15319.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 6263.89"
+  },
+  {
+   "sku": "VRT-15319",
+   "alan": "max_static_pressure_pa",
+   "deger": 1372.6,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15319.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 1372.6"
+  },
+  {
+   "sku": "VRT-15320",
+   "alan": "max_delivery_ls",
+   "deger": 1902.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15320.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1902.78"
+  },
+  {
+   "sku": "VRT-15320",
+   "alan": "max_static_pressure_pa",
+   "deger": 373.9,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15320.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 373.9"
+  },
+  {
+   "sku": "VRT-15321",
+   "alan": "max_delivery_ls",
+   "deger": 2783.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15321.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2783.33"
+  },
+  {
+   "sku": "VRT-15321",
+   "alan": "max_static_pressure_pa",
+   "deger": 468.6,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15321.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 468.6"
+  },
+  {
+   "sku": "VRT-15322",
+   "alan": "max_delivery_ls",
+   "deger": 4116.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15322.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 4116.67"
+  },
+  {
+   "sku": "VRT-15322",
+   "alan": "max_static_pressure_pa",
+   "deger": 594.7,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15322.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 594.7"
+  },
+  {
+   "sku": "VRT-15323",
+   "alan": "max_delivery_ls",
+   "deger": 719.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15323.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 719.44"
+  },
+  {
+   "sku": "VRT-15323",
+   "alan": "max_static_pressure_pa",
+   "deger": 353.9,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15323.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 353.9"
+  },
+  {
+   "sku": "VRT-15324",
+   "alan": "max_delivery_ls",
+   "deger": 1002.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15324.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1002.78"
+  },
+  {
+   "sku": "VRT-15324",
+   "alan": "max_static_pressure_pa",
+   "deger": 429.6,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15324.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 429.6"
+  },
+  {
+   "sku": "VRT-15325",
+   "alan": "max_delivery_ls",
+   "deger": 1483.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15325.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1483.33"
+  },
+  {
+   "sku": "VRT-15325",
+   "alan": "max_static_pressure_pa",
+   "deger": 528.5,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15325.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 528.5"
+  },
+  {
+   "sku": "VRT-15326",
+   "alan": "max_delivery_ls",
+   "deger": 719.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15326.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 719.44"
+  },
+  {
+   "sku": "VRT-15326",
+   "alan": "max_static_pressure_pa",
+   "deger": 354.9,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15326.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 354.9"
+  },
+  {
+   "sku": "VRT-15327",
+   "alan": "max_delivery_ls",
+   "deger": 1002.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15327.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1002.78"
+  },
+  {
+   "sku": "VRT-15327",
+   "alan": "max_static_pressure_pa",
+   "deger": 427.7,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15327.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 427.7"
+  },
+  {
+   "sku": "VRT-15328",
+   "alan": "max_delivery_ls",
+   "deger": 1483.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15328.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1483.33"
+  },
+  {
+   "sku": "VRT-15328",
+   "alan": "max_static_pressure_pa",
+   "deger": 529.3,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15328.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 529.3"
+  },
+  {
+   "sku": "VRT-15329",
+   "alan": "max_delivery_ls",
+   "deger": 2186.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15329.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2186.11"
+  },
+  {
+   "sku": "VRT-15329",
+   "alan": "max_static_pressure_pa",
+   "deger": 697.3,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15329.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 697.3"
+  },
+  {
+   "sku": "VRT-15330",
+   "alan": "max_delivery_ls",
+   "deger": 2897.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15330.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2897.22"
+  },
+  {
+   "sku": "VRT-15330",
+   "alan": "max_static_pressure_pa",
+   "deger": 863.2,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15330.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 863.2"
+  },
+  {
+   "sku": "VRT-15331",
+   "alan": "max_delivery_ls",
+   "deger": 4177.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15331.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 4177.78"
+  },
+  {
+   "sku": "VRT-15331",
+   "alan": "max_static_pressure_pa",
+   "deger": 1054.9,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15331.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 1054.9"
+  },
+  {
+   "sku": "VRT-15332",
+   "alan": "max_delivery_ls",
+   "deger": 6263.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15332.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 6263.89"
+  },
+  {
+   "sku": "VRT-15332",
+   "alan": "max_static_pressure_pa",
+   "deger": 1370.1,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-15332.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 1370.1"
+  },
+  {
+   "sku": "VRT-16087",
+   "alan": "max_delivery_ls",
+   "deger": 173.61,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16087.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 173.61"
+  },
+  {
+   "sku": "VRT-16088",
+   "alan": "max_delivery_ls",
+   "deger": 183.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16088.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 183.33"
+  },
+  {
+   "sku": "VRT-16089",
+   "alan": "max_delivery_ls",
+   "deger": 188.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16089.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 188.89"
+  },
+  {
+   "sku": "VRT-16091",
+   "alan": "max_delivery_ls",
+   "deger": 70,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16091.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 70"
+  },
+  {
+   "sku": "VRT-16092",
+   "alan": "max_delivery_ls",
+   "deger": 91.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16092.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 91.11"
+  },
+  {
+   "sku": "VRT-16093",
+   "alan": "max_delivery_ls",
+   "deger": 97.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16093.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 97.22"
+  },
+  {
+   "sku": "VRT-16107",
+   "alan": "max_delivery_ls",
+   "deger": 94.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16107.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 94.44"
+  },
+  {
+   "sku": "VRT-16108",
+   "alan": "max_delivery_ls",
+   "deger": 125,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16108.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 125"
+  },
+  {
+   "sku": "VRT-16109",
+   "alan": "max_delivery_ls",
+   "deger": 138.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16109.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 138.89"
+  },
+  {
+   "sku": "VRT-16153",
+   "alan": "max_delivery_ls",
+   "deger": 213.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16153.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 213.89"
+  },
+  {
+   "sku": "VRT-16155",
+   "alan": "max_delivery_ls",
+   "deger": 291.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16155.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 291.67"
+  },
+  {
+   "sku": "VRT-16156",
+   "alan": "max_delivery_ls",
+   "deger": 361.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16156.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 361.11"
+  },
+  {
+   "sku": "VRT-16157",
+   "alan": "max_delivery_ls",
+   "deger": 500,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16157.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 500"
+  },
+  {
+   "sku": "VRT-16257",
+   "alan": "max_delivery_ls",
+   "deger": 215.28,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16257.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 215.28"
+  },
+  {
+   "sku": "VRT-16258",
+   "alan": "max_delivery_ls",
+   "deger": 233.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16258.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 233.33"
+  },
+  {
+   "sku": "VRT-16259",
+   "alan": "max_delivery_ls",
+   "deger": 273.61,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16259.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 273.61"
+  },
+  {
+   "sku": "VRT-16277",
+   "alan": "max_delivery_ls",
+   "deger": 97.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16277.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 97.22"
+  },
+  {
+   "sku": "VRT-16278",
+   "alan": "max_delivery_ls",
+   "deger": 138.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16278.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 138.89"
+  },
+  {
+   "sku": "VRT-16279",
+   "alan": "max_delivery_ls",
+   "deger": 261.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16279.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 261.11"
+  },
+  {
+   "sku": "VRT-16280",
+   "alan": "max_delivery_ls",
+   "deger": 300,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16280.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 300"
+  },
+  {
+   "sku": "VRT-16281",
+   "alan": "max_delivery_ls",
+   "deger": 336.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-16281.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 336.11"
+  },
+  {
+   "sku": "VRT-17143",
+   "alan": "max_delivery_ls",
+   "deger": 55.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17143.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 55.56"
+  },
+  {
+   "sku": "VRT-17144",
+   "alan": "max_delivery_ls",
+   "deger": 70.83,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17144.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 70.83"
+  },
+  {
+   "sku": "VRT-17145",
+   "alan": "max_delivery_ls",
+   "deger": 101.39,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17145.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 101.39"
+  },
+  {
+   "sku": "VRT-17146",
+   "alan": "max_delivery_ls",
+   "deger": 152.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17146.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 152.78"
+  },
+  {
+   "sku": "VRT-17147",
+   "alan": "max_delivery_ls",
+   "deger": 152.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17147.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 152.78"
+  },
+  {
+   "sku": "VRT-17148",
+   "alan": "max_delivery_ls",
+   "deger": 263.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17148.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 263.89"
+  },
+  {
+   "sku": "VRT-17149",
+   "alan": "max_delivery_ls",
+   "deger": 275,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17149.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 275"
+  },
+  {
+   "sku": "VRT-17158",
+   "alan": "max_delivery_ls",
+   "deger": 72.2,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17158.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 72.2"
+  },
+  {
+   "sku": "VRT-17158",
+   "alan": "voltage_v",
+   "deger": 230,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17158.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 230"
+  },
+  {
+   "sku": "VRT-17159",
+   "alan": "max_delivery_ls",
+   "deger": 84.7,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17159.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 84.7"
+  },
+  {
+   "sku": "VRT-17159",
+   "alan": "voltage_v",
+   "deger": 230,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17159.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 230"
+  },
+  {
+   "sku": "VRT-17167",
+   "alan": "max_delivery_ls",
+   "deger": 305.6,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17167.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 305.6"
+  },
+  {
+   "sku": "VRT-17167",
+   "alan": "voltage_v",
+   "deger": 230,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17167.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 230"
+  },
+  {
+   "sku": "VRT-17168",
+   "alan": "max_delivery_ls",
+   "deger": 416.7,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17168.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 416.7"
+  },
+  {
+   "sku": "VRT-17168",
+   "alan": "voltage_v",
+   "deger": 230,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17168.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 230"
+  },
+  {
+   "sku": "VRT-17169",
+   "alan": "max_delivery_ls",
+   "deger": 711.1,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17169.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 711.1"
+  },
+  {
+   "sku": "VRT-17169",
+   "alan": "voltage_v",
+   "deger": 230,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17169.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 230"
+  },
+  {
+   "sku": "VRT-17177",
+   "alan": "max_delivery_ls",
+   "deger": 315.28,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17177.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 315.28"
+  },
+  {
+   "sku": "VRT-17178",
+   "alan": "max_delivery_ls",
+   "deger": 102.8,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17178.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 102.8"
+  },
+  {
+   "sku": "VRT-17178",
+   "alan": "voltage_v",
+   "deger": 230,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17178.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 230"
+  },
+  {
+   "sku": "VRT-17179",
+   "alan": "max_delivery_ls",
+   "deger": 163.9,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17179.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 163.9"
+  },
+  {
+   "sku": "VRT-17179",
+   "alan": "voltage_v",
+   "deger": 230,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17179.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 230"
+  },
+  {
+   "sku": "VRT-17183",
+   "alan": "max_delivery_ls",
+   "deger": 175,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17183.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 175"
+  },
+  {
+   "sku": "VRT-17183",
+   "alan": "voltage_v",
+   "deger": 230,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17183.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 230"
+  },
+  {
+   "sku": "VRT-17184",
+   "alan": "max_delivery_ls",
+   "deger": 55.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17184.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 55.56"
+  },
+  {
+   "sku": "VRT-17185",
+   "alan": "max_delivery_ls",
+   "deger": 70.83,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17185.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 70.83"
+  },
+  {
+   "sku": "VRT-17186",
+   "alan": "max_delivery_ls",
+   "deger": 101.39,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17186.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 101.39"
+  },
+  {
+   "sku": "VRT-17187",
+   "alan": "max_delivery_ls",
+   "deger": 152.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17187.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 152.78"
+  },
+  {
+   "sku": "VRT-17188",
+   "alan": "max_delivery_ls",
+   "deger": 152.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17188.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 152.78"
+  },
+  {
+   "sku": "VRT-17189",
+   "alan": "max_delivery_ls",
+   "deger": 263.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17189.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 263.89"
+  },
+  {
+   "sku": "VRT-17197",
+   "alan": "max_delivery_ls",
+   "deger": 275,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-17197.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 275"
+  },
+  {
+   "sku": "VRT-25095",
+   "alan": "motor_type",
+   "deger": "AC",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-25095.t.motor_type (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_type: \"AC\""
+  },
+  {
+   "sku": "VRT-25096",
+   "alan": "motor_type",
+   "deger": "AC",
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-25096.t.motor_type (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.motor_type: \"AC\""
+  },
+  {
+   "sku": "VRT-253080106XN",
+   "alan": "max_delivery_ls",
+   "deger": 69.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-253080106XN.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 69.44"
+  },
+  {
+   "sku": "VRT-253090106XE",
+   "alan": "max_delivery_ls",
+   "deger": 115,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-253090106XE.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 115"
+  },
+  {
+   "sku": "VRT-253110106XN",
+   "alan": "max_delivery_ls",
+   "deger": 300,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-253110106XN.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 300"
+  },
+  {
+   "sku": "VRT-253260106XN",
+   "alan": "max_delivery_ls",
+   "deger": 508.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-253260106XN.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 508.33"
+  },
+  {
+   "sku": "VRT-253320106XN",
+   "alan": "max_delivery_ls",
+   "deger": 786.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-253320106XN.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 786.11"
+  },
+  {
+   "sku": "VRT-253410106XN",
+   "alan": "max_delivery_ls",
+   "deger": 994.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-253410106XN.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 994.44"
+  },
+  {
+   "sku": "VRT-253420106XN",
+   "alan": "max_delivery_ls",
+   "deger": 1500,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-253420106XN.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1500"
+  },
+  {
+   "sku": "VRT-253490106XN",
+   "alan": "max_delivery_ls",
+   "deger": 1630.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-253490106XN.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1630.56"
+  },
+  {
+   "sku": "VRT-253510106XN",
+   "alan": "max_delivery_ls",
+   "deger": 2936.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-253510106XN.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2936.11"
+  },
+  {
+   "sku": "VRT-253530121XN",
+   "alan": "max_delivery_ls",
+   "deger": 3472.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-253530121XN.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 3472.22"
+  },
+  {
+   "sku": "VRT-40320",
+   "alan": "max_delivery_ls",
+   "deger": 318.06,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40320.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 318.06"
+  },
+  {
+   "sku": "VRT-40321",
+   "alan": "max_delivery_ls",
+   "deger": 472.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40321.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 472.22"
+  },
+  {
+   "sku": "VRT-40322",
+   "alan": "max_delivery_ls",
+   "deger": 722.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40322.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 722.22"
+  },
+  {
+   "sku": "VRT-40323",
+   "alan": "max_delivery_ls",
+   "deger": 1002.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40323.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1002.78"
+  },
+  {
+   "sku": "VRT-40324",
+   "alan": "max_delivery_ls",
+   "deger": 1302.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40324.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1302.78"
+  },
+  {
+   "sku": "VRT-40325",
+   "alan": "max_delivery_ls",
+   "deger": 326.39,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40325.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 326.39"
+  },
+  {
+   "sku": "VRT-40326",
+   "alan": "max_delivery_ls",
+   "deger": 503.06,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40326.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 503.06"
+  },
+  {
+   "sku": "VRT-40327",
+   "alan": "max_delivery_ls",
+   "deger": 707.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40327.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 707.78"
+  },
+  {
+   "sku": "VRT-40328",
+   "alan": "max_delivery_ls",
+   "deger": 961.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40328.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 961.11"
+  },
+  {
+   "sku": "VRT-40329",
+   "alan": "max_delivery_ls",
+   "deger": 1230.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40329.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1230.56"
+  },
+  {
+   "sku": "VRT-40330",
+   "alan": "max_delivery_ls",
+   "deger": 1416.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40330.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1416.67"
+  },
+  {
+   "sku": "VRT-40331",
+   "alan": "max_delivery_ls",
+   "deger": 1819.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40331.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1819.44"
+  },
+  {
+   "sku": "VRT-40332",
+   "alan": "max_delivery_ls",
+   "deger": 1416.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40332.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1416.67"
+  },
+  {
+   "sku": "VRT-40333",
+   "alan": "max_delivery_ls",
+   "deger": 994.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40333.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 994.44"
+  },
+  {
+   "sku": "VRT-40703",
+   "alan": "max_delivery_ls",
+   "deger": 513.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40703.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 513.89"
+  },
+  {
+   "sku": "VRT-40903",
+   "alan": "max_delivery_ls",
+   "deger": 875,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-40903.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 875"
+  },
+  {
+   "sku": "VRT-41219",
+   "alan": "max_delivery_ls",
+   "deger": 1250,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-41219.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1250"
+  },
+  {
+   "sku": "VRT-41459",
+   "alan": "max_delivery_ls",
+   "deger": 1944.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-41459.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1944.44"
+  },
+  {
+   "sku": "VRT-42259",
+   "alan": "max_delivery_ls",
+   "deger": 827.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-42259.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 827.78"
+  },
+  {
+   "sku": "VRT-42302",
+   "alan": "max_delivery_ls",
+   "deger": 972.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-42302.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 972.22"
+  },
+  {
+   "sku": "VRT-42304",
+   "alan": "max_delivery_ls",
+   "deger": 566.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-42304.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 566.67"
+  },
+  {
+   "sku": "VRT-42308",
+   "alan": "max_delivery_ls",
+   "deger": 1440.83,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-42308.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1440.83"
+  },
+  {
+   "sku": "VRT-42314",
+   "alan": "max_delivery_ls",
+   "deger": 875,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-42314.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 875"
+  },
+  {
+   "sku": "VRT-42324",
+   "alan": "max_delivery_ls",
+   "deger": 1208.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-42324.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1208.33"
+  },
+  {
+   "sku": "VRT-42327",
+   "alan": "max_delivery_ls",
+   "deger": 1935,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-42327.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1935"
+  },
+  {
+   "sku": "VRT-42334",
+   "alan": "max_delivery_ls",
+   "deger": 1694.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-42334.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1694.44"
+  },
+  {
+   "sku": "VRT-42335",
+   "alan": "max_delivery_ls",
+   "deger": 1888.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-42335.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1888.89"
+  },
+  {
+   "sku": "VRT-42336",
+   "alan": "max_delivery_ls",
+   "deger": 2570.83,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-42336.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2570.83"
+  },
+  {
+   "sku": "VRT-42344",
+   "alan": "max_delivery_ls",
+   "deger": 2444.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-42344.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2444.44"
+  },
+  {
+   "sku": "VRT-42374",
+   "alan": "max_delivery_ls",
+   "deger": 4027.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-42374.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 4027.78"
+  },
+  {
+   "sku": "VRT-43151",
+   "alan": "max_delivery_ls",
+   "deger": 705.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43151.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 705.56"
+  },
+  {
+   "sku": "VRT-43152",
+   "alan": "max_delivery_ls",
+   "deger": 1433.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43152.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1433.33"
+  },
+  {
+   "sku": "VRT-43153",
+   "alan": "max_delivery_ls",
+   "deger": 705.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43153.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 705.56"
+  },
+  {
+   "sku": "VRT-43154",
+   "alan": "max_delivery_ls",
+   "deger": 983.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43154.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 983.33"
+  },
+  {
+   "sku": "VRT-43155",
+   "alan": "max_delivery_ls",
+   "deger": 983.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43155.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 983.33"
+  },
+  {
+   "sku": "VRT-43156",
+   "alan": "max_delivery_ls",
+   "deger": 1455.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43156.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1455.56"
+  },
+  {
+   "sku": "VRT-43157",
+   "alan": "max_delivery_ls",
+   "deger": 1455.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43157.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1455.56"
+  },
+  {
+   "sku": "VRT-43158",
+   "alan": "max_delivery_ls",
+   "deger": 2144.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43158.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2144.44"
+  },
+  {
+   "sku": "VRT-43159",
+   "alan": "max_delivery_ls",
+   "deger": 2841.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43159.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2841.67"
+  },
+  {
+   "sku": "VRT-43160",
+   "alan": "max_delivery_ls",
+   "deger": 1866.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43160.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1866.67"
+  },
+  {
+   "sku": "VRT-43161",
+   "alan": "max_delivery_ls",
+   "deger": 4094.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43161.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 4094.44"
+  },
+  {
+   "sku": "VRT-43162",
+   "alan": "max_delivery_ls",
+   "deger": 2727.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43162.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2727.78"
+  },
+  {
+   "sku": "VRT-43163",
+   "alan": "max_delivery_ls",
+   "deger": 6138.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43163.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 6138.89"
+  },
+  {
+   "sku": "VRT-43164",
+   "alan": "max_delivery_ls",
+   "deger": 4036.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43164.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 4036.11"
+  },
+  {
+   "sku": "VRT-43165",
+   "alan": "max_delivery_ls",
+   "deger": 705.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43165.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 705.56"
+  },
+  {
+   "sku": "VRT-43166",
+   "alan": "max_delivery_ls",
+   "deger": 983.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43166.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 983.33"
+  },
+  {
+   "sku": "VRT-43167",
+   "alan": "max_delivery_ls",
+   "deger": 1455.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43167.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1455.56"
+  },
+  {
+   "sku": "VRT-43168",
+   "alan": "max_delivery_ls",
+   "deger": 2144.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43168.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2144.44"
+  },
+  {
+   "sku": "VRT-43169",
+   "alan": "max_delivery_ls",
+   "deger": 2841.67,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43169.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 2841.67"
+  },
+  {
+   "sku": "VRT-43170",
+   "alan": "max_delivery_ls",
+   "deger": 4094.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43170.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 4094.44"
+  },
+  {
+   "sku": "VRT-43171",
+   "alan": "max_delivery_ls",
+   "deger": 6138.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-43171.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 6138.89"
+  },
+  {
+   "sku": "VRT-61181",
+   "alan": "max_delivery_ls",
+   "deger": 22055.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61181.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 22055.56"
+  },
+  {
+   "sku": "VRT-61181",
+   "alan": "voltage_v",
+   "deger": 230,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61181.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 230"
+  },
+  {
+   "sku": "VRT-61182",
+   "alan": "max_delivery_ls",
+   "deger": 28611.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61182.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 28611.11"
+  },
+  {
+   "sku": "VRT-61182",
+   "alan": "voltage_v",
+   "deger": 230,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61182.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 230"
+  },
+  {
+   "sku": "VRT-61186",
+   "alan": "max_delivery_ls",
+   "deger": 22055.56,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61186.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 22055.56"
+  },
+  {
+   "sku": "VRT-61186",
+   "alan": "voltage_v",
+   "deger": 400,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61186.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 400"
+  },
+  {
+   "sku": "VRT-61187",
+   "alan": "max_delivery_ls",
+   "deger": 28611.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61187.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 28611.11"
+  },
+  {
+   "sku": "VRT-61187",
+   "alan": "voltage_v",
+   "deger": 400,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61187.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 400"
+  },
+  {
+   "sku": "VRT-61188",
+   "alan": "max_delivery_ls",
+   "deger": 56944.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61188.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 56944.44"
+  },
+  {
+   "sku": "VRT-61188",
+   "alan": "voltage_v",
+   "deger": 400,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61188.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 400"
+  },
+  {
+   "sku": "VRT-61189",
+   "alan": "max_delivery_ls",
+   "deger": 70500,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61189.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 70500"
+  },
+  {
+   "sku": "VRT-61189",
+   "alan": "voltage_v",
+   "deger": 400,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61189.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 400"
+  },
+  {
+   "sku": "VRT-61190",
+   "alan": "max_delivery_ls",
+   "deger": 91888.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61190.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 91888.89"
+  },
+  {
+   "sku": "VRT-61190",
+   "alan": "voltage_v",
+   "deger": 400,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-61190.t.voltage_v (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.voltage_v: 400"
+  },
+  {
+   "sku": "VRT-65155",
+   "alan": "heating_power_w",
+   "deger": 6000,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-65155.t.heating_power_w (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.heating_power_w: 6000"
+  },
+  {
+   "sku": "VRT-65155",
+   "alan": "max_delivery_ls",
+   "deger": 333.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-65155.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 333.33"
+  },
+  {
+   "sku": "VRT-65156",
+   "alan": "heating_power_w",
+   "deger": 6000,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-65156.t.heating_power_w (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.heating_power_w: 6000"
+  },
+  {
+   "sku": "VRT-65156",
+   "alan": "max_delivery_ls",
+   "deger": 333.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-65156.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 333.33"
+  },
+  {
+   "sku": "VRT-65157",
+   "alan": "heating_power_w",
+   "deger": 8000,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-65157.t.heating_power_w (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.heating_power_w: 8000"
+  },
+  {
+   "sku": "VRT-65157",
+   "alan": "max_delivery_ls",
+   "deger": 472.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-65157.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 472.22"
+  },
+  {
+   "sku": "VRT-65158",
+   "alan": "heating_power_w",
+   "deger": 10000,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-65158.t.heating_power_w (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.heating_power_w: 10000"
+  },
+  {
+   "sku": "VRT-65158",
+   "alan": "max_delivery_ls",
+   "deger": 611.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-65158.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 611.11"
+  },
+  {
+   "sku": "VRT-65195",
+   "alan": "max_delivery_ls",
+   "deger": 388.89,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-65195.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 388.89"
+  },
+  {
+   "sku": "VRT-65196",
+   "alan": "max_delivery_ls",
+   "deger": 527.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-65196.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 527.78"
+  },
+  {
+   "sku": "VRT-65197",
+   "alan": "max_delivery_ls",
+   "deger": 694.44,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-65197.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 694.44"
+  },
+  {
+   "sku": "VRT-65198",
+   "alan": "max_delivery_ls",
+   "deger": 1000,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-65198.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1000"
+  },
+  {
+   "sku": "VRT-CA-IL-4020-ES-RECT",
+   "alan": "max_delivery_ls",
+   "deger": 198.61,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-4020-ES-RECT.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 198.61"
+  },
+  {
+   "sku": "VRT-CA-IL-4020-ES-RECT",
+   "alan": "max_static_pressure_pa",
+   "deger": 380,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-4020-ES-RECT.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 380"
+  },
+  {
+   "sku": "VRT-CA-IL-4020-ES-RECT",
+   "alan": "rpm_max",
+   "deger": 2800,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-4020-ES-RECT.t.rpm_max (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.rpm_max: 2800"
+  },
+  {
+   "sku": "VRT-CA-IL-5035-ES-RECT",
+   "alan": "max_delivery_ls",
+   "deger": 447.22,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-5035-ES-RECT.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 447.22"
+  },
+  {
+   "sku": "VRT-CA-IL-5035-ES-RECT",
+   "alan": "max_static_pressure_pa",
+   "deger": 440,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-5035-ES-RECT.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 440"
+  },
+  {
+   "sku": "VRT-CA-IL-5035-ES-RECT",
+   "alan": "rpm_max",
+   "deger": 2600,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-5035-ES-RECT.t.rpm_max (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.rpm_max: 2600"
+  },
+  {
+   "sku": "VRT-CA-IL-6040-ES-RECT",
+   "alan": "max_delivery_ls",
+   "deger": 886.11,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-6040-ES-RECT.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 886.11"
+  },
+  {
+   "sku": "VRT-CA-IL-6040-ES-RECT",
+   "alan": "max_static_pressure_pa",
+   "deger": 520,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-6040-ES-RECT.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 520"
+  },
+  {
+   "sku": "VRT-CA-IL-6040-ES-RECT",
+   "alan": "rpm_max",
+   "deger": 2400,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-6040-ES-RECT.t.rpm_max (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.rpm_max: 2400"
+  },
+  {
+   "sku": "VRT-CA-IL-7050-ES-RECT",
+   "alan": "max_delivery_ls",
+   "deger": 1408.33,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-7050-ES-RECT.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1408.33"
+  },
+  {
+   "sku": "VRT-CA-IL-7050-ES-RECT",
+   "alan": "max_static_pressure_pa",
+   "deger": 600,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-7050-ES-RECT.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 600"
+  },
+  {
+   "sku": "VRT-CA-IL-7050-ES-RECT",
+   "alan": "rpm_max",
+   "deger": 2000,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-7050-ES-RECT.t.rpm_max (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.rpm_max: 2000"
+  },
+  {
+   "sku": "VRT-CA-IL-8060-ES-RECT",
+   "alan": "max_delivery_ls",
+   "deger": 1952.78,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-8060-ES-RECT.t.max_delivery_ls (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_delivery_ls: 1952.78"
+  },
+  {
+   "sku": "VRT-CA-IL-8060-ES-RECT",
+   "alan": "max_static_pressure_pa",
+   "deger": 680,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-8060-ES-RECT.t.max_static_pressure_pa (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.max_static_pressure_pa: 680"
+  },
+  {
+   "sku": "VRT-CA-IL-8060-ES-RECT",
+   "alan": "rpm_max",
+   "deger": 1800,
+   "kural": "dogrudan",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.VRT-CA-IL-8060-ES-RECT.t.rpm_max (Design ürün kaydı; kaynak PDF'i okunmadı)",
+   "alinti": "t.rpm_max: 1800"
+  }
+ ],
+ "satirlar": [
+  {
+   "kod": "vortice-c-atex",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "C-ATEX",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-c-atex.sAdEn (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAdEn: \"C-ATEX\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-c-atex",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "C-ATEX",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-c-atex.sAd (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAd: \"C-ATEX\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-ca-es",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "CA ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-es.sAdEn (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAdEn: \"CA ES\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-ca-es",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "CA ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-es.sAd (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAd: \"CA ES\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-ca-in-line",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "CA-IN-LINE",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-in-line.sAdEn (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAdEn: \"CA-IN-LINE\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-ca-in-line",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "CA-IN-LINE",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-in-line.sAd (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAd: \"CA-IN-LINE\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-ca-md-e-rf",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "CA MD E RF",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-md-e-rf.sAdEn (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAdEn: \"CA MD E RF\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-ca-md-e-rf",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "CA MD E RF",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-md-e-rf.sAd (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAd: \"CA MD E RF\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-ca-md-e-w",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "CA MD E W",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-md-e-w.sAdEn (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAdEn: \"CA MD E W\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-ca-md-e-w",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "CA MD E W",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-md-e-w.sAd (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAd: \"CA MD E W\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-ca-v0",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "CA V0",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-v0.sAdEn (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAdEn: \"CA V0\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-ca-v0",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "CA V0",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-v0.sAd (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAd: \"CA V0\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-ca-we-d",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "CA WE D",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-ca-we-d.sAdEn (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAdEn: \"CA WE D\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-e-atex",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "E-ATEX",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-e-atex.sAdEn (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAdEn: \"E-ATEX\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-e-atex",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "E-ATEX",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-e-atex.sAd (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAd: \"E-ATEX\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-k-range",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "K",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-k-range.sAdEn (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAdEn: \"K\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-k-range",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "K",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-k-range.sAd (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAd: \"K\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-lineo-quiet-es",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "Lineo Quiet ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-lineo-quiet-es.sAdEn (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAdEn: \"Lineo Quiet ES\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-lineo-quiet-es",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "Lineo Quiet ES",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-lineo-quiet-es.sAd (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAd: \"Lineo Quiet ES\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-mpc-ed",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "MPC-ED",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-mpc-ed.sAdEn (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAdEn: \"MPC-ED\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-mpc-ed",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "MPC-ED",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-mpc-ed.sAd (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAd: \"MPC-ED\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-mpc-ed-f400",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "MPC-ED F400",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-mpc-ed-f400.sAdEn (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAdEn: \"MPC-ED F400\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-mpc-ed-f400",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "MPC-ED F400",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-mpc-ed-f400.sAd (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAd: \"MPC-ED F400\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-mpc-hp",
+   "alan": "kisa_ad_en",
+   "onceki": null,
+   "deger": "MPC-HP",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-mpc-hp.sAdEn (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAdEn: \"MPC-HP\"; canlıda şimdi boş"
+  },
+  {
+   "kod": "vortice-mpc-hp",
+   "alan": "kisa_ad_tr",
+   "onceki": null,
+   "deger": "MPC-HP",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json aile.vortice-mpc-hp.sAd (Ürün seri-adı yazımı; kaynak PDF'i okunmadı)",
+   "alinti": "sAd: \"MPC-HP\"; canlıda şimdi boş"
+  }
+ ]
+}

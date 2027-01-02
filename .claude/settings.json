@@ -165,11 +165,16 @@
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/push-kapisi.cjs\"",
             "statusMessage": "push-kapisi",
-            "timeout": 15
+            "timeout": 60
           },
           {
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/claimsiz-commit-uyarisi.cjs\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/find-kok-kapisi.cjs\"",
             "timeout": 10
           }
         ]
@@ -238,6 +243,21 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/kartsiz-emir-uyarisi.cjs\""
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/unopim-yazim-onayi-kapisi.cjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__ccd_session_mgmt__send_message",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/pencere-kilidi-kapisi.cjs\"",
+            "timeout": 10
           }
         ]
       },
@@ -275,6 +295,11 @@
           },
           {
             "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/kart-prototip-kapisi.cjs\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/kart-plan-baglantisi.cjs\""
           },
           {
@@ -292,6 +317,11 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/done-kanit-kapisi.cjs\""
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/vitrin-teslim-kapisi.cjs\"",
+            "timeout": 10
           }
         ]
       },
@@ -311,6 +341,16 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/sage-rol-etiketi-kapisi.cjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__wrongstack-mailbox__mailbox_manage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/mailbox-alici-kapisi.cjs\"",
             "timeout": 10
           }
         ]

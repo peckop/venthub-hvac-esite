@@ -1,0 +1,91 @@
+{
+ "paket": "ktl331-lineo-ozet-metin",
+ "onay_no": "942",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-331 kuru paket: dört Lineo ailesinin seri_kaydi.ozetMetin (metin tr/en; sinir yalnız doğrulanan cümleler). Canlıda bu dört ailede ozetMetin yok, yalnız ozet var (OPS ölçümü 25 Aralık 18:12). Kaynak prototip lineo.tr.json ve lineo.en.json ozet; sayfa atıfı metne konmaz. Pakette OLMAYAN: vortice-lineo sinir (iki cümle canlıyla çelişiyor ya da doğrulanamadı) ve vortice-lineo-es sinir (prototipte yok). Yalnız boş hücreye yazılır.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-kaynak-3857/lineo.tr.json",
+   "sha256": "ff8516868a2d94a1d816cbde339147088a3850441651573b6979d6468f955836"
+  },
+  {
+   "yol": "C:/tmp/prototip-kaynak-3857/lineo.en.json",
+   "sha256": "b0ceafd66ac5f5122c5cdadd05930ed05d2ddc9ba565152ef53d73ca98d5a18f"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.seri_kaydi.ozetMetin": {
+   "tur": "nesne"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.seri_kaydi.ozetMetin": 4
+ },
+ "beklenen_hedef": 4,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Ses emici kabuk taşımayan, kısa ve hafif gövdeli seri. Ø100–150 iki, Ø200–315 üç hızlı; hız DUO ya da TRIO-LINEO 503 seçiciyle veya elektronik ayarlayıcıyla seçilir.",
+     "en": "A series with a short, light body and no sound-absorbing shell. Ø100–150 have two speeds, Ø200–315 three; the speed is chosen with the DUO or TRIO-LINEO 503 selector or an electronic regulator."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/lineo.tr.json ve lineo.en.json, ozet.lineo",
+   "alinti": "Ses emici kabuk taşımayan, kısa ve hafif gövdeli seri. Ø100–150 iki, Ø200–315 üç hızlı; hız DUO ya da TRIO-LINEO 503 seç"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo-es",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Yuvarlak kanala seri bağlanan karışık akışlı (mixed flow) kanal fanı; konut, ticari ve endüstriyel mekânların havalandırması için yatay ya da dikey kurulur. LINEO ES, serinin fırçasız EC motorlu sürümüdür.",
+     "en": "Mixed-flow in-line fan connected in series with round ducting, installed horizontally or vertically for ventilation of residential, commercial and industrial premises. LINEO ES is the brushless EC motor version of the range."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/lineo.tr.json ve lineo.en.json, ozet.lineo-es",
+   "alinti": "Yuvarlak kanala seri bağlanan karışık akışlı (mixed flow) kanal fanı; konut, ticari ve endüstriyel mekânların havalandır"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo-quiet",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Dış gövdede bütünleşik ses emici kaplama vardır; Vortice’e göre amaç çevreye yayılan sesi azaltmak. AC motorlu modellerde pervane halkası kırmızı. T sürümünde zamanlayıcı fanı en yüksek hızda çalıştırır, süre 3–20 dk ayarlanır.",
+     "en": "The outer body carries an integrated sound-absorbing lining; according to Vortice its purpose is to reduce the sound radiated to the surroundings. Models with an AC motor have a red impeller ring. In the T version a timer runs the fan at top speed, adjustable from 3 to 20 min."
+    },
+    "sinir": {
+     "tr": "Kaplama gövdeyi uzatır ve ağırlaştırır: Ø100’de Quiet ES 639 mm ve 3,8 kg, Lineo ES 303 mm ve 2,3 kg. Yer dar ve ses ikincilse Lineo yeterli.",
+     "en": "The lining makes the body longer and heavier: at Ø100, Quiet ES is 639 mm and 3.8 kg, Lineo ES 303 mm and 2.3 kg. If space is tight and sound is secondary, Lineo is enough."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/lineo.tr.json ve lineo.en.json, ozet.lineo-quiet",
+   "alinti": "Dış gövdede bütünleşik ses emici kaplama vardır; Vortice’e göre amaç çevreye yayılan sesi azaltmak. AC motorlu modellerd"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo-quiet-es",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "EC motorlu sürümde pervane halkası yeşil. Tabloda 4, 6, 8 ve 10 V kademeleri verilir; hız kurulumda ayarlanır ya da 0–10 V sinyaliyle sürülür. Aynı çapta AC’den az güç çeker: Ø150, 10 V’ta 31 W, AC en yüksek hızda 50 W.",
+     "en": "The EC-motor version has a green impeller ring. Values are given for the 4, 6, 8 and 10 V steps; speed is set at installation or with a 0–10 V signal. It draws less power than the AC version of the same size: Ø150 at 10 V takes 31 W, the AC model 50 W at top speed."
+    },
+    "sinir": {
+     "tr": "Zamanlayıcılı T sürümü yalnız AC motorda (Ø100–Ø200) var. Hızın seçici ya da sensörle ayarlandığı basit kurulumda AC sürüm yeterli.",
+     "en": "The T version with timer exists only with the AC motor (Ø100–Ø200). For a simple installation where speed is set by a selector or a sensor, the AC version is enough."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/lineo.tr.json ve lineo.en.json, ozet.lineo-quiet-es",
+   "alinti": "EC motorlu sürümde pervane halkası yeşil. Tabloda 4, 6, 8 ve 10 V kademeleri verilir; hız kurulumda ayarlanır ya da 0–10"
+  }
+ ]
+}

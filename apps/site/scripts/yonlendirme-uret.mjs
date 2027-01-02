@@ -126,14 +126,22 @@ const JET_KARARLARI = [
   ['/tr/category/otopark-jet-fan', '/tr/urunler/jet-fanlar'],
 ].map(([eski, hedef]) => ({ eski, hedef, dayanak: JET_DAYANAK }))
 
-/** Hesaplayıcı konuları: TR/EN asimetrisi (EN ürün kategorisi ya da hesaplayıcı, TR bilgi merkezi) kalktı; iki dilde hesaplayıcı merkezi. */
-const KONULAR_DAYANAK = `${OPS_2878}hesaplayıcı aramaları iki dilde hesaplayıcı merkezine (TR /tr/hesapla, EN /en/calculate); URN-157 TR/EN asimetrisi kaldırıldı`
-const KONULAR_KARARLARI = [
-  ['tr', '/tr/hesapla'],
-  ['en', '/en/calculate'],
-].flatMap(([dil, hedef]) =>
-  ['air-curtain', 'hava-perdesi', 'hrv', 'jet-fan'].map((konu) => ({ eski: `/${dil}/destek/konular/${konu}`, hedef, dayanak: KONULAR_DAYANAK })),
-)
+/**
+ * Hesaplayıcı konuları ve eski hesaplayıcı sayfaları (TSR-331, HS3-26): her aracın artık kendi adresi var (OPS-1001, 30 Aralık 19:30); eski adres, kastettiği araca TEK 308 ile gider
+ * (zincir yok). HRV hesaplayıcısı yoktur (OPS-701) ve araç sayfası da yoktur: giriş ekranına gider. `kanal` = Oda için fan. Hedef adresler `lib/rota/site-eki.ts` kayıtlarıdır.
+ */
+const KONULAR_DAYANAK = `${OPS_2878}hesaplayıcı aramaları iki dilde hesaplayıcı merkezine; TSR-331 (OPS-1001, HS3-26): her eski adres kastettiği aracın kendi adresine, hrv girişe (tek 308, zincir yok)`
+const HESAPLA_ADRESLERI = {
+  tr: { giris: '/tr/hesapla', fan: '/tr/hesapla/oda-icin-fan', perde: '/tr/hesapla/hava-perdesi', jet: '/tr/hesapla/jet-fan' },
+  en: { giris: '/en/calculate', fan: '/en/calculate/room-fan', perde: '/en/calculate/air-curtain', jet: '/en/calculate/jet-fan' },
+}
+/** Eski adres parçası -> araç (`giris` = araç sayfası yok). */
+const KONU_ARACI = { 'air-curtain': 'perde', 'hava-perdesi': 'perde', hrv: 'giris', 'jet-fan': 'jet' }
+const HESAPLAYICI_ARACI = { '': 'giris', 'hava-perdesi': 'perde', hrv: 'giris', 'jet-fan': 'jet', kanal: 'fan' }
+const KONULAR_KARARLARI = ['tr', 'en'].flatMap((dil) => [
+  ...Object.entries(KONU_ARACI).map(([konu, arac]) => ({ eski: `/${dil}/destek/konular/${konu}`, hedef: HESAPLA_ADRESLERI[dil][arac], dayanak: KONULAR_DAYANAK })),
+  ...Object.entries(HESAPLAYICI_ARACI).map(([parca, arac]) => ({ eski: parca === '' ? `/${dil}/destek/hesaplayicilar` : `/${dil}/destek/hesaplayicilar/${parca}`, hedef: HESAPLA_ADRESLERI[dil][arac], dayanak: KONULAR_DAYANAK })),
+])
 
 export const KARAR_GIRDILERI = Object.freeze([...LINEO_KARARLARI, ...HESAP_KARARLARI, ...JET_KARARLARI, ...KONULAR_KARARLARI])
 
@@ -153,7 +161,7 @@ export const GONE_GIRDILERI = Object.freeze([])
  * `app/[lang]/auth/**` sayfa ve route handler'larını GÖRMEZ, bu yüzden kaynak satırına güvenilmez. Kapı ayrıca `app/` ağacından
  * yapısal olarak yaşayan rotaları türetir (harita.test.ts).
  */
-export const VITRIN_DISI_KOKLER = Object.freeze(['panel'])
+export const VITRIN_DISI_KOKLER = Object.freeze(['panel', 'panel-olcum'])
 /** Eski uygulamada yaşayan kökler (plan §2.1, K16: `/admin/**` ters vekille eski uygulamaya gider): ne harita ne GONE anahtarı olabilir. */
 export const ESKI_UYGULAMA_KOKLERI = Object.freeze(['admin'])
 const VITRIN_DISI = new RegExp(`^/(?:tr|en)/(?:${VITRIN_DISI_KOKLER.join('|')})(?:/|$)`)
@@ -238,6 +246,17 @@ function dilOnekiOf(yol) {
 }
 
 /**
+ * Site eki adresleri (TSR-331): prototipte yok, `lib/rota/site-eki.ts`te. Yayındadırlar, yani 308 hedefi olabilirler ve anahtar OLAMAZLAR (yaşayan adres yönlendirilemez).
+ * Liste `site-eki.ts` ile birebir aynı olmak zorundadır; `harita.test.ts` bunu ölçer (üretici TypeScript okumaz).
+ */
+export const SITE_EKI_HEDEFLERI = Object.freeze([
+  { tr: '/tr/hesapla/oda-icin-fan', en: '/en/calculate/room-fan' },
+  { tr: '/tr/hesapla/hava-perdesi', en: '/en/calculate/air-curtain' },
+  { tr: '/tr/hesapla/jet-fan', en: '/en/calculate/jet-fan' },
+  { tr: '/tr/hesapla/otopark', en: '/en/calculate/car-park' },
+])
+
+/**
  * Prototip adres kümeleri. `tum`: yeni sitenin her adresi (çakışma denetimi için). `yayinda`: hedef olabilecekler;
  * ayrı sayfa çizilmeyenler (`sayfa:false` seri, `yonlen` mekân), modeli olmayan seri ya da aile sayfası (boş sayfaya
  * 308 vermek yumuşak 404 olur) ve şablon (`{no}`) hedef OLAMAZ.
@@ -266,6 +285,7 @@ export function adresKumeleri(adres) {
   for (const uc of Object.values(adres.marka)) ekle(uc, true)
   for (const uc of Object.values(adres.rehber)) ekle(uc, true)
   for (const uc of Object.values(adres.sabit)) ekle(uc, true)
+  for (const uc of SITE_EKI_HEDEFLERI) ekle(uc, true)
   return { tum, yayinda }
 }
 

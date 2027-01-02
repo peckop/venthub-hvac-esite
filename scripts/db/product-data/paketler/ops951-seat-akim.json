@@ -1,0 +1,147 @@
+{
+ "paket": "ops951-seat-akim",
+ "onay_no": "951",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "OPS-951: SEAT JET 20 ve STORM 12 serisinde canlı absorbed_current_a, aynı grubun başka satırının 400 V ucunu taşıyor (yanlış model); prototip çifti (230/400 V) doğru ucuyla düzeltilir. 71252010 ve 71302010 tek gerilimli (230 V 1~) satırlardır, canlı değer başka kodun değeridir. Yalnız absorbed_current_a; her satırda canlı eski değer ön koşul. Pakete girmeyenler: SEA-61103000 ve SEA-61103003 (broşür sayfa teyidi açık soru), STORM 14 basıncı ve AVE basınçları (canlı değişmez). UnoPIM bu SKU lerde akım alanı boş (15 Aralık dökümü), çelişen 0. Ürün adı/açıklama metinlerinde eski akım kontrolü: UnoPIM metin alanlarında yok, canlı ad_tr dökümünde yok; canlı açıklama alanı ölçülmedi.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/jet-serisi.json",
+   "sha256": "14e6eec8768e998f5040ed809e9c3c8efe5c30234bd395263236278d52842c05"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/storm-serisi.json",
+   "sha256": "df9d5bb0c8dbb8700ec400d694274ccf309277b0511c00eb44d25e5a36cd34fd"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_model.teknik.absorbed_current_a": {
+   "tur": "sayi",
+   "min": 0.01,
+   "max": 500,
+   "dogrulama": "sayi-katalog-metninde"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_model.teknik.absorbed_current_a": 9
+ },
+ "beklenen_hedef": 9,
+ "satirlar": [
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71202000",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": 0.7,
+   "yeni": 0.63,
+   "kaynak": "prototip jet-serisi.json ekstra[\"71202000\"] \"Akım\" çift değer; 400 V ucu; canlı voltage_v ile aynı gerilim (OPS-869)",
+   "alinti": "1,09/0,63",
+   "katalog_metni": "1,09/0,63",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71202003",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": 0.61,
+   "yeni": 0.65,
+   "kaynak": "prototip jet-serisi.json ekstra[\"71202003\"] \"Akım\" çift değer; 400 V ucu; canlı voltage_v ile aynı gerilim (OPS-869)",
+   "alinti": "1,13/0,65",
+   "katalog_metni": "1,13/0,65",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71203000",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": 0.7,
+   "yeni": 1.64,
+   "kaynak": "prototip jet-serisi.json ekstra[\"71203000\"] \"Akım\" çift değer; 400 V ucu; canlı voltage_v ile aynı gerilim (OPS-869)",
+   "alinti": "2,85/1,64",
+   "katalog_metni": "2,85/1,64",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71203001",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": 0.7,
+   "yeni": 2.31,
+   "kaynak": "prototip jet-serisi.json ekstra[\"71203001\"] \"Akım\" çift değer; 400 V ucu; canlı voltage_v ile aynı gerilim (OPS-869)",
+   "alinti": "4,02/2,31",
+   "katalog_metni": "4,02/2,31",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71203003",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": 0.61,
+   "yeni": 2,
+   "kaynak": "prototip jet-serisi.json ekstra[\"71203003\"] \"Akım\" çift değer; 400 V ucu; canlı voltage_v ile aynı gerilim (OPS-869)",
+   "alinti": "3,46/2",
+   "katalog_metni": "3,46/2",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-61123000",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": 0.63,
+   "yeni": 0.94,
+   "kaynak": "prototip storm-serisi.json ekstra[\"61123000\"] \"Akım (broşür)\" çift değer; 400 V ucu; canlı voltage_v ile aynı gerilim (OPS-869)",
+   "alinti": "1,64/0,94",
+   "katalog_metni": "1,64/0,94",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-61123003",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": 0.65,
+   "yeni": 1.2,
+   "kaynak": "prototip storm-serisi.json ekstra[\"61123003\"] \"Akım (broşür)\" çift değer; 400 V ucu; canlı voltage_v ile aynı gerilim (OPS-869)",
+   "alinti": "2,1/1,2",
+   "katalog_metni": "2,1/1,2",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71252010",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": 1.5,
+   "yeni": 2.7,
+   "kaynak": "prototip jet-serisi.json ekstra[\"71252010\"] \"Akım\" çift değer; tek gerilim 230 V 1~; canlı voltage_v ile aynı gerilim (OPS-869)",
+   "alinti": "2,70",
+   "katalog_metni": "2,70",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71302010",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": 5.7,
+   "yeni": 7.23,
+   "kaynak": "prototip jet-serisi.json ekstra[\"71302010\"] \"Akım\" çift değer; tek gerilim 230 V 1~; canlı voltage_v ile aynı gerilim (OPS-869)",
+   "alinti": "7,23",
+   "katalog_metni": "7,23",
+   "unopim": {
+    "durum": "yok"
+   }
+  }
+ ]
+}

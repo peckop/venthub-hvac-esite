@@ -74,7 +74,7 @@ describe('sevk irsaliyesi', () => {
   it('e-İrsaliye: ETTN yoksa entegratör notu, kare kod kutusu; metin verilince gerçek kare kod', () => {
     const e = { ...IRSALIYE, eBelge: { tip: 'eirsaliye' as const }, durum: 'reddedildi' as const, sevk: { tasiyici: 'Örnek Taşıyıcı' } }
     const { container, rerender } = render(<SevkIrsaliyesi veri={e} metin={METIN} />)
-    expect(container.querySelector('h1')?.textContent).toBe('e‑İrsaliye')
+    expect(container.querySelector('h1')?.textContent).toBe('e-İrsaliye')
     expect(metinsiz(container)).toContain('[entegratör üretir]')
     expect(metinsiz(container)).toContain('Alıcı tarafından reddedildi')
     expect(metinsiz(container)).toContain('GİB kare kod')

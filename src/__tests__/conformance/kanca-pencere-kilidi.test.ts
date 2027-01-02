@@ -202,6 +202,23 @@ describe('INV-KANCA-PENCERE-KILIDI-1 · kilit dosyası ve komut', () => {
   })
 })
 
+describe('INV-KANCA-PENCERE-KILIDI-1 · settings kaydı (ARC-420)', () => {
+  const KOMUT = 'pencere-kilidi-kapisi.cjs'
+  const kayitli = (matcher: string) => {
+    const ayar = JSON.parse(fs.readFileSync(path.join(KOK, '.claude', 'settings.json'), 'utf8')) as {
+      hooks: { PreToolUse: { matcher: string; hooks: { command: string }[] }[] }
+    }
+    return ayar.hooks.PreToolUse.some((g) => g.matcher === matcher && g.hooks.some((h) => h.command.includes(KOMUT)))
+  }
+
+  it('kilit kapısı hem SendMessage hem ccd send_message için PreToolUse\'a kayıtlıdır', () => {
+    expect(kayitli('SendMessage')).toBe(true)
+    expect(kayitli('mcp__ccd_session_mgmt__send_message')).toBe(true)
+    // karşı kol: ad bir harf kayarsa kayıt bulunamaz (test vacuous değil)
+    expect(kayitli('mcp__ccd_session_mgmt__send_messag')).toBe(false)
+  })
+})
+
 describe('INV-KANCA-PENCERE-KILIDI-1 · gerçek kanca süreci (kabul ölçüsü)', () => {
   const ortam = (kilit: string, agent = 'ops-pencere') => ({
     ...process.env,
@@ -258,6 +275,19 @@ describe('INV-KANCA-PENCERE-KILIDI-1 · gerçek kanca süreci (kabul ölçüsü)
     const env = ortam(kilitDosyasi)
     expect(kos(KOK, mesaj('URUN', 'Bash'), env)).toMatchObject({ status: 0, stdout: '' })
     expect(kos(KOK, mesaj('rastgele-alt-ajan'), env)).toMatchObject({ status: 0, stdout: '' })
+  })
+
+  it('ARC-420: ccd send_message aynı kurala tabidir; çözülmeyen kısa ad geçmez (orada alt ajan yoktur)', () => {
+    m.kilitYaz({ roller: ['ARAC'], dosya: kilitDosyasi })
+    const env = ortam(kilitDosyasi)
+    const ccd = (session_id: string) =>
+      JSON.stringify({ tool_name: 'mcp__ccd_session_mgmt__send_message', tool_input: { session_id, message: 'OPS: selam' }, cwd: gecici })
+    for (const a of [LOCAL_URUN, LOCAL_YOK, 'URUN', 'rastgele-kisa-ad', 'parent']) expect(red(kos(KOK, ccd(a), env))?.permissionDecision, a).toBe('deny')
+    for (const a of [LOCAL_ARAC, 'ARAC']) expect(kos(KOK, ccd(a), env), a).toMatchObject({ status: 0, stdout: '' })
+    // Departman penceresi kendisini başlatana ("parent", OPS) rapor verebilir.
+    expect(kos(KOK, ccd('parent'), ortam(kilitDosyasi, 'arac-pencere'))).toMatchObject({ status: 0, stdout: '' })
+    // Kilit yokken hiçbir şey değişmez.
+    expect(kos(KOK, ccd(LOCAL_URUN), ortam(path.join(gecici, 'hic-yok.json')))).toMatchObject({ status: 0, stdout: '' })
   })
 
   it('FAIL-OPEN: bozuk stdin, boş stdin, "to" metin değil → mesaj gider (çıkış 0, sessiz)', () => {

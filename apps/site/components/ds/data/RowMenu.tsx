@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { onayla } from './onay';
-import { islemSimge } from '../shell/islemSimge';
+import { islemSimge, simgeAdresi } from '../shell/islemSimge';
 import type { VhPencere } from '../shell/vh-global';
 
 /**
@@ -23,14 +24,16 @@ export interface RowMenuProps {
   kalip?: boolean;
   /** f-6 d-63: Diğer işlemler menüsünün sonuna "Eski görünüm" (VHKatalog.eskiAdres; yalnız yeni sayfada). */
   eskiGorunum?: boolean;
+  /** TSR-307 (Teklifler numara menüsü): prototipte numara menüsü gövdeye (panel kapsamının dışına) eklenir; satır ⋯ menüsünden ayrı, kök ölçülerle (satır 44, yazı 15, en az 220 geniş) çizilir. true: aynı görünüm gövdeye taşınarak (portal) alınır. */
+  numaraKip?: boolean;
 }
 
 
 /* RowMenu · Eylem menüsü (etkileşim şeması › 1 · 11-04): "⋯" düğmesi, sağ tık ve uzun basma aynı menüyü açar. Eylemler kayıt türünün tek listesinden gelir.
  * Satır menüsünde en çok 5 eylem; kayıt kartının "Diğer işlemler" menüsü grup başlıklıdır (eylem.grup); tehlike (Sil) en altta, ayrı çizgiyle. Esc ya da dışarı tık kapatır. Konum: düğmenin altı ya da imlecin yeri; ekrandan taşmaz. */
-export function RowMenu({ eylemler: eylemler0 = [], acik, konum, onKapat, etiket, simgeli = false, kalip = false, eskiGorunum = false }: RowMenuProps) {
+export function RowMenu({ eylemler: eylemler0 = [], acik, konum, onKapat, etiket, simgeli = false, kalip = false, eskiGorunum = false, numaraKip = false }: RowMenuProps) {
   /* 11-30 c-7: işlem simgesi yalnız işlem menüsünde (simgeli); seçim menüsünde (durum, süzgeç) simge yok — Recep: durum menüsüne ✓ › × düşmüştü */
-  const sg = (e: RowMenuAction) => (e.simge === null ? null : e.simge || (simgeli ? islemSimge(e.ad) : null));
+  const sg = (e: RowMenuAction) => (e.simge === null ? null : (e.simge ? simgeAdresi(e.simge) : null) || (simgeli ? islemSimge(e.ad) : null));
   const R = React.useRef<HTMLDivElement>(null), geri = React.useRef<HTMLElement | null>(null);
   /* LINT-DÜZELTME (react-hooks/exhaustive-deps): efektler [acik] ile çalışmaya devam eder; onKapat'ın o anki değeri bu torbadan okunur (efekt bağımlılığına girse her çizimde yeniden kurulur ve odak ilk satıra dönerdi). */
   const kapatR = React.useRef(onKapat); React.useEffect(() => { kapatR.current = onKapat; });
@@ -50,6 +53,17 @@ export function RowMenu({ eylemler: eylemler0 = [], acik, konum, onKapat, etiket
   const sat = (e: RowMenuAction, i?: number) => <button key={(i == null ? '' : i) + ':' + (e.ad || '')} type="button" role="menuitem" disabled={e.disabled} onClick={() => { if (onKapat) onKapat(); if (e.onClick) onayla(e.onay, e.onClick); }}
     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-16)', minHeight: 'var(--hedef-min)', padding: 'var(--bosluk-6) var(--bosluk-12)' /* 11-30 c-4: iki satıra inen ad sonraki satırın dolgusuna yapışmasın */, boxSizing: 'border-box', lineHeight: 1.35, outline: 'none', border: 0, borderRadius: 'var(--radius-kucuk)', background: 'transparent', fontFamily: 'inherit', fontSize: 'var(--size-body-small)', fontWeight: 500, textAlign: 'left', color: e.tehlike ? 'hsl(var(--action-terracotta-deep))' : 'hsl(var(--text-strong))', cursor: e.disabled ? 'default' : 'pointer', opacity: e.disabled ? 0.6 : 1 }}
     onMouseEnter={(ev) => { if (!e.disabled) ev.currentTarget.focus({ preventScroll: true }); }} onFocus={(ev) => { ev.currentTarget.style.background = 'hsl(var(--p2-tint))'; }} onBlur={(ev) => { ev.currentTarget.style.background = 'transparent'; }}>{/* 11-30 c-3: fare ve klavye aynı seçili satır (odak) */}{(() => { const sm = sg(e); return <span style={{ minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 'var(--bosluk-8)' }}>{sm ? <img alt="" aria-hidden="true" src={sm} width="16" height="16" style={{ flex: 'none', width: 'var(--simge-16)', height: 'var(--simge-16)', opacity: e.disabled ? 0.45 : 1 }} /> : simVar ? <span aria-hidden="true" style={{ flex: 'none', width: 'var(--simge-16)' }}></span> : null}{e.ad}</span>; })() /* 11-30 c-6 OPS-463: şeritteki işin simgesi menüde de (islemSimge); simgesiz satır aynı hizada */}{e.tus ? <kbd style={{ flex: 'none', fontFamily: 'inherit', fontSize: 'var(--size-caption)', fontWeight: 400, color: 'hsl(var(--text-body))' }}>{e.tus}</kbd> : null}</button>;
+  if (numaraKip && dS) {
+    /* Prototip (templates/_kart/belge.js · numara menüsü): gövdeye eklenen kutu; panel ölçü kapsamının dışında kök değerler (--hedef-min 44, --size-body-small 15) geçerlidir. En az 220, en çok min(320, pencere − 16); kenar 1 px, dolgu 4 0; madde 0 14, satır en az --hedef-min; Sil (tehlike) üstünde ayırıcı çizgi. */
+    const nSat = (e: RowMenuAction, i: number) => <button key={i + ':' + (e.ad || '')} type="button" role="menuitem" disabled={e.disabled} onClick={() => { if (onKapat) onKapat(); if (e.onClick) onayla(e.onay, e.onClick); }} onMouseEnter={(ev) => { if (!e.disabled) ev.currentTarget.focus({ preventScroll: true }); }} onFocus={(ev) => { ev.currentTarget.style.background = 'hsl(var(--surface-inset))'; }} onBlur={(ev) => { ev.currentTarget.style.background = 'transparent'; }} style={{ display: 'flex', alignItems: 'center', width: '100%', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-14)', border: 0, background: 'transparent', font: 'inherit', textAlign: 'left', cursor: e.disabled ? 'default' : 'pointer', outline: 'none', color: e.tehlike ? 'hsl(var(--action-terracotta-deep))' : 'inherit', opacity: e.disabled ? 0.6 : 1 }}>{e.ad}</button>;
+    return createPortal(
+      <div ref={R} role="menu" aria-label={etiket} onKeyDown={okTus} data-ds-numara-menu="" style={{ boxSizing: 'content-box' /* prototip numara menüsü content-box: min-width 220 içerik + kenarlık = 221,7 */, position: 'fixed', left: x, top: konum.y, zIndex: 95, minWidth: 'var(--kart-min-220)', maxWidth: 'min(var(--kart-min-320), calc(100vw - var(--bosluk-16)))', padding: 'var(--bosluk-4) 0', maxHeight: Math.max(120, altS - konum.y) + 'px', overflowY: 'auto', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-control))', borderRadius: 'var(--radius-kucuk)', boxShadow: 'var(--golge-acilir)', fontFamily: 'var(--font-sans)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))' }}>
+        {normal.map(nSat)}
+        {teh.map((e, i) => <React.Fragment key={'t' + i + ':' + (e.ad || '')}><div role="separator" style={{ height: 0, margin: 'var(--bosluk-4) 0', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}></div>{nSat(e, normal.length + i)}</React.Fragment>)}
+      </div>,
+      document.body,
+    );
+  }
   /* d-58 kalıp görünümü (uploads/08-pencereler-3.html · KalemSagTikMenusu): yeni ekranlarda kalip=true; konum, odak ve klavye aynı. Grup adı ayraçtan sonra küçük satır; tehlike en altta (sil). */
     if (kalip) {
     const kSat = (e: RowMenuAction, i?: number) => <button key={(i == null ? '' : i) + ':' + (e.ad || '')} type="button" role="menuitem" disabled={e.disabled} className={'pt-menu-oge' + (e.tehlike ? ' sil' : '')} onClick={() => { if (onKapat) onKapat(); if (e.onClick) onayla(e.onay, e.onClick); }} onMouseEnter={(ev) => { if (!e.disabled) ev.currentTarget.focus({ preventScroll: true }); }}><span className="pt-menu-sol">{(() => { const sm = sg(e); return sm ? <img alt="" aria-hidden="true" src={sm} width="13" height="13" /> : null; })()}<span>{e.ad}</span></span>{e.tus ? <span className="pt-menu-kisayol">{e.tus}</span> : null}</button>;

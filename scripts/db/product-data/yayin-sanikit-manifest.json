@@ -1,0 +1,265 @@
+{
+  "paket": "sanikit",
+  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+  "kaynak": {
+    "belge": "Vortice MEV - Heat Recovery (188510)",
+    "baski": "2025-01",
+    "sayfa": "100-106",
+    "not": "Katalogda debi, güç, basınç ve ses değeri YOK; teknik alanı boş kalır, ölçüler olcu_cizimi yoluyla yazılır. Sağlık beyanları (virüs, bakteri, COVID) metne konmadı."
+  },
+  "aile": {
+    "kod": "vortice-sanikit",
+    "beklenen": {
+      "kapak_gorsel_yol": null,
+      "aciklama_tr": null,
+      "aciklama_en": null,
+      "olcu_cizimi": {
+        "harf": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "olcu": {},
+        "birim": "mm",
+        "cizim": [
+          {
+            "konum": {
+              "A": [
+                0.165,
+                0.928
+              ],
+              "B": [
+                0.715,
+                0.739
+              ],
+              "C": [
+                0.481,
+                0.486
+              ],
+              "D": [
+                0.973,
+                0.384
+              ],
+              "E": "çizimde yok",
+              "F": "çizimde yok",
+              "G": "çizimde yok"
+            },
+            "gorsel": "https://medya.venthub.com.tr/olcu/sanikit-s105.png",
+            "modeller": [],
+            "kaynakSayfa": 105
+          }
+        ],
+        "kaynak": {
+          "belge": "Vortice MEV - Heat Recovery (188510)",
+          "sayfa": "103, 105"
+        }
+      },
+      "durum": "taslak"
+    },
+    "yeni": {
+      "kapak_gorsel_yol": "https://medya.venthub.com.tr/vortice-sanikit/VRT-25095.webp",
+      "aciklama_tr": "VORT SANIKIT; fotokataliz modülü, plastik gövdeli bir plenum ve ses yalıtımlı, EC fırçasız motorlu bir kanal fanından oluşan kittir; merkezi ısı geri kazanım cihazlarıyla birlikte kullanılır. Fan hızı potansiyometreyle ayarlanır. UV lambanın tahmini ömrü iki yıldır.",
+      "aciklama_en": "VORT SANIKIT is a kit made up of a photocatalysis module, a plastic plenum and a soundproof duct fan with an EC brushless motor; it is used with centralised heat recovery units. Fan speed is set with a potentiometer. The estimated UV lamp life is two years.",
+      "olcu_cizimi": {
+        "harf": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "olcu": {
+          "VRT-25095": {
+            "A": 318,
+            "B": 299,
+            "C": 399,
+            "D": 215,
+            "E": 125,
+            "F": 85,
+            "G": 478
+          },
+          "VRT-25096": {
+            "A": 578,
+            "B": 722,
+            "E": 125
+          }
+        },
+        "birim": "mm",
+        "cizim": [
+          {
+            "konum": {
+              "A": [
+                0.12,
+                0.625
+              ],
+              "B": [
+                0.316,
+                0.115
+              ],
+              "C": [
+                0.635,
+                0.117
+              ],
+              "D": [
+                0.889,
+                0.526
+              ],
+              "E": [
+                0.831,
+                0.566
+              ],
+              "F": [
+                0.366,
+                0.936
+              ],
+              "G": [
+                0.658,
+                0.873
+              ]
+            },
+            "gorsel": "https://medya.venthub.com.tr/olcu/sanikit-s103.png",
+            "modeller": [
+              "VRT-25095"
+            ],
+            "kaynakSayfa": 103,
+            "referansModel": "VRT-25095",
+            "olcumPx": {
+              "A": 193,
+              "B": 195,
+              "C": 245,
+              "D": 125,
+              "E": 75,
+              "F": 45,
+              "G": 290
+            }
+          },
+          {
+            "konum": {
+              "A": [
+                0.165,
+                0.928
+              ],
+              "B": [
+                0.715,
+                0.739
+              ],
+              "C": [
+                0.481,
+                0.486
+              ],
+              "D": [
+                0.973,
+                0.384
+              ],
+              "E": [
+                0.273,
+                0.86
+              ],
+              "F": "çizimde yok",
+              "G": "çizimde yok"
+            },
+            "gorsel": "https://medya.venthub.com.tr/olcu/sanikit-s105.png",
+            "modeller": [
+              "VRT-25096"
+            ],
+            "kaynakSayfa": 105,
+            "referansModel": "VRT-25096",
+            "olcumPx": {
+              "A": 343,
+              "B": 442,
+              "C": 129,
+              "D": 225,
+              "E": 53
+            },
+            "oranIstisna": {
+              "E": "ØE işareti yassı alt etiketin altında; yuvarlak bağlantı çapı olmayabilir. Üretici ürün sayfası ve katalog Ø125 diyor, tutuldu; ölçülemedi."
+            }
+          }
+        ],
+        "kaynak": {
+          "belge": "Vortice MEV - Heat Recovery (188510)",
+          "sayfa": "103, 105",
+          "ek": "250 için ØF ve G: üretici ürün sayfası (vortice.com, kod 25095, 22 Aralık 2026 okundu: F Ø85, G 478). Katalog s.103 tablosu ØF 160, G 85 yazıyor ve çizimle çelişiyor; ürün sayfası değeri alındı. 400 için C ve D: katalog s.105 tablosu ve ürün sayfası C 366, D 148 veriyor, çizimde C D'den kısa; iki kaynak çizimle çelişiyor, değerler pakete konmadı."
+        }
+      }
+    }
+  },
+  "modeller": [
+    {
+      "sku": "VRT-25095",
+      "beklenen": {
+        "kisa_aciklama_tr": null,
+        "kisa_aciklama_en": null,
+        "durum": "taslak"
+      },
+      "yeni": {
+        "kisa_aciklama_tr": "Fotokataliz modüllü, plastik plenumlu kit; merkezi ısı geri kazanım cihazlarıyla, Lineo Quiet ES 17170 ile birlikte kullanılır.",
+        "kisa_aciklama_en": "Kit with photocatalysis module and plastic plenum; used with centralised heat recovery units, Lineo Quiet ES 17170."
+      },
+      "gorseller": [
+        {
+          "yol": "https://medya.venthub.com.tr/vortice-sanikit/VRT-25095.webp",
+          "foto_turu": "model",
+          "sira": 1,
+          "alt_tr": "VORT SANIKIT 250 fotokataliz modüllü kit",
+          "alt_en": "VORT SANIKIT 250 kit with photocatalysis module"
+        }
+      ]
+    },
+    {
+      "sku": "VRT-25096",
+      "beklenen": {
+        "kisa_aciklama_tr": null,
+        "kisa_aciklama_en": null,
+        "durum": "taslak"
+      },
+      "yeni": {
+        "kisa_aciklama_tr": "Fotokataliz modüllü, plastik plenumlu kit; merkezi ısı geri kazanım cihazlarıyla, Lineo Quiet ES 17171 ile birlikte kullanılır.",
+        "kisa_aciklama_en": "Kit with photocatalysis module and plastic plenum; used with centralised heat recovery units, Lineo Quiet ES 17171."
+      },
+      "gorseller": [
+        {
+          "yol": "https://medya.venthub.com.tr/vortice-sanikit/VRT-25096.webp",
+          "foto_turu": "model",
+          "sira": 1,
+          "alt_tr": "VORT SANIKIT 400 fotokataliz modüllü kit",
+          "alt_en": "VORT SANIKIT 400 kit with photocatalysis module"
+        }
+      ]
+    }
+  ],
+  "yuklenecekGorseller": [
+    {
+      "hedef": "https://medya.venthub.com.tr/olcu/sanikit-s103.png",
+      "donusum": "PDF sayfası kırpılıp PNG (s.105 çizimiyle aynı yöntem; yeniden çizim yok, katalog görüntüsüdür)",
+      "kaynaklar": [
+        {
+          "belge": "Vortice MEV - Heat Recovery (188510)",
+          "baski": "2025-01",
+          "sayfa": 103,
+          "kirpma": {
+            "x": [
+              0.2,
+              0.78
+            ],
+            "y": [
+              0.795,
+              0.936
+            ]
+          },
+          "olcek": 3,
+          "boyut": "1036x358",
+          "dosya": "C:/tmp/ktl208/sanikit-s103.png",
+          "sha256": "9fcc95b7aa7ff1bae7fb0e33c5f2a7dbcd976d7dc7e63a4594f7c335f3f82f0e"
+        }
+      ]
+    }
+  ],
+  "eksikGorseller": []
+}

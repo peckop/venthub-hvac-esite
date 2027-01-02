@@ -6,6 +6,8 @@ paths:
   - "src/lib/seo/jsonld.ts"
   - "src/lib/pricing/**"
   - "src/app/_components/{aileSayfasi,ProductDetailPageView,kategoriSayfasi,urunlerSayfasi}.tsx"
+  - "apps/site/lib/katalog/**"
+  - "apps/site/lib/services/katalog/**"
 ---
 
 # URUN: departmana özgü iş kuralları (başlıklar; yol kapsamlı, üretilmiş)

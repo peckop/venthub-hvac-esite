@@ -18,6 +18,7 @@ export {
   ToastBaglam,
   SecimBaglam,
   DurumCubuguBaglam,
+  type ListeyeEklenecek,
 } from './KiyasBaglam'
 export { MegaMenu } from './MegaMenu'
 export { OnayPenceresi } from './OnayPenceresi'

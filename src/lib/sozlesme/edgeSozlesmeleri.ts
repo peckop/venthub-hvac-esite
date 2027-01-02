@@ -49,7 +49,15 @@ export type OdemeSonucDurumu = (typeof ODEME_SONUC_DURUMLARI)[number]
 
 export const MISAFIR_TEKLIF_GOVDE_ALANLARI = ['contact', 'source', 'items', 'kvkkOnay', 'website'] as const
 export const MISAFIR_TEKLIF_ILETISIM_ALANLARI = ['name', 'email', 'phone'] as const
-export const MISAFIR_TEKLIF_KALEM_ALANLARI = ['productId', 'productName', 'qty', 'note'] as const
+export const MISAFIR_TEKLIF_KALEM_ALANLARI = ['productId', 'productName', 'qty', 'note', 'selectionContext'] as const
+/**
+ * Kalem alanlarından İSTEĞE BAĞLI olanlar (STS-3, quote-standard §3.2.1): bağlam yoksa istemci anahtarı hiç göndermez.
+ * `selectionContext` = müşterinin seçim ekranında girdiği bilgi (yöntem, debi, basınç, kademe, çalışma noktası, hat, hüküm);
+ * Edge geçersiz kaydı NULL yazar ve teklifi reddetmez. DB kolonu `venthub_quote_items.selection_context` (tel adı camelCase).
+ * Dağıtım sırası: Edge okuması migration prod'a uygulandıktan sonra gelir (ayrı PR); o güne dek Edge bu alana dokunmaz ve
+ * bağ testi "dokunmuyor ya da tam bağlı" biçiminde koşar (src/__tests__/conformance/sozlesme-misafir-teklif.test.ts).
+ */
+export const MISAFIR_TEKLIF_ISTEGE_BAGLI_KALEM_ALANLARI = ['selectionContext'] as const
 /**
  * İstemci gönderir, Edge BİLEREK okumaz: ürün adı veritabanından çözülür (güvenlik incelemesi
  * KRİTİK bulgu 1 — istemciden gelen ad e-postaya basılınca uç kimlik avı rölesine dönüyordu).
@@ -60,15 +68,16 @@ export const TEKLIF_KAYNAKLARI = ['pdp', 'cart', 'project'] as const
 // ── (3) KUPON: useCheckoutCoupon → apply-coupon ────────────────────────────────────────────
 
 export const KUPON_ISTEGI_ALANLARI = ['code', 'subtotal'] as const
-export const KUPON_YANITI_ALANLARI = ['valid', 'reason', 'discount_amount', 'final_total', 'normalized_code', 'details'] as const
-/** `valid:false` yanıtının `reason` değerleri. `not_applicable` = süresi dolmuş/başlamamış/pasif/limit/alt sınır. */
+export const KUPON_YANITI_ALANLARI = ['valid', 'reason', 'discount_amount', 'final_total', 'normalized_code'] as const
+/**
+ * `valid:false` yanıtının `reason` değerleri. `invalid_code` = kodun uygulanamadığı HER durumun TEK yanıtı (var olmayan,
+ * başka kiracının, süresi dolmuş/başlamamış, pasif, limiti dolmuş, alt sınırın altında, sıfır indirim): kodun varlığı sızmasın
+ * (STS-87 PR-2; eski `not_found`/`not_applicable`/`zero_discount` kalktı). `internal` aynı zamanda 503 (hız sayacı ölçülemedi) gövdesidir.
+ */
 export const KUPON_RED_SEBEPLERI = [
   'invalid_code',
   'invalid_subtotal',
   'db_error',
-  'not_found',
-  'not_applicable',
-  'zero_discount',
   'internal',
 ] as const
 /** Altyapı reddi (`{error}` gövdesi; `valid` yok): CORS, yöntem, içerik tipi, boyut, hız, ortam. */
@@ -241,4 +250,11 @@ export const HESAP_VERI_TALEBI_DURUMLARI = ['received', 'identity_pending', 'in_
  * reddeder ve istemci UPDATE'ini tümden reddeder. Güncelleme/silme yüzeyi bu sözleşmede YOKTUR.
  */
 export const HESAP_IADE_OKUNAN_KOLONLAR = ['id', 'order_id', 'reason', 'description', 'status', 'created_at'] as const
+/** Yeni site açık talep eşlemesi (STS-161): liste kolonlarına ek olarak `order_item_id` okunur; eski ekran bunu okumaz (`HESAP_IADE_OKUNAN_KOLONLAR` değişmez). */
+export const HESAP_IADE_KALEM_OKUNAN_KOLONLAR = ['id', 'order_id', 'reason', 'description', 'status', 'created_at', 'order_item_id'] as const
 export const HESAP_IADE_YAZILAN_KOLONLAR = ['user_id', 'order_id', 'reason', 'description'] as const
+/**
+ * Yeni site (apps/site) talep yükü (STS-155): eski ekranın dört kolonuna ek olarak kalemi ve miktarı yazar (`order_item_id`, `quantity`; ALT-410 kolonları). Eski ekran (`HESAP_IADE_YAZILAN_KOLONLAR`)
+ * bu ikisini yazmaz; ikisi AYRI sözleşmedir. Durum ve yönetici alanları (`status`, `iade_no` ...) her iki ekranda da yazılmaz.
+ */
+export const HESAP_IADE_KALEM_YAZILAN_KOLONLAR = ['user_id', 'order_id', 'reason', 'description', 'order_item_id', 'quantity'] as const

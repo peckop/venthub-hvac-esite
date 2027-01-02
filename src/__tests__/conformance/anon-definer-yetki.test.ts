@@ -27,7 +27,7 @@ const KOK = process.cwd()
 const MIG_DIZIN = path.join(KOK, 'supabase', 'migrations')
 
 type Mig = { ad: string; sql: string }
-type Olay = 'grant' | 'revoke' | 'yeniden-dogum'
+type Olay = 'grant' | 'revoke' | 'yeniden-dogum' | 'dusur'
 
 /** Yorumları siler, tırnaklı tanımlayıcıları açar, küçük harfe indirir, boşlukları tekler. */
 function normalize(sql: string): string {
@@ -63,9 +63,27 @@ function argTipleri(args: string): string[] {
 
 const ad = (f: string) => `(?:public\\.)?${f}(?![a-z0-9_])`
 
-/** Bir fonksiyon × rol için zincir boyunca olayları sırayla toplar. `imza` = kanonik tip listesi. */
-function olaylar(zincir: Mig[], fonk: string, rol: string, imza: string[]): Olay[] {
+/** Normalize edilmiş ifadeler (zincir × migration başına bir kez; iç içe aşırı yükleme sorguları yeniden hesaplamasın). */
+const IFADE_ONBELLEK = new WeakMap<Mig, string[]>()
+function ifadeler(m: Mig): string[] {
+  let k = IFADE_ONBELLEK.get(m)
+  if (!k) {
+    k = normalize(m.sql).split(';')
+    IFADE_ONBELLEK.set(m, k)
+  }
+  return k
+}
+
+/**
+ * Bir fonksiyon × rol için zincir boyunca olayları sırayla toplar. `imza` = kanonik tip listesi.
+ * İMZA DUYARLIDIR (STS-175): argüman listesi AÇIKÇA yazılmış grant/revoke/drop/rename yalnız o imzayı etkiler (başka aşırı yükleme sayılmaz;
+ * Dosya 2 eski imzayı düşürünce yeni imzanın durumu kırılmaz). Argümansız yazım (parantezsiz / `all functions in schema`) eskisi gibi her imzayı etkiler.
+ * Farklı imzalı CREATE: o aşırı yükleme zincirin sonunda kapalıysa (son olay revoke ya da düştü) yok sayılır, değilse YENİ AŞIRI YÜKLEME AÇIK sayılır (varsayılan ACL PUBLIC'e açıktır).
+ */
+function olaylar(zincir: Mig[], fonk: string, rol: string, imza: string[], derinlik = 0): Olay[] {
   const sonuc: Olay[] = []
+  // Çağıranın yazdığı tip adları da kanonikleştirilir ('boolean' → 'bool'); yalnız ifade tarafı kanonik olsaydı eşleşme sessizce kaçardı.
+  const imzaAnahtari = imza.map((t) => TIP_ESI[t] ?? t).join(',')
   const rolDes = new RegExp(`\\b(?:to|from) (?:[a-z_]+ ?, ?)*${rol}\\b`)
   const hedef = `(?:function|routine|procedure) ${ad(fonk)}`
   const grantDes = new RegExp(`\\bgrant (?:execute|all(?: privileges)?) on (?:${hedef}|all (?:functions|routines) in schema public)\\b`)
@@ -73,15 +91,34 @@ function olaylar(zincir: Mig[], fonk: string, rol: string, imza: string[]): Olay
   const dropDes = new RegExp(`\\bdrop (?:function|routine) (?:if exists )?${ad(fonk)}`)
   const renameDes = new RegExp(`\\balter (?:function|routine) ${ad(fonk)}\\s*(?:\\([^)]*\\))? rename to`)
   const createDes = new RegExp(`\\bcreate (or replace )?function ${ad(fonk)}\\s*\\(([^)]*)\\)`)
+  const argDes = new RegExp(`(?:function|routine|procedure) (?:if exists )?${ad(fonk)}\\s*\\(([^)]*)\\)`)
+  /** Argüman listesi AÇIKÇA yazılmış ve bu imza DEĞİLSE: başka aşırı yükleme. */
+  const baskaImza = (ifade: string): boolean => {
+    const a = argDes.exec(ifade)
+    return a !== null && argTipleri(a[1]).join(',') !== imzaAnahtari
+  }
   for (const m of zincir) {
-    for (const ifade of normalize(m.sql).split(';')) {
+    for (const ifade of ifadeler(m)) {
       // ^ çapası YOK: DO bloğu içindeki `execute 'grant ...'` de ifade içinde yakalanır.
-      if (grantDes.test(ifade) && rolDes.test(ifade)) sonuc.push('grant')
-      else if (revokeDes.test(ifade) && rolDes.test(ifade)) sonuc.push('revoke')
-      else if (dropDes.test(ifade) || renameDes.test(ifade)) sonuc.push('yeniden-dogum')
-      else {
+      if (grantDes.test(ifade) && rolDes.test(ifade)) {
+        if (!baskaImza(ifade)) sonuc.push('grant')
+      } else if (revokeDes.test(ifade) && rolDes.test(ifade)) {
+        if (!baskaImza(ifade)) sonuc.push('revoke')
+      } else if (dropDes.test(ifade) || renameDes.test(ifade)) {
+        if (!baskaImza(ifade)) sonuc.push('dusur')
+      } else {
         const c = createDes.exec(ifade)
-        if (c && (!c[1] || argTipleri(c[2]).join(',') !== imza.join(','))) sonuc.push('yeniden-dogum')
+        if (c) {
+          if (argTipleri(c[2]).join(',') === imzaAnahtari) {
+            // Düz CREATE ya da düşürülmüş imzanın yeniden yaratılması: yeni işlev, varsayılan ACL (PUBLIC'e açık).
+            if (!c[1] || sonuc[sonuc.length - 1] === 'dusur') sonuc.push('yeniden-dogum')
+          } else if (derinlik === 0) {
+            const diger = olaylar(zincir, fonk, rol, argTipleri(c[2]), 1)
+            // Yeni aşırı yükleme varsayılan ACL ile AÇIK doğar; bu rol için hiç kapatılmadıysa (revoke) ya da düşürülmediyse ad açık sayılır.
+            // (Sonradan açılması o imzanın KENDİ kolunda okunur; başka imzanın durumunu bozmaz.)
+            if (!diger.includes('revoke') && !diger.includes('dusur')) sonuc.push('yeniden-dogum')
+          }
+        }
       }
     }
   }
@@ -90,7 +127,9 @@ function olaylar(zincir: Mig[], fonk: string, rol: string, imza: string[]): Olay
 
 function sonHalKapali(zincir: Mig[], fonk: string, rol: string, imza: string[]): boolean {
   const o = olaylar(zincir, fonk, rol, imza)
-  return o.length > 0 && o[o.length - 1] === 'revoke'
+  // Düşürülmüş imza da kapalıdır (çağrılamaz); yeniden yaratılırsa 'yeniden-dogum' olayı onu ACIK yapar.
+  const son = o[o.length - 1]
+  return o.length > 0 && (son === 'revoke' || son === 'dusur')
 }
 
 /** Fonksiyonun son güvenlik kipi: CREATE gövdesindeki ya da sonradan ALTER FUNCTION ... SECURITY ile. */
@@ -220,6 +259,7 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
       ['katalog_dogrulama_tetik', []],
       ['katalog_silme_engeli', []],
       ['katalog_tablo_kurali', ['text']],
+      ['katalog_tablo_kurali', ['text', 'jsonb']], // ALT-434 M1: satıra bağlı aşırı yükleme, açıkça kapalı
       ['katalog_tablolar', []],
       ['katalog_ic_kolon', ['text', 'text']],
       ['admin_audit_log_cagiran_kapisi', []],
@@ -248,6 +288,31 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
       for (const rol of ['authenticated', 'service_role']) {
         expect(sonHalKapali(zincir, 'katalog_onizle', rol, ONIZLE_IMZA), `katalog_onizle ${rol} icin KAPANMIS`).toBe(false)
       }
+    })
+
+    // ALT-435 M2: panel ürün yazma sarmalayıcıları DEFINER'dır; kapı (katalog_yetki_coz) içeridedir, dış yüz public + anon KAPALI.
+    it('⭐katalog_urun_ekle / katalog_urun_guncelle: DEFINER; public + anon + service_role KAPALI; authenticated AÇIK', () => {
+      const M2: Array<[string, string[]]> = [
+        ['katalog_urun_ekle', ['uuid', 'jsonb']],
+        ['katalog_urun_guncelle', ['uuid', 'uuid', 'jsonb', 'text']],
+      ]
+      for (const [fonk, imza] of M2) {
+        expect(sonKip(zincir, fonk), `${fonk} tanimi zincirde yok ya da DEFINER degil`).toBe('definer')
+        for (const rol of ['public', 'anon', 'service_role']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — panel yazimi`).toBe(true)
+        }
+        expect(sonHalKapali(zincir, fonk, 'authenticated', imza), `${fonk} authenticated icin KAPANMIS`).toBe(false)
+      }
+    })
+
+    // URN-409: yeni seri açan işlev; kapı içeride (katalog_yetki_coz), dış yüz public + anon + service_role KAPALI.
+    it('⭐katalog_seri_ekle: DEFINER; public + anon + service_role KAPALI; authenticated AÇIK', () => {
+      const imza = ['uuid', 'uuid', 'uuid', 'text', 'text', 'uuid', 'text']
+      expect(sonKip(zincir, 'katalog_seri_ekle'), 'katalog_seri_ekle tanimi zincirde yok ya da DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'katalog_seri_ekle', rol, imza), `katalog_seri_ekle ${rol} icin ACIK — panel yazimi`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'katalog_seri_ekle', 'authenticated', imza), 'katalog_seri_ekle authenticated icin KAPANMIS').toBe(false)
     })
 
     it('⭐iç fonksiyonlar: public, anon, authenticated, service_role için son hâl KAPALI', () => {
@@ -376,6 +441,408 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
         for (const rol of ['public', 'anon', 'authenticated', 'service_role']) {
           expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — sayac tuketilebilir ya da karar noktasi dogrudan cagrilabilir`).toBe(true)
         }
+      }
+    })
+  })
+
+  // STS-154 (29 Aralık 2026): teklif sorumlusu atama işlevi. Yalnız authenticated'a açıktır; kapı İÇİNDEDİR (erp_kiracim + erp_yetki_alan_k('teklif','degistir'): admin, super_admin, sales ve
+  // teklif alanında degistir olan firma rolü geçer; oturumsuz, müşteri ve teklif alanı yetkisiz roller 42501). anon ve PUBLIC kapalı. Gövde ve tablo davranışı teklif-sorumlu-migration.test.ts ve teklif-sorumlu-pg.test.ts'tedir.
+  describe('STS-154 · teklif sorumlusu atama işlevi', () => {
+    const IMZA = ['uuid', 'uuid']
+
+    it('BOŞLUK MUHAFIZI — quote_sorumlu_ata tanımı zincirde okunuyor', () => {
+      expect(sonKip(zincir, 'quote_sorumlu_ata'), 'quote_sorumlu_ata tanimi zincirde yok — okuyucu kor').not.toBeNull()
+      expect(olaylar(zincir, 'quote_sorumlu_ata', 'anon', IMZA).length, 'quote_sorumlu_ata icin revoke/grant olayi yok — okuyucu kor').toBeGreaterThan(0)
+    })
+
+    it('⭐quote_sorumlu_ata: SECURITY DEFINER; public + anon KAPALI; authenticated AÇIK (kapı fonksiyon içinde: ERP teklif alanı degistir, canlı profil)', () => {
+      expect(sonKip(zincir, 'quote_sorumlu_ata'), 'quote_sorumlu_ata DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'quote_sorumlu_ata', rol, IMZA), `quote_sorumlu_ata ${rol} icin ACIK — ziyaretci sorumlu atayabilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'quote_sorumlu_ata', 'authenticated', IMZA), 'quote_sorumlu_ata authenticated icin KAPANMIS — panel atama yapamaz').toBe(false)
+    })
+  })
+
+  // STS-166 (30 Aralık 2026): teklifler toplu silme işlevi. Yalnız authenticated'a açıktır; kapı İÇİNDEDİR (erp_kiracim + erp_yetki_alan_k('teklif','sil'): admin, super_admin ve teklif alanında
+  // sil işaretli firma rolü geçer; oturumsuz, müşteri, sales ve öteki roller 42501). anon, PUBLIC ve service_role kapalı. Gövde davranışı teklif-toplu-sil-pg.test.ts'tedir.
+  describe('STS-166 · teklif toplu silme işlevi', () => {
+    const IMZA = ['uuid[]']
+
+    it('BOŞLUK MUHAFIZI — quote_toplu_sil tanımı zincirde okunuyor', () => {
+      expect(sonKip(zincir, 'quote_toplu_sil'), 'quote_toplu_sil tanimi zincirde yok — okuyucu kor').not.toBeNull()
+      expect(olaylar(zincir, 'quote_toplu_sil', 'anon', IMZA).length, 'quote_toplu_sil icin revoke/grant olayi yok — okuyucu kor').toBeGreaterThan(0)
+    })
+
+    it('⭐quote_toplu_sil: SECURITY DEFINER; public + anon + service_role KAPALI; authenticated AÇIK (kapı fonksiyon içinde: ERP teklif alanı sil, canlı profil)', () => {
+      expect(sonKip(zincir, 'quote_toplu_sil'), 'quote_toplu_sil DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'quote_toplu_sil', rol, IMZA), `quote_toplu_sil ${rol} icin ACIK — ziyaretci teklif silebilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'quote_toplu_sil', 'authenticated', IMZA), 'quote_toplu_sil authenticated icin KAPANMIS — panel silemez').toBe(false)
+    })
+  })
+
+  // STS-130 (30 Aralık 2026): panelden elle teklif taslağı açma işlevi. Yalnız authenticated'a açıktır; kapı İÇİNDEDİR (erp_kiracim + erp_yetki_alan_k('teklif','ekle'): admin, super_admin, sales ve
+  // teklif alanında ekle işaretli firma rolü geçer; oturumsuz, müşteri ve öteki roller 42501). anon, PUBLIC ve service_role kapalı. Gövde davranışı teklif-manual-taslak-pg.test.ts'tedir.
+  describe('STS-130 · elle teklif taslağı işlevi', () => {
+    const IMZA = ['jsonb', 'jsonb']
+
+    it('BOŞLUK MUHAFIZI — quote_manual_taslak_olustur tanımı zincirde okunuyor', () => {
+      expect(sonKip(zincir, 'quote_manual_taslak_olustur'), 'quote_manual_taslak_olustur tanimi zincirde yok — okuyucu kor').not.toBeNull()
+      expect(olaylar(zincir, 'quote_manual_taslak_olustur', 'anon', IMZA).length, 'quote_manual_taslak_olustur icin revoke/grant olayi yok — okuyucu kor').toBeGreaterThan(0)
+    })
+
+    it('⭐quote_manual_taslak_olustur: SECURITY DEFINER; public + anon + service_role KAPALI; authenticated AÇIK (kapı fonksiyon içinde: ERP teklif alanı ekle, canlı profil)', () => {
+      expect(sonKip(zincir, 'quote_manual_taslak_olustur'), 'quote_manual_taslak_olustur DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', rol, IMZA), `quote_manual_taslak_olustur ${rol} icin ACIK — ziyaretci teklif acabilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', 'authenticated', IMZA), 'quote_manual_taslak_olustur authenticated icin KAPANMIS — panel taslak acamaz').toBe(false)
+    })
+  })
+
+  // STS-169 (31 Aralık 2026): "+ yeni cari" işlevi (cari + isteğe bağlı yetkili tek işlemde). Yalnız authenticated'a açıktır; kapı İÇİNDEDİR (erp_kiracim + erp_yetki_k('cari','ekle'), canlı profil;
+  // cari paketi olmayan kiracı, depo, müşteri ve oturumsuz 42501). anon, PUBLIC ve service_role kapalı. Gövde davranışı teklif-cari-baglama-pg.test.ts'tedir.
+  describe('STS-169 · cari + yetkili tek işlemde oluşturma işlevi', () => {
+    const IMZA = ['jsonb', 'jsonb']
+
+    it('BOŞLUK MUHAFIZI — cari_yetkili_ile_olustur tanımı zincirde okunuyor', () => {
+      expect(sonKip(zincir, 'cari_yetkili_ile_olustur'), 'cari_yetkili_ile_olustur tanimi zincirde yok — okuyucu kor').not.toBeNull()
+      expect(olaylar(zincir, 'cari_yetkili_ile_olustur', 'anon', IMZA).length, 'cari_yetkili_ile_olustur icin revoke/grant olayi yok — okuyucu kor').toBeGreaterThan(0)
+    })
+
+    it('⭐cari_yetkili_ile_olustur: SECURITY DEFINER; public + anon + service_role KAPALI; authenticated AÇIK (kapı fonksiyon içinde: ERP cari ekle, canlı profil)', () => {
+      expect(sonKip(zincir, 'cari_yetkili_ile_olustur'), 'cari_yetkili_ile_olustur DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'cari_yetkili_ile_olustur', rol, IMZA), `cari_yetkili_ile_olustur ${rol} icin ACIK — ziyaretci cari acabilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'cari_yetkili_ile_olustur', 'authenticated', IMZA), 'cari_yetkili_ile_olustur authenticated icin KAPANMIS — panel cari acamaz').toBe(false)
+    })
+  })
+
+  // STS-175 (1 Ocak 2027, Dosya 1a): elle teklif taslağının YENİ üç parametreli aşırı yüklemesi ve "taslağı güncelle" işlevi yalnız authenticated'a açıktır (kapı içeride: erp_yetki_alan_k ekle / degistir, canlı profil);
+  // üç iç doğrulayıcı HİÇBİR istemci rolüne açık değildir (açılırsa kiracı ve yetki kapısı olmadan cari/ürün varlığı sorgulanır). Eski iki parametreli imza yukarıdaki STS-130 kolunda sabit kalır.
+  // Gövde ve ACL davranışı teklif-taslak-guncelle-pg.test.ts'tedir (gerçek Postgres: has_function_privilege, PUBLIC dahil).
+  describe('STS-175 · elle teklif taslağı: üç parametreli aşırı yükleme, güncelleme işlevi, iç doğrulayıcılar', () => {
+    const ACIK: Array<[string, string[]]> = [
+      ['quote_manual_taslak_guncelle', ['uuid', 'jsonb', 'jsonb', 'timestamptz', 'uuid']],
+    ]
+    const KAPALI: Array<[string, string[]]> = [
+      ['quote_manual_baslik_dogrula', ['jsonb', 'uuid', 'uuid', 'text', 'bool']],
+      ['quote_manual_kalem_dogrula', ['jsonb', 'uuid', 'text']],
+      ['quote_manual_tarih_coz', ['jsonb', 'text', 'text']],
+      ['quote_items_baslik_surumu', []],
+    ]
+
+    it('BOŞLUK MUHAFIZI — yeni işlevlerin tanımı ve revoke olayı zincirde okunuyor', () => {
+      for (const [f, imza] of [...ACIK, ...KAPALI]) {
+        expect(sonKip(zincir, f), `${f} tanimi zincirde yok — okuyucu kor`).not.toBeNull()
+        expect(olaylar(zincir, f, 'anon', imza).length, `${f} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐quote_manual_taslak_guncelle: SECURITY DEFINER; public + anon + service_role KAPALI; authenticated AÇIK (kapı içeride: ERP teklif alanı degistir, canlı profil)', () => {
+      const imza = ['uuid', 'jsonb', 'jsonb', 'timestamptz', 'uuid']
+      expect(sonKip(zincir, 'quote_manual_taslak_guncelle'), 'quote_manual_taslak_guncelle DEFINER degil').toBe('definer')
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'quote_manual_taslak_guncelle', rol, imza), `quote_manual_taslak_guncelle ${rol} icin ACIK — ziyaretci teklif degistirebilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'quote_manual_taslak_guncelle', 'authenticated', imza), 'quote_manual_taslak_guncelle authenticated icin KAPANMIS — panel taslak guncelleyemez').toBe(false)
+    })
+
+    it('⭐quote_manual_taslak_olustur (üç parametreli yeni imza): public + anon + service_role KAPALI; authenticated AÇIK; iki parametreli eski imza kolu bozulmaz', () => {
+      const imza = ['jsonb', 'jsonb', 'uuid']
+      const eski = ['jsonb', 'jsonb']
+      // Olaylar İMZA DUYARLIDIR: yeni imzanın revoke/grant olayları yeni imzada, eski imzanınkiler eski imzada okunur (ikisi birbirinin olayını saymaz).
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', rol, imza), `yeni imza ${rol} icin ACIK`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', 'authenticated', imza), 'yeni imza authenticated icin KAPALI').toBe(false)
+      // Eski imza kolu (STS-130) yeni aşırı yükleme eklendikten sonra da geçerli: anon için son olay revoke, authenticated için grant.
+      expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', 'anon', eski)).toBe(true)
+      expect(sonHalKapali(zincir, 'quote_manual_taslak_olustur', 'authenticated', eski)).toBe(false)
+      // Yeni imzanın kendi olayları var (eski imzanın olayı ödünç alınmıyor).
+      expect(olaylar(zincir, 'quote_manual_taslak_olustur', 'authenticated', imza).length).toBeGreaterThan(0)
+    })
+
+    it('AŞIRI YÜKLEME İMZA AYRIMI: eski imza düşürülünce yeni imzanın durumu kırılmaz; yeni imza açılırsa yakalanır; kapatılmamış yeni aşırı yükleme AÇIK sayılır', () => {
+      const f = 'ornek_asiri_yukleme'
+      const eskiImza = ['jsonb', 'jsonb']
+      const yeniImza = ['jsonb', 'jsonb', 'uuid']
+      const taban: Mig[] = [
+        { ad: '1.sql', sql: `create or replace function public.${f}(p_a jsonb, p_b jsonb) returns uuid language sql security definer as $$ select null::uuid $$; revoke all on function public.${f}(jsonb, jsonb) from public, anon, service_role; grant execute on function public.${f}(jsonb, jsonb) to authenticated;` },
+        { ad: '2.sql', sql: `create or replace function public.${f}(p_a jsonb, p_b jsonb, p_c uuid) returns uuid language sql security definer as $$ select null::uuid $$; revoke all on function public.${f}(jsonb, jsonb, uuid) from public, anon, service_role; grant execute on function public.${f}(jsonb, jsonb, uuid) to authenticated;` },
+      ]
+      // Taban: iki imza da kendi kolunda kapalı/açık doğru okunur.
+      for (const imza of [eskiImza, yeniImza]) {
+        for (const rol of ['public', 'anon', 'service_role']) expect(sonHalKapali(taban, f, rol, imza), `${imza.length} arguman ${rol}`).toBe(true)
+        expect(sonHalKapali(taban, f, 'authenticated', imza)).toBe(false)
+      }
+      // Dosya 2: eski imza düşer → yeni imzanın durumu DEĞİŞMEZ (gereksiz kırmızı yok); eski imza kapalı (yok) sayılır.
+      const dusur = [...taban, { ad: '3.sql', sql: `drop function public.${f}(jsonb, jsonb);` }]
+      for (const rol of ['public', 'anon', 'service_role']) {
+        expect(sonHalKapali(dusur, f, rol, yeniImza), `eski imza dusunce yeni imza ${rol}`).toBe(true)
+        expect(sonHalKapali(dusur, f, rol, eskiImza), `dusen eski imza ${rol}`).toBe(true)
+      }
+      expect(sonHalKapali(dusur, f, 'authenticated', yeniImza)).toBe(false)
+      // Yeni imzayı anon'a açan grant YALNIZ yeni imzayı açar; eski imza kapalı kalır (eski imzanın olayı yeni imzaya sayılmaz, tersi de).
+      const ac = [...taban, { ad: '3.sql', sql: `grant execute on function public.${f}(jsonb, jsonb, uuid) to anon;` }]
+      expect(sonHalKapali(ac, f, 'anon', yeniImza)).toBe(false)
+      expect(sonHalKapali(ac, f, 'anon', eskiImza)).toBe(true)
+      // Eski imzayı anon'a açmak yeni imzayı açmaz.
+      const acEski = [...taban, { ad: '3.sql', sql: `grant execute on function public.${f}(jsonb, jsonb) to anon;` }]
+      expect(sonHalKapali(acEski, f, 'anon', eskiImza)).toBe(false)
+      expect(sonHalKapali(acEski, f, 'anon', yeniImza)).toBe(true)
+      // Düşürülen imzanın yeniden yaratılması (varsayılan ACL: PUBLIC'e açık) yakalanır.
+      const yenidenDogum = [...dusur, { ad: '4.sql', sql: `create or replace function public.${f}(p_a jsonb, p_b jsonb) returns uuid language sql as $$ select null::uuid $$;` }]
+      expect(sonHalKapali(yenidenDogum, f, 'anon', eskiImza)).toBe(false)
+      // Kapatılmamış yeni aşırı yükleme (revoke yok) kapalı imzayı da AÇIK gösterir (ad aynı, varsayılan ACL açık).
+      const kapatilmamis = [...taban, { ad: '3.sql', sql: `create or replace function public.${f}(p_a uuid) returns uuid language sql as $$ select null::uuid $$;` }]
+      expect(sonHalKapali(kapatilmamis, f, 'anon', yeniImza)).toBe(false)
+      expect(sonHalKapali(kapatilmamis, f, 'anon', eskiImza)).toBe(false)
+    })
+
+    it('⭐iç doğrulayıcılar (baslik, kalem, tarih): public, anon, authenticated, service_role için son hâl KAPALI', () => {
+      for (const [f, imza] of KAPALI) {
+        for (const rol of ['public', 'anon', 'authenticated', 'service_role']) {
+          expect(sonHalKapali(zincir, f, rol, imza), `${f} ${rol} icin ACIK — istemci kiraci/yetki kapisi olmadan dogrulayiciyi cagirabilir`).toBe(true)
+        }
+      }
+      expect(sonKip(zincir, 'quote_manual_baslik_dogrula')).toBe('definer')
+      expect(sonKip(zincir, 'quote_manual_kalem_dogrula')).toBe('definer')
+    })
+  })
+
+  // ALT-307 ERP-1b (15 Aralık 2026): cari, yer ve proje şeması. On iki istemci RPC'si YALNIZ authenticated'a açıktır (finans, banka ve teminat tabloları
+  // sıfır grant'lidir: tek yol bu DEFINER fonksiyonlardır; kapı her birinin içindedir: kiracı, sonra cari.onayla ya da muhasebe.gor). Dokuzu hiçbir istemci
+  // rolüne açık değildir: yedi tetik/yardımcı fonksiyon (tetik fonksiyonuna EXECUTE tetik kurulurken gerekir, ateşlenirken değil; açık kalması yüzey olurdu),
+  // maskeli denetim yazıcısı (açılırsa istemci denetim tablosuna sahte satır yazdırır) ve erp_kvkk_temizle (yalnız anonymize_user_personal_data içinden
+  // çağrılır; açılırsa istemci başka bir kullanıcıya bağlı cari kayıtların kullanıcı bağını koparabilir). service_role'ün kapalılığı da migration'ın açık kararıdır (kiracı oturumsuz çözülmez).
+  // Gövde ve ACL ayrıntısı erp1b-cari-proje.test.ts ve gölge betiğindedir (scripts/db/checks/erp1b_cari_proje.sql, K10); bu kollar yalnız zincirin SON hâlini sabitler.
+  describe('ALT-307 ERP-1b · cari RPC yüzeyi ve tetik fonksiyonları', () => {
+    const ISTEMCIYE_ACIK: Array<[string, string[]]> = [
+      ['cari_finans_oku', ['uuid[]']],
+      ['cari_finans_liste', ['int', 'text']],
+      ['cari_finans_yaz', ['uuid', 'timestamptz', 'int', 'text', 'numeric', 'bool', 'text', 'text', 'text']],
+      ['cari_blokaj_mi', ['uuid']],
+      ['cari_risk_ozet_oku', ['uuid[]']],
+      ['cari_kimlik_oku', ['uuid[]']],
+      ['cari_banka_oku', ['uuid']],
+      ['cari_banka_yaz', ['uuid', 'uuid', 'timestamptz', 'text', 'text', 'text', 'text', 'bool']],
+      ['cari_banka_sil', ['uuid']],
+      ['cari_teminat_oku', ['uuid']],
+      ['cari_teminat_yaz', ['uuid', 'uuid', 'timestamptz', 'text', 'numeric', 'text', 'date', 'text']],
+      ['cari_teminat_sil', ['uuid']],
+    ]
+    const HICBIRINE_ACIK_DEGIL: Array<[string, string[], 'definer' | 'invoker']> = [
+      ['erp_maske_ilk4_son4', ['text'], 'invoker'],
+      ['erp_maske_son4', ['text'], 'invoker'],
+      ['erp_kod_tetigi', [], 'definer'],
+      ['erp_agac_dongu_kapisi', [], 'definer'],
+      ['erp_proje_durum_tetigi', [], 'definer'],
+      ['erp_kullanici_kiraci_kapisi', [], 'definer'],
+      ['erp_cari_finans_tohumu', [], 'definer'],
+      ['denetim_izi_maskeli_yaz', [], 'definer'],
+      ['erp_kvkk_temizle', ['uuid', 'bool'], 'definer'],
+    ]
+
+    it('BOŞLUK MUHAFIZI — yirmi bir fonksiyonun tanımı zincirde okunuyor', () => {
+      const hepsi = [...ISTEMCIYE_ACIK, ...HICBIRINE_ACIK_DEGIL.map(([f, i]): [string, string[]] => [f, i])]
+      expect(hepsi).toHaveLength(21)
+      for (const [fonk, imza] of hepsi) {
+        expect(sonKip(zincir, fonk), `${fonk} tanimi zincirde yok — okuyucu kor`).not.toBeNull()
+        expect(olaylar(zincir, fonk, 'anon', imza).length, `${fonk} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐on iki cari RPC: SECURITY DEFINER; public, anon ve service_role KAPALI; authenticated AÇIK', () => {
+      for (const [fonk, imza] of ISTEMCIYE_ACIK) {
+        expect(sonKip(zincir, fonk), `${fonk} DEFINER degil`).toBe('definer')
+        for (const rol of ['public', 'anon', 'service_role']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — finans, banka ya da teminat verisi kapi disinda okunabilir`).toBe(true)
+        }
+        expect(sonHalKapali(zincir, fonk, 'authenticated', imza), `${fonk} authenticated icin KAPANMIS — cari ekrani bozulur`).toBe(false)
+      }
+    })
+
+    it('⭐tetik fonksiyonları, maske yardımcıları, maskeli denetim yazıcısı ve erp_kvkk_temizle: public, anon, authenticated, service_role için son hâl KAPALI', () => {
+      for (const [fonk, imza, kip] of HICBIRINE_ACIK_DEGIL) {
+        expect(sonKip(zincir, fonk), `${fonk} guvenlik kipi beklenenden farkli`).toBe(kip)
+        for (const rol of ['public', 'anon', 'authenticated', 'service_role']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — istemci tetik/yardimci/temizlik fonksiyonunu dogrudan cagirabilir`).toBe(true)
+        }
+      }
+    })
+
+    it('⭐denetim_izi_yaz: ALT-311 gövdeyi değiştirdi (yalnız bilinmeyen bağımsız değişken 22023) ve anon/authenticated/public kapalı KALDI (ACL create or replace ile korunur, maskeli yazıcı ayrı fonksiyon)', () => {
+      for (const rol of ['public', 'anon', 'authenticated']) {
+        expect(sonHalKapali(zincir, 'denetim_izi_yaz', rol, []), `denetim_izi_yaz ${rol} icin ACIK`).toBe(true)
+      }
+    })
+
+    it('cari_finans_yaz: farklı imzalı CREATE OR REPLACE (yeni overload) yetkiyi AÇAR; aynı imzalı korur', () => {
+      const imza = ISTEMCIYE_ACIK[2]?.[1] ?? []
+      const t: Mig[] = [
+        { ad: '1.sql', sql: 'revoke all on function public.cari_finans_yaz(uuid, timestamptz, integer, text, numeric, boolean, text, text, text) from public, anon, authenticated, service_role;' },
+        { ad: '2.sql', sql: 'create or replace function public.cari_finans_yaz(p_cari_id uuid, p_beklenen timestamptz, p_vade_gun integer, p_odeme text, p_risk_limiti numeric, p_blokaj boolean, p_blokaj_neden text, p_muhasebe_kodu text, p_tevkifat text) returns void language sql security definer as $f$ select 1 $f$;' },
+      ]
+      expect(sonHalKapali(t, 'cari_finans_yaz', 'anon', imza)).toBe(true)
+      const yeniOverload = [...t, { ad: '3.sql', sql: 'create or replace function public.cari_finans_yaz(p_cari_id uuid) returns void language sql security definer as $f$ select 1 $f$;' }]
+      expect(sonHalKapali(yeniOverload, 'cari_finans_yaz', 'anon', imza)).toBe(false)
+    })
+  })
+
+  // ALT-313 P3 (16 Aralık 2026): katalog tazeleme kuyruğu. Dört fonksiyonun HEPSİ SECURITY DEFINER ve hiçbir istemci rolüne açık değildir:
+  // tetik fonksiyonu (kuyruğa yazan; EXECUTE tetik kurulurken gerekir, ateşlenirken değil), boşaltıcı (pg_cron çağırır; açılırsa istemci kuyruğu
+  // zamansız boşaltıp Vault sırrıyla imzalı istek attırır), durum işlevi (kuyruk içeriğini ve Vault varlığını gösterir) ve yeniden silahlandırma
+  // (kalıcı hatalı satırları sıfırlar). service_role da kapalıdır: cron işi postgres rolüyle koşar, hiçbir uygulama yolu bunları çağırmaz.
+  // Gövde ve ACL ayrıntısı katalog-tazeleme-kuyrugu-pg.test.ts'tedir (gerçek Postgres, `acl` kolu); bu kollar yalnız zincirin SON hâlini sabitler.
+  describe('ALT-313 P3 · katalog tazeleme kuyruğu', () => {
+    const HICBIRINE_ACIK_DEGIL: Array<[string, string[], 'definer' | 'invoker']> = [
+      ['katalog_tazeleme_kuyrukla', [], 'definer'],
+      ['katalog_tazeleme_bosalt', [], 'definer'],
+      ['katalog_tazeleme_durum', [], 'definer'],
+      ['katalog_tazeleme_yeniden_silahlandir', [], 'definer'],
+    ]
+
+    it('BOŞLUK MUHAFIZI — dört fonksiyonun tanımı zincirde okunuyor', () => {
+      expect(HICBIRINE_ACIK_DEGIL).toHaveLength(4)
+      for (const [fonk, imza] of HICBIRINE_ACIK_DEGIL) {
+        expect(sonKip(zincir, fonk), `${fonk} tanimi zincirde yok — okuyucu kor`).not.toBeNull()
+        expect(olaylar(zincir, fonk, 'anon', imza).length, `${fonk} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐dört fonksiyon: SECURITY DEFINER; public, anon, authenticated, service_role için son hâl KAPALI', () => {
+      for (const [fonk, imza, kip] of HICBIRINE_ACIK_DEGIL) {
+        expect(sonKip(zincir, fonk), `${fonk} guvenlik kipi beklenenden farkli`).toBe(kip)
+        for (const rol of ['public', 'anon', 'authenticated', 'service_role']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — istemci kuyrugu bosaltabilir, durumu okuyabilir ya da kalici hatalari sifirlayabilir`).toBe(true)
+        }
+      }
+    })
+  })
+
+  // STS-48 (22 Aralık 2026): siteden gelen talebin saklama imhası ve yönetici silmesi. İki fonksiyon SECURITY DEFINER'dır ve kişisel veri
+  // taşıyan satis_talep'i siler: açık kalırsa istemci herhangi bir kiracının talep kayıtlarını (ya da süresi dolmamış veriyi imha ettirerek
+  // kanıtı) yok edebilir. EXECUTE YALNIZ service_role'dedir (pg_cron postgres rolüyle koşar, Edge ve yönetici betiği service_role ile çağırır);
+  // public, anon, authenticated KAPALI. ALT-313 bloğundan farkı: service_role AÇIK (çağıran var). Gövde ayrıntısı sts48-satis-talep-imha.test.ts'te
+  // (metin) ve sts48-satis-talep-imha-pg.test.ts'tedir (gerçek Postgres, has_function_privilege); bu kollar zincirin SON hâlini sabitler.
+  describe('STS-48 · satis_talep imha ve iletişimle silme', () => {
+    const SADECE_SERVICE_ROLE: Array<[string, string[], 'definer' | 'invoker']> = [
+      ['satis_talep_imha', ['int', 'int', 'numeric'], 'definer'],
+      ['satis_talep_sil_iletisim', ['uuid', 'text', 'text', 'bool', 'int', 'uuid', 'uuid'], 'definer'],
+    ]
+
+    it('BOŞLUK MUHAFIZI — iki fonksiyonun tanımı ve yetki olayları zincirde okunuyor', () => {
+      expect(SADECE_SERVICE_ROLE).toHaveLength(2)
+      for (const [fonk, imza] of SADECE_SERVICE_ROLE) {
+        expect(sonKip(zincir, fonk), `${fonk} tanimi zincirde yok — okuyucu kor`).not.toBeNull()
+        expect(olaylar(zincir, fonk, 'anon', imza).length, `${fonk} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+        expect(olaylar(zincir, fonk, 'service_role', imza).length, `${fonk} icin service_role grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐iki fonksiyon: SECURITY DEFINER; public, anon, authenticated için son hâl KAPALI; service_role AÇIK', () => {
+      for (const [fonk, imza, kip] of SADECE_SERVICE_ROLE) {
+        expect(sonKip(zincir, fonk), `${fonk} guvenlik kipi beklenenden farkli`).toBe(kip)
+        for (const rol of ['public', 'anon', 'authenticated']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — istemci kisisel veri iceren talep kayitlarini sildirebilir`).toBe(true)
+        }
+        expect(sonHalKapali(zincir, fonk, 'service_role', imza), `${fonk} service_role icin KAPANMIS — imha cron'u ve yonetici silmesi calismaz`).toBe(false)
+      }
+    })
+  })
+
+  // STS-61: hesapsız teklif kabulü. Dört işlev yalnız service_role çağırır (public, anon, authenticated KAPALI; service_role son olay GRANT);
+  // iç yardımcılar, sabitler ve tetik fonksiyonları dört role de KAPALI. Gövde ve ACL ayrıntısı sts61-teklif-kabul-pg.test.ts'tedir (gerçek Postgres,
+  // `acl` senaryosu ve REVOKE sabotajı); bu kollar yalnız zincirin SON hâlini sabitler.
+  describe('STS-61 · hesapsız teklif kabulü', () => {
+    const SERVICE_ROLE_ACIK: Array<[string, string[]]> = [
+      ['teklif_kabul_belirtec_ver', ['uuid', 'uuid', 'text', 'timestamptz']],
+      ['teklif_kabul_kod_ver', ['uuid', 'text', 'text', 'text', 'text']],
+      ['teklif_kabul_eylem_kaydet', ['uuid', 'text', 'text', 'text', 'inet', 'int', 'numeric', 'text', 'text', 'jsonb', 'text', 'text', 'text']],
+      ['teklif_kabul_kaniti_maskele', ['uuid', 'uuid', 'text', 'uuid']],
+    ]
+    const HICBIRINE_ACIK_DEGIL: Array<[string, string[]]> = [
+      ['teklif_kabul_sinir', ['text']],
+      ['teklif_suresi_doldu', ['timestamptz']],
+      ['teklif_kabul_kaniti_degismez', []],
+      ['teklif_kabul_kod_kontrol', ['uuid', 'text', 'text']],
+      ['enforce_quote_status_transition', []],
+    ]
+
+    it('BOŞLUK MUHAFIZI — dokuz fonksiyonun tanımı ve ACL olayları zincirde okunuyor', () => {
+      for (const [fonk, imza] of [...SERVICE_ROLE_ACIK, ...HICBIRINE_ACIK_DEGIL]) {
+        expect(sonKip(zincir, fonk), `${fonk} tanimi zincirde yok — okuyucu kor`).not.toBeNull()
+        expect(olaylar(zincir, fonk, 'anon', imza).length, `${fonk} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐dört işlev: SECURITY DEFINER; public, anon, authenticated için son hâl KAPALI; service_role için AÇIK (son olay GRANT)', () => {
+      for (const [fonk, imza] of SERVICE_ROLE_ACIK) {
+        expect(sonKip(zincir, fonk), `${fonk} DEFINER degil`).toBe('definer')
+        for (const rol of ['public', 'anon', 'authenticated']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — hesapsiz kabul kapisi istemciden cagrilabilir`).toBe(true)
+        }
+        const o = olaylar(zincir, fonk, 'service_role', imza)
+        expect(o[o.length - 1], `${fonk} service_role icin son olay grant degil`).toBe('grant')
+      }
+    })
+
+    it('⭐iç yardımcılar ve tetik fonksiyonları: public, anon, authenticated, service_role için son hâl KAPALI', () => {
+      for (const [fonk, imza] of HICBIRINE_ACIK_DEGIL) {
+        for (const rol of ['public', 'anon', 'authenticated', 'service_role']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK`).toBe(true)
+        }
+      }
+      expect(sonKip(zincir, 'enforce_quote_status_transition'), 'kanit tablosunu okuyan kapi DEFINER olmali').toBe('definer')
+    })
+  })
+
+  // ALT-392 (24 Aralık 2026): Hesabım "Gönderdiğim talepler". hesap_taleplerim() SECURITY DEFINER ve parametresizdir: kimlik YALNIZ auth.uid()'dir.
+  // Yeni fonksiyona varsayılan ACL anon dahil EXECUTE verir; migration anon ve PUBLIC'i AÇIKÇA kapatır, authenticated'a AÇIKÇA verir.
+  // anon açılırsa ziyaretçi RPC'yi çağırabilir (kimlik NULL olduğundan satır dönmez, ama yüzey gereksiz açılır); authenticated kapanırsa Hesabım sekmesi sessizce
+  // "okunamadı" der. Gövde, kolon listesi ve davranış `hesap-talepler.test.ts` (metin) ve `hesap-talepler-pg.test.ts` (gerçek Postgres) içindedir.
+  describe('ALT-392 · hesap_taleplerim (Hesabım talepleri)', () => {
+    it('BOŞLUK MUHAFIZI — tanım ve yetki olayları zincirde okunuyor', () => {
+      expect(sonKip(zincir, 'hesap_taleplerim'), 'hesap_taleplerim tanimi zincirde yok — okuyucu kor').toBe('definer')
+      expect(olaylar(zincir, 'hesap_taleplerim', 'anon', []).length, 'hesap_taleplerim icin revoke/grant olayi yok — okuyucu kor').toBeGreaterThan(0)
+    })
+
+    it('⭐hesap_taleplerim: SECURITY DEFINER; public + anon KAPALI; authenticated AÇIK (Hesabım sekmesi bu yolu kullanır)', () => {
+      for (const rol of ['public', 'anon']) {
+        expect(sonHalKapali(zincir, 'hesap_taleplerim', rol, []), `hesap_taleplerim ${rol} icin ACIK — ziyaretci talep RPC'sini cagirabilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'hesap_taleplerim', 'authenticated', []), 'hesap_taleplerim authenticated icin KAPANMIS — Hesabim Gonderdigim talepler sekmesi okunamaz').toBe(false)
+    })
+  })
+
+  // ALT-399 (24 Aralık 2026): Hesabım iletişim izinleri. riza_ver / riza_geri_al / riza_durumum SECURITY DEFINER'dır ve kimlik YALNIZ auth.uid()'dir.
+  // Yeni fonksiyona varsayılan ACL anon dahil EXECUTE verir; migration anon ve PUBLIC'i AÇIKÇA kapatır, authenticated'a AÇIKÇA verir. anon açılırsa ziyaretçi rıza
+  // defterine yazma yolunu çağırabilir; authenticated kapanırsa Hesabım izinleri bölümü sessizce "okunamadı" der. Gövde ve davranış `kullanici-riza.test.ts`
+  // (metin) ve `kullanici-riza-pg.test.ts` (gerçek Postgres) içindedir.
+  describe('ALT-399 · riza_ver / riza_geri_al / riza_durumum (Hesabım iletişim izinleri)', () => {
+    const RIZA_ISLEVLERI: ReadonlyArray<readonly [string, string[]]> = [
+      ['riza_ver', ['text', 'text', 'text', 'text']],
+      ['riza_geri_al', ['text']],
+      ['riza_durumum', []],
+    ]
+
+    it('BOŞLUK MUHAFIZI — tanım ve yetki olayları zincirde okunuyor', () => {
+      for (const [ad, imza] of RIZA_ISLEVLERI) {
+        expect(sonKip(zincir, ad), `${ad} tanimi zincirde yok — okuyucu kor`).toBe('definer')
+        expect(olaylar(zincir, ad, 'anon', imza).length, `${ad} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐riza işlevleri: SECURITY DEFINER; public + anon KAPALI; authenticated AÇIK (Hesabım izinleri bu yolu kullanır)', () => {
+      for (const [ad, imza] of RIZA_ISLEVLERI) {
+        for (const rol of ['public', 'anon']) {
+          expect(sonHalKapali(zincir, ad, rol, imza), `${ad} ${rol} icin ACIK — ziyaretci riza defterine ulasabilir`).toBe(true)
+        }
+        expect(sonHalKapali(zincir, ad, 'authenticated', imza), `${ad} authenticated icin KAPANMIS — Hesabim iletisim izinleri calismaz`).toBe(false)
       }
     })
   })

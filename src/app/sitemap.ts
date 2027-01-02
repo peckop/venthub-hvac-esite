@@ -7,12 +7,14 @@ import { sitemapModelMi } from '../config/yayindaModeller'
 import { HVAC_BRANDS } from '../data/brands'
 import { rotaDiliYoluOku } from '../lib/adres/rotaDiliTablo'
 import { bilgiMerkeziSiteHaritasi } from '../lib/bilgiMerkezi/siteHaritasi'
+import { getCachedAileSlugListesi } from '../lib/data/aileListesi'
 import { siteHaritasiAlternates } from '../lib/seo/enYayinKurali'
 import { urunsuzMarkaSluglari } from '../lib/seo/markaUrunDurumu'
 import { getCategories } from '../lib/services/category.service'
 import { type FamilySitemapData, getAllFamilySlugs, getBrandFamilyCount, getFamilySitemapData } from '../lib/services/family.service'
 import { supabaseStaticClient } from '../lib/supabase/static'
 import { getLocalizedCategorySlug } from '../utils/categoryHelpers'
+import { DEFAULT_TENANT_ID } from '../utils/tenantConstants'
 import { adresDili, adresRotalari, kategoriArgumanlari } from '../utils/yuzeyAdresleri'
 
 /**
@@ -62,9 +64,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // BİREBİR eşitlik (OPS şartı): boş, tanımsız, yanlış yazılmış ya da `xdummy.supabase.co` gibi kaçak adres
   // gevşek kola GİRMEZ — yanlış yapılandırılmış canlı ortam sessizce ürünsüz haritaya düşmesin.
   const veritabaniSahte = process.env.NEXT_PUBLIC_SUPABASE_URL === 'https://dummy.supabase.co'
+  // URN-246: YALNIZ derlemede aile slug'ları paylaşılan önbellekten (ön üretimle aynı okuma). Çalışma anında harita
+  // eskisi gibi DB'den okur: webhook düşerse harita tazeliği 6 saatte kalır, 24 saate uzamaz.
+  const aileSluglari = () =>
+    process.env.NEXT_PHASE === 'phase-production-build'
+      ? getCachedAileSlugListesi('tr', DEFAULT_TENANT_ID)
+      : getAllFamilySlugs(supabaseStaticClient)
   const [categories, familySlugs, { aileTarihleri, modeller }, countRes] = await Promise.all([
     veritabaniSahte ? getCategories(supabaseStaticClient).catch(() => []) : getCategories(supabaseStaticClient),
-    veritabaniSahte ? getAllFamilySlugs(supabaseStaticClient).catch(() => []) : getAllFamilySlugs(supabaseStaticClient),
+    veritabaniSahte ? aileSluglari().catch(() => []) : aileSluglari(),
     // REC-454: aile lastmod'u = ailenin + aktif varyantlarının en son `updated_at`'i. Hata yutulmaz
     // (aynı katı kural); sahte veritabanında boş harita → lastmod hiç yazılmaz.
     // REC-300 3e-2: aynı sorgu aktif model listesini de döner (ikinci sorgu YOK); bayrak kapalıyken kullanılmaz.

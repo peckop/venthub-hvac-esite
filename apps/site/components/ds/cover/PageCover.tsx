@@ -6,6 +6,7 @@ import { guvenliAdres, guvenliGorselCss } from '../listing/guvenliAdres'
 import { MedyaImg } from '../photo/MedyaImg'
 import { PhotoDots, usePhotoCycle } from '../photo/PhotoDots'
 import { PhotoStage } from '../photo/PhotoStage'
+import { adBagla } from '../data/olcu'
 import { BaslikBaglam, ucusHedefi } from '../shell/KiyasBaglam'
 
 /* PageCover — sayfa kapağı (foto-ve-kart-kurali §2 · Foto Dili Akış 2·3·4). Kategori, alt kategori, seri, ürün aynı yapıdan.
@@ -42,6 +43,8 @@ export interface PageCoverProps {
   baslik?: React.ReactNode
   /** h1'in içini ezmek için (SeriesHeader logo + gizli marka metni). */
   baslikIcerik?: React.ReactNode
+  /** Yalnız görsel başlık: etiket h1 yerine `div aria-hidden` (aynı sayfada başka kolda gerçek h1 çizilir; kaynakta tek h1). */
+  gorselBaslik?: boolean
   altSatir?: React.ReactNode
   /** Değer satırı (Çap · Debi · Basınç · Motor). */
   ozet?: Array<{ ad: string; v: React.ReactNode }>
@@ -88,7 +91,8 @@ const ucusOku = (): Ucus | null => {
 
 const GORUNMEZ_HEDEF: React.CSSProperties = { position: 'absolute', left: 0, right: 0, top: '50%', height: 'calc(var(--hedef-dokunma, 44px) + 1px)', transform: 'translateY(-50%)' }
 
-export function PageCover({ akis, cekmece = false, baslikBoy, sutunlar, seviye, marka, markaLogo, markaHref, cipBaslik, baslik, baslikIcerik, altSatir, cipler = [], enCokCip = 4, ozet, sade = false, dil = 'TR', tumu, eylem, foto, fotoBoy = 'kapak', fotoTaraf = 'sag', fotoEk, kucukler, gezinti, mobil = false, kutulu = false, fotoCerceve = true, children, metin, style }: PageCoverProps) {
+export function PageCover({ akis, cekmece = false, baslikBoy, sutunlar, seviye, marka, markaLogo, markaHref, cipBaslik, baslik, baslikIcerik, gorselBaslik = false, altSatir, cipler = [], enCokCip = 4, ozet, sade = false, dil = 'TR', tumu, eylem, foto, fotoBoy = 'kapak', fotoTaraf = 'sag', fotoEk, kucukler, gezinti, mobil = false, kutulu = false, fotoCerceve = true, children, metin, style }: PageCoverProps) {
+  const BaslikEtiketi = gorselBaslik ? 'div' : 'h1'
   const M = (k: string, v?: Record<string, string | number>): string => { let s = metin && metin[k]; if (s == null) return (metin && Object.keys(metin).length ? '⟦' + k + '⟧' : '') /* sözlük yüklenirken boş */; if (v) for (const x in v) s = s.split('{' + x + '}').join(String(v[x])); return s }
 
   /* Küçük resimler (ürün ve seri kapağı): masaüstü düğme, mobil noktalar + tarayıcının kendi yatay kaydırması (scroll-snap). */
@@ -113,7 +117,7 @@ export function PageCover({ akis, cekmece = false, baslikBoy, sutunlar, seviye, 
     }, 80)
   }
   const kucukEl = KU ? (
-    <div style={{ display: 'flex', justifyContent: 'center', gap: mobil ? 'var(--bosluk-16)' : 'var(--bosluk-10)', alignItems: 'center' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: mobil ? 'var(--bosluk-16)' : 'var(--bosluk-10)', alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
       {mobil ? <PhotoDots adet={KU.gorseller.length} secili={KU.secili || 0} onSec={KU.onSec} metin={metin} /> : KU.gorseller.map((s, i) => {
         const on = i === (KU.secili || 0)
         return (
@@ -164,10 +168,10 @@ export function PageCover({ akis, cekmece = false, baslikBoy, sutunlar, seviye, 
           ) : null}
         </span>
       ) : etiketli ? <LevelLabel seviye={etiketli} marka={etiketli === 'seri' || etiketli === 'model' || etiketli === 'urun-ailesi' ? marka : undefined} metin={metin} dil={dil} /> : null}
-      <h1 style={{ margin: 0, display: seviye === 'urunler' ? 'flex' : undefined, alignItems: 'center', gap: '0.28em', fontFamily: 'var(--font-baslik)', fontSize: mobil ? 'var(--size-h1-mobil)' : (baslikBoy || 'var(--size-h1)'), fontWeight: 'var(--weight-h1)', letterSpacing: '-0.03em', lineHeight: 1.02, color: 'hsl(var(--text-strong))', textWrap: 'balance' }}>
+      <BaslikEtiketi {...(gorselBaslik ? { 'aria-hidden': true } : {})} style={{ margin: 0, display: seviye === 'urunler' ? 'flex' : undefined, alignItems: 'center', gap: '0.28em', fontFamily: 'var(--font-baslik)', fontSize: mobil ? 'var(--size-h1-mobil)' : (baslikBoy || 'var(--size-h1)'), fontWeight: 'var(--weight-h1)', letterSpacing: '-0.03em', lineHeight: 1.02, color: 'hsl(var(--text-strong))', textWrap: 'balance' }}>
         {seviye === 'urunler' ? <LevelIcon seviye="urunler" style={{ width: '0.82em', height: '0.82em' }} /> : null}
-        {baslikIcerik ?? baslik}
-      </h1>
+        {baslikIcerik ?? (typeof baslik === 'string' ? adBagla(baslik) /* URN-422 (22): "…LL TP HCS" son satırda tek kalmaz */ : baslik)}
+      </BaslikEtiketi>
       {altSatir ? (
         <span style={{ display: 'flex', alignSelf: 'stretch', alignItems: 'flex-start', gap: mobil ? '10px' : '12px', textWrap: 'pretty', fontFamily: 'var(--font-baslik)', fontSize: mobil ? 'var(--size-body)' : 'var(--size-h3)', fontWeight: 500, lineHeight: 1.2, color: 'hsl(var(--primary-navy))' }}>
           <span aria-hidden="true" style={{ flex: 'none', width: mobil ? '22px' : '28px', height: 'var(--bosluk-2)', marginTop: '0.6em', background: 'hsl(var(--primary-navy))' }}></span>

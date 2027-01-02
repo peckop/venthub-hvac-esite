@@ -58,7 +58,7 @@ function sahip(dal) {
 
 /**
  * Saf karar. pr: {number,title,headRefName,isDraft,mergeStateStatus,dosyalar:string[]|null,
- * yorumlar:string[], kapilar:[{name,bucket}]|null, etiketler?:string[], govde?:string};
+ * yorumlar:string[], kapilar:[{name,bucket,workflow}]|null, etiketler?:string[], govde?:string};
  * cekirdek: zorunlu kapı adları.
  */
 function siniflandir(pr, cekirdek, simdi = Date.now()) {
@@ -67,7 +67,10 @@ function siniflandir(pr, cekirdek, simdi = Date.now()) {
   if (bekleMuaf(pr.govde, simdi)) return { kova: 'bekletilen', sebep: 'bekle: satiri' }
   const kapilar = pr.kapilar
   if (!Array.isArray(kapilar)) return { kova: 'olculemedi', sebep: 'kapilar okunamadi' }
-  const dusen = kapilar.filter((k) => ritu.DUSEN_KOVALARI.includes(k.bucket)).map((k) => k.name)
+  // ARC-434 (ARC-431'in aynası): pass, skipping ve BEKLEYEN dışındaki HER kova düşendir; cancel ve bilinmeyen kova "hazır"a sızamaz.
+  // Emekli harici kapının (Vercel) fail dışı kovası (cancel vb.) sayılmaz; fail davranışı eskisi gibi kalır.
+  const dusenMu = (k) => !['pass', 'skipping', ...ritu.BEKLEYEN_KOVALARI].includes(k.bucket) && !(k.bucket !== 'fail' && ritu.emekliKapi(k))
+  const dusen = kapilar.filter(dusenMu).map((k) => k.name + (ritu.DUSEN_KOVALARI.includes(k.bucket) ? '' : '(' + k.bucket + ')'))
   if (dusen.length) return { kova: 'kirmizi', sebep: dusen.slice(0, 3).join(', ') }
   const durum = String(pr.mergeStateStatus || '').toUpperCase()
   if (durum === 'DIRTY') return { kova: 'cakisma', sebep: '' }
@@ -138,7 +141,7 @@ async function olc(kok = path.join(__dirname, '..', '..')) {
     'number,title,headRefName,isDraft,mergeStateStatus,files,comments,labels,body'])
   const prler = await Promise.all(liste.map(async (p) => {
     let kapilar = null
-    try { kapilar = await gh(['pr', 'checks', String(p.number), '--json', 'name,bucket']) } catch { kapilar = null }
+    try { kapilar = await gh(['pr', 'checks', String(p.number), '--json', 'name,bucket,workflow']) } catch { kapilar = null }
     return {
       number: p.number, title: p.title, headRefName: p.headRefName, isDraft: p.isDraft,
       mergeStateStatus: p.mergeStateStatus,

@@ -159,6 +159,24 @@ konteyneri trafikten düşürür; bu bugünkü kısa hatadan büyük kesintidir.
 olur. (3) Ayar canlı değişiklik sayılır: önce OPS'a "ne değişiyor, nasıl geri alınır" (plan §Ölçülen dersler 3), geri alma =
 ayarı kapatıp yeniden dağıtmak.
 
+**31 Aralık 2026 güncellemesi (ALT-494, OPS onayı):** kural (2)'nin son cümlesi daraltıldı. `/api/health` açılış ısıtmasının
+ilk aşamasına (TR+EN veri seti ve varsayılan sorgu) bağlandı: o aşama bitene dek 503 `isiniyor`, bitince 200. Sınırlar:
+bağ yalnız AÇILIŞTA geçerlidir (bir kez hazır olan kapsayıcı webhook ısıtması ya da veritabanı hatası yüzünden bir daha 503
+vermez); tavan 40 sn (ısıtma bitmese de hazır sayılır; Docker başlangıç payı 30 sn ve Coolify 5 sn × 10 deneme içinde kalır,
+veritabanı kapalıyken yayın takılmaz); `VENTHUB_ISITMA=0` ve geliştirme/test/derlemede bağ yoktur. Gerekçe: ölçüm 3'te
+yayın sonrası ilk `/tr/hesapla` 21,7 sn sürdü; sağlık geçince Traefik trafiği soğuk kapsayıcıya veriyordu. Kodda:
+`apps/site/lib/baslangic/hazirlik.ts`. Aynı PR açılıştan sonra ilk 3 dk 10 sn'de bir, sonra 60 sn'de bir `makine-yuku`
+günlük satırı yazar (`yuk-gunlugu.ts`; yük, boş bellek, olay döngüsü gecikmesi; kapatma `VENTHUB_YUK_GUNLUGU=0`).
+
+**Kapanış tarafı (ALT-497, 31 Aralık):** ölçüm: dört geçişte eski kapsayıcının kapanışında 66-147 ms'de dönen 502'ler ve 30 sn'lik
+504'ler (hazır bayrağı yalnız YENİ kapsayıcıyı korur). Neden: Next SIGTERM'de hemen `server.close()` eder, vekil kapsayıcıyı
+Docker `die` olayından sonra çıkarır; arada gelen istek kapalı porta düşer. Çözüm (`lib/baslangic/kapanis.ts`): SIGTERM'de sunucu
+5 sn AÇIK kalır, `/api/health` 503 `kapaniyor` döner, sonra Next'in kendi kapanışı çalışır; 8,5 sn'de zorla çıkış (Docker varsayılan
+durdurma süresi 10 sn). Kapatma `VENTHUB_KAPANIS=0`. Ayar değişikliği yok. **Ölçülmedi** (sunucuya erişim yok): Docker durdurma süresinin
+bu kurulumdaki değeri, Coolify'ın eski kapsayıcıyı `stop` mu `rm -f` mi ile kaldırdığı (`rm -f` SIGKILL'dir, drain hiç çalışmaz),
+Traefik'in sağlık okuma aralığı. Etkiyi bir sonraki geçişte `kapanis-basladi` (alan `onceki`: Next işleyicisi söküldüyse 1) ve
+`kapanis-drain-bitti` günlük satırları ve 502/504 sayısı gösterir.
+
 ## Bekçiler
 
 Bugün yok. Sağlayıcı kararından (OPS-280) sonra: §B2 için "üretim derlemesinde `NEXT_PUBLIC_SITE_URL` https ile

@@ -1,0 +1,2071 @@
+{
+  "paket": "ops867",
+  "kart": "OPS-867",
+  "onay_karti": "OPS-867",
+  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+  "aciklama": "OPS-867 teknik alanlar (OPS kapsam kilidi): (1) In-Line Fans 191875 baskısında basılı çalışma sıcaklığı (−25/+50 °C; yalnız CA V0, CA MD, CA ES: 27 model; min_operating_temperature_c=-25 ve max_operating_temperature_c=50) ve motor ömrü (motor_life_h = en az 30.000 saat, CA ES 40.000; 59 model; yalnız canlı). Sıcaklığı sayı olarak basılı olmayan seriler (CA MD E W/RF, CA-IL) sıcaklık satırı almaz. Sitede yeni görünecek satırlar: 27 modelde 'En düşük çalışma sıcaklığı' ve 'En yüksek çalışma sıcaklığı', 59 modelde 'Motor ömrü'; 'Çalışma sıcaklığı' satırı (max_ambient_temp_c) yazılmaz, boş kalır. UnoPIM: min/max_operating_temperature_c öznitelikleri var (15 Aralık yedeğinde 3 üründe dolu), motor_life_h özniteliği hiçbir üründe yok, bu yüzden motor ömrü UnoPIM'e yazılmaz. (2) Vorticel MP 8 modelde boş size_a/b/c_mm (24 hücre, industrial_Ventilation.pdf s.26, sayfa görseliyle doğrulandı). (3) KTL-178 kesin yanlışlar size_c_mm: VRT-41219 285→269, VRT-41459 302→283 (Vorticel E s.6), VRT-16153 ve VRT-16155 392→424 (191875 s.45). Her satırda eski değer kilitli; eski null = yalnız boş alana yazım. İki hedef: canlı katalog_model.teknik ve UnoPIM values.common.",
+  "kaynak": [
+    "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (2026-01) s.36-37, 42-43, 45, 50, 78, 84, 92, 98",
+    "industrial_Ventilation.pdf s.6 ve s.26"
+  ],
+  "atlanan": [],
+  "uyari": [],
+  "beklenen_sayim": {
+    "canli/motor_life_h": 59,
+    "canli/max_operating_temperature_c": 27,
+    "unopim/max_operating_temperature_c": 27,
+    "canli/min_operating_temperature_c": 27,
+    "unopim/min_operating_temperature_c": 27,
+    "canli/size_a_mm": 8,
+    "unopim/size_a_mm": 8,
+    "canli/size_b_mm": 8,
+    "unopim/size_b_mm": 8,
+    "canli/size_c_mm": 14,
+    "unopim/size_c_mm": 14
+  },
+  "satirlar": [
+    {
+      "hedef": "canli",
+      "sku": "VRT-16008",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.37, CA V0 serisi teknik özellikler",
+      "alinti": "s.37: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16008)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16008",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16008",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16008",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16008",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16018",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.37, CA V0 serisi teknik özellikler",
+      "alinti": "s.37: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16018)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16018",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16018",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16018",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16018",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16028",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.37, CA V0 serisi teknik özellikler",
+      "alinti": "s.37: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16028)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16028",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16028",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16028",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16028",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16035",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.37, CA V0 serisi teknik özellikler",
+      "alinti": "s.37: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16035)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16035",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16035",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16035",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16035",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16038",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.37, CA V0 serisi teknik özellikler",
+      "alinti": "s.37: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16038)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16038",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16038",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16038",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16038",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16039",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.37, CA V0 serisi teknik özellikler",
+      "alinti": "s.37: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16039)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16039",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16039",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16039",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16039",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16041",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.37, CA V0 serisi teknik özellikler",
+      "alinti": "s.37: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16041)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16041",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16041",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16041",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16041",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16090",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.37, CA V0 serisi teknik özellikler",
+      "alinti": "s.37: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16090)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16090",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16090",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16090",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16090",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16034",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.37, CA V0 serisi teknik özellikler",
+      "alinti": "s.37: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16034)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16034",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16034",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16034",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16034",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16044",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.37, CA V0 serisi teknik özellikler",
+      "alinti": "s.37: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16044)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16044",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16044",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16044",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16044",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16054",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.37, CA V0 serisi teknik özellikler",
+      "alinti": "s.37: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16054)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16054",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16054",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16054",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16054",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16064",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.37, CA V0 serisi teknik özellikler",
+      "alinti": "s.37: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16064)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16064",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16064",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16064",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16064",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.36, CA V0 serisi anahtar özellikler",
+      "alinti": "s.36: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16107",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.43, CA MD serisi teknik özellikler",
+      "alinti": "s.43: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16107)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16107",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16107",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16107",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16107",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16108",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.43, CA MD serisi teknik özellikler",
+      "alinti": "s.43: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16108)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16108",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16108",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16108",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16108",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16153",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.43, CA MD serisi teknik özellikler",
+      "alinti": "s.43: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16153)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16153",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16153",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16153",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16153",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16109",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.43, CA MD serisi teknik özellikler",
+      "alinti": "s.43: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16109)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16109",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16109",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16109",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16109",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16155",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.43, CA MD serisi teknik özellikler",
+      "alinti": "s.43: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16155)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16155",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16155",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16155",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16155",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16156",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.43, CA MD serisi teknik özellikler",
+      "alinti": "s.43: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16156)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16156",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16156",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16156",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16156",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16157",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.43, CA MD serisi teknik özellikler",
+      "alinti": "s.43: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16157)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16157",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16157",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16157",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16157",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.42, CA MD serisi anahtar özellikler",
+      "alinti": "s.42: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16200",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 40000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi teknik özellikler",
+      "alinti": "s.50: \"long lasting (at least 40,000 h) continuous service at the maximum plate temperature\" (en az 40,000 saat; seri kodu tablosunda 16200)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16200",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16200",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16200",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16200",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16201",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 40000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi teknik özellikler",
+      "alinti": "s.50: \"long lasting (at least 40,000 h) continuous service at the maximum plate temperature\" (en az 40,000 saat; seri kodu tablosunda 16201)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16201",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16201",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16201",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16201",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16203",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 40000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi teknik özellikler",
+      "alinti": "s.50: \"long lasting (at least 40,000 h) continuous service at the maximum plate temperature\" (en az 40,000 saat; seri kodu tablosunda 16203)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16203",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16203",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16203",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16203",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16202",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 40000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi teknik özellikler",
+      "alinti": "s.50: \"long lasting (at least 40,000 h) continuous service at the maximum plate temperature\" (en az 40,000 saat; seri kodu tablosunda 16202)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16202",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16202",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16202",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16202",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16204",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 40000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi teknik özellikler",
+      "alinti": "s.50: \"long lasting (at least 40,000 h) continuous service at the maximum plate temperature\" (en az 40,000 saat; seri kodu tablosunda 16204)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16204",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16204",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16204",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16204",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16205",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 40000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi teknik özellikler",
+      "alinti": "s.50: \"long lasting (at least 40,000 h) continuous service at the maximum plate temperature\" (en az 40,000 saat; seri kodu tablosunda 16205)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16205",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16205",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16205",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16205",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16206",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 40000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi teknik özellikler",
+      "alinti": "s.50: \"long lasting (at least 40,000 h) continuous service at the maximum plate temperature\" (en az 40,000 saat; seri kodu tablosunda 16206)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16206",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16206",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16206",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16206",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16207",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 40000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi teknik özellikler",
+      "alinti": "s.50: \"long lasting (at least 40,000 h) continuous service at the maximum plate temperature\" (en az 40,000 saat; seri kodu tablosunda 16207)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16207",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16207",
+      "alan": "max_operating_temperature_c",
+      "eski": null,
+      "yeni": 50,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16207",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16207",
+      "alan": "min_operating_temperature_c",
+      "eski": null,
+      "yeni": -25,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.50, CA ES serisi anahtar özellikler",
+      "alinti": "s.50: \"Wide continuous operation temperature range (-25 °C / + 50 °C)\""
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16120",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.78, CA MD E W serisi teknik özellikler",
+      "alinti": "s.78: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16120)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16121",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.78, CA MD E W serisi teknik özellikler",
+      "alinti": "s.78: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16121)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16122",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.78, CA MD E W serisi teknik özellikler",
+      "alinti": "s.78: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16122)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16133",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.78, CA MD E W serisi teknik özellikler",
+      "alinti": "s.78: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16133)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16134",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.78, CA MD E W serisi teknik özellikler",
+      "alinti": "s.78: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16134)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16135",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.78, CA MD E W serisi teknik özellikler",
+      "alinti": "s.78: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16135)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16136",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.78, CA MD E W serisi teknik özellikler",
+      "alinti": "s.78: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16136)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16137",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.78, CA MD E W serisi teknik özellikler",
+      "alinti": "s.78: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16137)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16099",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.78, CA MD E W serisi teknik özellikler",
+      "alinti": "s.78: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16099)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16140",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.84, CA MD E RF serisi teknik özellikler",
+      "alinti": "s.84: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16140)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16141",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.84, CA MD E RF serisi teknik özellikler",
+      "alinti": "s.84: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16141)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16142",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.84, CA MD E RF serisi teknik özellikler",
+      "alinti": "s.84: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16142)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16183",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.84, CA MD E RF serisi teknik özellikler",
+      "alinti": "s.84: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16183)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16184",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.84, CA MD E RF serisi teknik özellikler",
+      "alinti": "s.84: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16184)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16185",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.84, CA MD E RF serisi teknik özellikler",
+      "alinti": "s.84: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16185)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16186",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.84, CA MD E RF serisi teknik özellikler",
+      "alinti": "s.84: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16186)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16187",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.84, CA MD E RF serisi teknik özellikler",
+      "alinti": "s.84: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16187)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16098",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.84, CA MD E RF serisi teknik özellikler",
+      "alinti": "s.84: \"continuous service (at least 30,000 h) at the maximum plate temperature\" (en az 30,000 saat; seri kodu tablosunda 16098)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16250",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.92, CA-IL serisi teknik özellikler",
+      "alinti": "s.92: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16250)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16251",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.92, CA-IL serisi teknik özellikler",
+      "alinti": "s.92: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16251)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16252",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.92, CA-IL serisi teknik özellikler",
+      "alinti": "s.92: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16252)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16254",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.92, CA-IL serisi teknik özellikler",
+      "alinti": "s.92: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16254)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16253",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.92, CA-IL serisi teknik özellikler",
+      "alinti": "s.92: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16253)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16255",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.92, CA-IL serisi teknik özellikler",
+      "alinti": "s.92: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16255)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16256",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.92, CA-IL serisi teknik özellikler",
+      "alinti": "s.92: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16256)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16260",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.98, CA-IL Quiet serisi teknik özellikler",
+      "alinti": "s.98: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16260)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16261",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.98, CA-IL Quiet serisi teknik özellikler",
+      "alinti": "s.98: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16261)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16262",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.98, CA-IL Quiet serisi teknik özellikler",
+      "alinti": "s.98: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16262)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16264",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.98, CA-IL Quiet serisi teknik özellikler",
+      "alinti": "s.98: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16264)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16263",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.98, CA-IL Quiet serisi teknik özellikler",
+      "alinti": "s.98: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16263)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16265",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.98, CA-IL Quiet serisi teknik özellikler",
+      "alinti": "s.98: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16265)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16266",
+      "alan": "motor_life_h",
+      "eski": null,
+      "yeni": 30000,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.98, CA-IL Quiet serisi teknik özellikler",
+      "alinti": "s.98: \"Ball bearings to grant long lasting (at least 30.000 h) continuous duty at the maximum rated temperature\" (en az 30,000 saat; seri kodu tablosunda 16266)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42202",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 380,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 302 | A 380 | B 330 | C 308 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42202",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 380,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 302 | A 380 | B 330 | C 308 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42202",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 330,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 302 | A 380 | B 330 | C 308 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42202",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 330,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 302 | A 380 | B 330 | C 308 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42202",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 308,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 302 | A 380 | B 330 | C 308 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42202",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 308,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 302 | A 380 | B 330 | C 308 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42204",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 380,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 304 | A 380 | B 330 | C 279 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42204",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 380,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 304 | A 380 | B 330 | C 279 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42204",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 330,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 304 | A 380 | B 330 | C 279 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42204",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 330,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 304 | A 380 | B 330 | C 279 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42204",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 279,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 304 | A 380 | B 330 | C 279 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42204",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 279,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 304 | A 380 | B 330 | C 279 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42214",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 450,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 354 | A 450 | B 380 | C 288 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42214",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 450,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 354 | A 450 | B 380 | C 288 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42214",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 380,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 354 | A 450 | B 380 | C 288 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42214",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 380,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 354 | A 450 | B 380 | C 288 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42214",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 288,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 354 | A 450 | B 380 | C 288 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42214",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 288,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 354 | A 450 | B 380 | C 288 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42224",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 510,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 404 | A 510 | B 430 | C 308 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42224",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 510,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 404 | A 510 | B 430 | C 308 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42224",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 430,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 404 | A 510 | B 430 | C 308 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42224",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 430,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 404 | A 510 | B 430 | C 308 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42224",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 308,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 404 | A 510 | B 430 | C 308 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42224",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 308,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 404 | A 510 | B 430 | C 308 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42252",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 320,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 252 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42252",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 320,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 252 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42252",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 280,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 252 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42252",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 280,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 252 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42252",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 279,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 252 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42252",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 279,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 252 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42254",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 320,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 254 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42254",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 320,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 254 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42254",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 280,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 254 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42254",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 280,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 254 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42254",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 279,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 254 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42254",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 279,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 254 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42354",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 320,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 254 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42354",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 320,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 254 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42354",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 280,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 254 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42354",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 280,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 254 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42354",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 279,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 254 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42354",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 279,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 254 | A 320 | B 280 | C 279 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42364",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 760,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 606 | A 760 | B 630 | C 430 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42364",
+      "alan": "size_a_mm",
+      "eski": null,
+      "yeni": 760,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, A sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 606 | A 760 | B 630 | C 430 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42364",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 630,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 606 | A 760 | B 630 | C 430 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42364",
+      "alan": "size_b_mm",
+      "eski": null,
+      "yeni": 630,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, B sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 606 | A 760 | B 630 | C 430 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-42364",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 430,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 606 | A 760 | B 630 | C 430 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-42364",
+      "alan": "size_c_mm",
+      "eski": null,
+      "yeni": 430,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.26, Vorticel MP \"DIMENSIONS\" tablosu, C sütunu (sayfa görseli açılarak doğrulandı; tablo model adıyla, M/T ayrımı yok)",
+      "alinti": "s.26: MP 606 | A 760 | B 630 | C 430 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-41219",
+      "alan": "size_c_mm",
+      "eski": 285,
+      "yeni": 269,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.6, Vorticel E \"Dimensions (mm)\" tablosu, C sütunu",
+      "alinti": "s.6: E 504 M | A 630 | B 530 | C 269 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-41219",
+      "alan": "size_c_mm",
+      "eski": 285,
+      "yeni": 269,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.6, Vorticel E \"Dimensions (mm)\" tablosu, C sütunu",
+      "alinti": "s.6: E 504 M | A 630 | B 530 | C 269 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-41459",
+      "alan": "size_c_mm",
+      "eski": 302,
+      "yeni": 283,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.6, Vorticel E \"Dimensions (mm)\" tablosu, C sütunu",
+      "alinti": "s.6: E 604 M | A 760 | B 630 | C 283 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-41459",
+      "alan": "size_c_mm",
+      "eski": 302,
+      "yeni": 283,
+      "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf) s.6, Vorticel E \"Dimensions (mm)\" tablosu, C sütunu",
+      "alinti": "s.6: E 604 M | A 760 | B 630 | C 283 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16153",
+      "alan": "size_c_mm",
+      "eski": 392,
+      "yeni": 424,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.45, CA MD \"DIMENSIONS\" tablosu, C sütunu (hem ana hem Extra EU tablosunda CA 150 = 424)",
+      "alinti": "s.45: CA 150 | A 347 | B 275 | C 424 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16153",
+      "alan": "size_c_mm",
+      "eski": 392,
+      "yeni": 424,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.45, CA MD \"DIMENSIONS\" tablosu, C sütunu (hem ana hem Extra EU tablosunda CA 150 = 424)",
+      "alinti": "s.45: CA 150 | A 347 | B 275 | C 424 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16156",
+      "alan": "size_c_mm",
+      "eski": 392,
+      "yeni": 394,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.45, \"AVAILABLE ONLY FOR EXTRA EU MARKET\" tablosu, C sütunu (CA 250 = 394); s.43 model listesi 16156 için \"Available only for the Extra EU market\" (OPS kararı 23 Aralık)",
+      "alinti": "s.45: Extra EU tablosu CA 250 | A 347 | B 375 | C 394 | D 247 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16156",
+      "alan": "size_c_mm",
+      "eski": 392,
+      "yeni": 394,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.45, \"AVAILABLE ONLY FOR EXTRA EU MARKET\" tablosu, C sütunu (CA 250 = 394); s.43 model listesi 16156 için \"Available only for the Extra EU market\" (OPS kararı 23 Aralık)",
+      "alinti": "s.45: Extra EU tablosu CA 250 | A 347 | B 375 | C 394 | D 247 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16157",
+      "alan": "size_c_mm",
+      "eski": 455,
+      "yeni": 458,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.45, \"AVAILABLE ONLY FOR EXTRA EU MARKET\" tablosu, C sütunu (CA 315 = 458); s.43 model listesi 16157 için \"Available only for the Extra EU market\" (OPS kararı 23 Aralık)",
+      "alinti": "s.45: Extra EU tablosu CA 315 | A 406 | B 306 | C 458 | D 312 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16157",
+      "alan": "size_c_mm",
+      "eski": 455,
+      "yeni": 458,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.45, \"AVAILABLE ONLY FOR EXTRA EU MARKET\" tablosu, C sütunu (CA 315 = 458); s.43 model listesi 16157 için \"Available only for the Extra EU market\" (OPS kararı 23 Aralık)",
+      "alinti": "s.45: Extra EU tablosu CA 315 | A 406 | B 306 | C 458 | D 312 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16155",
+      "alan": "size_c_mm",
+      "eski": 392,
+      "yeni": 424,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.45, CA MD \"DIMENSIONS\" tablosu, C sütunu (hem ana hem Extra EU tablosunda CA 200 = 424)",
+      "alinti": "s.45: CA 200 | A 347 | B 275 | C 424 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16155",
+      "alan": "size_c_mm",
+      "eski": 392,
+      "yeni": 424,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.45, CA MD \"DIMENSIONS\" tablosu, C sütunu (hem ana hem Extra EU tablosunda CA 200 = 424)",
+      "alinti": "s.45: CA 200 | A 347 | B 275 | C 424 (mm)"
+    }
+  ]
+}

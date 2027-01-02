@@ -5,8 +5,8 @@
  * İLKELER:
  *  - Zorunlu alanlar servislerle (`adres.ts`, `fatura-profili.ts`) AYNI çekirdeği korur: servisin ağa çıkmadan reddettiği
  *    boş alan burada da hatadır. Yeni kural eklenirse önce servis sözleşmesine bakılır (ortak şema testlerle bağlıdır).
- *  - Hata DEĞERİ metin değil sözlük ANAHTARIdır; metni ekran sözlükten çözer (kural 7). Tek kural: ülke kodu iki BÜYÜK harf
- *    (ISO 3166-1 alpha-2; STS-25 kolon varsayılanı 'TR').
+ *  - Hata DEĞERİ metin değil sözlük ANAHTARIdır; metni ekran sözlükten çözer (kural 7). Fatura formunda adres ve ülke alanı yoktur
+ *    (STS-82, prototip): bunlar burada doğrulanmaz.
  *  - Tür ile ad alanları tutarlıdır (ALT-289 CHECK kısıtının istemci karşılığı): bireysel profilde ad ve soyad, kurumsalda
  *    firma unvanı zorunludur; öbür türün alanı gizlidir ve DOLU olsa da hata vermez (servis onu null yazar).
  *  - Boşluk ölçütü `trim()`: DB kısıtı da `nullif(trim(x), '')` kullanır, yalnız boşluk dolu sayılmaz.
@@ -60,17 +60,6 @@ function uzunMu(alan: SinirliAlan, deger: string): boolean {
   return deger.trim().length > ALAN_SINIRLARI[alan]
 }
 
-/** Ülke kodu: tam iki büyük ASCII harf. Kırpılmış değere uygulanır. */
-const ULKE_KODU = /^[A-Z]{2}$/
-
-/**
- * Ülke kodu geçerli mi (kırpılmış değer iki büyük ASCII harf). Doğrulamanın ve kayıtlı değeri form açılırken sınayan ekranın
- * ortak ölçütüdür: kayıtlı ülke bu ölçüte uymuyorsa form hatayla açılır, değer sessizce başka bir değere çevrilmez.
- */
-export function ulkeKoduGecerliMi(deger: string): boolean {
-  return ULKE_KODU.test(deger.trim())
-}
-
 /** Bireysel: T.C. kimlik no, tam 11 rakam. Kurumsal: vergi no 10 rakam; şahıs firması T.C. kimlik no ile (11 rakam) da yazılır. `\d` yalnız ASCII 0-9 eşler. */
 const BIREYSEL_VERGI_NO = /^\d{11}$/
 const KURUMSAL_VERGI_NO = /^\d{10,11}$/
@@ -89,8 +78,11 @@ export interface AdresAlanlari {
 
 export type AdresAlani = keyof AdresAlanlari
 
-/** Servisin ağa çıkmadan reddettiği zorunlu alanlar (`adresOlustur` ve `adresGuncelle`). */
-export const ADRES_ZORUNLU_ALANLAR = ['address_line', 'city', 'district'] as const satisfies readonly AdresAlani[]
+/**
+ * Adres formunun zorunlu alanları (HB-30..34, OPS kararı: prototip esas; prototip `ZOR = ad, tel, il, ilce, adres`). Servis (`adres.ts`)
+ * yalnız adres, il, ilçeyi şart koşar (eski kayıtlar ad ve telefonsuz olabilir); ad soyad ve telefon formun (eylemin) kuralıdır.
+ */
+export const ADRES_ZORUNLU_ALANLAR = ['full_name', 'phone', 'address_line', 'city', 'district'] as const satisfies readonly AdresAlani[]
 
 /** Alan adı → sözlük anahtarı (yalnız hatalı alanlar bulunur). */
 export type AdresHatalari = Partial<Record<AdresAlani, string>>
@@ -127,7 +119,11 @@ export function adresDogrula(alanlar: AdresAlanlari): AdresHatalari {
   return hatalar
 }
 
-/** Fatura profili formunun alanları. Eşleme: `FaturaProfiliGirdisi` (fatura-profili.ts). */
+/**
+ * Fatura bilgisi formunun alanları (STS-82, prototip `faturaVals`: adres, il, ilçe, ülke ve varsayılan alanı YOK). Eşleme:
+ * `FaturaProfiliGirdisi` (fatura-profili.ts); adres alanlarını sunucu eylemi null yazar, ülkeyi servis oluştururken 'TR' yazar.
+ * Bireyselde ad soyad TEK alandır; gönderilirken `adSoyadAyir` ile `first_name` ve `last_name` olur.
+ */
 export interface FaturaProfiliAlanlari {
   profile_type: FaturaProfiliTuru
   first_name: string
@@ -135,11 +131,6 @@ export interface FaturaProfiliAlanlari {
   company_name: string
   tax_number: string
   tax_office: string
-  city: string
-  district: string
-  address_line: string
-  country: string
-  is_default: boolean
 }
 
 export type FaturaProfiliAlani = keyof FaturaProfiliAlanlari
@@ -154,12 +145,26 @@ export function bosFaturaProfiliAlanlari(): FaturaProfiliAlanlari {
     company_name: '',
     tax_number: '',
     tax_office: '',
-    city: '',
-    district: '',
-    address_line: '',
-    country: 'TR',
-    is_default: false,
   }
+}
+
+/**
+ * "Ad soyad" tek alanını ad ve soyada böler: SON boşluktan (soyad = son kelime, ad = geri kalan). Tek kelime ise soyad boş kalır
+ * (doğrulama bunu zorunlu hatası sayar). Baştaki ve sondaki boşluk atılır.
+ */
+export function adSoyadAyir(adSoyad: string): { first_name: string; last_name: string } {
+  const kirpilmis = adSoyad.trim()
+  const eslesme = /^(.*\S)\s+(\S+)$/s.exec(kirpilmis)
+  if (eslesme === null) return { first_name: kirpilmis, last_name: '' }
+  return { first_name: (eslesme[1] ?? '').trim(), last_name: eslesme[2] ?? '' }
+}
+
+/** `adSoyadAyir`ın tersi: düzenleme formunda kayıtlı ad ve soyad tek alanda gösterilir. */
+export function adSoyadBirlestir(ad: string | null | undefined, soyad: string | null | undefined): string {
+  return [ad, soyad]
+    .map((parca) => (parca ?? '').trim())
+    .filter((parca) => parca !== '')
+    .join(' ')
 }
 
 /** Ad alanları: metin alanlarıdır (tür ve bayrak değil), bu yüzden doğrulama bunlara `trim()` uygulayabilir. */
@@ -170,13 +175,11 @@ export function turunAdAlanlari(tur: FaturaProfiliTuru): readonly FaturaProfiliA
   return tur === 'individual' ? ['first_name', 'last_name'] : ['company_name']
 }
 
-const FATURA_ORTAK_ZORUNLU = ['tax_number', 'city', 'district', 'address_line'] as const satisfies readonly FaturaProfiliAlani[]
+// Vergi no bireyselde ZORUNLU DEĞİL (HB-44, OPS kararı: prototip esas; T.C. kimlik no isteğe bağlı); kurumsalda zorunludur. Girilirse biçim denetlenir.
 
 /** Türe göre GÖRÜNEN, üst sınırı olan metin alanları (vergi no biçim kuralıyla denetlenir, uzunluk hatası almaz). */
 function sinirliFaturaAlanlari(tur: FaturaProfiliTuru): readonly (FaturaProfiliAlani & SinirliAlan)[] {
-  return tur === 'individual'
-    ? ['first_name', 'last_name', 'city', 'district', 'address_line']
-    : ['company_name', 'tax_office', 'city', 'district', 'address_line']
+  return tur === 'individual' ? ['first_name', 'last_name'] : ['company_name', 'tax_office']
 }
 
 export function faturaProfiliDogrula(alanlar: FaturaProfiliAlanlari): FaturaProfiliHatalari {
@@ -184,18 +187,19 @@ export function faturaProfiliDogrula(alanlar: FaturaProfiliAlanlari): FaturaProf
   for (const alan of turunAdAlanlari(alanlar.profile_type)) {
     if (bosMu(alanlar[alan])) hatalar[alan] = FORM_HATA_ANAHTARLARI.zorunlu
   }
-  for (const alan of FATURA_ORTAK_ZORUNLU) {
-    if (bosMu(alanlar[alan])) hatalar[alan] = FORM_HATA_ANAHTARLARI.zorunlu
-  }
   for (const alan of sinirliFaturaAlanlari(alanlar.profile_type)) {
     if (hatalar[alan] === undefined && uzunMu(alan, alanlar[alan])) hatalar[alan] = FORM_HATA_ANAHTARLARI.uzun
   }
-  // Vergi no yalnız rakam (güvenlik incelemesi #2970 c): bireysel T.C. kimlik no 11 hane; kurumsal 10 hane, şahıs firması 11 hane.
+  // Vergi dairesi kurumsalda ZORUNLUDUR (HB-45, prototip `!t(f.vd)`: unvan, vergi no ve vergi dairesi üçü zorunlu); bireyselde alan yoktur.
+  if (alanlar.profile_type === 'corporate' && bosMu(alanlar.tax_office)) hatalar.tax_office = FORM_HATA_ANAHTARLARI.zorunlu
+  // Vergi no yalnız rakam (güvenlik incelemesi #2970 c): bireysel T.C. kimlik no 11 hane (boş olabilir); kurumsal 10 hane, şahıs firması 11 hane (boş olamaz).
   const bireysel = alanlar.profile_type === 'individual'
-  if (hatalar.tax_number === undefined && !(bireysel ? BIREYSEL_VERGI_NO : KURUMSAL_VERGI_NO).test(alanlar.tax_number.trim())) {
+  const vergiNoBos = bosMu(alanlar.tax_number)
+  if (vergiNoBos) {
+    if (!bireysel) hatalar.tax_number = FORM_HATA_ANAHTARLARI.zorunlu
+  } else if (!(bireysel ? BIREYSEL_VERGI_NO : KURUMSAL_VERGI_NO).test(alanlar.tax_number.trim())) {
     hatalar.tax_number = bireysel ? FORM_HATA_ANAHTARLARI.tckn : FORM_HATA_ANAHTARLARI.vkn
   }
-  if (!ulkeKoduGecerliMi(alanlar.country)) hatalar.country = FORM_HATA_ANAHTARLARI.ulke
   return hatalar
 }
 

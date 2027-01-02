@@ -1,0 +1,455 @@
+{
+ "paket": "ktl326-olcu-12101",
+ "onay_no": "940",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-326 (KTL-325 SITE_BOS bulgusu): vortice-isi-geri-kazanim ailesinin canlı olcu_cizimi.olcu tablosunda VRT-12101 (Vort HR 450 AVEL D, yayında) satırı yok; çizim (s.53) canlıda var. Prototip değerleri (A 708, B 480, C 730, D 766, E 125, F 205, G 516, I 207, J 306) üretici belgesi MEV 188510 s.53 \"Dimensions in mm\" satırıyla birebir aynıdır (VORT HR 450 AVEL D, kod 12101: 708 480 730 766 125 205 516 158 207 306; kolon sırası A B C D E F G 0H I J). H (PDF \"0H\" = 158) prototipte yok: pakette YOK, KTL-286 Design listesine yazıldı. Not: prototip olcu-cizimi-dizin.json Design sürümüyle özet olarak tutmuyor (yerel birleşim); bu satırın değerleri sürüme değil PDF s.53 satırına dayanır ve ayrı doğrulanmıştır. Yalnız yeni satır eklenir: mevcut canlı kolon beklenen_eski ile birebir aynı değilse hiçbir şey yazılmaz.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/ing-prototip/icerik-kaynak/prototip/icerik/olcu-cizimi-dizin.json",
+   "sha256": "a1c38246c475789b726afe3745c903bb0b57d7638398c0b50d153b60b3270c0c"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.olcu_cizimi": {
+   "tur": "nesne"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.olcu_cizimi": 1
+ },
+ "beklenen_hedef": 1,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-isi-geri-kazanim",
+   "hucre": "olcu_cizimi",
+   "beklenen_eski": {
+    "harf": [
+     "G",
+     "E",
+     "A",
+     "B",
+     "C",
+     "D",
+     "F",
+     "H",
+     "I",
+     "J",
+     "K",
+     "L",
+     "M",
+     "ØN"
+    ],
+    "olcu": {
+     "VRT-10911": {
+      "E": 215,
+      "G": 220
+     },
+     "VRT-12106": {
+      "E": 215,
+      "G": 220
+     },
+     "VRT-12219": {
+      "A": 484,
+      "B": 440.5,
+      "C": 218,
+      "D": 40,
+      "E": 40,
+      "F": 250,
+      "G": 158,
+      "H": 69,
+      "I": 69,
+      "J": 92,
+      "K": 361,
+      "L": 513,
+      "M": 66
+     }
+    },
+    "birim": "mm",
+    "cizim": [
+     {
+      "konum": {
+       "A": [
+        0.231,
+        0.933
+       ],
+       "B": [
+        0.023,
+        0.499
+       ],
+       "C": [
+        0.446,
+        0.952
+       ],
+       "D": [
+        0.023,
+        0.116
+       ],
+       "E": [
+        0.063,
+        0.691
+       ],
+       "F": [
+        0.946,
+        0.204
+       ],
+       "G": [
+        0.797,
+        0.083
+       ],
+       "H": [
+        0.764,
+        0.085
+       ],
+       "I": [
+        0.6,
+        0.146
+       ],
+       "J": "çizimde yok",
+       "K": "çizimde yok",
+       "L": [
+        0.573,
+        0.232
+       ],
+       "M": [
+        0.977,
+        0.225
+       ],
+       "ØN": [
+        0.928,
+        0.172
+       ]
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/vort-hr-s41.png",
+      "modeller": [
+       "VRT-10930"
+      ],
+      "kaynakSayfa": 41
+     },
+     {
+      "konum": {
+       "A": [
+        0.217,
+        0.898
+       ],
+       "B": [
+        0.021,
+        0.408
+       ],
+       "C": [
+        0.499,
+        0.951
+       ],
+       "D": [
+        0.217,
+        0.844
+       ],
+       "E": [
+        0.98,
+        0.393
+       ],
+       "F": [
+        0.791,
+        0.082
+       ],
+       "G": [
+        0.622,
+        0.396
+       ],
+       "H": "çizimde yok",
+       "I": "çizimde yok",
+       "J": "çizimde yok",
+       "K": "çizimde yok",
+       "L": "çizimde yok",
+       "M": "çizimde yok",
+       "ØN": "çizimde yok"
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/vort-hr-s47.png",
+      "modeller": [
+       "VRT-10911",
+       "VRT-12106"
+      ],
+      "kaynakSayfa": 47
+     },
+     {
+      "konum": {
+       "A": [
+        0.861,
+        0.201
+       ],
+       "B": [
+        0.509,
+        0.059
+       ],
+       "C": [
+        0.368,
+        0.539
+       ],
+       "D": [
+        0.024,
+        0.535
+       ],
+       "E": [
+        0.687,
+        0.343
+       ],
+       "F": [
+        0.688,
+        0.5
+       ],
+       "G": [
+        0.859,
+        0.769
+       ],
+       "H": [
+        0.476,
+        0.107
+       ],
+       "I": [
+        0.463,
+        0.901
+       ],
+       "J": [
+        0.135,
+        0.937
+       ],
+       "K": "çizimde yok",
+       "L": "çizimde yok",
+       "M": "çizimde yok",
+       "ØN": "çizimde yok"
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/vort-hr-s53.png",
+      "modeller": [
+       "VRT-12101"
+      ],
+      "kaynakSayfa": 53
+     }
+    ],
+    "kaynak": {
+     "belge": "Vortice MEV - Heat Recovery (188510)",
+     "sayfa": "47, 58"
+    }
+   },
+   "yeni": {
+    "harf": [
+     "G",
+     "E",
+     "A",
+     "B",
+     "C",
+     "D",
+     "F",
+     "H",
+     "I",
+     "J",
+     "K",
+     "L",
+     "M",
+     "ØN"
+    ],
+    "olcu": {
+     "VRT-10911": {
+      "E": 215,
+      "G": 220
+     },
+     "VRT-12106": {
+      "E": 215,
+      "G": 220
+     },
+     "VRT-12219": {
+      "A": 484,
+      "B": 440.5,
+      "C": 218,
+      "D": 40,
+      "E": 40,
+      "F": 250,
+      "G": 158,
+      "H": 69,
+      "I": 69,
+      "J": 92,
+      "K": 361,
+      "L": 513,
+      "M": 66
+     },
+     "VRT-12101": {
+      "G": 516,
+      "E": 125,
+      "A": 708,
+      "B": 480,
+      "C": 730,
+      "D": 766,
+      "F": 205,
+      "I": 207,
+      "J": 306
+     }
+    },
+    "birim": "mm",
+    "cizim": [
+     {
+      "konum": {
+       "A": [
+        0.231,
+        0.933
+       ],
+       "B": [
+        0.023,
+        0.499
+       ],
+       "C": [
+        0.446,
+        0.952
+       ],
+       "D": [
+        0.023,
+        0.116
+       ],
+       "E": [
+        0.063,
+        0.691
+       ],
+       "F": [
+        0.946,
+        0.204
+       ],
+       "G": [
+        0.797,
+        0.083
+       ],
+       "H": [
+        0.764,
+        0.085
+       ],
+       "I": [
+        0.6,
+        0.146
+       ],
+       "J": "çizimde yok",
+       "K": "çizimde yok",
+       "L": [
+        0.573,
+        0.232
+       ],
+       "M": [
+        0.977,
+        0.225
+       ],
+       "ØN": [
+        0.928,
+        0.172
+       ]
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/vort-hr-s41.png",
+      "modeller": [
+       "VRT-10930"
+      ],
+      "kaynakSayfa": 41
+     },
+     {
+      "konum": {
+       "A": [
+        0.217,
+        0.898
+       ],
+       "B": [
+        0.021,
+        0.408
+       ],
+       "C": [
+        0.499,
+        0.951
+       ],
+       "D": [
+        0.217,
+        0.844
+       ],
+       "E": [
+        0.98,
+        0.393
+       ],
+       "F": [
+        0.791,
+        0.082
+       ],
+       "G": [
+        0.622,
+        0.396
+       ],
+       "H": "çizimde yok",
+       "I": "çizimde yok",
+       "J": "çizimde yok",
+       "K": "çizimde yok",
+       "L": "çizimde yok",
+       "M": "çizimde yok",
+       "ØN": "çizimde yok"
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/vort-hr-s47.png",
+      "modeller": [
+       "VRT-10911",
+       "VRT-12106"
+      ],
+      "kaynakSayfa": 47
+     },
+     {
+      "konum": {
+       "A": [
+        0.861,
+        0.201
+       ],
+       "B": [
+        0.509,
+        0.059
+       ],
+       "C": [
+        0.368,
+        0.539
+       ],
+       "D": [
+        0.024,
+        0.535
+       ],
+       "E": [
+        0.687,
+        0.343
+       ],
+       "F": [
+        0.688,
+        0.5
+       ],
+       "G": [
+        0.859,
+        0.769
+       ],
+       "H": [
+        0.476,
+        0.107
+       ],
+       "I": [
+        0.463,
+        0.901
+       ],
+       "J": [
+        0.135,
+        0.937
+       ],
+       "K": "çizimde yok",
+       "L": "çizimde yok",
+       "M": "çizimde yok",
+       "ØN": "çizimde yok"
+      },
+      "gorsel": "https://medya.venthub.com.tr/olcu/vort-hr-s53.png",
+      "modeller": [
+       "VRT-12101"
+      ],
+      "kaynakSayfa": 53
+     }
+    ],
+    "kaynak": {
+     "belge": "Vortice MEV - Heat Recovery (188510)",
+     "sayfa": "47, 58"
+    }
+   },
+   "kaynak": "Vortice MEV - Heat Recovery (188510) s.53 Dimensions in mm, VORT HR 450 AVEL D kod 12101; prototip icerik/olcu-cizimi-dizin.json seri vortice-isi-geri-kazanim olcu.deger[\"12101\"] (kalıcı kopya sürümü 1797973264-4836)",
+   "alinti": "VORT HR 450 AVEL D 12101 708 480 730 766 125 205 516 158 207 306 (A B C D E F G 0H I J)"
+  }
+ ]
+}

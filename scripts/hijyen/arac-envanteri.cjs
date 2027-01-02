@@ -540,6 +540,25 @@ function bayatOluAdaylar(sonuc, bugunISO, esikGun) {
 // YAZMA KİPİ — satır cerrahisi (dokunulmayan satır bayt bayt aynı kalır)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * ARC-442: yeni kimliğin tablodaki ekleme yeri = (özgün numaralamada) altına girilecek satırın indeksi.
+ * Aynı klasördeki kimliklerden alfabetik olarak ≤ olanların en büyüğünün satırı; yoksa tablonun son satırı (eski davranış).
+ * 3.3 (ilk sütun sıra numarası) her zaman sona eklenir.
+ */
+function eklemeYeri(b, k) {
+  const t = b._tablo
+  if (b._tanim.bolum === '3.3') return t.sonSatir
+  const dizinAdi = path.posix.dirname(k)
+  const kucuk = k.toLowerCase()
+  let en = null
+  for (const [kim, s] of b._envanterKimlikleri) {
+    if (typeof kim !== 'string' || path.posix.dirname(kim) !== dizinAdi) continue
+    const kk = kim.toLowerCase()
+    if (kk <= kucuk && (en === null || kk > en.kk)) en = { kk, i: s.i }
+  }
+  return en ? en.i : t.sonSatir
+}
+
 function yeniSatirMetni(bolumSonuc, kimlik, sira, cagiranlar) {
   const t = bolumSonuc._tablo
   const basliklar = t.basliklar
@@ -623,13 +642,18 @@ function yaz(sonuc, envanterDosyasi) {
       satirlar[s.i] = durumuDegistir(satirlar[s.i], b._tablo.basliklar, 'KAYIP')
     }
     if (b.yeni.length) {
-      const eklenecek = []
       let sira = b._tablo.satirlar.length
-      for (const k of b.yeni) {
+      // ARC-442: yeni satırlar tablonun SONUNA değil, aynı klasördeki alfabetik komşusunun altına girer; paralel PR'lar farklı yerlere
+      // yazdığı için "iki PR aynı son satırın altına ekledi" çakışması doğmaz. 3.3 (sıra numaralı skill tablosu) ve komşusuz yeni klasör sona eklenir.
+      const yerler = new Map() // eklenecek satır indeksi (özgün numaralama) → metinler
+      for (const k of b.yeni.slice().sort()) {
         sira++
-        eklenecek.push(yeniSatirMetni(b, k, sira, dizin.get(path.basename(k))))
+        const metin = yeniSatirMetni(b, k, sira, dizin.get(path.basename(k)))
+        const yer = eklemeYeri(b, k)
+        if (!yerler.has(yer)) yerler.set(yer, [])
+        yerler.get(yer).push(metin)
       }
-      satirlar.splice(b._tablo.sonSatir + 1, 0, ...eklenecek)
+      for (const [yer, metinler] of [...yerler].sort((x, y) => y[0] - x[0])) satirlar.splice(yer + 1, 0, ...metinler)
     }
   }
   const yeniMetin = satirlar.join(sonuc._crlf ? '\r\n' : '\n')

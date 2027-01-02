@@ -10,7 +10,7 @@ name: Yeni site
 # Kurulum `--ignore-scripts` ile: kök postinstall (tam kök tsc) burada koşmaz, iki kapı birbirinden bağımsız kalır.
 # Kanıt (iki yönlü sabotaj): apps/site'ta tip hatası → bu iş kırmızı, kök `ci` yeşil; src'de tip hatası → tersi.
 #
-# İKİ İŞ (plan §5 "Koşu yeri"): `yeni-site` = hızlı iş (tip, lint, birim test, derleme); `tarayici` = tarayıcı işi
+# İŞLER (plan §5 "Koşu yeri"; ALT-493'ten beri `yeni-site` toplayıcıdır): `yeni-site-derleme` (tip, lint, derleme) + `yeni-site-test` (Vitest, 3 parça) → `yeni-site` toplayıcı = hızlı kapı; `tarayici` = tarayıcı işi
 # (ALT-273): derlenmiş uygulamayı başlatır, gerçek Chromium'da `@axe-core/playwright` koşar. İkisi BAĞIMSIZDIR
 # (`needs` yok): biri kırmızıyken öteki yine koşar ve kırmızı hangi işten geldiyse o söyler; `needs` kullanılırsa
 # öncül düşünce bağımlı iş "atlandı" olur ve atlanan kontrol yeşil sayılır.
@@ -34,7 +34,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
-  yeni-site:
+  # ALT-493: tek `yeni-site` işi (tip 42 sn + lint 56 sn + Vitest 600 sn + derleme 177 sn = 15:00) 15 dakikalık sınırda kesiliyordu (#4127 iki kez, test hatası yok). Üç parçaya bölündü:
+  #   yeni-site-derleme  tip + lint + derleme (≈5 dk), yeni-site-test  Vitest 3 parça (matris, her parça ≈4 dk), yeni-site  TOPLAYICI.
+  # ZORUNLU KONTROL ADI `yeni-site` KALIR (toplayıcı): iki parça işinin HEPSİ `success` değilse kırmızı olur (kırmızı, iptal, atlanan parça yeşil sayılmaz).
+  # Süre sınırı yükseltilmedi, hiçbir sınav silinmedi ya da atlanmadı: aynı komutlar, paralel. Bekçi: INV-YENI-SITE-PARCA-1.
+  yeni-site-derleme:
+    name: yeni-site-derleme (tip, lint, derleme)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -66,9 +71,6 @@ jobs:
       - name: ESLint (apps/site)
         run: pnpm exec eslint --config apps/site/eslint.config.mjs --max-warnings 0 apps/site
 
-      - name: Vitest (apps/site)
-        run: pnpm --filter @venthub/site exec vitest run
-
       # Next 16 derlemesi: iskeletin gerçekten derlendiğinin kanıtı (Next kendi tip denetimini de koşar).
       - name: Derleme (apps/site)
         env:
@@ -79,6 +81,60 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-sahte-anon-anahtar
         run: pnpm --filter @venthub/site build
+
+  # Vitest (apps/site) ÜÇ PARÇA: `--shard=<n>/<toplam>`; toplam `strategy.job-total`dır (matris ile komut arasında sayı uyuşmazlığı OLAMAZ: parça sayısı değişince
+  # hiçbir dosya sessizce düşmez). Her dosya tam bir parçaya girer. fail-fast KAPALI: bir parça kırmızıyken öteki ikisi de bitsin, kırmızı hangi parçadansa o söylesin.
+  yeni-site-test:
+    name: yeni-site-test (${{ matrix.parca }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [1, 2, 3]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+
+      - name: Vitest (apps/site, parça ${{ matrix.parca }}/${{ strategy.job-total }})
+        run: pnpm --filter @venthub/site exec vitest run --shard=${{ matrix.parca }}/${{ strategy.job-total }}
+
+  # TOPLAYICI: zorunlu kontrol adı `yeni-site` (dal koruması bu adı bekler). `always()`: parça kırmızı, iptal ya da atlanmış olsa da bu iş koşar ve KIRMIZI biter;
+  # `needs` tek başına olsaydı öncül düşünce bu iş "atlandı" olur ve atlanan kontrol yeşil sayılırdı. Yalnız `success` geçer.
+  yeni-site:
+    needs: [yeni-site-derleme, yeni-site-test]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Parça sonuçları (hepsi success olmalı)
+        env:
+          SONUC_DERLEME: ${{ needs.yeni-site-derleme.result }}
+          SONUC_TEST: ${{ needs.yeni-site-test.result }}
+        run: |
+          echo "yeni-site-derleme: ${SONUC_DERLEME}"
+          echo "yeni-site-test: ${SONUC_TEST}"
+          if [ "${SONUC_DERLEME}" != "success" ] || [ "${SONUC_TEST}" != "success" ]; then
+            echo "::error::yeni site parçalarından biri success değil (kırmızı, iptal ya da atlandı)"
+            exit 1
+          fi
 
   # ══════════════════════════════════════════════════════════════════════════════
   # TARAYICI İŞİ (ALT-273, plan §5 (b)) — derlenmiş uygulamada gerçek tarayıcıda axe.
@@ -140,6 +196,8 @@ jobs:
           # Sahte değerler (ALT-290): çerezsiz istekte getUser ağsız oturum-yok verir, hesap sayfası "giriş yapın" çizer.
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-sahte-anon-anahtar
+          # URN-254: sunucuyu başlatan yer sahte ortamı AÇIKÇA bildirir; menü okuması atlanır (adrese bakılmaz, canlıda bu bayrak yok).
+          E2E_SAHTE_SUPABASE: '1'
         run: |
           nohup pnpm --filter @venthub/site exec next start -p 3000 -H 127.0.0.1 > "$RUNNER_TEMP/site.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/site.pid"

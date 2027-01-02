@@ -16,6 +16,8 @@ vi.mock('next/navigation', () => ({
 // İstek bağlamı dışında `cookies()` atar; boş çerez deposu "oturum çerezi yok" demektir.
 vi.mock('next/headers', () => ({
   cookies: async () => ({ getAll: () => [], set: () => undefined }),
+  // ALT-292: panel kapısı geçici-yenileme işaretini okur; bu testte işaret yok (boş başlıklar).
+  headers: async () => new Headers(),
 }))
 
 beforeEach(() => {

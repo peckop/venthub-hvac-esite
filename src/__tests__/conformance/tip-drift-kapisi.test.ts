@@ -210,6 +210,96 @@ describe('INV-TIP-DRIFT-1 · bekleyen migration istisnası dar (ALT-159)', () =>
 })
 
 /**
+ * ALT-421 (24 Aralık 2026): geçici ağ hatasında iki yeniden deneme (20 ve 60 sn). Gerçek şema farkı asla yeniden
+ * denenmez; üçü de düşerse hata olduğu gibi çıkar (çıkış 2).
+ */
+describe('INV-TIP-DRIFT-1 · geçici ağ hatasında yeniden deneme (ALT-421)', () => {
+  interface YenidenModul {
+    gecicimi(mesaj: string): boolean
+    yenidenDene<T>(
+      islev: () => Promise<T> | T,
+      secenek?: { beklemeSn?: number[]; uyu?: (ms: number) => Promise<void>; yaz?: (t: string) => void },
+    ): Promise<T>
+    YENIDEN_DENEME_BEKLEME_SN: number[]
+  }
+  let m: YenidenModul
+  beforeAll(async () => {
+    m = (await import(pathToFileURL(path.join(KOK, BETIK)).href)) as YenidenModul
+  })
+  const uykular: number[] = []
+  const secenek = () => {
+    uykular.length = 0
+    return {
+      uyu: async (ms: number) => {
+        uykular.push(ms)
+      },
+      yaz: () => {},
+    }
+  }
+
+  it('bekleme 20 ve 60 sn; ağ, 5xx ve Cloudflare geçici, 401/403/404 kalıcı sayılır', () => {
+    expect(m.YENIDEN_DENEME_BEKLEME_SN).toEqual([20, 60])
+    for (const t of ['fetch failed', 'HTTP 502 Bad Gateway', 'Cloudflare error 1015 504', 'ETIMEDOUT', 'defter sorgusu HTTP 503']) {
+      expect(m.gecicimi(t), t).toBe(true)
+    }
+    for (const t of ['defter sorgusu HTTP 401', '403 Forbidden', 'HTTP 404 not found', 'sözdizimi hatası', '']) {
+      expect(m.gecicimi(t), t).toBe(false)
+    }
+  })
+
+  it('bir geçici hatadan sonra başarır; 20 sn beklenir', async () => {
+    let n = 0
+    const r = await m.yenidenDene(() => {
+      n++
+      if (n === 1) throw new Error('fetch failed')
+      return 'tamam'
+    }, secenek())
+    expect(r).toBe('tamam')
+    expect(n).toBe(2)
+    expect(uykular).toEqual([20_000])
+  })
+
+  it('iki hata üçüncüde başarır (20 ve 60 sn); üçü de düşerse son hata fırlar', async () => {
+    let n = 0
+    const r = await m.yenidenDene(() => {
+      n++
+      if (n < 3) throw new Error('HTTP 502')
+      return 7
+    }, secenek())
+    expect(r).toBe(7)
+    expect(uykular).toEqual([20_000, 60_000])
+
+    let k = 0
+    await expect(
+      m.yenidenDene(() => {
+        k++
+        throw new Error('HTTP 503 Service Unavailable')
+      }, secenek()),
+    ).rejects.toThrow(/503/)
+    expect(k).toBe(3)
+  })
+
+  it('SABOTAJ: kalıcı hata (401) hiç yeniden denenmez', async () => {
+    let n = 0
+    await expect(
+      m.yenidenDene(() => {
+        n++
+        throw new Error('HTTP 401 Unauthorized')
+      }, secenek()),
+    ).rejects.toThrow(/401/)
+    expect(n).toBe(1)
+    expect(uykular).toEqual([])
+  })
+
+  it('yeniden deneme yalnız üretim ve defter okumada; karşılaştırma ve çıkış 1 yolu dışarıda', () => {
+    const k = oku(BETIK)
+    expect(k).toMatch(/await yenidenDene\(\(\) =>\s*execFileSync\(/)
+    expect(k).toMatch(/await yenidenDene\(\(\) => defterOku\(PROJE\)\)/)
+    expect(k.match(/yenidenDene\(/g)?.length, 'tanım + iki çağrı').toBe(3)
+  })
+})
+
+/**
  * ALT-238 (2026-12-01): HESAPLANAN ALAN AÇIK LİSTESİ. Barındırılan üretici (supabase/sdk#243) satır argümanlı
  * işlevleri `Row` içine de yazmaya başladı. Muafiyet genel kural değil: yalnız listedeki tablo + ad çifti kolon
  * yerine `hesaplanan:` olarak ölçülür, kaybı kırmızıdır, liste dışı her ad eskisi gibi kolondur.

@@ -71,8 +71,22 @@ Bu yüzden Satış Projesi **VentHub'ın özgün cetvel alanıdır** ve şu kura
    (Q1). Satış Projesi **satıcı tarafının** sahayı temsil eden CRM nesnesidir. İkisi
    karıştırılmaz; bağ kurulacaksa yönü satıcıdan müşteriye doğrudur ve izlenebilirliktir.
 2. **Muhatap rolü zorunludur.** Bir teklif bir Satış Projesine bağlanıyorsa muhatabın rolü
-   (`isveren` / `ana_yuklenici` / `alt_yuklenici` / `kiraci`) yazılır. Rolsüz bağ kurulamaz —
-   çünkü çakışma uyarısı (§9) ve fiyat tutarlılığı bu role dayanır.
+   yazılır. Rolsüz bağ kurulamaz — çünkü çakışma uyarısı (§9) ve fiyat tutarlılığı bu role
+   dayanır. **Rol listesi (kapalı, beş değer; 2026-12-15, STS-38):**
+
+   | Değer | TR | EN |
+   |---|---|---|
+   | `isveren` | İşveren | Employer |
+   | `muteahhit` | Müteahhit | Contractor |
+   | `mekanik` | Mekanik firma | Mechanical contractor |
+   | `musavir` | Müşavir | Consultant |
+   | `isletmeci` | İşletmeci | Operator |
+
+   Kaynak: Vitrin-ERP prototipi `satis/templates/_kart/proje.js:15` (`ROL`) ve sözlük
+   `pj.rol-*` anahtarları. Önceki dört değerli liste (`isveren` / `ana_yuklenici` /
+   `alt_yuklenici` / `kiraci`) hiçbir kodda ya da DB kısıtında kullanılmadı ve bu listeyle
+   **değiştirildi**; eski değerden yeniye eşleme yoktur. DB `party_role` CHECK'i (ERP-2a) bu
+   listeden kurulur.
 3. **⭐ ÇATI GÖRÜNMEZ.** Her muhatap **yalnız kendi teklifini** görür; Satış Projesinin
    varlığını, diğer muhatapları, onların fiyatlarını **asla** göremez. Bu bir yüzey kararı
    değil **RLS şartıdır** — sızması ticari felakettir (aynı sahada rakip tarafların fiyatı).
@@ -116,6 +130,73 @@ Buradan **iki ayrı eksen** çıkar ve karıştırılmaları v1'in en pahalı ha
 > `converted` yazabilirdi (R8 onu `draft` ile kapatır). `user_id` kilidi ikinci ve bağımsız
 > bir kapıdır: belge doğru durumdan başlasa bile, **muhatabı hesapsızken** kabul/dönüşüm
 > yönüne yürüyemez.
+
+### 2.5.1 Karar OPS-817 (22 Aralık 2026) — hesapsız kabul: bağlantı + 6 haneli kod
+
+Yukarıdaki iki ilkeden **ikincisi güncellendi**: müşteri, teklifi **üye olmadan** onaylayabilir. Kanal: e-postayla
+iletilen bağlantı (belirteç) **ve** teklifin kayıtlı e-postasına gönderilen **6 haneli tek kullanımlık kod**. Kimlik ekseni
+(isim + e-posta + telefon zorunlu) **aynen kalır**; hesap ekseni **kabul için** düşer, takip için kalır.
+Kod **ekrana yazılmaz** ve adresi çağıran vermez (sunucu `contact_email`'den okur). Şirket kurulana dek kod kanalı **e-postadır**; SMS yalnız
+kanal TİPİdir (`KodKanali`), SMS uygulaması yoktur ve yazılmayacaktır.
+Yukarıdaki "bağlantı yalnız GÖRÜNTÜLEMEdir" ve "`user_id IS NULL` iken onay yönüne geçemez" cümleleri bu karardan
+sonra **yalnız bağlantı + kod yolu dışında** geçerlidir. Değişmezler (plan: teklif okuma sağlayıcısı, B1–B12):
+
+- **Kanıt değişmezdir:** kabul bir kez yazılır (beyan sürümü, istek IP'si, sunucu damgası, kabul edilen `revision_no`, kod özeti);
+  sonradan güncellenemez, silinemez. Koşullu tek UPDATE yarışı kapatır (aynı anda iki kabul/ret: biri kazanır).
+- **Kod zorunludur;** belirteç tek başına yalnız **görüntüleme** sağlar. Ret ve değişiklik isteği de kod ister.
+- **Süresi geçen ya da yenisi çıkan (`superseded_by`) teklif kabul edilemez;** toplam, kabul anında `revision_no` + durumla
+  karşılaştırılır (müşterinin gördüğü tutar ile kabul edilen tutar aynı revizyondur).
+- **Okuyamayan reddeder:** sağlayıcı kaydı okuyamazsa (hata, boş sonuç, uyuşmayan kiracı) kabul açılmaz; "belki" yoktur.
+- **Kapı veritabanındadır, ekranda değil:** yazma yalnız sunucu yolundan (service_role, `anon` yüzeyi yok); kümülatif deneme
+  kilidi ve sunucu tarafı IP kaynağı ile korunur. İstemci hiçbir kanaldan `accepted` yazamaz (D1, STS-55: `quotes_update`
+  WITH CHECK'ten kabul dalı kalktı; müşteri yalnız `rejected` yazabilir).
+- `enforce_quote_status_transition` muhatap kilidi bu yolun **yeni kanalı dışında** değişmez; kanal ayrımı D2 migration'ında
+  yazılır (ayrı onay ve Recep kapısı).
+
+**D2 uygulaması (STS-61, TASLAK: migration `20261223200000_sts61_teklif_kabul_belirtec_kanit.sql`; Recep onayı ve Edge ucu bekleniyor).**
+
+- **Muhatap kilidi kanal adına değil KANIT SATIRINA bağlıdır.** Hesapsız `accepted` yalnız şu satır varken geçer: `teklif_kabul_kaniti`'nde
+  `eylem = 'kabul'`, aynı `quote_id` + `tenant_id` + `revision_no = accepted_revision_no`, kanıttaki KDV hariç toplam, para birimi ve alıcı türü
+  teklifle aynı, kanıt maskelenmemiş, `accept_channel = 'link_code'`, `accepted_at` dolu, `buyer_kind` dolu. Bir amaç için verilen kod başka
+  amaçta geçmez: **istek ya da ret kodu kabul kilidini açmaz**. Karşılaştırmalar `is distinct from` ile yazılır (NULL `accepted_revision_no`
+  ya da NULL alan kapıyı geçirmez). `converted` bu yoldaki kabullerde kapalı kalır.
+- **Kapı `user_id`'nin şimdiki değerine bakmaz.** Kanıt şartı `old.user_id is null` **ya da** `new.user_id is null` **ya da** kanal `link_code`
+  iken aranır; dolu `user_id` boşaltılamaz; kabul/dönüşüm yazılırken `user_id` aynı güncellemede değiştirilemez. Ek teyit gerekiyorsa
+  (`teyit_gerekli`) kabul, `accept_confirmed_at` (kanıt damgasından sonra) VE `accept_confirmed_by` dolu olmadıkça `user_id`'den bağımsız geçmez.
+- **Kabul sonrası dondurma:** `accepted` iken `accept_channel`, `accepted_revision_no`, `accepted_at`, `total_amount` ve `currency` değişemez
+  (`accepted → accepted` ve `accepted → converted` güncellemelerinde; `accept_ip` temizliği hariç). `converted`, eski kanal `link_code` ise ya da
+  teklifin kabul kanıtı varsa reddedilir. `revision_no`/`total_amount`'ın `quoted` sonrası dondurulması revizyon akışını etkiler ve BU kapsamda
+  YAPILMAZ (ayrı kart).
+- **Süre/sürüm kapısı her çağıran için** (admin ve `service_role` dahil): `accepted` yazımında `superseded_by is null`,
+  `valid_until >= now()` (tek yerde: `teklif_suresi_doldu`) ve `accepted_revision_no = revision_no` (NULL reddedilir).
+- **Kanıt değişmezdir:** UPDATE/DELETE/TRUNCATE tetikle reddedilir; `service_role` kanıt tablosunda yalnız SELECT (yazım yalnız
+  `teklif_kabul_eylem_kaydet` DEFINER fonksiyonundan). Kanıt, belirtecine (belirteç, kiracı, teklif, revizyon) bileşik bağlıdır. Tek çıkış yolu
+  `teklif_kabul_kaniti_maskele(kiracı, teklif, neden, aktör)`: kişisel alanları maskeler, satırı silmez, aynı işlemde kod satırlarını siler,
+  hesapsız kabulde `accept_ip`'yi temizler ve `admin_audit_log`'a yazar; teklif `quoted` iken reddeder. İletişim alanları (`contact_*`) kapsam
+  dışıdır (ayrı kart). Bir revizyon için tek karar (kabul ya da ret) kısmi tekil dizinle kapanır; değişiklik isteği çoğul olabilir.
+- **Kanıt alanları:** istek IP'si (sunucu verir; geçersizse kabul reddedilir, yedek değer yok), sunucu damgası, kabul edilen `revision_no`, kod
+  özeti, kod gönderilen adres ve kanal, kabul eden ad/unvan, işaretlenen onaylar, ön bilgilendirme/beyan sürümü + özeti, kalem + toplam özeti
+  (sunucu hesaplar), KDV hariç toplam + para birimi, alıcı türü anlık görüntüsü.
+- **Belirteç ve kod:** yalnız sunucu sırrıyla HMAC özetleri saklanır (düz değer ve sır veritabanına girmez); (teklif, revizyon) başına tek aktif
+  belirteç; belirteç başına KÜMÜLATİF yanlış deneme (yeni kod sayacı sıfırlamaz) ve eşikte belirteç iptali; yanlış deneme, gönderim sayısı ve
+  son gönderim zamanı yeni belirtece DEVREDİLİR (yenileme sayacı sıfırlamaz), (teklif, revizyon) başına en çok 5 belirteç, eşikte kilitlenen
+  revizyon otomatik yeni belirteç ALAMAZ (`kilitli`; açma yolu ayrı karttır); revizyonda karar kanıtı (kabul/ret) varsa belirteç ve kod
+  verilmez (`karar_verilmis`); kod yalnız e-posta kanalıyla gider; kod/eylem fonksiyonları kiracıyı alır ve belirtecin kiracısıyla karşılaştırır;
+  kilit sırası her yolda önce teklif, sonra belirteç; gönderim sayısı ve aralığı sınırlı;
+  doğrulama fonksiyonu yanlış kodda hata fırlatmaz (RAISE sayacı geri sarardı), sonuç döner. Kullanılan kod satırı silinir. Sayısal sınırlar
+  (kod ömrü 10 dk, yanlış eşiği 5, gönderim en çok 5, aralık 60 sn) `teklif_kabul_sinir` içindedir ve **öneridir**; resmi dayanağı yoktur.
+- **Tutar KDV HARİÇtir:** `total_amount` KDV hariç toplamdır (`stamp_quote_published`). Kanıt KDV hariç toplamı yazar; ekranda tutar yalnız toplamlar
+  bölümünde ("Ara toplam") görünür, kabul formunda ayrıca yazılmaz (prototip; STS-144). Kabul açılmadan önce MEVZUAT tutarın formda ayrıca
+  yazılmasını isterse ÖNCE prototipe eklenir, sonra siteye. 409 bu tutarla karşılaştırılır (iletide "güncel KDV hariç toplam" yazar). KDV'li tutarın kabulünün hukuki geçerliliğini MEVZUAT doğrulayacak; doğrulanmazsa KDV yayımda dondurulur (A seçeneği).
+- **`buyer_kind` (tuketici/ticari)** NULLABLE eklenir; şart yayıma DEĞİL hesapsız kabule konur (NULL ise kabul reddedilir). Yayım şartı ayrı migration.
+- **Yüksek tutar ek teyit eşiği: DEĞER KARAR BEKLİYOR.** Kod `firma_ayar('teklif')` içindeki `kabul_ek_teyit_esigi` ve
+  `kabul_ek_teyit_para_birimi` anahtarlarını okur; tanımsızsa ya da para birimi uyuşmuyorsa FAIL-CLOSED: kabul `beklemede` kalır (teklif
+  `quoted`, kanıt `teyit_gerekli`; §7.3 satıcı teyidi ikinci anahtar). Migration değer yazmaz.
+- **Kanıt saklama süresi:** karar bekliyor (`legal-compliance-standard.md`); süre uydurulmadı, silme yazılmadı. Hesap silme: kanıt satırı
+  `venthub_quotes`'a RESTRICT bağlıdır; sahiplenilen teklifte hesap silme bu bağda durur, çıkış yolu maskeleme fonksiyonudur (silme akışının
+  onu çağırması ayrı kart).
+- **Kapsam dışı (ayrı kart):** Edge uçları, SMS uygulaması, `converted` geçişi, yayım şartı (`buyer_kind`), sahiplenmede `email_confirmed_at`
+  şartı, hukuki metinler, ret/istek ekranının kod adımı.
 
 **Eşleşme kuralı — e-posta tekilliği.** Hesap açılışında teklifle eşleşme `contact_email`
 üzerinden yapılır ve **tenant kapsamında** çalışır. Eşleşme **otomatik doldurma değil,
@@ -172,7 +253,93 @@ Bunun üç sonucu var:
 
 Kalem tarafına eklenecekler: `line_no` (sıra), `discount_rate`, `tax_rate`, `line_total`,
 ve `group_label` (bina/kat/faz — dealer-network §5'in grup kavramı). Bundle/kit **v2 kapsamı
-dışıdır** (§14).
+dışıdır** (§14). Müşterinin seçim ekranında girdiği bilgi için `selection_context` kolonu ayrıdır
+ve küçük, bağımsız bir migration'dır (§3.2.1).
+
+### 3.2.1 Kalem seçim bağlamı — `selection_context` (STS-3)
+
+> **DURUM (14 Aralık 2026): migration, zod şeması ve istemci sözleşmesi PR-1'de (migration Recep onayıyla birleşir);
+> Edge okuması ve yazımı HEDEF (PR-2, migration prod'a uygulandıktan sonra).** "Edge … yazar/doğrular" diyen cümleler
+> PR-2'nin varacağı yeri tarif eder.
+
+Müşteri teklif isterken seçim ekranında debi, basınç, yöntem, hız kademesi ve hat girer; mühendis
+teklifi bu kayda bakarak kontrol eder. Kayıt kalemle birlikte `venthub_quote_items.selection_context`
+(**jsonb, NULL'lanabilir**) kolonunda saklanır. Ayrı tablo seçilmedi (dört politika, tetik ve yeni
+tablo ister; yeni-site-standard K1: mevcut tablo genişletilir); yalnız uygulama katmanında tutmak
+saklamaz. Karar: OPS yönü onayladı, 14 Aralık 2026.
+
+**Alanlar (sürüm 1).** Her anahtar kayıtta bulunur; boşluk açıkça `null` yazılır.
+
+| Anahtar | Kural | Anlam |
+|---|---|---|
+| `surum` | sayı `1` | Şema sürümü. Yeni sürüm kendi migration'ını ister |
+| `yontem` | `egri` · `debi` · `maks_debi` · `girilmedi` | Seçimin nasıl yapıldığı |
+| `debiM3h` | sayı `> 0` ya da `null` | Girilen debi, m³/h |
+| `basincPa` | sayı `>= 0` ya da `null` | Girilen/hesaplanan basınç kaybı, Pa |
+| `kademe` | 1–40 karakter dize ya da `null`; HTML-özel karakter (`<` `>` `&` `"` `'` ve ters tırnak), kontrol karakteri ve eşsiz vekil içermez | Seçilen hız kademesinin adı. **Katalogdaki fan eğrisi verisinden gelen ad** (`fanEgrisi.ts` `k.ad`); kapalı liste kurulamaz, bu yüzden uzunluk ve karakter kümesi sınırlıdır. Bu sınır şablon güvenliğinin yerini tutmaz (aşağıda "Şablon kuralı") |
+| `calismaNoktasi` | `{ q, p }` iki sayı ya da `null` | Fan eğrisi ile sistem eğrisinin kesişimi: debi (m³/h), basınç (Pa) |
+| `hat` | `{ elemanlar, emniyetYuzde }` ya da `null` | Hat parçaları (kapalı liste: `kanal` + DS `ELEMAN_PA` kimlikleri, en çok 32) ve emniyet payı (yüzde) |
+| `hukum` | `buyuk` · `yeter` · `sinirda` · `yetmez` · `yok` ya da `null` | `fanEgrisi.hukum()` çıktısı; `yok` = kesişim yok |
+| `kaydedildi` | ISO-8601 dize | Seçimin yapıldığı an (tarayıcı saati) |
+
+**Yöntem tutarlılığı.** `egri`: `debiM3h` ve `basincPa` dolu; `calismaNoktasi` dolu **ya da** boş ve
+`hukum = 'yok'` (eğri sistem eğrisini kesmedi: gerçek girdidir, geçerlidir). `debi` ve `maks_debi`:
+`debiM3h` dolu (ikisi de debiye dayanan seçimdir; debisiz kayıt `girilmedi` olurdu) ve `basincPa` boş.
+`girilmedi`: `debiM3h`, `basincPa`, `calismaNoktasi`, `hat`, `hukum` boş.
+
+**Kademe adı karakter kümesi.** Reddedilenler: HTML'de özel anlamı olanlar (`<`, `>`, `&`, `"`, `'`, ters tırnak), kontrol
+karakterleri (U+0000–U+001F ve U+007F–U+009F) ve eşsiz vekil (lone surrogate). Zod hepsini reddeder. DB CHECK, NUL ve eşsiz vekil
+hariç hepsini reddeder; ikisi jsonb **girişinde** zaten düşer (`unsupported Unicode escape sequence`, `invalid input syntax for
+type json`) ve kısıta ulaşmaz. CHECK sınıfı `[:cntrl:]` değil açık aralıktır (`[\x01-\x1f\x7f-\x9f]`): `[:cntrl:]` ctype tanımına,
+yani yerel ayara bağlıdır; kayıt her ortamda aynı kararı vermelidir (Postgres 17.4'te C yerel ayarında ve ICU tr-TR'de `[:cntrl:]`
+aynı 64 kod noktasını eşledi, yani bugün fark yok; glibc ölçülmedi). Uzunluk kod noktası sayar (zod ve Postgres `char_length` aynı).
+
+**Şablon kuralı.** Bu kaydı HTML e-postaya ya da PDF şablonuna basan **her şablon değeri kaçışlar** (kademe adı dahil). Karakter kümesi
+sınırı derinlemesine savunmadır; kaçışın yerini tutmaz: ileride sınıfa girmeyen bir karakter ya da başka bir alan eklenirse tek koruma
+şablondur.
+
+**Zod ⟹ DB şartı jsonb girişi için de geçerlidir.** Zod'un kabul ettiği her kayıt DB'den de geçmek zorundadır; bu yalnız CHECK'i değil
+jsonb **girişini** de kapsar: NUL ve eşsiz vekil içeren dize CHECK'e hiç varmadan jsonb'de düşer ve PostgREST kalem INSERT'ini reddeder
+(ticari talep kaybolur). Bu yüzden zod bunları da reddeder.
+
+**Anlamlar.**
+- **Kolon `NULL` = kayıt yok** (eski teklif ya da bağlam taşımayan istek). `yontem = 'girilmedi'` başka
+  şeydir: müşteri seçim ekranında bilerek değer girmeden teklif istedi. İkisi birbirinin yerine yazılmaz.
+- Kayıt **istemci beyanıdır**: debi, basınç, hüküm ve `kaydedildi` tarayıcıdan gelir. Mühendis kontrol aracıdır;
+  kanıt ya da fiyat girdisi değildir. Fiyat otoritesi tekliftir (Q3/R5); şema fiyat taşıyamaz (SIKI nesne).
+- **Tekrar gönderimde ilk seçim korunur.** Edge'in çift gönderim damgası e-posta + sepet imzasıdır (10 dakika);
+  aynı sepet farklı seçimle yeniden gelirse ikinci istek tekrar sayılır ve yeni bağlam yazılmaz. Bağlamı damgaya
+  katmak çift gönderim korumasını fiilen kapatırdı; belgelenmiş ödünleşimdir.
+
+**Yazım ve yetki.** Kolonu yazan tek yol Edge `quote-request-guest`'tir (`service_role`). `authenticated` rolüne bu kolon
+için **INSERT/UPDATE hakkı verilmedi** (oturumlu yazar bugün yok; hak yalnız yüzeyi açardı); oturumlu yazım STS-15'te kendi
+migration'ıyla gelir. Okuma: `authenticated` tablo düzeyinde SELECT sahibidir; oturumlu müşteri **kendi** kaleminin kaydını
+okuyabilir (politika `tenant_id = jwt_tenant_id()` ve sahiplik). Misafir teklifler `user_id IS NULL` olduğundan müşteriye
+görünmez. Kaydın müşteriye gösterilip gösterilmeyeceği Recep kararıdır; "gösterme" kararı çıkarsa çözüm arayüz değil
+kolon düzeyinde SELECT daraltmasıdır ve ayrı iştir.
+
+**Geçersiz kayıt teklifi düşürmez.** Edge bağlamı başlık yazımından ÖNCE doğrular; geçersizse `selection_context = NULL`
+yazar, uyarı kaydeder ve teklifi reddetmez (tanısal bir alan satış talebini bloklamamalı). DB CHECK kısıtı bilerek
+zod şemasından **gevşektir**: zod'un kabul ettiği her kayıt DB'den de geçer; fazla anahtar, hat parça kümesi ve parça
+sayısı yalnız uygulamada denetlenir; DB tür, aralık, yöntem tutarlılığı, kademe karakter kümesi ve boyutu tutar. **Boyut ölçüsü:**
+`octet_length(selection_context::text) <= 4096`, yani jsonb'nin METİN hâlinin UTF-8 baytı (`pg_column_size` değil: saklama biçimini ölçer ve sıkıştırmaya
+bağlıdır; Postgres 17.4'te aynı jsonb bellekte 5644, tabloda saklanınca 128 bayt çıktı). jsonb metni `", "` ve `": "` ayraçlarıyla yazılır ve sayıları tam ondalık açar (`5e-324` 326 karakter), yani
+`JSON.stringify` çıktısından uzundur. Zod'un geçirdiği en kötü kayıt bu ölçüde **2746 bayttır** (Postgres 17.4'te ölçüldü, 14 Aralık
+2026; bütün alanlar dolu, 32 parçalık hat, 40 karakterlik 4 baytlık kademe, her sayı en çok hane tutan değerde); sınırın altındadır.
+
+**Dağıtım sırası.** (1) Migration (`*_secim_baglami.sql`) Recep onayıyla birleşir ve prod'a uygulanır; (2) ondan SONRA Edge PR'ı
+birleşir (kolon yokken `selection_context` gönderen Edge, kalem INSERT'ini "column not found" ile düşürürdü ve ticari
+talep kaybolurdu); (3) tip dosyası (`src/types/database.types.ts`) ve şema tabanı tazelemesi merge saatine göre ayrıca
+yapılır. Geri alma sırası tersidir: önce Edge, sonra migration.
+
+**Bekçiler.** Üç doğrulayıcı (zod: `apps/site/lib/teklif/secim-baglami.ts`, Edge, migration CHECK) tek örnek kümesine
+(`apps/site/lib/teklif/secim-baglami.ornekler.json`) bağlıdır. INV-SECIM-BAGLAMI-1
+(`src/__tests__/conformance/secim-baglami.test.ts`): migration metni, CHECK dalları, NULL sarmalayıcısı, GRANT yokluğu, örnek↔dal
+bağı. INV-SECIM-BAGLAMI-2 (`apps/site/lib/teklif/secim-baglami.test.ts`): zod şeması ↔ örnekler ↔ migration sabitleri.
+Sözleşme anahtarı `selectionContext` (`MISAFIR_TEKLIF_KALEM_ALANLARI`, isteğe bağlı) INV-SOZLESME-TEKLIF-1 ile bağlıdır.
+
+**Köprü.** Teklif kabul edilip taslak siparişe dönüşürken (§10, STS-9) bağlam sipariş kalemine kopyalanır; bu migration
+sipariş tarafına dokunmaz.
 
 ### 3.3 RLS — v2 şartları
 
@@ -214,14 +381,74 @@ GİRİŞLER
   (müşteri)  → requested            [RFQ yolu korunur]
 
 GEÇİŞLER
-  requested  → draft | rejected
-  draft      → quoted | cancelled
-  quoted     → accepted | rejected | expired | superseded | cancelled
-  accepted   → converted
+  requested            → draft | rejected
+  draft                → quoted | pending_approval | cancelled
+  pending_approval     → quoted | draft (İSTİSNA, §4.1) | cancelled
+  quoted               → accepted | rejected | expired | superseded | cancelled
+  accepted             → converted | partially_converted
+  partially_converted  → converted | accepted (GERİ SARMA, §4.1)
+  converted            → partially_converted | accepted (GERİ SARMA, §4.1)
 
 SOĞURUCU TERMİNALLER
-  rejected · expired · cancelled · superseded · converted
+  rejected · expired · cancelled · superseded
+  (converted yalnız sipariş iptalinin geri sarmasıyla açılır; elle çıkış yoktur)
 ```
+
+**Muhatap kilidi (STS-61 taslağı, §2.5.1):** `user_id` boşken (önce ya da sonra) ya da kanal `link_code` iken `quoted → accepted` yalnız bağlantı + kod
+KANIT satırıyla geçer; `converted` bu yoldaki kabullerde kapalıdır; dolu `user_id` boşaltılamaz. `accepted` yazan her çağıran için ayrıca `superseded_by is null`, `valid_until >= now()` ve `accepted_revision_no = revision_no`
+şartları aranır.
+
+### 4.1) İç onay ve kısmi dönüşüm (2026-12-15, STS-38)
+
+İki durum ERP panelinde (Vitrin-ERP prototipi, `satis/templates/_kart/belge.js` DURUM tablosu)
+kullanılıyordu ve bu cetvelde yoktu. Panel kod adları Türkçedir; cetvel ve DB adı aşağıdaki
+gibidir.
+
+| Cetvel / DB adı | Panel kod adı | Anlamı |
+|---|---|---|
+| `pending_approval` | `onay_bekliyor` | Teklifin tutarı ya da iskontosu kiracının onay kuralını aşıyor; teklif müşteriye gitmeden önce onay yetkili rolün onayını bekler. Tutar ikinci eşiği aşarsa iki kademe onay istenir. **Müşteri bu durumu görmez** (iç aşama). |
+| `partially_converted` | `kismi_siparis` | Kabul edilmiş teklifin satırlarının bir kısmı siparişe geçmiştir; kalan satırlar teklifte açık durur. |
+
+**Geçişler:**
+
+- `draft → pending_approval`: "Gönder" eylemi onay kuralı tutan teklifte "Onaya gönder" olur.
+- `pending_approval → quoted`: onay verilir, teklif müşteriye iletilir (`sent_at` damgası bu anda).
+- `pending_approval → draft`: onay reddedilir; **neden zorunludur**, durum geçmişine yazılır.
+- `pending_approval → cancelled`: teklif iptal edilir (neden zorunlu).
+- `accepted → partially_converted`: seçilen satırlarla sipariş açılır, kalan satır vardır.
+- `accepted → converted` ve `partially_converted → converted`: kalan satırların hepsi siparişe
+  geçer ya da "kalanı kapat" seçilir (neden zorunlu; vazgeçilen satırlar siparişe geçmez).
+
+**İleri yön (kural 11 ile ilişki).** Kural 11 metni sipariş ve iade durumları içindir; teklif
+makinesi yine de yalnız ileri gidecek biçimde tasarlanmıştır (soğurucu terminaller,
+`enforce_quote_status_transition`). Yeni durumlar bu tasarımı korur, **iki istisna** dışında;
+bu ikisinin dışında hiçbir kenar önceki bir duruma dönmez:
+
+- **BİRİNCİ İSTİSNA — `pending_approval → draft`.** Gerekçe: teklif bu noktada müşteriye hiç
+  iletilmemiştir, müşteri tarafında bir durum ya da para hareketi yoktur; geri dönüş satıcının
+  iç düzeltmesidir. Kenar yalnız onay yetkili role açıktır ve neden zorunludur.
+
+- **İKİNCİ İSTİSNA — sipariş iptalinde geri sarma.** Dayanak Recep kararlarıdır: iptal edilen
+  belgede zincir görünür kalır ve yönlendirici çıkar (30 Kasım, OPS-443 Yol 1); iade ve iptal
+  sondan başa sırayla geri sarılır (karar 547). Kural (prototip `satis/templates/_kart/belge.js`
+  `kaynakAc` satır 581, çağrıları satır 825 ve geri alma planı satır 600/607):
+  - Bir sipariş iptal edilince, ona bağlı ve durumu `converted` ya da `partially_converted`
+    olan her teklif yeniden hesaplanır. İptal edilen siparişin taşıdığı satırlar teklifin
+    "siparişe geçti" listesinden çıkar.
+  - Siparişe geçmiş satır kalıyorsa ya da teklifin iptal edilmemiş başka bir siparişi varsa
+    teklif `partially_converted` olur; hiçbiri yoksa `accepted` olur.
+  - Geçişi **yalnız sistem** yapar (sipariş iptali ya da geri alma planının "kaynak teklifi aç"
+    adımı); teklif üzerinde elle bir "geri aç" eylemi yoktur. **Neden zorunludur** ve durum
+    geçmişine `kaynak_ac` eylemi, eski ve yeni durum, iptal edilen siparişin kimliğiyle yazılır.
+  - Geri alma planı zinciri sondan başa kurar (fatura, irsaliye, sipariş, en son teklif) ve
+    hepsi ya da hiçbiri uygulanır. Kullanıcı planı tek onayla uygular, ardından belgeye yönlenir.
+  - Kapsam dışı: `rejected`, `expired`, `cancelled`, `superseded` teklif hiçbir koşulda açılmaz.
+
+**Açık şema sorusu — kısmi dönüşüm birden çok sipariş doğurur.** §10'daki "dönüşüm bir kezdir"
+güvencesi `converted_order_id` UNIQUE tek kolonuna dayanıyor. `partially_converted` bir tekliften
+birden çok sipariş açılmasına izin verir; tek kolon bu bağı taşıyamaz. Teklif–sipariş bağının
+biçimi (bağ tablosu ya da satır düzeyinde kaynak) ERP-2a şema işinin konusudur; DB `status`
+CHECK genişletmesi bu soruyla birlikte ele alınır.
 
 **İki giriş durumu vardır ve bu bilinçlidir.** `draft` satıcının başlattığı ERP yoludur;
 `requested` müşterinin vitrinden başlattığı RFQ yoludur ve **canlıdır** (PDP/sepet CTA'sı
@@ -315,10 +542,12 @@ Kabul **tek bir kavramdır**; değişen yalnız kanaldır ve her kanal kendi kan
 | Kanal | Kim işler | Zorunlu kanıt |
 |---|---|---|
 | **site** (birincil dijital) | Müşteri, oturumla | beyan metni + `accept_ip` + `accept_declaration_version` + kabul edilen `revision_no` + damga |
+| **bağlantı + kod** (OPS-817, §2.5.1) | Müşteri, hesapsız; sunucu yazar | `teklif_kabul_kaniti` satırı: istek IP'si, sunucu damgası, `revision_no`, kod özeti ve gönderilen adres, ad/unvan, onaylar, beyan sürümü + özeti, kalem + KDV hariç toplam özeti, alıcı türü; belirteç yalnız erişimdir, kabul kod ister |
 | **e-posta beyanı** | Admin işler | `accept_evidence_ref` (ekli dosya/mesaj referansı) + `accept_recorded_by` |
 | **telefon** | Admin işler | `accept_evidence_ref` (not/kayıt referansı) + `accept_recorded_by` |
 
-**⭐ Üç kanalın ortak ön şartı: `user_id` DOLU olmalıdır (§2.5).** E-posta ve telefon
+**⭐ E-posta ve telefon kanallarının ön şartı: `user_id` DOLU olmalıdır (§2.5).** Bağlantı + kod kanalı hesapsızdır (§2.5.1); onun
+ön şartı `user_id` değil KANIT satırıdır ve kapı `user_id`'nin değerine bakmaz. E-posta ve telefon
 kanallarında kabulü admin işler, ama **kimin adına** işlediği hesaplı bir muhataba bağlanır;
 hesapsız muhatabın kabulü hiçbir kanaldan kaydedilemez. Admin bu durumda önce muhatabı
 hesaba bağlar (aynı e-posta ile davet), sonra kabulü işler. Bu, kanal sayısını değil
@@ -340,6 +569,11 @@ Canlı `quotes_update_customer_decision` politikası (`quoted` → `accepted|rej
 - `accept_channel = 'site'` ve `accept_ip`, `accept_declaration_version` **NOT NULL**
 - `accept_recorded_by is null` — müşteri, admin-işlenmiş bir kabulü kendi adına yazamaz
 - `accepted_revision_no = revision_no` — hangi revizyonun kabul edildiği belgeye pinlenir
+
+> **GÜNCELLEME (22 Aralık 2026, STS-55):** bu dilim istemciden yazılamaz hâle geldi. `accept_ip` ve
+> `accept_declaration_version` istemciden gelen **iddia** olduğundan, müşteri kolunun `with check` bloğundan `accepted` dalı
+> **kaldırıldı**; müşteri doğrudan yalnız `rejected` yazar. Kabul, kanıtları sunucuda damgalayan uçtan (§2.5.1) yazılır.
+> Yukarıdaki şart listesi, o sunucu ucunun yazdığı kanıt setinin tanımıdır.
 
 Bu, `legal-compliance-standard.md` §3.6'daki **iki-kapı** deseninin birebir uygulamasıdır:
 satır kapısı sahipliği, değer kapısı süreç alanlarını bağlar. O bölümün ölçülmüş dersi burada
@@ -605,7 +839,9 @@ Aynı projede farklı taraflara farklı fiyat uyarısı için satıcı-tarafı p
   fiyat listesinden **yeniden çözülmez**. Aksi hâlde müşteri kabul ettiğinden başka bir tutar
   görür — anlaşmanın kendisi bozulur.
 - **Dönüşüm bir kezdir.** Garanti şema kısıtından gelir: `converted_order_id` UNIQUE +
-  `accepted` → `converted` monoton geçiş.
+  `accepted` → `converted` monoton geçiş. **Kısmi dönüşümde** (`partially_converted`, §4.1) bir
+  tekliften birden çok sipariş doğar; bu güvencenin o durumdaki biçimi ERP-2a şema işinde
+  yeniden yazılır.
 - **Adres/fatura bilgisi teklifte YOKTUR** (T105 ölçümü: `venthub_orders.shipping_address` ve
   `billing_address` NOT NULL, teklifte karşılıkları yok). Köprü bunları **uydurmaz**; taslak
   sipariş bu alanlar tamamlanana kadar sevk edilemez.
@@ -672,7 +908,7 @@ biz de icat etmiyoruz.**
 |---|---|---|
 | Süre değeri | CONFIG (global varsayılan + teklif başına override) | §6 |
 | Süre dolunca davranış | OTONOM (cron) + OTONOM (erişim/kabul anı kapısı) | §6 |
-| Kabul kimlik seviyesi | Taban OTONOM (login zorunlu) · eşik üstü CONFIG | §7 |
+| Kabul kimlik seviyesi | Taban OTONOM (login zorunlu; tek istisna bağlantı + kod, §2.5.1) · eşik üstü CONFIG | §7 |
 | Kabul kanıt seti | OTONOM (her kabulde otomatik yazılır) | §7.1 |
 | Onay eşiği | Mekanizma OTONOM, değer CONFIG + müşteri-bazlı override | §7.3 |
 | Revizyon modeli | OTONOM (amend zinciri; yalnız güncel kabul edilebilir) | §5 |
@@ -695,7 +931,7 @@ kesim **ölçülebilir bir bitiş kriteriyle** yazılır:
 |---|---|---|
 | Bundle / kit (ana + opsiyon) | Kalem modeli önce düz çalışsın | dealer-network §5'in bundle kavramı ayrı iş emrine bağlandığında |
 | 8 basamaklı fiyat merdiveni (List→Net) | Bayi hattı **PARK** (Recep 08-20) | Bayi hattı parktan çıktığında |
-| Misafir (hesapsız) teklif | Kabul kanıtı oturuma dayanıyor (§7) | Ayrı bir kimlik doğrulama akışı tasarlandığında |
+| ~~Misafir (hesapsız) teklif~~ **KABUL İÇİN DÜŞTÜ** (OPS-817, 22 Aralık 2026) | Bağlantı + 6 haneli kod akışı tasarlandı (§2.5.1) | Uygulama: D2 şema migration'ı + D3/D4 kod, ayrı onay; o güne dek kabul kapalı |
 | Çok-seviyeli onay zinciri | v2'de tek seviye yeter (§7.3) | Eşik iki kademeye çıktığında |
 | ~~Ekran yerleşimi~~ **DÜŞTÜ** | T133 v0 yazıldı (`44def9e8`) | §8.5 eklendi; T133 dosyası inince kaynak dosya adına çevrilir |
 | E-imza (çizim) | Clickwrap hukuken eşdeğer (§7.1) | Karşı taraf sözleşmesi çizim imza şart koşarsa |
@@ -718,7 +954,9 @@ terminaller, sahiplik+tenant, fiyat kolonlarına müşteri yazamaz, rota↔sayfa
 | R13 | Kabul gerçekleştiğinde bildirim ucu **çağrılır** | §12 — Dolibarr #20204 sınıfı |
 | R14 | Müşteri yüzü sorgularında `sales_project_id` üzerinden **başka muhatabın** teklifi görünmez | §2/3 — çoklu-taraf izolasyonu; ihlali ticari felaket |
 
-| R15 | `user_id IS NULL` iken `accepted` ve `converted` yönüne geçiş **DB tarafından** reddedilir | §2.5 — muhatap kilidi; ekran kapısı sayılmaz |
+| R15 | `user_id` boşken (önce ya da sonra) ya da kanal `link_code` iken `converted` **DB tarafından** reddedilir; `accepted` yalnız bağlantı + kod KANIT satırıyla (`eylem = 'kabul'`, aynı teklif, kiracı, revizyon; `is distinct from`) geçer, başka her yol reddedilir; dolu `user_id` boşaltılamaz, durum ve `user_id` aynı güncellemede değişmez; ek teyit gerekiyorsa teyit damgası + teyit eden `user_id`'den bağımsız aranır | §2.5, §2.5.1 — muhatap kilidi; ekran kapısı sayılmaz. Ayırt edici kol zorunlu: kanıt var → geçmeli, yalnız kanal/damga var → reddedilmeli, istek kanıtı var → reddedilmeli, `user_id` doldurulup sonra boşaltılan yol reddedilmeli (`sts61-teklif-kabul-pg.test.ts`) |
+| R18 | `accepted` yazan HER çağıran için `superseded_by is null`, süresi geçmemiş ve `accepted_revision_no = revision_no` (NULL reddedilir) | §5/3, §6 kapı 2, §7.2 — süre/sürüm kapısı tetiktedir |
+| R19 | Kabul kanıtı değişmez (UPDATE/DELETE/TRUNCATE reddi); `service_role` kanıtta yalnız SELECT (yazım DEFINER fonksiyondan); belirteç, kod, eylem ve maske fonksiyonları yalnız `service_role` EXECUTE; kanıt belirtecine bileşik bağlı. **Kanıt, `service_role` anahtarının ve HMAC sırrının gizliliği kadar güvenilirdir.** Açık madde (ayrı kart): `quoted` iken `contact_email` değişimi kod adresini değiştirir | §2.5.1 — kanıt değişmezliği; ACL adıyla REVOKE |
 | R16 | `contact_name`/`contact_email`/`contact_phone` NOT NULL; kimliksiz teklif satırı oluşamaz | §2.5 — kimlik ekseni |
 | R17 | Hesapsız teklif hiçbir müşteri SELECT politikasından dönmez | §3.3 — sahiplik yüklemi NULL ile eşleşmemeli |
 
@@ -766,6 +1004,9 @@ sonra **tek bir migration** olarak iner:
    politikada olduğu için süresi geçmiş teklif cron hiç koşmasa bile kabul edilemez
 7. **Muhatap kimliği (§2.5):** `user_id` NULLABLE'a çekilir; `contact_name`/`contact_email`/
    `contact_phone` NOT NULL eklenir; muhatap kilidi `enforce_quote_status_transition` içine yazılır
+
+⚠ **İSTİSNA — bu tek migration'ın parçası olmayan şey:** `venthub_quote_items.selection_context` (§3.2.1) STS-3'ün küçük ve
+bağımsız migration'ıdır; ERP-2'yi beklemez ve bu listeye girmez.
 
 ⚠ **NOT NULL kısıtı MEVCUT satırlarda da koşar.** Bugün `venthub_quotes` 0 satır olduğu için
 bedeli sıfır; modül kullanılmaya başladıktan sonra aynı kısıt geriye dönük ihlal üretir. Kısıt

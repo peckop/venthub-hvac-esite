@@ -1,0 +1,278 @@
+{
+ "surum": 1,
+ "durum": "ONAY DIŞI. OPS emri 22 Aralık: yalnız hazırla ve kuru koş; yazım Recep onayıyla, OPS koşar.",
+ "kural": "Yalnız BOŞ alana yazılır. Dolu alan (aynı ya da farklı) yazılmaz, satır raporlanır. 10 küçük Lineo modelin sesi pakette YOK (ölçüm noktası belirsiz, üretici sorusu).",
+ "alanlar": {
+  "min_delivery_m3h": 24,
+  "max_absorbed_power_w": 11,
+  "noise_lpa_3m_db": 3
+ },
+ "satirlar": [
+  {
+   "sku": "VRT-17147",
+   "alan": "max_absorbed_power_w",
+   "deger": 58,
+   "grup": "lineo-guc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 teknik tablo, \"W 50HZ min/max\" büyük değer; aynı sütun VRT-17143..17146 ve 17180..17182 için canlıda max_absorbed_power_w"
+  },
+  {
+   "sku": "VRT-17148",
+   "alan": "max_absorbed_power_w",
+   "deger": 75,
+   "grup": "lineo-guc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 teknik tablo, \"W 50HZ min/max\" büyük değer; aynı sütun VRT-17143..17146 ve 17180..17182 için canlıda max_absorbed_power_w"
+  },
+  {
+   "sku": "VRT-17149",
+   "alan": "max_absorbed_power_w",
+   "deger": 110,
+   "grup": "lineo-guc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 teknik tablo, \"W 50HZ min/max\" büyük değer; aynı sütun VRT-17143..17146 ve 17180..17182 için canlıda max_absorbed_power_w"
+  },
+  {
+   "sku": "VRT-17177",
+   "alan": "max_absorbed_power_w",
+   "deger": 110,
+   "grup": "lineo-guc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 teknik tablo, \"W 50HZ min/max\" büyük değer; aynı sütun VRT-17143..17146 ve 17180..17182 için canlıda max_absorbed_power_w"
+  },
+  {
+   "sku": "VRT-17184",
+   "alan": "max_absorbed_power_w",
+   "deger": 15,
+   "grup": "lineo-guc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 teknik tablo, \"W 50HZ min/max\" büyük değer; aynı sütun VRT-17143..17146 ve 17180..17182 için canlıda max_absorbed_power_w"
+  },
+  {
+   "sku": "VRT-17185",
+   "alan": "max_absorbed_power_w",
+   "deger": 23,
+   "grup": "lineo-guc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 teknik tablo, \"W 50HZ min/max\" büyük değer; aynı sütun VRT-17143..17146 ve 17180..17182 için canlıda max_absorbed_power_w"
+  },
+  {
+   "sku": "VRT-17186",
+   "alan": "max_absorbed_power_w",
+   "deger": 33,
+   "grup": "lineo-guc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 teknik tablo, \"W 50HZ min/max\" büyük değer; aynı sütun VRT-17143..17146 ve 17180..17182 için canlıda max_absorbed_power_w"
+  },
+  {
+   "sku": "VRT-17187",
+   "alan": "max_absorbed_power_w",
+   "deger": 58,
+   "grup": "lineo-guc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 teknik tablo, \"W 50HZ min/max\" büyük değer; aynı sütun VRT-17143..17146 ve 17180..17182 için canlıda max_absorbed_power_w"
+  },
+  {
+   "sku": "VRT-17188",
+   "alan": "max_absorbed_power_w",
+   "deger": 58,
+   "grup": "lineo-guc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 teknik tablo, \"W 50HZ min/max\" büyük değer; aynı sütun VRT-17143..17146 ve 17180..17182 için canlıda max_absorbed_power_w"
+  },
+  {
+   "sku": "VRT-17189",
+   "alan": "max_absorbed_power_w",
+   "deger": 75,
+   "grup": "lineo-guc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 teknik tablo, \"W 50HZ min/max\" büyük değer; aynı sütun VRT-17143..17146 ve 17180..17182 için canlıda max_absorbed_power_w"
+  },
+  {
+   "sku": "VRT-17197",
+   "alan": "max_absorbed_power_w",
+   "deger": 110,
+   "grup": "lineo-guc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 teknik tablo, \"W 50HZ min/max\" büyük değer; aynı sütun VRT-17143..17146 ve 17180..17182 için canlıda max_absorbed_power_w"
+  },
+  {
+   "sku": "VRT-17177",
+   "alan": "noise_lpa_3m_db",
+   "deger": 55.4,
+   "grup": "lineo-ses",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 alt tablo \"Sound levels\", Sound pressure Lp dB(A) INTAKE max (3 m serbest alan); kardeş VRT-17182 canlıda noise_lpa_3m_db 62,2 = aynı sütun"
+  },
+  {
+   "sku": "VRT-17180",
+   "alan": "noise_lpa_3m_db",
+   "deger": 55.4,
+   "grup": "lineo-ses",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 alt tablo \"Sound levels\", Sound pressure Lp dB(A) INTAKE max (3 m serbest alan); kardeş VRT-17182 canlıda noise_lpa_3m_db 62,2 = aynı sütun"
+  },
+  {
+   "sku": "VRT-17181",
+   "alan": "noise_lpa_3m_db",
+   "deger": 58.0,
+   "grup": "lineo-ses",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026) s.28 alt tablo \"Sound levels\", Sound pressure Lp dB(A) INTAKE max (3 m serbest alan); kardeş VRT-17182 canlıda noise_lpa_3m_db 62,2 = aynı sütun"
+  },
+  {
+   "sku": "VRT-15040",
+   "alan": "min_delivery_m3h",
+   "deger": 890,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15161",
+   "alan": "min_delivery_m3h",
+   "deger": 890,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15042",
+   "alan": "min_delivery_m3h",
+   "deger": 1100,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15163",
+   "alan": "min_delivery_m3h",
+   "deger": 1100,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15045",
+   "alan": "min_delivery_m3h",
+   "deger": 1800,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15165",
+   "alan": "min_delivery_m3h",
+   "deger": 1800,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15047",
+   "alan": "min_delivery_m3h",
+   "deger": 2555,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15167",
+   "alan": "min_delivery_m3h",
+   "deger": 2555,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15049",
+   "alan": "min_delivery_m3h",
+   "deger": 3800,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15169",
+   "alan": "min_delivery_m3h",
+   "deger": 3800,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15081",
+   "alan": "min_delivery_m3h",
+   "deger": 5300,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15171",
+   "alan": "min_delivery_m3h",
+   "deger": 5300,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15082",
+   "alan": "min_delivery_m3h",
+   "deger": 5300,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15172",
+   "alan": "min_delivery_m3h",
+   "deger": 5300,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15083",
+   "alan": "min_delivery_m3h",
+   "deger": 8300,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15173",
+   "alan": "min_delivery_m3h",
+   "deger": 8300,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15084",
+   "alan": "min_delivery_m3h",
+   "deger": 7550,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15174",
+   "alan": "min_delivery_m3h",
+   "deger": 7550,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15085",
+   "alan": "min_delivery_m3h",
+   "deger": 8200,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15175",
+   "alan": "min_delivery_m3h",
+   "deger": 8200,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15086",
+   "alan": "min_delivery_m3h",
+   "deger": 11000,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15176",
+   "alan": "min_delivery_m3h",
+   "deger": 11000,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15087",
+   "alan": "min_delivery_m3h",
+   "deger": 11600,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15177",
+   "alan": "min_delivery_m3h",
+   "deger": 11600,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  }
+ ]
+}

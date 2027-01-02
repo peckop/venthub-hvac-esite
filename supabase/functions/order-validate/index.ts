@@ -2,9 +2,9 @@
 //
 // Ödeme öncesi sepet doğrulaması: fiyat ve stok yeniden hesaplanır. Sepet yalnız doğrulanmış
 // kullanıcının ve tenant'ının sepeti olabilir (karne 2026-11 Y1).
+import { type CallerContext,resolveCaller } from '../_shared/caller.ts'
 import { getCorsHeaders } from '../_shared/cors.ts'
 import { metniMaskele } from '../_shared/maske.ts'
-import { resolveCaller, type CallerContext } from '../_shared/caller.ts'
 interface CartItem { product_id: string; quantity: number | string; unit_price?: number | string; price_list_id?: string | null }
 interface Product {
   id: string;
@@ -133,7 +133,10 @@ Deno.serve(async (req) => {
     async function priceFor(product: Product): Promise<{unit:number, listId:string|null}> {
       // price_list_id canlı şemada NOT NULL → eski "is.null fallback" sorgusu ölüydü, kaldırıldı.
       if (chosenListId) {
-        const _path = `/rest/v1/product_prices?select=base_price,sale_price,discount_percentage,is_active,valid_from,valid_until,net_price,gross_price&product_id=eq.${encodeURIComponent(product.id)}&is_active=eq.true&price_list_id=eq.${encodeURIComponent(chosenListId)}&tenant_id=eq.${encodeURIComponent(tenantId)}`;
+        // Sepet/ödeme hattı TL çalışır: `currency=eq.TRY` süzgeci vitrin çözücüsüyle
+        // (`pricing.service.ts`, `.eq('currency','TRY')`) AYNI kuraldır; süzgeç olmasa çok para birimli
+        // listede başka para birimindeki satır TL sanılırdı. Eşlik testi: pricing-iki-cozucu-esligi.test.ts.
+        const _path = `/rest/v1/product_prices?select=base_price,sale_price,discount_percentage,is_active,valid_from,valid_until,net_price,gross_price&product_id=eq.${encodeURIComponent(product.id)}&is_active=eq.true&currency=eq.TRY&price_list_id=eq.${encodeURIComponent(chosenListId)}&tenant_id=eq.${encodeURIComponent(tenantId)}`;
         const rows = await getJson<ProductPrice[]>(_path);
         if (Array.isArray(rows) && rows.length>0) {
           const pick = rows.find((r: ProductPrice)=>{ const f=!r.valid_from||Date.parse(r.valid_from)<=Date.now(); const t=!r.valid_until||Date.parse(r.valid_until)>=Date.now(); return f&&t; }) || rows[0];
@@ -151,9 +154,10 @@ Deno.serve(async (req) => {
           }
         }
       }
-      // fallback product.price
-      const fb = Number(product.price||0);
-      return { unit: Number.isFinite(fb)?fb:0, listId: chosenListId };
+      // Liste fiyatı çözülemedi: kalem FİYATSIZDIR (unit 0; çağıran `price_issues`a yazar).
+      // Emekli `products.price` yedeğine DÜŞÜLMEZ (vitrin çözücüsü de düşmüyor; canlıda pozitif
+      // `products.price` yoktur, yani gerçek bir fiyat kaybolmaz).
+      return { unit: 0, listId: chosenListId };
     }
 
     const recalculated: RecalcItem[] = [];
@@ -162,11 +166,16 @@ Deno.serve(async (req) => {
     const to2 = (n:number)=> Number(Number(n).toFixed(2));
     const toCents = (n:number)=> Math.round(Number(n)*100);
 
+    // Yanıta YALNIZ EKLENEN alanlar (`items[]` ve `ok` sözleşmesi değişmez): eski çağıranlar bu
+    // alanları görmez, yeni çağıran (`iyzico-payment`) alan yoksa kendi `unit_price > 0` kontrolüne düşer.
+    const priceIssues: { product_id: string }[] = [];
+    const missingProducts: { product_id: string }[] = [];
     for (const it of items) {
       const product = pmap.get(it.product_id);
-      if (!product) continue;
+      if (!product) { missingProducts.push({ product_id: it.product_id }); continue; }
       const pr = await priceFor(product);
       const unit = pr.unit;
+      if (!(Number.isFinite(unit) && unit > 0)) priceIssues.push({ product_id: it.product_id });
       const unitNorm = to2(unit);
       const equal = it.unit_price!=null && Math.abs(Number(it.unit_price) - unitNorm) < 0.005;
       // Stock check (best-effort): try common field names
@@ -191,7 +200,7 @@ Deno.serve(async (req) => {
     const subtotal = subtotalCents/100;
     const ok = mismatches.length===0 && stockIssues.length===0;
 
-    return new Response(JSON.stringify({ ok, items: recalculated, mismatches, stock_issues: stockIssues, totals: { subtotal, subtotal_cents: subtotalCents }, cart_id: cartId }), { status: 200, headers: { ...cors, 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ ok, items: recalculated, mismatches, stock_issues: stockIssues, price_issues: priceIssues, missing_products: missingProducts, totals: { subtotal, subtotal_cents: subtotalCents }, cart_id: cartId }), { status: 200, headers: { ...cors, 'Content-Type': 'application/json' } });
   } catch (_e) {
     console.error('Order validate error:', _e);
     const msg = _e instanceof Error ? _e.message : 'unknown';

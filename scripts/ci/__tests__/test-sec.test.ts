@@ -54,9 +54,14 @@ type Girdi = {
 }
 type Sonuc = { tam: boolean; secilen: string[]; neden: string[]; cikisKodu?: number }
 type Modul = {
+  KOK_VITEST_DISI: RegExp
   KURESEL_GIRDILER: readonly string[]
   SINIFLAYICIDAN_ALINMAYAN: readonly string[]
   DOSYA_SINIRI: number
+  siteEkTestleri: (degisen: string[]) => string[]
+  lintDosyalari: (degisen: string[], varMi: (y: string) => boolean) => { dosyalar: string[]; site: string[]; kes: boolean; sayi: number; yoksayilan: number }
+  LINT_TAVAN: number
+  SITE_LINT_AYAR: string[]
   sec: (girdi: unknown) => Sonuc
   globEslesir: (desenler: string[], yol: string) => boolean
   suslerleAc: (desen: string) => string[] | null
@@ -740,6 +745,42 @@ describe('INV-TEST-SEC-1 · 5. CLI (calistir): çıktı sözleşmesi, hata → t
     expect(s.githubCikti).toMatch(/\ntoplam=2\n/)
   })
 
+  it('ARC-467: --vitestsiz listesi kök vitest\'in exclude yollarını (apps/**, tests/smoke/**, tests/e2e/empirical_*) İÇERMEZ; yoksa harita onları ölçemez, hep seçilir ve oran %50\'yi aşar', async () => {
+    const kok = kokKur()
+    haritaYaz(kok)
+    const dis = ['apps/site/lib/a.test.ts', 'tests/smoke/s.test.ts', 'tests/e2e/empirical_db.test.ts']
+    for (const y of dis) {
+      mkdirSync(path.join(kok, path.dirname(y)), { recursive: true })
+      writeFileSync(path.join(kok, y), 'export {}\n')
+    }
+    const git = (args: string[]) => (args.includes('ls-files') ? `${T_BELGE}\0${T_SAF}\0${dis.join('\0')}\0docs/a.md\0` : 'docs/a.md\0')
+    const s = await kos(kok, git, {}, ['--vitestsiz'])
+    expect(s.githubCikti).toMatch(/\ntoplam=2\n/)
+    expect(s.sonuc.secilen).toEqual([T_BELGE])
+    // tests/e2e altındaki empirical_ OLMAYAN test dışlanmaz (kök vitest onu toplar)
+    mkdirSync(path.join(kok, 'tests/e2e'), { recursive: true })
+    writeFileSync(path.join(kok, 'tests/e2e/normal.test.ts'), 'export {}\n')
+    const s2 = await kos(kok, (args: string[]) => (args.includes('ls-files') ? `${T_BELGE}\0${T_SAF}\0tests/e2e/normal.test.ts\0tests/e2e/empirical_db.test.ts\0` : 'docs/a.md\0'), {}, ['--vitestsiz'])
+    expect(s2.githubCikti).toMatch(/\ntoplam=3\n/)
+  })
+
+  it('ARC-467: KOK_VITEST_DISI, vitest.config.ts exclude listesinin sabit yol girdileriyle AYNI kümeyi dışlar (iki liste ayrışırsa kırmızı)', () => {
+    const yapilandirma = readFileSync(path.join(KOK, 'vitest.config.ts'), 'utf8')
+    const govde = /exclude:\s*\[([^\]]*)\]/.exec(yapilandirma)
+    expect(govde, 'vitest.config.ts exclude dizisi okunamadı').not.toBeNull()
+    // Sabit dize girdileri; `...dunyaDurumu.exclude` dinamik (listeyle ayrı yönetilir), node_modules/dist bağımsız yollardır.
+    const sabit = [...(govde as RegExpExecArray)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).filter((g) => !g.startsWith('**/'))
+    expect(sabit.length).toBeGreaterThan(0)
+    // glob → örnek yol: `**` bir iç yol, `*` bir ad parçası
+    const ornek = (g: string) => g.replace(/\*\*/g, 'x/y.test.ts').replace(/\*/g, 'a')
+    for (const g of sabit) expect(M.KOK_VITEST_DISI.test(ornek(g)), `config exclude '${g}' KOK_VITEST_DISI'de yok`).toBe(true)
+    // ters yön: KOK_VITEST_DISI'nin üç kolunun her biri config'de bir girdiye karşılık gelmeli
+    for (const kol of ['apps/', 'tests/smoke/', 'tests/e2e/empirical_']) {
+      expect(sabit.some((g) => g.startsWith(kol)), `KOK_VITEST_DISI kolu '${kol}' config exclude'unda yok`).toBe(true)
+      expect(M.KOK_VITEST_DISI.test(`${kol}z.test.ts`), kol).toBe(true)
+    }
+  })
+
   it('sınıflayıcı yükleme SIRASI: önce SEÇİCİNİN YANINDAKİ kopya, yoksa kök (ci.yml sınıflayıcıyı tabandan seçicinin yanına koyar; PR kopyası kurulumdan önce koşmaz)', () => {
     const kok = kokKur()
     haritaYaz(kok)
@@ -1006,6 +1047,87 @@ describe('INV-TEST-SEC-1 · 5. CLI (calistir): çıktı sözleşmesi, hata → t
       const s = await yerelKos(kok, 'docs/a.md\0', '', {}, ['--yerel', '--kuru', '--taban', 'release/x'])
       expect(s.komutlar.find((c) => c.includes('merge-base'))).toEqual(['-C', kok, 'merge-base', 'HEAD', 'release/x'])
       expect(s.kosulan).toEqual([])
+    })
+
+    // ARC-449: yerel koşu değişen kod dosyalarında ESLint de koşar (lint bu hafta üç kez yalnız CI'da çıktı).
+    it('ARC-449: lintDosyalari yalnız mevcut kod dosyalarını seçer; silinmiş, belge ve tekrar elenir; tavan aşılırsa lint atlanır', () => {
+      const var_ = (y: string) => y !== 'src/silinmis.ts'
+      const r = M.lintDosyalari(['src/a.ts', 'src\\b.tsx', 'src/a.ts', 'docs/x.md', 'src/silinmis.ts', 'scripts/c.cjs', 'apps/site/d.ts', '--config=x.js', 'a.json'], var_)
+      // scripts/ yapılandırmada yoksayılı: lint edilmez ama sayılır; apps/site ayrı listede (ARC-450); '-' ile başlayan ad seçenek sayılmasın diye elenir
+      expect(r).toEqual({ dosyalar: ['src/a.ts', 'src/b.tsx'], site: ['apps/site/d.ts'], kes: false, sayi: 3, yoksayilan: 1 })
+      const cok = Array.from({ length: M.LINT_TAVAN + 1 }, (_, i) => `src/d${i}.ts`)
+      expect(M.lintDosyalari(cok, () => true)).toEqual({ dosyalar: [], site: [], kes: true, sayi: M.LINT_TAVAN + 1, yoksayilan: 0 })
+      expect(M.lintDosyalari(cok.slice(0, M.LINT_TAVAN), () => true).kes).toBe(false)
+      expect(M.lintDosyalari([], () => true)).toEqual({ dosyalar: [], site: [], kes: false, sayi: 0, yoksayilan: 0 })
+    })
+    it('ARC-450: apps/site dosyaları ayrı listeye girer; apps/diger, node_modules ve .next dışarıda kalır; tavan site dosyalarını da sayar', () => {
+      const r = M.lintDosyalari(['apps/site/lib/a.ts', 'apps/site/app/[lang]/p.tsx', 'apps/site/node_modules/x/i.js', 'apps/site/.next/s.js', 'apps/site/e2e/.next/y.ts', 'apps/diger/z.ts', 'src/k.ts'], () => true)
+      expect(r.site).toEqual(['apps/site/lib/a.ts', 'apps/site/app/[lang]/p.tsx'])
+      expect(r.dosyalar).toEqual(['src/k.ts'])
+      expect(r.yoksayilan).toBe(4)
+      const siteCok = Array.from({ length: M.LINT_TAVAN + 1 }, (_, i) => `apps/site/lib/s${i}.ts`)
+      expect(M.lintDosyalari(siteCok, () => true)).toMatchObject({ site: [], kes: true, sayi: M.LINT_TAVAN + 1 })
+    })
+    it('ARC-450: --yerel --kuru apps/site dosyası için site yapılandırma etiketli satır basar, kök dosyası etiketsiz', async () => {
+      const kok = kokKur()
+      haritaYaz(kok)
+      mkdirSync(path.join(kok, 'apps/site/lib'), { recursive: true })
+      mkdirSync(path.join(kok, 'src'), { recursive: true })
+      writeFileSync(path.join(kok, 'apps/site/lib/s.ts'), 'export const a = 1\n')
+      writeFileSync(path.join(kok, 'src/k.ts'), 'export const a = 1\n')
+      const r = await yerelKos(kok, 'apps/site/lib/s.ts\0src/k.ts\0', '', { siteVitestKos: () => 0 }, ['--yerel', '--kuru'])
+      expect(r.yazilan).toContain('eslint apps/site/lib/s.ts [apps/site yapılandırması]')
+      expect(r.yazilan).toContain('eslint src/k.ts\n')
+      expect(M.SITE_LINT_AYAR).toEqual(['--config', 'apps/site/eslint.config.mjs', '--max-warnings', '0'])
+    })
+    it('ARC-449: --yerel --kuru değişen mevcut kod dosyası için "eslint <yol>" satırı basar; vana kapatınca basmaz', async () => {
+      const kok = kokKur()
+      haritaYaz(kok)
+      mkdirSync(path.join(kok, 'src'), { recursive: true })
+      writeFileSync(path.join(kok, 'src/lint-ornek.ts'), 'export const a = 1\n')
+      const acik = await yerelKos(kok, 'src/lint-ornek.ts\0src/yok.ts\0docs/a.md\0', '', {}, ['--yerel', '--kuru'])
+      expect(acik.yazilan).toContain('eslint src/lint-ornek.ts')
+      expect(acik.yazilan).not.toContain('eslint src/yok.ts')
+      const onceki = process.env.VENTHUB_TEST_ILGILI_LINT
+      process.env.VENTHUB_TEST_ILGILI_LINT = '0'
+      try {
+        const kapali = await yerelKos(kok, 'src/lint-ornek.ts\0', '', {}, ['--yerel', '--kuru'])
+        expect(kapali.yazilan).not.toContain('eslint ')
+      } finally {
+        if (onceki === undefined) delete process.env.VENTHUB_TEST_ILGILI_LINT
+        else process.env.VENTHUB_TEST_ILGILI_LINT = onceki
+      }
+    })
+
+    // ARC-423: apps/** haritanın bilmediği kök (TAM, hiç test yok) ve kök vitest onu dışlar; kaynak bekçisi iki kez CI'da kırmızı çıktı (#3057, #3123).
+    it('ARC-423: apps/site katalog sayfa ya da vitrin değişince kaynak bekçisi apps/site dizininden koşar (TAM yazsa da); başka yol koşturmaz', async () => {
+      expect(M.siteEkTestleri(['apps/site/lib/katalog/sayfa/anasayfa-bant.ts'])).toEqual(['lib/katalog/sayfa/kaynak-bekcisi.test.ts'])
+      expect(M.siteEkTestleri(['apps\\site\\app\\[lang]\\(vitrin)\\[bolum]\\[slug]\\page.tsx'])).toEqual(['lib/katalog/sayfa/kaynak-bekcisi.test.ts'])
+      expect(M.siteEkTestleri(['apps/site/lib/katalog/sayfa-x/a.ts', 'apps/site/app/[lang]/(yonetim)/a.ts', 'docs/a.md', 'src/a.ts'])).toEqual([])
+      const kok = kokKur()
+      haritaYaz(kok)
+      const siteKosulan: string[][] = []
+      const s = await yerelKos(kok, 'apps/site/lib/katalog/sayfa/anasayfa-bant.ts\0', '', {
+        siteVitestKos: (_k: string, d: string[]) => {
+          siteKosulan.push(d)
+          return 5
+        },
+      })
+      expect(s.yazilan).toMatch(/^TAM: /)
+      expect(s.kosulan).toEqual([])
+      expect(siteKosulan).toEqual([['lib/katalog/sayfa/kaynak-bekcisi.test.ts']])
+      expect(s.sonuc.cikisKodu).toBe(5)
+      const yok = await yerelKos(kok, 'docs/a.md\0', '', { siteVitestKos: () => { throw new Error('koşmamalı') } })
+      expect(yok.sonuc.cikisKodu).toBe(7)
+      // kök kırmızı, site yeşil: çıkış kodu kökün kodu kalır (site sonucu onu ezmez; denetçi mutantı: `cikisKodu = k`)
+      const h = JSON.parse(readFileSync(path.join(kok, 'scripts/ci/test-haritasi.json'), 'utf8'))
+      h.kokler.push('apps')
+      writeFileSync(path.join(kok, 'scripts/ci/test-haritasi.json'), JSON.stringify(h))
+      const karisik = await yerelKos(kok, 'docs/a.md\0apps/site/lib/katalog/sayfa/a.ts\0', '', { siteVitestKos: () => 0 })
+      expect(karisik.kosulan).toEqual([[T_BELGE]])
+      expect(karisik.sonuc.cikisKodu).toBe(7)
+      const kuru = await yerelKos(kok, 'apps/site/lib/katalog/sayfa/a.ts\0', '', { siteVitestKos: () => { throw new Error('kuruda koşmamalı') } }, ['--yerel', '--kuru'])
+      expect(kuru.yazilan).toContain('apps/site/lib/katalog/sayfa/kaynak-bekcisi.test.ts')
     })
 
     // ARC-143 (15 Ekim): worktree'de izlenmeyen bir PowerShell önbellek dosyası seçimi TAM'a düşürüp hiç test koşturmuyordu.

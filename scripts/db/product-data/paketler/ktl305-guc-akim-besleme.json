@@ -1,0 +1,989 @@
+{
+ "paket": "ktl305-guc-akim-besleme",
+ "onay_no": "908",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-305: prototipte görünüp canlıda BOŞ olan güç (rated_power_w), akım (absorbed_current_a), besleme (voltage_v, frequency_hz) teknik hücreleri. Kaynak: prototip assets/veri/icerik; JET-A frekansı Industrial Ventilation s.46 başlığı V~50HZ. Pakete girmeyenler: SEA-51253300, NIC-11909, VRT-41154 akımı (kod katalogda iki satırda basılı: E 454 T ve E 504 T; canlı 504 T, prototip 454 T), ses, sıcaklık, faz. 25 Aralık: SEA-61103110 akımı (0,31 A) paketten çıkarıldı (kod broşürde yok; prototip değeri dış rotorlu 61102010RE satırından, docs/defter/katalog-unopim-icerik.md; KTL-304). Her satır UnoPIM karşılığıyla salt okuma kıyaslandı (güçte rated_power_w ve permissible_motor_power_w): 14 satır UnoPIM ile aynı, 57 satırda UnoPIM değeri yok, çelişen 0.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/avens-enkelfan-ec-plug.json",
+   "sha256": "6d2432edcfd890f2f988891d613c15b21ee5e07e0cc2f9b28b9702d2df662093"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/nicotra-gebhardt-adh.json",
+   "sha256": "6acefef703f7f4a0144aebc77431949b69721a7ca42ad0a9a516cb46d27e4196"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/nicotra-gebhardt-rdh.json",
+   "sha256": "6db94c2afa55559f7e11413136c017fafb43c2fefcdc15ef9add1fec6b1c817a"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/storm-serisi.json",
+   "sha256": "df9d5bb0c8dbb8700ec400d694274ccf309277b0511c00eb44d25e5a36cd34fd"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-vorticel-e.json",
+   "sha256": "43966db9d2e2b52a00d73df5005be901abdf1ffaf46eba6effe66a15b6d694da"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/_dizin.json",
+   "sha256": "1968770f96d7076e8feeb26ae11a7c5ea33044dfbf08be119ac9dc19cf514823"
+  },
+  {
+   "yol": "C:/tmp/unopim-tam-dokum-2026-12-23.json",
+   "sha256": "5dec90c72abcd5ca37f01f8e9171bc2a8b6cc1ea2b878eb77f7bd67c28e1fcb5"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_model.teknik.rated_power_w": {
+   "tur": "sayi",
+   "min": 1,
+   "max": 100000
+  },
+  "katalog_model.teknik.absorbed_current_a": {
+   "tur": "sayi",
+   "min": 0.01,
+   "max": 500,
+   "dogrulama": "sayi-katalog-metninde"
+  },
+  "katalog_model.teknik.voltage_v": {
+   "tur": "sayi",
+   "min": 12,
+   "max": 1000
+  },
+  "katalog_model.teknik.frequency_hz": {
+   "tur": "sayi",
+   "min": 50,
+   "max": 60
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_model.teknik.rated_power_w": 23,
+  "katalog_model.teknik.absorbed_current_a": 13,
+  "katalog_model.teknik.voltage_v": 12,
+  "katalog_model.teknik.frequency_hz": 23
+ },
+ "beklenen_hedef": 51,
+ "satirlar": [
+  {
+   "tablo": "katalog_model",
+   "anahtar": "AVE-ENKEC155",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "prototip avens-enkelfan-ec-plug.json D[ENKEC155].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[60]",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "AVE-ENKEC190",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 90,
+   "kaynak": "prototip avens-enkelfan-ec-plug.json D[ENKEC190].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[90]",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "AVE-ENKEC250",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 150,
+   "kaynak": "prototip avens-enkelfan-ec-plug.json D[ENKEC250].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[150]",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "AVE-ENKEC310",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 360,
+   "kaynak": "prototip avens-enkelfan-ec-plug.json D[ENKEC310].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[360]",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "AVE-ENKEC355",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 990,
+   "kaynak": "prototip avens-enkelfan-ec-plug.json D[ENKEC355].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[990]",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "AVE-ENKEC450",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 1010,
+   "kaynak": "prototip avens-enkelfan-ec-plug.json D[ENKEC450].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[1010]",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "AVE-ENKEC500",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 3000,
+   "kaynak": "prototip avens-enkelfan-ec-plug.json D[ENKEC500].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[3000]",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "AVE-ENKEC560",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 2770,
+   "kaynak": "prototip avens-enkelfan-ec-plug.json D[ENKEC560].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[2770]",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "AVE-ENKEC630",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 2700,
+   "kaynak": "prototip avens-enkelfan-ec-plug.json D[ENKEC630].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[2700]",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11942",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 4000,
+   "kaynak": "prototip nicotra-gebhardt-adh.json D[11942].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[4000]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 4000
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11943",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 4000,
+   "kaynak": "prototip nicotra-gebhardt-adh.json D[11943].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[4000]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 4000
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11947",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 7500,
+   "kaynak": "prototip nicotra-gebhardt-adh.json D[11947].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[7500]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 7500
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11948",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 7500,
+   "kaynak": "prototip nicotra-gebhardt-adh.json D[11948].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[7500]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 7500
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11949",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 11000,
+   "kaynak": "prototip nicotra-gebhardt-adh.json D[11949].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[11000]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 11000
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11950",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 11000,
+   "kaynak": "prototip nicotra-gebhardt-adh.json D[11950].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[11000]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 11000
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11951",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 15000,
+   "kaynak": "prototip nicotra-gebhardt-adh.json D[11951].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[15000]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 15000
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11956",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 37000,
+   "kaynak": "prototip nicotra-gebhardt-adh.json D[11956].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[37000]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 37000
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11960",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 2200,
+   "kaynak": "prototip nicotra-gebhardt-rdh.json D[11960].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[2200]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 2200
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11961",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 3000,
+   "kaynak": "prototip nicotra-gebhardt-rdh.json D[11961].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[3000]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 3000
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11962",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 4000,
+   "kaynak": "prototip nicotra-gebhardt-rdh.json D[11962].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[4000]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 4000
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11963",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 4000,
+   "kaynak": "prototip nicotra-gebhardt-rdh.json D[11963].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[4000]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 4000
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11964",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 5500,
+   "kaynak": "prototip nicotra-gebhardt-rdh.json D[11964].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[5500]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 5500
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "NIC-11969",
+   "hucre": "teknik.rated_power_w",
+   "beklenen_eski": null,
+   "yeni": 11000,
+   "kaynak": "prototip nicotra-gebhardt-rdh.json D[11969].W[0] (W); Güç satırı prototipte \"Motor gücü\"nden ayrı çizilir",
+   "alinti": "W=[11000]",
+   "unopim": {
+    "durum": "ayni",
+    "alan": "permissible_motor_power_w",
+    "deger": {
+     "permissible_motor_power_w": 11000
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40203",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": null,
+   "yeni": 0.45,
+   "kaynak": "prototip vortice-vorticel-e.json ekstra \"Akım\" satırında gösterilen ilk sayı; katalog metni: 0.45-0.47",
+   "alinti": "0.45-0.47",
+   "katalog_metni": "0.45-0.47",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40303",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": null,
+   "yeni": 0.31,
+   "kaynak": "prototip vortice-vorticel-e.json ekstra \"Akım\" satırında gösterilen ilk sayı; katalog metni: 0.31-0.39",
+   "alinti": "0.31-0.39",
+   "katalog_metni": "0.31-0.39",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40403",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": null,
+   "yeni": 0.85,
+   "kaynak": "prototip vortice-vorticel-e.json ekstra \"Akım\" satırında gösterilen ilk sayı; katalog metni: 0.85-0.90",
+   "alinti": "0.85-0.90",
+   "katalog_metni": "0.85-0.90",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40503",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": null,
+   "yeni": 0.33,
+   "kaynak": "prototip vortice-vorticel-e.json ekstra \"Akım\" satırında gösterilen ilk sayı; katalog metni: 0.33-0.40",
+   "alinti": "0.33-0.40",
+   "katalog_metni": "0.33-0.40",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-41153",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": null,
+   "yeni": 0.93,
+   "kaynak": "prototip vortice-vorticel-e.json ekstra \"Akım\" satırında gösterilen ilk sayı; katalog metni: 0.93-0.95",
+   "alinti": "0.93-0.95",
+   "katalog_metni": "0.93-0.95",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40356",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": null,
+   "yeni": 0.35,
+   "kaynak": "prototip vortice-vorticel-e.json ekstra \"Akım\" satırında gösterilen ilk sayı; katalog metni: 0.35/0.20 · 0.40/0.23",
+   "alinti": "0.35/0.20 · 0.40/0.23",
+   "katalog_metni": "0.35/0.20 · 0.40/0.23",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40456",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": null,
+   "yeni": 0.78,
+   "kaynak": "prototip vortice-vorticel-e.json ekstra \"Akım\" satırında gösterilen ilk sayı; katalog metni: 0.78-0.44 · 0.40-0.23",
+   "alinti": "0.78-0.44 · 0.40-0.23",
+   "katalog_metni": "0.78-0.44 · 0.40-0.23",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40556",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": null,
+   "yeni": 0.32,
+   "kaynak": "prototip vortice-vorticel-e.json ekstra \"Akım\" satırında gösterilen ilk sayı; katalog metni: 0.32/0.19 · 0.38/0.22",
+   "alinti": "0.32/0.19 · 0.38/0.22",
+   "katalog_metni": "0.32/0.19 · 0.38/0.22",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40756",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": null,
+   "yeni": 0.34,
+   "kaynak": "prototip vortice-vorticel-e.json ekstra \"Akım\" satırında gösterilen ilk sayı; katalog metni: 0.34/0.20 · 0.38/0.22",
+   "alinti": "0.34/0.20 · 0.38/0.22",
+   "katalog_metni": "0.34/0.20 · 0.38/0.22",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40956",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": null,
+   "yeni": 0.6,
+   "kaynak": "prototip vortice-vorticel-e.json ekstra \"Akım\" satırında gösterilen ilk sayı; katalog metni: 0.60-0.35 · 0.65-0.38",
+   "alinti": "0.60-0.35 · 0.65-0.38",
+   "katalog_metni": "0.60-0.35 · 0.65-0.38",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-41206",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": null,
+   "yeni": 0.43,
+   "kaynak": "prototip vortice-vorticel-e.json ekstra \"Akım\" satırında gösterilen ilk sayı; katalog metni: 0.43-0.25 · 0.46-0.27",
+   "alinti": "0.43-0.25 · 0.46-0.27",
+   "katalog_metni": "0.43-0.25 · 0.46-0.27",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-41457",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": null,
+   "yeni": 1,
+   "kaynak": "prototip vortice-vorticel-e.json ekstra \"Akım\" satırında gösterilen ilk sayı; katalog metni: 1.00-0.62 · 1.00-0.62",
+   "alinti": "1.00-0.62 · 1.00-0.62",
+   "katalog_metni": "1.00-0.62 · 1.00-0.62",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-41506",
+   "hucre": "teknik.absorbed_current_a",
+   "beklenen_eski": null,
+   "yeni": 0.44,
+   "kaynak": "prototip vortice-vorticel-e.json ekstra \"Akım\" satırında gösterilen ilk sayı; katalog metni: 0.44-0.26 · 0.46-0.27",
+   "alinti": "0.44-0.26 · 0.46-0.27",
+   "katalog_metni": "0.44-0.26 · 0.46-0.27",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45612",
+   "hucre": "teknik.voltage_v",
+   "beklenen_eski": null,
+   "yeni": 230,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 230 V (tek hızlı); katalog Industrial Ventilation s.46 V~50HZ 230",
+   "alinti": "230 V (tek hızlı) · 400 V akım 1,36 A",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45612",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "katalog Industrial Ventilation s.46 başlık \"V~50HZ\" (prototip metninde frekans yok)",
+   "alinti": "V~50HZ",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45613",
+   "hucre": "teknik.voltage_v",
+   "beklenen_eski": null,
+   "yeni": 230,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 230 V (tek hızlı); katalog Industrial Ventilation s.46 V~50HZ 230",
+   "alinti": "230 V (tek hızlı) · 400 V akım 1,36 A",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45613",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "katalog Industrial Ventilation s.46 başlık \"V~50HZ\" (prototip metninde frekans yok)",
+   "alinti": "V~50HZ",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45616",
+   "hucre": "teknik.voltage_v",
+   "beklenen_eski": null,
+   "yeni": 230,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 230 V (tek hızlı); katalog Industrial Ventilation s.46 V~50HZ 230",
+   "alinti": "230 V (tek hızlı) · 400 V akım 2,36 A",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45616",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "katalog Industrial Ventilation s.46 başlık \"V~50HZ\" (prototip metninde frekans yok)",
+   "alinti": "V~50HZ",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45617",
+   "hucre": "teknik.voltage_v",
+   "beklenen_eski": null,
+   "yeni": 230,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 230 V (tek hızlı); katalog Industrial Ventilation s.46 V~50HZ 230",
+   "alinti": "230 V (tek hızlı) · 400 V akım 2,36 A",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45617",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "katalog Industrial Ventilation s.46 başlık \"V~50HZ\" (prototip metninde frekans yok)",
+   "alinti": "V~50HZ",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45633",
+   "hucre": "teknik.voltage_v",
+   "beklenen_eski": null,
+   "yeni": 230,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 230 V (tek hızlı); katalog Industrial Ventilation s.46 V~50HZ 230",
+   "alinti": "230 V (tek hızlı) · 400 V akım 4,14 A",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45633",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "katalog Industrial Ventilation s.46 başlık \"V~50HZ\" (prototip metninde frekans yok)",
+   "alinti": "V~50HZ",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45634",
+   "hucre": "teknik.voltage_v",
+   "beklenen_eski": null,
+   "yeni": 230,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 230 V (tek hızlı); katalog Industrial Ventilation s.46 V~50HZ 230",
+   "alinti": "230 V (tek hızlı) · 400 V akım 4,14 A",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45634",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "katalog Industrial Ventilation s.46 başlık \"V~50HZ\" (prototip metninde frekans yok)",
+   "alinti": "V~50HZ",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45637",
+   "hucre": "teknik.voltage_v",
+   "beklenen_eski": null,
+   "yeni": 230,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 230 V (tek hızlı); katalog Industrial Ventilation s.46 V~50HZ 230",
+   "alinti": "230 V (tek hızlı) · 400 V akım 4,14 A",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45637",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "katalog Industrial Ventilation s.46 başlık \"V~50HZ\" (prototip metninde frekans yok)",
+   "alinti": "V~50HZ",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45638",
+   "hucre": "teknik.voltage_v",
+   "beklenen_eski": null,
+   "yeni": 230,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 230 V (tek hızlı); katalog Industrial Ventilation s.46 V~50HZ 230",
+   "alinti": "230 V (tek hızlı) · 400 V akım 4,14 A",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45638",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "katalog Industrial Ventilation s.46 başlık \"V~50HZ\" (prototip metninde frekans yok)",
+   "alinti": "V~50HZ",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45642",
+   "hucre": "teknik.voltage_v",
+   "beklenen_eski": null,
+   "yeni": 230,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 230 V (tek hızlı); katalog Industrial Ventilation s.46 V~50HZ 230",
+   "alinti": "230 V (tek hızlı) · 400 V akım 4,14 A",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45642",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "katalog Industrial Ventilation s.46 başlık \"V~50HZ\" (prototip metninde frekans yok)",
+   "alinti": "V~50HZ",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45644",
+   "hucre": "teknik.voltage_v",
+   "beklenen_eski": null,
+   "yeni": 230,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 230 V (tek hızlı); katalog Industrial Ventilation s.46 V~50HZ 230",
+   "alinti": "230 V (tek hızlı) · 400 V akım 4,14 A",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45644",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "katalog Industrial Ventilation s.46 başlık \"V~50HZ\" (prototip metninde frekans yok)",
+   "alinti": "V~50HZ",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45650",
+   "hucre": "teknik.voltage_v",
+   "beklenen_eski": null,
+   "yeni": 230,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 230 V (tek hızlı); katalog Industrial Ventilation s.46 V~50HZ 230",
+   "alinti": "230 V (tek hızlı) · 400 V akım 5,83 A",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45650",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "katalog Industrial Ventilation s.46 başlık \"V~50HZ\" (prototip metninde frekans yok)",
+   "alinti": "V~50HZ",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45652",
+   "hucre": "teknik.voltage_v",
+   "beklenen_eski": null,
+   "yeni": 230,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 230 V (tek hızlı); katalog Industrial Ventilation s.46 V~50HZ 230",
+   "alinti": "230 V (tek hızlı) · 400 V akım 5,83 A",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-45652",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "katalog Industrial Ventilation s.46 başlık \"V~50HZ\" (prototip metninde frekans yok)",
+   "alinti": "V~50HZ",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40356",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 50 Hz",
+   "alinti": "220-380 · 240-415 V · 50 Hz · üç fazlı",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40456",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 50 Hz",
+   "alinti": "220-380 · 240-415 V · 50 Hz · üç fazlı",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40556",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 50 Hz",
+   "alinti": "220-380 · 240-415 V · 50 Hz · üç fazlı",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40756",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 50 Hz",
+   "alinti": "220-380 · 240-415 V · 50 Hz · üç fazlı",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-40956",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 50 Hz",
+   "alinti": "220-380 · 240-415 V · 50 Hz · üç fazlı",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-41154",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 50 Hz",
+   "alinti": "220-380 · 240-415 V · 50 Hz · üç fazlı",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-41206",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 50 Hz",
+   "alinti": "220-380 · 240-415 V · 50 Hz · üç fazlı",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-41457",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 50 Hz",
+   "alinti": "220-380 · 240-415 V · 50 Hz · üç fazlı",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-41506",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 50 Hz",
+   "alinti": "220-380 · 240-415 V · 50 Hz · üç fazlı",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-42354",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 50 Hz",
+   "alinti": "220/380 · 240/415 V · 50 Hz · üç fazlı",
+   "unopim": {
+    "durum": "yok"
+   }
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-42364",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "prototip \"Besleme (katalog)\" satırı: 50 Hz",
+   "alinti": "220/380 · 240/415 V · 50 Hz · üç fazlı",
+   "unopim": {
+    "durum": "yok"
+   }
+  }
+ ]
+}

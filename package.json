@@ -12,7 +12,7 @@
     "prepare": "node scripts/setup-hooks.mjs",
     "dev": "cross-env NODE_OPTIONS='--max-old-space-size=8192' next dev",
     "build": "node scripts/assert-node-major.mjs && cross-env NODE_OPTIONS='--max-old-space-size=8192' next build",
-    "build:ci": "cross-env NODE_OPTIONS='--max-old-space-size=8192' next build",
+    "build:ci": "cross-env NODE_OPTIONS='--max-old-space-size=8192 ${E2E_KAYIT_NODE}' next build",
     "start": "next start",
     "lint": "node scripts/assert-node-major.mjs && cross-env NODE_OPTIONS='--max-old-space-size=8192' eslint .",
     "lint:ci": "cross-env NODE_OPTIONS='--max-old-space-size=8192' eslint .",

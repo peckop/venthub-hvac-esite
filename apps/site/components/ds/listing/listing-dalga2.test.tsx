@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { renderToString } from 'react-dom/server'
 import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+
 import { OlcuBaglam } from '../shell/KiyasBaglam'
 import { ApplicationSection } from './ApplicationSection'
 import { CategoryCard } from './CategoryCard'
@@ -141,7 +143,7 @@ describe('SeriesCard ve ApplicationSection', () => {
   const SERI = { slug: 'lq', ad: 'Lineo Quiet V0', kisaAd: 'Lineo Quiet', marka: 'Vortice', modelSayisi: 4 }
   it('seri verisi CategoryCard olur', () => {
     render(<SeriesCard seri={SERI} href="/lq" metin={METIN} />)
-    expect(screen.getByRole('link').textContent).toContain('Vortice Lineo Quiet →')
+    expect((screen.getByRole('link').textContent ?? '').replace(/\u00a0/g, ' ')).toContain('Vortice Lineo Quiet →') /* URN-422: ad sonu bölünmez boşlukla bağlı */
   })
   it('mobilde modeller verilirse yerinde açılır; çip seçilir, ekle ve seri sayfası çalışır; axe ihlali yok', async () => {
     const ac = vi.fn(), ekle = vi.fn()
@@ -224,6 +226,20 @@ describe('FilterRail', () => {
     expect(tik).toHaveBeenCalled()
     expect(sil).toHaveBeenCalled()
     expect((await axe(container)).violations).toEqual([])
+  })
+  it('disabled öğe gerçekten devre dışı (odaklanmaz, tıklanmaz, aria-disabled); varsayılan öğe etkin kalır', () => {
+    const basildi = vi.fn()
+    render(<FilterRail bloklar={[{ baslik: 'K', ogeler: [{ ad: 'Kapalı', disabled: true, onClick: basildi }, { ad: 'Açık', onClick: basildi }] }]} etiket="S" />)
+    const kapali = screen.getByRole('button', { name: 'Kapalı' }) as HTMLButtonElement
+    expect(kapali.disabled).toBe(true)
+    expect(kapali.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(kapali)
+    expect(basildi).not.toHaveBeenCalled()
+    const acik = screen.getByRole('button', { name: 'Açık' }) as HTMLButtonElement
+    expect(acik.disabled).toBe(false)
+    expect(acik.getAttribute('aria-disabled')).toBeNull()
+    fireEvent.click(acik)
+    expect(basildi).toHaveBeenCalledTimes(1)
   })
   it('katlanır, hâli saklar, geri açılır; klavye genişliği saklar, çift tık siler', () => {
     render(<FilterRail bloklar={BLOKLAR} etiket="Süzgeçler" />)
@@ -382,6 +398,15 @@ describe('TSR-111 doğrulayıcı bulguları', () => {
     konsol.mockRestore()
     act(() => kok.unmount())
     kap.remove()
+  })
+
+  it('yeni görünümde Görünümü kaydet ve Sütunlar araç çubuğunun sağ kenarına yaslanır (TSR-298)', () => {
+    const { container } = render(<ListToolbar kip="panel" sayi={0} yeniGorunum sutunDugme />)
+    const kaydet = screen.getByRole('button', { name: '+ Görünümü kaydet' })
+    expect(kaydet.style.marginLeft).toBe('auto')
+    const sutun = container.querySelector('[data-lt-sutun]') as HTMLElement
+    expect(sutun.style.marginLeft).toBe('')
+    expect(kaydet.nextElementSibling).toBe(sutun)
   })
 
   it('yeniGorunum prop data-gorsel yerine geçer', () => {

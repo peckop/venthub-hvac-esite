@@ -1,0 +1,178 @@
+{
+ "surum": 1,
+ "kart": "KTL-191",
+ "durum": "ONAYSIZ — OPS-803 onayının DIŞINDA; ayrı onay gelmeden yazılmaz. ops803-yaz.mjs bu manifesti kabul etmez (alan paket dışı).",
+ "alanlar": {
+  "min_delivery_m3h": 24
+ },
+ "satirlar": [
+  {
+   "sku": "VRT-15040",
+   "alan": "min_delivery_m3h",
+   "deger": 890,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15161",
+   "alan": "min_delivery_m3h",
+   "deger": 890,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15042",
+   "alan": "min_delivery_m3h",
+   "deger": 1100,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15163",
+   "alan": "min_delivery_m3h",
+   "deger": 1100,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15045",
+   "alan": "min_delivery_m3h",
+   "deger": 1800,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15165",
+   "alan": "min_delivery_m3h",
+   "deger": 1800,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15047",
+   "alan": "min_delivery_m3h",
+   "deger": 2555,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15167",
+   "alan": "min_delivery_m3h",
+   "deger": 2555,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15049",
+   "alan": "min_delivery_m3h",
+   "deger": 3800,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15169",
+   "alan": "min_delivery_m3h",
+   "deger": 3800,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15081",
+   "alan": "min_delivery_m3h",
+   "deger": 5300,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15171",
+   "alan": "min_delivery_m3h",
+   "deger": 5300,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15082",
+   "alan": "min_delivery_m3h",
+   "deger": 5300,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15172",
+   "alan": "min_delivery_m3h",
+   "deger": 5300,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15083",
+   "alan": "min_delivery_m3h",
+   "deger": 8300,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15173",
+   "alan": "min_delivery_m3h",
+   "deger": 8300,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15084",
+   "alan": "min_delivery_m3h",
+   "deger": 7550,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15174",
+   "alan": "min_delivery_m3h",
+   "deger": 7550,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15085",
+   "alan": "min_delivery_m3h",
+   "deger": 8200,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15175",
+   "alan": "min_delivery_m3h",
+   "deger": 8200,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15086",
+   "alan": "min_delivery_m3h",
+   "deger": 11000,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15176",
+   "alan": "min_delivery_m3h",
+   "deger": 11000,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15087",
+   "alan": "min_delivery_m3h",
+   "deger": 11600,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" küçük değer (iki hızlı model)"
+  },
+  {
+   "sku": "VRT-15177",
+   "alan": "min_delivery_m3h",
+   "deger": 11600,
+   "grup": "min-debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max air flow m³/h\" küçük değer (iki hızlı model)"
+  }
+ ]
+}

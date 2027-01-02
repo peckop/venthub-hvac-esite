@@ -26,6 +26,7 @@ export const METIN: Record<BelgeAnahtar, string> = {
   'bg.mersis': 'MERSİS {no}',
   'bg.sicil': 'Sicil no {no}',
   'bg.sayfa': 'Sayfa {no}',
+  'bg.sayfa-etiket': 'Sayfa',
   'bg.kapali-baslik': 'Satış kipi · kapalı bekler',
   'bg.kapali-not': 'Sipariş ve ödeme açılınca kullanıma girer.',
   'bg.eksik-baslik': 'Künye eksik · basılmaz',

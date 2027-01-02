@@ -83,7 +83,7 @@ describe('belge kabuğu', () => {
     const { container } = render(<BelgeBaslik satici={{ ...SATICI, logo: 'javascript:alert(1)' }} baslik="e-Fatura" M={M} />)
     expect(metinsiz(container)).not.toContain('Künye eksik')
     expect(container.querySelector('img')?.getAttribute('src')).not.toContain('javascript')
-    expect(container.querySelector('h1')?.textContent).toBe('e‑Fatura')
+    expect(container.querySelector('h1')?.textContent).toBe('e-Fatura')
   })
 })
 

@@ -400,4 +400,4 @@ uyarlandı. Strateji: memory `standard-first-strategy`, boru hattı `knowledge-i
 
 ---
 
-*§10 = **sentez değil, kaynaktan**: cmdk + kbar (kütüphane API/kod) + Stripe/Polaris/Linear/Raycast (resmi UX dokümanı), 2026-06-17 araştırması. Yetenek açığı `admin-capabilities.md §4.5`; uygulama brief'i `docs/plans/admin-shell-e1-command-palette-brief.md` bu cetvele uyar.*
+*§10 = **sentez değil, kaynaktan**: cmdk + kbar (kütüphane API/kod) + Stripe/Polaris/Linear/Raycast (resmi UX dokümanı), 2026-06-17 araştırması. Yetenek açığı `admin-capabilities.md §4.5`; uygulama brief'i `docs/archive/admin-shell-e1-command-palette-brief.md` bu cetvele uyar.*

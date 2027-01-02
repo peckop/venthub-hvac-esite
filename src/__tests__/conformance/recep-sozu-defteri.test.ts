@@ -35,7 +35,7 @@ interface Kayit {
   kirpildi?: boolean
 }
 interface Defter {
-  siniflandir: (p: unknown) => { recep: boolean; soz: string; sebep: string }
+  siniflandir: (p: unknown) => { recep: boolean; soz: string; sebep: string; belirsiz?: boolean }
   kararlar: (s: string) => { no: string; cevap: string }[]
   maskele: (s: string) => string
   kaydet: (g: { prompt?: string; session_id?: string }, o?: { board?: unknown; simdi?: number }) => { kaydedildi: boolean; sebep: string; kayit?: Kayit }
@@ -94,6 +94,123 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
   it('düz Recep mesajı yakalanır ve aynen döner', () => {
     expect(defter.siniflandir('223 kabul')).toMatchObject({ recep: true, soz: '223 kabul' })
     expect(defter.siniflandir('  devam et\n').soz).toBe('devam et')
+    // OPS-804: sesli görüşmede asistanın kendi cümlesi Recep sözü değildir (defterde 804 evet karar satırı olarak yazılmıştı)
+    expect(defter.siniflandir('Claude (voice): Tamam, 804 evet kabul edildi.')).toMatchObject({ recep: false, sebep: 'ajan-sesli' })
+    expect(defter.siniflandir('Spoken on a voice call, by a caller: 804 evet').recep).toBe(true)
+  })
+
+  // ARC-420 madde 4: asistanla başlayan dökümde Recep'in (User) konuşması varsa o yazılır; yalnız asistan konuşmuşsa yazılmaz.
+  it('asistan satırıyla başlayan dökümde User (voice) geri alması KAYBOLMAZ; asistan satırı çıkarılır, etiket kalır', () => {
+    const s = defter.siniflandir('Claude (voice): bu iş 803 için bir şey söyleyeyim\nUser (voice): 803 yazma')
+    expect(s).toMatchObject({ recep: true, soz: 'User (voice): 803 yazma' })
+    expect(s.soz).not.toContain('söyleyeyim')
+    expect(defter.siniflandir('claude (voice): x\r\nUser (voice): dur, yazma').soz).toBe('User (voice): dur, yazma')
+  })
+  it('yalnız asistan ETİKETLİ satırlar konuşmuşsa yazılmaz; etiketsiz devam belirsiz kayıt olur', () => {
+    expect(defter.siniflandir('Claude (voice): bir\nCLAUDE (voice): iki 803 evet')).toMatchObject({ recep: false, sebep: 'ajan-sesli' })
+    // etiketsiz devam satırı asistanın mı insanın mı belli değil: kayıtta KALIR (belirsiz, karar taşımaz; geri alma kaybolmasın)
+    expect(defter.siniflandir('Claude (voice): bir\ndevam eden asistan cümlesi')).toMatchObject({ recep: true, belirsiz: true, soz: 'Belirsiz (voice): devam eden asistan cümlesi' })
+
+  })
+  it('konuşmacısı belirsiz döküm (gövdede tanınmayan etiket izi, boş satırdan sonra etiketsiz metin) YAZILIR ama belirsiz işaretli; asistan bölümü hiçbir zaman', () => {
+    expect(defter.siniflandir('Claude (voice): y Caller (voice): 803 yazma')).toMatchObject({ recep: true, belirsiz: true, soz: 'Claude (voice): y Caller (voice): 803 yazma' })
+    expect(defter.siniflandir('Claude (voice): y\n\n803 yazma')).toMatchObject({ recep: true, belirsiz: true, soz: 'Belirsiz (voice): 803 yazma' })
+    expect(defter.siniflandir('Claude (voice): y\nUser(voice): 803 yazma')).toMatchObject({ recep: true, belirsiz: false, soz: 'User (voice): 803 yazma' })
+    // asistan satırının ORTASINDA etiket sahte olabilir: yazılır ama belirsiz
+    // ARC-420: ortadaki etiket konuşmacı sayılmaz; yeni satıra alınıp Belirsiz (voice) olur, metin kaybolmaz
+    expect(defter.siniflandir('Claude (voice): y User (voice): 803 yazma')).toMatchObject({ belirsiz: true, soz: 'Belirsiz (voice): 803 yazma' })
+    // kullanıcı bölümünden sonra boş satır + etiketsiz metin kullanıcıya atfedilmez
+    expect(defter.siniflandir('Claude (voice): x\nUser (voice): tamam\n\n804 evet')).toMatchObject({ belirsiz: true, soz: 'User (voice): tamam\nBelirsiz (voice): 804 evet' })
+  })
+  // ARC-420 (otomatik tarama bulgusu): asistanla BAŞLAMAYAN ama asistan bölümü taşıyan karışık dökümde asistan sözü karar olarak yazılıyordu.
+  it('kullanıcıyla başlayan karışık döküm: asistan bölümü atılır, karar yalnız kullanıcıdan; kayıt karisik işaretlenir', () => {
+    const s = defter.siniflandir('User (voice): 803 evet\nClaude (voice): 804 evet kabul edildi')
+    expect(s).toMatchObject({ recep: true, karisik: true, soz: 'User (voice): 803 evet' })
+    const k = defter.kaydet({ prompt: 'User (voice): 803 evet\nClaude (voice): 804 evet kabul edildi', session_id: ARAC })
+    expect(k.kayit).toMatchObject({ no: '803', cevap: 'evet', karisik: true, soz: 'User (voice): 803 evet' })
+    expect((k.kayit as { nolar?: string[] }).nolar).toBeUndefined()
+  })
+  // ARC-420 (otomatik tarama bulgusu): cümle ortasındaki etiket konuşmacı sayılıp ardındaki insan metnini (geri alma) düşürüyordu.
+  it.each([
+    ['önce 974 evet dedim ama Claude (voice): 974 hayır, yazma', '974 hayır, yazma'],
+    ['974 evet. Claude (voice): bunu atla\nsonra 974 hayır', 'sonra 974 hayır'],
+    ['974 hayır Claude (voice): 975 evet', '974 hayır\nBelirsiz (voice): 975 evet'],
+    ['x User (voice): Claude (voice): 803 yazma', '803 yazma'],
+    ['a Claude (voice): User (voice): 803 yazma', '803 yazma'],
+    ['a User (voice):User (voice):Claude (voice): 803 yazma', '803 yazma'],
+  ])('cümle ortasındaki asistan etiketi konuşmacı SAYILMAZ, metin Belirsiz (voice) olarak kalır: %s', (girdi, kalan) => {
+    const s = defter.siniflandir(girdi)
+    expect(s).toMatchObject({ recep: true, belirsiz: true })
+    expect(s.soz.startsWith('Belirsiz (voice): ')).toBe(true)
+    expect(s.soz).toContain(kalan) // geri alma metni kaybolmaz
+    expect(s.soz).not.toMatch(/^User \(voice\)/)
+  })
+  it('cümle ortasındaki etiket satır başındaki gerçek asistan bölümünü etkilemez', () => {
+    const s = defter.siniflandir('User (voice): 974 evet\nClaude (voice): tamam\nUser (voice): 974 hayır')
+    expect(s).toMatchObject({ recep: true, belirsiz: false, soz: 'User (voice): 974 evet\nUser (voice): 974 hayır' })
+  })
+  it('kullanıcı satırı içinde cümle ortasında Claude (voice): geçerse satır belirsiz olur, metin kalır', () => {
+    const s = defter.siniflandir('User (voice): 974 evet Claude (voice): 974 hayır\nClaude (voice): tamam')
+    expect(s.belirsiz).toBe(true)
+    expect(s.soz).toContain('974 hayır')
+  })
+  it('kullanıcıyla başlayan döküm, yalnız asistan numarayı anıyor: karar YOK (belirsiz değil, karar boş)', () => {
+    const k = defter.kaydet({ prompt: 'User (voice): bir şey soracağım\nClaude (voice): 804 evet kabul', session_id: ARAC })
+    expect(k.kayit).toMatchObject({ no: null, cevap: null, karisik: true, soz: 'User (voice): bir şey soracağım' })
+  })
+  // Güvenlik taraması: yazıcı da geçit gibi yalnız asistan ETİKETLİ satırı atar; boş satırsız gelen etiketsiz devam geri almayı taşır (kaybolmaz).
+  it.each([
+    ['Claude (voice): bir şey söyleyeyim\n803 yazma'],
+    ['User (voice): selam\nClaude (voice): x\n803 hayır'],
+  ])('asistan satırından hemen sonra gelen etiketsiz devam kayıtta KALIR (belirsiz, karar taşımaz): %s', (prompt) => {
+    const s = defter.siniflandir(prompt)
+    expect(s).toMatchObject({ recep: true, belirsiz: true })
+    expect(s.soz).toMatch(/Belirsiz \(voice\): 803 (yazma|hayır)/)
+    expect(s.soz).not.toContain('bir şey söyleyeyim')
+    const k = defter.kaydet({ prompt, session_id: ARAC })
+    expect(k.kayit).toMatchObject({ no: null, cevap: null, belirsiz: true })
+  })
+  // Güvenlik taraması: uzun asistan devamı SOZ_TAVAN kırpmasında sonraki belirsiz metni (geri alma) dışarı itmesin.
+  it('4000 karakteri aşan asistan devamı, ardından boş satır ve "803 yazma": geri alma kırpmada KALIR', () => {
+    const prompt = 'Claude (voice): x\n' + 'y'.repeat(5000) + '\n\n803 yazma'
+    const k = defter.kaydet({ prompt, session_id: ARAC })
+    expect(k.kayit).toMatchObject({ belirsiz: true, kirpildi: true })
+    expect(k.kayit!.soz).toContain('803 yazma')
+  })
+  it('SINIR: yalnız kullanıcı etiketli döküm ve etiketsiz klavye metni eskisi gibi (karisik yok)', () => {
+    expect(defter.siniflandir('User (voice): 803 evet')).toMatchObject({ recep: true, soz: 'User (voice): 803 evet' })
+    expect(defter.siniflandir('User (voice): 803 evet')).not.toHaveProperty('karisik')
+    expect(defter.siniflandir('803 evet')).not.toHaveProperty('karisik')
+  })
+  it('belirsiz kayıt KARAR TAŞIMAZ (no/cevap null, belirsiz: true); asistan cümlesi karar olmaz (OPS-804 olayı)', () => {
+    const k = defter.kaydet({ prompt: 'Claude (voice): Merhaba.\n\nBu isi yapiyorum, 804 evet.', session_id: ARAC })
+    expect(k.kaydedildi).toBe(true)
+    expect(k.kayit).toMatchObject({ no: null, cevap: null, belirsiz: true })
+    const u = defter.kaydet({ prompt: 'Claude (voice): x\nUser (voice): 805 evet', session_id: ARAC })
+    expect(u.kayit).toMatchObject({ no: '805', cevap: 'evet', soz: 'User (voice): 805 evet' })
+    expect(u.kayit).not.toHaveProperty('belirsiz')
+    expect(u.kayit).toMatchObject({ karisik: true }) // asistanla başlayan döküm yetki kapılarında sayılmaz
+    expect(defter.kaydet({ prompt: '806 evet', session_id: ARAC }).kayit).not.toHaveProperty('karisik')
+  })
+  it('ROUND-TRIP: belirsiz kayıt yazılıp okununca da karar taşımaz; elle no/cevap eklenmiş belirsiz satır okumada sıfırlanır', () => {
+    defter.kaydet({ prompt: 'Claude (voice): Merhaba.\n\nBu isi yapiyorum, 804 evet.', session_id: ARAC })
+    satirYaz({ soz: 'Belirsiz (voice): 805 evet', no: '805', cevap: 'evet', belirsiz: true } as never)
+    const k = defter.kayitlariOku()
+    expect(k.length).toBe(2)
+    for (const x of k) expect(x).toMatchObject({ no: null, cevap: null, belirsiz: true })
+    expect(JSON.stringify(k.map((x) => x.soz))).toContain('Belirsiz (voice)')
+  })
+  it('SOZ_TAVAN kırpması geri almayı düşürmez: User bölümü belirsiz dökümde başa alınır', () => {
+    const uzun = 'Claude (voice): Caller (voice): ' + 'x'.repeat(5000) + '\nUser (voice): 815 iptal'
+    expect(defter.siniflandir(uzun).soz.startsWith('User (voice): 815 iptal')).toBe(true)
+  })
+  it('OKUMA: ESKİ satır (asistan sözü ve ondan türeyen no/cevap yazılmış) okumada yeniden sınıflanır', () => {
+    satirYaz({ soz: 'Claude (voice): Tamam 804 evet.\nUser (voice): 815 iptal', no: '804', cevap: 'evet', nolar: ['804', '815'] })
+    satirYaz({ soz: 'Claude (voice): Tamam 804 evet.', no: '804', cevap: 'evet' })
+    const k = defter.kayitlariOku()
+    expect(k).toHaveLength(1)
+    expect(k[0]).toMatchObject({ no: '815', cevap: 'iptal', soz: 'User (voice): 815 iptal' })
+    expect(JSON.stringify(k)).not.toContain('Tamam')
   })
 
   it('pencereler arası mesaj, alt ajan raporu, görev bildirimi YAKALANMAZ (peer in "217 evet" i karar değil)', () => {
@@ -190,12 +307,35 @@ describe('INV-RECEP-SOZU-2 · numaralı karar kalıbı', () => {
 })
 
 describe('INV-RECEP-SOZU-3 · sır görünümlü metin MASKELENİR', () => {
+  // ARC-420 (otomatik tarama bulgusu): \b yalnız ASCII sınırı bilir; Türkçe harfle başlayan/biten anahtar adı (şifre) maskelenmiyordu.
+  it.each([
+    ['şifre: abc123xyz', 'abc123xyz'],
+    ['ŞİFRE: abc123xyz', 'abc123xyz'],
+    ['mesaj şifre=abc123xyz bitti', 'abc123xyz'],
+    ['(şifre: abc123xyz)', 'abc123xyz'],
+    ['parola: abc123xyz', 'abc123xyz'],
+    ['token=abc123xyz', 'abc123xyz'],
+  ])('anahtar adı Türkçe harf içerse de DEĞER maskelenir: %s', (girdi, deger) => {
+    const m = defter.maskele(girdi)
+    expect(m).toContain(defter.MASKE)
+    expect(m).not.toContain(deger)
+  })
+  it('SINIR: anahtar adı bir kelimenin içindeyse (öneki harf) maskelenmez; anahtar adının kendisi kalır', () => {
+    expect(defter.maskele('abcşifre: abc123')).toBe('abcşifre: abc123')
+    expect(defter.maskele('şifre: abc123xyz')).toContain('şifre:')
+  })
   it('bilinen anahtar biçimleri maskelenir', () => {
     const girdiler = [
       'sk-ant-api03-abcdefghijklmnop1234567890',
       'ghp_abcdefghijklmnopqrstuvwx1234',
       'github_pat_11ABCDEFG0abcdefghijklmnop',
       'xoxb-1234567890-abcdefghij',
+      // ARC-321: yedek kapısıyla ortak tam değer kalıpları da maskelenir (sir-kaliplari.cjs tek kaynak)
+      'sk-proj-' + 'A1b2'.repeat(12),
+      // eski gevşek listede OLMAYAN aileler: ortak listeye bağın gerçek ölçüsü (bağ satırı silinirse kırmızı)
+      'lin_api_' + 'AbCd'.repeat(10), // rakamsız: UZUN_DIZI da yakalamaz, yalnız ortak liste maskeler
+      'sbp_' + 'abcdef'.repeat(7).slice(0, 40),
+      'xoxb-' + '1234567890-'.repeat(3) + 'abcdefghij',
       'AKIAABCDEFGHIJKLMNOP',
       'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dBjftJeZ4CVPmB92K27uhbUJU1p1r',
       'Bearer abcdefghijklmnopqrstuvwxyz0123',

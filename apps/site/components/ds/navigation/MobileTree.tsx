@@ -83,13 +83,18 @@ interface YanBaslik { baslik: string; lvl: number; key: string }
 const SV: Seviye[] = ['urunler', 'urun-grubu', 'urun-turu', 'urun-ailesi', 'seri', 'model'];
 const duzle = (L: MobileTreeDugum[]): MobileTreeDugum[] => L.flatMap((d) => d.seviye === 'urun-ailesi' && (d.cocuklar || []).length < 2 ? (d.cocuklar || []) : [d]).map((d) => ({ ...d, cocuklar: d.cocuklar ? duzle(d.seviye === 'seri' ? d.cocuklar.slice(0, 12) : d.cocuklar) : d.cocuklar }));
 const yol = (L: MobileTreeDugum[], id: string | undefined, y: MobileTreeDugum[] = []): MobileTreeDugum[] | null => { for (const d of L) { if (d.id === id) return [...y, d]; const r = d.cocuklar ? yol(d.cocuklar, id, [...y, d]) : null; if (r) return r; } return null; };
-export function MobileTree({ dugumler = [], bulunulan, onGit, panel = false, acik = true, onKapat, sekme = 'kategori', onSekme, filtre, filtreSayisi, filtreAlt, bolumler, bolumSecili, siralama, metin, style , filtreEylem, yan = false, ustBosluk = 130, soldan = false, ilkDar = false, genislik = 260 /* Recep 10-31: her sayfada 260 (tek yer) */, genisEsik = 1180}: MobileTreeProps) {
+export function MobileTree({ dugumler = [], bulunulan, onGit, panel = false, acik = true, onKapat, sekme = 'kategori', onSekme, filtre, filtreSayisi, filtreAlt, bolumler, bolumSecili, siralama, metin, style , filtreEylem, yan = false, ustBosluk, soldan = false, ilkDar = false, genislik = 260 /* Recep 10-31: her sayfada 260 (tek yer) */, genisEsik = 1180}: MobileTreeProps) {
   const M = (k: string, v?: Record<string, string | number>): string => { let s = metin && metin[k]; if (s == null) return (metin && Object.keys(metin).length ? '⟦' + k + '⟧' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const x in v) s = s.split('{' + x + '}').join(String(v[x])); return s; }; /* metin: sözlük anahtarı → yazı (çağıran verir). Eksik anahtar ⟦anahtar⟧ çizilir; TR'ye düşülmez (ds-kural-metin 10-24). */
   const [q, setQ] = React.useState('');
   const yanF = useYanFiltre();
   /* yan: açılır/kapanır (Recep 10-30) — seçim cihazda tek kayıt (vh-agac-dar), bütün ağaçlı sayfalarda ortak; dar ekranda (< genisEsik) hep şerit, basınca soldan panel */
-  const [darS, setDarS] = React.useState(() => { try { const v = localStorage.getItem('vh-agac-dar'); return v == null ? !!ilkDar : v === '1'; } catch { return !!ilkDar; } });
-  const [gen, setGen] = React.useState(typeof window !== 'undefined' ? window.innerWidth : 1440);
+  /* İlk render sunucuyla aynı varsayılanı çizer (ilkDar, 1440); kayıtlı seçim ve gerçek genişlik bağlandıktan sonra okunur — hidrasyon uyuşmazlığı olmasın (TSR kartı, 21 Aralık). */
+  /* useSyncExternalStore: sunucu ve hidrasyon karesi `getServerSnapshot` değerini kullanır, sonra tarayıcı değerine geçer (efektte setState yok). */
+  const abone = React.useCallback((f: () => void) => { if (!yan) return () => undefined; window.addEventListener('resize', f); window.addEventListener('storage', f); return () => { window.removeEventListener('resize', f); window.removeEventListener('storage', f); }; }, [yan]);
+  const kayitDar = React.useSyncExternalStore<boolean | null>(abone, () => { try { const v = localStorage.getItem('vh-agac-dar'); return v == null ? null : v === '1'; } catch { return null; } }, () => null);
+  const [secimDar, setSecimDar] = React.useState<boolean | null>(null);
+  const darS = secimDar ?? kayitDar ?? !!ilkDar;
+  const gen = React.useSyncExternalStore(abone, () => window.innerWidth, () => 1440);
   const [yPanel, setYPanel] = React.useState(false);
   /* mobil panel iki sütun (Recep 10-30 · S5 Öneri "ÜRÜNLER"): seçili grup ve açık tür; varsayılan bulunulan yol */
   const yolIds = React.useMemo(() => (yol(duzle(dugumler), bulunulan) || []).map((d) => d.id), [dugumler, bulunulan]);
@@ -97,8 +102,7 @@ export function MobileTree({ dugumler = [], bulunulan, onGit, panel = false, aci
   /* 11-27 TSR-56 1: grup değişince sağ bölme başa döner (sol ve sağ aynı kaydırıcıdaydı; seçilen grubun bağlantıları görünür alanın üstünde kalıyordu). Sol sütun yapışık, kendi içinde kayar. */
   const ikiR = React.useRef<HTMLDivElement>(null);
   const basa = () => setTimeout(() => { let el: HTMLElement | null = ikiR.current; while (el && el !== document.body) { const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight) { el.scrollTop = 0; break; } el = el.parentElement; } }, 0);
-  React.useEffect(() => { if (!yan) return undefined; const f = () => setGen(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, [yan]);
-  const darYaz = (v: boolean) => { setDarS(v); try { localStorage.setItem('vh-agac-dar', v ? '1' : '0'); } catch { /* kayıt yazılamıyorsa seçim yalnız bu oturumda kalır (arşivle aynı) */ } };
+  const darYaz = (v: boolean) => { setSecimDar(v); try { localStorage.setItem('vh-agac-dar', v ? '1' : '0'); } catch { /* kayıt yazılamıyorsa seçim yalnız bu oturumda kalır (arşivle aynı) */ } };
   const yanAcik = !!yan && !((gen < genisEsik) || darS);
   React.useEffect(() => { if (yan) yanAgacBildir(yanAcik); }, [yan, yanAcik]);
   React.useEffect(() => () => { if (yan) yanAgacBildir(false); }, [yan]); /* ModelList süzgeci: ağaç açıksa ağacın altında, değilse listenin yanında */
@@ -153,7 +157,7 @@ export function MobileTree({ dugumler = [], bulunulan, onGit, panel = false, aci
     const ac = () => (hepDar ? setYPanel(true) : darYaz(false)), acEt = M('ds.genislet', { ad: KAT });
     return (
       <>
-        <aside aria-label={KAT} style={{ position: 'sticky', top: ustBosluk + 'px', width: dar ? '44px' : genislik + 'px', transition: 'width var(--hareket-normal, 250ms) var(--hareket-egri)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', maxHeight: 'calc(100vh - ' + (ustBosluk + 20) + 'px)', overflowY: dar ? 'hidden' : 'auto', overflowX: 'hidden', overscrollBehavior: 'contain', scrollbarWidth: 'none', boxSizing: 'border-box', ...style }}>
+        <aside aria-label={KAT} style={{ position: 'sticky', top: ustBosluk === undefined ? 'calc(var(--kabuk-ust, 0px) + var(--rail-boy, 0px) + var(--bosluk-16))' : ustBosluk + 'px', width: dar ? '44px' : genislik + 'px', transition: 'width var(--hareket-normal, 250ms) var(--hareket-egri)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', maxHeight: ustBosluk === undefined ? 'calc(100vh - var(--kabuk-ust, 0px) - var(--rail-boy, 0px) - var(--bosluk-16) - 20px)' : 'calc(100vh - ' + (ustBosluk + 20) + 'px)', overflowY: dar ? 'hidden' : 'auto', overflowX: 'hidden', overscrollBehavior: 'contain', scrollbarWidth: 'none', boxSizing: 'border-box', ...style }}>
           {dar ? (
             <>
               <button type="button" onClick={ac} aria-label={acEt} aria-expanded={false} title={acEt} onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'hsl(var(--border-control))'; e.currentTarget.style.background = 'hsl(var(--surface-subtle))'; }} onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.background = 'transparent'; }} style={{ flex: 'none', width: '44px', height: '44px', padding: 0, border: 'var(--cizgi-ince) solid transparent', borderRadius: '22px', background: 'transparent', color: 'hsl(var(--text-strong))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true" style={{ display: 'block', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'square', strokeLinejoin: 'miter', transform: 'rotate(180deg)' }}><path d="M15 4l-8 8 8 8"></path></svg></button>
@@ -162,12 +166,12 @@ export function MobileTree({ dugumler = [], bulunulan, onGit, panel = false, aci
           ) : (
             <>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}>
-                <span style={{ fontSize: 'var(--size-editorial)', fontWeight: 600, letterSpacing: '-0.01em', color: 'hsl(var(--text-strong))' }}>{KAT}</span>
+                <span style={{ fontSize: 'var(--size-editorial)', fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 'normal' /* GR-18: prototipte preflight yok, satır yüksekliği normal (21,7) */, color: 'hsl(var(--text-strong))' }}>{KAT}</span>
                 <button type="button" onClick={() => darYaz(true)} aria-label={M('ds.daralt', { ad: KAT })} aria-expanded={true} title={M('ds.daralt', { ad: KAT })} onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'hsl(var(--border-control))'; e.currentTarget.style.background = 'hsl(var(--surface-subtle))'; }} onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.background = 'transparent'; }} style={{ flex: 'none', minWidth: '44px', height: '44px', padding: '0 var(--bosluk-10)', border: 'var(--cizgi-ince) solid transparent', borderRadius: '22px', background: 'transparent', color: 'hsl(var(--text-strong))', font: 'inherit', fontSize: 'var(--size-overline)', fontWeight: 600, cursor: 'pointer' }}>‹ {M('t.gizle')}</button>
               </div>
               <TextField deger={q} onDeger={(v) => setQ(v ?? '')} yerTutucu={M('ds.agacta-ara')} aria-label={M('ds.agacta-ara')} metin={metin} />
               {yanAgac}
-              {yanF && yanF.gruplar && yanF.gruplar.length ? <div role="region" aria-label={M('ds.filtrele')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)', marginTop: 'var(--bosluk-12)', paddingTop: 'var(--bosluk-16)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}><span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}><b style={{ fontSize: 'var(--size-editorial)', fontWeight: 600 }}>{M('ds.filtrele')}</b><span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>{M('ds.n-model', { n: yanF.n })}</span></span><FilterGroups gruplar={yanF.gruplar} secili={yanF.secili} onDegis={yanF.onDegis} modeller={yanF.modeller} dil={yanF.dil} /></div> : null /* Recep 10-30: Tüm modeller açıkken süzgeç ağacın altında (ayrı sütun yok) */}
+              {yanF && yanF.gruplar && yanF.gruplar.length ? <div role="region" aria-label={M('ds.filtrele')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)', marginTop: 'var(--bosluk-12)', paddingTop: 'var(--bosluk-16)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}><span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}><b style={{ fontSize: 'var(--size-editorial)', fontWeight: 600 }}>{M('ds.filtrele')}</b><span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>{M((Number(yanF.n) === 1 && metin?.['ds.n-model-1'] ? 'ds.n-model-1' : 'ds.n-model'), { n: yanF.n })}</span></span><FilterGroups gruplar={yanF.gruplar} secili={yanF.secili} onDegis={yanF.onDegis} modeller={yanF.modeller} dil={yanF.dil} /></div> : null /* Recep 10-30: Tüm modeller açıkken süzgeç ağacın altında (ayrı sütun yok) */}
             </>
           )}
         </aside>
@@ -203,9 +207,10 @@ export function MobileTree({ dugumler = [], bulunulan, onGit, panel = false, aci
   const tAcik = mT !== undefined ? mT : (tBul && tBul.id) || null;
   const gitD = (d: MobileTreeDugum) => (e: React.MouseEvent) => { if (onGit) { if (e && e.preventDefault) e.preventDefault(); onGit(d); } else if (d.onClick) d.onClick(e); };
   const BUR = <span data-buradasiniz="" style={{ fontSize: 'var(--agac-yazi)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>{M('ds.buradasiniz')}</span>;
-  const nM = (n: number | string | undefined) => (n != null ? M('ds.n-model', { n }) : '');
+  const nM = (n: number | string | undefined) => (n != null ? M((Number(n) === 1 && metin?.['ds.n-model-1'] ? 'ds.n-model-1' : 'ds.n-model'), { n }) : '');
   const ikiSutun = gSec ? (
-    <div ref={ikiR} style={{ display: 'grid', gridTemplateColumns: 'minmax(7.5rem, 34%) minmax(0,1fr)', alignItems: 'start', minHeight: '100%', fontFamily: 'var(--font-sans)' }}>
+    /* TSR-136: taban 320'de 7.5rem kalır, 375'te 132 px (prototipin ölçülen sütunu); 127,5 px'te "Havalandırma" bölünüyordu. */
+    <div ref={ikiR} style={{ display: 'grid', gridTemplateColumns: 'minmax(clamp(7.5rem, 36%, 8.25rem), 34%) minmax(0,1fr)',alignItems: 'start', minHeight: '100%', fontFamily: 'var(--font-sans)' }}>
       <nav aria-label={M('ds.kategoriler')} style={{ position: 'sticky', top: 0, maxHeight: 'var(--agac-sol-max, 70vh)', overflowY: 'auto', overscrollBehavior: 'contain', alignSelf: 'start', display: 'flex', flexDirection: 'column', background: 'hsl(var(--surface-subtle))', borderRight: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
         {kok ? <a href={kok.href} onClick={gitD(kok)} style={{ flex: 'none', display: 'flex', alignItems: 'center', minHeight: '52px', padding: 'var(--bosluk-8) var(--bosluk-10) var(--bosluk-8) var(--bosluk-12)', borderLeft: '3px solid transparent', textDecoration: 'none', fontSize: 'var(--agac-yazi)', color: 'hsl(var(--text-body))', lineHeight: 1.3, overflowWrap: 'anywhere' }}>{kok.ad}</a> : null}
         {kokL.map((g) => { const on = g.id === gSec.id, bur = yolIds.includes(g.id); return (

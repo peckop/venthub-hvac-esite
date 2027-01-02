@@ -1,0 +1,258 @@
+/* Hesapla aracı (TSR-311 dilim 2b; şartname HS2-3…HS2-97). Kaynak: çizim hesapla.css. Yalnız jeton; yeni renk, yazı boyutu, köşe yok. Sahne ve hareket kuralları hesapla-sahne.css'te. */
+.ha{display:flex;flex-direction:column;gap:var(--bosluk-14);font-family:var(--font-sans);min-width:0}
+.ha *{box-sizing:border-box}
+.ha h2,.ha h3,.ha p{margin:0}
+.ha small{font-size:var(--size-caption);font-weight:500}
+.ha-h2{font-family:var(--font-baslik);font-size:var(--size-h3);font-weight:700;line-height:1.25;color:hsl(var(--text-strong))}
+.ha-not{font-size:var(--size-caption);line-height:1.5;color:hsl(var(--text-body));text-wrap:pretty}
+.ha-not b{color:hsl(var(--text-strong));font-weight:600}
+.ha-kucuk{font-size:var(--size-caption)}
+.ha-uyari{font-size:var(--size-caption);line-height:1.5;padding:var(--bosluk-8) var(--bosluk-12);border-radius:var(--radius-kucuk);background:hsl(var(--action-terracotta-deep) / .08);color:hsl(var(--action-terracotta-ink));font-weight:500}
+.ha-bag{padding:0;border:0;background:none;font:inherit;font-weight:600;color:hsl(var(--primary-navy));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* üst satır: başlık solda, "Bütün hesaplar" sağda (TSR-332). Başlık yanına sığmazsa bağlantı alt satıra, sola iner; boş satır kalmaz. */
+.ha-ust{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--bosluk-24);min-width:0;margin-top:calc(-1 * var(--bosluk-6))}
+.ha-ust h1{flex:1 1 auto;min-width:0;margin:0;font-family:var(--font-baslik);font-size:var(--size-h1);font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.ha-tum{flex:none;display:inline-flex;align-items:center;gap:var(--bosluk-4);min-height:var(--hedef-min);font-size:var(--size-body-small);font-weight:600;color:hsl(var(--primary-navy));white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.ha-tum svg{flex:none}
+
+.ha-izgara{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:var(--bosluk-14);align-items:start}
+.ha-sol{display:flex;flex-direction:column;gap:var(--bosluk-14);min-width:0}
+
+/* tezgâh: girdiler + canlı kesit tek kartta */
+.ha-tezgah{display:grid;grid-template-columns:356px minmax(0,1fr);background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart-buyuk);overflow:hidden;min-height:482px}
+.ha-girdi{display:flex;flex-direction:column;min-width:0;padding:var(--bosluk-8) var(--bosluk-18) var(--bosluk-12)}
+.ha-girdi>.ha-h2{padding-top:var(--bosluk-10)}
+.ha-girdi>:not(.ha-adim)+*:not(.ha-adim){margin-top:var(--bosluk-12)}
+.ha-girdi>.ha-h2+.ha-not{margin-top:var(--bosluk-4)!important}
+.ha-adim+.ha-adim{border-top:var(--cizgi-ince) solid hsl(var(--border-row))}
+.ha-adim-bas{display:flex;align-items:center;gap:var(--bosluk-10);width:100%;min-height:var(--kontrol-52);padding:0;border:0;background:none;color:hsl(var(--primary-navy));cursor:pointer;text-align:left}
+.ha-no{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:hsl(var(--p2-tint));color:hsl(var(--primary-navy));font-size:var(--size-caption);font-weight:700}
+.ha-adim.acik .ha-no{background:hsl(var(--primary-navy));color:hsl(var(--text-on-dark))}
+.ha-adim-ad{flex:1;font-size:var(--size-body);font-weight:600;color:hsl(var(--text-strong))}
+.ha-adim-bas b{font-size:var(--size-body-small);font-weight:700;font-variant-numeric:tabular-nums;color:hsl(var(--text-strong))}
+.ha-adim-ic{display:flex;flex-direction:column;gap:var(--bosluk-12);padding-bottom:var(--bosluk-16)}
+.ha-iki{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--bosluk-12);align-items:start}
+.ha-mekan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--bosluk-8)}
+.ha-mekan button,.ha-cikis button{border:var(--cizgi-ince) solid hsl(var(--border-control));border-radius:var(--radius-kucuk);background:hsl(var(--surface-card));color:hsl(var(--primary-navy));cursor:pointer;font-size:var(--size-caption);font-weight:600}
+.ha-mekan button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--bosluk-4);min-height:60px;padding:var(--bosluk-6) var(--bosluk-2);color:hsl(var(--text-strong))}
+.ha-mekan svg{color:hsl(var(--primary-navy))}
+.ha-mekan [aria-checked=true],.ha-cikis [aria-checked=true]{border-color:hsl(var(--primary-navy));box-shadow:inset 0 0 0 var(--cizgi-ince) hsl(var(--primary-navy));background:hsl(var(--p2-tint))}
+.ha-cikis{display:grid;grid-template-columns:1fr 1fr;gap:var(--bosluk-8)}
+.ha-cikis button{display:flex;flex-direction:column;align-items:flex-start;gap:var(--bosluk-6);padding:var(--bosluk-10) var(--bosluk-12);text-align:left}
+.ha-cikis span{display:flex;flex-direction:column;gap:var(--bosluk-2)}
+.ha-cikis b{font-size:var(--size-body-small);color:hsl(var(--text-strong))}
+.ha-cikis small{color:hsl(var(--text-body))}
+.ha-kaynak{display:flex;flex-direction:column;align-items:flex-start;gap:var(--bosluk-6);padding:var(--bosluk-14) var(--bosluk-16) var(--bosluk-4);border-radius:var(--radius-kart);background:hsl(var(--surface-page));font-size:var(--size-body-small);line-height:1.5;color:hsl(var(--text-body))}
+.ha-kaynak b{font-size:var(--size-h3);line-height:1.3;color:hsl(var(--text-strong))}
+.ha-olc{display:flex;flex-direction:column;gap:var(--bosluk-6)}
+.ha-olc span{font-size:var(--size-caption);font-weight:600;color:hsl(var(--text-body))}
+.ha-olc b{display:flex;align-items:center;min-height:var(--hedef-min);font-size:var(--size-h3);font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion:reduce){.ha *{transition:none!important}}
+.ha-pay{flex:none;display:flex;flex-direction:column;gap:var(--bosluk-8);padding:var(--bosluk-12) var(--bosluk-20) var(--bosluk-16);font-size:var(--size-caption);line-height:1.45;color:hsl(var(--text-on-dark-muted))}
+.ha-pay-bas{display:flex;justify-content:space-between;gap:var(--bosluk-12)}
+.ha-pay-bas b{color:hsl(var(--text-on-dark));font-variant-numeric:tabular-nums;white-space:nowrap}
+.ha-pay-bar{display:flex;gap:var(--bosluk-2);height:var(--kontrol-36);border-radius:var(--radius-kucuk);overflow:hidden}
+/* TSR-336: dilimde yazı yok (dar dilimde kırpılıyordu); ad, yüzde ve Pa alttaki listede, liste sığmayınca satıra sarar */
+.ha-pay-bar i{flex:1 1 0;min-width:3px;transition:flex-grow var(--hareket-normal) var(--hareket-egri)}
+/* her renk koyu zeminin iki ucunda da en az 3:1; menfez, kol ve ana kanal birbirine en az 1,5:1 (hesapla-sabit-cizim.test.tsx ölçer). Ara kanal yatay, öteki elemanlar eğik çizgili */
+.ha-pay [data-renk]{background:hsl(var(--pq-ton-1))}
+.ha-pay [data-renk=kol]{background:hsl(var(--pq-soluk))}
+.ha-pay [data-renk=ara]{background:repeating-linear-gradient(180deg,hsl(var(--surface-card)) 0 4px,hsl(var(--pq-ton-1)) 4px 6px)}
+.ha-pay [data-renk=mf]{background:hsl(var(--surface-card))}
+.ha-pay [data-renk=el]{background:repeating-linear-gradient(135deg,hsl(var(--surface-card)) 0 3px,hsl(var(--pq-ton-1)) 3px 6px)}
+.ha-pay-liste{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:0 var(--bosluk-20)}
+.ha-pay-liste li{min-width:0}
+.ha-pay-liste button{display:flex;align-items:center;gap:var(--bosluk-8);min-height:var(--kontrol-36);padding:0;border:0;background:none;text-align:left;font:inherit;color:hsl(var(--text-on-dark-muted));cursor:pointer}
+.ha-pay-liste button:hover span{text-decoration:underline}
+.ha-pay-liste i{flex:none;width:12px;height:12px;border-radius:3px}
+.ha-pay-liste span{min-width:0;overflow-wrap:anywhere}
+.ha-pay-liste b{flex:none;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;color:hsl(var(--text-on-dark))}
+
+/* sonuç: sağda yapışkan */
+.ha-sonuc{position:sticky;top:calc(var(--kabuk-ust,0px) + var(--bosluk-52));display:flex;flex-direction:column;gap:var(--bosluk-10);min-width:0;padding:var(--bosluk-16) var(--bosluk-18);background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart-buyuk);transition:top var(--hareket-normal) var(--hareket-egri)}
+.ha-buyuk{display:grid;grid-template-columns:1.12fr 1fr;gap:var(--bosluk-8)}
+.ha-buyuk div{display:flex;flex-direction:column;gap:var(--bosluk-2);min-width:0;padding:var(--bosluk-8) var(--bosluk-12);border-radius:var(--radius-kucuk);background:hsl(var(--surface-page))}
+.ha-buyuk span{font-size:var(--size-caption);font-weight:600;color:hsl(var(--text-body))}
+.ha-buyuk b{font-family:var(--font-baslik);font-size:var(--size-bul-baslik);font-weight:800;line-height:1.15;white-space:nowrap}
+.ha-buyuk b small{margin-left:var(--bosluk-4);font-family:var(--font-sans);color:hsl(var(--text-body))}
+.ha-cumle{font-size:var(--size-body-small);line-height:1.5;color:hsl(var(--text-body));text-wrap:pretty}
+.ha-cumle b{color:hsl(var(--text-strong));font-weight:700}
+.ha-secili{display:grid;grid-template-columns:84px minmax(0,1fr);gap:var(--bosluk-12);align-items:center;padding-top:var(--bosluk-10);border-top:var(--cizgi-ince) solid hsl(var(--border-row))}
+.ha-secili div{display:flex;flex-direction:column;gap:var(--bosluk-2);min-width:0}
+.ha-secili small{color:hsl(var(--text-body))}
+.ha-secili b{font-size:var(--size-body);line-height:1.25}
+.ha-secili span{font-size:var(--size-caption);line-height:1.4;color:hsl(var(--text-body))}
+.ha-foto{display:grid;place-items:center;flex:none;overflow:hidden;border-radius:var(--radius-kucuk);background:hsl(var(--surface-inset))}
+.ha-foto img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.ha-foto-yok{color:hsl(var(--border-input))}
+.ha-foto-orta{width:88px;height:72px;padding:var(--bosluk-4)}
+.ha-foto-buyuk{width:84px;height:84px;padding:var(--bosluk-4)}
+.ha-foto-kucuk{width:44px;height:44px;padding:var(--bosluk-2)}
+.ha-grafik{display:flex;flex-direction:column;gap:var(--bosluk-4)}
+.ha-egri{display:block;min-width:0}
+.ha-egri svg,.ha-egri-k svg{display:block;font-family:var(--font-sans);font-variant-numeric:tabular-nums}
+.ha-egri text{font-size:var(--size-overline);fill:hsl(var(--text-body))}
+.ha-egri-k{flex:none;border-radius:var(--radius-kart-panel);background:hsl(var(--surface-card))}
+.ha-isaret{display:flex;flex-wrap:wrap;gap:var(--bosluk-2) var(--bosluk-12);font-size:var(--size-overline);color:hsl(var(--text-body))}
+.ha-isaret span{display:inline-flex;align-items:center;gap:var(--bosluk-6);white-space:nowrap}
+.ha-isaret i{width:10px;height:10px;border-radius:50%}
+.ha-ust-uste{display:flex;flex-direction:column;gap:var(--bosluk-12)}
+.ha-isaret .i1{border:var(--cizgi-kalin) solid hsl(var(--primary-navy))}
+.ha-isaret .i2{background:hsl(var(--action-terracotta))}
+.ha-isaret .i3{height:0;width:14px;border-radius:0;border-top:var(--cizgi-kalin) dashed hsl(var(--text-body))}
+.ha-isaret .i4{border-radius:3px;background:hsl(var(--p2-tint));border:var(--cizgi-ince) solid hsl(var(--border-control))}
+.ha-eylem{display:flex;gap:var(--bosluk-8);align-items:center}
+.ha-eylem>:first-child{flex:1;min-width:0}
+.ha-altbag{display:flex;justify-content:space-between;gap:var(--bosluk-12);margin:calc(-1 * var(--bosluk-6)) 0 calc(-1 * var(--bosluk-8))}
+.ha-dl{margin:0;display:flex;flex-direction:column}
+.ha-dl div{display:flex;justify-content:space-between;gap:var(--bosluk-12);padding:var(--bosluk-6) 0;border-top:var(--cizgi-ince) solid hsl(var(--border-row));font-size:var(--size-caption);line-height:1.4}
+.ha-dl dt{color:hsl(var(--text-body))}
+.ha-dl dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ha-kay{padding:0 var(--bosluk-20) var(--bosluk-14)}
+.ha-kay dd{flex:0 1 62%;white-space:normal;text-align:right;text-wrap:pretty}
+
+/* modeller */
+.ha-modeller{display:flex;flex-direction:column;gap:var(--bosluk-12);min-width:0;margin-top:var(--bosluk-10)}
+.ha-sonuc-alt,.ha-mod-govde{display:flex;flex-direction:column;gap:var(--bosluk-10)}
+.ha-mod-govde{gap:var(--bosluk-12)}
+.ha-sonuc-alt{min-height:var(--bosluk-72)}
+.ha-bekle{margin:0}
+.ha-mod-bas{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--bosluk-4) var(--bosluk-14)}
+.ha-mod-bas .ha-h2{font-size:var(--size-h2);font-weight:800}
+.ha-mod-bas p{font-size:var(--size-body-small);color:hsl(var(--text-strong));font-weight:600}
+.ha-mod-bas p span{font-weight:400;color:hsl(var(--text-body))}
+.ha-cip{display:flex;flex-wrap:wrap;gap:var(--bosluk-8)}
+.ha-liste{display:flex;flex-direction:column;gap:var(--bosluk-8)}
+.ha-model{display:flex;align-items:center;gap:var(--bosluk-8);padding-right:var(--bosluk-14);background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);transition:box-shadow var(--hareket-normal)}
+.ha-model:hover{box-shadow:var(--shadow-kart-hover)}
+.ha-model.on{border-color:hsl(var(--primary-navy));box-shadow:inset 0 0 0 var(--cizgi-ince) hsl(var(--primary-navy))}
+.ha-model-sec{flex:1;min-width:0;display:flex;align-items:center;gap:var(--bosluk-14);padding:var(--bosluk-10) var(--bosluk-10) var(--bosluk-10) var(--bosluk-12);border:0;border-radius:var(--radius-kart);background:none;color:inherit;text-align:left;cursor:pointer}
+.ha-model-yz{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--bosluk-2);font-size:var(--size-caption);line-height:1.45;color:hsl(var(--text-strong));text-wrap:pretty}
+.ha-model-yz b{font-size:var(--size-body);font-weight:600;line-height:1.3}
+.ha-model-yz small{color:hsl(var(--text-body))}
+.ha-model-ey{flex:none;display:grid;grid-template-columns:auto auto;gap:0 var(--bosluk-8);justify-items:center}
+.ha-model-ey>:last-child{grid-column:1/-1;justify-self:center}
+.ha-adet{display:flex;flex-direction:column;align-items:center;min-width:64px}
+.ha-adet b{font-family:var(--font-baslik);font-size:var(--size-bul-baslik);font-weight:800;line-height:1.1}
+.ha-adet small{color:hsl(var(--text-body))}
+.ha-bos{display:flex;flex-direction:column;align-items:flex-start;gap:var(--bosluk-8);padding:var(--bosluk-16) var(--bosluk-20);border-radius:var(--radius-kart);border:var(--cizgi-ince) dashed hsl(var(--border-control));font-size:var(--size-body-small);line-height:1.5;color:hsl(var(--text-body))}
+.ha-bos b{color:hsl(var(--text-strong))}
+
+/* hat tablosu (mühendis) */
+.ha-tablo-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-12)}
+.ha-tablo{position:relative} /* gizli sütun adı (sr-only) tablonun kaydırma kabında kalsın */
+.ha-h>label{display:block}
+.ha-sil{display:grid}
+.ha-tr{display:grid;grid-template-columns:20px minmax(150px,1.5fr) minmax(104px,1fr) 62px repeat(4,54px) 58px 74px 36px;gap:var(--bosluk-8);align-items:center;min-height:var(--kontrol-52);border-bottom:var(--cizgi-ince) solid hsl(var(--border-row))}
+.ha-th{min-height:var(--kontrol-36);border:0;border-radius:var(--radius-kucuk);background:hsl(var(--p2-tint));font-size:var(--size-overline);font-weight:600;color:hsl(var(--text-body))}
+.ha-th span:nth-child(n+4){text-align:right}
+.ha-sn{font-size:var(--size-caption);text-align:right;color:hsl(var(--text-body))}
+.ha-ab{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:var(--bosluk-2)}
+.ha-ab i{font-style:normal}
+.ha-sy{font-size:var(--size-caption);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.ha-sy.kotu{color:hsl(var(--action-terracotta-deep))}
+.ha-pp{position:relative;display:flex;flex-direction:column;align-items:flex-end;gap:var(--bosluk-4)}
+.ha-pp i{height:var(--bosluk-4);border-radius:var(--bosluk-2);background:hsl(var(--pq-ton-2))}
+.ha-pp b{order:-1}
+.ha-el{grid-column:3/10;font-size:var(--size-caption);color:hsl(var(--text-body))}
+
+.ha-formul{background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);overflow:hidden}
+.ha-formul-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-12);width:100%;min-height:var(--bosluk-64);padding:var(--bosluk-10) var(--bosluk-20);border:0;background:none;color:hsl(var(--primary-navy));text-align:left;cursor:pointer}
+.ha-formul-bas span{display:flex;flex-direction:column;gap:var(--bosluk-2)}
+.ha-formul-bas b{font-size:var(--size-body);font-weight:600}
+.ha-formul-bas small{color:hsl(var(--text-body))}
+.ha-formul-ic{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:var(--bosluk-20) var(--bosluk-28);padding:var(--bosluk-6) var(--bosluk-20) var(--bosluk-20)}
+.ha-formul-ic h3{font-size:var(--size-body-small);font-weight:700}
+.ha-formul-ic code{display:block;margin:var(--bosluk-6) 0;padding:var(--bosluk-8) var(--bosluk-12);border-radius:var(--radius-kucuk);background:hsl(var(--surface-page));font-family:var(--font-sans);font-size:var(--size-caption);font-weight:600;line-height:1.5;font-variant-numeric:tabular-nums}
+.ha-formul-ic p{font-size:var(--size-caption);line-height:1.55;color:hsl(var(--text-body));text-wrap:pretty}
+.ha-yazi{display:flex;flex-direction:column;gap:var(--bosluk-14);margin-top:var(--bosluk-20)}
+
+/* konum: fixed satır içinde (taban.css:22 düğmeyi relative yapar, satır içi yazılanı ayırır) */
+.ha-ozet{left:var(--bosluk-12);right:var(--bosluk-12);bottom:calc(min(var(--kabuk-ust,0px) * 2,80px) + var(--bosluk-10));z-index:44;display:flex;align-items:center;gap:var(--bosluk-10);min-height:var(--kontrol-56);padding:var(--bosluk-6) var(--bosluk-14) var(--bosluk-6) var(--bosluk-6);border:0;border-radius:var(--radius-kart);background:hsl(var(--primary-navy));color:hsl(var(--text-on-dark));text-align:left;box-shadow:var(--shadow-overlay);cursor:pointer;transition:bottom var(--hareket-normal) var(--hareket-egri),transform var(--hareket-normal) var(--hareket-egri),visibility var(--hareket-normal)}
+.ha-ozet.gizli{transform:translateY(calc(100% + 100px));visibility:hidden}
+.ha-ozet>span:not(.ha-foto){flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--bosluk-2)}
+.ha-ozet .ha-foto{background:hsl(var(--surface-card))}
+.ha-ozet b{font-size:var(--size-body);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ha-ozet small{color:hsl(var(--text-on-dark-muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ha-ozet em{font-style:normal;font-size:var(--size-caption);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+@media (max-width:1279px){.ha-izgara{grid-template-columns:minmax(0,1fr) 340px}.ha-tezgah{grid-template-columns:minmax(0,1fr)}.ha-sahne{order:-1}.ha-model-sec .ha-egri-k{display:none}.ha-tablo{overflow-x:auto}.ha-tr{min-width:760px}}
+@media (max-width:900px){.ha:not(.mob) .ha-ozet{bottom:var(--bosluk-12)}.ha-izgara{grid-template-columns:minmax(0,1fr)}.ha-sonuc{position:static}}
+@media (max-width:767px){
+.ha{gap:var(--bosluk-12)}
+.ha-ust{gap:0 var(--bosluk-12);margin-top:0}.ha-ust h1{font-size:var(--size-h1-mobil)}
+.ha-izgara{gap:var(--bosluk-12)}
+.ha-tezgah{min-height:0;border-radius:var(--radius-kart)}
+.ha-girdi{padding:var(--bosluk-4) var(--bosluk-14) var(--bosluk-12)}
+.ha-pay{padding:var(--bosluk-10) var(--bosluk-14) var(--bosluk-12)}
+.ha-sonuc{padding:var(--bosluk-14);border-radius:var(--radius-kart);scroll-margin-top:var(--bosluk-72)}
+.ha-model{flex-direction:column;align-items:stretch;gap:0;padding:0}
+.ha-model-sec{display:grid;grid-template-columns:76px minmax(0,1fr);gap:var(--bosluk-6) var(--bosluk-12);align-items:start;padding:var(--bosluk-12)}
+.ha-model-sec .ha-foto-orta{width:76px;height:68px}
+.ha-model-sec .ha-egri-k{display:block;grid-column:2}
+.ha-model-sec .ha-adet{flex-direction:row;grid-column:2;gap:var(--bosluk-6);align-items:baseline}
+.ha-model-ey{display:flex;align-items:center;gap:var(--bosluk-10);padding:0 var(--bosluk-12) var(--bosluk-10)}
+.ha-model-ey>:last-child{order:-1;margin-right:auto}
+.ha-tablo{overflow:visible}.ha-th{display:none}
+.ha-tr{min-width:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--bosluk-8);padding:var(--bosluk-12) 0}
+.ha-sn{display:none}.ha-tp{grid-column:1/3}.ha-ol{grid-column:auto}.ha-el{grid-column:1/3}
+.ha-tr [data-et]{display:flex;flex-direction:column;align-items:stretch;gap:var(--bosluk-2);text-align:left}
+.ha-tr [data-et]::before{content:attr(data-et);font-size:var(--size-overline);font-weight:600;color:hsl(var(--text-body))}
+.ha-pp b{order:0}.ha-pp i{order:3}
+.ha-sil{grid-column:3;justify-self:end}.ha-sil:empty{display:none}
+.ha-tr:has(.ha-el) .ha-pp{grid-row:1;grid-column:3}
+.ha-kay{padding:0 var(--bosluk-14) var(--bosluk-12)}
+.ha-kay div{flex-direction:column;gap:var(--bosluk-2)}
+.ha-kay dd{flex:none;text-align:left}
+}
+.ha-buyuk em{font-style:normal;font-size:var(--size-overline);line-height:1.35;color:hsl(var(--text-body))}
+.ha-ipucu{padding:var(--bosluk-10) var(--bosluk-14);border-radius:var(--radius-kucuk);background:hsl(var(--p2-tint))}
+
+/* yerleşim: sol sütun (tezgâh, tablo), sağda yapışkan sonuç kartı 3 satır boyunca, altında model ve formül bölümü (HS2-13, HS2-68); 900 px altında tek sütun, sonuç kartının altına düşer */
+.ha-izgara>.ha-sol{grid-column:1;grid-row:1}
+.ha-izgara>.ha-sonuc{grid-column:2;grid-row:1/span 3}
+.ha-izgara>.ha-modeller{grid-column:1;grid-row:2}
+.ha-izgara>.ha-formul{grid-column:1;grid-row:3}
+.ha-ozet{display:none}
+@media (max-width:900px){.ha-ozet{display:flex}.ha-izgara>.ha-sonuc{grid-column:1;grid-row:2}.ha-izgara>.ha-modeller{grid-row:3}.ha-izgara>.ha-formul{grid-row:4}}
+
+/* TSR-325 (görsel önerisi): basınç şeridi başlığı iki satır, Hat debisi Mühendis'te ikinci satırda; kanal hattı çubuğu iki görünümde aynı yerde */
+.ha-hat{display:flex;flex-direction:column;gap:var(--bosluk-14)}
+.ha-hat-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-12);min-height:var(--kontrol-52);padding:0 var(--bosluk-18);background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);font-size:var(--size-body-small);font-weight:600;color:hsl(var(--text-strong))}
+.ha-hat-bas>span{min-width:0}
+/* "Detaylı seçim" düğmesi daralmaz: uzun özette ok düğmenin dışına taşıp kartta kırpılıyordu; daralan ve saran özet yazısıdır */
+.ha-hat-bas button{flex:none}
+/* TSR-336: menfez sonucu, "Detaylı seçim" kapalıyken de görünür */
+.ha-menfez{display:flex;flex-direction:column;gap:var(--bosluk-8);padding:0 var(--bosluk-18) var(--bosluk-12)}
+.ha-menfez .ha-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--bosluk-28)}
+.ha-menfez .ha-dl dd{white-space:normal;text-align:right}
+@media (max-width:767px){.ha-menfez{padding:0 var(--bosluk-14) var(--bosluk-12)}.ha-menfez .ha-dl{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:767px){.ha-hat-bas{padding:var(--bosluk-8) var(--bosluk-14)}}
+/* TSR-325 (OPS-996): tek görünüm; açık "Detaylı seçim" içinde hat debisi alanı */
+.ha-hat-debi{max-width:360px}
+/* TSR-336: hattın dayandığı değerler debi kutusunun yanında, telefonda altında; menfez satırında boyut ve adet; kol ve ara kanal adı */
+.ha-hat-ust{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--bosluk-12) var(--bosluk-28);align-items:start}
+.ha-hat-ust .ha-dl div:first-child{border-top:0}
+.ha-hat-ust .ha-dl dd{white-space:normal;text-align:right}
+.ha-mf{display:flex;gap:var(--bosluk-8);align-items:center}
+.ha-mf>:first-child{flex:0 1 220px;min-width:0}
+.ha-mf>:nth-child(2){flex:0 1 72px;min-width:0}
+.ha-parca{font-size:var(--size-body-small);font-weight:600;color:hsl(var(--text-strong))}
+/* "hesaplanan" etiketi kutunun altında; üstte eşit pay kalır, kutu satırdaki öteki kutularla aynı hizada durur */
+.ha-secim{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto 1fr;min-width:0}
+.ha-secim>:first-child{grid-row:2}
+.ha-secim small{grid-row:3;font-size:var(--size-overline);line-height:1.3;color:hsl(var(--text-body))}
+/* telefonda menfez kutuları satırın tamamını alır: boyut yazısı ("595 × 595 mm") üçte iki sütuna sığmaz */
+@media (max-width:767px){.ha-hat-ust{grid-template-columns:minmax(0,1fr)}.ha-tr .ha-mf{grid-column:1/-1}.ha-mf>:first-child{flex:1 1 0}}
+/* TSR-325: "Detaylı seçim" tek kart; açılan her şey çubukla aynı kartın içinde */
+.ha-hat{gap:0;background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);overflow:hidden}
+.ha-hat-bas{background:none;border:0;border-radius:0}
+.ha-hat-ic{display:flex;flex-direction:column;gap:var(--bosluk-14);padding:var(--bosluk-14) var(--bosluk-18) var(--bosluk-18);border-top:var(--cizgi-ince) solid hsl(var(--border-row))}
+.ha-hat-ic .ha-formul{background:none;border:0;border-radius:0;border-top:var(--cizgi-ince) solid hsl(var(--border-row))}
+@media (max-width:767px){.ha-hat-ic{padding:var(--bosluk-12) var(--bosluk-14) var(--bosluk-14)}}
+/* TSR-325: perde ve jet fan sonuç kartında kendi "Detaylı seçim" bölümü (HS2-87, HS2-90); düğme sağda, açılan teknik tablo kartın içinde */
+.ha-detay{display:flex;flex-direction:column;gap:var(--bosluk-8)}
+.ha-detay-bas{display:flex;justify-content:flex-end}
+.ha-detay-ic{display:flex;flex-direction:column;gap:var(--bosluk-10)}

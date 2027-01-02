@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
 import type { Database } from '../../types/database.types'
+import { derlemeYenidenDeneyenFetch } from './yenidenDene'
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co'
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-key'
@@ -20,6 +21,7 @@ export const supabaseStaticClient = createClient<Database>(
       // instances" + deadlock (admin paneli "yükleniyor"da donar). Ayrı key → ayrı kilit.
       // persistSession:false olduğu için bu key hiçbir zaman storage'a yazılmaz (yan etki yok).
       storageKey: 'sb-static-noauth'
-    }
+    },
+    global: { fetch: derlemeYenidenDeneyenFetch() },
   }
 )

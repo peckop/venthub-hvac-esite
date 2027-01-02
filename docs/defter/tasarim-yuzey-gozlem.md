@@ -2,7 +2,7 @@
 
 Sahibi: TASARIM · Son doğrulama: 2026-11-27 · Cetvel: `docs/standards/departman-defter-standard.md` · Kaynak: TSR-29 (kayıt), TSR-21, TSR-23, TSR-36…TSR-42 (dış göz turları, zip 11-18), TSR-44…TSR-49 (zip 19-20, yolculuk denetimleri, panel yerleşimi), OPS-335, OPS-336, OPS-337, OPS-338
 
-**Kapsam.** Design projesinin yayınladığı iki yüzeyin görsel ve işlev gözlemi: müşteri sitesi (SiteShell, `onizleme.venthub.com.tr`) ve kiracı paneli (PanelShell, ERP). Gözlemi TASARIM yapar (gerçek Chrome, kod okunmaz, kayıt silinmez); düzeltme Design'dadır, bu defter düzeltme yazmaz. Defter bir **tazelik haritasıdır**: hangi ekran ne zaman ölçüldü, hangi bulgu açık, ne zaman yeniden ölçülür.
+**Kapsam.** Design projesinin yayınladığı iki yüzeyin görsel ve işlev gözlemi: müşteri sitesi (SiteShell, `onizleme.venthub.com.tr`) ve kiracı paneli (PanelShell, ERP). Gözlemi TASARIM yapar (gerçek Chrome, kod okunmaz, kayıt silinmez); düzeltme Design'dadır, bu defter düzeltme yazmaz. **Durum (22 Aralık 2026, HRT-160 bulgu 10): gözlenen: Design bu tarihte arşiv ve okunur kaynak (prototip Venthub New), düzeltmeler koda yapılıyor; resmî karar teyidi bekleniyor (OPS ya da sahip). Design düzeltme kanalı anlatımı Design aktifken yazılmıştır, tarihçe olarak durur.** Defter bir **tazelik haritasıdır**: hangi ekran ne zaman ölçüldü, hangi bulgu açık, ne zaman yeniden ölçülür.
 Kapsam dışı: canlı sitenin kendisi (eski vitrin; GEO-SEO ve URUN ölçer), kurumsal belge şablonlarının içeriği (sahibi Kurumsal Belgeler projesi; yalnız durum satırı burada), ürün verisi (KATALOG).
 
 > **KURAL (ölçüm tazeliği).** Satır "geçti" ve ölçüm tarihi tazeyse (varsayılan eşik: Design o yüzeyi yeniden yayınlayana kadar ya da 14 gün) yeniden ölçülmez. Yeniden ölçüm yalnız (a) satırda açık bulgu varsa, (b) Design "düzeltti" dediyse, (c) eşik aşıldıysa yapılır. Her tur sonunda defter güncellenir; güncellenmeyen tur bitmiş sayılmaz.
@@ -13,7 +13,7 @@ Okuma notları (2. bölüm için). Tarihler 2026'dır. Durum: **geçti** = ilk �
 
 ## 1 Ne yaptık
 
-<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:tasarim-yuzey-gozlem etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs tasarim-yuzey-gozlem --yaz · Üretildi: 2026-11-27 -->
+<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:tasarim-yuzey-gozlem etiketi), elle düzenleme; node scripts/hijyen/defter-uret.cjs --bolum kartlari tasarim-yuzey-gozlem --yaz · Üretildi: 2026-11-27 -->
 | Kapanış | Kart | İş | Sahip |
 |---|---|---|---|
 | 2026-11-24 | TSR-42 | Yüzey gözlem defterini TSR-35…41 sonuçları ve zip 18 envanteriyle güncelle | TASARIM |
@@ -135,7 +135,7 @@ Okuma notları (2. bölüm için). Tarihler 2026'dır. Durum: **geçti** = ilk �
 
 ## 3 Sırada ve yapılabilecekler
 
-<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:tasarim-yuzey-gozlem etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs tasarim-yuzey-gozlem --yaz · Üretildi: 2026-11-27 -->
+<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:tasarim-yuzey-gozlem etiketi), elle düzenleme; node scripts/hijyen/defter-uret.cjs --bolum kartlari tasarim-yuzey-gozlem --yaz · Üretildi: 2026-11-27 -->
 | Kart | İş | Durum | Sahip |
 |---|---|---|---|
 | TSR-35 | Design'da tüm ürün görsellerini medya adresine bağlatma | In Progress | TASARIM |

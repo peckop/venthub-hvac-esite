@@ -76,7 +76,7 @@ authenticated'a yalnız yazılan kolonlar için kolon grant'i; anon'a hiçbir ş
 ### 3.3 Politikalar
 
 `tenant_roles`, `role_permissions`, `tenant_modules`: SELECT authenticated `tenant_id = erp_kiracim()`; yazma grant'i yok
-(yönetim RPC'leri PanelKullanicilar ile, Dalga 4). `kullanici_rol`: SELECT kendi satırı ya da `kullanici` eylemi olan (super_admin);
+(yönetim RPC'leri PanelKullanicilar ile, P4; ALT-260 planı §4). `kullanici_rol`: SELECT kendi satırı ya da `kullanici` eylemi olan (super_admin);
 yazma grant'i yok. `firma_ayar`: SELECT kiracı üyeleri; UPDATE/INSERT `erp_yetki(tenant_id, <alanın modülü>, 'ayar')`
 (cari→cari, teklif→satis, stok→stok, donem→muhasebe). **bildirim, gorunum ve genel** alanlarının yazımı modülsüz
 `erp_eylem_k('firma_ayar')` eylemidir: yalnız super_admin ve admin (OPS 14 Aralık). `warehouse`'un `ayar` eylemi YALNIZ stok

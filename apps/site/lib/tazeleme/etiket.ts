@@ -35,7 +35,13 @@ export const ETIKET_ALANLARI = [
 
 export type EtiketAlani = (typeof ETIKET_ALANLARI)[number]
 
-/** `liste` etiketinin kimliği: rota türü (adres kaydı türleriyle aynı küme). */
+/**
+ * `liste` etiketinin kimliği: rota türü (adres kaydı türleriyle aynı küme) ya da `menu`.
+ *
+ * `menu` (URN-213) bir rota türü DEĞİLDİR, sayfa listesi de değildir: kabuğun Ürünler mega menüsünün verisinin etiketidir. Kabuk her sayfada
+ * çizildiği için menü verisi `urun`, `aile` ya da `kategori` listesinin etiketini taşırsa tek bir model yazımı bütün siteyi bayatlatırdı;
+ * bu yüzden menünün okumaları yalnız bu etiketi taşır. Hangi tablo olayının `liste(menu)`yu çekeceği `esleme.ts`'te kurulur (ALT-313 P3).
+ */
 export const LISTE_TURLERI = [
   'urun',
   'aile',
@@ -44,7 +50,8 @@ export const LISTE_TURLERI = [
   'marka',
   'uygulama',
   'rehber',
-] as const satisfies readonly RotaTuru[]
+  'menu',
+] as const satisfies ReadonlyArray<RotaTuru | 'menu'>
 
 export type ListeTuru = (typeof LISTE_TURLERI)[number]
 

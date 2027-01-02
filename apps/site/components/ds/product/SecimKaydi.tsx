@@ -58,10 +58,10 @@ export function SecimKaydi({ kayit, metin, dil = 'TR', style }: SecimKaydiProps)
   const { debiM3h, basincPa, kademe, calismaNoktasi: nokta, hukum } = kayit
   const satirlar: Array<[Anahtar, string | null]> = [
     ['go.c-yontem', M(YONTEM[kayit.yontem])],
-    ['ds.kesif-debi', debiM3h === null ? null : `${sayi(debiM3h)} m³/h`],
-    ['ds.basinc', basincPa === null ? null : `${sayi(basincPa)} Pa`],
+    ['ds.kesif-debi', debiM3h == null ? null : `${sayi(debiM3h)} m³/h`],
+    ['ds.basinc', basincPa == null ? null : `${sayi(basincPa)} Pa`],
     ['t.kademe', kademe],
-    ['ds.bk-sonuc-nokta', nokta === null ? null : `${sayi(nokta.q)} m³/h · ${sayi(nokta.p)} Pa`],
+    ['ds.bk-sonuc-nokta', nokta == null ? null : `${sayi(nokta.q)} m³/h · ${sayi(nokta.p)} Pa`],
   ]
   return (
     <div

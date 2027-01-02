@@ -1,0 +1,192 @@
+{
+  "panel-butce": [
+    {
+      "baslik": "Budget",
+      "adimlar": [
+        "New budget: pick year, scope (company, branch, department, project) and lines; a line is an expense type or account code (790–797).",
+        "Enter the year total; it spreads evenly over months. The row menu spreads by last year’s pattern.",
+        "Once approved, purchase orders, purchase invoices and expense slips show the remaining budget; on overrun the configured action applies.",
+        "Use Revise to change; the old version is kept.",
+        "In Budget vs actual, click a row for the monthly breakdown."
+      ]
+    }
+  ],
+  "panel-masa": [
+    {
+      "baslik": "Desk · dashboard",
+      "adimlar": [
+        "Top strip: day, live clock and company exchange rate (USD · EUR). If no rate is set it says \"not set\"; set it in Accounting settings.",
+        "Top to bottom: FINANCE · OPERATIONS · TODAY · MODULES · workspace boxes.",
+        "New record: + New or the N key; search from anywhere with Ctrl K."
+      ]
+    },
+    {
+      "baslik": "Finance and Operations",
+      "adimlar": [
+        "Finance shows this month: revenue, collections, open receivables, overdue, open payables.",
+        "Operations shows pending work: orders awaiting shipment, open service, critical stock.",
+        "Press a box to open the list with that filter. A red box needs attention."
+      ]
+    },
+    {
+      "baslik": "Today",
+      "adimlar": [
+        "Summary of the selected day: invoices issued, products sold, stock movements, collections and payments.",
+        "Press a box to open that day's rows below; one section stays open at a time.",
+        "Pick another day in the Day field; \"Today\" returns to today."
+      ]
+    },
+    {
+      "baslik": "Workspace",
+      "adimlar": [
+        "Next up: approvals, requests, expiring, no reply and to-convert items by urgency. The row button opens the record.",
+        "Pick up where you left off: your recently opened records with type, status, amount and when opened.",
+        "Calendar, collections due, recent activity and the 7-day chart appear as data comes in."
+      ]
+    },
+    {
+      "baslik": "Edit",
+      "adimlar": [
+        "The pencil (Edit) opens the layout: drag a block by its handle or move it with ↑ ↓.",
+        "Size: Narrow · Wide · Full. Hide or collapse a box; hidden boxes come back from the \"Add\" row.",
+        "Ready templates (All open · Compact · Task focused) or save your own layout as a template. Leave with \"Finish editing\"."
+      ]
+    }
+  ],
+  "panel-masraf": [
+    {
+      "baslik": "Expense slip",
+      "adimlar": [
+        "Enter an expense with no invoice: salary, employer social security, bank charges, taxes and fees, depreciation, loan interest.",
+        "Pick the expense type; account code (790–797) and non-deductible flag come from the accounting mapping.",
+        "Choosing a cash or bank account also records the payment.",
+        "Split the expense by percentage across branches, departments or projects; each type totals 100%.",
+        "Slips are not deleted; they are cancelled with a reason. Budget actuals count these slips."
+      ]
+    }
+  ],
+  "panel-sevkiyat": [
+    {
+      "baslik": "Shipping",
+      "adimlar": [
+        "Open sales orders and delivery notes in one place, in shipping order.",
+        "Stage: To prepare › Picked › Packed › In transit › Delivered.",
+        "Select a row to enter ship-via, tracking no, parcels and freight cost. Preview: data is not saved."
+      ]
+    }
+  ],
+  "panel-stok:hareket": [
+    {
+      "baslik": "Movements",
+      "adimlar": [
+        "All receipts and issues. Movements are never deleted; errors are corrected with a reversal."
+      ]
+    }
+  ],
+  "panel-stok:rezervasyon": [
+    {
+      "baslik": "Reservations",
+      "adimlar": [
+        "Quantities set aside for open orders. Used when the delivery note is issued, released when the order is cancelled."
+      ]
+    }
+  ],
+  "panel-stok:sayim": [
+    {
+      "baslik": "Stock count",
+      "adimlar": [
+        "Start a count and enter counted quantities; on finishing, difference movements are written automatically."
+      ]
+    }
+  ],
+  "panel-stok:transfer": [
+    {
+      "baslik": "Transfer",
+      "adimlar": [
+        "Transfers between warehouses."
+      ]
+    }
+  ],
+  "panel-stok:urun-stok": [
+    {
+      "baslik": "Stock levels",
+      "adimlar": [
+        "On-hand, reserved and available quantity per warehouse. Quantities are calculated from movements."
+      ]
+    }
+  ],
+  "panel-teklif-ayar:numara": [
+    {
+      "baslik": "Number formats",
+      "adimlar": [
+        "All document numbers are issued here; sales, purchasing and accounting use the same setting.",
+        "Invoices and e-Dispatch notes follow the GİB pattern: 3-character series + year + 9-digit sequence (e.g. FTR2026000000001). The pattern is fixed; only the series changes, without Turkish letters.",
+        "Internal documents are short, with no separators: year + 4 digits (e.g. TK20260142).",
+        "Revisions add R directly to the number (TK20260142R2). Invoices have no revisions; issue a cancellation or return invoice instead.",
+        "Changes apply to new documents; existing records keep their numbers."
+      ]
+    }
+  ],
+  "panel-teklif:teklif": [
+    {
+      "baslik": "Preparing a quote",
+      "adimlar": [
+        "Type part of the name, account code or tax number in {tk.cari}.",
+        "On a blank quote, {tk.sablon} brings saved lines.",
+        "Type a code or name in {tk.hizli}; for many lines use {tk.mt-baslik}.",
+        "Press a line to see the list price and your price difference on the right.",
+        "{tu.kaydet}: Ctrl S.",
+        "Collapse the info box with › on its edge; your choice is kept.",
+        "To see two records side by side, right-click a tab and choose {pn.sekme-yan} (wide screen); × returns to one view."
+      ]
+    },
+    {
+      "baslik": "Sending",
+      "adimlar": [
+        "Before sending, the check box lists what is missing (account, lines, validity, below-cost lines).",
+        "{bl.e-gonder} numbers and locks the quote; to change it use {pn.diger-islemler} › {bl.e-revize}.",
+        "If the customer accepted by phone or in person, {ms.d-kabul} without sending.",
+        "{tk.onizle} and {tk.yazdir} show the document the customer receives."
+      ]
+    },
+    {
+      "baslik": "{pn.diger-islemler}",
+      "adimlar": [
+        "{bl.e-cogalt}: new draft with the same lines; date and rate from today.",
+        "{tk.fg-baslik}: in a draft, moves line prices to today's list price; only the lines you select change.",
+        "{tk.sablon-kaydet}: keeps the lines for later quotes."
+      ]
+    }
+  ],
+  "panel-teklifler": [
+    {
+      "baslik": "Filter column (left)",
+      "adimlar": [
+        "{tk.tt-gorunumler}: All and ready views by status; the number is the record count. Views starting with ★ are the ones you saved.",
+        "The blocks below narrow the list by the chosen value; press it again to clear."
+      ]
+    },
+    {
+      "baslik": "Search",
+      "adimlar": [
+        "While typing in {t.ara-2}, the field to search is suggested: digits → {lt.a-belge-no} and {lt.a-tutar}, letters → {lt.a-musteri}, {lt.a-proje}, {lt.a-urun}; mixed → {lt.a-urun-kodu}.",
+        "Pick a suggestion and the field becomes a chip; only that field is searched; × removes it. Without a pick: {lt.ara-hepsi}.",
+        "Turkish letter differences and small typos are tolerated; matches are highlighted in the row."
+      ]
+    },
+    {
+      "baslik": "View and columns",
+      "adimlar": [
+        "{tk.gor-etiket}: {tk.gor-tablo} · {tk.gor-kart} · {tk.gor-pano}. On the board, drag a card to another column to change status (allowed moves only).",
+        "{dt.sutunlar} shows, hides and reorders columns; {lt.gorunum-kaydet} keeps filters, search and columns under a name."
+      ]
+    },
+    {
+      "baslik": "Rows and bulk actions",
+      "adimlar": [
+        "Press a row to open it; ⋯ or right-click shows its actions ({bl.e-cogalt}, {tk.onizle}).",
+        "Tick rows for the bulk bar: {dt.disa-aktar} (CSV), {bl.e-sil} (drafts only)."
+      ]
+    }
+  ]
+}

@@ -100,6 +100,16 @@ Deno.serve(async (req: Request) => {
     if (quoteErr) return json({ error: 'quote_lookup_failed' }, 503)
     if (!quote) return json({ error: 'quote_not_found' }, 404)
 
+    // ── ELLE AÇILAN TASLAK (STS-130) ────────────────────────────────────────────────
+    // source = 'manual' panelden elle açılan taslaktır, müşteri talebi DEĞİL: hiçbir ileti, deftere satır ya da
+    // damga yazılmaz. Tetik (WHEN) ve işlev gövdesi zaten çağırmaz; bu, elle/yanlış çağrıya karşı üçüncü katmandır.
+    // İdempotency ve alıcı çözümünden ÖNCE durur (200: çağıran açısından iş tamam).
+    // ⚠ Bu uç bugün yalnız TALEP olayını işler. Yayım olayı (published) buraya eklenirse bu süzgeç onu da yutar:
+    // yayım dalı yazılırken olay ayrımı (talep / yayım) bu manual süzgecinden ÖNCE gelmelidir.
+    if (quote.source === 'manual') {
+      return json({ ok: true, atlandi: true, skipped: 'manual_source', quote_id: quote.id }, 200)
+    }
+
     // ── İDEMPOTENCY ────────────────────────────────────────────────────────────────
     // Tetik yeniden kurulur, uç elle yeniden çağrılır, migration yeniden koşar — hepsinde bu
     // uç ikinci kez çağrılabilir. Damga DB'de tutulur (bellekte değil): aynı teklif için

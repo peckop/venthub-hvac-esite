@@ -1,0 +1,206 @@
+{
+ "vortice-vort-commercial-in-line-circular": {
+  "sku": "VRT-16107",
+  "kisaAd": {
+   "tr": null,
+   "en": null
+  },
+  "unopim": {
+   "tr": {
+    "short": "<ul><li>Debi (en çok): 340 – 1800 m³/h</li><li>Basınç (en çok): 343 – 706 Pa</li><li>Ses basıncı · en düşük hız, 3 m: 30,8 – 52,4 dB(A)</li><li>Kanal çapı: Ø100 – Ø315 mm</li></ul>",
+    "desc": "<h3>Küçük çap · Ø100–Ø150 Q</h3><p>CA 100 MD (16107), CA 125 MD (16108), CA 150 Q MD (16109): 60/85 W, en yüksek hızda 340–500 m³/h ve 343–383 Pa (s.43).</p><h3>Orta çap · Ø150–Ø200</h3><p>CA 150 MD (16153), CA 200 MD (16155): 110/155 W, en yüksek hızda 770–1050 m³/h ve 471–530 Pa (s.43).</p><h3>Büyük çap · Ø250–Ø315</h3><p>CA 250 MD (16156), CA 315 MD (16157): 200 ve 280 W, en yüksek hızda 1300–1800 m³/h ve 549–706 Pa (s.43).</p><p><em>Kaynak: Vortice Commercial Ventilation In-Line Fans kataloğu (191875)</em></p>"
+   },
+   "en": {
+    "short": "<ul><li>Airflow (max): 340 – 1800 m³/h</li><li>Pressure (max): 343 – 706 Pa</li><li>Sound pressure · minimum speed, 3 m: 30.8 – 52.4 dB(A)</li><li>Duct diameter: Ø100 – Ø315 mm</li></ul>",
+    "desc": "<h3>Small diameter · Ø100–Ø150 Q</h3><p>CA 100 MD (16107), CA 125 MD (16108), CA 150 Q MD (16109): 60/85 W, 340–500 m³/h and 343–383 Pa at maximum speed (p.43).</p><h3>Medium diameter · Ø150–Ø200</h3><p>CA 150 MD (16153), CA 200 MD (16155): 110/155 W, 770–1050 m³/h and 471–530 Pa at maximum speed (p.43).</p><h3>Large diameter · Ø250–Ø315</h3><p>CA 250 MD (16156), CA 315 MD (16157): 200 and 280 W, 1300–1800 m³/h and 549–706 Pa at maximum speed (p.43).</p><p><em>Source: Vortice Commercial Ventilation In-Line Fans catalogue (191875)</em></p>"
+   }
+  },
+  "canli": {
+   "kaynak": {
+    "en": "Source: Vortice Commercial Ventilation In-Line Fans catalogue (191875)",
+    "tr": "Kaynak: Vortice Commercial Ventilation In-Line Fans kataloğu (191875)"
+   },
+   "ozet": [
+    {
+     "b": {
+      "en": "Airflow (max)",
+      "tr": "Debi (en çok)"
+     },
+     "d": {
+      "en": "340 – 1800 m³/h",
+      "tr": "340 – 1800 m³/h"
+     }
+    },
+    {
+     "b": {
+      "en": "Pressure (max)",
+      "tr": "Basınç (en çok)"
+     },
+     "d": {
+      "en": "343 – 706 Pa",
+      "tr": "343 – 706 Pa"
+     }
+    },
+    {
+     "b": {
+      "en": "Sound pressure · minimum speed, 3 m",
+      "tr": "Ses basıncı · en düşük hız, 3 m"
+     },
+     "d": {
+      "en": "30.8 – 52.4 dB(A)",
+      "tr": "30,8 – 52,4 dB(A)"
+     }
+    },
+    {
+     "b": {
+      "en": "Duct diameter",
+      "tr": "Kanal çapı"
+     },
+     "d": {
+      "en": "Ø100 – Ø315 mm",
+      "tr": "Ø100 – Ø315 mm"
+     }
+    }
+   ],
+   "hangisi": [
+    {
+     "ad": {
+      "en": "Small diameter · Ø100–Ø150 Q",
+      "tr": "Küçük çap · Ø100–Ø150 Q"
+     },
+     "ne": {
+      "en": "CA 100 MD (16107), CA 125 MD (16108), CA 150 Q MD (16109): 60/85 W, 340–500 m³/h and 343–383 Pa at maximum speed.",
+      "tr": "CA 100 MD (16107), CA 125 MD (16108), CA 150 Q MD (16109): 60/85 W, en yüksek hızda 340–500 m³/h ve 343–383 Pa."
+     }
+    },
+    {
+     "ad": {
+      "en": "Medium diameter · Ø150–Ø200",
+      "tr": "Orta çap · Ø150–Ø200"
+     },
+     "ne": {
+      "en": "CA 150 MD (16153), CA 200 MD (16155): 110/155 W, 770–1050 m³/h and 471–530 Pa at maximum speed.",
+      "tr": "CA 150 MD (16153), CA 200 MD (16155): 110/155 W, en yüksek hızda 770–1050 m³/h ve 471–530 Pa."
+     }
+    },
+    {
+     "ad": {
+      "en": "Large diameter · Ø250–Ø315",
+      "tr": "Büyük çap · Ø250–Ø315"
+     },
+     "ne": {
+      "en": "CA 250 MD (16156), CA 315 MD (16157): 200 and 280 W, 1300–1800 m³/h and 549–706 Pa at maximum speed.",
+      "tr": "CA 250 MD (16156), CA 315 MD (16157): 200 ve 280 W, en yüksek hızda 1300–1800 m³/h ve 549–706 Pa."
+     }
+    }
+   ]
+  }
+ },
+ "vortice-lineo-quiet": {
+  "sku": "VRT-17160",
+  "kisaAd": {
+   "tr": "Lineo Quiet",
+   "en": "Lineo Quiet"
+  },
+  "unopim": {
+   "tr": {
+    "short": "<ul><li>Ses basıncı · gövde, 3 m: 9,9 – 48,3 dB(A)</li><li>Ses basıncı · emiş, 3 m: 20,2 – 58,4 dB(A)</li><li>Debi (en çok): 260 – 2890 m³/h</li><li>Kanal çapı: Ø100 – Ø315 mm</li></ul>",
+    "desc": "<h3>AC motor (Quiet)</h3><p>Modele göre 2 ya da 3 hızlı AC motor (s.10); tabloda en düşük, orta ve en yüksek hız değerleri verilir, 50 Hz besleme. Hız TRIO-LINEO 503 seçici ya da C5 0.5, C 1.5, C 2.5 hız ayarlayıcılarla seçilir (s.18, 21).</p><h3>Zamanlayıcılı AC (Quiet T)</h3><p>Ø100–Ø200 için T sürümü: zamanlayıcı en yüksek hızda çalışmayı programlar; süre kurulumda 3–20 dk arasında ayarlanır. Teknik değerler aynı çaplı Quiet modeliyle aynı satırdadır (s.5, 18).</p><p><em>Kaynak: Vortice LINEO kataloğu (Mayıs 2026 baskısı) · s.18–21</em></p>"
+   },
+   "en": {
+    "short": "<ul><li>Sound pressure · casing, 3 m: 9.9 – 48.3 dB(A)</li><li>Sound pressure · intake, 3 m: 20.2 – 58.4 dB(A)</li><li>Airflow (max): 260 – 2890 m³/h</li><li>Duct diameter: Ø100 – Ø315 mm</li></ul>",
+    "desc": "<h3>AC motor (Quiet)</h3><p>AC motor with 2 or 3 speeds depending on the model (p.10); the table gives minimum, medium and maximum speed values, 50 Hz supply. The speed is selected with the TRIO-LINEO 503 selector or the C5 0.5, C 1.5, C 2.5 speed controllers (p.18, 21).</p><h3>AC with timer (Quiet T)</h3><p>T version for Ø100–Ø200: the timer programmes operation at maximum speed; the time is set at installation between 3 and 20 min. Technical values are in the same row as the Quiet model of the same diameter (p.5, 18).</p><p><em>Source: Vortice LINEO catalogue (May 2026 edition) · p.18–21</em></p>"
+   }
+  },
+  "canli": {
+   "kaynak": {
+    "en": "Source: Vortice LINEO catalogue (May 2026 edition) · p.18–21",
+    "tr": "Kaynak: Vortice LINEO kataloğu (Mayıs 2026 baskısı) · s.18–21"
+   },
+   "ozet": [
+    {
+     "b": {
+      "en": "Sound pressure · casing, 3 m",
+      "tr": "Ses basıncı · gövde, 3 m"
+     },
+     "d": {
+      "en": "9.9 – 48.3 dB(A)",
+      "tr": "9,9 – 48,3 dB(A)"
+     }
+    },
+    {
+     "b": {
+      "en": "Sound pressure · intake, 3 m",
+      "tr": "Ses basıncı · emiş, 3 m"
+     },
+     "d": {
+      "en": "20.2 – 58.4 dB(A)",
+      "tr": "20,2 – 58,4 dB(A)"
+     }
+    },
+    {
+     "b": {
+      "en": "Airflow (max)",
+      "tr": "Debi (en çok)"
+     },
+     "d": {
+      "en": "260 – 2890 m³/h",
+      "tr": "260 – 2890 m³/h"
+     }
+    },
+    {
+     "b": {
+      "en": "Duct diameter",
+      "tr": "Kanal çapı"
+     },
+     "d": {
+      "en": "Ø100 – Ø315 mm",
+      "tr": "Ø100 – Ø315 mm"
+     }
+    }
+   ],
+   "hangisi": [
+    {
+     "ad": {
+      "en": "EC motor (Quiet ES)",
+      "tr": "EC motor (Quiet ES)"
+     },
+     "ne": {
+      "en": "The motor is a 2-speed EC. Each speed is set at installation, or the unit runs at one speed adjusted with a 0–10 V signal. The table has values for 4, 6, 8 and 10 V. 50/60 Hz supply. Draws less power than the AC version of the same diameter; example Ø150: 31 W at 10 V, 50 W for AC at maximum speed. Separate product: Lineo Quiet ES.",
+      "tr": "Motor iki hızlı EC'dir. Her hız kurulumda ayarlanır ya da birim tek hızda 0–10 V sinyaliyle ayarlanır. Tabloda 4, 6, 8 ve 10 V değerleri vardır. 50/60 Hz besleme. Aynı çapta AC sürümünden düşük güç çeker; örnek Ø150: 10 V’ta 31 W, AC en yüksek hızda 50 W. Ayrı ürün: Lineo Quiet ES."
+     },
+     "seri": "vortice-lineo-quiet-es",
+     "filtre": {
+      "motor": "EC"
+     }
+    },
+    {
+     "ad": {
+      "en": "AC motor (Quiet)",
+      "tr": "AC motor (Quiet)"
+     },
+     "ne": {
+      "en": "AC motor with 2 or 3 speeds depending on the model; values are given for minimum, medium and maximum speed, 50 Hz supply. The speed is selected with the TRIO-LINEO 503 selector or the C5 0.5, C 1.5, C 2.5 speed controllers.",
+      "tr": "Modele göre 2 ya da 3 hızlı AC motor; tabloda en düşük, orta ve en yüksek hız değerleri verilir, 50 Hz besleme. Hız TRIO-LINEO 503 seçici ya da C5 0.5, C 1.5, C 2.5 hız ayarlayıcılarla seçilir."
+     },
+     "filtre": {
+      "motor": "AC"
+     }
+    },
+    {
+     "ad": {
+      "en": "AC with timer (Quiet T)",
+      "tr": "Zamanlayıcılı AC (Quiet T)"
+     },
+     "ne": {
+      "en": "T version for Ø100–Ø200: the timer programmes operation at maximum speed; the time is set at installation between 3 and 20 min. Technical values are in the same row as the Quiet model of the same diameter.",
+      "tr": "Ø100–Ø200 için T sürümü: zamanlayıcı en yüksek hızda çalışmayı programlar; süre kurulumda 3–20 dk arasında ayarlanır. Teknik değerler aynı çaplı Quiet modeliyle aynı satırdadır."
+     },
+     "filtre": {
+      "has_timer": true
+     }
+    }
+   ]
+  }
+ }
+}

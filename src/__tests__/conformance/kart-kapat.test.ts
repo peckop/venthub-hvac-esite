@@ -84,6 +84,19 @@ describe('INV-KART-KAPAT-1 · birlesmisPrliAcikKartlar', () => {
     expect(r.cok).toEqual([{ no: 'ARC-2', prler: [11, 12] }])
   })
 
+  it('ARC-443: tek PR\'i "(sürüyor)" işaretli kart bilerek açıktır; tek değil cok kovasına düşer, işaretsiz ve "(kapatır)" tek kalır', () => {
+    const r = KK.birlesmisPrliAcikKartlar(
+      [acik('ARC-1'), acik('ARC-2'), acik('ARC-3')],
+      [
+        { number: 10, body: 'Kanban: ARC-1 (sürüyor)', mergedAt: BIRLESTI },
+        { number: 11, body: 'Kanban: ARC-2', mergedAt: BIRLESTI },
+        { number: 12, body: 'Kanban: ARC-3 (kapatır)', mergedAt: BIRLESTI },
+      ],
+    )
+    expect(r.tek.map((k) => k.no)).toEqual(['ARC-2', 'ARC-3'])
+    expect(r.cok.map((k) => k.no)).toEqual(['ARC-1'])
+  })
+
   it('⭐SABOTAJ: birleşmemiş PR kartı işaretlemez', () => {
     const r = KK.birlesmisPrliAcikKartlar([acik('ARC-1')], [{ number: 10, body: GOVDE('ARC-1'), mergedAt: null }])
     expect(r.tek).toEqual([])

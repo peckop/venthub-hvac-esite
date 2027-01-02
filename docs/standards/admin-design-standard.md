@@ -1051,7 +1051,7 @@ kolon arar.
 | | |
 |---|---|
 | **Örnekler** | `view_admin_orders` (2026-02-25) · `view_admin_returns` (2026-08-18) |
-| **`security_invoker` ZORUNLU** | View, çağıranın yetkisiyle çalışır; taban tabloların RLS'i aynen uygulanır. Varsayılan (definer) davranış, müşterinin BAŞKASININ kaydını görmesine yol açar. |
+| **`security_invoker` ZORUNLU** | View, çağıranın yetkisiyle çalışır; taban tabloların RLS'i aynen uygulanır. Varsayılan (definer) davranış, müşterinin BAŞKASININ kaydını görmesine yol açar. **Tek muafiyet (ALT-409): `view_admin_returns`** `security_invoker=false` çalışır, çünkü yönetici alanları (`admin_notes`, `refund_amount`) tabloda müşteri oturumuna kapalıdır; koşul: kiracı süzgeci (`jwt_tenant_id()`), yönetici kapısı (`is_admin_user()`) ve `security_barrier=true` görünümün İÇİNDE. Başka görünüme genişletilmez. |
 | **JOIN `LEFT` olur** | `INNER` olsaydı RLS ana satırı gizlediği anda çocuk satır da kaybolur ve yetki eksiği "kayıt yok" gibi görünürdü — §6.1'deki sessiz-boş sınıfının aynısı. |
 | **Yalnız `SELECT` grant'i** | View bir OKUMA yüzeyidir. Yazma (statü güncelleme, CAS) taban tabloda kalır; view'a yazma grant'i vermek ikinci bir yazma yolu doğururdu. |
 | **Bilinen tavan** | Hesaplanmış view kolonuna indeks konamaz; `ILIKE` sıralı okumadır. Darlaşırsa yol: taban tabloda materyalize kolon + `pg_trgm` GIN indeksi (eklenti kurulu). |

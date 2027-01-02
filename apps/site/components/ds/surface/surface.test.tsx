@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useRef } from 'react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { secimYaz } from '../../kabuk/cerez-kayit'
 import { AyarKalipCtx } from '../shell/ayarKalip'
 import {
   Badge,
@@ -68,6 +70,23 @@ describe('Badge', () => {
       )
       expect(screen.getByText('Kabul').getAttribute('data-durum')).toBe('kabul')
       expect(screen.getByText('Başka').hasAttribute('data-durum')).toBe(false)
+    } finally {
+      kabuk.remove()
+    }
+  })
+
+  it('sunucu çıktısı panelde bile zeminsiz (hidrasyon uyuşmazlığı yok); istemci gerçek değere geçer', () => {
+    document.documentElement.dataset.gorsel = '2'
+    const kabuk = document.createElement('div')
+    kabuk.setAttribute('data-panel-shell', '')
+    document.body.append(kabuk)
+    try {
+      // renderToString sunucu anlık görüntüsünü kullanır: panel işaretleri belgede olsa da dolu hap seçilmez.
+      const html = renderToString(<Badge sinif="hukum" durum="kabul">Kabul</Badge>)
+      expect(html).not.toContain('data-durum')
+      expect(html).toContain('background:transparent')
+      const { container } = render(<Badge sinif="hukum" durum="kabul">Kabul</Badge>)
+      expect(container.querySelector('[data-durum="kabul"]')).not.toBeNull()
     } finally {
       kabuk.remove()
     }
@@ -295,6 +314,7 @@ describe('SwipeRow', () => {
   })
 
   it('sola eşiğin ötesine çekip bırakınca sağdaki eylem çalışır, eşiğin altında çalışmaz', () => {
+    secimYaz({ islevsel: true }) // ALT-488: ipucu kaydı İşlevsel çerez grubundandır; izin yoksa okunmaz
     window.localStorage.setItem('vh-ipucu-kaydir', '1') // ilk-satır ipucu animasyonunu atla
     const kaldir = vi.fn()
     const { container } = render(<SwipeRow sag={{ ad: 'Kaldır', onClick: kaldir, ton: 'sil' }}>Satır</SwipeRow>)
@@ -392,6 +412,35 @@ describe('Panel', () => {
     )
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(kapat).toHaveBeenCalledTimes(2)
+  })
+
+  it('mobilde aşağı çekerek kapatma da Esc gibi davranır: yazı varsa sorar, sorma verilen panel sormaz (TSR-346)', async () => {
+    /* jsdom TouchEvent'e dokunma noktalarını vermez; olay elle üretilir. */
+    const dokun = (hedef: Element, tur: 'touchstart' | 'touchmove' | 'touchend', y = 0) => {
+      const olay = new Event(tur, { bubbles: true, cancelable: true })
+      Object.defineProperty(olay, 'touches', { value: tur === 'touchend' ? [] : [{ clientX: 0, clientY: y }] })
+      act(() => { hedef.dispatchEvent(olay) })
+    }
+    const asagiCek = () => { const baslik = screen.getByText('Form'); dokun(baslik, 'touchstart', 0); dokun(baslik, 'touchmove', 200); dokun(baslik, 'touchend') }
+    const yaz = () => { const alan = screen.getByRole('textbox', { name: 'Not' }); act(() => alan.focus()); fireEvent.input(alan, { target: { value: 'yeni yazı' } }) }
+    const kapat = vi.fn()
+    const { rerender } = render(
+      <Panel acik mobil baslik="Form" onKapat={kapat} metin={PANEL_METIN}>
+        <label>Not<textarea defaultValue="" /></label>
+      </Panel>,
+    )
+    yaz(); asagiCek()
+    expect(screen.getByRole('alertdialog').textContent).toContain('Kaydedilmemiş değişiklik var')
+    expect(kapat).not.toHaveBeenCalled()
+    rerender(
+      <Panel acik mobil sorma baslik="Form" onKapat={kapat} metin={PANEL_METIN}>
+        <label>Not<textarea defaultValue="" /></label>
+      </Panel>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Düzenlemeye dön' }))
+    yaz(); asagiCek()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    await waitFor(() => expect(kapat).toHaveBeenCalledTimes(1))
   })
 
   it('Tab odağı pencerede döndürür (son öğeden ilk öğeye)', () => {

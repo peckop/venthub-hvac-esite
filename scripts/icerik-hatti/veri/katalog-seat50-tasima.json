@@ -1,0 +1,11 @@
+{
+ "is": "ops832f",
+ "aciklama": "SEAT 50 (3 model): kaynakta iki çalışma noktası var (Qv/Sp tablosu). Yüksek nokta max_static_pressure_pa ve ses noise_lpa_3m_db olur; alt nokta min_static_pressure_pa'da kalır; max_total_pressure_pa'daki yanlış adlı değer (aynı sayı) kalkar. Hiçbir nokta 'nominal' yazılmaz.",
+ "kaynak": "seat-brochure-2024-11.pdf s.20 (SEAT 50): 930 d/dk '3165 | 723 | 79 | 58' ve '5100 | 533 | 78 | 58'; 1450 d/dk '4935 | 1757 | 88 | 68' ve '7950 | 1300 | 88 | 67' (sütunlar Qv m3/h, Sp Pa, LwA, LpA 3 m)",
+ "model": 3,
+ "satirlar": {
+  "SEA-51501000": { "yuksek_statik_pa": 723, "alt_statik_pa": 533, "ses_lpa_3m_db": 58 },
+  "SEA-51502000": { "yuksek_statik_pa": 1757, "alt_statik_pa": 1300, "ses_lpa_3m_db": 68 },
+  "SEA-51502003": { "yuksek_statik_pa": 1757, "alt_statik_pa": 1300, "ses_lpa_3m_db": 68 }
+ }
+}

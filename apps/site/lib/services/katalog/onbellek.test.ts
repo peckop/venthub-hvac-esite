@@ -4,7 +4,8 @@ import { DILLER, type Dil } from '@/lib/dil'
 import { etiket, etiketCoz } from '@/lib/tazeleme/etiket'
 // test-destek, `next/cache`i içe alan './onbellek'ten ÖNCE gelir (AsyncLocalStorage kurulumu, test-destek.ts başı).
 import { sahteNextOnbellegi } from './test-destek'
-import { ONBELLEK_EMNIYET_SN, katalogOnbellegi, sayfaAdresi, type KatalogOnbellekGirdisi } from './onbellek'
+import { okumaOlcumuKapsaminda } from './okuma-olcumu'
+import { ONBELLEK_EMNIYET_SN, katalogOnbellegi, onbellegiAtlayarak, sayfaAdresi, type KatalogOnbellekGirdisi } from './onbellek'
 
 /**
  * URN-193: katalog okumalarının kalıcı veri önbelleği sarmalı. `unstable_cache` GERÇEKTİR (Next'in kodu); yalnız render
@@ -43,6 +44,16 @@ describe('katalogOnbellegi: kalıcı önbellek', () => {
     expect(depo.yazimlar).toHaveLength(1)
   })
 
+  it('onbellegiAtlayarak kapsamında önbellekteki girdi OKUNMAZ ve yazılmaz (URN-436: doğrudan okuma eski iç parça sunmaz)', async () => {
+    const oku = vi.fn<() => Promise<string>>().mockResolvedValueOnce('eski').mockResolvedValue('yeni')
+    expect(await katalogOnbellegi(girdi(oku))).toBe('eski')
+    const yazim = depo.yazimlar.length
+    expect(await onbellegiAtlayarak(() => katalogOnbellegi(girdi(oku)))).toBe('yeni')
+    expect(depo.yazimlar).toHaveLength(yazim)
+    // Kapsam dışında eski girdi hâlâ önbellekte.
+    expect(await katalogOnbellegi(girdi(oku))).toBe('eski')
+  })
+
   it('null sonuç (satır yok) da önbelleklenir: yeni satırın INSERT etiketi onu düşürür (bkz. yukleyici.tazeleme.test.ts)', async () => {
     const oku = vi.fn(async () => null)
     expect(await katalogOnbellegi(girdi(oku))).toBeNull()
@@ -54,6 +65,24 @@ describe('katalogOnbellegi: kalıcı önbellek', () => {
     await katalogOnbellegi(girdi(async () => 1))
     expect(ONBELLEK_EMNIYET_SN).toBe(86400)
     expect(depo.yazimlar.map((y) => y.revalidate)).toEqual([ONBELLEK_EMNIYET_SN])
+  })
+})
+
+describe('katalogOnbellegi: ölçüm anahtarı değiştirmez (URN-436; Next sabit anahtarı geri çağrı metnini içerir)', () => {
+  it('ölçümsüz dolan parça ölçümlü koşuda isabet sayılır ve tersi; okuma bir kez çalışır', async () => {
+    const oku = vi.fn(async () => ({ n: 1 }))
+    await katalogOnbellegi(girdi(oku))
+    const { olcum } = await okumaOlcumuKapsaminda(() => katalogOnbellegi(girdi(oku)))
+    expect(olcum.parcalar).toHaveLength(1)
+    expect(olcum.parcalar[0]?.isabet).toBe(true)
+    expect(oku).toHaveBeenCalledTimes(1)
+
+    depo.temizle()
+    const oku2 = vi.fn(async () => ({ n: 2 }))
+    await okumaOlcumuKapsaminda(() => katalogOnbellegi(girdi(oku2)))
+    await katalogOnbellegi(girdi(oku2))
+    expect(oku2).toHaveBeenCalledTimes(1)
+    expect(depo.yazimlar).toHaveLength(1)
   })
 })
 

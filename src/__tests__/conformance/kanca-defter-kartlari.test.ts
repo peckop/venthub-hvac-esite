@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest'
 
 const req = createRequire(import.meta.url)
 const KOK = path.resolve(__dirname, '..', '..', '..')
-const D = req(path.join(KOK, 'scripts/hijyen/defter-kartlari.cjs')) as {
+const D = req(path.join(KOK, 'scripts/hijyen/defter-uret.cjs')).kartlari as {
   yaniKartlar: (h: unknown[]) => { no: string; baslik: string; durum: string; bitti: boolean; sahip: string; kapanis: string }[]
   kartlariOku: (ad: string, k: { oku: (ad: string) => unknown }) => { durum: string; kartlar?: unknown[]; sebep?: string }
   metniYaz: (m: string, ad: string, k: unknown[], t: string) => string | null
@@ -102,7 +102,7 @@ describe('INV-DEFTER-KANBAN-1 · yazma ve kontrol', () => {
 })
 
 describe('INV-DEFTER-KANBAN-1 · kısa başlık (OPS: sayfada kart no değil iş görünsün)', () => {
-  const K = req(path.join(KOK, 'scripts/hijyen/defter-kartlari.cjs')) as { kisaBaslik: (t: string, n?: number) => string }
+  const K = req(path.join(KOK, 'scripts/hijyen/defter-uret.cjs')).kartlari as { kisaBaslik: (t: string, n?: number) => string }
   it('önek atılır, ilk öbek alınır', () => {
     expect(K.kisaBaslik('ARC-291: DEFTER = KANBAN\'DAN ÜRETİLİR — defter:<ad> etiketi, uzun ayrıntı')).toBe("DEFTER = KANBAN'DAN ÜRETİLİR")
     expect(K.kisaBaslik('URN-160: Adres tablosu hazır. İkinci cümle burada')).toBe('Adres tablosu hazır')

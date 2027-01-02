@@ -36,6 +36,8 @@ const withBundleAnalyzer = bundleAnalyzer({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     reactStrictMode: true,
+    // ALT-332: derlemede işçi başına aynı anda en çok 2 sayfa (varsayılan 8); küçük veritabanı zaman aşımına düşüyordu.
+    experimental: { staticGenerationMaxConcurrency: 2 },
     typedRoutes: true,
     // Güvenlik karnesi 2026-11 C4 (OPS-211): `X-Powered-By: Next.js` başlığı çerçeveyi her yanıtta ilan
     // ediyordu. Bekçi: INV-CSP-RAPOR-1 (src/app/api/csp-rapor/__tests__/basliklar.test.ts).

@@ -54,8 +54,10 @@ describe('INV-RLS-COVERAGE-CI-1 — RLS rol kapsamı kapısı CI işine bağlı'
   it('ölçemeyeceği durumda KOŞMAZ — ön-kontrole bağlı', () => {
     const bas = wf.indexOf('  rls-role-coverage:')
     const govde = wf.slice(bas, bas + 900)
-    expect(govde).toMatch(/needs:\s*db-gate-precheck/)
-    expect(govde).toMatch(/if:\s*needs\.db-gate-precheck\.outputs\.ready == 'true'/)
+    expect(govde).toMatch(/needs:\s*\[db-gate-precheck, kapi\]/)
+    expect(govde).toMatch(
+      /needs\.db-gate-precheck\.result == 'success' && needs\.db-gate-precheck\.outputs\.ready == 'true' && needs\.kapi\.outputs\.atla != 'true'/,
+    )
   })
 
   it('iş SINIRSIZ değil — asılan iş paylaşılan havuzu yakar', () => {

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { PqCurveNote } from './PqCurveNote';
-import { egriAra as ara, kesisim, hukum } from '../data/fanEgrisi'; /* hesap tek yerde */
+import { egriAra as ara, kesisim, hukum, YETER_ESIK } from '../data/fanEgrisi'; /* hesap tek yerde */
 
 /**
  * **S5 ile doğrulanmadı** (ds-cevap-2026-10-22 madde 2): parça 10-21 gecesi çizilmiş, Recep kararıyla (0d) geçersiz sayılan dosyadan kuruldu; DS Kontrol'de S5 ile yan yana ölçülür, fark varsa S5'e göre düzelir.
@@ -90,10 +90,10 @@ export function Performance({ cap, kademeler: ham = [], ihtiyac, onIhtiyac, kade
   const Q = I.debi != null && I.debi > 0 ? +I.debi : null, P = I.basinc !== null && I.basinc >= 0 ? +I.basinc : null;
   const gir = Q != null && P != null;
   const K = kademelerTemiz.map((k, i) => { const x = gir ? kesisim(k.pq, Q, P) : null, r = x && Q != null ? x.q / Q : null; return { ...k, i, x, r, h: hukum(r) }; });
-  const onerilen = gir ? K.findIndex((k) => k.r != null && k.r >= 1) : -1;
+  const onerilen = gir ? K.findIndex((k) => k.r != null && k.r >= YETER_ESIK) : -1;
   const kd = kademe !== undefined ? kademe : icK;
   const sel = typeof kd === 'number' && K[kd] ? kd : (onerilen >= 0 ? onerilen : K.length - 1), S = K[sel]!;
-  const W = kutuW || (mobil ? 360 : 640), Hh = mobil ? 260 : 330, mL = 52, mR = 14, mT = 14, mB = 34;
+  const W = kutuW || (mobil ? 360 : 640), Hh = mobil ? 260 : 330, mL = 52, mR = 26 /* URN-422 (21, EK): son x etiketi ("2.000") 4 px dışarıda kalıyordu; sağ iç boşluk +12 */, mT = 14, mB = 34;
   let qM = Math.max(...K.map((k) => k.pq[k.pq.length - 1]![0]), Q ? Q * 1.1 : 0), pM = Math.max(...K.map((k) => Math.max(...k.pq.map((p) => p[1]))), P ? P * 1.15 : 0);
   const sx = nice(qM), sy = nice(pM); qM = Math.ceil(qM / sx) * sx; pM = Math.ceil(pM / sy) * sy;
   const X = (q: number) => mL + (q / qM) * (W - mL - mR), Y = (p: number | null) => mT + (1 - (p ?? 0) / pM) * (Hh - mT - mB);

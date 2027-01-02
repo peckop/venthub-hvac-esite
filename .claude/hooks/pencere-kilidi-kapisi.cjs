@@ -2,7 +2,10 @@
 'use strict'
 
 /**
- * PreToolUse hook (matcher SendMessage) — PENCERE KİLİDİ KAPISI (ARC-212).
+ * PreToolUse hook (matcher SendMessage ve mcp__ccd_session_mgmt__send_message) — PENCERE KİLİDİ KAPISI (ARC-212, ARC-420).
+ *
+ * İKİNCİ KANAL (ARC-420): `send_message` alıcısı `session_id` alanındadır ve hep bir oturumdur (alt ajan yok), bu yüzden
+ * departmana çözülmeyen alıcı reddedilir. Tek istisna departman penceresinden "parent" (onu başlatan OPS).
  *
  * NİÇİN: Recep "başka pencere açma" dediğinde bunu OPS `node scripts/board/pencere-kilidi.cjs --koy ARAC` ile yazar;
  * kural hafızada durunca OPS iki gün üst üste çiğnedi. Bu kanca kilidi gönderim anında okur: alıcı izinli değilse
@@ -52,8 +55,9 @@ function calistir() {
   } catch {
     return
   }
-  if (!girdi || girdi.tool_name !== 'SendMessage') return
-  const alici = girdi.tool_input && girdi.tool_input.to
+  const ccd = !!girdi && girdi.tool_name === 'mcp__ccd_session_mgmt__send_message'
+  if (!girdi || (girdi.tool_name !== 'SendMessage' && !ccd)) return
+  const alici = girdi.tool_input && (ccd ? girdi.tool_input.session_id : girdi.tool_input.to)
   if (typeof alici !== 'string' || !alici.trim()) return
 
   const kilit = modul()
@@ -70,7 +74,10 @@ function calistir() {
   }
 
   const mesaj = girdi.tool_input && typeof girdi.tool_input.message === 'string' ? girdi.tool_input.message : ''
-  const sonuc = kilit.karar({ kilit: o.kilit, alici, gonderenRol: gonderenRoluBul(girdi, kilit), mesaj, gelen: kilit.gelenOku() })
+  const gonderenRol = gonderenRoluBul(girdi, kilit)
+  if (ccd && alici === 'parent' && gonderenRol && gonderenRol !== kilit.DAIMA_IZINLI) return
+  const cozum = ccd && kilit.aliciCoz(alici).tip === 'ad' ? { tip: 'kimlik-cozulemedi' } : undefined
+  const sonuc = kilit.karar({ kilit: o.kilit, alici, cozum, gonderenRol, mesaj, gelen: kilit.gelenOku() })
   if (sonuc.izin) return
 
   const koyulma = kilit.saatOnce(o.kilit.koyulma)

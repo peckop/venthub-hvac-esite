@@ -1,7 +1,9 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { unstable_cache } from 'next/cache'
 import type { Dil } from '@/lib/dil'
 import { adresUret } from '@/lib/rota'
 import type { RotaTuru } from '@/lib/rota/tipler'
+import { parcaOlcuruBaslat } from './okuma-olcumu'
 
 /**
  * Katalog okumalarının KALICI veri önbelleği (URN-193; plan §2.11, rendering-cache-standard.md satır ~141). Webhook'un
@@ -57,7 +59,19 @@ export interface KatalogOnbellekGirdisi<T> {
   oku: () => Promise<T>
 }
 
+const ATLA = new AsyncLocalStorage<true>()
+
+/**
+ * `fn` kapsamında HİÇBİR `katalogOnbellegi` parçası önbellekten okumaz ve yazmaz: okuma doğrudan veritabanına gider (URN-436: `anlik` düşürmeden
+ * sonra Next önbelleği eski dönerse son çare). Dış `unstable_cache` içinde iç parçalar zaten önbellek okumaz; dış önbellek DIŞINDAKİ doğrudan okumada
+ * iç parçalar eski girdi sunabilirdi, bu kapsam onu kapatır.
+ */
+export function onbellegiAtlayarak<T>(fn: () => Promise<T>): Promise<T> {
+  return ATLA.run(true, fn)
+}
+
 export async function katalogOnbellegi<T>(g: KatalogOnbellekGirdisi<T>): Promise<T> {
+  if (ATLA.getStore() === true) return g.oku()
   let etiketler: string[]
   try {
     etiketler = [...new Set(g.diller.flatMap((dil) => g.etiketler(g.kiraciId, dil)))]
@@ -69,7 +83,19 @@ export async function katalogOnbellegi<T>(g: KatalogOnbellekGirdisi<T>): Promise
   // Girdiler `encodeURIComponent` ile kodlanır: Next anahtar parçalarını ',' ile birleştirir, kodlanmayan virgül iki
   // farklı girdi çiftini aynı anahtara indirirdi.
   const anahtar = [ANAHTAR_ONEKI, g.ad, g.kiraciId, g.diller.join('+'), ...g.girdiler.map(encodeURIComponent)]
-  return unstable_cache(g.oku, anahtar, { tags: etiketler, revalidate: ONBELLEK_EMNIYET_SN })()
+  // Soğuk yol ölçümü (URN-436): kapsam yoksa `olcer` undefined'dır ve çağrı eskisiyle aynıdır (tek `getStore()` aramasından başka iş yok).
+  const olcer = parcaOlcuruBaslat(g.ad)
+  // ANAHTAR KURALI: Next 16 `unstable_cache` sabit anahtarı `cb.toString()` + anahtar parçalarıdır. `unstable_cache`'e giden işlev HER İKİ durumda aynı sabit
+  // metinli sarmalayıcı olmalı; ölçümlü koşuda `g.oku` yerine `olcer.sar(g.oku)` verilirse aynı parça iki ayrı anahtara yazılır (soğuk koşunun doldurduğunu
+  // öteki sayfalar bulamaz). Parçaları `ad` + kiracı + dil + girdiler ayırır (her çağrı noktasının `ad`ı tektir).
+  const cagri = olcer === undefined ? g.oku : olcer.sar(g.oku)
+  const onbellekli = unstable_cache(() => cagri(), anahtar, { tags: etiketler, revalidate: ONBELLEK_EMNIYET_SN })
+  if (olcer === undefined) return onbellekli()
+  try {
+    return await onbellekli()
+  } finally {
+    olcer.bitir()
+  }
 }
 
 /**

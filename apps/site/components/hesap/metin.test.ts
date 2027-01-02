@@ -27,8 +27,8 @@ describe('hesapMetniDilden · yalnız hesabım anahtarları, iki dilde dolu', ()
     }
   })
 
-  it('tam sözlük taşınmaz: değer sayısı yüz dolayında, sözlüğün onda biri bile değil', () => {
-    expect(Object.keys(hesapMetniDilden('tr')).length).toBeLessThan(100)
+  it('tam sözlük taşınmaz: yalnız hesap ekranlarının anahtarları (250 altı), sözlüğün kırkta biri bile değil', () => {
+    expect(Object.keys(hesapMetniDilden('tr')).length).toBeLessThan(250)
   })
 
   it('anahtar kümesinde yineleme yok; HAZIR ve EK kümeleri ayrık', () => {

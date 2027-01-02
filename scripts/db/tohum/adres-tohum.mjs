@@ -25,7 +25,7 @@
  *   4. Görseli olmayan model için görsel satırı YAZILMAZ (görsel uydurulmaz); o model taslak kalır.
  *   5. `tohum-yer-tutucu` kategorisi ve ona bağlı seriler/modeller taslak kalır (`yayinPlani` bunları dışarıda bırakır).
  * ⛔ Bu değerler (kod `tohum-yer-tutucu`, ad "YER TUTUCU") canlıya yazan hiçbir yüzeyde bulunamaz:
- * `src/__tests__/conformance/tohum-yer-tutucu-kapisi.test.ts` depoyu tarar.
+ * `src/__tests__/conformance/tohum-degerleri-kapisi.test.ts` depoyu tarar.
  *
  * ══════════════════════════════════════════════════════════════════════════════
  * SLUG KURALI (apps/site/lib/rota/kural.ts, A1-A3)

@@ -19,6 +19,9 @@
  *   6. YEREL-ÖZGÜN DOSYA KAPISI (ARC-190): node_modules/.next/graphify-out/coverage/test-results dışında, ana deponun git
  *      geçmişinde (`log --all -m --raw`) adı HİÇ geçmeyen ya da içeriği geçmişteki hiçbir blob ile eşleşmeyen dosya (gitignore'lu ölçüm çıktısı, not, .env, csv/json dahil) yok.
  *      Varsa kopya ATLANIR, dosya listesi kayda yazılır; istisna yok. Geçmiş okunamazsa hiçbir şey silinmeden durur (çıkış 6).
+ *   7. SİLME KAPISI KARARI (ARC-456): scripts/hijyen/agac-silme-kapisi.cjs her kopya için çağrılır (K1 kimlik, K2 uzakta var,
+ *      K3 temiz, K4 ilan + itiraz penceresi, K5 yok sayılan hepsi üretilmiş); karar `SILINEBILIR` değilse ya da kapı ölçemezse ATLANIR.
+ *      Yıkıcı adımdan hemen önce bir kez daha sorulur.
  *
  * SİLME YÖNTEMİ (karar 88, 09-23 olayı: `git worktree remove` junction'dan geçip ana deponun node_modules'ünü sildi):
  *   a. kopya DERİNLİK SINIRSIZ taranır (artik-sil `tara`, bağlantıya girmez); TÜM bağlantılar (junction/symlink, iç içe pnpm
@@ -99,6 +102,32 @@ function tumBaglantilar(yol) {
   return tara(yol).baglantilar
 }
 
+/**
+ * SİLME KAPISI KARARI (ARC-456): kapı (scripts/hijyen/agac-silme-kapisi.cjs) K1 kimlik, K2 uzakta var, K3 temiz, K4 ilan +
+ * itiraz penceresi, K5 yok sayılan hepsi üretilmiş koşullarını BİRDEN okur; bu araç kendi denetimlerine ek olarak yalnız
+ * kapının `SILINEBILIR` kararı varsa siler. Karar kapıdan alınır, burada yeniden hesaplanmaz. Ölçülemezse (çıkış 2, boş ya da
+ * bozuk çıktı, zaman aşımı) KAPALI: silme. İlan dosyası kapının kendi dizinindedir; araç başka bir kopyadan koşarsa ilan bulunmaz,
+ * K4 düşer ve silmez (güvenli yön). Kapı bu araçla AYNI kopyadan çağrılır.
+ */
+const KAPI = path.join(__dirname, '..', 'scripts', 'hijyen', 'agac-silme-kapisi.cjs')
+function kapiKarari(yol) {
+  const r = spawnSync(process.execPath, [KAPI, '--agac', yol, '--json'], { cwd: ana, encoding: 'utf8', timeout: 5 * 60 * 1000, windowsHide: true, maxBuffer: 64 * 1024 * 1024 })
+  if (r.error || r.status === 2 || !r.stdout) return { ok: false, sebep: 'kapı ölçemedi (çıkış ' + r.status + (r.error ? ', ' + r.error.code : '') + ')' }
+  try {
+    // Karar HEDEFE bağlanır: kapı --agac değerini ada çevirip süzer; aynı adlı başka bir kopya varsa birden çok sonuç döner,
+    // sonuclar[0] başka ağacın kararı olabilir. Tam tek sonuç ve yol eşleşmesi yoksa KAPALI (güvenlik taraması, ARC-456).
+    const sonuclar = JSON.parse(r.stdout).sonuclar
+    if (!Array.isArray(sonuclar) || sonuclar.length !== 1 || norm(sonuclar[0].agac) !== norm(yol)) {
+      return { ok: false, sebep: 'kapı çıktısı hedefle eşleşmedi (aynı adlı başka kopya olabilir)' }
+    }
+    const s = sonuclar[0]
+    if (s.karar === 'SILINEBILIR') return { ok: true }
+    return { ok: false, sebep: 'kapı ' + (s ? s.karar : 'karar yok') + (s && s.engeller ? ': ' + s.engeller.join(' | ') : '') }
+  } catch {
+    return { ok: false, sebep: 'kapı çıktısı okunamadı' }
+  }
+}
+
 let gecmis
 try {
   gecmis = gecmisKumesi(ana)
@@ -142,6 +171,8 @@ for (const h of hedefler) {
       kayitYaz({ yol: h.yol, sonuc: 'atlandi', sebep: 'yerel-ozgun-dosya', toplam: kapi.toplam, dosyalar: kapi.dosyalar, ayrinti: kapi.sebep })
       continue
     }
+    const kapiK = kapiKarari(yol)
+    if (!kapiK.ok) { atla('silme kapısı: ' + kapiK.sebep); continue }
     const baglantilar = tumBaglantilar(yol)
     const disari = baglantilar.filter((b) => b.disarida)
     if (!GERCEK) {
@@ -160,6 +191,8 @@ for (const h of hedefler) {
     // Yarış sertleştirmesi (ARC-190 doğrulama): kapıdan geçtikten sonra eklenen dosya için yıkıcı adımdan hemen önce yeniden dene.
     const kapi2 = yerelOzgunKapisi(yol, gecmis)
     if (!kapi2.ok) throw new Error('silme öncesi kapı yeniden koşuldu: ' + kapi2.sebep)
+    const kapiK2 = kapiKarari(yol)
+    if (!kapiK2.ok) throw new Error('silme öncesi silme kapısı yeniden koşuldu: ' + kapiK2.sebep)
     git(ana, ['worktree', 'remove', '--force', yol], 30 * 60 * 1000)
     if (anaBinVardi && !fs.existsSync(anaBin)) {
       console.error('ANA DEPO node_modules/.bin silme sonrası kayboldu — DURDU. Onarım: pnpm install (ana depo).')

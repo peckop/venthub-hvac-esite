@@ -1,0 +1,38 @@
+{
+ "fanlar": [
+  "duct-fans",
+  "acid-resistant-fans",
+  "smoke-exhaust-fans",
+  "roof-fans",
+  "axial-industrial-fans",
+  "chimney-fans",
+  "bathroom-toilet-fans",
+  "industrial-ceiling-fans",
+  "centrifugal-fans",
+  "plug-fans",
+  "cabinet-fans"
+ ],
+ "kontrol": [
+  "frequency-converters",
+  "speed-controllers"
+ ],
+ "sartlandirma": [
+  "water-coil-duct-heaters",
+  "electric-duct-heaters",
+  "dehumidifiers"
+ ],
+ "igk": [
+  "ducted-central-hrv",
+  "single-room-hrv"
+ ],
+ "perde": [
+  "unheated-air-curtains",
+  "electric-heated-air-curtains"
+ ],
+ "siginak": [
+  "shelter-ventilation"
+ ],
+ "aksesuar": [
+  "spare-parts-sensors"
+ ]
+}

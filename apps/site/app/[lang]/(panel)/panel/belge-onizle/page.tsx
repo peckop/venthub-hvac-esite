@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { BelgeOnizle } from '@/components/ds/belge/BelgeOnizle'
-import { dilMi } from '@/lib/dil'
+import { dilMi, dilParams } from '@/lib/dil'
 import { panelKapisi } from '@/lib/yetki'
 import { belgeMetniDilden } from './metin-dilden'
 import '@/styles/belge-cikti.css'
@@ -27,7 +27,7 @@ export default async function BelgeOnizleSayfasi({
   searchParams: Promise<Sorgu>
 }) {
   await panelKapisi()
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   const sorgu = await searchParams
   return (

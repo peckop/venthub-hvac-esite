@@ -1,7 +1,18 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
-import { YAYINDA, listeSonucu, secim } from './sorgu'
+import { YAYINDA, listeOku, secim } from './sorgu'
 import { SSS_KOLONLARI, type KatalogKategoriSss } from './tipler'
+
+/**
+ * Bütün kategorilerin yayındaki soru-cevapları, tek okuma (arama önerisi: kategori başına sorgu atılmaz). Sıra `(kategori, sira)`.
+ * Genişletilmiş okumadır: yükleyici kategori liste etiketiyle etiketler (SSS satırı olayı `listeler: kategori` ile onu düşürür).
+ */
+export async function tumSss(supabase: SupabaseClient<Database>): Promise<KatalogKategoriSss[]> {
+  return listeOku(
+    'katalog_kategori_sss',
+    supabase.from('katalog_kategori_sss').select(secim(SSS_KOLONLARI)).eq('durum', YAYINDA).order('kategori_id').order('sira').order('id'),
+  )
+}
 
 /**
  * Bir kategorinin yayındaki soru-cevapları, `sira` sırasıyla (`(kategori, sira)` tekildir, M2; `id` yalnız ikinci anahtardır).
@@ -12,12 +23,8 @@ import { SSS_KOLONLARI, type KatalogKategoriSss } from './tipler'
  */
 export async function kategoriSss(supabase: SupabaseClient<Database>, kategoriId: string): Promise<KatalogKategoriSss[]> {
   if (kategoriId === '') return []
-  const yanit = await supabase
-    .from('katalog_kategori_sss')
-    .select(secim(SSS_KOLONLARI))
-    .eq('kategori_id', kategoriId)
-    .eq('durum', YAYINDA)
-    .order('sira')
-    .order('id')
-  return listeSonucu('katalog_kategori_sss', yanit)
+  return listeOku(
+    'katalog_kategori_sss',
+    supabase.from('katalog_kategori_sss').select(secim(SSS_KOLONLARI)).eq('kategori_id', kategoriId).eq('durum', YAYINDA).order('sira').order('id'),
+  )
 }

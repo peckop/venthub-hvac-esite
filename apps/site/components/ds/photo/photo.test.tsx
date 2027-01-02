@@ -77,3 +77,12 @@ describe('ImageViewer', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 })
+
+describe('PhotoStage yükleme kipi (ALT-454)', () => {
+  it('varsayılan kart görseli eager, tembel kart görseli lazy yüklenir', () => {
+    const { container, rerender } = render(<PhotoStage src="https://medya.venthub.com.tr/a.webp" alt="a" boy="kart" />)
+    expect(container.querySelector('img')?.getAttribute('loading')).toBe('eager')
+    rerender(<PhotoStage src="https://medya.venthub.com.tr/a.webp" alt="a" boy="kart" tembel />)
+    expect(container.querySelector('img')?.getAttribute('loading')).toBe('lazy')
+  })
+})

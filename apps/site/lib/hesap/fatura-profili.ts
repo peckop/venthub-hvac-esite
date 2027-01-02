@@ -81,11 +81,13 @@ export interface FaturaProfiliGirdisi {
   last_name?: string | null
   /** Kurumsal: zorunlu. Bireyselde yok sayılır (null yazılır). */
   company_name?: string | null
-  tax_number: string
+  /** Kurumsal: zorunlu. Bireysel: T.C. kimlik no isteğe bağlıdır (HB-44); boş ya da null verilirse null yazılır. */
+  tax_number: string | null
   tax_office?: string | null
-  city: string
-  district: string
-  address_line: string
+  /** Adres alanları İSTEĞE BAĞLIDIR (STS-82, prototip: fatura bilgisinde adres yok; canlı kolonlar nullable). Boş ya da verilmeyen = null yazılır. */
+  city?: string | null
+  district?: string | null
+  address_line?: string | null
   /** Verilmezse 'TR'. */
   country?: string
   /** `true` ise kayıttan sonra varsayılan profil yapılır. */
@@ -98,6 +100,11 @@ const SECIM = secim(FATURA_PROFILI_OKUNAN_KOLONLAR)
 
 function bosMu(deger: string | null | undefined): boolean {
   return deger === undefined || deger === null || deger.trim() === ''
+}
+
+/** Kırpılmış değer; verilmemiş, null ya da yalnız boşluksa null (isteğe bağlı adres alanları boş dizge olarak yazılmaz). */
+function bosaNull(deger: string | null | undefined): string | null {
+  return bosMu(deger) ? null : (deger?.trim() ?? null)
 }
 
 /** Verilmiş ama boş bırakılmış mı (yamada: alan hiç verilmediyse boş sayılmaz). */
@@ -169,7 +176,7 @@ export async function faturaProfiliOlustur(
 ): Promise<HesapSonucu<{ profil: HesapFaturaProfili }>> {
   const bireysel = girdi.profile_type === 'individual'
   const adEksik = bireysel ? bosMu(girdi.first_name) || bosMu(girdi.last_name) : bosMu(girdi.company_name)
-  if (adEksik || bosMu(girdi.tax_number) || bosMu(girdi.city) || bosMu(girdi.district) || bosMu(girdi.address_line)) {
+  if (adEksik || (!bireysel && bosMu(girdi.tax_number))) {
     return hata('gecersiz_girdi')
   }
   const oturum = await oturumKullanicisi(supabase)
@@ -181,11 +188,11 @@ export async function faturaProfiliOlustur(
     first_name: bireysel ? (girdi.first_name ?? null) : null,
     last_name: bireysel ? (girdi.last_name ?? null) : null,
     company_name: bireysel ? null : (girdi.company_name ?? null),
-    tax_number: girdi.tax_number,
+    tax_number: bosMu(girdi.tax_number) ? null : (girdi.tax_number?.trim() ?? null),
     tax_office: girdi.tax_office ?? null,
-    city: girdi.city,
-    district: girdi.district,
-    address_line: girdi.address_line,
+    city: bosaNull(girdi.city),
+    district: bosaNull(girdi.district),
+    address_line: bosaNull(girdi.address_line),
     is_default: false,
     country: girdi.country ?? 'TR',
   }
@@ -208,7 +215,17 @@ export async function faturaProfiliGuncelle(
   id: string,
   yama: FaturaProfiliYamasi,
 ): Promise<HesapSonucu<{ profil: HesapFaturaProfili }>> {
-  if (id.trim() === '' || bosVerildi(yama.tax_number) || bosVerildi(yama.city) || bosVerildi(yama.district) || bosVerildi(yama.address_line)) {
+  // Boş vergi no yalnız bireysel tür AÇIKÇA verilmişse geçer (null yazılır); türü bilinmeyen ya da kurumsal yamada reddedilir.
+  const vergiNoBosVerildi = yama.tax_number === null || bosVerildi(yama.tax_number ?? undefined)
+  // Tür değişimi satırdaki eski numarayı yeni türde bırakmasın: tür verilen yama vergi no'yu da verir ve biçim türe uyar
+  // (bireysel boş ya da 11 hane; kurumsal 10 ya da 11 hane). Biçim güvencesi formdakiyle aynıdır, sunucuda yinelenir.
+  const turVarVergiYok = yama.profile_type !== undefined && yama.tax_number === undefined
+  const vergiBicimiKotu =
+    yama.profile_type !== undefined &&
+    !bosMu(yama.tax_number) &&
+    !(yama.profile_type === 'individual' ? /^\d{11}$/ : /^\d{10,11}$/).test(yama.tax_number?.trim() ?? '')
+  if (turVarVergiYok || vergiBicimiKotu) return hata('gecersiz_girdi')
+  if (id.trim() === '' || (vergiNoBosVerildi && yama.profile_type !== 'individual')) {
     return hata('gecersiz_girdi')
   }
 
@@ -223,11 +240,12 @@ export async function faturaProfiliGuncelle(
     patch.first_name = null
     patch.last_name = null
   }
-  if (yama.tax_number !== undefined) patch.tax_number = yama.tax_number
+  if (yama.tax_number !== undefined) patch.tax_number = bosMu(yama.tax_number) ? null : yama.tax_number
   if (yama.tax_office !== undefined) patch.tax_office = yama.tax_office
-  if (yama.city !== undefined) patch.city = yama.city
-  if (yama.district !== undefined) patch.district = yama.district
-  if (yama.address_line !== undefined) patch.address_line = yama.address_line
+  // Adres alanları isteğe bağlı: verilmediyse (undefined) satırdaki değere dokunulmaz, boş ya da null verilirse null yazılır.
+  if (yama.city !== undefined) patch.city = bosaNull(yama.city)
+  if (yama.district !== undefined) patch.district = bosaNull(yama.district)
+  if (yama.address_line !== undefined) patch.address_line = bosaNull(yama.address_line)
   if (yama.country !== undefined) patch.country = yama.country
   if (yama.is_default === false) patch.is_default = false
 

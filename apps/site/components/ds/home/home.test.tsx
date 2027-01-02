@@ -9,6 +9,7 @@ import { ApplicationTile } from './ApplicationTile'
 import { BrandTile } from './BrandTile'
 import { GuideCard } from './GuideCard'
 import { GuideShowcase } from './GuideShowcase'
+import { OlcuBaglam } from '../shell/KiyasBaglam'
 import { HomeHero, type HomeHeroUrun } from './HomeHero'
 import { SpaceStory } from './SpaceStory'
 import { StepCard } from './StepCard'
@@ -125,6 +126,21 @@ describe('StepCard', () => {
     expect(screen.getByRole('img', { name: 'Tamamlandı' }).textContent).toBe('✓')
     expect((await axe(container)).violations).toEqual([])
   })
+
+  it('TL-32 (kabul turu D2, 375): numara yazısı telefonda da 17 px (28 px daire); önceden telefonda 13 px', () => {
+    const { rerender } = render(<StepCard no={1} metin="Ürün seçin" />)
+    const sayi = () => screen.getByText('1') as HTMLElement
+    expect(sayi().style.fontSize).toBe('var(--size-editorial)')
+    expect(sayi().style.width).toBe('40px')
+    rerender(
+      <OlcuBaglam.Provider value={true}>
+        <StepCard no={1} metin="Ürün seçin" />
+      </OlcuBaglam.Provider>,
+    )
+    expect(sayi().style.fontSize).toBe('var(--size-editorial)')
+    expect(sayi().style.width).toBe('28px')
+    expect(sayi().style.fontWeight).toBe('700')
+  })
 })
 
 describe('SpaceStory', () => {
@@ -136,6 +152,14 @@ describe('SpaceStory', () => {
     expect((await axe(container)).violations).toEqual([])
     rerender(<SpaceStory tam gorsel="/g.jpg" baslik="X" dugme={{ ad: 'Git', href: 'javascript:alert(1)' }} />)
     expect(screen.getByRole('link', { name: 'Git' }).getAttribute('href')).toBe('#')
+  })
+
+  it('UA-73: tam kipte metin kutusu masaüstünde content-box (max-width yalnız içeriği sınırlar), telefonda varsayılan', () => {
+    const { container, rerender } = render(<SpaceStory tam gorsel="/g.jpg" baslik="Mağaza" metin="Metin" />)
+    const kutu = () => container.querySelector('h2')?.parentElement as HTMLElement
+    expect(kutu().style.boxSizing).toBe('content-box')
+    rerender(<SpaceStory tam mobil gorsel="/g.jpg" baslik="Mağaza" metin="Metin" />)
+    expect(kutu().style.boxSizing).toBe('')
   })
 })
 
@@ -219,6 +243,12 @@ describe('WelcomeGuide', () => {
     expect(screen.getAllByRole('link', { name: 'Genel' })[0]?.getAttribute('aria-current')).toBe('true')
     expect((await axe(container)).violations).toEqual([])
   })
+  it('telefonda "Sık aranan" çip satırı negatif kenar boşluğu taşımaz (kap zaten kenara taşıyor; 375\'te yatay taşma 391 idi)', () => {
+    render(<WelcomeGuide {...temel} mobil />)
+    const grup = screen.getByRole('group', { name: 'Sık aranan' })
+    expect(grup.style.marginLeft).not.toContain('calc(-1')
+    expect(grup.style.marginRight).not.toContain('calc(-1')
+  })
   it('onClick verilen mekân yerinde döner (gezinme kesilir); verilmeyen bağlantı normal gezinir', () => {
     const sec = vi.fn()
     render(<WelcomeGuide {...temel} mahaller={[mahaller[0]!, { ...mahaller[1]!, onClick: sec }]} />)
@@ -242,5 +272,39 @@ describe('WelcomeGuide', () => {
     const { unmount } = render(<WelcomeGuide {...temel} />)
     unmount()
     expect(birak).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('WelcomeGuide: hikaye ve atlaBicim (URN-212, prototip AnaSayfa.dc.html)', () => {
+  const sec = vi.fn()
+  const ortak = {
+    baslik: 'Mutfak',
+    mahaller: [{ id: 'm', ad: 'Mutfak', href: '/mutfak', secili: true }],
+    hikaye: { baslik: 'Koku içeride kalmasın', metin: 'Davlumbaz tek başına yetmez.' },
+    atla: { etiket: 'Bu seçimde, aşağıda', liste: [{ ad: 'Davlumbaz fanı', onClick: sec }], tumu: { ad: 'Tüm çözümler', href: '/mutfak' } },
+  }
+
+  it('prop verilmezse çıktı atlaBicim="liste" ile birebir aynıdır ve hikâye çizilmez', () => {
+    const varsayilan = renderToString(<WelcomeGuide {...ortak} />)
+    expect(varsayilan).toBe(renderToString(<WelcomeGuide {...ortak} atlaBicim="liste" />))
+    expect(varsayilan).toBe(renderToString(<WelcomeGuide {...ortak} hikaye={undefined} />))
+    expect(varsayilan).not.toContain('Koku içeride kalmasın')
+    expect(varsayilan).toContain('Davlumbaz fanı')
+  })
+
+  it('atlaBicim="serit": hikâye kutusu ve hap şeridi çizilir, atlama çağrılır', () => {
+    render(<WelcomeGuide {...ortak} atlaBicim="serit" />)
+    expect(screen.getByText('Koku içeride kalmasın')).toBeTruthy()
+    expect(screen.getByText('Davlumbaz tek başına yetmez.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Davlumbaz fanı/ }))
+    expect(sec).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('link', { name: 'Tüm çözümler' }).getAttribute('href')).toBe('/mutfak')
+  })
+
+  it('serit: mekân sekmesi varken hikâye yoksa yuva görünmez yer tutar', () => {
+    const { container } = render(<WelcomeGuide {...ortak} hikaye={undefined} atlaBicim="serit" />)
+    const yuva = container.querySelector('[data-hikaye]') as HTMLElement
+    expect(yuva.getAttribute('aria-hidden')).toBe('true')
+    expect(yuva.style.visibility).toBe('hidden')
   })
 })

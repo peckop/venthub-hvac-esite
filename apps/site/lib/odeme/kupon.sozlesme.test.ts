@@ -141,13 +141,12 @@ describe('kuponYanitiCoz · Edge\'in gerçek çıktılarıyla (başarı yalnız 
   })
 
   const RED_ORNEKLERI: Array<[string, number, Record<string, unknown>, KuponRedSebebi]> = [
-    ['süresi dolmuş/pasif/limit/alt sınır', 200, { valid: false, reason: 'not_applicable' }, 'not_applicable'],
-    ['bulunamadı', 404, { valid: false, reason: 'not_found' }, 'not_found'],
+    ['uygulanamayan kod (tek yanıt: bulunamadı/süresi dolmuş/pasif/limit/alt sınır/sıfır indirim)', 200, { valid: false, reason: 'invalid_code' }, 'invalid_code'],
     ['biçimsiz kod', 400, { valid: false, reason: 'invalid_code' }, 'invalid_code'],
     ['geçersiz ara toplam', 400, { valid: false, reason: 'invalid_subtotal' }, 'invalid_subtotal'],
-    ['sıfır indirim', 200, { valid: false, reason: 'zero_discount' }, 'zero_discount'],
     ['veritabanı hatası', 500, { valid: false, reason: 'db_error' }, 'db_error'],
     ['iç hata', 500, { valid: false, reason: 'internal', details: 'ham istisna metni' }, 'internal'],
+    ['hız sayacı ölçülemedi (503)', 503, { valid: false, reason: 'internal' }, 'internal'],
   ]
 
   it.each(RED_ORNEKLERI)('red: %s (%i) → sebep ve sözlük anahtarı', (_ad, durum, govde, sebep) => {
@@ -235,7 +234,7 @@ describe('INV-SOZLESME-KUPON-2 (yeni site) · çözücü YALNIZ şemadaki yanıt
 
   it.each([
     ['geçerli', { valid: true, discount_amount: 10, final_total: 90, normalized_code: 'A', ...ZEHIRLI }],
-    ['red', { valid: false, reason: 'not_found', details: 'd', ...ZEHIRLI }],
+    ['red', { valid: false, reason: 'invalid_code', details: 'd', ...ZEHIRLI }],
     ['altyapı', { error: 'rate_limited', ...ZEHIRLI }],
   ])('%s gövdesi: okunan alanlar ⊆ KUPON_YANITI_ALANLARI ∪ {error}; şema dışı alanlara dokunulmaz', (_ad, govde) => {
     const okunan = okunanAnahtarlar(govde)
@@ -309,8 +308,8 @@ describe('INV-SOZLESME-KUPON-2 (yeni site) · red sebebi ve altyapı hatası eş
   it('sabotaj: şemaya yeni değer eklenip eşleme güncellenmezse ya da bir değer eşlemeden düşerse ölçüt KIRMIZI', () => {
     const yeniSema = [...KOK_KUPON_RED_SEBEPLERI, 'fraud_suspected']
     expect(anahtarFarki(Object.keys(KUPON_RED_ANAHTARLARI), yeniSema)).toEqual({ eksik: ['fraud_suspected'], fazla: [] })
-    const eksikEsleme = Object.keys(KUPON_RED_ANAHTARLARI).filter((a) => a !== 'not_found')
-    expect(anahtarFarki(eksikEsleme, KOK_KUPON_RED_SEBEPLERI)).toEqual({ eksik: ['not_found'], fazla: [] })
+    const eksikEsleme = Object.keys(KUPON_RED_ANAHTARLARI).filter((a) => a !== 'db_error')
+    expect(anahtarFarki(eksikEsleme, KOK_KUPON_RED_SEBEPLERI)).toEqual({ eksik: ['db_error'], fazla: [] })
     const eksikAltyapi = Object.keys(KUPON_ALTYAPI_ANAHTARLARI).filter((a) => a !== 'rate_limited')
     expect(anahtarFarki(eksikAltyapi, KOK_KUPON_ALTYAPI_HATALARI)).toEqual({ eksik: ['rate_limited'], fazla: [] })
   })

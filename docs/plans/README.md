@@ -31,7 +31,7 @@
 | `saas-funding-and-packaging-2026-06.md` | SaaS paketleme + fonlama hazırlığı |
 | `faz0-kit-contract-2026-06-13.md` | DataTableKit arayüz sözleşmesi (kit yaşadıkça geçerli) |
 
-## ✅ BİTTİ (tarihsel evrak — iş master'da, brief arşivlik)
+## ✅ BİTTİ (tarihsel evrak — iş master'da; aşağıdaki dosyalar 24 Aralık 2026'da `docs/archive/` altına taşındı, HRT-165; `tasarim-kod-plani-v2-2026-09-25.md` ve `-v2.1-` de oraya gitti, yerine `tasarim-kod-plani-v2.2-2026-10-05.md` geçer)
 
 | Dosya | Kapanış |
 |---|---|

@@ -39,7 +39,7 @@ const K = require('./kart-not-sayimi.cjs')
 const REPO = path.resolve(__dirname, '..', '..')
 const { VeriHatasi, gunAdi, gunGecerli, bugun, notSayilir } = K
 /** Kart numarası, tek harf sonekli olanlar dahil ("ALT-37e", "TSR-10b": 10-08'de üç PR sonek yüzünden kartsız göründü). */
-const KART_NO = /\b([A-Z]{2,5}-\d+[a-z]?)\b/
+const KART_NO = require('./kart-no.cjs').aramaNo('', '[a-z]?')
 const PR_SONU = /\(#(\d{2,6})\)\s*$/
 /**
  * Bot PR'ı (dependabot): başlık "chore(deps…):", "chore(ci…):" ya da "chore(tools…):" ile başlar (10-08: #1749, #1695; "tools" =

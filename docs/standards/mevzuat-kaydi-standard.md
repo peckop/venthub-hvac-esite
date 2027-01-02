@@ -26,11 +26,16 @@ EMC ve alçak gerilim, makine emniyeti, yangın ve duman tahliyesi, F-gaz, yapı
 
 **Kapsam dışı:**
 
-- Hukuki ticaret metinleri (KVKK, mesafeli satış, e-ticaret): `legal-compliance-standard.md`'nin
-  alanıdır ve şirket kuruluşuna bağlı bekleyen konudur.
+- Hukuki ticaret metinlerinin kendisi (KVKK, mesafeli satış, e-ticaret): bu kayda girmez; `legal-compliance-standard.md`'nin
+  alanıdır ve o cetvelin sahibi MEVZUAT'tır (HRT-162, 24 Aralık 2026): tüketici kanunu, Mesafeli Sözleşmeler Yönetmeliği (cayma hakkı,
+  süresi, bedel iadesi), e-ticaret ve ticari ileti izni, KVKK hükümleri; sitedeki yasal metinlerin ve ödeme adımı onaylarının denetimi.
+  Hüküm maddesiyle o cetvelde verilir; kanıt dosyaları `docs/mevzuat/kanit/` altında TR-TUK-*, TR-KVKK-* adıyla tutulabilir. Yasal metni yazıp sayfaya koymak URUN'de; hukukçu teyidi ve dış yazışma Recep'te; KVKK veri
+  işleme envanteri OPS'ta.
 - Fatura, vergi ve muhasebe mevzuatı (hesap planı, belge düzeni, KDV, kanunen kabul edilmeyen
   gider, e-fatura/e-defter): MUHASEBE departmanının alanıdır (`docs/roller/MUHASEBE.md`,
-  4 Aralık 2026). Sitedeki yasal metinlerin fatura taahhüdü `legal-compliance-standard.md`'de kalır.
+  4 Aralık 2026). Sitedeki yasal metinlerin fatura taahhüdü `legal-compliance-standard.md`'de kalır. Sınır: müşterinin hakkı ve sitenin müşteriye ne söyleyip
+  onaylattığı MEVZUAT; o işlemin belgesi, vergisi ve defter kaydı MUHASEBE (kesişim: `docs/muhasebe/defter.md` B-17, B-32, K-13, MD-55);
+  ortak metin değişikliğinde sahibi MEVZUAT, MUHASEBE belge yönünü denetler.
 
 ---
 
@@ -140,7 +145,7 @@ yeniden tanımlamaz, uygular:
 - ⛔Kayıtta tarih tahmin edilmez. Bulunamayan tarih `null` ve `notlar`da "bulunamadı" olur.
 - ⛔Kayıt canlı veriye yazmaz. Bir ürün sayfasının değişmesi gerekiyorsa MEVZUAT **liste** üretir,
   sayfayı KATALOG değiştirir (M6).
-- ⛔Hukuki ticaret metinleri bu kayda girmez (M0).
+- ⛔Hukuki ticaret metinleri bu kayda girmez; `legal-compliance-standard.md`'de tutulur (M0).
 
 ---
 
@@ -241,6 +246,7 @@ Dayanak: uygunluk model bazında beyan edilir (1253/2014 ve 1254/2014 bilgi şar
   kaydı değiştiren yalnız AB-2024/1834 R(04) (ilişki notu eklendi); üç yayım tarihi taban metin
   başlığından kesinleşti (2024/1834, 1999/92, 2024/1781). Ölçülemeyen: 2024/573 ve 1254/2014 taban
   metin sha farkı (eski girdide ham/metin ayrımı yok), sonraki M5 turunda.
+- 2026-12-24 — M0: internet satışı ve kişisel veri mevzuatı görev olarak MEVZUAT'a verildi; cetvel `legal-compliance-standard.md` (HRT-162).
 - 2026-12-11 — M5: düzeltme metni ve açık çelişki satırları eklendi (MVZ-26 öz-değerlendirme, OPS onayı).
   Olay: AB 2024/1834 R(05) 6 Kasım'da okunmadı; AB 2023/1230 R(01) okunmadan uygulama tarihi 14 Ocak
   2027 yazıldı, doğrusu 20 Ocak 2027, çelişki 28 gün açık kaldı (PR #2741 düzeltti).

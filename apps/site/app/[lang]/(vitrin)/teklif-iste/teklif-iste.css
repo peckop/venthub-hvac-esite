@@ -1,0 +1,38 @@
+/* Teklif iste sayfası (STS-45; şartname TK-5, TK-6, TK-38). Prototip `TeklifFormu.dc.html` helmet stili birebir. */
+
+/* TK-6: eksik alan çerçevesi (kiremit, 2 px; form içinde dış çizgi ofset 4). */
+[data-vh-teklif] [data-hata='1'] {
+  box-shadow: 0 0 0 2px hsl(var(--action-terracotta-deep));
+  outline: 2px solid hsl(var(--action-terracotta-deep));
+  outline-offset: 4px;
+}
+
+/* TK-30/TK-35 (STS-85): "Gönder" sonrası ilk eksik alana kaydırılınca alan yapışkan başlığın altında kalmaz (kabuk çapa payı). */
+[data-vh-teklif] [data-form-alan] {
+  scroll-margin-top: var(--capa-pay);
+}
+
+/* TK-38: telefonda başlık mobil boyda, yan sütun statik ve tam genişlik. */
+[data-vh-teklif][data-mob='1'] h1 {
+  font-size: var(--size-h1-mobil) !important;
+}
+[data-vh-teklif][data-mob='1'] [data-tf-yan] {
+  position: static !important;
+  max-width: none !important;
+}
+
+/* STS-83 (şartname TT-29, Tasarım 375 ölçümü): talep alındı ekranında telefonda hesap önerisi dahil her düğme en az 44 px;
+   DS sade düğme mobil kabukta 40 px çiziliyordu (--dugme-boy-sade), basma alanı değil görünen boy 44'e çıkar. */
+[data-vh-talep-alindi][data-mob='1'] button,
+[data-vh-talep-alindi][data-mob='1'] a[role='button'] {
+  min-height: var(--hedef-min);
+}
+
+/* TK-5: 1180 altında yan sütun ana sütunun altına düşer. */
+@media (max-width: 1179px) {
+  [data-vh-teklif] [data-tf-yan] {
+    position: static !important;
+    max-width: none !important;
+    flex-basis: 100% !important;
+  }
+}

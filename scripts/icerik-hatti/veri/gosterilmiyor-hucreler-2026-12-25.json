@@ -1,0 +1,573 @@
+{
+ "tarih": "2026-12-25",
+ "aciklama": "KTL-321: araç GOSTERILMIYOR sınıfına aldığı hücreler (canlı boş, kaynakta değer var, prototip bu değeri ekranda GÖSTERMİYOR: föy ve kart-dili satırında yok). Kalıcı prototip kopyasıyla her koşuda doğrulanır; bu listeden biri kopyada gösterilir olursa A1 olur ve test kırmızı verir.",
+ "prototip_surumu": "1797973264-4836",
+ "sayi": 113,
+ "hucreler": [
+  {
+   "sku": "AVE-13010",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-13011",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-ENKEC155",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-ENKEC190",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-ENKEC250",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-ENKEC310",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-ENKEC355",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-ENKEC450",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-ENKEC500",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-ENKEC630",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS10014225",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS311280",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS351290",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS351471",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS401480",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS4512132",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS451480",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS5012160",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS501490",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS5624100",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS6314112",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS7114132",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS8014160",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NS9014200",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX10034250",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX313290",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX353290",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX353471",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX4032112",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX403480",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX4532132",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX453490",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX5032160",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX503490",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX5634100",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX6334132",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX7144160",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX8034180",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "AVE-NX9034200",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "SEA-51350000",
+   "alan": "max_delivery_m3h",
+   "kural": "debi"
+  },
+  {
+   "sku": "SEA-51350000",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-11104",
+   "alan": "max_delivery_m3h",
+   "kural": "debi"
+  },
+  {
+   "sku": "VRT-11105",
+   "alan": "max_delivery_m3h",
+   "kural": "debi"
+  },
+  {
+   "sku": "VRT-11117",
+   "alan": "max_delivery_m3h",
+   "kural": "debi"
+  },
+  {
+   "sku": "VRT-15260",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15261",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15262",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15263",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15264",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15265",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15266",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15267",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15268",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15269",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15270",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15271",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15272",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15273",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15274",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15275",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15276",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15277",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15278",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15279",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15301",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15302",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15303",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15304",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15305",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15306",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15307",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15308",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15309",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15310",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-15311",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-253080106XN",
+   "alan": "rpm_max",
+   "kural": "devir"
+  },
+  {
+   "sku": "VRT-253090106XE",
+   "alan": "rpm_max",
+   "kural": "devir"
+  },
+  {
+   "sku": "VRT-30119",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30134",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30135",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30136",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30138",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30141",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30142",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30143",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30144",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30146",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30149",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30150",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30151",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30152",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30153",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30154",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30155",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30156",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30157",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30158",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30159",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30160",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30161",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30162",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30163",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30164",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30165",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30166",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30167",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30168",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30185",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30186",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30187",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30188",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30189",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  },
+  {
+   "sku": "VRT-30190",
+   "alan": "max_pressure_pa",
+   "kural": "basinc"
+  }
+ ]
+}

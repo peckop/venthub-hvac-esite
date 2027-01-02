@@ -31,7 +31,8 @@ import { resolveTls } from '../../katalog/katalog-sayim.mjs'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_KOK = path.join(__dirname, '..', '..', '..')
 const SORGU_YOLU = path.join(__dirname, 'anon-yazma-nobetcisi.sql')
-const ILAN_YOLU = path.join(REPO_KOK, 'docs', 'anon-yazma-politika-ilani.json')
+const GRANT_SORGU_YOLU = path.join(__dirname, 'anon-yazma-grant-nobetcisi.sql')
+const ILAN_YOLU =path.join(REPO_KOK, 'docs', 'anon-yazma-politika-ilani.json')
 
 /** İlan kalemini karşılaştırma anahtarına indirger. */
 const anahtar = (t, p) => `${t}::${p}`
@@ -66,9 +67,12 @@ async function main() {
   const client = new pg.Client({ connectionString: temizUrl, ssl: resolveTls() })
   await client.connect()
   let satirlar
+  let grantSatirlari
   try {
     const r = await client.query(sorgu)
     satirlar = r.rows
+    // INV-ANON-YAZMA-2 (ALT-437): tablo düzeyinde anon yazma grant'i taşıyan BÜTÜN public tablolar.
+    grantSatirlari = (await client.query(fs.readFileSync(GRANT_SORGU_YOLU, 'utf8'))).rows
   } finally {
     await client.end()
   }
@@ -100,6 +104,22 @@ async function main() {
   }
 
   console.error('anon-yazma-nobetcisi: TEMIZ — ilan edilmemis yazma politikasi YOK.')
+
+  const grantIlani = new Set(ilan.anon_yazma_grant_ilani?.tablolar ?? [])
+  const grantli = new Set(grantSatirlari.map((g) => g.tablename))
+  const grantIhlalleri = grantSatirlari.filter((g) => !grantIlani.has(g.tablename))
+  const grantOlu = [...grantIlani].filter((t) => !grantli.has(t))
+  console.error(`anon-yazma-nobetcisi: anon yazma grant'i olan ${grantSatirlari.length} tablo, grant ilaninda ${grantIlani.size} kalem.`)
+  if (grantOlu.length > 0) {
+    console.error(`::warning title=anon yazma grant nobetcisi::grant ilaninda OLU kalem var (${grantOlu.join(', ')}) — grant kaldirilmis, ilan bosaltilmali.`)
+  }
+  if (grantIhlalleri.length > 0) {
+    console.error('::error title=anon yazma grant nobetcisi::ILAN EDILMEMIS anon yazma grant\'i var — yeni tablo anon yazma grant\'iyle dogmus olabilir.')
+    for (const g of grantIhlalleri) console.error(`::error::${g.tablename} anon yetkileri: ${g.yetkiler}`)
+    console.error('DUZELT: yeni tablonun migration\'ina `revoke all on table public.<ad> from public, anon, authenticated;` ekle (gerekli yetki sonradan acikca verilir).')
+    process.exit(1)
+  }
+  console.error('anon-yazma-nobetcisi: TEMIZ — ilan edilmemis anon yazma grant\'i YOK.')
 }
 
 main().catch((e) => {

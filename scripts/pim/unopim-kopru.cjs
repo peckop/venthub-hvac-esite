@@ -16,6 +16,7 @@
  */
 const { spawnSync } = require('node:child_process')
 const { istemci, specsCevir } = require('./unopim.cjs')
+const { kimlikKapisi, satirKapisi } = require('./kopru-kimlik-kapisi.cjs')
 
 const KONTEYNER = 'supabase_db_venthub-hvac'
 const HEDEF_DB = 'pim_golge' // SABİT — ortamdan okunmaz
@@ -53,13 +54,17 @@ async function main() {
   const urunler = await urunleriOku(api)
   if (!urunler.length) throw new Error(`UnoPim'de '${AILE}' ailesinde urun yok — koprude yazilacak bir sey yok (bos sonuc basari degil)`)
 
+  const { gecen, atlanan } = kimlikKapisi(urunler)
+  if (atlanan.length) console.log(`  ⚠kimlik kapisi: ${atlanan.length} urun atlandi: ${atlanan.slice(0, 10).map((a) => `${a.sku} (${a.sebep})`).join(', ')}`)
+  if (!gecen.length) throw new Error(`'${AILE}' ailesindeki ${urunler.length} urunun hepsi kimlik kapisinda atlandi — yazilacak bir sey yok (bos sonuc basari degil)`)
+
   const satirlar = []
   const bilinmeyen = new Set()
-  for (const u of urunler) {
+  for (const u of gecen) {
     const { specs, bilinmeyen: b } = specsCevir(u)
     b.forEach((x) => bilinmeyen.add(x))
-    satirlar.push({ sku: u.sku, aile: u.family, ad: u.values?.channel_locale_specific?.default?.en_US?.name ?? null,
-      technical_specs: specs, unopim_guncelleme: u.updated_at })
+    satirlar.push(satirKapisi({ sku: u.sku, aile: u.family, ad: u.values?.channel_locale_specific?.default?.en_US?.name ?? null,
+      technical_specs: specs, unopim_guncelleme: u.updated_at }))
   }
 
   const json = JSON.stringify(satirlar)
@@ -97,7 +102,7 @@ left join lateral (
 where o.aile = ${dolar(AILE)} and (p.sku is null or k.key is not null)
 order by 1;`)
   const farklar = fark ? fark.split('\n') : []
-  console.log(`kopru ${AILE}: UnoPim ${urunler.length} urun · eklenen ${eklenen} · guncellenen ${guncellenen} · degismeyen ${urunler.length - eklenen - guncellenen}`)
+  console.log(`kopru ${AILE}: UnoPim ${urunler.length} urun · eklenen ${eklenen} · guncellenen ${guncellenen} · degismeyen ${satirlar.length - eklenen - guncellenen}`)
   if (bilinmeyen.size) console.log(`  ⚠tanimsiz oznitelik (onizlemeye YAZILMADI): ${[...bilinmeyen].join(', ')}`)
   console.log(`  golge(products) ↔ pim_onizleme farki: ${farklar.length}`)
   for (const f of farklar.slice(0, 20)) console.log('   ', f)

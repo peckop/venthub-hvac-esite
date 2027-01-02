@@ -58,7 +58,7 @@
 
 'use strict'
 
-const { execFileSync } = require('child_process')
+const { execFileSync, spawnSync } = require('child_process')
 const fs = require('fs')
 const path = require('path')
 
@@ -137,6 +137,63 @@ function pullRequestBlogu(onGovde) {
 }
 
 /**
+ * ARC-466: iş içindeki `strategy.matrix` tek eksenli düz listeyi (`eksen: [1, 2, 3]` ya da `- değer` blok) çözer.
+ * cur.matris: {eksen, degerler, cozulemez}. include/exclude/fromJSON/çok eksen/ifade = cozulemez (fail-closed).
+ */
+function matrisSatiri(cur, satir) {
+  if (satir.trim() === '' || /^\s*#/.test(satir)) return
+  const girinti = satir.length - satir.trimStart().length
+  if (girinti <= 4) { cur.matrisIci = false; return }
+  const mk = /^ {6}matrix:[ \t]*(.*)$/.exec(satir)
+  if (mk) {
+    cur.matris = { eksen: null, degerler: [], cozulemez: mk[1].trim() !== '' }
+    cur.matrisIci = true
+    cur.blokEksen = false
+    return
+  }
+  if (girinti <= 6) { cur.matrisIci = false; return }
+  if (!cur.matrisIci) return
+  const m = cur.matris
+  const temiz = (v) => v.trim().replace(/^['"]|['"]$/g, '')
+  const eksen = /^ {8}([A-Za-z0-9_-]+):[ \t]*(.*?)[ \t]*$/.exec(satir)
+  if (eksen) {
+    cur.blokEksen = false
+    if (m.eksen !== null || /^(include|exclude)$/.test(eksen[1])) { m.cozulemez = true; return }
+    m.eksen = eksen[1]
+    const v = eksen[2]
+    if (v === '') { cur.blokEksen = true; return }
+    const dz = /^\[(.*)\]$/.exec(v)
+    if (!dz) { m.cozulemez = true; return }
+    m.degerler = dz[1].split(',').map(temiz).filter((x) => x !== '')
+    return
+  }
+  const oge = /^ {10}-[ \t]*(.+?)[ \t]*$/.exec(satir)
+  if (oge && cur.blokEksen) { m.degerler.push(temiz(oge[1])); return }
+  m.cozulemez = true // tanınmayan matris satırı: atlanmaz
+}
+
+/**
+ * ARC-466: işin çalışma anında doğan kapı adlarını verir. Matris yoksa tek ad; çözülemezse ham ad + sinir.
+ * @returns {{adlar:string[], sinir:string|null}}
+ */
+function isAdlari(j) {
+  const ham = j.ad || j.id
+  const m = j.matris
+  if (!m) return { adlar: [ham], sinir: /\$\{\{/.test(ham) ? 'is adi ifade iceriyor: ' + ham : null }
+  const bozuk = m.cozulemez || m.eksen === null || m.degerler.length === 0
+  const adlar = bozuk ? [] : m.degerler.map((v) => {
+    if (!j.ad) return j.id + ' (' + v + ')'
+    return j.ad
+      .replace(/\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}/g, (t, e) => (e === m.eksen ? v : t))
+      .replace(/\$\{\{\s*strategy\.job-total\s*\}\}/g, String(m.degerler.length))
+  })
+  if (bozuk || adlar.some((a) => /\$\{\{/.test(a))) {
+    return { adlar: [ham], sinir: 'matris COZULEMEDI (' + j.id + '): include/exclude/fromJSON/cok eksen ya da bilinmeyen ifade' }
+  }
+  return { adlar, sinir: null }
+}
+
+/**
  * Bir workflow dosyasını çözer.
  * @returns {{tetikli:boolean, sychronizeVar:boolean, pathsVar:boolean, joblar:Array, sinir:string|null}}
  */
@@ -191,7 +248,8 @@ function workflowCoz(metin) {
       if (!cur) continue
       const ad = /^ {4}name:[ \t]*(.+?)[ \t]*$/.exec(satir)
       if (ad && cur.ad === null) { cur.ad = ad[1].replace(/^['"]|['"]$/g, ''); continue }
-      if (/^ {4}if:/.test(satir)) cur.kosullu = true
+      if (/^ {4}if:/.test(satir)) { cur.kosullu = true; continue }
+      matrisSatiri(cur, satir)
     }
   } else if (joblar.length === 0) {
     sinir = sinir || '`jobs:` bloğu bulunamadı'
@@ -254,7 +312,9 @@ function cekirdekCoz(dosyalar, oku) {
     if (!c.sychronizeVar || c.pathsVar) continue
     for (const j of c.joblar) {
       if (j.kosullu) continue
-      kapilar.push(j.ad || j.id)
+      const r = isAdlari(j)
+      if (r.sinir) sinirlar.push(f + ': ' + r.sinir)
+      kapilar.push(...r.adlar)
     }
   }
   return { kapilar: [...new Set(kapilar)].sort(), sinirlar, okunanDosya: dosyalar.length }
@@ -485,16 +545,17 @@ function degerlendir(girdi) {
   if (kapilar === null) {
     ekle(3, 'DUSEN 0 VE BEKLEYEN 0', false, 'kapi tablosu OKUNAMADI')
   } else {
-    const sayilacak = (kovalar) => kapilar.filter((c) => kovalar.includes(c.bucket))
-    const dusenHepsi = sayilacak(DUSEN_KOVALARI)
-    const bekleyenHepsi = sayilacak(BEKLEYEN_KOVALARI)
+    // ARC-431: pass, skipping ve BEKLEYEN dışındaki HER kova düşendir (fail, cancel ve BİLİNMEYEN kova dahil). Eskiden yalnız DUSEN_KOVALARI
+    // ('fail') sayılıyordu: 3290'da ci, kapi, yeni-site, test-shard 2-4 "cancel" iken madde 3 "DUSEN 0" ve sonuç YEŞİL dedi.
+    const dusenHepsi = kapilar.filter((c) => !['pass', 'skipping', ...BEKLEYEN_KOVALARI].includes(c.bucket))
+    const bekleyenHepsi = kapilar.filter((c) => BEKLEYEN_KOVALARI.includes(c.bucket))
     const dusen = dusenHepsi.filter((c) => !emekliKapi(c))
     const bekleyen = bekleyenHepsi.filter((c) => !emekliKapi(c))
     const emekliler = [...dusenHepsi, ...bekleyenHepsi].filter((c) => emekliKapi(c))
     const not = emekliNot(emekliler)
     if (dusen.length || bekleyen.length) {
       ekle(3, 'DUSEN 0 VE BEKLEYEN 0', false,
-        'dusen ' + dusen.length + ' [' + dusen.map((c) => c.name).join(',') + '] · bekleyen ' +
+        'dusen ' + dusen.length + ' [' + dusen.map((c) => c.name + (DUSEN_KOVALARI.includes(c.bucket) ? '' : '(' + c.bucket + ')')).join(',') + '] · bekleyen ' +
         bekleyen.length + ' [' + bekleyen.map((c) => c.name).join(',') + ']' + (not ? ' · ' + not : ''))
     } else {
       ekle(3, 'DUSEN 0 VE BEKLEYEN 0', true, 'skipping DUSEN sayilmadi' + (not ? ' · ' + not : ''))
@@ -512,7 +573,14 @@ function degerlendir(girdi) {
     const sorunlu = kapilar.filter((c) => !['pass', 'skipping'].includes(c.bucket))
     unstableEmekliden = sorunlu.length > 0 && sorunlu.every((c) => emekliKapi(c))
   }
-  if (pv.mergeable !== 'MERGEABLE' || (!['CLEAN', 'BLOCKED'].includes(pv.mergeStateStatus) && !unstableEmekliden)) {
+  // ARC-431: BLOCKED + pass/skipping/emekli dışı kapı = açıklanamayan yeşil olamaz (3290: iptal edilmiş kapılar BLOCKED'a düşmüştü).
+  const blockedSorunlu = pv.mergeStateStatus === 'BLOCKED' && kapilar !== null
+    ? kapilar.filter((c) => !['pass', 'skipping'].includes(c.bucket) && !emekliKapi(c))
+    : []
+  if (blockedSorunlu.length) {
+    ekle(4, 'MERGEABLE + hesaplanmis durum', false,
+      'state=BLOCKED ve kapi tablosunda sorunlu kapi var: ' + blockedSorunlu.map((c) => c.name + '(' + c.bucket + ')').join(', '))
+  } else if (pv.mergeable !== 'MERGEABLE' || (!['CLEAN', 'BLOCKED'].includes(pv.mergeStateStatus) && !unstableEmekliden)) {
     ekle(4, 'MERGEABLE + hesaplanmis durum', false,
       'mergeable=' + pv.mergeable + ' state=' + pv.mergeStateStatus +
       (pv.mergeable === 'UNKNOWN' || pv.mergeStateStatus === 'UNKNOWN'
@@ -526,7 +594,8 @@ function degerlendir(girdi) {
   } else {
     ekle(4, 'MERGEABLE + hesaplanmis durum', true,
       'state=' + pv.mergeStateStatus + ', sha ' + String(girdi.uzakSha).slice(0, 8) + ' eslesiyor' +
-      (unstableEmekliden ? ' · UNSTABLE yalniz emekli Vercel\'den (pass/skipping disindaki kapilarin — fail, pending, cancel, bilinmeyen — TAMAMI emekli listesinde)' : ''))
+      (unstableEmekliden ? ' · UNSTABLE yalniz emekli Vercel\'den (pass/skipping disindaki kapilarin — fail, pending, cancel, bilinmeyen — TAMAMI emekli listesinde)' : '') +
+      (pv.mergeStateStatus === 'BLOCKED' ? ' · BLOCKED: kapi tablosu temiz ama GitHub dal korumasi (zorunlu onay ya da kontrol) engelliyor olabilir; merge reddedilirse sebep budur, ritüel bunu OLCEMEZ' : ''))
   }
 
   // 5
@@ -610,7 +679,203 @@ function degerlendir(girdi) {
       '  — birlestirme OPS-192 yolundan: tam fark okunur, ARAC hukmu, elle gh pr merge (--admin YOK). Istisna yok.')
   }
 
+  // 10 — KART DURUMU TAZE (ALT-326): PR, bekleyen menü sayfası listesine ya da kart-durum.json'a dokunuyorsa dosya panonun ŞİMDİKİ
+  // okumasıyla karşılaştırılır (`kart-durum.cjs --dogrula`). `undefined` = çağıran ölçmedi (eski fikstür) → madde eklenmez;
+  // `null` = dokunuş OKUNAMADI (fail-closed KIRMIZI); `{gerekli:false}` = dokunmuyor → madde GÖRÜNMEZ (çıktı değişmez).
+  // Gerekli ise: doğrulayıcı betik PR'da değiştiyse KIRMIZI (kendi kendini doğrulayamaz; OPS-192 yolundan), çıkış 0 dışı KIRMIZI;
+  // 3 = ÖLÇÜLEMEDİ de KIRMIZI ("geçti" değildir). Ölçüm `kartDurumuOlc` ile git BLOB'larından yapılır (çalışma ağacı ölçülmez:
+  // kirli ağaç ne yeşile ne kırmızıya çevirebilir). Detaya bekleyen listeden eklenen/çıkarılan adres sayısı yazılır (denetçi görsün).
+  if (girdi.kartDurum === null) {
+    ekle(10, 'KART DURUMU TAZE', false, 'degisen dosya listesi OKUNAMADI — kart-durum.json\'a dokunuluyor mu bilinmiyor, olculemedi (fail-closed)')
+  } else if (girdi.kartDurum && girdi.kartDurum.gerekli === true) {
+    const k = girdi.kartDurum
+    const ozet = (k.ozet || '').split('\n').filter(Boolean).slice(0, 3).join(' | ')
+    // Detay eki: adres sayısı + dosya yaşı + okunan pano (HEPSİ yalnız BİLGİ: karar `kod` ve doğrulayıcı değişikliğinden gelir, bunlardan değil).
+    const adresEki = Number.isInteger(k.eklenen) && Number.isInteger(k.cikarilan) ? ' · bekleyen adres: +' + k.eklenen + ' -' + k.cikarilan : ''
+    const sayiEki = adresEki + kartDurumBilgiEki(k)
+    if (k.dogrulayiciDegisti) {
+      ekle(10, 'KART DURUMU TAZE', false,
+        'scripts/board/kart-durum.cjs bu PR\'da DEGISIYOR — dogrulayici kendi kendini dogrulayamaz. Birlestirme OPS-192 yolundan: ' +
+        'tam fark okunur, ARAC hukmu, elle gh pr merge (--admin YOK).' + sayiEki)
+    } else if (k.kod === 0) {
+      ekle(10, 'KART DURUMU TAZE', true, (ozet || 'kart-durum.json panoyla ayni') + sayiEki)
+    } else if (k.kod === 3) {
+      ekle(10, 'KART DURUMU TAZE', false, 'OLCULEMEDI (pano dosyasi yok/okunamadi) — "gecti" DEGIL (fail-closed): ' + ozet + sayiEki)
+    } else if (k.kod === 1) {
+      ekle(10, 'KART DURUMU TAZE', false, 'FARK/BOZUK — pano dosyadan farkli ya da dosya elle duzenlenmis: ' + ozet + '  — node scripts/board/kart-durum.cjs --yaz, commit' + sayiEki)
+    } else {
+      ekle(10, 'KART DURUMU TAZE', false, 'dogrulayici CALISMADI (cikis ' + String(k.kod) + ') — olculemedi (fail-closed): ' + ozet + sayiEki)
+    }
+  }
+
   return { maddeler, kirmizi: maddeler.filter((m) => !m.gecti).length }
+}
+
+/**
+ * Kart durumu ölçümünü tetikleyen yollar (ALT-326). TAM yol eşitliği (ön ek değil): bekleyen menü listesi, onun kart durumu dosyası,
+ * listeyi tüketen canlı menü testi (menu.e2e.ts: karar çağrısını söküp kapıyı sessizce kapatmak da bir kapı değişikliğidir) ve
+ * doğrulayıcı betik. Değişiklik bunlardan birine dokunuyorsa madde 10 koşar; dokunmuyorsa koşmaz (ilgisiz PR'ı pano hareketi
+ * kilitlemesin: kart başka yerde Done olunca HER PR kırmızı olurdu, gürültülü kapı okunmaz, §25).
+ */
+const KART_DURUM_JSON = 'apps/site/e2e/kart-durum.json'
+const KART_DURUM_LISTE = 'apps/site/e2e/bekleyen-menu.ts'
+const KART_DURUM_MENU_E2E = 'apps/site/e2e/menu.e2e.ts'
+const KART_DURUM_DOGRULAYICI = 'scripts/board/kart-durum.cjs'
+const KART_DURUM_YOLLARI = [KART_DURUM_JSON, KART_DURUM_LISTE, KART_DURUM_MENU_E2E, KART_DURUM_DOGRULAYICI]
+
+/**
+ * Dosya yaşı BİLGİ eşikleri (saat). Canlı menü testi dosyayı `yaş > 3 gün` olunca bayat sayar (apps/site/e2e/bekleyen-menu.ts
+ * KART_DURUM_BAYATLIK_MS); ritüel 48 saati geçince "yakında bayat", 72 saati geçince "3 gün sınırı AŞILDI" der. Madde KIRMIZI OLMAZ:
+ * tazelik ölçümü canlı testtedir, buradaki satır yalnız birleştiren kişi yenilemenin yaklaştığını görsün diyedir.
+ */
+const KART_DURUM_YAKIN_SAAT = 48
+const KART_DURUM_BAYAT_SAAT = 72
+
+/**
+ * Madde 10 detayına eklenen BİLGİ parçaları (yaş, pano); karar vermez. SAF. `yasSaat`: undefined = çağıran ölçmedi (ek yok), null = okunamadı;
+ * `pano`: { ad (yalnız dosya adı, yol YAZILMAZ), mtime (ISO, saniye), ezildi } ya da yok. `ezildi` = pano --db ya da VENTHUB_KANBAN_DB ile
+ * varsayılan ana depo panosundan başka bir dosyaya yöneltilmiş: sahte bir panoyla alınan "yeşil" gerçek panoyu yansıtmaz, birleştiren görsün.
+ * @param {{ yasSaat?: number|null, pano?: { ad: string, mtime: string|null, ezildi: boolean }|null }} k
+ * @returns {string}
+ */
+function kartDurumBilgiEki(k) {
+  const parca = []
+  if (k.yasSaat === null) {
+    parca.push('dosya yaşı okunamadı')
+  } else if (typeof k.yasSaat === 'number' && Number.isFinite(k.yasSaat)) {
+    let s = 'dosya yaşı ' + Math.floor(k.yasSaat) + ' sa'
+    if (k.yasSaat > KART_DURUM_BAYAT_SAAT) s += ' (3 gün sınırı AŞILDI: canlı menü testi dosyayı bayat sayar, yenile)'
+    else if (k.yasSaat > KART_DURUM_YAKIN_SAAT) s += ' (yakında bayat: 2 günü geçti)'
+    parca.push(s)
+  }
+  const p = k.pano
+  if (p && typeof p.ad === 'string') {
+    parca.push('pano ' + p.ad + ', son değişiklik ' + (p.mtime ? p.mtime : 'okunamadı'))
+    if (p.ezildi === true) {
+      parca.push('UYARI: pano ezilmiş (VENTHUB_KANBAN_DB ya da --db varsayılan ana depo panosundan başka dosya): ' + p.ad + ' gerçek panoyu yansıtmayabilir')
+    }
+  }
+  return parca.length ? ' · ' + parca.join(' · ') : ''
+}
+
+/** Pano yolu karşılaştırma anahtarı: gerçek yol (dosya yoksa üst dizini), düz bölü, Windows'ta küçük harf. */
+function panoYoluAnahtari(yol) {
+  let y = path.resolve(String(yol))
+  try {
+    y = fs.realpathSync(y)
+  } catch {
+    try { y = path.join(fs.realpathSync(path.dirname(y)), path.basename(y)) } catch { /* çözülemeyen yol olduğu gibi karşılaştırılır */ }
+  }
+  y = y.replace(/\\/g, '/').replace(/\/+$/, '')
+  return process.platform === 'win32' ? y.toLowerCase() : y
+}
+
+/** kart-durum.json blob'unun yaşı (saat, 2 ondalık); generatedAt bozuksa ya da ölçüm anı geçersizse null. */
+function kartDurumDosyaYasi(metin, simdi) {
+  try {
+    const olusma = Date.parse(JSON.parse(metin).generatedAt)
+    const an = simdi === undefined ? Date.now() : new Date(simdi).getTime()
+    if (!Number.isFinite(olusma) || !Number.isFinite(an)) return null
+    return Math.round(((an - olusma) / 3600000) * 100) / 100
+  } catch {
+    return null
+  }
+}
+
+/**
+ * PR kart durumu ölçümünü gerektiriyor mu? SAF. Girdi `--no-renames` listesidir; ters bölü normalleştirilir.
+ * @param {string[]|null|undefined} dosyalar
+ * @returns {{ gerekli: boolean, dogrulayiciDegisti: boolean, tetikleyen: string[] }}
+ */
+function kartDurumGerekli(dosyalar) {
+  const ad = (dosyalar || []).map((d) => String(d).replace(/\\/g, '/'))
+  const tetikleyen = ad.filter((d) => KART_DURUM_YOLLARI.includes(d))
+  return { gerekli: tetikleyen.length > 0, dogrulayiciDegisti: tetikleyen.includes(KART_DURUM_DOGRULAYICI), tetikleyen }
+}
+
+/**
+ * Madde 10 ölçümü (ALT-326, O3). ÇALIŞMA AĞACINI OKUMAZ: birleşecek olan şey `origin/<dal>` ucundaki blob'lardır; ağaçtaki commit'e
+ * girmemiş bir düzeltme ölçümü yeşile, commit'e girmemiş bir kirlilik kırmızıya çevirirdi (ikisi de yanlış). Üç dosya geçici
+ * dizine `git show` ile çıkarılır: bekleyen menü ve kart durumu DAL ucundan, doğrulayıcı betik `origin/master`'dan (PR kendi
+ * gevşetilmiş doğrulayıcısıyla kendini geçiremesin). Doğrulayıcı `--menu/--cikti/--db` ile koşar; geçici dizin HER yolda silinir.
+ * Ek olarak bekleyen listenin master'a göre eklenen/çıkarılan (adres, kart) çiftleri sayılır (denetçi PR'ın liste etkisini görsün).
+ *
+ * @param {(args: string[]) => string} git  HAM çıktı veren git (`-C <ağaç>`); trim ETMEZ (blob baytları aynen)
+ * @param {string} dal  PR dalı (`origin/<dal>` yerelde olmalı)
+ * @param {{ db?: string|null, tmpKok?: string, simdi?: string|number|Date }} [secenek]  db: pano sqlite yolu (yoksa VENTHUB_KANBAN_DB, sonra git-common-dir'den ana depo);
+ *   simdi: dosya yaşı için ölçüm anı (yalnız testler; varsayılan Date.now())
+ * @returns {{ kod: number|null, ozet: string, eklenen: number|null, cikarilan: number|null, yasSaat?: number|null, pano?: { ad: string, mtime: string|null, ezildi: boolean } }}
+ *   kod null = okunamadı/çalışmadı (fail-closed). yasSaat/pano BİLGİdir (madde 10 detayına yazılır, karar vermez); okunamadan dönen yollarda yok.
+ */
+function kartDurumuOlc(git, dal, secenek = {}) {
+  const bilgi = { yasSaat: undefined, pano: undefined }
+  const sonuc = (kod, ozet, eklenen = null, cikarilan = null) => ({ kod, ozet, eklenen, cikarilan, yasSaat: bilgi.yasSaat, pano: bilgi.pano })
+  let dizin = null
+  try {
+    dizin = fs.mkdtempSync(path.join(secenek.tmpKok || process.env.RUNNER_TEMP || process.env.TMPDIR || process.env.TEMP || '/tmp', 'kart-durum-ritual-'))
+    const oku = (ref, yol) => {
+      try { return { metin: git(['show', ref + ':' + yol]) } } catch (e) {
+        const neden = e && e.stderr ? ' (' + String(e.stderr).split('\n')[0].slice(0, 120) + ')' : ''
+        return { hata: 'okunamadi: ' + ref + ':' + yol + ' blob\'u okunamadi' + neden }
+      }
+    }
+    const betik = oku('origin/master', KART_DURUM_DOGRULAYICI)
+    if (betik.hata) return sonuc(null, betik.hata + ' — dogrulayici PR\'dan degil origin/master\'dan alinir')
+    const json = oku('origin/' + dal, KART_DURUM_JSON)
+    if (json.hata) return sonuc(null, json.hata)
+    bilgi.yasSaat = kartDurumDosyaYasi(json.metin, secenek.simdi)
+    const liste = oku('origin/' + dal, KART_DURUM_LISTE)
+    if (liste.hata) return sonuc(null, liste.hata)
+    const betikYolu = path.join(dizin, 'kart-durum.cjs')
+    const jsonYolu = path.join(dizin, 'kart-durum.json')
+    const listeYolu = path.join(dizin, 'bekleyen-menu.ts')
+    fs.writeFileSync(betikYolu, betik.metin)
+    fs.writeFileSync(jsonYolu, json.metin)
+    fs.writeFileSync(listeYolu, liste.metin)
+
+    // Liste etkisi: master listesi yoksa (ilk PR) boş sayılır; blok bulunamazsa sayı null (katı ayrıştırma doğrulayıcıdadır ve zaten
+    // kırmızı verir; burası yalnız sayar). Doğrulayıcıyı require etmeyiz: modül yalnız yerleşik modül ister (INV-RITUEL-5).
+    let eklenen = null
+    let cikarilan = null
+    try {
+      const ciftler = (metin) => {
+        const blok = /export const BEKLEYEN_MENU[^\n]*\{\n([\s\S]*?)\n\}/.exec(String(metin).replace(/\r\n/g, '\n'))
+        if (!blok) throw new Error('BEKLEYEN_MENU blogu yok')
+        return new Set([...blok[1].matchAll(/^[ \t]*'(\/[^'\n]+)':[ \t]*'(URN-\d{1,5})'/gm)].map((m) => m[1] + ' ' + m[2]))
+      }
+      const eski = oku('origin/master', KART_DURUM_LISTE)
+      const onceki = eski.hata ? new Set() : ciftler(eski.metin)
+      const sonraki = ciftler(liste.metin)
+      eklenen = [...sonraki].filter((c) => !onceki.has(c)).length
+      cikarilan = [...onceki].filter((c) => !sonraki.has(c)).length
+    } catch { /* sayı bilgi satırıdır, ölçüt değil */ }
+
+    // Pano: elle verilen (--db / VENTHUB_KANBAN_DB) ya da ana depodaki varsayılan. Elle verilen varsayılandan FARKLIYSA `ezildi`.
+    const acikDb = secenek.db || process.env.VENTHUB_KANBAN_DB || null
+    let varsayilanDb = null
+    try {
+      const ortak = git(['rev-parse', '--path-format=absolute', '--git-common-dir']).trim()
+      if (ortak) varsayilanDb = path.join(path.dirname(ortak), '.wrongstack', 'kanbans', '_kanban.sqlite')
+    } catch { /* doğrulayıcı kendi çözümüne düşer; pano yoksa çıkış 3 */ }
+    const db = acikDb || varsayilanDb
+    if (db) {
+      let mtime = null
+      try { mtime = fs.statSync(db).mtime.toISOString().slice(0, 19) + 'Z' } catch { /* pano yok: doğrulayıcı çıkış 3 verir */ }
+      bilgi.pano = {
+        ad: path.basename(db),
+        mtime,
+        ezildi: Boolean(acikDb) && (varsayilanDb === null || panoYoluAnahtari(acikDb) !== panoYoluAnahtari(varsayilanDb)),
+      }
+    }
+    const r = spawnSync(process.execPath,
+      [betikYolu, '--dogrula', '--menu', listeYolu, '--cikti', jsonYolu, ...(db ? ['--db', db] : [])],
+      { cwd: dizin, encoding: 'utf8', timeout: 60000, windowsHide: true })
+    return sonuc(r.status, String(r.stdout || '') + String(r.stderr || ''), eklenen, cikarilan)
+  } catch (e) {
+    return sonuc(null, 'okunamadi: olcum kurulamadi — ' + String((e && e.message) || e).slice(0, 160))
+  } finally {
+    if (dizin) { try { fs.rmSync(dizin, { recursive: true, force: true }) } catch { /* geçici dizin; bir sonraki koşuda yeni ad */ } }
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -741,6 +1006,28 @@ function okumaSorusuGerekli(dosyalar) {
 }
 
 /**
+ * ARC-428: imaj koşusu İPTAL uyarısı. YENİ SİTE imajı (`Yeni site imajı (GHCR)`, yeni-site-imaj.yml) master'daki her itmede başlar ve
+ * eşzamanlılık grubu yenisi gelince eskisini iptal eder; 22 Aralık'ta art arda birleştirmeler koşuyu 7 kez iptal etti, yayın gecikti.
+ * UYARI satırıdır: madde DEĞİL, kırmızı sayısına girmez, çıkış kodunu ve birleştirmeyi ETKİLEMEZ; ölçülemezse "ölçülemedi" der.
+ * Saf: değişen dosyalar + master'da `in_progress` imaj koşuları (`gh run list --json headSha,databaseId`) alır, satır dizisi döndürür.
+ * @param {string[]|null} dosyalar  PR'ın değişen dosyaları; null = okunamadı
+ * @param {Array<{headSha?:string}>|null} kosular  master'da süren imaj koşuları; null = okunamadı
+ * @returns {string[]}
+ */
+function imajIptalUyarisi(dosyalar, kosular, yollar) {
+  if (!Array.isArray(dosyalar)) return ['  bilgi   imaj iptal uyarisi: OLCULEMEDI (degisen dosyalar okunamadi); birlestirme durmaz']
+  // Yollar yeni-site-imaj.yml'in tetik listesinden gelir (lock, workspace, src/types dahil); okunamazsa yalnız apps/ (shortcut: eksik yol, yml okunamazsa).
+  const desenler = Array.isArray(yollar) && yollar.length > 0 ? yollar : ['apps/**']
+  const apps = dosyalar.some((d) => typeof d === 'string' && desenler.some((p) => yolDeseniEslesir(p, d)))
+  if (!apps) return []
+  if (!Array.isArray(kosular)) return ['  bilgi   imaj iptal uyarisi: OLCULEMEDI (gh run list okunamadi, ag/yetki); birlestirme durmaz']
+  return kosular.map((k) => {
+    const sha = typeof k.headSha === 'string' && k.headSha ? k.headSha.slice(0, 9) : '?'
+    return '  ⚠UYARI imaj koşusu ' + sha + ' sürüyor, birleştirirsen iptal olur; toplu birleştir ya da yayını bekle (engellemez)'
+  })
+}
+
+/**
  * ÖZ-DOĞRULAMA (ARC-194 öneri 3b, Recep OPS-198): `--merge` YALNIZ master'daki betikle koşar. İzin kuralı ritüeli
  * ADIYLA güveniyor; oturumda düzenlenmiş (kapıyı gevşetmiş) bir kopya aynı adla koşmasın. Saf: iki metin alır.
  * CRLF/LF farkı sayılmaz (Windows checkout'u). master metni yoksa (çevrimdışı/okunamadı) fail-closed.
@@ -760,7 +1047,8 @@ function ozDogrulama(yerelMetin, masterMetin) {
 }
 
 module.exports = {
-  ozDogrulama,
+  ozDogrulama, imajIptalUyarisi,
+  kartDurumGerekli, KART_DURUM_YOLLARI, kartDurumuOlc,
   turetCekirdek, turetCekirdekTabandan, workflowCoz, workflowDegisiklikleri, KAPI_TANIM_ONEKLERI, adListesiCoz, degisenAdlari, degerlendir, onayGecerli, okumaSorusuGerekli, edgeDegisiklikleri, acikIncelemeBulgusu,
   imajKapisiCoz, imajKapisiTuret, yolDeseniEslesir, emekliMi, emekliKapi, EMEKLI_HARICI_KAPILAR,
   DUSEN_KOVALARI, BEKLEYEN_KOVALARI, ONAY_ASGARI, OKUMA_SORUSU_YOLLARI, OKUMA_SORUSU_METNI,
@@ -836,6 +1124,62 @@ if (require.main === module) {
     }
   }
 
+  // ARC-443 (OPS kararı B + zorunlu işaret): tek kartlı PR'da "Kanban: <no> (kapatır)" ya da "(sürüyor)" yoksa BİRLEŞTİRMEDEN dur;
+  // kartsız, çok kartlı ve dependabot PR'ı bugünkü davranışta. Gövde okunamazsa kapalı düşer (ölçülemeyen kapı açılmış sayılmaz).
+  if (MERGE) {
+    // Güvenlik taraması (ARC-443): öz-doğrulama yalnız bu betiği master'la eşler; birleştirmeden ÖNCE require edilen kardeş modüller de
+    // master'daki metinle birebir olmalı, yoksa PR dalındaki değiştirilmiş modül kapıyı açtırabilir. Okunamazsa ya da farklıysa KIRMIZI.
+    // kart-no.cjs (ARC-412): kart-kapat.cjs'in require ettiği kalıp modülü; master'da henüz yoksa ve yerelde de yoksa (geçiş PR'ı) atlanır,
+    // yalnız biri varsa ya da farklıysa aşağıdaki kural KIRMIZI verir.
+    for (const ortak of ['scripts/board/kart-kapat-otomatik.cjs', 'scripts/board/kart-kapat.cjs', 'scripts/board/kart-no.cjs']) {
+      let masterOrtak = null
+      let yerelOrtak = null
+      try { masterOrtak = git(['show', 'origin/master:' + ortak]) } catch { /* fail-closed asagida */ }
+      try { yerelOrtak = fs.readFileSync(path.join(__dirname, '..', 'board', path.basename(ortak)), 'utf8').trim() } catch { /* fail-closed */ }
+      if (ortak.endsWith('kart-no.cjs') && masterOrtak === null && yerelOrtak === null) continue
+      if (masterOrtak === null || yerelOrtak === null || masterOrtak.replace(/\r\n/g, '\n') !== yerelOrtak.replace(/\r\n/g, '\n')) {
+        yaz('  KIRMIZI KARDES MODUL (ARC-443): ' + ortak + ' origin/master ile ayni degil ya da okunamadi; ritueli master ile ayni agactan kos (git fetch + dali master uzerine al).')
+        yaz('SONUC: KIRMIZI — --merge verildi ama MERGE YAPILMADI.')
+        process.exit(1)
+      }
+    }
+    let on = null
+    try { on = JSON.parse(gh(['pr', 'view', pr, '--json', 'body,author,headRefName'])) } catch { on = null }
+    let karar = { dur: true, mesaj: 'PR gövdesi okunamadı (gh pr view); kart işareti ölçülemedi.' }
+    if (on) {
+      try { karar = require(path.join(__dirname, '..', 'board', 'kart-kapat-otomatik.cjs')).isaretKapisi(on.body, on.author && on.author.login, on.headRefName) } catch (e) { karar = { dur: true, mesaj: 'işaret kapısı çalışmadı: ' + String(e.message).slice(0, 100) } }
+    }
+    if (karar.dur) {
+      yaz('  KIRMIZI KART ISARETI (ARC-443): ' + karar.mesaj)
+      yaz('SONUC: KIRMIZI — --merge verildi ama MERGE YAPILMADI.')
+      process.exit(1)
+    }
+    // ARC-444: benzer betik kapisi kardes modulleri de master ile birebir olmali (ARC-443 ile ayni ilke); master'da yoksa kapi henuz canli degil, atlanir.
+    let benzerHazir = true
+    for (const ortak of ['scripts/hijyen/benzer-betik.cjs', 'scripts/hijyen/benzer-betik-kurallari.json']) {
+      let masterOrtak = null
+      try { masterOrtak = git(['show', 'origin/master:' + ortak]) } catch { benzerHazir = false; break }
+      let yerelOrtak = null
+      try { yerelOrtak = fs.readFileSync(path.join(__dirname, '..', '..', ortak), 'utf8') } catch { /* fail-closed */ }
+      if (yerelOrtak === null || masterOrtak.replace(/\r\n/g, '\n').trim() !== yerelOrtak.replace(/\r\n/g, '\n').trim()) {
+        yaz('  KIRMIZI KARDES MODUL (ARC-444): ' + ortak + ' origin/master ile ayni degil ya da okunamadi; ritueli master ile ayni agactan kos.')
+        yaz('SONUC: KIRMIZI — --merge verildi ama MERGE YAPILMADI.')
+        process.exit(1)
+      }
+    }
+    // ARC-444: benzer betik kapisi. Ayri surec (bagimsiz modul); kirmizi = cikis 1, olculemezse yesil sayilmaz ama durdurmaz (fail-open).
+    try {
+      if (!benzerHazir) throw new Error('kapi master\'da henuz yok')
+      const b = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'benzer-betik.cjs'), '--pr', pr], { encoding: 'utf8', timeout: 120000, windowsHide: true })
+      const cikti = String(b.stdout || '').trim()
+      if (cikti) yaz('  ' + cikti.split('\n').join('\n  '))
+      if (b.status === 1) {
+        yaz('SONUC: KIRMIZI — benzer betik kapisi (ARC-444); --merge verildi ama MERGE YAPILMADI.')
+        process.exit(1)
+      }
+    } catch { /* fail-open: kapi calismadi */ }
+  }
+
   let pv = null
   let pvHata
   try {
@@ -908,10 +1252,32 @@ if (require.main === module) {
     : 'TURETILEMEDI (' + imaj.sinir + ') — imaj yolu degisen PR\'da fail-closed'))
   for (const s of sinirlar) yaz('  ⚠sinir : ' + s)
 
+  // ALT-326 madde 10: PR bekleyen menü listesine/kart durumu dosyasına/canlı menü testine dokunuyorsa dosya panoyla karşılaştırılır.
+  // Ölçüm ÇALIŞMA AĞACINI okumaz (O3): `kartDurumuOlc` üç dosyayı `git show` ile çıkarır (menü ve json origin/<dal> ucundan, doğrulayıcı
+  // origin/master'dan); AGAC'ın hangi dalda/ne kadar kirli olduğu sonucu değiştirmez. Doğrulayıcı PR'da değişse bile sayı eki için ölçülür.
+  const gitHam = (args) => execFileSync('git', ['-C', AGAC, ...args], { encoding: 'utf8', timeout: 120000, maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })
+  let kartDurum
+  if (degisenDosyalar === null) {
+    kartDurum = null
+  } else {
+    const g = kartDurumGerekli(degisenDosyalar)
+    kartDurum = { gerekli: g.gerekli, dogrulayiciDegisti: g.dogrulayiciDegisti }
+    if (g.gerekli) {
+      const o = kartDurumuOlc(gitHam, dal)
+      kartDurum.kod = o.kod
+      kartDurum.ozet = o.ozet
+      kartDurum.eklenen = o.eklenen
+      kartDurum.cikarilan = o.cikarilan
+      kartDurum.yasSaat = o.yasSaat
+      kartDurum.pano = o.pano
+    }
+  }
+
   const { maddeler, kirmizi } = degerlendir({
     pv, pvHata, kapilar, cekirdek, uzakSha, migrationlar, mergeCommitSha, onay: ONAY, functionsDegisen, inceleme,
     imajKapisi: imaj.kapi, degisenDosyalar, fetchTamam,
     workflowDegisen: degisenDosyalar === null ? null : workflowDegisiklikleri(degisenDosyalar),
+    kartDurum,
   })
   for (const m of maddeler) {
     yaz((m.gecti ? '  YESIL   ' : '  ⛔KIRMIZI ') + m.no + '. ' + m.ad + (m.detay ? '  — ' + m.detay : ''))
@@ -928,6 +1294,41 @@ if (require.main === module) {
     const degisen = degisenAdlari(git, dal)
     if (okumaSorusuGerekli(degisen)) yaz('  ' + OKUMA_SORUSU_METNI)
   } catch { /* hatırlatma, ölçüt değil */ }
+
+  // ARC-256: alan kapısı (UYARI, madde değil): PR'ın dosyaları, PR'ı açan rolün kartındaki Dosyalar satırının dışında mı.
+  // Kırmızı sayısına girmez, çıkış kodunu değiştirmez; ölçülemezse sessizce atlanır (denetlenen roller: alan-kapisi.cjs).
+  try {
+    // Kardes modul kurali (ARC-443/444 ile ayni ilke): PR agacindaki alan-kapisi.cjs yalniz origin/master ile BIREBIR ise calistirilir;
+    // master'da yoksa (kapi henuz canli degil) ya da farkliysa atlanir. PR'in kendi kodu operatorun yetkisiyle burada calismaz.
+    let alanHazir = false
+    try {
+      const masterAlan = git(['show', 'origin/master:scripts/hijyen/alan-kapisi.cjs'])
+      const yerelAlan = fs.readFileSync(path.join(__dirname, 'alan-kapisi.cjs'), 'utf8')
+      alanHazir = masterAlan.replace(/\r\n/g, '\n').trim() === yerelAlan.replace(/\r\n/g, '\n').trim()
+    } catch { alanHazir = false }
+    if (degisenDosyalar !== null && alanHazir) {
+      const alan = require('./alan-kapisi.cjs')
+      const r = alan.alanKontrol(dal, degisenDosyalar, alan.kartOkuyucu(path.join(__dirname, '..', '..')))
+      if (r.durum === 'uyari') {
+        yaz('  ⚠ALAN (ARC-256): ' + r.disarida.length + ' dosya ' + r.rol + ' kartindaki Dosyalar satirinin disinda (uyari, engel degil): ' +
+          r.disarida.slice(0, 6).join(', ') + (r.disarida.length > 6 ? ', ...' : ''))
+      }
+    }
+  } catch { /* uyari, olcut degil */ }
+
+  // ARC-428: master'da yeni site imajı koşusu sürerken apps/** birleştirmesi onu iptal eder (UYARI, madde değil).
+  {
+    let kosular = null
+    let imajYollari = null
+    try {
+      const c = imajKapisiCoz(git(['show', 'origin/master:.github/workflows/yeni-site-imaj.yml']))
+      if (!c.hata) imajYollari = c.yollar
+    } catch { imajYollari = null }
+    try {
+      kosular = JSON.parse(gh(['run', 'list', '--workflow', 'yeni-site-imaj.yml', '--branch', 'master', '--status', 'in_progress', '--json', 'headSha,databaseId']))
+    } catch { kosular = null }
+    for (const s of imajIptalUyarisi(degisenDosyalar, kosular, imajYollari)) yaz(s)
+  }
 
   yaz('')
   yaz(kirmizi === 0
@@ -989,8 +1390,19 @@ if (require.main === module) {
       // ARC-235: PR birleşince kartı kapatmayı tetikleyen adım yoktu. Satır YALNIZ hatırlatır (otomatik Done yok);
       // ayrı try: bu blok patlarsa "gh pr merge BASARISIZ" demesin, merge zaten yapıldı.
       try {
-        const govde = JSON.parse(gh(['pr', 'view', pr, '--repo', depo, '--json', 'body'])).body
-        for (const s of require(path.join(__dirname, '..', 'board', 'kart-kapat.cjs')).kartKapatSatirlari(pr, govde, depo)) yaz(s)
+        // ARC-443: hatırlatma yetmedi (196 kart birleşmiş PR'la açık kaldı); tek kartlı PR'ın kartı burada KAPANIR.
+        // Ayrı süreç + zaman aşımı: Kanban sunucusu takılırsa birleşme çıktısı bozulmaz; patlarsa eski hatırlatma satırına düşer.
+        let otomatik = ''
+        try {
+          otomatik = execFileSync(process.execPath, [path.join(__dirname, '..', 'board', 'kart-kapat-otomatik.cjs'), pr, depo],
+            { encoding: 'utf8', timeout: 150000, cwd: AGAC, windowsHide: true })
+        } catch { otomatik = '' }
+        if (otomatik.trim()) {
+          for (const s of otomatik.trim().split('\n')) yaz(s)
+        } else {
+          const pv = JSON.parse(gh(['pr', 'view', pr, '--repo', depo, '--json', 'body,title']))
+          for (const s of require(path.join(__dirname, '..', 'board', 'kart-kapat.cjs')).kartKapatSatirlari(pr, pv.body, depo, pv.title)) yaz(s)
+        }
       } catch (e) {
         yaz('KART KAPAT: OLCEMEDI — ' + String(e.message).split('\n')[0].slice(0, 120) + ' (PR govdesindeki Kanban: satirina elle bak)')
       }

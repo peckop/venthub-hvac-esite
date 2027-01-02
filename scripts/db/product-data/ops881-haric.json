@@ -1,0 +1,9 @@
+{
+  "_not": "KTL-262 doğruluk kapısı: giriş bloğu yazılmayacak kataloglar ve sebebi (giris alanı isteğe bağlıdır; katalogModu geri kalanıyla yazılır). Düzeltilmiş metin prototip düzeltme listesine gider.",
+  "giris": {
+    "vort-mpc": "190.000 m³/h sınırı tablo ve canlı değerle aşılıyor (MPC-ED-1400 193.556, s.59)",
+    "vorticel": "250–630 mm ve 19 model yalnız VORTICEL A-E'nin sayısı (s.14); aile 63 model",
+    "torrette": "tasarım hedefi (≥50 °C, s.110) kesin 'çalışır' ifadesine çevrilmiş; RF-EU Tmax 60 °C (s.111)",
+    "vort-hri": "120/240 m² 'kadar' (up to) ifadesi düşmüş (s.92)"
+  }
+}

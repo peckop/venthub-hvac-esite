@@ -1,0 +1,63 @@
+/*
+ * Hesapla giriş ekranı "Neyi çözmek istiyorsunuz?" (TSR-331; şartname HS3-31…HS3-76; örnek `giris.html` satır 26-68). Yalnız jeton; yeni renk, yazı boyutu, köşe yok.
+ * Kırılımlar KABIN genişliğine göredir (HS3-36, container query): ≥1400 beş sütun, 900-1399 üç + iki geniş kart, ≤899 tek sütun. Sitenin tanımlı
+ * pencere kırılımları 768 ve 1180'dir (`olcu.css`); 899 ve 1400 bu sayfaya özeldir ve kabın içinde ölçülür, yeni token açılmadı.
+ */
+.ha-giris{container:ha-giris/inline-size;min-width:0;font-family:var(--font-sans);color:hsl(var(--text-strong));font-size:var(--size-body);line-height:1.5}
+.ha-giris *{box-sizing:border-box}
+.ha-giris h1,.ha-giris h2,.ha-giris h3,.ha-giris p,.ha-giris ul,.ha-giris ol{margin:0}
+.ha-giris ul,.ha-giris ol{padding:0;list-style:none}
+.ha-giris h1,.ha-giris h2,.ha-giris h3{font-family:var(--font-baslik);text-wrap:balance}
+.ha-giris h1{font-size:var(--size-h1);font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.ha-giris-alt{margin-top:var(--bosluk-14);color:hsl(var(--text-body));max-width:60ch}
+.ha-giris-tanim{position:absolute;width:0;height:0;overflow:hidden}
+
+/* kartlar */
+.ha-giris-kartlar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--bosluk-14);margin-top:var(--bosluk-24)}
+@container ha-giris (max-width:1399px){
+  .ha-giris-kartlar{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .ha-giris-kartlar>*{grid-column:span 2}
+  .ha-giris-kartlar>:nth-child(n+4){grid-column:span 3}
+}
+@container ha-giris (max-width:899px){
+  .ha-giris-kartlar{grid-template-columns:minmax(0,1fr)}
+  .ha-giris-kartlar>:nth-child(n){grid-column:auto}
+}
+.ha-giris-kart{display:flex;flex-direction:column;background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);overflow:hidden}
+.ha-giris-resim{height:190px;background:linear-gradient(180deg,hsl(var(--surface-deep)),hsl(var(--primary-navy)))}
+.ha-giris-resim svg{display:block;width:100%;height:100%}
+@container ha-giris (max-width:899px){.ha-giris-resim{height:150px}}
+.ha-giris-ic{display:flex;flex-direction:column;flex:1;padding:var(--bosluk-16)}
+.ha-giris-ic h2{font-size:var(--size-h4);font-weight:700;line-height:1.25}
+.ha-giris-ic>p{margin-top:var(--bosluk-4);font-size:var(--size-body-small);color:hsl(var(--text-body));min-height:46px}
+@container ha-giris (max-width:899px){.ha-giris-ic>p{min-height:0}}
+.ha-giris-ic ul{display:flex;flex-direction:column;gap:var(--bosluk-8);margin-top:var(--bosluk-14)}
+
+/* satırlar: açık araç bağlantıdır; "Hazırlanıyor" düz kutudur (bağlantı ve düğme değil, odak almaz; opaklıkla solgunlaştırılmaz, Design K22) */
+.ha-giris-git,.ha-giris-bekle{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-10);min-height:var(--kontrol-52);padding:var(--bosluk-8) var(--bosluk-14);border-radius:var(--radius-kucuk);font-size:var(--size-body-small)}
+.ha-giris-git{border:var(--cizgi-ince) solid hsl(var(--primary-navy));color:hsl(var(--primary-navy));font-weight:600;text-decoration:none;transition:background var(--hareket-hizli)}
+.ha-giris-git:hover{background:hsl(var(--p2-tint))}
+.ha-giris-git:focus-visible{outline-width:3px} /* HS3-73: 3 px --primary-navy (sitenin genel halkası 2 px) */
+.ha-giris-git>span{min-width:0}
+.ha-giris-git small{display:block;font-size:var(--size-overline);font-weight:400;color:hsl(var(--text-body))}
+.ha-giris-git svg{flex:none}
+.ha-giris-bekle{background:hsl(var(--surface-page));color:hsl(var(--text-muted))}
+.ha-giris-bekle>span:first-child{min-width:0}
+
+/* "Her araç aynı sırayla çalışır" */
+.ha-giris-duzen{margin-top:var(--bosluk-44)}
+.ha-giris-duzen h2{font-size:var(--size-h2);font-weight:800}
+.ha-giris-adimlar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--bosluk-14);margin-top:var(--bosluk-18)}
+.ha-giris-adimlar>li{position:relative;display:flex;flex-direction:column;gap:var(--bosluk-4)}
+.ha-giris-adimlar svg{width:100%;height:auto;aspect-ratio:200/96;border-radius:var(--radius-kucuk);background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline))}
+.ha-giris-adimlar h3{font-size:var(--size-body);font-weight:600;margin-top:var(--bosluk-8)}
+.ha-giris-adimlar p{font-size:var(--size-caption);color:hsl(var(--text-body));text-wrap:pretty}
+.ha-giris-adimlar>li+li::before{content:"";position:absolute;left:-13px;top:calc(50% - 46px);width:9px;height:9px;border-top:var(--cizgi-kalin) solid hsl(var(--primary-navy));border-right:var(--cizgi-kalin) solid hsl(var(--primary-navy));transform:rotate(45deg)}
+@container ha-giris (max-width:899px){
+  .ha-giris-adimlar{grid-template-columns:minmax(0,1fr);gap:var(--bosluk-12)}
+  .ha-giris-adimlar>li{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:var(--bosluk-14);align-content:center}
+  .ha-giris-adimlar svg{grid-row:1/3}
+  .ha-giris-adimlar h3{margin:0;align-self:end}
+  .ha-giris-adimlar>li+li::before{display:none}
+}
+@media (prefers-reduced-motion:reduce){.ha-giris-git{transition:none}}

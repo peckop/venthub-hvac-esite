@@ -166,9 +166,12 @@ export const CARI_AYAR0: Readonly<CariAyari> = {
 
 const rakam = (s: unknown): string => String(s || '').replace(/\D/g, '')
 
-/** Cari kodu: `C` + en az 4 hane (C0001). `sira` çağıranın verdiği sayaçtır; 9999'u aşınca hane sayısı artar. */
+/**
+ * Cari kodu: `C-` + en az 4 hane (C-0001). `sira` çağıranın verdiği sayaçtır; 9999'u aşınca hane sayısı artar.
+ * Veritabanı biçimiyle AYNI olmalıdır: `cari.kod` CHECK'i `^C-[0-9]{4,9}$` (ERP-1b, `erp_kod_tetigi`; OPS kararı 15 Aralık 2026).
+ */
 export function cariKod(sira: number): string {
-  return 'C' + String(sira).padStart(4, '0')
+  return 'C-' + String(sira).padStart(4, '0')
 }
 
 /**

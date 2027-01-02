@@ -9,8 +9,9 @@ import {
   bosAdresAlanlari,
   bosFaturaProfiliAlanlari,
   faturaProfiliDogrula,
+  adSoyadAyir,
+  adSoyadBirlestir,
   gorunurFaturaAlanlari,
-  ulkeKoduGecerliMi,
   type AdresAlanlari,
   type FaturaProfiliAlanlari,
 } from './form-dogrulama'
@@ -22,10 +23,11 @@ import {
  */
 
 const ZORUNLU = 'hs.k-adr-zorunlu'
-const ULKE = 'hesap.fatura.hata.ulke'
 
 const adres = (ek: Partial<AdresAlanlari> = {}): AdresAlanlari => ({
   ...bosAdresAlanlari(),
+  full_name: 'Ayşe Kaya',
+  phone: '05320000000',
   address_line: 'Atatürk Cad. No 5',
   city: 'İzmir',
   district: 'Bornova',
@@ -38,10 +40,6 @@ const bireysel = (ek: Partial<FaturaProfiliAlanlari> = {}): FaturaProfiliAlanlar
   first_name: 'Ayşe',
   last_name: 'Yılmaz',
   tax_number: '11111111111',
-  city: 'İzmir',
-  district: 'Bornova',
-  address_line: 'Atatürk Cad. No 5',
-  country: 'TR',
   ...ek,
 })
 
@@ -111,9 +109,6 @@ describe('faturaProfiliDogrula · uzunluk sınırı (ad alanları yalnız görü
     ['bireysel', 'last_name', 300],
     ['kurumsal', 'company_name', 300],
     ['kurumsal', 'tax_office', 100],
-    ['bireysel', 'city', 100],
-    ['bireysel', 'district', 100],
-    ['bireysel', 'address_line', 300],
   ] as const)('%s %s: sınırda (%i) geçer, bir fazlası uzun', (tur, alan, sinir) => {
     const kur = tur === 'bireysel' ? bireysel : kurumsal
     expect(faturaProfiliDogrula(kur({ [alan]: 'a'.repeat(sinir) }))).toEqual({})
@@ -153,26 +148,10 @@ describe('faturaProfiliDogrula · vergi no yalnız RAKAM: bireysel 11 hane, kuru
     expect(faturaProfiliDogrula(kurumsal({ tax_number: deger }))).toEqual(gecer ? {} : { tax_number: VKN })
   })
 
-  it('boş vergi no hâlâ ZORUNLU hatasıdır (biçim hatası değil)', () => {
-    expect(faturaProfiliDogrula(bireysel({ tax_number: '' }))).toEqual({ tax_number: ZORUNLU })
+  it('HB-44: bireyselde boş T.C. kimlik no GEÇERLİDİR (isteğe bağlı); kurumsalda boş vergi no ZORUNLU hatasıdır (biçim hatası değil)', () => {
+    expect(faturaProfiliDogrula(bireysel({ tax_number: '' }))).toEqual({})
+    expect(faturaProfiliDogrula(bireysel({ tax_number: '   ' }))).toEqual({})
     expect(faturaProfiliDogrula(kurumsal({ tax_number: '  ' }))).toEqual({ tax_number: ZORUNLU })
-  })
-})
-
-describe('ulkeKoduGecerliMi · kayıtlı ülke kodunu form açılırken sınamak için dışa açık ölçüt', () => {
-  it.each(['TR', 'DE', ' TR '])('%j geçerli (iki büyük harf, kırpılmış)', (kod) => {
-    expect(ulkeKoduGecerliMi(kod)).toBe(true)
-  })
-
-  it.each(['', '   ', 'tr', 'Tr', 'TUR', 'T', 'T1', 'Turkey', 'TÜ'])('%j geçersiz', (kod) => {
-    expect(ulkeKoduGecerliMi(kod)).toBe(false)
-  })
-
-  it('faturaProfiliDogrula ile aynı ölçüt: ikisi de aynı kodda aynı sonucu verir', () => {
-    for (const kod of ['TR', 'tr', '', 'TUR', ' DE ']) {
-      const hatali = faturaProfiliDogrula({ ...bosFaturaProfiliAlanlari(), country: kod }).country !== undefined
-      expect(ulkeKoduGecerliMi(kod), kod).toBe(!hatali)
-    }
   })
 })
 
@@ -209,7 +188,7 @@ describe('boş form durumları · ülke varsayılanı TR, bayraklar kapalı', ()
     })
   })
 
-  it('fatura profili: tür bireysel, ülke TR (STS-25 varsayılanı ile aynı), varsayılan kapalı', () => {
+  it('fatura profili: tür bireysel, tüm metin alanları boş (adres, ülke ve varsayılan alanı yok)', () => {
     expect(bosFaturaProfiliAlanlari()).toEqual({
       profile_type: 'individual',
       first_name: '',
@@ -217,22 +196,22 @@ describe('boş form durumları · ülke varsayılanı TR, bayraklar kapalı', ()
       company_name: '',
       tax_number: '',
       tax_office: '',
-      city: '',
-      district: '',
-      address_line: '',
-      country: 'TR',
-      is_default: false,
     })
   })
 })
 
-describe('adresDogrula · zorunlu alanlar adres satırı, il, ilçe (servisle aynı çekirdek)', () => {
+describe('adresDogrula · zorunlu alanlar ad soyad, telefon, adres satırı, il, ilçe (HB-30..34: prototip ZOR)', () => {
   it('zorunlu alan listesi elle sabit', () => {
-    expect([...ADRES_ZORUNLU_ALANLAR]).toEqual(['address_line', 'city', 'district'])
+    expect([...ADRES_ZORUNLU_ALANLAR]).toEqual(['full_name', 'phone', 'address_line', 'city', 'district'])
   })
 
-  it('boş formda yalnız üç zorunlu alan hata verir; ad, telefon, etiket isteğe bağlıdır', () => {
-    expect(adresDogrula(bosAdresAlanlari())).toEqual({ address_line: ZORUNLU, city: ZORUNLU, district: ZORUNLU })
+  it('boş formda beş zorunlu alan hata verir; yalnız adres adı (etiket) ve bayraklar isteğe bağlıdır', () => {
+    expect(adresDogrula(bosAdresAlanlari())).toEqual({ full_name: ZORUNLU, phone: ZORUNLU, address_line: ZORUNLU, city: ZORUNLU, district: ZORUNLU })
+  })
+
+  it.each(['full_name', 'phone'] as const)('HB-30/31: %s boş ya da yalnız boşluksa kendi alanına zorunlu hatası verir', (alan) => {
+    expect(adresDogrula(adres({ [alan]: '' }))).toEqual({ [alan]: ZORUNLU })
+    expect(adresDogrula(adres({ [alan]: '   ' }))).toEqual({ [alan]: ZORUNLU })
   })
 
   it('yalnız boşluk içeren alan boş sayılır (servis de trim ile boş sayar)', () => {
@@ -267,49 +246,65 @@ describe('faturaProfiliDogrula · tür ile ad alanları tutarlı olmalı (STS-25
     expect(faturaProfiliDogrula(bireysel({ company_name: 'Eski Unvan' }))).toEqual({})
   })
 
-  it('vergi no, il, ilçe, adres satırı iki türde de zorunlu; vergi dairesi isteğe bağlı', () => {
-    const bos = { tax_number: '', city: '', district: '', address_line: '' }
-    const beklenen = { tax_number: ZORUNLU, city: ZORUNLU, district: ZORUNLU, address_line: ZORUNLU }
-    expect(faturaProfiliDogrula(bireysel(bos))).toEqual(beklenen)
-    expect(faturaProfiliDogrula(kurumsal({ ...bos, tax_office: '' }))).toEqual(beklenen)
-    expect(faturaProfiliDogrula(kurumsal({ tax_office: '' }))).toEqual({})
+  it('vergi no ve vergi dairesi yalnız kurumsalda zorunlu (HB-44, HB-45); bireyselde boş T.C. kimlik no geçer', () => {
+    expect(faturaProfiliDogrula(bireysel({ tax_number: '' }))).toEqual({})
+    expect(faturaProfiliDogrula(kurumsal({ tax_number: '', tax_office: '' }))).toEqual({ tax_number: ZORUNLU, tax_office: ZORUNLU })
   })
 
-  it('geçerli bireysel ve kurumsal profil: hata yok; varsayılan bayrağı hata üretmez', () => {
+  it('HB-45: kurumsalda vergi dairesi boş ya da yalnız boşluksa zorunlu hatası verir; bireyselde alan yoktur, hata vermez', () => {
+    expect(faturaProfiliDogrula(kurumsal({ tax_office: '' }))).toEqual({ tax_office: ZORUNLU })
+    expect(faturaProfiliDogrula(kurumsal({ tax_office: '   ' }))).toEqual({ tax_office: ZORUNLU })
+    expect(faturaProfiliDogrula(bireysel({ tax_office: '' }))).toEqual({})
+  })
+
+  it('geçerli bireysel ve kurumsal profil: hata yok', () => {
     expect(faturaProfiliDogrula(bireysel())).toEqual({})
     expect(faturaProfiliDogrula(kurumsal())).toEqual({})
-    expect(faturaProfiliDogrula(kurumsal({ is_default: true }))).toEqual({})
   })
 })
 
-describe('faturaProfiliDogrula · ülke kodu: iki BÜYÜK harf (ISO 3166-1 alpha-2), boş ya da bozuksa alan hatası', () => {
+describe('adSoyadAyir · "Ad soyad" tek alanı SON boşluktan bölünür (STS-82)', () => {
   it.each([
-    ['boş', ''],
-    ['yalnız boşluk', '   '],
-    ['küçük harf', 'tr'],
-    ['karışık harf', 'Tr'],
-    ['tek harf', 'T'],
-    ['üç harf', 'TUR'],
-    ['uzun ad (eski varsayılan)', 'Turkey'],
-    ['rakam', 'T1'],
-    ['iki rakam', '90'],
-    ['araya boşluk', 'T R'],
-    ['Türkçe harf (ASCII dışı)', 'TÜ'],
-    ['nokta', 'T.'],
-  ])('%s → ülke alanı hatalı', (_ad, ulke) => {
-    expect(faturaProfiliDogrula(bireysel({ country: ulke }))).toEqual({ country: ULKE })
-    expect(faturaProfiliDogrula(kurumsal({ country: ulke }))).toEqual({ country: ULKE })
+    ['iki kelime', 'Ayşe Kaya', 'Ayşe', 'Kaya'],
+    ['üç kelime: soyad son kelime', 'Ayşe Nur Kaya', 'Ayşe Nur', 'Kaya'],
+    ['dört kelime', 'Mehmet Ali Can Yılmaz', 'Mehmet Ali Can', 'Yılmaz'],
+    ['baş, son ve ara fazla boşluk', '  Ayşe   Kaya  ', 'Ayşe', 'Kaya'],
+    ['sekme ve yeni satır ayraç sayılır', 'Ayşe\tKaya', 'Ayşe', 'Kaya'],
+    ['tek kelime: soyad boş (doğrulama reddeder)', 'Ayşe', 'Ayşe', ''],
+    ['boş', '', '', ''],
+    ['yalnız boşluk', '   ', '', ''],
+  ])('%s', (_ad, girdi, ad, soyad) => {
+    expect(adSoyadAyir(girdi)).toEqual({ first_name: ad, last_name: soyad })
   })
 
+  it('tek kelime ad soyad faturaProfiliDogrula\'da soyad zorunlu hatasıdır (formda hf.h-ad)', () => {
+    expect(faturaProfiliDogrula(bireysel({ ...adSoyadAyir('Ayşe') }))).toEqual({ last_name: ZORUNLU })
+    expect(faturaProfiliDogrula(bireysel({ ...adSoyadAyir('Ayşe Kaya') }))).toEqual({})
+  })
+})
+
+describe('adSoyadBirlestir · kayıtlı ad ve soyad düzenlemede tek alanda gösterilir', () => {
   it.each([
-    ['TR', 'TR'],
-    ['DE', 'DE'],
-    ['baştaki ve sondaki boşluk kırpılır', ' TR '],
-  ])('%s → geçerli', (_ad, ulke) => {
-    expect(faturaProfiliDogrula(bireysel({ country: ulke }))).toEqual({})
+    ['Ayşe', 'Kaya', 'Ayşe Kaya'],
+    [' Ayşe Nur ', ' Kaya ', 'Ayşe Nur Kaya'],
+    ['Ayşe', null, 'Ayşe'],
+    [null, 'Kaya', 'Kaya'],
+    [null, null, ''],
+    [undefined, '  ', ''],
+  ])('%j + %j → %j', (ad, soyad, beklenen) => {
+    expect(adSoyadBirlestir(ad, soyad)).toBe(beklenen)
   })
 
-  it('ülke hatası başka alan hatalarının yanında da raporlanır (tek geçişte hepsi)', () => {
-    expect(faturaProfiliDogrula(bireysel({ country: 'tr', city: '' }))).toEqual({ country: ULKE, city: ZORUNLU })
+  it('ayır ve birleştir birbirinin tersidir (tek boşluklu ad için)', () => {
+    const { first_name, last_name } = adSoyadAyir('Ayşe Nur Kaya')
+    expect(adSoyadBirlestir(first_name, last_name)).toBe('Ayşe Nur Kaya')
+  })
+})
+
+describe('faturaProfiliDogrula · adres ve ülke ALANI YOK (STS-82): doğrulanmaz', () => {
+  it('yalnız tür, ad alanları, vergi no ve vergi dairesi denetlenir; adres alanları arayüzde yoktur', () => {
+    expect(Object.keys(bosFaturaProfiliAlanlari()).sort()).toEqual(['company_name', 'first_name', 'last_name', 'profile_type', 'tax_number', 'tax_office'])
+    expect(faturaProfiliDogrula(bireysel())).toEqual({})
+    expect(faturaProfiliDogrula(kurumsal())).toEqual({})
   })
 })

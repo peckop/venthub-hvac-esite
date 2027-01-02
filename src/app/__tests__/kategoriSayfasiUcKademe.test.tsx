@@ -6,7 +6,7 @@ import type { DomainCategory } from '@/lib/type-converters'
 
 /**
  * URN-144 (karar 410) — kategori sayfası üç kademede: kırıntı TAM zincir, kök sayfası alt AĞAÇTAKİ ailelerin tümünü
- * listeler, liste önbellek anahtarı kümeyi içerir. Kök/orta/yaprak kimliği `parent_id` zincirinden gelir; aile
+ * listeler, liste, kümeye göre her çizimde süzülür. Kök/orta/yaprak kimliği `parent_id` zincirinden gelir; aile
  * sütunları (category_id/subcategory_id) bu sayfanın kararına GİRMEZ (karma sütun fikstürü: küme sütundan bağımsız).
  * İki kademede çıktı eskisiyle aynıdır (`kategoriSayfasiUstKategori.test.tsx` DEĞİŞMEDEN yeşil).
  *
@@ -53,10 +53,12 @@ vi.mock('@/lib/supabase/static', () => ({
   },
 }))
 
-vi.mock('@/lib/services/family.service', async (orijinal) => ({
-  ...(await orijinal<typeof import('@/lib/services/family.service')>()),
-  getFamiliesEnriched: async (_c: unknown, secenek: { categoryIds: string[] }) => {
-    durum.aileCagrilari.push(secenek)
+// URN-246: liste süzgeçsiz tek girdiden gelir; küme `listeSayfasi` ile bellekte süzülür — ölçülen küme odur.
+vi.mock('@/lib/data/aileListesi', async (orijinal) => ({
+  ...(await orijinal<typeof import('@/lib/data/aileListesi')>()),
+  getCachedAileListesi: async () => [],
+  listeSayfasi: (_aileler: unknown, _limit: number, categoryIds: string[]) => {
+    durum.aileCagrilari.push({ categoryIds: [...categoryIds] })
     return { items: [], total: 0 }
   },
 }))
@@ -255,20 +257,16 @@ describe('kök sayfası — liste kümesi alt AĞAÇ', () => {
 })
 
 describe('liste önbellek anahtarı', () => {
-  it('küme değişince anahtar değişir (aynı kategori kimliği, farklı alt ağaç → farklı anahtar)', async () => {
+  it('küme her çizimde yeniden süzülür; kategoriye özel aile girdisi açılmaz (URN-246)', async () => {
     kur([KOK, ORTA, YAPRAK], ['o'])
     cocuklar([ORTA])
     await sayfa(KOK)
-    const aileAnahtari = () =>
-      durum.anahtarlar.filter((a): a is string[] => Array.isArray(a) && a[0] === 'category-families').at(-1)
-    const once = aileAnahtari()
-    expect(once?.slice(0, 5)).toEqual(['category-families', 'tr', expect.any(String), 'k', '1'])
+    expect(durum.aileCagrilari.at(-1)?.categoryIds).toEqual(['k', 'o'])
 
     kur([KOK, ORTA, YAPRAK], ['o', 'y']) // yaprağa ürün geldi
     await sayfa(KOK)
-    const sonra = aileAnahtari()
-    expect(sonra?.slice(0, 5)).toEqual(once?.slice(0, 5))
-    expect(sonra?.[5]).not.toBe(once?.[5])
+    expect(durum.aileCagrilari.at(-1)?.categoryIds).toEqual(['k', 'o', 'y'])
+    expect(durum.anahtarlar.some((a) => Array.isArray(a) && a[0] === 'category-families')).toBe(false)
   })
 
   it('ağaç iskeleti anahtarı lang × tenantId taşır ve KEŞİF etiketiyle tazelenir', async () => {

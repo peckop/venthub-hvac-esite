@@ -95,7 +95,7 @@ describe('INV-YENI-SITE-DIL-1 · A9 karar tablosu', () => {
     ['sondaki / 308\'i dil tespitine bağlı DEĞİL', '/en/x/', { acceptLanguage: 'tr' }, { tur: 'egik-cizgi', durum: 308, hedefYol: '/en/x' }],
     ['/api/health/ muaf: kırpılmaz', '/api/health/', dilsiz, 'gec'],
     ['/_next/static/x/ muaf: kırpılmaz', '/_next/static/x/', dilsiz, 'gec'],
-    ['önekli yol, başlık başka dil: dil DEĞİŞTİRİLMEZ', '/tr/x', { acceptLanguage: 'en' }, 'gec'],
+    ['önekli yol, başlık başka dil: dil DEĞİŞTİRİLMEZ', '/tr/iletisim', { acceptLanguage: 'en' }, 'gec'],
     // dil öneksiz: A10 + 307
     ['kök, başlık yok → /tr', '/', dilsiz, { tur: 'dil-oneki', durum: 307, hedefYol: '/tr' }],
     ['kök, başlık en → /en', '/', { acceptLanguage: 'en-US,en;q=0.9' }, { tur: 'dil-oneki', durum: 307, hedefYol: '/en' }],
@@ -182,8 +182,9 @@ describe('INV-YENI-SITE-DIL-1 · A9 karar tablosu', () => {
     for (const yol of yollar) {
       for (const girdi of girdiler) {
         const karar = dilOnekiKarari({ yol, ...girdi, harita })
-        if (karar.tur === 'gec' || karar.tur === 'gone') continue
-        expect(dilOnekiKarari({ yol: karar.hedefYol, ...girdi, harita }), `${yol} → ${karar.hedefYol}`).toEqual({ tur: 'gec' })
+        if (!('hedefYol' in karar)) continue
+        // İkinci sıçrama yok: geçer ya da (tabloda olmayan katalog adresi, ALT-375) 404 olur; ikisi de sıçrama değil.
+        expect(['gec', 'tabloda-yok'], `${yol} → ${karar.hedefYol}`).toContain(dilOnekiKarari({ yol: karar.hedefYol, ...girdi, harita }).tur)
       }
     }
   })
@@ -213,8 +214,10 @@ describe('INV-YENI-SITE-DIL-1 · 410 kararı (kalkmış adres)', () => {
   })
 
   it('GONE yalnız tam yol eşleşmesi: önek, alt yol ve büyük harf 410 almaz', () => {
-    for (const yol of ['/tr/category', '/tr/category/kalkmis-bir-sey/alt', '/tr/category/kalkmis-bir', '/tr/category/Kalkmis-Bir-Sey']) {
-      expect(dilOnekiKarari({ yol, harita, gone }).tur, yol).toBe('gec')
+    expect(dilOnekiKarari({ yol: '/tr/category', harita, gone }).tur).not.toBe('gone') // 410 değil; ilk parça tabloda yok → proxy 404 (ALT-375)
+    for (const yol of ['/tr/category/kalkmis-bir-sey/alt', '/tr/category/kalkmis-bir', '/tr/category/Kalkmis-Bir-Sey']) {
+      // 410 değil: kök parça ('category') tabloda yoksa iki parçalı yol proxy 404 olur (kayıt oluşmaz), aksi hâlde geçer.
+      expect(['gec', 'tabloda-yok'], yol).toContain(dilOnekiKarari({ yol, harita, gone }).tur)
     }
   })
 
@@ -225,8 +228,8 @@ describe('INV-YENI-SITE-DIL-1 · 410 kararı (kalkmış adres)', () => {
   })
 
   it('gone verilmezse gerçek (üretilmiş) küme kullanılır; boş küme hiçbir yolu 410 yapmaz', () => {
-    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey', harita }).tur).toBe('gec')
-    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey', harita, gone: new Set() }).tur).toBe('gec')
+    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey', harita }).tur).not.toBe('gone')
+    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey', harita, gone: new Set() }).tur).not.toBe('gone')
   })
 })
 
@@ -242,7 +245,8 @@ async function proxyYukle(eskiHarita: ReadonlyMap<string, string>, gone: Readonl
     ESKI_ADRES_HARITASI: eskiHarita,
     GONE_ADRESLERI: gone,
   }))
-  return (await import('../proxy')).proxy
+  // Dil kararı yanıtı: eşzamanlı çekirdek (`proxy` oturum yenilemeyle asenkron oldu, ALT-371; yenileme `proxy.test.ts`'te).
+  return (await import('./proxy-dil')).dilYaniti
 }
 
 describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
@@ -253,7 +257,7 @@ describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
 
   it('dil önekli yol dokunulmadan geçer (yönlendirme yok)', async () => {
     const proxy = await proxyYukle(harita)
-    for (const yol of ['/tr', '/en/x', '/tr/urunler/x?a=1']) {
+    for (const yol of ['/tr', '/en/x', '/tr/iletisim?a=1']) {
       const yanit = proxy(istek(yol))
       expect(yanit.status, yol).toBe(200)
       expect(yanit.headers.get('location'), yol).toBeNull()
@@ -312,7 +316,8 @@ describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
       const hedef = new URL(konum as string)
       const ikinci = proxy(istek(`${hedef.pathname}${hedef.search}`, { 'accept-language': 'en-US,en;q=0.9' }))
       expect(ikinci.headers.get('location'), `${yol} → ${konum}`).toBeNull()
-      expect(ikinci.status, `${yol} → ${konum}`).toBe(200)
+      // Tabloda olmayan katalog adresi (ör. /tr/urunler/x) ikinci istekte 404 olur (ALT-375): sıçrama değil.
+      expect([200, 404], `${yol} → ${konum}`).toContain(ikinci.status)
     }
   })
 
@@ -372,7 +377,7 @@ describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
       expect(eski.status).toBe(308)
       expect(eski.headers.get('location')).toBe('http://localhost/tr/urunler/yeni-aile')
       expect(proxy(istek('/tr/category/kalkmis-bir-sey')).status).toBe(410)
-      const gecen = proxy(istek('/tr/urunler/yasayan-sayfa'))
+      const gecen = proxy(istek('/tr/iletisim'))
       expect(gecen.status).toBe(200)
       expect(gecen.headers.get('x-middleware-next')).toBe('1')
       expect(gecen.headers.get('location')).toBeNull()
@@ -418,6 +423,18 @@ describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
   })
 })
 
+describe('INV-YENI-SITE-AUTH-CALLBACK-1 · muafiyet yalnız iki tam yol', () => {
+  it('/auth/callback ve /auth/signout geçer; başka dilsiz auth yolu dil önekine gider (307)', async () => {
+    const proxy = await proxyYukle(harita)
+    for (const yol of ['/auth/callback', '/auth/signout']) {
+      expect(proxy(istek(yol)).headers.get('location'), yol).toBeNull()
+    }
+    const y = proxy(istek('/auth/login'))
+    expect(y.status).toBe(307)
+    expect(y.headers.get('location')).toBe('http://localhost/tr/auth/login')
+  })
+})
+
 describe('INV-YENI-SITE-DIL-1 · matcher', () => {
   async function eslesir(yol: string): Promise<boolean> {
     const { config } = await import('../proxy')
@@ -426,7 +443,9 @@ describe('INV-YENI-SITE-DIL-1 · matcher', () => {
     return new RegExp(`^${config.matcher[0]}$`).test(yol)
   }
 
-  const girer = ['/', '/tr', '/en/x', '/urunler/x', '/about', '/apiary', '/apis/x', '/_nextx', '/sitemapx', '/robots', '/de/x', '/tr/urunler/fan-%C3%A7ift']
+  const girer = ['/', '/tr', '/en/x', '/urunler/x', '/about', '/apiary', '/apis/x', '/_nextx', '/sitemapx', '/robots', '/de/x', '/tr/urunler/fan-%C3%A7ift',
+    // yalnız `callback` ve `signout` muaf: başka dilsiz auth yolu ve dilli auth yolları matcher'a girer
+    '/auth', '/auth/login', '/auth/callbackx', '/auth/callback/x', '/auth/signoutx', '/tr/auth/callback', '/en/auth/signout']
   const girmez = [
     '/api',
     '/api/health',
@@ -445,6 +464,11 @@ describe('INV-YENI-SITE-DIL-1 · matcher', () => {
     '/models/a.glb',
     '/tr/urunler/a.webp',
     '/manifest.webmanifest',
+    // INV-YENI-SITE-AUTH-CALLBACK-1 (ALT-371): dilsiz auth kök rotaları dil önekine yönlendirilmez
+    '/auth/callback',
+    '/auth/callback/',
+    '/auth/signout',
+    '/auth/signout/',
   ]
 
   it.each(girer)('%s proxy\'ye girer', async (yol) => {

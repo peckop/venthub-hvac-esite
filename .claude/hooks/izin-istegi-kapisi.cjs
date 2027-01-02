@@ -603,7 +603,7 @@ function opsMu(girdi) {
 }
 
 const RED_MESAJI =
-  "Recep'e izin sorusu düşmez. Komutu değişkensiz, zincirsiz tek tek koş; gerçekten izin gereken bir iş ise OPS'a SendMessage ile yaz."
+  "Recep'e izin sorusu düşmez. Komutu değişkensiz, zincirsiz tek tek koş; scratchpad'e dosya yazacaksan Bash (heredoc, yönlendirme) yerine Write aracını kullan; gerçekten izin gereken bir iş ise OPS'a SendMessage ile yaz."
 
 // ───────────────────────── giriş ─────────────────────────
 

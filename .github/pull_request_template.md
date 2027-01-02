@@ -11,6 +11,8 @@
 
 Kanban: <numara>   (örn. `Kanban: HRT-2` ya da taşınan `Kanban: REC-538`; karar 219. Geçiş penceresinde 2026-10-08'e kadar `Fixes REC-nn` de kabul. Kartsız iş: `Kayıtsız: <sebep>`)
 
+Tek kartlı PR'da numaranın ardına İKİ işaretten BİRİ zorunlu (ARC-443; merge-ritueli yoksa birleştirmeden durur): `Kanban: <numara> (kapatır)` bu PR kartın SON işiyse (birleşince kart kendiliğinden kapanır) · `Kanban: <numara> (sürüyor)` kartın başka PR'ı ya da işi varsa (kapanmaz). Kartsız ve dependabot PR'ı etkilenmez.
+
 ## Açıklama
 
 Bu PR’ın amacı ve kapsamı:

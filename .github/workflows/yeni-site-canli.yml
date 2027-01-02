@@ -1,0 +1,207 @@
+name: yeni-site-canli
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ALT-317 (OPS-755) — yeni sitenin (apps/site) tarayıcı testlerini, her yayından sonra, YAYINDAKİ adrese karşı koşar.
+# Cetvel: docs/standards/yeni-site-standard.md Y24.
+#
+# NİÇİN: yeni-site.yml `tarayici` işi derlenmiş uygulamayı kendi runner'ında, veritabansız ve sahte Supabase değerleriyle ölçer.
+# Orada yeşil olan şey yayında kırık olabilir: 15 Aralık 2026 gecesi menü bağlantılarının hedefleri yayındaki sitede 404 verirken
+# tüm kapılar yeşildi. Bu iş akışı yayındaki siteyi (https://yeni.venthub.com.tr) ölçer; "yayında doğru çalışıyor" iddiası ancak
+# bu koşunun yeşilidir. Done kancası (.claude/hooks/vitrin-teslim-kapisi.cjs) koşunun `success` olmasına bakar ve bu yeterlidir:
+# yerine geçilen ya da ölçülemeyen koşu KIRMIZI biter, test adımı `continue-on-error` ya da adım koşulu taşıyamaz (INV-YENI-SITE-CANLI-1
+# bekçisi), yani yeşil koşu "testler koştu" demektir (ALT-384).
+#
+# TETİK: `Yeni site imajı (GHCR)` iş akışı master'da BAŞARIYLA bitince (`workflow_run`) ve elle (`workflow_dispatch`). Tetik adı o
+# iş akışının `name:` değeriyle BİREBİR aynı olmalıdır (kayarsa bu iş akışı hiç koşmaz, kimse görmez; INV-YENI-SITE-CANLI-1 ölçer).
+# `schedule` YOK (zamanlayıcı kararı 53, Recep onayı ister). `pull_request` YOK: birleşmeyi bloklamaz, zorunlu çekirdeğe girmez.
+#
+# YERİNE GEÇİLDİ (ALT-380 sonrası): master push'ta iki imaj derlemesi sıralı koşar; art arda birleşmede bir commit'in imajı çıkmadan yenisi yayına gelebilir.
+# Bekleme sırasında canlıdaki sürüm bu commit'ten DAHA YENİ ise (GitHub compare "ahead") koşu hemen ve NEDENİ açık yazılarak düşer: "yerine geçildi, ölçülmedi"
+# (eski ağacın testleri yeni sürüme karşı koşmaz), yeni sürümün kendi koşusu ölçer. Koşu yine KIRMIZI biter ("yerine geçildi, ölçülmedi"): yeşil bu commit'in kanıtı sayılır (vitrin teslim kapısı koşu sonucuna bakar), ölçülmemiş koşu kanıt olamaz; fark yalnız 15 dk beklenmemesi ve nedenin açık yazılmasıdır. Daha ESKİ ya da kıyaslanamayan sürümde eski kural geçerli: 15 dk sonra kırmızı.
+# ELLE KOŞUM: bir koşu yeni birleşme yüzünden "cancelled" görünürse (eşzamanlılık: yalnız en son bekleyen tutulur) bunu hata sanma; Actions'ta aynı iş akışının
+# daha yeni koşusuna bak. Elle tetiklenen koşu da yeni bir birleşmeyle iptal edilebilir: sonuç "cancelled" ise ölçüm yapılmamıştır, yeşil de kırmızı da değildir.
+#
+# DAĞITIM BEKLEME: imaj iş akışı Coolify'a dağıtımı TETİKLER ve biter; yeni sürümün trafiğe çıkması birkaç dakika sonradır. Bu yüzden
+# ilk adım /api/health yanıtındaki `surum` alanını (imaja derleme argümanı GIT_SHA ile girer, ALT-317) birleşen commit'le eşleşene
+# kadar yoklar (20 sn arayla, en çok 15 dk). Süre dolarsa kırmızı ve "dağıtım yayına çıkmadı" der: eski sürümü ölçüp yeşil ya da
+# kırmızı ilan etmek yanlış kanıt olurdu. Elle tetiklemede beklenmez: o zaman canlıdaki sürüm olduğu gibi ölçülür.
+# Testler birleşen commit'in KENDİ ağacından koşar (checkout ref = head_sha): sonradan birleşen bir test, henüz dağıtılmamış bir
+# sayfayı aramasın.
+#
+# BEKLENEN DURUM (ALT-326): menü bağlantılarının hedef sayfalarının çoğu henüz yazılmadı (apps/site/e2e/menu.e2e.ts, INV-YENI-SITE-MENU-1);
+# bu adresler apps/site/e2e/bekleyen-menu.ts'te TAM adresle bir Ürün kartına bağlıdır: kart açıkken 404 "bilinen bekleyen sayfa" olarak
+# adıyla basılır ve koşu yeşildir; kartı Done olan, listede olmayan, 404/410 dışı bir durum veren (5xx, 401, 403, 429), listede olup
+# artık AÇILAN ya da kart-durum.json'u bayat (3 gün) adres KIRMIZIDIR.
+#
+# ÖLÇÜM SONRASI DENETİM (ALT-326 Y1): ölçüm sürerken yeni bir sürüm yayına çıkabilir (arka arkaya birleşmeler, Coolify dağıtımı); o zaman
+# testlerin bir kısmı eski, bir kısmı yeni sürümde koşmuş olur ve sonuç hiçbirinin kanıtı değildir. İlk adım ölçüm başındaki sürümü not
+# eder (workflow_run: doğrulanan head_sha; elle tetikte: o anki sürümün tek okunuşu, beklemeden) ve OLCUM_SURUM olarak sonraki adımlara
+# verir. Son adım testler kırmızı da olsa koşar (`!cancelled()`), /api/health `surum` değerini YENİDEN okur; değişmişse ayrı bir iletiyle
+# ("ölçüm sırasında yayın değişti, yeniden koş") kırmızı düşer. Sürüm okunamazsa yalnız uyarı yazılır (ölçülemeyen sürüm değişim kanıtı
+# değildir; kırmızıyı testler zaten verir).
+#
+# ÇIKTI: Playwright çıktısı YÜKLENMEZ (INV-E2E-CIKTI-1; bu işte sır ve giriş yok, kural yine de aynı). Başarısızlık hata iletisinde
+# adresle listelenir. Sır YOK, self-hosted runner YOK, canlıya yalnız GET atılır (yazma yok).
+# ══════════════════════════════════════════════════════════════════════════════
+
+on:
+  workflow_run:
+    workflows: ['Yeni site imajı (GHCR)']
+    types: [completed]
+  workflow_dispatch:
+
+# Depo PUBLIC: `permissions:` yazılınca varsayılanlar düşer, `contents: read` ZORUNLU.
+permissions:
+  contents: read
+
+env:
+  CANLI_TABAN: https://yeni.venthub.com.tr
+
+jobs:
+  canli:
+    # workflow_run her sonuç için gelir (success, failure, cancelled...): yalnız master'daki BAŞARILI imaj iş akışı ölçülür.
+    # `event != 'pull_request'` ve depo eşitliği: bir çatalın "master" adlı dalı da head_branch'te master görünür. Elle tetikte
+    # `github.event.workflow_run` YOKTUR: koşul "olay workflow_run DEĞİLSE geç" biçiminde yazılır.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'master' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    # İki koşu aynı anda yayındaki siteyi ölçmesin; sıradaki bekler, çalışan iptal edilmez (ölçüm yarıda kesilmesin). Üst üste
+    # birleşmelerde GitHub yalnız EN SON bekleyeni tutar: aradaki commit'in koşusu "iptal" görünebilir. Grup İŞ düzeyindedir (ALT-384):
+    # iş akışı düzeyinde olsaydı PR kaynaklı, `if:` ile atlanacak koşular da gruba girer ve bekleyen master koşusunu düşürürdü
+    # (51375524384, 51373532986, 51373115871, 51372116651: iş sayısı 0, cancelled). `if:` ile atlanan iş gruba GİRMEZ.
+    # ELLE KOŞUM (dal): `workflow_dispatch` kendi dalının grubuna girer (`yeni-site-canli-<dal>`); aynı grupta olsaydı master'ın bekleyen koşusu elle koşuyu
+    # düşürürdü (23 Aralık: 51410068568 ve 51412560792 başlamadan iptal oldu). Master koşuları (`workflow_run`) eskisi gibi tek grupta sıralanır.
+    # Dal koşusu yalnız GET atar ve canlıyı salt okur; aynı anda iki ölçüm birbirini bozmaz.
+    concurrency:
+      group: yeni-site-canli${{ github.event_name == 'workflow_dispatch' && format('-{0}', github.ref_name) || '' }}
+      cancel-in-progress: false
+    # Bekleme (en çok 15 dk) + kurulum + Chromium (en çok 11 dk) + testler (en çok 10 dk).
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # İlk adım: yanlış sürümü ölçmemek için önce yayında olduğunu doğrula (kurulum vakti boşa gitmesin, kırmızı hızlı gelsin).
+      - name: Dağıtımın yayına çıkmasını bekle (/api/health surum = commit, en çok 15 dk)
+        timeout-minutes: 17
+        env:
+          HEDEF_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+          GH_KOMUT: gh
+        run: |
+          set -uo pipefail
+          # Yanıt route.ts'te sabit biçimdedir (Response.json: bitişik JSON); jq ya da node varsayımı yok, sed yeter.
+          surum_oku() {
+            local yanit
+            yanit=$(curl --silent --max-time 10 --header 'Cache-Control: no-cache' "${CANLI_TABAN}/api/health" || true)
+            printf '%s' "${yanit}" | sed -n 's/.*"surum":[[:space:]]*"\([0-9a-f]\{7,40\}\)".*/\1/p' | head -n 1 || true
+          }
+          if [ "${GITHUB_EVENT_NAME}" != "workflow_run" ]; then
+            echo "elle tetikleme: sürüm beklenmez; canlıdaki sürüm olduğu gibi ölçülür"
+            # Ölçüm başındaki sürüm TEK okunur (bekleme yok): ölçüm sonrası denetimin karşılaştıracağı değer.
+            gorulen=$(surum_oku)
+            if [ -n "${gorulen}" ]; then
+              echo "OLCUM_SURUM=${gorulen}" >> "${GITHUB_ENV:-/dev/null}"
+              echo "ölçüm başındaki sürüm: ${gorulen}"
+            else
+              echo "::warning::ölçüm başındaki sürüm okunamadı (${CANLI_TABAN}/api/health); ölçüm sonrası yayın değişimi denetlenmeyecek"
+            fi
+            exit 0
+          fi
+          if [ -z "${HEDEF_SHA}" ]; then
+            echo "::error::workflow_run olayında head_sha yok; beklenecek sürüm bilinmiyor"
+            exit 1
+          fi
+          # Sınırlar: en çok 15 dk (900 sn), 20 sn arayla. TAVAN_SN ve ARALIK_SN yalnız testte (INV-YENI-SITE-CANLI-1) geçersiz kılınır.
+          bitis=$((SECONDS + ${TAVAN_SN:-900}))
+          gorulen=""
+          while true; do
+            gorulen=$(surum_oku)
+            if [ "${gorulen}" = "${HEDEF_SHA}" ]; then
+              echo "yayında: surum = ${HEDEF_SHA} (${SECONDS}. saniye)"
+              echo "OLCUM_SURUM=${HEDEF_SHA}" >> "${GITHUB_ENV:-/dev/null}"
+              exit 0
+            fi
+            # Canlı sürüm bu commit'ten DAHA YENİ mi (compare "ahead")? Evetse bu koşunun ölçeceği sürüm artık yayında değildir: yerine geçildi.
+            if [ -n "${gorulen}" ]; then
+              kiyas=$("${GH_KOMUT:-gh}" api "repos/${GITHUB_REPOSITORY:-}/compare/${HEDEF_SHA}...${gorulen}" --jq .status 2>/dev/null || true)
+              if [ "${kiyas}" = "ahead" ]; then
+                echo "::error::yerine geçildi, ölçülmedi: canlıdaki sürüm (${gorulen}) bu commit'ten (${HEDEF_SHA}) daha yeni; bu koşu ölçmez, yeni sürümün kendi koşusu ölçer (bu koşu kanıt DEĞİLDİR)"
+                echo "### ÖLÇÜLMEDİ, yerine geçildi" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+                echo "Canlıdaki sürüm \`${gorulen}\` bu koşunun commit'inden (\`${HEDEF_SHA}\`) daha yeni. Bu koşu test koşmadı ve kanıt DEĞİLDİR; yeni sürümün kendi koşusu ölçer." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+                exit 1
+              fi
+            fi
+            if [ "${SECONDS}" -ge "${bitis}" ]; then
+              break
+            fi
+            echo "bekleniyor (${SECONDS}. sn): canlıdaki sürüm=${gorulen:-yok}, beklenen=${HEDEF_SHA}"
+            sleep "${ARALIK_SN:-20}"
+          done
+          echo "::error::dağıtım yayına çıkmadı: ${CANLI_TABAN}/api/health 15 dakikada surum=${HEDEF_SHA} vermedi (son görülen sürüm: ${gorulen:-yok})"
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
+      # Tam çalışma alanı kurulumu: Playwright ve @axe-core/playwright kökün devDependencies'indedir (apps/site'a eklenmez).
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+
+      # apt asılması bu depoda üç kez ölçüldü (ci-runner-install-standard.md §2); `--with-deps` apt çağırır, bu yüzden
+      # ayarlama ve sarmalayıcı şart (INV-CI-INSTALL-1): adım başına sınır, 300 sn × 2 deneme (en kötü 610 sn < 11 dk).
+      - name: apt sertlestirmesi
+        timeout-minutes: 3
+        run: bash scripts/ci/apt-hardening.sh
+
+      - name: Playwright Chromium (sistem bagimliliklariyla)
+        timeout-minutes: 11
+        run: bash scripts/ci/retry-bounded.sh 300 2 -- pnpm exec playwright install --with-deps chromium
+
+      # Yapılandırma ve testler apps/site/e2e'dedir (a11y, çerez bandı, menü bağlantıları). `E2E_CANLI=1` yalnız canlıda anlamlı
+      # olan testleri açar (menü hedefleri; yerel CI'da koşmazlar). İstekler yalnız GET'tir.
+      - name: Yayındaki sitede tarayıcı testleri (apps/site/e2e, 1440 ve 390)
+        timeout-minutes: 10
+        env:
+          E2E_BASE_URL: ${{ env.CANLI_TABAN }}
+          E2E_CANLI: '1'
+        run: pnpm exec playwright test --config apps/site/playwright.config.ts
+
+      # Ölçüm sırasında yayın değişti mi: testler kırmızı da olsa koşar (kırmızının sebebi karışık sürüm olabilir). OLCUM_SURUM ilk adımdan gelir
+      # (boşsa ilk adım sürümü not edemedi: denetim atlanır). Yalnız GET.
+      - name: Ölçüm sırasında yayın değişti mi (/api/health surum, ölçüm sonrası)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: |
+          set -uo pipefail
+          if [ -z "${OLCUM_SURUM:-}" ]; then
+            echo "ölçüm başındaki sürüm not edilmedi; yayın değişimi denetlenmedi"
+            exit 0
+          fi
+          yanit=$(curl --silent --max-time 10 --header 'Cache-Control: no-cache' "${CANLI_TABAN}/api/health" || true)
+          sonraki=$(printf '%s' "${yanit}" | sed -n 's/.*"surum":[[:space:]]*"\([0-9a-f]\{7,40\}\)".*/\1/p' | head -n 1 || true)
+          if [ -z "${sonraki}" ]; then
+            echo "::warning::ölçüm sonrası sürüm okunamadı (${CANLI_TABAN}/api/health); yayın değişimi denetlenemedi"
+            exit 0
+          fi
+          if [ "${sonraki}" != "${OLCUM_SURUM}" ]; then
+            echo "::error::ölçüm sırasında yayın değişti, yeniden koş: başta surum=${OLCUM_SURUM}, sonda surum=${sonraki} (karışık sürümde alınan sonuç kanıt sayılmaz)"
+            exit 1
+          fi
+          echo "ölçüm boyunca yayın değişmedi: surum=${sonraki}"

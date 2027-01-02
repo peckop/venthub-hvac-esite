@@ -224,6 +224,11 @@ function tarGpg({ ust, ad, cikis, anahtar, gpg, sikistirma, gpgOnArg = [], zaman
     })
     g.on('exit', (k) => {
       gpgKod = k ?? -1
+      // ⛔ALT-499 (kök sebep, ölçüldü): gpg girdiyi okumadan çıkarsa ve çıkış tar'ın ilk yazısından ÖNCE olursa boru
+      // EPIPE'siz kapanır; pipe() hedef kapanınca tar.stdout'u bırakır, kimse okumaz, tar tamponda bloke kalır ve söz
+      // zaman aşımına (30 dk) kadar çözülmez. gpg başarısızsa tar'a devam etmenin anlamı yok: sonlandır.
+      // gpg 0 ile çıktıysa girdinin tamamını okumuştur; tar bitmek üzeredir, dokunulmaz.
+      if (gpgKod !== 0 && tarKod === null) tar.kill()
       bitir()
     })
     tar.on('error', (e) => {

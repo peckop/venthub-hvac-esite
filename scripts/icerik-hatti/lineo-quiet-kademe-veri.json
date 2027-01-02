@@ -1,0 +1,1384 @@
+{
+ "kaynak": {
+  "belge": "Vortice LINEO range kataloğu (Doc_Pubblicita_Lineo_Range_193047.pdf), s.12 (Quiet ES) ve s.18 (Quiet)",
+  "pdf_hash": "0ab5054fcaefa15c73dbe9b15b8fbf53095585a1943c79350b85d814c25aca74"
+ },
+ "modeller": {
+  "VRT-17160": {
+   "ad": "LINEO 17160",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "etiket_en": "Min",
+     "guc_w": 11,
+     "akim_a": 0.09,
+     "devir_dk": 1455,
+     "debi_m3h": 150,
+     "basinc_pa": 88.3,
+     "ses_lw": {
+      "emis": 40.3,
+      "ufleme": 40,
+      "govde": 36.5
+     },
+     "ses_lp": {
+      "emis": 22.8,
+      "ufleme": 22.5,
+      "govde": 16
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "etiket_en": "Med",
+     "guc_w": 24,
+     "akim_a": 0.11,
+     "devir_dk": 1880,
+     "debi_m3h": 200,
+     "basinc_pa": 112.8,
+     "ses_lw": {
+      "emis": 48.3,
+      "ufleme": 47.8,
+      "govde": 44
+     },
+     "ses_lp": {
+      "emis": 30.8,
+      "ufleme": 30.3,
+      "govde": 23.5
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 27,
+     "akim_a": 0.13,
+     "devir_dk": 2260,
+     "debi_m3h": 260,
+     "basinc_pa": 147.1,
+     "ses_lw": {
+      "emis": 52.8,
+      "ufleme": 52.6,
+      "govde": 48.9
+     },
+     "ses_lp": {
+      "emis": 35.3,
+      "ufleme": 35.1,
+      "govde": 28.4
+     }
+    }
+   ]
+  },
+  "VRT-17161": {
+   "ad": "LINEO 17161",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "etiket_en": "Min",
+     "guc_w": 11,
+     "akim_a": 0.09,
+     "devir_dk": 1125,
+     "debi_m3h": 190,
+     "basinc_pa": 78.5,
+     "ses_lw": {
+      "emis": 39.2,
+      "ufleme": 38.6,
+      "govde": 32.8
+     },
+     "ses_lp": {
+      "emis": 21.7,
+      "ufleme": 21.1,
+      "govde": 12.3
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "etiket_en": "Med",
+     "guc_w": 24,
+     "akim_a": 0.11,
+     "devir_dk": 1475,
+     "debi_m3h": 250,
+     "basinc_pa": 98.1,
+     "ses_lw": {
+      "emis": 44.1,
+      "ufleme": 44.6,
+      "govde": 40.9
+     },
+     "ses_lp": {
+      "emis": 26.6,
+      "ufleme": 27.1,
+      "govde": 20.4
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 27,
+     "akim_a": 0.13,
+     "devir_dk": 1880,
+     "debi_m3h": 320,
+     "basinc_pa": 137.3,
+     "ses_lw": {
+      "emis": 52.2,
+      "ufleme": 52.5,
+      "govde": 47.4
+     },
+     "ses_lp": {
+      "emis": 34.7,
+      "ufleme": 35,
+      "govde": 26.9
+     }
+    }
+   ]
+  },
+  "VRT-17162": {
+   "ad": "LINEO 17162",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "etiket_en": "Min",
+     "guc_w": 24,
+     "akim_a": 0.14,
+     "devir_dk": 1040,
+     "debi_m3h": 255,
+     "basinc_pa": 103,
+     "ses_lw": {
+      "emis": 39.8,
+      "ufleme": 40.5,
+      "govde": 34.9
+     },
+     "ses_lp": {
+      "emis": 22.3,
+      "ufleme": 23,
+      "govde": 14.4
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "etiket_en": "Med",
+     "guc_w": 37,
+     "akim_a": 0.17,
+     "devir_dk": 1430,
+     "debi_m3h": 350,
+     "basinc_pa": 152,
+     "ses_lw": {
+      "emis": 48.4,
+      "ufleme": 48.4,
+      "govde": 43.4
+     },
+     "ses_lp": {
+      "emis": 30.9,
+      "ufleme": 30.9,
+      "govde": 22.9
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 50,
+     "akim_a": 0.22,
+     "devir_dk": 2030,
+     "debi_m3h": 510,
+     "basinc_pa": 210.9,
+     "ses_lw": {
+      "emis": 58.3,
+      "ufleme": 58,
+      "govde": 52.1
+     },
+     "ses_lp": {
+      "emis": 40.8,
+      "ufleme": 40.5,
+      "govde": 31.6
+     }
+    }
+   ]
+  },
+  "VRT-17163": {
+   "ad": "LINEO 17163",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "etiket_en": "Min",
+     "guc_w": 24,
+     "akim_a": 0.14,
+     "devir_dk": 1040,
+     "debi_m3h": 255,
+     "basinc_pa": 103,
+     "ses_lw": {
+      "emis": 41.6,
+      "ufleme": 42.1,
+      "govde": 34.6
+     },
+     "ses_lp": {
+      "emis": 24.1,
+      "ufleme": 24.6,
+      "govde": 14.1
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "etiket_en": "Med",
+     "guc_w": 37,
+     "akim_a": 0.17,
+     "devir_dk": 1430,
+     "debi_m3h": 350,
+     "basinc_pa": 152,
+     "ses_lw": {
+      "emis": 50,
+      "ufleme": 49.4,
+      "govde": 43
+     },
+     "ses_lp": {
+      "emis": 32.5,
+      "ufleme": 31.9,
+      "govde": 22.5
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 50,
+     "akim_a": 0.22,
+     "devir_dk": 2030,
+     "debi_m3h": 510,
+     "basinc_pa": 210.9,
+     "ses_lw": {
+      "emis": 60.4,
+      "ufleme": 59.5,
+      "govde": 50.7
+     },
+     "ses_lp": {
+      "emis": 42.9,
+      "ufleme": 42,
+      "govde": 30.2
+     }
+    }
+   ]
+  },
+  "VRT-17164": {
+   "ad": "LINEO 17164",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "etiket_en": "Min",
+     "guc_w": 80,
+     "akim_a": 0.34,
+     "devir_dk": 1880,
+     "debi_m3h": 805,
+     "basinc_pa": 202,
+     "ses_lw": {
+      "emis": 57.2,
+      "ufleme": 56.2,
+      "govde": 48
+     },
+     "ses_lp": {
+      "emis": 39.7,
+      "ufleme": 38.7,
+      "govde": 27.5
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "etiket_en": "Med",
+     "guc_w": 95,
+     "akim_a": 0.42,
+     "devir_dk": 2380,
+     "debi_m3h": 1045,
+     "basinc_pa": 257.9,
+     "ses_lw": {
+      "emis": 62.8,
+      "ufleme": 62,
+      "govde": 53.4
+     },
+     "ses_lp": {
+      "emis": 45.3,
+      "ufleme": 44.5,
+      "govde": 32.9
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 110,
+     "akim_a": 0.49,
+     "devir_dk": 2690,
+     "debi_m3h": 1160,
+     "basinc_pa": 284.4,
+     "ses_lw": {
+      "emis": 65.5,
+      "ufleme": 64.8,
+      "govde": 56
+     },
+     "ses_lp": {
+      "emis": 48,
+      "ufleme": 47.3,
+      "govde": 35.5
+     }
+    }
+   ]
+  },
+  "VRT-17165": {
+   "ad": "LINEO 17165",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "etiket_en": "Min",
+     "guc_w": 95,
+     "akim_a": 0.42,
+     "devir_dk": 1640,
+     "debi_m3h": 960,
+     "basinc_pa": 198.1,
+     "ses_lw": {
+      "emis": 61.1,
+      "ufleme": 61.2,
+      "govde": 52.7
+     },
+     "ses_lp": {
+      "emis": 43.6,
+      "ufleme": 43.7,
+      "govde": 32.2
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "etiket_en": "Med",
+     "guc_w": 125,
+     "akim_a": 0.55,
+     "devir_dk": 2320,
+     "debi_m3h": 1340,
+     "basinc_pa": 297.2,
+     "ses_lw": {
+      "emis": 67.6,
+      "ufleme": 67.9,
+      "govde": 59
+     },
+     "ses_lp": {
+      "emis": 50.1,
+      "ufleme": 50.4,
+      "govde": 38.5
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 150,
+     "akim_a": 0.65,
+     "devir_dk": 2750,
+     "debi_m3h": 1550,
+     "basinc_pa": 339.3,
+     "ses_lw": {
+      "emis": 70.9,
+      "ufleme": 71.2,
+      "govde": 62.4
+     },
+     "ses_lp": {
+      "emis": 53.4,
+      "ufleme": 53.7,
+      "govde": 41.9
+     }
+    }
+   ]
+  },
+  "VRT-17166": {
+   "ad": "LINEO 17166",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "etiket_en": "Min",
+     "guc_w": 215,
+     "akim_a": 0.95,
+     "devir_dk": 1930,
+     "debi_m3h": 2070,
+     "basinc_pa": 300.1,
+     "ses_lw": {
+      "emis": 69.3,
+      "ufleme": 68,
+      "govde": 60
+     },
+     "ses_lp": {
+      "emis": 51.8,
+      "ufleme": 50.5,
+      "govde": 39.5
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "etiket_en": "Med",
+     "guc_w": 270,
+     "akim_a": 1.15,
+     "devir_dk": 2360,
+     "debi_m3h": 2530,
+     "basinc_pa": 424.6,
+     "ses_lw": {
+      "emis": 73.3,
+      "ufleme": 72.1,
+      "govde": 64.4
+     },
+     "ses_lp": {
+      "emis": 55.8,
+      "ufleme": 54.6,
+      "govde": 43.9
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 360,
+     "akim_a": 1.55,
+     "devir_dk": 2705,
+     "debi_m3h": 2890,
+     "basinc_pa": 525.7,
+     "ses_lw": {
+      "emis": 75.9,
+      "ufleme": 74.9,
+      "govde": 67.5
+     },
+     "ses_lp": {
+      "emis": 58.4,
+      "ufleme": 57.4,
+      "govde": 47
+     }
+    }
+   ]
+  },
+  "VRT-17190": {
+   "ad": "LINEO 17190 T",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "etiket_en": "Min",
+     "guc_w": 11,
+     "akim_a": 0.09,
+     "devir_dk": 1455,
+     "debi_m3h": 150,
+     "basinc_pa": 88.3,
+     "ses_lw": {
+      "emis": 40.3,
+      "ufleme": 40,
+      "govde": 36.5
+     },
+     "ses_lp": {
+      "emis": 22.8,
+      "ufleme": 22.5,
+      "govde": 16
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "etiket_en": "Med",
+     "guc_w": 24,
+     "akim_a": 0.11,
+     "devir_dk": 1880,
+     "debi_m3h": 200,
+     "basinc_pa": 112.8,
+     "ses_lw": {
+      "emis": 48.3,
+      "ufleme": 47.8,
+      "govde": 44
+     },
+     "ses_lp": {
+      "emis": 30.8,
+      "ufleme": 30.3,
+      "govde": 23.5
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 27,
+     "akim_a": 0.13,
+     "devir_dk": 2260,
+     "debi_m3h": 260,
+     "basinc_pa": 147.1,
+     "ses_lw": {
+      "emis": 52.8,
+      "ufleme": 52.6,
+      "govde": 48.9
+     },
+     "ses_lp": {
+      "emis": 35.3,
+      "ufleme": 35.1,
+      "govde": 28.4
+     }
+    }
+   ]
+  },
+  "VRT-17191": {
+   "ad": "LINEO 17191 T",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "etiket_en": "Min",
+     "guc_w": 11,
+     "akim_a": 0.09,
+     "devir_dk": 1125,
+     "debi_m3h": 190,
+     "basinc_pa": 78.5,
+     "ses_lw": {
+      "emis": 39.2,
+      "ufleme": 38.6,
+      "govde": 32.8
+     },
+     "ses_lp": {
+      "emis": 21.7,
+      "ufleme": 21.1,
+      "govde": 12.3
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "etiket_en": "Med",
+     "guc_w": 24,
+     "akim_a": 0.11,
+     "devir_dk": 1475,
+     "debi_m3h": 250,
+     "basinc_pa": 98.1,
+     "ses_lw": {
+      "emis": 44.1,
+      "ufleme": 44.6,
+      "govde": 40.9
+     },
+     "ses_lp": {
+      "emis": 26.6,
+      "ufleme": 27.1,
+      "govde": 20.4
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 27,
+     "akim_a": 0.13,
+     "devir_dk": 1880,
+     "debi_m3h": 320,
+     "basinc_pa": 137.3,
+     "ses_lw": {
+      "emis": 52.2,
+      "ufleme": 52.5,
+      "govde": 47.4
+     },
+     "ses_lp": {
+      "emis": 34.7,
+      "ufleme": 35,
+      "govde": 26.9
+     }
+    }
+   ]
+  },
+  "VRT-17192": {
+   "ad": "LINEO 17192 T",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "etiket_en": "Min",
+     "guc_w": 24,
+     "akim_a": 0.14,
+     "devir_dk": 1040,
+     "debi_m3h": 255,
+     "basinc_pa": 103,
+     "ses_lw": {
+      "emis": 39.8,
+      "ufleme": 40.5,
+      "govde": 34.9
+     },
+     "ses_lp": {
+      "emis": 22.3,
+      "ufleme": 23,
+      "govde": 14.4
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "etiket_en": "Med",
+     "guc_w": 37,
+     "akim_a": 0.17,
+     "devir_dk": 1430,
+     "debi_m3h": 350,
+     "basinc_pa": 152,
+     "ses_lw": {
+      "emis": 48.4,
+      "ufleme": 48.4,
+      "govde": 43.4
+     },
+     "ses_lp": {
+      "emis": 30.9,
+      "ufleme": 30.9,
+      "govde": 22.9
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 50,
+     "akim_a": 0.22,
+     "devir_dk": 2030,
+     "debi_m3h": 510,
+     "basinc_pa": 210.9,
+     "ses_lw": {
+      "emis": 58.3,
+      "ufleme": 58,
+      "govde": 52.1
+     },
+     "ses_lp": {
+      "emis": 40.8,
+      "ufleme": 40.5,
+      "govde": 31.6
+     }
+    }
+   ]
+  },
+  "VRT-17193": {
+   "ad": "LINEO 17193 T",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "etiket_en": "Min",
+     "guc_w": 24,
+     "akim_a": 0.14,
+     "devir_dk": 1040,
+     "debi_m3h": 255,
+     "basinc_pa": 103,
+     "ses_lw": {
+      "emis": 41.6,
+      "ufleme": 42.1,
+      "govde": 34.6
+     },
+     "ses_lp": {
+      "emis": 24.1,
+      "ufleme": 24.6,
+      "govde": 14.1
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "etiket_en": "Med",
+     "guc_w": 37,
+     "akim_a": 0.17,
+     "devir_dk": 1430,
+     "debi_m3h": 350,
+     "basinc_pa": 152,
+     "ses_lw": {
+      "emis": 50,
+      "ufleme": 49.4,
+      "govde": 43
+     },
+     "ses_lp": {
+      "emis": 32.5,
+      "ufleme": 31.9,
+      "govde": 22.5
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 50,
+     "akim_a": 0.22,
+     "devir_dk": 2030,
+     "debi_m3h": 510,
+     "basinc_pa": 210.9,
+     "ses_lw": {
+      "emis": 60.4,
+      "ufleme": 59.5,
+      "govde": 50.7
+     },
+     "ses_lp": {
+      "emis": 42.9,
+      "ufleme": 42,
+      "govde": 30.2
+     }
+    }
+   ]
+  },
+  "VRT-17194": {
+   "ad": "LINEO 17194 T",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "etiket_en": "Min",
+     "guc_w": 80,
+     "akim_a": 0.34,
+     "devir_dk": 1880,
+     "debi_m3h": 805,
+     "basinc_pa": 202,
+     "ses_lw": {
+      "emis": 57.2,
+      "ufleme": 56.2,
+      "govde": 48
+     },
+     "ses_lp": {
+      "emis": 39.7,
+      "ufleme": 38.7,
+      "govde": 27.5
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "etiket_en": "Med",
+     "guc_w": 95,
+     "akim_a": 0.42,
+     "devir_dk": 2380,
+     "debi_m3h": 1045,
+     "basinc_pa": 257.9,
+     "ses_lw": {
+      "emis": 62.8,
+      "ufleme": 62,
+      "govde": 53.4
+     },
+     "ses_lp": {
+      "emis": 45.3,
+      "ufleme": 44.5,
+      "govde": 32.9
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 110,
+     "akim_a": 0.49,
+     "devir_dk": 2690,
+     "debi_m3h": 1160,
+     "basinc_pa": 284.4,
+     "ses_lw": {
+      "emis": 65.5,
+      "ufleme": 64.8,
+      "govde": 56
+     },
+     "ses_lp": {
+      "emis": 48,
+      "ufleme": 47.3,
+      "govde": 35.5
+     }
+    }
+   ]
+  },
+  "VRT-17170": {
+   "ad": "LINEO ES 17170",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "etiket_en": "4 V",
+     "guc_w": 6.2,
+     "akim_a": 0.09,
+     "devir_dk": 1140,
+     "debi_m3h": 135,
+     "basinc_pa": 34.3,
+     "ses_lw": {
+      "emis": 37.7,
+      "ufleme": 38.1,
+      "govde": 30.4
+     },
+     "ses_lp": {
+      "emis": 20.2,
+      "ufleme": 20.6,
+      "govde": 9.9
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "etiket_en": "6 V",
+     "guc_w": 8.3,
+     "akim_a": 0.12,
+     "devir_dk": 1450,
+     "debi_m3h": 175,
+     "basinc_pa": 56.9,
+     "ses_lw": {
+      "emis": 42.9,
+      "ufleme": 43.6,
+      "govde": 36.4
+     },
+     "ses_lp": {
+      "emis": 25.4,
+      "ufleme": 26.1,
+      "govde": 15.9
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "etiket_en": "8 V",
+     "guc_w": 14.7,
+     "akim_a": 0.18,
+     "devir_dk": 2050,
+     "debi_m3h": 250,
+     "basinc_pa": 111.8,
+     "ses_lw": {
+      "emis": 53.4,
+      "ufleme": 54.2,
+      "govde": 45.3
+     },
+     "ses_lp": {
+      "emis": 35.9,
+      "ufleme": 36.7,
+      "govde": 24.8
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "etiket_en": "10 V",
+     "guc_w": 23,
+     "akim_a": 0.26,
+     "devir_dk": 2510,
+     "debi_m3h": 300,
+     "basinc_pa": 243.2,
+     "ses_lw": {
+      "emis": 55.6,
+      "ufleme": 58.2,
+      "govde": 51.4
+     },
+     "ses_lp": {
+      "emis": 38.1,
+      "ufleme": 40.7,
+      "govde": 30.9
+     }
+    }
+   ]
+  },
+  "VRT-17171": {
+   "ad": "LINEO ES 17171",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "etiket_en": "4 V",
+     "guc_w": 6.6,
+     "akim_a": 0.1,
+     "devir_dk": 1080,
+     "debi_m3h": 180,
+     "basinc_pa": 32.4,
+     "ses_lw": {
+      "emis": 37.9,
+      "ufleme": 38.5,
+      "govde": 31.8
+     },
+     "ses_lp": {
+      "emis": 20.4,
+      "ufleme": 21,
+      "govde": 11.3
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "etiket_en": "6 V",
+     "guc_w": 8.8,
+     "akim_a": 0.12,
+     "devir_dk": 1340,
+     "debi_m3h": 225,
+     "basinc_pa": 54.9,
+     "ses_lw": {
+      "emis": 41.8,
+      "ufleme": 43.1,
+      "govde": 36.9
+     },
+     "ses_lp": {
+      "emis": 24.3,
+      "ufleme": 25.6,
+      "govde": 16.4
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "etiket_en": "8 V",
+     "guc_w": 16,
+     "akim_a": 0.18,
+     "devir_dk": 1865,
+     "debi_m3h": 320,
+     "basinc_pa": 107.9,
+     "ses_lw": {
+      "emis": 52,
+      "ufleme": 53.9,
+      "govde": 45.6
+     },
+     "ses_lp": {
+      "emis": 34.5,
+      "ufleme": 36.4,
+      "govde": 25.1
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "etiket_en": "10 V",
+     "guc_w": 24,
+     "akim_a": 0.26,
+     "devir_dk": 2210,
+     "debi_m3h": 380,
+     "basinc_pa": 232.4,
+     "ses_lw": {
+      "emis": 55,
+      "ufleme": 57.5,
+      "govde": 49.2
+     },
+     "ses_lp": {
+      "emis": 37.5,
+      "ufleme": 40,
+      "govde": 28.7
+     }
+    }
+   ]
+  },
+  "VRT-17172": {
+   "ad": "LINEO ES 17172",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "etiket_en": "4 V",
+     "guc_w": 7.7,
+     "akim_a": 0.11,
+     "devir_dk": 1015,
+     "debi_m3h": 250,
+     "basinc_pa": 45.1,
+     "ses_lw": {
+      "emis": 40,
+      "ufleme": 40.9,
+      "govde": 34.2
+     },
+     "ses_lp": {
+      "emis": 22.5,
+      "ufleme": 23.4,
+      "govde": 13.7
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "etiket_en": "6 V",
+     "guc_w": 10.6,
+     "akim_a": 0.14,
+     "devir_dk": 1240,
+     "debi_m3h": 305,
+     "basinc_pa": 73.6,
+     "ses_lw": {
+      "emis": 44.7,
+      "ufleme": 45.9,
+      "govde": 39.1
+     },
+     "ses_lp": {
+      "emis": 27.2,
+      "ufleme": 28.4,
+      "govde": 18.6
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "etiket_en": "8 V",
+     "guc_w": 20,
+     "akim_a": 0.24,
+     "devir_dk": 1700,
+     "debi_m3h": 430,
+     "basinc_pa": 144.2,
+     "ses_lw": {
+      "emis": 53.2,
+      "ufleme": 53.8,
+      "govde": 46.5
+     },
+     "ses_lp": {
+      "emis": 35.7,
+      "ufleme": 36.3,
+      "govde": 26
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "etiket_en": "10 V",
+     "guc_w": 31,
+     "akim_a": 0.34,
+     "devir_dk": 2030,
+     "debi_m3h": 515,
+     "basinc_pa": 237.3,
+     "ses_lw": {
+      "emis": 58.2,
+      "ufleme": 58.2,
+      "govde": 51.5
+     },
+     "ses_lp": {
+      "emis": 40.7,
+      "ufleme": 40.7,
+      "govde": 31
+     }
+    }
+   ]
+  },
+  "VRT-17173": {
+   "ad": "LINEO ES 17173",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "etiket_en": "4 V",
+     "guc_w": 7.7,
+     "akim_a": 0.11,
+     "devir_dk": 1010,
+     "debi_m3h": 250,
+     "basinc_pa": 44.1,
+     "ses_lw": {
+      "emis": 40.6,
+      "ufleme": 41.1,
+      "govde": 33
+     },
+     "ses_lp": {
+      "emis": 23.1,
+      "ufleme": 23.6,
+      "govde": 12.5
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "etiket_en": "6 V",
+     "guc_w": 10.6,
+     "akim_a": 0.14,
+     "devir_dk": 1245,
+     "debi_m3h": 315,
+     "basinc_pa": 73.6,
+     "ses_lw": {
+      "emis": 45.7,
+      "ufleme": 46.3,
+      "govde": 37.9
+     },
+     "ses_lp": {
+      "emis": 28.2,
+      "ufleme": 28.8,
+      "govde": 17.4
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "etiket_en": "8 V",
+     "guc_w": 19.7,
+     "akim_a": 0.23,
+     "devir_dk": 1685,
+     "debi_m3h": 435,
+     "basinc_pa": 141.2,
+     "ses_lw": {
+      "emis": 54.1,
+      "ufleme": 54,
+      "govde": 45.2
+     },
+     "ses_lp": {
+      "emis": 36.6,
+      "ufleme": 36.5,
+      "govde": 24.7
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "etiket_en": "10 V",
+     "guc_w": 31,
+     "akim_a": 0.34,
+     "devir_dk": 2035,
+     "debi_m3h": 525,
+     "basinc_pa": 234.4,
+     "ses_lw": {
+      "emis": 59.5,
+      "ufleme": 58.8,
+      "govde": 49.7
+     },
+     "ses_lp": {
+      "emis": 42,
+      "ufleme": 41.3,
+      "govde": 29.2
+     }
+    }
+   ]
+  },
+  "VRT-17174": {
+   "ad": "LINEO ES 17174",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "etiket_en": "4 V",
+     "guc_w": 15.2,
+     "akim_a": 0.18,
+     "devir_dk": 1380,
+     "debi_m3h": 570,
+     "basinc_pa": 84.3,
+     "ses_lw": {
+      "emis": 48.7,
+      "ufleme": 48.1,
+      "govde": 40.2
+     },
+     "ses_lp": {
+      "emis": 31.2,
+      "ufleme": 30.6,
+      "govde": 19.7
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "etiket_en": "6 V",
+     "guc_w": 25.3,
+     "akim_a": 0.27,
+     "devir_dk": 1705,
+     "debi_m3h": 720,
+     "basinc_pa": 136.3,
+     "ses_lw": {
+      "emis": 54.3,
+      "ufleme": 53.6,
+      "govde": 45.3
+     },
+     "ses_lp": {
+      "emis": 36.8,
+      "ufleme": 36.1,
+      "govde": 24.8
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "etiket_en": "8 V",
+     "guc_w": 52.4,
+     "akim_a": 0.52,
+     "devir_dk": 2245,
+     "debi_m3h": 945,
+     "basinc_pa": 224.6,
+     "ses_lw": {
+      "emis": 60.8,
+      "ufleme": 60.4,
+      "govde": 51.4
+     },
+     "ses_lp": {
+      "emis": 43.3,
+      "ufleme": 42.9,
+      "govde": 30.9
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "etiket_en": "10 V",
+     "guc_w": 88,
+     "akim_a": 0.78,
+     "devir_dk": 2700,
+     "debi_m3h": 1145,
+     "basinc_pa": 329.5,
+     "ses_lw": {
+      "emis": 65.5,
+      "ufleme": 65.2,
+      "govde": 56.3
+     },
+     "ses_lp": {
+      "emis": 48,
+      "ufleme": 47.7,
+      "govde": 35.8
+     }
+    }
+   ]
+  },
+  "VRT-17175": {
+   "ad": "LINEO ES 17175",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "etiket_en": "4 V",
+     "guc_w": 20,
+     "akim_a": 0.19,
+     "devir_dk": 1365,
+     "debi_m3h": 750,
+     "basinc_pa": 99.1,
+     "ses_lw": {
+      "emis": 54.4,
+      "ufleme": 54.8,
+      "govde": 45.2
+     },
+     "ses_lp": {
+      "emis": 36.9,
+      "ufleme": 37.3,
+      "govde": 24.7
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "etiket_en": "6 V",
+     "guc_w": 35,
+     "akim_a": 0.28,
+     "devir_dk": 1680,
+     "debi_m3h": 940,
+     "basinc_pa": 153,
+     "ses_lw": {
+      "emis": 59.5,
+      "ufleme": 59.9,
+      "govde": 50.3
+     },
+     "ses_lp": {
+      "emis": 42,
+      "ufleme": 42.4,
+      "govde": 29.8
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "etiket_en": "8 V",
+     "guc_w": 75,
+     "akim_a": 0.6,
+     "devir_dk": 2250,
+     "debi_m3h": 1250,
+     "basinc_pa": 260.9,
+     "ses_lw": {
+      "emis": 65.9,
+      "ufleme": 66.2,
+      "govde": 57.8
+     },
+     "ses_lp": {
+      "emis": 48.4,
+      "ufleme": 48.7,
+      "govde": 37.3
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "etiket_en": "10 V",
+     "guc_w": 125,
+     "akim_a": 0.97,
+     "devir_dk": 2680,
+     "debi_m3h": 1485,
+     "basinc_pa": 367.8,
+     "ses_lw": {
+      "emis": 70.4,
+      "ufleme": 70.7,
+      "govde": 61.5
+     },
+     "ses_lp": {
+      "emis": 52.9,
+      "ufleme": 53.2,
+      "govde": 41
+     }
+    }
+   ]
+  },
+  "VRT-17176": {
+   "ad": "LINEO ES 17176",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "etiket_en": "4 V",
+     "guc_w": 42,
+     "akim_a": 0.31,
+     "devir_dk": 1260,
+     "debi_m3h": 1400,
+     "basinc_pa": 126.5,
+     "ses_lw": {
+      "emis": 61.9,
+      "ufleme": 58.7,
+      "govde": 54
+     },
+     "ses_lp": {
+      "emis": 44.4,
+      "ufleme": 41.2,
+      "govde": 33.5
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "etiket_en": "6 V",
+     "guc_w": 72,
+     "akim_a": 0.51,
+     "devir_dk": 1560,
+     "debi_m3h": 1730,
+     "basinc_pa": 191.2,
+     "ses_lw": {
+      "emis": 66.2,
+      "ufleme": 63.4,
+      "govde": 56.3
+     },
+     "ses_lp": {
+      "emis": 48.7,
+      "ufleme": 45.9,
+      "govde": 35.8
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "etiket_en": "8 V",
+     "guc_w": 155,
+     "akim_a": 1.1,
+     "devir_dk": 2070,
+     "debi_m3h": 2300,
+     "basinc_pa": 331.5,
+     "ses_lw": {
+      "emis": 71.8,
+      "ufleme": 69.4,
+      "govde": 65.1
+     },
+     "ses_lp": {
+      "emis": 54.3,
+      "ufleme": 51.9,
+      "govde": 44.6
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "etiket_en": "10 V",
+     "guc_w": 220,
+     "akim_a": 1.52,
+     "devir_dk": 2350,
+     "debi_m3h": 2630,
+     "basinc_pa": 379.5,
+     "ses_lw": {
+      "emis": 74,
+      "ufleme": 72,
+      "govde": 68.8
+     },
+     "ses_lp": {
+      "emis": 56.5,
+      "ufleme": 54.5,
+      "govde": 48.3
+     }
+    }
+   ]
+  }
+ },
+ "kaynakHatalari": []
+}

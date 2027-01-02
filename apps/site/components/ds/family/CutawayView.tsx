@@ -6,7 +6,7 @@ import { MedyaImg } from '../photo/MedyaImg';
 import { SectionHeading } from '../content/SectionHeading';
 import { ExpandCard } from '../surface/ExpandCard';
 import { ImageViewer } from '../photo/ImageViewer';
-import { GoruntuBaglam } from '../shell/KiyasBaglam';
+import { GoruntuBaglam, OlcuBaglam } from '../shell/KiyasBaglam';
 
 /* CutawayView — "İçinde ne var": kesit görseli + numaralı işaretler + kısa açıklama listesi (iş emri #2 · sayfa-sablonu-aile blok 4).
  * Kapalı: ExpandCard satırı. Açık: görsel | liste. İşaret ↔ liste satırı birlikte vurgulanır. Görsele basınca tam ekran (ImageViewer, tek kaynak).
@@ -27,6 +27,8 @@ export interface CutawayViewProps {
   isaretler: CutawayIsaret[];
   baslik?: string;
   acik?: boolean;
+  /** `acik` verilmediğinde (bileşen durumu kendi tutarken) ilk çizimde açık mı: prototip seri sayfası kesiti açık başlatır (`kesitA !== false`, SR-56…59). Varsayılan kapalı. */
+  ilkAcik?: boolean;
   onAcik?: (acik: boolean) => void;
   mobil?: boolean;
   /** Arayüz sözcükleri: sözlük anahtarı → yazı. */
@@ -82,9 +84,11 @@ function TamSahne({ baslangic, onSecim, ...p }: Omit<SahneProps, 'vurgu' | 'degi
   return <Sahne {...p} buyuk vurgu={vurgu} degistir={(v) => { setVurgu(v); if (v.secili !== vurgu.secili) onSecim(v.secili); }} />;
 }
 
-export function CutawayView({ gorsel, alt = '', isaretler = [], baslik, acik, onAcik, mobil = false, metin, style }: CutawayViewProps) {
+export function CutawayView({ gorsel, alt = '', isaretler = [], baslik, acik, ilkAcik = false, onAcik, mobil: mobilProp = false, metin, style }: CutawayViewProps) {
+  const olcuMobil = React.useContext(OlcuBaglam);
+  const mobil = mobilProp || olcuMobil /* SR-56…59 (TSR-204): seri sayfası mobil geçmiyordu; 375'te liste yan yana daralıyor, sütun 1 yerine 2 oluyordu (+1002 px) */;
   const M = (k: string, v?: Record<string, number>) => { let s = metin && metin[k]; if (s == null) return (metin && Object.keys(metin).length ? '⟦' + k + '⟧' : ''); if (v) for (const x in v) s = s.split('{' + x + '}').join(String(v[x])); return s; };
-  const [icA, setIcA] = React.useState(false);
+  const [icA, setIcA] = React.useState(ilkAcik);
   const [vurgu, setVurgu] = React.useState<Vurgu>(BOS);
   const [tam, setTam] = React.useState(false);
   const GB = React.useContext(GoruntuBaglam);

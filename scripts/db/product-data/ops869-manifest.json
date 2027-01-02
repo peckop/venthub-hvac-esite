@@ -1,0 +1,1251 @@
+{
+  "paket": "ops869",
+  "kart": "OPS-869",
+  "onay_karti": "OPS-869",
+  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+  "aciklama": "OPS-869 SEAT teknik alanlar: SEAT broşürü Kasım 2024 (üreticinin son baskısı) referans tablosundan boş güç/akım/ağırlık ve SEAT genel yanlış akım/ağırlık; canlıda boş voltage_v ve voltage_alt_v aynı baskı satırından (230/400 → voltage_v 400 + voltage_alt_v 230; tek 230 → 230). Akım, yazılacak ya da canlıdaki voltage_v ile aynı gerilimin değeridir; baskıda gerilim aralık olarak basılı (360/460, 220/277) satırlarda gerilim ve akım yazılmaz. SEA-51253300 akımı boşaltılır (iki baskı satırı çelişir). STORM ve JET dolu hücreleri ile JET boş ağırlıkları tanım kanıtı olmadığından pakette yoktur. İki hedef: canlı katalog_model.teknik ve UnoPIM values.common (UnoPIM kuru koşusunu OPS yapar). Her satırda eski değer kilitlidir; eski null = yalnız boş alana yazım, yeni null = boşaltma.",
+  "kaynak": [
+    "seat-brochure-2024-11.pdf (SEAT ailesi broşürü, Kasım 2024) referans tabloları"
+  ],
+  "atlanan": [],
+  "uyari": [
+    "SEA-51203011: broşürde iki farklı satır, çelişen alan: kg (s.8: 1.1 kW, 230 V, 6,65 A, 11 kg | s.13: 1.1 kW, 230 V, 6,65 A, 8.3 kg)",
+    "SEA-51253300: broşürde iki farklı satır, çelişen alan: A (s.8: 3 kW, 230/400 V, 11,4/6,6 A, 27.7 kg | s.15: 3 kW, 230/400 V, 9.9/5.71 A, 27.7 kg)",
+    "SEA-51301003: broşürde iki farklı satır, çelişen alan: kg,A (s.8: 0.55 kW, 230/400 V, 2,60/1,50 A, 11 kg | s.17: 0.55 kW, 230/400 V, 3,5/2 A, 18 kg)",
+    "SEA-61103003: broşürde iki farklı satır, çelişen alan: A (s.22: 0.09 kW, 230/400 V, 0,69/0,4 A, 6.2 kg | s.25: 0.09 kW, 230/400 V, 0,69/0,04 A, 6.2 kg)",
+    "SEA-61183003: broşürde iki farklı satır, çelişen alan: kg (s.22: 7.5 kW, 400/690 V, 11,94/6,9 A, 7.7 kg | s.33: 7.5 kW, 400/690 V, 11,94/6,9 A, 77 kg)",
+    "SEA-71203003: broşürde iki farklı satır, çelişen alan: A (s.34: 0.75 kW, 230/400 V, 3,46/2 A, 16.9 kg | s.37: 0.75 kW, 230/400 V, 3,45/2 A, 16.9 kg)",
+    "SEA-71253000: broşürde iki farklı satır, çelişen alan: kg (s.34: 2.2 kW, 230/400 V, 7,56/4,35 A, 26.2 kg | s.39: 2.2 kW, 230/400 V, 7,56/4,35 A, 26.4 kg)",
+    "SEA-72252010: broşürde iki farklı satır, çelişen alan: kg (s.34: 0.45 kW, 220/277 V, 4,3 A, 15.2 kg | s.39: 0.45 kW, 220/277 V, 4,3 A, 9.8 kg)",
+    "SEA-51152000 absorbed_current_a: UnoPIM null ≠ canlı 0.7; UnoPIM satırı eski=null ile",
+    "SEA-51153000 absorbed_current_a: UnoPIM null ≠ canlı 0.7; UnoPIM satırı eski=null ile",
+    "SEA-51153003 absorbed_current_a: UnoPIM null ≠ canlı 0.65; UnoPIM satırı eski=null ile",
+    "SEA-51202000 absorbed_current_a: UnoPIM null ≠ canlı 0.94; UnoPIM satırı eski=null ile",
+    "SEA-51203000 absorbed_current_a: UnoPIM null ≠ canlı 0.94; UnoPIM satırı eski=null ile",
+    "SEA-51203001 absorbed_current_a: UnoPIM null ≠ canlı 0.94; UnoPIM satırı eski=null ile",
+    "SEA-51203003 absorbed_current_a: UnoPIM null ≠ canlı 0.65; UnoPIM satırı eski=null ile",
+    "SEA-51252000 absorbed_current_a: UnoPIM null ≠ canlı 0.7; UnoPIM satırı eski=null ile",
+    "SEA-51252003 absorbed_current_a: UnoPIM null ≠ canlı 0.61; UnoPIM satırı eski=null ile",
+    "SEA-51253000 absorbed_current_a: UnoPIM null ≠ canlı 0.7; UnoPIM satırı eski=null ile",
+    "SEA-51253001 absorbed_current_a: UnoPIM null ≠ canlı 0.7; UnoPIM satırı eski=null ile",
+    "SEA-51253003 absorbed_current_a: UnoPIM null ≠ canlı 0.61; UnoPIM satırı eski=null ile",
+    "SEA-51351000 absorbed_current_a: UnoPIM null ≠ canlı 4.3; UnoPIM satırı eski=null ile",
+    "SEA-51352000 absorbed_current_a: UnoPIM null ≠ canlı 4.3; UnoPIM satırı eski=null ile",
+    "SEA-51352001 absorbed_current_a: UnoPIM null ≠ canlı 4.3; UnoPIM satırı eski=null ile",
+    "SEA-51352003 absorbed_current_a: UnoPIM null ≠ canlı 5.6; UnoPIM satırı eski=null ile",
+    "SEA-51352004 absorbed_current_a: UnoPIM null ≠ canlı 5.6; UnoPIM satırı eski=null ile",
+    "SEA-51352400 absorbed_current_a: UnoPIM null ≠ canlı 4.3; UnoPIM satırı eski=null ile",
+    "SEA-51501000 absorbed_current_a: UnoPIM null ≠ canlı 5.5; UnoPIM satırı eski=null ile"
+  ],
+  "liste": [
+    "SEA-51203011: çelişen alan (kg) yazılmadı; s.8: 1.1 kW, 230 V, 6,65 A, 11 kg | s.13: 1.1 kW, 230 V, 6,65 A, 8.3 kg",
+    "SEA-51301003: çelişen alan (kg,A) yazılmadı; s.8: 0.55 kW, 230/400 V, 2,60/1,50 A, 11 kg | s.17: 0.55 kW, 230/400 V, 3,5/2 A, 18 kg",
+    "SEA-52152000: gerilim \"360/460\" ve akım \"5,6\" baskıda aralık/ikili değer olarak basılı, hangi gerilimin akımı olduğu belirsiz; gerilim ve akım yazılmadı (canlı voltage_v null, akım null)",
+    "SEA-52202000: gerilim \"360/460\" ve akım \"5,6\" baskıda aralık/ikili değer olarak basılı, hangi gerilimin akımı olduğu belirsiz; gerilim ve akım yazılmadı (canlı voltage_v null, akım null)",
+    "SEA-52252000: gerilim \"360/460\" ve akım \"3,5\" baskıda aralık/ikili değer olarak basılı, hangi gerilimin akımı olduğu belirsiz; gerilim ve akım yazılmadı (canlı voltage_v null, akım null)",
+    "SEA-52253000: gerilim \"360/460\" ve akım \"11,5\" baskıda aralık/ikili değer olarak basılı, hangi gerilimin akımı olduğu belirsiz; gerilim ve akım yazılmadı (canlı voltage_v null, akım null)",
+    "SEA-52302000: gerilim \"360/460\" ve akım \"7,5\" baskıda aralık/ikili değer olarak basılı, hangi gerilimin akımı olduğu belirsiz; gerilim ve akım yazılmadı (canlı voltage_v null, akım null)",
+    "SEA-52302010: gerilim \"220/277\" ve akım \"8,8\" baskıda aralık/ikili değer olarak basılı, hangi gerilimin akımı olduğu belirsiz; gerilim ve akım yazılmadı (canlı voltage_v null, akım null)",
+    "SEA-52352000: gerilim \"360/460\" ve akım \"17,2\" baskıda aralık/ikili değer olarak basılı, hangi gerilimin akımı olduğu belirsiz; gerilim ve akım yazılmadı (canlı voltage_v null, akım null)",
+    "SEA-61102000 weight_kg: dolu 4 ≠ baskı 4.17 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61102003 weight_kg: dolu 4.33 ≠ baskı 6 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61103000 weight_kg: dolu 4.33 ≠ baskı 4.17 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61103000 absorbed_current_a: dolu 0.45 ≠ baskı 0.36 (STORM: tanım kanıtı yok, pakette yok)",
+    "SEA-61103003: çelişen alan (A) yazılmadı; s.22: 0.09 kW, 230/400 V, 0,69/0,4 A, 6.2 kg | s.25: 0.09 kW, 230/400 V, 0,69/0,04 A, 6.2 kg",
+    "SEA-61103003 weight_kg: dolu 4.33 ≠ baskı 6.2 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61103010 weight_kg: dolu 4.43 ≠ baskı 3.8 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61122000 weight_kg: dolu 7.3 ≠ baskı 7.5 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61122003 weight_kg: dolu 13.6 ≠ baskı 12 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61122010 weight_kg: dolu 7.03 ≠ baskı 7.84 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61123000 weight_kg: dolu 7.4 ≠ baskı 7.54 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61123000 absorbed_current_a: dolu 0.63 ≠ baskı 0.94 (STORM: tanım kanıtı yok, pakette yok)",
+    "SEA-61123003 weight_kg: dolu 16.6 ≠ baskı 9.75 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61123003 absorbed_current_a: dolu 0.65 ≠ baskı 1.2 (STORM: tanım kanıtı yok, pakette yok)",
+    "SEA-61123010 weight_kg: dolu 7.53 ≠ baskı 7.54 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61143000 weight_kg: dolu 15.8 ≠ baskı 13.3 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61143003 weight_kg: dolu 23.1 ≠ baskı 13.2 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61143010 weight_kg: dolu 12.8 ≠ baskı 13.73 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61163000 weight_kg: dolu 20.59 ≠ baskı 23.2 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61163003 weight_kg: dolu 33.7 ≠ baskı 20.2 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61183000 weight_kg: dolu 22.6 ≠ baskı 70.4 (STORM: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-61183003: çelişen alan (kg) yazılmadı; s.22: 7.5 kW, 400/690 V, 11,94/6,9 A, 7.7 kg | s.33: 7.5 kW, 400/690 V, 11,94/6,9 A, 77 kg",
+    "SEA-71201000 weight_kg: dolu 21.7 ≠ baskı 12.4 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71201003 weight_kg: dolu 20.5 ≠ baskı 22.3 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71202000 weight_kg: dolu 21 ≠ baskı 12.5 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71202000 absorbed_current_a: dolu 0.7 ≠ baskı 0.63 (JET: tanım kanıtı yok, pakette yok)",
+    "SEA-71202003 weight_kg: dolu 22.8 ≠ baskı 12 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71202003 absorbed_current_a: dolu 0.61 ≠ baskı 0.65 (JET: tanım kanıtı yok, pakette yok)",
+    "SEA-71202010 weight_kg: dolu 35 ≠ baskı 12.75 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71203000 weight_kg: dolu 23.4 ≠ baskı 15.93 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71203000 absorbed_current_a: dolu 0.7 ≠ baskı 1.64 (JET: tanım kanıtı yok, pakette yok)",
+    "SEA-71203001 weight_kg: dolu 26 ≠ baskı 16.93 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71203001 absorbed_current_a: dolu 0.7 ≠ baskı 2.31 (JET: tanım kanıtı yok, pakette yok)",
+    "SEA-71203003: çelişen alan (A) yazılmadı; s.34: 0.75 kW, 230/400 V, 3,46/2 A, 16.9 kg | s.37: 0.75 kW, 230/400 V, 3,45/2 A, 16.9 kg",
+    "SEA-71203003 weight_kg: dolu 24 ≠ baskı 16.9 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71203006 weight_kg: boş, baskı 12.5 (JET: motor/ağırlık tanımı kanıtı yok, pakette yok)",
+    "SEA-71203010 weight_kg: dolu 42.65 ≠ baskı 13.93 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71203011 weight_kg: boş, baskı 11 (JET: motor/ağırlık tanımı kanıtı yok, pakette yok)",
+    "SEA-71251000 weight_kg: dolu 21.4 ≠ baskı 13.1 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71251003 weight_kg: dolu 25.5 ≠ baskı 29 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71252000 weight_kg: dolu 21.2 ≠ baskı 13.6 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71252003 weight_kg: dolu 25.5 ≠ baskı 14.6 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71252010 weight_kg: dolu 23 ≠ baskı 14.2 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71252010 absorbed_current_a: dolu 1.5 ≠ baskı 2.7 (JET: tanım kanıtı yok, pakette yok)",
+    "SEA-71252055 weight_kg: dolu 35.75 ≠ baskı 14.7 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71253000: çelişen alan (kg) yazılmadı; s.34: 2.2 kW, 230/400 V, 7,56/4,35 A, 26.2 kg | s.39: 2.2 kW, 230/400 V, 7,56/4,35 A, 26.4 kg",
+    "SEA-71253003 weight_kg: dolu 35 ≠ baskı 23.2 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71253300 weight_kg: boş, baskı 32.2 (JET: motor/ağırlık tanımı kanıtı yok, pakette yok)",
+    "SEA-71301000 weight_kg: dolu 43.5 ≠ baskı 21.3 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71302000 weight_kg: dolu 45.5 ≠ baskı 23.8 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71302003 weight_kg: dolu 42.65 ≠ baskı 23.3 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71302010 weight_kg: dolu 41.8 ≠ baskı 23.3 (JET: eski baskı mı tanım farkı mı kanıtlanmadı, pakette yok)",
+    "SEA-71302010 absorbed_current_a: dolu 5.7 ≠ baskı 7.23 (JET: tanım kanıtı yok, pakette yok)",
+    "SEA-72202010 weight_kg: boş, baskı 15.8 (JET: motor/ağırlık tanımı kanıtı yok, pakette yok)",
+    "SEA-72202010: gerilim \"220/277\" ve akım \"4,3\" baskıda aralık/ikili değer olarak basılı, hangi gerilimin akımı olduğu belirsiz; gerilim ve akım yazılmadı (canlı voltage_v null, akım null)",
+    "SEA-72203010 weight_kg: boş, baskı 15.8 (JET: motor/ağırlık tanımı kanıtı yok, pakette yok)",
+    "SEA-72203010: gerilim \"220/277\" ve akım \"4,3\" baskıda aralık/ikili değer olarak basılı, hangi gerilimin akımı olduğu belirsiz; gerilim ve akım yazılmadı (canlı voltage_v null, akım null)",
+    "SEA-72252010: çelişen alan (kg) yazılmadı; s.34: 0.45 kW, 220/277 V, 4,3 A, 15.2 kg | s.39: 0.45 kW, 220/277 V, 4,3 A, 9.8 kg",
+    "SEA-72252010: gerilim \"220/277\" ve akım \"4,3\" baskıda aralık/ikili değer olarak basılı, hangi gerilimin akımı olduğu belirsiz; gerilim ve akım yazılmadı (canlı voltage_v null, akım null)",
+    "SEA-72302010 weight_kg: boş, baskı 23.1 (JET: motor/ağırlık tanımı kanıtı yok, pakette yok)",
+    "SEA-72302010: gerilim \"220/277\" ve akım \"8,8\" baskıda aralık/ikili değer olarak basılı, hangi gerilimin akımı olduğu belirsiz; gerilim ve akım yazılmadı (canlı voltage_v null, akım null)"
+  ],
+  "beklenen_sayim": {
+    "canli/absorbed_current_a": 28,
+    "unopim/absorbed_current_a": 27,
+    "canli/weight_kg": 2,
+    "unopim/weight_kg": 2,
+    "canli/max_absorbed_power_w": 20,
+    "unopim/max_absorbed_power_w": 20,
+    "canli/voltage_v": 7,
+    "unopim/voltage_v": 7,
+    "canli/voltage_alt_v": 6,
+    "unopim/voltage_alt_v": 6
+  },
+  "satirlar": [
+    {
+      "hedef": "canli",
+      "sku": "SEA-51152000",
+      "alan": "absorbed_current_a",
+      "eski": 0.7,
+      "yeni": 0.63,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 0,18 | 230/400 | 1,09/0,63 | 8,24 | 51152000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51152000",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 0.63,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 0,18 | 230/400 | 1,09/0,63 | 8,24 | 51152000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51153000",
+      "alan": "absorbed_current_a",
+      "eski": 0.7,
+      "yeni": 0.94,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 0,37 | 230/400 | 1,64/0,94 | 8,23 | 51153000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51153000",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 0.94,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 0,37 | 230/400 | 1,64/0,94 | 8,23 | 51153000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51153003",
+      "alan": "absorbed_current_a",
+      "eski": 0.65,
+      "yeni": 1.2,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 0,37 | 230/400 | 2,1/1,2 | 10,45 | 51153003"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51153003",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 1.2,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 0,37 | 230/400 | 2,1/1,2 | 10,45 | 51153003"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51201000",
+      "alan": "weight_kg",
+      "eski": 8.23,
+      "yeni": 8.9,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 930 | 0,18 | 230/400 | 1,22/0,7 | 8,9 | 51201000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51201000",
+      "alan": "weight_kg",
+      "eski": 8.23,
+      "yeni": 8.9,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 930 | 0,18 | 230/400 | 1,22/0,7 | 8,9 | 51201000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51202000",
+      "alan": "absorbed_current_a",
+      "eski": 0.94,
+      "yeni": 0.63,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 0,18 | 230/400 | 1,09/0,63 | 9 | 51202000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51202000",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 0.63,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 0,18 | 230/400 | 1,09/0,63 | 9 | 51202000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51202003",
+      "alan": "weight_kg",
+      "eski": 7.9,
+      "yeni": 8.6,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 1450 | 0,18 | 230/400 | 1,13/0,65 | 8,6 | 51202003"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51202003",
+      "alan": "weight_kg",
+      "eski": 7.9,
+      "yeni": 8.6,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 1450 | 0,18 | 230/400 | 1,13/0,65 | 8,6 | 51202003"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51203000",
+      "alan": "absorbed_current_a",
+      "eski": 0.94,
+      "yeni": 1.64,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 0,75 | 230/400 | 2,85/1,64 | 12,5 | 51203000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51203000",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 1.64,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 0,75 | 230/400 | 2,85/1,64 | 12,5 | 51203000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51203001",
+      "alan": "absorbed_current_a",
+      "eski": 0.94,
+      "yeni": 2.31,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 1,1 | 230/400 | 4,02/2,31 | 13,5 | 51203001"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51203001",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 2.31,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 1,1 | 230/400 | 4,02/2,31 | 13,5 | 51203001"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51203003",
+      "alan": "absorbed_current_a",
+      "eski": 0.65,
+      "yeni": 2,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 0,75 | 230/400 | 3,46/2 | 13,5 | 51203003"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51203003",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 2,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 0,75 | 230/400 | 3,46/2 | 13,5 | 51203003"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51203006",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1100,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 2870 | 1,1 | 230/400 | 4,33/2,5 | 13,5 | 51203006"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51203006",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1100,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 2870 | 1,1 | 230/400 | 4,33/2,5 | 13,5 | 51203006"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51203006",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 400,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.8: 2870 | 1,1 | 230/400 | 4,33/2,5 | 13,5 | 51203006"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51203006",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 400,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.8: 2870 | 1,1 | 230/400 | 4,33/2,5 | 13,5 | 51203006"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51203006",
+      "alan": "voltage_alt_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; ikinci gerilim",
+      "alinti": "s.8: 2870 | 1,1 | 230/400 | 4,33/2,5 | 13,5 | 51203006"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51203006",
+      "alan": "voltage_alt_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; ikinci gerilim",
+      "alinti": "s.8: 2870 | 1,1 | 230/400 | 4,33/2,5 | 13,5 | 51203006"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51203006",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 2.5,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 1,1 | 230/400 | 4,33/2,5 | 13,5 | 51203006"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51203006",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 2.5,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 1,1 | 230/400 | 4,33/2,5 | 13,5 | 51203006"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51203011",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1100,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 2870 | 1,1 | 230 | 6,65 | 11 | 51203011"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51203011",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1100,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 2870 | 1,1 | 230 | 6,65 | 11 | 51203011"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51252000",
+      "alan": "absorbed_current_a",
+      "eski": 0.7,
+      "yeni": 1.06,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 0,37 | 230/400 | 1,85/1,06 | 11,3 | 51252000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51252000",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 1.06,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 0,37 | 230/400 | 1,85/1,06 | 11,3 | 51252000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51252003",
+      "alan": "absorbed_current_a",
+      "eski": 0.61,
+      "yeni": 1.12,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 0,37 | 230/400 | 1,94/1,12 | 12,3 | 51252003"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51252003",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 1.12,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 0,37 | 230/400 | 1,94/1,12 | 12,3 | 51252003"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51252055",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 550,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 1450 | 0,55 | 230/400 | 2,59/1,49 | 12,4 | 51252055"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51252055",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 550,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 1450 | 0,55 | 230/400 | 2,59/1,49 | 12,4 | 51252055"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51252055",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 400,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.8: 1450 | 0,55 | 230/400 | 2,59/1,49 | 12,4 | 51252055"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51252055",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 400,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.8: 1450 | 0,55 | 230/400 | 2,59/1,49 | 12,4 | 51252055"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51252055",
+      "alan": "voltage_alt_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; ikinci gerilim",
+      "alinti": "s.8: 1450 | 0,55 | 230/400 | 2,59/1,49 | 12,4 | 51252055"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51252055",
+      "alan": "voltage_alt_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; ikinci gerilim",
+      "alinti": "s.8: 1450 | 0,55 | 230/400 | 2,59/1,49 | 12,4 | 51252055"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51252055",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 1.49,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 0,55 | 230/400 | 2,59/1,49 | 12,4 | 51252055"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51252055",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 1.49,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 0,55 | 230/400 | 2,59/1,49 | 12,4 | 51252055"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51253000",
+      "alan": "absorbed_current_a",
+      "eski": 0.7,
+      "yeni": 4.35,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 2.2 | 230/400 | 7,56/4,35 | 23,9 | 51253000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51253000",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 4.35,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 2.2 | 230/400 | 7,56/4,35 | 23,9 | 51253000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51253001",
+      "alan": "absorbed_current_a",
+      "eski": 0.7,
+      "yeni": 3.06,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 1,5 | 230/400 | 5,32/3,06 | 19,9 | 51253001"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51253001",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 3.06,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 1,5 | 230/400 | 5,32/3,06 | 19,9 | 51253001"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51253003",
+      "alan": "absorbed_current_a",
+      "eski": 0.61,
+      "yeni": 5,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 2,2 | 230/400 | 8,7/5 | 20,9 | 51253003"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51253003",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 5,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 2870 | 2,2 | 230/400 | 8,7/5 | 20,9 | 51253003"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51253007",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 3000,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.15, referans tablosu",
+      "alinti": "s.15: 3 | 2870 | 230/400 | 11,4/6,6 | 27,7 | 51253007"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51253007",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 3000,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.15, referans tablosu",
+      "alinti": "s.15: 3 | 2870 | 230/400 | 11,4/6,6 | 27,7 | 51253007"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51253007",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 400,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.15, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.15: 3 | 2870 | 230/400 | 11,4/6,6 | 27,7 | 51253007"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51253007",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 400,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.15, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.15: 3 | 2870 | 230/400 | 11,4/6,6 | 27,7 | 51253007"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51253007",
+      "alan": "voltage_alt_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.15, referans tablosu; ikinci gerilim",
+      "alinti": "s.15: 3 | 2870 | 230/400 | 11,4/6,6 | 27,7 | 51253007"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51253007",
+      "alan": "voltage_alt_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.15, referans tablosu; ikinci gerilim",
+      "alinti": "s.15: 3 | 2870 | 230/400 | 11,4/6,6 | 27,7 | 51253007"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51253007",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 6.6,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.15, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.15: 3 | 2870 | 230/400 | 11,4/6,6 | 27,7 | 51253007"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51253007",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 6.6,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.15, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.15: 3 | 2870 | 230/400 | 11,4/6,6 | 27,7 | 51253007"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51253300",
+      "alan": "absorbed_current_a",
+      "eski": 0.7,
+      "yeni": null,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf) iki satırı çelişir; canlıdaki 0,7 A 3 kW motorda yanlış (OPS hükmü 23 Aralık); doğru değer belirsiz olduğundan alan boşaltılır",
+      "alinti": "s.8: 3 kW, 230/400 V, 11,4/6,6 A, 27.7 kg | s.15: 3 kW, 230/400 V, 9.9/5.71 A, 27.7 kg"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51301003",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 550,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 950 | 0,55 | 230/400 | 2,60/1,50 | 11 | 51301003"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51301003",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 550,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 950 | 0,55 | 230/400 | 2,60/1,50 | 11 | 51301003"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51301003",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 400,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.8: 950 | 0,55 | 230/400 | 2,60/1,50 | 11 | 51301003"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51301003",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 400,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.8: 950 | 0,55 | 230/400 | 2,60/1,50 | 11 | 51301003"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51301003",
+      "alan": "voltage_alt_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; ikinci gerilim",
+      "alinti": "s.8: 950 | 0,55 | 230/400 | 2,60/1,50 | 11 | 51301003"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51301003",
+      "alan": "voltage_alt_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; ikinci gerilim",
+      "alinti": "s.8: 950 | 0,55 | 230/400 | 2,60/1,50 | 11 | 51301003"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51302000",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 2.48,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 1,1 | 230/400 | 4,32/2,48 | 21,2 | 51302000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51302000",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 2.48,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 1,1 | 230/400 | 4,32/2,48 | 21,2 | 51302000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51351000",
+      "alan": "absorbed_current_a",
+      "eski": 4.3,
+      "yeni": 5.09,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 930 | 2,2 | 230/400 | 8,85/5,09 | 47,7 | 51351000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51351000",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 5.09,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 930 | 2,2 | 230/400 | 8,85/5,09 | 47,7 | 51351000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51352000",
+      "alan": "absorbed_current_a",
+      "eski": 4.3,
+      "yeni": 10.7,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 5,5 | 400/690 | 10,7/6,19 | 62,2 | 51352000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51352000",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 10.7,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 5,5 | 400/690 | 10,7/6,19 | 62,2 | 51352000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51352001",
+      "alan": "absorbed_current_a",
+      "eski": 4.3,
+      "yeni": 14.3,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 7,5 | 400/690 | 14,3/8,23 | 70,4 | 51352001"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51352001",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 14.3,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 7,5 | 400/690 | 14,3/8,23 | 70,4 | 51352001"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51352003",
+      "alan": "absorbed_current_a",
+      "eski": 5.6,
+      "yeni": 11.5,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 5,5 | 400/690 | 11,5/6,6 | 66,6 | 51352003"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51352003",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 11.5,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 5,5 | 400/690 | 11,5/6,6 | 66,6 | 51352003"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51352004",
+      "alan": "absorbed_current_a",
+      "eski": 5.6,
+      "yeni": 15,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 7,5 | 400/690 | 15/8,68 | 70,2 | 51352004"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51352004",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 15,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 7,5 | 400/690 | 15/8,68 | 70,2 | 51352004"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51352400",
+      "alan": "absorbed_current_a",
+      "eski": 4.3,
+      "yeni": 7.95,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 4 | 230/400 | 13,8/7,95 | 50,2 | 51352400"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51352400",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 7.95,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 1450 | 4 | 230/400 | 13,8/7,95 | 50,2 | 51352400"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-51501000",
+      "alan": "absorbed_current_a",
+      "eski": 5.5,
+      "yeni": 9.5,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 930 | 4 | 400/690 | 9,5/5,5 | 138,2 | 51501000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-51501000",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 9.5,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.8: 930 | 4 | 400/690 | 9,5/5,5 | 138,2 | 51501000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-52152000",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1200,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 3440 | 1,2 | 360/460 | 5,6 | 7,7 | 52152000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-52152000",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1200,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 3440 | 1,2 | 360/460 | 5,6 | 7,7 | 52152000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-52202000",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1200,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 3440 | 1,2 | 360/460 | 5,6 | 9 | 52202000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-52202000",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1200,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 3440 | 1,2 | 360/460 | 5,6 | 9 | 52202000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-52252000",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 600,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 1720 | 0,6 | 360/460 | 3,5 | 11,5 | 52252000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-52252000",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 600,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 1720 | 0,6 | 360/460 | 3,5 | 11,5 | 52252000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-52253000",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 2600,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 3200 | 2,6 | 360/460 | 11,5 | 23,9 | 52253000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-52253000",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 2600,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 3200 | 2,6 | 360/460 | 11,5 | 23,9 | 52253000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-52302000",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1300,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 1720 | 1,3 | 360/460 | 7,5 | 23,7 | 52302000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-52302000",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1300,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 1720 | 1,3 | 360/460 | 7,5 | 23,7 | 52302000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-52302010",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1000,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 1720 | 1 | 220/277 | 8,8 | 21,1 | 52302010"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-52302010",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1000,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 1720 | 1 | 220/277 | 8,8 | 21,1 | 52302010"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-52352000",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 4000,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 1720 | 4 | 360/460 | 17,2 | 53 | 52352000"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-52352000",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 4000,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.8, referans tablosu",
+      "alinti": "s.8: 1720 | 4 | 360/460 | 17,2 | 53 | 52352000"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-61103003",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 90,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.22, referans tablosu",
+      "alinti": "s.22: 2870 | 0,09 | 230/400 | 0,69/0,4 | 6,2 | 61103003"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-61103003",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 90,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.22, referans tablosu",
+      "alinti": "s.22: 2870 | 0,09 | 230/400 | 0,69/0,4 | 6,2 | 61103003"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-71203006",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1100,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.37, referans tablosu",
+      "alinti": "s.37: 1,1 | 2870 | 230/400 | 4,33/2,5 | 12,5 | 71203006"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-71203006",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1100,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.37, referans tablosu",
+      "alinti": "s.37: 1,1 | 2870 | 230/400 | 4,33/2,5 | 12,5 | 71203006"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-71203006",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 400,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.37, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.37: 1,1 | 2870 | 230/400 | 4,33/2,5 | 12,5 | 71203006"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-71203006",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 400,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.37, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.37: 1,1 | 2870 | 230/400 | 4,33/2,5 | 12,5 | 71203006"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-71203006",
+      "alan": "voltage_alt_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.37, referans tablosu; ikinci gerilim",
+      "alinti": "s.37: 1,1 | 2870 | 230/400 | 4,33/2,5 | 12,5 | 71203006"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-71203006",
+      "alan": "voltage_alt_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.37, referans tablosu; ikinci gerilim",
+      "alinti": "s.37: 1,1 | 2870 | 230/400 | 4,33/2,5 | 12,5 | 71203006"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-71203006",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 2.5,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.37, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.37: 1,1 | 2870 | 230/400 | 4,33/2,5 | 12,5 | 71203006"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-71203006",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 2.5,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.37, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.37: 1,1 | 2870 | 230/400 | 4,33/2,5 | 12,5 | 71203006"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-71203011",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1100,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu",
+      "alinti": "s.34: 2800 | 1,1 | 230 | 6,65 | 11 | 71203011"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-71203011",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1100,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu",
+      "alinti": "s.34: 2800 | 1,1 | 230 | 6,65 | 11 | 71203011"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-71203011",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.34: 2800 | 1,1 | 230 | 6,65 | 11 | 71203011"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-71203011",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.34: 2800 | 1,1 | 230 | 6,65 | 11 | 71203011"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-71203011",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 6.65,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu; 230 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.34: 2800 | 1,1 | 230 | 6,65 | 11 | 71203011"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-71203011",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 6.65,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu; 230 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.34: 2800 | 1,1 | 230 | 6,65 | 11 | 71203011"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-71253003",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 5,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.34: 2870 | 2,20 | 230/400 | 8,7/5 | 23,2 | 71253003"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-71253003",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 5,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.34: 2870 | 2,20 | 230/400 | 8,7/5 | 23,2 | 71253003"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-71253300",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 3000,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu",
+      "alinti": "s.34: 2870 | 3 | 230/400 | 9,9/5,71 | 32,2 | 71253300"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-71253300",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 3000,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu",
+      "alinti": "s.34: 2870 | 3 | 230/400 | 9,9/5,71 | 32,2 | 71253300"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-71253300",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 400,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.34: 2870 | 3 | 230/400 | 9,9/5,71 | 32,2 | 71253300"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-71253300",
+      "alan": "voltage_v",
+      "eski": null,
+      "yeni": 400,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu; ana gerilim (400 V varsa 400, tek gerilimde o)",
+      "alinti": "s.34: 2870 | 3 | 230/400 | 9,9/5,71 | 32,2 | 71253300"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-71253300",
+      "alan": "voltage_alt_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu; ikinci gerilim",
+      "alinti": "s.34: 2870 | 3 | 230/400 | 9,9/5,71 | 32,2 | 71253300"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-71253300",
+      "alan": "voltage_alt_v",
+      "eski": null,
+      "yeni": 230,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu; ikinci gerilim",
+      "alinti": "s.34: 2870 | 3 | 230/400 | 9,9/5,71 | 32,2 | 71253300"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-71253300",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 5.71,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.34: 2870 | 3 | 230/400 | 9,9/5,71 | 32,2 | 71253300"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-71253300",
+      "alan": "absorbed_current_a",
+      "eski": null,
+      "yeni": 5.71,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu; 400 V gerilimin akımı (canlı voltage_v ile aynı gerilim)",
+      "alinti": "s.34: 2870 | 3 | 230/400 | 9,9/5,71 | 32,2 | 71253300"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-72202010",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 450,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu",
+      "alinti": "s.34: 1720 | 0,45 | 220/277 | 4,3 | 15,8 | 72202010"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-72202010",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 450,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu",
+      "alinti": "s.34: 1720 | 0,45 | 220/277 | 4,3 | 15,8 | 72202010"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-72203010",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 450,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu",
+      "alinti": "s.34: 2100 | 0,45 | 220/277 | 4,3 | 15,8 | 72203010"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-72203010",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 450,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu",
+      "alinti": "s.34: 2100 | 0,45 | 220/277 | 4,3 | 15,8 | 72203010"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-72252010",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 450,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu",
+      "alinti": "s.34: 1720 | 0,45 | 220/277 | 4,3 | 15,2 | 72252010"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-72252010",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 450,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu",
+      "alinti": "s.34: 1720 | 0,45 | 220/277 | 4,3 | 15,2 | 72252010"
+    },
+    {
+      "hedef": "canli",
+      "sku": "SEA-72302010",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1000,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu",
+      "alinti": "s.34: 1720 | 1 | 220/277 | 8,8 | 23,1 | 72302010"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "SEA-72302010",
+      "alan": "max_absorbed_power_w",
+      "eski": null,
+      "yeni": 1000,
+      "kaynak": "SEAT ailesi broşürü Kasım 2024 (seat-brochure-2024-11.pdf, üreticinin son baskısı) s.34, referans tablosu",
+      "alinti": "s.34: 1720 | 1 | 220/277 | 8,8 | 23,1 | 72302010"
+    }
+  ]
+}

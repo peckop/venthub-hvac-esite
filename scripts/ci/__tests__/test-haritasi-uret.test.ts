@@ -51,7 +51,7 @@ type Uretici = {
   serilestir: (h: Harita) => string
   kontrolEt: (kok: string, testler: string[], harita?: Harita | null, metin?: string | null) => { sorunlar: string[]; bilgi: { bayat: string[]; kayitsiz: string[]; hayalet: string[] } }
   kodGlobTaramasi: (kok: string, dosyalar: string[], testMi: (d: string) => boolean) => { desenler: string[]; belirsiz: string[] }
-  argumanlariCoz: (argv: string[]) => { bayat: boolean; esik: number | null; kontrol: boolean; yalniz: string[] }
+  argumanlariCoz: (argv: string[]) => { bayat: boolean; esik: number | null; kontrol: boolean; yalniz: string[]; kopya: string | null }
   vitestPaketDizini: (kok: string) => string
   vitestSurumu: (kok: string) => string
   kilitVitestSurumu: (kok: string) => string
@@ -429,6 +429,27 @@ const SENARYOLAR: Senaryo[] = [
       dogru(hata(['--bayat', '--yalniz', 'a.test.ts']), '--bayat --yalniz ile birleşmez')
     },
   },
+  {
+    // ALT-451: iş akışı artefaktı üretilen başka adla yükler; kopya yalnız yazan kiplerde, köke göreli ve yukarı çıkmadan.
+    ad: 'argumanlariCoz: --kopya yol ister, yazan kiplerle çalışır, --kontrol ile ve kök dışı yolla reddedilir',
+    kos: (u) => {
+      const hata = (argv: string[]): boolean => {
+        try {
+          u.argumanlariCoz(argv)
+          return false
+        } catch {
+          return true
+        }
+      }
+      esit(u.argumanlariCoz(['--bayat', '--kopya', 'cikti/harita.json']).kopya, 'cikti/harita.json', '--kopya yolu okunur')
+      esit(u.argumanlariCoz([]).kopya, null, '--kopya varsayılan yok')
+      dogru(hata(['--kopya']), '--kopya yolsuz reddedilir')
+      dogru(hata(['--kopya', '--bayat']), '--kopya sonraki seçeneği yol saymaz')
+      dogru(hata(['--kontrol', '--kopya', 'cikti/harita.json']), '--kopya --kontrol ile kullanılamaz')
+      dogru(hata(['--bayat', '--kopya', '../disari.json']), '--kopya yukarı çıkamaz')
+      dogru(hata(['--bayat', '--kopya', '/mutlak/yol.json']), '--kopya mutlak yol olamaz')
+    },
+  },
 ]
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -540,7 +561,10 @@ describe('INV-TEST-HARITA-1 · 6. DEPODAKİ HARİTA (scripts/ci/test-haritasi.js
   })
 
   it('yetim bekçisinin dayanağı: apps/site/vitest.config.ts her `*.test.{ts,tsx}`i toplar ve yeni-site.yml bunu koşar (biri değişirse desen yeniden düşünülür)', () => {
-    expect(readFileSync(path.join(KOK, 'apps/site/vitest.config.ts'), 'utf8')).toMatch(/include: \['\*\*\/\*\.test\.\{ts,tsx\}'\]/)
+    // ALT-493: iki proje birlikte `*.test.{ts,tsx}` kümesinin TAMAMINI toplar (node: .test.ts, jsdom: .test.tsx + DOM listesi; bekçi INV-YENI-SITE-ORTAM-1).
+    const yapilandirma = readFileSync(path.join(KOK, 'apps/site/vitest.config.ts'), 'utf8')
+    expect(yapilandirma).toMatch(/include: \['\*\*\/\*\.test\.ts'\]/)
+    expect(yapilandirma).toMatch(/include: \['\*\*\/\*\.test\.tsx', \.\.\.JSDOM_GEREKLI_TS\]/)
     expect(readFileSync(path.join(KOK, '.github/workflows/yeni-site.yml'), 'utf8')).toMatch(/pnpm --filter @venthub\/site exec vitest run/)
   })
 

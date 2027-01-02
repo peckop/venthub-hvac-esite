@@ -1,0 +1,361 @@
+{
+  "paket": "ktl323-basinc-vrt-qbk",
+  "onay_no": "936",
+  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+  "aciklama": "KTL-323 (KTL-318 B sınıfı): 21 VRT-431xx modelinde canlı ve UnoPIM max_pressure_pa alanı, UnoPIM'in kendi pq_curve tepesiyle ve prototiple tutmuyor (VRT-43152: 1000 ↔ 1487,3; diğer 20 modelde fark -61 ile +35 Pa). Değer = UnoPIM eğri tepesi = prototip. OPS-936 ONAYI BEKLENİYOR, YAZIM YOK (onay_no yalnız yazımın bağlanacağı karar kartının numarasıdır; Recep henüz cevap vermedi). SEA-61103110 (rpm_max, eğrisiz) pakette değil. UnoPIM'e yazım yok: bu paket yalnız canlı katalog_model.teknik hücrelerini, beklenen eski değer tutarsa, eğri tepesine çeker.",
+  "kaynak_dosyalar": [
+    {
+      "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-vort-qbk-sal-kc-evo.json",
+      "sha256": "14ed7197394e91c954b3893ce9a8ccd37cd896da4b10c22688310d5b1502e7e9"
+    }
+  ],
+  "alan_kurallari": {
+    "katalog_model.teknik.max_pressure_pa": {
+      "tur": "sayi",
+      "min": 1,
+      "max": 5000
+    }
+  },
+  "beklenen_sayim": {
+    "katalog_model.teknik.max_pressure_pa": 21
+  },
+  "beklenen_hedef": 21,
+  "satirlar": [
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43151",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 370,
+      "yeni": 362.5,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43151] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 370 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=362.5",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 370
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43152",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 1000,
+      "yeni": 1487.3,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43152] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 1000 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=1487.3",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 1000
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43153",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 370,
+      "yeni": 361.7,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43153] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 370 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=361.7",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 370
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43154",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 470,
+      "yeni": 439.9,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43154] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 470 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=439.9",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 470
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43155",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 470,
+      "yeni": 440.5,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43155] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 470 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=440.5",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 470
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43156",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 570,
+      "yeni": 538.5,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43156] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 570 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=538.5",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 570
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43157",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 570,
+      "yeni": 539.8,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43157] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 570 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=539.8",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 570
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43158",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 750,
+      "yeni": 709.5,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43158] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 750 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=709.5",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 750
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43159",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 850,
+      "yeni": 880.8,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43159] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 850 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=880.8",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 850
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43160",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 350,
+      "yeni": 384.6,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43160] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 350 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=384.6",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 350
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43161",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 1150,
+      "yeni": 1097.4,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43161] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 1150 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=1097.4",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 1150
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43162",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 500,
+      "yeni": 479.8,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43162] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 500 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=479.8",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 500
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43163",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 1450,
+      "yeni": 1401.7,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43163] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 1450 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=1401.7",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 1450
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43164",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 600,
+      "yeni": 608.8,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43164] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 600 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=608.8",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 600
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43165",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 370,
+      "yeni": 361.6,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43165] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 370 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=361.6",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 370
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43166",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 470,
+      "yeni": 439.6,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43166] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 470 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=439.6",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 470
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43167",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 570,
+      "yeni": 539.6,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43167] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 570 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=539.6",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 570
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43168",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 750,
+      "yeni": 711.2,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43168] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 750 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=711.2",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 750
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43169",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 850,
+      "yeni": 876.9,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43169] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 850 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=876.9",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 850
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43170",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 1150,
+      "yeni": 1088.9,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43170] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 1150 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=1088.9",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 1150
+        }
+      }
+    },
+    {
+      "tablo": "katalog_model",
+      "anahtar": "VRT-43171",
+      "hucre": "teknik.max_pressure_pa",
+      "beklenen_eski": 1450,
+      "yeni": 1406.4,
+      "kaynak": "prototip vortice-vort-qbk-sal-kc-evo.json egri[VRT-43171] en yüksek nokta (en yüksek hız); UnoPIM pq_curve tepesi aynı değer (kaynak: kitapcik_grafik, grafikten okundu, yaklaşık, kalite B); canlı ve UnoPIM alanı 1450 bu tepeyle tutmuyor",
+      "alinti": "pq_curve[0][1]=1406.4",
+      "unopim": {
+        "durum": "farkli",
+        "alan": "max_pressure_pa",
+        "deger": {
+          "max_pressure_pa": 1450
+        }
+      }
+    }
+  ]
+}

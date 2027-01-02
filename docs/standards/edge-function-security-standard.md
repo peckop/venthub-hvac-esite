@@ -79,6 +79,7 @@ edemedim", "storefront'tan auth'suz çağrılıyor" gerekçeleri **geçersizdir*
 | `returns-webhook` | c | Harici kargo/iade sistemi — gövdede HMAC + 5dk replay guard **var** |
 | `shipping-webhook`, `shipping-status` | c | Harici kargo sistemi |
 | `tcmb-rates-sync` | d | `pg_cron` çağırıyor, hiç auth header'ı yok |
+| `satis-talep-guest` | c (kimliksiz ziyaretçi) | Siteden "Teklif iste" / "Beni arayın" formu üyeliksiz çağırır, JWT üretemez (STS-46 PR-B, 2026-12-22). Kimliğin yerini kapılar alır: honeypot, KVKK onayı, uçta alan doğrulaması, HMAC anahtarlı hız limiti, mükerrer damgası; yalnız `satis_talep`'e tek INSERT. Bekçi: `INV-SATIS-TALEP-2` (`sts46-satis-talep-uc.test.ts`). IP varsayımı DOĞRULANMADI (çağrı yolu ölçülecek). |
 
 **NEDEN.** `admin-order-inspect`, `admin-iyzico-reconcile`, `refund-order-mock`, `stock-alert` —
 dördü de sınıf (a) çağıranı olan uçlardı ama `verify_jwt=false` ile prod'da duruyordu. Gövdede de
@@ -575,6 +576,10 @@ test, allowlist `() => true` yapılsa da yeşil kalır.
 Uygulama: `supabase/functions/_shared/cors.ts` · kapı: `INV-KOKEN-ALLOWLIST-1`
 (bağlanma testi: `src/__tests__/conformance/edge-koken-allowlist.test.ts`) · kayıt: REC-296.
 
+### 3.14 İstemci IP'si tek kaynaktan — `x-real-ip` ve `x-forwarded-for` ilk öğesi yasak
+
+Hız sınırı anahtarı ya da kayıtlı IP olarak kullanılan istemci adresi YALNIZ `_shared/istemci_ip.ts`'ten alınır; uçlarda `x-real-ip` okumak ve `x-forwarded-for` ilk öğesini (`split(',')[0]`, `.at(0)`, `const [ip] = …`) almak yasaktır, çünkü ikisi de istemcinin yazabildiği değerlerdir. İki işlev vardır: `istemciIpKova(req.headers)` SAYAÇ ANAHTARI içindir (IPv6 /64'e, IPv4-eşlenmiş IPv6 IPv4'e iner, port atılır, geçersiz/başlıksız `bilinmeyen`; kaba /56 kovası için `istemciIpKovaKaba`), `istemciIpHam(req.headers)` ödeme sağlayıcısına/kayda giden adres içindir (doğrulanmış ham adres, indirgenmez, geçersizde `''`). Sıra `cf-connecting-ip`, sonra `x-forwarded-for` son öğe; kenar başlığı canlıda ÖLÇÜLMEDİ (yardımcının başlık yorumu). Bilinçli istisna: `iyzico-refund` IP'yi kendi `cf-connecting-ip` okumasıyla alır (sayaç anahtarı değil; ayrı kart). `satis-talep-guest/anahtar.ts` artık ortak işlevlerden beslenen ince sarmalayıcıdır (dışa verdiği adlar ve `bilinmiyor` kovası değişmedi). Hız sınırı sayacının RPC yanıtı boş ya da bozuksa `checkRateLimit` `rate_limit_rpc_empty` fırlatır (uydurma `allowed: true` yok); fail-open ya da fail-closed kararı çağıranın `catch` dalındadır ve görünür olmalıdır. Kilit: `_shared/__tests__/istemci_ip*.test.ts`, `rate_limit.test.ts` (STS-59, STS-60).
+
 ## 4. Doğrulama — kaynağa bakarak değil, **ÇAĞIRARAK**
 
 **KURAL.** Bir fonksiyonun güvenli olduğu, kodunu okuyarak değil **prod'a istek atarak** kanıtlanır.
@@ -620,7 +625,7 @@ sonra R7/R8/R9/R10/R11 de tek tek bozuldu — R10 hem **yeni-ihlal** hem **bayat
 | **E3** | §3.4 CORS tek kaynak | aynı | `getCorsHeaders` **import ediliyor** ama **çağrılmıyor** | **CANLI — R2** |
 | **E4** | §3.4 elle cors objesi yasak | aynı | `Access-Control-Allow-` literali `_shared/cors.ts` **dışında** geçiyor | **CANLI — R3** (baseline: `apply-coupon`) |
 | **E5** | §3.7 per-fonksiyon toml yasak | `supabase/functions/*/supabase.toml` | dosya sayısı > 0 | **CANLI — R4** |
-| **E6** | §3.1 `verify_jwt=false` allow-list | `supabase/config.toml` | `false` olan uçta gövdede kimlik/imza sinyali yok | **CANLI — R5** (baseline: `iyzico-callback`; muaf: `tcmb-rates-sync`, `shipping-status` — emekli uç, 410 döner, `R5_EMEKLI` bekçisine bağlı, 2026-11-05 ALT-138) |
+| **E6** | §3.1 `verify_jwt=false` allow-list | `supabase/config.toml` | `false` olan uçta gövdede kimlik/imza sinyali yok | **CANLI — R5** (baseline: `iyzico-callback`; muaf: `tcmb-rates-sync`, `shipping-status` — emekli uç, 410 döner, `R5_EMEKLI` bekçisine bağlı, 2026-11-05 ALT-138; `satis-talep-guest` — kimliksiz ziyaretçi sınıfı (c), kapıları `INV-SATIS-TALEP-2` çiviler, 2026-12-22 STS-46 PR-B) |
 | **E7** | §3.7 config kapsamı | `config.toml` ↔ `functions/*/` dizinleri | dizini olup `[functions."x"]` bloğu olmayan fonksiyon | **CANLI — R7** (baseline: 26'nın 13'ünde blok yok; `healthz` 2026-08-19'da çıktı) |
 | **E14** | §3.11 ortam değiştiren sessiz varsayılan yasak | `supabase/functions/**/*.ts` | `Deno.env.get(...)` sonrası `\|\|`/`??` ile **mutlak http(s) adresi** varsayılanı | **CANLI — INV-CONFIG-1** (2026-08-19 kurulduğunda **bilinçli KIRMIZI**: `iyzico-payment:384`, `iyzico-callback:174`) |
 | **E13** | §3.11 ölçemeyen yeşil dönemez | `healthz/index.ts` + `config.toml` | koşulsuz `ok: true`, ya da öz-denetim çağrılmıyor, ya da `healthz` toml'da beyan edilmemiş | **CANLI — INV-CONFIG-1** |

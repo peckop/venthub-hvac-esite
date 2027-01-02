@@ -50,6 +50,34 @@ describe('CheckboxField', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('TSR-304: kilitli kutu aria-disabled taşır, native disabled değildir (prototipin açık görünümü), değişiklik bildirmez, nedeni title ve açıklamada', async () => {
+    const onDegis = vi.fn()
+    const { container } = render(<CheckboxField secili kilitli neden="Henüz açık değil" onDegis={onDegis}>Pasif</CheckboxField>)
+    const kutu = screen.getByRole('checkbox') as HTMLInputElement
+    expect(kutu.disabled).toBe(false)
+    expect(kutu.getAttribute('aria-disabled')).toBe('true')
+    expect(kutu.getAttribute('aria-description')).toBe('Henüz açık değil')
+    expect(container.querySelector('label')?.getAttribute('title')).toBe('Henüz açık değil')
+    fireEvent.click(kutu)
+    expect(onDegis).not.toHaveBeenCalled()
+    expect(kutu.checked).toBe(true)
+    expect((container.querySelector('label') as HTMLElement).style.color).toContain('--text-strong')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('TSR-304: kilitli kutu klavyeyle odaklanır, boşluk tuşu değeri değiştirmez, ekran okuyucu nedeni okur', () => {
+    const onDegis = vi.fn()
+    render(<CheckboxField secili={false} kilitli neden="Henüz açık değil" onDegis={onDegis}>Tam sayı</CheckboxField>)
+    const kutu = screen.getByRole('checkbox', { name: 'Tam sayı' }) as HTMLInputElement
+    expect(kutu.getAttribute('aria-description')).toBe('Henüz açık değil')
+    kutu.focus()
+    expect(document.activeElement).toBe(kutu)
+    fireEvent.keyDown(kutu, { key: ' ', code: 'Space' })
+    fireEvent.click(kutu)
+    expect(onDegis).not.toHaveBeenCalled()
+    expect(kutu.checked).toBe(false)
+  })
+
   it('anahtar kipinde role switch; kapalıyken değişiklik bildirmez', async () => {
     const onDegis = vi.fn()
     const { container } = render(<CheckboxField tur="anahtar" secili disabled neden="Sizde bu izin yok" onDegis={onDegis}>Bildirim</CheckboxField>)
@@ -127,6 +155,28 @@ describe('FileField', () => {
     expect(screen.getByText('sartname.pdf')).toBeTruthy()
     expect(screen.getByText('Dosya ekle')).toBeTruthy()
     expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('TSR-263: düğme ölçüsü prototip DS FileField ile aynı jetonlarda (yükseklik, dolgu, yazı, artı simgesi 16 px); sabit px yok', () => {
+    const { container } = render(<FileField dugme="Dosya seç" />)
+    const etiket = container.querySelector('label')
+    const bicem = etiket?.getAttribute('style') ?? ''
+    expect(bicem).toContain('min-height: var(--hedef-min)')
+    expect(bicem).toContain('padding: 0 var(--bosluk-18)')
+    expect(bicem).toContain('font-size: var(--size-body-small)')
+    expect(bicem).toContain('gap: var(--bosluk-8)')
+    expect(bicem).toContain('border: var(--cizgi-ince) solid')
+    expect(bicem).not.toMatch(/\d+px/)
+    const simge = etiket?.querySelector('svg')
+    expect(simge?.getAttribute('width')).toBe('16')
+    expect(simge?.getAttribute('height')).toBe('16')
+    expect(etiket?.querySelector('input[type="file"]')).toBeTruthy()
+  })
+
+  it('TSR-304: artı simgesinin display değeri satır içi verilir; kapalı alan içinde panel.css `input:disabled ~ svg` kuralı simgeyi gizleyemez (Dosya seç 90,3 ↔ 114,3)', () => {
+    const { container } = render(<fieldset disabled><FileField dugme="Dosya seç" /></fieldset>)
+    const simge = container.querySelector('label svg') as SVGElement | null
+    expect(simge?.getAttribute('style') ?? '').toMatch(/display:\s*block/)
   })
 })
 
@@ -233,6 +283,19 @@ describe('Segmented', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('kip + yanit: kip görünüşü, radiogroup rolü, seçili aria-checked; axe 0', async () => {
+    const onSec = vi.fn()
+    const { container } = render(<Segmented yanit etiket="Fatura türü" secenekler={SECENEKLER} secili="b" onSec={onSec} />)
+    expect(screen.queryByRole('tab')).toBeNull()
+    expect(screen.getByRole('radiogroup')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Orta' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'Büyük' }).getAttribute('aria-checked')).toBe('false')
+    expect(container.querySelector('[data-etkin="kip"]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Büyük' }))
+    expect(onSec).toHaveBeenCalledWith('c')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
   it('secim: radiogroup, ✓ yalnız seçilide; başlıkla etiket çizilir', async () => {
     const { container } = render(<Segmented tur="secim" baslik="Oda boyu" ek="zorunlu" zorunlu secenekler={SECENEKLER} secili="b" />)
     expect(screen.getByRole('radiogroup')).toBeTruthy()
@@ -281,6 +344,168 @@ describe('SelectField', () => {
     render(<SelectField etiket="Yetkili" secenekler={SECENEKLER} bekle="—" />)
     expect(screen.getByText('—')).toBeTruthy()
     expect(screen.queryByRole('combobox')).toBeNull()
+  })
+
+  it('disabled (TSR-304, TSR-307): yerel devre dışı, ok çizilir (prototip), soluk yazı ve alt zemin (opaklık yok), erişilebilir; axe 0', async () => {
+    const onSec = vi.fn()
+    const { container } = render(<SelectField baslik="Ülke" secenekler={SECENEKLER} secili="tr" onSec={onSec} disabled />)
+    const kutu = screen.getByRole('combobox', { name: 'Ülke' }) as HTMLSelectElement
+    expect(kutu.disabled).toBe(true)
+    expect(kutu.style.color).toBe('hsl(var(--text-muted))')
+    expect(kutu.style.background).toBe('hsl(var(--surface-subtle))')
+    expect(kutu.style.opacity).toBe('')
+    const ok = container.querySelector('svg')
+    expect(ok).not.toBeNull()
+    expect(ok?.style.display).toBe('block')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('disabled değilken ok çizilir ve kutu etkindir (bugünkü hâl değişmez)', () => {
+    const { container } = render(<SelectField baslik="Ülke" secenekler={SECENEKLER} secili="tr" />)
+    expect((screen.getByRole('combobox', { name: 'Ülke' }) as HTMLSelectElement).disabled).toBe(false)
+    expect(container.querySelector('svg')).not.toBeNull()
+  })
+
+  it('disabled aranır kip: giriş devre dışı, liste ve ok çizilmez; "+ Yeni" de devre dışı', () => {
+    const { container } = render(<SelectField etiket="Cari" aranir secenekler={SECENEKLER} yeni={{ ad: '+ Yeni', onClick: vi.fn() }} disabled />)
+    expect((screen.getByRole('combobox', { name: 'Cari' }) as HTMLInputElement).disabled).toBe(true)
+    expect(container.querySelector('datalist')).toBeNull()
+    expect((container.querySelector('[data-alan-yeni]') as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Cari' }))
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+})
+
+describe('SelectField aranır kip: özel listbox (TSR-307)', () => {
+  const SERILER = ['Alfa', 'Arya', 'Atlas', 'Beta', 'Delta', 'Gama', 'Kappa', 'Omega'].map((ad) => ({ deger: ad.toLowerCase(), ad }))
+  const ILK = { deger: '__yeni', etiket: '+ Yeni seri' }
+  const SON = { deger: '__ara', etiket: 'Daha fazla ara…' }
+  const kur = (ek: Partial<React.ComponentProps<typeof SelectField>> = {}) => {
+    const onSec = vi.fn()
+    const sonuc = render(<SelectField etiket="Seri" aranir secenekler={SERILER} onSec={onSec} ilkSecenek={ILK} sonSecenek={SON} {...ek} />)
+    return { onSec, ...sonuc, kutu: screen.getByRole('combobox', { name: 'Seri' }) as HTMLInputElement }
+  }
+  const adlar = () => screen.getAllByRole('option').map((o) => o.textContent)
+
+  it('kapalıyken listbox yok, aria-expanded false; native datalist çizilmez', () => {
+    const { kutu, container } = kur()
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(kutu.getAttribute('aria-expanded')).toBe('false')
+    expect(container.querySelector('datalist')).toBeNull()
+    expect(kutu.getAttribute('list')).toBeNull()
+  })
+
+  it('boş alana tıklayınca açılır: ilk seçenek, seriler, son seçenek; aria bağları', () => {
+    const { kutu } = kur()
+    fireEvent.click(kutu)
+    const liste = screen.getByRole('listbox', { name: 'Seri' })
+    expect(kutu.getAttribute('aria-expanded')).toBe('true')
+    expect(kutu.getAttribute('aria-controls')).toBe(liste.id)
+    expect(adlar()).toEqual(['+ Yeni seri', ...SERILER.map((s) => s.ad), 'Daha fazla ara…'])
+  })
+
+  it('odakla da açılır', () => {
+    const { kutu } = kur()
+    fireEvent.focus(kutu)
+    expect(screen.getByRole('listbox')).toBeTruthy()
+  })
+
+  it('yazınca süzülür: ilk seçenek gizlenir, son seçenek kalır', () => {
+    const { kutu } = kur()
+    fireEvent.click(kutu)
+    fireEvent.change(kutu, { target: { value: 'TA' } })
+    expect(adlar()).toEqual(['Beta', 'Delta', 'Daha fazla ara…'])
+    expect(screen.queryByRole('option', { name: '+ Yeni seri' })).toBeNull()
+  })
+
+  it('ilk/son seçeneğe tıklama onSec(deger) çağırır ve listeyi kapatır', () => {
+    const { kutu, onSec } = kur()
+    fireEvent.click(kutu)
+    fireEvent.click(screen.getByRole('option', { name: '+ Yeni seri' }))
+    expect(onSec).toHaveBeenLastCalledWith('__yeni')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    fireEvent.click(kutu)
+    fireEvent.click(screen.getByRole('option', { name: 'Daha fazla ara…' }))
+    expect(onSec).toHaveBeenLastCalledWith('__ara')
+  })
+
+  it('seçeneğe tıklama değeri seçer', () => {
+    const { kutu, onSec } = kur()
+    fireEvent.click(kutu)
+    fireEvent.click(screen.getByRole('option', { name: 'Gama' }))
+    expect(onSec).toHaveBeenCalledWith('gama')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('klavye: ArrowDown açar ve gezdirir (aria-activedescendant), Enter seçer', () => {
+    const { kutu, onSec } = kur()
+    fireEvent.keyDown(kutu, { key: 'ArrowDown' })
+    expect(screen.getByRole('listbox')).toBeTruthy()
+    const opts = screen.getAllByRole('option')
+    expect(kutu.getAttribute('aria-activedescendant')).toBe(opts[0]?.id)
+    fireEvent.keyDown(kutu, { key: 'ArrowDown' })
+    expect(kutu.getAttribute('aria-activedescendant')).toBe(opts[1]?.id)
+    expect(opts[1]?.getAttribute('aria-selected')).toBe('true')
+    fireEvent.keyDown(kutu, { key: 'Enter' })
+    expect(onSec).toHaveBeenCalledWith('alfa')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('klavye: ArrowUp, Home ve End', () => {
+    const { kutu } = kur()
+    fireEvent.keyDown(kutu, { key: 'ArrowDown' })
+    fireEvent.keyDown(kutu, { key: 'End' })
+    const opts = screen.getAllByRole('option')
+    expect(kutu.getAttribute('aria-activedescendant')).toBe(opts[opts.length - 1]?.id)
+    fireEvent.keyDown(kutu, { key: 'ArrowUp' })
+    expect(kutu.getAttribute('aria-activedescendant')).toBe(opts[opts.length - 2]?.id)
+    fireEvent.keyDown(kutu, { key: 'Home' })
+    expect(kutu.getAttribute('aria-activedescendant')).toBe(opts[0]?.id)
+  })
+
+  it('Escape kapatır ve yazıyı geri alır; Tab (odak kaybı) kapatır', () => {
+    const { kutu } = kur()
+    fireEvent.click(kutu)
+    fireEvent.change(kutu, { target: { value: 'Kap' } })
+    fireEvent.keyDown(kutu, { key: 'Escape' })
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(kutu.value).toBe('')
+    fireEvent.click(kutu)
+    expect(screen.getByRole('listbox')).toBeTruthy()
+    fireEvent.keyDown(kutu, { key: 'Tab' })
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('dışarı tıklama (odak kaybı) kapatır', () => {
+    const { kutu } = kur()
+    fireEvent.click(kutu)
+    fireEvent.blur(kutu)
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('tam ad yazılınca seçilir (bugünkü davranış); eşleşme yoksa liste boş, alan bırakılınca uyarı', () => {
+    const { kutu, onSec } = kur({ bulunamadi: 'Listeden seçin' })
+    fireEvent.click(kutu)
+    fireEvent.change(kutu, { target: { value: 'kappa' } })
+    expect(onSec).toHaveBeenCalledWith('kappa')
+    fireEvent.click(kutu)
+    fireEvent.change(kutu, { target: { value: 'zzz' } })
+    expect(adlar()).toEqual(['Daha fazla ara…'])
+    fireEvent.blur(kutu)
+    expect(kutu.getAttribute('aria-invalid')).toBe('true')
+  })
+
+  it('ilk/son seçenek verilmezse bugünkü liste yalnız seçeneklerdir; seçili satır işaretlenir', () => {
+    render(<SelectField etiket="Düz" aranir secenekler={SERILER} secili="beta" />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Düz' }))
+    expect(adlar()).toEqual(SERILER.map((s) => s.ad))
+    expect(screen.getByRole('option', { name: 'Beta' }).hasAttribute('data-secili')).toBe(true)
+  })
+
+  it('açık liste: axe 0', async () => {
+    const { kutu, container } = kur()
+    fireEvent.click(kutu)
+    expect((await axe(container)).violations).toEqual([])
   })
 })
 
@@ -344,6 +569,21 @@ describe('TextField', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('etiketYanda: çok satırda etiket solda, sarmaz; açıklama varsa üstte kalır', async () => {
+    const { container } = render(
+      <div>
+        <TextField etiket="Kısa tanıtım" cokSatir etiketYanda deger="" />
+        <TextField etiket="Öne çıkanlar" cokSatir etiketYanda aciklama="Satır başına bir madde" deger="" />
+      </div>,
+    )
+    const yan = screen.getByLabelText(/^Kısa tanıtım/).parentElement as HTMLElement
+    expect(yan.style.flexDirection).toBe('row')
+    expect(yan.style.flexWrap).toBe('nowrap')
+    const alt = screen.getByLabelText(/^Öne çıkanlar/).parentElement as HTMLElement
+    expect(alt.style.flexDirection).not.toBe('row')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
   it('hata yazısı alanın altında uyarı olarak çıkar; çıkışta geçersiz e-posta işaretlenir', async () => {
     const { container } = render(<TextField etiket="E-posta" tip="email" deger="ad@" metin={{ 'ds.teklif-eposta-hata': 'Geçerli e-posta girin' }} />)
     const girdi = screen.getByLabelText(/E-posta/)
@@ -352,5 +592,32 @@ describe('TextField', () => {
     expect(girdi.getAttribute('aria-invalid')).toBe('true')
     expect(screen.getByText('Geçerli e-posta girin').getAttribute('aria-live')).toBe('polite')
     expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+/** TSR-162 DS-14: eylemi olmayan formda boş alt çubuk çizilmez. */
+describe('FormFrame eylemsiz', () => {
+  it('ileri/geri/sifirla yokken alt çubuk (masaüstü ve mobil) çizilmez, ileri verilince çizilir', () => {
+    const { container, rerender } = render(<FormFrame><span>alan</span></FormFrame>)
+    expect(container.querySelector('button')).toBeNull()
+    expect(container.querySelector('[style*="border-top"]')).toBeNull()
+    rerender(<FormFrame mobil><span>alan</span></FormFrame>)
+    expect(container.querySelector('[style*="sticky"]')).toBeNull()
+    rerender(<FormFrame ileri={{ ad: 'Gönder', onClick: () => undefined }}><span>alan</span></FormFrame>)
+    expect(screen.getByRole('button', { name: 'Gönder' })).toBeTruthy()
+  })
+
+  it('ileri.disabled: asıl düğme çizilir ama pasiftir, tıklanınca eylem çalışmaz (STS-76 OD-31)', () => {
+    const tikla = vi.fn()
+    render(<FormFrame ileri={{ ad: 'Siparişi ver', onClick: tikla, disabled: true }}><span>alan</span></FormFrame>)
+    const dugme = screen.getByRole('button', { name: 'Siparişi ver' }) as HTMLButtonElement
+    expect(dugme.disabled).toBe(true)
+    fireEvent.click(dugme)
+    expect(tikla).not.toHaveBeenCalled()
+  })
+
+  it('TextField disabled: alan pasif, değer yazılamaz (STS-76 OD-25)', () => {
+    render(<TextField etiket="Kupon kodu" id="k" deger="" disabled />)
+    expect((screen.getByLabelText(/^Kupon kodu/) as HTMLInputElement).disabled).toBe(true)
   })
 })

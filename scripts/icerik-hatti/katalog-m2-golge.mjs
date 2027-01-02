@@ -63,13 +63,13 @@ const s = K.sozlukSatirlari(sozluk, EK_OZELLIK)
 const marka = K.markaSatirlari(katalog, adres, markaBilgi)
 const kat = K.kategoriSatirlari(grupDosyasi, adres, katalog)
 const ustAile = K.ustAileSatirlari(adres, marka)
-const aile = K.aileSatirlari(katalog, adres, kat.aileKategori)
+const aile = K.aileSatirlari(katalog, adres, kat.aileKategori, oku('kart-dili-veri-2026-10-23.json'))
 const aileKodlari = new Set(aile.satirlar.map((a) => a.kod))
 const model = K.modelSatirlari(urunler, katalog, adres, { ...sozluk.ozellik, ...EK_OZELLIK }, gizliEgri)
 const gorsel = K.gorselSatirlari(model.satirlar.map((m) => m.sku), katalog)
 const kategoriKodlari = new Set([...kat.kademe1, ...kat.kademe2].map((k) => k.kod))
 const sssP = K.sssSatirlari(sss, kategoriKodlari)
-const u = K.uygulamaSatirlari(uyg, etiket, aileKodlari)
+const u = K.uygulamaSatirlari(uyg, etiket, aileKodlari, {}, kat.aileKategori)
 
 const ADIMLAR = [
   ['katalog_ozellik_grup', s.grup], ['katalog_ozellik', s.ozellik], ['katalog_ozellik_deger', s.deger], ['katalog_marka', marka],

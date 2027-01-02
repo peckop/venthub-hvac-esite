@@ -51,7 +51,7 @@ DOC_SCOPE="$REPO_ROOT/.githooks/lib/doc-scope.cjs"
 # ⚠Bu kanca ÖZELLİKLE tehlikeliydi: `pull` ile tetiklendiği için ŞERİDİN ağacını
 # şeridin haberi olmadan kirletiyordu — "kim dosyamı değiştirdi" alarmının gerçek yazarı.
 # ⚠Okunamazsa ACIK varsayılır (kapılarla aynı yön; hata gürültülü olsun).
-ANAHTAR_MODUL="$REPO_ROOT/scripts/hijyen/tasiyici-anahtari.cjs"
+ANAHTAR_MODUL="$REPO_ROOT/scripts/hijyen/companion.cjs"
 TASIYICI_DURUM="ACIK"
 if [ -f "$ANAHTAR_MODUL" ]; then
     TASIYICI_DURUM=$(node -e "process.stdout.write(require(process.argv[1]).oku(process.argv[2]).durum)" "$ANAHTAR_MODUL" "$REPO_ROOT" 2>/dev/null || echo "ACIK")

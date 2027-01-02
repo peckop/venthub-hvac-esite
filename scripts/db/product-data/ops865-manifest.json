@@ -1,0 +1,262 @@
+{
+ "paket": "ops865",
+ "kart": "OPS-865",
+ "onay_karti": "OPS-865",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "Lineo üç ailenin (vortice-lineo, vortice-lineo-es, vortice-lineo-quiet-es) katalog_aile.olcu_cizimi alanına A harfi eklenir: harf listesinin başına 'A', her modelin olcu satırına A değeri, çizimin konum nesnesine A konumu. A değeri güncel Lineo kataloğundan (193047, Mayıs 2026) okunur, teknik.size_a_mm ile kıyaslanır; uyuşmayan satır pakete girmez. Diğer harfler ve çizim görselleri değişmez. EK (OPS 23 Aralık): VRT-17189 (LINEO 200 Q T) canlı olcu satırındaki N=174,5 hücresi boşaltılır (kaynakta bu modelin N değeri yok; değer 250 Q T satırından karışmış); tek hücre, eski değer kilitli.",
+ "kaynak": {
+  "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+  "pdf_hash": "0ab5054fcaefa15c73dbe9b15b8fbf53095585a1943c79350b85d814c25aca74"
+ },
+ "aileler": {
+  "vortice-lineo": {
+   "sayfa": 29,
+   "gorsel": "lineo-s29.png",
+   "konum_A": [
+    0.131,
+    0.589
+   ],
+   "konum_notu": "A, Version C ön görünüşte üstteki ölçü çizgisinin etiketi (görüntüde elle ölçüldü; B ve C etiketleriyle aynı çerçevede)",
+   "eski_sha256": "67ff1ec6c84d56fdf1e52eb07bb1b05502a9a88572038d95e4315006a9c44075",
+   "harf_eski": [
+    "B",
+    "C",
+    "ØD",
+    "E",
+    "F",
+    "G",
+    "H",
+    "L",
+    "ØM",
+    "N"
+   ],
+   "olcu": {
+    "VRT-17143": {
+     "A": 156,
+     "teknik_size_a_mm": 156,
+     "kaynak_satir": "LINEO 100 Q 17143"
+    },
+    "VRT-17144": {
+     "A": 188.5,
+     "teknik_size_a_mm": 188.5,
+     "kaynak_satir": "G H L Ø M N LINEO 100 17144 | LINEO 100 T 17185"
+    },
+    "VRT-17145": {
+     "A": 188.5,
+     "teknik_size_a_mm": 188.5,
+     "kaynak_satir": "LINEO 125 17145 | LINEO 125 T 17186"
+    },
+    "VRT-17146": {
+     "A": 214.5,
+     "teknik_size_a_mm": 214.5,
+     "kaynak_satir": "LINEO 150 17146 | LINEO 150 T 17187"
+    },
+    "VRT-17147": {
+     "A": 214.5,
+     "teknik_size_a_mm": 214.5,
+     "kaynak_satir": "LINEO 160 17147 | LINEO 160 T 17147"
+    },
+    "VRT-17148": {
+     "A": 234.5,
+     "teknik_size_a_mm": 234.5,
+     "kaynak_satir": "LINEO 200 Q 17148 | LINEO 200 Q T 17189"
+    },
+    "VRT-17149": {
+     "A": 300,
+     "teknik_size_a_mm": 300,
+     "kaynak_satir": "LINEO 250 Q 17149"
+    },
+    "VRT-17177": {
+     "A": 270,
+     "teknik_size_a_mm": 270,
+     "kaynak_satir": "LINEO 200 T 17177"
+    },
+    "VRT-17180": {
+     "A": 270,
+     "teknik_size_a_mm": 270,
+     "kaynak_satir": "LINEO 200 17180"
+    },
+    "VRT-17181": {
+     "A": 300,
+     "teknik_size_a_mm": 300,
+     "kaynak_satir": "LINEO 250 17181"
+    },
+    "VRT-17182": {
+     "A": 373,
+     "teknik_size_a_mm": 373,
+     "kaynak_satir": "LINEO 315 17182"
+    },
+    "VRT-17184": {
+     "A": 156,
+     "teknik_size_a_mm": 156,
+     "kaynak_satir": "LINEO 100 Q T 17184"
+    },
+    "VRT-17185": {
+     "A": 188.5,
+     "teknik_size_a_mm": 188.5,
+     "kaynak_satir": "G H L Ø M N LINEO 100 17144 | LINEO 100 T 17185"
+    },
+    "VRT-17186": {
+     "A": 188.5,
+     "teknik_size_a_mm": 188.5,
+     "kaynak_satir": "LINEO 125 17145 | LINEO 125 T 17186"
+    },
+    "VRT-17187": {
+     "A": 214.5,
+     "teknik_size_a_mm": 214.5,
+     "kaynak_satir": "LINEO 150 17146 | LINEO 150 T 17187"
+    },
+    "VRT-17188": {
+     "A": 214.5,
+     "teknik_size_a_mm": 214.5,
+     "kaynak_satir": "LINEO 160 17147 | LINEO 160 T 17147"
+    },
+    "VRT-17189": {
+     "A": 234.5,
+     "teknik_size_a_mm": 234.5,
+     "kaynak_satir": "LINEO 200 Q 17148 | LINEO 200 Q T 17189"
+    },
+    "VRT-17197": {
+     "A": 300,
+     "teknik_size_a_mm": 300,
+     "kaynak_satir": "LINEO 250 Q 17149"
+    }
+   },
+   "bosaltma": {
+    "VRT-17189": {
+     "N": {
+      "eski": 174.5,
+      "kaynak": "Lineo range 193047 (Mayıs 2026) s.29, ölçü tablosu: \"LINEO 200 Q T 17189\" satırında N sütunu \"-\" (N yok). 174,5 değeri aynı sayfada \"LINEO 250 Q T\" satırında basılıdır ve o satırın kodu da baskıda 17189 yazılıdır (baskı hatası); 200 Q T modeline karışmış",
+      "alinti": "s.29: LINEO 200 Q T 17189 | A 234,5 | B 266 | C 300 | ØD 196 | E 125,5 | F 235 | G 140 | H 94 | L 100 | ØM 5,5 | N -"
+     }
+    }
+   }
+  },
+  "vortice-lineo-es": {
+   "sayfa": 35,
+   "gorsel": "lineo-es-s35.png",
+   "konum_A": [
+    0.135,
+    0.596
+   ],
+   "konum_notu": "A, Version C ön görünüşte üstteki ölçü çizgisinin etiketi (görüntüde elle ölçüldü)",
+   "eski_sha256": "44d724ed994bf24ac60d54e2475c55e9a8f09bdfa7d8b4a83db403be8fb0ce9f",
+   "harf_eski": [
+    "B",
+    "C",
+    "ØD",
+    "E",
+    "F",
+    "G",
+    "H",
+    "L",
+    "ØM",
+    "N"
+   ],
+   "olcu": {
+    "VRT-17158": {
+     "A": 156,
+     "teknik_size_a_mm": 156,
+     "kaynak_satir": "LINEO 100 Q ES 17158"
+    },
+    "VRT-17159": {
+     "A": 188.5,
+     "teknik_size_a_mm": 188.5,
+     "kaynak_satir": "G H L Ø M N LINEO 100 ES 17159"
+    },
+    "VRT-17167": {
+     "A": 270,
+     "teknik_size_a_mm": 270,
+     "kaynak_satir": "LINEO 200 ES 17167"
+    },
+    "VRT-17168": {
+     "A": 300,
+     "teknik_size_a_mm": 300,
+     "kaynak_satir": "LINEO 250 ES 17168"
+    },
+    "VRT-17169": {
+     "A": 373,
+     "teknik_size_a_mm": 373,
+     "kaynak_satir": "LINEO 315 ES 17169"
+    },
+    "VRT-17178": {
+     "A": 188.5,
+     "teknik_size_a_mm": 188.5,
+     "kaynak_satir": "LINEO 125 ES 17178"
+    },
+    "VRT-17179": {
+     "A": 214.5,
+     "teknik_size_a_mm": 214.5,
+     "kaynak_satir": "LINEO 150 ES 17179"
+    },
+    "VRT-17183": {
+     "A": 214.5,
+     "teknik_size_a_mm": 214.5,
+     "kaynak_satir": "LINEO 160  ES 17183"
+    }
+   }
+  },
+  "vortice-lineo-quiet-es": {
+   "sayfa": 13,
+   "gorsel": "lineo-quiet-es-s13.png",
+   "konum_A": [
+    0.135,
+    0.43
+   ],
+   "konum_notu": "A, ikinci grup (Version A, Lineo 315 Quiet ES) ön görünüşte üstteki ölçü çizgisinin etiketi; mevcut B ve C konumlarıyla aynı grup",
+   "eski_sha256": "1da035b7049a647fa972bd9d2a0813981f3957731a43d825a06c8a2ff90ccacc",
+   "harf_eski": [
+    "B",
+    "C",
+    "ØD",
+    "E",
+    "F",
+    "G",
+    "H",
+    "L",
+    "ØM",
+    "N"
+   ],
+   "olcu": {
+    "VRT-17170": {
+     "A": 210,
+     "teknik_size_a_mm": 210,
+     "kaynak_satir": "H L Ø M N VERSION LINEO 100 QUIET ES 17170"
+    },
+    "VRT-17171": {
+     "A": 210,
+     "teknik_size_a_mm": 210,
+     "kaynak_satir": "B LINEO 125 QUIET ES 17171"
+    },
+    "VRT-17172": {
+     "A": 232,
+     "teknik_size_a_mm": 232,
+     "kaynak_satir": "B LINEO 150 QUIET ES 17172"
+    },
+    "VRT-17173": {
+     "A": 232,
+     "teknik_size_a_mm": 232,
+     "kaynak_satir": "B LINEO 160 QUIET ES 17173"
+    },
+    "VRT-17174": {
+     "A": 322.5,
+     "teknik_size_a_mm": 322.5,
+     "kaynak_satir": "B LINEO 200 QUIET ES 17174"
+    },
+    "VRT-17175": {
+     "A": 318,
+     "teknik_size_a_mm": 318,
+     "kaynak_satir": "A LINEO 250 QUIET ES 17175"
+    },
+    "VRT-17176": {
+     "A": 415.5,
+     "teknik_size_a_mm": 415.5,
+     "kaynak_satir": "A LINEO 315 QUIET ES 17176"
+    }
+   }
+  }
+ },
+ "beklenen_aile": 3,
+ "beklenen_model_satiri": 33,
+ "beklenen_bosaltma_hucre": 1
+}

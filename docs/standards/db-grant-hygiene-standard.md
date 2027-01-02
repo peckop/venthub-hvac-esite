@@ -47,6 +47,10 @@ Bu, bu depoda bir "sanki" degil, olculmus bir vakadir: `view_admin_returns`
 Supabase'in guvenlik modeli tabloda **iki katmanlidir**: yetki genis birakilir, kapi
 RLS politikasidir. Bu kasitlidir ve varsayilan ayricaliklar **degistirilmemelidir** —
 degistirmek tablolarin tamamini kirar.
+(ALT-408, 24 Aralik 2026: istisna YALNIZ TRUNCATE, TRIGGER, REFERENCES, MAINTAIN: bu dort yetkiyi anon ve authenticated hicbir
+akista kullanmaz; `postgres` rolunun `public` varsayilan tablo yetkisinden cikarildi. SELECT, INSERT, UPDATE, DELETE varsayilani
+DEGISMEDI; `supabase_admin` rolunun varsayilani da degismedi. Yukaridaki "sekiz yetkinin tamami" olcumu bu tarihten sonra
+postgres icin dort yetkidir.)
 
 VIEW'in **kendi RLS politikasi yoktur**. Bir view'da erisimi belirleyen tek sey
 GRANT'tir (`security_invoker` yalnizca ALTTAKI tablonun RLS'ini kimin kimligiyle

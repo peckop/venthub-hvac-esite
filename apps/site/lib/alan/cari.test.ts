@@ -56,11 +56,11 @@ const eslik: EslikDosyasi = JSON.parse(
 const jsonEsdeger = (x: unknown): unknown => JSON.parse(JSON.stringify(x))
 
 describe('cari alanı: sözleşme (elle çözülmüş örnekler)', () => {
-  it('cari kodu C + en az 4 hane; sayaç 9999u aşınca taşar', () => {
-    expect(cariKod(1)).toBe('C0001')
-    expect(cariKod(42)).toBe('C0042')
-    expect(cariKod(9999)).toBe('C9999')
-    expect(cariKod(10000)).toBe('C10000')
+  it('cari kodu C- + en az 4 hane; sayaç 9999u aşınca taşar', () => {
+    expect(cariKod(1)).toBe('C-0001')
+    expect(cariKod(42)).toBe('C-0042')
+    expect(cariKod(9999)).toBe('C-9999')
+    expect(cariKod(10000)).toBe('C-10000')
   })
 
   it('TCKN sağlaması: 10000000146 geçerli, son hane değişince geçersiz', () => {

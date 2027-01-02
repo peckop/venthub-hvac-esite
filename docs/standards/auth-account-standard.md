@@ -120,7 +120,15 @@ servisine bağımlı kılmamak için) — bu bilinçli tercih burada kayıt alt�
 
 ## A10 — tenant_id: user_metadata GÜVENİLMEZ, tasarım kararı
 
-Bugün `signUp` tenant_id'yi `user_metadata`'ya yazar (client-kontrollü alan);
+**Güncel durum (26 Aralık 2026, ALT-373/ALT-437, canlıda ölçüldü):** kayıt tetiği `handle_new_user_metadata`
+istemcinin gönderdiği `user_metadata.tenant_id` değerini YALNIZ service_role ya da yönetici çağrısında dikkate alır;
+oturumsuz ya da ayrıcalıksız kayıtta tenant varsayılan tenant'tır ve `app_metadata`'ya sunucu yazar. Yani istemci
+iddiası yetki kararına girmez. Bilinen sınır: GoTrue `auth.users`'a kendi bağlantısıyla yazdığı için admin API ile
+gönderilen tenant_id bu tetikte de yok sayılabilir; bugün tek aktif tenant var ve `createUser` çağrısı yok, yön
+fail-closed. İkinci tenant açılırken tenant, kayıttan SONRA service_role ile `user_profiles.tenant_id` ve
+`app_metadata`'ya yazılır (aşağıdaki tasarım).
+
+Eski durum (tarihçe): `signUp` tenant_id'yi `user_metadata`'ya yazar (client-kontrollü alan);
 RLS ise `app_metadata` okur (kural 12) → signup'taki tenant seçimi yok sayılır.
 Tek-tenant v1'de zararsız (varsayılan tenant), multi-tenant'ta sessiz karışma.
 **Tasarım (devredilecek, uygulama bu cetvelin işi değil):** tenant ataması

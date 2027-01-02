@@ -1,0 +1,77 @@
+{
+  "aciklama": "apps/site/scripts/panel-yardim-uret.mjs tarafından üretilir; elle düzenlenmez. CI kaynak klasörünü görmez, kapı testi bu özete ve çıktı dosyalarına bakar.",
+  "kaynak": {
+    "dosya": "panel/assets/ornek/panel-yardim.json",
+    "sha256": "7425fe4127a31988b9e93805f8e642f18b467c46348466c3116be7918187b8b5"
+  },
+  "sayim": {
+    "trSayfa": 66,
+    "enSayfa": 12,
+    "trBolum": 76,
+    "trAdim": 308
+  },
+  "enEksikSayfalar": [
+    "katalog-icerik",
+    "magaza-ayar",
+    "panel-aktar",
+    "panel-aktarim",
+    "panel-bayi-ayar",
+    "panel-bayi-basvuru",
+    "panel-cari",
+    "panel-cari-ayar",
+    "panel-cariler",
+    "panel-ceksenet",
+    "panel-cihazlar",
+    "panel-ekstre",
+    "panel-fiyatlar",
+    "panel-gelen-efatura",
+    "panel-hesaplar",
+    "panel-iskelet",
+    "panel-kdv-hazirlik",
+    "panel-kisiler",
+    "panel-kullanicilar",
+    "panel-mu-ayar",
+    "panel-mu-rapor",
+    "panel-mutabakat",
+    "panel-planlama",
+    "panel-proje",
+    "panel-projeler",
+    "panel-sa-ayar",
+    "panel-sa-oneri",
+    "panel-sa-teklif",
+    "panel-satis-ozet",
+    "panel-servis-ayar",
+    "panel-stok",
+    "panel-tahsilat",
+    "panel-tahsilat:odeme",
+    "panel-takip",
+    "panel-talepler",
+    "panel-talepler:destek",
+    "panel-teklif-ayar",
+    "panel-teklif-urunleri",
+    "panel-teklif:alis",
+    "panel-teklif:fatura",
+    "panel-teklif:irsaliye",
+    "panel-teklif:satinalma",
+    "panel-teklif:servis",
+    "panel-teklif:siparis",
+    "panel-teklifler:alis",
+    "panel-teklifler:fatura",
+    "panel-teklifler:mal_kabul",
+    "panel-teklifler:satinalma",
+    "panel-teklifler:servis",
+    "panel-teknik",
+    "panel-urun",
+    "panel-urunler",
+    "tema-sec",
+    "yonetim-sozluk"
+  ],
+  "cikti": {
+    "panel-yardim.tr.json": {
+      "sha256": "c63b23e61c6940a5ba68085008bc55a0e7c4a654acca709527523fd20d899661"
+    },
+    "panel-yardim.en.json": {
+      "sha256": "94606573e62f0966724506bfd785806ca2389c9145c63991de97f2444f5f60a9"
+    }
+  }
+}

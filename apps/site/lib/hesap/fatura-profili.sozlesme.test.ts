@@ -268,11 +268,24 @@ describe('faturaProfiliOlustur', () => {
     expect(semaIhlalleri(db.cagrilar, YUZEYLER, KULLANICI)).toEqual([])
   })
 
+  it('STS-82: adres alanları İSTEĞE BAĞLIDIR: verilmeyen ya da boş city, district, address_line null yazılır, ülke TR kalır; INSERT anahtarları yine şemayla birebir', async () => {
+    for (const adres of [{}, { city: '', district: ' ', address_line: null }]) {
+      const db = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
+      const girdi = { profile_type: 'individual' as const, first_name: 'Ayşe', last_name: 'Kaya', tax_number: null, ...adres }
+      expect(await faturaProfiliOlustur(db.istemci, girdi)).toEqual({ tur: 'tamam', profil: BIREYSEL })
+      const insert = bul(db.cagrilar, 'user_invoice_profiles', 'insert')
+      expect(insert?.yuk).toMatchObject({ city: null, district: null, address_line: null, country: 'TR', is_default: false, tax_number: null })
+      expect(anahtarFarki(yukAnahtarlari(insert), HESAP_FATURA_PROFILI_YAZILAN_KOLONLAR)).toEqual(TEMIZ)
+    }
+  })
+
+  it('STS-82: verilen adres alanları kırpılarak yazılır', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
+    await faturaProfiliOlustur(db.istemci, { ...GIRDI_BIREYSEL, city: ' Ankara ', district: ' Çankaya', address_line: 'Yeni Sk. 2 ' })
+    expect(bul(db.cagrilar, 'user_invoice_profiles', 'insert')?.yuk).toMatchObject({ city: 'Ankara', district: 'Çankaya', address_line: 'Yeni Sk. 2' })
+  })
+
   it.each([
-    ['vergi/TC no boş', { tax_number: ' ' }],
-    ['şehir boş', { city: '' }],
-    ['ilçe boş', { district: ' ' }],
-    ['adres satırı boş', { address_line: '' }],
     ['bireyselde ad boş', { first_name: '' }],
     ['bireyselde soyad yok', { last_name: null }],
   ])('bireysel zorunlu alan (%s): gecersiz_girdi; ağa ve oturuma çıkılmaz', async (_ad, ek) => {
@@ -280,6 +293,19 @@ describe('faturaProfiliOlustur', () => {
     expect(await faturaProfiliOlustur(db.istemci, { ...GIRDI_BIREYSEL, ...ek })).toEqual(HATA('gecersiz_girdi'))
     expect(db.cagrilar).toHaveLength(0)
     expect(db.oturum.cagri).toBe(0)
+  })
+
+  it.each([' ', '', null])('HB-44: bireyselde T.C. kimlik no %j boşsa kayıt YAZILIR ve tax_number null gider', async (bos) => {
+    const db = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
+    const sonuc = await faturaProfiliOlustur(db.istemci, { ...GIRDI_BIREYSEL, tax_number: bos })
+    expect(sonuc.tur).toBe('tamam')
+    expect(bul(db.cagrilar, 'user_invoice_profiles', 'insert')?.yuk).toMatchObject({ tax_number: null })
+  })
+
+  it.each([' ', '', null])('HB-44: kurumsalda vergi no %j boşsa gecersiz_girdi; ağa çıkılmaz', async (bos) => {
+    const db = sahteVeritabani()
+    expect(await faturaProfiliOlustur(db.istemci, { ...GIRDI_KURUMSAL, tax_number: bos })).toEqual(HATA('gecersiz_girdi'))
+    expect(db.cagrilar).toHaveLength(0)
   })
 
   it('kurumsalda firma adı boş: gecersiz_girdi', async () => {
@@ -295,6 +321,31 @@ describe('faturaProfiliOlustur', () => {
 })
 
 describe('faturaProfiliGuncelle', () => {
+  it('HB-44: boş vergi no yalnız bireysel tür AÇIKÇA verilmişse geçer ve null yazılır; kurumsalda ve türsüz yamada reddedilir', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
+    expect((await faturaProfiliGuncelle(db.istemci, 'p-1', { profile_type: 'individual', tax_number: '' })).tur).toBe('tamam')
+    expect(bul(db.cagrilar, 'user_invoice_profiles', 'update')?.yuk).toMatchObject({ tax_number: null })
+    for (const yama of [{ profile_type: 'corporate' as const, tax_number: '' }, { tax_number: null }]) {
+      const kapali = sahteVeritabani()
+      expect(await faturaProfiliGuncelle(kapali.istemci, 'p-1', yama)).toEqual(HATA('gecersiz_girdi'))
+      expect(kapali.cagrilar).toHaveLength(0)
+    }
+  })
+
+  it('tür değiştiren yama vergi no vermezse reddedilir (satırdaki eski numara yeni türde kalmasın); türe uymayan biçim de reddedilir', async () => {
+    const yamalar = [
+      { profile_type: 'corporate' as const, company_name: 'Acme Ltd.' },
+      { profile_type: 'individual' as const, first_name: 'Ayşe', last_name: 'Kaya' },
+      { profile_type: 'individual' as const, tax_number: '1234567890' },
+      { profile_type: 'corporate' as const, tax_number: '12345' },
+    ]
+    for (const yama of yamalar) {
+      const db = sahteVeritabani()
+      expect(await faturaProfiliGuncelle(db.istemci, 'p-1', yama)).toEqual(HATA('gecersiz_girdi'))
+      expect(db.cagrilar).toHaveLength(0)
+    }
+  })
+
   it('yama yalnız GUNCELLENEN kolonlardan oluşur; user_id/tenant_id/id yamaya girmez; süzgeç id + user_id', async () => {
     const db = sahteVeritabani({ yanit: sirali(basari({ ...BIREYSEL, city: 'Ankara' })) })
     const kotu = { city: 'Ankara', user_id: 'baska', tenant_id: 't-9', id: 'x' } as unknown as Parameters<typeof faturaProfiliGuncelle>[2]
@@ -311,17 +362,19 @@ describe('faturaProfiliGuncelle', () => {
 
   it('tür kurumsala çevrilirse bireysel alanlar null, bireysele çevrilirse firma adı null yazılır (tutarlı profil)', async () => {
     const a = sahteVeritabani({ yanit: sirali(basari(KURUMSAL)) })
-    await faturaProfiliGuncelle(a.istemci, 'p-1', { profile_type: 'corporate', company_name: 'Acme Ltd.', first_name: 'x' })
+    await faturaProfiliGuncelle(a.istemci, 'p-1', { profile_type: 'corporate', tax_number: '1234567890', company_name: 'Acme Ltd.', first_name: 'x' })
     expect(bul(a.cagrilar, 'user_invoice_profiles', 'update')?.yuk).toEqual({
       profile_type: 'corporate',
+      tax_number: '1234567890',
       company_name: 'Acme Ltd.',
       first_name: null,
       last_name: null,
     })
     const b = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
-    await faturaProfiliGuncelle(b.istemci, 'p-1', { profile_type: 'individual', first_name: 'Ayşe', last_name: 'Kaya', company_name: 'x' })
+    await faturaProfiliGuncelle(b.istemci, 'p-1', { profile_type: 'individual', tax_number: '11111111111', first_name: 'Ayşe', last_name: 'Kaya', company_name: 'x' })
     expect(bul(b.cagrilar, 'user_invoice_profiles', 'update')?.yuk).toEqual({
       profile_type: 'individual',
+      tax_number: '11111111111',
       first_name: 'Ayşe',
       last_name: 'Kaya',
       company_name: null,
@@ -403,7 +456,7 @@ describe('faturaProfiliGuncelle', () => {
 
     it('gereksiz okuma yok: tür yamadaysa ya da ad alanı yamada değilse profile_type okunmaz', async () => {
       const turlu = sahteVeritabani({ yanit: sirali(basari(KURUMSAL)) })
-      await faturaProfiliGuncelle(turlu.istemci, 'p-2', { profile_type: 'corporate', company_name: 'Acme Ltd.' })
+      await faturaProfiliGuncelle(turlu.istemci, 'p-2', { profile_type: 'corporate', tax_number: '1234567890', company_name: 'Acme Ltd.' })
       expect(turlu.cagrilar.map((k) => k.islem)).toEqual(['update'])
       const sehir = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
       await faturaProfiliGuncelle(sehir.istemci, 'p-1', { city: 'Ankara', tax_office: 'X VD' })
@@ -445,13 +498,21 @@ describe('faturaProfiliGuncelle', () => {
   it.each([
     ['boş yama', {}],
     ['vergi no boşaltılıyor', { tax_number: ' ' }],
-    ['şehir boşaltılıyor', { city: '' }],
-    ['ilçe boşaltılıyor', { district: '' }],
-    ['adres satırı boşaltılıyor', { address_line: ' ' }],
   ])('%s: gecersiz_girdi; ağa çıkılmaz', async (_ad, yama) => {
     const db = sahteVeritabani()
     expect(await faturaProfiliGuncelle(db.istemci, 'p-1', yama)).toEqual(HATA('gecersiz_girdi'))
     expect(db.cagrilar).toHaveLength(0)
+  })
+
+  it('STS-82: adres alanı yamada VERİLMEZSE dokunulmaz (kayıtlı adres korunur); boş ya da null verilirse null yazılır', async () => {
+    const adressiz = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
+    await faturaProfiliGuncelle(adressiz.istemci, 'p-1', { profile_type: 'individual', first_name: 'Ayşe', last_name: 'Kaya', tax_number: null })
+    const yuk = bul(adressiz.cagrilar, 'user_invoice_profiles', 'update')?.yuk ?? {}
+    for (const kolon of ['city', 'district', 'address_line', 'country', 'is_default']) expect(Object.keys(yuk), kolon).not.toContain(kolon)
+
+    const bos = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
+    await faturaProfiliGuncelle(bos.istemci, 'p-1', { city: '', district: ' ', address_line: null })
+    expect(bul(bos.cagrilar, 'user_invoice_profiles', 'update')?.yuk).toEqual({ city: null, district: null, address_line: null })
   })
 
   it('boş id, oturum yok, ağ ve yetki hataları', async () => {
@@ -479,7 +540,7 @@ describe('TUTARLI PROFİL · dosya başındaki "HER ZAMAN" iddiası: ad alanlar�
       'güncelle, tür yamada',
       async (tur) => {
         const db = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
-        await faturaProfiliGuncelle(db.istemci, 'p-1', { profile_type: tur, ...HEPSI })
+        await faturaProfiliGuncelle(db.istemci, 'p-1', { profile_type: tur, tax_number: '11111111111', ...HEPSI })
         return bul(db.cagrilar, 'user_invoice_profiles', 'update')
       },
     ],

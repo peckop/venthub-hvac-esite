@@ -1,6 +1,6 @@
 import { unstable_cache } from 'next/cache'
 
-import { discoveryTag, PRODUCTS_DISCOVERY_TAG } from '@/lib/cache/tags'
+import { kesifEtiketleri } from '@/lib/cache/tags'
 import { getSiteSayaclari, type SiteSayaclari } from '@/lib/services/siteSayaclari.service'
 import { supabaseStaticClient } from '@/lib/supabase/static'
 
@@ -18,7 +18,7 @@ import { supabaseStaticClient } from '@/lib/supabase/static'
 const getCachedSiteSayaclari = (lang: string, tenantId: string) => unstable_cache(
   async () => getSiteSayaclari(supabaseStaticClient),
   ['site-sayaclari', lang, tenantId],
-  { tags: [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)], revalidate: 86400 }
+  { tags: kesifEtiketleri(tenantId, ['brands', 'product_families', 'products']), revalidate: 86400 }
 )()
 
 export async function siteSayaclariOku(lang: string, tenantId: string): Promise<SiteSayaclari | null> {

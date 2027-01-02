@@ -1,7 +1,7 @@
 # REC-348 · rota sınıfı kapsamı — ÖLÇÜM KAYDI
 
 **Tarih:** 2026-09-16 · **Şerit:** URUN · **Kayıt:** REC-348
-**Doğuran kalem:** `docs/audits/rec59-marka-kapi-kurali-2026-09-15.md` §3 — *"kapı 38 sınıftan
+**Doğuran kalem:** `docs/archive/rec59-marka-kapi-kurali-2026-09-15.md` §3 — *"kapı 38 sınıftan
 7'sini izliyor"*
 **Kapı:** `tests/smoke/ssr-kurallari.ts` (salt OKUNDU, değiştirilmedi — dosya ALTYAPI şeridinde)
 **Yöntem:** ELLE. Alt-ajan kullanılmadı; 74 `page.tsx` tek bash taramasıyla çıktı, fan-out

@@ -254,3 +254,126 @@ describe('INV-KANCA-CANLI-YAZIM-1 · OPS penceresi geçer, diğerleri reddedilir
     expect(r.stdout.trim()).toBe('')
   })
 })
+
+/** ARC-433: scripts/icerik-hatti altındaki betikler de aynı kapıdan geçer (tek noktadan koruma; 36 bayraklı betiğin 0'ı onay kapısı içe aktarıyor). */
+describe('INV-KANCA-CANLI-YAZIM-1 · ARC-433 icerik-hatti', () => {
+  const I = 'scripts/icerik-hatti'
+  const ICERIK = path.join(KOK, 'scripts', 'icerik-hatti')
+  it.each([
+    ['--yaz', `node ${I}/aile-metni-yaz.mjs --yaz`],
+    ['--geri-al', `node ${I}/foto-zemin/yukle.mjs --geri-al`],
+    ['--uygula', `node ${I}/egri-unopim-yaz.mjs --uygula`],
+    ['--apply', `node ${I}/aile-metni-yaz.mjs --apply`],
+    ['--rollback', `node ${I}/aile-metni-yaz.mjs --rollback`],
+    ['--yaz=1', `node ${I}/aile-metni-yaz.mjs --yaz=1`],
+    ['python betiği', `python ${I}/teknik-duzelt.py --uygula`],
+    ['cd zinciri', `cd ${I} && node aile-metni-yaz.mjs --yaz`],
+    ['mutlak yol', `node ${path.join(ICERIK, 'aile-metni-yaz.mjs').replace(/\\/g, '/')} --yaz`],
+    ['dolaylı değişken', `S=${I}/aile-metni-yaz.mjs; node $S --yaz`],
+    ['bash -c', `bash -c "node ${I}/aile-metni-yaz.mjs --yaz"`],
+    ['gizli bayrak', `A=--yaz; node ${I}/aile-metni-yaz.mjs $A`],
+    // denetçi + güvenlik taraması (ARC-433): yem betik, satır içi kod, başka klasörde aynı ad, sürümlü python, argparse kısaltması
+    ['ENGEL 1: yerel yem + node -e ile canlı betik (product-data)', `node -e "import('./scripts/db/product-data/a.mjs')" ${I}/kaynak-eslemesi.mjs --apply`],
+    ['ENGEL 1: yerel yem + node -e ile canlı betik (icerik-hatti)', `node -e "import('./${I}/yazi-yaz.mjs')" ${I}/kaynak-eslemesi.mjs --yaz`],
+    ['ENGEL 1: require ile', `node -e "require('./${I}/yazi-yaz.mjs')" ${I}/kaynak-eslemesi.mjs --yaz`],
+    ['ENGEL 1: python -c exec', `python -c "exec(open('${I}/teknik-duzelt.py').read())" ${I}/toplu-sunum.py --yaz`],
+    ['ENGEL 2: başka klasörde aynı adlı betik', 'node C:/tmp/x/scripts/icerik-hatti/kaynak-eslemesi.mjs --yaz'],
+    ['alt klasörde aynı adlı betik', `node ${I}/foto-zemin/kaynak-eslemesi.mjs --yaz`],
+    ['ENGEL 3: python3.12', `python3.12 ${I}/faz4-teknik-yukle.py --yaz`],
+    ['ENGEL 3: py -3', `py -3 ${I}/faz4-teknik-yukle.py --yaz`],
+    ['argparse kısaltması --ya', `python ${I}/teknik-duzelt.py --duzeltme x.json --ya`],
+    ['argparse kısaltması --uyg', `python ${I}/faz4-teknik-yukle.py --uyg`],
+    // ARC-436: tek harfli ve her geçerli önek (argparse allow_abbrev), her çalıştırıcıda
+    ['ARC-436: --y', `python ${I}/teknik-duzelt.py --y`],
+    ['ARC-436: --a', `python ${I}/teknik-duzelt.py --a`],
+    ['ARC-436: --r', `python ${I}/teknik-duzelt.py --r`],
+    ['ARC-436: --g', `python ${I}/teknik-duzelt.py --g`],
+    ['ARC-436: --u', `python ${I}/teknik-duzelt.py --u`],
+    ['ARC-436: --a=1', `python3 ${I}/teknik-duzelt.py --a=1`],
+    ['ARC-436: --geri-', `python ${I}/teknik-duzelt.py --geri-`],
+    ['ARC-436: --rollb', `python ${I}/teknik-duzelt.py --rollb`],
+    ['ARC-436: product-data --ap', 'node scripts/db/product-data/x.mjs --ap'],
+    ['ARC-436: yönlendirme bitişik --y>log', `python ${I}/teknik-duzelt.py --y>log`],
+    ['yerel betik yanında yem betik argümanı', `node ${I}/kaynak-eslemesi.mjs --yaz ${I}/yazi-yaz.mjs`],
+    ['yorumlayıcı seçeneği yerel betikten önce', `node --import ./${I}/yazi-yaz.mjs ${I}/kaynak-eslemesi.mjs --yaz`],
+    ['glob ile .py gizlenmiş + kısaltma', `python ${I}/teknik-duzelt.p? --ya`],
+    ['python -m ile modül + kısaltma', `python -m ${I.replace(/\//g, '.')}.teknik-duzelt --ya`],
+    ['tırnakla bitişik betik adı (bash birleştirir)', `node ${I}/kaynak-esl"e"mesi.mjs --yaz`],
+    ['tek tırnaklı yerel betik + yem', `node '${I}/kaynak-eslemesi.mjs' --yaz`],
+    ['glob ile betik adı', `node ${I}/kaynak-es*.mjs --yaz`],
+    ['icerik-hatti adı + gizleme, bayrak dosyada',`node ${I}/aile-metni-yaz.mjs $(cat bayrak.txt)`],
+  ])('reddedilir: %s', (_ad, komut) => {
+    expect(sor(komut)).toBe(true)
+  })
+
+  it.each([
+    ['bayraksız kuru koşu', `node ${I}/aile-metni-yaz.mjs`],
+    ['okuma / ölçüm betiği', `node ${I}/unopim-icerik-olc.mjs`],
+    ['yerel yazan betik --yaz (kaynak eşlemesi)', `node ${I}/kaynak-eslemesi.mjs --yaz`],
+    ['yerel dışa aktarma --yaz', `node ${I}/katalog-disa-aktar.mjs --yaz`],
+    ['yerel sunum --yaz', `python ${I}/toplu-sunum.py --yaz`],
+    // ARC-436: yalnız bayrağın ÖNEKİ yazımdır; bayrağı önek olarak taşıyan başka seçenek ya da ilgisiz bayrak değil
+    ['ARC-436: --yazdir (yaz ile başlar ama önek değil)', `node ${I}/aile-metni-yaz.mjs --yazdir`],
+    ['ARC-436: --dry-run', `python ${I}/teknik-duzelt.py --dry-run`],
+    ['ARC-436: --all', `python ${I}/teknik-duzelt.py --all`],
+    ['ARC-436: --limit=5', `python ${I}/teknik-duzelt.py --limit=5`],
+  ])('geçer: %s', (_ad, komut) => {
+    expect(sor(komut)).toBe(false)
+  })
+
+  it('cwd icerik-hatti içindeyken yalın betik adı ve argparse kısaltması (--ya) reddedilir; yerel betik geçer', () => {
+    expect(k.incele('python teknik-duzelt.py --ya', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('python3.12 teknik-duzelt.py --uyg', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('node aile-metni-yaz.mjs --yaz', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('node kaynak-eslemesi.mjs --yaz', ICERIK, BETIKLER)).toBeNull()
+    // betik uzantısı aranmaz: -m modülü ve glob ile gizlenmiş betik de cwd'den yakalanır
+    expect(k.incele('python -m teknik-duzelt --ya', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('python teknik-duzelt.p? --yaz', ICERIK, BETIKLER)).not.toBeNull()
+    // güvenlik taraması 4. tur: yönlendirme bitişik bayrak, 2>&1, cd ile çıkış, gizli bayrak, python ailesi
+    expect(k.incele('python -m teknik-duzelt 2>&1 --yaz', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('python -m teknik-duzelt --yaz>log', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('A=--yaz; python -m teknik-duzelt $A', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('cd /tmp & python -m teknik-duzelt --yaz', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('(cd /tmp); python -m teknik-duzelt --yaz', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('pythonw -m teknik-duzelt --ya', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('pyw -m teknik-duzelt --yaz', ICERIK, BETIKLER)).not.toBeNull()
+  })
+
+  it('bayrak yönlendirmeyle bitişikken de görülür (--yaz>log, --apply>log)', () => {
+    expect(sor(`node ${I}/aile-metni-yaz.mjs --yaz>log`)).toBe(true)
+    expect(sor('node scripts/db/product-data/a.mjs --apply>log')).toBe(true)
+    expect(sor(`node ${I}/aile-metni-yaz.mjs --yaz<girdi`)).toBe(true)
+  })
+
+  it.each([
+    ['&& ayırıcı', `true&&python ${I}/teknik-duzelt.p? --ya`],
+    ['; ayırıcı', `true;python ${I}/teknik-duzelt.p? --ya`],
+    ['alt kabuk', `(python ${I}/teknik-duzelt.p? --ya)`],
+    ['tırnak içi', `bash -c "python ${I}/teknik-duzelt.p? --ya"`],
+  ])('python yorumlayıcı ayırıcıyla bitişikken de bayrak kısaltması yakalanır: %s', (_ad, komut) => {
+    expect(sor(komut)).toBe(true)
+  })
+
+  it('.py kısaltması klasör dışında karışmaz (başka python betiği)', () => {
+    expect(k.incele('python scripts/baska/rapor.py --genel', KOK, BETIKLER)).toBeNull()
+  })
+
+  it('yerel muafiyet yalnız tek başına yerel betikte: yanında canlı yazan betik varsa reddedilir', () => {
+    expect(sor(`node ${I}/kaynak-eslemesi.mjs --yaz && node ${I}/aile-metni-yaz.mjs --yaz`)).toBe(true)
+  })
+
+  it('RATCHET: yerel-yazım muafiyetli betiklerde canlı yazım göstergesi yok (yalnız GET/yerel dosya)', () => {
+    const adlar = ['kaynak-eslemesi.mjs', 'toplu-sunum.py', 'paket-sozlesme.mjs', 'katalog-disa-aktar.mjs']
+    for (const ad of adlar) {
+      const m = fs.readFileSync(path.join(ICERIK, ad), 'utf8')
+      expect(m, ad).not.toMatch(/method:\s*['"](POST|PATCH|PUT|DELETE)|\.(upsert|insert|update|delete)\(|\.rpc\(/)
+    }
+  })
+
+  it('yazanBetikAdlari icerik-hatti bayraklı betikleri bulur, yerel muaflar hariç', () => {
+    const ad = k.yazanBetikAdlari(KOK)
+    expect(ad.has('aile-metni-yaz.mjs')).toBe(true)
+    expect(ad.has('egri-unopim-yaz.mjs')).toBe(true)
+    expect(ad.has('kaynak-eslemesi.mjs')).toBe(false)
+  })
+})

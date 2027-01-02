@@ -1,6 +1,9 @@
 import { revalidateTag } from 'next/cache'
-import { NextResponse, type NextRequest } from 'next/server'
+import { after, NextResponse, type NextRequest } from 'next/server'
 
+import { isitmaGerekli } from '@/lib/baslangic/isitma'
+import { hesapEtkilendiMi, webhookSonrasiIsit } from '@/lib/baslangic/isitma-tetik'
+import { fanVeriBelleginiDusur } from '@/lib/katalog/sayfa/fan-veri-bellegi'
 import { nextProfili } from '@/lib/tazeleme/etiket'
 import { GOVDE_SINIRI_BAYT, sinirliGovdeOku } from '@/lib/tazeleme/govde'
 import { gunluk } from '@/lib/tazeleme/gunluk'
@@ -18,6 +21,9 @@ import { olayTuket } from '@/lib/tazeleme/olay'
  * 5 dakikalık pencere, bellek içi + DB (`webhook_olay_tuket`) tekrar koruması, fail-closed (sır yoksa 401, RPC yoksa 503).
  * Değişen yalnız tazeleme eşlemesi: tablo -> sayfa YOLU yerine tablo -> ETİKET (`lib/tazeleme/esleme.ts`, rota modülünden);
  * etiket anahtarında kiracı ve dil var; profil `anlik` ({ expire: 0 }: fiyat, satış kipi, yayın durumu) ya da 'max'.
+ *
+ * Eklenen (ALT-313 P1): aynı uç TOPLU (`type: 'BATCH'`, `events: [...]`) zarfı da kabul eder; tek olay biçimi ve yanıtı
+ * değişmedi. İmza, tekrar koruması ve gövde sınırı zarf başına bir kez uygulanır; sözleşme `lib/tazeleme/isle.ts` başlığındadır.
  *
  * Çağıran sınıfı (edge-function-security-standard.md §2 karşılığı; bu uç Edge Function değil Next rotasıdır): (c) imzalı dış
  * çağıran. DB tetiği pg_net ile gelir, JWT gönderemez; tek kimlik kanıtı HMAC imzası + zaman damgası + olay kimliğidir.
@@ -40,6 +46,8 @@ export async function POST(request: NextRequest) {
     const secrets = [process.env.SUPABASE_WEBHOOK_SECRET, process.env.SUPABASE_WEBHOOK_SECRET_NEXT].filter(
       (s): s is string => typeof s === 'string' && s.length > 0,
     )
+    const tazelenenler: string[] = []
+    const anlikTazelenenler: string[] = []
     const sonuc = await webhookIsle(
       {
         hamGovde,
@@ -57,9 +65,26 @@ export async function POST(request: NextRequest) {
           }
           return olayTuket(istemci, a)
         },
-        tazele: (etiket, profil) => revalidateTag(etiket, nextProfili(profil)),
+        tazele: (etiket, profil) => {
+          revalidateTag(etiket, nextProfili(profil))
+          tazelenenler.push(etiket)
+          if (profil === 'anlik') anlikTazelenenler.push(etiket)
+        },
       },
     )
+    // URN-436: hesapla veri setini düşüren etiket tazelendiyse ilk müşteri soğuk okumayı beklemesin; yanıttan SONRA,
+    // tek uçuşlu (ardışık webhook'lar en çok 2 tur eder). Yalnız üretim sunucusunda; hata yanıtı etkilemez.
+    // Süreç içi son-iyi-değer katmanı (URN-436, `fan-veri-bellegi.ts`): zaman damgalı; bu andan önce okunmuş değer bayat olur (etiketler
+    // istek sonunda işlense de damga yeter). `anlik` (yayın durumu) ise eski değer sunulmaz, okuma taze değeri bekler; `max` eskiyi sunar, arkada yeniler.
+    if (hesapEtkilendiMi(tazelenenler)) fanVeriBelleginiDusur({ anlik: hesapEtkilendiMi(anlikTazelenenler) })
+    if (hesapEtkilendiMi(tazelenenler) && isitmaGerekli(process.env)) {
+      try {
+        after(() => webhookSonrasiIsit(process.env.PORT ?? '3000'))
+      } catch (hata: unknown) {
+        // Isıtma kurulamazsa (istek bağlamı yok vb.) tazeleme zaten yapıldı: webhook 500 DÖNMEZ (gönderen boşuna yeniden dener).
+        gunluk('uyari', 'webhook-isitma-kurulamadi', { ileti: hata instanceof Error ? hata.message : String(hata) })
+      }
+    }
     return NextResponse.json(sonuc.govde, { status: sonuc.durum })
   } catch (error: unknown) {
     gunluk('hata', 'webhook-istek-hatasi', { ileti: error instanceof Error ? error.message : String(error) })

@@ -17,7 +17,7 @@
  */
 
 const path = require('node:path')
-const { aranacakSatirlar } = require('../hijyen/defter-tazelik.cjs')
+const { aranacakSatirlar } = require('../hijyen/defter-uret.cjs').tazelik
 const { spawnSync } = require('node:child_process')
 
 const SON_GUN = 30

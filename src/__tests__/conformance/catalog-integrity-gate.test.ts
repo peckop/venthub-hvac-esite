@@ -252,8 +252,10 @@ describe('INV-CATALOG-1 — katalog bütünlüğü kapısı', () => {
     // 2026-08-20 (T161-VH - EDGE): on-kontrolun adi `catalog-integrity-precheck` -> `db-gate-precheck`
     // oldu. Sebep KAPSAM: ayni on-kontrol artik INV-RLS-COVERAGE-1 isini de besliyor ve eski ad
     // yaptigi isi ANLATMIYORDU. Sozlesme daralmadi - bag hala ZORUNLU, yalniz adi dogrulandi.
-    expect(wf).toMatch(/needs:\s*db-gate-precheck/)
-    expect(wf).toMatch(/if:\s*needs\.db-gate-precheck\.outputs\.ready == 'true'/)
+    expect(wf).toMatch(/needs:\s*\[db-gate-precheck, kapi\]/)
+    expect(wf).toMatch(
+      /needs\.db-gate-precheck\.result == 'success' && needs\.db-gate-precheck\.outputs\.ready == 'true' && needs\.kapi\.outputs\.atla != 'true'/,
+    )
     // Ön-kontrol İKİ sırrı da aramalı; birini unutmak kapıyı yarı-kör bırakır.
     // DİKKAT: düz `toContain` yetmez — sabotajda `SUPABASE_CA_CERTX` yazdım ve iddia yeşil kaldı
     // (üst-dize tuzağı). Bu yüzden (a) yalnız ÖN-KONTROL bloğuna bakılır, (b) sırrın tam

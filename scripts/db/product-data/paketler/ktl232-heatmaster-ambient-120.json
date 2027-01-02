@@ -1,0 +1,214 @@
+{
+ "paket": "ktl232-heatmaster-ambient-120",
+ "onay_no": "923",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-232: Heatmaster F400 120 °C ürünlerinin 21 modelinde teknik.max_ambient_temp_c = 120. Kaynak UnoPIM (21 modelde 120) ve katalog 194503 s.6; prototipin \"80 (istek üzerine 120)\" metni kaynakla çelişiyor ve kullanılmaz. 11 boş hücre doldurulur, 10 hücre 80 → 120 değiştirilir (beklenen_eski 80). 80 °C'lik 21 model (VRT-15312…15332) ve SLIMROOF ES pakette yok; UnoPIM'e yazım yok.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:\\tmp\\unopim-tam-dokum-2026-12-23.json",
+   "sha256": "5dec90c72abcd5ca37f01f8e9171bc2a8b6cc1ea2b878eb77f7bd67c28e1fcb5"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_model.teknik.max_ambient_temp_c": {
+   "tur": "sayi",
+   "min": 20,
+   "max": 200
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_model.teknik.max_ambient_temp_c": 21
+ },
+ "beklenen_hedef": 21,
+ "satirlar": [
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15260",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": null,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 315 T2 1.5 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı boş"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15261",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": 80,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 315 T4 0.25 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı 80"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15262",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": 80,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 355 T4 0.25 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı 80"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15263",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": 80,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 400 T4 0.55 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı 80"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15264",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": 80,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 450 T4 1.1 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı 80"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15265",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": 80,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 500 T4 1.5 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı 80"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15266",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": 80,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 560 T4 3 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı 80"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15267",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": 80,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 630 T4 5.5 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı 80"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15268",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": null,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 500 T6 0.55 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı boş"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15269",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": null,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 560 T6 1.1 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı boş"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15270",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": null,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 630 T6 1.5 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı boş"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15301",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": 80,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 315 M4 0.25 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı 80"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15302",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": 80,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 355 M4 0.25 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı 80"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15303",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": 80,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 400 M4 0.55 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı 80"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15304",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": null,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 315 T4/T8 0.25/0.03 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı boş"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15305",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": null,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 355 T4/T8 0.25/0.03 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı boş"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15306",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": null,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 400 T4/T8 0.75/0.12 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı boş"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15307",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": null,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 450 T4/T8 1.1/0.18 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı boş"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15308",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": null,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 500 T4/T8 1.5/0.25 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı boş"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15309",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": null,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 560 T4/T8 3/0.55 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı boş"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15310",
+   "hucre": "teknik.max_ambient_temp_c",
+   "beklenen_eski": null,
+   "yeni": 120,
+   "kaynak": "UnoPIM max_ambient_temp_c = \"120.0000\" (tam döküm 23 Aralık); ad \"HEATMASTER F400 630 T4/T8 5.5/1.1 kW 120 °C\" 120 °C ile biter; katalog 194503 s.6 \"Max. continuous op. temp. (°C)/air\" = 120 (23 Aralık okuması); canlı max_operating_temperature_c 120",
+   "alinti": "UnoPIM \"120.0000\"; canlı boş"
+  }
+ ]
+}

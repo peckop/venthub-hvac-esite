@@ -32,7 +32,7 @@ Plan ajanı, 1 Kasım ~18:25. Kaynak: Venthub New veri dosyaları (yerel önizle
 - `durum IN ('taslak','yayinda','arsiv')`, fiziksel silme yok; `kaynak text`.
 - RLS okuma: anon/authenticated yalnız kendi kiracısının `yayinda` satırları (okuma politikası değişmedi; `tenant_id = jwt_tenant_id()` koşulu okuma için kalır). Bu bölümdeki (§1) hiçbir tabloda doğrudan yazma politikası yoktur: INSERT, UPDATE ve DELETE yetkileri `anon` ve `authenticated` rollerinden açıkça REVOKE edilir; yazma yalnız `katalog_yukle` (SECURITY DEFINER) içinden gider. (8 Aralık 2026, karar 413 ile değişti: önceki satır `tenant_id = jwt_tenant_id() AND is_admin_user()` ile doğrudan yazma veriyordu; bu, doğrulama kapısını atlatabilirdi.) **Açık nokta:** yönetici panelinin `taslak` ve `arsiv` satırlarını nasıl okuyacağı bu kararda yazılı değil; karar gelmeden okuma politikası yeniden tasarlanmadı.
 - `denetim_izi_yaz` tetiği → admin_audit_log (kural 11). (8 Aralık 2026, karar 413 ile değişti: M2'de tetik çağıran kaynağı da yazar, bkz. §4.1.)
-- Vitrinde görünen her tabloda `handle_supabase_webhook()` tetiği + route.ts handler dalı + INV-RENDER-2 satırı.
+- Vitrinde görünen her tabloda `handle_supabase_webhook()` tetiği + route.ts handler dalı + INV-RENDER-2 satırı. (16 Aralık 2026, ALT-313 P3 ile değişti: katalog tablolarında tetik satır başı istek atmaz, tazeleme kuyruğuna yazar; bkz. §6 "M3 sapması".)
 - Slug deseni `^[a-z0-9]+(-[a-z0-9]+)*$`.
 
 ## 1. Yeni katalog tabloları
@@ -50,7 +50,7 @@ Plan ajanı, 1 Kasım ~18:25. Kaynak: Venthub New veri dosyaları (yerel önizle
 | uygulama_alani, uygulama_kumesi, uygulama_bolumu, uygulama_bolum_kalemi, katalog_aile_uygulama, uygulama_mahal, uygulama_mahal_parca | Uygulama alanları, bölümler, mahaller | uygulama-alani.json yapısı | kalem aile_id o kategoride olmalı |
 | icerik_yazi, icerik_yazi_aile | Rehber/blog | kod, tur, raf, slug/baslik/ozet tr/en, govde/sss/vurgu jsonb, kaynaklar[], yayin_tarihi, okuma_dk | jsonb dizi CHECK |
 | icerik_yasal | Yasal metinler | kod (9 anahtar), baslik/govde tr/en, surum, yururluk | onay kaydı sürüme bağlı |
-| vitrin_ayari | Kiracı başına tek satır | garanti_yil, stok_gosterimi (sor/goster/gizle), sirket jsonb, yasal_deger jsonb, satis_kipi | garanti 0-10 |
+| vitrin_ayari | Kiracı başına tek satır | garanti_yil, stok_gosterimi (sor/goster/gizle), sirket jsonb, yasal_deger jsonb, satis_kipi, sosyal jsonb (KTL-151: dizi, en çok 12 öğe `{ad, url}`, url https) | garanti 0-10; sosyal öğeleri ad+url, url https |
 
 Kapsam dışı: il listesi (kod sabiti), birim.json, urun-secici.json, mutfak-havalandirma-dw172.json (kodda kalır; dal kimlikleri yayın testiyle katalog_kategori.kod'a karşı denetlenir).
 
@@ -74,7 +74,7 @@ Venthub New alan eşlemesi: katalog.kok/dal/aile/urun → kategori/aile/model/go
 
 ## 4. Doğrulama kapısı ve önizleme (karar 413)
 İmzalar (8 Aralık 2026, karar 413 ile değişti: `p_tenant_id` eklendi, `katalog_yukle`'ye `p_kaynak` eklendi; önceki imzalarda kiracı hiç yoktu):
-- `katalog_satir_dogrula(tablo text, satir jsonb)` tek doğruluk kaynağı: zorunlu alan, desen, FK, yaprak kategori, teknik anahtar/tip, kademe, slug tekilliği; yayında ise EN ad/slug, görsel, uygulama etiketi, satıştaysa fiyat. Kiracı satırın kendi `tenant_id` alanından okunur (NOT NULL olduğu için her satırda vardır).
+- `katalog_satir_dogrula(tablo text, satir jsonb)` tek doğruluk kaynağı: zorunlu alan, desen, FK, yaprak kategori, teknik anahtar/tip, kademe, slug tekilliği; yayında ise EN ad/slug, görsel, satıştaysa fiyat (uygulama etiketi şartı 15 Aralık 2026'da KTL-148 ile KALDIRILDI: prototipte yok, etiketsiz seri ürün ağacında görünür, yalnız uygulama sayfasında listelenmez; migration 20261215120100). Kiracı satırın kendi `tenant_id` alanından okunur (NOT NULL olduğu için her satırda vardır).
 - Her katalog tablosunda BEFORE INSERT/UPDATE tetiği bu fonksiyonu çağırır (service_role da atlayamaz); basit kurallar ayrıca CHECK. (8 Aralık 2026, karar 413 ile değişti: tetik fonksiyonu çağırdığı için M1'de değil M2'de kurulur, bkz. §6.)
 - `katalog_onizle(p_tenant_id uuid, p_tablo text, p_satirlar jsonb)`: yazmaz; satır başına ekle/güncelle/değişmez + hatalar + fark, parti içi ve DB çakışması. `p_tenant_id` `tenants` tablosunda yoksa reddeder.
 - `katalog_yukle(p_tenant_id uuid, p_tablo text, p_satirlar jsonb, p_kaynak text, p_kuru_kosu boolean DEFAULT true)`: SECURITY DEFINER; tek hata → hiçbir satır yazılmaz; upsert (`p_tenant_id`, sku|kod). `p_tenant_id` `tenants` tablosunda yoksa reddeder. Panel formu, panel CSV, katalog betiği ve UnoPIM paketi aynı RPC'den yazar. (8 Aralık 2026, karar 413 ile değişti: önceki metin "UnoPIM yok" diyordu; `unopim_paketi` artık geçerli çağıran kaynaktır.)
@@ -109,10 +109,12 @@ Venthub New alan eşlemesi: katalog.kok/dal/aile/urun → kategori/aile/model/go
 | M1 (sahip onayı, kural 13) | Yeni tablolar, `tenant_id NOT NULL` (DEFAULT yok), kısıtlar (CHECK, FK), `updated_at` tetiği, yalnız okuma politikaları, `anon` ve `authenticated`'dan INSERT/UPDATE/DELETE REVOKE; veri yok, yazan fonksiyon yok | Çalışır | DROP |
 | M2 (sahip onayı, kural 13; M1'den sonra) | `katalog_satir_dogrula`, `katalog_onizle`, `katalog_yukle` (`p_tenant_id`, `p_kaynak`); katalog tablolarına doğrulama tetiklerinin bağlanması; çağıran ayrımı: `denetim_izi_yaz` değişikliği + `admin_audit_log.cagiran_kaynak` kolonu (§4.1); vitrin RPC'leri + vitrin_fiyat | Çalışır | Yeni fonksiyonlar ve tetikler DROP; `denetim_izi_yaz` önceki gövdesine döner; `cagiran_kaynak` kolonu DROP |
 | Yükleme | §5, kuru koşu + onay | Çalışır | TRUNCATE |
-| M3 | Webhook tetikleri (handler önce deploy, INV-RENDER-2) | Çalışır | DROP |
+| M3 | Webhook tetikleri (handler önce deploy, INV-RENDER-2). **Sapma (ALT-313 P3, 16 Aralık 2026):** satır başı `handle_supabase_webhook` isteği yerine tazeleme kuyruğu + toplu `BATCH` isteği, aşağıdaki nota bakın | Çalışır | Geri alma dosyası (`scripts/db/geri-alma/20261216110000_katalog_tazeleme_kuyrugu.geri-al.sql`) |
 | Önizleme | Yeni site yeni tablolardan; anon fiyat sızıntısı curl ile ölçülür | Çalışır | — |
 | M4 yayın günü | Eski katalog salt okunur + satış kapalı → test verisi dökülüp TRUNCATE → 14 FK ve RPC'ler döner → yeni site deploy → iyzico duman testi | Kapanır | Ters migration + eski build; pencere kısa |
 | M5 (haftalar sonra) | Eski katalog tabloları dökülüp DROP | — | Yalnız dökümden |
+
+**M3 sapması (ALT-313 P3, 16 Aralık 2026; Recep onaylı 15 Aralık, OPS-752).** §0 ve M3 satırındaki "satır başı `handle_supabase_webhook` isteği" uygulanmadı: 1306 satırlık bir toplu yazım 1306 ayrı istek (ve bir istek fırtınası) demekti, ayrıca `handle_supabase_webhook` hedef adresi eski siteye sabittir. Yerine (`20261216110000_katalog_tazeleme_kuyrugu.sql`): 24 tabloda satır tetiği → `katalog_tazeleme_kuyrugu` (tekil `(tenant_id, tablo, kayit_id)`, surum sayacı; art arda yazımlar tek satırda birleşir); pg_cron işi (dakikada bir, karar 53) kuyruk geneli 60 sn sessiz kalınca (en çok 10 dk beklemeyle) bekleyen satırları ≤100 olay ve ≤200 KB'lık parçalara bölüp Vault'taki adres ve sırla imzalı `BATCH` isteği olarak yeni sitenin tazeleme ucuna gönderir; sonuç olay başınadır (silme gönderilen SURUMA bağlı). Kapsam: `esleme.ts` 28 tablo − `site_settings` − tüketicisiz 3 tablo (`katalog_model_fiyat`, `katalog_fiyat_listesi`, `katalog_model_stok`) = 24; eşlik kapısı INV-YENI-SITE-TAZELEME-10 (`apps/site/lib/tazeleme/katalog-tetik.eslik.test.ts`), davranış kapısı INV-KATALOG-TAZELEME-PG-1. Bilinen sınırlar (migration başlığında adıyla): adres kümesi DB'den değil `adres.json` tohumundan gelir, kuyruk VAR OLAN sayfayı tazeler, JSON'da adresi olmayan yeni ürün yeni derleme ister (Recep kararı B(i)); uçuştaki satıra A→B→C ardışık yazım gelirse birleşik olay (eski=A, yeni=C) ara adres B'yi örtmez; tetik fail-closed'dır (kuyruk yazımı patlarsa katalog yazımı da geri alınır); TRUNCATE kapsanmaz.
 
 ## 7. Recep'e açık sorular (OPS-180 ADIM 2'de sorulacak)
 1. Tablo adları Türkçe mi İngilizce mi? Önerim Türkçe.

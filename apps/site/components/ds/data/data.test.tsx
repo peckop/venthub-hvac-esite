@@ -1,9 +1,15 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type React from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+
+import { FiyatNot } from '../product/FiyatNot'
+import { VariantPicker } from '../product/VariantPicker'
+import { formatNumber, formatPrice } from './bicim'
+import type { DataTableSatir, DataTableSutun } from './DataTable'
 import {
   BarChart,
   CompareTable,
@@ -12,10 +18,10 @@ import {
   FanEgrisi,
   LoadingSkeleton,
   OrderRow,
-  PARCA_ZETA,
   PanoGorunum,
   PanoKart,
   PanoOzet,
+  PARCA_ZETA,
   PressureLoss,
   QuantityStepper,
   RowMenu,
@@ -23,10 +29,6 @@ import {
   ZincirDugmeleri,
   ZincirNoktalari,
 } from './index'
-import { VariantPicker } from '../product/VariantPicker'
-import { FiyatNot } from '../product/FiyatNot'
-import type { DataTableSatir, DataTableSutun } from './DataTable'
-import { formatNumber, formatPrice } from './bicim'
 import { onayla } from './onay'
 
 /**
@@ -39,7 +41,7 @@ afterEach(cleanup)
 
 describe('hesap dışa aktarımları', () => {
   it('PARCA_ZETA ve ELEMAN_PA Recep tablosunun değerlerini taşır', () => {
-    expect(PARCA_ZETA).toEqual({ dirsek: 0.35, te: 0.7, damper: 0.6, girisCikis: 0.5 })
+    expect(PARCA_ZETA).toEqual({ dirsek: 0.35, te: 0.7, damper: 0.6, giris: 0.5, cikis: 1 })
     expect(ELEMAN_PA.davlumbaz).toBe(200)
     expect(ELEMAN_PA.f9Filtre).toBe(200)
     expect(Object.keys(ELEMAN_PA)).toHaveLength(15)
@@ -61,6 +63,11 @@ describe('hesap dışa aktarımları', () => {
     expect(k.parca).toBeCloseTo(69.15, 1)
   })
 
+  it('serbest çıkış bir hız basıncıdır, ikinci geçiş giriştir (ζ 1,0 ve 1,5; TSR-336)', () => {
+    const zeta = (girisCikis: number) => PressureLoss.kanalKaybi({ debi: 325, cap: 200, girisCikis }).zeta
+    expect([zeta(0), zeta(1), zeta(2)]).toEqual([0, 1, 1.5])
+  })
+
   it('fan eğrisi: doğrusal eğri 200 → 0 Pa, ihtiyaç 500 m³/h · 50 Pa → kesişim ≈ 618 m³/h, hüküm yeter', () => {
     const c = FanEgrisi.calismaNoktasi([{ ad: '1. hız', pq: [[0, 200], [1000, 0]] }], 500, 50)
     expect(c?.ad).toBe('1. hız')
@@ -76,6 +83,26 @@ describe('hesap dışa aktarımları', () => {
     expect(FanEgrisi.hukum(null)).toBe('yok')
     expect(FanEgrisi.calismaNoktasi([], 500, 50)).toBeNull()
     expect(FanEgrisi.kesisim([[0, 10]], 500, 50)).toBeNull()
+  })
+
+  it('ihtiyaç noktası tam eğri üzerindeyse hüküm yeter; 0,9990 ve 0,9995 sınırda kalır (ikili arama hatası ≤1,4e-9, URN-447)', () => {
+    /* [0,200]-[1000,0] doğrusu: q = 500'de basınç 100 Pa; ihtiyaç 500 m³/h · 100 Pa tam eğri üstünde. */
+    const c = FanEgrisi.calismaNoktasi([{ ad: '1. hız', pq: [[0, 200], [1000, 0]] }], 500, 100)
+    expect(c?.r).toBeGreaterThan(1 - 1e-6)
+    expect(c?.h).toBe('yeter')
+    expect(FanEgrisi.hukum(0.9995)).toBe('sinirda')
+    expect(FanEgrisi.hukum(0.999)).toBe('sinirda')
+    expect(FanEgrisi.hukum(0.998)).toBe('sinirda')
+  })
+
+  it('eğri hat direncini hiç kesmiyorsa çalışma noktası yok (Slimroof 500 T ES, TSR-312)', () => {
+    /* Yayında ölçülen örnek: eğri 9.276 m³/h · 640 Pa'da başlıyor; hat 6.000 m³/h · 4.295 Pa → ilk noktada hat 10.265 Pa. */
+    const pq: [number, number][] = [[9276, 640], [11000, 520], [13826, 0]]
+    expect(FanEgrisi.kesisim(pq, 6000, 4295)).toBeNull()
+    expect(FanEgrisi.calismaNoktasi([{ ad: '1. hız', pq }], 6000, 4295)).toBeNull()
+    /* Kesişen hat eskisi gibi çalışır. */
+    const x = FanEgrisi.kesisim(pq, 11000, 300)
+    expect(x).not.toBeNull()
   })
 })
 
@@ -185,6 +212,25 @@ describe('RowMenu', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('numaraKip: menü gövdeye taşınır (panel ölçü kapsamı dışı), en az 220 geniş, Sil üstünde ayırıcı; seçim çalışır', () => {
+    const onKapat = vi.fn()
+    const onClick = vi.fn()
+    const { container } = render(
+      <div data-olcu="panel">
+        <RowMenu acik numaraKip konum={{ x: 20, y: 20 }} etiket="Numara menüsü" onKapat={onKapat} eylemler={[{ ad: 'Çoğalt', onClick }, { ad: 'Sil', tehlike: true, onClick: () => {} }]} />
+      </div>,
+    )
+    const menu = screen.getByRole('menu', { name: 'Numara menüsü' })
+    expect(container.contains(menu)).toBe(false)
+    expect(menu.parentElement).toBe(document.body)
+    expect(menu.style.minWidth).toBe('var(--kart-min-220)')
+    expect(within(menu).getAllByRole('menuitem')).toHaveLength(2)
+    expect(within(menu).getAllByRole('separator')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Çoğalt' }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(onKapat).toHaveBeenCalled()
+  })
+
   it('Esc kapatır; kapalıyken ya da konumsuzken hiçbir şey çizmez', () => {
     const onKapat = vi.fn()
     const { container, rerender } = render(<RowMenu acik konum={{ x: 0, y: 0 }} onKapat={onKapat} eylemler={[{ ad: 'Aç' }]} />)
@@ -237,7 +283,7 @@ const ZINCIR = [
 
 describe('ZincirNoktalari', () => {
   it('belgeli zincir tek düğme olarak çizilir, basınca belge menüsü açılır; axe 0', async () => {
-    const { container } = render(<ZincirNoktalari zincir={ZINCIR} />)
+    const { container } = render(<ZincirNoktalari zincir={ZINCIR} belgeleriGosterAd="belgeleri göster" />)
     fireEvent.click(screen.getByRole('button', { name: /belgeleri göster/ }))
     expect(screen.getByRole('menu')).toBeTruthy()
     expect(screen.getAllByRole('menuitem').length).toBeGreaterThanOrEqual(3)
@@ -318,6 +364,49 @@ describe('CompareTable', () => {
     expect(container.querySelector('[data-ic-kart]')).toBeTruthy()
     rerender(<CompareTable kartIci mobil kolonlar={KOLONLAR} satirlar={SATIRLAR} secili={0} seciliEtiket="bu model" />)
     expect(screen.getByText('bu model')).toBeTruthy()
+  })
+
+  it('VE-152/153: kart içi tabloda genişlik değişimi (masaüstü → mobil ≤4 → mobil 5+ → masaüstü) kanca sırasını bozmaz (React #300/#310 yok)', () => {
+    const hata = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const BES = ['A', 'B', 'C', 'D', 'E'].map((kisa) => ({ kisa, onAc: () => {} }))
+      const SATIR_BES = [{ ad: 'Debi', degerler: ['1', '2', '3', '4', '5'] }]
+      const ciz = (mobil: boolean, bes: boolean) => (
+        <CompareTable kartIci mobil={mobil} kolonlar={bes ? BES : KOLONLAR} satirlar={bes ? SATIR_BES : SATIRLAR} secili={0} seciliEtiket="bu model" />
+      )
+      const { container, rerender } = render(ciz(false, false))
+      expect(container.querySelector('[data-ic-kart]')).toBeTruthy()
+      rerender(ciz(true, false))
+      expect(screen.getByText('bu model')).toBeTruthy()
+      rerender(ciz(true, true))
+      expect(container.querySelector('table, [role="table"]')).toBeTruthy()
+      rerender(ciz(false, true))
+      rerender(ciz(false, false))
+      expect(container.querySelector('[data-ic-kart]')).toBeTruthy()
+      expect(hata).not.toHaveBeenCalled()
+    } finally {
+      hata.mockRestore()
+    }
+  })
+
+  it('TSR-170: tablo sığınca (sticky başlık) sütun başlıkları opak yüzey taşır; saydam kalıp satırları üstüne bindirmez', () => {
+    class GozlemciSahte { observe() {} disconnect() {} unobserve() {} }
+    vi.stubGlobal('ResizeObserver', GozlemciSahte)
+    try {
+      const KARTLI = [{ marka: 'Vortice', kisa: 'Lineo', kod: 'L-1', eylemler: [{ ad: 'Çıkar', onClick: () => {}, tur: 'kaldir' as const }] }, { kisa: 'Quiet', foto: '/a.png' }]
+      for (const kolonlar of [KOLONLAR, KARTLI]) {
+        const { container, unmount } = render(<CompareTable kartIci kolonlar={kolonlar} satirlar={SATIRLAR} />)
+        const basliklar = Array.from(container.querySelectorAll<HTMLElement>('thead th[scope=col]')).filter((th) => th.style.position === 'sticky')
+        expect(basliklar.length).toBeGreaterThan(0)
+        for (const th of basliklar) {
+          expect(th.style.background).toContain('surface-card')
+          expect(th.style.background).not.toBe('transparent')
+        }
+        unmount()
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('bütün kipler (kart içi, model kartı, mobil, mobil 5+) tablo anlamını korur; axe 0', async () => {
@@ -464,11 +553,116 @@ describe('DataTable', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('sabit düzende bütün sütunlar genişlikliyse esnek %100 almaz; artan yer seçim sütunu dahil oransal dağılır (prototip: esneksiz)', () => {
+    const tam: DataTableSutun[] = [
+      { id: 'no', ad: 'No', esnek: true, genislik: 'var(--tablo-ilk)' },
+      { id: 'durum', ad: 'Durum', genislik: 'var(--sutun-rozet)' },
+      { id: 'tutar', ad: 'Tutar', hiza: 'sag', genislik: 'var(--sutun-kisa)' },
+    ]
+    const { container } = render(<DataTable etiket="Teklifler" sutunlar={tam} satirlar={SATIRLAR_DT} secili={[]} onSecili={() => {}} metin={METIN_DT} />)
+    const tablo = screen.getByRole('table', { name: 'Teklifler' }) as HTMLTableElement
+    expect(tablo.style.tableLayout).toBe('fixed')
+    const basliklar = Array.from(container.querySelectorAll('thead th')) as HTMLElement[]
+    expect(basliklar.map((th) => th.style.width)).toEqual(['var(--hedef-min)', 'var(--tablo-ilk)', 'var(--sutun-rozet)', 'var(--sutun-kisa)'])
+    // Prototip seçim th'si içerik-kutusu: genişlik 36 + dolgu = 44,4 taban; sabit düzende artan pay buna göre dağılır (Talepler 70,8 / 85,6).
+    expect(basliklar[0]?.style.boxSizing).toBe('content-box')
+  })
+
+  it('genişliksiz sütun varsa esnek sütun %100 kalır (kısmi genişlikli çağıranlar değişmez)', () => {
+    const kismi: DataTableSutun[] = [
+      { id: 'no', ad: 'No', esnek: true, genislik: 'var(--tablo-ilk)' },
+      { id: 'durum', ad: 'Durum', genislik: 'var(--sutun-rozet)' },
+      { id: 'tutar', ad: 'Tutar', hiza: 'sag' },
+    ]
+    const { container } = render(<DataTable etiket="Teklifler" sutunlar={kismi} satirlar={SATIRLAR_DT} secili={[]} onSecili={() => {}} metin={METIN_DT} />)
+    const basliklar = Array.from(container.querySelectorAll('thead th')) as HTMLElement[]
+    expect(basliklar[1]?.style.width).toBe('100%')
+  })
+
+  it('bağlantı hücresi (TSR-304d): altDugmede alt satırı düğmenin İÇİNE alır, vurgu="duz" 400 ve alt çizgisiz; varsayılan değişmez', () => {
+    const satir = (b: { altDugmede?: boolean; vurgu?: 'altCizgi' | 'duz' }): DataTableSatir[] => [{ id: 'a', hucreler: { no: { baglanti: { ad: 'Ali', alt: 'TL-1 · Acme', onClick: () => {}, ...b } }, durum: 'x', tutar: '1' } }]
+    const dugme = (c: HTMLElement) => c.querySelector('[data-dt-baglanti] button') as HTMLElement
+    const a = render(<DataTable etiket="T" sutunlar={SUTUNLAR} satirlar={satir({})} metin={METIN_DT} />)
+    expect(dugme(a.container).querySelector('[data-dt-baglanti-alt]')).toBeNull()
+    expect(dugme(a.container).style.textDecoration).toBe('underline')
+    expect(a.container.querySelector('[data-dt-baglanti-alt]')).not.toBeNull()
+    cleanup()
+    const b = render(<DataTable etiket="T" sutunlar={SUTUNLAR} satirlar={satir({ altDugmede: true, vurgu: 'duz' })} metin={METIN_DT} />)
+    expect(dugme(b.container).querySelector('[data-dt-baglanti-alt]')?.textContent).toBe('TL-1 · Acme')
+    // Prototip Talepler "Talep eden" ölçümü (1604): düğme 400, ad aralığı 600, alt satır 400, alt çizgi yok.
+    expect(dugme(b.container).style.fontWeight).toBe('400')
+    expect((dugme(b.container).firstElementChild as HTMLElement).style.fontWeight).toBe('600')
+    expect(dugme(b.container).style.textDecoration).toBe('none')
+  })
+
+  it('telefon kartında (mobil) ilk hücre bağlantı düğmesi GERÇEK 44 yüksekliktir (prototip Talepler 375: düğme 44, kart +8,9); masaüstü tablo satırında negatif kenar boşluğu kalır', () => {
+    const satir: DataTableSatir[] = [{ id: 'a', hucreler: { no: { baglanti: { ad: 'Ali', alt: 'TL-1', onClick: () => {}, altDugmede: true, vurgu: 'duz' } }, durum: 'x', tutar: '1' } }]
+    const m = render(<DataTable etiket="T" mobil sutunlar={SUTUNLAR} satirlar={satir} metin={METIN_DT} />)
+    const kart = m.container.querySelector('[data-dt-baglanti] button') as HTMLElement
+    expect(kart.style.minHeight).toBe('var(--hedef-dokunma, 44px)')
+    expect(kart.style.marginBlock).toBe('')
+    cleanup()
+    const t = render(<DataTable etiket="T" sutunlar={SUTUNLAR} satirlar={satir} metin={METIN_DT} />)
+    const tablo = t.container.querySelector('[data-dt-baglanti] button') as HTMLElement
+    expect(tablo.style.minHeight).toBe('')
+    expect(tablo.style.marginBlock).not.toBe('')
+  })
+
+  it('rozet gorunum="cerceve": panel yeni görünümünde (G2) de ince kenarlı şeffaf çip; varsayılan dolu hap', () => {
+    document.documentElement.dataset.gorsel = '2'
+    const kabuk = document.createElement('div')
+    kabuk.setAttribute('data-panel-shell', '')
+    document.body.appendChild(kabuk)
+    const satir = (gorunum?: 'otomatik' | 'cerceve'): DataTableSatir[] => [{ id: 'a', hucreler: { no: 'x', durum: { rozetler: [{ ad: 'Yeni', sinif: 'hukum', gorunum }] }, tutar: '1' } }]
+    const chip = (c: HTMLElement) => c.querySelector('[data-rozet]') as HTMLElement
+    const a = render(<DataTable etiket="T" sutunlar={SUTUNLAR} satirlar={satir('cerceve')} metin={METIN_DT} />)
+    expect(chip(a.container).style.background).toBe('transparent')
+    expect(chip(a.container).style.borderRadius).toBe('var(--radius-kucuk)')
+    cleanup()
+    const b = render(<DataTable etiket="T" sutunlar={SUTUNLAR} satirlar={satir()} metin={METIN_DT} />)
+    expect(chip(b.container).style.background).not.toBe('transparent')
+    kabuk.remove()
+    delete document.documentElement.dataset.gorsel
+  })
+
   it('eksik sözlük anahtarı ⟦anahtar⟧ çizer; sözlük hiç yokken boş yazı', () => {
     const { rerender } = render(<DataTable etiket="Teklifler" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} secili={[]} onSecili={() => {}} metin={{ 'dt.sutunlar': 'Sütunlar' }} />)
     expect(screen.getByRole('checkbox', { name: '⟦dt.hepsini-sec⟧' })).toBeTruthy()
     rerender(<DataTable etiket="Teklifler" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} secili={[]} onSecili={() => {}} />)
     expect(screen.queryByText(/⟦/)).toBeNull()
+  })
+
+  it('bağlantı hücresi (TSR-265): basınca yalnız kendi eylemi çalışır, satırı açmaz ve hızlı bakışı tetiklemez; ilk sütunda onSatir düğmesine sarılmaz; axe 0', async () => {
+    vi.useFakeTimers()
+    const ac = vi.fn(), onSatir = vi.fn(), onBak = vi.fn()
+    const satirlar: DataTableSatir[] = [{ id: 'a', hucreler: { no: { baglanti: { ad: 'TK-1', onClick: ac, ipucu: 'Ürünü aç' } }, durum: { baglanti: { ad: 'Acme', onClick: () => {} } }, tutar: '₺1' } }]
+    const { container } = render(<DataTable etiket="Bağlantılar" sutunlar={SUTUNLAR} satirlar={satirlar} onSatir={onSatir} onBak={onBak} metin={METIN_DT} />)
+    const dugme = screen.getByRole('button', { name: 'TK-1' })
+    expect(dugme.closest('button')?.querySelector('button')).toBeNull()
+    expect(dugme.getAttribute('title')).toBe('Ürünü aç')
+    fireEvent.click(dugme)
+    fireEvent.doubleClick(dugme)
+    vi.advanceTimersByTime(400)
+    expect(ac).toHaveBeenCalledTimes(1)
+    expect(onSatir).not.toHaveBeenCalled()
+    expect(onBak).not.toHaveBeenCalled()
+    vi.useRealTimers()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('bağlantı hücresi (TSR-304): görünür ölçü satırı şişirmez (min-height yok), basma alanı dolgu ve eşit eksi kenar boşluğuyla tamamlanır; alt satırlı hücrede de', () => {
+    const satirlar: DataTableSatir[] = [{ id: 'a', hucreler: { no: { baglanti: { ad: 'TK-1', alt: 'AB12 · Firma', onClick: () => {} } }, durum: 'Açık', tutar: '₺1' } }]
+    render(<DataTable etiket="Bağlantılar" sutunlar={SUTUNLAR} satirlar={satirlar} metin={METIN_DT} />)
+    const dugme = screen.getByRole('button', { name: 'TK-1' })
+    expect(dugme.style.minHeight).toBe('')
+    const stil = dugme.getAttribute('style') ?? ''
+    const dolgu = /padding-block:\s*([^;]+);/.exec(stil)?.[1]
+    const kenar = /margin-block:\s*([^;]+);/.exec(stil)?.[1]
+    expect(dolgu).toContain('--hedef-min')
+    expect(kenar).toContain('--hedef-min')
+    expect(kenar?.startsWith('calc(-1 *')).toBe(true)
+    expect(dugme.style.minWidth).toBe('var(--hedef-min)')
+    expect(screen.getByText('AB12 · Firma').getAttribute('data-dt-baglanti-alt')).not.toBeNull()
   })
 
   it('satır yokken boş durum yazısı ve düğmesi; hata yolu: hücre değeri boşsa kutu çizilmez', () => {
@@ -497,6 +691,33 @@ describe('DataTable', () => {
       <DataTable etiket="Pano" kip="pano" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} metin={METIN_DT} pano={{ sutunlar: [{ id: 'taslak', ad: 'Taslak' }, { id: 'kabul', ad: 'Kabul' }] }} />,
     )
     expect(container.querySelector('[data-dt-pano]')).toBeTruthy()
+  })
+
+  it('kartGizle: işaretli sütun kartta (mobil ve kart kipi) yazılmaz, tabloda çizilir; işaret yoksa davranış aynı', () => {
+    const sut = [
+      { id: 'no', ad: 'No' },
+      { id: 'a', ad: 'Alan A', hiza: 'sag' as const },
+      { id: 'b', ad: 'Alan B', hiza: 'sag' as const, kartGizle: true },
+    ]
+    const sat = [{ id: 'r1', hucreler: { no: 'X-1', a: 'AAA', b: 'BBB' } }]
+    const { container, rerender } = render(<DataTable etiket="T" mobil sutunlar={sut} satirlar={sat} metin={METIN_DT} />)
+    expect(container.textContent).toContain('AAA')
+    expect(container.textContent).not.toContain('BBB')
+    rerender(<DataTable etiket="T" kip="kart" sutunlar={sut} satirlar={sat} metin={METIN_DT} />)
+    expect(container.textContent).not.toContain('BBB')
+    rerender(<DataTable etiket="T" sutunlar={sut} satirlar={sat} metin={METIN_DT} />)
+    expect(within(screen.getByRole('table')).getByText('BBB')).toBeTruthy()
+    rerender(<DataTable etiket="T" mobil sutunlar={sut.map((s) => ({ ...s, kartGizle: undefined }))} satirlar={sat} metin={METIN_DT} />)
+    expect(container.textContent).toContain('BBB')
+  })
+
+  it('gorselKutu: adres yokken boş görsel kutusu çizilir; gorselKutu yoksa kutu çizilmez (varsayılan değişmez)', () => {
+    const sut = [{ id: 'ad', ad: 'Model' }]
+    const { container, rerender } = render(<DataTable etiket="T" sutunlar={sut} satirlar={[{ id: 'r', hucreler: { ad: { ana: 'Fan', alt: 'K1', gorselKutu: true } } }]} metin={METIN_DT} />)
+    expect(container.querySelector('[data-dt-gorsel-kutu]')).toBeTruthy()
+    expect(screen.getByText('Fan')).toBeTruthy()
+    rerender(<DataTable etiket="T" sutunlar={sut} satirlar={[{ id: 'r', hucreler: { ad: { ana: 'Fan', alt: 'K1' } } }]} metin={METIN_DT} />)
+    expect(container.querySelector('[data-dt-gorsel-kutu]')).toBeNull()
   })
 
   it('toplam satırı yalnız satır varken çizilir; sütun yoksa gizlenen yazısı çıkmaz', () => {
@@ -567,6 +788,16 @@ describe('VariantPicker', () => {
     expect(container.firstChild).toBeNull()
   })
 
+  it('tek değerli motor ekseni hiçbir yerleşimde çizilmez (prototip bundle: en az iki seçenek); satır etiketi "Çap · Motor" yine yazılır', () => {
+    const tek = [EKSENLER[0]!, { id: 'motor', ad: 'Motor', secenekler: [{ deger: 'AC', ad: 'AC' }] }]
+    const { unmount } = render(<VariantPicker eksenler={tek} yerlesim="satir" etiket="Çap · Motor" secim={{ cap: '100', motor: 'AC' }} />)
+    expect(screen.getByText('Çap · Motor')).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: 'AC' })).toBeNull()
+    unmount()
+    render(<VariantPicker eksenler={tek} />)
+    expect(screen.queryByRole('radio', { name: 'AC' })).toBeNull()
+  })
+
   it('satır yerleşimi: ilk eksen açılır liste, ikinci eksen anahtar; axe 0', async () => {
     const { container } = render(<VariantPicker eksenler={EKSENLER} yerlesim="satir" etiket="Çap · Motor" />)
     fireEvent.click(screen.getByRole('button', { name: 'Çap (mm)' }))
@@ -588,5 +819,42 @@ describe('FiyatNot', () => {
     expect(container.firstChild).toBeNull()
     rerender(<FiyatNot />)
     expect(container.firstChild).toBeNull()
+  })
+})
+
+describe('DataTable · toplu çubuk G2 (OPS-1002, 375)', () => {
+  const kur = (genislik: number) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: genislik })
+    document.documentElement.dataset.gorsel = '2'
+    const toplu = [{ ad: 'Dışa aktar', onClick: () => {} }, { ad: 'Sil', onClick: () => {}, tehlike: true }]
+    const secili = SATIRLAR_DT.map((s) => s.id)
+    return render(<DataTable etiket="T" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} secili={secili} onSecili={() => {}} toplu={toplu} tumunuSec={{ n: 1306, onClick: () => {} }} metin={{ ...METIN_DT, 'dt.tumunu-sec': 'Süzgece uyan {n} satırın hepsini seç' }} />)
+  }
+  afterEach(() => {
+    delete document.documentElement.dataset.gorsel
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
+    cleanup()
+  })
+
+  it('telefonda dört öğe (sayaç, hepsini seç, ilk iş, İşlemler) satıra kırılır, tabloyu iter; hiçbir düğme küçülmez ve yazısı tek satır kalır', () => {
+    const { container } = kur(375)
+    const bar = container.querySelector('[data-dt-toplu2]') as HTMLElement
+    expect(bar.style.position).toBe('static')
+    expect(bar.style.flexWrap).toBe('wrap')
+    expect(bar.style.overflowX).toBe('')
+    const dugmeler = [...bar.querySelectorAll('button')].filter((b) => b.getAttribute('aria-label') !== 'Seçimi kaldır')
+    expect(dugmeler.map((b) => b.textContent)).toEqual(['Süzgece uyan 1.306 satırın hepsini seç', 'Dışa aktar', 'İşlemler ▾'])
+    for (const b of dugmeler) {
+      expect(b.style.flex).toMatch(/^(0 0 auto|none)$/)
+      expect(b.style.whiteSpace).toBe('nowrap')
+    }
+  })
+
+  it('masaüstünde (1366) çubuk eskisi gibi: başlığın üstüne biner, yatay kayar, düğmeler küçülmez', () => {
+    const { container } = kur(1366)
+    const bar = container.querySelector('[data-dt-toplu2]') as HTMLElement
+    expect(bar.style.position).toBe('absolute')
+    expect(bar.style.flexWrap).toBe('')
+    expect(bar.style.overflowX).toBe('auto')
   })
 })

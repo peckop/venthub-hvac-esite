@@ -1,8 +1,14 @@
 import type { ReactNode } from 'react'
 import { AtlaBaglantisi } from './atla-baglantisi'
 import type { BantAyari } from './bant-menu'
+import { BantTepsileri } from './bant-tepsiler'
+import { BelgePenceresi } from './belge-pencere'
+import { GeriArama } from './geri-arama'
+import { KabukTost } from './kabuk-tost'
 import { MenuDugmesi } from './menu-dugmesi'
 import { KABUK_ANAHTARLARI, kabukMetni, type KabukMetni } from './metin'
+import { OlcuKoku } from './olcu-koku'
+import { SatinAlCubugu, SatinAlSaglayici } from './satin-al-kaydi'
 import { SiteAltBant } from './site-alt-bant'
 import { SiteUstBant } from './site-ust-bant'
 
@@ -26,22 +32,28 @@ export interface SiteShellProps {
    * gelir); `dilSecici` alt bilgi satırında, `altBilgi` verilirse sütunların yerinde çizilir.
    */
   bant?: BantAyari
+  /** ALT-375: sunucunun ilk çizimde telefon düzenini bilmesi (telefon varyantı `/trm`); verilmezse masaüstü. */
+  ilkMobil?: boolean
 }
 
 /**
  * Vitrin kabuğu (plan §2.4): üst çubuk (marka, gezinme, dil seçici) · sayfa içeriği · alt bilgi. Sunucu bileşeni;
- * etkileşimli tek uç ayrı istemci dosyasındadır (menu-dugmesi.tsx). Kabuk `<main>` ÜRETMEZ: her sayfa kendi
+ * etkileşimli uçlar ayrı istemci dosyalarındadır (menu-dugmesi.tsx, olcu-koku.tsx). Kabuk `<main>` ÜRETMEZ: her sayfa kendi
  * `<main id="icerik">` öğesini verir (atla bağlantısı oraya gider); iki `main` landmark'ı erişilebilirlik hatasıdır.
  * `useSearchParams` kullanan uçlar kendi Suspense sınırıyla sarılır, kabuk sayfa kökünü sarmaz (kural 5).
  */
-export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, ekler, bant }: SiteShellProps) {
+export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, ekler, bant, ilkMobil }: SiteShellProps) {
   if (bant) {
     return (
-      <div data-kabuk="vitrin" className="flex min-h-screen flex-col bg-surface-page font-sans text-text-body">
+      <OlcuKoku ilkMobil={ilkMobil === true}>
+        <KabukTost metin={bant.metin}>
+        <SatinAlSaglayici>
         <AtlaBaglantisi metin={metin} />
         <SiteUstBant bant={bant} />
-        {/* Telefonda sabit alt sekme çubuğu içeriği örtmesin. */}
-        <div className="flex flex-1 flex-col pb-bosluk-96 md:pb-0">{children}</div>
+        {/* Telefonda sabit alt sekme çubuğunun payı alt bilginin altındadır (site-alt-bant.tsx). */}
+        {/* STS-132 (TASARIM ölçümü, Sepet boş 375: alt bilgi üstü +100): prototipte telefonda alt bilgi içeriği İZLER, artan boşluk alt bilginin ALTINDA kalır;
+            masaüstünde ikisi de alt bilgiyi pencere dibine yaslar. Bu yüzden büyüme yalnız md ve üstünde (`max-md:flex-none`). */}
+        <div className="flex flex-1 flex-col max-md:flex-none">{children}</div>
         <SiteAltBant
           bant={bant}
           icerik={altBilgi}
@@ -53,8 +65,14 @@ export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, e
             ) : undefined
           }
         />
+        <SatinAlCubugu metin={bant.metin} />
+        <BantTepsileri bant={bant} />
+        <GeriArama metin={bant.metin} />
+        <BelgePenceresi metin={bant.metin} />
         {ekler}
-      </div>
+        </SatinAlSaglayici>
+        </KabukTost>
+      </OlcuKoku>
     )
   }
   return (

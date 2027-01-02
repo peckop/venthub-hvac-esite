@@ -17,5 +17,16 @@
       "dogrulandi": "2026-09-04, ALTYAPI — pg_policies uzerinden okundu ve kosulu elle degerlendirildi",
       "kayit": "REC-138 yan bulgusu"
     }
-  ]
+  ],
+  "anon_yazma_grant_ilani": {
+    "kapi": "scripts/db/checks/anon-yazma-grant-nobetcisi.sql (INV-ANON-YAZMA-2, anon-yazma-nobetcisi.mjs icinde)",
+    "gerekce": "GECICI ILAN (ALT-437): 24 Aralik 2026'da canlida anon'a INSERT/UPDATE/DELETE grant'i verilmis 25 tablo. 20261225090000 migration'i bu grant'lari kaldirir ve varsayilan ayricaligi daraltir; migration canliya inince bu liste BOSALTILIR (nobetci olu kalemleri uyari olarak bildirir). Liste disinda anon yazma grant'i tasiyan her public tablo KIRMIZI verir: yeni tablo anon yazmayla dogarsa kapi yakalar.",
+    "dogrulandi": "2026-12-25, ALTYAPI: canli pg_class/role_table_grants olcumu, yalniz SELECT",
+    "tablolar": [
+      "admin_audit_log", "cart_items", "categories", "coupons", "error_groups", "goods_receipts", "inventory_settings",
+      "order_invoices", "order_notes", "pricing_policy", "pricing_rule", "product_families", "product_images",
+      "product_prices", "products", "project_items", "purchase_order_items", "purchase_orders", "shopping_carts",
+      "site_settings", "suppliers", "user_addresses", "user_invoice_profiles", "user_profiles", "user_projects"
+    ]
+  }
 }

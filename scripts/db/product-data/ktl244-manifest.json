@@ -1,0 +1,1766 @@
+{
+  "paket": "ktl244",
+  "kart": "KTL-244",
+  "onay_karti": "OPS-850",
+  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+  "kaynak": "Lineo ve Lineo Quiet: Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026, son baskı). Vort Quadro Evo: Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 (Eylül 2024, son baskı).",
+  "not": "Yalnız BOŞ hücre; dolu alan ezilmez. T/TP/HCS/PIR varyantlarında değer taban satırın ortak hücresinden gelir (kaynak sütununda yazar). Yazılmayan: phase, voltage_v (220-240 aralığı), motor_poles, electrical_protection_class, has_humidistat, has_timer=false, legacy noise_level_db_a. Canlıda DOLU ama kaynakla çelişen Lineo 17180/17181/17182 hücreleri bu pakette DEĞİL.",
+  "model_teknik": [
+    {
+      "sku": "VRT-11521",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11521",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11521",
+      "alan": "rpm_max",
+      "deger": 1170,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11521",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 · KG sütunu",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11522",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11522",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11522",
+      "alan": "rpm_max",
+      "deger": 1570,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11522",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 · KG sütunu",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11523",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11523",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11523",
+      "alan": "rpm_max",
+      "deger": 1170,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11523",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 · KG sütunu",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11524",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11524",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11524",
+      "alan": "rpm_max",
+      "deger": 1570,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11524",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 · KG sütunu",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11525",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 126 · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 100/60/35 LL 11525 :: 220 - 240 9 16 26 9 0.11 0.14 017 855 1170 1570 35 60 100 9.7 16.7 27.8 10 35 36 98 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11525",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 126 · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 100/60/35 LL 11525 :: 220 - 240 9 16 26 9 0.11 0.14 017 855 1170 1570 35 60 100 9.7 16.7 27.8 10 35 36 98 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11525",
+      "alan": "rpm_max",
+      "deger": 1570,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 126 · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 100/60/35 LL 11525 :: 220 - 240 9 16 26 9 0.11 0.14 017 855 1170 1570 35 60 100 9.7 16.7 27.8 10 35 36 98 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11525",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 126 · KG sütunu",
+      "alinti": "QE 100/60/35 LL 11525 :: 220 - 240 9 16 26 9 0.11 0.14 017 855 1170 1570 35 60 100 9.7 16.7 27.8 10 35 36 98 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11526",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL T satırı boş: QE 60 LL 11521 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11526",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL T satırı boş: QE 60 LL 11521 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11526",
+      "alan": "rpm_max",
+      "deger": 1170,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL T satırı boş: QE 60 LL 11521 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11526",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL T satırı boş: QE 60 LL 11521 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11527",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL T satırı boş: QE 100 LL 11522 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11527",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL T satırı boş: QE 100 LL 11522 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11527",
+      "alan": "rpm_max",
+      "deger": 1570,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL T satırı boş: QE 100 LL 11522 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11527",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL T satırı boş: QE 100 LL 11522 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11528",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL T satırı boş: QE 60/35 LL 11523 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11528",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL T satırı boş: QE 60/35 LL 11523 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11528",
+      "alan": "rpm_max",
+      "deger": 1170,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL T satırı boş: QE 60/35 LL 11523 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11528",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL T satırı boş: QE 60/35 LL 11523 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11531",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60 LL T satırı boş: QE 100/60 LL 11524 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11531",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60 LL T satırı boş: QE 100/60 LL 11524 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11531",
+      "alan": "rpm_max",
+      "deger": 1570,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60 LL T satırı boş: QE 100/60 LL 11524 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11531",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60 LL T satırı boş: QE 100/60 LL 11524 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11532",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL TP satırı boş: QE 60 LL 11521 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11532",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL TP satırı boş: QE 60 LL 11521 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11532",
+      "alan": "rpm_max",
+      "deger": 1170,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL TP satırı boş: QE 60 LL 11521 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11532",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL TP satırı boş: QE 60 LL 11521 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11533",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL TP satırı boş: QE 100 LL 11522 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11533",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL TP satırı boş: QE 100 LL 11522 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11533",
+      "alan": "rpm_max",
+      "deger": 1570,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL TP satırı boş: QE 100 LL 11522 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11533",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL TP satırı boş: QE 100 LL 11522 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11534",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL TP satırı boş: QE 60/35 LL 11523 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11534",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL TP satırı boş: QE 60/35 LL 11523 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11534",
+      "alan": "rpm_max",
+      "deger": 1170,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL TP satırı boş: QE 60/35 LL 11523 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11534",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL TP satırı boş: QE 60/35 LL 11523 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11535",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60 LL TP satırı boş: QE 100/60 LL 11524 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11535",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60 LL TP satırı boş: QE 100/60 LL 11524 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11535",
+      "alan": "rpm_max",
+      "deger": 1570,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60 LL TP satırı boş: QE 100/60 LL 11524 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11535",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60 LL TP satırı boş: QE 100/60 LL 11524 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11536",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 126 (QE 100/60/35 LL TP satırı boş: QE 100/60/35 LL 11525 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 100/60/35 LL 11525 :: 220 - 240 9 16 26 9 0.11 0.14 017 855 1170 1570 35 60 100 9.7 16.7 27.8 10 35 36 98 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11536",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 126 (QE 100/60/35 LL TP satırı boş: QE 100/60/35 LL 11525 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 100/60/35 LL 11525 :: 220 - 240 9 16 26 9 0.11 0.14 017 855 1170 1570 35 60 100 9.7 16.7 27.8 10 35 36 98 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11536",
+      "alan": "rpm_max",
+      "deger": 1570,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 126 (QE 100/60/35 LL TP satırı boş: QE 100/60/35 LL 11525 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 100/60/35 LL 11525 :: 220 - 240 9 16 26 9 0.11 0.14 017 855 1170 1570 35 60 100 9.7 16.7 27.8 10 35 36 98 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11536",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 126 (QE 100/60/35 LL TP satırı boş: QE 100/60/35 LL 11525 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 100/60/35 LL 11525 :: 220 - 240 9 16 26 9 0.11 0.14 017 855 1170 1570 35 60 100 9.7 16.7 27.8 10 35 36 98 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11537",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL TP HCS satırı boş: QE 60 LL 11521 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11537",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL TP HCS satırı boş: QE 60 LL 11521 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11537",
+      "alan": "rpm_max",
+      "deger": 1170,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL TP HCS satırı boş: QE 60 LL 11521 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11537",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL TP HCS satırı boş: QE 60 LL 11521 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11538",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL TP HCS satırı boş: QE 100 LL 11522 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11538",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL TP HCS satırı boş: QE 100 LL 11522 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11538",
+      "alan": "rpm_max",
+      "deger": 1570,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL TP HCS satırı boş: QE 100 LL 11522 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11538",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL TP HCS satırı boş: QE 100 LL 11522 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11541",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL TP HCS satırı boş: QE 60/35 LL 11523 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11541",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL TP HCS satırı boş: QE 60/35 LL 11523 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11541",
+      "alan": "rpm_max",
+      "deger": 1170,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL TP HCS satırı boş: QE 60/35 LL 11523 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11541",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL TP HCS satırı boş: QE 60/35 LL 11523 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11542",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60  LL TP HCS satırı boş: QE 100/60 LL 11524 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11542",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60  LL TP HCS satırı boş: QE 100/60 LL 11524 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11542",
+      "alan": "rpm_max",
+      "deger": 1570,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60  LL TP HCS satırı boş: QE 100/60 LL 11524 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11542",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60  LL TP HCS satırı boş: QE 100/60 LL 11524 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11543",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 126 (QE 100/60/35 LL TP HCS satırı boş: QE 100/60/35 LL 11525 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 100/60/35 LL 11525 :: 220 - 240 9 16 26 9 0.11 0.14 017 855 1170 1570 35 60 100 9.7 16.7 27.8 10 35 36 98 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11543",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 126 (QE 100/60/35 LL TP HCS satırı boş: QE 100/60/35 LL 11525 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 100/60/35 LL 11525 :: 220 - 240 9 16 26 9 0.11 0.14 017 855 1170 1570 35 60 100 9.7 16.7 27.8 10 35 36 98 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11543",
+      "alan": "rpm_max",
+      "deger": 1570,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 126 (QE 100/60/35 LL TP HCS satırı boş: QE 100/60/35 LL 11525 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 100/60/35 LL 11525 :: 220 - 240 9 16 26 9 0.11 0.14 017 855 1170 1570 35 60 100 9.7 16.7 27.8 10 35 36 98 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11543",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 126 (QE 100/60/35 LL TP HCS satırı boş: QE 100/60/35 LL 11525 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 100/60/35 LL 11525 :: 220 - 240 9 16 26 9 0.11 0.14 017 855 1170 1570 35 60 100 9.7 16.7 27.8 10 35 36 98 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11544",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL T PIR satırı boş: QE 60 LL 11521 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11544",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL T PIR satırı boş: QE 60 LL 11521 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11544",
+      "alan": "rpm_max",
+      "deger": 1170,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL T PIR satırı boş: QE 60 LL 11521 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11544",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 32 (QE 60 LL T PIR satırı boş: QE 60 LL 11521 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 60 LL 11521 :: 220 - 240 16 0.14 1170 60 16.7 35 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11545",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL T PIR satırı boş: QE 100 LL 11522 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11545",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL T PIR satırı boş: QE 100 LL 11522 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11545",
+      "alan": "rpm_max",
+      "deger": 1570,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL T PIR satırı boş: QE 100 LL 11522 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11545",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 79 (QE 100 LL T PIR satırı boş: QE 100 LL 11522 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 100 LL 11522 :: 220 - 240 26 0.17 1570 100 27.8 36 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11546",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL T PIR satırı boş: QE 60/35 LL 11523 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11546",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL T PIR satırı boş: QE 60/35 LL 11523 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11546",
+      "alan": "rpm_max",
+      "deger": 1170,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL T PIR satırı boş: QE 60/35 LL 11523 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11546",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 52 (QE 60/35 LL T PIR satırı boş: QE 60/35 LL 11523 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 60/35 LL 11523 :: 220 - 240 9 16 0.11 0.14 855 1170 35 60 9.7 16.7 10 35 98 343 50 2.33"
+    },
+    {
+      "sku": "VRT-11547",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60 LL T PIR satırı boş: QE 100/60 LL 11524 ile ortak hücre) · V~50HZ aralığı (üst uç)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11547",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60 LL T PIR satırı boş: QE 100/60 LL 11524 ile ortak hücre) · V~50HZ aralığı (alt uç)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11547",
+      "alan": "rpm_max",
+      "deger": 1570,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60 LL T PIR satırı boş: QE 100/60 LL 11524 ile ortak hücre) · RPM min/med/max sütunu (en yüksek hız)",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-11547",
+      "alan": "weight_kg",
+      "deger": 2.33,
+      "kaynak": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf s.97 satır 99 (QE 100/60 LL T PIR satırı boş: QE 100/60 LL 11524 ile ortak hücre) · KG sütunu",
+      "alinti": "QE 100/60 LL 11524 :: 220 - 240 16 26 0.14 0.17 1170 1570 60 100 16.7 27.8 35 36 343 353 50 2.33"
+    },
+    {
+      "sku": "VRT-17143",
+      "alan": "min_delivery_m3h",
+      "deger": 155,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 66 · min/max debi sütunu m3/h (min)",
+      "alinti": "LINEO 100 Q 17143 :: 220-240 12 15 0.09 0.11 1860 2450 155 200 43.1 55.6 6.5 7.5 63.8 73.6 29.4 37.9 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17143",
+      "alan": "noise_lpa_3m_db",
+      "deger": 37.9,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 66 · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 100 Q 17143 :: 220-240 12 15 0.09 0.11 1860 2450 155 200 43.1 55.6 6.5 7.5 63.8 73.6 29.4 37.9 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17144",
+      "alan": "min_delivery_m3h",
+      "deger": 180,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 41 · min/max debi sütunu m3/h (min)",
+      "alinti": "LINEO 100 17144 :: 220-240 20 23 0.09 0.11 1860 2450 180 255 50 70.8 13 16.5 127.5 161.9 30.7 39.4 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17144",
+      "alan": "noise_lpa_3m_db",
+      "deger": 39.4,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 41 · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 100 17144 :: 220-240 20 23 0.09 0.11 1860 2450 180 255 50 70.8 13 16.5 127.5 161.9 30.7 39.4 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17145",
+      "alan": "min_delivery_m3h",
+      "deger": 250,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 91 · min/max debi sütunu m3/h (min)",
+      "alinti": "LINEO 125 17145 :: 220-240 25 33 0.11 0.15 1570 2140 250 365 69.4 101.4 13 17 127.5 166.8 33.9 43 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17145",
+      "alan": "noise_lpa_3m_db",
+      "deger": 43,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 91 · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 125 17145 :: 220-240 25 33 0.11 0.15 1570 2140 250 365 69.4 101.4 13 17 127.5 166.8 33.9 43 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17146",
+      "alan": "min_delivery_m3h",
+      "deger": 385,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 116 · min/max debi sütunu m3/h (min)",
+      "alinti": "LINEO 150 17146 :: 220-240 40 58 0.18 0.26 1580 2100 385 550 106.9 152.8 21 27 206 264.9 41.4 50.5 IP44 60 50 2.4"
+    },
+    {
+      "sku": "VRT-17146",
+      "alan": "noise_lpa_3m_db",
+      "deger": 50.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 116 · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 150 17146 :: 220-240 40 58 0.18 0.26 1580 2100 385 550 106.9 152.8 21 27 206 264.9 41.4 50.5 IP44 60 50 2.4"
+    },
+    {
+      "sku": "VRT-17147",
+      "alan": "frequency_hz",
+      "deger": 50,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 429 · dipnot",
+      "alinti": "* * All data refered to supply at 50 Hz"
+    },
+    {
+      "sku": "VRT-17147",
+      "alan": "ip_rating",
+      "deger": "IP44",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 141 · Protection grade",
+      "alinti": "LINEO 160 17147 :: 220-240 40 58 0.18 0.26 1580 2100 385 550 106.9 152.8 21 27 206 264.9 41.4 50.5 IP44 60 50 2.4"
+    },
+    {
+      "sku": "VRT-17147",
+      "alan": "motor_type",
+      "deger": "AC",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 433 · seri başlığı",
+      "alinti": "LINEO RANGE In-line mixed flow fans equipped with AC motors"
+    },
+    {
+      "sku": "VRT-17147",
+      "alan": "noise_lpa_3m_db",
+      "deger": 50.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 141 · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 160 17147 :: 220-240 40 58 0.18 0.26 1580 2100 385 550 106.9 152.8 21 27 206 264.9 41.4 50.5 IP44 60 50 2.4"
+    },
+    {
+      "sku": "VRT-17147",
+      "alan": "size_a_mm",
+      "deger": 214.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 122 · DIMENSIONS A",
+      "alinti": "LINEO 160 17147 :: 214.5 234 272.5 156"
+    },
+    {
+      "sku": "VRT-17147",
+      "alan": "size_b_mm",
+      "deger": 234,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 122 · DIMENSIONS B",
+      "alinti": "LINEO 160 17147 :: 214.5 234 272.5 156"
+    },
+    {
+      "sku": "VRT-17147",
+      "alan": "size_c_mm",
+      "deger": 272.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 122 · DIMENSIONS C",
+      "alinti": "LINEO 160 17147 :: 214.5 234 272.5 156"
+    },
+    {
+      "sku": "VRT-17147",
+      "alan": "weight_kg",
+      "deger": 2.4,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 141 · KG",
+      "alinti": "LINEO 160 17147 :: 220-240 40 58 0.18 0.26 1580 2100 385 550 106.9 152.8 21 27 206 264.9 41.4 50.5 IP44 60 50 2.4"
+    },
+    {
+      "sku": "VRT-17148",
+      "alan": "frequency_hz",
+      "deger": 50,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 429 · dipnot",
+      "alinti": "* * All data refered to supply at 50 Hz"
+    },
+    {
+      "sku": "VRT-17148",
+      "alan": "ip_rating",
+      "deger": "IP44",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 166 · Protection grade",
+      "alinti": "LINEO 200 Q 17148 :: 220-240 45 75 0.22 0.37 1780 2740 700 950 194.4 263.9 13 29 127.5 284.5 39.6 49.0 IP44 60 50 4.3"
+    },
+    {
+      "sku": "VRT-17148",
+      "alan": "motor_type",
+      "deger": "AC",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 433 · seri başlığı",
+      "alinti": "LINEO RANGE In-line mixed flow fans equipped with AC motors"
+    },
+    {
+      "sku": "VRT-17148",
+      "alan": "noise_lpa_3m_db",
+      "deger": 49,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 166 · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 200 Q 17148 :: 220-240 45 75 0.22 0.37 1780 2740 700 950 194.4 263.9 13 29 127.5 284.5 39.6 49.0 IP44 60 50 4.3"
+    },
+    {
+      "sku": "VRT-17148",
+      "alan": "size_a_mm",
+      "deger": 234.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 174 · DIMENSIONS A",
+      "alinti": "LINEO 200 Q 17148 :: 234.5 266 300 196"
+    },
+    {
+      "sku": "VRT-17148",
+      "alan": "size_b_mm",
+      "deger": 266,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 174 · DIMENSIONS B",
+      "alinti": "LINEO 200 Q 17148 :: 234.5 266 300 196"
+    },
+    {
+      "sku": "VRT-17148",
+      "alan": "size_c_mm",
+      "deger": 300,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 174 · DIMENSIONS C",
+      "alinti": "LINEO 200 Q 17148 :: 234.5 266 300 196"
+    },
+    {
+      "sku": "VRT-17148",
+      "alan": "weight_kg",
+      "deger": 4.3,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 166 · KG",
+      "alinti": "LINEO 200 Q 17148 :: 220-240 45 75 0.22 0.37 1780 2740 700 950 194.4 263.9 13 29 127.5 284.5 39.6 49.0 IP44 60 50 4.3"
+    },
+    {
+      "sku": "VRT-17149",
+      "alan": "frequency_hz",
+      "deger": 50,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 429 · dipnot",
+      "alinti": "* * All data refered to supply at 50 Hz"
+    },
+    {
+      "sku": "VRT-17149",
+      "alan": "ip_rating",
+      "deger": "IP44",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 191 · Protection grade",
+      "alinti": "LINEO 250 Q 17149 :: 220-240 85 110 0.40 0.50 1850 2550 720 990 200 275 34 53 333.5 519.9 49.1 56.2 IP44 60 45 5.8"
+    },
+    {
+      "sku": "VRT-17149",
+      "alan": "motor_type",
+      "deger": "AC",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 433 · seri başlığı",
+      "alinti": "LINEO RANGE In-line mixed flow fans equipped with AC motors"
+    },
+    {
+      "sku": "VRT-17149",
+      "alan": "noise_lpa_3m_db",
+      "deger": 56.2,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 191 · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 250 Q 17149 :: 220-240 85 110 0.40 0.50 1850 2550 720 990 200 275 34 53 333.5 519.9 49.1 56.2 IP44 60 45 5.8"
+    },
+    {
+      "sku": "VRT-17149",
+      "alan": "size_a_mm",
+      "deger": 300,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 213 · DIMENSIONS A",
+      "alinti": "LINEO 250 Q 17149 :: 300 322 385 247"
+    },
+    {
+      "sku": "VRT-17149",
+      "alan": "size_b_mm",
+      "deger": 322,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 213 · DIMENSIONS B",
+      "alinti": "LINEO 250 Q 17149 :: 300 322 385 247"
+    },
+    {
+      "sku": "VRT-17149",
+      "alan": "size_c_mm",
+      "deger": 385,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 213 · DIMENSIONS C",
+      "alinti": "LINEO 250 Q 17149 :: 300 322 385 247"
+    },
+    {
+      "sku": "VRT-17149",
+      "alan": "weight_kg",
+      "deger": 5.8,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 191 · KG",
+      "alinti": "LINEO 250 Q 17149 :: 220-240 85 110 0.40 0.50 1850 2550 720 990 200 275 34 53 333.5 519.9 49.1 56.2 IP44 60 45 5.8"
+    },
+    {
+      "sku": "VRT-17160",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 33 · V~50 HZ aralığı",
+      "alinti": "LINEO 100 QUIET | 17160 | 220-240 | 220-240"
+    },
+    {
+      "sku": "VRT-17160",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 33 · V~50 HZ aralığı",
+      "alinti": "LINEO 100 QUIET | 17160 | 220-240 | 220-240"
+    },
+    {
+      "sku": "VRT-17161",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 62 · V~50 HZ aralığı",
+      "alinti": "LINEO 125 QUIET | 17161 | 220-240 | 220-240"
+    },
+    {
+      "sku": "VRT-17161",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 62 · V~50 HZ aralığı",
+      "alinti": "LINEO 125 QUIET | 17161 | 220-240 | 220-240"
+    },
+    {
+      "sku": "VRT-17162",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 91 · V~50 HZ aralığı",
+      "alinti": "LINEO 150 QUIET | 17162 | 220-240 | 220-240"
+    },
+    {
+      "sku": "VRT-17162",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 91 · V~50 HZ aralığı",
+      "alinti": "LINEO 150 QUIET | 17162 | 220-240 | 220-240"
+    },
+    {
+      "sku": "VRT-17163",
+      "alan": "erp_compliant",
+      "deger": true,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.4 satır 28 · Lineo aralığı için genel ERP 327/2011 ifadesi",
+      "alinti": "of ERP Regulation 327/2011/EU. The fans in the renewed LINEO range boast"
+    },
+    {
+      "sku": "VRT-17163",
+      "alan": "max_delivery_ls",
+      "deger": 141.7,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 135 · l/s max",
+      "alinti": "70,8 | 97,2 | 141,7 | 10,5"
+    },
+    {
+      "sku": "VRT-17163",
+      "alan": "noise_lpa_3m_casing_db",
+      "deger": 30.2,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 397 · LP BREAKOUT max",
+      "alinti": "14,1 | 22,5 | 30,2 | LINEO 160 T QUIET"
+    },
+    {
+      "sku": "VRT-17163",
+      "alan": "noise_lpa_3m_db",
+      "deger": 42.9,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 391 · LP INTAKE max",
+      "alinti": "24,1 | 32,5 | 42,9 | 24,6"
+    },
+    {
+      "sku": "VRT-17163",
+      "alan": "size_a_mm",
+      "deger": 232,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 74 · A",
+      "alinti": "LINEO 160 QUIET | 17163 | 232 | 320.5"
+    },
+    {
+      "sku": "VRT-17163",
+      "alan": "size_b_mm",
+      "deger": 320.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 75 · B",
+      "alinti": "17163 | 232 | 320.5 | 570"
+    },
+    {
+      "sku": "VRT-17163",
+      "alan": "size_c_mm",
+      "deger": 570,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 76 · C",
+      "alinti": "232 | 320.5 | 570 | 156.5"
+    },
+    {
+      "sku": "VRT-17164",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 149 · V~50 HZ aralığı",
+      "alinti": "LINEO 200 QUIET | 17164 | 220-240 | 220-240"
+    },
+    {
+      "sku": "VRT-17164",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 149 · V~50 HZ aralığı",
+      "alinti": "LINEO 200 QUIET | 17164 | 220-240 | 220-240"
+    },
+    {
+      "sku": "VRT-17165",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 178 · V~50 HZ aralığı",
+      "alinti": "LINEO 250 QUIET | 17165 | 220-240 | 220-240"
+    },
+    {
+      "sku": "VRT-17165",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 178 · V~50 HZ aralığı",
+      "alinti": "LINEO 250 QUIET | 17165 | 220-240 | 220-240"
+    },
+    {
+      "sku": "VRT-17166",
+      "alan": "max_voltage_v",
+      "deger": 240,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 205 · V~50 HZ aralığı",
+      "alinti": "LINEO 315 QUIET | 17166 | 220-240 | 220-240"
+    },
+    {
+      "sku": "VRT-17166",
+      "alan": "min_voltage_v",
+      "deger": 220,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 205 · V~50 HZ aralığı",
+      "alinti": "LINEO 315 QUIET | 17166 | 220-240 | 220-240"
+    },
+    {
+      "sku": "VRT-17177",
+      "alan": "frequency_hz",
+      "deger": 50,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 429 · dipnot",
+      "alinti": "* * All data refered to supply at 50 Hz"
+    },
+    {
+      "sku": "VRT-17177",
+      "alan": "ip_rating",
+      "deger": "IPX5",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 245 (LINEO 200 T satırı boş: LINEO 200 ile ortak hücre) · Protection grade",
+      "alinti": "LINEO 200 17180 :: 220 - 240 80 95 110 0.34 0.42 0.49 1925 2450 2710 815 1025 1135 226.4 284.7 315.3 21.5 27.3 30 210.9 267.7 294.2 IPX5 50 4,9"
+    },
+    {
+      "sku": "VRT-17177",
+      "alan": "motor_type",
+      "deger": "AC",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 433 · seri başlığı",
+      "alinti": "LINEO RANGE In-line mixed flow fans equipped with AC motors"
+    },
+    {
+      "sku": "VRT-17177",
+      "alan": "size_a_mm",
+      "deger": 270,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 161 · DIMENSIONS A",
+      "alinti": "LINEO 200 T 17177 :: 270 373 396 194.5"
+    },
+    {
+      "sku": "VRT-17177",
+      "alan": "size_b_mm",
+      "deger": 373,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 161 · DIMENSIONS B",
+      "alinti": "LINEO 200 T 17177 :: 270 373 396 194.5"
+    },
+    {
+      "sku": "VRT-17177",
+      "alan": "size_c_mm",
+      "deger": 396,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 161 · DIMENSIONS C",
+      "alinti": "LINEO 200 T 17177 :: 270 373 396 194.5"
+    },
+    {
+      "sku": "VRT-17177",
+      "alan": "weight_kg",
+      "deger": 4.9,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 245 (LINEO 200 T satırı boş: LINEO 200 ile ortak hücre) · KG",
+      "alinti": "LINEO 200 17180 :: 220 - 240 80 95 110 0.34 0.42 0.49 1925 2450 2710 815 1025 1135 226.4 284.7 315.3 21.5 27.3 30 210.9 267.7 294.2 IPX5 50 4,9"
+    },
+    {
+      "sku": "VRT-17180",
+      "alan": "max_pressure_pa",
+      "deger": 294.2,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 245 · Max Pressure Pa min/med/max (max)",
+      "alinti": "LINEO 200 17180 :: 220 - 240 80 95 110 0.34 0.42 0.49 1925 2450 2710 815 1025 1135 226.4 284.7 315.3 21.5 27.3 30 210.9 267.7 294.2 IPX5 50 4,9"
+    },
+    {
+      "sku": "VRT-17181",
+      "alan": "max_pressure_pa",
+      "deger": 368.7,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 274 · Max Pressure Pa min/med/max (max)",
+      "alinti": "LINEO 250 17181 :: 220 - 240 95 125 150 0.42 0.55 0.65 1500 2240 2730 675 1240 1470 241.7 344.4 408.3 20.1 31.6 37.6 197.1 309.9 368.7 IPX5 50 5,3"
+    },
+    {
+      "sku": "VRT-17182",
+      "alan": "min_delivery_m3h",
+      "deger": 1845,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 301 · Max Airflow m3/h min/med/max (min)",
+      "alinti": "LINEO 315 17182 :: 220 - 240 210 270 360 0.95 1.15 1.55 1900 2370 2710 1845 2330 2740 512.5 647.2 761.1 29.9 44.4 57 293.2 435.4 559 IPX5 50 9,5"
+    },
+    {
+      "sku": "VRT-17184",
+      "alan": "frequency_hz",
+      "deger": 50,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 429 · dipnot",
+      "alinti": "* * All data refered to supply at 50 Hz"
+    },
+    {
+      "sku": "VRT-17184",
+      "alan": "ip_rating",
+      "deger": "IP44",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 66 (LINEO 100 Q T satırı boş: LINEO 100 Q ile ortak hücre) · Protection grade",
+      "alinti": "LINEO 100 Q 17143 :: 220-240 12 15 0.09 0.11 1860 2450 155 200 43.1 55.6 6.5 7.5 63.8 73.6 29.4 37.9 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17184",
+      "alan": "motor_type",
+      "deger": "AC",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 433 · seri başlığı",
+      "alinti": "LINEO RANGE In-line mixed flow fans equipped with AC motors"
+    },
+    {
+      "sku": "VRT-17184",
+      "alan": "noise_lpa_3m_db",
+      "deger": 37.9,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 66 (LINEO 100 Q T satırı boş: LINEO 100 Q ile ortak hücre) · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 100 Q 17143 :: 220-240 12 15 0.09 0.11 1860 2450 155 200 43.1 55.6 6.5 7.5 63.8 73.6 29.4 37.9 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17184",
+      "alan": "size_a_mm",
+      "deger": 156,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 57 · DIMENSIONS A",
+      "alinti": "LINEO 100 Q T 17184 :: 156 174 231 96"
+    },
+    {
+      "sku": "VRT-17184",
+      "alan": "size_b_mm",
+      "deger": 174,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 57 · DIMENSIONS B",
+      "alinti": "LINEO 100 Q T 17184 :: 156 174 231 96"
+    },
+    {
+      "sku": "VRT-17184",
+      "alan": "size_c_mm",
+      "deger": 231,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 57 · DIMENSIONS C",
+      "alinti": "LINEO 100 Q T 17184 :: 156 174 231 96"
+    },
+    {
+      "sku": "VRT-17184",
+      "alan": "weight_kg",
+      "deger": 1.8,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 66 (LINEO 100 Q T satırı boş: LINEO 100 Q ile ortak hücre) · KG",
+      "alinti": "LINEO 100 Q 17143 :: 220-240 12 15 0.09 0.11 1860 2450 155 200 43.1 55.6 6.5 7.5 63.8 73.6 29.4 37.9 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17185",
+      "alan": "frequency_hz",
+      "deger": 50,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 429 · dipnot",
+      "alinti": "* * All data refered to supply at 50 Hz"
+    },
+    {
+      "sku": "VRT-17185",
+      "alan": "ip_rating",
+      "deger": "IP44",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 41 (LINEO 100 T satırı boş: LINEO 100 ile ortak hücre) · Protection grade",
+      "alinti": "LINEO 100 17144 :: 220-240 20 23 0.09 0.11 1860 2450 180 255 50 70.8 13 16.5 127.5 161.9 30.7 39.4 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17185",
+      "alan": "motor_type",
+      "deger": "AC",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 433 · seri başlığı",
+      "alinti": "LINEO RANGE In-line mixed flow fans equipped with AC motors"
+    },
+    {
+      "sku": "VRT-17185",
+      "alan": "noise_lpa_3m_db",
+      "deger": 39.4,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 41 (LINEO 100 T satırı boş: LINEO 100 ile ortak hücre) · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 100 17144 :: 220-240 20 23 0.09 0.11 1860 2450 180 255 50 70.8 13 16.5 127.5 161.9 30.7 39.4 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17185",
+      "alan": "size_a_mm",
+      "deger": 188.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 31 · DIMENSIONS A",
+      "alinti": "LINEO 100 T 17185 :: 188.5 211 303 96"
+    },
+    {
+      "sku": "VRT-17185",
+      "alan": "size_b_mm",
+      "deger": 211,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 31 · DIMENSIONS B",
+      "alinti": "LINEO 100 T 17185 :: 188.5 211 303 96"
+    },
+    {
+      "sku": "VRT-17185",
+      "alan": "size_c_mm",
+      "deger": 303,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 31 · DIMENSIONS C",
+      "alinti": "LINEO 100 T 17185 :: 188.5 211 303 96"
+    },
+    {
+      "sku": "VRT-17185",
+      "alan": "weight_kg",
+      "deger": 1.8,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 41 (LINEO 100 T satırı boş: LINEO 100 ile ortak hücre) · KG",
+      "alinti": "LINEO 100 17144 :: 220-240 20 23 0.09 0.11 1860 2450 180 255 50 70.8 13 16.5 127.5 161.9 30.7 39.4 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17186",
+      "alan": "frequency_hz",
+      "deger": 50,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 429 · dipnot",
+      "alinti": "* * All data refered to supply at 50 Hz"
+    },
+    {
+      "sku": "VRT-17186",
+      "alan": "ip_rating",
+      "deger": "IP44",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 91 (LINEO 125 T satırı boş: LINEO 125 ile ortak hücre) · Protection grade",
+      "alinti": "LINEO 125 17145 :: 220-240 25 33 0.11 0.15 1570 2140 250 365 69.4 101.4 13 17 127.5 166.8 33.9 43 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17186",
+      "alan": "motor_type",
+      "deger": "AC",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 433 · seri başlığı",
+      "alinti": "LINEO RANGE In-line mixed flow fans equipped with AC motors"
+    },
+    {
+      "sku": "VRT-17186",
+      "alan": "noise_lpa_3m_db",
+      "deger": 43,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 91 (LINEO 125 T satırı boş: LINEO 125 ile ortak hücre) · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 125 17145 :: 220-240 25 33 0.11 0.15 1570 2140 250 365 69.4 101.4 13 17 127.5 166.8 33.9 43 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17186",
+      "alan": "size_a_mm",
+      "deger": 188.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 83 · DIMENSIONS A",
+      "alinti": "LINEO 125 T 17186 :: 188.5 211 258 122"
+    },
+    {
+      "sku": "VRT-17186",
+      "alan": "size_b_mm",
+      "deger": 211,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 83 · DIMENSIONS B",
+      "alinti": "LINEO 125 T 17186 :: 188.5 211 258 122"
+    },
+    {
+      "sku": "VRT-17186",
+      "alan": "size_c_mm",
+      "deger": 258,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 83 · DIMENSIONS C",
+      "alinti": "LINEO 125 T 17186 :: 188.5 211 258 122"
+    },
+    {
+      "sku": "VRT-17186",
+      "alan": "weight_kg",
+      "deger": 1.8,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 91 (LINEO 125 T satırı boş: LINEO 125 ile ortak hücre) · KG",
+      "alinti": "LINEO 125 17145 :: 220-240 25 33 0.11 0.15 1570 2140 250 365 69.4 101.4 13 17 127.5 166.8 33.9 43 IP44 60 50 1.8"
+    },
+    {
+      "sku": "VRT-17187",
+      "alan": "frequency_hz",
+      "deger": 50,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 429 · dipnot",
+      "alinti": "* * All data refered to supply at 50 Hz"
+    },
+    {
+      "sku": "VRT-17187",
+      "alan": "ip_rating",
+      "deger": "IP44",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 116 (LINEO 150 T satırı boş: LINEO 150 ile ortak hücre) · Protection grade",
+      "alinti": "LINEO 150 17146 :: 220-240 40 58 0.18 0.26 1580 2100 385 550 106.9 152.8 21 27 206 264.9 41.4 50.5 IP44 60 50 2.4"
+    },
+    {
+      "sku": "VRT-17187",
+      "alan": "motor_type",
+      "deger": "AC",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 433 · seri başlığı",
+      "alinti": "LINEO RANGE In-line mixed flow fans equipped with AC motors"
+    },
+    {
+      "sku": "VRT-17187",
+      "alan": "noise_lpa_3m_db",
+      "deger": 50.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 116 (LINEO 150 T satırı boş: LINEO 150 ile ortak hücre) · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 150 17146 :: 220-240 40 58 0.18 0.26 1580 2100 385 550 106.9 152.8 21 27 206 264.9 41.4 50.5 IP44 60 50 2.4"
+    },
+    {
+      "sku": "VRT-17187",
+      "alan": "size_a_mm",
+      "deger": 214.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 109 · DIMENSIONS A",
+      "alinti": "LINEO 150 T 17187 :: 214.5 234 294 146"
+    },
+    {
+      "sku": "VRT-17187",
+      "alan": "size_b_mm",
+      "deger": 234,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 109 · DIMENSIONS B",
+      "alinti": "LINEO 150 T 17187 :: 214.5 234 294 146"
+    },
+    {
+      "sku": "VRT-17187",
+      "alan": "size_c_mm",
+      "deger": 294,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 109 · DIMENSIONS C",
+      "alinti": "LINEO 150 T 17187 :: 214.5 234 294 146"
+    },
+    {
+      "sku": "VRT-17187",
+      "alan": "weight_kg",
+      "deger": 2.4,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 116 (LINEO 150 T satırı boş: LINEO 150 ile ortak hücre) · KG",
+      "alinti": "LINEO 150 17146 :: 220-240 40 58 0.18 0.26 1580 2100 385 550 106.9 152.8 21 27 206 264.9 41.4 50.5 IP44 60 50 2.4"
+    },
+    {
+      "sku": "VRT-17188",
+      "alan": "frequency_hz",
+      "deger": 50,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 429 · dipnot",
+      "alinti": "* * All data refered to supply at 50 Hz"
+    },
+    {
+      "sku": "VRT-17188",
+      "alan": "ip_rating",
+      "deger": "IP44",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 141 (LINEO 160 T satırı boş: LINEO 160 ile ortak hücre) · Protection grade",
+      "alinti": "LINEO 160 17147 :: 220-240 40 58 0.18 0.26 1580 2100 385 550 106.9 152.8 21 27 206 264.9 41.4 50.5 IP44 60 50 2.4"
+    },
+    {
+      "sku": "VRT-17188",
+      "alan": "motor_type",
+      "deger": "AC",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 433 · seri başlığı",
+      "alinti": "LINEO RANGE In-line mixed flow fans equipped with AC motors"
+    },
+    {
+      "sku": "VRT-17188",
+      "alan": "noise_lpa_3m_db",
+      "deger": 50.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 141 (LINEO 160 T satırı boş: LINEO 160 ile ortak hücre) · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 160 17147 :: 220-240 40 58 0.18 0.26 1580 2100 385 550 106.9 152.8 21 27 206 264.9 41.4 50.5 IP44 60 50 2.4"
+    },
+    {
+      "sku": "VRT-17188",
+      "alan": "size_a_mm",
+      "deger": 214.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 135 · DIMENSIONS A",
+      "alinti": "LINEO 160 T 17147 :: 214.5 234 272.5 156",
+      "not": "s.29 satırında kod 17147 basılı (baskı hatası), ad LINEO 160 T esas"
+    },
+    {
+      "sku": "VRT-17188",
+      "alan": "size_b_mm",
+      "deger": 234,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 135 · DIMENSIONS B",
+      "alinti": "LINEO 160 T 17147 :: 214.5 234 272.5 156",
+      "not": "s.29 satırında kod 17147 basılı, ad esas"
+    },
+    {
+      "sku": "VRT-17188",
+      "alan": "size_c_mm",
+      "deger": 272.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 135 · DIMENSIONS C",
+      "alinti": "LINEO 160 T 17147 :: 214.5 234 272.5 156",
+      "not": "s.29 satırında kod 17147 basılı, ad esas"
+    },
+    {
+      "sku": "VRT-17188",
+      "alan": "weight_kg",
+      "deger": 2.4,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 141 (LINEO 160 T satırı boş: LINEO 160 ile ortak hücre) · KG",
+      "alinti": "LINEO 160 17147 :: 220-240 40 58 0.18 0.26 1580 2100 385 550 106.9 152.8 21 27 206 264.9 41.4 50.5 IP44 60 50 2.4"
+    },
+    {
+      "sku": "VRT-17189",
+      "alan": "frequency_hz",
+      "deger": 50,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 429 · dipnot",
+      "alinti": "* * All data refered to supply at 50 Hz"
+    },
+    {
+      "sku": "VRT-17189",
+      "alan": "ip_rating",
+      "deger": "IP44",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 166 (LINEO 200 Q T satırı boş: LINEO 200 Q ile ortak hücre) · Protection grade",
+      "alinti": "LINEO 200 Q 17148 :: 220-240 45 75 0.22 0.37 1780 2740 700 950 194.4 263.9 13 29 127.5 284.5 39.6 49.0 IP44 60 50 4.3"
+    },
+    {
+      "sku": "VRT-17189",
+      "alan": "motor_type",
+      "deger": "AC",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 433 · seri başlığı",
+      "alinti": "LINEO RANGE In-line mixed flow fans equipped with AC motors"
+    },
+    {
+      "sku": "VRT-17189",
+      "alan": "noise_lpa_3m_db",
+      "deger": 49,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 166 (LINEO 200 Q T satırı boş: LINEO 200 Q ile ortak hücre) · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 200 Q 17148 :: 220-240 45 75 0.22 0.37 1780 2740 700 950 194.4 263.9 13 29 127.5 284.5 39.6 49.0 IP44 60 50 4.3"
+    },
+    {
+      "sku": "VRT-17189",
+      "alan": "size_a_mm",
+      "deger": 234.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 187 · DIMENSIONS A",
+      "alinti": "LINEO 200 Q T 17189 :: 234.5 266 300 196"
+    },
+    {
+      "sku": "VRT-17189",
+      "alan": "size_b_mm",
+      "deger": 266,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 187 · DIMENSIONS B",
+      "alinti": "LINEO 200 Q T 17189 :: 234.5 266 300 196"
+    },
+    {
+      "sku": "VRT-17189",
+      "alan": "size_c_mm",
+      "deger": 300,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 187 · DIMENSIONS C",
+      "alinti": "LINEO 200 Q T 17189 :: 234.5 266 300 196"
+    },
+    {
+      "sku": "VRT-17189",
+      "alan": "weight_kg",
+      "deger": 4.3,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 166 (LINEO 200 Q T satırı boş: LINEO 200 Q ile ortak hücre) · KG",
+      "alinti": "LINEO 200 Q 17148 :: 220-240 45 75 0.22 0.37 1780 2740 700 950 194.4 263.9 13 29 127.5 284.5 39.6 49.0 IP44 60 50 4.3"
+    },
+    {
+      "sku": "VRT-17190",
+      "alan": "erp_compliant",
+      "deger": true,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.4 satır 28 · Lineo aralığı için genel ERP 327/2011 ifadesi",
+      "alinti": "of ERP Regulation 327/2011/EU. The fans in the renewed LINEO range boast"
+    },
+    {
+      "sku": "VRT-17190",
+      "alan": "has_timer",
+      "deger": true,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.5 satır 40 · \"T\" modelleri zamanlayıcılı",
+      "alinti": "The timer in the T models allows the operation of the"
+    },
+    {
+      "sku": "VRT-17190",
+      "alan": "max_delivery_ls",
+      "deger": 72.2,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 48 · l/s max (T modeli, 17160 satırı ile ortak hücre)",
+      "alinti": "41,7 | 55,6 | 72,2 | 9"
+    },
+    {
+      "sku": "VRT-17190",
+      "alan": "noise_lpa_3m_casing_db",
+      "deger": 28.4,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 358 · LP BREAKOUT max (T modeli, 17160 satırı ile ortak hücre)",
+      "alinti": "16 | 23,5 | 28,4 | LINEO 100 T QUIET"
+    },
+    {
+      "sku": "VRT-17190",
+      "alan": "noise_lpa_3m_db",
+      "deger": 35.3,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 352 · LP INTAKE max (T modeli, 17160 satırı ile ortak hücre)",
+      "alinti": "22,8 | 30,8 | 35,3 | 22,5"
+    },
+    {
+      "sku": "VRT-17190",
+      "alan": "size_a_mm",
+      "deger": 210,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 26 · A (T modeli, 17160 satırı ile ortak hücre)",
+      "alinti": "LINEO 100 QUIET | 17160 | 210 | 294.5"
+    },
+    {
+      "sku": "VRT-17190",
+      "alan": "size_b_mm",
+      "deger": 294.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 27 · B (T modeli, 17160 satırı ile ortak hücre)",
+      "alinti": "17160 | 210 | 294.5 | 639"
+    },
+    {
+      "sku": "VRT-17190",
+      "alan": "size_c_mm",
+      "deger": 639,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 28 · C (T modeli, 17160 satırı ile ortak hücre)",
+      "alinti": "210 | 294.5 | 639 | 97"
+    },
+    {
+      "sku": "VRT-17191",
+      "alan": "erp_compliant",
+      "deger": true,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.4 satır 28 · Lineo aralığı için genel ERP 327/2011 ifadesi",
+      "alinti": "of ERP Regulation 327/2011/EU. The fans in the renewed LINEO range boast"
+    },
+    {
+      "sku": "VRT-17191",
+      "alan": "has_timer",
+      "deger": true,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.5 satır 40 · \"T\" modelleri zamanlayıcılı",
+      "alinti": "The timer in the T models allows the operation of the"
+    },
+    {
+      "sku": "VRT-17191",
+      "alan": "max_delivery_ls",
+      "deger": 88.9,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 77 · l/s max (T modeli, 17161 satırı ile ortak hücre)",
+      "alinti": "52,8 | 69,4 | 88,9 | 8"
+    },
+    {
+      "sku": "VRT-17191",
+      "alan": "noise_lpa_3m_casing_db",
+      "deger": 26.9,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 371 · LP BREAKOUT max (T modeli, 17161 satırı ile ortak hücre)",
+      "alinti": "12,3 | 20,4 | 26,9 | LINEO 125 T QUIET"
+    },
+    {
+      "sku": "VRT-17191",
+      "alan": "noise_lpa_3m_db",
+      "deger": 34.7,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 365 · LP INTAKE max (T modeli, 17161 satırı ile ortak hücre)",
+      "alinti": "21,7 | 26,6 | 34,7 | 21,1"
+    },
+    {
+      "sku": "VRT-17191",
+      "alan": "size_a_mm",
+      "deger": 210,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 42 · A (T modeli, 17161 satırı ile ortak hücre)",
+      "alinti": "LINEO 125 QUIET | 17161 | 210 | 294.6"
+    },
+    {
+      "sku": "VRT-17191",
+      "alan": "size_b_mm",
+      "deger": 294.6,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 43 · B (T modeli, 17161 satırı ile ortak hücre)",
+      "alinti": "17161 | 210 | 294.6 | 504.5"
+    },
+    {
+      "sku": "VRT-17191",
+      "alan": "size_c_mm",
+      "deger": 504.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 44 · C (T modeli, 17161 satırı ile ortak hücre)",
+      "alinti": "210 | 294.6 | 504.5 | 122"
+    },
+    {
+      "sku": "VRT-17192",
+      "alan": "erp_compliant",
+      "deger": true,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.4 satır 28 · Lineo aralığı için genel ERP 327/2011 ifadesi",
+      "alinti": "of ERP Regulation 327/2011/EU. The fans in the renewed LINEO range boast"
+    },
+    {
+      "sku": "VRT-17192",
+      "alan": "has_timer",
+      "deger": true,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.5 satır 40 · \"T\" modelleri zamanlayıcılı",
+      "alinti": "The timer in the T models allows the operation of the"
+    },
+    {
+      "sku": "VRT-17192",
+      "alan": "max_delivery_ls",
+      "deger": 141.7,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 106 · l/s max (T modeli, 17162 satırı ile ortak hücre)",
+      "alinti": "70,8 | 97,2 | 141,7 | 10,5"
+    },
+    {
+      "sku": "VRT-17192",
+      "alan": "noise_lpa_3m_casing_db",
+      "deger": 31.6,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 384 · LP BREAKOUT max (T modeli, 17162 satırı ile ortak hücre)",
+      "alinti": "14,4 | 22,9 | 31,6 | LINEO 150 T QUIET"
+    },
+    {
+      "sku": "VRT-17192",
+      "alan": "noise_lpa_3m_db",
+      "deger": 40.8,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 378 · LP INTAKE max (T modeli, 17162 satırı ile ortak hücre)",
+      "alinti": "22,3 | 30,9 | 40,8 | 23"
+    },
+    {
+      "sku": "VRT-17192",
+      "alan": "size_a_mm",
+      "deger": 232,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 58 · A (T modeli, 17162 satırı ile ortak hücre)",
+      "alinti": "LINEO 150 QUIET | 17162 | 232 | 320.5"
+    },
+    {
+      "sku": "VRT-17192",
+      "alan": "size_b_mm",
+      "deger": 320.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 59 · B (T modeli, 17162 satırı ile ortak hücre)",
+      "alinti": "17162 | 232 | 320.5 | 685"
+    },
+    {
+      "sku": "VRT-17192",
+      "alan": "size_c_mm",
+      "deger": 685,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 60 · C (T modeli, 17162 satırı ile ortak hücre)",
+      "alinti": "232 | 320.5 | 685 | 147"
+    },
+    {
+      "sku": "VRT-17193",
+      "alan": "erp_compliant",
+      "deger": true,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.4 satır 28 · Lineo aralığı için genel ERP 327/2011 ifadesi",
+      "alinti": "of ERP Regulation 327/2011/EU. The fans in the renewed LINEO range boast"
+    },
+    {
+      "sku": "VRT-17193",
+      "alan": "has_timer",
+      "deger": true,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.5 satır 40 · \"T\" modelleri zamanlayıcılı",
+      "alinti": "The timer in the T models allows the operation of the"
+    },
+    {
+      "sku": "VRT-17193",
+      "alan": "max_delivery_ls",
+      "deger": 141.7,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 135 · l/s max (T modeli, 17163 satırı ile ortak hücre)",
+      "alinti": "70,8 | 97,2 | 141,7 | 10,5"
+    },
+    {
+      "sku": "VRT-17193",
+      "alan": "noise_lpa_3m_casing_db",
+      "deger": 30.2,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 397 · LP BREAKOUT max (T modeli, 17163 satırı ile ortak hücre)",
+      "alinti": "14,1 | 22,5 | 30,2 | LINEO 160 T QUIET"
+    },
+    {
+      "sku": "VRT-17193",
+      "alan": "noise_lpa_3m_db",
+      "deger": 42.9,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 391 · LP INTAKE max (T modeli, 17163 satırı ile ortak hücre)",
+      "alinti": "24,1 | 32,5 | 42,9 | 24,6"
+    },
+    {
+      "sku": "VRT-17193",
+      "alan": "size_a_mm",
+      "deger": 232,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 74 · A (T modeli, 17163 satırı ile ortak hücre)",
+      "alinti": "LINEO 160 QUIET | 17163 | 232 | 320.5"
+    },
+    {
+      "sku": "VRT-17193",
+      "alan": "size_b_mm",
+      "deger": 320.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 75 · B (T modeli, 17163 satırı ile ortak hücre)",
+      "alinti": "17163 | 232 | 320.5 | 570"
+    },
+    {
+      "sku": "VRT-17193",
+      "alan": "size_c_mm",
+      "deger": 570,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 76 · C (T modeli, 17163 satırı ile ortak hücre)",
+      "alinti": "232 | 320.5 | 570 | 156.5"
+    },
+    {
+      "sku": "VRT-17194",
+      "alan": "erp_compliant",
+      "deger": true,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.4 satır 28 · Lineo aralığı için genel ERP 327/2011 ifadesi",
+      "alinti": "of ERP Regulation 327/2011/EU. The fans in the renewed LINEO range boast"
+    },
+    {
+      "sku": "VRT-17194",
+      "alan": "has_timer",
+      "deger": true,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.5 satır 40 · \"T\" modelleri zamanlayıcılı",
+      "alinti": "The timer in the T models allows the operation of the"
+    },
+    {
+      "sku": "VRT-17194",
+      "alan": "ip_rating",
+      "deger": "IPX5",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 171 · Protection grade (T modeli, 17164 satırı ile ortak hücre)",
+      "alinti": "257,9 | 284,4 | IPX5 | 50"
+    },
+    {
+      "sku": "VRT-17194",
+      "alan": "max_delivery_ls",
+      "deger": 322.2,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 164 · l/s max (T modeli, 17164 satırı ile ortak hücre)",
+      "alinti": "223,6 | 290,3 | 322,2 | 20,6"
+    },
+    {
+      "sku": "VRT-17194",
+      "alan": "noise_lpa_3m_casing_db",
+      "deger": 35.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 410 · LP BREAKOUT max (T modeli, 17164 satırı ile ortak hücre)",
+      "alinti": "27,5 | 32,9 | 35,5 | LINEO 200 T QUIET"
+    },
+    {
+      "sku": "VRT-17194",
+      "alan": "noise_lpa_3m_db",
+      "deger": 48,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.18 satır 404 · LP INTAKE max (T modeli, 17164 satırı ile ortak hücre)",
+      "alinti": "39,7 | 45,3 | 48 | 38,7"
+    },
+    {
+      "sku": "VRT-17194",
+      "alan": "size_a_mm",
+      "deger": 322.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 90 · A (T modeli, 17164 satırı ile ortak hücre)",
+      "alinti": "LINEO 200 QUIET | 17164 | 322.5 | 417.5"
+    },
+    {
+      "sku": "VRT-17194",
+      "alan": "size_b_mm",
+      "deger": 417.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 91 · B (T modeli, 17164 satırı ile ortak hücre)",
+      "alinti": "17164 | 322.5 | 417.5 | 625.5"
+    },
+    {
+      "sku": "VRT-17194",
+      "alan": "size_c_mm",
+      "deger": 625.5,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.19 satır 92 · C (T modeli, 17164 satırı ile ortak hücre)",
+      "alinti": "322.5 | 417.5 | 625.5 | 194.5"
+    },
+    {
+      "sku": "VRT-17197",
+      "alan": "frequency_hz",
+      "deger": 50,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 429 · dipnot",
+      "alinti": "* * All data refered to supply at 50 Hz"
+    },
+    {
+      "sku": "VRT-17197",
+      "alan": "ip_rating",
+      "deger": "IP44",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 191 (LINEO 250 Q T satırı boş: LINEO 250 Q ile ortak hücre) · Protection grade",
+      "alinti": "LINEO 250 Q 17149 :: 220-240 85 110 0.40 0.50 1850 2550 720 990 200 275 34 53 333.5 519.9 49.1 56.2 IP44 60 45 5.8"
+    },
+    {
+      "sku": "VRT-17197",
+      "alan": "motor_type",
+      "deger": "AC",
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 433 · seri başlığı",
+      "alinti": "LINEO RANGE In-line mixed flow fans equipped with AC motors"
+    },
+    {
+      "sku": "VRT-17197",
+      "alan": "noise_lpa_3m_db",
+      "deger": 56.2,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 191 (LINEO 250 Q T satırı boş: LINEO 250 Q ile ortak hücre) · Sound Pressure Lp dB(A) 3 m, max sütunu",
+      "alinti": "LINEO 250 Q 17149 :: 220-240 85 110 0.40 0.50 1850 2550 720 990 200 275 34 53 333.5 519.9 49.1 56.2 IP44 60 45 5.8"
+    },
+    {
+      "sku": "VRT-17197",
+      "alan": "size_a_mm",
+      "deger": 300,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 226 · DIMENSIONS A",
+      "alinti": "LINEO 250 Q T 17189 :: 300 322 385 247",
+      "not": "s.29 satırında kod 17189 basılı (baskı hatası), ad LINEO 250 Q T esas"
+    },
+    {
+      "sku": "VRT-17197",
+      "alan": "size_b_mm",
+      "deger": 322,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 226 · DIMENSIONS B",
+      "alinti": "LINEO 250 Q T 17189 :: 300 322 385 247",
+      "not": "s.29 satırında kod 17189 basılı, ad esas"
+    },
+    {
+      "sku": "VRT-17197",
+      "alan": "size_c_mm",
+      "deger": 385,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.29 satır 226 · DIMENSIONS C",
+      "alinti": "LINEO 250 Q T 17189 :: 300 322 385 247",
+      "not": "s.29 satırında kod 17189 basılı, ad esas"
+    },
+    {
+      "sku": "VRT-17197",
+      "alan": "weight_kg",
+      "deger": 5.8,
+      "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf s.28 satır 191 (LINEO 250 Q T satırı boş: LINEO 250 Q ile ortak hücre) · KG",
+      "alinti": "LINEO 250 Q 17149 :: 220-240 85 110 0.40 0.50 1850 2550 720 990 200 275 34 53 333.5 519.9 49.1 56.2 IP44 60 45 5.8"
+    }
+  ]
+}

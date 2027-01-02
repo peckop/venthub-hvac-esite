@@ -97,7 +97,8 @@ describe('varsayılan marka işareti', () => {
     ['venthub-isaret-tamrenk.svg', ISARET_TAMRENK],
     ['venthub-isaret-lacivert.svg', ISARET_LACIVERT],
   ])('%s dosyasıyla aynıdır (üst veri hariç)', (ad, adres) => {
-    const dosya = readFileSync(path.join(process.cwd(), 'components/ds/belge/varlik', ad), 'utf8')
+    /* TSR-126: Windows'ta core.autocrlf=true kopyada dosya CRLF gelir; depodaki (LF) içerik karşılaştırılır */
+    const dosya = readFileSync(path.join(process.cwd(), 'components/ds/belge/varlik', ad), 'utf8').replace(/\r\n/g, '\n')
     expect(adres.startsWith('data:image/svg+xml,')).toBe(true)
     expect(decodeURIComponent(adres.slice('data:image/svg+xml,'.length))).toBe(dosya.replace(/<metadata>[\s\S]*?<\/metadata>/, '').trim())
   })

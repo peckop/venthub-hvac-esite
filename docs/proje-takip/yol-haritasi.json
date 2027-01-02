@@ -735,7 +735,7 @@
         },
         {
           "tur": "kod",
-          "yol": "scripts/hijyen/tasiyici-anahtari.cjs",
+          "yol": "scripts/hijyen/companion.cjs",
           "beklenen": "var"
         },
         {

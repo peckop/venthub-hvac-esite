@@ -1,0 +1,83 @@
+{
+ "paket": "ktl326-tur-sss-axial",
+ "onay_no": "939",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-326 (OPS 25 Aralık): prototip tur-sss-2026-11-02.json axial-industrial-fans için 5 soru taşıyor, sitede 2 var. Dört eksik sorudan ikisi üretici kataloğunda sayfa sayfa doğrulandı ve pakete girer: \"Tozlu ya da korozif ortamda kullanılır mı?\" (industrial_Ventilation.pdf s.14, birebir) ve \"Hızı ayarlanabilir mi?\" (s.14 ve aksesuar listesi s.22). PAKETTE OLMAYAN iki soru: (1) \"Kanala atışta kullanılır mı?\" cevabının \"yüksek basınç kaybı olmayan uygulamalar için tanımlar\" kısmı kaynakta yok (E serisi için yalnız \"Low-pressure\" etiketi var; A-E yönlendirmesi s.14'te doğru); (2) roof-fans \"Su basan kuyuda çalışır mı?\" cevabı CA RADON 178112 s.9'a göre kanal modelleri IPX7 için doğru, ama seri prototipte duct-fans türünde, roof versiyonu IP45; soru roof-fans türünde yanlış yerleşmiş, \"çalışır mı\" yanıtsız, kuyu atfı s.4. Bu iki soruya ve cevabı farklı sorulara dokunulmaz. Kaynak notu: industrial_Ventilation.pdf web 163043 ile bayt boyutu aynıdır (OPS-119, katalog-envanteri). Canlı küme beklenen_eski ile birebir aynı değilse o kategoride hiçbir şey yazılmaz.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-guncel/vitrin/assets/veri/tur-sss-2026-11-02.json",
+   "sha256": "3d624bd0d67f43282545ad17ed7ad89bcc36d95f94ba6e0250c04c81d67771d2"
+  }
+ ],
+ "alan_kurallari": {},
+ "beklenen_sayim": {
+  "katalog_kategori_sss.(kume)": 1
+ },
+ "beklenen_hedef": 1,
+ "satirlar": [],
+ "sss_kume_tavani": 1,
+ "sss_kumeler": [
+  {
+   "kod": "axial-industrial-fans",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "Hangi ortamlarda kullanılır?",
+     "soru_en": "In which environments is it used?",
+     "cevap_tr": "ATEX Grup II kapsamında, gaz ya da toz nedeniyle patlayıcı atmosfer oluşabilen ortamlar için tasarlanmıştır.",
+     "cevap_en": "It is designed for ATEX Group II environments where an explosive atmosphere can occur due to gas or dust.",
+     "durum": "yayinda",
+     "kaynak": "Vortice E-ATEX Range kataloğu s.3, s.4"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Sıcak havada kullanılır mı?",
+     "soru_en": "Can it be used with hot air?",
+     "cevap_tr": "Katalog sürekli çalışma aralığını −15 / +70 °C olarak verir; sıcak dumanla çalışmada en çok 70 °C.",
+     "cevap_en": "The catalogue gives the continuous operating range as −15 / +70 °C; maximum 70 °C when handling hot fumes.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"axial-industrial-fans\"].sss[4]"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "Hangi ortamlarda kullanılır?",
+     "soru_en": "In which environments is it used?",
+     "cevap_tr": "ATEX Grup II kapsamında, gaz ya da toz nedeniyle patlayıcı atmosfer oluşabilen ortamlar için tasarlanmıştır.",
+     "cevap_en": "It is designed for ATEX Group II environments where an explosive atmosphere can occur due to gas or dust.",
+     "durum": "yayinda",
+     "kaynak": "Vortice E-ATEX Range kataloğu s.3, s.4"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Tozlu ya da korozif ortamda kullanılır mı?",
+     "soru_en": "Can it be used in dusty or corrosive places?",
+     "cevap_tr": "Motor IP54 korumalıdır; ancak katalog taşınan havanın tozlu, asitli ya da korozif olmaması gerektiğini belirtir.",
+     "cevap_en": "The motor is IP54 protected; the catalogue, however, states the conveyed air must not be dusty, acidic or corrosive.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (industrial_Ventilation.pdf) s.14 VORTICEL A-E: \"Motors with high (IP54) degree of protection against dust and water\", \"The ventilated air must not be dusty, acidic or corrosive\""
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Hızı ayarlanabilir mi?",
+     "soru_en": "Can the speed be adjusted?",
+     "cevap_tr": "Hız Vortice hız kumandalarıyla ayarlanır; aksesuar listesi s.22’dedir.",
+     "cevap_en": "Speed is adjusted with Vortice controllers; the accessory list is on p.22.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Industrial Ventilation kataloğu (industrial_Ventilation.pdf) s.14 \"speed adjustable by Vortex controllers\", aksesuar listesi s.22 (IRM 30, IRT 15, IREM 3)"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Sıcak havada kullanılır mı?",
+     "soru_en": "Can it be used with hot air?",
+     "cevap_tr": "Katalog sürekli çalışma aralığını −15 / +70 °C olarak verir; sıcak dumanla çalışmada en çok 70 °C.",
+     "cevap_en": "The catalogue gives the continuous operating range as −15 / +70 °C; maximum 70 °C when handling hot fumes.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"axial-industrial-fans\"].sss[4]"
+    }
+   ],
+   "alinti": "prototip tur-sss-2026-11-02.json tur[\"axial-industrial-fans\"].sss[2] ve sss[3]; PDF industrial_Ventilation.pdf s.14, s.22"
+  }
+ ]
+}

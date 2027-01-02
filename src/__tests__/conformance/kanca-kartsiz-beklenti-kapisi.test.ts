@@ -936,6 +936,7 @@ describe('INV-KARTSIZ-KAPI-ARC247: departman penceresi soruyu OPS\'a iletir', ()
     fs.writeFileSync(path.join(hooks, 'kartsiz-beklenti-kapisi.cjs'), kaynak.replace(satir, ''))
     fs.copyFileSync(path.resolve(path.dirname(KANCA), 'transkript-kuyrugu.cjs'), path.join(hooks, 'transkript-kuyrugu.cjs'))
     fs.copyFileSync(path.resolve(path.dirname(KANCA), '../../scripts/board/pencere-kimligi.cjs'), path.join(board, 'pencere-kimligi.cjs'))
+    fs.copyFileSync(path.resolve(path.dirname(KANCA), '../../scripts/board/kart-no.cjs'), path.join(board, 'kart-no.cjs'))
     const sagKopya = path.join(hooks, 'sag.cjs')
     fs.writeFileSync(sagKopya, kaynak)
     // Sağlam kopya aynı ağaçta kırmızı verir: kopyalama düzeni doğru, fark yalnız sökülen satırdan.

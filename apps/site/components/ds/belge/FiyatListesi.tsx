@@ -114,8 +114,8 @@ export function FiyatListesi({ veri: v, metin, dil = 'tr', yerel: verilenYerel }
             sik
             ustBaslik={yol}
             kolonlar={[
-              { ad: M('bg.kod'), genislik: '17%', sinif: 'vh-bc-kod' },
-              { ad: M('bg.urun') },
+              { ad: M('bg.kod'), genislik: '17%', sinif: 'vh-bc-kod-sar' },
+              { ad: M('bg.urun'), sinif: 'vh-bc-ad-sar' },
               { ad: M('bg.birim'), genislik: '7%', sinif: 'vh-bc-soluk' },
               { ad: M('bg.fl-liste-fiyati'), genislik: '13%', sag: true, sinif: 'vh-bc-nowrap vh-bc-soluk' },
               { ad: M('bg.iskonto'), genislik: '8%', sag: true, sinif: 'vh-bc-nowrap vh-bc-soluk' },

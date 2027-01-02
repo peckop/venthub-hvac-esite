@@ -1,0 +1,241 @@
+{
+ "paket": "ops952-seat-jet-agirlik-filtre-atex",
+ "onay_no": "952",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "OPS-952 (KTL-354 sonucu): (1) SEAT JET 18 modelde canlı weight_kg Avens fiyat listesi 2026 ağırlığıdır (sevk/brüt); karar 384 (KTL-55) sitede NET broşür ağırlığını ister, prototip SEAT broşürü Kasım 2024 \"Weight (kg)\" ile birebir (s.34 ile JET 20 için s.37, JET 25 için s.39, JET 30 için s.41; tek değer). Muaf, pakette YOK: SEA-71201003 ve 71251003 (ATEX 930 d/dk, broşürde aykırı), SEA-71253000 (broşürde çelişiyor), STORM 18 (61183000, 61183003 ağırlığı; 7,7 ↔ 77). (2) VRT-10911 ve 12106 filter_classes G3 → M5/G3 (belge s.46: ePM10 M5 + Coarse G3; canlı yalnız G3). (3) SEA-61183003 atex_zone BOŞ → \"Zone 2, Category 3G\" (belge seri düzeyi; kardeş STORM ATEX modellerinin alanı; yeni sertifika/yönerge iddiası yok). Ağırlık sayfada weight_kg alanından okunur (canlıda başka ağırlık anahtarı YOK, ölçüldü). UnoPIM e yazım YOK: 18 ağırlık Recep listesine (UnoPIM değeri canlıyla aynı). Kaynak dosya: prototip teknik-degerler; belge sayfaları kaynak dizininden okundu.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-kaynak-3857/teknik-degerler-2026-11-03.json",
+   "sha256": "5fa9d852e01436da86d21ecd5b7fae83fbadca393ec3da1f47f7590b4fcb830d"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_model.teknik.weight_kg": {
+   "tur": "sayi",
+   "min": 0.5,
+   "max": 500,
+   "dogrulama": "sayi-katalog-metninde"
+  },
+  "katalog_model.teknik.filter_classes": {
+   "tur": "metin"
+  },
+  "katalog_model.teknik.atex_zone": {
+   "tur": "metin"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_model.teknik.weight_kg": 18,
+  "katalog_model.teknik.filter_classes": 2,
+  "katalog_model.teknik.atex_zone": 1
+ },
+ "beklenen_hedef": 21,
+ "satirlar": [
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71201000",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 21.7,
+   "yeni": 12.4,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [12.4,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.37 \"Weight (kg)\" sütunu, referans 71201000. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 12,4 · 71201000",
+   "katalog_metni": "12,4"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71202000",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 21,
+   "yeni": 12.5,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [12.5,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.37 \"Weight (kg)\" sütunu, referans 71202000. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 12,5 · 71202000",
+   "katalog_metni": "12,5"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71202003",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 22.8,
+   "yeni": 12,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [12,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.37 \"Weight (kg)\" sütunu, referans 71202003. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 12 · 71202003",
+   "katalog_metni": "12"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71202010",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 35,
+   "yeni": 12.75,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [12.75,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.37 \"Weight (kg)\" sütunu, referans 71202010. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 12,75 · 71202010",
+   "katalog_metni": "12,75"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71203000",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 23.4,
+   "yeni": 15.93,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [15.93,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.37 \"Weight (kg)\" sütunu, referans 71203000. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 15,93 · 71203000",
+   "katalog_metni": "15,93"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71203001",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 26,
+   "yeni": 16.93,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [16.93,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.37 \"Weight (kg)\" sütunu, referans 71203001. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 16,93 · 71203001",
+   "katalog_metni": "16,93"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71203003",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 24,
+   "yeni": 16.9,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [16.9,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.37 \"Weight (kg)\" sütunu, referans 71203003. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 16,9 · 71203003",
+   "katalog_metni": "16,9"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71203010",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 42.65,
+   "yeni": 13.93,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [13.93,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.37 \"Weight (kg)\" sütunu, referans 71203010. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 13,93 · 71203010",
+   "katalog_metni": "13,93"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71251000",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 21.4,
+   "yeni": 13.1,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [13.1,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.39 \"Weight (kg)\" sütunu, referans 71251000. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 13,1 · 71251000",
+   "katalog_metni": "13,1"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71252000",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 21.2,
+   "yeni": 13.6,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [13.6,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.39 \"Weight (kg)\" sütunu, referans 71252000. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 13,6 · 71252000",
+   "katalog_metni": "13,6"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71252003",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 25.5,
+   "yeni": 14.6,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [14.6,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.39 \"Weight (kg)\" sütunu, referans 71252003. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 14,6 · 71252003",
+   "katalog_metni": "14,6"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71252010",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 23,
+   "yeni": 14.2,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [14.2,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.39 \"Weight (kg)\" sütunu, referans 71252010. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 14,2 · 71252010",
+   "katalog_metni": "14,2"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71252055",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 35.75,
+   "yeni": 14.7,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [14.7,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.39 \"Weight (kg)\" sütunu, referans 71252055. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 14,7 · 71252055",
+   "katalog_metni": "14,7"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71253003",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 35,
+   "yeni": 23.2,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [23.2,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.39 \"Weight (kg)\" sütunu, referans 71253003. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 23,2 · 71253003",
+   "katalog_metni": "23,2"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71301000",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 43.5,
+   "yeni": 21.3,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [21.3,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.41 \"Weight (kg)\" sütunu, referans 71301000. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 21,3 · 71301000",
+   "katalog_metni": "21,3"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71302000",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 45.5,
+   "yeni": 23.8,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [23.8,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.41 \"Weight (kg)\" sütunu, referans 71302000. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 23,8 · 71302000",
+   "katalog_metni": "23,8"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71302003",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 42.65,
+   "yeni": 23.3,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [23.3,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.41 \"Weight (kg)\" sütunu, referans 71302003. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 23,3 · 71302003",
+   "katalog_metni": "23,3"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-71302010",
+   "hucre": "teknik.weight_kg",
+   "beklenen_eski": 41.8,
+   "yeni": 23.3,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json agirlik = [23.3,\"kg\"]; karar 384 (NET ağırlık, KTL-55); üretici belgesi SEAT seat-brochure-2024-11.pdf s.34 ve s.41 \"Weight (kg)\" sütunu, referans 71302010. Canlı eski değer Avens fiyat listesi 2026 s.43 ağırlığı (sevk/brüt).",
+   "alinti": "Weight (kg) 23,3 · 71302010",
+   "katalog_metni": "23,3"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-10911",
+   "hucre": "teknik.filter_classes",
+   "beklenen_eski": "G3",
+   "yeni": "M5/G3",
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json filtre = \"ePM10 %50 (M5) + Coarse %30 (G3)\"; üretici belgesi Vortice MEV-IOT 188510 (vortice-mev-iot-188510.pdf) s.46 VORT HR AVEL RANGE \"ePM10 50% (M5) and Coarse 30% (G3) filters\" ve s.47 kod tablosu (10911). Biçim emsali canlı VRT-10930 \"M5/G4\" (M5 önce, Coarse sonra).",
+   "alinti": "ePM10 50% (M5) and Coarse 30% (G3) filters"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12106",
+   "hucre": "teknik.filter_classes",
+   "beklenen_eski": "G3",
+   "yeni": "M5/G3",
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json filtre = \"ePM10 %50 (M5) + Coarse %30 (G3)\"; üretici belgesi Vortice MEV-IOT 188510 (vortice-mev-iot-188510.pdf) s.46 VORT HR AVEL RANGE \"ePM10 50% (M5) and Coarse 30% (G3) filters\" ve s.47 kod tablosu (12106). Biçim emsali canlı VRT-10930 \"M5/G4\" (M5 önce, Coarse sonra).",
+   "alinti": "ePM10 50% (M5) and Coarse 30% (G3) filters"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "SEA-61183003",
+   "hucre": "teknik.atex_zone",
+   "beklenen_eski": null,
+   "yeni": "Zone 2, Category 3G",
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json atex = \"Zone 2 · Kategori 3G (IE3 motor)\"; üretici belgesi SEAT seat-brochure-2024-11.pdf s.23 (STORM serisi) \"ATEX version ... IE3 ATEX Zone 2 Category 3 GAS CT4\", s.33 ATEX tablosu 61183003 satırı. Alan ve biçim emsali kardeş STORM ATEX modelleri (SEA-61122003, 61123003, 61143003, 61163003 atex_zone \"Zone 2, Category 3G, ...\"); \"Directive 94/9/CE\" ifadesi belgede olmadığı için YAZILMADI.",
+   "alinti": "ATEX Zone 2 Category 3 GAS CT4"
+  }
+ ]
+}

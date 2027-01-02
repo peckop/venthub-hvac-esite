@@ -79,7 +79,8 @@ describe('ProductCard', () => {
     const ekle = vi.fn(), karsilastir = vi.fn(), ac = vi.fn()
     const { container } = render(<ProductCard urun={URUN} onEkle={ekle} onKarsilastir={karsilastir} onAc={ac} metin={METIN} />)
     expect(screen.getByText('Lineo 150 Quiet')).toBeTruthy()
-    expect(screen.getByText('Venthub')).toBeTruthy()
+    expect(screen.getByText('Lineo Quiet')).toBeTruthy()
+    expect(screen.queryByText('Venthub')).toBeNull()
     expect(screen.getByText('300 m³/h')).toBeTruthy()
     expect(container.textContent).not.toContain('₺')
     fireEvent.click(screen.getByRole('button', { name: /Teklif listesine ekle/ }))
@@ -92,6 +93,50 @@ describe('ProductCard', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('seri satırı ürün adında geçse de yazılır, markaya düşmez; seri yoksa adda geçmeyen marka yazılır (Recep kararı 20 Ara)', () => {
+    render(<ProductCard urun={{ ...URUN, ad: 'Vortice Lineo Quiet 150', marka: 'Vortice', seri: 'Lineo Quiet' }} metin={METIN} />)
+    expect(screen.getByText('Lineo Quiet')).toBeTruthy()
+    expect(screen.queryByText('Vortice')).toBeNull()
+    cleanup()
+    const serisiz: ProductCardUrun = { sku: 'LQ-150', ad: 'Lineo 150 Quiet', marka: 'Venthub', gorseller: [] }
+    render(<ProductCard urun={serisiz} metin={METIN} />)
+    expect(screen.getByText('Venthub')).toBeTruthy()
+  })
+
+  it('seri satırı TEK SATIR: taşan yer üç nokta, tam metin title ve DOM metninde (OPS kararı 26 Ara, 20 Ara üç satır kararının yerine)', () => {
+    const UZUN = 'Vortice Lineo Quiet Sessiz Kanal Fanları · Kanal Fanı'
+    const { container } = render(<ProductCard urun={{ ...URUN, seri: UZUN, onSeri: vi.fn() }} metin={METIN} />)
+    const satir = container.querySelector('[data-etiket-satiri]') as HTMLElement
+    expect(satir.style.whiteSpace, 'satır kabı kırpmaz; kırpma iç parçada').toBe('')
+    const ic = screen.getByText(UZUN)
+    expect(ic.style.getPropertyValue('-webkit-line-clamp'), 'üç satır kırpması kalktı').toBe('')
+    expect(ic.style.whiteSpace).toBe('nowrap')
+    expect(ic.style.textOverflow).toBe('ellipsis')
+    expect(ic.style.overflow).toBe('hidden')
+    expect(ic.style.minWidth, 'flex çocuğunda üç nokta için').toBe('0px')
+    expect(ic.getAttribute('title'), 'tam metin erişilebilir').toBe(UZUN)
+    expect(ic.textContent, 'metin DOM’da kesilmeden durur').toBe(UZUN)
+  })
+
+  it('seri bağlantısı yokken (düz etiket) ve seri yokken marka etiketi de tek satır ve title taşır', () => {
+    const { container } = render(<ProductCard urun={{ ...URUN, seri: 'Çok Uzun Bir Seri Adı · Kanal Fanı' }} metin={METIN} />)
+    const ic = container.querySelector('[data-etiket-satiri] span') as HTMLElement
+    expect(ic.style.textOverflow).toBe('ellipsis')
+    expect(ic.getAttribute('title')).toBe('Çok Uzun Bir Seri Adı · Kanal Fanı')
+    cleanup()
+    render(<ProductCard urun={{ sku: 'X', ad: 'Ad', marka: 'Venthub', gorseller: [] }} metin={METIN} />)
+    expect(screen.getByText('Venthub').getAttribute('title')).toBe('Venthub')
+  })
+
+  it('URN-336: etiket satırında sabit yer (min-height) yok; seri bağlantısının basma alanı dolgu ve negatif marjla aynı kalır (4 + 18 + 22)', () => {
+    const { container } = render(<ProductCard urun={{ ...URUN, seri: 'Lineo Quiet', onSeri: vi.fn() }} metin={METIN} />)
+    const satir = container.querySelector('[data-etiket-satiri]') as HTMLElement
+    expect(satir.style.minHeight).toBe('')
+    const baglanti = screen.getByText('Lineo Quiet').closest('a') as HTMLElement
+    expect(baglanti.style.padding).toBe('var(--bosluk-4) 0 var(--bosluk-22)')
+    expect(baglanti.style.margin).toBe('calc(-1 * var(--bosluk-4)) 0 calc(-1 * var(--bosluk-22))')
+  })
+
   it('satış kipinde fiyat ve KDV etiketi, fiyatsız üründe fiyat yok; sepete ekle sepet eylemi verir', () => {
     const ekle = vi.fn()
     const { container, rerender } = render(<ProductCard urun={URUN} kip="satis" onEkle={ekle} metin={METIN} />)
@@ -100,6 +145,24 @@ describe('ProductCard', () => {
     expect(ekle).toHaveBeenCalledWith('LQ-150', 'sepet')
     rerender(<ProductCard urun={{ ...URUN, fiyat: null }} kip="satis" metin={METIN} />)
     expect(container.textContent).not.toContain('₺')
+  })
+
+  it('satış kipinde fiyatsız kart teklifNot varsa gerekçeyi yazar; teklif kipinde, fiyatlıda ve gerekçesizde yazmaz (TSR-128)', () => {
+    const NOT = 'Stokta yok, teklif isteyin'
+    const ara = (u: ProductCardUrun, kip: 'teklif' | 'satis') => render(<ProductCard urun={u} kip={kip} metin={METIN} />).container
+    const dolu = ara({ ...URUN, fiyat: null, teklifNot: NOT }, 'satis')
+    expect(dolu.querySelector('[data-ds-teklif-not]')?.textContent).toBe(NOT)
+    expect((dolu.querySelector('[data-ds-teklif-not]') as HTMLElement).style.overflowWrap, 'uzun kırılmaz sözcük kart dışına taşmaz').toBe('anywhere')
+    cleanup()
+    expect(ara({ ...URUN, fiyat: null }, 'satis').querySelector('[data-ds-teklif-not]')).toBeNull()
+    cleanup()
+    expect(ara({ ...URUN, fiyat: null, teklifNot: '' }, 'satis').querySelector('[data-ds-teklif-not]')).toBeNull()
+    cleanup()
+    expect(ara({ ...URUN, fiyat: null, teklifNot: NOT }, 'teklif').textContent).not.toContain(NOT)
+    cleanup()
+    const fiyatli = ara({ ...URUN, teklifNot: NOT }, 'satis')
+    expect(fiyatli.querySelector('[data-ds-teklif-not]')).toBeNull()
+    expect(fiyatli.textContent).toContain('₺1.250,00')
   })
 
   it('ürün yoksa null; ayrıntılı kart ilk değerleri yazar; serinin bağlantısı kartı açmaz', () => {

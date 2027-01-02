@@ -32,7 +32,7 @@
  * veri akışı içindir.
  *
  * ⛔ Yer tutucu değerler (kod `tohum-yer-tutucu`, ad "YER TUTUCU") yalnız gölge içindir; gerçek değerler Katalog paketinden
- * gelecek. Canlıya yazan hiçbir yüzeyde bulunamazlar (src/__tests__/conformance/tohum-yer-tutucu-kapisi.test.ts).
+ * gelecek. Canlıya yazan hiçbir yüzeyde bulunamazlar (src/__tests__/conformance/tohum-degerleri-kapisi.test.ts).
  */
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'

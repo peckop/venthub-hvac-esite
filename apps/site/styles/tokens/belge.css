@@ -148,6 +148,7 @@ html[data-gorsel="2"] [data-panel-shell]:not([data-olcu="mobil"]) [data-gf]:not(
 .vh-tel-ozet-k>b{font-size:var(--size-body-small);color:hsl(var(--text-strong));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vh-tel-ozet-k[data-tik]{cursor:pointer}
 [data-tel-kayit-ust] + [data-baslik-komut] [data-panel-sayfa-ust] :is(h1,[data-panel-sayi-dugme],[data-panel-sayi-cip]){display:none}
+[data-tel-kayit-ust] + [data-baslik-komut] [data-panel-sayfa-ust] [data-panel-geri]{display:none!important} /* Tur 59 (f-VRP53r, IS-TAKIP telefon kabuk başlığı): telefonda kayıt üst çubuğu ‹ gösterdiği için sayfa başlığındaki ikinci ‹ çizilmez; düğmenin satır içi display'ini geçmek için !important */
 .vh-tel-musteri{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-6);padding:7px var(--bosluk-8);border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-dugme);background:hsl(var(--surface-card))}
 .vh-tel-musteri-ad{display:flex;flex-direction:column;min-width:0}
 .vh-tel-musteri-ad>b{color:hsl(var(--text-strong));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

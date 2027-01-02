@@ -1,0 +1,12 @@
+{
+ "aciklama": "OPS-827: Lineo ailesinde katalog_model.teknik.ip_rating canlıda 'IP44' olan 15 yayındaki modelin üretici kataloğundaki koruma sınıfına çekilmesi. Kaynak: Vortice LINEO kataloğu 193047 (Mayıs 2026), kaynak dizini Doc_Pubblicita_Lineo_Range_193047.pdf. Quiet s.18 (17160-17163 IP45, 17164-17166 IPX5), Quiet ES s.12 (17170-17176 IP45), Lineo s.28 (17180-17182 IPX5; 17143-17146 IP44 doğru, dokunulmaz). Katalog dipnotu (s.12, s.18, s.28: 'protection grade refered to ducted units') = koruma sınıfı kanala bağlı ünite içindir. 17163, 17173, 17190-17193 canlıda zaten IP45 (doğru), pakette yok.",
+ "onceki": "IP44",
+ "IP45": [
+  "VRT-17160", "VRT-17161", "VRT-17162",
+  "VRT-17170", "VRT-17171", "VRT-17172", "VRT-17174", "VRT-17175", "VRT-17176"
+ ],
+ "IPX5": [
+  "VRT-17164", "VRT-17165", "VRT-17166",
+  "VRT-17180", "VRT-17181", "VRT-17182"
+ ]
+}

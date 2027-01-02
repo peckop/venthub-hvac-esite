@@ -132,6 +132,9 @@ const BILINEN_KIRMIZI = {
   // tavanını kaldırdı, kapı ona göre güncellendi (MARKA_OLCUTLERI). Liste BOŞ: hedef budur.
 }
 
+/** Sorgu başına üst sınır (ms); bekçi 10 sn'yi aşmasına izin vermez. */
+const STATEMENT_TIMEOUT_MS = 8000
+
 function baglantiDizesi() {
   const d = process.env.SUPABASE_DB_URL
   // ⛔DEĞER BASILMAZ — yalnız VARLIĞI ölçülür. `${VAR:-YOK}` kalıbı değeri yazdırır ve
@@ -274,11 +277,24 @@ async function main() {
    */
   const yerelHedef = /@(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(temizDizi)
   if (yerelHedef) console.log('arama-davranisi: hedef YEREL — TLS aranmadi')
+  // ALT-342 (21 Aralık 13:29-13:36Z kesintisi): postgres rolünün statement_timeout'u YOKTUR (PostgREST'inki var). Yoğun anda
+  // fts_search_products(…, 500) 11-84 sn tuttu ve tek oturum canlıyı 10 dk bloke etti. Sorgu başına sınır: aşan sorgu
+  // "OLCULEMEDI" ile düşer (sessiz yeşil değil), veritabanını tutmaz. Bekçi: INV-CANLI-DB-SQL-SIRA-1.
   const client = new pg.Client({
+    statement_timeout: STATEMENT_TIMEOUT_MS,
     connectionString: temizDizi,
     ssl: !yerelHedef && fs.existsSync(kokSertifika) ? { ca: fs.readFileSync(kokSertifika, 'utf8') } : undefined,
   })
   await client.connect()
+  // ⚠Supavisor başlangıç parametrelerini (statement_timeout dahil) sessizce atabilir (supabase/supavisor#1272, ikinci el): bu yüzden
+  // sınır bağlantıdan SONRA `set` ile de konur ve `show` ile ÖLÇÜLÜR; uygulanmadıysa kapı "sınır var" demez, düşer.
+  // Session kipi (5432 havuz/doğrudan) bu `set`i korur; transaction kipinde (6543) kaybolur, bu kapı session kipi kullanır.
+  await client.query(`set statement_timeout = ${STATEMENT_TIMEOUT_MS}`)
+  const uygulanan = (await client.query('show statement_timeout')).rows[0].statement_timeout
+  console.log(`arama-davranisi: statement_timeout = ${uygulanan}`)
+  if (uygulanan !== `${STATEMENT_TIMEOUT_MS / 1000}s`) {
+    throw new Error(`statement_timeout uygulanmadi (beklenen ${STATEMENT_TIMEOUT_MS / 1000}s, olculen ${uygulanan})`)
+  }
 
   let aktif = 0
   try {

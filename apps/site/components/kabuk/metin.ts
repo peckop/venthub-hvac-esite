@@ -47,4 +47,25 @@ export const PANEL_MODUL_ANAHTARLARI = [
   'ks.baslik', 'ks.ara', 'ks.yeni', 'ks.liste-ara', 'ks.kaydet', 'ks.gez', 'ks.ac', 'ks.sec', 'ks.aralik', 'ks.sekme',
   'ks.komsu', 'ks.kapat', 'ks.yardim', 'ks.akis', 'ks.liste', 'ks.t-bosluk', 'ks.t-tik',
   't.kapat', 't.vazgec',
+  // TSR-268: üst şeridin işlev yüzeyleri (tek kutu, + Yeni, bildirim, yardım, hesap, belge sekmeleri)
+  'cp.ara', 'cp.baslik', 'cp.ipucu-ac', 'cp.ipucu-kapat', 'cp.ipucu-sec', 'cp.kapat', 'cp.kutu', 'cp.sonuc-yok', 'cp.yeni',
+  'cp.yeni-yer-tutucu', 'cp.yer-tutucu', 'cp.g-sayfa', 'cp.g-olustur', 'cp.y-teklif', 'cp.y-siparis', 'cp.y-cari', 'cp.y-urun',
+  'ks.ipucu-yeni', 'pn.alt-bildirim', 'pn.alt-yeni', 'pn.belgeler', 'pn.sekme-degisti', 'pn.sekme-diger', 'pn.sekme-gec',
+  'pn.sekme-hepsi', 'pn.sekme-kapat', 'pn.sekme-oteki', 'pn.sekme-yan', 'pn.sekme-yok', 'pn.bildirim', 'pn.firma',
+  'pn.abonelik', 'pn.kullanicilar', 'pn.cikis', 'bd.baslik', 'yd.baslik', 'yd.alt', 'yd.bos', 'pu.henuz-acik-degil',
+  // TSR-268 kalan farklar: + Yeni listesinin 14 satırı (başlık ve açıklama), bildirim türleri, yardım ekleri, ERP ↔ Mağaza.
+  'cp.g-kaydet', 'cp.y-satinalma', 'cp.y-stok-hareket', 'cp.y-servis', 'cp.y-gorusme', 'cp.y-not', 'cp.y-gorev', 'cp.y-fatura',
+  'cp.y-alis', 'cp.y-tahsilat', 'cp.y-odeme', 'cp.a-teklif', 'cp.a-siparis', 'cp.a-satinalma', 'cp.a-stok-hareket', 'cp.a-servis',
+  'cp.a-gorusme', 'cp.a-not', 'cp.a-gorev', 'cp.a-cari', 'cp.a-urun', 'cp.a-fatura', 'cp.a-alis', 'cp.a-tahsilat', 'cp.a-odeme',
+  'bd.alt', 'bd.k-onay', 'bd.k-onay-sa', 'bd.k-gecen', 'bd.k-borc', 'bd.k-dolacak', 'bd.k-servis', 'bd.k-sevk', 'bd.k-kritik',
+  'bd.k-butce', 'pn.kisayollar', 'yd.ara', 'pn.app-erp', 'pn.app-erp-a', 'pn.app-magaza', 'pn.app-magaza-a', 'pn.uygulamalar',
+  'pn.uyg-degistir',
+  // TSR-268 (prototip ölçüt): hesap menüsü (Ayarlar, Tablolar ferah ↔ sık, Yardım), Ctrl K "Eylemler" grubu, hesap menüsünden açılan bütün yardım konuları.
+  'pn.ayarlar', 'pn.tablo-ferah', 'pn.tablo-sik', 'pn.yardim', 'cp.g-eylem', 'yd.tum', 'yd.tum-alt', 'yd.tum-ara', 'yd.bu-sayfa',
+  // TSR-279: bildirimin satış sürümü türleri (12 tür; adlar site-ek sözlüğünde, listede yoksa tür çizilmez) ve "Bütün konular" boş hâli.
+  'bd.k-gorev', 'bd.k-izlenen', 'bd.k-bekleyen', 'yd.tum-bos',
+  // STS-143: hesap panelinin grup başlıkları (HESAP · GÖRÜNÜM · YARDIM · OTURUM).
+  'pn.hg-hesap', 'pn.hg-gorunum', 'pn.hg-yardim', 'pn.hg-oturum',
+  // STS-143: hesap panelinin başlığı (sitenin marka adı) ve alt satırı ("Panel").
+  'ds.genel-kapak-ust', 'pn.panel',
 ] as const

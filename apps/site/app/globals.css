@@ -53,3 +53,52 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* TSR-154: Tailwind preflight `html{line-height:1.5}` verir, prototipte yoktur (tarayıcı varsayılanı `normal`). Preflight'ı geçersiz
+ * kılan tek ortak satır burada (preflight'tan sonra, katmansız); `styles/tokens/*.css` kaynaktan kopyalanır, elle düzenlenmez. */
+html {
+  line-height: normal;
+}
+
+/* URN-336: ana sayfa "Son baktıklarınız" yer tutucusu. Şerit tarayıcı kaydından hidrasyon sonrası gelir; geçmişi olan ziyaretçide boyamadan önce
+ * çalışan betik (`lib/katalog/sayfa/son-gez-on-isaret.ts`) `<html data-vh-son>` yazar ve yer tutucu şerit yüksekliği kadar yer ayırır
+ * (canlı ölçüm 1366: şerit 475,6 → kart min-height kalkınca 458; 375: 401,7 → 367). Kayıt yoksa `display: none`: aralık ve yer ayrılmaz.
+ * 768 eşiği `urun-seridi.tsx` KART_ENI (`useMobil`) ile aynıdır. */
+[data-as-son-yer] {
+  display: none;
+}
+html[data-vh-son] [data-as-son-yer] {
+  display: block;
+  min-height: 367px;
+}
+@media (min-width: 768px) {
+  html[data-vh-son] [data-as-son-yer] {
+    min-height: 458px;
+  }
+}
+
+/* URN-410: telefonda alt bilgi altı pay sayfa türüne göre değişir (prototip SiteShell `altPay`: ana sayfa, Ürünler, Markalar, Marka 98; kategori, tür ve seri/aile
+ * sayfalarında yüzen ağaç düğmesi için +56 = 154). Sayfa kabı `<main data-alt-pay="yuzen">` işareti taşır; alt bilgi kabuğunda (`site-alt-bant.tsx`
+ * `mb-bosluk-96`) kardeş seçiciyle 154'e çıkar. Eşik 768 (md). */
+@media (max-width: 767.98px) {
+  div:has(> main[data-alt-pay='yuzen']) + footer {
+    margin-bottom: calc(var(--bosluk-96) + var(--bosluk-56) + var(--bosluk-2));
+  }
+}
+
+/* URN-410: prototip telefonda sayfanın yatay taşmasını keser (katalog.js 'vh-yatay-kirp': dokunmatik ya da genişlik <= 520). Seri ve aile sayfalarında DS ses
+ * kıyası (SoundCompare) 44 px'lik üçüncü sütuna 86 px yazı koyar ve sayfa 5 px yana kayıyordu (375'te ölçüldü); prototipte aynı taşma kesilir.
+ * Kaydırma kilidi (gövdeye overflow: hidden yazılınca) bozulmasın diye prototipteki iki istisna aynen taşındı. */
+@media (pointer: coarse), (max-width: 520px) {
+  html,
+  body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+  html:has(> body[style*='overflow: hidden']) {
+    overflow: hidden !important;
+  }
+  body[style*='overflow: hidden'] {
+    overflow: visible !important;
+  }
+}

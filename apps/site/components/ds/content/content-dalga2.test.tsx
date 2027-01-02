@@ -102,6 +102,15 @@ describe('TermText', () => {
     expect(document.activeElement).toBe(d)
     expect((await axe(container)).violations).toEqual([])
   })
+  it('açık tanım kutusu 330 px (prototip: içerik 300 + dolgu 30; Tasarım 23 Aralık ölçümü)', () => {
+    const { container } = render(<TermText as="p" metin="EC motor" terimler={terimler} />)
+    fireEvent.click(screen.getByRole('button', { name: 'EC' }))
+    const kutu = container.querySelector('[role="tooltip"]') as HTMLElement
+    expect(kutu.getAttribute('style')).toContain('330px')
+    expect(kutu.getAttribute('style')).not.toContain('300px')
+    // jsdom iç içe min()/calc()'ı bozar; 375'te 80vw = 300 olduğundan genişlik vw'ye dolgu payı eklenerek (calc(80vw + 30px)) tam 330 kalır: kaynak dizgesi.
+    expect(readFileSync(path.join(__dirname, 'TermText.tsx'), 'utf8')).toContain("width: 'min(330px, calc(80vw + 30px))'")
+  })
   it('boş metinde çizilmez', () => {
     const { container } = render(<TermText metin="" />)
     expect(container.firstChild).toBeNull()
@@ -122,6 +131,14 @@ describe('BrandStory', () => {
     expect(ld.name).toBe('Vortice')
     expect(ld.foundingDate).toBe('1954')
     expect((await axe(container)).violations).toEqual([])
+  })
+  it('kaynaklar varsayılan kapalı, kaynakAcik ile açık başlar (MRK-31)', () => {
+    const p = [{ m: 'Kuruluş öyküsü', k: ['https://www.ornek.com/a'] }]
+    const kapali = render(<BrandStory baslik="Marka" kaynakBaslik="Kaynaklar" paragraf={p} />)
+    expect(kapali.getByRole('button', { name: /Kaynaklar/ }).getAttribute('aria-expanded')).toBe('false')
+    kapali.unmount()
+    const acik = render(<BrandStory baslik="Marka" kaynakBaslik="Kaynaklar" paragraf={p} kaynakAcik />)
+    expect(acik.getByRole('button', { name: /Kaynaklar/ }).getAttribute('aria-expanded')).toBe('true')
   })
   it('hiç kaynaklı öğe yoksa bölüm çizilmez', () => {
     const { container } = render(<BrandStory baslik="Marka" kaynakBaslik="Kaynaklar" paragraf={[{ m: 'x', k: [] }]} />)
@@ -153,6 +170,14 @@ describe('ArticleBody', () => {
     expect(screen.getByRole('link', { name: /Fan/ }).getAttribute('href')).toBe('/fan')
     expect(container.querySelector('sup')?.textContent).toBe('[1]')
     expect((await axe(container)).violations).toEqual([])
+  })
+  it('tablo hücreleri içerik kutusu modelinde: minWidth 110/140 px padding hariç (prototip bundle.js:29736-29800, 375 px tablo genişliği 468,2)', () => {
+    const { container } = render(oge)
+    const hucreler = [...container.querySelectorAll('td')] as HTMLElement[]
+    expect(hucreler.length).toBeGreaterThan(0)
+    for (const td of hucreler) expect(td.style.boxSizing).toBe('content-box')
+    expect(hucreler[0]?.style.minWidth).toBe('110px')
+    expect(hucreler[1]?.style.minWidth).toBe('140px')
   })
   it('kontrol listesi sayar ve temizlenir', async () => {
     const { container } = render(<ArticleBody bloklar={[{ t: 'kl', li: ['bir', 'iki'] }]} metin={METIN} />)

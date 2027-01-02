@@ -1,0 +1,907 @@
+{
+ "paket": "ktl330-besleme",
+ "onay_no": "943",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "OPS-943 paketi (KTL-330): besleme. Prototipte 50/60 Hz ya da gerilim aralığı yazan, canlıda frequency_alt_hz, frequency_hz, min-max gerilim BOŞ olan modeller; değer kaynağı prototip (OPS-936), üretici PDF seri düzeyinde doğrular (sütun başlığı; sayfa görseli açılmadı). Prototipte olmayıp yalnız PDF te bulunan model pakete girmez. Pakette OLMAYAN: VRT-16140 ve 16120 (iki üretici belgesi çelişiyor), VRT-10930, vorticel-a-e-es 41228..41231 (OPS-832 emri), qbk-sal-kc-evo ve vorticel-e gerilim metinleri. Yalnız boş hücreye yazılır; UnoPIM e yazım yok.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-kaynak-3857/teknik-degerler-2026-11-03.json",
+   "sha256": "5fa9d852e01436da86d21ecd5b7fae83fbadca393ec3da1f47f7590b4fcb830d"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_model.teknik.frequency_alt_hz": {
+   "tur": "sayi",
+   "min": 50,
+   "max": 60
+  },
+  "katalog_model.teknik.frequency_hz": {
+   "tur": "sayi",
+   "min": 50,
+   "max": 60
+  },
+  "katalog_model.teknik.min_voltage_v": {
+   "tur": "sayi",
+   "min": 100,
+   "max": 480
+  },
+  "katalog_model.teknik.max_voltage_v": {
+   "tur": "sayi",
+   "min": 100,
+   "max": 480
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_model.teknik.frequency_alt_hz": 64,
+  "katalog_model.teknik.frequency_hz": 16,
+  "katalog_model.teknik.min_voltage_v": 8,
+  "katalog_model.teknik.max_voltage_v": 8
+ },
+ "beklenen_hedef": 64,
+ "satirlar": [
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12431",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12431",
+   "hucre": "teknik.min_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 220,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12431",
+   "hucre": "teknik.max_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 240,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12432",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12432",
+   "hucre": "teknik.min_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 220,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12432",
+   "hucre": "teknik.max_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 240,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12434",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12434",
+   "hucre": "teknik.min_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 220,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12434",
+   "hucre": "teknik.max_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 240,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12435",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12435",
+   "hucre": "teknik.min_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 220,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12435",
+   "hucre": "teknik.max_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 240,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12436",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12436",
+   "hucre": "teknik.min_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 220,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12436",
+   "hucre": "teknik.max_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 240,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12437",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12437",
+   "hucre": "teknik.min_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 220,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12437",
+   "hucre": "teknik.max_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 240,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12443",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12443",
+   "hucre": "teknik.min_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 220,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12443",
+   "hucre": "teknik.max_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 240,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12444",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12444",
+   "hucre": "teknik.min_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 220,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-12444",
+   "hucre": "teknik.max_voltage_v",
+   "beklenen_eski": null,
+   "yeni": 240,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50–60 Hz\"; üretici PDF seri düzeyinde doğruluyor: vortice-brochure-mev.pdf s.17 (başlık V~50-60HZ, 220-240)",
+   "alinti": "220–240 V · 50–60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15271",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"230 V · 50/60 Hz · tek fazlı\"; üretici PDF seri düzeyinde doğruluyor: Roof Fans 189882 s.27-28 (Single-phase 230V / 50-60Hz)",
+   "alinti": "230 V · 50/60 Hz · tek fazlı"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15272",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"230 V · 50/60 Hz · tek fazlı\"; üretici PDF seri düzeyinde doğruluyor: Roof Fans 189882 s.27-28 (Single-phase 230V / 50-60Hz)",
+   "alinti": "230 V · 50/60 Hz · tek fazlı"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15273",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"230 V · 50/60 Hz · tek fazlı\"; üretici PDF seri düzeyinde doğruluyor: Roof Fans 189882 s.27-28 (Single-phase 230V / 50-60Hz)",
+   "alinti": "230 V · 50/60 Hz · tek fazlı"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15274",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"230 V · 50/60 Hz · tek fazlı\"; üretici PDF seri düzeyinde doğruluyor: Roof Fans 189882 s.27-28 (Single-phase 230V / 50-60Hz)",
+   "alinti": "230 V · 50/60 Hz · tek fazlı"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-15275",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"230 V · 50/60 Hz · tek fazlı\"; üretici PDF seri düzeyinde doğruluyor: Roof Fans 189882 s.27-28 (Single-phase 230V / 50-60Hz)",
+   "alinti": "230 V · 50/60 Hz · tek fazlı"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16098",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16098",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16099",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16099",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16107",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Commercial ventilation in line fans_1 s.33 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16108",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Commercial ventilation in line fans_1 s.33 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16109",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Commercial ventilation in line fans_1 s.33 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16121",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16121",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16122",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16122",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16133",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16133",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16134",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16134",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16135",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16135",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16136",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16136",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16137",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16137",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.79 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16141",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16141",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16142",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16142",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16153",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Commercial ventilation in line fans_1 s.33 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16155",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Commercial ventilation in line fans_1 s.33 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16156",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Commercial ventilation in line fans_1 s.33 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16157",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Commercial ventilation in line fans_1 s.33 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16183",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16183",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16184",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16184",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16185",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16185",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16186",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16186",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16187",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16187",
+   "hucre": "teknik.frequency_hz",
+   "beklenen_eski": null,
+   "yeni": 50,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.85 (başlık V~50/60, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16257",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.61 (V~50/60 HZ, 220-240 (10V))",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16258",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.61 (V~50/60 HZ, 220-240 (10V))",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16259",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.61 (V~50/60 HZ, 220-240 (10V))",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16277",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.61 (V~50/60 HZ, 220-240 (10V))",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16278",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.61 (V~50/60 HZ, 220-240 (10V))",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16279",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.61 (V~50/60 HZ, 220-240 (10V))",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16280",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.61 (V~50/60 HZ, 220-240 (10V))",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-16281",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: In-Line Fans Range 191875 s.61 (V~50/60 HZ, 220-240 (10V))",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-17143",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Lineo Range 193047 s.28 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-17144",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Lineo Range 193047 s.28 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-17145",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Lineo Range 193047 s.28 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-17146",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Lineo Range 193047 s.28 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-17170",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Lineo Quiet katalog s.12 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-17171",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Lineo Quiet katalog s.12 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-17172",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Lineo Quiet katalog s.12 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-17174",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Lineo Quiet katalog s.12 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-17175",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Lineo Quiet katalog s.12 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-17176",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Lineo Quiet katalog s.12 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-17180",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Lineo Range 193047 s.28 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-17181",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Lineo Range 193047 s.28 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-17182",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"220–240 V · 50/60 Hz\"; üretici PDF seri düzeyinde doğruluyor: Lineo Range 193047 s.28 (başlık V~50/60HZ, 220-240)",
+   "alinti": "220–240 V · 50/60 Hz"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-61181",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"100–240 V · 50/60 Hz (tek faz)\"; üretici PDF seri düzeyinde doğruluyor: Industrial ceiling fans HVLS 194582 s.11 (V~50/60 HZ, 100-240V 50/60)",
+   "alinti": "100–240 V · 50/60 Hz (tek faz)"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-61182",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"100–240 V · 50/60 Hz (tek faz)\"; üretici PDF seri düzeyinde doğruluyor: Industrial ceiling fans HVLS 194582 s.11 (V~50/60 HZ, 100-240V 50/60)",
+   "alinti": "100–240 V · 50/60 Hz (tek faz)"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-61186",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"200–480 V · 50/60 Hz (üç faz)\"; üretici PDF seri düzeyinde doğruluyor: Industrial ceiling fans HVLS 194582 s.11 (V~50/60 HZ, 100-240V 50/60)",
+   "alinti": "200–480 V · 50/60 Hz (üç faz)"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-61187",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"200–480 V · 50/60 Hz (üç faz)\"; üretici PDF seri düzeyinde doğruluyor: Industrial ceiling fans HVLS 194582 s.11 (V~50/60 HZ, 100-240V 50/60)",
+   "alinti": "200–480 V · 50/60 Hz (üç faz)"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-61188",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"200–480 V · 50/60 Hz (üç faz)\"; üretici PDF seri düzeyinde doğruluyor: Industrial ceiling fans HVLS 194582 s.11 (V~50/60 HZ, 100-240V 50/60)",
+   "alinti": "200–480 V · 50/60 Hz (üç faz)"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-61189",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"200–480 V · 50/60 Hz (üç faz)\"; üretici PDF seri düzeyinde doğruluyor: Industrial ceiling fans HVLS 194582 s.11 (V~50/60 HZ, 100-240V 50/60)",
+   "alinti": "200–480 V · 50/60 Hz (üç faz)"
+  },
+  {
+   "tablo": "katalog_model",
+   "anahtar": "VRT-61190",
+   "hucre": "teknik.frequency_alt_hz",
+   "beklenen_eski": null,
+   "yeni": 60,
+   "kaynak": "Prototip teknik-degerler-2026-11-03.json besleme = \"200–480 V · 50/60 Hz (üç faz)\"; üretici PDF seri düzeyinde doğruluyor: Industrial ceiling fans HVLS 194582 s.11 (V~50/60 HZ, 100-240V 50/60)",
+   "alinti": "200–480 V · 50/60 Hz (üç faz)"
+  }
+ ]
+}

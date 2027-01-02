@@ -59,8 +59,8 @@ tr.vh-tablo-grup>td{padding:0 var(--bosluk-8);background:hsl(var(--surface-subtl
 .vh-rail-ad{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:break-word;line-height:1.2;text-align:start} /* 11-30 d-10: uzun görünüm adı kesilmez, iki satıra iner */
 .vh-rail-oge{padding-block:var(--bosluk-2);min-width:0;box-sizing:border-box} /* f-96: × düğmeli satırda öge en uzun kelimeye kilitlenip sayıyı rayın dışına itiyordu; şimdi ad kırılır, sayı görünür */
 .vh-rail-n{flex:none;color:hsl(var(--text-muted));font-variant-numeric:tabular-nums}
-.vh-rail-haplar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--bosluk-4)}
-.vh-rail-hap{min-height:var(--hedef-min);padding:0 var(--bosluk-4);border:var(--cizgi-ince) solid hsl(var(--border-control));border-radius:var(--radius-kucuk);background:hsl(var(--surface-subtle));font:inherit;font-weight:600;color:hsl(var(--text-body));white-space:nowrap;cursor:pointer}
+.vh-rail-haplar{display:flex;flex-wrap:wrap;gap:var(--bosluk-4)} /* VRP-12 taşma taraması: hap sığmazsa alt satıra iner (eski: üç eşit sütun, "30 gün" taşıyordu) */
+.vh-rail-hap{min-height:var(--hedef-min);padding:0 var(--bosluk-4);border:var(--cizgi-ince) solid hsl(var(--border-control));border-radius:var(--radius-kucuk);background:hsl(var(--surface-subtle));font:inherit;font-weight:600;color:hsl(var(--text-body));white-space:nowrap;cursor:pointer;flex:1 1 auto;min-width:max-content}
 .vh-rail-hap[aria-pressed="true"]{background:hsl(var(--primary-navy));border-color:hsl(var(--primary-navy));color:hsl(var(--text-on-dark))}
 
 /* Yerleşik önizleme (RecordPeek yerinde) */
@@ -124,3 +124,16 @@ tr.vh-tablo-grup>td{padding:0 var(--bosluk-8);background:hsl(var(--surface-subtl
 /* 12-08 s-17 (telefon taraması, Recep onayı): telefon kabuğunda süzgeç sütunu (Görünümler, Marka…) listenin üstüne iner; yan yana kalınca tablo/kart 170 px'e sıkışıyordu (Takip, Ürünler…). Teklifler'in kendi telefon listesi (vh-tel-liste) ayrı. */
 [data-panel-shell][data-olcu="mobil"] .vh-liste-yan,[data-panel-shell][data-olcu="mobil"] .vh-tablo-alan[data-sol]{grid-template-columns:minmax(0,1fr);height:auto}
 [data-panel-shell][data-olcu="mobil"] .vh-liste-yan>.vh-rail,[data-panel-shell][data-olcu="mobil"] .vh-tablo-alan[data-sol]>.vh-rail{height:auto;min-height:0}
+
+/* VRP-12 tablo standardı (Recep 12-10: "sütunlar sütun gibi görünmüyor; bir düzenleme yap, her yerde aynı anda yansısın"). Bütün panel tablolarında — liste tablosu (DataTable), teklif kalemleri (QuoteLineTable), teklif tablosu (pt-tablo) — başlık ve satır hücreleri ince dikey çizgiyle ayrılır; başlık satırı gövdeden belirgin çizgiyle ayrılır. Grup satırı özeti kendi sütununun altında (DataTable g.sagSutun, DS paketi). Tek yer burası.
+ * !important yalnız teklif kalemlerinde: QuoteLineTable hücre çizgisini satır içi stille veriyor. */
+[data-dt-tablo] table th + th,[data-dt-tablo] table td + td,.pt-tablo th + th,.pt-tablo td + td{border-left:var(--cizgi-ince) solid hsl(var(--border-row))}
+[data-quote-lines] th + th,[data-quote-lines] td + td{border-left:var(--cizgi-ince) solid hsl(var(--border-row)) !important}
+[data-dt-tablo] table thead th,.pt-tablo thead th{border-bottom:var(--cizgi-orta, 1.5px) solid hsl(var(--border-control))}
+[data-quote-lines] thead th{border-bottom:var(--cizgi-orta, 1.5px) solid hsl(var(--border-control)) !important}
+[data-dt-tablo] tr.vh-tablo-grup > td + td{border-left-color:transparent}
+/* VRP-15 (OPS-670): Teklifler listesinde numara işlemler menüsünü açan düğme; görünüşü eski bağlantı gibi (çerçevesiz, lacivert, kalın). Yalnız Teklifler sayfası (Takip'teki satır düğmeleri çerçeveli kalır). */
+[data-vh-panel-teklifler] [data-dt-dugme] button{min-height:0 !important;padding:var(--bosluk-2) var(--bosluk-4) !important;border-color:transparent !important;background:transparent !important;color:hsl(var(--primary-navy)) !important;font-weight:600 !important;box-shadow:none !important} /* !important: DS Button stili satır içinde */
+[data-vh-panel-teklifler] [data-dt-dugme] button:hover{background:hsl(var(--surface-inset)) !important;text-decoration:underline}
+[data-vh-panel-teklifler] .vh-pano-k-no[data-no-menu-dugme]:hover{text-decoration:underline}
+[data-vh-panel-teklifler] .vh-pano-k-no[data-no-menu-dugme]:focus-visible{outline:var(--cizgi-kalin, 2px) solid hsl(var(--primary-navy));outline-offset:2px;border-radius:var(--radius-kucuk)}

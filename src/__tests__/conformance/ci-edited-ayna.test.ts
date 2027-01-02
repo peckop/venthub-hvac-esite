@@ -311,6 +311,14 @@ const HEP_KOSAN_BEKLENTISI: HepKosanBeklentisi[] = [
     },
     anahtarlar: ['name', 'if', 'env', 'run'],
   },
+  // ARC-424 (OPS-786): PR şartname kapısı. Yalnız PR olayında; gövde yalnız env'den; koşulsuz çalışır (ayna koşulu taşırsa düzenleme koşusunda atlanırdı), `continue-on-error` yok.
+  {
+    ad: 'PR şartname kapısı (OPS-786)',
+    kosul: PR_KOSULU,
+    run: 'run: node scripts/board/pr-sartname-kapisi.cjs',
+    env: { PR_GOVDE: '${{ github.event.pull_request.body }}' },
+    anahtarlar: ['name', 'if', 'env', 'run'],
+  },
   // ALT-181 (ALT-177): yönlendirme tablosu kapısı. Salt-okuma, olaydan bağımsız; koşulsuz çalışır (ayna koşulu taşırsa düzenleme koşusunda atlanırdı), `continue-on-error` yok.
   {
     ad: 'Yönlendirme tablosu kapısı (ALT-181)',
@@ -362,7 +370,7 @@ const HEP_KOSAN = HEP_KOSAN_BEKLENTISI.map((h) => h.ad)
 
 /** `ci` işinde bulunabilecek job düzeyi anahtarlar: BAŞKASI (özellikle `if`) işin kendisini atlatabilir ya da yetkisini değiştirir. */
 const IS_ANAHTARLARI = ['runs-on', 'timeout-minutes', 'defaults', 'steps']
-const ZAMAN_ASIMI = "timeout-minutes: ${{ github.event.action == 'edited' && 30 || 15 }}"
+const ZAMAN_ASIMI = 'timeout-minutes: 30'
 /** ALT-161: master push grubu SHA başına, iptal yalnız push dışı olaylarda (master koşuları birbirini iptal etmez). */
 const CONCURRENCY = [
   "group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}${{ github.event.action == 'edited' && '-edited' || '' }}",
@@ -980,7 +988,7 @@ function isDuzeyiniDenetle(metin: string): string[] {
   }
   const sure = anahtarlar.filter((k) => k.anahtar === 'timeout-minutes')
   if (sure.length !== 1 || `timeout-minutes: ${sure[0].deger}` !== ZAMAN_ASIMI) {
-    ihlal.push('timeout-minutes edited için 30, diğerleri için 15 olmalı (ayna tam koşuyu bekleyebilir ve gerekirse paketin tamamını koşar)')
+    ihlal.push('timeout-minutes 30 olmalı (edited tam koşuyu bekleyebilir; pull_request kuyrukta shard bekler, ALT-352)')
   }
   const varsayilan = anahtarlar.find((k) => k.anahtar === 'defaults')
   if (varsayilan) {
@@ -1246,8 +1254,8 @@ const BOZULMALAR: readonly Bozulma[] = [
   { ad: 'job düzeyi `continue-on-error: true`', boz: (c) => isaAnahtarEkle(c, 'continue-on-error: true'), beklenen: ['job düzeyi `continue-on-error`'] },
   { ad: 'job düzeyi `needs:`', boz: (c) => isaAnahtarEkle(c, 'needs: [baska-is]'), beklenen: ['beklenmeyen job düzeyi anahtar `needs`'] },
   { ad: 'job düzeyi `permissions: write-all`', boz: (c) => isaAnahtarEkle(c, 'permissions: write-all'), beklenen: ['job düzeyi `permissions`', 'yazma yetkisi'] },
-  { ad: 'job `timeout-minutes` silinir', boz: (c) => isAnahtariniSil(c, 'timeout-minutes'), beklenen: ['ci işinde `timeout-minutes` yok', 'timeout-minutes edited için 30'] },
-  { ad: 'job `timeout-minutes` 30 yerine 15 olur', boz: (c) => isIciSatiriYaz(c, ZAMAN_ASIMI, '    timeout-minutes: 15'), beklenen: ['timeout-minutes edited için 30'] },
+  { ad: 'job `timeout-minutes` silinir', boz: (c) => isAnahtariniSil(c, 'timeout-minutes'), beklenen: ['ci işinde `timeout-minutes` yok', 'timeout-minutes 30 olmalı'] },
+  { ad: 'job `timeout-minutes` 30 yerine 15 olur (ALT-352 sahte kırmızı)', boz: (c) => isIciSatiriYaz(c, ZAMAN_ASIMI, '    timeout-minutes: 15'), beklenen: ['timeout-minutes 30 olmalı'] },
   { ad: 'job `defaults.run.shell: bash` silinir (pipefail düşer)', boz: (c) => isAnahtariniSil(c, 'defaults'), beklenen: ['ci işinde `defaults` yok', 'defaults.run.shell: bash'] },
   { ad: 'job `defaults.run.shell` bash yerine sh olur', boz: (c) => isIciSatiriYaz(c, 'shell: bash', '        shell: sh'), beklenen: ['defaults.run.shell: bash'] },
 
@@ -1704,8 +1712,12 @@ describe('INV-CI-EDITED-1 — edited aynası ci iş akışına doğru bağlı', 
 
   it('ALT-161: e2e-smoke.yml de master push koşularını iptal etmez (SHA grubu, iptal yalnız push dışı)', () => {
     const e2e = readFileSync(path.join(KOK, '.github/workflows/e2e-smoke.yml'), 'utf8').replace(/\r\n/g, '\n')
-    expect(e2e).toContain("  group: e2e-smoke-${{ github.event_name == 'push' && github.sha || github.ref }}\n")
-    expect(e2e).toContain("  cancel-in-progress: ${{ github.event_name != 'push' }}\n")
+    expect(e2e).toContain(
+      "  group: e2e-smoke-${{ github.event_name == 'push' && github.sha || github.event_name == 'pull_request' && github.ref || github.run_id }}\n",
+    )
+    expect(e2e).toContain("  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n")
+    // ALT-348: zamanlı/elle koşu aynı ref grubunu paylaşıp birbirini iptal etmemeli (grupta run_id olmalı).
+    expect(/^ {2}group: e2e-smoke-.*github\.run_id \}\}$/m.test(e2e), 'grup anahtarında run_id yok').toBe(true)
     expect(e2e, 'eski koşulsuz iptal geri gelmiş').not.toMatch(/^ {2}cancel-in-progress: true$/m)
   })
 

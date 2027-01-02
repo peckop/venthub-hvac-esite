@@ -1,0 +1,79 @@
+{
+ "paket": "ktl173-ucuncu-grup-aksesuar",
+ "onay_no": "931",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-173 üçüncü grup (prototipte dolu, canlıda boş) kuru paketi: yalnız vortice-lineo-quiet-es seri_kaydi.aksesuar (4 öğe). Kaynak: prototip icerik/seri-kaydi-lineo-quiet-es.json bloklar[2] \"Aksesuarlar\"; öğelerin kod ve model eşlemesi Lineo kataloğu 193047 (Mayıs 2026) s.15 ile birebir doğrulandı (POT-IT 12826 ve POT 12828: 17170–17176; C TEMP 12992, C SMOKE 12993, C HCS 12994, C PIR 12998, C TIMER 12999: tüm ürünler). Yalnız boş seri_kaydi.aksesuar yazılır; dolu hücre ezilmez. Pakette OLMAYAN üçüncü grup kalemleri: 6 seride ölçü (yanlış pozitif: canlı olcu_cizimi çizim ve olcuYeri=cizim ile prototiple aynı) ve 12 modelin eğrisi (hepsi \"tablo noktası eğri üstünde\" sınamasında kaldı; ayrı satır listesi OPS mesajında).",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:\\tmp\\ops653\\site\\vitrin\\assets\\icerik\\seri-kaydi-lineo-quiet-es.json",
+   "sha256": "5acbb9cb72cbd10dd17eef68d75b3b31f7008aa15921a82a67214b12a0af29d5"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.seri_kaydi.aksesuar": {
+   "tur": "nesne"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.seri_kaydi.aksesuar": 1
+ },
+ "beklenen_hedef": 1,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-lineo-quiet-es",
+   "hucre": "seri_kaydi.aksesuar",
+   "beklenen_eski": null,
+   "yeni": {
+    "kaynak": {
+     "tr": "Vortice LINEO kataloğu, Mayıs 2026 · s.15",
+     "en": "Vortice LINEO catalogue, May 2026 · p.15"
+    },
+    "ogeler": [
+     {
+      "b": {
+       "tr": "POT-IT · 12826",
+       "en": "POT-IT · 12826"
+      },
+      "t": {
+       "tr": "Potansiyometre, UNI 503 gömme kutuya. Quiet ES modelleri (17170–17176) için.",
+       "en": "Potentiometer for a UNI 503 flush box. For the Quiet ES models (17170–17176)."
+      }
+     },
+     {
+      "b": {
+       "tr": "POT · 12828",
+       "en": "POT · 12828"
+      },
+      "t": {
+       "tr": "Potansiyometre, DIN gömme kutuya. Quiet ES modelleri (17170–17176) için.",
+       "en": "Potentiometer for a DIN flush box. For the Quiet ES models (17170–17176)."
+      }
+     },
+     {
+      "b": {
+       "tr": "C TEMP · 12992 / C SMOKE · 12993",
+       "en": "C TEMP · 12992 / C SMOKE · 12993"
+      },
+      "t": {
+       "tr": "Sıcaklık sensörü ve hava kalitesi sensörü. Tüm modeller için.",
+       "en": "Temperature sensor and air quality sensor. For all models."
+      }
+     },
+     {
+      "b": {
+       "tr": "C HCS · 12994 / C PIR · 12998 / C TIMER · 12999",
+       "en": "C HCS · 12994 / C PIR · 12998 / C TIMER · 12999"
+      },
+      "t": {
+       "tr": "Bağıl nem sensörü, pasif kızılötesi (hareket) sensörü ve zamanlayıcı. Tüm modeller için.",
+       "en": "Relative humidity sensor, passive infrared (motion) sensor and timer. For all models."
+      }
+     }
+    ]
+   },
+   "kaynak": "prototip icerik/seri-kaydi-lineo-quiet-es.json bloklar[2] \"Aksesuarlar\" (kaynak: Vortice LINEO kataloğu, Mayıs 2026 · s.15); kaynak dizini Doc_Pubblicita_Lineo_Range_193047 s.15 ile kodlar doğrulandı",
+   "alinti": "CONTROLLERS - LINEO QUIET ES: POT-IT 12826 / POT 12828 (17170…17176), C TEMP 12992, C SMOKE 12993, C HCS 12994, C PIR 12998, C TIMER 12999 (ALL PRODUCTS)"
+  }
+ ]
+}

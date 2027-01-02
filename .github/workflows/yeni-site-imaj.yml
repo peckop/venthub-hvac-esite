@@ -4,6 +4,10 @@
 # ⚠ SIR YOK: imaja yalnız halka açık NEXT_PUBLIC_SUPABASE_* değerleri girer (canlı imajla aynı depo değişkenleri).
 #   GHCR'a yalnız GITHUB_TOKEN ile yazılır. Coolify sırrı yalnız dağıtım adımına girer.
 # ⚠ DİZİNE KAPALI: VENTHUB_YAYIN derleme argümanı VERİLMEZ; imaj her yanıta X-Robots-Tag noindex koyar.
+# SÜRÜM İŞARETİ (ALT-317): `GIT_SHA=${{ github.sha }}` derleme argümanı /api/health yanıtındaki `surum` olur; canlı tarayıcı testleri
+# (yeni-site-canli.yml) bu iş akışı BAŞARIYLA bitince tetiklenir ve `surum` bu commit olana kadar bekler. Bu iş akışının `name:`
+# değeri o iş akışının `workflow_run` tetiğiyle birebir eşleşmelidir (yeniden adlandırılırsa canlı testler hiç koşmaz;
+# INV-YENI-SITE-CANLI-1 bunu ölçer).
 #
 # Tetik: PR'da yalnız DERLER (itmez); master'a itme ve elle tetikleme `:sha-<kısa>` ve `:latest` iter, sonra
 # Coolify'daki yeni site uygulamasına dağıtır (yeni.venthub.com.tr). Yol süzgeci: yalnız yeni siteyi etkileyen dosyalar.
@@ -25,11 +29,25 @@ on:
       - pnpm-workspace.yaml
       - 'src/types/**'
       - .github/workflows/yeni-site-imaj.yml
+  # Elle tetiklemede `onbelleksiz: true` docker katman önbelleğini KULLANMAZ (OPS-752). Niçin: katalog sayfaları
+  # derleme anında üretilir (`[slug]/page.tsx` generateStaticParams; `[lang]/layout.tsx` dynamicParams=false yüzünden
+  # önceden üretilmeyen adres her zaman 404'tür). Kaynak değişmeden yeniden derleme gha önbelleğinden 26 sn'de aynı
+  # imajı verir: katalog sonradan yayına alınsa bile sayfalar boş katalogla üretilmiş hâlde kalır (15 Ara, koşu
+  # 49542644468). Katalog yayını sonrası tek seferlik yeniden üretim için bu girdi kullanılır; kalıcı çözüm
+  # talep üzerine üretim + tazeleme tetiğidir (OPS-752, katalog M3).
   workflow_dispatch:
+    inputs:
+      onbelleksiz:
+        description: 'Docker katman önbelleğini kullanma (katalog yayını sonrası sayfaları yeniden üretmek için)'
+        type: boolean
+        default: false
 
+# ALT-380: yalnız PR'da eski koşu iptal edilir. Master push'ta çalışan imaj derlemesi YARIDA KESİLMEZ (en çok 1 çalışan + 1 bekleyen, bekleyen en yeni
+# sha olur): sık birleşmede her derleme bir sonrakiyle iptal olunca imaj hiç tamamlanmaz, kıyas tabanı (son BAŞARILI koşu) ilerlemez ve her itme
+# tüm ağacı yeniden derlerdi.
 concurrency:
   group: yeni-site-imaj-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Depo PUBLIC: `permissions:` yazılınca varsayılanlar düşer, `contents: read` ZORUNLU.
 permissions:
@@ -39,19 +57,47 @@ permissions:
 jobs:
   imaj:
     name: Yeni site imajı
+    needs: on-karar
+    # Ön karar atlamayı söylediyse kuyruğa girilmez; iptal edilmiş koşuda ve ön işin hatasında/atlanmasında (çıktı boş) imaj işi koşar (fail-open).
+    if: ${{ !cancelled() && needs.on-karar.outputs.atla != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # ALT-425: koşu kendini iptal edebilsin diye `actions: write` (yalnız bu iş; ama işin BÜTÜN adımları bu jetonu görebilir, bu yüzden üçüncü taraf action'lar tam SHA'ya sabit; fork PR'larında GitHub zaten salt okur verir).
+    permissions:
+      contents: read
+      actions: write
+      packages: write
+    # ALT-380 (OPS-846): iki imaj derlemesi (Yeni site imajı + Yayın İmajı) master push'ta ORTAK grupta (canli-db-imaj) ve
+    # `queue: max` ile FIFO sıralanır: canlı veritabanını okuyan iki `next build` üst üste binmez (aynı grupta; PR ve elle koşum kendi grubundadır, orada binebilir) (23 Aralık 13:25, 13:35 ve 14:10
+    # UTC zaman aşımı kümeleri). `queue: max` olmadan GitHub grupta yalnız 1 bekleyen tutar ve sonradan gelen öteki akışın işi bekleyeni DÜŞÜRÜR
+    # (o commit'in imajı hiç üretilmez ve kıyas tabanı ilerlemezdi; yayın bu sırada başka bir commit'ten çıkar, "hiç çıkmaz" değil); `queue: max` en çok 100 bekleyeni FIFO tutar. İş akışı düzeyinde yalnız PR iptal edilir; master push'ta çalışan derleme yarıda kesilmez (en çok 1 çalışan + 1 bekleyen,
+    # bekleyen en yeni sha olur; kıyas tabanı ilerlesin diye). admin-smoke ayrı grupta kalır (ALT-340). PR ve elle koşumda
+    # grup koşuya özeldir (run_id). Bekçi: INV-CANLI-DB-SIRA-1.
+    concurrency:
+      group: ${{ github.event_name == 'push' && 'canli-db-imaj' || format('canli-db-okuma-{0}-{1}', github.workflow, github.run_id) }}
+      cancel-in-progress: false
+      queue: max
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      # ALT-425: sırası gelen koşu, AYNI iş akışının daha yeni bir master koşusu hâlâ bekliyorsa (bu commit'i içerir) derlemez ve kendini İPTAL eder
+      # (başarılı sayılmaz: kıyas tabanı ve canlı test tetiği bozulmasın). En yeni koşu hiçbir zaman atlamaz. Bekçi: INV-IMAJ-YENI-KOSU-1.
+      - name: Daha yeni koşu var mı (atlama)
+        id: yeni
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAJ_IS_AKISI_DOSYASI: yeni-site-imaj.yml
+        run: node scripts/ci/imaj-yeni-kosu-var-mi.cjs
+
       - name: Docker Buildx
+        if: ${{ steps.yeni.outputs.atla != 'true' }}
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: GHCR girişi
-        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+        if: ${{ steps.yeni.outputs.atla != 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -60,11 +106,13 @@ jobs:
 
       - name: İmaj adı (küçük harf)
         id: ad
+        if: ${{ steps.yeni.outputs.atla != 'true' }}
         run: |
           echo "imaj=ghcr.io/${GITHUB_REPOSITORY,,}-site" >> "$GITHUB_OUTPUT"
           echo "kisa=${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
 
       - name: Derle ve (PR değilse) it
+        if: ${{ steps.yeni.outputs.atla != 'true' }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -75,29 +123,80 @@ jobs:
             ${{ steps.ad.outputs.imaj }}:latest
           cache-from: type=gha,scope=yeni-site
           cache-to: type=gha,mode=max,scope=yeni-site
+          no-cache: ${{ github.event_name == 'workflow_dispatch' && inputs.onbelleksiz == true }}
           build-args: |
-            NEXT_PUBLIC_SUPABASE_URL=${{ vars.IMAJ_SUPABASE_URL }}
-            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ vars.IMAJ_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_SUPABASE_URL=${{ github.event_name == 'pull_request' && 'http://127.0.0.1:54321' || vars.IMAJ_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ github.event_name == 'pull_request' && 'ci-sahte-anon-anahtar' || vars.IMAJ_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_BELGE_PDF_KOKU=https://katalog.venthub.com.tr
+            NEXT_PUBLIC_BELGE_KAPAK_KOKU=https://medya.venthub.com.tr
+            NEXT_PUBLIC_SITE_KOKU=${{ vars.IMAJ_SITE_KOKU || 'https://yeni.venthub.com.tr' }}
+            GIT_SHA=${{ github.sha }}
 
       # Dağıtım: canlı imajla aynı kalıp (OPS-286), ayrı uygulama kimliğiyle. COOLIFY_YENI_SITE_UUID değişkeni
       # Coolify'da uygulama açılınca OPS tarafından tanımlanır; tanımsızken dağıtım UYARIYLA atlanır (imaj yine iter).
       - name: Coolify'a dağıt (yeni site)
-        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+        if: ${{ steps.yeni.outputs.atla != 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
         env:
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           COOLIFY_UYGULAMA_UUID: ${{ vars.COOLIFY_YENI_SITE_UUID }}
+        # ALT-462: istek kabulü dağıtımın başarısı DEĞİLDİR. Betik POST /api/v1/deploy sonrası GET /api/v1/deployments/<kimlik> ile durumu okur;
+        # `failed` (ör. disk dolu) sebebiyle HEMEN kırmızı verir. Ayrıntı ve belirsiz-durum kuralı: scripts/ci/coolify-dagitim-bekle.cjs.
+        timeout-minutes: 20
         run: |
           set -euo pipefail
           if [ -z "${COOLIFY_UYGULAMA_UUID}" ]; then
             echo "::warning::COOLIFY_YENI_SITE_UUID tanımsız: imaj itildi, dağıtım atlandı (uygulama henüz açılmadı)"
             exit 0
           fi
-          if [ -z "${COOLIFY_API_TOKEN}" ]; then
-            echo "COOLIFY_API_TOKEN sırrı tanımsız; dağıtım yapılamadı" >&2
-            exit 1
-          fi
-          kod=$(curl -sS -o /tmp/coolify-yanit.json -w '%{http_code}' -X POST \
-            -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
-            "https://coolify.venthub.com.tr/api/v1/deploy?uuid=${COOLIFY_UYGULAMA_UUID}&force=true")
-          echo "Coolify yanıt kodu: ${kod}"
-          [ "${kod}" = "200" ]
+          node scripts/ci/coolify-dagitim-bekle.cjs
+
+      # İptal isteği gitti ama koşu henüz durmadıysa iş BAŞARILI bitemez (atlanan koşu başarılı sayılmamalı, bkz. scripts/ci/imaj-yeni-kosu-var-mi.cjs).
+      - name: Atlanan koşu başarılı bitmesin
+        if: ${{ steps.yeni.outputs.atla == 'true' }}
+        run: |
+          sleep 300
+          echo "::error::atlanan koşu iptal edilemedi" >&2
+          exit 1
+
+  # ALT-492: ÖN KARAR, `canli-db-imaj` grubunun DIŞINDA (iş düzeyinde concurrency yok). Atlama kararı eskiden `canli-db-imaj` sırası BEKLENDİKTEN sonra veriliyordu: her ara commit
+  # kuyrukta dakikalarca bekleyip 25 saniyede kendini iptal ediyordu (30 Aralık 09:02-09:22Z: dört ara koşu, derleme yok).
+  # Burada aynı betik (`imaj-yeni-kosu-var-mi.cjs`, değişmezleri aynı: en yeni koşu atlamaz, açlık sınırı, iptal 202 değilse derler) o sırayı beklemeden koşar.
+  # SINIR (ölçülmüş): iş akışı düzeyindeki `concurrency` (yukarıda) bu işi de bekletir: aynı akışın önceki koşusu `canli-db-imaj` sırasındayken yeni koşunun ön işi
+  # BAŞLAYAMAZ (30 Aralık 3122: 09:08:37'de doğdu, hiç iş başlatmadan 09:10:55'te iptal oldu). Yani kazanç, sırayı bekleyen bir ara koşunun bekleme süresini kısaltmaktır; ara sürümün
+  # gruba girişini önlemez. Grubu kaldırmak sıralamayı bozabilir (eski sürüm yenisinden sonra itilebilir), bu yüzden kaldırılmadı.
+  # FAIL-OPEN: bu iş (checkout dahil) hata verir ya da çıktı üretmezse imaj işi YİNE koşar (atlama yalnız `atla=true` çıktısıyla olur) ve içerideki kontrol aynen kalır.
+  # Yalnız master push'ta koşar (PR ve elle koşum kuyruğa zaten girmez). Bekçi: INV-IMAJ-YENI-KOSU-1.
+  on-karar:
+    name: Ön karar (kuyruğa girmeden)
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    # 7 dk: kapanış adımının `sleep 300`'ü (5 dk) ile çakışmasın.
+    timeout-minutes: 7
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      atla: ${{ steps.on-yeni.outputs.atla }}
+    steps:
+      # continue-on-error: checkout düşerse iş kırmızı bitmez; çıktı boş kalır ve imaj işi koşar (fail-open). Düşerse imaj dağıtılırdı ama koşu "success" bitmez, canlı ölçüm atlanırdı.
+      - name: Checkout
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ön karar - daha yeni koşu var mı
+        id: on-yeni
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAJ_IS_AKISI_DOSYASI: yeni-site-imaj.yml
+        run: node scripts/ci/imaj-yeni-kosu-var-mi.cjs
+
+      # İptal isteği gitti ama koşu henüz durmadıysa iş BAŞARILI bitemez (atlanan koşu başarılı sayılmamalı).
+      - name: Ön karar - atlanan koşu başarılı bitmesin
+        if: ${{ steps.on-yeni.outputs.atla == 'true' }}
+        run: |
+          sleep 300
+          echo "::error::atlanan koşu iptal edilemedi" >&2
+          exit 1
