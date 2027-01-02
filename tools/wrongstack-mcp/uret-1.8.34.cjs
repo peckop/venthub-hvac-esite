@@ -92,7 +92,8 @@ function uret() {
   fs.rmSync(KAYNAK, { recursive: true, force: true })
   calistir('git', ['clone', '--depth', '1', '--branch', ETIKET, DEPO, KAYNAK])
   // Etiket taşınabilir (mutable); derlemeden ÖNCE çıkan commit sabitlenen commit mi diye doğrulanır.
-  const cikan = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: KAYNAK, encoding: 'utf8' }).trim()
+  // cwd güvenilmeyen klon OLMAZ (Windows'ta çalıştırılabilir dosya aramasında klon kökü taranabilir): `-C` ile bakılır, cwd bu dizindir.
+  const cikan = execFileSync('git', ['-C', KAYNAK, 'rev-parse', 'HEAD'], { cwd: ARAC, encoding: 'utf8' }).trim()
   if (cikan !== COMMIT) throw new Error(`etiket ${ETIKET} beklenen commit'i göstermiyor: ${cikan} (beklenen ${COMMIT})`)
   const filtre = SUNUCULAR.flatMap((s) => ['--filter', '@wrongstack/' + s + '...'])
   calistir('pnpm', ['install', ...PNPM, ...filtre, '--ignore-scripts'], { cwd: KAYNAK })
