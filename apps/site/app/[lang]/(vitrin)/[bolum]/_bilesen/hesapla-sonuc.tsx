@@ -236,7 +236,7 @@ export function JetSonucu({ h, e, J, JO, sec }: { h: HesapBaglam; e: Eylemler; J
           ...(K ? [[A('ha.jet-kritik'), '≈ ' + f0(K.li, 2) + ' m/s'], [A('ha.jet-kritik-yan'), '≈ ' + f0(K.kennedy, 2) + ' m/s']] as const : []),
           ...(D ? [
             [A('ha.jet-k-tunel'), '≈ ' + f0(D.tunel, 1) + ' Pa'],
-            ...(K ? [[A('ha.jet-k-yangin'), yaklasikYaz(D.yanginVarsayim, f0(D.yangin) + ' Pa')] as const] : []),
+            ...(K ? [[A('ha.jet-k-yangin'), f0(D.yangin) + ' Pa'] as const] : []),
             [A('ha.jet-karsi'), f0(D.karsi, D.karsi % 1 ? 1 : 0) + ' Pa'], [A('ha.jet-k-toplam'), '≈ ' + f0(D.toplam, 1) + ' Pa'],
           ] as const : []),
           [A('jf.hacim'), f0(J.hacim) + ' m³'],
@@ -249,7 +249,6 @@ export function JetSonucu({ h, e, J, JO, sec }: { h: HesapBaglam; e: Eylemler; J
         <p className="ha-not">{A('hs.yaklasik-not')}</p>
       </DetayKutusu>
       {J.uyari.map((k) => <p key={k} className="ha-uyari">{A(k)}</p>)}
-      {D?.yanginVarsayim ? <p className="ha-not">{A('ha.jet-yangin-varsayim', { p: f0(D.yangin) })}</p> : null}
       <p className="ha-not">{tun ? A('ha.jet-tunel-not') : A('ha.ot-itki-not') + ' ' + A('ha.ot-uretici-not')}</p>
       <p className="ha-not">{A('jf.cfd')}</p>
       {jS && u ? (

@@ -172,8 +172,8 @@ export interface JetSonuc {
   girdi: { tip: 'tunel' | 'otopark'; mod: 'duman' | 'normal'; L: number; W: number; H: number; C: number; T: number; pay: number; mevsim: Mevsim; MW: number; karsi: number }
   /** Tünelde duman: kritik hızın ana (Li) ve yan (Kennedy) değeri, m/s; öbür durumlarda null */
   kritik: { li: number; kennedy: number } | null
-  /** Tünelde fanların yendiği basınç, Pa; `yanginVarsayim`: yangın kaybı bir üst güç noktasından alındı. Otoparkta null */
-  kayip: (TunelKaybi & { yanginVarsayim: boolean }) | null
+  /** Tünelde fanların yendiği basınç, Pa. Otoparkta null */
+  kayip: TunelKaybi | null
 }
 
 /** CO üretiminden (g/saat) sınır derişimi aşmayan temiz hava debisi, m³/saat. */
@@ -233,7 +233,7 @@ export const jet = (g: JetGirdi): JetSonuc | JetHata => {
     belirleyen = Q === Qduman && duman ? 'duman' : 'co'
     u = Q / 3600 / Ak; ach = Q / V
     const D = tunelKaybi({ u, L, W, H, yangin: yangin?.kayip ?? 0, karsi })
-    kayip = { tunel: yuv(D.tunel, 1), yangin: D.yangin, karsi: D.karsi, toplam: yuv(D.toplam, 1), yanginVarsayim: yangin?.kayipVarsayim ?? false }
+    kayip = { tunel: yuv(D.tunel, 1), yangin: D.yangin, karsi: D.karsi, toplam: yuv(D.toplam, 1) }
     itki = D.toplam * Ak; kurulum = 'jfKurulumTunel'; kul.push('jfSurtunme', 'jfGirisKayip', 'jfCikisKayip')
   }
   kul.push(kurulum)

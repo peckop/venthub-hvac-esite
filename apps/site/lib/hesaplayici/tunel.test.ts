@@ -26,7 +26,7 @@ describe('kritik hız (MVZ-44 §6 örnek 3)', () => {
     expect(kritikHizKennedy(MW, H, 50, K1)).toBeCloseTo(v, 2)
   })
   it('seçenekler yalnız kaynaklı noktalardır; K1 ve yangın kaybı tablodan, ara değer yok', () => {
-    expect(YANGIN_GUCLERI.map((g) => [g.MW, g.K1, g.kayip, g.kayipVarsayim])).toEqual([[30, 0.74, 20, false], [200, 0.606, 100, false]])
+    expect(YANGIN_GUCLERI.map((g) => [g.MW, g.K1, g.kayip])).toEqual([[30, 0.74, 20], [200, 0.606, 100]])
     expect(yanginGucuBul('30')?.MW).toBe(30)
     for (const v of ['', '0', '40', 'abc', null]) expect(yanginGucuBul(v)).toBeNull()
   })
@@ -55,7 +55,7 @@ describe('jet() tünelde (TSR-340)', () => {
     expect(s).toMatchObject({ hiz: 3.01, belirleyen: 'duman', debiCo: 11004, uyari: ['ha.jet-uy-alt'] })
     expect(s.kritik?.li).toBeCloseTo(3.01, 2)
     expect(s.kritik?.kennedy).toBeCloseTo(2.52, 2)
-    expect(s.kayip).toMatchObject({ tunel: 10.9, yangin: 20, karsi: 0, toplam: 30.9, yanginVarsayim: false })
+    expect(s.kayip).toMatchObject({ tunel: 10.9, yangin: 20, karsi: 0, toplam: 30.9 })
     expect(s.debi).toBeCloseTo(3.01 * 50 * 3600, -3)
     expect(adet(s, 'VRT-45719')).toBe(22)
   })

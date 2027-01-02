@@ -9,15 +9,14 @@ import { KAYNAK, type KaynakAnahtar } from './kaynak'
 const k = (a: KaynakAnahtar): number => KAYNAK[a].deger ?? Number.NaN
 const G = 9.81
 
-/** `kayipVarsayim`: PIARC bu güç için değer vermez, bir üst noktanın değeri alınır (ara değer üretilmez). */
-export interface YanginGucu { MW: number; K1: number; kayip: number; kayipVarsayim: boolean }
+export interface YanginGucu { MW: number; K1: number; kayip: number }
 /**
  * Seçilebilen yangın güçleri yalnız PIARC'ın yangın kaybı verdiği iki noktadır (30 ve 200 MW); Kennedy K1 tablosunun (2017) karşılık basamakları 0,74 ve 0,606. 5 ve 50 MW için PIARC kayıp vermez, varsayımla sayı üretilmedi (TSR-340, kaynaksız sayı yok).
  * Yangın kaybı PIARC s.269 aralığının güvenli ucudur: 30 MW 10–20 Pa → 20, 200 MW 40–100 Pa → 100.
  */
 export const YANGIN_GUCLERI: readonly YanginGucu[] = [
-  { MW: 30, K1: 0.74, kayip: 20, kayipVarsayim: false },
-  { MW: 200, K1: 0.606, kayip: 100, kayipVarsayim: false },
+  { MW: 30, K1: 0.74, kayip: 20},
+  { MW: 200, K1: 0.606, kayip: 100},
 ]
 export const yanginGucuBul = (v: unknown): YanginGucu | null => YANGIN_GUCLERI.find((g) => String(g.MW) === String(v)) ?? null
 
