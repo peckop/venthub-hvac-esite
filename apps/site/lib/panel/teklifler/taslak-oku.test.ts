@@ -53,6 +53,37 @@ describe('taslakOku', () => {
     ])
   })
 
+  it('belge teslim tarihi, resimleri gizle, kalem teslim tarihi ve bölüm etiketi okunur ve açılan taslağa dolar; sütunlar seçilir; yoksa null/boş (STS-174)', async () => {
+    const istekler: KayitliIstek[] = []
+    const dolu = teklif({
+      teslim_tarihi: '2027-02-15',
+      resimleri_gizle: true,
+      venthub_quote_items: [kalem(URUN1, 'Birinci', 1, { teslim_tarihi: '2027-02-16', group_label: 'Mutfak egzozu' }), kalem(URUN2, 'İkinci', 2)],
+    })
+    const sonuc = await taslakOku(sahteIstemci(veri(dolu), istekler), K, T)
+    expect(sonuc.ok).toBe(true)
+    if (!sonuc.ok) return
+    expect(sonuc.taslak).toMatchObject({ teslimIso: '2027-02-15', resimleriGizle: true })
+    expect(sonuc.taslak.kalemler.map((k) => [k.ad, k.teslimIso, k.bolum])).toEqual([['Birinci', '2027-02-16', 'Mutfak egzozu'], ['İkinci', null, '']])
+    const secim = istekler.find((i) => i.yol === 'venthub_quotes')?.sorgu.searchParams.get('select') ?? ''
+    expect(secim).toContain('updated_at,teslim_tarihi,resimleri_gizle,venthub_quote_items(')
+    expect(secim).toContain('line_no,teslim_tarihi,group_label)')
+    const bos = await taslakOku(sahteIstemci(veri()), K, T)
+    expect(bos.ok && bos.taslak.teslimIso).toBeNull()
+    expect(bos.ok && bos.taslak.resimleriGizle).toBeNull()
+  })
+
+  it.each([
+    ['belge teslim tarihi tarih değil', { teslim_tarihi: '15.02.2027' }],
+    ['belge teslim tarihi 2000 öncesi', { teslim_tarihi: '1999-12-31' }],
+    ['resimleri gizle mantıksal değil', { resimleri_gizle: 'evet' }],
+    ['kalem teslim tarihi bozuk', { venthub_quote_items: [kalem(URUN1, 'Birinci', 1, { teslim_tarihi: 'yarın' })] }],
+    ['kalem bölüm etiketi metin değil', { venthub_quote_items: [kalem(URUN1, 'Birinci', 1, { group_label: 5 })] }],
+    ['kalem bölüm etiketi 100 karakterden uzun', { venthub_quote_items: [kalem(URUN1, 'Birinci', 1, { group_label: 'x'.repeat(101) })] }],
+  ])('bozuk yeni alan sessizce düzeltilmez: %s → okunamadi', async (_ad, yama) => {
+    expect(await taslakOku(sahteIstemci(veri(teklif(yama))), K, T)).toEqual({ ok: false, kod: 'okunamadi' })
+  })
+
   it('sorgular kiracı ve kimlikle süzülür; kalemler AYNI istekte gelir (sürüm ve içerik aynı anlık görüntü); maliyet sütunu seçilmez', async () => {
     const istekler: KayitliIstek[] = []
     await taslakOku(sahteIstemci(veri(), istekler), K, T)

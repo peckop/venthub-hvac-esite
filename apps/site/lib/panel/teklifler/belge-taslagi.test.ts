@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  acilanTaslaktanEkran,
+  bolumGecerliMi,
   bosBaslik,
   type EkranBasligi,
   type EkranKalemi,
@@ -15,8 +17,10 @@ import {
   sayiOku,
   taslakGuncelleGirdisi,
   taslakIstegi,
+  teslimTarihiCoz,
 } from './belge-taslagi'
 import { taslakGuncelleGirdisiniDogrula } from './taslak-guncelle'
+import type { AcilanTaslak } from './taslak-oku'
 import { manuelTaslakAc, TASLAK_EN_COK_KALEM, taslakIsteginiDogrula } from './taslak-yazma'
 
 const URUN = '22222222-2222-4222-8222-222222222222'
@@ -26,11 +30,11 @@ const BUGUN = '2026-12-31'
 const KURLAR = { USD: 40, EUR: 50 } as const
 
 const B = (o: Partial<EkranBasligi> = {}): EkranBasligi => ({ ...bosBaslik(BUGUN, SOR), cariId: CARI, ...o })
-const K = (o: Partial<EkranKalemi> = {}): EkranKalemi => ({ id: 'k1', urunId: URUN, kod: 'LN-60', ad: 'Lineo 60', stok: 4, miktar: '2', fiyat: '100,50', isk: '0', kdv: '20', listeTL: 100.5, ...o })
+const K = (o: Partial<EkranKalemi> = {}): EkranKalemi => ({ id: 'k1', urunId: URUN, kod: 'LN-60', ad: 'Lineo 60', stok: 4, miktar: '2', fiyat: '100,50', isk: '0', kdv: '20', listeTL: 100.5, teslim: '', teslimYaz: null, bolum: '', ...o })
 
 describe('bosBaslik', () => {
   it('prototip boş hâli: satış, 30 gün sonrası geçerlilik, TL, sorumlu çağıran; cari ve bağlı seçiciler boş', () => {
-    expect(bosBaslik(BUGUN, SOR)).toEqual({ cariId: '', yetkiliId: '', projeId: '', yerId: '', tur: 'satis', gecerlilik: '30.01.2027', para: 'TRY', sorumluId: SOR })
+    expect(bosBaslik(BUGUN, SOR)).toEqual({ cariId: '', yetkiliId: '', projeId: '', yerId: '', tur: 'satis', gecerlilik: '30.01.2027', para: 'TRY', sorumluId: SOR, teslim: '', resimleriGizle: null })
   })
 })
 
@@ -201,7 +205,8 @@ describe('taslakGuncelleGirdisi', () => {
     expect(g).toEqual({
       teklif_id: TEKLIF,
       beklenen_surum: SURUM,
-      baslik: { currency: 'USD', yetkili_id: null, proje_id: null, yer_id: null, teklif_turu: 'servis', gecerlilik_gun: 30 },
+      // Teslim tarihi ve resimleri gizle boşken de null gider (güncellemede null = temizle; yoksa eski değer kalırdı).
+      baslik: { currency: 'USD', yetkili_id: null, proje_id: null, yer_id: null, teklif_turu: 'servis', gecerlilik_gun: 30, teslim_tarihi: null, resimleri_gizle: null },
       kalemler: [{ product_id: URUN, qty: 2, unit_price: 100.5, tax_rate: 20 }],
     })
     expect(Object.keys(g?.baslik ?? {})).not.toContain('cari_id')
@@ -216,5 +221,103 @@ describe('taslakGuncelleGirdisi', () => {
     expect(g?.baslik).toMatchObject({ yetkili_id: y, proje_id: p, yer_id: yer })
     expect(g?.kalemler).toHaveLength(2)
     expect(taslakGuncelleGirdisiniDogrula(g)).not.toBeNull()
+  })
+})
+
+describe('teslim tarihi, resimleri gizle, kalem teslim tarihi ve bölüm (STS-174)', () => {
+  const TEKLIF = '44444444-4444-4444-8444-444444444444'
+  const SURUM = '2027-01-01T12:00:00.123456+00:00'
+
+  it('teslimTarihiCoz: boş "" (belirtilmedi), GG.AA.YYYY ISO olur; bozuk, olmayan gün ve 2000 öncesi "gecersiz"', () => {
+    expect(teslimTarihiCoz('')).toBe('')
+    expect(teslimTarihiCoz('   ')).toBe('')
+    expect(teslimTarihiCoz('15.02.2027')).toBe('2027-02-15')
+    expect(teslimTarihiCoz('15/02/2027')).toBe('2027-02-15')
+    expect(teslimTarihiCoz('01.01.2000')).toBe('2000-01-01')
+    for (const kotu of ['abc', '31.02.2027', '2027-02-15', '31.12.1999', '1.1.99']) expect(teslimTarihiCoz(kotu), kotu).toBe('gecersiz')
+  })
+
+  it('bolumGecerliMi: boş ve 100 karaktere kadar serbest; 101 karakter, denetim karakteri ve yarım vekil geçersiz', () => {
+    expect(bolumGecerliMi('')).toBe(true)
+    expect(bolumGecerliMi('Mutfak egzozu')).toBe(true)
+    expect(bolumGecerliMi('x'.repeat(100))).toBe(true)
+    expect(bolumGecerliMi('x'.repeat(101))).toBe(false)
+    expect(bolumGecerliMi('a\u0007b')).toBe(false)
+    expect(bolumGecerliMi('a\ud800')).toBe(false)
+  })
+
+  it('ekranHatalari: geçersiz belge teslim tarihi başlıkta, yarım kalan kalem tarihi ve uzun bölüm kalemde hata verir; boş ve geçerli değerlerde hata yoktur', () => {
+    expect(ekranHatalari(B({ teslim: '31.02.2027' }), [K()], BUGUN).baslik.teslim).toBe('gecersiz')
+    expect(ekranHatalari(B({ teslim: '15.02.2027' }), [K()], BUGUN).baslik.teslim).toBeUndefined()
+    expect(ekranHatalari(B({ teslim: '' }), [K()], BUGUN).baslik.teslim).toBeUndefined()
+    expect(ekranHatalari(B(), [K({ teslimYaz: '15.02' })], BUGUN).kalemler.k1).toEqual({ teslim: 'gecersiz' })
+    expect(ekranHatalari(B(), [K({ teslim: '1999-12-31' })], BUGUN).kalemler.k1).toEqual({ teslim: 'gecersiz' })
+    expect(ekranHatalari(B(), [K({ bolum: 'x'.repeat(101) })], BUGUN).kalemler.k1).toEqual({ bolum: 'gecersiz' })
+    expect(hataVar(ekranHatalari(B({ teslim: '15.02.2027' }), [K({ teslim: '2027-02-16', bolum: 'Mutfak' })], BUGUN))).toBe(false)
+  })
+
+  it('ilk kayıt isteği: belge teslim tarihi ISO, resimleri gizle, kalem teslim tarihi ve bölüm (kırpılmış) gider; boş değerler HİÇ yollanmaz; çekirdek kabul eder', () => {
+    const istek = taslakIstegi(B({ teslim: '15.02.2027', resimleriGizle: true }), [K({ teslim: '2027-02-16', bolum: '  Mutfak egzozu ' }), K({ id: 'k2' })], BUGUN)
+    expect(istek).toMatchObject({ teslim_tarihi: '2027-02-15', resimleri_gizle: true })
+    expect(istek?.kalemler).toEqual([
+      { product_id: URUN, qty: 2, unit_price: 100.5, tax_rate: 20, teslim_tarihi: '2027-02-16', group_label: 'Mutfak egzozu' },
+      { product_id: URUN, qty: 2, unit_price: 100.5, tax_rate: 20 },
+    ])
+    expect(taslakIsteginiDogrula(istek)).not.toBeNull()
+    const yalin = taslakIstegi(B(), [K()], BUGUN)
+    expect(yalin).not.toHaveProperty('teslim_tarihi')
+    expect(yalin).not.toHaveProperty('resimleri_gizle')
+    // resimleri gizle = false açık seçimdir ve yollanır (null firma varsayılanıdır: yollanmaz).
+    expect(taslakIstegi(B({ resimleriGizle: false }), [K()], BUGUN)).toMatchObject({ resimleri_gizle: false })
+  })
+
+  it('geçersiz teslim tarihi ya da kalem bölümü isteği kurdurmaz (RPC girdisi null)', () => {
+    expect(taslakIstegi(B({ teslim: '31.02.2027' }), [K()], BUGUN)).toBeNull()
+    expect(taslakIstegi(B(), [K({ teslimYaz: '15.0' })], BUGUN)).toBeNull()
+    expect(taslakIstegi(B(), [K({ bolum: 'x'.repeat(101) })], BUGUN)).toBeNull()
+  })
+
+  it('güncelleme girdisi: dolu teslim tarihi ve resimleri gizle başlıkta gider, kalemde teslim tarihi ve group_label gider; boş kalemde yoktur (tam liste); doğrulayıcıdan geçer', () => {
+    const g = taslakGuncelleGirdisi(TEKLIF, SURUM, B({ teslim: '15.02.2027', resimleriGizle: true }), [K({ teslim: '2027-02-16', bolum: 'Mutfak' }), K({ id: 'k2' })], BUGUN)
+    expect(g?.baslik).toMatchObject({ teslim_tarihi: '2027-02-15', resimleri_gizle: true })
+    expect(g?.kalemler).toEqual([
+      { product_id: URUN, qty: 2, unit_price: 100.5, tax_rate: 20, teslim_tarihi: '2027-02-16', group_label: 'Mutfak' },
+      { product_id: URUN, qty: 2, unit_price: 100.5, tax_rate: 20 },
+    ])
+    expect(taslakGuncelleGirdisiniDogrula(g)).not.toBeNull()
+  })
+
+  it('güncellemede temizleme: teslim tarihi boşaltılınca ve resim seçimi varsayılana dönünce başlıkta null gider (eski değer kalmaz)', () => {
+    const g = taslakGuncelleGirdisi(TEKLIF, SURUM, B({ teslim: '', resimleriGizle: null }), [K()], BUGUN)
+    expect(g?.baslik).toMatchObject({ teslim_tarihi: null, resimleri_gizle: null })
+    expect(taslakGuncelleGirdisiniDogrula(g)).not.toBeNull()
+  })
+
+  it('açılan taslaktan ekran: belge teslim tarihi GG.AA.YYYY olur, resimleri gizle ve kalem teslim/bölüm dolar; yoksa boş', () => {
+    const t: AcilanTaslak = {
+      id: TEKLIF,
+      surum: SURUM,
+      cariId: CARI,
+      yetkiliId: null,
+      projeId: null,
+      yerId: null,
+      tur: 'satis',
+      para: 'TRY',
+      gecerlilikIso: '2027-01-30',
+      sorumluId: SOR,
+      teslimIso: '2027-02-15',
+      resimleriGizle: true,
+      kalemler: [
+        { urunId: URUN, ad: 'Lineo 60', kod: 'LN-60', stok: 1, miktar: 2, fiyat: 100.5, iskonto: 0, kdv: 20, listeTL: 100.5, teslimIso: '2027-02-16', bolum: 'Mutfak' },
+        { urunId: URUN, ad: 'Lineo 60', kod: 'LN-60', stok: 1, miktar: 1, fiyat: 100.5, iskonto: 0, kdv: 20, listeTL: 100.5, teslimIso: null, bolum: '' },
+      ],
+    }
+    const e = acilanTaslaktanEkran(t)
+    expect(e.baslik).toMatchObject({ teslim: '15.02.2027', resimleriGizle: true })
+    expect(e.kalemler.map((k) => [k.teslim, k.teslimYaz, k.bolum])).toEqual([['2027-02-16', null, 'Mutfak'], ['', null, '']])
+    const bos = acilanTaslaktanEkran({ ...t, teslimIso: null, resimleriGizle: null })
+    expect(bos.baslik).toMatchObject({ teslim: '', resimleriGizle: null })
+    // Açılan ekran hatasızdır ve aynı değerleri güncelleme isteğine geri verir (gidiş-dönüş).
+    expect(taslakGuncelleGirdisi(TEKLIF, SURUM, { ...e.baslik, cariId: CARI }, e.kalemler, '2026-12-31')?.baslik).toMatchObject({ teslim_tarihi: '2027-02-15', resimleri_gizle: true })
   })
 })

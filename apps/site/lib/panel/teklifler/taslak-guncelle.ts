@@ -2,7 +2,9 @@ import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { rpcHatasiniEsle } from '../yazma-ortak/hata-esle'
-import { ikiOndalik, metinTemizMi, TASLAK_EN_COK_KALEM, TASLAK_PARALARI, TASLAK_SINIRLARI, TEKLIF_TURLERI, uuidMi } from './taslak-yazma'
+import { denetimKarakteriVar, GRUP_ETIKETI_EN_COK, ikiOndalik, metinTemizMi, TASLAK_EN_COK_KALEM, TASLAK_PARALARI, TASLAK_SINIRLARI, tarihMi, TEKLIF_TURLERI, uuidMi } from './taslak-yazma'
+
+export { GRUP_ETIKETI_EN_COK }
 
 /**
  * Panel › Satış › Teklifler "teklif taslağını güncelle" çekirdeği (STS-177 dilim A; SAYFADAN BAĞIMSIZ). DI'lı ve çerezsiz: ilk parametre oturumlu istemci (kural 2), yönetici anahtarı yok.
@@ -30,7 +32,6 @@ export type TaslakGuncelleSonucu = { readonly ok: true; readonly id: string; rea
 
 /** İstemcinin değiştirebildiği başlık alanları (açık liste; işlevle aynı). */
 export const GUNCELLENEBILIR_BASLIK_ALANLARI = ['currency', 'teslim_tarihi', 'resimleri_gizle', 'yetkili_id', 'proje_id', 'yer_id', 'teklif_turu', 'gecerlilik_gun'] as const
-export const GRUP_ETIKETI_EN_COK = 100
 /** Sürüm metni için makul üst sınır (mikrosaniyeli ISO ~32 karakter); yalnız kötü niyetli uzun girdiyi keser, biçim ayrıştırılmaz. */
 const SURUM_EN_COK = 64
 
@@ -55,22 +56,6 @@ export interface TaslakGuncelleIstemcisi {
 
 const sayi = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const nesne = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
-
-/** Denetim karakteri (C0, DEL, C1) var mı: işlevin group_label kuralıyla aynı. Düzenli ifade yerine kod noktası denetimi (no-control-regex). */
-function denetimKarakteriVar(v: string): boolean {
-  for (let i = 0; i < v.length; i++) {
-    const k = v.charCodeAt(i)
-    if (k <= 0x1f || (k >= 0x7f && k <= 0x9f)) return true
-  }
-  return false
-}
-
-/** 'YYYY-MM-DD' gerçek bir takvim günü ve >= 2000-01-01 (işlevdeki kısıtla aynı). */
-function tarihMi(v: unknown): v is string {
-  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) || v < '2000-01-01') return false
-  const t = new Date(`${v}T00:00:00Z`)
-  return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === v
-}
 
 /** Sürüm: boş olmayan METİN; olduğu gibi (kırpılmadan) geri gider. */
 function surumMu(v: unknown): v is string {

@@ -92,6 +92,38 @@ describe('manuelTaslakAc', () => {
     expect(rpc).toHaveBeenCalledWith('quote_manual_taslak_olustur', { p_baslik: { cari_id: CARI, teklif_turu: 'satis', gecerlilik_gun: 30, currency: 'TRY' }, p_kalemler: [{ product_id: P1, qty: 2, unit_price: 100, tax_rate: 20 }] })
   })
 
+  it('yeni alan (teslim tarihi, resimleri gizle, kalem teslim tarihi, bölüm etiketi) varsa ÜÇ anahtarlı imza çağrılır (istek kimliği null); yoksa eski iki anahtarlı çağrı aynen gider', async () => {
+    const { c, rpc } = istemci({ data: Q, error: null })
+    await manuelTaslakAc(c, { ...GECERLI, teslim_tarihi: '2027-02-15', resimleri_gizle: true, kalemler: [{ product_id: P1, qty: 2, teslim_tarihi: '2027-02-16', group_label: ' Mutfak ' }] })
+    expect(rpc).toHaveBeenLastCalledWith('quote_manual_taslak_olustur', {
+      p_baslik: { cari_id: CARI, teklif_turu: 'satis', gecerlilik_gun: 30, currency: 'TRY', teslim_tarihi: '2027-02-15', resimleri_gizle: true },
+      p_kalemler: [{ product_id: P1, qty: 2, teslim_tarihi: '2027-02-16', group_label: 'Mutfak' }],
+      p_istek_kimligi: null,
+    })
+    // Yalnız kalemde yeni alan olsa da üç anahtarlı imza (eski imza kalem alanını sessizce yok sayardı).
+    await manuelTaslakAc(c, { ...GECERLI, kalemler: [{ product_id: P1, qty: 2, group_label: 'Mutfak' }] })
+    expect(rpc.mock.lastCall?.[1]).toHaveProperty('p_istek_kimligi', null)
+    // Boş etiket yazı olarak gelse bile kırpılınca boşsa alan yok sayılır: iki anahtarlı çağrı.
+    await manuelTaslakAc(c, { ...GECERLI, resimleri_gizle: null, teslim_tarihi: null, kalemler: [{ product_id: P1, qty: 2, group_label: '   ', teslim_tarihi: null }] })
+    expect(rpc.mock.lastCall?.[1]).not.toHaveProperty('p_istek_kimligi')
+  })
+
+  it('resimleri gizle = false açık seçimdir ve gider (yalnız null/yok atlanır)', () => {
+    expect(taslakIsteginiDogrula({ ...GECERLI, resimleri_gizle: false })?.p_baslik).toMatchObject({ resimleri_gizle: false })
+    expect(taslakIsteginiDogrula({ ...GECERLI, resimleri_gizle: null })?.p_baslik).not.toHaveProperty('resimleri_gizle')
+    expect(taslakIsteginiDogrula({ ...GECERLI, resimleri_gizle: 'evet' })).toBeNull()
+  })
+
+  it('yeni alanların sınırları işlevle aynı: tarih gerçek gün ve ≥ 2000-01-01, bölüm ≤100 karakter, denetim karakteri ve yarım vekil yok', () => {
+    for (const kotu of ['15.02.2027', '2027-02-30', '1999-12-31', '2027-2-5', 20270215]) expect(taslakIsteginiDogrula({ ...GECERLI, teslim_tarihi: kotu }), String(kotu)).toBeNull()
+    const kalem = (ek: Record<string, unknown>) => ({ ...GECERLI, kalemler: [{ product_id: P1, qty: 1, ...ek }] })
+    for (const kotu of [{ teslim_tarihi: '2027-02-30' }, { teslim_tarihi: '1999-12-31' }, { teslim_tarihi: 5 }, { group_label: 'x'.repeat(101) }, { group_label: 'a\u0007b' }, { group_label: 'a\ud800' }, { group_label: 5 }]) {
+      expect(taslakIsteginiDogrula(kalem(kotu)), JSON.stringify(kotu)).toBeNull()
+    }
+    expect(taslakIsteginiDogrula({ ...GECERLI, teslim_tarihi: '2000-01-01' })).not.toBeNull()
+    expect(taslakIsteginiDogrula(kalem({ group_label: 'x'.repeat(100) }))).not.toBeNull()
+  })
+
   it('bozuk yanıt (kimlik değil) kayit-yapilamadi; fırlatan istemci ag; hata iletisi sızmaz', async () => {
     expect(await manuelTaslakAc(istemci({ data: null, error: null }).c, GECERLI)).toEqual({ ok: false, kod: 'kayit-yapilamadi' })
     expect(await manuelTaslakAc(istemci({ data: 'x', error: null }).c, GECERLI)).toEqual({ ok: false, kod: 'kayit-yapilamadi' })

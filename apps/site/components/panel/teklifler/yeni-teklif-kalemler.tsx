@@ -4,7 +4,8 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ProductQuickAdd } from '@/components/ds/erp/ProductQuickAdd'
 import { type QuoteLine, QuoteLineTable } from '@/components/ds/erp/QuoteLineTable'
-import { type AlanHatasi, type EkranKalemi, ekranHesabi, paraBicimle } from '@/lib/panel/teklifler/belge-taslagi'
+import { TextField } from '@/components/ds/form/TextField'
+import { type AlanHatasi, bolumGecerliMi, type EkranKalemi, ekranHesabi, paraBicimle } from '@/lib/panel/teklifler/belge-taslagi'
 import { TASLAK_EN_COK_KALEM } from '@/lib/panel/teklifler/taslak-yazma'
 import type { UrunAramaSonucu, UrunOnerisi } from '@/lib/panel/teklifler/urun-arama'
 
@@ -26,13 +27,15 @@ export interface KalemlerProps {
   /** Telefon düzeninde seçili müşterinin adı (şerit için); müşteri yoksa null. */
   readonly musteriAdi?: string | null
   readonly kalemler: readonly EkranKalemi[]
-  readonly hatalar: Readonly<Record<string, Readonly<Partial<Record<'miktar' | 'fiyat' | 'kdv' | 'isk', AlanHatasi>>>>>
+  readonly hatalar: Readonly<Record<string, Readonly<Partial<Record<'miktar' | 'fiyat' | 'kdv' | 'isk' | 'teslim' | 'bolum', AlanHatasi>>>>>
   readonly kalemSayisiHatasi: 'bos' | 'cok' | null
   readonly denendi: boolean
   readonly urunAra: ((yazi: string) => Promise<UrunAramaSonucu>) | undefined
   readonly onEkle: (urun: UrunOnerisi, adet: number) => void
-  readonly onDegis: (id: string, yama: Partial<Pick<EkranKalemi, 'miktar' | 'fiyat' | 'kdv' | 'isk'>>) => void
+  readonly onDegis: (id: string, yama: Partial<Pick<EkranKalemi, 'miktar' | 'fiyat' | 'kdv' | 'isk' | 'teslim' | 'teslimYaz'>>) => void
   readonly onSil: (idler: readonly string[]) => void
+  /** "Bölüm başlığı" kutusu (prototip `bolumAlan`): `acik` iken tablonun altında çizilir; yazılan ad SONRAKİ eklenen kalemlerin bölümüdür (STS-174). */
+  readonly bolum: { readonly acik: boolean; readonly deger: string; readonly onDeger: (yazi: string) => void }
 }
 
 const NIL: readonly UrunOnerisi[] = []
@@ -96,6 +99,8 @@ export function YeniTeklifKalemleri(p: KalemlerProps): ReactNode {
     const mesajlar: string[] = []
     if (k.listeTL === null && k.fiyat.trim() === '') mesajlar.push(M('yen.fiyat-yok'))
     else if (h !== undefined && (h.miktar !== undefined || h.fiyat !== undefined || h.kdv !== undefined) && p.denendi) mesajlar.push(M('yen.satir-hata'))
+    if (h?.teslim !== undefined && p.denendi) mesajlar.push(M('yen.teslim-satir-hata'))
+    if (h?.bolum !== undefined && p.denendi) mesajlar.push(M('yen.bolum-hata'))
     const stok = k.stok
     return {
       id: k.id,
@@ -106,6 +111,9 @@ export function YeniTeklifKalemleri(p: KalemlerProps): ReactNode {
       isk: [k.isk],
       kdv: k.kdv,
       tutar: paraBicimle(hesap.satirlar[k.id] ?? 0, para, yerel),
+      ...(k.bolum.trim() === '' ? {} : { bolum: k.bolum.trim() }),
+      ...(k.teslim === '' ? {} : { teslim: k.teslim }),
+      ...(k.teslimYaz === null ? {} : { _teslimYaz: k.teslimYaz }),
       ...(stok === null ? {} : { stok: { yazi: String(stok), uyari: stok <= 0 } }),
       ...(mesajlar.length === 0 ? {} : { bilgi: mesajlar.join(' '), bilgiUyari: true }),
       ...(h?.isk === undefined ? {} : { iskUyari: h.isk === 'iskonto' ? M('yen.iskonto-yok') : M('yen.gecersiz') }),
@@ -113,13 +121,18 @@ export function YeniTeklifKalemleri(p: KalemlerProps): ReactNode {
   })
 
   const degis = (id: string, yama: Partial<QuoteLine>) => {
-    const y: { miktar?: string; fiyat?: string; kdv?: string; isk?: string } = {}
+    const y: { miktar?: string; fiyat?: string; kdv?: string; isk?: string; teslim?: string; teslimYaz?: string | null } = {}
     if (yama.miktar !== undefined) y.miktar = String(yama.miktar)
     if (yama.fiyat !== undefined) y.fiyat = String(yama.fiyat)
     if (yama.kdv !== undefined) y.kdv = String(yama.kdv)
     if (yama.isk !== undefined) y.isk = String(yama.isk[0] ?? '')
+    if (yama.teslim !== undefined) y.teslim = yama.teslim
+    if (yama._teslimYaz !== undefined) y.teslimYaz = yama._teslimYaz
     p.onDegis(id, y)
   }
+  // Teslim sütunu prototipteki gibi satırların en az birinde tarih (ya da yazılmakta olan tarih) varsa açılır; tarihi "Teslim tarihi ver" paneli yazar.
+  const teslimSutunu = kalemler.some((k) => k.teslim !== '' || k.teslimYaz !== null)
+  const yeniBolumHatali = p.denendi && !bolumGecerliMi(p.bolum.deger.trim())
 
   const t = hesap.toplam
   return (
@@ -147,6 +160,7 @@ export function YeniTeklifKalemleri(p: KalemlerProps): ReactNode {
       </div>
       <QuoteLineTable
         stok
+        teslim={teslimSutunu}
         satirlar={satirlar}
         para={M(`pf.p-${para}`)}
         kademe={1}
@@ -174,7 +188,13 @@ export function YeniTeklifKalemleri(p: KalemlerProps): ReactNode {
         </div>
       ) : null}
       <div data-teklif-alt="" className="vh-belge-alt">
-        <div data-teklif-alt-sol="" className="vh-belge-alt-sol" />
+        <div data-teklif-alt-sol="" className="vh-belge-alt-sol">
+          {p.bolum.acik ? (
+            <div data-yeni-bolum="" style={{ width: 'var(--alan-metin)', maxWidth: '100%' }}>
+              <TextField etiket={M('tk.bolum-yeni')} deger={p.bolum.deger} onDeger={p.bolum.onDeger} yerTutucu={M('tk.bolum-ipucu')} hata={yeniBolumHatali ? M('yen.bolum-hata') : false} />
+            </div>
+          ) : null}
+        </div>
         <div className="vh-belge-toplam-kap">
           <div data-teklif-ozet="" data-yeni-toplam="" className="vh-belge-toplam">
             <div className="vh-belge-toplam-liste">

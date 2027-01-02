@@ -41,6 +41,25 @@ export function metinTemizMi(v: string): boolean {
   return true
 }
 
+/** Denetim karakteri (C0, DEL, C1) var mı: işlevin group_label kuralıyla aynı. Düzenli ifade yerine kod noktası denetimi (no-control-regex). */
+export function denetimKarakteriVar(v: string): boolean {
+  for (let i = 0; i < v.length; i++) {
+    const k = v.charCodeAt(i)
+    if (k <= 0x1f || (k >= 0x7f && k <= 0x9f)) return true
+  }
+  return false
+}
+
+/** 'YYYY-MM-DD' gerçek bir takvim günü ve >= 2000-01-01 (işlevdeki kısıtla aynı). */
+export function tarihMi(v: unknown): v is string {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) || v < '2000-01-01') return false
+  const t = new Date(`${v}T00:00:00Z`)
+  return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === v
+}
+
+/** Kalem bölüm etiketi (`group_label`) en çok bu kadar karakter. */
+export const GRUP_ETIKETI_EN_COK = 100
+
 export type TaslakHataKodu = 'yetkisiz' | 'dogrulama' | 'ag' | 'kayit-yapilamadi'
 export type TaslakSonucu = { readonly ok: true; readonly id: string } | { readonly ok: false; readonly kod: TaslakHataKodu }
 
@@ -52,6 +71,10 @@ export interface TaslakKalemi {
   readonly note?: string | null
   /** Yalnız 0 (ya da yok) geçerlidir. */
   readonly discount_rate?: number | null
+  /** Kalem teslim tarihi ('YYYY-MM-DD', >= 2000-01-01); yok/null = belirtilmedi (STS-174). */
+  readonly teslim_tarihi?: string | null
+  /** Kalem bölüm etiketi (en çok 100 karakter, denetim karakteri yok); boş/yok = bölümsüz (STS-174). */
+  readonly group_label?: string | null
 }
 
 export interface TaslakIstegi {
@@ -63,10 +86,14 @@ export interface TaslakIstegi {
   readonly gecerlilik_gun: number
   readonly currency: string
   readonly sorumlu_id?: string | null
+  /** Belge teslim tarihi ('YYYY-MM-DD'); yok/null = belirtilmedi (STS-174). */
+  readonly teslim_tarihi?: string | null
+  /** Resimleri gizle; yok/null = firma varsayılanı (STS-174). */
+  readonly resimleri_gizle?: boolean | null
   readonly kalemler: readonly TaslakKalemi[]
 }
 
-type Baslik = { [anahtar: string]: string | number }
+type Baslik = { [anahtar: string]: string | number | boolean }
 type Kalem = { [anahtar: string]: string | number }
 
 /** Çekirdeğin ihtiyacı yalnız bu tek `rpc` çağrısıdır (`SupabaseClient<Database>` bunu karşılar; testte tipli sahte verilir). */
@@ -74,6 +101,14 @@ export interface TaslakIstemcisi {
   rpc(
     ad: 'quote_manual_taslak_olustur',
     bagimsiz: { p_baslik: Baslik; p_kalemler: Kalem[] },
+  ): PromiseLike<{ data: unknown; error: { code?: string | null; message?: string | null } | null }>
+  /**
+   * Üç anahtarlı çağrı (`p_istek_kimligi`, STS-175 genişlet-daralt aşırı yüklemesi): teslim tarihi, resimleri gizle, kalem teslim tarihi ve bölüm etiketini YALNIZ bu imza yazar;
+   * iki anahtarlı eski imza bu alanları sessizce yok sayar. İstek kimliği bu dilimde yer tutucudur (`null`: hiçbir şey yapmaz, STS-173 işidir).
+   */
+  rpc(
+    ad: 'quote_manual_taslak_olustur',
+    bagimsiz: { p_baslik: Baslik; p_kalemler: Kalem[]; p_istek_kimligi: string | null },
   ): PromiseLike<{ data: unknown; error: { code?: string | null; message?: string | null } | null }>
 }
 
@@ -115,6 +150,14 @@ export function taslakIsteginiDogrula(girdi: unknown): Dogrulanmis | null {
   baslik.gecerlilik_gun = g.gecerlilik_gun
   if (typeof g.currency !== 'string' || !(TASLAK_PARALARI as readonly string[]).includes(g.currency)) return null
   baslik.currency = g.currency
+  if (g.teslim_tarihi !== undefined && g.teslim_tarihi !== null) {
+    if (!tarihMi(g.teslim_tarihi)) return null
+    baslik.teslim_tarihi = g.teslim_tarihi
+  }
+  if (g.resimleri_gizle !== undefined && g.resimleri_gizle !== null) {
+    if (typeof g.resimleri_gizle !== 'boolean') return null
+    baslik.resimleri_gizle = g.resimleri_gizle
+  }
   if (!Array.isArray(g.kalemler) || g.kalemler.length < 1 || g.kalemler.length > TASLAK_EN_COK_KALEM) return null
   const kalemler: Kalem[] = []
   for (const k of g.kalemler as unknown[]) {
@@ -137,9 +180,23 @@ export function taslakIsteginiDogrula(girdi: unknown): Dogrulanmis | null {
       const n = x.note.trim()
       if (n !== '') kalem.note = n
     }
+    if (x.teslim_tarihi !== undefined && x.teslim_tarihi !== null) {
+      if (!tarihMi(x.teslim_tarihi)) return null
+      kalem.teslim_tarihi = x.teslim_tarihi
+    }
+    if (x.group_label !== undefined && x.group_label !== null) {
+      if (typeof x.group_label !== 'string' || x.group_label.length > GRUP_ETIKETI_EN_COK || denetimKarakteriVar(x.group_label) || !metinTemizMi(x.group_label)) return null
+      const e = x.group_label.trim()
+      if (e !== '') kalem.group_label = e
+    }
     kalemler.push(kalem)
   }
   return { p_baslik: baslik, p_kalemler: kalemler }
+}
+
+/** Yalnız üç anahtarlı imzanın yazdığı alan var mı (belge teslim tarihi, resimleri gizle; kalem teslim tarihi, bölüm etiketi). */
+function yeniAlanVar(d: Dogrulanmis): boolean {
+  return 'teslim_tarihi' in d.p_baslik || 'resimleri_gizle' in d.p_baslik || d.p_kalemler.some((k) => 'teslim_tarihi' in k || 'group_label' in k)
 }
 
 /** Elle teklif taslağı açar. Geçersiz girdi RPC'ye GİTMEZ (`dogrulama`); dönüş sabit şekil. */
@@ -147,7 +204,8 @@ export async function manuelTaslakAc(supabase: TaslakIstemcisi, girdi: unknown):
   const d = taslakIsteginiDogrula(girdi)
   if (d === null) return { ok: false, kod: 'dogrulama' }
   try {
-    const yanit = await supabase.rpc('quote_manual_taslak_olustur', d)
+    // Yeni alan yoksa eski iki anahtarlı çağrı AYNEN gider (mevcut akış değişmez); varsa üç anahtarlı imza (istek kimliği null) çağrılır.
+    const yanit = yeniAlanVar(d) ? await supabase.rpc('quote_manual_taslak_olustur', { ...d, p_istek_kimligi: null }) : await supabase.rpc('quote_manual_taslak_olustur', d)
     if (yanit.error) return { ok: false, kod: taslakHatasiniEsle(yanit.error) }
     if (!uuidMi(yanit.data)) return { ok: false, kod: 'kayit-yapilamadi' }
     return { ok: true, id: yanit.data }

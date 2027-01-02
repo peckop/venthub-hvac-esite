@@ -29,9 +29,12 @@ export const ORNEK_ACILAN_TASLAK: AcilanTaslak = {
   para: 'TRY',
   gecerlilikIso: '2027-01-30',
   sorumluId: K(1),
+  // STS-174: belge teslim tarihi, resimleri gizle ve kalem teslim tarihi/bölümü açılışta dolu görünsün (ölçüm yolu; gerçek veri değildir).
+  teslimIso: '2027-02-10',
+  resimleriGizle: null,
   kalemler: [
-    { urunId: K(51), ad: 'Örnek ürün A', kod: 'ORN-0001', stok: 12, miktar: 2, fiyat: 1250, iskonto: 0, kdv: 20, listeTL: 1250 },
-    { urunId: K(52), ad: 'Örnek ürün B', kod: 'ORN-0002', stok: 0, miktar: 1, fiyat: 480.5, iskonto: 0, kdv: 20, listeTL: 480.5 },
+    { urunId: K(51), ad: 'Örnek ürün A', kod: 'ORN-0001', stok: 12, miktar: 2, fiyat: 1250, iskonto: 0, kdv: 20, listeTL: 1250, teslimIso: '2027-02-10', bolum: 'Örnek bölüm' },
+    { urunId: K(52), ad: 'Örnek ürün B', kod: 'ORN-0002', stok: 0, miktar: 1, fiyat: 480.5, iskonto: 0, kdv: 20, listeTL: 480.5, teslimIso: null, bolum: 'Örnek bölüm' },
   ],
 }
 

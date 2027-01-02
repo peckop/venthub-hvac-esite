@@ -517,7 +517,10 @@ describe('YeniTeklif: Kaydet sonrası durum ve güncelleme', () => {
     expect(g.teklif_id).toBe(ID)
     expect(g.beklenen_surum).toBe(SURUM1)
     expect(g.baslik.teklif_turu).toBe('servis')
-    expect(Object.keys(g.baslik).sort()).toEqual(['currency', 'gecerlilik_gun', 'proje_id', 'teklif_turu', 'yer_id', 'yetkili_id'])
+    // Güncellemenin kabul ettiği sekiz başlık anahtarından cari/sorumlu dışındakiler; teslim tarihi ve resimleri gizle boşken null (temizle) gider (STS-174).
+    expect(Object.keys(g.baslik).sort()).toEqual(['currency', 'gecerlilik_gun', 'proje_id', 'resimleri_gizle', 'teklif_turu', 'teslim_tarihi', 'yer_id', 'yetkili_id'])
+    expect(g.baslik.teslim_tarihi).toBeNull()
+    expect(g.baslik.resimleri_gizle).toBeNull()
     expect(g.baslik.yetkili_id).toBe(YETKILI)
     expect(g.kalemler).toHaveLength(1)
     expect(g.kalemler[0]?.product_id).toBe(URUN)
@@ -690,7 +693,9 @@ describe('YeniTeklif: kayıtlı taslağı kimlikle açma (STS-178)', () => {
     para: 'TRY',
     gecerlilikIso: '2027-01-31',
     sorumluId: BEN,
-    kalemler: [{ urunId: URUN, ad: 'Lineo 60', kod: 'LN-60', stok: 3, miktar: 2, fiyat: 100, iskonto: 0, kdv: 20, listeTL: 100 }],
+    teslimIso: null,
+    resimleriGizle: null,
+    kalemler: [{ urunId: URUN, ad: 'Lineo 60', kod: 'LN-60', stok: 3, miktar: 2, fiyat: 100, iskonto: 0, kdv: 20, listeTL: 100, teslimIso: null, bolum: '' }],
   }
 
   it('dolu açılır: cari, kalem, tür, geçerlilik; başlık "Taslak · cari", durum "Kaydedildi", Kaydet pasif; yetkili okunan listede olduğu için korunur; yeni kayıt açılmaz', async () => {
@@ -745,5 +750,249 @@ describe('YeniTeklif: kayıtlı taslağı kimlikle açma (STS-178)', () => {
     fireEvent.click(kaydetDugmesi())
     expect(await screen.findByText(M('yen.hata-surum-eski-ag-sonrasi'))).toBeTruthy()
     expect(screen.queryByText(M('yen.hata-surum-eski'))).toBeNull()
+  })
+})
+
+/**
+ * STS-174 ilk dilim (migrationsız): belge teslim tarihi (Genel), resimleri gizle (Diğer işlemler menüsü), kalem bölümü ve kalem teslim tarihi (toplu "Teslim tarihi ver" paneli),
+ * geçerlilik hızlı düğmeleri (7/15/30) ve açık taslakta yer tutucu metni. Ağ yok; yazma eylemleri sahte.
+ */
+describe('YeniTeklif: teslim tarihi, resimleri gizle, kalem bölümü ve kalem teslim tarihi (STS-174)', () => {
+  const kaydetDugmesi = (): HTMLButtonElement => screen.getByRole('button', { name: M('yen.kaydet') })
+  // Etiket metni ":" son ekini taşır (FieldLabel); alanlar işaret özniteliğiyle bulunur.
+  const alanBul = async (secici: string): Promise<HTMLInputElement> => {
+    await waitFor(() => expect(document.querySelector(secici)).not.toBeNull())
+    return document.querySelector(secici) as HTMLInputElement
+  }
+  const teslimAlani = (): HTMLInputElement => document.querySelector('[data-teslim-tarihi] input') as HTMLInputElement
+  const bolumAlani = (): Promise<HTMLInputElement> => alanBul('[data-yeni-bolum] input')
+  const panelAlani = (): Promise<HTMLInputElement> => alanBul('[data-yeni-tarih-paneli] input')
+  const komut = (ad: string): HTMLButtonElement => screen.getByRole('button', { name: ad })
+  // jsdom'da düzen ölçülmez: komut şeridinin bütün komutları görünür (gerçek pencerede sığmayanlar "Diğer işlemler" menüsüne düşer; aynı komut listesidir).
+  const menudenSec = (ad: string): void => {
+    fireEvent.click(komut(ad))
+  }
+  const ACILAN_DOLU: AcilanTaslak = {
+    id: ID,
+    surum: SURUM1,
+    cariId: CARI,
+    yetkiliId: YETKILI,
+    projeId: null,
+    yerId: null,
+    tur: 'satis',
+    para: 'TRY',
+    gecerlilikIso: '2027-01-31',
+    sorumluId: BEN,
+    teslimIso: '2027-02-15',
+    resimleriGizle: true,
+    kalemler: [
+      { urunId: URUN, ad: 'Lineo 60', kod: 'LN-60', stok: 3, miktar: 2, fiyat: 100, iskonto: 0, kdv: 20, listeTL: 100, teslimIso: '2027-02-16', bolum: 'Mutfak egzozu' },
+    ],
+  }
+
+  it('Genel bölümünde Teslim tarihi alanı var, teklif tarihinin altındaki sağ sütundadır ve boş başlar', () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    expect(teslimAlani().value).toBe('')
+    const kutu = container.querySelector('[data-teslim-tarihi]')
+    expect(kutu?.getAttribute('data-kol')).toBe('sag')
+    expect(kutu?.previousElementSibling?.querySelector('[data-teklif-tarihi]')).not.toBeNull()
+  })
+
+  it('ilk kayıtta belge teslim tarihi ISO olarak gider; boş bırakılırsa istekte hiç yoktur', async () => {
+    const { e, ac } = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    cariSec()
+    await urunEkle()
+    fireEvent.change(teslimAlani(), { target: { value: '15.02.2027' } })
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    await waitFor(() => expect(ac).toHaveBeenCalledTimes(1))
+    expect((ac.mock.calls[0]?.[0] as Record<string, unknown>).teslim_tarihi).toBe('2027-02-15')
+
+    cleanup()
+    const ikinci = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={ikinci.e} listeAdresi="/x" />)
+    cariSec()
+    await urunEkle()
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    await waitFor(() => expect(ikinci.ac).toHaveBeenCalledTimes(1))
+    const istek = ikinci.ac.mock.calls[0]?.[0] as Record<string, unknown>
+    expect('teslim_tarihi' in istek).toBe(false)
+    expect('resimleri_gizle' in istek).toBe(false)
+  })
+
+  it('geçersiz belge teslim tarihi alan hatası verir ve çağrı yapmaz', async () => {
+    const { e, ac } = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    cariSec()
+    await urunEkle()
+    fireEvent.change(teslimAlani(), { target: { value: '31.02.2027' } })
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    expect(ac).not.toHaveBeenCalled()
+    expect(await screen.findByText(M('yen.teslim-hata'))).toBeTruthy()
+  })
+
+  it('açılan taslakta belge teslim tarihi, kalem teslim tarihi ve bölümü DOLUDUR; Kaydet pasif başlar', async () => {
+    const { e } = eylemler()
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" acilis={ACILAN_DOLU} />)
+    expect(teslimAlani().value).toBe('15.02.2027')
+    expect(screen.getByDisplayValue('16.02.2027')).toBeTruthy()
+    expect(container.querySelector('[data-ql-bolum="Mutfak egzozu"]')).not.toBeNull()
+    expect(pasifMi(kaydetDugmesi())).toBe(true)
+    // "Resimleri gizle" açık taslakta seçili gelir: menüde tersi ("Resimleri göster") sunulur.
+    expect(komut(M('tk.gorsel-goster'))).toBeTruthy()
+  })
+
+  it('açılan taslakta güncelleme: değişen belge teslim tarihi başlıkta, kalem teslim tarihi ve group_label kalemde gider (sürüm METİN aynen)', async () => {
+    const { e, gun, ac } = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" acilis={ACILAN_DOLU} />)
+    fireEvent.change(teslimAlani(), { target: { value: '20.02.2027' } })
+    await waitFor(() => expect(pasifMi(kaydetDugmesi())).toBe(false))
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(gun).toHaveBeenCalledTimes(1))
+    const g = gun.mock.calls[0]?.[0] as { beklenen_surum: string; baslik: Record<string, unknown>; kalemler: Record<string, unknown>[] }
+    expect(g.beklenen_surum).toBe(SURUM1)
+    expect(g.baslik.teslim_tarihi).toBe('2027-02-20')
+    expect(g.baslik.resimleri_gizle).toBe(true)
+    expect(g.kalemler[0]).toMatchObject({ product_id: URUN, teslim_tarihi: '2027-02-16', group_label: 'Mutfak egzozu' })
+    expect(ac).not.toHaveBeenCalled()
+  })
+
+  it('açılan taslakta teslim tarihi boşaltılınca güncelleme null (temizle) yollar', async () => {
+    const { e, gun } = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" acilis={ACILAN_DOLU} />)
+    fireEvent.change(teslimAlani(), { target: { value: '' } })
+    await waitFor(() => expect(pasifMi(kaydetDugmesi())).toBe(false))
+    fireEvent.click(kaydetDugmesi())
+    await waitFor(() => expect(gun).toHaveBeenCalledTimes(1))
+    expect((gun.mock.calls[0]?.[0] as { baslik: Record<string, unknown> }).baslik.teslim_tarihi).toBeNull()
+  })
+
+  it('Resimleri gizle: Diğer işlemler menüsünde; seçince istek resimleri_gizle=true taşır ve menü "Resimleri göster"e döner; yine seçince false gider', async () => {
+    const { e, ac } = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    cariSec()
+    await urunEkle()
+    menudenSec(M('tk.gorsel-gizle'))
+    expect(komut(M('tk.gorsel-goster'))).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    await waitFor(() => expect(ac).toHaveBeenCalledTimes(1))
+    expect((ac.mock.calls[0]?.[0] as Record<string, unknown>).resimleri_gizle).toBe(true)
+  })
+
+  it('Bölüm başlığı: menüden açılır, yazılan ad SONRAKİ eklenen kalemin bölümü olur ve kayıtta group_label gider; önceki kalem bölümsüz kalır', async () => {
+    const { e, ac } = eylemler()
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    cariSec()
+    expect(container.querySelector('[data-yeni-bolum]')).toBeNull()
+    menudenSec(M('tk.bolum-ekle'))
+    fireEvent.change(await bolumAlani(), { target: { value: '  Mutfak egzozu ' } })
+    await urunEkle()
+    expect(container.querySelector('[data-ql-bolum="Mutfak egzozu"]')).not.toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    await waitFor(() => expect(ac).toHaveBeenCalledTimes(1))
+    const kalem = ((ac.mock.calls[0]?.[0] as { kalemler: Record<string, unknown>[] }).kalemler)[0] ?? {}
+    expect(kalem.group_label).toBe('Mutfak egzozu')
+    expect('teslim_tarihi' in kalem).toBe(false)
+  })
+
+  it('çok uzun bölüm adı kalem hatasıdır: çağrı yapılmaz, kalem satırında ve bölüm kutusunda açık ileti çıkar', async () => {
+    const { e, ac } = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    cariSec()
+    menudenSec(M('tk.bolum-ekle'))
+    fireEvent.change(await bolumAlani(), { target: { value: 'x'.repeat(101) } })
+    await urunEkle()
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    expect(ac).not.toHaveBeenCalled()
+    expect((await screen.findAllByText(M('yen.bolum-hata'))).length).toBeGreaterThan(0)
+  })
+
+  it('Teslim tarihi ver: satır yokken komut pasif; satır varken panel açılır, "Tarihi boş satırlar" yalnız boşlara yazar, satır sayısı bildirilir, kayıtta kalem teslim_tarihi gider', async () => {
+    const { e, ac } = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    cariSec()
+    expect(pasifMi(komut(M('tk.tarihS')))).toBe(true)
+    await urunEkle()
+    // Teslim sütunu satırların hiçbirinde tarih yokken açılmaz (prototip); tarih yazılınca açılır.
+    expect(screen.queryByText(M('ql.teslim'))).toBeNull()
+    menudenSec(M('tk.tarihS'))
+    const alan = await panelAlani()
+    const uygula = screen.getByRole('button', { name: M('tk.ind-uygula') })
+    expect(pasifMi(uygula as HTMLButtonElement)).toBe(true)
+    fireEvent.change(alan, { target: { value: '31.02.2027' } })
+    expect(pasifMi(uygula as HTMLButtonElement)).toBe(true)
+    fireEvent.change(alan, { target: { value: '16.02.2027' } })
+    expect(pasifMi(uygula as HTMLButtonElement)).toBe(false)
+    fireEvent.click(uygula)
+    expect(await screen.findByText(M('tk.ts-oldu').replace('{n}', '1'))).toBeTruthy()
+    expect(screen.getByDisplayValue('16.02.2027')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    await waitFor(() => expect(ac).toHaveBeenCalledTimes(1))
+    const kalem = ((ac.mock.calls[0]?.[0] as { kalemler: Record<string, unknown>[] }).kalemler)[0] ?? {}
+    expect(kalem.teslim_tarihi).toBe('2027-02-16')
+  })
+
+  it('toplu teslim tarihi: "Tarihi boş satırlar" dolu satırı ezmez, "Bütün satırlar" ezer (prototip kapsamı)', async () => {
+    const { e } = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" acilis={ACILAN_DOLU} />)
+    menudenSec(M('tk.tarihS'))
+    fireEvent.change(await panelAlani(), { target: { value: '01.03.2027' } })
+    fireEvent.click(screen.getByRole('button', { name: M('tk.ind-uygula') }))
+    expect(await screen.findByText(M('tk.ts-oldu').replace('{n}', '0'))).toBeTruthy()
+    expect(screen.queryByDisplayValue('01.03.2027')).toBeNull()
+    expect(screen.getByDisplayValue('16.02.2027')).toBeTruthy()
+    menudenSec(M('tk.tarihS'))
+    fireEvent.change(await panelAlani(), { target: { value: '01.03.2027' } })
+    fireEvent.click(screen.getByRole('tab', { name: M('tk.ts-hepsi') }))
+    fireEvent.click(screen.getByRole('button', { name: M('tk.ind-uygula') }))
+    expect(await screen.findByText(M('tk.ts-oldu').replace('{n}', '1'))).toBeTruthy()
+    expect(screen.getByDisplayValue('01.03.2027')).toBeTruthy()
+  })
+
+  it('kalem teslim tarihi kutusunda yarım yazı kalemi hatalı yapar (sessizce atılmaz): Kaydet çağrı yapmaz', async () => {
+    const { e, gun } = eylemler()
+    render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" acilis={ACILAN_DOLU} />)
+    fireEvent.change(screen.getByDisplayValue('16.02.2027'), { target: { value: '16.02' } })
+    await waitFor(() => expect(pasifMi(kaydetDugmesi())).toBe(false))
+    fireEvent.click(kaydetDugmesi())
+    expect(gun).not.toHaveBeenCalled()
+    expect((await screen.findAllByText(M('yen.teslim-satir-hata'))).length).toBeGreaterThan(0)
+  })
+
+  it('geçerlilik hızlı düğmeleri 7/15/30: teklif tarihinden o kadar gün sonrasını yazar ve seçili gösterir', async () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" />)
+    const gecerlilik = (): HTMLInputElement => container.querySelector('[data-gec-tarih] input') as HTMLInputElement
+    expect(gecerlilik().value).toBe('30.01.2027')
+    for (const [n, beklenen] of [['7', '07.01.2027'], ['15', '15.01.2027'], ['30', '30.01.2027']] as const) {
+      fireEvent.click(within(container.querySelector('[data-gec-hizli]') as HTMLElement).getByRole('tab', { name: n }))
+      expect(gecerlilik().value, n).toBe(beklenen)
+    }
+    fireEvent.change(gecerlilik(), { target: { value: '20.01.2027' } })
+    expect(container.querySelector('[data-gec-tarih]')?.getAttribute('data-ozel')).toBe('1')
+  })
+
+  it('yer tutucu: kayıttan ÖNCE "teklif açıldıktan sonra doldurulur"; kayıttan SONRA (açık taslak) bunu söylemez, alanların henüz olmadığını söyler', async () => {
+    const { e, ac } = eylemler()
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} eylemler={e} listeAdresi="/x" />)
+    fireEvent.click(screen.getByRole('tab', { name: M('tk.kosullar') }))
+    expect(container.querySelector('[data-yeni-sekme-kapali]')?.textContent).toBe(M('yen.sekme-kapali'))
+    fireEvent.click(screen.getByRole('tab', { name: new RegExp(M('tk.kalemler')) }))
+    cariSec()
+    await urunEkle()
+    fireEvent.click(await screen.findByRole('button', { name: M('yen.kaydet') }))
+    await waitFor(() => expect(ac).toHaveBeenCalledTimes(1))
+    await screen.findByText(new RegExp(M('yen.kaydedildi')))
+    for (const sekme of ['tk.oz-teslim', 'tk.kosullar', 'tk.diger', 'tk.not']) {
+      fireEvent.click(screen.getByRole('tab', { name: M(sekme) }))
+      const yazi = container.querySelector('[data-yeni-sekme-kapali]')?.textContent ?? ''
+      expect(yazi, sekme).toBe(M('yen.sekme-kapali-acik'))
+      expect(yazi).not.toMatch(/açıldıktan sonra/)
+    }
+  })
+
+  it('kimlikle açılan taslakta da yer tutucu "açıldıktan sonra" demez', () => {
+    const { container } = render(<YeniTeklif metin={T} veri={veri()} listeAdresi="/x" acilis={ACILAN_DOLU} />)
+    fireEvent.click(screen.getByRole('tab', { name: M('tk.oz-teslim') }))
+    expect(container.querySelector('[data-yeni-sekme-kapali]')?.textContent).toBe(M('yen.sekme-kapali-acik'))
   })
 })

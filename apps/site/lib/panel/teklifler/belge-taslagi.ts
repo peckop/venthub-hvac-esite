@@ -4,7 +4,7 @@ import { gunEkle, gunFarki, tarihCoz, tarihGoster } from './belge-tarih'
 import type { KurTablosu } from './musteri-okuma'
 import type { TaslakGuncelleGirdisi } from './taslak-guncelle'
 import type { AcilanTaslak } from './taslak-oku'
-import { ikiOndalik, TASLAK_EN_COK_KALEM, TASLAK_PARALARI, TASLAK_SINIRLARI, type TaslakIstegi, type TaslakKalemi, type TeklifTuru } from './taslak-yazma'
+import { denetimKarakteriVar, GRUP_ETIKETI_EN_COK, ikiOndalik, metinTemizMi, TASLAK_EN_COK_KALEM, TASLAK_PARALARI, TASLAK_SINIRLARI, type TaslakIstegi, type TaslakKalemi, tarihMi, type TeklifTuru } from './taslak-yazma'
 
 /**
  * Panel › Teklifler › Yeni teklif belge ekranı: EKRAN DURUMU → hesap → yazma isteği (STS-169; şartname STS-130 TB-6, TB-7, EK-3). SAF ve çerezsiz.
@@ -27,6 +27,12 @@ export interface EkranKalemi {
   readonly kdv: string
   /** Ürünün KDV hariç TRY liste fiyatı (para birimi değişince buradan yeniden çevrilir); yoksa `null` ("fiyat yok"). */
   readonly listeTL: number | null
+  /** Kalem teslim tarihi, ISO ('' = belirtilmedi). Tabloya yazılırken yarım kalan yazı `teslimYaz`da durur. */
+  readonly teslim: string
+  /** Tarih kutusuna yazılmış ama henüz GG.AA.YYYY olmamış yazı; `null` = yarım yazı yok. Doluyken kalem hatalıdır (kaydedilmez). */
+  readonly teslimYaz: string | null
+  /** Bölüm etiketi (`group_label`, en çok 100 karakter; '' = bölümsüz). */
+  readonly bolum: string
 }
 
 export interface EkranBasligi {
@@ -39,13 +45,17 @@ export interface EkranBasligi {
   readonly gecerlilik: string
   readonly para: string
   readonly sorumluId: string
+  /** Belge teslim tarihi, kullanıcının yazdığı biçimle (GG.AA.YYYY); '' = belirtilmedi (STS-174). */
+  readonly teslim: string
+  /** Resimleri gizle: `true` gizle, `false` göster, `null` firma varsayılanı (STS-174). */
+  readonly resimleriGizle: boolean | null
 }
 
 export type AlanHatasi = 'zorunlu' | 'gecersiz' | 'iskonto'
 export interface EkranHatalari {
-  readonly baslik: Readonly<Partial<Record<'cari' | 'gecerlilik' | 'para' | 'sorumlu', AlanHatasi>>>
+  readonly baslik: Readonly<Partial<Record<'cari' | 'gecerlilik' | 'para' | 'sorumlu' | 'teslim', AlanHatasi>>>
   /** Kalem id → alan → hata. */
-  readonly kalemler: Readonly<Record<string, Readonly<Partial<Record<'miktar' | 'fiyat' | 'kdv' | 'isk', AlanHatasi>>>>>
+  readonly kalemler: Readonly<Record<string, Readonly<Partial<Record<'miktar' | 'fiyat' | 'kdv' | 'isk' | 'teslim' | 'bolum', AlanHatasi>>>>>
   /** Hiç kalem yok ya da en çok sayı aşıldı. */
   readonly kalemSayisi: 'bos' | 'cok' | null
 }
@@ -54,8 +64,18 @@ export const VARSAYILAN_GECERLILIK_GUN = 30
 
 export function bosBaslik(bugun: string, sorumluId: string): EkranBasligi {
   const bit = gunEkle(bugun, VARSAYILAN_GECERLILIK_GUN)
-  return { cariId: '', yetkiliId: '', projeId: '', yerId: '', tur: 'satis', gecerlilik: bit === null ? '' : tarihGoster(bit), para: 'TRY', sorumluId }
+  return { cariId: '', yetkiliId: '', projeId: '', yerId: '', tur: 'satis', gecerlilik: bit === null ? '' : tarihGoster(bit), para: 'TRY', sorumluId, teslim: '', resimleriGizle: null }
 }
+
+/** Teslim tarihi yazısı → ISO ('' = belirtilmedi); yazı GG.AA.YYYY değilse ya da tarih 2000-01-01'den önceyse `'gecersiz'` (işlevdeki kısıtla aynı). */
+export function teslimTarihiCoz(yazi: string): string | 'gecersiz' {
+  if (yazi.trim() === '') return ''
+  const iso = tarihCoz(yazi)
+  return iso === null || !tarihMi(iso) ? 'gecersiz' : iso
+}
+
+/** Bölüm etiketi işlevin kuralına uyar mı (boş serbest; ≤100 karakter, denetim karakteri ve yalnız yarım vekil yok). */
+export const bolumGecerliMi = (e: string): boolean => e.length <= GRUP_ETIKETI_EN_COK && !denetimKarakteriVar(e) && metinTemizMi(e)
 
 /** "1234,5" ve "1234.5" kabul edilir; binlik ayraç, boşluk ve işaret yazısı reddedilir (belirsizlik yok). Boş yazı null. */
 export function sayiOku(yazi: string): number | null {
@@ -121,7 +141,8 @@ export function gecerlilikGunu(yazi: string, bugun: string): { readonly iso: str
 }
 
 export function ekranHatalari(b: EkranBasligi, kalemler: readonly EkranKalemi[], bugun: string): EkranHatalari {
-  const baslik: { cari?: AlanHatasi; gecerlilik?: AlanHatasi; para?: AlanHatasi; sorumlu?: AlanHatasi } = {}
+  const baslik: { cari?: AlanHatasi; gecerlilik?: AlanHatasi; para?: AlanHatasi; sorumlu?: AlanHatasi; teslim?: AlanHatasi } = {}
+  if (teslimTarihiCoz(b.teslim) === 'gecersiz') baslik.teslim = 'gecersiz'
   if (b.cariId === '') baslik.cari = 'zorunlu'
   if (b.gecerlilik.trim() === '') baslik.gecerlilik = 'zorunlu'
   else {
@@ -130,9 +151,12 @@ export function ekranHatalari(b: EkranBasligi, kalemler: readonly EkranKalemi[],
   }
   if (!(TASLAK_PARALARI as readonly string[]).includes(b.para)) baslik.para = 'gecersiz'
   if (b.sorumluId === '') baslik.sorumlu = 'zorunlu'
-  const kalem: Record<string, { miktar?: AlanHatasi; fiyat?: AlanHatasi; kdv?: AlanHatasi; isk?: AlanHatasi }> = {}
+  const kalem: Record<string, { miktar?: AlanHatasi; fiyat?: AlanHatasi; kdv?: AlanHatasi; isk?: AlanHatasi; teslim?: AlanHatasi; bolum?: AlanHatasi }> = {}
   for (const k of kalemler) {
-    const h: { miktar?: AlanHatasi; fiyat?: AlanHatasi; kdv?: AlanHatasi; isk?: AlanHatasi } = {}
+    const h: { miktar?: AlanHatasi; fiyat?: AlanHatasi; kdv?: AlanHatasi; isk?: AlanHatasi; teslim?: AlanHatasi; bolum?: AlanHatasi } = {}
+    // Yarım kalan teslim yazısı ya da geçersiz tarih: kalem hatalıdır (sessizce atılmaz). Bölüm etiketi işlev kuralına uymalıdır.
+    if (k.teslimYaz !== null || (k.teslim !== '' && !tarihMi(k.teslim))) h.teslim = 'gecersiz'
+    if (!bolumGecerliMi(k.bolum.trim())) h.bolum = 'gecersiz'
     const miktar = sayiOku(k.miktar)
     if (k.miktar.trim() === '') h.miktar = 'zorunlu'
     else if (miktar === null || !Number.isInteger(miktar) || miktar < 1 || miktar > TASLAK_SINIRLARI.adetEnCok) h.miktar = 'gecersiz'
@@ -145,7 +169,7 @@ export function ekranHatalari(b: EkranBasligi, kalemler: readonly EkranKalemi[],
     const isk = sayiOku(k.isk)
     if (k.isk.trim() !== '' && (isk === null || isk > 100)) h.isk = 'gecersiz'
     else if (isk !== null && isk > 0) h.isk = 'iskonto'
-    if (h.miktar !== undefined || h.fiyat !== undefined || h.kdv !== undefined || h.isk !== undefined) kalem[k.id] = h
+    if (h.miktar !== undefined || h.fiyat !== undefined || h.kdv !== undefined || h.isk !== undefined || h.teslim !== undefined || h.bolum !== undefined) kalem[k.id] = h
   }
   return { baslik, kalemler: kalem, kalemSayisi: kalemler.length === 0 ? 'bos' : kalemler.length > TASLAK_EN_COK_KALEM ? 'cok' : null }
 }
@@ -165,8 +189,10 @@ export function taslakIstegi(b: EkranBasligi, kalemler: readonly EkranKalemi[], 
     const fiyat = sayiOku(x.fiyat)
     const kdv = sayiOku(x.kdv)
     if (miktar === null || fiyat === null || kdv === null) return null
-    k.push({ product_id: x.urunId, qty: miktar, unit_price: fiyat, tax_rate: kdv })
+    k.push({ product_id: x.urunId, qty: miktar, unit_price: fiyat, tax_rate: kdv, ...(x.teslim === '' ? {} : { teslim_tarihi: x.teslim }), ...(x.bolum.trim() === '' ? {} : { group_label: x.bolum.trim() }) })
   }
+  const teslim = teslimTarihiCoz(b.teslim)
+  if (teslim === 'gecersiz') return null
   return {
     cari_id: b.cariId,
     ...(b.yetkiliId === '' ? {} : { yetkili_id: b.yetkiliId }),
@@ -176,6 +202,8 @@ export function taslakIstegi(b: EkranBasligi, kalemler: readonly EkranKalemi[], 
     gecerlilik_gun: gun,
     currency: b.para,
     sorumlu_id: b.sorumluId,
+    ...(teslim === '' ? {} : { teslim_tarihi: teslim }),
+    ...(b.resimleriGizle === null ? {} : { resimleri_gizle: b.resimleriGizle }),
     kalemler: k,
   }
 }
@@ -197,8 +225,12 @@ export function taslakGuncelleGirdisi(teklifId: string, surum: string, b: EkranB
       yer_id: istek.yer_id ?? null,
       teklif_turu: istek.teklif_turu,
       gecerlilik_gun: istek.gecerlilik_gun,
+      // Güncellemede null = temizle (boş teslim tarihi ve firma varsayılanına dönen resim seçimi de yazılır; yoksa eski değer kalırdı).
+      teslim_tarihi: istek.teslim_tarihi ?? null,
+      resimleri_gizle: istek.resimleri_gizle ?? null,
     },
-    kalemler: istek.kalemler.map((x) => ({ product_id: x.product_id, qty: x.qty, unit_price: x.unit_price, tax_rate: x.tax_rate })),
+    // Kalemler TAM listedir: boş teslim tarihi ve bölüm etiketi hiç yollanmaz (yerinde yazımda yokluk = boş).
+    kalemler: istek.kalemler.map((x) => ({ product_id: x.product_id, qty: x.qty, unit_price: x.unit_price, tax_rate: x.tax_rate, ...(x.teslim_tarihi == null ? {} : { teslim_tarihi: x.teslim_tarihi }), ...(x.group_label == null ? {} : { group_label: x.group_label }) })),
   }
 }
 
@@ -208,7 +240,7 @@ export function taslakGuncelleGirdisi(teklifId: string, surum: string, b: EkranB
  */
 export function acilanTaslaktanEkran(t: AcilanTaslak): { readonly baslik: EkranBasligi; readonly kalemler: readonly EkranKalemi[] } {
   return {
-    baslik: { cariId: t.cariId, yetkiliId: t.yetkiliId ?? '', projeId: t.projeId ?? '', yerId: t.yerId ?? '', tur: t.tur, gecerlilik: t.gecerlilikIso === null ? '' : tarihGoster(t.gecerlilikIso), para: t.para, sorumluId: t.sorumluId },
-    kalemler: t.kalemler.map((k, i) => ({ id: `k${i + 1}`, urunId: k.urunId, kod: k.kod, ad: k.ad, stok: k.stok, miktar: String(k.miktar), fiyat: fiyatYazisi(k.fiyat), isk: String(k.iskonto), kdv: String(k.kdv), listeTL: k.listeTL })),
+    baslik: { cariId: t.cariId, yetkiliId: t.yetkiliId ?? '', projeId: t.projeId ?? '', yerId: t.yerId ?? '', tur: t.tur, gecerlilik: t.gecerlilikIso === null ? '' : tarihGoster(t.gecerlilikIso), para: t.para, sorumluId: t.sorumluId, teslim: t.teslimIso === null ? '' : tarihGoster(t.teslimIso), resimleriGizle: t.resimleriGizle },
+    kalemler: t.kalemler.map((k, i) => ({ id: `k${i + 1}`, urunId: k.urunId, kod: k.kod, ad: k.ad, stok: k.stok, miktar: String(k.miktar), fiyat: fiyatYazisi(k.fiyat), isk: String(k.iskonto), kdv: String(k.kdv), listeTL: k.listeTL, teslim: k.teslimIso ?? '', teslimYaz: null, bolum: k.bolum })),
   }
 }

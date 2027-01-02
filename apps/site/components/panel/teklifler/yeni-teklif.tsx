@@ -7,6 +7,8 @@ import { Timeline } from '@/components/ds/erp/Timeline'
 import { Button } from '@/components/ds/button/Button'
 import { RowMenu, type RowMenuAction } from '@/components/ds/data/RowMenu'
 import { Segmented } from '@/components/ds/form/Segmented'
+import { TextField } from '@/components/ds/form/TextField'
+import { Panel } from '@/components/ds/surface/Panel'
 import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import {
   acilanTaslaktanEkran,
@@ -22,6 +24,7 @@ import {
   paraBicimle,
   taslakGuncelleGirdisi,
   taslakIstegi,
+  teslimTarihiCoz,
 } from '@/lib/panel/teklifler/belge-taslagi'
 import { tarihGoster } from '@/lib/panel/teklifler/belge-tarih'
 import { type CariSonucu, cariGirdisiniDogrula } from '@/lib/panel/teklifler/cari-olustur'
@@ -52,6 +55,8 @@ export type { YeniTeklifEylemleri, YeniTeklifVerisi } from './yeni-teklif-tipler
  * Bayat kayıtta (`surum-eski`) hiçbir şey yazılmamıştır, girdi silinmez. Sayfa adresi değişmez (id adresine geçiş bu dilimde yok).
  * Görünür ama işlevi olmayanlar (PR gövdesinde "veri tarafı eksik"): Gönder / Kaydet ve yazdır / Önizle (kayıttan önce), yeni cari "+", teklif tarihi (işlev kendisi koyar),
  * Teslim ve ödeme · Koşullar · Diğer bilgiler · Not alanları (taslak işlevinde yok), Müşteri/Kâr özeti sayıları (okuma yolu yok), iskonto (yalnız 0).
+ * STS-174 (ilk dilim, migrationsız): belge teslim tarihi (Genel, sağ sütun), Resimleri gizle/göster, "Bölüm başlığı" (kalem `group_label`) ve "Teslim tarihi ver" (toplu kalem teslim tarihi) komutları
+ * "Diğer işlemler" menüsünde; kalem teslim tarihi tabloda düzenlenir. Hepsi ilk kayıtta ve güncellemede gider, açılan taslaktan dolar. Teslim/Koşullar/Diğer/Not sekmelerinin kendi alanları henüz yok.
  */
 
 const ASAMA = ['taslak', 'gonderildi', 'kabul', 'siparise_dondu'] as const
@@ -143,6 +148,11 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
   useEffect(() => {
     yetkililerRef.current = yetkililer
   }, [yetkililer])
+  // Kalem bölümü ve toplu teslim tarihi (STS-174): "Bölüm başlığı" kutusu ve "Teslim tarihi ver" paneli (prototip `bolumAlan`, `tsPanel`).
+  const [bolumAcik, setBolumAcik] = useState(false)
+  const [yeniBolum, setYeniBolum] = useState('')
+  const [tarihPaneli, setTarihPaneli] = useState<{ readonly tarih: string; readonly kapsam: 'bos' | 'hepsi' } | null>(null)
+  const [tarihBilgisi, setTarihBilgisi] = useState<string | null>(null)
   const [degisti, setDegisti] = useState(false)
   const [denendi, setDenendi] = useState(false)
   const [bekliyor, setBekliyor] = useState(false)
@@ -239,12 +249,37 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
       if (mevcut !== undefined) return onceki.map((k) => (k.id === mevcut.id ? { ...k, miktar: String((Number(k.miktar) || 0) + adet) } : k))
       sayac.current += 1
       const fiyat = fiyatYazisi(listeFiyatiBelgeParasinda(u.fiyat, para, kurlar))
-      return [...onceki, { id: `k${sayac.current}`, urunId: u.id, kod: u.kod, ad: u.ad, stok: u.stok, miktar: String(adet), fiyat, isk: '0', kdv: String(u.kdv), listeTL: u.fiyat }]
+      // Yeni kalem "Bölüm başlığı" kutusundaki bölüme girer (prototip: sonraki satırların bölümü); var olan kaleme adet eklenince bölümü değişmez.
+      return [...onceki, { id: `k${sayac.current}`, urunId: u.id, kod: u.kod, ad: u.ad, stok: u.stok, miktar: String(adet), fiyat, isk: '0', kdv: String(u.kdv), listeTL: u.fiyat, teslim: '', teslimYaz: null, bolum: yeniBolum.trim() }]
     })
     setDegisti(true)
     setSonuc(null)
   }
-  const kalemDegis = (id: string, yama: Partial<Pick<EkranKalemi, 'miktar' | 'fiyat' | 'kdv' | 'isk'>>) => {
+  const resimleriGizleDegis = () => degis('resimleriGizle', baslik.resimleriGizle !== true)
+  const bolumAc = () => {
+    setTelSekme('kalemler')
+    setAltSekme('kalemler')
+    setBolumAcik(true)
+  }
+  const tarihPaneliAc = () => {
+    setTelSekme('kalemler')
+    setAltSekme('kalemler')
+    setTarihBilgisi(null)
+    setTarihPaneli({ tarih: '', kapsam: 'bos' })
+  }
+  // Toplu teslim tarihi (prototip `tsPanel`): "Tarihi boş satırlar" ya da "Bütün satırlar"; yazılan satır sayısı bildirilir, kayıtla gider.
+  const tarihUygula = () => {
+    if (tarihPaneli === null) return
+    const iso = teslimTarihiCoz(tarihPaneli.tarih)
+    if (iso === '' || iso === 'gecersiz') return
+    const hedef = kalemler.filter((k) => tarihPaneli.kapsam === 'hepsi' || k.teslim === '').map((k) => k.id)
+    setKalemler((onceki) => onceki.map((k) => (hedef.includes(k.id) ? { ...k, teslim: iso, teslimYaz: null } : k)))
+    setDegisti(true)
+    setSonuc(null)
+    setTarihBilgisi(doldur(M('tk.ts-oldu'), { n: hedef.length }))
+    setTarihPaneli(null)
+  }
+  const kalemDegis = (id: string, yama: Partial<Pick<EkranKalemi, 'miktar' | 'fiyat' | 'kdv' | 'isk' | 'teslim' | 'teslimYaz'>>) => {
     setKalemler((onceki) => onceki.map((k) => (k.id === id ? { ...k, ...yama } : k)))
     setDegisti(true)
     setSonuc(null)
@@ -262,6 +297,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
     // Açık taslakta sürüm yoksa ya da güncelleme eylemi verilmemişse yazılmaz (kör yazma yok).
     if (mevcut !== null && (mevcut.surum === null || eylemler.taslakGuncelle === undefined)) return
     setDenendi(true)
+    setTarihBilgisi(null)
     // Kayıttan sonra cari ve sorumlu değişmez (güncelleme girdisine GİTMEZ): sessiz fark olmasın diye açıkça reddedilir.
     if (mevcut !== null && (mevcut.cariId !== baslik.cariId || mevcut.sorumluId !== baslik.sorumluId)) {
       setSonuc({ ok: false, ileti: M('yen.hata-kayitli-degismez') })
@@ -480,6 +516,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
       onEkle={urunEkle}
       onDegis={kalemDegis}
       onSil={kalemSil}
+      bolum={{ acik: bolumAcik || yeniBolum !== '', deger: yeniBolum, onDeger: setYeniBolum }}
     />
   )
 
@@ -502,20 +539,56 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
         {M('yen.surum-okunamadi')}
       </span>
     ) : null
+  const tarihYazisi =
+    tarihBilgisi === null ? null : (
+      <span role="status" data-yeni-tarih-bilgisi="" style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--text-strong))' }}>
+        {tarihBilgisi}
+      </span>
+    )
   const sonucSatiri =
-    sonucYazisi === null && surumHatasi === null ? null : (
+    sonucYazisi === null && surumHatasi === null && tarihYazisi === null ? null : (
       <>
         {sonucYazisi}
         {surumHatasi}
+        {tarihYazisi}
       </>
     )
 
+  // Teslim · Koşullar · Diğer · Not: bu dilimde yalnız belge teslim tarihi (Genel alanlar) ve kalem teslim/bölüm alanları yazılır; bu sekmelerin alanları henüz yok.
+  // Kayıttan sonra "teklif açıldıktan sonra doldurulur" demek yanıltıcı olurdu (teklif zaten açık): açık taslakta durum olduğu gibi söylenir.
   const altDigerSekme = (
     <section id="adim-kosullar" data-adim="kosullar" data-m="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
       <p role="status" data-yeni-sekme-kapali="" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
-        {M('yen.sekme-kapali')}
+        {M(acik === null ? 'yen.sekme-kapali' : 'yen.sekme-kapali-acik')}
       </p>
     </section>
+  )
+  const tarihGecerli = tarihPaneli !== null && teslimTarihiCoz(tarihPaneli.tarih) !== '' && teslimTarihiCoz(tarihPaneli.tarih) !== 'gecersiz'
+  const tarihPaneliJsx = (
+    <Panel
+      acik={tarihPaneli !== null}
+      mobil={dar}
+      baslik={M('tk.tarihS')}
+      metin={metin}
+      onKapat={() => setTarihPaneli(null)}
+      eylemler={{ ana: { ad: M('tk.ind-uygula'), disabled: !tarihGecerli, onClick: tarihUygula }, ikincil: { ad: M('t.vazgec'), onClick: () => setTarihPaneli(null) } }}
+    >
+      {tarihPaneli === null ? null : (
+        <div data-yeni-tarih-paneli="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)' }}>
+          <TextField etiket={M('tk.ts-tarih')} deger={tarihPaneli.tarih} onDeger={(v) => setTarihPaneli((o) => (o === null ? o : { ...o, tarih: v }))} yerTutucu="GG.AA.YYYY" hata={tarihPaneli.tarih.trim() !== '' && teslimTarihiCoz(tarihPaneli.tarih) === 'gecersiz' ? M('yen.teslim-hata') : false} />
+          <Segmented
+            tur="kip"
+            etiket={M('tk.ind-kapsam')}
+            secili={tarihPaneli.kapsam}
+            secenekler={[
+              { id: 'bos', ad: M('tk.ts-bos') },
+              { id: 'hepsi', ad: M('tk.ts-hepsi') },
+            ]}
+            onSec={(id) => setTarihPaneli((o) => (o === null ? o : { ...o, kapsam: id === 'hepsi' ? 'hepsi' : 'bos' }))}
+          />
+        </div>
+      )}
+    </Panel>
   )
 
   // Telefon "⋯" menüsü (prototip öğeleri ve grupları; yalnız BAĞLI olan etkindir: "Tekliflere dön"; kalanı pasif, kayıttan önce ya da bu ekranda işlevi yok).
@@ -525,12 +598,12 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
     { ad: M('yen.listeye-don'), grup: M('ak.t-belge'), onClick: () => window.location.assign(listeAdresi) },
     pasif('tk.serbest-ekle', M('tk.kalemler')),
     pasif('yns.masraf-ekle', M('tk.kalemler')),
-    pasif('tk.bolum-ekle', M('tk.kalemler')),
-    pasif('tk.gorsel-gizle', M('tk.kalemler')),
+    { ad: M('tk.bolum-ekle'), grup: M('tk.kalemler'), onClick: bolumAc },
+    { ad: M(baslik.resimleriGizle === true ? 'tk.gorsel-goster' : 'tk.gorsel-gizle'), grup: M('tk.kalemler'), onClick: resimleriGizleDegis },
     pasif('tk.metraj', M('tk.kalemler')),
     pasif('tk.kapsam', M('tk.kalemler')),
     pasif('tk.indirim', M('tk.kalemler')),
-    pasif('tk.tarihS', M('tk.kalemler')),
+    { ad: M('tk.tarihS'), grup: M('tk.kalemler'), disabled: kalemler.length === 0, onClick: tarihPaneliAc },
     pasif('tk.fy-hepsi', M('tk.kalemler')),
     pasif('bl.e-siparise', M('kk.g-olustur')),
     pasif('tk.onizle', M('kk.g-olustur')),
@@ -653,6 +726,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
           </span>
           <RowMenu acik={menuKonum !== null} konum={menuKonum} onKapat={() => setMenuKonum(null)} etiket={M('pn.diger-islemler')} simgeli eylemler={telefonMenusu} />
         </div>
+        {tarihPaneliJsx}
       </main>
     )
   }
@@ -675,6 +749,10 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
                   { id: 'kaydet', ad: M('yen.kaydet'), simge: simgeler.isler, disabled: kaydetKapali, ...(kaydetKapali ? {} : { onClick: () => void kaydet() }) },
                   { id: 'kaydet-yazdir', ad: M('tk.kaydet-yazdir'), simge: simgeler['ui-indir-pdf'], one: true, disabled: true, ipucu: M('yen.once-kaydet') },
                   { id: 'onizle', ad: M('tk.onizle'), one: true, disabled: true, ipucu: M('yen.once-kaydet') },
+                  // Prototip "Diğer işlemler" menüsünün Kalemler grubu (yalnız bağlı olanlar): bölüm başlığı, resimleri gizle/göster, toplu teslim tarihi.
+                  { id: 'bolum', ad: M('tk.bolum-ekle'), onClick: bolumAc },
+                  { id: 'gorsel-gizle', ad: M(baslik.resimleriGizle === true ? 'tk.gorsel-goster' : 'tk.gorsel-gizle'), onClick: resimleriGizleDegis },
+                  { id: 'tarih-ver', ad: M('tk.tarihS'), disabled: kalemler.length === 0, onClick: tarihPaneliAc },
                   { id: 'liste', ad: M('yen.listeye-don'), onClick: () => window.location.assign(listeAdresi) },
                 ],
               },
@@ -763,6 +841,7 @@ export function YeniTeklif({ metin, veri, eylemler, listeAdresi, cariAdresi, sim
         )}
       </div>
       <YeniTeklifAltSerit metin={metin} kdv={hesap.toplam.kdv} genel={hesap.toplam.genel} para={para} yerel={yerel} />
+      {tarihPaneliJsx}
     </main>
   )
 }

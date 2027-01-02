@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { rpcHatasiniEsle } from '../yazma-ortak/hata-esle'
 
-import { TASLAK_PARALARI, TEKLIF_TURLERI, type TeklifTuru, uuidMi } from './taslak-yazma'
+import { GRUP_ETIKETI_EN_COK, TASLAK_PARALARI, tarihMi, TEKLIF_TURLERI, type TeklifTuru, uuidMi } from './taslak-yazma'
 import { urunleriKimligeGoreOku } from './urun-arama'
 
 /**
@@ -28,6 +28,10 @@ export interface AcilanKalem {
   readonly kdv: number
   /** Ürünün KDV hariç TRY liste fiyatı (para birimi değişince buradan çevrilir); bulunamadıysa `null`. */
   readonly listeTL: number | null
+  /** Kalem teslim tarihi (YYYY-AA-GG); yoksa `null` (STS-174). */
+  readonly teslimIso: string | null
+  /** Kalem bölüm etiketi (`group_label`); yoksa boş yazı (STS-174). */
+  readonly bolum: string
 }
 
 export interface AcilanTaslak {
@@ -43,6 +47,10 @@ export interface AcilanTaslak {
   /** Geçerlilik bitişi, İstanbul takvim günü (YYYY-AA-GG); yoksa `null`. */
   readonly gecerlilikIso: string | null
   readonly sorumluId: string
+  /** Belge teslim tarihi (YYYY-AA-GG); yoksa `null` (STS-174). */
+  readonly teslimIso: string | null
+  /** Resimleri gizle; `null` = firma varsayılanı (STS-174). */
+  readonly resimleriGizle: boolean | null
   readonly kalemler: readonly AcilanKalem[]
 }
 
@@ -53,7 +61,7 @@ const sayiMi = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 const metinMi = (v: unknown): v is string => typeof v === 'string' && v.length > 0
 const istanbulGunu = (d: Date): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
 
-const SUTUNLAR = 'id, status, source, cari_id, yetkili_id, yer_id, sales_project_id, teklif_turu, currency, valid_until, updated_at, venthub_quote_items(product_id, product_name, qty, unit_price, tax_rate, discount_rate, line_no)'
+const SUTUNLAR = 'id, status, source, cari_id, yetkili_id, yer_id, sales_project_id, teklif_turu, currency, valid_until, updated_at, teslim_tarihi, resimleri_gizle, venthub_quote_items(product_id, product_name, qty, unit_price, tax_rate, discount_rate, line_no, teslim_tarihi, group_label)'
 
 export async function taslakOku(supabase: SupabaseClient<Database>, kiraciId: string | null, teklifId: unknown, simdi: Date = new Date()): Promise<TaslakOkuSonucu> {
   if (kiraciId === null || !uuidMi(kiraciId)) return { ok: false, kod: 'yetkisiz' }
@@ -71,11 +79,16 @@ export async function taslakOku(supabase: SupabaseClient<Database>, kiraciId: st
     const para = TASLAK_PARALARI.find((x) => x === t.currency)
     if (!uuidMi(t.id) || !uuidMi(t.cari_id) || tur === undefined || para === undefined || !metinMi(t.updated_at)) return { ok: false, kod: 'okunamadi' }
     const ham = Array.isArray(t.venthub_quote_items) ? [...t.venthub_quote_items].sort((a, b) => (a.line_no ?? 0) - (b.line_no ?? 0)) : []
-    const gecerli: Array<{ urunId: string; ad: string; miktar: number; fiyat: number; iskonto: number; kdv: number }> = []
+    const gecerli: Array<{ urunId: string; ad: string; miktar: number; fiyat: number; iskonto: number; kdv: number; teslimIso: string | null; bolum: string }> = []
     for (const k of ham) {
       if (!uuidMi(k.product_id) || !metinMi(k.product_name) || !sayiMi(k.qty) || !sayiMi(k.unit_price) || !sayiMi(k.tax_rate)) return { ok: false, kod: 'okunamadi' }
-      gecerli.push({ urunId: k.product_id, ad: k.product_name, miktar: k.qty, fiyat: k.unit_price, iskonto: sayiMi(k.discount_rate) ? k.discount_rate : 0, kdv: k.tax_rate })
+      // Kalem teslim tarihi ve bölüm etiketi: yoksa boş; bozuk değer (tarih değil, çok uzun ya da metin değil) sessizce düzeltilmez.
+      if (k.teslim_tarihi !== null && k.teslim_tarihi !== undefined && !tarihMi(k.teslim_tarihi)) return { ok: false, kod: 'okunamadi' }
+      if (k.group_label !== null && k.group_label !== undefined && (typeof k.group_label !== 'string' || k.group_label.length > GRUP_ETIKETI_EN_COK)) return { ok: false, kod: 'okunamadi' }
+      gecerli.push({ urunId: k.product_id, ad: k.product_name, miktar: k.qty, fiyat: k.unit_price, iskonto: sayiMi(k.discount_rate) ? k.discount_rate : 0, kdv: k.tax_rate, teslimIso: k.teslim_tarihi ?? null, bolum: k.group_label ?? '' })
     }
+    if (t.teslim_tarihi !== null && t.teslim_tarihi !== undefined && !tarihMi(t.teslim_tarihi)) return { ok: false, kod: 'okunamadi' }
+    if (t.resimleri_gizle !== null && t.resimleri_gizle !== undefined && typeof t.resimleri_gizle !== 'boolean') return { ok: false, kod: 'okunamadi' }
     const atama = await supabase.from('venthub_quote_assignments').select('user_id').eq('tenant_id', kiraciId).eq('quote_id', teklifId).limit(2)
     if (atama.error) return { ok: false, kod: atama.error.code === '42501' ? 'yetkisiz' : 'okunamadi' }
     const sorumluId = atama.data?.length === 1 ? atama.data[0]?.user_id : undefined
@@ -97,6 +110,8 @@ export async function taslakOku(supabase: SupabaseClient<Database>, kiraciId: st
         para,
         gecerlilikIso: bitis,
         sorumluId,
+        teslimIso: t.teslim_tarihi ?? null,
+        resimleriGizle: t.resimleri_gizle ?? null,
         kalemler: gecerli.map((k) => {
           const u = urunler.get(k.urunId)
           return { ...k, kod: u?.kod ?? '', stok: u?.stok ?? null, listeTL: u?.fiyat ?? null }

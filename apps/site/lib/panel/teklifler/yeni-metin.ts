@@ -24,6 +24,8 @@ export const YENI_SOZLUK_ANAHTARLARI = [
   'dt.eylemler', 'tk.g-cari', 'ql.aciklama', 'ql.aciklama-bu', 'ql.aciklama-ekle', 'ql.aciklama-farkli', 'ql.aciklama-don', 'ql.aciklama-ipucu', 'ql.ad', 'ql.ad-ipucu', 'ql.adet', 'ql.alis', 'ql.alternatif', 'ql.ara-toplam', 'ql.bolum-eylem', 'ql.bolum-gizli', 'ql.bolum-n',
   'ql.bolum-ops', 'ql.elle', 'ql.fiyat', 'ql.gorsel-buyut', 'ql.hepsini-sec', 'ql.isk', 'ql.isk-asim', 'ql.iz-gelen', 'ql.iz-kalan', 'ql.iz-siparis', 'ql.kapat', 'ql.kar-oran', 'ql.kdv', 'ql.opsiyonel', 'ql.sec', 'ql.secili-n',
   'ql.secimi-kaldir', 'ql.set', 'ql.stok', 'ql.surukle', 'ql.teslim', 'ql.toplu', 'ql.urun', 'ql.yeni', 'ql.tutar', 'pq.coklu', 'pq.hizli-urun', 'pq.katalogda-ara', 'pq.yok',
+  // Teslim tarihi, resimleri gizle, kalem bölümü ve toplu teslim tarihi paneli (STS-174; `Panel` bileşeninin okuduğu anahtarlar dahil)
+  'tk.teslim-tarihi', 'tk.gorsel-goster', 'tk.bolum-yeni', 'tk.bolum-ipucu', 'tk.ts-tarih', 'tk.ts-bos', 'tk.ts-hepsi', 'tk.ind-kapsam', 'tk.ts-oldu', 'tk.ind-uygula', 't.vazgec', 't.kapat', 'pnl.kirli', 'pnl.kirli-kal', 'pnl.kirli-kapat',
 ] as const
 
 const YEREL = {
@@ -74,6 +76,10 @@ const YEREL = {
     'yen.gecerlilik-hata': 'Geçerlilik tarihi bugünden sonra ve en çok 365 gün olmalı (GG.AA.YYYY).',
     'yen.gecerlilik-hizli': 'Geçerlilik: hızlı seçim (gün)',
     'yen.sekme-kapali': 'Bu bölüm taslakta yok; teklif açıldıktan sonra doldurulur.',
+    'yen.sekme-kapali-acik': 'Bu bölümün alanları bu ekranda henüz yok; bu bilgiler şimdilik teklife kaydedilmez.',
+    'yen.teslim-hata': 'Teslim tarihi GG.AA.YYYY biçiminde gerçek bir gün olmalı (2000 ve sonrası) ya da boş bırakılmalı.',
+    'yen.teslim-satir-hata': 'Teslim tarihi GG.AA.YYYY biçiminde gerçek bir gün olmalı (2000 ve sonrası).',
+    'yen.bolum-hata': 'Bölüm adı en çok 100 karakter olmalı ve denetim karakteri içermemeli.',
     'yen.urun-hata': 'Ürün araması yapılamadı; biraz sonra yeniden deneyin.',
     'yen.urun-yetkisiz': 'Ürünleri arama yetkiniz yok.',
     'yen.fiyat-yok': 'Liste fiyatı yok; birim fiyatı yazın.',
@@ -162,6 +168,10 @@ const YEREL = {
     'yen.gecerlilik-hata': 'The validity date must be after today and at most 365 days away (DD.MM.YYYY).',
     'yen.gecerlilik-hizli': 'Validity: quick pick (days)',
     'yen.sekme-kapali': 'This section is not in the draft; it is filled in after the quote is opened.',
+    'yen.sekme-kapali-acik': 'The fields of this section are not on this screen yet; this information is not saved to the quote for now.',
+    'yen.teslim-hata': 'The delivery date must be a real day in DD.MM.YYYY format (year 2000 or later), or left empty.',
+    'yen.teslim-satir-hata': 'The delivery date must be a real day in DD.MM.YYYY format (year 2000 or later).',
+    'yen.bolum-hata': 'The section name must be at most 100 characters and contain no control characters.',
     'yen.urun-hata': 'Product search failed; try again shortly.',
     'yen.urun-yetkisiz': 'You are not allowed to search products.',
     'yen.fiyat-yok': 'No list price; enter the unit price.',

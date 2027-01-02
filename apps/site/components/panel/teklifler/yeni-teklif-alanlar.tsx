@@ -38,7 +38,7 @@ export interface AlanlarProps {
   readonly kurlar: Okuma<KurTablosu>
   readonly sorumlular: readonly SorumluAday[]
   readonly sorumluOkundu: boolean
-  readonly hatalar: Readonly<Partial<Record<'cari' | 'gecerlilik' | 'para' | 'sorumlu', AlanHatasi>>>
+  readonly hatalar: Readonly<Partial<Record<'cari' | 'gecerlilik' | 'para' | 'sorumlu' | 'teslim', AlanHatasi>>>
   readonly denendi: boolean
   readonly onYeniCari: () => void
   readonly onYeniYetkili: () => void
@@ -64,10 +64,11 @@ export function YeniTeklifAlanlari(p: AlanlarProps): ReactNode {
   // Proje ve Yer yanındaki "+": yeni proje/yer ekleme bu ekranda yok (prototip düğmeyi çizer); basınca nedenini yazar.
   const [yeniNotu, setYeniNotu] = useState(false)
   const M = (a: string): string => metin[a] ?? ''
-  const hata = (alan: 'cari' | 'gecerlilik' | 'para' | 'sorumlu'): string | false => {
+  const hata = (alan: 'cari' | 'gecerlilik' | 'para' | 'sorumlu' | 'teslim'): string | false => {
     const h = hatalar[alan]
     if (h === undefined || !denendi) return false
     if (alan === 'cari') return M('tk.kt-cari')
+    if (alan === 'teslim') return M('yen.teslim-hata')
     if (alan === 'gecerlilik' && h === 'gecersiz') return M('yen.gecerlilik-hata')
     return h === 'zorunlu' ? M('yen.zorunlu') : M('yen.gecersiz')
   }
@@ -113,6 +114,10 @@ export function YeniTeklifAlanlari(p: AlanlarProps): ReactNode {
         <div data-teklif-tarihi="">
           <TextField etiket={M('tk.tarih')} deger={tarihGoster(bugun)} disabled />
         </div>
+      </div>
+      {/* Prototip `[data-teslim-tarihi]`: Genel bölümünde teklif tarihinin altında, sağ sütun. Boş = belirtilmedi; kayıtta `teslim_tarihi` başlık anahtarıdır (STS-174). */}
+      <div className="vh-belge-a" data-kol="sag" data-teslim-tarihi="">
+        <TextField etiket={M('tk.teslim-tarihi')} deger={baslik.teslim} onDeger={(v) => p.onDegis('teslim', v)} yerTutucu="GG.AA.YYYY" hata={hata('teslim')} />
       </div>
       <div className="vh-belge-a" data-kol="sol">
         <SelectField
