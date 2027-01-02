@@ -34,6 +34,11 @@
  *                alınır (kayıtlı + kaydedilmemiş izlenen dosyalar + izlenmeyen yeni dosyalar), seçilen testler vitest ile koşar. TAM'a
  *                düşerse `TAM: <sebep>` yazılır ve HİÇBİR test koşmaz (yerelde tam paket yok; CI koşar). `--kuru` yalnız seçimi listeler.
  *                Çıkış kodu = seçilen testleri koşturan vitest'in çıkış kodu.
+ *                ALT-303 (yalnız `--yerel`): `apps/<ad>/**` değişiklikleri kök seçimden AYRILIR (yalnız `apps/<ad>/vitest.config.*` olan uygulamalar; olmayana
+ *                UYARI yazılır). Kök seçimi yalnız kökte değişiklik varsa yapılır (yoksa atlanır, TAM yazılmaz). Uygulama başına: değişen test dosyaları ∪ uygulamanın
+ *                KENDİ vitest'iyle `related` ∪ dosya sistemini okuyan testler (statik tarama: `related` bunları göremez); hata/belirsizlikte uygulamanın TÜM testleri
+ *                (sebebi yazılır). Çıktıda iki bölüm ayrıdır (`== Kök testleri ==`, `== Uygulama: <paket> (apps/<ad>) ==`); çıkış kodu ikisinin en kötüsü.
+ *                CI kolu (`--yerel` yok) DEĞİŞMEDİ: `apps/**` değişikliği orada hâlâ "haritanın bilmediği kök" ile TAM'dır.
  *   Değişen dosyalar varsayılan olarak `git diff -z --name-only --no-renames HEAD^1 HEAD`ten (PR'ın birleştirme commit'i) okunur.
  *   Çıkış kodu DAİMA 0'dır; hata `tam` olarak yazılır. `$GITHUB_OUTPUT` varsa `tam=`, `secilen-sayisi=`, `toplam=`, `neden=` eklenir.
  *   `--cikti` dosyası satır başına bir test yoludur (`tam` ise TÜM testler); tam ve liste YOKSA (git/harita hatası) dosya yazılmaz, eskisi silinir:
@@ -478,8 +483,74 @@ function ilgiliAdaylari(yollar, dosyaVarMi) {
   return yollar.filter((y) => ICE_AKTARILABILIR.test(y) && !TEST_DESENI.test(y) && (typeof dosyaVarMi === 'function' ? dosyaVarMi(y) !== false : true));
 }
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// SAHTELENEN MODÜL (ALT-503): `vi.mock('<modül>', fabrika)` modülü GERÇEKTEN içe aktarmaz; fabrika yalnız o an bilinen dışa aktarımları verir. Modüle yeni
+// bir dışa aktarım BAĞLANINCA (#4219: yükleyiciye yeni export, iki sayfa testi 53 örnek) sahteleyen test yalnız CI'da düştü: `vitest related` testi bu modül için
+// görmez (grafikte kenar yok) ve harita (çalışırken okunan dosya) sahte modülü hiç okumaz. Bu kol, değişen kod dosyasını vi.mock/vi.doMock/vi.unmock ile
+// SAHTELEYEN testleri de seçer (statik tarama; çözümleme yalnız göreli ve `@/` belirteçleri; paket adları kapsam dışıdır: onları bu repo değiştirmez).
+// DÜRÜSTÇE ELE ALINMAYAN SINIR: belirteç değişkense / şablonlu dizgeyse (`vi.mock(ad)`) çözülemez; sahteyi bir YARDIMCI dosya kuruyorsa (test kaynağında vi.mock yok) görülmez.
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/** vi.mock('...'), vi.doMock('...'), vi.unmock('...'), vi.doUnmock('...') ve `vi.mock(import('...'))` biçimleri (ilk bağımsız değişken dizgesi). */
+const SAHTE_DESENI = /\bvi\s*\.\s*(?:mock|doMock|unmock|doUnmock)\s*\(\s*(?:import\s*\(\s*)?(['"`])([^'"`\n$]+)\1/g;
+
+/** Test kaynağındaki sahtelenen modül belirteçleri. SAF. */
+function sahtelenenBelirtecler(kaynak) {
+  if (typeof kaynak !== 'string' || !kaynak.includes('vi')) return [];
+  const bulunan = [];
+  for (const m of kaynak.matchAll(SAHTE_DESENI)) bulunan.push(m[2]);
+  return bulunan;
+}
+
+/** `a/b/index.ts` ve `a/b.ts` aynı modüldür: uzantı ve sondaki `/index` atılır. */
+function modulAdayi(yol) {
+  return String(yol)
+    .replace(/\.(?:[cm]?[jt]sx?|json)$/, '')
+    .replace(/\/index$/, '');
+}
+
+/** Belirteci test yoluna göre depo-göreli, uzantısız modül adına çevirir; çözülemeyen (paket adı, node:) için null. `takmaKoku`: `@/` nereye çıkar (kök testler 'src/', uygulama testleri ''). */
+function sahteHedefi(belirtec, testYolu, takmaKoku) {
+  let ham = null;
+  if (belirtec.startsWith('./') || belirtec.startsWith('../')) ham = path.posix.join(path.posix.dirname(testYolu), belirtec);
+  else if (belirtec.startsWith('@/')) ham = takmaKoku + belirtec.slice(2);
+  if (ham === null) return null;
+  return modulAdayi(path.posix.normalize(ham));
+}
+
+/**
+ * Değişen kod dosyalarını sahteleyen testler. SAF ve FIRLATMAZ: kaynağı okunamayan test ayrı sayılır (çağıran güvenli tarafta seçer).
+ *   degisen      normalleşmiş değişen yollar (testler ve kod karışık; yalnız içe aktarılabilir olanlar sayılır)
+ *   testler      aday test yolları
+ *   kaynakOku    (test) => string (fırlatabilir)
+ * Dönüş: { secilen: string[], okunamayan: string[] }
+ */
+function sahteleyenTestler(degisen, testler, kaynakOku, takmaKoku) {
+  const hedefler = new Set(degisen.filter((y) => ICE_AKTARILABILIR.test(y) && !TEST_DESENI.test(y)).map(modulAdayi));
+  const secilen = [];
+  const okunamayan = [];
+  if (hedefler.size === 0 || typeof kaynakOku !== 'function') return { secilen, okunamayan };
+  for (const t of testler) {
+    let kaynak;
+    try {
+      kaynak = kaynakOku(t);
+    } catch {
+      okunamayan.push(t);
+      continue;
+    }
+    for (const b of sahtelenenBelirtecler(kaynak)) {
+      const hedef = sahteHedefi(b, t, takmaKoku);
+      if (hedef !== null && hedefler.has(hedef)) {
+        secilen.push(t);
+        break;
+      }
+    }
+  }
+  return { secilen, okunamayan };
+}
+
 function secIc(girdi) {
-  const { degisenDosyalar, testDosyalari, harita, ilgili, tazelik, dosyaVarMi, siniflayici } = girdi;
+  const { degisenDosyalar, testDosyalari, harita, ilgili, tazelik, dosyaVarMi, siniflayici, kaynakOku } = girdi;
   if (!Array.isArray(testDosyalari) || testDosyalari.length === 0 || !dizgeDizisiMi(testDosyalari)) {
     return tamSonuc(['test dosyası listesi yok ya da geçersiz: karar verilemez'], testDosyalari);
   }
@@ -558,6 +629,19 @@ function secIc(girdi) {
   }
   neden.push(`harita eşleşmesi: ${haritaSayisi} yeni test`);
 
+  // ALT-503: değişen kod dosyasını vi.mock ile SAHTELEYEN testler (grafik ve harita bunları görmez). Kaynağı okunamayan test güvenli tarafta seçilir.
+  if (typeof kaynakOku === 'function') {
+    const sahte = sahteleyenTestler(tekil, testDosyalari, kaynakOku, 'src/');
+    let sahteYeni = 0;
+    for (const t of [...sahte.secilen, ...sahte.okunamayan]) {
+      if (!secilen.has(t)) sahteYeni += 1;
+      secilen.add(t);
+    }
+    if (sahte.secilen.length > 0 || sahte.okunamayan.length > 0) {
+      neden.push(`vi.mock ile sahtelenen modül: ${sahte.secilen.length} test (${sahteYeni} yeni)${sahte.okunamayan.length > 0 ? `; kaynağı okunamayan ${sahte.okunamayan.length}` : ''}`);
+    }
+  }
+
   let belirsiz = 0;
   let kayitsiz = 0;
   let bayat = 0;
@@ -607,6 +691,290 @@ function sec(girdi) {
   } catch (e) {
     return tamSonuc([`seçim sırasında beklenmeyen hata (${hataMetni(e)}): güvenli tarafta tam`], girdi && girdi.testDosyalari);
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// UYGULAMALAR (`apps/<ad>/`): YALNIZ `--yerel` (ALT-303). CI kolu (`--yerel` yok) bu bölümü HİÇ ÇAĞIRMAZ ve davranışı DEĞİŞMEDİ.
+//
+// Sorun: kök vitest `apps/**`'i dışlar (vitest.config.ts) ve harita `apps`'i tanımaz (`kokler`'de yok); her `apps/...` değişikliği `sec` içinde
+// "haritanın bilmediği kök" ile TAM'a düşüyordu ve `--yerel` TAM'da HİÇ test koşmuyordu. Uygulamanın kendi testleri (ör. apps/site) yalnız
+// uygulamanın KENDİ vitest'inde koşar (CI: .github/workflows/yeni-site.yml).
+//
+// Uygulama seçimi (her zaman GÜVENLİ taraf: hata ve belirsizlik = uygulamanın TÜM testleri; yerel kipte tam uygulama paketi kabul edilir):
+//   1. değişen TEST dosyaları,
+//   2. uygulamanın kendi vitest'iyle `related` (içe aktarma grafiği; cwd = uygulama dizini, yollar uygulamaya göreli),
+//   3. DOSYA SİSTEMİNİ okuyan testler HER ZAMAN (ağacı kendisi tarar: `related` onları göremez; ör. sozluk-sizma.test.ts `readdirSync` ile gezer).
+//   Küresel girdiler (package.json, tsconfig*.json, vitest*) ve silinmiş kod dosyası: TÜM uygulama.
+// DÜRÜSTÇE ELE ALINMAYAN SINIR: dosya sistemini bir YARDIMCI modül üzerinden okuyan test taranmaz (yalnız test kaynağının KENDİSİ taranır).
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/** Uygulamaların üst dizini. */
+const UYGULAMA_KOKU = 'apps';
+/** Uygulamanın kendi vitest yapılandırması: yoksa o uygulama yerelde koşturulamaz (UYARI yazılır, sessiz geçilmez). */
+const UYGULAMA_AYAR_DESENI = /^vitest\.config\.[cm]?[jt]s$/;
+/** Dosya sistemini okuyan test: statik tarama (test kaynağı metni). Bu testler uygulama seçiminde HER ZAMAN koşar. */
+const FS_OKUMA_DESENI = /readdirSync|readFileSync|readFile\(|import\.meta\.glob|\?raw|globSync/;
+/** Uygulama İÇİNDE değişince uygulamanın TÜM testlerini seçtiren girdiler (yazım biçimi KURESEL_GIRDILER ile aynı; yollar uygulama köküne göre). */
+const UYGULAMA_KURESEL_GIRDILERI = Object.freeze(['package.json', 'tsconfig*.json', 'vitest*']);
+
+/** Test kaynağı dosya sistemini okuyor mu? SAF, fırlatmaz; metin değilse (okunamadı) `true`: güvenli taraf, o test koşar. */
+function fsOkumaVarMi(kaynak) {
+  if (typeof kaynak !== 'string') return true;
+  return FS_OKUMA_DESENI.test(kaynak);
+}
+
+/** Normalleşmiş yol `apps/<ad>/<yol>` (en az üç bileşen) ise `{ ad, goreli }`, değilse null. `apps/<dosya>` uygulama değildir. */
+function uygulamaYolunuAyir(yol) {
+  const parcalar = String(yol).split('/');
+  if (parcalar[0] !== UYGULAMA_KOKU || parcalar.length < 3) return null;
+  return { ad: parcalar[1], goreli: parcalar.slice(2).join('/') };
+}
+
+/**
+ * Değişen yolları ayırır. SAF ve FIRLATMAZ.
+ *   uygulamaAyari(ad)  → `{ dizin: 'apps/<ad>', paket: '<package.json adı>' }` (uygulamanın `vitest.config.*` dosyası varsa) ya da null
+ *   dönüş: { uygulamalar: Map<ad, { ayar, degisen: string[] (uygulamaya GÖRELİ, normal) }>, geriKalan: string[] (kök seçime), uyarilar: string[] }
+ * `apps/<ad>/...` yolu: ayarı olan uygulamaya gider; ayarı OLMAYAN uygulamaya UYARI yazılır ve kök seçime GİTMEZ (kök vitest `apps/**`'i zaten dışlar; kök
+ * "bilinmeyen kök → tam" kararına gitmesi yalnız gürültüydü ve hiçbir test koşmuyordu). Geri kalan (geçersiz yol dahil) AYNEN kök seçime geçer.
+ */
+function uygulamaDegisenleriniAyir(degisen, uygulamaAyari) {
+  const uygulamalar = new Map();
+  const geriKalan = [];
+  const uyarilar = [];
+  if (!Array.isArray(degisen)) return { uygulamalar, geriKalan: degisen, uyarilar };
+  const ayarsiz = new Map();
+  for (const ham of degisen) {
+    const norm = yoluNormalle(ham);
+    const ayrik = norm.yol ? uygulamaYolunuAyir(norm.yol) : null;
+    if (!ayrik) {
+      geriKalan.push(ham);
+      continue;
+    }
+    if (!uygulamalar.has(ayrik.ad) && !ayarsiz.has(ayrik.ad)) {
+      let ayar = null;
+      try {
+        ayar = typeof uygulamaAyari === 'function' ? uygulamaAyari(ayrik.ad) : null;
+      } catch {
+        ayar = null;
+      }
+      if (ayar && typeof ayar === 'object' && typeof ayar.dizin === 'string') uygulamalar.set(ayrik.ad, { ayar, degisen: [] });
+      else ayarsiz.set(ayrik.ad, 0);
+    }
+    if (uygulamalar.has(ayrik.ad)) uygulamalar.get(ayrik.ad).degisen.push(ayrik.goreli);
+    else ayarsiz.set(ayrik.ad, ayarsiz.get(ayrik.ad) + 1);
+  }
+  for (const [ad, sayi] of ayarsiz) {
+    uyarilar.push(
+      `Uyarı: ${UYGULAMA_KOKU}/${ad} içinde ${sayi} dosya değişti ama ${UYGULAMA_KOKU}/${ad}/vitest.config.* YOK: bu uygulamanın testleri yerelde koşturulmadı ` +
+        '(kök vitest apps/** dışlar; uygulamaya kendi vitest yapılandırması gerekir).',
+    );
+  }
+  for (const u of uygulamalar.values()) u.degisen = [...new Set(u.degisen)].sort();
+  return { uygulamalar, geriKalan, uyarilar };
+}
+
+/** Uygulamanın TÜM testleri: `secilen` bilinen tüm test listesidir (liste yoksa boş: koşucu `tam`da dosya süzgeci VERMEZ, uygulamanın tamamını koşar). */
+function uygulamaTam(neden, testDosyalari) {
+  const hepsi = dizgeDizisiMi(testDosyalari) ? [...new Set(testDosyalari)].sort() : [];
+  return { tam: true, neden: Array.isArray(neden) ? neden : [String(neden)], secilen: hepsi };
+}
+
+function uygulamaSecIc(girdi) {
+  const { degisen, testDosyalari, ilgili, fsOkuyorMu, dosyaVarMi, kaynakOku } = girdi;
+  if (!dizgeDizisiMi(testDosyalari)) return uygulamaTam(['uygulamanın test listesi yok ya da geçersiz: karar verilemez'], null);
+  if (!Array.isArray(degisen) || degisen.length === 0) return uygulamaTam(['uygulamada değişen dosya listesi yok ya da boş: karar verilemez'], testDosyalari);
+  const yollar = [];
+  for (const ham of degisen) {
+    const norm = yoluNormalle(ham);
+    if (norm.sebep) return uygulamaTam([`'${String(ham).slice(0, 80)}' kullanılamaz: ${norm.sebep}`], testDosyalari);
+    yollar.push(norm.yol);
+  }
+  const tekil = [...new Set(yollar)].sort();
+  for (const y of tekil) {
+    const neden = kureselGirdiNedeni(y, UYGULAMA_KURESEL_GIRDILERI);
+    if (neden) return uygulamaTam([`${y}: uygulama ${neden}`], testDosyalari);
+  }
+  for (const y of tekil) {
+    // Silinen TEST dosyası içe aktarılmaz (başka testi kıramaz): tam gerektirmez. Silinen kod dosyası ise `related` grafiğinde görünmez.
+    if (ICE_AKTARILABILIR.test(y) && !TEST_DESENI.test(y) && typeof dosyaVarMi === 'function' && dosyaVarMi(y) === false) {
+      return uygulamaTam([`${y}: silinmiş/taşınmış dosya (içe aktaran testi grafikte görünmez)`], testDosyalari);
+    }
+  }
+
+  const liste = new Set(testDosyalari);
+  const secilen = new Set();
+  const neden = [];
+
+  const degisenTestler = tekil.filter((y) => liste.has(y));
+  for (const y of degisenTestler) secilen.add(y);
+  neden.push(`${tekil.length} değişen dosya; ${degisenTestler.length} tanesi uygulamanın test dosyası`);
+
+  const adaylar = ilgiliAdaylari(tekil, dosyaVarMi);
+  if (adaylar.length > 0) {
+    let sonuc;
+    try {
+      sonuc = typeof ilgili === 'function' ? ilgili(adaylar) : null;
+    } catch (e) {
+      return uygulamaTam([`vitest related hesaplanamadı (${hataMetni(e)}): güvenli tarafta uygulamanın tüm testleri`], testDosyalari);
+    }
+    if (!dizgeDizisiMi(sonuc)) return uygulamaTam(['vitest related sonucu yok ya da geçersiz: güvenli tarafta uygulamanın tüm testleri'], testDosyalari);
+    let yeni = 0;
+    for (const t of sonuc) {
+      const bulunan = yoluNormalle(t).yol;
+      if (bulunan && liste.has(bulunan)) {
+        if (!secilen.has(bulunan)) yeni += 1;
+        secilen.add(bulunan);
+      }
+    }
+    neden.push(`vitest related (${adaylar.length} dosya için): ${yeni} yeni test`);
+  } else {
+    neden.push('vitest related atlandı: içe aktarılabilir dosya değişmedi');
+  }
+
+  // ALT-503: değişen dosyayı vi.mock ile sahteleyen testler (uygulama testlerinde `@/` uygulama köküne çıkar: apps/site tsconfig `@/*` → `./*`).
+  if (typeof kaynakOku === 'function') {
+    const sahte = sahteleyenTestler(tekil, testDosyalari, kaynakOku, '');
+    let sahteYeni = 0;
+    for (const t of [...sahte.secilen, ...sahte.okunamayan]) {
+      if (!secilen.has(t)) sahteYeni += 1;
+      secilen.add(t);
+    }
+    if (sahte.secilen.length > 0 || sahte.okunamayan.length > 0) {
+      neden.push(`vi.mock ile sahtelenen modül: ${sahte.secilen.length} test (${sahteYeni} yeni)${sahte.okunamayan.length > 0 ? `; kaynağı okunamayan ${sahte.okunamayan.length}` : ''}`);
+    }
+  }
+
+  // Dosya sistemini okuyan testler HER ZAMAN koşar: ağacı kendisi tarar, `related` onları görmez. Kaynağı okunamayan ya da sınıflanamayan test OKUYOR sayılır (güvenli taraf).
+  let fsToplam = 0;
+  let fsYeni = 0;
+  let okunamayan = 0;
+  for (const t of liste) {
+    let okuyor = true;
+    if (typeof fsOkuyorMu === 'function') {
+      try {
+        okuyor = fsOkuyorMu(t) !== false;
+      } catch {
+        okunamayan += 1;
+      }
+    }
+    if (okuyor) {
+      fsToplam += 1;
+      if (!secilen.has(t)) fsYeni += 1;
+      secilen.add(t);
+    }
+  }
+  neden.push(`dosya sistemini okuyan test (her zaman koşar): ${fsToplam} test, ${fsYeni} yeni${okunamayan > 0 ? `; kaynağı okunamayan ${okunamayan}` : ''}`);
+  const siraliSecim = [...secilen].sort();
+  neden.push(`seçilen ${siraliSecim.length}/${liste.size} test dosyası`);
+  return { tam: false, secilen: siraliSecim, neden };
+}
+
+/**
+ * Bir uygulamanın seçimi. SAF ve FIRLATMAZ: her hata ve belirsizlik `tam` (= uygulamanın TÜM testleri).
+ *   degisen        uygulamaya GÖRELİ değişen yollar
+ *   testDosyalari  uygulamanın vitest'inin listelediği test dosyaları (uygulamaya göreli POSIX)
+ *   ilgili         (dosyalar: string[]) => string[]: uygulamanın vitest'iyle `related` sonucu (eşzamanlı; CLI önceden hesaplar)
+ *   fsOkuyorMu     (test: string) => boolean: test dosya sistemini okuyor mu (`fsOkumaVarMi` ile test kaynağı)
+ *   dosyaVarMi     (isteğe bağlı) (yol) => boolean: silinen dosyayı bulur
+ * Dönüş: { tam: boolean, secilen: string[], neden: string[] }
+ */
+function uygulamaSec(girdi) {
+  try {
+    return uygulamaSecIc(girdi || {});
+  } catch (e) {
+    return uygulamaTam([`uygulama seçimi sırasında beklenmeyen hata (${hataMetni(e)}): güvenli tarafta uygulamanın tüm testleri`], girdi && girdi.testDosyalari);
+  }
+}
+
+/** Dizindeki uygulamanın ayarı: `vitest.config.*` varsa `{ dizin, paket }` (paket = package.json adı; yoksa dizin), yoksa null. Asla fırlatmaz. */
+function uygulamaAyariOku(kok) {
+  return (ad) => {
+    const dizin = path.join(kok, UYGULAMA_KOKU, ad);
+    try {
+      if (!fs.readdirSync(dizin).some((d) => UYGULAMA_AYAR_DESENI.test(d))) return null;
+    } catch {
+      return null;
+    }
+    let paket = `${UYGULAMA_KOKU}/${ad}`;
+    try {
+      const adi = JSON.parse(fs.readFileSync(path.join(dizin, 'package.json'), 'utf8')).name;
+      if (typeof adi === 'string' && adi !== '') paket = adi;
+    } catch {
+      /* package.json yok ya da okunamadı: dizin adı gösterilir */
+    }
+    return { dizin: `${UYGULAMA_KOKU}/${ad}`, paket };
+  };
+}
+
+/**
+ * Plandaki her uygulama için seçimi hesaplar (uygulamanın KENDİ vitest oturumu: test listesi + `related`). ASLA fırlatmaz: oturum açılamaz ya da grafik
+ * kurulamazsa o uygulamanın TÜM testleri seçilir. Dönüş: [{ ad, dizin, paket, toplam, sonuc }].
+ */
+async function uygulamaSecimleri(plan, kok, oturumAc) {
+  const cikti = [];
+  // GERÇEK vitest oturumu uygulama dizininde AÇILIR (cwd = uygulama): uygulamanın PostCSS yapılandırması göreli yol kullanır (`tailwindcss: { config: './tailwind.config.ts' }`);
+  // cwd kök kalırsa `related` grafiği "[postcss] Cannot read properties of undefined (reading 'blocklist')" ile düşer (ALT-303'te ölçüldü: cwd=kök hata, cwd=uygulama 17 test).
+  // `execFile` işçileri cwd'yi miras alır. Enjekte oturumda (testler) cwd'ye dokunulmaz.
+  const gercekOturum = oturumAc === vitestOturumuAc;
+  const eskiCwd = process.cwd();
+  for (const [ad, u] of plan.uygulamalar) {
+    let oturum = null;
+    let testler = [];
+    let sonuc;
+    try {
+      const mutlak = path.join(kok, u.ayar.dizin);
+      if (gercekOturum) {
+        try {
+          process.chdir(mutlak);
+        } catch {
+          /* cwd değişmedi: grafik kurulamazsa uygulamanın tüm testleri seçilir (güvenli taraf) */
+        }
+      }
+      oturum = await oturumAc(mutlak);
+      testler = oturum.testler;
+      const dosyaVarMi = (y) => fs.existsSync(path.join(mutlak, y));
+      const fsOkuyorMu = (t) => fsOkumaVarMi(fs.readFileSync(path.join(mutlak, t), 'utf8'));
+      const kaynakOku = (t) => fs.readFileSync(path.join(mutlak, t), 'utf8');
+      const girdi = { degisen: u.degisen, testDosyalari: testler, dosyaVarMi, fsOkuyorMu, kaynakOku };
+      // Grafik (en pahalı iş) yalnız karar GERÇEKTEN ona bağlıysa kurulur (kök seçimle aynı iki geçiş).
+      sonuc = uygulamaSec({ ...girdi, ilgili: ilgiliGerekliSinyali });
+      if (ilgiliGerekliMi(sonuc)) {
+        let ilgiliSonuc = null;
+        let hata = null;
+        try {
+          ilgiliSonuc = await oturum.ilgili(ilgiliAdaylari(u.degisen, dosyaVarMi));
+        } catch (e) {
+          hata = e;
+        }
+        sonuc = uygulamaSec({
+          ...girdi,
+          ilgili: () => {
+            if (hata) throw hata;
+            return ilgiliSonuc;
+          },
+        });
+      }
+    } catch (e) {
+      sonuc = uygulamaTam([`uygulama seçimi hesaplanamadı (${hataMetni(e)}): güvenli tarafta uygulamanın tüm testleri`], testler);
+    } finally {
+      if (oturum) {
+        try {
+          await oturum.kapat();
+        } catch {
+          /* kapanış hatası sonucu değiştirmez */
+        }
+      }
+      if (gercekOturum) {
+        try {
+          process.chdir(eskiCwd);
+        } catch {
+          /* eski cwd geri yüklenemedi: süreç zaten seçimi bitirip çıkıyor */
+        }
+      }
+    }
+    cikti.push({ ad, dizin: u.ayar.dizin, paket: u.ayar.paket, toplam: Array.isArray(testler) ? testler.length : 0, sonuc });
+  }
+  return cikti;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -1062,6 +1430,59 @@ function yerelBitir(sonuc, toplam, arg, vitestKos, kok, yaz) {
   return vitestKos(kok, sonuc.secilen);
 }
 
+/** Bir uygulamanın `vitest`i için komut (uygulamanın KENDİ vitest'i, cwd = uygulama dizini). `dosyalar` boş/null = uygulamanın tüm testleri. SAF değil: vitest konumunu çözer. */
+function uygulamaKomutu(kok, uygulama, dosyalar) {
+  const cwd = path.join(kok, uygulama.dizin);
+  let paketYolu;
+  try {
+    paketYolu = nodeModule.createRequire(path.join(cwd, 'package.json')).resolve('vitest/package.json');
+  } catch {
+    paketYolu = path.join(kok, 'node_modules', 'vitest', 'package.json');
+  }
+  const liste = Array.isArray(dosyalar) ? dosyalar : [];
+  return { komut: process.execPath, cwd, argumanlar: [path.join(path.dirname(paketYolu), 'vitest.mjs'), 'run', '--passWithNoTests', ...liste] };
+}
+
+/** Uygulama testlerini uygulamanın KENDİ vitest'inde koşar (CI'daki `pnpm --filter <paket> exec vitest run` ile aynı vitest ve cwd). Dönüş: vitest çıkış kodu. */
+function uygulamaVitestiKos(kok, uygulama, dosyalar) {
+  const k = uygulamaKomutu(kok, uygulama, dosyalar);
+  const sonuc = childProcess.spawnSync(k.komut, k.argumanlar, { cwd: k.cwd, stdio: 'inherit', env: { ...process.env }, windowsHide: true });
+  return typeof sonuc.status === 'number' ? sonuc.status : 1;
+}
+
+/** Bir uygulamanın `--yerel` çıktısı ve koşusu. TAM = uygulamanın TÜM testleri koşar (yerelde kabul edilir; sebep yazılır). Dönüş: çıkış kodu. */
+function uygulamaBitir(u, arg, uygulamaKos, kok, yaz) {
+  const s = u.sonuc;
+  yaz(`== Uygulama: ${u.paket} (${u.dizin}) ==\n`);
+  if (s.tam) {
+    yaz(`TAM UYGULAMA: ${s.neden[0]}\n  ${u.dizin} uygulamasının TÜM testleri koşar (${u.toplam} test dosyası; yerelde kabul edilir, güvenli taraf).\n`);
+    return arg.kuru ? 0 : uygulamaKos(kok, u, null);
+  }
+  yaz(`Seçilen ${s.secilen.length}/${u.toplam} test dosyası (${s.neden.slice(0, 3).join('; ')})\n`);
+  if (s.secilen.length === 0) {
+    yaz('Koşacak test yok.\n');
+    return 0;
+  }
+  if (arg.kuru) {
+    for (const t of s.secilen) yaz(`  ${u.dizin}/${t}\n`);
+    return 0;
+  }
+  return uygulamaKos(kok, u, s.secilen);
+}
+
+/**
+ * Uygulama değişikliği olan `--yerel` koşusu: iki bölüm AYRI görünür (kök, sonra her uygulama); çıkış kodu ikisinin EN KÖTÜSÜdür (biri kırmızıysa diğeri
+ * yeşil olsa da kırmızı). `sonuc` null = kökte değişiklik yok, kök seçimi atlandı (TAM yazılmaz).
+ */
+function yerelUygulamaliBitir(sonuc, toplam, uygulamalar, arg, kosucular, kok, yaz) {
+  yaz('== Kök testleri ==\n');
+  let kod = 0;
+  if (sonuc) kod = yerelBitir(sonuc, toplam, arg, kosucular.vitestKos, kok, yaz);
+  else yaz('Kökte değişiklik yok: kök test seçimi atlandı.\n');
+  for (const u of uygulamalar) kod = Math.max(kod, uygulamaBitir(u, arg, kosucular.uygulamaKos, kok, yaz));
+  return kod;
+}
+
 /** Çıktıya girecek tek satırlık metin (iş akışı komutu enjeksiyonuna karşı: kontrol karakteri → boşluk, `%` silinir, `::` tek olur). */
 function satirTemizle(metin) {
   const kisa = metin.length > NEDEN_AZAMI ? `${metin.slice(0, NEDEN_AZAMI)}…` : metin;
@@ -1120,15 +1541,28 @@ function gitTestListesi(gitCalistir, kok) {
 }
 
 /**
- * CLI çekirdeği. Enjeksiyon (testler gerçek git/vitest kullanmasın): `gitCalistir`, `oturumAc(kok)`, `ortam`, `kok`, `yaz`.
+ * CLI çekirdeği. Enjeksiyon (testler gerçek git/vitest kullanmasın): `gitCalistir`, `oturumAc(kok)`, `ortam`, `kok`, `yaz`, `vitestKos(kok, dosyalar)`,
+ * ALT-303: `uygulamaKos(kok, uygulama, dosyalar|null)` ve `uygulamaAyari(ad)` (yalnız `--yerel`; `oturumAc` uygulama dizinleriyle de çağrılır).
  * `--kok` verilirse enjekte kökü ezer (vitest, dosya okuma ve git çalışma dizini o köke bağlanır).
  * ASLA fırlatmaz: her hata `tam` olarak yazılır. Sonucu da döner.
  */
 async function calistir(argv, secenekler = {}) {
-  const { gitCalistir = gercekGit, oturumAc = vitestOturumuAc, ortam = process.env, kok: kokVarsayilan = kokDizini(), yaz = (m) => process.stdout.write(m), vitestKos = vitestiKos, siteVitestKos = siteVitestiKos } = secenekler;
-  let sonuc;
+  const {
+    gitCalistir = gercekGit,
+    oturumAc = vitestOturumuAc,
+    ortam = process.env,
+    kok: kokVarsayilan = kokDizini(),
+    yaz = (m) => process.stdout.write(m),
+    vitestKos = vitestiKos,
+    siteVitestKos = siteVitestiKos,
+    uygulamaKos = uygulamaVitestiKos,
+    uygulamaAyari = null,
+  } = secenekler;
+  let sonuc = null;
   let testler = [];
   let oturum = null;
+  /** ALT-303: yalnız `--yerel`; `apps/<ad>/` değişiklikleri kökten AYRILIR ve uygulamanın kendi vitest'inde seçilir (CI kolunda hep null). */
+  let uygulamaPlani = null;
   const argGuvenli = argumanlarGuvenli(argv);
   let kokKullanilan = kokVarsayilan;
   let yerelDegisen = [];
@@ -1147,6 +1581,8 @@ async function calistir(argv, secenekler = {}) {
       let kokler = null;
       try {
         kokler = new Set(JSON.parse(fs.readFileSync(haritaYolu, 'utf8')).kokler);
+        // ALT-303: `apps` haritanın kökü değildir ama uygulama değişikliği (yeni, henüz `git add` edilmemiş test dosyası dahil) GERÇEK değişikliktir: yok sayılmaz.
+        kokler.add(UYGULAMA_KOKU);
       } catch {
         kokler = null;
       }
@@ -1159,32 +1595,52 @@ async function calistir(argv, secenekler = {}) {
         );
       }
     } else degisen = yollariAyir(gitCalistir(['-C', kok, ...GIT_ARGUMANLARI]));
+    // ARC-423/449: site bekçisi ve ESLint ham değişen listeyle çalışır (uygulama ayrımından ÖNCE).
     if (arg.yerel) yerelDegisen = degisen;
-    if (arg.yerel && degisen.length === 0) {
+    // ALT-303: `--yerel`de `apps/<ad>/` yolları kök seçimden ayrılır (kök harita `apps`'i bilmez ve kök vitest onu dışlar: eskiden hepsi TAM'a düşüp HİÇ test koşmuyordu).
+    const hamDegisenSayisi = Array.isArray(degisen) ? degisen.length : 0;
+    if (arg.yerel) {
+      uygulamaPlani = uygulamaDegisenleriniAyir(degisen, typeof uygulamaAyari === 'function' ? uygulamaAyari : uygulamaAyariOku(kok));
+      for (const uyari of uygulamaPlani.uyarilar) yaz(`${uyari}\n`);
+      degisen = uygulamaPlani.geriKalan;
+    }
+    const uygulamaVar = uygulamaPlani !== null && uygulamaPlani.uygulamalar.size > 0;
+    // ARC-423: vitest.config.* olmayan apps/site'ta bile kaynak bekçisi koşar (siteEk): erken çıkış onu öldürürdü; o durumda aşağıdaki TAM + siteEk yoluna düşülür.
+    const yalnizSiteEk = arg.yerel && degisen.length === 0 && !uygulamaVar && hamDegisenSayisi > 0 && siteEkTestleri(yerelDegisen).length > 0;
+    if (yalnizSiteEk) sonuc = tamSonuc(['apps/site/vitest.config.* yok: yalnız site kaynak bekçisi koşar'], testler);
+    if (arg.yerel && degisen.length === 0 && !uygulamaVar && !yalnizSiteEk) {
+      if (hamDegisenSayisi > 0) {
+        yaz('Koşacak test yok: değişen dosyaların hepsi vitest.config.* olmayan uygulama dizinlerinde (yukarıdaki uyarı).\n');
+        return { tam: false, secilen: [], neden: ['uygulama dizinlerinde vitest.config.* yok'], cikisKodu: 0 };
+      }
       yaz('Değişiklik yok (tabana göre): koşacak test yok.\n');
       return { tam: false, secilen: [], neden: ['değişiklik yok'], cikisKodu: 0 };
     }
-    const harita = JSON.parse(fs.readFileSync(haritaYolu, 'utf8'));
-    if (arg.testListesi) testler = testListesiniOku(arg.testListesi, kok);
-    else if (arg.vitestsiz) testler = gitTestListesi(gitCalistir, kok);
-    const normaller = degisen.map((d) => yoluNormalle(d).yol).filter((y) => typeof y === 'string');
-    const dosyaVarMi = (y) => fs.existsSync(path.join(kok, y));
-    const adaylar = ilgiliAdaylari(normaller, dosyaVarMi);
-    if (arg.vitestsiz && adaylar.length > 0) {
-      sonuc = tamSonuc([`vitest gerekli: içe aktarılabilir dosya değişti (${adaylar[0]}${adaylar.length > 1 ? ` +${adaylar.length - 1}` : ''}); kurulumdan sonra --vitestsiz OLMADAN koşulmalı`], testler);
-    } else {
-      // vitest oturumu yalnız test LİSTESİ için (~2 sn) gerekirse açılır; içe aktarma grafiği (en pahalı iş, 20-60 sn) yalnız karar GERÇEKTEN ona
-      // bağlıysa kurulur: küresel dosya, bilinmeyen kök, silinen kod ve belge-yalnız değişikliklerde `sec` grafiğe hiç bakmadan karar verir.
-      if (!arg.vitestsiz && testler.length === 0) {
-        oturum = await oturumAc(kok);
-        testler = oturum.testler;
-      }
-      const girdi = { degisenDosyalar: degisen, testDosyalari: testler, harita, tazelik: tazelikHesapla(kok, testler), dosyaVarMi, siniflayici };
-      sonuc = sec({ ...girdi, ilgili: ilgiliGerekliSinyali });
-      if (ilgiliGerekliMi(sonuc) && adaylar.length > 0) {
-        if (!oturum) oturum = await oturumAc(kok);
-        const ilgiliSonuc = await oturum.ilgili(adaylar);
-        sonuc = sec({ ...girdi, ilgili: () => ilgiliSonuc });
+    // Kökte değişiklik yoksa (yalnız uygulama değişti) kök seçimi ATLANIR: TAM yazılmaz, kök vitest açılmaz.
+    if (!arg.yerel || degisen.length > 0) {
+      const harita = JSON.parse(fs.readFileSync(haritaYolu, 'utf8'));
+      if (arg.testListesi) testler = testListesiniOku(arg.testListesi, kok);
+      else if (arg.vitestsiz) testler = gitTestListesi(gitCalistir, kok);
+      const normaller = degisen.map((d) => yoluNormalle(d).yol).filter((y) => typeof y === 'string');
+      const dosyaVarMi = (y) => fs.existsSync(path.join(kok, y));
+      const adaylar = ilgiliAdaylari(normaller, dosyaVarMi);
+      if (arg.vitestsiz && adaylar.length > 0) {
+        sonuc = tamSonuc([`vitest gerekli: içe aktarılabilir dosya değişti (${adaylar[0]}${adaylar.length > 1 ? ` +${adaylar.length - 1}` : ''}); kurulumdan sonra --vitestsiz OLMADAN koşulmalı`], testler);
+      } else {
+        // vitest oturumu yalnız test LİSTESİ için (~2 sn) gerekirse açılır; içe aktarma grafiği (en pahalı iş, 20-60 sn) yalnız karar GERÇEKTEN ona
+        // bağlıysa kurulur: küresel dosya, bilinmeyen kök, silinen kod ve belge-yalnız değişikliklerde `sec` grafiğe hiç bakmadan karar verir.
+        if (!arg.vitestsiz && testler.length === 0) {
+          oturum = await oturumAc(kok);
+          testler = oturum.testler;
+        }
+        const kaynakOku = (t) => fs.readFileSync(path.join(kok, t), 'utf8');
+        const girdi = { degisenDosyalar: degisen, testDosyalari: testler, harita, tazelik: tazelikHesapla(kok, testler), dosyaVarMi, siniflayici, kaynakOku };
+        sonuc = sec({ ...girdi, ilgili: ilgiliGerekliSinyali });
+        if (ilgiliGerekliMi(sonuc) && adaylar.length > 0) {
+          if (!oturum) oturum = await oturumAc(kok);
+          const ilgiliSonuc = await oturum.ilgili(adaylar);
+          sonuc = sec({ ...girdi, ilgili: () => ilgiliSonuc });
+        }
       }
     }
   } catch (e) {
@@ -1205,9 +1661,21 @@ async function calistir(argv, secenekler = {}) {
     }
   }
   if (argGuvenli.yerel) {
-    let cikisKodu = yerelBitir(sonuc, testler.length, argGuvenli, vitestKos, kokKullanilan, yaz);
-    // ARC-423: TAM'a düşse de apps/site bekçisi koşar (kök vitest apps/** dışlar).
-    const siteEk = siteEkTestleri(yerelDegisen);
+    // Uygulamaların seçimi kök oturumu KAPANDIKTAN sonra (aynı anda iki vitest oturumu açık kalmaz) ve kök kolu hata verse de koşar.
+    const uygulamalar = uygulamaPlani && uygulamaPlani.uygulamalar.size > 0 ? await uygulamaSecimleri(uygulamaPlani, kokKullanilan, oturumAc) : [];
+    let cikisKodu;
+    let donus;
+    if (uygulamalar.length === 0) {
+      if (!sonuc) sonuc = tamSonuc(['seçim sonucu üretilemedi: güvenli tarafta tam'], testler);
+      cikisKodu = yerelBitir(sonuc, testler.length, argGuvenli, vitestKos, kokKullanilan, yaz);
+      donus = sonuc;
+    } else {
+      cikisKodu = yerelUygulamaliBitir(sonuc, testler.length, uygulamalar, argGuvenli, { vitestKos, uygulamaKos }, kokKullanilan, yaz);
+      const ozet = uygulamalar.map((u) => ({ ad: u.ad, paket: u.paket, tam: u.sonuc.tam, secilen: u.sonuc.secilen, neden: u.sonuc.neden }));
+      donus = { ...(sonuc || { tam: false, secilen: [], neden: ['kökte değişiklik yok: kök seçimi atlandı'] }), uygulamalar: ozet };
+    }
+    // ARC-423: TAM'a düşse de apps/site bekçisi koşar (kök vitest apps/** dışlar). ALT-303: site uygulaması zaten seçildiyse (fs okuyan testler hep koşar) tekrar koşmaz.
+    const siteEk = uygulamalar.some((u) => u.ad === 'site') ? [] : siteEkTestleri(yerelDegisen);
     if (siteEk.length > 0) {
       if (argGuvenli.kuru) siteEk.forEach((t) => yaz(`  apps/site/${t}\n`));
       else {
@@ -1233,7 +1701,7 @@ async function calistir(argv, secenekler = {}) {
         }
       }
     }
-    return { ...sonuc, cikisKodu };
+    return { ...donus, cikisKodu };
   }
   yazCikti(sonuc, argGuvenli, ortam, yaz, testler.length);
   return sonuc;
@@ -1299,15 +1767,18 @@ if (require.main === module && process.argv.includes('--ice-isci')) {
 module.exports = {
   ARAC_DOSYALARI,
   DOSYA_SINIRI,
+  FS_OKUMA_DESENI,
   HARITA_SURUMU,
   ICE_AKTARILABILIR,
   KOK_VITEST_DISI,
   KURESEL_GIRDILER,
   SINIFLAYICIDAN_ALINMAYAN,
   TEST_DESENI,
+  UYGULAMA_KURESEL_GIRDILERI,
   aracOzeti,
   calistir,
   dosyaOzeti,
+  fsOkumaVarMi,
   globEslesir,
   grafikBirlestir,
   grafikKur,
@@ -1320,6 +1791,9 @@ module.exports = {
   kureselGirdiNedeni,
   parcala,
   sabitOnek,
+  sahteHedefi,
+  sahteleyenTestler,
+  sahtelenenBelirtecler,
   satirTemizle,
   SITE_EK_TESTLER,
   sec,
@@ -1330,6 +1804,10 @@ module.exports = {
   suslerleAc,
   tabanBul,
   tazelikHesapla,
+  uygulamaAyariOku,
+  uygulamaDegisenleriniAyir,
+  uygulamaKomutu,
+  uygulamaSec,
   vitestOturumuAc,
   kosuOzeti,
   raporuBitir,
