@@ -136,7 +136,7 @@ export function FanSonuc({ h, e, secO, ilkMi, oneriDurum }: { h: HesapBaglam; e:
           <div className="ha-grafik">
             <FanEgri
               kademeler={secO.kademeler} secili={secO.i} Q={Q ?? 0} P={P} calisma={{ q: secO.q, p: secO.p }} boy={h.mob ? 190 : 168} fmt={f0}
-              metin={{ etiket: A('ha.egri-etiket', { q: f0(secO.q), p: f0(secO.p) }), birimDebi: 'm³/h', birimBasinc: 'Pa' }}
+              metin={{ etiket: A('ha.egri-etiket', { q: f0(secO.q, 1), p: f0(secO.p) }), birimDebi: 'm³/h', birimBasinc: 'Pa' }}
             />
             <FanEgriIsaret metin={egriIsaretMetni(A)} sade />
             <p className="ha-not">{A('ha.egri-not')}</p>
