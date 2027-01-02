@@ -35,19 +35,20 @@ const STIL_YUKLEME_DENEMESI = 3
  * Stil dosyaları eksiksiz yüklenmiş bir sayfa açar (ALT-506). Stil dosyası yüklenmeyen sayfa ölçümü GEÇERSİZDİR: canlıda (koşu 53292445624,
  * deneme 1) `/en/auth/register` tek koşuda 14 düğümde `target-size` verdi (181.1 × 17 px); aynı ihlal `**\/*.css` istekleri düşürülünce
  * birebir üretildi (`.auth-baglanti` min-height 0), stil dosyaları yüklenince 0 ihlal (8/8). Yani sayfa değil, ölçüm anının ağ hatası: stilsiz sayfa
- * taranıp "erişilebilirlik hatası" diye kırmızı olmasın. Bu koruma ihlali GİZLEMEZ: yalnız yükleme başarısız olan sayfa yeniden açılır, taranan
- * sayfa her zaman tam stilli olmalıdır; üç denemede de stil yüklenmezse açık nedenle kırmızı kalır.
+ * taranıp "erişilebilirlik hatası" diye kırmızı olmasın. Bu koruma ihlali GİZLEMEZ: YALNIZ ağ düşmesinde (`requestfailed`) sayfa yeniden açılır ve her yeniden
+ * açış günlüğe ve test ek açıklamasına adres ve nedenle yazılır; stil dosyası HTTP 4xx/5xx dönerse ya da uygulanmazsa İLK açılışta kırmızıdır (müşteri de
+ * stilsiz sayfa görür, hata sitenindir). Taranan sayfa her zaman tam stilli olmalıdır; üç denemede de düşerse açık nedenle kırmızı kalır.
  */
 async function stilliAc(page: Page, yol: string): Promise<Awaited<ReturnType<Page['goto']>>> {
   let son: string[] = []
   for (let deneme = 1; deneme <= STIL_YUKLEME_DENEMESI; deneme++) {
-    const basarisiz: string[] = []
-    const izle = (url: string, neden: string) => basarisiz.push(`${neden} ${url.slice(-70)}`)
+    const dusen: string[] = [] // yalnız ağ düşmesi (requestfailed): yeniden açılabilir
+    const siteHatasi: string[] = [] // HTTP 4xx/5xx ya da stil uygulanmadı: müşteri de stilsiz sayfa görür, hata sitenindir → ilk açılışta kırmızı
     const istekHatasi = (r: { resourceType(): string; url(): string }) => {
-      if (r.resourceType() === 'stylesheet') izle(r.url(), 'istek düştü')
+      if (r.resourceType() === 'stylesheet') dusen.push(`istek düştü ${r.url().slice(-70)}`)
     }
     const yanitIzle = (r: { status(): number; url(): string; request(): { resourceType(): string } }) => {
-      if (r.request().resourceType() === 'stylesheet' && r.status() >= 400) izle(r.url(), `HTTP ${r.status()}`)
+      if (r.request().resourceType() === 'stylesheet' && r.status() >= 400) siteHatasi.push(`HTTP ${r.status()} ${r.url().slice(-70)}`)
     }
     page.on('requestfailed', istekHatasi)
     page.on('response', yanitIzle)
@@ -57,15 +58,23 @@ async function stilliAc(page: Page, yol: string): Promise<Awaited<ReturnType<Pag
       const yuklenmeyen = await page.evaluate(
         () => [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => !(l as HTMLLinkElement).sheet).map((l) => (l as HTMLLinkElement).href.slice(-70)),
       )
-      for (const u of yuklenmeyen) izle(u, 'stil uygulanmadı')
+      // Ağ düşmesi zaten nedeni açıklıyorsa "uygulanmadı" ayrıca sayılmaz; açıklanmayan uygulanmamış stil sitenin hatasıdır.
+      if (dusen.length === 0) for (const u of yuklenmeyen) siteHatasi.push(`stil uygulanmadı ${u}`)
     } finally {
       page.off('requestfailed', istekHatasi)
       page.off('response', yanitIzle)
     }
-    if (basarisiz.length === 0) return yanit
-    son = basarisiz
+    if (siteHatasi.length > 0) {
+      throw new Error(`[${yol}] stil dosyası sitede hatalı (deneme ${deneme}; ağ düşmesi değil, müşteri de stilsiz sayfa görür): ${[...siteHatasi, ...dusen].join('; ')}`)
+    }
+    if (dusen.length === 0) return yanit
+    // Ağ düşmesi: yeniden açılır ve iz bırakılır (günlük + test ek açıklaması); düzelen deneme sessiz kalmaz.
+    const iz = `[${yol}] stil dosyası ağ düşmesi, sayfa yeniden açılıyor (deneme ${deneme}/${STIL_YUKLEME_DENEMESI}): ${dusen.join('; ')}`
+    process.stdout.write(`[INV-YENI-SITE-A11Y-1] ${iz}\n`)
+    test.info().annotations.push({ type: 'stil-ag-dusmesi', description: iz })
+    son = dusen
   }
-  throw new Error(`[${yol}] ölçüm GEÇERSİZ: stil dosyaları ${STIL_YUKLEME_DENEMESI} açılışta da yüklenemedi (stilsiz sayfa taranmaz): ${son.join('; ')}`)
+  throw new Error(`[${yol}] ölçüm GEÇERSİZ: stil dosyaları ${STIL_YUKLEME_DENEMESI} açılışta da ağ düşmesiyle yüklenemedi (stilsiz sayfa taranmaz): ${son.join('; ')}`)
 }
 
 /** Sayfayı açar ve bizim uygulamamızın sayfası olduğunu doğrular (hata ya da koruma sayfası taranıp yeşil sayılmasın). */
