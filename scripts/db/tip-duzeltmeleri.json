@@ -1,0 +1,12 @@
+{
+  "_aciklama": "pnpm supabase:gen çıktısına ELLE uygulanan düzeltmelerin TEK listesi (ALT-501). Her kayıt: bul (CLI'nın ürettiği metin) tam bir kez geçmeli, degistir ile değişir. bul artık geçmiyorsa betik HATA verir: CLI düzelmiştir, kaydı sil. Yeni elle düzeltme burada kayıt açar, tip dosyasına elle dokunulmaz.",
+  "duzeltmeler": [
+    {
+      "ad": "quote_sorumlu_ata.p_user null kabul eder",
+      "kart": "STS-154",
+      "neden": "CLI p_user uuid argümanını null kabul etmeyen string üretir; sorumlu kaldırma apps/site/lib/panel/teklifler/sorumlu-yazma.ts içinde null gönderir, tip dar kalırsa yeni-site-derleme kırmızı verir (#4209).",
+      "bul": "quote_sorumlu_ata: {\n        Args: { p_quote: string; p_user: string }",
+      "degistir": "quote_sorumlu_ata: {\n        Args: { p_quote: string; p_user: string | null }"
+    }
+  ]
+}
