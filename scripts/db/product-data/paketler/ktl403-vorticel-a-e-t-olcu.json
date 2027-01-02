@@ -1,0 +1,90 @@
+{
+ "paket": "ktl403-vorticel-a-e-t-olcu",
+ "onay_no": "9999",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-403: Vorticel A-E serisinde altı T modelinin ölçü hücreleri bitişik M satırından alınmıştı (14 hücre). Kaynak: Vortice Industrial Ventilation (163043) s.17-18 \"Dimensions (mm)\" tablosunun T satırları (metin katmanı; 354 T ØB ve 454 T / 504 T C hücreleri 260 dpi görüntüyle de doğrulandı). Düzeltilen: VRT-42259 (354 T) ØB 361→366; VRT-42261 (404 T) C 200→207, D 12→15, E 108→67, F 88→30; VRT-42308 (454 T) C 206→207, E 100→67, F 85→30; VRT-42327 (504 T) C 218→198, E 72→52; VRT-42346 (506 T) C 218→198, E 134→114; VRT-42366 (566 T) C 248→218, E 161→131. Yalnız bu hücreler değişir; M satırları, 564 T, 636 T, çizim konumları ve kaynak aynen kalır. Canlı olcu_cizimi beklenen_eski ile birebir aynı değilse hiçbir şey yazılmaz. NOT: onay_no 9999 yer tutucudur, OPS gerçek iş numarasıyla değiştirir (yazım onayı OPS penceresinde).",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/Users/alize/venthub-pdf-ingestor/venthub/markalar/vortice/endustriyel-fan-serisi/vort-industrial-ventilation/01-input/industrial_Ventilation.pdf",
+   "sha256": "44fd6cdd97c6418a730391f1c74948b4367e3a773bcce5e3cfb44d76b6c2b416"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.olcu_cizimi": {
+   "tur": "nesne"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.olcu_cizimi": 1
+ },
+ "beklenen_hedef": 1,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-a-e",
+   "hucre": "olcu_cizimi",
+   "beklenen_eski": {
+    "harf": ["A", "ØB", "C", "D", "E", "F", "G", "H"],
+    "olcu": {
+     "VRT-42207": {"A": 320, "C": 149, "D": 10, "F": 82, "G": 8, "H": 280, "ØB": 264},
+     "VRT-42208": {"A": 320, "C": 149, "D": 10, "F": 82, "G": 8, "H": 280, "ØB": 264},
+     "VRT-42216": {"A": 380, "C": 151, "D": 10, "F": 84, "G": 8, "H": 330, "ØB": 316},
+     "VRT-42227": {"A": 380, "C": 151, "D": 10, "F": 84, "G": 8, "H": 330, "ØB": 316},
+     "VRT-42258": {"A": 450, "C": 155, "D": 12, "E": 85, "F": 74, "G": 9, "H": 380, "ØB": 361},
+     "VRT-42259": {"A": 450, "C": 155, "D": 12, "E": 85, "F": 74, "G": 9, "H": 380, "ØB": 361},
+     "VRT-42260": {"A": 510, "C": 200, "D": 12, "E": 108, "F": 88, "G": 12, "H": 430, "ØB": 406},
+     "VRT-42261": {"A": 510, "C": 200, "D": 12, "E": 108, "F": 88, "G": 12, "H": 430, "ØB": 406},
+     "VRT-42307": {"A": 630, "C": 206, "D": 15, "E": 100, "F": 85, "G": 12, "H": 530, "ØB": 455},
+     "VRT-42308": {"A": 630, "C": 206, "D": 15, "E": 100, "F": 85, "G": 12, "H": 530, "ØB": 455},
+     "VRT-42316": {"A": 630, "C": 218, "D": 15, "E": 72, "F": 30, "G": 11, "H": 530, "ØB": 507},
+     "VRT-42327": {"A": 630, "C": 218, "D": 15, "E": 72, "F": 30, "G": 11, "H": 530, "ØB": 507},
+     "VRT-42336": {"A": 725, "C": 218, "D": 15, "E": 67, "F": 30, "G": 11, "H": 675, "ØB": 563},
+     "VRT-42337": {"A": 630, "C": 218, "D": 16, "E": 134, "F": 105, "G": 11, "H": 530, "ØB": 508},
+     "VRT-42346": {"A": 630, "C": 218, "D": 16, "E": 134, "F": 105, "G": 11, "H": 530, "ØB": 508},
+     "VRT-42347": {"A": 805, "C": 218, "D": 15, "E": 68, "F": 45, "G": 11, "H": 750, "ØB": 638},
+     "VRT-42356": {"A": 725, "C": 248, "D": 16, "E": 161, "F": 105, "G": 11, "H": 675, "ØB": 563},
+     "VRT-42357": {"A": 320, "C": 149, "D": 10, "F": 82, "G": 8, "H": 280, "ØB": 264},
+     "VRT-42366": {"A": 725, "C": 248, "D": 16, "E": 161, "F": 105, "G": 11, "H": 675, "ØB": 563}
+    },
+    "birim": "mm",
+    "cizim": [
+     {"konum": {"A": [0.58, 0.238], "C": [0.85, 0.959], "D": [0.814, 0.041], "E": [0.871, 0.041], "F": [0.877, 0.138], "G": [0.085, 0.473], "H": [0.54, 0.303], "ØB": [0.965, 0.493]}, "gorsel": "https://medya.venthub.com.tr/olcu/vorticel-a-e-s17.png", "modeller": [], "kaynakSayfa": 17},
+     {"konum": {"A": [0.594, 0.262], "C": [0.85, 0.955], "D": [0.842, 0.034], "E": [0.889, 0.05], "F": [0.889, 0.144], "G": [0.083, 0.505], "H": [0.554, 0.319], "ØB": [0.964, 0.545], "etiketEk": {"H": [[0.572, 0.239]]}}, "gorsel": "https://medya.venthub.com.tr/olcu/vorticel-a-e-s18.png", "modeller": [], "kaynakSayfa": 18}
+    ],
+    "kaynak": {"belge": "Vortice Industrial Ventilation (163043)", "sayfa": "17, 18"}
+   },
+   "yeni": {
+    "harf": ["A", "ØB", "C", "D", "E", "F", "G", "H"],
+    "olcu": {
+     "VRT-42207": {"A": 320, "C": 149, "D": 10, "F": 82, "G": 8, "H": 280, "ØB": 264},
+     "VRT-42208": {"A": 320, "C": 149, "D": 10, "F": 82, "G": 8, "H": 280, "ØB": 264},
+     "VRT-42216": {"A": 380, "C": 151, "D": 10, "F": 84, "G": 8, "H": 330, "ØB": 316},
+     "VRT-42227": {"A": 380, "C": 151, "D": 10, "F": 84, "G": 8, "H": 330, "ØB": 316},
+     "VRT-42258": {"A": 450, "C": 155, "D": 12, "E": 85, "F": 74, "G": 9, "H": 380, "ØB": 361},
+     "VRT-42259": {"A": 450, "C": 155, "D": 12, "E": 85, "F": 74, "G": 9, "H": 380, "ØB": 366},
+     "VRT-42260": {"A": 510, "C": 200, "D": 12, "E": 108, "F": 88, "G": 12, "H": 430, "ØB": 406},
+     "VRT-42261": {"A": 510, "C": 207, "D": 15, "E": 67, "F": 30, "G": 12, "H": 430, "ØB": 406},
+     "VRT-42307": {"A": 630, "C": 206, "D": 15, "E": 100, "F": 85, "G": 12, "H": 530, "ØB": 455},
+     "VRT-42308": {"A": 630, "C": 207, "D": 15, "E": 67, "F": 30, "G": 12, "H": 530, "ØB": 455},
+     "VRT-42316": {"A": 630, "C": 218, "D": 15, "E": 72, "F": 30, "G": 11, "H": 530, "ØB": 507},
+     "VRT-42327": {"A": 630, "C": 198, "D": 15, "E": 52, "F": 30, "G": 11, "H": 530, "ØB": 507},
+     "VRT-42336": {"A": 725, "C": 218, "D": 15, "E": 67, "F": 30, "G": 11, "H": 675, "ØB": 563},
+     "VRT-42337": {"A": 630, "C": 218, "D": 16, "E": 134, "F": 105, "G": 11, "H": 530, "ØB": 508},
+     "VRT-42346": {"A": 630, "C": 198, "D": 16, "E": 114, "F": 105, "G": 11, "H": 530, "ØB": 508},
+     "VRT-42347": {"A": 805, "C": 218, "D": 15, "E": 68, "F": 45, "G": 11, "H": 750, "ØB": 638},
+     "VRT-42356": {"A": 725, "C": 248, "D": 16, "E": 161, "F": 105, "G": 11, "H": 675, "ØB": 563},
+     "VRT-42357": {"A": 320, "C": 149, "D": 10, "F": 82, "G": 8, "H": 280, "ØB": 264},
+     "VRT-42366": {"A": 725, "C": 218, "D": 16, "E": 131, "F": 105, "G": 11, "H": 675, "ØB": 563}
+    },
+    "birim": "mm",
+    "cizim": [
+     {"konum": {"A": [0.58, 0.238], "C": [0.85, 0.959], "D": [0.814, 0.041], "E": [0.871, 0.041], "F": [0.877, 0.138], "G": [0.085, 0.473], "H": [0.54, 0.303], "ØB": [0.965, 0.493]}, "gorsel": "https://medya.venthub.com.tr/olcu/vorticel-a-e-s17.png", "modeller": [], "kaynakSayfa": 17},
+     {"konum": {"A": [0.594, 0.262], "C": [0.85, 0.955], "D": [0.842, 0.034], "E": [0.889, 0.05], "F": [0.889, 0.144], "G": [0.083, 0.505], "H": [0.554, 0.319], "ØB": [0.964, 0.545], "etiketEk": {"H": [[0.572, 0.239]]}}, "gorsel": "https://medya.venthub.com.tr/olcu/vorticel-a-e-s18.png", "modeller": [], "kaynakSayfa": 18}
+    ],
+    "kaynak": {"belge": "Vortice Industrial Ventilation (163043)", "sayfa": "17, 18"}
+   },
+   "kaynak": "Vortice Industrial Ventilation (163043) s.17-18, Dimensions (mm) T satırları",
+   "alinti": "A-E 354 T 5 450 366 155 12 85 74 9 380 · A-E 404 T 4 510 406 207 15 67 30 12 430 · A-E 454 T 4 630 455 207 15 67 30 12 530 · A-E 504 T 4 630 507 198 15 52 30 11 530 · A-E 506 T 4 630 508 198 16 114 105 11 530 · A-E 566 T 5 725 563 218 16 131 105 11 675"
+  }
+ ]
+}
