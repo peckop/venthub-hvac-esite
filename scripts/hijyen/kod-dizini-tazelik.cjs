@@ -20,10 +20,29 @@ const path = require('node:path')
 
 const ESIK_GUN = 3
 const GUN_MS = 24 * 3600 * 1000
-const KILIT_OMRU_MS = 25 * 60 * 1000
+// yenileme betiği en çok 45 dk koşar (ARC-457: tüm dosyalar yeniden ayrıştırılıyor, ~22 dk); kilit ondan uzun yaşamalı
+const KILIT_OMRU_MS = 50 * 60 * 1000
 const HATA_BEKLEME_MS = 6 * 3600 * 1000
 const AZ_BELLEK_MB = 2048
 const ELLE = 'node tools/wrongstack-mcp/kod-dizini-yenile.cjs'
+// Otomatik yenileme ~22 dk işlemci tüketir (ARC-457): çalışma saatinde başlamaz, gece penceresinde ve ağır komut yuvası boşken başlar.
+const GECE_BAS = 22
+const GECE_SON = 8
+
+/** Yerel saat gece penceresinde mi (22:00-08:00). */
+function geceMi(saat) {
+  return saat >= GECE_BAS || saat < GECE_SON
+}
+
+/** Ağır komut kilidinde dolu yuva sayısı; okunamazsa 0 (fail-open: kilit bilgisi yüzünden yenileme susmasın). */
+function agirYuvaDolu() {
+  try {
+    const { durum } = require(path.join(__dirname, '..', '..', '.claude', 'hooks', 'agir-komut-kilidi.cjs'))
+    return durum().dolu.length
+  } catch {
+    return 0
+  }
+}
 
 function durumDizini(env = process.env) {
   return env.VENTHUB_KOD_DIZINI_DURUM_DIZINI || path.join(os.homedir(), '.claude', 'kod-dizini-durum')
@@ -171,7 +190,15 @@ function yasMetni(yasGun, dizin, simdi = Date.now()) {
  * Açılış kancası çekirdeği: tek satır ('' = sessiz). Hiçbir koşulda fırlatmaz.
  * @param {{ dizin?: string, simdi?: number, env?: Record<string, string | undefined>, baslatici?: () => void, bosBellekMB?: number }} [s]
  */
-function kancaKos({ dizin, simdi = Date.now(), env = process.env, baslatici = varsayilanBaslatici, bosBellekMB = os.freemem() / 1048576 } = {}) {
+function kancaKos({
+  dizin,
+  simdi = Date.now(),
+  env = process.env,
+  baslatici = varsayilanBaslatici,
+  bosBellekMB = os.freemem() / 1048576,
+  saat = new Date(simdi).getHours(),
+  agirDolu = undefined,
+} = {}) {
   try {
     if (env.VENTHUB_KOD_DIZINI_TAZELIK_KAPAT === '1') return ''
     const d = dizin || durumDizini(env)
@@ -183,6 +210,10 @@ function kancaKos({ dizin, simdi = Date.now(), env = process.env, baslatici = va
       return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)}; son otomatik yenileme başarısız oldu${sebep ? ` (${sebep})` : ''}, 6 saat yeniden denenmeyecek. Elle: ${ELLE}`
     }
     if (bosBellekMB < AZ_BELLEK_MB) return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)}; boş bellek az (${Math.round(bosBellekMB)} MB), otomatik yenileme atlandı. Elle: ${ELLE}`
+    if (env.VENTHUB_KOD_DIZINI_SAAT_KAPAT !== '1' && !geceMi(saat)) {
+      return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)}; otomatik yenileme ~22 dk işlemci tüketir, çalışma saatinde (${GECE_SON}:00-${GECE_BAS}:00) başlamaz, gece açılan pencerede başlar. Elle: ${ELLE}`
+    }
+    if ((agirDolu === undefined ? agirYuvaDolu() : agirDolu) > 0) return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)}; ağır komut yuvası dolu, otomatik yenileme atlandı. Elle: ${ELLE}`
     if (!kilitAl(d, simdi)) return `KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)}; yenileme başka pencerede sürüyor`
     try {
       baslatici()
@@ -190,10 +221,10 @@ function kancaKos({ dizin, simdi = Date.now(), env = process.env, baslatici = va
       kilitBirak(d)
       return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)}; otomatik yenileme başlatılamadı. Elle: ${ELLE}`
     }
-    return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)} (eşik ${ESIK_GUN}); yenileme arka planda başlatıldı (genelde ~4 dk, en çok 20 dk, bitince kapanır)`
+    return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)} (eşik ${ESIK_GUN}); yenileme arka planda başlatıldı (genelde ~22 dk, en çok 45 dk, bitince kapanır)`
   } catch {
     return ''
   }
 }
 
-module.exports = { karar, kilitAl, kilitBirak, bitir, kancaKos, durumDizini, ESIK_GUN, KILIT_OMRU_MS, HATA_BEKLEME_MS }
+module.exports = { geceMi, karar, kilitAl, kilitBirak, bitir, kancaKos, durumDizini, ESIK_GUN, KILIT_OMRU_MS, HATA_BEKLEME_MS }

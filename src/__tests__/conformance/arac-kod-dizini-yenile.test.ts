@@ -180,3 +180,42 @@ describe('INV-ARAC-KOD-DIZINI-1 · yardımcılar ve sözleşme', () => {
     expect(kaynak).not.toMatch(/writeFileSync|appendFileSync|\.mcp\.json['"]\s*,\s*['"]w/)
   })
 })
+
+/**
+ * INV-ARAC-KOD-DIZINI-2 · tam-dizin bekçisi (ARC-457, ölçüldü 2 Ocak 2027).
+ * 1.7.0 her çağrıda seçilen dildeki TÜM dosyaları yeniden ayrıştırır: ts 2.760 dosya = 482 sn, md 2.474 = 277 sn; tek dil sabit 240 sn
+ * bekçiyi aşar, dil bölmek çare değildir. Çözüm: yama bekçiyi ortam değişkeninden okutur, betik değişkeni verir, kilit ve toplam süre uyar.
+ */
+describe('INV-ARAC-KOD-DIZINI-2 · bekçi süresi yama + betik + kilit uyumu', () => {
+  const KOK = path.resolve(__dirname, '../../..')
+  const yamaDizin = path.join(KOK, 'tools', 'wrongstack-mcp', 'yamalar')
+  const yamaAdi = fs.readdirSync(yamaDizin).find((d) => /^tools-\d+\.\d+\.\d+-tam-dizin-bekci-env\.patch$/.test(d))
+  const T = req(path.join(KOK, 'scripts', 'hijyen', 'kod-dizini-tazelik.cjs')) as { KILIT_OMRU_MS: number }
+  const B = M as unknown as { BEKCI_MS: number; SURE_DK: number }
+
+  it('yama var ve bekçiyi ortamdan okutur; ortam yoksa eski 240 sn kalır (davranış, yamalı satır değerlendirilir)', () => {
+    expect(yamaAdi).toBeTruthy()
+    const yama = fs.readFileSync(path.join(yamaDizin, yamaAdi ?? ''), 'utf8')
+    const satir = /^\+var DEFAULT_FULL_INDEX_TIMEOUT_MS = (.+);$/m.exec(yama)?.[1]
+    expect(satir).toBeTruthy()
+    const degerle = (env: string | undefined) => new Function('process', `return ${satir}`)({ env: env === undefined ? {} : { WRONGSTACK_FULL_INDEX_TIMEOUT_MS: env } })
+    expect(degerle(undefined)).toBe(240000) // yamalı paket, değişken yokken eskisiyle aynı
+    expect(degerle('')).toBe(240000)
+    expect(degerle('abc')).toBe(240000) // bozuk değer sessizce kapanmaz, varsayılana düşer
+    expect(degerle('1200000')).toBe(1200000)
+  })
+
+  it('betik bekçiyi sunucu sürecine env ile verir; süre sırası: ts(482 sn) < bekçi < toplam koşu < kilit ömrü', () => {
+    const kaynak = fs.readFileSync(BETIK, 'utf8')
+    expect(kaynak).toMatch(/env:\s*\{\s*\.\.\.process\.env,\s*WRONGSTACK_FULL_INDEX_TIMEOUT_MS:/)
+    expect(B.BEKCI_MS).toBeGreaterThanOrEqual(2 * 482_000) // en ağır dilin iki katı
+    expect(B.BEKCI_MS).toBeLessThan(B.SURE_DK * 60_000)
+    expect(T.KILIT_OMRU_MS).toBeGreaterThan(B.SURE_DK * 60_000) // çalışan yenilemenin kilidi koşu bitmeden düşmesin
+  })
+
+  it('sabotaj: bekçi 240 sn kalsaydı ts tek başına kırmızı olurdu (ölçüm sabiti ile kıyas)', () => {
+    const TS_OLCUM_MS = 482_000
+    expect(240_000).toBeLessThan(TS_OLCUM_MS) // eski sabit yetmiyordu
+    expect(B.BEKCI_MS).toBeGreaterThan(TS_OLCUM_MS)
+  })
+})
