@@ -483,8 +483,74 @@ function ilgiliAdaylari(yollar, dosyaVarMi) {
   return yollar.filter((y) => ICE_AKTARILABILIR.test(y) && !TEST_DESENI.test(y) && (typeof dosyaVarMi === 'function' ? dosyaVarMi(y) !== false : true));
 }
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// SAHTELENEN MODÜL (ALT-503): `vi.mock('<modül>', fabrika)` modülü GERÇEKTEN içe aktarmaz; fabrika yalnız o an bilinen dışa aktarımları verir. Modüle yeni
+// bir dışa aktarım BAĞLANINCA (#4219: yükleyiciye yeni export, iki sayfa testi 53 örnek) sahteleyen test yalnız CI'da düştü: `vitest related` testi bu modül için
+// görmez (grafikte kenar yok) ve harita (çalışırken okunan dosya) sahte modülü hiç okumaz. Bu kol, değişen kod dosyasını vi.mock/vi.doMock/vi.unmock ile
+// SAHTELEYEN testleri de seçer (statik tarama; çözümleme yalnız göreli ve `@/` belirteçleri; paket adları kapsam dışıdır: onları bu repo değiştirmez).
+// DÜRÜSTÇE ELE ALINMAYAN SINIR: belirteç değişkense / şablonlu dizgeyse (`vi.mock(ad)`) çözülemez; sahteyi bir YARDIMCI dosya kuruyorsa (test kaynağında vi.mock yok) görülmez.
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/** vi.mock('...'), vi.doMock('...'), vi.unmock('...'), vi.doUnmock('...') ve `vi.mock(import('...'))` biçimleri (ilk bağımsız değişken dizgesi). */
+const SAHTE_DESENI = /\bvi\s*\.\s*(?:mock|doMock|unmock|doUnmock)\s*\(\s*(?:import\s*\(\s*)?(['"`])([^'"`\n$]+)\1/g;
+
+/** Test kaynağındaki sahtelenen modül belirteçleri. SAF. */
+function sahtelenenBelirtecler(kaynak) {
+  if (typeof kaynak !== 'string' || !kaynak.includes('vi')) return [];
+  const bulunan = [];
+  for (const m of kaynak.matchAll(SAHTE_DESENI)) bulunan.push(m[2]);
+  return bulunan;
+}
+
+/** `a/b/index.ts` ve `a/b.ts` aynı modüldür: uzantı ve sondaki `/index` atılır. */
+function modulAdayi(yol) {
+  return String(yol)
+    .replace(/\.(?:[cm]?[jt]sx?|json)$/, '')
+    .replace(/\/index$/, '');
+}
+
+/** Belirteci test yoluna göre depo-göreli, uzantısız modül adına çevirir; çözülemeyen (paket adı, node:) için null. `takmaKoku`: `@/` nereye çıkar (kök testler 'src/', uygulama testleri ''). */
+function sahteHedefi(belirtec, testYolu, takmaKoku) {
+  let ham = null;
+  if (belirtec.startsWith('./') || belirtec.startsWith('../')) ham = path.posix.join(path.posix.dirname(testYolu), belirtec);
+  else if (belirtec.startsWith('@/')) ham = takmaKoku + belirtec.slice(2);
+  if (ham === null) return null;
+  return modulAdayi(path.posix.normalize(ham));
+}
+
+/**
+ * Değişen kod dosyalarını sahteleyen testler. SAF ve FIRLATMAZ: kaynağı okunamayan test ayrı sayılır (çağıran güvenli tarafta seçer).
+ *   degisen      normalleşmiş değişen yollar (testler ve kod karışık; yalnız içe aktarılabilir olanlar sayılır)
+ *   testler      aday test yolları
+ *   kaynakOku    (test) => string (fırlatabilir)
+ * Dönüş: { secilen: string[], okunamayan: string[] }
+ */
+function sahteleyenTestler(degisen, testler, kaynakOku, takmaKoku) {
+  const hedefler = new Set(degisen.filter((y) => ICE_AKTARILABILIR.test(y) && !TEST_DESENI.test(y)).map(modulAdayi));
+  const secilen = [];
+  const okunamayan = [];
+  if (hedefler.size === 0 || typeof kaynakOku !== 'function') return { secilen, okunamayan };
+  for (const t of testler) {
+    let kaynak;
+    try {
+      kaynak = kaynakOku(t);
+    } catch {
+      okunamayan.push(t);
+      continue;
+    }
+    for (const b of sahtelenenBelirtecler(kaynak)) {
+      const hedef = sahteHedefi(b, t, takmaKoku);
+      if (hedef !== null && hedefler.has(hedef)) {
+        secilen.push(t);
+        break;
+      }
+    }
+  }
+  return { secilen, okunamayan };
+}
+
 function secIc(girdi) {
-  const { degisenDosyalar, testDosyalari, harita, ilgili, tazelik, dosyaVarMi, siniflayici } = girdi;
+  const { degisenDosyalar, testDosyalari, harita, ilgili, tazelik, dosyaVarMi, siniflayici, kaynakOku } = girdi;
   if (!Array.isArray(testDosyalari) || testDosyalari.length === 0 || !dizgeDizisiMi(testDosyalari)) {
     return tamSonuc(['test dosyası listesi yok ya da geçersiz: karar verilemez'], testDosyalari);
   }
@@ -562,6 +628,19 @@ function secIc(girdi) {
     }
   }
   neden.push(`harita eşleşmesi: ${haritaSayisi} yeni test`);
+
+  // ALT-503: değişen kod dosyasını vi.mock ile SAHTELEYEN testler (grafik ve harita bunları görmez). Kaynağı okunamayan test güvenli tarafta seçilir.
+  if (typeof kaynakOku === 'function') {
+    const sahte = sahteleyenTestler(tekil, testDosyalari, kaynakOku, 'src/');
+    let sahteYeni = 0;
+    for (const t of [...sahte.secilen, ...sahte.okunamayan]) {
+      if (!secilen.has(t)) sahteYeni += 1;
+      secilen.add(t);
+    }
+    if (sahte.secilen.length > 0 || sahte.okunamayan.length > 0) {
+      neden.push(`vi.mock ile sahtelenen modül: ${sahte.secilen.length} test (${sahteYeni} yeni)${sahte.okunamayan.length > 0 ? `; kaynağı okunamayan ${sahte.okunamayan.length}` : ''}`);
+    }
+  }
 
   let belirsiz = 0;
   let kayitsiz = 0;
@@ -701,7 +780,7 @@ function uygulamaTam(neden, testDosyalari) {
 }
 
 function uygulamaSecIc(girdi) {
-  const { degisen, testDosyalari, ilgili, fsOkuyorMu, dosyaVarMi } = girdi;
+  const { degisen, testDosyalari, ilgili, fsOkuyorMu, dosyaVarMi, kaynakOku } = girdi;
   if (!dizgeDizisiMi(testDosyalari)) return uygulamaTam(['uygulamanın test listesi yok ya da geçersiz: karar verilemez'], null);
   if (!Array.isArray(degisen) || degisen.length === 0) return uygulamaTam(['uygulamada değişen dosya listesi yok ya da boş: karar verilemez'], testDosyalari);
   const yollar = [];
@@ -750,6 +829,19 @@ function uygulamaSecIc(girdi) {
     neden.push(`vitest related (${adaylar.length} dosya için): ${yeni} yeni test`);
   } else {
     neden.push('vitest related atlandı: içe aktarılabilir dosya değişmedi');
+  }
+
+  // ALT-503: değişen dosyayı vi.mock ile sahteleyen testler (uygulama testlerinde `@/` uygulama köküne çıkar: apps/site tsconfig `@/*` → `./*`).
+  if (typeof kaynakOku === 'function') {
+    const sahte = sahteleyenTestler(tekil, testDosyalari, kaynakOku, '');
+    let sahteYeni = 0;
+    for (const t of [...sahte.secilen, ...sahte.okunamayan]) {
+      if (!secilen.has(t)) sahteYeni += 1;
+      secilen.add(t);
+    }
+    if (sahte.secilen.length > 0 || sahte.okunamayan.length > 0) {
+      neden.push(`vi.mock ile sahtelenen modül: ${sahte.secilen.length} test (${sahteYeni} yeni)${sahte.okunamayan.length > 0 ? `; kaynağı okunamayan ${sahte.okunamayan.length}` : ''}`);
+    }
   }
 
   // Dosya sistemini okuyan testler HER ZAMAN koşar: ağacı kendisi tarar, `related` onları görmez. Kaynağı okunamayan ya da sınıflanamayan test OKUYOR sayılır (güvenli taraf).
@@ -842,7 +934,8 @@ async function uygulamaSecimleri(plan, kok, oturumAc) {
       testler = oturum.testler;
       const dosyaVarMi = (y) => fs.existsSync(path.join(mutlak, y));
       const fsOkuyorMu = (t) => fsOkumaVarMi(fs.readFileSync(path.join(mutlak, t), 'utf8'));
-      const girdi = { degisen: u.degisen, testDosyalari: testler, dosyaVarMi, fsOkuyorMu };
+      const kaynakOku = (t) => fs.readFileSync(path.join(mutlak, t), 'utf8');
+      const girdi = { degisen: u.degisen, testDosyalari: testler, dosyaVarMi, fsOkuyorMu, kaynakOku };
       // Grafik (en pahalı iş) yalnız karar GERÇEKTEN ona bağlıysa kurulur (kök seçimle aynı iki geçiş).
       sonuc = uygulamaSec({ ...girdi, ilgili: ilgiliGerekliSinyali });
       if (ilgiliGerekliMi(sonuc)) {
@@ -1537,7 +1630,8 @@ async function calistir(argv, secenekler = {}) {
           oturum = await oturumAc(kok);
           testler = oturum.testler;
         }
-        const girdi = { degisenDosyalar: degisen, testDosyalari: testler, harita, tazelik: tazelikHesapla(kok, testler), dosyaVarMi, siniflayici };
+        const kaynakOku = (t) => fs.readFileSync(path.join(kok, t), 'utf8');
+        const girdi = { degisenDosyalar: degisen, testDosyalari: testler, harita, tazelik: tazelikHesapla(kok, testler), dosyaVarMi, siniflayici, kaynakOku };
         sonuc = sec({ ...girdi, ilgili: ilgiliGerekliSinyali });
         if (ilgiliGerekliMi(sonuc) && adaylar.length > 0) {
           if (!oturum) oturum = await oturumAc(kok);
@@ -1694,6 +1788,9 @@ module.exports = {
   kureselGirdiNedeni,
   parcala,
   sabitOnek,
+  sahteHedefi,
+  sahteleyenTestler,
+  sahtelenenBelirtecler,
   satirTemizle,
   SITE_EK_TESTLER,
   sec,
