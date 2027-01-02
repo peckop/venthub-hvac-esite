@@ -49,17 +49,17 @@ const tamOkuma = (): Extract<TeklifOkuma, { durum: 'tamam' }> => {
 }
 
 describe('TekliflerGovdesi', () => {
-  it('örnek veri (12 kayıt): başlık, özet satırı (n · açık · süzgece uyan); "Yeni teklif" turuncu birincil ve etkin, başlıkta CSV YOK; Yeni teklif basınca "Henüz açık değil"', async () => {
+  it('örnek veri (12 kayıt): başlık, özet satırı (n · açık · süzgece uyan); "Yeni teklif" turuncu birincil ve etkin, başlıkta CSV YOK; Yeni teklif Yeni teklif belge ekranına giden bağlantıdır (STS-177)', async () => {
     await ac(olcumOkumasi(false))
     expect(await screen.findByRole('heading', { name: 'Teklifler' })).toBeTruthy()
     expect(screen.getByText('12 teklif · 8 açık · süzgece uyan 12')).toBeTruthy()
-    const yeni = screen.getByRole('button', { name: T['tk.yeni'] }) as HTMLButtonElement
-    expect(yeni.disabled).toBe(false)
+    // Bağlantı: adres panel tabanı + /teklifler/yeni (ölçüm yolunda ölçüm tabanı); "Henüz açık değil" yazmaz.
+    const yeni = screen.getByRole('link', { name: T['tk.yeni'] }) as HTMLAnchorElement
+    expect(yeni.getAttribute('href')).toMatch(/\/teklifler\/yeni$/)
     expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
     // Alt başlık cümlesi (prototipte yok) çizilmez.
     expect(document.body.textContent).not.toContain('Her teklif tek satır')
-    fireEvent.click(yeni)
-    expect(screen.getAllByRole('status').some((s) => s.textContent === T['pu.henuz-acik-degil'])).toBe(true)
+    expect(screen.queryAllByRole('status').some((s) => s.textContent === T['pu.henuz-acik-degil'])).toBe(false)
   })
 
   it('sayaç kartları: onay bekleyen kapalı ("Henüz açık değil", sayı yok); cevapsız 0 ("Bekleyen yok"), süresi dolacak 1 (₺36.000,00 toplam), siparişe çevrilecek 1', async () => {
@@ -391,6 +391,8 @@ describe('TekliflerGovdesi', () => {
     // Hiç kayıt yok: tablo yerine başlık + üç başlangıç kartı (prototip VHBaslangic); "Henüz teklif yok." satırı kalıbın tablosuyla birlikte çizilmez.
     expect(await screen.findByRole('heading', { name: 'Henüz teklif yok' })).toBeTruthy()
     expect(document.querySelectorAll('[data-baslangic-kart]').length).toBe(3)
+    // "Yeni teklif" kartı (STS-177) belge ekranına giden bağlantıdır; düğme değil.
+    expect(document.querySelector('[data-baslangic-kart="teklif-yeni"] a')?.getAttribute('href')).toMatch(/\/teklifler\/yeni$/)
     expect(document.querySelector('table')).toBeNull()
     cleanup()
     await ac({ durum: 'olculemedi' })

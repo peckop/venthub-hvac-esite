@@ -481,9 +481,9 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
     return [gorunumler, ...durumBlogu, ...karBlogu, ...sorumluBlogu, tarihBlogu]
   }
 
-  // Boş liste başlangıç kartları (prototip baslangic.js `teklif`: Yeni teklif · Talepten · Fırsattan). Kart düğmesi var olan sayfaya gider; sayfası olmayan (yeni teklif, fırsat) kapalıdır.
+  // Boş liste başlangıç kartları (prototip baslangic.js `teklif`: Yeni teklif · Talepten · Fırsattan). Kart düğmesi var olan sayfaya gider (Yeni teklif belge ekranı dahil, STS-177); sayfası olmayan (fırsat) kapalıdır.
   const baslangicKartlari = [
-    { kart: 'teklif-yeni', baslik: 'bk.k-teklif-yeni', alt: 'bk.k-teklif-yeni-m', dugme: 'bk.k-teklif-yeni-d', tur: 'ana', adres: null },
+    { kart: 'teklif-yeni', baslik: 'bk.k-teklif-yeni', alt: 'bk.k-teklif-yeni-m', dugme: 'bk.k-teklif-yeni-d', tur: 'ana', adres: `${sayfaAdresi(dil, 'teklifler')}/yeni` },
     { kart: 'talepten', baslik: 'bk.k-talepten', alt: 'bk.k-talepten-m', dugme: 'bk.k-talepten-d', tur: 'cerceveli', adres: sayfaAdresi(dil, 'talepler') },
     { kart: 'firsattan', baslik: 'bk.k-firsattan', alt: 'bk.k-firsattan-m', dugme: 'bk.k-firsattan-d', tur: 'cerceveli', adres: null },
   ] as const

@@ -44,7 +44,7 @@ export function TekliflerGovdesi({ okuma, lang, sorgu, csvEylemi, csvGoster = fa
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={metin['pn.teklifler'] ?? ''}
       ozetBaslik={<TeklifBaslikOzeti />}
-      baslikEylem={<BaslikEylemleri metin={metin} dil={lang} csvEylemi={csvEylemi} csvGoster={csvGoster} />}
+      baslikEylem={<BaslikEylemleri metin={metin} dil={lang} csvEylemi={csvEylemi} csvGoster={csvGoster} yeniAdresi={`${tabanAdresi(taban, lang)}/teklifler/yeni`} />}
     >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
