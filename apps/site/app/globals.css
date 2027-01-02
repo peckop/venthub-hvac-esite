@@ -39,15 +39,17 @@
  * Tipografi `:root`, panel görünümü `[data-gorsel='2']` kapsamıdır; ikincisi sonda durur ki öncelik değişmesin.
  */
 :root {
-  --font-sans: var(--yazi-onest, 'Onest'), system-ui, -apple-system, 'Helvetica Neue', sans-serif;
-  --font-baslik: var(--yazi-schibsted, 'Schibsted Grotesk'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
+  --font-sans: var(--yazi-onest-sembol, 'Onest'), var(--yazi-onest, 'Onest'), system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+  --font-baslik: var(--yazi-onest-sembol, 'Onest'), var(--yazi-schibsted, 'Schibsted Grotesk'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
   --font-wordmark: var(--yazi-archivo, 'Archivo'), sans-serif;
-  --font-dar: var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
+  --font-dar: var(--yazi-onest-sembol, 'Onest'), var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
 }
 
+/* TSR-348: `--yazi-onest-sembol` (yalnız ok, ✓, ▸ gibi sembol karakterleri; layout.tsx) her yığının BAŞINDA durur: prototipte bu karakterler Onest'ten gelir,
+ * yığının sonraki aileleri (Roboto Condensed yedek yüzü, Onest yedek yüzü) oku Onest'ten önce yakalardı. Başka karakterde bu aile hiç seçilmez (unicode-range). */
 [data-gorsel='2'] {
-  --font-sans: var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
-  --font-baslik: var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
+  --font-sans: var(--yazi-onest-sembol, 'Onest'), var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
+  --font-baslik: var(--yazi-onest-sembol, 'Onest'), var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
 }
 
 @tailwind base;
@@ -58,6 +60,14 @@
  * kılan tek ortak satır burada (preflight'tan sonra, katmansız); `styles/tokens/*.css` kaynaktan kopyalanır, elle düzenlenmez. */
 html {
   line-height: normal;
+}
+
+/* TSR-348 (#4165 F25): prototip `tokens/belge.css:138` bilgi kutusu kartına satır aralığı 18 px verir, ama yalnız belge kayıt kabuğunda
+ * (`[data-belge-kabuk]`, PanelShell `komutTekSatir`). Sitedeki yeni teklif ekranı bu kabuk bayrağını taşımıyor; kutuyu saran `[data-yeni-bilgi]`
+ * aynı kuralı alır. Kural prototipteki gibi kartın kendisindedir: başlık mirasla alır, satır ve metin kendi satır aralığını yazar. Öteki InfoBox
+ * sayfaları (Ürün kartı vb.) etkilenmez. Belge kabuğu sitede kurulunca bu kural silinir. */
+[data-yeni-bilgi] [data-bilgi-kart] {
+  line-height: 18px;
 }
 
 /* URN-336: ana sayfa "Son baktıklarınız" yer tutucusu. Şerit tarayıcı kaydından hidrasyon sonrası gelir; geçmişi olan ziyaretçide boyamadan önce

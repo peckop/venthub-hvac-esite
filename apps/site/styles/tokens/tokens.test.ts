@@ -235,17 +235,23 @@ describe('yazı tipi köprüsü (next/font)', () => {
 
   it('köprü her `--font-*` adını bildirir ve her ailenin değişkenini okur', () => {
     for (const ad of tokenFontlari().keys()) expect(globals).toMatch(new RegExp(`${ad}\\s*:`))
-    for (const degisken of ['--yazi-onest', '--yazi-schibsted', '--yazi-archivo', '--yazi-roboto-condensed']) {
+    for (const degisken of ['--yazi-onest', '--yazi-onest-sembol', '--yazi-schibsted', '--yazi-archivo', '--yazi-roboto-condensed']) {
       expect(globals).toContain(`var(${degisken},`)
     }
     expect(globals).toMatch(/\[data-gorsel='2'\]\s*\{[^}]*--font-sans[^}]*--font-baslik/)
   })
 
+  it('TSR-348: Onest sembol yüzü (ok, ✓, ▸) her gövde ve başlık yazı yığınının başındadır; yoksa yedek yüzler oku Onest\'ten önce çizer', () => {
+    const yiginlar = [...globals.matchAll(/(--font-(?:sans|baslik|dar))\s*:\s*([^;]+);/g)]
+    expect(yiginlar.length).toBe(5)
+    for (const y of yiginlar) expect(y[2]?.trim().startsWith("var(--yazi-onest-sembol, 'Onest')")).toBe(true)
+  })
+
   // --yazi-katalog köprüde değil: CatalogMode doğrudan okur (yoksa --font-wordmark).
-  it('layout köprünün dört değişkenini ve katalog yüzünü next/font/google ile (kendi barındırma) tanımlar ve html sınıfına verir', () => {
+  it('layout köprünün beş değişkenini ve katalog yüzünü next/font/google ile (kendi barındırma) tanımlar ve html sınıfına verir', () => {
     expect(duzen).toContain("from 'next/font/google'")
     const degiskenler = [...duzen.matchAll(/variable:\s*'(--yazi-[a-z-]+)'/g)].map((m) => m[1]).sort()
-    expect(degiskenler).toEqual(['--yazi-archivo', '--yazi-katalog', '--yazi-onest', '--yazi-roboto-condensed', '--yazi-schibsted'])
+    expect(degiskenler).toEqual(['--yazi-archivo', '--yazi-katalog', '--yazi-onest', '--yazi-onest-sembol', '--yazi-roboto-condensed', '--yazi-schibsted'])
     expect(duzen).toMatch(/<html[^>]*className=\{YAZI_SINIFLARI\}/)
     expect(duzen).not.toMatch(/googleapis|gstatic|<link[^>]*fonts/)
   })
