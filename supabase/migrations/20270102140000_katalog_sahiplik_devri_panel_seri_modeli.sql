@@ -4,7 +4,7 @@
 --   paket modeli EKLENEBİLİYORDU (yeni model atlanmıyor, hata da vermiyordu; seri sahibi panel, alt satırlar paket karışık kalırdı), (2) sahipliği geçirecek
 --   açık bir yol yoktu (slug çakışmasında çözüm "devir ya da kod eşleme"; kod eşleme yalnız önkontrolü kapatır, PR-A).
 -- KARAR (OPS, 2 Ocak 2027): çakışmada VARSAYILAN panel kazanır; devir yalnız açık bayrakla (bu fonksiyonu çağırmak) ve denetim kaydıyla olur.
--- NE DEĞİŞİR: (0) yeni tetik zzz_katalog_model_panel_seri_tg (kural kilit altında da işler); (a) katalog_isle create or replace (imza ve ACL aynı; 20270101160000 gövdesinden TEK ekleme bloğu: paket sınıfında yeni model, aile kaynağı panel ise
+-- NE DEĞİŞİR: (0) yeni tetik zz_katalog_model_aa_panel_seri_tg (kural kilit altında da işler); (a) katalog_isle create or replace (imza ve ACL aynı; 20270101160000 gövdesinden TEK ekleme bloğu: paket sınıfında yeni model, aile kaynağı panel ise
 --   satır hatası "önce devredin"); (b) yeni katalog_sahiplik_devret(uuid,text,text,text,text,text) SECURITY DEFINER, yalnız service_role (katalog_yetki_coz kapısı).
 --   Hiçbir veri, politika ve var olan tetik değişmez. Canlı ölçüm (2 Ocak, salt okuma): katalog_aile 105 satır hepsi design-katalog, panel 0 → bugün etkilenen kayıt yok.
 -- KAPSAM DIŞI (karar bekler): aile_uygulama ve kategori_aile_baglanti alt satırlarında aynı soru; burada yalnız model.
@@ -448,8 +448,8 @@ begin
 end
 $f$;
 revoke all on function public.katalog_model_panel_seri_kapisi() from public, anon, authenticated, service_role;
-drop trigger if exists zzz_katalog_model_panel_seri_tg on public.katalog_model;
-create trigger zzz_katalog_model_panel_seri_tg before insert or update of aile_id on public.katalog_model
+drop trigger if exists zz_katalog_model_aa_panel_seri_tg on public.katalog_model;
+create trigger zz_katalog_model_aa_panel_seri_tg before insert or update of aile_id on public.katalog_model
   for each row execute function public.katalog_model_panel_seri_kapisi();
 
 comment on function public.katalog_sahiplik_devret(uuid, text, text, text, text, text) is 'KTL-402: marka/seri sahiplik devri (panel <-> paket). Yalnız service_role; tek satır, açık yön ve gerekçe; denetim satırı yazar. Canlı çağrı OPS penceresinde, Recep onayıyla.';

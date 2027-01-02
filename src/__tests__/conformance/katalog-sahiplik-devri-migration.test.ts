@@ -126,12 +126,12 @@ describe('INV-KATALOG-DEVIR-1 · katalog_sahiplik_devret', () => {
   })
 
   it('tetik: paket etiketiyle panel serisi altına INSERT / seri değiştiren UPDATE 42501, geri alma tetiği düşürür', () => {
-    expect(MIG).toContain('zzz_katalog_model_panel_seri_tg')
+    expect(MIG).toContain('zz_katalog_model_aa_panel_seri_tg')
     expect(MIG).toMatch(/before insert or update of aile_id on public\.katalog_model/i)
     expect(MIG).toContain('katalog_model_panel_seri_kapisi')
     expect(MIG).toMatch(/revoke all on function public\.katalog_model_panel_seri_kapisi/i)
     expect(MIG).toContain('42501')
-    expect(GERI).toContain('zzz_katalog_model_panel_seri_tg')
+    expect(GERI).toContain('zz_katalog_model_aa_panel_seri_tg')
     expect(GERI).toContain('katalog_model_panel_seri_kapisi')
   })
 

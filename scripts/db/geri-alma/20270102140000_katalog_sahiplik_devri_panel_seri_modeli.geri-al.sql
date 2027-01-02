@@ -339,7 +339,7 @@ begin
 end
 $_$;
 
-drop trigger if exists zzz_katalog_model_panel_seri_tg on public.katalog_model;
+drop trigger if exists zz_katalog_model_aa_panel_seri_tg on public.katalog_model;
 drop function if exists public.katalog_model_panel_seri_kapisi();
 drop function if exists public.katalog_sahiplik_devret(uuid, text, text, text, text, text);
 
