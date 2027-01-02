@@ -124,5 +124,20 @@ describe('INV-TIP-URET-1 tip üretimi elle düzeltmeleri korur', () => {
     const komut = (JSON.parse(oku('package.json')) as { scripts: Record<string, string> }).scripts['supabase:gen']
     expect(komut).toContain('scripts/db/tip-uret.mjs')
     expect(komut).not.toContain('>')
+    // tip-drift kapısı ve hazirlik-uret.yml proje kimliğini BU komuttan bu desenle okur (tek kaynak); bozulursa ikisi de düşer.
+    expect(/--project-id\s+([A-Za-z0-9]+)/.exec(komut)?.[1]).toBe('tnofewwkwlyjsqgwjjga')
+  })
+
+  it('kimliksiz ya da kabuk karakterli proje kimliği reddedilir (çıkış 2)', () => {
+    const calistir = (...a: string[]): number => {
+      try {
+        execFileSync('node', ['scripts/db/tip-uret.mjs', ...a], { cwd: KOK, stdio: 'pipe' })
+        return 0
+      } catch (e) {
+        return (e as { status?: number }).status ?? -1
+      }
+    }
+    expect(calistir()).toBe(2)
+    expect(calistir('--project-id', 'abc&calc')).toBe(2)
   })
 })

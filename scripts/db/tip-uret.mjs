@@ -26,7 +26,6 @@ const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..
 const { duzeltmeleriUygula, listeOku, VARSAYILAN_LISTE } = createRequire(import.meta.url)('./tip-duzeltme.cjs')
 export { duzeltmeleriUygula }
 export const VARSAYILAN_CIKTI = 'src/types/database.types.ts'
-const PROJE = 'tnofewwkwlyjsqgwjjga'
 
 function bayrak(argv, ad) {
   const i = argv.indexOf(ad)
@@ -39,9 +38,9 @@ function bayrak(argv, ad) {
   return v
 }
 
-function cliUret() {
+function cliUret(proje) {
   const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx'
-  return execFileSync(npx, ['supabase@latest', 'gen', 'types', 'typescript', '--project-id', PROJE], {
+  return execFileSync(npx, ['supabase@latest', 'gen', 'types', 'typescript', '--project-id', proje], {
     cwd: KOK,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
@@ -55,9 +54,17 @@ function main() {
   const cikti = path.resolve(KOK, bayrak(argv, '--cikti') ?? VARSAYILAN_CIKTI)
   const duzYolu = path.resolve(KOK, bayrak(argv, '--duzeltmeler') ?? VARSAYILAN_LISTE)
 
+  // Proje kimliği package.json `supabase:gen` komutunda DURUR (tip-drift kapısı ve hazirlik-uret.yml onu oradan okur: tek kaynak).
+  // Windows'ta kabuğa gider, bu yüzden yalnız harf-rakam kabul edilir.
+  const proje = bayrak(argv, '--project-id')
+  if (!girdi && (!proje || !/^[A-Za-z0-9]+$/.test(proje))) {
+    console.error('[tip-uret] --project-id yok ya da geçersiz (yalnız harf ve rakam); pnpm supabase:gen ile koş.')
+    process.exit(2)
+  }
+
   let ham
   try {
-    ham = girdi ? fs.readFileSync(path.resolve(KOK, girdi), 'utf8') : cliUret()
+    ham = girdi ? fs.readFileSync(path.resolve(KOK, girdi), 'utf8') : cliUret(proje)
   } catch (e) {
     console.error(`[tip-uret] üretim BAŞARISIZ, tip dosyasına dokunulmadı: ${e instanceof Error ? e.message : e}`)
     process.exit(2)

@@ -30,7 +30,7 @@
     "mri": "pnpm run knip && pnpm run analyze",
     "clean": "rimraf .next out",
     "postinstall": "pnpm run type-check",
-    "supabase:gen": "node scripts/db/tip-uret.mjs",
+    "supabase:gen": "node scripts/db/tip-uret.mjs --project-id tnofewwkwlyjsqgwjjga",
     "skills:verify": "python scripts/skills-evaluator.py",
     "skills:eval": "node scripts/skills-eval-run.mjs",
     "skills:eval:kuru": "node scripts/skills-eval-run.mjs --kuru"
