@@ -669,6 +669,12 @@ export function TeklifListesi({ teklifler, bugun, dil, metin, kesildi, sinir, il
         satirEylemleri={(t) => satirEylemleri(t, M, kopyala)}
         numaraEylemleri={(t) => numaraEylemleri(t, M, kopyala)}
         onSatir={panelAktif ? (t) => setSecilen(t.id) : undefined}
+        // Çift tık / Enter / numara bağlantısı (Kart ve Pano görünümünde tek tık) ELLE AÇILMIŞ TASLAĞI belge ekranında açar (STS-178; prototip teklifler-kalip.js 115-116). Taslak olmayan satırın açılacak sayfası henüz yok:
+        // onun davranışı eskisi gibi kalır (sağ panel açıkken seçim, yoksa hiçbir şey).
+        onAc={(t) => {
+          if (t.kaynak === 'manual' && t.durum === 'taslak') yonlendirici.push(`${sayfaAdresi(dil, 'teklifler')}/yeni?id=${encodeURIComponent(t.id)}`)
+          else if (panelAktif) setSecilen(t.id)
+        }}
         numaraMenusu
         satirDurumu={(t) => ({ soluk: t.durum === 'kayip' || t.durum === 'suresi_doldu' || t.durum === 'iptal', vurgu: gecikmeYazisi(t, baglam) === null ? undefined : 'gecikti' })}
         // Toplu işler (prototip 166: Dışa aktar · PDF / Yazdır · Sorumlu değiştir · Sil). STS-162: "Dışa aktar" yalnız SEÇİLİ kayıtları CSV indirir (sunucu eylemi, önce denetim izi).
