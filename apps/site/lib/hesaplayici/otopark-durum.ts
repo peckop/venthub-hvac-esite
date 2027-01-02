@@ -1,4 +1,6 @@
-import { SINIR } from './hesapla-sinir'
+import { mevsimBul, type Mevsim } from './hesap'
+import { SINIR, SINIR_ALT } from './hesapla-sinir'
+import { KAYNAK } from './kaynak'
 import type { Kip, Trafik } from './otopark'
 import { katAlani, saftlariUyarla, varsayilanSaftlar, type Fan, type Kat, type RampaKose, type Saftlar, type Sekil } from './otopark-geometri'
 
@@ -7,7 +9,7 @@ import { katAlani, saftlariUyarla, varsayilanSaftlar, type Fan, type Kat, type R
  * Kutular YAZI tutar; `kat` ve `trafik` son geçerli değerdir. Hatalı yazım değeri kırpmaz ve elle yerleşimi silmez; ekran o sırada sonuç yazmaz (HS3-120).
  */
 export type OlcuAlani = 'w' | 'b' | 'k1' | 'k2' | 'h' | 'kolon'
-export type OtoparkAlani = OlcuAlani | 'c' | 't' | 'kanalEn' | 'kanalBoy' | 'hat' | 'dirsek'
+export type OtoparkAlani = OlcuAlani | 'c' | 'pay' | 'kanalEn' | 'kanalBoy' | 'hat' | 'dirsek'
 
 /** Sınır dışı kutu: `ust` üst sınır aşıldı, `alt` alt sınırın altında, boş ya da sayı değil. */
 export interface GirdiHatasi { tur: 'ust' | 'alt'; sinir: number }
@@ -17,7 +19,7 @@ export type Hatalar = Partial<Record<OtoparkAlani | 'toplam', GirdiHatasi>>
 export const KOL_PAYI = 6
 const ARALIK: Readonly<Record<OtoparkAlani, readonly [number, number]>> = {
   w: [15, SINIR.otBoy], b: [12, SINIR.otEn], k1: [KOL_PAYI, SINIR.otEn - KOL_PAYI], k2: [KOL_PAYI, SINIR.otBoy - KOL_PAYI], h: [2.2, SINIR.otYuk], kolon: [4, SINIR.otKolon],
-  c: [0, SINIR.jfKap], t: [0, SINIR.jfTra],
+  c: [0, SINIR.jfKap], pay: [SINIR_ALT.jfPay, SINIR.jfPay],
   kanalEn: [0.3, SINIR.otKanal], kanalBoy: [0.3, SINIR.otKanal], hat: [0, SINIR.otHat], dirsek: [0, SINIR.otDirsek],
 }
 
@@ -40,15 +42,15 @@ export interface OtoparkDurumu {
   kip: Kip
   akis: boolean
   detay: boolean
-  /** Kullanıcı araç kapasitesini ya da trafiği yazdı (HS3-123 notunun ilk cümlesi kalkar) */
+  /** Kullanıcı araç kapasitesini yazdı (HS3-123 notunun ilk cümlesi kalkar); hareket payının hazır değeri kaynaklıdır, örnek sayılmaz */
   trafikElle: boolean
   geri: Anlik | null
 }
 
 const KAT0: Kat = { sekil: 'dik', W: 72, B: 40, k1: 18, k2: 26, H: 3, kolon: 8, rampa: 'sa' }
 export const OTOPARK_BAS: OtoparkDurumu = {
-  yazi: { w: '72', b: '40', k1: '18', k2: '26', h: '3', kolon: '8', c: '100', t: '100', kanalEn: '2', kanalBoy: '1.5', hat: '20', dirsek: '2' },
-  toplam: null, sekil: 'dik', rampa: 'sa', kat: KAT0, trafik: { kapasite: 100, trafik: 100 }, saft: varsayilanSaftlar(KAT0),
+  yazi: { w: '72', b: '40', k1: '18', k2: '26', h: '3', kolon: '8', c: '100', pay: String(KAYNAK.jfPay.deger), kanalEn: '2', kanalBoy: '1.5', hat: '20', dirsek: '2' },
+  toplam: null, sekil: 'dik', rampa: 'sa', kat: KAT0, trafik: { kapasite: 100, pay: KAYNAK.jfPay.deger, mevsim: 'yaz' }, saft: varsayilanSaftlar(KAT0),
   elle: null, sku: null, kip: 'gunluk', akis: true, detay: false, trafikElle: false, geri: null,
 }
 
@@ -78,7 +80,7 @@ export function hatalar(d: OtoparkDurumu): Hatalar {
 const OLCULER: readonly OlcuAlani[] = ['w', 'b', 'k1', 'k2', 'h', 'kolon']
 export const olcuHatali = (H: Hatalar): boolean => OLCULER.some((a) => H[a] !== undefined)
 /** Hesabı durduran hata: ölçü ya da trafik (HS3-120). Kanal ve toplam alan kutuları yalnız kendi satırlarını boşaltır. */
-export const hesapDurur = (H: Hatalar): boolean => olcuHatali(H) || H.c !== undefined || H.t !== undefined
+export const hesapDurur = (H: Hatalar): boolean => olcuHatali(H) || H.c !== undefined || H.pay !== undefined
 /** Yönetmelik cümlesinin kıyas alanı; kutu hatalıysa null (ekranda "–"). */
 export const toplamAlan = (d: OtoparkDurumu, H: Hatalar): number | null => (H.toplam !== undefined ? null : d.toplam === null ? katAlani(d.kat) : kutuSayisi(d.toplam))
 export function egzozKanali(d: OtoparkDurumu, H: Hatalar): { en: number; boy: number; hat: number; dirsek: number } | null {
@@ -103,6 +105,12 @@ function katiIsle(d: OtoparkDurumu, onceki: OtoparkDurumu): OtoparkDurumu {
 /** Geri dönülecek yazılar: ölçü kutuları son geçerli kattan yazılır (yarım yazım geri gelmez). */
 const gecerliYazi = (d: OtoparkDurumu): OtoparkDurumu['yazi'] => ({ ...d.yazi, w: String(d.kat.W), b: String(d.kat.B), k1: String(d.kat.k1), k2: String(d.kat.k2), h: String(d.kat.H), kolon: String(d.kat.kolon) })
 
+/** Kutulardaki geçerli kapasite ve payı hesaba işler; biri hatalıysa son geçerli değer durur. */
+function trafigiIsle(d: OtoparkDurumu): OtoparkDurumu {
+  const H = hatalar(d)
+  return H.c === undefined && H.pay === undefined ? { ...d, trafik: { ...d.trafik, kapasite: oku(d, 'c'), pay: oku(d, 'pay') } } : d
+}
+
 export type OtoparkEylemi =
   | { t: 'yaz'; alan: OtoparkAlani; deger: string }
   | { t: 'toplam'; deger: string }
@@ -112,6 +120,7 @@ export type OtoparkEylemi =
   | { t: 'fanlar'; fanlar: Fan[] }
   | { t: 'diz' } | { t: 'geri' }
   | { t: 'model'; sku: string }
+  | { t: 'mevsim'; mevsim: Mevsim }
   | { t: 'kip'; kip: Kip }
   | { t: 'akis' }
   | { t: 'detay'; acik: boolean }
@@ -120,10 +129,7 @@ export function otoparkIndirge(d: OtoparkDurumu, e: OtoparkEylemi): OtoparkDurum
   switch (e.t) {
     case 'yaz': {
       const y: OtoparkDurumu = { ...d, yazi: { ...d.yazi, [e.alan]: e.deger } }
-      if (e.alan === 'c' || e.alan === 't') {
-        const H = hatalar(y)
-        return { ...y, trafikElle: true, trafik: H.c === undefined && H.t === undefined ? { kapasite: oku(y, 'c'), trafik: oku(y, 't') } : d.trafik }
-      }
+      if (e.alan === 'c' || e.alan === 'pay') return trafigiIsle({ ...y, trafikElle: d.trafikElle || e.alan === 'c' })
       return (OLCULER as readonly string[]).includes(e.alan) ? katiIsle(y, d) : y
     }
     case 'toplam': return { ...d, toplam: e.deger }
@@ -139,6 +145,7 @@ export function otoparkIndirge(d: OtoparkDurumu, e: OtoparkEylemi): OtoparkDurum
     case 'diz': return { ...d, elle: null, geri: null }
     case 'geri': return d.geri === null ? d : { ...d, ...d.geri, geri: null }
     case 'model': return { ...d, sku: e.sku }
+    case 'mevsim': return { ...d, trafik: { ...d.trafik, mevsim: e.mevsim } }
     case 'kip': return { ...d, kip: e.kip }
     case 'akis': return { ...d, akis: !d.akis }
     case 'detay': return { ...d, detay: e.acik }
@@ -146,7 +153,7 @@ export function otoparkIndirge(d: OtoparkDurumu, e: OtoparkEylemi): OtoparkDurum
 }
 
 const RAMPALAR: readonly RampaKose[] = ['sa', 'su', 'ga', 'gu']
-const ADRES_ALANI: ReadonlyArray<readonly [string, OtoparkAlani]> = [['w', 'w'], ['b', 'b'], ['k1', 'k1'], ['k2', 'k2'], ['h', 'h'], ['kolon', 'kolon'], ['kap', 'c'], ['trafik', 't']]
+const ADRES_ALANI: ReadonlyArray<readonly [string, OtoparkAlani]> = [['w', 'w'], ['b', 'b'], ['k1', 'k1'], ['k2', 'k2'], ['h', 'h'], ['kolon', 'kolon'], ['kap', 'c'], ['pay', 'pay']]
 
 /** HS3-205, HS3-206: adres parametreleri yalnız ilk yüklemede okunur. Sınır dışı değer kutuya yazılır (uyarı görünür), tanınmayan değer yok sayılır. */
 export function otoparkAdresDurumu(arama: string, taban: OtoparkDurumu = OTOPARK_BAS): OtoparkDurumu {
@@ -157,14 +164,14 @@ export function otoparkAdresDurumu(arama: string, taban: OtoparkDurumu = OTOPARK
     const v = q.get(ad)
     if (v === null || v === '') continue
     yazi[alan] = v
-    if (alan === 'c' || alan === 't') trafikElle = true
+    if (alan === 'c') trafikElle = true
   }
   const r = q.get('rampa') as RampaKose | null
   let d: OtoparkDurumu = {
     ...taban, yazi, trafikElle, sekil: q.get('sekil') === 'l' ? 'l' : taban.sekil, rampa: r !== null && RAMPALAR.includes(r) ? r : taban.rampa,
     kip: q.get('kip') === 'yangin' ? 'yangin' : taban.kip, detay: q.get('detay') === '1', sku: q.get('model') || null, toplam: q.get('toplam') || null,
+    trafik: { ...taban.trafik, mevsim: q.get('mevsim') === null ? taban.trafik.mevsim : mevsimBul(q.get('mevsim')) },
   }
   d = katiIsle({ ...d, kat: { ...d.kat, rampa: d.rampa } }, taban)
-  const H = hatalar(d)
-  return H.c === undefined && H.t === undefined ? { ...d, trafik: { kapasite: oku(d, 'c'), trafik: oku(d, 't') } } : d
+  return trafigiIsle(d)
 }

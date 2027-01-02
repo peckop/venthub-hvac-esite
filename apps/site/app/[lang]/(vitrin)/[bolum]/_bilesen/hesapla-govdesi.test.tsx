@@ -794,10 +794,10 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
     expect(aside().querySelector('.ha-cumle')?.textContent).not.toContain(sozluk('tr')['jf.belirleyen'])
   })
 
-  it('jet fan otopark: sonuç kartı, cümle, model satırı, çizim ve çizimin alt satırı aynı adedi yazar (TSR-335; 50 × 20 m, 6000 araç/saat → kat planındaki gibi 4)', () => {
+  it('jet fan otopark: sonuç kartı, cümle, model satırı, çizim ve çizimin alt satırı aynı adedi yazar (TSR-335; 50 × 20 m, 2.175 araç, hepsi hareketli → kat planındaki gibi 4)', () => {
     const en = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(696), boy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(540)
     render(<HesaplaGovdesi {...taban} arac="jet" />)
-    for (const [ad, deger] of [['jf.kapasite', '100'], ['jf.trafik', '6000']] as const) fireEvent.change(screen.getByLabelText((t) => t.startsWith(sozluk('tr')[ad] ?? '⟦'), sayiKutusu), { target: { value: deger } })
+    for (const [ad, deger] of [['jf.kapasite', '2175'], ['ha.ot-pay', '100']] as const) fireEvent.change(screen.getByLabelText((t) => t.startsWith(sozluk('tr')[ad] ?? '⟦'), sayiKutusu), { target: { value: deger } })
     expect(aside().querySelector('.ha-buyuk')?.textContent).toContain('Jet fan4')
     expect(aside().querySelector('.ha-cumle')?.textContent?.replace(/\u00A0/g, ' ')).toContain('4 jet fan')
     expect(aside().textContent).toContain('4 × ')
@@ -807,14 +807,40 @@ describe('Hesapla gövdesi: perde ve jet fan (HS2-85…HS2-90)', () => {
     en.mockRestore(); boy.mockRestore()
   })
 
-  it('formül bölümü: perde için kaynak listesi 20 satır, jet için 23 satır', () => {
+  it('jet fan tüneli (TSR-340): dumanda yangın gücü ve karşı basınç sorulur; kritik hız, yan değer ve kayıplar yazılır; adet alt sınırdır; sabit 3 m/s metni yok', () => {
+    render(<HesaplaGovdesi {...taban} arac="jet" />)
+    const kutu = (ad: RegExp) => screen.queryByLabelText(ad, sayiKutusu), sec = (ad: RegExp, v: string) => fireEvent.change(screen.getByRole('combobox', { name: ad }), { target: { value: v } })
+    expect(kutu(/^Pik saatte hareket eden araç/)).not.toBeNull()
+    expect(metin()).toContain('1996 filosu')
+    expect(metin()).toContain('İtki boyutlandırma ölçütü değildir')
+    sec(/^Uygulama/, 'tunel')
+    expect([kutu(/^Pik saatte/), kutu(/^Saatlik trafik/) === null, screen.queryByRole('combobox', { name: /^Yangın gücü/ })]).toEqual([null, false, null])
+    sec(/^Çalışma/, 'duman')
+    for (const [ad, v] of [[/^Uzunluk/, '200'], [/^Genişlik/, '10'], [/^Yükseklik/, '5']] as const) fireEvent.change(kutu(ad) as HTMLElement, { target: { value: v } })
+    const yazi = () => (aside().textContent ?? '').replace(/\u00A0/g, ' ')
+    expect(Array.from((screen.getByRole('combobox', { name: /^Yangın gücü/ }) as HTMLSelectElement).options).map((o) => o.textContent).filter(Boolean)).toEqual(['5 MW', '30 MW', '50 MW', '200 MW'])
+    expect(yazi()).toContain('30 MW yangının dumanını')
+    expect(yazi()).toMatch(/en az \d+ jet fan/)
+    expect(yazi()).toContain('Bu adet alt sınırdır')
+    expect(yazi()).not.toContain('sabit 3 m/s')
+    fireEvent.click(within(aside()).getByRole('button', { name: 'Detaylı seçim' }))
+    for (const t of ['≈ 3,01 m/s', '≈ 2,52 m/s', '≈ 10,9 Pa', '20 Pa', '≈ 30,9 Pa']) expect(yazi()).toContain(t)
+    expect(yazi()).not.toContain('kaynaklı bir basınç kaybı bulunamadı')
+    sec(/^Yangın gücü/, '50')
+    expect(yazi()).toContain('kaynaklı bir basınç kaybı bulunamadı; kaynaktaki bir üst gücün değeri (100 Pa)')
+    fireEvent.change(kutu(/^Rüzgârın karşı basıncı/) as HTMLElement, { target: { value: '-5' } })
+    expect(yazi()).toContain('Karşı basınç 0 ya da daha büyük')
+    expect(metin()).not.toContain('⟦')
+  })
+
+  it('formül bölümü: perde için kaynak listesi 20 satır, jet için 31 satır', () => {
     render(<HesaplaGovdesi {...taban} />)
     aracGec('perde')
     fireEvent.click(screen.getByRole('button', { name: /kaynak/i }))
     expect(document.querySelectorAll('.ha-kay > div')).toHaveLength(20)
     aracGec('jet')
     fireEvent.click(screen.getByRole('button', { name: /kaynak/i }))
-    expect(document.querySelectorAll('.ha-kay > div')).toHaveLength(23)
+    expect(document.querySelectorAll('.ha-kay > div')).toHaveLength(31)
   })
 })
 

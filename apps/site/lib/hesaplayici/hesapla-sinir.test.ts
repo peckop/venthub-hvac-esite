@@ -88,20 +88,21 @@ describe('perde ve jet: sınır (TSR-330)', () => {
     expect(perde({ ...P, en: '10', boy: '6,01' }).hata).toBe('hp.hata-olcu')
   })
 
-  const J = { tip: 'otopark', mod: 'normal', boy: '50', en: '20', yukseklik: '3', kapasite: '40', trafik: '100' }
+  const J0 = { tip: 'otopark', mod: 'normal', boy: '50', en: '20', yukseklik: '3', kapasite: '40', trafik: '100', pay: '20', mevsim: 'yaz', guc: '30', karsi: '0' }
   it('jet: varsayılan girdi hesaplanır', () => {
-    expect(jet(J).hata).toBeUndefined()
+    expect(jet(J0).hata).toBeUndefined()
   })
 
   it.each([
-    ['boy', 15000], ['en', 200], ['yukseklik', 100], ['kapasite', 100000], ['trafik', 6000],
+    ['boy', 15000], ['en', 200], ['yukseklik', 100], ['kapasite', 100000], ['trafik', 6000], ['pay', 100], ['karsi', 1000],
   ] as const)('jet %s: %d geçerli, hemen üstü "ha.hata-sinir" (hesap yok)', (alan, sinir) => {
+    const J = { ...J0, tip: alan === 'trafik' || alan === 'karsi' ? 'tunel' : 'otopark' } /* kutu yalnız kendi uygulamasında okunur */
     expect(jet({ ...J, [alan]: String(sinir) }).hata).toBeUndefined()
     expect(jet({ ...J, [alan]: String(sinir + 1) }).hata).toBe('ha.hata-sinir')
     expect(jet({ ...J, [alan]: String(sinir) + ',5' }).hata).toBe('ha.hata-sinir')
   })
 
   it('jet: 1e9 yükseklik hesaba girmez', () => {
-    expect(jet({ ...J, yukseklik: '1e9' }).hata).toBe('ha.hata-sinir')
+    expect(jet({ ...J0, yukseklik: '1e9' }).hata).toBe('ha.hata-sinir')
   })
 })

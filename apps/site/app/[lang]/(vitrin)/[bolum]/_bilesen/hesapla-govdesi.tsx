@@ -146,7 +146,7 @@ export function HesaplaGovdesi({ dil, arac, girisHref, mobil: mobilProp, anasayf
   /* —— Perde ve jet fan (saf) —— */
   const PY = perde({ en: s.hpEn, boy: s.hpBoy, ic: s.hpIc, dis: s.hpDis, cephe: s.hpCep, ruzgar: s.hpVw, isitma: s.hpIsi === 'var' })
   const PO = perdeOner(PY, veri)
-  const J = jet({ tip: s.jfTip, mod: s.jfMod, boy: s.jfBoy, en: s.jfEn, yukseklik: s.jfYuk, kapasite: s.jfKap, trafik: s.jfTra })
+  const J = jet({ tip: s.jfTip, mod: s.jfMod, boy: s.jfBoy, en: s.jfEn, yukseklik: s.jfYuk, kapasite: s.jfKap, trafik: s.jfTra, pay: s.jfPay, mevsim: s.jfMev, guc: s.jfGuc, karsi: s.jfKarsi })
   const JO = jetOner(J, veri)
   const pS = PO.liste.find((m) => m.sku === s.sec) ?? PO.liste[0]
   /* Çizim ve sayılar seçili cihazdan; hiçbiri yetmiyorsa zemine en hızlı ulaşandan (TSR-338) */

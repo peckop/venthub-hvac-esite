@@ -106,8 +106,8 @@ describe('HA_TAKMA_AD (üretilmiş sözlüğe bağlama)', () => {
     expect(m).toEqual({ 'ha.x': 'a', 't.hesapla': 'H' })
   })
 
-  it('ha.hk-* satırları KAYNAK\'taki `ek` kayıtlarla birebir (ad ve kaynak yazısı, TR ve EN); öksüz yok (TSR-338)', () => {
-    const beklenen = Object.entries(KAYNAK as Record<string, { ek?: boolean }>).filter(([, k]) => k.ek).flatMap(([a]) => ['ha.hk-' + a, 'ha.hk-' + a + '-k']).sort()
+  it('ha.hk-* satırları KAYNAK\'taki `ek` kayıtlarla birebir (ad ve varsa kaynak yazısı, TR ve EN); öksüz yok (TSR-338)', () => {
+    const beklenen = Object.entries(KAYNAK as Record<string, { ek?: boolean; kaynak: string | null }>).filter(([, k]) => k.ek).flatMap(([a, k]) => (k.kaynak === null ? ['ha.hk-' + a] : ['ha.hk-' + a, 'ha.hk-' + a + '-k'])).sort()
     for (const S of [trHesapla, enHesapla]) expect(Object.keys(S).filter((k) => k.startsWith('ha.hk-')).sort()).toEqual(beklenen)
   })
 

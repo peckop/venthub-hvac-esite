@@ -13,11 +13,12 @@ import { HESAP_VERISI } from './veri'
 
 /**
  * TSR-332 saf hesap. Altın değerler şartnameden (HS3-141…HS3-147: onaylı örneğin hesap bölümü ile sitenin jet() işlevi aynı girdiyle koşuldu).
+ * TSR-340: saatlik hareket yerine kapasite × pay; altın değerler 100 araç hareketiyle üretildiği için burada pay %100'dür (ekranın hazır değeri %20, `tunel.test.ts`).
  * Ana fan listesi TEST verisidir (HS3-193 canlı değerlerinin kıyas kopyası); üretim kodu listeyi katalogdan okur.
  */
-const plan = (o: Partial<Kat> = {}, C = 100, T = 100): KatPlani => {
+const plan = (o: Partial<Kat> = {}, C = 100, pay = 100): KatPlani => {
   const kat: Kat = { sekil: 'dik', W: 72, B: 40, k1: 18, k2: 26, H: 3, kolon: 8, rampa: 'sa', ...o }
-  return { kat, saft: varsayilanSaftlar(kat), trafik: { kapasite: C, trafik: T } }
+  return { kat, saft: varsayilanSaftlar(kat), trafik: { kapasite: C, pay, mevsim: 'yaz' } }
 }
 const fan = (boy: string, debi: number, o: Partial<AnaFanModeli> = {}): AnaFanModeli => ({ sku: 'T-' + boy, debi, basinc: 900, ikiDevir: false, kisa: false, dusukDebi: null, ...o })
 const ANA: AnaFanModeli[] = [fan('450', 12400), fan('560', 24800), fan('630', 20340), fan('710', 27510), fan('800', 34460), fan('900', 54810), fan('1000', 77810), fan('1120', 104010), fan('1250', 141010)]
@@ -30,7 +31,7 @@ describe('altın değerler (HS3-141…HS3-147)', () => {
     ['HS3-143', plan({ W: 30, B: 20 }), 16157, 'co', 18000, 0.5, 'VRT-45649', 2, 'T-710', 1],
     ['HS3-144', plan({ W: 100, B: 60 }), 108000, 'alan', 180000, 16.7, 'VRT-45653', 8, 'T-1250', 2],
     ['HS3-145', plan({ W: 150, B: 100 }), 270000, 'alan', 450000, 62.5, 'VRT-45653', 21, null, 0],
-    ['HS3-146', plan({}, 5000, 6000), 969432, 'co', 969432, 725, 'VRT-45659', 12, null, 0],
+    ['HS3-146', plan({}, 5000), 807860, 'co', 807860, 504, 'VRT-45653', 9, null, 0],
     ['HS3-147', plan({ sekil: 'l' }), 33624, 'alan', 56040, 5.4, 'VRT-45653', 6, 'T-1120', 1],
   ] as const)('%s', (_ad, p, gunluk, belirleyen, yangin, itki, sku, n, ana, anaN) => {
     const g = debiHesabi(p, 'gunluk'), y = debiHesabi(p, 'yangin')
@@ -46,31 +47,31 @@ describe('altın değerler (HS3-141…HS3-147)', () => {
 })
 
 describe('Jet fan aracı ile tek adet (TSR-335, HS2-47)', () => {
-  const jetListesi = (mod: string, W: number, B: number, H: number, C: number, T: number) =>
-    jetOner(jet({ tip: 'otopark', mod, boy: W, en: B, yukseklik: H, kapasite: C, trafik: T }), HESAP_VERISI).liste
+  const jetListesi = (mod: string, W: number, B: number, H: number, C: number, pay: number) =>
+    jetOner(jet({ tip: 'otopark', mod, boy: W, en: B, yukseklik: H, kapasite: C, pay, mevsim: 'yaz', trafik: '', guc: '', karsi: '' }), HESAP_VERISI).liste
   it('480 girdide iki araç aynı modelleri, aynı adedi ve aynı fan yerlerini verir: fark 0', () => {
     const fark: string[] = []
     let say = 0
-    for (const mod of ['normal', 'duman']) for (const W of [15, 30, 50, 72, 100, 150]) for (const B of [12, 20, 40, 60, 100]) for (const H of [2.2, 3, 5, 8]) for (const [C, T] of [[40, 100], [100, 6000]] as const) {
-      const J = jetListesi(mod, W, B, H, C, T), P = adaylar(plan({ W, B, H }, C, T), HESAP_VERISI).slice(0, 3)
+    for (const mod of ['normal', 'duman']) for (const W of [15, 30, 50, 72, 100, 150]) for (const B of [12, 20, 40, 60, 100]) for (const H of [2.2, 3, 5, 8]) for (const [C, pay] of [[40, 20], [5000, 100]] as const) {
+      const J = jetListesi(mod, W, B, H, C, pay), P = adaylar(plan({ W, B, H }, C, pay), HESAP_VERISI).slice(0, 3)
       say++
       const oz = (L: ReadonlyArray<{ sku: string; n: number; fanlar?: readonly Fan[] }>): string => JSON.stringify(L.map((x) => [x.sku, x.n, x.fanlar]))
-      if (oz(J) !== oz(P.map((x) => ({ sku: x.model.sku, n: x.n, fanlar: x.fanlar })))) fark.push(`${mod} ${W}×${B}×${H} ${C}/${T}`)
+      if (oz(J) !== oz(P.map((x) => ({ sku: x.model.sku, n: x.n, fanlar: x.fanlar })))) fark.push(`${mod} ${W}×${B}×${H} ${C}/${pay}`)
       for (const a of J) expect(a.fanlar).toHaveLength(a.n)
     }
     expect(say).toBe(480)
     expect(fark).toEqual([])
   })
   it.each(['normal', 'duman'])('eskiden ayrılan ölçüler (%s): adet sıranın katıdır, 3 yerine 4', (mod) => {
-    for (const W of [15, 30, 50]) expect([jetListesi(mod, W, 20, 3, 100, 6000)[0]].map((x) => [x?.sku, x?.n])).toEqual([['VRT-45718', 4]])
+    for (const W of [15, 30, 50]) expect([jetListesi(mod, W, 20, 3, 2175, 100)[0]].map((x) => [x?.sku, x?.n])).toEqual([['VRT-45718', 4]])
   })
 })
 
 describe('jet() ile tutarlılık (HS3-224)', () => {
-  it.each([[72, 40, 3, 100, 100], [50, 20, 3, 40, 100], [30, 20, 3, 100, 100], [100, 60, 3, 100, 100], [150, 100, 3, 100, 100], [60, 60, 4, 500, 900]])('%d × %d × %d', (W, B, H, C, T) => {
-    const p = plan({ W, B, H }, C, T)
+  it.each([[72, 40, 3, 100, 100], [50, 20, 3, 40, 20], [30, 20, 3, 100, 100], [100, 60, 3, 100, 3], [150, 100, 3, 100, 100], [60, 60, 4, 500, 90]])('%d × %d × %d', (W, B, H, C, pay) => {
+    const p = plan({ W, B, H }, C, pay)
     for (const kip of ['gunluk', 'yangin'] as const) {
-      const s = jet({ tip: 'otopark', mod: kip === 'yangin' ? 'duman' : 'normal', boy: W, en: B, yukseklik: H, kapasite: C, trafik: T })
+      const s = jet({ tip: 'otopark', mod: kip === 'yangin' ? 'duman' : 'normal', boy: W, en: B, yukseklik: H, kapasite: C, pay, mevsim: 'yaz', trafik: '', guc: '', karsi: '' })
       if (s.hata !== undefined) throw new Error('jet hata')
       const d = debiHesabi(p, kip)
       expect(yuv(d.Q)).toBe(s.debi)
@@ -85,7 +86,7 @@ describe('özellik testi (HS3-225)', () => {
     const r = (a: number, b: number): number => { t = (t * 1103515245 + 12345) % 2147483648; return a + ((b - a) * t) / 2147483648 }
     for (let i = 0; i < 500; i++) {
       const W = yuv(r(15, 150)), B = yuv(r(12, 100)), l = i % 2 === 1
-      const p = plan({ sekil: l ? 'l' : 'dik', W, B, k1: yuv(r(6, B - 6)), k2: yuv(r(6, W - 6)), H: yuv(r(22, 80)) / 10, kolon: yuv(r(4, 20)), rampa: (['sa', 'su', 'ga', 'gu'] as const)[i % 4] ?? 'sa' }, yuv(r(0, 5000)), yuv(r(0, 6000)))
+      const p = plan({ sekil: l ? 'l' : 'dik', W, B, k1: yuv(r(6, B - 6)), k2: yuv(r(6, W - 6)), H: yuv(r(22, 80)) / 10, kolon: yuv(r(4, 20)), rampa: (['sa', 'su', 'ga', 'gu'] as const)[i % 4] ?? 'sa' }, yuv(r(0, 5000)), yuv(r(3, 100)))
       const y = debiHesabi(p, 'yangin')
       for (const v of Object.values(y)) if (typeof v === 'number') expect(Number.isFinite(v)).toBe(true)
       const A = adaylar(p, HESAP_VERISI)
@@ -110,8 +111,8 @@ describe('özellik testi (HS3-225)', () => {
 })
 
 describe('yerleşim ve kapsama', () => {
-  it('boş aday: 60 × 60 L, kollar 6, tavan 2,2, 5.000 araç, 6.000 giriş hata atmaz, liste boş (HS3-132, HS3-226)', () => {
-    expect(adaylar(plan({ sekil: 'l', W: 60, B: 60, k1: 6, k2: 6, H: 2.2 }, 5000, 6000), HESAP_VERISI)).toEqual([])
+  it('boş aday: 60 × 60 L, kollar 6, tavan 2,2, 10.000 araç, hepsi hareketli hata atmaz, liste boş (HS3-132, HS3-226)', () => {
+    expect(adaylar(plan({ sekil: 'l', W: 60, B: 60, k1: 6, k2: 6, H: 2.2 }, 10000), HESAP_VERISI)).toEqual([])
   })
   it('L alanı ortak köşeyi bir kez sayar; yönler taze havadan egzoza gider (HS3-124, HS3-125)', () => {
     const p = plan({ sekil: 'l' })

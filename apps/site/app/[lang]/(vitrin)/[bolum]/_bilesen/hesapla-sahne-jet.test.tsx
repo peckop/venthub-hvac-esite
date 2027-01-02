@@ -21,7 +21,7 @@ afterEach(cleanup)
 
 const fmt = (x: number | null | undefined, k = 0): string => (x == null || !isFinite(x) ? '–' : x.toLocaleString('tr-TR', { maximumFractionDigits: k, minimumFractionDigits: k }))
 const metinler = (dil: 'tr' | 'en') => jetSahneMetni(metinKur(haMetinSuz(sozluk(dil), dil)), 'Jet')
-const hesap = (tip: 'otopark' | 'tunel', boy: number, en: number, mod: 'normal' | 'duman' = 'normal', yukseklik = 3) => jet({ tip, mod, boy, en, yukseklik, kapasite: 40, trafik: 100 })
+const hesap = (tip: 'otopark' | 'tunel', boy: number, en: number, mod: 'normal' | 'duman' = 'normal', yukseklik = 3) => jet({ tip, mod, boy, en, yukseklik, kapasite: 40, trafik: 100, pay: 20, mevsim: 'yaz', guc: '30', karsi: 0 })
 
 interface Secenek { J: JetSonuc | JetHata; ilk?: JetSahneProps['ilk']; mob?: boolean; dil?: 'tr' | 'en' }
 function ciz({ J, ilk, mob = false, dil = 'tr' }: Secenek) {
@@ -94,8 +94,8 @@ describe('otopark: çizilen = yazılan, oran ve aralık ölçekli', () => {
     }
   })
 
-  it('adedi itki belirleyince de sıralar eşittir: 50 × 20 m, 6000 araç/saat → 2 sırada 4 fan', () => {
-    const { fanlar, yazilar } = ciz({ J: jet({ tip: 'otopark', mod: 'normal', boy: 50, en: 20, yukseklik: 3, kapasite: 100, trafik: 6000 }) })
+  it('adedi itki belirleyince de sıralar eşittir: 50 × 20 m, 2.175 araç, hepsi hareketli → 2 sırada 4 fan', () => {
+    const { fanlar, yazilar } = ciz({ J: jet({ tip: 'otopark', mod: 'normal', boy: 50, en: 20, yukseklik: 3, kapasite: 2175, trafik: '', pay: 100, mevsim: 'yaz', guc: '30', karsi: 0 }) })
     expect([...new Set(fanlar.map((f) => f.y))].map((y) => fanlar.filter((f) => f.y === y).length)).toEqual([2, 2])
     expect(yazilar).toContain('50 m × 20 m · 4 jet fan')
   })
@@ -106,8 +106,8 @@ describe('tünel: ölçekli şerit ve kısaltma (HS2-47a)', () => {
 
   it('sığan tünel bütün çizilir: kesik ve kısaltma yazısı yok, "çıkış" yazar', () => {
     const { container, fanlar, n, yazilar } = ciz({ J: hesap('tunel', 300, 20, 'duman') })
-    expect(n).toBe(12)
-    expect(fanlar).toHaveLength(12)
+    expect(n).toBe(23)
+    expect(fanlar).toHaveLength(23)
     expect(kesik(container)).toBe(0)
     expect(yazilar).toContain('çıkış')
     expect(yazilar).not.toContain('egzoz')

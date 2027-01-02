@@ -1,7 +1,7 @@
 /**
  * Hesapla sayfası sabitleri (TSR-166, şartname HS-116…HS-123; prototip `templates/_kart/hesap-arac.js` satır 13-55, aynen).
  * Kural (HA:3-5): kaynağı `null` olan sabit "kaynaksız"dır; ona dayanan sonuç sayfada "≈" ile gösterilir (`kaynaksiz`).
- * `ornek: true` kaynağı yalnız örnek girdi olduğu için sonucu yine yaklaşık yapar. 42 anahtar + otopark kat planının 6 `ot*` anahtarı (TSR-332).
+ * `ornek: true` kaynağı yalnız örnek girdi olduğu için sonucu yine yaklaşık yapar. 50 anahtar + otopark kat planının 6 `ot*` anahtarı (TSR-332).
  * Saf modül: sözlüğe, rotaya ya da ağa ulaşmaz (istemci gövdesi içe alabilir; INV-YENI-SITE-SOZLUK-3).
  */
 export interface Kaynak {
@@ -44,23 +44,33 @@ export const KAYNAK = {
   jfCoSinir: { deger: 30, birim: 'ppm', kaynak: 'BS 7346-7 — 8 saat ortalaması en çok 30 ppm CO (Vortice VORT JET FAN SYSTEM s.6)' },
   jfPpmMg: { deger: 1.145, birim: 'mg/m³ · ppm⁻¹', kaynak: 'Fizik: CO molar kütlesi 28,01 g/mol ÷ 24,45 L/mol (25 °C, 1 atm)' },
   jfCoDis: { deger: 0, birim: 'ppm', kaynak: null, not: 'dış havadaki CO yok sayıldı' },
-  jfEmisyonSicak: { deger: 1.89, birim: 'g/min', kaynak: null, not: 'ASHRAE (Krarti & Ayari, ASHRAE Journal 43(2) 2001, Tablo 3, 1996 yaz, sıcak çalıştırma); değer taranmış metinden okundu, doğrulanmadı' },
-  jfEmisyonSoguk: { deger: 3.66, birim: 'g/min', kaynak: null, not: 'aynı tablo, soğuk çalıştırma; doğrulanmadı' },
-  jfIsletmeSure: { deger: 2, birim: 'min', kaynak: null, not: 'ASHRAE örneğindeki 120 s; doğrulanmadı' },
-  jfCikisPay: { deger: 0.5, birim: '—', kaynak: null, not: 'saatlik trafiğin yarısı otoparktan çıkan (soğuk çalıştırma) araç sayıldı' },
+  /* TSR-340 (MVZ-44): salım tablosu 1996 filosudur, bugünkü filo için kaynaklı tablo bulunamadı */
+  jfEmisyonSicak: { deger: 1.89, birim: 'g/min', ek: true, kaynak: 'Krarti & Ayari, ASHRAE Journal Şubat 2001 s.57 Tablo 3: 1996 filosu, yaz 32 °C, sıcak çalıştırma' },
+  jfEmisyonSoguk: { deger: 3.66, birim: 'g/min', ek: true, kaynak: 'aynı tablo, yaz 32 °C, soğuk çalıştırma' },
+  jfEmisyonSicakKis: { deger: 3.38, birim: 'g/min', ek: true, kaynak: 'aynı tablo, kış 0 °C, sıcak çalıştırma' },
+  jfEmisyonSogukKis: { deger: 18.96, birim: 'g/min', ek: true, kaynak: 'aynı tablo, kış 0 °C, soğuk çalıştırma' },
+  jfPay: { deger: 20, birim: '%', ek: true, kaynak: 'Krarti & Ayari 2001 s.52: pik saatte çalışan araç, kapasitenin %3–20’si; hazır değer üst uç' },
+  jfIsletmeSure: { deger: 2, birim: 'min', ek: true, ornek: true, kaynak: 'Krarti & Ayari 2001 s.56 örneği 120 s (s.57: en kötü 180 s)' },
+  jfCikisPay: { deger: 0.5, birim: '—', kaynak: null, not: 'hareket eden araçların yarısı otoparktan çıkan (soğuk çalıştırma) araç sayıldı' },
   jfTrafikHiz: { deger: 60, birim: 'km/h', kaynak: null, not: 'tünelde akan trafik hızı' },
-  jfKritikHiz: { deger: 3, birim: 'm/s', kaynak: null, varsayim: true, not: 'VARSAYIM: standart şartı değil; kritik hız yangın gücüne bağlıdır (PIARC, NFPA 502; VRP-41 MVZ-25)' },
+  /* Tünelde duman (TSR-340): formüller ve yangın gücü seçenekleri `tunel.ts`te */
+  jfKritikLi: { deger: null, birim: 'm/s', ek: true, kaynak: 'Li, Lei ve Ingason 2010: V* = 0,81·Q*^(1/3), Q* 0,15 üstünde 0,43 (Haddad vd. 2019 derlemesi denk. 12)', not: 'özgün makale okunmadı (MVZ-44)' },
+  jfKritikKennedy: { deger: null, birim: 'm/s', ek: true, kaynak: 'Kennedy; NFPA 502 eki, K1 yangın gücüne göre 2017 tablosu', not: 'ekte yalnız öneri; 2020 Ek D TIA ile kaldırılmış (MVZ-44)' },
+  jfKonvektif: { deger: 0.7, birim: '—', ek: true, kaynak: null, varsayim: true, not: 'VARSAYIM: yangın gücünün havaya geçen payı, yalnız Kennedy değerinde (MVZ-44 §6)' },
+  jfHavaIsi: { deger: 1005, birim: 'J/(kg·K)', ek: true, kaynak: 'Fizik: kuru havanın özgül ısısı, sabit basınç, 20 °C dolayı' },
+  jfOrtamT: { deger: 293, birim: 'K', ek: true, kaynak: null, varsayim: true, not: 'VARSAYIM: dış hava 20 °C (MVZ-44 §6 örnek 3)' },
+  jfYanginKaybi: { deger: null, birim: 'Pa', ek: true, kaynak: 'PIARC 05.16.B-2006 s.269: 30 MW 10–20 Pa, 200 MW 40–100 Pa; aralığın üst ucu' },
   jfSurtunme: { deger: 0.02, birim: '—', kaynak: 'PIARC 05.16.B §12.3.3 — yalnız örnek girdi (λ = 0,020), genel tasarım değeri değil', ornek: true, not: 'ornek: kaynaklı sayılmaz, sonuç ≈ kalır' },
-  jfGirisKayip: { deger: 0.5, birim: '—', kaynak: null, not: 'tünel giriş kaybı ζ; PIARC 05.16.B §12.3.3 örneğinde 0,4 (yalnız örnek girdi); prototip değeri değiştirilmedi' },
-  jfCikisKayip: { deger: 1, birim: '—', kaynak: 'Akışkanlar mekaniği: serbest çıkışta kayıp bir dinamik basınçtır (ζ = 1)' },
-  jfKurulumOtopark: { deger: 0.75, birim: '—', kaynak: null, not: 'tavana yakın montaj kaybı, eski canlı kodla aynı' },
-  jfKurulumTunel: { deger: 0.8, birim: '—', kaynak: null, not: 'tünel duvarı ve ardışık jet etkileşimi kaybı; PIARC 05.16.B §12.3.3 örneğinde η 0,85 (yalnız örnek girdi); prototip değeri değiştirilmedi' },
+  jfGirisKayip: { deger: 0.4, birim: '—', ek: true, ornek: true, kaynak: 'PIARC 05.16.B-2006 s.283 örneği (yalnız örnek girdi)' },
+  jfCikisKayip: { deger: 1, birim: '—', kaynak: 'Akışkanlar mekaniği: serbest çıkışta kayıp bir dinamik basınçtır (ζ = 1); PIARC 05.16.B-2006 s.269' },
+  jfKurulumOtopark: { deger: 0.75, birim: '—', kaynak: null, not: 'tavana yakın montaj kaybı; kaynak bulunamadı (MVZ-44 §5)' },
+  jfKurulumTunel: { deger: 0.8, birim: '—', kaynak: null, not: 'tünel duvarı ve ardışık jet etkileşimi kaybı; genel değer yok: PIARC örneği 0,85, Japonya saha ölçümü 0,7–1,07 (MVZ-44)' },
   jfItkiAzalma: { deger: null, birim: '—', kaynak: 'Momentum dengesi: ortam hızı u iken jetin etkin itkisi T·(1 − u / v_jet)' },
   jfModelItki: { deger: null, birim: 'N', kaynak: 'Vortice Industrial Ventilation kataloğu s.39, 46, 51, 55 (itki, jet hızı, debi)' },
   jfAralik: { deger: null, birim: 'm', kaynak: 'Vortice VORT JET FAN SYSTEM s.8 (itkiye göre yan yana ve arka arkaya ideal mesafe)' },
-  jfTazeHizMax: { deger: 2, birim: 'm/s', kaynak: 'Vortice VORT JET FAN SYSTEM s.12 (taze hava hızı 2 m/s’yi geçmez)' },
+  jfTazeHizMax: { deger: 2, birim: 'm/s', ek: true, kaynak: 'Üretici tavsiyesi, standart değil: Vortice VORT JET FAN SYSTEM s.12 (taze hava hızı 2 m/s’yi geçmez)' },
   jfParkYeri: { deger: 12.5, birim: 'm²', kaynak: null, not: 'yalnız girdi denetimi: 2,5 × 5 m park yeri; doğrulanmadı' },
-  jfAnaFanPay: { deger: 1.5, birim: '×', kaynak: 'Vortice VORT JET FAN SYSTEM s.12 (ana fan debisi tasarım değerinin en az %50 üstünde)' },
+  jfAnaFanPay: { deger: 1.5, birim: '×', ek: true, kaynak: 'Üretici tavsiyesi, standart değil: Vortice VORT JET FAN SYSTEM s.12 (ana fan debisi tasarım değerinin en az %50 üstünde)' },
   /* — otopark kat planı (TSR-332); ekranda "örnek" yazan değerlerin kaynağı yoktur (HS3-138, HS3-139, HS3-204) — */
   otYonetmelikEsik: { deger: 2000, birim: 'm²', kaynak: 'Binaların Yangından Korunması Hakkında Yönetmelik madde 60(2): toplam alanı 2.000 m²’yi aşan kapalı otopark' },
   otYakinOran: { deger: 0.5, birim: '×', kaynak: null, not: 'taze hava ile egzoz yakın uyarısı: iki şaft arası, uzun kenarın yarısından kısaysa; örnek eşik' },
@@ -78,5 +88,5 @@ export const YANGIN_YONETMELIGI_ADRESI = 'https://www.mevzuat.gov.tr/mevzuat?Mev
 /** Hava perdesi kaynak listesi (HS2-94; TSR-338: 20 satır, MVZ-43 yönteminin sırası; kaynaksız satır yok). */
 export const PERDE_KAYNAK_SIRASI: readonly KaynakAnahtar[] = ['hpGovde', 'hpModelDebiHiz', 'hpAgiz', 'hpJetKp', 'hpHedefAlcak', 'hpHedefOrta', 'hpHedefYuksek', 'hpHedefPay', 'hpZeminMin', 'hpMontajMax', 'hpSapma', 'hpHavaSabit', 'rho', 'hpCpKorunakli', 'hpCpKismen', 'hpCpAcik', 'hpBasincMax', 'hpRuzgarMax', 'hpRuzgarTasarim', 'hpMotorGuc']
 
-/** Jet fan kaynak listesi (HS-97, 23 satır; prototip H:105, sırası aynen). */
-export const JET_KAYNAK_SIRASI: readonly KaynakAnahtar[] = ['rho', 'jfAlanDebi', 'jfDumanAch', 'jfCoSinir', 'jfPpmMg', 'jfCoDis', 'jfEmisyonSicak', 'jfEmisyonSoguk', 'jfIsletmeSure', 'jfCikisPay', 'jfTrafikHiz', 'jfKritikHiz', 'jfSurtunme', 'jfGirisKayip', 'jfCikisKayip', 'jfKurulumOtopark', 'jfKurulumTunel', 'jfItkiAzalma', 'jfModelItki', 'jfAralik', 'jfTazeHizMax', 'jfAnaFanPay', 'jfParkYeri']
+/** Jet fan kaynak listesi (HS-97, prototip H:105; TSR-340: 31 satır, MVZ-44 yöntemi). */
+export const JET_KAYNAK_SIRASI: readonly KaynakAnahtar[] = ['rho', 'jfAlanDebi', 'jfDumanAch', 'jfCoSinir', 'jfPpmMg', 'jfCoDis', 'jfEmisyonSicak', 'jfEmisyonSoguk', 'jfEmisyonSicakKis', 'jfEmisyonSogukKis', 'jfPay', 'jfIsletmeSure', 'jfCikisPay', 'jfTrafikHiz', 'jfKritikLi', 'jfKritikKennedy', 'jfKonvektif', 'jfHavaIsi', 'jfOrtamT', 'jfYanginKaybi', 'jfSurtunme', 'jfGirisKayip', 'jfCikisKayip', 'jfKurulumOtopark', 'jfKurulumTunel', 'jfItkiAzalma', 'jfModelItki', 'jfAralik', 'jfTazeHizMax', 'jfAnaFanPay', 'jfParkYeri']

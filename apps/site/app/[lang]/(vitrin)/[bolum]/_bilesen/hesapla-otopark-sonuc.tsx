@@ -61,6 +61,8 @@ export function OtoparkSonucu({ b, listeHref, teklifHref }: { b: OtoparkBagi; li
       )}
       {sayiVar && d.elle === null && n > b.ni ? <p className="ha-not">{A('ha.ot-oneri-neden', { n: b.ni })}</p> : null}
 
+      {sayiVar ? <p className="ha-not">{A('ha.ot-itki-not')}</p> : null}
+
       <div className="ha-ot-olcer">
         <p className="ha-ot-oku"><span>{A('ha.ot-kapsam')}</span><b data-olcu="kapsama">{sayiVar ? yuzdeYaz(b.dil, yuzde) : BOS}</b></p>
         <div className="ha-ot-bar" data-bos={sayiVar ? undefined : ''} aria-hidden="true"><i style={{ width: (sayiVar ? b.kap.oran * 100 : 0) + '%' }} /></div>
@@ -71,7 +73,7 @@ export function OtoparkSonucu({ b, listeHref, teklifHref }: { b: OtoparkBagi; li
         <svg width="36" height="36" viewBox="-18 -18 36 36" aria-hidden="true"><EgzozSimgesi /></svg>
         <h3><Ikili kip={d.kip} gunluk={A('ha.ot-ana-gunluk')} yangin={A('ha.ot-ana')} /></h3>
         <p className="ha-ot-sayi"><Ikili kip={d.kip} gunluk={durur ? BOS : A('ha.ot-q', { q: Q('gunluk') })} yangin={durur ? BOS : A('ha.ot-q', { q: Q('yangin') })} /></p>
-        <p className="ha-not">{A('ha.ot-ana-not')}{durur ? null : ' ' + A('ha.ot-secim-debisi', { x: yak('yangin') + f(b.pay) })}</p>
+        <p className="ha-not">{A('ha.ot-ana-not')}{durur ? null : ' ' + A('ha.ot-secim-debisi', { x: yak('yangin') + f(b.pay) })} {A('ha.ot-uretici-not')}</p>
         {durur ? <p className="ha-not">{BOS}</p> : ana === null ? <p className="ha-not"><b>{A('ha.ot-ana-yok')}</b></p> : (
           <p className="ha-not" data-olcu="ana">
             <b>{`${ana.n > 1 ? ana.n + ' × ' : ''}${kisaAd(ana.model.ad)}${ana.model.ad === ana.model.sku ? '' : ' · ' + ana.model.sku}`}</b><br />

@@ -9,13 +9,13 @@ const ELLE = [{ x: 10, y: 10, yon: 0 as const }]
 const L = uygula(OTOPARK_BAS, { t: 'sekil', sekil: 'l' })
 
 describe('kutu sınırları (HS3-229)', () => {
-  const ust: ReadonlyArray<readonly [OtoparkAlani, number]> = [['w', 150], ['b', 100], ['h', 8], ['kolon', 20], ['c', 100000], ['t', 6000], ['kanalEn', 6], ['kanalBoy', 6], ['hat', 200], ['dirsek', 20], ['k1', 34], ['k2', 66]]
+  const ust: ReadonlyArray<readonly [OtoparkAlani, number]> = [['w', 150], ['b', 100], ['h', 8], ['kolon', 20], ['c', 100000], ['pay', 100], ['kanalEn', 6], ['kanalBoy', 6], ['hat', 200], ['dirsek', 20], ['k1', 34], ['k2', 66]]
   it.each(ust)('%s: üst sınır %d geçerli, bir fazlası hata; boş, eksi ve harf alt sınır hatası', (alan, sinir) => {
     const d = (v: string) => hatalar(uygula(L, yaz(alan, v)))[alan]
     expect(d(String(sinir))).toBeUndefined()
     expect(d(String(sinir + 1))).toEqual({ tur: 'ust', sinir })
     for (const v of ['', '-5', 'abc', '12abc']) expect(d(v)?.tur, v).toBe('alt')
-    if (!['c', 't', 'hat', 'dirsek'].includes(alan)) expect(d('0')?.tur).toBe('alt')
+    if (!['c', 'hat', 'dirsek'].includes(alan)) expect(d('0')?.tur).toBe('alt')
   })
   it('virgül ve nokta aynı sayı; dikdörtgende kol kutuları denetlenmez', () => {
     expect(uygula(OTOPARK_BAS, yaz('h', '2,7')).kat.H).toBe(2.7)
@@ -75,15 +75,32 @@ describe('toplam otopark alanı (HS3-242)', () => {
 
 describe('adres parametreleri (HS3-205, HS3-206)', () => {
   it('geçerli değerler kata işlenir', () => {
-    const d = otoparkAdresDurumu('?sekil=l&w=80&b=50&k1=20&k2=30&h=2.8&kolon=7.5&rampa=gu&toplam=9000&kap=250&trafik=300&kip=yangin&model=ABC&detay=1&utm_source=x')
+    const d = otoparkAdresDurumu('?sekil=l&w=80&b=50&k1=20&k2=30&h=2.8&kolon=7.5&rampa=gu&toplam=9000&kap=250&pay=15&mevsim=kis&kip=yangin&model=ABC&detay=1&utm_source=x')
     expect(d.kat).toEqual({ sekil: 'l', W: 80, B: 50, k1: 20, k2: 30, H: 2.8, kolon: 7.5, rampa: 'gu' })
-    expect([d.trafik, d.toplam, d.kip, d.sku, d.detay, d.trafikElle]).toEqual([{ kapasite: 250, trafik: 300 }, '9000', 'yangin', 'ABC', true, true])
+    expect([d.trafik, d.toplam, d.kip, d.sku, d.detay, d.trafikElle]).toEqual([{ kapasite: 250, pay: 15, mevsim: 'kis' }, '9000', 'yangin', 'ABC', true, true])
   })
   it('sınır dışı değer kutuya yazılır ve hata verir, kat başlangıçta kalır; tanınmayan yok sayılır', () => {
     const d = otoparkAdresDurumu('?w=900&rampa=xx&kip=zz&sekil=daire')
     expect([d.yazi.w, d.kat.W, d.rampa, d.kip, d.sekil]).toEqual(['900', 72, 'sa', 'gunluk', 'dik'])
     expect(hatalar(d).w).toEqual({ tur: 'ust', sinir: 150 })
     expect(otoparkAdresDurumu('')).toEqual(OTOPARK_BAS)
+    expect(otoparkAdresDurumu('?mevsim=bahar&trafik=300').trafik).toEqual(OTOPARK_BAS.trafik)
+  })
+})
+
+describe('hareket payı ve mevsim (TSR-340)', () => {
+  it('hazır değer kapasitenin %20’si, yaz; pay %3 altında, boş ya da %100 üstünde hesabı durdurur, son geçerli değer kalır', () => {
+    expect(OTOPARK_BAS.trafik).toEqual({ kapasite: 100, pay: 20, mevsim: 'yaz' })
+    for (const v of ['', '0', '2,9', '101']) {
+      const d = uygula(OTOPARK_BAS, yaz('pay', v))
+      expect([hesapDurur(hatalar(d)), d.trafik.pay], v).toEqual([true, 20])
+    }
+    expect(uygula(OTOPARK_BAS, yaz('pay', '')).yazi.pay).toBe('')
+  })
+  it('mevsim değişimi kapasiteyi, payı ve elle yerleşimi korur; kapasite örnek notu yalnız kapasite yazılınca kalkar', () => {
+    const d = uygula(OTOPARK_BAS, { t: 'fanlar', fanlar: ELLE }, yaz('pay', '12'), { t: 'mevsim', mevsim: 'kis' })
+    expect([d.trafik, d.elle, d.trafikElle]).toEqual([{ kapasite: 100, pay: 12, mevsim: 'kis' }, ELLE, false])
+    expect(uygula(d, yaz('c', '80'))).toMatchObject({ trafik: { kapasite: 80, pay: 12, mevsim: 'kis' }, trafikElle: true })
   })
 })
 

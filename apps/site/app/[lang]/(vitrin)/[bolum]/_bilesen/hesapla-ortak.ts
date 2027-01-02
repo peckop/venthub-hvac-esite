@@ -157,7 +157,7 @@ export const HESAPLA_ANAHTARLARI: readonly string[] = [
   'ds.teklif-listesinde', 't.teklif-listesine-ekle', 'ds.sepette', 't.sepete-ekle', 'qr.listeye-eklendi', 'qr.sepete-eklendi', 'ds.karsilastirmadan-cikar', 't.karsilastir-2',
   'hp.baslik', 'hp.en', 'hp.boy', 'hp.oner', 'hp.oner-girdi', 'hp.oner-veri', 'hp.oner-yuksek',
   'jf.baslik', 'jf.tip', 'jf.t-otopark', 'jf.t-tunel', 'jf.mod', 'jf.m-normal', 'jf.m-duman', 'jf.boy', 'jf.en', 'jf.yukseklik', 'jf.kapasite', 'jf.kapasite-tunel', 'jf.birim-arac', 'jf.trafik', 'jf.birim-trafik',
-  'jf.hacim', 'jf.debi', 'jf.belirleyen', 'jf.b-alan', 'jf.b-co', 'jf.b-duman', 'jf.debi-co', 'jf.arac', 'jf.ach', 'jf.hiz', 'jf.itki', 'jf.ana-fan', 'jf.uy-hiz', 'jf.uy-kritik', 'jf.uy-kapasite', 'jf.cfd',
+  'jf.hacim', 'jf.debi', 'jf.belirleyen', 'jf.b-alan', 'jf.b-co', 'jf.b-duman', 'jf.debi-co', 'jf.arac', 'jf.ach', 'jf.hiz', 'jf.itki', 'jf.ana-fan', 'jf.uy-hiz', 'jf.uy-kapasite', 'jf.cfd',
   'jf.hata-olcu', 'jf.hata-arac', 'jf.oner', 'jf.oner-n', 'jf.oner-aralik', 'jf.oner-girdi', 'jf.oner-veri', 'jf.oner-yok',
   'hs.kaynak-goster', 'hs.kaynak-gizle', 'hs.kaynaklar', 'hs.kaynaksiz', 'hs.varsayim', 'hs.ornek', 'hs.yaklasik-not', 'hs.on-boyut', 'hs.adet',
   ...new Set([...KAYNAKLI_ANAHTAR(PERDE_KAYNAK_SIRASI), ...KAYNAKLI_ANAHTAR(JET_KAYNAK_SIRASI)]),

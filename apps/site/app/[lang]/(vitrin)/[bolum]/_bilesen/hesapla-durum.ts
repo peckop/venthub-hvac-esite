@@ -7,6 +7,7 @@ import type { MekanTuru } from '@/lib/hesaplayici/hat-veri'
 import { capSec } from '@/lib/hesaplayici/hat-yontemi'
 import { kanalMi, turDegistir, type HatSatiri } from '@/lib/hesaplayici/hesap'
 import { darCapListesi, P_AZAMI, Q_AZAMI, type SecSorgu } from '@/lib/hesaplayici/hesapla-sec'
+import { KAYNAK } from '@/lib/hesaplayici/kaynak'
 
 /**
  * Hesapla aracı: sayfa durumu ve saf yardımcıları (TSR-311 dilim 2b, TSR-336; şartname HS2-8, HS2-11, HS2-12, HS2-22, HS2-125, HS2-126).
@@ -64,7 +65,14 @@ export interface Durum {
   jfEn: string
   jfYuk: string
   jfKap: string
+  /** Tünel: saatlik trafik */
   jfTra: string
+  /** Otopark: pik saatte hareket eden araç, kapasitenin yüzdesi; mevsim salım satırını seçer (TSR-340) */
+  jfPay: string
+  jfMev: string
+  /** Tünel: yangın gücü, MW, ve dışarıdan karşı basınç, Pa (isteğe bağlı) */
+  jfGuc: string
+  jfKarsi: string
 }
 
 /** HS2-11: başlangıç durumu. İlk hat: menfez · yuvarlak kanal, 2 dirsek, 1 giriş/çıkış (çap, boy ve damper hesaplanır) · panjur; duvar için tek Ø100 satır. */
@@ -76,7 +84,7 @@ export const BAS: Durum = {
   },
   menfez: { adet: '', boy: '' }, kol: {}, sira: 3,
   hpEn: '1.5', hpBoy: '2.5', hpIc: '20', hpDis: '0', hpCep: 'kismen', hpVw: '5', hpIsi: 'yok',
-  jfTip: 'otopark', jfMod: 'normal', jfBoy: '50', jfEn: '20', jfYuk: '3', jfKap: '40', jfTra: '100',
+  jfTip: 'otopark', jfMod: 'normal', jfBoy: '50', jfEn: '20', jfYuk: '3', jfKap: '40', jfTra: '100', jfPay: String(KAYNAK.jfPay.deger), jfMev: 'yaz', jfGuc: '30', jfKarsi: '0',
 }
 
 export const MEKANLAR = Object.keys(MEKAN) as MekanAnahtari[]
@@ -189,7 +197,7 @@ export const hatGuncelle = (x: Pick<Durum, 'cikis' | 'hatlar'>, f: (L: HatSatiri
   x.cikis === 'kanal' ? { ...x.hatlar, kanal: f(x.hatlar.kanal) } : { ...x.hatlar, duvar: f(x.hatlar.duvar) }
 
 /** Yazı tutan (kutuya yazılan ya da seçilen) durum alanları. */
-export type MetinAlani = 'alan' | 'yuk' | 'deg' | 'hDebi' | 'hpEn' | 'hpBoy' | 'hpIc' | 'hpDis' | 'hpCep' | 'hpVw' | 'hpIsi' | 'jfTip' | 'jfMod' | 'jfBoy' | 'jfEn' | 'jfYuk' | 'jfKap' | 'jfTra'
+export type MetinAlani = 'alan' | 'yuk' | 'deg' | 'hDebi' | 'hpEn' | 'hpBoy' | 'hpIc' | 'hpDis' | 'hpCep' | 'hpVw' | 'hpIsi' | 'jfTip' | 'jfMod' | 'jfBoy' | 'jfEn' | 'jfYuk' | 'jfKap' | 'jfTra' | 'jfPay' | 'jfMev' | 'jfGuc' | 'jfKarsi'
 
 /** Tek yazı alanını yazar; seçili model sıfırlanır; ölçü alanları "elle girildi" sayılır (HS2-22). */
 export function alanYaz(x: Pick<Durum, 'elle'>, k: MetinAlani, v: string): Partial<Durum> {
