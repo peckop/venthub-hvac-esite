@@ -5492,16 +5492,18 @@ begin
           end if;
         end if;
 
-        -- M1 (ALT-434): panel kaynaklı satır paketle ezilmez. Karar ESKİ satırın kaynağına göredir, gelen satırın değerine göre DEĞİL:
+        -- KTL-392 (M1 genişletmesi): aynı atlama katalog_marka ve katalog_aile için de geçerli (panel sahiplik tetikleriyle kuru koşu ayrışmasın). M1 (ALT-434): panel kaynaklı satır paketle ezilmez. Karar ESKİ satırın kaynağına göredir, gelen satırın değerine göre DEĞİL:
         -- paket her yüklemede kaynak='unopim' ve slug gönderir; gelen değere bakmak çakışan SKU'da paketin panel satırını sahiplenmesine yol açardı.
         -- NULL kaynak paket sahipli sayılır (canlıda 1306 satırın hepsi 'unopim'; NULL yok). Atlanan satır iş kurallarıyla doğrulanmaz, yazılmaz, partiyi bloklamaz.
         -- Kolon ve anahtar denetimleri (yukarıda) atlamadan ÖNCE koşar: bilinmeyen kolonlu panel SKU'su atlanmaz, satır hatası olur.
-        if cardinality(v_h) = 0 and p_tablo = 'katalog_model' then
+        if cardinality(v_h) = 0 and p_tablo in ('katalog_model', 'katalog_marka', 'katalog_aile') then
           if p_sinif = 'p' and v_eski is null and (v_satir ->> 'kaynak') = 'panel' then
             v_h := v_h || 'paket kaynak=panel yazamaz: panel kaynaklı satırı yalnız panel ekler'::text;
           elsif p_sinif = 'p' and v_eski is not null and (v_eski ->> 'kaynak') = 'panel' then
             v_islem := 'atlandi';
-          elsif p_sinif = 'y' then
+          elsif p_sinif = 'p' and p_tablo <> 'katalog_model' and v_eski is not null and (v_satir ->> 'kaynak') = 'panel' then
+            v_h := v_h || 'paket var olan satırın kaynağını panel yapamaz: panel kaynaklı satırı yalnız panel ekler'::text;
+          elsif p_sinif = 'y' and p_tablo = 'katalog_model' then
             v_ks := public.katalog_tablo_kurali(p_tablo, v_eski);
             v_w_satir := array(select jsonb_array_elements_text(v_ks -> 'y'));
             v_w := v_w_satir;
