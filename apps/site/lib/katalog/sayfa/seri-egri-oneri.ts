@@ -1,4 +1,4 @@
-import { kesisim } from '@/components/ds/data/fanEgrisi'
+import { kesisim, YETER_ESIK } from '@/components/ds/data/fanEgrisi'
 import type { EgriKademesi } from './model-sayfasi'
 
 /**
@@ -29,7 +29,7 @@ export interface SeriOnerisi {
 export function kademeYeterli(kademe: EgriKademesi, debi: number, basinc: number): boolean {
   const pq = [...kademe.pq].sort((a, b) => a[0] - b[0])
   const x = pq.length >= 2 ? kesisim(pq, debi, basinc) : null
-  return x !== null && x.q / debi >= 1
+  return x !== null && x.q / debi >= YETER_ESIK
 }
 
 const azamiDebi = (kademeler: EgriKademesi[]): number => kademeler.reduce((en, k) => k.pq.reduce((e, nokta) => Math.max(e, nokta[0]), en), 0)

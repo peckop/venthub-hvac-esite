@@ -2,13 +2,13 @@
 
 import React from 'react';
 import { PqCurveNote } from './PqCurveNote';
-import { egriAra as ara, kesisim, hukum, YETER_ESIK } from '../data/fanEgrisi'; /* hesap tek yerde */
+import { egriAra as ara, kesisim, hukum, YETER_ESIK, debiYaz, oranYaz } from '../data/fanEgrisi'; /* hesap tek yerde */
 
 /**
  * **S5 ile doğrulanmadı** (ds-cevap-2026-10-22 madde 2): parça 10-21 gecesi çizilmiş, Recep kararıyla (0d) geçersiz sayılan dosyadan kuruldu; DS Kontrol'de S5 ile yan yana ölçülür, fark varsa S5'e göre düzelir.
  * Performance — ürün sayfası performans bölümü. S5 `parca/Performance` (DESIGN-MENU, yeni ad).
  * Debi + statik basınç girişi → kademe başına çalışma noktası (sistem eğrisi p = P·(q/Q)² kesişimi) ve hüküm:
- * r = q₀ / Q (q₀: kesişim debisi) · r ≥ 1 YETER (r > 1,3 gereğinden büyük) · 0,9 ≤ r < 1 SINIRDA · r < 0,9 YETMEZ.
+ * r = q₀ / Q (q₀: kesişim debisi) · r ≥ 0,98 YETER (r > 1,3 gereğinden büyük) · 0,9 ≤ r < 0,98 SINIRDA · r < 0,9 YETMEZ.
  * Grafik: seçili kademe 2.5 px petrol, öteki kademeler `--border-control`, kesikli hat direnci, kiremit çalışma noktası, fareyle okuma.
  * Kademe yoksa (iki noktadan az) bileşen çizilmez (K7). Hesaplanan değerler "hesaplanan" etiketlidir.
  */
@@ -66,7 +66,7 @@ interface PerformanceVeri { e: string; v: string; h: boolean }
  * Ürün sayfası performans bölümü: debi + statik basınç girişi · kademe çipleri (ÖNERİLEN / SINIRDA / YETMEZ) ·
  * P-Q grafiği (seçili kademe 2.5 px petrol, öteki kademeler --border-control, kesikli hat direnci, petrol ihtiyaç noktası,
  * kiremit çalışma noktası, fareyle okuma) · hüküm kutusu · hidrolik veri tablosu · öneri eylemleri.
- * Hesap components/data/fanEgrisi.jsx (ModelList süzmesiyle aynı): sistem eğrisi p = P·(q/Q)² kesişimi; r = q₀ / Q (q₀: kesişim debisi) · r≥1 YETER (r>1,3 büyük) · 0,9≤r<1 SINIRDA · r<0,9 YETMEZ. */
+ * Hesap components/data/fanEgrisi.jsx (ModelList süzmesiyle aynı): sistem eğrisi p = P·(q/Q)² kesişimi; r = q₀ / Q (q₀: kesişim debisi) · r≥0,98 YETER (r>1,3 büyük) · 0,9≤r<0,98 SINIRDA · r<0,9 YETMEZ. */
 const nice = (m: number) => { if (!(m > 0)) return 1; const r = m / 5, p = Math.pow(10, Math.floor(Math.log10(r))), f = r / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
 
 import { formatNumber } from '../data/bicim';
@@ -104,7 +104,7 @@ export function Performance({ cap, kademeler: ham = [], ihtiyac, onIhtiyac, kade
   const egriler = K.map((k) => ({ d: yol(k.pq), on: k.i === sel })).sort((a, b) => Number(a.on) - Number(b.on));
   let sistemD = ''; if (Q != null && P != null && P > 0) { const pts: Array<[number, number]> = []; for (let j = 0; j <= 40; j++) { const q = qM * j / 40, p = P * (q / Q) * (q / Q); if (p > pM) break; pts.push([q, p]); } sistemD = yol(pts); }
   const KURAL = { yeter: 'hsl(var(--primary-navy))', buyuk: 'hsl(var(--primary-navy))', sinirda: 'hsl(var(--warn-amber))', yetmez: 'hsl(var(--action-terracotta-deep))', yok: 'hsl(var(--border-control))' };
-  const qT = (x: { q: number; p: number | null }) => nf(x.q) + ' m³/h · ' + nf(x.p) + ' Pa', yuz = (r: number | null) => '%' + nf((r ?? 0) * 100);
+  const qT = (x: { q: number; p: number | null }) => debiYaz(x.q, loc) + ' m³/h · ' + nf(x.p) + ' Pa', yuz = (r: number | null) => '%' + oranYaz(r, loc);
   let hk: PerformanceHukum, veri: PerformanceVeri[] = []; const eylemler: PerformanceEylem[] = [];
   if (!gir) hk = { kural: KURAL.yok, zemin: 'hsl(var(--surface-subtle))', baslik: M('t.calisma-noktasi').trim(), sebep: M('ds.perf-gir') };
   else if (!S.x) hk = { kural: KURAL.yok, zemin: 'hsl(var(--surface-subtle))', baslik: M('t.degerlendirilemedi'), sebep: M('ds.perf-aralik-disi') };
@@ -112,7 +112,7 @@ export function Performance({ cap, kademeler: ham = [], ihtiyac, onIhtiyac, kade
     const h = S.h, ad = S.ad;
     if (h === 'yeter' || h === 'buyuk') hk = { kural: KURAL.yeter, zemin: 'hsl(var(--surface-card))', baslik: '✓ ' + ad + ' · ' + M('t.yeter'), sebep: M('ds.perf-yeter', { nokta: qT(S.x), yuzde: yuz(S.r) }) };
     else if (h === 'sinirda') hk = { kural: KURAL.sinirda, zemin: 'hsl(var(--surface-card))', baslik: ad + ' · ' + M('t.sinirda'), sebep: M('ds.perf-sinirda', { nokta: qT(S.x), yuzde: yuz(S.r) }) };
-    else hk = { kural: KURAL.yetmez, zemin: 'hsl(var(--surface-card))', baslik: '✗ ' + ad + ' · ' + M('t.yetmez'), sebep: M('ds.perf-yetmez', { q: nf(S.x.q), Q: nf(Q), yuzde: yuz(S.r) }) };
+    else hk = { kural: KURAL.yetmez, zemin: 'hsl(var(--surface-card))', baslik: '✗ ' + ad + ' · ' + M('t.yetmez'), sebep: M('ds.perf-yetmez', { q: debiYaz(S.x.q, loc), Q: nf(Q), yuzde: yuz(S.r) }) };
     if (h === 'buyuk') { hk.ek = M('ds.perf-buyuk'); const k = seriKucugu && seriKucugu(Q, P); if (k) eylemler.push({ ad: M('ds.seride-kucugu', { ad: k.ad + ' · ' + k.kademe }), f: k.onSec }); }
     if (h === 'sinirda' || h === 'yetmez') {
       if (onerilen >= 0 && onerilen !== sel) eylemler.push({ ad: M('ds.kademe-yeter-gec', { ad: K[onerilen]!.ad }), f: () => koyK(onerilen) });
@@ -124,7 +124,7 @@ export function Performance({ cap, kademeler: ham = [], ihtiyac, onIhtiyac, kade
       const pQ = ara(S.pq, Q); if (pQ != null && pQ > 0 && pQ < P) eylemler.push({ ad: M('ds.basinci-kabul-et', { p: nf(pQ) }), f: () => koyI({ debi: Q, basinc: Math.round(pQ) }) });
     }
     const w = S.pw && S.pw.length ? ara(S.pw, S.x.q) : null;
-    veri = [{ e: M('t.debi'), v: nf(S.x.q) + ' m³/h', h: true }, { e: M('t.statik-basinc'), v: nf(S.x.p) + ' Pa', h: true }, { e: M('t.kademe'), v: S.ad, h: false }];
+    veri = [{ e: M('t.debi'), v: debiYaz(S.x.q, loc) + ' m³/h', h: true }, { e: M('t.statik-basinc'), v: nf(S.x.p) + ' Pa', h: true }, { e: M('t.kademe'), v: S.ad, h: false }];
     if (w != null) { veri.push({ e: M('t.emilen-guc'), v: nf(w, 1) + ' W', h: true }); if (S.x.q > 0) veri.push({ e: 'SFP', v: nf(w / (S.x.q / 3600)) + ' W/(m³/s)', h: true }); }
   }
   const gp = hq != null ? ara(S.pq, hq) : null, gezV = hq != null && gp != null;

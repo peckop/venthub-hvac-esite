@@ -803,7 +803,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
           ? undefined
           : { yol: seriKapagi, seriGorseli: false }
         : (() => {
-            const f = modelKartFotosu(k.sku, komsuGaleriler.get(k.id) ?? [], komsuSeriYollari.get(k.id) ?? [], seriKapagi === '' ? null : seriKapagi)
+            const f = modelKartFotosu(k.sku, komsuGaleriler.get(k.id) ?? [], komsuSeriYollari.get(k.id) ?? [], seriKapagi === '' ? null : seriKapagi, true)
             const ilk = f.gorseller[0]
             return ilk === undefined ? undefined : { yol: ilk, seriGorseli: f.seriGorseli }
           })()

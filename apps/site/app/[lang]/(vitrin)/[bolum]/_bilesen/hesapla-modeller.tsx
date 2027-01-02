@@ -160,7 +160,7 @@ export function FanModelleri({ h, e, oneri, sec, onSec }: { h: HesapBaglam; e: E
                 <span className="ha-egri-k">
                   <FanEgri
                     kucuk kademeler={o.kademeler} secili={o.i} Q={Q ?? 0} P={h.P} calisma={{ q: o.q, p: o.p }} fmt={f0}
-                    metin={{ etiket: A('ha.egri-etiket', { q: f0(o.q), p: f0(o.p) }), birimDebi: 'm³/h', birimBasinc: 'Pa' }}
+                    metin={{ etiket: A('ha.egri-etiket', { q: f0(o.q, 1), p: f0(o.p) }), birimDebi: 'm³/h', birimBasinc: 'Pa' }}
                   />
                 </span>
               }

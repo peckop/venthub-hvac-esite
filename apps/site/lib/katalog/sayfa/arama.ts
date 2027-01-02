@@ -400,7 +400,7 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
       if (fotoOkumasi === null) {
         if (kart.foto !== undefined) model.foto = kart.foto
       } else {
-        const foto = modelKartFotosu(satir.sku, galeriler.get(satir.id) ?? [], seriYollari.get(satir.id) ?? [], kart.foto ?? null)
+        const foto = modelKartFotosu(satir.sku, galeriler.get(satir.id) ?? [], seriYollari.get(satir.id) ?? [], kart.foto ?? null, true)
         const ilk = foto.gorseller[0]
         if (ilk !== undefined) {
           model.foto = ilk

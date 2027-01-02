@@ -9,6 +9,7 @@ import { axe } from 'vitest-axe'
 import { FiyatNot } from '../product/FiyatNot'
 import { VariantPicker } from '../product/VariantPicker'
 import { formatNumber, formatPrice } from './bicim'
+import { debiYaz, oranYaz, YETER_ORAN } from './fanEgrisi'
 import type { DataTableSatir, DataTableSutun } from './DataTable'
 import {
   BarChart,
@@ -85,14 +86,32 @@ describe('hesap dışa aktarımları', () => {
     expect(FanEgrisi.kesisim([[0, 10]], 500, 50)).toBeNull()
   })
 
-  it('ihtiyaç noktası tam eğri üzerindeyse hüküm yeter; 0,9990 ve 0,9995 sınırda kalır (ikili arama hatası ≤1,4e-9, URN-447)', () => {
+  it('ihtiyaç noktası tam eğri üzerindeyse hüküm yeter; sınırlar 0,98 · 0,90 · 1,30 (ikili arama hatası ≤1,4e-9, URN-447; TSR-349 OPS-1024)', () => {
     /* [0,200]-[1000,0] doğrusu: q = 500'de basınç 100 Pa; ihtiyaç 500 m³/h · 100 Pa tam eğri üstünde. */
     const c = FanEgrisi.calismaNoktasi([{ ad: '1. hız', pq: [[0, 200], [1000, 0]] }], 500, 100)
     expect(c?.r).toBeGreaterThan(1 - 1e-6)
     expect(c?.h).toBe('yeter')
-    expect(FanEgrisi.hukum(0.9995)).toBe('sinirda')
-    expect(FanEgrisi.hukum(0.999)).toBe('sinirda')
-    expect(FanEgrisi.hukum(0.998)).toBe('sinirda')
+    expect(YETER_ORAN).toBe(0.98)
+    expect(FanEgrisi.hukum(0.9995)).toBe('yeter')
+    expect(FanEgrisi.hukum(0.998)).toBe('yeter')
+    expect(FanEgrisi.hukum(0.98)).toBe('yeter')
+    expect(FanEgrisi.hukum(0.98 - 1e-9)).toBe('yeter') /* yalnız sayısal hata payı */
+    expect(FanEgrisi.hukum(0.979)).toBe('sinirda')
+    expect(FanEgrisi.hukum(0.9)).toBe('sinirda')
+    expect(FanEgrisi.hukum(0.8999)).toBe('yetmez')
+    expect(FanEgrisi.hukum(1.3)).toBe('yeter')
+    expect(FanEgrisi.hukum(1.3001)).toBe('buyuk')
+  })
+
+  it('gerçek debi ve oran gizlenmez: 249,6 m³/h "250" olmaz, r 0,9984 "%100" olmaz (aşağı yuvarlanır)', () => {
+    expect(debiYaz(249.6)).toBe('249,6')
+    expect(debiYaz(250)).toBe('250')
+    expect(debiYaz(249.6, 'en-GB')).toBe('249.6')
+    expect(oranYaz(249.6 / 250)).toBe('99,8')
+    expect(oranYaz(0.98)).toBe('98')
+    expect(oranYaz(0.979)).toBe('97,9')
+    expect(oranYaz(1)).toBe('100')
+    expect(oranYaz(null)).toBe('0')
   })
 
   it('eğri hat direncini hiç kesmiyorsa çalışma noktası yok (Slimroof 500 T ES, TSR-312)', () => {

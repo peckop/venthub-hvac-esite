@@ -308,7 +308,7 @@ describe('modelSayfaVerisi', () => {
     )
     const komsu = (sku: string) => v?.komsular.find((k) => k.sku === sku)
     expect(komsu('VRT-17161')).toMatchObject({ gorsel: 'https://medya.example/VRT-17161.webp' })
-    expect(komsu('VRT-17161')?.seriGorseli).toBeUndefined()
+    expect(komsu('VRT-17161')?.seriGorseli).toBe(true)
     expect(komsu(MODEL.sku)).toMatchObject({ gorsel: 'https://medya.example/seri.webp', seriGorseli: true })
     const eski = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
     expect(eski?.komsular.every((k) => k.gorsel === 'https://medya.example/seri.webp' && k.seriGorseli === undefined)).toBe(true)

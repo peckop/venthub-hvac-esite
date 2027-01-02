@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PressureLoss } from '@/components/ds/data/basinc'
-import { FanEgrisi } from '@/components/ds/data/fanEgrisi'
+import { FanEgrisi, YETER_ORAN } from '@/components/ds/data/fanEgrisi'
 import { MEKAN as MEKAN_METIN } from './fan-metin'
 import { adaylar, capSira, CAPLAR, ELT, fanGucu, hatHesap, ihtiyac, kanalMi, MEKAN, mekanBul, n, OZEL_AMACLI_SERILER, sy, tipSira, UC, UST, yuzdeler, type FanAdaylari } from './fan-secim'
 import { FAN_FIKSTUR } from './fan-secim.fikstur'
@@ -12,7 +12,7 @@ import { hatHesapla, VARSAYILAN_HAT, type HatSatiri } from './hesap'
 type Vektor = { ad: string; cikis: FanCikis; mekan: string; girdi: Record<string, string>; cap: string; HQ: number; P: number; kul: string | null; ilk: ReadonlyArray<readonly [sku: string, ad: string, q: number, p: number]> }
 const VEKTOR: readonly Vektor[] = [
   { ad: 'banyo Ø125', cikis: 'kanal', mekan: 'banyo', girdi: {}, cap: '125', HQ: 85, P: 125, kul: 'banyo-tuvalet', ilk: [['VRT-16018', 'Vortice CA 125 V0 D', 92, 147], ['VRT-17171', 'Vortice Lineo 125 Quiet ES', 98, 167], ['VRT-17178', 'Vortice Lineo 125 ES', 104, 186]] },
-  { ad: 'mutfak Ø125', cikis: 'kanal', mekan: 'mutfak', girdi: {}, cap: '125', HQ: 170, P: 150, kul: 'mutfak', ilk: [['VRT-16018', 'Vortice CA 125 V0 D', 171, 151], ['VRT-16108', 'Vortice CA 125 MD', 206, 220], ['VRT-17183', 'Vortice Lineo 160 ES', 171, 151]] },
+  { ad: 'mutfak Ø125', cikis: 'kanal', mekan: 'mutfak', girdi: {}, cap: '125', HQ: 170, P: 150, kul: 'mutfak', ilk: [['VRT-17178', 'Vortice Lineo 125 ES', 167, 144], ['VRT-16018', 'Vortice CA 125 V0 D', 171, 151], ['VRT-16108', 'Vortice CA 125 MD', 206, 220]] } /* TSR-349 (OPS-1024): yeter oranı 0,98; Lineo 125 ES 167 m³/h verir (istenen 170, r = 0,982) ve artık yeter; çizimin r ≥ 1 tablosundan bilinçli fark (Recep kararı) */,
   { ad: 'oda Ø200', cikis: 'kanal', mekan: 'oda', girdi: { alan: '20', yuk: '2.7', deg: '6' }, cap: '200', HQ: 325, P: 130, kul: 'yasam-calisma-alani', ilk: [['VRT-17164', 'Vortice Lineo 200 Quiet', 336, 139], ['VRT-17180', 'Vortice Lineo 200', 341, 143], ['VRT-16276', 'Vortice CA-IL 200 QUIET ES', 352, 153]] },
   { ad: 'ev Ø160 (100 m², 2,7 m)', cikis: 'kanal', mekan: 'ev', girdi: { alan: '100', yuk: '2.7', deg: '0.5' }, cap: '160', HQ: 135, P: 125, kul: 'yasam-calisma-alani', ilk: [['VRT-17173', 'Vortice LINEO 160 QUIET ES', 146, 147], ['VRT-16275', 'Vortice CA-IL 160 QUIET ES', 147, 148], ['VRT-17163', 'Vortice LINEO 160 QUIET', 149, 153]] },
   { ad: 'depo Ø560 (200 m², 5 m)', cikis: 'kanal', mekan: 'depo', girdi: { alan: '200', yuk: '5', deg: '6' }, cap: '560', HQ: 6000, P: 165, kul: 'endustriyel-havalandirma', ilk: [['VRT-42110', 'Vortice VORTICEL MHP 564 T', 6155, 174], ['VRT-41227', 'Vortice VORTICEL A-E 500 T ES', 6000, 165], ['VRT-40616', 'Vortice VORTICEL EHP 564 M', 6008, 165]] },
@@ -223,13 +223,13 @@ describe('adaylar: altın vektörler, ilk üç öneri (HS2-103)', () => {
     expect(ilk).toEqual(v.ilk.map((x) => [...x]))
     if (v.ilk.length === 0) expect(A?.nUygun).toBe(0)
   }))
-  it('uygun kümesinde her modelin 1 ≤ r ≤ 1,3; sınırda 0,9 ≤ r < 1 (büyükten küçüğe); büyükte r > 1,3; sayaçlar tutarlı', () => {
+  it('uygun kümesinde her modelin 0,98 ≤ r ≤ 1,3; sınırda 0,9 ≤ r < 0,98 (büyükten küçüğe); büyükte r > 1,3; sayaçlar tutarlı', () => {
     VEKTOR.forEach((v) => {
       const A = hesapla(v).A
       if (!A) throw new Error('aday yok: ' + v.ad)
       const duz = (L: FanAdaylari['uygun']) => L.flatMap((o) => [o, ...o.oteki])
-      duz(A.uygun).forEach((o) => { expect(o.r).toBeGreaterThanOrEqual(1); expect(o.r).toBeLessThanOrEqual(1.3) })
-      duz(A.sinir).forEach((o) => { expect(o.r).toBeGreaterThanOrEqual(0.9); expect(o.r).toBeLessThan(1) })
+      duz(A.uygun).forEach((o) => { expect(o.r).toBeGreaterThanOrEqual(YETER_ORAN - 1e-6); expect(o.r).toBeLessThanOrEqual(1.3) })
+      duz(A.sinir).forEach((o) => { expect(o.r).toBeGreaterThanOrEqual(0.9); expect(o.r).toBeLessThan(YETER_ORAN - 1e-6) })
       duz(A.buyuk).forEach((o) => expect(o.r).toBeGreaterThan(1.3))
       expect(duz(A.uygun).length).toBe(A.nUygun)
       expect(duz(A.sinir).length).toBe(A.nSinir)
@@ -455,7 +455,7 @@ describe('adaylar: eğri hataları ve sayaçlar (HS2-71, HS2-79, HS2-104)', () =
 describe('fanGucu: kartın güç satırı (HS2-77, HS2-112)', () => {
   it('güç eğrisi kayıtlı modelde çalışma debisindeki değeri doğrusal aradeğerle verir', () => {
     const A = hesapla(VEKTOR[1] as Vektor).A
-    const o = A?.uygun[0]
+    const o = A?.uygun.find((x) => x.m.s === 'VRT-16018')
     if (!o) throw new Error('öneri yok')
     expect(o.m.s).toBe('VRT-16018')
     /* kaynak güç noktaları: 164 m³/h → 49 W, 191 m³/h → 50,2 W; çalışma debisi 170,69 m³/h → 49 + 1,2 × (170,69 − 164) / 27 */

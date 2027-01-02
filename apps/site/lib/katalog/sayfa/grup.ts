@@ -363,7 +363,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       if (fotoOkumasi === null) {
         if (seriKarti?.foto !== undefined) satir.gorsel = seriKarti.foto
       } else {
-        const foto = modelKartFotosu(model.sku, galeriler.get(model.id) ?? [], seriYollari.get(model.id) ?? [], seriKarti?.foto ?? null)
+        const foto = modelKartFotosu(model.sku, galeriler.get(model.id) ?? [], seriYollari.get(model.id) ?? [], seriKarti?.foto ?? null, true)
         const ilk = foto.gorseller[0]
         if (ilk !== undefined) {
           satir.gorsel = ilk
