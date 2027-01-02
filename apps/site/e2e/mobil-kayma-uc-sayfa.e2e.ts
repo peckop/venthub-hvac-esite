@@ -28,7 +28,7 @@ interface TohumKaydi {
 }
 interface Tohum {
   aile: Record<string, TohumKaydi>
-  karsilastir: TohumKaydi
+  sabit: { karsilastir: TohumKaydi }
 }
 interface Kaynak {
   ad: string
@@ -38,9 +38,9 @@ interface Kaynak {
 function sayfalar(): { ad: string; yol: string }[] {
   const tohum = JSON.parse(readFileSync(path.join(__dirname, '..', 'lib', 'rota', 'tohum', 'adres.json'), 'utf8')) as Tohum
   const seri = tohum.aile['vortice-lineo-es']?.tr
-  const karsilastir = tohum.karsilastir.tr
+  const karsilastir = tohum.sabit.karsilastir.tr
   if (typeof seri !== 'string' || seri === '') throw new Error('adres tohumunda aile "vortice-lineo-es" TR adresi yok')
-  if (typeof karsilastir !== 'string' || karsilastir === '') throw new Error('adres tohumunda karsilastir TR adresi yok')
+  if (typeof karsilastir !== 'string' || karsilastir === '') throw new Error('adres tohumunda sabit.karsilastir TR adresi yok')
   return [
     { ad: 'ana sayfa', yol: '/tr' },
     { ad: 'seri', yol: seri },
