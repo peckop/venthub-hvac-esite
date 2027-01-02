@@ -113,6 +113,19 @@ describe('INV-DEP-DENETIM-1 · karar 52 düzeneği', () => {
     expect(paket.dependencies['@sentry/nextjs'], '@sentry/nextjs ana sürüm 11 olmalı').toMatch(/^\^11\./)
   })
 
+  it('ALT-502: next botun DIŞINDA (çalışma alanında iki Next hattı), 0.x paketler küçük-yama grubundan ÇIKARILDI', () => {
+    const y = oku('.github/dependabot.yml')
+    const grup = /kucuk-ve-yama:[\s\S]*?\n {4}ignore:/.exec(y)?.[0] ?? ''
+    expect(grup, 'kucuk-ve-yama grubu okunamadı').not.toBe('')
+    for (const ad of ['next', 'eslint-config-next', '@next/*', '@zxing/library', '@supabase/ssr', 'sharp', 'lucide-react']) {
+      expect(grup, `${ad} küçük-yama grubundan çıkarılmalı (ALT-502, #4026)`).toContain(`- '${ad}'`)
+    }
+    // `next` ignore satırı SÜRÜMSÜZ olmalı: yalnız major ignore'u apps/site'ı 16.5.1→15.5.31 düşürmeye yetmedi.
+    const next = /- dependency-name: 'next'\n((?: {8}.*\n)*)/.exec(y)
+    expect(next, 'next ignore satırı yok').not.toBeNull()
+    expect(next?.[1] ?? '', 'next ignore satırına update-types/versions geri geldi: #4026 tekrarlanır').toBe('')
+  })
+
   it('CI iş akışı: contents:read, pnpm install YOK, betiği koşar, kilit dosyası + haftalık tetik', () => {
     const w = oku('.github/workflows/bagimlilik-denetimi.yml')
     expect(w, 'public depo: permissions yazıldıysa contents:read ZORUNLU').toMatch(

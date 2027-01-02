@@ -61,12 +61,29 @@ updates:
       # testi) ve 4.14.0→4.14.1 axe "karar verilemedi" sayısını (22 > taban 21) oynattı; tek PR'da
       # 12 zararsız paketi kırmızı tutuyordu. Ayrı PR gelince paket bazında ölçülür.
       # KALDIRMA ŞARTI: Sentry tünel testi ve axe tabanı yeni sürümle yeşile döndüğü gün çıkarma silinir.
+      # ALT-502 (2 Ocak 2027): `next`, `eslint-config-next` ve `@next/*` gruptan çıkarıldı. Sebep (#4026, ölçüldü): kök Next 15.5
+      # hattında, apps/site Next 16.5 hattında; Dependabot çalışma alanında tek PR'da ikisini AYNI sürüme çekiyor
+      # (next 16.5.1 → 15.5.31, apps/site DÜŞÜRÜLDÜ; yeni-site derlemesi ve imaj kırmızı). Aşağıdaki ignore satırı ikisini tamamen
+      # bot dışı bırakır; `@next/*` react-next grubunda kalır (ikisi de 16 hattında).
+      # 0.x PAKETLER de çıkarıldı: semver'de 0.x'te MINOR hanesi kırıcıdır (bagimlilik-2026-09-15 §, @zxing/library 0.21.3→0.23.0
+      # #4026'da bu grupla geliyordu); her biri kendi PR'ını açar, paket bazında ölçülür.
+      # KALDIRMA ŞARTI (0.x satırları): paket 1.0'a çıktığında o satır silinir.
       kucuk-ve-yama:
         update-types: [minor, patch]
         exclude-patterns:
           - '@sentry/nextjs'
           - 'axe-core'
           - '@axe-core/playwright'
+          - 'next'
+          - 'eslint-config-next'
+          - '@next/*'
+          - '@supabase/ssr'
+          - 'lucide-react'
+          - 'sharp'
+          - '@tailwindcss/typography'
+          - 'eslint-plugin-react-refresh'
+          - 'vitest-axe'
+          - '@zxing/library'
     ignore:
       # ALT-220 (23 Kasım): @types/node majoru ÇALIŞMA ZAMANINDA kalır. engines node 24.x, CI node 24;
       # 26 tipi 24'te olmayan API'yi derletir (#2663). KALDIRMA ŞARTI: runtime Node 26'ya çıktığı gün.
@@ -169,10 +186,13 @@ updates:
       # NEXT 16 = GÖÇ, gevşetme değil — REC-364. Bot'un react-next PR'ı (#1279) Next 16'yı getirdi,
       # CI'da 16 tip hatası (revalidateTag Next 16'da iki argüman). Göç plan-challenger'lı ayrı iş.
       # KALDIRMA ŞARTI: REC-364 kapandığı gün bu iki satır silinir.
+      # ALT-502 (2 Ocak 2027): yukarıdaki major satırı TEK BAŞINA yetmedi. Kök `next` 15.5.x, apps/site `next` 16.5.x;
+      # bot kökün 15.5.29→15.5.31 yamasını çalışma alanında apps/site'a da uygulayıp 16.5.1'i 15.5.31'e DÜŞÜRÜYOR (#4026).
+      # Tek dizin girdisinde hatları ayıracak bir kural yok, bu yüzden `next` ve `eslint-config-next` BOT DIŞI: yama
+      # güncellemeleri (apps/site 16.5.x, kök 15.5.x) elle ve AYRI küçük PR'larla yapılır. Güvenlik uyarısı gelirse aynı yolla.
+      # KALDIRMA ŞARTI: kök site kodu silindiği (eski site geçişi bittiği) ve çalışma alanında tek Next hattı kaldığı gün.
       - dependency-name: 'next'
-        update-types: ['version-update:semver-major']
       - dependency-name: 'eslint-config-next'
-        update-types: ['version-update:semver-major']
 
   # Yeni site (ALT-261, apps/site): AYRI GİRDİ YOK. Kök girdi (/) pnpm-workspace.yaml üyelerinin package.json'larını
   # da okur (dependabot-core npm_and_yarn file_fetcher: pnpm_workspace_package_jsons); alt dizin girdisi pnpm
