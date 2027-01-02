@@ -196,6 +196,12 @@ describe('MobileTree', () => {
     const izgara = screen.getByRole('navigation', { name: METIN['ds.kategoriler'] ?? '' }).parentElement
     expect(izgara?.getAttribute('style')).toContain('grid-template-columns: minmax(clamp(7.5rem, 36%, 8.25rem), 34%) minmax(0,1fr)')
   })
+  it('panel kipi: "Ürünler" kök satırı içerik kutusu, 52 + 16 dolgu = 68 (prototip ölçümü, TSR-303)', () => {
+    render(<MobileTree panel dugumler={[{ id: 'kok', ad: 'Ürünler', href: '/tr/urunler', cocuklar: AGAC }]} metin={METIN} onKapat={() => {}} />)
+    const kok = screen.getByRole('link', { name: 'Ürünler' })
+    expect(kok.style.boxSizing).toBe('content-box')
+    expect(kok.style.minHeight).toBe('52px')
+  })
   it('panel kipi: gruba dokununca kayan ata başa döner (TSR-56 H1)', async () => {
     render(<MobileTree panel dugumler={AGAC} metin={METIN} onKapat={() => {}} />)
     const sol = screen.getByRole('navigation', { name: 'ds.kategoriler' })
