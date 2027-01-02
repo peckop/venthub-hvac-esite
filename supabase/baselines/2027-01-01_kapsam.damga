@@ -1,2 +1,2 @@
-20270101115500
-Bu taban en son 20270101115500_teklif_taslak_guncelle_teslim_resim.sql migration'ını içerir (STS-175, #4204, birleşme 751cd4838; öncesi ALT-496 20261231150000 #4181, ALT-495 20261231122000 #4171); golge-kur bunun SONRAKİ damgalı migration'ları uygular; dosya adındaki 2027-01-01 yalnız addır.
+20270101160000
+Bu taban en son 20270101160000_katalog_isle_marka_aile_atlama.sql migration'ını içerir (KTL-392, #4216; öncesi STS-175 20270101115500 #4204, ALT-496 20261231150000 #4181, ALT-495 20261231122000 #4171); golge-kur bunun SONRAKİ damgalı migration'ları uygular; dosya adındaki 2027-01-01 yalnız addır.
