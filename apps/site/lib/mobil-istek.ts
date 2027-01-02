@@ -39,7 +39,9 @@ export function mobilIstekMi(basliklar: Headers): boolean {
  */
 export const VARYANT_KAPSAM_BOLUMLERI: readonly BolumKimligi[] = ['urunler', 'markalar', 'uygulama-alanlari']
 /* Hesapla araç sayfaları da kapsamdadır (TSR-331, HS3-17): giriş gibi telefon düzeniyle çizilir; kimlikler araç kaydından gelir, kapalı araç girmez. */
-export const VARYANT_KAPSAM_SABITLERI: readonly string[] = ['arama', 'hesap', 'hesapla', ...ACIK_ARACLAR.map((a) => a.adresKimligi)]
+/* Karşılaştır (URN-451): kapsam dışıyken telefonda ilk çizim masaüstü düzeniydi, hidrasyondan sonra `matchMedia` ile telefona geçilirken kabuk, çerez bandı ve alt bilgi
+ * kayıyordu (yayında 0,0744 ve aralıklı; CI'da 0,3453). Telefon varyantıyla kabuk ilk çizimde telefon ölçüsünde gelir. */
+export const VARYANT_KAPSAM_SABITLERI: readonly string[] = ['arama', 'hesap', 'hesapla', 'karsilastir', ...ACIK_ARACLAR.map((a) => a.adresKimligi)]
 
 export interface VaryantKapsamKaydi {
   /** Dışarıdan görünen yol parçaları (dil öneki dahil). */
