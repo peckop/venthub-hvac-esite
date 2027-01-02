@@ -47,6 +47,7 @@ const robotoCondensed = Roboto_Condensed({
   subsets: ['latin', 'latin-ext'],
   display: 'swap',
   preload: false,
+  adjustFontFallback: false, // TSR-348: yedek yüz (Arial tabanlı) oku Onest sembol yüzünden önce çizerdi; prototipte yedek yüz yok
   variable: '--yazi-roboto-condensed',
 })
 /** Katalog kipi (ds/family/CatalogMode): 400–700 ve genişlik ekseni; yalnız katalog açılınca iner. */
@@ -55,7 +56,7 @@ const archivoKatalog = Archivo({ subsets: ['latin', 'latin-ext'], axes: ['wdth']
  * Onest sembol alt kümeleri (TSR-348, #4165 F6): ok (→), onay (✓), üçgen (▸ ▾), matematik işaretleri Google'ın Onest dosyasında
  * `latin`/`latin-ext` dışındaki `symbols` ve `math` alt kümelerindedir. Prototip bütün alt kümeleri yükler; burada yalnız bu ikisi,
  * önyüklemesiz (`preload: false`); tarayıcı `unicode-range` ile yalnız sayfada bu karakterlerden biri çıkınca indirir. Yedek yüz
- * (`adjustFontFallback`) tanımlanmaz: olsaydı Arial tabanlı yedek yüz oku Onest'ten önce yakalardı (ölçüm: 13 px'te ok 9,12 yerine 11,56).
+ * (`adjustFontFallback`) tanımlanmaz. Yığındaki yeri Roboto Condensed'den hemen sonradır (globals.css).
  */
 const onestSembol = Onest({ subsets: ['math', 'symbols'], display: 'swap', preload: false, adjustFontFallback: false, variable: '--yazi-onest-sembol' })
 const YAZI_SINIFLARI = [onest.variable, onestSembol.variable, schibsted.variable, archivo.variable, robotoCondensed.variable, archivoKatalog.variable].join(' ')

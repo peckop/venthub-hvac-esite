@@ -241,10 +241,11 @@ describe('yazı tipi köprüsü (next/font)', () => {
     expect(globals).toMatch(/\[data-gorsel='2'\]\s*\{[^}]*--font-sans[^}]*--font-baslik/)
   })
 
-  it('TSR-348: Onest sembol yüzü (ok, ✓, ▸) her gövde ve başlık yazı yığınının başındadır; yoksa yedek yüzler oku Onest\'ten önce çizer', () => {
-    const yiginlar = [...globals.matchAll(/(--font-(?:sans|baslik|dar))\s*:\s*([^;]+);/g)]
-    expect(yiginlar.length).toBe(5)
-    for (const y of yiginlar) expect(y[2]?.trim().startsWith("var(--yazi-onest-sembol, 'Onest')")).toBe(true)
+  it('TSR-348: Roboto Condensed ile başlayan her yığında Onest sembol yüzü (ok, ✓, ▸) hemen ardından gelir; yedek yüz oku Onest yüzünden önce çizmesin', () => {
+    const yiginlar = [...globals.matchAll(/(--font-(?:sans|baslik|dar))\s*:\s*([^;]+);/g)].filter((y) => y[2]?.trim().startsWith("var(--yazi-roboto-condensed"))
+    expect(yiginlar.length).toBe(3)
+    for (const y of yiginlar) expect(y[2]).toMatch(/^var\(--yazi-roboto-condensed, 'Roboto Condensed'\), var\(--yazi-onest-sembol, 'Onest'\), var\(--yazi-onest, 'Onest'\)/)
+    expect(duzen).toMatch(/const robotoCondensed = Roboto_Condensed\(\{[^}]*adjustFontFallback: false/)
   })
 
   // --yazi-katalog köprüde değil: CatalogMode doğrudan okur (yoksa --font-wordmark).

@@ -39,17 +39,19 @@
  * Tipografi `:root`, panel görünümü `[data-gorsel='2']` kapsamıdır; ikincisi sonda durur ki öncelik değişmesin.
  */
 :root {
-  --font-sans: var(--yazi-onest-sembol, 'Onest'), var(--yazi-onest, 'Onest'), system-ui, -apple-system, 'Helvetica Neue', sans-serif;
-  --font-baslik: var(--yazi-onest-sembol, 'Onest'), var(--yazi-schibsted, 'Schibsted Grotesk'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
+  --font-sans: var(--yazi-onest, 'Onest'), system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+  --font-baslik: var(--yazi-schibsted, 'Schibsted Grotesk'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
   --font-wordmark: var(--yazi-archivo, 'Archivo'), sans-serif;
-  --font-dar: var(--yazi-onest-sembol, 'Onest'), var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
+  --font-dar: var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest-sembol, 'Onest'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
 }
 
-/* TSR-348: `--yazi-onest-sembol` (yalnız ok, ✓, ▸ gibi sembol karakterleri; layout.tsx) her yığının BAŞINDA durur: prototipte bu karakterler Onest'ten gelir,
- * yığının sonraki aileleri (Roboto Condensed yedek yüzü, Onest yedek yüzü) oku Onest'ten önce yakalardı. Başka karakterde bu aile hiç seçilmez (unicode-range). */
+/* TSR-348 (#4165 F6): panel yığınında (Roboto Condensed ilk) ok, ✓, ▸ gibi semboller prototipte Onest'ten gelir (Roboto Condensed'de yok; Onest'in `symbols` alt kümesinde
+ * var). Sitede Onest yalnız latin ve latin-ext yüklendiği için bu karakterleri yedek yüzler (Arial tabanlı) çiziyordu; oku 13 px'te 9,12 yerine 11,56 px genişlikte.
+ * `--yazi-onest-sembol` (layout.tsx) Onest'in yalnız sembol ve matematik alt kümesidir; Roboto Condensed'den hemen sonra durur, Roboto Condensed'in yedek yüzü kapalıdır
+ * (layout.tsx `adjustFontFallback: false`), yoksa yedek yüz oku bu yüzden önce yakalar. Başka karakterde bu aile seçilmez (unicode-range). */
 [data-gorsel='2'] {
-  --font-sans: var(--yazi-onest-sembol, 'Onest'), var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
-  --font-baslik: var(--yazi-onest-sembol, 'Onest'), var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
+  --font-sans: var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest-sembol, 'Onest'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
+  --font-baslik: var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest-sembol, 'Onest'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
 }
 
 @tailwind base;
