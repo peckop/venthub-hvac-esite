@@ -318,7 +318,7 @@ export function adimlariYurut({ adimlar, kiraci, kosucu, baglanti, yaz = true, p
       tablolar.push({ tablo: adim.tablo, toplam, ekle: 0, guncelle: 0, degismez: 0, hata: 0, atlandi: neden })
       continue
     }
-    const ozet = { tablo: adim.tablo, toplam, ekle: 0, guncelle: 0, degismez: 0, hata: 0 }
+    const ozet = { tablo: adim.tablo, toplam, ekle: 0, guncelle: 0, degismez: 0, hata: 0, rpcAtlandi: 0 }
     for (let i = 0; i < cozulmus.length; i += parcaBoyu) {
       const yuk = JSON.stringify(cozulmus.slice(i, i + parcaBoyu))
       if (Buffer.byteLength(yuk, 'utf8') > GOVDE_TAVANI_BAYT) throw new Error(`tohum: ${adim.tablo}: parca ${String(i)} govde tavanini asiyor; parcaBoyu kucultulmeli`)
@@ -330,6 +330,8 @@ export function adimlariYurut({ adimlar, kiraci, kosucu, baglanti, yaz = true, p
         if (sonuc.ok !== true || sonuc.yazildi !== true) throw new Error(redAyrintisi(adim.tablo, sonuc, 'yazim'))
       }
       for (const alan of ['ekle', 'guncelle', 'degismez', 'hata']) ozet[alan] += Number(sonuc.ozet?.[alan] ?? 0)
+      // KTL-402: katalog_isle panel kaynaklı satırı ATLAR (ozet.atlandi); "atlandi" alanı ebeveyn-yok adımı için ayrıdır, karışmasın.
+      ozet.rpcAtlandi += Number(sonuc.ozet?.atlandi ?? 0)
     }
     tablolar.push(ozet)
   }
@@ -354,13 +356,21 @@ export function tohumuGolgeyeYaz({ kok = process.cwd(), kiraci = VARSAYILAN_KIRA
 export function kapsam({ tablolar }) {
   const toplam = tablolar.reduce((t, x) => t + x.toplam, 0)
   const atlanan = tablolar.filter((x) => x.atlandi).reduce((t, x) => t + x.toplam, 0)
-  return { toplam, dogrulanan: toplam - atlanan, atlanan, tam: atlanan === 0 }
+  const rpc = rpcAtlananSayisi({ tablolar })
+  return { toplam, dogrulanan: toplam - atlanan - rpc, atlanan, tam: atlanan === 0 && rpc === 0 }
+}
+
+/** KTL-402: katalog_isle'nin panel kaynaklı satırı ATLADIĞI sayı (ebeveyn-yok "atlandi"sından ayrı). */
+export function rpcAtlananSayisi({ tablolar }) {
+  return tablolar.reduce((t, x) => t + Number(x.rpcAtlandi ?? 0), 0)
 }
 
 /** Başlık satırı: YAZILDI · KURU KOSU TAMAM (x/x) · KURU KOSU KISMI (x/y). Çıkış kodu: tam ise 0, kısmi ise 2. */
 export function baslikSatiri(sonuc) {
   const { toplam, dogrulanan, atlanan, tam } = kapsam(sonuc)
-  if (sonuc.yazildi) return `YAZILDI (${dogrulanan}/${toplam} satir)`
+  const rpcAtlanan = rpcAtlananSayisi(sonuc)
+  if (sonuc.yazildi) return rpcAtlanan ? `YAZILDI KISMI (${dogrulanan}/${toplam} satir; ${rpcAtlanan} satir ATLANDI: panel kaynakli satir ezilmedi)` : `YAZILDI (${dogrulanan}/${toplam} satir)`
+  if (rpcAtlanan && !atlanan) return `KURU KOSU KISMI: ${dogrulanan}/${toplam} satir, ${rpcAtlanan} satir ATLANACAK (panel kaynakli satir ezilmez)`
   return tam
     ? `KURU KOSU TAMAM: ${dogrulanan}/${toplam} satir dogrulandi`
     : `KURU KOSU KISMI: ${dogrulanan}/${toplam} satir dogrulandi, ${atlanan} satir ATLANDI (ebeveyn kimligi veritabaninda yok; tam dogrulama icin once yazim)`

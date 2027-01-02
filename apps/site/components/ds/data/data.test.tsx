@@ -85,6 +85,16 @@ describe('hesap dışa aktarımları', () => {
     expect(FanEgrisi.kesisim([[0, 10]], 500, 50)).toBeNull()
   })
 
+  it('ihtiyaç noktası tam eğri üzerindeyse hüküm yeter; 0,9990 ve 0,9995 sınırda kalır (ikili arama hatası ≤1,4e-9, URN-447)', () => {
+    /* [0,200]-[1000,0] doğrusu: q = 500'de basınç 100 Pa; ihtiyaç 500 m³/h · 100 Pa tam eğri üstünde. */
+    const c = FanEgrisi.calismaNoktasi([{ ad: '1. hız', pq: [[0, 200], [1000, 0]] }], 500, 100)
+    expect(c?.r).toBeGreaterThan(1 - 1e-6)
+    expect(c?.h).toBe('yeter')
+    expect(FanEgrisi.hukum(0.9995)).toBe('sinirda')
+    expect(FanEgrisi.hukum(0.999)).toBe('sinirda')
+    expect(FanEgrisi.hukum(0.998)).toBe('sinirda')
+  })
+
   it('eğri hat direncini hiç kesmiyorsa çalışma noktası yok (Slimroof 500 T ES, TSR-312)', () => {
     /* Yayında ölçülen örnek: eğri 9.276 m³/h · 640 Pa'da başlıyor; hat 6.000 m³/h · 4.295 Pa → ilk noktada hat 10.265 Pa. */
     const pq: [number, number][] = [[9276, 640], [11000, 520], [13826, 0]]

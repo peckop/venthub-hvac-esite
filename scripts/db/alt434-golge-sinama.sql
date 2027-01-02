@@ -182,8 +182,8 @@ select pg_temp.dene('T42 Ö2 tetik: paket etiketiyle panel modelinin görseline 
   $$select public.zz_m1_etiketli('unopim_paketi', $q$insert into public.katalog_model_gorsel (tenant_id, model_id, yol, foto_turu) values ('aaaaaaaa-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 'https://medya.venthub.com.tr/m1/p2.webp', 'model')$q$)$$, 'ERR:42501');
 
 -- ═══ KURAL İŞLEVİ VE ACL ═════════════════════════════════════════════════════
-select pg_temp.dene('T28 tek parametreli kural DEĞİŞMEDİ: y = teklif_modu, kdv_orani, durum', 'postgres', null, '{}'::jsonb,
-  $$select (public.katalog_tablo_kurali('katalog_model') -> 'y')::text$$, '["teklif_modu", "kdv_orani", "durum"]');
+select pg_temp.dene('T28 tek parametreli kural: y = teklif_modu, kdv_orani, teslim_gun, durum (KTL-402: teslim_gun eklendi)', 'postgres', null, '{}'::jsonb,
+  $$select (public.katalog_tablo_kurali('katalog_model') -> 'y')::text$$, '["teklif_modu", "kdv_orani", "teslim_gun", "durum"]');
 select pg_temp.dene('T29 satır-bağımlı kural: panel satırında ad_tr yazılabilir', 'postgres', null, '{}'::jsonb,
   $$select ((public.katalog_tablo_kurali('katalog_model', '{"kaynak":"panel"}'::jsonb) -> 'y') ? 'ad_tr')::text$$, 'true');
 select pg_temp.dene('T30 satır-bağımlı kural: panel satırında kaynak YAZILAMAZ', 'postgres', null, '{}'::jsonb,

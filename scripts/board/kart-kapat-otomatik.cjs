@@ -273,8 +273,13 @@ if (require.main === module) {
     const [pr, depo] = process.argv.slice(2)
     try {
       const { execFileSync } = require('node:child_process')
-      const govde = JSON.parse(execFileSync('gh', ['pr', 'view', pr, '--repo', depo, '--json', 'body'], { encoding: 'utf8', timeout: 30000, cwd: os.tmpdir() })).body
-      for (const s of await kapatTekrarli({ pr, govde, depo, uret: () => (process.env[VANA] === '1' ? null : mcpIstemci()) })) console.log(s)
+      const pv = JSON.parse(execFileSync('gh', ['pr', 'view', pr, '--repo', depo, '--json', 'body,title'], { encoding: 'utf8', timeout: 30000, cwd: os.tmpdir() }))
+      const govde = pv.body
+      const satirlar = await kapatTekrarli({ pr, govde, depo, uret: () => (process.env[VANA] === '1' ? null : mcpIstemci()) })
+      // ARC-469: ritüelin ASIL yolu burası. OPS-nnnn işareti (Kanban: satırında olmayan) BAŞLIĞI da görür; eski satır yollarında
+      // (gövdeden) zaten basıldıysa yinelenmez.
+      if (!satirlar.some((x) => String(x).startsWith('KART ISARETI'))) satirlar.push(...require('./kart-kapat.cjs').ekIsaretSatirlari(pr, pv.title, govde))
+      for (const s of satirlar) console.log(s)
     } catch (e) {
       console.log(`KART KAPAT: OLCEMEDI — ${String((e && e.message) || e).split('\n')[0].slice(0, 120)} (PR govdesindeki Kanban: satirina elle bak)`)
     } finally {

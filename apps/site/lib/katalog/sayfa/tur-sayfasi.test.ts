@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import prototipSira from '../prototip-sira.json'
 import prototipKartSirasi from './tur-sayfasi-prototip-kart-sirasi.json'
-import { aralikYazisi, farkTablosu, markaAdi, modelFotosu, seriKonumAdi, suzgecGruplari, turKartlari, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurUstAilesi } from './tur-sayfasi'
+import { aralikYazisi, farkTablosu, markaAdi, seriKonumAdi, suzgecGruplari, turKartlari, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurUstAilesi } from './tur-sayfasi'
+import { modelKartFotosu } from './model-fotosu'
 import { BELIRTILMEMIS, SUZGEC, tekSeri, turSuz } from './tur-sayfasi-suz'
 
 /**
@@ -35,19 +36,19 @@ function satir(o: { sku: string; teknik?: KatalogModelOzet['teknik']; seri?: { s
   return sonuc
 }
 
-describe('modelFotosu (TR-78, TR-91)', () => {
+describe('modelKartFotosu (TR-78, TR-91)', () => {
   it('modelin kendi fotoğrafı önce gelir ve "Seri görseli" değildir', () => {
-    expect(modelFotosu('VRT-1', [{ foto_turu: 'model', yol: ' https://x/a.webp ' }], ['https://x/VRT-1.webp'], 'https://x/kapak.webp')).toEqual({ gorseller: ['https://x/a.webp'], seriGorseli: false })
+    expect(modelKartFotosu('VRT-1', [{ foto_turu: 'model', yol: ' https://x/a.webp ' }], ['https://x/VRT-1.webp'], 'https://x/kapak.webp')).toEqual({ gorseller: ['https://x/a.webp'], seriGorseli: false })
   })
   it('SKU adlı seri fotoğrafı modelin fotoğrafı sayılır (aktarım kuralı), uzantı ve harf boyu önemsiz', () => {
-    expect(modelFotosu('VRT-30134', [], ['https://x/baska.webp', 'https://x/vrt-30134.WEBP'], null)).toEqual({ gorseller: ['https://x/vrt-30134.WEBP'], seriGorseli: false })
+    expect(modelKartFotosu('VRT-30134', [], ['https://x/baska.webp', 'https://x/vrt-30134.WEBP'], null)).toEqual({ gorseller: ['https://x/vrt-30134.WEBP'], seriGorseli: false })
   })
   it('SKU adı eşleşmeyen seri fotoğrafı ya da kapak "Seri görseli" olarak yazılır', () => {
-    expect(modelFotosu('VRT-1', [], ['https://x/baska.webp'], null)).toEqual({ gorseller: ['https://x/baska.webp'], seriGorseli: true })
-    expect(modelFotosu('VRT-1', [{ foto_turu: 'seri', yol: 'https://x/s.webp' }], [], 'https://x/kapak.webp')).toEqual({ gorseller: ['https://x/kapak.webp'], seriGorseli: true })
+    expect(modelKartFotosu('VRT-1', [], ['https://x/baska.webp'], null)).toEqual({ gorseller: ['https://x/baska.webp'], seriGorseli: true })
+    expect(modelKartFotosu('VRT-1', [{ foto_turu: 'seri', yol: 'https://x/s.webp' }], [], 'https://x/kapak.webp')).toEqual({ gorseller: ['https://x/kapak.webp'], seriGorseli: true })
   })
   it('hiç fotoğraf yoksa boş (kart boş fotoğraf alanı çizer)', () => {
-    expect(modelFotosu('VRT-1', [{ foto_turu: 'model', yol: '  ' }], [], '  ')).toEqual({ gorseller: [], seriGorseli: false })
+    expect(modelKartFotosu('VRT-1', [{ foto_turu: 'model', yol: '  ' }], [], '  ')).toEqual({ gorseller: [], seriGorseli: false })
   })
 })
 

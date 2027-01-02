@@ -213,6 +213,27 @@ describe('eşleme ve sıralama', () => {
       modelSayisi: 30,
     })
   })
+
+  it('URN-449: model satırı fotoğrafı tek ortak kuraldan (kendi fotoğrafı, SKU adlı seri fotoğrafı etiketsiz; başka model seri kapağı etiketli)', async () => {
+    const y = yukleyiciler({
+      fotografliModeller: async () => ['m-lq-0'],
+      seriGorselYollari: async () => [{ model_id: 'm-lq-2', yol: 'https://medya.venthub.com.tr/LQ-003.webp' }],
+      modelGorselleri: async () => [],
+      modelGalerileri: async () => new Map([['m-lq-0', [{ foto_turu: 'model', yol: 'https://medya.venthub.com.tr/kendi.webp' }]]]) as never,
+    })
+    // Ad eşleşen model isabet satırıdır: prototip (Arama.dc.html:71) `seriGorseli` vermez, etiket çizilmez; fotoğraf yine ortak kuraldandır.
+    const isabet = await aramaYap({ q: 'lineo quiet', sayfa: 1, dil: 'tr' }, y)
+    const isabetSatiri = (sku: string) => isabet.modeller.find((m) => m.sku === sku)
+    expect(isabetSatiri('LQ-003')).toMatchObject({ foto: 'https://medya.venthub.com.tr/LQ-003.webp', seriGorseli: false })
+    expect(isabetSatiri('LQ-001')).toMatchObject({ foto: 'https://medya.venthub.com.tr/kendi.webp', seriGorseli: false })
+    expect(isabetSatiri('LQ-002')).toMatchObject({ foto: 'https://medya.venthub.com.tr/lineo.webp', seriGorseli: false })
+    // Tür adıyla eşleşen tür bloğu satırı (`KT.modeller`): modelin fotoğrafı yoksa serinin kapağı, "Seri görseli" etiketiyle.
+    const blok = await aramaYap({ q: 'kanal fanları', sayfa: 1, dil: 'tr' }, y)
+    const blokSatiri = (sku: string) => blok.modeller.find((m) => m.sku === sku)
+    expect(blokSatiri('LQ-003')).toMatchObject({ foto: 'https://medya.venthub.com.tr/LQ-003.webp', seriGorseli: false })
+    expect(blokSatiri('LQ-001')).toMatchObject({ foto: 'https://medya.venthub.com.tr/kendi.webp', seriGorseli: false })
+    expect(blokSatiri('LQ-002')).toMatchObject({ foto: 'https://medya.venthub.com.tr/lineo.webp', seriGorseli: true })
+  })
 })
 
 describe('doğrudan git', () => {

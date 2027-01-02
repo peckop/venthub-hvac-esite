@@ -39,6 +39,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { betikIsNo, onayDurumu } from '../db/product-data/_ops-onay.mjs'
 import { jsonbEsit } from './jsonb-esit.mjs'
 import { MARKA_ADLARI, SERI_KAPAKLARI, seriAdlari } from './katalog-m2-paket-kurallar.mjs'
+import { atlandiDurdur, atlandiHatalari } from '../db/product-data/atlandi-denetimi.mjs'
 
 export const MEDYA = 'https://medya.venthub.com.tr'
 export const KOVA = 'venthub-gorsel'
@@ -286,6 +287,7 @@ export function raporDenetle(rapor, kolon, adet) {
     if (!h.length) h.push(`rapor başarısız: ${JSON.stringify(o)}`)
   }
   if (o.toplam !== adet) h.push(`satır sayısı ${o.toplam}, beklenen ${adet}`)
+  h.push(...atlandiHatalari(o))
   if (o.ekle) h.push(`${o.ekle} satır EKLENİYOR (yalnız güncelleme beklenir)`)
   if (o.sil) h.push(`${o.sil} satır siliniyor`)
   for (const s of rapor.satirlar ?? []) {
@@ -426,6 +428,7 @@ async function main() {
     throw new Error(`${e.message}\nDİKKAT: satırlar YAZILMIŞ OLABİLİR. Önce --yaz olmadan yeniden koşup mevcut değerleri okuyun. Geri alma yedeği: ${yedekDosyasi}`)
   }
   if (son.length) throw new Error(`YAZILDI ama son denetim uyarıyor (yedek: ${yedekDosyasi})\n  ${son.join('\n  ')}`)
+  atlandiDurdur(r.ozet)
   console.log(`YAZILDI ve doğrulandı: ${JSON.stringify(r.ozet)} · yalnız ${[].concat(kolon).join(' ve ')} (ve updated_at) değişti.`)
 }
 

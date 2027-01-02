@@ -19,6 +19,8 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
+const duzeltme = require('../db/tip-duzeltme.cjs')
+
 const ISAKISI = 'hazirlik-uret.yml'
 const TIP_HEDEF = 'src/types/database.types.ts'
 const HARITA_HEDEF = 'scripts/ci/test-haritasi.json'
@@ -75,7 +77,20 @@ function yerlestir(klasor, kok, { harita, tarih }) {
     if (fs.existsSync(path.join(kok, tabanGoreli))) {
       throw new Error(`${tabanGoreli} zaten var; üzerine yazılmaz (başka tarihli ad gerekir: ertesi gün koş ya da dosyayı elle farklı tarihle ekle)`)
     }
-    kopya('database.types.ts', TIP_HEDEF)
+    // ALT-501: CI'da üretilen tip ham CLI çıktısıdır; elle düzeltmeler (scripts/db/tip-duzeltmeleri.json) uygulanmadan yazılırsa
+    // #4209'daki gibi kaybolur. Liste kökte yoksa (yalıtılmış sınav kökü) düzeltme uygulanmaz; varsa uygulanamayan düzeltme FIRLATIR.
+    const liste = duzeltme.listeOku(path.join(kok, duzeltme.VARSAYILAN_LISTE))
+    if (liste === null) {
+      kopya('database.types.ts', TIP_HEDEF)
+    } else {
+      const hedef = path.join(kok, TIP_HEDEF)
+      const eski = fs.existsSync(hedef) ? fs.readFileSync(hedef, 'utf8') : null
+      const { metin, hatalar } = duzeltme.duzeltmeleriUygula(fs.readFileSync(path.join(klasor, 'database.types.ts'), 'utf8'), liste, eski)
+      if (hatalar.length) throw new Error('tip düzeltmesi uygulanamadı: ' + hatalar.join('; '))
+      fs.mkdirSync(path.dirname(hedef), { recursive: true })
+      fs.writeFileSync(hedef, metin)
+      yazilan.push(TIP_HEDEF)
+    }
     kopya('public_schema.sql', `supabase/baselines/${tarih}_public_schema.sql`)
   }
   return yazilan

@@ -2,14 +2,16 @@
 
 import React from 'react'
 import { Button } from '@/components/ds/button/Button'
-import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
-import { CompareTable, type CompareTableKolon, type CompareTableSatir } from '@/components/ds/data/CompareTable'
 import { Segmented } from '@/components/ds/form/Segmented'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { SectionRail } from '@/components/ds/shell/SectionRail'
 import { VerdictBox } from '@/components/ds/surface/VerdictBox'
-import { EGRI_TUVAL, egriGeometrisi, type EgriGirdisi } from './karsilastir-egri'
+import type { KarsilastirOlculeri, KarsilastirSatiri } from '@/lib/katalog/sayfa/karsilastir'
+import { EgriBolumu, type EgriDurumu, type EgriIhtiyaci } from './karsilastir-egri-bolumu'
+import type { KarsilastirTabloMetni } from './karsilastir-metin'
+import { farkSayimi } from './karsilastir-olcu-yardim'
+import { KarsilastirTablosu, type KarsilastirKolonu } from './karsilastir-tablo'
 import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
 
 /**
@@ -19,7 +21,7 @@ import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
  * İstemci dosyasıdır (olay işleyicileri prop gelir): sözlük modülü içe alınmaz (INV-YENI-SITE-SOZLUK-3); her metin `metin` nesnesiyle sunucudan gelir.
  *
  * Durumlar: 0 model → bilgi kutusu + "Ürünlere git"; 1 model → bilgi kutusu + aynı seriden öneri düğmeleri + "Seriye dön" + "Ürünlere git";
- * 2+ model → kontrol satırı ("Seçimi temizle"), fark yok iletisi, CompareTable (kart içi), eğri bölümü (kayıtlı eğri 2+ ise), sayfa sonu.
+ * 2+ model → kontrol satırı ("Seçimi temizle"), fark yok iletisi, harfli çizimli tablo (`KarsilastirTablosu`), eğri bölümü (`EgriBolumu`), sayfa sonu (URN-447).
  * "Yalnız farklar (n) / Tüm satırlar (n)" seçicisi (KS-12; prototip `farkTikVar = fark>0 && fark<top`): yalnız bazı satırlar farklıysa çizilir ve
  * varsayılan "yalnız farklar"dır; hepsi farklı ya da hiçbiri farklı değilse seçici yoktur, tüm satırlar görünür. Katman kipi (KS-22, KS-24) çizilmez.
  */
@@ -47,14 +49,8 @@ export interface KarsilastirMetin {
   modelSecilmedi: string
   /** `t.model-satirlarindaki-kutuyu-isaretleyin-en-cok-4`. */
   bosMetin: string
-  /** `t.debi-basinc-egrileri`. */
-  egriBaslik: string
-  /** `t.egriler-uretici-verisidir-yalniz-kayitli-egrisi-`. */
-  egriNot: string
-  /** `t.debi-m-h-2` (x ekseni adı). */
-  egriXAd: string
-  /** `t.basinc-pa` (y ekseni adı). */
-  egriYAd: string
+  /** Tablo, ölçü bölümü ve eğri bölümü (`karsilastirTabloMetni`). */
+  tablo: KarsilastirTabloMetni
   /** `tx.e_anasayfa`: konum satırının ilk öğesi. */
   anasayfa: string
   /** SectionRail sözcükleri (`tx.e_konumN`, `ds.konum-gizli-seviyeler`, `ds.bolumler`, `ds.diger-n`). */
@@ -85,14 +81,14 @@ export interface KarsilastirGovdesiProps {
   seriyeDon?: { etiket: string; href: string }
   /** Yalnız 1 modelde: aynı seriden en çok 6 öneri. Boş ya da yoksa bölüm çizilmez. */
   oneri?: { baslik: string; secenekler: KarsilastirOneri[] }
-  /** 2+ modelde tablo: kolonlar ve satırlar hazır gelir (özellik sözlüğü sırası, değer biçimleri çağıranın). */
-  tablo?: { kolonlar: CompareTableKolon[]; satirlar: CompareTableSatir[] }
+  /** 2+ modelde tablo: kolonlar, satırlar ve ölçüler hazır gelir (özellik sözlüğü sırası, değer biçimleri çağıranın). */
+  tablo?: { kolonlar: KarsilastirKolonu[]; satirlar: KarsilastirSatiri[]; olcu?: KarsilastirOlculeri }
   /** Seçilen modellerin tüm kayıtlı değerleri aynıysa true: tabloyla birlikte iletisi çizilir. */
   farkYok?: boolean
   /** "Seçimi temizle": listeyi boşaltır (KS-19, çağıranın). */
   onTemizle?: () => void
-  /** Kayıtlı debi–basınç eğrileri; 2+ model ve 2+ nokta yoksa bölüm çizilmez. */
-  egriler?: EgriGirdisi[]
+  /** Fan eğrileri (tablodan sonra, ayrı istekle gelir) ve kullanıcının debi/basınç girdisi; verilmezse eğri bölümü çizilmez. */
+  egri?: { durum: EgriDurumu; onTekrar: () => void; ihtiyac: EgriIhtiyaci; onIhtiyac: (yeni: EgriIhtiyaci) => void }
   /** Sayfa sonu "Sırada ne var" bandı (yoksa çizilmez). */
   sonraki?: SeriSiradaProps
   /**
@@ -107,12 +103,6 @@ export interface KarsilastirGovdesiProps {
 // KS-5 (kabul tablosu, 1366): prototipte sayfa kabı alttan 40 px (md) + içerik sütunu 44 px; yeni 30 px'ti, sayfa 56 px kısa kalıyordu.
 const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page md:pb-bosluk-40'
 const KAP_STILI:React.CSSProperties = { width: '100%', maxWidth: 1200, minWidth: 0, margin: '0 auto' }
-const EGRI_RENKLERI = ['--primary-navy', '--action-terracotta-deep'] as const
-
-/** Satırın değerleri birbirinden farklı mı (boş değer de bir değerdir; `karsilastir.ts` farkYok kuralıyla aynı). */
-export function satirFarkliMi(s: CompareTableSatir): boolean {
-  return s.degerler.some((d) => d !== s.degerler[0])
-}
 
 export function KarsilastirGovdesi({
   dil,
@@ -128,7 +118,7 @@ export function KarsilastirGovdesi({
   tablo,
   farkYok = false,
   onTemizle,
-  egriler,
+  egri,
   sonraki,
   katman = false,
 }: KarsilastirGovdesiProps) {
@@ -136,13 +126,13 @@ export function KarsilastirGovdesi({
   const mobil = mobilProp ?? baglamMobil
   const tabloVar = modelSayisi >= 2 && tablo !== undefined
   // Fark seçicisi (KS-12): yalnız bazı satırlar farklıysa çizilir, varsayılan "yalnız farklar".
-  const farkliSayi = tablo === undefined ? 0 : tablo.satirlar.filter(satirFarkliMi).length
-  const toplamSatir = tablo === undefined ? 0 : tablo.satirlar.length
+  const { fark: farkliSayi, toplam: toplamSatir } = farkSayimi(tablo?.satirlar ?? [], tablo?.olcu)
   const secici = farkliSayi > 0 && farkliSayi < toplamSatir
   const [tumSatirlar, setTumSatirlar] = React.useState(false)
   // KP-19: panelde telefonda "Seçimi temizle" yerine panelin alt çubuğundaki "Temizle" durur.
   const temizleGoster = onTemizle !== undefined && !(katman && mobil)
-  const gorunenSatirlar = tablo === undefined ? [] : secici && !tumSatirlar ? tablo.satirlar.filter(satirFarkliMi) : tablo.satirlar
+  const baglac = new Intl.ListFormat(dil === 'EN' ? 'en' : 'tr', { type: 'conjunction' })
+  const listele = (liste: readonly string[]): string => baglac.format(liste)
   const baslik = modelSayisi >= 2 ? metin.baslikN.split('{n}').join(String(modelSayisi)) : metin.baslik
   const konum = [
     { ad: metin.anasayfa, href: anasayfaHref },
@@ -204,8 +194,30 @@ export function KarsilastirGovdesi({
                   {metin.farkYok}
                 </span>
               ) : null}
-              <CompareTable kolonlar={tablo.kolonlar} satirlar={gorunenSatirlar} kartIci mobil={mobil} dil={dil} />
-              <EgriBolumu dil={dil} metin={metin} egriler={egriler} />
+              <KarsilastirTablosu
+                kolonlar={tablo.kolonlar}
+                satirlar={tablo.satirlar}
+                olcu={tablo.olcu}
+                metin={metin.tablo}
+                mobil={mobil}
+                dil={dil}
+                yalnizFark={secici && !tumSatirlar}
+                rozet={secici && tumSatirlar}
+                listele={listele}
+              />
+              {egri === undefined ? null : (
+                <EgriBolumu
+                  dil={dil}
+                  mobil={mobil}
+                  metin={metin.tablo}
+                  modeller={tablo.kolonlar}
+                  egri={egri.durum}
+                  onTekrar={egri.onTekrar}
+                  ihtiyac={egri.ihtiyac}
+                  onIhtiyac={egri.onIhtiyac}
+                  listele={listele}
+                />
+              )}
             </div>
           ) : null}
         </section>
@@ -273,75 +285,6 @@ function BosDurum({
         <Button tur="baglanti" href={urunlereGit.href}>
           {urunlereGit.etiket}
         </Button>
-      </div>
-    </div>
-  )
-}
-
-function EgriBolumu({ dil, metin, egriler }: { dil: 'TR' | 'EN'; metin: KarsilastirMetin; egriler: EgriGirdisi[] | undefined }) {
-  const bicim = React.useMemo(() => new Intl.NumberFormat(dil === 'EN' ? 'en-GB' : 'tr-TR', { maximumFractionDigits: 0 }), [dil])
-  const g = egriler === undefined ? null : egriGeometrisi(egriler, (n) => bicim.format(n))
-  if (g === null) return null
-  const yazi = { fill: 'hsl(var(--text-body))' } as const
-  return (
-    <div className="flex flex-col" style={{ gap: 'var(--bosluk-12)', paddingTop: 'var(--bosluk-8)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }} data-karsilastir="egri">
-      <SectionHeading baslik={metin.egriBaslik} />
-      <span style={{ fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))', maxWidth: '66ch' }}>{metin.egriNot}</span>
-      <div style={{ width: '100%', maxWidth: 640 }}>
-        <svg
-          viewBox={`0 0 ${EGRI_TUVAL.genislik} ${EGRI_TUVAL.yukseklik}`}
-          role="img"
-          aria-label={metin.egriBaslik}
-          style={{ display: 'block', width: '100%', height: 'auto', fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums' }}
-        >
-          {g.yIsaretleri.map((t) => (
-            <React.Fragment key={`y${t.y}`}>
-              <line x1={EGRI_TUVAL.solX} x2={EGRI_TUVAL.sagX} y1={t.y} y2={t.y} strokeWidth={1} style={{ stroke: 'hsl(var(--border-control))' }} />
-              <text x={EGRI_TUVAL.etiketX} y={t.yaziY} textAnchor="end" fontSize={12} style={yazi}>
-                {t.yazi}
-              </text>
-            </React.Fragment>
-          ))}
-          {g.xIsaretleri.map((t) => (
-            <text key={`x${t.x}`} x={t.x} y={EGRI_TUVAL.xIsaretY} textAnchor="middle" fontSize={12} style={yazi}>
-              {t.yazi}
-            </text>
-          ))}
-          <text x={EGRI_TUVAL.xAdX} y={EGRI_TUVAL.xAdY} textAnchor="middle" fontSize={12} style={yazi}>
-            {metin.egriXAd}
-          </text>
-          <text x={EGRI_TUVAL.solX} y={14} fontSize={12} style={yazi} /* URN-422 (16): y=10'da 12 px yazının üst kenarı svg'den 1 px taşıyordu */>
-            {metin.egriYAd}
-          </text>
-          {g.seriler.map((z, i) => (
-            <polyline
-              key={z.ad}
-              points={z.nokta}
-              fill="none"
-              strokeWidth={z.cizgi}
-              {...(z.kesik === undefined ? {} : { strokeDasharray: z.kesik })}
-              style={{ stroke: `hsl(var(${EGRI_RENKLERI[i % 2]}))` }}
-            />
-          ))}
-        </svg>
-        <div className="flex flex-wrap" style={{ gap: 'var(--bosluk-8) var(--bosluk-20)', marginTop: 'var(--bosluk-8)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))' }}>
-          {g.seriler.map((z, i) => (
-            <span key={z.ad} className="inline-flex items-center" style={{ gap: 'var(--bosluk-8)' }}>
-              <svg width={28} height={10} aria-hidden="true">
-                <line
-                  x1={0}
-                  x2={28}
-                  y1={5}
-                  y2={5}
-                  strokeWidth={z.cizgi}
-                  {...(z.kesik === undefined ? {} : { strokeDasharray: z.kesik })}
-                  style={{ stroke: `hsl(var(${EGRI_RENKLERI[i % 2]}))` }}
-                />
-              </svg>
-              {z.ad}
-            </span>
-          ))}
-        </div>
       </div>
     </div>
   )

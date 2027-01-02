@@ -1,12 +1,15 @@
 import {
   aileAgirYukle,
   aileModelleriYukle,
+  fotografliModellerYukle,
   kategoriAgaciYukle,
   kategoriSssYukle,
   markaListesiYukle,
   markaSerileriYukle,
   modelAdresiyleYukle,
+  modelGalerileriYukle,
   modelGorselleriYukle,
+  seriGorselYollariYukle,
   modelKademeleriYukle,
   ozellikSozlugunuYukle,
   ustAileKimlikleYukle,
@@ -32,4 +35,8 @@ export const MODEL_YUKLEYICILERI: ModelYukleyicileri = {
   sss: (kategoriId) => kategoriSssYukle(kategoriId),
   vitrinAyari: () => vitrinAyariYukle(),
   ustAile: (id) => ustAileKimlikleYukle(id),
+  // URN-449: komşu satırların fotoğrafı tek ortak kuraldan (tür sayfasıyla aynı okumalar).
+  fotografliModeller: () => fotografliModellerYukle(),
+  seriGorselYollari: () => seriGorselYollariYukle(),
+  modelGalerileri: (idler) => modelGalerileriYukle(idler),
 }

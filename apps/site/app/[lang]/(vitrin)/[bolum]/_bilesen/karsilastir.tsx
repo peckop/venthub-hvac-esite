@@ -3,7 +3,8 @@ import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { karsilastirAdresi } from '@/lib/katalog/sayfa/karsilastir'
 import { rotaAdresi } from '@/lib/rota'
-import { KarsilastirDurumu, KarsilastirUcu, type KarsilastirUcMetin } from './karsilastir-ucu'
+import { karsilastirTabloMetni } from './karsilastir-metin'
+import { KarsilastirDurumu,KarsilastirUcu, type KarsilastirUcMetin } from './karsilastir-ucu'
 
 /**
  * Karşılaştır sayfası (URN-270, TSR-165; şartname KS-1, KS-5…KS-7, KS-18…KS-21). Statik: `searchParams` sunucuda OKUNMAZ; `?skuler=` ve
@@ -12,6 +13,7 @@ import { KarsilastirDurumu, KarsilastirUcu, type KarsilastirUcMetin } from './ka
  */
 export function karsilastirGovdesi(dil: Dil) {
   const s = sozluk(dil)
+  const tum: Readonly<Record<string, string>> = s
   const metin: KarsilastirUcMetin = {
     govde: {
       baslikN: s['ds.kars-n-model'],
@@ -25,10 +27,7 @@ export function karsilastirGovdesi(dil: Dil) {
       birModelDahaSecin: s['t.bir-model-daha-secin'],
       modelSecilmedi: s['t.karsilastirilacak-model-secilmedi'],
       bosMetin: s['t.model-satirlarindaki-kutuyu-isaretleyin-en-cok-4'],
-      egriBaslik: s['t.debi-basinc-egrileri'],
-      egriNot: s['t.egriler-uretici-verisidir-yalniz-kayitli-egrisi-'],
-      egriXAd: s['t.debi-m-h-2'],
-      egriYAd: s['t.basinc-pa'],
+      tablo: karsilastirTabloMetni((anahtar) => tum[anahtar] ?? anahtar),
       anasayfa: s['tx.e_anasayfa'],
       serit: {
         'tx.e_konumN': s['tx.e_konumN'],
@@ -40,7 +39,6 @@ export function karsilastirGovdesi(dil: Dil) {
     yukleniyor: s['js.Yükleniyor'],
     hata: s['karsilastir.hata'],
     tekrar: s['tx.tekrar'],
-    kaldir: s['t.kaldir'],
     seriGit: s['ss.seri-git'],
     oneriBaslik: s['ss.kiyas-oneri'],
     ekle: s['t.teklif-listesine-ekle'],

@@ -235,17 +235,24 @@ describe('yazı tipi köprüsü (next/font)', () => {
 
   it('köprü her `--font-*` adını bildirir ve her ailenin değişkenini okur', () => {
     for (const ad of tokenFontlari().keys()) expect(globals).toMatch(new RegExp(`${ad}\\s*:`))
-    for (const degisken of ['--yazi-onest', '--yazi-schibsted', '--yazi-archivo', '--yazi-roboto-condensed']) {
+    for (const degisken of ['--yazi-onest', '--yazi-onest-sembol', '--yazi-schibsted', '--yazi-archivo', '--yazi-roboto-condensed']) {
       expect(globals).toContain(`var(${degisken},`)
     }
     expect(globals).toMatch(/\[data-gorsel='2'\]\s*\{[^}]*--font-sans[^}]*--font-baslik/)
   })
 
+  it('TSR-348: Roboto Condensed ile başlayan her yığında Onest sembol yüzü (ok, ✓, ▸) hemen ardından gelir; yedek yüz oku Onest yüzünden önce çizmesin', () => {
+    const yiginlar = [...globals.matchAll(/(--font-(?:sans|baslik|dar))\s*:\s*([^;]+);/g)].filter((y) => y[2]?.trim().startsWith("var(--yazi-roboto-condensed"))
+    expect(yiginlar.length).toBe(3)
+    for (const y of yiginlar) expect(y[2]).toMatch(/^var\(--yazi-roboto-condensed, 'Roboto Condensed'\), var\(--yazi-onest-sembol, 'Onest'\), var\(--yazi-onest, 'Onest'\)/)
+    expect(duzen).toMatch(/const robotoCondensed = Roboto_Condensed\(\{[^}]*adjustFontFallback: false/)
+  })
+
   // --yazi-katalog köprüde değil: CatalogMode doğrudan okur (yoksa --font-wordmark).
-  it('layout köprünün dört değişkenini ve katalog yüzünü next/font/google ile (kendi barındırma) tanımlar ve html sınıfına verir', () => {
+  it('layout köprünün beş değişkenini ve katalog yüzünü next/font/google ile (kendi barındırma) tanımlar ve html sınıfına verir', () => {
     expect(duzen).toContain("from 'next/font/google'")
     const degiskenler = [...duzen.matchAll(/variable:\s*'(--yazi-[a-z-]+)'/g)].map((m) => m[1]).sort()
-    expect(degiskenler).toEqual(['--yazi-archivo', '--yazi-katalog', '--yazi-onest', '--yazi-roboto-condensed', '--yazi-schibsted'])
+    expect(degiskenler).toEqual(['--yazi-archivo', '--yazi-katalog', '--yazi-onest', '--yazi-onest-sembol', '--yazi-roboto-condensed', '--yazi-schibsted'])
     expect(duzen).toMatch(/<html[^>]*className=\{YAZI_SINIFLARI\}/)
     expect(duzen).not.toMatch(/googleapis|gstatic|<link[^>]*fonts/)
   })

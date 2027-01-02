@@ -165,6 +165,12 @@ describe('ModelGovdesi', () => {
     expect(document.body.textContent).not.toContain('⟦')
   })
 
+  it('URN-448: model sayfası kapağı "Seri görseli" etiketini çizmez (prototip Urun.dc.html kapak), veri işareti true olsa da', () => {
+    ciz({ ...VERI, seriGorseli: true })
+    expect(document.body.textContent).not.toContain('Seri görseli')
+    expect(document.querySelector('img[alt*="Seri görseli"]')).toBeNull()
+  })
+
   it('MD-11/12/14/15: alt satır "seri · kod", dört değer kartı (debi, statik basınç, güç, ses)', () => {
     ciz()
     expect(document.body.textContent).toContain('Lineo Quiet · VRT-17160')

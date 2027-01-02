@@ -16,6 +16,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { betikIsNo, onayDurumu } from './_ops-onay.mjs'
+import { atlandiDurdur, atlandiHatalari } from './atlandi-denetimi.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 export const TABLO = 'katalog_aile'
@@ -77,6 +78,7 @@ export function raporDenetle(rapor, adet) {
     if (!h.length) h.push(`rapor başarısız: ${JSON.stringify(o)}`)
   }
   if (o.toplam !== adet) h.push(`satır sayısı ${o.toplam}, beklenen ${adet}`)
+  h.push(...atlandiHatalari(o))
   if (o.sil) h.push(`${o.sil} satır siliniyor`)
   if (o.ekle) h.push(`${o.ekle} satır ekleniyor (yalnız güncelleme beklenir)`)
   for (const s of rapor.satirlar ?? []) {
@@ -215,6 +217,7 @@ async function main() {
   const sonra = await oku()
   const yanlis = satirlar.filter((s) => KOLONLAR.some((k) => k in s && sonra.find((x) => x.kod === s.kod)?.[k] !== s[k]))
   if (yanlis.length) throw new Error(`YAZILDI ama ${yanlis.length} satır istenen değerde değil (yedek: ${yedek})`)
+  atlandiDurdur(r.ozet)
   console.log(`YAZILDI ve doğrulandı: ${JSON.stringify(r.ozet)}`)
 }
 

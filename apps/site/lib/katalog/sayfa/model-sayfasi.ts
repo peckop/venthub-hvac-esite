@@ -29,6 +29,8 @@ import { baslikMesafesi, mesafeKumesi, mesafeOku, mesafeyeGoreAyir, type MesafeK
 import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { kullanimYeriMetni, ozetMetniniCapaGore, seriKaydiOku } from './seri-kaydi'
 import { gerilimAraligi } from './gerilim-araligi'
+import { modelFotograflari, modelKartFotosu } from './model-fotosu'
+import { galerileriOku } from './galeri-oku'
 import { eslesmeyenAnahtarlar, teknikGruplariProtokol, teknikTuru } from './teknik-gruplari'
 import { bulucuDegerleri } from './tur-bulucu'
 import { turOzeti, type TurOzeti } from './tur-ozeti'
@@ -64,6 +66,13 @@ export interface ModelYukleyicileri {
   vitrinAyari(): Promise<KatalogVitrinAyari | null>
   /** Üst aile satırı (kimlikle; kırıntıdaki "Lineo serisi" katı, MD-4). Verilmezse ya da okunamazsa kat çizilmez. */
   ustAile?(id: string): Promise<KatalogUstAile | null>
+  /**
+   * URN-449: komşu model satırlarının fotoğrafı (tek ortak kural, `model-fotosu.ts`; tür sayfasıyla AYNI okumalar). Hepsi verilirse satırın görseli modelin
+   * kendi fotoğrafı, dosya adı SKU olan seri fotoğrafı (etiketsiz) ya da serinin kapağıdır (etiketli); verilmezse satır yalnız seri kapağını taşır (etiketsiz, önceki davranış).
+   */
+  fotografliModeller?(): Promise<readonly string[]>
+  seriGorselYollari?(): Promise<readonly { model_id: string; yol: string }[]>
+  modelGalerileri?(modelIdleri: readonly string[]): Promise<ReadonlyMap<string, readonly KatalogModelGorsel[]>>
 }
 
 /** Sözlükten gelen ve veriye girmesi gereken kısa sözcükler (saf modül sözlük içe almaz). */
@@ -84,8 +93,8 @@ export interface ModelEtiketleri {
   /** Karşılaştır tablosu değer biçimi (KS-14, prototip `fv`): faz 1 → `mono`, 3 → `tri` ("Monofaze"/"Trifaze"); çap `Ø100 mm`. Verilmezse ham değer yazılır. */
   fazAdlari?: { mono: string; tri: string }
   capOnEki?: string
-  /** Karşılaştır tablosunun prototip satır ve grup adları (KS-14, `t.genel`, `js.Marka`, `t.seri`, `ds.urun-turu`, `ds.olculer`, `karsilastir.diger-ozellikler`); verilmezse Genel ve Diğer satırları çizilmez. */
-  karsilastirAdlari?: { genel: string; marka: string; urun: string; tur: string; olculer: string; diger: string; sensorler?: string }
+  /** Karşılaştır tablosunun prototip satır ve grup adları (KS-14, `t.genel`, `js.Marka`, `t.seri`, `ds.urun-turu`, `ds.olculer`, `karsilastir.diger-ozellikler`, `karsilastir.olcu-harf`); verilmezse Genel, Diğer ve ölçü satırları çizilmez. */
+  karsilastirAdlari?: { genel: string; marka: string; urun: string; tur: string; olcuHarf: string; diger: string; sensorler?: string }
 }
 
 export interface KonumOgesi {
@@ -145,6 +154,8 @@ export interface ModelKomsusu {
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
   gorsel?: string
+  /** `gorsel` serinin fotoğrafıdır (modelin kendi fotoğrafı yok): satır "Seri görseli" etiketini çizer (prototip `KT.modeller` `seriGorseli`, URN-449). */
+  seriGorseli?: boolean
 }
 
 export interface TeknikSatir {
@@ -704,7 +715,7 @@ function komsuOlustur(
   model: KatalogModelOzet,
   dil: Dil,
   sutunlar: readonly SutunKodu[],
-  gorsel: string | undefined,
+  gorsel: { yol: string; seriGorseli: boolean } | undefined,
   markaAdi: string | undefined,
   aileKodu: string,
 ): ModelKomsusu | null {
@@ -734,7 +745,10 @@ function komsuOlustur(
   if (motor !== undefined) satir.motor = motor
   if (debi !== null) satir.debi = sayiYaz(debi, dil)
   if (debi !== null) satir.debiSayi = debi
-  if (gorsel !== undefined) satir.gorsel = gorsel
+  if (gorsel !== undefined) {
+    satir.gorsel = gorsel.yol
+    if (gorsel.seriGorseli) satir.seriGorseli = true
+  }
   return satir
 }
 
@@ -770,8 +784,30 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   const seriKapagi = seri === null ? '' : bos(seri.kapak_gorsel_yol)
   const komsular: ModelKomsusu[] = []
   const hamSutunlar: readonly SutunKodu[] = ['debi', 'basinc', 'ses']
+  // URN-449: komşu satırın fotoğrafı tek ortak kuraldan (tür sayfasıyla aynı okumalar; yalnız kendi `model` fotoğrafı olan kardeşin galerisi okunur).
+  const fotoOkumasi =
+    y.fotografliModeller !== undefined && y.seriGorselYollari !== undefined && y.modelGalerileri !== undefined
+      ? { fotolu: new Set(await y.fotografliModeller()), seriGorselleri: await y.seriGorselYollari() }
+      : null
+  const komsuGaleriler =
+    fotoOkumasi === null || y.modelGalerileri === undefined
+      ? new Map<string, readonly KatalogModelGorsel[]>()
+      : await galerileriOku({ modelGorselleri: async () => [], modelGalerileri: y.modelGalerileri }, kardesler.filter((k) => fotoOkumasi.fotolu.has(k.id)))
+  const kardesIdleri = new Set(kardesler.map((k) => k.id))
+  const komsuSeriYollari = new Map<string, string[]>()
+  for (const g of fotoOkumasi?.seriGorselleri ?? []) if (kardesIdleri.has(g.model_id)) komsuSeriYollari.set(g.model_id, [...(komsuSeriYollari.get(g.model_id) ?? []), g.yol])
   for (const k of kardesler) {
-    const komsu = komsuOlustur(k, dil, hamSutunlar, seriKapagi === '' ? undefined : seriKapagi, marka?.ad.trim(), seri?.kod ?? '')
+    const komsuFoto =
+      fotoOkumasi === null
+        ? seriKapagi === ''
+          ? undefined
+          : { yol: seriKapagi, seriGorseli: false }
+        : (() => {
+            const f = modelKartFotosu(k.sku, komsuGaleriler.get(k.id) ?? [], komsuSeriYollari.get(k.id) ?? [], seriKapagi === '' ? null : seriKapagi)
+            const ilk = f.gorseller[0]
+            return ilk === undefined ? undefined : { yol: ilk, seriGorseli: f.seriGorseli }
+          })()
+    const komsu = komsuOlustur(k, dil, hamSutunlar, komsuFoto, marka?.ad.trim(), seri?.kod ?? '')
     if (komsu !== null) komsular.push(komsu)
   }
   const zincir = kategoriZinciri(agac, seri?.kategori_id ?? null)
@@ -796,10 +832,14 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   if (seriAdiHam !== null && komsular.length > 1) konum.push(seriHref === undefined ? { ad: seriAdiHam } : { ad: seriAdiHam, href: seriHref })
   konum.push({ ad })
 
-  // Galeri: model fotoğrafları; `seri` türü model fotoğrafı gibi sunulmaz (M1). Yoksa seri kapağı, "Seri görseli" etiketiyle.
-  const modelFotolari = gorseller.filter((g) => g.foto_turu !== 'seri' && bos(g.yol) !== '').map((g) => bos(g.yol))
-  const gorselListe = modelFotolari.length > 0 ? modelFotolari : seriKapagi === '' ? [] : [seriKapagi]
-  const seriGorseli = modelFotolari.length === 0 && seriKapagi !== ''
+  // Galeri (URN-448, OPS hükmü A): ortak kural `model-fotosu.ts`. Model fotoğrafları önce; yoksa dosya adı SKU olan `seri` fotoğrafı modelin kendisidir
+  // (etiketsiz); hiçbiri yoksa serinin başka fotoğrafı ya da kapağı "Seri görseli" etiketiyle.
+  const { gorseller: gorselListe, seriGorseli } = modelFotograflari(
+    model.sku,
+    gorseller,
+    gorseller.filter((g) => g.foto_turu === 'seri').map((g) => g.yol),
+    seriKapagi === '' ? null : seriKapagi,
+  )
 
   // Kapak değerleri: değeri olmayan kart çizilmez. Ses (MD-15, OPS 22 Aralık): kademe kayıtları (katalog Lp) varsa en düşük–en yüksek aralık;
   // kademesiz modelde kapakta kart YOK (URN-399, aşağıda). Teknik'in ses satırı AYNI değeri yazar, aynı sayfada iki farklı Lp görünmez.

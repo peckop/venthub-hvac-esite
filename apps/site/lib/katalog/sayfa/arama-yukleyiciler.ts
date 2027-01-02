@@ -1,4 +1,15 @@
-import { aileModelleriYukle, kategoriAgaciYukle, markaListesiYukle, tumSssYukle, ustAileKimlikleYukle, yayindakiSerilerYukle } from '@/lib/services/katalog/yukleyici'
+import {
+  aileModelleriYukle,
+  fotografliModellerYukle,
+  kategoriAgaciYukle,
+  markaListesiYukle,
+  modelGalerileriYukle,
+  modelGorselleriYukle,
+  seriGorselYollariYukle,
+  tumSssYukle,
+  ustAileKimlikleYukle,
+  yayindakiSerilerYukle,
+} from '@/lib/services/katalog/yukleyici'
 import type { AramaYukleyicileri } from './arama'
 
 /**
@@ -17,4 +28,9 @@ export const ARAMA_YUKLEYICILERI: AramaYukleyicileri = {
   sss: () => tumSssYukle(),
   // AR-2: üst aile doğrudan git (tür sayfası ve seri sayfasıyla paylaşılan önbellekli okuma).
   ustAile: (id) => ustAileKimlikleYukle(id),
+  // URN-449: model fotoğrafı tek ortak kuraldan (tür sayfasıyla aynı okumalar).
+  fotografliModeller: () => fotografliModellerYukle(),
+  seriGorselYollari: () => seriGorselYollariYukle(),
+  modelGorselleri: (id) => modelGorselleriYukle(id),
+  modelGalerileri: (idler) => modelGalerileriYukle(idler),
 }
